@@ -543,6 +543,8 @@ def frase_voce(numero: int, esito: Dict[str, Any]) -> str:
             return f"La richiesta di sviluppo numero {n} è fatta{pr_txt}, {coda}."
         if stato == "fallita":
             return f"La richiesta di sviluppo numero {n} non è riuscita{pr_txt}. Dettagli su Telegram."
+        if stato == "mergiata":
+            return f"La richiesta di sviluppo numero {n} è mergiata{pr_txt}."
         return f"Sulla richiesta di sviluppo numero {n} l'esecutore si è fermato: serve te. Dettagli su Telegram."
     except Exception:  # §9
         return "C'è un esito nuovo di una richiesta di sviluppo: dettagli su Telegram."
