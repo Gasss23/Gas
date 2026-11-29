@@ -1288,3 +1288,14 @@ def test_server_voce_merge_rifiutato_anche_senza_root_bot415_v2():
     h.kernel = K()
     assert h._annulla_richiesta("mergia 412") == c.RISPOSTA_SOLO_TELEGRAM
     assert h._annulla_richiesta("annulla richiesta 7") is None
+
+
+def test_server_voce_turno_di_merge_fa_cadere_la_conferma_bot416_v1(env, conferme):
+    """«annulla richiesta 7» → domanda; «mergia 412» → risposta fissa E domanda caduta;
+    il «sì» dopo non annulla più."""
+    h = _handler_con_root(env)
+    h._annulla_richiesta("annulla richiesta 7")
+    assert h._annulla_richiesta("mergia 412") == c.RISPOSTA_SOLO_TELEGRAM
+    assert not c.CONFERME.in_attesa("mac")
+    assert h._annulla_richiesta("sì") is None and h._conferma_nel_seguito("sì") is None
+    assert conferme.issue[7]["state"] == "open"
