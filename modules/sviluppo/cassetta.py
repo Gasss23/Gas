@@ -143,6 +143,19 @@ def _etichette(issue: Dict[str, Any]) -> List[str]:
     return [e.get("name") for e in issue.get("labels") or [] if isinstance(e, dict)]
 
 
+def _issue_annullabile(numero: int, repo: str, token: str,
+                       http: Http) -> Tuple[Optional[Dict[str, Any]], Optional[str]]:
+    """(issue, None) se la #numero è una richiesta di Gas aperta, altrimenti (None, motivo)."""
+    codice, issue = http("GET", f"{API}/repos/{repo}/issues/{numero}", token, None)
+    if codice != 200 or not isinstance(issue, dict):
+        return None, f"Operazione negata: richiesta #{numero} non trovata (HTTP {codice})."
+    if issue.get("pull_request") is not None or ETICHETTA not in _etichette(issue):
+        return None, f"Operazione negata: la #{numero} non è una richiesta di sviluppo di Gas."
+    if issue.get("state") != "open":
+        return None, f"La richiesta #{numero} era già chiusa: niente da annullare."
+    return issue, None
+
+
 def annulla(numero: Any, root: Path, http: Optional[Http] = None) -> str:
     """Chiude la richiesta #numero con l'etichetta `annullata`. Solo issue (non PR) aperte
     con l'etichetta `da-gas`, nel repo privato. Testo per l'operatore, mai eccezioni."""
@@ -156,13 +169,9 @@ def annulla(numero: Any, root: Path, http: Optional[Http] = None) -> str:
         motivo = _privato(repo, token, http)
         if motivo:
             return f"Operazione negata: {motivo}."
-        codice, issue = http("GET", f"{API}/repos/{repo}/issues/{numero}", token, None)
-        if codice != 200 or not isinstance(issue, dict):
-            return f"Operazione negata: richiesta #{numero} non trovata (HTTP {codice})."
-        if issue.get("pull_request") is not None or ETICHETTA not in _etichette(issue):
-            return f"Operazione negata: la #{numero} non è una richiesta di sviluppo di Gas."
-        if issue.get("state") != "open":
-            return f"La richiesta #{numero} era già chiusa: niente da annullare."
+        issue, errore = _issue_annullabile(numero, repo, token, http)
+        if errore:
+            return errore
         codice, _ = http("POST", f"{API}/repos/{repo}/issues/{numero}/labels", token,
                          {"labels": [ETICHETTA_ANNULLATA]})
         if codice != 200:
@@ -604,6 +613,96 @@ def annulla_parlato(testo: Any, root: Path) -> Optional[str]:
         return "Operazione negata: annullo non riuscito (errore interno, dettagli nel log)."
 
 
+# ------------------------------------------- annullo a voce CON conferma (decisione del 29/11)
+
+CONFERMA_S = 60  # il «sì» vale solo nel turno successivo ed entro 60 secondi
+_SI_RE = re.compile(r"^\s*(?:s[iìí]|s[iìí],?\s+confermo|confermo)\s*[.!]?\s*$", re.IGNORECASE)
+
+
+class Conferme:
+    """Le domande «confermi l'annullo?» in attesa, una per canale («mac», «tg:<chat>»).
+    In memoria (un riavvio le dimentica: fail-closed). Thread-safe."""
+
+    def __init__(self) -> None:
+        self._dati: Dict[str, Tuple[int, float, Any]] = {}
+        self._lock = threading.Lock()
+
+    def metti(self, canale: str, numero: int, ora: Optional[float] = None,
+              mittente: Any = None) -> None:
+        ora = time.monotonic() if ora is None else ora
+        with self._lock:
+            self._dati[canale] = (numero, ora + CONFERMA_S, mittente)
+
+    def togli(self, canale: str, ora: Optional[float] = None,
+              mittente: Any = None) -> Optional[int]:
+        """Toglie la domanda del canale; il numero se era ancora valida e il mittente è lo
+        stesso che l'ha aperta (R-894MV-1: in una chat di gruppo un altro ammesso non conferma),
+        altrimenti None."""
+        ora = time.monotonic() if ora is None else ora
+        with self._lock:
+            voce = self._dati.pop(canale, None)
+        if voce is None or ora > voce[1] or voce[2] != mittente:
+            return None
+        return voce[0]
+
+    def in_attesa(self, canale: str) -> bool:
+        with self._lock:
+            return canale in self._dati
+
+
+CONFERME = Conferme()
+
+
+def e_si(testo: Any) -> bool:
+    return isinstance(testo, str) and len(testo) <= 30 and bool(_SI_RE.match(testo))
+
+
+def conferma_annullo(testo: Any, root: Path, canale: str, http: Optional[Http] = None,
+                     ora: Optional[float] = None, mittente: Any = None) -> Optional[str]:
+    """Da chiamare a OGNI turno del canale, da un mittente fidato: consuma la domanda in attesa
+    (vale solo il turno successivo). Se era valida (entro CONFERMA_S) e il testo è «sì», annulla
+    e dà il testo da dire; altrimenti None (la domanda è caduta, il turno prosegue). Mai eccezioni."""
+    try:
+        numero = CONFERME.togli(canale, ora, mittente)
+        if numero is None:
+            return None
+        if not e_si(testo):
+            log.info("cassetta: annullo di #%s non confermato (risposta diversa da «sì»)", numero)
+            return None
+        return annulla(numero, Path(root), http)
+    except Exception as e:  # §9
+        log.warning("cassetta: conferma dell'annullo non riuscita (%s)", type(e).__name__)
+        return "Operazione negata: annullo non riuscito (errore interno, dettagli nel log)."
+
+
+def annulla_a_voce(testo: Any, root: Path, canale: str, http: Optional[Http] = None,
+                   ora: Optional[float] = None, mittente: Any = None) -> Optional[str]:
+    """Decisione del 29/11: a voce (microfono del Mac, vocale Telegram) «annulla richiesta N»
+    NON annulla subito: Gas ripete numero e titolo e chiede «sì» entro CONFERMA_S nel turno
+    successivo (`conferma_annullo`). A testo su Telegram resta `annulla_parlato` (subito).
+    None se la frase non è il comando. Mai eccezioni."""
+    http = http or _http
+    try:
+        numero = comando_annulla(testo)
+        if numero is None:
+            return annulla_parlato(testo, Path(root))  # solo l'aiuto «mi serve il numero»
+        repo, token = _repo(), _token()
+        if not repo or not token:
+            return "Operazione negata: repo o token delle richieste non configurati."
+        motivo = _privato(repo, token, http)
+        if motivo:
+            return f"Operazione negata: {motivo}."
+        issue, errore = _issue_annullabile(numero, repo, token, http)
+        if errore:
+            return errore
+        CONFERME.metti(canale, numero, ora, mittente)
+        return (f"Vuoi annullare la richiesta {numero}, «{esiti._citato(issue.get('title'), 80)}»? "
+                f"Dimmi «sì» entro un minuto; qualsiasi altra risposta la lascia com'è.")
+    except Exception as e:  # §9
+        log.warning("cassetta: domanda di annullo a voce non riuscita (%s)", type(e).__name__)
+        return "Operazione negata: annullo non riuscito (errore interno, dettagli nel log)."
+
+
 # ---------------------------------------------------------------- F4: «mergia N» / «no N»
 
 COMANDI_FILENAME = ".gas_richieste_comandi.json"  # scritto SOLO dal bot Telegram (thread principale)
@@ -737,12 +836,16 @@ def rispondi_merge(testo: Any, root: Path, http: Optional[Http] = None,
                 log.warning("cassetta: prenotazione del comando per #%s non tolta", numero)
             return (f"Operazione negata: risposta non scritta sulla richiesta #{numero} "
                     f"(HTTP {codice}). Riprova tra poco.")
+        # decisione del 29/11: il titolo, così l'operatore vede che cosa ha confermato (il titolo
+        # della PR non si legge col token delle richieste: si dice quello della richiesta)
+        titolo = esiti._citato(issue.get("title"), 80)
         if azione == "MERGIA":
-            return (f"Fatto: ho detto all'esecutore di mergiare la PR #{pr} (richiesta #{numero}). "
+            return (f"Fatto: ho detto all'esecutore di mergiare la PR #{pr} (richiesta #{numero}, "
+                    f"«{titolo}»). "
                     "La mergia al prossimo giro solo se CI, bot e conflitti sono a posto; "
                     "ti avviso quando è fatta.")
         return (f"Fatto: ho detto all'esecutore di NON mergiare la PR #{pr} "
-                f"(richiesta #{numero}).")
+                f"(richiesta #{numero}, «{titolo}»).")
     except Exception as e:  # §9
         log.warning("cassetta: risposta di merge non riuscita (%s)", type(e).__name__)
         return "Operazione negata: risposta non scritta (errore interno, dettagli nel log)."

@@ -939,7 +939,8 @@ def _handle_update(base_url: str, upd: Dict[str, Any],
                 _send_text(base_url, chat_id, errore)
                 return
             _gestisci_parlato(base_url, chat_id, trascritto, kernel,
-                              comandi_ok=_comandi_dal_mittente(msg, allowed))
+                              comandi_ok=_comandi_dal_mittente(msg, allowed),
+                              mittente=(msg.get("from") or {}).get("id"))
             return
 
         giro = comando_giro(text)
@@ -980,6 +981,18 @@ def _handle_update(base_url: str, upd: Dict[str, Any],
         # Bot #414 V-1: anche a testo «annulla richiesta dodici» ha la risposta fissa.
         from modules.sviluppo import cassetta
         root = getattr(kernel, "root", None) or Path(os.getcwd()).resolve()
+        # decisione del 29/11: dopo un annullo chiesto a voce, il turno successivo (anche
+        # scritto) consuma la domanda; vale solo un «sì» nuovo del mittente ammesso
+        canale = f"tg:{chat_id}"
+        if cassetta.CONFERME.in_attesa(canale):
+            if upd.get("message") and _comandi_dal_mittente(msg, allowed):
+                confermato = cassetta.conferma_annullo(text, Path(root), canale,
+                                                       mittente=(msg.get("from") or {}).get("id"))
+                if confermato is not None:
+                    _send_text(base_url, chat_id, confermato)
+                    return
+            else:
+                cassetta.CONFERME.togli(canale)
         if cassetta.comando_annulla(text) is not None or cassetta.e_comando_merge(text):
             if not upd.get("message"):
                 _send_text(base_url, chat_id, "Questo comando non vale da un messaggio "
@@ -1075,7 +1088,7 @@ def _comandi_dal_mittente(msg: Dict[str, Any], allowed: set) -> bool:
 
 
 def _gestisci_parlato(base_url: str, chat_id: int, trascritto: str, kernel: Any,
-                      comandi_ok: bool = False) -> None:
+                      comandi_ok: bool = False, mittente: Any = None) -> None:
     """Il testo di un vocale va a Gas come il parlato della voce di casa: «forte …» detto
     all'inizio vale «/forte» (stessa regola del server voce, cervello_voce); i comandi
     (/clear, /notte) non valgono a voce. In cima alla risposta la trascrizione, così
@@ -1092,11 +1105,18 @@ def _gestisci_parlato(base_url: str, chat_id: int, trascritto: str, kernel: Any,
     try:
         from modules.sviluppo import cassetta
         root = getattr(kernel, "root", None) or Path(os.getcwd()).resolve()
-        if not comandi_ok and (cassetta.comando_annulla(trascritto) is not None
-                               or cassetta.e_comando_merge(trascritto)):
-            annullo = _COMANDO_SOLO_TUO  # bot #415 V-1: vocale inoltrato o di un altro membro
+        canale = f"tg:{chat_id}"
+        if not comandi_ok:
+            cassetta.CONFERME.togli(canale)  # un messaggio non fidato fa cadere la domanda
+            if (cassetta.comando_annulla(trascritto) is not None
+                    or cassetta.e_comando_merge(trascritto)):
+                annullo = _COMANDO_SOLO_TUO  # bot #415 V-1: vocale inoltrato o di un altro membro
+            else:
+                annullo = None
         else:
-            annullo = (cassetta.annulla_parlato(trascritto, Path(root))
+            # decisione del 29/11: a voce l'annullo chiede conferma («sì» nel turno dopo)
+            annullo = (cassetta.conferma_annullo(trascritto, Path(root), canale, mittente=mittente)
+                       or cassetta.annulla_a_voce(trascritto, Path(root), canale, mittente=mittente)
                        or cassetta.rispondi_merge(trascritto, Path(root)))  # F4
     except Exception as e:  # §9: il vocale va al turno normale
         log.warning("vocale: annullo non controllato (%s)", type(e).__name__)
