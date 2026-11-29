@@ -1,4 +1,4 @@
-# Diff della sessione — 2026-11-26 — Mani alla voce F4
+# Diff della sessione — 2026-11-29 — Mani alla voce: annullo a voce con conferma
 
 > Si riscrive a ogni sessione; la storia completa sta in git. Il ramo contiene anche i commit delle PR #411 (F2-bis), #412 (F3) e #414 (F3b), non ancora su main.
 

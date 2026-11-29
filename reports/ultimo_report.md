@@ -1,29 +1,19 @@
-# Ultimo report — 2026-11-26 — Mani alla voce F4: «mergia N» / «no N»
+# Ultimo report — 2026-11-29 — Mani alla voce: annullo a voce con conferma
 
-Sotto-chat di M1 (session_01FgYcG4uNEqggobeJsbmE93), ramo `claude/mani-voce-f4` (#411, #412 e #414 mergiate il 29/11).
+Sotto-chat di M1, ramo `claude/mani-voce-conferma` (sopra la #415, non mergiata). Notte del 29/11: lavoro «fantasma», nessun merge.
 
 ## DECISIONI UMANE RICHIESTE
 
-1. Merge della #415 (F4): verde, bot APPROVATO CON RISERVE (solo note basse): decide l'operatore. #411, #412 e #414 mergiate da M1 il 29/11; main fuso nel ramo (c00eb3e8). Stanotte (regola di M1) l'agente non mergia.
-2. Dopo il merge, sul Mac: `GAS_RICHIESTE_AUTORI` nel `.env`, riavvio del bot Telegram e del server voce.
+1. Merge della #415, poi della PR di questo ramo (revisore #895-MV APPROVATO): decide l'operatore domattina.
+2. Dopo i merge, sul Mac: `GAS_RICHIESTE_AUTORI` nel `.env`, riavvio del bot Telegram e del server voce.
 
 ## Esito per fetta
 
-- **F4 — «mergia N» / «no N»**: FATTA (2863bf4c).
-  - Su Telegram, scritto o vocale dalla chat dell'operatore, prima del modello e solo da messaggio nuovo.
-  - Vale SOLO se N è la PR per cui Gas ha chiesto davvero il merge (R-873MV-1) e la domanda non ha già una risposta; la issue deve essere aperta, `da-gas`, non annullata; il repo privato. Il comando si prenota in locale prima di scriverlo su GitHub (una volta sola, anche con il file rotto).
-  - Gas scrive sulla issue il commento `MERGIA #N` / `NO #N` a formato fisso; il merge vero lo farà l'esecutore (F5) rispettando CLAUDE.md §10.
-  - Al microfono del Mac: «confermamelo su Telegram» (l'audio della stanza non fa mergiare).
-  - R-883MV-1 chiusa: la PR della domanda si ricorda solo dopo che l'avviso è partito.
-  - Regola nel prompt: il modello non dice mai di aver annullato, mergiato o rifiutato una richiesta.
-  - Chiuse anche le riserve della #414: «annulla richiesta dodici» anche a testo, frase a voce «CI verde, bot …».
-  - 121 test di cassetta. Revisore #888-MV → #889-MV APPROVATO CON RISERVE.
-- **F5 — esecutore nel cloud**: DEFERITA — prossima fetta (crea una scheduled task: spesa ricorrente; il via c'è dal 26/11).
-
-- **Correzioni dopo il bot #415** (c247aba7): domanda di merge che scade dopo 7 giorni; «mergia N» mai al modello sul Mac (anche nel seguito e da testo scritto, dove ora vale anche l'annullo); test sulla regola nel prompt. Revisore #890-MV APPROVATO.
-- **Correzione dopo il bot #415 su 4991d780 (BOCCIATO)** (005f87c6): annullo e merge su Telegram solo se il mittente (from.id) è ammesso e il messaggio non è inoltrato; i vocali senza questo via sono rifiutati; domanda su disco subito dopo l'avviso. Revisore #891-MV APPROVATO.
-- **Correzione dopo il bot #415 su 99b50bc9** (a9af5afa): se GitHub non risponde o dà 5xx al comando, la prenotazione resta e non passa un secondo comando opposto (R-889MV-1, R-892MV-1). Revisore #892-MV → #893-MV APPROVATO.
+- **#415 tenuta verde**: FATTA. Merge di main (c00eb3e8, dopo #411/#412/#414 mergiate da M1), handoff ricalcolato da main; CI verde, bot neutral (APPROVATO CON RISERVE), nessun conflitto.
+- **Annullo a voce con conferma (decisione 1 del 29/11)**: FATTA (baf4b0a6). A voce (Mac e vocali Telegram) «annulla richiesta N» ripete numero e titolo e chiede «sì»; vale solo un «sì» nel turno successivo, entro 60 secondi, dallo stesso mittente. Su Telegram scritto resta immediato. Sul Mac il «sì» vale anche nel seguito (prima del filtro dei frammenti), ma nel seguito non si apre mai un annullo nuovo.
+- **Titolo nella risposta al merge (decisione 2)**: FATTA (baf4b0a6). È il titolo della richiesta: quello della PR non si legge col token delle sole issue.
+- **F5 fantasma**: DEFERITA — prossima fetta.
 
 ## Anomalie
 
-- R-889MV-1 chiusa (a9af5afa). Regola per F5 nel piano: si mergia solo se tutti i COMANDO dopo l'ultimo ESITO sono MERGIA.
+- Nessuna. Revisore #894-MV (APPROVATO CON RISERVE, R-894MV-1 bassa) → #895-MV APPROVATO.

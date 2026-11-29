@@ -165,3 +165,11 @@ credenziali, e una richiesta che lo chiede finisce con `ESITO: ferma`.
    l'avviso su Telegram e controllare che contenga il risultato.
 2. Per F5: aggiungere il repo delle richieste alla sessione/ambiente (lo chiedo io con `add_repo`,
    lui approva) e approvare la scheduled task.
+
+## 6. Decisioni del 29/11 (delegate dall'operatore a M1)
+
+1. **Annullo a voce CON conferma** (fatto, ramo `claude/mani-voce-conferma`): a voce (microfono del Mac, vocale Telegram) «annulla richiesta N» non annulla subito. Gas ripete numero e titolo e chiede «sì». Vale solo un «sì» nel turno successivo (la domanda si consuma a ogni turno del canale), entro 60 secondi, dal mittente ammesso (su Telegram anche scritto). Sul Mac il «sì» vale anche nel seguito, senza parola di attivazione, ma nel seguito non si apre mai un annullo nuovo. Domande in memoria, una per canale: un riavvio le dimentica. Su Telegram scritto l'annullo resta immediato. Limiti dichiarati (revisore #894/#895-MV): i turni che escono prima del controllo (su Telegram `/clear`, `/notte`, `/compito`; sul Mac «pausa», la sola parola di attivazione, la trascrizione fallita, il tetto orario) non fanno cadere la domanda, quindi un «sì» subito dopo, entro 60 secondi, conferma ancora; sul Mac un «sì» detto nella stanza entro 60 secondi da un annullo chiesto conferma (rischio accettato: Gas ha appena ripetuto numero e titolo, e l'annullo si riapre a mano).
+2. **«mergia N» dai vocali Telegram: tenuto.** Vale solo per la PR della domanda attiva; la risposta riporta il titolo della richiesta (il titolo della PR non si legge col token delle richieste, che vede solo le issue).
+3. **Merge a voce dal microfono del Mac: NO**, resta com'è.
+4. **F5 in versione fantasma**: costruito tutto, attivazione domattina dopo l'ok dell'operatore (vedi §7).
+
