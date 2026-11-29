@@ -161,7 +161,7 @@ def leggi_esito(corpo: Any) -> Optional[Dict[str, Any]]:
                     return None
                 esito[nome] = valore
             elif nome == "sha":
-                if not _SHA.match(valore):
+                if not _SHA.fullmatch(valore):
                     return None
                 esito[nome] = valore
             elif nome == "verifica_esterna":
@@ -193,7 +193,7 @@ def scrivi_esito(esito: str, riassunto: str, pr: Optional[int] = None, ci: str =
     if pr is not None:
         righe.append(f"PR: #{pr}")
     if sha is not None:
-        if not isinstance(sha, str) or not _SHA.match(sha):
+        if not isinstance(sha, str) or not _SHA.fullmatch(sha):  # ve #417 V-1: niente «\n» finale
             raise ValueError("SHA non valido (40 cifre esadecimali minuscole)")
         righe.append(f"SHA: {sha}")
     righe += [f"CI: {ci}", f"BOT: {bot}"]

@@ -161,6 +161,43 @@ def scegli_richiesta(issues: Any, commenti_per_issue: Dict[int, Any], login_gas:
         return None, f"errore interno ({type(e).__name__}): niente lavoro"
 
 
+PRESA_ORE = 6  # bot #417 V-1: un PRESA senza ESITO dopo 6 ore è un lavoro interrotto
+
+
+def prese_bloccate(issues: Any, commenti_per_issue: Dict[int, Any], login_gas: str,
+                   login_esecutore: str, adesso: datetime) -> List[int]:
+    """Bot #417 V-1: le richieste aperte con un PRESA dell'esecutore più vecchio di PRESA_ORE e
+    nessun ESITO dopo: la sessione è morta o si è fermata. La sessione scrive su ognuna un
+    ESITO «ferma», così Gas avvisa l'operatore invece di lasciarla bloccata in silenzio.
+    Mai eccezioni."""
+    try:
+        bloccate = []
+        for i in issues or []:
+            if not isinstance(i, dict) or isinstance(i.get("number"), bool) \
+                    or not isinstance(i.get("number"), int) or i.get("state") != "open":
+                continue
+            et = _etichette(i)
+            # R-901MV-1: gli stessi filtri di scegli_richiesta (mai toccare un'annullata)
+            if (i.get("pull_request") is not None or ETICHETTA not in et
+                    or ETICHETTA_ANNULLATA in et or _login(i) != login_gas.lower()):
+                continue
+            ordinati = _ordinati(commenti_per_issue.get(i["number"]))
+            prese = [c for c in ordinati if _login(c) == login_esecutore.lower()
+                     and e_presa(c.get("body"))]
+            if not prese:
+                continue
+            ultima = prese[-1]
+            dopo = ordinati[ordinati.index(ultima) + 1:]
+            if any(_login(c) == login_esecutore.lower()  # solo un ESITO dell'esecutore sblocca
+                   and esiti.leggi_esito(c.get("body")) is not None for c in dopo):
+                continue
+            if adesso - _data(ultima["created_at"]) >= timedelta(hours=PRESA_ORE):
+                bloccate.append(i["number"])
+        return bloccate
+    except Exception:  # §9
+        return []
+
+
 # ---------------------------------------------------------------- 3. se mergiare
 
 def decidi_merge(commenti: Any, login_gas: str,
@@ -290,8 +327,19 @@ def comando_scegli(gh: Gh = _gh_default, adesso: Optional[datetime] = None) -> D
     if tutti is None:
         return {"richiesta": None, "motivo": "commenti del giorno non letti: tetto non verificabile"}
     n, motivo = scegli_richiesta(issues, commenti, login_gas, login_es, adesso, tutti)
+    bloccate = (prese_bloccate(issues, commenti, login_gas, login_es, adesso)
+                if _LOGIN_RE.fullmatch(login_es or "") and _LOGIN_RE.fullmatch(login_gas or "")
+                else [])
     return {"richiesta": n, "motivo": motivo,
-            "presa": scrivi_presa(n) if n is not None else None}
+            "presa": scrivi_presa(n) if n is not None else None,
+            "bloccate": bloccate,
+            "esito_bloccate": e_bloccata() if bloccate else None}
+
+
+def e_bloccata() -> str:
+    """L'ESITO «ferma» per una richiesta presa e mai finita (bot #417 V-1)."""
+    return esiti.scrivi_esito("ferma", f"lavoro interrotto: PRESA senza ESITO da oltre {PRESA_ORE} ore; "
+                                       "serve te per decidere se rifarla")
 
 
 def comando_merge(gh: Gh = _gh_default) -> Dict[str, Any]:

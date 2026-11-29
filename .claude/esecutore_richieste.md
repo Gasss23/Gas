@@ -33,11 +33,16 @@ le prende il codice (`modules/sviluppo/esecutore.py`), tu segui il suo output.
    e chiudi la issue (`state=closed`, `state_reason=completed`). Se il merge NON va, niente
    ESITO: si riprova al prossimo scatto. Le voci di `non_ora` restano lì: non insistere, al prossimo scatto si riprova.
    NON mergiare niente che non sia in `da_mergiare`.
-2. **Una richiesta nuova** — `python -m modules.sviluppo.esecutore scegli`. Se `richiesta` è null
-   ti fermi qui (scrivi solo il motivo nella risposta finale). Altrimenti:
+2. **Una richiesta nuova** — `python -m modules.sviluppo.esecutore scegli`. Prima di tutto, per
+   ogni numero in `bloccate` (richieste prese da oltre 6 ore e mai finite) scrivi sulla issue il
+   commento `esito_bloccate` dell'output, così Gas lo dice all'operatore. Poi, se `richiesta` è
+   null ti fermi qui (scrivi solo il motivo nella risposta finale). Altrimenti:
    a. scrivi SUBITO sulla issue il commento `presa` dell'output (conta per il tetto di 2 al giorno);
    b. rileggi la issue: se nel frattempo è chiusa o `annullata`, oppure c'è un altro PRESA
-      oltre al tuo (due sessioni insieme), ti fermi (niente ESITO);
+      oltre al tuo (due sessioni insieme): se la issue è chiusa o `annullata` ti fermi senza
+      ESITO; con due PRESA va avanti SOLO la sessione del PRESA scritto per primo (id del
+      commento più basso), l'altra si ferma senza ESITO (R-901MV-2: niente avvisi doppi; se la
+      prima muore, dopo 6 ore la richiesta compare in `bloccate`);
    c. lavora come una sotto-chat: ramo `claude/richiesta-<N>-...`, revisore, test, `/fine-task`,
       PR con etichetta `verifica`, verifica esterna (fine-task §4quater). NON mergiare.
    d. quando CI e bot hanno un esito, scrivi l'ESITO con `esiti.scrivi_esito`: `pronta` se la PR

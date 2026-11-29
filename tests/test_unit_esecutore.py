@@ -325,3 +325,48 @@ def test_mergiata_a_voce():
     from modules.sviluppo import cassetta
     esito = e.leggi_esito(e.scrivi_esito("mergiata", "mergiata", pr=412, ci="verde", bot="APPROVATO"))
     assert cassetta.frase_voce(7, esito) == "La richiesta di sviluppo numero 7 è mergiata, PR 412."
+
+
+def test_presa_senza_esito_da_sei_ore_e_bloccata_bot417_v1():
+    vecchia = _c(x.scrivi_presa(5), minuti_fa=7 * 60)
+    recente = _c(x.scrivi_presa(6), minuti_fa=60)
+    finita = [_c(x.scrivi_presa(8), minuti_fa=8 * 60), _c(_esito_pronto(), minuti_fa=7 * 60)]
+    altro = _c(x.scrivi_presa(9), autore="intruso", minuti_fa=9 * 60)
+    issues = [_issue(n) for n in (5, 6, 8, 9)]
+    commenti = {5: [vecchia], 6: [recente], 8: finita, 9: [altro]}
+    assert x.prese_bloccate(issues, commenti, GAS, ES, ADESSO) == [5]
+    esito = e.leggi_esito(x.e_bloccata())
+    assert esito["esito"] == "ferma" and not e.propone_merge(esito)
+
+
+def test_comando_scegli_elenca_le_bloccate(conf):
+    gh = Gh()
+    gh.commenti[5] = [_c(x.scrivi_presa(5), minuti_fa=7 * 60)]
+    out = x.comando_scegli(gh, adesso=ADESSO)
+    assert out["bloccate"] == [5] and out["esito_bloccate"] == x.e_bloccata()
+    assert out["richiesta"] is None   # già presa: non la riprende da sola
+
+
+def test_prompt_dice_cosa_fare_con_le_bloccate():
+    testo = (Path(__file__).resolve().parents[1] / ".claude" / "esecutore_richieste.md").read_text(
+        encoding="utf-8")
+    assert "`bloccate`" in testo and "`esito_bloccate`" in testo and "PRESA scritto per primo" in testo
+
+
+def test_bloccate_mai_annullate_ne_di_altri_r901mv_1():
+    vecchia = lambda n: [_c(x.scrivi_presa(n), minuti_fa=7 * 60)]
+    issues = [_issue(1, etichette=("da-gas", "annullata")), _issue(2, autore="altro"),
+              _issue(3, pr=True), _issue(4, etichette=())]
+    commenti = {n: vecchia(n) for n in (1, 2, 3, 4)}
+    assert x.prese_bloccate(issues, commenti, GAS, ES, ADESSO) == []
+
+
+def test_solo_un_esito_dell_esecutore_sblocca():
+    commenti = {5: [_c(x.scrivi_presa(5), minuti_fa=7 * 60),
+                    _c(_esito_pronto(), autore="intruso", minuti_fa=6 * 60)]}
+    assert x.prese_bloccate([_issue(5)], commenti, GAS, ES, ADESSO) == [5]
+
+
+def test_sha_con_a_capo_finale_rifiutato_ve417_v1():
+    with pytest.raises(ValueError):
+        e.scrivi_esito("pronta", "x", pr=1, sha="a" * 40 + "\n")
