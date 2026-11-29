@@ -1,13 +1,11 @@
 # Ultimo report — 2026-11-26 — Mani alla voce F4: «mergia N» / «no N»
 
-Sotto-chat di M1 (session_01FgYcG4uNEqggobeJsbmE93), ramo `claude/mani-voce-f4` (sopra la PR #414, che sta sopra #412 e #411; nessuna ancora mergiata).
+Sotto-chat di M1 (session_01FgYcG4uNEqggobeJsbmE93), ramo `claude/mani-voce-f4` (#411, #412 e #414 mergiate il 29/11).
 
 ## DECISIONI UMANE RICHIESTE
 
-1. Merge in ordine: #411, #412, #414, poi #415 (bot e verifica esterna APPROVATO CON RISERVE: decide l'operatore).
-2bis. Se «mergia N» deve valere anche dai vocali Telegram (oggi sì; verifica esterna #415 V-1).
-2. Scelte da confermare (oggi così): il merge NON vale a voce dal Mac (solo Telegram); l'annullo a voce NON chiede conferma (un numero sentito male annulla la richiesta sbagliata, si riapre a mano).
-3. Dopo i merge, sul Mac: `GAS_RICHIESTE_AUTORI` nel `.env`, riavvio del bot Telegram e del server voce.
+1. Merge della #415 (F4): verde, bot APPROVATO CON RISERVE (solo note basse): decide l'operatore. #411, #412 e #414 mergiate da M1 il 29/11; main fuso nel ramo (c00eb3e8). Stanotte (regola di M1) l'agente non mergia.
+2. Dopo il merge, sul Mac: `GAS_RICHIESTE_AUTORI` nel `.env`, riavvio del bot Telegram e del server voce.
 
 ## Esito per fetta
 
