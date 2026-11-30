@@ -3118,18 +3118,52 @@ def test_r7f4b_termina_giro_esce_davvero(monkeypatch):
     assert codici == [1]
 
 
-def test_r7f4b_arresto_di_sicurezza_scrive_poi_ferma_anche_se_la_scrittura_fallisce(monkeypatch):
+def test_r7f4b_arresto_di_sicurezza_scrive_poi_ferma_anche_se_la_scrittura_fallisce():
     """R-891R7-1: prima la riga sullo stderr, poi l'uscita; una scrittura che fallisce (fd
     chiuso, disco pieno) non impedisce l'arresto."""
     ordine = []
-    monkeypatch.setattr(notte.os, "write", lambda fd, dati: ordine.append(("write", fd)))
-    notte._arresto_di_sicurezza(lambda: ordine.append("fermo"))
+    # bot #427 V-2: scrittura iniettata, niente patch di os.write per tutto il processo
+    notte._arresto_di_sicurezza(lambda: ordine.append("fermo"),
+                                scrivi=lambda fd, dati: ordine.append(("write", fd)))
     assert ordine == [("write", 2), "fermo"]
 
     def _rotta(fd, dati):
         raise OSError(28, "disco pieno")
 
     ordine.clear()
-    monkeypatch.setattr(notte.os, "write", _rotta)
-    notte._arresto_di_sicurezza(lambda: ordine.append("fermo"))
+    notte._arresto_di_sicurezza(lambda: ordine.append("fermo"), scrivi=_rotta)
     assert ordine == ["fermo"]
+
+
+def test_r7f4b_attesa_del_timer_di_sicurezza_e_60_secondi():
+    """Verifica esterna #427 V-1: i 60 s della docstring sono bloccati da un test."""
+    assert notte.ATTESA_AVVISO_DURO_S == 60
+    assert "ATTESA_AVVISO_DURO_S (60 s" in notte.__doc__
+
+
+@pytest.mark.parametrize("vivo,attesi", [(True, ["fermo"]), (False, [])])
+def test_r7f4b_doppio_guasto_timer_ancora_vivo_dopo_l_attesa(dirs, monkeypatch, capfd, vivo,
+                                                             attesi):
+    """Bot #427 V-1: timer del tetto già partito e ancora vivo dopo l'attesa (timer di
+    sicurezza non armato, avviso appeso): il giro si ferma lì, niente ritorno normale."""
+    monkeypatch.setattr(notte, "_notifica_telegram", lambda *a, **kw: None)
+    fermati, passi = [], []
+    t = _TettoGiro()
+    t.join = lambda s=None: passi.append("join")
+    t.is_alive = lambda: passi.append("vivo") or vivo  # R-895R7-1: l'ordine conta
+    monkeypatch.setattr(notte, "_arma_tetto_giro", t.arma)
+    root, fuori = dirs
+    cat = _scrivi(fuori / "c.yaml", "compiti:\n  - nome: lento\n    prompt: lento\n")
+
+    class _K(_KEsito):
+        def run_turn(self, prompt):
+            monkeypatch.setattr(notte, "_termina_giro", lambda: None)
+            t.fn()  # scade durante il compito
+            monkeypatch.setattr(notte, "_termina_giro", lambda: fermati.append("fermo"))
+            yield {"type": "final", "content": "fatto"}
+
+    capfd.readouterr()
+    esegui_notte(str(root), catalogo=cat, kernel_factory=lambda r: _K([]))
+    assert fermati == attesi and passi == ["join", "vivo"]
+    # R-895R7-2: la traccia dice il motivo vero (fine del giro, non il timer di sicurezza)
+    assert (notte.ARRESTO_FINE_GIRO in capfd.readouterr().err) is vivo

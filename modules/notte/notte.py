@@ -54,7 +54,10 @@ Invarianti di sicurezza:
   tiene, per esempio una regex catastrofica, ritarda anche i timer). Se l'invio
   dell'avviso si appende (DNS, rete), un secondo timer ferma il processo dopo
   ATTESA_AVVISO_DURO_S (60 s, V-2 bot #408) e lo scrive sullo stderr (R-889R7-1):
-  l'arresto non dipende dalla rete, l'avviso sì. LIMITI dichiarati: `claude -p` non
+  l'arresto non dipende dalla rete, l'avviso sì. Se quel secondo timer non si arma
+  e il giro arriva in fondo col timer del tetto ancora appeso nell'avviso, il giro
+  si ferma da sé dopo l'attesa (bot #427 V-1); se invece anche un compito resta
+  appeso, il processo resta appeso (tre guasti insieme: dichiarato, R-895R7-3). LIMITI dichiarati: `claude -p` non
   viene fermato e può finire la richiesta in corso (R-866R7-1); l'avviso
   «INTERROTTO» non riporta i compiti già finiti nella notte e il riepilogo del
   mattino (ultimo_giro.md) non si scrive (V-3 bot #408, 2° giro): di quei
@@ -137,6 +140,8 @@ MARGINE_DURO_S = 300             # R7 fetta 4: oltre il tetto del giro + margine
 ATTESA_AVVISO_DURO_S = 60        # bot #408 V-2: avviso del tetto duro appeso → arresto lo stesso
 ARRESTO_AVVISO_APPESO = ("avviso del tetto duro appeso: processo fermato dal timer di "
                          "sicurezza")  # R-889R7-1: traccia sullo stderr
+ARRESTO_FINE_GIRO = ("giro scaduto e avviso del tetto duro ancora appeso: processo fermato "
+                     "a fine giro")  # bot #427 V-1, R-895R7-2: il doppio guasto
 TETTO_DURO_NOTTE = "tetto di tempo duro del giro superato: processo fermato"
 TETTO_TIMER_NOTTE_S = 30 * 86400  # attesa massima del timer (R-866R7-3: niente OverflowError)
 GIRO_OCCUPATO = "giro_occupato"  # valore di `interrotto` quando il lock è già preso
@@ -1030,13 +1035,16 @@ def _termina_giro() -> None:
     os._exit(1)
 
 
-def _arresto_di_sicurezza(termina: Callable[[], None]) -> None:
+def _arresto_di_sicurezza(termina: Callable[[], None],
+                          scrivi: Callable[[int, bytes], Any] = os.write,
+                          motivo: str = ARRESTO_AVVISO_APPESO) -> None:
     """R-889R7-1: l'avviso del tetto duro è appeso oltre ATTESA_AVVISO_DURO_S: una riga
     sullo stderr (launchd.log; per il giro lanciato da Telegram .gas_notte/telegram_giro.log,
     R-891R7-3), poi l'uscita, anche se la scrittura fallisce. Niente logging: il lock del
-    gestore del log può tenerlo proprio il thread appeso; os.write non prende lock di Python."""
+    gestore del log può tenerlo proprio il thread appeso; os.write non prende lock di Python.
+    `scrivi` esiste per i test (bot #427 V-2: niente patch di os.write per tutto il processo)."""
     try:
-        os.write(2, f"notte: {ARRESTO_AVVISO_APPESO}\n".encode("utf-8"))
+        scrivi(2, f"notte: {motivo}\n".encode("utf-8"))
     except Exception:
         pass
     termina()
@@ -1276,6 +1284,12 @@ def esegui_notte(root_dir: Optional[str] = None, catalogo: Optional[Path] = None
                     da_notificare = None
                     try:
                         tetto_duro.join(ATTESA_AVVISO_DURO_S + 30)
+                        vivo = getattr(tetto_duro, "is_alive", None)
+                        if callable(vivo) and vivo():
+                            # Bot #427 V-1: doppio guasto (timer di sicurezza non armato e
+                            # avviso ancora appeso dopo l'attesa): ci si ferma qui, mai un
+                            # ritorno normale con il giro scaduto
+                            _arresto_di_sicurezza(_termina_giro, motivo=ARRESTO_FINE_GIRO)
                     except Exception:
                         pass
         if lock_f is not None:
