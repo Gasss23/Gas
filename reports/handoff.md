@@ -1,564 +1,389 @@
 # HANDOFF — Dossier di fine sessione
 
-**Sessione:** 2026-11-29 — Mani alla voce: note basse vecchie chiuse (ramo `claude/mani-voce-basse`, sopra #417, #416 e #415, non mergiate: ne contiene i commit)
+**Sessione:** 2026-11-30 — Voce, modello italiano: riserve BASSE del ripiego (fetta 1) e note BASSE di bot e verifica esterna (sotto-chat Voce italiano di M1), PR #422
 
 ---
 
 ## §0 DECISIONI UMANE RICHIESTE
 
-1. Regola della notte del 29/11 (M1): niente merge da parte dell'agente e niente attivazione; domattina l'operatore legge e dà l'ok.
-2. Merge, in ordine: #415 (F4), #416 (conferma dell'annullo a voce), #417 (F5 fantasma), poi la PR di questo ramo (note basse, revisore #900-MV APPROVATO). Revisore: #897-MV e #898-MV APPROVATO.
-3. **Prerequisito di F5 (R-896MV-2):** Gas sul Mac e l'esecutore cloud devono scrivere su GitHub con due login DIVERSI. Con lo stesso login il codice non mergia mai. Serve un account o una GitHub App separata: decisione dell'operatore.
-4. Attivazione di F5: passi esatti nel piano §7 (add_repo del repo delle richieste, ambiente con `GAS_RICHIESTE_REPO`/`GAS_LOGIN`/`GAS_LOGIN_ESECUTORE`, prova a mano con `fire_trigger`, poi create_trigger `CRON_TZ=Europe/Rome 17 8-21 * * *`). Li esegue M1 solo dopo l'ok.
-5. Sul Mac, dopo i merge: `GAS_RICHIESTE_AUTORI` nel `.env` (anche il login dell'esecutore), poi riavvio del bot Telegram e del server voce.
+0. L'operatore ha già detto «mergia» per #422, #425, #430 (30/11, via M1): il merge lo fa M1. La #422 è riallineata con main dopo le #415–#418 (merge 8fdbb34e).
+1. Merge della PR #422 (https://github.com/Gasss23/Gas/pull/422). Numero e URL vengono dall'output di `gh api repos/Gasss23/Gas/pulls -X POST`, perché qui `gh pr` non è disponibile. Il merge lo decide l'operatore: la PR tocca `scripts/voce/` e il bot dà «neutral». Revisore #893-VI APPROVATO CON RISERVE, con sole note cosmetiche.
+2. Sul Mac, dopo il merge: `bash scripts/voce/installa.sh`. Aggiunge `GAS_ASCOLTO_SOGLIA_PER=ehi_jarvis_it` se il `.env` ha il blocco del 25-29/11 intatto. awk e grep di macOS non sono provati qui.
 
 ---
 
 ## §1 SCOPE & ESITO FETTE
 
-- **F2-bis (PR #411)**: `FATTA` — 887fcc0d, 93f7650f, 80d1e2b5; revisore #873-MV … #878-MV.
-- **F3 (PR #412)**: `FATTA` — 6fce9e43, 9f4650d6; revisore #879-MV … #883-MV.
-- **F3b — esiti a voce e annullo a voce**: `FATTA` — 28947ffc; revisore #884-MV → #885-MV APPROVATO.
-- **F4 — «mergia N» / «no N»**: `FATTA` — 2863bf4c; revisore #888-MV → #889-MV APPROVATO CON RISERVE (chiude R-883MV-1).
-- **Conferma dell'annullo a voce + titolo nel merge (decisioni del 29/11)**: `FATTA` — baf4b0a6; revisore #894-MV → #895-MV APPROVATO.
-- **F5 — esecutore nel cloud, versione fantasma**: `FATTA` — dc93f942; revisore #896-MV → #897-MV APPROVATO. NON attivo (nessun trigger, add_repo o credenziale).
-- **Correzione del bot #416 V-1** (turno «mergia N» che fa cadere la conferma sul Mac): `FATTA` — ad289dcf; revisore #898-MV APPROVATO.
-- **Note basse vecchie** (R-881MV-1, «no N» senza domanda, domande nello stato): `FATTA` — e1813f1e; revisore #899-MV → #900-MV APPROVATO.
+- **Fetta 1 — riserve BASSE del ripiego (R-ve407-3, R-405-1, V-1 bot su f66ab867, R-867-1)**: `FATTA` — 351d912b. Revisore #888-VI e #889-VI APPROVATO CON RISERVE (riserve corrette nello stesso diff), #890-VI APPROVATO.
+- **Note BASSE di bot (V-1) e verifica esterna (V-1, V-2) sulla #422**: `FATTA` — e134e0d4. Revisore #891-VI, #892-VI, #893-VI APPROVATO CON RISERVE (dal terzo giro solo cosmetiche).
+- **Riallineamento con main (PR #415–#418)**: `FATTA` — 8fdbb34e; conflitti solo nei report e nella memoria del revisore; revisore #894-VI APPROVATO CON RISERVE (R-894VI-1 chiusa con una riga in stato_progetto).
+- **Fetta 2 — misura dell'interruzione con ehi_jarvis_it (R-854-3)**: `FATTA` in PR #425, fuori da questo ramo.
+- **Fetta 3 — sha256 del modello nei risultati (V-3 2ª verifica esterna #405)**: `DEFERITA — PR a parte, dopo questa`.
 
 ---
 
 ## §2 GIT DIFF --STAT (sessione)
 
 ```
- .claude/agents/memoria_revisore.md |  21 ++
- .claude/esecutore_richieste.md     |  51 ++++
- .github/workflows/ci.yml           |   8 +
- .gitignore                         |   2 +
- gas.py                             |   4 +
- modules/sviluppo/cassetta.py       | 318 ++++++++++++++++++++-
- modules/sviluppo/esecutore.py      | 348 +++++++++++++++++++++++
- modules/sviluppo/esiti.py          |  22 +-
- modules/telegram/bot.py            |  71 ++++-
- modules/voice/server.py            |  60 +++-
- reports/diff_sessione.md           |  24 +-
- reports/handoff.md                 | n/d
- reports/mani_voce_piano.md         |  50 +++-
+ .claude/agents/memoria_revisore.md |  14 +++++++
+ clients/voice/ascolto.py           | 128 ++++++++++++++++++++++++++++++++++++++++++++++++++++++--------
+ clients/voice/modelli/LEGGIMI.md   |   4 +-
+ reports/bacheca.md                 |   1 +
+ reports/diff_sessione.md           |  25 ++++++------
+ reports/handoff.md | n/d
  reports/stato_progetto.md          |   4 +-
- reports/ultimo_report.md           |  33 ++-
- tests/test_unit_cassetta.py        | 548 ++++++++++++++++++++++++++++++++++++-
- tests/test_unit_esecutore.py       | 327 ++++++++++++++++++++++
+ reports/ultimo_report.md           |  44 ++++++++++++----------
+ scripts/voce/LEGGIMI.md            |   5 ++-
+ scripts/voce/installa.sh           |  35 ++++++++++++++---
+ scripts/voce/taratura_parola.py    |   5 +++
+ tests/test_unit_voce_ascolto.py    | 263 ++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++-
 ```
 
-NB: dal merge di main (c00eb3e8) §2 e §3 sono calcolati da `origin/main`: i file e i commit di #411, #412 e #414 sono già su main. Regola «n/d» — il conteggio di `reports/handoff.md` non è misurabile mentre lo si scrive; tolta la riga di totale.
+NB: regola «n/d» — il conteggio di `reports/handoff.md` non è misurabile mentre lo si scrive; tolta la riga di totale.
 
 ## §3 GIT LOG --ONELINE (sessione)
 
 ```
-acfdfff7 docs(fine-task): report — note basse chiuse
-e1813f1e fix(sviluppo): note basse — pagina precedente riletta (R-881MV-1), domande potate oltre 1000, suggerimento su «no N» senza domanda
-bb4a3eb4 chore(revisore): memoria review #900 — APPROVATO
-ddd5713a chore(revisore): memoria review #899 — APPROVATO CON RISERVE
-9634e40c docs(fine-task): handoff — F5 fantasma (verdetti #896-MV … #898-MV)
-038cd7ca docs(fine-task): report — F5 fantasma e correzione del bot #416
-ad289dcf fix(voce): sul Mac anche il turno «mergia N» fa cadere la domanda di annullo in attesa (bot #416 V-1)
-af9d63b9 chore(revisore): memoria review #898 — APPROVATO
-dc93f942 feat(sviluppo): mani alla voce F5 in versione fantasma — regole deterministiche dell'esecutore, prompt fisso, ESITO mergiata con SHA (niente trigger)
-f02be9bc chore(revisore): memoria review #897 — APPROVATO
-38a5e231 chore(revisore): memoria review #896 — APPROVATO CON RISERVE
-1f0d8538 docs(fine-task): report e handoff — annullo a voce con conferma (decisioni del 29/11)
-baf4b0a6 feat(voce): annullo a voce con conferma («sì» nel turno dopo, entro 60 s, stesso mittente); titolo della richiesta nella risposta al merge (decisioni del 29/11)
-36bc6d48 chore(revisore): memoria review #895 — APPROVATO
-ec6bf272 chore(revisore): memoria review #894 — APPROVATO CON RISERVE
-5284e098 docs(fine-task): handoff della #415 dopo il merge di main (#411, #412, #414 su main)
-c00eb3e8 Merge di origin/main (PR #411, #412, #414 mergiate) nel ramo della #415: nessuna differenza di contenuto
-34430330 docs(fine-task): report e handoff dopo la correzione della risposta persa (bot #415)
-a9af5afa fix(sviluppo): risposta persa o 5xx di GitHub sul comando: la prenotazione resta, niente secondo comando opposto (bot #415 su 99b50bc9, R-889MV-1, R-892MV-1)
-08356205 chore(revisore): memoria review #893 — APPROVATO
-b0c87fed chore(revisore): memoria review #892 — APPROVATO CON RISERVE
-99b50bc9 docs(fine-task): report e handoff dopo la correzione del mittente (bot #415)
-005f87c6 fix(telegram): annullo e merge solo dal mittente ammesso e mai da messaggi inoltrati; domanda di merge su disco subito dopo l'avviso (bot #415 V-1, V-4)
-1d85d669 chore(revisore): memoria review #891 — APPROVATO
-4991d780 docs(fine-task): report e handoff dopo la correzione del bot sulla #415
-c247aba7 fix(sviluppo): domanda di merge che scade dopo 7 giorni, «mergia N» mai al modello sul Mac (seguito e testo scritto), test sulla regola nel prompt (bot #415)
-fa7454d4 chore(revisore): memoria review #890 — APPROVATO
-c3af7792 docs(fine-task): report e handoff — mani alla voce F4 («mergia N» / «no N»)
-2863bf4c feat(sviluppo): mani alla voce F4 — «mergia N» / «no N» dall'operatore su Telegram, solo per la PR della domanda vera
-a0a88e87 chore(revisore): memoria review #889 — APPROVATO CON RISERVE
-e8ce313f chore(revisore): memoria review #888 — APPROVATO CON RISERVE
+8fdbb34e Merge di origin/main (PR #415–#418 mergiate) nel ramo della #422: conflitti solo nei report e nella memoria del revisore
+33f927d2 docs(fine-task): report e handoff — #422 dopo le note BASSE di bot e verifica esterna
+e134e0d4 fix(voce): note BASSE di bot e verifica esterna sulla #422 — marca della soglia nei consigli, avvisi senza consigli sbagliati
+c6a86317 chore(revisore): memoria review #893 — APPROVATO CON RISERVE
+474c64cc chore(revisore): memoria review #892 — APPROVATO CON RISERVE
+57fc2a55 chore(revisore): memoria review #891 — APPROVATO CON RISERVE
+5c4b1566 docs(fine-task): report e handoff — voce, modello italiano: riserve BASSE del ripiego (PR #422)
+351d912b fix(voce): ripiego dell'ascolto con la soglia e il filtro di hey_jarvis, modello che non si carica, log del nome chiesto (R-405-1, R-867-1, V-1 bot f66ab867, R-ve407-3)
+9c0e70e3 chore(revisore): memoria review #890 — APPROVATO
+0a2abd38 chore(revisore): memoria review #889 — APPROVATO CON RISERVE
+8acadb35 chore(revisore): memoria review #888 — APPROVATO CON RISERVE
 ```
 
 NB: il commit di fine-task che contiene questo file non compare in questo log, per costruzione.
 
 ## §4 VERDETTO DEL REVISORE (per commit motore)
 
-I verdetti delle PR #411, #412 e #414 (#873-MV … #887-MV) sono nei loro handoff, ormai su main (git log). Qui restano quelli dei commit motore della #415:
-- 2863bf4c (F4): #888-MV e #889-MV (secondo giro sullo stesso diff staged).
-- c247aba7 (dopo il bot e la verifica esterna sulla #415): #890-MV.
-- 005f87c6 (dopo il bot sulla #415 su 4991d780, BOCCIATO per V-1): #891-MV.
-- a9af5afa (dopo il bot sulla #415 su 99b50bc9): #892-MV e #893-MV (secondo giro sullo stesso diff staged).
-- baf4b0a6 (conferma dell'annullo a voce, ramo `claude/mani-voce-conferma`): #894-MV e #895-MV (secondo giro sullo stesso diff staged).
-- dc93f942 (F5 fantasma, ramo `claude/mani-voce-f5`): #896-MV e #897-MV (secondo giro sullo stesso diff staged).
-- ad289dcf (bot #416 V-1): #898-MV.
-- e1813f1e (note basse, ramo `claude/mani-voce-basse`): #899-MV e #900-MV (secondo giro sullo stesso diff staged).
+Commit 351d912b (`clients/voice/`, `scripts/voce/`, `tests/`): tre giri sullo stesso diff staged, #888-VI, #889-VI, #890-VI. Commit e134e0d4: tre giri, #891-VI, #892-VI, #893-VI (il terzo rifatto da capo dopo un'interruzione per il limite d'uso, senza effetti sul repo). Merge 8fdbb34e (origin/main nel ramo): review #894-VI. Verdetti integrali qui sotto, in ordine.
 
 ## VERDETTO: APPROVATO CON RISERVE
 
-Review #888-MV. Ho esaminato il diff staged sul ramo claude/mani-voce-f4 (+259/−11, 6 file).
+Review #888-VI (chat Voce italiano, 2026-11-29). Ho fatto le tre letture obbligatorie: CLAUDE.md, la voce «Voce, modello italiano» di reports/stato_progetto.md e la memoria del revisore.
+
+**Cosa ho esaminato**
+- Diff staged del ramo claude/voce-ripiego-modello: 5 file, +279/−22, sha256 del diff acbbbf24…, rimasto identico dopo la review.
+- Test: 408 passed sul file tests/test_unit_voce_ascolto.py, in una copia dell'indice con il venv indicato.
+- Mutanti: ne ho provati 14, 11 sono stati uccisi (dettagli sotto).
+- Script awk di installa.sh provato con mawk su sei casi: blocco intatto, senza a capo finale, CRLF, «0.50», due righe sole, file vuoto. Tutti i risultati sono corretti.
+- Pulizia del diff: 0 caratteri invisibili (C*), `git diff --check` pulito, `bash -n` ok.
+- Wall of Shame: nessuno slicing della history (ci sono solo tagli di stringa) e nessun output di tool simulato.
+- Il diff non tocca modules/sviluppo/, modules/telegram/, scripts/bot_esito.py né modules/voice/server.py.
 
 **Elementi del diff esaminati**
-- `modules/sviluppo/cassetta.py:398` — prima dell'invio nello stato va solo la lapide (pr None). Rischio: che resti una domanda fantasma se l'avviso non parte. Esito: ok. Sull'invio fallito si torna a `domande_prima`. Se la scrittura finale fallisce resta la lapide, quindi il «mergia» viene rifiutato (il test modificato in tests/test_unit_cassetta.py:588 lo prova).
-- `modules/sviluppo/cassetta.py:425` — la PR viene ricordata solo dopo `inviati += 1`, sullo stesso dizionario `domande` che finisce in `stato["domande"]` nella scrittura finale. Rischio: perdita della PR per un `return` anticipato al giro dopo. Esito: ok, e si perde in modo sicuro (domanda rifiutata, mai inventata).
-- `modules/sviluppo/cassetta.py:663` — `richiesta_della_pr` confronta la PR con le domande vere e scarta le coppie (richiesta, quando) che hanno già una risposta. Rischio: merge di una PR mai proposta, oppure di una domanda superata da un esito più recente. Esito: ok. Una lapide (pr None) non corrisponde mai e un esito nuovo cambia «quando», quindi riapre la domanda in modo corretto. Riserva R-888MV-1 qui sotto.
-- `modules/sviluppo/cassetta.py:682` — il comando viene ricordato in locale solo dopo il POST 201; se la scrittura fallisce resta solo un warning nel log. Rischio: comando ripetuto. Esito: riserva R-888MV-2.
-- `modules/sviluppo/cassetta.py:608` — `_comandi` legge un file illeggibile come lista vuota. Rischio: è fail-open rispetto al vincolo «una volta sola». Esito: riserva R-888MV-2.
-- `modules/telegram/bot.py:988` — annullo e merge passano prima del modello, e un messaggio modificato viene rifiutato prima di qualsiasi azione. Rischio: che un messaggio modificato faccia scattare il comando. Esito: ok. Su un messaggio modificato `annulla_parlato` arriva solo al ramo senza numero, che dà la risposta fissa e non fa niente.
-- `modules/telegram/bot.py:1072` — il merge vale anche nei vocali Telegram, che passano dopo il controllo della chat ammessa. Esito: ok. Il comando si usa una volta sola, quindi un vocale rielaborato riceve «già risposto».
-- `modules/voice/server.py:1172` — al microfono del Mac «mergia/no N» riceve RISPOSTA_SOLO_TELEGRAM prima di `annulla_parlato` e non fa nessuna chiamata HTTP né scrittura. Esito: ok.
-- `gas.py:436` — la regola nel prompt di base. Il prompt di base si aggiunge sempre, anche quando gas_identity.md c'è. Rischio: rompere i test del kernel. Esito: ok, `import gas` funziona e l'unico test che legge il prompt (tests/test_unit_kernel.py:8818) cerca altre stringhe.
-- Concorrenza: `rispondi_merge` legge lo stato del bot, che il thread di controllo scrive con `os.replace` atomico, quindi non può leggere un file a metà. Il file dei comandi lo scrive solo il thread principale del bot, perché anche i vocali passano da `_handle_update`. Il server voce non lo tocca. Esito: ok.
+1. `clients/voice/ascolto.py:1527` — il nome chiesto finisce nel log «ascolto pronto» con %r e al massimo 60 caratteri. Rischio esaminato: caratteri di controllo e valori lunghi presi dal .env. Mutante ucciso. **ok, R-ve407-3 chiusa.**
+2. `clients/voice/ascolto.py:1537` — nome_in_uso: col ripiego la verifica della voce, le fasi e la soglia usano hey_jarvis. Rischio esaminato: il pickle del verificatore. Il nome è una costante, la cartella è quella fidata e resta il controllo di _file_fidato, quindi nessun percorso preso dall'ambiente. Test parametrizzato su file che manca e su nome non semplice. **ok, V-1 bot f66ab867 chiusa.**
+3. `clients/voice/ascolto.py:1662` — la soglia marcata per un altro modello torna alla predefinita 0,7, con un avviso (%r su soglia e marca). Nel log non finiscono valori grezzi: il modello stampato con %s è sempre un nome semplice o un modello pronto. Rischio esaminato: soglia d'interruzione e verifica attiva, che sono indipendenti e restano così. **ok.**
+4. `clients/voice/ascolto.py:1778` — il modello che non si carica ripiega su hey_jarvis. Restano l'ImportError e il caso «già hey_jarvis». Se fallisce anche hey_jarvis si arriva all'except esterno, con log ed exit 1: nessun crash (regola §9 rispettata). Prima la chiamata a verifica_della_voce stava fuori dal try, ora è dentro: un miglioramento. Tutti e tre i mutanti sulla condizione sono uccisi. **ok, R-867-1 chiusa.**
+5. `scripts/voce/installa.sh:163` — la migrazione aggiunge la marca solo se: la marca manca, la prima GAS_ASCOLTO_SOGLIA vale «0.5» e le tre righe del vecchio blocco sono di fila e intatte. Rischio esaminato: portabilità su macOS. Il programma awk è POSIX (array, END, exit, -v senza backslash), i costrutti bash vanno bene anche con la 3.2, i fallimenti sotto `set -e` stanno nella condizione dell'if. **riserva, vedi R-888VI-1.**
+6. `clients/voice/modelli/LEGGIMI.md:7` — istruzioni «per tornare indietro». **riserva, vedi R-888VI-2.**
+7. `tests/test_unit_voce_ascolto.py:1984` — controlla la marca di un'installazione nuova. **riserva, vedi R-888VI-3.**
 
-Prove: 117 passed in tests/test_unit_cassetta.py, 74 passed in tests/test_unit_telegram_voce.py, 0 caratteri invisibili nel diff.
+**Finding**
+- **R-888VI-1 BASSA**: il blocco scritto dal nuovo installa.sh (`scripts/voce/installa.sh:176` e `scripts/voce/installa.sh:183`) contiene le stesse tre righe del vecchio blocco. Così, se l'operatore toglie a mano GAS_ASCOLTO_SOGLIA_PER per far valere la 0.5 con ogni modello, al rilancio installa.sh la riscrive (`scripts/voce/installa.sh:170`). L'ho provato: dopo il secondo giro la riga c'è di nuovo. La via d'uscita `GAS_ASCOLTO_SOGLIA_PER=` vuota funziona ma non è documentata. Correzione proposta: un'intestazione diversa per il blocco nuovo, così l'awk riconosce solo i vecchi; in alternativa, documentare la via d'uscita.
+- **R-888VI-2 BASSA (doc)**: le istruzioni «per tornare indietro» non dicono più di togliere GAS_ASCOLTO_SOGLIA=0.5. Un .env scritto il 25-29/11 non ha la marca. Se l'operatore cambia GAS_ASCOLTO_MODELLO in hey_jarvis prima di rilanciare installa.sh, il vecchio blocco non è più intatto, la migrazione non scatta e la 0.5 resta su hey_jarvis (R-405-1 resta aperta per quel .env). Lo mitiga l'avviso «il .env rende l'ascolto più facile» all'avvio. Da aggiungere: «se manca GAS_ASCOLTO_SOGLIA_PER, rilancia prima installa.sh o togli la soglia».
+- **R-888VI-3 COSMETICA (test)**:
+  - Mutante sopravvissuto: se l'installazione nuova non scrive la marca, `tests/test_unit_voce_ascolto.py:1984` passa lo stesso, perché controlla solo dopo il secondo giro e lì la aggiunge la migrazione. Va controllata anche dopo il primo giro.
+  - Mutante sopravvissuto: senza nome_pulito sulla marca, il caso « Ehi Jarvis IT » (`tests/test_unit_voce_ascolto.py:3545`) è provato solo con hey_jarvis in uso, dove dà 0,7 comunque. Serve un caso con ehi_jarvis_it in uso che si aspetti 0,5.
+  - Il controllo della terza riga nell'awk è una difesa ridondante, non coperta da test.
+- **Altre COSMETICHE**:
+  - il commento «qui sopra» della migrazione finisce in coda al .env, anche lontano dalla soglia;
+  - la testata di installa.sh (righe 11-13) non nomina la marca;
+  - la docstring del modulo dice GAS_ASCOLTO_SOGLIA_VERIFICA «(default 0.5)» (`clients/voice/ascolto.py:73`), ma il valore vero è 0,6; il difetto c'era già prima di questo diff;
+  - un .gas_voce/modelli/hey_jarvis.onnx rotto non ripiega sul hey_jarvis pronto (caso limite).
 
-**Riserve**
-1. **R-888MV-1 BASSA** — `rispondi_merge` non controlla che la issue sia ancora aperta, con l'etichetta da-gas e senza `annullata`. Dopo «annulla richiesta 7», un «mergia 412» scrive comunque il comando MERGIA sulla issue chiusa: GitHub accetta commenti sulle issue chiuse. In più le domande non scadono mai: una domanda di mesi fa resta valida finché non arriva un esito più recente. La protezione oggi c'è solo in F5 (l'esecutore salta le annullate e ricontrolla §10). Basterebbe la stessa GET che fa `annulla` (stato open, etichette) prima del POST.
-2. **R-888MV-2 BASSA** — il vincolo «una volta sola» vive solo in `.gas_richieste_comandi.json`. Se il file è corrotto viene letto come vuoto e tutte le domande aperte tornano rispondibili; se la scrittura fallisce dopo il POST, la stessa domanda accetta un secondo comando, anche un NO dopo un MERGIA, cioè due comandi contraddittori sulla issue. Correzione possibile: rifiutare quando il file c'è ma non si legge (solo FileNotFoundError vale come vuoto). Regola per F5: vale solo il primo COMANDO dopo l'ultimo ESITO.
+**Rischi esclusi (non verificati)**
+- BSD awk e bash 3.2 reali di macOS: qui ci sono solo mawk e bash 5. Sono passati i casi limite con mawk e il programma è POSIX, ma va provato sul Mac.
+- Il .env reale dell'operatore: il repo non lo vede, quindi non so se la migrazione scatterà lì.
+- Comportamento di openWakeWord e onnxruntime veri con un modello pronto non scaricato o un file rotto: i test usano un rilevatore finto.
+- Un modello che si carica ma fallisce nella predict finisce nel ciclo «microfono non disponibile, riprovo» (già prima del diff, fuori dallo scopo).
 
-**Note cosmetiche**: un «mergia N» mandato subito dopo l'avviso viene rifiutato finché il thread di controllo non fa la scrittura finale (si perde in modo sicuro, basta riprovare). «no 3» scritto come risposta qualunque viene intercettato con «Non ti ho chiesto il merge della PR #3». Un `pr: true` scritto a mano nello stato corrisponderebbe a «mergia 1», perché a differenza di `domanda_aperta` qui non c'è la guardia sul bool.
-
-**Rischi esclusi**: non ho lanciato le suite complete del kernel e del server voce, perché sono già in corso in background dall'agente principale; della regola nel prompt ho verificato solo l'import e il test che legge il prompt. Il comportamento vero con GitHub, cioè un POST su una issue chiusa o bloccata e la lettura dei COMANDO da parte dell'esecutore, non l'ho verificato: senza rete e senza repo delle richieste qui non si può riprodurre, e quella parte è di F5.
-
-La memoria è aggiornata (riga #888-MV più una lezione) e committata in e8ce313f.
+**Memoria**: riga contatore #888-VI e una lezione nuova aggiunte in /home/user/Gas/.claude/agents/memoria_revisore.md. Ho committato solo quel file con scripts/commit_memoria_revisore.sh (commit 8acadb3). L'indice del diff sotto review è rimasto intatto (stesso sha256).
 
 ## VERDETTO: APPROVATO CON RISERVE
 
-Review #889-MV, secondo giro di F4: diff staged completo sul ramo claude/mani-voce-f4 (+311/−11, 6 file). R-888MV-1 e R-888MV-2 sono chiuse e la guardia sul bool c'è. Resta un caso raro e una riserva BASSA, sotto.
+Review #889-VI, secondo giro su `git diff --cached` del ramo claude/voce-ripiego-modello: 5 file, +299/−25, sha256 del diff b50581be (lo stesso prima e dopo il commit della memoria). Ho isolato il delta rispetto a #888-VI confrontando la copia dell'indice del giro scorso con l'indice attuale. Le differenze sono solo quelle che hai elencato.
 
-Risultati: 195 test passati (tests/test_unit_cassetta.py e tests/test_unit_telegram_voce.py), 0 caratteri invisibili nel diff.
+**Elementi del diff esaminati**
+- `scripts/voce/installa.sh:162`: INTESTAZIONE_VECCHIA. Rischio: che non sia identica a quella che i .env del 25-29/11 contengono davvero. È identica byte per byte alla stringa che scrive origin/main (riga 161 di main). Esito: ok.
+- `scripts/voce/installa.sh:163`: intestazione nuova «(dal 29/11)», usata solo dalla `printf` a `scripts/voce/installa.sh:180`. Rischio: che il blocco nuovo ricada ancora nello schema della migrazione. Ora non ci ricade, perché l'awk a `scripts/voce/installa.sh:169` cerca solo l'intestazione vecchia. Mutanti uccisi: M1 (awk sull'intestazione nuova) e M2 (intestazione nuova uguale alla vecchia). Esito: ok, R-888VI-1 chiusa per le installazioni nuove.
+- `scripts/voce/installa.sh:174`: la riga della migrazione che aggiunge la marca. Rischio: una marca tolta a mano che ricompare. Su un .env GIÀ migrato ricompare: vedi R-889VI-1. Esito: riserva.
+- `scripts/voce/installa.sh:187`: il primo giro scrive soglia e marca insieme. Il controllo a `tests/test_unit_voce_ascolto.py:1979` uccide il mutante «primo giro senza marca» (M3), che a #888 sopravviveva. Esito: ok, R-888VI-3 chiusa.
+- `tests/test_unit_voce_ascolto.py:1988`: marca tolta a mano su un'installazione nuova, rilancio, la marca non torna. Esito: ok.
+- `tests/test_unit_voce_ascolto.py:2016`: blocco vecchio con una riga vuota tra il modello e la soglia, niente marca. Uccide M5 (awk che non guarda la terza riga). Esito: ok.
+- `tests/test_unit_voce_ascolto.py:3556`: marca « Ehi Jarvis IT » con ehi_jarvis_it in uso, attesa 0,5. Uccide M4 (marca non pulita a `clients/voice/ascolto.py:1660`). Esito: ok.
+- `clients/voice/ascolto.py:72`: la docstring di GAS_ASCOLTO_SOGLIA_VERIFICA ora dice 0.6, come la costante a `clients/voice/ascolto.py:175`. Esito: ok.
+- `clients/voice/modelli/LEGGIMI.md:7`: cosa fare se la marca manca e come far valere la 0.5 con ogni modello. Su «rilancia installa.sh, che la aggiunge» è corretto se il blocco vecchio è intatto. Su «togli la riga della marca» non regge per i .env migrati: vedi R-889VI-1. Esito: R-888VI-2 chiusa, con riserva sulla seconda frase.
 
-**Punti del diff controllati**
-- `modules/sviluppo/cassetta.py:682` — prima del POST ora c'è una GET sulla issue: deve essere aperta, con l'etichetta da-gas, senza `annullata` e non una PR. Se la GET fallisce o la issue non va bene, non parte niente. Il rischio era il «mergia» dopo un «annulla richiesta». Esito: ok, R-888MV-1 chiusa, la prova il nuovo test della richiesta annullata o chiusa.
-- `modules/sviluppo/cassetta.py:691` — il comando si prenota in locale prima del POST; se la prenotazione non si scrive non si fa niente. Un file c'è ma non si legge dà None, e allora nessun comando nuovo (`modules/sviluppo/cassetta.py:646` in `richiesta_della_pr`, ripetuto a :694). Il rischio era il doppio comando con il file corrotto o non scritto. Esito: ok, R-888MV-2 chiusa.
-- `modules/sviluppo/cassetta.py:702` — se il POST non risponde 201 la prenotazione si toglie, così l'operatore può riprovare. Il rischio è che non si sappia se il commento è stato scritto davvero. `_http` (modules/sviluppo/richieste.py:58) non solleva mai eccezioni e dà 0 su rete giù o timeout. Esito: riserva R-889MV-1.
-- `modules/sviluppo/cassetta.py:650` — un `pr` booleano nello stato non corrisponde più a «mergia 1». Esito: ok.
-- Le parti non cambiate dal giro #888 restano ok: niente merge al microfono del Mac (`modules/voice/server.py:1172`), il bot che intercetta merge e annullo prima del modello e rifiuta i messaggi modificati (`modules/telegram/bot.py:988`), la regola nel prompt (`gas.py:436`).
-- Concorrenza: invariata. Il file dei comandi lo scrive solo il thread principale del bot; lo stato del bot qui si legge soltanto, e la scrittura è atomica con `os.replace`. Esito: ok.
+**Prove eseguite**
+- 409 passed su una copia dell'indice (`tests/test_unit_voce_ascolto.py`, venvtest), come dichiarato.
+- Mutanti: 7 su 7 uccisi. Oltre a M1-M5: M6, migrazione senza il controllo «soglia = 0.5»; M7, migrazione senza il controllo «marca già presente».
+- `git diff --cached --check` pulito; 0 caratteri invisibili nelle righe aggiunte.
+- Sonda sul .env migrato, descritta sotto in R-889VI-1.
 
-**Riserve**
-1. R-889MV-1 BASSA: se il POST va a buon fine ma la risposta si perde (timeout, codice 0), la prenotazione viene tolta. La stessa domanda può allora ricevere un secondo comando, anche opposto (un NO dopo un MERGIA già scritto). Due rimedi possibili:
-   - regola per F5: vale solo il primo COMANDO dopo l'ultimo ESITO sulla issue;
-   - oppure tenere la prenotazione quando il codice è 0.
+**Finding**
+- **R-889VI-1 BASSA**: R-888VI-1 resta aperta sul .env già migrato, che è il caso reale dell'installazione del 25-29/11, cioè il Mac.
+  - Sonda: blocco vecchio, primo giro (la marca viene aggiunta), tolgo la riga `GAS_ASCOLTO_SOGLIA_PER=ehi_jarvis_it`, rilancio. La marca torna, perché il blocco vecchio intatto fa scattare di nuovo la migrazione a `scripts/voce/installa.sh:169`. Resta anche un commento orfano in più («# Aggiunto da … vale solo col modello italiano.» due volte).
+  - Effetto: la scelta «0.5 con ogni modello», che il LEGGIMI insegna, si annulla in silenzio al prossimo aggiornamento. Va verso la soglia più prudente (0,7 nel ripiego), per questo BASSA.
+  - Correzione possibile: la migrazione non scatta se nel .env c'è già il suo commento, cioè la riga stampata a `scripts/voce/installa.sh:174` (`grep -qxF`). In alternativa, il LEGGIMI dice di togliere anche l'intestazione vecchia. In entrambi i casi serve un test «migrato, marca tolta, rilancio».
+- **COSMETICA**: «rilancia installa.sh, che la aggiunge» vale solo col blocco vecchio intatto. Manca l'alternativa più semplice: aggiungere a mano `GAS_ASCOLTO_SOGLIA_PER=ehi_jarvis_it`.
+- **COSMETICA** (caso limite che hai dichiarato, va bene così): con GAS_ASCOLTO_MODELLO=hey_jarvis e un file `.gas_voce/modelli/hey_jarvis.onnx` fidato ma rotto, l'ascolto non parte invece di ripiegare. installa.sh non crea mai quel file.
 
-**Note cosmetiche**: con il file dei comandi illeggibile l'operatore riceve «non ti ho chiesto / già risposto» invece di «elenco illeggibile», perché `richiesta_della_pr` esce prima. Oltre COMANDI_MAX (200) le risposte più vecchie si dimenticano, cosa irrilevante in pratica. La scelta di non dare una scadenza alle domande è accettabile: ogni esito nuovo le riapre o le chiude, e F5 ricontrolla §10.
+**Rischi esclusi**
+- awk di macOS (BSD) non provato: non c'è in questo ambiente. La logica dell'awk non è cambiata da #888 (provata con mawk) e cambia solo il valore passato con `-v`, ASCII e senza barre rovesciate.
+- Il `.env` reale del Mac non l'ho visto: il repo non vede il Mac. Che lì ci sia il blocco vecchio intatto è una deduzione dalla data dell'installazione, non un fatto verificato.
 
-**Rischio escluso**: non ho lanciato le suite complete del kernel e del server voce, che l'agente principale ha in corso in background. Non ho verificato il comportamento reale di GitHub (commenti su issue bloccate, lettura dei COMANDO da parte dell'esecutore) perché qui non c'è il repo delle richieste: è materia di F5.
+**Contatore**: riga `#889-VI` e una lezione aggiunte in coda a `/home/user/Gas/.claude/agents/memoria_revisore.md`. Commit della sola memoria con `bash scripts/commit_memoria_revisore.sh`: 0a2abd3. Il diff staged è rimasto intatto (sha256 b50581be). Il marcatore della review lo crei tu con `bash scripts/segna_review_ok.sh`.
 
-Memoria aggiornata (riga #889-MV più una lezione) e committata in a0a88e87.
-
-## VERDETTO: APPROVATO
-
-Review #890-MV. È il terzo giro di F4 dopo il bot della PR #415. Ho esaminato il diff staged (`git diff --cached`, +103/−14) sul ramo claude/mani-voce-f4.
-
-Elementi del diff esaminati:
-- modules/sviluppo/cassetta.py:427 — scrive il campo «chiesto» (`_iso(ora)`) solo dopo che l'invio dell'avviso è riuscito, accanto a pr/quando. Rischio esaminato: `ora` non definita nel ramo. In realtà è definita all'inizio di controlla_esiti (modules/sviluppo/cassetta.py:290). Esito: ok.
-- modules/sviluppo/cassetta.py:643 — `_domanda_fresca`, la scadenza di 7 giorni. Rischio esaminato: che sia davvero fail-closed. `str(None)` = "None" dà ValueError e quindi False. Una data oltre 5 minuti nel futuro dà False. Un `adesso` senza fuso dà TypeError, che il try esterno di richiesta_della_pr trasforma in None. Le domande già salvate da F3 senza «chiesto» non valgono più: è la scelta giusta (fail-closed), vanno rifatte da un esito nuovo. Esito: ok.
-- modules/voice/server.py:990 — nel seguito, «mergia N» / «no N» riceve la risposta fissa RISPOSTA_SOLO_TELEGRAM e non arriva al modello; l'annullo nel seguito resta vietato. Rischio esaminato: che un errore faccia crashare. `_merge_dal_mac` (modules/voice/server.py:1176) intercetta l'eccezione, la logga e dà False. Effetto collaterale: un «no 12» detto nella stanza riceve una frase fissa invece del modello. È innocuo. Esito: ok.
-- modules/voice/server.py:1017 — il testo scritto dal client del Mac (ramo JSON) ora passa da `_annulla_richiesta` prima di `cervello_voce`. Rischio esaminato: l'annullo si allarga a un canale nuovo. È accettabile per tre motivi:
-  - il ramo arriva dopo l'autenticazione Bearer (modules/voice/server.py:799) e il server nasce su 127.0.0.1;
-  - un testo digitato è una prova più forte del parlato del microfono, per cui l'annullo vale già da F3b;
-  - il merge resta rifiutato anche qui.
-  Esito: ok.
-- tests/test_unit_cassetta.py:770 — guardia AST R-884MV-2 portata a 2 chiamate. Controlla che le chiamate siano esattamente 2, che una stia nel ramo else dell'`if` che contiene `_seguito` (cioè il ramo JSON) e che una resti dentro `if not self._seguito()`. Se qualcuno spostasse la chiamata del parlato nell'elif del seguito, `any(trovate)` diventerebbe False: la guardia regge. Esito: ok.
-- tests/test_unit_cassetta.py:1002 — test sulla scadenza: un minuto oltre i 7 giorni la PR viene rifiutata senza scrivere niente; al sesto giorno passa; senza data o con data nel futuro, None. I test di cassetta ora usano datetime.now. Esito: ok.
-
-Controlli fatti: tests/test_unit_cassetta.py dà 125 passed (rilanciato da me). Nel diff ci sono 0 caratteri Cf e nessuna parola di gravità maiuscola.
-
-Note cosmetiche, nessuna bloccante:
-1. Le domande scadute restano nello stato e nessuno le pulisce.
-2. Un «no 12» scritto dal client del Mac per un altro motivo riceve la risposta fissa.
-3. Il test di tests/test_unit_cassetta.py:1020 taglia il sorgente a stringhe ed è fragile ai cambi di testo; la guardia AST copre comunque lo stesso punto.
-
-Rischi esclusi, cioè non verificati:
-- Non ho rilanciato tests/test_unit_telegram_voce.py, voice_server, esiti e richieste: me l'hai chiesto tu (sono lunghi o già in corso in background).
-- Non ho provato end-to-end il server voce sul Mac: non si riproduce in dev.
-- Non ho verificato la regola per F5 in reports/mani_voce_piano.md: è fuori dal diff staged.
-
-Memoria aggiornata: ho aggiunto la riga contatore #890-MV e una lezione (un campo nuovo usato per la scadenza deve rifiutare anche i dati scritti dalla versione precedente) in /home/user/Gas/.claude/agents/memoria_revisore.md. Ho lanciato scripts/commit_memoria_revisore.sh, che non ha stampato niente: il commit non l'ho controllato, verificalo con `git log -1`.
+File utili:
+- sonda e copia dell'indice: `/tmp/claude-0/-home-user-Gas/30dfce8c-228c-5392-bc5b-3966586914c4/scratchpad/rev889/`
+- script dei mutanti: `/tmp/claude-0/-home-user-Gas/30dfce8c-228c-5392-bc5b-3966586914c4/scratchpad/rev889/muta.py`
+- esito della sonda: `/tmp/claude-0/-home-user-Gas/30dfce8c-228c-5392-bc5b-3966586914c4/scratchpad/rev889/sonda.txt`
 
 ## VERDETTO: APPROVATO
 
-Review #891-MV. Ho esaminato il diff staged su claude/mani-voce-f4 (PR #415): 3 file, +110/−8. Prima ho letto CLAUDE.md, stato_progetto.md (in modo mirato) e la mia memoria.
+Review #890-VI, 3° giro sul diff staged del ramo claude/voce-ripiego-modello: 5 file, +309/−25, sha256 del diff 03d0e8dd. Prima della review ho letto CLAUDE.md (sez. 1, 5, 8, 10), reports/stato_progetto.md (la voce del modello italiano, con R-405-1 e R-867-1) e .claude/agents/memoria_revisore.md (ultime lezioni del 29 e 30/11, che riguardano proprio questa migrazione).
 
-**Cosa ho esaminato nel diff**
-1. `modules/telegram/bot.py:1062` — `_comandi_dal_mittente` dà il via solo se `from.id` è un intero vero (`_id_intero` scarta i booleani) ed è in `allowed`, e se il messaggio non ha nessuna chiave di inoltro (basta che la chiave ci sia). Qualunque eccezione dà False. Rischio esaminato: messaggi inviati a nome di un canale o di un amministratore anonimo. Lì `from` è un bot di sistema che non sta in `allowed`, quindi il comando viene rifiutato. Esito: ok.
-2. `modules/telegram/bot.py:988` — a testo il controllo del mittente arriva dopo quello del messaggio modificato e prima di `annulla_parlato` / `rispondi_merge`. Rischio esaminato: un percorso che arrivi ad annullo o merge senza passare dal filtro. Il filtro usa gli stessi parser degli esecutori (`comando_annulla`, `e_comando_merge`, che è `esiti.comando_operatore`). Quindi ogni frase che `rispondi_merge` o `annulla` eseguirebbero passa prima dal controllo. Resta fuori solo l'aiuto «annulla richiesta» senza numero, che dà un testo fisso e non fa nessuna azione. `callback_query` va solo alla firma, e `allowed_updates` è limitato a message, edited_message e callback_query. Esito: ok.
-3. `modules/telegram/bot.py:1095` — sul vocale, con `comandi_ok=False`, un comando riconosciuto riceve la risposta fissa `_COMANDO_SOLO_TUO` e il modello non parte. Rischio esaminato: che il nuovo default rompa altri chiamanti. L'unico chiamante fuori dai test è `modules/telegram/bot.py:941`, che passa il risultato di `_comandi_dal_mittente`. `modules/voice/server.py` non chiama `_gestisci_parlato`. I test esistenti sono stati aggiornati con `comandi_ok=True`. Esito: ok.
-4. `modules/sviluppo/cassetta.py:428` — la domanda di merge va su disco subito dopo `inviati += 1`. Rischio esaminato: coerenza col ripristino a `domande_prima`. Il ripristino avviene solo nei due rami di fallimento, cioè quando lo stato non si scrive o l'avviso non parte, e tutti e due vengono prima di questo punto. Dopo un invio riuscito non si ripristina niente, quindi non c'è conflitto. Se la scrittura anticipata fallisce, la domanda resta in memoria e la scrittura finale ci riprova. Se fallisce anche quella, la domanda si perde e il merge viene rifiutato: è il comportamento fail-closed giusto. In quella scrittura il commento compare ancora tra i sospesi, ma è già tra i visti, quindi al giro dopo viene saltato e non riparte un secondo avviso (stesso comportamento della scrittura prima dell'invio). Esito: ok.
-5. `tests/test_unit_cassetta.py:1042` — test su 5 casi (altro membro, mittente assente, id booleano, `forward_origin`, `forward_date`) × 2 comandi, sul vocale senza il via e sul caso buono. `tests/test_unit_cassetta.py:1095` verifica 3 scritture e la domanda che resta su disco anche quando la scrittura finale fallisce. Ho rilanciato `tests/test_unit_cassetta.py`: 128 passed. Esito: ok.
+**Rispetto a #889-VI è cambiato solo questo**: scripts/voce/installa.sh (+4 righe), un blocco nel test, una frase in clients/voice/modelli/LEGGIMI.md. clients/voice/ascolto.py e scripts/voce/LEGGIMI.md sono identici all'indice revisionato in #889-VI (controllato con diff sulla copia in rev889/idx).
 
-Controlli richiesti:
-- nessun carattere invisibile (categoria Cf) nel diff;
-- nessuna parola di gravità maiuscola nelle righe aggiunte;
-- niente slicing della history e niente simulazione di tool;
-- il cap di 10 iterazioni e `_get_window` non sono toccati.
+**Elementi esaminati**
+1. `scripts/voce/installa.sh:166`: definisce COMMENTO_MARCA, che è la stessa stringa scritta dal printf a `scripts/voce/installa.sh:178`, quindi le due non possono divergere. Rischio esaminato: caratteri non ASCII con il grep BSD del Mac. La stringa è solo ASCII (controllato con grep -P). Esito: ok.
+2. `scripts/voce/installa.sh:171`: `! grep -qxF "$COMMENTO_MARCA"` impedisce la migrazione se il commento è già nel .env. Rischi esaminati:
+   - con .env illeggibile grep esce con 2, ma l'awk dopo fallisce comunque, quindi non migra;
+   - la riga sta dentro la condizione di un `if`, quindi `set -e` non scatta;
+   - `-F` evita che il punto e l'uguale siano letti come regex.
+   - Esito: ok. R-889VI-1 è chiusa.
+3. `tests/test_unit_voce_ascolto.py:2009`: .env già migrato, marca tolta a mano, rilancio. Il test controlla che la marca non torni e che il commento resti uno solo. Ho provato 4 mutanti (modifiche apposta a installa.sh per vedere se il test se ne accorge) e li ha presi tutti:
+   - riga del grep tolta;
+   - grep invertito;
+   - grep sull'intestazione vecchia;
+   - commento diverso nel printf.
 
-V-2 e V-3, bot, basse, che restano aperte: le accetto come scelte da documentare in stato_progetto.md. Per V-2 la risposta fissa è più sicura del modello. Per V-3 la guardia AST copre lo stesso punto.
+   Il mutante `-qF` senza `-x` sopravvive, ma è equivalente in pratica. Esito: ok.
+4. `clients/voice/modelli/LEGGIMI.md:7`: aggiunge l'opzione di scrivere la marca a mano e dice che il rilancio la aggiunge solo col blocco vecchio intatto. Ora la frase «togli la riga della marca» regge anche sul .env migrato, purché il commento resti. Esito: ok (vedi N-890VI-1).
 
-**Note cosmetiche, non bloccanti**
-- In una chat di gruppo ammessa, l'operatore deve avere anche il proprio user id in `allowed`, altrimenti i suoi comandi vengono rifiutati. È fail-closed, va solo detto nella documentazione.
-- Il type hint è `allowed: set` invece di `Set[int]`.
+**Prove eseguite**
+- 409 passed con /tmp/claude-0/-home-user-Gas/30dfce8c-228c-5392-bc5b-3966586914c4/scratchpad/venvtest/bin/python, su una copia dell'indice in /tmp/claude-0/-home-user-Gas/30dfce8c-228c-5392-bc5b-3966586914c4/scratchpad/idx3. Il numero conferma quello dichiarato.
+- `bash -n` sul file staged: ok.
+- Nessuno slicing della history nel diff, nessun output dei tool simulato.
+- Sonda con /tmp/claude-0/-home-user-Gas/30dfce8c-228c-5392-bc5b-3966586914c4/scratchpad/sonda3.py su un .env migrato:
+
+| Modifica a mano prima del rilancio | Marca | Commenti | Avviso stampato |
+|---|---|---|---|
+| tolta solo la marca | 0 | 1 | no (ok) |
+| marca commentata con `#` | resta commentata | 1 | no (ok) |
+| .env con fine riga CRLF | non migra | 1 | no (ok, come prima) |
+| tolti marca e commento | 1 | 1 | sì |
+| commento con spazio in fondo | 1 | 2 | sì |
+
+**Finding**
+- **N-890VI-1 COSMETICA**: chi toglie la marca e poi anche il commento sopra (che a quel punto dice il falso: «la 0.5 vale solo col modello italiano») si ritrova la marca al rilancio. installa.sh stampa «aggiunto al .env» e si torna al default sicuro (0.7 nel ripiego su hey_jarvis). Lo stesso succede con uno spazio in fondo al commento, che in più resta doppio. Rimedio facoltativo: nel LEGGIMI «togli la riga della marca, lascia il commento sopra», oppure un commento che resti vero anche senza marca.
+- Resta com'è, come dichiarato: `.gas_voce/modelli/hey_jarvis.onnx` fidato ma rotto non ripiega. Lo accetto.
+
+**Rischio escluso**: non ho girato installa.sh sul Mac vero (BSD grep e awk di macOS, launchctl reale). Qui c'è solo Linux con comandi finti. Lo considero coperto dal fatto che COMMENTO_MARCA è ASCII e che `-q -x -F` esistono anche nel grep BSD, ma non l'ho eseguito. Non ho rieseguito nemmeno la suite completa fuori da tests/test_unit_voce_ascolto.py, perché il delta tocca solo installa.sh, il suo test e un LEGGIMI.
+
+**Memoria**: riga #890-VI e una lezione (una riga di commento usata come segno «migrazione già fatta» va provata tolta insieme alla marca) aggiunte in /home/user/Gas/.claude/agents/memoria_revisore.md e committate con scripts/commit_memoria_revisore.sh (commit 9c0e70e). L'indice staged è intatto: 5 file, +309/−25.
+
+## VERDETTO: APPROVATO CON RISERVE
+
+Review **#891-VI**, 4° giro di «voce, ripiego del modello» (PR #422). Ramo `claude/voce-ripiego-modello`. Diff staged: 4 file, +42/−5, sha256 76b035ed…, rimasto intatto dopo il commit della memoria.
+
+Letture obbligatorie fatte: CLAUDE.md (sez. 5, 8, 9, 10), le voci voce/ripiego di reports/stato_progetto.md, la coda di .claude/agents/memoria_revisore.md (#888-VI…#890-VI). Ho letto anche i finding originali, tramite le API REST di GitHub: il check verifica-bot su 5c4b1566 (V-1) e il commento della verifica esterna sulla PR #422 (V-1, V-2).
+
+**Prove fatte**
+- Test: **411 passed** su una copia esportata dall'indice (`git checkout-index`), con il venv indicato. Il numero dichiarato è confermato.
+- Caratteri invisibili (categoria C*) nelle righe aggiunte: 0.
+- Nessun lettore esterno del testo dell'avviso: diagnosi_ascolto.py non lo analizza.
+- Sonda su 10 casi (script nello scratchpad):
+  - ripiego, refuso, «nan», «inf», «   »: si comportano come atteso;
+  - «5» fuori dai limiti, «0,5», cifre arabe, «0_5»: comportamento uguale a `_numero`;
+  - stesso modello con soglia non numerica: predefinita, come atteso.
+- Mutanti: **5 su 7 uccisi**.
+
+**Elementi del diff esaminati**
+- clients/voice/ascolto.py:1664 — `math.isfinite(float(scelta))` in try/except ValueError. Rischio: crash o eccezione non presa. Su una stringa `float` alza solo ValueError, e «nan»/«inf» non contano come numero, come in `_numero` (§9 rispettato). Esito: **ok**.
+- clients/voice/ascolto.py:1670 — avviso con «Se la soglia è per <modello>, scrivi GAS_ASCOLTO_SOGLIA_PER=<modello>». Segnaposto e argomenti sono 6 e 6. `modello` è un nome semplice, `per` è pulito e capato. Rischio: consiglio sbagliato nel caso di ripiego. Esito: **riserva** (R-891VI-1).
+- clients/voice/ascolto.py:1675 — una soglia non numerica dà la predefinita senza l'avviso «è per …». Chiude ve V-2, ed è coerente con `_numero`, che su un valore non numerico è muto. Esito: **ok**.
+- scripts/voce/taratura_parola.py:138 — riga sulla marca solo senza verifica. È giusto: GAS_ASCOLTO_SOGLIA_VERIFICA non ha marca. Chiude bot V-1. Esito: **ok**.
+- scripts/voce/LEGGIMI.md:238 e scripts/voce/LEGGIMI.md:258 — la tabella spiega il refuso e la sezione «soglia troppo alta» ricorda la marca. Coerenti col codice e con scripts/voce/installa.sh:188, che non sovrascrive una soglia già presente. Esito: **ok**.
+- tests/test_unit_voce_ascolto.py:3578 e tests/test_unit_voce_ascolto.py:3599 — caso «marca sbagliata» nella parametrizzazione e test della soglia non numerica. Il mutante «avviso sempre» viene ucciso. Esito: **ok**.
+- tests/test_unit_voce_ascolto.py:3596 — controlla solo il prefisso «scrivi GAS_ASCOLTO_SOGLIA_PER=». Esito: **riserva** (R-891VI-2).
+- tests/test_unit_voce_ascolto.py:3313 — consiglio della taratura con e senza verifica. I mutanti «riga sempre» e «riga mai» vengono uccisi. Esito: **ok**.
+
+**Finding**
+1. **R-891VI-1 BASSA** — Il caso del ripiego è proprio quello per cui esiste la marca: il modello italiano non si carica e Gas usa hey_jarvis. Lì l'avviso dice (provato): «… il modello in uso è hey_jarvis: uso la soglia predefinita 0.70. Se la soglia è per hey_jarvis, scrivi GAS_ASCOLTO_SOGLIA_PER=hey_jarvis». La frase è condizionale e quindi non falsa. Ma chi la segue applica a hey_jarvis la soglia 0,5 del modello italiano, cioè proprio quello che R-405-1 evita (più attivazioni per sbaglio). Correzione possibile: dare il suggerimento solo quando `per` non è un modello noto (cioè un refuso), oppure col ripiego dire di guardare l'avviso del ripiego.
+2. **R-891VI-2 BASSA (test)** — tests/test_unit_voce_ascolto.py:3596 non controlla il modello suggerito. Il mutante che suggerisce `per` (il refuso stesso) al posto del modello in uso sopravvive, e quel nome è proprio il contenuto della correzione ve V-1. Basta controllare «scrivi GAS_ASCOLTO_SOGLIA_PER=ehi_jarvis_it» nel caso del refuso.
+3. **COSMETICA** — Il mutante senza `isfinite` sopravvive: con «nan» la soglia resta la stessa, ma compare l'avviso.
+4. **COSMETICA** — In scripts/voce/taratura_parola.py:138 «mettila» si lega grammaticalmente a GAS_ASCOLTO_SOGLIA, non alla marca.
+5. **COSMETICA, fuori diff** — «0,5» scritto con la virgola italiana resta muto ovunque. Era già così in `_numero`.
+
+**Rischio escluso:** non ho verificato il comportamento sul Mac: .env reale, avvisi letti nel log del servizio launchd, taratura col microfono vero. Non è riproducibile qui: gli avvisi li ho provati solo con soglia_della_parola chiamata direttamente e con il main finto dei test.
+
+**Contesto:** il check verifica-bot «neutral» su 5c4b1566 dipende da `scripts/` dentro MACCHINA_BOT di scripts/bot_esito.py: la PR tocca scripts/voce/. Non è un finding. Il merge lo decide l'operatore.
+
+**Memoria:** riga #891-VI più una lezione scritte in /home/user/Gas/.claude/agents/memoria_revisore.md, committate con scripts/commit_memoria_revisore.sh (commit 57fc2a55, solo quel file). L'indice staged è intatto.
+
+File usati per le prove:
+- /tmp/claude-0/-home-user-Gas/30dfce8c-228c-5392-bc5b-3966586914c4/scratchpad/sonda_922.py
+- /tmp/claude-0/-home-user-Gas/30dfce8c-228c-5392-bc5b-3966586914c4/scratchpad/mutanti922.py
+- /tmp/claude-0/-home-user-Gas/30dfce8c-228c-5392-bc5b-3966586914c4/scratchpad/copia922 (copia dell'indice)
+
+## VERDETTO: APPROVATO CON RISERVE
+
+Review #892-VI. È il 5° giro sul diff staged di claude/voce-ripiego-modello (PR #422): 4 file, +67/−5, sha256 del diff 4c7ca7fc. Ho letto CLAUDE.md (sezioni 5, 8, 10), stato_progetto.md e la memoria. Ho confrontato l'indice con la copia922: le uniche differenze sono quelle dichiarate.
+
+**Elementi del diff esaminati**
+- clients/voice/ascolto.py:1649 — `_modello_noto` dice se la marca nomina un modello esistente: un modello pronto, hey_jarvis, quello chiesto, un file in .gas_voce o un file nel repo.
+  - Rischi esaminati: crash, percorso preso dall'ambiente, caricamento del file.
+  - Esito: ok. Il nome passa da `_NOME_MODELLO_SEMPLICE` prima di diventare un percorso, il file si guarda ma non si carica, e c'è `except OSError`. Gli stessi nomi li usa main a clients/voice/ascolto.py:1801.
+- clients/voice/ascolto.py:1689 — il consiglio «scrivi …» compare solo se la marca non è un modello noto.
+  - Rischio esaminato: il ripiego, cioè il caso di R-891VI-1.
+  - Esito: riserva (N-892VI-1). Prove fatte a mano: col ripiego e la marca giusta niente consiglio; con hey_jarvis rimesso a mano e la marca italiana niente consiglio; con un refuso il consiglio dice il modello in uso; con una marca alexa o alexa_v0.1 niente consiglio. Con un percorso o caratteri di controllo nella marca, la marca esce con %r e il consiglio usa il nome in uso, che è sempre semplice o pronto (ok).
+- clients/voice/ascolto.py:1681 — con una soglia che non è un numero finito non c'è l'avviso «è per …».
+  - Esito: ok. Ho provato «0,5» e «1e400»: nessun avviso, vale la predefinita.
+- tests/test_unit_voce_ascolto.py:3598 — il test controlla il modello esatto suggerito e che il consiglio manchi in tutte le altre righe.
+  - Esito: ok, R-891VI-2 chiusa (il mutante che suggerisce la marca al posto del modello in uso ora muore).
+- tests/test_unit_voce_ascolto.py:3602 — test con «abc», «nan» e «inf».
+  - Esito: ok, il mutante senza `isfinite` muore.
+- scripts/voce/taratura_parola.py:138 e scripts/voce/LEGGIMI.md:238 — le frasi nuove sono chiare e corrispondono al codice. Esito: ok.
+
+**Prove**
+- 413 passed su una copia dell'indice (/tmp/claude-0/-home-user-Gas/30dfce8c-228c-5392-bc5b-3966586914c4/scratchpad/copia923).
+- Nelle righe aggiunte: 0 caratteri invisibili e nessuna parola di gravità in maiuscolo.
+- Mutanti: 5 uccisi su 9, contando tutta la suite.
+- Nessun antipattern del Wall of Shame; il kernel e i guardrail non sono toccati.
+- I file vietati non sono toccati.
+
+**Finding**
+1. **N-892VI-1 BASSA** — col ripiego insieme a una marca sbagliata (due guasti insieme) l'avviso dice ancora «Se la soglia è per hey_jarvis, scrivi GAS_ASCOLTO_SOGLIA_PER=hey_jarvis». L'ho provato da main con `_main_finto`: GAS_ASCOLTO_MODELLO=ehi_jarvis_it senza il file, marca «ehi_jarvis», soglia 0.5. Chi segue il consiglio applica la 0,5 a hey_jarvis, cioè proprio quello che R-405-1 vuole evitare.
+   - Correzione: nel ripiego (modello in uso diverso da quello chiesto) il consiglio non va dato, oppure va suggerito il modello chiesto. Serve anche una riga di test.
+2. **N-892VI-2 COSMETICA** — a clients/voice/ascolto.py:1661 i due `exists()` stanno nello stesso try. Se .gas_voce non è attraversabile (il caso reale di R-804-2), il primo solleva PermissionError e salta il controllo del file nel repo. Così, con hey_jarvis rimesso a mano e la marca italiana, torna il consiglio sbagliato (l'ho simulato).
+   - Correzione: controllare prima il repo, oppure un try per ciascun controllo.
+3. **N-892VI-3 COSMETICA test** — i mutanti senza il ramo «chiesto», senza .gas_voce o senza «pronti» sopravvivono a tutta la suite (togliere il ramo hey_jarvis invece non cambia niente, perché hey_jarvis è già pronto).
+   - Il ripiego dei test passa solo perché il file è versionato nel repo, quindi il ramo «chiesto» non è provato: è quello che chiude R-891VI-1 per un modello che non sta nel repo.
+   - Anche la riga «tornato a hey_jarvis a mano» (tests/test_unit_voce_ascolto.py:3564) regge solo grazie a clients/voice/modelli/ehi_jarvis_it.onnx (versionato, senza LFS).
+
+**Rischio escluso**
+- Comportamento sul Mac reale (.gas_voce/modelli installato, openWakeWord vero con `_modelli_pronti()` non finto): non verificato, qui non ci sono microfono né openWakeWord.
+- La PermissionError di `Path.exists()` l'ho simulata e non riprodotta: qui giro come root.
+- Non ho rilanciato i test del kernel: il diff non tocca gas.py né modules/.
+
+**Memoria**: aggiunte la riga #892-VI e una lezione in /home/user/Gas/.claude/agents/memoria_revisore.md, committate con scripts/commit_memoria_revisore.sh (474c64cc). Il resto dei file in staging è intatto (4 file).
+
+## VERDETTO: APPROVATO CON RISERVE
+
+Review #893-VI, sesto giro della PR #422 sul ramo claude/voce-ripiego-modello. Ho esaminato il diff staged: 4 file, +109/−5, sha256 del diff `431aa018…`. Prima ho letto CLAUDE.md (§5), stato_progetto.md (voci della PR #422) e la memoria del revisore, applicando la lezione di #892-VI: un mutante per ogni ramo.
+
+**Cosa ho fatto**
+- Ho copiato l'indice in /tmp/claude-0/-home-user-Gas/30dfce8c-228c-5392-bc5b-3966586914c4/scratchpad/rev893.
+- `tests/test_unit_voce_ascolto.py`: **418 passed**, lo stesso numero dichiarato.
+- Nei 4 file del diff ci sono 0 caratteri di controllo (oltre a \n e \t) e `git diff --cached --check` è pulito.
+- Ho confrontato l'indice con la copia di #892 (copia923). Cambiano solo `_modello_noto`, la condizione del consiglio e il nuovo test. `scripts/voce/LEGGIMI.md` e `scripts/voce/taratura_parola.py` sono identici al giro precedente.
+
+**Mutanti: 6 uccisi su 10**
+- Uccisi: tolto il controllo del ripiego, tolto `_modello_noto`, tolto il ramo dei modelli pronti, tolto `.gas_voce`, tolto il file del repo, consiglio mai dato.
+- Sopravvivono 2 equivalenti:
+  - senza il ramo `hey_jarvis` decide comunque `_modelli_pronti`;
+  - il consiglio scritto col «chiesto» è uguale, perché il consiglio esce solo quando il modello in uso coincide col chiesto.
+- Sopravvivono 2 non coperti dai test, vedi N-893VI-2:
+  - un solo try con `.gas_voce` controllato per primo;
+  - il «chiesto» letto senza `nome_pulito`.
+
+**Sonde** (file di prova solo nella copia, poi cancellato)
+1. `.gas_voce` non attraversabile (`exists()` che solleva PermissionError), hey_jarvis scelto a mano, marca `ehi_jarvis_it`: niente consiglio.
+2. Ripiego perché il modello non si carica (R-867-1) con un refuso nella marca: niente consiglio.
+3. `GAS_ASCOLTO_MODELLO=" Ehi Jarvis IT "` con un refuso nella marca: il consiglio c'è ed è `=ehi_jarvis_it`.
+4. Nomi limite: `"   "` e `"../x"` sono ripiego, quindi niente consiglio. `""` e `"Hey Jarvis"` non sono ripiego, quindi il consiglio c'è.
+5. Marca `alexa_v0.1` (modello pronto, nome non semplice): niente consiglio.
+
+Tutte verdi sul codice attuale. Sul codice di #892 ne falliscono 4: le sonde 1 e 2 e due casi della 4. Quindi le sonde distinguono davvero il prima e il dopo.
+
+**Elementi del diff esaminati**
+- `clients/voice/ascolto.py:1694` — il consiglio non si dà se `modello != chiesto`.
+  - Rischio esaminato: che «modello in uso ≠ chiesto» non coincida col ripiego vero.
+  - Il chiesto è calcolato a `clients/voice/ascolto.py:1693` con la stessa espressione di `main` a `clients/voice/ascolto.py:1806`. `nome_in_uso` restituisce sempre il chiesto oppure hey_jarvis, e il percorso R-867-1 rimette `modello` a hey_jarvis. Quindi la disuguaglianza vale solo nel ripiego.
+  - `soglia_della_parola` ha un solo chiamante (`_regolazioni` da `main`).
+  - Esito: ok. **N-892VI-1 chiusa.**
+- `clients/voice/ascolto.py:1659` — in `_modello_noto` il file del repo si guarda per primo, con un try per ogni percorso.
+  - Rischi esaminati: §9 e path traversal. Il nome passa da `[a-z0-9_]{1,40}`, `_modelli_pronti` intercetta ogni eccezione e il caso `.gas_voce` illeggibile è provato con la sonda 1.
+  - Esito: ok. **N-892VI-2 chiusa nel codice**, ma senza test nella suite (N-893VI-2).
+- `tests/test_unit_voce_ascolto.py:3619` — test parametrizzato a 5 casi; il caso del ripiego col refuso è a `tests/test_unit_voce_ascolto.py:3603`.
+  - Rischio esaminato: casi che passano per caso.
+  - Ogni caso uccide il mutante del suo ramo. `_main_finto` sostituisce `_GAS_ROOT` con tmp_path, quindi il caso `.gas_voce` è isolato dalla macchina.
+  - Esito: ok. **N-892VI-3 chiusa.**
+- `scripts/voce/LEGGIMI.md:238` — descrizione di `GAS_ASCOLTO_SOGLIA_PER`.
+  - Rischio esaminato: la documentazione non corrisponde più al codice.
+  - Esito: riserva (N-893VI-1).
+
+**Finding**
+- **N-893VI-1 — COSMETICA (documentazione).** `scripts/voce/LEGGIMI.md:238` dice che col refuso arriva «un avviso nel log che dice cosa scrivere». Nel ripiego, invece, l'avviso non suggerisce niente. Basta aggiungere «e non nel ripiego».
+- **N-893VI-2 — COSMETICA (test).** Mancano due test:
+  - `.gas_voce` non attraversabile;
+  - `GAS_ASCOLTO_MODELLO` con maiuscole o spazi e un refuso nella marca.
+
+  Due mutanti sopravvivono proprio lì. Il codice è corretto: le sonde 1 e 3 lo provano.
+- **Nota, non finding.** Con ripiego e refuso insieme, l'operatore scopre il refuso solo al riavvio dopo aver sistemato il modello. È accettabile: la soglia resta 0,7, che è il lato sicuro.
+
+**Wall of Shame e guardrail.** Nessuno slicing della history: i soli tagli `[:20]` e `[:60]` sono su stringhe dell'ambiente dentro il log. Nessuna simulazione di tool. Il motore (`gas.py`, cap di 10 iterazioni, `_get_window`) non è toccato. Non ci sono file delle aree vietate.
 
 **Cosa NON ho verificato**
-- Il comportamento reale di Telegram sui campi `from` e `forward_*` in gruppi, supergruppi e topic: non si riproduce in dev, mi sono basato sulla forma documentata dell'API.
-- La suite del kernel, perché è già in esecuzione in background, e le suite telegram_voce e notte: ho preso per buoni i risultati dichiarati (202 e 238 passed).
+- Il comportamento reale sul Mac (Path.exists su macOS con `.gas_voce` senza permessi, openWakeWord vero con `_modelli_pronti` reale): l'ho simulato con monkeypatch, perché qui giro come root, senza macOS e senza i modelli scaricati.
+- Non ho lanciato la suite completa del repo: i file toccati sono usati solo da `tests/test_unit_voce_ascolto.py`. Gli script `scripts/voce/registra_voce.py` e `scripts/voce/misura_parola_sintetica.py` importano ascolto ma non usano le funzioni cambiate.
 
-**Memoria**
-Ho aggiunto in `/home/user/Gas/.claude/agents/memoria_revisore.md` la riga contatore #891-MV e una lezione: il controllo d'autorizzazione va messo davanti agli stessi parser che eseguono il comando. È committata da `scripts/commit_memoria_revisore.sh` (1d85d669).
-
-## VERDETTO: APPROVATO CON RISERVE
-
-Review #892-MV, diff staged sul ramo claude/mani-voce-f4 (PR #415): cassetta.py e il test, +20 righe.
-
-**Cosa ho controllato nel diff**
-- `modules/sviluppo/cassetta.py:727`: con codice 0 la funzione esce senza togliere la prenotazione e senza scrivere un secondo POST. La risposta dice «Non so se la risposta è arrivata… controlla la issue». Rischio esaminato: un «no N» dopo un MERGIA forse scritto. Esito ok: il «no» successivo trova la domanda già risposta e viene rifiutato. Questo chiude R-889MV-1 lato Mac.
-- `modules/sviluppo/richieste.py:75` (contesto, file non toccato): `_http` restituisce 0 per errori di rete, timeout e anche per un JSON illeggibile dopo un 201. Esito ok: anche un commento creato con il corpo della risposta guasto tiene la prenotazione. Il caso è coperto.
-- Codici 4xx: per le POST i redirect diventano un HTTPError 3xx, che non scrive nulla (`_NoRedirect`). 403, 404, 410, 422 e 429 sono rifiuti che non creano il commento. Esito ok: togliere la prenotazione è giusto.
-- Codici 5xx: con 502 o 504 del gateway di GitHub il commento può già essere stato creato. Il codice però toglie la prenotazione e risponde «risposta non scritta… Riprova». Esito riserva (R-892MV-1, sotto).
-- `tests/test_unit_cassetta.py:1109`: con codice 0 controlla il messaggio, poi controlla che il «no 412» successivo riceva «già risposto» e che sulla issue ci sia un solo commento, MERGIA 412. Esito ok: i tre aspetti sono provati.
-- Risultati: 129 passed in tests/test_unit_cassetta.py (rilanciato da me). Nel diff non ci sono caratteri Cf (cercati con `\p{Cf}`) né parole di gravità maiuscole.
-
-**Riserve**
-- R-892MV-1 BASSA: con un 5xx, e il commento magari già scritto, l'operatore riceve un'informazione forse falsa («non scritta») e la prenotazione cade. Il merge contro la volontà resta escluso solo grazie alla regola F5 «comandi discordanti o un NO = niente merge»:
-  - MERGIA scritto, poi un «no» → niente merge, che è l'ultima volontà.
-  - NO scritto, poi un «mergia» → niente merge, scelta prudente.
-  - Due MERGIA → nessun danno.
-
-  Oggi però quella regola sta solo nel piano, non nel codice né nel prompt fisso dell'esecutore. Correzione suggerita: trattare `codice >= 500` come lo 0, oppure scrivere la regola esplicitamente in `.claude/esecutore_richieste.md` quando si fa F5. Il 5xx va tracciato in stato_progetto.md.
-- COSMETICA (piano, fuori dal diff staged): nel piano le frasi «vale solo il PRIMO COMANDO» e «un NO qualsiasi = niente merge» si sovrappongono. Meglio una regola sola: si mergia solo se tutti i comandi dopo l'ultimo ESITO sono MERGIA per la stessa PR.
-- Nota: dopo uno 0 l'operatore non può più correggere da Telegram. Se il MERGIA era arrivato e cambia idea, gli restano «annulla richiesta N» o la issue a mano. Il messaggio lo indirizza alla issue.
-
-**Cosa non ho verificato**
-- Il comportamento reale di GitHub sui 5xx (se un 502 lascia davvero il commento): non è riproducibile in dev, quindi l'ho valutato come possibile.
-- L'esecutore F5: non esiste ancora, quindi la regola dei comandi discordanti non è verificabile nel codice.
-
-Memoria aggiornata in /home/user/Gas/.claude/agents/memoria_revisore.md: riga #892-MV più una lezione, cioè che un 5xx non prova che la scrittura non sia avvenuta e che solo i 4xx sono fallimenti certi. Ho lanciato `bash scripts/commit_memoria_revisore.sh`: non ha stampato nulla e non ho controllato con `git log` che il commit ci sia.
-
-## VERDETTO: APPROVATO
-
-Review #893-MV, secondo giro sul diff staged del ramo claude/mani-voce-f4 (PR #415), 22 righe aggiunte.
-
-**Elementi del diff esaminati**
-- `modules/sviluppo/cassetta.py:727`: `if codice == 0 or codice >= 500:` lascia la prenotazione e non scrive un secondo commento. Ho controllato che i codici sotto 500 diversi da 201 tolgano ancora la prenotazione: i 4xx (403, 404, 410, 422, 429) e i 3xx, che `_NoRedirect` trasforma in errore. Sono rifiuti senza scrittura, quindi toglierla è corretto. `codice` è sempre un intero (`modules/sviluppo/richieste.py:75` dà 0, `e.code` dà il codice HTTP). Esito ok: R-892MV-1 chiusa.
-- `tests/test_unit_cassetta.py:1109`: test parametrizzato su 0/500/502/504. Per ciascun codice controlla il messaggio, che il «no 412» successivo venga rifiutato con «già risposto», e che sulla issue ci sia un solo commento (MERGIA 412). Esito ok.
-- Piano `reports/mani_voce_piano.md` (fuori dal diff staged): ora c'è una regola sola. Si mergia SOLO se tutti i COMANDO dopo l'ultimo ESITO sono MERGIA per la stessa PR; un NO o comandi discordanti = niente merge. Il piano dice anche di scriverla nel prompt fisso `.claude/esecutore_richieste.md`. Esito ok: la cosmetica del #892 è chiusa.
-- Ho rilanciato io i test: 132 passed in tests/test_unit_cassetta.py. Nel diff non ci sono caratteri Cf né parole di gravità maiuscole.
-
-**Note cosmetiche (2)**
-- Con un 5xx il messaggio dice «nessuna risposta da GitHub», ma una risposta c'è.
-- La docstring del test cita solo il codice 0.
-
-**Cosa non ho verificato**
-- Il comportamento reale di GitHub sui 5xx: non è riproducibile in dev.
-- La regola nel prompt dell'esecutore: F5 e `.claude/esecutore_richieste.md` non esistono ancora. Va controllata quando si fa F5.
-
-**Memoria**: ho aggiunto la riga #893-MV a /home/user/Gas/.claude/agents/memoria_revisore.md e l'ho committata. Il git log conferma entrambi i commit: 08356205 (#893) e b0c87fed (#892). Il file non ha modifiche residue.
+**Memoria.** Ho aggiunto la riga `#893-VI` e una lezione nuova a /home/user/Gas/.claude/agents/memoria_revisore.md. La lezione: quando una funzione ricalcola da sé un valore che il chiamante ha già normalizzato, va provata con un input sporco. Commit c6a86317 con `scripts/commit_memoria_revisore.sh`; l'indice staged del diff è rimasto intatto (4 file, +109/−5).
 
 ## VERDETTO: APPROVATO CON RISERVE
 
-Review #894-MV sul diff staged `claude/mani-voce-conferma` (+299/−17: cassetta.py, telegram/bot.py, voice/server.py, test). Prima della review ho letto CLAUDE.md (sezioni 5, 8, 9), lo stato del progetto (voce «Mani alla voce») e la mia memoria (fino alla #893-MV).
+Review #894-VI (chat Voce italiano) sul merge in corso di origin/main 1e5aace5 (PR #415–#418) nel ramo claude/voce-ripiego-modello. HEAD è 33f927d2, la base 4c6b6589. Ho controllato che il remoto di main sia ancora 1e5aace5: main non si è mosso.
 
 **Elementi del diff esaminati**
-- `modules/sviluppo/cassetta.py:635`. `Conferme.togli` toglie la domanda sotto lock e solo dopo controlla la scadenza. Rischio esaminato: due «sì» in parallelo, oppure un «sì» arrivato fuori tempo. Esito: ok. Il pop è atomico, quindi un solo turno riceve il numero. Una domanda scaduta viene comunque tolta (fail-closed), e un riavvio la dimentica.
-- `modules/sviluppo/cassetta.py:619`. `_SI_RE` con `e_si` (al massimo 30 caratteri), letto insieme a `conferma_annullo` (`modules/sviluppo/cassetta.py:656`). Rischio esaminato: una frase che contiene «sì» conferma per sbaglio, oppure l'eco dell'altoparlante del Mac ripete la domanda. Esito: ok. Vale solo un «sì» / «confermo» intero. La domanda di Gas («Dimmi «sì» entro un minuto; …») non passa il controllo. `annulla()` ricontrolla al momento della conferma che il repo sia privato e che la issue sia aperta e di Gas. Ogni eccezione viene loggata e restituisce un testo di diniego (§9).
-- `modules/sviluppo/cassetta.py:694`. `annulla_a_voce` registra la domanda (`metti`) solo dopo `_privato` e `_issue_annullabile` (`modules/sviluppo/cassetta.py:146`). Senza numero richiama `annulla_parlato`, che con `comando_annulla` a None non annulla mai, quindi dà solo l'aiuto. Rischio esaminato: un percorso a voce che annulla senza conferma. Esito: ok. Con grep, `annulla_parlato` resta chiamato solo da `modules/telegram/bot.py:1002` (Telegram scritto, immediato come deciso) e dall'interno di `annulla_a_voce` senza numero. Il refactor di `annulla()` mantiene gli stessi tre controlli.
-- `modules/voice/server.py:978`. Nel seguito, `_conferma_nel_seguito` viene prima di `seguito_da_scartare`, agisce solo se c'è una domanda in attesa e non apre mai un annullo nuovo (`modules/voice/server.py:1213`). Fuori dal seguito, `_annulla_richiesta` prima consuma la domanda e poi può aprirne un'altra. Rischio esaminato: un «sì» detto nella stanza entro 60 secondi. Esito: ok, rischio accettabile. Serve un annullo chiesto prima con la parola di attivazione, Gas ripete ad alta voce numero e titolo, la finestra è di 60 secondi e conta solo un «sì» intero. L'annullo è reversibile (la issue si riapre a mano) e il limite è già dichiarato in stato_progetto. I canali «mac» e «tg:<chat>» sono separati (c'è un test).
-- `modules/telegram/bot.py:986`. Con una domanda in attesa: un messaggio nuovo del mittente ammesso (`_comandi_dal_mittente`, cioè from.id ammesso e nessun inoltro) può confermare; un messaggio modificato o un mittente non ammesso la fanno cadere. Nel vocale non fidato (`modules/telegram/bot.py:1108`) la domanda cade e il vocale va al turno. Esito: riserva R-894MV-1 (sotto).
-- `modules/sviluppo/cassetta.py:837`. Nella risposta a «mergia N» / «no N» compare il titolo della richiesta, preso dalla issue già letta con il GET del giro precedente e passato da `_citato`. Esito: ok.
+- `clients/voice/ascolto.py:1694` — consiglio sulla marca nell'avviso della soglia (codice della PR #422). Rischio: il merge lo altera. Esito: ok, il blob in stage è identico a HEAD, e lo stesso vale per `scripts/voce/installa.sh:171`, `scripts/voce/LEGGIMI.md`, `scripts/voce/taratura_parola.py`, `clients/voice/modelli/LEGGIMI.md` e `reports/bacheca.md`. Main non li tocca dalla base.
+- `tests/test_unit_voce_ascolto.py:3619` — test della PR #422. Il file importa `modules.voice.server` e `gas`, che main ha cambiato. Rischio: rottura semantica tra i due lati. Esito: ok. Ho rilanciato voce_ascolto, esecutore, cassetta, voice_server e telegram_voce sull'albero in stage: 949 passed. Le tue 626 sono un sottoinsieme di queste.
+- `.github/workflows/ci.yml:223` (contesto, da main) — passo nuovo «esecutore suite». Rischio: va perso un passo di CI. Esito: ok, identico a MERGE_HEAD, e il passo voce_ascolto (riga 140) c'è ancora.
+- Codice di main, citato per nome: modules/sviluppo/cassetta.py, esecutore.py ed esiti.py, modules/telegram/bot.py, modules/voice/server.py, gas.py, .gitignore, .claude/esecutore_richieste.md, reports/mani_voce_piano.md e i due test. Tutti e 12 hanno un blob uguale a origin/main. `git diff --cached origin/main` tocca solo i tuoi file, `git diff --cached HEAD` solo i loro. Il codice è quindi esattamente main più le tue modifiche.
+- `.claude/agents/memoria_revisore.md`: rispetto a origin/main nessuna riga tolta. Le 12 righe aggiunte sono byte per byte quelle di 4c6b6589..HEAD (#888-VI…#893-VI con le lezioni), dopo #888-MV…#900-MV. L'ordine a blocchi va bene: i suffissi distinguono le serie.
+- `reports/stato_progetto.md`: confronto a tre vie riga per riga, tutti i file hanno 990 righe. La riga 4 è la tua voce del 30/11, poi la loro (F4), poi la coda comune: verificato per concatenazione esatta. La riga 394 («Mani alla voce») è quella di main, la 395 («Voce, modello italiano») quella del tuo ramo. Nessun'altra riga diversa, 0 caratteri invisibili, 0 marcatori di conflitto in tutti i file.
+- `reports/handoff.md`: il §2, letto con `_declared_set` di check_handoff, coincide con i file del diff dopo il merge (12 file, nessuna differenza). Le citazioni del §4 restano su file del diff.
+- Riserve e decisioni di main riportate in stato_progetto: R-896MV-2 (prerequisito dei due login), i passi di attivazione nel piano §7 e #900-MV ci sono. Il punto 1 (regola della notte) e il punto 2 (ordine dei merge) del loro §0 sono superati dai merge fatti.
 
-**Riserve**
-- R-894MV-1 (bassa): la domanda è legata alla chat, non al mittente. In una chat di gruppo con due user id in TELEGRAM_ALLOWED, il «sì» del secondo conferma l'annullo chiesto dal primo. In chat privata chat e mittente coincidono, quindi la richiesta «stesso canale e mittente» è rispettata solo lì. Correzione: salvare l'id del mittente con la domanda e confrontarlo alla conferma.
-- Note cosmetiche:
-  - I turni che escono prima del punto di consumo non fanno cadere la domanda: su Telegram `/clear`, `/notte` e `/compito`; sul Mac «pausa», la sola parola di attivazione, la trascrizione fallita e il tetto orario. Un «sì» subito dopo, entro 60 secondi, conferma ancora.
-  - «sí» con l'accento acuto non viene riconosciuto (fail-closed).
+**Finding**
+1. **R-894VI-1 BASSA (procedura, regola 3 di lavoro_parallelo)**: il punto 5 del §0 dell'handoff di main, che viene scartato, si perde in parte. Il punto dice: «Sul Mac, dopo i merge: `GAS_RICHIESTE_AUTORI` nel `.env` (anche il login dell'esecutore), poi riavvio del bot Telegram e del server voce». In stato_progetto (riga 394) c'è solo «Da fare sul Mac: `GAS_RICHIESTE_AUTORI` nel `.env`». Il piano §7 punto 4 parla del login dell'esecutore e del riavvio del bot solo come passo dell'attivazione di F5. Il riavvio del bot Telegram dopo #415–#418 (bot.py cambiato) non è scritto da nessuna parte che resti dopo il merge della #422. Il server voce invece è coperto: installa.sh, che è nel tuo §0 punto 2, ricarica com.gas.voce.server. Hai controllato solo il loro ultimo_report, mentre questo punto stava solo nel §0 dell'handoff. Correzione: una riga in stato_progetto o nel tuo §0, ad esempio «dopo i merge #415–#418 riavviare il bot Telegram». Conviene farla in un commit di soli report dopo il merge, che non richiede review.
 
-**Controlli eseguiti**
-- `tests/test_unit_cassetta.py`: 144 passed (voice_server e notte non rilanciati, come chiesto).
-- Nessun carattere Cf nel diff.
-- Nessuna parola di gravità maiuscola nelle righe aggiunte.
-- Nessuno slicing della history e nessuna simulazione dell'output dei tool.
+**Rischi esclusi (non verificati)**
+- La suite completa della CI: ho lanciato solo le 5 suite toccate dai due lati.
+- check_verdetto e check_handoff a HEAD dopo il commit: ho simulato solo l'insieme dei file del §2, perché il commit di merge non esiste ancora.
+- Il comportamento sul Mac (awk/grep di macOS in installa.sh, client e server voce dal vivo): non riproducibile qui.
 
-**Rischio escluso**
-- Non ho verificato il comportamento reale sul Mac (durata della finestra del seguito, eco del TTS sul microfono, come Whisper trascrive «sì») né la presenza nel processo vero di Telegram di un thread separato per i vocali: non si riproduce in questo ambiente. Mi baso sul lock e sui test unitari.
-- Non ho letto il diff non staged di `reports/mani_voce_piano.md` (non fa parte del perimetro staged).
-
-**Memoria**
-- Ho scritto la riga #894-MV e una lezione (la conferma va consumata in tutti i ritorni anticipati; il mittente va salvato con la domanda) in /home/user/Gas/.claude/agents/memoria_revisore.md.
-- Commit `ec6bf272` («chore(revisore): memoria review #894 — APPROVATO CON RISERVE»), verificato con `git log`: tocca solo la memoria, l'index staged del motore è rimasto intatto.
-
-## VERDETTO: APPROVATO
-
-Review #895-MV, secondo giro sullo stesso diff staged (`claude/mani-voce-conferma`). La riserva bassa R-894MV-1 è chiusa: nel gruppo il «sì» di un altro mittente ammesso non conferma più l'annullo.
-
-**Elementi del diff esaminati**
-- `modules/sviluppo/cassetta.py:634`. `Conferme.metti` salva la domanda come (numero, scadenza, mittente). Rischio esaminato: una domanda aperta da un mittente e confermata da un altro. Esito: ok.
-- `modules/sviluppo/cassetta.py:644`. `togli` toglie sempre la domanda e restituisce il numero solo se non è scaduta e se il mittente coincide. Rischio esaminato: il messaggio di un altro membro che lascia viva la domanda. Esito: ok, fail-closed. Anche quel messaggio consuma la domanda, che cade.
-- `modules/telegram/bot.py:943` e `modules/telegram/bot.py:990`. Il from.id passa al vocale (con `mittente=`) e al ramo scritto. Il ramo del vocale non fidato (`modules/telegram/bot.py:1110`) chiama `togli(canale)` senza mittente: la domanda cade comunque. Una domanda con mittente None su Telegram non può nascere, perché senza from.id `comandi_ok` è False. Esito: ok.
-- Sul Mac il mittente è None da entrambe le parti, e il canale «mac» non si raggiunge da Telegram. Esito: ok.
-- `modules/sviluppo/cassetta.py:619`. `_SI_RE` ora accetta anche «sí» con l'accento acuto. Esito: ok.
-- `tests/test_unit_cassetta.py:1262`. Gruppo con due ammessi: il «sì» del secondo non annulla e la domanda cade.
-
-**Controlli eseguiti**
-- `tests/test_unit_cassetta.py`: 145 passed.
-- 0 caratteri Cf nel diff.
-
-**Nota cosmetica**
-- Il test del gruppo controlla solo il caso negativo. Il caso positivo (stesso mittente) è coperto solo in chat privata.
-- I ritorni anticipati (/clear, /notte, pausa, ecc.) restano come cosmetica, documentata nel piano secondo quanto dichiarato. Non ho letto il piano.
-
-**Rischio escluso**
-- Non ho verificato il comportamento reale sul Mac e su Telegram (eco del TTS, durata del seguito, from.id nei gruppi veri): non si riproduce in questo ambiente.
-- Non ho rilanciato telegram_voce né voice_server: per i 219 passed mi fido di quanto dichiarato.
-
-**Memoria**
-- Ho aggiunto la riga #895-MV in /home/user/Gas/.claude/agents/memoria_revisore.md.
-- Commit `36bc6d48` («chore(revisore): memoria review #895 — APPROVATO»), verificato con `git log`.
-
-## VERDETTO: APPROVATO CON RISERVE
-
-Review #896-MV. Ho esaminato il diff staged (`git diff --cached`) sul ramo claude/mani-voce-f5: 6 file, +703/−3. Ho letto prima CLAUDE.md (sez. 5), lo stato di mani-voce in reports/stato_progetto.md e la memoria del revisore.
-
-**Elementi del diff esaminati**
-- `modules/sviluppo/esecutore.py:164-197` — `decidi_merge` prende l'ultimo ESITO scritto dal login dell'esecutore e chiede che proponga il merge (`propone_merge`, che vale solo per «pronta»). Poi raccoglie i COMANDO successivi del solo login di Gas (riga 189). Ne serve almeno uno, e tutti devono essere `("MERGIA", pr)` (riga 194).
-  - Rischio esaminato: merge senza un MERGIA di Gas dopo l'ultimo ESITO, oppure merge doppio.
-  - Esito: ok. Un NO o comandi discordanti bloccano. I COMANDO di altri login vengono scartati. L'ESITO «mergiata» diventa l'ultimo e chiude la domanda. Una PR già mergiata non passa i controlli.
-- `modules/sviluppo/esecutore.py:209` — richiede `mergeable is True` e `mergeable_state == "clean"`. `mergeable` null, draft, blocked e unstable fermano tutti.
-  - Rischio esaminato: stato di mergiabilità ambiguo.
-  - Esito: ok. Il ruleset `main-lock` resta la barriera vera per un check `verifica-bot` falso pubblicato da un'altra app: «clean» richiede i check obbligatori dell'app giusta.
-- `modules/sviluppo/esecutore.py:220` — legge solo i check del head. Con nomi doppi servono tutti success. `conclusion` null (check in corso) ferma.
-  - Rischio esaminato: check doppi, rilanciati o di un altro SHA.
-  - Esito: ok. L'endpoint dei check per commit dà di default solo l'ultimo run per nome, quindi un check rilanciato non lascia il vecchio fallito.
-- `modules/sviluppo/esecutore.py:216` — «nessun commit dopo l'ESITO» confronta la data del committer con l'ora dell'ESITO.
-  - Rischio esaminato: la PR mergiata non è quella approvata.
-  - Esito: **riserva R-896MV-1**, sotto.
-- `modules/sviluppo/esecutore.py:282` e `modules/sviluppo/esecutore.py:107` — il tetto conta i PRESA di tutto il repo con `since` = adesso − 24 h (`since` filtra su updated_at, che è sempre ≥ created_at) e li conta per giorno di Roma.
-  - Rischio esaminato: un PRESA del giorno che resta fuori dalla finestra di lettura.
-  - Esito: ok. Dentro la finestra 8-22 la mezzanotte di Roma è al massimo 23 ore indietro, anche col cambio d'ora. Più di 10 pagine danno «niente lavoro».
-- `.claude/esecutore_richieste.md:16` e `.claude/esecutore_richieste.md:21` — il testo della issue è trattato come richiesta da valutare, non come ordine. Sono esclusi credenziali, gate, macchina del bot, CLAUDE.md e il prompt stesso. È vietato scrivere COMANDO. Il merge si fa con `sha=` fissato.
-  - Rischio esaminato: margini dell'esecutore.
-  - Esito: ok, a parte R-896MV-2 e le note sotto.
-- `modules/sviluppo/esiti.py:35` e `modules/sviluppo/cassetta.py:546` — nuovo valore «mergiata», con frase scritta e frase a voce.
-  - Rischio esaminato: che «mergiata» faccia nascere una domanda di merge.
-  - Esito: ok. `propone_merge` richiede ancora «pronta».
-- `.github/workflows/ci.yml:223` — nuovo step con `if: always()` e `pipefail`, come gli altri.
-  - Esito: ok.
-
-Test: 297 passati (esecutore, esiti, cassetta). Nel diff nessun carattere Cf e nessuna parola di gravità maiuscola.
-
-**Riserve**
-- **R-896MV-1 BASSA** — la data del committer la sceglie chi committa (`modules/sviluppo/esecutore.py:216`). Un force-push a uno SHA più vecchio, con CI verde, passa il controllo, e si mergerebbe un contenuto diverso da quello per cui l'operatore ha detto MERGIA. Soluzione: scrivere lo SHA del head nell'ESITO e confrontarlo col head vivo. Da fare prima dell'attivazione.
-- **R-896MV-2 BASSA** — se `GAS_LOGIN` e `GAS_LOGIN_ESECUTORE` sono uguali, un COMANDO scritto per errore dall'esecutore autorizza il merge (`modules/sviluppo/esecutore.py:189`). Oggi lo ferma solo il prompt. Soluzione: rifiutare in codice i login uguali, oppure scrivere «due login diversi» come prerequisito nel piano §7.
-
-**Note cosmetiche**
-- `main` non ha un try. Un head null alla riga 315, o un numero di issue oltre PR_MAX in `scrivi_presa`, finiscono con un traceback invece del JSON (comunque non mergia).
-- La base della PR (main) non viene controllata.
-- Al passo 2b il prompt non ricontrolla un PRESA doppio scritto da due sessioni contemporanee.
-- Se la scrittura dell'ESITO «mergiata» fallisce dopo un merge riuscito, la issue resta aperta in `non_ora` per sempre e l'operatore non viene avvisato.
-- In `comando_merge` manca il controllo che il numero della issue non sia un bool.
-
-**Rischio escluso**
-- Non ho verificato il comportamento reale di GitHub: il filtro `since` su `issues/comments`, il default `filter=latest` dei check-runs, i valori di `mergeable_state` sul ruleset `main-lock`. Sono stati verificati solo contro la documentazione e i test con gh finto, perché in versione fantasma non c'è un repo delle richieste da interrogare.
-- Non ho letto la modifica non staged di reports/mani_voce_piano.md (§7), perché è fuori dal diff sotto review.
-
-**Memoria**
-- Ho aggiunto la riga #896-MV e una lezione (la data di un commit non prova l'ordine degli eventi; serve lo SHA) in /home/user/Gas/.claude/agents/memoria_revisore.md.
-- Commit della memoria verificato col git log: 38a5e231 «chore(revisore): memoria review #896 — APPROVATO CON RISERVE».
-- Il diff staged del motore è rimasto intatto.
-
-## VERDETTO: APPROVATO
-
-Review #897-MV, secondo giro sul diff staged del ramo claude/mani-voce-f5 (8 file, +769/−9). Le due riserve della #896-MV sono chiuse. Resta una sola nota cosmetica.
-
-**Elementi del diff esaminati**
-- `modules/sviluppo/esiti.py:55` e `modules/sviluppo/esiti.py:163` — lo SHA nell'ESITO: 40 cifre esadecimali minuscole, una sola chiave per commento. `scrivi_esito` dà ValueError se lo SHA non va bene.
-  - Rischio esaminato: SHA falso o fuori formato.
-  - Esito: ok.
-  - Lo SHA, già validato, finisce nel percorso dei check-runs: nessuna iniezione possibile nell'URL.
-  - Gli ESITO senza SHA si leggono ancora, quindi cassetta non si rompe.
-- `modules/sviluppo/esecutore.py:190` e `modules/sviluppo/esecutore.py:223` — un ESITO senza SHA non autorizza il merge. Il head vivo deve essere uguale allo SHA dell'ESITO, la base deve essere main (`modules/sviluppo/esecutore.py:220`) e i check si leggono su quello SHA.
-  - Rischio esaminato: R-896MV-1 (force-push a un commit più vecchio, commit arrivati dopo l'ESITO).
-  - Esito: ok, R-896MV-1 chiusa.
-  - Nel prompt il merge si fa con `sha=` fissato, quindi un push arrivato dopo i controlli viene rifiutato da GitHub.
-- `modules/sviluppo/esecutore.py:175` — con login di Gas e login dell'esecutore uguali (anche con maiuscole diverse) il merge è sempre negato.
-  - Rischio esaminato: R-896MV-2.
-  - Esito: ok, chiusa.
-  - Nota: se i login sono uguali, `scegli` lavora comunque ma il merge non parte mai. È una scelta fail-closed coerente con il prerequisito scritto nel piano §7.
-- `modules/sviluppo/esecutore.py:340` — `main` ha un try e risponde con un JSON di diniego (`da_mergiare` vuoto). Il numero della issue non può essere un bool.
-  - Esito: ok.
-- `.claude/esecutore_richieste.md:39` — al passo 2b, se c'è un secondo PRESA, la sessione si ferma.
-  - Esito: ok.
-- `modules/voice/server.py:1197` — «mergia N» al microfono del Mac viene rifiutato prima del controllo su root None (nota V-2 del bot #415).
-  - Esito: ok. Il test nuovo in `tests/test_unit_cassetta.py` copre sia il rifiuto del merge sia l'annullo che resta None senza root.
-
-Test rilanciati da me: esecutore, esiti, cassetta e telegram_voce, 377 passed. Nel diff nessun carattere Cf e nessuna parola di gravità maiuscola.
-
-**Nota cosmetica**
-- Se l'operatore manda MERGIA su un ESITO «pronta» senza SHA, `comando_merge` lo salta in silenzio: non finisce in `non_ora`. L'operatore non sa perché il merge non parte. Il prompt impone lo SHA, quindi è un caso residuo.
-
-**Rischio escluso**
-- Non ho verificato su GitHub vero il rifiuto del merge con `sha=` diverso dal head, né il filtro `latest` dei check-runs. In versione fantasma non c'è un repo delle richieste: li ho controllati solo sulla documentazione e sui test con gh finto.
-- Non ho riletto il piano §7: è fuori dal diff staged.
-
-**Memoria**
-- Ho aggiunto la riga #897-MV in /home/user/Gas/.claude/agents/memoria_revisore.md (nessuna lezione nuova oltre la cosmetica).
-- Il commit della memoria, f02be9bc «chore(revisore): memoria review #897 — APPROVATO», compare nel git log.
-- Il diff staged del motore è rimasto intatto.
-
-## VERDETTO: APPROVATO
-
-Review #898-MV: diff staged sul ramo claude/mani-voce-f5, 2 file, +18/−2. La correzione chiude la nota V-1 del bot sulla #416: sul Mac un «sì» detto dopo un «mergia N» non conferma più un annullo in attesa.
-
-**Elementi del diff esaminati**
-- `modules/voice/server.py:1201`: nel ramo «mergia N», `CONFERME.togli("mac")` toglie la domanda di annullo prima di dare `RISPOSTA_SOLO_TELEGRAM`. Rischio esaminato: un «sì» nel turno dopo conferma ancora l'annullo. Esito: ok. La chiamata sta dentro il try, quindi un errore non fa crashare. `togli` con mittente None sul canale «mac» tira via la voce in ogni caso.
-- `modules/voice/server.py:1226`: nel seguito, con root None, la domanda in attesa viene consumata e la funzione restituisce None. Rischio esaminato: una domanda che sopravvive al turno quando root manca. Esito: ok. Senza domanda in attesa il comportamento resta quello di prima, e nel seguito non si apre mai un annullo nuovo.
-- `tests/test_unit_cassetta.py:1293`: il test nuovo fa annulla, poi mergia, poi «sì» sia al microfono sia nel seguito, e controlla che la issue 7 resti aperta. Esito: ok, copre il caso segnalato dal bot.
-- Contesto, `modules/sviluppo/cassetta.py:638`: `togli` fa il pop sotto lock, quindi la doppia chiamata è idempotente. Esito: ok.
-
-Test rilanciati da me: cassetta + telegram_voce, 221 passed. 0 caratteri Cf nel diff.
-
-**Rischio escluso**
-- Non ho verificato sul Mac vero il flusso audio reale, cioè la sequenza di turni del server voce con la parola di attivazione: non si riproduce in dev.
-- Non ho riletto il percorso Telegram. Lì l'ordine (conferma_annullo prima di rispondi_merge) è dichiarato dal coordinatore e non è toccato da questo diff.
-
-**Memoria**
-- Ho aggiunto la riga #898-MV in /home/user/Gas/.claude/agents/memoria_revisore.md: conferma la lezione del 29/11 sui ritorni anticipati, nessuna lezione nuova.
-- Il commit della memoria è af9d63b9 («chore(revisore): memoria review #898 — APPROVATO»), controllato col git log.
-- Il diff staged del motore è rimasto intatto.
-
-## VERDETTO: APPROVATO CON RISERVE
-
-Review #899-MV. Ho esaminato il diff staged sul ramo claude/mani-voce-basse (+87/−2: cassetta.py e test). Prima ho letto CLAUDE.md (sez. 5), stato_progetto.md e memoria_revisore.md.
-
-**Elementi del diff esaminati**
-- `modules/sviluppo/cassetta.py:325`: con pagina > 1 rilegge anche la pagina N-1, con lo stesso since, e la mette davanti a `commenti`.
-  - Ordine: resta crescente per created_at.
-  - `pagina_piena` si calcola sulla sola pagina N prima di unire le due liste, quindi l'avanzamento di pagina resta corretto.
-  - `ultimo` si calcola con max, quindi i doppioni non lo cambiano.
-  - I doppioni li scarta `gia`/`visti`: VISTI_MAX è 1000, più di 2×PAGINA (200).
-  - Copre fino a PAGINA cancellazioni fra due letture.
-  - Costo: una GET in più per controllo, solo quando pagina > 1.
-  - Esito: ok.
-- `modules/sviluppo/cassetta.py:331`: se la N-1 non si legge, ritorna 0 senza scrivere lo stato, quindi pagina e since non avanzano. Esito: ok.
-- `modules/sviluppo/cassetta.py:494`: `_domande_potate` tiene le 500 più recenti per «quando». Le voci int vecchie e quelle senza «quando» finiscono in testa e vengono potate per prime. La potatura avviene solo nella scrittura finale; le scritture dentro il ciclo non potano. Esito: riserva (R-899MV-1).
-- `modules/sviluppo/cassetta.py:827`: nuova frase fissa di suggerimento. Non c'è dentro testo dell'utente. Esito: ok.
-- `tests/test_unit_cassetta.py:1306`: test della cancellazione fra due pagine. Ho provato a disattivare la correzione (`if pagina > 1` diventa `if False`): questo test e quello della N-1 non letta falliscono. Poi ho ripristinato il file dall'index e controllato che il working tree fosse pulito. Esito: ok, i test servono davvero.
-
-**Riserve**
-- R-899MV-1 (BASSA): DOMANDE_MAX (500) è minore del massimo che si può produrre mentre una domanda è viva. Il tetto massimo è 100 esiti al giorno (`GAS_RICHIESTE_ESITI_GIORNO`) per DOMANDA_GIORNI (7), cioè 700. In teoria quindi si può potare una domanda ancora attiva, o una lapide, se in meno di 7 giorni arrivano esiti su più di 500 issue diverse. Oggi è irrealistico. Correzione: DOMANDE_MAX ≥ 700, oppure potare solo le voci scadute.
-- COSMETICHE:
-  - la variabile `prima` (pagina precedente) viene riusata nel ciclo con un altro significato (il backup dello stato); per ora non fa danni;
-  - più di PAGINA cancellazioni fra due letture restano scoperte (limite accettabile).
-
-**Controlli fatti**
-- Test: 151 passed in cassetta; 281 passed su cassetta + esecutore + telegram_voce.
-- Nessun carattere Cf nel diff.
-- Nessuna parola di gravità maiuscola nelle righe aggiunte.
-- Nessuno slicing della history e nessuna simulazione di tool. La sezione 9 è intatta: tutto resta dentro il try/except di `controlla_esiti`.
-
-**Rischio escluso**: non ho verificato sull'API reale di GitHub la stabilità della paginazione con `since` e `sort=created` mentre si cancellano commenti. Il test usa un finto Http che ricalcola le pagine da una lista ordinata.
-
-**Memoria**: aggiunta la riga #899-MV e una lezione sui tetti in /home/user/Gas/.claude/agents/memoria_revisore.md. Il commit della memoria c'è nel git log: ddd5713a «chore(revisore): memoria review #899 — APPROVATO CON RISERVE». Il diff staged del motore è rimasto intatto (2 file, +87/−2).
-
-## VERDETTO: APPROVATO
-
-Review #900-MV, secondo giro sul diff staged di claude/mani-voce-basse (+92/−2, cassetta.py e test). R-899MV-1 è chiusa e la nota cosmetica è sistemata; resta solo una nota cosmetica nuova.
-
-**Elementi del diff esaminati**
-- `modules/sviluppo/cassetta.py:491`: DOMANDE_MAX passa a 1000.
-  - Rischio esaminato: potare una domanda ancora viva o una lapide.
-  - Il tetto giornaliero massimo è 100 (`_tetto_giorno`, `modules/sviluppo/cassetta.py:260`). Con DOMANDA_GIORNI 7 il massimo vivo è 700.
-  - Il conteggio va per giorno di calendario UTC, quindi in 7×24 ore i giorni toccati possono essere 8: 800, sempre meno di 1000.
-  - Esito: ok, R-899MV-1 chiusa.
-- `modules/sviluppo/cassetta.py:329`: la pagina precedente ora si chiama `pagina_prima`.
-  - Rischio esaminato: confusione con `prima`, il backup dello stato dentro il ciclo.
-  - Resta usata solo per unire le pagine (`modules/sviluppo/cassetta.py:335`).
-  - Esito: ok.
-- `tests/test_unit_cassetta.py:1360`: il test fissa `DOMANDE_MAX >= 100 * DOMANDA_GIORNI`.
-  - Esito: ok, con una nota cosmetica: il 100 è scritto a mano e non letto dal tetto di `_tetto_giorno`. Se il tetto cambia, il test non se ne accorge.
-
-**Controlli fatti**
-- Test: 282 passed su cassetta, esecutore e telegram_voce.
-- Nessun carattere Cf nel diff.
-- Nessuna parola di gravità maiuscola nelle righe aggiunte.
-- Nessuno slicing della history e nessuna simulazione di tool.
-- Il resto del diff è uguale al giro #899, verificato allora anche con la prova di mutazione.
-
-**Rischio escluso**: la paginazione dell'API reale di GitHub mentre si cancellano commenti non è verificata. Il test usa un Http finto.
-
-**Memoria**: aggiunta la riga #900-MV in /home/user/Gas/.claude/agents/memoria_revisore.md. Il commit c'è nel git log: bb4a3eb4 «chore(revisore): memoria review #900 — APPROVATO». Il diff staged è intatto (2 file, +92/−2).
+**Memoria del revisore**
+Ho aggiunto in coda a `/home/user/Gas/.claude/agents/memoria_revisore.md` la riga #894-VI e una lezione sul §0 dell'handoff scartato. `scripts/commit_memoria_revisore.sh` è uscito con 0, ma il commit non è avvenuto. Il messaggio è «fatal: cannot do a partial commit during a merge», registrato in gas_debug.log. Il file ora risulta modificato e non in stage, con 2 righe in più. Prima di chiudere il merge fai `git add .claude/agents/memoria_revisore.md`, poi `bash scripts/segna_review_ok.sh` sul diff in stage definitivo, perché lo hash cambia. HEAD e l'indice degli altri file sono intatti e il merge è ancora aperto.
 
 ## §5 DELTA TEST DEL MOTORE
 
-- `tests/test_unit_esiti.py`: 63 → 101 test (PR #411 e F3; verifica esterna #414 V-1: prima avevo scritto 103).
-- `tests/test_unit_cassetta.py`: nuovo, 71 (6fce9e43) → 80 (9f4650d6) → 95 (28947ffc) → 105 (0338ed09) → 121 (2863bf4c) → 125 (c247aba7) → 128 (005f87c6) → 132 (a9af5afa) → 147 (baf4b0a6) → 149 (ad289dcf) → 152 (e1813f1e); cassetta + esecutore + telegram_voce su e1813f1e: `282 passed` (revisore); `tests/test_unit_esecutore.py` nuovo: 57; esecutore + esiti + cassetta + telegram_voce su dc93f942: `377 passed` (revisore); voice_server + notte + esiti + richieste su 1f0d8538: `613 passed`; cassetta + telegram_voce su baf4b0a6: `219 passed`; cassetta + telegram_voce su 005f87c6: `202 passed`; `tests/test_unit_notte.py`: `238 passed`; voice_server + esiti + richieste su c247aba7: `375 passed`.
-- voice_server + telegram_voce + cassetta + esiti + richieste sul commit 28947ffc: `544 passed in 293.19s`.
-- `tests/test_unit_kernel.py` (script): `=== RIEPILOGO: 1210 PASS, 0 FAIL ===` su 28947ffc e su 005f87c6.
-- Su 2863bf4c (F4): voice_server + telegram_voce + cassetta + esiti + richieste `566 passed in 301.01s`; kernel `=== RIEPILOGO: 1210 PASS, 0 FAIL ===`.
+- `gas.py`, `brains/`, `modules/`: non toccati. Toccato `tests/test_unit_voce_ascolto.py` (client dell'ascolto): 395 → 409 test (351d912b) → 418 test (e134e0d4). `python -m pytest tests/test_unit_voce_ascolto.py -q` (Python 3.11, requirements.txt + requirements-dev.txt) → `418 passed in 32.40s`.
+- Dopo il merge di main (8fdbb34e): `python -m pytest tests/test_unit_voce_ascolto.py tests/test_unit_esecutore.py tests/test_unit_cassetta.py -q` → `626 passed in 43.17s`; il revisore #894-VI: 949 passed su 5 suite.
+- Prova dal vero con openwakeword 0.6.0 e onnxruntime 1.32.0 (scratchpad, fuori dai test), su 351d912b: `main` con «alexa» non scaricato → `'alexa' non si carica (NoSuchFile): uso hey_jarvis`, exit 0; `.onnx` rotto → `non si carica (InvalidProtobuf)`, soglia 0.7; file buono → `ehi_jarvis_it (dal file ehi_jarvis_it.onnx)`, soglia 0.5; file mancante → ripiego, soglia 0.7.
 
 ## §6 STATO CI
 
-- 34430330 (#415): unit-suite, handoff-check success, verifica-bot neutral (APPROVATO CON RISERVE). c00eb3e8 e 5284e098 (merge di main e handoff): run della #415.
-- 1f0d8538 (#416): handoff-check e verifica-bot success (APPROVATO CON RISERVE, solo note basse); unit-suite in corso alla scrittura.
-- 5284e098 (#415): unit-suite, handoff-check, verifica-bot success; mergeable clean.
-- #417 (`claude/mani-voce-f5`, head 9634e40c): run in corso alla scrittura (la PR tocca ci.yml: il bot darà neutral).
-- Ramo `claude/mani-voce-basse`: run non ancora disponibile alla scrittura.
-
-- Commit della PR #411 (fino a 5af3680e): sul head 5af3680e unit-suite, handoff-check e verifica-bot success.
-- Commit della PR #412 (fino a 179cde04): sul head 179cde04 unit-suite e handoff-check success, verifica-bot neutral (la PR tocca ci.yml).
-- 2edfc3fb, cb31b806, 28947ffc: nessuna run su questi SHA (pushati insieme a 8f6787a6).
-- 8f6787a6: handoff-check success; verifica-bot failure (BOCCIATO: test dipendenti dalla data, gravità media vera, corretta in 0338ed09).
-- 46422736, d99f9ad4, 0338ed09, 10bd0bd6: run della PR #414 (head 10bd0bd6).
-- c3af7792 (PR #415): handoff-check success, verifica-bot neutral (contiene ci.yml della #412; verdetto APPROVATO CON RISERVE, solo note basse), unit-suite in corso alla scrittura.
-- 4991d780 (PR #415): verifica-bot failure (BOCCIATO: V-1 di gravità media, mittente non controllato; corretto in 005f87c6).
-- 99b50bc9 (PR #415): handoff-check success; verifica-bot neutral (APPROVATO CON RISERVE, una nota bassa: risposta persa del POST, corretta in a9af5afa).
-- b0c87fed, 08356205, a9af5afa e il commit di fine-task: run non ancora disponibile alla scrittura dell'handoff (`gh run list` non è disponibile qui; si legge con `gh api`).
+- 8acadb35, 0a2abd38, 9c0e70e3: nessuna run su questi SHA (pushati insieme a 351d912b).
+- 351d912b: run «CI» del push; sull'head 5c4b1566 dopo il fine-task: unit-suite success, handoff-check success, verifica-bot neutral (la PR tocca `scripts/voce/`, verdetto del bot APPROVATO CON RISERVE, nessun finding ALTA/MEDIA).
+- 57fc2a55, 474c64cc, c6a86317, e134e0d4: nessuna run su questi SHA (pushati insieme a 33f927d2).
+- 33f927d2: unit-suite success, handoff-check success, verifica-bot neutral (PR su `scripts/voce/`; bot APPROVATO CON RISERVE, una BASSA sulla descrizione della PR, aggiornata).
+- 8fdbb34e (merge di main) e il commit di fine-task: run non ancora disponibile alla scrittura dell'handoff (pushati insieme). Letto con `gh api repos/Gasss23/Gas/commits/<sha>/check-runs` (qui `gh run list` non è disponibile).
 
 ## §7 RISERVE APERTE
 
-- R-899MV-1 CHIUSA in e1813f1e (DOMANDE_MAX 1000). R-881MV-1 CHIUSA (pagina precedente riletta; oltre PAGINA cancellazioni fra due letture resta scoperto, limite accettato).
-- Cosmetica #900-MV: nel test il 100 del tetto giornaliero è scritto a mano.
-
-- R-896MV-1 e R-896MV-2 CHIUSE in dc93f942 (SHA nell'ESITO; login uguali = niente merge, prerequisito nel piano §7).
-- Cosmetica #897-MV: un MERGIA su un ESITO senza SHA viene saltato in silenzio da `comando_merge` (il prompt impone lo SHA).
-- Cosmetiche #896-MV ancora aperte: se l'ESITO «mergiata» non si scrive dopo un merge riuscito la issue resta aperta e l'operatore non viene avvisato.
-- Bot #416 su 1f0d8538: V-1 CHIUSA in ad289dcf; V-2/V-3 cosmetiche sui report (aggiornati qui).
-- Verifica esterna #416: V-2 BASSA (sul Mac il «sì» non riconosce chi parla, e anche il testo scritto del client chiede conferma: dichiarato nel piano §6); V-3 BASSA (la #416 va mergiata dopo la #415).
-- Bot #415 su 5284e098: V-1 e V-3 cosmetiche sull'handoff della #415; V-2 CHIUSA in dc93f942.
-
-- Cosmetiche #894/#895-MV: i turni che escono prima del controllo non fanno cadere la domanda di conferma; il test del gruppo prova solo il caso negativo; sul Mac un «sì» detto nella stanza entro 60 s conferma (rischio accettato, nel piano §6).
-- R-894MV-1 CHIUSA in baf4b0a6 (la conferma vale solo dallo stesso mittente).
-- Bot #415 su 34430330 (note basse, in F5): COMANDO solo dal login di Gas; «no N» senza domanda; «una volta sola» per domanda e non per PR; kernel.root None sul testo del Mac.
-
-- Bot #415 su 4991d780: V-1 (mittente non controllato, gravità media) CHIUSA in 005f87c6 (from.id ammesso, niente inoltri, vocali rifiutati di default); V-4 BASSA chiusa (domanda su disco subito). Aperte per scelta: V-2 BASSA («no 3» riceve la risposta fissa anche senza domanda: più sicuro del modello), V-3 BASSA (test che legge il sorgente; la guardia AST copre lo stesso punto).
-- Nota #891-MV: in una chat di gruppo ammessa anche lo user id dell'operatore deve stare in TELEGRAM_ALLOWED_IDS, altrimenti i suoi comandi vengono rifiutati (fail-closed).
-
-- Verifica esterna #415 V-1 BASSA — «mergia N» vale anche da vocale Telegram trascritto (decide l'operatore: escludere i vocali o chiedere conferma scritta). V-2 BASSA: la #415 contiene #411/#412/#414, si mergia dopo di loro. V-3 BASSA: il merge vero dipende da F5.
-- Chiuse dal bot #415: V-1 (scadenza di 7 giorni; lo stato della PR lo ricontrolla F5, regola nel piano), V-2 (merge mai al modello sul Mac, anche nel seguito e da testo scritto), V-3 (test sulla regola nel prompt).
-- Cosmetiche #890-MV: domande scadute non pulite; «no 12» scritto dal Mac riceve la frase fissa; test che taglia il sorgente a stringhe.
-
-- R-889MV-1 e R-892MV-1 CHIUSE in a9af5afa: con codice 0 o 5xx la prenotazione resta (niente secondo comando opposto). Regola per F5 nel piano: si mergia solo se tutti i COMANDO dopo l'ultimo ESITO sono MERGIA per la stessa PR (da scrivere nel prompt dell'esecutore).
-- Cosmetiche #893-MV: con un 5xx il messaggio dice «nessuna risposta»; docstring del test cita solo lo 0.
-- Cosmetiche #888/#889-MV: «mergia» subito dopo l'avviso rifiutato finché il controllo non scrive lo stato (basta riprovare); «no 3» intercettato; file dei comandi illeggibile → «non ti ho chiesto / già risposto»; COMANDI_MAX 200.
-- Chiuse da F4: R-883MV-1 (PR ricordata solo dopo l'avviso), R-873MV-1 (merge solo per la PR della domanda), R-888MV-1/2.
-
-- Limite dichiarato (verifica esterna #414 V-2): un numero sentito male a voce annulla la richiesta sbagliata, senza conferma (si riapre a mano togliendo `annullata`).
-- Verifica esterna #414 V-4 COSMETICA: gli esiti si credono sulla parola dell'autore ammesso; il merge vero lo decide §10 (F4/F5).
-- Note minori #887-MV: «annulla la richiesta numero dodici per favore» va al modello; «annulla la richiesta di.» riceve la risposta fissa.
-- Chiuse da F3b: R-873MV-1 per la voce (frase solo con parti fisse), R-884MV-1 (file dei letti a voce con un solo scrittore), R-884MV-2 (test), ve #412 V-2 (avviso «scrivimi o dimmi», annullo dai vocali), bot #412 V-1 (sospesi scartati tolti).
-- Cosmetiche #885-MV: due richieste a voce in parallelo possono ridire un esito una volta; file dei letti illeggibile → si ridicono al massimo 5 esiti.
-
-- Verifica esterna #412 V-1 BASSA del bot (commento modificato non riletto): regola per F5, un ESITO è sempre un commento nuovo (nel docstring).
-- R-881MV-2 COSMETICA — rilettura inutile con commenti multipli esatti di 100; ⪡⪢ ⋘⋙ non coperte nelle citazioni.
-- R-877MV-2 COSMETICA — virgolette simili non tutte coperte (in parte chiusa da F3).
-- Bot della #411: V-1 BASSA (§0 del suo handoff fermo a #874-MV), V-2 COSMETICA (descrizione, aggiornata).
-- Classificatore del bot (`scripts/bot_esito.py` `_gravita_nel_testo`): falso rosso sulla #411 per una parola di gravità dentro una citazione; macchina del bot, decide l'operatore.
-- R-870M-1 BASSA — numeri di review doppi fra chat (da qui suffisso -MV).
-- Cosmetica U+200D — emoji composte spezzate.
+- N-893VI-1 COSMETICA — `scripts/voce/LEGGIMI.md`: dire che nel ripiego il consiglio per il refuso non c'è.
+- N-893VI-2 COSMETICA — mancano i test per `.gas_voce` non attraversabile e per GAS_ASCOLTO_MODELLO sporco con un refuso nella marca (codice provato dalle sonde del revisore).
+- N-890VI-1 COSMETICA — chi toglie marca e commento sopra ritrova la marca al rilancio di `installa.sh`.
+- Caso limite dichiarato — `.gas_voce/modelli/hey_jarvis.onnx` fidato ma rotto: l'ascolto non parte invece di ripiegare.
+- COSMETICA preesistente — col modello italiano il log di avvio avvisa «GAS_ASCOLTO_SOGLIA=0.5 più facile del predefinito».
+- Non verificato — awk/grep BSD e bash 3.2 di macOS; il `.env` vero del Mac.
+- R-894VI-1 BASSA — chiusa: riavvio del bot Telegram e `GAS_RICHIESTE_AUTORI` dopo le #415–#418 scritti in stato_progetto.
+- Chiuse: R-ve407-3, R-405-1, V-1 bot su f66ab867, R-867-1, R-888VI-1/2/3, R-889VI-1, V-1 bot #422, V-1 e V-2 verifica esterna #422, R-891VI-1/2, N-892VI-1/2/3.

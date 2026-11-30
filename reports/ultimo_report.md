@@ -1,29 +1,35 @@
-# Ultimo report — 2026-11-29 — Mani alla voce: note basse vecchie chiuse
+# Ultimo report — 2026-11-30 — Voce, modello italiano: riserve BASSE del ripiego (fetta 1) e note BASSE di bot e verifica esterna
 
-Sotto-chat di M1, ramo `claude/mani-voce-basse`, sopra `claude/mani-voce-f5` (PR #417), che sta sopra la #416 e la #415. Notte del 29/11: lavoro «fantasma», niente merge, niente attivazione.
+Sotto-chat di M1 (session_01FgYcG4uNEqggobeJsbmE93), ramo `claude/voce-ripiego-modello`, PR #422. Regola della notte (operatore, 29/11): niente merge, niente Mac. Il lavoro si è fermato alle 00:53 UTC per il limite d'uso ed è ripreso nel pomeriggio del 30/11 su indicazione di M1.
 
 ## DECISIONI UMANE RICHIESTE
 
-1. Merge, in ordine: #415, #416, #417, poi la PR di questo ramo. Tutte hanno CI verde e verdetti con sole note basse; decide l'operatore.
-2. **Prerequisito di F5 (R-896MV-1/2)**: Gas sul Mac (crea le issue, scrive i COMANDO) e l'esecutore cloud (scrive PRESA ed ESITO) devono avere due login GitHub diversi. Con lo stesso login il codice non mergia mai. Oggi probabilmente sono tutti e due l'account dell'operatore: serve un account o una GitHub App per uno dei due lati.
-3. Attivazione di F5: i passi esatti sono nel piano §7 (`reports/mani_voce_piano.md`). Li esegue M1 dopo l'ok: add_repo, ambiente, prova a mano, scheduled task.
+0. L'operatore ha già detto «mergia» (30/11, via M1): il merge lo fa M1. La PR è riallineata con main dopo le #415–#418.
+1. Merge della PR #422 (https://github.com/Gasss23/Gas/pull/422): lo decide l'operatore. La PR tocca `scripts/voce/`, quindi il bot dà «neutral». Revisore #893-VI APPROVATO CON RISERVE, con sole note cosmetiche.
+2. Dopo il merge, sul Mac: `bash scripts/voce/installa.sh`. Aggiunge `GAS_ASCOLTO_SOGLIA_PER=ehi_jarvis_it` se il `.env` ha il blocco del 25-29/11 intatto. awk e grep di macOS non sono provati qui.
 
 ## Esito per fetta
 
-- **F5 fantasma**: FATTA (dc93f942, ad289dcf). Contenuto:
-  - `modules/sviluppo/esecutore.py`: regole dell'esecutore. Finestra 8-22 ora di Roma; tetto di 2 al giorno contato dai commenti PRESA; 30 minuti di attesa; COMANDO accettati solo dal login di Gas; merge solo se tutti i COMANDO dopo l'ultimo ESITO sono MERGIA. Prima del merge, §10 sulla PR viva: aperta verso main, clean, CI e bot a posto, testa uguale allo SHA scritto nell'ESITO.
-  - `.claude/esecutore_richieste.md`: il prompt fisso dell'esecutore.
-  - In `esiti.py`: `ESITO: mergiata` e la chiave `SHA:`.
-  - 57 test nuovi, con il loro step in CI.
-  - Revisore: #896-MV APPROVATO CON RISERVE, poi #897-MV APPROVATO.
-- **Correzione del bot sulla #416, V-1** (ad289dcf): sul Mac anche il turno «mergia N» fa cadere la domanda di annullo in attesa. Revisore #898-MV APPROVATO.
-- **Nota V-2 del bot sulla #415** (dc93f942): sul Mac «mergia N» viene rifiutato anche se manca kernel.root.
-- **Note basse vecchie** (e1813f1e): FATTE.
-  - R-881MV-1: con la pagina N>1 si rilegge anche la N-1, così un commento cancellato fra due letture non fa perdere un esito.
-  - Le domande nello stato si tengono fino a 1000, le più recenti; il massimo vivo è 700.
-  - «no N» / «mergia N» senza domanda: la risposta fissa suggerisce di riscrivere con altre parole.
-  - Revisore #899-MV (APPROVATO CON RISERVE, R-899MV-1 bassa) → #900-MV APPROVATO.
+- **Fetta 1 — riserve BASSE del ripiego (a–d)**: FATTA (351d912b). Revisore #888-VI e #889-VI APPROVATO CON RISERVE, poi #890-VI APPROVATO. Cosa chiude:
+  - R-ve407-3: il nome chiesto nel log esce con %r e al massimo 60 caratteri.
+  - R-405-1: la marca `GAS_ASCOLTO_SOGLIA_PER` fa valere la 0.5 solo con ehi_jarvis_it; col ripiego si torna a 0,7.
+  - V-1 bot su f66ab867: col ripiego vale il filtro della voce di hey_jarvis.
+  - R-867-1: se il modello non si carica, si ripiega invece di uscire con 1.
+- **Note BASSE di bot e verifica esterna sulla #422**: FATTA (e134e0d4). Revisore #891-VI, #892-VI, #893-VI APPROVATO CON RISERVE (dal terzo giro solo cosmetiche).
+  - bot V-1: taratura e LEGGIMI ricordano la marca.
+  - ve V-1: per un refuso nella marca l'avviso dice cosa scrivere. Mai nel ripiego, e mai se la marca nomina un modello che esiste: un consiglio così farebbe applicare la 0,5 a hey_jarvis.
+  - ve V-2: una soglia non numerica non dà più l'avviso fuorviante.
+  - 418 test passati (erano 395 prima della fetta 1).
+- **Riallineamento con main (PR #415–#418 mergiate)**: FATTO (8fdbb34e). Conflitti solo nei report e nella memoria del revisore, risolti con la regola 3: codice = main + #422. Test dopo il merge: 626 passati (ascolto, esecutore, cassetta); il revisore ne ha lanciati 949 (anche server voce e telegram voce). Revisore #894-VI APPROVATO CON RISERVE: R-894VI-1 BASSA (riavvio del bot Telegram dopo le #415–#418 non scritto) chiusa con una riga in stato_progetto.
+- **Fetta 2 — misura dell'interruzione**: FATTA in PR #425 (verde), fuori da questo ramo.
+- **Fetta 3 — sha256 del modello nei risultati**: DEFERITA — PR a parte, dopo questa.
 
 ## Anomalie
 
-- Nessuna. Nessuna scheduled task creata, nessun add_repo, nessuna credenziale chiesta.
+- Aperte COSMETICHE:
+  - N-893VI-1: il LEGGIMI non dice che nel ripiego il consiglio per il refuso manca;
+  - N-893VI-2: mancano due test (`.gas_voce` non attraversabile; GAS_ASCOLTO_MODELLO sporco con un refuso nella marca). Il codice è provato dalle sonde del revisore;
+  - N-890VI-1: marca e commento tolti insieme → la marca torna al rilancio di installa.sh;
+  - log «0.5 più facile del predefinito» col modello italiano (c'era già prima);
+  - caso limite: `.gas_voce/modelli/hey_jarvis.onnx` rotto.
+- Il limite d'uso ha interrotto un giro del revisore (#893 rifatto da capo, senza effetti sul repo).

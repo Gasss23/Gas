@@ -1,14 +1,15 @@
-# Diff della sessione — 2026-11-29 — Mani alla voce: #415 tenuta verde, conferma dell'annullo a voce, F5 fantasma
+# Diff della sessione — 2026-11-30 — Voce, modello italiano: riserve BASSE del ripiego
 
-Rami (impilati, nessuno mergiato stanotte): `claude/mani-voce-f4` (PR #415) → `claude/mani-voce-conferma` (PR #416) → `claude/mani-voce-f5` (PR #417) → `claude/mani-voce-basse`. #411, #412 e #414 sono su main dal 29/11.
+Ramo `claude/voce-ripiego-modello`, PR #422. Questo file si riscrive a ogni sessione; la storia completa sta in git.
 
-- `modules/sviluppo/cassetta.py`: annullo a voce con conferma (`Conferme`, `annulla_a_voce`, `conferma_annullo`, stesso mittente, 60 secondi); titolo nella risposta al merge; frase a voce «è mergiata».
-- `modules/sviluppo/esiti.py`: `ESITO: mergiata`, chiave `SHA:` (R-896MV-1).
-- `modules/sviluppo/esecutore.py` (nuovo): regole deterministiche dell'esecutore F5, riga di comando `scegli|merge`.
-- `.claude/esecutore_richieste.md` (nuovo): prompt fisso dell'esecutore.
-- `modules/telegram/bot.py`: conferma dell'annullo dai vocali, «sì» scritto dopo, domanda che cade sui messaggi non fidati.
-- `modules/voice/server.py`: conferma sul Mac, anche nel seguito prima del filtro dei frammenti; il turno «mergia N» fa cadere la domanda (bot #416 V-1); merge rifiutato anche senza root (bot #415 V-2).
-- `modules/sviluppo/cassetta.py` (note basse): rilettura della pagina precedente (R-881MV-1), `_domande_potate` (DOMANDE_MAX 1000), suggerimento nella risposta a «no N» senza domanda.
-- `tests/test_unit_cassetta.py`, `tests/test_unit_esecutore.py` (nuovo); `.github/workflows/ci.yml`: step della suite dell'esecutore.
-- `reports/mani_voce_piano.md`: §6 decisioni del 29/11, §7 F5 fantasma e passi di attivazione.
-- `.claude/agents/memoria_revisore.md`: righe #894-MV … #900-MV.
+| File | Cosa è cambiato e perché |
+|---|---|
+| `clients/voice/ascolto.py` | Il log «ascolto pronto» scrive il nome chiesto con %r, al massimo 60 caratteri (R-ve407-3). `nome_pulito` e `nome_in_uso`: col ripiego verifica della voce, fasi e soglia si calcolano su hey_jarvis (V-1 bot su f66ab867). Un modello che non si carica fa ripiegare (R-867-1). `soglia_della_parola` legge la marca `GAS_ASCOLTO_SOGLIA_PER` (R-405-1); per un refuso nella marca consiglia cosa scrivere, mai nel ripiego (ve V-1, R-891VI-1, N-892VI-1). Una soglia non numerica non dà avvisi fuorvianti (ve V-2). Docstring di GAS_ASCOLTO_SOGLIA_VERIFICA corretta (0.6). |
+| `scripts/voce/installa.sh` | Scrive la marca accanto alla soglia 0.5. La aggiunge ai `.env` del 25-29/11 col blocco intatto, una volta sola. Il blocco nuovo ha un'intestazione sua. |
+| `scripts/voce/taratura_parola.py` | Il consiglio sulla soglia ricorda la marca (V-1 bot #422). |
+| `scripts/voce/LEGGIMI.md` | Riga di `GAS_ASCOLTO_SOGLIA_PER` (anche il caso del refuso); ripiego per un modello che non si carica; la marca nel consiglio «soglia troppo alta». |
+| `clients/voice/modelli/LEGGIMI.md` | La marca, come tornare a hey_jarvis, cosa fare se la marca manca, ripiego con soglia 0,7. |
+| `tests/test_unit_voce_ascolto.py` | Test del ripiego, della marca, del modello che non si carica, della migrazione di installa.sh, del consiglio solo per i refusi, della soglia non numerica, della taratura. Da 395 a 418 test. |
+| `.claude/agents/memoria_revisore.md` | Righe #888-VI … #893-VI e lezioni, scritte dal revisore. |
+| `reports/stato_progetto.md`, `reports/bacheca.md` | Riserve chiuse e aperte; notizia sui file toccati. |
+| `reports/ultimo_report.md`, `reports/handoff.md`, `reports/diff_sessione.md` | Report di fine fetta. |
