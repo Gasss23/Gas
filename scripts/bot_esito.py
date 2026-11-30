@@ -199,7 +199,8 @@ _GRAVITA_NEGATA = re.compile(
 # Ogni altra riga (etichetta mancante o diversa dal campo, «(BASSA, x)», id F-/G-/R-)
 # resta letta con tutte le regole di prima.
 _ETICHETTA_MINORE = re.compile(
-    r"^[ \t>*_•#\d.)-]*[ \t]*(?P<id>V-\d+)\b\**[ \t]*\([ \t]*(?P<g>BASSA|COSMETICA)[ \t]*\)\**",
+    # R-888-2: un solo quantificatore davanti all'id (due di fila erano quadratici).
+    r"^[ \t>*_•#\d.)-]*(?P<id>V-\d+)\b\**[ \t]*\([ \t]*(?P<g>BASSA|COSMETICA)[ \t]*\)\**",
     re.I)
 # Nel corpo di un finding minore sono citazioni anche "…", “…” e `…` (una riga, al
 # massimo 80 caratteri, come «…»): ne parlano, non assegnano una gravità.
@@ -219,8 +220,10 @@ _GRAVITA_DICHIARATA = re.compile(
     r"|\b(?:" + _GRAVI + r")[ \t]+" + _NOME_GRAVITA + r"\b", re.I)
 _ID_CON_GRAVITA = re.compile(
     r"\b[VFG]-\d+\b[\s*_]*(?:[—–:=-][\s*_]*|è[ \t]+)?(?:" + _GRAVI + r")\b", re.I)
+# R-888-1: un id seguito da un separatore (anche «,» o «è») apre un altro finding; si
+# cerca sul testo GREZZO, anche dentro una citazione (lezione #690).
 _INTESTAZIONE_ANNIDATA = re.compile(
-    r"\b[VFG]-\d+\b\**[ \t]*(?:\([^()\r\n]*\)\**[ \t]*)?[—–:-]", re.I)
+    r"\b[VFG]-\d+\b\**[ \t]*(?:\([^()\r\n]*\)\**[ \t]*)?(?:[—–:,-]|è\b)", re.I)
 
 
 def _senza_citazioni_corpo(corpo: str) -> str:
@@ -230,6 +233,16 @@ def _senza_citazioni_corpo(corpo: str) -> str:
             break
         corpo = nuovo
     return corpo
+
+
+def _maschera_citazioni_brevi(testo: str) -> str:
+    """Le citazioni brevi «…» coperte da «……», stessa lunghezza (le posizioni restano)."""
+    for _ in range(5):
+        nuovo = _CITAZIONE_BREVE.sub(lambda c: "«" + "…" * (len(c.group(0)) - 2) + "»", testo)
+        if nuovo == testo:
+            break
+        testo = nuovo
+    return testo
 
 
 def _id_minori(finding: list) -> dict[str, str]:
@@ -247,30 +260,33 @@ def _id_minori(finding: list) -> dict[str, str]:
 def _vista_riga(riga: str, minori: dict[str, str], trovate: set[str]) -> tuple[str, str]:
     """(riga per la regola a parole, riga per le maiuscole). Riga di un finding minore:
     la regola a parole vede solo l'etichetta, le maiuscole etichetta e corpo senza
-    citazioni; ogni altro finding sulla riga («… V-2: …») si rilegge come una riga a sé."""
+    citazioni; ogni altro finding sulla riga («… V-2: …») si rilegge come una riga a sé,
+    sul testo grezzo e con le regole di prima (R-888-1)."""
     m = _ETICHETTA_MINORE.match(riga)
     if m is None or minori.get(m.group("id").upper()) != m.group("g").upper():
         return riga, _senza_citazioni_riga(riga)
     if _PARENTESI_GRAVE.search(riga, m.end()):
         trovate.add("MEDIA")
-    # Un passaggio solo sulla riga (tempo lineare anche con molti id annidati).
-    corpo = _senza_citazioni_corpo(riga[m.end():])
-    tagli = [a.start() for a in _INTESTAZIONE_ANNIDATA.finditer(corpo)]
-    pezzi = [corpo[i:j] for i, j in zip([0, *tagli], [*tagli, len(corpo)])]
+    # Un passaggio solo sulla riga (tempo lineare anche con molti id annidati). Gli id
+    # dentro una citazione breve «…» non aprono un finding: le regole di prima la esentano
+    # già (#342, residuo dichiarato R-691-4); dentro "…", “…” e `…` invece sì.
+    grezzo = riga[m.end():]
+    tagli = [a.start() for a in _INTESTAZIONE_ANNIDATA.finditer(_maschera_citazioni_brevi(grezzo))]
+    pezzi = [grezzo[i:j] for i, j in zip([0, *tagli], [*tagli, len(grezzo)])]
     parole: list[str] = []
     maiuscole: list[str] = []
     for k, pezzo in enumerate(pezzi):
         e = m if k == 0 else _ETICHETTA_MINORE.match(pezzo)
-        etichetta = m.group(0) if k == 0 else (e.group(0) if e else "")
-        if k and (e is None or minori.get(e.group("id").upper()) != e.group("g").upper()):
+        if e is None or minori.get(e.group("id").upper()) != e.group("g").upper():
             parole.append(pezzo)  # finding annidato senza etichetta minore: regole di prima
-            maiuscole.append(pezzo)
+            maiuscole.append(_senza_citazioni_riga(pezzo))
             continue
         dopo = pezzo if k == 0 else pezzo[e.end():]
-        if _SECONDA_ETICHETTA.match(dopo) or _GRAVI_MAIUSCOLE.search(dopo):
+        corpo = _senza_citazioni_corpo(dopo)
+        if _SECONDA_ETICHETTA.match(dopo) or _GRAVI_MAIUSCOLE.search(corpo):
             trovate.add("MEDIA")
-        parole.append(etichetta)
-        maiuscole.append(etichetta + dopo)
+        parole.append(e.group(0))
+        maiuscole.append(e.group(0) + corpo)
     return "\n".join(parole), "\n".join(maiuscole)
 
 

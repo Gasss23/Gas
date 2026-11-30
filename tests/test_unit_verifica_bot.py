@@ -1735,6 +1735,12 @@ class TestEtichettaDecide:
         "V-1 (BASSA) — x\u2028V-2 — grave", "V-1 (BASSA) — x\nMEDIA y",
         "V-1 (BASSA) — x\n- gravità alta", "- V-1 (BASSA) — x\n- V-2 — grave: y",
         "V-1 (BAS\u200bSA) — grave",
+        # R-888-1 (review #888-BOT): il finding annidato si legge come una riga a sé
+        "V-1 (BASSA) — x; V-2 — \"grave\"", "V-1 (BASSA) — x; V-2 — `grave`",
+        "V-1 (BASSA) — x; V-2 — “grave”", "V-1 (BASSA) — \"x; V-2 — grave, rompe il merge\"",
+        "V-1 (BASSA) — x; V-2, grave: rompe il merge", "V-1 (BASSA) — x; V-2 è anche grave",
+        "V-1 (BASSA) — x e V-2 grave",  # id con gravità senza separatore
+        "V-1 (BASSA) — x; V-2 — una \"read BLOCCANTE\"",  # maiuscole dell'annidato viste
     ])
     def test_gravita_vera_scritta_in_modo_strano_resta_bloccante(self, riga):
         assert _esito_riga(riga, [_f("V-1", "BASSA")]) == "COMMENT", riga
@@ -1750,6 +1756,10 @@ class TestEtichettaDecide:
         ("V-1 (COSMETICA) — il difetto è grave", [_f("V-1", "BASSA")]),
         ("V-12 (BASSA) — il difetto è grave", [_f("V-1", "BASSA")]),
         ("Nota V-1 (BASSA) — x\nV-1 — il difetto è grave", [_f("V-1", "BASSA")]),
+        # R-888-3: un'etichetta minore ANNIDATA vale solo se il campo la conferma
+        ("V-1 (BASSA) — x; V-2 (BASSA) — il difetto è grave", [_f("V-1", "BASSA")]),
+        ("V-1 (BASSA) — x; V-2 (BASSA) — il difetto è grave",
+         [_f("V-1", "BASSA"), _f("V-2", "COSMETICA")]),
     ])
     def test_etichetta_non_confermata_resta_con_le_regole_di_prima(self, riga, finding):
         assert _esito_riga(riga, finding) == "COMMENT", riga
@@ -1760,6 +1770,10 @@ class TestEtichettaDecide:
         "1. **V-1** (BASSA) — il difetto è grave",
         "V-1 (BASSA) — vedi V-2 della #300: in media 3 s",
         "V-1 (BASSA) — x (in media 3 ms)",
+        # un id dentro una citazione breve «…» non apre un finding (come prima: #342,
+        # R-691-4); verdetto vero #389 su 0b5caf4c, che citava un caso di prova
+        "V-1 (BASSA) — il messaggio «V-2: grave» è vecchio",
+        "V-1 (COSMETICA) — Fix: aggiungere «V-1 (BASSA) — Non: grave» con esito atteso COMMENT.",
     ])
     def test_forme_dell_etichetta_minore(self, riga):
         finding = [_f("V-1", "COSMETICA" if "COSMETICA" in riga else "BASSA")]
@@ -1776,6 +1790,15 @@ class TestEtichettaDecide:
         assert "MEDIA" in be._gravita_nel_testo("FINDING:\nV-1 (BASSA) — il difetto è grave")
         assert "MEDIA" not in be._gravita_nel_testo("FINDING:\nV-1 (BASSA) — il difetto è grave",
                                                     {"V-1": "BASSA"})
+
+    @pytest.mark.parametrize("riga", [" " * 64_000 + "x", "\t- " * 30_000 + "x",
+                                      "- V-1 " + " " * 64_000 + "x"])
+    def test_etichetta_minore_tempo_lineare(self, riga):
+        """R-888-2: una riga lunga di spazi o segni d'elenco che NON è un'etichetta."""
+        import time
+        t0 = time.monotonic()
+        assert be._ETICHETTA_MINORE.match(riga) is None
+        assert time.monotonic() - t0 < 1
 
     def test_viste_tempo_lineare(self):
         """Le regole nuove su una riga lunga (citazioni, id annidati) non sono quadratiche.
