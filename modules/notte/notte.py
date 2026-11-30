@@ -1032,8 +1032,9 @@ def _termina_giro() -> None:
 
 def _arresto_di_sicurezza(termina: Callable[[], None]) -> None:
     """R-889R7-1: l'avviso del tetto duro è appeso oltre ATTESA_AVVISO_DURO_S: una riga
-    sullo stderr (launchd.log), poi l'uscita. Niente logging: il lock del gestore del log
-    può tenerlo proprio il thread appeso; os.write non prende lock di Python."""
+    sullo stderr (launchd.log; per il giro lanciato da Telegram .gas_notte/telegram_giro.log,
+    R-891R7-3), poi l'uscita, anche se la scrittura fallisce. Niente logging: il lock del
+    gestore del log può tenerlo proprio il thread appeso; os.write non prende lock di Python."""
     try:
         os.write(2, f"notte: {ARRESTO_AVVISO_APPESO}\n".encode("utf-8"))
     except Exception:

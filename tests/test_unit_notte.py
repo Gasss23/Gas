@@ -3009,8 +3009,12 @@ def test_r7f4b_timer_di_sicurezza_armato_prima_e_tolto_dopo_l_avviso(monkeypatch
     notte._giro_scaduto()
     assert armati == [notte.ATTESA_AVVISO_DURO_S] and ordine == ["armato", "avviso", "fermo"]
     assert t.annullato  # avviso partito: il timer di sicurezza non scatta più
-    t.fn()  # se scattasse: ferma con la funzione presa all'armo
+    # R-891R7-2: se scattasse, ferma con la funzione presa all'armo (non con quella del
+    # momento dello scatto)
+    monkeypatch.setattr(notte, "_termina_giro", lambda: ordine.append("altra"))
+    t.fn()
     assert ordine[-1] == "fermo" and len(ordine) == 4
+    monkeypatch.setattr(notte, "_termina_giro", lambda: ordine.append("fermo"))
     # §9: timer di sicurezza non armabile → avviso e arresto lo stesso
     ordine.clear()
     monkeypatch.setattr(notte, "_arma_tetto_giro",
@@ -3112,3 +3116,20 @@ def test_r7f4b_termina_giro_esce_davvero(monkeypatch):
     with pytest.raises(_Uscita):
         notte._termina_giro()
     assert codici == [1]
+
+
+def test_r7f4b_arresto_di_sicurezza_scrive_poi_ferma_anche_se_la_scrittura_fallisce(monkeypatch):
+    """R-891R7-1: prima la riga sullo stderr, poi l'uscita; una scrittura che fallisce (fd
+    chiuso, disco pieno) non impedisce l'arresto."""
+    ordine = []
+    monkeypatch.setattr(notte.os, "write", lambda fd, dati: ordine.append(("write", fd)))
+    notte._arresto_di_sicurezza(lambda: ordine.append("fermo"))
+    assert ordine == [("write", 2), "fermo"]
+
+    def _rotta(fd, dati):
+        raise OSError(28, "disco pieno")
+
+    ordine.clear()
+    monkeypatch.setattr(notte.os, "write", _rotta)
+    notte._arresto_di_sicurezza(lambda: ordine.append("fermo"))
+    assert ordine == ["fermo"]
