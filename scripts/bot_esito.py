@@ -182,6 +182,48 @@ _GRAVITA_NEGATA = re.compile(
     r"(?:" + _GRAVI + r")\b")
 
 
+# Fix bot #411, via stretta (decisione di M1 del 29-11, in attesa della scelta
+# dell'operatore fra questa e la «gravità dall'etichetta»): in una riga che APRE con
+# «V-n (BASSA)» o «V-n (COSMETICA)» (segni d'elenco e grassetto ammessi davanti), con la
+# STESSA gravità per quell'id nel campo strutturato, il testo tra backtick (`…`, una riga,
+# al massimo 80 caratteri) è codice citato: non assegna una gravità, né in maiuscolo né a
+# parole. Un backtick con dentro un id di finding non si esenta (così «`V-2 (MEDIA)`»
+# resta visto anche dalla regola R-159-3); il campo strutturato resta la fonte forte, le
+# «…» brevi restano esenti come prima (#342) e le virgolette dritte e alte NON si
+# esentano (scelta dell'operatore sulla #342).
+# Un solo quantificatore davanti all'id: due di fila con classi sovrapposte sarebbero
+# quadratici su una riga lunga di spazi (lezione R-673-2-M2, R-888-2 sulla PR alternativa).
+_ETICHETTA_MINORE = re.compile(
+    r"^[ \t>*_•#\d.)-]*(?P<id>V-\d+)\b\**[ \t]*\([ \t]*(?P<g>BASSA|COSMETICA)[ \t]*\)\**",
+    re.I)
+# Un backtick che contiene un id di finding («`V-2 — grave`») non è esentato: potrebbe
+# essere un secondo finding scritto sulla stessa riga (R-888-1 sulla PR alternativa).
+_CODICE_CITATO = re.compile(r"`(?![^`\r\n]*\b[VFG]-\d)[^`\r\n]{1,80}`", re.I)
+
+
+def _id_minori(finding: list) -> dict[str, str]:
+    """Id del campo strutturato con gravità BASSA o COSMETICA (tutte le voci dell'id
+    uguali). Un id con anche una voce ALTA/MEDIA non c'è: blocca già il campo."""
+    viste: dict[str, set[str]] = {}
+    for f in finding:
+        if isinstance(f, dict):
+            chiave = _senza_invisibili(str(f.get("id", ""))).strip().upper()
+            viste.setdefault(chiave, set()).add(str(f.get("gravita", "")))
+    return {k: next(iter(g)) for k, g in viste.items()
+            if k and len(g) == 1 and g <= {"BASSA", "COSMETICA"}}
+
+
+def _senza_codice_nei_minori(testo: str, minori: dict[str, str]) -> str:
+    """Il testo con il codice tra backtick tolto SOLO dal corpo delle righe di un finding
+    minore confermato dal campo; ogni altra riga resta com'è."""
+    pezzi = _FINE_RIGA.split(testo)
+    for i in range(0, len(pezzi), 2):
+        m = _ETICHETTA_MINORE.match(pezzi[i])
+        if m and minori.get(m.group("id").upper()) == m.group("g").upper():
+            pezzi[i] = pezzi[i][:m.end()] + _CODICE_CITATO.sub("`…`", pezzi[i][m.end():])
+    return "".join(pezzi)
+
+
 def solo_reports(files: list[str]) -> bool:
     """True se OGNI path (compresi i vecchi nomi dei rename) è un log di sessione della
     lista bianca LOG_DI_SESSIONE (G-4 #130). Tutto il resto passa dal bot."""
@@ -246,10 +288,13 @@ _RISERVA_REGISTRATA = re.compile(
 _CODA_NON_FINDING = re.compile(r"^[*_#> ]*(?:NON VERIFICATO|RACCOMANDAZIONE)[*_ ]*:", re.M)
 
 
-def _gravita_nel_testo(testo: str) -> set[str]:
+def _gravita_nel_testo(testo: str, minori: dict[str, str] | None = None) -> set[str]:
     """Gravità citate nel testo libero: "V-1 (media)", "F-2 (MEDIA-BASSA)" e ogni parola
     ALTA/MEDIA maiuscola dopo FINDING ("V-1 — MEDIA — x"). Le citazioni di riserve già
-    registrate ("R-203-1 (ALTA, ...)") non contano (R-161-1)."""
+    registrate ("R-203-1 (ALTA, ...)") non contano (R-161-1). `minori` = `_id_minori()`
+    del campo strutturato: nei finding minori confermati il codice tra backtick non conta
+    (fix bot #411, via stretta, vedi `_ETICHETTA_MINORE`)."""
+    minori = minori or {}
     sezione = _RISERVA_REGISTRATA.sub(r"\1", _dopo_finding(testo))
     # Senza sezione FINDING non si sa dove finiscono i finding: tutto il testo conta.
     coda = _CODA_NON_FINDING.search(sezione) if re.search(r"^\W*FINDING:", testo, re.M) else None
@@ -258,11 +303,12 @@ def _gravita_nel_testo(testo: str) -> set[str]:
     finding = sezione[:coda.start()] if coda else sezione
     # HIGH, CRITICAL, BLOCKER... contano come MEDIA (bloccanti) anche se fuori vocabolario.
     trovate: set[str] = {p if p in GRAVITA_BLOCCANTI else "MEDIA"
-                         for p in _PAROLA_BLOCCANTE.findall(_senza_citazioni_brevi(finding))}
+                         for p in _PAROLA_BLOCCANTE.findall(
+                             _senza_citazioni_brevi(_senza_codice_nei_minori(finding, minori)))}
     # R-442-1: «non è la più grave» nega il primato, non la gravità: non si toglie
     pulita = _GRAVITA_NEGATA.sub(
         lambda m: m.group(0) if re.search(r"\b(?:la|lo|le|li)\s+più\b", m.group(0)) else "",
-        sezione)
+        _senza_codice_nei_minori(sezione, minori))
     # Fix bot #336 (5 nov): «Microfono.blocchi fa una read bloccante» era letto come
     # MEDIA. «bloccante» detto di una primitiva di sistema (read, write, socket, I/O…) è il
     # termine tecnico, non una gravità; ogni altro uso a parole resta bloccante.
@@ -474,8 +520,9 @@ def _decidi_verdetto(verdetto: dict | None, head_analizzata: str, head_attuale: 
         return "COMMENT", "verdetto BOCCIATO"
     if esito == "APPROVATO CON RISERVE" and not finding:
         return "COMMENT", "APPROVATO CON RISERVE senza finding elencati: verdetto incoerente"
-    bloccanti = (gravita_strutturate | _gravita_nel_testo(testo)
-                 | _gravita_nel_testo(grezzo)) & set(GRAVITA_BLOCCANTI)
+    minori = _id_minori(finding)
+    bloccanti = (gravita_strutturate | _gravita_nel_testo(testo, minori)
+                 | _gravita_nel_testo(grezzo, minori)) & set(GRAVITA_BLOCCANTI)
     if bloccanti:
         return "COMMENT", ("finding " + "/".join(sorted(bloccanti))
                            + ": da aggiustare (con test) prima del merge")

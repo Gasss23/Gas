@@ -1562,6 +1562,142 @@ class TestVerdettiVeri:
         assert be.decidi(_verdetto("APPROVATO", [], testo), SHA, SHA)[0] == "APPROVE"
 
 
+# ---------------------------------------------------------------------------
+# Fix bot #411, via stretta (decisione di M1, 29 nov): codice tra backtick nei finding
+# minori. La «gravità dall'etichetta» (che chiuderebbe #411 e #394) la decide l'operatore.
+# ---------------------------------------------------------------------------
+
+def _esito_riga(riga: str, finding: list) -> str:
+    testo = f"VERIFICA ESTERNA #1 — APPROVATO CON RISERVE\nFINDING:\n{riga}\nNON VERIFICATO: -"
+    return be.decidi(_verdetto("APPROVATO CON RISERVE", finding, testo), SHA, SHA)[0]
+
+
+def _verdetto_vero(nome: str, gravita: dict[str, str]) -> tuple[str, dict]:
+    testo = (DATI / nome).read_text(encoding="utf-8")
+    return testo, _verdetto("APPROVATO CON RISERVE",
+                            [_f(i, g) for i, g in gravita.items()], testo)
+
+
+GRAVITA_411 = {"V-1": "BASSA", "V-2": "BASSA", "V-3": "COSMETICA", "V-4": "COSMETICA"}
+GRAVITA_394 = {"V-1": "BASSA", "V-2": "COSMETICA"}
+FRASE_411 = '(assert "riserve ALTA/MEDIA" not in f)'
+
+
+class TestCodiceCitato:
+    def test_411_con_la_frase_tra_backtick_passa(self):
+        """Bot #411 su e6d30207 (26 nov): V-1 (BASSA) citava il test con le parole di
+        gravità. Scritta tra backtick, la frase è codice citato e non blocca."""
+        testo, v = _verdetto_vero("verdetto_411_e6d30207.txt", GRAVITA_411)
+        assert testo.count(FRASE_411) == 1
+        v["testo"] = testo.replace(FRASE_411, '(`assert "riserve ALTA/MEDIA" not in f`)')
+        assert be.decidi(v, SHA, SHA) == ("APPROVE",
+                                          "verdetto APPROVATO CON RISERVE senza finding ALTA/MEDIA")
+
+    def test_411_vero_resta_no_limite_dichiarato(self):
+        """Limite della via stretta: il testo VERO di #411 usa virgolette dritte, che restano
+        non esenti (scelta dell'operatore sulla #342). Il falso rosso resta finché
+        l'operatore non sceglie la «gravità dall'etichetta» (PR alternativa)."""
+        _, v = _verdetto_vero("verdetto_411_e6d30207.txt", GRAVITA_411)
+        assert be.decidi(v, SHA, SHA)[0] == "COMMENT"
+
+    def test_394_vero_resta_no_decisione_aperta(self):
+        """#394 su 73dbff1b: «sui termini gravi del bot» nel corpo di V-1 (BASSA), fuori da
+        ogni citazione. Resta NO: chiuderlo è la decisione dell'operatore (PR alternativa)."""
+        testo, v = _verdetto_vero("verdetto_394_73dbff1b.txt", GRAVITA_394)
+        assert "sui termini gravi del bot" in testo
+        assert be.decidi(v, SHA, SHA)[0] == "COMMENT"
+
+    @pytest.mark.parametrize("riga", [
+        "V-1 (BASSA) — il test `assert \"riserve ALTA/MEDIA\" not in f` lo fissa",
+        "V-1 (BASSA) — la riga `riserve ALTA/MEDIA: 1` esce nella frase",
+        "- **V-1 (BASSA)** — la costante `_GRAVI = \"grave|critico\"` è incompleta",
+        "V-1 (COSMETICA) — il commento `# priorità ALTA` è vecchio",
+        "  - v-1 (bassa) — il log `MEDIA` e `HIGH` va tradotto",
+        "V-1 (BASSA) — `x` e `il difetto è grave` nel docstring",
+    ])
+    def test_codice_tra_backtick_in_un_finding_minore_non_conta(self, riga):
+        finding = [_f("V-1", "COSMETICA" if "COSMETICA" in riga else "BASSA")]
+        assert _esito_riga(riga, finding) == "APPROVE", riga
+
+    @pytest.mark.parametrize("riga,finding", [
+        # fuori da un finding minore confermato il backtick non esenta (regole di prima)
+        ("V-1 — il test `riserve ALTA/MEDIA` lo fissa", [_f("V-1", "BASSA")]),
+        ("V-1 (MEDIA) — il test `x` lo fissa", [_f("V-1", "BASSA")]),
+        ("V-1 (BASSA) — il test `riserve ALTA/MEDIA` lo fissa", [_f("V-1", "COSMETICA")]),
+        ("V-1 (BASSA) — il test `riserve ALTA/MEDIA` lo fissa", [_f("V-9", "BASSA")]),
+        ("V-1 (BASSA) — il test `riserve ALTA/MEDIA` lo fissa",
+         [_f("V-1", "BASSA"), _f("V-1", "MEDIA")]),
+        ("F-1 (BASSA) — il test `riserve ALTA/MEDIA` lo fissa", [_f("F-1", "BASSA")]),
+        ("V-1 (BASSA, preesistente) — `riserve ALTA/MEDIA`", [_f("V-1", "BASSA")]),
+        ("Nota: il test `riserve ALTA/MEDIA` lo fissa", [_f("V-1", "BASSA")]),
+        ("V-1 (BAS\u200bSA) — `x` grave", [_f("V-1", "BASSA")]),
+        # gravità FUORI dal backtick: resta vista
+        ("V-1 (BASSA) — `x` MEDIA", [_f("V-1", "BASSA")]),
+        ("V-1 (BASSA) — `x` ma il difetto è grave", [_f("V-1", "BASSA")]),
+        ("V-1 (BASSA) — `x` — gravità alta", [_f("V-1", "BASSA")]),
+        # parentesi: viste anche tra backtick (R-159-3)
+        ("V-1 (BASSA) — vedi `V-2 (MEDIA)`", [_f("V-1", "BASSA")]),
+        # backtick non chiuso, su due righe o troppo lungo: non è una citazione
+        ("V-1 (BASSA) — `MEDIA senza chiusura", [_f("V-1", "BASSA")]),
+        ("V-1 (BASSA) — `x\nV-2 — MEDIA` y", [_f("V-1", "BASSA")]),
+        ("V-1 (BASSA) — `" + "x " * 40 + "MEDIA`", [_f("V-1", "BASSA")]),
+        # virgolette dritte e alte: NON esenti (scelta dell'operatore sulla #342)
+        ("V-1 (BASSA) — il test \"riserve ALTA/MEDIA\" lo fissa", [_f("V-1", "BASSA")]),
+        ("V-1 (BASSA) — il test “riserve ALTA/MEDIA” lo fissa", [_f("V-1", "BASSA")]),
+        # la riga dopo il finding minore non eredita l'esenzione
+        ("V-1 (BASSA) — `x`\nMEDIA `y`", [_f("V-1", "BASSA")]),
+        # un id di finding tra backtick non è esentato (secondo finding sulla riga)
+        ("V-1 (BASSA) — x; `V-2 — grave`", [_f("V-1", "BASSA")]),
+        ("V-1 (BASSA) — x `v-2: MEDIA` y", [_f("V-1", "BASSA")]),
+        ("V-1 (BASSA) — x `F-3 critico`", [_f("V-1", "BASSA")]),
+    ])
+    def test_codice_citato_non_nasconde_una_gravita(self, riga, finding):
+        assert _esito_riga(riga, finding) == "COMMENT", riga
+
+    @pytest.mark.parametrize("riga", [
+        "V-1 (media) — x", "V-1 (Media) — x", "V-1 — gravità media — x", "V-1 (HIGH) — x",
+        "V-1 — CRITICAL: x", "V-1 (ME\u200bDIA) — x", "V-1 (BASSA) — gravità media",
+        "V-1 (BASSA) — MEDIA — x", "V-1 (BASSA) — grave: x", "V-1 (BASSA) — `x` Grave",
+        "V-1 (BASSA/MEDIA) — x", "V-1 (BASSA) — `x`; V-2 (alta)",
+    ])
+    def test_gravita_vera_resta_bloccante(self, riga):
+        assert _esito_riga(riga, [_f("V-1", "BASSA")]) == "COMMENT", riga
+
+    @pytest.mark.parametrize("nome,gravita", [("verdetto_411_e6d30207.txt", GRAVITA_411),
+                                              ("verdetto_394_73dbff1b.txt", GRAVITA_394)])
+    def test_campo_strutturato_resta_la_fonte_forte(self, nome, gravita):
+        testo, v = _verdetto_vero(nome, {**gravita, "V-1": "MEDIA"})
+        v["testo"] = testo.replace(FRASE_411, '(`assert "riserve ALTA/MEDIA" not in f`)')
+        assert be.decidi(v, SHA, SHA)[0] == "COMMENT"
+
+    def test_id_minori(self):
+        assert be._id_minori([_f("V-1", "BASSA"), _f(" v-2 ", "COSMETICA"), _f("V-3", "MEDIA"),
+                              _f("V-4", "BASSA"), _f("V-4", "ALTA"), _f("V-5", "BASSA"),
+                              _f("V-5", "COSMETICA"), _f("V-\u200b6", "BASSA"), _f("", "BASSA"),
+                              "V-7"]) == {"V-1": "BASSA", "V-2": "COSMETICA", "V-6": "BASSA"}
+
+    def test_senza_campo_strutturato_valgono_le_regole_di_prima(self):
+        riga = "FINDING:\nV-1 (BASSA) — il test `riserve ALTA/MEDIA` lo fissa"
+        assert "MEDIA" in be._gravita_nel_testo(riga)
+        assert "MEDIA" not in be._gravita_nel_testo(riga, {"V-1": "BASSA"})
+
+    @pytest.mark.parametrize("riga", [" " * 64_000 + "x", "\t- " * 30_000 + "x",
+                                      "- V-1 " + " " * 64_000 + "x"])
+    def test_etichetta_minore_tempo_lineare(self, riga):
+        """Una riga lunga di spazi o segni d'elenco che NON è un'etichetta (R-888-2)."""
+        import time
+        t0 = time.monotonic()
+        assert be._ETICHETTA_MINORE.match(riga) is None
+        assert time.monotonic() - t0 < 1
+
+    def test_tempo_lineare(self):
+        import time
+        riga = "V-1 (BASSA) — " + "`x` `y " * 100_000
+        t0 = time.monotonic()
+        be._senza_codice_nei_minori("FINDING:\n" + riga, {"V-1": "BASSA"})
+        assert time.monotonic() - t0 < 5
+
+
 def _comprimi(testo: str) -> str:
     import base64
     import gzip
