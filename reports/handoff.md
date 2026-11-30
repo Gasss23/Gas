@@ -6,13 +6,13 @@
 
 ## §0 DECISIONI UMANE RICHIESTE
 
-1. Merge della PR #424 (https://github.com/Gasss23/Gas/pull/424) SOLO se l'operatore sceglie questa variante invece della via stretta #429 (https://github.com/Gasss23/Gas/pull/429, scelta di M1): toccano le stesse righe di `scripts/bot_esito.py`, si mergia una sola delle due. Prima di un eventuale merge di questa vanno chiuse R-895-1/2/3 (BASSE, vedi §7). Con etichetta e campo concordi passano anche frasi minuscole come «ma sta rompendo la produzione, bloccante», «in realtà è alta la gravità», «x; V-2 → grave» (V-2 della verifica esterna #424). Macchina del bot: check `verifica-bot` neutral, decide l'operatore (CLAUDE.md §10).
+1. Merge della PR #424 (https://github.com/Gasss23/Gas/pull/424) SOLO se l'operatore sceglie questa variante invece della via stretta #429 (https://github.com/Gasss23/Gas/pull/429, scelta di M1): toccano le stesse righe di `scripts/bot_esito.py`, si mergia una sola delle due. Prima di un eventuale merge di questa vanno chiuse R-895-2, R-895-3 e R-896-1 (BASSE, vedi §7). Con etichetta e campo concordi passano anche frasi minuscole come «ma sta rompendo la produzione, bloccante», «in realtà è alta la gravità», «x; V-2 → grave» (V-2 della verifica esterna #424). Macchina del bot: check `verifica-bot` neutral, decide l'operatore (CLAUDE.md §10).
 
 ---
 
 ## §1 SCOPE & ESITO FETTE
 
-- **B — la gravità di un finding minore si legge dalla sua etichetta (alternativa)**: `FATTA` — f7903de0, 81c9a292, 2022f2e5, ba3460cd; revisore #888-BOT → #889-BOT → #894-BOT → #895-BOT APPROVATO CON RISERVE.
+- **B — la gravità di un finding minore si legge dalla sua etichetta (alternativa)**: `FATTA` — f7903de0, 81c9a292, 2022f2e5, ba3460cd, 3d9834bb; revisore #888-BOT → #889-BOT → #894-BOT → #895-BOT → #896-BOT APPROVATO CON RISERVE.
 - **A — via stretta (backtick nei finding minori)**: `DEFERITA — PR #429, altro ramo`.
 - **C — macchina dei merge delle richieste in MACCHINA_BOT (V-1 verifica esterna #419)**: `DEFERITA — PR #428, altro ramo`.
 
@@ -21,15 +21,15 @@
 ## §2 GIT DIFF --STAT (sessione)
 
 ```
- .claude/agents/memoria_revisore.md                |   8 +++++
+ .claude/agents/memoria_revisore.md                |   9 +++++
  reports/diff_sessione.md                          |  19 ++++------
  reports/handoff.md                                | n/d
- reports/ultimo_report.md                          |  30 ++++++++--------
- scripts/bot_esito.py                              | 184 ++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++----
- tests/dati_verifica_bot/verdetto_394_73dbff1b.txt |  31 +++++++++++++++++
- tests/dati_verifica_bot/verdetto_411_e6d30207.txt |  32 +++++++++++++++++
- tests/dati_verifica_bot/verdetto_429_ac84b3da.txt |  32 +++++++++++++++++
- tests/test_unit_verifica_bot.py                   | 356 ++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++------------------
+ reports/ultimo_report.md                          |  32 +++++++++-------
+ scripts/bot_esito.py                              | 197 ++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++----
+ tests/dati_verifica_bot/verdetto_394_73dbff1b.txt |  31 +++++++++++++++
+ tests/dati_verifica_bot/verdetto_411_e6d30207.txt |  32 ++++++++++++++++
+ tests/dati_verifica_bot/verdetto_429_ac84b3da.txt |  32 ++++++++++++++++
+ tests/test_unit_verifica_bot.py                   | 370 ++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++-----------------
 ```
 
 NB: regola «n/d» — il conteggio di `reports/handoff.md` non è misurabile mentre lo si scrive; tolta la riga di totale.
@@ -37,6 +37,9 @@ NB: regola «n/d» — il conteggio di `reports/handoff.md` non è misurabile me
 ## §3 GIT LOG --ONELINE (sessione)
 
 ```
+3d9834bb fix(bot): nella coda del verdetto l'etichetta non decide (V-1 MEDIA bot #424), chiusa R-895-1
+26aeef1c chore(revisore): memoria review #896 — APPROVATO CON RISERVE
+56ef6481 docs(fine-task): report e handoff — #424 dopo R-894 (review #895-BOT), falsi rossi del bot registrati
 ba3460cd fix(bot): chiuse R-894-1/2/3/4 della variante «gravità dall'etichetta» (V-1 MEDIA ve #424)
 b41cd3b5 chore(revisore): memoria review #895 — APPROVATO CON RISERVE
 7bab85b9 docs(fine-task): report e handoff — #424 dopo la chiusura di R-889-1 (review #894-BOT)
@@ -266,9 +269,59 @@ Prove in `/tmp/claude-0/-home-user-Gas/9f559db5-e5db-51c1-9c6f-7316f8e7adce/scra
 - `/tmp/claude-0/-home-user-Gas/9f559db5-e5db-51c1-9c6f-7316f8e7adce/scratchpad/r896/mut_diff.py` (i casi che uccidono i mutanti)
 - `/tmp/claude-0/-home-user-Gas/9f559db5-e5db-51c1-9c6f-7316f8e7adce/scratchpad/r896/bot_fix.py` (prototipo per R-895-1)
 
+### Commit 3d9834bb — review #896-BOT (verdetto integrale)
+
+## VERDETTO: APPROVATO CON RISERVE
+
+Review del diff staged nel checkout principale `/home/user/Gas` (ramo `claude/bot-gravita-etichetta`, HEAD 56ef6481; 2 file, +35/−8). L'hash da `scripts/hash_diff_staged.sh` è d69288b8ded5…, uguale al tuo, e non è cambiato dopo il commit della memoria. Il `bot_esito.py` di HEAD è identico allo staged che avevo revisionato in #895.
+
+Riletti CLAUDE.md §5/§8/§10, lo stato del progetto e la memoria.
+
+**Esito**: la V-1 MEDIA del bot e la mia R-895-1 sono chiuse. Resta una riserva BASSA sui test e una nota cosmetica da dichiarare.
+
+**Cosa ho controllato**
+
+- `scripts/bot_esito.py:447` — la regola a parole legge la coda (NON VERIFICATO / RACCOMANDAZIONE) così com'è, come su main; l'etichetta decide solo nella sezione FINDING. Rischio esaminato: che la coda resti esente, o che si perdano i confini tra le righe.
+  - Esito: ok. `finding` finisce con un a capo e la vista delle righe lo conserva, quindi le righe della coda restano separate.
+  - Il caso del bot «RACCOMANDAZIONE:\nV-1 (BASSA) — grave: bypass» passa da APPROVE (HEAD) a COMMENT, come main. Anche «il difetto è grave» e «**RACCOMANDAZIONE**:» danno COMMENT.
+  - Su 40000 code casuali dopo un FINDING senza etichette lo staged dà sempre lo stesso esito di main.
+  - Mutanti: «coda come prima» 4 failed, «coda tolta» 5 failed.
+- `scripts/bot_esito.py:436` — la vista a parole del FINDING ora viene riusata invece di ricalcolare tutta la sezione. Rischio: perdere la sostituzione delle riserve già registrate (`_RISERVA_REGISTRATA`). Esito: ok, `finding` è una parte della `sezione` già sostituita.
+- `scripts/bot_esito.py:309` e `scripts/bot_esito.py:323` — R-895-1: il controllo «taglio dentro una citazione» guarda l'unione delle coppie delle due regole. Rischio: un indice sbagliato quando `ammesse` è None. Esito: ok.
+  - In ogni elenco le coppie sono in ordine e non si sovrappongono, e il valore None viene scartato.
+  - Il mio caso (`tests/test_unit_verifica_bot.py:1779`) dà COMMENT.
+  - Mutanti: «solo _CITAZIONE_CORPO» 1 failed, «solo il primo elenco» 1 failed.
+- `tests/test_unit_verifica_bot.py:1829` — 4 test sulla coda. Esito: ok, falliscono col `bot_esito.py` di HEAD.
+- Numeri rifatti da me: 789 passed; col `bot_esito.py` di HEAD 5 failed. Sui 401 verdetti veri: gli stessi 5 cambi (#358, #365, #394, #395, #411), e HEAD e staged danno lo stesso esito su tutti.
+
+**Riserva BASSA (stessa famiglia di R-895-2, test mancanti)**
+- Il mutante «span solo ammesse» sopravvive: la metà `_CITAZIONE_CORPO` dell'unione non è provata da nessun test.
+- Due casi che lo uccidono, col campo V-1 e V-2 BASSA (staged COMMENT, mutante APPROVE, main COMMENT):
+  - `V-1 (BASSA) — x " V-2 (BASSA) — il difetto è grave " y`
+  - `V-1 (BASSA) — il caso "V-2 (BASSA): il difetto è grave" e "y`
+
+**Nota COSMETICA, da dichiarare**
+- Quando `_CODA_NON_FINDING` non riconosce la coda, l'etichetta decide anche lì, con tutti i controlli di contorno. Succede con «Raccomandazione:» minuscolo, con un FINDING che ricompare dopo la coda, o senza nessun FINDING.
+- In quei casi «— grave: bypass» resta COMMENT, mentre «il difetto è grave» dà APPROVE (main COMMENT).
+- È coerente con la regola «senza coda riconosciuta, tutto è FINDING».
+
+R-895-2 e R-895-3 restano aperte e dichiarate, come scrivi.
+
+**Rischi esclusi**
+- Non ho verificato l'esito del bot e della CI sul nuovo commit: il diff non è ancora committato.
+- Il corpus contiene solo verdetti passati, con il campo ricostruito dalle etichette: non dice nulla sui verdetti futuri che il bot scriverà con questa regola.
+- Non ho rifatto tutta la batteria di mutanti di #895: solo i 6 mutanti sul codice nuovo.
+
+**Memoria**
+Riga **#896-BOT** aggiunta in `/home/user/Gas/.claude/agents/memoria_revisore.md`, committata da sola con `scripts/commit_memoria_revisore.sh` (26aeef1c). L'indice non è stato toccato.
+
+Prove in `/tmp/claude-0/-home-user-Gas/9f559db5-e5db-51c1-9c6f-7316f8e7adce/scratchpad/r897/`:
+- `/tmp/claude-0/-home-user-Gas/9f559db5-e5db-51c1-9c6f-7316f8e7adce/scratchpad/r897/coda.py` (sonde sulla coda e confronto con main)
+- `/tmp/claude-0/-home-user-Gas/9f559db5-e5db-51c1-9c6f-7316f8e7adce/scratchpad/r897/bot_mut.py` (il mutante «span solo ammesse»)
+
 ## §5 DELTA TEST DEL MOTORE
 
-- `tests/test_unit_verifica_bot.py`: 632 → 752 (f7903de0) → 767 (81c9a292) → 775 (2022f2e5) → 784 (ba3460cd). `python3 -m pytest -q tests/test_unit_verifica_bot.py` → `784 passed`.
+- `tests/test_unit_verifica_bot.py`: 632 → 752 (f7903de0) → 767 (81c9a292) → 775 (2022f2e5) → 784 (ba3460cd) → 789 (3d9834bb). `python3 -m pytest -q tests/test_unit_verifica_bot.py` → `789 passed`.
 - 31 casi parametrizzati di prima cambiano esito con l'etichetta confermata dal campo: spostati in `TestEtichettaDecide` con tre letture (confermata → APPROVE, etichetta tolta → COMMENT, campo discorde → COMMENT); nei test originali le stesse righe restano senza etichetta e COMMENT.
 - Sui 401 verdetti veri del bot (PR #300-#414): cambiano solo i 5 falsi rossi (#358, #365, #394, #395, #411), nessun sì diventa NO. In più il sesto (#429 su ac84b3da) con test.
 - Nessuna modifica a gas.py: suite del kernel non toccata.
@@ -280,11 +333,16 @@ Prove in `/tmp/claude-0/-home-user-Gas/9f559db5-e5db-51c1-9c6f-7316f8e7adce/scra
 - 4a404c92: CI success; il check `verifica-bot` dell'App va letto sulla PR.
 - fe00ce36, d7192129, 2022f2e5: nessuna run su questi SHA (pushati insieme a 7bab85b9).
 - 7bab85b9: handoff-check success; unit-suite in corso alla scrittura; check `verifica-bot` **failure** «finding MEDIA» su un verdetto di sole BASSE (falso rosso del classificatore di main: «gravità grave», «alta copertura» nel testo; NO definitivo su quello SHA). Verifica esterna #424 (https://github.com/Gasss23/Gas/pull/424#issuecomment-7280945396): APPROVATO CON RISERVE, V-1 MEDIA (R-894-1/2) chiusa in ba3460cd.
-- b41cd3b5, ba3460cd e il commit di fine-task: run non ancora disponibile alla scrittura dell'handoff (`gh run list` non è disponibile qui; si legge con `gh api`).
+- b41cd3b5, ba3460cd: nessuna run su questi SHA (pushati insieme a 56ef6481).
+- 56ef6481: handoff-check success; check `verifica-bot` failure con una V-1 MEDIA vera (esenzione anche nella coda), chiusa in 3d9834bb. Verifica esterna su 56ef6481 (https://github.com/Gasss23/Gas/pull/424#issuecomment-7281502132): APPROVATO CON RISERVE, solo BASSE (R-895-1 ripresa, chiusa in 3d9834bb).
+- 26aeef1c, 3d9834bb e il commit di fine-task: run non ancora disponibile alla scrittura dell'handoff (`gh run list` non è disponibile qui; si legge con `gh api`).
 
 ## §7 RISERVE APERTE
 
-- **R-895-1 BASSA** — il controllo «taglio dentro una citazione» usa coppie diverse dalla pulizia (dritte «attaccate»): `V-1 (BASSA) — il carattere " si scrive "a, V-2 (BASSA) — b.", resta ALTA." fine` → APPROVE (main COMMENT). Correzione provata dal revisore: unione degli span.
+- R-895-1 CHIUSA in 3d9834bb (unione delle coppie delle due regole). V-1 MEDIA del bot su 56ef6481 CHIUSA in 3d9834bb (la coda del verdetto si legge come su main).
+- **R-896-1 BASSA** — manca il test della metà `_CITAZIONE_CORPO` dell'unione (casi che uccidono il mutante nel verdetto #896-BOT).
+- Nota COSMETICA #896-BOT: se la coda non è riconosciuta («Raccomandazione:» minuscolo, FINDING che ricompare, nessun FINDING), l'etichetta decide anche lì («il difetto è grave» passa, «— grave: bypass» resta NO).
+- Verifica esterna su 56ef6481, V-3 (BASSA): con etichetta e campo concordi passano anche «Gravità reale: alta» e «x is critical» minuscoli.
 - **R-895-2 BASSA** — test mancanti per le singole regole del dubbio (10 mutanti vivi, casi che li uccidono nel verdetto #895-BOT).
 - **R-895-3 BASSA** — backtick accoppiati fra righe dello stesso paragrafo; id col trattino Unicode («V‑2») non fa scattare il taglio (come V-1/V-2 del bot sulla #429).
 - V-2 della verifica esterna #424 (BASSA): con etichetta e campo concordi passano anche frasi minuscole forti («ma sta rompendo la produzione, bloccante», «in realtà è alta la gravità», «x; V-2 → grave»), dichiarate in §0. V-3 (BASSA): la difesa dipende dal campo scritto dallo stesso modello.
