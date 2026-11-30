@@ -12,7 +12,7 @@ Il dettaglio per il mattino è in `reports/report_notte.md`; i verdetti integral
 3. **Scheda clienti offline (decisione 22): rinforzi.** Lock anche fra processi, a capo con le larghezze reali, password confrontata con tutte le fonti, debounce dall'ultimo cambio, precedenza del `.env`, `telefono.sh` e `installa.sh` che dicono la verità, `ThrottleInterval` a 60. Commit `80f38c9c`, review #868 e #869.
 4. **Merge di `origin/main` nel ramo** (PR da #409 a #414, mani alla voce). Un solo conflitto, in un file di memoria, risolto tenendo entrambi i lati. Commit `af5e76a2`, review #888-MERGE APPROVATO.
 5. **Memoria dei revisori.** Commit `203d0930` (review #869) e `00d7ea19` (review #877).
-6. **PR aperta** dal ramo `claude/nifty-galileo-3k7kbm` verso `main`, con etichetta `verifica`. **Non mergiata.**
+6. **PR #423** dal ramo `claude/nifty-galileo-3k7kbm` verso `main`, con etichetta `verifica`. **Non mergiata.**
 
 ## Test sullo stato finale (dopo il merge)
 
