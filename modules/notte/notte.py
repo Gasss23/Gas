@@ -35,22 +35,38 @@ Invarianti di sicurezza:
   Il testo va nel riepilogo .gas_notte/ultimo_giro.md, che legge l'operatore.
 - Tetto di tempo (R-220-3): ogni compito ha un tetto (GAS_NOTTE_MAX_SEC_COMPITO,
   default 900s) e il giro intero un altro (GAS_NOTTE_MAX_SEC_GIRO, default
-  7200s). Il controllo è COOPERATIVO: avviene tra un evento e l'altro di
-  run_turn (il generatore viene chiuso, esito 'ko' per tempo) e prima di ogni
-  compito (quelli rimasti vengono saltati con avviso). Una singola chiamata
-  appesa non si interrompe da qui: la limita il timeout HTTP dei provider
-  (GasKernel.PROVIDER_TIMEOUT_SEC) e quello dei comandi. Il tetto NON è duro
-  (R-226-2): tra due eventi possono passare fino a (1 + PROVIDER_MAX_RETRIES)
+  7200s). Il controllo di questi due tetti è COOPERATIVO: avviene tra un evento
+  e l'altro di run_turn (il generatore viene chiuso, esito 'ko' per tempo) e
+  prima di ogni compito (quelli rimasti vengono saltati con avviso). Una singola
+  chiamata appesa non si interrompe così: la limita il timeout HTTP dei provider
+  (GasKernel.PROVIDER_TIMEOUT_SEC) e quello dei comandi. Il tetto del COMPITO non
+  è duro (R-226-2): tra due eventi possono passare fino a (1 + PROVIDER_MAX_RETRIES)
   tentativi x timeout per ogni rung della cascata: 4 rung remoti x 2 x 120s +
   Ollama 2 x 600s = ~36 min nel caso peggiore (R-227-2, V-1 bot #162), più
   l'eventuale attesa chiesta dal provider con Retry-After su una risposta
   ritentata (429, 5xx...; max 60s per ritentativo); il
   timeout HTTP vale per fase di rete, non per l'intera risposta, quindi è un
-  ordine di grandezza, non un limite. Compito e giro possono sforare.
+  ordine di grandezza, non un limite. Un compito può sforare il suo tetto.
+- Tetto DURO del giro (R7 fetta 4 bis, V-1 bot #408): oltre GAS_NOTTE_MAX_SEC_GIRO
+  + MARGINE_DURO_S (300 s) un timer manda su Telegram il testo fisso «INTERROTTO»
+  e ferma il processo (`_giro_scaduto`), anche se un compito è appeso dentro una
+  chiamata che rilascia il GIL (rete, sottoprocessi: R-889R7-3; codice C che lo
+  tiene, per esempio una regex catastrofica, ritarda anche i timer). Se l'invio
+  dell'avviso si appende (DNS, rete), un secondo timer ferma il processo dopo
+  ATTESA_AVVISO_DURO_S (60 s, V-2 bot #408) e lo scrive sullo stderr (R-889R7-1):
+  l'arresto non dipende dalla rete, l'avviso sì. LIMITI dichiarati: `claude -p` non
+  viene fermato e può finire la richiesta in corso (R-866R7-1); l'avviso
+  «INTERROTTO» non riporta i compiti già finiti nella notte e il riepilogo del
+  mattino (ultimo_giro.md) non si scrive (V-3 bot #408, 2° giro): di quei
+  compiti restano le righe di metadati nel diario; se il timer scatta DOPO
+  l'ultimo compito (firme scadute, stato del mattino, riepilogo) il giro
+  finisce lo stesso «INTERROTTO» e si perde il riepilogo su Telegram (V-3 bot
+  #408, provato da un test); ultimo_giro.md si scrive solo se il giro ci
+  arriva prima dell'arresto (R-889R7-2).
   La riflessione di fine compito (fetta 2.6/2) parte solo se il compito è
   rimasto sotto il suo tetto, ma il suo tempo NON entra nella «durata» né nel
   tetto per compito: conta solo in quello del giro, che può sforare di una
-  cascata intera (stesso caso peggiore non duro, R-345-1).
+  cascata intera (stesso caso peggiore, R-345-1) fino al tetto duro qui sopra.
 - Riepilogo su Telegram (fetta 2): a fine giro (anche se il giro si è
   interrotto per un errore: testo fisso col solo tipo d'eccezione, o se un altro
   giro tiene ancora il lock: testo fisso «NON avviato») e a lock già
@@ -118,6 +134,9 @@ MAX_SEC_COMPITO_DEFAULT = 900    # tetto di tempo per compito (env GAS_NOTTE_MAX
 MAX_SEC_GIRO_DEFAULT = 7200      # tetto di tempo del giro (env GAS_NOTTE_MAX_SEC_GIRO)
 MIN_SEC = 30                     # sotto questo valore l'env viene alzato
 MARGINE_DURO_S = 300             # R7 fetta 4: oltre il tetto del giro + margine, arresto duro
+ATTESA_AVVISO_DURO_S = 60        # bot #408 V-2: avviso del tetto duro appeso → arresto lo stesso
+ARRESTO_AVVISO_APPESO = ("avviso del tetto duro appeso: processo fermato dal timer di "
+                         "sicurezza")  # R-889R7-1: traccia sullo stderr
 TETTO_DURO_NOTTE = "tetto di tempo duro del giro superato: processo fermato"
 TETTO_TIMER_NOTTE_S = 30 * 86400  # attesa massima del timer (R-866R7-3: niente OverflowError)
 GIRO_OCCUPATO = "giro_occupato"  # valore di `interrotto` quando il lock è già preso
@@ -1005,10 +1024,21 @@ def _termina_giro() -> None:
     (flock) lo libera il sistema all'uscita; il compito a metà resta in in_corso.json e
     il giro dopo lo riprende (per ultimo se è già caduto altre volte) o lo salta dopo
     MAX_TENTATIVI interruzioni. LIMITI dichiarati (R-866R7-1/4): i figli non vengono
-    fermati qui — `claude -p` e il browser hanno una sessione propria e possono finire la
-    richiesta in corso; un compito che si appende sempre consuma il giro per MAX_TENTATIVI
-    notti prima di essere saltato."""
+    fermati qui — `claude -p` ha una sessione propria e può finire la richiesta in corso
+    (il browser invece muore col processo: bwrap --die-with-parent); un compito che si
+    appende sempre consuma il giro per MAX_TENTATIVI notti prima di essere saltato."""
     os._exit(1)
+
+
+def _arresto_di_sicurezza(termina: Callable[[], None]) -> None:
+    """R-889R7-1: l'avviso del tetto duro è appeso oltre ATTESA_AVVISO_DURO_S: una riga
+    sullo stderr (launchd.log), poi l'uscita. Niente logging: il lock del gestore del log
+    può tenerlo proprio il thread appeso; os.write non prende lock di Python."""
+    try:
+        os.write(2, f"notte: {ARRESTO_AVVISO_APPESO}\n".encode("utf-8"))
+    except Exception:
+        pass
+    termina()
 
 
 def _nuova_guardia() -> Dict[str, Any]:
@@ -1026,6 +1056,17 @@ def _giro_scaduto(guardia: Optional[Dict[str, Any]] = None) -> None:
         if guardia["chiuso"]:
             return  # il giro è già finito da solo
         guardia["chiuso"] = True
+    sicurezza: Any = None
+    try:
+        # V-2 bot #408: l'arresto non dipende dalla rete. Se l'invio dell'avviso si appende
+        # (per esempio sul DNS, dove il timeout di urlopen non vale), un secondo timer ferma
+        # il processo dopo ATTESA_AVVISO_DURO_S.
+        termina = _termina_giro
+        sicurezza = _arma_tetto_giro(ATTESA_AVVISO_DURO_S,
+                                     lambda: _arresto_di_sicurezza(termina))
+    except Exception as e:  # §9: senza il secondo timer si prova lo stesso l'avviso
+        logging.warning("notte: timer di sicurezza del tetto duro non armato: %s",
+                        type(e).__name__)
     try:
         # R-866R7-4: il nome viene dal catalogo dell'operatore (mai testo del modello)
         logging.warning("notte: %s (compito in corso: %s)", TETTO_DURO_NOTTE,
@@ -1035,6 +1076,11 @@ def _giro_scaduto(guardia: Optional[Dict[str, Any]] = None) -> None:
     except Exception as e:  # §9: l'arresto avviene comunque
         logging.warning("notte: avviso del tetto duro non inviato: %s", type(e).__name__)
     finally:
+        if sicurezza is not None:
+            try:
+                sicurezza.cancel()
+            except Exception:
+                pass
         _termina_giro()
 
 
@@ -1180,6 +1226,8 @@ def esegui_notte(root_dir: Optional[str] = None, catalogo: Optional[Path] = None
                               f"ritentare per {GIORNI_PAUSA} giorni (si "
                               f"rilancia a mano con python3 gas.py notte {c['nome']})")
                 logging.warning("notte: %s", avvisi[-1])
+        if guardia is not None:  # R-867R7 (cosmetica): finiti i compiti, nessuno è «in corso»
+            guardia["compito"] = None
         scadute = _chiudi_firme_scadute(root)
         if scadute:
             avvisi.append(f"{scadute} richiesta/e di firma scaduta/e senza risposta: "
@@ -1221,10 +1269,12 @@ def esegui_notte(root_dir: Optional[str] = None, catalogo: Optional[Path] = None
                     guardia["chiuso"] = True
                 if gia_scaduto:
                     # R-866R7-2: il timer è già partito: niente secondo avviso; si aspetta
-                    # che finisca il suo (poi ferma il processo)
+                    # che finisca il suo (poi ferma il processo). R-867R7-1: l'attesa supera
+                    # quella del timer di sicurezza (bot #408 V-2), così è sempre il timer a
+                    # chiudere il processo, anche con l'avviso appeso, mai un ritorno normale
                     da_notificare = None
                     try:
-                        tetto_duro.join(60)
+                        tetto_duro.join(ATTESA_AVVISO_DURO_S + 30)
                     except Exception:
                         pass
         if lock_f is not None:
