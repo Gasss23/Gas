@@ -6,6 +6,7 @@
 
 ## §0 DECISIONI UMANE RICHIESTE
 
+0. L'operatore ha già detto «mergia» per #422, #425, #430 (30/11, via M1): il merge lo fa M1. La #422 è riallineata con main dopo le #415–#418 (merge 8fdbb34e).
 1. Merge della PR #422 (https://github.com/Gasss23/Gas/pull/422). Numero e URL vengono dall'output di `gh api repos/Gasss23/Gas/pulls -X POST`, perché qui `gh pr` non è disponibile. Il merge lo decide l'operatore: la PR tocca `scripts/voce/` e il bot dà «neutral». Revisore #893-VI APPROVATO CON RISERVE, con sole note cosmetiche.
 2. Sul Mac, dopo il merge: `bash scripts/voce/installa.sh`. Aggiunge `GAS_ASCOLTO_SOGLIA_PER=ehi_jarvis_it` se il `.env` ha il blocco del 25-29/11 intatto. awk e grep di macOS non sono provati qui.
 
@@ -15,6 +16,7 @@
 
 - **Fetta 1 — riserve BASSE del ripiego (R-ve407-3, R-405-1, V-1 bot su f66ab867, R-867-1)**: `FATTA` — 351d912b. Revisore #888-VI e #889-VI APPROVATO CON RISERVE (riserve corrette nello stesso diff), #890-VI APPROVATO.
 - **Note BASSE di bot (V-1) e verifica esterna (V-1, V-2) sulla #422**: `FATTA` — e134e0d4. Revisore #891-VI, #892-VI, #893-VI APPROVATO CON RISERVE (dal terzo giro solo cosmetiche).
+- **Riallineamento con main (PR #415–#418)**: `FATTA` — 8fdbb34e; conflitti solo nei report e nella memoria del revisore; revisore #894-VI APPROVATO CON RISERVE (R-894VI-1 chiusa con una riga in stato_progetto).
 - **Fetta 2 — misura dell'interruzione con ehi_jarvis_it (R-854-3)**: `FATTA` in PR #425, fuori da questo ramo.
 - **Fetta 3 — sha256 del modello nei risultati (V-3 2ª verifica esterna #405)**: `DEFERITA — PR a parte, dopo questa`.
 
@@ -23,18 +25,18 @@
 ## §2 GIT DIFF --STAT (sessione)
 
 ```
- .claude/agents/memoria_revisore.md |  12 +++++++
- clients/voice/ascolto.py           | 128 ++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++---------
- clients/voice/modelli/LEGGIMI.md   |   4 +--
+ .claude/agents/memoria_revisore.md |  14 +++++++
+ clients/voice/ascolto.py           | 128 ++++++++++++++++++++++++++++++++++++++++++++++++++++++--------
+ clients/voice/modelli/LEGGIMI.md   |   4 +-
  reports/bacheca.md                 |   1 +
- reports/diff_sessione.md           |  25 ++++++++-------
+ reports/diff_sessione.md           |  25 ++++++------
  reports/handoff.md | n/d
- reports/stato_progetto.md          |   4 +--
- reports/ultimo_report.md           |  37 +++++++++++++--------
- scripts/voce/LEGGIMI.md            |   5 +--
- scripts/voce/installa.sh           |  35 ++++++++++++++++----
+ reports/stato_progetto.md          |   4 +-
+ reports/ultimo_report.md           |  44 ++++++++++++----------
+ scripts/voce/LEGGIMI.md            |   5 ++-
+ scripts/voce/installa.sh           |  35 ++++++++++++++---
  scripts/voce/taratura_parola.py    |   5 +++
- tests/test_unit_voce_ascolto.py    | 263 +++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++-
+ tests/test_unit_voce_ascolto.py    | 263 ++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++-
 ```
 
 NB: regola «n/d» — il conteggio di `reports/handoff.md` non è misurabile mentre lo si scrive; tolta la riga di totale.
@@ -42,6 +44,8 @@ NB: regola «n/d» — il conteggio di `reports/handoff.md` non è misurabile me
 ## §3 GIT LOG --ONELINE (sessione)
 
 ```
+8fdbb34e Merge di origin/main (PR #415–#418 mergiate) nel ramo della #422: conflitti solo nei report e nella memoria del revisore
+33f927d2 docs(fine-task): report e handoff — #422 dopo le note BASSE di bot e verifica esterna
 e134e0d4 fix(voce): note BASSE di bot e verifica esterna sulla #422 — marca della soglia nei consigli, avvisi senza consigli sbagliati
 c6a86317 chore(revisore): memoria review #893 — APPROVATO CON RISERVE
 474c64cc chore(revisore): memoria review #892 — APPROVATO CON RISERVE
@@ -57,7 +61,7 @@ NB: il commit di fine-task che contiene questo file non compare in questo log, p
 
 ## §4 VERDETTO DEL REVISORE (per commit motore)
 
-Commit 351d912b (`clients/voice/`, `scripts/voce/`, `tests/`): tre giri sullo stesso diff staged, #888-VI, #889-VI, #890-VI. Commit e134e0d4: tre giri, #891-VI, #892-VI, #893-VI (il terzo rifatto da capo dopo un'interruzione per il limite d'uso, senza effetti sul repo). Verdetti integrali qui sotto, in ordine.
+Commit 351d912b (`clients/voice/`, `scripts/voce/`, `tests/`): tre giri sullo stesso diff staged, #888-VI, #889-VI, #890-VI. Commit e134e0d4: tre giri, #891-VI, #892-VI, #893-VI (il terzo rifatto da capo dopo un'interruzione per il limite d'uso, senza effetti sul repo). Merge 8fdbb34e (origin/main nel ramo): review #894-VI. Verdetti integrali qui sotto, in ordine.
 
 ## VERDETTO: APPROVATO CON RISERVE
 
@@ -334,16 +338,44 @@ Tutte verdi sul codice attuale. Sul codice di #892 ne falliscono 4: le sonde 1 e
 
 **Memoria.** Ho aggiunto la riga `#893-VI` e una lezione nuova a /home/user/Gas/.claude/agents/memoria_revisore.md. La lezione: quando una funzione ricalcola da sé un valore che il chiamante ha già normalizzato, va provata con un input sporco. Commit c6a86317 con `scripts/commit_memoria_revisore.sh`; l'indice staged del diff è rimasto intatto (4 file, +109/−5).
 
+## VERDETTO: APPROVATO CON RISERVE
+
+Review #894-VI (chat Voce italiano) sul merge in corso di origin/main 1e5aace5 (PR #415–#418) nel ramo claude/voce-ripiego-modello. HEAD è 33f927d2, la base 4c6b6589. Ho controllato che il remoto di main sia ancora 1e5aace5: main non si è mosso.
+
+**Elementi del diff esaminati**
+- `clients/voice/ascolto.py:1694` — consiglio sulla marca nell'avviso della soglia (codice della PR #422). Rischio: il merge lo altera. Esito: ok, il blob in stage è identico a HEAD, e lo stesso vale per `scripts/voce/installa.sh:171`, `scripts/voce/LEGGIMI.md`, `scripts/voce/taratura_parola.py`, `clients/voice/modelli/LEGGIMI.md` e `reports/bacheca.md`. Main non li tocca dalla base.
+- `tests/test_unit_voce_ascolto.py:3619` — test della PR #422. Il file importa `modules.voice.server` e `gas`, che main ha cambiato. Rischio: rottura semantica tra i due lati. Esito: ok. Ho rilanciato voce_ascolto, esecutore, cassetta, voice_server e telegram_voce sull'albero in stage: 949 passed. Le tue 626 sono un sottoinsieme di queste.
+- `.github/workflows/ci.yml:223` (contesto, da main) — passo nuovo «esecutore suite». Rischio: va perso un passo di CI. Esito: ok, identico a MERGE_HEAD, e il passo voce_ascolto (riga 140) c'è ancora.
+- Codice di main, citato per nome: modules/sviluppo/cassetta.py, esecutore.py ed esiti.py, modules/telegram/bot.py, modules/voice/server.py, gas.py, .gitignore, .claude/esecutore_richieste.md, reports/mani_voce_piano.md e i due test. Tutti e 12 hanno un blob uguale a origin/main. `git diff --cached origin/main` tocca solo i tuoi file, `git diff --cached HEAD` solo i loro. Il codice è quindi esattamente main più le tue modifiche.
+- `.claude/agents/memoria_revisore.md`: rispetto a origin/main nessuna riga tolta. Le 12 righe aggiunte sono byte per byte quelle di 4c6b6589..HEAD (#888-VI…#893-VI con le lezioni), dopo #888-MV…#900-MV. L'ordine a blocchi va bene: i suffissi distinguono le serie.
+- `reports/stato_progetto.md`: confronto a tre vie riga per riga, tutti i file hanno 990 righe. La riga 4 è la tua voce del 30/11, poi la loro (F4), poi la coda comune: verificato per concatenazione esatta. La riga 394 («Mani alla voce») è quella di main, la 395 («Voce, modello italiano») quella del tuo ramo. Nessun'altra riga diversa, 0 caratteri invisibili, 0 marcatori di conflitto in tutti i file.
+- `reports/handoff.md`: il §2, letto con `_declared_set` di check_handoff, coincide con i file del diff dopo il merge (12 file, nessuna differenza). Le citazioni del §4 restano su file del diff.
+- Riserve e decisioni di main riportate in stato_progetto: R-896MV-2 (prerequisito dei due login), i passi di attivazione nel piano §7 e #900-MV ci sono. Il punto 1 (regola della notte) e il punto 2 (ordine dei merge) del loro §0 sono superati dai merge fatti.
+
+**Finding**
+1. **R-894VI-1 BASSA (procedura, regola 3 di lavoro_parallelo)**: il punto 5 del §0 dell'handoff di main, che viene scartato, si perde in parte. Il punto dice: «Sul Mac, dopo i merge: `GAS_RICHIESTE_AUTORI` nel `.env` (anche il login dell'esecutore), poi riavvio del bot Telegram e del server voce». In stato_progetto (riga 394) c'è solo «Da fare sul Mac: `GAS_RICHIESTE_AUTORI` nel `.env`». Il piano §7 punto 4 parla del login dell'esecutore e del riavvio del bot solo come passo dell'attivazione di F5. Il riavvio del bot Telegram dopo #415–#418 (bot.py cambiato) non è scritto da nessuna parte che resti dopo il merge della #422. Il server voce invece è coperto: installa.sh, che è nel tuo §0 punto 2, ricarica com.gas.voce.server. Hai controllato solo il loro ultimo_report, mentre questo punto stava solo nel §0 dell'handoff. Correzione: una riga in stato_progetto o nel tuo §0, ad esempio «dopo i merge #415–#418 riavviare il bot Telegram». Conviene farla in un commit di soli report dopo il merge, che non richiede review.
+
+**Rischi esclusi (non verificati)**
+- La suite completa della CI: ho lanciato solo le 5 suite toccate dai due lati.
+- check_verdetto e check_handoff a HEAD dopo il commit: ho simulato solo l'insieme dei file del §2, perché il commit di merge non esiste ancora.
+- Il comportamento sul Mac (awk/grep di macOS in installa.sh, client e server voce dal vivo): non riproducibile qui.
+
+**Memoria del revisore**
+Ho aggiunto in coda a `/home/user/Gas/.claude/agents/memoria_revisore.md` la riga #894-VI e una lezione sul §0 dell'handoff scartato. `scripts/commit_memoria_revisore.sh` è uscito con 0, ma il commit non è avvenuto. Il messaggio è «fatal: cannot do a partial commit during a merge», registrato in gas_debug.log. Il file ora risulta modificato e non in stage, con 2 righe in più. Prima di chiudere il merge fai `git add .claude/agents/memoria_revisore.md`, poi `bash scripts/segna_review_ok.sh` sul diff in stage definitivo, perché lo hash cambia. HEAD e l'indice degli altri file sono intatti e il merge è ancora aperto.
+
 ## §5 DELTA TEST DEL MOTORE
 
 - `gas.py`, `brains/`, `modules/`: non toccati. Toccato `tests/test_unit_voce_ascolto.py` (client dell'ascolto): 395 → 409 test (351d912b) → 418 test (e134e0d4). `python -m pytest tests/test_unit_voce_ascolto.py -q` (Python 3.11, requirements.txt + requirements-dev.txt) → `418 passed in 32.40s`.
+- Dopo il merge di main (8fdbb34e): `python -m pytest tests/test_unit_voce_ascolto.py tests/test_unit_esecutore.py tests/test_unit_cassetta.py -q` → `626 passed in 43.17s`; il revisore #894-VI: 949 passed su 5 suite.
 - Prova dal vero con openwakeword 0.6.0 e onnxruntime 1.32.0 (scratchpad, fuori dai test), su 351d912b: `main` con «alexa» non scaricato → `'alexa' non si carica (NoSuchFile): uso hey_jarvis`, exit 0; `.onnx` rotto → `non si carica (InvalidProtobuf)`, soglia 0.7; file buono → `ehi_jarvis_it (dal file ehi_jarvis_it.onnx)`, soglia 0.5; file mancante → ripiego, soglia 0.7.
 
 ## §6 STATO CI
 
 - 8acadb35, 0a2abd38, 9c0e70e3: nessuna run su questi SHA (pushati insieme a 351d912b).
 - 351d912b: run «CI» del push; sull'head 5c4b1566 dopo il fine-task: unit-suite success, handoff-check success, verifica-bot neutral (la PR tocca `scripts/voce/`, verdetto del bot APPROVATO CON RISERVE, nessun finding ALTA/MEDIA).
-- 57fc2a55, 474c64cc, c6a86317, e134e0d4 e il commit di fine-task: run non ancora disponibile alla scrittura dell'handoff (pushati insieme). Letto con `gh api repos/Gasss23/Gas/commits/<sha>/check-runs` (qui `gh run list` non è disponibile).
+- 57fc2a55, 474c64cc, c6a86317, e134e0d4: nessuna run su questi SHA (pushati insieme a 33f927d2).
+- 33f927d2: unit-suite success, handoff-check success, verifica-bot neutral (PR su `scripts/voce/`; bot APPROVATO CON RISERVE, una BASSA sulla descrizione della PR, aggiornata).
+- 8fdbb34e (merge di main) e il commit di fine-task: run non ancora disponibile alla scrittura dell'handoff (pushati insieme). Letto con `gh api repos/Gasss23/Gas/commits/<sha>/check-runs` (qui `gh run list` non è disponibile).
 
 ## §7 RISERVE APERTE
 
@@ -353,4 +385,5 @@ Tutte verdi sul codice attuale. Sul codice di #892 ne falliscono 4: le sonde 1 e
 - Caso limite dichiarato — `.gas_voce/modelli/hey_jarvis.onnx` fidato ma rotto: l'ascolto non parte invece di ripiegare.
 - COSMETICA preesistente — col modello italiano il log di avvio avvisa «GAS_ASCOLTO_SOGLIA=0.5 più facile del predefinito».
 - Non verificato — awk/grep BSD e bash 3.2 di macOS; il `.env` vero del Mac.
+- R-894VI-1 BASSA — chiusa: riavvio del bot Telegram e `GAS_RICHIESTE_AUTORI` dopo le #415–#418 scritti in stato_progetto.
 - Chiuse: R-ve407-3, R-405-1, V-1 bot su f66ab867, R-867-1, R-888VI-1/2/3, R-889VI-1, V-1 bot #422, V-1 e V-2 verifica esterna #422, R-891VI-1/2, N-892VI-1/2/3.

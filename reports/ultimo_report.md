@@ -4,6 +4,7 @@ Sotto-chat di M1 (session_01FgYcG4uNEqggobeJsbmE93), ramo `claude/voce-ripiego-m
 
 ## DECISIONI UMANE RICHIESTE
 
+0. L'operatore ha già detto «mergia» (30/11, via M1): il merge lo fa M1. La PR è riallineata con main dopo le #415–#418.
 1. Merge della PR #422 (https://github.com/Gasss23/Gas/pull/422): lo decide l'operatore. La PR tocca `scripts/voce/`, quindi il bot dà «neutral». Revisore #893-VI APPROVATO CON RISERVE, con sole note cosmetiche.
 2. Dopo il merge, sul Mac: `bash scripts/voce/installa.sh`. Aggiunge `GAS_ASCOLTO_SOGLIA_PER=ehi_jarvis_it` se il `.env` ha il blocco del 25-29/11 intatto. awk e grep di macOS non sono provati qui.
 
@@ -19,6 +20,7 @@ Sotto-chat di M1 (session_01FgYcG4uNEqggobeJsbmE93), ramo `claude/voce-ripiego-m
   - ve V-1: per un refuso nella marca l'avviso dice cosa scrivere. Mai nel ripiego, e mai se la marca nomina un modello che esiste: un consiglio così farebbe applicare la 0,5 a hey_jarvis.
   - ve V-2: una soglia non numerica non dà più l'avviso fuorviante.
   - 418 test passati (erano 395 prima della fetta 1).
+- **Riallineamento con main (PR #415–#418 mergiate)**: FATTO (8fdbb34e). Conflitti solo nei report e nella memoria del revisore, risolti con la regola 3: codice = main + #422. Test dopo il merge: 626 passati (ascolto, esecutore, cassetta); il revisore ne ha lanciati 949 (anche server voce e telegram voce). Revisore #894-VI APPROVATO CON RISERVE: R-894VI-1 BASSA (riavvio del bot Telegram dopo le #415–#418 non scritto) chiusa con una riga in stato_progetto.
 - **Fetta 2 — misura dell'interruzione**: FATTA in PR #425 (verde), fuori da questo ramo.
 - **Fetta 3 — sha256 del modello nei risultati**: DEFERITA — PR a parte, dopo questa.
 
