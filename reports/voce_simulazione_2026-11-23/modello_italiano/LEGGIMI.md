@@ -57,5 +57,8 @@ Flussi A–D: simulazione del 23/11. G: 160 chiamate di voci tenute fuori. H: 5,
   - riccardo (M-AILABS): licenza «vedi URL», di tipo BSD.
 - **Strumenti usati solo per generare i dati, non distribuiti**: piper-tts 1.8 GPL-3.0, espeak-ng GPL-3.0. openWakeWord: codice Apache-2.0, modelli pronti CC BY-NC-SA.
 
+## Legame fra il file e i numeri
+`legame_sha256.md` (30/11) prova il legame. Il file consegnato (sha256 `88430a55…a86`) rifà identiche, voce per voce, le griglie di v7 sui flussi A e H: 14 voci su 14 (2 flussi × 7 soglie; contro v6: 0 su 14). Rifà identica anche la validazione. Non rifatti: B, C, D, G, `quasi_v7` e le 4 fasi. Da allora `script/valuta.py` salva lo sha256 del file valutato in tracce, griglie e validazione, e carica un `.onnx` come sul Mac, cioè non più per percorso: dalla #407 un percorso ripiegherebbe su hey_jarvis.
+
 ## Per usarlo
 Il caricamento da file è nel repo: `GAS_ASCOLTO_MODELLO` in `clients/voice/ascolto.py`. Modello, soglia e istruzioni sono in `clients/voice/modelli/LEGGIMI.md`; l'installazione la fa `bash scripts/voce/installa.sh`, con `--italiano` se c'è il filtro della voce di hey_jarvis.
