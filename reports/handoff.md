@@ -71,7 +71,7 @@ Sessione: ramo `claude/nifty-galileo-3k7kbm`, notte del 29→30 novembre 2026. B
 Diff della PR contro `origin/main` (`git diff --stat origin/main HEAD`), con la riga di questo dossier aggiornata alla versione scritta:
 
 ```
- .claude/agents/memoria_revisore.md |  13 +
+ .claude/agents/memoria_revisore.md |  14 +
  gas.py                             |  84 +++-
  modules/crm/scheda.py              | 226 +++++++---
  modules/crm/server.py              |  41 +-
@@ -80,16 +80,16 @@ Diff della PR contro `origin/main` (`git diff --stat origin/main HEAD`), con la 
  reports/coda_notte.md              |   3 +-
  reports/crm/guida.md               |   6 +-
  reports/diff_sessione.md           |  25 +-
- reports/handoff.md                 | 860 +++++++++++++++++--------------------
+ reports/handoff.md                 | 892 ++++++++++++++++++-------------------
  reports/report_notte.md            |  89 +++-
  reports/stato_progetto.md          |   1 +
- reports/ultimo_report.md           |  54 ++-
+ reports/ultimo_report.md           |  55 ++-
  scripts/crm/com.gas.crm.plist      |   4 +-
  scripts/crm/installa.sh            |   2 +
- scripts/crm/telefono.sh            |  18 +-
- tests/test_unit_crm.py             | 205 ++++++++-
+ scripts/crm/telefono.sh            |  22 +-
+ tests/test_unit_crm.py             | 218 ++++++++-
  tests/test_unit_kernel.py          | 124 ++++++
- 18 files changed, 1209 insertions(+), 611 deletions(-)
+ 18 files changed, 1269 insertions(+), 602 deletions(-)
 ```
 
 Diff della sessione prima del merge di main (base `17cba359`, commit `80f38c9c`):
@@ -112,6 +112,8 @@ Diff della sessione prima del merge di main (base `17cba359`, commit `80f38c9c`)
 ## §3 GIT LOG --ONELINE (sessione)
 
 ```
+94206b1f fix(crm): spegni non dice «accesso spento» se dopo serve off il collegamento risulta ancora acceso (V-1 bot cf544ad6)
+cf544ad6 docs(fine-task): kernel 1226 dal job CI (1224 locale segnalato), §4quater V-1/V-3 bot su 1207b3ef, riserva riepiloghi preesistenti
 1207b3ef docs(fine-task): handoff — §2 dal diff del worktree (una riga per il dossier, totali reali), §4quater verifica bot su dc7ac79f, V-2 test in riserva
 dc7ac79f docs(fine-task): handoff — §3 solo origin/main..HEAD, §4ter verifica esterna (V-1/V-3 corretti, V-2 riserva), §6 aggiornato
 2a64e18b docs(fine-task): handoff — §2 include reports/bacheca.md (fix handoff-check su PR #423), verdetti invariati
@@ -465,6 +467,54 @@ Finding:
   output di tool con il tag, dentro un riepilogo vecchio, può spegnere la notifica. Preesistente, mai
   riesecuzione. Riserva dichiarata, vedi §7.
 - V-3 (BASSA, kernel): il conteggio PASS della CI (1226) non coincideva con il mio locale (1224). Corretto in §5.
+- Sul commit `cf544ad6` (APPROVATO CON RISERVE, check `verifica-bot` neutral): V-1 (BASSA, `scripts/crm/telefono.sh`):
+  dopo un `serve off` riuscito, se la rilettura dava ancora «nostro», lo spegnimento diceva «OK: accesso dal
+  telefono spento» ed usciva con 0. Corretto in questo commit: avviso «risulta ancora acceso» e uscita parziale
+  (test `test_telefono_spegni_off_riuscito_ma_ancora_nostro_e_parziale`, che fallisce sulla versione precedente).
+  Il revisore sul diff di questo fix è riportato integrale in §4quinquies.
+
+## §4quinquies VERDETTO DEL REVISORE SUL FIX DI `telefono.sh` (commit `94206b1f`)
+
+Fix del finding V-1 del bot sul commit `cf544ad6`. Revisione sul diff staged, prima del commit.
+
+## VERDETTO: APPROVATO
+
+Ho letto le fonti richieste: CLAUDE.md (sezioni 5, 8 e 9), reports/stato_progetto.md (solo l'inizio) e la coda di .claude/agents/memoria_revisore.md.
+
+**Elementi del diff esaminati**
+1. `scripts/crm/telefono.sh:187` — dopo un `serve --https=443 off` uscito con 0, il nuovo `case "$STATO" in nostro*)` scatta quando la rilettura dice ancora «nostro» o «nostro pubblico». In quel caso stampa «ATTENZIONE: … risulta ancora acceso» e imposta PARZIALE=si.
+   - Rischi esaminati: (a) sintassi sotto `set -euo pipefail` e alterazione dei rami vicini. (d) compatibilità con bash 3.2.
+   - Esito: ok. `bash -n` passa. Il `case` sta dopo il `fi` del controllo errore (`scripts/crm/telefono.sh:183`) e dentro il ramo `then` dell'`off`. Il ramo off-fallito, il ramo `errore)` esterno e il controllo `*pubblico*` (`scripts/crm/telefono.sh:199`) sono invariati.
+   - Con «nostro pubblico» escono entrambi gli avvisi, il che è corretto.
+   - Su bash 3.2: un pattern glob, un commento dopo `)`, `;;` sulla stessa riga del comando ed `esac` sono costrutti POSIX, nessun problema.
+   - Il caso «errore» non arriva a questo `case` perché non corrisponde a `nostro*`, quindi niente doppio avviso.
+2. `tests/test_unit_crm.py:3833` — il test nuovo usa una configurazione «nostra» (gestore unico "/" verso 127.0.0.1:8770 su `NOME_TS:443`). Inserisce dopo lo shebang del finto tailscale la riga `[ "$1" = serve ] && [ "$4" = off ] && exit 0`, che corrisponde agli argomenti reali `serve --yes --https=443 off` ($4=off). Così `off` esce con 0 senza cambiare la configurazione.
+   - Rischio esaminato: (e) un test che passerebbe anche senza il fix.
+   - Esito: ok. Senza il fix lo script arrivava a «OK: accesso dal telefono spento» con uscita 0. Il test controlla `returncode == 2`, «ancora acceso» nello stderr e l'assenza di «OK: accesso», quindi distingue davvero. Per le altre chiamate la catena `&&` è falsa e il finto prosegue con il suo corpo normale.
+3. Contesto, `scripts/crm/telefono.sh:134` — `stato_serve` dà «nostro» solo se i gestori di `NOME:443` sono esattamente {"/"} e il proxy coincide con la nostra destinazione. Altre porte, altri percorsi o altri proxy danno «altro», e un funnel su qualsiasi porta aggiunge solo « pubblico».
+   - Rischio esaminato: (b) un falso allarme su una configurazione che non è nostra.
+   - Esito: ok. «altro» e «libero» non iniziano con «nostro», quindi il nuovo `case` non li tocca.
+4. `reports/ultimo_report.md:15` — una riga di nota. È coerente con il diff e fuori dal perimetro.
+
+**(c) Test**: non ho rieseguito i 35 test del telefono come richiesto. Ho rieseguito solo i 2 più vicini al fix (`-k "off_riuscito_ma_ancora_nostro or rilettura_illeggibile"`): 2 passed.
+
+**Finding**
+- ALTA: nessuno.
+- MEDIA: nessuno.
+- BASSA: nessuno.
+- COSMETICA: nessuno.
+
+**Rischi esclusi**
+- Il comportamento del vero `tailscale serve off` su macOS, cioè se può davvero uscire con 0 lasciando la configurazione, non l'ho verificato: non si riproduce qui, ho controllato solo il finto.
+- Un vero bash 3.2 non l'ho provato: non c'è in quest'ambiente. Il giudizio di compatibilità si basa sui costrutti usati, tutti POSIX.
+
+**Coerenza col progetto**: il motore (gas.py, brains, finestra, tetti) non è toccato. Il fix va nella direzione «robustezza > potenza»: lo script non dichiara più «spento» un accesso che risulta ancora acceso.
+
+**sha256 del diff staged** (stesso metodo di scripts/hash_diff_staged.sh): `1523be608262757bec6aa13d23e6e6d4cf4c6bdc94fc9896f5e93ba7359a9418`
+
+**Memoria**: ho aggiunto la riga #889 (l'ultima era #888) in coda a /home/user/Gas/.claude/agents/memoria_revisore.md. È fuori stage e non è committata. Non ho creato `.claude/.review_ok` e non ho lanciato `commit_memoria_revisore.sh`.
+
+File rilevanti: /home/user/Gas/scripts/crm/telefono.sh, /home/user/Gas/tests/test_unit_crm.py, /home/user/Gas/reports/ultimo_report.md, /home/user/Gas/.claude/agents/memoria_revisore.md
 
 
 ## §5 DELTA TEST DEL MOTORE
