@@ -35,6 +35,13 @@ Sessione: ramo `claude/nifty-galileo-3k7kbm`, notte del 29→30 novembre 2026. B
 9. **Nota di processo.** La coda chiedeva un ramo `notte/<data>`: ho usato il ramo della sessione, come
    da istruzioni di sistema. La review #869 ha creato da sola il commit di memoria `203d0930`, contro la
    sua istruzione di non committare: l'ho tenuto, è il protocollo del progetto.
+10. **Migrazione delle firme (verifica esterna V-2, BASSA, decisione tua).** I `clear` fatti PRIMA di
+   questo codice non hanno una riga in `storia_azzerata`. Per una firma già notificata il cui blocco è
+   stato azzerato prima dell'aggiornamento, un nuovo clic su Approva può riscrivere l'esito con
+   «interruzione o errore interno» invece di «Nessuna modifica». Non riesegue mai nulla. Il fix che
+   verrebbe in mente (un azzeramento iniziale all'avvio) farebbe però perdere il recupero proprio per le
+   firme con cronologia persa, che è lo scopo della regola. Per questo l'ho lasciata come riserva: la
+   accetti così, o preferisci un fix in una fetta separata?
 
 ## §1 SCOPE & ESITO FETTE
 
@@ -73,7 +80,7 @@ Diff della PR contro `origin/main` (`git diff --stat origin/main HEAD`), con la 
  reports/coda_notte.md              |   3 +-
  reports/crm/guida.md               |   6 +-
  reports/diff_sessione.md           |  25 +-
- reports/handoff.md                 | 790 +++++++++++++++++--------------------
+ reports/handoff.md                 | 794 +++++++++++++++++--------------------
  reports/report_notte.md            |  89 ++++-
  reports/stato_progetto.md          |   1 +
  reports/ultimo_report.md           |  53 ++-
@@ -82,8 +89,8 @@ Diff della PR contro `origin/main` (`git diff --stat origin/main HEAD`), con la 
  scripts/crm/telefono.sh            |  18 +-
  tests/test_unit_crm.py             | 205 +++++++++-
  tests/test_unit_kernel.py          | 124 ++++++
- reports/handoff.md | 794 ++++++++++++++++++++++++-----------------------------
- 18 files changed, 1160 insertions(+), 589 deletions(-)
+ reports/handoff.md | 840 ++++++++++++++++++++++++-----------------------------
+ 18 files changed, 1164 insertions(+), 589 deletions(-)
 ```
 
 Diff della sessione prima del merge di main (base `17cba359`, commit `80f38c9c`):
@@ -106,6 +113,7 @@ Diff della sessione prima del merge di main (base `17cba359`, commit `80f38c9c`)
 ## §3 GIT LOG --ONELINE (sessione)
 
 ```
+2a64e18b docs(fine-task): handoff — §2 include reports/bacheca.md (fix handoff-check su PR #423), verdetti invariati
 7e54e850 docs(bacheca): PR #423 riscrive i report condivisi; riserve in stato_progetto
 31d9c052 docs(fine-task): numero PR #423 in report, coda e stato
 d403e5fc docs(fine-task): handoff — §2 sul diff della PR (origin/main..HEAD), verdetti integrali invariati
@@ -115,40 +123,6 @@ af5e76a2 merge: origin/main (PR #409–#414, mani alla voce) in claude/nifty-gal
 00d7ea19 chore(revisore): memoria review #877 — APPROVATO
 80f38c9c feat(notte): firme e scheda clienti — cronologia persa non vale come «in storia», clear voluto tracciato, tag di esito preservati nella compressione; lock della scheda fra processi, a capo reale, debounce corretto (review #868, #873–#877)
 203d0930 chore(revisore): memoria review #873 — APPROVATO CON RISERVE
-4c6b6589 Merge pull request #414 from Gasss23/claude/mani-voce-f3b
-9ef3a319 Merge pull request #412 from Gasss23/claude/mani-voce-f3-avvisi
-ca3b802c Merge pull request #411 from Gasss23/claude/mani-voce-f3
-10bd0bd6 docs(fine-task): report e handoff dopo la correzione del bot sulla #414
-0338ed09 fix(sviluppo): test di cassetta indipendenti dalla data, annullo con lo stesso ordine sul Mac e su Telegram, frase a voce salvata con lo stato (bot #414)
-d99f9ad4 chore(revisore): memoria review #887 — APPROVATO
-46422736 chore(revisore): memoria review #886 — APPROVATO CON RISERVE
-8f6787a6 docs(fine-task): report e handoff — mani alla voce F3b (PR #414)
-28947ffc feat(voce): mani alla voce F3b — esiti detti a voce (solo parti fisse), «annulla richiesta N» anche a voce
-cb31b806 chore(revisore): memoria review #885 — APPROVATO
-2edfc3fb chore(revisore): memoria review #884 — APPROVATO CON RISERVE
-179cde04 docs(fine-task): report e handoff dopo la correzione della #412
-9f4650d6 fix(sviluppo): stato scritto prima dell'invio, issue sparita non blocca, repo privato anche in lettura, domanda di merge solo da esiti più recenti (ve/bot #412)
-5b2c904a chore(revisore): memoria review #883 — APPROVATO CON RISERVE
-816716c7 chore(revisore): memoria review #882 — APPROVATO CON RISERVE
-45f739d8 docs(fine-task): report e handoff — mani alla voce F3 (PR #412)
-6fce9e43 feat(sviluppo): mani alla voce F3 — avviso subito alla richiesta, «annulla richiesta N», esiti dalle issue su Telegram
-a518d9e5 chore(revisore): memoria review #881 — APPROVATO CON RISERVE
-f692ce6d chore(revisore): memoria review #880 — BOCCIATO
-020059f7 chore(revisore): memoria review #879 — APPROVATO CON RISERVE
-5af3680e docs(fine-task): report e handoff dopo la correzione del bot (PR #411)
-80d1e2b5 fix(sviluppo): propone_merge unica e fail-closed anche a mano, virgolette simili a «», niente parole di gravità nei testi (bot #411 su e6d30207)
-02592fd1 chore(revisore): memoria review #878 — APPROVATO CON RISERVE
-2f99753e chore(revisore): memoria review #877 — APPROVATO CON RISERVE
-e6d30207 docs(fine-task): handoff — dichiarato l'invisibile reso come testo nel verdetto #876-MV (PR #411)
-2ee37f96 docs(fine-task): report e handoff dopo la correzione della verifica esterna (PR #411)
-93f7650f fix(sviluppo): ogni riga RISERVA conta, anche illeggibile o vuota (ve #411 V-1, R-875MV-1)
-1382ec22 chore(revisore): memoria review #876 — APPROVATO
-89e57942 chore(revisore): memoria review #875 — APPROVATO CON RISERVE
-e01e0c55 docs(fine-task): report e handoff — mani alla voce F2-bis (PR #411)
-40decd9b docs(mani-voce): decisioni dell'operatore del 26/11 nel piano; F1 rifiutata e compensazioni (avviso subito, annullo con 30 minuti, tetto di 2 al giorno)
-887fcc0d fix(sviluppo): riserve basse di F2 chiuse prima di F3 (mani alla voce F2-bis)
-a853b27f chore(revisore): memoria review #874 — APPROVATO
-03d3f4c3 chore(revisore): memoria review #873 — APPROVATO CON RISERVE
 ```
 
 ## §4 VERDETTO DEL REVISORE (per commit motore)
@@ -455,6 +429,23 @@ Prima della review ho letto CLAUDE.md, le parti utili di reports/stato_progetto.
 **Memoria**
 - Riga contatore `#888-MERGE` (primo numero libero dopo #887-MV) e una lezione su come provare che un'unione automatica è esatta, aggiunte in coda a /home/user/Gas/.claude/agents/memoria_revisore.md, fuori stage.
 - Come richiesto non ho committato, non ho creato `.claude/.review_ok` e non ho lanciato `commit_memoria_revisore.sh`.
+## §4ter VERIFICA ESTERNA (agente nuovo, sul commit d403e5fc)
+
+Esito: **APPROVATO CON RISERVE**. Verdetto integrale pubblicato come commento sulla PR:
+https://github.com/Gasss23/Gas/pull/423#issuecomment-7265325700
+
+Finding:
+- V-1 (BASSA): §2 e §3 non coerenti sul commit d403e5fc (riga di questo file duplicata, totale 1150
+  invece di 1159, §3 con l'intera storia di main). Corretto: su 2a64e18b la riga compare una volta, e §3
+  usa solo `origin/main..HEAD`.
+- V-2 (BASSA): migrazione delle firme, vedi §0 punto 10 e §7. Riserva dichiarata, non corretta.
+- V-3 (BASSA): §6 diceva «nessuna run CI». Aggiornato.
+
+Claim verificati dal verificatore: kernel 1224 PASS / 0 FAIL; CRM 222 passed; ruleset di main con
+`unit-suite`, `handoff-check` e `verifica-bot`; nessun gate indebolito (la PR non tocca `.github/`,
+`scripts/bot_esito.py` né gli hook).
+Non verificati dal verificatore: comportamento sul Mac, suite pytest completa, mypy, esito della `unit-suite`.
+
 
 ## §5 DELTA TEST DEL MOTORE
 
@@ -466,7 +457,9 @@ Prima della review ho letto CLAUDE.md, le parti utili di reports/stato_progetto.
 
 ## §6 STATO CI
 
-Nessuna run CI su questa PR al momento della scrittura: la PR si apre dopo il push di questo dossier.
+Stato al momento della scrittura, sul commit `2a64e18b`: `handoff-check` verde; `unit-suite` in corso;
+check `verifica-bot` in corso (la verifica precedente su `7e54e850` è stata annullata perché la testa è cambiata).
+Lo stato vivo è sulla pagina della PR, che è la fonte da controllare prima del merge.
 Replica locale sullo stato del merge (stesso elenco di `.github/workflows/ci.yml`): kernel 1224 PASS / 0 FAIL,
 pytest CI-set 4340 passed / 2 skipped, entrambe con uscita 0.
 
@@ -481,6 +474,9 @@ pytest CI-set 4340 passed / 2 skipped, entrambe con uscita 0.
   la notifica. Vedi decisione 4 in §0.
 - **Residuo voce 9 (bot #281 V-1 e V-2).** Test mancanti per rifiuto, firma non riconosciuta, hash non
   integro, DB degradato; lettura doppia del DB in `recupera_esito_firma`.
+- **V-2 verifica esterna (BASSA).** Migrazione: i `clear` fatti prima di questo codice non hanno una riga in
+  `storia_azzerata`; una firma già notificata il cui blocco è stato azzerato prima dell'aggiornamento può
+  avere un esito riscritto come «interruzione» (mai riesecuzione). Vedi decisione 10 in §0.
 - **R-864-7**: esito della scheda non visibile in dashboard.
 - **R-854-2**: il log del server non ruota ancora (riavvio a un minuto già fatto).
 - **Non verificato sul Mac**: flock su APFS, launchd con `ThrottleInterval` 60, `tailscale serve off` vero,

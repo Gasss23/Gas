@@ -26,11 +26,12 @@ Il dettaglio per il mattino è in `reports/report_notte.md`; i verdetti integral
 - #874, #875, #876: APPROVATO CON RISERVE (riserve chiuse una alla volta, poi residui tracciati).
 - #877: APPROVATO.
 - #888-MERGE (merge di main): APPROVATO.
+- Verifica esterna sulla PR #423 (agente nuovo): APPROVATO CON RISERVE. Tre finding BASSE: V-1 e V-3 corretti nel dossier, V-2 riserva da decidere. Commento integrale sulla PR.
 
 ## Cosa devi fare tu
 
 1. **Decidere la regola delle firme** (handoff §0, punto 2): con cronologia persa l'esito si riscrive dal DB, mai riesecuzione; con backup più vecchio di un `clear` vince il `clear`. Confermi o cambi?
-2. **Decidere sulle riserve R-875-2 e R-876-2** (handoff §0, punti 3–4). Sono BASSE e non rieseguono mai nulla, ma possono far arrivare una notifica falsa: le accetti così, o vuoi un fix prima del merge?
+2. **Decidere sulle riserve R-875-2, R-876-2 e V-2** (handoff §0, punti 3, 4 e 10). V-2 (verifica esterna, BASSA): le firme già notificate prima di questo codice, con un `clear` fatto prima dell'aggiornamento, possono ricevere una notifica falsa «interruzione»; nessuna riesecuzione. Sono BASSE e non rieseguono mai nulla, ma possono far arrivare una notifica falsa: le accetti così, o vuoi un fix prima del merge?
 3. **Mergiare la PR** quando sei d'accordo. Il bot di verifica può dare `neutral`: in quel caso il merge lo decidi tu.
 4. **Dopo il merge, sul Mac** (handoff §0, punto 8): `git checkout main && git pull`, poi `pip install -r requirements.txt`, poi `bash scripts/crm/installa.sh`, poi `python -m modules.crm scheda --forza`. Controlla che `ThrottleInterval` sia 60 nel plist installato.
 5. **Password della scheda** nel `.env`: `GAS_CRM_SCHEDA_PASSWORD`, almeno 16 caratteri, diversa da quella delle copie cifrate.
