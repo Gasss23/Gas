@@ -40,7 +40,7 @@ from brains.router import prefisso_forte  # R2: /forte (terminale, Telegram, voc
 from modules.gate.gate import gate_classify, GateClass, UNTRUSTED_INPUT_TOOLS
 from modules.manutenzione import e_notte as _man_e_notte, NOTTE_NEGATA as _MAN_NOTTE_NEGATA
 from modules.gate.gate import livello_scrittura, LIVELLO_LIBERO, LIVELLO_FIRMA, LIVELLO_MAI, lettura_consentita
-from modules.gate.gate import libero_dopo_lettura, sembra_delicato
+from modules.gate.gate import libero_dopo_lettura, sembra_delicato, SEGNA_PASSO_MAX
 from modules.telegram import bot as _tg_bot
 
 GAS_VERSION = "0.2.0"  # FASE 2 (memoria SQLite) chiusa; vedi reports/roadmap.md
@@ -2934,7 +2934,8 @@ class GasKernel:
             return f"compito={len(str(args.get('compito', '') or ''))} caratteri"
         if name == "segna_passo":  # R7 fetta 5: solo numero ed esito, mai altro (R-888R7-3)
             passo, esito = args.get("passo"), args.get("esito")
-            if isinstance(passo, bool) or not isinstance(passo, int) or not 0 <= passo < 1000:
+            if (isinstance(passo, bool) or not isinstance(passo, int)
+                    or not 1 <= passo <= SEGNA_PASSO_MAX):  # bot #426 V-2: come il cancello
                 passo = "?"
             return f"passo={passo} esito={esito if esito in ('fatto', 'fallito') else '?'}"
         if name == "avvisa_operatore":
@@ -5282,6 +5283,8 @@ class GasKernel:
             "all'operatore parte da solo alla fine con la tua risposta: scrivi tutto lì.")
         return kernel
 
+    PIANO_MARGINE_TETTO = 0.10  # bot #426 V-1: quota del tetto del forte da lasciare al compito
+
     def piano_sottofondo(self, richiesta: str) -> str:
         """R7 fetta 5: il testo del piano a passi che il cervello forte scrive prima del
         compito in sottofondo (lo legge, lo limita e lo salva modules/sottofondo). Turno
@@ -5291,6 +5294,14 @@ class GasKernel:
         (torna nel prompt di ogni ripresa). Solo nel processo in sottofondo; "" se il forte
         non risponde. Mai eccezioni (§9)."""
         if not getattr(self, "nel_sottofondo", False):
+            return ""
+        # Bot #426 V-1: il piano non deve portare il forte al tetto del giorno e lasciare
+        # fermo il compito vero (che non ha ripiego): con meno di PIANO_MARGINE_TETTO del
+        # tetto rimasto (o il conto illeggibile) niente piano, il compito va avanti come prima
+        usato, tetto = _leggi_uso_claude_cli(self.root), _tetto_claude_cli_usd()
+        if (getattr(self, "_forte_senza_conto", False) or usato is None
+                or usato >= tetto * (1 - self.PIANO_MARGINE_TETTO)):
+            logging.warning("sottofondo: niente piano, tetto del cervello forte quasi finito")
             return ""
         storia, self.history = self.history, []
         turno = None

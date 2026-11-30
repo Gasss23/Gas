@@ -129,7 +129,11 @@ def _numero_env(nome: str, default: float) -> float:
 def _durata_max_s() -> float:
     secondi = _numero_env("GAS_SOTTOFONDO_MAX_MIN", DURATA_MAX_S_DEFAULT / 60) * 60
     # Ve #346 V-2: un valore enorme (1e308) diventa inf dopo la moltiplicazione → default
-    return max(60.0, secondi) if math.isfinite(secondi) else float(DURATA_MAX_S_DEFAULT)
+    if not math.isfinite(secondi):
+        return float(DURATA_MAX_S_DEFAULT)
+    # R-853R7-1: al più TETTO_TIMER_S (30 giorni), come il timer del tetto duro: oltre,
+    # il timer scattava a 30 giorni dicendo «oltre la durata massima» (falso)
+    return min(float(TETTO_TIMER_S), max(60.0, secondi))
 
 
 def _creato(dati: Dict[str, Any]) -> float:
@@ -241,7 +245,7 @@ def _ripulisci(root: Path, avvisa: Optional[Callable[[str, Path], Any]]) -> None
         except FileNotFoundError:
             pass
     if chiuso and job:  # bot #346 V-1: niente «non è finito» per un compito appena riuscito
-        _avvisa(root, _con_passi(f"Il compito in sottofondo «{_breve(job.get('compito', ''), 80)}» "
+        _avvisa(root, _con_passi(f"Il compito in sottofondo «{_titolo(job.get('compito', ''))}» "
                                  f"non è finito: {motivo}.", _leggi_piano(root, ident)),
                 ident, avvisa)
 
@@ -335,7 +339,7 @@ def ferma(root: Path, avvisa: Optional[Callable[[str, Path], Any]] = None) -> Tu
         dubbio = (" Il processo non si è potuto verificare e potrebbe essere ancora attivo."
                   if nostro is None else "")
         job = _leggi(cartella / f"{Path(ident).name}.json") or {}
-        _avvisa(root, _con_passi(f"Il compito in sottofondo «{_breve(job.get('compito', ''), 80)}» "
+        _avvisa(root, _con_passi(f"Il compito in sottofondo «{_titolo(job.get('compito', ''))}» "
                                  f"è stato fermato dall'operatore.{dubbio}",
                                  _leggi_piano(root, ident)), ident, avvisa)
         return True, f"Compito {ident} fermato: non riparte.{dubbio}"
@@ -509,7 +513,7 @@ def _riprendi(root: Path, ident: str, letto: Dict[str, Any],
     logging.warning("sottofondo %s: processo interrotto, ripresa %d di %d", ident,
                     job["riprese"], _riprese_max())
     # Bot #364 V-1: l'operatore sa SUBITO che il compito è ripartito, e come fermarlo
-    _avvisa(root, f"Il compito in sottofondo «{_breve(job.get('compito', ''), 80)}» si era "
+    _avvisa(root, f"Il compito in sottofondo «{_titolo(job.get('compito', ''))}» si era "
                   f"interrotto: lo riprendo (ripresa {job['riprese']} di {_riprese_max()}). "
                   "Per fermarlo: python gas.py sottofondo-ferma", ident, avvisa)
     try:
@@ -517,7 +521,7 @@ def _riprendi(root: Path, ident: str, letto: Dict[str, Any],
     except Exception as e:
         logging.warning("sottofondo %s: riavvio non riuscito: %s", ident, e)
         if annulla(root, ident, f"ripresa non avviata ({type(e).__name__})"):
-            _avvisa(root, f"Il compito in sottofondo «{_breve(job.get('compito', ''), 80)}» "
+            _avvisa(root, f"Il compito in sottofondo «{_titolo(job.get('compito', ''))}» "
                           "non è finito: il processo si è interrotto e la ripresa non è partita.",
                     ident, avvisa)
     return True
@@ -627,7 +631,8 @@ def _visibile(ch: str) -> bool:
         o = ord(ch)
         return ch.isprintable() and not (
             0xFE00 <= o <= 0xFE0F or 0xE0100 <= o <= 0xE01EF
-            or o in (0x115F, 0x1160, 0x3164, 0xFFA0, 0x034F, 0x2800, 0x17B4, 0x17B5, 0xFFFC))
+            or o in (0x115F, 0x1160, 0x3164, 0xFFA0, 0x034F, 0x2800, 0x17B4, 0x17B5, 0x0338,
+                     0xFFFC))  # = _INVISIBILI_EXTRA di modules/telegram/bot.py (R-892R7-2)
 
 
 def _pulisci_passo(testo: Any) -> str:
@@ -1021,6 +1026,18 @@ def _breve(testo: str, n: int) -> str:
     return testo if len(testo) <= n else testo[: n - 1].rstrip() + "…"
 
 
+def _titolo(compito: Any) -> str:
+    """Il titolo del compito negli avvisi Telegram: 80 caratteri nella forma che vede
+    Telegram (R-892R7-1: un titolo pieno di invisibili, resi «<U+XXXX>» dalla pulizia,
+    arrivava a 800 caratteri e la riga dei passi restava tagliata). Mai eccezioni."""
+    titolo = _breve(compito, 80)
+    try:
+        from modules.telegram.bot import tronca_visibile
+        return tronca_visibile(titolo, 79) if len(tronca_visibile(titolo, 10 ** 6)) > 80 else titolo
+    except Exception:
+        return titolo
+
+
 def esegui(root: Path, ident: str, kernel_factory: Callable[[], Any],
            avvisa: Optional[Callable[[str, Path], Any]] = None) -> int:
     """Corpo del processo separato. 0 = compito finito con una risposta, 1 = ko. Fail-safe §9
@@ -1054,16 +1071,33 @@ def _termina_processo() -> None:
     """R7 fetta 4: ferma questo processo e i figli del suo gruppo (i comandi di
     run_command). Il processo in sottofondo è capo del proprio gruppo (start_new_session in
     `avvia`): il SIGTERM al gruppo ferma anche lui (uscita −15); `os._exit` è solo la
-    riserva se il segnale non arriva (R-852R7-4). LIMITE (R-852R7-1): `claude -p` e il
-    browser partono in un gruppo proprio e non vengono fermati qui; muoiono quando provano
-    a scrivere al padre morto, ma la richiesta in corso arriva in fondo. I test lo
-    sostituiscono."""
+    riserva se il segnale non arriva (R-852R7-4). LIMITE (R-852R7-1): `claude -p` parte in
+    un gruppo proprio e non viene fermato qui: muore quando prova a scrivere al padre
+    morto, ma la richiesta in corso arriva in fondo. Il browser invece muore col processo
+    (bwrap --die-with-parent; V-1 bot #402). I test lo sostituiscono."""
     try:
         if os.getpgid(0) == os.getpid():
             os.killpg(os.getpid(), signal.SIGTERM)
     except Exception as e:
         logging.warning("sottofondo: arresto del gruppo non riuscito: %s", e)
     os._exit(1)
+
+
+ATTESA_AVVISO_DURO_S = 60  # avviso del tetto duro appeso: oltre, il processo si ferma lo stesso
+ARRESTO_AVVISO_APPESO = ("sottofondo: avviso del tetto duro appeso: processo fermato dal timer "
+                         "di sicurezza")
+
+
+def _arresto_di_sicurezza(termina: Callable[[], None]) -> None:
+    """Come nel giro di notte (V-2 bot #408, R-889R7-1): l'avviso del tetto duro è appeso
+    oltre ATTESA_AVVISO_DURO_S (per esempio sul DNS): una riga sullo stderr, poi l'uscita,
+    anche se la scrittura fallisce. Niente logging: il lock del gestore del log può tenerlo
+    proprio il thread appeso; os.write non prende lock di Python."""
+    try:
+        os.write(2, f"{ARRESTO_AVVISO_APPESO}\n".encode("utf-8"))
+    except Exception:
+        pass
+    termina()
 
 
 def _secondi_rimasti(job: Dict[str, Any]) -> float:
@@ -1103,7 +1137,7 @@ def _esegui(root: Path, ident: str, kernel_factory: Callable[[], Any],
     rimasti = _secondi_rimasti(job)
     if rimasti <= 0:
         if annulla(root, ident, "oltre la durata massima"):
-            _avvisa(root, _con_passi(f"Il compito in sottofondo «{_breve(job['compito'], 80)}» "
+            _avvisa(root, _con_passi(f"Il compito in sottofondo «{_titolo(job['compito'])}» "
                                      "non è finito: oltre la durata massima.",
                                      _leggi_piano(root, ident)), ident, avvisa)
         return 1
@@ -1120,13 +1154,27 @@ def _esegui(root: Path, ident: str, kernel_factory: Callable[[], Any],
             if chiusura["fatta"]:
                 return
             chiusura["fatta"] = True
+        # l'arresto non dipende dalla rete: se chiusura e avviso si appendono, un secondo
+        # timer ferma il processo dopo ATTESA_AVVISO_DURO_S (stesso rimedio del giro di notte)
+        sicurezza: Any = None
+        termina = _termina_processo
+        try:
+            sicurezza = _arma_tetto(ATTESA_AVVISO_DURO_S, lambda: _arresto_di_sicurezza(termina))
+        except Exception as e:  # §9: senza il secondo timer si prova lo stesso l'avviso
+            logging.warning("sottofondo %s: timer di sicurezza non armato: %s", ident,
+                            type(e).__name__)
         try:
             logging.warning("sottofondo %s: durata massima raggiunta, compito fermato", ident)
             if annulla(root, ident, "oltre la durata massima, fermato"):
-                _avvisa(root, _con_passi(f"Il compito in sottofondo «{_breve(job['compito'], 80)}» "
+                _avvisa(root, _con_passi(f"Il compito in sottofondo «{_titolo(job['compito'])}» "
                                          "non è finito: oltre la durata massima, fermato.",
                                          list(piano)), ident, avvisa)
         finally:
+            if sicurezza is not None:
+                try:
+                    sicurezza.cancel()
+                except Exception:
+                    pass
             _termina_processo()
 
     tetto = _arma_tetto(rimasti, _scaduto)
@@ -1174,6 +1222,15 @@ def _esegui(root: Path, ident: str, kernel_factory: Callable[[], Any],
     if gia_chiuso:
         # il timer ha già chiuso il compito «ko», avvisato e sta fermando il processo
         logging.warning("sottofondo %s: tetto scaduto a fine turno, esito ignorato", ident)
+        # R-853R7-2: si aspetta il timer (chiusura «ko», avviso, arresto) invece di uscire
+        # e congelarlo a metà avviso; l'attesa supera quella del timer di sicurezza, così è
+        # sempre il timer a chiudere il processo
+        attendi = getattr(tetto, "join", None)
+        if callable(attendi):
+            try:
+                attendi(ATTESA_AVVISO_DURO_S + 30)
+            except Exception:
+                pass
         return 1
     ok = bool(risposta.strip()) and not errore
     attuale = _leggi(percorso)
@@ -1193,7 +1250,7 @@ def _esegui(root: Path, ident: str, kernel_factory: Callable[[], Any],
         # Bot #349 (147d6c8) V-1: il posto non tolto non deve impedire l'avviso finale
         # promesso; il posto si libera da solo (processo morto → ripulito)
         logging.warning("sottofondo %s: posto non tolto: %s", ident, e)
-    titolo = _breve(job["compito"], 80)
+    titolo = _titolo(job["compito"])
     # R7 fetta 1: l'operatore sa che il compito si era interrotto ed è ripartito
     ripreso = (f" (ripreso {riprese} {'volta' if riprese == 1 else 'volte'} dopo "
                "un'interruzione)" if riprese else "")
