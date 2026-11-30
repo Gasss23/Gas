@@ -73,24 +73,23 @@ Diff della PR contro `origin/main` (`git diff --stat origin/main HEAD`), con la 
 ```
  .claude/agents/memoria_revisore.md |  13 +
  gas.py                             |  84 +++-
- modules/crm/scheda.py              | 226 ++++++++---
+ modules/crm/scheda.py              | 226 +++++++---
  modules/crm/server.py              |  41 +-
  modules/memory/store.py            |  64 +++
  reports/bacheca.md                 |   1 +
  reports/coda_notte.md              |   3 +-
  reports/crm/guida.md               |   6 +-
  reports/diff_sessione.md           |  25 +-
- reports/handoff.md                 | 794 +++++++++++++++++--------------------
- reports/report_notte.md            |  89 ++++-
+ reports/handoff.md                 | 850 +++++++++++++++++--------------------
+ reports/report_notte.md            |  89 +++-
  reports/stato_progetto.md          |   1 +
- reports/ultimo_report.md           |  53 ++-
+ reports/ultimo_report.md           |  54 ++-
  scripts/crm/com.gas.crm.plist      |   4 +-
  scripts/crm/installa.sh            |   2 +
  scripts/crm/telefono.sh            |  18 +-
- tests/test_unit_crm.py             | 205 +++++++++-
+ tests/test_unit_crm.py             | 205 ++++++++-
  tests/test_unit_kernel.py          | 124 ++++++
- reports/handoff.md | 840 ++++++++++++++++++++++++-----------------------------
- 18 files changed, 1164 insertions(+), 589 deletions(-)
+ 18 files changed, 1199 insertions(+), 611 deletions(-)
 ```
 
 Diff della sessione prima del merge di main (base `17cba359`, commit `80f38c9c`):
@@ -113,6 +112,7 @@ Diff della sessione prima del merge di main (base `17cba359`, commit `80f38c9c`)
 ## §3 GIT LOG --ONELINE (sessione)
 
 ```
+dc7ac79f docs(fine-task): handoff — §3 solo origin/main..HEAD, §4ter verifica esterna (V-1/V-3 corretti, V-2 riserva), §6 aggiornato
 2a64e18b docs(fine-task): handoff — §2 include reports/bacheca.md (fix handoff-check su PR #423), verdetti invariati
 7e54e850 docs(bacheca): PR #423 riscrive i report condivisi; riserve in stato_progetto
 31d9c052 docs(fine-task): numero PR #423 in report, coda e stato
@@ -446,6 +446,20 @@ Claim verificati dal verificatore: kernel 1224 PASS / 0 FAIL; CRM 222 passed; ru
 `scripts/bot_esito.py` né gli hook).
 Non verificati dal verificatore: comportamento sul Mac, suite pytest completa, mypy, esito della `unit-suite`.
 
+## §4quater VERIFICA ESTERNA AUTOMATICA (bot, commit dc7ac79f)
+
+Esito: **APPROVATO CON RISERVE**. Check `verifica-bot`: neutral, perché la PR tocca la macchina del bot
+(workflow, decisione, protocollo): il merge lo decide l'operatore. Verdetto integrale nel check `verifica-bot`
+del commit `dc7ac79f`.
+
+Finding:
+- V-1 (BASSA): §2 con la riga di questo dossier duplicata e totali non coerenti con il diff. Corretto in
+  questo commit: §2 usa il diff del worktree contro `origin/main`, quindi una sola riga e totali reali.
+- V-2 (BASSA): i test T78ab e T78ac mettono il tag di esito dopo 400 caratteri, mentre il kernel lo mette in
+  testa al blocco. Alla prima compressione il tag entra comunque intero: effetto sicuro (se ne conservano
+  più di quanti servirebbero), ma i test non coprono la posizione reale. Riserva dichiarata, non corretta:
+  correggerla tocca i test del perimetro di review.
+
 
 ## §5 DELTA TEST DEL MOTORE
 
@@ -477,6 +491,8 @@ pytest CI-set 4340 passed / 2 skipped, entrambe con uscita 0.
 - **V-2 verifica esterna (BASSA).** Migrazione: i `clear` fatti prima di questo codice non hanno una riga in
   `storia_azzerata`; una firma già notificata il cui blocco è stato azzerato prima dell'aggiornamento può
   avere un esito riscritto come «interruzione» (mai riesecuzione). Vedi decisione 10 in §0.
+- **V-2 bot su dc7ac79f (BASSA).** I test T78ab e T78ac mettono il tag di esito in una posizione che il kernel
+  non usa; il comportamento è sicuro, ma i test non coprono il caso reale. Vedi §4quater.
 - **R-864-7**: esito della scheda non visibile in dashboard.
 - **R-854-2**: il log del server non ruota ancora (riavvio a un minuto già fatto).
 - **Non verificato sul Mac**: flock su APFS, launchd con `ThrottleInterval` 60, `tailscale serve off` vero,
