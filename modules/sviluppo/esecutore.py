@@ -172,9 +172,9 @@ def prese_bloccate(issues: Any, commenti_per_issue: Dict[int, Any], login_gas: s
     nessun ESITO dopo: la sessione è morta o si è fermata. La sessione scrive su ognuna un
     ESITO «ferma», così Gas avvisa l'operatore invece di lasciarla bloccata in silenzio.
     Mai eccezioni."""
-    try:
-        bloccate = []
-        for i in issues or []:
+    bloccate: List[int] = []
+    for i in (issues if isinstance(issues, list) else []):
+        try:  # ve #419 V-2: una issue con dati strani non azzera la lista delle altre
             if not isinstance(i, dict) or isinstance(i.get("number"), bool) \
                     or not isinstance(i.get("number"), int) or i.get("state") != "open":
                 continue
@@ -188,16 +188,18 @@ def prese_bloccate(issues: Any, commenti_per_issue: Dict[int, Any], login_gas: s
                      and e_presa(c.get("body"))]
             if not prese:
                 continue
-            ultima = prese[-1]
+            # ve #419 V-4: conta il PRESA scritto per PRIMO (quello che va avanti, prompt 2b): un
+            # secondo PRESA non sposta in avanti l'avviso se la prima sessione muore
+            ultima = prese[0]
             dopo = ordinati[ordinati.index(ultima) + 1:]
             if any(_login(c) == login_esecutore.lower()  # solo un ESITO dell'esecutore sblocca
                    and esiti.leggi_esito(c.get("body")) is not None for c in dopo):
                 continue
             if adesso - _data(ultima["created_at"]) >= timedelta(hours=PRESA_ORE):
                 bloccate.append(i["number"])
-        return bloccate
-    except Exception:  # §9
-        return []
+        except Exception:  # §9
+            continue
+    return bloccate
 
 
 # ---------------------------------------------------------------- 3. se mergiare
