@@ -1,15 +1,16 @@
 # HANDOFF — Dossier di fine sessione
 
-**Sessione:** 2026-11-29 — Mani alla voce: annullo a voce con conferma e titolo nella risposta al merge (ramo `claude/mani-voce-conferma`, sopra la #415 non mergiata: ne contiene i commit)
+**Sessione:** 2026-11-29 — Mani alla voce F5 in versione fantasma (ramo `claude/mani-voce-f5`, sopra la #416 e la #415, non mergiate: ne contiene i commit)
 
 ---
 
 ## §0 DECISIONI UMANE RICHIESTE
 
-1. Regola della notte del 29/11 (M1): NIENTE merge da parte dell'agente; domattina l'operatore legge e dà l'ok.
-2. Merge, in ordine: #415 (F4: bot APPROVATO CON RISERVE, solo note basse), poi la PR di questo ramo (revisore #894-MV → #895-MV APPROVATO).
-3. Decisioni del 29/11 delegate a M1 e messe in codice qui: annullo a voce CON conferma; «mergia N» dai vocali Telegram tenuto, col titolo della richiesta nella risposta (quello della PR non si legge col token delle sole issue); merge a voce dal Mac NO.
-4. Sul Mac, dopo i merge: `GAS_RICHIESTE_AUTORI` nel `.env`, riavvio del bot Telegram e del server voce.
+1. Regola della notte del 29/11 (M1): niente merge da parte dell'agente e niente attivazione; domattina l'operatore legge e dà l'ok.
+2. Merge, in ordine: #415 (F4), #416 (conferma dell'annullo a voce), poi la PR di questo ramo (F5 fantasma). Revisore: #897-MV e #898-MV APPROVATO.
+3. **Prerequisito di F5 (R-896MV-2):** Gas sul Mac e l'esecutore cloud devono scrivere su GitHub con due login DIVERSI. Con lo stesso login il codice non mergia mai. Serve un account o una GitHub App separata: decisione dell'operatore.
+4. Attivazione di F5: passi esatti nel piano §7 (add_repo del repo delle richieste, ambiente con `GAS_RICHIESTE_REPO`/`GAS_LOGIN`/`GAS_LOGIN_ESECUTORE`, prova a mano con `fire_trigger`, poi create_trigger `CRON_TZ=Europe/Rome 17 8-21 * * *`). Li esegue M1 solo dopo l'ok.
+5. Sul Mac, dopo i merge: `GAS_RICHIESTE_AUTORI` nel `.env` (anche il login dell'esecutore), poi riavvio del bot Telegram e del server voce.
 
 ---
 
@@ -20,25 +21,32 @@
 - **F3b — esiti a voce e annullo a voce**: `FATTA` — 28947ffc; revisore #884-MV → #885-MV APPROVATO.
 - **F4 — «mergia N» / «no N»**: `FATTA` — 2863bf4c; revisore #888-MV → #889-MV APPROVATO CON RISERVE (chiude R-883MV-1).
 - **Conferma dell'annullo a voce + titolo nel merge (decisioni del 29/11)**: `FATTA` — baf4b0a6; revisore #894-MV → #895-MV APPROVATO.
-- **F5 — esecutore nel cloud**: `DEFERITA — prossima fetta, in versione fantasma (niente trigger)`.
+- **F5 — esecutore nel cloud, versione fantasma**: `FATTA` — dc93f942; revisore #896-MV → #897-MV APPROVATO. NON attivo (nessun trigger, add_repo o credenziale).
+- **Correzione del bot #416 V-1** (turno «mergia N» che fa cadere la conferma sul Mac): `FATTA` — ad289dcf; revisore #898-MV APPROVATO.
+- **Note basse vecchie** (R-881MV-1, «no N» senza domanda, domande scadute nello stato): `DEFERITA — fetta successiva`.
 
 ---
 
 ## §2 GIT DIFF --STAT (sessione)
 
 ```
- .claude/agents/memoria_revisore.md |  14 ++
+ .claude/agents/memoria_revisore.md |  18 ++
+ .claude/esecutore_richieste.md     |  51 ++++
+ .github/workflows/ci.yml           |   8 +
  .gitignore                         |   2 +
  gas.py                             |   4 +
- modules/sviluppo/cassetta.py       | 284 +++++++++++++++++++++-
+ modules/sviluppo/cassetta.py       | 286 +++++++++++++++++++++-
+ modules/sviluppo/esecutore.py      | 348 ++++++++++++++++++++++++++
+ modules/sviluppo/esiti.py          |  22 +-
  modules/telegram/bot.py            |  71 +++++-
- modules/voice/server.py            |  52 ++++-
- reports/diff_sessione.md           |  10 +-
+ modules/voice/server.py            |  60 ++++-
+ reports/diff_sessione.md           |  23 +-
  reports/handoff.md                 | n/d
- reports/mani_voce_piano.md         |   4 +-
+ reports/mani_voce_piano.md         |  50 +++-
  reports/stato_progetto.md          |   4 +-
- reports/ultimo_report.md           |  33 +--
- tests/test_unit_cassetta.py        | 466 ++++++++++++++++++++++++++++++++++++-
+ reports/ultimo_report.md           |  29 +--
+ tests/test_unit_cassetta.py        | 488 ++++++++++++++++++++++++++++++++++++-
+ tests/test_unit_esecutore.py       | 327 +++++++++++++++++++++++++
 ```
 
 NB: dal merge di main (c00eb3e8) §2 e §3 sono calcolati da `origin/main`: i file e i commit di #411, #412 e #414 sono già su main. Regola «n/d» — il conteggio di `reports/handoff.md` non è misurabile mentre lo si scrive; tolta la riga di totale.
@@ -46,6 +54,13 @@ NB: dal merge di main (c00eb3e8) §2 e §3 sono calcolati da `origin/main`: i fi
 ## §3 GIT LOG --ONELINE (sessione)
 
 ```
+038cd7ca docs(fine-task): report — F5 fantasma e correzione del bot #416
+ad289dcf fix(voce): sul Mac anche il turno «mergia N» fa cadere la domanda di annullo in attesa (bot #416 V-1)
+af9d63b9 chore(revisore): memoria review #898 — APPROVATO
+dc93f942 feat(sviluppo): mani alla voce F5 in versione fantasma — regole deterministiche dell'esecutore, prompt fisso, ESITO mergiata con SHA (niente trigger)
+f02be9bc chore(revisore): memoria review #897 — APPROVATO
+38a5e231 chore(revisore): memoria review #896 — APPROVATO CON RISERVE
+1f0d8538 docs(fine-task): report e handoff — annullo a voce con conferma (decisioni del 29/11)
 baf4b0a6 feat(voce): annullo a voce con conferma («sì» nel turno dopo, entro 60 s, stesso mittente); titolo della richiesta nella risposta al merge (decisioni del 29/11)
 36bc6d48 chore(revisore): memoria review #895 — APPROVATO
 ec6bf272 chore(revisore): memoria review #894 — APPROVATO CON RISERVE
@@ -77,6 +92,8 @@ I verdetti delle PR #411, #412 e #414 (#873-MV … #887-MV) sono nei loro handof
 - 005f87c6 (dopo il bot sulla #415 su 4991d780, BOCCIATO per V-1): #891-MV.
 - a9af5afa (dopo il bot sulla #415 su 99b50bc9): #892-MV e #893-MV (secondo giro sullo stesso diff staged).
 - baf4b0a6 (conferma dell'annullo a voce, ramo `claude/mani-voce-conferma`): #894-MV e #895-MV (secondo giro sullo stesso diff staged).
+- dc93f942 (F5 fantasma, ramo `claude/mani-voce-f5`): #896-MV e #897-MV (secondo giro sullo stesso diff staged).
+- ad289dcf (bot #416 V-1): #898-MV.
 
 ## VERDETTO: APPROVATO CON RISERVE
 
@@ -299,10 +316,121 @@ Review #895-MV, secondo giro sullo stesso diff staged (`claude/mani-voce-conferm
 - Ho aggiunto la riga #895-MV in /home/user/Gas/.claude/agents/memoria_revisore.md.
 - Commit `36bc6d48` («chore(revisore): memoria review #895 — APPROVATO»), verificato con `git log`.
 
+## VERDETTO: APPROVATO CON RISERVE
+
+Review #896-MV. Ho esaminato il diff staged (`git diff --cached`) sul ramo claude/mani-voce-f5: 6 file, +703/−3. Ho letto prima CLAUDE.md (sez. 5), lo stato di mani-voce in reports/stato_progetto.md e la memoria del revisore.
+
+**Elementi del diff esaminati**
+- `modules/sviluppo/esecutore.py:164-197` — `decidi_merge` prende l'ultimo ESITO scritto dal login dell'esecutore e chiede che proponga il merge (`propone_merge`, che vale solo per «pronta»). Poi raccoglie i COMANDO successivi del solo login di Gas (riga 189). Ne serve almeno uno, e tutti devono essere `("MERGIA", pr)` (riga 194).
+  - Rischio esaminato: merge senza un MERGIA di Gas dopo l'ultimo ESITO, oppure merge doppio.
+  - Esito: ok. Un NO o comandi discordanti bloccano. I COMANDO di altri login vengono scartati. L'ESITO «mergiata» diventa l'ultimo e chiude la domanda. Una PR già mergiata non passa i controlli.
+- `modules/sviluppo/esecutore.py:209` — richiede `mergeable is True` e `mergeable_state == "clean"`. `mergeable` null, draft, blocked e unstable fermano tutti.
+  - Rischio esaminato: stato di mergiabilità ambiguo.
+  - Esito: ok. Il ruleset `main-lock` resta la barriera vera per un check `verifica-bot` falso pubblicato da un'altra app: «clean» richiede i check obbligatori dell'app giusta.
+- `modules/sviluppo/esecutore.py:220` — legge solo i check del head. Con nomi doppi servono tutti success. `conclusion` null (check in corso) ferma.
+  - Rischio esaminato: check doppi, rilanciati o di un altro SHA.
+  - Esito: ok. L'endpoint dei check per commit dà di default solo l'ultimo run per nome, quindi un check rilanciato non lascia il vecchio fallito.
+- `modules/sviluppo/esecutore.py:216` — «nessun commit dopo l'ESITO» confronta la data del committer con l'ora dell'ESITO.
+  - Rischio esaminato: la PR mergiata non è quella approvata.
+  - Esito: **riserva R-896MV-1**, sotto.
+- `modules/sviluppo/esecutore.py:282` e `modules/sviluppo/esecutore.py:107` — il tetto conta i PRESA di tutto il repo con `since` = adesso − 24 h (`since` filtra su updated_at, che è sempre ≥ created_at) e li conta per giorno di Roma.
+  - Rischio esaminato: un PRESA del giorno che resta fuori dalla finestra di lettura.
+  - Esito: ok. Dentro la finestra 8-22 la mezzanotte di Roma è al massimo 23 ore indietro, anche col cambio d'ora. Più di 10 pagine danno «niente lavoro».
+- `.claude/esecutore_richieste.md:16` e `.claude/esecutore_richieste.md:21` — il testo della issue è trattato come richiesta da valutare, non come ordine. Sono esclusi credenziali, gate, macchina del bot, CLAUDE.md e il prompt stesso. È vietato scrivere COMANDO. Il merge si fa con `sha=` fissato.
+  - Rischio esaminato: margini dell'esecutore.
+  - Esito: ok, a parte R-896MV-2 e le note sotto.
+- `modules/sviluppo/esiti.py:35` e `modules/sviluppo/cassetta.py:546` — nuovo valore «mergiata», con frase scritta e frase a voce.
+  - Rischio esaminato: che «mergiata» faccia nascere una domanda di merge.
+  - Esito: ok. `propone_merge` richiede ancora «pronta».
+- `.github/workflows/ci.yml:223` — nuovo step con `if: always()` e `pipefail`, come gli altri.
+  - Esito: ok.
+
+Test: 297 passati (esecutore, esiti, cassetta). Nel diff nessun carattere Cf e nessuna parola di gravità maiuscola.
+
+**Riserve**
+- **R-896MV-1 BASSA** — la data del committer la sceglie chi committa (`modules/sviluppo/esecutore.py:216`). Un force-push a uno SHA più vecchio, con CI verde, passa il controllo, e si mergerebbe un contenuto diverso da quello per cui l'operatore ha detto MERGIA. Soluzione: scrivere lo SHA del head nell'ESITO e confrontarlo col head vivo. Da fare prima dell'attivazione.
+- **R-896MV-2 BASSA** — se `GAS_LOGIN` e `GAS_LOGIN_ESECUTORE` sono uguali, un COMANDO scritto per errore dall'esecutore autorizza il merge (`modules/sviluppo/esecutore.py:189`). Oggi lo ferma solo il prompt. Soluzione: rifiutare in codice i login uguali, oppure scrivere «due login diversi» come prerequisito nel piano §7.
+
+**Note cosmetiche**
+- `main` non ha un try. Un head null alla riga 315, o un numero di issue oltre PR_MAX in `scrivi_presa`, finiscono con un traceback invece del JSON (comunque non mergia).
+- La base della PR (main) non viene controllata.
+- Al passo 2b il prompt non ricontrolla un PRESA doppio scritto da due sessioni contemporanee.
+- Se la scrittura dell'ESITO «mergiata» fallisce dopo un merge riuscito, la issue resta aperta in `non_ora` per sempre e l'operatore non viene avvisato.
+- In `comando_merge` manca il controllo che il numero della issue non sia un bool.
+
+**Rischio escluso**
+- Non ho verificato il comportamento reale di GitHub: il filtro `since` su `issues/comments`, il default `filter=latest` dei check-runs, i valori di `mergeable_state` sul ruleset `main-lock`. Sono stati verificati solo contro la documentazione e i test con gh finto, perché in versione fantasma non c'è un repo delle richieste da interrogare.
+- Non ho letto la modifica non staged di reports/mani_voce_piano.md (§7), perché è fuori dal diff sotto review.
+
+**Memoria**
+- Ho aggiunto la riga #896-MV e una lezione (la data di un commit non prova l'ordine degli eventi; serve lo SHA) in /home/user/Gas/.claude/agents/memoria_revisore.md.
+- Commit della memoria verificato col git log: 38a5e231 «chore(revisore): memoria review #896 — APPROVATO CON RISERVE».
+- Il diff staged del motore è rimasto intatto.
+
+## VERDETTO: APPROVATO
+
+Review #897-MV, secondo giro sul diff staged del ramo claude/mani-voce-f5 (8 file, +769/−9). Le due riserve della #896-MV sono chiuse. Resta una sola nota cosmetica.
+
+**Elementi del diff esaminati**
+- `modules/sviluppo/esiti.py:55` e `modules/sviluppo/esiti.py:163` — lo SHA nell'ESITO: 40 cifre esadecimali minuscole, una sola chiave per commento. `scrivi_esito` dà ValueError se lo SHA non va bene.
+  - Rischio esaminato: SHA falso o fuori formato.
+  - Esito: ok.
+  - Lo SHA, già validato, finisce nel percorso dei check-runs: nessuna iniezione possibile nell'URL.
+  - Gli ESITO senza SHA si leggono ancora, quindi cassetta non si rompe.
+- `modules/sviluppo/esecutore.py:190` e `modules/sviluppo/esecutore.py:223` — un ESITO senza SHA non autorizza il merge. Il head vivo deve essere uguale allo SHA dell'ESITO, la base deve essere main (`modules/sviluppo/esecutore.py:220`) e i check si leggono su quello SHA.
+  - Rischio esaminato: R-896MV-1 (force-push a un commit più vecchio, commit arrivati dopo l'ESITO).
+  - Esito: ok, R-896MV-1 chiusa.
+  - Nel prompt il merge si fa con `sha=` fissato, quindi un push arrivato dopo i controlli viene rifiutato da GitHub.
+- `modules/sviluppo/esecutore.py:175` — con login di Gas e login dell'esecutore uguali (anche con maiuscole diverse) il merge è sempre negato.
+  - Rischio esaminato: R-896MV-2.
+  - Esito: ok, chiusa.
+  - Nota: se i login sono uguali, `scegli` lavora comunque ma il merge non parte mai. È una scelta fail-closed coerente con il prerequisito scritto nel piano §7.
+- `modules/sviluppo/esecutore.py:340` — `main` ha un try e risponde con un JSON di diniego (`da_mergiare` vuoto). Il numero della issue non può essere un bool.
+  - Esito: ok.
+- `.claude/esecutore_richieste.md:39` — al passo 2b, se c'è un secondo PRESA, la sessione si ferma.
+  - Esito: ok.
+- `modules/voice/server.py:1197` — «mergia N» al microfono del Mac viene rifiutato prima del controllo su root None (nota V-2 del bot #415).
+  - Esito: ok. Il test nuovo in `tests/test_unit_cassetta.py` copre sia il rifiuto del merge sia l'annullo che resta None senza root.
+
+Test rilanciati da me: esecutore, esiti, cassetta e telegram_voce, 377 passed. Nel diff nessun carattere Cf e nessuna parola di gravità maiuscola.
+
+**Nota cosmetica**
+- Se l'operatore manda MERGIA su un ESITO «pronta» senza SHA, `comando_merge` lo salta in silenzio: non finisce in `non_ora`. L'operatore non sa perché il merge non parte. Il prompt impone lo SHA, quindi è un caso residuo.
+
+**Rischio escluso**
+- Non ho verificato su GitHub vero il rifiuto del merge con `sha=` diverso dal head, né il filtro `latest` dei check-runs. In versione fantasma non c'è un repo delle richieste: li ho controllati solo sulla documentazione e sui test con gh finto.
+- Non ho riletto il piano §7: è fuori dal diff staged.
+
+**Memoria**
+- Ho aggiunto la riga #897-MV in /home/user/Gas/.claude/agents/memoria_revisore.md (nessuna lezione nuova oltre la cosmetica).
+- Il commit della memoria, f02be9bc «chore(revisore): memoria review #897 — APPROVATO», compare nel git log.
+- Il diff staged del motore è rimasto intatto.
+
+## VERDETTO: APPROVATO
+
+Review #898-MV: diff staged sul ramo claude/mani-voce-f5, 2 file, +18/−2. La correzione chiude la nota V-1 del bot sulla #416: sul Mac un «sì» detto dopo un «mergia N» non conferma più un annullo in attesa.
+
+**Elementi del diff esaminati**
+- `modules/voice/server.py:1201`: nel ramo «mergia N», `CONFERME.togli("mac")` toglie la domanda di annullo prima di dare `RISPOSTA_SOLO_TELEGRAM`. Rischio esaminato: un «sì» nel turno dopo conferma ancora l'annullo. Esito: ok. La chiamata sta dentro il try, quindi un errore non fa crashare. `togli` con mittente None sul canale «mac» tira via la voce in ogni caso.
+- `modules/voice/server.py:1226`: nel seguito, con root None, la domanda in attesa viene consumata e la funzione restituisce None. Rischio esaminato: una domanda che sopravvive al turno quando root manca. Esito: ok. Senza domanda in attesa il comportamento resta quello di prima, e nel seguito non si apre mai un annullo nuovo.
+- `tests/test_unit_cassetta.py:1293`: il test nuovo fa annulla, poi mergia, poi «sì» sia al microfono sia nel seguito, e controlla che la issue 7 resti aperta. Esito: ok, copre il caso segnalato dal bot.
+- Contesto, `modules/sviluppo/cassetta.py:638`: `togli` fa il pop sotto lock, quindi la doppia chiamata è idempotente. Esito: ok.
+
+Test rilanciati da me: cassetta + telegram_voce, 221 passed. 0 caratteri Cf nel diff.
+
+**Rischio escluso**
+- Non ho verificato sul Mac vero il flusso audio reale, cioè la sequenza di turni del server voce con la parola di attivazione: non si riproduce in dev.
+- Non ho riletto il percorso Telegram. Lì l'ordine (conferma_annullo prima di rispondi_merge) è dichiarato dal coordinatore e non è toccato da questo diff.
+
+**Memoria**
+- Ho aggiunto la riga #898-MV in /home/user/Gas/.claude/agents/memoria_revisore.md: conferma la lezione del 29/11 sui ritorni anticipati, nessuna lezione nuova.
+- Il commit della memoria è af9d63b9 («chore(revisore): memoria review #898 — APPROVATO»), controllato col git log.
+- Il diff staged del motore è rimasto intatto.
+
 ## §5 DELTA TEST DEL MOTORE
 
 - `tests/test_unit_esiti.py`: 63 → 101 test (PR #411 e F3; verifica esterna #414 V-1: prima avevo scritto 103).
-- `tests/test_unit_cassetta.py`: nuovo, 71 (6fce9e43) → 80 (9f4650d6) → 95 (28947ffc) → 105 (0338ed09) → 121 (2863bf4c) → 125 (c247aba7) → 128 (005f87c6) → 132 (a9af5afa) → 147 (baf4b0a6); cassetta + telegram_voce su baf4b0a6: `219 passed`; cassetta + telegram_voce su 005f87c6: `202 passed`; `tests/test_unit_notte.py`: `238 passed`; voice_server + esiti + richieste su c247aba7: `375 passed`.
+- `tests/test_unit_cassetta.py`: nuovo, 71 (6fce9e43) → 80 (9f4650d6) → 95 (28947ffc) → 105 (0338ed09) → 121 (2863bf4c) → 125 (c247aba7) → 128 (005f87c6) → 132 (a9af5afa) → 147 (baf4b0a6) → 149 (ad289dcf); `tests/test_unit_esecutore.py` nuovo: 57; esecutore + esiti + cassetta + telegram_voce su dc93f942: `377 passed` (revisore); voice_server + notte + esiti + richieste su 1f0d8538: `613 passed`; cassetta + telegram_voce su baf4b0a6: `219 passed`; cassetta + telegram_voce su 005f87c6: `202 passed`; `tests/test_unit_notte.py`: `238 passed`; voice_server + esiti + richieste su c247aba7: `375 passed`.
 - voice_server + telegram_voce + cassetta + esiti + richieste sul commit 28947ffc: `544 passed in 293.19s`.
 - `tests/test_unit_kernel.py` (script): `=== RIEPILOGO: 1210 PASS, 0 FAIL ===` su 28947ffc e su 005f87c6.
 - Su 2863bf4c (F4): voice_server + telegram_voce + cassetta + esiti + richieste `566 passed in 301.01s`; kernel `=== RIEPILOGO: 1210 PASS, 0 FAIL ===`.
@@ -310,7 +438,9 @@ Review #895-MV, secondo giro sullo stesso diff staged (`claude/mani-voce-conferm
 ## §6 STATO CI
 
 - 34430330 (#415): unit-suite, handoff-check success, verifica-bot neutral (APPROVATO CON RISERVE). c00eb3e8 e 5284e098 (merge di main e handoff): run della #415.
-- baf4b0a6 e il commit di fine-task (ramo nuovo): run non ancora disponibile alla scrittura.
+- 1f0d8538 (#416): handoff-check e verifica-bot success (APPROVATO CON RISERVE, solo note basse); unit-suite in corso alla scrittura.
+- 5284e098 (#415): unit-suite, handoff-check, verifica-bot success; mergeable clean.
+- Ramo `claude/mani-voce-f5`: run non ancora disponibile alla scrittura (la PR tocca ci.yml: il bot darà neutral).
 
 - Commit della PR #411 (fino a 5af3680e): sul head 5af3680e unit-suite, handoff-check e verifica-bot success.
 - Commit della PR #412 (fino a 179cde04): sul head 179cde04 unit-suite e handoff-check success, verifica-bot neutral (la PR tocca ci.yml).
@@ -323,6 +453,13 @@ Review #895-MV, secondo giro sullo stesso diff staged (`claude/mani-voce-conferm
 - b0c87fed, 08356205, a9af5afa e il commit di fine-task: run non ancora disponibile alla scrittura dell'handoff (`gh run list` non è disponibile qui; si legge con `gh api`).
 
 ## §7 RISERVE APERTE
+
+- R-896MV-1 e R-896MV-2 CHIUSE in dc93f942 (SHA nell'ESITO; login uguali = niente merge, prerequisito nel piano §7).
+- Cosmetica #897-MV: un MERGIA su un ESITO senza SHA viene saltato in silenzio da `comando_merge` (il prompt impone lo SHA).
+- Cosmetiche #896-MV ancora aperte: se l'ESITO «mergiata» non si scrive dopo un merge riuscito la issue resta aperta e l'operatore non viene avvisato.
+- Bot #416 su 1f0d8538: V-1 CHIUSA in ad289dcf; V-2/V-3 cosmetiche sui report (aggiornati qui).
+- Verifica esterna #416: V-2 BASSA (sul Mac il «sì» non riconosce chi parla, e anche il testo scritto del client chiede conferma: dichiarato nel piano §6); V-3 BASSA (la #416 va mergiata dopo la #415).
+- Bot #415 su 5284e098: V-1 e V-3 cosmetiche sull'handoff della #415; V-2 CHIUSA in dc93f942.
 
 - Cosmetiche #894/#895-MV: i turni che escono prima del controllo non fanno cadere la domanda di conferma; il test del gruppo prova solo il caso negativo; sul Mac un «sì» detto nella stanza entro 60 s conferma (rischio accettato, nel piano §6).
 - R-894MV-1 CHIUSA in baf4b0a6 (la conferma vale solo dallo stesso mittente).

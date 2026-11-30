@@ -1193,13 +1193,16 @@ class VoiceHandler(BaseHTTPRequestHandler):
         """F3b: il testo da dire se il parlato è «annulla richiesta N», altrimenti None.
         Fail-safe §9: un errore dà None e il turno parte normale."""
         try:
+            from modules.sviluppo import cassetta
+            if cassetta.e_comando_merge(prompt):
+                # F4: il merge a voce dal Mac NO (audio della stanza): solo su Telegram. Bot #415
+                # V-2 su 5284e098: prima del controllo su root, così vale anche senza root.
+                # Bot #416 V-1: anche questo turno fa cadere una domanda di annullo in attesa
+                cassetta.CONFERME.togli("mac")
+                return cassetta.RISPOSTA_SOLO_TELEGRAM
             root = getattr(self.kernel, "root", None)
             if root is None:
                 return None
-            from modules.sviluppo import cassetta
-            if cassetta.e_comando_merge(prompt):
-                # F4: il merge a voce dal Mac NO (audio della stanza): solo su Telegram
-                return cassetta.RISPOSTA_SOLO_TELEGRAM
             # decisione del 29/11: l'annullo a voce chiede conferma; il «sì» vale solo nel
             # turno successivo (ogni turno consuma la domanda in attesa)
             confermato = cassetta.conferma_annullo(prompt, root, "mac")
@@ -1217,7 +1220,10 @@ class VoiceHandler(BaseHTTPRequestHandler):
         try:
             root = getattr(self.kernel, "root", None)
             from modules.sviluppo import cassetta
-            if root is None or not cassetta.CONFERME.in_attesa("mac"):
+            if not cassetta.CONFERME.in_attesa("mac"):
+                return None
+            if root is None:
+                cassetta.CONFERME.togli("mac")  # il turno la consuma comunque
                 return None
             return cassetta.conferma_annullo(togli_parola_in_testa(prompt), root, "mac")
         except Exception as exc:

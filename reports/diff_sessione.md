@@ -1,16 +1,13 @@
-# Diff della sessione — 2026-11-29 — Mani alla voce: annullo a voce con conferma
+# Diff della sessione — 2026-11-29 — Mani alla voce: #415 tenuta verde, conferma dell'annullo a voce, F5 fantasma
 
-> Si riscrive a ogni sessione; la storia completa sta in git. Il ramo contiene anche i commit delle PR #411 (F2-bis), #412 (F3) e #414 (F3b), non ancora su main.
+Rami (impilati, nessuno mergiato stanotte): `claude/mani-voce-f4` (PR #415) → `claude/mani-voce-conferma` (PR #416) → `claude/mani-voce-f5`. #411, #412 e #414 sono su main dal 29/11.
 
-- `modules/sviluppo/cassetta.py` — (F3) avviso, annullo, esiti dalle issue; (F3b) frase corta a voce, esiti da dire, letti a voce in un file a parte, annullo a voce, sospesi scartati tolti.
-- `modules/sviluppo/cassetta.py` (F4) — «mergia N» / «no N», file dei comandi, PR della domanda ricordata solo dopo l'avviso.
-- `gas.py` (F4) — regola nel prompt: il modello non dice mai di aver annullato o mergiato.
-- `modules/voice/server.py` — (F3b) esiti detti al primo turno a voce, segnati dopo la consegna; «annulla richiesta N» dopo la parola di attivazione.
-- `modules/telegram/bot.py` — (F3) «annulla richiesta N» e controllo periodico; (F3b) anche dai vocali.
-- `modules/sviluppo/esiti.py`, `modules/sviluppo/richieste.py`, `gas.py` — (#411, F3).
-- `.gitignore` — file di stato degli esiti e dei letti a voce.
-- `.github/workflows/ci.yml` — (F3) passo «Run cassetta suite».
-- `tests/test_unit_cassetta.py` (121), `tests/test_unit_esiti.py`, `tests/test_unit_kernel.py` — test.
-- `reports/mani_voce_piano.md` — decisioni, F3, F3b.
-- `.claude/agents/memoria_revisore.md` — righe #873-MV … #889-MV.
-- `reports/stato_progetto.md`, `reports/ultimo_report.md`, `reports/handoff.md`, `reports/diff_sessione.md` — report.
+- `modules/sviluppo/cassetta.py`: annullo a voce con conferma (`Conferme`, `annulla_a_voce`, `conferma_annullo`, stesso mittente, 60 secondi); titolo nella risposta al merge; frase a voce «è mergiata».
+- `modules/sviluppo/esiti.py`: `ESITO: mergiata`, chiave `SHA:` (R-896MV-1).
+- `modules/sviluppo/esecutore.py` (nuovo): regole deterministiche dell'esecutore F5, riga di comando `scegli|merge`.
+- `.claude/esecutore_richieste.md` (nuovo): prompt fisso dell'esecutore.
+- `modules/telegram/bot.py`: conferma dell'annullo dai vocali, «sì» scritto dopo, domanda che cade sui messaggi non fidati.
+- `modules/voice/server.py`: conferma sul Mac, anche nel seguito prima del filtro dei frammenti; il turno «mergia N» fa cadere la domanda (bot #416 V-1); merge rifiutato anche senza root (bot #415 V-2).
+- `tests/test_unit_cassetta.py`, `tests/test_unit_esecutore.py` (nuovo); `.github/workflows/ci.yml`: step della suite dell'esecutore.
+- `reports/mani_voce_piano.md`: §6 decisioni del 29/11, §7 F5 fantasma e passi di attivazione.
+- `.claude/agents/memoria_revisore.md`: righe #894-MV … #898-MV.
