@@ -48,9 +48,14 @@ Variabili d'ambiente (lette anche da .env nella root di Gas):
                              modello pronto, oppure il nome di un modello addestrato da noi
                              in .gas_voce/modelli/<nome>.onnx (es. ehi_jarvis_it). Il nome si
                              pulisce (minuscole, spazi → _); un nome che non è né un modello
-                             pronto né semplice ([a-z0-9_]), o un file che manca, ripiega su
-                             hey_jarvis con un avviso nel log
+                             pronto né semplice ([a-z0-9_]), un file che manca o un modello
+                             che openWakeWord non carica, ripiega su hey_jarvis con un avviso
+                             nel log (col ripiego la verifica della voce è quella di hey_jarvis)
     GAS_ASCOLTO_SOGLIA     — soglia della parola di attivazione, 0-1 (default 0.7)
+    GAS_ASCOLTO_SOGLIA_PER — modello per cui è scelta GAS_ASCOLTO_SOGLIA (la scrive
+                             installa.sh accanto alla soglia 0.5 di ehi_jarvis_it): con un
+                             altro modello in uso, ripiego compreso, vale la soglia predefinita.
+                             Senza, GAS_ASCOLTO_SOGLIA vale per qualunque modello
     GAS_ASCOLTO_BLOCCHI_PAROLA — blocchi da 80 ms di fila sopra soglia per la parola, 1-5 (default 1)
     GAS_ASCOLTO_VOCE_RMS   — energia sopra cui c'è voce (default 200, campioni int16)
     GAS_ASCOLTO_SILENZIO   — secondi di silenzio che chiudono la richiesta (default 0.8)
@@ -65,7 +70,7 @@ Variabili d'ambiente (lette anche da .env nella root di Gas):
     GAS_ASCOLTO_VERIFICA   — 0 = niente verifica della voce anche se è stata addestrata
                              (default 1: attiva se c'è .gas_voce/verifica/<modello>_verifier.pkl)
     GAS_ASCOLTO_SOGLIA_VERIFICA — con la verifica attiva, soglia della parola al posto di
-                             GAS_ASCOLTO_SOGLIA, 0-1 (default 0.5)
+                             GAS_ASCOLTO_SOGLIA, 0-1 (default 0.6)
     GAS_ASCOLTO_SOGLIA_BASE — punteggio del modello della parola da cui il blocco passa
                              alla verifica, 0.05-0.9 (default 0.25)
     GAS_ASCOLTO_FASI       — modelli della parola sfalsati sulla griglia da 80 ms, 1-4
@@ -1517,8 +1522,23 @@ def descrivi_modello(modello: str, usato: str) -> str:
     if usato == modello:
         return modello
     if usato == MODELLO_DI_RISERVA:
-        return "%s (chiesto «%s», non disponibile: ripiego)" % (usato, modello)
+        # R-ve407-3 / V-1 bot su f8f1f66b: il nome chiesto viene dal .env e può avere
+        # caratteri di controllo: %r e 60 caratteri, come l'avviso di ripiego
+        return "%s (chiesto %r, non disponibile: ripiego)" % (usato, modello[:60])
     return "%s (dal file %s)" % (modello, Path(usato).name)
+
+
+def nome_pulito(valore: str) -> str:
+    """R-864-1: il nome di un modello come lo scrive l'operatore nel .env («Hey Jarvis»)
+    pulito come lo cerca openWakeWord (hey_jarvis): minuscole, spazi → «_»."""
+    return re.sub(r"\s+", "_", (valore or "").strip().lower())
+
+
+def nome_in_uso(modello: str, usato: str) -> str:
+    """Il nome del modello davvero in uso, dato il risultato di modello_della_parola: col
+    ripiego è hey_jarvis, altrimenti il nome chiesto. Su questo nome si cercano la verifica
+    della voce e la marca della soglia (V-1 bot su f66ab867, R-405-1)."""
+    return MODELLO_DI_RISERVA if usato == MODELLO_DI_RISERVA else modello
 
 
 def verifica_della_voce(modello: str, radice: Optional[Path] = None) -> Verifica:
@@ -1626,11 +1646,44 @@ def rilevatore_con_verifica(modello: str, verifica: Verifica, fasi: int = 1
     return rilevatore_openwakeword(modello, **extra)
 
 
-def _regolazioni(verifica: Optional[Verifica] = None) -> Dict[str, Any]:
+def soglia_della_parola(modello: str = MODELLO_DI_RISERVA) -> float:
+    """GAS_ASCOLTO_SOGLIA nei limiti per il modello in uso `modello`, o la predefinita.
+    R-405-1 / V-1 bot su 05df3ae7: installa.sh scrive la soglia 0.5 del modello italiano con
+    accanto GAS_ASCOLTO_SOGLIA_PER=ehi_jarvis_it; quella soglia vale solo con quel modello in
+    uso. Col ripiego su hey_jarvis, o tornando a hey_jarvis a mano, vale la predefinita 0,7
+    (hey_jarvis a 0,5 fa più falsi: parlato 33,9 → 37,9 all'ora, TV 54 → 62). Una soglia
+    senza marca è scelta a mano e vale per qualunque modello. Si usa una variabile e non un
+    commento nel .env: i commenti li toglie il caricamento del .env (gas._carica_dotenv),
+    leggerli vorrebbe dire un secondo lettore del .env, con regole sue (prima riga, shell
+    che vince, virgolette) da tenere uguali; la variabile passa dallo stesso caricamento e
+    vale anche dalla shell."""
+    per = nome_pulito(os.environ.get("GAS_ASCOLTO_SOGLIA_PER") or "")
+    scelta = (os.environ.get("GAS_ASCOLTO_SOGLIA") or "").strip()
+    if per and scelta and per != modello:
+        _avvisa_una_volta("GAS_ASCOLTO_SOGLIA=%r è per %r (GAS_ASCOLTO_SOGLIA_PER) e il "
+                          "modello in uso è %s: uso la soglia predefinita %.2f",
+                          scelta[:20], per[:60], modello, SOGLIA_PREDEFINITA)
+        return SOGLIA_PREDEFINITA
+    return _numero("GAS_ASCOLTO_SOGLIA", SOGLIA_PREDEFINITA, 0.05, 0.99)
+
+
+def _rilevatore_del_modello(modello: str
+                            ) -> Tuple[Verifica, Callable[[Blocco], float], Callable[[], None]]:
+    """Verifica della voce, fasi e rilevatore per il modello in uso `modello` (il nome
+    dato da nome_in_uso: col ripiego hey_jarvis, così vale il filtro di hey_jarvis)."""
+    verifica = verifica_della_voce(modello)
+    punteggio, azzera = rilevatore_con_verifica(modello, verifica,
+                                                fasi=fasi_predefinite(verifica))
+    return verifica, punteggio, azzera
+
+
+def _regolazioni(verifica: Optional[Verifica] = None,
+                 modello: str = MODELLO_DI_RISERVA) -> Dict[str, Any]:
     """Le regolazioni dell'ascolto lette una volta dal .env/ambiente, nei limiti. Con la
     verifica della voce attiva la soglia della parola è GAS_ASCOLTO_SOGLIA_VERIFICA (una
     probabilità del verificatore), mai sotto la soglia base; anche quella dell'interruzione
-    non scende sotto la base (sotto, il punteggio NON è verificato)."""
+    non scende sotto la base (sotto, il punteggio NON è verificato). Senza verifica vale
+    soglia_della_parola del modello in uso `modello`."""
     interruzione = soglia_interruzione()
     blocchi_interruzione = BLOCCHI_INTERRUZIONE_PREDEFINITO
     if verifica is not None and verifica.attiva:
@@ -1642,7 +1695,7 @@ def _regolazioni(verifica: Optional[Verifica] = None) -> Dict[str, Any]:
             interruzione = max(interruzione, verifica.soglia_base)
         blocchi_interruzione = BLOCCHI_INTERRUZIONE_VERIFICA
     else:
-        soglia = _numero("GAS_ASCOLTO_SOGLIA", SOGLIA_PREDEFINITA, 0.05, 0.99)
+        soglia = soglia_della_parola(modello)
     return {
         "soglia": soglia,
         "blocchi_parola": int(_numero("GAS_ASCOLTO_BLOCCHI_PAROLA",
@@ -1714,12 +1767,22 @@ def main() -> int:
         log.error("GAS_VOICE_URL: %s — l'ascolto non parte.", motivo)
         return 1
     # R-864-1: «Hey Jarvis» o «hey jarvis» nel .env valgono hey_jarvis (filtro compreso)
-    modello = re.sub(r"\s+", "_",
-                     (os.environ.get("GAS_ASCOLTO_MODELLO") or "hey_jarvis").strip().lower())
-    verifica = verifica_della_voce(modello)
-    fasi = fasi_predefinite(verifica)
+    chiesto = nome_pulito(os.environ.get("GAS_ASCOLTO_MODELLO") or "hey_jarvis")
+    usato = modello_della_parola(chiesto)
+    # V-1 bot su f66ab867: verifica della voce, fasi e soglia sul modello davvero in uso
+    modello = nome_in_uso(chiesto, usato)
     try:
-        punteggio, azzera = rilevatore_con_verifica(modello, verifica, fasi=fasi)
+        try:
+            verifica, punteggio, azzera = _rilevatore_del_modello(modello)
+        except Exception as e:
+            if modello == MODELLO_DI_RISERVA or isinstance(e, ImportError):
+                raise   # niente di meglio su cui ripiegare, o manca openWakeWord stesso
+            # R-867-1: un modello che openWakeWord non carica (modello pronto non scaricato,
+            # file rotto, versione di onnxruntime diversa) non ferma l'ascolto (§9)
+            _avvisa_una_volta("modello della parola: %r non si carica (%s): uso %s",
+                              chiesto[:60], type(e).__name__, MODELLO_DI_RISERVA)
+            usato = modello = MODELLO_DI_RISERVA
+            verifica, punteggio, azzera = _rilevatore_del_modello(modello)
     except Exception as e:
         log.error("openWakeWord non pronto (%s): installa con scripts/voce/installa.sh.",
                   type(e).__name__)
@@ -1733,10 +1796,9 @@ def main() -> int:
             conferma = Conferma(lambda: scarica_conferma(url, token))
         except Exception as e:  # §9 (R-671-5): senza conferma resta il bip
             log.warning("conferma non avviata (%s): solo bip", type(e).__name__)
-    log.info("ascolto pronto: parola «%s», server %s",
-             descrivi_modello(modello, modello_della_parola(modello)), url)
+    log.info("ascolto pronto: parola «%s», server %s", descrivi_modello(chiesto, usato), url)
     log.info("verifica della voce: %s", verifica.descrivi())
-    regolazioni = _regolazioni(verifica)
+    regolazioni = _regolazioni(verifica, modello)
     _scrivi_regolazioni(regolazioni, verifica)
     while True:
         mic = None
