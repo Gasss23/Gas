@@ -1961,3 +1961,40 @@ def test_passo_senza_invisibili_come_telegram(ch):
     from modules.telegram import avviso
     passo = sf._pulisci_passo(f"Cerca{ch}i voli{ch}")
     assert passo == "Cerca i voli" and avviso.pulisci(passo) == passo
+
+
+def test_avviso_di_fallimento_passi_prima_dell_errore(tmp_path):
+    """R-890R7-1: titolo ed errore pieni di invisibili: il taglio in coda toglie l'errore,
+    non la riga dei passi."""
+    from modules.telegram import avviso
+    ident, _ = sf.accoda(tmp_path, "\u200b" * 79 + "x")
+    k = _KernelPiano(segna=[(1, "fatto")],
+                     eventi=[{"type": "error", "content": "errore \u200b" * 40}])
+    inviati, avvisa = _avvisi()
+    assert sf.esegui(tmp_path, ident, lambda: k, avvisa) == 1
+    assert avviso.rifiuto_senza_costi(inviati[0]) is None
+    assert "non è riuscito. Passi del piano: riusciti 1 «Cerca i voli»; non segnati 2" in inviati[0]
+    # senza piano il testo resta quello di prima
+    ident2, _ = sf.accoda(tmp_path, "due")
+    inviati2, avvisa2 = _avvisi()
+    sf.esegui(tmp_path, ident2, lambda: _Kernel(eventi=[{"type": "error", "content": "giù"}]),
+              avvisa2)
+    assert inviati2 == ["Il compito in sottofondo «due» non è riuscito: giù"]
+
+
+@pytest.mark.parametrize("ch", ["\u2066", "\u00ad", "\u3164", "\ufe0f", "\U000e0041",
+                                "\u200b", "\x00", "\u2028", "\u00a0", "\u2800"])
+def test_ripiego_dei_visibili_senza_modulo_telegram(monkeypatch, ch):
+    """R-890R7-2: senza modules.telegram.bot il ripiego toglie gli stessi invisibili."""
+    import builtins
+    vero_import = builtins.__import__
+
+    def _senza_bot(nome, *a, **kw):
+        if nome == "modules.telegram.bot":
+            raise ImportError("assente")
+        return vero_import(nome, *a, **kw)
+
+    monkeypatch.setattr(builtins, "__import__", _senza_bot)
+    assert not sf._visibile(ch)
+    assert sf._visibile("a") and sf._visibile(" ") and sf._visibile("è") and sf._visibile("⚠")
+    assert sf._pulisci_passo(f"Cerca{ch}i voli") == "Cerca i voli"

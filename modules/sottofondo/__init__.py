@@ -621,9 +621,13 @@ def _visibile(ch: str) -> bool:
         from modules.telegram.bot import rendi_visibili
         return rendi_visibili(ch) == ch
     except Exception:
-        cat = unicodedata.category(ch)
-        return not (cat.startswith("C") or cat in ("Zl", "Zp") or 0xFE00 <= ord(ch) <= 0xFE0F
-                    or 0xE0100 <= ord(ch) <= 0xE01EF)
+        # R-890R7-2: ripiego prudente. isprintable() esclude controlli, formato, separatori
+        # e spazi diversi dallo spazio (C*, Z* tranne " "); in più i selettori di variante
+        # e i riempitivi che Telegram rende visibili. Nel dubbio il carattere esce.
+        o = ord(ch)
+        return ch.isprintable() and not (
+            0xFE00 <= o <= 0xFE0F or 0xE0100 <= o <= 0xE01EF
+            or o in (0x115F, 0x1160, 0x3164, 0xFFA0, 0x034F, 0x2800, 0x17B4, 0x17B5, 0xFFFC))
 
 
 def _pulisci_passo(testo: Any) -> str:
@@ -1201,8 +1205,13 @@ def _esegui(root: Path, ident: str, kernel_factory: Callable[[], Any],
         spazio = min(RISPOSTA_AVVISO_MAX, AVVISO_MAX - 20 - len(testa))
         testo = f"{testa} {_breve(risposta, max(100, spazio))}"
     else:
-        testo = _con_passi(f"Il compito in sottofondo «{titolo}»{ripreso} non è riuscito: "
-                           f"{_breve(job['errore'], 200)}", piano)
+        errore_breve = _breve(job["errore"], 200)
+        testo = (f"Il compito in sottofondo «{titolo}»{ripreso} non è riuscito: {errore_breve}"
+                 if not riga else
+                 # R-890R7-1: con un piano, la riga dei passi PRIMA dell'errore, così un
+                 # taglio in coda (_entro_il_tetto) toglie l'errore, non i passi
+                 f"Il compito in sottofondo «{titolo}»{ripreso} non è riuscito. {riga} "
+                 f"Errore: {errore_breve}")
     _avvisa(root, testo, ident, avvisa)
     return 0 if ok else 1
 
