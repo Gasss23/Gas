@@ -1,13 +1,13 @@
 # HANDOFF — Dossier di fine sessione
 
-**Sessione:** 2026-11-29 — Mani alla voce: note basse vecchie chiuse (ramo `claude/mani-voce-basse`, sopra #417, #416 e #415, non mergiate: ne contiene i commit)
+**Sessione:** 2026-11-30 — Mani alla voce: correzioni dei verificatori su #417 e #418 (ramo `claude/mani-voce-presa`, sopra #418, #417, #416, #415, non mergiate: ne contiene i commit)
 
 ---
 
 ## §0 DECISIONI UMANE RICHIESTE
 
 1. Regola della notte del 29/11 (M1): niente merge da parte dell'agente e niente attivazione; domattina l'operatore legge e dà l'ok.
-2. Merge, in ordine: #415 (F4), #416 (conferma dell'annullo a voce), #417 (F5 fantasma), poi la PR di questo ramo (note basse, revisore #900-MV APPROVATO). Revisore: #897-MV e #898-MV APPROVATO.
+2. Merge, in ordine: #415 (F4), #416 (conferma dell'annullo a voce), #417 (F5 fantasma), #418 (note basse), poi la PR di questo ramo (correzioni dei verificatori, revisore #904-MV APPROVATO; tocca il perimetro di review: il bot darà neutral). Revisore: #897-MV e #898-MV APPROVATO.
 3. **Prerequisito di F5 (R-896MV-2):** Gas sul Mac e l'esecutore cloud devono scrivere su GitHub con due login DIVERSI. Con lo stesso login il codice non mergia mai. Serve un account o una GitHub App separata: decisione dell'operatore.
 4. Attivazione di F5: passi esatti nel piano §7 (add_repo del repo delle richieste, ambiente con `GAS_RICHIESTE_REPO`/`GAS_LOGIN`/`GAS_LOGIN_ESECUTORE`, prova a mano con `fire_trigger`, poi create_trigger `CRON_TZ=Europe/Rome 17 8-21 * * *`). Li esegue M1 solo dopo l'ok.
 5. Sul Mac, dopo i merge: `GAS_RICHIESTE_AUTORI` nel `.env` (anche il login dell'esecutore), poi riavvio del bot Telegram e del server voce.
@@ -24,29 +24,31 @@
 - **F5 — esecutore nel cloud, versione fantasma**: `FATTA` — dc93f942; revisore #896-MV → #897-MV APPROVATO. NON attivo (nessun trigger, add_repo o credenziale).
 - **Correzione del bot #416 V-1** (turno «mergia N» che fa cadere la conferma sul Mac): `FATTA` — ad289dcf; revisore #898-MV APPROVATO.
 - **Note basse vecchie** (R-881MV-1, «no N» senza domanda, domande nello stato): `FATTA` — e1813f1e; revisore #899-MV → #900-MV APPROVATO.
+- **Correzioni dei verificatori su #417 e #418**: `FATTA` — 469be83a (richieste bloccate, SHA fullmatch; #901-MV → #902-MV), e3e5c322 (potatura che salva le domande vive; #903-MV), aa4700aa (prompt dell'esecutore nel perimetro, check per app; #904-MV).
 
 ---
 
 ## §2 GIT DIFF --STAT (sessione)
 
 ```
- .claude/agents/memoria_revisore.md |  21 ++
- .claude/esecutore_richieste.md     |  51 ++++
+ .claude/agents/memoria_revisore.md |  26 ++
+ .claude/esecutore_richieste.md     |  56 ++++
+ .claude/perimetro_review.txt       |   1 +
  .github/workflows/ci.yml           |   8 +
  .gitignore                         |   2 +
  gas.py                             |   4 +
- modules/sviluppo/cassetta.py       | 318 ++++++++++++++++++++-
- modules/sviluppo/esecutore.py      | 348 +++++++++++++++++++++++
+ modules/sviluppo/cassetta.py       | 331 +++++++++++++++++++++-
+ modules/sviluppo/esecutore.py      | 404 ++++++++++++++++++++++++++
  modules/sviluppo/esiti.py          |  22 +-
  modules/telegram/bot.py            |  71 ++++-
  modules/voice/server.py            |  60 +++-
- reports/diff_sessione.md           |  24 +-
+ reports/diff_sessione.md           |  26 +-
  reports/handoff.md                 | n/d
  reports/mani_voce_piano.md         |  50 +++-
  reports/stato_progetto.md          |   4 +-
- reports/ultimo_report.md           |  33 ++-
- tests/test_unit_cassetta.py        | 548 ++++++++++++++++++++++++++++++++++++-
- tests/test_unit_esecutore.py       | 327 ++++++++++++++++++++++
+ reports/ultimo_report.md           |  42 ++-
+ tests/test_unit_cassetta.py        | 566 ++++++++++++++++++++++++++++++++++++-
+ tests/test_unit_esecutore.py       | 393 +++++++++++++++++++++++++
 ```
 
 NB: dal merge di main (c00eb3e8) §2 e §3 sono calcolati da `origin/main`: i file e i commit di #411, #412 e #414 sono già su main. Regola «n/d» — il conteggio di `reports/handoff.md` non è misurabile mentre lo si scrive; tolta la riga di totale.
@@ -54,6 +56,15 @@ NB: dal merge di main (c00eb3e8) §2 e §3 sono calcolati da `origin/main`: i fi
 ## §3 GIT LOG --ONELINE (sessione)
 
 ```
+947dfef6 docs(fine-task): report — correzioni dei verificatori su #417 e #418
+aa4700aa fix(sviluppo): prompt dell'esecutore nel perimetro di review, check contati solo dall'app giusta (verifica esterna #418 V-2, V-3)
+e7a2599c chore(revisore): memoria review #904 — APPROVATO
+e3e5c322 fix(sviluppo): la potatura non tocca mai una domanda di merge viva, le altre per data più recente (bot #418 V-1)
+efce8274 chore(revisore): memoria review #903 — APPROVATO
+469be83a fix(sviluppo): richieste prese e mai finite segnalate dopo 6 ore, due PRESA senza avvisi doppi, SHA senza a capo finale (bot e verifica esterna #417)
+2580ecc3 chore(revisore): memoria review #902 — APPROVATO
+1a58e3d8 chore(revisore): memoria review #901 — APPROVATO CON RISERVE
+23d60745 docs(fine-task): handoff — note basse (verdetti #899-MV, #900-MV)
 acfdfff7 docs(fine-task): report — note basse chiuse
 e1813f1e fix(sviluppo): note basse — pagina precedente riletta (R-881MV-1), domande potate oltre 1000, suggerimento su «no N» senza domanda
 bb4a3eb4 chore(revisore): memoria review #900 — APPROVATO
@@ -100,6 +111,9 @@ I verdetti delle PR #411, #412 e #414 (#873-MV … #887-MV) sono nei loro handof
 - dc93f942 (F5 fantasma, ramo `claude/mani-voce-f5`): #896-MV e #897-MV (secondo giro sullo stesso diff staged).
 - ad289dcf (bot #416 V-1): #898-MV.
 - e1813f1e (note basse, ramo `claude/mani-voce-basse`): #899-MV e #900-MV (secondo giro sullo stesso diff staged).
+- 469be83a (ramo `claude/mani-voce-presa`): #901-MV e #902-MV (secondo giro sullo stesso diff staged).
+- e3e5c322: #903-MV.
+- aa4700aa: #904-MV.
 
 ## VERDETTO: APPROVATO CON RISERVE
 
@@ -495,10 +509,91 @@ Review #900-MV, secondo giro sul diff staged di claude/mani-voce-basse (+92/−2
 
 **Memoria**: aggiunta la riga #900-MV in /home/user/Gas/.claude/agents/memoria_revisore.md. Il commit c'è nel git log: bb4a3eb4 «chore(revisore): memoria review #900 — APPROVATO». Il diff staged è intatto (2 file, +92/−2).
 
+## VERDETTO: APPROVATO CON RISERVE
+
+Review #901-MV. Diff staged su claude/mani-voce-presa: 3 file, +73/−4 (esecutore.py, test_unit_esecutore.py, .claude/esecutore_richieste.md). Prima della review ho letto CLAUDE.md (sez. 5, 8, 9, 10), le sezioni utili di reports/stato_progetto.md e la coda di .claude/agents/memoria_revisore.md.
+
+**Elementi del diff esaminati**
+- `modules/sviluppo/esecutore.py:167` — `prese_bloccate`: prende l'ultimo PRESA dell'esecutore (login già passato in minuscolo da `_login`) e lo segnala se è più vecchio di 6 ore e non ha nessun ESITO dopo di sé. Rischio esaminato: un ESITO «ferma» scritto su una sessione lenta ma ancora viva. Dopo il ferma, `decidi_merge` (`modules/sviluppo/esecutore.py:197`) guarda solo l'ULTIMO ESITO. Un ferma ha `propone_merge` False, quindi niente merge. Se poi la sessione lenta scrive un `pronta`, serve comunque un MERGIA dell'operatore scritto dopo quell'esito. La cassetta avvisa sul ferma (`modules/sviluppo/cassetta.py:576`), e una richiesta con un ESITO non viene più ripresa da `scegli_richiesta`. Esito: **ok**.
+- `modules/sviluppo/esecutore.py:186` — un ESITO dopo l'ultimo PRESA toglie la issue dalle bloccate. Rischio esaminato: ESITO ripetuti a ogni scatto. Il ferma scritto al giro prima viene dopo il PRESA, quindi la issue esce da `bloccate` e non si ripete. Esito: **ok**. Nota cosmetica: conta l'ESITO di qualunque autore, non solo quello dell'esecutore. La cassetta invece filtra per `GAS_RICHIESTE_AUTORI`, quindi un ESITO di un estraneo spegne l'avviso senza che Gas dica nulla (il repo è privato, rischio basso).
+- `modules/sviluppo/esecutore.py:175` — i filtri sulle issue: tiene solo state open e number int non bool. Rischio esaminato: toccare richieste annullate. A differenza di `scegli_richiesta` (`modules/sviluppo/esecutore.py:137`), qui l'etichetta `annullata` non viene esclusa. Di solito l'annullo chiude la issue, ma se la PATCH di chiusura fallisce la issue resta aperta con l'etichetta (`modules/sviluppo/cassetta.py:183`). Al passo 2b la sessione vede `annullata`, si ferma senza ESITO, e dopo 6 ore la issue finisce in `bloccate`. A quel punto l'esecutore ci scrive un ferma e Gas dice «serve te» per una richiesta che l'operatore ha già annullato. Non fa danni (niente merge), ma va contro la regola «l'esecutore non tocca issue annullata». Esito: **riserva R-901MV-1 BASSA**.
+- `.claude/esecutore_richieste.md:42` — al passo 2b, con due PRESA, la sessione scrive un ESITO ferma. Rischio esaminato: ESITO doppi. Le due sessioni rileggono la issue tutte e due e vedono entrambe due PRESA, quindi ciascuna scrive un ferma: due ESITO e due avvisi all'operatore. È un rumore che non fa danni, e una protezione senza corse fra le due sessioni qui non è facile. Se invece una sessione rilegge prima che compaia il PRESA dell'altra, va avanti, l'altra scrive il ferma, e poi un eventuale `pronta` torna a essere l'ultimo ESITO, quindi resta corretto. Esito: **riserva R-901MV-2 BASSA**.
+- `modules/sviluppo/esecutore.py:324` — `comando_scegli` calcola le bloccate solo se il login dell'esecutore è valido, anche fuori dall'orario o col tetto giornaliero raggiunto, cosa coerente col prompt («prima di tutto»). Esito: **ok**.
+- Comportamento in caso di errore (§9): tutta `prese_bloccate` è dentro un try che, in caso di errore, restituisce una lista vuota. Commenti illeggibili (`None`) danno lista vuota e la issue viene saltata. `_data(ultima[...])` non può essere None perché `_ordinati` tiene solo i commenti con una data valida. `e_bloccata()` non è nel try, ma è un testo fisso validato dal test `tests/test_unit_esecutore.py:330`. Esito: **ok**.
+- `tests/test_unit_esecutore.py:342` — il test controlla `bloccate` uguale a [5], `esito_bloccate` presente e `richiesta` None, cioè che la issue già presa non venga ripresa. Esito: **ok**.
+
+**Riserve (da tracciare in stato_progetto.md)**
+- R-901MV-1 BASSA: escludere l'etichetta `annullata` in `prese_bloccate`, riusando gli stessi filtri di `scegli_richiesta` (annullata, autore uguale al login di Gas, niente PR).
+- R-901MV-2 BASSA: al passo 2b ogni sessione scrive il suo ferma, quindi arrivano due avvisi. Va accettato e dichiarato, oppure va scelta una regola, per esempio «scrive il ferma solo la sessione col PRESA più recente».
+- COSMETICA: l'ESITO che sblocca la issue andrebbe contato solo se scritto dall'esecutore.
+
+**Verifiche**: test di esecutore e cassetta: 211 passed. 0 caratteri Cf nel diff. Nessuna parola di gravità maiuscola nelle righe aggiunte. Nessuno slicing della history e nessun output dei tool simulato: il diff non tocca il kernel.
+
+**Rischio escluso**: non ho verificato il comportamento reale con GitHub (una sessione dell'esecutore oltre le 6 ore, la corsa fra due PRESA veri), perché non si riproduce in dev e F5 non è attivo. Non ho rilanciato la suite completa, solo i due file di test che riguardano il diff.
+
+**Memoria**: riga #901-MV e una lezione sui filtri da riusare quando si scansionano le stesse issue una seconda volta, aggiunte in /home/user/Gas/.claude/agents/memoria_revisore.md. Commit 1a58e3d8 «chore(revisore): memoria review #901 — APPROVATO CON RISERVE», controllato con git log. Il diff staged è rimasto intatto (3 file, +73/−4).
+
+## VERDETTO: APPROVATO
+
+Review #902-MV, secondo giro sul diff staged del ramo claude/mani-voce-presa: 4 file, +104/−6. Le correzioni chiudono le due riserve basse del primo giro e la nota della verifica esterna #417.
+
+**Elementi del diff esaminati**
+- `modules/sviluppo/esecutore.py:182`: `prese_bloccate` ora scarta le issue con l'etichetta `annullata`, le PR, quelle senza `da-gas` e quelle aperte da un autore diverso dal login di Gas, come fa `scegli_richiesta` (`modules/sviluppo/esecutore.py:137`). Rischio esaminato: un ESITO ferma scritto su una richiesta annullata ma rimasta aperta. Il test `tests/test_unit_esecutore.py:356` copre i quattro casi. Esito: **ok**, R-901MV-1 chiusa.
+- `modules/sviluppo/esecutore.py:191`: un ESITO toglie la issue dalle bloccate solo se l'ha scritto l'esecutore. Rischio esaminato: un estraneo che spegne l'avviso. Il test `tests/test_unit_esecutore.py:364`, con l'ESITO di un intruso, la lascia bloccata. Esito: **ok**, la cosmetica è chiusa.
+- `.claude/esecutore_richieste.md:43`: con due PRESA va avanti solo la sessione con l'id di commento più basso, l'altra si ferma senza ESITO. Rischio esaminato: ESITO doppi o due sessioni ferme insieme. Gli id dei commenti sono unici e crescenti, quindi le due sessioni arrivano alla stessa conclusione: una va avanti, una si ferma. Se la prima muore, `prese_bloccate` guarda l'ultimo PRESA (quello della seconda) e dopo 6 ore la richiesta finisce in `bloccate`. Se la prima finisce, il suo ESITO viene dopo entrambi i PRESA e la richiesta si sblocca. Esito: **ok**, R-901MV-2 chiusa.
+- `modules/sviluppo/esiti.py:196`: in scrittura lo SHA si controlla con `_SHA.fullmatch`, perché `match` con `$` accettava un a capo finale. Rischio esaminato: uno SHA con «\n» finale che finisce nell'ESITO. Ho provato a rimettere `match`: il test `tests/test_unit_esecutore.py:370` fallisce, quindi il test protegge davvero. Anche la lettura (`modules/sviluppo/esiti.py:164`) usa `fullmatch`. Esito: **ok**.
+- `modules/sviluppo/esecutore.py:330`: le bloccate si calcolano solo se il login di Gas e quello dell'esecutore sono validi. Se manca la configurazione, la lista è vuota e il turno prosegue. In caso di errore la funzione restituisce sempre una lista vuota (§9). Esito: **ok**.
+
+**Verifiche**
+- Test di esecutore, esiti e cassetta: 315 passed.
+- 0 caratteri Cf nel diff e nessuna parola di gravità maiuscola nelle righe aggiunte.
+- Nessuno slicing della history e nessun output dei tool simulato: il kernel non è toccato.
+- Dopo la prova di mutazione esiti.py è stato ripristinato e non ci sono modifiche fuori dallo staged.
+
+**Nota cosmetica**: il `fullmatch` in lettura non ha un test suo. Il corpo è già diviso in righe, quindi un «\n» lì non può arrivare.
+
+**Rischio escluso**: non ho verificato la corsa vera tra due sessioni su GitHub, cioè che gli id dei commenti crescano nell'ordine di scrittura anche quando due commenti arrivano quasi insieme. In dev non si riproduce e F5 non è attivo.
+
+**Memoria**: ho aggiunto la riga #902-MV in /home/user/Gas/.claude/agents/memoria_revisore.md. Commit 2580ecc3 «chore(revisore): memoria review #902 — APPROVATO», controllato con git log. Il diff staged è intatto (4 file, +104/−6).
+
+## VERDETTO: APPROVATO
+
+Review #903-MV: diff staged sul ramo claude/mani-voce-presa, 2 file, +34/−3. Corregge la V-1 bassa del bot sulla #418: una domanda viva non viene più potata.
+
+**Elementi del diff esaminati**
+- `modules/sviluppo/cassetta.py:503`: `viva` considera viva una domanda con pr intero (non bool) e `_domanda_fresca` vero, e queste non si potano mai. Rischio esaminato: un esito vecchio recuperato dai sospesi, con una domanda appena fatta, che viene potato e fa rifiutare un «mergia N» valido. `_domanda_fresca` guarda la data «chiesto», non «quando». Il test `tests/test_unit_cassetta.py:1364` tiene la viva con un «quando» di gennaio. Esito: **ok**.
+- `modules/sviluppo/cassetta.py:518`: le domande non vive (lapidi e scadute) si ordinano per max(quando, chiesto) e si tengono le più recenti nei posti che restano. Se `posto` è 0 la lista è vuota, quindi niente taglio sbagliato con `[-0:]`. Rischio esaminato: lo stato che cresce senza limite. Le vive vengono da domande fatte negli ultimi 7 giorni, con un tetto di 100 al giorno, quindi al massimo circa 700-800, e lo stato resta limitato. Esito: **ok**.
+- `modules/sviluppo/cassetta.py:514`: la data per l'ordinamento è il massimo tra le stringhe ISO presenti, oppure "" se non ce ne sono. Una stringa malformata si confronta come testo e non manda in crash. Esito: **ok**.
+- `modules/sviluppo/cassetta.py:482`: la chiamata sta dentro il try di `controlla_esiti`, che in caso di errore scrive un warning e restituisce 0 (§9). Esito: **ok**.
+- `tests/test_unit_cassetta.py:1375`: il test controlla che conti la data più recente fra «quando» e «chiesto». Esito: **ok**.
+
+**Potatura delle lapidi (il punto che hai chiesto)**: una lapide potata non impedisce più a un esito vecchio riletto di riaprire una domanda. Il danno resta limitato a una domanda di troppo all'operatore. Il merge lo decide `decidi_merge`, che legge l'ultimo ESITO della issue, e l'esecutore controlla anche lo SHA di testa, CI e bot. Inoltre serve che l'esito non sia tra i visti (VISTI_MAX 1000) e che le issue distinte siano più di 1000. Lo accetto come residuo raro, non come riserva.
+
+**Verifiche**: test della cassetta 154 passed, 0 caratteri Cf nel diff, nessuna parola di gravità maiuscola nelle righe aggiunte. Nessuno slicing della history e nessun output di tool simulato.
+
+**Rischio escluso**: non ho verificato lo stato reale `.gas_richieste_esiti.json` con centinaia di voci né i tempi della potatura su VPS, perché qui non si riproduce. Non ho fatto prove di mutazione su questa fetta.
+
+**Memoria**: ho aggiunto la riga #903-MV in /home/user/Gas/.claude/agents/memoria_revisore.md. Commit efce8274 «chore(revisore): memoria review #903 — APPROVATO», controllato con git log. Il diff staged è intatto (2 file, +34/−3).
+
+## VERDETTO: APPROVATO
+
+Review #904-MV sul diff staged del ramo claude/mani-voce-presa (3 file, +34/−4). Le due correzioni della verifica esterna #418 sono a posto: il prompt dell'esecutore ora passa dal revisore (V-2) e un check vale solo se lo pubblica l'app giusta (V-3).
+
+**Elementi del diff esaminati**
+- `.claude/perimetro_review.txt:17`: aggiunge `.claude/esecutore_richieste.md` come percorso esatto, nello stesso formato delle righe vicine. Rischio esaminato: che una riga in più rompa chi legge il file (`.claude/hooks/review_gate.sh`, `scripts/check_verdetto.py`, `scripts/check_handoff.py`, `scripts/gasmerge.sh`). La riga allarga solo il perimetro. `gasmerge` usa l'unione della versione di main e di quella della PR, quindi non toglie protezione a nessun file. Test passati: gate 832, esecutore + gasmerge 179. Effetto atteso: la PR tocca `.claude/perimetro_review.txt`, che sta nell'elenco della macchina del bot (`scripts/bot_esito.py:69`). Quindi il check `verifica-bot` darà neutral e il merge spetta all'operatore. Esito: **ok**.
+- `modules/sviluppo/esecutore.py:270`: `controlli_pr` conta un check solo se `app.slug` coincide con lo slug atteso, `gas-verificatore` per verifica-bot e `github-actions` per unit-suite e handoff-check. Rischio esaminato: lo slug sbagliato o il campo sbagliato. `.app.slug` è lo stesso campo che usa già `scripts/bot_esito.py:562` per filtrare i check-run, e tu dici di averlo confermato sui check veri della #415. Comportamento in caso di errore (§9): se `app` manca, lo slug è None e il check viene scartato. Se `app` non è un dizionario, l'eccezione viene presa dal try di `controlli_pr` e il risultato è False. In tutti e due i casi il merge non parte. I check con altri nomi ricevono lo slug atteso `APP_CI` ma non vengono letti, quindi sono innocui. Esito: **ok**.
+- `tests/test_unit_esecutore.py:378`: il test fa pubblicare un verifica-bot e poi un unit-suite da un'app impostore, e in entrambi i casi il merge non parte. Il test `tests/test_unit_esecutore.py:389` controlla che la riga sia nel perimetro. Esito: **ok**.
+
+**Verifiche**: 0 caratteri Cf nel diff. Nessuna parola di gravità maiuscola nelle righe aggiunte. Nessuno slicing della history e nessun output di tool simulato.
+
+**Rischio escluso**: non ho interrogato l'API GitHub per vedere gli slug veri dei check-run, quindi su questo mi fido della tua verifica sulla #415 e dell'uso già presente in bot_esito.py. Non ho rilanciato `test_unit_hooks.py`, `test_unit_handoff_check.py` e `test_unit_verifica_bot.py`: risultano passati solo dal tuo messaggio.
+
+**Memoria**: ho aggiunto la riga #904-MV in /home/user/Gas/.claude/agents/memoria_revisore.md. Il commit è e7a2599c «chore(revisore): memoria review #904 — APPROVATO», controllato con git log. Il diff staged è rimasto intatto (3 file, +34/−4).
+
 ## §5 DELTA TEST DEL MOTORE
 
 - `tests/test_unit_esiti.py`: 63 → 101 test (PR #411 e F3; verifica esterna #414 V-1: prima avevo scritto 103).
-- `tests/test_unit_cassetta.py`: nuovo, 71 (6fce9e43) → 80 (9f4650d6) → 95 (28947ffc) → 105 (0338ed09) → 121 (2863bf4c) → 125 (c247aba7) → 128 (005f87c6) → 132 (a9af5afa) → 147 (baf4b0a6) → 149 (ad289dcf) → 152 (e1813f1e); cassetta + esecutore + telegram_voce su e1813f1e: `282 passed` (revisore); `tests/test_unit_esecutore.py` nuovo: 57; esecutore + esiti + cassetta + telegram_voce su dc93f942: `377 passed` (revisore); voice_server + notte + esiti + richieste su 1f0d8538: `613 passed`; cassetta + telegram_voce su baf4b0a6: `219 passed`; cassetta + telegram_voce su 005f87c6: `202 passed`; `tests/test_unit_notte.py`: `238 passed`; voice_server + esiti + richieste su c247aba7: `375 passed`.
+- `tests/test_unit_cassetta.py`: nuovo, 71 (6fce9e43) → 80 (9f4650d6) → 95 (28947ffc) → 105 (0338ed09) → 121 (2863bf4c) → 125 (c247aba7) → 128 (005f87c6) → 132 (a9af5afa) → 147 (baf4b0a6) → 149 (ad289dcf) → 152 (e1813f1e) → 154 (e3e5c322); esecutore 64 (aa4700aa); gasmerge 115, handoff_check + verifica_bot + hooks 891 passed su aa4700aa; cassetta + esecutore + telegram_voce su e1813f1e: `282 passed` (revisore); `tests/test_unit_esecutore.py` nuovo: 57; esecutore + esiti + cassetta + telegram_voce su dc93f942: `377 passed` (revisore); voice_server + notte + esiti + richieste su 1f0d8538: `613 passed`; cassetta + telegram_voce su baf4b0a6: `219 passed`; cassetta + telegram_voce su 005f87c6: `202 passed`; `tests/test_unit_notte.py`: `238 passed`; voice_server + esiti + richieste su c247aba7: `375 passed`.
 - voice_server + telegram_voce + cassetta + esiti + richieste sul commit 28947ffc: `544 passed in 293.19s`.
 - `tests/test_unit_kernel.py` (script): `=== RIEPILOGO: 1210 PASS, 0 FAIL ===` su 28947ffc e su 005f87c6.
 - Su 2863bf4c (F4): voice_server + telegram_voce + cassetta + esiti + richieste `566 passed in 301.01s`; kernel `=== RIEPILOGO: 1210 PASS, 0 FAIL ===`.
@@ -509,7 +604,9 @@ Review #900-MV, secondo giro sul diff staged di claude/mani-voce-basse (+92/−2
 - 1f0d8538 (#416): handoff-check e verifica-bot success (APPROVATO CON RISERVE, solo note basse); unit-suite in corso alla scrittura.
 - 5284e098 (#415): unit-suite, handoff-check, verifica-bot success; mergeable clean.
 - #417 (`claude/mani-voce-f5`, head 9634e40c): run in corso alla scrittura (la PR tocca ci.yml: il bot darà neutral).
-- Ramo `claude/mani-voce-basse`: run non ancora disponibile alla scrittura.
+- #418 (head 23d60745): bot neutral (APPROVATO CON RISERVE, solo note basse), handoff-check success.
+- #417 (head 9634e40c): bot neutral (APPROVATO CON RISERVE, solo note basse).
+- Ramo `claude/mani-voce-presa`: run non ancora disponibile alla scrittura.
 
 - Commit della PR #411 (fino a 5af3680e): sul head 5af3680e unit-suite, handoff-check e verifica-bot success.
 - Commit della PR #412 (fino a 179cde04): sul head 179cde04 unit-suite e handoff-check success, verifica-bot neutral (la PR tocca ci.yml).
@@ -522,6 +619,9 @@ Review #900-MV, secondo giro sul diff staged di claude/mani-voce-basse (+92/−2
 - b0c87fed, 08356205, a9af5afa e il commit di fine-task: run non ancora disponibile alla scrittura dell'handoff (`gh run list` non è disponibile qui; si legge con `gh api`).
 
 ## §7 RISERVE APERTE
+
+- CHIUSE in questo ramo: bot #417 V-1, R-901MV-1/2, ve #417 V-1 (SHA fullmatch), bot #418 V-1 e ve #418 V-1 (potatura), ve #418 V-2 (perimetro, gravità media), ve #418 V-3 (app dei check).
+- Aperte, basse: ve #417 V-2 (l'esecutore si fida del campo BOT dell'ESITO: da riprovare con F5 attiva); ve #417 V-3 (un PRESA di chiunque fa saltare la issue: prudente, lasciato); ve #418 V-4 (due login diversi: decisione dell'operatore).
 
 - R-899MV-1 CHIUSA in e1813f1e (DOMANDE_MAX 1000). R-881MV-1 CHIUSA (pagina precedente riletta; oltre PAGINA cancellazioni fra due letture resta scoperto, limite accettato).
 - Cosmetica #900-MV: nel test il 100 del tetto giornaliero è scritto a mano.
