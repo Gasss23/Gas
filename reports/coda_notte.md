@@ -43,7 +43,7 @@ Sei il TURNO DI NOTTE dello sviluppo di Gas (roadmap R3, repo GitHub Gasss23/Gas
 ```
 
 ## Fatte
-- Voce 9 — Esito di una firma con la cronologia persa — regola fatta: il segno nel DB vale solo se l'esito è in cronologia o c'è un `clear` voluto dopo il segno; tabella `storia_azzerata`; il recupero riscrive l'esito dal DB e non riesegue mai l'azione; test T78v–T78ae; review #868–#877 e merge di main. PR #423 (non mergiata). Restano i punti V-1 e V-2 del residuo sopra.
+- Voce 9 — Esito di una firma con la cronologia persa — regola fatta: il segno nel DB vale solo se l'esito è in cronologia o se era già segnato al momento di un `clear` voluto (`storia_azzerata`, `esiti_coperti_da_clear`); il recupero riscrive l'esito dal DB dicendo la causa vera e non riesegue mai l'azione; test T78v–T78ah; review #868–#877, #890 e #891 e merge di main. PR #423 (non mergiata). Restano i punti V-1 e V-2 del residuo sopra.
 - Voce 1 — Note cosmetiche del bot su #249 — fatta, PR #259 (notte del 2026-10-24)
 - Voce 2 — Prova del 22 ottobre dopo #247 registrata in `stato_progetto.md` — fatta, PR #259 (notte del 2026-10-24)
 - Voce 3 — Comando `/clear` su Telegram — fatta, PR #263 (notte del 2026-10-25)

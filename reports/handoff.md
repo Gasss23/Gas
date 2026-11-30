@@ -1,95 +1,98 @@
 # HANDOFF — Dossier di fine sessione
 
-Sessione: ramo `claude/nifty-galileo-3k7kbm`, notte del 29→30 novembre 2026. Base main `17cba359`; main attuale `4c6b6589`, mergiato nel ramo con `af5e76a2`.
+Sessione: ramo `claude/nifty-galileo-3k7kbm`, notte del 29→30 novembre 2026 e ricontrollo del 30 novembre. Base main `17cba359`; main attuale `4c6b6589`, mergiato nel ramo con `af5e76a2`. PR #423, aperta, non mergiata.
 
 ## §0 DECISIONI UMANE RICHIESTE
 
-1. **Merge della PR: non fatto.** La PR è aperta, ma non è mergiata. Il merge lo decidi tu.
-   Prima del merge, il bot di verifica può dare `neutral` se la PR tocca la sua macchina
-   (`scripts/bot_esito.py`): in quel caso il merge lo decidi tu, come da regola.
-2. **Regola delle firme (decisione presa stanotte, da confermare).** Il segno «esito già notificato»
-   nel DB vale solo se la cronologia contiene l'esito, oppure se c'è stato un `clear` voluto dopo il segno.
-   Se la cronologia è persa o ripristinata da un backup più vecchio, l'esito viene riscritto dal DB,
-   **senza mai rieseguire l'azione**. Con un backup più vecchio di un `clear`, vince il `clear`
-   (era la proposta in coda). Confermi o cambi?
-3. **Riserva R-875-2 (BASSA).** Con più di 50 firme approvate senza nessun `clear` nel frattempo, le più
-   vecchie perdono il tag: al prossimo clic su Approva può arrivare una notifica falsa «interruzione o
-   errore interno». Nessuna azione viene rieseguita. Accetti la riserva, o vuoi un fix prima del merge
-   (un `clear` periodico, oppure una riga nel DB che segna le firme già coperte)?
-4. **Riserva R-876-2 (BASSA, già esistente).** Un testo di operatore o di sottofondo che contiene il
-   tag esatto può spegnere la notifica dell'esito. Il fix vero richiede un marcatore strutturale, che tocca
-   il formato dei messaggi all'API: l'ho lasciata aperta. Accetti la riserva?
-5. **Voce 9 della coda, residuo.** Restano i test del bot #281 (V-1: rifiuto, firma non riconosciuta,
-   hash non integro, DB degradato; V-2: lettura doppia del DB). Li faccio in una fetta successiva,
-   oppure li tieni per dopo il merge?
-6. **Password della scheda.** Nel `.env` metti `GAS_CRM_SCHEDA_PASSWORD`: almeno 16 caratteri e diversa
-   da quella delle copie cifrate. Il CRM la rifiuta altrimenti.
-7. **Precedenza del `.env` per la scheda.** Per la scheda vince il `.env`, anche se la shell ha una
-   variabile diversa (il kernel fa il contrario per le altre impostazioni). È una scelta, scritta nella
-   guida: confermi?
-8. **Passi sul Mac dopo il merge** (da fare tu, il repo non vede il Mac):
+1. **Merge della PR #423: non fatto.** Il merge lo decidi tu. Il check `verifica-bot` dà `neutral` su ogni
+   commit perché la PR tocca la macchina del bot: per regola, in quel caso decide l'operatore.
+2. **Regola delle firme (decisione presa stanotte, da confermare).** Il segno «esito già notificato» nel DB vale
+   solo se l'esito è nella cronologia, oppure se il segno esisteva già quando c'è stato un `clear` voluto. Se la
+   cronologia è persa, ripristinata da un backup o compressa oltre il tetto, l'esito viene riscritto dal DB con un
+   testo che lo dice («era già stato notificato, la cronologia non lo contiene più»), **senza mai rieseguire
+   l'azione**. Con un backup più vecchio di un `clear`, vince il `clear` (era la proposta in coda). Confermi?
+3. **Riserve ancora aperte (tutte BASSE o COSMETICHE, nessuna riesegue un'azione).** Le accetti per il merge, o
+   ne vuoi qualcuna corretta prima? Elenco in §7: R-876-2 e V-1 del bot su `1207b3ef` (un testo che contiene il
+   tag esatto può spegnere una notifica: entrambe esistevano prima di questa PR), lock della scheda senza limite
+   di tempo (V-2 del bot su `8c0203b9`, R-868-3), note cosmetiche.
+4. **Residuo della voce 9.** Restano i test del bot #281 (V-1: rifiuto, firma non riconosciuta, hash non integro,
+   DB degradato; V-2: lettura doppia del DB). Li faccio in una fetta successiva?
+5. **Password della scheda.** Nel `.env` metti `GAS_CRM_SCHEDA_PASSWORD`: almeno 16 caratteri e diversa da quella
+   delle copie cifrate. Il CRM la rifiuta altrimenti.
+6. **Precedenza del `.env` per la scheda.** Per la scheda vince il `.env`, anche se la shell ha una variabile
+   diversa (il kernel fa il contrario per le altre impostazioni). È scritta nella guida: confermi?
+7. **Passi sul Mac dopo il merge** (da fare tu, il repo non vede il Mac):
    - `cd ~/Gas && git checkout main && git pull && source .venv/bin/activate && pip install -r requirements.txt`
    - `bash scripts/crm/installa.sh` (rimette il servizio con il riavvio a un minuto)
    - `python -m modules.crm scheda --forza` (rifà la scheda con il nuovo lock)
    - controllo: in `~/Library/LaunchAgents/com.gas.crm.plist` il `ThrottleInterval` deve essere 60.
-9. **Nota di processo.** La coda chiedeva un ramo `notte/<data>`: ho usato il ramo della sessione, come
-   da istruzioni di sistema. La review #869 ha creato da sola il commit di memoria `203d0930`, contro la
-   sua istruzione di non committare: l'ho tenuto, è il protocollo del progetto.
-10. **Migrazione delle firme (verifica esterna V-2, BASSA, decisione tua).** I `clear` fatti PRIMA di
-   questo codice non hanno una riga in `storia_azzerata`. Per una firma già notificata il cui blocco è
-   stato azzerato prima dell'aggiornamento, un nuovo clic su Approva può riscrivere l'esito con
-   «interruzione o errore interno» invece di «Nessuna modifica». Non riesegue mai nulla. Il fix che
-   verrebbe in mente (un azzeramento iniziale all'avvio) farebbe però perdere il recupero proprio per le
-   firme con cronologia persa, che è lo scopo della regola. Per questo l'ho lasciata come riserva: la
-   accetti così, o preferisci un fix in una fetta separata?
+8. **Nota di processo.** Parte del lavoro della notte (report, dossier, PR, la prima correzione di `telefono.sh`)
+   l'ha fatta l'agente su un modello più piccolo. Il 30 novembre l'operatore ha chiesto di ricontrollare tutto
+   con Opus: il ricontrollo ha trovato e corretto tre difetti nel codice delle firme e diversi errori nei report
+   (dettaglio in §1, punto 6). La coda chiedeva un ramo `notte/<data>`: ho usato il ramo della sessione, come da
+   istruzioni di sistema. La review #869 ha creato da sola il commit di memoria `203d0930` (tenuto: protocollo).
 
 ## §1 SCOPE & ESITO FETTE
 
-1. **Voce 9 della coda: esito di una firma con la cronologia persa.** Regola implementata: il segno nel DB
-   vale solo se l'esito è nella cronologia, o se c'è un `clear` voluto dopo il segno. Nuova tabella
-   `storia_azzerata` (append-only, con i trigger di blocco). Il recupero riscrive l'esito dal DB e non
-   riesegue mai l'azione. Test T78v–T78x. **Residuo aperto**: test V-1 e V-2 del bot #281.
-2. **Compressione della storia (review #873, correzioni #874–#876).** Il tag di esito resta intero nel
-   riepilogo; tetto di 50 tag (gli ultimi); ultimo `clear` per id, non per orario; raccolta solo dai
-   messaggi di ruolo user; nel riepilogo il marcatore «NOTIFICA DEL KERNEL» viene neutralizzato anche nel
-   testo dei messaggi non-user e nei nomi delle chiamate a strumento. Test T78y, T78z, T78ab–T78ae.
+1. **Voce 9 della coda: esito di una firma con la cronologia persa.** Il segno nel DB vale solo se l'esito è nella
+   cronologia, o se il segno esisteva già quando c'è stato un `clear` voluto. Nuove tabelle solo-inserimenti
+   `storia_azzerata` (un `clear` voluto per riga) ed `esiti_coperti_da_clear` (gli esiti segnati in quel
+   momento). Il recupero riscrive l'esito dal DB e non riesegue mai l'azione. Test T78v–T78x.
+   **Residuo aperto**: test V-1 e V-2 del bot #281.
+2. **Compressione della storia (review #869, correzioni #874–#877).** I tag di esito entrano nel riepilogo solo
+   da una lista filtrata (niente firme già coperte da un `clear`) e con un tetto di 50; raccolta dai soli messaggi
+   user; il marcatore «NOTIFICA DEL KERNEL» viene neutralizzato nel testo non-user e nei nomi delle chiamate a
+   strumento. Test T78y, T78ab–T78ae.
 3. **Scheda clienti offline (decisione 22): rinforzi.** Lock anche fra processi (`.gas_memory_crm_scheda.lock`);
-   a capo con le larghezze reali di Helvetica; password confrontata con tutte le fonti; debounce che
-   rimanda dall'ultimo cambio; riprova e controllo giornaliero non scavalcano un cambio in attesa;
-   `telefono.sh` rilegge lo stato dopo `off` e non dice «OK» se qualcosa resta acceso; `installa.sh`
-   avvisa se la reinstallazione fallisce; `ThrottleInterval` a 60 secondi; guida aggiornata.
-4. **Merge di `origin/main` (4c6b6589, PR da #409 a #414, mani alla voce) nel ramo.** Unico conflitto:
+   a capo con le larghezze reali di Helvetica; password confrontata con tutte le fonti; debounce che rimanda
+   dall'ultimo cambio; riprova e controllo giornaliero non scavalcano un cambio in attesa; un solo parser per
+   l'header Host e per il cookie; `installa.sh` avvisa che il CRM è spento se la reinstallazione fallisce;
+   `ThrottleInterval` a 60 secondi; guida aggiornata.
+4. **`telefono.sh spegni` dice la verità.** Dopo `serve off` rilegge lo stato: se la rilettura fallisce, o se il
+   collegamento risulta ancora acceso, lo spegnimento è dichiarato parziale (uscita 2) e non dice «OK». La seconda
+   parte è la correzione del V-1 del bot su `cf544ad6` (commit `94206b1f`, review #889).
+5. **Merge di `origin/main` (4c6b6589, PR da #409 a #414, mani alla voce) nel ramo.** Unico conflitto:
    `.claude/agents/memoria_revisore.md`, risolto tenendo entrambi i lati. Review del merge: APPROVATO (#888-MERGE).
-5. **Memoria del revisore.** Commit `203d0930` (review #869) e `00d7ea19` (review #877), creati con lo
-   script di progetto. La riga #888-MERGE è nel file di lavoro e va committata con il giro di report.
-6. **Non fatto da questa sessione**: test sul Mac (bash 3.2, launchd, flock su APFS), Tailscale vero,
-   iPhone; scheda in dashboard (R-864-7); log del server con rotazione (R-854-2); voci 7 e 8 della coda
-   (R7 e R2), che richiedono decisioni dell'operatore o verifiche su pagine ufficiali.
+6. **Ricontrollo con Opus (30 novembre, richiesta dell'operatore).** Corretti tre difetti nelle firme:
+   - il recupero, con la cronologia persa, diceva «l'esito non era entrato in storia (interruzione o errore
+     interno)», falso quando l'esito era già stato notificato: ora dice la causa vera. Questo rende innocue
+     R-875-2 (oltre 50 firme senza `clear`) e la migrazione dei `clear` fatti prima di questo codice (V-2 della
+     verifica esterna): al più una notifica doppia, ma vera;
+   - la copertura di un `clear` non dipende più dall'orologio (V-1 del bot su `8c0203b9`): si registrano gli esiti
+     segnati al momento del `clear`, invece di confrontare gli orari;
+   - il tetto dei tag valeva solo dalla seconda compressione (V-2 del bot su `dc7ac79f`): ora vale già alla prima,
+     e i test T78ab e T78ac mettono il tag dove lo mette davvero il kernel;
+   - ritocchi chiesti dal revisore #890: «azzerata» nel testo; i tag annidati si tolgono ripetendo finché il testo
+     non cambia (T78af); test del doppio `clear` (T78ag) e della copertura illeggibile (T78ah).
+   Corretti anche i report: `diff_sessione.md` citava file non toccati, `report_notte.md` attribuiva alla review
+   sbagliata il difetto del debounce, e la differenza fra 1224 e 1226 test kernel ora è spiegata (§5).
+7. **Non fatto**: test sul Mac (bash 3.2, launchd, flock su APFS), Tailscale vero, iPhone; scheda in dashboard
+   (R-864-7); log del server con rotazione (R-854-2); voci 7 e 8 della coda (R7 e R2).
 
 ## §2 GIT DIFF --STAT (sessione)
 
-Diff della PR contro `origin/main` (`git diff --stat origin/main HEAD`), con la riga di questo dossier aggiornata alla versione scritta:
+Diff della PR contro `origin/main` (`git diff --stat origin/main` sul worktree, cioè con questo dossier com'è scritto):
 
 ```
- .claude/agents/memoria_revisore.md |  14 +
- gas.py                             |  84 +++-
- modules/crm/scheda.py              | 226 +++++++---
- modules/crm/server.py              |  41 +-
- modules/memory/store.py            |  64 +++
- reports/bacheca.md                 |   1 +
- reports/coda_notte.md              |   3 +-
- reports/crm/guida.md               |   6 +-
- reports/diff_sessione.md           |  25 +-
- reports/handoff.md                 | 892 ++++++++++++++++++-------------------
- reports/report_notte.md            |  89 +++-
- reports/stato_progetto.md          |   1 +
- reports/ultimo_report.md           |  55 ++-
- scripts/crm/com.gas.crm.plist      |   4 +-
- scripts/crm/installa.sh            |   2 +
- scripts/crm/telefono.sh            |  22 +-
- tests/test_unit_crm.py             | 218 ++++++++-
- tests/test_unit_kernel.py          | 124 ++++++
- 18 files changed, 1269 insertions(+), 602 deletions(-)
+ .claude/agents/memoria_revisore.md |   18 +
+ gas.py                             |  134 ++++-
+ modules/crm/scheda.py              |  226 +++++---
+ modules/crm/server.py              |   41 +-
+ modules/memory/store.py            |   83 +++
+ reports/bacheca.md                 |    1 +
+ reports/coda_notte.md              |    3 +-
+ reports/crm/guida.md               |    6 +-
+ reports/diff_sessione.md           |   24 +-
+ reports/handoff.md                 | 1020 +++++++++++++++++++++---------------
+ reports/report_notte.md            |   87 ++-
+ reports/stato_progetto.md          |    1 +
+ reports/ultimo_report.md           |   58 +-
+ scripts/crm/com.gas.crm.plist      |    4 +-
+ scripts/crm/installa.sh            |    2 +
+ scripts/crm/telefono.sh            |   22 +-
+ tests/test_unit_crm.py             |  218 +++++++-
+ tests/test_unit_kernel.py          |  202 +++++++
+ 18 files changed, 1554 insertions(+), 596 deletions(-)
 ```
 
 Diff della sessione prima del merge di main (base `17cba359`, commit `80f38c9c`):
@@ -112,6 +115,10 @@ Diff della sessione prima del merge di main (base `17cba359`, commit `80f38c9c`)
 ## §3 GIT LOG --ONELINE (sessione)
 
 ```
+f0d75527 chore(revisore): memoria review #891 — APPROVATO
+1498c471 fix(firme): ricontrollo — copertura del clear senza orologio, testo vero nel recupero, tetto dei tag già alla prima compressione
+8c0203b9 docs(fine-task): handoff — §4quinquies revisore sul fix telefono (94206b1f), §4quater V-1 bot cf544ad6 corretto, kernel 1226 dal job CI
+a8af8ee5 chore(revisore): memoria review #889 — APPROVATO
 94206b1f fix(crm): spegni non dice «accesso spento» se dopo serve off il collegamento risulta ancora acceso (V-1 bot cf544ad6)
 cf544ad6 docs(fine-task): kernel 1226 dal job CI (1224 locale segnalato), §4quater V-1/V-3 bot su 1207b3ef, riserva riepiloghi preesistenti
 1207b3ef docs(fine-task): handoff — §2 dal diff del worktree (una riga per il dossier, totali reali), §4quater verifica bot su dc7ac79f, V-2 test in riserva
@@ -180,7 +187,7 @@ Rieseguito da me su una copia dell'indice: `tests/test_unit_crm.py` 220 passed.
 
 Memoria: ho aggiunto la riga #868 e una lezione nuova in `/home/user/Gas/.claude/agents/memoria_revisore.md`. Il file è fuori dallo stage e NON è committato, come richiesto, quindi lo script di commit della memoria non l'ho lanciato. Il numero #868 l'ho preso dalla richiesta: nel file esiste già un #868 della chat mani-voce, quindi è un altro numero doppio fra chat parallele (fenomeno già noto). `.claude/.review_ok` non creato.
 
-### Review #869 (memoria #873) — intero diff della sessione
+### Review #869 (in memoria #873) — intero diff della sessione
 
 ## VERDETTO: APPROVATO CON RISERVE
 
@@ -249,7 +256,7 @@ Riga **#873** aggiunta a `/home/user/Gas/.claude/agents/memoria_revisore.md`, co
 
 File rilevanti: `/home/user/Gas/gas.py`, `/home/user/Gas/modules/memory/store.py`, `/home/user/Gas/modules/telegram/bot.py`, `/home/user/Gas/modules/crm/scheda.py`, `/home/user/Gas/modules/crm/server.py`, `/home/user/Gas/scripts/crm/telefono.sh`, `/home/user/Gas/tests/test_unit_kernel.py`, `/home/user/Gas/tests/test_unit_crm.py`.
 
-### Review #874 — delta su #873
+### Review #874 — delta su #869
 
 ## VERDETTO: APPROVATO CON RISERVE
 
@@ -275,7 +282,7 @@ Guardrail: nessuno slicing nuovo della history (`self.history[-keep_msgs:]` c'er
 
 Memoria: ho aggiunto la riga #874 più una lezione in coda a /home/user/Gas/.claude/agents/memoria_revisore.md. Il file è fuori stage e non è committato, come mi hai chiesto. Non ho creato .claude/.review_ok.
 
-### Review #875 — delta finale su #874
+### Review #875 — delta su #874
 
 ## VERDETTO: APPROVATO CON RISERVE
 
@@ -432,50 +439,39 @@ Prima della review ho letto CLAUDE.md, le parti utili di reports/stato_progetto.
 **Memoria**
 - Riga contatore `#888-MERGE` (primo numero libero dopo #887-MV) e una lezione su come provare che un'unione automatica è esatta, aggiunte in coda a /home/user/Gas/.claude/agents/memoria_revisore.md, fuori stage.
 - Come richiesto non ho committato, non ho creato `.claude/.review_ok` e non ho lanciato `commit_memoria_revisore.sh`.
+
 ## §4ter VERIFICA ESTERNA (agente nuovo, sul commit d403e5fc)
 
 Esito: **APPROVATO CON RISERVE**. Verdetto integrale pubblicato come commento sulla PR:
 https://github.com/Gasss23/Gas/pull/423#issuecomment-7265325700
 
-Finding:
-- V-1 (BASSA): §2 e §3 non coerenti sul commit d403e5fc (riga di questo file duplicata, totale 1150
-  invece di 1159, §3 con l'intera storia di main). Corretto: su 2a64e18b la riga compare una volta, e §3
-  usa solo `origin/main..HEAD`.
-- V-2 (BASSA): migrazione delle firme, vedi §0 punto 10 e §7. Riserva dichiarata, non corretta.
-- V-3 (BASSA): §6 diceva «nessuna run CI». Aggiornato.
+Finding e cosa ne è stato:
+- V-1 (BASSA): §2 e §3 del dossier non coerenti (riga del dossier duplicata, §3 con la storia di main).
+  Corretto: §2 è il diff del worktree contro `origin/main`, §3 elenca solo `origin/main..HEAD`.
+- V-2 (BASSA): migrazione — i `clear` fatti prima di questo codice non sono registrati, e il recupero avrebbe
+  scritto il testo falso «interruzione». Chiuso dal ricontrollo: il testo ora dice la causa vera.
+- V-3 (BASSA): §6 diceva «nessuna run CI». Corretto.
 
-Claim verificati dal verificatore: kernel 1224 PASS / 0 FAIL; CRM 222 passed; ruleset di main con
-`unit-suite`, `handoff-check` e `verifica-bot`; nessun gate indebolito (la PR non tocca `.github/`,
-`scripts/bot_esito.py` né gli hook).
-Non verificati dal verificatore: comportamento sul Mac, suite pytest completa, mypy, esito della `unit-suite`.
+## §4quater VERIFICA AUTOMATICA DEL BOT (check `verifica-bot`, sempre neutral: decide l'operatore)
 
-## §4quater VERIFICA ESTERNA AUTOMATICA (bot, commit dc7ac79f)
-
-Esito: **APPROVATO CON RISERVE**. Check `verifica-bot`: neutral, perché la PR tocca la macchina del bot
-(workflow, decisione, protocollo): il merge lo decide l'operatore. Verdetto integrale nel check `verifica-bot`
-del commit `dc7ac79f`.
-
-Finding:
-- V-1 (BASSA): §2 con la riga di questo dossier duplicata e totali non coerenti con il diff. Corretto in
-  questo commit: §2 usa il diff del worktree contro `origin/main`, quindi una sola riga e totali reali.
-- V-2 (BASSA): i test T78ab e T78ac mettono il tag di esito dopo 400 caratteri, mentre il kernel lo mette in
-  testa al blocco. Alla prima compressione il tag entra comunque intero: effetto sicuro (se ne conservano
-  più di quanti servirebbero), ma i test non coprono la posizione reale. Riserva dichiarata, non corretta:
-  correggerla tocca i test del perimetro di review.
-- Sul commit `1207b3ef` (APPROVATO CON RISERVE, check `verifica-bot` neutral, nessun finding ALTA/MEDIA):
-  V-1 (BASSA): i riepiloghi di compressione scritti PRIMA di questa PR non neutralizzano il tag di esito; un
-  output di tool con il tag, dentro un riepilogo vecchio, può spegnere la notifica. Preesistente, mai
-  riesecuzione. Riserva dichiarata, vedi §7.
-- V-3 (BASSA, kernel): il conteggio PASS della CI (1226) non coincideva con il mio locale (1224). Corretto in §5.
-- Sul commit `cf544ad6` (APPROVATO CON RISERVE, check `verifica-bot` neutral): V-1 (BASSA, `scripts/crm/telefono.sh`):
-  dopo un `serve off` riuscito, se la rilettura dava ancora «nostro», lo spegnimento diceva «OK: accesso dal
-  telefono spento» ed usciva con 0. Corretto in questo commit: avviso «risulta ancora acceso» e uscita parziale
-  (test `test_telefono_spegni_off_riuscito_ma_ancora_nostro_e_parziale`, che fallisce sulla versione precedente).
-  Il revisore sul diff di questo fix è riportato integrale in §4quinquies.
+Verdetti integrali nei commenti del bot sulla PR #423 e nell'output del check di ogni commit.
+- `dc7ac79f` — APPROVATO CON RISERVE. V-1 (BASSA): §2 del dossier con riga duplicata e totali sbagliati →
+  corretto. V-2 (BASSA): alla prima compressione il tag entrava comunque intero, e i test T78ab e T78ac lo
+  mettevano in una posizione che il kernel non usa → corretto nel ricontrollo.
+- `1207b3ef` — APPROVATO CON RISERVE. V-1 (BASSA): i riepiloghi di compressione scritti PRIMA di questa PR non
+  neutralizzano il tag citato da un output di tool: può spegnere una notifica (mai riesecuzione). Preesistente:
+  **riserva aperta**. V-3 (BASSA): numero di test kernel diverso fra CI e locale → spiegato in §5.
+- `cf544ad6` — APPROVATO CON RISERVE. V-1 (BASSA): `telefono.sh spegni` poteva dire «OK» con il collegamento
+  ancora acceso → corretto (commit `94206b1f`, review #889). V-2 (COSMETICA): in `scheda.py` il controllo della
+  password delle copie ripete un valore e il docstring parla di «due percorsi» con tre voci → **riserva cosmetica**.
+- `8c0203b9` — APPROVATO CON RISERVE (primo tentativo annullato: tutti i modelli del bot erano falliti; rilanciato).
+  V-1 (BASSA): la copertura del `clear` dipendeva dall'orologio → corretto nel ricontrollo. V-2 (BASSA): lock della
+  scheda senza limite di tempo e `except OSError` troppo largo in `aggiorna` → **riserva aperta** (vedi R-868-3).
+  V-3 (COSMETICA): la descrizione della PR riportava 1224 test kernel → corretta.
 
 ## §4quinquies VERDETTO DEL REVISORE SUL FIX DI `telefono.sh` (commit `94206b1f`)
 
-Fix del finding V-1 del bot sul commit `cf544ad6`. Revisione sul diff staged, prima del commit.
+Fix del V-1 del bot su `cf544ad6`. Review #889, sul diff staged prima del commit.
 
 ## VERDETTO: APPROVATO
 
@@ -516,43 +512,203 @@ Ho letto le fonti richieste: CLAUDE.md (sezioni 5, 8 e 9), reports/stato_progett
 
 File rilevanti: /home/user/Gas/scripts/crm/telefono.sh, /home/user/Gas/tests/test_unit_crm.py, /home/user/Gas/reports/ultimo_report.md, /home/user/Gas/.claude/agents/memoria_revisore.md
 
+## §4sexies VERDETTI DEL REVISORE SUL RICONTROLLO DELLE FIRME (commit `1498c471`)
+
+Correzioni del ricontrollo con Opus (§1 punto 6), revisionate sul diff staged prima del commit: la prima review sul diff completo, la seconda sul delta che risponde alle sue riserve.
+
+### Review #890
+
+## VERDETTO: APPROVATO CON RISERVE
+
+Review #890, ricontrollo della PR #423 dopo bot e verifica esterna. Ramo claude/nifty-galileo-3k7kbm, stage di 3 file (+124/−62). Lo sha256 di `scripts/hash_diff_staged.sh` è 99e62663fa366b9e1287a7ff99423d12649995da6cf6a29739a6529060072408: identico all'inizio e alla fine della review, quindi lo stage non è cambiato.
+
+Letture fatte prima della review: CLAUDE.md (sezioni 5, 8, 9, 10), i finding aperti in reports/stato_progetto.md, la memoria del revisore (lezioni di #873–#877 sulla compressione e sul filtro di ruolo, e quelle su mutanti e copie dell'indice).
+
+### Elementi del diff esaminati
+
+1. `modules/memory/store.py:335` — nuova tabella `esiti_coperti_da_clear` (approval_id PK con FK, solo inserimenti); i trigger sono a `modules/memory/store.py:348`.
+   - Rischio: che la tabella non venga creata su un DB esistente; che si possa riscrivere.
+   - Sonda: DB creato con lo store di origin/main, con un segno, poi riaperto col codice nuovo. Tabella e trigger vengono creati all'apertura (`_init_schema` gira in `__init__`). UPDATE, DELETE e INSERT OR REPLACE (con recursive_triggers ON) risultano tutti bloccati.
+   - Esito: **ok**.
+
+2. `modules/memory/store.py:2073` / `modules/memory/store.py:2084` — `registra_azzeramento_storia` scrive i due INSERT (storia_azzerata, poi copia dei segni con INSERT OR IGNORE … SELECT) e fa un solo commit.
+   - Rischio: commit parziale.
+   - Sonda: un trigger che rompe il secondo INSERT dà False, e storia_azzerata passa da 0 a 0 righe (rollback del context manager di sqlite3). `_connect()` esegue solo PRAGMA prima del DML, quindi nessun commit implicito.
+   - Con la tabella cancellata: `esito_coperto_da_clear` dà None e il clear dà False, senza righe scritte. Con un UUID non valido dà False; con la memoria degradata None/False.
+   - Esito: **ok**.
+
+3. `modules/memory/store.py:2092` e `gas.py:4034` / `gas.py:4047` — `esito_coperto_da_clear` / `_esito_coperto_da_clear`: None o eccezione valgono «non coperto», cioè si riscrive l'esito e non si riesegue mai.
+   - La semantica equivale a quella di prima in ordine reale («esiste un clear dopo il segno» equivale a «l'ultimo clear è dopo il segno»), ma ora senza orologio.
+   - Il mutante M9 («coperto se esiste un clear qualsiasi») viene ucciso da T78x e T78z.
+   - Concorrenza fra processi: ragionata, non provata. Il primo INSERT prende il lock RESERVED, quindi un segno di un altro processo entra o prima (coperto) o dopo il commit (non coperto, e allora si riscrive).
+   - Esito: **ok**, ma il test manca (vedi R-890-3).
+
+4. `gas.py:4022` / `gas.py:4030` — `_tag_serve_nel_riepilogo`: `is not True`, quindi nel dubbio il tag resta.
+   - Gli ID non UUID di T78ac danno False, quindi il tag serve e si applica il tetto.
+   - Esito: **ok**.
+
+5. `gas.py:2050` — il tag viene tolto dall'estratto dei messaggi user; i tag arrivano solo da `gas.py:2059` (lista filtrata, tetto 50).
+   - Sonda: un tag coperto in testa al blocco è assente dal riepilogo già alla prima compressione. Un tag non coperto compare una volta sola. Il riepilogo inizia sempre con role user (`_get_window` è salvo). Un messaggio fatto solo di un tag non lascia righe vuote.
+   - Il marcatore INPUT ESTERNO / SOLO INTERNO si calcola su `to_compress`, quindi questo cambio non lo tocca. T72g e T103j sono verdi nel run del chiamante.
+   - Esito: **riserva** (R-890-2).
+
+6. `gas.py:4267` / `gas.py:4269` — `gia_notificato` letto dal DB e i tre testi nuovi.
+   - Sonda A: segno presente, clear con memoria degradata, poi recupero. Lo stato è «finita», le esecuzioni 0, e il testo dice «già stato notificato… (persa, ripristinata da un backup o compressa)», mentre la causa vera è un clear.
+   - Esito: **riserva** (R-890-1).
+
+7. `tests/test_unit_kernel.py:8368` / `tests/test_unit_kernel.py:8378` — T78z con l'orologio spostato in avanti.
+   - Sonda: il clear spostato in avanti scrive davvero la riga (1 riga, ts > adesso + 900000), quindi il test non passa a vuoto.
+   - Il controllo di `tests/test_unit_kernel.py:8328` (T78v sul testo) e quelli di `tests/test_unit_kernel.py:8403` / `tests/test_unit_kernel.py:8418` falliscono col codice vecchio: in kern_vecchio2.txt sono FAIL T78v-testo, T78z, T78ab e T78ac (1222 PASS, 4 FAIL).
+   - Esito: **ok**.
+
+Contesto, non nel diff:
+- `gas.py:4230` (`recupera_esito_firma`) non chiama né `applica_firma` né l'esecutore.
+- `modules/telegram/bot.py:1254` chiama il recupero solo al click su Approva, quando c'è già un'esecuzione registrata.
+- Risposta al punto (a): in nessun ramo un'azione viene rieseguita (sonda A: 0 esecuzioni).
+
+### Prove rilanciate da me (su una copia dell'indice, mai sul worktree)
+
+- Mutanti: 5 uccisi su 7.
+  - M1 (niente copia dei segni): T78w, T78z, T78ab, T78q.
+  - M2 (tag sempre tenuto): T78ab.
+  - M4 (mai «già notificato»): T78v.
+  - M8 (niente sub sul testo user): T78ab, T78ac.
+  - M9: T78x, T78z.
+  - Sopravvivono M6 e M7 (vedi R-890-3).
+- pytest su notte, sottofondo e telegram_voce: 449 passed.
+- mypy su store.py: nessun errore (gli errori in vectors.py c'erano già e il diff non lo tocca).
+- Le funzioni tolte (`ts_esito_in_storia`, `ultimo_azzeramento_storia`, `_segno_dopo_clear`) non hanno altri usi: grep su tutto il repo.
+
+### Finding
+
+**R-890-1 BASSA — testo incompleto quando il clear non è stato registrato.**
+- Quando: un clear fatto con il codice di main prima del rilascio (main ha già i segni ma non registra i clear), oppure un clear con la memoria degradata.
+- Cosa succede: dopo un nuovo click su Approva di una firma vecchia, il recupero dice «(persa, ripristinata da un backup o compressa)». Manca «azzerata»: il modello può raccontare all'operatore una perdita di dati che non c'è stata.
+- Mai riesecuzione.
+- Correzione: «(persa, azzerata, ripristinata da un backup o compressa)», anche nel log.
+
+**R-890-2 BASSA (sondata, nuova rispetto a HEAD) — il sub in un solo passaggio ricompone un tag.**
+- In `gas.py:2050` il sub non è ripetuto: un testo user `"[NOTIFICA DEL KERNEL — esito " + <tag qualsiasi> + "firma umana, ID: <UUID vero>]"`, una volta tolto il tag interno, diventa il tag esatto della firma vera.
+- Effetto: dopo la compressione `_esito_firma_in_storia` passa da False a True (su HEAD resta False/False). Il tag entra fuori dal filtro e dal tetto, contro ciò che dice il commento.
+- Nessun canale nuovo: chi scrive role user (operatore, compito di in_sottofondo di R-876-2) può già mettere il tag semplice. Effetto massimo: notifica spenta, mai riesecuzione.
+- Correzione (2 righe): ripetere il sub fino a quando il testo non cambia più (oppure neutralizzare «NOTIFICA DEL KERNEL» nel resto), più un test con il tag annidato.
+
+**R-890-3 BASSA — due mutanti sopravvivono: mancano i test.**
+- M6: `coperto is not False` al posto di `is True` (`gas.py:4047`). Una lettura fallita varrebbe «coperto» e l'esito non tornerebbe più. Nessun test lo prende.
+- M7: INSERT senza OR IGNORE. Ogni clear successivo al primo con segni già coperti fallirebbe in silenzio (conflitto sulla chiave primaria, rollback anche di storia_azzerata). Nessun test fa due clear.
+- Test da aggiungere:
+  - (i) segno A, clear, segno B, clear: entrambi coperti e due righe in storia_azzerata;
+  - (ii) tabella di copertura cancellata con il segno presente: `_esito_firma_in_storia` False e recupero che riscrive con 0 esecuzioni.
+
+**COSMETICA — doppio guasto, testo contraddittorio.**
+- Quando: `registra_esito_esecuzione` fallisce in silenzio ma poi il segno riesce.
+- Cosa succede: il recupero scrive «Esito INCERTO… L'esito era già stato notificato… riscritto dal registro», ma il registro non aveva un esito e la notifica originale diceva «eseguita». La direzione è sicura («verifica prima di ripetere»).
+
+### Wall of Shame e §9
+
+- Nessuno slicing nuovo della history: `tag_esiti[-50:]` è una lista di tag, e `self.history[-keep_msgs:]` in `_compress_history_if_needed` c'era già ed è fuori dal diff.
+- Nessuna simulazione di output dei tool: il recupero scrive solo la notifica del kernel, con `out=None`.
+- Le eccezioni dello store sono intercettate (`sqlite3.Error`, `OSError`) e loggate; il kernel ha `except Exception` su ogni lettura nuova.
+- Cap di 10 iterazioni, cap di 8k sugli output e `_get_window` non toccati.
+
+### Cosa NON ho verificato
+
+- Concorrenza reale fra due processi (bot e CLI) sul clear: solo ragionata sui lock di SQLite (RESERVED dal primo INSERT, timeout 10 s), non riprodotta. Anche il caso WAL non è provato.
+- Il comportamento sul Mac e sulla VPS (versione di SQLite diversa): non riproducibile qui.
+- La suite pytest completa: ho girato solo le tre suite collegate. Il kernel completo (1226 PASS) l'ho letto da kern_nuovo.txt del chiamante, senza rilanciarlo, come chiesto.
+
+### Memoria
+
+Riga #890 più una lezione aggiunte in coda a /home/user/Gas/.claude/agents/memoria_revisore.md, fuori stage (git status « M»). Non ho committato, non ho creato `.claude/.review_ok` e non ho lanciato `commit_memoria_revisore.sh`.
+
+File utili nello scratchpad:
+- sonde: /tmp/claude-0/-home-user-Gas/16f9e0da-27ed-55e3-a7eb-e49dca6663b0/scratchpad/rev890/sonda1.py, /tmp/claude-0/-home-user-Gas/16f9e0da-27ed-55e3-a7eb-e49dca6663b0/scratchpad/rev890/sonda2.py, /tmp/claude-0/-home-user-Gas/16f9e0da-27ed-55e3-a7eb-e49dca6663b0/scratchpad/rev890/sonda3.py
+- uscite dei mutanti: /tmp/claude-0/-home-user-Gas/16f9e0da-27ed-55e3-a7eb-e49dca6663b0/scratchpad/rev890/out_M6_none_coperto.txt, /tmp/claude-0/-home-user-Gas/16f9e0da-27ed-55e3-a7eb-e49dca6663b0/scratchpad/rev890/out_M7_senza_ignore.txt (le altre accanto, con lo stesso schema di nome)
+
+### Review #891
+
+## VERDETTO: APPROVATO
+
+Review #891 (solo il delta). Ramo claude/nifty-galileo-3k7kbm, PR #423. Stage di 3 file, +193/−62. Lo sha256 calcolato con `scripts/hash_diff_staged.sh` è `abec0bf8b48e3b405f08cd9079ab8ddaa42ed8fdee235c1dc37babe335af49d3`: è lo stesso prima e dopo aver scritto la memoria, che resta fuori stage. Ho fatto le tre letture obbligatorie: CLAUDE.md §5, stato_progetto.md (letto con grep mirato) e memoria_revisore.md.
+
+### Elementi del diff esaminati
+- `gas.py:1548`: `_togli_tag_esito` ripete il sub finché il testo smette di cambiare. Rischi controllati: ciclo infinito e rimozione di testo che non è un tag.
+  - **Ciclo**: la regex inizia con un letterale e non può trovare una stringa vuota. Ogni passaggio che cambia il testo lo accorcia, quindi i passaggi sono al più len/48 e il ciclo termina.
+  - **Testo non-tag**: al punto fisso non resta nessuna occorrenza (un sub che trova qualcosa cambia sempre il testo). Se l'ID è un UUID, `tag in testo` implica un'occorrenza, quindi in uscita nessun tag esatto. Fuzz su 200.000 stringhe fatte di frammenti (prefisso, "firma umana, ID: ", "]", "\n", UUID…): 0 tag rimasti e 0 stringhe senza tag modificate. Dal secondo passaggio in poi si tolgono solo i pezzi che, insieme, formano un tag, cioè proprio quello che va tolto.
+  - Esito: ok.
+- `gas.py:2061`: la funzione è usata solo per l'estratto dei messaggi user. Rischio controllato: ricomposizione tra righe o col taglio a 300 caratteri.
+  - Né il prefisso né l'ID possono contenere "\n", quindi non c'è ricomposizione tra righe del riepilogo.
+  - `testo[:300]` è una parte di un testo senza occorrenze, quindi è senza occorrenze anche lui.
+  - Sonda end-to-end: tre livelli di annidamento con l'ID vero all'esterno, poi una seconda compressione con lo stesso testo. `_esito_firma_in_storia` resta False prima, dopo la prima e dopo la seconda compressione.
+  - Esito: ok, R-890-2 chiusa.
+- `gas.py:2065` e `gas.py:2053` (punto d): la `replace` sul testo non-user e sui nomi delle chiamate a strumento. Rischio controllato: ricomporre «NOTIFICA DEL KERNEL». Non può succedere, per tre motivi:
+  - la stringa non ha bordi (non ha un prefisso proprio uguale a un suffisso), quindi non ci sono occorrenze sovrapposte saltate;
+  - la sostituzione inizia con «NOTIFICA (» e nessun suffisso del pattern combacia; finisce con «)», che nel pattern non c'è;
+  - il separatore dei nomi «, » non compare in «NOTIFICA DEL KERNEL».
+
+  Fuzz: 0 casi. Sonda: tag annidato nel testo dell'assistant, in un nome di chiamata e nel testo del tool → firma non in storia, e nessun «NOTIFICA DEL KERNEL» nel riepilogo. Esito: ok.
+- `gas.py:4282` e `gas.py:4312`: «azzerata» compare nel testo riscritto e nel log. Sonda A, con `registra_azzeramento_storia` che fallisce e poi un clear: stato «finita», testo con «azzerata», senza «interruzione o errore interno». `tests/test_unit_kernel.py:8330` lo verifica. Esito: ok, R-890-1 chiusa.
+- `tests/test_unit_kernel.py:8486` (T78ag): due firme con un clear dopo ciascuna. Il secondo clear ricopia anche il primo segno: senza OR IGNORE l'errore di chiave annulla tutta la transazione, compresa la riga in storia_azzerata (righe=1). Esito: ok, uccide M7.
+- `tests/test_unit_kernel.py:8500` (T78ah, punto b): lo DROP TABLE agisce sul DB `<mkdtemp>/.gas_memory.db` di `kernel_tmp` (`default_db_path(root)`, modules/memory/store.py:472). La spia `_spia75` modifica solo l'istanza e il test dopo (T78q) usa un kernel nuovo, quindi nessun effetto su altri test. Il controllo `_rec78ah is not None` uccide M6: nel mutante `kern_mut.txt` riporta «None esecuzioni=1/1». Il conteggio delle esecuzioni prova che l'azione non viene rieseguita. La preparazione è la stessa di T78v, che è già verde in CI. Esito: ok, R-890-3 chiusa.
+- Contesto, punto c: `gas.py:4278`. `gia_notificato` richiede `is True`, e il delta non tocca la via di lettura.
+  - Sonda B, segno illeggibile (`esito_in_storia` → None) più cronologia persa: stato «finita», testo con la causa classica «interruzione o errore interno», che può essere falsa. Nessuna riesecuzione.
+  - Sonda C, copertura illeggibile: riscrive col testo «già stato notificato… azzerata».
+  - Sonda D, copertura che solleva un'eccezione: la firma risulta non in storia e il tag resta nel riepilogo (§9).
+  - La COSMETICA del doppio guasto resta tale.
+- Wall of Shame: il diff non introduce slicing della storia né simulazione di tool.
+
+### Finding
+- **COSMETICA**: il commento in `gas.py:4276` dice ancora «(persa, ripristinata o compressa)», senza «azzerata». Il log in `gas.py:4312` non dice «ripristinata».
+- **COSMETICA**: `_togli_tag_esito` ha un costo quadratico nella profondità di annidamento. Misurato: 4 KB → 0,3 ms, 52 KB → 34 ms, 210 KB → 0,56 s. La funzione legge solo testo user, scritto dall'operatore (Telegram limita i messaggi a 4096 caratteri). Il testo esterno passa dalla `replace`, che è lineare.
+- **COSMETICA (dal #890, non cambiata)**: doppio guasto, cioè segno illeggibile più cronologia persa → la causa detta nel testo è quella classica. Riguarda solo le parole, mai una riesecuzione.
+- Nessuna riserva ALTA, MEDIA o BASSA.
+
+### Cosa NON ho verificato (e perché)
+- Non ho rilanciato la suite completa del kernel. Ho letto le tue prove in /tmp/claude-0/-home-user-Gas/16f9e0da-27ed-55e3-a7eb-e49dca6663b0/scratchpad/kern_nuovo2.txt (1229 PASS, 0 FAIL) e /tmp/claude-0/-home-user-Gas/16f9e0da-27ed-55e3-a7eb-e49dca6663b0/scratchpad/kern_mut.txt (1225 PASS, 4 FAIL: esattamente T78v, T78af, T78ag, T78ah). Me l'avevi chiesto, e girano sul codice uguale allo stage (worktree identico allo stage per i 3 file).
+- Non posso provare che `modules/memory/store.py` sia invariato rispetto a 99e62663: lo stage precedente non è più ricostruibile. Le righe citate nel #890 coincidono ancora: modules/memory/store.py:335 è la CREATE TABLE e modules/memory/store.py:2084 l'INSERT OR IGNORE.
+- CI e comportamento su VPS con Telegram vero non verificati: fuori dalla sessione.
+
+### Memoria
+La riga `#891 — 2026-11-30 — APPROVATO — …` è in coda a `/home/user/Gas/.claude/agents/memoria_revisore.md`, più una lezione nuova. La lezione: per provare che una `str.replace` non ricompone la parola che neutralizza, controllare che la parola non abbia bordi e che la sostituzione non inizi né finisca con una sua parte; poi confermare con un fuzz a frammenti. Il file è FUORI stage e non è committato. Non ho creato `.claude/.review_ok` e non ho lanciato `commit_memoria_revisore.sh`.
+
+Le sonde stanno in /tmp/claude-0/-home-user-Gas/16f9e0da-27ed-55e3-a7eb-e49dca6663b0/scratchpad/rev891: fuzz.py, e2e.py, doppio.py.
 
 ## §5 DELTA TEST DEL MOTORE
 
-- Kernel (`tests/test_unit_kernel.py`): prima del merge 1222 PASS / 0 FAIL; dopo il merge di `origin/main`
-  1226 PASS / 0 FAIL nel job CI su `d403e5fc` (uscita verde). Nel mio test locale sullo stesso codice: 1224; la
-  differenza di 2 non è spiegata, fa fede la CI. Nuovi test della sessione: T78v–T78x, T78y, T78z, T78ab–T78ae.
-- Pytest sul set del CI (CRM, hook, voce, web, handoff, gate, gasmerge, notte, verifica-bot, dotenv,
-  richieste, esiti, avvisa_operatore, cassetta): **4340 passed, 2 skipped**, uscita 0, dopo il merge.
-- Prima del merge, da questa sessione: CRM 222 passed, suite gate degli hook 128 passed, handoff 44 passed.
+- Kernel (`tests/test_unit_kernel.py`), dopo il ricontrollo: **1229 PASS / 0 FAIL** in locale (uscita 0). Nella CI
+  ci sono 2 test in più: `T13-atteso` gira solo con `GAS_TEST_SANDBOX_OS_ATTESO=1`, che la CI imposta, e `T30e`
+  in locale viene saltato perché il modello di embedding non c'è. Per questo prima del ricontrollo la CI contava
+  1226 e il locale 1224: la differenza è dell'ambiente, non del codice.
+- Prova di mutazione del ricontrollo: con il codice di PRIMA e i test nuovi, **1222 PASS / 4 FAIL** (T78v sul testo,
+  T78z sull'orologio, T78ab, T78ac); con i quattro difetti segnalati dal revisore #890 reintrodotti, **1225 PASS /
+  4 FAIL** (T78v su «azzerata», T78af, T78ag, T78ah). In entrambi i casi falliscono esattamente i controlli nuovi.
+- Nuovi test della sessione: T78v–T78x, T78y, T78z, T78ab–T78ah; `test_telefono_spegni_off_riuscito_ma_ancora_nostro_e_parziale`
+  (fallisce sulla versione precedente di `telefono.sh`).
+- Pytest sul set del CI, in locale sul merge: **4340 passed, 2 skipped**. In CI su `8c0203b9`: `unit-suite` verde
+  (kernel 1226 e tutte le suite pytest).
 
 ## §6 STATO CI
 
-Stato al momento della scrittura, sul commit `2a64e18b`: `handoff-check` verde; `unit-suite` in corso;
-check `verifica-bot` in corso (la verifica precedente su `7e54e850` è stata annullata perché la testa è cambiata).
-Lo stato vivo è sulla pagina della PR, che è la fonte da controllare prima del merge.
-Stato del merge, dal job CI (stesso elenco di `.github/workflows/ci.yml`): kernel 1226 PASS / 0 FAIL (1224 nel mio test locale),
-pytest CI-set 4340 passed / 2 skipped, entrambe con uscita 0.
+Ultimo esito completo, sul commit `8c0203b9`: `unit-suite` success, `handoff-check` success, `verifica-bot` neutral
+(rilanciato dopo un primo tentativo annullato). Il commit del ricontrollo e questo dossier fanno ripartire la CI:
+lo stato vivo è sulla pagina della PR, che è la fonte da controllare prima del merge.
 
 ## §7 RISERVE APERTE
 
-- **R-868-3 (COSMETICHE).** Un OSError dal corpo di `_aggiorna` viene detto «blocco non disponibile»
-  (`modules/crm/scheda.py`). `telefono.sh` dice «Tailscale è spento» anche quando manca l'accesso
-  (NeedsLogin). Il flock non ha timeout: `scheda --forza` aspetta quanto il server se iCloud è bloccato.
-- **R-875-2 (BASSA).** Più di 50 firme approvate senza clear: le più vecchie perdono il tag, con il rischio
-  di una notifica falsa «interruzione». Vedi decisione 3 in §0.
-- **R-876-2 (BASSA, esistente da prima).** Testo di operatore o di sottofondo con il tag esatto può spegnere
-  la notifica. Vedi decisione 4 in §0.
-- **Residuo voce 9 (bot #281 V-1 e V-2).** Test mancanti per rifiuto, firma non riconosciuta, hash non
-  integro, DB degradato; lettura doppia del DB in `recupera_esito_firma`.
-- **V-2 verifica esterna (BASSA).** Migrazione: i `clear` fatti prima di questo codice non hanno una riga in
-  `storia_azzerata`; una firma già notificata il cui blocco è stato azzerato prima dell'aggiornamento può
-  avere un esito riscritto come «interruzione» (mai riesecuzione). Vedi decisione 10 in §0.
-- **V-1 bot su 1207b3ef (BASSA, preesistente).** I riepiloghi di compressione scritti prima di questa PR non
-  neutralizzano il tag di esito: un output di tool con il tag, dentro un riepilogo vecchio, può spegnere la
-  notifica dell'esito. Mai riesecuzione. Riserva.
-- **V-2 bot su dc7ac79f (BASSA).** I test T78ab e T78ac mettono il tag di esito in una posizione che il kernel
-  non usa; il comportamento è sicuro, ma i test non coprono il caso reale. Vedi §4quater.
+Chiuse dal ricontrollo: V-1 del bot su `8c0203b9` (orologio), V-2 della verifica esterna (migrazione), V-2 del bot
+su `dc7ac79f` (tetto alla prima compressione); R-875-2 resa innocua (al più una notifica doppia, con il testo vero).
+
+Ancora aperte:
+- **R-876-2 (BASSA, esisteva prima).** Un testo di operatore o di sottofondo che contiene il tag esatto può
+  spegnere la notifica dell'esito. Mai riesecuzione. Il fix vero richiede un marcatore strutturale nei messaggi.
+- **V-1 del bot su `1207b3ef` (BASSA, esisteva prima).** I riepiloghi di compressione scritti prima di questa PR
+  non neutralizzano il tag citato da un output di tool: può spegnere una notifica. Mai riesecuzione.
+- **V-2 del bot su `8c0203b9` e R-868-3 (BASSA e COSMETICHE).** Il lock della scheda non ha limite di tempo:
+  `scheda --forza` aspetta quanto il server se iCloud è bloccato. Un OSError fuori dal try interno di `_aggiorna`
+  viene detto «blocco non disponibile». `telefono.sh` dice «Tailscale è spento» anche con NeedsLogin.
+- **V-2 del bot su `cf544ad6` (COSMETICA).** Controllo della password delle copie ridondante; docstring impreciso.
+- **Residuo voce 9 (bot #281 V-1 e V-2).** Test mancanti per rifiuto, firma non riconosciuta, hash non integro,
+  DB degradato; lettura doppia del DB in `recupera_esito_firma`.
 - **R-864-7**: esito della scheda non visibile in dashboard.
 - **R-854-2**: il log del server non ruota ancora (riavvio a un minuto già fatto).
 - **Non verificato sul Mac**: flock su APFS, launchd con `ThrottleInterval` 60, `tailscale serve off` vero,
