@@ -1,14 +1,14 @@
-# Diff della sessione — 2026-11-26 — Mani alla voce F3b
+# Diff della sessione — 2026-11-30 — Voce: interruzione col modello ehi_jarvis_it
 
-> Si riscrive a ogni sessione; la storia completa sta in git. Il ramo contiene anche i commit delle PR #411 (F2-bis) e #412 (F3), non ancora su main.
+Ramo `claude/voce-interruzione-italiano`, PR #425. Questo file si riscrive a ogni sessione; la storia completa sta in git.
 
-- `modules/sviluppo/cassetta.py` — (F3) avviso, annullo, esiti dalle issue; (F3b) frase corta a voce, esiti da dire, letti a voce in un file a parte, annullo a voce, sospesi scartati tolti.
-- `modules/voice/server.py` — (F3b) esiti detti al primo turno a voce, segnati dopo la consegna; «annulla richiesta N» dopo la parola di attivazione.
-- `modules/telegram/bot.py` — (F3) «annulla richiesta N» e controllo periodico; (F3b) anche dai vocali.
-- `modules/sviluppo/esiti.py`, `modules/sviluppo/richieste.py`, `gas.py` — (#411, F3).
-- `.gitignore` — file di stato degli esiti e dei letti a voce.
-- `.github/workflows/ci.yml` — (F3) passo «Run cassetta suite».
-- `tests/test_unit_cassetta.py` (105), `tests/test_unit_esiti.py`, `tests/test_unit_kernel.py` — test.
-- `reports/mani_voce_piano.md` — decisioni, F3, F3b.
-- `.claude/agents/memoria_revisore.md` — righe #873-MV … #887-MV.
-- `reports/stato_progetto.md`, `reports/ultimo_report.md`, `reports/handoff.md`, `reports/diff_sessione.md` — report.
+| File | Cosa è cambiato e perché |
+|---|---|
+| `reports/voce_simulazione_2026-11-23/modello_italiano/script/interruzione.py` | Nuovo. Genera i flussi (Gas che parla dalle casse, chiamate sopra, quasi-omofoni), calcola le tracce col rilevatore vero, poi la griglia con la regola di `_ascolta_mentre_suona`, la prova frase per frase e il controllo col ciclo vero. |
+| `reports/voce_simulazione_2026-11-23/modello_italiano/interruzione.md` | Nuovo. Metodo, numeri, proposta e limiti (R-854-3). |
+| `reports/voce_simulazione_2026-11-23/modello_italiano/ris/interruzione.json` | Nuovo. Griglia soglia × blocchi per i due modelli, con lo sha256 dei file valutati. |
+| `reports/voce_simulazione_2026-11-23/modello_italiano/ris/interruzione_frasi.json` | Nuovo. Ogni quasi-omofono detto da Gas, 18 volte, con lo sha256. |
+| `reports/voce_simulazione_2026-11-23/modello_italiano/LEGGIMI.md` | Tra i limiti, la riga «interruzione non misurata» diventa il riassunto della misura. |
+| `reports/stato_progetto.md` | R-854-3: misurata, esito e scelta all'operatore. |
+| `.claude/agents/memoria_revisore.md` | Righe #907-VI e #908-VI, scritte dal revisore. |
+| `reports/ultimo_report.md`, `reports/handoff.md`, `reports/diff_sessione.md` | Report di fine fetta. |

@@ -43,7 +43,7 @@ Flussi A–D: simulazione del 23/11. G: 160 chiamate di voci tenute fuori. H: 5,
 - Il modello non distingue chi parla: accetta il 75% delle «ehi jarvis» di altre voci, contro il 40% di hey_jarvis. Scatta anche su frasi che contengono «ehi … jarvis» e su «ehi gianni».
 - Il filtro della voce attuale è addestrato su hey_jarvis e non vale per questo modello. Con `GAS_ASCOLTO_MODELLO=ehi_jarvis_it` risulta «assente», quindi 1 fase. Per riaddestrarlo, `scripts/voce/registra_voce.py` deve accettare il modello da file: è un passo successivo, non fatto.
 - Il parlato vero di H è lettura di audiolibri, non conversazione né TV vera.
-- Interruzione mentre Gas parla: misurata il 29-30/11 in simulazione, con voci piper ed espeak al posto di ElevenLabs (`interruzione.md`). Con 0,8 su 3 blocchi prende il 16% delle chiamate: il 51% di quelle nelle pause, il 4% di quelle sopra la voce di Gas. Gas non si interrompe mai da solo nelle risposte normali; si interrompe se dice «ehi gianni», «hey jervis» o «ehi charlie». Soglie non cambiate.
+- Interruzione mentre Gas parla: misurata il 29-30/11 in simulazione, con voci piper ed espeak al posto di ElevenLabs (`interruzione.md`). Con 0,8 su 3 blocchi prende il 16% delle chiamate: il 51% di quelle nelle pause (stima alta), il 4% di quelle sopra la voce di Gas. Gas non si interrompe mai da solo nelle risposte normali provate (79 frasi); si interrompe se dice «ehi gianni», «hey jervis» o «ehi charlie». Soglie non cambiate.
 - Non misurata: la CPU sul Mac. La rete è minuscola, il costo è quello dell'embedding, come hey_jarvis.
 - Variante `ehi_jarvis_it_sensibile.onnx`: più prese lontane ma circa il doppio dei falsi. Da provare solo se l'altra risponde poco sul Mac.
 

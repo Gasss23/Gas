@@ -1,24 +1,34 @@
-# Ultimo report — 2026-11-26 — Mani alla voce F3b: esiti a voce, annullo a voce
+# Ultimo report — 2026-11-30 — Voce: interruzione mentre Gas parla col modello ehi_jarvis_it (fetta 2 della notte)
 
-Sotto-chat di M1 (session_01FgYcG4uNEqggobeJsbmE93), ramo `claude/mani-voce-f3b` (sopra la PR #412, che sta sopra la #411; nessuna delle due ancora mergiata).
+Sotto-chat di M1 (session_01FgYcG4uNEqggobeJsbmE93), ramo `claude/voce-interruzione-italiano`, PR #425. Regola della notte (operatore, 29/11): lavoro «fantasma», niente merge, niente Mac.
 
 ## DECISIONI UMANE RICHIESTE
 
-1. Merge in ordine: PR #411, poi PR #412, poi la PR di questa fetta. Revisore di F3b #885-MV APPROVATO; il merge di questa PR lo fa l'agente solo con un verdetto del bot pulito, altrimenti decide l'operatore (CLAUDE.md §10).
-2. Dopo il merge della #412 (già chiesto): `GAS_RICHIESTE_AUTORI` nel `.env` del Mac e riavvio del bot Telegram. Per F3b serve anche il riavvio del server voce.
+1. Merge della PR #425 (https://github.com/Gasss23/Gas/pull/425): decide l'operatore. La PR è solo documentazione. Revisore #908-VI APPROVATO.
+2. Soglie dell'interruzione col modello italiano: decide l'operatore dopo la prova sul Mac (proposta in `reports/voce_simulazione_2026-11-23/modello_italiano/interruzione.md`):
+   - lasciare 0,8 su 3 (oggi);
+   - oppure provare nel `.env` `GAS_ASCOLTO_BLOCCHI_INTERRUZIONE=2` o `1`.
 
 ## Esito per fetta
 
-- **F3b — esiti detti a voce e annullo a voce**: FATTA (28947ffc).
-  - Al primo turno a voce dopo l'arrivo di un esito (anche col solo «Hey Jarvis») Gas dice una frase corta con SOLO parti fisse: numero, stato, PR, controlli, «ti ho chiesto su Telegram se mergiarla» se è pronta. Mai il testo libero dell'esecutore (R-873MV-1, che a voce non si poteva difendere con le «»). Al massimo 2 per turno, ultime 24 ore, segnati detti solo dopo la consegna.
-  - «annulla richiesta N» (anche «annulla la richiesta numero N») vale detto al microfono del Mac dopo la parola di attivazione, mai nel seguito (parlato della stanza), e da un vocale Telegram. Risponde il codice, nessun turno del modello.
-  - Avviso alla creazione: «scrivimi o dimmi «annulla richiesta N»» (ve #412 V-2).
-  - Un esito in sospeso scartato in modo definitivo esce dai sospesi (bot #412 V-1).
-  - Revisore #884-MV APPROVATO CON RISERVE (R-884MV-1 di gravità media, vera: server voce e bot scrivevano lo stesso file senza lock) → corretta con un file a parte per i letti a voce → #885-MV APPROVATO.
-- **Correzione dopo il bot sulla #414 (BOCCIATO su 8f6787a6)**: FATTA (0338ed09). Due test di cassetta dipendevano dalla data reale (dal 27/11 alle 15:00 UTC sarebbero diventati rossi su main per tutti): ora no. Annullo con lo stesso ordine sul Mac e su Telegram («forte annulla …» non annulla), numero detto in lettere → risposta fissa invece del modello, «n. 12» accettato, frase a voce salvata con lo stato prima dell'invio. 105 test di cassetta. Revisore #886-MV → #887-MV APPROVATO.
-- **F4 — «mergia N» / «no N»**: DEFERITA — prossima fetta. Deve chiudere R-883MV-1 (conferma del numero della PR).
-- **F5 — esecutore nel cloud**: DEFERITA.
+- **Fetta 2 — misura dell'interruzione (R-854-3)**: FATTA (4658cf0a). Simulazione col rilevatore vero e con la regola vera di `_ascolta_mentre_suona`. La griglia e il ciclo vero coincidono su 6 flussi.
+  - Con 0,8 su 3 prende 57 chiamate su 360 (16%):
+    - nelle pause tra le frasi 27 su 53 (51%, stima alta);
+    - sopra la voce di Gas 8 su 207 (4%).
+  - Auto-interruzioni:
+    - 0 sulle 79 frasi di risposta provate (3 voci × 2 volumi, punteggio massimo 0,015);
+    - 34 all'ora nella prova dura, fatta solo di quasi-omofoni: «ehi gianni», «hey jervis», «ehi charlie», «hey jealous».
+  - Con 1 blocco: prese 25%, nelle pause 75%, auto-interruzioni nella prova dura 7,7 volte di più.
+  - hey_jarvis senza filtro: 1 chiamata presa su 360.
+  - Soglie NON cambiate nel codice.
+  - Revisore #907-VI APPROVATO CON RISERVE: modello delle pause e campione delle «2 ore», chiusi nello stesso diff. Poi #908-VI APPROVATO, con una nota cosmetica applicata nei riassunti (LEGGIMI, stato).
+- **Fetta 1 — riserve BASSE del ripiego**: FATTA in PR #422 (verde). Giro sulle note BASSE di bot e verifica esterna in arrivo.
+- **Fetta 3 — sha256 del modello nei risultati**: DEFERITA — pronta nello scratchpad, PR a parte.
 
 ## Anomalie
 
-- Riserve aperte della catena: R-883MV-1 BASSA (F4), R-881MV-1 BASSA, ve #412 V-1 BASSA (un ESITO è sempre un commento nuovo, regola per F5), cosmetiche varie (in `reports/stato_progetto.md`).
+- Limiti dichiarati nel rapporto:
+  - le voci di Gas sono piper ed espeak, non ElevenLabs;
+  - casse e stanza sono simulate;
+  - le pause sono un modello: nel client vero il conto riparte a ogni frase e il microfono si legge solo quando parte la frase dopo.
+- Le 1034 cartelle temporanee `/tmp/tmp*/.gas_voce` lasciate dalle prime esecuzioni sono state tolte. Lo script ora pulisce da sé.
