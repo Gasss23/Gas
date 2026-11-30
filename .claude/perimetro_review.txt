@@ -14,6 +14,7 @@ tests/
 .claude/settings.json
 .claude/agents/revisore.md
 .claude/verifica_esterna.md
+.claude/esecutore_richieste.md
 .claude/commands/fine-task.md
 .github/workflows/
 scripts/check_handoff.py

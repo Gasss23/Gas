@@ -202,7 +202,9 @@ def _pr(head=SHA, stato="open", mergeable=True, ms="clean", merged=False, base="
 def _runs(head=SHA, **conclusioni):
     base = {"unit-suite": "success", "handoff-check": "success", "verifica-bot": "neutral"}
     base.update(conclusioni)
-    return {"check_runs": [{"name": k, "conclusion": v, "head_sha": head} for k, v in base.items()]}
+    return {"check_runs": [{"name": k, "conclusion": v, "head_sha": head,
+                            "app": {"slug": "gas-verificatore" if k == "verifica-bot" else "github-actions"}}
+                           for k, v in base.items()]}
 
 
 def test_pr_viva_tutto_a_posto():
@@ -228,7 +230,8 @@ def test_pr_viva_ogni_controllo_ferma_il_merge(pr, runs, sha, parola):
 
 
 def test_check_senza_nome_richiesto_ferma():
-    runs = {"check_runs": [{"name": "unit-suite", "conclusion": "success", "head_sha": SHA}]}
+    runs = {"check_runs": [{"name": "unit-suite", "conclusion": "success", "head_sha": SHA,
+                            "app": {"slug": "github-actions"}}]}
     assert not x.controlli_pr(_pr(), runs, SHA)[0]
 
 
@@ -370,3 +373,21 @@ def test_solo_un_esito_dell_esecutore_sblocca():
 def test_sha_con_a_capo_finale_rifiutato_ve417_v1():
     with pytest.raises(ValueError):
         e.scrivi_esito("pronta", "x", pr=1, sha="a" * 40 + "\n")
+
+
+def test_check_di_un_altra_app_non_conta_ve418_v3():
+    runs = _runs()
+    for r in runs["check_runs"]:
+        if r["name"] == "verifica-bot":
+            r["app"] = {"slug": "impostore"}
+    va, perche = x.controlli_pr(_pr(), runs, SHA)
+    assert not va and "verifica-bot" in perche
+    runs = _runs()
+    runs["check_runs"][0]["app"] = {"slug": "impostore"}   # unit-suite falso
+    assert not x.controlli_pr(_pr(), runs, SHA)[0]
+
+
+def test_prompt_dell_esecutore_nel_perimetro_di_review_ve418_v2():
+    perimetro = (Path(__file__).resolve().parents[1] / ".claude" / "perimetro_review.txt").read_text(
+        encoding="utf-8").split()
+    assert ".claude/esecutore_richieste.md" in perimetro

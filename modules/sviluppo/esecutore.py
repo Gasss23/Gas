@@ -52,6 +52,8 @@ MARCA_PRESA = "<!-- gas-presa v1 -->"
 REPO_GAS = "Gasss23/Gas"             # dove stanno le PR
 CHECK_CI = ("unit-suite", "handoff-check")
 CHECK_BOT = "verifica-bot"
+# verifica esterna #418 V-3: ogni check vale solo dall'app che lo pubblica davvero
+APP_CI, APP_BOT = "github-actions", "gas-verificatore"
 _LOGIN_RE = re.compile(r"^[A-Za-z0-9](?:[A-Za-z0-9-]{0,38})(?:\[bot\])?$")
 _ISO_RE = re.compile(r"^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}Z$")
 _REPO_RE = re.compile(r"^[A-Za-z0-9_.-]{1,100}/[A-Za-z0-9_.-]{1,100}$")
@@ -261,8 +263,14 @@ def controlli_pr(pr: Dict[str, Any], check_runs: Any, sha_esito: Any) -> Tuple[b
             return False, "il commit di testa non è quello dell'ESITO: serve un ESITO nuovo"
         esiti_check: Dict[str, List[str]] = {}
         for r in (check_runs or {}).get("check_runs") or []:
-            if isinstance(r, dict) and r.get("head_sha") == head:
-                esiti_check.setdefault(r.get("name"), []).append(r.get("conclusion"))
+            if not isinstance(r, dict) or r.get("head_sha") != head:
+                continue
+            nome = r.get("name")
+            app = (r.get("app") or {}).get("slug")
+            atteso = APP_BOT if nome == CHECK_BOT else APP_CI
+            if app != atteso:
+                continue  # un check omonimo di un'altra app non conta
+            esiti_check.setdefault(nome, []).append(r.get("conclusion"))
         for nome in CHECK_CI:
             if not esiti_check.get(nome) or any(x != "success" for x in esiti_check[nome]):
                 return False, f"check {nome} non verde"
