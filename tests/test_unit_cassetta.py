@@ -2,7 +2,7 @@
 HTTP e Telegram finti, più il comando «annulla richiesta N» nel bot."""
 import json
 import sys
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 import pytest
@@ -306,7 +306,8 @@ def test_bot_annulla_richiesta_senza_turno(env, monkeypatch):
         def run_turn(self, *a, **k):
             raise AssertionError("il modello non deve partire")
 
-    upd = {"update_id": 1, "message": {"chat": {"id": 5}, "text": "annulla richiesta 7"}}
+    upd = {"update_id": 1, "message": {"chat": {"id": 5}, "from": {"id": 5},
+                                       "text": "annulla richiesta 7"}}
     bot._handle_update("https://x", upd, {5}, K())
     assert chiamate == [7] and testi == ["annullata!"]
     # da un messaggio modificato no
@@ -585,7 +586,9 @@ def test_domanda_salvata_prima_dell_invio_r882mv_2(env, monkeypatch):
         return vero(root, stato) if len(scritture) == 1 else False
     monkeypatch.setattr(c, "_scrivi_stato", una_sola)
     assert c.controlla_esiti(env, http=h, invia=inv, adesso=ADESSO) == 1
-    assert c.domanda_aperta(env, 7) == 500
+    # R-883MV-1 (F4): la PR si ricorda solo con la scrittura DOPO l'invio; se quella fallisce
+    # resta la lapide: il «mergia 500» verrà rifiutato (fail-closed), mai una domanda fantasma
+    assert c.domanda_aperta(env, 7) is None
 
 
 def test_invio_fallito_non_cambia_la_domanda(env):
@@ -682,8 +685,12 @@ def test_vocale_telegram_annulla_senza_turno(env, monkeypatch):
 
         def run_turn(self, *a, **k):
             raise AssertionError("il modello non deve partire")
-    bot._gestisci_parlato("https://x", 5, "annulla richiesta 7", K())
-    assert len(testi) == 1 and "annullata 7" in testi[0] and "Ho capito" in testi[0]
+    monkeypatch.setattr(c, "_http", Http())
+    monkeypatch.setattr(c, "CONFERME", c.Conferme())
+    bot._gestisci_parlato("https://x", 5, "annulla richiesta 7", K(), comandi_ok=True, mittente=5)
+    assert len(testi) == 1 and "Vuoi annullare la richiesta 7" in testi[0] and "Ho capito" in testi[0]
+    bot._gestisci_parlato("https://x", 5, "Sì.", K(), comandi_ok=True, mittente=5)  # decisione del 29/11
+    assert "annullata 7" in testi[1]
 
 
 
@@ -711,9 +718,16 @@ def test_server_voce_dice_gli_esiti_e_li_segna_dopo(env):
 
 
 def test_server_voce_annulla_richiesta(env, monkeypatch):
-    monkeypatch.setattr(c, "annulla", lambda n, root, http=None: f"annullata {n}")
+    """Decisione del 29/11: a voce dal Mac l'annullo chiede conferma, poi il «sì» annulla."""
+    finto = Http()
+    monkeypatch.setattr(c, "_http", finto)
+    monkeypatch.setattr(c, "CONFERME", c.Conferme())
     h = _handler_con_root(env)
-    assert h._annulla_richiesta("annulla richiesta 9") == "annullata 9"
+    domanda = h._annulla_richiesta("annulla richiesta 7")
+    assert "Vuoi annullare la richiesta 7" in domanda and "Report lead" in domanda
+    assert finto.issue[7]["state"] == "open"            # ancora niente annullo
+    assert "annullata" in h._annulla_richiesta("sì")
+    assert finto.issue[7]["state"] == "closed"
     assert h._annulla_richiesta("che tempo fa") is None
 
 
@@ -765,8 +779,17 @@ def test_annullo_a_voce_solo_fuori_dal_seguito_r884mv_2():
                 if isinstance(figlio, ast.Call) and getattr(figlio.func, "attr", "") == "_annulla_richiesta":
                     trovate.append(fuori_seguito)
     assert any(trovate)  # almeno un «if» che la racchiude è «fuori dal seguito»
-    assert sum(1 for n in ast.walk(albero) if isinstance(n, ast.Call)
-               and getattr(n.func, "attr", "") == "_annulla_richiesta") == 1
+
+    def chiamate(nodi):
+        return sum(1 for x in nodi for n in ast.walk(x) if isinstance(n, ast.Call)
+                   and getattr(n.func, "attr", "") == "_annulla_richiesta")
+    # bot #415 V-2: la seconda chiamata è nel ramo del testo scritto (JSON, non audio): il ramo
+    # «else» dell'«if» che contiene il controllo del seguito
+    rami_json = [n.orelse for n in ast.walk(albero) if isinstance(n, ast.If) and any(
+        isinstance(f, ast.Call) and getattr(f.func, "attr", "") == "_seguito"
+        for b in n.body for f in ast.walk(b))]
+    assert chiamate(albero.body) == 2
+    assert any(chiamate(r) == 1 for r in rami_json)
 
 
 
@@ -829,3 +852,510 @@ def test_frasi_normali_vanno_al_modello_r886mv_1(env, testo):
 
 def test_annulla_n_punto():
     assert c.comando_annulla("annulla richiesta n. 12") == 12
+
+
+# ---- F4: «mergia N» / «no N» ----
+
+class HttpCommenti(Http):
+    def __init__(self, codice_commento=201, **k):
+        super().__init__(**k)
+        self.codice_commento = codice_commento
+        self.scritti = []
+
+    def __call__(self, metodo, url, token, corpo):
+        if metodo == "POST" and url.endswith("/comments"):
+            self.scritti.append((url, corpo["body"]))
+            return self.codice_commento, {"id": 99}
+        return Http.__call__(self, metodo, url, token, corpo)
+
+
+def _con_domanda(env, pr=412):
+    h, inv = HttpCommenti(), Invia()
+    h.commenti = [_commento(1, _esito_pulito(pr=pr))]
+    # bot #415 V-1: la domanda scade dopo 7 giorni da quando è fatta: niente data fissa
+    _due_controlli(env, h, inv, adesso=datetime.now(timezone.utc))
+    assert c.domanda_aperta(env, 7) == pr
+    return h
+
+
+def test_mergia_scrive_il_comando_sulla_issue_giusta(env):
+    h = _con_domanda(env)
+    out = c.rispondi_merge("mergia 412", env, http=h)
+    assert "mergiare la PR #412" in out and "richiesta #7" in out
+    assert h.scritti == [(f"{API}/repos/{REPO}/issues/7/comments", e.scrivi_comando("MERGIA", 412))]
+    # una volta sola: la stessa domanda non accetta un secondo comando
+    assert "già risposto" in c.rispondi_merge("mergia 412", env, http=h) and len(h.scritti) == 1
+
+
+def test_no_scrive_il_no(env):
+    h = _con_domanda(env)
+    assert "NON mergiare" in c.rispondi_merge("no 412", env, http=h)
+    assert h.scritti[0][1] == e.scrivi_comando("NO", 412)
+
+
+def test_mergia_di_una_pr_mai_chiesta_rifiutato_r873mv_1(env):
+    h = _con_domanda(env)
+    out = c.rispondi_merge("mergia 999", env, http=h)
+    assert "Non ti ho chiesto il merge della PR #999" in out and h.scritti == []
+
+
+def test_mergia_senza_domanda_vera_rifiutato(env):
+    h, inv = HttpCommenti(), Invia()
+    h.commenti = [_commento(1, _esito_pulito(pr=412, ci="rossa"))]   # niente domanda
+    _due_controlli(env, h, inv)
+    assert "Non ti ho chiesto" in c.rispondi_merge("mergia 412", env, http=h) and h.scritti == []
+
+
+def test_mergia_commento_non_scritto_lo_dice(env):
+    h = _con_domanda(env)
+    h.codice_commento = 403
+    out = c.rispondi_merge("mergia 412", env, http=h)
+    assert out.startswith("Operazione negata") and "HTTP 403" in out
+    h.codice_commento = 201  # si può riprovare: il comando non è stato ricordato
+    assert "Fatto" in c.rispondi_merge("mergia 412", env, http=h)
+
+
+def test_mergia_repo_non_privato_rifiutato(env):
+    h = _con_domanda(env)
+    h.privato = False
+    assert "non è PRIVATO" in c.rispondi_merge("mergia 412", env, http=h) and h.scritti == []
+
+
+def test_testo_qualunque_non_e_un_comando(env):
+    assert c.rispondi_merge("ciao, come va?", env) is None
+    assert c.e_comando_merge("mergia 5") and not c.e_comando_merge("mergia la mia")
+
+
+def test_esito_nuovo_dopo_il_comando_riapre_la_domanda(env):
+    h = _con_domanda(env, pr=412)
+    c.rispondi_merge("no 412", env, http=h)
+    h.commenti.append(_commento(2, _esito_pulito(pr=413), quando="2026-11-26T15:30:00Z"))
+    c.controlla_esiti(env, http=h, invia=Invia(), adesso=datetime.now(timezone.utc))
+    assert "mergiare la PR #413" in c.rispondi_merge("mergia 413", env, http=h)
+
+
+def test_bot_mergia_da_testo_e_da_vocale(env, monkeypatch):
+    import modules.telegram.bot as bot
+    testi = []
+    monkeypatch.setattr(bot, "_send_text", lambda base, chat, t, *a, **k: testi.append(t))
+    monkeypatch.setattr(c, "rispondi_merge", lambda t, root, http=None:
+                        "risposto" if t.strip().startswith("mergia") else None)
+
+    class K:
+        root = env
+
+        def run_turn(self, *a, **k):
+            raise AssertionError("il modello non deve partire")
+    bot._handle_update("https://x", {"update_id": 1, "message": {"chat": {"id": 5}, "from": {"id": 5},
+                                                                  "text": "mergia 412"}}, {5}, K())
+    bot._gestisci_parlato("https://x", 5, "mergia 412", K(), comandi_ok=True)
+    assert testi[0] == "risposto" and "risposto" in testi[1]
+    bot._handle_update("https://x", {"update_id": 2, "edited_message": {"chat": {"id": 5},
+                                                                         "text": "mergia 412"}},
+                       {5}, K())
+    assert "messaggio modificato" in testi[-1]
+
+
+def test_server_voce_merge_solo_su_telegram(env):
+    h = _handler_con_root(env)
+    assert h._annulla_richiesta("mergia 412") == c.RISPOSTA_SOLO_TELEGRAM
+
+
+def test_bot_annullo_senza_numero_anche_a_testo_bot414_v1(env, monkeypatch):
+    import modules.telegram.bot as bot
+    testi = []
+    monkeypatch.setattr(bot, "_send_text", lambda base, chat, t, *a, **k: testi.append(t))
+
+    class K:
+        root = env
+
+        def run_turn(self, *a, **k):
+            raise AssertionError("il modello non deve partire")
+    bot._handle_update("https://x", {"update_id": 1, "message": {"chat": {"id": 5},
+                                                                  "text": "annulla richiesta dodici"}},
+                       {5}, K())
+    assert "in cifre" in testi[0]
+
+
+def test_frase_voce_dice_il_verdetto_del_bot_ve414_v2():
+    con_riserve = e.leggi_esito(_esito_pulito(pr=5, bot="APPROVATO CON RISERVE"))
+    assert "bot approvato con riserve" in c.frase_voce(7, con_riserve)
+
+
+
+def test_mergia_su_richiesta_annullata_o_chiusa_rifiutato_r888mv_1(env):
+    h = _con_domanda(env)
+    h.issue[7]["labels"].append({"name": "annullata"})
+    assert "chiusa o annullata" in c.rispondi_merge("mergia 412", env, http=h) and h.scritti == []
+    h.issue[7]["labels"] = [{"name": "da-gas"}]
+    h.issue[7]["state"] = "closed"
+    assert "chiusa o annullata" in c.rispondi_merge("mergia 412", env, http=h) and h.scritti == []
+
+
+def test_elenco_comandi_illeggibile_rifiuta_r888mv_2(env):
+    h = _con_domanda(env)
+    (env / c.COMANDI_FILENAME).write_text("{rotto", encoding="utf-8")
+    out = c.rispondi_merge("mergia 412", env, http=h)
+    assert out.startswith(("Non ti ho chiesto", "Operazione negata")) and h.scritti == []
+
+
+def test_comando_prenotato_prima_del_post_r888mv_2(env, monkeypatch):
+    h = _con_domanda(env)
+    monkeypatch.setattr(c, "_scrivi_comandi", lambda root, dati: False)
+    assert "non scrivibile" in c.rispondi_merge("mergia 412", env, http=h) and h.scritti == []
+
+
+def test_pr_booleana_nello_stato_non_vale(env):
+    stato = {"since": "2026-11-26T14:58:00Z", "domande": {"7": {"pr": True, "quando": "x"}}}
+    (env / c.STATO_FILENAME).write_text(json.dumps(stato), encoding="utf-8")
+    assert c.richiesta_della_pr(env, 1) is None
+
+
+def test_domanda_scaduta_dopo_sette_giorni_bot415_v1(env):
+    h = _con_domanda(env)
+    dopo = datetime.now(timezone.utc) + timedelta(days=c.DOMANDA_GIORNI, minutes=1)
+    out = c.rispondi_merge("mergia 412", env, http=h, adesso=dopo)
+    assert "più di 7 giorni" in out and h.scritti == []
+    prima = datetime.now(timezone.utc) + timedelta(days=c.DOMANDA_GIORNI - 1)
+    assert "Fatto" in c.rispondi_merge("mergia 412", env, http=h, adesso=prima)
+
+
+def test_domanda_senza_data_non_vale_bot415_v1(env):
+    stato = {"since": "2026-11-26T14:58:00Z", "domande": {"7": {"pr": 412, "quando": "x"}}}
+    (env / c.STATO_FILENAME).write_text(json.dumps(stato), encoding="utf-8")
+    assert c.richiesta_della_pr(env, 412) is None
+    stato["domande"]["7"]["chiesto"] = "2099-01-01T00:00:00Z"  # nel futuro: non vale
+    (env / c.STATO_FILENAME).write_text(json.dumps(stato), encoding="utf-8")
+    assert c.richiesta_della_pr(env, 412) is None
+
+
+def test_server_voce_testo_dal_mac_merge_e_annullo_prima_del_modello_bot415_v2(env):
+    h = _handler_con_root(env)
+    # il ramo JSON chiama lo stesso controllo del parlato, prima del cervello
+    import inspect
+    from modules.voice import server
+    sorgente = inspect.getsource(server.VoiceHandler.do_POST)
+    ramo_json = sorgente.split("Campo 'prompt' mancante")[1].split("cervello_voce(")[0]
+    assert "_annulla_richiesta(prompt)" in ramo_json
+    seguito = sorgente.split("elif self._merge_dal_mac(prompt):")[1].split("else:")[0]
+    assert "RISPOSTA_SOLO_TELEGRAM" in seguito
+    assert h._merge_dal_mac("no 412") and not h._merge_dal_mac("ciao")
+    assert h._annulla_richiesta("mergia 412") == c.RISPOSTA_SOLO_TELEGRAM
+
+
+def test_regola_f4_nel_prompt_di_base_bot415_v3():
+    import gas
+    base = gas._GAS_SYSTEM_PROMPT_BASE
+    assert "RICHIESTE DI SVILUPPO" in base and "lo fa SOLO il codice di Gas" in base
+    assert "Non dire mai di aver annullato, mergiato o rifiutato" in base
+
+
+def test_merge_e_annullo_solo_dal_mittente_ammesso_e_non_inoltrati_bot415_v1(env, monkeypatch):
+    """Il solo chat_id non basta: in una chat di gruppo ammessa un altro membro, o un messaggio
+    inoltrato, non annulla e non fa mergiare (come per la firma, che guarda from.id)."""
+    import modules.telegram.bot as bot
+    testi, fatti = [], []
+    monkeypatch.setattr(bot, "_send_text", lambda base, chat, t, *a, **k: testi.append(t))
+    monkeypatch.setattr(c, "rispondi_merge", lambda t, root, http=None: fatti.append(t) or "fatto")
+    monkeypatch.setattr(c, "annulla", lambda n, root, http=None: fatti.append(n) or "fatto")
+
+    class K:
+        root = env
+
+        def run_turn(self, *a, **k):
+            raise AssertionError("il modello non deve partire")
+    casi = [{"chat": {"id": -100}, "from": {"id": 9}},                      # altro membro
+            {"chat": {"id": -100}},                                         # senza mittente
+            {"chat": {"id": -100}, "from": {"id": True}},                   # id booleano
+            {"chat": {"id": -100}, "from": {"id": 5}, "forward_origin": {"type": "user"}},
+            {"chat": {"id": -100}, "from": {"id": 5}, "forward_date": 1700000000}]
+    for i, m in enumerate(casi):
+        for t in ("mergia 412", "annulla richiesta 7"):
+            bot._handle_update("https://x", {"update_id": i, "message": dict(m, text=t)},
+                               {-100, 5}, K())
+            assert testi[-1] == bot._COMANDO_SOLO_TUO
+    assert fatti == []
+    # il vocale senza il via del mittente: niente comando
+    bot._gestisci_parlato("https://x", -100, "mergia 412", K())
+    assert bot._COMANDO_SOLO_TUO in testi[-1] and fatti == []
+    # il mittente ammesso, messaggio suo: vale
+    bot._handle_update("https://x", {"update_id": 99, "message": {
+        "chat": {"id": -100}, "from": {"id": 5}, "text": "mergia 412"}}, {-100, 5}, K())
+    assert testi[-1] == "fatto" and fatti == ["mergia 412"]
+
+
+def test_vocale_passa_il_mittente_al_parlato_bot415_v1(env, monkeypatch):
+    import modules.telegram.bot as bot
+    visti = []
+    monkeypatch.setattr(bot, "_send_typing", lambda *a, **k: None)
+    monkeypatch.setattr(bot, "testo_da_vocale", lambda base, v: ("mergia 412", None))
+    monkeypatch.setattr(bot, "_gestisci_parlato",
+                        lambda base, chat, t, k, comandi_ok=False, mittente=None: visti.append(comandi_ok))
+    voce = {"file_id": "x", "duration": 2}
+    bot._handle_update("https://x", {"update_id": 1, "message": {
+        "chat": {"id": 5}, "from": {"id": 5}, "voice": voce}}, {5}, object())
+    bot._handle_update("https://x", {"update_id": 2, "message": {
+        "chat": {"id": 5}, "from": {"id": 5}, "voice": voce, "forward_origin": {}}}, {5}, object())
+    bot._handle_update("https://x", {"update_id": 3, "message": {
+        "chat": {"id": 5}, "from": {"id": 5}, "voice": voce,
+        "forward_origin": {"type": "hidden_user"}}}, {5}, object())
+    assert visti == [True, False, False]  # anche un forward_origin vuoto è un inoltro
+
+
+def test_domanda_su_disco_subito_dopo_l_invio_bot415_v4(env, monkeypatch):
+    h, inv = Http(), Invia()
+    h.commenti = [_commento(1, _esito_pulito(pr=500))]
+    c.controlla_esiti(env, http=h, invia=inv, adesso=ADESSO)
+    vero = c._scrivi_stato
+    scritture = []
+
+    def due_sole(root, stato):  # prima dell'invio e subito dopo riescono, la finale no
+        scritture.append(1)
+        return vero(root, stato) if len(scritture) <= 2 else False
+    monkeypatch.setattr(c, "_scrivi_stato", due_sole)
+    assert c.controlla_esiti(env, http=h, invia=inv, adesso=ADESSO) == 1
+    assert c.domanda_aperta(env, 7) == 500 and len(scritture) == 3
+
+
+@pytest.mark.parametrize("codice", [0, 500, 502, 504])
+def test_risposta_persa_tiene_la_prenotazione_bot415_r889mv_1(env, codice):
+    """Codice 0 (timeout): il MERGIA forse è già sulla issue. Niente secondo comando, nemmeno
+    un NO opposto: la prenotazione resta e l'operatore controlla la issue."""
+    h = _con_domanda(env)
+    h.codice_commento = codice  # R-892MV-1: anche un 5xx può arrivare a commento già creato
+    out = c.rispondi_merge("mergia 412", env, http=h)
+    assert "Non so se la risposta è arrivata" in out and "controlla la issue" in out
+    h.codice_commento = 201
+    assert "già risposto" in c.rispondi_merge("no 412", env, http=h)
+    assert [x for x in h.scritti] == [(f"{API}/repos/{REPO}/issues/7/comments",
+                                       e.scrivi_comando("MERGIA", 412))]
+
+
+# ---- decisione del 29/11: annullo a voce con conferma, titolo nella risposta al merge ----
+
+@pytest.fixture
+def conferme(env, monkeypatch):
+    finto = Http()
+    monkeypatch.setattr(c, "_http", finto)
+    monkeypatch.setattr(c, "CONFERME", c.Conferme())
+    return finto
+
+
+def test_si_riconosciuto_solo_intero():
+    for t in ("sì", "Si", "sì.", "Sì!", "sì confermo", "Sì, confermo", "confermo", "sí"):
+        assert c.e_si(t), t
+    for t in ("sì ma no", "non sì", "sicuro", "sì annulla la 8", "", None, "sì " * 20):
+        assert not c.e_si(t), t
+
+
+def test_annullo_a_voce_senza_si_non_annulla(env, conferme):
+    domanda = c.annulla_a_voce("annulla richiesta 7", env, "mac", ora=100.0)
+    assert "«Report lead»" in domanda and "entro un minuto" in domanda
+    assert c.conferma_annullo("no, lascia stare", env, "mac", ora=101.0) is None
+    assert c.conferma_annullo("sì", env, "mac", ora=102.0) is None   # vale solo il turno dopo
+    assert conferme.issue[7]["state"] == "open"
+
+
+def test_annullo_a_voce_scade_dopo_un_minuto(env, conferme):
+    c.annulla_a_voce("annulla richiesta 7", env, "mac", ora=100.0)
+    assert c.conferma_annullo("sì", env, "mac", ora=100.0 + c.CONFERMA_S + 1) is None
+    assert conferme.issue[7]["state"] == "open"
+    c.annulla_a_voce("annulla richiesta 7", env, "mac", ora=200.0)
+    assert "annullata" in c.conferma_annullo("sì", env, "mac", ora=200.0 + c.CONFERMA_S - 1)
+    assert conferme.issue[7]["state"] == "closed"
+
+
+def test_annullo_a_voce_canali_separati(env, conferme):
+    c.annulla_a_voce("annulla richiesta 7", env, "tg:5", ora=100.0)
+    assert c.conferma_annullo("sì", env, "mac", ora=101.0) is None    # altro canale
+    assert "annullata" in c.conferma_annullo("sì", env, "tg:5", ora=101.0)
+
+
+def test_annullo_a_voce_richiesta_non_annullabile_niente_domanda(env, conferme):
+    conferme.issue[7]["state"] = "closed"
+    assert "già chiusa" in c.annulla_a_voce("annulla richiesta 7", env, "mac")
+    assert not c.CONFERME.in_attesa("mac")
+    conferme.issue[7]["state"] = "open"
+    conferme.privato = False
+    assert "non è PRIVATO" in c.annulla_a_voce("annulla richiesta 7", env, "mac")
+    assert not c.CONFERME.in_attesa("mac")
+
+
+def test_annullo_a_voce_senza_numero_da_ancora_l_aiuto(env, conferme):
+    assert "in cifre" in c.annulla_a_voce("annulla richiesta dodici", env, "mac")
+    assert c.annulla_a_voce("che ore sono", env, "mac") is None
+
+
+def test_server_voce_conferma_nel_seguito(env, conferme):
+    h = _handler_con_root(env)
+    assert h._conferma_nel_seguito("sì") is None                      # niente in attesa
+    h._annulla_richiesta("annulla richiesta 7")
+    assert "annullata" in h._conferma_nel_seguito("Jarvis, sì")
+    assert conferme.issue[7]["state"] == "closed"
+
+
+def test_server_voce_seguito_controlla_la_conferma_prima_dei_frammenti():
+    """Il «sì» da solo sarebbe scartato come frammento: la conferma va prima del filtro."""
+    import inspect
+    from modules.voice import server
+    sorgente = inspect.getsource(server.VoiceHandler.do_POST)
+    assert sorgente.index("_conferma_nel_seguito(prompt)") < sorgente.index("seguito_da_scartare(prompt)")
+
+
+def test_telegram_si_scritto_dopo_un_annullo_a_voce(env, conferme, monkeypatch):
+    import modules.telegram.bot as bot
+    testi = []
+    monkeypatch.setattr(bot, "_send_text", lambda base, chat, t, *a, **k: testi.append(t))
+
+    class K:
+        root = env
+
+        def run_turn(self, *a, **k):
+            raise AssertionError("il modello non deve partire")
+    bot._gestisci_parlato("https://x", 5, "annulla richiesta 7", K(), comandi_ok=True, mittente=5)
+    # un altro membro scrive «sì»: non conferma e fa cadere la domanda
+    bot._handle_update("https://x", {"update_id": 1, "message": {
+        "chat": {"id": 5}, "from": {"id": 9}, "text": "sì"}}, {5}, K())
+    assert conferme.issue[7]["state"] == "open" and not c.CONFERME.in_attesa("tg:5")
+    bot._gestisci_parlato("https://x", 5, "annulla richiesta 7", K(), comandi_ok=True, mittente=5)
+    bot._handle_update("https://x", {"update_id": 2, "message": {
+        "chat": {"id": 5}, "from": {"id": 5}, "text": "sì"}}, {5}, K())
+    assert "annullata" in testi[-1] and conferme.issue[7]["state"] == "closed"
+
+
+def test_telegram_vocale_non_fidato_fa_cadere_la_domanda(env, conferme, monkeypatch):
+    import modules.telegram.bot as bot
+    monkeypatch.setattr(bot, "_send_text", lambda *a, **k: None)
+
+    turni = []
+
+    class K:
+        root = env
+
+        def run_turn(self, testo, *a, **k):
+            turni.append(testo)
+            return "ok"
+    bot._gestisci_parlato("https://x", 5, "annulla richiesta 7", K(), comandi_ok=True)
+    assert c.CONFERME.in_attesa("tg:5")
+    bot._gestisci_parlato("https://x", 5, "sì", K(), comandi_ok=False)   # inoltrato: va al turno
+    assert not c.CONFERME.in_attesa("tg:5") and conferme.issue[7]["state"] == "open"
+
+
+def test_telegram_annullo_scritto_resta_subito(env, conferme, monkeypatch):
+    import modules.telegram.bot as bot
+    testi = []
+    monkeypatch.setattr(bot, "_send_text", lambda base, chat, t, *a, **k: testi.append(t))
+
+    class K:
+        root = env
+    bot._handle_update("https://x", {"update_id": 1, "message": {
+        "chat": {"id": 5}, "from": {"id": 5}, "text": "annulla richiesta 7"}}, {5}, K())
+    assert "annullata" in testi[-1] and conferme.issue[7]["state"] == "closed"
+
+
+def test_risposta_al_merge_col_titolo(env):
+    h = _con_domanda(env)
+    out = c.rispondi_merge("mergia 412", env, http=h)
+    assert "richiesta #7, «Report lead»" in out
+
+
+def test_conferma_solo_dallo_stesso_mittente_r894mv_1(env, conferme, monkeypatch):
+    """In una chat di gruppo con due ammessi, il «sì» del secondo non conferma l'annullo
+    chiesto dal primo (e fa cadere la domanda)."""
+    import modules.telegram.bot as bot
+    monkeypatch.setattr(bot, "_send_text", lambda *a, **k: None)
+
+    class K:
+        root = env
+
+        def run_turn(self, *a, **k):
+            return "ok"
+    bot._gestisci_parlato("https://x", -100, "annulla richiesta 7", K(), comandi_ok=True, mittente=5)
+    bot._handle_update("https://x", {"update_id": 1, "message": {
+        "chat": {"id": -100}, "from": {"id": 6}, "text": "sì"}}, {-100, 5, 6}, K())
+    assert conferme.issue[7]["state"] == "open" and not c.CONFERME.in_attesa("tg:-100")
+    c.annulla_a_voce("annulla richiesta 7", env, "tg:-100", ora=10.0, mittente=5)
+    assert c.conferma_annullo("sì", env, "tg:-100", ora=11.0, mittente=6) is None
+    assert conferme.issue[7]["state"] == "open"
+
+
+def test_server_voce_merge_rifiutato_anche_senza_root_bot415_v2():
+    from modules.voice.server import VoiceHandler
+
+    class K:
+        root = None
+    h = VoiceHandler.__new__(VoiceHandler)
+    h.kernel = K()
+    assert h._annulla_richiesta("mergia 412") == c.RISPOSTA_SOLO_TELEGRAM
+    assert h._annulla_richiesta("annulla richiesta 7") is None
+
+
+def test_server_voce_turno_di_merge_fa_cadere_la_conferma_bot416_v1(env, conferme):
+    """«annulla richiesta 7» → domanda; «mergia 412» → risposta fissa E domanda caduta;
+    il «sì» dopo non annulla più."""
+    h = _handler_con_root(env)
+    h._annulla_richiesta("annulla richiesta 7")
+    assert h._annulla_richiesta("mergia 412") == c.RISPOSTA_SOLO_TELEGRAM
+    assert not c.CONFERME.in_attesa("mac")
+    assert h._annulla_richiesta("sì") is None and h._conferma_nel_seguito("sì") is None
+    assert conferme.issue[7]["state"] == "open"
+
+
+# ---- note basse del 29/11 ----
+
+def test_commento_cancellato_fra_due_pagine_non_perde_l_esito_r881mv_1(env, monkeypatch):
+    """Pagina 1 letta (piena), poi un commento della pagina 1 viene cancellato: il primo della
+    pagina 2 scivola sulla pagina 1. Rileggendo anche la pagina prima, l'ESITO arriva."""
+    monkeypatch.setattr(c, "PAGINA", 3)
+
+    class Pagine(Http):
+        def __call__(self, metodo, url, token, corpo):
+            if metodo == "GET" and "/issues/comments?" in url:
+                pag = int(url.split("&page=")[1].split("&")[0])
+                tutti = sorted(self.commenti, key=lambda x: x["created_at"])
+                return 200, tutti[(pag - 1) * 3:pag * 3]
+            return Http.__call__(self, metodo, url, token, corpo)
+
+    h, inv = Pagine(), Invia()
+    for i in range(6):
+        corpo = _esito_pulito() if i == 3 else "commento"
+        com = _commento(i + 1, corpo, quando=f"2026-11-26T14:5{i}:00Z")
+        com["updated_at"] = com["created_at"]
+        h.commenti.append(com)
+    _due_controlli(env, h, inv)                     # pagina 1 letta, piena → pagina 2
+    assert json.loads((env / c.STATO_FILENAME).read_text())["pagina"] == 2 and inv.testi == []
+    del h.commenti[0]                               # l'ESITO (4°) ora è il 3° della pagina 1
+    assert c.controlla_esiti(env, http=h, invia=inv, adesso=ADESSO) == 1
+    assert "mergia 412" in inv.testi[0]
+
+
+def test_pagina_precedente_non_letta_niente_avanzamento(env, monkeypatch):
+    monkeypatch.setattr(c, "PAGINA", 3)
+    h, inv = Http(), Invia()
+    h.commenti = [_commento(i, "x", quando=f"2026-11-26T14:5{i}:00Z") for i in range(3)]
+    for com in h.commenti:
+        com["updated_at"] = com["created_at"]
+    _due_controlli(env, h, inv)
+    stato = json.loads((env / c.STATO_FILENAME).read_text())
+    assert stato["pagina"] == 2
+    h.codici[("GET", "&page=1&since=2026-11-26T14:58:00Z")] = 500
+    assert c.controlla_esiti(env, http=h, invia=inv, adesso=ADESSO) == 0
+    assert json.loads((env / c.STATO_FILENAME).read_text())["pagina"] == 2
+
+
+def test_domande_potate_tengono_le_piu_recenti(monkeypatch):
+    monkeypatch.setattr(c, "DOMANDE_MAX", 3)
+    domande = {str(n): {"pr": None, "quando": f"2026-11-{n:02d}T00:00:00Z"} for n in range(1, 6)}
+    domande["9"] = {"pr": 412, "quando": "2026-11-28T00:00:00Z", "chiesto": "x"}
+    assert set(c._domande_potate(domande)) == {"4", "5", "9"}
+    assert c._domande_potate({"1": {"pr": None}}) == {"1": {"pr": None}}
+
+
+def test_mergia_senza_domanda_suggerisce_di_riscrivere(env):
+    h = _con_domanda(env)
+    out = c.rispondi_merge("no 3", env, http=h)
+    assert "riscrivilo con altre parole" in out and h.scritti == []
+
+
+def test_tetto_delle_domande_oltre_il_massimo_vivo_r899mv_1():
+    assert c.DOMANDE_MAX >= 100 * c.DOMANDA_GIORNI
