@@ -879,16 +879,18 @@ class TestMacchinaBot:
         # nomi vicini alla macchina dei merge, ma non lei
         [".claude/esecutore_richieste.md.old", "modules/sviluppo_vecchio/cassetta.py",
          "modules/__init__.pyc", "modules/memory/__init__.py", "tests/test_unit_richieste_x.py"],
-        # decisione dell'operatore (oggi fuori): cancello e flusso delle firme del motore
+        # da decidere dall'operatore (oggi fuori): cancello e flusso delle firme del motore
         ["modules/gate/gate.py", "modules/telegram/bot.py", "gas.py"],
     ])
     def test_no(self, files):
         assert not be.tocca_macchina_bot(files)
 
     def test_moduli_caricati_dalla_macchina_dei_merge(self):
-        """Review #909-MB: ogni modulo di Gas che gira nel processo che decide il merge
+        """Review #909-MB: ogni file del repo che gira nel processo che decide il merge
         (esecutore, se c'è già; cassetta, che scrive il COMANDO MERGIA; esiti) cade in
-        MACCHINA_BOT. Un file di supporto nuovo importato da lì non resta fuori."""
+        MACCHINA_BOT. Un file di supporto nuovo importato da lì, anche fuori da modules/
+        (R-910MB-1), non resta fuori. Limite (R-910MB-2): gli import dentro le funzioni
+        non si vedono."""
         candidati = [m for m in ("modules.sviluppo.esecutore", "modules.sviluppo.cassetta",
                                  "modules.sviluppo.esiti")
                      if (ROOT / (m.replace(".", "/") + ".py")).exists()]
@@ -896,10 +898,18 @@ class TestMacchinaBot:
         codice = ("import importlib, json, sys\n"
                   f"for m in {candidati!r}: importlib.import_module(m)\n"
                   "print(json.dumps(sorted(getattr(v, '__file__', None) or ''\n"
-                  "    for k, v in sys.modules.items() if k == 'modules' or k.startswith('modules.'))))")
+                  "    for v in list(sys.modules.values()))))")
         uscita = subprocess.run([sys.executable, "-c", codice], cwd=ROOT, capture_output=True,
                                 text=True, check=True).stdout
-        percorsi = [str(Path(f).resolve().relative_to(ROOT)) for f in json.loads(uscita) if f]
+        radice = ROOT.resolve()
+        percorsi = []
+        for f in json.loads(uscita):
+            p = Path(f).resolve() if f else None
+            # solo i file del repo: fuori restano libreria standard, venv, site-packages
+            if (p is None or not p.is_relative_to(radice)
+                    or {"site-packages", "dist-packages", ".venv", "venv"} & set(p.parts)):
+                continue
+            percorsi.append(str(p.relative_to(radice)))
         assert "modules/sviluppo/esiti.py" in percorsi and "modules/__init__.py" in percorsi
         fuori = [p for p in percorsi if not be.tocca_macchina_bot([p])]
         assert not fuori, fuori
