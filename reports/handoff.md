@@ -1,13 +1,14 @@
 # HANDOFF — Dossier di fine sessione
 
-**Sessione:** 2026-11-30 — Mani alla voce: correzioni dei verificatori su #417 e #418 (ramo `claude/mani-voce-presa`, sopra #418, #417, #416, #415, non mergiate: ne contiene i commit)
+**Sessione:** 2026-11-30 — Mani alla voce: richieste bloccate più robuste (ramo `claude/mani-voce-bloccate`, sopra #419 … #415, non mergiate: ne contiene i commit)
 
 ---
 
 ## §0 DECISIONI UMANE RICHIESTE
 
 1. Regola della notte del 29/11 (M1): niente merge da parte dell'agente e niente attivazione; domattina l'operatore legge e dà l'ok.
-2. Merge, in ordine: #415 (F4), #416 (conferma dell'annullo a voce), #417 (F5 fantasma), #418 (note basse), poi la PR di questo ramo (correzioni dei verificatori, revisore #904-MV APPROVATO; tocca il perimetro di review: il bot darà neutral). Revisore: #897-MV e #898-MV APPROVATO.
+2. Merge, in ordine: #415 (F4), #416 (conferma dell'annullo a voce), #417 (F5 fantasma), #418 (note basse), #419 (correzioni dei verificatori), poi la PR di questo ramo (revisore #905-MV APPROVATO).
+2bis. **Verifica esterna #419 V-1, gravità media, aperta:** `.claude/esecutore_richieste.md` va aggiunto a `MACCHINA_BOT` in `scripts/bot_esito.py` prima di attivare F5 (fuori da questa chat: stanotte quel file era di un'altra sotto-chat). Revisore: #897-MV e #898-MV APPROVATO.
 3. **Prerequisito di F5 (R-896MV-2):** Gas sul Mac e l'esecutore cloud devono scrivere su GitHub con due login DIVERSI. Con lo stesso login il codice non mergia mai. Serve un account o una GitHub App separata: decisione dell'operatore.
 4. Attivazione di F5: passi esatti nel piano §7 (add_repo del repo delle richieste, ambiente con `GAS_RICHIESTE_REPO`/`GAS_LOGIN`/`GAS_LOGIN_ESECUTORE`, prova a mano con `fire_trigger`, poi create_trigger `CRON_TZ=Europe/Rome 17 8-21 * * *`). Li esegue M1 solo dopo l'ok.
 5. Sul Mac, dopo i merge: `GAS_RICHIESTE_AUTORI` nel `.env` (anche il login dell'esecutore), poi riavvio del bot Telegram e del server voce.
@@ -25,30 +26,31 @@
 - **Correzione del bot #416 V-1** (turno «mergia N» che fa cadere la conferma sul Mac): `FATTA` — ad289dcf; revisore #898-MV APPROVATO.
 - **Note basse vecchie** (R-881MV-1, «no N» senza domanda, domande nello stato): `FATTA` — e1813f1e; revisore #899-MV → #900-MV APPROVATO.
 - **Correzioni dei verificatori su #417 e #418**: `FATTA` — 469be83a (richieste bloccate, SHA fullmatch; #901-MV → #902-MV), e3e5c322 (potatura che salva le domande vive; #903-MV), aa4700aa (prompt dell'esecutore nel perimetro, check per app; #904-MV).
+- **Verifica esterna #419 V-2 e V-4**: `FATTA` — try per issue in `prese_bloccate`, avviso dal primo PRESA; revisore #905-MV APPROVATO.
 
 ---
 
 ## §2 GIT DIFF --STAT (sessione)
 
 ```
- .claude/agents/memoria_revisore.md |  26 ++
+ .claude/agents/memoria_revisore.md |  28 ++
  .claude/esecutore_richieste.md     |  56 ++++
  .claude/perimetro_review.txt       |   1 +
  .github/workflows/ci.yml           |   8 +
  .gitignore                         |   2 +
  gas.py                             |   4 +
  modules/sviluppo/cassetta.py       | 331 +++++++++++++++++++++-
- modules/sviluppo/esecutore.py      | 404 ++++++++++++++++++++++++++
+ modules/sviluppo/esecutore.py      | 406 ++++++++++++++++++++++++++
  modules/sviluppo/esiti.py          |  22 +-
  modules/telegram/bot.py            |  71 ++++-
  modules/voice/server.py            |  60 +++-
  reports/diff_sessione.md           |  26 +-
  reports/handoff.md                 | n/d
- reports/mani_voce_piano.md         |  50 +++-
+ reports/mani_voce_piano.md         |  56 +++-
  reports/stato_progetto.md          |   4 +-
- reports/ultimo_report.md           |  42 ++-
+ reports/ultimo_report.md           |  45 ++-
  tests/test_unit_cassetta.py        | 566 ++++++++++++++++++++++++++++++++++++-
- tests/test_unit_esecutore.py       | 393 +++++++++++++++++++++++++
+ tests/test_unit_esecutore.py       | 406 ++++++++++++++++++++++++++
 ```
 
 NB: dal merge di main (c00eb3e8) §2 e §3 sono calcolati da `origin/main`: i file e i commit di #411, #412 e #414 sono già su main. Regola «n/d» — il conteggio di `reports/handoff.md` non è misurabile mentre lo si scrive; tolta la riga di totale.
@@ -56,6 +58,10 @@ NB: dal merge di main (c00eb3e8) §2 e §3 sono calcolati da `origin/main`: i fi
 ## §3 GIT LOG --ONELINE (sessione)
 
 ```
+3f70c5d0 docs(fine-task): report — richieste bloccate più robuste (verifica esterna #419)
+9d8a48b7 fix(sviluppo): una issue strana non azzera le richieste bloccate, l'avviso parte dal primo PRESA (verifica esterna #419 V-2, V-4)
+71e65ef9 chore(revisore): memoria review #905 — APPROVATO
+6daa889d docs(fine-task): handoff — correzioni dei verificatori (verdetti #901-MV … #904-MV)
 947dfef6 docs(fine-task): report — correzioni dei verificatori su #417 e #418
 aa4700aa fix(sviluppo): prompt dell'esecutore nel perimetro di review, check contati solo dall'app giusta (verifica esterna #418 V-2, V-3)
 e7a2599c chore(revisore): memoria review #904 — APPROVATO
@@ -114,6 +120,7 @@ I verdetti delle PR #411, #412 e #414 (#873-MV … #887-MV) sono nei loro handof
 - 469be83a (ramo `claude/mani-voce-presa`): #901-MV e #902-MV (secondo giro sullo stesso diff staged).
 - e3e5c322: #903-MV.
 - aa4700aa: #904-MV.
+- 9d8a48b7 (ramo `claude/mani-voce-bloccate`): #905-MV.
 
 ## VERDETTO: APPROVATO CON RISERVE
 
@@ -590,10 +597,43 @@ Review #904-MV sul diff staged del ramo claude/mani-voce-presa (3 file, +34/−4
 
 **Memoria**: ho aggiunto la riga #904-MV in /home/user/Gas/.claude/agents/memoria_revisore.md. Il commit è e7a2599c «chore(revisore): memoria review #904 — APPROVATO», controllato con git log. Il diff staged è rimasto intatto (3 file, +34/−4).
 
+## VERDETTO: APPROVATO
+
+Review #905-MV. Ho controllato il diff staged sul ramo claude/mani-voce-bloccate: 2 file, 22 righe aggiunte e 7 tolte. Prima della review ho letto CLAUDE.md (sezione 5), la parte mani-voce di reports/stato_progetto.md e la coda di .claude/agents/memoria_revisore.md.
+
+Elementi del diff esaminati:
+- `modules/sviluppo/esecutore.py:176` — il ciclo ora parte solo se `issues` è una lista e ogni issue ha il suo try. Rischio esaminato: un'eccezione su una issue che azzera tutta la lista, oppure un tipo d'ingresso inatteso. Prima `issues or []` accettava anche una tupla. Il chiamante a `modules/sviluppo/esecutore.py:326` passa sempre la lista restituita da `_pagine`, oppure si ferma prima se `_pagine` dà None. — ok
+- `modules/sviluppo/esecutore.py:205` — l'eccezione su una issue fa `continue` e alla fine esce `bloccate`. Rischio esaminato: §9 e fail-closed. La funzione non lancia mai eccezioni. Una issue illeggibile non entra in `bloccate`, quindi su quella issue non si scrive nessun ESITO «ferma». È la scelta sicura, perché non si scrive niente su dati che non si capiscono, ed è comunque meglio di prima, quando la lista intera diventava vuota. Anche con `commenti_per_issue` non dict ogni issue va in eccezione e il risultato è [], quindi nessun crash. — ok
+- `modules/sviluppo/esecutore.py:193` — ora conta il primo PRESA (`prese[0]`), non l'ultimo. Rischio esaminato: falsi bloccati.
+  - Una richiesta finita con un ESITO dell'esecutore dopo il primo PRESA resta sbloccata: `dopo` comprende tutto quello che segue il primo PRESA, quindi anche un ESITO arrivato dopo un secondo PRESA.
+  - Il rischio contrario sarebbe un ESITO vecchio che nasconde un blocco nuovo: richiesta finita e poi ripresa. Non può succedere, perché `scegli_richiesta` scarta ogni issue che ha già un PRESA o un ESITO (`modules/sviluppo/esecutore.py:155`). Un secondo PRESA nasce quindi solo dalla corsa fra due sessioni del passo 2b.
+  - L'ordine (created_at, id) di `_ordinati` (`modules/sviluppo/esecutore.py:86`) corrisponde alla regola del prompt, «va avanti il PRESA con id più basso» (`.claude/esecutore_richieste.md:43`).
+  - Dopo il «ferma» la issue non ricompare fra le bloccate, perché c'è un ESITO dopo il primo PRESA.
+  - esito: ok
+- `tests/test_unit_esecutore.py:396` — un test con commenti illeggibili (12345) sulla issue 6 mentre la 5 resta bloccata, più il caso `issues` stringa → []. Rischio esaminato: che il test passi anche col codice vecchio. Col try esterno di prima il TypeError su `_ordinati(12345)` dava [] e il test sarebbe fallito, quindi il test è discriminante. — ok
+- `tests/test_unit_esecutore.py:404` — due PRESA, il primo di 7 ore fa e il secondo di 1 ora fa: risulta bloccata. Con `prese[-1]` il risultato sarebbe [] e il test fallirebbe. — ok
+
+Prove eseguite:
+- `tests/test_unit_esecutore.py`: 66 passed.
+- Nessun carattere Cf nel diff.
+- Nessuna parola di gravità in maiuscolo nel diff.
+- Nessuno slicing della storia, nessuna simulazione di tool, guardrail non toccati.
+
+Note cosmetiche, non bloccano:
+- la variabile si chiama ancora `ultima` ma ora è il primo PRESA;
+- una issue scartata per eccezione non lascia traccia nel log.
+
+Rischi esclusi, cioè cose che non ho verificato:
+- Come si comporta GitHub dal vivo con due PRESA nello stesso secondo: l'ordine si basa sugli id dei commenti, che presumo crescenti. Non è riproducibile qui perché F5 non è attivo.
+- Il caso pre-esistente, fuori da questo diff, dei commenti di una issue non letti (`_pagine` restituisce None): la issue non compare fra le bloccate, quindi l'avviso salta per quel giro.
+- Non ho rilanciato la suite completa, solo il file dell'esecutore.
+
+Memoria aggiornata in /home/user/Gas/.claude/agents/memoria_revisore.md: riga #905-MV più una lezione su «primo evento contro ultimo evento». Committata da sola come 71e65ef9; il diff staged è intatto. Resta modificato e non staged reports/mani_voce_piano.md, che non fa parte di questa review.
+
 ## §5 DELTA TEST DEL MOTORE
 
 - `tests/test_unit_esiti.py`: 63 → 101 test (PR #411 e F3; verifica esterna #414 V-1: prima avevo scritto 103).
-- `tests/test_unit_cassetta.py`: nuovo, 71 (6fce9e43) → 80 (9f4650d6) → 95 (28947ffc) → 105 (0338ed09) → 121 (2863bf4c) → 125 (c247aba7) → 128 (005f87c6) → 132 (a9af5afa) → 147 (baf4b0a6) → 149 (ad289dcf) → 152 (e1813f1e) → 154 (e3e5c322); esecutore 64 (aa4700aa); gasmerge 115, handoff_check + verifica_bot + hooks 891 passed su aa4700aa; cassetta + esecutore + telegram_voce su e1813f1e: `282 passed` (revisore); `tests/test_unit_esecutore.py` nuovo: 57; esecutore + esiti + cassetta + telegram_voce su dc93f942: `377 passed` (revisore); voice_server + notte + esiti + richieste su 1f0d8538: `613 passed`; cassetta + telegram_voce su baf4b0a6: `219 passed`; cassetta + telegram_voce su 005f87c6: `202 passed`; `tests/test_unit_notte.py`: `238 passed`; voice_server + esiti + richieste su c247aba7: `375 passed`.
+- `tests/test_unit_cassetta.py`: nuovo, 71 (6fce9e43) → 80 (9f4650d6) → 95 (28947ffc) → 105 (0338ed09) → 121 (2863bf4c) → 125 (c247aba7) → 128 (005f87c6) → 132 (a9af5afa) → 147 (baf4b0a6) → 149 (ad289dcf) → 152 (e1813f1e) → 154 (e3e5c322); esecutore 64 (aa4700aa) → 66 (9d8a48b7); gasmerge 115, handoff_check + verifica_bot + hooks 891 passed su aa4700aa; cassetta + esecutore + telegram_voce su e1813f1e: `282 passed` (revisore); `tests/test_unit_esecutore.py` nuovo: 57; esecutore + esiti + cassetta + telegram_voce su dc93f942: `377 passed` (revisore); voice_server + notte + esiti + richieste su 1f0d8538: `613 passed`; cassetta + telegram_voce su baf4b0a6: `219 passed`; cassetta + telegram_voce su 005f87c6: `202 passed`; `tests/test_unit_notte.py`: `238 passed`; voice_server + esiti + richieste su c247aba7: `375 passed`.
 - voice_server + telegram_voce + cassetta + esiti + richieste sul commit 28947ffc: `544 passed in 293.19s`.
 - `tests/test_unit_kernel.py` (script): `=== RIEPILOGO: 1210 PASS, 0 FAIL ===` su 28947ffc e su 005f87c6.
 - Su 2863bf4c (F4): voice_server + telegram_voce + cassetta + esiti + richieste `566 passed in 301.01s`; kernel `=== RIEPILOGO: 1210 PASS, 0 FAIL ===`.
@@ -606,7 +646,8 @@ Review #904-MV sul diff staged del ramo claude/mani-voce-presa (3 file, +34/−4
 - #417 (`claude/mani-voce-f5`, head 9634e40c): run in corso alla scrittura (la PR tocca ci.yml: il bot darà neutral).
 - #418 (head 23d60745): bot neutral (APPROVATO CON RISERVE, solo note basse), handoff-check success.
 - #417 (head 9634e40c): bot neutral (APPROVATO CON RISERVE, solo note basse).
-- Ramo `claude/mani-voce-presa`: run non ancora disponibile alla scrittura.
+- #416: unit-suite, handoff-check, verifica-bot success; clean. #417: CI success, verifica-bot neutral; clean.
+- #419 (head 6daa889d) e ramo `claude/mani-voce-bloccate`: run non concluse alla scrittura.
 
 - Commit della PR #411 (fino a 5af3680e): sul head 5af3680e unit-suite, handoff-check e verifica-bot success.
 - Commit della PR #412 (fino a 179cde04): sul head 179cde04 unit-suite e handoff-check success, verifica-bot neutral (la PR tocca ci.yml).
@@ -619,6 +660,10 @@ Review #904-MV sul diff staged del ramo claude/mani-voce-presa (3 file, +34/−4
 - b0c87fed, 08356205, a9af5afa e il commit di fine-task: run non ancora disponibile alla scrittura dell'handoff (`gh run list` non è disponibile qui; si legge con `gh api`).
 
 ## §7 RISERVE APERTE
+
+- **Verifica esterna #419 V-1 (gravità media), APERTA:** il prompt dell'esecutore non è in `MACCHINA_BOT` (`scripts/bot_esito.py`): una PR che lo cambia avrebbe `success` dal bot invece di `neutral`. Da chiudere prima di attivare F5; fuori da questa chat.
+- ve #419 V-2 e V-4 CHIUSE; V-3 (vive oltre il tetto tenute tutte) dichiarata nel piano.
+- Cosmetiche #905-MV: la variabile si chiama ancora `ultima`; una issue scartata per eccezione non lascia traccia nel log.
 
 - CHIUSE in questo ramo: bot #417 V-1, R-901MV-1/2, ve #417 V-1 (SHA fullmatch), bot #418 V-1 e ve #418 V-1 (potatura), ve #418 V-2 (perimetro, gravità media), ve #418 V-3 (app dei check).
 - Aperte, basse: ve #417 V-2 (l'esecutore si fida del campo BOT dell'ESITO: da riprovare con F5 attiva); ve #417 V-3 (un PRESA di chiunque fa saltare la issue: prudente, lasciato); ve #418 V-4 (due login diversi: decisione dell'operatore).
