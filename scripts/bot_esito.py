@@ -205,10 +205,29 @@ _ETICHETTA_MINORE = re.compile(
 # Nel corpo di un finding minore sono citazioni anche "…", “…” e `…` (una riga, al
 # massimo 80 caratteri, come «…»): ne parlano, non assegnano una gravità.
 # Le coppie si fanno una dopo l'altra, senza tetto: una citazione oltre gli 80 caratteri
-# resta intera e non sposta le coppie dopo (R-890-1 sulla via stretta). Con due o più
-# backtick di fila («``») il backtick non cita (R-891-1 sulla via stretta).
+# resta intera e non sposta le coppie dopo (R-890-1 sulla via stretta).
 _CITAZIONE_CORPO = re.compile(r"«[^«»\r\n]+»|\"[^\"\r\n]+\"|“[^“”\r\n]+”|`[^`\r\n]+`")
-_CITAZIONE_SENZA_CODICE = re.compile(r"«[^«»\r\n]+»|\"[^\"\r\n]+\"|“[^“”\r\n]+”")
+# R-894-1/2/3 (review #894-BOT, V-1 verifica esterna #424): le virgolette dritte e i
+# backtick sono simmetrici e le coppie si indovinano. Nel dubbio non citano: sulla riga
+# INTERA del finding (non pezzo per pezzo) devono essere in numero pari, senza una coppia
+# vuota o di fila («""», «``»), senza la barra davanti e non dentro un tag o link «<…>»;
+# una dritta in più deve stare attaccata al testo che cita («il carattere " resta MEDIA:
+# vedi "f"» non cita niente fra le due prime). Le «…» e le “…” citano sempre.
+_DUBBIO_DRITTE = re.compile(r'""|\\"|<[^<>\r\n]*"')
+_DUBBIO_BACKTICK = re.compile(r"``|\\`|<[^<>\r\n]*`")
+# Una dritta apre solo attaccata al testo dopo e chiude solo attaccata a quello prima.
+_CITAZIONI_SENZA_DUBBI = re.compile(
+    r"«[^«»\r\n]+»|“[^“”\r\n]+”|(?<![\w\"])\"(?=[^\s\"])[^\"\r\n]*(?<=[^\s\"])\"(?![\w\"])"
+    r"|`[^`\r\n]+`")
+
+
+def _citazioni_ammesse(riga: str) -> "re.Pattern[str] | None":
+    """Le citazioni larghe che valgono su questa riga; None se una dritta o un backtick è
+    in dubbio: allora il corpo si legge come su main (solo le «…» brevi, R-894-1/2/3)."""
+    if (riga.count('"') % 2 or riga.count("`") % 2 or _DUBBIO_DRITTE.search(riga)
+            or _DUBBIO_BACKTICK.search(riga)):
+        return None
+    return _CITAZIONI_SENZA_DUBBI
 _VIRGOLETTE = "«»“”\"`'"
 _SECONDA_ETICHETTA = re.compile(
     r"^[^\w" + _VIRGOLETTE + r"(\[\r\n]{0,20}(?:" + _GRAVI + r")\b[\s*_]*"
@@ -231,8 +250,9 @@ _INTESTAZIONE_ANNIDATA = re.compile(
     r"\b[VFG]-\d+\b\**[ \t]*(?:\([^()\r\n]*\)\**[ \t]*)?(?:[—–:,-]|è\b)", re.I)
 
 
-def _senza_citazioni_corpo(corpo: str) -> str:
-    regex = _CITAZIONE_SENZA_CODICE if "``" in corpo else _CITAZIONE_CORPO
+def _senza_citazioni_corpo(corpo: str, regex: "re.Pattern[str] | None") -> str:
+    """Il corpo senza le citazioni larghe di al massimo 80 caratteri (`regex` da
+    `_citazioni_ammesse`, mai None qui)."""
     for _ in range(5):  # annidamenti realistici: "… «x» …"
         nuovo = regex.sub(lambda c: "«…»" if len(c.group(0)) <= 82 else c.group(0), corpo)
         if nuovo == corpo:
@@ -277,6 +297,7 @@ def _vista_riga(riga: str, minori: dict[str, str], trovate: set[str]) -> tuple[s
     # dentro una citazione breve «…» non aprono un finding: le regole di prima la esentano
     # già (#342, residuo dichiarato R-691-4); dentro "…", “…” e `…` invece sì.
     grezzo = riga[m.end():]
+    ammesse = _citazioni_ammesse(grezzo)  # R-894-3: deciso sulla riga intera
     tagli = [a.start() for a in _INTESTAZIONE_ANNIDATA.finditer(_maschera_citazioni_brevi(grezzo))]
     pezzi = [grezzo[i:j] for i, j in zip([0, *tagli], [*tagli, len(grezzo)])]
     # R-889-1: un finding annidato che comincia DENTRO una citazione "…", “…” o `…` della
@@ -296,7 +317,10 @@ def _vista_riga(riga: str, minori: dict[str, str], trovate: set[str]) -> tuple[s
             maiuscole.append(_senza_citazioni_riga(pezzo))
             continue
         dopo = pezzo if k == 0 else pezzo[e.end():]
-        corpo = _senza_citazioni_corpo(dopo)
+        if ammesse is None:  # dubbio sulla riga: come su main (l'etichetta non ha «»)
+            corpo = _senza_citazioni_riga(e.group(0) + dopo)[len(e.group(0)):]
+        else:
+            corpo = _senza_citazioni_corpo(dopo, ammesse)
         if _SECONDA_ETICHETTA.match(dopo) or _GRAVI_MAIUSCOLE.search(corpo):
             trovate.add("MEDIA")
         parole.append(e.group(0))

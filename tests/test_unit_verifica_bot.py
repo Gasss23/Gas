@@ -1591,6 +1591,16 @@ class TestEtichettaDecide:
         assert be.decidi(v, SHA, SHA) == ("APPROVE",
                                           "verdetto APPROVATO CON RISERVE senza finding ALTA/MEDIA")
 
+    def test_429_bloccante_minuscolo_nel_corpo_non_e_una_gravita(self):
+        """Bot #429 su ac84b3da (30 nov, verdetto sulla via stretta): «… non elenca quell'id
+        come bloccante» in V-2 (BASSA) → failure «finding MEDIA». Sesto falso rosso vero."""
+        testo, v = _verdetto_vero("verdetto_429_ac84b3da.txt", {"V-1": "BASSA", "V-2": "BASSA"})
+        assert "come bloccante" in testo
+        assert be.decidi(v, SHA, SHA) == ("APPROVE",
+                                          "verdetto APPROVATO CON RISERVE senza finding ALTA/MEDIA")
+        v["testo"] = testo.replace("V-2 (BASSA) —", "V-2 —")  # senza etichetta: NO come prima
+        assert be.decidi(v, SHA, SHA)[0] == "COMMENT"
+
     def test_394_parola_di_gravita_nel_corpo_non_e_una_gravita(self):
         """Bot #394 su 73dbff1b (21 nov): V-1 (BASSA) diceva «sui termini gravi del bot»
         → failure «finding MEDIA»."""
@@ -1758,6 +1768,17 @@ class TestEtichettaDecide:
         "V-1 (BASSA) — la stringa `` resta MEDIA: vedi `f`",
         "V-1 (BASSA) — la regex `` `([^`]+)` `` resta MEDIA, vedi `f`",
         "V-1 (BASSA) — ```x``` MEDIA `f`",
+        # R-894-1/2/3 (review #894-BOT, V-1 verifica esterna #424): virgolette dritte e
+        # backtick in dubbio sulla riga intera non citano
+        "V-1 (BASSA) — il carattere `\"` va escapato, la stringa `` resta GRAVE: vedi \"f\"",
+        "V-1 (BASSA) — con frasi=[\"\"] il ramo resta MEDIA: vedi \"pezzi\"",
+        "V-1 (BASSA) — il docstring \"\"\"x\"\"\" resta MEDIA: vedi \"f\"",
+        "V-1 (BASSA) — il carattere \" resta MEDIA: vedi \"f\" e \"g",
+        "V-1 (BASSA) — la stringa \\\"x\\\" resta MEDIA: vedi \"f\"",
+        "V-1 (BASSA) — ``a`` x `V-2 (BASSA): y` ALTA `z`",
+        # R-894-4: una citazione oltre gli 80 caratteri resta intera
+        "V-1 (BASSA) — il testo \"" + "x" * 80 + " resta MEDIA\" va riscritto",
+        "V-1 (BASSA) — il testo `" + "x" * 80 + " resta MEDIA` va riscritto",
     ])
     def test_etichetta_annidata_in_una_citazione_non_e_minore(self, riga):
         assert _esito_riga(riga, [_f("V-1", "BASSA"), _f("V-2", "BASSA")]) == "COMMENT", riga
