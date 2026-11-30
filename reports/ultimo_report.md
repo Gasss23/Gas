@@ -1,24 +1,22 @@
-# Ultimo report — 2026-11-26 — Mani alla voce F3b: esiti a voce, annullo a voce
+# Ultimo report — 2026-11-30 — Bot di verifica: codice tra backtick nei finding minori (via stretta)
 
-Sotto-chat di M1 (session_01FgYcG4uNEqggobeJsbmE93), ramo `claude/mani-voce-f3b` (sopra la PR #412, che sta sopra la #411; nessuna delle due ancora mergiata).
+Sotto-chat di M1 (session_01FgYcG4uNEqggobeJsbmE93), ramo `claude/bot-codice-citato`, PR #429. Lavoro «fantasma» della notte del 29/11: niente merge.
 
 ## DECISIONI UMANE RICHIESTE
 
-1. Merge in ordine: PR #411, poi PR #412, poi la PR di questa fetta. Revisore di F3b #885-MV APPROVATO; il merge di questa PR lo fa l'agente solo con un verdetto del bot pulito, altrimenti decide l'operatore (CLAUDE.md §10).
-2. Dopo il merge della #412 (già chiesto): `GAS_RICHIESTE_AUTORI` nel `.env` del Mac e riavvio del bot Telegram. Per F3b serve anche il riavvio del server voce.
+1. **Scegliere fra questa PR (A, via stretta, scelta di M1) e l'alternativa B «la gravità si legge dall'etichetta» (PR #424)**: toccano le stesse righe, si mergia UNA sola. Pro e contro in `reports/stato_progetto.md` (riga «Bot di verifica, falsi rossi del classificatore») e nella descrizione della PR.
+2. Il file è nella macchina del bot: check `verifica-bot` neutral, il merge lo decide l'operatore (CLAUDE.md §10).
 
 ## Esito per fetta
 
-- **F3b — esiti detti a voce e annullo a voce**: FATTA (28947ffc).
-  - Al primo turno a voce dopo l'arrivo di un esito (anche col solo «Hey Jarvis») Gas dice una frase corta con SOLO parti fisse: numero, stato, PR, controlli, «ti ho chiesto su Telegram se mergiarla» se è pronta. Mai il testo libero dell'esecutore (R-873MV-1, che a voce non si poteva difendere con le «»). Al massimo 2 per turno, ultime 24 ore, segnati detti solo dopo la consegna.
-  - «annulla richiesta N» (anche «annulla la richiesta numero N») vale detto al microfono del Mac dopo la parola di attivazione, mai nel seguito (parlato della stanza), e da un vocale Telegram. Risponde il codice, nessun turno del modello.
-  - Avviso alla creazione: «scrivimi o dimmi «annulla richiesta N»» (ve #412 V-2).
-  - Un esito in sospeso scartato in modo definitivo esce dai sospesi (bot #412 V-1).
-  - Revisore #884-MV APPROVATO CON RISERVE (R-884MV-1 di gravità media, vera: server voce e bot scrivevano lo stesso file senza lock) → corretta con un file a parte per i letti a voce → #885-MV APPROVATO.
-- **Correzione dopo il bot sulla #414 (BOCCIATO su 8f6787a6)**: FATTA (0338ed09). Due test di cassetta dipendevano dalla data reale (dal 27/11 alle 15:00 UTC sarebbero diventati rossi su main per tutti): ora no. Annullo con lo stesso ordine sul Mac e su Telegram («forte annulla …» non annulla), numero detto in lettere → risposta fissa invece del modello, «n. 12» accettato, frase a voce salvata con lo stato prima dell'invio. 105 test di cassetta. Revisore #886-MV → #887-MV APPROVATO.
-- **F4 — «mergia N» / «no N»**: DEFERITA — prossima fetta. Deve chiudere R-883MV-1 (conferma del numero della PR).
-- **F5 — esecutore nel cloud**: DEFERITA.
+- **A — via stretta**: FATTA. In un finding `V-n (BASSA|COSMETICA)` con la stessa gravità nel campo strutturato, il codice tra backtick (una riga, al massimo 80 caratteri) non conta come gravità. Le «…» restano come prima, le virgolette dritte e alte non si esentano (#342), dopo il primo id di finding sulla riga non si esenta più niente. Zero test esistenti cambiati. Revisore #890-BOT (R-890-1/2/3: backtick accoppiati male dopo un tratto scartato, tratti dopo un altro id, test delle parentesi) → #891-BOT (R-891-1/2: backtick di fila, test delle parentesi) → #892-BOT (R-892-1: backtick con la barra, tag HTML, link) → **#893-BOT APPROVATO**. Dopo il primo id di finding sulla riga e con backtick «dubbi» non si esenta niente.
+- **#411 (e6d30207)**: NON chiuso (limite dichiarato, fissato da un test): il bot aveva usato virgolette DRITTE.
+- **#394 (73dbff1b)**: NON chiuso (decisione dell'operatore, fissato da un test).
+- **B — alternativa**: PR #424, pronta e non mergiata (R-889-1 chiusa; R-894-1/2/3/4 BASSE aperte, da chiudere solo se l'operatore la sceglie).
+- **C — macchina dei merge in `MACCHINA_BOT`**: PR #428 (V-1 MEDIA della verifica esterna #419; priorità di M1).
 
 ## Anomalie
 
-- Riserve aperte della catena: R-883MV-1 BASSA (F4), R-881MV-1 BASSA, ve #412 V-1 BASSA (un ESITO è sempre un commento nuovo, regola per F5), cosmetiche varie (in `reports/stato_progetto.md`).
+- Mutante equivalente non ucciso: l'a capo dentro il backtick (il testo si divide già per righe).
+- Limite cosmetico (#893-BOT): un backtick spaiato su una riga si accoppia, nel Markdown, con il primo della riga dopo dello stesso paragrafo; qui no.
+- Sui 401 verdetti veri del bot (PR #300-#414) questa PR non cambia nessun esito: nessun falso rosso chiuso, nessun NO nuovo.
