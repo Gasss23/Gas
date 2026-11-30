@@ -1545,6 +1545,17 @@ _RE_TAG_ESITO_FIRMA = re.compile(r"\[NOTIFICA DEL KERNEL — esito firma umana, 
 _MAX_TAG_ESITO_RIEPILOGO = 50  # R-874-2: tetto ai tag di esito portati nel riepilogo
 
 
+def _togli_tag_esito(testo: str) -> str:
+    """Toglie i tag di esito firma dal testo, ripetendo finché non cambia più: un tag ANNIDATO in
+    un altro, tolto in un solo passaggio, ne ricomporrebbe uno vero (R-890-2). Termina: ogni
+    passaggio che cambia il testo lo accorcia."""
+    while True:
+        nuovo = _RE_TAG_ESITO_FIRMA.sub("", testo)
+        if nuovo == testo:
+            return testo
+        testo = nuovo
+
+
 class GasKernel:
     def __init__(self, root_dir: Optional[str] = None, carica_storia: bool = True):
         self.root: Path = Path(root_dir or os.getcwd()).resolve()
@@ -2044,11 +2055,16 @@ class GasKernel:
                     ]
                     lines.append(f"[{role}] chiamate tool: {', '.join(names)}")
                 elif content:
-                    # R-875-1: il testo che non è dell'utente (output di tool, risposte del modello)
-                    # non deve portare un tag di esito nel riepilogo: la dicitura si neutralizza
-                    testo = content if role == "user" else content.replace(
-                        "NOTIFICA DEL KERNEL", "NOTIFICA (testo non del kernel)")
-                    lines.append(f"[{role}] {testo[:300]}")
+                    if role == "user":
+                        # V-2 bot #423: nell'estratto dei 300 caratteri il tag non entra; i tag di
+                        # esito arrivano nel riepilogo SOLO dalla lista filtrata e con il tetto
+                        testo = _togli_tag_esito(content).strip()
+                    else:
+                        # R-875-1: il testo che non è dell'utente (output di tool, risposte del
+                        # modello) non deve portare un tag di esito: la dicitura si neutralizza
+                        testo = content.replace("NOTIFICA DEL KERNEL", "NOTIFICA (testo non del kernel)")
+                    if testo:
+                        lines.append(f"[{role}] {testo[:300]}")
             # R-874-2: tetto ai tag portati avanti (ognuno ~90 caratteri); oltre, le firme più
             # vecchie restano coperte dal segno nel DB solo se c'è stato un clear dopo di loro
             lines.extend(tag_esiti[-_MAX_TAG_ESITO_RIEPILOGO:])
@@ -4012,36 +4028,34 @@ class GasKernel:
         leggi = getattr(self.memory, "esito_in_storia", None)
         if not (callable(leggi) and leggi(approval_id)):
             return False
-        return self._segno_dopo_clear(approval_id)
+        return self._esito_coperto_da_clear(approval_id)
 
     def _tag_serve_nel_riepilogo(self, tag: str) -> bool:
         """R-874-2: un tag serve nel riepilogo solo se nessun `clear` voluto copre già la sua
-        firma (segno più vecchio dell'ultimo clear = coperta). Senza memoria: serve."""
+        firma. Senza memoria, o se la lettura fallisce: serve (nel dubbio il tag resta)."""
         mem = self.memory
         if mem is None:
             return True
         approval_id = tag.rsplit("ID: ", 1)[-1].rstrip("]").strip()
         try:
-            ts_segno = mem.ts_esito_in_storia(approval_id)
-            ts_clear = mem.ultimo_azzeramento_storia()
-        except Exception:  # §9: nel dubbio il tag resta
+            return mem.esito_coperto_da_clear(approval_id) is not True
+        except Exception:  # §9
             return True
-        return not (ts_segno is not None and ts_clear is not None and ts_clear >= ts_segno)
 
-    def _segno_dopo_clear(self, approval_id: str) -> bool:
-        """True se il segno dell'esito è più vecchio dell'ultimo `clear` voluto. Ogni lettura
-        che fallisce conta come «nessun clear»: nel dubbio si riscrive dal DB, mai si riesegue."""
+    def _esito_coperto_da_clear(self, approval_id: str) -> bool:
+        """True se l'esito era già segnato quando c'è stato un `clear` voluto (V-1 bot #423: non
+        si confrontano orari, quindi l'orologio non conta). Ogni lettura che fallisce conta come
+        «non coperto»: nel dubbio si riscrive dal DB, mai si riesegue."""
         mem = self.memory
         if mem is None:
             return False
         try:
-            ts_segno = mem.ts_esito_in_storia(approval_id)
-            ts_clear = mem.ultimo_azzeramento_storia()
+            coperto = mem.esito_coperto_da_clear(approval_id)
         except Exception as e:  # §9
-            logging.warning("[FIRMA] segno o clear non letti (%s): trattato come cronologia persa",
+            logging.warning("[FIRMA] copertura del clear non letta (%s): trattata come cronologia persa",
                             type(e).__name__)
             return False
-        return ts_segno is not None and ts_clear is not None and ts_clear >= ts_segno
+        return coperto is True
 
     def _segna_esito_in_storia(self, approval_id: str) -> None:
         segna = getattr(self.memory, "segna_esito_in_storia", None)
@@ -4258,25 +4272,45 @@ class GasKernel:
                 # se nel frattempo l'esito l'ha scritto qualcun altro, vale il suo
                 esito = ((self.memory.get_esecuzione(approval_id) or {}).get("esito")
                          or "[KO] interrotta dopo il reclamo: esito incerto")
+            # Coda notte voce 9 (V-2 verifica esterna #423): col segno nel DB l'esito ERA già stato
+            # notificato e la cronologia non lo contiene più (persa, ripristinata o compressa). Lo si
+            # dice: la causa del caso classico (interruzione prima della notifica) sarebbe falsa.
+            gia_notificato = getattr(self.memory, "esito_in_storia",
+                                     lambda _a: None)(approval_id) is True
+            # R-890-1: «azzerata» copre i clear fatti prima che venissero registrati (o con la
+            # memoria degradata): senza, il modello racconterebbe una perdita di dati mai avvenuta
+            riscritto = (" L'esito era già stato notificato, ma la cronologia non lo contiene più "
+                         "(persa, azzerata, ripristinata da un backup o compressa): viene riscritto "
+                         "dal registro.")
             # "[OK] (non eseguito)" = anteprima dry-run di run_command (R-445-1)
             if not esito.startswith("[KO]") and esito != "[OK] (non eseguito)":  # R-446-1
                 stato = "finita"
-                # V-1 bot #241: la causa può essere anche un'eccezione assorbita, non solo un crash
-                notizia = ("l'operatore l'ha APPROVATA via Telegram e il kernel l'ha eseguita "
-                           "con gli argomenti salvati, ma l'esito non era entrato in storia "
-                           "(interruzione o errore interno): l'output non è più disponibile.")
+                if gia_notificato:
+                    notizia = ("l'operatore l'ha APPROVATA via Telegram e il kernel l'ha eseguita "
+                               "con gli argomenti salvati." + riscritto
+                               + " L'output non è più disponibile.")
+                else:
+                    # V-1 bot #241: la causa può essere anche un'eccezione assorbita, non solo un crash
+                    notizia = ("l'operatore l'ha APPROVATA via Telegram e il kernel l'ha eseguita "
+                               "con gli argomenti salvati, ma l'esito non era entrato in storia "
+                               "(interruzione o errore interno): l'output non è più disponibile.")
             elif "incert" in esito:
                 stato = "incerta"
                 # V-5 bot #241, R-459-2: le cause possibili sono più d'una (crash, scadenza, errore interno)
                 notizia = ("l'operatore l'ha APPROVATA via Telegram, ma l'esecuzione si è "
                            "interrotta (per esempio crash di Gas o comando scaduto) dopo la presa in carico: "
                            "può essere partita e aver fatto solo "
-                           "una parte del lavoro. Esito INCERTO: verifica prima di ripetere.")
+                           "una parte del lavoro. Esito INCERTO: verifica prima di ripetere."
+                           + (riscritto if gia_notificato else ""))
             else:
                 stato = "non_partita"
-                notizia = ("l'operatore l'ha APPROVATA via Telegram ma NON è stata eseguita; "
-                           "l'esito è stato recuperato dopo un'interruzione di Gas.")
-            logging.warning("[GATE-C4B] id=%s esito recuperato in storia: %s", approval_id, stato)
+                notizia = (("l'operatore l'ha APPROVATA via Telegram ma NON è stata eseguita." + riscritto)
+                           if gia_notificato else
+                           ("l'operatore l'ha APPROVATA via Telegram ma NON è stata eseguita; "
+                            "l'esito è stato recuperato dopo un'interruzione di Gas."))
+            logging.warning("[GATE-C4B] id=%s esito recuperato in storia: %s%s", approval_id, stato,
+                            " (era già notificato: cronologia persa, azzerata o compressa)"
+                            if gia_notificato else "")
             self._storia_esito_firma(approval_id, tool, args_json, notizia, None,
                                      stato == "finita", incerta=stato == "incerta")
             self._diario_log_tool(tool, f"esito recuperato id={approval_id} | {esito}",
