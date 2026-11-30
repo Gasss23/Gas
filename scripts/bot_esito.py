@@ -302,16 +302,26 @@ def _vista_riga(riga: str, minori: dict[str, str], trovate: set[str]) -> tuple[s
     pezzi = [grezzo[i:j] for i, j in zip([0, *tagli], [*tagli, len(grezzo)])]
     # R-889-1: un finding annidato che comincia DENTRO una citazione "…", “…” o `…` della
     # riga non è mai minore: tagliarla accoppierebbe la sua chiusura con la citazione dopo.
-    citazioni = [(c.start(), c.end()) for c in _CITAZIONE_CORPO.finditer(grezzo)]
-    inizi = [a for a, _ in citazioni]
+    # R-895-1: le coppie si guardano con TUTTE e due le regole (quella semplice e quella
+    # della pulizia, che accoppia le dritte «attaccate»): ognuna dà span che non si
+    # sovrappongono, e basta stare dentro uno span di una delle due.
+    elenchi = [[(c.start(), c.end()) for c in r.finditer(grezzo)]
+               for r in (_CITAZIONE_CORPO, ammesse) if r is not None]
+    inizi = [[a for a, _ in el] for el in elenchi]
+
+    def _in_citazione(pos: int) -> bool:
+        for el, ii in zip(elenchi, inizi):
+            j = bisect.bisect_right(ii, pos) - 1
+            if j >= 0 and el[j][0] < pos < el[j][1]:
+                return True
+        return False
+
     parole: list[str] = []
     maiuscole: list[str] = []
     for k, pezzo in enumerate(pezzi):
         e = m if k == 0 else _ETICHETTA_MINORE.match(pezzo)
-        if k and e is not None:
-            j = bisect.bisect_right(inizi, tagli[k - 1]) - 1
-            if j >= 0 and citazioni[j][0] < tagli[k - 1] < citazioni[j][1]:
-                e = None
+        if k and e is not None and _in_citazione(tagli[k - 1]):
+            e = None
         if e is None or minori.get(e.group("id").upper()) != e.group("g").upper():
             parole.append(pezzo)  # finding annidato senza etichetta minore: regole di prima
             maiuscole.append(_senza_citazioni_riga(pezzo))
@@ -423,15 +433,18 @@ def _gravita_nel_testo(testo: str, minori: dict[str, str] | None = None) -> set[
     if coda and re.search(r"^\W*FINDING", sezione[coda.start():], re.M):
         coda = None
     finding = sezione[:coda.start()] if coda else sezione
-    _, vista, trovate = _viste_per_riga(finding, minori)
+    parole_finding, vista, trovate = _viste_per_riga(finding, minori)
     # HIGH, CRITICAL, BLOCKER... contano come MEDIA (bloccanti) anche se fuori vocabolario.
     trovate |= {p if p in GRAVITA_BLOCCANTI else "MEDIA" for p in _PAROLA_BLOCCANTE.findall(vista)}
     if _GRAVITA_DICHIARATA.search(vista) or _ID_CON_GRAVITA.search(vista):
         trovate.add("MEDIA")
+    # V-1 bot #424 su 56ef6481: l'etichetta decide solo nella sezione FINDING; la coda
+    # (NON VERIFICATO, RACCOMANDAZIONE) si legge con le regole di prima, come su main
+    # («RACCOMANDAZIONE: V-1 (BASSA) — grave: bypass» resta un NO).
     # R-442-1: «non è la più grave» nega il primato, non la gravità: non si toglie
     pulita = _GRAVITA_NEGATA.sub(
         lambda m: m.group(0) if re.search(r"\b(?:la|lo|le|li)\s+più\b", m.group(0)) else "",
-        _viste_per_riga(sezione, minori)[0])
+        parole_finding + sezione[len(finding):])
     # Fix bot #336 (5 nov): «Microfono.blocchi fa una read bloccante» era letto come
     # MEDIA. «bloccante» detto di una primitiva di sistema (read, write, socket, I/O…) è il
     # termine tecnico, non una gravità; ogni altro uso a parole resta bloccante.

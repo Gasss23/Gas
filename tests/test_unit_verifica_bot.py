@@ -1776,6 +1776,8 @@ class TestEtichettaDecide:
         "V-1 (BASSA) — il carattere \" resta MEDIA: vedi \"f\" e \"g",
         "V-1 (BASSA) — la stringa \\\"x\\\" resta MEDIA: vedi \"f\"",
         "V-1 (BASSA) — ``a`` x `V-2 (BASSA): y` ALTA `z`",
+        # R-895-1: coppie diverse fra il controllo del taglio e la pulizia
+        "V-1 (BASSA) — il carattere \" si scrive \"a, V-2 (BASSA) — b.\", resta ALTA.\" fine",
         # R-894-4: una citazione oltre gli 80 caratteri resta intera
         "V-1 (BASSA) — il testo \"" + "x" * 80 + " resta MEDIA\" va riscritto",
         "V-1 (BASSA) — il testo `" + "x" * 80 + " resta MEDIA` va riscritto",
@@ -1816,6 +1818,18 @@ class TestEtichettaDecide:
     def test_forme_dell_etichetta_minore(self, riga):
         finding = [_f("V-1", "COSMETICA" if "COSMETICA" in riga else "BASSA")]
         assert _esito_riga(riga, finding) == "APPROVE", riga
+
+    @pytest.mark.parametrize("coda", [
+        # V-1 bot #424 su 56ef6481: nella coda l'etichetta non decide, regole di prima
+        "RACCOMANDAZIONE:\nV-1 (BASSA) — grave: bypass",
+        "RACCOMANDAZIONE:\nV-1 (BASSA) — il difetto è grave",
+        "NON VERIFICATO:\n- V-1 (BASSA) — x (media) e gravità alta",
+        "RACCOMANDAZIONE:\nV-1 (BASSA) — critico per il merge",
+    ])
+    def test_nella_coda_l_etichetta_non_decide(self, coda):
+        testo = f"VERIFICA ESTERNA #1 — APPROVATO CON RISERVE\nFINDING:\nV-1 (BASSA) — x\n{coda}"
+        v = _verdetto("APPROVATO CON RISERVE", [_f("V-1", "BASSA")], testo)
+        assert be.decidi(v, SHA, SHA)[0] == "COMMENT", coda
 
     def test_id_minori(self):
         assert be._id_minori([_f("V-1", "BASSA"), _f(" v-2 ", "COSMETICA"), _f("V-3", "MEDIA"),
