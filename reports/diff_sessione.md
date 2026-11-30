@@ -1,14 +1,15 @@
-# Diff della sessione — 2026-11-26 — Mani alla voce F3b
+# Diff della sessione — 2026-11-30 (notte)
 
-> Si riscrive a ogni sessione; la storia completa sta in git. Il ramo contiene anche i commit delle PR #411 (F2-bis) e #412 (F3), non ancora su main.
+Ramo `claude/nifty-galileo-3k7kbm`. Il dettaglio dei file è in `reports/handoff.md` §2.
 
-- `modules/sviluppo/cassetta.py` — (F3) avviso, annullo, esiti dalle issue; (F3b) frase corta a voce, esiti da dire, letti a voce in un file a parte, annullo a voce, sospesi scartati tolti.
-- `modules/voice/server.py` — (F3b) esiti detti al primo turno a voce, segnati dopo la consegna; «annulla richiesta N» dopo la parola di attivazione.
-- `modules/telegram/bot.py` — (F3) «annulla richiesta N» e controllo periodico; (F3b) anche dai vocali.
-- `modules/sviluppo/esiti.py`, `modules/sviluppo/richieste.py`, `gas.py` — (#411, F3).
-- `.gitignore` — file di stato degli esiti e dei letti a voce.
-- `.github/workflows/ci.yml` — (F3) passo «Run cassetta suite».
-- `tests/test_unit_cassetta.py` (105), `tests/test_unit_esiti.py`, `tests/test_unit_kernel.py` — test.
-- `reports/mani_voce_piano.md` — decisioni, F3, F3b.
-- `.claude/agents/memoria_revisore.md` — righe #873-MV … #887-MV.
-- `reports/stato_progetto.md`, `reports/ultimo_report.md`, `reports/handoff.md`, `reports/diff_sessione.md` — report.
+- `gas.py`: raccolta e neutralizzazione dei tag di esito nel riepilogo della storia; `_esito_firma_in_storia`, `_segno_dopo_clear`, `recupera_esito_firma`, `clear_history` che registra il `clear` voluto.
+- `modules/memory/store.py`: tabella `storia_azzerata` (append-only, con trigger), `ultimo_azzeramento_storia` per id.
+- `modules/crm/scheda.py`: lock fra processi, a capo con larghezze Helvetica, controllo della password su tutte le fonti, scrittura atomica.
+- `modules/crm/server.py`: debounce della scheda dall'ultimo cambio; host e cookie con un solo parser.
+- `modules/crm/__main__.py`: comando `scheda`, stato all'avvio.
+- `scripts/crm/telefono.sh`: spegnimento che rilegge lo stato dopo `off`.
+- `scripts/crm/installa.sh`: avviso se la reinstallazione fallisce.
+- `scripts/crm/com.gas.crm.plist`: `ThrottleInterval` a 60.
+- `reports/crm/guida.md`: precedenza del `.env`, rete e rotazione della password.
+- Test: `tests/test_unit_kernel.py` (T78v–T78ae), `tests/test_unit_crm.py`.
+- Merge di `origin/main` (`af5e76a2`): nessun cambio di logica nostro, solo l'unione con il lavoro della chat mani alla voce.

@@ -1,24 +1,43 @@
-# Ultimo report — 2026-11-26 — Mani alla voce F3b: esiti a voce, annullo a voce
+# Ultimo report — 2026-11-30 — Notte: firme (voce 9), scheda clienti, merge di main
 
-Sotto-chat di M1 (session_01FgYcG4uNEqggobeJsbmE93), ramo `claude/mani-voce-f3b` (sopra la PR #412, che sta sopra la #411; nessuna delle due ancora mergiata).
+## Esito
 
-## DECISIONI UMANE RICHIESTE
+Il lavoro della notte è pronto per la tua approvazione. **Non è mergiato e non è installato.**
+Il dettaglio per il mattino è in `reports/report_notte.md`; i verdetti integrali dei revisori sono in `reports/handoff.md`, §4.
 
-1. Merge in ordine: PR #411, poi PR #412, poi la PR di questa fetta. Revisore di F3b #885-MV APPROVATO; il merge di questa PR lo fa l'agente solo con un verdetto del bot pulito, altrimenti decide l'operatore (CLAUDE.md §10).
-2. Dopo il merge della #412 (già chiesto): `GAS_RICHIESTE_AUTORI` nel `.env` del Mac e riavvio del bot Telegram. Per F3b serve anche il riavvio del server voce.
+## Cosa ho fatto
 
-## Esito per fetta
+1. **Voce 9 della coda: esito di una firma con la cronologia persa.** Il segno nel DB vale solo se l'esito è nella cronologia, o se c'è stato un `clear` voluto dopo il segno. Il recupero riscrive l'esito dal DB, mai riesegue l'azione. Commit `80f38c9c`, test T78v–T78x.
+2. **Compressione della storia.** Il tag dell'esito resta intero nel riepilogo; tetto di 50 tag; ultimo `clear` per id; neutralizzazione del marcatore anche nei messaggi non-user e nei nomi delle chiamate a strumento. Commit `80f38c9c`, review #874–#877, test T78y, T78z, T78ab–T78ae.
+3. **Scheda clienti offline (decisione 22): rinforzi.** Lock anche fra processi, a capo con le larghezze reali, password confrontata con tutte le fonti, debounce dall'ultimo cambio, precedenza del `.env`, `telefono.sh` e `installa.sh` che dicono la verità, `ThrottleInterval` a 60. Commit `80f38c9c`, review #868 e #869.
+4. **Merge di `origin/main` nel ramo** (PR da #409 a #414, mani alla voce). Un solo conflitto, in un file di memoria, risolto tenendo entrambi i lati. Commit `af5e76a2`, review #888-MERGE APPROVATO.
+5. **Memoria dei revisori.** Commit `203d0930` (review #869) e `00d7ea19` (review #877).
+6. **PR aperta** dal ramo `claude/nifty-galileo-3k7kbm` verso `main`, con etichetta `verifica`. **Non mergiata.**
 
-- **F3b — esiti detti a voce e annullo a voce**: FATTA (28947ffc).
-  - Al primo turno a voce dopo l'arrivo di un esito (anche col solo «Hey Jarvis») Gas dice una frase corta con SOLO parti fisse: numero, stato, PR, controlli, «ti ho chiesto su Telegram se mergiarla» se è pronta. Mai il testo libero dell'esecutore (R-873MV-1, che a voce non si poteva difendere con le «»). Al massimo 2 per turno, ultime 24 ore, segnati detti solo dopo la consegna.
-  - «annulla richiesta N» (anche «annulla la richiesta numero N») vale detto al microfono del Mac dopo la parola di attivazione, mai nel seguito (parlato della stanza), e da un vocale Telegram. Risponde il codice, nessun turno del modello.
-  - Avviso alla creazione: «scrivimi o dimmi «annulla richiesta N»» (ve #412 V-2).
-  - Un esito in sospeso scartato in modo definitivo esce dai sospesi (bot #412 V-1).
-  - Revisore #884-MV APPROVATO CON RISERVE (R-884MV-1 di gravità media, vera: server voce e bot scrivevano lo stesso file senza lock) → corretta con un file a parte per i letti a voce → #885-MV APPROVATO.
-- **Correzione dopo il bot sulla #414 (BOCCIATO su 8f6787a6)**: FATTA (0338ed09). Due test di cassetta dipendevano dalla data reale (dal 27/11 alle 15:00 UTC sarebbero diventati rossi su main per tutti): ora no. Annullo con lo stesso ordine sul Mac e su Telegram («forte annulla …» non annulla), numero detto in lettere → risposta fissa invece del modello, «n. 12» accettato, frase a voce salvata con lo stato prima dell'invio. 105 test di cassetta. Revisore #886-MV → #887-MV APPROVATO.
-- **F4 — «mergia N» / «no N»**: DEFERITA — prossima fetta. Deve chiudere R-883MV-1 (conferma del numero della PR).
-- **F5 — esecutore nel cloud**: DEFERITA.
+## Test sullo stato finale (dopo il merge)
 
-## Anomalie
+- Kernel: **1224 PASS / 0 FAIL**, uscita 0.
+- Pytest sul set del CI (CRM, hook, voce, web, handoff, gate, esiti, cassetta e altri): **4340 passed / 2 skipped**, uscita 0.
 
-- Riserve aperte della catena: R-883MV-1 BASSA (F4), R-881MV-1 BASSA, ve #412 V-1 BASSA (un ESITO è sempre un commento nuovo, regola per F5), cosmetiche varie (in `reports/stato_progetto.md`).
+## Review
+
+- #868 (parte CRM): APPROVATO CON RISERVE.
+- #869 (intero diff, memoria #873): APPROVATO CON RISERVE.
+- #874, #875, #876: APPROVATO CON RISERVE (riserve chiuse una alla volta, poi residui tracciati).
+- #877: APPROVATO.
+- #888-MERGE (merge di main): APPROVATO.
+
+## Cosa devi fare tu
+
+1. **Decidere la regola delle firme** (handoff §0, punto 2): con cronologia persa l'esito si riscrive dal DB, mai riesecuzione; con backup più vecchio di un `clear` vince il `clear`. Confermi o cambi?
+2. **Decidere sulle riserve R-875-2 e R-876-2** (handoff §0, punti 3–4). Sono BASSE e non rieseguono mai nulla, ma possono far arrivare una notifica falsa: le accetti così, o vuoi un fix prima del merge?
+3. **Mergiare la PR** quando sei d'accordo. Il bot di verifica può dare `neutral`: in quel caso il merge lo decidi tu.
+4. **Dopo il merge, sul Mac** (handoff §0, punto 8): `git checkout main && git pull`, poi `pip install -r requirements.txt`, poi `bash scripts/crm/installa.sh`, poi `python -m modules.crm scheda --forza`. Controlla che `ThrottleInterval` sia 60 nel plist installato.
+5. **Password della scheda** nel `.env`: `GAS_CRM_SCHEDA_PASSWORD`, almeno 16 caratteri, diversa da quella delle copie cifrate.
+
+## Cosa NON ho fatto da solo
+
+- Non ho mergiato e non ho installato nulla sul Mac.
+- Non ho provato su Mac, Tailscale o iPhone: da questa sessione il Mac non è collegato.
+- Residuo della voce 9: i test del bot #281 (V-1 e V-2) non sono ancora scritti.
+- Voci 7 e 8 della coda (R7 e R2): richiedono decisioni tue o verifiche su pagine ufficiali.
