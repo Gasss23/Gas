@@ -1,36 +1,33 @@
-# Ultimo report — 2026-11-30 — Voce, modello italiano: riserve BASSE del ripiego (fetta 1 della notte)
+# Ultimo report — 2026-11-30 — Voce, modello italiano: riserve BASSE del ripiego (fetta 1) e note BASSE di bot e verifica esterna
 
-Sotto-chat di M1 (session_01FgYcG4uNEqggobeJsbmE93), ramo `claude/voce-ripiego-modello`, PR #422. Regola della notte (operatore, 29/11): lavoro «fantasma», niente merge, niente Mac.
+Sotto-chat di M1 (session_01FgYcG4uNEqggobeJsbmE93), ramo `claude/voce-ripiego-modello`, PR #422. Regola della notte (operatore, 29/11): niente merge, niente Mac. Il lavoro si è fermato alle 00:53 UTC per il limite d'uso ed è ripreso nel pomeriggio del 30/11 su indicazione di M1.
 
 ## DECISIONI UMANE RICHIESTE
 
-1. Merge della PR #422 (https://github.com/Gasss23/Gas/pull/422): decide l'operatore domattina (regola della notte). Revisore #890-VI APPROVATO.
-2. Dopo il merge, sul Mac: `bash scripts/voce/installa.sh`. Se il `.env` ha il blocco del modello italiano scritto il 25-29/11, aggiunge `GAS_ASCOLTO_SOGLIA_PER=ehi_jarvis_it`. Sul Mac vanno provati anche awk e grep di macOS.
+1. Merge della PR #422 (https://github.com/Gasss23/Gas/pull/422): lo decide l'operatore. La PR tocca `scripts/voce/`, quindi il bot dà «neutral». Revisore #893-VI APPROVATO CON RISERVE, con sole note cosmetiche.
+2. Dopo il merge, sul Mac: `bash scripts/voce/installa.sh`. Aggiunge `GAS_ASCOLTO_SOGLIA_PER=ehi_jarvis_it` se il `.env` ha il blocco del 25-29/11 intatto. awk e grep di macOS non sono provati qui.
 
 ## Esito per fetta
 
-- **Fetta 1 — riserve BASSE del ripiego (a–d)**: FATTA (351d912).
-  - a. R-ve407-3 / V-1 bot su f8f1f66b: nel log «ascolto pronto» il nome chiesto esce con %r e al massimo 60 caratteri.
-  - b. R-405-1 / V-1 bot su 05df3ae7: c'è una marca nuova, `GAS_ASCOLTO_SOGLIA_PER`, che `installa.sh` scrive accanto alla soglia 0.5.
-    - Con la marca, la 0.5 vale solo se è in uso ehi_jarvis_it. Col ripiego, o tornando a mano a hey_jarvis, vale 0,7.
-    - Una soglia senza marca è scelta a mano e vale con ogni modello.
-    - È una variabile e non un commento: i commenti li toglie il caricamento del `.env`, e servirebbe un secondo lettore con regole sue.
-    - Migrazione: un `.env` del 25-29/11 riceve la marca al rilancio di `installa.sh`, ma solo se il blocco vecchio è intatto. Una volta sola: una marca tolta a mano non torna.
-  - c. V-1 bot su f66ab867: col ripiego, verifica della voce, fasi e soglia si calcolano su hey_jarvis. Prima si calcolavano sul nome chiesto e il filtro dell'operatore si spegneva.
-  - d. R-867-1: se openWakeWord non carica un modello (modello pronto non scaricato, file rotto), si ripiega su hey_jarvis invece di uscire con 1. Resta fail-safe §9.
-  - Prove: 409 test passati (erano 395). Con openWakeWord vero:
-    - «alexa» non scaricato → ripiego;
-    - `.onnx` rotto → ripiego e soglia 0,7;
-    - file buono → soglia 0,5;
-    - file mancante → ripiego e soglia 0,7.
-  - Revisore: #888-VI e #889-VI APPROVATO CON RISERVE, con le riserve corrette nello stesso diff; poi #890-VI APPROVATO.
-- **Fetta 2 — misura dell'interruzione con ehi_jarvis_it (R-854-3)**: DEFERITA — misura fatta nello scratchpad, va nella sua PR.
-- **Fetta 3 — sha256 del modello nei risultati (V-3 2ª verifica esterna #405)**: DEFERITA — in corso, PR a parte.
+- **Fetta 1 — riserve BASSE del ripiego (a–d)**: FATTA (351d912b). Revisore #888-VI e #889-VI APPROVATO CON RISERVE, poi #890-VI APPROVATO. Cosa chiude:
+  - R-ve407-3: il nome chiesto nel log esce con %r e al massimo 60 caratteri.
+  - R-405-1: la marca `GAS_ASCOLTO_SOGLIA_PER` fa valere la 0.5 solo con ehi_jarvis_it; col ripiego si torna a 0,7.
+  - V-1 bot su f66ab867: col ripiego vale il filtro della voce di hey_jarvis.
+  - R-867-1: se il modello non si carica, si ripiega invece di uscire con 1.
+- **Note BASSE di bot e verifica esterna sulla #422**: FATTA (e134e0d4). Revisore #891-VI, #892-VI, #893-VI APPROVATO CON RISERVE (dal terzo giro solo cosmetiche).
+  - bot V-1: taratura e LEGGIMI ricordano la marca.
+  - ve V-1: per un refuso nella marca l'avviso dice cosa scrivere. Mai nel ripiego, e mai se la marca nomina un modello che esiste: un consiglio così farebbe applicare la 0,5 a hey_jarvis.
+  - ve V-2: una soglia non numerica non dà più l'avviso fuorviante.
+  - 418 test passati (erano 395 prima della fetta 1).
+- **Fetta 2 — misura dell'interruzione**: FATTA in PR #425 (verde), fuori da questo ramo.
+- **Fetta 3 — sha256 del modello nei risultati**: DEFERITA — PR a parte, dopo questa.
 
 ## Anomalie
 
-- Riserve aperte di questa fetta:
-  - N-890VI-1 COSMETICA: chi toglie la marca e anche il commento sopra la ritrova al rilancio di `installa.sh`;
-  - caso limite dichiarato: un `.gas_voce/modelli/hey_jarvis.onnx` fidato ma rotto non ripiega;
-  - col modello italiano il log di avvio avvisa ancora «GAS_ASCOLTO_SOGLIA=0.5 più facile del predefinito». Era già così, COSMETICA.
-- Non verificati qui: awk/grep BSD e bash 3.2 di macOS, e il `.env` vero del Mac.
+- Aperte COSMETICHE:
+  - N-893VI-1: il LEGGIMI non dice che nel ripiego il consiglio per il refuso manca;
+  - N-893VI-2: mancano due test (`.gas_voce` non attraversabile; GAS_ASCOLTO_MODELLO sporco con un refuso nella marca). Il codice è provato dalle sonde del revisore;
+  - N-890VI-1: marca e commento tolti insieme → la marca torna al rilancio di installa.sh;
+  - log «0.5 più facile del predefinito» col modello italiano (c'era già prima);
+  - caso limite: `.gas_voce/modelli/hey_jarvis.onnx` rotto.
+- Il limite d'uso ha interrotto un giro del revisore (#893 rifatto da capo, senza effetti sul repo).

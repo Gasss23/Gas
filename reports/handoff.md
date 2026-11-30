@@ -1,38 +1,40 @@
 # HANDOFF — Dossier di fine sessione
 
-**Sessione:** 2026-11-30 — Voce, modello italiano: riserve BASSE del ripiego (fetta 1 della notte, sotto-chat Voce italiano di M1), PR #422
+**Sessione:** 2026-11-30 — Voce, modello italiano: riserve BASSE del ripiego (fetta 1) e note BASSE di bot e verifica esterna (sotto-chat Voce italiano di M1), PR #422
 
 ---
 
 ## §0 DECISIONI UMANE RICHIESTE
 
-1. Merge della PR #422 (https://github.com/Gasss23/Gas/pull/422). Numero e URL dall'output di `gh api repos/Gasss23/Gas/pulls -X POST` (qui `gh pr` non è disponibile). Regola della notte del 29/11: niente merge, decide l'operatore domattina. Revisore #890-VI APPROVATO.
-2. Sul Mac, dopo il merge: `bash scripts/voce/installa.sh`, che aggiunge `GAS_ASCOLTO_SOGLIA_PER=ehi_jarvis_it` se il `.env` ha il blocco del 25-29/11 intatto. awk e grep di macOS non sono provati qui.
+1. Merge della PR #422 (https://github.com/Gasss23/Gas/pull/422). Numero e URL vengono dall'output di `gh api repos/Gasss23/Gas/pulls -X POST`, perché qui `gh pr` non è disponibile. Il merge lo decide l'operatore: la PR tocca `scripts/voce/` e il bot dà «neutral». Revisore #893-VI APPROVATO CON RISERVE, con sole note cosmetiche.
+2. Sul Mac, dopo il merge: `bash scripts/voce/installa.sh`. Aggiunge `GAS_ASCOLTO_SOGLIA_PER=ehi_jarvis_it` se il `.env` ha il blocco del 25-29/11 intatto. awk e grep di macOS non sono provati qui.
 
 ---
 
 ## §1 SCOPE & ESITO FETTE
 
-- **Fetta 1 — riserve BASSE del ripiego (R-ve407-3, R-405-1, V-1 bot su f66ab867, R-867-1)**: `FATTA` — 351d912b; revisore #888-VI, #889-VI (APPROVATO CON RISERVE, riserve corrette nello stesso diff), #890-VI APPROVATO.
-- **Fetta 2 — misura dell'interruzione con ehi_jarvis_it (R-854-3)**: `DEFERITA — misura nello scratchpad, va in una PR a parte`.
-- **Fetta 3 — sha256 del modello nei risultati (V-3 2ª verifica esterna #405)**: `DEFERITA — in corso, PR a parte`.
+- **Fetta 1 — riserve BASSE del ripiego (R-ve407-3, R-405-1, V-1 bot su f66ab867, R-867-1)**: `FATTA` — 351d912b. Revisore #888-VI e #889-VI APPROVATO CON RISERVE (riserve corrette nello stesso diff), #890-VI APPROVATO.
+- **Note BASSE di bot (V-1) e verifica esterna (V-1, V-2) sulla #422**: `FATTA` — e134e0d4. Revisore #891-VI, #892-VI, #893-VI APPROVATO CON RISERVE (dal terzo giro solo cosmetiche).
+- **Fetta 2 — misura dell'interruzione con ehi_jarvis_it (R-854-3)**: `FATTA` in PR #425, fuori da questo ramo.
+- **Fetta 3 — sha256 del modello nei risultati (V-3 2ª verifica esterna #405)**: `DEFERITA — PR a parte, dopo questa`.
 
 ---
 
 ## §2 GIT DIFF --STAT (sessione)
 
 ```
- .claude/agents/memoria_revisore.md |   6 ++++++
- clients/voice/ascolto.py           |  92 +++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++---------------
- clients/voice/modelli/LEGGIMI.md   |   4 ++--
+ .claude/agents/memoria_revisore.md |  12 +++++++
+ clients/voice/ascolto.py           | 128 ++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++---------
+ clients/voice/modelli/LEGGIMI.md   |   4 +--
  reports/bacheca.md                 |   1 +
- reports/diff_sessione.md           |  25 +++++++++++++------------
- reports/handoff.md                 | n/d
- reports/stato_progetto.md          |   4 ++--
- reports/ultimo_report.md           |  40 ++++++++++++++++++++++++++--------------
- scripts/voce/LEGGIMI.md            |   3 ++-
- scripts/voce/installa.sh           |  35 +++++++++++++++++++++++++++++------
- tests/test_unit_voce_ascolto.py    | 200 +++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++-
+ reports/diff_sessione.md           |  25 ++++++++-------
+ reports/handoff.md | n/d
+ reports/stato_progetto.md          |   4 +--
+ reports/ultimo_report.md           |  37 +++++++++++++--------
+ scripts/voce/LEGGIMI.md            |   5 +--
+ scripts/voce/installa.sh           |  35 ++++++++++++++++----
+ scripts/voce/taratura_parola.py    |   5 +++
+ tests/test_unit_voce_ascolto.py    | 263 +++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++-
 ```
 
 NB: regola «n/d» — il conteggio di `reports/handoff.md` non è misurabile mentre lo si scrive; tolta la riga di totale.
@@ -40,6 +42,11 @@ NB: regola «n/d» — il conteggio di `reports/handoff.md` non è misurabile me
 ## §3 GIT LOG --ONELINE (sessione)
 
 ```
+e134e0d4 fix(voce): note BASSE di bot e verifica esterna sulla #422 — marca della soglia nei consigli, avvisi senza consigli sbagliati
+c6a86317 chore(revisore): memoria review #893 — APPROVATO CON RISERVE
+474c64cc chore(revisore): memoria review #892 — APPROVATO CON RISERVE
+57fc2a55 chore(revisore): memoria review #891 — APPROVATO CON RISERVE
+5c4b1566 docs(fine-task): report e handoff — voce, modello italiano: riserve BASSE del ripiego (PR #422)
 351d912b fix(voce): ripiego dell'ascolto con la soglia e il filtro di hey_jarvis, modello che non si carica, log del nome chiesto (R-405-1, R-867-1, V-1 bot f66ab867, R-ve407-3)
 9c0e70e3 chore(revisore): memoria review #890 — APPROVATO
 0a2abd38 chore(revisore): memoria review #889 — APPROVATO CON RISERVE
@@ -50,7 +57,7 @@ NB: il commit di fine-task che contiene questo file non compare in questo log, p
 
 ## §4 VERDETTO DEL REVISORE (per commit motore)
 
-Commit 351d912b (`clients/voice/`, `scripts/voce/`, `tests/`): tre giri sullo stesso diff staged, verdetti integrali qui sotto. Il primo e il secondo hanno riserve, corrette prima del commit; il terzo è sul diff committato.
+Commit 351d912b (`clients/voice/`, `scripts/voce/`, `tests/`): tre giri sullo stesso diff staged, #888-VI, #889-VI, #890-VI. Commit e134e0d4: tre giri, #891-VI, #892-VI, #893-VI (il terzo rifatto da capo dopo un'interruzione per il limite d'uso, senza effetti sul repo). Verdetti integrali qui sotto, in ordine.
 
 ## VERDETTO: APPROVATO CON RISERVE
 
@@ -179,21 +186,171 @@ Review #890-VI, 3° giro sul diff staged del ramo claude/voce-ripiego-modello: 5
 
 **Memoria**: riga #890-VI e una lezione (una riga di commento usata come segno «migrazione già fatta» va provata tolta insieme alla marca) aggiunte in /home/user/Gas/.claude/agents/memoria_revisore.md e committate con scripts/commit_memoria_revisore.sh (commit 9c0e70e). L'indice staged è intatto: 5 file, +309/−25.
 
+## VERDETTO: APPROVATO CON RISERVE
+
+Review **#891-VI**, 4° giro di «voce, ripiego del modello» (PR #422). Ramo `claude/voce-ripiego-modello`. Diff staged: 4 file, +42/−5, sha256 76b035ed…, rimasto intatto dopo il commit della memoria.
+
+Letture obbligatorie fatte: CLAUDE.md (sez. 5, 8, 9, 10), le voci voce/ripiego di reports/stato_progetto.md, la coda di .claude/agents/memoria_revisore.md (#888-VI…#890-VI). Ho letto anche i finding originali, tramite le API REST di GitHub: il check verifica-bot su 5c4b1566 (V-1) e il commento della verifica esterna sulla PR #422 (V-1, V-2).
+
+**Prove fatte**
+- Test: **411 passed** su una copia esportata dall'indice (`git checkout-index`), con il venv indicato. Il numero dichiarato è confermato.
+- Caratteri invisibili (categoria C*) nelle righe aggiunte: 0.
+- Nessun lettore esterno del testo dell'avviso: diagnosi_ascolto.py non lo analizza.
+- Sonda su 10 casi (script nello scratchpad):
+  - ripiego, refuso, «nan», «inf», «   »: si comportano come atteso;
+  - «5» fuori dai limiti, «0,5», cifre arabe, «0_5»: comportamento uguale a `_numero`;
+  - stesso modello con soglia non numerica: predefinita, come atteso.
+- Mutanti: **5 su 7 uccisi**.
+
+**Elementi del diff esaminati**
+- clients/voice/ascolto.py:1664 — `math.isfinite(float(scelta))` in try/except ValueError. Rischio: crash o eccezione non presa. Su una stringa `float` alza solo ValueError, e «nan»/«inf» non contano come numero, come in `_numero` (§9 rispettato). Esito: **ok**.
+- clients/voice/ascolto.py:1670 — avviso con «Se la soglia è per <modello>, scrivi GAS_ASCOLTO_SOGLIA_PER=<modello>». Segnaposto e argomenti sono 6 e 6. `modello` è un nome semplice, `per` è pulito e capato. Rischio: consiglio sbagliato nel caso di ripiego. Esito: **riserva** (R-891VI-1).
+- clients/voice/ascolto.py:1675 — una soglia non numerica dà la predefinita senza l'avviso «è per …». Chiude ve V-2, ed è coerente con `_numero`, che su un valore non numerico è muto. Esito: **ok**.
+- scripts/voce/taratura_parola.py:138 — riga sulla marca solo senza verifica. È giusto: GAS_ASCOLTO_SOGLIA_VERIFICA non ha marca. Chiude bot V-1. Esito: **ok**.
+- scripts/voce/LEGGIMI.md:238 e scripts/voce/LEGGIMI.md:258 — la tabella spiega il refuso e la sezione «soglia troppo alta» ricorda la marca. Coerenti col codice e con scripts/voce/installa.sh:188, che non sovrascrive una soglia già presente. Esito: **ok**.
+- tests/test_unit_voce_ascolto.py:3578 e tests/test_unit_voce_ascolto.py:3599 — caso «marca sbagliata» nella parametrizzazione e test della soglia non numerica. Il mutante «avviso sempre» viene ucciso. Esito: **ok**.
+- tests/test_unit_voce_ascolto.py:3596 — controlla solo il prefisso «scrivi GAS_ASCOLTO_SOGLIA_PER=». Esito: **riserva** (R-891VI-2).
+- tests/test_unit_voce_ascolto.py:3313 — consiglio della taratura con e senza verifica. I mutanti «riga sempre» e «riga mai» vengono uccisi. Esito: **ok**.
+
+**Finding**
+1. **R-891VI-1 BASSA** — Il caso del ripiego è proprio quello per cui esiste la marca: il modello italiano non si carica e Gas usa hey_jarvis. Lì l'avviso dice (provato): «… il modello in uso è hey_jarvis: uso la soglia predefinita 0.70. Se la soglia è per hey_jarvis, scrivi GAS_ASCOLTO_SOGLIA_PER=hey_jarvis». La frase è condizionale e quindi non falsa. Ma chi la segue applica a hey_jarvis la soglia 0,5 del modello italiano, cioè proprio quello che R-405-1 evita (più attivazioni per sbaglio). Correzione possibile: dare il suggerimento solo quando `per` non è un modello noto (cioè un refuso), oppure col ripiego dire di guardare l'avviso del ripiego.
+2. **R-891VI-2 BASSA (test)** — tests/test_unit_voce_ascolto.py:3596 non controlla il modello suggerito. Il mutante che suggerisce `per` (il refuso stesso) al posto del modello in uso sopravvive, e quel nome è proprio il contenuto della correzione ve V-1. Basta controllare «scrivi GAS_ASCOLTO_SOGLIA_PER=ehi_jarvis_it» nel caso del refuso.
+3. **COSMETICA** — Il mutante senza `isfinite` sopravvive: con «nan» la soglia resta la stessa, ma compare l'avviso.
+4. **COSMETICA** — In scripts/voce/taratura_parola.py:138 «mettila» si lega grammaticalmente a GAS_ASCOLTO_SOGLIA, non alla marca.
+5. **COSMETICA, fuori diff** — «0,5» scritto con la virgola italiana resta muto ovunque. Era già così in `_numero`.
+
+**Rischio escluso:** non ho verificato il comportamento sul Mac: .env reale, avvisi letti nel log del servizio launchd, taratura col microfono vero. Non è riproducibile qui: gli avvisi li ho provati solo con soglia_della_parola chiamata direttamente e con il main finto dei test.
+
+**Contesto:** il check verifica-bot «neutral» su 5c4b1566 dipende da `scripts/` dentro MACCHINA_BOT di scripts/bot_esito.py: la PR tocca scripts/voce/. Non è un finding. Il merge lo decide l'operatore.
+
+**Memoria:** riga #891-VI più una lezione scritte in /home/user/Gas/.claude/agents/memoria_revisore.md, committate con scripts/commit_memoria_revisore.sh (commit 57fc2a55, solo quel file). L'indice staged è intatto.
+
+File usati per le prove:
+- /tmp/claude-0/-home-user-Gas/30dfce8c-228c-5392-bc5b-3966586914c4/scratchpad/sonda_922.py
+- /tmp/claude-0/-home-user-Gas/30dfce8c-228c-5392-bc5b-3966586914c4/scratchpad/mutanti922.py
+- /tmp/claude-0/-home-user-Gas/30dfce8c-228c-5392-bc5b-3966586914c4/scratchpad/copia922 (copia dell'indice)
+
+## VERDETTO: APPROVATO CON RISERVE
+
+Review #892-VI. È il 5° giro sul diff staged di claude/voce-ripiego-modello (PR #422): 4 file, +67/−5, sha256 del diff 4c7ca7fc. Ho letto CLAUDE.md (sezioni 5, 8, 10), stato_progetto.md e la memoria. Ho confrontato l'indice con la copia922: le uniche differenze sono quelle dichiarate.
+
+**Elementi del diff esaminati**
+- clients/voice/ascolto.py:1649 — `_modello_noto` dice se la marca nomina un modello esistente: un modello pronto, hey_jarvis, quello chiesto, un file in .gas_voce o un file nel repo.
+  - Rischi esaminati: crash, percorso preso dall'ambiente, caricamento del file.
+  - Esito: ok. Il nome passa da `_NOME_MODELLO_SEMPLICE` prima di diventare un percorso, il file si guarda ma non si carica, e c'è `except OSError`. Gli stessi nomi li usa main a clients/voice/ascolto.py:1801.
+- clients/voice/ascolto.py:1689 — il consiglio «scrivi …» compare solo se la marca non è un modello noto.
+  - Rischio esaminato: il ripiego, cioè il caso di R-891VI-1.
+  - Esito: riserva (N-892VI-1). Prove fatte a mano: col ripiego e la marca giusta niente consiglio; con hey_jarvis rimesso a mano e la marca italiana niente consiglio; con un refuso il consiglio dice il modello in uso; con una marca alexa o alexa_v0.1 niente consiglio. Con un percorso o caratteri di controllo nella marca, la marca esce con %r e il consiglio usa il nome in uso, che è sempre semplice o pronto (ok).
+- clients/voice/ascolto.py:1681 — con una soglia che non è un numero finito non c'è l'avviso «è per …».
+  - Esito: ok. Ho provato «0,5» e «1e400»: nessun avviso, vale la predefinita.
+- tests/test_unit_voce_ascolto.py:3598 — il test controlla il modello esatto suggerito e che il consiglio manchi in tutte le altre righe.
+  - Esito: ok, R-891VI-2 chiusa (il mutante che suggerisce la marca al posto del modello in uso ora muore).
+- tests/test_unit_voce_ascolto.py:3602 — test con «abc», «nan» e «inf».
+  - Esito: ok, il mutante senza `isfinite` muore.
+- scripts/voce/taratura_parola.py:138 e scripts/voce/LEGGIMI.md:238 — le frasi nuove sono chiare e corrispondono al codice. Esito: ok.
+
+**Prove**
+- 413 passed su una copia dell'indice (/tmp/claude-0/-home-user-Gas/30dfce8c-228c-5392-bc5b-3966586914c4/scratchpad/copia923).
+- Nelle righe aggiunte: 0 caratteri invisibili e nessuna parola di gravità in maiuscolo.
+- Mutanti: 5 uccisi su 9, contando tutta la suite.
+- Nessun antipattern del Wall of Shame; il kernel e i guardrail non sono toccati.
+- I file vietati non sono toccati.
+
+**Finding**
+1. **N-892VI-1 BASSA** — col ripiego insieme a una marca sbagliata (due guasti insieme) l'avviso dice ancora «Se la soglia è per hey_jarvis, scrivi GAS_ASCOLTO_SOGLIA_PER=hey_jarvis». L'ho provato da main con `_main_finto`: GAS_ASCOLTO_MODELLO=ehi_jarvis_it senza il file, marca «ehi_jarvis», soglia 0.5. Chi segue il consiglio applica la 0,5 a hey_jarvis, cioè proprio quello che R-405-1 vuole evitare.
+   - Correzione: nel ripiego (modello in uso diverso da quello chiesto) il consiglio non va dato, oppure va suggerito il modello chiesto. Serve anche una riga di test.
+2. **N-892VI-2 COSMETICA** — a clients/voice/ascolto.py:1661 i due `exists()` stanno nello stesso try. Se .gas_voce non è attraversabile (il caso reale di R-804-2), il primo solleva PermissionError e salta il controllo del file nel repo. Così, con hey_jarvis rimesso a mano e la marca italiana, torna il consiglio sbagliato (l'ho simulato).
+   - Correzione: controllare prima il repo, oppure un try per ciascun controllo.
+3. **N-892VI-3 COSMETICA test** — i mutanti senza il ramo «chiesto», senza .gas_voce o senza «pronti» sopravvivono a tutta la suite (togliere il ramo hey_jarvis invece non cambia niente, perché hey_jarvis è già pronto).
+   - Il ripiego dei test passa solo perché il file è versionato nel repo, quindi il ramo «chiesto» non è provato: è quello che chiude R-891VI-1 per un modello che non sta nel repo.
+   - Anche la riga «tornato a hey_jarvis a mano» (tests/test_unit_voce_ascolto.py:3564) regge solo grazie a clients/voice/modelli/ehi_jarvis_it.onnx (versionato, senza LFS).
+
+**Rischio escluso**
+- Comportamento sul Mac reale (.gas_voce/modelli installato, openWakeWord vero con `_modelli_pronti()` non finto): non verificato, qui non ci sono microfono né openWakeWord.
+- La PermissionError di `Path.exists()` l'ho simulata e non riprodotta: qui giro come root.
+- Non ho rilanciato i test del kernel: il diff non tocca gas.py né modules/.
+
+**Memoria**: aggiunte la riga #892-VI e una lezione in /home/user/Gas/.claude/agents/memoria_revisore.md, committate con scripts/commit_memoria_revisore.sh (474c64cc). Il resto dei file in staging è intatto (4 file).
+
+## VERDETTO: APPROVATO CON RISERVE
+
+Review #893-VI, sesto giro della PR #422 sul ramo claude/voce-ripiego-modello. Ho esaminato il diff staged: 4 file, +109/−5, sha256 del diff `431aa018…`. Prima ho letto CLAUDE.md (§5), stato_progetto.md (voci della PR #422) e la memoria del revisore, applicando la lezione di #892-VI: un mutante per ogni ramo.
+
+**Cosa ho fatto**
+- Ho copiato l'indice in /tmp/claude-0/-home-user-Gas/30dfce8c-228c-5392-bc5b-3966586914c4/scratchpad/rev893.
+- `tests/test_unit_voce_ascolto.py`: **418 passed**, lo stesso numero dichiarato.
+- Nei 4 file del diff ci sono 0 caratteri di controllo (oltre a \n e \t) e `git diff --cached --check` è pulito.
+- Ho confrontato l'indice con la copia di #892 (copia923). Cambiano solo `_modello_noto`, la condizione del consiglio e il nuovo test. `scripts/voce/LEGGIMI.md` e `scripts/voce/taratura_parola.py` sono identici al giro precedente.
+
+**Mutanti: 6 uccisi su 10**
+- Uccisi: tolto il controllo del ripiego, tolto `_modello_noto`, tolto il ramo dei modelli pronti, tolto `.gas_voce`, tolto il file del repo, consiglio mai dato.
+- Sopravvivono 2 equivalenti:
+  - senza il ramo `hey_jarvis` decide comunque `_modelli_pronti`;
+  - il consiglio scritto col «chiesto» è uguale, perché il consiglio esce solo quando il modello in uso coincide col chiesto.
+- Sopravvivono 2 non coperti dai test, vedi N-893VI-2:
+  - un solo try con `.gas_voce` controllato per primo;
+  - il «chiesto» letto senza `nome_pulito`.
+
+**Sonde** (file di prova solo nella copia, poi cancellato)
+1. `.gas_voce` non attraversabile (`exists()` che solleva PermissionError), hey_jarvis scelto a mano, marca `ehi_jarvis_it`: niente consiglio.
+2. Ripiego perché il modello non si carica (R-867-1) con un refuso nella marca: niente consiglio.
+3. `GAS_ASCOLTO_MODELLO=" Ehi Jarvis IT "` con un refuso nella marca: il consiglio c'è ed è `=ehi_jarvis_it`.
+4. Nomi limite: `"   "` e `"../x"` sono ripiego, quindi niente consiglio. `""` e `"Hey Jarvis"` non sono ripiego, quindi il consiglio c'è.
+5. Marca `alexa_v0.1` (modello pronto, nome non semplice): niente consiglio.
+
+Tutte verdi sul codice attuale. Sul codice di #892 ne falliscono 4: le sonde 1 e 2 e due casi della 4. Quindi le sonde distinguono davvero il prima e il dopo.
+
+**Elementi del diff esaminati**
+- `clients/voice/ascolto.py:1694` — il consiglio non si dà se `modello != chiesto`.
+  - Rischio esaminato: che «modello in uso ≠ chiesto» non coincida col ripiego vero.
+  - Il chiesto è calcolato a `clients/voice/ascolto.py:1693` con la stessa espressione di `main` a `clients/voice/ascolto.py:1806`. `nome_in_uso` restituisce sempre il chiesto oppure hey_jarvis, e il percorso R-867-1 rimette `modello` a hey_jarvis. Quindi la disuguaglianza vale solo nel ripiego.
+  - `soglia_della_parola` ha un solo chiamante (`_regolazioni` da `main`).
+  - Esito: ok. **N-892VI-1 chiusa.**
+- `clients/voice/ascolto.py:1659` — in `_modello_noto` il file del repo si guarda per primo, con un try per ogni percorso.
+  - Rischi esaminati: §9 e path traversal. Il nome passa da `[a-z0-9_]{1,40}`, `_modelli_pronti` intercetta ogni eccezione e il caso `.gas_voce` illeggibile è provato con la sonda 1.
+  - Esito: ok. **N-892VI-2 chiusa nel codice**, ma senza test nella suite (N-893VI-2).
+- `tests/test_unit_voce_ascolto.py:3619` — test parametrizzato a 5 casi; il caso del ripiego col refuso è a `tests/test_unit_voce_ascolto.py:3603`.
+  - Rischio esaminato: casi che passano per caso.
+  - Ogni caso uccide il mutante del suo ramo. `_main_finto` sostituisce `_GAS_ROOT` con tmp_path, quindi il caso `.gas_voce` è isolato dalla macchina.
+  - Esito: ok. **N-892VI-3 chiusa.**
+- `scripts/voce/LEGGIMI.md:238` — descrizione di `GAS_ASCOLTO_SOGLIA_PER`.
+  - Rischio esaminato: la documentazione non corrisponde più al codice.
+  - Esito: riserva (N-893VI-1).
+
+**Finding**
+- **N-893VI-1 — COSMETICA (documentazione).** `scripts/voce/LEGGIMI.md:238` dice che col refuso arriva «un avviso nel log che dice cosa scrivere». Nel ripiego, invece, l'avviso non suggerisce niente. Basta aggiungere «e non nel ripiego».
+- **N-893VI-2 — COSMETICA (test).** Mancano due test:
+  - `.gas_voce` non attraversabile;
+  - `GAS_ASCOLTO_MODELLO` con maiuscole o spazi e un refuso nella marca.
+
+  Due mutanti sopravvivono proprio lì. Il codice è corretto: le sonde 1 e 3 lo provano.
+- **Nota, non finding.** Con ripiego e refuso insieme, l'operatore scopre il refuso solo al riavvio dopo aver sistemato il modello. È accettabile: la soglia resta 0,7, che è il lato sicuro.
+
+**Wall of Shame e guardrail.** Nessuno slicing della history: i soli tagli `[:20]` e `[:60]` sono su stringhe dell'ambiente dentro il log. Nessuna simulazione di tool. Il motore (`gas.py`, cap di 10 iterazioni, `_get_window`) non è toccato. Non ci sono file delle aree vietate.
+
+**Cosa NON ho verificato**
+- Il comportamento reale sul Mac (Path.exists su macOS con `.gas_voce` senza permessi, openWakeWord vero con `_modelli_pronti` reale): l'ho simulato con monkeypatch, perché qui giro come root, senza macOS e senza i modelli scaricati.
+- Non ho lanciato la suite completa del repo: i file toccati sono usati solo da `tests/test_unit_voce_ascolto.py`. Gli script `scripts/voce/registra_voce.py` e `scripts/voce/misura_parola_sintetica.py` importano ascolto ma non usano le funzioni cambiate.
+
+**Memoria.** Ho aggiunto la riga `#893-VI` e una lezione nuova a /home/user/Gas/.claude/agents/memoria_revisore.md. La lezione: quando una funzione ricalcola da sé un valore che il chiamante ha già normalizzato, va provata con un input sporco. Commit c6a86317 con `scripts/commit_memoria_revisore.sh`; l'indice staged del diff è rimasto intatto (4 file, +109/−5).
+
 ## §5 DELTA TEST DEL MOTORE
 
-- `gas.py`, `brains/`, `modules/`: non toccati. Toccato `tests/test_unit_voce_ascolto.py` (client dell'ascolto): 395 → 409 test. `python -m pytest tests/test_unit_voce_ascolto.py -q` (Python 3.11, requirements.txt + requirements-dev.txt) → `409 passed in 33.54s`.
-- Prova dal vero con openwakeword 0.6.0 e onnxruntime 1.32.0 (scratchpad, fuori dai test): `main` con «alexa» non scaricato → `'alexa' non si carica (NoSuchFile): uso hey_jarvis`, exit 0; `.onnx` rotto → `non si carica (InvalidProtobuf)`, soglia 0.7; file buono → `ehi_jarvis_it (dal file ehi_jarvis_it.onnx)`, soglia 0.5; file mancante → ripiego, soglia 0.7.
+- `gas.py`, `brains/`, `modules/`: non toccati. Toccato `tests/test_unit_voce_ascolto.py` (client dell'ascolto): 395 → 409 test (351d912b) → 418 test (e134e0d4). `python -m pytest tests/test_unit_voce_ascolto.py -q` (Python 3.11, requirements.txt + requirements-dev.txt) → `418 passed in 32.40s`.
+- Prova dal vero con openwakeword 0.6.0 e onnxruntime 1.32.0 (scratchpad, fuori dai test), su 351d912b: `main` con «alexa» non scaricato → `'alexa' non si carica (NoSuchFile): uso hey_jarvis`, exit 0; `.onnx` rotto → `non si carica (InvalidProtobuf)`, soglia 0.7; file buono → `ehi_jarvis_it (dal file ehi_jarvis_it.onnx)`, soglia 0.5; file mancante → ripiego, soglia 0.7.
 
 ## §6 STATO CI
 
 - 8acadb35, 0a2abd38, 9c0e70e3: nessuna run su questi SHA (pushati insieme a 351d912b).
-- 351d912b: run «CI» in_progress alla scrittura dell'handoff; «verifica-bot» skipped (etichetta `verifica` non ancora messa). Letto con `gh api repos/Gasss23/Gas/actions/runs?branch=claude/voce-ripiego-modello` (qui `gh run list` non è disponibile).
-- Commit di fine-task: run non ancora disponibile alla scrittura dell'handoff.
+- 351d912b: run «CI» del push; sull'head 5c4b1566 dopo il fine-task: unit-suite success, handoff-check success, verifica-bot neutral (la PR tocca `scripts/voce/`, verdetto del bot APPROVATO CON RISERVE, nessun finding ALTA/MEDIA).
+- 57fc2a55, 474c64cc, c6a86317, e134e0d4 e il commit di fine-task: run non ancora disponibile alla scrittura dell'handoff (pushati insieme). Letto con `gh api repos/Gasss23/Gas/commits/<sha>/check-runs` (qui `gh run list` non è disponibile).
 
 ## §7 RISERVE APERTE
 
-- N-890VI-1 COSMETICA — chi toglie marca e commento sopra ritrova la marca al rilancio di `installa.sh` (si torna alla soglia prudente).
-- Caso limite dichiarato — `.gas_voce/modelli/hey_jarvis.onnx` fidato ma rotto: l'ascolto non parte invece di ripiegare (installa.sh non crea mai quel file).
+- N-893VI-1 COSMETICA — `scripts/voce/LEGGIMI.md`: dire che nel ripiego il consiglio per il refuso non c'è.
+- N-893VI-2 COSMETICA — mancano i test per `.gas_voce` non attraversabile e per GAS_ASCOLTO_MODELLO sporco con un refuso nella marca (codice provato dalle sonde del revisore).
+- N-890VI-1 COSMETICA — chi toglie marca e commento sopra ritrova la marca al rilancio di `installa.sh`.
+- Caso limite dichiarato — `.gas_voce/modelli/hey_jarvis.onnx` fidato ma rotto: l'ascolto non parte invece di ripiegare.
 - COSMETICA preesistente — col modello italiano il log di avvio avvisa «GAS_ASCOLTO_SOGLIA=0.5 più facile del predefinito».
 - Non verificato — awk/grep BSD e bash 3.2 di macOS; il `.env` vero del Mac.
-- Chiuse: R-ve407-3, R-405-1 (V-1 bot su 05df3ae7), V-1 bot su f66ab867, R-867-1, R-888VI-1/2/3, R-889VI-1.
+- Chiuse: R-ve407-3, R-405-1, V-1 bot su f66ab867, R-867-1, R-888VI-1/2/3, R-889VI-1, V-1 bot #422, V-1 e V-2 verifica esterna #422, R-891VI-1/2, N-892VI-1/2/3.
