@@ -1,14 +1,14 @@
 # HANDOFF — Dossier di fine sessione
 
-**Sessione:** 2026-11-30 — Mani alla voce: richieste bloccate più robuste (ramo `claude/mani-voce-bloccate`, sopra #419 … #415, non mergiate: ne contiene i commit)
+**Sessione:** 2026-11-30 — Mani alla voce: note cosmetiche dei revisori (ramo `claude/mani-voce-cosmetiche`, sopra #420 … #415, non mergiate: ne contiene i commit)
 
 ---
 
 ## §0 DECISIONI UMANE RICHIESTE
 
 1. Regola della notte del 29/11 (M1): niente merge da parte dell'agente e niente attivazione; domattina l'operatore legge e dà l'ok.
-2. Merge, in ordine: #415 (F4), #416 (conferma dell'annullo a voce), #417 (F5 fantasma), #418 (note basse), #419 (correzioni dei verificatori), poi la PR di questo ramo (revisore #905-MV APPROVATO).
-2bis. **Verifica esterna #419 V-1, gravità media, aperta:** `.claude/esecutore_richieste.md` va aggiunto a `MACCHINA_BOT` in `scripts/bot_esito.py` prima di attivare F5 (fuori da questa chat: stanotte quel file era di un'altra sotto-chat). Revisore: #897-MV e #898-MV APPROVATO.
+2. Merge, in ordine: #415 (F4), #416 (conferma dell'annullo a voce), #417 (F5 fantasma), #418 (note basse), #419 (correzioni dei verificatori), #420 (richieste bloccate, #905-MV), poi la PR di questo ramo (cosmetiche, #906-MV APPROVATO).
+2bis. **Verifica esterna #419 V-1, gravità media, aperta:** `.claude/esecutore_richieste.md` va aggiunto a `MACCHINA_BOT` in `scripts/bot_esito.py` prima di attivare F5. Il bot ha BOCCIATO la #419 per questo (6daa889d). Via (a) di M1: la corregge la sotto-chat del bot in una PR separata; dopo il suo merge si porta main in #419/#420 e si rilancia il bot. Revisore: #897-MV e #898-MV APPROVATO.
 3. **Prerequisito di F5 (R-896MV-2):** Gas sul Mac e l'esecutore cloud devono scrivere su GitHub con due login DIVERSI. Con lo stesso login il codice non mergia mai. Serve un account o una GitHub App separata: decisione dell'operatore.
 4. Attivazione di F5: passi esatti nel piano §7 (add_repo del repo delle richieste, ambiente con `GAS_RICHIESTE_REPO`/`GAS_LOGIN`/`GAS_LOGIN_ESECUTORE`, prova a mano con `fire_trigger`, poi create_trigger `CRON_TZ=Europe/Rome 17 8-21 * * *`). Li esegue M1 solo dopo l'ok.
 5. Sul Mac, dopo i merge: `GAS_RICHIESTE_AUTORI` nel `.env` (anche il login dell'esecutore), poi riavvio del bot Telegram e del server voce.
@@ -26,6 +26,7 @@
 - **Correzione del bot #416 V-1** (turno «mergia N» che fa cadere la conferma sul Mac): `FATTA` — ad289dcf; revisore #898-MV APPROVATO.
 - **Note basse vecchie** (R-881MV-1, «no N» senza domanda, domande nello stato): `FATTA` — e1813f1e; revisore #899-MV → #900-MV APPROVATO.
 - **Correzioni dei verificatori su #417 e #418**: `FATTA` — 469be83a (richieste bloccate, SHA fullmatch; #901-MV → #902-MV), e3e5c322 (potatura che salva le domande vive; #903-MV), aa4700aa (prompt dell'esecutore nel perimetro, check per app; #904-MV).
+- **Note cosmetiche dei revisori**: `FATTA` — 8c8eb166; revisore #906-MV APPROVATO.
 - **Verifica esterna #419 V-2 e V-4**: `FATTA` — try per issue in `prese_bloccate`, avviso dal primo PRESA; revisore #905-MV APPROVATO.
 
 ---
@@ -33,14 +34,14 @@
 ## §2 GIT DIFF --STAT (sessione)
 
 ```
- .claude/agents/memoria_revisore.md |  28 ++
+ .claude/agents/memoria_revisore.md |  29 ++
  .claude/esecutore_richieste.md     |  56 ++++
  .claude/perimetro_review.txt       |   1 +
  .github/workflows/ci.yml           |   8 +
  .gitignore                         |   2 +
  gas.py                             |   4 +
- modules/sviluppo/cassetta.py       | 331 +++++++++++++++++++++-
- modules/sviluppo/esecutore.py      | 406 ++++++++++++++++++++++++++
+ modules/sviluppo/cassetta.py       | 331 ++++++++++++++++++++-
+ modules/sviluppo/esecutore.py      | 410 ++++++++++++++++++++++++++
  modules/sviluppo/esiti.py          |  22 +-
  modules/telegram/bot.py            |  71 ++++-
  modules/voice/server.py            |  60 +++-
@@ -48,9 +49,9 @@
  reports/handoff.md                 | n/d
  reports/mani_voce_piano.md         |  56 +++-
  reports/stato_progetto.md          |   4 +-
- reports/ultimo_report.md           |  45 ++-
- tests/test_unit_cassetta.py        | 566 ++++++++++++++++++++++++++++++++++++-
- tests/test_unit_esecutore.py       | 406 ++++++++++++++++++++++++++
+ reports/ultimo_report.md           |  46 ++-
+ tests/test_unit_cassetta.py        | 568 ++++++++++++++++++++++++++++++++++++-
+ tests/test_unit_esecutore.py       | 407 ++++++++++++++++++++++++++
 ```
 
 NB: dal merge di main (c00eb3e8) §2 e §3 sono calcolati da `origin/main`: i file e i commit di #411, #412 e #414 sono già su main. Regola «n/d» — il conteggio di `reports/handoff.md` non è misurabile mentre lo si scrive; tolta la riga di totale.
@@ -58,6 +59,10 @@ NB: dal merge di main (c00eb3e8) §2 e §3 sono calcolati da `origin/main`: i fi
 ## §3 GIT LOG --ONELINE (sessione)
 
 ```
+15c10e06 docs(fine-task): report — note cosmetiche dei revisori
+8c8eb166 chore(sviluppo): cosmetiche dei revisori — nome della variabile, log della issue saltata, tetto letto dalla funzione vera
+c9dc5692 chore(revisore): memoria review #906 — APPROVATO
+49ce5430 docs(fine-task): handoff — richieste bloccate più robuste (verdetto #905-MV)
 3f70c5d0 docs(fine-task): report — richieste bloccate più robuste (verifica esterna #419)
 9d8a48b7 fix(sviluppo): una issue strana non azzera le richieste bloccate, l'avviso parte dal primo PRESA (verifica esterna #419 V-2, V-4)
 71e65ef9 chore(revisore): memoria review #905 — APPROVATO
@@ -121,6 +126,7 @@ I verdetti delle PR #411, #412 e #414 (#873-MV … #887-MV) sono nei loro handof
 - e3e5c322: #903-MV.
 - aa4700aa: #904-MV.
 - 9d8a48b7 (ramo `claude/mani-voce-bloccate`): #905-MV.
+- 8c8eb166 (ramo `claude/mani-voce-cosmetiche`): #906-MV.
 
 ## VERDETTO: APPROVATO CON RISERVE
 
@@ -630,6 +636,32 @@ Rischi esclusi, cioè cose che non ho verificato:
 
 Memoria aggiornata in /home/user/Gas/.claude/agents/memoria_revisore.md: riga #905-MV più una lezione su «primo evento contro ultimo evento». Committata da sola come 71e65ef9; il diff staged è intatto. Resta modificato e non staged reports/mani_voce_piano.md, che non fa parte di questa review.
 
+## VERDETTO: APPROVATO
+
+Review #906-MV: diff staged sul ramo claude/mani-voce-cosmetiche, 3 file, 14 righe aggiunte e 7 tolte. È il seguito della review #905-MV (sul ramo claude/mani-voce-bloccate, APPROVATO, memoria committata in 71e65ef9). Le letture obbligatorie (CLAUDE.md sezione 5, stato_progetto.md, la mia memoria) le avevo fatte per la #905, nella stessa sessione.
+
+Elementi del diff esaminati:
+- `modules/sviluppo/esecutore.py:196` — `ultima` diventa `prima_presa`. Rischio esaminato: un'occorrenza non rinominata che rompe il codice. Le due occorrenze sono cambiate entrambe e il comportamento resta quello della #905. — ok
+- `modules/sviluppo/esecutore.py:203` — una issue saltata per eccezione ora scrive un `log.warning` nel registro del modulo (`modules/sviluppo/esecutore.py:47`, lo stesso schema di `modules/sviluppo/cassetta.py:45`). Rischio esaminato: §9 e fuga di dati. Il messaggio contiene solo il tipo dell'eccezione, nessun dato della issue. Il `continue` resta e la funzione non lancia mai eccezioni. — ok, con nota cosmetica (vedi sotto)
+- `tests/test_unit_esecutore.py:396` — il test aggiunge `caplog` e controlla che nel log ci sia «issue saltata». Rischio esaminato: un test che passa anche senza log. Il warning passa il livello di default e arriva a caplog; togliere il log fa fallire il test. — ok
+- `tests/test_unit_cassetta.py:1360` — il test del tetto mette `GAS_RICHIESTE_ESITI_GIORNO=100000` e legge `_tetto_giorno()`, che lo riduce a 100 (`modules/sviluppo/cassetta.py:260`). Rischio esaminato: che il test non leghi davvero il clamp a `DOMANDE_MAX`. Con `DOMANDE_MAX=1000` e `DOMANDA_GIORNI=7`, un clamp portato oltre 142 fa fallire il test, quindi il legame regge. L'env è ripulita da monkeypatch. — ok
+
+Prove eseguite:
+- esecutore + cassetta: 220 passed.
+- Nessun carattere Cf nel diff.
+- Nessuna parola di gravità in maiuscolo nel diff.
+- Nessuno slicing della storia e nessuna simulazione di tool.
+
+Nota cosmetica, non blocca:
+- il log non dice il numero della issue saltata;
+- `python -m modules.sviluppo.esecutore` non configura il logging, quindi lanciato da riga di comando il warning finisce su stderr e non in gas_debug.log.
+
+Rischi esclusi, cioè cose che non ho verificato:
+- Dove va davvero il log quando gira l'esecutore della sessione F5: non riproducibile qui, perché F5 non è attivo.
+- La suite completa non l'ho rilanciata, solo esecutore e cassetta.
+
+Memoria aggiornata in /home/user/Gas/.claude/agents/memoria_revisore.md con la riga #906-MV, committata da sola come c9dc5692. Il diff staged è intatto (3 file).
+
 ## §5 DELTA TEST DEL MOTORE
 
 - `tests/test_unit_esiti.py`: 63 → 101 test (PR #411 e F3; verifica esterna #414 V-1: prima avevo scritto 103).
@@ -647,7 +679,9 @@ Memoria aggiornata in /home/user/Gas/.claude/agents/memoria_revisore.md: riga #9
 - #418 (head 23d60745): bot neutral (APPROVATO CON RISERVE, solo note basse), handoff-check success.
 - #417 (head 9634e40c): bot neutral (APPROVATO CON RISERVE, solo note basse).
 - #416: unit-suite, handoff-check, verifica-bot success; clean. #417: CI success, verifica-bot neutral; clean.
-- #419 (head 6daa889d) e ramo `claude/mani-voce-bloccate`: run non concluse alla scrittura.
+- #418: unit-suite, handoff-check success, verifica-bot neutral.
+- #419 (head 6daa889d): verifica-bot failure (BOCCIATO per V-1, vedi §0).
+- #420 e ramo `claude/mani-voce-cosmetiche`: run non concluse alla scrittura.
 
 - Commit della PR #411 (fino a 5af3680e): sul head 5af3680e unit-suite, handoff-check e verifica-bot success.
 - Commit della PR #412 (fino a 179cde04): sul head 179cde04 unit-suite e handoff-check success, verifica-bot neutral (la PR tocca ci.yml).
@@ -663,7 +697,7 @@ Memoria aggiornata in /home/user/Gas/.claude/agents/memoria_revisore.md: riga #9
 
 - **Verifica esterna #419 V-1 (gravità media), APERTA:** il prompt dell'esecutore non è in `MACCHINA_BOT` (`scripts/bot_esito.py`): una PR che lo cambia avrebbe `success` dal bot invece di `neutral`. Da chiudere prima di attivare F5; fuori da questa chat.
 - ve #419 V-2 e V-4 CHIUSE; V-3 (vive oltre il tetto tenute tutte) dichiarata nel piano.
-- Cosmetiche #905-MV: la variabile si chiama ancora `ultima`; una issue scartata per eccezione non lascia traccia nel log.
+- Cosmetiche #905-MV CHIUSE in 8c8eb166. Cosmetiche #906-MV: il log non dice il numero della issue; da riga di comando il warning va su stderr.
 
 - CHIUSE in questo ramo: bot #417 V-1, R-901MV-1/2, ve #417 V-1 (SHA fullmatch), bot #418 V-1 e ve #418 V-1 (potatura), ve #418 V-2 (perimetro, gravità media), ve #418 V-3 (app dei check).
 - Aperte, basse: ve #417 V-2 (l'esecutore si fida del campo BOT dell'ESITO: da riprovare con F5 attiva); ve #417 V-3 (un PRESA di chiunque fa saltare la issue: prudente, lasciato); ve #418 V-4 (due login diversi: decisione dell'operatore).
