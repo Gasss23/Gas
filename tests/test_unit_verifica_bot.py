@@ -1659,6 +1659,14 @@ class TestCodiceCitato:
         ("V-1 (BASSA) — x; V-2 (`MEDIA`) rompe main", [_f("V-1", "BASSA")]),
         # R-890-3: la regola delle parentesi (R-159-3) resta sul testo non toccato
         ("V-1 (BASSA) — x; V-2 `(MEDIA)` rompe main", [_f("V-1", "BASSA")]),
+        ("V-1 (BASSA) — x `PR-2 (MEDIA)` y", [_f("V-1", "BASSA")]),  # R-891-2
+        # R-891-1: due o più backtick di fila, niente esenzione
+        ("V-1 (BASSA) — la regex `` `([^`]+)` `` resta MEDIA, vedi `f`", [_f("V-1", "BASSA")]),
+        ("V-1 (BASSA) — ``a`b`` il ramo resta MEDIA: vedi `f`", [_f("V-1", "BASSA")]),
+        ("V-1 (BASSA) — la stringa `` resta MEDIA: vedi `f`", [_f("V-1", "BASSA")]),
+        ("V-1 (BASSA) — ```x``` MEDIA `f`", [_f("V-1", "BASSA")]),
+        # cosmetica #891: un id dentro il codice fa scattare il taglio come fuori
+        ("V-1 (BASSA) — x; `V-2` — `ALTA`", [_f("V-1", "BASSA")]),
     ])
     def test_codice_citato_non_nasconde_una_gravita(self, riga, finding):
         assert _esito_riga(riga, finding) == "COMMENT", riga
