@@ -1088,16 +1088,37 @@ ARRESTO_AVVISO_APPESO = ("sottofondo: avviso del tetto duro appeso: processo fer
                          "di sicurezza")
 
 
-def _arresto_di_sicurezza(termina: Callable[[], None]) -> None:
+LOG_KERNEL = Path(__file__).resolve().parents[2] / "gas_debug.log"  # accanto a gas.py
+
+
+def _arresto_di_sicurezza(termina: Callable[[], None],
+                          scrivi: Callable[[int, bytes], Any] = os.write,
+                          log: Optional[Path] = None) -> None:
     """Come nel giro di notte (V-2 bot #408, R-889R7-1): l'avviso del tetto duro è appeso
-    oltre ATTESA_AVVISO_DURO_S (per esempio sul DNS): una riga sullo stderr, poi l'uscita,
+    oltre ATTESA_AVVISO_DURO_S (per esempio sul DNS): una riga di traccia, poi l'uscita,
     anche se la scrittura fallisce. Niente logging: il lock del gestore del log può tenerlo
-    proprio il thread appeso; os.write non prende lock di Python."""
+    proprio il thread appeso; os.open/os.write non prendono lock di Python. R-894R7-1: il
+    processo del compito ha lo stderr su /dev/null (`avvia`), quindi la riga va anche in
+    coda a gas_debug.log, nel formato del log. `scrivi` e `log` esistono per i test."""
     try:
-        os.write(2, f"{ARRESTO_AVVISO_APPESO}\n".encode("utf-8"))
+        riga = (f"{time.strftime('%Y-%m-%d %H:%M:%S')} - WARNING - "
+                f"{ARRESTO_AVVISO_APPESO}\n").encode("utf-8")
+        try:
+            scrivi(2, riga)
+        except Exception:
+            pass
+        try:
+            fd = os.open(log or LOG_KERNEL, os.O_WRONLY | os.O_APPEND | os.O_CREAT, 0o600)
+            try:
+                scrivi(fd, riga)
+            finally:
+                os.close(fd)
+        except Exception:
+            pass
     except Exception:
         pass
-    termina()
+    finally:
+        termina()  # R-897R7-2: l'uscita parte comunque, qualunque cosa succeda prima
 
 
 def _secondi_rimasti(job: Dict[str, Any]) -> float:

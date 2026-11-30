@@ -2017,6 +2017,9 @@ def test_titolo_degli_avvisi_nella_forma_visibile(tmp_path):
     resta di 80 caratteri dopo la pulizia di Telegram, e la riga dei passi è intera."""
     from modules.telegram import avviso
     assert sf._titolo("x" * 80) == "x" * 80 and sf._titolo("breve") == "breve"
+    # R-894R7-2: il taglio cade su un carattere normale: 80 caratteri resi, non 81
+    misto = sf._titolo("\u200b" + "x" * 79)
+    assert len(avviso.pulisci(misto)) == 80 and misto.endswith("…")
     pieno = "x" + "\U000e0041" * 79  # un carattere visibile: pulisci non lo svuota
     assert len(avviso.pulisci(pieno)) > 700
     assert len(avviso.pulisci(sf._titolo(pieno))) <= 80
@@ -2050,6 +2053,8 @@ def test_tetto_scaduto_con_avviso_appeso_il_processo_si_ferma_lo_stesso(tmp_path
     vivo il processo: il timer di sicurezza (timer vero) lo ferma e lo scrive sullo stderr."""
     import threading
     monkeypatch.setattr(sf, "ATTESA_AVVISO_DURO_S", 0.05)
+    log = tmp_path / "gas_debug.log"  # R-897R7-1: mai il gas_debug.log vero accanto a gas.py
+    monkeypatch.setattr(sf, "LOG_KERNEL", log)
     fermato, sblocca, in_avviso = threading.Event(), threading.Event(), threading.Event()
     monkeypatch.setattr(sf, "_termina_processo", fermato.set)
     principale, vero = {}, sf._arma_tetto
@@ -2078,6 +2083,8 @@ def test_tetto_scaduto_con_avviso_appeso_il_processo_si_ferma_lo_stesso(tmp_path
     try:
         assert in_avviso.wait(2) and fermato.wait(2) and t.is_alive()
         assert sf.ARRESTO_AVVISO_APPESO in capfd.readouterr().err
+        # senza `log` esplicito la traccia va in LOG_KERNEL (lo stderr del compito è /dev/null)
+        assert sf.ARRESTO_AVVISO_APPESO in log.read_text(encoding="utf-8")
     finally:
         sblocca.set()
         t.join(5)
@@ -2086,6 +2093,7 @@ def test_tetto_scaduto_con_avviso_appeso_il_processo_si_ferma_lo_stesso(tmp_path
 def test_timer_di_sicurezza_tolto_dopo_l_avviso_e_preso_all_armo(tmp_path, monkeypatch, _tetto):
     """Avviso partito: il timer di sicurezza si toglie; se scattasse, usa la funzione presa
     all'armo."""
+    monkeypatch.setattr(sf, "LOG_KERNEL", tmp_path / "gas_debug.log")  # R-897R7-1
     armati, sicurezze = [], []
     vero_arma = _tetto.arma
 
@@ -2112,19 +2120,32 @@ def test_timer_di_sicurezza_tolto_dopo_l_avviso_e_preso_all_armo(tmp_path, monke
     assert _tetto.terminati == [1, 1]
 
 
-def test_arresto_di_sicurezza_scrive_poi_ferma_anche_se_la_scrittura_fallisce(monkeypatch):
+def test_arresto_di_sicurezza_scrive_poi_ferma_anche_se_la_scrittura_fallisce(tmp_path):
+    """Prima la traccia (stderr e gas_debug.log: R-894R7-1, lo stderr del compito è
+    /dev/null), poi l'uscita; una scrittura che fallisce non impedisce l'arresto."""
     ordine = []
-    monkeypatch.setattr(sf.os, "write", lambda fd, dati: ordine.append(("write", fd)))
-    sf._arresto_di_sicurezza(lambda: ordine.append("fermo"))
-    assert ordine == [("write", 2), "fermo"]
+    log = tmp_path / "gas_debug.log"
+    log.write_text("riga vecchia\n", encoding="utf-8")
+
+    def _scrivi(fd, dati):
+        ordine.append("stderr" if fd == 2 else "log")
+        if fd != 2:
+            os.write(fd, dati)
+
+    sf._arresto_di_sicurezza(lambda: ordine.append("fermo"), scrivi=_scrivi, log=log)
+    assert ordine == ["stderr", "log", "fermo"]
+    righe = log.read_text(encoding="utf-8").splitlines()
+    assert righe[0] == "riga vecchia" and righe[1].endswith(" - WARNING - "
+                                                             + sf.ARRESTO_AVVISO_APPESO)
 
     def _rotta(fd, dati):
         raise OSError(28, "disco pieno")
 
     ordine.clear()
-    monkeypatch.setattr(sf.os, "write", _rotta)
-    sf._arresto_di_sicurezza(lambda: ordine.append("fermo"))
+    sf._arresto_di_sicurezza(lambda: ordine.append("fermo"), scrivi=_rotta,
+                             log=tmp_path / "manca" / "gas_debug.log")
     assert ordine == ["fermo"]
+    assert sf.LOG_KERNEL == Path(sf.__file__).resolve().parents[2] / "gas_debug.log"
 
 
 def test_fine_turno_aspetta_il_timer_che_ha_gia_preso_la_chiusura(tmp_path, monkeypatch):

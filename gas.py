@@ -5299,8 +5299,12 @@ class GasKernel:
         # fermo il compito vero (che non ha ripiego): con meno di PIANO_MARGINE_TETTO del
         # tetto rimasto (o il conto illeggibile) niente piano, il compito va avanti come prima
         usato, tetto = _leggi_uso_claude_cli(self.root), _tetto_claude_cli_usd()
-        if (getattr(self, "_forte_senza_conto", False) or usato is None
-                or usato >= tetto * (1 - self.PIANO_MARGINE_TETTO)):
+        if getattr(self, "_forte_senza_conto", False) or usato is None:
+            # R-894R7-3: il motivo vero nel log
+            logging.warning("sottofondo: niente piano, conto del cervello forte illeggibile "
+                            "o non registrato")
+            return ""
+        if usato >= tetto * (1 - self.PIANO_MARGINE_TETTO):
             logging.warning("sottofondo: niente piano, tetto del cervello forte quasi finito")
             return ""
         storia, self.history = self.history, []
