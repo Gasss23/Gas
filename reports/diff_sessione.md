@@ -1,14 +1,9 @@
-# Diff della sessione — 2026-11-26 — Mani alla voce F3b
+# Diff della sessione — 2026-11-30 — Bot di verifica, variante «gravità dall'etichetta» (PR alternativa)
 
-> Si riscrive a ogni sessione; la storia completa sta in git. Il ramo contiene anche i commit delle PR #411 (F2-bis) e #412 (F3), non ancora su main.
+> Si riscrive a ogni sessione; la storia completa sta in git.
 
-- `modules/sviluppo/cassetta.py` — (F3) avviso, annullo, esiti dalle issue; (F3b) frase corta a voce, esiti da dire, letti a voce in un file a parte, annullo a voce, sospesi scartati tolti.
-- `modules/voice/server.py` — (F3b) esiti detti al primo turno a voce, segnati dopo la consegna; «annulla richiesta N» dopo la parola di attivazione.
-- `modules/telegram/bot.py` — (F3) «annulla richiesta N» e controllo periodico; (F3b) anche dai vocali.
-- `modules/sviluppo/esiti.py`, `modules/sviluppo/richieste.py`, `gas.py` — (#411, F3).
-- `.gitignore` — file di stato degli esiti e dei letti a voce.
-- `.github/workflows/ci.yml` — (F3) passo «Run cassetta suite».
-- `tests/test_unit_cassetta.py` (105), `tests/test_unit_esiti.py`, `tests/test_unit_kernel.py` — test.
-- `reports/mani_voce_piano.md` — decisioni, F3, F3b.
-- `.claude/agents/memoria_revisore.md` — righe #873-MV … #887-MV.
-- `reports/stato_progetto.md`, `reports/ultimo_report.md`, `reports/handoff.md`, `reports/diff_sessione.md` — report.
+- `scripts/bot_esito.py` — `_ETICHETTA_MINORE`, `_id_minori`, `_vista_riga`, `_viste_per_riga`: nelle righe «V-n (BASSA|COSMETICA)» confermate dal campo strutturato decide l'etichetta; nuove regole sulla sezione FINDING (`_GRAVITA_DICHIARATA`, `_ID_CON_GRAVITA`). Perché: falsi rossi #411, #394, #358, #365, #395.
+- `tests/test_unit_verifica_bot.py` — classe `TestEtichettaDecide` (testi veri, mutanti, 51 forme strane di una gravità vera, tre letture dei 31 casi spostati); nei test originali le stesse righe senza etichetta restano NO.
+- `tests/dati_verifica_bot/verdetto_411_e6d30207.txt`, `verdetto_394_73dbff1b.txt` — testi veri dei due verdetti.
+- `.claude/agents/memoria_revisore.md` — righe delle review di questa PR.
+- `reports/ultimo_report.md`, `reports/handoff.md`, `reports/diff_sessione.md` — report.

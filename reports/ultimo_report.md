@@ -1,24 +1,23 @@
-# Ultimo report — 2026-11-26 — Mani alla voce F3b: esiti a voce, annullo a voce
+# Ultimo report — 2026-11-30 — Bot di verifica: «la gravità si legge dall'etichetta» (PR ALTERNATIVA)
 
-Sotto-chat di M1 (session_01FgYcG4uNEqggobeJsbmE93), ramo `claude/mani-voce-f3b` (sopra la PR #412, che sta sopra la #411; nessuna delle due ancora mergiata).
+Sotto-chat di M1 (session_01FgYcG4uNEqggobeJsbmE93), ramo `claude/bot-gravita-etichetta`, PR #424. Lavoro «fantasma» della notte del 29/11: niente merge.
 
 ## DECISIONI UMANE RICHIESTE
 
-1. Merge in ordine: PR #411, poi PR #412, poi la PR di questa fetta. Revisore di F3b #885-MV APPROVATO; il merge di questa PR lo fa l'agente solo con un verdetto del bot pulito, altrimenti decide l'operatore (CLAUDE.md §10).
-2. Dopo il merge della #412 (già chiesto): `GAS_RICHIESTE_AUTORI` nel `.env` del Mac e riavvio del bot Telegram. Per F3b serve anche il riavvio del server voce.
+1. **Scegliere fra questa PR (B) e la via stretta (A)**, che M1 ha scelto stanotte: toccano le stesse righe di `scripts/bot_esito.py`, si mergia UNA sola. Il confronto, coi pro e i contro, sta nella PR A e in `reports/stato_progetto.md` (riga «Bot di verifica, falsi rossi del classificatore», sul ramo della PR A).
+2. Il file è nella macchina del bot: check `verifica-bot` neutral, il merge lo decide l'operatore (CLAUDE.md §10).
 
 ## Esito per fetta
 
-- **F3b — esiti detti a voce e annullo a voce**: FATTA (28947ffc).
-  - Al primo turno a voce dopo l'arrivo di un esito (anche col solo «Hey Jarvis») Gas dice una frase corta con SOLO parti fisse: numero, stato, PR, controlli, «ti ho chiesto su Telegram se mergiarla» se è pronta. Mai il testo libero dell'esecutore (R-873MV-1, che a voce non si poteva difendere con le «»). Al massimo 2 per turno, ultime 24 ore, segnati detti solo dopo la consegna.
-  - «annulla richiesta N» (anche «annulla la richiesta numero N») vale detto al microfono del Mac dopo la parola di attivazione, mai nel seguito (parlato della stanza), e da un vocale Telegram. Risponde il codice, nessun turno del modello.
-  - Avviso alla creazione: «scrivimi o dimmi «annulla richiesta N»» (ve #412 V-2).
-  - Un esito in sospeso scartato in modo definitivo esce dai sospesi (bot #412 V-1).
-  - Revisore #884-MV APPROVATO CON RISERVE (R-884MV-1 di gravità media, vera: server voce e bot scrivevano lo stesso file senza lock) → corretta con un file a parte per i letti a voce → #885-MV APPROVATO.
-- **Correzione dopo il bot sulla #414 (BOCCIATO su 8f6787a6)**: FATTA (0338ed09). Due test di cassetta dipendevano dalla data reale (dal 27/11 alle 15:00 UTC sarebbero diventati rossi su main per tutti): ora no. Annullo con lo stesso ordine sul Mac e su Telegram («forte annulla …» non annulla), numero detto in lettere → risposta fissa invece del modello, «n. 12» accettato, frase a voce salvata con lo stato prima dell'invio. 105 test di cassetta. Revisore #886-MV → #887-MV APPROVATO.
-- **F4 — «mergia N» / «no N»**: DEFERITA — prossima fetta. Deve chiudere R-883MV-1 (conferma del numero della PR).
-- **F5 — esecutore nel cloud**: DEFERITA.
+- **B — la gravità di un finding minore si legge dalla sua etichetta**: FATTA come alternativa (f7903de, correzione delle riserve nel commit successivo).
+  - Una riga `V-n (BASSA|COSMETICA)` confermata dal campo strutturato: nel corpo non vale più la regola a parole minuscole. Restano bloccanti: seconda etichetta in testa, parentesi con gravità, maiuscole fuori citazione, «gravità X», id con gravità, secondo finding sulla riga (riletto con le regole di prima). Tutte le altre righe: regole di prima.
+  - Falsi rossi veri chiusi: #411, #394, #358, #365, #395. Sui 401 verdetti veri del bot (PR #300-#414) cambiano solo questi 5, tutti da NO a sì.
+  - 31 casi di test esistenti cambiano esito: spostati in `TestEtichettaDecide` con tre letture (etichetta confermata → sì, etichetta tolta → NO, campo discorde → NO).
+  - Revisore #888-BOT APPROVATO CON RISERVE (R-888-1/2/3 BASSE) → riserve chiuse (81c9a29) → #889-BOT APPROVATO CON RISERVE: **R-889-1 BASSA aperta**, da chiudere prima di un eventuale merge di questa variante (una citazione "…" con dentro un'etichetta minore annidata viene tagliata e la sua chiusura si accoppia con la citazione dopo).
+- **A — via stretta**: in un'altra PR (scelta di M1).
+- **C — macchina dei merge in `MACCHINA_BOT`**: in un'altra PR (compito di M1 dopo la verifica esterna #419).
 
 ## Anomalie
 
-- Riserve aperte della catena: R-883MV-1 BASSA (F4), R-881MV-1 BASSA, ve #412 V-1 BASSA (un ESITO è sempre un commento nuovo, regola per F5), cosmetiche varie (in `reports/stato_progetto.md`).
+- Riserva preesistente (non di questa PR): la regola R-159-3 (`_FINDING_GRAVITA`) è quadratica su righe lunghe con tanti id senza parentesi (lentezza, non crash: tetto 1 MB).
+- Nota della review #888-BOT: «Nessun finding di priorità alta.» nella sezione FINDING ora blocca (nuovo falso rosso, nel verso sicuro; nel corpus non compare mai).
