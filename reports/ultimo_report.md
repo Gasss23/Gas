@@ -1,24 +1,24 @@
-# Ultimo report — 2026-11-26 — Mani alla voce F3b: esiti a voce, annullo a voce
+# Ultimo report — 2026-11-29/30 — R7 fetta 5: piano scritto dal modello
 
-Sotto-chat di M1 (session_01FgYcG4uNEqggobeJsbmE93), ramo `claude/mani-voce-f3b` (sopra la PR #412, che sta sopra la #411; nessuna delle due ancora mergiata).
+Sotto-chat di M1 (session_01FgYcG4uNEqggobeJsbmE93), ramo `claude/r7-fetta5-piano`. Regola della notte (operatore, 29/11): lavoro «fantasma», niente merge e niente attivazioni; decide l'operatore al mattino.
 
 ## DECISIONI UMANE RICHIESTE
 
-1. Merge in ordine: PR #411, poi PR #412, poi la PR di questa fetta. Revisore di F3b #885-MV APPROVATO; il merge di questa PR lo fa l'agente solo con un verdetto del bot pulito, altrimenti decide l'operatore (CLAUDE.md §10).
-2. Dopo il merge della #412 (già chiesto): `GAS_RICHIESTE_AUTORI` nel `.env` del Mac e riavvio del bot Telegram. Per F3b serve anche il riavvio del server voce.
+1. Merge della PR #426 (https://github.com/Gasss23/Gas/pull/426): decide l'operatore (regola della notte; il verdetto del revisore è APPROVATO CON RISERVE).
+2. Nessuna attivazione da fare: il piano è acceso di default solo per i compiti in sottofondo; `GAS_SOTTOFONDO_PIANO=0` nel `.env` lo spegne.
 
 ## Esito per fetta
 
-- **F3b — esiti detti a voce e annullo a voce**: FATTA (28947ffc).
-  - Al primo turno a voce dopo l'arrivo di un esito (anche col solo «Hey Jarvis») Gas dice una frase corta con SOLO parti fisse: numero, stato, PR, controlli, «ti ho chiesto su Telegram se mergiarla» se è pronta. Mai il testo libero dell'esecutore (R-873MV-1, che a voce non si poteva difendere con le «»). Al massimo 2 per turno, ultime 24 ore, segnati detti solo dopo la consegna.
-  - «annulla richiesta N» (anche «annulla la richiesta numero N») vale detto al microfono del Mac dopo la parola di attivazione, mai nel seguito (parlato della stanza), e da un vocale Telegram. Risponde il codice, nessun turno del modello.
-  - Avviso alla creazione: «scrivimi o dimmi «annulla richiesta N»» (ve #412 V-2).
-  - Un esito in sospeso scartato in modo definitivo esce dai sospesi (bot #412 V-1).
-  - Revisore #884-MV APPROVATO CON RISERVE (R-884MV-1 di gravità media, vera: server voce e bot scrivevano lo stesso file senza lock) → corretta con un file a parte per i letti a voce → #885-MV APPROVATO.
-- **Correzione dopo il bot sulla #414 (BOCCIATO su 8f6787a6)**: FATTA (0338ed09). Due test di cassetta dipendevano dalla data reale (dal 27/11 alle 15:00 UTC sarebbero diventati rossi su main per tutti): ora no. Annullo con lo stesso ordine sul Mac e su Telegram («forte annulla …» non annulla), numero detto in lettere → risposta fissa invece del modello, «n. 12» accettato, frase a voce salvata con lo stato prima dell'invio. 105 test di cassetta. Revisore #886-MV → #887-MV APPROVATO.
-- **F4 — «mergia N» / «no N»**: DEFERITA — prossima fetta. Deve chiudere R-883MV-1 (conferma del numero della PR).
-- **F5 — esecutore nel cloud**: DEFERITA.
+- **R7 fetta 5 — piano scritto dal modello**: FATTA (f8df4ea + f0df5f9).
+  - Prima del compito in sottofondo il cervello forte scrive un piano da 1 a 6 passi (150 caratteri l'uno) con un turno effimero: solo il forte, nessuno strumento, senza la conversazione salvata. Il piano sta in `.gas_sottofondo/<id>.piano` (0600). Col forte spento niente piano, mai un gratuito.
+  - Il modello segna i passi con `segna_passo(passo, esito)`: offerto solo nel processo in sottofondo con un piano, cancello SAFE ad argomenti fissi, nel diario solo numero ed esito.
+  - Dopo un crash la ripresa riparte dal primo passo non segnato, col piano e gli esiti nel prompt; il piano salvato non si riscrive.
+  - Gli avvisi su Telegram (fine, tetto di tempo, crash, fermato) dicono passi riusciti, non riusciti e non segnati, e restano nei 1000 caratteri misurati come Telegram: prima un avviso con molte emoji poteva essere rifiutato (R-888R7-1 MEDIA, chiusa per tutti gli avvisi del sottofondo).
+  - Senza piano tutto come prima. Disegno e limiti: `reports/piano_r7_fetta5.md`.
+  - Revisore: #888-R7 APPROVATO CON RISERVE (1 MEDIA) → #890-R7 APPROVATO CON RISERVE → #892-R7 APPROVATO CON RISERVE (aperte R-892R7-1 BASSA preesistente sul titolo dell'avviso, R-892R7-2 COSMETICA: in `reports/stato_progetto.md`).
+- **Riserve BASSE di R7 fetta 4 bis (giro di notte)**: FATTA in un'altra PR (ramo `claude/r7-notte-riserve`, con il suo report).
+- **Riserve BASSE di R7 fetta 4 (sottofondo: join del timer, docstring di `_termina_processo`, test della corsa)**: DEFERITA — stesso file di questa fetta: da fare dopo il merge.
 
 ## Anomalie
 
-- Riserve aperte della catena: R-883MV-1 BASSA (F4), R-881MV-1 BASSA, ve #412 V-1 BASSA (un ESITO è sempre un commento nuovo, regola per F5), cosmetiche varie (in `reports/stato_progetto.md`).
+- `tests/test_unit_web_browser.py`: 34 rossi in questo container anche su main (bwrap assente): ambiente, non questa fetta.
