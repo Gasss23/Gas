@@ -1,0 +1,348 @@
+"""Mani alla voce, fetta F5 (2026-11-29, in versione «fantasma»: niente scheduled task attiva
+finché l'operatore non dà l'ok; passi di attivazione in reports/mani_voce_piano.md §7).
+
+Le regole DETERMINISTICHE dell'esecutore delle richieste di sviluppo, quello che una sessione
+cloud nuova esegue a ogni scatto della scheduled task col prompt fisso
+`.claude/esecutore_richieste.md`. La sessione NON decide queste cose da sé: lancia
+
+    python -m modules.sviluppo.esecutore scegli         → quale richiesta prendere (o nessuna)
+    python -m modules.sviluppo.esecutore merge          → quali MERGIA applicare (o nessuno)
+
+e segue l'output. Il lavoro vero sulla richiesta (sotto-chat con tutte le regole di CLAUDE.md:
+revisore, CI, bot, verifica esterna) lo fa la sessione; queste funzioni decidono solo:
+
+1. SE si lavora ora: finestra 8–22 ora di Roma (`ora_ammessa`), al massimo
+   `TETTO_GIORNO` = 2 richieste prese al giorno (segno PRESA a formato fisso sulla issue).
+2. QUALE richiesta: issue aperta, etichetta `da-gas`, senza `annullata`, non una PR, aperta da
+   almeno `ATTESA_MIN` = 30 minuti (il tempo per annullarla), creata dal login di Gas
+   (`GAS_LOGIN`), senza PRESA né ESITO. La più vecchia per prima.
+3. SE mergiare: solo dopo un ESITO dell'esecutore che propone il merge (`esiti.propone_merge`),
+   solo se TUTTI i COMANDO dopo l'ultimo ESITO sono `MERGIA` per la PR dell'esito e vengono dal
+   login di Gas (V-1 bot #415, R-889MV-1, R-892MV-1); un `NO` o comandi discordanti = niente
+   merge. Poi i controlli di CLAUDE.md §10 sulla PR VIVA (`controlli_pr`): aperta, non mergiata,
+   senza conflitti, CI richiesta verde, check `verifica-bot` success o neutral (con il MERGIA
+   dell'operatore), commit di testa uguale allo SHA scritto nell'ESITO (R-896MV-1). Con
+   GAS_LOGIN uguale a GAS_LOGIN_ESECUTORE non si mergia mai (R-896MV-2).
+
+Fail-closed e fail-safe §9: nel dubbio «niente», mai eccezioni dalle funzioni di decisione.
+Prerequisito (R-896MV-2): Gas sul Mac e l'esecutore scrivono con DUE login GitHub diversi,
+altrimenti un COMANDO scritto per errore dall'esecutore varrebbe come quello dell'operatore:
+con login uguali `decidi_merge` rifiuta sempre. Il prompt fisso vieta comunque all'esecutore
+di scrivere COMANDO.
+"""
+from __future__ import annotations
+
+import json
+import os
+import re
+import subprocess
+import sys
+from datetime import datetime, timedelta, timezone
+from typing import Any, Callable, Dict, List, Optional, Tuple
+from zoneinfo import ZoneInfo
+
+from modules.sviluppo import esiti
+
+ROMA = ZoneInfo("Europe/Rome")
+ORA_INIZIO, ORA_FINE = 8, 22        # si lavora dalle 8:00 alle 21:59, ora di Roma
+TETTO_GIORNO = 2                     # richieste prese al giorno (decisione del 26/11)
+ATTESA_MIN = 30                      # minuti dalla creazione: il tempo per annullare
+ETICHETTA, ETICHETTA_ANNULLATA = "da-gas", "annullata"
+MARCA_PRESA = "<!-- gas-presa v1 -->"
+REPO_GAS = "Gasss23/Gas"             # dove stanno le PR
+CHECK_CI = ("unit-suite", "handoff-check")
+CHECK_BOT = "verifica-bot"
+_LOGIN_RE = re.compile(r"^[A-Za-z0-9](?:[A-Za-z0-9-]{0,38})(?:\[bot\])?$")
+_ISO_RE = re.compile(r"^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}Z$")
+_REPO_RE = re.compile(r"^[A-Za-z0-9_.-]{1,100}/[A-Za-z0-9_.-]{1,100}$")
+
+Gh = Callable[[List[str]], Tuple[bool, Any]]
+
+
+# ---------------------------------------------------------------- piccoli pezzi
+
+def _data(t: Any) -> Optional[datetime]:
+    if not isinstance(t, str) or not _ISO_RE.fullmatch(t):
+        return None
+    return datetime.strptime(t, "%Y-%m-%dT%H:%M:%SZ").replace(tzinfo=timezone.utc)
+
+
+def _login(c: Any) -> str:
+    u = c.get("user") if isinstance(c, dict) else None
+    login = u.get("login") if isinstance(u, dict) else None
+    return login.lower() if isinstance(login, str) and _LOGIN_RE.fullmatch(login) else ""
+
+
+def _etichette(issue: Dict[str, Any]) -> List[str]:
+    return [e.get("name") for e in issue.get("labels") or [] if isinstance(e, dict)]
+
+
+def _ordinati(commenti: Any) -> List[Dict[str, Any]]:
+    """I commenti con data e id validi, in ordine di creazione (poi di id)."""
+    buoni = [c for c in commenti or [] if isinstance(c, dict) and _data(c.get("created_at"))
+             and isinstance(c.get("id"), int) and not isinstance(c.get("id"), bool)]
+    return sorted(buoni, key=lambda c: (c["created_at"], c["id"]))
+
+
+def scrivi_presa(numero: int) -> str:
+    """Il commento PRESA: l'esecutore lo scrive PRIMA di iniziare il lavoro."""
+    if isinstance(numero, bool) or not isinstance(numero, int) or not 0 < numero <= esiti.PR_MAX:
+        raise ValueError("numero non valido")
+    return f"{MARCA_PRESA}\nPRESA #{numero}"
+
+
+def e_presa(corpo: Any) -> bool:
+    righe = esiti._righe(corpo, MARCA_PRESA)
+    return righe is not None and len(righe) == 1 and bool(re.fullmatch(r"PRESA #[1-9][0-9]{0,6}", righe[0]))
+
+
+# ---------------------------------------------------------------- 1. se lavorare ora
+
+def ora_ammessa(adesso: datetime) -> bool:
+    """Dalle 8:00 alle 21:59 ora di Roma (anche col cambio d'ora)."""
+    try:
+        return ORA_INIZIO <= adesso.astimezone(ROMA).hour < ORA_FINE
+    except Exception:
+        return False
+
+
+def prese_oggi(commenti: Any, login_esecutore: str, adesso: datetime) -> int:
+    """Quante richieste l'esecutore ha preso nel giorno di Roma di `adesso` (segni PRESA)."""
+    oggi = adesso.astimezone(ROMA).date()
+    n = 0
+    for c in _ordinati(commenti):
+        if _login(c) == login_esecutore.lower() and e_presa(c.get("body")) \
+                and _data(c["created_at"]).astimezone(ROMA).date() == oggi:
+            n += 1
+    return n
+
+
+# ---------------------------------------------------------------- 2. quale richiesta
+
+def scegli_richiesta(issues: Any, commenti_per_issue: Dict[int, Any], login_gas: str,
+                     login_esecutore: str, adesso: datetime,
+                     commenti_tutti: Any = None) -> Tuple[Optional[int], str]:
+    """(numero, motivo) della richiesta da prendere ora, oppure (None, motivo). Mai eccezioni."""
+    try:
+        if not _LOGIN_RE.fullmatch(login_gas or "") or not _LOGIN_RE.fullmatch(login_esecutore or ""):
+            return None, "login di Gas o dell'esecutore non configurato: niente lavoro"
+        if not ora_ammessa(adesso):
+            return None, "fuori dalla finestra 8-22 (ora di Roma): niente lavoro"
+        if commenti_tutti is None:
+            commenti_tutti = [c for v in commenti_per_issue.values() for c in v or []]
+        fatte = prese_oggi(commenti_tutti, login_esecutore, adesso)
+        if fatte >= TETTO_GIORNO:
+            return None, f"tetto di {TETTO_GIORNO} richieste al giorno raggiunto: le altre aspettano"
+        candidate = []
+        for i in issues or []:
+            if not isinstance(i, dict) or isinstance(i.get("number"), bool) \
+                    or not isinstance(i.get("number"), int):
+                continue
+            n = i["number"]
+            et = _etichette(i)
+            creata = _data(i.get("created_at"))
+            if (i.get("pull_request") is not None or i.get("state") != "open"
+                    or ETICHETTA not in et or ETICHETTA_ANNULLATA in et or creata is None
+                    or _login(i) != login_gas.lower()):
+                continue
+            if adesso - creata < timedelta(minutes=ATTESA_MIN):
+                continue  # c'è ancora tempo per annullarla
+            commenti = commenti_per_issue.get(n)
+            if commenti is None:
+                continue  # commenti non letti: nel dubbio non la prendo
+            if any(e_presa(c.get("body")) or esiti.leggi_esito(c.get("body")) is not None
+                   for c in commenti if isinstance(c, dict)):
+                continue  # già presa o già con un esito
+            candidate.append((creata, n))
+        if not candidate:
+            return None, "nessuna richiesta pronta"
+        return min(candidate)[1], "presa la richiesta più vecchia"
+    except Exception as e:  # §9
+        return None, f"errore interno ({type(e).__name__}): niente lavoro"
+
+
+# ---------------------------------------------------------------- 3. se mergiare
+
+def decidi_merge(commenti: Any, login_gas: str,
+                 login_esecutore: str) -> Tuple[Optional[int], str, Optional[str]]:
+    """(pr, motivo, sha_esito) se i commenti della issue autorizzano il merge, altrimenti
+    (None, motivo, None). Regola (piano §3, F5): l'ultimo ESITO dell'esecutore propone il
+    merge, e TUTTI i COMANDO dopo di lui, solo quelli del login di Gas, sono MERGIA per la PR
+    dell'esito (almeno uno). Un NO o comandi discordanti = niente merge. Mai eccezioni."""
+    try:
+        if not _LOGIN_RE.fullmatch(login_gas or "") or not _LOGIN_RE.fullmatch(login_esecutore or ""):
+            return None, "login non configurati", None
+        if login_gas.lower() == login_esecutore.lower():
+            # R-896MV-2: con lo stesso login un COMANDO scritto per errore dall'esecutore
+            # varrebbe come quello dell'operatore: niente merge (prerequisito del piano §7)
+            return None, "GAS_LOGIN e GAS_LOGIN_ESECUTORE uguali: niente merge", None
+        ordinati = _ordinati(commenti)
+        ultimo = None
+        for k, c in enumerate(ordinati):
+            if _login(c) == login_esecutore.lower() and esiti.leggi_esito(c.get("body")) is not None:
+                ultimo = k
+        if ultimo is None:
+            return None, "nessun ESITO dell'esecutore", None
+        esito = esiti.leggi_esito(ordinati[ultimo].get("body"))
+        if not esiti.propone_merge(esito):
+            return None, "l'ultimo ESITO non propone il merge", None
+        pr = esito["pr"]
+        if not esito.get("sha"):
+            return None, "l'ultimo ESITO non dice lo SHA della PR: niente merge", None
+        comandi = []
+        for c in ordinati[ultimo + 1:]:
+            cmd = esiti.leggi_comando(c.get("body"))
+            if cmd is None:
+                continue
+            if _login(c) != login_gas.lower():
+                continue  # V-1 bot #415: un COMANDO vale solo dal login di Gas
+            comandi.append(cmd)
+        if not comandi:
+            return None, "nessun COMANDO dell'operatore dopo l'ultimo ESITO", None
+        if any(c != ("MERGIA", pr) for c in comandi):
+            return None, "comandi discordanti o un NO dopo l'ultimo ESITO: niente merge", None
+        return pr, "MERGIA dell'operatore per la PR dell'esito", esito["sha"]
+    except Exception as e:  # §9
+        return None, f"errore interno ({type(e).__name__})", None
+
+
+def controlli_pr(pr: Dict[str, Any], check_runs: Any, sha_esito: Any) -> Tuple[bool, str]:
+    """CLAUDE.md §10 sulla PR VIVA, col MERGIA dell'operatore già dato: (True, "") solo se la
+    PR è aperta, non mergiata, verso main, senza conflitti, con unit-suite e handoff-check
+    success, verifica-bot success o neutral, e il commit di testa è ESATTAMENTE quello scritto
+    nell'ESITO (R-896MV-1: la data di un commit la sceglie chi committa, lo SHA no). Mai
+    eccezioni."""
+    try:
+        if not isinstance(pr, dict) or pr.get("state") != "open" or pr.get("merged") is True:
+            return False, "PR non aperta o già mergiata"
+        if pr.get("mergeable") is not True or pr.get("mergeable_state") != "clean":
+            return False, f"PR non mergiabile ora (stato {pr.get('mergeable_state')!r})"
+        if (pr.get("base") or {}).get("ref") != "main":
+            return False, "la PR non va verso main"
+        head = (pr.get("head") or {}).get("sha")
+        if not isinstance(head, str) or not isinstance(sha_esito, str) or head != sha_esito:
+            return False, "il commit di testa non è quello dell'ESITO: serve un ESITO nuovo"
+        esiti_check: Dict[str, List[str]] = {}
+        for r in (check_runs or {}).get("check_runs") or []:
+            if isinstance(r, dict) and r.get("head_sha") == head:
+                esiti_check.setdefault(r.get("name"), []).append(r.get("conclusion"))
+        for nome in CHECK_CI:
+            if not esiti_check.get(nome) or any(x != "success" for x in esiti_check[nome]):
+                return False, f"check {nome} non verde"
+        bot = esiti_check.get(CHECK_BOT)
+        if not bot or any(x not in ("success", "neutral") for x in bot):
+            return False, "check verifica-bot non success/neutral"
+        return True, ""
+    except Exception as e:  # §9
+        return False, f"errore interno ({type(e).__name__})"
+
+
+# ---------------------------------------------------------------- riga di comando
+
+def _gh_default(args: List[str]) -> Tuple[bool, Any]:
+    """`gh api <args>` → (ok, json). Mai eccezioni."""
+    try:
+        r = subprocess.run(["gh", "api", *args], capture_output=True, text=True, timeout=60)
+        if r.returncode != 0:
+            return False, None
+        return True, json.loads(r.stdout or "null")
+    except Exception:
+        return False, None
+
+
+def _config() -> Tuple[str, str, str]:
+    return (os.environ.get("GAS_RICHIESTE_REPO", "").strip(),
+            os.environ.get("GAS_LOGIN", "").strip(),
+            os.environ.get("GAS_LOGIN_ESECUTORE", "").strip())
+
+
+def _pagine(gh: Gh, percorso: str, pagine_max: int = 10) -> Optional[List[Any]]:
+    tutti: List[Any] = []
+    for p in range(1, pagine_max + 1):
+        sep = "&" if "?" in percorso else "?"
+        ok, dati = gh([f"{percorso}{sep}per_page=100&page={p}"])
+        if not ok or not isinstance(dati, list):
+            return None
+        tutti.extend(dati)
+        if len(dati) < 100:
+            return tutti
+    return None  # troppe pagine: nel dubbio niente
+
+
+def comando_scegli(gh: Gh = _gh_default, adesso: Optional[datetime] = None) -> Dict[str, Any]:
+    repo, login_gas, login_es = _config()
+    adesso = adesso or datetime.now(timezone.utc)
+    if not _REPO_RE.fullmatch(repo):
+        return {"richiesta": None, "motivo": "GAS_RICHIESTE_REPO non configurato"}
+    ok, info = gh([f"repos/{repo}"])
+    if not ok or not isinstance(info, dict) or info.get("private") is not True:
+        return {"richiesta": None, "motivo": "repo delle richieste non privato o non raggiungibile"}
+    issues = _pagine(gh, f"repos/{repo}/issues?state=open&labels={ETICHETTA}")
+    if issues is None:
+        return {"richiesta": None, "motivo": "issue non lette"}
+    commenti: Dict[int, Any] = {}
+    for i in issues:
+        n = i.get("number") if isinstance(i, dict) else None
+        if isinstance(n, int) and not isinstance(n, bool):
+            commenti[n] = _pagine(gh, f"repos/{repo}/issues/{n}/comments")
+    giorno = (adesso - timedelta(days=1)).strftime("%Y-%m-%dT%H:%M:%SZ")
+    tutti = _pagine(gh, f"repos/{repo}/issues/comments?since={giorno}")
+    if tutti is None:
+        return {"richiesta": None, "motivo": "commenti del giorno non letti: tetto non verificabile"}
+    n, motivo = scegli_richiesta(issues, commenti, login_gas, login_es, adesso, tutti)
+    return {"richiesta": n, "motivo": motivo,
+            "presa": scrivi_presa(n) if n is not None else None}
+
+
+def comando_merge(gh: Gh = _gh_default) -> Dict[str, Any]:
+    """Le PR da mergiare ORA (solo i controlli: il merge lo fa la sessione, una per volta)."""
+    repo, login_gas, login_es = _config()
+    if not _REPO_RE.fullmatch(repo):
+        return {"da_mergiare": [], "motivo": "GAS_RICHIESTE_REPO non configurato"}
+    ok, info = gh([f"repos/{repo}"])
+    if not ok or not isinstance(info, dict) or info.get("private") is not True:
+        return {"da_mergiare": [], "motivo": "repo delle richieste non privato o non raggiungibile"}
+    issues = _pagine(gh, f"repos/{repo}/issues?state=open&labels={ETICHETTA}")
+    if issues is None:
+        return {"da_mergiare": [], "motivo": "issue non lette"}
+    pronte, scartate = [], []
+    for i in issues:
+        if not isinstance(i, dict) or ETICHETTA_ANNULLATA in _etichette(i) \
+                or i.get("pull_request") is not None or not isinstance(i.get("number"), int) \
+                or isinstance(i.get("number"), bool):
+            continue
+        n = i["number"]
+        commenti = _pagine(gh, f"repos/{repo}/issues/{n}/comments")
+        if commenti is None:
+            scartate.append({"richiesta": n, "motivo": "commenti non letti"})
+            continue
+        pr, motivo, sha = decidi_merge(commenti, login_gas, login_es)
+        if pr is None:
+            continue
+        # i check si leggono sullo SHA dell'ESITO: se la testa è cambiata, controlli_pr ferma
+        ok1, dati_pr = gh([f"repos/{REPO_GAS}/pulls/{pr}"])
+        ok3, runs = gh([f"repos/{REPO_GAS}/commits/{sha}/check-runs?per_page=100"])
+        if not (ok1 and ok3 and isinstance(dati_pr, dict)):
+            scartate.append({"richiesta": n, "pr": pr, "motivo": "PR non letta"})
+            continue
+        va, perche = controlli_pr(dati_pr, runs, sha)
+        (pronte if va else scartate).append({"richiesta": n, "pr": pr, "sha": sha,
+                                             "motivo": perche or motivo})
+    return {"da_mergiare": pronte, "non_ora": scartate}
+
+
+def main(argv: List[str]) -> int:
+    if len(argv) != 1 or argv[0] not in ("scegli", "merge"):
+        print("uso: python -m modules.sviluppo.esecutore scegli|merge", file=sys.stderr)
+        return 2
+    try:
+        risultato = comando_scegli() if argv[0] == "scegli" else comando_merge()
+    except Exception as e:  # §9: un JSON di diniego, mai un traceback a metà
+        risultato = {"richiesta": None, "da_mergiare": [],
+                     "motivo": f"errore interno ({type(e).__name__}): niente lavoro"}
+    print(json.dumps(risultato, ensure_ascii=False, indent=2))
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))
