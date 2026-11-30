@@ -1646,6 +1646,26 @@ def rilevatore_con_verifica(modello: str, verifica: Verifica, fasi: int = 1
     return rilevatore_openwakeword(modello, **extra)
 
 
+def _modello_noto(nome: str, radice: Optional[Path] = None) -> bool:
+    """R-891VI-1: `nome` è un modello che esiste: un modello pronto, hey_jarvis, un modello
+    consegnato nel repo (clients/voice/modelli/<nome>.onnx, es. ehi_jarvis_it) o un file
+    .gas_voce/modelli/<nome>.onnx. Si guarda solo se il file c'è, non lo si carica; ogni
+    controllo ha il suo try (N-892VI-2: .gas_voce non attraversabile non salta il repo).
+    Mai un errore."""
+    if nome == MODELLO_DI_RISERVA or nome in _modelli_pronti():
+        return True
+    if not _NOME_MODELLO_SEMPLICE.fullmatch(nome or ""):
+        return False
+    for p in (_HERE / "modelli" / ("%s.onnx" % nome),
+              (radice or _GAS_ROOT) / CARTELLA_MODELLI / ("%s.onnx" % nome)):
+        try:
+            if p.exists():
+                return True
+        except OSError:
+            continue
+    return False
+
+
 def soglia_della_parola(modello: str = MODELLO_DI_RISERVA) -> float:
     """GAS_ASCOLTO_SOGLIA nei limiti per il modello in uso `modello`, o la predefinita.
     R-405-1 / V-1 bot su 05df3ae7: installa.sh scrive la soglia 0.5 del modello italiano con
@@ -1660,9 +1680,25 @@ def soglia_della_parola(modello: str = MODELLO_DI_RISERVA) -> float:
     per = nome_pulito(os.environ.get("GAS_ASCOLTO_SOGLIA_PER") or "")
     scelta = (os.environ.get("GAS_ASCOLTO_SOGLIA") or "").strip()
     if per and scelta and per != modello:
-        _avvisa_una_volta("GAS_ASCOLTO_SOGLIA=%r è per %r (GAS_ASCOLTO_SOGLIA_PER) e il "
-                          "modello in uso è %s: uso la soglia predefinita %.2f",
-                          scelta[:20], per[:60], modello, SOGLIA_PREDEFINITA)
+        try:
+            numero = math.isfinite(float(scelta))
+        except ValueError:
+            numero = False
+        if numero:
+            # V-1 ve #422: una marca sbagliata (un refuso) vale «un altro modello»; solo in
+            # quel caso l'avviso dice cosa scrivere. Niente consiglio (R-891VI-1, N-892VI-1):
+            # - nel ripiego (modello in uso diverso da quello chiesto): la soglia è per il
+            #   modello chiesto e non va spostata su hey_jarvis, refuso o no;
+            # - se la marca nomina un modello che esiste (l'italiano lasciato a mano).
+            chiesto = nome_pulito(os.environ.get("GAS_ASCOLTO_MODELLO") or MODELLO_DI_RISERVA)
+            consiglio = ("" if modello != chiesto or _modello_noto(per) else
+                         ". Se la soglia è per %s, scrivi GAS_ASCOLTO_SOGLIA_PER=%s"
+                         % (modello, modello))
+            _avvisa_una_volta("GAS_ASCOLTO_SOGLIA=%r è per %r (GAS_ASCOLTO_SOGLIA_PER) e il "
+                              "modello in uso è %s: uso la soglia predefinita %.2f%s",
+                              scelta[:20], per[:60], modello, SOGLIA_PREDEFINITA, consiglio)
+        # V-2 ve #422: una soglia che non è un numero non vale comunque (predefinita, come
+        # _numero), senza l'avviso «è per …», che sarebbe fuorviante
         return SOGLIA_PREDEFINITA
     return _numero("GAS_ASCOLTO_SOGLIA", SOGLIA_PREDEFINITA, 0.05, 0.99)
 

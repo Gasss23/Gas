@@ -235,7 +235,7 @@ solo).
 | `GAS_VOICE_SEGUITO_MAX` | 15 | secondi massimi di una frase senza «Hey Jarvis» nella conversazione (3–30) |
 | `GAS_VOICE_MAX_TURNI` | 1 | turni dopo la parola, il primo compreso (1 = solo la richiesta dopo «Hey Jarvis»: per continuare si ripete la parola; 3 = la richiesta più 2 di seguito senza ripeterla) |
 | `GAS_ASCOLTO_MODELLO` | hey_jarvis (installa.sh scrive ehi_jarvis_it; col filtro della voce solo con `--italiano`) | modello della parola: un modello pronto di openWakeWord, oppure il nostro `ehi_jarvis_it` («ehi Jarvis» con accento italiano, preso da `.gas_voce/modelli/`; vedi `clients/voice/modelli/LEGGIMI.md`). Con `ehi_jarvis_it` il filtro della voce, legato a hey_jarvis, resta spento. Il nome si pulisce (minuscole, spazi → `_`); un nome che non è né un modello pronto né semplice, un file che manca o un modello che openWakeWord non carica (es. un modello pronto non scaricato) ripiega su hey_jarvis con un avviso nel log; col ripiego vale il filtro della voce di hey_jarvis, se c'è |
-| `GAS_ASCOLTO_SOGLIA_PER` | (nessuno; installa.sh scrive ehi_jarvis_it accanto alla soglia 0.5) | modello per cui è scelta `GAS_ASCOLTO_SOGLIA`: con un altro modello in uso, ripiego su hey_jarvis compreso, vale la soglia predefinita 0.7. Senza, `GAS_ASCOLTO_SOGLIA` vale con qualunque modello |
+| `GAS_ASCOLTO_SOGLIA_PER` | (nessuno; installa.sh scrive ehi_jarvis_it accanto alla soglia 0.5) | modello per cui è scelta `GAS_ASCOLTO_SOGLIA`: con un altro modello in uso, ripiego su hey_jarvis compreso, vale la soglia predefinita 0.7. Un valore sbagliato (un refuso) conta come un altro modello: torna 0.7, con un avviso nel log che dice cosa scrivere (solo per i refusi: se la marca nomina un modello che esiste, la soglia resta sua). Senza, `GAS_ASCOLTO_SOGLIA` vale con qualunque modello |
 | `GAS_ASCOLTO_VERIFICA` | 1 | `0` = niente verifica della voce anche se è addestrata (si torna a `GAS_ASCOLTO_SOGLIA`) |
 | `GAS_ASCOLTO_SOGLIA_VERIFICA` | 0.6 | con la verifica attiva, sensibilità della parola al posto di `GAS_ASCOLTO_SOGLIA` (più alta = meno attivazioni per sbaglio; mai sotto `GAS_ASCOLTO_SOGLIA_BASE`) |
 | `GAS_ASCOLTO_FASI` | 4 col filtro della voce, 1 senza | quanti modelli della parola, sfalsati di 20 ms, ascoltano insieme (il punteggio di «Hey Jarvis» cambia molto con la posizione della parola sui blocchi da 80 ms); 1 = un modello solo, come prima |
@@ -255,7 +255,7 @@ Dopo una modifica: `bash scripts/voce/installa.sh` (riavvia i servizi).
   NON ha attivato: punteggio massimo, blocchi, soglia in uso (al massimo una riga ogni 5 s,
   le altre contate col loro punteggio massimo; il conteggio è una stima). Vale solo nell'attesa di «Hey Jarvis»: nella
   finestra dopo una risposta e mentre Gas parla le salite scartate non si scrivono. Se «Hey Jarvis» detto da te finisce lì con punteggi tra 0,5 e 0,7, la
-  soglia è troppo alta: `GAS_ASCOLTO_SOGLIA=0.6` in `.env` e `bash scripts/voce/installa.sh`.
+  soglia è troppo alta: `GAS_ASCOLTO_SOGLIA=0.6` in `.env` e `bash scripts/voce/installa.sh`. Se nel `.env` c'è `GAS_ASCOLTO_SOGLIA_PER`, deve nominare il modello che usi, altrimenti la soglia non vale e resta 0,7.
 - **Diagnosi in un comando:** `python3 scripts/voce/diagnosi_ascolto.py` (dalla cartella di
   Gas) riassume gli ultimi 2 giorni: attivazioni con richiesta, senza richiesta (di solito
   false: TV, persone), sospette (meno di 0,6 s di voce, dove Whisper inventa «Grazie»), e

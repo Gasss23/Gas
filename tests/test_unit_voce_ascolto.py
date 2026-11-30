@@ -3310,6 +3310,11 @@ def test_taratura_consiglia_la_regolazione_piu_severa_che_le_prende_tutte():
     assert any("2 salite su 3 chiamate attese" in r for r in t.consiglio(s, attese=3))
     # nessuna salita: niente consiglio
     assert "Nessuna salita" in t.consiglio([], attese=3)[0]
+    # V-1 bot #422: il consiglio su GAS_ASCOLTO_SOGLIA ricorda la marca del modello; quello
+    # per la verifica no (GAS_ASCOLTO_SOGLIA_VERIFICA non ha marca)
+    assert any("GAS_ASCOLTO_SOGLIA_PER" in r for r in righe)
+    assert not any("GAS_ASCOLTO_SOGLIA_PER" in r for r in t.consiglio(s, attese=2,
+                                                                       verifica=True))
 
 
 def test_taratura_consiglia_0_7_quando_una_chiamata_sta_sopra_per_un_solo_blocco():
@@ -3570,6 +3575,9 @@ def test_main_ripiego_usa_il_filtro_di_hey_jarvis(monkeypatch, tmp_path, caplog,
     # marca senza soglia: niente da togliere
     ({"GAS_ASCOLTO_MODELLO": "hey_jarvis", "GAS_ASCOLTO_SOGLIA_PER": "ehi_jarvis_it"},
      False, 0.7),
+    # V-1 ve #422: marca sbagliata (refuso) → un altro modello, predefinita con avviso
+    ({"GAS_ASCOLTO_MODELLO": "ehi_jarvis_it", "GAS_ASCOLTO_SOGLIA": "0.5",
+      "GAS_ASCOLTO_SOGLIA_PER": "ehi_jarvis"}, True, 0.7),
 ])
 def test_main_soglia_marcata_per_il_modello(monkeypatch, tmp_path, caplog, ambiente,
                                            col_file, attesa):
@@ -3584,6 +3592,61 @@ def test_main_soglia_marcata_per_il_modello(monkeypatch, tmp_path, caplog, ambie
     assert k.get("soglia") == attesa
     ignorata = "uso la soglia predefinita" in caplog.text
     assert ignorata is (attesa == 0.7 and "GAS_ASCOLTO_SOGLIA" in ambiente)
+    # V-1 ve #422 / R-891VI-1: il consiglio «scrivi …» solo per un refuso, col modello in
+    # uso; mai per un modello che esiste (ripiego, italiano lasciato a mano)
+    refuso = ambiente.get("GAS_ASCOLTO_SOGLIA_PER") == "ehi_jarvis"
+    assert ("scrivi GAS_ASCOLTO_SOGLIA_PER=ehi_jarvis_it" in caplog.text) is refuso
+    assert ("scrivi GAS_ASCOLTO_SOGLIA_PER" in caplog.text) is refuso
+
+
+@pytest.mark.parametrize("ambiente,pronti,file_nostro,consiglio", [
+    # N-892VI-1: ripiego + refuso: niente consiglio (la soglia è del modello chiesto)
+    ({"GAS_ASCOLTO_MODELLO": "ehi_jarvis_it", "GAS_ASCOLTO_SOGLIA_PER": "ehi_jarvis"},
+     {"hey_jarvis"}, None, None),
+    # N-892VI-3: ripiego di un modello che NON sta nel repo, marca giusta: niente consiglio
+    ({"GAS_ASCOLTO_MODELLO": "mio_modello", "GAS_ASCOLTO_SOGLIA_PER": "mio_modello"},
+     {"hey_jarvis"}, None, None),
+    # marca per un modello pronto: è suo, niente consiglio
+    ({"GAS_ASCOLTO_MODELLO": "hey_jarvis", "GAS_ASCOLTO_SOGLIA_PER": "alexa"},
+     {"hey_jarvis", "alexa"}, None, None),
+    # marca per un nostro file in .gas_voce/modelli: è suo, niente consiglio
+    ({"GAS_ASCOLTO_MODELLO": "hey_jarvis", "GAS_ASCOLTO_SOGLIA_PER": "mio_modello"},
+     {"hey_jarvis"}, "mio_modello", None),
+    # la stessa marca senza il file: refuso, consiglio col modello in uso
+    ({"GAS_ASCOLTO_MODELLO": "hey_jarvis", "GAS_ASCOLTO_SOGLIA_PER": "mio_modello"},
+     {"hey_jarvis"}, None, "hey_jarvis"),
+])
+def test_main_consiglio_della_marca_solo_per_un_refuso(monkeypatch, tmp_path, caplog,
+                                                       ambiente, pronti, file_nostro,
+                                                       consiglio):
+    """V-1 ve #422, R-891VI-1, N-892VI-1/3: «scrivi GAS_ASCOLTO_SOGLIA_PER=…» solo se la
+    marca non nomina nessun modello che esiste e non si è nel ripiego."""
+    monkeypatch.setattr(a, "_modelli_pronti", lambda: set(pronti))
+    monkeypatch.setattr(a, "_AVVISI_DATI", set())
+    if file_nostro:
+        d = tmp_path / ".gas_voce" / "modelli"
+        d.mkdir(parents=True, mode=0o700)
+        (d / ("%s.onnx" % file_nostro)).write_bytes(b"onnx")
+    with caplog.at_level(logging.INFO, logger="gas.ascolto"):
+        k = _main_finto(monkeypatch, tmp_path, {"GAS_ASCOLTO_SOGLIA": "0.5", **ambiente})
+    assert k.get("soglia") == a.SOGLIA_PREDEFINITA and "uso la soglia predefinita" in caplog.text
+    if consiglio:
+        assert "scrivi GAS_ASCOLTO_SOGLIA_PER=%s" % consiglio in caplog.text
+    else:
+        assert "scrivi GAS_ASCOLTO_SOGLIA_PER" not in caplog.text
+
+
+@pytest.mark.parametrize("soglia", ["abc", "nan", "inf"])
+def test_main_soglia_non_numerica_con_marca_senza_avviso_fuorviante(monkeypatch, tmp_path,
+                                                                    caplog, soglia):
+    """V-2 ve #422: GAS_ASCOLTO_SOGLIA non numerica vale la predefinita, senza «è per …»."""
+    monkeypatch.setattr(a, "_modelli_pronti", lambda: {"hey_jarvis"})
+    monkeypatch.setattr(a, "_AVVISI_DATI", set())
+    with caplog.at_level(logging.INFO, logger="gas.ascolto"):
+        k = _main_finto(monkeypatch, tmp_path, {"GAS_ASCOLTO_SOGLIA": soglia,
+                                                "GAS_ASCOLTO_SOGLIA_PER": "ehi_jarvis_it"})
+    assert k.get("soglia") == a.SOGLIA_PREDEFINITA
+    assert "GAS_ASCOLTO_SOGLIA_PER)" not in caplog.text
 
 
 def test_main_ripiega_se_il_modello_non_si_carica(monkeypatch, tmp_path, caplog):
