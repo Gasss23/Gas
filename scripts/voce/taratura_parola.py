@@ -135,6 +135,11 @@ def consiglio(trovate: Sequence[Salita], attese: int, verifica: bool = False) ->
     righe.append("Consiglio: %s=%g e GAS_ASCOLTO_BLOCCHI_PAROLA=%d "
                  "(prende tutte le chiamate). Nel .env, poi bash scripts/voce/installa.sh."
                  % (variabile, t, b))
+    if not verifica:
+        # V-1 bot #422: con la marca per un altro modello la soglia nuova non varrebbe
+        righe.append("Se nel .env c'è GAS_ASCOLTO_SOGLIA_PER, GAS_ASCOLTO_SOGLIA vale solo "
+                     "col modello scritto lì: nella marca metti il modello che usi, oppure "
+                     "togli la marca.")
     if t < predefinita:
         righe.append("Attenzione: soglia %g più permissiva del predefinito %g — più "
                      "rischio di risposte quando non lo chiami. Se una salita era un "
