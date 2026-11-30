@@ -1,10 +1,10 @@
-# Ultimo report — 2026-11-29 — Mani alla voce: note basse vecchie chiuse
+# Ultimo report — 2026-11-30 — Mani alla voce: correzioni dei verificatori su #417 e #418
 
-Sotto-chat di M1, ramo `claude/mani-voce-basse`, sopra `claude/mani-voce-f5` (PR #417), che sta sopra la #416 e la #415. Notte del 29/11: lavoro «fantasma», niente merge, niente attivazione.
+Sotto-chat di M1, ramo `claude/mani-voce-presa`, sopra `claude/mani-voce-basse` (PR #418), poi #417, #416 e #415. Notte del 29/11: lavoro «fantasma», niente merge, niente attivazione.
 
 ## DECISIONI UMANE RICHIESTE
 
-1. Merge, in ordine: #415, #416, #417, poi la PR di questo ramo. Tutte hanno CI verde e verdetti con sole note basse; decide l'operatore.
+1. Merge, in ordine: #415, #416, #417, #418, poi la PR di questo ramo. CI e bot sulle PR aperte: vedi handoff §6 (non tutte erano concluse alla scrittura). Verdetti dei bot con sole note basse; decide l'operatore.
 2. **Prerequisito di F5 (R-896MV-1/2)**: Gas sul Mac (crea le issue, scrive i COMANDO) e l'esecutore cloud (scrive PRESA ed ESITO) devono avere due login GitHub diversi. Con lo stesso login il codice non mergia mai. Oggi probabilmente sono tutti e due l'account dell'operatore: serve un account o una GitHub App per uno dei due lati.
 3. Attivazione di F5: i passi esatti sono nel piano §7 (`reports/mani_voce_piano.md`). Li esegue M1 dopo l'ok: add_repo, ambiente, prova a mano, scheduled task.
 
@@ -24,6 +24,15 @@ Sotto-chat di M1, ramo `claude/mani-voce-basse`, sopra `claude/mani-voce-f5` (PR
   - «no N» / «mergia N» senza domanda: la risposta fissa suggerisce di riscrivere con altre parole.
   - Revisore #899-MV (APPROVATO CON RISERVE, R-899MV-1 bassa) → #900-MV APPROVATO.
 
+- **Correzioni dei verificatori su #417 e #418** (469be83a, e3e5c322, aa4700aa):
+  - una richiesta presa e mai finita compare in `bloccate` dopo 6 ore e riceve un ESITO «ferma» (bot #417 V-1); con due PRESA va avanti solo la prima; mai sulle annullate;
+  - lo SHA si controlla con `fullmatch` (verifica esterna #417 V-1);
+  - la potatura non tocca mai una domanda viva (bot #418 V-1);
+  - `.claude/esecutore_richieste.md` entra nel perimetro di review (verifica esterna #418 V-2, gravità media);
+  - i check contano solo se pubblicati dall'app giusta (verifica esterna #418 V-3).
+  - Revisore #901-MV → #902-MV, #903-MV, #904-MV APPROVATO.
+
 ## Anomalie
 
-- Nessuna. Nessuna scheduled task creata, nessun add_repo, nessuna credenziale chiesta.
+- La verifica esterna della #418 ha pubblicato per errore anche un verdetto vecchio (della #415): https://github.com/Gasss23/Gas/pull/418#issuecomment-7264830689, poi quello giusto (…7264834971). L'operatore può cancellare il primo.
+- Nessuna scheduled task creata, nessun add_repo, nessuna credenziale chiesta.
