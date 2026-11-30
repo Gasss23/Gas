@@ -1,14 +1,15 @@
-# Diff della sessione — 2026-11-26 — Mani alla voce F3b
+# Diff della sessione — 2026-11-30 — Voce: sha256 del modello nei risultati
 
-> Si riscrive a ogni sessione; la storia completa sta in git. Il ramo contiene anche i commit delle PR #411 (F2-bis) e #412 (F3), non ancora su main.
+Ramo `claude/voce-sha256-modello`, PR #430. Questo file si riscrive a ogni sessione; la storia completa sta in git.
 
-- `modules/sviluppo/cassetta.py` — (F3) avviso, annullo, esiti dalle issue; (F3b) frase corta a voce, esiti da dire, letti a voce in un file a parte, annullo a voce, sospesi scartati tolti.
-- `modules/voice/server.py` — (F3b) esiti detti al primo turno a voce, segnati dopo la consegna; «annulla richiesta N» dopo la parola di attivazione.
-- `modules/telegram/bot.py` — (F3) «annulla richiesta N» e controllo periodico; (F3b) anche dai vocali.
-- `modules/sviluppo/esiti.py`, `modules/sviluppo/richieste.py`, `gas.py` — (#411, F3).
-- `.gitignore` — file di stato degli esiti e dei letti a voce.
-- `.github/workflows/ci.yml` — (F3) passo «Run cassetta suite».
-- `tests/test_unit_cassetta.py` (105), `tests/test_unit_esiti.py`, `tests/test_unit_kernel.py` — test.
-- `reports/mani_voce_piano.md` — decisioni, F3, F3b.
-- `.claude/agents/memoria_revisore.md` — righe #873-MV … #887-MV.
-- `reports/stato_progetto.md`, `reports/ultimo_report.md`, `reports/handoff.md`, `reports/diff_sessione.md` — report.
+| File | Cosa è cambiato e perché |
+|---|---|
+| `reports/voce_simulazione_2026-11-23/modello_italiano/script/valuta.py` | Salva lo sha256 del file valutato in tracce, griglia (si ferma se ci sono file diversi) e validazione. Nuovo comando `confronta`. Il `.onnx` si carica come sul Mac (cartella `.gas_voce/modelli` temporanea, tolta all'uscita). Per gli errori, messaggi chiari invece di assert. |
+| `reports/voce_simulazione_2026-11-23/modello_italiano/script/quasi_prova.py` | Sha256 nel titolo di ogni modello. |
+| `reports/voce_simulazione_2026-11-23/modello_italiano/legame_sha256.md` | Nuovo: la prova del legame, i limiti e come rifarla. |
+| `reports/voce_simulazione_2026-11-23/modello_italiano/ris/griglia_ehi_jarvis_it_A_H_f1.json` | Nuovo: griglia A e H del file consegnato, con lo sha256. |
+| `reports/voce_simulazione_2026-11-23/modello_italiano/ris/validazione_sha256.txt` | Nuovo: validazione di ehi_jarvis_it e hey_jarvis, con lo sha256. |
+| `reports/voce_simulazione_2026-11-23/modello_italiano/LEGGIMI.md` | Sezione «Legame fra il file e i numeri». |
+| `reports/stato_progetto.md` | V-3 della 2ª verifica esterna #405: chiusa per A, H e la validazione. |
+| `.claude/agents/memoria_revisore.md` | Righe #909-VI, #910-VI, #911-VI, scritte dal revisore. |
+| `reports/ultimo_report.md`, `reports/handoff.md`, `reports/diff_sessione.md` | Report di fine fetta. |
