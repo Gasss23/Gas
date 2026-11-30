@@ -1299,3 +1299,63 @@ def test_server_voce_turno_di_merge_fa_cadere_la_conferma_bot416_v1(env, conferm
     assert not c.CONFERME.in_attesa("mac")
     assert h._annulla_richiesta("sì") is None and h._conferma_nel_seguito("sì") is None
     assert conferme.issue[7]["state"] == "open"
+
+
+# ---- note basse del 29/11 ----
+
+def test_commento_cancellato_fra_due_pagine_non_perde_l_esito_r881mv_1(env, monkeypatch):
+    """Pagina 1 letta (piena), poi un commento della pagina 1 viene cancellato: il primo della
+    pagina 2 scivola sulla pagina 1. Rileggendo anche la pagina prima, l'ESITO arriva."""
+    monkeypatch.setattr(c, "PAGINA", 3)
+
+    class Pagine(Http):
+        def __call__(self, metodo, url, token, corpo):
+            if metodo == "GET" and "/issues/comments?" in url:
+                pag = int(url.split("&page=")[1].split("&")[0])
+                tutti = sorted(self.commenti, key=lambda x: x["created_at"])
+                return 200, tutti[(pag - 1) * 3:pag * 3]
+            return Http.__call__(self, metodo, url, token, corpo)
+
+    h, inv = Pagine(), Invia()
+    for i in range(6):
+        corpo = _esito_pulito() if i == 3 else "commento"
+        com = _commento(i + 1, corpo, quando=f"2026-11-26T14:5{i}:00Z")
+        com["updated_at"] = com["created_at"]
+        h.commenti.append(com)
+    _due_controlli(env, h, inv)                     # pagina 1 letta, piena → pagina 2
+    assert json.loads((env / c.STATO_FILENAME).read_text())["pagina"] == 2 and inv.testi == []
+    del h.commenti[0]                               # l'ESITO (4°) ora è il 3° della pagina 1
+    assert c.controlla_esiti(env, http=h, invia=inv, adesso=ADESSO) == 1
+    assert "mergia 412" in inv.testi[0]
+
+
+def test_pagina_precedente_non_letta_niente_avanzamento(env, monkeypatch):
+    monkeypatch.setattr(c, "PAGINA", 3)
+    h, inv = Http(), Invia()
+    h.commenti = [_commento(i, "x", quando=f"2026-11-26T14:5{i}:00Z") for i in range(3)]
+    for com in h.commenti:
+        com["updated_at"] = com["created_at"]
+    _due_controlli(env, h, inv)
+    stato = json.loads((env / c.STATO_FILENAME).read_text())
+    assert stato["pagina"] == 2
+    h.codici[("GET", "&page=1&since=2026-11-26T14:58:00Z")] = 500
+    assert c.controlla_esiti(env, http=h, invia=inv, adesso=ADESSO) == 0
+    assert json.loads((env / c.STATO_FILENAME).read_text())["pagina"] == 2
+
+
+def test_domande_potate_tengono_le_piu_recenti(monkeypatch):
+    monkeypatch.setattr(c, "DOMANDE_MAX", 3)
+    domande = {str(n): {"pr": None, "quando": f"2026-11-{n:02d}T00:00:00Z"} for n in range(1, 6)}
+    domande["9"] = {"pr": 412, "quando": "2026-11-28T00:00:00Z", "chiesto": "x"}
+    assert set(c._domande_potate(domande)) == {"4", "5", "9"}
+    assert c._domande_potate({"1": {"pr": None}}) == {"1": {"pr": None}}
+
+
+def test_mergia_senza_domanda_suggerisce_di_riscrivere(env):
+    h = _con_domanda(env)
+    out = c.rispondi_merge("no 3", env, http=h)
+    assert "riscrivilo con altre parole" in out and h.scritti == []
+
+
+def test_tetto_delle_domande_oltre_il_massimo_vivo_r899mv_1():
+    assert c.DOMANDE_MAX >= 100 * c.DOMANDA_GIORNI

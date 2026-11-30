@@ -1,13 +1,13 @@
 # HANDOFF — Dossier di fine sessione
 
-**Sessione:** 2026-11-29 — Mani alla voce F5 in versione fantasma (ramo `claude/mani-voce-f5`, sopra la #416 e la #415, non mergiate: ne contiene i commit)
+**Sessione:** 2026-11-29 — Mani alla voce: note basse vecchie chiuse (ramo `claude/mani-voce-basse`, sopra #417, #416 e #415, non mergiate: ne contiene i commit)
 
 ---
 
 ## §0 DECISIONI UMANE RICHIESTE
 
 1. Regola della notte del 29/11 (M1): niente merge da parte dell'agente e niente attivazione; domattina l'operatore legge e dà l'ok.
-2. Merge, in ordine: #415 (F4), #416 (conferma dell'annullo a voce), poi la PR di questo ramo (F5 fantasma). Revisore: #897-MV e #898-MV APPROVATO.
+2. Merge, in ordine: #415 (F4), #416 (conferma dell'annullo a voce), #417 (F5 fantasma), poi la PR di questo ramo (note basse, revisore #900-MV APPROVATO). Revisore: #897-MV e #898-MV APPROVATO.
 3. **Prerequisito di F5 (R-896MV-2):** Gas sul Mac e l'esecutore cloud devono scrivere su GitHub con due login DIVERSI. Con lo stesso login il codice non mergia mai. Serve un account o una GitHub App separata: decisione dell'operatore.
 4. Attivazione di F5: passi esatti nel piano §7 (add_repo del repo delle richieste, ambiente con `GAS_RICHIESTE_REPO`/`GAS_LOGIN`/`GAS_LOGIN_ESECUTORE`, prova a mano con `fire_trigger`, poi create_trigger `CRON_TZ=Europe/Rome 17 8-21 * * *`). Li esegue M1 solo dopo l'ok.
 5. Sul Mac, dopo i merge: `GAS_RICHIESTE_AUTORI` nel `.env` (anche il login dell'esecutore), poi riavvio del bot Telegram e del server voce.
@@ -23,30 +23,30 @@
 - **Conferma dell'annullo a voce + titolo nel merge (decisioni del 29/11)**: `FATTA` — baf4b0a6; revisore #894-MV → #895-MV APPROVATO.
 - **F5 — esecutore nel cloud, versione fantasma**: `FATTA` — dc93f942; revisore #896-MV → #897-MV APPROVATO. NON attivo (nessun trigger, add_repo o credenziale).
 - **Correzione del bot #416 V-1** (turno «mergia N» che fa cadere la conferma sul Mac): `FATTA` — ad289dcf; revisore #898-MV APPROVATO.
-- **Note basse vecchie** (R-881MV-1, «no N» senza domanda, domande scadute nello stato): `DEFERITA — fetta successiva`.
+- **Note basse vecchie** (R-881MV-1, «no N» senza domanda, domande nello stato): `FATTA` — e1813f1e; revisore #899-MV → #900-MV APPROVATO.
 
 ---
 
 ## §2 GIT DIFF --STAT (sessione)
 
 ```
- .claude/agents/memoria_revisore.md |  18 ++
+ .claude/agents/memoria_revisore.md |  21 ++
  .claude/esecutore_richieste.md     |  51 ++++
  .github/workflows/ci.yml           |   8 +
  .gitignore                         |   2 +
  gas.py                             |   4 +
- modules/sviluppo/cassetta.py       | 286 +++++++++++++++++++++-
- modules/sviluppo/esecutore.py      | 348 ++++++++++++++++++++++++++
+ modules/sviluppo/cassetta.py       | 318 ++++++++++++++++++++-
+ modules/sviluppo/esecutore.py      | 348 +++++++++++++++++++++++
  modules/sviluppo/esiti.py          |  22 +-
- modules/telegram/bot.py            |  71 +++++-
- modules/voice/server.py            |  60 ++++-
- reports/diff_sessione.md           |  23 +-
+ modules/telegram/bot.py            |  71 ++++-
+ modules/voice/server.py            |  60 +++-
+ reports/diff_sessione.md           |  24 +-
  reports/handoff.md                 | n/d
  reports/mani_voce_piano.md         |  50 +++-
  reports/stato_progetto.md          |   4 +-
- reports/ultimo_report.md           |  29 +--
- tests/test_unit_cassetta.py        | 488 ++++++++++++++++++++++++++++++++++++-
- tests/test_unit_esecutore.py       | 327 +++++++++++++++++++++++++
+ reports/ultimo_report.md           |  33 ++-
+ tests/test_unit_cassetta.py        | 548 ++++++++++++++++++++++++++++++++++++-
+ tests/test_unit_esecutore.py       | 327 ++++++++++++++++++++++
 ```
 
 NB: dal merge di main (c00eb3e8) §2 e §3 sono calcolati da `origin/main`: i file e i commit di #411, #412 e #414 sono già su main. Regola «n/d» — il conteggio di `reports/handoff.md` non è misurabile mentre lo si scrive; tolta la riga di totale.
@@ -54,6 +54,11 @@ NB: dal merge di main (c00eb3e8) §2 e §3 sono calcolati da `origin/main`: i fi
 ## §3 GIT LOG --ONELINE (sessione)
 
 ```
+acfdfff7 docs(fine-task): report — note basse chiuse
+e1813f1e fix(sviluppo): note basse — pagina precedente riletta (R-881MV-1), domande potate oltre 1000, suggerimento su «no N» senza domanda
+bb4a3eb4 chore(revisore): memoria review #900 — APPROVATO
+ddd5713a chore(revisore): memoria review #899 — APPROVATO CON RISERVE
+9634e40c docs(fine-task): handoff — F5 fantasma (verdetti #896-MV … #898-MV)
 038cd7ca docs(fine-task): report — F5 fantasma e correzione del bot #416
 ad289dcf fix(voce): sul Mac anche il turno «mergia N» fa cadere la domanda di annullo in attesa (bot #416 V-1)
 af9d63b9 chore(revisore): memoria review #898 — APPROVATO
@@ -94,6 +99,7 @@ I verdetti delle PR #411, #412 e #414 (#873-MV … #887-MV) sono nei loro handof
 - baf4b0a6 (conferma dell'annullo a voce, ramo `claude/mani-voce-conferma`): #894-MV e #895-MV (secondo giro sullo stesso diff staged).
 - dc93f942 (F5 fantasma, ramo `claude/mani-voce-f5`): #896-MV e #897-MV (secondo giro sullo stesso diff staged).
 - ad289dcf (bot #416 V-1): #898-MV.
+- e1813f1e (note basse, ramo `claude/mani-voce-basse`): #899-MV e #900-MV (secondo giro sullo stesso diff staged).
 
 ## VERDETTO: APPROVATO CON RISERVE
 
@@ -427,10 +433,72 @@ Test rilanciati da me: cassetta + telegram_voce, 221 passed. 0 caratteri Cf nel 
 - Il commit della memoria è af9d63b9 («chore(revisore): memoria review #898 — APPROVATO»), controllato col git log.
 - Il diff staged del motore è rimasto intatto.
 
+## VERDETTO: APPROVATO CON RISERVE
+
+Review #899-MV. Ho esaminato il diff staged sul ramo claude/mani-voce-basse (+87/−2: cassetta.py e test). Prima ho letto CLAUDE.md (sez. 5), stato_progetto.md e memoria_revisore.md.
+
+**Elementi del diff esaminati**
+- `modules/sviluppo/cassetta.py:325`: con pagina > 1 rilegge anche la pagina N-1, con lo stesso since, e la mette davanti a `commenti`.
+  - Ordine: resta crescente per created_at.
+  - `pagina_piena` si calcola sulla sola pagina N prima di unire le due liste, quindi l'avanzamento di pagina resta corretto.
+  - `ultimo` si calcola con max, quindi i doppioni non lo cambiano.
+  - I doppioni li scarta `gia`/`visti`: VISTI_MAX è 1000, più di 2×PAGINA (200).
+  - Copre fino a PAGINA cancellazioni fra due letture.
+  - Costo: una GET in più per controllo, solo quando pagina > 1.
+  - Esito: ok.
+- `modules/sviluppo/cassetta.py:331`: se la N-1 non si legge, ritorna 0 senza scrivere lo stato, quindi pagina e since non avanzano. Esito: ok.
+- `modules/sviluppo/cassetta.py:494`: `_domande_potate` tiene le 500 più recenti per «quando». Le voci int vecchie e quelle senza «quando» finiscono in testa e vengono potate per prime. La potatura avviene solo nella scrittura finale; le scritture dentro il ciclo non potano. Esito: riserva (R-899MV-1).
+- `modules/sviluppo/cassetta.py:827`: nuova frase fissa di suggerimento. Non c'è dentro testo dell'utente. Esito: ok.
+- `tests/test_unit_cassetta.py:1306`: test della cancellazione fra due pagine. Ho provato a disattivare la correzione (`if pagina > 1` diventa `if False`): questo test e quello della N-1 non letta falliscono. Poi ho ripristinato il file dall'index e controllato che il working tree fosse pulito. Esito: ok, i test servono davvero.
+
+**Riserve**
+- R-899MV-1 (BASSA): DOMANDE_MAX (500) è minore del massimo che si può produrre mentre una domanda è viva. Il tetto massimo è 100 esiti al giorno (`GAS_RICHIESTE_ESITI_GIORNO`) per DOMANDA_GIORNI (7), cioè 700. In teoria quindi si può potare una domanda ancora attiva, o una lapide, se in meno di 7 giorni arrivano esiti su più di 500 issue diverse. Oggi è irrealistico. Correzione: DOMANDE_MAX ≥ 700, oppure potare solo le voci scadute.
+- COSMETICHE:
+  - la variabile `prima` (pagina precedente) viene riusata nel ciclo con un altro significato (il backup dello stato); per ora non fa danni;
+  - più di PAGINA cancellazioni fra due letture restano scoperte (limite accettabile).
+
+**Controlli fatti**
+- Test: 151 passed in cassetta; 281 passed su cassetta + esecutore + telegram_voce.
+- Nessun carattere Cf nel diff.
+- Nessuna parola di gravità maiuscola nelle righe aggiunte.
+- Nessuno slicing della history e nessuna simulazione di tool. La sezione 9 è intatta: tutto resta dentro il try/except di `controlla_esiti`.
+
+**Rischio escluso**: non ho verificato sull'API reale di GitHub la stabilità della paginazione con `since` e `sort=created` mentre si cancellano commenti. Il test usa un finto Http che ricalcola le pagine da una lista ordinata.
+
+**Memoria**: aggiunta la riga #899-MV e una lezione sui tetti in /home/user/Gas/.claude/agents/memoria_revisore.md. Il commit della memoria c'è nel git log: ddd5713a «chore(revisore): memoria review #899 — APPROVATO CON RISERVE». Il diff staged del motore è rimasto intatto (2 file, +87/−2).
+
+## VERDETTO: APPROVATO
+
+Review #900-MV, secondo giro sul diff staged di claude/mani-voce-basse (+92/−2, cassetta.py e test). R-899MV-1 è chiusa e la nota cosmetica è sistemata; resta solo una nota cosmetica nuova.
+
+**Elementi del diff esaminati**
+- `modules/sviluppo/cassetta.py:491`: DOMANDE_MAX passa a 1000.
+  - Rischio esaminato: potare una domanda ancora viva o una lapide.
+  - Il tetto giornaliero massimo è 100 (`_tetto_giorno`, `modules/sviluppo/cassetta.py:260`). Con DOMANDA_GIORNI 7 il massimo vivo è 700.
+  - Il conteggio va per giorno di calendario UTC, quindi in 7×24 ore i giorni toccati possono essere 8: 800, sempre meno di 1000.
+  - Esito: ok, R-899MV-1 chiusa.
+- `modules/sviluppo/cassetta.py:329`: la pagina precedente ora si chiama `pagina_prima`.
+  - Rischio esaminato: confusione con `prima`, il backup dello stato dentro il ciclo.
+  - Resta usata solo per unire le pagine (`modules/sviluppo/cassetta.py:335`).
+  - Esito: ok.
+- `tests/test_unit_cassetta.py:1360`: il test fissa `DOMANDE_MAX >= 100 * DOMANDA_GIORNI`.
+  - Esito: ok, con una nota cosmetica: il 100 è scritto a mano e non letto dal tetto di `_tetto_giorno`. Se il tetto cambia, il test non se ne accorge.
+
+**Controlli fatti**
+- Test: 282 passed su cassetta, esecutore e telegram_voce.
+- Nessun carattere Cf nel diff.
+- Nessuna parola di gravità maiuscola nelle righe aggiunte.
+- Nessuno slicing della history e nessuna simulazione di tool.
+- Il resto del diff è uguale al giro #899, verificato allora anche con la prova di mutazione.
+
+**Rischio escluso**: la paginazione dell'API reale di GitHub mentre si cancellano commenti non è verificata. Il test usa un Http finto.
+
+**Memoria**: aggiunta la riga #900-MV in /home/user/Gas/.claude/agents/memoria_revisore.md. Il commit c'è nel git log: bb4a3eb4 «chore(revisore): memoria review #900 — APPROVATO». Il diff staged è intatto (2 file, +92/−2).
+
 ## §5 DELTA TEST DEL MOTORE
 
 - `tests/test_unit_esiti.py`: 63 → 101 test (PR #411 e F3; verifica esterna #414 V-1: prima avevo scritto 103).
-- `tests/test_unit_cassetta.py`: nuovo, 71 (6fce9e43) → 80 (9f4650d6) → 95 (28947ffc) → 105 (0338ed09) → 121 (2863bf4c) → 125 (c247aba7) → 128 (005f87c6) → 132 (a9af5afa) → 147 (baf4b0a6) → 149 (ad289dcf); `tests/test_unit_esecutore.py` nuovo: 57; esecutore + esiti + cassetta + telegram_voce su dc93f942: `377 passed` (revisore); voice_server + notte + esiti + richieste su 1f0d8538: `613 passed`; cassetta + telegram_voce su baf4b0a6: `219 passed`; cassetta + telegram_voce su 005f87c6: `202 passed`; `tests/test_unit_notte.py`: `238 passed`; voice_server + esiti + richieste su c247aba7: `375 passed`.
+- `tests/test_unit_cassetta.py`: nuovo, 71 (6fce9e43) → 80 (9f4650d6) → 95 (28947ffc) → 105 (0338ed09) → 121 (2863bf4c) → 125 (c247aba7) → 128 (005f87c6) → 132 (a9af5afa) → 147 (baf4b0a6) → 149 (ad289dcf) → 152 (e1813f1e); cassetta + esecutore + telegram_voce su e1813f1e: `282 passed` (revisore); `tests/test_unit_esecutore.py` nuovo: 57; esecutore + esiti + cassetta + telegram_voce su dc93f942: `377 passed` (revisore); voice_server + notte + esiti + richieste su 1f0d8538: `613 passed`; cassetta + telegram_voce su baf4b0a6: `219 passed`; cassetta + telegram_voce su 005f87c6: `202 passed`; `tests/test_unit_notte.py`: `238 passed`; voice_server + esiti + richieste su c247aba7: `375 passed`.
 - voice_server + telegram_voce + cassetta + esiti + richieste sul commit 28947ffc: `544 passed in 293.19s`.
 - `tests/test_unit_kernel.py` (script): `=== RIEPILOGO: 1210 PASS, 0 FAIL ===` su 28947ffc e su 005f87c6.
 - Su 2863bf4c (F4): voice_server + telegram_voce + cassetta + esiti + richieste `566 passed in 301.01s`; kernel `=== RIEPILOGO: 1210 PASS, 0 FAIL ===`.
@@ -440,7 +508,8 @@ Test rilanciati da me: cassetta + telegram_voce, 221 passed. 0 caratteri Cf nel 
 - 34430330 (#415): unit-suite, handoff-check success, verifica-bot neutral (APPROVATO CON RISERVE). c00eb3e8 e 5284e098 (merge di main e handoff): run della #415.
 - 1f0d8538 (#416): handoff-check e verifica-bot success (APPROVATO CON RISERVE, solo note basse); unit-suite in corso alla scrittura.
 - 5284e098 (#415): unit-suite, handoff-check, verifica-bot success; mergeable clean.
-- Ramo `claude/mani-voce-f5`: run non ancora disponibile alla scrittura (la PR tocca ci.yml: il bot darà neutral).
+- #417 (`claude/mani-voce-f5`, head 9634e40c): run in corso alla scrittura (la PR tocca ci.yml: il bot darà neutral).
+- Ramo `claude/mani-voce-basse`: run non ancora disponibile alla scrittura.
 
 - Commit della PR #411 (fino a 5af3680e): sul head 5af3680e unit-suite, handoff-check e verifica-bot success.
 - Commit della PR #412 (fino a 179cde04): sul head 179cde04 unit-suite e handoff-check success, verifica-bot neutral (la PR tocca ci.yml).
@@ -453,6 +522,9 @@ Test rilanciati da me: cassetta + telegram_voce, 221 passed. 0 caratteri Cf nel 
 - b0c87fed, 08356205, a9af5afa e il commit di fine-task: run non ancora disponibile alla scrittura dell'handoff (`gh run list` non è disponibile qui; si legge con `gh api`).
 
 ## §7 RISERVE APERTE
+
+- R-899MV-1 CHIUSA in e1813f1e (DOMANDE_MAX 1000). R-881MV-1 CHIUSA (pagina precedente riletta; oltre PAGINA cancellazioni fra due letture resta scoperto, limite accettato).
+- Cosmetica #900-MV: nel test il 100 del tetto giornaliero è scritto a mano.
 
 - R-896MV-1 e R-896MV-2 CHIUSE in dc93f942 (SHA nell'ESITO; login uguali = niente merge, prerequisito nel piano §7).
 - Cosmetica #897-MV: un MERGIA su un ESITO senza SHA viene saltato in silenzio da `comando_merge` (il prompt impone lo SHA).
@@ -484,7 +556,6 @@ Test rilanciati da me: cassetta + telegram_voce, 221 passed. 0 caratteri Cf nel 
 - Cosmetiche #885-MV: due richieste a voce in parallelo possono ridire un esito una volta; file dei letti illeggibile → si ridicono al massimo 5 esiti.
 
 - Verifica esterna #412 V-1 BASSA del bot (commento modificato non riletto): regola per F5, un ESITO è sempre un commento nuovo (nel docstring).
-- R-881MV-1 BASSA — un commento cancellato fra la lettura della pagina N e della N+1 fa perdere il primo della pagina N+1 (serve un arretrato di più pagine: raro).
 - R-881MV-2 COSMETICA — rilettura inutile con commenti multipli esatti di 100; ⪡⪢ ⋘⋙ non coperte nelle citazioni.
 - R-877MV-2 COSMETICA — virgolette simili non tutte coperte (in parte chiusa da F3).
 - Bot della #411: V-1 BASSA (§0 del suo handoff fermo a #874-MV), V-2 COSMETICA (descrizione, aggiornata).

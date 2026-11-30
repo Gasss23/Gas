@@ -322,6 +322,17 @@ def controlla_esiti(root: Path, http: Optional[Http] = None, invia: Optional[Inv
             log.warning("cassetta: commenti non letti (HTTP %s)", codice)
             return 0
         pagina_piena = len(commenti) >= PAGINA
+        if pagina > 1:
+            # R-881MV-1: un commento cancellato fra la lettura della pagina N e della N+1 sposta
+            # tutto indietro di uno e il primo della N+1 finirebbe sulla N, già letta. Si
+            # rilegge anche la pagina prima: i doppioni li scarta «visti».
+            cp, pagina_prima = http(
+                "GET", f"{API}/repos/{repo}/issues/comments?sort=created&direction=asc"
+                       f"&per_page={PAGINA}&page={pagina - 1}&since={since}", token, None)
+            if cp != 200 or not isinstance(pagina_prima, list):
+                log.warning("cassetta: pagina precedente non riletta (HTTP %s)", cp)
+                return 0
+            commenti = pagina_prima + commenti
         # i sospesi si rileggono uno per uno (pochi): forse ora l'autore è ammesso
         da_vedere: List[Any] = []
         for cid in list(sospesi):
@@ -468,13 +479,30 @@ def controlla_esiti(root: Path, http: Optional[Http] = None, invia: Optional[Inv
             log.warning("cassetta: %s esiti in sospeso scartati (oltre %s)",
                         len(sospesi) - SOSPESI_MAX, SOSPESI_MAX)
         stato["sospesi"] = sospesi[-SOSPESI_MAX:]
-        stato["domande"] = domande
+        stato["domande"] = _domande_potate(domande)
         stato["uso"] = {"giorno": oggi, "n": n_oggi}
         _scrivi_stato(root, stato)
         return inviati
     except Exception as e:  # §9
         log.warning("cassetta: controllo degli esiti non riuscito (%s)", type(e).__name__)
         return 0
+
+
+DOMANDE_MAX = 1000  # richieste ricordate (lapidi comprese), le più recenti. R-899MV-1: oltre
+#                    il massimo vivo, 100 esiti al giorno × DOMANDA_GIORNI (7) = 700
+
+
+def _domande_potate(domande: Dict[str, Any]) -> Dict[str, Any]:
+    """Nota bassa del 29/11: le domande (anche scadute) restano come lapidi, che servono a non
+    far riaprire una domanda da un esito vecchio; si tengono le DOMANDE_MAX più recenti per data
+    dell'esito, così lo stato non cresce senza fine."""
+    if len(domande) <= DOMANDE_MAX:
+        return domande
+    def data(kv: Tuple[str, Any]) -> str:
+        v = kv[1]
+        q = v.get("quando") if isinstance(v, dict) else None
+        return q if isinstance(q, str) else ""
+    return dict(sorted(domande.items(), key=data)[-DOMANDE_MAX:])
 
 
 class Cronometro:
@@ -797,7 +825,9 @@ def rispondi_merge(testo: Any, root: Path, http: Optional[Http] = None,
         if trovata is None:
             return (f"Non ti ho chiesto il merge della PR #{pr}, oppure mi hai già risposto, "
                     f"oppure la domanda ha più di {DOMANDA_GIORNI} giorni: niente fatto. "
-                    "Guarda l'ultimo avviso su Telegram per il numero giusto.")
+                    "Guarda l'ultimo avviso su Telegram per il numero giusto. Se invece "
+                    "rispondevi a qualcos'altro, riscrivilo con altre parole: «mergia N» e "
+                    "«no N» da soli li prendo sempre come risposta al merge.")
         numero, quando = trovata
         repo, token = _repo(), _token()
         if not repo or not token:
