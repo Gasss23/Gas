@@ -972,6 +972,13 @@ class VoiceHandler(BaseHTTPRequestHandler):
                 finiti = "" if self._seguito() else self._compiti_finiti()
                 self._rispondi_senza_turno(_RISPOSTA_ATTIVAZIONE, "attivazione", prefisso=finiti)
                 return
+            if self._seguito():
+                # decisione del 29/11: il «sì» di conferma prima del filtro dei frammenti
+                # (un «sì» da solo sarebbe scartato come parlato della stanza)
+                confermato = self._conferma_nel_seguito(prompt)
+                if confermato is not None:
+                    self._rispondi_senza_turno(confermato, "annulla")
+                    return
             if self._seguito() and seguito_da_scartare(prompt):
                 # filtro più severo (10 nov): frammento della stanza → chiude, nessun turno
                 log.info("seguito scartato senza cervello: frammento")
@@ -1193,9 +1200,28 @@ class VoiceHandler(BaseHTTPRequestHandler):
             if cassetta.e_comando_merge(prompt):
                 # F4: il merge a voce dal Mac NO (audio della stanza): solo su Telegram
                 return cassetta.RISPOSTA_SOLO_TELEGRAM
-            return cassetta.annulla_parlato(prompt, root)
+            # decisione del 29/11: l'annullo a voce chiede conferma; il «sì» vale solo nel
+            # turno successivo (ogni turno consuma la domanda in attesa)
+            confermato = cassetta.conferma_annullo(prompt, root, "mac")
+            if confermato is not None:
+                return confermato
+            return cassetta.annulla_a_voce(prompt, root, "mac")
         except Exception as exc:
             log.warning("annullo a voce non riuscito: %s", exc)
+            return None
+
+    def _conferma_nel_seguito(self, prompt: str) -> Optional[str]:
+        """Decisione del 29/11: il «sì» che conferma un annullo arriva di solito nel seguito
+        (senza parola di attivazione). Solo se una domanda è in attesa; la consuma comunque.
+        Nel seguito NON si apre mai un annullo nuovo. Fail-safe §9: None."""
+        try:
+            root = getattr(self.kernel, "root", None)
+            from modules.sviluppo import cassetta
+            if root is None or not cassetta.CONFERME.in_attesa("mac"):
+                return None
+            return cassetta.conferma_annullo(togli_parola_in_testa(prompt), root, "mac")
+        except Exception as exc:
+            log.warning("conferma dell'annullo non riuscita: %s", exc)
             return None
 
     def _compiti_finiti(self) -> str:

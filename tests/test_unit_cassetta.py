@@ -685,8 +685,12 @@ def test_vocale_telegram_annulla_senza_turno(env, monkeypatch):
 
         def run_turn(self, *a, **k):
             raise AssertionError("il modello non deve partire")
-    bot._gestisci_parlato("https://x", 5, "annulla richiesta 7", K(), comandi_ok=True)
-    assert len(testi) == 1 and "annullata 7" in testi[0] and "Ho capito" in testi[0]
+    monkeypatch.setattr(c, "_http", Http())
+    monkeypatch.setattr(c, "CONFERME", c.Conferme())
+    bot._gestisci_parlato("https://x", 5, "annulla richiesta 7", K(), comandi_ok=True, mittente=5)
+    assert len(testi) == 1 and "Vuoi annullare la richiesta 7" in testi[0] and "Ho capito" in testi[0]
+    bot._gestisci_parlato("https://x", 5, "Sì.", K(), comandi_ok=True, mittente=5)  # decisione del 29/11
+    assert "annullata 7" in testi[1]
 
 
 
@@ -714,9 +718,16 @@ def test_server_voce_dice_gli_esiti_e_li_segna_dopo(env):
 
 
 def test_server_voce_annulla_richiesta(env, monkeypatch):
-    monkeypatch.setattr(c, "annulla", lambda n, root, http=None: f"annullata {n}")
+    """Decisione del 29/11: a voce dal Mac l'annullo chiede conferma, poi il «sì» annulla."""
+    finto = Http()
+    monkeypatch.setattr(c, "_http", finto)
+    monkeypatch.setattr(c, "CONFERME", c.Conferme())
     h = _handler_con_root(env)
-    assert h._annulla_richiesta("annulla richiesta 9") == "annullata 9"
+    domanda = h._annulla_richiesta("annulla richiesta 7")
+    assert "Vuoi annullare la richiesta 7" in domanda and "Report lead" in domanda
+    assert finto.issue[7]["state"] == "open"            # ancora niente annullo
+    assert "annullata" in h._annulla_richiesta("sì")
+    assert finto.issue[7]["state"] == "closed"
     assert h._annulla_richiesta("che tempo fa") is None
 
 
@@ -1079,7 +1090,7 @@ def test_vocale_passa_il_mittente_al_parlato_bot415_v1(env, monkeypatch):
     monkeypatch.setattr(bot, "_send_typing", lambda *a, **k: None)
     monkeypatch.setattr(bot, "testo_da_vocale", lambda base, v: ("mergia 412", None))
     monkeypatch.setattr(bot, "_gestisci_parlato",
-                        lambda base, chat, t, k, comandi_ok=False: visti.append(comandi_ok))
+                        lambda base, chat, t, k, comandi_ok=False, mittente=None: visti.append(comandi_ok))
     voce = {"file_id": "x", "duration": 2}
     bot._handle_update("https://x", {"update_id": 1, "message": {
         "chat": {"id": 5}, "from": {"id": 5}, "voice": voce}}, {5}, object())
@@ -1118,3 +1129,151 @@ def test_risposta_persa_tiene_la_prenotazione_bot415_r889mv_1(env, codice):
     assert "già risposto" in c.rispondi_merge("no 412", env, http=h)
     assert [x for x in h.scritti] == [(f"{API}/repos/{REPO}/issues/7/comments",
                                        e.scrivi_comando("MERGIA", 412))]
+
+
+# ---- decisione del 29/11: annullo a voce con conferma, titolo nella risposta al merge ----
+
+@pytest.fixture
+def conferme(env, monkeypatch):
+    finto = Http()
+    monkeypatch.setattr(c, "_http", finto)
+    monkeypatch.setattr(c, "CONFERME", c.Conferme())
+    return finto
+
+
+def test_si_riconosciuto_solo_intero():
+    for t in ("sì", "Si", "sì.", "Sì!", "sì confermo", "Sì, confermo", "confermo", "sí"):
+        assert c.e_si(t), t
+    for t in ("sì ma no", "non sì", "sicuro", "sì annulla la 8", "", None, "sì " * 20):
+        assert not c.e_si(t), t
+
+
+def test_annullo_a_voce_senza_si_non_annulla(env, conferme):
+    domanda = c.annulla_a_voce("annulla richiesta 7", env, "mac", ora=100.0)
+    assert "«Report lead»" in domanda and "entro un minuto" in domanda
+    assert c.conferma_annullo("no, lascia stare", env, "mac", ora=101.0) is None
+    assert c.conferma_annullo("sì", env, "mac", ora=102.0) is None   # vale solo il turno dopo
+    assert conferme.issue[7]["state"] == "open"
+
+
+def test_annullo_a_voce_scade_dopo_un_minuto(env, conferme):
+    c.annulla_a_voce("annulla richiesta 7", env, "mac", ora=100.0)
+    assert c.conferma_annullo("sì", env, "mac", ora=100.0 + c.CONFERMA_S + 1) is None
+    assert conferme.issue[7]["state"] == "open"
+    c.annulla_a_voce("annulla richiesta 7", env, "mac", ora=200.0)
+    assert "annullata" in c.conferma_annullo("sì", env, "mac", ora=200.0 + c.CONFERMA_S - 1)
+    assert conferme.issue[7]["state"] == "closed"
+
+
+def test_annullo_a_voce_canali_separati(env, conferme):
+    c.annulla_a_voce("annulla richiesta 7", env, "tg:5", ora=100.0)
+    assert c.conferma_annullo("sì", env, "mac", ora=101.0) is None    # altro canale
+    assert "annullata" in c.conferma_annullo("sì", env, "tg:5", ora=101.0)
+
+
+def test_annullo_a_voce_richiesta_non_annullabile_niente_domanda(env, conferme):
+    conferme.issue[7]["state"] = "closed"
+    assert "già chiusa" in c.annulla_a_voce("annulla richiesta 7", env, "mac")
+    assert not c.CONFERME.in_attesa("mac")
+    conferme.issue[7]["state"] = "open"
+    conferme.privato = False
+    assert "non è PRIVATO" in c.annulla_a_voce("annulla richiesta 7", env, "mac")
+    assert not c.CONFERME.in_attesa("mac")
+
+
+def test_annullo_a_voce_senza_numero_da_ancora_l_aiuto(env, conferme):
+    assert "in cifre" in c.annulla_a_voce("annulla richiesta dodici", env, "mac")
+    assert c.annulla_a_voce("che ore sono", env, "mac") is None
+
+
+def test_server_voce_conferma_nel_seguito(env, conferme):
+    h = _handler_con_root(env)
+    assert h._conferma_nel_seguito("sì") is None                      # niente in attesa
+    h._annulla_richiesta("annulla richiesta 7")
+    assert "annullata" in h._conferma_nel_seguito("Jarvis, sì")
+    assert conferme.issue[7]["state"] == "closed"
+
+
+def test_server_voce_seguito_controlla_la_conferma_prima_dei_frammenti():
+    """Il «sì» da solo sarebbe scartato come frammento: la conferma va prima del filtro."""
+    import inspect
+    from modules.voice import server
+    sorgente = inspect.getsource(server.VoiceHandler.do_POST)
+    assert sorgente.index("_conferma_nel_seguito(prompt)") < sorgente.index("seguito_da_scartare(prompt)")
+
+
+def test_telegram_si_scritto_dopo_un_annullo_a_voce(env, conferme, monkeypatch):
+    import modules.telegram.bot as bot
+    testi = []
+    monkeypatch.setattr(bot, "_send_text", lambda base, chat, t, *a, **k: testi.append(t))
+
+    class K:
+        root = env
+
+        def run_turn(self, *a, **k):
+            raise AssertionError("il modello non deve partire")
+    bot._gestisci_parlato("https://x", 5, "annulla richiesta 7", K(), comandi_ok=True, mittente=5)
+    # un altro membro scrive «sì»: non conferma e fa cadere la domanda
+    bot._handle_update("https://x", {"update_id": 1, "message": {
+        "chat": {"id": 5}, "from": {"id": 9}, "text": "sì"}}, {5}, K())
+    assert conferme.issue[7]["state"] == "open" and not c.CONFERME.in_attesa("tg:5")
+    bot._gestisci_parlato("https://x", 5, "annulla richiesta 7", K(), comandi_ok=True, mittente=5)
+    bot._handle_update("https://x", {"update_id": 2, "message": {
+        "chat": {"id": 5}, "from": {"id": 5}, "text": "sì"}}, {5}, K())
+    assert "annullata" in testi[-1] and conferme.issue[7]["state"] == "closed"
+
+
+def test_telegram_vocale_non_fidato_fa_cadere_la_domanda(env, conferme, monkeypatch):
+    import modules.telegram.bot as bot
+    monkeypatch.setattr(bot, "_send_text", lambda *a, **k: None)
+
+    turni = []
+
+    class K:
+        root = env
+
+        def run_turn(self, testo, *a, **k):
+            turni.append(testo)
+            return "ok"
+    bot._gestisci_parlato("https://x", 5, "annulla richiesta 7", K(), comandi_ok=True)
+    assert c.CONFERME.in_attesa("tg:5")
+    bot._gestisci_parlato("https://x", 5, "sì", K(), comandi_ok=False)   # inoltrato: va al turno
+    assert not c.CONFERME.in_attesa("tg:5") and conferme.issue[7]["state"] == "open"
+
+
+def test_telegram_annullo_scritto_resta_subito(env, conferme, monkeypatch):
+    import modules.telegram.bot as bot
+    testi = []
+    monkeypatch.setattr(bot, "_send_text", lambda base, chat, t, *a, **k: testi.append(t))
+
+    class K:
+        root = env
+    bot._handle_update("https://x", {"update_id": 1, "message": {
+        "chat": {"id": 5}, "from": {"id": 5}, "text": "annulla richiesta 7"}}, {5}, K())
+    assert "annullata" in testi[-1] and conferme.issue[7]["state"] == "closed"
+
+
+def test_risposta_al_merge_col_titolo(env):
+    h = _con_domanda(env)
+    out = c.rispondi_merge("mergia 412", env, http=h)
+    assert "richiesta #7, «Report lead»" in out
+
+
+def test_conferma_solo_dallo_stesso_mittente_r894mv_1(env, conferme, monkeypatch):
+    """In una chat di gruppo con due ammessi, il «sì» del secondo non conferma l'annullo
+    chiesto dal primo (e fa cadere la domanda)."""
+    import modules.telegram.bot as bot
+    monkeypatch.setattr(bot, "_send_text", lambda *a, **k: None)
+
+    class K:
+        root = env
+
+        def run_turn(self, *a, **k):
+            return "ok"
+    bot._gestisci_parlato("https://x", -100, "annulla richiesta 7", K(), comandi_ok=True, mittente=5)
+    bot._handle_update("https://x", {"update_id": 1, "message": {
+        "chat": {"id": -100}, "from": {"id": 6}, "text": "sì"}}, {-100, 5, 6}, K())
+    assert conferme.issue[7]["state"] == "open" and not c.CONFERME.in_attesa("tg:-100")
+    c.annulla_a_voce("annulla richiesta 7", env, "tg:-100", ora=10.0, mittente=5)
+    assert c.conferma_annullo("sì", env, "tg:-100", ora=11.0, mittente=6) is None
+    assert conferme.issue[7]["state"] == "open"

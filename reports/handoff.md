@@ -1,14 +1,15 @@
 # HANDOFF — Dossier di fine sessione
 
-**Sessione:** 2026-11-26 — Mani alla voce F4: «mergia N» / «no N» dall'operatore su Telegram (ramo `claude/mani-voce-f4`; #411, #412 e #414 mergiate il 29/11, main fuso nel ramo in c00eb3e8)
+**Sessione:** 2026-11-29 — Mani alla voce: annullo a voce con conferma e titolo nella risposta al merge (ramo `claude/mani-voce-conferma`, sopra la #415 non mergiata: ne contiene i commit)
 
 ---
 
 ## §0 DECISIONI UMANE RICHIESTE
 
-1. Merge della PR #415 (F4): CI verde, bot neutral (tocca ci.yml), verdetto APPROVATO CON RISERVE (solo note basse): decide l'operatore. Regola della notte del 29/11 (M1): NIENTE merge da parte dell'agente.
-2. Decisioni delegate a M1 il 29/11: annullo a voce CON conferma (fetta successiva), «mergia N» dai vocali Telegram tenuto (con il titolo nella risposta), merge a voce dal Mac NO.
-3. Sul Mac, dopo il merge: `GAS_RICHIESTE_AUTORI=<login GitHub di chi scrive gli esiti>` nel `.env`, poi riavvio del bot Telegram e del server voce.
+1. Regola della notte del 29/11 (M1): NIENTE merge da parte dell'agente; domattina l'operatore legge e dà l'ok.
+2. Merge, in ordine: #415 (F4: bot APPROVATO CON RISERVE, solo note basse), poi la PR di questo ramo (revisore #894-MV → #895-MV APPROVATO).
+3. Decisioni del 29/11 delegate a M1 e messe in codice qui: annullo a voce CON conferma; «mergia N» dai vocali Telegram tenuto, col titolo della richiesta nella risposta (quello della PR non si legge col token delle sole issue); merge a voce dal Mac NO.
+4. Sul Mac, dopo i merge: `GAS_RICHIESTE_AUTORI` nel `.env`, riavvio del bot Telegram e del server voce.
 
 ---
 
@@ -18,25 +19,26 @@
 - **F3 (PR #412)**: `FATTA` — 6fce9e43, 9f4650d6; revisore #879-MV … #883-MV.
 - **F3b — esiti a voce e annullo a voce**: `FATTA` — 28947ffc; revisore #884-MV → #885-MV APPROVATO.
 - **F4 — «mergia N» / «no N»**: `FATTA` — 2863bf4c; revisore #888-MV → #889-MV APPROVATO CON RISERVE (chiude R-883MV-1).
-- **F5 — esecutore nel cloud**: `DEFERITA — prossima fetta`.
+- **Conferma dell'annullo a voce + titolo nel merge (decisioni del 29/11)**: `FATTA` — baf4b0a6; revisore #894-MV → #895-MV APPROVATO.
+- **F5 — esecutore nel cloud**: `DEFERITA — prossima fetta, in versione fantasma (niente trigger)`.
 
 ---
 
 ## §2 GIT DIFF --STAT (sessione)
 
 ```
- .claude/agents/memoria_revisore.md |  11 ++
+ .claude/agents/memoria_revisore.md |  14 ++
  .gitignore                         |   2 +
  gas.py                             |   4 +
- modules/sviluppo/cassetta.py       | 167 +++++++++++++++++++-
- modules/telegram/bot.py            |  51 +++++--
- modules/voice/server.py            |  24 +++
+ modules/sviluppo/cassetta.py       | 284 +++++++++++++++++++++-
+ modules/telegram/bot.py            |  71 +++++-
+ modules/voice/server.py            |  52 ++++-
  reports/diff_sessione.md           |  10 +-
  reports/handoff.md                 | n/d
  reports/mani_voce_piano.md         |   4 +-
  reports/stato_progetto.md          |   4 +-
- reports/ultimo_report.md           |  35 +++--
- tests/test_unit_cassetta.py        | 301 ++++++++++++++++++++++++++++++++++++-
+ reports/ultimo_report.md           |  33 +--
+ tests/test_unit_cassetta.py        | 466 ++++++++++++++++++++++++++++++++++++-
 ```
 
 NB: dal merge di main (c00eb3e8) §2 e §3 sono calcolati da `origin/main`: i file e i commit di #411, #412 e #414 sono già su main. Regola «n/d» — il conteggio di `reports/handoff.md` non è misurabile mentre lo si scrive; tolta la riga di totale.
@@ -44,6 +46,10 @@ NB: dal merge di main (c00eb3e8) §2 e §3 sono calcolati da `origin/main`: i fi
 ## §3 GIT LOG --ONELINE (sessione)
 
 ```
+baf4b0a6 feat(voce): annullo a voce con conferma («sì» nel turno dopo, entro 60 s, stesso mittente); titolo della richiesta nella risposta al merge (decisioni del 29/11)
+36bc6d48 chore(revisore): memoria review #895 — APPROVATO
+ec6bf272 chore(revisore): memoria review #894 — APPROVATO CON RISERVE
+5284e098 docs(fine-task): handoff della #415 dopo il merge di main (#411, #412, #414 su main)
 c00eb3e8 Merge di origin/main (PR #411, #412, #414 mergiate) nel ramo della #415: nessuna differenza di contenuto
 34430330 docs(fine-task): report e handoff dopo la correzione della risposta persa (bot #415)
 a9af5afa fix(sviluppo): risposta persa o 5xx di GitHub sul comando: la prenotazione resta, niente secondo comando opposto (bot #415 su 99b50bc9, R-889MV-1, R-892MV-1)
@@ -70,6 +76,7 @@ I verdetti delle PR #411, #412 e #414 (#873-MV … #887-MV) sono nei loro handof
 - c247aba7 (dopo il bot e la verifica esterna sulla #415): #890-MV.
 - 005f87c6 (dopo il bot sulla #415 su 4991d780, BOCCIATO per V-1): #891-MV.
 - a9af5afa (dopo il bot sulla #415 su 99b50bc9): #892-MV e #893-MV (secondo giro sullo stesso diff staged).
+- baf4b0a6 (conferma dell'annullo a voce, ramo `claude/mani-voce-conferma`): #894-MV e #895-MV (secondo giro sullo stesso diff staged).
 
 ## VERDETTO: APPROVATO CON RISERVE
 
@@ -232,15 +239,78 @@ Review #893-MV, secondo giro sul diff staged del ramo claude/mani-voce-f4 (PR #4
 
 **Memoria**: ho aggiunto la riga #893-MV a /home/user/Gas/.claude/agents/memoria_revisore.md e l'ho committata. Il git log conferma entrambi i commit: 08356205 (#893) e b0c87fed (#892). Il file non ha modifiche residue.
 
+## VERDETTO: APPROVATO CON RISERVE
+
+Review #894-MV sul diff staged `claude/mani-voce-conferma` (+299/−17: cassetta.py, telegram/bot.py, voice/server.py, test). Prima della review ho letto CLAUDE.md (sezioni 5, 8, 9), lo stato del progetto (voce «Mani alla voce») e la mia memoria (fino alla #893-MV).
+
+**Elementi del diff esaminati**
+- `modules/sviluppo/cassetta.py:635`. `Conferme.togli` toglie la domanda sotto lock e solo dopo controlla la scadenza. Rischio esaminato: due «sì» in parallelo, oppure un «sì» arrivato fuori tempo. Esito: ok. Il pop è atomico, quindi un solo turno riceve il numero. Una domanda scaduta viene comunque tolta (fail-closed), e un riavvio la dimentica.
+- `modules/sviluppo/cassetta.py:619`. `_SI_RE` con `e_si` (al massimo 30 caratteri), letto insieme a `conferma_annullo` (`modules/sviluppo/cassetta.py:656`). Rischio esaminato: una frase che contiene «sì» conferma per sbaglio, oppure l'eco dell'altoparlante del Mac ripete la domanda. Esito: ok. Vale solo un «sì» / «confermo» intero. La domanda di Gas («Dimmi «sì» entro un minuto; …») non passa il controllo. `annulla()` ricontrolla al momento della conferma che il repo sia privato e che la issue sia aperta e di Gas. Ogni eccezione viene loggata e restituisce un testo di diniego (§9).
+- `modules/sviluppo/cassetta.py:694`. `annulla_a_voce` registra la domanda (`metti`) solo dopo `_privato` e `_issue_annullabile` (`modules/sviluppo/cassetta.py:146`). Senza numero richiama `annulla_parlato`, che con `comando_annulla` a None non annulla mai, quindi dà solo l'aiuto. Rischio esaminato: un percorso a voce che annulla senza conferma. Esito: ok. Con grep, `annulla_parlato` resta chiamato solo da `modules/telegram/bot.py:1002` (Telegram scritto, immediato come deciso) e dall'interno di `annulla_a_voce` senza numero. Il refactor di `annulla()` mantiene gli stessi tre controlli.
+- `modules/voice/server.py:978`. Nel seguito, `_conferma_nel_seguito` viene prima di `seguito_da_scartare`, agisce solo se c'è una domanda in attesa e non apre mai un annullo nuovo (`modules/voice/server.py:1213`). Fuori dal seguito, `_annulla_richiesta` prima consuma la domanda e poi può aprirne un'altra. Rischio esaminato: un «sì» detto nella stanza entro 60 secondi. Esito: ok, rischio accettabile. Serve un annullo chiesto prima con la parola di attivazione, Gas ripete ad alta voce numero e titolo, la finestra è di 60 secondi e conta solo un «sì» intero. L'annullo è reversibile (la issue si riapre a mano) e il limite è già dichiarato in stato_progetto. I canali «mac» e «tg:<chat>» sono separati (c'è un test).
+- `modules/telegram/bot.py:986`. Con una domanda in attesa: un messaggio nuovo del mittente ammesso (`_comandi_dal_mittente`, cioè from.id ammesso e nessun inoltro) può confermare; un messaggio modificato o un mittente non ammesso la fanno cadere. Nel vocale non fidato (`modules/telegram/bot.py:1108`) la domanda cade e il vocale va al turno. Esito: riserva R-894MV-1 (sotto).
+- `modules/sviluppo/cassetta.py:837`. Nella risposta a «mergia N» / «no N» compare il titolo della richiesta, preso dalla issue già letta con il GET del giro precedente e passato da `_citato`. Esito: ok.
+
+**Riserve**
+- R-894MV-1 (bassa): la domanda è legata alla chat, non al mittente. In una chat di gruppo con due user id in TELEGRAM_ALLOWED, il «sì» del secondo conferma l'annullo chiesto dal primo. In chat privata chat e mittente coincidono, quindi la richiesta «stesso canale e mittente» è rispettata solo lì. Correzione: salvare l'id del mittente con la domanda e confrontarlo alla conferma.
+- Note cosmetiche:
+  - I turni che escono prima del punto di consumo non fanno cadere la domanda: su Telegram `/clear`, `/notte` e `/compito`; sul Mac «pausa», la sola parola di attivazione, la trascrizione fallita e il tetto orario. Un «sì» subito dopo, entro 60 secondi, conferma ancora.
+  - «sí» con l'accento acuto non viene riconosciuto (fail-closed).
+
+**Controlli eseguiti**
+- `tests/test_unit_cassetta.py`: 144 passed (voice_server e notte non rilanciati, come chiesto).
+- Nessun carattere Cf nel diff.
+- Nessuna parola di gravità maiuscola nelle righe aggiunte.
+- Nessuno slicing della history e nessuna simulazione dell'output dei tool.
+
+**Rischio escluso**
+- Non ho verificato il comportamento reale sul Mac (durata della finestra del seguito, eco del TTS sul microfono, come Whisper trascrive «sì») né la presenza nel processo vero di Telegram di un thread separato per i vocali: non si riproduce in questo ambiente. Mi baso sul lock e sui test unitari.
+- Non ho letto il diff non staged di `reports/mani_voce_piano.md` (non fa parte del perimetro staged).
+
+**Memoria**
+- Ho scritto la riga #894-MV e una lezione (la conferma va consumata in tutti i ritorni anticipati; il mittente va salvato con la domanda) in /home/user/Gas/.claude/agents/memoria_revisore.md.
+- Commit `ec6bf272` («chore(revisore): memoria review #894 — APPROVATO CON RISERVE»), verificato con `git log`: tocca solo la memoria, l'index staged del motore è rimasto intatto.
+
+## VERDETTO: APPROVATO
+
+Review #895-MV, secondo giro sullo stesso diff staged (`claude/mani-voce-conferma`). La riserva bassa R-894MV-1 è chiusa: nel gruppo il «sì» di un altro mittente ammesso non conferma più l'annullo.
+
+**Elementi del diff esaminati**
+- `modules/sviluppo/cassetta.py:634`. `Conferme.metti` salva la domanda come (numero, scadenza, mittente). Rischio esaminato: una domanda aperta da un mittente e confermata da un altro. Esito: ok.
+- `modules/sviluppo/cassetta.py:644`. `togli` toglie sempre la domanda e restituisce il numero solo se non è scaduta e se il mittente coincide. Rischio esaminato: il messaggio di un altro membro che lascia viva la domanda. Esito: ok, fail-closed. Anche quel messaggio consuma la domanda, che cade.
+- `modules/telegram/bot.py:943` e `modules/telegram/bot.py:990`. Il from.id passa al vocale (con `mittente=`) e al ramo scritto. Il ramo del vocale non fidato (`modules/telegram/bot.py:1110`) chiama `togli(canale)` senza mittente: la domanda cade comunque. Una domanda con mittente None su Telegram non può nascere, perché senza from.id `comandi_ok` è False. Esito: ok.
+- Sul Mac il mittente è None da entrambe le parti, e il canale «mac» non si raggiunge da Telegram. Esito: ok.
+- `modules/sviluppo/cassetta.py:619`. `_SI_RE` ora accetta anche «sí» con l'accento acuto. Esito: ok.
+- `tests/test_unit_cassetta.py:1262`. Gruppo con due ammessi: il «sì» del secondo non annulla e la domanda cade.
+
+**Controlli eseguiti**
+- `tests/test_unit_cassetta.py`: 145 passed.
+- 0 caratteri Cf nel diff.
+
+**Nota cosmetica**
+- Il test del gruppo controlla solo il caso negativo. Il caso positivo (stesso mittente) è coperto solo in chat privata.
+- I ritorni anticipati (/clear, /notte, pausa, ecc.) restano come cosmetica, documentata nel piano secondo quanto dichiarato. Non ho letto il piano.
+
+**Rischio escluso**
+- Non ho verificato il comportamento reale sul Mac e su Telegram (eco del TTS, durata del seguito, from.id nei gruppi veri): non si riproduce in questo ambiente.
+- Non ho rilanciato telegram_voce né voice_server: per i 219 passed mi fido di quanto dichiarato.
+
+**Memoria**
+- Ho aggiunto la riga #895-MV in /home/user/Gas/.claude/agents/memoria_revisore.md.
+- Commit `36bc6d48` («chore(revisore): memoria review #895 — APPROVATO»), verificato con `git log`.
+
 ## §5 DELTA TEST DEL MOTORE
 
 - `tests/test_unit_esiti.py`: 63 → 101 test (PR #411 e F3; verifica esterna #414 V-1: prima avevo scritto 103).
-- `tests/test_unit_cassetta.py`: nuovo, 71 (6fce9e43) → 80 (9f4650d6) → 95 (28947ffc) → 105 (0338ed09) → 121 (2863bf4c) → 125 (c247aba7) → 128 (005f87c6) → 132 (a9af5afa); cassetta + telegram_voce su 005f87c6: `202 passed`; `tests/test_unit_notte.py`: `238 passed`; voice_server + esiti + richieste su c247aba7: `375 passed`.
+- `tests/test_unit_cassetta.py`: nuovo, 71 (6fce9e43) → 80 (9f4650d6) → 95 (28947ffc) → 105 (0338ed09) → 121 (2863bf4c) → 125 (c247aba7) → 128 (005f87c6) → 132 (a9af5afa) → 147 (baf4b0a6); cassetta + telegram_voce su baf4b0a6: `219 passed`; cassetta + telegram_voce su 005f87c6: `202 passed`; `tests/test_unit_notte.py`: `238 passed`; voice_server + esiti + richieste su c247aba7: `375 passed`.
 - voice_server + telegram_voce + cassetta + esiti + richieste sul commit 28947ffc: `544 passed in 293.19s`.
 - `tests/test_unit_kernel.py` (script): `=== RIEPILOGO: 1210 PASS, 0 FAIL ===` su 28947ffc e su 005f87c6.
 - Su 2863bf4c (F4): voice_server + telegram_voce + cassetta + esiti + richieste `566 passed in 301.01s`; kernel `=== RIEPILOGO: 1210 PASS, 0 FAIL ===`.
 
 ## §6 STATO CI
+
+- 34430330 (#415): unit-suite, handoff-check success, verifica-bot neutral (APPROVATO CON RISERVE). c00eb3e8 e 5284e098 (merge di main e handoff): run della #415.
+- baf4b0a6 e il commit di fine-task (ramo nuovo): run non ancora disponibile alla scrittura.
 
 - Commit della PR #411 (fino a 5af3680e): sul head 5af3680e unit-suite, handoff-check e verifica-bot success.
 - Commit della PR #412 (fino a 179cde04): sul head 179cde04 unit-suite e handoff-check success, verifica-bot neutral (la PR tocca ci.yml).
@@ -253,6 +323,10 @@ Review #893-MV, secondo giro sul diff staged del ramo claude/mani-voce-f4 (PR #4
 - b0c87fed, 08356205, a9af5afa e il commit di fine-task: run non ancora disponibile alla scrittura dell'handoff (`gh run list` non è disponibile qui; si legge con `gh api`).
 
 ## §7 RISERVE APERTE
+
+- Cosmetiche #894/#895-MV: i turni che escono prima del controllo non fanno cadere la domanda di conferma; il test del gruppo prova solo il caso negativo; sul Mac un «sì» detto nella stanza entro 60 s conferma (rischio accettato, nel piano §6).
+- R-894MV-1 CHIUSA in baf4b0a6 (la conferma vale solo dallo stesso mittente).
+- Bot #415 su 34430330 (note basse, in F5): COMANDO solo dal login di Gas; «no N» senza domanda; «una volta sola» per domanda e non per PR; kernel.root None sul testo del Mac.
 
 - Bot #415 su 4991d780: V-1 (mittente non controllato, gravità media) CHIUSA in 005f87c6 (from.id ammesso, niente inoltri, vocali rifiutati di default); V-4 BASSA chiusa (domanda su disco subito). Aperte per scelta: V-2 BASSA («no 3» riceve la risposta fissa anche senza domanda: più sicuro del modello), V-3 BASSA (test che legge il sorgente; la guardia AST copre lo stesso punto).
 - Nota #891-MV: in una chat di gruppo ammessa anche lo user id dell'operatore deve stare in TELEGRAM_ALLOWED_IDS, altrimenti i suoi comandi vengono rifiutati (fail-closed).
