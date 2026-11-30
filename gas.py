@@ -1540,6 +1540,11 @@ def _percorso_vettori(root: Path) -> Path:
     return Path(env).resolve() if env else default_vectors_path(root)
 
 
+# R-873-1: il tag con cui un esito di firma entra nella storia (vedi GasKernel._tag_esito_firma)
+_RE_TAG_ESITO_FIRMA = re.compile(r"\[NOTIFICA DEL KERNEL — esito firma umana, ID: [^\]\n]+\]")
+_MAX_TAG_ESITO_RIEPILOGO = 50  # R-874-2: tetto ai tag di esito portati nel riepilogo
+
+
 class GasKernel:
     def __init__(self, root_dir: Optional[str] = None, carica_storia: bool = True):
         self.root: Path = Path(root_dir or os.getcwd()).resolve()
@@ -2021,18 +2026,32 @@ class GasKernel:
             lines: List[str] = [
                 f"{_RIEPILOGO_COMPRESSIONE_PREFIX} — {len(to_compress)} messaggi compressi] {marcatore}"
             ]
+            tag_esiti: List[str] = []  # R-873-1: i tag di esito firma vanno conservati INTERI
             for msg in to_compress:
                 role = msg.get("role", "?")
                 content = (msg.get("content") or "").strip()
                 tool_calls = msg.get("tool_calls") or []
+                if role == "user":  # R-874-1: solo le notifiche del kernel, non testo esterno letto
+                    for tg in _RE_TAG_ESITO_FIRMA.findall(content):
+                        if tg not in tag_esiti and self._tag_serve_nel_riepilogo(tg):
+                            tag_esiti.append(tg)
                 if tool_calls:
                     names = [
-                        (tc.get("function") or {}).get("name", "?")
+                        # R-876-1: il nome della chiamata lo sceglie il modello: stessa neutralizzazione
+                        ((tc.get("function") or {}).get("name", "?") or "?").replace(
+                            "NOTIFICA DEL KERNEL", "NOTIFICA (testo non del kernel)")
                         for tc in tool_calls
                     ]
                     lines.append(f"[{role}] chiamate tool: {', '.join(names)}")
                 elif content:
-                    lines.append(f"[{role}] {content[:300]}")
+                    # R-875-1: il testo che non è dell'utente (output di tool, risposte del modello)
+                    # non deve portare un tag di esito nel riepilogo: la dicitura si neutralizza
+                    testo = content if role == "user" else content.replace(
+                        "NOTIFICA DEL KERNEL", "NOTIFICA (testo non del kernel)")
+                    lines.append(f"[{role}] {testo[:300]}")
+            # R-874-2: tetto ai tag portati avanti (ognuno ~90 caratteri); oltre, le firme più
+            # vecchie restano coperte dal segno nel DB solo se c'è stato un clear dopo di loro
+            lines.extend(tag_esiti[-_MAX_TAG_ESITO_RIEPILOGO:])
             summary = "\n".join(lines)
             self.history = [
                 {"role": "user", "content": summary},
@@ -2444,6 +2463,14 @@ class GasKernel:
         self.history = []
         self._pin_non_fidato_visto = False
         if self.db_path.exists(): self.db_path.unlink()
+        # coda notte voce 9: il `clear` VOLUTO lascia una traccia nel DB, che distingue una
+        # cronologia azzerata dall'operatore da una cronologia persa o ripristinata
+        registra = getattr(self.memory, "registra_azzeramento_storia", None)
+        if callable(registra):
+            try:
+                registra()
+            except Exception as e:  # §9
+                logging.warning("[FIRMA] traccia del clear non scritta: %s", type(e).__name__)
 
     # Cap sull'output dei tool, in caratteri. Senza questo limite un singolo
     # read_file su un file grosso inietta decine di KB nella storia, che
@@ -3969,17 +3996,52 @@ class GasKernel:
         return f"[NOTIFICA DEL KERNEL — esito firma umana, ID: {approval_id}]"
 
     def _esito_firma_in_storia(self, approval_id: str) -> bool:
-        """Coda notte voce 6 (V-1 bot #241, R-445-3): prima il segno nel DB, che
-        resta dopo `clear` e dopo un riavvio; poi la cronologia, che copre le firme
-        chiuse prima del segno e un segno non scritto (DB degradato, salvataggio
-        rimandato). Il segno da solo basta: una cronologia svuotata non fa
-        riscrivere un esito già notificato."""
-        leggi = getattr(self.memory, "esito_in_storia", None)
-        if callable(leggi) and leggi(approval_id):
-            return True
+        """L'esito della firma è già in storia? Regola (coda notte voci 6 e 9):
+        - il blocco è nella cronologia attuale → sì;
+        - il segno nel DB c'è E dopo di lui c'è stato un `clear` VOLUTO → sì: la cronologia è
+          stata azzerata apposta e l'esito è già stato notificato (anche con un backup più
+          vecchio: vince il clear);
+        - il segno c'è MA senza blocco e senza un clear dopo → NO: cronologia persa o
+          ripristinata. Il recupero riscrive l'esito dal DB, senza mai rieseguire l'azione
+          (prima il segno da solo bastava, e il bot rispondeva «Nessuna modifica»).
+        """
         tag = self._tag_esito_firma(approval_id)
-        return any(m.get("role") == "user" and tag in (m.get("content") or "")
-                   for m in self.history)
+        if any(m.get("role") == "user" and tag in (m.get("content") or "")
+               for m in self.history):
+            return True
+        leggi = getattr(self.memory, "esito_in_storia", None)
+        if not (callable(leggi) and leggi(approval_id)):
+            return False
+        return self._segno_dopo_clear(approval_id)
+
+    def _tag_serve_nel_riepilogo(self, tag: str) -> bool:
+        """R-874-2: un tag serve nel riepilogo solo se nessun `clear` voluto copre già la sua
+        firma (segno più vecchio dell'ultimo clear = coperta). Senza memoria: serve."""
+        mem = self.memory
+        if mem is None:
+            return True
+        approval_id = tag.rsplit("ID: ", 1)[-1].rstrip("]").strip()
+        try:
+            ts_segno = mem.ts_esito_in_storia(approval_id)
+            ts_clear = mem.ultimo_azzeramento_storia()
+        except Exception:  # §9: nel dubbio il tag resta
+            return True
+        return not (ts_segno is not None and ts_clear is not None and ts_clear >= ts_segno)
+
+    def _segno_dopo_clear(self, approval_id: str) -> bool:
+        """True se il segno dell'esito è più vecchio dell'ultimo `clear` voluto. Ogni lettura
+        che fallisce conta come «nessun clear»: nel dubbio si riscrive dal DB, mai si riesegue."""
+        mem = self.memory
+        if mem is None:
+            return False
+        try:
+            ts_segno = mem.ts_esito_in_storia(approval_id)
+            ts_clear = mem.ultimo_azzeramento_storia()
+        except Exception as e:  # §9
+            logging.warning("[FIRMA] segno o clear non letti (%s): trattato come cronologia persa",
+                            type(e).__name__)
+            return False
+        return ts_segno is not None and ts_clear is not None and ts_clear >= ts_segno
 
     def _segna_esito_in_storia(self, approval_id: str) -> None:
         segna = getattr(self.memory, "segna_esito_in_storia", None)

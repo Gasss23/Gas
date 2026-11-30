@@ -305,6 +305,28 @@ _SCHEMA: Tuple[str, ...] = (
         SELECT RAISE(ABORT, 'approval_esiti_in_storia: DELETE vietato (audit)');
     END
     """,
+    # Coda notte voce 9: ogni `clear` VOLUTO della cronologia lascia qui una riga (ts). Serve a
+    # distinguere «cronologia azzerata dall'operatore» da «cronologia persa o ripristinata».
+    """
+    CREATE TABLE IF NOT EXISTS storia_azzerata (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        ts REAL NOT NULL
+    )
+    """,
+    """
+    CREATE TRIGGER IF NOT EXISTS storia_azzerata_no_update
+    BEFORE UPDATE ON storia_azzerata
+    BEGIN
+        SELECT RAISE(ABORT, 'storia_azzerata: solo inserimenti');
+    END
+    """,
+    """
+    CREATE TRIGGER IF NOT EXISTS storia_azzerata_no_delete
+    BEFORE DELETE ON storia_azzerata
+    BEGIN
+        SELECT RAISE(ABORT, 'storia_azzerata: DELETE vietato (audit)');
+    END
+    """,
 )
 
 
@@ -2022,6 +2044,48 @@ class MemoryStore:
             return row is not None
         except (sqlite3.Error, OSError) as e:
             log.warning("esito_in_storia fallita (%s): %s", self.db_path, e)
+            return None
+
+    def ts_esito_in_storia(self, approval_id: str) -> Optional[float]:
+        """Quando è stato messo il segno dell'esito (ts), None se non c'è o non si legge."""
+        if not self.available or not _uuid_valido(approval_id):
+            return None
+        try:
+            with self._connect() as con:
+                row = con.execute(
+                    "SELECT ts FROM approval_esiti_in_storia WHERE approval_id = ?",
+                    (approval_id,)).fetchone()
+            return float(row[0]) if row is not None else None
+        except (sqlite3.Error, OSError, TypeError, ValueError) as e:
+            log.warning("ts_esito_in_storia fallita (%s): %s", self.db_path, e)
+            return None
+
+    def registra_azzeramento_storia(self) -> bool:
+        """Un `clear` voluto della cronologia: una riga, mai cancellata. True se scritta."""
+        if not self.available:
+            return False
+        try:
+            with self._connect() as con:
+                con.execute("INSERT INTO storia_azzerata (ts) VALUES (?)", (time.time(),))
+                con.commit()
+                return True
+        except (sqlite3.Error, OSError) as e:
+            log.warning("registra_azzeramento_storia fallita (%s): %s", self.db_path, e)
+            return False
+
+    def ultimo_azzeramento_storia(self) -> Optional[float]:
+        """Il ts dell'ultimo `clear` voluto; None se non ce n'è stato o non si legge."""
+        if not self.available:
+            return None
+        try:
+            with self._connect() as con:
+                # per id, non per ts: un orologio andato avanti e poi corretto non deve coprire
+                # i clear successivi (R-873-2)
+                row = con.execute(
+                    "SELECT ts FROM storia_azzerata ORDER BY id DESC LIMIT 1").fetchone()
+            return float(row[0]) if row and row[0] is not None else None
+        except (sqlite3.Error, OSError, TypeError, ValueError) as e:
+            log.warning("ultimo_azzeramento_storia fallita (%s): %s", self.db_path, e)
             return None
 
     def get_pending_approvals(self) -> List[Dict[str, Any]]:

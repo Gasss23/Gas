@@ -3052,7 +3052,15 @@ _FINTI_TS = {
                   'if [ "$1 $2" = "serve status" ]; then cat "$REGISTRO.serve" 2>/dev/null || echo null; exit 0; fi\n'
                   'if [ "$1" = serve ]; then\n'
                   '  for a in "$@"; do u="$a"; done\n'
-                  '  if [ "$u" = off ]; then echo null > "$REGISTRO.serve"; exit 0; fi\n'
+                  '  if [ "$u" = off ]; then\n'
+                  '    /usr/bin/python3 -c \'import json,sys\n'
+                  'p=sys.argv[1]\n'
+                  'try:\n    c=json.load(open(p)) or {}\nexcept Exception:\n    c={}\n'
+                  'for k in ("Web","AllowFunnel"):\n'
+                  '    if isinstance(c.get(k),dict): c[k]={a:b for a,b in c[k].items() if not a.endswith(":443")}\n'
+                  'json.dump(c if any(c.values()) else None, open(p,"w"))\' "$REGISTRO.serve"\n'
+                  '    exit 0\n'
+                  '  fi\n'
                   '  [ "${TS_SERVE_KO:-no}" = si ] && { echo "Serve is not enabled on your tailnet." >&2; exit 1; }\n'
                   '  [ "${TS_SERVE_NULLA:-no}" = si ] && { echo "To enable, visit: https://login.tailscale.com/f/serve"; exit 0; }\n'
                   '  n="${TS_NOME:-mac-di-gas.tail1234.ts.net.}"; n="${n%.}"\n'
@@ -3189,20 +3197,32 @@ def test_telefono_spegni_anche_con_tailscale_spento(tmp_path: Path) -> None:
                                                     f"export GAS_CRM_NOME_TAILSCALE={NOME_TS}\n")
     r, registro = _telefono(gas, finti, casa, tmp_path, "spegni", TS_STATO="Stopped")
     assert r.returncode == 2 and "SOLO IN PARTE" in r.stderr, r.stdout + r.stderr
-    assert "rilancia: bash scripts/crm/telefono.sh spegni" in r.stderr
+    assert "rilancia bash scripts/crm/telefono.sh spegni" in r.stderr
     assert (gas / ".env").read_text() == "GAS_CRM_TOKEN=segreto-di-prova-lungo\n"
     assert "launchctl kickstart" in registro and "serve --yes --https=443 off" not in registro
 
 
 def test_telefono_spegni_toglie_anche_se_c_e_un_funnel(tmp_path: Path) -> None:
-    """R-860-2 (b): con «nostro pubblico» il collegamento si toglie e si avvisa del funnel."""
+    """R-860-2 (b) + #862: con «nostro pubblico» il collegamento si toglie; `off` toglie anche il
+    funnel sulla 443, quindi dopo si rilegge e NON c'è il falso allarme: uscita 0."""
     gas, finti, casa = _gas_ts_finto(tmp_path)
     (tmp_path / "registro.txt.serve").write_text(json.dumps({
         "Web": {f"{NOME_TS}:443": {"Handlers": {"/": {"Proxy": "http://127.0.0.1:8770"}}}},
         "AllowFunnel": {f"{NOME_TS}:443": True}}))
     r, registro = _telefono(gas, finti, casa, tmp_path, "spegni")
-    assert r.returncode == 2 and "serve --yes --https=443 off" in registro
-    assert "funnel PUBBLICO" in r.stderr
+    assert r.returncode == 0 and "serve --yes --https=443 off" in registro, r.stdout + r.stderr
+    assert "funnel PUBBLICO" not in r.stderr
+
+
+def test_telefono_spegni_con_funnel_rimasto_su_un_altra_porta(tmp_path: Path) -> None:
+    """Un funnel acceso su un'altra porta del nome Mac NON lo toglie `off` sulla 443: resta
+    pubblico, e lo si dice con uscita 2."""
+    gas, finti, casa = _gas_ts_finto(tmp_path)
+    (tmp_path / "registro.txt.serve").write_text(json.dumps({
+        "Web": {f"{NOME_TS}:443": {"Handlers": {"/": {"Proxy": "http://127.0.0.1:8770"}}}},
+        "AllowFunnel": {f"{NOME_TS}:8443": True}}))
+    r, registro = _telefono(gas, finti, casa, tmp_path, "spegni")
+    assert r.returncode == 2 and "funnel PUBBLICO" in r.stderr, r.stdout + r.stderr
 
 
 def test_telefono_spegni_senza_env_non_lo_crea(tmp_path: Path) -> None:
@@ -3278,9 +3298,9 @@ def test_telefono_spegni_off_fallito_non_dice_ok(tmp_path: Path) -> None:
     gas, finti, casa = _gas_ts_finto(tmp_path)
     r, _ = _telefono(gas, finti, casa, tmp_path)
     assert r.returncode == 0
-    (finti / "tailscale").write_text((finti / "tailscale").read_text().replace(
-        'if [ "$u" = off ]; then echo null > "$REGISTRO.serve"; exit 0; fi',
-        'if [ "$u" = off ]; then exit 1; fi'))
+    riga_shebang, resto = (finti / "tailscale").read_text().split("\n", 1)
+    (finti / "tailscale").write_text(
+        riga_shebang + '\n[ "$1" = serve ] && [ "$4" = off ] && { echo "off fallito" >&2; exit 1; }\n' + resto)
     r, _ = _telefono(gas, finti, casa, tmp_path, "spegni")
     assert r.returncode == 2 and "OK:" not in r.stdout and "non riesco a togliere" in r.stderr
 
@@ -3639,4 +3659,173 @@ def test_guardiano_ricontrolla_la_scheda_ogni_giorno(tmp_path: Path, monkeypatch
         stato.stop.set()
         g.join(timeout=10)
     assert conto["chiamate"] >= 3
+
+
+
+# ------------------------------------------- scheda: rinforzi della notte (review #410 e #864–#866)
+
+
+def test_scheda_aspetta_il_blocco_di_un_altro_processo(tmp_path: Path, ambiente_scheda: Path) -> None:
+    """V-2 bot #410: il lock fra processi. Un altro scrittore (la riga di comando o il server
+    in un altro processo) tiene il flock: la scheda aspetta, poi scrive."""
+    import fcntl
+    from modules.crm import scheda
+    st = CRMStore(tmp_path / "crm.db")
+    st.aggiungi_cliente("Mario Rossi")
+    altro = os.open(str(tmp_path / scheda.LOCK_FILE), os.O_RDWR | os.O_CREAT, 0o600)
+    fcntl.flock(altro, fcntl.LOCK_EX)  # un secondo file aperto: il flock lo vede come un altro scrittore
+    risultato: List[Tuple[str, Optional[Path]]] = []
+    filo = threading.Thread(target=lambda: risultato.append(scheda.aggiorna(st)), daemon=True)
+    try:
+        filo.start()
+        filo.join(0.5)
+        assert filo.is_alive() and risultato == []  # aspetta
+    finally:
+        fcntl.flock(altro, fcntl.LOCK_UN)
+        os.close(altro)
+    filo.join(15)
+    assert risultato and risultato[0][0] == "aggiornata"
+
+
+def test_scheda_a_capo_con_la_larghezza_vera(tmp_path: Path) -> None:
+    """V-3 bot #410: il a capo conta la larghezza dei glifi, non i caratteri. Una riga di W
+    (le più larghe) si spezza prima di una riga di i (le più strette)."""
+    from modules.crm import scheda
+    ws = scheda._a_capo("W" * 200, 9, False)
+    ii = scheda._a_capo("i" * 200, 9, False)
+    assert len(ws) > len(ii)  # la stessa lunghezza in caratteri occupa più spazio con le W
+    for riga in ws + ii:
+        assert scheda._larghezza_pt(riga, 9, False) <= scheda._LARGHEZZA_UTILE_PT + 0.01
+    for riga in scheda._a_capo("Titolo " * 40, 13, True):
+        assert scheda._larghezza_pt(riga, 13, True) <= scheda._LARGHEZZA_UTILE_PT + 0.01
+    assert scheda._a_capo("", 9, False) == [""]
+
+
+def test_scheda_password_uguale_a_quella_delle_copie_dall_ambiente(tmp_path: Path, ambiente_scheda: Path,
+                                                                   monkeypatch: pytest.MonkeyPatch) -> None:
+    """R-866-1: la password delle copie si legge anche dall'ambiente all'avvio. Se la scheda
+    prende la stessa password, si rifiuta, anche se nel .env c'è un'altra password."""
+    from modules.crm import scheda
+    monkeypatch.delenv("GAS_NO_DOTENV", raising=False)
+    monkeypatch.setattr(scheda, "_RADICE", tmp_path)
+    (tmp_path / ".env").write_text("GAS_CRM_BACKUP_PASSWORD=altra-password-del-file-1\n"
+                                   "GAS_CRM_SCHEDA_PASSWORD=una-frase-lunga-della-scheda\n")
+    monkeypatch.setenv("GAS_CRM_BACKUP_PASSWORD", "una-frase-lunga-della-scheda")  # all'avvio
+    st = CRMStore(tmp_path / "crm.db")
+    st.aggiungi_cliente("Mario Rossi")
+    esito, dest = scheda.aggiorna(st)
+    assert esito.startswith("spenta") and "uguale" in esito and dest is None
+
+
+def test_scheda_gas_no_dotenv_spegne_la_lettura_del_file(tmp_path: Path, ambiente_scheda: Path,
+                                                         monkeypatch: pytest.MonkeyPatch) -> None:
+    """R-866-2 (H): con GAS_NO_DOTENV il .env non si legge: vale l'ambiente, anche se il file
+    dice un'altra cosa (la barriera dei test)."""
+    from modules.crm import scheda
+    monkeypatch.setattr(scheda, "_RADICE", tmp_path)
+    (tmp_path / ".env").write_text("GAS_CRM_SCHEDA_PASSWORD=password-dal-file-del-mac-1\n")
+    monkeypatch.setenv("GAS_NO_DOTENV", "1")
+    monkeypatch.setenv("GAS_CRM_SCHEDA_PASSWORD", "password-dall-ambiente-di-prova")
+    assert scheda.password() == "password-dall-ambiente-di-prova"
+
+
+def test_scheda_radice_e_la_cartella_di_gas(tmp_path: Path) -> None:
+    """R-866-2 (I): la radice per il .env è la cartella di Gas (quella di __main__.ROOT), non
+    una sottocartella: sbagliarla rileggerebbe un .env inesistente senza un test rosso."""
+    from modules.crm import __main__ as cli
+    from modules.crm import scheda
+    assert scheda._RADICE == cli.ROOT
+
+
+def test_togli_scheda_vecchia_senza_file_non_avvisa(tmp_path: Path, ambiente_scheda: Path,
+                                                    monkeypatch: pytest.MonkeyPatch,
+                                                    caplog: pytest.LogCaptureFixture) -> None:
+    """Cosmetica bot #410: l'avviso «tolta» solo se c'era davvero una scheda da togliere."""
+    from modules.crm import scheda
+    with caplog.at_level("WARNING"):
+        scheda._togli_scheda_vecchia()
+    assert "tolta" not in caplog.text
+    (ambiente_scheda / scheda.NOME_FILE).write_bytes(b"cifrato")
+    with caplog.at_level("WARNING"):
+        scheda._togli_scheda_vecchia()
+    assert "tolta" in caplog.text and not (ambiente_scheda / scheda.NOME_FILE).exists()
+
+
+def test_scheda_riprova_non_scavalca_un_cambio_gia_in_attesa(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    """R-866-2 (K): una riprova armata più tardi non deve rimandare un cambio dei dati già
+    in attesa. Il prossimo giro è sempre il più vicino dei due."""
+    from modules.crm import server
+    st = CRMStore(tmp_path / "crm.db")
+    stato = server.Stato(st, TOKEN, regole=REGOLE)
+    prossimo = server._prossima_scheda(None, 100.0, 120.0)
+    assert prossimo == 220.0
+    assert server._prossima_scheda(prossimo, 100.0, 3600.0) == 220.0  # la riprova non sposta indietro
+    assert server._prossima_scheda(prossimo, 100.0, 60.0) == 160.0  # una riprova più vicina vince
+    assert stato.esito_scheda == ""
+
+
+def test_telefono_spegni_configurazione_illeggibile_e_parziale(tmp_path: Path) -> None:
+    """R-862-1: il ramo «errore» dello spegni (configurazione di Tailscale illeggibile) dice
+    che non è spento del tutto e esce 2; il finto legge il JSON con un avviso davanti."""
+    gas, finti, casa = _gas_ts_finto(tmp_path)
+    (tmp_path / "registro.txt.serve").write_text("Warning: client version differs\n{}")
+    r, _ = _telefono(gas, finti, casa, tmp_path, "spegni")
+    assert r.returncode == 2 and "non riesco a leggere la configurazione" in r.stderr, r.stdout + r.stderr
+    assert "OK: accesso" not in r.stdout
+    assert "GAS_CRM_NOME_TAILSCALE" not in (gas / ".env").read_text()  # il .env si pulisce comunque
+
+
+def test_guardiano_ogni_cambio_rimanda_dall_ultimo(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    """R-868-1: la scheda si rifà 2 minuti dopo l'ULTIMO cambio (debounce), non dal primo.
+    Durante una raffica di cambi (uno ogni mezzo secondo) non deve partire nessun rifacimento."""
+    from modules.crm import scheda
+    db = tmp_path / "crm.db"
+    st = CRMStore(db)
+    conto = {"chiamate": 0, "durante_raffica": 0}
+    raffica = {"attiva": True}
+
+    def finta(_st: CRMStore, forza: bool = False) -> Tuple[str, Optional[Path]]:
+        conto["chiamate"] += 1
+        if raffica["attiva"]:
+            conto["durante_raffica"] += 1
+        return ("aggiornata", None)
+    monkeypatch.setattr(scheda, "aggiorna", finta)
+    monkeypatch.setattr(server, "SCHEDA_PRIMA_S", 60.0)  # niente giro di partenza
+    monkeypatch.setattr(server, "SCHEDA_ATTESA_S", 2.0)
+    monkeypatch.setattr(server, "BACKUP_OGNI_S", 3600.0)
+    monkeypatch.setattr(server, "_copia_giornaliera", lambda _s: None)
+    stato = server.Stato(st, TOKEN, regole=REGOLE, scan_minuti=60)
+    stato.ultimo_backup = time.monotonic()  # niente copia all'avvio, che farebbe un giro spurio
+    g = threading.Thread(target=server._guardiano, args=(stato,), daemon=True)
+    g.start()
+    try:
+        time.sleep(1.2)  # il guardiano è partito
+        fine = time.monotonic() + 5.0
+        n = 0
+        while time.monotonic() < fine:
+            n += 1
+            CRMStore(db).aggiungi_cliente(f"Cliente raffica {n}")  # un cambio ogni mezzo secondo
+            time.sleep(0.5)
+        raffica["attiva"] = False
+        limite = time.monotonic() + 12
+        while conto["chiamate"] == 0 and time.monotonic() < limite:
+            time.sleep(0.1)
+    finally:
+        stato.stop.set()
+        g.join(timeout=10)
+    assert conto["durante_raffica"] == 0, conto
+    assert conto["chiamate"] >= 1, conto
+
+
+def test_telefono_spegni_rilettura_illeggibile_dopo_off_e_parziale(tmp_path: Path) -> None:
+    """R-873-3: dopo `serve off` riuscito, se la configurazione non si rilegge, non si dice «spento»."""
+    gas, finti, casa = _gas_ts_finto(tmp_path)
+    (tmp_path / "registro.txt.serve").write_text(json.dumps({  # configurazione «nostra» di partenza
+        "Web": {f"{NOME_TS}:443": {"Handlers": {"/": {"Proxy": "http://127.0.0.1:8770"}}}}}))
+    riga_shebang, resto = (finti / "tailscale").read_text().split("\n", 1)
+    (finti / "tailscale").write_text(
+        riga_shebang + '\n[ "$1" = serve ] && [ "$4" = off ] && { echo "Warning" > "$REGISTRO.serve"; exit 0; }\n' + resto)
+    r, _ = _telefono(gas, finti, casa, tmp_path, "spegni")
+    assert r.returncode == 2 and "non riesco a rileggere" in r.stderr, r.stdout + r.stderr
+    assert "OK: accesso" not in r.stdout
 
