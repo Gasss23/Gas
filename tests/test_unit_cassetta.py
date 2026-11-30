@@ -1357,8 +1357,10 @@ def test_mergia_senza_domanda_suggerisce_di_riscrivere(env):
     assert "riscrivilo con altre parole" in out and h.scritti == []
 
 
-def test_tetto_delle_domande_oltre_il_massimo_vivo_r899mv_1():
-    assert c.DOMANDE_MAX >= 100 * c.DOMANDA_GIORNI
+def test_tetto_delle_domande_oltre_il_massimo_vivo_r899mv_1(monkeypatch):
+    # cosmetica #900-MV: il tetto giornaliero si legge dalla funzione vera, al massimo ammesso
+    monkeypatch.setenv("GAS_RICHIESTE_ESITI_GIORNO", "100000")
+    assert c.DOMANDE_MAX >= c._tetto_giorno() * c.DOMANDA_GIORNI
 
 
 def test_potatura_non_tocca_le_domande_vive_bot418_v1(monkeypatch):

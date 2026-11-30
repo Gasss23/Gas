@@ -33,6 +33,7 @@ di scrivere COMANDO.
 from __future__ import annotations
 
 import json
+import logging
 import os
 import re
 import subprocess
@@ -42,6 +43,8 @@ from typing import Any, Callable, Dict, List, Optional, Tuple
 from zoneinfo import ZoneInfo
 
 from modules.sviluppo import esiti
+
+log = logging.getLogger(__name__)
 
 ROMA = ZoneInfo("Europe/Rome")
 ORA_INIZIO, ORA_FINE = 8, 22        # si lavora dalle 8:00 alle 21:59, ora di Roma
@@ -190,14 +193,15 @@ def prese_bloccate(issues: Any, commenti_per_issue: Dict[int, Any], login_gas: s
                 continue
             # ve #419 V-4: conta il PRESA scritto per PRIMO (quello che va avanti, prompt 2b): un
             # secondo PRESA non sposta in avanti l'avviso se la prima sessione muore
-            ultima = prese[0]
-            dopo = ordinati[ordinati.index(ultima) + 1:]
+            prima_presa = prese[0]
+            dopo = ordinati[ordinati.index(prima_presa) + 1:]
             if any(_login(c) == login_esecutore.lower()  # solo un ESITO dell'esecutore sblocca
                    and esiti.leggi_esito(c.get("body")) is not None for c in dopo):
                 continue
-            if adesso - _data(ultima["created_at"]) >= timedelta(hours=PRESA_ORE):
+            if adesso - _data(prima_presa["created_at"]) >= timedelta(hours=PRESA_ORE):
                 bloccate.append(i["number"])
-        except Exception:  # §9
+        except Exception as e:  # §9: la issue si salta, ma resta traccia (cosmetica #905-MV)
+            log.warning("esecutore: issue saltata nel controllo delle bloccate (%s)", type(e).__name__)
             continue
     return bloccate
 
