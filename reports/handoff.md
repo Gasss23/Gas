@@ -80,7 +80,7 @@ Diff della PR contro `origin/main` (`git diff --stat origin/main HEAD`), con la 
  reports/coda_notte.md              |   3 +-
  reports/crm/guida.md               |   6 +-
  reports/diff_sessione.md           |  25 +-
- reports/handoff.md                 | 850 +++++++++++++++++--------------------
+ reports/handoff.md                 | 860 +++++++++++++++++--------------------
  reports/report_notte.md            |  89 +++-
  reports/stato_progetto.md          |   1 +
  reports/ultimo_report.md           |  54 ++-
@@ -89,7 +89,7 @@ Diff della PR contro `origin/main` (`git diff --stat origin/main HEAD`), con la 
  scripts/crm/telefono.sh            |  18 +-
  tests/test_unit_crm.py             | 205 ++++++++-
  tests/test_unit_kernel.py          | 124 ++++++
- 18 files changed, 1199 insertions(+), 611 deletions(-)
+ 18 files changed, 1209 insertions(+), 611 deletions(-)
 ```
 
 Diff della sessione prima del merge di main (base `17cba359`, commit `80f38c9c`):
@@ -112,6 +112,7 @@ Diff della sessione prima del merge di main (base `17cba359`, commit `80f38c9c`)
 ## §3 GIT LOG --ONELINE (sessione)
 
 ```
+1207b3ef docs(fine-task): handoff — §2 dal diff del worktree (una riga per il dossier, totali reali), §4quater verifica bot su dc7ac79f, V-2 test in riserva
 dc7ac79f docs(fine-task): handoff — §3 solo origin/main..HEAD, §4ter verifica esterna (V-1/V-3 corretti, V-2 riserva), §6 aggiornato
 2a64e18b docs(fine-task): handoff — §2 include reports/bacheca.md (fix handoff-check su PR #423), verdetti invariati
 7e54e850 docs(bacheca): PR #423 riscrive i report condivisi; riserve in stato_progetto
@@ -459,12 +460,18 @@ Finding:
   testa al blocco. Alla prima compressione il tag entra comunque intero: effetto sicuro (se ne conservano
   più di quanti servirebbero), ma i test non coprono la posizione reale. Riserva dichiarata, non corretta:
   correggerla tocca i test del perimetro di review.
+- Sul commit `1207b3ef` (APPROVATO CON RISERVE, check `verifica-bot` neutral, nessun finding ALTA/MEDIA):
+  V-1 (BASSA): i riepiloghi di compressione scritti PRIMA di questa PR non neutralizzano il tag di esito; un
+  output di tool con il tag, dentro un riepilogo vecchio, può spegnere la notifica. Preesistente, mai
+  riesecuzione. Riserva dichiarata, vedi §7.
+- V-3 (BASSA, kernel): il conteggio PASS della CI (1226) non coincideva con il mio locale (1224). Corretto in §5.
 
 
 ## §5 DELTA TEST DEL MOTORE
 
 - Kernel (`tests/test_unit_kernel.py`): prima del merge 1222 PASS / 0 FAIL; dopo il merge di `origin/main`
-  1224 PASS / 0 FAIL (uscita 0). Nuovi test della sessione: T78v–T78x, T78y, T78z, T78ab–T78ae.
+  1226 PASS / 0 FAIL nel job CI su `d403e5fc` (uscita verde). Nel mio test locale sullo stesso codice: 1224; la
+  differenza di 2 non è spiegata, fa fede la CI. Nuovi test della sessione: T78v–T78x, T78y, T78z, T78ab–T78ae.
 - Pytest sul set del CI (CRM, hook, voce, web, handoff, gate, gasmerge, notte, verifica-bot, dotenv,
   richieste, esiti, avvisa_operatore, cassetta): **4340 passed, 2 skipped**, uscita 0, dopo il merge.
 - Prima del merge, da questa sessione: CRM 222 passed, suite gate degli hook 128 passed, handoff 44 passed.
@@ -474,7 +481,7 @@ Finding:
 Stato al momento della scrittura, sul commit `2a64e18b`: `handoff-check` verde; `unit-suite` in corso;
 check `verifica-bot` in corso (la verifica precedente su `7e54e850` è stata annullata perché la testa è cambiata).
 Lo stato vivo è sulla pagina della PR, che è la fonte da controllare prima del merge.
-Replica locale sullo stato del merge (stesso elenco di `.github/workflows/ci.yml`): kernel 1224 PASS / 0 FAIL,
+Stato del merge, dal job CI (stesso elenco di `.github/workflows/ci.yml`): kernel 1226 PASS / 0 FAIL (1224 nel mio test locale),
 pytest CI-set 4340 passed / 2 skipped, entrambe con uscita 0.
 
 ## §7 RISERVE APERTE
@@ -491,6 +498,9 @@ pytest CI-set 4340 passed / 2 skipped, entrambe con uscita 0.
 - **V-2 verifica esterna (BASSA).** Migrazione: i `clear` fatti prima di questo codice non hanno una riga in
   `storia_azzerata`; una firma già notificata il cui blocco è stato azzerato prima dell'aggiornamento può
   avere un esito riscritto come «interruzione» (mai riesecuzione). Vedi decisione 10 in §0.
+- **V-1 bot su 1207b3ef (BASSA, preesistente).** I riepiloghi di compressione scritti prima di questa PR non
+  neutralizzano il tag di esito: un output di tool con il tag, dentro un riepilogo vecchio, può spegnere la
+  notifica dell'esito. Mai riesecuzione. Riserva.
 - **V-2 bot su dc7ac79f (BASSA).** I test T78ab e T78ac mettono il tag di esito in una posizione che il kernel
   non usa; il comportamento è sicuro, ma i test non coprono il caso reale. Vedi §4quater.
 - **R-864-7**: esito della scheda non visibile in dashboard.

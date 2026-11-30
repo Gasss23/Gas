@@ -43,7 +43,7 @@ Lavoro fatto in autonomia, tutto su un solo ramo (`claude/nifty-galileo-3k7kbm`)
 
 ## Merge di main
 
-`origin/main` era avanti di 34 commit (PR da #409 a #414, mani alla voce). Ho fatto il merge nel ramo (`af5e76a2`): un solo conflitto, nel file di memoria, risolto tenendo entrambi i lati. La review del merge (#888-MERGE) è APPROVATO. Dopo il merge: kernel 1224 PASS / 0 FAIL, pytest sul set del CI 4340 passed / 2 skipped.
+`origin/main` era avanti di 34 commit (PR da #409 a #414, mani alla voce). Ho fatto il merge nel ramo (`af5e76a2`): un solo conflitto, nel file di memoria, risolto tenendo entrambi i lati. La review del merge (#888-MERGE) è APPROVATO. Dopo il merge: kernel 1226 PASS / 0 FAIL nella CI (1224 nel mio test locale), pytest sul set del CI 4340 passed / 2 skipped.
 
 ## Riserve NON fatte stanotte (e perché)
 

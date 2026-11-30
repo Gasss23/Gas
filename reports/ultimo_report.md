@@ -16,7 +16,7 @@ Il dettaglio per il mattino è in `reports/report_notte.md`; i verdetti integral
 
 ## Test sullo stato finale (dopo il merge)
 
-- Kernel: **1224 PASS / 0 FAIL**, uscita 0.
+- Kernel: **1226 PASS / 0 FAIL** nel job CI su `d403e5fc` (uscita verde). Nel mio test locale sullo stesso codice: 1224; la differenza di 2 non è spiegata, fa fede la CI.
 - Pytest sul set del CI (CRM, hook, voce, web, handoff, gate, esiti, cassetta e altri): **4340 passed / 2 skipped**, uscita 0.
 
 ## Review
