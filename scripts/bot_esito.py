@@ -74,6 +74,20 @@ MACCHINA_BOT = (
     "tests/test_unit_gate.py",
     "tests/test_unit_hooks.py",
     "tests/test_unit_handoff_check.py",
+    # V-1 verifica esterna #419 (via M1, 29 nov): la macchina che MERGIA le richieste di
+    # sviluppo (F5, PR #417/#419; la regola vale anche prima che i file arrivino su main).
+    # Un'approvazione sbagliata qui darebbe all'esecutore merge senza il sì dell'operatore.
+    # Review #909-MB: conta TUTTO il codice che gira nel processo che decide il merge
+    # (`python -m modules.sviluppo.esecutore merge` carica anche modules/__init__.py e
+    # tutto modules/sviluppo/, via __init__ e richieste.py): un test lo controlla.
+    ".claude/esecutore_richieste.md",  # prompt fisso dell'esecutore: esegue i merge
+    "modules/__init__.py",
+    "modules/sviluppo/",               # esecutore (decidi_merge), esiti (COMANDO MERGIA/NO),
+    #                                    cassetta (rispondi_merge), richieste, __init__
+    "tests/test_unit_esecutore.py",
+    "tests/test_unit_esiti.py",
+    "tests/test_unit_cassetta.py",
+    "tests/test_unit_richieste.py",
 )
 # G-4 verifica chat #130: senza verifica LLM passano SOLO i log di sessione (lista
 # BIANCA). Stato, roadmap, raccomandazioni, setup e design contengono criteri e
