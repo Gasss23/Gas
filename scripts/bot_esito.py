@@ -189,10 +189,11 @@ _GRAVITA_NEGATA = re.compile(
 # al massimo 80 caratteri) è codice citato: non assegna una gravità, né in maiuscolo né a
 # parole. NON si esenta: un tratto con dentro un id di finding (`V-2 — grave`), un
 # tratto oltre gli 80 caratteri e ogni tratto dopo un altro id scritto fuori dal codice
-# («… V-2 — `MEDIA`» o «`V-2` — `ALTA`»: è un secondo finding sulla riga, R-888-1/R-890-2)
-# e nessun tratto se il corpo ha due o più backtick di fila («``», R-891-1). I backtick
-# singoli si accoppiano uno dopo l'altro: un tratto non esentato resta intero e non
-# sposta le coppie dopo (R-890-1). Il campo strutturato resta la fonte forte, le «…»
+# («… V-2 — `MEDIA`» o «`V-2` — `ALTA`»: dopo il primo id di finding, dentro o fuori dal
+# codice, può cominciare un secondo finding sulla riga, R-888-1/R-890-2) e nessun tratto se
+# il corpo ha backtick che il Markdown accoppierebbe diversamente (`_BACKTICK_DUBBIO`). I
+# backtick singoli si accoppiano uno dopo l'altro: un tratto non esentato resta intero e
+# non sposta le coppie dopo (R-890-1). Il campo strutturato resta la fonte forte, le «…»
 # brevi restano esenti come prima (#342) e le virgolette dritte e alte NON si esentano
 # (scelta dell'operatore sulla #342).
 # Un solo quantificatore davanti all'id: due di fila con classi sovrapposte sarebbero
@@ -204,6 +205,11 @@ _ETICHETTA_MINORE = re.compile(
 # essere un secondo finding scritto sulla stessa riga (R-888-1 sulla PR alternativa).
 _CODICE_CITATO = re.compile(r"`([^`\r\n]+)`")
 _ID_FINDING = re.compile(r"\b[VFG]-\d", re.I)
+# Backtick che il Markdown NON accoppia come qui: due o più di fila («``», R-891-1), uno
+# preceduto dalla barra («\`», carattere normale, R-892-1), uno dentro un tag HTML o un
+# link fra parentesi angolari («<span title='`'>», «<http://x/`y>»). Con uno di questi nel
+# corpo non si esenta niente.
+_BACKTICK_DUBBIO = re.compile(r"``|\\`|<[^<>\r\n]*`")
 
 
 def _id_minori(finding: list) -> dict[str, str]:
@@ -226,8 +232,8 @@ def _senza_codice_nei_minori(testo: str, minori: dict[str, str]) -> str:
         m = _ETICHETTA_MINORE.match(pezzi[i])
         if m and minori.get(m.group("id").upper()) == m.group("g").upper():
             corpo = pezzi[i][m.end():]
-            if "``" in corpo:
-                continue  # R-891-1: due o più backtick di fila non si accoppiano come qui
+            if _BACKTICK_DUBBIO.search(corpo):
+                continue  # R-891-1, R-892-1: nel dubbio niente esenzione
             # primo id (anche dentro il codice): da lì può cominciare un altro finding
             altro = _ID_FINDING.search(corpo)
             taglio = altro.start() if altro else len(corpo)

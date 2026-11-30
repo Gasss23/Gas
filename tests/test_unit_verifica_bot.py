@@ -1667,6 +1667,11 @@ class TestCodiceCitato:
         ("V-1 (BASSA) — ```x``` MEDIA `f`", [_f("V-1", "BASSA")]),
         # cosmetica #891: un id dentro il codice fa scattare il taglio come fuori
         ("V-1 (BASSA) — x; `V-2` — `ALTA`", [_f("V-1", "BASSA")]),
+        # R-892-1: backtick con la barra davanti, in un tag HTML o in un link <…>
+        ("V-1 (BASSA) — il carattere \\` resta MEDIA: vedi `f`", [_f("V-1", "BASSA")]),
+        ("V-1 (BASSA) — il backtick \\` qui il difetto è grave, vedi `f`", [_f("V-1", "BASSA")]),
+        ("V-1 (BASSA) — <span title='`'> resta MEDIA: vedi `f`", [_f("V-1", "BASSA")]),
+        ("V-1 (BASSA) — <http://x/`y> resta MEDIA: vedi `f`", [_f("V-1", "BASSA")]),
     ])
     def test_codice_citato_non_nasconde_una_gravita(self, riga, finding):
         assert _esito_riga(riga, finding) == "COMMENT", riga
