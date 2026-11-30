@@ -1,12 +1,12 @@
-# Diff della sessione — 2026-11-29/30 — R7 fetta 5: piano scritto dal modello
+# Diff della sessione — 2026-11-30 — R7: riserve BASSE del sottofondo e note della #426
 
-> Si riscrive a ogni sessione; la storia completa sta in git. Ramo `claude/r7-fetta5-piano`, PR #426.
+> Si riscrive a ogni sessione; la storia completa sta in git. Ramo `claude/r7-sottofondo-riserve`, PR #431; contiene la PR #426 (R7 fetta 5).
 
-- `modules/sottofondo/__init__.py` — piano a passi: lettura dalla risposta del forte (tetti di passi e caratteri), file `<id>.piano` 0600, `segna_passo_piano`, nota del piano nel prompt (con da dove ripartire), riga dei passi negli avvisi, tetto dei 1000 caratteri misurato come Telegram per ogni avviso, pulizia di `.piano`.
-- `gas.py` — solo la parte del sottofondo: `piano_sottofondo` (turno effimero col forte su storia vuota), schema e offerta di `segna_passo` nel processo in sottofondo, ramo in `execute_tool_call`, riga del diario.
-- `modules/gate/gate.py` — `segna_passo` SAFE con argomenti fissi, altrimenti DENY.
-- `tests/test_unit_sottofondo.py` — unitari della fetta e round-trip §7 col kernel vero e `claude -p` finto.
-- `reports/piano_r7_fetta5.md` — disegno, fail-safe e limiti dichiarati.
-- `.claude/agents/memoria_revisore.md` — righe #888-R7, #890-R7, #892-R7.
-- `reports/stato_progetto.md`, `reports/roadmap.md`, `reports/bacheca.md` — voce R7 fetta 5, riga R7 della roadmap, notizia sui file condivisi; riportata la ve #414 V-4.
+- `modules/sottofondo/__init__.py` — (#426) piano a passi, `segna_passo_piano`, nota del piano, riga dei passi negli avvisi, tetto dei 1000 caratteri; (#431) durata al più 30 giorni, timer di sicurezza del tetto duro con traccia sullo stderr e in gas_debug.log, attesa del timer nel ramo «già chiuso», titolo degli avvisi nella forma visibile, docstring di `_termina_processo`.
+- `gas.py` — solo la parte del sottofondo: (#426) `piano_sottofondo`, schema e offerta di `segna_passo`, ramo in `execute_tool_call`, riga del diario; (#431) margine sul tetto del forte prima del piano, limite del passo dal cancello.
+- `modules/gate/gate.py` — `segna_passo` SAFE ad argomenti fissi; `SEGNA_PASSO_MAX`.
+- `tests/test_unit_sottofondo.py` — 137 → 215 test (unitari, round-trip §7, finestra della corsa, timer veri).
+- `reports/piano_r7_fetta5.md` — disegno, fail-safe e limiti della fetta 5.
+- `.claude/agents/memoria_revisore.md` — righe #888-R7 … #898-R7 (pari).
+- `reports/stato_progetto.md`, `reports/roadmap.md`, `reports/bacheca.md` — voci R7 fetta 4 e 5, riga R7 della roadmap, notizie sui file condivisi.
 - `reports/ultimo_report.md`, `reports/handoff.md`, `reports/diff_sessione.md` — report.

@@ -1,39 +1,40 @@
 # HANDOFF — Dossier di fine sessione
 
-**Sessione:** 2026-11-29/30 — R7 fetta 5: piano a passi scritto dal cervello forte per i compiti in sottofondo (sotto-chat di M1), PR #426
+**Sessione:** 2026-11-30 — R7: riserve BASSE del sottofondo e note della PR #426 (sotto-chat di M1), PR #431 (contiene la #426)
 
 ---
 
 ## §0 DECISIONI UMANE RICHIESTE
 
-1. Merge della PR #426 (https://github.com/Gasss23/Gas/pull/426). Numero e URL presi dall'output di `gh api repos/Gasss23/Gas/pulls -X POST` (qui `gh pr` non c'è). Regola della notte (operatore, 29/11): niente merge stanotte, decide l'operatore al mattino. Revisore #892-R7 APPROVATO CON RISERVE.
+1. Merge della PR #431 (https://github.com/Gasss23/Gas/pull/431), DOPO la PR #426 (https://github.com/Gasss23/Gas/pull/426) che contiene. Numero e URL presi dall'output di `gh api repos/Gasss23/Gas/pulls -X POST` (qui `gh pr` non c'è). Regola della notte (operatore, 29/11): niente merge, decide l'operatore. Revisore #898-R7 APPROVATO CON RISERVE.
 2. Nessuna attivazione: il piano è acceso di default solo nei compiti in sottofondo; `GAS_SOTTOFONDO_PIANO=0` nel `.env` lo spegne.
 
 ---
 
 ## §1 SCOPE & ESITO FETTE
 
-- **R7 fetta 5 — piano scritto dal modello**: `FATTA` — f8df4ea (fetta), f0df5f9 (correzione dopo la #890-R7); revisore #888-R7 → #890-R7 → #892-R7 APPROVATO CON RISERVE.
-- **Riserve BASSE di R7 fetta 4 bis (giro di notte: V-1/V-2/V-3/V-4 bot #408, R-867R7-1)**: `FATTA` in un'altra PR, ramo `claude/r7-notte-riserve` (fuori da questo handoff: ha il suo).
-- **Riserve BASSE di R7 fetta 4 (sottofondo: R-853R7-2 join del timer, V-1 docstring di `_termina_processo`, R-853R7-3 test della corsa)**: `DEFERITA — stesso file di questa fetta (modules/sottofondo/__init__.py): dopo il merge della #426`.
+- **R7 fetta 5 — piano scritto dal modello (PR #426, contenuta qui)**: `FATTA` — f8df4ea, f0df5f9; revisore #888-R7 → #890-R7 → #892-R7 APPROVATO CON RISERVE.
+- **Riserve BASSE del sottofondo (R7 fetta 4: R-853R7-1/2/3, V-1 bot #402; arresto del tetto duro indipendente dalla rete) e note della #426 (bot V-1/V-2, R-892R7-1/2)**: `FATTA` — 5be4d117, 5a3ce194; revisore #894-R7 → #897-R7 → #898-R7 APPROVATO CON RISERVE.
+- **Riserve BASSE di R7 fetta 4 bis (giro di notte)**: `FATTA` in un'altra PR, #427 (fuori da questo handoff: ha il suo).
+- **R-898R7-2 BASSA (preesistente: logging in `_termina_processo` se killpg fallisce)**: `DEFERITA — fuori dal diff, quasi irraggiungibile; in reports/stato_progetto.md`.
 
 ---
 
 ## §2 GIT DIFF --STAT (sessione)
 
 ```
- .claude/agents/memoria_revisore.md |   6 ++++
- gas.py                             |  69 ++++++++++++++++++++++++++++++++++++++-
- modules/gate/gate.py               |  11 +++++++
- modules/sottofondo/__init__.py     | 285 ++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++----------
- reports/bacheca.md                 |   1 +
- reports/diff_sessione.md           |  22 ++++++-------
+ .claude/agents/memoria_revisore.md |  13 +++++++
+ gas.py                             |  86 ++++++++++++++++++++++++++++++++++++++++++--
+ modules/gate/gate.py               |  15 ++++++++
+ modules/sottofondo/__init__.py     | 379 ++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++-------------
+ reports/bacheca.md                 |   2 ++
+ reports/diff_sessione.md           |  22 ++++++------
  reports/handoff.md                 | n/d
- reports/piano_r7_fetta5.md         |  66 +++++++++++++++++++++++++++++++++++++
+ reports/piano_r7_fetta5.md         |  68 +++++++++++++++++++++++++++++++++++
  reports/roadmap.md                 |   2 +-
  reports/stato_progetto.md          |   7 ++--
- reports/ultimo_report.md           |  28 ++++++++--------
- tests/test_unit_sottofondo.py      | 479 ++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+ reports/ultimo_report.md           |  28 +++++++--------
+ tests/test_unit_sottofondo.py      | 709 +++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
 ```
 
 NB: regola «n/d» — il conteggio di `reports/handoff.md` non è misurabile mentre lo si scrive; tolta la riga di totale.
@@ -41,6 +42,12 @@ NB: regola «n/d» — il conteggio di `reports/handoff.md` non è misurabile me
 ## §3 GIT LOG --ONELINE (sessione)
 
 ```
+5a3ce194 fix(sottofondo): traccia dell'arresto di sicurezza anche in gas_debug.log, test isolati dal log vero
+12ca1d5b chore(revisore): memoria review #898 — APPROVATO CON RISERVE
+3d420182 chore(revisore): memoria review #897 — APPROVATO CON RISERVE
+5be4d117 fix(sottofondo): riserve BASSE della R7 fetta 4 e della PR #426
+e9b8e11f chore(revisore): memoria review #894 — APPROVATO CON RISERVE
+ed6a6255 docs(fine-task): R7 fetta 5, report, handoff e stato del progetto (PR #426)
 f0df5f9c fix(sottofondo): passi prima dell'errore nell'avviso di fallimento, ripiego dei visibili
 291a6c56 chore(revisore): memoria review #892 — APPROVATO CON RISERVE
 f8df4eae feat(sottofondo): R7 fetta 5, piano a passi scritto dal cervello forte
@@ -52,7 +59,7 @@ NB: il commit di fine-task che contiene questo file non compare in questo log, p
 
 ## §4 VERDETTO DEL REVISORE (per commit motore)
 
-Commit f8df4ea: review #888-R7 (primo giro) e #890-R7 (secondo giro, sul diff committato). Commit f0df5f9: review #892-R7. Verdetti integrali, incollati (tolta solo l'indentazione del passaggio fra agenti; nel #892-R7 un carattere U+2028 letterale è scritto come «[U+2028]»).
+Commit f8df4ea: review #888-R7 (primo giro) e #890-R7 (secondo giro, sul diff committato). Commit f0df5f9: review #892-R7. Commit 5be4d117: review #894-R7. Commit 5a3ce194: review #897-R7 (primo giro) e #898-R7 (secondo giro, sul diff committato). Verdetti integrali, incollati (tolta solo l'indentazione del passaggio fra agenti; nel #892-R7 un carattere U+2028 letterale è scritto come «[U+2028]»).
 
 ### Review #888-R7 (primo giro, diff poi corretto)
 
@@ -222,28 +229,151 @@ File utili:
 - /tmp/claude-0/-home-user-Gas/6b6665e9-5065-5edc-9b16-911004c2f355/scratchpad/r892/parita.py (confronto su tutti i code point)
 - /tmp/claude-0/-home-user-Gas/6b6665e9-5065-5edc-9b16-911004c2f355/scratchpad/r892/taglio.py (prova del titolo pieno di invisibili)
 
+### Review #894-R7 (commit 5be4d117)
+
+## VERDETTO: APPROVATO CON RISERVE
+
+Review #894-R7 del diff staged sul ramo claude/r7-sottofondo-riserve, partito da ed6a6255: 5 file, +301/−18, sha256 del diff 5e3ef6a6…. Il diff staged non è cambiato dopo il commit della memoria.
+
+Letture fatte, nell'ordine: CLAUDE.md (§5, §8, §9 e roadmap), le voci R7 fetta 4 e fetta 5 in reports/stato_progetto.md (righe 407 e 409), la memoria del revisore (#852/#853/#866/#867-R7 e #888/#890/#892-R7).
+
+**Elementi del diff esaminati**
+- `modules/sottofondo/__init__.py:136`: la durata massima non supera più `TETTO_TIMER_S` (30 giorni); un valore non finito torna al default. Rischio: il timer scatta prima della durata dichiarata (R-853R7-1). Esito: ok.
+- `modules/sottofondo/__init__.py:1162`: il timer di sicurezza da 60 s si arma prima di `logging.warning`, di annulla e dell'avviso. La funzione di arresto è presa al momento dell'armo e il timer si toglie nel finally prima di `_termina_processo`. Rischio: processo appeso sull'avviso (DNS) o sul lock del log. Esito: ok.
+  - Sonda reale in un processo separato (gruppo proprio, avviso e turno appesi): rc −15 in 3,08 s, compito «ko», il figlio `sleep` dello stesso gruppo è morto.
+- `modules/sottofondo/__init__.py:1231`: nel ramo «già chiuso dal timer» il thread principale aspetta il timer per `ATTESA_AVVISO_DURO_S + 30` invece di uscire (R-853R7-2). Rischio: thread demone congelato a metà avviso. Esito: ok.
+  - Sonda reale: il turno finisce a 2,3 s mentre l'avviso del timer è appeso; il principale aspetta e il timer di sicurezza chiude con rc −15 a 3,08 s.
+  - Il test della finestra (`tests/test_unit_sottofondo.py:2130`) prende i mutanti «join tolto» e «gia_chiuso ignorato» (R-853R7-3).
+- `modules/sottofondo/__init__.py:1097`: `os.write(2, …)` senza logging. Rischio: dove va davvero questa traccia. Esito: **riserva R-894R7-1**, vedi sotto.
+- `modules/sottofondo/__init__.py:1036`: `_titolo` misura il titolo nella forma che vede Telegram e lo taglia con `tronca_visibile` (R-892R7-1). Esito: ok.
+  - Fuzz di 30000 titoli con tag, U+FE0F, surrogati, «<», \r e \n: 0 sopra 80 caratteri resi, 0 cambi per i titoli già sotto il tetto.
+  - La lettura a voce (`modules/sottofondo/__init__.py:1319`) resta su `_breve`, come voluto.
+- `modules/sottofondo/__init__.py:634`: U+0338 aggiunto al ripiego di `_visibile` (R-892R7-2). Esito: ok. Confronto su tutti i code point (range(0x110000)) contro `rendi_visibili`: nessun punto in cui il ripiego è più lasco; è più stretto solo su \t e \n.
+- `gas.py:5302`: niente piano con meno del 10% del tetto del forte rimasto, col conto illeggibile o con `_forte_senza_conto` (bot #426 V-1). Rischio: eccezione fuori dal try. Esito: ok. `_leggi_uso_claude_cli` e `_env_float` non sollevano, e chi lo chiama (`_prepara_piano`) ha comunque il suo try (§9).
+- `modules/gate/gate.py:98` e `modules/gate/gate.py:796`: `SEGNA_PASSO_MAX = 6` al posto di 99, usato anche dal diario (`gas.py:2938`); il test `tests/test_unit_sottofondo.py:2200` lo tiene uguale a `PIANO_PASSI_MAX` (bot #426 V-2). Il cancello diventa più stretto, non più lasco. Esito: ok.
+- Docstring di `_termina_processo` (V-1 bot #402): è vera. Il browser parte solo su Linux dentro bwrap con `--die-with-parent` (`modules/web/browser.py:350`); sul Mac è spento.
+
+**Prove (su una copia dell'indice, venv della scratchpad)**
+- Test pytest di sottofondo, gate e notte: 1285 passed; manutenzione e avvisa_operatore: 93 passed. Totale 1378, come dichiarato.
+- Kernel: 1210 PASS, 0 FAIL.
+- Nessun invisibile nelle righe aggiunte, `git diff --check` pulito, nessuno slicing `[-N:]`. Cap delle 10 iterazioni e `_get_window` non toccati.
+- Mutanti ripetuti da me, tutti presi: join tolto, gia_chiuso ignorato, timer di sicurezza non tolto, timer non armato, funzione presa allo scatto, U+0338 tolto, join a ATTESA−30.
+
+**Finding**
+- **R-894R7-1 BASSA**: la riga di `_arresto_di_sicurezza` va sul fd 2, ma il processo del compito parte con `stderr=subprocess.DEVNULL` (`modules/sottofondo/__init__.py:960`).
+  - In produzione l'arresto di sicurezza non lascia traccia: in gas_debug.log resta solo «durata massima raggiunta», il compito è «ko» e l'operatore non sa che l'avviso è rimasto appeso.
+  - Nel giro di notte invece lo stderr va al log di launchd (StandardErrorPath).
+  - Rimedio: scrivere la riga in gas_debug.log con `os.open(O_WRONLY|O_APPEND|O_CREAT)` più `os.write` (nessun lock di Python), oppure dichiararlo.
+- **R-894R7-2 COSMETICA**, mutanti vivi sui bordi:
+  - `tronca_visibile(titolo, 80)` dà 81 caratteri (per esempio «[U+200B]»+«x»×79) e non è preso: il titolo del test fatto di soli tag taglia sul confine sia a 79 sia a 80.
+  - Margine con `>` al posto di `>=`.
+  - `_forte_senza_conto` tolto: quasi equivalente, perché `run_turn` ferma comunque il forte.
+  - `max(60.0, …)` → `max(0.0, …)`: il pavimento c'era già prima ed era già senza test.
+- **R-894R7-3 COSMETICA**: il log «niente piano, tetto del cervello forte quasi finito» esce anche col conto illeggibile o con `_forte_senza_conto`; il testo è impreciso.
+
+**Rischio escluso**
+- Non ho verificato sul Mac dell'operatore (launchd, macOS) né con un vero DNS appeso o un vero Telegram: le sonde girano su Linux, con l'appeso simulato da `time.sleep`.
+- Non ho verificato se il 10% di 4,60 USD basta davvero a coprire il compito dopo il piano: una sola chiamata a Opus può costare di più. Il margine è un'euristica, non una garanzia.
+
+**Nota di processo**: `reports/stato_progetto.md` deve ancora segnare come chiuse R-853R7-1/2/3, R-892R7-1/2 e V-1 bot #402, e registrare le nuove R-894R7-1/2/3.
+
+Memoria: riga `#894-R7` e una lezione (fd 2 verso /dev/null; test di taglio che deve cadere su un carattere normale) aggiunte in /home/user/Gas/.claude/agents/memoria_revisore.md e committate da sole con lo script (e9b8e11f). L'index staged è rimasto intatto.
+
+### Review #897-R7 (primo giro sulle riserve #894-R7, diff poi corretto)
+
+## VERDETTO: APPROVATO CON RISERVE
+
+Review #897-R7. Ramo claude/r7-sottofondo-riserve, base 5be4d117. Diff staged di 3 file, +49/−12, sha256 80ddd6d2…; lo staging è rimasto intatto. Prima ho letto CLAUDE.md (§5, §8, §9), lo stato del progetto e la mia memoria. Nel diff non c'è slicing della storia, non c'è simulazione di tool, i guardrail non sono toccati e non ci sono caratteri invisibili (0 caratteri di categoria C).
+
+**Elementi del diff esaminati**
+- `modules/sottofondo/__init__.py:1091` — `LOG_KERNEL` punta alla cartella di gas.py, cioè la stessa di `_LOG_PATH` in gas.py, che è un file di contesto. Rischio esaminato: che il percorso finisca in una cartella diversa da quella del log del kernel. Esito: ok.
+- `modules/sottofondo/__init__.py:1110` — os.open con O_APPEND|O_CREAT e permessi 0600, scrittura con os.write e chiusura in un finally, il tutto dentro un try. Rischi esaminati: cartella che manca, file non scrivibile, fd 2 chiuso. In tutti i casi l'errore viene preso e termina() parte lo stesso. Nessun lock di Python. Esito: ok. R-894R7-1 è chiusa.
+- `modules/sottofondo/__init__.py:1103` — la riga di traccia (strftime + encode) ora viene costruita fuori dal try, mentre prima la codifica stava dentro. Rischio esaminato: un'eccezione lì salterebbe termina(). Esito: riserva R-897R7-2.
+- `tests/test_unit_sottofondo.py:2021` — titolo «U+200B» + «x»×79: diventa 80 caratteri resi e finisce con «…». Esito: ok, il mutante tronca_visibile(…, 80) viene preso. R-894R7-2 è chiusa.
+- `tests/test_unit_sottofondo.py:2118` — il test con `scrivi` e `log` iniettati controlla l'ordine (stderr, poi log, poi uscita) e la riga in coda al file. Esito: ok.
+- `gas.py:5302` e `gas.py:5307` — la condizione è stata divisa in due rami. La logica resta equivalente: senza conto, conto illeggibile o tetto quasi finito si torna sempre "" senza chiamare il modello. Il comportamento è coperto da `tests/test_unit_sottofondo.py:2200`. Esito: ok. R-894R7-3 è chiusa.
+- Contesto: `modules/manutenzione/__init__.py:44`, l'unico lettore del formato del log (_RIGA_TEMPI). Legge solo le righe INFO, quindi la mancanza dei millisecondi non lo tocca. Esito: ok.
+
+**Prove eseguite** (su una copia dell'indice nella scratchpad, con il venv della scratchpad)
+- Suite del sottofondo: 215 passed.
+- Suite del kernel: 1210 PASS, 0 FAIL.
+- Mutanti presi: taglio a 80, scrittura nel log tolta, scrittura su stderr tolta.
+- Mutanti sopravvissuti:
+  - percorso di default relativo («gas_debug.log» nella cartella di avvio): vedi R-897R7-1;
+  - os.close tolto: irrilevante, il processo sta terminando.
+
+**Finding**
+- **R-897R7-1 BASSA** — Due test passano dal percorso di default e scrivono nel gas_debug.log VERO accanto a gas.py la riga d'allarme «sottofondo: avviso del tetto duro appeso: processo fermato dal timer di sicurezza».
+  - I test sono `tests/test_unit_sottofondo.py:2050` (timer vero) e la chiamata a `tests/test_unit_sottofondo.py:2114`.
+  - Provato sulla copia: 2 righe a ogni giro della suite.
+  - Sul Mac la suite gira in ~/Gas, che è anche la cartella di lavoro di Gas: chi legge il log troverebbe arresti di sicurezza finti.
+  - In più il collegamento log=None → LOG_KERNEL non è provato da nessun test: il mutante col percorso relativo sopravvive.
+  - Correzione: in quei due test `monkeypatch.setattr(sf, "LOG_KERNEL", tmp_path / "gas_debug.log")` e controllo della riga nel file. Chiude entrambe le cose.
+- **R-897R7-2 COSMETICA** — Alla riga `modules/sottofondo/__init__.py:1103` strftime ed encode stanno fuori dal try. Un'eccezione lì (orologio assurdo, in pratica irraggiungibile) salterebbe termina(), proprio nella funzione di ultima difesa. Correzione: mettere termina() in un finally, oppure costruire la riga dentro il try con un ripiego.
+- **R-897R7-3 COSMETICA** — Il formato della riga non ha i «,mmm» di asctime: nessun lettore ne risente. Due note minori:
+  - la traccia non porta l'id del compito;
+  - lo stderr viene scritto prima del log: su una pipe piena bloccherebbe prima del log. Nel lancio reale (`avvia`) lo stderr è /dev/null.
+
+**Rischio escluso** — Non ho verificato il comportamento reale sul Mac e sul VPS: un processo `gas.py sottofondo` davvero appeso sul DNS e una rotazione del log fatta da un altro processo nello stesso momento. Non si riproducono qui. Ho controllato solo per lettura che O_APPEND scrive sul file corrente e che il RotatingFileHandler resta indipendente.
+
+**Memoria** — Ho aggiunto in coda a `/home/user/Gas/.claude/agents/memoria_revisore.md` la riga contatore #897-R7 e 2 lezioni (default verso file di runtime nei test; finally nelle funzioni di ultima difesa). L'ho committata da sola con `scripts/commit_memoria_revisore.sh`: commit 3d420182, contiene solo quel file.
+
+La cartella scratchpad/notte non è stata toccata. La copia di lavoro è in `/tmp/claude-0/-home-user-Gas/6b6665e9-5065-5edc-9b16-911004c2f355/scratchpad/idx897`, l'output del kernel in `/tmp/claude-0/-home-user-Gas/6b6665e9-5065-5edc-9b16-911004c2f355/scratchpad/kernel897.txt`.
+
+### Review #898-R7 (secondo giro, diff committato in 5a3ce194)
+
+## VERDETTO: APPROVATO CON RISERVE
+
+Review #898-R7. Ramo `claude/r7-sottofondo-riserve`, con il diff staged sopra 3d420182 (3 file, +59/−13). Lo sha256 di `git diff --cached` è ae14a3d7023afbea3aa9e6de956eb99e3a4e434895cb07a905512c06603d3b9f. Prima di scrivere ho letto CLAUDE.md (§5, §8, §9), stato_progetto.md (solo le parti che servivano) e la mia memoria (le lezioni #888-#897 del sottofondo). gas.py è identico alla copia della #897 (l'ho confrontato con diff): cambiano solo il modulo e i test.
+
+**Elementi del diff esaminati**
+- `modules/sottofondo/__init__.py:1103` — la costruzione della riga (strftime + encode) è tornata dentro il try esterno, e ognuna delle due scritture ha il suo try. Rischio: una regressione della garanzia di uscita (R-897R7-2). Ho fatto una sonda con strftime che solleva: termina parte, il file di log non viene creato, nessuna eccezione esce. Esito: ok.
+- `modules/sottofondo/__init__.py:1120` — `finally: termina()`. Rischio: uscita saltata su BaseException. Sonda: un KeyboardInterrupt sollevato da `scrivi` dà l'ordine ['fermo', 'KI uscito'], cioè termina parte e poi l'eccezione esce. Il mutante «finally → termina dopo il try» però sopravvive: con `except Exception: pass` le due forme si comportano in modo diverso solo per BaseException, e nessun test la prova. Esito: riserva cosmetica (R-898R7-1).
+- `modules/sottofondo/__init__.py:1111` — `os.open(log or LOG_KERNEL, O_WRONLY|O_APPEND|O_CREAT, 0o600)`. Rischi: un percorso relativo e il file del log scritto insieme al gestore di logging. Il globale viene letto al momento della chiamata, quindi monkeypatch funziona. Con O_APPEND la scrittura va in coda anche col FileHandler aperto. Sonda: il file nuovo nasce con permessi 0o600 e una riga nel formato del log. Esito: ok.
+- `tests/test_unit_sottofondo.py:2057` e `tests/test_unit_sottofondo.py:2096` — i due test che passano dal default ora reindirizzano LOG_KERNEL in tmp_path. Rischio: righe d'allarme finte nel gas_debug.log vero. Ho fatto 4 giri completi della suite sulla copia dell'indice: 0 righe «processo fermato dal timer» nel log della copia, e il log vero è rimasto a 4 per tutta la review. Esito: ok, R-897R7-1 chiusa.
+- `tests/test_unit_sottofondo.py:2086` — il test col timer vero controlla che la riga arrivi in LOG_KERNEL. Prova il collegamento log=None → LOG_KERNEL: il mutante «default relativo» e il mutante «log ignorato» ora vengono presi. Non c'è race: `fermato` scatta in termina, dopo le scritture. Esito: ok.
+- `tests/test_unit_sottofondo.py:2148` — fissa la costante LOG_KERNEL su `parents[2]`, cioè la cartella di gas.py, uguale a `_LOG_PATH` (gas.py:62). Il mutante parents[1] viene preso. Esito: ok.
+- `gas.py:5302` — il motivo «conto illeggibile» è separato da «tetto quasi finito». La condizione è equivalente a prima e non c'è slicing della history (lo swap della storia è preesistente). Esito: ok.
+
+**Verifiche eseguite** (su una copia dell'indice nella scratchpad, con il venv che ha openai; la cartella notte non è stata toccata)
+- `tests/test_unit_sottofondo.py`: 215 passed, 4 giri.
+- `tests/test_unit_kernel.py`: 1210 PASS, 0 FAIL.
+- Mutanti presi: 6 su 8 (default relativo, log ignorato, parents[1], niente scrittura nel log, niente stderr, termina prima delle scritture).
+- Mutanti vivi: 2 («finally → dopo», «senza os.close»). Il secondo era già noto dalla #897 ed è trascurabile: un solo fd perso, in un processo che sta per morire.
+- Wall of Shame (CLAUDE.md §5): niente slicing e niente simulazione di tool. Cap e guardrail non toccati.
+
+**Finding**
+- **R-898R7-1 COSMETICA**: nessun test prova la garanzia del finally (R-897R7-2), e il mutante che la toglie sopravvive. Basterebbe un caso con `scrivi` che solleva KeyboardInterrupt, controllando che termina sia chiamato e che l'eccezione esca.
+- **R-898R7-2 BASSA, preesistente e fuori dal diff**: `modules/sottofondo/__init__.py:1082`. Se killpg fallisce, `_termina_processo` chiama `logging.warning` prima di `os._exit(1)`. Lo fa proprio sul percorso dell'arresto di sicurezza, dove il lock del gestore del log può tenerlo il thread appeso: la cosa che la docstring di `_arresto_di_sicurezza` dice di evitare. In pratica è quasi irraggiungibile, perché killpg sul proprio gruppo con sé stessi dentro non fallisce. Il rimedio sarebbe un `os.write(2, …)` al posto del logging. Non blocca il merge.
+- R-897R7-3 (niente millisecondi) resta come dichiarata: nessun lettore la usa.
+
+**Rischio escluso**: non ho verificato il comportamento reale sul Mac o sulla VPS di un processo di sottofondo con lo stderr su /dev/null e un thread davvero appeso sul lock del log. In dev non si riproduce senza il lancio vero con `avvia` e con la rete bloccata: la traccia nel log è provata solo con un timer vero dentro pytest. Non ho riletto per intero le 990 righe di stato_progetto.md (solo le parti R7, per la disciplina token del §11).
+
+Memoria: ho aggiunto la riga `#898-R7` e una lezione a `/home/user/Gas/.claude/agents/memoria_revisore.md`, committate con `scripts/commit_memoria_revisore.sh` (commit 12ca1d5b, solo quel file). L'index staged dei 3 file è intatto.
+
 ## §5 DELTA TEST DEL MOTORE
 
-- `tests/test_unit_sottofondo.py`: 137 → 206 test (`python -m pytest -q tests/test_unit_sottofondo.py` → `206 passed`). Con `tests/test_unit_gate.py` (+9 casi di `segna_passo` nel file del sottofondo): `969 passed` alla base 4c6b658 → `1027 passed` (f8df4ea) → `1038 passed` (f0df5f9).
-- `tests/test_unit_kernel.py` (script): `=== RIEPILOGO: 1210 PASS, 0 FAIL ===` (prima e dopo: la suite del kernel non cambia).
-- manutenzione + avvisa_operatore + notte + claude_cli: `408 passed`.
+- `tests/test_unit_sottofondo.py`: 137 alla base 4c6b658 → 206 (f0df5f9, PR #426) → 215 (5a3ce194). Con `tests/test_unit_gate.py`: `969 passed` alla base → `1038 passed` (f0df5f9) → `1047 passed` (5be4d117).
+- sottofondo + gate + manutenzione + avvisa_operatore + notte: `1378 passed` su 5be4d117.
+- `tests/test_unit_kernel.py` (script): `=== RIEPILOGO: 1210 PASS, 0 FAIL ===` (invariato; rieseguito dal revisore anche su 5a3ce194).
 - Tutte le altre suite pytest verdi tranne `tests/test_unit_web_browser.py`: 34 rossi identici anche su origin/main in questo container (bwrap assente), fuori scope.
 
 ## §6 STATO CI
 
 `gh run list` non è disponibile qui (solo `gh api`): check-run lette con `gh api repos/Gasss23/Gas/commits/<sha>/check-runs`.
 
-- f206f2b7, dcef6edc: nessuna run su questi SHA (pushati insieme a f8df4eae).
-- f8df4eae: handoff-check failure (atteso: l'handoff della sessione precedente non dichiarava questi file); unit-suite in_progress alla scrittura.
-- 291a6c56: nessuna run su questo SHA (pushato insieme a f0df5f9c).
-- f0df5f9c: handoff-check failure (stesso motivo); unit-suite in_progress alla scrittura; esito/verifica/smista skipped (etichetta `verifica` non ancora messa).
+- Commit della PR #426 (f206f2b7 … ed6a6255): sulla testa ed6a6255 unit-suite, handoff-check e verifica-bot success (gli SHA intermedi sono nell'handoff della #426).
+- e9b8e11f: nessuna run su questo SHA (pushato insieme a 5be4d117).
+- 5be4d117: unit-suite success, handoff-check success.
+- 3d420182, 12ca1d5b: nessuna run su questi SHA (pushati insieme a 5a3ce194).
+- 5a3ce194: handoff-check success; unit-suite in_progress alla scrittura; esito/verifica/smista skipped (etichetta `verifica` non ancora messa).
 - Commit di fine-task con questo handoff: run non ancora disponibile alla scrittura dell'handoff.
 
 ## §7 RISERVE APERTE
 
-- **R-892R7-1 BASSA** (preesistente): titolo dell'avviso limitato sul testo grezzo; con caratteri invisibili «lunghi» la riga dei passi può restare tagliata (rimedio: `tronca_visibile` sul titolo).
-- **R-892R7-2 COSMETICA**: al ripiego di `_visibile` manca U+0338 (scatta solo con modules/telegram/bot.py rotto).
-- **R-888R7-4 BASSA** (dichiarata): a finestra contaminata una pagina può far segnare «fatto» un passo.
+- **R-898R7-2 BASSA** (preesistente, fuori dal diff): se killpg fallisce, `_termina_processo` usa logging, che il thread appeso può tenere bloccato (quasi irraggiungibile).
+- COSMETICHE: R-897R7-3 (riga di traccia senza millisecondi né id del compito), R-898R7-1 (nessun test della garanzia del finally con KeyboardInterrupt), R-894R7-2 in parte (margine `>`/`>=` e pavimento dei 60 s senza test).
+- **R-888R7-4 BASSA** (dichiarata, = verifica esterna #426 V-2): a finestra contaminata una pagina può far segnare «fatto» un passo.
 - **R-888R7-5 COSMETICA** (dichiarata): costo di almeno una chiamata in più al forte; pin nel piano; avvisi coi passi di un piano già salvato anche col piano spento.
-- Chiuse in questa sessione: R-888R7-1 MEDIA, R-888R7-2, R-888R7-3, R-890R7-1, R-890R7-2.
+- Chiuse: R-888R7-1 MEDIA, R-888R7-2/3, R-890R7-1/2, R-892R7-1/2, bot #426 V-1/V-2/V-3, R-853R7-1/2/3, V-1 bot #402, R-894R7-1/3, R-897R7-1/2.
 - Riportata in `reports/stato_progetto.md` dall'handoff della #414 (regola 3): verifica esterna #414 V-4 COSMETICA.
