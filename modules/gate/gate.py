@@ -72,6 +72,9 @@ GATE_ALLOWLIST: dict[str, GateClass] = {
     # Fetta 3 (2026-11-06): compito in sottofondo, offerto solo a voce; alla firma se la
     # finestra contiene input esterno (anche un seguito a voce).
     "in_sottofondo":          GateClass.UNCERTAIN,
+    # R7 fetta 5 (2026-11-29): segna un passo del piano del compito in sottofondo; scrive
+    # solo lo stato del piano del compito in corso. Argomenti fissi (vedi gate_classify).
+    "segna_passo":            GateClass.SAFE,
     # Terminale, opzione A (9 nov, sì dell'operatore via M1): azioni fisse di manutenzione.
     # Classe per azione in gate_classify: lettura → UNCERTAIN (alla firma solo con input
     # esterno nel turno), azioni che cambiano Gas → IRREVERSIBLE (sempre alla firma),
@@ -780,6 +783,14 @@ def gate_classify(tool_name: Any, args: Any) -> GateClass:
                     except ValueError:
                         return GateClass.DENY
             # Path is clean → fall through to allowlist lookup.
+
+        elif tool_name == "segna_passo":
+            # R7 fetta 5: solo un numero di passo e un esito fisso, niente testo libero
+            passo = parsed.get("passo")
+            if (set(parsed) - {"passo", "esito"} or parsed.get("esito") not in ("fatto", "fallito")
+                    or isinstance(passo, bool) or not isinstance(passo, int)
+                    or not 1 <= passo <= 99):
+                return GateClass.DENY
 
         elif tool_name == "manutenzione":
             azione = parsed.get("azione")
