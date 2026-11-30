@@ -204,8 +204,11 @@ _ETICHETTA_MINORE = re.compile(
     re.I)
 # Nel corpo di un finding minore sono citazioni anche "…", “…” e `…` (una riga, al
 # massimo 80 caratteri, come «…»): ne parlano, non assegnano una gravità.
-_CITAZIONE_CORPO = re.compile(
-    r"«[^«»\r\n]{1,80}»|\"[^\"\r\n]{1,80}\"|“[^“”\r\n]{1,80}”|`[^`\r\n]{1,80}`")
+# Le coppie si fanno una dopo l'altra, senza tetto: una citazione oltre gli 80 caratteri
+# resta intera e non sposta le coppie dopo (R-890-1 sulla via stretta). Con due o più
+# backtick di fila («``») il backtick non cita (R-891-1 sulla via stretta).
+_CITAZIONE_CORPO = re.compile(r"«[^«»\r\n]+»|\"[^\"\r\n]+\"|“[^“”\r\n]+”|`[^`\r\n]+`")
+_CITAZIONE_SENZA_CODICE = re.compile(r"«[^«»\r\n]+»|\"[^\"\r\n]+\"|“[^“”\r\n]+”")
 _VIRGOLETTE = "«»“”\"`'"
 _SECONDA_ETICHETTA = re.compile(
     r"^[^\w" + _VIRGOLETTE + r"(\[\r\n]{0,20}(?:" + _GRAVI + r")\b[\s*_]*"
@@ -220,15 +223,18 @@ _GRAVITA_DICHIARATA = re.compile(
     r"|\b(?:" + _GRAVI + r")[ \t]+" + _NOME_GRAVITA + r"\b", re.I)
 _ID_CON_GRAVITA = re.compile(
     r"\b[VFG]-\d+\b[\s*_]*(?:[—–:=-][\s*_]*|è[ \t]+)?(?:" + _GRAVI + r")\b", re.I)
-# R-888-1: un id seguito da un separatore (anche «,» o «è») apre un altro finding; si
-# cerca sul testo GREZZO, anche dentro una citazione (lezione #690).
+# R-888-1: un id seguito da un separatore (—, –, :, -, «,» o «è») apre un altro finding; si
+# cerca sul testo GREZZO, anche dentro "…", “…” e `…` (lezione #690), non dentro le «…»
+# brevi, già esenti su main. Con altri segni («V-2 → grave», «V-2; grave», «V-2 e grave»)
+# il resto resta nel corpo del finding minore (residuo dichiarato, #889-BOT).
 _INTESTAZIONE_ANNIDATA = re.compile(
     r"\b[VFG]-\d+\b\**[ \t]*(?:\([^()\r\n]*\)\**[ \t]*)?(?:[—–:,-]|è\b)", re.I)
 
 
 def _senza_citazioni_corpo(corpo: str) -> str:
+    regex = _CITAZIONE_SENZA_CODICE if "``" in corpo else _CITAZIONE_CORPO
     for _ in range(5):  # annidamenti realistici: "… «x» …"
-        nuovo = _CITAZIONE_CORPO.sub("«…»", corpo)
+        nuovo = regex.sub(lambda c: "«…»" if len(c.group(0)) <= 82 else c.group(0), corpo)
         if nuovo == corpo:
             break
         corpo = nuovo
@@ -273,10 +279,18 @@ def _vista_riga(riga: str, minori: dict[str, str], trovate: set[str]) -> tuple[s
     grezzo = riga[m.end():]
     tagli = [a.start() for a in _INTESTAZIONE_ANNIDATA.finditer(_maschera_citazioni_brevi(grezzo))]
     pezzi = [grezzo[i:j] for i, j in zip([0, *tagli], [*tagli, len(grezzo)])]
+    # R-889-1: un finding annidato che comincia DENTRO una citazione "…", “…” o `…` della
+    # riga non è mai minore: tagliarla accoppierebbe la sua chiusura con la citazione dopo.
+    citazioni = [(c.start(), c.end()) for c in _CITAZIONE_CORPO.finditer(grezzo)]
+    inizi = [a for a, _ in citazioni]
     parole: list[str] = []
     maiuscole: list[str] = []
     for k, pezzo in enumerate(pezzi):
         e = m if k == 0 else _ETICHETTA_MINORE.match(pezzo)
+        if k and e is not None:
+            j = bisect.bisect_right(inizi, tagli[k - 1]) - 1
+            if j >= 0 and citazioni[j][0] < tagli[k - 1] < citazioni[j][1]:
+                e = None
         if e is None or minori.get(e.group("id").upper()) != e.group("g").upper():
             parole.append(pezzo)  # finding annidato senza etichetta minore: regole di prima
             maiuscole.append(_senza_citazioni_riga(pezzo))

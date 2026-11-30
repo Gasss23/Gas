@@ -1745,6 +1745,23 @@ class TestEtichettaDecide:
     def test_gravita_vera_scritta_in_modo_strano_resta_bloccante(self, riga):
         assert _esito_riga(riga, [_f("V-1", "BASSA")]) == "COMMENT", riga
 
+    @pytest.mark.parametrize("riga", [
+        # R-889-1 (review #889-BOT): un'etichetta minore annidata DENTRO una citazione non
+        # apre un pezzo minore (la chiusura si accoppierebbe con la citazione dopo)
+        "V-1 (BASSA) — il caso \"V-2 (BASSA): x\" resta ALTA: rompe \"main\"",
+        "V-1 (BASSA) — il caso `V-2 (BASSA): x` resta ALTA: rompe `main`",
+        "V-1 (BASSA) — il caso \"V-2 (BASSA) — x\" e poi grave: \"y\"",
+        # lezioni della via stretta (R-890-1, R-891-1): una citazione lunga rifiutata o
+        # una coppia «``» non spostano l'accoppiamento delle virgolette dopo
+        "V-1 (BASSA) — il test \"" + "x" * 85 + "\" è MEDIA: vedi \"f\"",
+        "V-1 (BASSA) — il test `" + "x" * 85 + "` è MEDIA: vedi `f`",
+        "V-1 (BASSA) — la stringa `` resta MEDIA: vedi `f`",
+        "V-1 (BASSA) — la regex `` `([^`]+)` `` resta MEDIA, vedi `f`",
+        "V-1 (BASSA) — ```x``` MEDIA `f`",
+    ])
+    def test_etichetta_annidata_in_una_citazione_non_e_minore(self, riga):
+        assert _esito_riga(riga, [_f("V-1", "BASSA"), _f("V-2", "BASSA")]) == "COMMENT", riga
+
     @pytest.mark.parametrize("riga,finding", [
         # l'etichetta vale solo per gli id V- del protocollo, col campo che concorda
         ("F-1 (BASSA) — il difetto è grave", [_f("F-1", "BASSA")]),
