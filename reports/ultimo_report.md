@@ -1,10 +1,11 @@
-# Ultimo report — 2026-11-30 — Mani alla voce: correzioni dei verificatori su #417 e #418
+# Ultimo report — 2026-11-30 — Mani alla voce: richieste bloccate più robuste (verifica esterna #419)
 
-Sotto-chat di M1, ramo `claude/mani-voce-presa`, sopra `claude/mani-voce-basse` (PR #418), poi #417, #416 e #415. Notte del 29/11: lavoro «fantasma», niente merge, niente attivazione.
+Sotto-chat di M1, ramo `claude/mani-voce-bloccate`, sopra `claude/mani-voce-presa` (PR #419), poi #418, #417, #416 e #415. Notte del 29/11: lavoro «fantasma», niente merge, niente attivazione.
 
 ## DECISIONI UMANE RICHIESTE
 
-1. Merge, in ordine: #415, #416, #417, #418, poi la PR di questo ramo. CI e bot sulle PR aperte: vedi handoff §6 (non tutte erano concluse alla scrittura). Verdetti dei bot con sole note basse; decide l'operatore.
+1. Merge, in ordine: #415, #416, #417, #418, #419, poi la PR di questo ramo.
+1bis. **Verifica esterna #419 V-1 (gravità media), aperta e fuori da questa chat:** `.claude/esecutore_richieste.md` va aggiunto a `MACCHINA_BOT` in `scripts/bot_esito.py` prima di attivare F5 (stanotte quel file era di un'altra sotto-chat). Piano §7. CI e bot sulle PR aperte: vedi handoff §6 (non tutte erano concluse alla scrittura). Verdetti dei bot con sole note basse; decide l'operatore.
 2. **Prerequisito di F5 (R-896MV-1/2)**: Gas sul Mac (crea le issue, scrive i COMANDO) e l'esecutore cloud (scrive PRESA ed ESITO) devono avere due login GitHub diversi. Con lo stesso login il codice non mergia mai. Oggi probabilmente sono tutti e due l'account dell'operatore: serve un account o una GitHub App per uno dei due lati.
 3. Attivazione di F5: i passi esatti sono nel piano §7 (`reports/mani_voce_piano.md`). Li esegue M1 dopo l'ok: add_repo, ambiente, prova a mano, scheduled task.
 
@@ -31,6 +32,8 @@ Sotto-chat di M1, ramo `claude/mani-voce-presa`, sopra `claude/mani-voce-basse` 
   - `.claude/esecutore_richieste.md` entra nel perimetro di review (verifica esterna #418 V-2, gravità media);
   - i check contano solo se pubblicati dall'app giusta (verifica esterna #418 V-3).
   - Revisore #901-MV → #902-MV, #903-MV, #904-MV APPROVATO.
+
+- **Verifica esterna #419, V-2 e V-4** (questo ramo): un try per ogni issue in `prese_bloccate`, l'avviso parte dal primo PRESA. Revisore #905-MV APPROVATO. V-3 dichiarata come limite nel piano.
 
 ## Anomalie
 
