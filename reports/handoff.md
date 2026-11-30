@@ -61,7 +61,31 @@ Sessione: ramo `claude/nifty-galileo-3k7kbm`, notte del 29→30 novembre 2026. B
 
 ## §2 GIT DIFF --STAT (sessione)
 
-Diff della sessione, base main `17cba359` → `80f38c9c` (prima del merge):
+Diff della PR contro `origin/main` (`git diff --stat origin/main HEAD`), con la riga di questo dossier aggiornata alla versione scritta:
+
+```
+ .claude/agents/memoria_revisore.md |  13 +
+ gas.py                             |  84 +++-
+ modules/crm/scheda.py              | 226 ++++++++---
+ modules/crm/server.py              |  41 +-
+ modules/memory/store.py            |  64 +++
+ reports/coda_notte.md              |   3 +-
+ reports/crm/guida.md               |   6 +-
+ reports/diff_sessione.md           |  25 +-
+ reports/handoff.md                 | 781 ++++++++++++++++---------------------
+ reports/report_notte.md            |  89 ++++-
+ reports/stato_progetto.md          |   1 +
+ reports/ultimo_report.md           |  53 ++-
+ scripts/crm/com.gas.crm.plist      |   4 +-
+ scripts/crm/installa.sh            |   2 +
+ scripts/crm/telefono.sh            |  18 +-
+ tests/test_unit_crm.py             | 205 +++++++++-
+ tests/test_unit_kernel.py          | 124 ++++++
+ reports/handoff.md | 790 ++++++++++++++++++++++++-----------------------------
+ 17 files changed, 1150 insertions(+), 589 deletions(-)
+```
+
+Diff della sessione prima del merge di main (base `17cba359`, commit `80f38c9c`):
 
 ```
  .claude/agents/memoria_revisore.md |   4 +
@@ -78,26 +102,11 @@ Diff della sessione, base main `17cba359` → `80f38c9c` (prima del merge):
  11 files changed, 676 insertions(+), 102 deletions(-)
 ```
 
-Diff della PR contro `origin/main` attuale (`git diff --stat origin/main HEAD`):
-
-```
- .claude/agents/memoria_revisore.md |  11 ++
- gas.py                             |  84 ++++++++++++--
- modules/crm/scheda.py              | 226 ++++++++++++++++++++++++++-----------
- modules/crm/server.py              |  41 +++++--
- modules/memory/store.py            |  64 +++++++++++
- reports/crm/guida.md               |   6 +-
- scripts/crm/com.gas.crm.plist      |   4 +-
- scripts/crm/installa.sh            |   2 +
- scripts/crm/telefono.sh            |  18 ++-
- tests/test_unit_crm.py             | 205 +++++++++++++++++++++++++++++++--
- tests/test_unit_kernel.py          | 124 ++++++++++++++++++++
- 11 files changed, 683 insertions(+), 102 deletions(-)
-```
-
 ## §3 GIT LOG --ONELINE (sessione)
 
 ```
+d2d38cfd docs(fine-task): report notte, handoff con verdetti integrali (#868–#877, #888-MERGE), stato e coda
+06dac020 chore(revisore): memoria review #888 — APPROVATO
 af5e76a2 merge: origin/main (PR #409–#414, mani alla voce) in claude/nifty-galileo-3k7kbm
 00d7ea19 chore(revisore): memoria review #877 — APPROVATO
 80f38c9c feat(notte): firme e scheda clienti — cronologia persa non vale come «in storia», clear voluto tracciato, tag di esito preservati nella compressione; lock della scheda fra processi, a capo reale, debounce corretto (review #868, #873–#877)
