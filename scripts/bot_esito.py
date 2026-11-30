@@ -187,10 +187,13 @@ _GRAVITA_NEGATA = re.compile(
 # «V-n (BASSA)» o «V-n (COSMETICA)» (segni d'elenco e grassetto ammessi davanti), con la
 # STESSA gravità per quell'id nel campo strutturato, il testo tra backtick (`…`, una riga,
 # al massimo 80 caratteri) è codice citato: non assegna una gravità, né in maiuscolo né a
-# parole. Un backtick con dentro un id di finding non si esenta (così «`V-2 (MEDIA)`»
-# resta visto anche dalla regola R-159-3); il campo strutturato resta la fonte forte, le
-# «…» brevi restano esenti come prima (#342) e le virgolette dritte e alte NON si
-# esentano (scelta dell'operatore sulla #342).
+# parole. NON si esenta: un tratto con dentro un id di finding (`V-2 — grave`), un
+# tratto oltre gli 80 caratteri e ogni tratto dopo un altro id scritto fuori dal codice
+# («… V-2 — `MEDIA`»: è un secondo finding sulla riga, R-888-1/R-890-2). I backtick si
+# accoppiano come nel Markdown, uno dopo l'altro: un tratto non esentato resta intero e
+# non sposta le coppie dopo (R-890-1). Il campo strutturato resta la fonte forte, le «…»
+# brevi restano esenti come prima (#342) e le virgolette dritte e alte NON si esentano
+# (scelta dell'operatore sulla #342).
 # Un solo quantificatore davanti all'id: due di fila con classi sovrapposte sarebbero
 # quadratici su una riga lunga di spazi (lezione R-673-2-M2, R-888-2 sulla PR alternativa).
 _ETICHETTA_MINORE = re.compile(
@@ -198,7 +201,8 @@ _ETICHETTA_MINORE = re.compile(
     re.I)
 # Un backtick che contiene un id di finding («`V-2 — grave`») non è esentato: potrebbe
 # essere un secondo finding scritto sulla stessa riga (R-888-1 sulla PR alternativa).
-_CODICE_CITATO = re.compile(r"`(?![^`\r\n]*\b[VFG]-\d)[^`\r\n]{1,80}`", re.I)
+_CODICE_CITATO = re.compile(r"`([^`\r\n]+)`")
+_ID_FINDING = re.compile(r"\b[VFG]-\d", re.I)
 
 
 def _id_minori(finding: list) -> dict[str, str]:
@@ -220,7 +224,15 @@ def _senza_codice_nei_minori(testo: str, minori: dict[str, str]) -> str:
     for i in range(0, len(pezzi), 2):
         m = _ETICHETTA_MINORE.match(pezzi[i])
         if m and minori.get(m.group("id").upper()) == m.group("g").upper():
-            pezzi[i] = pezzi[i][:m.end()] + _CODICE_CITATO.sub("`…`", pezzi[i][m.end():])
+            corpo = pezzi[i][m.end():]
+            # primo id FUORI dal codice: da lì comincia un altro finding, niente esenzione
+            fuori = _CODICE_CITATO.sub(lambda c: "`" + " " * len(c.group(1)) + "`", corpo)
+            altro = _ID_FINDING.search(fuori)
+            taglio = altro.start() if altro else len(corpo)
+            pezzi[i] = pezzi[i][:m.end()] + _CODICE_CITATO.sub(
+                lambda c: "`…`" if (len(c.group(1)) <= 80 and c.end() <= taglio
+                                    and not _ID_FINDING.search(c.group(1))) else c.group(0),
+                corpo)
     return "".join(pezzi)
 
 

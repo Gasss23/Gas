@@ -1630,7 +1630,7 @@ class TestCodiceCitato:
         ("F-1 (BASSA) — il test `riserve ALTA/MEDIA` lo fissa", [_f("F-1", "BASSA")]),
         ("V-1 (BASSA, preesistente) — `riserve ALTA/MEDIA`", [_f("V-1", "BASSA")]),
         ("Nota: il test `riserve ALTA/MEDIA` lo fissa", [_f("V-1", "BASSA")]),
-        ("V-1 (BAS\u200bSA) — `x` grave", [_f("V-1", "BASSA")]),
+        ("V-1 (BAS\u200bSA) — `MEDIA`", [_f("V-1", "BASSA")]),  # invisibile: regole di prima
         # gravità FUORI dal backtick: resta vista
         ("V-1 (BASSA) — `x` MEDIA", [_f("V-1", "BASSA")]),
         ("V-1 (BASSA) — `x` ma il difetto è grave", [_f("V-1", "BASSA")]),
@@ -1650,6 +1650,15 @@ class TestCodiceCitato:
         ("V-1 (BASSA) — x; `V-2 — grave`", [_f("V-1", "BASSA")]),
         ("V-1 (BASSA) — x `v-2: MEDIA` y", [_f("V-1", "BASSA")]),
         ("V-1 (BASSA) — x `F-3 critico`", [_f("V-1", "BASSA")]),
+        # R-890-1 (review #890-BOT): un tratto non esentato non sposta le coppie dopo
+        ("V-1 (BASSA) — come `V-2`, il ramo resta MEDIA: vedi `f`", [_f("V-1", "BASSA")]),
+        ("V-1 (BASSA) — il test `" + "x" * 85 + "` è MEDIA: vedi `f`", [_f("V-1", "BASSA")]),
+        # R-890-2: dopo un altro id scritto fuori dal codice niente esenzione
+        ("V-1 (BASSA) — x; V-2 — `MEDIA`", [_f("V-1", "BASSA")]),
+        ("V-1 (BASSA) — x; V-2: `grave` rompe main", [_f("V-1", "BASSA")]),
+        ("V-1 (BASSA) — x; V-2 (`MEDIA`) rompe main", [_f("V-1", "BASSA")]),
+        # R-890-3: la regola delle parentesi (R-159-3) resta sul testo non toccato
+        ("V-1 (BASSA) — x; V-2 `(MEDIA)` rompe main", [_f("V-1", "BASSA")]),
     ])
     def test_codice_citato_non_nasconde_una_gravita(self, riga, finding):
         assert _esito_riga(riga, finding) == "COMMENT", riga
