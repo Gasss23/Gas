@@ -1,24 +1,18 @@
-# Ultimo report — 2026-11-26 — Mani alla voce F3b: esiti a voce, annullo a voce
+# Ultimo report — 2026-11-30 — Bot di verifica: la macchina dei merge delle richieste in MACCHINA_BOT
 
-Sotto-chat di M1 (session_01FgYcG4uNEqggobeJsbmE93), ramo `claude/mani-voce-f3b` (sopra la PR #412, che sta sopra la #411; nessuna delle due ancora mergiata).
+Sotto-chat di M1 (session_01FgYcG4uNEqggobeJsbmE93), ramo `claude/bot-macchina-merge`, PR #428. Lavoro «fantasma» della notte del 29/11: niente merge.
 
 ## DECISIONI UMANE RICHIESTE
 
-1. Merge in ordine: PR #411, poi PR #412, poi la PR di questa fetta. Revisore di F3b #885-MV APPROVATO; il merge di questa PR lo fa l'agente solo con un verdetto del bot pulito, altrimenti decide l'operatore (CLAUDE.md §10).
-2. Dopo il merge della #412 (già chiesto): `GAS_RICHIESTE_AUTORI` nel `.env` del Mac e riavvio del bot Telegram. Per F3b serve anche il riavvio del server voce.
+1. Merge di questa PR: tocca `scripts/bot_esito.py` (macchina del bot), check `verifica-bot` neutral, decide l'operatore (CLAUDE.md §10). È indipendente dalle due PR sul classificatore: righe diverse dello stesso file.
+2. Da decidere (operatore): mettere anche il cancello delle firme `modules/gate/gate.py` in `MACCHINA_BOT`. Oggi i suoi test (`tests/test_unit_gate.py`) ci sono già, il codice no. Non l'ho aggiunto: porterebbe all'operatore ogni PR del cancello.
 
 ## Esito per fetta
 
-- **F3b — esiti detti a voce e annullo a voce**: FATTA (28947ffc).
-  - Al primo turno a voce dopo l'arrivo di un esito (anche col solo «Hey Jarvis») Gas dice una frase corta con SOLO parti fisse: numero, stato, PR, controlli, «ti ho chiesto su Telegram se mergiarla» se è pronta. Mai il testo libero dell'esecutore (R-873MV-1, che a voce non si poteva difendere con le «»). Al massimo 2 per turno, ultime 24 ore, segnati detti solo dopo la consegna.
-  - «annulla richiesta N» (anche «annulla la richiesta numero N») vale detto al microfono del Mac dopo la parola di attivazione, mai nel seguito (parlato della stanza), e da un vocale Telegram. Risponde il codice, nessun turno del modello.
-  - Avviso alla creazione: «scrivimi o dimmi «annulla richiesta N»» (ve #412 V-2).
-  - Un esito in sospeso scartato in modo definitivo esce dai sospesi (bot #412 V-1).
-  - Revisore #884-MV APPROVATO CON RISERVE (R-884MV-1 di gravità media, vera: server voce e bot scrivevano lo stesso file senza lock) → corretta con un file a parte per i letti a voce → #885-MV APPROVATO.
-- **Correzione dopo il bot sulla #414 (BOCCIATO su 8f6787a6)**: FATTA (0338ed09). Due test di cassetta dipendevano dalla data reale (dal 27/11 alle 15:00 UTC sarebbero diventati rossi su main per tutti): ora no. Annullo con lo stesso ordine sul Mac e su Telegram («forte annulla …» non annulla), numero detto in lettere → risposta fissa invece del modello, «n. 12» accettato, frase a voce salvata con lo stato prima dell'invio. 105 test di cassetta. Revisore #886-MV → #887-MV APPROVATO.
-- **F4 — «mergia N» / «no N»**: DEFERITA — prossima fetta. Deve chiudere R-883MV-1 (conferma del numero della PR).
-- **F5 — esecutore nel cloud**: DEFERITA.
+- **C — macchina dei merge delle richieste in `MACCHINA_BOT`** (V-1 MEDIA della verifica esterna #419, via M1): FATTA. Entrano `.claude/esecutore_richieste.md`, tutto `modules/sviluppo/` (esecutore, esiti, cassetta, richieste, `__init__`), `modules/__init__.py` e i quattro file di test, con il motivo di ognuno. Un test controlla che ogni modulo caricato dal processo che decide il merge cada in `MACCHINA_BOT`. La regola vale anche per file non ancora su main (#417/#419), con maiuscole diverse e per i rename. Restano fuori, motivati: il cancello e il flusso delle firme (motore di Gas, non macchina dei merge). Revisore #909-MB BOCCIATO (mancavano i moduli caricati dall'esecutore: `richieste.py`, `__init__`) → #910-MB APPROVATO CON RISERVE (R-910MB-1/2/3) → #911-MB APPROVATO (il test guarda ogni file del repo caricato, non solo `modules/`).
 
 ## Anomalie
 
-- Riserve aperte della catena: R-883MV-1 BASSA (F4), R-881MV-1 BASSA, ve #412 V-1 BASSA (un ESITO è sempre un commento nuovo, regola per F5), cosmetiche varie (in `reports/stato_progetto.md`).
+- Limite dichiarato (R-910MB-2): il test sugli import non vede gli import fatti dentro le funzioni. Il processo Telegram che scrive il COMANDO MERGIA dipende comunque da tutto il motore (cancello, bot): confine parziale, decisione dell'operatore.
+
+- Effetto voluto: dopo il merge, le PR della chat mani-voce che toccano `modules/sviluppo/` avranno `verifica-bot` neutral (merge all'operatore), anche #417 e #419 se arrivano dopo.
