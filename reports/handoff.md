@@ -6,29 +6,29 @@
 
 ## §0 DECISIONI UMANE RICHIESTE
 
-1. Merge della PR #424 (https://github.com/Gasss23/Gas/pull/424) SOLO se l'operatore sceglie questa variante invece della via stretta (ramo `claude/bot-codice-citato`, scelta di M1): toccano le stesse righe di `scripts/bot_esito.py`, si mergia una sola delle due. Prima di un eventuale merge va chiusa R-889-1 (BASSA, vedi §7). Macchina del bot: check `verifica-bot` neutral, decide l'operatore (CLAUDE.md §10).
+1. Merge della PR #424 (https://github.com/Gasss23/Gas/pull/424) SOLO se l'operatore sceglie questa variante invece della via stretta #429 (https://github.com/Gasss23/Gas/pull/429, scelta di M1): toccano le stesse righe di `scripts/bot_esito.py`, si mergia una sola delle due. Prima di un eventuale merge di questa vanno chiuse R-894-1/2/3/4 (BASSE, vedi §7). Macchina del bot: check `verifica-bot` neutral, decide l'operatore (CLAUDE.md §10).
 
 ---
 
 ## §1 SCOPE & ESITO FETTE
 
-- **B — la gravità di un finding minore si legge dalla sua etichetta (alternativa)**: `FATTA` — f7903de0, 81c9a292; revisore #888-BOT → #889-BOT APPROVATO CON RISERVE.
-- **A — via stretta (backtick nei finding minori)**: `DEFERITA — in un'altra PR (ramo claude/bot-codice-citato)`.
-- **C — macchina dei merge delle richieste in MACCHINA_BOT (V-1 verifica esterna #419)**: `DEFERITA — in un'altra PR, compito di M1 arrivato durante la sessione`.
+- **B — la gravità di un finding minore si legge dalla sua etichetta (alternativa)**: `FATTA` — f7903de0, 81c9a292, 2022f2e5; revisore #888-BOT → #889-BOT → #894-BOT APPROVATO CON RISERVE.
+- **A — via stretta (backtick nei finding minori)**: `DEFERITA — PR #429, altro ramo`.
+- **C — macchina dei merge delle richieste in MACCHINA_BOT (V-1 verifica esterna #419)**: `DEFERITA — PR #428, altro ramo`.
 
 ---
 
 ## §2 GIT DIFF --STAT (sessione)
 
 ```
- .claude/agents/memoria_revisore.md                |   4 ++++
- reports/diff_sessione.md                          |  19 +++++++------------
+ .claude/agents/memoria_revisore.md                |   6 ++++
+ reports/diff_sessione.md                          |  19 ++++-------
  reports/handoff.md                                | n/d
- reports/ultimo_report.md                          |  27 +++++++++++++--------------
- scripts/bot_esito.py                              | 146 +++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++-------
- tests/dati_verifica_bot/verdetto_394_73dbff1b.txt |  31 +++++++++++++++++++++++++++++++
- tests/dati_verifica_bot/verdetto_411_e6d30207.txt |  32 ++++++++++++++++++++++++++++++++
- tests/test_unit_verifica_bot.py                   | 318 ++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++----------------------------------
+ reports/ultimo_report.md                          |  27 ++++++++-------
+ scripts/bot_esito.py                              | 160 ++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++----
+ tests/dati_verifica_bot/verdetto_394_73dbff1b.txt |  31 +++++++++++++++++
+ tests/dati_verifica_bot/verdetto_411_e6d30207.txt |  32 ++++++++++++++++++
+ tests/test_unit_verifica_bot.py                   | 335 ++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++-------------------
 ```
 
 NB: regola «n/d» — il conteggio di `reports/handoff.md` non è misurabile mentre lo si scrive; tolta la riga di totale.
@@ -36,13 +36,17 @@ NB: regola «n/d» — il conteggio di `reports/handoff.md` non è misurabile me
 ## §3 GIT LOG --ONELINE (sessione)
 
 ```
+2022f2e5 fix(bot): chiusa R-889-1 della variante «gravità dall'etichetta» (citazioni tagliate)
+d7192129 chore(revisore): memoria review #894 — APPROVATO CON RISERVE
+fe00ce36 chore(revisore): memoria review #892 — APPROVATO CON RISERVE
+4a404c92 docs(fine-task): report e handoff — variante alternativa del classificatore del bot (PR #424)
 81c9a292 fix(bot): chiuse R-888-1/2/3 della variante «gravità dall'etichetta»
 79ee9d18 chore(revisore): memoria review #889 — APPROVATO CON RISERVE
 f7903de0 fix(bot): la gravità di un finding minore si legge dalla sua etichetta (variante alternativa)
 e4af4eb6 chore(revisore): memoria review #888 — APPROVATO CON RISERVE
 ```
 
-NB: il commit di fine-task che contiene questo file non compare in questo log, per costruzione.
+NB: il commit di fine-task che contiene questo file non compare in questo log, per costruzione. fe00ce36 e d7192129 sono la stessa review registrata prima come #892 e poi corretta in #894 (il numero #892 era già usato sul ramo della #429).
 
 ## §4 VERDETTO DEL REVISORE (per commit motore)
 
@@ -157,23 +161,73 @@ File delle sonde, in `/tmp/claude-0/-home-user-Gas/9f559db5-e5db-51c1-9c6f-7316f
 - `/tmp/claude-0/-home-user-Gas/9f559db5-e5db-51c1-9c6f-7316f8e7adce/scratchpad/r889/tempi2.py` (tempi)
 - `/tmp/claude-0/-home-user-Gas/9f559db5-e5db-51c1-9c6f-7316f8e7adce/scratchpad/r889/bot_fix.py` (prototipo scartato)
 
+### Commit 2022f2e5 — review #894-BOT (verdetto integrale)
+
+## VERDETTO: APPROVATO CON RISERVE
+
+Review del diff staged nel worktree `/tmp/claude-0/-home-user-Gas/9f559db5-e5db-51c1-9c6f-7316f8e7adce/scratchpad/wt-etichetta` (PR #424, HEAD 4a404c92; 2 file, +36/−5). Lo sha256 calcolato da `scripts/hash_diff_staged.sh` è 6ddbd90053f4…, uguale al tuo, e non è cambiato dopo il commit della memoria. Il `bot_esito.py` di HEAD è identico a quello che avevo revisionato in #889.
+
+Ho riletto CLAUDE.md §5, §8 e §10, lo stato del progetto, la memoria del worktree e le review #890/#891 della PR gemella.
+
+Numerazione: ho registrato questa review come **#894-BOT**, non #892. Sulla gemella (`claude/bot-codice-citato`) #892-BOT e #893-BOT erano già usati da un'altra istanza; la riga dice il perché. Le riserve si chiamano quindi R-894-x.
+
+**Cosa ho controllato nel diff**
+
+- `scripts/bot_esito.py:291` — un'etichetta annidata che comincia dentro una citazione "…", “…” o `…` non è mai minore. Rischio: falso verde per R-889-1, oppure crash su un indice. Esito: ok. Gli span non si sovrappongono e sono in ordine, quindi basta l'ultimo span che comincia prima del taglio. Il taglio cade su una lettera e non può coincidere con l'inizio di uno span. `bisect` era già importato. Il mutante «niente controllo» è ucciso (3 failed). Il mio caso e le sue varianti danno COMMENT.
+- `scripts/bot_esito.py:237` — R-890-1 portato qui: coppie senza tetto, e si toglie solo una citazione di al massimo 82 caratteri. Rischio: tempi quadratici e coppie spostate. Esito sul comportamento: ok. Tempi lineari: 160–400 mila caratteri in meno di 0,06 s. «Tetto 80 di nuovo» è ucciso (2 failed). Il controllo `<= 82` invece non ha un test: vedi R-894-4.
+- `scripts/bot_esito.py:226` — note cosmetiche di #889 nel commento. Esito: ok.
+- `tests/test_unit_verifica_bot.py:1762` — 8 casi nuovi. Esito: ok. Col `bot_esito.py` di HEAD danno 8 failed.
+- Numeri rifatti da me: 775 passed. Sui 401 verdetti veri: gli stessi 5 cambi rispetto a main (#358, #365, #394, #395, #411); HEAD e staged danno lo stesso esito su tutti.
+
+**Riserve, tutte BASSE**
+
+- **R-894-1, regressione rispetto a HEAD, verso non sicuro.** Il cambio di regex con «``» (`scripts/bot_esito.py:235`) toglie le citazioni a backtick, e così cambia anche l'accoppiamento delle virgolette dritte.
+  - Caso: `V-1 (BASSA) — il carattere `"` va escapato, la stringa `` resta GRAVE: vedi "f"`. Staged dà APPROVE, HEAD e main COMMENT.
+  - Confronto casuale HEAD/staged col campo: 26 casi su 150000 dove HEAD blocca e staged no, tutti con «``».
+- **R-894-2, stessa classe di R-890-1 e R-891-1, già presente a HEAD.** Anche le dritte vuote «""» e le triple «"""» spostano le coppie.
+  - Caso: `V-1 (BASSA) — con frasi=[""] il ramo resta MEDIA: vedi "pezzi"`. Staged dà APPROVE, main COMMENT.
+  - È un caso realistico: nel corpus vero ci sono 16 righe di finding minori con «""», per esempio `frasi=[""]`.
+- **R-894-3, già presente a HEAD.** La presenza di «``» si decide pezzo per pezzo (`scripts/bot_esito.py:299`), non sulla riga intera.
+  - Caso: `V-1 (BASSA) — ``a`` x `V-2 (BASSA): y` ALTA `z``, col campo V-1 e V-2 BASSA, dà APPROVE (main COMMENT). Gli span di `_CITAZIONE_CORPO` accoppiano male a causa di «``», quindi l'etichetta V-2 risulta fuori da ogni citazione.
+- **R-894-4, test mancante.** Il mutante «lunghe tolte anche» (senza il controllo `<= 82`) sopravvive.
+  - Caso che lo uccide: `V-1 (BASSA) — il testo "<80 x> resta MEDIA" va riscritto` (anche con i backtick). Staged dà COMMENT, il mutante APPROVE. Sopravvivono anche le soglie 80 e 84.
+
+**Correzione suggerita per R-894-1, 2 e 3**
+- Decidere sulla riga intera (`grezzo`) quali delimitatori simmetrici non citano: " se c'è «""», ` se c'è «``». Poi passare quella regex a `_senza_citazioni_corpo`.
+- Il controllo con gli span deve continuare a usare `_CITAZIONE_CORPO`. Il mio prototipo, che usava la regex scelta anche per gli span, era più debole dello staged in 148 casi su 150000.
+- Nemmeno il prototipo azzera R-894-1 (24 casi su 150000 contro HEAD). Come prova di accettazione propongo il confronto casuale vecchio/nuovo col campo, su testi pieni di virgolette miste, con un elenco dichiarato delle classi che restano.
+- Non serve per il merge oggi (la variante resta una proposta), ma va corretto prima di un eventuale merge.
+
+**Rischi esclusi**
+- Non ho verificato il comportamento nel workflow vero del bot né su verdetti futuri: il corpus contiene solo i 401 verdetti passati, e il campo è ricostruito dalle etichette.
+- Non ho rifatto la batteria completa dei 19 mutanti di #889: ho provato solo gli 8 mutanti sul codice nuovo.
+
+**Memoria**
+Riga #894-BOT e una lezione aggiunte in `.claude/agents/memoria_revisore.md` del worktree, committate con `scripts/commit_memoria_revisore.sh`: prima fe00ce36 col numero #892, poi d7192129 con la correzione a #894.
+
+Sonde: `/tmp/claude-0/-home-user-Gas/9f559db5-e5db-51c1-9c6f-7316f8e7adce/scratchpad/r892/sonde.py`, `/tmp/claude-0/-home-user-Gas/9f559db5-e5db-51c1-9c6f-7316f8e7adce/scratchpad/r892/diff_rand.py`, prototipo `/tmp/claude-0/-home-user-Gas/9f559db5-e5db-51c1-9c6f-7316f8e7adce/scratchpad/r892/bot_fix.py`.
+
 ## §5 DELTA TEST DEL MOTORE
 
-- `tests/test_unit_verifica_bot.py`: 632 → 752 (f7903de0) → 767 (81c9a292). `python3 -m pytest -q tests/test_unit_verifica_bot.py` → `767 passed in 5.40s`.
+- `tests/test_unit_verifica_bot.py`: 632 → 752 (f7903de0) → 767 (81c9a292) → 775 (2022f2e5). `python3 -m pytest -q tests/test_unit_verifica_bot.py` → `775 passed`.
 - 31 casi parametrizzati di prima cambiano esito con l'etichetta confermata dal campo: spostati in `TestEtichettaDecide` con tre letture (confermata → APPROVE, etichetta tolta → COMMENT, campo discorde → COMMENT); nei test originali le stesse righe restano senza etichetta e COMMENT.
+- Sui 401 verdetti veri del bot (PR #300-#414): cambiano solo i 5 falsi rossi (#358, #365, #394, #395, #411), nessun sì diventa NO.
 - Nessuna modifica a gas.py: suite del kernel non toccata.
 
 ## §6 STATO CI
 
-- f7903de0: nessuna run su questo SHA (pushato insieme a 81c9a292).
-- 81c9a292: run 46329530337 (CI) in_progress alla scrittura; run 46329551591 (verifica-bot) skipped (etichetta `verifica` non ancora messa).
-- e4af4eb6, 79ee9d18: nessuna run su questi SHA (pushati insieme a 81c9a292).
-- commit di fine-task: run non ancora disponibile alla scrittura dell'handoff (`gh run list` non è disponibile qui; si legge con `gh api`).
+- f7903de0, e4af4eb6, 79ee9d18: nessuna run su questi SHA (pushati insieme a 81c9a292).
+- 81c9a292: run 46329530337 (CI) failure (handoff-check prima del commit dei report, chiusa dal commit dopo); run 46329551591 (verifica-bot) skipped (etichetta non ancora messa).
+- 4a404c92: run 46329711481 (CI) success; run 46329727004 (verifica-bot) success del workflow (il check `verifica-bot` dell'App va letto sulla PR; macchina del bot).
+- fe00ce36, d7192129, 2022f2e5 e il commit di fine-task: run non ancora disponibile alla scrittura dell'handoff (`gh run list` non è disponibile qui; si legge con `gh api`).
 
 ## §7 RISERVE APERTE
 
-- **R-889-1 BASSA** — divisione dei finding annidati dentro una citazione "…" o `…`: la chiusura si accoppia con la citazione dopo e nasconde testo fuori dalle virgolette (`V-1 (BASSA) — il caso "V-2 (BASSA): x" resta ALTA: rompe "main"` col campo V-1 e V-2 BASSA → APPROVE, main COMMENT). Da chiudere prima di un eventuale merge di questa variante.
-- Note COSMETICHE #889-BOT: id annidati con separatori fuori elenco («→», «;», «/», «.», U+2012…) restano APPROVE come a HEAD, da dichiarare nel commento; commento a `scripts/bot_esito.py:223` («anche dentro una citazione») da allineare.
+- **R-894-1 BASSA** — regressione rispetto a 81c9a292: con «``» nel corpo cambia l'accoppiamento delle virgolette dritte (`… `"` va escapato, la stringa `` resta GRAVE: vedi "f"` → APPROVE, main COMMENT). Da chiudere prima di un eventuale merge.
+- **R-894-2 BASSA** — «""» e «"""» spostano le coppie delle virgolette dritte (`con frasi=[""] il ramo resta MEDIA: vedi "pezzi"` → APPROVE, main COMMENT); forma realistica (16 righe nel corpus).
+- **R-894-3 BASSA** — «``» deciso pezzo per pezzo e non sulla riga intera.
+- **R-894-4 BASSA** — manca il test della soglia degli 80 caratteri.
+- Note COSMETICHE #889-BOT: id annidati con separatori fuori elenco restano APPROVE (dichiarati nel commento).
 - Nota #888-BOT: «Nessun finding di priorità alta.» ora blocca (verso sicuro).
 - Decisione dell'operatore (#888-BOT): con etichetta e campo concordi, una gravità minuscola nel corpo non blocca più.
 - Preesistente: regola R-159-3 (`_FINDING_GRAVITA`) quadratica su righe lunghe con tanti id senza parentesi.
