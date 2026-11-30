@@ -23,12 +23,12 @@
 ## §2 GIT DIFF --STAT (sessione)
 
 ```
- .claude/agents/memoria_revisore.md                |   7 +++++++
+ .claude/agents/memoria_revisore.md                |   7 ++++
  reports/bacheca.md                                |   1 +
- reports/diff_sessione.md                          |  20 ++++++++------------
+ reports/diff_sessione.md                          |  20 +++++------
  reports/handoff.md                                | n/d
- reports/stato_progetto.md                         |   7 ++++++-
- reports/ultimo_report.md                          |  26 ++++++++++++--------------
+ reports/stato_progetto.md                         |   8 ++++-
+ reports/ultimo_report.md                          |  29 ++++++++--------
  scripts/bot_esito.py                              |  79 +++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++------
  tests/dati_verifica_bot/verdetto_394_73dbff1b.txt |  31 +++++++++++++++++++++++++++++++
  tests/dati_verifica_bot/verdetto_411_e6d30207.txt |  32 ++++++++++++++++++++++++++++++++
@@ -40,6 +40,7 @@ NB: regola «n/d» — il conteggio di `reports/handoff.md` non è misurabile me
 ## §3 GIT LOG --ONELINE (sessione)
 
 ```
+ac84b3da docs(fine-task): report e handoff — via stretta del classificatore del bot (PR #429)
 7868f734 fix(bot): chiusa R-892-1 della via stretta (backtick che il Markdown accoppia diversamente)
 bbf60ee7 chore(revisore): memoria review #893 — APPROVATO
 d96d1bbd fix(bot): chiuse R-891-1/2 della via stretta (backtick di fila, id dentro il codice)
@@ -245,11 +246,15 @@ R-892-1 e le cosmetiche della #892 sono chiuse.
 
 - 1fa537a5, 4047cbda, d96d1bbd e i commit della memoria e3b776d6, b0454ef1, 3d7d46bd, bbf60ee7: nessuna run su questi SHA (pushati tutti insieme a 7868f734).
 - 7868f734: run 46434509097 (CI) in_progress alla scrittura; run 46434522992 (verifica-bot) skipped (etichetta `verifica` non ancora messa).
-- commit di fine-task: run non ancora disponibile alla scrittura dell'handoff (`gh run list` non è disponibile qui; si legge con `gh api`).
+- ac84b3da: run 46435120693 (CI) in_progress alla scrittura; run 46435137097 (verifica-bot) success del workflow, ma il check `verifica-bot` dell'App è **failure** «finding MEDIA» su un verdetto di sole BASSE: falso rosso («come bloccante» minuscolo in V-2 BASSA), vedi §7. NO definitivo su quello SHA.
+- commit di fine-task di questo giro: run non ancora disponibile alla scrittura dell'handoff (`gh run list` non è disponibile qui; si legge con `gh api`).
 
 ## §7 RISERVE APERTE
 
 - Limite dichiarato della via stretta: #411 vero (virgolette dritte) e #394 restano falsi rossi; decide l'operatore fra #429 e #424.
+- Falso rosso del bot sulla #429 stessa (ac84b3da): «come bloccante» minuscolo in V-2 (BASSA) → failure «finding MEDIA». Main e #429 lo bloccano, #424 no. Verifica esterna #429 (https://github.com/Gasss23/Gas/pull/429#issuecomment-7280908039): APPROVATO CON RISERVE, nessun ALTA/MEDIA.
+- **R-429B-1 BASSA** (V-1 del bot su ac84b3da): backtick accoppiati riga per riga, mentre il Markdown li accoppia sul paragrafo; fix proposto: nessuna esenzione se la riga sopra dello stesso paragrafo ha un numero dispari di backtick.
+- **R-429B-2 BASSA** (V-2 del bot su ac84b3da): un id col trattino Unicode («V‑2», U+2010-U+2015, U+2212) non fa scattare il taglio.
 - Nota cosmetica #893-BOT: un backtick spaiato su una riga si accoppia nel Markdown con quello della riga dopo dello stesso paragrafo; qui il controllo è riga per riga (caso artificioso, limite dichiarato).
 - Nota cosmetica #893-BOT: un «<» senza «>» nel corpo toglie l'esenzione (verso prudente).
 - Nota cosmetica #891-BOT: un id col trattino Unicode (V‑2, U+2011) non fa scattare il taglio (come per le altre regole che cercano gli id).

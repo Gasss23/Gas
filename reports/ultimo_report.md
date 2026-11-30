@@ -17,6 +17,9 @@ Sotto-chat di M1 (session_01FgYcG4uNEqggobeJsbmE93), ramo `claude/bot-codice-cit
 
 ## Anomalie
 
+- Il bot ha dato failure «finding MEDIA» sulla #429 (ac84b3da) con un verdetto di sole BASSE: «come bloccante» minuscolo in V-2 (BASSA). È un falso rosso della stessa famiglia, che la via stretta non chiude e la #424 sì. NO definitivo su quello SHA: questo commit di report fa ripartire il bot. Le due note BASSE del bot sono registrate come R-429B-1 e R-429B-2 (`reports/stato_progetto.md`).
+- Verifica esterna #429 (https://github.com/Gasss23/Gas/pull/429#issuecomment-7280908039): APPROVATO CON RISERVE, nessun finding ALTA/MEDIA.
+
 - Mutante equivalente non ucciso: l'a capo dentro il backtick (il testo si divide già per righe).
 - Limite cosmetico (#893-BOT): un backtick spaiato su una riga si accoppia, nel Markdown, con il primo della riga dopo dello stesso paragrafo; qui no.
 - Sui 401 verdetti veri del bot (PR #300-#414) questa PR non cambia nessun esito: nessun falso rosso chiuso, nessun NO nuovo.
