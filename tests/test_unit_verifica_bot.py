@@ -849,6 +849,18 @@ class TestMacchinaBot:
         ["modules/.gitattributes"],
         [".Claude/hooks/x.sh"], ["modules/claude.md"],   # audit 11 nov B2: Mac case-insensitive
         [".GITHUB/workflows/ci.yml"],
+        # V-1 ve #419: la macchina dei merge delle richieste (file anche non ancora su main)
+        [".claude/esecutore_richieste.md"],
+        ["modules/sviluppo/esecutore.py"],
+        ["modules/sviluppo/esiti.py"],
+        ["modules/sviluppo/cassetta.py"],
+        # review #909-MB: tutto ciò che il processo dell'esecutore carica
+        ["modules/sviluppo/richieste.py"], ["modules/sviluppo/__init__.py"],
+        ["modules/__init__.py"], ["modules/sviluppo/nuovo_aiuto.py"],
+        ["tests/test_unit_esecutore.py"], ["tests/test_unit_esiti.py"],
+        ["tests/test_unit_cassetta.py"], ["tests/test_unit_richieste.py"],
+        ["reports/handoff.md", ".Claude/Esecutore_Richieste.md"],
+        ["Modules/Sviluppo/Esecutore.py"],
         [],                                              # elenco illeggibile
         ["gas.py"] * be.MAX_FILE_API,                    # elenco troncato
     ])
@@ -864,9 +876,40 @@ class TestMacchinaBot:
         ["tests/test_unit_voice_tts.py", "modules/memory/db.py"],
         [".mcp.json.bak", ".claude/settings.jsonc", ".claude/verifica_esterna.md.old"],
         [".gitattributes.bak", "docs/gitattributes"],
+        # nomi vicini alla macchina dei merge, ma non lei
+        [".claude/esecutore_richieste.md.old", "modules/sviluppo_vecchio/cassetta.py",
+         "modules/__init__.pyc", "modules/memory/__init__.py", "tests/test_unit_richieste_x.py"],
+        # decisione dell'operatore (oggi fuori): cancello e flusso delle firme del motore
+        ["modules/gate/gate.py", "modules/telegram/bot.py", "gas.py"],
     ])
     def test_no(self, files):
         assert not be.tocca_macchina_bot(files)
+
+    def test_moduli_caricati_dalla_macchina_dei_merge(self):
+        """Review #909-MB: ogni modulo di Gas che gira nel processo che decide il merge
+        (esecutore, se c'è già; cassetta, che scrive il COMANDO MERGIA; esiti) cade in
+        MACCHINA_BOT. Un file di supporto nuovo importato da lì non resta fuori."""
+        candidati = [m for m in ("modules.sviluppo.esecutore", "modules.sviluppo.cassetta",
+                                 "modules.sviluppo.esiti")
+                     if (ROOT / (m.replace(".", "/") + ".py")).exists()]
+        assert "modules.sviluppo.cassetta" in candidati
+        codice = ("import importlib, json, sys\n"
+                  f"for m in {candidati!r}: importlib.import_module(m)\n"
+                  "print(json.dumps(sorted(getattr(v, '__file__', None) or ''\n"
+                  "    for k, v in sys.modules.items() if k == 'modules' or k.startswith('modules.'))))")
+        uscita = subprocess.run([sys.executable, "-c", codice], cwd=ROOT, capture_output=True,
+                                text=True, check=True).stdout
+        percorsi = [str(Path(f).resolve().relative_to(ROOT)) for f in json.loads(uscita) if f]
+        assert "modules/sviluppo/esiti.py" in percorsi and "modules/__init__.py" in percorsi
+        fuori = [p for p in percorsi if not be.tocca_macchina_bot([p])]
+        assert not fuori, fuori
+
+    def test_macchina_dei_merge_va_all_operatore(self):
+        """Un sì del bot su una PR che tocca solo il prompt dell'esecutore è neutral
+        (decide l'operatore), mai success."""
+        evento, _ = be.decidi(_verdetto("APPROVATO"), SHA, SHA,
+                              macchina_bot=be.tocca_macchina_bot([".claude/esecutore_richieste.md"]))
+        assert evento == "OPERATORE" and be.CONCLUSIONE[evento] == "neutral"
 
 
 # ---------------------------------------------------------------------------
@@ -957,6 +1000,12 @@ class TestComandi:
 
     def test_smista_rename_dalla_macchina_bot(self, tmp_path):
         env = _gh_finto(tmp_path, SHA, "scripts/altro.py<-scripts/bot_esito.py\n")
+        _run("smista", env)
+        assert "macchina_bot=true" in (tmp_path / "out").read_text()
+
+    def test_smista_rename_dalla_macchina_dei_merge(self, tmp_path):
+        """V-1 ve #419: rinominare il prompt dell'esecutore tocca la macchina del bot."""
+        env = _gh_finto(tmp_path, SHA, ".claude/altro.md<-.claude/esecutore_richieste.md\n")
         _run("smista", env)
         assert "macchina_bot=true" in (tmp_path / "out").read_text()
 
