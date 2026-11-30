@@ -6,13 +6,14 @@
 
 ## §0 DECISIONI UMANE RICHIESTE
 
-1. Merge della PR #427 (https://github.com/Gasss23/Gas/pull/427). Numero e URL presi dall'output di `gh api repos/Gasss23/Gas/pulls -X POST` (qui `gh pr` non c'è). Regola della notte (operatore, 29/11): niente merge stanotte, decide l'operatore al mattino. Revisore #893-R7 APPROVATO.
+1. Merge della PR #427 (https://github.com/Gasss23/Gas/pull/427). Numero e URL presi dall'output di `gh api repos/Gasss23/Gas/pulls -X POST` (qui `gh pr` non c'è). Regola della notte (operatore, 29/11): niente merge, decide l'operatore. Revisore #896-R7 APPROVATO.
 
 ---
 
 ## §1 SCOPE & ESITO FETTE
 
 - **Riserve BASSE di R7 fetta 4 bis (bot #408 V-1/V-2/V-3/V-4, R-867R7-1, cosmetica del nome)**: `FATTA` — 1f75c65 (fetta), 501f327 (test e docstring dopo la #891-R7); revisore #889-R7 → #891-R7 APPROVATO CON RISERVE → #893-R7 APPROVATO.
+- **Note di bot e verifica esterna sulla #427 (bot V-1 doppio guasto, bot V-2, verifica esterna V-1)**: `FATTA` — 85feb38; revisore #895-R7 APPROVATO CON RISERVE → #896-R7 APPROVATO.
 - **Bot #408 V-3 del 2° giro (compiti già finiti non riportati nell'avviso «INTERROTTO»)**: `SALTATA — dichiarata nella docstring del modulo, non corretta (serve un riepilogo scritto un compito alla volta)`.
 - **R7 fetta 5 — piano scritto dal modello**: `FATTA` in un'altra PR, #426 (fuori da questo handoff: ha il suo).
 
@@ -21,13 +22,13 @@
 ## §2 GIT DIFF --STAT (sessione)
 
 ```
- .claude/agents/memoria_revisore.md |   7 +++++
- modules/notte/notte.py             |  77 +++++++++++++++++++++++++++++++++++++--------
- reports/diff_sessione.md           |  19 +++++------
+ .claude/agents/memoria_revisore.md |  10 ++++++
+ modules/notte/notte.py             |  91 +++++++++++++++++++++++++++++++++++++++++-------
+ reports/diff_sessione.md           |  19 ++++------
  reports/handoff.md                 | n/d
  reports/stato_progetto.md          |   6 ++--
- reports/ultimo_report.md           |  25 +++++++--------
- tests/test_unit_notte.py           | 169 ++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+ reports/ultimo_report.md           |  30 ++++++++--------
+ tests/test_unit_notte.py           | 203 ++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
 ```
 
 NB: regola «n/d» — il conteggio di `reports/handoff.md` non è misurabile mentre lo si scrive; tolta la riga di totale.
@@ -35,6 +36,10 @@ NB: regola «n/d» — il conteggio di `reports/handoff.md` non è misurabile me
 ## §3 GIT LOG --ONELINE (sessione)
 
 ```
+85feb382 fix(notte): doppio guasto del tetto duro, traccia col motivo vero, costante dei 60 s provata
+04a541b5 chore(revisore): memoria review #896 — APPROVATO
+0e6d447d chore(revisore): memoria review #895 — APPROVATO CON RISERVE
+7ca63ee6 docs(fine-task): riserve BASSE della R7 fetta 4 bis, report, handoff e stato del progetto (PR #427)
 501f3278 test(notte): arresto di sicurezza provato su ordine, scrittura rotta e funzione presa all'armo
 d7377a4a chore(revisore): memoria review #893 — APPROVATO
 1f75c657 fix(notte): tetto duro del giro indipendente dalla rete, riserve BASSE della R7 fetta 4 bis
@@ -46,7 +51,7 @@ NB: il commit di fine-task che contiene questo file non compare in questo log, p
 
 ## §4 VERDETTO DEL REVISORE (per commit motore)
 
-Commit 1f75c65: review #889-R7 (primo giro) e #891-R7 (secondo giro, sul diff committato). Commit 501f327: review #893-R7. Verdetti integrali, incollati (tolta solo l'indentazione del passaggio fra agenti).
+Commit 1f75c65: review #889-R7 (primo giro) e #891-R7 (secondo giro, sul diff committato). Commit 501f327: review #893-R7. Commit 85feb38: review #895-R7 (primo giro) e #896-R7 (secondo giro, sul diff committato). Verdetti integrali, incollati (tolta solo l'indentazione del passaggio fra agenti).
 
 ### Review #889-R7 (primo giro, diff poi corretto)
 
@@ -170,9 +175,101 @@ Prima della review ho letto CLAUDE.md §5, la parte R7 di reports/stato_progetto
 
 **Memoria**: ho aggiunto la riga contatore `#893-R7 — 2026-11-30 — APPROVATO — …` (nessuna lezione nuova) in /tmp/claude-0/-home-user-Gas/6b6665e9-5065-5edc-9b16-911004c2f355/scratchpad/notte/.claude/agents/memoria_revisore.md. L'ho committata con scripts/commit_memoria_revisore.sh: commit d7377a4a, che contiene solo quel file. HEAD del worktree passa quindi da 1f75c65 a d7377a4a, mentre lo staging del diff sotto review (2 file, +25/−3) resta intatto.
 
+
+### Review #895-R7 (note di bot e verifica esterna sulla #427, primo giro, diff poi corretto)
+
+## VERDETTO: APPROVATO CON RISERVE
+
+Review #895-R7. L'ho fatta solo nel worktree `/tmp/claude-0/-home-user-Gas/6b6665e9-5065-5edc-9b16-911004c2f355/scratchpad/notte`, sul ramo claude/r7-notte-riserve: diff staged di 2 file, +45/−7, sha256 2ff40600…. Prima ho letto CLAUDE.md (identico a quello del principale; sezione 5), reports/stato_progetto.md (solo le parti che servivano) e .claude/agents/memoria_revisore.md, la copia di quella cartella.
+
+Le tre note sono chiuse. Restano una riserva BASSA (un test manca) e due COSMETICHE. Nel diff non c'è slicing della history, non c'è simulazione di tool e non ci sono caratteri invisibili. Il tetto di 10 iterazioni, il tetto di output e `_get_window` non vengono toccati.
+
+**Elementi esaminati**
+- `modules/notte/notte.py:1281`: dopo `tetto_duro.join(ATTESA_AVVISO_DURO_S + 30)`, se il timer del tetto è ancora vivo, si chiama `_arresto_di_sicurezza(_termina_giro)`. Rischi esaminati:
+  - un ritorno normale col giro scaduto;
+  - un oggetto senza `is_alive`;
+  - un'eccezione dentro il `finally`.
+  Il ramo scatta solo con `gia_scaduto` vero. Il `try/except` lo racchiude e `os._exit` libera il lock flock. In produzione `threading.Timer` ha sempre `is_alive`. Se il thread è finito, il processo è già stato fermato da `_termina_giro`. Esito: ok, bot V-1 chiusa.
+- `modules/notte/notte.py:1033`: `_arresto_di_sicurezza(termina, scrivi=os.write)`. Rischio esaminato: il default viene preso alla definizione, quindi patchare os.write non lo cambia più. Il test con timer veri e capfd (`tests/test_unit_notte.py:2971`) vede ancora la riga sul fd 2 e passa. Non ci sono altri chiamanti fuori dal modulo (grep). Esito: ok, bot V-2 chiusa.
+- `tests/test_unit_notte.py:3138`: il test blocca `ATTESA_AVVISO_DURO_S == 60` e la frase «ATTESA_AVVISO_DURO_S (60 s» della docstring (`modules/notte/notte.py:56`). Esito: ok, verifica esterna V-1 chiusa. Ho ucciso sia il mutante con la costante a 600 sia quello con la docstring a «90 s».
+- `tests/test_unit_notte.py:3145`: test parametrico vivo/non vivo. Esito: riserva (R-895R7-1).
+
+**Prove**
+- tests/test_unit_notte.py: 248 passed, con il venv dello scratchpad. Il python di sistema non ha openai.
+- Mutanti, su una copia dell'indice in `/tmp/claude-0/-home-user-Gas/6b6665e9-5065-5edc-9b16-911004c2f355/scratchpad/mut895`: 6 uccisi su 8. Uccisi: arresto sempre, arresto mai, `is_alive` non chiamata, `scrivi` ignorato, costante a 600, docstring a «90 s». Ne sopravvivono due:
+  - M1: `is_alive` controllato PRIMA del join;
+  - M4: `_termina_giro()` diretto, senza la riga sullo stderr.
+
+**Finding**
+- **R-895R7-1 BASSA**: il test a `tests/test_unit_notte.py:3145` non fissa l'ordine join → is_alive, e con il join finto che non aspetta il mutante M1 passa. In produzione M1 fermerebbe il processo mentre il timer sta ancora mandando l'avviso «INTERROTTO»: si perderebbe l'avviso, cioè proprio quello che R-866R7-2 e R-867R7-1 proteggono. Correzione provata nella copia: `passi = []`, `t.join = lambda s=None: passi.append("join")`, `t.is_alive = lambda: passi.append("vivo") or vivo` e `assert passi == ["join", "vivo"]`. Con questo test M1 muore (2 failed).
+- **R-895R7-2 COSMETICA**: nel doppio guasto la riga sullo stderr è `ARRESTO_AVVISO_APPESO` (`modules/notte/notte.py:138`), cioè «processo fermato dal timer di sicurezza». In questo caso però ferma la fine del giro, e il timer di sicurezza non era armato. Nessun test guarda la riga su questo ramo (M4 sopravvive). Basta un capfd sul caso vivo=True, eventualmente con un testo distinto.
+- **R-895R7-3 COSMETICA**: la docstring del modulo (`modules/notte/notte.py:50`-70) non descrive il nuovo ramo. Non dichiara neanche il limite che resta: compito ancora appeso, timer di sicurezza non armato e avviso appeso insieme lasciano il processo appeso, perché il giro non arriva mai al `finally`. Serve un fallimento nella creazione del thread, quindi è un caso raro. Inoltre `monkeypatch` non è più usato in `tests/test_unit_notte.py:3121`.
+
+**Rischio escluso**
+- Non ho rifatto la sonda in un processo separato, con thread reali e invio appeso, sul ramo del doppio guasto: per ottenerlo bisogna far fallire l'armo del timer di sicurezza dentro un processo vero. Mi sono fermato a unit test e mutanti. Le sonde reali delle review #889/#891 riguardavano gli altri rami.
+- Non ho verificato il comportamento su launchd o sul Mac: non è riproducibile qui.
+- Non ho eseguito la suite del kernel: il diff non tocca gas.py.
+
+**Memoria**
+- Nella memoria del worktree ho aggiunto la riga `#895-R7 — 2026-11-30 — APPROVATO CON RISERVE — …`, più una lezione: un controllo «dopo l'attesa» va testato sull'ordine, perché un join finto che non aspetta nasconde l'inversione.
+- L'ho committata con `scripts/commit_memoria_revisore.sh` (commit 0e6d447d), dentro il worktree, passando `CLAUDE_PROJECT_DIR` sul worktree. HEAD ora è 0e6d447d invece di 7ca63ee6; il diff staged è intatto (stesso sha256 2ff40600…), quindi il marcatore si può generare sul diff revisionato.
+- Non ho toccato /home/user/Gas: lì ho solo letto l'hook del gate. Un mio comando di sola lettura è stato bloccato dall'hook del gate perché il testo conteneva la parola «commit»; l'ho rilanciato separato, senza effetti.
+
+### Review #896-R7 (secondo giro, diff committato in 85feb38)
+
+## VERDETTO: APPROVATO
+
+Review #896-R7, quinto giro sulle riserve della R7 fetta 4 bis. Ramo claude/r7-notte-riserve, PR #427, nel worktree /tmp/claude-0/-home-user-Gas/6b6665e9-5065-5edc-9b16-911004c2f355/scratchpad/notte. Ho guardato il diff staged sopra 0e6d447d: 2 file, +57/−9, sha256 del diff d03bbeb8, uguale prima e dopo il commit di memoria. Prima della review ho letto CLAUDE.md §5, le parti R7 di reports/stato_progetto.md e la memoria del worktree.
+
+**Elementi del diff esaminati**
+- `modules/notte/notte.py:1287` — dopo `tetto_duro.join(ATTESA_AVVISO_DURO_S + 30)` controlla `is_alive`. Se il timer del tetto è ancora vivo, `modules/notte/notte.py:1292` chiama `_arresto_di_sicurezza(_termina_giro, motivo=ARRESTO_FINE_GIRO)`.
+  - Rischio esaminato: ordine dei passi, ritorno normale con il giro scaduto, crash nel finally.
+  - La chiamata sta dentro try/except (§9) e `_termina_giro` viene cercata al momento della chiamata, quindi i test possono sostituirla.
+  - Con il timer di sicurezza armato, quello scatta a 60 s, prima che finisca l'attesa di 90 s. Se lo ritarda il GIL tenuto da codice C (limite già dichiarato), il ramo nuovo ferma comunque con rc 1.
+  - Esito: ok.
+- `modules/notte/notte.py:143` e `modules/notte/notte.py:1038` — nuovo testo `ARRESTO_FINE_GIRO` e parametro `motivo`. Il default resta `ARRESTO_AVVISO_APPESO`, quindi il timer di sicurezza a `modules/notte/notte.py:1075` scrive la stessa riga di prima. La firma è compatibile all'indietro: gli unici chiamanti sono le due righe del modulo. Esito: ok. **R-895R7-2 chiusa.**
+- `tests/test_unit_notte.py:3167` — `passi == ["join", "vivo"]`: `join` e `is_alive` finti registrano l'ordine. Il controllo con capfd su `ARRESTO_FINE_GIRO` vale solo nel caso vivo=True. Esito: ok. **R-895R7-1 chiusa.**
+- `modules/notte/notte.py:57` — la docstring del modulo descrive il ramo nuovo e dichiara il limite dei tre guasti insieme. `tests/test_unit_notte.py:3121` non usa più `monkeypatch`. Esito: ok. **R-895R7-3 chiusa.**
+  - Nota cosmetica: la riga 60 della docstring è lunga 114 caratteri, le altre restano sotto 85.
+
+**Verifiche fatte**
+- **Test:** tests/test_unit_notte.py dà 248 passed.
+- **Mutanti** (su una copia dei file): 10 su 10 uccisi.
+  - `is_alive` controllato prima del `join` (era sopravvissuto nella #895).
+  - `_termina_giro` chiamata direttamente (era sopravvissuto nella #895).
+  - `motivo` omesso.
+  - `motivo` ignorato nella riga scritta.
+  - Default di `motivo` scambiato.
+  - Scrittura sul fd 1 invece del fd 2.
+  - Arresto mai o sempre.
+  - `is_alive` non chiamata.
+  - `join(1)`.
+- **Prova in un processo separato.** Condizioni: secondo armo che solleva (timer di sicurezza non armato), avviso appeso in `recv`, compito che finisce dopo lo scatto del tetto.
+  - Con il fix il processo esce con rc 1 in circa 7 s e sullo stderr compare «notte: giro scaduto e avviso del tetto duro ancora appeso: processo fermato a fine giro».
+  - Sul codice di HEAD 0e6d447d il giro torna normale con rc 0 («RITORNO NORMALE 0»): il problema segnalato dal bot (bot #427 V-1) si riproduce, e con il fix è chiuso.
+- **Tre guasti insieme** (anche il compito appeso): il processo resta appeso sia su HEAD sia col fix (fermato dal timeout, rc 124), come dice la docstring.
+- **Altri controlli:** nel diff 0 caratteri invisibili. Nessun taglio diretto della history e nessuna simulazione di output dei tool: il kernel finto è un doppio di test.
+
+**Note cosmetiche (non sono riserve, non serve tracciarle)**
+- R-896R7-1 COSMETICA: `modules/notte/notte.py:60` è lunga 114 caratteri e rompe l'a capo della docstring.
+- R-896R7-2 COSMETICA: la docstring del test a `tests/test_unit_notte.py:3145` dice «timer di sicurezza non armato». In realtà il finto `_TettoGiro.arma` accetta anche il secondo armo, e il guasto è simulato solo da `is_alive`. Il caso reale lo copre la mia prova in processo separato, non il test.
+
+**Rischi esclusi (non verificati)**
+- Comportamento reale sul Mac (launchd, riga nel log di launchd o in `.gas_notte/telegram_giro.log`): qui non si può riprodurre.
+- Rete Telegram vera: nella prova l'avviso era sostituito da un `recv` appeso.
+- Runner del kernel (`tests/test_unit_kernel.py`) non completato in modo valido. Lanciato sotto pytest dà 1209 PASS e 1 FAIL (T93a), che però è un effetto dei gestori di log di pytest. Lanciato come in CI si blocca a T30, mentre scarica il modello di embedding, e l'ho fermato. Il diff tocca solo modules/notte/notte.py e il suo test, quindi la CI resta il controllo di riferimento.
+
+**Memoria**
+- Riga contatore #896-R7 aggiunta in /tmp/claude-0/-home-user-Gas/6b6665e9-5065-5edc-9b16-911004c2f355/scratchpad/notte/.claude/agents/memoria_revisore.md.
+- Committata da sola nel worktree (04a541b5) con `scripts/commit_memoria_revisore.sh`, con CLAUDE_PROJECT_DIR puntato al worktree. L'index resta quello di prima: il diff staged è ancora d03bbeb8.
+- Nessuna lezione nuova: quella sui limiti dichiarati da provare c'è già.
+- /home/user/Gas non l'ho toccato.
+
+Le prove sono in /tmp/claude-0/-home-user-Gas/6b6665e9-5065-5edc-9b16-911004c2f355/scratchpad/sonda896/ (doppio.py, out_*.txt, err_*.txt); lo script dei mutanti è /tmp/claude-0/-home-user-Gas/6b6665e9-5065-5edc-9b16-911004c2f355/scratchpad/mut896_run.py.
+
 ## §5 DELTA TEST DEL MOTORE
 
-- `tests/test_unit_notte.py`: `238 passed` alla base 4c6b658 → `244 passed` (1f75c65) → `245 passed` (501f327). Comando: `python -m pytest -q tests/test_unit_notte.py`.
+- `tests/test_unit_notte.py`: `238 passed` alla base 4c6b658 → `244 passed` (1f75c65) → `245 passed` (501f327) → `248 passed` (85feb38). Comando: `python -m pytest -q tests/test_unit_notte.py`.
 - Il kernel non è toccato (`gas.py`, `brains/` invariati): `tests/test_unit_kernel.py` non importa `modules.notte`.
 
 ## §6 STATO CI
@@ -182,13 +279,19 @@ Prima della review ho letto CLAUDE.md §5, la parte R7 di reports/stato_progetto
 - 52bd8978, 944e8f4f: nessuna run su questi SHA (pushati insieme a 1f75c657).
 - 1f75c657: unit-suite success; handoff-check failure (atteso: l'handoff della sessione precedente non dichiarava questi file).
 - d7377a4a: nessuna run su questo SHA (pushato insieme a 501f3278).
-- 501f3278: handoff-check failure (stesso motivo); unit-suite in_progress alla scrittura; esito/verifica/smista skipped (etichetta `verifica` non ancora messa).
+- 501f3278: handoff-check failure (stesso motivo); esito/verifica/smista skipped (etichetta non ancora messa).
+- 7ca63ee6 (primo commit di fine-task): unit-suite, handoff-check, verifica-bot success.
+- 0e6d447d, 04a541b5: nessuna run su questi SHA (pushati insieme a 85feb382).
+- 85feb382: handoff-check success; unit-suite e verifica in_progress alla scrittura.
 - Commit di fine-task con questo handoff: run non ancora disponibile alla scrittura dell'handoff.
 
 ## §7 RISERVE APERTE
 
 - COSMETICA (preesistente, dalla #867-R7): il timer del tetto duro è troncato a 30 giorni, diverso dal valore configurato oltre i 30 giorni.
+- R-896R7-1 COSMETICA: una riga di 114 caratteri nella docstring del modulo.
+- R-896R7-2 COSMETICA: la docstring del test del doppio guasto dice «timer di sicurezza non armato», ma il guasto è simulato con `is_alive` (il caso reale lo prova la sonda della #896-R7).
+- Dichiarato: tre guasti insieme (compito appeso, timer di sicurezza non armato, avviso appeso) lasciano il processo appeso.
 - Dichiarata nella docstring (bot #408 V-3, 2° giro): l'avviso «INTERROTTO» non riporta i compiti già finiti nella notte e ultimo_giro.md non si scrive.
 - Dichiarato (R-889R7-3): i timer non scattano mentre codice C tiene il GIL.
-- Chiuse in questa sessione: bot #408 V-1/V-2/V-3/V-4, R-867R7-1, cosmetica del nome dopo il ciclo, R-889R7-1/2/3, R-891R7-1/2/3.
+- Chiuse in questa sessione: bot #408 V-1/V-2/V-3/V-4, R-867R7-1, cosmetica del nome dopo il ciclo, R-889R7-1/2/3, R-891R7-1/2/3, bot #427 V-1/V-2, verifica esterna #427 V-1, R-895R7-1/2/3.
 - Riportata in `reports/stato_progetto.md` dall'handoff della #414 (regola 3): verifica esterna #414 V-4 COSMETICA.
