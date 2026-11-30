@@ -69,10 +69,11 @@ Diff della PR contro `origin/main` (`git diff --stat origin/main HEAD`), con la 
  modules/crm/scheda.py              | 226 ++++++++---
  modules/crm/server.py              |  41 +-
  modules/memory/store.py            |  64 +++
+ reports/bacheca.md                 |   1 +
  reports/coda_notte.md              |   3 +-
  reports/crm/guida.md               |   6 +-
  reports/diff_sessione.md           |  25 +-
- reports/handoff.md                 | 781 ++++++++++++++++---------------------
+ reports/handoff.md                 | 790 +++++++++++++++++--------------------
  reports/report_notte.md            |  89 ++++-
  reports/stato_progetto.md          |   1 +
  reports/ultimo_report.md           |  53 ++-
@@ -81,8 +82,8 @@ Diff della PR contro `origin/main` (`git diff --stat origin/main HEAD`), con la 
  scripts/crm/telefono.sh            |  18 +-
  tests/test_unit_crm.py             | 205 +++++++++-
  tests/test_unit_kernel.py          | 124 ++++++
- reports/handoff.md | 790 ++++++++++++++++++++++++-----------------------------
- 17 files changed, 1150 insertions(+), 589 deletions(-)
+ reports/handoff.md | 794 ++++++++++++++++++++++++-----------------------------
+ 18 files changed, 1160 insertions(+), 589 deletions(-)
 ```
 
 Diff della sessione prima del merge di main (base `17cba359`, commit `80f38c9c`):
@@ -105,6 +106,9 @@ Diff della sessione prima del merge di main (base `17cba359`, commit `80f38c9c`)
 ## §3 GIT LOG --ONELINE (sessione)
 
 ```
+7e54e850 docs(bacheca): PR #423 riscrive i report condivisi; riserve in stato_progetto
+31d9c052 docs(fine-task): numero PR #423 in report, coda e stato
+d403e5fc docs(fine-task): handoff — §2 sul diff della PR (origin/main..HEAD), verdetti integrali invariati
 d2d38cfd docs(fine-task): report notte, handoff con verdetti integrali (#868–#877, #888-MERGE), stato e coda
 06dac020 chore(revisore): memoria review #888 — APPROVATO
 af5e76a2 merge: origin/main (PR #409–#414, mani alla voce) in claude/nifty-galileo-3k7kbm
