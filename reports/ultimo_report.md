@@ -1,24 +1,36 @@
-# Ultimo report — 2026-11-26 — Mani alla voce F3b: esiti a voce, annullo a voce
+# Ultimo report — 2026-11-30 — Voce, modello italiano: riserve BASSE del ripiego (fetta 1 della notte)
 
-Sotto-chat di M1 (session_01FgYcG4uNEqggobeJsbmE93), ramo `claude/mani-voce-f3b` (sopra la PR #412, che sta sopra la #411; nessuna delle due ancora mergiata).
+Sotto-chat di M1 (session_01FgYcG4uNEqggobeJsbmE93), ramo `claude/voce-ripiego-modello`, PR #422. Regola della notte (operatore, 29/11): lavoro «fantasma», niente merge, niente Mac.
 
 ## DECISIONI UMANE RICHIESTE
 
-1. Merge in ordine: PR #411, poi PR #412, poi la PR di questa fetta. Revisore di F3b #885-MV APPROVATO; il merge di questa PR lo fa l'agente solo con un verdetto del bot pulito, altrimenti decide l'operatore (CLAUDE.md §10).
-2. Dopo il merge della #412 (già chiesto): `GAS_RICHIESTE_AUTORI` nel `.env` del Mac e riavvio del bot Telegram. Per F3b serve anche il riavvio del server voce.
+1. Merge della PR #422 (https://github.com/Gasss23/Gas/pull/422): decide l'operatore domattina (regola della notte). Revisore #890-VI APPROVATO.
+2. Dopo il merge, sul Mac: `bash scripts/voce/installa.sh`. Se il `.env` ha il blocco del modello italiano scritto il 25-29/11, aggiunge `GAS_ASCOLTO_SOGLIA_PER=ehi_jarvis_it`. Sul Mac vanno provati anche awk e grep di macOS.
 
 ## Esito per fetta
 
-- **F3b — esiti detti a voce e annullo a voce**: FATTA (28947ffc).
-  - Al primo turno a voce dopo l'arrivo di un esito (anche col solo «Hey Jarvis») Gas dice una frase corta con SOLO parti fisse: numero, stato, PR, controlli, «ti ho chiesto su Telegram se mergiarla» se è pronta. Mai il testo libero dell'esecutore (R-873MV-1, che a voce non si poteva difendere con le «»). Al massimo 2 per turno, ultime 24 ore, segnati detti solo dopo la consegna.
-  - «annulla richiesta N» (anche «annulla la richiesta numero N») vale detto al microfono del Mac dopo la parola di attivazione, mai nel seguito (parlato della stanza), e da un vocale Telegram. Risponde il codice, nessun turno del modello.
-  - Avviso alla creazione: «scrivimi o dimmi «annulla richiesta N»» (ve #412 V-2).
-  - Un esito in sospeso scartato in modo definitivo esce dai sospesi (bot #412 V-1).
-  - Revisore #884-MV APPROVATO CON RISERVE (R-884MV-1 di gravità media, vera: server voce e bot scrivevano lo stesso file senza lock) → corretta con un file a parte per i letti a voce → #885-MV APPROVATO.
-- **Correzione dopo il bot sulla #414 (BOCCIATO su 8f6787a6)**: FATTA (0338ed09). Due test di cassetta dipendevano dalla data reale (dal 27/11 alle 15:00 UTC sarebbero diventati rossi su main per tutti): ora no. Annullo con lo stesso ordine sul Mac e su Telegram («forte annulla …» non annulla), numero detto in lettere → risposta fissa invece del modello, «n. 12» accettato, frase a voce salvata con lo stato prima dell'invio. 105 test di cassetta. Revisore #886-MV → #887-MV APPROVATO.
-- **F4 — «mergia N» / «no N»**: DEFERITA — prossima fetta. Deve chiudere R-883MV-1 (conferma del numero della PR).
-- **F5 — esecutore nel cloud**: DEFERITA.
+- **Fetta 1 — riserve BASSE del ripiego (a–d)**: FATTA (351d912).
+  - a. R-ve407-3 / V-1 bot su f8f1f66b: nel log «ascolto pronto» il nome chiesto esce con %r e al massimo 60 caratteri.
+  - b. R-405-1 / V-1 bot su 05df3ae7: c'è una marca nuova, `GAS_ASCOLTO_SOGLIA_PER`, che `installa.sh` scrive accanto alla soglia 0.5.
+    - Con la marca, la 0.5 vale solo se è in uso ehi_jarvis_it. Col ripiego, o tornando a mano a hey_jarvis, vale 0,7.
+    - Una soglia senza marca è scelta a mano e vale con ogni modello.
+    - È una variabile e non un commento: i commenti li toglie il caricamento del `.env`, e servirebbe un secondo lettore con regole sue.
+    - Migrazione: un `.env` del 25-29/11 riceve la marca al rilancio di `installa.sh`, ma solo se il blocco vecchio è intatto. Una volta sola: una marca tolta a mano non torna.
+  - c. V-1 bot su f66ab867: col ripiego, verifica della voce, fasi e soglia si calcolano su hey_jarvis. Prima si calcolavano sul nome chiesto e il filtro dell'operatore si spegneva.
+  - d. R-867-1: se openWakeWord non carica un modello (modello pronto non scaricato, file rotto), si ripiega su hey_jarvis invece di uscire con 1. Resta fail-safe §9.
+  - Prove: 409 test passati (erano 395). Con openWakeWord vero:
+    - «alexa» non scaricato → ripiego;
+    - `.onnx` rotto → ripiego e soglia 0,7;
+    - file buono → soglia 0,5;
+    - file mancante → ripiego e soglia 0,7.
+  - Revisore: #888-VI e #889-VI APPROVATO CON RISERVE, con le riserve corrette nello stesso diff; poi #890-VI APPROVATO.
+- **Fetta 2 — misura dell'interruzione con ehi_jarvis_it (R-854-3)**: DEFERITA — misura fatta nello scratchpad, va nella sua PR.
+- **Fetta 3 — sha256 del modello nei risultati (V-3 2ª verifica esterna #405)**: DEFERITA — in corso, PR a parte.
 
 ## Anomalie
 
-- Riserve aperte della catena: R-883MV-1 BASSA (F4), R-881MV-1 BASSA, ve #412 V-1 BASSA (un ESITO è sempre un commento nuovo, regola per F5), cosmetiche varie (in `reports/stato_progetto.md`).
+- Riserve aperte di questa fetta:
+  - N-890VI-1 COSMETICA: chi toglie la marca e anche il commento sopra la ritrova al rilancio di `installa.sh`;
+  - caso limite dichiarato: un `.gas_voce/modelli/hey_jarvis.onnx` fidato ma rotto non ripiega;
+  - col modello italiano il log di avvio avvisa ancora «GAS_ASCOLTO_SOGLIA=0.5 più facile del predefinito». Era già così, COSMETICA.
+- Non verificati qui: awk/grep BSD e bash 3.2 di macOS, e il `.env` vero del Mac.
