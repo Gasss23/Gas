@@ -184,6 +184,10 @@ if [ "$AZIONE" = spegni ]; then
               echo "ATTENZIONE: non riesco a rileggere la configurazione di Tailscale dopo lo spegnimento: controlla con $TS serve status" >&2
               PARZIALE=si
             fi
+            case "$STATO" in nostro*)  # V-1 bot: `off` esce con 0 ma il collegamento resta: non si dice «spento»
+              echo "ATTENZIONE: dopo lo spegnimento Tailscale risulta ancora acceso: controlla con $TS serve status" >&2
+              PARZIALE=si ;;
+            esac
           else
             echo "ATTENZIONE: non riesco a togliere il collegamento: $TS serve --https=443 off" >&2
             PARZIALE=si

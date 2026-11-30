@@ -3829,3 +3829,16 @@ def test_telefono_spegni_rilettura_illeggibile_dopo_off_e_parziale(tmp_path: Pat
     assert r.returncode == 2 and "non riesco a rileggere" in r.stderr, r.stdout + r.stderr
     assert "OK: accesso" not in r.stdout
 
+
+def test_telefono_spegni_off_riuscito_ma_ancora_nostro_e_parziale(tmp_path: Path) -> None:
+    """V-1 bot: `serve off` esce con 0 ma la configurazione resta «nostra»: non si dice «spento»."""
+    gas, finti, casa = _gas_ts_finto(tmp_path)
+    (tmp_path / "registro.txt.serve").write_text(json.dumps({  # configurazione «nostra» che resta
+        "Web": {f"{NOME_TS}:443": {"Handlers": {"/": {"Proxy": "http://127.0.0.1:8770"}}}}}))
+    riga_shebang, resto = (finti / "tailscale").read_text().split("\n", 1)
+    (finti / "tailscale").write_text(
+        riga_shebang + '\n[ "$1" = serve ] && [ "$4" = off ] && exit 0\n' + resto)
+    r, _ = _telefono(gas, finti, casa, tmp_path, "spegni")
+    assert r.returncode == 2 and "ancora acceso" in r.stderr, r.stdout + r.stderr
+    assert "OK: accesso" not in r.stdout
+
