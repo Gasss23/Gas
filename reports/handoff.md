@@ -6,7 +6,7 @@
 
 ## §0 DECISIONI UMANE RICHIESTE
 
-1. Merge della PR #428 (https://github.com/Gasss23/Gas/pull/428): l'operatore ha detto «mergia» (via M1, 30/11); il merge lo fa M1 appena la PR è verde (macchina del bot: check `verifica-bot` neutral). Dentro c'è il merge di main con le PR #415–#418.
+1. Merge della PR #428 (https://github.com/Gasss23/Gas/pull/428): l'operatore ha detto «mergia» (via M1, 30/11); il merge lo fa M1 appena la PR è verde (macchina del bot: check `verifica-bot` neutral). Dentro ci sono i merge di main con le PR #415–#418 e con la #422.
 2. Da decidere (operatore): restano fuori da `MACCHINA_BOT` il cancello delle firme `modules/gate/gate.py` (i suoi test sono dentro), `modules/telegram/bot.py` (chi può far scrivere un MERGIA) e `modules/voice/server.py` (rifiuto del merge al microfono del Mac): R-912MB-2.
 
 ---
@@ -15,26 +15,29 @@
 
 - **C — macchina dei merge delle richieste in MACCHINA_BOT**: `FATTA` — 952ae04d, 55ee620d; revisore #909-MB BOCCIATO → #910-MB APPROVATO CON RISERVE → #911-MB APPROVATO.
 - **Merge di origin/main (#415–#418) nel ramo**: `FATTA` — 55eed3ec; revisore #912-MB APPROVATO CON RISERVE.
+- **Secondo merge di origin/main (#422, voce) nel ramo**: `FATTA` — 0af3530c; revisore #913-MB APPROVATO.
 
 ---
 
 ## §2 GIT DIFF --STAT (sessione)
 
 ```
- .claude/agents/memoria_revisore.md |   9 +++++
- reports/diff_sessione.md           |  19 ++++-------
+ .claude/agents/memoria_revisore.md |  10 +++++++
+ reports/diff_sessione.md           |  20 +++++---------
  reports/handoff.md                 | n/d
  reports/stato_progetto.md          |   2 ++
- reports/ultimo_report.md           |  29 ++++++----------
- scripts/bot_esito.py               |  14 ++++++++
- tests/test_unit_verifica_bot.py    |  59 ++++++++++++++++++++++++++++++++
+ reports/ultimo_report.md           |  36 ++++++++----------------
+ scripts/bot_esito.py               |  14 ++++++++++
+ tests/test_unit_verifica_bot.py    |  59 +++++++++++++++++++++++++++++++++++++++
 ```
 
-NB: regola «n/d» — il conteggio di `reports/handoff.md` non è misurabile mentre lo si scrive; tolta la riga di totale. La base è ora origin/main 1e5aace5 (dopo il merge): il diff mostra solo il lavoro del ramo.
+NB: regola «n/d» — il conteggio di `reports/handoff.md` non è misurabile mentre lo si scrive; tolta la riga di totale. La base è ora origin/main 5c7d741c (dopo il secondo merge): il diff mostra solo il lavoro del ramo.
 
 ## §3 GIT LOG --ONELINE (sessione)
 
 ```
+0af3530c Merge di origin/main (PR #422, voce) nella #428
+5a07517f docs(fine-task): report e handoff — #428 dopo il merge di main (review #912-MB)
 55eed3ec Merge di origin/main (PR #415–#418) nella #428
 160510f1 docs(fine-task): report e handoff — macchina dei merge delle richieste in MACCHINA_BOT (PR #428)
 55ee620d test(bot): la guardia sugli import della macchina dei merge vede ogni file del repo
@@ -274,9 +277,54 @@ Prima di committare: le due riserve vanno tracciate in `reports/stato_progetto.m
 
 NB dell'agente: R-912MB-1 e R-912MB-2 tracciate in `reports/stato_progetto.md` prima del commit del merge; impronta ricalcolata (f7121d3f…) e marcatore rigenerato, come indicato.
 
+### Commit 0af3530c (secondo merge di origin/main) — review #913-MB (verdetto integrale)
+
+## VERDETTO: APPROVATO
+
+Review #913-MB (approvato, nessuna riserva aperta). Riguarda il 2° merge in corso nella PR #428: origin/main 5c7d741c (PR #422, voce) nel ramo `claude/bot-macchina-merge` (HEAD 5a07517f). L'hash del diff staged prima della mia riga era f0ac8694…, come dichiarato.
+
+**Il merge è fedele (controlli meccanici)**
+- `git ls-files -u`: vuoto. `git diff --cached --check`: pulito. Nessun marcatore di conflitto e nessun carattere invisibile nello stato unito.
+- Contenuto dei file in staging, confrontato file per file con i due lati:
+  - Identici a MERGE_HEAD: i 7 file della #422 (clients/voice/ascolto.py, clients/voice/modelli/LEGGIMI.md, scripts/voce/{installa.sh, LEGGIMI.md, taratura_parola.py}, tests/test_unit_voce_ascolto.py) più reports/bacheca.md.
+  - Identici a HEAD: scripts/bot_esito.py b1c7ae3c, tests/test_unit_verifica_bot.py 8004c519 e i 3 report.
+  - Rispetto a MERGE_HEAD restano diversi solo i 7 file del ramo.
+- Memoria del revisore: è un'unione vera. Rispetto all'indice non manca nessuna riga di HEAD né di main, e la base è un prefisso del file unito. Le 3 righe doppie sono già presenti in base, HEAD e main.
+- `reports/stato_progetto.md` = MERGE_HEAD più le righe 19-20 del ramo. R-912MB-1 e R-912MB-2 risultano chiuse in 5a07517f. In coda alla riga 20 c'è il rimando alla #422.
+
+**Citazioni**
+- `scripts/bot_esito.py:68`: la voce `"scripts/"` di MACCHINA_BOT. Rischio esaminato: i file arrivati dalla #422 sotto `scripts/voce/` restano fuori dalla macchina del bot. Sono coperti, quindi le PR su quei file avranno `verifica-bot` neutral, come è successo alla #422. Esito: ok.
+- `scripts/bot_esito.py:85`: il prefisso `modules/sviluppo/`, invariato. Rischio esaminato: la #422 aggiunge codice caricato dal processo dell'esecutore. Non succede: la #422 tocca solo clients/voice e scripts/voce. Esito: ok.
+- `tests/test_unit_verifica_bot.py:888`: la guardia di chiusura degli import. Dopo il merge resta verde: l'esecutore non carica nessun file della #422. Esito: ok.
+- `reports/stato_progetto.md:397` (contesto, riga «Voce, modello italiano» di main). Rischio esaminato: riserve perse coi report della #422 scartati. Ho controllato voce per voce il §0 e il §7 dell'handoff di main contro questa riga, e ci sono tutte:
+  - N-893VI-1, N-893VI-2 e N-890VI-1;
+  - il caso `hey_jarvis.onnx` rotto e il log della soglia 0.5;
+  - il passo `bash scripts/voce/installa.sh` con la marca `GAS_ASCOLTO_SOGLIA_PER`;
+  - «awk/grep di macOS da provare»;
+  - R-894VI-1 (riavvio del bot Telegram e del server voce, `GAS_RICHIESTE_AUTORI`).
+
+  Esito: ok.
+
+**Test**
+- In un venv di prova con `requirements.txt` installato: 1069 passed su verifica_bot + voce_ascolto. Sono i tuoi 1048 più i 21 che senza `openai` fallivano.
+
+**Nota cosmetica (non è una riserva)**
+- L'azione «riavvio del bot Telegram e del server voce dopo i merge» ora compare in due righe dello stato: la 20 (R-912MB-1) e la 397 (R-894VI-1). È ridondante ma coerente.
+
+**Rischi esclusi**
+- Non ho ripetuto la review del codice della #422: i blob sono identici a main, già revisionati in #888-VI…#893-VI.
+- Non ho eseguito `tests/test_unit_voice_server.py`, che in questo ambiente resta appeso alla raccolta. Il file non è toccato da questo merge.
+- Non verificabile da qui il comportamento sul Mac: awk e grep BSD, bash 3.2, il `.env` vero.
+
+**Memoria del revisore**
+- Ho aggiunto in coda a `/home/user/Gas/.claude/agents/memoria_revisore.md` la riga `#913-MB — 2026-11-30 — APPROVATO — …` (nessuna lezione nuova). È in staging e **non** l'ho committata: entra nel commit di merge.
+
+**Nuovo sha256 del diff staged** (`scripts/hash_diff_staged.sh`): `8b286523c83be7ff13f8f24a1c76dbf5f9ec459e0d38210b70dab5e8ed641ecf`. `--check` resta pulito e `ls-files -u` vuoto.
+
 ## §5 DELTA TEST DEL MOTORE
 
 - `tests/test_unit_verifica_bot.py`: 632 → 651 (952ae04d) → 651 (55ee620d, test riscritto). `python3 -m pytest -q tests/test_unit_verifica_bot.py` → `651 passed`. Nessun test esistente modificato.
+- Secondo merge di main (0af3530c): verifica_bot + voce_ascolto 1048 passed e 21 failed in questo ambiente (tutti `openai` mancante, uguali su main); il revisore con `requirements.txt`: 1069 passed.
 - Merge di main (55eed3ec): verifica_bot + esecutore + esiti + cassetta 959 passed e 1 failed in questo ambiente (`openai` mancante, fallisce uguale su main); il revisore con `requirements.txt` installato: 960 passed.
 - Nessuna modifica a gas.py da questo ramo: suite del kernel non toccata.
 
@@ -286,7 +334,9 @@ NB dell'agente: R-912MB-1 e R-912MB-2 tracciate in `reports/stato_progetto.md` p
 - 952ae04d: run 46434348098 (CI) in_progress alla scrittura; run 46434385956 (verifica-bot) completed success (il workflow; il check `verifica-bot` dell'App va letto sulla PR) e run 46434385524 cancelled (rilancio sostituito).
 - 982e962e, 55ee620d: run non ancora disponibile alla scrittura dell'handoff.
 - 160510f1: unit-suite success, handoff-check success, verifica-bot neutral (bot APPROVATO CON RISERVE, V-1 BASSA: bacheca e piano letti dall'esecutore fuori da MACCHINA_BOT). Verifica esterna: APPROVATO CON RISERVE, nessuna ALTA/MEDIA (https://github.com/Gasss23/Gas/pull/428#issuecomment-7280916145).
-- 55eed3ec (merge) e il commit di fine-task: run non ancora disponibile alla scrittura dell'handoff (`gh run list` non è disponibile qui; si legge con `gh api`).
+- 55eed3ec (merge): nessuna run su questo SHA (pushato insieme a 5a07517f).
+- 5a07517f: unit-suite success, handoff-check success, verifica-bot neutral (bot APPROVATO CON RISERVE, nessuna ALTA/MEDIA). Poi la #422 entrata su main ha rimesso in conflitto la PR.
+- 0af3530c (secondo merge) e il commit di fine-task: run non ancora disponibile alla scrittura dell'handoff (`gh run list` non è disponibile qui; si legge con `gh api`).
 
 ## §7 RISERVE APERTE
 

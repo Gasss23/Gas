@@ -4,7 +4,7 @@ Sotto-chat di M1 (session_01FgYcG4uNEqggobeJsbmE93), ramo `claude/bot-macchina-m
 
 ## DECISIONI UMANE RICHIESTE
 
-1. Merge di questa PR: l'operatore ha detto «mergia» (via M1, 30/11); lo fa M1 appena è verde. Dentro c'è il merge di main con le PR #415–#418 (review #912-MB APPROVATO CON RISERVE).
+1. Merge di questa PR: l'operatore ha detto «mergia» (via M1, 30/11); lo fa M1 appena è verde. Dentro ci sono i merge di main con le PR #415–#418 (review #912-MB APPROVATO CON RISERVE) e con la #422 (review #913-MB APPROVATO).
 2. Da decidere (operatore): mettere anche il cancello delle firme `modules/gate/gate.py` in `MACCHINA_BOT`. Oggi i suoi test (`tests/test_unit_gate.py`) ci sono già, il codice no. Non l'ho aggiunto: porterebbe all'operatore ogni PR del cancello.
 
 ## Esito per fetta
@@ -13,6 +13,7 @@ Sotto-chat di M1 (session_01FgYcG4uNEqggobeJsbmE93), ramo `claude/bot-macchina-m
 
 ## Anomalie
 
+- 30/11: secondo merge di origin/main (#422, voce) nel ramo (0af3530c), review #913-MB APPROVATO.
 - 30/11: merge di origin/main (#415–#418) nel ramo (55eed3ec). Conflitti solo nei report (tenuti quelli del ramo) e nella memoria (unione). Le riserve aperte dei report di main sono in `reports/stato_progetto.md` (R-912MB-1). Ora l'esecutore è su main e la guardia sugli import gira sui file veri.
 
 - Limite dichiarato (R-910MB-2): il test sugli import non vede gli import fatti dentro le funzioni. Il processo Telegram che scrive il COMANDO MERGIA dipende comunque da tutto il motore (cancello, bot): confine parziale, decisione dell'operatore.
