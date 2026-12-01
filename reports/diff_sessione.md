@@ -1,16 +1,11 @@
-# Diff sessione — 2026-12-01
+# Diff sessione — 2026-12-01 — Piano editoriale social di Luca
 
-Branch: claude/charming-franklin-yj32q4 (PR #432)
+> Si riscrive a ogni sessione; la storia completa sta in git.
 
-## File toccati (questa sessione)
+File toccati (da `git diff --stat` della sessione):
 
-| File | Cosa è cambiato |
-|---|---|
-| `reports/funnel/piano_editoriale_luca.md` | Completamento totale: §13 nuovo (analisi 22 reel), §3 tabella riempita con dati reali + copioni, §2 profilo reale di Luca, §5/§7/§8 adattati ai format veri, intestazione bozza rimossa, §12 aggiornato a "Prossimi passi" |
-| `reports/ultimo_report.md` | Aggiornato con esiti di questa sessione |
-| `reports/handoff.md` | Aggiornato con dati della sessione |
-| `reports/diff_sessione.md` | Questo file — riscritto per la sessione corrente |
-
-## Nota
-
-La sessione precedente (stesso branch) aveva scritto la bozza 1 del piano editoriale (§0–§12) con placeholder "DA VEDERE" per le sezioni che richiedevano di vedere i reel. Questa sessione ha guardato i reel via Claude in Chrome (sola lettura) e completato tutto il piano.
+- `reports/funnel/piano_editoriale_luca.md` — NUOVO: piano editoriale social di Luca. Bozza (cloud), analisi dei reel e piano completo (sessione `gasclaude` sul Mac), correzioni dopo il verdetto del bot #432 (cloud).
+- `reports/stato_progetto.md` — riga 🆕 sul piano: stato, come si vedono i reel (gasclaude + Chrome), correzioni, cosa manca; data dell'ultimo aggiornamento.
+- `reports/ultimo_report.md` — report del task: tre giri, finding del bot e loro esito, decisioni dell'operatore.
+- `reports/handoff.md` — dossier di fine sessione.
+- `reports/diff_sessione.md` — questo file.

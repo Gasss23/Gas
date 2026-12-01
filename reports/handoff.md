@@ -1,82 +1,76 @@
 # HANDOFF — Dossier di fine sessione
 
-**Sessione:** 2026-12-01 — Piano editoriale Luca: analisi reel Instagram e completamento
+**Sessione:** 2026-12-01 — Piano editoriale social di Luca Bisignano: completo con l'analisi dei reel e corretto dopo il verdetto del bot, PR #432
 
 ---
 
 ## §0 DECISIONI UMANE RICHIESTE
 
-1. Merge della PR #432 (https://github.com/Gasss23/Gas/pull/432).
-2. Chiedere a Yassine e Andrei quanti DM reali generano i loro top reel (le views non lo dicono).
-3. Configurare la parola chiave nel bot di Luca (SNIPER o COMMUNITY) → risposta automatica al link community.
-4. Completare il profilo di Luca: account professionale, nome con keyword, bio, link community in bio, storie in evidenza.
-5. Realizzare 3 reel «fondativi»: (a) chi è Luca, (b) com'è la community, (c) perché ha iniziato.
+1. Merge della PR #432 (https://github.com/Gasss23/Gas/pull/432): secondo la regola di CLAUDE.md §10, sul nuovo verdetto del bot per questo SHA.
+2. Controllo dell'esperto di promozione finanziaria prima di usare il piano con Luca (§10 regola 9 del piano): bio, riga di rischio, #adv e Format A.
+3. Chiedere a Yassine e Andrei i reel che portano più contatti, le risposte in DM e il ritmo di pubblicazione.
+4. Il repo è pubblico: il piano, con nomi, numeri e analisi di Luca, Yassine e Andrei, è leggibile da chiunque. Decide l'operatore.
+5. Non urgente: un link per piattaforma (§8 del piano).
 
 ---
 
 ## §1 SCOPE & ESITO FETTE
 
-- **Fetta 1 — Studio reel @yassine_remida (8 top + 3 recenti)**: FATTA. 11 reel analizzati via Claude in Chrome, solo lettura. Dati: views, like, struttura, apertura, CTA. Flag compliance: "seguire il mio portafoglio" = DA NON COPIARE (§10 regola 1).
-- **Fetta 2 — Studio reel @theandreilefter (8 top + 3 recenti)**: FATTA. 11 reel analizzati. Format: testo su lifestyle + musica, zero voce, CTA keyword DM. Reel 655K usa "DM mi travel" → bot.
-- **Fetta 3 — Studio profilo @im.lucabisignano**: FATTA. 17 post, 16 follower, 53 seguiti. Bio attuale vista. 12 post da tenere, 5 da archiviare.
-- **Fetta 4 — Aggiornamento piano_editoriale_luca.md**: FATTA. §13 nuovo, §3 riempito, §2 con dati reali, §5/§7/§8 adattati, intestazione bozza rimossa.
+- **Fetta 1 — Bozza del piano** (cloud): `FATTA` — e4267cc8, 6932cd3b.
+- **Fetta 2 — Analisi dei reel e piano completo** (sessione `gasclaude` sul Mac con Claude in Chrome, commit dell'operatore): `FATTA` — 2d230f7a, 58f2b784. Dati dei reel non verificabili dal cloud.
+- **Fetta 3 — Correzioni dopo il verdetto del bot #432 (V-1…V-6)** (cloud): `FATTA` — b277613e. V-1…V-5 FATTE; V-6 FATTA in parte (i commit del Mac sono indicati, senza nome del modello).
 
 ---
 
 ## §2 GIT DIFF --STAT (sessione)
 
 ```
- reports/diff_sessione.md                |  21 ++++++++++++-------
- reports/funnel/piano_editoriale_luca.md | 405 ++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+ reports/diff_sessione.md                |  14 ++++++------
+ reports/funnel/piano_editoriale_luca.md | 414 ++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
  reports/handoff.md                      | n/d
  reports/stato_progetto.md               |   3 ++-
- reports/ultimo_report.md                |  38 +++++++++++++++++++++++----------
+ reports/ultimo_report.md                |  30 ++++++++++++++++----------
 ```
 
-NB: il conteggio di `reports/handoff.md` è scritto n/d per costruzione (il file si conta tra le proprie righe modificate ma il conteggio finale non è misurabile al momento della scrittura); la riga di totale è omessa per la stessa ragione.
-
----
+NB: regola «n/d» — il conteggio di `reports/handoff.md` non è misurabile mentre lo si scrive; tolta la riga di totale.
 
 ## §3 GIT LOG --ONELINE (sessione)
 
 ```
+b277613e docs(funnel): piano di Luca corretto dopo il verdetto del bot #432 (V-1…V-6)
+58f2b784 docs(fine-task): report e handoff — piano editoriale Luca completo con analisi reel
 2d230f7a docs(funnel): analisi reel Instagram e piano editoriale completo per Luca
 6932cd3b docs(fine-task): report e handoff — piano editoriale di Luca, bozza 1 (PR #432)
 e4267cc8 docs(funnel): bozza 1 del piano editoriale social di Luca (format da completare dopo la visione dei reel)
 ```
 
-NB: il commit di fine-task che contiene questo file non compare in questo log, per costruzione.
-
----
+NB: il commit di fine-task che contiene questo file non compare in questo log, per costruzione. Il suo hash è nel `git log` del branch dopo il push.
 
 ## §4 VERDETTO DEL REVISORE (per commit motore)
 
-Nessun diff motore, revisore non richiesto. Tutti i commit di questa sessione toccano solo `reports/`.
-
----
+nessun diff motore, revisore non richiesto.
 
 ## §5 DELTA TEST DEL MOTORE
 
 Nessuna modifica a gas.py/tests/.
 
----
-
 ## §6 STATO CI
 
 ```
-completed	skipped	docs(funnel): piano editoriale social di Luca (bozza 1)	verifica-bot	claude/charming-franklin-yj32q4	pull_request_target	46679979447	2s	2026-12-01T15:30:53Z
-completed	success	docs(fine-task): report e handoff — piano editoriale di Luca, bozza 1…	CI	claude/charming-franklin-yj32q4	push	46679969483	13m5s	2026-12-01T15:30:50Z
-completed	skipped	docs(funnel): piano editoriale social di Luca (bozza 1)	verifica-bot	claude/charming-franklin-yj32q4	pull_request_target	46679801796	2s	2026-12-01T15:30:03Z
+completed	success	docs(funnel): piano editoriale social di Luca, completo con l'analisi dei reel	verifica-bot	claude/charming-franklin-yj32q4	pull_request_target	46714428720	2m40s	2026-12-01T18:24:49Z
+completed	skipped	docs(funnel): piano editoriale social di Luca, completo con l'analisi dei reel	verifica-bot	claude/charming-franklin-yj32q4	pull_request_target	46714302461	2s	2026-12-01T18:24:10Z
+in_progress		docs(fine-task): report e handoff — piano editoriale Luca completo co…	CI	claude/charming-franklin-yj32q4	push	46714295293	11m6s	2026-12-01T18:24:08Z
+completed	skipped	docs(funnel): piano editoriale social di Luca, completo con l'analisi dei reel	verifica-bot	claude/charming-franklin-yj32q4	pull_request_target	46679979447	2s	2026-12-01T15:30:53Z
 ```
 
 Mappatura commit→run:
-- `e4267cc8` (bozza 1): incluso nell'albero testato da run 46679969483 (success CI su 6932cd3b)
-- `6932cd3b` (fine-task bozza 1): run 46679969483 — success
-- `2d230f7a` (analisi reel + piano completo): run non ancora disponibile alla scrittura dell'handoff (commit non ancora pushato al momento della raccolta dati CI)
-- `verifica-bot`: skipped su entrambe le run PR — l'etichetta `verifica` non è stata aggiunta alla PR #432
-
----
+- e4267cc8, 6932cd3b: CI run 46679969483 (push di 6932cd3b) success; e4267cc8 è nell'albero testato da quella run, la sua run propria 46679612650 è del push precedente.
+- 2d230f7a: nessuna run su questo SHA (pushato insieme a 58f2b784).
+- 58f2b784: CI run 46714295293 in corso alla scrittura dell'handoff; verifica-bot run 46714428720 failure (verdetto APPROVATO CON RISERVE con V-1 e V-2 MEDIA).
+- b277613e e il commit di fine-task: run non ancora disponibile alla scrittura dell'handoff.
 
 ## §7 RISERVE APERTE
 
-Nessuna nuova riserva da questa sessione. Riserve pregresse su altri task: vedi reports/stato_progetto.md.
+- Verdetto del bot #432 su 58f2b784 (https://github.com/Gasss23/Gas/runs/142884303685): V-1…V-5 corrette in b277613e; V-6 corretta in parte (nessun nome di modello nei file pushati). Il nuovo verdetto arriva sul nuovo SHA.
+- Dati dei reel (visualizzazioni, like, date) non verificabili dal cloud; il reel 11 di Yassine è marcato da ricontrollare.
+- Correttezza normativa (Consob/AGCOM, regole di TikTok): affidata all'esperto (§10 regola 9 del piano).
