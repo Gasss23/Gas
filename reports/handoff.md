@@ -1,32 +1,33 @@
 # HANDOFF — Dossier di fine sessione
 
-**Sessione:** 2026-12-01 — Piano editoriale di Luca: merge della #432 e riserve minori del 3° verdetto del bot, PR #433
+**Sessione:** 2026-12-01 — Piano editoriale di Luca: merge della #433, versione pulita in md e PDF, PR #434
 
 ---
 
 ## §0 DECISIONI UMANE RICHIESTE
 
-1. Merge della PR #433 (https://github.com/Gasss23/Gas/pull/433): secondo la regola di CLAUDE.md §10.
-2. Restano quelle del piano, già in `reports/stato_progetto.md`: controllo dell'esperto prima dell'uso con Luca; domande a Yassine e Andrei; repo pubblico; un link per piattaforma.
+1. Merge della PR #434 (https://github.com/Gasss23/Gas/pull/434): secondo la regola di CLAUDE.md §10. L'operatore chiude la chat: se resta aperta, la riprende la sessione successiva.
+2. Restano quelle del piano, in `reports/stato_progetto.md`: controllo dell'esperto prima dell'uso con Luca; domande a Yassine e Andrei; repo pubblico; un link per piattaforma.
 
 ---
 
 ## §1 SCOPE & ESITO FETTE
 
-- **Fetta 0 — Merge della PR #432**: `FATTA` — 80b938d9, su «mergia» dell'operatore, check verdi, nessun conflitto.
-- **Fetta 1 — Riserve del 3° verdetto del bot #432 (V-1 BASSA, V-2 COSMETICA)**: `FATTA` — b6b54ad8.
-- **Fetta 2 — Riserve del verdetto del bot sulla #433 (V-1 BASSA, V-2 e V-3 COSMETICHE)**: `FATTA` — commit di correzione dopo 35913d18 (vedi §3).
+- **Fetta 0 — Merge della PR #433**: `FATTA` — d9b2ea5e, su «mergia 433» dell'operatore, check verdi, nessun conflitto.
+- **Fetta 1 — Versione pulita per Luca (md + PDF), regola 9 e impaginazione del piano**: `FATTA` — 2edc32fc.
 
 ---
 
 ## §2 GIT DIFF --STAT (sessione)
 
 ```
- reports/diff_sessione.md                |  8 ++++----
- reports/funnel/piano_editoriale_luca.md | 11 +++++++----
- reports/handoff.md                      | n/d
- reports/stato_progetto.md               |  2 +-
- reports/ultimo_report.md                | 38 +++++++++++++++-----------------------
+ reports/diff_sessione.md                         |   8 ++++---
+ reports/funnel/piano_editoriale_luca.md          |  23 ++++++++++++-------
+ reports/funnel/piano_editoriale_luca.pdf         | Bin 0 -> 273961 bytes
+ reports/funnel/piano_editoriale_luca_per_luca.md | 420 +++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+ reports/handoff.md                               | n/d
+ reports/stato_progetto.md                        |   2 +-
+ reports/ultimo_report.md                         |  26 +++++++++-------------
 ```
 
 NB: regola «n/d» — il conteggio di `reports/handoff.md` non è misurabile mentre lo si scrive; tolta la riga di totale.
@@ -34,9 +35,7 @@ NB: regola «n/d» — il conteggio di `reports/handoff.md` non è misurabile me
 ## §3 GIT LOG --ONELINE (sessione)
 
 ```
-d5d7bd32 docs(funnel): piano di Luca, riserve del verdetto del bot sulla #433
-35913d18 docs(fine-task): report e handoff — merge #432 e riserve minori del bot (PR #433)
-b6b54ad8 docs(funnel): piano di Luca, riserve del 3° verdetto del bot #432
+2edc32fc docs(funnel): versione pulita del piano di Luca (md + PDF) e ritocchi di impaginazione
 ```
 
 NB: il commit di fine-task che contiene questo file non compare in questo log, per costruzione. Il suo hash è nel `git log` del branch dopo il push.
@@ -52,18 +51,16 @@ Nessuna modifica a gas.py/tests/.
 ## §6 STATO CI
 
 ```
-completed	cancelled	docs(funnel): piano di Luca, riserve minori del bot #432	verifica-bot	claude/charming-franklin-yj32q4	pull_request_target	46720530117	26s	2026-12-01T18:56:17Z
-completed	success	docs(funnel): piano di Luca, riserve minori del bot #432	verifica-bot	claude/charming-franklin-yj32q4	pull_request_target	46720528193	2m11s	2026-12-01T18:56:16Z
-in_progress		docs(fine-task): report e handoff — merge #432 e riserve minori del b…	CI	claude/charming-franklin-yj32q4	push	46720523180	2m56s	2026-12-01T18:56:14Z
+completed	skipped	docs(funnel): versione pulita del piano di Luca, in md e PDF	verifica-bot	claude/charming-franklin-yj32q4	pull_request_target	46723549900	3s	2026-12-01T19:11:57Z
+in_progress		docs(funnel): versione pulita del piano di Luca (md + PDF) e ritocchi…	CI	claude/charming-franklin-yj32q4	push	46723537884	21s	2026-12-01T19:11:53Z
+in_progress		Merge pull request #433 from Gasss23/claude/charming-franklin-yj32q4	CI	main	push	46723427397	55s	2026-12-01T19:11:19Z
 ```
 
 Mappatura commit→run:
-- b6b54ad8: CI run 46720401455 (push); verifica-bot run 46720413542 skipped (etichetta non ancora messa).
-- 35913d18: CI run 46720523180 (push); verifica-bot run 46720528193 (APPROVATO CON RISERVE: V-1 BASSA, V-2 e V-3 COSMETICHE), run 46720530117 annullata (doppione per l'etichetta).
-- commit di correzione dopo 35913d18 e commit di fine-task: run non ancora disponibile alla scrittura dell'handoff.
+- 2edc32fc: CI run 46723537884 (push) in corso alla scrittura dell'handoff; verifica-bot run 46723549900 skipped (etichetta `verifica` non ancora messa sulla #434).
+- commit di fine-task: run non ancora disponibile alla scrittura dell'handoff.
 
 ## §7 RISERVE APERTE
 
-- 3° verdetto del bot sulla #432 (su 49f9183a): V-1 BASSA e V-2 COSMETICA corrette in b6b54ad8.
-- Verdetto del bot sulla #433 (su 35913d18): V-1 BASSA, V-2 e V-3 COSMETICHE corrette nel commit dopo 35913d18. Il nuovo verdetto arriva sul nuovo SHA.
+- Verdetto del bot sulla #433 (su 4da4568d): V-1 COSMETICA (regola 9) corretta in 2edc32fc; V-2 COSMETICA (descrizione della PR) corretta prima del merge.
 - Correttezza normativa (Consob/AGCOM, regole di TikTok): affidata all'esperto (§10 regola 9 del piano).

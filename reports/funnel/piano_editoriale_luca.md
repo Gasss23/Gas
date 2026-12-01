@@ -1,6 +1,6 @@
 # Piano editoriale social — Luca Bisignano (@im.lucabisignano)
 
-> 1° dicembre 2026. Reel e profili visti dal vivo nel Chrome dell'operatore (sessione sul Mac); corretto dopo la verifica del bot sulla PR #432.
+> 1° dicembre 2026. Reel e profili visti dal vivo nel Chrome dell'operatore (sessione sul Mac); corretto dopo la verifica del bot sulla PR #432.\
 > Prima di usarlo con Luca: controllo dell'esperto previsto dalla regola 9 del §10.
 
 ## 0. In una riga
@@ -36,23 +36,26 @@ Il punto di partenza giusto sono i numeri di Yassine e Andrei (vedi §12): quant
 **Stato visto il 1° dicembre 2026**: 17 post, 16 follower, 53 seguiti. L'account è giovane ma non è vuoto: 6 post su 17 si possono tenere (vedi sotto).
 
 **Bio attuale**:
-> 🏆 Founder & CEO @sniper_trading_room
-> 💹 Trader | Digital Creator
-> 🌍 Lifestyle | Business | Freedom
+> 🏆 Founder & CEO @sniper_trading_room\
+> 💹 Trader | Digital Creator\
+> 🌍 Lifestyle | Business | Freedom\
 > Link: invito diretto al suo canale Telegram
 
 **Cosa funziona già**:
+
 - Username (@im.lucabisignano) pulito e personale.
 - Link Telegram in bio (già pronto il canale).
 - 6 post su 17 si possono tenere (lifestyle, psicologia del trading, motivazione): non è un profilo da costruire da zero.
 
 **Cosa manca o va cambiato**:
+
 1. **Account professionale** (tipo Creator): serve per avere le statistiche.
 2. **Nome del profilo con una parola chiave**: «Luca Bisignano» non è cercabile. Aggiungere es. «Luca Bisignano | Trading semplice» o «Luca Bisignano Trader».
 3. **Bio** da riscrivere in tre righe chiare con CTA e disclaimer:
-   > 💹 Trader italiano — ti racconto il trading vero
-   > Founder @sniper_trading_room
+   > 💹 Trader italiano — ti racconto il trading vero\
+   > Founder @sniper_trading_room\
    > 👇 Entra gratis nella community · 18+ · il trading comporta rischi
+
 4. **Link in bio**: sostituire il link Telegram diretto con il link community (quello che porta a qualificarsi), e usare il link Telegram solo nei DM.
 5. **Tre reel fissati in cima**: (a) chi sono e perché seguirmi; (b) come funziona la community; (c) il reel migliore del format in corso. Ancora da fare.
 6. **Storie in evidenza**: «Inizia qui», «Chi sono», «Domande», «Come funziona», «Attento alle truffe». Ancora da fare.
@@ -71,6 +74,7 @@ Regola per tutti: il lusso (auto, orologi, viaggi) non va mai legato ai guadagni
 - Luca in piscina con vista montagna (lifestyle)
 
 **Post da archiviare (11 su 17)**:
+
 - Reel tecnico H4/M15/M5: troppo niche, parla solo ai trader già esperti
 - Primo piano Porsche senza testo né messaggio
 - Meme Daffy Duck: fuori tema
@@ -232,7 +236,7 @@ Le idee 3 e 8 sono una variante del Format A senza trade: la persona reale c'è,
 **Format B** («Scrivi SNIPER nei commenti → ti mando il link»): porta DM diretti. Andrei usa questo schema: il suo reel da 655K chiude con «DM mi "travel"». Cosa gli risponde in DM non è stato visto (non si scrive agli altri per provarlo): da chiedere ad Andrei. Per Luca la parola chiave consigliata: **SNIPER** o **COMMUNITY**.
 
 **Risposta in DM, entro un'ora** negli orari di lavoro. Testo pronto:
-> «Ciao {nome}, sono Luca 👋 Ecco il link: {link}. Rispondi a qualche domanda veloce e poi ci sentiamo io e te in chat.
+> «Ciao {nome}, sono Luca 👋 Ecco il link: {link}. Rispondi a qualche domanda veloce e poi ci sentiamo io e te in chat.\
 > Una cosa importante: il trading ha un rischio reale di perdere il capitale, quindi usa solo soldi che puoi permetterti di perdere. Per qualsiasi dubbio scrivimi qui.»
 
 **Storie che aprono DM**: sondaggi («Hai mai visto aprire un trade in diretta? Sì/No»). A chi risponde No, un messaggio personale con il link al prossimo reel Format A.
@@ -260,13 +264,14 @@ Sono le stesse regole già decise per il funnel (`funnel_v2.md`, regole comuni).
    È la riga di `funnel_v2.md`, più la nota «contenuto informativo».
 3. **Dire come si guadagna.** Quando si nomina il broker o si invita ad aprire un conto, va dichiarato il compenso:
    > #adv — ricevo un compenso dal broker partner se apri il conto dal mio link.
+
    Se il broker offre CFD, va aggiunto anche il suo avviso ufficiale (la percentuale di conti che perdono): il testo esatto lo dà il broker.
 4. **Niente scarsità finta né prove inventate**: «posti quasi finiti» solo se è vero e il numero è reale.
 5. **Risultati solo veri e completi**: nel Format A si pubblica OGNI trade girato, vinto o perso, mai solo i vincenti, e la cifra guadagnata non sta in primo piano. Fuori dal Format A niente screenshot di profitti.
 6. **Testimonianze e persone nei video** solo con il consenso scritto della persona (liberatoria per l'uso dell'immagine, anche per chi compare nel Format A). Mai minorenni.
 7. **Mai chiedere soldi in DM**: i fondi restano sempre sul conto del cliente. Si dice anche nei video (idea 17).
 8. **Solo maggiorenni.**
-9. **Controllo esperto prima di partire**: far rileggere a chi conosce le regole della promozione finanziaria in Italia la bio, la riga di rischio, la dichiarazione #adv, il Format A (trade in diretta con persone riprese, anche le idee 3 e 8 sull'obiezione «truffa»), i segnali nel canale Telegram (§4) e i 6 post tenuti (§2). È la stessa nota già fatta per il funnel.
+9. **Controllo esperto prima di partire**: far rileggere a chi conosce le regole della promozione finanziaria in Italia la bio, la riga di rischio, la dichiarazione #adv, il Format A (trade in diretta con persone riprese) e le sue varianti senza trade (idee 3 e 8 sull'obiezione «truffa»), i segnali nel canale Telegram (§4) e i 6 post tenuti (§2). È la stessa nota già fatta per il funnel.
 
 ## 11. Revisione settimanale (domenica, 15 minuti)
 
@@ -356,6 +361,7 @@ Dati visivi raccolti via browser. Visualizzazioni, like e date sono quelli mostr
 
 ---
 **Cosa hanno in comune i migliori di Yassine:**
+
 1. WIN netto e ben visibile (numeri a schermo)
 2. Reazione autentica della persona (sorpresa, gioia, stupore)
 3. Protagonista inaspettato: nei due reel più visti è una donna (un confronto vero tra protagonisti non è stato fatto)
@@ -409,6 +415,7 @@ Dati visivi raccolti via browser. Visualizzazioni, like e date sono quelli mostr
 
 ---
 **Cosa hanno in comune i migliori di Andrei:**
+
 1. Tema universale (estate, soldi, relazioni) non strettamente trading — parla a tutti, non solo ai trader
 2. Musica riconoscibile o ironica: cattura l'attenzione nei primi 2 secondi senza parole
 3. Testo breve e d'impatto (max 2–3 righe visibili alla volta)
