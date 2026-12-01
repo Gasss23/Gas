@@ -1,5 +1,8 @@
 # Piano editoriale social — Luca Bisignano (@im.lucabisignano)
 
+> 1° dicembre 2026. Reel e profili visti dal vivo nel Chrome dell'operatore (sessione sul Mac); corretto dopo la verifica del bot sulla PR #432.
+> Prima di usarlo con Luca: controllo dell'esperto previsto dalla regola 9 del §10.
+
 ## 0. In una riga
 
 Luca ci mette la faccia con **due format fissi**, ispirati ai due collaboratori che oggi portano più contatti (Yassine e Andrei).
@@ -30,18 +33,18 @@ Il punto di partenza giusto sono i numeri di Yassine e Andrei (vedi §12): quant
 
 ## 2. Profilo di Luca — stato attuale e cosa fare (settimana 0)
 
-**Stato visto il 1° dicembre 2026**: 17 post, 16 follower, 53 seguiti. L'account è giovane ma non è vuoto: 12 post su 17 hanno potenziale reale.
+**Stato visto il 1° dicembre 2026**: 17 post, 16 follower, 53 seguiti. L'account è giovane ma non è vuoto: 9 post su 17 si possono tenere (vedi sotto).
 
 **Bio attuale**:
 > 🏆 Founder & CEO @sniper_trading_room
 > 💹 Trader | Digital Creator
 > 🌍 Lifestyle | Business | Freedom
-> Link: t.me/+LwldzGPwxsw1ODl0
+> Link: invito diretto al suo canale Telegram
 
 **Cosa funziona già**:
 - Username (@im.lucabisignano) pulito e personale.
 - Link Telegram in bio (già pronto il canale).
-- 12 post su 17 hanno potenziale (lifestyle, trading psychology, motivazione): non è un profilo da costruire da zero.
+- 9 post su 17 si possono tenere (lifestyle, psicologia del trading, motivazione): non è un profilo da costruire da zero.
 
 **Cosa manca o va cambiato**:
 1. **Account professionale** (tipo Creator): serve per avere le statistiche.
@@ -54,28 +57,31 @@ Il punto di partenza giusto sono i numeri di Yassine e Andrei (vedi §12): quant
 5. **Tre reel fissati in cima**: (a) chi sono e perché seguirmi; (b) come funziona la community; (c) il reel migliore del format in corso. Ancora da fare.
 6. **Storie in evidenza**: «Inizia qui», «Chi sono», «Domande», «Come funziona», «Attento alle truffe». Ancora da fare.
 7. **Stesso nome ovunque**: @im.lucabisignano su TikTok, YouTube e Facebook.
-8. **Scorta di partenza**: 12 post già utilizzabili. Prima di nuovi reel, aggiungere i 3 reel «fondativi» che mancano: chi è Luca, com'è la community, storia del perché ha iniziato.
+8. **Scorta di partenza**: 9 post già utilizzabili. Prima di nuovi reel, aggiungere i 3 reel «fondativi» che mancano: chi è Luca, com'è la community, storia del perché ha iniziato.
 
-**Post da tenere (12 su 17)**:
+**Post da tenere (9 su 17)**:
+
+Regola per tutti: il lusso (auto, orologi, viaggi) non va mai legato ai guadagni del trading, né nel testo né in didascalia (§10 regola 1).
+
 - Selfie al crosswalk in città (lifestyle)
-- «Trading for living.» sulla chiave della Porsche (aspirational)
 - «Le 5 fasi del trading» — 1. Diventerò ricco, 2. Sono nella merda… (umoristico, alta viralità potenziale)
 - «CAUSE I CAN'T BE YOUR SUPERMAN» — regole di risk management su foto Porsche (educazione + estetica)
 - «I WILL FALL AGAIN» — Luca di spalle, panorama montagna/lago (lifestyle + motivazionale)
 - «capire cosa significa +200€ e chiuderla a -50€… Solo perché hai pensato: ASPETTO ANCORA UN PO'» — Luca in camera, psicologia del trading
 - «It's never luck. It's the work nobody sees.» — quote su auto scura
-- Tabella lot + G-Wagon: «0.50→$250 / Stesso movimento. Cifre diverse.» — ⚠ tenere solo se aggiunta la riga di rischio (§10): presentato come educazione sul lot sizing, non come promessa di guadagno
 - Selfie in palestra (green tank, lifestyle)
-- Luca che guida tenendo il telefono col trading app aperta
 - Luca in giacca varsity accanto alla Porsche (lifestyle)
 - Luca in piscina con vista montagna (lifestyle)
 
-**Post da archiviare (5 su 17)**:
+**Post da archiviare (8 su 17)**:
 - Reel tecnico H4/M15/M5: troppo niche, parla solo ai trader già esperti
 - Primo piano Porsche senza testo né messaggio
 - Meme Daffy Duck: fuori tema
 - Schermata del grafico scuro senza contesto
 - POV dall'abitacolo della Porsche senza messaggio
+- «Trading for living.» sulla chiave della Porsche: lega il lusso al trading, è una promessa implicita di guadagno (§10 regola 1)
+- Tabella lot + G-Wagon «0.50→$250 / Stesso movimento. Cifre diverse.»: cifre di guadagno accanto a un'auto di lusso (§10 regola 1)
+- Luca che guida tenendo il telefono con l'app di trading aperta: telefono in mano alla guida, da non mostrare
 
 ## 3. I due format — osservazioni sui reel reali
 
@@ -90,12 +96,12 @@ Dati raccolti il 1° dicembre 2026 da reel pubblicati su Instagram. Per i contat
 | Ritmo, sottotitoli, musica | Tagli veloci, sottotitoli su ogni parola pronunciata, musica soft in sottofondo | Musica in primo piano (brani noti, es. Rasputin), zero voce, solo testo a schermo, transizioni rapide |
 | Ambientazione e abbigliamento | Luoghi pubblici di ogni giorno (spiaggia, negozio, barbiere), abbigliamento casual curato | Auto, yacht, ambienti di lusso o di città, niente posa frontale fissa |
 | Tono | Curioso, spontaneo, competente ma non arrogante; le reazioni dell'altra persona sono il cuore del video | Aspirazionale, motivazionale, leggermente provocatorio; non parla direttamente, suggerisce |
-| Invito finale | «Seguire il mio portafoglio di investimenti» — ⚠ DA NON COPIARE (§10 regola 1: promessa implicita di rendimento) | Parola chiave nei commenti («DM mi "travel"») → risposta bot → link community |
+| Invito finale | «Seguire il mio portafoglio di investimenti» — ⚠ DA NON COPIARE (§10 regola 1: promessa implicita di rendimento) | Parola chiave nei commenti («DM mi "travel"»); cosa risponde in DM non è stato visto |
 | Didascalia | Breve (1–2 righe) + hashtag settore (#tradingforex #investimento #remida #italia) | Breve + hashtag lifestyle (#wifimoney #digitalnomad #locationfreedom) |
-| Frequenza | ~2–3 reel/settimana | ~2–4 reel/settimana |
-| Cosa fa commentare | Dubbio sul risultato (vero o truffa?), confronto con l'Aviator game, curiosità sull'altra persona | Provocazione («facile a parole»), curiosità sul lifestyle, chi scrive la parola chiave per il DM |
-| Da copiare | Formato «persona reale + trade in diretta», asimmetria win/loss sui contenuti (i win fanno 5–15× le visualizzazioni), sottotitoli su ogni parola | CTA con parola chiave + bot (il reel da 655K usa «DM mi "travel"»), formato testo su lifestyle, musica riconoscibile come aggancio |
-| Da NON copiare | «Seguire il mio portafoglio» (§10 regola 1). Mai solo win: Yassine mostra anche le perdite — quelle costruiscono credibilità ma fanno 15–25× meno visualizzazioni | Reel con cifre di profitto (es. «0.50→$250») solo se presentate come educazione sul lot sizing, con riga di rischio in didascalia. Senza quella riga sembrano promesse → non pubblicare |
+| Frequenza | 35 reel in tutto, i primi già nel 2024: in media meno di 1 a settimana; il ritmo recente va chiesto a Yassine | 95 reel in tutto; il ritmo recente va chiesto ad Andrei |
+| Cosa fa commentare | Dubbio sul risultato (vero o truffa?), confronto con l'Aviator (un gioco d'azzardo), curiosità sull'altra persona | Provocazione («facile a parole»), curiosità sul lifestyle, chi scrive la parola chiave per il DM |
+| Da copiare | Formato «persona reale + trade in diretta», con la reazione della persona come cuore del video; l'obiezione «è una truffa» usata come gancio (reel 3); sottotitoli su ogni parola | Invito con parola chiave nei commenti (il reel da 655K usa «DM mi "travel"»), testo breve su immagini di vita quotidiana, musica riconoscibile come aggancio |
+| Da NON copiare | «Seguire il mio portafoglio» (§10 regola 1). Pubblicare solo i trade vinti o mettere in primo piano la cifra guadagnata (§10 regola 5). Tra i reel visti nessuno mostra una perdita | Lusso come prova dei guadagni (yacht, auto, «decisioni da 40.000€»), cifre di profitto, hashtag come #wifimoney e #locationfreedom (§10 regola 1) |
 
 ---
 
@@ -106,11 +112,12 @@ Dati raccolti il 1° dicembre 2026 da reel pubblicati su Instagram. Per i contat
 0–3 s — **Gancio**: «Oggi apro un trade davanti a [nome/ruolo]. [Battuta inaspettata su di lui/lei].»
 3–10 s — **Il trade**: inquadratura del telefono con il grafico e l'operazione aperta.
 10–30 s — **La reazione**: filmare la persona mentre guarda in tempo reale.
-30–40 s — **Il risultato** (con musica in crescendo): win o loss, la reazione finale della persona.
+30–40 s — **Il risultato** (con musica in crescendo): com'è andata, vinto o perso, e la reazione finale della persona. Niente cifra di guadagno in primo piano.
 40–45 s — **CTA**: «Hai visto come funziona? Scrivi VEDI nei commenti.»
 
 **Didascalia**: 1–2 righe di contesto + ⚠ riga di rischio (§10 regola 2) + #adv se c'è un broker partner.
-⚠ **Non promettere mai il risultato prima. Non mostrare solo i win.**
+⚠ **Non promettere mai il risultato prima. Si pubblica OGNI trade girato, vinto o perso: mai solo i vincenti (§10 regola 5).**
+⚠ **Chi compare nel video firma prima una liberatoria per l'uso della sua immagine; mai minorenni (§10 regola 6).**
 
 ---
 
@@ -118,13 +125,13 @@ Dati raccolti il 1° dicembre 2026 da reel pubblicati su Instagram. Per i contat
 
 **Durata**: 15–25 s.
 
-0–3 s — **Apertura**: una frase breve a schermo su un'immagine lifestyle (Luca che guida, in palestra, in viaggio). Musica riconoscibile già ai primissimi secondi.
+0–3 s — **Apertura**: una frase breve a schermo su un'immagine di vita quotidiana (Luca in città, in palestra, in viaggio). Niente auto o lusso come prova dei guadagni. Musica riconoscibile già ai primissimi secondi.
 3–15 s — **Contrasto**: 2–3 testi brevi che costruiscono un prima/dopo o una sfida.
 15–20 s — **Punchline**: la conclusione che fa fermare lo scroll.
 20–25 s — **CTA**: «Scrivi [PAROLA] nei commenti → ti mando il link.»
 
 **Didascalia**: 1 riga + riga di rischio (§10 regola 2).
-⚠ **Evitare cifre di profitto come promessa. Se usi la tabella lot (es. «0.50→$250»), spiegare sempre che è il risk/lot management, non un risultato garantito.**
+⚠ **Niente cifre di profitto e niente lusso legato al trading (§10 regola 1).**
 
 ## 4. Piattaforme: a cosa serve ciascuna
 
@@ -180,8 +187,8 @@ All'inizio i due format si **alternano 50/50**. Dopo 2 settimane si passa a **70
 5. «Apro un trade davanti a un collega»
 6. «RIFIUTATI: le persone che non hanno voluto partecipare (e perché)»
 7. «Parto in perdita: la loro reazione in tempo reale»
-8. «Il meccanico vuole sapere quanto ho guadagnato oggi»
-9. «Apro un trade in 60 secondi — scommessa con un amico»
+8. «Il meccanico pensa che il trading sia una truffa: gli mostro come funziona»
+9. «Spiego i tre numeri di un trade a un amico in 60 secondi»
 10. «Mia nonna non sa cos'è il trading. Glielo mostro»
 
 ### Format B — «Testo su lifestyle»
@@ -190,13 +197,13 @@ All'inizio i due format si **alternano 50/50**. Dopo 2 settimane si passa a **70
 11. «Non è fortuna. È il lavoro che nessuno vede.»
 12. «Aspettavi il momento giusto? È già passato.»
 13. «5 cose che pensavo del trading prima di impararlo»
-14. «Lo stesso movimento. Le cifre cambiano con il lot.» (versione educativa del lot sizing — con riga di rischio)
-15. «Le 5 fasi del trading» — già pubblicato, farne la variante con voce
-16. «Prima: studio grafico da solo. Dopo: 50 persone con cui condividerlo ogni giorno.»
+14. «Lo stesso movimento può farti perdere di più se esageri col lotto» (educazione sul rischio, senza cifre di guadagno)
+15. «Le 5 fasi del trading» — già pubblicato, farne una variante con testi nuovi
+16. «Prima: studiavo il grafico da solo. Dopo: N persone con cui condividerlo ogni giorno.» (N = numero vero della community, §10 regola 4)
 17. «Perché non chiedo mai soldi in DM»
 18. «Il conto demo non mente»
 19. «Se vuoi certezze, il trading non fa per te. Ecco cosa offre davvero.»
-20. «I will fall again.» — variante parlata del reel già pubblicato
+20. «I will fall again.» — variante del post già pubblicato, con testi nuovi
 
 ### Spiegazioni semplici (adatte a entrambi i format)
 
@@ -220,7 +227,7 @@ All'inizio i due format si **alternano 50/50**. Dopo 2 settimane si passa a **70
 
 **Format A** («Scrivi VEDI nei commenti»): genera commenti → visibilità algoritmo → più persone vedono il reel → più DM. L'invito si risponde a mano con il link community.
 
-**Format B** («Scrivi SNIPER nei commenti → ti mando il link»): genera DM diretti via bot o risposta rapida. Andrei usa esattamente questo schema: il suo reel da 655K chiude con «DM mi "travel"» e il bot risponde con il link della community. Per Luca la parola chiave consigliata: **SNIPER** o **COMMUNITY**.
+**Format B** («Scrivi SNIPER nei commenti → ti mando il link»): porta DM diretti. Andrei usa questo schema: il suo reel da 655K chiude con «DM mi "travel"». Cosa gli risponde in DM non è stato visto (non si scrive agli altri per provarlo): da chiedere ad Andrei. Per Luca la parola chiave consigliata: **SNIPER** o **COMMUNITY**.
 
 **Risposta in DM, entro un'ora** negli orari di lavoro. Testo pronto:
 > «Ciao {nome}, sono Luca 👋 Ecco il link: {link}. Rispondi a qualche domanda veloce e poi ci sentiamo io e te in chat.
@@ -230,7 +237,7 @@ All'inizio i due format si **alternano 50/50**. Dopo 2 settimane si passa a **70
 
 **Automatismi** (risposta automatica a chi commenta la parola chiave): da attivare dopo i primi 30 giorni, quando i DM diventano troppi. All'inizio a mano: si impara cosa chiede la gente.
 
-**Da dove arrivano i contatti**: aggiungere un codice per piattaforma nel link (es. `?src=ig`) per sapere se il contatto viene da Instagram o TikTok. È una modifica al bot: la decide l'operatore (§12, punto 5).
+**Da dove arrivano i contatti**: un link diverso per ogni piattaforma. Se il link porta al canale Telegram, basta creare un link d'invito per piattaforma, con un nome: Telegram conta chi entra da ciascuno, senza toccare nessun bot. Se porta al bot, serve un codice per piattaforma nel link (es. `start=<codice>-ig`): è una modifica al bot e la decide l'operatore (§12, punto 5).
 
 ## 9. Produzione
 
@@ -246,13 +253,15 @@ Sono le stesse regole già decise per il funnel (`funnel_v2.md`, regole comuni).
 
 1. **Mai promettere guadagni.** Niente cifre del tipo «quanto guadagnerai», niente «soldi facili», niente «cambia vita in un mese». ⚠ «Seguire il mio portafoglio di investimenti» (CTA usata da Yassine) rientra in questa regola: non copiare.
 2. **Riga di rischio** in didascalia in ogni contenuto che parla di trading o della community:
-   > ⚠ Il trading comporta un rischio reale di perdere il capitale. Contenuto informativo, non consulenza finanziaria. 18+
+   > ⚠ Il trading comporta un rischio reale di perdere il capitale: usa solo soldi che puoi permetterti di perdere. I risultati passati non garantiscono quelli futuri. Contenuto informativo, non consulenza finanziaria. 18+
+
+   È la riga di `funnel_v2.md`, più la nota «contenuto informativo».
 3. **Dire come si guadagna.** Quando si nomina il broker o si invita ad aprire un conto, va dichiarato il compenso:
    > #adv — ricevo un compenso dal broker partner se apri il conto dal mio link.
    Se il broker offre CFD, va aggiunto anche il suo avviso ufficiale (la percentuale di conti che perdono): il testo esatto lo dà il broker.
 4. **Niente scarsità finta né prove inventate**: «posti quasi finiti» solo se è vero e il numero è reale.
-5. **Risultati solo veri e completi**: periodi interi, perdite comprese, mai solo i trade vincenti. Meglio evitarli del tutto nel primo mese.
-6. **Testimonianze** solo con il consenso scritto della persona.
+5. **Risultati solo veri e completi**: nel Format A si pubblica OGNI trade girato, vinto o perso, mai solo i vincenti, e la cifra guadagnata non sta in primo piano. Fuori dal Format A niente screenshot di profitti.
+6. **Testimonianze e persone nei video** solo con il consenso scritto della persona (liberatoria per l'uso dell'immagine, anche per chi compare nel Format A). Mai minorenni.
 7. **Mai chiedere soldi in DM**: i fondi restano sempre sul conto del cliente. Si dice anche nei video (idea 17).
 8. **Solo maggiorenni.**
 9. **Controllo esperto prima di partire**: far rileggere bio, riga di rischio e dichiarazione #adv a chi conosce le regole della promozione finanziaria in Italia. È la stessa nota già fatta per il funnel.
@@ -271,15 +280,15 @@ Sono le stesse regole già decise per il funnel (`funnel_v2.md`, regole comuni).
    - i 5 reel che hanno portato più contatti (le visualizzazioni non dicono quanti DM arrivano);
    - cosa scrivono in DM a chi commenta la parola chiave;
    - quanti reel pubblicano a settimana, a che ora, e quanti contatti ne ricavano.
-2. **Configurare la parola chiave** nel bot di Luca: scegliere la parola (es. SNIPER o COMMUNITY) e collegare la risposta automatica al link della community.
+2. **Scegliere la parola chiave** (es. SNIPER o COMMUNITY). Nei primi 30 giorni Luca risponde a mano ai commenti; la risposta automatica su Instagram si attiva dopo, come dice il §8.
 3. **Realizzare i 3 reel «fondativi»** prima di pubblicare altri contenuti: (a) chi è Luca; (b) com'è fatta la community; (c) storia su perché ha iniziato.
 4. **Completare il profilo** secondo la lista del §2: account professionale, nome con keyword, bio aggiornata, link community in bio, storie in evidenza.
-5. **Decisione dell'operatore**: un codice per piattaforma nei link del bot (`?src=ig`, `?src=tk`), per sapere da dove arrivano i contatti (§8).
-6. **Due righe sulla storia di Luca**: da quanto fa trading, perché ha iniziato. Servono per i reel delle idee 1–4 e per il reel «fondativo» (a).
+5. **Decisione dell'operatore**: un link per piattaforma, per sapere da dove arrivano i contatti (§8). Col canale Telegram bastano più link d'invito; col bot serve un codice nel link.
+6. **Due righe sulla storia di Luca**: da quanto fa trading, perché ha iniziato. Servono per i reel «fondativi» (punto 3).
 
 ## 13. Analisi dei reel — dati raccolti il 1° dicembre 2026
 
-Dati visivi raccolti via browser. Visualizzazioni, like e date sono quelli mostrati da Instagram. I testi delle didascalie e le trascrizioni audio sono quelle visibili a schermo (sottotitoli o testo overlay); dove non era visibile è scritto «non visibile».
+Dati visivi raccolti via browser. Visualizzazioni, like e date sono quelli mostrati da Instagram. L'audio non è stato ascoltato: i testi sono quelli visibili a schermo (sottotitoli o testo sovrapposto); dove non era visibile è scritto «non visibile».
 
 ---
 
@@ -336,21 +345,21 @@ Dati visivi raccolti via browser. Visualizzazioni, like e date sono quelli mostr
 **Reel 9 — 46.400 visualizzazioni** *(recente: «RIFIUTATI PARTE 1»)*
 **Reel 10 — 35.000 visualizzazioni** *(recente: «RIFIUTATI PARTE 2»)*
 - I reel «RIFIUTATI» (persone che rifiutano di partecipare) generano curiosità e viralità diversa: il pubblico commenta il comportamento degli altri
-- Le visualizzazioni sono 15–25× inferiori ai win, ma costruiscono credibilità
+- Non sono perdite: sono persone che dicono di no. Fanno da circa 4 a circa 27 volte meno visualizzazioni dei reel più visti
 
 ---
-**Reel 11 — 47.100 visualizzazioni** *(recente: «donna con soldi»)*
+**Reel 11 — 47.100 visualizzazioni** *(recente: «donna con soldi»; numero da ricontrollare: coincide con i follower del profilo)*
 - Formato: variante standard del Format A con win
 
 ---
 **Cosa hanno in comune i migliori di Yassine:**
 1. WIN netto e ben visibile (numeri a schermo)
 2. Reazione autentica della persona (sorpresa, gioia, stupore)
-3. Protagonista inaspettato (donna, anziano > uomo giovane generico)
+3. Protagonista inaspettato: nei due reel più visti è una donna (un confronto vero tra protagonisti non è stato fatto)
 4. Location quotidiana ma riconoscibile (spiaggia, negozio, barbiere)
 5. Sottotitoli su ogni parola pronunciata
 6. Nessun reel top mostra solo Yassine che parla: c'è sempre una seconda persona come specchio
-7. I reel sui rifiuti e le perdite esistono ma fanno 15–25× meno views: Yassine li pubblica lo stesso (costruisce credibilità)
+7. I reel sui rifiuti fanno molte meno visualizzazioni, ma Yassine li pubblica lo stesso. Tra i reel visti non ce n'è nessuno in perdita: per Luca vale la regola 5 del §10 (ogni trade girato si pubblica)
 
 ---
 
@@ -361,8 +370,8 @@ Dati visivi raccolti via browser. Visualizzazioni, like e date sono quelli mostr
 - Pubblicato: 30 dicembre 2025 | Like: 35.400
 - Apertura (testo): «amavo l'estate» su immagini di yacht e mare
 - Struttura: contrasto nostalgia estate → testi brevi che costruiscono un'aspirazione → punchline motivazionale
-- Chiusura/CTA: «DM mi "travel"» — bot risponde con il link community
-- Perché funziona: tema universale (estate/vacanza), nessuna voce (accessibile in silenzio), CTA keyword che converte direttamente senza passare dal link in bio.
+- Chiusura/CTA: «DM mi "travel"» (cosa risponde in DM non è stato visto)
+- Perché funziona: tema universale (estate/vacanza), nessuna voce (si capisce anche senza audio), invito con parola chiave che porta in DM senza passare dal link in bio.
 
 ---
 **Reel 2 — 106.000 visualizzazioni**
@@ -387,7 +396,7 @@ Dati visivi raccolti via browser. Visualizzazioni, like e date sono quelli mostr
 **Reel 5–8** (17.000 – 12.200 visualizzazioni)
 - Varianti standard del Format B: testi motivazionali su lifestyle
 - Testi/didascalie: non visibili in dettaglio
-- Confermano che solo il 20–30% dei reel di Format B supera le 50K: il tema conta più del formato
+- Dei 95 reel, tra quelli visti solo 4 superano le 50.000 visualizzazioni: il tema conta più del formato
 
 ---
 **Reel 9 — 4.913 visualizzazioni** *(recente: «mangiare bene / profumo»)*
@@ -400,6 +409,6 @@ Dati visivi raccolti via browser. Visualizzazioni, like e date sono quelli mostr
 1. Tema universale (estate, soldi, relazioni) non strettamente trading — parla a tutti, non solo ai trader
 2. Musica riconoscibile o ironica: cattura l'attenzione nei primi 2 secondi senza parole
 3. Testo breve e d'impatto (max 2–3 righe visibili alla volta)
-4. CTA con parola chiave: il 655K usa «DM mi "travel"» → genera DM diretti, non solo visualizzazioni
+4. Invito con parola chiave: il reel da 655K usa «DM mi "travel"» per portare la gente in DM (quanti DM arrivano va chiesto ad Andrei)
 5. Zero voce: il video funziona completamente in silenzio, ideale per chi scorre senza audio
 6. Differenza netta tra top e recenti (5–8K vs 100K+): il tema è tutto — Format B senza tema forte non esplode
