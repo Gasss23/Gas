@@ -1,21 +1,33 @@
-# Ultimo report — 2026-11-30 — Bot di verifica: la macchina dei merge delle richieste in MACCHINA_BOT
+# Ultimo report — 2026-12-01 — Piano editoriale social di Luca Bisignano (completo, corretto dopo il bot)
 
-Sotto-chat di M1 (session_01FgYcG4uNEqggobeJsbmE93), ramo `claude/bot-macchina-merge`, PR #428. Lavoro «fantasma» della notte del 29/11: niente merge.
+Ramo `claude/charming-franklin-yj32q4`, PR #432 (https://github.com/Gasss23/Gas/pull/432). Solo documenti, niente motore.
+Quattro giri: (1) bozza da questa sessione cloud; (2) analisi dei reel e piano completo da una sessione `gasclaude` sul Mac con Claude in Chrome (commit 2d230f7a e 58f2b784, autore l'operatore); (3) e (4) correzioni dopo i due verdetti del bot, da questa sessione cloud.
 
 ## DECISIONI UMANE RICHIESTE
 
-1. Merge di questa PR: l'operatore ha detto «mergia» (via M1, 30/11); lo fa M1 appena è verde. Dentro ci sono i merge di main con le PR #415–#418 (review #912-MB APPROVATO CON RISERVE) e con la #422 (review #913-MB APPROVATO).
-2. Da decidere (operatore): mettere anche il cancello delle firme `modules/gate/gate.py` in `MACCHINA_BOT`. Oggi i suoi test (`tests/test_unit_gate.py`) ci sono già, il codice no. Non l'ho aggiunto: porterebbe all'operatore ogni PR del cancello.
+1. **Merge della PR #432**: secondo la regola di CLAUDE.md §10. Con un APPROVATO pulito del bot l'agente mergia da solo; con riserve chiede all'operatore.
+2. **Controllo dell'esperto** di promozione finanziaria prima di usare il piano con Luca (§10 regola 9): bio, riga di rischio, #adv e Format A (trade in diretta con persone riprese).
+3. **Chiedere a Yassine e Andrei** i reel che portano più contatti, cosa rispondono in DM, il ritmo di pubblicazione recente (§12).
+4. **Repo pubblico**: il piano, con nomi, numeri e analisi di Luca, Yassine e Andrei, è leggibile da chiunque. Decide l'operatore se va bene così.
+5. Non urgente: un link per piattaforma per sapere da dove arrivano i contatti (§8). Col canale Telegram bastano più link d'invito; col bot serve una modifica.
 
 ## Esito per fetta
 
-- **C — macchina dei merge delle richieste in `MACCHINA_BOT`** (V-1 MEDIA della verifica esterna #419, via M1): FATTA. Entrano `.claude/esecutore_richieste.md`, tutto `modules/sviluppo/` (esecutore, esiti, cassetta, richieste, `__init__`), `modules/__init__.py` e i quattro file di test, con il motivo di ognuno. Un test controlla che ogni modulo caricato dal processo che decide il merge cada in `MACCHINA_BOT`. La regola vale anche per file non ancora su main (#417/#419), con maiuscole diverse e per i rename. Restano fuori, motivati: il cancello e il flusso delle firme (motore di Gas, non macchina dei merge). Revisore #909-MB BOCCIATO (mancavano i moduli caricati dall'esecutore: `richieste.py`, `__init__`) → #910-MB APPROVATO CON RISERVE (R-910MB-1/2/3) → #911-MB APPROVATO (il test guarda ogni file del repo caricato, non solo `modules/`).
+- **1 — Bozza del piano** (e4267cc8): FATTA.
+- **2 — Analisi dei reel di @yassine_remida e @theandreilefter e del profilo di Luca, piano completo** (2d230f7a): FATTA dalla sessione sul Mac. I dati dei reel non sono verificabili da questa sessione cloud.
+- **3 — Correzioni dopo il verdetto del bot #432** (b277613e), finding V-1…V-6:
+  - V-1 (MEDIA) FATTA: `stato_progetto.md` aggiornato.
+  - V-2 (MEDIA) FATTA: Format A con OGNI trade girato pubblicato, vinto o perso, senza cifra in primo piano e con la liberatoria di chi compare. Archiviati «Trading for living.» e la tabella lot + G-Wagon. Format B senza lusso come prova dei guadagni e senza #wifimoney/#locationfreedom. Riga di rischio allineata a `funnel_v2.md`.
+  - V-3 (BASSA) FATTA: rapporti corretti (da circa 4 a circa 27 volte); i «RIFIUTATI» non sono perdite; reel 11 marcato da ricontrollare; frequenza di Yassine incoerente con i 35 reel totali, ora «da chiedere»; «20–30%» sostituito con «4 su 95 tra quelli visti»; «donne outperformano» e risposta in DM di Andrei marcati come non verificati.
+  - V-4 (BASSA) FATTA: archiviato il post alla guida col telefono; tolto «Luca che guida» dal copione B.
+  - V-5 (BASSA) FATTA: titolo e descrizione della PR aggiornati.
+  - V-6 (COSMETICA) FATTA in parte: nota fissa di `diff_sessione.md` ripristinata; i commit della sessione sul Mac sono indicati qui sopra, senza nome del modello (i file pushati non riportano identificativi di modello).
+- **4 — Correzioni dopo il 2° verdetto del bot #432 su 3a76c6c6** (145d8adf), APPROVATO CON RISERVE:
+  - V-1 (MEDIA) FATTA: archiviati anche «CAUSE I CAN'T BE YOUR SUPERMAN», «It's never luck…» e Luca accanto alla Porsche (restano 6 post su 17); le frasi si possono ripubblicare nel Format B senza auto.
+  - V-2 (BASSA) FATTA: nel Format A nome e logo del broker coperti o sfocati, così il video va anche su TikTok.
+  - V-3 (BASSA) FATTA: le conclusioni su Andrei («il tema è tutto») ora sono ipotesi da verificare con i contatti.
+- Altre correzioni: idee 8, 9, 14, 16 riscritte (niente guadagni, niente «scommessa», numeri veri); `?src=ig` non funziona coi link Telegram → link d'invito per piattaforma; §12.2 allineato al §8 (risposte a mano nei primi 30 giorni); tolto dal repo pubblico il link d'invito Telegram di Luca (resta nella sua bio).
 
 ## Anomalie
 
-- 30/11: secondo merge di origin/main (#422, voce) nel ramo (0af3530c), review #913-MB APPROVATO.
-- 30/11: merge di origin/main (#415–#418) nel ramo (55eed3ec). Conflitti solo nei report (tenuti quelli del ramo) e nella memoria (unione). Le riserve aperte dei report di main sono in `reports/stato_progetto.md` (R-912MB-1). Ora l'esecutore è su main e la guardia sugli import gira sui file veri.
-
-- Limite dichiarato (R-910MB-2): il test sugli import non vede gli import fatti dentro le funzioni. Il processo Telegram che scrive il COMANDO MERGIA dipende comunque da tutto il motore (cancello, bot): confine parziale, decisione dell'operatore.
-
-- Effetto voluto: dopo il merge, le PR della chat mani-voce che toccano `modules/sviluppo/` avranno `verifica-bot` neutral (merge all'operatore), anche #417 e #419 se arrivano dopo.
+- Da questa sessione cloud Instagram non si apre e il Mac non offre le sue cartelle alle sessioni cloud. La via che funziona è una sessione `gasclaude` sul Mac con `/chrome` (estensione Claude in Chrome installata il 1/12).

@@ -1,9 +1,11 @@
-# Diff della sessione — 2026-11-30 — Bot di verifica: la macchina dei merge delle richieste in MACCHINA_BOT
+# Diff sessione — 2026-12-01 — Piano editoriale social di Luca
 
 > Si riscrive a ogni sessione; la storia completa sta in git.
 
-- `scripts/bot_esito.py` — `MACCHINA_BOT`: aggiunti `.claude/esecutore_richieste.md`, `modules/sviluppo/` (prefisso), `modules/__init__.py` e quattro file di test. Perché: V-1 MEDIA della verifica esterna #419 (il prompt che comanda i merge prendeva `success` invece di `neutral`).
-- `tests/test_unit_verifica_bot.py` — `TestMacchinaBot`: sì per ogni nuovo percorso (anche maiuscole diverse e rename), no per nomi simili e per cancello/flusso delle firme; rename via `smista`; `decidi` → neutral; moduli caricati dal processo che decide tutti in `MACCHINA_BOT`.
-- `reports/stato_progetto.md` — riga della fetta e riga delle riserve portate dai report di main al merge (R-912MB-1/2).
-- `.claude/agents/memoria_revisore.md` — riga della review di questa PR.
-- `reports/ultimo_report.md`, `reports/handoff.md`, `reports/diff_sessione.md` — report.
+File toccati (da `git diff --stat` della sessione):
+
+- `reports/funnel/piano_editoriale_luca.md` — NUOVO: piano editoriale social di Luca. Bozza (cloud), analisi dei reel e piano completo (sessione `gasclaude` sul Mac), correzioni dopo il verdetto del bot #432 (cloud).
+- `reports/stato_progetto.md` — riga 🆕 sul piano: stato, come si vedono i reel (gasclaude + Chrome), correzioni, cosa manca; data dell'ultimo aggiornamento.
+- `reports/ultimo_report.md` — report del task: tre giri, finding del bot e loro esito, decisioni dell'operatore.
+- `reports/handoff.md` — dossier di fine sessione.
+- `reports/diff_sessione.md` — questo file.
