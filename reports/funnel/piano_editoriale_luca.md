@@ -188,10 +188,10 @@ All'inizio i due format si **alternano 50/50**. Dopo 2 settimane si passa a **70
 6. «RIFIUTATI: le persone che non hanno voluto partecipare (e perché)»
 7. «Parto in perdita: la loro reazione in tempo reale»
 8. «Il meccanico pensa che il trading sia una truffa: gli spiego come funziona»
-
-Nelle idee 3 e 8 all'obiezione «truffa» si risponde spiegando: i soldi restano sul conto del cliente, Luca non li tocca e non li chiede mai (§10 regola 7), e il rischio di perdere è reale. Mai rispondere con un trade vinto: direbbe «il trading funziona, guarda», cioè una promessa implicita di guadagno (§10 regola 1).
 9. «Spiego i tre numeri di un trade a un amico in 60 secondi»
 10. «Mia nonna non sa cos'è il trading. Glielo mostro»
+
+Le idee 3 e 8 sono una variante del Format A senza trade: la persona reale c'è, il trade no. Nelle idee 3 e 8 all'obiezione «truffa» si risponde spiegando: i soldi restano sul conto del cliente, Luca non li tocca e non li chiede mai (§10 regola 7), e il rischio di perdere è reale. Mai rispondere con un trade vinto: direbbe «il trading funziona, guarda», cioè una promessa implicita di guadagno (§10 regola 1).
 
 ### Format B — «Testo su lifestyle»
 *(Frase breve + immagine Luca + musica riconoscibile + CTA parola chiave)*
@@ -316,6 +316,7 @@ Dati visivi raccolti via browser. Visualizzazioni, like e date sono quelli mostr
 - Pubblicato: 6 maggio 2025 | Like: 4.702
 - Apertura: donna che «temeva di essere fregata» — l'obiezione «è una truffa» è il gancio, non la persona
 - Perché funziona: l'obiezione più comune del pubblico viene mostrata live e poi risolta dal risultato.
+- Per Luca no: all'obiezione si risponde spiegando, non con il risultato del trade (§7 idee 3 e 8, §10 regola 1).
 
 ---
 **Reel 4 — 272.000 visualizzazioni**
