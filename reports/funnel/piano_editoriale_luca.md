@@ -33,7 +33,7 @@ Il punto di partenza giusto sono i numeri di Yassine e Andrei (vedi §12): quant
 
 ## 2. Profilo di Luca — stato attuale e cosa fare (settimana 0)
 
-**Stato visto il 1° dicembre 2026**: 17 post, 16 follower, 53 seguiti. L'account è giovane ma non è vuoto: 9 post su 17 si possono tenere (vedi sotto).
+**Stato visto il 1° dicembre 2026**: 17 post, 16 follower, 53 seguiti. L'account è giovane ma non è vuoto: 6 post su 17 si possono tenere (vedi sotto).
 
 **Bio attuale**:
 > 🏆 Founder & CEO @sniper_trading_room
@@ -44,7 +44,7 @@ Il punto di partenza giusto sono i numeri di Yassine e Andrei (vedi §12): quant
 **Cosa funziona già**:
 - Username (@im.lucabisignano) pulito e personale.
 - Link Telegram in bio (già pronto il canale).
-- 9 post su 17 si possono tenere (lifestyle, psicologia del trading, motivazione): non è un profilo da costruire da zero.
+- 6 post su 17 si possono tenere (lifestyle, psicologia del trading, motivazione): non è un profilo da costruire da zero.
 
 **Cosa manca o va cambiato**:
 1. **Account professionale** (tipo Creator): serve per avere le statistiche.
@@ -57,23 +57,20 @@ Il punto di partenza giusto sono i numeri di Yassine e Andrei (vedi §12): quant
 5. **Tre reel fissati in cima**: (a) chi sono e perché seguirmi; (b) come funziona la community; (c) il reel migliore del format in corso. Ancora da fare.
 6. **Storie in evidenza**: «Inizia qui», «Chi sono», «Domande», «Come funziona», «Attento alle truffe». Ancora da fare.
 7. **Stesso nome ovunque**: @im.lucabisignano su TikTok, YouTube e Facebook.
-8. **Scorta di partenza**: 9 post già utilizzabili. Prima di nuovi reel, aggiungere i 3 reel «fondativi» che mancano: chi è Luca, com'è la community, storia del perché ha iniziato.
+8. **Scorta di partenza**: 6 post già utilizzabili. Prima di nuovi reel, aggiungere i 3 reel «fondativi» che mancano: chi è Luca, com'è la community, storia del perché ha iniziato.
 
-**Post da tenere (9 su 17)**:
+**Post da tenere (6 su 17)**:
 
 Regola per tutti: il lusso (auto, orologi, viaggi) non va mai legato ai guadagni del trading, né nel testo né in didascalia (§10 regola 1).
 
 - Selfie al crosswalk in città (lifestyle)
 - «Le 5 fasi del trading» — 1. Diventerò ricco, 2. Sono nella merda… (umoristico, alta viralità potenziale)
-- «CAUSE I CAN'T BE YOUR SUPERMAN» — regole di risk management su foto Porsche (educazione + estetica)
 - «I WILL FALL AGAIN» — Luca di spalle, panorama montagna/lago (lifestyle + motivazionale)
 - «capire cosa significa +200€ e chiuderla a -50€… Solo perché hai pensato: ASPETTO ANCORA UN PO'» — Luca in camera, psicologia del trading
-- «It's never luck. It's the work nobody sees.» — quote su auto scura
 - Selfie in palestra (green tank, lifestyle)
-- Luca in giacca varsity accanto alla Porsche (lifestyle)
 - Luca in piscina con vista montagna (lifestyle)
 
-**Post da archiviare (8 su 17)**:
+**Post da archiviare (11 su 17)**:
 - Reel tecnico H4/M15/M5: troppo niche, parla solo ai trader già esperti
 - Primo piano Porsche senza testo né messaggio
 - Meme Daffy Duck: fuori tema
@@ -82,6 +79,9 @@ Regola per tutti: il lusso (auto, orologi, viaggi) non va mai legato ai guadagni
 - «Trading for living.» sulla chiave della Porsche: lega il lusso al trading, è una promessa implicita di guadagno (§10 regola 1)
 - Tabella lot + G-Wagon «0.50→$250 / Stesso movimento. Cifre diverse.»: cifre di guadagno accanto a un'auto di lusso (§10 regola 1)
 - Luca che guida tenendo il telefono con l'app di trading aperta: telefono in mano alla guida, da non mostrare
+- «CAUSE I CAN'T BE YOUR SUPERMAN» (regole di gestione del rischio su foto Porsche), «It's never luck. It's the work nobody sees.» (su auto scura) e Luca in giacca varsity accanto alla Porsche: con «Trader» in bio, auto di lusso e trading insieme fanno la stessa promessa implicita (§10 regola 1)
+
+Le frasi buone dei post archiviati («CAUSE I CAN'T BE YOUR SUPERMAN», «It's never luck…») si possono ripubblicare nel Format B su immagini di vita quotidiana, senza auto (idea 11 del §7).
 
 ## 3. I due format — osservazioni sui reel reali
 
@@ -110,7 +110,7 @@ Dati raccolti il 1° dicembre 2026 da reel pubblicati su Instagram. Per i contat
 **Durata**: 30–45 s.
 
 0–3 s — **Gancio**: «Oggi apro un trade davanti a [nome/ruolo]. [Battuta inaspettata su di lui/lei].»
-3–10 s — **Il trade**: inquadratura del telefono con il grafico e l'operazione aperta.
+3–10 s — **Il trade**: inquadratura del telefono con il grafico e l'operazione aperta. Nome e logo del broker coperti o sfocati: così lo stesso video va anche su TikTok, dove il broker non si nomina (§4).
 10–30 s — **La reazione**: filmare la persona mentre guarda in tempo reale.
 30–40 s — **Il risultato** (con musica in crescendo): com'è andata, vinto o perso, e la reazione finale della persona. Niente cifra di guadagno in primo piano.
 40–45 s — **CTA**: «Hai visto come funziona? Scrivi VEDI nei commenti.»
@@ -396,7 +396,7 @@ Dati visivi raccolti via browser. Visualizzazioni, like e date sono quelli mostr
 **Reel 5–8** (17.000 – 12.200 visualizzazioni)
 - Varianti standard del Format B: testi motivazionali su lifestyle
 - Testi/didascalie: non visibili in dettaglio
-- Dei 95 reel, tra quelli visti solo 4 superano le 50.000 visualizzazioni: il tema conta più del formato
+- Dei 95 reel, tra quelli visti solo 4 superano le 50.000 visualizzazioni. Ipotesi: conta il tema più del formato (i reel visti hanno tutti lo stesso formato, quindi il confronto non c'è). Da verificare con i contatti (§12)
 
 ---
 **Reel 9 — 4.913 visualizzazioni** *(recente: «mangiare bene / profumo»)*
@@ -411,4 +411,4 @@ Dati visivi raccolti via browser. Visualizzazioni, like e date sono quelli mostr
 3. Testo breve e d'impatto (max 2–3 righe visibili alla volta)
 4. Invito con parola chiave: il reel da 655K usa «DM mi "travel"» per portare la gente in DM (quanti DM arrivano va chiesto ad Andrei)
 5. Zero voce: il video funziona completamente in silenzio, ideale per chi scorre senza audio
-6. Differenza netta tra top e recenti (5–8K vs 100K+): il tema è tutto — Format B senza tema forte non esplode
+6. Differenza netta tra i più visti e i recenti (5–8K contro 100K e oltre). Ipotesi: senza un tema forte il Format B non decolla; ma i recenti possono anche non essere ancora stati distribuiti. Da verificare con i contatti (§12)
