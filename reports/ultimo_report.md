@@ -1,21 +1,21 @@
-# Ultimo report — 2026-11-30 — Bot di verifica: la macchina dei merge delle richieste in MACCHINA_BOT
+# Ultimo report — 2026-12-01 — Piano editoriale social di Luca Bisignano (bozza 1)
 
-Sotto-chat di M1 (session_01FgYcG4uNEqggobeJsbmE93), ramo `claude/bot-macchina-merge`, PR #428. Lavoro «fantasma» della notte del 29/11: niente merge.
+Chat: sessione cloud, ramo `claude/charming-franklin-yj32q4`, PR #432 (https://github.com/Gasss23/Gas/pull/432). Solo documenti, niente motore.
 
 ## DECISIONI UMANE RICHIESTE
 
-1. Merge di questa PR: l'operatore ha detto «mergia» (via M1, 30/11); lo fa M1 appena è verde. Dentro ci sono i merge di main con le PR #415–#418 (review #912-MB APPROVATO CON RISERVE) e con la #422 (review #913-MB APPROVATO).
-2. Da decidere (operatore): mettere anche il cancello delle firme `modules/gate/gate.py` in `MACCHINA_BOT`. Oggi i suoi test (`tests/test_unit_gate.py`) ci sono già, il codice no. Non l'ho aggiunto: porterebbe all'operatore ogni PR del cancello.
+1. **Collegare il Mac** per far guardare i reel all'agente: app desktop di Claude → Impostazioni → Claude Code → Remote Control → cartella `~/Gas`, Instagram loggato nel browser, poi scrivere «fatto». Scelta dell'operatore del 1/12. Se dal Mac il browser non è usabile, si ripiega sulle descrizioni dei reel scritte dall'operatore.
+2. **Chiedere a Yassine e Andrei** i 5 reel che hanno portato più contatti, cosa scrivono in DM, quanti reel pubblicano a settimana e quanti contatti ne ricavano (§12 del piano).
+3. **Dare all'agente** il link della community di Luca e due righe sulla sua storia.
+4. Non urgente: un codice per piattaforma nei link del bot, per sapere da dove arrivano i contatti (§8.5 del piano).
+5. La PR #432 resta aperta finché il §3 del piano non è completo; il merge segue la regola di CLAUDE.md §10.
 
 ## Esito per fetta
 
-- **C — macchina dei merge delle richieste in `MACCHINA_BOT`** (V-1 MEDIA della verifica esterna #419, via M1): FATTA. Entrano `.claude/esecutore_richieste.md`, tutto `modules/sviluppo/` (esecutore, esiti, cassetta, richieste, `__init__`), `modules/__init__.py` e i quattro file di test, con il motivo di ognuno. Un test controlla che ogni modulo caricato dal processo che decide il merge cada in `MACCHINA_BOT`. La regola vale anche per file non ancora su main (#417/#419), con maiuscole diverse e per i rename. Restano fuori, motivati: il cancello e il flusso delle firme (motore di Gas, non macchina dei merge). Revisore #909-MB BOCCIATO (mancavano i moduli caricati dall'esecutore: `richieste.py`, `__init__`) → #910-MB APPROVATO CON RISERVE (R-910MB-1/2/3) → #911-MB APPROVATO (il test guarda ogni file del repo caricato, non solo `modules/`).
+- **1 — Bozza del piano editoriale** (`reports/funnel/piano_editoriale_luca.md`): FATTA (e4267cc8). Obiettivo e numeri, profilo, piattaforme e ruolo di ciascuna, settimana tipo, piano 90 giorni, 30 idee, dal video al contatto con il testo dei DM, produzione, regole d'oro (le stesse di `funnel_v2.md`), revisione settimanale, cosa serve.
+- **2 — Studio dei reel di Yassine (@yassine_remida) e Andrei (@theandreilefter) e riempimento dei due format (§3)**: DEFERITA. Da questa sessione cloud Instagram non si apre: l'host non è nella rete consentita e, anche se lo fosse, senza login Instagram non mostra i reel. La ricerca web non trova nulla sui tre profili e non c'è nessun computer collegato. Nessuna descrizione dei reel è stata inventata: le celle sono «DA VEDERE».
+- **3 — Profilo attuale di Luca (§2)**: DEFERITA, per lo stesso motivo.
 
 ## Anomalie
 
-- 30/11: secondo merge di origin/main (#422, voce) nel ramo (0af3530c), review #913-MB APPROVATO.
-- 30/11: merge di origin/main (#415–#418) nel ramo (55eed3ec). Conflitti solo nei report (tenuti quelli del ramo) e nella memoria (unione). Le riserve aperte dei report di main sono in `reports/stato_progetto.md` (R-912MB-1). Ora l'esecutore è su main e la guardia sugli import gira sui file veri.
-
-- Limite dichiarato (R-910MB-2): il test sugli import non vede gli import fatti dentro le funzioni. Il processo Telegram che scrive il COMANDO MERGIA dipende comunque da tutto il motore (cancello, bot): confine parziale, decisione dell'operatore.
-
-- Effetto voluto: dopo il merge, le PR della chat mani-voce che toccano `modules/sviluppo/` avranno `verifica-bot` neutral (merge all'operatore), anche #417 e #419 se arrivano dopo.
+- Nessuna sul repo. Limite dell'ambiente: Instagram non è raggiungibile dal cloud. La via scelta dall'operatore è il Mac collegato con Remote Control.
