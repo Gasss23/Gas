@@ -1,11 +1,16 @@
-# Diff sessione — 2026-12-01 — Piano editoriale social di Luca (bozza 1)
+# Diff sessione — 2026-12-01
 
-> Si riscrive a ogni sessione; la storia completa sta in git.
+Branch: claude/charming-franklin-yj32q4 (PR #432)
 
-File toccati (da `git diff --stat` della sessione):
+## File toccati (questa sessione)
 
-- `reports/funnel/piano_editoriale_luca.md` — NUOVO: bozza 1 del piano editoriale social di Luca. I due format (§3) e il profilo (§2) restano da completare dopo aver visto i reel.
-- `reports/stato_progetto.md` — riga 🆕 sul piano e su cosa manca; data dell'ultimo aggiornamento.
-- `reports/ultimo_report.md` — report di questo task (fette, decisioni dell'operatore).
-- `reports/handoff.md` — dossier di fine sessione.
-- `reports/diff_sessione.md` — questo file.
+| File | Cosa è cambiato |
+|---|---|
+| `reports/funnel/piano_editoriale_luca.md` | Completamento totale: §13 nuovo (analisi 22 reel), §3 tabella riempita con dati reali + copioni, §2 profilo reale di Luca, §5/§7/§8 adattati ai format veri, intestazione bozza rimossa, §12 aggiornato a "Prossimi passi" |
+| `reports/ultimo_report.md` | Aggiornato con esiti di questa sessione |
+| `reports/handoff.md` | Aggiornato con dati della sessione |
+| `reports/diff_sessione.md` | Questo file — riscritto per la sessione corrente |
+
+## Nota
+
+La sessione precedente (stesso branch) aveva scritto la bozza 1 del piano editoriale (§0–§12) con placeholder "DA VEDERE" per le sezioni che richiedevano di vedere i reel. Questa sessione ha guardato i reel via Claude in Chrome (sola lettura) e completato tutto il piano.
