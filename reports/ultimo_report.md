@@ -14,6 +14,12 @@ Ramo `claude/charming-franklin-yj32q4` (ripartito da main dopo il merge della #4
   - V-1 (BASSA) FATTA: idee 3 e 8 riscritte. All'obiezione «truffa» si risponde spiegando (soldi sul conto del cliente, rischio reale), mai con un trade vinto. Aggiornata anche la riga «Da copiare» del §3.
   - V-2 (COSMETICA) FATTA: la regola 9 del §10 include Format A, segnali e i 6 post tenuti.
 
+- **2 — Riserve del verdetto del bot sulla #433 su 35913d18** (APPROVATO CON RISERVE):
+  - V-1 (BASSA) FATTA: nel §13 (reel 3 di Yassine) aggiunta la nota «per Luca no: si risponde spiegando».
+  - V-2 (COSMETICA) FATTA: la nota sulle idee 3 e 8 è dopo l'idea 10, così la lista non si spezza; chiarito che le idee 3 e 8 sono una variante del Format A senza trade.
+  - V-3 (COSMETICA) FATTA: in `stato_progetto.md` la frase del 3° verdetto è dopo quella del 2° e cita la PR #433.
+  - Scelta: corrette subito in questa PR invece di mergiare con riserve, perché V-1 e V-2 erano difetti introdotti dalla correzione stessa.
+
 ## Anomalie
 
 - Nessuna.
