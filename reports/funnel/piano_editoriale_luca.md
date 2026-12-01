@@ -100,7 +100,7 @@ Dati raccolti il 1° dicembre 2026 da reel pubblicati su Instagram. Per i contat
 | Didascalia | Breve (1–2 righe) + hashtag settore (#tradingforex #investimento #remida #italia) | Breve + hashtag lifestyle (#wifimoney #digitalnomad #locationfreedom) |
 | Frequenza | 35 reel in tutto, i primi già nel 2024: in media meno di 1 a settimana; il ritmo recente va chiesto a Yassine | 95 reel in tutto; il ritmo recente va chiesto ad Andrei |
 | Cosa fa commentare | Dubbio sul risultato (vero o truffa?), confronto con l'Aviator (un gioco d'azzardo), curiosità sull'altra persona | Provocazione («facile a parole»), curiosità sul lifestyle, chi scrive la parola chiave per il DM |
-| Da copiare | Formato «persona reale + trade in diretta», con la reazione della persona come cuore del video; l'obiezione «è una truffa» usata come gancio (reel 3); sottotitoli su ogni parola | Invito con parola chiave nei commenti (il reel da 655K usa «DM mi "travel"»), testo breve su immagini di vita quotidiana, musica riconoscibile come aggancio |
+| Da copiare | Formato «persona reale + trade in diretta», con la reazione della persona come cuore del video; l'obiezione «è una truffa» usata come gancio (reel 3), ma con la risposta di Luca e non con l'esito del trade (vedi sotto le idee 3 e 8); sottotitoli su ogni parola | Invito con parola chiave nei commenti (il reel da 655K usa «DM mi "travel"»), testo breve su immagini di vita quotidiana, musica riconoscibile come aggancio |
 | Da NON copiare | «Seguire il mio portafoglio» (§10 regola 1). Pubblicare solo i trade vinti o mettere in primo piano la cifra guadagnata (§10 regola 5). Tra i reel visti nessuno mostra una perdita | Lusso come prova dei guadagni (yacht, auto, «decisioni da 40.000€»), cifre di profitto, hashtag come #wifimoney e #locationfreedom (§10 regola 1) |
 
 ---
@@ -182,12 +182,14 @@ All'inizio i due format si **alternano 50/50**. Dopo 2 settimane si passa a **70
 
 1. «Apro un trade davanti al mio barbiere»
 2. «Apro un trade davanti a mia madre / mio fratello»
-3. «Apro un trade davanti a un amico scettico che pensa sia una truffa»
+3. «Un amico scettico pensa che sia una truffa: gli spiego dove stanno i soldi e cosa può andare storto»
 4. «Apro un trade davanti a uno sconosciuto al bar»
 5. «Apro un trade davanti a un collega»
 6. «RIFIUTATI: le persone che non hanno voluto partecipare (e perché)»
 7. «Parto in perdita: la loro reazione in tempo reale»
-8. «Il meccanico pensa che il trading sia una truffa: gli mostro come funziona»
+8. «Il meccanico pensa che il trading sia una truffa: gli spiego come funziona»
+
+Nelle idee 3 e 8 all'obiezione «truffa» si risponde spiegando: i soldi restano sul conto del cliente, Luca non li tocca e non li chiede mai (§10 regola 7), e il rischio di perdere è reale. Mai rispondere con un trade vinto: direbbe «il trading funziona, guarda», cioè una promessa implicita di guadagno (§10 regola 1).
 9. «Spiego i tre numeri di un trade a un amico in 60 secondi»
 10. «Mia nonna non sa cos'è il trading. Glielo mostro»
 
@@ -264,7 +266,7 @@ Sono le stesse regole già decise per il funnel (`funnel_v2.md`, regole comuni).
 6. **Testimonianze e persone nei video** solo con il consenso scritto della persona (liberatoria per l'uso dell'immagine, anche per chi compare nel Format A). Mai minorenni.
 7. **Mai chiedere soldi in DM**: i fondi restano sempre sul conto del cliente. Si dice anche nei video (idea 17).
 8. **Solo maggiorenni.**
-9. **Controllo esperto prima di partire**: far rileggere bio, riga di rischio e dichiarazione #adv a chi conosce le regole della promozione finanziaria in Italia. È la stessa nota già fatta per il funnel.
+9. **Controllo esperto prima di partire**: far rileggere a chi conosce le regole della promozione finanziaria in Italia la bio, la riga di rischio, la dichiarazione #adv, il Format A (trade in diretta con persone riprese, anche le idee 3 e 8 sull'obiezione «truffa»), i segnali nel canale Telegram (§4) e i 6 post tenuti (§2). È la stessa nota già fatta per il funnel.
 
 ## 11. Revisione settimanale (domenica, 15 minuti)
 
