@@ -1,7 +1,7 @@
 # Ultimo report — 2026-12-01 — Piano editoriale social di Luca Bisignano (completo, corretto dopo il bot)
 
 Ramo `claude/charming-franklin-yj32q4`, PR #432 (https://github.com/Gasss23/Gas/pull/432). Solo documenti, niente motore.
-Tre giri: (1) bozza da questa sessione cloud; (2) analisi dei reel e piano completo da una sessione `gasclaude` sul Mac con Claude in Chrome (commit 2d230f7a e 58f2b784, autore l'operatore); (3) correzioni dopo il verdetto del bot, da questa sessione cloud.
+Quattro giri: (1) bozza da questa sessione cloud; (2) analisi dei reel e piano completo da una sessione `gasclaude` sul Mac con Claude in Chrome (commit 2d230f7a e 58f2b784, autore l'operatore); (3) e (4) correzioni dopo i due verdetti del bot, da questa sessione cloud.
 
 ## DECISIONI UMANE RICHIESTE
 
@@ -22,6 +22,10 @@ Tre giri: (1) bozza da questa sessione cloud; (2) analisi dei reel e piano compl
   - V-4 (BASSA) FATTA: archiviato il post alla guida col telefono; tolto «Luca che guida» dal copione B.
   - V-5 (BASSA) FATTA: titolo e descrizione della PR aggiornati.
   - V-6 (COSMETICA) FATTA in parte: nota fissa di `diff_sessione.md` ripristinata; i commit della sessione sul Mac sono indicati qui sopra, senza nome del modello (i file pushati non riportano identificativi di modello).
+- **4 — Correzioni dopo il 2° verdetto del bot #432 su 3a76c6c6** (145d8adf), APPROVATO CON RISERVE:
+  - V-1 (MEDIA) FATTA: archiviati anche «CAUSE I CAN'T BE YOUR SUPERMAN», «It's never luck…» e Luca accanto alla Porsche (restano 6 post su 17); le frasi si possono ripubblicare nel Format B senza auto.
+  - V-2 (BASSA) FATTA: nel Format A nome e logo del broker coperti o sfocati, così il video va anche su TikTok.
+  - V-3 (BASSA) FATTA: le conclusioni su Andrei («il tema è tutto») ora sono ipotesi da verificare con i contatti.
 - Altre correzioni: idee 8, 9, 14, 16 riscritte (niente guadagni, niente «scommessa», numeri veri); `?src=ig` non funziona coi link Telegram → link d'invito per piattaforma; §12.2 allineato al §8 (risposte a mano nei primi 30 giorni); tolto dal repo pubblico il link d'invito Telegram di Luca (resta nella sua bio).
 
 ## Anomalie
