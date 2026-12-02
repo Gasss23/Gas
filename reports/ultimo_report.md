@@ -1,10 +1,10 @@
-# Ultimo report — 2026-11-30 — Voce: interruzione mentre Gas parla col modello ehi_jarvis_it (fetta 2 della notte)
+# Ultimo report — 2026-11-30 → 2026-12-02 — Voce: interruzione mentre Gas parla col modello ehi_jarvis_it (fetta 2), riallineata a main
 
 Sotto-chat di M1 (session_01FgYcG4uNEqggobeJsbmE93), ramo `claude/voce-interruzione-italiano`, PR #425. Regola della notte (operatore, 29/11): lavoro «fantasma», niente merge, niente Mac.
 
 ## DECISIONI UMANE RICHIESTE
 
-1. Merge della PR #425 (https://github.com/Gasss23/Gas/pull/425): decide l'operatore. La PR è solo documentazione. Revisore #908-VI APPROVATO.
+1. Merge della PR #425 (https://github.com/Gasss23/Gas/pull/425): l'operatore ha detto «mergia» (via M1, 30-11); mergia M1 dopo questo riallineamento. Revisore #908-VI APPROVATO; merge di main 3519fc04, review #912-VI APPROVATO CON RISERVE (solo documenti).
 2. Soglie dell'interruzione col modello italiano: decide l'operatore dopo la prova sul Mac (proposta in `reports/voce_simulazione_2026-11-23/modello_italiano/interruzione.md`):
    - lasciare 0,8 su 3 (oggi);
    - oppure provare nel `.env` `GAS_ASCOLTO_BLOCCHI_INTERRUZIONE=2` o `1`.
@@ -22,7 +22,8 @@ Sotto-chat di M1 (session_01FgYcG4uNEqggobeJsbmE93), ramo `claude/voce-interruzi
   - hey_jarvis senza filtro: 1 chiamata presa su 360.
   - Soglie NON cambiate nel codice.
   - Revisore #907-VI APPROVATO CON RISERVE: modello delle pause e campione delle «2 ore», chiusi nello stesso diff. Poi #908-VI APPROVATO, con una nota cosmetica applicata nei riassunti (LEGGIMI, stato).
-- **Fetta 1 — riserve BASSE del ripiego**: FATTA in PR #422 (verde). Giro sulle note BASSE di bot e verifica esterna in arrivo.
+- **Riallineamento con main (2-12)**: FATTO (3519fc04). Su main erano entrate #415–#418, #422–#424, #426–#428, #431–#434. Conflitti solo nei report e nella memoria del revisore, risolti con la regola 3; il codice è identico a main. Test: 418 passati (ascolto). Revisore #912-VI APPROVATO CON RISERVE: R-912VI-1 BASSA (verdetti di bot e verifica esterna sull'head a119a981 non scritti nel repo; «5 flussi» contro «6») chiusa: verdetti nello stato, il rapporto elenca 6 controlli; R-912VI-2/3 COSMETICHE chiuse (report aggiornati al merge, #427 mergiata nello stato, bacheca della #422 in «Chiuse»).
+- **Fetta 1 — riserve BASSE del ripiego**: FATTA in PR #422, mergiata il 30-11 (5c7d741c).
 - **Fetta 3 — sha256 del modello nei risultati**: DEFERITA — pronta nello scratchpad, PR a parte.
 
 ## Anomalie

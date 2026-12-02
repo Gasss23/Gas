@@ -4,9 +4,12 @@
 
 ## Come è fatta (`script/interruzione.py`, rifacibile)
 - **Rilevatore vero**: `rilevatore_openwakeword` di `clients/voice/ascolto.py`, copia di main (4c6b658), 1 fase, senza filtro della voce. Il modello italiano si carica dal file in `.gas_voce/modelli/` come sul Mac, cioè passando da `modello_della_parola`.
-- **Regola vera**: per ogni soglia e numero di blocchi, la griglia conta le interruzioni come `Ascolto._ascolta_mentre_suona`, cioè N blocchi di fila sopra soglia. Ho controllato su 5 flussi che la griglia e il ciclo vero, col rilevatore vero, diano gli stessi scatti negli stessi blocchi (`python interruzione.py vero …`):
+- **Regola vera**: per ogni soglia e numero di blocchi, la griglia conta le interruzioni come `Ascolto._ascolta_mentre_suona`, cioè N blocchi di fila sopra soglia. Ho controllato su 6 flussi che la griglia e il ciclo vero, col rilevatore vero, diano gli stessi scatti negli stessi blocchi (`python interruzione.py vero …`):
   - ehi_jarvis_it 0,8 su 3: 11 = 11, 11 = 11, 0 = 0;
-  - hey_jarvis 0,5 su 1: 3 = 3, 3 = 3.
+  - hey_jarvis 0,5 su 1: 3 = 3, 3 = 3;
+  - ehi_jarvis_it 0,8 su 3 con lo script finale, prova dura (quasi_piper_paola_0dB): 9 = 9.
+
+  Il revisore ne ha rifatti altri 4 (#907-VI: 8 = 8 e 13 = 13; #908-VI: 8 = 8 e 1 = 1). L'audio non è in git: dal repo si rifà la griglia dalle tracce solo rigenerando i flussi (vedi «Rifarlo»).
 - **La voce di Gas dalle casse**:
   - le voci: piper it_IT riccardo e paola, neurali, al posto di ElevenLabs che qui non c'è, ed espeak it+m1 come nella simulazione del 23/11;
   - le casse: filtro 180–7000 Hz di un portatile e riverbero della stanza (RT60 0,4 s);

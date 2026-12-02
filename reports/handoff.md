@@ -1,12 +1,12 @@
 # HANDOFF — Dossier di fine sessione
 
-**Sessione:** 2026-11-30 — Voce: interruzione mentre Gas parla col modello ehi_jarvis_it (fetta 2 della notte, sotto-chat Voce italiano di M1), PR #425
+**Sessione:** 2026-11-30 → 2026-12-02 — Voce: interruzione mentre Gas parla col modello ehi_jarvis_it (fetta 2 della notte, sotto-chat Voce italiano di M1), PR #425
 
 ---
 
 ## §0 DECISIONI UMANE RICHIESTE
 
-1. Merge della PR #425 (https://github.com/Gasss23/Gas/pull/425). Numero e URL dall'output di `gh api repos/Gasss23/Gas/pulls -X POST`, perché qui `gh pr` non è disponibile. Per la regola della notte (29/11) niente merge: decide l'operatore. È solo documentazione; revisore #908-VI APPROVATO.
+1. Merge della PR #425 (https://github.com/Gasss23/Gas/pull/425). Numero e URL dall'output di `gh api repos/Gasss23/Gas/pulls -X POST`, perché qui `gh pr` non è disponibile. L'operatore ha detto «mergia» (via M1, 30-11): mergia M1 dopo questo riallineamento (merge di main 3519fc04, review #912-VI APPROVATO CON RISERVE, solo documenti). È solo documentazione; revisore del contenuto #908-VI APPROVATO.
 2. Soglie dell'interruzione col modello italiano: decide l'operatore dopo la prova sul Mac. Si può lasciare 0,8 su 3 oppure provare `GAS_ASCOLTO_BLOCCHI_INTERRUZIONE=2` o `1` (vedi `reports/voce_simulazione_2026-11-23/modello_italiano/interruzione.md`).
 
 ---
@@ -14,7 +14,8 @@
 ## §1 SCOPE & ESITO FETTE
 
 - **Fetta 2 — misura dell'interruzione col modello italiano (R-854-3)**: `FATTA` — 4658cf0a; revisore #907-VI APPROVATO CON RISERVE (chiuse nello stesso diff), #908-VI APPROVATO.
-- **Fetta 1 — riserve BASSE del ripiego**: `FATTA` in PR #422 (ramo `claude/voce-ripiego-modello`, verde), fuori da questo ramo.
+- **Riallineamento con main (2-12)**: `FATTA` — 3519fc04; conflitti solo nei report e nella memoria del revisore; review #912-VI APPROVATO CON RISERVE (R-912VI-1/2/3 chiuse nel commit dei report).
+- **Fetta 1 — riserve BASSE del ripiego**: `FATTA` in PR #422, mergiata il 30-11 (5c7d741c).
 - **Fetta 3 — sha256 del modello nei risultati**: `DEFERITA — PR a parte`.
 
 ---
@@ -22,13 +23,14 @@
 ## §2 GIT DIFF --STAT (sessione)
 
 ```
- .claude/agents/memoria_revisore.md                                               |    3 +
- reports/diff_sessione.md                                                         |   24 +--
+ .claude/agents/memoria_revisore.md                                               |    5 +
+ reports/bacheca.md                                                               |    2 +-
+ reports/diff_sessione.md                                                         |   20 ++-
  reports/handoff.md | n/d
- reports/stato_progetto.md                                                        |    2 +-
- reports/ultimo_report.md                                                         |   38 ++--
+ reports/stato_progetto.md                                                        |    4 +-
+ reports/ultimo_report.md                                                         |   42 +++--
  reports/voce_simulazione_2026-11-23/modello_italiano/LEGGIMI.md                  |    3 +-
- reports/voce_simulazione_2026-11-23/modello_italiano/interruzione.md             |   95 ++++++++++
+ reports/voce_simulazione_2026-11-23/modello_italiano/interruzione.md             |   98 +++++++++++
  reports/voce_simulazione_2026-11-23/modello_italiano/ris/interruzione.json       | 3008 ++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
  reports/voce_simulazione_2026-11-23/modello_italiano/ris/interruzione_frasi.json | 1132 +++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
  reports/voce_simulazione_2026-11-23/modello_italiano/script/interruzione.py      |  481 ++++++++++++++++++++++++++++++++++++++++++++++++++
@@ -39,6 +41,8 @@ NB: regola «n/d» — il conteggio di `reports/handoff.md` non è misurabile me
 ## §3 GIT LOG --ONELINE (sessione)
 
 ```
+3519fc04 Merge di origin/main (PR #415–#418, #422–#424, #426–#428, #431–#434 mergiate) nel ramo della #425: conflitti solo nei report e nella memoria del revisore
+a119a981 docs(fine-task): report e handoff — voce, interruzione col modello italiano (PR #425)
 4658cf0a docs(voce): interruzione mentre Gas parla misurata col modello ehi_jarvis_it (R-854-3)
 d721bc6d chore(revisore): memoria review #908 — APPROVATO
 8e64a1ce chore(revisore): memoria review #907 — APPROVATO CON RISERVE
@@ -48,7 +52,7 @@ NB: il commit di fine-task che contiene questo file non compare in questo log, p
 
 ## §4 VERDETTO DEL REVISORE (per commit motore)
 
-Nessun diff motore: il ramo tocca solo `reports/` (e la memoria del revisore). Il revisore l'ha usato lo stesso, perché M1 lo chiede su ogni commit. Sotto i due verdetti integrali sul commit 4658cf0a. Dopo #908-VI è entrata nel commit dei report la sua nota cosmetica (cautele «stima alta» e «79 frasi» nel LEGGIMI e nello stato), con le parole che lui stesso suggeriva.
+Nessun diff motore: il ramo tocca solo `reports/` (e la memoria del revisore). Il revisore l'ha usato lo stesso, perché M1 lo chiede su ogni commit. Sotto i due verdetti integrali sul commit 4658cf0a, poi quello sul merge di main 3519fc04 (#912-VI). Dopo #908-VI è entrata nel commit dei report la sua nota cosmetica (cautele «stima alta» e «79 frasi» nel LEGGIMI e nello stato), con le parole che lui stesso suggeriva.
 
 ## VERDETTO: APPROVATO CON RISERVE
 
@@ -157,18 +161,65 @@ Review #908-VI. È il secondo giro sul diff staged del ramo `claude/voce-interru
 ### Contatore
 Riga `#908-VI — 2026-11-30 — APPROVATO — …` aggiunta in coda a /home/user/Gas/.claude/agents/memoria_revisore.md e committata con `scripts/commit_memoria_revisore.sh` (commit d721bc6d, solo quel file). L'indice del diff sotto review è intatto: 6 file, +4719/−2. Nessuna lezione nuova.
 
+## VERDETTO: APPROVATO CON RISERVE
+
+Review #912-VI (sotto-chat Voce italiano). Oggetto: il merge in corso, non ancora committato, di origin/main 69a4bd79 (con #415–#418, #422–#424, #426–#428, #431–#434) nel ramo `claude/voce-interruzione-italiano` (PR #425). HEAD a119a981, merge-base 4c6b6589. In stage rispetto a HEAD: 47 file, +6257/−283. Lo sha256 del diff staged, preso prima della mia riga di memoria, comincia con f0ba976c.
+
+Letture obbligatorie fatte: CLAUDE.md (sez. 1, 5, 8, 10), stato_progetto (righe 4, 401, 413, 414), memoria del revisore (lezioni #899, #901, #902, #903 sulla regola 3), regola 3 di `reports/lavoro_parallelo.md`.
+
+**Controlli meccanici**
+- `git ls-files -u` è vuoto. `--check` è pulito. Nessun marcatore di conflitto. Nessun carattere Cf o CR nelle righe aggiunte. Indice e working tree coincidono (prima della mia riga di memoria).
+- `git diff --cached origin/main` tocca **solo i 10 file della #425**: i 5 file sotto `modello_italiano/`, stato, memoria e i 3 report. L'albero del codice è identico a quello di main.
+
+**Elementi del diff esaminati**
+1. `clients/voice/ascolto.py:866`: è `_ascolta_mentre_suona`, che lo script della misura usa per il ciclo vero (`reports/voce_simulazione_2026-11-23/modello_italiano/script/interruzione.py:413`). Rischio esaminato: le modifiche di main (+113/−15, #422: `nome_pulito`, `soglia_della_parola`, `_regolazioni`) potevano rompere lo script o cambiare la regola misurata. Nel diff staged rispetto alla base non c'è nessuna riga su `Ascolto`, `_ascolta_mentre_suona` o `_blocchi_letti`. Restano uguali anche le firme di `clients/voice/ascolto.py:432` (`Ascolto.__init__`) e `clients/voice/ascolto.py:1476` (`modello_della_parola`), e quella di `rilevatore_openwakeword`. Esito: **ok**.
+2. `.github/workflows/ci.yml:383`: è il job handoff-check, che confronta i file del §2 con il diff dal merge-base, cioè dal commit di main (contesto: `scripts/check_handoff.py:50`). Rischio esaminato: dopo il merge il §2 dell'handoff tenuto da questo ramo non torna più. Il §2 elenca esattamente i 10 file di `git diff --cached origin/main`, e il controllo guarda solo i nomi, non i conteggi. Nessun file del perimetro compare nel diff rispetto a main, quindi il gate B non chiede verdetti. Esito: **ok**.
+3. `reports/stato_progetto.md:401`: unione a mano. Rischio esaminato: perdere righe di uno dei due lati. Ho preso la riga di main e ci ho applicato per sostituzione di stringa la sola modifica del ramo (base:395 → HEAD:395, «R-854-3 BASSA (interruzione non misurata), R-857-1» → «… misurata il 29-30/11 …; R-857-1»). Il risultato è uguale byte per byte all'indice. Per il resto l'indice coincide con main: stesso numero di righe, unica differenza la riga 401. Esito: **ok**.
+4. `.claude/agents/memoria_revisore.md`: main (1934 righe) è prefisso esatto dell'indice, poi seguono solo le 3 righe del ramo (#907-VI, la lezione, #908-VI). La base è prefisso esatto di HEAD. Nessuna riga persa né estranea. Esito: **ok**.
+5. `reports/handoff.md:9`, ultimo_report e diff_sessione: sono uguali a HEAD (confrontati a blob). Regola 3 su quelli scartati, cioè quelli di main della #427: il loro §0 era il merge della #427, fatto (69a4bd79). Ho controllato le loro riserve una per una: R-896R7-1/2, R-903MR7-1/2 (corrette su main, `reports/stato_progetto.md:413` ora dice «mitigata»), il tetto troncato a 30 giorni, i tre guasti, il GIL, bot #408 V-3, e523d0c1 V-1/V-2, ve #414 V-4. Sono tutte già nello stato. Esito: **ok**.
+6. `reports/voce_simulazione_2026-11-23/modello_italiano/interruzione.md:7` contro `reports/ultimo_report.md:14` e `reports/handoff.md:162`: vedi R-912VI-1. Esito: **riserva**.
+
+**Test**: `tests/test_unit_voce_ascolto.py` dà 418 passed con il venv della scratchpad, come dichiarato. Il working tree resta pulito dopo i test.
+
+**Finding**
+- **R-912VI-1 BASSA-doc**: i verdetti arrivati sull'head a119a981 della #425 stessa, dopo il suo handoff, non stanno in nessun file del repo. Ho controllato via API.
+  - Bot (APPROVATO CON RISERVE), V-1 COSMETICA: è ancora vera. `interruzione.md:7` dice «5 flussi» ed elenca 5 confronti, mentre `ultimo_report.md:14` e `handoff.md:162` dicono «6 flussi».
+  - Verifica esterna #425 (commento del 30-11):
+    - V-1 BASSA: i check non erano ancora finiti. Poi unit-suite e verifica-bot sono andati success, quindi è chiusa.
+    - V-2 BASSA: i 5 controlli dell'autore non si possono rifare, perché l'audio non è in git.
+    - V-3 BASSA: il 16% viene da una sola voce espeak. È già dichiarato come stima.
+    - V-4 COSMETICA: «mai interrotto» su un campione di 79 frasi.
+    - V-5 COSMETICA: §1 dice «#422 verde». Superata, la #422 è mergiata.
+  - Correzione: una frase nella riga 401 dello stato (verdetti sull'head a119a981, V-1 bot ancora aperta) e «5 flussi dell'autore più 4 del revisore» in ultimo_report e handoff. Si può fare nello stesso commit del merge o in quello successivo dei report.
+- **R-912VI-2 COSMETICA**: i 3 report tenuti dal ramo non parlano del merge. Il §0 di `reports/handoff.md:9` dice ancora «niente merge: decide l'operatore», ma l'operatore ha detto «mergia»: lo registra `reports/stato_progetto.md:401`. In §1, §3 e §4 non ci sono né il merge né la review #912-VI. Precedente: la #427 aggiornò i report dopo il proprio merge (ec5f19eb).
+- **R-912VI-3 COSMETICA** (lato main, preso intero col merge):
+  - `reports/stato_progetto.md:414` non scrive «#427 MERGIATA il 2-12, 69a4bd79».
+  - Il bot sull'head finale ec5f19eb della #427 ha dato V-1 BASSA (unit-suite in corso) e non sta in nessun file. È chiusa nei fatti: unit-suite success alle 02:45:27, merge alle 02:45:55.
+  - `reports/bacheca.md:25` è una riga di questa stessa sotto-chat e dice ancora «PR #422 non mergiata». Per la regola 5 della bacheca va spostata in «Chiuse».
+
+**Rischi esclusi (non verificati)**
+- Non ho rieseguito lo script della misura: servono piper, openWakeWord e l'audio, che non è in git. Ho verificato solo che sia compatibile con l'API di `ascolto.py` di main, leggendo il codice.
+- Non ho lanciato la suite del kernel né le altre suite: l'albero del codice è identico a main. Però al momento della review la unit-suite su main 69a4bd79 era ancora in corso (handoff-check success): il suo esito non è verificato.
+- Il «mergia» dell'operatore per la #425 l'ho visto solo come riferito da M1 nello stato (riga 401) e dal chiamante, non in un messaggio dell'operatore.
+
+**Memoria**: ho aggiunto in coda a `/home/user/Gas/.claude/agents/memoria_revisore.md` la riga contatore `#912-VI — 2026-12-02 — APPROVATO CON RISERVE — …` (numero scelto così: `#909-VI`…`#911-VI` esistono già sul ramo `claude/voce-sha256-modello`) e una lezione: la #902 vale per ogni riallineamento, quindi anche i verdetti di bot e verifica esterna già arrivati sull'head della PR che si riallinea vanno portati nello stato. Come chiesto, non ho lanciato `commit_memoria_revisore.sh` (merge in corso). Le 2 righe sono nel working tree e vanno messe in stage prima del commit del merge, perché adesso l'indice è diverso dal working tree solo per quelle. Non ho toccato `modules/sviluppo/`, `modules/telegram/`, `scripts/bot_esito.py` né `modules/voice/server.py`.
+
 ## §5 DELTA TEST DEL MOTORE
 
-Nessuna modifica a gas.py/tests/ (ramo solo `reports/`). Controlli dello script della misura: la griglia e la prova frase per frase, rifatte con lo script finale, sono identiche byte per byte ai json committati; `vero` (ciclo vero) coincide con la griglia su 6 flussi.
+Nessuna modifica a gas.py/tests/ (ramo solo `reports/`; dopo il merge di main il codice è identico a main). Dopo il merge: `python -m pytest tests/test_unit_voce_ascolto.py -q` → `418 passed in 38.17s`. Controlli dello script della misura: la griglia e la prova frase per frase, rifatte con lo script finale, sono identiche byte per byte ai json committati; `vero` (ciclo vero) coincide con la griglia su 6 flussi.
 
 ## §6 STATO CI
 
 - 8e64a1ce, d721bc6d: nessuna run su questi SHA (pushati insieme a 4658cf0a).
-- 4658cf0a: run «CI» in_progress alla scrittura dell'handoff; «verifica-bot» skipped (etichetta `verifica` non ancora messa). Letto con `gh api repos/Gasss23/Gas/actions/runs?branch=claude/voce-interruzione-italiano` (qui `gh run list` non è disponibile).
-- Commit di fine-task: run non ancora disponibile alla scrittura dell'handoff.
+- a119a981 (head prima del riallineamento): unit-suite success, handoff-check success, verifica-bot success (bot APPROVATO CON RISERVE, V-1 COSMETICA chiusa ora).
+- 3519fc04 (merge di main) e il commit di fine-task: run non ancora disponibile alla scrittura dell'handoff (pushati insieme). Letto con `gh api repos/Gasss23/Gas/commits/<sha>/check-runs` (qui `gh run list` non è disponibile).
 
 ## §7 RISERVE APERTE
 
+- R-912VI-1 BASSA — chiusa: verdetti di bot e verifica esterna sull'head a119a981 riportati in `reports/stato_progetto.md` (riga «Voce, modello italiano»); il rapporto elenca 6 controlli col ciclo vero.
+- R-912VI-2 COSMETICA — chiusa: report e handoff aggiornati al merge.
+- R-912VI-3 COSMETICA — chiusa: #427 mergiata nello stato (con la V-1 del bot sull'head finale), notizia della #422 spostata in «Chiuse» nella bacheca.
+- Aperte dalla verifica esterna sull'head a119a981 (dichiarate): V-2 BASSA controlli dell'autore non rifacibili dal clone; V-3 BASSA una sola voce espeak per l'operatore.
 - R-908VI-1 COSMETICA — applicata nel commit dei report (LEGGIMI e stato con «stima alta» e «79 frasi»).
 - Nota non bloccante #908-VI — `_radice_col_modello` non guarda `repo` (un solo repo per esecuzione).
 - Limiti dichiarati della misura: voci non ElevenLabs, casse e stanza simulate, pause modellate, prova dura fatta solo di quasi-omofoni. La prova vera è sul Mac.
