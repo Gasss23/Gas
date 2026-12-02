@@ -620,6 +620,27 @@ def test_server_pagine_e_intestazioni(avviato) -> None:
     assert c.get("/api/sessione")[2] == {"autenticato": False, "demo": False}
 
 
+def _png_lato(dati: bytes) -> Tuple[int, int]:
+    """Larghezza e altezza di un PNG (intestazione IHDR), senza librerie esterne."""
+    assert dati[:8] == b"\x89PNG\r\n\x1a\n" and dati[12:16] == b"IHDR"
+    return int.from_bytes(dati[16:20], "big"), int.from_bytes(dati[20:24], "big")
+
+
+def test_server_icona_del_telefono(avviato) -> None:
+    """Richiesta dell'operatore (2 dic): «Aggiungi alla schermata Home» dell'iPhone mostra l'icona
+    del CRM. iOS non usa le icone SVG: serve un PNG, dichiarato nella pagina e servito senza login."""
+    _, c, _ = avviato
+    codice, h, corpo = c.get("/apple-touch-icon.png")
+    assert codice == 200 and h["content-type"] == "image/png" and _png_lato(corpo) == (180, 180)
+    _, _, pagina = c.get("/")
+    assert b'rel="apple-touch-icon" href="/apple-touch-icon.png"' in pagina
+
+
+def test_icona_crm_per_la_scrivania() -> None:
+    """L'immagine che installa.sh mette sull'icona della Scrivania: un PNG quadrato grande."""
+    assert _png_lato((CRM_SCRIPT_DIR / "icona_crm.png").read_bytes()) == (1024, 1024)
+
+
 def test_server_accesso_e_blocco(avviato) -> None:
     stato, c, _ = avviato
     assert c.post("/api/login", {"token": "sbagliato"})[0] == 401
@@ -2761,6 +2782,10 @@ _FINTI_CRM = {
                   '    exit 0 ;;\n'
                   'esac'),
     "plutil": 'echo "plutil $*" >> "$REGISTRO"; [ "${PLUTIL:-ok}" = ok ]',
+    # l'immagine sull'icona della Scrivania (OSASCRIPT=ko: macOS non la accetta)
+    # un argomento per riga: un percorso con spazi spezzato in due si vedrebbe (R-919CRM-1)
+    "osascript": ('printf \'osascript-arg[%s]\\n\' "$@" >> "$REGISTRO"; cat > /dev/null;'
+                  ' [ "${OSASCRIPT:-ok}" = ok ]'),
     # RM_KO=si: il plist non si riesce a togliere (cartella non scrivibile); il resto passa a /bin/rm
     "rm": ('if [ "${RM_KO:-no}" = si ]; then\n'
            '  for a in "$@"; do case "$a" in *com.gas.crm.plist) exit 1 ;; esac; done\n'
@@ -2848,9 +2873,23 @@ def test_installa_crm_arriva_in_fondo(tmp_path: Path) -> None:
     assert _caricato(tmp_path) and f"launchctl bootstrap gui/{os.getuid()}" in registro
     icona = plistlib.loads((casa / "Desktop/CRM Gas.webloc").read_bytes())
     assert icona == {"URL": "http://127.0.0.1:8770/"}  # solo l'indirizzo, niente token
+    # l'immagine del CRM va sull'icona della Scrivania (richiesta dell'operatore, 2 dic)
+    argomenti = [r[len("osascript-arg["):-1] for r in registro.splitlines() if r.startswith("osascript-arg[")]
+    assert argomenti == ["-l", "JavaScript", "-", f"{gas}/scripts/crm/icona_crm.png",
+                         f"{casa}/Desktop/CRM Gas.webloc"], argomenti
+    assert "resta grigia" not in r.stderr
     assert "Aspetto che la dashboard risponda" in r.stdout
     # si mostra l'esito della copia cifrata di QUESTO avvio, non una riga vecchia del registro
     assert "fuori dal Mac: ATTIVA" in r.stdout and "RIGA VECCHIA" not in r.stdout
+
+
+def test_installa_crm_immagine_non_accettata_non_ferma(tmp_path: Path) -> None:
+    """Se macOS non accetta l'immagine sull'icona, l'icona resta grigia ma il CRM è installato."""
+    gas, finti, casa = _gas_crm_finto(tmp_path)
+    r, registro = _esegui_crm(gas, finti, casa, tmp_path, OSASCRIPT="ko")
+    assert r.returncode == 0, r.stdout + r.stderr
+    assert "resta grigia" in r.stderr and "OK: il CRM è acceso" in r.stdout
+    assert (casa / "Desktop/CRM Gas.webloc").exists() and _caricato(tmp_path)
 
 
 @pytest.mark.parametrize("esito, messaggio", [
