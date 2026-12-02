@@ -9,8 +9,9 @@
 #   2. usa .venv (lo crea se manca) e installa requirements.txt + requirements-ascolto.txt;
 #   3. scarica il modello pronto della parola di attivazione (hey_jarvis) di openWakeWord;
 #   3b. copia il modello italiano ehi_jarvis_it in .gas_voce/modelli e, se il .env non sceglie
-#       già un modello, lo sceglie (con GAS_ASCOLTO_SOGLIA=0.5); se c'è il filtro della voce
-#       fatto per hey_jarvis, solo con --italiano;
+#       già un modello, lo sceglie (con GAS_ASCOLTO_SOGLIA=0.5 e la marca
+#       GAS_ASCOLTO_SOGLIA_PER=ehi_jarvis_it); se c'è il filtro della voce fatto per hey_jarvis,
+#       solo con --italiano;
 #   4. scrive i due plist in ~/Library/LaunchAgents con la cartella vera di Gas;
 #   5. li carica con launchctl (prima toglie le copie vecchie);
 #   6. controllo finale: i due servizi girano e il server voce risponde su 127.0.0.1.
@@ -153,23 +154,45 @@ chmod 700 "$GAS/.gas_voce" "$GAS/.gas_voce/modelli"
 install -m 600 "$GAS/clients/voice/modelli/ehi_jarvis_it.onnx" "$GAS/.gas_voce/modelli/ehi_jarvis_it.onnx" \
   || stop "non riesco a copiare il modello ehi_jarvis_it in .gas_voce/modelli."
 FILTRO="$GAS/.gas_voce/verifica/hey_jarvis_verifier.pkl"
+# R-405-1: GAS_ASCOLTO_SOGLIA_PER=ehi_jarvis_it accanto alla soglia 0.5 dice ad ascolto.py
+# che quella soglia vale solo col modello italiano: col ripiego su hey_jarvis (file che
+# manca o non si carica) vale la soglia predefinita 0.7.
+# R-888VI-1: il blocco nuovo ha un'intestazione sua, così la migrazione qui sotto riconosce
+# solo i blocchi scritti prima della marca (e una marca tolta a mano non torna).
+INTESTAZIONE_VECCHIA="# Aggiunto da scripts/voce/installa.sh: parola di attivazione con accento italiano."
+INTESTAZIONE_IT="# Aggiunto da scripts/voce/installa.sh (dal 29/11): parola di attivazione con accento italiano."
+# R-889VI-1: il commento della migrazione resta nel .env: se c'è, la migrazione è già stata
+# fatta e una marca tolta poi a mano non torna.
+COMMENTO_MARCA="# Aggiunto da scripts/voce/installa.sh: GAS_ASCOLTO_SOGLIA=0.5 vale solo col modello italiano."
 if valore_env GAS_ASCOLTO_MODELLO >/dev/null; then
   echo "     GAS_ASCOLTO_MODELLO è già nel .env: lo lascio com'è (il modello italiano è ehi_jarvis_it)."
+  # .env scritto da questo script prima della marca: le sue tre righe di fila, intatte
+  if ! valore_env GAS_ASCOLTO_SOGLIA_PER >/dev/null \
+      && ! grep -qxF "$COMMENTO_MARCA" "$GAS/.env" \
+      && [ "$(valore_env GAS_ASCOLTO_SOGLIA)" = "0.5" ] \
+      && awk -v c="$INTESTAZIONE_VECCHIA" '{ r[NR] = $0 } END {
+           for (i = 1; i + 2 <= NR; i++)
+             if (r[i] == c && r[i+1] == "GAS_ASCOLTO_MODELLO=ehi_jarvis_it" &&
+                 r[i+2] == "GAS_ASCOLTO_SOGLIA=0.5") exit 0
+           exit 1 }' "$GAS/.env"; then
+    printf '\n%s\nGAS_ASCOLTO_SOGLIA_PER=ehi_jarvis_it\n' "$COMMENTO_MARCA" >> "$GAS/.env"
+    echo "     GAS_ASCOLTO_SOGLIA_PER=ehi_jarvis_it aggiunto al .env: la soglia 0.5 vale solo col modello italiano."
+  fi
 elif [ -f "$FILTRO" ] && [ "$ITALIANO" != si ]; then
   echo "AVVISO: hai il filtro della tua voce, fatto per hey_jarvis: resto su hey_jarvis. Per passare al modello italiano (senza filtro: risponde a chiunque dica «ehi Jarvis») rilancia: bash scripts/voce/installa.sh --italiano"
 else
-  printf '\n# Aggiunto da scripts/voce/installa.sh: parola di attivazione con accento italiano.\nGAS_ASCOLTO_MODELLO=ehi_jarvis_it\n' >> "$GAS/.env"
+  printf '\n%s\nGAS_ASCOLTO_MODELLO=ehi_jarvis_it\n' "$INTESTAZIONE_IT" >> "$GAS/.env"
   echo "     GAS_ASCOLTO_MODELLO=ehi_jarvis_it scritto nel .env."
   # V-1 ve #405: i numeri del modello italiano sono misurati a soglia 0,5 (quella
   # predefinita è 0,7, tarata su hey_jarvis). Una soglia già scelta resta com'è.
   if valore_env GAS_ASCOLTO_SOGLIA >/dev/null; then
     echo "     GAS_ASCOLTO_SOGLIA è già nel .env: la lascio (per il modello italiano è misurata 0.5)."
   else
-    printf 'GAS_ASCOLTO_SOGLIA=0.5\n' >> "$GAS/.env"
-    echo "     GAS_ASCOLTO_SOGLIA=0.5 scritto nel .env (soglia misurata per il modello italiano)."
+    printf 'GAS_ASCOLTO_SOGLIA=0.5\nGAS_ASCOLTO_SOGLIA_PER=ehi_jarvis_it\n' >> "$GAS/.env"
+    echo "     GAS_ASCOLTO_SOGLIA=0.5 scritto nel .env (soglia misurata per il modello italiano, solo per lui: GAS_ASCOLTO_SOGLIA_PER)."
   fi
   if [ -f "$FILTRO" ]; then
-    echo "AVVISO: col modello italiano il filtro della tua voce (fatto per hey_jarvis) resta spento: Jarvis risponde a chiunque dica «ehi Jarvis». Per riaverlo: nel .env GAS_ASCOLTO_MODELLO=hey_jarvis e togli GAS_ASCOLTO_SOGLIA=0.5."
+    echo "AVVISO: col modello italiano il filtro della tua voce (fatto per hey_jarvis) resta spento: Jarvis risponde a chiunque dica «ehi Jarvis». Per riaverlo: nel .env GAS_ASCOLTO_MODELLO=hey_jarvis (la soglia 0.5 marcata per ehi_jarvis_it non vale più)."
   fi
 fi
 echo "3b/6 modello italiano ehi_jarvis_it: OK"

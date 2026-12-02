@@ -6,8 +6,9 @@ e l'esecutore (sessione cloud). Due tipi di commento, ciascuno con un marcatore 
 
 - ESITO, scritto dall'esecutore a fine lavoro:
       <!-- gas-esito v1 -->
-      ESITO: pronta | ferma | fallita
+      ESITO: pronta | ferma | fallita | mergiata (F5: scritto DOPO il merge, mai una domanda)
       PR: #412
+      SHA: <40 cifre esadecimali: il commit di testa della PR quando l'esito è scritto (F5)>
       CI: verde | rossa | in corso | assente
       BOT: APPROVATO | APPROVATO CON RISERVE | BOCCIATO | assente
       VERIFICA_ESTERNA: APPROVATO | APPROVATO CON RISERVE | BOCCIATO | assente
@@ -32,7 +33,7 @@ from typing import Any, Dict, List, Optional, Tuple
 
 MARCA_ESITO = "<!-- gas-esito v1 -->"
 MARCA_COMANDO = "<!-- gas-comando v1 -->"
-ESITI = ("pronta", "ferma", "fallita")
+ESITI = ("pronta", "ferma", "fallita", "mergiata")  # «mergiata»: F5, dopo il merge fatto
 CI = ("verde", "rossa", "in corso", "assente")
 BOT = ("APPROVATO", "APPROVATO CON RISERVE", "BOCCIATO", "assente")
 VERIFICA = BOT  # bot #409 V-2: anche la verifica esterna a valori fissi
@@ -51,6 +52,7 @@ COMMENTO_MAX = 8000  # un commento più lungo non è un esito
 PR_MAX = 9_999_999  # bot #409-quater V-2: le regex accettano al massimo 7 cifre
 _RIGA = re.compile(r"^([A-Z_]{2,20}):[ \t]*(.*)$")
 _PR = re.compile(r"^#?([1-9][0-9]{0,6})$")
+_SHA = re.compile(r"^[0-9a-f]{40}$")  # R-896MV-1: il commit di testa della PR all'ESITO
 _COMANDO = re.compile(r"^(MERGIA|NO) #([1-9][0-9]{0,6})$")
 # Dall'operatore (Telegram): «mergia 412», «mergia la #412», «no 412», «non mergiare 412»
 _COMANDO_OPERATORE = re.compile(
@@ -137,7 +139,8 @@ def leggi_esito(corpo: Any) -> Optional[Dict[str, Any]]:
                     esito["riserve_altre"] = esito.get("riserve_altre", 0) + 1
                 continue
             nome = {"ESITO": "esito", "PR": "pr", "CI": "ci", "BOT": "bot",
-                    "VERIFICA_ESTERNA": "verifica_esterna", "RIASSUNTO": "riassunto"}.get(chiave)
+                    "VERIFICA_ESTERNA": "verifica_esterna", "RIASSUNTO": "riassunto",
+                    "SHA": "sha"}.get(chiave)
             if nome is None or nome in esito:
                 return None
             if nome == "esito":
@@ -157,6 +160,10 @@ def leggi_esito(corpo: Any) -> Optional[Dict[str, Any]]:
                 if valore not in BOT:
                     return None
                 esito[nome] = valore
+            elif nome == "sha":
+                if not _SHA.match(valore):
+                    return None
+                esito[nome] = valore
             elif nome == "verifica_esterna":
                 if valore not in VERIFICA:
                     return None
@@ -174,7 +181,7 @@ def leggi_esito(corpo: Any) -> Optional[Dict[str, Any]]:
 
 def scrivi_esito(esito: str, riassunto: str, pr: Optional[int] = None, ci: str = "assente",
                  bot: str = "assente", verifica_esterna: str = "assente",
-                 riserve: Optional[List[str]] = None) -> str:
+                 riserve: Optional[List[str]] = None, sha: Optional[str] = None) -> str:
     """Il commento ESITO nel formato fisso (per l'esecutore e per i test). ValueError se un
     valore non è ammesso: meglio nessun commento che uno che Gas poi ignora."""
     if esito not in ESITI or ci not in CI or bot not in BOT or verifica_esterna not in VERIFICA:
@@ -185,6 +192,10 @@ def scrivi_esito(esito: str, riassunto: str, pr: Optional[int] = None, ci: str =
     righe = [MARCA_ESITO, f"ESITO: {esito}"]
     if pr is not None:
         righe.append(f"PR: #{pr}")
+    if sha is not None:
+        if not isinstance(sha, str) or not _SHA.match(sha):
+            raise ValueError("SHA non valido (40 cifre esadecimali minuscole)")
+        righe.append(f"SHA: {sha}")
     righe += [f"CI: {ci}", f"BOT: {bot}"]
     righe.append(f"VERIFICA_ESTERNA: {verifica_esterna}")
     if riserve is not None and not isinstance(riserve, list):
@@ -232,7 +243,8 @@ def frase_esito(numero_richiesta: int, titolo: str, esito: Dict[str, Any]) -> st
         # bot #411 V-1: ogni elemento conta, anche se illeggibile (come nel lettore)
         n_riserve = len(grezze) + altre
         stato_txt = {"pronta": "fatta", "fallita": "non riuscita",
-                     "ferma": "mi sono fermato, serve te"}.get(stato, "esito non chiaro")
+                     "ferma": "mi sono fermato, serve te",
+                     "mergiata": "mergiata (il merge è fatto)"}.get(stato, "esito non chiaro")
         fissi = [f"PR #{pr}" if pr_ok else "nessuna PR", f"CI {ci}", f"bot {bot}"]
         if verifica != "assente":
             fissi.append(f"verifica esterna {verifica}")
