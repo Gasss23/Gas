@@ -1,15 +1,16 @@
 # Ultimo report — 2026-12-02 — Bot di verifica: «la gravità si legge dall'etichetta» (PR #424), riallineata a main
 
-Sotto-chat di M1 (session_01FgYcG4uNEqggobeJsbmE93), ramo `claude/bot-gravita-etichetta`, PR #424. Il 2/12 l'operatore ha dato l'ok al merge (via M1): ramo riallineato a main, il merge lo fa M1.
+Sotto-chat di M1 (session_01FgYcG4uNEqggobeJsbmE93), ramo `claude/bot-gravita-etichetta`, PR #424. Il 2/12 l'operatore ha dato l'ok al merge (via M1): ramo riallineato a main due volte (main si è mosso con la #423), il merge lo fa M1.
 
 ## DECISIONI UMANE RICHIESTE
 
-1. **Merge della PR #424: lo fa M1** con l'ok dato dall'operatore il 2/12 (la variante è stata scelta il 30/11; la via stretta #429 è scartata). Restano aperte, tracciate in `reports/stato_progetto.md`: R-895-2, R-895-3, R-896-1 (BASSE, solo test mancanti) e R-914-2 (BASSA, preesistente su main: bacheca e piano delle mani alla voce letti dall'esecutore ma fuori da `MACCHINA_BOT`).
+1. **Merge della PR #424: lo fa M1** con l'ok dato dall'operatore il 2/12 (la variante è stata scelta il 30/11; la via stretta #429 è scartata). Restano aperte, tracciate in `reports/stato_progetto.md`: R-895-2, R-895-3, R-896-1 (BASSE, solo test mancanti) e R-914-2 (BASSA, preesistente su main: bacheca e piano delle mani alla voce letti dall'esecutore ma fuori da `MACCHINA_BOT`). Bot su e222d635: V-1 BASSA (righe BASSE confermate che chiedono di correggere «prima del merge» passano; decide l'operatore se tenerlo). R-916-1 (BASSA, della #423): finding del bot sulla #423 portati in stato.
 2. Il file è nella macchina del bot: check `verifica-bot` neutral, il merge lo decide l'operatore (CLAUDE.md §10).
 
 ## Esito per fetta
 
 - **Riallineamento a main (2-12)**: FATTO — 3457977c, merge di origin/main 79ac26b0 (#428, #433, #434). `bot_esito.py` e il test si fondono da soli: 808 passed; sui 401 verdetti veri cambiano solo i 5 falsi rossi attesi. Revisore #914-BOT APPROVATO CON RISERVE: R-914-1 (stato e bacheca da aggiungere all'indice) risolta prima del commit; R-914-2 BASSA preesistente portata nello stato.
+- **Secondo riallineamento (2-12, entra la #423)**: FATTO — 5ef69f7e, merge di origin/main a490de73. Codice disgiunto, `bot_esito.py` e test identici (808 passed). Revisore #916-BOT APPROVATO CON RISERVE: R-916-1 (V-1 BASSA e V-2 COSMETICA del bot sulla #423, mai finite in un report) portata in stato; dall'handoff della #423 portati in stato anche i passi sul Mac e la decisione sul `.env` della scheda.
 - **B — la gravità di un finding minore si legge dalla sua etichetta**: FATTA come alternativa (f7903de, correzione delle riserve nel commit successivo).
   - Una riga `V-n (BASSA|COSMETICA)` confermata dal campo strutturato: nel corpo non vale più la regola a parole minuscole. Restano bloccanti: seconda etichetta in testa, parentesi con gravità, maiuscole fuori citazione, «gravità X», id con gravità, secondo finding sulla riga (riletto con le regole di prima). Tutte le altre righe: regole di prima.
   - Falsi rossi veri chiusi: #411, #394, #358, #365, #395. Sui 401 verdetti veri del bot (PR #300-#414) cambiano solo questi 5, tutti da NO a sì.
