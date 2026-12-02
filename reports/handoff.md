@@ -1,12 +1,12 @@
 # HANDOFF — Dossier di fine sessione
 
-**Sessione:** 2026-11-30 — R7: tetto duro del giro di notte indipendente dalla rete, riserve BASSE della fetta 4 bis (sotto-chat di M1), PR #427
+**Sessione:** 2026-11-30 → 2026-12-02 — R7: tetto duro del giro di notte indipendente dalla rete, riserve BASSE della fetta 4 bis (sotto-chat di M1), PR #427; riallineata a main il 2-12 dopo il merge della #426 e della #431
 
 ---
 
 ## §0 DECISIONI UMANE RICHIESTE
 
-1. Merge della PR #427 (https://github.com/Gasss23/Gas/pull/427). Numero e URL presi dall'output di `gh api repos/Gasss23/Gas/pulls -X POST` (qui `gh pr` non c'è). Regola della notte (operatore, 29/11): niente merge, decide l'operatore. Revisore #896-R7 APPROVATO.
+1. Merge della PR #427 (https://github.com/Gasss23/Gas/pull/427). Numero e URL presi dall'output di `gh api repos/Gasss23/Gas/pulls -X POST` (qui `gh pr` non c'è). L'operatore ha detto «mergia» (riferito da M1 il 30-11); il merge lo fa M1, una PR alla volta. Ramo riallineato a main (merge 00b65ea0, review #903-MERGE-R7 APPROVATO CON RISERVE, solo documenti, corrette nello stesso commit). Revisore del codice #896-R7 APPROVATO.
 
 ---
 
@@ -15,20 +15,21 @@
 - **Riserve BASSE di R7 fetta 4 bis (bot #408 V-1/V-2/V-3/V-4, R-867R7-1, cosmetica del nome)**: `FATTA` — 1f75c65 (fetta), 501f327 (test e docstring dopo la #891-R7); revisore #889-R7 → #891-R7 APPROVATO CON RISERVE → #893-R7 APPROVATO.
 - **Note di bot e verifica esterna sulla #427 (bot V-1 doppio guasto, bot V-2, verifica esterna V-1)**: `FATTA` — 85feb38; revisore #895-R7 APPROVATO CON RISERVE → #896-R7 APPROVATO.
 - **Bot #408 V-3 del 2° giro (compiti già finiti non riportati nell'avviso «INTERROTTO»)**: `SALTATA — dichiarata nella docstring del modulo, non corretta (serve un riepilogo scritto un compito alla volta)`.
-- **R7 fetta 5 — piano scritto dal modello**: `FATTA` in un'altra PR, #426 (fuori da questo handoff: ha il suo).
+- **R7 fetta 5 — piano scritto dal modello (PR #426) e riserve del sottofondo (PR #431)**: `FATTA` in altre PR, mergiate il 2-12 (39bbc0e2, e9c32c50); i loro handoff sono nella storia di main.
+- **Merge di origin/main (con la #426 e la #431) nel ramo, 2-12**: `FATTA` — 00b65ea0; conflitti solo nei report, nella memoria e nello stato (regola 3: portati nello stato gli ultimi verdetti del bot sulla #431 e quelli di bot e verifica esterna sulla testa 21124be8); review #903-MERGE-R7 APPROVATO CON RISERVE (riserve di documenti corrette nello stesso commit).
 
 ---
 
 ## §2 GIT DIFF --STAT (sessione)
 
 ```
- .claude/agents/memoria_revisore.md |  10 ++++++
- modules/notte/notte.py             |  91 +++++++++++++++++++++++++++++++++++++++++-------
- reports/diff_sessione.md           |  19 ++++------
+ .claude/agents/memoria_revisore.md |  12 ++++++++++
+ modules/notte/notte.py             |  91 ++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++-----------
+ reports/diff_sessione.md           |  15 +++++-------
  reports/handoff.md                 | n/d
- reports/stato_progetto.md          |   6 ++--
- reports/ultimo_report.md           |  30 ++++++++--------
- tests/test_unit_notte.py           | 203 ++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+ reports/stato_progetto.md          |   6 ++---
+ reports/ultimo_report.md           |  32 ++++++++++++++------------
+ tests/test_unit_notte.py           | 203 ++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
 ```
 
 NB: regola «n/d» — il conteggio di `reports/handoff.md` non è misurabile mentre lo si scrive; tolta la riga di totale.
@@ -36,6 +37,8 @@ NB: regola «n/d» — il conteggio di `reports/handoff.md` non è misurabile me
 ## §3 GIT LOG --ONELINE (sessione)
 
 ```
+00b65ea0 Merge di origin/main (con le PR #426 e #431 mergiate) nella PR #427
+21124be8 docs(fine-task): PR #427 dopo bot e verifica esterna, report, handoff e stato del progetto
 85feb382 fix(notte): doppio guasto del tetto duro, traccia col motivo vero, costante dei 60 s provata
 04a541b5 chore(revisore): memoria review #896 — APPROVATO
 0e6d447d chore(revisore): memoria review #895 — APPROVATO CON RISERVE
@@ -47,11 +50,11 @@ d7377a4a chore(revisore): memoria review #893 — APPROVATO
 52bd8978 chore(revisore): memoria review #889 — APPROVATO CON RISERVE
 ```
 
-NB: il commit di fine-task che contiene questo file non compare in questo log, per costruzione.
+NB: il commit di fine-task che contiene questo file non compare in questo log, per costruzione. I commit di main entrati col merge 00b65ea0 non sono in questo intervallo (base = merge-base con main).
 
 ## §4 VERDETTO DEL REVISORE (per commit motore)
 
-Commit 1f75c65: review #889-R7 (primo giro) e #891-R7 (secondo giro, sul diff committato). Commit 501f327: review #893-R7. Commit 85feb38: review #895-R7 (primo giro) e #896-R7 (secondo giro, sul diff committato). Verdetti integrali, incollati (tolta solo l'indentazione del passaggio fra agenti).
+Commit 1f75c65: review #889-R7 (primo giro) e #891-R7 (secondo giro, sul diff committato). Commit 501f327: review #893-R7. Commit 85feb38: review #895-R7 (primo giro) e #896-R7 (secondo giro, sul diff committato). Merge 00b65ea0: review #903-MERGE-R7. Verdetti integrali, incollati (tolta solo l'indentazione del passaggio fra agenti).
 
 ### Review #889-R7 (primo giro, diff poi corretto)
 
@@ -267,10 +270,62 @@ Review #896-R7, quinto giro sulle riserve della R7 fetta 4 bis. Ramo claude/r7-n
 
 Le prove sono in /tmp/claude-0/-home-user-Gas/6b6665e9-5065-5edc-9b16-911004c2f355/scratchpad/sonda896/ (doppio.py, out_*.txt, err_*.txt); lo script dei mutanti è /tmp/claude-0/-home-user-Gas/6b6665e9-5065-5edc-9b16-911004c2f355/scratchpad/mut896_run.py.
 
+### Review #903-MERGE-R7 (merge di origin/main e9c32c50, dopo il merge della #431)
+
+## VERDETTO: APPROVATO CON RISERVE
+
+Review #903-MERGE-R7 (sotto-chat R7 di M1). Oggetto: il merge in corso, non ancora committato, di origin/main e9c32c50 nel ramo `claude/r7-notte-riserve` (PR #427). HEAD 21124be8, merge-base 4c6b6589. Il diff in stage rispetto a HEAD ha 45 file, +5964/−270; lo sha256 del diff staged era 8968cab8… prima della mia riga di memoria. Contro main restano 7 file. Prima della review ho letto CLAUDE.md (§5, §8, §9), la regola 3 di `reports/lavoro_parallelo.md`, lo stato (righe 4 e 400–416) e la mia memoria, in particolare le lezioni #899, #901 e #902 sulla regola 3.
+
+**Integrità meccanica**
+- `git ls-files -u` è vuoto e `--check` è pulito. Non ci sono marcatori di conflitto, né caratteri Cf/Cc o CR nelle 527 righe aggiunte rispetto a main. Il working tree coincide con l'indice (a parte la mia riga di memoria).
+- I 43 file toccati solo da main sono identici, blob per blob, a MERGE_HEAD.
+- `modules/notte/notte.py` e `tests/test_unit_notte.py` sono identici a HEAD. **Non c'è stata nessuna unione automatica**: main non li tocca tra 4c6b6589 ed e9c32c50, quindi `git merge-file` non serve.
+- handoff, ultimo_report e diff_sessione sono la versione di HEAD; la bacheca è quella di main.
+- Memoria: l'indice è uguale a main più le 10 righe del ramo (#889-R7 … #896-R7) messe subito prima di #899-MERGE-R7. Confronto esatto: nessuna riga persa né estranea.
+
+**Citazioni**
+- `modules/notte/notte.py:1096` — `esegui_notte`, che main chiama da gas.py:7490. Rischio esaminato: firma o nome cambiati dal ramo, che romperebbero il chiamante portato da main. Esito: **ok**, il ramo aggiunge soltanto (`_arresto_di_sicurezza`, `ATTESA_AVVISO_DURO_S`, `ARRESTO_*`) e non toglie nulla. Anche `riflessione_auto_attiva` (`modules/notte/notte.py:279`, chiamata da main in `modules/telegram/bot.py:890` e gas.py:7465), `AVVIO` e `NOTTE_DIR` sono presenti.
+- `modules/notte/notte.py:701` — importa `TELEGRAM_MAX_CHARS`, `invia_notifica` e `lunghezza_telegram` da `modules/telegram/bot.py`, che main ha cambiato (+71 righe: comandi solo dal mittente, conferme dell'annullo). Rischio: un nome sparito o spostato. Esito: **ok**, i tre nomi sono a `modules/telegram/bot.py:46`, `modules/telegram/bot.py:219` e `modules/telegram/bot.py:413`. Anche `STATI_CHIUSI`, `approval_timeout_notte_secs` e `default_db_path` sono in `modules/memory/store.py` (main ha cambiato store.py solo aggiungendo righe).
+- `modules/notte/notte.py:1042` — la docstring dice che la riga sullo stderr va in `.gas_notte/telegram_giro.log` per il giro lanciato da Telegram. Rischio: main ha cambiato il lancio. Esito: **ok**, `modules/telegram/bot.py:744` ha ancora `stderr=subprocess.STDOUT`, alla stessa riga della base.
+- `tests/test_unit_notte.py:21` — il test importa `modules.telegram.bot` e `gas`, tutti e due cambiati da main. Rischio: interazione rotta tra il codice nuovo di main e la suite del ramo. Esito: **ok**, la suite gira sull'albero unito: **248 passed** in 4,7 s col venv dello scratchpad.
+- `reports/stato_progetto.md:413` (contesto, R7 fetta 5) — è main con, in più, la #431 mergiata e gli ultimi verdetti del bot. Controllati via API: la #431 è chiusa e mergiata il 2026-12-02 alle 02:06Z con merge commit e9c32c50, testa e523d0c1.
+  - Ultima review del bot su e523d0c1: APPROVATO CON RISERVE, V-1 BASSA (il margine del 10% non è legato al costo del piano) e V-2 COSMETICA (nessun test di `_forte_senza_conto`). Corrisponde al testo.
+  - Review su 5b750f67 (verifica annullata): V-1 MEDIA (handoff-check rosso), chiusa su e523d0c1 dove handoff-check è pass; V-2 BASSA, uguale alla V-1 successiva. Corrisponde.
+  - L'unico commento di verifica esterna sulla #431 è su 91b6b3fa e il suo contenuto è già nella riga (R-902MR7-1).
+  - Il §7 dell'handoff di main (R-898R7-2, R-897R7-3, R-898R7-1, R-894R7-2, R-888R7-4/5, bot 91b6b3fa V-1, ve #431 V-2, `segna_passo`) è tutto nella riga.
+  - Esito: **riserva R-903MR7-1**.
+- `reports/stato_progetto.md:414` (contesto, R7 fetta 4 bis) — è la riga del ramo più lo stato del merge e i verdetti sulla testa 21124be8. Controllati via API:
+  - bot su 21124be8: V-1 BASSA (unit-suite non finita; poi conclusa success alle 14:43:05Z) e V-2 COSMETICA (descrizione della PR);
+  - il corpo attuale della PR dice «238 → 248 passed» e cita #895-R7/#896-R7 e bot #427 V-1/V-2, quindi la correzione segnalata dalla tua nota è vera;
+  - la verifica esterna su 21124be8 ha V-1 BASSA (tre guasti), V-2 COSMETICA (R-896R7-1/2) e V-3 COSMETICA (CI non finita).
+  - Esito: **ok**, con la riserva R-903MR7-2.
+- `reports/stato_progetto.md:4` — la voce del ramo, datata 2-12, sta in testa a quelle di main, la più nuova per prima. Le righe 400–401 («Mani alla voce», «Voce italiano») sono uguali a main; la frase del ramo su ve #414 V-4 è già in main. Esito: **ok**.
+
+**Riserve**
+- **R-903MR7-1 BASSA-doc** — In `reports/stato_progetto.md:413` il bot #426 V-1 compare ancora come chiuso in due punti: nella lista «Chiuse nella PR #431 …: bot #426 V-1 BASSA (niente piano con meno del 10%…)» e in «su ed6a6255 V-1 BASSA (…: chiusa nella #431 col margine del 10%)». La frase aggiunta ora dice invece «è una mitigazione, non una chiusura del bot #426 V-1». La riga si contraddice da sola; è lo stesso schema della lezione #901 (stesso id, significato diverso). Correzione: in tutti e due i punti scrivere «mitigata nella #431 (resta aperta come bot #431 V-1 su e523d0c1)».
+- **R-903MR7-2 COSMETICA** — Due cose:
+  - in `reports/stato_progetto.md:414` «riallineata a main il 2-12» non ha il numero della review del merge (la riga 413 lo mette: «review #899-MERGE-R7 e #901-MERGE-R7»); aggiungere «review #903-MERGE-R7»;
+  - il corpo della PR #427 dice ancora «Lavoro della notte: **non mergiare**, decide l'operatore», mentre lo stato ora dice che l'operatore ha detto «mergia». Allinearli nel fine-task.
+- Nota, non riserva: nella memoria il blocco R7 non è in stretto ordine di numero (#888…#898, poi #889…#896). È la stessa scelta accettata in #902-MERGE-R7 (gruppi per fetta, tutti del 30-11).
+
+**Guardrail**: il merge non tocca `_get_window`, il tetto di 10 iterazioni, il tetto di 8k sull'output né la regola «solo il forte». Nel codice del ramo non c'è slicing della storia né simulazione di output dei tool.
+
+**Rischi esclusi (cosa NON ho verificato)**
+- Che l'operatore abbia detto «mergia» per la #427 (via M1, 30-11), scritto in `reports/stato_progetto.md:414`. Non è in nessun file del repo (né di main né del ramo) e in nessun commento della PR; l'handoff di main lo dice solo per la #431. È un'affermazione riferita da M1, che non posso provare da qui.
+- Le altre suite e la suite del kernel sull'albero unito: le stai girando tu. Io ho rilanciato solo `tests/test_unit_notte.py`; la ve #427 aveva già notato che il diff del ramo non tocca gas.py.
+- Il comportamento reale sul Mac (launchd, stderr su file, Telegram vero): non riproducibile qui.
+
+**Memoria**: aggiunte nel working tree di `/tmp/claude-0/-home-user-Gas/6b6665e9-5065-5edc-9b16-911004c2f355/scratchpad/notte/.claude/agents/memoria_revisore.md`, non committate (merge in corso), due righe da mettere in stage tu prima del marcatore:
+1. la riga contatore `#903-MERGE-R7 — 2026-12-02 — APPROVATO CON RISERVE — …`;
+2. una lezione: quando un verdetto nuovo declassa una «chiusura» a «mitigazione», bisogna correggere tutte le menzioni «chiusa» di quella riserva nello stato, non solo aggiungere il verdetto in coda.
+
+Nota dell'agente principale: R-903MR7-1 e la prima parte di R-903MR7-2 corrette in `reports/stato_progetto.md` nello stesso commit del merge, prima del segno; la descrizione della PR #427 allineata dopo il push (riferimento al «mergia»: messaggio di M1 del 30-11, non provabile dal repo, scritto così).
+
 ## §5 DELTA TEST DEL MOTORE
 
 - `tests/test_unit_notte.py`: `238 passed` alla base 4c6b658 → `244 passed` (1f75c65) → `245 passed` (501f327) → `248 passed` (85feb38). Comando: `python -m pytest -q tests/test_unit_notte.py`.
 - Il kernel non è toccato (`gas.py`, `brains/` invariati): `tests/test_unit_kernel.py` non importa `modules.notte`.
+- Sul merge 00b65ea0: notte + crm + dotenv + esecutore + gate + manutenzione + sottofondo + voce_ascolto + voice_server + voice_stt + telegram `2566 passed` (le suite che citano il giro di notte); kernel `1225 PASS, 0 FAIL`.
 
 ## §6 STATO CI
 
@@ -282,7 +337,9 @@ Le prove sono in /tmp/claude-0/-home-user-Gas/6b6665e9-5065-5edc-9b16-911004c2f3
 - 501f3278: handoff-check failure (stesso motivo); esito/verifica/smista skipped (etichetta non ancora messa).
 - 7ca63ee6 (primo commit di fine-task): unit-suite, handoff-check, verifica-bot success.
 - 0e6d447d, 04a541b5: nessuna run su questi SHA (pushati insieme a 85feb382).
-- 85feb382: handoff-check success; unit-suite e verifica in_progress alla scrittura.
+- 85feb382: unit-suite e handoff-check success; verifica-bot cancelled (testa cambiata durante la verifica).
+- 21124be8 (secondo fine-task): unit-suite, handoff-check e verifica-bot success.
+- 00b65ea0 (merge di main): handoff-check e smista success; unit-suite e verifica in_progress alla scrittura.
 - Commit di fine-task con questo handoff: run non ancora disponibile alla scrittura dell'handoff.
 
 ## §7 RISERVE APERTE
@@ -293,5 +350,7 @@ Le prove sono in /tmp/claude-0/-home-user-Gas/6b6665e9-5065-5edc-9b16-911004c2f3
 - Dichiarato: tre guasti insieme (compito appeso, timer di sicurezza non armato, avviso appeso) lasciano il processo appeso.
 - Dichiarata nella docstring (bot #408 V-3, 2° giro): l'avviso «INTERROTTO» non riporta i compiti già finiti nella notte e ultimo_giro.md non si scrive.
 - Dichiarato (R-889R7-3): i timer non scattano mentre codice C tiene il GIL.
-- Chiuse in questa sessione: bot #408 V-1/V-2/V-3/V-4, R-867R7-1, cosmetica del nome dopo il ciclo, R-889R7-1/2/3, R-891R7-1/2/3, bot #427 V-1/V-2, verifica esterna #427 V-1, R-895R7-1/2/3.
+- Verdetti sulla testa 21124be8 (30-11): bot V-1 BASSA (unit-suite non finita: poi success) e V-2 COSMETICA (descrizione della PR: corretta) chiuse; verifica esterna V-1 BASSA = i tre guasti insieme (dichiarato, sopra), V-2 COSMETICA = R-896R7-1/2, V-3 COSMETICA (CI non finita: poi success) chiusa.
+- Chiuse in questa sessione: bot #408 V-1/V-2/V-3/V-4, R-867R7-1, cosmetica del nome dopo il ciclo, R-889R7-1/2/3, R-891R7-1/2/3, bot #427 V-1/V-2 (su 7ca63ee6 e su 21124be8), verifica esterna #427 V-1 (su 7ca63ee6) e V-3 (su 21124be8), R-895R7-1/2/3, R-903MR7-1/2.
+- Riportati in `reports/stato_progetto.md` dalla #431 (regola 3): bot su e523d0c1 V-1 BASSA (margine del 10% sul tetto del forte non legato al costo del piano: mitigazione, aperta) e V-2 COSMETICA (test di `_forte_senza_conto` mancante, aperta).
 - Riportata in `reports/stato_progetto.md` dall'handoff della #414 (regola 3): verifica esterna #414 V-4 COSMETICA.

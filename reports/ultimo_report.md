@@ -1,10 +1,10 @@
-# Ultimo report — 2026-11-30 — R7: tetto duro del giro di notte indipendente dalla rete
+# Ultimo report — 2026-11-30 → 2026-12-02 — R7: tetto duro del giro di notte indipendente dalla rete
 
-Sotto-chat di M1 (session_01FgYcG4uNEqggobeJsbmE93), ramo `claude/r7-notte-riserve`, PR #427. Regola della notte (operatore, 29/11): lavoro «fantasma», niente merge e niente attivazioni; decide l'operatore.
+Sotto-chat di M1 (session_01FgYcG4uNEqggobeJsbmE93), ramo `claude/r7-notte-riserve`, PR #427, riallineata a main il 2-12 dopo il merge della #426 e della #431. Regola della notte (operatore, 29/11): niente attivazioni; il merge lo fa M1 dopo il «mergia» dell'operatore.
 
 ## DECISIONI UMANE RICHIESTE
 
-1. Merge della PR #427 (https://github.com/Gasss23/Gas/pull/427): decide l'operatore (regola della notte). Revisore #896-R7 APPROVATO.
+1. Merge della PR #427 (https://github.com/Gasss23/Gas/pull/427): l'operatore ha detto «mergia» (via M1); mergia M1. Revisore del codice #896-R7 APPROVATO; merge di main 00b65ea0, review #903-MERGE-R7 APPROVATO CON RISERVE (solo documenti, corrette).
 
 ## Esito per fetta
 
@@ -19,7 +19,8 @@ Sotto-chat di M1 (session_01FgYcG4uNEqggobeJsbmE93), ramo `claude/r7-notte-riser
   - Bot V-2 COSMETICA: nei test la scrittura è iniettata, niente patch di os.write per tutto il processo.
   - Verifica esterna V-1 BASSA: la costante dei 60 s e la frase della docstring sono provate da un test.
   - Revisore: #895-R7 APPROVATO CON RISERVE → #896-R7 APPROVATO (restano due cosmetiche, in `reports/stato_progetto.md`).
-- **R7 fetta 5 e riserve del sottofondo**: in altre PR (#426 e il ramo `claude/r7-sottofondo-riserve`).
+- **R7 fetta 5 e riserve del sottofondo**: in altre PR (#426 e #431), mergiate il 2-12.
+- **Merge di origin/main (con la #426 e la #431) nel ramo, 2-12**: FATTA (00b65ea0). In `reports/stato_progetto.md` la #431 segnata mergiata, con gli ultimi verdetti del bot sulla #431 e quelli di bot e verifica esterna sulla testa 21124be8 della #427.
 
 ## Anomalie
 
