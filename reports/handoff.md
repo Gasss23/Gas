@@ -155,10 +155,13 @@ Review #917-MV. Merge in corso di origin/main 61a265e6 (la #419 mergiata) in cla
 ## §6 STATO CI
 
 - Head remoto precedente 49ce5430: CI verde, verifica-bot neutral (al 30/11).
-- 4b6c3df9 (pushato con 69489919, cacf6951, bbb93edb, ce81736d): handoff-check e smista success; verifica-bot failure (classificatore: «gravità media» citata dalla riga stantia del piano; corretta qui); unit-suite in corso alla scrittura.
-- Il commit della correzione del piano e il commit di fine-task: run non ancora disponibile alla scrittura dell'handoff.
+- 4b6c3df9 (pushato con 69489919, cacf6951, bbb93edb, ce81736d): handoff-check e smista success; verifica-bot failure (verdetto APPROVATO CON RISERVE con sole note basse; il classificatore ha letto la gravità da una frase stantia del piano citata nel verdetto, corretta in 1f5c3fcb).
+- f85f85b3: handoff-check e smista success; verifica-bot failure per la stessa ragione (frase stantia nella descrizione della PR, aggiornata via API); unit-suite in corso alla scrittura.
+- Il commit di fine-task di questo giro: run non ancora disponibile alla scrittura dell'handoff.
 
 ## §7 RISERVE APERTE
+
+- Bot #420 su f85f85b3: V-1 bassa (CI non finita alla lettura), V-2 bassa CHIUSA (descrizione della PR aggiornata), V-3 cosmetica (ingresso di `prese_bloccate` solo list, issue scartata senza log, nome `ultima`).
 
 - Bot #420 su 4b6c3df9: V-1 bassa CHIUSA (piano corretto); V-2 bassa (CI non finita alla lettura); V-3 cosmetica (`ultima` contiene il primo PRESA, ingresso ora una list: nessun effetto oggi). Verifica esterna #420: V-1 bassa (CI), V-2 bassa (neutral, R-908MV-1), V-3 cosmetica (`ultima`, ordine (created_at, id) contro «id più basso» del prompt).
 
