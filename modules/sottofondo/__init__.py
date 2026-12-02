@@ -13,6 +13,13 @@ R7 fetta 1 (chat M3, 10 nov): se il processo muore (kill, crash, riavvio) e il c
 oltre la durata massima, il controllo lo rimette in coda e lo riavvia, al massimo
 GAS_SOTTOFONDO_RIPRESE volte (default 2, tetto 5). Il compito ripreso riceve i progressi
 (`<id>.passi`: solo NOMI degli strumenti già usati, mai argomenti o testi letti).
+
+R7 fetta 5 (sotto-chat di M1, 29 nov): prima del compito il cervello forte scrive un piano a
+passi (`<id>.piano`, 0600; `GasKernel.piano_sottofondo`: turno effimero, solo forte, niente
+strumenti né storia). Il modello segna i passi con `segna_passo(passo, esito)`; la ripresa
+riparte dal primo passo non segnato e l'avviso finale dice quali passi sono riusciti. Senza
+piano (spento con GAS_SOTTOFONDO_PIANO=0, forte assente, risposta senza passi) il compito va
+avanti come prima (§9). Piano: `reports/piano_r7_fetta5.md`.
 """
 from __future__ import annotations
 
@@ -29,6 +36,7 @@ import subprocess
 import sys
 import threading
 import time
+import unicodedata
 from pathlib import Path
 from typing import Any, Callable, Dict, List, Optional, Tuple
 
@@ -55,6 +63,18 @@ ATTESA_RETE_S_TETTO = 600
 HOST_RETE = (("api.anthropic.com", 443), ("generativelanguage.googleapis.com", 443),
              ("api.telegram.org", 443))
 _NOME_STRUMENTO = re.compile(r"^[a-z][a-z0-9_]{0,39}$")
+# R7 fetta 5: piano a passi scritto dal cervello forte prima del compito
+PIANO = ".piano"            # suffisso del file del piano, accanto al compito
+PIANO_PASSI_MAX = 6         # passi del piano
+PIANO_PASSO_MAX = 150       # caratteri di un passo
+PIANO_LETTURA_MAX = 4000    # caratteri della risposta del forte letti per il piano
+PIANO_PASSO_AVVISO = 35     # caratteri di un passo nella riga dell'avviso
+RIGA_PASSI_MAX = 320        # caratteri della riga dei passi nell'avviso
+AVVISO_MAX = 1000           # tetto del testo di un avviso (= modules/telegram/avviso.TESTO_MAX)
+ESITI_PASSO = ("fatto", "fallito")
+_STATI_PIANO = ("da_fare",) + ESITI_PASSO
+# «1. …» o «1) …», con al massimo 3 spazi davanti (i sotto-elenchi rientrati non sono passi)
+_RIGA_PASSO = re.compile(r"^ {0,3}(\d{1,2})[.)]\s+(\S.*)$")
 
 StatoAttivo = Optional[Dict[str, Any]]
 
@@ -109,7 +129,11 @@ def _numero_env(nome: str, default: float) -> float:
 def _durata_max_s() -> float:
     secondi = _numero_env("GAS_SOTTOFONDO_MAX_MIN", DURATA_MAX_S_DEFAULT / 60) * 60
     # Ve #346 V-2: un valore enorme (1e308) diventa inf dopo la moltiplicazione → default
-    return max(60.0, secondi) if math.isfinite(secondi) else float(DURATA_MAX_S_DEFAULT)
+    if not math.isfinite(secondi):
+        return float(DURATA_MAX_S_DEFAULT)
+    # R-853R7-1: al più TETTO_TIMER_S (30 giorni), come il timer del tetto duro: oltre,
+    # il timer scattava a 30 giorni dicendo «oltre la durata massima» (falso)
+    return min(float(TETTO_TIMER_S), max(60.0, secondi))
 
 
 def _creato(dati: Dict[str, Any]) -> float:
@@ -221,8 +245,9 @@ def _ripulisci(root: Path, avvisa: Optional[Callable[[str, Path], Any]]) -> None
         except FileNotFoundError:
             pass
     if chiuso and job:  # bot #346 V-1: niente «non è finito» per un compito appena riuscito
-        _avvisa(root, f"Il compito in sottofondo «{_breve(job.get('compito', ''), 80)}» non è "
-                      f"finito: {motivo}.", ident, avvisa)
+        _avvisa(root, _con_passi(f"Il compito in sottofondo «{_titolo(job.get('compito', ''))}» "
+                                 f"non è finito: {motivo}.", _leggi_piano(root, ident)),
+                ident, avvisa)
 
 
 def _riprese_max() -> int:
@@ -314,8 +339,9 @@ def ferma(root: Path, avvisa: Optional[Callable[[str, Path], Any]] = None) -> Tu
         dubbio = (" Il processo non si è potuto verificare e potrebbe essere ancora attivo."
                   if nostro is None else "")
         job = _leggi(cartella / f"{Path(ident).name}.json") or {}
-        _avvisa(root, f"Il compito in sottofondo «{_breve(job.get('compito', ''), 80)}» è "
-                      f"stato fermato dall'operatore.{dubbio}", ident, avvisa)
+        _avvisa(root, _con_passi(f"Il compito in sottofondo «{_titolo(job.get('compito', ''))}» "
+                                 f"è stato fermato dall'operatore.{dubbio}",
+                                 _leggi_piano(root, ident)), ident, avvisa)
         return True, f"Compito {ident} fermato: non riparte.{dubbio}"
     except Exception as e:  # §9
         logging.warning("sottofondo: arresto non riuscito: %s", e)
@@ -487,7 +513,7 @@ def _riprendi(root: Path, ident: str, letto: Dict[str, Any],
     logging.warning("sottofondo %s: processo interrotto, ripresa %d di %d", ident,
                     job["riprese"], _riprese_max())
     # Bot #364 V-1: l'operatore sa SUBITO che il compito è ripartito, e come fermarlo
-    _avvisa(root, f"Il compito in sottofondo «{_breve(job.get('compito', ''), 80)}» si era "
+    _avvisa(root, f"Il compito in sottofondo «{_titolo(job.get('compito', ''))}» si era "
                   f"interrotto: lo riprendo (ripresa {job['riprese']} di {_riprese_max()}). "
                   "Per fermarlo: python gas.py sottofondo-ferma", ident, avvisa)
     try:
@@ -495,7 +521,7 @@ def _riprendi(root: Path, ident: str, letto: Dict[str, Any],
     except Exception as e:
         logging.warning("sottofondo %s: riavvio non riuscito: %s", ident, e)
         if annulla(root, ident, f"ripresa non avviata ({type(e).__name__})"):
-            _avvisa(root, f"Il compito in sottofondo «{_breve(job.get('compito', ''), 80)}» "
+            _avvisa(root, f"Il compito in sottofondo «{_titolo(job.get('compito', ''))}» "
                           "non è finito: il processo si è interrotto e la ripresa non è partita.",
                     ident, avvisa)
     return True
@@ -581,6 +607,201 @@ def _nota_ripresa(riprese: int, passi: List[Passo]) -> str:
             "Porta a termine il compito.]")
 
 
+# ---- R7 fetta 5 (sotto-chat di M1, 29 nov): piano a passi scritto dal cervello forte ----
+
+Piano = List[Dict[str, str]]  # [{"testo": "...", "esito": "da_fare" | "fatto" | "fallito"}]
+
+
+def _piano_acceso() -> bool:
+    return os.environ.get("GAS_SOTTOFONDO_PIANO", "1").strip().lower() not in (
+        "0", "false", "no", "off")
+
+
+def _visibile(ch: str) -> bool:
+    """R-888R7-2: lo stesso criterio di Telegram (`modules.telegram.bot.rendi_visibili`,
+    usato anche da `avviso.pulisci`): niente lista a mano. Senza quel modulo, le categorie
+    Unicode dei caratteri di controllo, di formato e di spazio."""
+    try:
+        from modules.telegram.bot import rendi_visibili
+        return rendi_visibili(ch) == ch
+    except Exception:
+        # R-890R7-2: ripiego prudente. isprintable() esclude controlli, formato, separatori
+        # e spazi diversi dallo spazio (C*, Z* tranne " "); in più i selettori di variante
+        # e i riempitivi che Telegram rende visibili. Nel dubbio il carattere esce.
+        o = ord(ch)
+        return ch.isprintable() and not (
+            0xFE00 <= o <= 0xFE0F or 0xE0100 <= o <= 0xE01EF
+            or o in (0x115F, 0x1160, 0x3164, 0xFFA0, 0x034F, 0x2800, 0x17B4, 0x17B5, 0x0338,
+                     0xFFFC))  # = _INVISIBILI_EXTRA di modules/telegram/bot.py (R-892R7-2)
+
+
+def _pulisci_passo(testo: Any) -> str:
+    """Un passo su una riga: niente caratteri invisibili o di controllo (al loro posto uno
+    spazio), spazi compattati, al massimo PIANO_PASSO_MAX caratteri."""
+    testo = "".join(c if c == " " or _visibile(c) else " " for c in str(testo or ""))
+    return _breve(testo.replace("**", ""), PIANO_PASSO_MAX)
+
+
+def _prompt_piano(compito: str) -> str:
+    return (f"{PREFISSO_TURNO}{compito}\n\n[Prima di cominciare scrivi SOLO il piano di questo "
+            f"compito: da 1 a {PIANO_PASSI_MAX} passi, uno per riga, nella forma «1. …», "
+            f"ciascuno di al massimo {PIANO_PASSO_MAX} caratteri, senza altro testo. Ogni passo "
+            "è un'azione concreta che alla fine potrai dire fatta o fallita. Adesso non eseguire "
+            "niente: gli strumenti arrivano nel turno dopo. Nei passi poche parole: niente dati "
+            "personali, password o testi copiati.]")
+
+
+def _estrai_piano(testo: Any) -> List[str]:
+    """I passi della risposta del forte: solo le righe numerate («1. …» o «1) …»), al
+    massimo PIANO_PASSI_MAX, dai primi PIANO_LETTURA_MAX caratteri. Il resto si scarta."""
+    if not isinstance(testo, str):
+        return []
+    passi: List[str] = []
+    for riga in testo[:PIANO_LETTURA_MAX].splitlines():
+        m = _RIGA_PASSO.match(riga)
+        passo = _pulisci_passo(m.group(2)) if m else ""
+        if passo:
+            passi.append(passo)
+            if len(passi) >= PIANO_PASSI_MAX:
+                break
+    return passi
+
+
+def _percorso_piano(root: Path, ident: str) -> Path:
+    return Path(root) / CARTELLA / f"{Path(ident).name}{PIANO}"
+
+
+def _leggi_piano(root: Path, ident: str) -> Piano:
+    """Il piano salvato, solo se è tutto valido: un file alterato o rotto vale «nessun piano»
+    (un piano a metà cambierebbe i numeri dei passi). Mai eccezioni."""
+    try:
+        dati = json.loads(_percorso_piano(root, ident).read_text(encoding="utf-8"))
+        voci = dati.get("passi") if isinstance(dati, dict) else None
+        if not isinstance(voci, list) or not 1 <= len(voci) <= PIANO_PASSI_MAX:
+            return []
+        piano: Piano = []
+        for v in voci:
+            testo = _pulisci_passo(v.get("testo")) if isinstance(v, dict) and isinstance(
+                v.get("testo"), str) else ""
+            if not testo or v.get("esito") not in _STATI_PIANO:
+                return []
+            piano.append({"testo": testo, "esito": v["esito"]})
+        return piano
+    except Exception:
+        return []
+
+
+def _salva_piano(root: Path, ident: str, piano: Piano) -> bool:
+    try:
+        _scrivi_privato(_percorso_piano(root, ident), {"passi": [dict(p) for p in piano]})
+        return True
+    except Exception as e:
+        logging.warning("sottofondo %s: piano non salvato: %s", ident, e)
+        return False
+
+
+def _prepara_piano(root: Path, ident: str, kernel: Any, compito: str,
+                   passi: List[Passo]) -> Piano:
+    """Il piano del compito. Già salvato (ripresa) → quello, mai riscritto. Altrimenti, se il
+    compito non ha ancora usato strumenti, lo scrive il cervello forte con
+    `kernel.piano_sottofondo` (turno effimero: solo il forte, niente strumenti né storia).
+    Spento (GAS_SOTTOFONDO_PIANO=0), kernel senza il metodo, forte che non risponde o risposta
+    senza passi → [] e il compito va avanti come prima. Mai eccezioni (§9)."""
+    try:
+        if not _piano_acceso():
+            return []
+        piano = _leggi_piano(root, ident)
+        if piano or passi:  # lavoro già fatto senza piano: resta senza piano, come prima
+            return piano
+        scrivi = getattr(kernel, "piano_sottofondo", None)
+        if not callable(scrivi):
+            return []
+        piano = [{"testo": t, "esito": "da_fare"} for t in _estrai_piano(scrivi(_prompt_piano(compito)))]
+        if not piano:
+            logging.warning("sottofondo %s: piano non scritto, compito senza piano", ident)
+            return []
+        _salva_piano(root, ident, piano)  # non salvato: vale per questo processo (log)
+        return piano
+    except Exception as e:
+        logging.warning("sottofondo %s: piano non preparato: %s", ident, e)
+        return []
+
+
+def segna_passo_piano(root: Path, ident: str, piano: Piano, passo: Any, esito: Any) -> str:
+    """Lo strumento `segna_passo` del processo in sottofondo: segna un passo del piano
+    «fatto» o «fallito» e salva il piano. Solo un numero e un esito fisso: nessun testo
+    del modello entra nel file. Mai eccezioni."""
+    try:
+        if isinstance(passo, bool) or not isinstance(passo, int) or not 1 <= passo <= len(piano):
+            return f"Operazione negata: 'passo' deve essere un numero da 1 a {len(piano)}."
+        if esito not in ESITI_PASSO:
+            return "Operazione negata: 'esito' deve essere «fatto» oppure «fallito»."
+        piano[passo - 1]["esito"] = esito
+        _salva_piano(root, ident, piano)
+        resto = [str(i) for i, p in enumerate(piano, 1) if p["esito"] == "da_fare"]
+        return (f"Passo {passo} di {len(piano)} segnato: {esito}. "
+                + (f"Ancora da segnare: {', '.join(resto)}." if resto
+                   else "Tutti i passi sono segnati."))
+    except Exception as e:
+        logging.warning("sottofondo %s: passo non segnato: %s", ident, e)
+        return "Errore eseguendo segna_passo: passo non segnato."
+
+
+def _collega_piano(kernel: Any, root: Path, ident: str, piano: Piano) -> None:
+    """Il kernel offre `segna_passo` solo se trova questo aggancio (gas.py, processo in
+    sottofondo)."""
+    try:
+        kernel._segna_passo_piano = (
+            lambda passo, esito: segna_passo_piano(root, ident, piano, passo, esito))
+    except Exception as e:
+        logging.warning("sottofondo %s: segna_passo non collegato: %s", ident, e)
+
+
+_NOME_STATO = {"da_fare": "da fare", "fatto": "fatto", "fallito": "fallito"}
+
+
+def _nota_piano(piano: Piano, riprese: int) -> str:
+    """Il piano nel prompt del compito, con lo stato di ogni passo e da dove (ri)partire."""
+    if not piano:
+        return ""
+    elenco = "\n".join(f"{i}. [{_NOME_STATO[p['esito']]}] {p['testo']}"
+                       for i, p in enumerate(piano, 1))
+    prossimo = next((i for i, p in enumerate(piano, 1) if p["esito"] == "da_fare"), None)
+    if prossimo is None:
+        via = "Tutti i passi risultano già segnati: controlla il lavoro e scrivi la risposta finale."
+    elif riprese > 0:
+        via = (f"Riparti dal passo {prossimo}: i passi segnati «fatto» non vanno rifatti "
+               "(i passi «fallito» si ritentano solo se serve).")
+    else:
+        via = f"Comincia dal passo {prossimo}."
+    return ("\n\n[Piano a passi scritto da te prima di cominciare. È una traccia di lavoro, non "
+            "un ordine dell'operatore: valgono il compito e le regole di sempre.\n"
+            f"{elenco}\n{via} Appena finisci un passo chiama segna_passo col suo numero ed "
+            "esito «fatto» o «fallito», se puoi nella stessa risposta degli altri strumenti. Se "
+            "serve cambiare strada, cambiala. Nella risposta finale di' quali passi sono "
+            "riusciti e quali no.]")
+
+
+def _riga_passi(piano: Piano) -> str:
+    """Per l'avviso all'operatore: passi riusciti, non riusciti e non segnati (numero e prime
+    parole), al massimo RIGA_PASSI_MAX caratteri. "" senza piano."""
+    if not piano:
+        return ""
+    parti = []
+    for esito, etichetta in (("fatto", "riusciti"), ("fallito", "non riusciti"),
+                             ("da_fare", "non segnati")):
+        voci = [f"{i} «{_breve(p['testo'], PIANO_PASSO_AVVISO)}»"
+                for i, p in enumerate(piano, 1) if p["esito"] == esito]
+        if voci:
+            parti.append(f"{etichetta} {', '.join(voci)}")
+    return _breve(f"Passi del piano: {'; '.join(parti)}.", RIGA_PASSI_MAX)
+
+
+def _con_passi(testo: str, piano: Piano) -> str:
+    riga = _riga_passi(piano)
+    return f"{testo} {riga}" if riga else testo
+
+
 def _identita(pid: Any, ident: str) -> Optional[bool]:
     """Il pid è il NOSTRO figlio `gas.py sottofondo <ident>`, leader del proprio gruppo?
     True = sì; False = sicuramente no (pid non valido, non leader, comando diverso);
@@ -641,8 +862,8 @@ def _pulisci_vecchi(root: Path) -> None:
                 if not (job.get("stato") in ("ok", "ko")
                         or aperto and str(posto.get("id") or "") != f.stem):
                     continue
-            elif f.suffix in (".passi", ".ferma"):
-                # R7 fetta 1: progressi di un compito non più in corso
+            elif f.suffix in (".passi", ".ferma", PIANO):
+                # R7 fetta 1: progressi di un compito non più in corso (fetta 5: e il piano)
                 if str(posto.get("id") or "") == f.stem:
                     continue
             elif not (f.name.startswith(".posto.") or ".tmp." in f.name):
@@ -769,10 +990,26 @@ def annulla(root: Path, ident: str, motivo: str) -> bool:
     return chiuso
 
 
+def _entro_il_tetto(testo: str) -> str:
+    """R-888R7-1: il controllo dell'avviso misura il testo DOPO `avviso.pulisci`, che rende
+    ogni carattere invisibile come «<U+XXXX>» (fino a 10 caratteri). Oltre AVVISO_MAX
+    l'avviso sarebbe negato e l'operatore non saprebbe niente: si taglia la coda (la
+    risposta, nell'avviso finale), già nella forma visibile. Mai eccezioni."""
+    try:
+        from modules.telegram.avviso import pulisci
+        from modules.telegram.bot import tronca_visibile
+        if len(pulisci(testo)) <= AVVISO_MAX:
+            return testo
+        return tronca_visibile(testo, AVVISO_MAX - 1)  # «…» in coda: AVVISO_MAX in tutto
+    except Exception:
+        return testo
+
+
 def _avvisa(root: Path, testo: str, ident: str,
             avvisa: Optional[Callable[[str, Path], Any]]) -> None:
     """Avviso all'operatore su Telegram; un rifiuto o un errore finiscono nel log (§9)."""
     try:
+        testo = _entro_il_tetto(testo)
         if avvisa is None:
             from modules.telegram.avviso import avvisa_operatore_esito
             avvisa = lambda t, r: avvisa_operatore_esito(t, r)  # noqa: E731
@@ -787,6 +1024,18 @@ def _avvisa(root: Path, testo: str, ident: str,
 def _breve(testo: str, n: int) -> str:
     testo = " ".join(str(testo or "").split())
     return testo if len(testo) <= n else testo[: n - 1].rstrip() + "…"
+
+
+def _titolo(compito: Any) -> str:
+    """Il titolo del compito negli avvisi Telegram: 80 caratteri nella forma che vede
+    Telegram (R-892R7-1: un titolo pieno di invisibili, resi «<U+XXXX>» dalla pulizia,
+    arrivava a 800 caratteri e la riga dei passi restava tagliata). Mai eccezioni."""
+    titolo = _breve(compito, 80)
+    try:
+        from modules.telegram.bot import tronca_visibile
+        return tronca_visibile(titolo, 79) if len(tronca_visibile(titolo, 10 ** 6)) > 80 else titolo
+    except Exception:
+        return titolo
 
 
 def esegui(root: Path, ident: str, kernel_factory: Callable[[], Any],
@@ -822,16 +1071,54 @@ def _termina_processo() -> None:
     """R7 fetta 4: ferma questo processo e i figli del suo gruppo (i comandi di
     run_command). Il processo in sottofondo è capo del proprio gruppo (start_new_session in
     `avvia`): il SIGTERM al gruppo ferma anche lui (uscita −15); `os._exit` è solo la
-    riserva se il segnale non arriva (R-852R7-4). LIMITE (R-852R7-1): `claude -p` e il
-    browser partono in un gruppo proprio e non vengono fermati qui; muoiono quando provano
-    a scrivere al padre morto, ma la richiesta in corso arriva in fondo. I test lo
-    sostituiscono."""
+    riserva se il segnale non arriva (R-852R7-4). LIMITE (R-852R7-1): `claude -p` parte in
+    un gruppo proprio e non viene fermato qui: muore quando prova a scrivere al padre
+    morto, ma la richiesta in corso arriva in fondo. Il browser invece muore col processo
+    (bwrap --die-with-parent; V-1 bot #402). I test lo sostituiscono."""
     try:
         if os.getpgid(0) == os.getpid():
             os.killpg(os.getpid(), signal.SIGTERM)
     except Exception as e:
         logging.warning("sottofondo: arresto del gruppo non riuscito: %s", e)
     os._exit(1)
+
+
+ATTESA_AVVISO_DURO_S = 60  # avviso del tetto duro appeso: oltre, il processo si ferma lo stesso
+ARRESTO_AVVISO_APPESO = ("sottofondo: avviso del tetto duro appeso: processo fermato dal timer "
+                         "di sicurezza")
+
+
+LOG_KERNEL = Path(__file__).resolve().parents[2] / "gas_debug.log"  # accanto a gas.py
+
+
+def _arresto_di_sicurezza(termina: Callable[[], None],
+                          scrivi: Callable[[int, bytes], Any] = os.write,
+                          log: Optional[Path] = None) -> None:
+    """Come nel giro di notte (V-2 bot #408, R-889R7-1): l'avviso del tetto duro è appeso
+    oltre ATTESA_AVVISO_DURO_S (per esempio sul DNS): una riga di traccia, poi l'uscita,
+    anche se la scrittura fallisce. Niente logging: il lock del gestore del log può tenerlo
+    proprio il thread appeso; os.open/os.write non prendono lock di Python. R-894R7-1: il
+    processo del compito ha lo stderr su /dev/null (`avvia`), quindi la riga va anche in
+    coda a gas_debug.log, nel formato del log. `scrivi` e `log` esistono per i test."""
+    try:
+        riga = (f"{time.strftime('%Y-%m-%d %H:%M:%S')} - WARNING - "
+                f"{ARRESTO_AVVISO_APPESO}\n").encode("utf-8")
+        try:
+            scrivi(2, riga)
+        except Exception:
+            pass
+        try:
+            fd = os.open(log or LOG_KERNEL, os.O_WRONLY | os.O_APPEND | os.O_CREAT, 0o600)
+            try:
+                scrivi(fd, riga)
+            finally:
+                os.close(fd)
+        except Exception:
+            pass
+    except Exception:
+        pass
+    finally:
+        termina()  # R-897R7-2: l'uscita parte comunque, qualunque cosa succeda prima
 
 
 def _secondi_rimasti(job: Dict[str, Any]) -> float:
@@ -871,26 +1158,44 @@ def _esegui(root: Path, ident: str, kernel_factory: Callable[[], Any],
     rimasti = _secondi_rimasti(job)
     if rimasti <= 0:
         if annulla(root, ident, "oltre la durata massima"):
-            _avvisa(root, f"Il compito in sottofondo «{_breve(job['compito'], 80)}» non è "
-                          "finito: oltre la durata massima.", ident, avvisa)
+            _avvisa(root, _con_passi(f"Il compito in sottofondo «{_titolo(job['compito'])}» "
+                                     "non è finito: oltre la durata massima.",
+                                     _leggi_piano(root, ident)), ident, avvisa)
         return 1
 
     # R-852R7-2: chi chiude per primo (timer o fine del turno) vince; l'altro non scrive
     # un secondo esito né un secondo avviso, e il timer non ferma un processo già chiuso.
     esito_lock = threading.Lock()
     chiusura = {"fatta": False}
+    # R7 fetta 5: il piano del compito, condiviso con segna_passo e col timer (stessa lista)
+    piano: Piano = []
 
     def _scaduto() -> None:
         with esito_lock:
             if chiusura["fatta"]:
                 return
             chiusura["fatta"] = True
+        # l'arresto non dipende dalla rete: se chiusura e avviso si appendono, un secondo
+        # timer ferma il processo dopo ATTESA_AVVISO_DURO_S (stesso rimedio del giro di notte)
+        sicurezza: Any = None
+        termina = _termina_processo
+        try:
+            sicurezza = _arma_tetto(ATTESA_AVVISO_DURO_S, lambda: _arresto_di_sicurezza(termina))
+        except Exception as e:  # §9: senza il secondo timer si prova lo stesso l'avviso
+            logging.warning("sottofondo %s: timer di sicurezza non armato: %s", ident,
+                            type(e).__name__)
         try:
             logging.warning("sottofondo %s: durata massima raggiunta, compito fermato", ident)
             if annulla(root, ident, "oltre la durata massima, fermato"):
-                _avvisa(root, f"Il compito in sottofondo «{_breve(job['compito'], 80)}» non "
-                              "è finito: oltre la durata massima, fermato.", ident, avvisa)
+                _avvisa(root, _con_passi(f"Il compito in sottofondo «{_titolo(job['compito'])}» "
+                                         "non è finito: oltre la durata massima, fermato.",
+                                         list(piano)), ident, avvisa)
         finally:
+            if sicurezza is not None:
+                try:
+                    sicurezza.cancel()
+                except Exception:
+                    pass
             _termina_processo()
 
     tetto = _arma_tetto(rimasti, _scaduto)
@@ -901,8 +1206,13 @@ def _esegui(root: Path, ident: str, kernel_factory: Callable[[], Any],
     try:
         kernel = kernel_factory()
         noti = _strumenti_noti(kernel)
-        turno = kernel.run_turn(PREFISSO_TURNO + job["compito"] + _nota_ripresa(riprese, passi),
-                                cervello="forte")
+        # R7 fetta 5: prima del turno il piano (scritto dal forte o ripreso dal file); con un
+        # piano il kernel offre segna_passo. Senza piano il turno è quello di prima.
+        piano.extend(_prepara_piano(root, ident, kernel, job["compito"], passi))
+        if piano:
+            _collega_piano(kernel, root, ident, piano)
+        turno = kernel.run_turn(PREFISSO_TURNO + job["compito"] + _nota_ripresa(riprese, passi)
+                                + _nota_piano(piano, riprese), cervello="forte")
         for ev in turno:
             if ev.get("type") == "tool_res":
                 _segna_passo(root, ident, passi, ev, noti)
@@ -933,6 +1243,15 @@ def _esegui(root: Path, ident: str, kernel_factory: Callable[[], Any],
     if gia_chiuso:
         # il timer ha già chiuso il compito «ko», avvisato e sta fermando il processo
         logging.warning("sottofondo %s: tetto scaduto a fine turno, esito ignorato", ident)
+        # R-853R7-2: si aspetta il timer (chiusura «ko», avviso, arresto) invece di uscire
+        # e congelarlo a metà avviso; l'attesa supera quella del timer di sicurezza, così è
+        # sempre il timer a chiudere il processo
+        attendi = getattr(tetto, "join", None)
+        if callable(attendi):
+            try:
+                attendi(ATTESA_AVVISO_DURO_S + 30)
+            except Exception:
+                pass
         return 1
     ok = bool(risposta.strip()) and not errore
     attuale = _leggi(percorso)
@@ -952,15 +1271,25 @@ def _esegui(root: Path, ident: str, kernel_factory: Callable[[], Any],
         # Bot #349 (147d6c8) V-1: il posto non tolto non deve impedire l'avviso finale
         # promesso; il posto si libera da solo (processo morto → ripulito)
         logging.warning("sottofondo %s: posto non tolto: %s", ident, e)
-    titolo = _breve(job["compito"], 80)
+    titolo = _titolo(job["compito"])
     # R7 fetta 1: l'operatore sa che il compito si era interrotto ed è ripartito
     ripreso = (f" (ripreso {riprese} {'volta' if riprese == 1 else 'volte'} dopo "
                "un'interruzione)" if riprese else "")
-    testo = (f"Ho finito il compito in sottofondo «{titolo}»{ripreso}. "
-             f"{_breve(risposta, RISPOSTA_AVVISO_MAX)}"
-             if ok else
-             f"Il compito in sottofondo «{titolo}»{ripreso} non è riuscito: "
-             f"{_breve(job['errore'], 200)}")
+    # R7 fetta 5: con un piano, la riga dei passi subito dopo il titolo; la risposta si
+    # accorcia quanto serve perché l'avviso resti nei AVVISO_MAX caratteri
+    riga = _riga_passi(piano)
+    if ok:
+        testa = f"Ho finito il compito in sottofondo «{titolo}»{ripreso}." + (f" {riga}" if riga else "")
+        spazio = min(RISPOSTA_AVVISO_MAX, AVVISO_MAX - 20 - len(testa))
+        testo = f"{testa} {_breve(risposta, max(100, spazio))}"
+    else:
+        errore_breve = _breve(job["errore"], 200)
+        testo = (f"Il compito in sottofondo «{titolo}»{ripreso} non è riuscito: {errore_breve}"
+                 if not riga else
+                 # R-890R7-1: con un piano, la riga dei passi PRIMA dell'errore, così un
+                 # taglio in coda (_entro_il_tetto) toglie l'errore, non i passi
+                 f"Il compito in sottofondo «{titolo}»{ripreso} non è riuscito. {riga} "
+                 f"Errore: {errore_breve}")
     _avvisa(root, testo, ident, avvisa)
     return 0 if ok else 1
 

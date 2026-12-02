@@ -1,0 +1,32 @@
+VERIFICA ESTERNA #429 — APPROVATO CON RISERVE
+Metodo: ho letto il diff completo con gh pr diff 429 (10 file) e i metadati con gh pr view 429 (9 commit, head ac84b3daa4b0cfdf1cc09616b2710dfa7b34a532, cioè il commit pinnato). Nella cartella ./pr allo stesso commit ho letto scripts/bot_esito.py (righe 100-560: le funzioni nuove e i loro chiamanti _gravita_nel_testo e _decidi_verdetto), tests/test_unit_verifica_bot.py (i test nuovi) e reports/handoff.md (§2-§7). I check li ho letti con gh pr checks 429 e gh run view 46435120693 (headSha = ac84b3da). Ho letto CLAUDE.md e il protocollo di verifica nella versione di main. Per vincolo dell'ambiente non ho eseguito codice della PR: niente test né sonde, i casi qui sotto vengono da lettura e ragionamento. La lettura delle review originali delle PR #411 e #394 con gh api non mi è stata autorizzata.
+
+CLAIM VERIFICATI:
+- Handoff §2 contro il diff reale: VERO. Le additions/deletions di gh coincidono: memoria_revisore 7, bacheca 1, diff_sessione 8+12=20, stato_progetto 6+1=7, ultimo_report 12+14=26, bot_esito.py 73+6=79, fixture 394 31, fixture 411 32, test 158. reports/handoff.md è n/d, come dichiarato.
+- Handoff §3 contro i commit: VERO. 8 commit elencati più il commit di fine-task ac84b3da, escluso per costruzione: 9 in tutto, come risulta da gh.
+- «Zero test esistenti cambiati»: VERO. Il diff di tests/test_unit_verifica_bot.py ha solo righe aggiunte (+158/-0).
+- «67 test nuovi»: VERO a conteggio. 3 test #411/#394, 6 + 38 + 12 casi parametrizzati, 2 del campo strutturato, test_id_minori, test della regola senza campo strutturato, 3 + 1 di tempo lineare: 67. Quindi 632 + 67 = 699 torna. Che i 699 passino non è confermato dalla CI (vedi NON VERIFICATO).
+- L'esenzione vale solo nelle righe che aprono con V-n (BASSA|COSMETICA) con la stessa gravità nel campo strutturato: VERO a lettura. _ETICHETTA_MINORE è ancorata a inizio riga; _id_minori tiene solo gli id che hanno una sola gravità, BASSA o COSMETICA; il confronto è sull'id in maiuscolo.
+- Il campo strutturato resta la fonte forte: VERO. In _decidi_verdetto, gravita_strutturate entra nell'unione dei bloccanti senza nessun filtro.
+- La regola delle parentesi (R-159-3) gira sul testo non toccato: VERO. _FINDING_GRAVITA.findall(sezione) usa la sezione originale, non quella senza il codice.
+- Virgolette dritte e alte non esentate, «…» brevi come prima: VERO. Non c'è nessuna modifica a _CITAZIONE_BREVE né a _senza_citazioni_riga.
+- Taglio al primo id V/F/G, dentro o fuori dal codice; tratti oltre 80 caratteri e backtick dubbi (doppi, preceduti dalla barra, dentro <…>) non esentati: VERO a lettura delle righe 212 e 227-244.
+- Le varianti con invisibili sono prudenti: VERO a lettura. Il passaggio sul testo grezzo non vede l'etichetta spezzata da un invisibile e ricade sulle regole di prima. In più _invisibili_su_gravita blocca prima.
+- Tempo lineare: plausibile a lettura. Il prefisso ha un solo quantificatore, _CODICE_CITATO e _BACKTICK_DUBBIO hanno classi negate senza annidamenti. I tempi dichiarati non li ho misurati.
+- File nella macchina del bot, quindi check neutral e merge deciso dall'operatore: coerente con la descrizione della PR. Il gate non si indebolisce da solo, perché la decisione resta all'operatore.
+- Nessun altro chiamante da aggiornare: VERO. Fuori dai test, _gravita_nel_testo è chiamata solo da _decidi_verdetto.
+
+FINDING:
+V-1 (BASSA) — Accoppiamento dei backtick riga per riga, mentre il Markdown li accoppia sull'intero paragrafo. Se la riga precedente dello stesso paragrafo finisce con un backtick spaiato (per esempio «vedi `foo»), il Markdown apre il codice lì e lo chiude al primo backtick della riga del finding minore. A schermo, quindi, l'etichetta e l'inizio del corpo sono codice, e la parola di gravità maiuscola che lo script ha esentato (secondo tratto tra backtick) appare come testo normale. Su main il verdetto era NO, con la PR passa. Il campo strutturato dice comunque BASSA, ma il testo che legge l'operatore mostra una gravità fuori dal codice. Sonda: lettura di _senza_codice_nei_minori, che divide con _FINE_RIGA e non guarda le righe sopra (non eseguita). Il §7 lo dichiara come nota cosmetica; lo porto a BASSA perché va contro il principio «nel dubbio NO». Fix proposto: nessuna esenzione se nella riga precedente non vuota (o nel paragrafo sopra l'etichetta) resta un numero dispari di backtick, con un test.
+V-2 (BASSA) — _ID_FINDING (\b[VFG]-\d) riconosce solo il trattino ASCII. Un secondo finding scritto sulla stessa riga come «V<U+2011>2 — `<gravità maiuscola>`» non fa scattare il taglio, quindi il tratto viene esentato. Su main era NO, con la PR APPROVE, se il campo strutturato non elenca quell'id come bloccante. Sonda: lettura della regex (non eseguita); dichiarato nel §7 come cosmetico. Fix proposto: accettare anche U+2010-U+2015 e U+2212 come trattino in _ID_FINDING e in _ETICHETTA_MINORE, oppure nessuna esenzione se il corpo li contiene. Aggiungere un test.
+Riserva già registrata e non nata da questa PR: la regola R-159-3 quadratica su righe lunghe (preesistente, dichiarata nel §7).
+
+NON VERIFICATO:
+- Esito di unit-suite su ac84b3da (run 46435120693): «Run unit suite» e «Run hook suite» hanno dato success; «Run verifica-bot suite», che contiene i 699 test dichiarati, era ancora pending al momento della lettura. Il check verifica è pending, esito skipping.
+- I 699 passed, i mutanti uccisi e il confronto sui 401 verdetti veri (0 esiti cambiati): richiederebbero di eseguire codice, cosa vietata in questo ambiente.
+- Che le fixture verdetto_411_e6d30207.txt e verdetto_394_73dbff1b.txt siano identiche alle review vere del bot: la chiamata gh api sulle review delle PR #411 e #394 non mi è stata autorizzata.
+- Quali check sono REQUIRED nel ruleset di main: gh api non disponibile.
+- Le sonde di V-1 e V-2: dedotte dal codice, non eseguite.
+- La scelta fra #429 e #424 (alternativa, stesse righe): spetta all'operatore, non la giudico qui.
+
+RACCOMANDAZIONE: prima del merge aspettare che unit-suite sia verde su ac84b3da, in particolare il passo «Run verifica-bot suite»; se è rossa, questo verdetto non vale. Il merge lo decide l'operatore (macchina del bot), scegliendo fra #429 e #424. Se sceglie #429, chiudere V-1 e V-2 con un test ciascuno nella fetta successiva, oppure registrarle come riserve BASSE in stato_progetto.md con un id, invece che come note cosmetiche.

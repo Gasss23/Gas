@@ -43,7 +43,8 @@ Flussi A–D: simulazione del 23/11. G: 160 chiamate di voci tenute fuori. H: 5,
 - Il modello non distingue chi parla: accetta il 75% delle «ehi jarvis» di altre voci, contro il 40% di hey_jarvis. Scatta anche su frasi che contengono «ehi … jarvis» e su «ehi gianni».
 - Il filtro della voce attuale è addestrato su hey_jarvis e non vale per questo modello. Con `GAS_ASCOLTO_MODELLO=ehi_jarvis_it` risulta «assente», quindi 1 fase. Per riaddestrarlo, `scripts/voce/registra_voce.py` deve accettare il modello da file: è un passo successivo, non fatto.
 - Il parlato vero di H è lettura di audiolibri, non conversazione né TV vera.
-- Non misurati: le interruzioni con la voce di Gas (ElevenLabs) dalle casse e la CPU sul Mac. La rete è minuscola, il costo è quello dell'embedding, come hey_jarvis.
+- Interruzione mentre Gas parla: misurata il 29-30/11 in simulazione, con voci piper ed espeak al posto di ElevenLabs (`interruzione.md`). Con 0,8 su 3 blocchi prende il 16% delle chiamate: il 51% di quelle nelle pause (stima alta), il 4% di quelle sopra la voce di Gas. Gas non si interrompe mai da solo nelle risposte normali provate (79 frasi); si interrompe se dice «ehi gianni», «hey jervis» o «ehi charlie». Soglie non cambiate.
+- Non misurata: la CPU sul Mac. La rete è minuscola, il costo è quello dell'embedding, come hey_jarvis.
 - Variante `ehi_jarvis_it_sensibile.onnx`: più prese lontane ma circa il doppio dei falsi. Da provare solo se l'altra risponde poco sul Mac.
 
 ## Licenze dei dati e degli strumenti
@@ -56,6 +57,9 @@ Flussi A–D: simulazione del 23/11. G: 160 chiamate di voci tenute fuori. H: 5,
   - sharvard: CC BY 3.0;
   - riccardo (M-AILABS): licenza «vedi URL», di tipo BSD.
 - **Strumenti usati solo per generare i dati, non distribuiti**: piper-tts 1.8 GPL-3.0, espeak-ng GPL-3.0. openWakeWord: codice Apache-2.0, modelli pronti CC BY-NC-SA.
+
+## Legame fra il file e i numeri
+`legame_sha256.md` (30/11) prova il legame. Il file consegnato (sha256 `88430a55…a86`) rifà identiche, voce per voce, le griglie di v7 sui flussi A e H: 14 voci su 14 (2 flussi × 7 soglie; contro v6: 0 su 14). Rifà identica anche la validazione. Non rifatti: B, C, D, G, `quasi_v7` e le 4 fasi. Da allora `script/valuta.py` salva lo sha256 del file valutato in tracce, griglie e validazione, e carica un `.onnx` come sul Mac, cioè non più per percorso: dalla #407 un percorso ripiegherebbe su hey_jarvis.
 
 ## Per usarlo
 Il caricamento da file è nel repo: `GAS_ASCOLTO_MODELLO` in `clients/voice/ascolto.py`. Modello, soglia e istruzioni sono in `clients/voice/modelli/LEGGIMI.md`; l'installazione la fa `bash scripts/voce/installa.sh`, con `--italiano` se c'è il filtro della voce di hey_jarvis.
