@@ -27,6 +27,8 @@ togli_servizio() {
   # toglie lo si dice e si fa comunque il bootout (R-856-2: con set -e il resto saltava)
   rm -f "$PLIST" || echo "ATTENZIONE: non riesco a togliere $PLIST: toglilo a mano" >&2
   launchctl bootout "gui/$(id -u)/$SERVIZIO" 2>/dev/null || true
+  # V-1 bot #404: il CRM (anche quello di prima) è spento adesso: chi lancia lo deve sapere
+  echo "   Il CRM non è acceso: quando risolvi il problema rilancia bash scripts/crm/installa.sh" >&2
 }
 
 [ "$(uname -s)" = "Darwin" ] || stop "questo script è per il Mac"

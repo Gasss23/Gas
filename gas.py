@@ -40,7 +40,7 @@ from brains.router import prefisso_forte  # R2: /forte (terminale, Telegram, voc
 from modules.gate.gate import gate_classify, GateClass, UNTRUSTED_INPUT_TOOLS
 from modules.manutenzione import e_notte as _man_e_notte, NOTTE_NEGATA as _MAN_NOTTE_NEGATA
 from modules.gate.gate import livello_scrittura, LIVELLO_LIBERO, LIVELLO_FIRMA, LIVELLO_MAI, lettura_consentita
-from modules.gate.gate import libero_dopo_lettura, sembra_delicato
+from modules.gate.gate import libero_dopo_lettura, sembra_delicato, SEGNA_PASSO_MAX
 from modules.telegram import bot as _tg_bot
 
 GAS_VERSION = "0.2.0"  # FASE 2 (memoria SQLite) chiusa; vedi reports/roadmap.md
@@ -433,6 +433,10 @@ _GAS_SYSTEM_PROMPT_BASE = (
     "- Se un tool fallisce o viene negato dal kernel, DICHIARA esplicitamente che non puoi eseguire "
     "quell'operazione. Non simulare né inventare mai un output alternativo, qualunque sia il contesto.\n"
     "- Priorità assoluta alla robustezza: se qualcosa fallisce, gestisci l'errore senza bloccarti.\n"
+    "- RICHIESTE DI SVILUPPO: annullarle («annulla richiesta N») e rispondere al merge («mergia N», "
+    "«no N») lo fa SOLO il codice di Gas, non tu. Non dire mai di aver annullato, mergiato o "
+    "rifiutato una richiesta: se l'operatore lo chiede con parole diverse, digli la frase esatta "
+    "da scrivere su Telegram.\n"
     "- CRM DEI CLIENTI: crm_consulta per leggerlo, crm_modifica per cambiarlo. Ogni modifica va "
     "alla FIRMA dell'operatore su Telegram: non chiedere conferma prima, chiama lo strumento e "
     "digli che la firma è in arrivo. Importi SOLO come li ha scritti o detti l'operatore in "
@@ -1540,6 +1544,22 @@ def _percorso_vettori(root: Path) -> Path:
     return Path(env).resolve() if env else default_vectors_path(root)
 
 
+# R-873-1: il tag con cui un esito di firma entra nella storia (vedi GasKernel._tag_esito_firma)
+_RE_TAG_ESITO_FIRMA = re.compile(r"\[NOTIFICA DEL KERNEL — esito firma umana, ID: [^\]\n]+\]")
+_MAX_TAG_ESITO_RIEPILOGO = 50  # R-874-2: tetto ai tag di esito portati nel riepilogo
+
+
+def _togli_tag_esito(testo: str) -> str:
+    """Toglie i tag di esito firma dal testo, ripetendo finché non cambia più: un tag ANNIDATO in
+    un altro, tolto in un solo passaggio, ne ricomporrebbe uno vero (R-890-2). Termina: ogni
+    passaggio che cambia il testo lo accorcia."""
+    while True:
+        nuovo = _RE_TAG_ESITO_FIRMA.sub("", testo)
+        if nuovo == testo:
+            return testo
+        testo = nuovo
+
+
 class GasKernel:
     def __init__(self, root_dir: Optional[str] = None, carica_storia: bool = True):
         self.root: Path = Path(root_dir or os.getcwd()).resolve()
@@ -2021,18 +2041,37 @@ class GasKernel:
             lines: List[str] = [
                 f"{_RIEPILOGO_COMPRESSIONE_PREFIX} — {len(to_compress)} messaggi compressi] {marcatore}"
             ]
+            tag_esiti: List[str] = []  # R-873-1: i tag di esito firma vanno conservati INTERI
             for msg in to_compress:
                 role = msg.get("role", "?")
                 content = (msg.get("content") or "").strip()
                 tool_calls = msg.get("tool_calls") or []
+                if role == "user":  # R-874-1: solo le notifiche del kernel, non testo esterno letto
+                    for tg in _RE_TAG_ESITO_FIRMA.findall(content):
+                        if tg not in tag_esiti and self._tag_serve_nel_riepilogo(tg):
+                            tag_esiti.append(tg)
                 if tool_calls:
                     names = [
-                        (tc.get("function") or {}).get("name", "?")
+                        # R-876-1: il nome della chiamata lo sceglie il modello: stessa neutralizzazione
+                        ((tc.get("function") or {}).get("name", "?") or "?").replace(
+                            "NOTIFICA DEL KERNEL", "NOTIFICA (testo non del kernel)")
                         for tc in tool_calls
                     ]
                     lines.append(f"[{role}] chiamate tool: {', '.join(names)}")
                 elif content:
-                    lines.append(f"[{role}] {content[:300]}")
+                    if role == "user":
+                        # V-2 bot #423: nell'estratto dei 300 caratteri il tag non entra; i tag di
+                        # esito arrivano nel riepilogo SOLO dalla lista filtrata e con il tetto
+                        testo = _togli_tag_esito(content).strip()
+                    else:
+                        # R-875-1: il testo che non è dell'utente (output di tool, risposte del
+                        # modello) non deve portare un tag di esito: la dicitura si neutralizza
+                        testo = content.replace("NOTIFICA DEL KERNEL", "NOTIFICA (testo non del kernel)")
+                    if testo:
+                        lines.append(f"[{role}] {testo[:300]}")
+            # R-874-2: tetto ai tag portati avanti (ognuno ~90 caratteri); oltre, le firme più
+            # vecchie restano coperte dal segno nel DB solo se c'è stato un clear dopo di loro
+            lines.extend(tag_esiti[-_MAX_TAG_ESITO_RIEPILOGO:])
             summary = "\n".join(lines)
             self.history = [
                 {"role": "user", "content": summary},
@@ -2444,6 +2483,14 @@ class GasKernel:
         self.history = []
         self._pin_non_fidato_visto = False
         if self.db_path.exists(): self.db_path.unlink()
+        # coda notte voce 9: il `clear` VOLUTO lascia una traccia nel DB, che distingue una
+        # cronologia azzerata dall'operatore da una cronologia persa o ripristinata
+        registra = getattr(self.memory, "registra_azzeramento_storia", None)
+        if callable(registra):
+            try:
+                registra()
+            except Exception as e:  # §9
+                logging.warning("[FIRMA] traccia del clear non scritta: %s", type(e).__name__)
 
     # Cap sull'output dei tool, in caratteri. Senza questo limite un singolo
     # read_file su un file grosso inietta decine di KB nella storia, che
@@ -2932,6 +2979,12 @@ class GasKernel:
         if name == "in_sottofondo":
             # Il compito può contenere dati dell'operatore: nel diario solo la lunghezza.
             return f"compito={len(str(args.get('compito', '') or ''))} caratteri"
+        if name == "segna_passo":  # R7 fetta 5: solo numero ed esito, mai altro (R-888R7-3)
+            passo, esito = args.get("passo"), args.get("esito")
+            if (isinstance(passo, bool) or not isinstance(passo, int)
+                    or not 1 <= passo <= SEGNA_PASSO_MAX):  # bot #426 V-2: come il cancello
+                passo = "?"
+            return f"passo={passo} esito={esito if esito in ('fatto', 'fallito') else '?'}"
         if name == "avvisa_operatore":
             # Il testo può venire da input non fidato (F-diario-eco): solo la lunghezza.
             return f"testo={len(str(args.get('testo', '') or ''))} caratteri"
@@ -3969,17 +4022,50 @@ class GasKernel:
         return f"[NOTIFICA DEL KERNEL — esito firma umana, ID: {approval_id}]"
 
     def _esito_firma_in_storia(self, approval_id: str) -> bool:
-        """Coda notte voce 6 (V-1 bot #241, R-445-3): prima il segno nel DB, che
-        resta dopo `clear` e dopo un riavvio; poi la cronologia, che copre le firme
-        chiuse prima del segno e un segno non scritto (DB degradato, salvataggio
-        rimandato). Il segno da solo basta: una cronologia svuotata non fa
-        riscrivere un esito già notificato."""
-        leggi = getattr(self.memory, "esito_in_storia", None)
-        if callable(leggi) and leggi(approval_id):
-            return True
+        """L'esito della firma è già in storia? Regola (coda notte voci 6 e 9):
+        - il blocco è nella cronologia attuale → sì;
+        - il segno nel DB c'è E dopo di lui c'è stato un `clear` VOLUTO → sì: la cronologia è
+          stata azzerata apposta e l'esito è già stato notificato (anche con un backup più
+          vecchio: vince il clear);
+        - il segno c'è MA senza blocco e senza un clear dopo → NO: cronologia persa o
+          ripristinata. Il recupero riscrive l'esito dal DB, senza mai rieseguire l'azione
+          (prima il segno da solo bastava, e il bot rispondeva «Nessuna modifica»).
+        """
         tag = self._tag_esito_firma(approval_id)
-        return any(m.get("role") == "user" and tag in (m.get("content") or "")
-                   for m in self.history)
+        if any(m.get("role") == "user" and tag in (m.get("content") or "")
+               for m in self.history):
+            return True
+        leggi = getattr(self.memory, "esito_in_storia", None)
+        if not (callable(leggi) and leggi(approval_id)):
+            return False
+        return self._esito_coperto_da_clear(approval_id)
+
+    def _tag_serve_nel_riepilogo(self, tag: str) -> bool:
+        """R-874-2: un tag serve nel riepilogo solo se nessun `clear` voluto copre già la sua
+        firma. Senza memoria, o se la lettura fallisce: serve (nel dubbio il tag resta)."""
+        mem = self.memory
+        if mem is None:
+            return True
+        approval_id = tag.rsplit("ID: ", 1)[-1].rstrip("]").strip()
+        try:
+            return mem.esito_coperto_da_clear(approval_id) is not True
+        except Exception:  # §9
+            return True
+
+    def _esito_coperto_da_clear(self, approval_id: str) -> bool:
+        """True se l'esito era già segnato quando c'è stato un `clear` voluto (V-1 bot #423: non
+        si confrontano orari, quindi l'orologio non conta). Ogni lettura che fallisce conta come
+        «non coperto»: nel dubbio si riscrive dal DB, mai si riesegue."""
+        mem = self.memory
+        if mem is None:
+            return False
+        try:
+            coperto = mem.esito_coperto_da_clear(approval_id)
+        except Exception as e:  # §9
+            logging.warning("[FIRMA] copertura del clear non letta (%s): trattata come cronologia persa",
+                            type(e).__name__)
+            return False
+        return coperto is True
 
     def _segna_esito_in_storia(self, approval_id: str) -> None:
         segna = getattr(self.memory, "segna_esito_in_storia", None)
@@ -4196,25 +4282,45 @@ class GasKernel:
                 # se nel frattempo l'esito l'ha scritto qualcun altro, vale il suo
                 esito = ((self.memory.get_esecuzione(approval_id) or {}).get("esito")
                          or "[KO] interrotta dopo il reclamo: esito incerto")
+            # Coda notte voce 9 (V-2 verifica esterna #423): col segno nel DB l'esito ERA già stato
+            # notificato e la cronologia non lo contiene più (persa, ripristinata o compressa). Lo si
+            # dice: la causa del caso classico (interruzione prima della notifica) sarebbe falsa.
+            gia_notificato = getattr(self.memory, "esito_in_storia",
+                                     lambda _a: None)(approval_id) is True
+            # R-890-1: «azzerata» copre i clear fatti prima che venissero registrati (o con la
+            # memoria degradata): senza, il modello racconterebbe una perdita di dati mai avvenuta
+            riscritto = (" L'esito era già stato notificato, ma la cronologia non lo contiene più "
+                         "(persa, azzerata, ripristinata da un backup o compressa): viene riscritto "
+                         "dal registro.")
             # "[OK] (non eseguito)" = anteprima dry-run di run_command (R-445-1)
             if not esito.startswith("[KO]") and esito != "[OK] (non eseguito)":  # R-446-1
                 stato = "finita"
-                # V-1 bot #241: la causa può essere anche un'eccezione assorbita, non solo un crash
-                notizia = ("l'operatore l'ha APPROVATA via Telegram e il kernel l'ha eseguita "
-                           "con gli argomenti salvati, ma l'esito non era entrato in storia "
-                           "(interruzione o errore interno): l'output non è più disponibile.")
+                if gia_notificato:
+                    notizia = ("l'operatore l'ha APPROVATA via Telegram e il kernel l'ha eseguita "
+                               "con gli argomenti salvati." + riscritto
+                               + " L'output non è più disponibile.")
+                else:
+                    # V-1 bot #241: la causa può essere anche un'eccezione assorbita, non solo un crash
+                    notizia = ("l'operatore l'ha APPROVATA via Telegram e il kernel l'ha eseguita "
+                               "con gli argomenti salvati, ma l'esito non era entrato in storia "
+                               "(interruzione o errore interno): l'output non è più disponibile.")
             elif "incert" in esito:
                 stato = "incerta"
                 # V-5 bot #241, R-459-2: le cause possibili sono più d'una (crash, scadenza, errore interno)
                 notizia = ("l'operatore l'ha APPROVATA via Telegram, ma l'esecuzione si è "
                            "interrotta (per esempio crash di Gas o comando scaduto) dopo la presa in carico: "
                            "può essere partita e aver fatto solo "
-                           "una parte del lavoro. Esito INCERTO: verifica prima di ripetere.")
+                           "una parte del lavoro. Esito INCERTO: verifica prima di ripetere."
+                           + (riscritto if gia_notificato else ""))
             else:
                 stato = "non_partita"
-                notizia = ("l'operatore l'ha APPROVATA via Telegram ma NON è stata eseguita; "
-                           "l'esito è stato recuperato dopo un'interruzione di Gas.")
-            logging.warning("[GATE-C4B] id=%s esito recuperato in storia: %s", approval_id, stato)
+                notizia = (("l'operatore l'ha APPROVATA via Telegram ma NON è stata eseguita." + riscritto)
+                           if gia_notificato else
+                           ("l'operatore l'ha APPROVATA via Telegram ma NON è stata eseguita; "
+                            "l'esito è stato recuperato dopo un'interruzione di Gas."))
+            logging.warning("[GATE-C4B] id=%s esito recuperato in storia: %s%s", approval_id, stato,
+                            " (era già notificato: cronologia persa, azzerata o compressa)"
+                            if gia_notificato else "")
             self._storia_esito_firma(approval_id, tool, args_json, notizia, None,
                                      stato == "finita", incerta=stato == "incerta")
             self._diario_log_tool(tool, f"esito recuperato id={approval_id} | {esito}",
@@ -4606,6 +4712,22 @@ class GasKernel:
                 "cosa, dove): il processo in sottofondo vede la conversazione salvata ma non "
                 "può fare domande (max 2000 caratteri)")}},
             "required": ["compito"]}}}
+
+    # R7 fetta 5 (sotto-chat di M1, 29 nov): segna un passo del piano del compito in
+    # sottofondo. Offerto SOLO nel processo in sottofondo e solo se c'è un piano (aggancio
+    # `_segna_passo_piano` messo da modules/sottofondo). Solo un numero e un esito fisso: il
+    # cancello nega argomenti liberi e nel diario vanno solo quei due valori (R-888R7-3; gli
+    # argomenti della chiamata entrano nella storia come per ogni strumento).
+    STRUMENTO_SEGNA_PASSO: Dict[str, Any] = {"type": "function", "function": {
+        "name": "segna_passo",
+        "description": ("Segna un passo del tuo piano come fatto o fallito (solo nel compito in "
+                        "sottofondo con un piano). Chiamalo appena finisci un passo, se puoi "
+                        "nella stessa risposta degli altri strumenti: serve a riprendere dal "
+                        "passo giusto dopo un'interruzione e all'avviso finale per l'operatore."),
+        "parameters": {"type": "object", "properties": {
+            "passo": {"type": "integer", "description": "numero del passo nel piano (da 1)"},
+            "esito": {"type": "string", "enum": ["fatto", "fallito"]}},
+            "required": ["passo", "esito"]}}}
 
     # Terminale, opzione A (9 nov, sì dell'operatore via M1): azioni fisse di manutenzione,
     # offerte SOLO nei turni a testo dell'operatore (Telegram, terminale): mai a voce, mai nei
@@ -5261,6 +5383,54 @@ class GasKernel:
             "all'operatore parte da solo alla fine con la tua risposta: scrivi tutto lì.")
         return kernel
 
+    PIANO_MARGINE_TETTO = 0.10  # bot #426 V-1: quota del tetto del forte da lasciare al compito
+
+    def piano_sottofondo(self, richiesta: str) -> str:
+        """R7 fetta 5: il testo del piano a passi che il cervello forte scrive prima del
+        compito in sottofondo (lo legge, lo limita e lo salva modules/sottofondo). Turno
+        effimero (V15): solo il forte, nessuno strumento offerto, niente traccia nella storia.
+        In più la conversazione salvata NON entra: il piano nasce dal compito (più i pin del
+        messaggio system, come in ogni turno: R-888R7-5), così non ripete testi letti da fuori
+        (torna nel prompt di ogni ripresa). Solo nel processo in sottofondo; "" se il forte
+        non risponde. Mai eccezioni (§9)."""
+        if not getattr(self, "nel_sottofondo", False):
+            return ""
+        # Bot #426 V-1: il piano non deve portare il forte al tetto del giorno e lasciare
+        # fermo il compito vero (che non ha ripiego): con meno di PIANO_MARGINE_TETTO del
+        # tetto rimasto (o il conto illeggibile) niente piano, il compito va avanti come prima
+        usato, tetto = _leggi_uso_claude_cli(self.root), _tetto_claude_cli_usd()
+        if getattr(self, "_forte_senza_conto", False) or usato is None:
+            # R-894R7-3: il motivo vero nel log
+            logging.warning("sottofondo: niente piano, conto del cervello forte illeggibile "
+                            "o non registrato")
+            return ""
+        if usato >= tetto * (1 - self.PIANO_MARGINE_TETTO):
+            logging.warning("sottofondo: niente piano, tetto del cervello forte quasi finito")
+            return ""
+        storia, self.history = self.history, []
+        turno = None
+        testo = ""
+        try:
+            turno = self.run_turn(richiesta, cervello="forte", effimero=True)
+            for ev in turno:
+                if ev.get("type") == "final":
+                    testo = str(ev.get("content") or "")
+                    break
+                if ev.get("type") == "error":
+                    break
+        except Exception as e:
+            logging.warning("sottofondo: piano non scritto (%s)", type(e).__name__)
+        finally:
+            # prima si chiude il turno (che rimette la sua copia vuota), poi la storia vera
+            close = getattr(turno, "close", None)
+            if callable(close):
+                try:
+                    close()
+                except Exception:
+                    pass
+            self.history = storia
+        return testo
+
     def _avvisa_richiesta_accodata(self, numero: int, titolo: str) -> bool:
         """Mani alla voce F3 (26/11): al posto della firma a voce (rifiutata dall'operatore),
         appena una richiesta di sviluppo è accodata l'operatore riceve SUBITO un avviso su
@@ -5494,6 +5664,15 @@ class GasKernel:
                                      avvisa=self._avvisa_richiesta_accodata)
             elif name == "in_sottofondo":
                 out = self._in_sottofondo(args if isinstance(args, dict) else {}, firmata=firmata)
+            elif name == "segna_passo":
+                # R7 fetta 5: solo nel processo in sottofondo con un piano (anche se il
+                # modello lo chiama altrove: negato)
+                segna = getattr(self, "_segna_passo_piano", None)
+                if not getattr(self, "nel_sottofondo", False) or not callable(segna):
+                    return ("Operazione negata: segna_passo esiste solo nel compito in "
+                            "sottofondo con un piano.")
+                a = args if isinstance(args, dict) else {}
+                out = segna(a.get("passo"), a.get("esito"))
             elif name == "manutenzione":
                 # Terminale A: fuori dai turni a testo (voce, sottofondo, notte) è negata anche
                 # se il modello la chiama lo stesso; la firma la esegue sempre (l'operatore ha
@@ -5676,7 +5855,10 @@ class GasKernel:
         self._turno_manutenzione = self._manutenzione_offerta(voce, effimero)
         if getattr(self, "nel_sottofondo", False):  # bot #345 V-2: niente avvisa_operatore
             _offerta = {"tools": [s for s in self.tools_schema
-                                  if s.get("function", {}).get("name") != "avvisa_operatore"],
+                                  if s.get("function", {}).get("name") != "avvisa_operatore"]
+                        # R7 fetta 5: segna_passo solo col piano del compito in sottofondo
+                        + ([self.STRUMENTO_SEGNA_PASSO]
+                           if callable(getattr(self, "_segna_passo_piano", None)) else []),
                         "tool_choice": "auto"}
         if effimero:
             _storia_vera = self.history
