@@ -1,0 +1,1132 @@
+{
+ "sha256": {
+  "ehi_jarvis_it": "88430a5524b7f60c721d5f4beb1ccdefbd07c1155211aa3064b39b2cefa79a86",
+  "hey_jarvis": "94a13cfe60075b132f6a472e7e462e8123ee70861bc3fb58434a73712ee0d2cb"
+ },
+ "frasi": {
+  "ehi_jarvis_it": {
+   "ehi giacomo vieni qui": {
+    "0.5": {
+     "prove": 18,
+     "almeno_1": 0,
+     "almeno_2": 0,
+     "almeno_3": 0
+    },
+    "0.7": {
+     "prove": 18,
+     "almeno_1": 0,
+     "almeno_2": 0,
+     "almeno_3": 0
+    },
+    "0.8": {
+     "prove": 18,
+     "almeno_1": 0,
+     "almeno_2": 0,
+     "almeno_3": 0
+    }
+   },
+   "harvey ha detto di sì": {
+    "0.5": {
+     "prove": 18,
+     "almeno_1": 0,
+     "almeno_2": 0,
+     "almeno_3": 0
+    },
+    "0.7": {
+     "prove": 18,
+     "almeno_1": 0,
+     "almeno_2": 0,
+     "almeno_3": 0
+    },
+    "0.8": {
+     "prove": 18,
+     "almeno_1": 0,
+     "almeno_2": 0,
+     "almeno_3": 0
+    }
+   },
+   "ehi gervasio": {
+    "0.5": {
+     "prove": 18,
+     "almeno_1": 0,
+     "almeno_2": 0,
+     "almeno_3": 0
+    },
+    "0.7": {
+     "prove": 18,
+     "almeno_1": 0,
+     "almeno_2": 0,
+     "almeno_3": 0
+    },
+    "0.8": {
+     "prove": 18,
+     "almeno_1": 0,
+     "almeno_2": 0,
+     "almeno_3": 0
+    }
+   },
+   "ehi jarno": {
+    "0.5": {
+     "prove": 18,
+     "almeno_1": 0,
+     "almeno_2": 0,
+     "almeno_3": 0
+    },
+    "0.7": {
+     "prove": 18,
+     "almeno_1": 0,
+     "almeno_2": 0,
+     "almeno_3": 0
+    },
+    "0.8": {
+     "prove": 18,
+     "almeno_1": 0,
+     "almeno_2": 0,
+     "almeno_3": 0
+    }
+   },
+   "hey davis come stai": {
+    "0.5": {
+     "prove": 18,
+     "almeno_1": 0,
+     "almeno_2": 0,
+     "almeno_3": 0
+    },
+    "0.7": {
+     "prove": 18,
+     "almeno_1": 0,
+     "almeno_2": 0,
+     "almeno_3": 0
+    },
+    "0.8": {
+     "prove": 18,
+     "almeno_1": 0,
+     "almeno_2": 0,
+     "almeno_3": 0
+    }
+   },
+   "ehi charlie": {
+    "0.5": {
+     "prove": 18,
+     "almeno_1": 5,
+     "almeno_2": 5,
+     "almeno_3": 2
+    },
+    "0.7": {
+     "prove": 18,
+     "almeno_1": 5,
+     "almeno_2": 5,
+     "almeno_3": 2
+    },
+    "0.8": {
+     "prove": 18,
+     "almeno_1": 5,
+     "almeno_2": 4,
+     "almeno_3": 2
+    }
+   },
+   "hey chavez": {
+    "0.5": {
+     "prove": 18,
+     "almeno_1": 6,
+     "almeno_2": 2,
+     "almeno_3": 2
+    },
+    "0.7": {
+     "prove": 18,
+     "almeno_1": 6,
+     "almeno_2": 2,
+     "almeno_3": 1
+    },
+    "0.8": {
+     "prove": 18,
+     "almeno_1": 5,
+     "almeno_2": 2,
+     "almeno_3": 0
+    }
+   },
+   "hey jasmine": {
+    "0.5": {
+     "prove": 18,
+     "almeno_1": 8,
+     "almeno_2": 4,
+     "almeno_3": 0
+    },
+    "0.7": {
+     "prove": 18,
+     "almeno_1": 8,
+     "almeno_2": 2,
+     "almeno_3": 0
+    },
+    "0.8": {
+     "prove": 18,
+     "almeno_1": 8,
+     "almeno_2": 2,
+     "almeno_3": 0
+    }
+   },
+   "hey travis": {
+    "0.5": {
+     "prove": 18,
+     "almeno_1": 0,
+     "almeno_2": 0,
+     "almeno_3": 0
+    },
+    "0.7": {
+     "prove": 18,
+     "almeno_1": 0,
+     "almeno_2": 0,
+     "almeno_3": 0
+    },
+    "0.8": {
+     "prove": 18,
+     "almeno_1": 0,
+     "almeno_2": 0,
+     "almeno_3": 0
+    }
+   },
+   "hey jervis": {
+    "0.5": {
+     "prove": 18,
+     "almeno_1": 8,
+     "almeno_2": 7,
+     "almeno_3": 4
+    },
+    "0.7": {
+     "prove": 18,
+     "almeno_1": 7,
+     "almeno_2": 6,
+     "almeno_3": 4
+    },
+    "0.8": {
+     "prove": 18,
+     "almeno_1": 7,
+     "almeno_2": 5,
+     "almeno_3": 4
+    }
+   },
+   "service charges apply": {
+    "0.5": {
+     "prove": 18,
+     "almeno_1": 0,
+     "almeno_2": 0,
+     "almeno_3": 0
+    },
+    "0.7": {
+     "prove": 18,
+     "almeno_1": 0,
+     "almeno_2": 0,
+     "almeno_3": 0
+    },
+    "0.8": {
+     "prove": 18,
+     "almeno_1": 0,
+     "almeno_2": 0,
+     "almeno_3": 0
+    }
+   },
+   "ehi gianni": {
+    "0.5": {
+     "prove": 18,
+     "almeno_1": 12,
+     "almeno_2": 10,
+     "almeno_3": 7
+    },
+    "0.7": {
+     "prove": 18,
+     "almeno_1": 12,
+     "almeno_2": 9,
+     "almeno_3": 7
+    },
+    "0.8": {
+     "prove": 18,
+     "almeno_1": 12,
+     "almeno_2": 9,
+     "almeno_3": 7
+    }
+   },
+   "a jar is on the table": {
+    "0.5": {
+     "prove": 18,
+     "almeno_1": 0,
+     "almeno_2": 0,
+     "almeno_3": 0
+    },
+    "0.7": {
+     "prove": 18,
+     "almeno_1": 0,
+     "almeno_2": 0,
+     "almeno_3": 0
+    },
+    "0.8": {
+     "prove": 18,
+     "almeno_1": 0,
+     "almeno_2": 0,
+     "almeno_3": 0
+    }
+   },
+   "nervous system": {
+    "0.5": {
+     "prove": 18,
+     "almeno_1": 0,
+     "almeno_2": 0,
+     "almeno_3": 0
+    },
+    "0.7": {
+     "prove": 18,
+     "almeno_1": 0,
+     "almeno_2": 0,
+     "almeno_3": 0
+    },
+    "0.8": {
+     "prove": 18,
+     "almeno_1": 0,
+     "almeno_2": 0,
+     "almeno_3": 0
+    }
+   },
+   "hey jealous": {
+    "0.5": {
+     "prove": 18,
+     "almeno_1": 4,
+     "almeno_2": 2,
+     "almeno_3": 2
+    },
+    "0.7": {
+     "prove": 18,
+     "almeno_1": 4,
+     "almeno_2": 2,
+     "almeno_3": 2
+    },
+    "0.8": {
+     "prove": 18,
+     "almeno_1": 4,
+     "almeno_2": 2,
+     "almeno_3": 2
+    }
+   },
+   "garibaldi era un generale": {
+    "0.5": {
+     "prove": 18,
+     "almeno_1": 0,
+     "almeno_2": 0,
+     "almeno_3": 0
+    },
+    "0.7": {
+     "prove": 18,
+     "almeno_1": 0,
+     "almeno_2": 0,
+     "almeno_3": 0
+    },
+    "0.8": {
+     "prove": 18,
+     "almeno_1": 0,
+     "almeno_2": 0,
+     "almeno_3": 0
+    }
+   },
+   "ehi marvin": {
+    "0.5": {
+     "prove": 18,
+     "almeno_1": 0,
+     "almeno_2": 0,
+     "almeno_3": 0
+    },
+    "0.7": {
+     "prove": 18,
+     "almeno_1": 0,
+     "almeno_2": 0,
+     "almeno_3": 0
+    },
+    "0.8": {
+     "prove": 18,
+     "almeno_1": 0,
+     "almeno_2": 0,
+     "almeno_3": 0
+    }
+   },
+   "hey harvest": {
+    "0.5": {
+     "prove": 18,
+     "almeno_1": 0,
+     "almeno_2": 0,
+     "almeno_3": 0
+    },
+    "0.7": {
+     "prove": 18,
+     "almeno_1": 0,
+     "almeno_2": 0,
+     "almeno_3": 0
+    },
+    "0.8": {
+     "prove": 18,
+     "almeno_1": 0,
+     "almeno_2": 0,
+     "almeno_3": 0
+    }
+   },
+   "ehi marco, ti ho mandato il file": {
+    "0.5": {
+     "prove": 18,
+     "almeno_1": 0,
+     "almeno_2": 0,
+     "almeno_3": 0
+    },
+    "0.7": {
+     "prove": 18,
+     "almeno_1": 0,
+     "almeno_2": 0,
+     "almeno_3": 0
+    },
+    "0.8": {
+     "prove": 18,
+     "almeno_1": 0,
+     "almeno_2": 0,
+     "almeno_3": 0
+    }
+   },
+   "hey giulia ha risposto": {
+    "0.5": {
+     "prove": 18,
+     "almeno_1": 0,
+     "almeno_2": 0,
+     "almeno_3": 0
+    },
+    "0.7": {
+     "prove": 18,
+     "almeno_1": 0,
+     "almeno_2": 0,
+     "almeno_3": 0
+    },
+    "0.8": {
+     "prove": 18,
+     "almeno_1": 0,
+     "almeno_2": 0,
+     "almeno_3": 0
+    }
+   },
+   "ehi, ci sei": {
+    "0.5": {
+     "prove": 18,
+     "almeno_1": 0,
+     "almeno_2": 0,
+     "almeno_3": 0
+    },
+    "0.7": {
+     "prove": 18,
+     "almeno_1": 0,
+     "almeno_2": 0,
+     "almeno_3": 0
+    },
+    "0.8": {
+     "prove": 18,
+     "almeno_1": 0,
+     "almeno_2": 0,
+     "almeno_3": 0
+    }
+   },
+   "ehi gianni è arrivato": {
+    "0.5": {
+     "prove": 18,
+     "almeno_1": 2,
+     "almeno_2": 2,
+     "almeno_3": 0
+    },
+    "0.7": {
+     "prove": 18,
+     "almeno_1": 2,
+     "almeno_2": 2,
+     "almeno_3": 0
+    },
+    "0.8": {
+     "prove": 18,
+     "almeno_1": 2,
+     "almeno_2": 2,
+     "almeno_3": 0
+    }
+   },
+   "hey travis ha scritto in inglese": {
+    "0.5": {
+     "prove": 18,
+     "almeno_1": 0,
+     "almeno_2": 0,
+     "almeno_3": 0
+    },
+    "0.7": {
+     "prove": 18,
+     "almeno_1": 0,
+     "almeno_2": 0,
+     "almeno_3": 0
+    },
+    "0.8": {
+     "prove": 18,
+     "almeno_1": 0,
+     "almeno_2": 0,
+     "almeno_3": 0
+    }
+   },
+   "ehi, già fatto": {
+    "0.5": {
+     "prove": 18,
+     "almeno_1": 0,
+     "almeno_2": 0,
+     "almeno_3": 0
+    },
+    "0.7": {
+     "prove": 18,
+     "almeno_1": 0,
+     "almeno_2": 0,
+     "almeno_3": 0
+    },
+    "0.8": {
+     "prove": 18,
+     "almeno_1": 0,
+     "almeno_2": 0,
+     "almeno_3": 0
+    }
+   },
+   "service ok": {
+    "0.5": {
+     "prove": 18,
+     "almeno_1": 0,
+     "almeno_2": 0,
+     "almeno_3": 0
+    },
+    "0.7": {
+     "prove": 18,
+     "almeno_1": 0,
+     "almeno_2": 0,
+     "almeno_3": 0
+    },
+    "0.8": {
+     "prove": 18,
+     "almeno_1": 0,
+     "almeno_2": 0,
+     "almeno_3": 0
+    }
+   },
+   "giàrdino": {
+    "0.5": {
+     "prove": 18,
+     "almeno_1": 0,
+     "almeno_2": 0,
+     "almeno_3": 0
+    },
+    "0.7": {
+     "prove": 18,
+     "almeno_1": 0,
+     "almeno_2": 0,
+     "almeno_3": 0
+    },
+    "0.8": {
+     "prove": 18,
+     "almeno_1": 0,
+     "almeno_2": 0,
+     "almeno_3": 0
+    }
+   },
+   "ehi giorgio": {
+    "0.5": {
+     "prove": 18,
+     "almeno_1": 0,
+     "almeno_2": 0,
+     "almeno_3": 0
+    },
+    "0.7": {
+     "prove": 18,
+     "almeno_1": 0,
+     "almeno_2": 0,
+     "almeno_3": 0
+    },
+    "0.8": {
+     "prove": 18,
+     "almeno_1": 0,
+     "almeno_2": 0,
+     "almeno_3": 0
+    }
+   },
+   "hey jarno": {
+    "0.5": {
+     "prove": 18,
+     "almeno_1": 0,
+     "almeno_2": 0,
+     "almeno_3": 0
+    },
+    "0.7": {
+     "prove": 18,
+     "almeno_1": 0,
+     "almeno_2": 0,
+     "almeno_3": 0
+    },
+    "0.8": {
+     "prove": 18,
+     "almeno_1": 0,
+     "almeno_2": 0,
+     "almeno_3": 0
+    }
+   }
+  },
+  "hey_jarvis": {
+   "ehi giacomo vieni qui": {
+    "0.5": {
+     "prove": 18,
+     "almeno_1": 0,
+     "almeno_2": 0,
+     "almeno_3": 0
+    },
+    "0.7": {
+     "prove": 18,
+     "almeno_1": 0,
+     "almeno_2": 0,
+     "almeno_3": 0
+    },
+    "0.8": {
+     "prove": 18,
+     "almeno_1": 0,
+     "almeno_2": 0,
+     "almeno_3": 0
+    }
+   },
+   "harvey ha detto di sì": {
+    "0.5": {
+     "prove": 18,
+     "almeno_1": 0,
+     "almeno_2": 0,
+     "almeno_3": 0
+    },
+    "0.7": {
+     "prove": 18,
+     "almeno_1": 0,
+     "almeno_2": 0,
+     "almeno_3": 0
+    },
+    "0.8": {
+     "prove": 18,
+     "almeno_1": 0,
+     "almeno_2": 0,
+     "almeno_3": 0
+    }
+   },
+   "ehi gervasio": {
+    "0.5": {
+     "prove": 18,
+     "almeno_1": 0,
+     "almeno_2": 0,
+     "almeno_3": 0
+    },
+    "0.7": {
+     "prove": 18,
+     "almeno_1": 0,
+     "almeno_2": 0,
+     "almeno_3": 0
+    },
+    "0.8": {
+     "prove": 18,
+     "almeno_1": 0,
+     "almeno_2": 0,
+     "almeno_3": 0
+    }
+   },
+   "ehi jarno": {
+    "0.5": {
+     "prove": 18,
+     "almeno_1": 2,
+     "almeno_2": 2,
+     "almeno_3": 0
+    },
+    "0.7": {
+     "prove": 18,
+     "almeno_1": 2,
+     "almeno_2": 2,
+     "almeno_3": 0
+    },
+    "0.8": {
+     "prove": 18,
+     "almeno_1": 2,
+     "almeno_2": 2,
+     "almeno_3": 0
+    }
+   },
+   "hey davis come stai": {
+    "0.5": {
+     "prove": 18,
+     "almeno_1": 0,
+     "almeno_2": 0,
+     "almeno_3": 0
+    },
+    "0.7": {
+     "prove": 18,
+     "almeno_1": 0,
+     "almeno_2": 0,
+     "almeno_3": 0
+    },
+    "0.8": {
+     "prove": 18,
+     "almeno_1": 0,
+     "almeno_2": 0,
+     "almeno_3": 0
+    }
+   },
+   "ehi charlie": {
+    "0.5": {
+     "prove": 18,
+     "almeno_1": 6,
+     "almeno_2": 3,
+     "almeno_3": 1
+    },
+    "0.7": {
+     "prove": 18,
+     "almeno_1": 3,
+     "almeno_2": 2,
+     "almeno_3": 0
+    },
+    "0.8": {
+     "prove": 18,
+     "almeno_1": 2,
+     "almeno_2": 0,
+     "almeno_3": 0
+    }
+   },
+   "hey chavez": {
+    "0.5": {
+     "prove": 18,
+     "almeno_1": 8,
+     "almeno_2": 8,
+     "almeno_3": 8
+    },
+    "0.7": {
+     "prove": 18,
+     "almeno_1": 8,
+     "almeno_2": 8,
+     "almeno_3": 8
+    },
+    "0.8": {
+     "prove": 18,
+     "almeno_1": 8,
+     "almeno_2": 8,
+     "almeno_3": 8
+    }
+   },
+   "hey jasmine": {
+    "0.5": {
+     "prove": 18,
+     "almeno_1": 4,
+     "almeno_2": 4,
+     "almeno_3": 2
+    },
+    "0.7": {
+     "prove": 18,
+     "almeno_1": 4,
+     "almeno_2": 4,
+     "almeno_3": 2
+    },
+    "0.8": {
+     "prove": 18,
+     "almeno_1": 4,
+     "almeno_2": 4,
+     "almeno_3": 1
+    }
+   },
+   "hey travis": {
+    "0.5": {
+     "prove": 18,
+     "almeno_1": 0,
+     "almeno_2": 0,
+     "almeno_3": 0
+    },
+    "0.7": {
+     "prove": 18,
+     "almeno_1": 0,
+     "almeno_2": 0,
+     "almeno_3": 0
+    },
+    "0.8": {
+     "prove": 18,
+     "almeno_1": 0,
+     "almeno_2": 0,
+     "almeno_3": 0
+    }
+   },
+   "hey jervis": {
+    "0.5": {
+     "prove": 18,
+     "almeno_1": 0,
+     "almeno_2": 0,
+     "almeno_3": 0
+    },
+    "0.7": {
+     "prove": 18,
+     "almeno_1": 0,
+     "almeno_2": 0,
+     "almeno_3": 0
+    },
+    "0.8": {
+     "prove": 18,
+     "almeno_1": 0,
+     "almeno_2": 0,
+     "almeno_3": 0
+    }
+   },
+   "service charges apply": {
+    "0.5": {
+     "prove": 18,
+     "almeno_1": 0,
+     "almeno_2": 0,
+     "almeno_3": 0
+    },
+    "0.7": {
+     "prove": 18,
+     "almeno_1": 0,
+     "almeno_2": 0,
+     "almeno_3": 0
+    },
+    "0.8": {
+     "prove": 18,
+     "almeno_1": 0,
+     "almeno_2": 0,
+     "almeno_3": 0
+    }
+   },
+   "ehi gianni": {
+    "0.5": {
+     "prove": 18,
+     "almeno_1": 4,
+     "almeno_2": 3,
+     "almeno_3": 2
+    },
+    "0.7": {
+     "prove": 18,
+     "almeno_1": 4,
+     "almeno_2": 2,
+     "almeno_3": 1
+    },
+    "0.8": {
+     "prove": 18,
+     "almeno_1": 4,
+     "almeno_2": 2,
+     "almeno_3": 0
+    }
+   },
+   "a jar is on the table": {
+    "0.5": {
+     "prove": 18,
+     "almeno_1": 0,
+     "almeno_2": 0,
+     "almeno_3": 0
+    },
+    "0.7": {
+     "prove": 18,
+     "almeno_1": 0,
+     "almeno_2": 0,
+     "almeno_3": 0
+    },
+    "0.8": {
+     "prove": 18,
+     "almeno_1": 0,
+     "almeno_2": 0,
+     "almeno_3": 0
+    }
+   },
+   "nervous system": {
+    "0.5": {
+     "prove": 18,
+     "almeno_1": 0,
+     "almeno_2": 0,
+     "almeno_3": 0
+    },
+    "0.7": {
+     "prove": 18,
+     "almeno_1": 0,
+     "almeno_2": 0,
+     "almeno_3": 0
+    },
+    "0.8": {
+     "prove": 18,
+     "almeno_1": 0,
+     "almeno_2": 0,
+     "almeno_3": 0
+    }
+   },
+   "hey jealous": {
+    "0.5": {
+     "prove": 18,
+     "almeno_1": 2,
+     "almeno_2": 0,
+     "almeno_3": 0
+    },
+    "0.7": {
+     "prove": 18,
+     "almeno_1": 1,
+     "almeno_2": 0,
+     "almeno_3": 0
+    },
+    "0.8": {
+     "prove": 18,
+     "almeno_1": 0,
+     "almeno_2": 0,
+     "almeno_3": 0
+    }
+   },
+   "garibaldi era un generale": {
+    "0.5": {
+     "prove": 18,
+     "almeno_1": 0,
+     "almeno_2": 0,
+     "almeno_3": 0
+    },
+    "0.7": {
+     "prove": 18,
+     "almeno_1": 0,
+     "almeno_2": 0,
+     "almeno_3": 0
+    },
+    "0.8": {
+     "prove": 18,
+     "almeno_1": 0,
+     "almeno_2": 0,
+     "almeno_3": 0
+    }
+   },
+   "ehi marvin": {
+    "0.5": {
+     "prove": 18,
+     "almeno_1": 0,
+     "almeno_2": 0,
+     "almeno_3": 0
+    },
+    "0.7": {
+     "prove": 18,
+     "almeno_1": 0,
+     "almeno_2": 0,
+     "almeno_3": 0
+    },
+    "0.8": {
+     "prove": 18,
+     "almeno_1": 0,
+     "almeno_2": 0,
+     "almeno_3": 0
+    }
+   },
+   "hey harvest": {
+    "0.5": {
+     "prove": 18,
+     "almeno_1": 2,
+     "almeno_2": 2,
+     "almeno_3": 0
+    },
+    "0.7": {
+     "prove": 18,
+     "almeno_1": 2,
+     "almeno_2": 2,
+     "almeno_3": 0
+    },
+    "0.8": {
+     "prove": 18,
+     "almeno_1": 2,
+     "almeno_2": 1,
+     "almeno_3": 0
+    }
+   },
+   "ehi marco, ti ho mandato il file": {
+    "0.5": {
+     "prove": 18,
+     "almeno_1": 0,
+     "almeno_2": 0,
+     "almeno_3": 0
+    },
+    "0.7": {
+     "prove": 18,
+     "almeno_1": 0,
+     "almeno_2": 0,
+     "almeno_3": 0
+    },
+    "0.8": {
+     "prove": 18,
+     "almeno_1": 0,
+     "almeno_2": 0,
+     "almeno_3": 0
+    }
+   },
+   "hey giulia ha risposto": {
+    "0.5": {
+     "prove": 18,
+     "almeno_1": 0,
+     "almeno_2": 0,
+     "almeno_3": 0
+    },
+    "0.7": {
+     "prove": 18,
+     "almeno_1": 0,
+     "almeno_2": 0,
+     "almeno_3": 0
+    },
+    "0.8": {
+     "prove": 18,
+     "almeno_1": 0,
+     "almeno_2": 0,
+     "almeno_3": 0
+    }
+   },
+   "ehi, ci sei": {
+    "0.5": {
+     "prove": 18,
+     "almeno_1": 0,
+     "almeno_2": 0,
+     "almeno_3": 0
+    },
+    "0.7": {
+     "prove": 18,
+     "almeno_1": 0,
+     "almeno_2": 0,
+     "almeno_3": 0
+    },
+    "0.8": {
+     "prove": 18,
+     "almeno_1": 0,
+     "almeno_2": 0,
+     "almeno_3": 0
+    }
+   },
+   "ehi gianni è arrivato": {
+    "0.5": {
+     "prove": 18,
+     "almeno_1": 0,
+     "almeno_2": 0,
+     "almeno_3": 0
+    },
+    "0.7": {
+     "prove": 18,
+     "almeno_1": 0,
+     "almeno_2": 0,
+     "almeno_3": 0
+    },
+    "0.8": {
+     "prove": 18,
+     "almeno_1": 0,
+     "almeno_2": 0,
+     "almeno_3": 0
+    }
+   },
+   "hey travis ha scritto in inglese": {
+    "0.5": {
+     "prove": 18,
+     "almeno_1": 0,
+     "almeno_2": 0,
+     "almeno_3": 0
+    },
+    "0.7": {
+     "prove": 18,
+     "almeno_1": 0,
+     "almeno_2": 0,
+     "almeno_3": 0
+    },
+    "0.8": {
+     "prove": 18,
+     "almeno_1": 0,
+     "almeno_2": 0,
+     "almeno_3": 0
+    }
+   },
+   "ehi, già fatto": {
+    "0.5": {
+     "prove": 18,
+     "almeno_1": 0,
+     "almeno_2": 0,
+     "almeno_3": 0
+    },
+    "0.7": {
+     "prove": 18,
+     "almeno_1": 0,
+     "almeno_2": 0,
+     "almeno_3": 0
+    },
+    "0.8": {
+     "prove": 18,
+     "almeno_1": 0,
+     "almeno_2": 0,
+     "almeno_3": 0
+    }
+   },
+   "service ok": {
+    "0.5": {
+     "prove": 18,
+     "almeno_1": 0,
+     "almeno_2": 0,
+     "almeno_3": 0
+    },
+    "0.7": {
+     "prove": 18,
+     "almeno_1": 0,
+     "almeno_2": 0,
+     "almeno_3": 0
+    },
+    "0.8": {
+     "prove": 18,
+     "almeno_1": 0,
+     "almeno_2": 0,
+     "almeno_3": 0
+    }
+   },
+   "giàrdino": {
+    "0.5": {
+     "prove": 18,
+     "almeno_1": 0,
+     "almeno_2": 0,
+     "almeno_3": 0
+    },
+    "0.7": {
+     "prove": 18,
+     "almeno_1": 0,
+     "almeno_2": 0,
+     "almeno_3": 0
+    },
+    "0.8": {
+     "prove": 18,
+     "almeno_1": 0,
+     "almeno_2": 0,
+     "almeno_3": 0
+    }
+   },
+   "ehi giorgio": {
+    "0.5": {
+     "prove": 18,
+     "almeno_1": 1,
+     "almeno_2": 0,
+     "almeno_3": 0
+    },
+    "0.7": {
+     "prove": 18,
+     "almeno_1": 1,
+     "almeno_2": 0,
+     "almeno_3": 0
+    },
+    "0.8": {
+     "prove": 18,
+     "almeno_1": 1,
+     "almeno_2": 0,
+     "almeno_3": 0
+    }
+   },
+   "hey jarno": {
+    "0.5": {
+     "prove": 18,
+     "almeno_1": 4,
+     "almeno_2": 3,
+     "almeno_3": 2
+    },
+    "0.7": {
+     "prove": 18,
+     "almeno_1": 4,
+     "almeno_2": 3,
+     "almeno_3": 2
+    },
+    "0.8": {
+     "prove": 18,
+     "almeno_1": 3,
+     "almeno_2": 2,
+     "almeno_3": 2
+    }
+   }
+  }
+ }
+}

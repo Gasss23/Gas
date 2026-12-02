@@ -1,0 +1,3008 @@
+{
+ "soglie": [
+  0.3,
+  0.4,
+  0.5,
+  0.6,
+  0.7,
+  0.8,
+  0.9
+ ],
+ "blocchi": [
+  1,
+  2,
+  3
+ ],
+ "modelli": {
+  "ehi_jarvis_it": {
+   "0.3|1": {
+    "auto_ora_gas_solo": 0.0,
+    "ore_gas_solo": 2.0,
+    "auto_ora_quasi_omofoni": 376.0,
+    "ore_quasi_omofoni": 1.0,
+    "auto_ora_per_flusso": {
+     "gas_espeak_m1_-6dB": 0.0,
+     "gas_espeak_m1_0dB": 0.0,
+     "gas_piper_paola_-6dB": 0.0,
+     "gas_piper_paola_0dB": 0.0,
+     "gas_piper_riccardo_-6dB": 0.0,
+     "gas_piper_riccardo_0dB": 0.0,
+     "quasi_espeak_m1_-6dB": 342.0,
+     "quasi_espeak_m1_0dB": 258.0,
+     "quasi_piper_paola_-6dB": 414.0,
+     "quasi_piper_paola_0dB": 558.0,
+     "quasi_piper_riccardo_-6dB": 378.0,
+     "quasi_piper_riccardo_0dB": 306.0
+    },
+    "scatti_fuori_chiamata_ora_sopra": 0.0,
+    "prese": {
+     "-6dB|vicino": [
+      28,
+      60
+     ],
+     "-6dB|tutte": [
+      59,
+      180
+     ],
+     "tipo|a_metà": [
+      38,
+      100
+     ],
+     "tutte": [
+      99,
+      360
+     ],
+     "-6dB|-6dB": [
+      24,
+      60
+     ],
+     "tipo|sopra": [
+      19,
+      207
+     ],
+     "-6dB|-12dB": [
+      7,
+      60
+     ],
+     "tipo|pausa": [
+      42,
+      53
+     ],
+     "0dB|vicino": [
+      15,
+      60
+     ],
+     "0dB|tutte": [
+      40,
+      180
+     ],
+     "0dB|-6dB": [
+      15,
+      60
+     ],
+     "0dB|-12dB": [
+      10,
+      60
+     ]
+    }
+   },
+   "0.3|2": {
+    "auto_ora_gas_solo": 0.0,
+    "ore_gas_solo": 2.0,
+    "auto_ora_quasi_omofoni": 128.0,
+    "ore_quasi_omofoni": 1.0,
+    "auto_ora_per_flusso": {
+     "gas_espeak_m1_-6dB": 0.0,
+     "gas_espeak_m1_0dB": 0.0,
+     "gas_piper_paola_-6dB": 0.0,
+     "gas_piper_paola_0dB": 0.0,
+     "gas_piper_riccardo_-6dB": 0.0,
+     "gas_piper_riccardo_0dB": 0.0,
+     "quasi_espeak_m1_-6dB": 84.0,
+     "quasi_espeak_m1_0dB": 54.0,
+     "quasi_piper_paola_-6dB": 144.0,
+     "quasi_piper_paola_0dB": 210.0,
+     "quasi_piper_riccardo_-6dB": 144.0,
+     "quasi_piper_riccardo_0dB": 132.0
+    },
+    "scatti_fuori_chiamata_ora_sopra": 0.0,
+    "prese": {
+     "-6dB|vicino": [
+      23,
+      60
+     ],
+     "-6dB|tutte": [
+      44,
+      180
+     ],
+     "tipo|a_metà": [
+      31,
+      100
+     ],
+     "tutte": [
+      79,
+      360
+     ],
+     "-6dB|-6dB": [
+      17,
+      60
+     ],
+     "tipo|sopra": [
+      12,
+      207
+     ],
+     "-6dB|-12dB": [
+      4,
+      60
+     ],
+     "tipo|pausa": [
+      36,
+      53
+     ],
+     "0dB|vicino": [
+      14,
+      60
+     ],
+     "0dB|tutte": [
+      35,
+      180
+     ],
+     "0dB|-6dB": [
+      12,
+      60
+     ],
+     "0dB|-12dB": [
+      9,
+      60
+     ]
+    }
+   },
+   "0.3|3": {
+    "auto_ora_gas_solo": 0.0,
+    "ore_gas_solo": 2.0,
+    "auto_ora_quasi_omofoni": 54.0,
+    "ore_quasi_omofoni": 1.0,
+    "auto_ora_per_flusso": {
+     "gas_espeak_m1_-6dB": 0.0,
+     "gas_espeak_m1_0dB": 0.0,
+     "gas_piper_paola_-6dB": 0.0,
+     "gas_piper_paola_0dB": 0.0,
+     "gas_piper_riccardo_-6dB": 0.0,
+     "gas_piper_riccardo_0dB": 0.0,
+     "quasi_espeak_m1_-6dB": 24.0,
+     "quasi_espeak_m1_0dB": 18.0,
+     "quasi_piper_paola_-6dB": 66.0,
+     "quasi_piper_paola_0dB": 102.0,
+     "quasi_piper_riccardo_-6dB": 54.0,
+     "quasi_piper_riccardo_0dB": 60.0
+    },
+    "scatti_fuori_chiamata_ora_sopra": 0.0,
+    "prese": {
+     "-6dB|vicino": [
+      18,
+      60
+     ],
+     "-6dB|tutte": [
+      35,
+      180
+     ],
+     "tipo|a_metà": [
+      24,
+      100
+     ],
+     "tutte": [
+      62,
+      360
+     ],
+     "-6dB|-6dB": [
+      15,
+      60
+     ],
+     "tipo|sopra": [
+      9,
+      207
+     ],
+     "-6dB|-12dB": [
+      2,
+      60
+     ],
+     "tipo|pausa": [
+      29,
+      53
+     ],
+     "0dB|vicino": [
+      13,
+      60
+     ],
+     "0dB|tutte": [
+      27,
+      180
+     ],
+     "0dB|-6dB": [
+      7,
+      60
+     ],
+     "0dB|-12dB": [
+      7,
+      60
+     ]
+    }
+   },
+   "0.4|1": {
+    "auto_ora_gas_solo": 0.0,
+    "ore_gas_solo": 2.0,
+    "auto_ora_quasi_omofoni": 350.0,
+    "ore_quasi_omofoni": 1.0,
+    "auto_ora_per_flusso": {
+     "gas_espeak_m1_-6dB": 0.0,
+     "gas_espeak_m1_0dB": 0.0,
+     "gas_piper_paola_-6dB": 0.0,
+     "gas_piper_paola_0dB": 0.0,
+     "gas_piper_riccardo_-6dB": 0.0,
+     "gas_piper_riccardo_0dB": 0.0,
+     "quasi_espeak_m1_-6dB": 306.0,
+     "quasi_espeak_m1_0dB": 234.0,
+     "quasi_piper_paola_-6dB": 402.0,
+     "quasi_piper_paola_0dB": 498.0,
+     "quasi_piper_riccardo_-6dB": 360.0,
+     "quasi_piper_riccardo_0dB": 300.0
+    },
+    "scatti_fuori_chiamata_ora_sopra": 0.0,
+    "prese": {
+     "-6dB|vicino": [
+      28,
+      60
+     ],
+     "-6dB|tutte": [
+      59,
+      180
+     ],
+     "tipo|a_metà": [
+      38,
+      100
+     ],
+     "tutte": [
+      99,
+      360
+     ],
+     "-6dB|-6dB": [
+      24,
+      60
+     ],
+     "tipo|sopra": [
+      19,
+      207
+     ],
+     "-6dB|-12dB": [
+      7,
+      60
+     ],
+     "tipo|pausa": [
+      42,
+      53
+     ],
+     "0dB|vicino": [
+      15,
+      60
+     ],
+     "0dB|tutte": [
+      40,
+      180
+     ],
+     "0dB|-6dB": [
+      15,
+      60
+     ],
+     "0dB|-12dB": [
+      10,
+      60
+     ]
+    }
+   },
+   "0.4|2": {
+    "auto_ora_gas_solo": 0.0,
+    "ore_gas_solo": 2.0,
+    "auto_ora_quasi_omofoni": 117.0,
+    "ore_quasi_omofoni": 1.0,
+    "auto_ora_per_flusso": {
+     "gas_espeak_m1_-6dB": 0.0,
+     "gas_espeak_m1_0dB": 0.0,
+     "gas_piper_paola_-6dB": 0.0,
+     "gas_piper_paola_0dB": 0.0,
+     "gas_piper_riccardo_-6dB": 0.0,
+     "gas_piper_riccardo_0dB": 0.0,
+     "quasi_espeak_m1_-6dB": 66.0,
+     "quasi_espeak_m1_0dB": 42.0,
+     "quasi_piper_paola_-6dB": 138.0,
+     "quasi_piper_paola_0dB": 192.0,
+     "quasi_piper_riccardo_-6dB": 138.0,
+     "quasi_piper_riccardo_0dB": 126.0
+    },
+    "scatti_fuori_chiamata_ora_sopra": 0.0,
+    "prese": {
+     "-6dB|vicino": [
+      23,
+      60
+     ],
+     "-6dB|tutte": [
+      44,
+      180
+     ],
+     "tipo|a_metà": [
+      31,
+      100
+     ],
+     "tutte": [
+      79,
+      360
+     ],
+     "-6dB|-6dB": [
+      17,
+      60
+     ],
+     "tipo|sopra": [
+      12,
+      207
+     ],
+     "-6dB|-12dB": [
+      4,
+      60
+     ],
+     "tipo|pausa": [
+      36,
+      53
+     ],
+     "0dB|vicino": [
+      14,
+      60
+     ],
+     "0dB|tutte": [
+      35,
+      180
+     ],
+     "0dB|-6dB": [
+      12,
+      60
+     ],
+     "0dB|-12dB": [
+      9,
+      60
+     ]
+    }
+   },
+   "0.4|3": {
+    "auto_ora_gas_solo": 0.0,
+    "ore_gas_solo": 2.0,
+    "auto_ora_quasi_omofoni": 49.0,
+    "ore_quasi_omofoni": 1.0,
+    "auto_ora_per_flusso": {
+     "gas_espeak_m1_-6dB": 0.0,
+     "gas_espeak_m1_0dB": 0.0,
+     "gas_piper_paola_-6dB": 0.0,
+     "gas_piper_paola_0dB": 0.0,
+     "gas_piper_riccardo_-6dB": 0.0,
+     "gas_piper_riccardo_0dB": 0.0,
+     "quasi_espeak_m1_-6dB": 18.0,
+     "quasi_espeak_m1_0dB": 12.0,
+     "quasi_piper_paola_-6dB": 66.0,
+     "quasi_piper_paola_0dB": 84.0,
+     "quasi_piper_riccardo_-6dB": 54.0,
+     "quasi_piper_riccardo_0dB": 60.0
+    },
+    "scatti_fuori_chiamata_ora_sopra": 0.0,
+    "prese": {
+     "-6dB|vicino": [
+      17,
+      60
+     ],
+     "-6dB|tutte": [
+      34,
+      180
+     ],
+     "tipo|a_metà": [
+      24,
+      100
+     ],
+     "tutte": [
+      61,
+      360
+     ],
+     "-6dB|-6dB": [
+      15,
+      60
+     ],
+     "tipo|sopra": [
+      9,
+      207
+     ],
+     "-6dB|-12dB": [
+      2,
+      60
+     ],
+     "tipo|pausa": [
+      28,
+      53
+     ],
+     "0dB|vicino": [
+      13,
+      60
+     ],
+     "0dB|tutte": [
+      27,
+      180
+     ],
+     "0dB|-6dB": [
+      7,
+      60
+     ],
+     "0dB|-12dB": [
+      7,
+      60
+     ]
+    }
+   },
+   "0.5|1": {
+    "auto_ora_gas_solo": 0.0,
+    "ore_gas_solo": 2.0,
+    "auto_ora_quasi_omofoni": 322.0,
+    "ore_quasi_omofoni": 1.0,
+    "auto_ora_per_flusso": {
+     "gas_espeak_m1_-6dB": 0.0,
+     "gas_espeak_m1_0dB": 0.0,
+     "gas_piper_paola_-6dB": 0.0,
+     "gas_piper_paola_0dB": 0.0,
+     "gas_piper_riccardo_-6dB": 0.0,
+     "gas_piper_riccardo_0dB": 0.0,
+     "quasi_espeak_m1_-6dB": 288.0,
+     "quasi_espeak_m1_0dB": 204.0,
+     "quasi_piper_paola_-6dB": 372.0,
+     "quasi_piper_paola_0dB": 468.0,
+     "quasi_piper_riccardo_-6dB": 324.0,
+     "quasi_piper_riccardo_0dB": 276.0
+    },
+    "scatti_fuori_chiamata_ora_sopra": 0.0,
+    "prese": {
+     "-6dB|vicino": [
+      28,
+      60
+     ],
+     "-6dB|tutte": [
+      58,
+      180
+     ],
+     "tipo|a_metà": [
+      38,
+      100
+     ],
+     "tutte": [
+      98,
+      360
+     ],
+     "-6dB|-6dB": [
+      23,
+      60
+     ],
+     "tipo|sopra": [
+      19,
+      207
+     ],
+     "-6dB|-12dB": [
+      7,
+      60
+     ],
+     "tipo|pausa": [
+      41,
+      53
+     ],
+     "0dB|vicino": [
+      15,
+      60
+     ],
+     "0dB|tutte": [
+      40,
+      180
+     ],
+     "0dB|-6dB": [
+      15,
+      60
+     ],
+     "0dB|-12dB": [
+      10,
+      60
+     ]
+    }
+   },
+   "0.5|2": {
+    "auto_ora_gas_solo": 0.0,
+    "ore_gas_solo": 2.0,
+    "auto_ora_quasi_omofoni": 105.0,
+    "ore_quasi_omofoni": 1.0,
+    "auto_ora_per_flusso": {
+     "gas_espeak_m1_-6dB": 0.0,
+     "gas_espeak_m1_0dB": 0.0,
+     "gas_piper_paola_-6dB": 0.0,
+     "gas_piper_paola_0dB": 0.0,
+     "gas_piper_riccardo_-6dB": 0.0,
+     "gas_piper_riccardo_0dB": 0.0,
+     "quasi_espeak_m1_-6dB": 54.0,
+     "quasi_espeak_m1_0dB": 42.0,
+     "quasi_piper_paola_-6dB": 126.0,
+     "quasi_piper_paola_0dB": 180.0,
+     "quasi_piper_riccardo_-6dB": 120.0,
+     "quasi_piper_riccardo_0dB": 108.0
+    },
+    "scatti_fuori_chiamata_ora_sopra": 0.0,
+    "prese": {
+     "-6dB|vicino": [
+      22,
+      60
+     ],
+     "-6dB|tutte": [
+      43,
+      180
+     ],
+     "tipo|a_metà": [
+      30,
+      100
+     ],
+     "tutte": [
+      75,
+      360
+     ],
+     "-6dB|-6dB": [
+      17,
+      60
+     ],
+     "tipo|sopra": [
+      11,
+      207
+     ],
+     "-6dB|-12dB": [
+      4,
+      60
+     ],
+     "tipo|pausa": [
+      34,
+      53
+     ],
+     "0dB|vicino": [
+      13,
+      60
+     ],
+     "0dB|tutte": [
+      32,
+      180
+     ],
+     "0dB|-6dB": [
+      11,
+      60
+     ],
+     "0dB|-12dB": [
+      8,
+      60
+     ]
+    }
+   },
+   "0.5|3": {
+    "auto_ora_gas_solo": 0.0,
+    "ore_gas_solo": 2.0,
+    "auto_ora_quasi_omofoni": 44.0,
+    "ore_quasi_omofoni": 1.0,
+    "auto_ora_per_flusso": {
+     "gas_espeak_m1_-6dB": 0.0,
+     "gas_espeak_m1_0dB": 0.0,
+     "gas_piper_paola_-6dB": 0.0,
+     "gas_piper_paola_0dB": 0.0,
+     "gas_piper_riccardo_-6dB": 0.0,
+     "gas_piper_riccardo_0dB": 0.0,
+     "quasi_espeak_m1_-6dB": 18.0,
+     "quasi_espeak_m1_0dB": 12.0,
+     "quasi_piper_paola_-6dB": 60.0,
+     "quasi_piper_paola_0dB": 66.0,
+     "quasi_piper_riccardo_-6dB": 48.0,
+     "quasi_piper_riccardo_0dB": 60.0
+    },
+    "scatti_fuori_chiamata_ora_sopra": 0.0,
+    "prese": {
+     "-6dB|vicino": [
+      17,
+      60
+     ],
+     "-6dB|tutte": [
+      33,
+      180
+     ],
+     "tipo|a_metà": [
+      23,
+      100
+     ],
+     "tutte": [
+      59,
+      360
+     ],
+     "-6dB|-6dB": [
+      14,
+      60
+     ],
+     "tipo|sopra": [
+      9,
+      207
+     ],
+     "-6dB|-12dB": [
+      2,
+      60
+     ],
+     "tipo|pausa": [
+      27,
+      53
+     ],
+     "0dB|vicino": [
+      12,
+      60
+     ],
+     "0dB|tutte": [
+      26,
+      180
+     ],
+     "0dB|-6dB": [
+      7,
+      60
+     ],
+     "0dB|-12dB": [
+      7,
+      60
+     ]
+    }
+   },
+   "0.6|1": {
+    "auto_ora_gas_solo": 0.0,
+    "ore_gas_solo": 2.0,
+    "auto_ora_quasi_omofoni": 304.0,
+    "ore_quasi_omofoni": 1.0,
+    "auto_ora_per_flusso": {
+     "gas_espeak_m1_-6dB": 0.0,
+     "gas_espeak_m1_0dB": 0.0,
+     "gas_piper_paola_-6dB": 0.0,
+     "gas_piper_paola_0dB": 0.0,
+     "gas_piper_riccardo_-6dB": 0.0,
+     "gas_piper_riccardo_0dB": 0.0,
+     "quasi_espeak_m1_-6dB": 282.0,
+     "quasi_espeak_m1_0dB": 186.0,
+     "quasi_piper_paola_-6dB": 336.0,
+     "quasi_piper_paola_0dB": 432.0,
+     "quasi_piper_riccardo_-6dB": 318.0,
+     "quasi_piper_riccardo_0dB": 270.0
+    },
+    "scatti_fuori_chiamata_ora_sopra": 0.0,
+    "prese": {
+     "-6dB|vicino": [
+      28,
+      60
+     ],
+     "-6dB|tutte": [
+      58,
+      180
+     ],
+     "tipo|a_metà": [
+      38,
+      100
+     ],
+     "tutte": [
+      97,
+      360
+     ],
+     "-6dB|-6dB": [
+      23,
+      60
+     ],
+     "tipo|sopra": [
+      18,
+      207
+     ],
+     "-6dB|-12dB": [
+      7,
+      60
+     ],
+     "tipo|pausa": [
+      41,
+      53
+     ],
+     "0dB|vicino": [
+      15,
+      60
+     ],
+     "0dB|tutte": [
+      39,
+      180
+     ],
+     "0dB|-6dB": [
+      14,
+      60
+     ],
+     "0dB|-12dB": [
+      10,
+      60
+     ]
+    }
+   },
+   "0.6|2": {
+    "auto_ora_gas_solo": 0.0,
+    "ore_gas_solo": 2.0,
+    "auto_ora_quasi_omofoni": 100.0,
+    "ore_quasi_omofoni": 1.0,
+    "auto_ora_per_flusso": {
+     "gas_espeak_m1_-6dB": 0.0,
+     "gas_espeak_m1_0dB": 0.0,
+     "gas_piper_paola_-6dB": 0.0,
+     "gas_piper_paola_0dB": 0.0,
+     "gas_piper_riccardo_-6dB": 0.0,
+     "gas_piper_riccardo_0dB": 0.0,
+     "quasi_espeak_m1_-6dB": 54.0,
+     "quasi_espeak_m1_0dB": 36.0,
+     "quasi_piper_paola_-6dB": 126.0,
+     "quasi_piper_paola_0dB": 162.0,
+     "quasi_piper_riccardo_-6dB": 120.0,
+     "quasi_piper_riccardo_0dB": 102.0
+    },
+    "scatti_fuori_chiamata_ora_sopra": 0.0,
+    "prese": {
+     "-6dB|vicino": [
+      22,
+      60
+     ],
+     "-6dB|tutte": [
+      43,
+      180
+     ],
+     "tipo|a_metà": [
+      30,
+      100
+     ],
+     "tutte": [
+      75,
+      360
+     ],
+     "-6dB|-6dB": [
+      17,
+      60
+     ],
+     "tipo|sopra": [
+      11,
+      207
+     ],
+     "-6dB|-12dB": [
+      4,
+      60
+     ],
+     "tipo|pausa": [
+      34,
+      53
+     ],
+     "0dB|vicino": [
+      13,
+      60
+     ],
+     "0dB|tutte": [
+      32,
+      180
+     ],
+     "0dB|-6dB": [
+      11,
+      60
+     ],
+     "0dB|-12dB": [
+      8,
+      60
+     ]
+    }
+   },
+   "0.6|3": {
+    "auto_ora_gas_solo": 0.0,
+    "ore_gas_solo": 2.0,
+    "auto_ora_quasi_omofoni": 41.0,
+    "ore_quasi_omofoni": 1.0,
+    "auto_ora_per_flusso": {
+     "gas_espeak_m1_-6dB": 0.0,
+     "gas_espeak_m1_0dB": 0.0,
+     "gas_piper_paola_-6dB": 0.0,
+     "gas_piper_paola_0dB": 0.0,
+     "gas_piper_riccardo_-6dB": 0.0,
+     "gas_piper_riccardo_0dB": 0.0,
+     "quasi_espeak_m1_-6dB": 18.0,
+     "quasi_espeak_m1_0dB": 6.0,
+     "quasi_piper_paola_-6dB": 54.0,
+     "quasi_piper_paola_0dB": 60.0,
+     "quasi_piper_riccardo_-6dB": 48.0,
+     "quasi_piper_riccardo_0dB": 60.0
+    },
+    "scatti_fuori_chiamata_ora_sopra": 0.0,
+    "prese": {
+     "-6dB|vicino": [
+      17,
+      60
+     ],
+     "-6dB|tutte": [
+      33,
+      180
+     ],
+     "tipo|a_metà": [
+      23,
+      100
+     ],
+     "tutte": [
+      59,
+      360
+     ],
+     "-6dB|-6dB": [
+      14,
+      60
+     ],
+     "tipo|sopra": [
+      9,
+      207
+     ],
+     "-6dB|-12dB": [
+      2,
+      60
+     ],
+     "tipo|pausa": [
+      27,
+      53
+     ],
+     "0dB|vicino": [
+      12,
+      60
+     ],
+     "0dB|tutte": [
+      26,
+      180
+     ],
+     "0dB|-6dB": [
+      7,
+      60
+     ],
+     "0dB|-12dB": [
+      7,
+      60
+     ]
+    }
+   },
+   "0.7|1": {
+    "auto_ora_gas_solo": 0.0,
+    "ore_gas_solo": 2.0,
+    "auto_ora_quasi_omofoni": 281.0,
+    "ore_quasi_omofoni": 1.0,
+    "auto_ora_per_flusso": {
+     "gas_espeak_m1_-6dB": 0.0,
+     "gas_espeak_m1_0dB": 0.0,
+     "gas_piper_paola_-6dB": 0.0,
+     "gas_piper_paola_0dB": 0.0,
+     "gas_piper_riccardo_-6dB": 0.0,
+     "gas_piper_riccardo_0dB": 0.0,
+     "quasi_espeak_m1_-6dB": 246.0,
+     "quasi_espeak_m1_0dB": 168.0,
+     "quasi_piper_paola_-6dB": 300.0,
+     "quasi_piper_paola_0dB": 402.0,
+     "quasi_piper_riccardo_-6dB": 312.0,
+     "quasi_piper_riccardo_0dB": 258.0
+    },
+    "scatti_fuori_chiamata_ora_sopra": 0.0,
+    "prese": {
+     "-6dB|vicino": [
+      28,
+      60
+     ],
+     "-6dB|tutte": [
+      56,
+      180
+     ],
+     "tipo|a_metà": [
+      36,
+      100
+     ],
+     "tutte": [
+      93,
+      360
+     ],
+     "-6dB|-6dB": [
+      22,
+      60
+     ],
+     "tipo|sopra": [
+      17,
+      207
+     ],
+     "-6dB|-12dB": [
+      6,
+      60
+     ],
+     "tipo|pausa": [
+      40,
+      53
+     ],
+     "0dB|vicino": [
+      15,
+      60
+     ],
+     "0dB|tutte": [
+      37,
+      180
+     ],
+     "0dB|-6dB": [
+      12,
+      60
+     ],
+     "0dB|-12dB": [
+      10,
+      60
+     ]
+    }
+   },
+   "0.7|2": {
+    "auto_ora_gas_solo": 0.0,
+    "ore_gas_solo": 2.0,
+    "auto_ora_quasi_omofoni": 91.0,
+    "ore_quasi_omofoni": 1.0,
+    "auto_ora_per_flusso": {
+     "gas_espeak_m1_-6dB": 0.0,
+     "gas_espeak_m1_0dB": 0.0,
+     "gas_piper_paola_-6dB": 0.0,
+     "gas_piper_paola_0dB": 0.0,
+     "gas_piper_riccardo_-6dB": 0.0,
+     "gas_piper_riccardo_0dB": 0.0,
+     "quasi_espeak_m1_-6dB": 54.0,
+     "quasi_espeak_m1_0dB": 36.0,
+     "quasi_piper_paola_-6dB": 96.0,
+     "quasi_piper_paola_0dB": 150.0,
+     "quasi_piper_riccardo_-6dB": 114.0,
+     "quasi_piper_riccardo_0dB": 96.0
+    },
+    "scatti_fuori_chiamata_ora_sopra": 0.0,
+    "prese": {
+     "-6dB|vicino": [
+      20,
+      60
+     ],
+     "-6dB|tutte": [
+      41,
+      180
+     ],
+     "tipo|a_metà": [
+      30,
+      100
+     ],
+     "tutte": [
+      73,
+      360
+     ],
+     "-6dB|-6dB": [
+      17,
+      60
+     ],
+     "tipo|sopra": [
+      10,
+      207
+     ],
+     "-6dB|-12dB": [
+      4,
+      60
+     ],
+     "tipo|pausa": [
+      33,
+      53
+     ],
+     "0dB|vicino": [
+      13,
+      60
+     ],
+     "0dB|tutte": [
+      32,
+      180
+     ],
+     "0dB|-6dB": [
+      11,
+      60
+     ],
+     "0dB|-12dB": [
+      8,
+      60
+     ]
+    }
+   },
+   "0.7|3": {
+    "auto_ora_gas_solo": 0.0,
+    "ore_gas_solo": 2.0,
+    "auto_ora_quasi_omofoni": 37.0,
+    "ore_quasi_omofoni": 1.0,
+    "auto_ora_per_flusso": {
+     "gas_espeak_m1_-6dB": 0.0,
+     "gas_espeak_m1_0dB": 0.0,
+     "gas_piper_paola_-6dB": 0.0,
+     "gas_piper_paola_0dB": 0.0,
+     "gas_piper_riccardo_-6dB": 0.0,
+     "gas_piper_riccardo_0dB": 0.0,
+     "quasi_espeak_m1_-6dB": 12.0,
+     "quasi_espeak_m1_0dB": 6.0,
+     "quasi_piper_paola_-6dB": 48.0,
+     "quasi_piper_paola_0dB": 54.0,
+     "quasi_piper_riccardo_-6dB": 48.0,
+     "quasi_piper_riccardo_0dB": 54.0
+    },
+    "scatti_fuori_chiamata_ora_sopra": 0.0,
+    "prese": {
+     "-6dB|vicino": [
+      17,
+      60
+     ],
+     "-6dB|tutte": [
+      33,
+      180
+     ],
+     "tipo|a_metà": [
+      22,
+      100
+     ],
+     "tutte": [
+      58,
+      360
+     ],
+     "-6dB|-6dB": [
+      14,
+      60
+     ],
+     "tipo|sopra": [
+      9,
+      207
+     ],
+     "-6dB|-12dB": [
+      2,
+      60
+     ],
+     "tipo|pausa": [
+      27,
+      53
+     ],
+     "0dB|vicino": [
+      11,
+      60
+     ],
+     "0dB|tutte": [
+      25,
+      180
+     ],
+     "0dB|-6dB": [
+      7,
+      60
+     ],
+     "0dB|-12dB": [
+      7,
+      60
+     ]
+    }
+   },
+   "0.8|1": {
+    "auto_ora_gas_solo": 0.0,
+    "ore_gas_solo": 2.0,
+    "auto_ora_quasi_omofoni": 263.0,
+    "ore_quasi_omofoni": 1.0,
+    "auto_ora_per_flusso": {
+     "gas_espeak_m1_-6dB": 0.0,
+     "gas_espeak_m1_0dB": 0.0,
+     "gas_piper_paola_-6dB": 0.0,
+     "gas_piper_paola_0dB": 0.0,
+     "gas_piper_riccardo_-6dB": 0.0,
+     "gas_piper_riccardo_0dB": 0.0,
+     "quasi_espeak_m1_-6dB": 228.0,
+     "quasi_espeak_m1_0dB": 156.0,
+     "quasi_piper_paola_-6dB": 282.0,
+     "quasi_piper_paola_0dB": 378.0,
+     "quasi_piper_riccardo_-6dB": 294.0,
+     "quasi_piper_riccardo_0dB": 240.0
+    },
+    "scatti_fuori_chiamata_ora_sopra": 0.0,
+    "prese": {
+     "-6dB|vicino": [
+      26,
+      60
+     ],
+     "-6dB|tutte": [
+      53,
+      180
+     ],
+     "tipo|a_metà": [
+      35,
+      100
+     ],
+     "tutte": [
+      89,
+      360
+     ],
+     "-6dB|-6dB": [
+      21,
+      60
+     ],
+     "tipo|sopra": [
+      14,
+      207
+     ],
+     "-6dB|-12dB": [
+      6,
+      60
+     ],
+     "tipo|pausa": [
+      40,
+      53
+     ],
+     "0dB|vicino": [
+      15,
+      60
+     ],
+     "0dB|tutte": [
+      36,
+      180
+     ],
+     "0dB|-6dB": [
+      12,
+      60
+     ],
+     "0dB|-12dB": [
+      9,
+      60
+     ]
+    }
+   },
+   "0.8|2": {
+    "auto_ora_gas_solo": 0.0,
+    "ore_gas_solo": 2.0,
+    "auto_ora_quasi_omofoni": 86.0,
+    "ore_quasi_omofoni": 1.0,
+    "auto_ora_per_flusso": {
+     "gas_espeak_m1_-6dB": 0.0,
+     "gas_espeak_m1_0dB": 0.0,
+     "gas_piper_paola_-6dB": 0.0,
+     "gas_piper_paola_0dB": 0.0,
+     "gas_piper_riccardo_-6dB": 0.0,
+     "gas_piper_riccardo_0dB": 0.0,
+     "quasi_espeak_m1_-6dB": 54.0,
+     "quasi_espeak_m1_0dB": 36.0,
+     "quasi_piper_paola_-6dB": 84.0,
+     "quasi_piper_paola_0dB": 144.0,
+     "quasi_piper_riccardo_-6dB": 108.0,
+     "quasi_piper_riccardo_0dB": 90.0
+    },
+    "scatti_fuori_chiamata_ora_sopra": 0.0,
+    "prese": {
+     "-6dB|vicino": [
+      20,
+      60
+     ],
+     "-6dB|tutte": [
+      41,
+      180
+     ],
+     "tipo|a_metà": [
+      30,
+      100
+     ],
+     "tutte": [
+      73,
+      360
+     ],
+     "-6dB|-6dB": [
+      17,
+      60
+     ],
+     "tipo|sopra": [
+      10,
+      207
+     ],
+     "-6dB|-12dB": [
+      4,
+      60
+     ],
+     "tipo|pausa": [
+      33,
+      53
+     ],
+     "0dB|vicino": [
+      13,
+      60
+     ],
+     "0dB|tutte": [
+      32,
+      180
+     ],
+     "0dB|-6dB": [
+      11,
+      60
+     ],
+     "0dB|-12dB": [
+      8,
+      60
+     ]
+    }
+   },
+   "0.8|3": {
+    "auto_ora_gas_solo": 0.0,
+    "ore_gas_solo": 2.0,
+    "auto_ora_quasi_omofoni": 34.0,
+    "ore_quasi_omofoni": 1.0,
+    "auto_ora_per_flusso": {
+     "gas_espeak_m1_-6dB": 0.0,
+     "gas_espeak_m1_0dB": 0.0,
+     "gas_piper_paola_-6dB": 0.0,
+     "gas_piper_paola_0dB": 0.0,
+     "gas_piper_riccardo_-6dB": 0.0,
+     "gas_piper_riccardo_0dB": 0.0,
+     "quasi_espeak_m1_-6dB": 6.0,
+     "quasi_espeak_m1_0dB": 6.0,
+     "quasi_piper_paola_-6dB": 42.0,
+     "quasi_piper_paola_0dB": 54.0,
+     "quasi_piper_riccardo_-6dB": 48.0,
+     "quasi_piper_riccardo_0dB": 48.0
+    },
+    "scatti_fuori_chiamata_ora_sopra": 0.0,
+    "prese": {
+     "-6dB|vicino": [
+      17,
+      60
+     ],
+     "-6dB|tutte": [
+      33,
+      180
+     ],
+     "tipo|a_metà": [
+      22,
+      100
+     ],
+     "tutte": [
+      57,
+      360
+     ],
+     "-6dB|-6dB": [
+      14,
+      60
+     ],
+     "tipo|sopra": [
+      8,
+      207
+     ],
+     "-6dB|-12dB": [
+      2,
+      60
+     ],
+     "tipo|pausa": [
+      27,
+      53
+     ],
+     "0dB|vicino": [
+      10,
+      60
+     ],
+     "0dB|tutte": [
+      24,
+      180
+     ],
+     "0dB|-6dB": [
+      7,
+      60
+     ],
+     "0dB|-12dB": [
+      7,
+      60
+     ]
+    }
+   },
+   "0.9|1": {
+    "auto_ora_gas_solo": 0.0,
+    "ore_gas_solo": 2.0,
+    "auto_ora_quasi_omofoni": 240.0,
+    "ore_quasi_omofoni": 1.0,
+    "auto_ora_per_flusso": {
+     "gas_espeak_m1_-6dB": 0.0,
+     "gas_espeak_m1_0dB": 0.0,
+     "gas_piper_paola_-6dB": 0.0,
+     "gas_piper_paola_0dB": 0.0,
+     "gas_piper_riccardo_-6dB": 0.0,
+     "gas_piper_riccardo_0dB": 0.0,
+     "quasi_espeak_m1_-6dB": 204.0,
+     "quasi_espeak_m1_0dB": 144.0,
+     "quasi_piper_paola_-6dB": 258.0,
+     "quasi_piper_paola_0dB": 360.0,
+     "quasi_piper_riccardo_-6dB": 246.0,
+     "quasi_piper_riccardo_0dB": 228.0
+    },
+    "scatti_fuori_chiamata_ora_sopra": 0.0,
+    "prese": {
+     "-6dB|vicino": [
+      26,
+      60
+     ],
+     "-6dB|tutte": [
+      51,
+      180
+     ],
+     "tipo|a_metà": [
+      34,
+      100
+     ],
+     "tutte": [
+      87,
+      360
+     ],
+     "-6dB|-6dB": [
+      20,
+      60
+     ],
+     "tipo|sopra": [
+      14,
+      207
+     ],
+     "-6dB|-12dB": [
+      5,
+      60
+     ],
+     "tipo|pausa": [
+      39,
+      53
+     ],
+     "0dB|vicino": [
+      15,
+      60
+     ],
+     "0dB|tutte": [
+      36,
+      180
+     ],
+     "0dB|-6dB": [
+      12,
+      60
+     ],
+     "0dB|-12dB": [
+      9,
+      60
+     ]
+    }
+   },
+   "0.9|2": {
+    "auto_ora_gas_solo": 0.0,
+    "ore_gas_solo": 2.0,
+    "auto_ora_quasi_omofoni": 77.0,
+    "ore_quasi_omofoni": 1.0,
+    "auto_ora_per_flusso": {
+     "gas_espeak_m1_-6dB": 0.0,
+     "gas_espeak_m1_0dB": 0.0,
+     "gas_piper_paola_-6dB": 0.0,
+     "gas_piper_paola_0dB": 0.0,
+     "gas_piper_riccardo_-6dB": 0.0,
+     "gas_piper_riccardo_0dB": 0.0,
+     "quasi_espeak_m1_-6dB": 48.0,
+     "quasi_espeak_m1_0dB": 30.0,
+     "quasi_piper_paola_-6dB": 66.0,
+     "quasi_piper_paola_0dB": 132.0,
+     "quasi_piper_riccardo_-6dB": 96.0,
+     "quasi_piper_riccardo_0dB": 90.0
+    },
+    "scatti_fuori_chiamata_ora_sopra": 0.0,
+    "prese": {
+     "-6dB|vicino": [
+      20,
+      60
+     ],
+     "-6dB|tutte": [
+      41,
+      180
+     ],
+     "tipo|a_metà": [
+      30,
+      100
+     ],
+     "tutte": [
+      73,
+      360
+     ],
+     "-6dB|-6dB": [
+      17,
+      60
+     ],
+     "tipo|sopra": [
+      10,
+      207
+     ],
+     "-6dB|-12dB": [
+      4,
+      60
+     ],
+     "tipo|pausa": [
+      33,
+      53
+     ],
+     "0dB|vicino": [
+      13,
+      60
+     ],
+     "0dB|tutte": [
+      32,
+      180
+     ],
+     "0dB|-6dB": [
+      11,
+      60
+     ],
+     "0dB|-12dB": [
+      8,
+      60
+     ]
+    }
+   },
+   "0.9|3": {
+    "auto_ora_gas_solo": 0.0,
+    "ore_gas_solo": 2.0,
+    "auto_ora_quasi_omofoni": 32.0,
+    "ore_quasi_omofoni": 1.0,
+    "auto_ora_per_flusso": {
+     "gas_espeak_m1_-6dB": 0.0,
+     "gas_espeak_m1_0dB": 0.0,
+     "gas_piper_paola_-6dB": 0.0,
+     "gas_piper_paola_0dB": 0.0,
+     "gas_piper_riccardo_-6dB": 0.0,
+     "gas_piper_riccardo_0dB": 0.0,
+     "quasi_espeak_m1_-6dB": 6.0,
+     "quasi_espeak_m1_0dB": 6.0,
+     "quasi_piper_paola_-6dB": 36.0,
+     "quasi_piper_paola_0dB": 54.0,
+     "quasi_piper_riccardo_-6dB": 42.0,
+     "quasi_piper_riccardo_0dB": 48.0
+    },
+    "scatti_fuori_chiamata_ora_sopra": 0.0,
+    "prese": {
+     "-6dB|vicino": [
+      17,
+      60
+     ],
+     "-6dB|tutte": [
+      33,
+      180
+     ],
+     "tipo|a_metà": [
+      22,
+      100
+     ],
+     "tutte": [
+      56,
+      360
+     ],
+     "-6dB|-6dB": [
+      14,
+      60
+     ],
+     "tipo|sopra": [
+      8,
+      207
+     ],
+     "-6dB|-12dB": [
+      2,
+      60
+     ],
+     "tipo|pausa": [
+      26,
+      53
+     ],
+     "0dB|vicino": [
+      10,
+      60
+     ],
+     "0dB|tutte": [
+      23,
+      180
+     ],
+     "0dB|-6dB": [
+      7,
+      60
+     ],
+     "0dB|-12dB": [
+      6,
+      60
+     ]
+    }
+   }
+  },
+  "hey_jarvis": {
+   "0.3|1": {
+    "auto_ora_gas_solo": 6.0,
+    "ore_gas_solo": 2.0,
+    "auto_ora_quasi_omofoni": 878.0,
+    "ore_quasi_omofoni": 1.0,
+    "auto_ora_per_flusso": {
+     "gas_espeak_m1_-6dB": 0.0,
+     "gas_espeak_m1_0dB": 3.0,
+     "gas_piper_paola_-6dB": 12.0,
+     "gas_piper_paola_0dB": 0.0,
+     "gas_piper_riccardo_-6dB": 15.0,
+     "gas_piper_riccardo_0dB": 6.0,
+     "quasi_espeak_m1_-6dB": 972.0,
+     "quasi_espeak_m1_0dB": 936.0,
+     "quasi_piper_paola_-6dB": 474.0,
+     "quasi_piper_paola_0dB": 390.0,
+     "quasi_piper_riccardo_-6dB": 1284.0,
+     "quasi_piper_riccardo_0dB": 1212.0
+    },
+    "scatti_fuori_chiamata_ora_sopra": 0.0,
+    "prese": {
+     "-6dB|vicino": [
+      11,
+      60
+     ],
+     "-6dB|tutte": [
+      28,
+      180
+     ],
+     "tipo|a_metà": [
+      21,
+      100
+     ],
+     "tutte": [
+      45,
+      360
+     ],
+     "-6dB|-6dB": [
+      16,
+      60
+     ],
+     "tipo|sopra": [
+      11,
+      207
+     ],
+     "-6dB|-12dB": [
+      1,
+      60
+     ],
+     "tipo|pausa": [
+      13,
+      53
+     ],
+     "0dB|vicino": [
+      10,
+      60
+     ],
+     "0dB|tutte": [
+      17,
+      180
+     ],
+     "0dB|-6dB": [
+      6,
+      60
+     ],
+     "0dB|-12dB": [
+      1,
+      60
+     ]
+    }
+   },
+   "0.3|2": {
+    "auto_ora_gas_solo": 2.5,
+    "ore_gas_solo": 2.0,
+    "auto_ora_quasi_omofoni": 289.0,
+    "ore_quasi_omofoni": 1.0,
+    "auto_ora_per_flusso": {
+     "gas_espeak_m1_-6dB": 0.0,
+     "gas_espeak_m1_0dB": 0.0,
+     "gas_piper_paola_-6dB": 6.0,
+     "gas_piper_paola_0dB": 0.0,
+     "gas_piper_riccardo_-6dB": 6.0,
+     "gas_piper_riccardo_0dB": 3.0,
+     "quasi_espeak_m1_-6dB": 330.0,
+     "quasi_espeak_m1_0dB": 348.0,
+     "quasi_piper_paola_-6dB": 120.0,
+     "quasi_piper_paola_0dB": 102.0,
+     "quasi_piper_riccardo_-6dB": 432.0,
+     "quasi_piper_riccardo_0dB": 402.0
+    },
+    "scatti_fuori_chiamata_ora_sopra": 0.0,
+    "prese": {
+     "-6dB|vicino": [
+      5,
+      60
+     ],
+     "-6dB|tutte": [
+      16,
+      180
+     ],
+     "tipo|a_metà": [
+      11,
+      100
+     ],
+     "tutte": [
+      26,
+      360
+     ],
+     "-6dB|-6dB": [
+      11,
+      60
+     ],
+     "tipo|sopra": [
+      10,
+      207
+     ],
+     "-6dB|-12dB": [
+      0,
+      60
+     ],
+     "tipo|pausa": [
+      5,
+      53
+     ],
+     "0dB|vicino": [
+      5,
+      60
+     ],
+     "0dB|tutte": [
+      10,
+      180
+     ],
+     "0dB|-6dB": [
+      4,
+      60
+     ],
+     "0dB|-12dB": [
+      1,
+      60
+     ]
+    }
+   },
+   "0.3|3": {
+    "auto_ora_gas_solo": 1.0,
+    "ore_gas_solo": 2.0,
+    "auto_ora_quasi_omofoni": 123.0,
+    "ore_quasi_omofoni": 1.0,
+    "auto_ora_per_flusso": {
+     "gas_espeak_m1_-6dB": 0.0,
+     "gas_espeak_m1_0dB": 0.0,
+     "gas_piper_paola_-6dB": 3.0,
+     "gas_piper_paola_0dB": 0.0,
+     "gas_piper_riccardo_-6dB": 3.0,
+     "gas_piper_riccardo_0dB": 0.0,
+     "quasi_espeak_m1_-6dB": 120.0,
+     "quasi_espeak_m1_0dB": 174.0,
+     "quasi_piper_paola_-6dB": 48.0,
+     "quasi_piper_paola_0dB": 36.0,
+     "quasi_piper_riccardo_-6dB": 198.0,
+     "quasi_piper_riccardo_0dB": 162.0
+    },
+    "scatti_fuori_chiamata_ora_sopra": 0.0,
+    "prese": {
+     "-6dB|vicino": [
+      2,
+      60
+     ],
+     "-6dB|tutte": [
+      7,
+      180
+     ],
+     "tipo|a_metà": [
+      5,
+      100
+     ],
+     "tutte": [
+      11,
+      360
+     ],
+     "-6dB|-6dB": [
+      5,
+      60
+     ],
+     "tipo|sopra": [
+      5,
+      207
+     ],
+     "-6dB|-12dB": [
+      0,
+      60
+     ],
+     "tipo|pausa": [
+      1,
+      53
+     ],
+     "0dB|vicino": [
+      2,
+      60
+     ],
+     "0dB|tutte": [
+      4,
+      180
+     ],
+     "0dB|-6dB": [
+      1,
+      60
+     ],
+     "0dB|-12dB": [
+      1,
+      60
+     ]
+    }
+   },
+   "0.4|1": {
+    "auto_ora_gas_solo": 3.5,
+    "ore_gas_solo": 2.0,
+    "auto_ora_quasi_omofoni": 582.0,
+    "ore_quasi_omofoni": 1.0,
+    "auto_ora_per_flusso": {
+     "gas_espeak_m1_-6dB": 0.0,
+     "gas_espeak_m1_0dB": 0.0,
+     "gas_piper_paola_-6dB": 9.0,
+     "gas_piper_paola_0dB": 0.0,
+     "gas_piper_riccardo_-6dB": 12.0,
+     "gas_piper_riccardo_0dB": 0.0,
+     "quasi_espeak_m1_-6dB": 684.0,
+     "quasi_espeak_m1_0dB": 696.0,
+     "quasi_piper_paola_-6dB": 234.0,
+     "quasi_piper_paola_0dB": 174.0,
+     "quasi_piper_riccardo_-6dB": 900.0,
+     "quasi_piper_riccardo_0dB": 804.0
+    },
+    "scatti_fuori_chiamata_ora_sopra": 0.0,
+    "prese": {
+     "-6dB|vicino": [
+      8,
+      60
+     ],
+     "-6dB|tutte": [
+      20,
+      180
+     ],
+     "tipo|a_metà": [
+      15,
+      100
+     ],
+     "tutte": [
+      29,
+      360
+     ],
+     "-6dB|-6dB": [
+      12,
+      60
+     ],
+     "tipo|sopra": [
+      7,
+      207
+     ],
+     "-6dB|-12dB": [
+      0,
+      60
+     ],
+     "tipo|pausa": [
+      7,
+      53
+     ],
+     "0dB|vicino": [
+      5,
+      60
+     ],
+     "0dB|tutte": [
+      9,
+      180
+     ],
+     "0dB|-6dB": [
+      4,
+      60
+     ],
+     "0dB|-12dB": [
+      0,
+      60
+     ]
+    }
+   },
+   "0.4|2": {
+    "auto_ora_gas_solo": 1.5,
+    "ore_gas_solo": 2.0,
+    "auto_ora_quasi_omofoni": 178.0,
+    "ore_quasi_omofoni": 1.0,
+    "auto_ora_per_flusso": {
+     "gas_espeak_m1_-6dB": 0.0,
+     "gas_espeak_m1_0dB": 0.0,
+     "gas_piper_paola_-6dB": 3.0,
+     "gas_piper_paola_0dB": 0.0,
+     "gas_piper_riccardo_-6dB": 6.0,
+     "gas_piper_riccardo_0dB": 0.0,
+     "quasi_espeak_m1_-6dB": 222.0,
+     "quasi_espeak_m1_0dB": 240.0,
+     "quasi_piper_paola_-6dB": 48.0,
+     "quasi_piper_paola_0dB": 30.0,
+     "quasi_piper_riccardo_-6dB": 282.0,
+     "quasi_piper_riccardo_0dB": 246.0
+    },
+    "scatti_fuori_chiamata_ora_sopra": 0.0,
+    "prese": {
+     "-6dB|vicino": [
+      3,
+      60
+     ],
+     "-6dB|tutte": [
+      10,
+      180
+     ],
+     "tipo|a_metà": [
+      8,
+      100
+     ],
+     "tutte": [
+      14,
+      360
+     ],
+     "-6dB|-6dB": [
+      7,
+      60
+     ],
+     "tipo|sopra": [
+      3,
+      207
+     ],
+     "-6dB|-12dB": [
+      0,
+      60
+     ],
+     "tipo|pausa": [
+      3,
+      53
+     ],
+     "0dB|vicino": [
+      2,
+      60
+     ],
+     "0dB|tutte": [
+      4,
+      180
+     ],
+     "0dB|-6dB": [
+      2,
+      60
+     ],
+     "0dB|-12dB": [
+      0,
+      60
+     ]
+    }
+   },
+   "0.4|3": {
+    "auto_ora_gas_solo": 1.0,
+    "ore_gas_solo": 2.0,
+    "auto_ora_quasi_omofoni": 86.0,
+    "ore_quasi_omofoni": 1.0,
+    "auto_ora_per_flusso": {
+     "gas_espeak_m1_-6dB": 0.0,
+     "gas_espeak_m1_0dB": 0.0,
+     "gas_piper_paola_-6dB": 3.0,
+     "gas_piper_paola_0dB": 0.0,
+     "gas_piper_riccardo_-6dB": 3.0,
+     "gas_piper_riccardo_0dB": 0.0,
+     "quasi_espeak_m1_-6dB": 84.0,
+     "quasi_espeak_m1_0dB": 132.0,
+     "quasi_piper_paola_-6dB": 18.0,
+     "quasi_piper_paola_0dB": 18.0,
+     "quasi_piper_riccardo_-6dB": 150.0,
+     "quasi_piper_riccardo_0dB": 114.0
+    },
+    "scatti_fuori_chiamata_ora_sopra": 0.0,
+    "prese": {
+     "-6dB|vicino": [
+      0,
+      60
+     ],
+     "-6dB|tutte": [
+      3,
+      180
+     ],
+     "tipo|a_metà": [
+      2,
+      100
+     ],
+     "tutte": [
+      4,
+      360
+     ],
+     "-6dB|-6dB": [
+      3,
+      60
+     ],
+     "tipo|sopra": [
+      1,
+      207
+     ],
+     "-6dB|-12dB": [
+      0,
+      60
+     ],
+     "tipo|pausa": [
+      1,
+      53
+     ],
+     "0dB|vicino": [
+      0,
+      60
+     ],
+     "0dB|tutte": [
+      1,
+      180
+     ],
+     "0dB|-6dB": [
+      1,
+      60
+     ],
+     "0dB|-12dB": [
+      0,
+      60
+     ]
+    }
+   },
+   "0.5|1": {
+    "auto_ora_gas_solo": 2.0,
+    "ore_gas_solo": 2.0,
+    "auto_ora_quasi_omofoni": 353.0,
+    "ore_quasi_omofoni": 1.0,
+    "auto_ora_per_flusso": {
+     "gas_espeak_m1_-6dB": 0.0,
+     "gas_espeak_m1_0dB": 0.0,
+     "gas_piper_paola_-6dB": 3.0,
+     "gas_piper_paola_0dB": 0.0,
+     "gas_piper_riccardo_-6dB": 9.0,
+     "gas_piper_riccardo_0dB": 0.0,
+     "quasi_espeak_m1_-6dB": 480.0,
+     "quasi_espeak_m1_0dB": 546.0,
+     "quasi_piper_paola_-6dB": 72.0,
+     "quasi_piper_paola_0dB": 30.0,
+     "quasi_piper_riccardo_-6dB": 516.0,
+     "quasi_piper_riccardo_0dB": 474.0
+    },
+    "scatti_fuori_chiamata_ora_sopra": 0.0,
+    "prese": {
+     "-6dB|vicino": [
+      4,
+      60
+     ],
+     "-6dB|tutte": [
+      9,
+      180
+     ],
+     "tipo|a_metà": [
+      10,
+      100
+     ],
+     "tutte": [
+      13,
+      360
+     ],
+     "-6dB|-6dB": [
+      5,
+      60
+     ],
+     "tipo|sopra": [
+      1,
+      207
+     ],
+     "-6dB|-12dB": [
+      0,
+      60
+     ],
+     "tipo|pausa": [
+      2,
+      53
+     ],
+     "0dB|vicino": [
+      2,
+      60
+     ],
+     "0dB|tutte": [
+      4,
+      180
+     ],
+     "0dB|-6dB": [
+      2,
+      60
+     ],
+     "0dB|-12dB": [
+      0,
+      60
+     ]
+    }
+   },
+   "0.5|2": {
+    "auto_ora_gas_solo": 0.5,
+    "ore_gas_solo": 2.0,
+    "auto_ora_quasi_omofoni": 133.0,
+    "ore_quasi_omofoni": 1.0,
+    "auto_ora_per_flusso": {
+     "gas_espeak_m1_-6dB": 0.0,
+     "gas_espeak_m1_0dB": 0.0,
+     "gas_piper_paola_-6dB": 0.0,
+     "gas_piper_paola_0dB": 0.0,
+     "gas_piper_riccardo_-6dB": 3.0,
+     "gas_piper_riccardo_0dB": 0.0,
+     "quasi_espeak_m1_-6dB": 186.0,
+     "quasi_espeak_m1_0dB": 216.0,
+     "quasi_piper_paola_-6dB": 18.0,
+     "quasi_piper_paola_0dB": 6.0,
+     "quasi_piper_riccardo_-6dB": 192.0,
+     "quasi_piper_riccardo_0dB": 180.0
+    },
+    "scatti_fuori_chiamata_ora_sopra": 0.0,
+    "prese": {
+     "-6dB|vicino": [
+      1,
+      60
+     ],
+     "-6dB|tutte": [
+      3,
+      180
+     ],
+     "tipo|a_metà": [
+      2,
+      100
+     ],
+     "tutte": [
+      4,
+      360
+     ],
+     "-6dB|-6dB": [
+      2,
+      60
+     ],
+     "tipo|sopra": [
+      1,
+      207
+     ],
+     "-6dB|-12dB": [
+      0,
+      60
+     ],
+     "tipo|pausa": [
+      1,
+      53
+     ],
+     "0dB|vicino": [
+      1,
+      60
+     ],
+     "0dB|tutte": [
+      1,
+      180
+     ],
+     "0dB|-6dB": [
+      0,
+      60
+     ],
+     "0dB|-12dB": [
+      0,
+      60
+     ]
+    }
+   },
+   "0.5|3": {
+    "auto_ora_gas_solo": 0.5,
+    "ore_gas_solo": 2.0,
+    "auto_ora_quasi_omofoni": 63.0,
+    "ore_quasi_omofoni": 1.0,
+    "auto_ora_per_flusso": {
+     "gas_espeak_m1_-6dB": 0.0,
+     "gas_espeak_m1_0dB": 0.0,
+     "gas_piper_paola_-6dB": 0.0,
+     "gas_piper_paola_0dB": 0.0,
+     "gas_piper_riccardo_-6dB": 3.0,
+     "gas_piper_riccardo_0dB": 0.0,
+     "quasi_espeak_m1_-6dB": 72.0,
+     "quasi_espeak_m1_0dB": 120.0,
+     "quasi_piper_paola_-6dB": 6.0,
+     "quasi_piper_paola_0dB": 6.0,
+     "quasi_piper_riccardo_-6dB": 90.0,
+     "quasi_piper_riccardo_0dB": 84.0
+    },
+    "scatti_fuori_chiamata_ora_sopra": 0.0,
+    "prese": {
+     "-6dB|vicino": [
+      0,
+      60
+     ],
+     "-6dB|tutte": [
+      1,
+      180
+     ],
+     "tipo|a_metà": [
+      0,
+      100
+     ],
+     "tutte": [
+      1,
+      360
+     ],
+     "-6dB|-6dB": [
+      1,
+      60
+     ],
+     "tipo|sopra": [
+      1,
+      207
+     ],
+     "-6dB|-12dB": [
+      0,
+      60
+     ],
+     "tipo|pausa": [
+      0,
+      53
+     ],
+     "0dB|vicino": [
+      0,
+      60
+     ],
+     "0dB|tutte": [
+      0,
+      180
+     ],
+     "0dB|-6dB": [
+      0,
+      60
+     ],
+     "0dB|-12dB": [
+      0,
+      60
+     ]
+    }
+   },
+   "0.6|1": {
+    "auto_ora_gas_solo": 1.5,
+    "ore_gas_solo": 2.0,
+    "auto_ora_quasi_omofoni": 313.0,
+    "ore_quasi_omofoni": 1.0,
+    "auto_ora_per_flusso": {
+     "gas_espeak_m1_-6dB": 0.0,
+     "gas_espeak_m1_0dB": 0.0,
+     "gas_piper_paola_-6dB": 0.0,
+     "gas_piper_paola_0dB": 0.0,
+     "gas_piper_riccardo_-6dB": 9.0,
+     "gas_piper_riccardo_0dB": 0.0,
+     "quasi_espeak_m1_-6dB": 438.0,
+     "quasi_espeak_m1_0dB": 510.0,
+     "quasi_piper_paola_-6dB": 54.0,
+     "quasi_piper_paola_0dB": 24.0,
+     "quasi_piper_riccardo_-6dB": 456.0,
+     "quasi_piper_riccardo_0dB": 396.0
+    },
+    "scatti_fuori_chiamata_ora_sopra": 0.0,
+    "prese": {
+     "-6dB|vicino": [
+      4,
+      60
+     ],
+     "-6dB|tutte": [
+      9,
+      180
+     ],
+     "tipo|a_metà": [
+      10,
+      100
+     ],
+     "tutte": [
+      13,
+      360
+     ],
+     "-6dB|-6dB": [
+      5,
+      60
+     ],
+     "tipo|sopra": [
+      1,
+      207
+     ],
+     "-6dB|-12dB": [
+      0,
+      60
+     ],
+     "tipo|pausa": [
+      2,
+      53
+     ],
+     "0dB|vicino": [
+      2,
+      60
+     ],
+     "0dB|tutte": [
+      4,
+      180
+     ],
+     "0dB|-6dB": [
+      2,
+      60
+     ],
+     "0dB|-12dB": [
+      0,
+      60
+     ]
+    }
+   },
+   "0.6|2": {
+    "auto_ora_gas_solo": 0.5,
+    "ore_gas_solo": 2.0,
+    "auto_ora_quasi_omofoni": 120.0,
+    "ore_quasi_omofoni": 1.0,
+    "auto_ora_per_flusso": {
+     "gas_espeak_m1_-6dB": 0.0,
+     "gas_espeak_m1_0dB": 0.0,
+     "gas_piper_paola_-6dB": 0.0,
+     "gas_piper_paola_0dB": 0.0,
+     "gas_piper_riccardo_-6dB": 3.0,
+     "gas_piper_riccardo_0dB": 0.0,
+     "quasi_espeak_m1_-6dB": 168.0,
+     "quasi_espeak_m1_0dB": 210.0,
+     "quasi_piper_paola_-6dB": 18.0,
+     "quasi_piper_paola_0dB": 6.0,
+     "quasi_piper_riccardo_-6dB": 168.0,
+     "quasi_piper_riccardo_0dB": 150.0
+    },
+    "scatti_fuori_chiamata_ora_sopra": 0.0,
+    "prese": {
+     "-6dB|vicino": [
+      1,
+      60
+     ],
+     "-6dB|tutte": [
+      3,
+      180
+     ],
+     "tipo|a_metà": [
+      2,
+      100
+     ],
+     "tutte": [
+      4,
+      360
+     ],
+     "-6dB|-6dB": [
+      2,
+      60
+     ],
+     "tipo|sopra": [
+      1,
+      207
+     ],
+     "-6dB|-12dB": [
+      0,
+      60
+     ],
+     "tipo|pausa": [
+      1,
+      53
+     ],
+     "0dB|vicino": [
+      1,
+      60
+     ],
+     "0dB|tutte": [
+      1,
+      180
+     ],
+     "0dB|-6dB": [
+      0,
+      60
+     ],
+     "0dB|-12dB": [
+      0,
+      60
+     ]
+    }
+   },
+   "0.6|3": {
+    "auto_ora_gas_solo": 0.5,
+    "ore_gas_solo": 2.0,
+    "auto_ora_quasi_omofoni": 55.0,
+    "ore_quasi_omofoni": 1.0,
+    "auto_ora_per_flusso": {
+     "gas_espeak_m1_-6dB": 0.0,
+     "gas_espeak_m1_0dB": 0.0,
+     "gas_piper_paola_-6dB": 0.0,
+     "gas_piper_paola_0dB": 0.0,
+     "gas_piper_riccardo_-6dB": 3.0,
+     "gas_piper_riccardo_0dB": 0.0,
+     "quasi_espeak_m1_-6dB": 66.0,
+     "quasi_espeak_m1_0dB": 114.0,
+     "quasi_piper_paola_-6dB": 6.0,
+     "quasi_piper_paola_0dB": 0.0,
+     "quasi_piper_riccardo_-6dB": 78.0,
+     "quasi_piper_riccardo_0dB": 66.0
+    },
+    "scatti_fuori_chiamata_ora_sopra": 0.0,
+    "prese": {
+     "-6dB|vicino": [
+      0,
+      60
+     ],
+     "-6dB|tutte": [
+      1,
+      180
+     ],
+     "tipo|a_metà": [
+      0,
+      100
+     ],
+     "tutte": [
+      1,
+      360
+     ],
+     "-6dB|-6dB": [
+      1,
+      60
+     ],
+     "tipo|sopra": [
+      1,
+      207
+     ],
+     "-6dB|-12dB": [
+      0,
+      60
+     ],
+     "tipo|pausa": [
+      0,
+      53
+     ],
+     "0dB|vicino": [
+      0,
+      60
+     ],
+     "0dB|tutte": [
+      0,
+      180
+     ],
+     "0dB|-6dB": [
+      0,
+      60
+     ],
+     "0dB|-12dB": [
+      0,
+      60
+     ]
+    }
+   },
+   "0.7|1": {
+    "auto_ora_gas_solo": 1.5,
+    "ore_gas_solo": 2.0,
+    "auto_ora_quasi_omofoni": 270.0,
+    "ore_quasi_omofoni": 1.0,
+    "auto_ora_per_flusso": {
+     "gas_espeak_m1_-6dB": 0.0,
+     "gas_espeak_m1_0dB": 0.0,
+     "gas_piper_paola_-6dB": 0.0,
+     "gas_piper_paola_0dB": 0.0,
+     "gas_piper_riccardo_-6dB": 9.0,
+     "gas_piper_riccardo_0dB": 0.0,
+     "quasi_espeak_m1_-6dB": 408.0,
+     "quasi_espeak_m1_0dB": 450.0,
+     "quasi_piper_paola_-6dB": 42.0,
+     "quasi_piper_paola_0dB": 24.0,
+     "quasi_piper_riccardo_-6dB": 360.0,
+     "quasi_piper_riccardo_0dB": 336.0
+    },
+    "scatti_fuori_chiamata_ora_sopra": 0.0,
+    "prese": {
+     "-6dB|vicino": [
+      3,
+      60
+     ],
+     "-6dB|tutte": [
+      7,
+      180
+     ],
+     "tipo|a_metà": [
+      9,
+      100
+     ],
+     "tutte": [
+      11,
+      360
+     ],
+     "-6dB|-6dB": [
+      4,
+      60
+     ],
+     "tipo|sopra": [
+      1,
+      207
+     ],
+     "-6dB|-12dB": [
+      0,
+      60
+     ],
+     "tipo|pausa": [
+      1,
+      53
+     ],
+     "0dB|vicino": [
+      2,
+      60
+     ],
+     "0dB|tutte": [
+      4,
+      180
+     ],
+     "0dB|-6dB": [
+      2,
+      60
+     ],
+     "0dB|-12dB": [
+      0,
+      60
+     ]
+    }
+   },
+   "0.7|2": {
+    "auto_ora_gas_solo": 0.5,
+    "ore_gas_solo": 2.0,
+    "auto_ora_quasi_omofoni": 104.0,
+    "ore_quasi_omofoni": 1.0,
+    "auto_ora_per_flusso": {
+     "gas_espeak_m1_-6dB": 0.0,
+     "gas_espeak_m1_0dB": 0.0,
+     "gas_piper_paola_-6dB": 0.0,
+     "gas_piper_paola_0dB": 0.0,
+     "gas_piper_riccardo_-6dB": 3.0,
+     "gas_piper_riccardo_0dB": 0.0,
+     "quasi_espeak_m1_-6dB": 150.0,
+     "quasi_espeak_m1_0dB": 192.0,
+     "quasi_piper_paola_-6dB": 12.0,
+     "quasi_piper_paola_0dB": 6.0,
+     "quasi_piper_riccardo_-6dB": 138.0,
+     "quasi_piper_riccardo_0dB": 126.0
+    },
+    "scatti_fuori_chiamata_ora_sopra": 0.0,
+    "prese": {
+     "-6dB|vicino": [
+      0,
+      60
+     ],
+     "-6dB|tutte": [
+      2,
+      180
+     ],
+     "tipo|a_metà": [
+      2,
+      100
+     ],
+     "tutte": [
+      3,
+      360
+     ],
+     "-6dB|-6dB": [
+      2,
+      60
+     ],
+     "tipo|sopra": [
+      1,
+      207
+     ],
+     "-6dB|-12dB": [
+      0,
+      60
+     ],
+     "tipo|pausa": [
+      0,
+      53
+     ],
+     "0dB|vicino": [
+      1,
+      60
+     ],
+     "0dB|tutte": [
+      1,
+      180
+     ],
+     "0dB|-6dB": [
+      0,
+      60
+     ],
+     "0dB|-12dB": [
+      0,
+      60
+     ]
+    }
+   },
+   "0.7|3": {
+    "auto_ora_gas_solo": 0.5,
+    "ore_gas_solo": 2.0,
+    "auto_ora_quasi_omofoni": 46.0,
+    "ore_quasi_omofoni": 1.0,
+    "auto_ora_per_flusso": {
+     "gas_espeak_m1_-6dB": 0.0,
+     "gas_espeak_m1_0dB": 0.0,
+     "gas_piper_paola_-6dB": 0.0,
+     "gas_piper_paola_0dB": 0.0,
+     "gas_piper_riccardo_-6dB": 3.0,
+     "gas_piper_riccardo_0dB": 0.0,
+     "quasi_espeak_m1_-6dB": 66.0,
+     "quasi_espeak_m1_0dB": 90.0,
+     "quasi_piper_paola_-6dB": 6.0,
+     "quasi_piper_paola_0dB": 0.0,
+     "quasi_piper_riccardo_-6dB": 54.0,
+     "quasi_piper_riccardo_0dB": 60.0
+    },
+    "scatti_fuori_chiamata_ora_sopra": 0.0,
+    "prese": {
+     "-6dB|vicino": [
+      0,
+      60
+     ],
+     "-6dB|tutte": [
+      1,
+      180
+     ],
+     "tipo|a_metà": [
+      0,
+      100
+     ],
+     "tutte": [
+      1,
+      360
+     ],
+     "-6dB|-6dB": [
+      1,
+      60
+     ],
+     "tipo|sopra": [
+      1,
+      207
+     ],
+     "-6dB|-12dB": [
+      0,
+      60
+     ],
+     "tipo|pausa": [
+      0,
+      53
+     ],
+     "0dB|vicino": [
+      0,
+      60
+     ],
+     "0dB|tutte": [
+      0,
+      180
+     ],
+     "0dB|-6dB": [
+      0,
+      60
+     ],
+     "0dB|-12dB": [
+      0,
+      60
+     ]
+    }
+   },
+   "0.8|1": {
+    "auto_ora_gas_solo": 1.5,
+    "ore_gas_solo": 2.0,
+    "auto_ora_quasi_omofoni": 234.0,
+    "ore_quasi_omofoni": 1.0,
+    "auto_ora_per_flusso": {
+     "gas_espeak_m1_-6dB": 0.0,
+     "gas_espeak_m1_0dB": 0.0,
+     "gas_piper_paola_-6dB": 0.0,
+     "gas_piper_paola_0dB": 0.0,
+     "gas_piper_riccardo_-6dB": 9.0,
+     "gas_piper_riccardo_0dB": 0.0,
+     "quasi_espeak_m1_-6dB": 354.0,
+     "quasi_espeak_m1_0dB": 420.0,
+     "quasi_piper_paola_-6dB": 24.0,
+     "quasi_piper_paola_0dB": 12.0,
+     "quasi_piper_riccardo_-6dB": 306.0,
+     "quasi_piper_riccardo_0dB": 288.0
+    },
+    "scatti_fuori_chiamata_ora_sopra": 0.0,
+    "prese": {
+     "-6dB|vicino": [
+      2,
+      60
+     ],
+     "-6dB|tutte": [
+      6,
+      180
+     ],
+     "tipo|a_metà": [
+      8,
+      100
+     ],
+     "tutte": [
+      10,
+      360
+     ],
+     "-6dB|-6dB": [
+      4,
+      60
+     ],
+     "tipo|sopra": [
+      1,
+      207
+     ],
+     "-6dB|-12dB": [
+      0,
+      60
+     ],
+     "tipo|pausa": [
+      1,
+      53
+     ],
+     "0dB|vicino": [
+      2,
+      60
+     ],
+     "0dB|tutte": [
+      4,
+      180
+     ],
+     "0dB|-6dB": [
+      2,
+      60
+     ],
+     "0dB|-12dB": [
+      0,
+      60
+     ]
+    }
+   },
+   "0.8|2": {
+    "auto_ora_gas_solo": 0.5,
+    "ore_gas_solo": 2.0,
+    "auto_ora_quasi_omofoni": 86.0,
+    "ore_quasi_omofoni": 1.0,
+    "auto_ora_per_flusso": {
+     "gas_espeak_m1_-6dB": 0.0,
+     "gas_espeak_m1_0dB": 0.0,
+     "gas_piper_paola_-6dB": 0.0,
+     "gas_piper_paola_0dB": 0.0,
+     "gas_piper_riccardo_-6dB": 3.0,
+     "gas_piper_riccardo_0dB": 0.0,
+     "quasi_espeak_m1_-6dB": 126.0,
+     "quasi_espeak_m1_0dB": 174.0,
+     "quasi_piper_paola_-6dB": 6.0,
+     "quasi_piper_paola_0dB": 0.0,
+     "quasi_piper_riccardo_-6dB": 108.0,
+     "quasi_piper_riccardo_0dB": 102.0
+    },
+    "scatti_fuori_chiamata_ora_sopra": 0.0,
+    "prese": {
+     "-6dB|vicino": [
+      0,
+      60
+     ],
+     "-6dB|tutte": [
+      1,
+      180
+     ],
+     "tipo|a_metà": [
+      1,
+      100
+     ],
+     "tutte": [
+      2,
+      360
+     ],
+     "-6dB|-6dB": [
+      1,
+      60
+     ],
+     "tipo|sopra": [
+      1,
+      207
+     ],
+     "-6dB|-12dB": [
+      0,
+      60
+     ],
+     "tipo|pausa": [
+      0,
+      53
+     ],
+     "0dB|vicino": [
+      1,
+      60
+     ],
+     "0dB|tutte": [
+      1,
+      180
+     ],
+     "0dB|-6dB": [
+      0,
+      60
+     ],
+     "0dB|-12dB": [
+      0,
+      60
+     ]
+    }
+   },
+   "0.8|3": {
+    "auto_ora_gas_solo": 0.5,
+    "ore_gas_solo": 2.0,
+    "auto_ora_quasi_omofoni": 40.0,
+    "ore_quasi_omofoni": 1.0,
+    "auto_ora_per_flusso": {
+     "gas_espeak_m1_-6dB": 0.0,
+     "gas_espeak_m1_0dB": 0.0,
+     "gas_piper_paola_-6dB": 0.0,
+     "gas_piper_paola_0dB": 0.0,
+     "gas_piper_riccardo_-6dB": 3.0,
+     "gas_piper_riccardo_0dB": 0.0,
+     "quasi_espeak_m1_-6dB": 48.0,
+     "quasi_espeak_m1_0dB": 84.0,
+     "quasi_piper_paola_-6dB": 6.0,
+     "quasi_piper_paola_0dB": 0.0,
+     "quasi_piper_riccardo_-6dB": 48.0,
+     "quasi_piper_riccardo_0dB": 54.0
+    },
+    "scatti_fuori_chiamata_ora_sopra": 0.0,
+    "prese": {
+     "-6dB|vicino": [
+      0,
+      60
+     ],
+     "-6dB|tutte": [
+      1,
+      180
+     ],
+     "tipo|a_metà": [
+      0,
+      100
+     ],
+     "tutte": [
+      1,
+      360
+     ],
+     "-6dB|-6dB": [
+      1,
+      60
+     ],
+     "tipo|sopra": [
+      1,
+      207
+     ],
+     "-6dB|-12dB": [
+      0,
+      60
+     ],
+     "tipo|pausa": [
+      0,
+      53
+     ],
+     "0dB|vicino": [
+      0,
+      60
+     ],
+     "0dB|tutte": [
+      0,
+      180
+     ],
+     "0dB|-6dB": [
+      0,
+      60
+     ],
+     "0dB|-12dB": [
+      0,
+      60
+     ]
+    }
+   },
+   "0.9|1": {
+    "auto_ora_gas_solo": 1.0,
+    "ore_gas_solo": 2.0,
+    "auto_ora_quasi_omofoni": 169.0,
+    "ore_quasi_omofoni": 1.0,
+    "auto_ora_per_flusso": {
+     "gas_espeak_m1_-6dB": 0.0,
+     "gas_espeak_m1_0dB": 0.0,
+     "gas_piper_paola_-6dB": 0.0,
+     "gas_piper_paola_0dB": 0.0,
+     "gas_piper_riccardo_-6dB": 6.0,
+     "gas_piper_riccardo_0dB": 0.0,
+     "quasi_espeak_m1_-6dB": 258.0,
+     "quasi_espeak_m1_0dB": 336.0,
+     "quasi_piper_paola_-6dB": 18.0,
+     "quasi_piper_paola_0dB": 6.0,
+     "quasi_piper_riccardo_-6dB": 204.0,
+     "quasi_piper_riccardo_0dB": 192.0
+    },
+    "scatti_fuori_chiamata_ora_sopra": 0.0,
+    "prese": {
+     "-6dB|vicino": [
+      2,
+      60
+     ],
+     "-6dB|tutte": [
+      5,
+      180
+     ],
+     "tipo|a_metà": [
+      5,
+      100
+     ],
+     "tutte": [
+      7,
+      360
+     ],
+     "-6dB|-6dB": [
+      3,
+      60
+     ],
+     "tipo|sopra": [
+      1,
+      207
+     ],
+     "-6dB|-12dB": [
+      0,
+      60
+     ],
+     "tipo|pausa": [
+      1,
+      53
+     ],
+     "0dB|vicino": [
+      2,
+      60
+     ],
+     "0dB|tutte": [
+      2,
+      180
+     ],
+     "0dB|-6dB": [
+      0,
+      60
+     ],
+     "0dB|-12dB": [
+      0,
+      60
+     ]
+    }
+   },
+   "0.9|2": {
+    "auto_ora_gas_solo": 0.5,
+    "ore_gas_solo": 2.0,
+    "auto_ora_quasi_omofoni": 61.0,
+    "ore_quasi_omofoni": 1.0,
+    "auto_ora_per_flusso": {
+     "gas_espeak_m1_-6dB": 0.0,
+     "gas_espeak_m1_0dB": 0.0,
+     "gas_piper_paola_-6dB": 0.0,
+     "gas_piper_paola_0dB": 0.0,
+     "gas_piper_riccardo_-6dB": 3.0,
+     "gas_piper_riccardo_0dB": 0.0,
+     "quasi_espeak_m1_-6dB": 78.0,
+     "quasi_espeak_m1_0dB": 138.0,
+     "quasi_piper_paola_-6dB": 6.0,
+     "quasi_piper_paola_0dB": 0.0,
+     "quasi_piper_riccardo_-6dB": 78.0,
+     "quasi_piper_riccardo_0dB": 66.0
+    },
+    "scatti_fuori_chiamata_ora_sopra": 0.0,
+    "prese": {
+     "-6dB|vicino": [
+      0,
+      60
+     ],
+     "-6dB|tutte": [
+      1,
+      180
+     ],
+     "tipo|a_metà": [
+      0,
+      100
+     ],
+     "tutte": [
+      1,
+      360
+     ],
+     "-6dB|-6dB": [
+      1,
+      60
+     ],
+     "tipo|sopra": [
+      1,
+      207
+     ],
+     "-6dB|-12dB": [
+      0,
+      60
+     ],
+     "tipo|pausa": [
+      0,
+      53
+     ],
+     "0dB|vicino": [
+      0,
+      60
+     ],
+     "0dB|tutte": [
+      0,
+      180
+     ],
+     "0dB|-6dB": [
+      0,
+      60
+     ],
+     "0dB|-12dB": [
+      0,
+      60
+     ]
+    }
+   },
+   "0.9|3": {
+    "auto_ora_gas_solo": 0.0,
+    "ore_gas_solo": 2.0,
+    "auto_ora_quasi_omofoni": 31.0,
+    "ore_quasi_omofoni": 1.0,
+    "auto_ora_per_flusso": {
+     "gas_espeak_m1_-6dB": 0.0,
+     "gas_espeak_m1_0dB": 0.0,
+     "gas_piper_paola_-6dB": 0.0,
+     "gas_piper_paola_0dB": 0.0,
+     "gas_piper_riccardo_-6dB": 0.0,
+     "gas_piper_riccardo_0dB": 0.0,
+     "quasi_espeak_m1_-6dB": 42.0,
+     "quasi_espeak_m1_0dB": 72.0,
+     "quasi_piper_paola_-6dB": 0.0,
+     "quasi_piper_paola_0dB": 0.0,
+     "quasi_piper_riccardo_-6dB": 36.0,
+     "quasi_piper_riccardo_0dB": 36.0
+    },
+    "scatti_fuori_chiamata_ora_sopra": 0.0,
+    "prese": {
+     "-6dB|vicino": [
+      0,
+      60
+     ],
+     "-6dB|tutte": [
+      1,
+      180
+     ],
+     "tipo|a_metà": [
+      0,
+      100
+     ],
+     "tutte": [
+      1,
+      360
+     ],
+     "-6dB|-6dB": [
+      1,
+      60
+     ],
+     "tipo|sopra": [
+      1,
+      207
+     ],
+     "-6dB|-12dB": [
+      0,
+      60
+     ],
+     "tipo|pausa": [
+      0,
+      53
+     ],
+     "0dB|vicino": [
+      0,
+      60
+     ],
+     "0dB|tutte": [
+      0,
+      180
+     ],
+     "0dB|-6dB": [
+      0,
+      60
+     ],
+     "0dB|-12dB": [
+      0,
+      60
+     ]
+    }
+   }
+  }
+ },
+ "sha256": {
+  "ehi_jarvis_it": "88430a5524b7f60c721d5f4beb1ccdefbd07c1155211aa3064b39b2cefa79a86",
+  "hey_jarvis": "94a13cfe60075b132f6a472e7e462e8123ee70861bc3fb58434a73712ee0d2cb"
+ }
+}

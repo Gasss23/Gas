@@ -363,6 +363,30 @@ def _scheda_offline(stato: "Stato") -> None:
     stato.esito_scheda = esito
 
 
+def nome_e_porta(host: str) -> Tuple[str, str]:
+    """Il nome e la porta di un header Host (V-3 bot #406): gestisce anche l'IPv6 fra
+    parentesi. Un solo parser per il controllo dell'Host e per il cookie Secure."""
+    host = host.strip().lower()
+    if host.startswith("["):
+        fine = host.find("]")
+        if fine < 0:
+            return host, ""
+        resto = host[fine + 1:]
+        return host[1:fine], resto[1:] if resto.startswith(":") else ""
+    if host.count(":") == 1:
+        nome, porta = host.split(":", 1)
+        return nome, porta
+    return host, ""
+
+
+def _prossima_scheda(attuale: Optional[float], adesso: float, tra: float) -> float:
+    """R-866-2 (K): per la RIPRova e il ricontrollo giornaliero, il giro è il più vicino fra
+    quello già in attesa e il nuovo: un giro più lontano non sposta indietro quello che c'è
+    già. Il cambio dei dati NON usa questa funzione: rimanda sempre dall'ultimo (R-868-1)."""
+    nuovo = adesso + tra
+    return nuovo if attuale is None else min(attuale, nuovo)
+
+
 def _guardiano(stato: Stato) -> None:
     """Thread: si accorge dei cambi nel DB (anche fatti da altri processi) e programma le
     scansioni. Una connessione tenuta aperta: `PRAGMA data_version` cambia quando un'ALTRA
@@ -382,6 +406,7 @@ def _guardiano(stato: Stato) -> None:
             if ultima_v is not None and v != ultima_v:
                 stato.segnala_cambio()
                 scan_dopo_cambio = time.monotonic() + 2.0
+                # ogni cambio rimanda il giro a 2 minuti dall'ULTIMO (non si prende il primo: R-868-1)
                 scheda_dopo = time.monotonic() + SCHEDA_ATTESA_S
             ultima_v = v
         except sqlite3.Error as e:
@@ -398,13 +423,13 @@ def _guardiano(stato: Stato) -> None:
             # decisione dell'operatore 2026-11-19: copia locale e copia CIFRATA fuori dal Mac
             _copia_giornaliera(stato)
             # R-864-4: una volta al giorno si ricontrolla anche la scheda (cambio del mese)
-            if scheda_dopo is None:
-                scheda_dopo = adesso + SCHEDA_ATTESA_S
+            scheda_dopo = _prossima_scheda(scheda_dopo, adesso, SCHEDA_ATTESA_S)
         if (not stato.demo and stato.esito_scheda.startswith("non riuscita")
                 and not stato.scheda_riprova and scheda_dopo is None
                 and stato.scheda_thread is not None and not stato.scheda_thread.is_alive()):
             stato.scheda_riprova = True
-            scheda_dopo = adesso + SCHEDA_RIPROVA_S  # iCloud negato o disco staccato: si riprova
+            # iCloud negato o disco staccato: si riprova, ma un cambio già in attesa resta prima
+            scheda_dopo = _prossima_scheda(scheda_dopo, adesso, SCHEDA_RIPROVA_S)
         if not stato.demo and scheda_dopo is not None and adesso >= scheda_dopo:
             if stato.scheda_thread is not None and stato.scheda_thread.is_alive():
                 scheda_dopo = adesso + SCHEDA_ATTESA_S  # la precedente non ha finito: dopo
@@ -486,13 +511,7 @@ class CRMHandler(BaseHTTPRequestHandler):
         host = (self.headers.get("Host") or "").strip().lower()
         if not host:
             return False  # V-3 bot #381 (2° giro): niente eccezioni alla difesa dal DNS rebinding
-        porta = ""
-        if host.startswith("["):
-            nome = host[1:host.find("]")] if "]" in host else host
-        elif host.count(":") == 1:
-            nome, porta = host.split(":", 1)
-        else:
-            nome = host
+        nome, porta = nome_e_porta(host)
         if nome == "localhost":
             return True
         # decisione 21: il nome Tailscale del Mac solo dall'HTTPS di `tailscale serve` (porta 443)
@@ -510,7 +529,7 @@ class CRMHandler(BaseHTTPRequestHandler):
 
     def _da_tailscale(self) -> bool:
         """La richiesta arriva dal nome Tailscale, cioè via HTTPS di `tailscale serve`."""
-        nome = (self.headers.get("Host") or "").strip().lower().split(":", 1)[0]
+        nome, _ = nome_e_porta((self.headers.get("Host") or "").strip().lower())
         return bool(self.stato.nome_tailscale) and nome == self.stato.nome_tailscale
 
     def _attributi_cookie(self) -> str:

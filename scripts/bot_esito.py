@@ -196,6 +196,180 @@ _GRAVITA_NEGATA = re.compile(
     r"(?:" + _GRAVI + r")\b")
 
 
+# Fix bot #411 (e6d30207) e #394 (73dbff1b): la gravità di un finding è la sua ETICHETTA.
+# «V-1 (BASSA) — … (assert "riserve ALTA/MEDIA" not in f)» e «V-1 (BASSA) — … i termini
+# gravi del bot» erano letti come MEDIA: parole del CORPO, non gravità. Una riga che APRE
+# con «V-n (BASSA)» o «V-n (COSMETICA)» (segni d'elenco e grassetto ammessi davanti) è un
+# finding minore SOLO se il campo strutturato dà a quell'id la stessa gravità. Nel suo
+# corpo la regola a parole minuscole non vale più; restano bloccanti (fail-closed):
+#   - una seconda etichetta in testa al corpo («V-1 (BASSA) — grave: …», «— Media —»);
+#   - una parentesi che apre con una gravità («(media)», anche dentro una citazione);
+#   - le parole di gravità MAIUSCOLE fuori dalle citazioni (il PROMPT del bot le riserva
+#     alla gravità di un finding reale), anche GRAVE, SEVERE, MAJOR;
+#   - «gravità media», «severity: high», «alta priorità» e un id con gravità («V-2 — media»),
+#     in tutta la sezione FINDING;
+#   - un secondo finding sulla stessa riga («… V-2: il difetto è grave»): da lì in poi si
+#     legge come una riga a sé, con le regole di prima.
+# Ogni altra riga (etichetta mancante o diversa dal campo, «(BASSA, x)», id F-/G-/R-)
+# resta letta con tutte le regole di prima.
+_ETICHETTA_MINORE = re.compile(
+    # R-888-2: un solo quantificatore davanti all'id (due di fila erano quadratici).
+    r"^[ \t>*_•#\d.)-]*(?P<id>V-\d+)\b\**[ \t]*\([ \t]*(?P<g>BASSA|COSMETICA)[ \t]*\)\**",
+    re.I)
+# Nel corpo di un finding minore sono citazioni anche "…", “…” e `…` (una riga, al
+# massimo 80 caratteri, come «…»): ne parlano, non assegnano una gravità.
+# Le coppie si fanno una dopo l'altra, senza tetto: una citazione oltre gli 80 caratteri
+# resta intera e non sposta le coppie dopo (R-890-1 sulla via stretta).
+_CITAZIONE_CORPO = re.compile(r"«[^«»\r\n]+»|\"[^\"\r\n]+\"|“[^“”\r\n]+”|`[^`\r\n]+`")
+# R-894-1/2/3 (review #894-BOT, V-1 verifica esterna #424): le virgolette dritte e i
+# backtick sono simmetrici e le coppie si indovinano. Nel dubbio non citano: sulla riga
+# INTERA del finding (non pezzo per pezzo) devono essere in numero pari, senza una coppia
+# vuota o di fila («""», «``»), senza la barra davanti e non dentro un tag o link «<…>»;
+# una dritta in più deve stare attaccata al testo che cita («il carattere " resta MEDIA:
+# vedi "f"» non cita niente fra le due prime). Le «…» e le “…” citano sempre.
+_DUBBIO_DRITTE = re.compile(r'""|\\"|<[^<>\r\n]*"')
+_DUBBIO_BACKTICK = re.compile(r"``|\\`|<[^<>\r\n]*`")
+# Una dritta apre solo attaccata al testo dopo e chiude solo attaccata a quello prima.
+_CITAZIONI_SENZA_DUBBI = re.compile(
+    r"«[^«»\r\n]+»|“[^“”\r\n]+”|(?<![\w\"])\"(?=[^\s\"])[^\"\r\n]*(?<=[^\s\"])\"(?![\w\"])"
+    r"|`[^`\r\n]+`")
+
+
+def _citazioni_ammesse(riga: str) -> "re.Pattern[str] | None":
+    """Le citazioni larghe che valgono su questa riga; None se una dritta o un backtick è
+    in dubbio: allora il corpo si legge come su main (solo le «…» brevi, R-894-1/2/3)."""
+    if (riga.count('"') % 2 or riga.count("`") % 2 or _DUBBIO_DRITTE.search(riga)
+            or _DUBBIO_BACKTICK.search(riga)):
+        return None
+    return _CITAZIONI_SENZA_DUBBI
+_VIRGOLETTE = "«»“”\"`'"
+_SECONDA_ETICHETTA = re.compile(
+    r"^[^\w" + _VIRGOLETTE + r"(\[\r\n]{0,20}(?:" + _GRAVI + r")\b[\s*_]*"
+    r"(?:[^\w\s" + _VIRGOLETTE + r"]|$)", re.I)
+_PARENTESI_GRAVE = re.compile(r"\([\s*_" + _VIRGOLETTE + r"]*(?:" + _GRAVI + r")\b", re.I)
+_GRAVI_MAIUSCOLE = re.compile(
+    r"\b(?:ALTA|MEDIA|GRAVE|GRAVI|CRITIC[A-ZÀ-Ý]*|HIGH|MEDIUM|SEVERE|SEVERA|MAJOR|BLOCKER"
+    r"|BLOCCANT[A-Z]*|IMPORTANT[A-Z]*)(?![^\W\d_])")
+_NOME_GRAVITA = r"(?:gravit[àa]|severit[àa]|severity|priorit[àa]|priority)"
+_GRAVITA_DICHIARATA = re.compile(
+    r"\b" + _NOME_GRAVITA + r"\W{0,4}(?:(?:è|e|is|=)\W{1,3})?(?:" + _GRAVI + r")\b"
+    r"|\b(?:" + _GRAVI + r")[ \t]+" + _NOME_GRAVITA + r"\b", re.I)
+_ID_CON_GRAVITA = re.compile(
+    r"\b[VFG]-\d+\b[\s*_]*(?:[—–:=-][\s*_]*|è[ \t]+)?(?:" + _GRAVI + r")\b", re.I)
+# R-888-1: un id seguito da un separatore (—, –, :, -, «,» o «è») apre un altro finding; si
+# cerca sul testo GREZZO, anche dentro "…", “…” e `…` (lezione #690), non dentro le «…»
+# brevi, già esenti su main. Con altri segni («V-2 → grave», «V-2; grave», «V-2 e grave»)
+# il resto resta nel corpo del finding minore (residuo dichiarato, #889-BOT).
+_INTESTAZIONE_ANNIDATA = re.compile(
+    r"\b[VFG]-\d+\b\**[ \t]*(?:\([^()\r\n]*\)\**[ \t]*)?(?:[—–:,-]|è\b)", re.I)
+
+
+def _senza_citazioni_corpo(corpo: str, regex: "re.Pattern[str] | None") -> str:
+    """Il corpo senza le citazioni larghe di al massimo 80 caratteri (`regex` da
+    `_citazioni_ammesse`, mai None qui)."""
+    for _ in range(5):  # annidamenti realistici: "… «x» …"
+        nuovo = regex.sub(lambda c: "«…»" if len(c.group(0)) <= 82 else c.group(0), corpo)
+        if nuovo == corpo:
+            break
+        corpo = nuovo
+    return corpo
+
+
+def _maschera_citazioni_brevi(testo: str) -> str:
+    """Le citazioni brevi «…» coperte da «……», stessa lunghezza (le posizioni restano)."""
+    for _ in range(5):
+        nuovo = _CITAZIONE_BREVE.sub(lambda c: "«" + "…" * (len(c.group(0)) - 2) + "»", testo)
+        if nuovo == testo:
+            break
+        testo = nuovo
+    return testo
+
+
+def _id_minori(finding: list) -> dict[str, str]:
+    """Id del campo strutturato con gravità BASSA o COSMETICA (tutte le voci dell'id
+    uguali). Un id con anche una voce ALTA/MEDIA non c'è: blocca già il campo."""
+    viste: dict[str, set[str]] = {}
+    for f in finding:
+        if isinstance(f, dict):
+            chiave = _senza_invisibili(str(f.get("id", ""))).strip().upper()
+            viste.setdefault(chiave, set()).add(str(f.get("gravita", "")))
+    return {k: next(iter(g)) for k, g in viste.items()
+            if k and len(g) == 1 and g <= {"BASSA", "COSMETICA"}}
+
+
+def _vista_riga(riga: str, minori: dict[str, str], trovate: set[str]) -> tuple[str, str]:
+    """(riga per la regola a parole, riga per le maiuscole). Riga di un finding minore:
+    la regola a parole vede solo l'etichetta, le maiuscole etichetta e corpo senza
+    citazioni; ogni altro finding sulla riga («… V-2: …») si rilegge come una riga a sé,
+    sul testo grezzo e con le regole di prima (R-888-1)."""
+    m = _ETICHETTA_MINORE.match(riga)
+    if m is None or minori.get(m.group("id").upper()) != m.group("g").upper():
+        return riga, _senza_citazioni_riga(riga)
+    if _PARENTESI_GRAVE.search(riga, m.end()):
+        trovate.add("MEDIA")
+    # Un passaggio solo sulla riga (tempo lineare anche con molti id annidati). Gli id
+    # dentro una citazione breve «…» non aprono un finding: le regole di prima la esentano
+    # già (#342, residuo dichiarato R-691-4); dentro "…", “…” e `…` invece sì.
+    grezzo = riga[m.end():]
+    ammesse = _citazioni_ammesse(grezzo)  # R-894-3: deciso sulla riga intera
+    tagli = [a.start() for a in _INTESTAZIONE_ANNIDATA.finditer(_maschera_citazioni_brevi(grezzo))]
+    pezzi = [grezzo[i:j] for i, j in zip([0, *tagli], [*tagli, len(grezzo)])]
+    # R-889-1: un finding annidato che comincia DENTRO una citazione "…", “…” o `…` della
+    # riga non è mai minore: tagliarla accoppierebbe la sua chiusura con la citazione dopo.
+    # R-895-1: le coppie si guardano con TUTTE e due le regole (quella semplice e quella
+    # della pulizia, che accoppia le dritte «attaccate»): ognuna dà span che non si
+    # sovrappongono, e basta stare dentro uno span di una delle due.
+    elenchi = [[(c.start(), c.end()) for c in r.finditer(grezzo)]
+               for r in (_CITAZIONE_CORPO, ammesse) if r is not None]
+    inizi = [[a for a, _ in el] for el in elenchi]
+
+    def _in_citazione(pos: int) -> bool:
+        for el, ii in zip(elenchi, inizi):
+            j = bisect.bisect_right(ii, pos) - 1
+            if j >= 0 and el[j][0] < pos < el[j][1]:
+                return True
+        return False
+
+    parole: list[str] = []
+    maiuscole: list[str] = []
+    for k, pezzo in enumerate(pezzi):
+        e = m if k == 0 else _ETICHETTA_MINORE.match(pezzo)
+        if k and e is not None and _in_citazione(tagli[k - 1]):
+            e = None
+        if e is None or minori.get(e.group("id").upper()) != e.group("g").upper():
+            parole.append(pezzo)  # finding annidato senza etichetta minore: regole di prima
+            maiuscole.append(_senza_citazioni_riga(pezzo))
+            continue
+        dopo = pezzo if k == 0 else pezzo[e.end():]
+        if ammesse is None:  # dubbio sulla riga: come su main (l'etichetta non ha «»)
+            corpo = _senza_citazioni_riga(e.group(0) + dopo)[len(e.group(0)):]
+        else:
+            corpo = _senza_citazioni_corpo(dopo, ammesse)
+        if _SECONDA_ETICHETTA.match(dopo) or _GRAVI_MAIUSCOLE.search(corpo):
+            trovate.add("MEDIA")
+        parole.append(e.group(0))
+        maiuscole.append(e.group(0) + corpo)
+    return "\n".join(parole), "\n".join(maiuscole)
+
+
+def _viste_per_riga(testo: str, minori: dict[str, str]) -> tuple[str, str, set[str]]:
+    """(testo per la regola a parole, testo per le maiuscole, gravità già trovate nei
+    corpi dei finding minori). Le righe che non sono finding minori restano come prima."""
+    pezzi = _FINE_RIGA.split(testo)
+    parole: list[str] = []
+    maiuscole: list[str] = []
+    trovate: set[str] = set()
+    for i, riga in enumerate(pezzi):
+        if i % 2:
+            parole.append(riga)
+            maiuscole.append(riga)
+            continue
+        p, mm = _vista_riga(riga, minori, trovate)
+        parole.append(p)
+        maiuscole.append(mm)
+    return "".join(parole), "".join(maiuscole), trovate
+
+
 def solo_reports(files: list[str]) -> bool:
     """True se OGNI path (compresi i vecchi nomi dei rename) è un log di sessione della
     lista bianca LOG_DI_SESSIONE (G-4 #130). Tutto il resto passa dal bot."""
@@ -260,23 +434,31 @@ _RISERVA_REGISTRATA = re.compile(
 _CODA_NON_FINDING = re.compile(r"^[*_#> ]*(?:NON VERIFICATO|RACCOMANDAZIONE)[*_ ]*:", re.M)
 
 
-def _gravita_nel_testo(testo: str) -> set[str]:
+def _gravita_nel_testo(testo: str, minori: dict[str, str] | None = None) -> set[str]:
     """Gravità citate nel testo libero: "V-1 (media)", "F-2 (MEDIA-BASSA)" e ogni parola
     ALTA/MEDIA maiuscola dopo FINDING ("V-1 — MEDIA — x"). Le citazioni di riserve già
-    registrate ("R-203-1 (ALTA, ...)") non contano (R-161-1)."""
+    registrate ("R-203-1 (ALTA, ...)") non contano (R-161-1). `minori` = `_id_minori()`
+    del campo strutturato: nelle righe «V-n (BASSA|COSMETICA)» che concordano col campo
+    decide l'etichetta (fix bot #411/#394, vedi `_ETICHETTA_MINORE`)."""
+    minori = minori or {}
     sezione = _RISERVA_REGISTRATA.sub(r"\1", _dopo_finding(testo))
     # Senza sezione FINDING non si sa dove finiscono i finding: tutto il testo conta.
     coda = _CODA_NON_FINDING.search(sezione) if re.search(r"^\W*FINDING:", testo, re.M) else None
     if coda and re.search(r"^\W*FINDING", sezione[coda.start():], re.M):
         coda = None
     finding = sezione[:coda.start()] if coda else sezione
+    parole_finding, vista, trovate = _viste_per_riga(finding, minori)
     # HIGH, CRITICAL, BLOCKER... contano come MEDIA (bloccanti) anche se fuori vocabolario.
-    trovate: set[str] = {p if p in GRAVITA_BLOCCANTI else "MEDIA"
-                         for p in _PAROLA_BLOCCANTE.findall(_senza_citazioni_brevi(finding))}
+    trovate |= {p if p in GRAVITA_BLOCCANTI else "MEDIA" for p in _PAROLA_BLOCCANTE.findall(vista)}
+    if _GRAVITA_DICHIARATA.search(vista) or _ID_CON_GRAVITA.search(vista):
+        trovate.add("MEDIA")
+    # V-1 bot #424 su 56ef6481: l'etichetta decide solo nella sezione FINDING; la coda
+    # (NON VERIFICATO, RACCOMANDAZIONE) si legge con le regole di prima, come su main
+    # («RACCOMANDAZIONE: V-1 (BASSA) — grave: bypass» resta un NO).
     # R-442-1: «non è la più grave» nega il primato, non la gravità: non si toglie
     pulita = _GRAVITA_NEGATA.sub(
         lambda m: m.group(0) if re.search(r"\b(?:la|lo|le|li)\s+più\b", m.group(0)) else "",
-        sezione)
+        parole_finding + sezione[len(finding):])
     # Fix bot #336 (5 nov): «Microfono.blocchi fa una read bloccante» era letto come
     # MEDIA. «bloccante» detto di una primitiva di sistema (read, write, socket, I/O…) è il
     # termine tecnico, non una gravità; ogni altro uso a parole resta bloccante.
@@ -488,8 +670,9 @@ def _decidi_verdetto(verdetto: dict | None, head_analizzata: str, head_attuale: 
         return "COMMENT", "verdetto BOCCIATO"
     if esito == "APPROVATO CON RISERVE" and not finding:
         return "COMMENT", "APPROVATO CON RISERVE senza finding elencati: verdetto incoerente"
-    bloccanti = (gravita_strutturate | _gravita_nel_testo(testo)
-                 | _gravita_nel_testo(grezzo)) & set(GRAVITA_BLOCCANTI)
+    minori = _id_minori(finding)
+    bloccanti = (gravita_strutturate | _gravita_nel_testo(testo, minori)
+                 | _gravita_nel_testo(grezzo, minori)) & set(GRAVITA_BLOCCANTI)
     if bloccanti:
         return "COMMENT", ("finding " + "/".join(sorted(bloccanti))
                            + ": da aggiustare (con test) prima del merge")
