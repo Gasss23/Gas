@@ -1,13 +1,9 @@
-# Diff della sessione — 2026-12-02 — Mani alla voce: #419 riallineata con main
+# Diff della sessione — 2026-12-02 — Mani alla voce: #420 riallineata con main
 
-Ramo `claude/mani-voce-presa` (PR #419), rispetto a main ae4dfddd.
+Ramo `claude/mani-voce-bloccate` (PR #420), rispetto a main 61a265e6 (la #419 mergiata).
 
-- `modules/sviluppo/esecutore.py`: richieste prese e mai finite segnalate dopo 6 ore, una issue strana non azzera le altre; check contati solo dall'app giusta; SHA con fullmatch.
-- `modules/sviluppo/cassetta.py`: la potatura non tocca mai una domanda di merge viva.
-- `modules/sviluppo/esiti.py`: SHA senza a capo finale.
-- `.claude/esecutore_richieste.md`: prompt senza rimando al piano, bacheca solo informazione, primo PRESA come nel codice.
-- `.claude/perimetro_review.txt`: il prompt dell'esecutore nel perimetro di review.
-- `tests/test_unit_esecutore.py`, `tests/test_unit_cassetta.py`: test delle correzioni.
-- `reports/stato_progetto.md`: riserve della #428 e della #430 portate col merge di main (regola 3).
-- `.claude/agents/memoria_revisore.md`: righe #901–#904, #907, #908, #916-MV.
-- Merge di main ec95ed86 (a35668ab) e ae4dfddd (af63675d): conflitti solo nei report.
+- `modules/sviluppo/esecutore.py`: `prese_bloccate` con un try per ogni issue (una issue strana non azzera le altre) e avviso dal primo PRESA.
+- `tests/test_unit_esecutore.py`: test della issue illeggibile prima di una bloccata valida e del primo PRESA.
+- `reports/mani_voce_piano.md`: limiti dichiarati della verifica esterna #419; la V-1 segnata CHIUSA dalla #428 (bot #420 V-1).
+- `reports/stato_progetto.md`: verdetti finali della #419 portati col merge di main (regola 3) e riga del ramo.
+- `.claude/agents/memoria_revisore.md`: righe #905, #909, #917-MV.

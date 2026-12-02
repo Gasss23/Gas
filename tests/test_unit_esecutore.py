@@ -393,6 +393,19 @@ def test_prompt_dell_esecutore_nel_perimetro_di_review_ve418_v2():
     assert ".claude/esecutore_richieste.md" in perimetro
 
 
+def test_issue_strana_non_azzera_le_bloccate_ve419_v2():
+    buona = _issue(5)
+    strana = _issue(6)
+    commenti = {5: [_c(x.scrivi_presa(5), minuti_fa=7 * 60)], 6: 12345}   # commenti illeggibili
+    assert x.prese_bloccate([strana, buona], commenti, GAS, ES, ADESSO) == [5]
+    assert x.prese_bloccate("x", {}, GAS, ES, ADESSO) == []
+
+
+def test_conta_il_primo_presa_ve419_v4():
+    commenti = {5: [_c(x.scrivi_presa(5), minuti_fa=7 * 60), _c(x.scrivi_presa(5), minuti_fa=60)]}
+    assert x.prese_bloccate([_issue(5)], commenti, GAS, ES, ADESSO) == [5]
+
+
 def test_prompt_senza_rimandi_a_file_fuori_dalla_macchina_bot_bot428_v1():
     """Il prompt fisso non rimanda al piano (fuori da MACCHINA_BOT); la bacheca resta, ma come
     informazione e mai come istruzione."""
