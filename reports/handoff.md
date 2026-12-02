@@ -1,6 +1,6 @@
 # HANDOFF — Dossier di fine sessione
 
-Sessione: ramo `claude/nifty-galileo-3k7kbm`, notte del 29→30 novembre 2026 e ricontrollo del 30 novembre. Base main `17cba359`; main attuale `4c6b6589`, mergiato nel ramo con `af5e76a2`. PR #423, aperta, non mergiata.
+Sessione: ramo `claude/nifty-galileo-3k7kbm`, notte del 29→30 novembre 2026 e ricontrollo del 30 novembre. Base main `17cba359`; main mergiato nel ramo due volte: `4c6b6589` con `af5e76a2` e `79ac26b0` con `6d97860f`. PR #423, aperta, da mergiare al «mergia» dell'operatore.
 
 ## §0 DECISIONI UMANE RICHIESTE
 
@@ -17,8 +17,9 @@ Sessione: ramo `claude/nifty-galileo-3k7kbm`, notte del 29→30 novembre 2026 e 
    di tempo (V-2 del bot su `8c0203b9`, R-868-3), note cosmetiche.
 4. **Residuo della voce 9.** Restano i test del bot #281 (V-1: rifiuto, firma non riconosciuta, hash non integro,
    DB degradato; V-2: lettura doppia del DB). Li faccio in una fetta successiva?
-5. **Password della scheda.** Nel `.env` metti `GAS_CRM_SCHEDA_PASSWORD`: almeno 16 caratteri e diversa da quella
-   delle copie cifrate. Il CRM la rifiuta altrimenti.
+5. **Nel `.env`, prima di `installa.sh`.** `GAS_CRM_TOKEN` (almeno 16 caratteri: senza, il CRM non parte; il 2-12
+   `installa.sh` sul Mac si è fermato proprio per questo) e `GAS_CRM_SCHEDA_PASSWORD` (almeno 16 caratteri, diversa
+   da quella delle copie cifrate). Per generarne una: `python3 -c "import secrets; print(secrets.token_urlsafe(24))"`.
 6. **Precedenza del `.env` per la scheda.** Per la scheda vince il `.env`, anche se la shell ha una variabile
    diversa (il kernel fa il contrario per le altre impostazioni). È scritta nella guida: confermi?
 7. **Passi sul Mac dopo il merge** (da fare tu, il repo non vede il Mac):
@@ -53,6 +54,9 @@ Sessione: ramo `claude/nifty-galileo-3k7kbm`, notte del 29→30 novembre 2026 e 
    parte è la correzione del V-1 del bot su `cf544ad6` (commit `94206b1f`, review #889).
 5. **Merge di `origin/main` (4c6b6589, PR da #409 a #414, mani alla voce) nel ramo.** Unico conflitto:
    `.claude/agents/memoria_revisore.md`, risolto tenendo entrambi i lati. Review del merge: APPROVATO (#888-MERGE).
+   Al «mergia» dell'operatore (2 dicembre) `main` era andato avanti (79ac26b0: voce, macchina del bot, esecutore
+   delle richieste, piano di Luca) e la PR era in conflitto: secondo merge, conflitti solo in memoria, bacheca,
+   stato (entrambi i lati) e report di sessione (quelli del ramo). Review in §4septies.
 6. **Ricontrollo con Opus (30 novembre, richiesta dell'operatore).** Corretti tre difetti nelle firme:
    - il recupero, con la cronologia persa, diceva «l'esito non era entrato in storia (interruzione o errore
      interno)», falso quando l'esito era già stato notificato: ora dice la causa vera. Questo rende innocue
@@ -74,25 +78,25 @@ Sessione: ramo `claude/nifty-galileo-3k7kbm`, notte del 29→30 novembre 2026 e 
 Diff della PR contro `origin/main` (`git diff --stat origin/main` sul worktree, cioè con questo dossier com'è scritto):
 
 ```
- .claude/agents/memoria_revisore.md |   18 +
- gas.py                             |  134 ++++-
- modules/crm/scheda.py              |  226 +++++---
- modules/crm/server.py              |   41 +-
- modules/memory/store.py            |   83 +++
- reports/bacheca.md                 |    1 +
- reports/coda_notte.md              |    3 +-
- reports/crm/guida.md               |    6 +-
- reports/diff_sessione.md           |   24 +-
- reports/handoff.md                 | 1020 +++++++++++++++++++++---------------
- reports/report_notte.md            |   87 ++-
- reports/stato_progetto.md          |    1 +
- reports/ultimo_report.md           |   58 +-
- scripts/crm/com.gas.crm.plist      |    4 +-
- scripts/crm/installa.sh            |    2 +
- scripts/crm/telefono.sh            |   22 +-
- tests/test_unit_crm.py             |  218 +++++++-
- tests/test_unit_kernel.py          |  202 +++++++
- 18 files changed, 1554 insertions(+), 596 deletions(-)
+ .claude/agents/memoria_revisore.md |  20 +
+ gas.py                             | 134 ++++++-
+ modules/crm/scheda.py              | 226 ++++++++---
+ modules/crm/server.py              |  41 +-
+ modules/memory/store.py            |  83 ++++
+ reports/bacheca.md                 |   1 +
+ reports/coda_notte.md              |   3 +-
+ reports/crm/guida.md               |   6 +-
+ reports/diff_sessione.md           |  23 +-
+ reports/handoff.md                 | 794 +++++++++++++++++++++++++++++++++++--
+ reports/report_notte.md            |  87 +++-
+ reports/stato_progetto.md          |   6 +-
+ reports/ultimo_report.md           |  56 ++-
+ scripts/crm/com.gas.crm.plist      |   4 +-
+ scripts/crm/installa.sh            |   2 +
+ scripts/crm/telefono.sh            |  22 +-
+ tests/test_unit_crm.py             | 218 +++++++++-
+ tests/test_unit_kernel.py          | 202 ++++++++++
+ 18 files changed, 1734 insertions(+), 194 deletions(-)
 ```
 
 Diff della sessione prima del merge di main (base `17cba359`, commit `80f38c9c`):
@@ -115,6 +119,9 @@ Diff della sessione prima del merge di main (base `17cba359`, commit `80f38c9c`)
 ## §3 GIT LOG --ONELINE (sessione)
 
 ```
+777c8332 chore(revisore): memoria review #914 — APPROVATO CON RISERVE
+6d97860f merge: origin/main (79ac26b0: PR #422, #428, #432–#434, esecutore) in claude/nifty-galileo-3k7kbm
+783332f8 docs(fine-task): ricontrollo con Opus — report e dossier riscritti su fatti verificati, verdetti #890 e #891 integrali, riserve aggiornate
 f0d75527 chore(revisore): memoria review #891 — APPROVATO
 1498c471 fix(firme): ricontrollo — copertura del clear senza orologio, testo vero nel recupero, tetto dei tag già alla prima compressione
 8c0203b9 docs(fine-task): handoff — §4quinquies revisore sul fix telefono (94206b1f), §4quater V-1 bot cf544ad6 corretto, kernel 1226 dal job CI
@@ -452,6 +459,14 @@ Finding e cosa ne è stato:
   scritto il testo falso «interruzione». Chiuso dal ricontrollo: il testo ora dice la causa vera.
 - V-3 (BASSA): §6 diceva «nessuna run CI». Corretto.
 
+Seconda verifica esterna (agente nuovo, sul commit `783332f8`, dopo il ricontrollo): **APPROVATO CON RISERVE**, verdetto
+integrale nel commento https://github.com/Gasss23/Gas/pull/423#issuecomment-7281357735 (pubblicato dall'agente
+principale come copia: il verificatore non aveva strumenti di scrittura). Ha rieseguito kernel (1229/0) e CRM (223).
+- V-1 (BASSA): il motivo del `neutral` non era provato → confermato dall'output del check: i file `scripts/crm/` rientrano
+  nella macchina del bot (`scripts/bot_esito.py`, prefisso `scripts/`).
+- V-2 (BASSA): conteggio del kernel in CI non riprodotto → confermato: 1231 in CI = 1229 + 2 test che girano solo lì.
+- V-3 (BASSA): è R-876-2, già dichiarata. V-4 (COSMETICA): dossier lungo.
+
 ## §4quater VERIFICA AUTOMATICA DEL BOT (check `verifica-bot`, sempre neutral: decide l'operatore)
 
 Verdetti integrali nei commenti del bot sulla PR #423 e nell'output del check di ogni commit.
@@ -468,6 +483,9 @@ Verdetti integrali nei commenti del bot sulla PR #423 e nell'output del check di
   V-1 (BASSA): la copertura del `clear` dipendeva dall'orologio → corretto nel ricontrollo. V-2 (BASSA): lock della
   scheda senza limite di tempo e `except OSError` troppo largo in `aggiorna` → **riserva aperta** (vedi R-868-3).
   V-3 (COSMETICA): la descrizione della PR riportava 1224 test kernel → corretta.
+- `783332f8` — APPROVATO CON RISERVE. V-1 (BASSA): aspettare la `unit-suite` su quel commit → verde (kernel 1231/0).
+  V-2 (COSMETICA): §3 non può elencare il commit del dossier stesso. V-3 (COSMETICA): `_tag_serve_nel_riepilogo` apre
+  una connessione SQLite per ogni tag a ogni compressione → riserva cosmetica.
 
 ## §4quinquies VERDETTO DEL REVISORE SUL FIX DI `telefono.sh` (commit `94206b1f`)
 
@@ -673,6 +691,62 @@ La riga `#891 — 2026-11-30 — APPROVATO — …` è in coda a `/home/user/Gas
 
 Le sonde stanno in /tmp/claude-0/-home-user-Gas/16f9e0da-27ed-55e3-a7eb-e49dca6663b0/scratchpad/rev891: fuzz.py, e2e.py, doppio.py.
 
+## §4septies VERDETTO DEL REVISORE SUL 2° MERGE DI MAIN (commit `6d97860f`)
+
+Merge di `origin/main` (79ac26b0: PR #422, #428, #432–#434 ed esecutore delle richieste) nel ramo, fatto al «mergia» dell'operatore perché la PR era in conflitto con main. Conflitti solo in memoria, bacheca, stato (tenuti entrambi i lati) e nei report di sessione (tenuti quelli del ramo). Review #914-MERGE, sul diff in stage prima del commit.
+
+## VERDETTO: APPROVATO CON RISERVE
+
+Review #914-MERGE: secondo merge di origin/main 79ac26b0 (PR #422, #428, #432–#434) nel ramo claude/nifty-galileo-3k7kbm (PR #423). Merge in stage, non committato. Hash del diff staged (sha256) uguale all'inizio e alla fine: 416400b52d6253556c26b071e82bb65f799c1c85b72953793c93def1668e564a. Ho letto prima CLAUDE.md, reports/stato_progetto.md e la memoria del revisore.
+
+### Integrità del merge (provata)
+- **File toccati solo da main (22)**: identici a MERGE_HEAD, blob per blob. Tra questi bot.py, server.py, modules/sviluppo/*, bot_esito.py, ci.yml, .gitignore, i test, la voce e il funnel di Luca.
+- **File toccati solo dal ramo (11)**: identici a HEAD (crm, store.py, scripts/crm/*, test crm e kernel).
+- **Controlli generali**: nessun conflitto rimasto (`ls-files -u` vuoto), `--check` pulito, 0 marcatori di conflitto, nessun carattere invisibile (Cf) nuovo in memoria, stato, bacheca e gas.py.
+- **Memoria del revisore**: è HEAD più le 45 righe di main in coda. Confronto a multiinsieme: 0 righe perse da HEAD, 0 da main, 0 righe estranee, nessun doppione nuovo.
+- **reports/stato_progetto.md**: è MERGE_HEAD più la sola riga del ramo (la 9). L'intestazione «Ultimo aggiornamento» è quella di main, che è la più recente. Ho contato le voci: nessun doppione.
+- **reports/bacheca.md**: unione esatta, una riga per lato, nessuna riga persa, nessuna doppia.
+
+### Elementi del diff esaminati
+- `gas.py:436` — l'unico cambiamento di main a gas.py: 4 righe nel prompt di sistema («RICHIESTE DI SVILUPPO… lo fa SOLO il codice di Gas»). Rischio: che l'unione automatica tocchi la logica delle firme. Ho confrontato le righe +/− tra base e ciascun lato con quelle tra stage e l'altro lato: unione esatta su entrambi i lati. **ok**
+- `gas.py:2482` — `clear_history` e la registrazione dell'azzeramento a `gas.py:2488` (tabella `storia_azzerata` a `modules/memory/store.py:311`). Rischio: spostamenti o modifiche nel merge. Il corpo è identico a HEAD, solo spostato di +4 righe. Lo stesso vale per `_togli_tag_esito` (`gas.py:1552`), `_compress_history_if_needed` (`gas.py:1984`), `_esito_firma_in_storia` (`gas.py:4018`) e `recupera_esito_firma` (`gas.py:4245`). **ok**
+- `tests/test_unit_kernel.py:8637` — la guardia statica T78p («un click alla volta») sul bot.py di main. Rischio: che i nuovi rami annullo/merge/conferma passino i gestori a thread. Il test è verde; la suite kernel dà 1229 PASS, 0 FAIL (EXIT=0), come prima del merge. **ok**
+- `tests/test_unit_kernel.py:8300` — il percorso `_riprova_orfana` → `recupera_esito_firma` col bot.py unito. Verde. **ok**
+
+### Punto (a): le firme non sono toccate (contesto, file di main)
+- `/clear` resta intercettato prima del nuovo blocco annullo/merge di main (`modules/telegram/bot.py:961`, contro `modules/telegram/bot.py:987`).
+- `_riprova_orfana` (`modules/telegram/bot.py:1294`, con la chiamata a `recupera_esito_firma` a `modules/telegram/bot.py:1307`) è fuori dai blocchi modificati da main.
+- cassetta ed esecutore non importano né la memoria né gas, e non toccano la cronologia. Le risposte senza turno della voce non scrivono in storia.
+- Sonda: un `/clear` di Telegram con una domanda di annullo in attesa esegue il clear e lascia la domanda in attesa. Il clear quindi funziona e le firme non c'entrano. È la nota COSMETICA già registrata (#894-MV, «ritorni anticipati»), documentata in reports/mani_voce_piano.md: non è un finding nuovo.
+
+### Punto (c): macchina di controllo
+- `scripts/bot_esito.py:85`: main aggiunge solo voci a MACCHINA_BOT (prefisso `modules/sviluppo/`, prompt dell'esecutore, 4 test).
+- `.github/workflows/ci.yml:223`: main aggiunge solo un passo per la suite dell'esecutore, con `set -o pipefail` e `if: always()`.
+- Nessun controllo è stato indebolito: perimetro, hook, settings e gli script check_* non sono toccati.
+- **La #423 resta «macchina del bot»** (check verifica-bot neutral, decide l'operatore). La causa sono `scripts/crm/com.gas.crm.plist`, `installa.sh` e `telefono.sh`, che rientrano nel prefisso `"scripts/"` (`scripts/bot_esito.py:68`). Era già così prima del merge: provato con `tocca_macchina_bot` sui file della sessione prima e dopo.
+
+### Finding
+- **R-914-1 BASSA** (solo report, regola 3 di reports/lavoro_parallelo.md): i verdetti finali del bot sulle PR entrate da main non sono in stato_progetto.
+  - **#434** (head 4b17b75d): V-1 BASSA, tre copie del piano allineate a mano e lo script del PDF non è nel repo; V-2 COSMETICA, la versione per Luca non avvisa che manca ancora il controllo dell'esperto.
+  - **#428** (01c5a727): V-2 COSMETICA, il docstring non dichiara gli import fatti in `__main__`. V-1 è superata, perché il report si è riscritto.
+  - **#422** (d72ab894): V-1 e V-2 COSMETICHE (`soglia_della_parola` rilegge `GAS_ASCOLTO_MODELLO`; log «file non caricato» fuorviante).
+  - Inoltre `reports/stato_progetto.md:21` e `reports/stato_progetto.md:399` dicono ancora «non mergiata» per #428 e #422, mergiate il 30-11.
+  - È un difetto che c'era già su main, non introdotto da questo merge, ma va portato qui.
+- **R-914-2 COSMETICA**:
+  - `reports/stato_progetto.md:9` cita solo il primo merge (4c6b6589 in af5e76a2): va aggiunto 79ac26b0.
+  - Il §2 dell'handoff va ricalcolato sulla nuova base. L'elenco dei file è lo stesso (18 file, verificato: check_handoff resta verde); cambiano i conteggi, da +1554/−596 a +1653/−192.
+  - Nei verdetti #890 e #891 incollati nell'handoff, le righe citate di gas.py sono quelle del commit revisionato: ora sono spostate di +4.
+
+### Cosa NON ho verificato
+- **Suite pytest (pytest_merge2.txt) non conclusa** quando ho chiuso la review (00:17 UTC): ferma all'11% circa dentro i test hooks/gate, 0 «F» fino a lì, nessuna riga EXIT. Come chiesto non l'ho rilanciata; va letto l'esito prima del commit (`grep "^=== RIEPILOGO\|^EXIT"`).
+- Non ho ri-revisionato nel merito il codice di main (voce, esecutore, cassetta): è già passato dalle review #888-VI…#913-MB e dal bot. Ho verificato solo che arrivi identico e come interagisce con le firme.
+- Il comportamento sul Mac e sul VPS non è verificato.
+
+### Memoria del revisore
+- Riga `#914-MERGE` e una lezione nuova scritte in /home/user/Gas/.claude/agents/memoria_revisore.md, **fuori dallo stage** (il file risulta modificato e non in stage; hash dello stage invariato).
+- Come chiesto: non ho committato, non ho creato `.claude/.review_ok` (quello presente è del 30-11, residuo, e il gate lo rifiuta) e non ho lanciato commit_memoria_revisore.sh.
+- Sonda usata: /tmp/claude-0/-home-user-Gas/16f9e0da-27ed-55e3-a7eb-e49dca6663b0/scratchpad/rev914/probe/sonda_clear.py
+
 ## §5 DELTA TEST DEL MOTORE
 
 - Kernel (`tests/test_unit_kernel.py`), dopo il ricontrollo: **1229 PASS / 0 FAIL** in locale (uscita 0). Nella CI
@@ -684,14 +758,15 @@ Le sonde stanno in /tmp/claude-0/-home-user-Gas/16f9e0da-27ed-55e3-a7eb-e49dca66
   4 FAIL** (T78v su «azzerata», T78af, T78ag, T78ah). In entrambi i casi falliscono esattamente i controlli nuovi.
 - Nuovi test della sessione: T78v–T78x, T78y, T78z, T78ab–T78ah; `test_telefono_spegni_off_riuscito_ma_ancora_nostro_e_parziale`
   (fallisce sulla versione precedente di `telefono.sh`).
-- Pytest sul set del CI, in locale sul merge: **4340 passed, 2 skipped**. In CI su `8c0203b9`: `unit-suite` verde
-  (kernel 1226 e tutte le suite pytest).
+- Pytest sul set del CI, in locale: **4340 passed, 2 skipped** sul 1° merge; **4486 passed, 2 skipped** sul 2° merge
+  (in più le suite di main, esecutore compreso). Kernel sul 2° merge: 1229 PASS / 0 FAIL. In CI su `783332f8`:
+  `unit-suite` verde, kernel 1231 PASS / 0 FAIL.
 
 ## §6 STATO CI
 
-Ultimo esito completo, sul commit `8c0203b9`: `unit-suite` success, `handoff-check` success, `verifica-bot` neutral
-(rilanciato dopo un primo tentativo annullato). Il commit del ricontrollo e questo dossier fanno ripartire la CI:
-lo stato vivo è sulla pagina della PR, che è la fonte da controllare prima del merge.
+Ultimo esito completo, sul commit `783332f8` (dopo il ricontrollo): `unit-suite` success (kernel 1231 PASS / 0 FAIL e tutte
+le suite pytest), `handoff-check` success, `verifica-bot` neutral. Il 2° merge di main e questo dossier fanno ripartire
+la CI: lo stato vivo è sulla pagina della PR, che è la fonte da controllare prima del merge.
 
 ## §7 RISERVE APERTE
 

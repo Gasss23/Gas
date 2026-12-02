@@ -7,7 +7,7 @@ Lavoro fatto in autonomia su un solo ramo (`claude/nifty-galileo-3k7kbm`), nella
 1. **Regola delle firme (voce 9 della coda).** Il segno «esito già notificato» nel DB vale solo se la cronologia contiene l'esito, oppure se il segno esisteva già quando c'è stato un `clear` voluto. Se la cronologia è persa o ripristinata da un backup più vecchio, l'esito viene riscritto dal DB, con un testo che dice che era già stato notificato, **senza mai rieseguire l'azione**. Ho applicato la proposta della coda: con un backup più vecchio di un `clear`, vince il `clear`. Se non la vuoi, la cambio prima del merge.
 2. **Riserve ancora aperte** (handoff §7): tutte BASSE o cosmetiche, nessuna riesegue un'azione. Le accetti per il merge?
 3. **Merge della PR #423.** Il check del bot è `neutral` perché la PR tocca la sua macchina: il merge lo decidi tu.
-4. **Password della scheda**: `GAS_CRM_SCHEDA_PASSWORD` nel `.env`, almeno 16 caratteri, diversa da quella delle copie cifrate.
+4. **Nel `.env`, prima di `installa.sh`**: `GAS_CRM_TOKEN` (almeno 16 caratteri: senza, il CRM non parte) e `GAS_CRM_SCHEDA_PASSWORD` (almeno 16 caratteri, diversa da quella delle copie cifrate).
 
 ## Voce A — Scheda clienti da leggere offline (decisione 22): rinforzi
 

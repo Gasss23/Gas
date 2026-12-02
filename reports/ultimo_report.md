@@ -19,7 +19,8 @@ Dettaglio per il mattino in `reports/report_notte.md`; verdetti integrali in `re
    - Il tetto dei tag vale già alla prima compressione; i test T78ab e T78ac ora mettono il tag dove lo mette davvero il kernel.
    - Ritocchi chiesti dal revisore #890: «azzerata» nel testo, rimozione ripetuta dei tag annidati, due test in più (doppio `clear`, copertura illeggibile).
    - Report corretti: file citati che non erano nel diff, una review attribuita male, la differenza fra 1224 e 1226 test spiegata.
-7. **PR #423** con etichetta `verifica`, descrizione aggiornata. Non mergiata.
+7. **PR #423** con etichetta `verifica`, descrizione aggiornata.
+8. **Secondo merge di `main`** (2 dicembre, al tuo «mergia»): `main` era andato avanti (voce, macchina del bot, esecutore delle richieste, piano di Luca) e la PR era in conflitto. Conflitti solo nei report; commit `6d97860f`, review #914-MERGE APPROVATO CON RISERVE (solo report, sistemati). Kernel 1229/0, pytest 4486 passed / 2 skipped.
 
 ## Test
 
@@ -38,8 +39,8 @@ Dettaglio per il mattino in `reports/report_notte.md`; verdetti integrali in `re
 1. **Confermare la regola delle firme** (handoff §0, punto 2): con la cronologia persa l'esito si riscrive dal DB con un testo che lo dice, mai si riesegue; con un backup più vecchio di un `clear`, vince il `clear`.
 2. **Decidere sulle riserve ancora aperte** (handoff §7): sono tutte BASSE o cosmetiche e nessuna riesegue un'azione.
 3. **Mergiare la PR #423** quando sei d'accordo e la CI è verde sull'ultimo commit.
-4. **Sul Mac, dopo il merge**: `git checkout main && git pull`, poi `pip install -r requirements.txt`, poi `bash scripts/crm/installa.sh`, poi `python -m modules.crm scheda --forza`. Controlla che `ThrottleInterval` sia 60 nel plist installato.
-5. **Nel `.env`**: `GAS_CRM_SCHEDA_PASSWORD`, almeno 16 caratteri, diversa da quella delle copie cifrate.
+4. **Sul Mac, dopo il merge**: `cd ~/Gas && git checkout main && git pull`, poi `source .venv/bin/activate` (senza questo `pip` e `python` non si trovano), poi `pip install -r requirements.txt`, poi `bash scripts/crm/installa.sh`, poi `python -m modules.crm scheda --forza`. Controlla che `ThrottleInterval` sia 60 nel plist installato.
+5. **Nel `.env`, prima di `installa.sh`**: `GAS_CRM_TOKEN` (almeno 16 caratteri: senza, il CRM non parte) e `GAS_CRM_SCHEDA_PASSWORD` (almeno 16 caratteri, diversa da quella delle copie cifrate). Per generarne una: `python3 -c "import secrets; print(secrets.token_urlsafe(24))"`.
 
 ## Cosa NON ho fatto da solo
 
