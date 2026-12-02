@@ -29,7 +29,7 @@
  reports/handoff.md                 | n/d
  reports/mani_voce_piano.md         |   6 ++++++
  reports/stato_progetto.md          |   4 +++-
- reports/ultimo_report.md           |  17 ++++++++---------
+ reports/ultimo_report.md           |  18 +++++++++---------
  tests/test_unit_esecutore.py       |  13 +++++++++++++
 ```
 
@@ -38,6 +38,8 @@ NB: regola «n/d» — il conteggio di `reports/handoff.md` non è misurabile me
 ## §3 GIT LOG --ONELINE (sessione)
 
 ```
+1f5c3fcb docs(piano): la verifica esterna #419 V-1 è chiusa dalla #428 (bot #420 V-1)
+4b6c3df9 docs(fine-task): report e handoff della #420 riallineata con main 61a265e6 (verdetto #917-MV); cosmetiche chiuse nello stato
 ce81736d chore(revisore): memoria review #917 — APPROVATO CON RISERVE
 bbb93edb Merge di origin/main (61a265e6, #419 mergiata) nel ramo della #420; verdetti finali della #419 portati in stato_progetto (review #917-MV)
 cacf6951 chore(revisore): memoria review #909 — APPROVATO CON RISERVE
