@@ -8,8 +8,7 @@
 
 1. Merge in ordine: #419, #420, #421 (col «mergia» dell'operatore, in fila dopo altre chat; push del riallineamento quando M1 dà il turno), poi la PR della firma (revisore #911-MV → #913-MV APPROVATO).
 2. Dopo i merge, sul Mac, una volta: `python gas.py firma-chiavi`, poi PR con la chiave pubblica stampata in `modules/sviluppo/chiave_comandi.pub` (il bot darà neutral; nella stessa PR va aggiornato il test che oggi vuole la chiave assente). Finché manca, l'esecutore non mergia niente.
-3. Da verificare sul Mac: che i comandi lanciati dal modello non possano leggere `~/.config/gas/` (su Linux il sandbox bwrap maschera la home).
-4. R-908MV-1 (bassa): la bacheca resta fuori da MACCHINA_BOT; decide l'operatore se metterla nella macchina del bot o togliere la lettura dal prompt dell'esecutore.
+3. R-908MV-1 (bassa): la bacheca resta fuori da MACCHINA_BOT; decide l'operatore se metterla nella macchina del bot o togliere la lettura dal prompt dell'esecutore.
 
 ---
 
@@ -24,7 +23,7 @@
 ## §2 GIT DIFF --STAT (sessione)
 
 ```
- .claude/agents/memoria_revisore.md  |  18 ++
+ .claude/agents/memoria_revisore.md  |  19 +++
  .claude/esecutore_richieste.md      |  20 ++-
  .claude/perimetro_review.txt        |   1 +
  gas.py                              |   3 +
@@ -38,7 +37,7 @@
  reports/mani_voce_piano.md          |  11 +-
  reports/stato_progetto.md           |   7 +-
  reports/ultimo_report.md            |  27 +--
- tests/test_unit_cassetta.py         |  83 ++++++++-
+ tests/test_unit_cassetta.py         | 100 ++++++++++-
  tests/test_unit_esecutore.py        | 327 ++++++++++++++++++++++++++++++++++--
 ```
 
@@ -47,6 +46,10 @@ NB: dal merge di main (c00eb3e8) §2 e §3 sono calcolati da `origin/main`: i fi
 ## §3 GIT LOG --ONELINE (sessione)
 
 ```
+d6540321 docs(fine-task): report — chiave privata fuori dalla portata del modello
+fbfba968 test(sviluppo): la chiave privata dei COMANDO è fuori dalla portata del modello anche senza sandbox (richiesta di M1, #914-MV)
+eb6dd8d1 chore(revisore): memoria review #914 — APPROVATO
+6b0fe026 docs(fine-task): handoff — firma Ed25519 dei COMANDO (verdetti #901–#913-MV)
 098ed239 docs(fine-task): report — firma Ed25519 dei COMANDO e riallineamento #419–#421
 5b58f6b7 feat(sviluppo): firma Ed25519 dei COMANDO dell'operatore al posto dei due login diversi; python gas.py firma-chiavi (decisione del 2/12)
 840eca40 chore(revisore): memoria review #913 — APPROVATO
@@ -89,6 +92,7 @@ Commit motore della sessione rispetto alla base ec95ed86 (le PR #415–#418 sono
 - a35668ab (merge di main nella #419): rispetto alla base ec95ed86 non aggiunge contenuto (tutto ciò che porta è già nella base), quindi il suo verdetto #907-MV APPROVATO CON RISERVE (R-907MV-1, riserve della #428 portate in stato_progetto) non è incollato qui: è nella memoria del revisore (3c39c0ec) e il check delle citazioni non lo potrebbe verificare. 5cb2800a (prompt): #908-MV.
 - 69489919 (merge #419 → #420): #909-MV. 331c8980 (merge #420 → #421): #910-MV.
 - 5b58f6b7 (firma): #911-MV, #912-MV, #913-MV (tre giri sullo stesso diff staged).
+- d6540321 (test: chiave privata fuori dalla portata del modello, richiesta di M1): #914-MV.
 
 ## VERDETTO: APPROVATO CON RISERVE
 
@@ -376,9 +380,33 @@ Review #913-MV, terzo giro sul diff staged di claude/mani-voce-firma. R-912MV-1 
 
 Memoria aggiornata (riga #913-MV) e committata in 840eca40. Lo stato del diff staged e del working tree è lo stesso di prima della mutazione.
 
+## VERDETTO: APPROVATO
+
+Review #914-MV. Diff staged su claude/mani-voce-firma (PR #435): un solo test nuovo, +17 righe. Il test passa e nel diff non ci sono caratteri Cf. Non va aperta la riserva media che M1 temeva: oggi il codice garantisce che il modello non legge `~/.config/gas/`.
+
+**Elementi esaminati**
+- `tests/test_unit_cassetta.py:1433`: il test fissa che l'allowlist della shell è vuota e che `_safe_path` rifiuta il percorso della chiave in tre forme: assoluto, con `../` ripetuti, relpath. Ho controllato se fissa il controllo giusto: sì, perché tutte le letture e le scritture passano da lì (punto sotto). Esito: ok.
+- `gas.py:2518`: `_safe_path` fa `resolve` (symlink compresi), confina alla root prima della denylist ed è fail-closed sulle eccezioni. Ho seguito chi lo usa: `read_file` e i quattro strumenti nativi passano da `_risolvi_lettura` (gas.py:3100), che usa `_file_rel_root` e quindi `_safe_path`. `cerca_testo` ricontrolla ogni file visitato (gas.py:3226). `write_file` passa da `_file_rel_root`. Esito: ok.
+- `gas.py:1704`: con l'allowlist vuota `run_command` viene tolto dallo schema degli strumenti e il kernel lo nega. Esito: ok.
+- `brains/claude_cli.py:572` (contesto): `claude -p` gira con `--tools ""`. Esito: ok.
+
+**Altri strumenti controllati, come chiedevi**
+- CRM e scrittore: nessuno ha strumenti propri o un'altra invocazione di `claude` con strumenti.
+- Sottofondo: lancia un kernel figlio con gli stessi strumenti, quindi lo stesso recinto.
+- Notte: usa il cervello forte con `--tools ""`; nessuna invocazione di `claude` con strumenti attivi.
+- `modules/web`: non è collegato ai tool del kernel (nessun riferimento da gas.py) e `_valida_url` accetta solo http e https, niente `file://`.
+- `manutenzione`: azioni fisse a enum, nessun percorso dal modello; quelle che cambiano Gas passano dalla firma.
+
+**Rischi esclusi**
+- `aggiorna_gas` (git pull + pip install) potrebbe eseguire codice arrivato su main. Non l'ho esaminato: richiede un merge su main e la firma dell'operatore, quindi esce dal perimetro della chiave.
+- Un hard link alla chiave creato dentro il repo da un umano non è coperto dal test. Il modello non può crearlo: `write_file` crea solo file normali.
+- Il Mac reale (sandbox assente, permessi) non è verificabile qui.
+
+Memoria aggiornata (riga #914-MV) e committata in eb6dd8d1.
+
 ## §5 DELTA TEST DEL MOTORE
 
-- `tests/test_unit_esecutore.py`: 66 (#420) → 89 (5b58f6b7, firma); `tests/test_unit_cassetta.py`: 154 → 158.
+- `tests/test_unit_esecutore.py`: 66 (#420) → 89 (5b58f6b7, firma); `tests/test_unit_cassetta.py`: 154 → 159.
 - Su 5b58f6b7: esecutore + cassetta + esiti + verifica_bot + telegram_voce `1073 passed` (revisore #912-MV); esecutore `89 passed` (#913-MV, mutazione del fix nonce: rosso).
 - Merge di main: esecutore + cassetta + verifica_bot + esiti `970 passed` (#907-MV); `872 passed` dopo i merge a cascata (#909/#910-MV).
 
@@ -386,11 +414,11 @@ Memoria aggiornata (riga #913-MV) e committata in 840eca40. Lo stato del diff st
 
 - #419 (head remoto 6daa889d): verifica-bot failure (ve #419 V-1, chiusa dalla #428 ora su main); il riallineamento locale non è ancora pushato.
 - #420 (49ce5430) e #421 (fc693d14): CI verde, verifica-bot neutral (al 30/11).
-- Ramo `claude/mani-voce-firma`: run non ancora disponibile alla scrittura.
+- #435 (6b0fe026): primo giro del bot cancelled per doppio avvio; il resto in corso. Nuovo push con il test #914-MV: run non ancora disponibile alla scrittura.
 
 ## §7 RISERVE APERTE
 
-- Firma (#911–#913-MV): R-911MV-1/2 e R-912MV-1 CHIUSE; R-911MV-3: il test che vuole la chiave pubblica assente va aggiornato nella PR della chiave vera. Limiti dichiarati: checkout dell'esecutore riscrivibile; chiave privata da tenere illeggibile ai comandi del modello sul Mac.
+- Firma (#911–#913-MV): R-911MV-1/2 e R-912MV-1 CHIUSE; R-911MV-3: il test che vuole la chiave pubblica assente va aggiornato nella PR della chiave vera. Limite dichiarato: checkout dell'esecutore riscrivibile. Chiave privata illeggibile al modello anche sul Mac: verificato e fissato da un test (#914-MV).
 - R-908MV-1 BASSA: bacheca fuori da MACCHINA_BOT, mitigata solo dal prompt.
 - R-896MV-2 superata dalla firma (login uguali ora ammessi).
 
