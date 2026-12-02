@@ -15,7 +15,8 @@
 
 - **Richieste bloccate più robuste (ve #419 V-2, V-4)**: `FATTA` — 9d8a48b7 (#905-MV APPROVATO).
 - **Merge della #419 vecchia**: `FATTA` — 69489919 (#909-MV).
-- **Merge di main 61a265e6**: `FATTA` — bbb93edb (#917-MV APPROVATO CON RISERVE; cosmetiche chiuse nello stato con questo commit).
+- **Merge di main 61a265e6**: `FATTA` — bbb93edb (#917-MV APPROVATO CON RISERVE; cosmetiche chiuse nello stato con 4b6c3df9).
+- **Bot #420 su 4b6c3df9 (failure)**: `FATTA` — la riga del piano che diceva ancora aperta la ve #419 V-1 ora la segna CHIUSA dalla #428 (solo `reports/mani_voce_piano.md`, fuori dal perimetro di review). Il failure veniva da quella riga citata nel verdetto del bot; il verdetto in sé era APPROVATO CON RISERVE con V-1/V-2 basse e V-3 cosmetica.
 
 ---
 
@@ -152,9 +153,12 @@ Review #917-MV. Merge in corso di origin/main 61a265e6 (la #419 mergiata) in cla
 ## §6 STATO CI
 
 - Head remoto precedente 49ce5430: CI verde, verifica-bot neutral (al 30/11).
-- 69489919, cacf6951, bbb93edb, ce81736d e il commit di fine-task: run non ancora disponibile alla scrittura dell'handoff (pushati insieme ora).
+- 4b6c3df9 (pushato con 69489919, cacf6951, bbb93edb, ce81736d): handoff-check e smista success; verifica-bot failure (classificatore: «gravità media» citata dalla riga stantia del piano; corretta qui); unit-suite in corso alla scrittura.
+- Il commit della correzione del piano e il commit di fine-task: run non ancora disponibile alla scrittura dell'handoff.
 
 ## §7 RISERVE APERTE
+
+- Bot #420 su 4b6c3df9: V-1 bassa CHIUSA (piano corretto); V-2 bassa (CI non finita alla lettura); V-3 cosmetica (`ultima` contiene il primo PRESA, ingresso ora una list: nessun effetto oggi). Verifica esterna #420: V-1 bassa (CI), V-2 bassa (neutral, R-908MV-1), V-3 cosmetica (`ultima`, ordine (created_at, id) contro «id più basso» del prompt).
 
 - R-908MV-1 bassa: bacheca fuori da MACCHINA_BOT (decide l'operatore).
 - Bot #419 V-2 bassa: limite dichiarato in stato_progetto (ferma dopo 6 ore anche con lavoro in corso, avvisi doppi con due sessioni: solo rumore).
