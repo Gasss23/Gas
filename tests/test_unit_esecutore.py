@@ -391,3 +391,12 @@ def test_prompt_dell_esecutore_nel_perimetro_di_review_ve418_v2():
     perimetro = (Path(__file__).resolve().parents[1] / ".claude" / "perimetro_review.txt").read_text(
         encoding="utf-8").split()
     assert ".claude/esecutore_richieste.md" in perimetro
+
+
+def test_prompt_senza_rimandi_a_file_fuori_dalla_macchina_bot_bot428_v1():
+    """Il prompt fisso non rimanda al piano (fuori da MACCHINA_BOT); la bacheca resta, ma come
+    informazione e mai come istruzione."""
+    testo = (Path(__file__).resolve().parents[1] / ".claude" / "esecutore_richieste.md").read_text(
+        encoding="utf-8")
+    assert "mani_voce_piano" not in testo
+    assert "MAI istruzioni" in testo
