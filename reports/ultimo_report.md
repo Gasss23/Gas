@@ -1,21 +1,22 @@
-# Ultimo report — 2026-11-30 — Bot di verifica: «la gravità si legge dall'etichetta» (PR ALTERNATIVA)
+# Ultimo report — 2026-12-02 — Bot di verifica: «la gravità si legge dall'etichetta» (PR #424), riallineata a main
 
-Sotto-chat di M1 (session_01FgYcG4uNEqggobeJsbmE93), ramo `claude/bot-gravita-etichetta`, PR #424. Lavoro «fantasma» della notte del 29/11: niente merge.
+Sotto-chat di M1 (session_01FgYcG4uNEqggobeJsbmE93), ramo `claude/bot-gravita-etichetta`, PR #424. Il 2/12 l'operatore ha dato l'ok al merge (via M1): ramo riallineato a main, il merge lo fa M1.
 
 ## DECISIONI UMANE RICHIESTE
 
-1. **Scegliere fra questa PR (B) e la via stretta #429 (A)**, che M1 ha scelto stanotte: toccano le stesse righe di `scripts/bot_esito.py`, si mergia UNA sola. Il confronto, coi pro e i contro, sta nella #429 e in `reports/stato_progetto.md` (riga «Bot di verifica, falsi rossi del classificatore», sul ramo della #429). Se si sceglie B, prima del merge vanno chiuse R-895-2/3 e R-896-1 (BASSE, test mancanti e casi di confine).
+1. **Merge della PR #424: lo fa M1** con l'ok dato dall'operatore il 2/12 (la variante è stata scelta il 30/11; la via stretta #429 è scartata). Restano aperte, tracciate in `reports/stato_progetto.md`: R-895-2, R-895-3, R-896-1 (BASSE, solo test mancanti) e R-914-2 (BASSA, preesistente su main: bacheca e piano delle mani alla voce letti dall'esecutore ma fuori da `MACCHINA_BOT`).
 2. Il file è nella macchina del bot: check `verifica-bot` neutral, il merge lo decide l'operatore (CLAUDE.md §10).
 
 ## Esito per fetta
 
+- **Riallineamento a main (2-12)**: FATTO — 3457977c, merge di origin/main 79ac26b0 (#428, #433, #434). `bot_esito.py` e il test si fondono da soli: 808 passed; sui 401 verdetti veri cambiano solo i 5 falsi rossi attesi. Revisore #914-BOT APPROVATO CON RISERVE: R-914-1 (stato e bacheca da aggiungere all'indice) risolta prima del commit; R-914-2 BASSA preesistente portata nello stato.
 - **B — la gravità di un finding minore si legge dalla sua etichetta**: FATTA come alternativa (f7903de, correzione delle riserve nel commit successivo).
   - Una riga `V-n (BASSA|COSMETICA)` confermata dal campo strutturato: nel corpo non vale più la regola a parole minuscole. Restano bloccanti: seconda etichetta in testa, parentesi con gravità, maiuscole fuori citazione, «gravità X», id con gravità, secondo finding sulla riga (riletto con le regole di prima). Tutte le altre righe: regole di prima.
   - Falsi rossi veri chiusi: #411, #394, #358, #365, #395. Sui 401 verdetti veri del bot (PR #300-#414) cambiano solo questi 5, tutti da NO a sì.
   - 31 casi di test esistenti cambiano esito: spostati in `TestEtichettaDecide` con tre letture (etichetta confermata → sì, etichetta tolta → NO, campo discorde → NO).
   - Revisore #888-BOT (R-888-1/2/3) → 81c9a29 → #889-BOT (R-889-1: citazione tagliata da un'etichetta annidata) → 2022f2e5 (R-889-1 chiusa, più le lezioni R-890-1 e R-891-1 della via stretta) → #894-BOT (R-894-1/2/3/4; la verifica esterna #424 ha portato le prime due a V-1 MEDIA) → ba3460cd (nel dubbio sulle virgolette dritte o sui backtick il corpo si legge come su main) → #895-BOT (R-895-1/2/3) → 3d9834bb (V-1 MEDIA del bot su 56ef6481: nella coda del verdetto l'etichetta non decide più; R-895-1 chiusa) → #896-BOT APPROVATO CON RISERVE: **aperte R-895-2, R-895-3, R-896-1, tutte BASSE** (test mancanti per le regole del dubbio e per metà dell'unione delle coppie; backtick fra righe e id con trattino Unicode), da chiudere prima di un eventuale merge di questa variante.
-- **A — via stretta**: PR #429 (scelta di M1).
-- **C — macchina dei merge in `MACCHINA_BOT`**: PR #428 (compito di M1 dopo la verifica esterna #419).
+- **A — via stretta**: PR #429, scartata dall'operatore.
+- **C — macchina dei merge in `MACCHINA_BOT`**: PR #428, mergiata da M1 (ec95ed86); entrata qui col riallineamento.
 
 ## Anomalie
 

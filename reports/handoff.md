@@ -1,35 +1,38 @@
 # HANDOFF — Dossier di fine sessione
 
-**Sessione:** 2026-11-30 — Bot di verifica: «la gravità si legge dall'etichetta» (PR ALTERNATIVA #424, sotto-chat di M1, lavoro «fantasma»: niente merge)
+**Sessione:** 2026-11-30 → 2026-12-02 — Bot di verifica: «la gravità si legge dall'etichetta» (PR #424, sotto-chat di M1). Il 2-12: ok dell'operatore al merge (via M1) e riallineamento a main (#428, #433, #434).
 
 ---
 
 ## §0 DECISIONI UMANE RICHIESTE
 
-1. Merge della PR #424 (https://github.com/Gasss23/Gas/pull/424) SOLO se l'operatore sceglie questa variante invece della via stretta #429 (https://github.com/Gasss23/Gas/pull/429, scelta di M1): toccano le stesse righe di `scripts/bot_esito.py`, si mergia una sola delle due. Prima di un eventuale merge di questa vanno chiuse R-895-2, R-895-3 e R-896-1 (BASSE, vedi §7). Con etichetta e campo concordi passano anche frasi minuscole come «ma sta rompendo la produzione, bloccante», «in realtà è alta la gravità», «x; V-2 → grave» (V-2 della verifica esterna #424). Macchina del bot: check `verifica-bot` neutral, decide l'operatore (CLAUDE.md §10).
+1. Merge della PR #424 (https://github.com/Gasss23/Gas/pull/424): l'operatore ha scelto questa variante (30/11) e il 2/12 ha dato l'ok al merge, via M1; **il merge lo fa M1**, non questa chat. La via stretta #429 è scartata. Ramo riallineato a main (commit di merge 3457977c, review #914-BOT). Restano aperte R-895-2, R-895-3 e R-896-1 (BASSE, solo test mancanti) e R-914-2 (BASSA, preesistente su main), vedi §7. Con etichetta e campo concordi passano anche frasi minuscole come «ma sta rompendo la produzione, bloccante», «in realtà è alta la gravità», «x; V-2 → grave» (V-2 della verifica esterna #424). Macchina del bot: check `verifica-bot` neutral, decide l'operatore (CLAUDE.md §10).
 
 ---
 
 ## §1 SCOPE & ESITO FETTE
 
 - **B — la gravità di un finding minore si legge dalla sua etichetta (alternativa)**: `FATTA` — f7903de0, 81c9a292, 2022f2e5, ba3460cd, 3d9834bb; revisore #888-BOT → #889-BOT → #894-BOT → #895-BOT → #896-BOT APPROVATO CON RISERVE.
-- **A — via stretta (backtick nei finding minori)**: `DEFERITA — PR #429, altro ramo`.
-- **C — macchina dei merge delle richieste in MACCHINA_BOT (V-1 verifica esterna #419)**: `DEFERITA — PR #428, altro ramo`.
+- **A — via stretta (backtick nei finding minori)**: `SCARTATA — PR #429, scelta dell'operatore per la #424`.
+- **C — macchina dei merge delle richieste in MACCHINA_BOT (V-1 verifica esterna #419)**: `FATTA — PR #428, altro ramo, mergiata da M1 (ec95ed86)`.
+- **Riallineamento a main dopo l'ok dell'operatore (2-12)**: `FATTA` — 3457977c (merge di origin/main 79ac26b0: #428, #433, #434); revisore #914-BOT APPROVATO CON RISERVE (R-914-1 risolta prima del commit, R-914-2 portata in stato).
 
 ---
 
 ## §2 GIT DIFF --STAT (sessione)
 
 ```
- .claude/agents/memoria_revisore.md                |   9 +++++
- reports/diff_sessione.md                          |  19 ++++------
+ .claude/agents/memoria_revisore.md                |  11 ++++
+ reports/bacheca.md                                |   1 +
+ reports/diff_sessione.md                          |  18 +++----
  reports/handoff.md                                | n/d
- reports/ultimo_report.md                          |  32 +++++++++-------
- scripts/bot_esito.py                              | 197 ++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++----
- tests/dati_verifica_bot/verdetto_394_73dbff1b.txt |  31 +++++++++++++++
- tests/dati_verifica_bot/verdetto_411_e6d30207.txt |  32 ++++++++++++++++
- tests/dati_verifica_bot/verdetto_429_ac84b3da.txt |  32 ++++++++++++++++
- tests/test_unit_verifica_bot.py                   | 370 ++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++-----------------
+ reports/stato_progetto.md                         |   5 +-
+ reports/ultimo_report.md                          |  30 +++++++----
+ scripts/bot_esito.py                              | 197 +++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++---
+ tests/dati_verifica_bot/verdetto_394_73dbff1b.txt |  31 ++++++++++++
+ tests/dati_verifica_bot/verdetto_411_e6d30207.txt |  32 ++++++++++++
+ tests/dati_verifica_bot/verdetto_429_ac84b3da.txt |  32 ++++++++++++
+ tests/test_unit_verifica_bot.py                   | 370 +++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++-------------
 ```
 
 NB: regola «n/d» — il conteggio di `reports/handoff.md` non è misurabile mentre lo si scrive; tolta la riga di totale.
@@ -37,6 +40,8 @@ NB: regola «n/d» — il conteggio di `reports/handoff.md` non è misurabile me
 ## §3 GIT LOG --ONELINE (sessione)
 
 ```
+3457977c Merge origin/main (79ac26b0: #428, #433, #434) nella #424 — review #914-BOT
+4981588b docs(fine-task): report e handoff — #424 dopo la V-1 MEDIA del bot (review #896-BOT)
 3d9834bb fix(bot): nella coda del verdetto l'etichetta non decide (V-1 MEDIA bot #424), chiusa R-895-1
 26aeef1c chore(revisore): memoria review #896 — APPROVATO CON RISERVE
 56ef6481 docs(fine-task): report e handoff — #424 dopo R-894 (review #895-BOT), falsi rossi del bot registrati
@@ -53,7 +58,7 @@ f7903de0 fix(bot): la gravità di un finding minore si legge dalla sua etichetta
 e4af4eb6 chore(revisore): memoria review #888 — APPROVATO CON RISERVE
 ```
 
-NB: il commit di fine-task che contiene questo file non compare in questo log, per costruzione. fe00ce36 e d7192129 sono la stessa review registrata prima come #892 e poi corretta in #894 (il numero #892 era già usato sul ramo della #429).
+NB: il commit di fine-task che contiene questo file non compare in questo log, per costruzione. Sono elencati i commit del ramo (`git log --first-parent`); i commit di main entrati col merge 3457977c non sono di questa sessione. fe00ce36 e d7192129 sono la stessa review registrata prima come #892 e poi corretta in #894 (il numero #892 era già usato sul ramo della #429).
 
 ## §4 VERDETTO DEL REVISORE (per commit motore)
 
@@ -319,9 +324,53 @@ Prove in `/tmp/claude-0/-home-user-Gas/9f559db5-e5db-51c1-9c6f-7316f8e7adce/scra
 - `/tmp/claude-0/-home-user-Gas/9f559db5-e5db-51c1-9c6f-7316f8e7adce/scratchpad/r897/coda.py` (sonde sulla coda e confronto con main)
 - `/tmp/claude-0/-home-user-Gas/9f559db5-e5db-51c1-9c6f-7316f8e7adce/scratchpad/r897/bot_mut.py` (il mutante «span solo ammesse»)
 
+### Commit 3457977c (merge di origin/main 79ac26b0) — review #914-BOT (verdetto integrale)
+
+## VERDETTO: APPROVATO CON RISERVE
+
+Review **#914-BOT**: merge in corso di origin/main 79ac26b0 (con dentro #428, #433 e #434) nel ramo `claude/bot-gravita-etichetta` (HEAD 4981588b, PR #424). L'hash del diff staged, cioè dei file già aggiunti all'indice, è f976832fd71f64f979dacd1a2a9888edc2393a9465eb16c5fe22b95624422968. Non l'ho cambiato: ho toccato solo la mia memoria, e solo nel working tree.
+
+Prima della review ho letto CLAUDE.md (sez. 5, 8, 10), `reports/stato_progetto.md` (le righe del bot, della #428 e del piano di Luca) e `.claude/agents/memoria_revisore.md` (le serie #888–#896-BOT e #909–#913-MB, con le lezioni sul porto della regola 3).
+
+### Elementi del diff esaminati
+- `scripts/bot_esito.py:83` — le voci della #428 in `MACCHINA_BOT` (il prompt dell'esecutore, `modules/__init__.py`, `modules/sviluppo/` in `scripts/bot_esito.py:85`, i test fino a `scripts/bot_esito.py:90`). Rischio esaminato: un'unione automatica che perde o raddoppia delle voci. Esito: **ok**. Ho rifatto io il merge a tre vie (`git merge-file`) di `bot_esito.py` e del test: viene un blob identico allo staged (8eed032a e 78e99a6c). `MACCHINA_BOT` e `NOMI_MACCHINA_BOT` dello staged sono uguali a quelli di main. Mutanti: «senza modules/sviluppo/» dà 8 failed, «senza il prompt dell'esecutore» 4 failed.
+- `scripts/bot_esito.py:673` — `minori = _id_minori(finding)` in `_decidi_verdetto` (la logica della #424), insieme a `scripts/bot_esito.py:614` (la macchina del bot trasforma in OPERATORE solo un APPROVE già deciso). Rischio esaminato: che la #424, allentando il classificatore, apra un sì automatico sulla macchina dei merge. Esito: **ok**. Il verdetto vero #411 su una PR che tocca `modules/sviluppo/esecutore.py` o `.claude/esecutore_richieste.md` dà OPERATORE (neutral; su main dava COMMENT). Su `reports/funnel/x.md` dà APPROVE. Su `modules/gate/gate.py` dà APPROVE: è la decisione ancora aperta R-912MB-2, non un effetto del merge. Il mutante «minori sempre vuoti» dà 46 failed.
+- `tests/test_unit_verifica_bot.py:879` — i test della #428 (`tests/test_unit_verifica_bot.py:908` e `tests/test_unit_verifica_bot.py:1007`) convivono con `TestEtichettaDecide` della #424 (`tests/test_unit_verifica_bot.py:1644`). Rischio esaminato: nomi doppi che si oscurano a vicenda, o l'helper `_verdetto` cambiato sotto i test della #428. Esito: **ok**. L'analisi del codice non trova nomi doppi né nel modulo né nelle classi, e `_verdetto` è identico a main.
+- `.claude/agents/memoria_revisore.md` (file di contesto, non conta come citazione). È un'unione: 0 righe di HEAD o di main mancanti, la base è un prefisso, 0 righe estranee, 0 marcatori di conflitto.
+
+### Le tue misure, rifatte
+1. Test:
+   - `tests/test_unit_verifica_bot.py` su una copia dell'indice: **808 passed**.
+   - Nel checkout, con un venv con tutte le dipendenze: **1883 passed** su verifica_bot, esecutore, cassetta, esiti, richieste, voce_ascolto, telegram_voce e voice_server.
+   - Senza il venv completo c'è 1 failure per `openai` mancante: è un problema dell'ambiente, non del merge.
+2. Corpus di 401 verdetti veri: rispetto al `bot_esito.py` di main cambiano solo #358, #365, #394, #395 e #411, tutti da COMMENT ad APPROVE. HEAD e staged danno lo stesso esito su tutti i 401.
+3. Punto 3: è vero. `git diff --cached origin/main` tocca 9 file: `bot_esito.py`, il test, i 3 file `verdetto_*` (blob uguale a HEAD), handoff, ultimo_report e diff_sessione (uguali a HEAD) e la memoria (unione). Gli altri 22 file sono identici a MERGE_HEAD, blob per blob. `ls-files -u` è vuoto, `diff --cached --check` è pulito, 0 marcatori.
+4. Riserve dei report di main (#433/#434): è vero, niente da portare. Il §0.1 (merge della #434) è fatto. Il §0.2 (esperto, Yassine e Andrei, repo pubblico, un link per piattaforma) è già in `reports/stato_progetto.md:9`. Del §7, V-1 e V-2 COSMETICHE sono corrette; la parte di correttezza normativa, affidata all'esperto, è nella stessa riga 9.
+
+### Riserve
+- **R-914-1 — condizione prima di chiudere il merge.** Le tue risoluzioni a mano di `reports/bacheca.md` e `reports/stato_progetto.md` NON sono nell'indice. Lo staged contiene i blob di MAIN (ce753f89 e 6875d5c4), cioè senza la riga «Bot di verifica, falsi rossi del classificatore», senza R-895-2, R-895-3, R-896-1 e la V-1 «[media]» del bot, e senza il prefisso del 2026-12-02. Quelle modifiche stanno solo nel working tree (dd32cf10 e 0ca00801); `git status` le mostra come «not staged». Se chiudi il merge così, lo stato non traccia le riserve aperte della #424. Il contenuto del working tree l'ho rivisto ed è giusto: rispetto a main ha +1 riga nella bacheca, +1 riga e il prefisso nello stato, 0 caratteri invisibili. Prima del commit aggiungi all'indice i due report e la memoria, poi rigenera il marcatore con `bash scripts/segna_review_ok.sh`: l'hash cambierà rispetto a f976832f.
+- **R-914-2 BASSA — c'era già su main.** La V-1 BASSA del bot su 160510f1 della #428 (`reports/bacheca.md` e `reports/mani_voce_piano.md` li legge l'esecutore ma sono fuori da `MACCHINA_BOT`) era nel §7 dell'handoff finale della #428 (ec95ed86^2). Oggi non è in nessun report di main: `git grep 160510f1` su `reports/` non trova niente. Si è persa al merge della #432, che conteneva già la #428. Non nasce da questo merge, ma riguarda `MACCHINA_BOT`: consiglio di portarla nella riga della macchina dei merge, `reports/stato_progetto.md:21`.
+- COSMETICHE:
+  - La riga nuova della bacheca è datata 2026-11-30, ma viene scritta oggi (non era in HEAD).
+  - La riga dello stato non nomina V-2 e V-3 BASSE delle verifiche esterne (frasi minuscole forti, «Gravità reale: alta», «x is critical»), la nota COSMETICA #896 e R-159-3. In sostanza sono coperte da «le parole minuscole del corpo non decidono più» e dal limite dichiarato.
+
+### Rischi esclusi (non verificati)
+- La CI reale (unit-suite, handoff-check) sul commit di merge: il commit non esiste ancora, e il §2 dell'handoff lo riscrivi a fine task.
+- Il resto della suite (kernel, hooks, web…): quei file arrivano identici da main e nessuno importa `bot_esito.py` (cercato con grep: lo usano solo il test e i workflow).
+- Il comportamento del bot vero (GitHub App, `verifica-bot.yml`): non si può riprodurre qui.
+- Il contenuto del piano di Luca (md e PDF): arriva identico da main ed è fuori dal perimetro.
+
+### Memoria
+- Ho aggiunto riga contatore e lezione in coda a `/home/user/Gas/.claude/agents/memoria_revisore.md`, solo nel working tree (+2 righe; l'indice resta f976832f). La lezione: in un merge, confrontare il blob dell'indice di ogni file risolto con working tree, HEAD e MERGE_HEAD.
+- `bash scripts/commit_memoria_revisore.sh` NON l'ho lanciato. Hai chiesto di non committare. Inoltre durante un merge git rifiuta il commit parziale (`git commit -o`): non l'ho potuto provare, perché il hook del gate blocca ogni comando che contiene «git commit», anche in una cartella di prova. La memoria entra col commit del merge: va aggiunta all'indice come scritto in R-914-1.
+
+File di lavoro (corpus, mutanti, confronti): `/tmp/claude-0/-home-user-Gas/9f559db5-e5db-51c1-9c6f-7316f8e7adce/scratchpad/rev897/`
+
+Esito delle riserve (mio): R-914-1 risolta prima del commit 3457977c (stato, bacheca e memoria aggiunti all'indice, blob dd32cf10 e 0ca00801 come rivisti, marcatore rigenerato). R-914-2 portata nella riga della macchina dei merge di `reports/stato_progetto.md` col commit di fine-task. Cosmetica sulla data: riga della bacheca ridatata 2026-12-02 nel commit di fine-task.
+
 ## §5 DELTA TEST DEL MOTORE
 
-- `tests/test_unit_verifica_bot.py`: 632 → 752 (f7903de0) → 767 (81c9a292) → 775 (2022f2e5) → 784 (ba3460cd) → 789 (3d9834bb). `python3 -m pytest -q tests/test_unit_verifica_bot.py` → `789 passed`.
+- `tests/test_unit_verifica_bot.py`: 632 → 752 (f7903de0) → 767 (81c9a292) → 775 (2022f2e5) → 784 (ba3460cd) → 789 (3d9834bb) → 808 (3457977c, merge di main: entrano i test della #428). `python3 -m pytest -q tests/test_unit_verifica_bot.py` → `808 passed`.
 - 31 casi parametrizzati di prima cambiano esito con l'etichetta confermata dal campo: spostati in `TestEtichettaDecide` con tre letture (confermata → APPROVE, etichetta tolta → COMMENT, campo discorde → COMMENT); nei test originali le stesse righe restano senza etichetta e COMMENT.
 - Sui 401 verdetti veri del bot (PR #300-#414): cambiano solo i 5 falsi rossi (#358, #365, #394, #395, #411), nessun sì diventa NO. In più il sesto (#429 su ac84b3da) con test.
 - Nessuna modifica a gas.py: suite del kernel non toccata.
@@ -335,10 +384,14 @@ Prove in `/tmp/claude-0/-home-user-Gas/9f559db5-e5db-51c1-9c6f-7316f8e7adce/scra
 - 7bab85b9: handoff-check success; unit-suite in corso alla scrittura; check `verifica-bot` **failure** «finding MEDIA» su un verdetto di sole BASSE (falso rosso del classificatore di main: «gravità grave», «alta copertura» nel testo; NO definitivo su quello SHA). Verifica esterna #424 (https://github.com/Gasss23/Gas/pull/424#issuecomment-7280945396): APPROVATO CON RISERVE, V-1 MEDIA (R-894-1/2) chiusa in ba3460cd.
 - b41cd3b5, ba3460cd: nessuna run su questi SHA (pushati insieme a 56ef6481).
 - 56ef6481: handoff-check success; check `verifica-bot` failure con una V-1 MEDIA vera (esenzione anche nella coda), chiusa in 3d9834bb. Verifica esterna su 56ef6481 (https://github.com/Gasss23/Gas/pull/424#issuecomment-7281502132): APPROVATO CON RISERVE, solo BASSE (R-895-1 ripresa, chiusa in 3d9834bb).
-- 26aeef1c, 3d9834bb e il commit di fine-task: run non ancora disponibile alla scrittura dell'handoff (`gh run list` non è disponibile qui; si legge con `gh api`).
+- 26aeef1c, 3d9834bb: nessuna run su questi SHA (pushati insieme a 4981588b).
+- 4981588b: unit-suite success, handoff-check success, verifica-bot **neutral** (bot APPROVATO CON RISERVE senza finding ALTA/MEDIA; macchina del bot, decide l'operatore).
+- 3457977c (merge di main) e il commit di fine-task: run non ancora disponibile alla scrittura dell'handoff (si legge con `gh api`).
 
 ## §7 RISERVE APERTE
 
+- **R-914-2 BASSA, preesistente su main** (V-1 del bot su 160510f1 della #428, persa al merge della #432): `reports/bacheca.md` e `reports/mani_voce_piano.md`, letti dall'esecutore, non sono in `MACCHINA_BOT`. Portata nella riga della macchina dei merge di `reports/stato_progetto.md`.
+- R-914-1 risolta prima del commit 3457977c. Cosmetiche #914-BOT: data della riga in bacheca corretta (2026-12-02); la riga dello stato non elenca V-2/V-3 delle verifiche esterne né la nota #896, coperte dal limite dichiarato.
 - R-895-1 CHIUSA in 3d9834bb (unione delle coppie delle due regole). V-1 MEDIA del bot su 56ef6481 CHIUSA in 3d9834bb (la coda del verdetto si legge come su main).
 - **R-896-1 BASSA** — manca il test della metà `_CITAZIONE_CORPO` dell'unione (casi che uccidono il mutante nel verdetto #896-BOT).
 - Nota COSMETICA #896-BOT: se la coda non è riconosciuta («Raccomandazione:» minuscolo, FINDING che ricompare, nessun FINDING), l'etichetta decide anche lì («il difetto è grave» passa, «— grave: bypass» resta NO).
