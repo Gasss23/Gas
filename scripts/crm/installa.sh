@@ -141,6 +141,19 @@ cat > "$ICONA" <<WEBLOC
 </dict>
 </plist>
 WEBLOC
+# l'immagine del CRM sull'icona (richiesta dell'operatore, 2 dic): se macOS non la accetta, l'icona
+# resta quella grigia e funziona lo stesso
+if ! osascript -l JavaScript - "$QUI/icona_crm.png" "$ICONA" >/dev/null 2>&1 <<'JXA'
+function run(argv) {
+  ObjC.import('AppKit');
+  var img = $.NSImage.alloc.initWithContentsOfFile(argv[0]);
+  if (img.isNil()) { throw new Error('immagine non leggibile'); }
+  if (!$.NSWorkspace.sharedWorkspace.setIconForFileOptions(img, argv[1], 0)) { throw new Error('icona non impostata'); }
+}
+JXA
+then
+  echo "ATTENZIONE: non sono riuscito a mettere l'immagine sull'icona «CRM Gas»: resta grigia, ma funziona lo stesso." >&2
+fi
 
 echo "OK: il CRM è acceso e partirà da solo a ogni avvio del Mac."
 echo "Aprilo col doppio clic su «CRM Gas» sulla Scrivania (oppure $URL)."

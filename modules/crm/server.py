@@ -54,6 +54,8 @@ STATICI: Dict[str, Tuple[str, str]] = {
     "/app.js": ("app.js", "text/javascript; charset=utf-8"),
     "/app.css": ("app.css", "text/css; charset=utf-8"),
     "/favicon.svg": ("favicon.svg", "image/svg+xml"),
+    # l'icona per «Aggiungi alla schermata Home» dell'iPhone (iOS non usa le icone SVG)
+    "/apple-touch-icon.png": ("apple-touch-icon.png", "image/png"),
 }
 CSP = ("default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; "
        "connect-src 'self'; font-src 'self'; base-uri 'none'; form-action 'none'; "

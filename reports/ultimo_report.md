@@ -1,19 +1,23 @@
-# Ultimo report — 2026-12-02 — Mani alla voce: #421 riallineata con main (dopo il merge della #420)
+# Ultimo report — 2026-12-02 — Immagine del CRM sull'icona (Scrivania e telefono)
 
-Sotto-chat di M1, ramo `claude/mani-voce-cosmetiche` (PR #421). Terza della fila #419 → #420 → #421 → #435.
+## Esito
 
-## DECISIONI UMANE RICHIESTE
+Fatto: il CRM ha la sua immagine (il cerchio azzurro-viola su fondo scuro della dashboard) sull'icona «CRM Gas» della Scrivania e sull'icona del telefono. PR aperta, da mergiare al tuo «mergia». Non provato su Mac e iPhone.
 
-1. Merge della PR #421 (l'operatore ha detto «mergia 419 420 421»; mergia M1). Tocca MACCHINA_BOT: il bot darà neutral.
-2. R-908MV-1 (bassa): bacheca fuori da MACCHINA_BOT, letta dall'esecutore solo come informazione: decide l'operatore.
+## Cosa ho fatto
 
-## Esito per fetta
+1. **Immagini** generate dal simbolo che il CRM usa già: `scripts/crm/icona_crm.png` (1024×1024) per il Mac, `modules/crm/web/apple-touch-icon.png` (180×180) per l'iPhone.
+2. **Mac:** `installa.sh` mette l'immagine sul collegamento «CRM Gas» della Scrivania. Se macOS non la accetta, avvisa e continua (l'icona resta grigia, il CRM funziona).
+3. **iPhone:** la dashboard dichiara l'icona per «Aggiungi alla schermata Home», col nome «CRM Gas».
+4. **Guida:** paragrafo sull'icona, con il modo manuale se sul Mac resta grigia.
+5. Review #919-CRM e #920-CRM: APPROVATO CON RISERVE, solo sui test. Test CRM: 226 passed.
 
-- **Cosmetiche dei revisori** (8c8eb166, revisore #906-MV APPROVATO): FATTA il 30/11 — `prima_presa` al posto di `ultima`, log della issue saltata in `prese_bloccate`, test del tetto letto da `_tetto_giorno()`.
-- **Merge della #420 vecchia** (331c8980, #910-MV): FATTO.
-- **Merge di main 979caa82** (la #420 mergiata) — 493eb419, revisore #918-MV APPROVATO CON RISERVE (cosmetica R-918MV-1 chiusa nello stato con questo commit): FATTO. Verdetti finali di bot e verifica esterna sulla #420 portati in stato_progetto (regola 3).
-- Test: esecutore + cassetta + esiti + verifica_bot + telegram_voce `1204 passed`.
+## Cosa devi fare tu
 
-## Anomalie
+1. Scrivermi «mergia» per la PR.
+2. Dopo il merge, sul Mac: `cd ~/Gas && git pull && source .venv/bin/activate && bash scripts/crm/installa.sh`.
+3. Sull'iPhone: se avevi già aggiunto la dashboard alla schermata Home, toglila e aggiungila di nuovo.
 
-- Nessuna.
+## Cosa NON ho fatto da solo
+
+- Non ho provato su Mac e iPhone. Riserve in `reports/handoff.md` §7.
