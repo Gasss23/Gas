@@ -216,5 +216,5 @@ credenziali, e una richiesta che lo chiede finisce con `ESITO: ferma`.
 **Limiti dichiarati dopo la verifica esterna #419 (30/11):**
 - V-3: se le domande di merge vive (fresche, meno di 7 giorni) superano DOMANDE_MAX, si tengono tutte. La scelta è voluta: una domanda viva potata farebbe rifiutare un «mergia N» valido. Il massimo pratico è 100 al giorno × 8 giorni = 800, sotto il tetto.
 - V-4: il secondo PRESA di una corsa fra due sessioni conta nel tetto di 2 al giorno (spreco accettato); l'avviso di richiesta bloccata parte dal PRESA scritto per primo.
-- V-1 (gravità media), aperta e fuori da questa chat: `.claude/esecutore_richieste.md` (e forse `modules/sviluppo/esecutore.py`) va aggiunto a `MACCHINA_BOT` in `scripts/bot_esito.py`, così una PR che lo cambia riceve `neutral` dal bot e il merge resta all'operatore. Da chiudere PRIMA dell'attivazione (passo 0 del §7). Il 29/11 `scripts/bot_esito.py` era in lavorazione in un'altra sotto-chat.
+- V-1: CHIUSA dalla #428 (mergiata il 30/11): `.claude/esecutore_richieste.md`, tutto `modules/sviluppo/` e `modules/__init__.py` sono in `MACCHINA_BOT` (`scripts/bot_esito.py:83`), quindi una PR che li cambia riceve `neutral` dal bot e il merge resta all'operatore.
 

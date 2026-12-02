@@ -177,7 +177,18 @@ if [ "$AZIONE" = spegni ]; then
       STATO="$(stato_serve)"
       case "$STATO" in
         nostro*)
-          if ! "$TS" serve --yes --https=443 off >/dev/null; then
+          if "$TS" serve --yes --https=443 off >/dev/null; then
+            # dopo `off` il funnel su quella porta è tolto: si rilegge, niente falso allarme (#862)
+            STATO="$(stato_serve)"
+            if [ "$STATO" = errore ]; then  # R-873-3: se la rilettura non si legge, non è detto che sia spento
+              echo "ATTENZIONE: non riesco a rileggere la configurazione di Tailscale dopo lo spegnimento: controlla con $TS serve status" >&2
+              PARZIALE=si
+            fi
+            case "$STATO" in nostro*)  # V-1 bot: `off` esce con 0 ma il collegamento resta: non si dice «spento»
+              echo "ATTENZIONE: dopo lo spegnimento Tailscale risulta ancora acceso: controlla con $TS serve status" >&2
+              PARZIALE=si ;;
+            esac
+          else
             echo "ATTENZIONE: non riesco a togliere il collegamento: $TS serve --https=443 off" >&2
             PARZIALE=si
           fi ;;
@@ -190,8 +201,7 @@ if [ "$AZIONE" = spegni ]; then
         PARZIALE=si ;;
       esac
     else
-      echo "ATTENZIONE: Tailscale è spento o senza accesso: il CRM rifiuta già il nome del Mac, ma il collegamento" >&2
-      echo "resta salvato in Tailscale. Quando riaccendi Tailscale, rilancia: bash scripts/crm/telefono.sh spegni" >&2
+      echo "ATTENZIONE: Tailscale è spento o senza accesso. Se avevi acceso l'accesso dal telefono, il collegamento resta salvato in Tailscale: quando lo riaccendi rilancia bash scripts/crm/telefono.sh spegni" >&2
       PARZIALE=si
     fi
   fi
@@ -199,7 +209,11 @@ if [ "$AZIONE" = spegni ]; then
     echo "Accesso dal telefono spento SOLO IN PARTE: leggi gli avvisi sopra." >&2
     exit 2
   fi
-  echo "OK: accesso dal telefono spento. Sul Mac la dashboard resta su http://127.0.0.1:$PORTA/."
+  if crm_installato; then  # #862: lanciato da spegni.sh il CRM è già spento: non si dice che resta acceso
+    echo "OK: accesso dal telefono spento. Sul Mac la dashboard resta su http://127.0.0.1:$PORTA/."
+  else
+    echo "OK: accesso dal telefono spento."
+  fi
   exit 0
 fi
 
