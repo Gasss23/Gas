@@ -93,6 +93,10 @@ GATE_ALLOWLIST: dict[str, GateClass] = {
     "computer_use":           GateClass.IRREVERSIBLE,
 }
 
+# R7 fetta 5 (bot #426 V-2): numero massimo di un passo del piano, lo stesso di
+# modules.sottofondo.PIANO_PASSI_MAX (un test li tiene allineati; qui nessuna dipendenza).
+SEGNA_PASSO_MAX = 6
+
 # Explicitly denied tools (belt-and-suspenders on top of "not in allowlist").
 GATE_DENY_TOOLS: frozenset[str] = frozenset({"ssh", "modify_gate", "write_env"})
 
@@ -789,7 +793,7 @@ def gate_classify(tool_name: Any, args: Any) -> GateClass:
             passo = parsed.get("passo")
             if (set(parsed) - {"passo", "esito"} or parsed.get("esito") not in ("fatto", "fallito")
                     or isinstance(passo, bool) or not isinstance(passo, int)
-                    or not 1 <= passo <= 99):
+                    or not 1 <= passo <= SEGNA_PASSO_MAX):
                 return GateClass.DENY
 
         elif tool_name == "manutenzione":

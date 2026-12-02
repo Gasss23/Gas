@@ -1983,7 +1983,7 @@ def test_avviso_di_fallimento_passi_prima_dell_errore(tmp_path):
 
 
 @pytest.mark.parametrize("ch", ["\u2066", "\u00ad", "\u3164", "\ufe0f", "\U000e0041",
-                                "\u200b", "\x00", "\u2028", "\u00a0", "\u2800"])
+                                "\u200b", "\x00", "\u2028", "\u00a0", "\u2800", "\u0338"])
 def test_ripiego_dei_visibili_senza_modulo_telegram(monkeypatch, ch):
     """R-890R7-2: senza modules.telegram.bot il ripiego toglie gli stessi invisibili."""
     import builtins
@@ -1998,3 +1998,233 @@ def test_ripiego_dei_visibili_senza_modulo_telegram(monkeypatch, ch):
     assert not sf._visibile(ch)
     assert sf._visibile("a") and sf._visibile(" ") and sf._visibile("è") and sf._visibile("⚠")
     assert sf._pulisci_passo(f"Cerca{ch}i voli") == "Cerca i voli"
+
+
+
+# ---- R7, riserve BASSE del sottofondo (fetta 4: R-853R7-1/2/3, bot #402 V-1; fetta 5: bot #426
+# V-1/V-2, R-892R7-1/2) ----
+
+def test_durata_massima_al_piu_30_giorni(monkeypatch):
+    """R-853R7-1: oltre 30 giorni la durata vale 30 giorni, come il timer del tetto duro."""
+    monkeypatch.setenv("GAS_SOTTOFONDO_MAX_MIN", str(60 * 24 * 365))
+    assert sf._durata_max_s() == sf.TETTO_TIMER_S
+    monkeypatch.setenv("GAS_SOTTOFONDO_MAX_MIN", "90")
+    assert sf._durata_max_s() == 5400
+
+
+def test_titolo_degli_avvisi_nella_forma_visibile(tmp_path):
+    """R-892R7-1: un titolo pieno di invisibili «lunghi» (tag U+E00xx, 9 caratteri resi)
+    resta di 80 caratteri dopo la pulizia di Telegram, e la riga dei passi è intera."""
+    from modules.telegram import avviso
+    assert sf._titolo("x" * 80) == "x" * 80 and sf._titolo("breve") == "breve"
+    # R-894R7-2: il taglio cade su un carattere normale: 80 caratteri resi, non 81
+    misto = sf._titolo("\u200b" + "x" * 79)
+    assert len(avviso.pulisci(misto)) == 80 and misto.endswith("…")
+    pieno = "x" + "\U000e0041" * 79  # un carattere visibile: pulisci non lo svuota
+    assert len(avviso.pulisci(pieno)) > 700
+    assert len(avviso.pulisci(sf._titolo(pieno))) <= 80
+    ident, _ = sf.accoda(tmp_path, pieno)
+    k = _KernelPiano(segna=[(1, "fatto")], eventi=[{"type": "final", "content": "r" * 3000}])
+    inviati, avvisa = _avvisi()
+    assert sf.esegui(tmp_path, ident, lambda: k, avvisa) == 0
+    assert "Passi del piano: riusciti 1 «Cerca i voli»; non segnati 2 «Confronta i prezzi»." in (
+        inviati[0])
+    assert avviso.rifiuto_senza_costi(inviati[0]) is None
+    assert len(avviso.pulisci(inviati[0].split("»")[0])) <= len("Ho finito il compito in "
+                                                                "sottofondo «") + 80
+
+
+class _TimerFinto:
+    def __init__(self):
+        self.thread, self.attese = None, []
+
+    def cancel(self):
+        pass
+
+    def join(self, timeout=None):
+        self.attese.append(timeout)
+        if self.thread is not None:
+            self.thread.join(timeout)
+
+
+def test_tetto_scaduto_con_avviso_appeso_il_processo_si_ferma_lo_stesso(tmp_path, monkeypatch,
+                                                                        capfd):
+    """Come il giro di notte (V-2 bot #408): l'avviso del tetto duro appeso (DNS) non tiene
+    vivo il processo: il timer di sicurezza (timer vero) lo ferma e lo scrive sullo stderr."""
+    import threading
+    monkeypatch.setattr(sf, "ATTESA_AVVISO_DURO_S", 0.05)
+    log = tmp_path / "gas_debug.log"  # R-897R7-1: mai il gas_debug.log vero accanto a gas.py
+    monkeypatch.setattr(sf, "LOG_KERNEL", log)
+    fermato, sblocca, in_avviso = threading.Event(), threading.Event(), threading.Event()
+    monkeypatch.setattr(sf, "_termina_processo", fermato.set)
+    principale, vero = {}, sf._arma_tetto
+
+    def _arma(secondi, fn):
+        if "fn" not in principale:
+            principale["fn"] = fn
+            return _TimerFinto()
+        return vero(secondi, fn)
+
+    monkeypatch.setattr(sf, "_arma_tetto", _arma)
+    ident, _ = sf.accoda(tmp_path, "lungo")
+
+    def _avvisa_appeso(testo, root):
+        in_avviso.set()
+        sblocca.wait(5)
+
+    class _K:
+        def run_turn(self, prompt, **kw):
+            principale["fn"]()  # scade dentro il turno
+            yield {"type": "final", "content": "tardi"}
+
+    t = threading.Thread(target=sf.esegui, args=(tmp_path, ident, lambda: _K(), _avvisa_appeso),
+                         daemon=True)
+    t.start()
+    try:
+        assert in_avviso.wait(2) and fermato.wait(2) and t.is_alive()
+        assert sf.ARRESTO_AVVISO_APPESO in capfd.readouterr().err
+        # senza `log` esplicito la traccia va in LOG_KERNEL (lo stderr del compito è /dev/null)
+        assert sf.ARRESTO_AVVISO_APPESO in log.read_text(encoding="utf-8")
+    finally:
+        sblocca.set()
+        t.join(5)
+
+
+def test_timer_di_sicurezza_tolto_dopo_l_avviso_e_preso_all_armo(tmp_path, monkeypatch, _tetto):
+    """Avviso partito: il timer di sicurezza si toglie; se scattasse, usa la funzione presa
+    all'armo."""
+    monkeypatch.setattr(sf, "LOG_KERNEL", tmp_path / "gas_debug.log")  # R-897R7-1
+    armati, sicurezze = [], []
+    vero_arma = _tetto.arma
+
+    def _arma(secondi, fn):
+        armati.append((secondi, fn))
+        if len(armati) == 1:
+            return vero_arma(secondi, fn)
+        sicurezze.append(_Tetto().arma(secondi, fn))  # oggetto distinto dal timer principale
+        return sicurezze[-1]
+
+    monkeypatch.setattr(sf, "_arma_tetto", _arma)
+    ident, _ = sf.accoda(tmp_path, "lungo")
+
+    class _Appeso:
+        def run_turn(self, prompt, **kw):
+            armati[0][1]()
+            yield {"type": "final", "content": "tardi"}
+
+    assert sf.esegui(tmp_path, ident, lambda: _Appeso(), _avvisi()[1]) == 1
+    assert [s for s, _ in armati][1] == sf.ATTESA_AVVISO_DURO_S and sicurezze[0].annullato
+    assert _tetto.terminati == [1]
+    monkeypatch.setattr(sf, "_termina_processo", lambda: _tetto.terminati.append("altra"))
+    armati[1][1]()
+    assert _tetto.terminati == [1, 1]
+
+
+def test_arresto_di_sicurezza_scrive_poi_ferma_anche_se_la_scrittura_fallisce(tmp_path):
+    """Prima la traccia (stderr e gas_debug.log: R-894R7-1, lo stderr del compito è
+    /dev/null), poi l'uscita; una scrittura che fallisce non impedisce l'arresto."""
+    ordine = []
+    log = tmp_path / "gas_debug.log"
+    log.write_text("riga vecchia\n", encoding="utf-8")
+
+    def _scrivi(fd, dati):
+        ordine.append("stderr" if fd == 2 else "log")
+        if fd != 2:
+            os.write(fd, dati)
+
+    sf._arresto_di_sicurezza(lambda: ordine.append("fermo"), scrivi=_scrivi, log=log)
+    assert ordine == ["stderr", "log", "fermo"]
+    righe = log.read_text(encoding="utf-8").splitlines()
+    assert righe[0] == "riga vecchia" and righe[1].endswith(" - WARNING - "
+                                                             + sf.ARRESTO_AVVISO_APPESO)
+
+    def _rotta(fd, dati):
+        raise OSError(28, "disco pieno")
+
+    ordine.clear()
+    sf._arresto_di_sicurezza(lambda: ordine.append("fermo"), scrivi=_rotta,
+                             log=tmp_path / "manca" / "gas_debug.log")
+    assert ordine == ["fermo"]
+    assert sf.LOG_KERNEL == Path(sf.__file__).resolve().parents[2] / "gas_debug.log"
+
+
+def test_fine_turno_aspetta_il_timer_che_ha_gia_preso_la_chiusura(tmp_path, monkeypatch):
+    """R-853R7-2/3: la finestra «timer ha preso la chiusura ma non ha ancora scritto ko».
+    Il turno che finisce in quel momento non scrive «ok», non avvisa, e aspetta il timer
+    (più a lungo del timer di sicurezza) invece di uscire e congelarlo a metà."""
+    import threading
+    principale, timer = {}, _TimerFinto()
+    fermati = []
+    monkeypatch.setattr(sf, "_termina_processo", lambda: fermati.append(1))
+
+    def _arma(secondi, fn):
+        if "fn" not in principale:
+            principale["fn"] = fn
+            return timer
+        return _TimerFinto()  # il timer di sicurezza qui non scatta
+
+    monkeypatch.setattr(sf, "_arma_tetto", _arma)
+    vero_annulla = sf.annulla
+    dentro, rilascia = threading.Event(), threading.Event()
+
+    def _annulla(root, ident, motivo):
+        if motivo == "oltre la durata massima, fermato":
+            dentro.set()
+            rilascia.wait(5)
+        return vero_annulla(root, ident, motivo)
+
+    monkeypatch.setattr(sf, "annulla", _annulla)
+    ident, _ = sf.accoda(tmp_path, "lungo")
+
+    class _K:
+        def run_turn(self, prompt, **kw):
+            timer.thread = threading.Thread(target=principale["fn"], daemon=True)
+            timer.thread.start()
+            assert dentro.wait(2)  # il timer ha preso la chiusura ed è dentro annulla
+            yield {"type": "final", "content": "finito proprio adesso"}
+
+    inviati, avvisa = _avvisi()
+    esiti = []
+    e = threading.Thread(target=lambda: esiti.append(sf.esegui(tmp_path, ident, lambda: _K(),
+                                                               avvisa)), daemon=True)
+    e.start()
+    try:
+        assert dentro.wait(2)
+        e.join(0.3)
+        assert e.is_alive()  # il turno aspetta il timer, non esce
+    finally:
+        rilascia.set()
+        e.join(5)
+    assert esiti == [1] and timer.attese == [sf.ATTESA_AVVISO_DURO_S + 30]
+    job = json.loads((tmp_path / sf.CARTELLA / f"{ident}.json").read_text(encoding="utf-8"))
+    assert job["stato"] == "ko" and job["errore"] == "oltre la durata massima, fermato"
+    assert len(inviati) == 1 and "oltre la durata massima, fermato" in inviati[0]
+    assert fermati == [1]
+
+
+def test_piano_saltato_col_tetto_del_forte_quasi_finito(tmp_path, monkeypatch):
+    """Bot #426 V-1: il piano non porta il forte al tetto lasciando fermo il compito vero."""
+    monkeypatch.setenv("GAS_CLAUDE_CLI", "1")
+    monkeypatch.setenv("GAS_CLAUDE_CLI_TETTO_USD", "4.00")
+    gas, k = _kernel_sottofondo(tmp_path)
+    registro = []
+    monkeypatch.setattr(gas, "ClaudeCliClient", _cli_finto(registro, [
+        {"testo": "1. uno", "chiamate": []}]))
+    for usato in (3.61, 4.5, None):
+        monkeypatch.setattr(gas, "_leggi_uso_claude_cli", lambda root, u=usato: u)
+        assert k.piano_sottofondo("x") == ""
+    assert registro == []
+    monkeypatch.setattr(gas, "_leggi_uso_claude_cli", lambda root: 3.5)
+    assert k.piano_sottofondo("x") == "1. uno" and len(registro) == 1
+
+
+def test_limiti_del_passo_allineati():
+    """Bot #426 V-2: cancello, diario ed esecuzione usano lo stesso massimo."""
+    import gas
+    from modules.gate.gate import SEGNA_PASSO_MAX, GateClass, gate_classify
+    assert SEGNA_PASSO_MAX == sf.PIANO_PASSI_MAX
+    ultimo = json.dumps({"passo": SEGNA_PASSO_MAX, "esito": "fatto"})
+    oltre = json.dumps({"passo": SEGNA_PASSO_MAX + 1, "esito": "fatto"})
+    assert gate_classify("segna_passo", ultimo) == GateClass.SAFE
+    assert gate_classify("segna_passo", oltre) == GateClass.DENY
+    assert gas.GasKernel._riassumi_args("segna_passo", oltre) == "passo=? esito=fatto"

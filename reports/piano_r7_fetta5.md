@@ -55,7 +55,9 @@ era arrivato.
   risposta finale) e alla firma ogni passo chiederebbe una firma.
 - Costo (R-888R7-5): almeno una chiamata in più al forte per compito (il piano), più quella che
   consuma un `segna_passo` arrivato da solo (di solito l'ultimo). Tutto dentro il tetto del
-  giorno e dentro il tetto di tempo del compito (il timer è già armato).
+  giorno e dentro il tetto di tempo del compito (il timer è già armato). Bot #426 V-1: con
+  meno del 10% del tetto del forte rimasto (o il conto illeggibile) il piano non si scrive,
+  così non lascia fermo il compito vero (`GasKernel.PIANO_MARGINE_TETTO`).
 - Con `GAS_SOTTOFONDO_PIANO=0` non si scrive né si usa un piano; gli avvisi di chiusura
   riportano comunque i passi di un piano già salvato prima dello spegnimento.
 
