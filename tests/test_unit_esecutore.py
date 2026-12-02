@@ -393,11 +393,12 @@ def test_prompt_dell_esecutore_nel_perimetro_di_review_ve418_v2():
     assert ".claude/esecutore_richieste.md" in perimetro
 
 
-def test_issue_strana_non_azzera_le_bloccate_ve419_v2():
+def test_issue_strana_non_azzera_le_bloccate_ve419_v2(caplog):
     buona = _issue(5)
     strana = _issue(6)
     commenti = {5: [_c(x.scrivi_presa(5), minuti_fa=7 * 60)], 6: 12345}   # commenti illeggibili
     assert x.prese_bloccate([strana, buona], commenti, GAS, ES, ADESSO) == [5]
+    assert "issue saltata" in caplog.text
     assert x.prese_bloccate("x", {}, GAS, ES, ADESSO) == []
 
 
