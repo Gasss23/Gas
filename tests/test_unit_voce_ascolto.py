@@ -7,6 +7,7 @@ import logging
 import math
 import os
 import plistlib
+import shutil
 import stat
 import subprocess
 import sys
@@ -156,7 +157,7 @@ def _main_finto(monkeypatch, tmp_path, ambiente, conferma_cls=None, rilevatore=N
               "GAS_ASCOLTO_SOGLIA", "GAS_ASCOLTO_BLOCCHI_PAROLA", "GAS_VOICE_MAX_TURNI",
               "GAS_ASCOLTO_BLOCCHI_INTERRUZIONE", "GAS_ASCOLTO_VERIFICA",
               "GAS_ASCOLTO_SOGLIA_VERIFICA", "GAS_ASCOLTO_SOGLIA_BASE", "GAS_ASCOLTO_MODELLO",
-              "GAS_ASCOLTO_FASI"):   # V-3 bot #400
+              "GAS_ASCOLTO_FASI", "GAS_ASCOLTO_SOGLIA_PER"):   # V-3 bot #400
         monkeypatch.delenv(k, raising=False)
     for k, v in ambiente.items():
         monkeypatch.setenv(k, v)
@@ -1975,10 +1976,56 @@ def test_installa_copia_il_modello_italiano_e_lo_sceglie(tmp_path):
     assert stat.S_IMODE(f.stat().st_mode) == 0o600
     assert stat.S_IMODE(f.parent.stat().st_mode) == 0o700
     assert (gas / ".env").read_text().count("GAS_ASCOLTO_MODELLO=ehi_jarvis_it") == 1
+    # R-405-1 / R-888VI-3: la marca c'è già dopo il primo giro
+    assert "\nGAS_ASCOLTO_SOGLIA=0.5\nGAS_ASCOLTO_SOGLIA_PER=ehi_jarvis_it\n" in (
+        gas / ".env").read_text()
     r, _ = _installa(gas, finti, casa, tmp_path)   # seconda volta: non si raddoppia
     assert r.returncode == 0, r.stdout + r.stderr
     assert (gas / ".env").read_text().count("GAS_ASCOLTO_MODELLO") == 1
     assert (gas / ".env").read_text().count("GAS_ASCOLTO_SOGLIA=0.5") == 1
+    # R-405-1: la soglia 0.5 porta la marca del modello italiano, una volta sola
+    assert (gas / ".env").read_text().count("GAS_ASCOLTO_SOGLIA_PER=ehi_jarvis_it") == 1
+    # R-888VI-1: una marca tolta a mano non torna al giro dopo
+    testo = (gas / ".env").read_text().replace("GAS_ASCOLTO_SOGLIA_PER=ehi_jarvis_it\n", "")
+    (gas / ".env").write_text(testo)
+    r, _ = _installa(gas, finti, casa, tmp_path)
+    assert r.returncode == 0, r.stdout + r.stderr
+    assert "GAS_ASCOLTO_SOGLIA_PER" not in (gas / ".env").read_text()
+
+
+def test_installa_marca_la_soglia_di_un_env_scritto_prima(tmp_path):
+    """R-405-1: un .env col blocco scritto da installa.sh prima della marca (25-29/11)
+    riceve GAS_ASCOLTO_SOGLIA_PER=ehi_jarvis_it, una volta sola; un blocco cambiato a
+    mano no (la soglia è scelta a mano e vale con qualunque modello)."""
+    blocco = ("\n# Aggiunto da scripts/voce/installa.sh: parola di attivazione con accento "
+              "italiano.\nGAS_ASCOLTO_MODELLO=ehi_jarvis_it\nGAS_ASCOLTO_SOGLIA=0.5")
+    gas, finti, casa = _gas_finto(tmp_path, env="GAS_VOICE_TOKEN=x\n" + blocco + "\n")
+    for _ in range(2):
+        r, _ = _installa(gas, finti, casa, tmp_path)
+        assert r.returncode == 0, r.stdout + r.stderr
+        testo = (gas / ".env").read_text()
+        assert testo.count("GAS_ASCOLTO_SOGLIA_PER=ehi_jarvis_it") == 1
+    assert testo.startswith("GAS_VOICE_TOKEN=x\n" + blocco + "\n")   # nient'altro cambia
+    # R-889VI-1: .env già migrato, marca tolta a mano: al rilancio non torna
+    (gas / ".env").write_text(testo.replace("GAS_ASCOLTO_SOGLIA_PER=ehi_jarvis_it\n", ""))
+    r, _ = _installa(gas, finti, casa, tmp_path)
+    assert r.returncode == 0, r.stdout + r.stderr
+    dopo = (gas / ".env").read_text()
+    assert "GAS_ASCOLTO_SOGLIA_PER" not in dopo and dopo.count("vale solo col modello") == 1
+    # senza «a capo» in fondo la marca non si attacca all'ultima riga
+    gas, finti, casa = _gas_finto(tmp_path, nome="Gas2", env="GAS_VOICE_TOKEN=x\n" + blocco)
+    r, _ = _installa(gas, finti, casa, tmp_path)
+    assert r.returncode == 0, r.stdout + r.stderr
+    assert "\nGAS_ASCOLTO_SOGLIA=0.5\n" in (gas / ".env").read_text()
+    for env in (blocco.replace("SOGLIA=0.5", "SOGLIA=0.6"),
+                blocco.replace("# Aggiunto", "# scritto a mano"),
+                blocco.replace("\nGAS_ASCOLTO_SOGLIA=0.5", "\n\nGAS_ASCOLTO_SOGLIA=0.5"),
+                "GAS_ASCOLTO_SOGLIA=0.4\n" + blocco):
+        gas, finti, casa = _gas_finto(tmp_path, nome="Gas3", env="GAS_VOICE_TOKEN=x\n" + env)
+        r, _ = _installa(gas, finti, casa, tmp_path)
+        assert r.returncode == 0, r.stdout + r.stderr
+        assert "GAS_ASCOLTO_SOGLIA_PER" not in (gas / ".env").read_text()
+        shutil.rmtree(gas)
 
 
 def test_installa_non_tocca_una_soglia_gia_scelta(tmp_path):
@@ -1991,6 +2038,7 @@ def test_installa_non_tocca_una_soglia_gia_scelta(tmp_path):
     testo = (gas / ".env").read_text()
     assert "GAS_ASCOLTO_SOGLIA=0.6" in testo and "GAS_ASCOLTO_SOGLIA=0.5" not in testo
     assert "GAS_ASCOLTO_MODELLO=ehi_jarvis_it" in testo
+    assert "GAS_ASCOLTO_SOGLIA_PER" not in testo   # soglia scelta a mano: senza marca
     assert "filtro della tua voce" not in r.stdout
 
 
@@ -3262,6 +3310,11 @@ def test_taratura_consiglia_la_regolazione_piu_severa_che_le_prende_tutte():
     assert any("2 salite su 3 chiamate attese" in r for r in t.consiglio(s, attese=3))
     # nessuna salita: niente consiglio
     assert "Nessuna salita" in t.consiglio([], attese=3)[0]
+    # V-1 bot #422: il consiglio su GAS_ASCOLTO_SOGLIA ricorda la marca del modello; quello
+    # per la verifica no (GAS_ASCOLTO_SOGLIA_VERIFICA non ha marca)
+    assert any("GAS_ASCOLTO_SOGLIA_PER" in r for r in righe)
+    assert not any("GAS_ASCOLTO_SOGLIA_PER" in r for r in t.consiglio(s, attese=2,
+                                                                       verifica=True))
 
 
 def test_taratura_consiglia_0_7_quando_una_chiamata_sta_sopra_per_un_solo_blocco():
@@ -3451,6 +3504,214 @@ def test_modello_della_parola_da_file_locale(monkeypatch, tmp_path):
         assert a.modello_della_parola(modello, tmp_path) == "hey_jarvis"
     os.chmod(f, 0o666)   # scrivibile da altri: non si carica, si ripiega su hey_jarvis
     assert a.modello_della_parola("ehi_jarvis_it", tmp_path) == "hey_jarvis"
+
+
+def _modello_italiano_su_file(radice):
+    d = radice / ".gas_voce" / "modelli"
+    d.mkdir(parents=True, mode=0o700, exist_ok=True)
+    os.chmod(radice / ".gas_voce", 0o700)
+    f = d / "ehi_jarvis_it.onnx"
+    f.write_bytes(b"onnx")
+    os.chmod(f, 0o600)
+    return f
+
+
+def test_descrivi_modello_nome_chiesto_con_controlli(monkeypatch, tmp_path, caplog):
+    """R-ve407-3 / V-1 bot su f8f1f66b: nel log «ascolto pronto» il nome chiesto esce con
+    %r e al massimo 60 caratteri, come nell'avviso di ripiego: mai controlli grezzi."""
+    strano = "ehi\x1b[2j\r" + "x" * 200
+    d = a.descrivi_modello(strano, "hey_jarvis")
+    assert "\x1b" not in d and "\r" not in d and "ripiego" in d
+    assert repr(strano[:60]) in d and "x" * 61 not in d
+    monkeypatch.setattr(a, "_modelli_pronti", lambda: {"hey_jarvis"})
+    monkeypatch.setattr(a, "_AVVISI_DATI", set())
+    with caplog.at_level(logging.INFO, logger="gas.ascolto"):
+        _main_finto(monkeypatch, tmp_path, {"GAS_ASCOLTO_MODELLO": strano})
+    pronto = [r.getMessage() for r in caplog.records if "ascolto pronto" in r.getMessage()]
+    assert len(pronto) == 1 and "\x1b" not in pronto[0] and "x" * 61 not in pronto[0]
+    assert "\x1b" not in caplog.text
+
+
+@pytest.mark.parametrize("modello", ["ehi_jarvis_it", "../ehi_jarvis_it"])
+def test_main_ripiego_usa_il_filtro_di_hey_jarvis(monkeypatch, tmp_path, caplog, modello):
+    """V-1 bot su f66ab867: col ripiego (file che manca, nome non semplice) la verifica
+    della voce è quella di hey_jarvis, se c'è: il filtro dell'operatore resta acceso."""
+    p = _verificatore(tmp_path)
+    monkeypatch.setattr(a, "_modelli_pronti", lambda: {"hey_jarvis"})
+    monkeypatch.setattr(a, "_AVVISI_DATI", set())
+    visti = []
+
+    def ril(m, **k):
+        visti.append((m, k))
+        return (lambda b: 0.0), (lambda: None)
+    with caplog.at_level(logging.INFO, logger="gas.ascolto"):
+        k = _main_finto(monkeypatch, tmp_path, {"GAS_ASCOLTO_MODELLO": modello},
+                        rilevatore=ril)
+    assert visti == [("hey_jarvis", {"verificatore": p, "soglia_base": 0.25,
+                                     "fasi": a.FASI_PREDEFINITE})]
+    assert k.get("soglia") == a.SOGLIA_VERIFICA_PREDEFINITA
+    assert "verifica della voce: attiva (1 persona" in caplog.text
+    assert "ripiego" in caplog.text
+
+
+@pytest.mark.parametrize("ambiente,col_file,attesa", [
+    # installa.sh: soglia 0.5 con la marca del modello italiano
+    ({"GAS_ASCOLTO_MODELLO": "ehi_jarvis_it", "GAS_ASCOLTO_SOGLIA": "0.5",
+      "GAS_ASCOLTO_SOGLIA_PER": "ehi_jarvis_it"}, True, 0.5),
+    # R-405-1: file che manca → ripiego su hey_jarvis con la sua soglia predefinita
+    ({"GAS_ASCOLTO_MODELLO": "ehi_jarvis_it", "GAS_ASCOLTO_SOGLIA": "0.5",
+      "GAS_ASCOLTO_SOGLIA_PER": "ehi_jarvis_it"}, False, 0.7),
+    # tornato a hey_jarvis a mano, soglia italiana rimasta: vale la predefinita
+    ({"GAS_ASCOLTO_MODELLO": "hey_jarvis", "GAS_ASCOLTO_SOGLIA": "0.5",
+      "GAS_ASCOLTO_SOGLIA_PER": " Ehi Jarvis IT "}, False, 0.7),
+    # R-888VI-3: la marca si pulisce come il nome del modello
+    ({"GAS_ASCOLTO_MODELLO": "ehi_jarvis_it", "GAS_ASCOLTO_SOGLIA": "0.5",
+      "GAS_ASCOLTO_SOGLIA_PER": " Ehi Jarvis IT "}, True, 0.5),
+    # soglia senza marca: scelta a mano, vale anche nel ripiego
+    ({"GAS_ASCOLTO_MODELLO": "ehi_jarvis_it", "GAS_ASCOLTO_SOGLIA": "0.6"}, False, 0.6),
+    # soglia marcata per hey_jarvis: vale nel ripiego
+    ({"GAS_ASCOLTO_MODELLO": "ehi_jarvis_it", "GAS_ASCOLTO_SOGLIA": "0.65",
+      "GAS_ASCOLTO_SOGLIA_PER": "hey_jarvis"}, False, 0.65),
+    # marca senza soglia: niente da togliere
+    ({"GAS_ASCOLTO_MODELLO": "hey_jarvis", "GAS_ASCOLTO_SOGLIA_PER": "ehi_jarvis_it"},
+     False, 0.7),
+    # V-1 ve #422: marca sbagliata (refuso) → un altro modello, predefinita con avviso
+    ({"GAS_ASCOLTO_MODELLO": "ehi_jarvis_it", "GAS_ASCOLTO_SOGLIA": "0.5",
+      "GAS_ASCOLTO_SOGLIA_PER": "ehi_jarvis"}, True, 0.7),
+])
+def test_main_soglia_marcata_per_il_modello(monkeypatch, tmp_path, caplog, ambiente,
+                                           col_file, attesa):
+    """R-405-1 / V-1 bot su 05df3ae7: GAS_ASCOLTO_SOGLIA con GAS_ASCOLTO_SOGLIA_PER vale
+    solo per quel modello; senza marca è scelta a mano e vale sempre."""
+    monkeypatch.setattr(a, "_modelli_pronti", lambda: {"hey_jarvis"})
+    monkeypatch.setattr(a, "_AVVISI_DATI", set())
+    if col_file:
+        _modello_italiano_su_file(tmp_path)
+    with caplog.at_level(logging.INFO, logger="gas.ascolto"):
+        k = _main_finto(monkeypatch, tmp_path, ambiente)
+    assert k.get("soglia") == attesa
+    ignorata = "uso la soglia predefinita" in caplog.text
+    assert ignorata is (attesa == 0.7 and "GAS_ASCOLTO_SOGLIA" in ambiente)
+    # V-1 ve #422 / R-891VI-1: il consiglio «scrivi …» solo per un refuso, col modello in
+    # uso; mai per un modello che esiste (ripiego, italiano lasciato a mano)
+    refuso = ambiente.get("GAS_ASCOLTO_SOGLIA_PER") == "ehi_jarvis"
+    assert ("scrivi GAS_ASCOLTO_SOGLIA_PER=ehi_jarvis_it" in caplog.text) is refuso
+    assert ("scrivi GAS_ASCOLTO_SOGLIA_PER" in caplog.text) is refuso
+
+
+@pytest.mark.parametrize("ambiente,pronti,file_nostro,consiglio", [
+    # N-892VI-1: ripiego + refuso: niente consiglio (la soglia è del modello chiesto)
+    ({"GAS_ASCOLTO_MODELLO": "ehi_jarvis_it", "GAS_ASCOLTO_SOGLIA_PER": "ehi_jarvis"},
+     {"hey_jarvis"}, None, None),
+    # N-892VI-3: ripiego di un modello che NON sta nel repo, marca giusta: niente consiglio
+    ({"GAS_ASCOLTO_MODELLO": "mio_modello", "GAS_ASCOLTO_SOGLIA_PER": "mio_modello"},
+     {"hey_jarvis"}, None, None),
+    # marca per un modello pronto: è suo, niente consiglio
+    ({"GAS_ASCOLTO_MODELLO": "hey_jarvis", "GAS_ASCOLTO_SOGLIA_PER": "alexa"},
+     {"hey_jarvis", "alexa"}, None, None),
+    # marca per un nostro file in .gas_voce/modelli: è suo, niente consiglio
+    ({"GAS_ASCOLTO_MODELLO": "hey_jarvis", "GAS_ASCOLTO_SOGLIA_PER": "mio_modello"},
+     {"hey_jarvis"}, "mio_modello", None),
+    # la stessa marca senza il file: refuso, consiglio col modello in uso
+    ({"GAS_ASCOLTO_MODELLO": "hey_jarvis", "GAS_ASCOLTO_SOGLIA_PER": "mio_modello"},
+     {"hey_jarvis"}, None, "hey_jarvis"),
+])
+def test_main_consiglio_della_marca_solo_per_un_refuso(monkeypatch, tmp_path, caplog,
+                                                       ambiente, pronti, file_nostro,
+                                                       consiglio):
+    """V-1 ve #422, R-891VI-1, N-892VI-1/3: «scrivi GAS_ASCOLTO_SOGLIA_PER=…» solo se la
+    marca non nomina nessun modello che esiste e non si è nel ripiego."""
+    monkeypatch.setattr(a, "_modelli_pronti", lambda: set(pronti))
+    monkeypatch.setattr(a, "_AVVISI_DATI", set())
+    if file_nostro:
+        d = tmp_path / ".gas_voce" / "modelli"
+        d.mkdir(parents=True, mode=0o700)
+        (d / ("%s.onnx" % file_nostro)).write_bytes(b"onnx")
+    with caplog.at_level(logging.INFO, logger="gas.ascolto"):
+        k = _main_finto(monkeypatch, tmp_path, {"GAS_ASCOLTO_SOGLIA": "0.5", **ambiente})
+    assert k.get("soglia") == a.SOGLIA_PREDEFINITA and "uso la soglia predefinita" in caplog.text
+    if consiglio:
+        assert "scrivi GAS_ASCOLTO_SOGLIA_PER=%s" % consiglio in caplog.text
+    else:
+        assert "scrivi GAS_ASCOLTO_SOGLIA_PER" not in caplog.text
+
+
+@pytest.mark.parametrize("soglia", ["abc", "nan", "inf"])
+def test_main_soglia_non_numerica_con_marca_senza_avviso_fuorviante(monkeypatch, tmp_path,
+                                                                    caplog, soglia):
+    """V-2 ve #422: GAS_ASCOLTO_SOGLIA non numerica vale la predefinita, senza «è per …»."""
+    monkeypatch.setattr(a, "_modelli_pronti", lambda: {"hey_jarvis"})
+    monkeypatch.setattr(a, "_AVVISI_DATI", set())
+    with caplog.at_level(logging.INFO, logger="gas.ascolto"):
+        k = _main_finto(monkeypatch, tmp_path, {"GAS_ASCOLTO_SOGLIA": soglia,
+                                                "GAS_ASCOLTO_SOGLIA_PER": "ehi_jarvis_it"})
+    assert k.get("soglia") == a.SOGLIA_PREDEFINITA
+    assert "GAS_ASCOLTO_SOGLIA_PER)" not in caplog.text
+
+
+def test_main_ripiega_se_il_modello_non_si_carica(monkeypatch, tmp_path, caplog):
+    """R-867-1: un modello che openWakeWord non carica (modello pronto non scaricato, file
+    rotto) fa ripiegare su hey_jarvis, col suo filtro, invece di fermare l'ascolto (§9)."""
+    p = _verificatore(tmp_path)
+    monkeypatch.setattr(a, "_modelli_pronti", lambda: {"hey_jarvis", "alexa"})
+    monkeypatch.setattr(a, "_AVVISI_DATI", set())
+    visti = []
+
+    def ril(m, **k):
+        visti.append((m, k))
+        if m != "hey_jarvis":
+            raise ValueError("file del modello assente")
+        return (lambda b: 0.0), (lambda: None)
+    with caplog.at_level(logging.INFO, logger="gas.ascolto"):
+        k = _main_finto(monkeypatch, tmp_path, {"GAS_ASCOLTO_MODELLO": "alexa",
+                                                "GAS_ASCOLTO_SOGLIA": "0.5",
+                                                "GAS_ASCOLTO_SOGLIA_PER": "alexa"},
+                        rilevatore=ril)
+    assert [m for m, _ in visti] == ["alexa", "hey_jarvis"]
+    assert visti[-1][1] == {"verificatore": p, "soglia_base": 0.25,
+                            "fasi": a.FASI_PREDEFINITE}
+    assert k.get("soglia") == a.SOGLIA_VERIFICA_PREDEFINITA
+    assert "'alexa' non si carica (ValueError): uso hey_jarvis" in caplog.text
+    assert "parola «hey_jarvis (chiesto 'alexa', non disponibile: ripiego)»" in caplog.text
+    # anche il nostro file rotto ripiega; senza filtro, soglia predefinita (marca italiana)
+    caplog.clear()
+    p.unlink()
+    _modello_italiano_su_file(tmp_path)
+    visti.clear()
+    with caplog.at_level(logging.INFO, logger="gas.ascolto"):
+        k = _main_finto(monkeypatch, tmp_path, {"GAS_ASCOLTO_MODELLO": "ehi_jarvis_it",
+                                                "GAS_ASCOLTO_SOGLIA": "0.5",
+                                                "GAS_ASCOLTO_SOGLIA_PER": "ehi_jarvis_it"},
+                        rilevatore=ril)
+    assert [m for m, _ in visti] == ["ehi_jarvis_it", "hey_jarvis"]
+    assert k.get("soglia") == a.SOGLIA_PREDEFINITA
+
+
+@pytest.mark.parametrize("errore,modello", [
+    (ValueError("hey_jarvis non scaricato"), "hey_jarvis"),
+    (ImportError("manca onnxruntime"), "ehi_jarvis_it"),
+])
+def test_main_senza_ripiego_possibile_non_parte(monkeypatch, tmp_path, caplog, errore,
+                                                modello):
+    """Se non si carica nemmeno hey_jarvis, o manca openWakeWord stesso, non c'è niente
+    su cui ripiegare: errore chiaro ed exit 1, come prima."""
+    monkeypatch.setattr(a, "_GAS_ROOT", tmp_path)
+    monkeypatch.setenv("GAS_VOICE_TOKEN", TOKEN)
+    monkeypatch.setenv("GAS_ASCOLTO_MODELLO", modello)
+    monkeypatch.delenv("GAS_ASCOLTO_VERIFICA", raising=False)
+    monkeypatch.setattr(a, "_modelli_pronti", lambda: {"hey_jarvis"})
+    _modello_italiano_su_file(tmp_path)
+    visti = []
+
+    def ril(m, **k):
+        visti.append(m)
+        raise errore
+    monkeypatch.setattr(a, "rilevatore_openwakeword", ril)
+    monkeypatch.setattr(a, "Microfono", lambda: pytest.fail("microfono aperto"))
+    with caplog.at_level(logging.INFO, logger="gas.ascolto"):
+        assert a.main() == 1
+    assert visti == [modello]
+    assert "openWakeWord non pronto (%s)" % type(errore).__name__ in caplog.text
 
 
 def test_verifica_file_non_fidato_non_si_carica(monkeypatch, tmp_path, caplog):
