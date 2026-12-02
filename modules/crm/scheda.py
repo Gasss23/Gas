@@ -21,24 +21,29 @@ import logging
 import os
 import re
 import sys
-import textwrap
 import threading
 import time
+from contextlib import contextmanager
 from pathlib import Path
-from typing import Any, Dict, List, Optional, Tuple
+from typing import Any, Dict, Iterator, List, Optional, Tuple
 
 from modules.crm import analisi, copia_cifrata
 from modules.crm.store import CRMStore, formatta_euro
+
+try:  # V-2 bot #410: blocco fra PROCESSI (riga di comando e server); il Mac e Linux ce l'hanno
+    import fcntl
+except ImportError:  # pragma: no cover
+    fcntl = None  # type: ignore[assignment]
 
 log = logging.getLogger(__name__)
 
 NOME_FILE = "Scheda clienti.pdf"
 IMPRONTA_FILE = ".gas_memory_crm_scheda.impronta"  # accanto al DB, mai su iCloud
 MOVIMENTI_PER_CLIENTE = 3
-LARGHEZZA = 95            # caratteri per riga (Helvetica 9 su A4 con margini di 40 pt)
 PASSWORD_MIN = 16         # più lunga delle copie: il PDF si prova in fretta (R-864-1)
 RIGHE_PER_PAGINA = 62
-_lock = threading.Lock()  # guardiano e riga di comando non scrivono insieme
+_lock = threading.Lock()  # fra thread dello stesso processo (il guardiano)
+LOCK_FILE = ".gas_memory_crm_scheda.lock"  # accanto al DB: fra processi (server e `scheda`)
 
 # caratteri fuori da WinAnsi (la codifica dei font di base del PDF) resi in modo leggibile
 _SOSTITUZIONI = {"−": "-", " ": " ", " ": " ", " ": " ", "→": "->"}
@@ -87,8 +92,10 @@ def _leggi_env_file() -> Optional[Dict[str, str]]:
 
 
 def _valore(chiave: str) -> str:
-    """Il valore di adesso: dal .env se c'è (anche se cambiato dopo l'avvio); se una chiave
-    era venuta dal .env ed è stata tolta, vale «tolta»; altrimenti l'ambiente."""
+    """Il valore di adesso. Per la scheda vale il .env, ANCHE SE nella shell o nel plist la
+    stessa variabile ha un altro valore (il kernel fa il contrario): così una password
+    cambiata nel .env vale subito, senza riavvii (R-865-1). Se la chiave era venuta dal
+    .env all'avvio ed è stata tolta, vale «vuota»; senza .env, l'ambiente."""
     valori = _leggi_env_file()
     if valori is not None:
         if chiave in valori:
@@ -102,15 +109,26 @@ def _propria() -> str:
     return copia_cifrata._normalizza(_valore("GAS_CRM_SCHEDA_PASSWORD"))
 
 
+def _password_copie_tutte() -> List[str]:
+    """Le password delle copie cifrate come le leggono i DUE percorsi: il .env di adesso
+    (per la scheda) e l'ambiente letto all'avvio (per le copie, R-866-1). Vuote escluse."""
+    viste = [copia_cifrata._normalizza(_valore("GAS_CRM_BACKUP_PASSWORD")),
+             copia_cifrata._normalizza(os.environ.get("GAS_CRM_BACKUP_PASSWORD", ""))]
+    cifrata = copia_cifrata.password()
+    if cifrata:
+        viste.append(cifrata)
+    return [v for v in viste if v]
+
+
 def password() -> Optional[str]:
-    """La password della scheda: solo la sua, abbastanza lunga e diversa da quella delle
-    copie cifrate (R-864-1). None se manca o non va bene."""
+    """La password della scheda: solo la sua, abbastanza lunga e diversa da TUTTE quelle
+    delle copie cifrate (R-864-1, R-866-1). None se manca o non va bene."""
     propria = _propria()
     if len(propria) < PASSWORD_MIN:
         return None
-    copie = copia_cifrata._normalizza(_valore("GAS_CRM_BACKUP_PASSWORD"))
-    if copie and hmac.compare_digest(propria.encode("utf-8"), copie.encode("utf-8")):
-        return None
+    for copia in _password_copie_tutte():
+        if hmac.compare_digest(propria.encode("utf-8"), copia.encode("utf-8")):
+            return None
     return propria
 
 
@@ -204,20 +222,71 @@ def righe_scheda(st: CRMStore) -> Optional[List[Tuple[str, str]]]:
 
 
 # ------------------------------------------------------------------ PDF
-def _testo_pdf(s: str) -> bytes:
+# Larghezze dei glifi di Helvetica (font standard del PDF, unità di 1/1000 em), ASCII 32–126.
+# Il grassetto è più largo: si conta con un +25% di margine. Fuori tabella: 1000 (il caso peggiore: —, …, ™).
+_HELVETICA = {
+    " ": 278, "!": 278, '"': 355, "#": 556, "$": 556, "%": 889, "&": 667, "'": 191, "(": 333, ")": 333,
+    "*": 389, "+": 584, ",": 278, "-": 333, ".": 278, "/": 278, "0": 556, "1": 556, "2": 556, "3": 556,
+    "4": 556, "5": 556, "6": 556, "7": 556, "8": 556, "9": 556, ":": 278, ";": 278, "<": 584, "=": 584,
+    ">": 584, "?": 556, "@": 1015, "A": 667, "B": 667, "C": 722, "D": 722, "E": 667, "F": 611, "G": 778,
+    "H": 722, "I": 278, "J": 500, "K": 667, "L": 556, "M": 833, "N": 722, "O": 778, "P": 667, "Q": 778,
+    "R": 722, "S": 667, "T": 611, "U": 722, "V": 667, "W": 944, "X": 667, "Y": 667, "Z": 611, "[": 278,
+    "\\": 278, "]": 278, "^": 469, "_": 556, "`": 333, "a": 556, "b": 556, "c": 500, "d": 556, "e": 556,
+    "f": 278, "g": 556, "h": 556, "i": 222, "j": 222, "k": 500, "l": 222, "m": 833, "n": 556, "o": 556,
+    "p": 556, "q": 556, "r": 333, "s": 500, "t": 278, "u": 556, "v": 500, "w": 722, "x": 500, "y": 500,
+    "z": 500, "{": 334, "|": 260, "}": 334, "~": 584,
+}
+_LARGHEZZA_UTILE_PT = 505.0  # A4 (595 pt) meno i margini di 40 pt a sinistra e a destra, con un po' di riserva
+
+
+def _pulisci(s: str) -> str:
+    """Il testo come finisce nel PDF: sostituzioni di simboli, niente caratteri di controllo."""
     for k, v in _SOSTITUZIONI.items():
         s = s.replace(k, v)
-    s = "".join(ch if ch >= " " else " " for ch in s)  # niente caratteri di controllo
-    b = s.encode("cp1252", errors="replace")
+    return "".join(ch if ch >= " " else " " for ch in s)
+
+
+def _testo_pdf(s: str) -> bytes:
+    b = _pulisci(s).encode("cp1252", errors="replace")
     return b.replace(b"\\", b"\\\\").replace(b"(", b"\\(").replace(b")", b"\\)")
+
+
+def _larghezza_pt(testo: str, dim: float, grassetto: bool) -> float:
+    unita = sum(_HELVETICA.get(ch, 1000) for ch in testo)  # fuori tabella: il caso peggiore
+    return unita / 1000.0 * dim * (1.25 if grassetto else 1.0)  # il grassetto di i/l/t è più largo del 20–25%
+
+
+def _a_capo(testo: str, dim: float, grassetto: bool) -> List[str]:
+    """Spezza il testo in righe che stanno nella larghezza utile DAVVERO (non in caratteri)."""
+    testo = _pulisci(testo)
+    righe: List[str] = []
+    riga = ""
+    for parola in testo.split(" "):
+        prova = parola if not riga else riga + " " + parola
+        if _larghezza_pt(prova, dim, grassetto) <= _LARGHEZZA_UTILE_PT:
+            riga = prova
+            continue
+        if riga:
+            righe.append(riga)
+            riga = ""
+        pezzo = ""  # parola più lunga della riga: si spezza per caratteri
+        for ch in parola:
+            if pezzo and _larghezza_pt(pezzo + ch, dim, grassetto) > _LARGHEZZA_UTILE_PT:
+                righe.append(pezzo)
+                pezzo = ""
+            pezzo += ch
+        riga = pezzo
+    righe.append(riga)
+    return righe
 
 
 def pdf_in_chiaro(righe: List[Tuple[str, str]], intestazione: str) -> bytes:
     """Un PDF semplice (A4, Helvetica) con le righe date, a capo automatico."""
     linee: List[Tuple[str, str]] = [("n", intestazione), ("n", "")]
     for stile, testo in righe:
-        pezzi = textwrap.wrap(testo, LARGHEZZA, break_long_words=True, break_on_hyphens=False) or [""]
-        linee.extend((stile, p) for p in pezzi)
+        grassetto = stile in ("t", "c")
+        dim = 13 if stile == "t" else (10 if stile == "c" else 9)
+        linee.extend((stile, p) for p in _a_capo(testo, dim, grassetto))
     pagine = [linee[i:i + RIGHE_PER_PAGINA] for i in range(0, len(linee), RIGHE_PER_PAGINA)] or [[]]
     oggetti: List[bytes] = []
 
@@ -287,8 +356,10 @@ def _togli_scheda_vecchia() -> None:
     if dest_dir is None:
         return
     try:
-        (dest_dir / NOME_FILE).unlink(missing_ok=True)
-        log.warning("CRM: scheda clienti tolta (password uguale a quella delle copie cifrate)")
+        scheda_vecchia = dest_dir / NOME_FILE
+        if scheda_vecchia.exists():
+            scheda_vecchia.unlink()
+            log.warning("CRM: scheda clienti tolta (password uguale a quella delle copie cifrate)")
     except OSError as e:
         log.warning("CRM: scheda clienti da togliere a mano (%s)", type(e).__name__)
 
@@ -309,55 +380,82 @@ def _pulisci_tmp_vecchi(dest_dir: Path) -> None:
             pass
 
 
+@contextmanager
+def _blocco(cartella_db: Path) -> Iterator[None]:
+    """Un solo scrittore alla volta: fra thread (`_lock`) e fra processi (flock sul file
+    LOCK_FILE accanto al DB). V-2 bot #410: prima il lock valeva solo dentro un processo."""
+    with _lock:
+        if fcntl is None:
+            yield
+            return
+        fd = os.open(str(cartella_db / LOCK_FILE), os.O_RDWR | os.O_CREAT, 0o600)
+        try:
+            fcntl.flock(fd, fcntl.LOCK_EX)
+            yield
+        finally:
+            try:
+                fcntl.flock(fd, fcntl.LOCK_UN)
+            finally:
+                os.close(fd)
+
+
 def aggiorna(st: CRMStore, forza: bool = False) -> Tuple[str, Optional[Path]]:
     """Riscrive la scheda se i dati sono cambiati (o se manca, o con `forza`).
     Ritorna (esito, percorso): esito «aggiornata», «invariata», «spenta: …» o
-    «non riuscita: …». Mai solleva (§9)."""
-    with _lock:
-        motivo = motivo_spenta()
-        if motivo:
-            if "uguale a GAS_CRM_BACKUP_PASSWORD" in motivo:
-                _togli_scheda_vecchia()
-            return f"spenta: {motivo}", None
-        dest_dir = copia_cifrata.cartella()
-        pw = password()
-        if dest_dir is None or pw is None:
-            return "spenta: password o cartella non disponibili", None
-        tmp: Optional[Path] = None
+    «non riuscita: …». Mai solleva (§9): anche il lock può fallire, e lo si dice."""
+    try:
+        with _blocco(st.db_path.parent):
+            return _aggiorna(st, forza)
+    except OSError as e:
+        log.warning("CRM: scheda clienti: blocco non disponibile (%s)", type(e).__name__)
+        return f"non riuscita: blocco non disponibile ({type(e).__name__})", None
+
+
+def _aggiorna(st: CRMStore, forza: bool) -> Tuple[str, Optional[Path]]:
+    motivo = motivo_spenta()
+    if motivo:
+        if "uguale a GAS_CRM_BACKUP_PASSWORD" in motivo:
+            _togli_scheda_vecchia()
+        return f"spenta: {motivo}", None
+    dest_dir = copia_cifrata.cartella()
+    pw = password()
+    if dest_dir is None or pw is None:
+        return "spenta: password o cartella non disponibili", None
+    tmp: Optional[Path] = None
+    try:
+        _pulisci_tmp_vecchi(dest_dir)
+        assente = copia_cifrata._genitore_assente(dest_dir)
+        if assente:
+            return f"non riuscita: {assente}", None
+        righe = righe_scheda(st)
+        if righe is None:
+            return "non riuscita: il database del CRM non risponde", None
+        impronta = _impronta(righe, pw)
+        file_impronta = st.db_path.parent / IMPRONTA_FILE
+        dest = dest_dir / NOME_FILE
         try:
-            _pulisci_tmp_vecchi(dest_dir)
-            assente = copia_cifrata._genitore_assente(dest_dir)
-            if assente:
-                return f"non riuscita: {assente}", None
-            righe = righe_scheda(st)
-            if righe is None:
-                return "non riuscita: il database del CRM non risponde", None
-            impronta = _impronta(righe, pw)
-            file_impronta = st.db_path.parent / IMPRONTA_FILE
-            dest = dest_dir / NOME_FILE
+            vecchia = file_impronta.read_text(encoding="utf-8").strip()
+        except OSError:
+            vecchia = ""
+        if not forza and vecchia == impronta and dest.exists():
+            return "invariata", dest
+        ora = st.adesso_minuto()
+        intestazione = f"Aggiornata il {_data_it(ora[:10])} alle {ora[11:16]} (dal CRM sul Mac)."
+        dati = cifra(pdf_in_chiaro(righe, intestazione), pw)
+        dest_dir.mkdir(exist_ok=True)
+        tmp = dest_dir / f".{NOME_FILE}.{os.getpid()}-{threading.get_ident()}.tmp"
+        copia_cifrata._scrivi_privato(tmp, dati, esclusivo=True)
+        os.replace(tmp, dest)
+        tmp = None
+        copia_cifrata._scrivi_privato(file_impronta, impronta.encode("utf-8"))
+        return "aggiornata", dest
+    except Exception as e:  # §9: il CRM continua; nel log solo il tipo, mai dati
+        log.warning("CRM: scheda clienti non scritta: %s", type(e).__name__)
+        consiglio = copia_cifrata._consiglio_icloud(dest_dir, e)
+        return f"non riuscita: {consiglio or type(e).__name__}", None
+    finally:
+        if tmp is not None:
             try:
-                vecchia = file_impronta.read_text(encoding="utf-8").strip()
+                tmp.unlink(missing_ok=True)
             except OSError:
-                vecchia = ""
-            if not forza and vecchia == impronta and dest.exists():
-                return "invariata", dest
-            ora = st.adesso_minuto()
-            intestazione = f"Aggiornata il {_data_it(ora[:10])} alle {ora[11:16]} (dal CRM sul Mac)."
-            dati = cifra(pdf_in_chiaro(righe, intestazione), pw)
-            dest_dir.mkdir(exist_ok=True)
-            tmp = dest_dir / f".{NOME_FILE}.{os.getpid()}-{threading.get_ident()}.tmp"
-            copia_cifrata._scrivi_privato(tmp, dati, esclusivo=True)
-            os.replace(tmp, dest)
-            tmp = None
-            copia_cifrata._scrivi_privato(file_impronta, impronta.encode("utf-8"))
-            return "aggiornata", dest
-        except Exception as e:  # §9: il CRM continua; nel log solo il tipo, mai dati
-            log.warning("CRM: scheda clienti non scritta: %s", type(e).__name__)
-            consiglio = copia_cifrata._consiglio_icloud(dest_dir, e)
-            return f"non riuscita: {consiglio or type(e).__name__}", None
-        finally:
-            if tmp is not None:
-                try:
-                    tmp.unlink(missing_ok=True)
-                except OSError:
-                    pass
+                pass
