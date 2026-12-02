@@ -1,12 +1,12 @@
 # HANDOFF — Dossier di fine sessione
 
-**Sessione:** 2026-11-29/30 — R7 fetta 5: piano a passi scritto dal cervello forte per i compiti in sottofondo (sotto-chat di M1), PR #426; riallineata a main il 30-11
+**Sessione:** 2026-11-29/30 — R7 fetta 5: piano a passi scritto dal cervello forte per i compiti in sottofondo (sotto-chat di M1), PR #426; riallineata a main il 30-11 e il 2-12
 
 ---
 
 ## §0 DECISIONI UMANE RICHIESTE
 
-1. Merge della PR #426 (https://github.com/Gasss23/Gas/pull/426). Numero e URL presi dall'output di `gh api repos/Gasss23/Gas/pulls -X POST` (qui `gh pr` non c'è). L'operatore ha detto «mergia» (riferito da M1 il 30-11): mergia M1, non l'agente. Ramo riallineato a main (#415–#418), review del merge #899-MERGE-R7 APPROVATO CON RISERVE (solo documenti, chiuse nel merge).
+1. Merge della PR #426 (https://github.com/Gasss23/Gas/pull/426). Numero e URL presi dall'output di `gh api repos/Gasss23/Gas/pulls -X POST` (qui `gh pr` non c'è). L'operatore ha detto «mergia» (riferito da M1 il 30-11): mergia M1, non l'agente. Ramo riallineato a main due volte: #415–#418 (merge 99c38599, review #899-MERGE-R7) e #422, #428, #432–#434, #423, #424 (merge 9d348907, review #901-MERGE-R7), entrambe APPROVATO CON RISERVE (solo documenti, chiuse nei merge). M1 ha chiesto di riallineare le PR una alla volta.
 2. Nessuna attivazione: il piano è acceso di default solo nei compiti in sottofondo; `GAS_SOTTOFONDO_PIANO=0` nel `.env` lo spegne.
 
 ---
@@ -14,6 +14,7 @@
 ## §1 SCOPE & ESITO FETTE
 
 - **R7 fetta 5 — piano scritto dal modello**: `FATTA` — f8df4ea (fetta), f0df5f9 (correzione dopo la #890-R7); revisore #888-R7 → #890-R7 → #892-R7 APPROVATO CON RISERVE.
+- **Secondo merge di origin/main (PR #422, #428, #432–#434, #423, #424) nel ramo, 2-12**: `FATTA` — 9d348907; conflitti solo nei report, nella bacheca e nella memoria (regola 3); review #901-MERGE-R7 APPROVATO CON RISERVE (riserve di documenti chiuse nello stesso commit).
 - **Merge di origin/main (PR #415–#418) nel ramo**: `FATTA` — 99c38599; conflitti solo nei report e nella memoria (regola 3); review #899-MERGE-R7 APPROVATO CON RISERVE (riserve di documenti chiuse nello stesso commit).
 - **Riserve BASSE di R7 fetta 4 bis (giro di notte: V-1/V-2/V-3/V-4 bot #408, R-867R7-1)**: `FATTA` in un'altra PR, ramo `claude/r7-notte-riserve` (fuori da questo handoff: ha il suo).
 - **Riserve BASSE di R7 fetta 4 (sottofondo: R-853R7-2 join del timer, V-1 docstring di `_termina_processo`, R-853R7-3 test della corsa)**: `DEFERITA — stesso file di questa fetta (modules/sottofondo/__init__.py): dopo il merge della #426`.
@@ -23,18 +24,18 @@
 ## §2 GIT DIFF --STAT (sessione)
 
 ```
- .claude/agents/memoria_revisore.md |   8 +++++
- gas.py                             |  69 ++++++++++++++++++++++++++++++++++++-
- modules/gate/gate.py               |  11 ++++++
- modules/sottofondo/__init__.py     | 285 ++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++---------
+ .claude/agents/memoria_revisore.md |  10 ++++++
+ gas.py                             |  69 +++++++++++++++++++++++++++++++++++++++-
+ modules/gate/gate.py               |  11 +++++++
+ modules/sottofondo/__init__.py     | 285 +++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++----------
  reports/bacheca.md                 |   1 +
- reports/diff_sessione.md           |  22 ++++++------
+ reports/diff_sessione.md           |  17 +++++-----
  reports/handoff.md                 | n/d
- reports/piano_r7_fetta5.md         |  66 +++++++++++++++++++++++++++++++++++
+ reports/piano_r7_fetta5.md         |  66 ++++++++++++++++++++++++++++++++++++++
  reports/roadmap.md                 |   2 +-
- reports/stato_progetto.md          |   7 ++--
- reports/ultimo_report.md           |  34 ++++++++----------
- tests/test_unit_sottofondo.py      | 479 ++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+ reports/stato_progetto.md          |  11 ++++---
+ reports/ultimo_report.md           |  36 ++++++++++-----------
+ tests/test_unit_sottofondo.py      | 479 +++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
 ```
 
 NB: regola «n/d» — il conteggio di `reports/handoff.md` non è misurabile mentre lo si scrive; tolta la riga di totale.
@@ -42,6 +43,8 @@ NB: regola «n/d» — il conteggio di `reports/handoff.md` non è misurabile me
 ## §3 GIT LOG --ONELINE (sessione)
 
 ```
+9d348907 Merge di origin/main (PR #422, #428, #432–#434, #423, #424) nella PR #426
+1ee352c7 docs(fine-task): PR #426 riallineata a main, report e handoff col verdetto del merge
 99c38599 Merge di origin/main (PR #415–#418) nella PR #426
 ed6a6255 docs(fine-task): R7 fetta 5, report, handoff e stato del progetto (PR #426)
 f0df5f9c fix(sottofondo): passi prima dell'errore nell'avviso di fallimento, ripiego dei visibili
@@ -55,7 +58,7 @@ NB: il commit di fine-task che contiene questo file non compare in questo log, p
 
 ## §4 VERDETTO DEL REVISORE (per commit motore)
 
-Commit f8df4ea: review #888-R7 (primo giro) e #890-R7 (secondo giro, sul diff committato). Commit f0df5f9: review #892-R7. Merge 99c38599: review #899-MERGE-R7. Verdetti integrali, incollati (tolta solo l'indentazione del passaggio fra agenti; nel #892-R7 un carattere U+2028 letterale è scritto come «[U+2028]»).
+Commit f8df4ea: review #888-R7 (primo giro) e #890-R7 (secondo giro, sul diff committato). Commit f0df5f9: review #892-R7. Merge 99c38599: review #899-MERGE-R7. Merge 9d348907: review #901-MERGE-R7. Verdetti integrali, incollati (tolta solo l'indentazione del passaggio fra agenti; nel #892-R7 un carattere U+2028 letterale è scritto come «[U+2028]»).
 
 ### Review #888-R7 (primo giro, diff poi corretto)
 
@@ -282,11 +285,70 @@ Lezione nuova: con PR impilate (#415→#418) la regola 3 va applicata a OGNI PR 
 
 Nota dell'agente principale: R-899MR7-1 e R-899MR7-2 chiuse nello stesso commit del merge (frase nella voce «Mani alla voce» di `reports/stato_progetto.md`), prima di segna_review_ok, come indicato.
 
+### Review #901-MERGE-R7 (merge di origin/main 83bf828a, commit 9d348907)
+
+## VERDETTO: APPROVATO CON RISERVE
+
+Review #901-MERGE-R7 (sotto-chat R7 di M1). Merge in corso di origin/main 83bf828a (PR #422, #428, #432–#434, #423, #424) in claude/r7-fetta5-piano (PR #426, HEAD 1ee352c7). Merge base: 1e5aace5. Rispetto a HEAD lo staged ha 29 file, +2916/−201; lo sha256 del diff, preso prima della mia riga di memoria, è fb8e6bf4.
+
+### Il merge è fedele
+- `git ls-files -u` è vuoto, `--check` è pulito, non ci sono marcatori né caratteri Cf o CR nelle righe aggiunte, e l'indice coincide col working tree. L'unica eccezione è la memoria, vedi sotto.
+- I 25 file portati da main sono identici a MERGE_HEAD, blob per blob. Comprende `scripts/bot_esito.py`, `modules/memory/store.py`, `modules/crm/*`, `scripts/crm/*`, `scripts/voce/*`, `clients/voice/*` e i 7 test o fixture.
+- I 5 file che ha solo la #426 sono identici a HEAD (gate.py, sottofondo, test_unit_sottofondo, piano_r7_fetta5, roadmap). Handoff, ultimo_report e diff_sessione sono identici a HEAD.
+- `.claude/agents/memoria_revisore.md` è la versione di main più le nostre 8 righe (#888-R7 … #899-MERGE-R7): nessuna riga persa da nessuno dei due lati, nessuna riga estranea.
+- `reports/bacheca.md` è la versione di main più la nostra riga, messa nell'ordine di data giusto.
+- `reports/stato_progetto.md`:
+  - la testata è la nostra voce del 2-12 davanti alla riga di main;
+  - la voce «Mani alla voce» è quella di HEAD (main non l'aveva cambiata);
+  - la voce «Voce, modello italiano» è quella di main più le V-1/V-2 COSMETICHE della verifica esterna #422 su d72ab894, che ho controllato sul commento su GitHub;
+  - le righe R7 fetta 4 e fetta 5 sono quelle di HEAD.
+
+### Elementi del diff esaminati
+- `gas.py:5385`: `piano_sottofondo` scambia la storia con [] e la rimette nell'ordine close→restore. Rischio: il nuovo `_esito_firma_in_storia` di main (`gas.py:4023`) legge prima `self.history`, che con lo scambio è vuota. Il piano però gira solo nel processo in sottofondo (`gas.py:5378` `per_sottofondo`), mentre applica e recupera firma li chiama il bridge (`gas.py:4250`). La storia vuota non ha niente da comprimere, quindi il riepilogo coi tag di #423 non entra in gioco. Esito: ok.
+- `gas.py:5652`: ramo `segna_passo`, negato fuori dal sottofondo e senza l'aggancio. Rischio: che il merge l'abbia toccato. Il `gas.py` dell'indice è uguale a `git merge-file` a tre vie (base, HEAD, MERGE_HEAD). Main porta solo le 5 parti della #423 (firme, clear tracciato, tag nel riepilogo), lontane dalle nostre. Esito: ok.
+- `gas.py:5845`: `STRUMENTO_SEGNA_PASSO` è offerto solo con `_segna_passo_piano`. `gas.py:2982`: riga del diario con solo numero ed esito. Tutte e 5 le parti della #426 sono presenti insieme a quelle di main (`gas.py:1552`, `gas.py:2488`, `gas.py:4054`). Esito: ok.
+- `gas.py:2488`: il `clear` voluto ora scrive `registra_azzeramento_storia`. Rischio: interazione col sottofondo. Il sottofondo non chiama `clear` e `modules/sottofondo/__init__.py` non usa lo store. Esito: ok.
+- `scripts/bot_esito.py:263` (`_INTESTAZIONE_ANNIDATA`): l'ultimo verdetto del bot sulla #424 è sull'head finale 931729e7 (2-12, 00:52). È successivo all'handoff della #424 e al riallineamento 5ef69f7e. Contiene una V-2 BASSA nuova che non è in nessun file. Esito: riserva R-901MR7-1.
+- `scripts/bot_esito.py:129` (`_FINDING_GRAVITA`, la regola R-159-3) è quadratica su righe lunghe con molti id senza parentesi. Lo dicono il §7 e l'ultimo_report di main, ma nello stato non c'è. L'unico R-159-3 in `reports/stato_progetto.md:231` è «R-159-3 (falsi blocchi)» tra le CHIUSE, cioè un'altra cosa. Esito: riserva R-901MR7-2.
+
+### Le mie misure
+- pytest:
+  - sottofondo, gate, verifica_bot: 1846 passed;
+  - crm, voce_ascolto: 641 passed.
+- kernel (`python tests/test_unit_kernel.py`): 1224 PASS, 1 FAIL. Il FAIL è T31g, perché in questo ambiente manca `fastembed` (`VectorStore.available=False`). T31g e `modules/memory/vectors.py` non sono toccati da nessuno dei due lati. Le tue 1225 PASS sono coerenti con un ambiente che ha fastembed.
+
+### Regola 3: verdetti su GitHub delle PR mergiate
+Ho letto l'ultima review del bot di #422, #428, #432, #433, #434, #423 e #424, e gli ultimi commenti di verifica esterna.
+- Sono già nello stato: #422 d72ab894, #428 01c5a727, #432 49f9183a, #434 4b17b75d, #423 4b5ccc29 (R-916-1), #424 e222d635 e 4981588b.
+- Le COSMETICHE della #433 su 4da4568d: la V-1 è chiusa nel piano (`reports/funnel/piano_editoriale_luca.md:274`), la V-2 (descrizione della PR) non serve più.
+- Mancano:
+  - **R-901MR7-1, BASSA, documentazione.** Ultimo verdetto del bot sulla #424, su 931729e7, V-2 BASSA. Passa una riga minore confermata con dentro un id annidato seguito da una parentesi qualsiasi e poi da una gravità minuscola, per esempio «V-1 (BASSA) — refuso. V-2 (sicurezza) x: bypass del gate», con V-2 assente dal campo. Su main era un NO. Cause: `_INTESTAZIONE_ANNIDATA` (`scripts/bot_esito.py:263`) vuole un separatore dopo la parentesi, e `_ID_CON_GRAVITA` (`scripts/bot_esito.py:257`) non salta la parentesi. `grep` di «931729e7» e di «_INTESTAZIONE_ANNIDATA» sui report dà 0 risultati. Va aggiunta in `reports/stato_progetto.md:21` tra le «Aperte, BASSE», prima del segno. La V-1 dello stesso verdetto è la «[media]» di 4981588b, già nello stato.
+  - **R-901MR7-2, BASSA, documentazione.** «Preesistente: R-159-3 (`_FINDING_GRAVITA`) quadratica su righe lunghe con tanti id senza parentesi (lentezza, non crash: tetto 1 MB)», presa dal §7 dell'handoff e dalla riga 29 dell'ultimo_report di main. Va aggiunta in `reports/stato_progetto.md:21`. La tua verifica di «R-159-3 nello stato» ha trovato l'id, ma con un altro significato.
+  - **R-901MR7-3, COSMETICA.** `reports/stato_progetto.md:21` dice ancora «il 2-12 ha dato l'ok al merge (lo fa M1)», ma la #424 è MERGIATA il 2-12 (83bf828a): va scritto come per #423 e #428. Restano fuori anche due note dal §7 di main: quella COSMETICA #896-BOT (con la coda del verdetto non riconosciuta l'etichetta decide anche lì, il che rende imprecisa la frase «nella coda del verdetto l'etichetta non decide») e quella #888-BOT / bot su 7bab85b9 («Nessun finding di gravità alta» blocca, verso sicuro). Sono coperte in sostanza: aggiungerle è facoltativo.
+- Il resto che mi avevi chiesto di controllare è presente: e222d635, R-896-1, R-895-2/3, R-914-2 (come 160510f1 in `reports/stato_progetto.md:22`), R-916-1 (`reports/stato_progetto.md:9`) e la decisione sulla gravità minuscola (riga 21, «le parole minuscole del corpo non decidono più», più il limite dichiarato).
+
+### Rischi esclusi (non verificati)
+- Non ho rivisto il codice di main in sé (#423 firme e CRM, #424 classificatore, #422 voce): è già passato dalle loro review. Ho controllato solo l'interazione con la #426 e la fedeltà dei blob.
+- Non ho lanciato le suite web, telegram, esecutore, notte e manutenzione: nessuno dei due lati le tocca in questo intervallo, tranne quelle che hai già lanciato tu.
+- Non ho riletto i commenti di verifica esterna più vecchi dell'handoff finale della loro PR (#423 su 783332f8, #428 su 160510f1, #424 su 56ef6481): erano già coperti dalle review #912/#913-MB, #914-MERGE e #916-BOT.
+- Niente prova sul Mac.
+
+### Memoria e passi prima del segno
+- Ho aggiunto la riga #901-MERGE-R7 e una lezione in coda a `/home/user/Gas/.claude/agents/memoria_revisore.md`.
+- `scripts/commit_memoria_revisore.sh` è uscito senza errori ma non ha committato: git rifiuta un commit parziale durante un merge, e lo script lo ha registrato in gas_debug.log. Il file ora è `MM`, cioè la versione nell'indice non contiene la mia riga.
+- Prima del commit del merge:
+  1. porta R-901MR7-1 e R-901MR7-2 (e, se vuoi, la R-901MR7-3) in `reports/stato_progetto.md`;
+  2. `git add .claude/agents/memoria_revisore.md reports/stato_progetto.md`;
+  3. `bash scripts/segna_review_ok.sh`. L'hash cambierà rispetto a fb8e6bf4.
+
+Nota dell'agente principale: R-901MR7-1, R-901MR7-2 e R-901MR7-3 (con le due note facoltative) portate in `reports/stato_progetto.md` nello stesso commit del merge 9d348907, prima del segno, come indicato.
+
 ## §5 DELTA TEST DEL MOTORE
 
 - `tests/test_unit_sottofondo.py`: 137 → 206 test (`python -m pytest -q tests/test_unit_sottofondo.py` → `206 passed`). Con `tests/test_unit_gate.py` (+9 casi di `segna_passo` nel file del sottofondo): `969 passed` alla base 4c6b658 → `1027 passed` (f8df4ea) → `1038 passed` (f0df5f9).
 - `tests/test_unit_kernel.py` (script): `=== RIEPILOGO: 1210 PASS, 0 FAIL ===` (prima e dopo: la suite del kernel non cambia).
 - manutenzione + avvisa_operatore + notte + claude_cli: `408 passed`.
+- Sul merge 9d348907: sottofondo + gate + crm + verifica_bot + voce_ascolto + notte + manutenzione + avvisa_operatore `2818 passed`; kernel `1225 PASS, 0 FAIL` (main ha aggiunto test: prima 1210).
 - Sul merge 99c38599: sottofondo + gate + esecutore + cassetta + manutenzione + avvisa_operatore `1339 passed`; telegram_voce + voice_server + esiti + richieste + notte `687 passed`; kernel `1210 PASS, 0 FAIL`.
 - Tutte le altre suite pytest verdi tranne `tests/test_unit_web_browser.py`: 34 rossi identici anche su origin/main in questo container (bwrap assente), fuori scope.
 
@@ -297,7 +359,9 @@ Nota dell'agente principale: R-899MR7-1 e R-899MR7-2 chiuse nello stesso commit 
 - f206f2b7, dcef6edc, 291a6c56: nessuna run su questi SHA (pushati insieme a f8df4eae e f0df5f9c).
 - f8df4eae, f0df5f9c: handoff-check failure (l'handoff della sessione precedente non dichiarava questi file), unit-suite success.
 - ed6a6255 (primo commit di fine-task): unit-suite, handoff-check e verifica-bot success.
-- 99c38599 (merge di main): run in corso alla scrittura dell'handoff.
+- 99c38599 (primo merge di main): unit-suite e handoff-check success; verifica-bot cancelled (testa cambiata durante la verifica).
+- 1ee352c7 (secondo commit di fine-task): unit-suite, handoff-check e verifica-bot success.
+- 9d348907 (secondo merge di main): run in corso alla scrittura dell'handoff.
 - Commit di fine-task con questo handoff: run non ancora disponibile alla scrittura dell'handoff.
 
 ## §7 RISERVE APERTE
@@ -308,4 +372,5 @@ Nota dell'agente principale: R-899MR7-1 e R-899MR7-2 chiuse nello stesso commit 
 - **R-888R7-5 COSMETICA** (dichiarata): costo di almeno una chiamata in più al forte; pin nel piano; avvisi coi passi di un piano già salvato anche col piano spento.
 - Chiuse in questa sessione: R-888R7-1 MEDIA, R-888R7-2, R-888R7-3, R-890R7-1, R-890R7-2.
 - Riportata in `reports/stato_progetto.md` dall'handoff della #414 (regola 3): verifica esterna #414 V-4 COSMETICA.
+- Riportate in `reports/stato_progetto.md` nel secondo merge di main (regola 3): cosmetiche dell'ultima verifica esterna #422 (CRLF in installa.sh, nome del modello non pulito nel log) e riserve della #424 (R-901MR7-1 BASSA: id annidato seguito da parentesi nel classificatore del bot; R-901MR7-2 BASSA preesistente: regola R-159-3 quadratica).
 - Riportate in `reports/stato_progetto.md` nel merge di main (regola 3): riserve dell'handoff della #418 e dei verdetti su GitHub delle #417/#418, tra cui la verifica esterna #418 V-2 MEDIA (prompt dell'esecutore fuori dal perimetro di review: da decidere prima di attivare F5).
