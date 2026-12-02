@@ -1428,3 +1428,20 @@ def test_esito_senza_sha_niente_comando(env):
 def test_chiave_pubblica_del_repo_oggi_assente_quindi_niente_merge():
     from modules.sviluppo import firma
     assert firma.CHIAVE_PUBBLICA.exists() and firma.chiave_pubblica() is None
+
+
+def test_chiave_privata_fuori_dalla_portata_del_modello(tmp_path):
+    """Richiesta di M1 (2/12): i comandi del modello non devono poter leggere ~/.config/gas/.
+    Oggi è garantito dal codice, senza bisogno del sandbox del sistema (sul Mac non c'è bwrap):
+    run_command non è offerto al modello (allowlist vuota) e gli strumenti di lettura passano
+    tutti da _safe_path, che rifiuta ogni percorso fuori dalla cartella di Gas."""
+    import os
+    import gas
+    from modules.sviluppo import firma
+    assert not gas.GasKernel.SHELL_ALLOWLIST
+    k = gas.GasKernel.__new__(gas.GasKernel)
+    k.root = (tmp_path / "gas").resolve()
+    k.root.mkdir()
+    chiave = os.path.expanduser(firma.CHIAVE_PRIVATA_DEFAULT)
+    for p in (chiave, "../" * 12 + chiave.lstrip("/"), os.path.relpath(chiave, k.root)):
+        assert k._safe_path(k.root, p) is None, p
