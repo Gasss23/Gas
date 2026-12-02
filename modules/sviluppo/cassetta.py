@@ -866,8 +866,14 @@ def rispondi_merge(testo: Any, root: Path, http: Optional[Http] = None,
         if not isinstance(sha, str) or not sha:
             return (f"Operazione negata: l'esito della richiesta #{numero} non dice lo SHA della "
                     "PR, quindi non posso firmare il comando: niente fatto.")
+        from modules.sviluppo import firma
+        # bot #435 V-1: prima di prenotare, le chiavi devono essere quelle che l'esecutore
+        # accetta; altrimenti si direbbe «Fatto» e il comando verrebbe ignorato in silenzio
+        problema = firma.problema_chiavi()
+        if problema:
+            log.warning("cassetta: comando non firmato (%s)", problema[:60])
+            return f"Operazione negata: {problema}. Niente fatto."
         try:
-            from modules.sviluppo import firma
             firmati = firma.firma(repo, numero, azione, pr, sha)
             corpo = esiti.scrivi_comando_firmato(azione, pr, firmati)
         except Exception as e:

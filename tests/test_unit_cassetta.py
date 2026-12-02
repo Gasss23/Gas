@@ -29,7 +29,18 @@ def env(monkeypatch, tmp_path):
     chiave = tmp_path / "chiavi" / "comandi_ed25519"
     monkeypatch.setenv("GAS_FIRMA_CHIAVE", str(chiave))
     assert firma.genera_chiavi(chiave)[0]
+    # bot #435 V-1: la cassetta firma solo se la pubblica del repo è quella della privata
+    _scrivi_pubblica(firma, tmp_path / "chiave_comandi.pub")
+    monkeypatch.setattr(firma, "CHIAVE_PUBBLICA", tmp_path / "chiave_comandi.pub")
     return tmp_path
+
+
+def _scrivi_pubblica(firma, percorso, privata=None):
+    import base64
+    from cryptography.hazmat.primitives import serialization
+    pub = firma._privata(privata).public_key().public_bytes(serialization.Encoding.Raw,
+                                                            serialization.PublicFormat.Raw)
+    percorso.write_text("# prova\n" + base64.b64encode(pub).decode() + "\n", encoding="ascii")
 
 
 class Http:
@@ -1423,6 +1434,38 @@ def test_esito_senza_sha_niente_comando(env):
     _due_controlli(env, h, inv, adesso=datetime.now(timezone.utc))
     out = c.rispondi_merge("mergia 412", env, http=h)
     assert "SHA" in out and h.scritti == []
+
+
+def test_pubblica_del_repo_assente_niente_comando_bot_435_v1(env, monkeypatch):
+    """bot #435 V-1: senza la .pub nel repo la cassetta non dice «Fatto» (l'esecutore
+    ignorerebbe il comando) e non consuma la domanda."""
+    from modules.sviluppo import firma
+    h = _con_domanda(env)
+    monkeypatch.setattr(firma, "CHIAVE_PUBBLICA", env / "manca.pub")
+    out = c.rispondi_merge("mergia 412", env, http=h)
+    assert "Operazione negata" in out and "non è ancora nel repo" in out and h.scritti == []
+    monkeypatch.setattr(firma, "CHIAVE_PUBBLICA", env / "chiave_comandi.pub")
+    assert "mergiare la PR #412" in c.rispondi_merge("mergia 412", env, http=h)  # domanda viva
+
+
+def test_pubblica_del_repo_diversa_niente_comando_bot_435_v1(env):
+    from modules.sviluppo import firma
+    altra = env / "altra" / "k"
+    assert firma.genera_chiavi(altra)[0]
+    _scrivi_pubblica(firma, env / "chiave_comandi.pub", privata=altra)  # rotazione a metà
+    h = _con_domanda(env)
+    out = c.rispondi_merge("mergia 412", env, http=h)
+    assert "non corrisponde" in out and h.scritti == []
+
+
+def test_senza_cryptography_lo_dice_verifica_esterna_435_v2(env, monkeypatch):
+    import sys
+    from modules.sviluppo import firma
+    h = _con_domanda(env)
+    monkeypatch.setitem(sys.modules, "cryptography.hazmat.primitives", None)
+    out = c.rispondi_merge("mergia 412", env, http=h)
+    assert "cryptography" in out and h.scritti == []
+    assert firma.main([]) == 1
 
 
 def test_chiave_pubblica_del_repo_oggi_assente_quindi_niente_merge():

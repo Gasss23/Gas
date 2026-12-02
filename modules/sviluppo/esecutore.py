@@ -410,7 +410,8 @@ def comando_merge(gh: Gh = _gh_default) -> Dict[str, Any]:
             continue
         pr, motivo, sha = decidi_merge(commenti, login_gas, login_es, repo, n, chiave)
         if pr is None:
-            if "ignorato" in motivo or "login diverso" in motivo:
+            # bot #435 V-1: anche «chiave pubblica assente» lascia traccia
+            if "ignorato" in motivo or "login diverso" in motivo or "chiave pubblica" in motivo:
                 scartate.append({"richiesta": n, "motivo": motivo})  # traccia dei rifiutati
             continue
         # i check si leggono sullo SHA dell'ESITO: se la testa è cambiata, controlli_pr ferma

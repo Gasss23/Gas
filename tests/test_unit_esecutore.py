@@ -351,6 +351,34 @@ def test_comando_merge_senza_comandi_niente(conf):
     assert x.comando_merge(Gh())["da_mergiare"] == []
 
 
+def test_comando_merge_senza_chiave_lascia_traccia_bot_435_v1(conf, monkeypatch):
+    monkeypatch.setattr(f, "chiave_pubblica", lambda *a: None)
+    out = x.comando_merge(Gh())
+    assert out["da_mergiare"] == [] and "chiave pubblica" in out["non_ora"][0]["motivo"]
+
+
+def test_tolleranza_orologio_anche_verso_il_passato_bot_435_v1():
+    # Mac 3 minuti indietro: il comando dice «firmato prima dell'ESITO» ma è dopo, e vale
+    cmd = _cmd("MERGIA", 412, minuti_fa=23)
+    cmd["created_at"] = _t(ADESSO - timedelta(minutes=5))
+    pr, motivo, _ = _decidi([_c(_esito_pronto(412), minuti_fa=20), cmd])
+    assert pr == 412, motivo
+
+
+def test_privata_dentro_il_repo_rifiutata_anche_in_lettura_bot_435_v2(tmp_path):
+    import os
+    import shutil
+    dentro = Path(f.__file__).resolve().parent / "_prova_chiave_tmp"
+    try:
+        shutil.copy(CHIAVE_PRIVATA, dentro)
+        os.chmod(dentro, 0o600)
+        with pytest.raises(PermissionError):
+            f._privata(dentro)
+        assert f.problema_chiavi(dentro) and "illeggibile" in f.problema_chiavi(dentro)
+    finally:
+        dentro.unlink(missing_ok=True)
+
+
 def test_prompt_fisso_dell_esecutore_ha_le_regole():
     testo = (Path(__file__).resolve().parents[1] / ".claude" / "esecutore_richieste.md").read_text(
         encoding="utf-8")

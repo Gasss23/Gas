@@ -75,8 +75,7 @@ def genera_chiavi(percorso: Optional[Path] = None) -> Tuple[bool, str]:
     from cryptography.hazmat.primitives import serialization
     from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
     p = (Path(percorso) if percorso else _percorso_privata()).resolve()
-    repo = Path(__file__).resolve().parents[2]
-    if p == repo or repo in p.parents:
+    if _dentro_il_repo(p):
         # R-911MV-2: la chiave privata non deve mai poter finire nel repo
         return False, f"Percorso {p} dentro il repo di Gas: la chiave privata va fuori (~/.config/gas)."
     if p.exists():
@@ -99,9 +98,17 @@ def genera_chiavi(percorso: Optional[Path] = None) -> Tuple[bool, str]:
                   f"(una riga sola, con una PR e il revisore):\n{pub}")
 
 
+def _dentro_il_repo(p: Path) -> bool:
+    repo = Path(__file__).resolve().parents[2]
+    return p == repo or repo in p.parents
+
+
 def _privata(percorso: Optional[Path] = None):
     from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
-    p = Path(percorso) if percorso else _percorso_privata()
+    p = (Path(percorso) if percorso else _percorso_privata()).resolve()
+    if _dentro_il_repo(p):
+        # bot #435 V-2: anche in lettura, una chiave privata dentro il repo non si usa
+        raise PermissionError("chiave privata dentro il repo di Gas: va fuori (~/.config/gas)")
     if (p.stat().st_mode & 0o077) != 0:
         raise PermissionError("chiave privata leggibile da altri: permessi da rimettere a 600")
     grezza = base64.b64decode(p.read_text(encoding="ascii").strip(), validate=True)
@@ -122,6 +129,35 @@ def chiave_pubblica(percorso: Optional[Path] = None):
         return None
 
 
+def problema_chiavi(percorso: Optional[Path] = None) -> Optional[str]:
+    """None se il Mac può firmare comandi che l'esecutore accetterà: la chiave privata si legge e
+    la sua pubblica è quella del repo. Altrimenti il motivo, in parole per l'operatore (bot #435
+    V-1: senza questo controllo la cassetta direbbe «Fatto» e l'esecutore ignorerebbe il comando).
+    Distingue la libreria mancante (verifica esterna #435 V-2). Mai eccezioni."""
+    try:
+        from cryptography.hazmat.primitives import serialization
+    except ImportError:
+        return ("manca la libreria cryptography sul Mac: installala con "
+                "«pip install -r requirements.txt»")
+    try:
+        privata = _privata(percorso)
+    except Exception as e:
+        return (f"chiave privata mancante o illeggibile sul Mac ({type(e).__name__}): si crea "
+                "con «python gas.py firma-chiavi»")
+    try:
+        pubblica = chiave_pubblica()
+        if pubblica is None:
+            return ("la chiave pubblica non è ancora nel repo (modules/sviluppo/chiave_comandi.pub): "
+                    "l'esecutore ignorerebbe il comando")
+        raw = (serialization.Encoding.Raw, serialization.PublicFormat.Raw)
+        if privata.public_key().public_bytes(*raw) != pubblica.public_bytes(*raw):
+            return ("la chiave privata del Mac non corrisponde alla chiave pubblica del repo: "
+                    "l'esecutore ignorerebbe il comando")
+        return None
+    except Exception as e:
+        return f"chiavi non controllabili ({type(e).__name__})"
+
+
 # ---------------------------------------------------------------- firma e verifica
 
 def firma(repo: str, issue: int, comando: str, pr: int, sha: str,
@@ -140,7 +176,7 @@ def verifica(campi: Dict[str, Any], repo: str, issue: int, comando: str, pr: int
              sha_atteso: str, dopo: datetime, adesso: datetime, chiave: Any,
              nonce_visti: set) -> Tuple[bool, str]:
     """(True, "") solo se la firma è valida per QUESTO repo, issue, comando, PR e SHA, `quando`
-    sta fra `dopo` (l'ESITO) e adesso (+ANTICIPO_MAX) e dentro FIRMA_GIORNI, e il nonce è nuovo.
+    sta fra `dopo` (l'ESITO, -ANTICIPO_MAX) e adesso (+ANTICIPO_MAX) e dentro FIRMA_GIORNI, e il nonce è nuovo.
     Aggiunge il nonce a `nonce_visti` anche quando la firma non va (un riuso conta comunque)."""
     try:
         if chiave is None:
@@ -158,7 +194,9 @@ def verifica(campi: Dict[str, Any], repo: str, issue: int, comando: str, pr: int
             return False, "nonce già usato"
         msg = messaggio(repo, issue, comando, pr, sha, quando, nonce)
         t = datetime.strptime(quando, "%Y-%m-%dT%H:%M:%SZ").replace(tzinfo=timezone.utc)
-        if t < dopo or t > adesso + ANTICIPO_MAX or adesso - t > timedelta(days=FIRMA_GIORNI):
+        # bot #435 V-1: la stessa tolleranza fra orologi anche verso il passato (Mac indietro);
+        # una copia di un comando vecchio la ferma comunque il nonce (R-911MV-1)
+        if t < dopo - ANTICIPO_MAX or t > adesso + ANTICIPO_MAX or adesso - t > timedelta(days=FIRMA_GIORNI):
             return False, "firma fuori tempo (prima dell'ESITO, nel futuro o scaduta)"
         chiave.verify(base64.b64decode(f, validate=True), msg)
         return True, ""
@@ -173,6 +211,9 @@ def main(argv: list) -> int:
         return 2
     try:
         ok, testo = genera_chiavi()
+    except ImportError:  # verifica esterna #435 V-2: la causa vera, non un errore generico
+        ok, testo = False, ("Chiavi non create: manca la libreria cryptography "
+                            "(«pip install -r requirements.txt»).")
     except Exception as e:  # R-911MV-2: un messaggio, mai un traceback
         ok, testo = False, f"Chiavi non create ({type(e).__name__}: {e})."
     print(testo)
