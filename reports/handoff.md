@@ -30,17 +30,19 @@ Fetta piccola, chiesta dall'operatore: l'immagine del CRM sull'icona della Scriv
  modules/crm/web/index.html           |   2 +
  reports/crm/guida.md                 |   2 +
  reports/diff_sessione.md             |  15 +-
- reports/handoff.md                   | 287 ++++++++++++++++++++---------------
+ reports/handoff.md                   | 289 ++++++++++++++++++++---------------
+ reports/stato_progetto.md            |   1 +
  reports/ultimo_report.md             |  28 ++--
  scripts/crm/icona_crm.png            | Bin 0 -> 241341 bytes
  scripts/crm/installa.sh              |  13 ++
  tests/test_unit_crm.py               |  39 +++++
- 11 files changed, 247 insertions(+), 144 deletions(-)
+ 12 files changed, 250 insertions(+), 144 deletions(-)
 ```
 
 ## §3 GIT LOG --ONELINE (sessione)
 
 ```
+5dc5d740 docs(fine-task): icona del CRM — report, stato e dossier con i verdetti #919-CRM e #920-CRM
 ef8ed156 chore(revisore): memoria review #920 — APPROVATO CON RISERVE
 747a76ff feat(crm): immagine del CRM sull'icona della Scrivania e sull'icona del telefono
 ```
