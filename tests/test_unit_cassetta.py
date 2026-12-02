@@ -1359,3 +1359,21 @@ def test_mergia_senza_domanda_suggerisce_di_riscrivere(env):
 
 def test_tetto_delle_domande_oltre_il_massimo_vivo_r899mv_1():
     assert c.DOMANDE_MAX >= 100 * c.DOMANDA_GIORNI
+
+
+def test_potatura_non_tocca_le_domande_vive_bot418_v1(monkeypatch):
+    """Una domanda viva con un esito vecchio (recuperato dai sospesi) non si pota."""
+    monkeypatch.setattr(c, "DOMANDE_MAX", 3)
+    ora = c._iso(datetime.now(timezone.utc))
+    domande = {str(n): {"pr": None, "quando": f"2026-11-{n:02d}T00:00:00Z"} for n in range(10, 14)}
+    domande["1"] = {"pr": 412, "quando": "2026-01-01T00:00:00Z", "chiesto": ora}
+    tenute = c._domande_potate(domande)
+    assert "1" in tenute and len(tenute) == 3 and set(tenute) == {"1", "12", "13"}
+
+
+def test_potatura_ordina_per_la_data_piu_recente(monkeypatch):
+    monkeypatch.setattr(c, "DOMANDE_MAX", 2)
+    domande = {"1": {"pr": None, "quando": "2026-01-01T00:00:00Z", "chiesto": "2026-11-20T00:00:00Z"},
+               "2": {"pr": None, "quando": "2026-11-10T00:00:00Z"},
+               "3": {"pr": None, "quando": "2026-11-15T00:00:00Z"}}
+    assert set(c._domande_potate(domande)) == {"1", "3"}

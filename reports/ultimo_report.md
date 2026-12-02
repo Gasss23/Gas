@@ -1,27 +1,20 @@
-# Ultimo report — 2026-11-30 → 2026-12-02 — Voce: sha256 del modello valutato nei risultati (fetta 3), riallineata a main
+# Ultimo report — 2026-12-02 — Mani alla voce: #419 riallineata con main (turno di M1)
 
-Sotto-chat di M1 (session_01FgYcG4uNEqggobeJsbmE93), ramo `claude/voce-sha256-modello`, PR #430. Niente merge: decide l'operatore.
+Sotto-chat di M1, ramo `claude/mani-voce-presa` (PR #419). Prima della fila #419 → #420 → #421 → #435: M1 mergia una alla volta e dopo ogni merge si riallinea la successiva.
 
 ## DECISIONI UMANE RICHIESTE
 
-1. Merge della PR #430 (https://github.com/Gasss23/Gas/pull/430): l'operatore ha detto «mergia» (via M1, 30-11); mergia M1 dopo questo riallineamento. Revisore del contenuto #911-VI APPROVATO; merge di main aeb52047, review #913-VI APPROVATO CON RISERVE (solo documenti).
+1. Merge della PR #419 (l'operatore ha detto «mergia 419 420 421»; mergia M1). Tocca MACCHINA_BOT: il bot darà neutral, decide l'operatore.
+2. R-908MV-1 (bassa): la bacheca resta fuori da MACCHINA_BOT e l'esecutore la legge solo come informazione; decide l'operatore se metterla nella macchina del bot o togliere la lettura.
 
 ## Esito per fetta
 
-- **Fetta 3 — sha256 del modello nei risultati (V-3 2ª verifica esterna #405)**: FATTA (4069746e).
-  - Il file consegnato `ehi_jarvis_it.onnx` (sha256 `88430a55…a86`) rifà identiche le 14 voci delle griglie di v7 su A e H, cioè 2 flussi × 7 soglie. Contro v6 le voci uguali sono 0 su 14.
-  - Rifà identica anche la validazione: 0 falsi in 10,7 ore, quindi tasso sotto circa 0,28 all'ora al 95%.
-  - `valuta.py` salva lo sha256 in tracce, griglie e validazione, e ha il comando `confronta`. Un `.onnx` si carica come sul Mac: col percorso, dalla #407, la valutazione avrebbe misurato hey_jarvis senza dirlo.
-  - Non rifatti: B, C, D, G, `quasi_v7` e le 4 fasi.
-  - Revisore #909-VI e #910-VI APPROVATO CON RISERVE (riserve chiuse nello stesso diff), #911-VI APPROVATO.
-- **Riallineamento con main (2-12)**: FATTO (aeb52047). Su main c'erano già le #422 e #425 (mie) e le PR delle altre chat. Conflitti solo nei report e nella memoria del revisore, risolti con la regola 3; codice identico a main. Il revisore #913-VI ha rifatto la griglia col rilevatore di main: identica, 14/14 con v7. Riserve R-913VI-1/2 (verdetti di bot e verifica esterna sugli head di #430 e #425 non scritti nel repo) chiuse portandoli nello stato; R-913VI-3 (report non aggiornati al merge) chiusa qui.
-- **Fetta 1 (PR #422)** e **fetta 2 (PR #425)**: FATTE e mergiate (5c7d741c, 6dd714da).
+- **Correzioni dei verificatori su #417 e #418** (469be83a, e3e5c322, aa4700aa): FATTE il 30/11, revisore #901-MV … #904-MV.
+- **Merge di main ec95ed86** (#415–#418, #422, #428 MACCHINA_BOT) — a35668ab, revisore #907-MV: FATTO.
+- **Prompt dell'esecutore** senza rimando al piano, bacheca solo informazione, criterio del primo PRESA come nel codice (bot #428 V-1, bot #420 V-1) — 5cb2800a, revisore #908-MV: FATTO.
+- **Merge di main ae4dfddd** (#424–#427, #430, #431) — af63675d, revisore #916-MV APPROVATO CON RISERVE: FATTO. Conflitti solo nei report e nella memoria del revisore; riserve della #430 portate in stato_progetto (regola 3); R-916MV-1 e le due cosmetiche chiuse nello stato.
+- Test: esecutore + cassetta + esiti + verifica_bot + telegram_voce `1202 passed`. Suite completa `34 failed, 4990 passed, 2 skipped`: i 34 sono tutti in `tests/test_unit_web_browser.py` (browser e sandbox del container), file che questo ramo non tocca.
 
 ## Anomalie
 
-- Aperte dopo i verdetti sull'head 7232d6f9: bot V-1 BASSA (`confronta` esce con 0 e sovrascrive le chiavi doppie) e V-2 COSMETICA, da una fetta successiva; verifica esterna V-1 BASSA (dati fuori repo, ora scritto in `legame_sha256.md`).
-
-- Restano 3 note COSMETICHE della #911-VI:
-  - in `validazione` e in `quasi_prova` un modello pronto non scaricato dà ancora l'errore grezzo;
-  - `tracce` crea la cartella prima di controllare il modello;
-  - `griglia` senza flussi dà un messaggio fuorviante (ma si ferma).
+- Nessuna.

@@ -498,11 +498,24 @@ def _domande_potate(domande: Dict[str, Any]) -> Dict[str, Any]:
     dell'esito, così lo stato non cresce senza fine."""
     if len(domande) <= DOMANDE_MAX:
         return domande
+    adesso = datetime.now(timezone.utc)
+
+    def viva(v: Any) -> bool:
+        # bot #418 V-1: una domanda ancora valida non si pota mai, qualunque sia la data
+        # dell'esito (un esito vecchio recuperato dai sospesi apre una domanda fresca)
+        return (isinstance(v, dict) and isinstance(v.get("pr"), int)
+                and not isinstance(v.get("pr"), bool) and _domanda_fresca(v, adesso))
+
     def data(kv: Tuple[str, Any]) -> str:
         v = kv[1]
-        q = v.get("quando") if isinstance(v, dict) else None
-        return q if isinstance(q, str) else ""
-    return dict(sorted(domande.items(), key=data)[-DOMANDE_MAX:])
+        if not isinstance(v, dict):
+            return ""
+        date = [x for x in (v.get("quando"), v.get("chiesto")) if isinstance(x, str)]
+        return max(date) if date else ""
+    vive = {k: v for k, v in domande.items() if viva(v)}
+    altre = sorted(((k, v) for k, v in domande.items() if k not in vive), key=data)
+    posto = max(0, DOMANDE_MAX - len(vive))
+    return {**dict(altre[len(altre) - posto:] if posto else []), **vive}
 
 
 class Cronometro:

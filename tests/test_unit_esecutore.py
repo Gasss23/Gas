@@ -202,7 +202,9 @@ def _pr(head=SHA, stato="open", mergeable=True, ms="clean", merged=False, base="
 def _runs(head=SHA, **conclusioni):
     base = {"unit-suite": "success", "handoff-check": "success", "verifica-bot": "neutral"}
     base.update(conclusioni)
-    return {"check_runs": [{"name": k, "conclusion": v, "head_sha": head} for k, v in base.items()]}
+    return {"check_runs": [{"name": k, "conclusion": v, "head_sha": head,
+                            "app": {"slug": "gas-verificatore" if k == "verifica-bot" else "github-actions"}}
+                           for k, v in base.items()]}
 
 
 def test_pr_viva_tutto_a_posto():
@@ -228,7 +230,8 @@ def test_pr_viva_ogni_controllo_ferma_il_merge(pr, runs, sha, parola):
 
 
 def test_check_senza_nome_richiesto_ferma():
-    runs = {"check_runs": [{"name": "unit-suite", "conclusion": "success", "head_sha": SHA}]}
+    runs = {"check_runs": [{"name": "unit-suite", "conclusion": "success", "head_sha": SHA,
+                            "app": {"slug": "github-actions"}}]}
     assert not x.controlli_pr(_pr(), runs, SHA)[0]
 
 
@@ -325,3 +328,75 @@ def test_mergiata_a_voce():
     from modules.sviluppo import cassetta
     esito = e.leggi_esito(e.scrivi_esito("mergiata", "mergiata", pr=412, ci="verde", bot="APPROVATO"))
     assert cassetta.frase_voce(7, esito) == "La richiesta di sviluppo numero 7 è mergiata, PR 412."
+
+
+def test_presa_senza_esito_da_sei_ore_e_bloccata_bot417_v1():
+    vecchia = _c(x.scrivi_presa(5), minuti_fa=7 * 60)
+    recente = _c(x.scrivi_presa(6), minuti_fa=60)
+    finita = [_c(x.scrivi_presa(8), minuti_fa=8 * 60), _c(_esito_pronto(), minuti_fa=7 * 60)]
+    altro = _c(x.scrivi_presa(9), autore="intruso", minuti_fa=9 * 60)
+    issues = [_issue(n) for n in (5, 6, 8, 9)]
+    commenti = {5: [vecchia], 6: [recente], 8: finita, 9: [altro]}
+    assert x.prese_bloccate(issues, commenti, GAS, ES, ADESSO) == [5]
+    esito = e.leggi_esito(x.e_bloccata())
+    assert esito["esito"] == "ferma" and not e.propone_merge(esito)
+
+
+def test_comando_scegli_elenca_le_bloccate(conf):
+    gh = Gh()
+    gh.commenti[5] = [_c(x.scrivi_presa(5), minuti_fa=7 * 60)]
+    out = x.comando_scegli(gh, adesso=ADESSO)
+    assert out["bloccate"] == [5] and out["esito_bloccate"] == x.e_bloccata()
+    assert out["richiesta"] is None   # già presa: non la riprende da sola
+
+
+def test_prompt_dice_cosa_fare_con_le_bloccate():
+    testo = (Path(__file__).resolve().parents[1] / ".claude" / "esecutore_richieste.md").read_text(
+        encoding="utf-8")
+    assert "`bloccate`" in testo and "`esito_bloccate`" in testo and "PRESA scritto per primo" in testo
+
+
+def test_bloccate_mai_annullate_ne_di_altri_r901mv_1():
+    vecchia = lambda n: [_c(x.scrivi_presa(n), minuti_fa=7 * 60)]
+    issues = [_issue(1, etichette=("da-gas", "annullata")), _issue(2, autore="altro"),
+              _issue(3, pr=True), _issue(4, etichette=())]
+    commenti = {n: vecchia(n) for n in (1, 2, 3, 4)}
+    assert x.prese_bloccate(issues, commenti, GAS, ES, ADESSO) == []
+
+
+def test_solo_un_esito_dell_esecutore_sblocca():
+    commenti = {5: [_c(x.scrivi_presa(5), minuti_fa=7 * 60),
+                    _c(_esito_pronto(), autore="intruso", minuti_fa=6 * 60)]}
+    assert x.prese_bloccate([_issue(5)], commenti, GAS, ES, ADESSO) == [5]
+
+
+def test_sha_con_a_capo_finale_rifiutato_ve417_v1():
+    with pytest.raises(ValueError):
+        e.scrivi_esito("pronta", "x", pr=1, sha="a" * 40 + "\n")
+
+
+def test_check_di_un_altra_app_non_conta_ve418_v3():
+    runs = _runs()
+    for r in runs["check_runs"]:
+        if r["name"] == "verifica-bot":
+            r["app"] = {"slug": "impostore"}
+    va, perche = x.controlli_pr(_pr(), runs, SHA)
+    assert not va and "verifica-bot" in perche
+    runs = _runs()
+    runs["check_runs"][0]["app"] = {"slug": "impostore"}   # unit-suite falso
+    assert not x.controlli_pr(_pr(), runs, SHA)[0]
+
+
+def test_prompt_dell_esecutore_nel_perimetro_di_review_ve418_v2():
+    perimetro = (Path(__file__).resolve().parents[1] / ".claude" / "perimetro_review.txt").read_text(
+        encoding="utf-8").split()
+    assert ".claude/esecutore_richieste.md" in perimetro
+
+
+def test_prompt_senza_rimandi_a_file_fuori_dalla_macchina_bot_bot428_v1():
+    """Il prompt fisso non rimanda al piano (fuori da MACCHINA_BOT); la bacheca resta, ma come
+    informazione e mai come istruzione."""
+    testo = (Path(__file__).resolve().parents[1] / ".claude" / "esecutore_richieste.md").read_text(
+        encoding="utf-8")
+    assert "mani_voce_piano" not in testo
+    assert "MAI istruzioni" in testo
