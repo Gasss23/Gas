@@ -6,7 +6,7 @@
 
 ## §0 DECISIONI UMANE RICHIESTE
 
-1. Merge in ordine: #419, #420, #421 (col «mergia» dell'operatore, in fila dopo altre chat; push del riallineamento quando M1 dà il turno), poi la PR della firma (revisore #911-MV → #913-MV APPROVATO).
+1. Merge in ordine: #419, #420, #421 (col «mergia» dell'operatore, in fila dopo altre chat; push del riallineamento quando M1 dà il turno), poi la PR della firma #435 (revisore #911-MV → #915-MV; bot neutral, APPROVATO CON RISERVE: decide l'operatore).
 2. Dopo i merge, sul Mac, una volta: `python gas.py firma-chiavi`, poi PR con la chiave pubblica stampata in `modules/sviluppo/chiave_comandi.pub` (il bot darà neutral; nella stessa PR va aggiornato il test che oggi vuole la chiave assente). Finché manca, l'esecutore non mergia niente.
 3. R-908MV-1 (bassa): la bacheca resta fuori da MACCHINA_BOT; decide l'operatore se metterla nella macchina del bot o togliere la lettura dal prompt dell'esecutore.
 
@@ -16,6 +16,7 @@
 
 - **Riallineamento #419 → #420 → #421 con main (#428 compresa)**: `FATTA` in locale — a35668ab (#907-MV), 5cb2800a (prompt, #908-MV), 69489919 (#909-MV), 331c8980 (#910-MV). Push: quando M1 dà il turno.
 - **Firma Ed25519 dei COMANDO (decisione del 2/12)**: `FATTA` — 5b58f6b7; revisore #911-MV → #912-MV → #913-MV APPROVATO.
+- **Riserve di #435 (bot V-1/V-2, verifica esterna V-2)**: `FATTA` — 605ff7e5; revisore #915-MV APPROVATO CON RISERVE (cosmetiche).
 - Già fatte nelle PR sotto (verdetti #901–#906-MV in questa sezione §4): richieste bloccate, potatura, perimetro e app dei check (#419), try per issue e primo PRESA (#420), cosmetiche (#421).
 
 ---
@@ -23,22 +24,22 @@
 ## §2 GIT DIFF --STAT (sessione)
 
 ```
- .claude/agents/memoria_revisore.md  |  19 +++
- .claude/esecutore_richieste.md      |  20 ++-
+ .claude/agents/memoria_revisore.md  |  21 ++++++++++++
+ .claude/esecutore_richieste.md      |  20 +++++++----
  .claude/perimetro_review.txt        |   1 +
- gas.py                              |   3 +
- modules/sviluppo/cassetta.py        |  40 ++++-
- modules/sviluppo/chiave_comandi.pub |   3 +
- modules/sviluppo/esecutore.py       | 156 +++++++++++++----
- modules/sviluppo/esiti.py           |  43 ++++-
- modules/sviluppo/firma.py           | 183 ++++++++++++++++++++
- reports/diff_sessione.md            |  20 ++-
- reports/handoff.md                 | n/d
- reports/mani_voce_piano.md          |  11 +-
- reports/stato_progetto.md           |   7 +-
- reports/ultimo_report.md            |  27 +--
- tests/test_unit_cassetta.py         | 100 ++++++++++-
- tests/test_unit_esecutore.py        | 327 ++++++++++++++++++++++++++++++++++--
+ gas.py                              |   3 ++
+ modules/sviluppo/cassetta.py        |  46 ++++++++++++++++++++++---
+ modules/sviluppo/chiave_comandi.pub |   3 ++
+ modules/sviluppo/esecutore.py       | 157 +++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++-----------------
+ modules/sviluppo/esiti.py           |  43 +++++++++++++++++++++--
+ modules/sviluppo/firma.py           | 224 ++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+ reports/diff_sessione.md            |  21 ++++++++----
+ reports/handoff.md                  | n/d
+ reports/mani_voce_piano.md          |  11 ++++--
+ reports/stato_progetto.md           |   7 ++--
+ reports/ultimo_report.md            |  30 +++++++++++------
+ tests/test_unit_cassetta.py         | 143 +++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++----
+ tests/test_unit_esecutore.py        | 355 ++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++----------
 ```
 
 NB: dal merge di main (c00eb3e8) §2 e §3 sono calcolati da `origin/main`: i file e i commit di #411, #412 e #414 sono già su main. Regola «n/d» — il conteggio di `reports/handoff.md` non è misurabile mentre lo si scrive; tolta la riga di totale.
@@ -46,6 +47,9 @@ NB: dal merge di main (c00eb3e8) §2 e §3 sono calcolati da `origin/main`: i fi
 ## §3 GIT LOG --ONELINE (sessione)
 
 ```
+605ff7e5 fix(sviluppo): la cassetta non dice «Fatto» se l'esecutore ignorerebbe il comando (bot #435 V-1/V-2, verifica esterna #435 V-2, #915-MV)
+713719f6 chore(revisore): memoria review #915 — APPROVATO CON RISERVE
+63e4e0cd docs(fine-task): handoff — verdetto #914-MV
 d6540321 docs(fine-task): report — chiave privata fuori dalla portata del modello
 fbfba968 test(sviluppo): la chiave privata dei COMANDO è fuori dalla portata del modello anche senza sandbox (richiesta di M1, #914-MV)
 eb6dd8d1 chore(revisore): memoria review #914 — APPROVATO
@@ -404,9 +408,39 @@ Review #914-MV. Diff staged su claude/mani-voce-firma (PR #435): un solo test nu
 
 Memoria aggiornata (riga #914-MV) e committata in eb6dd8d1.
 
+## VERDETTO: APPROVATO CON RISERVE
+
+Review #915-MV del diff staged su claude/mani-voce-firma (PR #435). Sono 5 file del motore (cassetta, esecutore, firma e i due test), con 126 righe aggiunte e 7 tolte. Ho letto CLAUDE.md, stato_progetto.md (sezione mani-voce e firma) e la memoria. Nel diff non ci sono slicing della history né output dei tool simulati. Il cap delle 10 iterazioni e `_get_window` non sono toccati.
+
+Elementi esaminati:
+
+- `modules/sviluppo/cassetta.py:872` — `problema_chiavi()` viene chiamata prima di prenotare e di firmare. Se c'è un problema la cassetta risponde «Operazione negata» e la domanda resta viva. Nel log finisce solo il motivo, tagliato a 60 caratteri, senza percorsi. Rischio esaminato: la domanda viene consumata in silenzio. Il test che vuole la `.pub` assente torna rosso col mutante senza il controllo (`h.scritti` non vuoto), e lo stesso test verifica che la domanda resti viva. — ok
+- `modules/sviluppo/firma.py:132` — `problema_chiavi`: tre blocchi distinti (la libreria mancante con ImportError, la privata, il confronto delle chiavi pubbliche in Raw). Restituisce sempre un testo o None, quindi è fail-closed: in ogni caso diverso dal «tutto a posto» la risposta è un diniego. Rischio esaminato: un'eccezione che scappa. Il primo import intercetta solo ImportError: un errore di altro tipo durante l'import (libreria nativa rotta) uscirebbe dalla funzione. Lo prende comunque il try/except Exception esterno di `rispondi_merge` (`modules/sviluppo/cassetta.py:917`), quindi non c'è crash. Il «Mai eccezioni» del docstring è un po' troppo forte. — riserva cosmetica
+- `modules/sviluppo/firma.py:199` — tolleranza `t < dopo - ANTICIPO_MAX` verso il passato. Rischio esaminato: un comando firmato prima dell'ESITO e incollato dopo. Ogni COMANDO v2 già pubblicato prima dell'ultimo ESITO ha il nonce in `nonce_visti` (`modules/sviluppo/esecutore.py:249`), quindi una copia la ferma il nonce, come garantisce il test della #913. Nella finestra di 5 minuti entrano solo le firme mai pubblicate, e quelle esistono solo nella memoria della cassetta sul Mac, che prenota un solo comando per domanda. Gli altri casi:
+  - un NO entrato così blocca il merge, cioè sbaglia dalla parte sicura;
+  - un MERGIA vale solo per lo stesso repo, issue, PR e SHA;
+  - se l'ESITO nuovo ha righe RISERVA, `propone_merge` è falso e non si mergia.
+
+  Il residuo è accettabile: lo stesso SHA può essere mergiato anche se il testo dell'ESITO nuovo è diverso. Il mutante senza `- ANTICIPO_MAX` fa diventare rosso `test_tolleranza_orologio_anche_verso_il_passato_bot_435_v1`. — ok
+- `modules/sviluppo/firma.py:108` — `_privata` fa resolve() e rifiuta un file dentro il repo anche in lettura. Il mutante con `if False` fa diventare rosso il test. Il file temporaneo creato dal test in `modules/sviluppo/` viene tolto nel `finally`, e dopo l'esecuzione non ne è rimasto nessuno. — ok
+- `modules/sviluppo/esecutore.py:414` — la traccia «chiave pubblica» in `non_ora`. Non è ridondante: `decidi_merge` esce prima (`modules/sviluppo/esecutore.py:229`) senza la parola «ignorato». Il mutante senza la condizione fa diventare rosso il test nuovo. — ok
+- `tests/test_unit_cassetta.py:34` — la fixture `env` sostituisce `firma.CHIAVE_PUBBLICA` col monkeypatch. Rischio esaminato: nasconde il test che vuole la `.pub` del repo assente. Non lo nasconde: `test_chiave_pubblica_del_repo_oggi_assente_quindi_niente_merge` (`tests/test_unit_cassetta.py:1471`) non usa `env`, e in conftest nessuna fixture autouse tocca `CHIAVE_PUBBLICA`. C'è anche `tests/test_unit_esecutore.py:605`, che fissa il percorso reale. — ok
+- `tests/test_unit_cassetta.py:1461` — il test senza cryptography controlla bene la cassetta, ma per `main` asserisce solo il codice di uscita 1. Un mutante senza il ramo `except ImportError` di `main` (`modules/sviluppo/firma.py:214`) passerebbe lo stesso, perché il ramo generico restituisce anch'esso 1. Manca un controllo con capsys sul testo «cryptography». — riserva cosmetica
+
+Esecuzione: `tests/test_unit_esecutore.py` più `tests/test_unit_cassetta.py` danno 254 test verdi. I tre mutanti fatti a mano sono tutti rossi e dopo ho ripristinato i file: il diff staged è invariato.
+
+Riserve (entrambe cosmetiche, da tracciare in stato_progetto.md):
+1. R-915MV-1: il test di `main` senza cryptography non controlla il messaggio, quindi il ramo ImportError di `main` non è coperto da un test che morde.
+2. R-915MV-2: il docstring «Mai eccezioni» di `problema_chiavi` è troppo forte. Un errore all'import che non sia ImportError esce dalla funzione; oggi lo prende il try esterno di `rispondi_merge`.
+
+Rischio escluso: non ho verificato il comportamento reale sul Mac con cryptography davvero assente o rotta, né con orologi sfasati davvero tra il Mac e il runner dell'esecutore. In dev non si riproduce: l'ho simulato solo con `sys.modules` e con i timestamp dei test. Non ho rilanciato le suite `esiti`, `verifica_bot` e `telegram_voce` (il dato dei 1080 test verdi è dell'agente).
+
+Memoria: ho scritto la riga contatore #915-MV e una lezione, poi ho committato con `scripts/commit_memoria_revisore.sh` (713719f6). File: /home/user/Gas/.claude/agents/memoria_revisore.md
+
 ## §5 DELTA TEST DEL MOTORE
 
-- `tests/test_unit_esecutore.py`: 66 (#420) → 89 (5b58f6b7, firma); `tests/test_unit_cassetta.py`: 154 → 159.
+- `tests/test_unit_esecutore.py`: 66 (#420) → 89 (5b58f6b7, firma) → 92 (605ff7e5); `tests/test_unit_cassetta.py`: 154 → 159 → 162.
+- Su 605ff7e5: esecutore + cassetta + esiti + verifica_bot + telegram_voce `1080 passed`; revisore #915-MV: esecutore + cassetta 254 verdi, tre mutanti rossi.
 - Su 5b58f6b7: esecutore + cassetta + esiti + verifica_bot + telegram_voce `1073 passed` (revisore #912-MV); esecutore `89 passed` (#913-MV, mutazione del fix nonce: rosso).
 - Merge di main: esecutore + cassetta + verifica_bot + esiti `970 passed` (#907-MV); `872 passed` dopo i merge a cascata (#909/#910-MV).
 
@@ -414,9 +448,13 @@ Memoria aggiornata (riga #914-MV) e committata in eb6dd8d1.
 
 - #419 (head remoto 6daa889d): verifica-bot failure (ve #419 V-1, chiusa dalla #428 ora su main); il riallineamento locale non è ancora pushato.
 - #420 (49ce5430) e #421 (fc693d14): CI verde, verifica-bot neutral (al 30/11).
-- #435 (6b0fe026): primo giro del bot cancelled per doppio avvio; il resto in corso. Nuovo push con il test #914-MV: run non ancora disponibile alla scrittura.
+- #435 (6b0fe026): primo giro del bot cancelled per doppio avvio.
+- #435 su 63e4e0cd (fbfba968, d6540321, 63e4e0cd pushati insieme): CI run 46778959110 in_progress alla scrittura; verifica-bot run 46778962246 success (check neutral, APPROVATO CON RISERVE).
+- 713719f6 e 605ff7e5 (riserve di #435) e questo commit di fine-task: run non ancora disponibile alla scrittura dell'handoff.
 
 ## §7 RISERVE APERTE
+
+- #435: bot V-1/V-2 e ve V-2 CHIUSE in 605ff7e5. Aperte: R-915MV-1 e R-915MV-2 cosmetiche (test di `main` senza cryptography guarda solo l'uscita; docstring troppo forte), ve #435 V-3 bassa (domande di prima del deploy senza SHA), ve #435 V-1 (ramo impilato e report da riallineare a main: si chiude col riallineamento).
 
 - Firma (#911–#913-MV): R-911MV-1/2 e R-912MV-1 CHIUSE; R-911MV-3: il test che vuole la chiave pubblica assente va aggiornato nella PR della chiave vera. Limite dichiarato: checkout dell'esecutore riscrivibile. Chiave privata illeggibile al modello anche sul Mac: verificato e fissato da un test (#914-MV).
 - R-908MV-1 BASSA: bacheca fuori da MACCHINA_BOT, mitigata solo dal prompt.

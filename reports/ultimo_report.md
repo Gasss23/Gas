@@ -21,6 +21,9 @@ Sotto-chat di M1, ramo `claude/mani-voce-firma`, impilato su `claude/mani-voce-c
   - Revisore #911-MV (3 riserve basse, chiuse) → #912-MV (1 bassa, chiusa) → #913-MV APPROVATO.
   - Richiesta di M1: la chiave privata è fuori dalla portata del modello anche sul Mac, senza sandbox (run_command non offerto, `_safe_path`, `claude -p` senza strumenti). Test che lo fissa: #914-MV APPROVATO.
 
+- **Riserve di #435** (605ff7e5): FATTE. Bot V-1: la cassetta, prima di prenotare, controlla che la chiave privata del Mac corrisponda alla `.pub` del repo, altrimenti «Operazione negata» e domanda viva (prima diceva «Fatto» e l'esecutore ignorava il comando); l'esecutore traccia «chiave assente»; 5 minuti di tolleranza anche verso il passato. Bot V-2: `_privata` rifiuta una chiave dentro il repo. Verifica esterna V-2: messaggio dedicato se manca `cryptography`. Revisore #915-MV APPROVATO CON RISERVE (due cosmetiche). Test: 1080 verdi.
+  - Effetto da sapere: finché la `.pub` vera non è nel repo, «mergia N» risponde «Operazione negata: la chiave pubblica non è ancora nel repo».
+
 ## Anomalie
 
 - Durante le prove ho lanciato `python gas.py firma-chiavi` nel container: ha creato una chiave in `/root/.config/gas/`, cancellata subito (non era quella del Mac, mai nel repo).

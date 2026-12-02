@@ -12,4 +12,5 @@ Rami: `claude/mani-voce-presa` (#419) → `claude/mani-voce-bloccate` (#420) →
 - `tests/test_unit_esecutore.py`, `tests/test_unit_cassetta.py`: test della firma.
 - `reports/mani_voce_piano.md` §7: firma al posto dei due login, passo `firma-chiavi`, limiti.
 - Merge di main (#415–#418, #422, #428) in #419 e poi a cascata in #420 e #421.
-- `.claude/agents/memoria_revisore.md`: righe #907-MV … #913-MV.
+- Riserve di #435 (605ff7e5): `firma.problema_chiavi` usata dalla cassetta prima di prenotare; tolleranza dell'orologio verso il passato; `_privata` rifiuta il repo; traccia «chiave assente» in `comando_merge`; test nuovi in esecutore e cassetta.
+- `.claude/agents/memoria_revisore.md`: righe #907-MV … #915-MV.
