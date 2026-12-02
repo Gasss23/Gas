@@ -1519,3 +1519,482 @@ def test_timer_con_attesa_enorme_non_muore(monkeypatch):
         assert t.interval == sf.TETTO_TIMER_S and t.is_alive()
     finally:
         t.cancel()
+
+
+# ---- R7 fetta 5 (sotto-chat di M1, 29 nov): piano a passi scritto dal cervello forte ----
+
+class _KernelPiano(_Kernel):
+    """Kernel finto col metodo del piano: registra le richieste e, nel turno, può segnare
+    passi come farebbe il kernel vero con lo strumento segna_passo."""
+
+    def __init__(self, piano="1. Cerca i voli\n2. Confronta i prezzi", segna=(), **kw):
+        super().__init__(**kw)
+        self.piano = piano
+        self.segna = list(segna)
+        self.richieste_piano = []
+        self.esiti_segna = []
+
+    def piano_sottofondo(self, richiesta):
+        self.richieste_piano.append(richiesta)
+        if isinstance(self.piano, Exception):
+            raise self.piano
+        return self.piano
+
+    def run_turn(self, prompt, **kw):
+        self.chiamate.append((prompt, kw))
+        for passo, esito in self.segna:
+            self.esiti_segna.append(self._segna_passo_piano(passo, esito))
+        yield from self.eventi
+
+
+def _piano_su_file(tmp_path, ident):
+    return json.loads((tmp_path / sf.CARTELLA / f"{ident}{sf.PIANO}").read_text(encoding="utf-8"))
+
+
+def test_estrai_piano_righe_numerate_e_tetti():
+    testo = ("Ecco il piano:\n1. Cerca i voli\n   2) Confronta\n    3. sotto-elenco rientrato\n"
+             "- non numerato\n3.\n4. " + "x" * 400 + "\n5. a\x00b\u202ec **forte**\n"
+             + "".join(f"{n}. passo {n}\n" for n in range(6, 12)))
+    passi = sf._estrai_piano(testo)
+    assert len(passi) == sf.PIANO_PASSI_MAX
+    assert passi[:2] == ["Cerca i voli", "Confronta"]
+    assert len(passi[2]) == sf.PIANO_PASSO_MAX and passi[2].endswith("…")
+    assert passi[3] == "a b c forte" and passi[4] == "passo 6"
+    assert sf._estrai_piano(None) == [] and sf._estrai_piano("niente passi qui") == []
+    # oltre i primi PIANO_LETTURA_MAX caratteri non si legge
+    assert sf._estrai_piano("z" * sf.PIANO_LETTURA_MAX + "\n1. tardi") == []
+
+
+def test_piano_scritto_dal_forte_salvato_privato_e_nel_prompt(tmp_path):
+    ident, _ = sf.accoda(tmp_path, "cerca i voli per Roma")
+    k = _KernelPiano()
+    inviati, avvisa = _avvisi()
+    assert sf.esegui(tmp_path, ident, lambda: k, avvisa) == 0
+    # il piano lo chiede il compito stesso, prima del turno vero
+    assert len(k.richieste_piano) == 1 and "cerca i voli per Roma" in k.richieste_piano[0]
+    assert "SOLO il piano" in k.richieste_piano[0]
+    percorso = tmp_path / sf.CARTELLA / f"{ident}{sf.PIANO}"
+    assert stat.S_IMODE(percorso.stat().st_mode) == 0o600
+    assert _piano_su_file(tmp_path, ident) == {"passi": [
+        {"testo": "Cerca i voli", "esito": "da_fare"},
+        {"testo": "Confronta i prezzi", "esito": "da_fare"}]}
+    prompt, kw = k.chiamate[0]
+    assert kw == {"cervello": "forte"}
+    assert "1. [da fare] Cerca i voli\n2. [da fare] Confronta i prezzi" in prompt
+    assert "Comincia dal passo 1." in prompt and "non un ordine dell'operatore" in prompt
+    assert callable(getattr(k, "_segna_passo_piano", None))
+    # nessun passo segnato: l'avviso lo dice
+    assert "Passi del piano: non segnati 1 «Cerca i voli», 2 «Confronta i prezzi»." in inviati[0]
+
+
+def test_segna_passo_aggiorna_piano_e_avviso(tmp_path):
+    ident, _ = sf.accoda(tmp_path, "cerca i voli per Roma")
+    k = _KernelPiano(piano="1. Cerca i voli\n2. Confronta i prezzi\n3. Scrivi il riassunto",
+                     segna=[(1, "fatto"), (2, "fallito")],
+                     eventi=[{"type": "final", "content": "Trovati due voli."}])
+    inviati, avvisa = _avvisi()
+    assert sf.esegui(tmp_path, ident, lambda: k, avvisa) == 0
+    assert k.esiti_segna[0] == "Passo 1 di 3 segnato: fatto. Ancora da segnare: 2, 3."
+    assert [p["esito"] for p in _piano_su_file(tmp_path, ident)["passi"]] == [
+        "fatto", "fallito", "da_fare"]
+    assert inviati[0] == (
+        "Ho finito il compito in sottofondo «cerca i voli per Roma». Passi del piano: "
+        "riusciti 1 «Cerca i voli»; non riusciti 2 «Confronta i prezzi»; non segnati 3 «Scrivi "
+        "il riassunto». Trovati due voli.")
+
+
+def test_segna_passo_argomenti_non_validi(tmp_path):
+    (tmp_path / sf.CARTELLA).mkdir()
+    piano = [{"testo": "uno", "esito": "da_fare"}, {"testo": "due", "esito": "da_fare"}]
+    for passo, esito in ((0, "fatto"), (3, "fatto"), (True, "fatto"), ("1", "fatto"),
+                         (1.0, "fatto"), (None, "fatto"), (1, "boh"), (1, None), (1, "da_fare")):
+        assert sf.segna_passo_piano(tmp_path, "abc", piano, passo, esito).startswith(
+            "Operazione negata")
+    assert [p["esito"] for p in piano] == ["da_fare", "da_fare"]
+    assert not (tmp_path / sf.CARTELLA / f"abc{sf.PIANO}").exists()
+    assert sf.segna_passo_piano(tmp_path, "abc", piano, 2, "fatto") == (
+        "Passo 2 di 2 segnato: fatto. Ancora da segnare: 1.")
+    assert sf.segna_passo_piano(tmp_path, "abc", piano, 1, "fallito").endswith(
+        "Tutti i passi sono segnati.")
+
+
+def test_ripresa_riparte_dal_passo_giusto_col_piano_salvato(tmp_path):
+    ident, _ = sf.accoda(tmp_path, "confronta tre offerte")
+    c = tmp_path / sf.CARTELLA
+    job = json.loads((c / f"{ident}.json").read_text(encoding="utf-8"))
+    job["riprese"] = 1
+    (c / f"{ident}.json").write_text(json.dumps(job), encoding="utf-8")
+    (c / f"{ident}{sf.PIANO}").write_text(json.dumps({"passi": [
+        {"testo": "Leggi la prima", "esito": "fatto"},
+        {"testo": "Leggi la seconda", "esito": "fallito"},
+        {"testo": "Leggi la terza", "esito": "da_fare"},
+        {"testo": "Confronta", "esito": "da_fare"}]}), encoding="utf-8")
+    (c / f"{ident}.passi").write_text(json.dumps({"passi": [["read_file", "fatto"]]}),
+                                      encoding="utf-8")
+    k = _KernelPiano(piano=AssertionError("il piano salvato non si riscrive"),
+                     segna=[(3, "fatto")])
+    k.tools_schema = [{"type": "function", "function": {"name": "read_file"}}]
+    inviati, avvisa = _avvisi()
+    assert sf.esegui(tmp_path, ident, lambda: k, avvisa) == 0
+    prompt = k.chiamate[0][0]
+    assert k.richieste_piano == []
+    assert "Ripresa automatica 1" in prompt and "read_file" in prompt
+    assert "1. [fatto] Leggi la prima\n2. [fallito] Leggi la seconda\n3. [da fare]" in prompt
+    assert "Riparti dal passo 3" in prompt
+    assert [p["esito"] for p in _piano_su_file(tmp_path, ident)["passi"]] == [
+        "fatto", "fallito", "fatto", "da_fare"]
+    assert "(ripreso 1 volta dopo un'interruzione). Passi del piano: riusciti 1" in inviati[0]
+
+
+def test_ripresa_con_tutti_i_passi_segnati():
+    piano = [{"testo": "a", "esito": "fatto"}, {"testo": "b", "esito": "fallito"}]
+    assert "Tutti i passi risultano già segnati" in sf._nota_piano(piano, 1)
+    assert sf._nota_piano([], 1) == "" and sf._riga_passi([]) == ""
+
+
+def test_ripresa_dopo_lavoro_senza_piano_resta_senza_piano(tmp_path):
+    """Il primo processo ha usato strumenti senza piano (piano non riuscito): la ripresa non
+    ne scrive uno a metà lavoro, va avanti come prima."""
+    ident, _ = sf.accoda(tmp_path, "uno")
+    c = tmp_path / sf.CARTELLA
+    (c / f"{ident}.passi").write_text(json.dumps({"passi": [["read_file", "fatto"]]}),
+                                      encoding="utf-8")
+    k = _KernelPiano()
+    inviati, avvisa = _avvisi()
+    assert sf.esegui(tmp_path, ident, lambda: k, avvisa) == 0
+    assert k.richieste_piano == [] and not hasattr(k, "_segna_passo_piano")
+    assert "Piano a passi" not in k.chiamate[0][0] and "Passi del piano" not in inviati[0]
+
+
+@pytest.mark.parametrize("risposta", ["", "   ", "nessun numero qui", None, 7,
+                                      RuntimeError("forte giù")])
+def test_senza_piano_il_compito_va_avanti_come_prima(tmp_path, risposta):
+    ident, _ = sf.accoda(tmp_path, "uno")
+    k = _KernelPiano(piano=risposta)
+    inviati, avvisa = _avvisi()
+    assert sf.esegui(tmp_path, ident, lambda: k, avvisa) == 0
+    assert len(k.richieste_piano) == 1
+    assert not (tmp_path / sf.CARTELLA / f"{ident}{sf.PIANO}").exists()
+    assert not hasattr(k, "_segna_passo_piano")
+    assert k.chiamate[0][0] == sf.PREFISSO_TURNO + "uno"
+    assert inviati == ["Ho finito il compito in sottofondo «uno». Ecco il risultato."]
+
+
+@pytest.mark.parametrize("valore", ["0", "false", "OFF", " no "])
+def test_piano_spento_dall_ambiente(tmp_path, monkeypatch, valore):
+    monkeypatch.setenv("GAS_SOTTOFONDO_PIANO", valore)
+    ident, _ = sf.accoda(tmp_path, "uno")
+    k = _KernelPiano()
+    assert sf.esegui(tmp_path, ident, lambda: k, _avvisi()[1]) == 0
+    assert k.richieste_piano == [] and k.chiamate[0][0] == sf.PREFISSO_TURNO + "uno"
+
+
+@pytest.mark.parametrize("contenuto", [
+    "non json", "[]", json.dumps({"passi": []}),
+    json.dumps({"passi": [{"testo": "a", "esito": "fatto"}] * (sf.PIANO_PASSI_MAX + 1)}),
+    json.dumps({"passi": [{"testo": "a", "esito": "fatto"}, {"testo": "b", "esito": "boh"}]}),
+    json.dumps({"passi": [{"testo": "a", "esito": "fatto"}, {"testo": "  ", "esito": "fatto"}]}),
+    json.dumps({"passi": [{"testo": 3, "esito": "fatto"}]}),
+    json.dumps({"passi": ["a"]}),
+])
+def test_piano_alterato_vale_nessun_piano(tmp_path, contenuto):
+    (tmp_path / sf.CARTELLA).mkdir()
+    (tmp_path / sf.CARTELLA / f"abc{sf.PIANO}").write_text(contenuto, encoding="utf-8")
+    assert sf._leggi_piano(tmp_path, "abc") == []
+
+
+def test_piano_letto_ripulito(tmp_path):
+    (tmp_path / sf.CARTELLA).mkdir()
+    (tmp_path / sf.CARTELLA / f"abc{sf.PIANO}").write_text(json.dumps({"passi": [
+        {"testo": "riga\nnuova\u202e " + "y" * 300, "esito": "fatto"}]}), encoding="utf-8")
+    piano = sf._leggi_piano(tmp_path, "abc")
+    assert len(piano) == 1 and "\n" not in piano[0]["testo"]
+    assert len(piano[0]["testo"]) == sf.PIANO_PASSO_MAX
+
+
+def test_avviso_col_piano_resta_nel_tetto_di_telegram(tmp_path):
+    from modules.telegram import avviso
+    assert sf.AVVISO_MAX == avviso.TESTO_MAX
+    ident, _ = sf.accoda(tmp_path, "c" * sf.COMPITO_MAX)
+    c = tmp_path / sf.CARTELLA
+    job = json.loads((c / f"{ident}.json").read_text(encoding="utf-8"))
+    job["riprese"] = 2
+    (c / f"{ident}.json").write_text(json.dumps(job), encoding="utf-8")
+    lunghi = "\n".join(f"{n}. " + "p" * 200 for n in range(1, 7))
+    for eventi in ([{"type": "final", "content": "r" * 5000}],
+                   [{"type": "error", "content": "e" * 5000}]):
+        (c / f"{ident}{sf.PIANO}").unlink(missing_ok=True)
+        job["stato"] = "in_coda"
+        (c / f"{ident}.json").write_text(json.dumps(job), encoding="utf-8")
+        (c / sf.ATTIVO).write_text(json.dumps({"id": ident, "pid": None, "creato": job["creato"]}),
+                                   encoding="utf-8")
+        k = _KernelPiano(piano=lunghi, segna=[(1, "fatto"), (2, "fallito")], eventi=eventi)
+        inviati, avvisa = _avvisi()
+        sf.esegui(tmp_path, ident, lambda: k, avvisa)
+        assert len(inviati) == 1 and len(inviati[0]) <= sf.AVVISO_MAX, len(inviati[0])
+        assert avviso.rifiuto_senza_costi(inviati[0]) is None
+        assert "Passi del piano: riusciti 1 «" in inviati[0]
+
+
+def test_pulizia_del_piano_vecchio(tmp_path):
+    c = tmp_path / sf.CARTELLA
+    c.mkdir()
+    vecchio, attuale = c / f"vecchio{sf.PIANO}", c / f"attuale{sf.PIANO}"
+    for f in (vecchio, attuale):
+        f.write_text("{}", encoding="utf-8")
+        os.utime(f, (1, 1))
+    (c / sf.ATTIVO).write_text(json.dumps({"id": "attuale", "pid": None, "creato": 0}))
+    sf._pulisci_vecchi(tmp_path)
+    assert not vecchio.exists() and attuale.exists()
+
+
+def test_tetto_scaduto_avviso_coi_passi(tmp_path, _tetto):
+    ident, _ = sf.accoda(tmp_path, "lungo")
+    inviati, avvisa = _avvisi()
+
+    class _Appeso(_KernelPiano):
+        def run_turn(self, prompt, **kw):
+            self._segna_passo_piano(1, "fatto")
+            _tetto.fn()  # scade mentre il turno è in corso
+            yield {"type": "final", "content": "tardi"}
+
+    assert sf.esegui(tmp_path, ident, lambda: _Appeso(), avvisa) == 1
+    assert len(inviati) == 1 and "oltre la durata massima, fermato." in inviati[0]
+    assert "Passi del piano: riusciti 1 «Cerca i voli»; non segnati 2" in inviati[0]
+
+
+def test_crash_senza_riprese_avviso_coi_passi(tmp_path):
+    ident, c = _morto(tmp_path)
+    (c / f"{ident}{sf.PIANO}").write_text(json.dumps({"passi": [
+        {"testo": "Leggi", "esito": "fatto"}, {"testo": "Scrivi", "esito": "da_fare"}]}),
+        encoding="utf-8")
+    inviati, avvisa = _avvisi()
+    sf.controlla(tmp_path, avvisa)
+    assert len(inviati) == 1 and "il processo si è interrotto." in inviati[0]
+    assert inviati[0].endswith("Passi del piano: riusciti 1 «Leggi»; non segnati 2 «Scrivi».")
+
+
+def test_ferma_avviso_coi_passi(tmp_path):
+    ident, c = _morto(tmp_path)
+    (c / f"{ident}{sf.PIANO}").write_text(json.dumps({"passi": [
+        {"testo": "Leggi", "esito": "fallito"}]}), encoding="utf-8")
+    inviati, avvisa = _avvisi()
+    ok, _ = sf.ferma(tmp_path, avvisa)
+    assert ok and len(inviati) == 1 and "fermato dall'operatore" in inviati[0]
+    assert "Passi del piano: non riusciti 1 «Leggi»." in inviati[0]
+
+
+# ---- R7 fetta 5: col kernel vero e il cervello forte finto (round-trip §7) ----
+
+def _cli_finto(registro, risposte):
+    import subprocess as _sp
+    from brains.claude_cli import ClaudeCliClient
+    it = iter(risposte)
+
+    def _run(cmd, stdin, cwd, env, timeout):
+        f = cmd[cmd.index("--system-prompt-file") + 1]
+        registro.append({"sistema": Path(f).read_text(encoding="utf-8"), "stdin": stdin})
+        return _sp.CompletedProcess(cmd, 0, stdout=json.dumps({
+            "type": "result", "subtype": "success", "is_error": False,
+            "structured_output": next(it),
+            "usage": {"input_tokens": 10, "output_tokens": 3}}), stderr="")
+    return lambda timeout=None, **kw: ClaudeCliClient(timeout=timeout, binario="claude",
+                                                       runner=_run, **kw)
+
+
+def _kernel_sottofondo(tmp_path):
+    import subprocess as _sp
+    import gas
+    _sp.run(["git", "init", "-q", str(tmp_path)], check=True, capture_output=True)
+    return gas, gas.GasKernel.per_sottofondo(str(tmp_path))
+
+
+def test_round_trip_kernel_vero_piano_strumento_segna_passo(tmp_path, monkeypatch):
+    """§7: piano scritto dal forte (senza storia né strumenti), poi il turno vero: strumento
+    + segna_passo nella stessa risposta, un secondo segna_passo, risposta finale. Il ciclo
+    non si ferma dopo la prima chiamata; piano e avviso dicono i passi riusciti."""
+    monkeypatch.setenv("GAS_CLAUDE_CLI", "1")
+    gas, k = _kernel_sottofondo(tmp_path)
+    k.history = [{"role": "user", "content": "messaggio vecchio SEGRETO-DI-TERZI"},
+                 {"role": "assistant", "content": "ok"}]
+    registro = []
+    monkeypatch.setattr(gas, "ClaudeCliClient", _cli_finto(registro, [
+        {"testo": "1. Leggi la data\n2. Scrivi il riassunto", "chiamate": []},
+        {"testo": "", "chiamate": [{"nome": "data_ora", "argomenti": {}},
+                                   {"nome": "segna_passo",
+                                    "argomenti": {"passo": 1, "esito": "fatto"}}]},
+        {"testo": "", "chiamate": [{"nome": "segna_passo",
+                                    "argomenti": {"passo": 2, "esito": "fatto"}}]},
+        {"testo": "Riassunto pronto.", "chiamate": []}]))
+    ident, _ = sf.accoda(tmp_path, "fai il riassunto di oggi")
+    inviati, avvisa = _avvisi()
+    assert sf.esegui(tmp_path, ident, lambda: k, avvisa) == 0
+    assert len(registro) == 4
+    piano_chiamata, turno = registro[0], registro[1:]
+    # il piano: solo il forte, nessuno strumento, niente conversazione salvata
+    assert "(nessuno strumento disponibile)" in piano_chiamata["sistema"]
+    assert "SOLO il piano" in piano_chiamata["stdin"]
+    assert "SEGRETO-DI-TERZI" not in piano_chiamata["stdin"]
+    # il turno vero: segna_passo offerto, la conversazione salvata c'è
+    assert "- segna_passo:" in turno[0]["sistema"] and "SEGRETO-DI-TERZI" in turno[0]["stdin"]
+    assert "1. [da fare] Leggi la data" in turno[0]["stdin"]
+    assert "Passo 1 di 2 segnato: fatto." in turno[1]["stdin"]
+    assert "Passo 2 di 2 segnato: fatto. Tutti i passi sono segnati." in turno[2]["stdin"]
+    assert [p["esito"] for p in _piano_su_file(tmp_path, ident)["passi"]] == ["fatto", "fatto"]
+    assert inviati == [
+        "Ho finito il compito in sottofondo «fai il riassunto di oggi». Passi del piano: "
+        "riusciti 1 «Leggi la data», 2 «Scrivi il riassunto». Riassunto pronto."]
+    # nella storia: il compito sì, la richiesta del piano no
+    testi = [str(m.get("content") or "") for m in k.history]
+    assert any("fai il riassunto di oggi" in t and "Piano a passi" in t for t in testi)
+    assert not any("SOLO il piano" in t for t in testi)
+    salvata = (tmp_path / ".gas_history.json").read_text(encoding="utf-8")
+    assert "SOLO il piano" not in salvata and "segna_passo" in salvata
+
+
+def test_piano_mai_dai_cervelli_gratuiti(tmp_path, monkeypatch):
+    """Regola dei modelli (CLAUDE.md §2): col forte spento il piano non c'è, e nessun
+    cervello gratuito viene chiamato."""
+    monkeypatch.delenv("GAS_CLAUDE_CLI", raising=False)
+    for chiave in ("GEMINI_API_KEY", "GROQ_API_KEY", "OPENROUTER_API_KEY"):
+        monkeypatch.setenv(chiave, "chiave-finta")
+    gas, k = _kernel_sottofondo(tmp_path)
+    k.history = [{"role": "user", "content": "prima"}, {"role": "assistant", "content": "ok"}]
+    storia = k.history
+    chiamati = []
+
+    def _gratuito(*a, **kw):
+        chiamati.append(kw)
+        raise AssertionError("cervello gratuito chiamato")
+    monkeypatch.setattr(gas, "OpenAI", _gratuito)
+    assert k.piano_sottofondo("1. scrivi il piano") == ""
+    assert chiamati == []
+    # la storia vera torna al suo posto, intatta
+    assert k.history is storia and len(storia) == 2
+
+
+def test_segna_passo_fuori_dal_sottofondo_negato_e_non_offerto(tmp_path, monkeypatch):
+    import subprocess as _sp
+    import gas
+    monkeypatch.setenv("GAS_CLAUDE_CLI", "1")
+    _sp.run(["git", "init", "-q", str(tmp_path)], check=True, capture_output=True)
+    normale = gas.GasKernel(root_dir=str(tmp_path))
+    assert normale.execute_tool_call("segna_passo", '{"passo": 1, "esito": "fatto"}').startswith(
+        "Operazione negata")
+    normale._segna_passo_piano = lambda p, e: "non deve partire"
+    assert normale.execute_tool_call("segna_passo", '{"passo": 1, "esito": "fatto"}').startswith(
+        "Operazione negata")
+    assert normale.piano_sottofondo("x") == ""  # solo nel processo in sottofondo
+    registro = []
+    monkeypatch.setattr(gas, "ClaudeCliClient", _cli_finto(registro, [
+        {"testo": "ciao", "chiamate": []}, {"testo": "ciao", "chiamate": []}]))
+    list(normale.run_turn("ciao", cervello="forte"))
+    senza_piano = gas.GasKernel.per_sottofondo(str(tmp_path))
+    list(senza_piano.run_turn("ciao", cervello="forte"))
+    assert all("segna_passo" not in r["sistema"] for r in registro)
+    assert senza_piano.execute_tool_call(
+        "segna_passo", '{"passo": 1, "esito": "fatto"}').startswith("Operazione negata")
+
+
+def test_segna_passo_nel_diario_solo_numero_ed_esito():
+    """R-888R7-3: anche una chiamata negata al cancello (argomenti liberi) mette nel
+    diario solo il numero e un esito dell'elenco, mai il loro testo."""
+    import gas
+    riassumi = gas.GasKernel._riassumi_args
+    assert riassumi("segna_passo", json.dumps(
+        {"passo": 2, "esito": "fatto", "nota": "SEGRETO"})) == "passo=2 esito=fatto"
+    assert riassumi("segna_passo", json.dumps(
+        {"passo": "SEGRETO", "esito": "SEGRETO di terzi"})) == "passo=? esito=?"
+    assert riassumi("segna_passo", json.dumps({"passo": True, "esito": None})) == "passo=? esito=?"
+
+
+@pytest.mark.parametrize("args,classe", [
+    ({"passo": 1, "esito": "fatto"}, "SAFE"),
+    ({"passo": 6, "esito": "fallito"}, "SAFE"),
+    ({"passo": 1, "esito": "fatto", "nota": "testo libero"}, "DENY"),
+    ({"passo": 1, "esito": "da_fare"}, "DENY"),
+    ({"passo": True, "esito": "fatto"}, "DENY"),
+    ({"passo": "1", "esito": "fatto"}, "DENY"),
+    ({"passo": 0, "esito": "fatto"}, "DENY"),
+    ({"passo": 100, "esito": "fatto"}, "DENY"),
+    ({"esito": "fatto"}, "DENY"),
+])
+def test_cancello_segna_passo(args, classe):
+    from modules.gate.gate import GateClass, gate_classify
+    assert gate_classify("segna_passo", json.dumps(args)) == GateClass[classe]
+
+
+def test_avviso_con_emoji_resta_nel_tetto_dopo_la_pulizia(tmp_path):
+    """R-888R7-1: il controllo misura dopo `avviso.pulisci` (U+FE0F → «<U+FE0F>»): con un
+    piano e una risposta piena di emoji col selettore l'avviso resta accettabile."""
+    from modules.telegram import avviso
+    ident, _ = sf.accoda(tmp_path, "controlla gli avvisi")
+    lunghi = "\n".join(f"{n}. " + "p" * 200 for n in range(1, 7))
+    k = _KernelPiano(piano=lunghi, segna=[(1, "fatto")],
+                     eventi=[{"type": "final", "content": "⚠\ufe0f attenzione " * 120}])
+    inviati, avvisa = _avvisi()
+    assert sf.esegui(tmp_path, ident, lambda: k, avvisa) == 0
+    assert len(inviati) == 1 and avviso.rifiuto_senza_costi(inviati[0]) is None
+    assert len(avviso.pulisci(inviati[0])) <= sf.AVVISO_MAX
+    assert inviati[0].startswith("Ho finito il compito in sottofondo «controlla gli avvisi». "
+                                 "Passi del piano: riusciti 1")
+
+
+def test_avviso_lungo_tagliato_in_coda_senza_piano(tmp_path):
+    """R-888R7-1, anche senza piano (difetto latente di prima): titolo pieno di invisibili."""
+    from modules.telegram import avviso
+    ident, _ = sf.accoda(tmp_path, "\u200b" * 79 + "x")
+    k = _Kernel(eventi=[{"type": "final", "content": "r" * 3000}])
+    inviati, avvisa = _avvisi()
+    assert sf.esegui(tmp_path, ident, lambda: k, avvisa) == 0
+    assert avviso.rifiuto_senza_costi(inviati[0]) is None and inviati[0].endswith("…")
+    assert len(avviso.pulisci(inviati[0])) <= sf.AVVISO_MAX
+    # testo già nel tetto: invariato
+    assert sf._entro_il_tetto("breve \u200b") == "breve \u200b"
+
+
+@pytest.mark.parametrize("ch", ["\u2066", "\u2069", "\u00ad", "\u061c", "\u180e", "\u3164",
+                                "\ufe0f", "\U000e0041", "\u200b", "\u202e", "\x00", "\u2028"])
+def test_passo_senza_invisibili_come_telegram(ch):
+    """R-888R7-2: niente lista a mano: ogni carattere che Telegram renderebbe <U+XXXX>
+    esce dal passo (prompt delle riprese e riga dell'avviso)."""
+    from modules.telegram import avviso
+    passo = sf._pulisci_passo(f"Cerca{ch}i voli{ch}")
+    assert passo == "Cerca i voli" and avviso.pulisci(passo) == passo
+
+
+def test_avviso_di_fallimento_passi_prima_dell_errore(tmp_path):
+    """R-890R7-1: titolo ed errore pieni di invisibili: il taglio in coda toglie l'errore,
+    non la riga dei passi."""
+    from modules.telegram import avviso
+    ident, _ = sf.accoda(tmp_path, "\u200b" * 79 + "x")
+    k = _KernelPiano(segna=[(1, "fatto")],
+                     eventi=[{"type": "error", "content": "errore \u200b" * 40}])
+    inviati, avvisa = _avvisi()
+    assert sf.esegui(tmp_path, ident, lambda: k, avvisa) == 1
+    assert avviso.rifiuto_senza_costi(inviati[0]) is None
+    assert "non è riuscito. Passi del piano: riusciti 1 «Cerca i voli»; non segnati 2" in inviati[0]
+    # senza piano il testo resta quello di prima
+    ident2, _ = sf.accoda(tmp_path, "due")
+    inviati2, avvisa2 = _avvisi()
+    sf.esegui(tmp_path, ident2, lambda: _Kernel(eventi=[{"type": "error", "content": "giù"}]),
+              avvisa2)
+    assert inviati2 == ["Il compito in sottofondo «due» non è riuscito: giù"]
+
+
+@pytest.mark.parametrize("ch", ["\u2066", "\u00ad", "\u3164", "\ufe0f", "\U000e0041",
+                                "\u200b", "\x00", "\u2028", "\u00a0", "\u2800"])
+def test_ripiego_dei_visibili_senza_modulo_telegram(monkeypatch, ch):
+    """R-890R7-2: senza modules.telegram.bot il ripiego toglie gli stessi invisibili."""
+    import builtins
+    vero_import = builtins.__import__
+
+    def _senza_bot(nome, *a, **kw):
+        if nome == "modules.telegram.bot":
+            raise ImportError("assente")
+        return vero_import(nome, *a, **kw)
+
+    monkeypatch.setattr(builtins, "__import__", _senza_bot)
+    assert not sf._visibile(ch)
+    assert sf._visibile("a") and sf._visibile(" ") and sf._visibile("è") and sf._visibile("⚠")
+    assert sf._pulisci_passo(f"Cerca{ch}i voli") == "Cerca i voli"

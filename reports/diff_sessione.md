@@ -1,11 +1,12 @@
-# Diff della sessione — 2026-11-30 → 2026-12-02 — Bot di verifica, «gravità dall'etichetta» (PR #424)
+# Diff della sessione — 2026-11-29/30 — R7 fetta 5: piano scritto dal modello
 
-> Si riscrive a ogni sessione; la storia completa sta in git.
+> Si riscrive a ogni sessione; la storia completa sta in git. Ramo `claude/r7-fetta5-piano`, PR #426, riallineato a main il 30-11 (#415–#418) e il 2-12 (#422, #428, #432–#434, #423, #424): il diff qui sotto è rispetto a main dopo l'ultimo merge.
 
-- `scripts/bot_esito.py` — `_ETICHETTA_MINORE`, `_id_minori`, `_vista_riga`, `_viste_per_riga`: nelle righe «V-n (BASSA|COSMETICA)» confermate dal campo strutturato decide l'etichetta; nuove regole sulla sezione FINDING (`_GRAVITA_DICHIARATA`, `_ID_CON_GRAVITA`); nella coda del verdetto si legge come su main. Perché: falsi rossi #411, #394, #358, #365, #395 (e il bot su #429). Col merge di main entrano le voci `MACCHINA_BOT` della #428.
-- `tests/test_unit_verifica_bot.py` — classe `TestEtichettaDecide` (testi veri, mutanti, 51 forme strane di una gravità vera, tre letture dei 31 casi spostati); nei test originali le stesse righe senza etichetta restano NO. 808 passed dopo il merge di main.
-- `tests/dati_verifica_bot/verdetto_411_e6d30207.txt`, `verdetto_394_73dbff1b.txt`, `verdetto_429_ac84b3da.txt` — testi veri dei verdetti.
-- Merge di origin/main 79ac26b0 (3457977c, review #914-BOT): #428, #433, #434 entrano senza modifiche. Merge di origin/main a490de73 (5ef69f7e, review #916-BOT): entra la #423 senza modifiche.
-- `reports/stato_progetto.md` — riga «Bot di verifica, falsi rossi del classificatore» con le riserve aperte; R-914-2 nella riga della macchina dei merge; nella riga della #423 i suoi passi sul Mac e R-916-1 (regola 3). `reports/bacheca.md` — notizia sulla #424.
-- `.claude/agents/memoria_revisore.md` — righe delle review di questa PR (#888…#896-BOT, #914-BOT, #916-BOT).
+- `modules/sottofondo/__init__.py` — piano a passi: lettura dalla risposta del forte (tetti di passi e caratteri), file `<id>.piano` 0600, `segna_passo_piano`, nota del piano nel prompt (con da dove ripartire), riga dei passi negli avvisi, tetto dei 1000 caratteri misurato come Telegram per ogni avviso, pulizia di `.piano`.
+- `gas.py` — solo la parte del sottofondo: `piano_sottofondo` (turno effimero col forte su storia vuota), schema e offerta di `segna_passo` nel processo in sottofondo, ramo in `execute_tool_call`, riga del diario.
+- `modules/gate/gate.py` — `segna_passo` SAFE con argomenti fissi, altrimenti DENY.
+- `tests/test_unit_sottofondo.py` — unitari della fetta e round-trip §7 col kernel vero e `claude -p` finto.
+- `reports/piano_r7_fetta5.md` — disegno, fail-safe e limiti dichiarati.
+- `.claude/agents/memoria_revisore.md` — righe #888-R7, #890-R7, #892-R7, #899-MERGE-R7, #901-MERGE-R7.
+- `reports/stato_progetto.md`, `reports/roadmap.md`, `reports/bacheca.md` — voce R7 fetta 5, riga R7 della roadmap, notizia sui file condivisi; riportate la ve #414 V-4 e, nei merge di main, le riserve delle #417/#418, della #422 e della #424.
 - `reports/ultimo_report.md`, `reports/handoff.md`, `reports/diff_sessione.md` — report.

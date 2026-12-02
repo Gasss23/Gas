@@ -2979,6 +2979,11 @@ class GasKernel:
         if name == "in_sottofondo":
             # Il compito può contenere dati dell'operatore: nel diario solo la lunghezza.
             return f"compito={len(str(args.get('compito', '') or ''))} caratteri"
+        if name == "segna_passo":  # R7 fetta 5: solo numero ed esito, mai altro (R-888R7-3)
+            passo, esito = args.get("passo"), args.get("esito")
+            if isinstance(passo, bool) or not isinstance(passo, int) or not 0 <= passo < 1000:
+                passo = "?"
+            return f"passo={passo} esito={esito if esito in ('fatto', 'fallito') else '?'}"
         if name == "avvisa_operatore":
             # Il testo può venire da input non fidato (F-diario-eco): solo la lunghezza.
             return f"testo={len(str(args.get('testo', '') or ''))} caratteri"
@@ -4707,6 +4712,22 @@ class GasKernel:
                 "può fare domande (max 2000 caratteri)")}},
             "required": ["compito"]}}}
 
+    # R7 fetta 5 (sotto-chat di M1, 29 nov): segna un passo del piano del compito in
+    # sottofondo. Offerto SOLO nel processo in sottofondo e solo se c'è un piano (aggancio
+    # `_segna_passo_piano` messo da modules/sottofondo). Solo un numero e un esito fisso: il
+    # cancello nega argomenti liberi e nel diario vanno solo quei due valori (R-888R7-3; gli
+    # argomenti della chiamata entrano nella storia come per ogni strumento).
+    STRUMENTO_SEGNA_PASSO: Dict[str, Any] = {"type": "function", "function": {
+        "name": "segna_passo",
+        "description": ("Segna un passo del tuo piano come fatto o fallito (solo nel compito in "
+                        "sottofondo con un piano). Chiamalo appena finisci un passo, se puoi "
+                        "nella stessa risposta degli altri strumenti: serve a riprendere dal "
+                        "passo giusto dopo un'interruzione e all'avviso finale per l'operatore."),
+        "parameters": {"type": "object", "properties": {
+            "passo": {"type": "integer", "description": "numero del passo nel piano (da 1)"},
+            "esito": {"type": "string", "enum": ["fatto", "fallito"]}},
+            "required": ["passo", "esito"]}}}
+
     # Terminale, opzione A (9 nov, sì dell'operatore via M1): azioni fisse di manutenzione,
     # offerte SOLO nei turni a testo dell'operatore (Telegram, terminale): mai a voce, mai nei
     # turni effimeri, mai in sottofondo né nel giro notturno (kernel senza storia). Quelle che
@@ -5361,6 +5382,40 @@ class GasKernel:
             "all'operatore parte da solo alla fine con la tua risposta: scrivi tutto lì.")
         return kernel
 
+    def piano_sottofondo(self, richiesta: str) -> str:
+        """R7 fetta 5: il testo del piano a passi che il cervello forte scrive prima del
+        compito in sottofondo (lo legge, lo limita e lo salva modules/sottofondo). Turno
+        effimero (V15): solo il forte, nessuno strumento offerto, niente traccia nella storia.
+        In più la conversazione salvata NON entra: il piano nasce dal compito (più i pin del
+        messaggio system, come in ogni turno: R-888R7-5), così non ripete testi letti da fuori
+        (torna nel prompt di ogni ripresa). Solo nel processo in sottofondo; "" se il forte
+        non risponde. Mai eccezioni (§9)."""
+        if not getattr(self, "nel_sottofondo", False):
+            return ""
+        storia, self.history = self.history, []
+        turno = None
+        testo = ""
+        try:
+            turno = self.run_turn(richiesta, cervello="forte", effimero=True)
+            for ev in turno:
+                if ev.get("type") == "final":
+                    testo = str(ev.get("content") or "")
+                    break
+                if ev.get("type") == "error":
+                    break
+        except Exception as e:
+            logging.warning("sottofondo: piano non scritto (%s)", type(e).__name__)
+        finally:
+            # prima si chiude il turno (che rimette la sua copia vuota), poi la storia vera
+            close = getattr(turno, "close", None)
+            if callable(close):
+                try:
+                    close()
+                except Exception:
+                    pass
+            self.history = storia
+        return testo
+
     def _avvisa_richiesta_accodata(self, numero: int, titolo: str) -> bool:
         """Mani alla voce F3 (26/11): al posto della firma a voce (rifiutata dall'operatore),
         appena una richiesta di sviluppo è accodata l'operatore riceve SUBITO un avviso su
@@ -5594,6 +5649,15 @@ class GasKernel:
                                      avvisa=self._avvisa_richiesta_accodata)
             elif name == "in_sottofondo":
                 out = self._in_sottofondo(args if isinstance(args, dict) else {}, firmata=firmata)
+            elif name == "segna_passo":
+                # R7 fetta 5: solo nel processo in sottofondo con un piano (anche se il
+                # modello lo chiama altrove: negato)
+                segna = getattr(self, "_segna_passo_piano", None)
+                if not getattr(self, "nel_sottofondo", False) or not callable(segna):
+                    return ("Operazione negata: segna_passo esiste solo nel compito in "
+                            "sottofondo con un piano.")
+                a = args if isinstance(args, dict) else {}
+                out = segna(a.get("passo"), a.get("esito"))
             elif name == "manutenzione":
                 # Terminale A: fuori dai turni a testo (voce, sottofondo, notte) è negata anche
                 # se il modello la chiama lo stesso; la firma la esegue sempre (l'operatore ha
@@ -5776,7 +5840,10 @@ class GasKernel:
         self._turno_manutenzione = self._manutenzione_offerta(voce, effimero)
         if getattr(self, "nel_sottofondo", False):  # bot #345 V-2: niente avvisa_operatore
             _offerta = {"tools": [s for s in self.tools_schema
-                                  if s.get("function", {}).get("name") != "avvisa_operatore"],
+                                  if s.get("function", {}).get("name") != "avvisa_operatore"]
+                        # R7 fetta 5: segna_passo solo col piano del compito in sottofondo
+                        + ([self.STRUMENTO_SEGNA_PASSO]
+                           if callable(getattr(self, "_segna_passo_piano", None)) else []),
                         "tool_choice": "auto"}
         if effimero:
             _storia_vera = self.history
