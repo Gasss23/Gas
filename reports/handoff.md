@@ -1,35 +1,39 @@
 # HANDOFF — Dossier di fine sessione
 
-**Sessione:** 2026-11-30 → 2026-12-02 — R7: tetto duro del giro di notte indipendente dalla rete, riserve BASSE della fetta 4 bis (sotto-chat di M1), PR #427; riallineata a main il 2-12 dopo il merge della #426 e della #431
+**Sessione:** 2026-11-30 → 2026-12-02 — Voce: interruzione mentre Gas parla col modello ehi_jarvis_it (fetta 2 della notte, sotto-chat Voce italiano di M1), PR #425
 
 ---
 
 ## §0 DECISIONI UMANE RICHIESTE
 
-1. Merge della PR #427 (https://github.com/Gasss23/Gas/pull/427). Numero e URL presi dall'output di `gh api repos/Gasss23/Gas/pulls -X POST` (qui `gh pr` non c'è). L'operatore ha detto «mergia» (riferito da M1 il 30-11); il merge lo fa M1, una PR alla volta. Ramo riallineato a main (merge 00b65ea0, review #903-MERGE-R7 APPROVATO CON RISERVE, solo documenti, corrette nello stesso commit). Revisore del codice #896-R7 APPROVATO.
+1. Merge della PR #425 (https://github.com/Gasss23/Gas/pull/425). Numero e URL dall'output di `gh api repos/Gasss23/Gas/pulls -X POST`, perché qui `gh pr` non è disponibile. L'operatore ha detto «mergia» (via M1, 30-11): mergia M1 dopo questo riallineamento (merge di main 3519fc04, review #912-VI APPROVATO CON RISERVE, solo documenti). È solo documentazione; revisore del contenuto #908-VI APPROVATO.
+2. Soglie dell'interruzione col modello italiano: decide l'operatore dopo la prova sul Mac. Si può lasciare 0,8 su 3 oppure provare `GAS_ASCOLTO_BLOCCHI_INTERRUZIONE=2` o `1` (vedi `reports/voce_simulazione_2026-11-23/modello_italiano/interruzione.md`).
 
 ---
 
 ## §1 SCOPE & ESITO FETTE
 
-- **Riserve BASSE di R7 fetta 4 bis (bot #408 V-1/V-2/V-3/V-4, R-867R7-1, cosmetica del nome)**: `FATTA` — 1f75c65 (fetta), 501f327 (test e docstring dopo la #891-R7); revisore #889-R7 → #891-R7 APPROVATO CON RISERVE → #893-R7 APPROVATO.
-- **Note di bot e verifica esterna sulla #427 (bot V-1 doppio guasto, bot V-2, verifica esterna V-1)**: `FATTA` — 85feb38; revisore #895-R7 APPROVATO CON RISERVE → #896-R7 APPROVATO.
-- **Bot #408 V-3 del 2° giro (compiti già finiti non riportati nell'avviso «INTERROTTO»)**: `SALTATA — dichiarata nella docstring del modulo, non corretta (serve un riepilogo scritto un compito alla volta)`.
-- **R7 fetta 5 — piano scritto dal modello (PR #426) e riserve del sottofondo (PR #431)**: `FATTA` in altre PR, mergiate il 2-12 (39bbc0e2, e9c32c50); i loro handoff sono nella storia di main.
-- **Merge di origin/main (con la #426 e la #431) nel ramo, 2-12**: `FATTA` — 00b65ea0; conflitti solo nei report, nella memoria e nello stato (regola 3: portati nello stato gli ultimi verdetti del bot sulla #431 e quelli di bot e verifica esterna sulla testa 21124be8); review #903-MERGE-R7 APPROVATO CON RISERVE (riserve di documenti corrette nello stesso commit).
+- **Fetta 2 — misura dell'interruzione col modello italiano (R-854-3)**: `FATTA` — 4658cf0a; revisore #907-VI APPROVATO CON RISERVE (chiuse nello stesso diff), #908-VI APPROVATO.
+- **Riallineamento con main (2-12)**: `FATTA` — 3519fc04; conflitti solo nei report e nella memoria del revisore; review #912-VI APPROVATO CON RISERVE (R-912VI-1/2/3 chiuse nel commit dei report).
+- **Fetta 1 — riserve BASSE del ripiego**: `FATTA` in PR #422, mergiata il 30-11 (5c7d741c).
+- **Fetta 3 — sha256 del modello nei risultati**: `DEFERITA — PR a parte`.
 
 ---
 
 ## §2 GIT DIFF --STAT (sessione)
 
 ```
- .claude/agents/memoria_revisore.md |  12 ++++++++++
- modules/notte/notte.py             |  91 ++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++-----------
- reports/diff_sessione.md           |  15 +++++-------
- reports/handoff.md                 | n/d
- reports/stato_progetto.md          |   6 ++---
- reports/ultimo_report.md           |  32 ++++++++++++++------------
- tests/test_unit_notte.py           | 203 ++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+ .claude/agents/memoria_revisore.md                                               |    5 +
+ reports/bacheca.md                                                               |    2 +-
+ reports/diff_sessione.md                                                         |   20 ++-
+ reports/handoff.md | n/d
+ reports/stato_progetto.md                                                        |    4 +-
+ reports/ultimo_report.md                                                         |   42 +++--
+ reports/voce_simulazione_2026-11-23/modello_italiano/LEGGIMI.md                  |    3 +-
+ reports/voce_simulazione_2026-11-23/modello_italiano/interruzione.md             |   98 +++++++++++
+ reports/voce_simulazione_2026-11-23/modello_italiano/ris/interruzione.json       | 3008 ++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+ reports/voce_simulazione_2026-11-23/modello_italiano/ris/interruzione_frasi.json | 1132 +++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+ reports/voce_simulazione_2026-11-23/modello_italiano/script/interruzione.py      |  481 ++++++++++++++++++++++++++++++++++++++++++++++++++
 ```
 
 NB: regola «n/d» — il conteggio di `reports/handoff.md` non è misurabile mentre lo si scrive; tolta la riga di totale.
@@ -37,320 +41,186 @@ NB: regola «n/d» — il conteggio di `reports/handoff.md` non è misurabile me
 ## §3 GIT LOG --ONELINE (sessione)
 
 ```
-00b65ea0 Merge di origin/main (con le PR #426 e #431 mergiate) nella PR #427
-21124be8 docs(fine-task): PR #427 dopo bot e verifica esterna, report, handoff e stato del progetto
-85feb382 fix(notte): doppio guasto del tetto duro, traccia col motivo vero, costante dei 60 s provata
-04a541b5 chore(revisore): memoria review #896 — APPROVATO
-0e6d447d chore(revisore): memoria review #895 — APPROVATO CON RISERVE
-7ca63ee6 docs(fine-task): riserve BASSE della R7 fetta 4 bis, report, handoff e stato del progetto (PR #427)
-501f3278 test(notte): arresto di sicurezza provato su ordine, scrittura rotta e funzione presa all'armo
-d7377a4a chore(revisore): memoria review #893 — APPROVATO
-1f75c657 fix(notte): tetto duro del giro indipendente dalla rete, riserve BASSE della R7 fetta 4 bis
-944e8f4f chore(revisore): memoria review #891 — APPROVATO CON RISERVE
-52bd8978 chore(revisore): memoria review #889 — APPROVATO CON RISERVE
+3519fc04 Merge di origin/main (PR #415–#418, #422–#424, #426–#428, #431–#434 mergiate) nel ramo della #425: conflitti solo nei report e nella memoria del revisore
+a119a981 docs(fine-task): report e handoff — voce, interruzione col modello italiano (PR #425)
+4658cf0a docs(voce): interruzione mentre Gas parla misurata col modello ehi_jarvis_it (R-854-3)
+d721bc6d chore(revisore): memoria review #908 — APPROVATO
+8e64a1ce chore(revisore): memoria review #907 — APPROVATO CON RISERVE
 ```
 
-NB: il commit di fine-task che contiene questo file non compare in questo log, per costruzione. I commit di main entrati col merge 00b65ea0 non sono in questo intervallo (base = merge-base con main).
+NB: il commit di fine-task che contiene questo file non compare in questo log, per costruzione.
 
 ## §4 VERDETTO DEL REVISORE (per commit motore)
 
-Commit 1f75c65: review #889-R7 (primo giro) e #891-R7 (secondo giro, sul diff committato). Commit 501f327: review #893-R7. Commit 85feb38: review #895-R7 (primo giro) e #896-R7 (secondo giro, sul diff committato). Merge 00b65ea0: review #903-MERGE-R7. Verdetti integrali, incollati (tolta solo l'indentazione del passaggio fra agenti).
-
-### Review #889-R7 (primo giro, diff poi corretto)
+Nessun diff motore: il ramo tocca solo `reports/` (e la memoria del revisore). Il revisore l'ha usato lo stesso, perché M1 lo chiede su ogni commit. Sotto i due verdetti integrali sul commit 4658cf0a, poi quello sul merge di main 3519fc04 (#912-VI). Dopo #908-VI è entrata nel commit dei report la sua nota cosmetica (cautele «stima alta» e «79 frasi» nel LEGGIMI e nello stato), con le parole che lui stesso suggeriva.
 
 ## VERDETTO: APPROVATO CON RISERVE
 
-Review #889-R7, fatta solo nel worktree /tmp/claude-0/-home-user-Gas/6b6665e9-5065-5edc-9b16-911004c2f355/scratchpad/notte (ramo claude/r7-notte-riserve, base 4c6b658). Diff staged: 2 file, +189/−13, sha256 7028877f. Ho letto prima CLAUDE.md (sezioni 5, 8, 9), la voce di reports/stato_progetto.md a riga 407 e la memoria (#866-R7 e #867-R7). /home/user/Gas non l'ho toccato.
+Review #907-VI: la misura di R-854-3, cioè l'interruzione mentre Gas parla col modello ehi_jarvis_it, in simulazione. Diff staged su claude/voce-interruzione-italiano, 6 file, solo reports/, +4686/−2. Nessun file del motore toccato e nessuna soglia cambiata. Lette prima CLAUDE.md, la voce del modello italiano in reports/stato_progetto.md e la memoria del revisore.
 
-**Risposta alla tua domanda.** Sì, in teoria il timer di sicurezza può fermare un invio lento che sarebbe riuscito. È accettabile, per tre motivi:
-1. Il timer esiste solo dentro `_giro_scaduto`, cioè dopo che il tetto duro ha già deciso di fermare il processo. In un giro normale non viene mai armato.
-2. Un invio riuscito ma più lungo di 60 s è quasi impossibile. `_tg_post` ha 15 s di tetto per ogni fase di rete (`INVIO_TIMEOUT_SECS = 15`, modules/telegram/bot.py:349) e non ritenta. Per superare 60 s e riuscire lo stesso servono più fasi vicine al tetto: DNS lento, più IPv6 che non risponde, più TLS e risposta lenti. Gli invii a più ID partono in parallelo (fino a 8 alla volta) e Gas ha 1-2 ID.
-3. Se scatta, si perde solo l'avviso «INTERROTTO». L'uscita con codice 1 è la stessa che arriverebbe pochi secondi dopo. `_giro_scaduto` non scrive file, quindi non c'è un rischio nuovo sui dati. Il rischio che il processo si fermi mentre il thread principale scrive c'era già con il primo timer.
+**Cosa ho rifatto e controllato**
+- **Griglia**: l'ho rifatta dai dati dello scratchpad con `interruzione.py griglia`. Il file che esce è identico byte per byte a `ris/interruzione.json`. Anche `ris/interruzione_frasi.json` è identico a `int/frasi.json`.
+- **Tabella principale**: tutte e 6 le righe coincidono col json (57/360, 27/53, 22/100, 8/207, 34/ora; hey_jarvis 1/360 e 0,5/ora). Coincidono anche le percentuali arrotondate.
+- **Numeri nel testo**: tornano tutti.
+  - distanze 17/14/2 e 10/7/7;
+  - +9 punti di prese, +24 nelle pause, 263/34 = 7,7;
+  - per voce: paola 42–54/ora, riccardo 48, espeak 6;
+  - massimi sulle risposte normali 0,0146 (ehi_jarvis_it) e 0,986 (hey_jarvis su riccardo −6 dB, 3/ora = 1 scatto in 20 minuti).
+- **Tabella delle frasi**: coincide (ehi gianni 12/7, hey jervis 7/4, ehi charlie 5/2, hey jealous 4/2, hey jasmine 8/0, hey chavez 5/0, «ehi gianni è arrivato» 2/0; hey_jarvis su «hey chavez» 8/18).
+- **Ciclo vero**: l'ho rilanciato su 2 flussi che l'autore non aveva controllato, uno della prova dura. Escono 8 = 8 e 13 = 13, negli stessi blocchi. 8 scatti in 10 minuti fanno 48/ora, come nel json.
+- **Impronta del modello e ambiente**: lo sha256 del modello è lo stesso nel repo, nella copia dello scratchpad e in `clients/voice/modelli/LEGGIMI.md`. Le versioni dichiarate coincidono col venv. Il «0 su 180» del 23/11 c'è davvero in `risultati/interr_f4.txt`.
 
 **Elementi del diff esaminati**
-- modules/notte/notte.py:1048 — il timer di sicurezza viene armato dopo la guardia e prima di log e invio. Rischi esaminati: armato anche a guardia chiusa (no: c'è il return prima), fallimento dell'armo (intercettato e loggato, l'avviso parte lo stesso), ordine rispetto all'invio. Esito: ok.
-- modules/notte/notte.py:1060 — nel finally il timer viene tolto e poi parte `_termina_giro`. Rischio esaminato: corsa tra il timer e la fine dell'invio. Se scattano insieme, entrambi chiamano os._exit(1): stesso codice, nessun danno. Esito: ok.
-- modules/notte/notte.py:1259 — l'attesa nel finally ora è `join(ATTESA_AVVISO_DURO_S + 30)`. L'attesa parte dopo l'armo del timer di sicurezza, quindi il margine è sempre almeno 30 s. Senza il timer di sicurezza (armo fallito) resta il caso di R-867R7-1, ma è loggato e molto improbabile. Esito: ok.
-- modules/notte/notte.py:1211 — `guardia["compito"] = None` dopo il ciclo dei compiti. Esito: ok (cosmetica chiusa).
-- modules/notte/notte.py:1022 — la docstring dice che il browser muore col processo. Verificato leggendo il codice: bwrap è lanciato con `--die-with-parent` (modules/web/browser.py:350), e sul Mac il browser è spento (modules/web/browser.py:198). `claude -p` invece ha una sessione propria (brains/claude_cli.py:428). Esito: ok.
-- modules/notte/notte.py:50 — la docstring del modulo: tetto del compito morbido, tetto del giro duro, limiti dichiarati. La frase «di quei compiti restano le righe di metadati nel diario» è vera (modules/notte/notte.py:358). Esito: riserva, vedi R-889R7-2.
-- tests/test_unit_notte.py:2971 — test con timer veri da 0,05 s. Verifica che il processo si ferma mentre l'invio è ancora appeso. Il thread non resta appeso dopo il test. Esito: ok.
-- tests/test_unit_notte.py:3018, tests/test_unit_notte.py:3040, tests/test_unit_notte.py:3070, tests/test_unit_notte.py:3096 — attesa più lunga del timer di sicurezza, scatto dopo l'ultimo compito, nome del compito messo dal giro, os._exit(1) davvero chiamato. Ho controllato anche che il secondo armo dentro `_giro_scaduto` non rompa i test vecchi che sostituiscono `_TettoGiro`: tests/test_unit_notte.py:2928 ri-arma il timer al secondo giro, quindi il test resta valido. Esito: ok.
-
-**Verifiche mie**
-- 244 passed con il venv dello scratchpad. Nell'albero non ci sono modifiche fuori dall'indice, quindi i test girano sul codice staged.
-- 4 mutanti miei, tutti presi dai test: join(60); timer di sicurezza a MARGINE_DURO_S; timer di sicurezza che non ferma; os._exit(0).
-- Sonda reale in un processo separato, con l'invio appeso dentro un `recv` (rilascia il GIL come `getaddrinfo` sul DNS), codice staged contro la base:
-  - compito appeso: rc 1 in 4 s; sulla base il processo era ancora appeso dopo 100 s (V-2 chiusa).
-  - compito che finisce dopo lo scatto del timer: rc 1 in 3 s; sulla base ritorno normale rc 0 dopo 64 s, senza avviso. È R-867R7-1 riprodotta sulla base e chiusa qui.
-- Script delle sonde: /tmp/claude-0/-home-user-Gas/6b6665e9-5065-5edc-9b16-911004c2f355/scratchpad/sonda889/sonda.py e /tmp/claude-0/-home-user-Gas/6b6665e9-5065-5edc-9b16-911004c2f355/scratchpad/sonda889/finestra.py
-- Nessun taglio della cronologia, nessun output di tool simulato. Le eccezioni sono intercettate.
-
-**Riserve**
-- **R-889R7-1 BASSA** — Quando il timer di sicurezza ferma il processo, non lascia traccia: in gas_debug.log l'ultima riga è «tetto di tempo duro … (compito in corso: X)», e «inviato» o «non inviato» non compaiono. Se aggiungete la traccia, NON usate logging: il lock del gestore del log può tenerlo il thread appeso, e il timer di sicurezza resterebbe bloccato. Usate `os.write(2, b"...")` dentro un try, poi `_termina_giro()`. In alternativa dichiaratelo come limite.
-- **R-889R7-2 COSMETICA** — Docstring a modules/notte/notte.py:59: con lo scatto dopo l'ultimo compito «il riepilogo normale si perde» vale per Telegram. ultimo_giro.md invece dipende da una corsa tra i due thread: con un invio di 1 s non viene scritto, con 4 s sì (sonda finestra.py). Proposta: «si perde il riepilogo su Telegram; ultimo_giro.md si scrive solo se il giro ci arriva prima dell'arresto».
-- **R-889R7-3 COSMETICA, preesistente** — I due timer non scattano mentre codice C tiene il GIL (il lock che lascia girare un solo thread Python alla volta). Prova: una regex catastrofica ha fatto scattare un Timer da 0,5 s solo a 5,7 s (Python 3.13). Nel giro non conosco percorsi del genere: le regex del filtro dei contatti sono letterali escapati (gas.py:265) e grep gira in un sottoprocesso. Però la docstring dice «anche se un compito è appeso dentro una chiamata» senza questo limite. Proposta: «vale per le attese che rilasciano il GIL (rete, sottoprocessi)».
-
-**Promemoria di processo (non è un finding)**: la voce «R7 fetta 4 bis» in reports/stato_progetto.md:407 va aggiornata prima del fine-task:
-- R-867R7-1 e la cosmetica del nome sono chiuse;
-- V-1, V-2, V-3 e V-4 del bot #408 sono chiuse;
-- V-3 del 2° giro è dichiarata, non corretta;
-- vanno aggiunte R-889R7-1, -2 e -3.
-
-**Rischi esclusi**
-- Lo scatto vero di bwrap `--die-with-parent` non l'ho provato: bwrap qui non è installato. L'ho verificato solo leggendo il codice e la documentazione di bwrap.
-- Il comportamento sul Mac sotto launchd e un DNS appeso vero non li ho riprodotti: l'appeso l'ho simulato con un `recv` che rilascia il GIL come `getaddrinfo`.
-- Non ho misurato quanto dura un invio Telegram nella rete del Mac.
-
-**Memoria**: riga contatore #889-R7 e 2 lezioni aggiunte a /tmp/claude-0/-home-user-Gas/6b6665e9-5065-5edc-9b16-911004c2f355/scratchpad/notte/.claude/agents/memoria_revisore.md. Committate solo nel worktree (commit 52bd897 sul ramo claude/r7-notte-riserve, lanciato con CLAUDE_PROJECT_DIR puntato al worktree). Le lezioni:
-- un timer di controllo dentro lo stesso processo non ferma codice C che tiene il GIL;
-- il timer di sicurezza non deve usare lock condivisi come quello del logging.
-
-Lo staging dei due file in review è intatto (sha256 del diff ancora 7028877f). Il marcatore della review (`segna_review_ok`) va creato da te.
-
-### Review #891-R7 (secondo giro, diff committato in 1f75c65)
-
-## VERDETTO: APPROVATO CON RISERVE
-
-Review #891-R7, secondo giro dopo la #889-R7. Ho revisionato il diff staged del worktree `/tmp/claude-0/-home-user-Gas/6b6665e9-5065-5edc-9b16-911004c2f355/scratchpad/notte`, ramo claude/r7-notte-riserve: 2 file, +211/−13, sha256 del diff c7e0f1b6, invariato dopo il mio commit. Prima ho letto CLAUDE.md §5, la voce «R7 fetta 4 bis» di reports/stato_progetto.md e la memoria del worktree. Nel diff non c'è slicing della history né output di tool simulato, e i guardrail (10 iterazioni, 8k, `_get_window`) non sono toccati.
-
-**Elementi esaminati**
-- modules/notte/notte.py:1033 — `_arresto_di_sicurezza`: scrive una riga con `os.write(2, …)` dentro try, poi chiama `termina()`. Rischio esaminato: lock condivisi e stderr non scrivibile. Ho provato quattro casi reali, ognuno in un processo separato. (a) Avviso appeso in recv: rc 1 in 3 s e riga presente sullo stderr. (b) Avviso appeso con il lock del gestore del log preso dal thread appeso: rc 1 in 3 s e riga presente, quindi «niente logging» è provato. (c) Stderr chiuso con `2>&-`: rc 1 in 3 s. (d) Timer già partito e fine normale del giro: rc 1 in 3 s. — ok, R-889R7-1 chiusa.
-- modules/notte/notte.py:1064 — `termina = _termina_giro` viene catturata all'armo e la lambda la chiama alla riga 1066. Rischio esaminato: un timer che scatta dopo che il test ha tolto il monkeypatch chiamerebbe il vero `os._exit`. In produzione la variabile globale non cambia mai, quindi è solo igiene dei test. — ok, ma vedi R-891R7-2.
-- modules/notte/notte.py:1081 — `sicurezza.cancel()` nel finally, dentro try. Rischio esaminato: eccezione nella cancellazione (§9). — ok.
-- modules/notte/notte.py:1277 — `tetto_duro.join(ATTESA_AVVISO_DURO_S + 30)`: l'attesa supera quella del timer di sicurezza, così il processo lo chiude sempre un timer. La sonda (d) lo conferma. — ok.
-- modules/notte/notte.py:53 e modules/notte/notte.py:64 — docstring del modulo. Il tetto duro vale per le chiamate che rilasciano il GIL; codice C che lo tiene ritarda i timer. Dopo l'ultimo compito si perde il riepilogo su Telegram e ultimo_giro.md si scrive solo se il giro ci arriva prima dell'arresto. Rischio esaminato: affermazioni non vere. Corrispondono alle sonde della #889. — ok, R-889R7-2 e R-889R7-3 chiuse.
-- modules/notte/notte.py:1028 — affermazione nuova: «il browser muore col processo». L'ho verificata nel contesto: modules/web/browser.py:350 (`bwrap --die-with-parent`) e modules/web/browser.py:198 (il browser è acceso solo su Linux; sul Mac è spento). — ok.
-- tests/test_unit_notte.py:2971 — test col timer vero e capfd. Uccide i mutanti «os.write tolto», «sicurezza che non ferma» e «riga scritta sul fd 1». Non è instabile: nel codice la scrittura precede `termina`, quindi quando `fermato` è acceso la riga c'è già. — ok.
-- tests/test_unit_notte.py:3012 — `t.fn()` con il commento «ferma con la funzione presa all'armo». Rischio esaminato: il test prova davvero la closure? No: il mutante con lookup globale (`_arresto_di_sicurezza(_termina_giro)`) passa 244 su 244. — riserva R-891R7-2.
-
-**Verifiche**
-- tests/test_unit_notte.py: 244 passed.
-- 6 mutanti su una copia separata (`/tmp/claude-0/-home-user-Gas/6b6665e9-5065-5edc-9b16-911004c2f355/scratchpad/mut891`): 3 uccisi, 3 sopravvissuti (try tolto attorno a os.write, termina prima di os.write, closure → lookup globale). Il worktree non è stato modificato (cmp ok).
-- Caratteri invisibili (Cf) nei 2 file: 0.
-
-**Riserve**
-- R-891R7-1 BASSA — Due proprietà dell'arresto di sicurezza non hanno un test.
-  - Se togli il try attorno a os.write, la suite passa ancora. Ma una scrittura che solleva (EBADF, ENOSPC con disco pieno) ucciderebbe il thread del timer senza arresto: il processo resterebbe appeso, cioè proprio il caso V-2.
-  - Anche l'ordine «riga, poi uscita» non è testato. In produzione, uscire prima di scrivere significa nessuna traccia.
-  - Oggi il codice è giusto (sonda c), manca il test di regressione. Correzione: un test diretto su `_arresto_di_sicurezza` con `notte.os.write` finto. Prima versione: os.write solleva OSError e si verifica che termina venga chiamata. Seconda versione: os.write registra «write», termina registra «fermo», e si verifica l'ordine ["write", "fermo"].
-- R-891R7-2 COSMETICA — tests/test_unit_notte.py:3012 dice di provare «la funzione presa all'armo» ma non cambia `_termina_giro` prima di `t.fn()`, quindi closure e lookup globale passano uguali. Basta ri-patchare `_termina_giro` dopo l'armo e verificare che venga chiamata la prima funzione, oppure togliere la frase.
-- R-891R7-3 COSMETICA — La docstring a modules/notte/notte.py:1035 dice «stderr (launchd.log)». Per il giro lanciato da Telegram la riga va in .gas_notte/telegram_giro.log (modules/telegram/bot.py:744, stderr=STDOUT sul file).
-
-**Rischi esclusi (non verificati)**
-- Comportamento sul Mac con launchd vero: non riproducibile qui. Lo stderr va su file (scripts/notte/com.gas.notte.plist:27), quindi os.write non si blocca. Non ho provato un terminale fermato con XOFF.
-- Il caso di fd 2 chiuso all'avvio e poi riusato da un file aperto dopo: la riga finirebbe in quel file. È solo teorico, perché launchd e il bot danno sempre uno stderr valido.
-- Suite kernel: tests/test_unit_kernel.py non importa modules.notte. L'ho lanciata con pytest, che non è il modo usato dalla CI (`python tests/test_unit_kernel.py`): T93a fallisce per i gestori di log di pytest, cosa che non c'entra col diff. Non l'ho rilanciata in modo canonico.
-
-**Memoria**
-Riga #891-R7 e 2 lezioni aggiunte in coda alla memoria del worktree, `/tmp/claude-0/-home-user-Gas/6b6665e9-5065-5edc-9b16-911004c2f355/scratchpad/notte/.claude/agents/memoria_revisore.md`. Committata da sola nel worktree: 944e8f4, «chore(revisore): memoria review #891 — APPROVATO CON RISERVE». Lo staging del diff è intatto.
-
-In /home/user/Gas non ho toccato niente. Il file modificato che si vede lì (modules/sottofondo/__init__.py) non è mio.
-
-Sonde: `/tmp/claude-0/-home-user-Gas/6b6665e9-5065-5edc-9b16-911004c2f355/scratchpad/sonda891/lock.py`, `/tmp/claude-0/-home-user-Gas/6b6665e9-5065-5edc-9b16-911004c2f355/scratchpad/sonda889/sonda.py` e lo script dei mutanti `/tmp/claude-0/-home-user-Gas/6b6665e9-5065-5edc-9b16-911004c2f355/scratchpad/mut891_run.py`.
-
-### Review #893-R7 (commit 501f327)
-
-## VERDETTO: APPROVATO
-
-Review #893-R7, fatta solo nel worktree /tmp/claude-0/-home-user-Gas/6b6665e9-5065-5edc-9b16-911004c2f355/scratchpad/notte (ramo claude/r7-notte-riserve). Ho esaminato il diff STAGED: 2 file, +25/−3, sha256 di `git diff --cached` 6dca4975. /home/user/Gas non l'ho toccata.
-
-Prima della review ho letto CLAUDE.md §5, la parte R7 di reports/stato_progetto.md e la memoria del revisore del worktree.
-
-**Elementi del diff esaminati**
-- `modules/notte/notte.py:1034`: è la docstring di `_arresto_di_sicurezza` (R-891R7-3). Il rischio era che indicasse un posto sbagliato per la riga di traccia. L'ho controllata con due file di contesto:
-  - `scripts/notte/com.gas.notte.plist:27`: per il giro lanciato dal timer, StandardErrorPath è .gas_notte/launchd.log.
-  - `modules/telegram/bot.py:742`: per il giro lanciato dal bot, Popen ha stderr=STDOUT dentro .gas_notte/telegram_giro.log.
-  - Esito: ok. Anche «l'uscita avviene anche se la scrittura fallisce» corrisponde al codice: os.write sta nel try e `termina()` viene dopo.
-- `tests/test_unit_notte.py:3121`: test diretto con `notte.os.write` finto (R-891R7-1). Il rischio era che non distinguesse l'ordine traccia→uscita né la scrittura rotta. Il primo caso controlla `[("write", 2), "fermo"]`, il secondo un OSError(28) seguito da `["fermo"]`. Esito: ok. Uccide i mutanti «termina prima» (con e senza try), «try tolto», «termina dentro il try», «fd 1» e «niente termina». Nota senza peso: `notte.os` è il modulo os, quindi la patch vale per tutto il processo, ma solo per la durata di un test sincrono, che monkeypatch poi annulla. Va bene.
-- `tests/test_unit_notte.py:3014`: dopo l'armo e prima di `t.fn()`, `_termina_giro` viene ri-patchata con «altra» (R-891R7-2). Il rischio era che il test non distinguesse la closure dal lookup globale. Esito: ok. Il mutante `lambda: _arresto_di_sicurezza(_termina_giro)` ora fa fallire proprio `test_r7f4b_timer_di_sicurezza_armato_prima_e_tolto_dopo_l_avviso`. Alla riga successiva la ri-patch con «fermo» rimette a posto la funzione per il caso §9, così l'asserzione `["avviso", "fermo"]` resta valida.
-- `modules/notte/notte.py:1065` (contesto, non toccato): `termina = _termina_giro` viene preso all'armo, quindi la closure che il test ora prova esiste davvero. Esito: ok.
-
-**Verifiche eseguite**
-1. tests/test_unit_notte.py con il venv dello scratchpad: 245 passed.
-2. 8 mutanti miei su `_arresto_di_sicurezza` e sulla lambda di armo, con lo script /tmp/claude-0/-home-user-Gas/6b6665e9-5065-5edc-9b16-911004c2f355/scratchpad/mut893/run.py. Il file originale è stato ripristinato e verificato con cmp. Risultato: 7 uccisi. Sopravvive solo `except OSError` al posto di `except Exception`, che in pratica è equivalente: encode di una costante non solleva e os.write solleva solo OSError.
-3. Nel diff: 0 caratteri invisibili, `git diff --cached --check` pulito.
-4. Il §5 non è toccato: niente history, niente simulazione dei tool. La modifica al motore è solo una docstring, senza cambi di comportamento.
-
-**Finding**: nessuno. R-891R7-1, R-891R7-2 e R-891R7-3 sono chiuse.
-
-**Rischio escluso**: la suite completa (tests/) non ho potuto farla girare. Tenta connessioni di rete verso Hugging Face, che il proxy rifiuta (403), e l'ho fermata. Il diff tocca solo una docstring del motore e un file di test, quindi il rischio è minimo, ma resta non verificato. Non ho rifatto nemmeno la sonda in processo separato del #891 (stderr reale e lock del log): il comportamento del codice non è cambiato.
-
-**Memoria**: ho aggiunto la riga contatore `#893-R7 — 2026-11-30 — APPROVATO — …` (nessuna lezione nuova) in /tmp/claude-0/-home-user-Gas/6b6665e9-5065-5edc-9b16-911004c2f355/scratchpad/notte/.claude/agents/memoria_revisore.md. L'ho committata con scripts/commit_memoria_revisore.sh: commit d7377a4a, che contiene solo quel file. HEAD del worktree passa quindi da 1f75c65 a d7377a4a, mentre lo staging del diff sotto review (2 file, +25/−3) resta intatto.
-
-
-### Review #895-R7 (note di bot e verifica esterna sulla #427, primo giro, diff poi corretto)
-
-## VERDETTO: APPROVATO CON RISERVE
-
-Review #895-R7. L'ho fatta solo nel worktree `/tmp/claude-0/-home-user-Gas/6b6665e9-5065-5edc-9b16-911004c2f355/scratchpad/notte`, sul ramo claude/r7-notte-riserve: diff staged di 2 file, +45/−7, sha256 2ff40600…. Prima ho letto CLAUDE.md (identico a quello del principale; sezione 5), reports/stato_progetto.md (solo le parti che servivano) e .claude/agents/memoria_revisore.md, la copia di quella cartella.
-
-Le tre note sono chiuse. Restano una riserva BASSA (un test manca) e due COSMETICHE. Nel diff non c'è slicing della history, non c'è simulazione di tool e non ci sono caratteri invisibili. Il tetto di 10 iterazioni, il tetto di output e `_get_window` non vengono toccati.
-
-**Elementi esaminati**
-- `modules/notte/notte.py:1281`: dopo `tetto_duro.join(ATTESA_AVVISO_DURO_S + 30)`, se il timer del tetto è ancora vivo, si chiama `_arresto_di_sicurezza(_termina_giro)`. Rischi esaminati:
-  - un ritorno normale col giro scaduto;
-  - un oggetto senza `is_alive`;
-  - un'eccezione dentro il `finally`.
-  Il ramo scatta solo con `gia_scaduto` vero. Il `try/except` lo racchiude e `os._exit` libera il lock flock. In produzione `threading.Timer` ha sempre `is_alive`. Se il thread è finito, il processo è già stato fermato da `_termina_giro`. Esito: ok, bot V-1 chiusa.
-- `modules/notte/notte.py:1033`: `_arresto_di_sicurezza(termina, scrivi=os.write)`. Rischio esaminato: il default viene preso alla definizione, quindi patchare os.write non lo cambia più. Il test con timer veri e capfd (`tests/test_unit_notte.py:2971`) vede ancora la riga sul fd 2 e passa. Non ci sono altri chiamanti fuori dal modulo (grep). Esito: ok, bot V-2 chiusa.
-- `tests/test_unit_notte.py:3138`: il test blocca `ATTESA_AVVISO_DURO_S == 60` e la frase «ATTESA_AVVISO_DURO_S (60 s» della docstring (`modules/notte/notte.py:56`). Esito: ok, verifica esterna V-1 chiusa. Ho ucciso sia il mutante con la costante a 600 sia quello con la docstring a «90 s».
-- `tests/test_unit_notte.py:3145`: test parametrico vivo/non vivo. Esito: riserva (R-895R7-1).
-
-**Prove**
-- tests/test_unit_notte.py: 248 passed, con il venv dello scratchpad. Il python di sistema non ha openai.
-- Mutanti, su una copia dell'indice in `/tmp/claude-0/-home-user-Gas/6b6665e9-5065-5edc-9b16-911004c2f355/scratchpad/mut895`: 6 uccisi su 8. Uccisi: arresto sempre, arresto mai, `is_alive` non chiamata, `scrivi` ignorato, costante a 600, docstring a «90 s». Ne sopravvivono due:
-  - M1: `is_alive` controllato PRIMA del join;
-  - M4: `_termina_giro()` diretto, senza la riga sullo stderr.
+- `reports/voce_simulazione_2026-11-23/modello_italiano/script/interruzione.py:277` — `_scatti` conta i blocchi di fila sopra soglia e riparte da zero dopo uno scatto. Rischio esaminato: che non sia la regola vera. Ho confrontato con `clients/voice/ascolto.py:897` (contesto): la logica è la stessa, e il ciclo vero rifatto su 2 flussi dà gli stessi scatti — ok.
+- `reports/voce_simulazione_2026-11-23/modello_italiano/script/interruzione.py:237` — un assert controlla che `modello_della_parola` dia il file in `.gas_voce/modelli`. Rischio esaminato: un ripiego silenzioso su hey_jarvis, che falserebbe tutto. L'assert lo esclude, e i permessi 0700/0600 passano il controllo del file fidato — ok.
+- `reports/voce_simulazione_2026-11-23/modello_italiano/script/interruzione.py:205` — la copertura della chiamata (blocchi da 20 ms sopra −40 dB, misurati sulla voce di Gas prima di aggiungere il rumore). Rischio esaminato: una classificazione pausa/sopra falsata. Sulle 53 «pause», 24 hanno copertura 0. La soglia sta sotto il rumore della stanza (25 contro 40), ma con RT60 0,4 s sposta la coda di circa 0,03 s: effetto trascurabile — ok.
+- `reports/voce_simulazione_2026-11-23/modello_italiano/script/interruzione.py:271` — la finestra della presa va da 0,1 s prima dell'INIZIO a 1,2 s dopo la fine, come `interr_f4.py`. Le finestre di due chiamate non si sovrappongono (al massimo 7,7 s su segmenti da 8 s) — ok nel codice, riserva nel testo (F3).
+- `reports/voce_simulazione_2026-11-23/modello_italiano/interruzione.md:14` — «pause di 0,3–0,8 s, come le risposte a pezzi»: affermato senza misura — riserva (F1).
+- `reports/voce_simulazione_2026-11-23/modello_italiano/interruzione.md:61` — «un 1 blocco diventerebbe sicuro» — riserva (F2).
+- `reports/voce_simulazione_2026-11-23/modello_italiano/LEGGIMI.md:46` e `reports/stato_progetto.md:395` — le righe riassuntive coincidono col rapporto e coi json — ok.
 
 **Finding**
-- **R-895R7-1 BASSA**: il test a `tests/test_unit_notte.py:3145` non fissa l'ordine join → is_alive, e con il join finto che non aspetta il mutante M1 passa. In produzione M1 fermerebbe il processo mentre il timer sta ancora mandando l'avviso «INTERROTTO»: si perderebbe l'avviso, cioè proprio quello che R-866R7-2 e R-867R7-1 proteggono. Correzione provata nella copia: `passi = []`, `t.join = lambda s=None: passi.append("join")`, `t.is_alive = lambda: passi.append("vivo") or vivo` e `assert passi == ["join", "vivo"]`. Con questo test M1 muore (2 failed).
-- **R-895R7-2 COSMETICA**: nel doppio guasto la riga sullo stderr è `ARRESTO_AVVISO_APPESO` (`modules/notte/notte.py:138`), cioè «processo fermato dal timer di sicurezza». In questo caso però ferma la fine del giro, e il timer di sicurezza non era armato. Nessun test guarda la riga su questo ramo (M4 sopravvive). Basta un capfd sul caso vivo=True, eventualmente con un testo distinto.
-- **R-895R7-3 COSMETICA**: la docstring del modulo (`modules/notte/notte.py:50`-70) non descrive il nuovo ramo. Non dichiara neanche il limite che resta: compito ancora appeso, timer di sicurezza non armato e avviso appeso insieme lasciano il processo appeso, perché il giro non arriva mai al `finally`. Serve un fallimento nella creazione del thread, quindi è un caso raro. Inoltre `monkeypatch` non è più usato in `tests/test_unit_notte.py:3121`.
+1. **R-907VI-1 BASSA** — modello delle pause non dichiarato tra i limiti.
+   - Il 16% di prese e il 51% nelle pause dipendono da come sono simulate le pause: 0,3–0,8 s, microfono letto di continuo, conto dei blocchi mai azzerato tra una frase e l'altra.
+   - Nel client vero è diverso:
+     - `_ascolta_mentre_suona` riparte con `sopra = 0` a ogni pezzo (`clients/voice/ascolto.py:874`);
+     - fra un pezzo e l'altro il microfono non viene letto, quindi il buffer di sounddevice può andare in overflow (`clients/voice/ascolto.py:1364`).
+   - Le conclusioni puntano proprio sulle pause. Va scritto nei limiti, e nella prova sul Mac va inclusa la chiamata detta esattamente tra due frasi.
+2. **R-907VI-2 BASSA** — il campione delle «2 ore» non è dichiarato.
+   - Le «2 ore di risposte normali» sono 79 frasi diverse (35 + 31 + 13) ripetute con 3 voci. Lo «0 all'ora» vale per quelle frasi: non è un tasso.
+   - La prova più forte è il margine (massimo 0,015), già scritto alla riga 40: va detto nei limiti.
+   - Nella proposta 3, «diventerebbe sicuro» va oltre i dati: sono state provate solo 28 frasi quasi-omofone. Meglio «più sicuro con le frasi provate».
+3. **COSMETICA** — `interruzione.md:22` e la docstring di `interruzione.py:266` dicono «0,1 s prima … della fine». La finestra parte invece da 0,1 s prima dell'inizio della chiamata.
+4. **COSMETICA** — `interruzione.md:3`: «hey_jarvis … si interrompe quasi mai (1 su 360)» manca del «non» ed è ambiguo. L'1 su 360 sono le prese, non le auto-interruzioni.
+5. **COSMETICA** — `interruzione.md:67` dice che paola è nei positivi dell'addestramento, ma tace che anche espeak it+m1, l'altra voce di Gas, lo è (`testi.py:106`). L'effetto è minimo: espeak dà 6/ora.
+6. **COSMETICA** — igiene dello script:
+   - un `mkdtemp` mai tolto per ogni rilevatore: ho trovato 1034 cartelle `/tmp/tmp*/.gas_voce` lasciate dalle esecuzioni;
+   - `sys.path.insert` ripetuto a ogni chiamata;
+   - file aperti con `open()` senza chiuderli;
+   - un import inutile con un commento sbagliato («piper la usa», `interruzione.py:402`).
 
-**Rischio escluso**
-- Non ho rifatto la sonda in un processo separato, con thread reali e invio appeso, sul ramo del doppio guasto: per ottenerlo bisogna far fallire l'armo del timer di sicurezza dentro un processo vero. Mi sono fermato a unit test e mutanti. Le sonde reali delle review #889/#891 riguardavano gli altri rami.
-- Non ho verificato il comportamento su launchd o sul Mac: non è riproducibile qui.
-- Non ho eseguito la suite del kernel: il diff non tocca gas.py.
+Conclusioni e proposta, nel complesso: lasciare 0,8 su 3 e provare 2 o 1 blocco sul Mac è sostenuto dai numeri. I rischi sono dichiarati, e la scelta resta all'operatore. Il limite «sopra la voce l'interruzione non funziona» regge comunque: ogni errore di classificazione sposta il valore verso l'alto, non verso il basso.
 
-**Memoria**
-- Nella memoria del worktree ho aggiunto la riga `#895-R7 — 2026-11-30 — APPROVATO CON RISERVE — …`, più una lezione: un controllo «dopo l'attesa» va testato sull'ordine, perché un join finto che non aspetta nasconde l'inversione.
-- L'ho committata con `scripts/commit_memoria_revisore.sh` (commit 0e6d447d), dentro il worktree, passando `CLAUDE_PROJECT_DIR` sul worktree. HEAD ora è 0e6d447d invece di 7ca63ee6; il diff staged è intatto (stesso sha256 2ff40600…), quindi il marcatore si può generare sul diff revisionato.
-- Non ho toccato /home/user/Gas: lì ho solo letto l'hook del gate. Un mio comando di sola lettura è stato bloccato dall'hook del gate perché il testo conteneva la parola «commit»; l'ho rilanciato separato, senza effetti.
+**Rischi esclusi (non verificati)**
+- Non ho rigenerato audio e tracce da zero (piper, espeak, scaricamento delle voci): ho ricontrollato griglia, frasi e ciclo vero sugli artefatti già generati dello scratchpad, non la generazione.
+- La frequenza delle pause e il livello dell'eco sul Mac non sono verificabili qui.
 
-### Review #896-R7 (secondo giro, diff committato in 85feb38)
+Memoria del revisore aggiornata (riga #907-VI più 1 lezione) e committata da sola con `scripts/commit_memoria_revisore.sh` (commit 8e64a1ce). Il diff staged è rimasto intatto (6 file). Non ho toccato modules/sviluppo/, modules/telegram/, scripts/bot_esito.py né modules/voice/server.py.
+
+File:
+- /home/user/Gas/reports/voce_simulazione_2026-11-23/modello_italiano/interruzione.md
+- /home/user/Gas/reports/voce_simulazione_2026-11-23/modello_italiano/script/interruzione.py
+- /home/user/Gas/.claude/agents/memoria_revisore.md
+- /tmp/claude-0/-home-user-Gas/30dfce8c-228c-5392-bc5b-3966586914c4/scratchpad/rev907/griglia.json (la griglia rifatta)
 
 ## VERDETTO: APPROVATO
 
-Review #896-R7, quinto giro sulle riserve della R7 fetta 4 bis. Ramo claude/r7-notte-riserve, PR #427, nel worktree /tmp/claude-0/-home-user-Gas/6b6665e9-5065-5edc-9b16-911004c2f355/scratchpad/notte. Ho guardato il diff staged sopra 0e6d447d: 2 file, +57/−9, sha256 del diff d03bbeb8, uguale prima e dopo il commit di memoria. Prima della review ho letto CLAUDE.md §5, le parti R7 di reports/stato_progetto.md e la memoria del worktree.
+Review #908-VI. È il secondo giro sul diff staged del ramo `claude/voce-interruzione-italiano`. Il diff tocca solo reports/: 6 file, +4719/−2. Le due riserve basse della #907-VI sono chiuse. Resta una sola nota cosmetica, che non blocca.
 
-**Elementi del diff esaminati**
-- `modules/notte/notte.py:1287` — dopo `tetto_duro.join(ATTESA_AVVISO_DURO_S + 30)` controlla `is_alive`. Se il timer del tetto è ancora vivo, `modules/notte/notte.py:1292` chiama `_arresto_di_sicurezza(_termina_giro, motivo=ARRESTO_FINE_GIRO)`.
-  - Rischio esaminato: ordine dei passi, ritorno normale con il giro scaduto, crash nel finally.
-  - La chiamata sta dentro try/except (§9) e `_termina_giro` viene cercata al momento della chiamata, quindi i test possono sostituirla.
-  - Con il timer di sicurezza armato, quello scatta a 60 s, prima che finisca l'attesa di 90 s. Se lo ritarda il GIL tenuto da codice C (limite già dichiarato), il ramo nuovo ferma comunque con rc 1.
-  - Esito: ok.
-- `modules/notte/notte.py:143` e `modules/notte/notte.py:1038` — nuovo testo `ARRESTO_FINE_GIRO` e parametro `motivo`. Il default resta `ARRESTO_AVVISO_APPESO`, quindi il timer di sicurezza a `modules/notte/notte.py:1075` scrive la stessa riga di prima. La firma è compatibile all'indietro: gli unici chiamanti sono le due righe del modulo. Esito: ok. **R-895R7-2 chiusa.**
-- `tests/test_unit_notte.py:3167` — `passi == ["join", "vivo"]`: `join` e `is_alive` finti registrano l'ordine. Il controllo con capfd su `ARRESTO_FINE_GIRO` vale solo nel caso vivo=True. Esito: ok. **R-895R7-1 chiusa.**
-- `modules/notte/notte.py:57` — la docstring del modulo descrive il ramo nuovo e dichiara il limite dei tre guasti insieme. `tests/test_unit_notte.py:3121` non usa più `monkeypatch`. Esito: ok. **R-895R7-3 chiusa.**
-  - Nota cosmetica: la riga 60 della docstring è lunga 114 caratteri, le altre restano sotto 85.
+**Letture obbligatorie fatte**: CLAUDE.md (sez. 5, 8, 9, 10); reports/stato_progetto.md (voce «Voce, modello italiano», riga 395); .claude/agents/memoria_revisore.md (le lezioni recenti, compresa quella del 2026-11-30 sulle «N ore» e sul modello di pausa).
 
-**Verifiche fatte**
-- **Test:** tests/test_unit_notte.py dà 248 passed.
-- **Mutanti** (su una copia dei file): 10 su 10 uccisi.
-  - `is_alive` controllato prima del `join` (era sopravvissuto nella #895).
-  - `_termina_giro` chiamata direttamente (era sopravvissuto nella #895).
-  - `motivo` omesso.
-  - `motivo` ignorato nella riga scritta.
-  - Default di `motivo` scambiato.
-  - Scrittura sul fd 1 invece del fd 2.
-  - Arresto mai o sempre.
-  - `is_alive` non chiamata.
-  - `join(1)`.
-- **Prova in un processo separato.** Condizioni: secondo armo che solleva (timer di sicurezza non armato), avviso appeso in `recv`, compito che finisce dopo lo scatto del tetto.
-  - Con il fix il processo esce con rc 1 in circa 7 s e sullo stderr compare «notte: giro scaduto e avviso del tetto duro ancora appeso: processo fermato a fine giro».
-  - Sul codice di HEAD 0e6d447d il giro torna normale con rc 0 («RITORNO NORMALE 0»): il problema segnalato dal bot (bot #427 V-1) si riproduce, e con il fix è chiuso.
-- **Tre guasti insieme** (anche il compito appeso): il processo resta appeso sia su HEAD sia col fix (fermato dal timeout, rc 124), come dice la docstring.
-- **Altri controlli:** nel diff 0 caratteri invisibili. Nessun taglio diretto della history e nessuna simulazione di output dei tool: il kernel finto è un doppio di test.
+### Elementi del diff esaminati
+1. `reports/voce_simulazione_2026-11-23/modello_italiano/interruzione.md:68`
+   - **Cosa fa**: il modello delle pause entra nei limiti (R-907VI-1).
+   - **Rischio esaminato**: che la descrizione del client vero sia sbagliata.
+   - **Esito: ok.** L'ho confrontata col codice in `clients/voice/ascolto.py:874`: `sopra = 0` riparte a ogni chiamata di `_ascolta_mentre_suona`, cioè a ogni frase. Fra un pezzo e l'altro il ciclo resta fermo su `next(pezzi)` e il microfono non viene letto: è una lettura bloccante di sounddevice e i dati aspettano nel buffer. Il testo a `interruzione.md:73` lo descrive correttamente. Va bene anche il verso «stima alta»: le due differenze col client vero possono solo far perdere blocchi del conto.
+2. `reports/voce_simulazione_2026-11-23/modello_italiano/interruzione.md:74`
+   - **Cosa fa**: le «2 ore» diventano un campione di 79 frasi (R-907VI-2).
+   - **Rischio esaminato**: che il conto delle frasi sia sbagliato.
+   - **Esito: ok.** Ho caricato lo script staged. RISPOSTE ha 35 frasi, FRASI_IT 31, FRASI_TV 13: 79 in tutto, tutte diverse, nessuna con «jarvis». Il massimo sui flussi `gas_*` è 0,0146 (paola −6 dB), arrotondato a 0,015.
+3. `reports/voce_simulazione_2026-11-23/modello_italiano/interruzione.md:61`
+   - **Cosa fa**: la proposta 3 ora dice «più sicuro con le frasi provate (28 quasi-omofoni)».
+   - **Esito: ok.** QUASI_DI_GAS ha 28 voci, tutte diverse. In `ris/interruzione_frasi.json` 7 frasi hanno almeno un blocco sopra 0,8 e 21 danno zero: torna con la tabella e con «tutte le altre danno 0». Confermato anche «hey chavez» con hey_jarvis: 8 su 18 per 3 blocchi.
+4. `reports/voce_simulazione_2026-11-23/modello_italiano/interruzione.md:22`
+   - **Cosa fa**: definisce la finestra della presa.
+   - **Esito: ok.** Coincide col codice di `reports/voce_simulazione_2026-11-23/modello_italiano/script/interruzione.py:298` (`inizio - 0.1`, `fine + 1.2`) e col suo docstring.
+5. `reports/voce_simulazione_2026-11-23/modello_italiano/interruzione.md:67`
+   - **Cosa fa**: dice che paola ed espeak it+m1 stanno nei positivi dell'addestramento.
+   - **Esito: ok.** Lo confermano `ESPEAK_IT_TRAIN` in `script/testi.py` e il LEGGIMI («piper paola» nei positivi). Anche le cifre 42–54/h per paola, 48 per riccardo (entrambi i volumi) e 6 per espeak coincidono con `auto_ora_per_flusso` a 0,8 su 3.
+6. `reports/voce_simulazione_2026-11-23/modello_italiano/script/interruzione.py:241`
+   - **Cosa fa**: crea una sola radice temporanea, tolta da `atexit.register(shutil.rmtree, radice, True)`.
+   - **Rischio esaminato**: cartelle rimaste in /tmp, o una firma di rmtree sbagliata su Python 3.13.
+   - **Esito: ok.** Dopo la mia esecuzione di `vero` restano 0 cartelle `/tmp/gas_interruzione_*`, e 0 `/tmp/tmp*/.gas_voce`. Nessun import inutile. `sys.path` viene toccato una volta (riga 44, più `_ascolto` con controllo di presenza). I json si leggono e si scrivono con `with` (righe 170-177).
+7. **Riproducibilità, rifatta da me** con lo script staged (worktree uguale all'indice):
+   - `griglia` sugli artefatti del chiamante dà un file identico byte per byte a `ris/interruzione.json`.
+   - Il cmp dei due file di verifica del chiamante coi json staged dà uguale per entrambi. Gli artefatti sono stati scritti dopo l'ultima modifica dello script (00:25:25 e 00:28:33, contro 00:25:16).
+   - `vero` su 2 flussi mai provati prima, con `clients/voice/ascolto.py` uguale a 4c6b658: quasi_piper_riccardo_-6dB 8 = 8 e quasi_espeak_m1_0dB 1 = 1, con `uguali: True`.
+   - Righe della tabella e distanze dell'operatore (17/14/2 e 10/7/7 su 60) coincidono col log della griglia.
 
-**Note cosmetiche (non sono riserve, non serve tracciarle)**
-- R-896R7-1 COSMETICA: `modules/notte/notte.py:60` è lunga 114 caratteri e rompe l'a capo della docstring.
-- R-896R7-2 COSMETICA: la docstring del test a `tests/test_unit_notte.py:3145` dice «timer di sicurezza non armato». In realtà il finto `_TettoGiro.arma` accetta anche il secondo armo, e il guasto è simulato solo da `is_alive`. Il caso reale lo copre la mia prova in processo separato, non il test.
+### Finding
+- **R-908VI-1 COSMETICA**: le cautele aggiunte stanno solo in interruzione.md. I riassunti che l'operatore legge per primi non le hanno:
+  - `reports/voce_simulazione_2026-11-23/modello_italiano/LEGGIMI.md:46` dice «Gas non si interrompe mai da solo nelle risposte normali» e dà il «51%» senza «stima alta»;
+  - `reports/stato_progetto.md:395` dà «pause 51%» senza cautela.
+  - **Correzione suggerita**: «nelle risposte normali provate (79 frasi)» e «51%, stima alta».
+- Nota non bloccante: `_radice_col_modello` tiene in memoria la radice senza guardare `repo`. Con un solo repo per esecuzione non ha effetti.
 
-**Rischi esclusi (non verificati)**
-- Comportamento reale sul Mac (launchd, riga nel log di launchd o in `.gas_notte/telegram_giro.log`): qui non si può riprodurre.
-- Rete Telegram vera: nella prova l'avviso era sostituito da un `recv` appeso.
-- Runner del kernel (`tests/test_unit_kernel.py`) non completato in modo valido. Lanciato sotto pytest dà 1209 PASS e 1 FAIL (T93a), che però è un effetto dei gestori di log di pytest. Lanciato come in CI si blocca a T30, mentre scarica il modello di embedding, e l'ho fermato. Il diff tocca solo modules/notte/notte.py e il suo test, quindi la CI resta il controllo di riferimento.
+### Rischi esclusi (non verificati)
+- Non ho rigenerato flussi e tracce (piper/espeak, ore di calcolo) e non ho rifatto `frasi` (1008 caricamenti del modello). Per `frasi` mi baso sul cmp dell'artefatto del chiamante, prodotto dopo l'ultima modifica dello script.
+- Non sono verificabili qui le pause reali fra le frasi di ElevenLabs né il traboccare del buffer di sounddevice sul Mac: restano affidati alla prova sul Mac, come dichiarato nei limiti.
 
-**Memoria**
-- Riga contatore #896-R7 aggiunta in /tmp/claude-0/-home-user-Gas/6b6665e9-5065-5edc-9b16-911004c2f355/scratchpad/notte/.claude/agents/memoria_revisore.md.
-- Committata da sola nel worktree (04a541b5) con `scripts/commit_memoria_revisore.sh`, con CLAUDE_PROJECT_DIR puntato al worktree. L'index resta quello di prima: il diff staged è ancora d03bbeb8.
-- Nessuna lezione nuova: quella sui limiti dichiarati da provare c'è già.
-- /home/user/Gas non l'ho toccato.
-
-Le prove sono in /tmp/claude-0/-home-user-Gas/6b6665e9-5065-5edc-9b16-911004c2f355/scratchpad/sonda896/ (doppio.py, out_*.txt, err_*.txt); lo script dei mutanti è /tmp/claude-0/-home-user-Gas/6b6665e9-5065-5edc-9b16-911004c2f355/scratchpad/mut896_run.py.
-
-### Review #903-MERGE-R7 (merge di origin/main e9c32c50, dopo il merge della #431)
+### Contatore
+Riga `#908-VI — 2026-11-30 — APPROVATO — …` aggiunta in coda a /home/user/Gas/.claude/agents/memoria_revisore.md e committata con `scripts/commit_memoria_revisore.sh` (commit d721bc6d, solo quel file). L'indice del diff sotto review è intatto: 6 file, +4719/−2. Nessuna lezione nuova.
 
 ## VERDETTO: APPROVATO CON RISERVE
 
-Review #903-MERGE-R7 (sotto-chat R7 di M1). Oggetto: il merge in corso, non ancora committato, di origin/main e9c32c50 nel ramo `claude/r7-notte-riserve` (PR #427). HEAD 21124be8, merge-base 4c6b6589. Il diff in stage rispetto a HEAD ha 45 file, +5964/−270; lo sha256 del diff staged era 8968cab8… prima della mia riga di memoria. Contro main restano 7 file. Prima della review ho letto CLAUDE.md (§5, §8, §9), la regola 3 di `reports/lavoro_parallelo.md`, lo stato (righe 4 e 400–416) e la mia memoria, in particolare le lezioni #899, #901 e #902 sulla regola 3.
+Review #912-VI (sotto-chat Voce italiano). Oggetto: il merge in corso, non ancora committato, di origin/main 69a4bd79 (con #415–#418, #422–#424, #426–#428, #431–#434) nel ramo `claude/voce-interruzione-italiano` (PR #425). HEAD a119a981, merge-base 4c6b6589. In stage rispetto a HEAD: 47 file, +6257/−283. Lo sha256 del diff staged, preso prima della mia riga di memoria, comincia con f0ba976c.
 
-**Integrità meccanica**
-- `git ls-files -u` è vuoto e `--check` è pulito. Non ci sono marcatori di conflitto, né caratteri Cf/Cc o CR nelle 527 righe aggiunte rispetto a main. Il working tree coincide con l'indice (a parte la mia riga di memoria).
-- I 43 file toccati solo da main sono identici, blob per blob, a MERGE_HEAD.
-- `modules/notte/notte.py` e `tests/test_unit_notte.py` sono identici a HEAD. **Non c'è stata nessuna unione automatica**: main non li tocca tra 4c6b6589 ed e9c32c50, quindi `git merge-file` non serve.
-- handoff, ultimo_report e diff_sessione sono la versione di HEAD; la bacheca è quella di main.
-- Memoria: l'indice è uguale a main più le 10 righe del ramo (#889-R7 … #896-R7) messe subito prima di #899-MERGE-R7. Confronto esatto: nessuna riga persa né estranea.
+Letture obbligatorie fatte: CLAUDE.md (sez. 1, 5, 8, 10), stato_progetto (righe 4, 401, 413, 414), memoria del revisore (lezioni #899, #901, #902, #903 sulla regola 3), regola 3 di `reports/lavoro_parallelo.md`.
 
-**Citazioni**
-- `modules/notte/notte.py:1096` — `esegui_notte`, che main chiama da gas.py:7490. Rischio esaminato: firma o nome cambiati dal ramo, che romperebbero il chiamante portato da main. Esito: **ok**, il ramo aggiunge soltanto (`_arresto_di_sicurezza`, `ATTESA_AVVISO_DURO_S`, `ARRESTO_*`) e non toglie nulla. Anche `riflessione_auto_attiva` (`modules/notte/notte.py:279`, chiamata da main in `modules/telegram/bot.py:890` e gas.py:7465), `AVVIO` e `NOTTE_DIR` sono presenti.
-- `modules/notte/notte.py:701` — importa `TELEGRAM_MAX_CHARS`, `invia_notifica` e `lunghezza_telegram` da `modules/telegram/bot.py`, che main ha cambiato (+71 righe: comandi solo dal mittente, conferme dell'annullo). Rischio: un nome sparito o spostato. Esito: **ok**, i tre nomi sono a `modules/telegram/bot.py:46`, `modules/telegram/bot.py:219` e `modules/telegram/bot.py:413`. Anche `STATI_CHIUSI`, `approval_timeout_notte_secs` e `default_db_path` sono in `modules/memory/store.py` (main ha cambiato store.py solo aggiungendo righe).
-- `modules/notte/notte.py:1042` — la docstring dice che la riga sullo stderr va in `.gas_notte/telegram_giro.log` per il giro lanciato da Telegram. Rischio: main ha cambiato il lancio. Esito: **ok**, `modules/telegram/bot.py:744` ha ancora `stderr=subprocess.STDOUT`, alla stessa riga della base.
-- `tests/test_unit_notte.py:21` — il test importa `modules.telegram.bot` e `gas`, tutti e due cambiati da main. Rischio: interazione rotta tra il codice nuovo di main e la suite del ramo. Esito: **ok**, la suite gira sull'albero unito: **248 passed** in 4,7 s col venv dello scratchpad.
-- `reports/stato_progetto.md:413` (contesto, R7 fetta 5) — è main con, in più, la #431 mergiata e gli ultimi verdetti del bot. Controllati via API: la #431 è chiusa e mergiata il 2026-12-02 alle 02:06Z con merge commit e9c32c50, testa e523d0c1.
-  - Ultima review del bot su e523d0c1: APPROVATO CON RISERVE, V-1 BASSA (il margine del 10% non è legato al costo del piano) e V-2 COSMETICA (nessun test di `_forte_senza_conto`). Corrisponde al testo.
-  - Review su 5b750f67 (verifica annullata): V-1 MEDIA (handoff-check rosso), chiusa su e523d0c1 dove handoff-check è pass; V-2 BASSA, uguale alla V-1 successiva. Corrisponde.
-  - L'unico commento di verifica esterna sulla #431 è su 91b6b3fa e il suo contenuto è già nella riga (R-902MR7-1).
-  - Il §7 dell'handoff di main (R-898R7-2, R-897R7-3, R-898R7-1, R-894R7-2, R-888R7-4/5, bot 91b6b3fa V-1, ve #431 V-2, `segna_passo`) è tutto nella riga.
-  - Esito: **riserva R-903MR7-1**.
-- `reports/stato_progetto.md:414` (contesto, R7 fetta 4 bis) — è la riga del ramo più lo stato del merge e i verdetti sulla testa 21124be8. Controllati via API:
-  - bot su 21124be8: V-1 BASSA (unit-suite non finita; poi conclusa success alle 14:43:05Z) e V-2 COSMETICA (descrizione della PR);
-  - il corpo attuale della PR dice «238 → 248 passed» e cita #895-R7/#896-R7 e bot #427 V-1/V-2, quindi la correzione segnalata dalla tua nota è vera;
-  - la verifica esterna su 21124be8 ha V-1 BASSA (tre guasti), V-2 COSMETICA (R-896R7-1/2) e V-3 COSMETICA (CI non finita).
-  - Esito: **ok**, con la riserva R-903MR7-2.
-- `reports/stato_progetto.md:4` — la voce del ramo, datata 2-12, sta in testa a quelle di main, la più nuova per prima. Le righe 400–401 («Mani alla voce», «Voce italiano») sono uguali a main; la frase del ramo su ve #414 V-4 è già in main. Esito: **ok**.
+**Controlli meccanici**
+- `git ls-files -u` è vuoto. `--check` è pulito. Nessun marcatore di conflitto. Nessun carattere Cf o CR nelle righe aggiunte. Indice e working tree coincidono (prima della mia riga di memoria).
+- `git diff --cached origin/main` tocca **solo i 10 file della #425**: i 5 file sotto `modello_italiano/`, stato, memoria e i 3 report. L'albero del codice è identico a quello di main.
 
-**Riserve**
-- **R-903MR7-1 BASSA-doc** — In `reports/stato_progetto.md:413` il bot #426 V-1 compare ancora come chiuso in due punti: nella lista «Chiuse nella PR #431 …: bot #426 V-1 BASSA (niente piano con meno del 10%…)» e in «su ed6a6255 V-1 BASSA (…: chiusa nella #431 col margine del 10%)». La frase aggiunta ora dice invece «è una mitigazione, non una chiusura del bot #426 V-1». La riga si contraddice da sola; è lo stesso schema della lezione #901 (stesso id, significato diverso). Correzione: in tutti e due i punti scrivere «mitigata nella #431 (resta aperta come bot #431 V-1 su e523d0c1)».
-- **R-903MR7-2 COSMETICA** — Due cose:
-  - in `reports/stato_progetto.md:414` «riallineata a main il 2-12» non ha il numero della review del merge (la riga 413 lo mette: «review #899-MERGE-R7 e #901-MERGE-R7»); aggiungere «review #903-MERGE-R7»;
-  - il corpo della PR #427 dice ancora «Lavoro della notte: **non mergiare**, decide l'operatore», mentre lo stato ora dice che l'operatore ha detto «mergia». Allinearli nel fine-task.
-- Nota, non riserva: nella memoria il blocco R7 non è in stretto ordine di numero (#888…#898, poi #889…#896). È la stessa scelta accettata in #902-MERGE-R7 (gruppi per fetta, tutti del 30-11).
+**Elementi del diff esaminati**
+1. `clients/voice/ascolto.py:866`: è `_ascolta_mentre_suona`, che lo script della misura usa per il ciclo vero (`reports/voce_simulazione_2026-11-23/modello_italiano/script/interruzione.py:413`). Rischio esaminato: le modifiche di main (+113/−15, #422: `nome_pulito`, `soglia_della_parola`, `_regolazioni`) potevano rompere lo script o cambiare la regola misurata. Nel diff staged rispetto alla base non c'è nessuna riga su `Ascolto`, `_ascolta_mentre_suona` o `_blocchi_letti`. Restano uguali anche le firme di `clients/voice/ascolto.py:432` (`Ascolto.__init__`) e `clients/voice/ascolto.py:1476` (`modello_della_parola`), e quella di `rilevatore_openwakeword`. Esito: **ok**.
+2. `.github/workflows/ci.yml:383`: è il job handoff-check, che confronta i file del §2 con il diff dal merge-base, cioè dal commit di main (contesto: `scripts/check_handoff.py:50`). Rischio esaminato: dopo il merge il §2 dell'handoff tenuto da questo ramo non torna più. Il §2 elenca esattamente i 10 file di `git diff --cached origin/main`, e il controllo guarda solo i nomi, non i conteggi. Nessun file del perimetro compare nel diff rispetto a main, quindi il gate B non chiede verdetti. Esito: **ok**.
+3. `reports/stato_progetto.md:401`: unione a mano. Rischio esaminato: perdere righe di uno dei due lati. Ho preso la riga di main e ci ho applicato per sostituzione di stringa la sola modifica del ramo (base:395 → HEAD:395, «R-854-3 BASSA (interruzione non misurata), R-857-1» → «… misurata il 29-30/11 …; R-857-1»). Il risultato è uguale byte per byte all'indice. Per il resto l'indice coincide con main: stesso numero di righe, unica differenza la riga 401. Esito: **ok**.
+4. `.claude/agents/memoria_revisore.md`: main (1934 righe) è prefisso esatto dell'indice, poi seguono solo le 3 righe del ramo (#907-VI, la lezione, #908-VI). La base è prefisso esatto di HEAD. Nessuna riga persa né estranea. Esito: **ok**.
+5. `reports/handoff.md:9`, ultimo_report e diff_sessione: sono uguali a HEAD (confrontati a blob). Regola 3 su quelli scartati, cioè quelli di main della #427: il loro §0 era il merge della #427, fatto (69a4bd79). Ho controllato le loro riserve una per una: R-896R7-1/2, R-903MR7-1/2 (corrette su main, `reports/stato_progetto.md:413` ora dice «mitigata»), il tetto troncato a 30 giorni, i tre guasti, il GIL, bot #408 V-3, e523d0c1 V-1/V-2, ve #414 V-4. Sono tutte già nello stato. Esito: **ok**.
+6. `reports/voce_simulazione_2026-11-23/modello_italiano/interruzione.md:7` contro `reports/ultimo_report.md:14` e `reports/handoff.md:162`: vedi R-912VI-1. Esito: **riserva**.
 
-**Guardrail**: il merge non tocca `_get_window`, il tetto di 10 iterazioni, il tetto di 8k sull'output né la regola «solo il forte». Nel codice del ramo non c'è slicing della storia né simulazione di output dei tool.
+**Test**: `tests/test_unit_voce_ascolto.py` dà 418 passed con il venv della scratchpad, come dichiarato. Il working tree resta pulito dopo i test.
 
-**Rischi esclusi (cosa NON ho verificato)**
-- Che l'operatore abbia detto «mergia» per la #427 (via M1, 30-11), scritto in `reports/stato_progetto.md:414`. Non è in nessun file del repo (né di main né del ramo) e in nessun commento della PR; l'handoff di main lo dice solo per la #431. È un'affermazione riferita da M1, che non posso provare da qui.
-- Le altre suite e la suite del kernel sull'albero unito: le stai girando tu. Io ho rilanciato solo `tests/test_unit_notte.py`; la ve #427 aveva già notato che il diff del ramo non tocca gas.py.
-- Il comportamento reale sul Mac (launchd, stderr su file, Telegram vero): non riproducibile qui.
+**Finding**
+- **R-912VI-1 BASSA-doc**: i verdetti arrivati sull'head a119a981 della #425 stessa, dopo il suo handoff, non stanno in nessun file del repo. Ho controllato via API.
+  - Bot (APPROVATO CON RISERVE), V-1 COSMETICA: è ancora vera. `interruzione.md:7` dice «5 flussi» ed elenca 5 confronti, mentre `ultimo_report.md:14` e `handoff.md:162` dicono «6 flussi».
+  - Verifica esterna #425 (commento del 30-11):
+    - V-1 BASSA: i check non erano ancora finiti. Poi unit-suite e verifica-bot sono andati success, quindi è chiusa.
+    - V-2 BASSA: i 5 controlli dell'autore non si possono rifare, perché l'audio non è in git.
+    - V-3 BASSA: il 16% viene da una sola voce espeak. È già dichiarato come stima.
+    - V-4 COSMETICA: «mai interrotto» su un campione di 79 frasi.
+    - V-5 COSMETICA: §1 dice «#422 verde». Superata, la #422 è mergiata.
+  - Correzione: una frase nella riga 401 dello stato (verdetti sull'head a119a981, V-1 bot ancora aperta) e «5 flussi dell'autore più 4 del revisore» in ultimo_report e handoff. Si può fare nello stesso commit del merge o in quello successivo dei report.
+- **R-912VI-2 COSMETICA**: i 3 report tenuti dal ramo non parlano del merge. Il §0 di `reports/handoff.md:9` dice ancora «niente merge: decide l'operatore», ma l'operatore ha detto «mergia»: lo registra `reports/stato_progetto.md:401`. In §1, §3 e §4 non ci sono né il merge né la review #912-VI. Precedente: la #427 aggiornò i report dopo il proprio merge (ec5f19eb).
+- **R-912VI-3 COSMETICA** (lato main, preso intero col merge):
+  - `reports/stato_progetto.md:414` non scrive «#427 MERGIATA il 2-12, 69a4bd79».
+  - Il bot sull'head finale ec5f19eb della #427 ha dato V-1 BASSA (unit-suite in corso) e non sta in nessun file. È chiusa nei fatti: unit-suite success alle 02:45:27, merge alle 02:45:55.
+  - `reports/bacheca.md:25` è una riga di questa stessa sotto-chat e dice ancora «PR #422 non mergiata». Per la regola 5 della bacheca va spostata in «Chiuse».
 
-**Memoria**: aggiunte nel working tree di `/tmp/claude-0/-home-user-Gas/6b6665e9-5065-5edc-9b16-911004c2f355/scratchpad/notte/.claude/agents/memoria_revisore.md`, non committate (merge in corso), due righe da mettere in stage tu prima del marcatore:
-1. la riga contatore `#903-MERGE-R7 — 2026-12-02 — APPROVATO CON RISERVE — …`;
-2. una lezione: quando un verdetto nuovo declassa una «chiusura» a «mitigazione», bisogna correggere tutte le menzioni «chiusa» di quella riserva nello stato, non solo aggiungere il verdetto in coda.
+**Rischi esclusi (non verificati)**
+- Non ho rieseguito lo script della misura: servono piper, openWakeWord e l'audio, che non è in git. Ho verificato solo che sia compatibile con l'API di `ascolto.py` di main, leggendo il codice.
+- Non ho lanciato la suite del kernel né le altre suite: l'albero del codice è identico a main. Però al momento della review la unit-suite su main 69a4bd79 era ancora in corso (handoff-check success): il suo esito non è verificato.
+- Il «mergia» dell'operatore per la #425 l'ho visto solo come riferito da M1 nello stato (riga 401) e dal chiamante, non in un messaggio dell'operatore.
 
-Nota dell'agente principale: R-903MR7-1 e la prima parte di R-903MR7-2 corrette in `reports/stato_progetto.md` nello stesso commit del merge, prima del segno; la descrizione della PR #427 allineata dopo il push (riferimento al «mergia»: messaggio di M1 del 30-11, non provabile dal repo, scritto così).
+**Memoria**: ho aggiunto in coda a `/home/user/Gas/.claude/agents/memoria_revisore.md` la riga contatore `#912-VI — 2026-12-02 — APPROVATO CON RISERVE — …` (numero scelto così: `#909-VI`…`#911-VI` esistono già sul ramo `claude/voce-sha256-modello`) e una lezione: la #902 vale per ogni riallineamento, quindi anche i verdetti di bot e verifica esterna già arrivati sull'head della PR che si riallinea vanno portati nello stato. Come chiesto, non ho lanciato `commit_memoria_revisore.sh` (merge in corso). Le 2 righe sono nel working tree e vanno messe in stage prima del commit del merge, perché adesso l'indice è diverso dal working tree solo per quelle. Non ho toccato `modules/sviluppo/`, `modules/telegram/`, `scripts/bot_esito.py` né `modules/voice/server.py`.
 
 ## §5 DELTA TEST DEL MOTORE
 
-- `tests/test_unit_notte.py`: `238 passed` alla base 4c6b658 → `244 passed` (1f75c65) → `245 passed` (501f327) → `248 passed` (85feb38). Comando: `python -m pytest -q tests/test_unit_notte.py`.
-- Il kernel non è toccato (`gas.py`, `brains/` invariati): `tests/test_unit_kernel.py` non importa `modules.notte`.
-- Sul merge 00b65ea0: notte + crm + dotenv + esecutore + gate + manutenzione + sottofondo + voce_ascolto + voice_server + voice_stt + telegram `2566 passed` (le suite che citano il giro di notte); kernel `1225 PASS, 0 FAIL`.
+Nessuna modifica a gas.py/tests/ (ramo solo `reports/`; dopo il merge di main il codice è identico a main). Dopo il merge: `python -m pytest tests/test_unit_voce_ascolto.py -q` → `418 passed in 38.17s`. Controlli dello script della misura: la griglia e la prova frase per frase, rifatte con lo script finale, sono identiche byte per byte ai json committati; `vero` (ciclo vero) coincide con la griglia su 6 flussi.
 
 ## §6 STATO CI
 
-`gh run list` non è disponibile qui (solo `gh api`): check-run lette con `gh api repos/Gasss23/Gas/commits/<sha>/check-runs`.
-
-- 52bd8978, 944e8f4f: nessuna run su questi SHA (pushati insieme a 1f75c657).
-- 1f75c657: unit-suite success; handoff-check failure (atteso: l'handoff della sessione precedente non dichiarava questi file).
-- d7377a4a: nessuna run su questo SHA (pushato insieme a 501f3278).
-- 501f3278: handoff-check failure (stesso motivo); esito/verifica/smista skipped (etichetta non ancora messa).
-- 7ca63ee6 (primo commit di fine-task): unit-suite, handoff-check, verifica-bot success.
-- 0e6d447d, 04a541b5: nessuna run su questi SHA (pushati insieme a 85feb382).
-- 85feb382: unit-suite e handoff-check success; verifica-bot cancelled (testa cambiata durante la verifica).
-- 21124be8 (secondo fine-task): unit-suite, handoff-check e verifica-bot success.
-- 00b65ea0 (merge di main): handoff-check e smista success; unit-suite e verifica in_progress alla scrittura.
-- Commit di fine-task con questo handoff: run non ancora disponibile alla scrittura dell'handoff.
+- 8e64a1ce, d721bc6d: nessuna run su questi SHA (pushati insieme a 4658cf0a).
+- a119a981 (head prima del riallineamento): unit-suite success, handoff-check success, verifica-bot success (bot APPROVATO CON RISERVE, V-1 COSMETICA chiusa ora).
+- 3519fc04 (merge di main) e il commit di fine-task: run non ancora disponibile alla scrittura dell'handoff (pushati insieme). Letto con `gh api repos/Gasss23/Gas/commits/<sha>/check-runs` (qui `gh run list` non è disponibile).
 
 ## §7 RISERVE APERTE
 
-- COSMETICA (preesistente, dalla #867-R7): il timer del tetto duro è troncato a 30 giorni, diverso dal valore configurato oltre i 30 giorni.
-- R-896R7-1 COSMETICA: una riga di 114 caratteri nella docstring del modulo.
-- R-896R7-2 COSMETICA: la docstring del test del doppio guasto dice «timer di sicurezza non armato», ma il guasto è simulato con `is_alive` (il caso reale lo prova la sonda della #896-R7).
-- Dichiarato: tre guasti insieme (compito appeso, timer di sicurezza non armato, avviso appeso) lasciano il processo appeso.
-- Dichiarata nella docstring (bot #408 V-3, 2° giro): l'avviso «INTERROTTO» non riporta i compiti già finiti nella notte e ultimo_giro.md non si scrive.
-- Dichiarato (R-889R7-3): i timer non scattano mentre codice C tiene il GIL.
-- Verdetti sulla testa 21124be8 (30-11): bot V-1 BASSA (unit-suite non finita: poi success) e V-2 COSMETICA (descrizione della PR: corretta) chiuse; verifica esterna V-1 BASSA = i tre guasti insieme (dichiarato, sopra), V-2 COSMETICA = R-896R7-1/2, V-3 COSMETICA (CI non finita: poi success) chiusa.
-- Chiuse in questa sessione: bot #408 V-1/V-2/V-3/V-4, R-867R7-1, cosmetica del nome dopo il ciclo, R-889R7-1/2/3, R-891R7-1/2/3, bot #427 V-1/V-2 (su 7ca63ee6 e su 21124be8), verifica esterna #427 V-1 (su 7ca63ee6) e V-3 (su 21124be8), R-895R7-1/2/3, R-903MR7-1/2.
-- Riportati in `reports/stato_progetto.md` dalla #431 (regola 3): bot su e523d0c1 V-1 BASSA (margine del 10% sul tetto del forte non legato al costo del piano: mitigazione, aperta) e V-2 COSMETICA (test di `_forte_senza_conto` mancante, aperta).
-- Riportata in `reports/stato_progetto.md` dall'handoff della #414 (regola 3): verifica esterna #414 V-4 COSMETICA.
+- R-912VI-1 BASSA — chiusa: verdetti di bot e verifica esterna sull'head a119a981 riportati in `reports/stato_progetto.md` (riga «Voce, modello italiano»); il rapporto elenca 6 controlli col ciclo vero.
+- R-912VI-2 COSMETICA — chiusa: report e handoff aggiornati al merge.
+- R-912VI-3 COSMETICA — chiusa: #427 mergiata nello stato (con la V-1 del bot sull'head finale), notizia della #422 spostata in «Chiuse» nella bacheca.
+- Aperte dalla verifica esterna sull'head a119a981 (dichiarate): V-2 BASSA controlli dell'autore non rifacibili dal clone; V-3 BASSA una sola voce espeak per l'operatore.
+- R-908VI-1 COSMETICA — applicata nel commit dei report (LEGGIMI e stato con «stima alta» e «79 frasi»).
+- Nota non bloccante #908-VI — `_radice_col_modello` non guarda `repo` (un solo repo per esecuzione).
+- Limiti dichiarati della misura: voci non ElevenLabs, casse e stanza simulate, pause modellate, prova dura fatta solo di quasi-omofoni. La prova vera è sul Mac.
+- Chiuse: R-907VI-1, R-907VI-2 e le cosmetiche 3-6 della #907-VI; R-854-3 misurata (scelta delle soglie all'operatore).
