@@ -24,6 +24,11 @@ def env(monkeypatch, tmp_path):
     monkeypatch.setenv("GAS_RICHIESTE_TOKEN", TOKEN)
     monkeypatch.setenv("GAS_RICHIESTE_AUTORI", "Gasss23, esecutore-bot")
     monkeypatch.delenv("GAS_RICHIESTE_CONTROLLO_MIN", raising=False)
+    # firma del 2/12: una chiave di prova per ogni test (mai quella vera del Mac)
+    from modules.sviluppo import firma
+    chiave = tmp_path / "chiavi" / "comandi_ed25519"
+    monkeypatch.setenv("GAS_FIRMA_CHIAVE", str(chiave))
+    assert firma.genera_chiavi(chiave)[0]
     return tmp_path
 
 
@@ -69,8 +74,11 @@ def _commento(cid, corpo, autore="Gasss23", issue=7, quando="2026-11-26T15:10:00
             "issue_url": f"{API}/repos/{REPO}/issues/{issue}", "created_at": quando}
 
 
+SHA_ESITO = "f" * 40
+
+
 def _esito_pulito(pr=412, **k):
-    base = dict(pr=pr, ci="verde", bot="APPROVATO", verifica_esterna="APPROVATO")
+    base = dict(pr=pr, ci="verde", bot="APPROVATO", verifica_esterna="APPROVATO", sha=SHA_ESITO)
     base.update(k)
     return e.scrivi_esito("pronta", "Aggiunto il report.", **base)
 
@@ -882,7 +890,8 @@ def test_mergia_scrive_il_comando_sulla_issue_giusta(env):
     h = _con_domanda(env)
     out = c.rispondi_merge("mergia 412", env, http=h)
     assert "mergiare la PR #412" in out and "richiesta #7" in out
-    assert h.scritti == [(f"{API}/repos/{REPO}/issues/7/comments", e.scrivi_comando("MERGIA", 412))]
+    assert len(h.scritti) == 1 and h.scritti[0][0] == f"{API}/repos/{REPO}/issues/7/comments"
+    assert e.leggi_comando_firmato(h.scritti[0][1])[:2] == ("MERGIA", 412)
     # una volta sola: la stessa domanda non accetta un secondo comando
     assert "già risposto" in c.rispondi_merge("mergia 412", env, http=h) and len(h.scritti) == 1
 
@@ -890,7 +899,7 @@ def test_mergia_scrive_il_comando_sulla_issue_giusta(env):
 def test_no_scrive_il_no(env):
     h = _con_domanda(env)
     assert "NON mergiare" in c.rispondi_merge("no 412", env, http=h)
-    assert h.scritti[0][1] == e.scrivi_comando("NO", 412)
+    assert e.leggi_comando_firmato(h.scritti[0][1])[:2] == ("NO", 412)
 
 
 def test_mergia_di_una_pr_mai_chiesta_rifiutato_r873mv_1(env):
@@ -1127,8 +1136,7 @@ def test_risposta_persa_tiene_la_prenotazione_bot415_r889mv_1(env, codice):
     assert "Non so se la risposta è arrivata" in out and "controlla la issue" in out
     h.codice_commento = 201
     assert "già risposto" in c.rispondi_merge("no 412", env, http=h)
-    assert [x for x in h.scritti] == [(f"{API}/repos/{REPO}/issues/7/comments",
-                                       e.scrivi_comando("MERGIA", 412))]
+    assert len(h.scritti) == 1 and e.leggi_comando_firmato(h.scritti[0][1])[:2] == ("MERGIA", 412)
 
 
 # ---- decisione del 29/11: annullo a voce con conferma, titolo nella risposta al merge ----
@@ -1379,3 +1387,44 @@ def test_potatura_ordina_per_la_data_piu_recente(monkeypatch):
                "2": {"pr": None, "quando": "2026-11-10T00:00:00Z"},
                "3": {"pr": None, "quando": "2026-11-15T00:00:00Z"}}
     assert set(c._domande_potate(domande)) == {"1", "3"}
+
+
+# ---- firma dei COMANDO (decisione del 2/12) ----
+
+def test_comando_scritto_firmato_e_verificabile(env):
+    from modules.sviluppo import firma
+    import base64
+    from cryptography.hazmat.primitives import serialization
+    h = _con_domanda(env)
+    c.rispondi_merge("mergia 412", env, http=h)
+    azione, pr, campi = e.leggi_comando_firmato(h.scritti[0][1])
+    assert (azione, pr, campi["sha"]) == ("MERGIA", 412, SHA_ESITO)
+    pub = firma._privata().public_key().public_bytes(serialization.Encoding.Raw,
+                                                     serialization.PublicFormat.Raw)
+    (env / "pub").write_text(base64.b64encode(pub).decode() + "\n", encoding="ascii")
+    ok, perche = firma.verifica(campi, REPO, 7, "MERGIA", 412, SHA_ESITO,
+                                datetime(2000, 1, 1, tzinfo=timezone.utc),
+                                datetime.now(timezone.utc), firma.chiave_pubblica(env / "pub"), set())
+    assert ok, perche
+
+
+def test_senza_chiave_privata_niente_comando(env, monkeypatch):
+    h = _con_domanda(env)
+    monkeypatch.setenv("GAS_FIRMA_CHIAVE", str(env / "non-esiste"))
+    out = c.rispondi_merge("mergia 412", env, http=h)
+    assert "firma-chiavi" in out and h.scritti == []
+    assert "Non ti ho chiesto" not in c.rispondi_merge("mergia 412", env, http=h)  # niente prenotazione
+
+
+def test_esito_senza_sha_niente_comando(env):
+    h, inv = HttpCommenti(), Invia()
+    h.commenti = [_commento(1, e.scrivi_esito("pronta", "fatto", pr=412, ci="verde",
+                                              bot="APPROVATO", verifica_esterna="APPROVATO"))]
+    _due_controlli(env, h, inv, adesso=datetime.now(timezone.utc))
+    out = c.rispondi_merge("mergia 412", env, http=h)
+    assert "SHA" in out and h.scritti == []
+
+
+def test_chiave_pubblica_del_repo_oggi_assente_quindi_niente_merge():
+    from modules.sviluppo import firma
+    assert firma.CHIAVE_PUBBLICA.exists() and firma.chiave_pubblica() is None

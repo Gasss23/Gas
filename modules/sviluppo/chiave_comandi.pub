@@ -1,0 +1,3 @@
+# Chiave pubblica Ed25519 dei COMANDO di Gas (decisione dell'operatore del 2/12).
+# Una sola riga non commentata: la chiave in base64, stampata sul Mac da "python gas.py firma-chiavi".
+# Finche' manca, l'esecutore non mergia niente (fail-closed). Si cambia solo con una PR e il revisore.

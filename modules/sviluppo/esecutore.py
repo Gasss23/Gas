@@ -17,18 +17,17 @@ revisore, CI, bot, verifica esterna) lo fa la sessione; queste funzioni decidono
    almeno `ATTESA_MIN` = 30 minuti (il tempo per annullarla), creata dal login di Gas
    (`GAS_LOGIN`), senza PRESA né ESITO. La più vecchia per prima.
 3. SE mergiare: solo dopo un ESITO dell'esecutore che propone il merge (`esiti.propone_merge`),
-   solo se TUTTI i COMANDO dopo l'ultimo ESITO sono `MERGIA` per la PR dell'esito e vengono dal
-   login di Gas (V-1 bot #415, R-889MV-1, R-892MV-1); un `NO` o comandi discordanti = niente
-   merge. Poi i controlli di CLAUDE.md §10 sulla PR VIVA (`controlli_pr`): aperta, non mergiata,
+   solo se TUTTI i COMANDO VALIDI dopo l'ultimo ESITO sono `MERGIA` per la PR dell'esito
+   (R-889MV-1, R-892MV-1); un `NO` o comandi discordanti = niente merge. Un COMANDO è valido solo
+   se porta la firma Ed25519 del Mac (`firma.py`, decisione del 2/12). Poi i controlli di CLAUDE.md §10 sulla PR VIVA (`controlli_pr`): aperta, non mergiata,
    senza conflitti, CI richiesta verde, check `verifica-bot` success o neutral (con il MERGIA
-   dell'operatore), commit di testa uguale allo SHA scritto nell'ESITO (R-896MV-1). Con
-   GAS_LOGIN uguale a GAS_LOGIN_ESECUTORE non si mergia mai (R-896MV-2).
+   dell'operatore), commit di testa uguale allo SHA scritto nell'ESITO (R-896MV-1).
 
 Fail-closed e fail-safe §9: nel dubbio «niente», mai eccezioni dalle funzioni di decisione.
-Prerequisito (R-896MV-2): Gas sul Mac e l'esecutore scrivono con DUE login GitHub diversi,
-altrimenti un COMANDO scritto per errore dall'esecutore varrebbe come quello dell'operatore:
-con login uguali `decidi_merge` rifiuta sempre. Il prompt fisso vieta comunque all'esecutore
-di scrivere COMANDO.
+La firma dei COMANDO (2/12) sostituisce il vecchio prerequisito dei due login diversi
+(R-896MV-2): l'esecutore non ha la chiave privata, quindi non può scrivere un COMANDO valido
+nemmeno per errore. Con login diversi il filtro sull'autore resta come difesa in più. Il prompt
+fisso vieta comunque all'esecutore di scrivere COMANDO.
 """
 from __future__ import annotations
 
@@ -42,7 +41,7 @@ from datetime import datetime, timedelta, timezone
 from typing import Any, Callable, Dict, List, Optional, Tuple
 from zoneinfo import ZoneInfo
 
-from modules.sviluppo import esiti
+from modules.sviluppo import esiti, firma
 
 log = logging.getLogger(__name__)
 
@@ -208,19 +207,27 @@ def prese_bloccate(issues: Any, commenti_per_issue: Dict[int, Any], login_gas: s
 
 # ---------------------------------------------------------------- 3. se mergiare
 
-def decidi_merge(commenti: Any, login_gas: str,
-                 login_esecutore: str) -> Tuple[Optional[int], str, Optional[str]]:
+def decidi_merge(commenti: Any, login_gas: str, login_esecutore: str, repo: str = "",
+                 issue: int = 0, chiave: Any = None,
+                 adesso: Optional[datetime] = None) -> Tuple[Optional[int], str, Optional[str]]:
     """(pr, motivo, sha_esito) se i commenti della issue autorizzano il merge, altrimenti
     (None, motivo, None). Regola (piano §3, F5): l'ultimo ESITO dell'esecutore propone il
-    merge, e TUTTI i COMANDO dopo di lui, solo quelli del login di Gas, sono MERGIA per la PR
-    dell'esito (almeno uno). Un NO o comandi discordanti = niente merge. Mai eccezioni."""
+    merge e dice lo SHA della PR; TUTTI i COMANDO VALIDI dopo di lui sono MERGIA per la PR
+    dell'esito (almeno uno). Un NO valido o comandi discordanti = niente merge.
+
+    Decisione del 2/12: un COMANDO vale solo se è un COMANDO v2 con la firma Ed25519 del Mac
+    valida (modules/sviluppo/firma.py) per QUESTO repo, issue, comando, PR e SHA, scritto dopo
+    l'ESITO, entro FIRMA_GIORNI, con un nonce nuovo. I COMANDO senza firma valida (anche quelli
+    v1 di prima) si ignorano e il motivo resta in `motivo`. La firma sostituisce il requisito dei
+    due login diversi (R-896MV-2): con login uguali il codice ora mergia, perché senza la chiave
+    privata (che sta solo sul Mac) l'esecutore non può firmare un comando; con login diversi il
+    filtro sull'autore resta come difesa in più. Mai eccezioni."""
     try:
         if not _LOGIN_RE.fullmatch(login_gas or "") or not _LOGIN_RE.fullmatch(login_esecutore or ""):
             return None, "login non configurati", None
-        if login_gas.lower() == login_esecutore.lower():
-            # R-896MV-2: con lo stesso login un COMANDO scritto per errore dall'esecutore
-            # varrebbe come quello dell'operatore: niente merge (prerequisito del piano §7)
-            return None, "GAS_LOGIN e GAS_LOGIN_ESECUTORE uguali: niente merge", None
+        if chiave is None:
+            return None, "chiave pubblica dei comandi assente: niente merge", None
+        ora = adesso or datetime.now(timezone.utc)
         ordinati = _ordinati(commenti)
         ultimo = None
         for k, c in enumerate(ordinati):
@@ -234,19 +241,41 @@ def decidi_merge(commenti: Any, login_gas: str,
         pr = esito["pr"]
         if not esito.get("sha"):
             return None, "l'ultimo ESITO non dice lo SHA della PR: niente merge", None
-        comandi = []
+        dopo = _data(ordinati[ultimo]["created_at"])
+        filtra_autore = login_gas.lower() != login_esecutore.lower()
+        # R-911MV-1: i nonce dei COMANDO v2 scritti PRIMA dell'ultimo ESITO contano già come
+        # usati, così un comando vecchio ricopiato dopo un ESITO nuovo non vale una seconda volta
+        nonce_visti: set = set()
+        for c in ordinati[:ultimo]:
+            vecchio = esiti.leggi_comando_firmato(c.get("body"))
+            if vecchio is not None and isinstance(vecchio[2].get("nonce"), str):
+                nonce_visti.add(vecchio[2]["nonce"])
+        comandi, scartati = [], []
         for c in ordinati[ultimo + 1:]:
-            cmd = esiti.leggi_comando(c.get("body"))
-            if cmd is None:
+            corpo = c.get("body")
+            if esiti.leggi_comando(corpo) is not None:
+                scartati.append(f"commento {c['id']}: COMANDO senza firma (ignorato)")
                 continue
-            if _login(c) != login_gas.lower():
-                continue  # V-1 bot #415: un COMANDO vale solo dal login di Gas
-            comandi.append(cmd)
+            letto = esiti.leggi_comando_firmato(corpo)
+            if letto is None:
+                continue
+            azione, pr_cmd, campi = letto
+            if filtra_autore and _login(c) != login_gas.lower():
+                scartati.append(f"commento {c['id']}: COMANDO di un login diverso da quello di Gas")
+                continue
+            ok, perche = firma.verifica(campi, repo, issue, azione, pr_cmd, esito["sha"], dopo,
+                                        ora, chiave, nonce_visti)
+            if not ok:
+                scartati.append(f"commento {c['id']}: {perche} (ignorato)")
+                continue
+            comandi.append((azione, pr_cmd))
+        traccia = ("; " + "; ".join(scartati)) if scartati else ""
         if not comandi:
-            return None, "nessun COMANDO dell'operatore dopo l'ultimo ESITO", None
+            return None, "nessun COMANDO firmato dell'operatore dopo l'ultimo ESITO" + traccia, None
         if any(c != ("MERGIA", pr) for c in comandi):
-            return None, "comandi discordanti o un NO dopo l'ultimo ESITO: niente merge", None
-        return pr, "MERGIA dell'operatore per la PR dell'esito", esito["sha"]
+            return (None, "comandi discordanti o un NO dopo l'ultimo ESITO: niente merge" + traccia,
+                    None)
+        return pr, "MERGIA firmato dell'operatore per la PR dell'esito" + traccia, esito["sha"]
     except Exception as e:  # §9
         return None, f"errore interno ({type(e).__name__})", None
 
@@ -367,6 +396,7 @@ def comando_merge(gh: Gh = _gh_default) -> Dict[str, Any]:
     issues = _pagine(gh, f"repos/{repo}/issues?state=open&labels={ETICHETTA}")
     if issues is None:
         return {"da_mergiare": [], "motivo": "issue non lette"}
+    chiave = firma.chiave_pubblica()  # None = niente merge (fail-closed)
     pronte, scartate = [], []
     for i in issues:
         if not isinstance(i, dict) or ETICHETTA_ANNULLATA in _etichette(i) \
@@ -378,8 +408,10 @@ def comando_merge(gh: Gh = _gh_default) -> Dict[str, Any]:
         if commenti is None:
             scartate.append({"richiesta": n, "motivo": "commenti non letti"})
             continue
-        pr, motivo, sha = decidi_merge(commenti, login_gas, login_es)
+        pr, motivo, sha = decidi_merge(commenti, login_gas, login_es, repo, n, chiave)
         if pr is None:
+            if "ignorato" in motivo or "login diverso" in motivo:
+                scartate.append({"richiesta": n, "motivo": motivo})  # traccia dei rifiutati
             continue
         # i check si leggono sullo SHA dell'ESITO: se la testa è cambiata, controlli_pr ferma
         ok1, dati_pr = gh([f"repos/{REPO_GAS}/pulls/{pr}"])

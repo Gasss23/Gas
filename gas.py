@@ -7359,6 +7359,9 @@ def main():
         sys.exit(fida_contatto_cmd())
     if len(sys.argv) > 1 and sys.argv[1] == "lezioni":
         sys.exit(lezioni_cmd())
+    if len(sys.argv) > 1 and sys.argv[1] == "firma-chiavi":  # firma dei COMANDO (2/12), solo umana
+        from modules.sviluppo import firma as _firma
+        sys.exit(_firma.main(sys.argv[2:]))
     if len(sys.argv) > 1 and sys.argv[1] == "rifletti":
         sys.exit(rifletti_cmd())
     if len(sys.argv) > 1 and sys.argv[1] == "notte":

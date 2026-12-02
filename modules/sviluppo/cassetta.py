@@ -444,7 +444,9 @@ def controlla_esiti(root: Path, http: Optional[Http] = None, invia: Optional[Inv
             inviati += 1
             if not vecchio and pr_domanda is not None:
                 # bot #415 V-1: «chiesto» = quando Gas ha fatto la domanda (per la scadenza)
-                domande[str(numero)] = {"pr": pr_domanda, "quando": creato, "chiesto": _iso(ora)}
+                # firma del 2/12: lo SHA della PR scritto nell'ESITO, che il COMANDO firma
+                domande[str(numero)] = {"pr": pr_domanda, "quando": creato, "chiesto": _iso(ora),
+                                        "sha": esito.get("sha")}
                 # bot #415 V-4: la domanda va su disco SUBITO dopo l'invio riuscito, non solo alla
                 # fine del controllo (un'uscita anticipata non la perde)
                 stato["domande"] = domande
@@ -857,6 +859,21 @@ def rispondi_merge(testo: Any, root: Path, http: Optional[Http] = None,
                 or ETICHETTA_ANNULLATA in etichette or issue.get("state") != "open"):
             return (f"Operazione negata: la richiesta #{numero} è chiusa o annullata: "
                     "niente merge.")
+        # decisione del 2/12: il COMANDO porta la firma Ed25519 del Mac sullo SHA della PR
+        # dell'esito; senza SHA o senza chiave non si scrive niente (l'esecutore lo ignorerebbe)
+        voce_domanda = (_leggi_stato(Path(root)).get("domande") or {}).get(str(numero))
+        sha = voce_domanda.get("sha") if isinstance(voce_domanda, dict) else None
+        if not isinstance(sha, str) or not sha:
+            return (f"Operazione negata: l'esito della richiesta #{numero} non dice lo SHA della "
+                    "PR, quindi non posso firmare il comando: niente fatto.")
+        try:
+            from modules.sviluppo import firma
+            firmati = firma.firma(repo, numero, azione, pr, sha)
+            corpo = esiti.scrivi_comando_firmato(azione, pr, firmati)
+        except Exception as e:
+            log.warning("cassetta: comando non firmato (%s)", type(e).__name__)
+            return ("Operazione negata: non riesco a firmare il comando (chiave privata mancante "
+                    "o illeggibile sul Mac: si crea con «python gas.py firma-chiavi»). Niente fatto.")
         # R-888MV-2: il comando si PRENOTA in locale prima di scriverlo su GitHub (se non si
         # prenota non si scrive), così la stessa domanda non riceve mai due comandi
         dati = _comandi(root)
@@ -867,7 +884,7 @@ def rispondi_merge(testo: Any, root: Path, http: Optional[Http] = None,
         if not _scrivi_comandi(root, dati + [voce]):
             return "Operazione negata: elenco dei comandi non scrivibile: niente fatto."
         codice, _ = http("POST", f"{API}/repos/{repo}/issues/{numero}/comments", token,
-                         {"body": esiti.scrivi_comando(azione, pr)})
+                         {"body": corpo})
         if codice == 0 or codice >= 500:
             # bot #415 V-1 su 99b50bc9 (R-889MV-1, R-892MV-1): risposta persa (timeout, rete) o
             # errore del server (un 502/504 può arrivare a commento già creato): il commento

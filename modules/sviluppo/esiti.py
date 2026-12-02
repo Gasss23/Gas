@@ -33,6 +33,7 @@ from typing import Any, Dict, List, Optional, Tuple
 
 MARCA_ESITO = "<!-- gas-esito v1 -->"
 MARCA_COMANDO = "<!-- gas-comando v1 -->"
+MARCA_COMANDO_FIRMATO = "<!-- gas-comando v2 -->"  # firma Ed25519 (decisione del 2/12)
 ESITI = ("pronta", "ferma", "fallita", "mergiata")  # «mergiata»: F5, dopo il merge fatto
 CI = ("verde", "rossa", "in corso", "assente")
 BOT = ("APPROVATO", "APPROVATO CON RISERVE", "BOCCIATO", "assente")
@@ -316,6 +317,44 @@ def scrivi_comando(azione: str, pr: int) -> str:
             or not 0 < pr <= PR_MAX:
         raise ValueError("comando non valido")
     return f"{MARCA_COMANDO}\n{azione} #{pr}"
+
+
+_CAMPI_FIRMA = {"SHA": "sha", "QUANDO": "quando", "NONCE": "nonce", "FIRMA": "firma"}
+
+
+def scrivi_comando_firmato(azione: str, pr: int, firmati: Dict[str, str]) -> str:
+    """Il COMANDO v2: la riga del comando più i campi firmati (modules/sviluppo/firma.py).
+    ValueError se manca un campo: senza firma Gas non scrive nessun comando."""
+    base = scrivi_comando(azione, pr)  # stesse regole su azione e PR
+    if not isinstance(firmati, dict) or any(not isinstance(firmati.get(v), str) or
+                                            not firmati.get(v) or "\n" in firmati.get(v)
+                                            for v in _CAMPI_FIRMA.values()):
+        raise ValueError("campi della firma mancanti")
+    righe = [MARCA_COMANDO_FIRMATO, base.split("\n", 1)[1]]
+    righe += [f"{k}: {firmati[v]}" for k, v in _CAMPI_FIRMA.items()]
+    return "\n".join(righe)
+
+
+def leggi_comando_firmato(corpo: Any) -> Optional[Tuple[str, int, Dict[str, str]]]:
+    """(azione, pr, campi) di un COMANDO v2, oppure None se il formato non è ESATTO: la riga del
+    comando e poi SHA, QUANDO, NONCE, FIRMA una volta ciascuno, niente altro. La firma la
+    controlla l'esecutore (firma.verifica). Mai eccezioni."""
+    try:
+        righe = _righe(corpo, MARCA_COMANDO_FIRMATO)
+        if righe is None or len(righe) != 1 + len(_CAMPI_FIRMA):
+            return None
+        m = _COMANDO.match(righe[0])
+        if not m:
+            return None
+        campi: Dict[str, str] = {}
+        for riga in righe[1:]:
+            r = _RIGA.match(riga)
+            if not r or r.group(1) not in _CAMPI_FIRMA or _CAMPI_FIRMA[r.group(1)] in campi:
+                return None
+            campi[_CAMPI_FIRMA[r.group(1)]] = r.group(2).strip()
+        return m.group(1), int(m.group(2)), campi
+    except Exception:  # §9
+        return None
 
 
 def leggi_comando(corpo: Any) -> Optional[Tuple[str, int]]:

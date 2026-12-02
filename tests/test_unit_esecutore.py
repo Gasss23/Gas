@@ -115,7 +115,7 @@ def test_fuori_finestra_niente():
 
 def test_login_non_configurati_niente():
     assert x.scegli_richiesta([_issue(5)], {5: []}, "", ES, ADESSO)[0] is None
-    assert x.decidi_merge([], GAS, "")[0] is None
+    assert _decidi([], login_es="")[0] is None
 
 
 def test_presa_a_formato_fisso():
@@ -127,13 +127,43 @@ def test_presa_a_formato_fisso():
 
 # ---- 3. se mergiare ----
 
-def _cmd(azione, pr, autore=GAS, minuti_fa=5):
-    return _c(e.scrivi_comando(azione, pr), autore=autore, minuti_fa=minuti_fa)
+# firma del 2/12: una chiave di prova per tutto il file (mai quella vera del Mac)
+import tempfile  # noqa: E402
+from modules.sviluppo import firma as f  # noqa: E402
+
+REPO_R, ISSUE = "gasss23/gas-richieste", 5
+_DIR_CHIAVI = Path(tempfile.mkdtemp())
+CHIAVE_PRIVATA = _DIR_CHIAVI / "comandi_ed25519"
+assert f.genera_chiavi(CHIAVE_PRIVATA)[0]
+
+
+def _pubblica():
+    from cryptography.hazmat.primitives import serialization
+    pub = f._privata(CHIAVE_PRIVATA).public_key().public_bytes(
+        serialization.Encoding.Raw, serialization.PublicFormat.Raw)
+    import base64
+    percorso = _DIR_CHIAVI / "chiave.pub"
+    percorso.write_text("# chiave di prova\n" + base64.b64encode(pub).decode() + "\n", encoding="ascii")
+    return f.chiave_pubblica(percorso)
+
+
+CHIAVE = _pubblica()
+
+
+def _cmd(azione, pr, autore=GAS, minuti_fa=5, sha=SHA, repo=REPO_R, issue=ISSUE, chiave=None):
+    firmati = f.firma(repo, issue, azione, pr, sha, adesso=ADESSO - timedelta(minutes=minuti_fa),
+                      percorso=chiave or CHIAVE_PRIVATA)
+    return _c(e.scrivi_comando_firmato(azione, pr, firmati), autore=autore, minuti_fa=minuti_fa)
+
+
+def _decidi(commenti, login_gas=GAS, login_es=ES, chiave="pred", adesso=ADESSO):
+    return x.decidi_merge(commenti, login_gas, login_es, REPO_R, ISSUE,
+                          CHIAVE if chiave == "pred" else chiave, adesso)
 
 
 def test_merge_solo_con_tutti_mergia_della_stessa_pr():
     commenti = [_c(_esito_pronto(412), minuti_fa=20), _cmd("MERGIA", 412)]
-    pr, motivo, sha = x.decidi_merge(commenti, GAS, ES)
+    pr, motivo, sha = _decidi(commenti)
     assert pr == 412 and sha == SHA
 
 
@@ -147,41 +177,41 @@ def test_merge_solo_con_tutti_mergia_della_stessa_pr():
 def test_un_no_o_comandi_discordanti_niente_merge(comandi):
     commenti = [_c(_esito_pronto(412), minuti_fa=20)]
     commenti += [_cmd(a, p, minuti_fa=10 - k) for k, (a, p) in enumerate(comandi)]
-    assert x.decidi_merge(commenti, GAS, ES)[0] is None
+    assert _decidi(commenti)[0] is None
 
 
 def test_comando_di_un_altro_login_non_vale_bot415_v1():
     commenti = [_c(_esito_pronto(412), minuti_fa=20), _cmd("MERGIA", 412, autore="intruso")]
-    pr, motivo, _ = x.decidi_merge(commenti, GAS, ES)
+    pr, motivo, _ = _decidi(commenti)
     assert pr is None and "nessun COMANDO" in motivo
     # il comando di un intruso non conta proprio: vale il MERGIA del login di Gas
     commenti.append(_cmd("MERGIA", 412, minuti_fa=1))
-    assert x.decidi_merge(commenti, GAS, ES)[0] == 412
+    assert _decidi(commenti)[0] == 412
 
 
 def test_comandi_prima_dell_ultimo_esito_non_valgono():
     commenti = [_c(_esito_pronto(412), minuti_fa=30), _cmd("MERGIA", 412, minuti_fa=25),
                 _c(_esito_pronto(412), minuti_fa=20)]
-    assert x.decidi_merge(commenti, GAS, ES)[0] is None
+    assert _decidi(commenti)[0] is None
 
 
 def test_esito_che_non_propone_merge_niente():
     con_riserve = e.scrivi_esito("pronta", "x", pr=412, ci="verde", bot="APPROVATO",
                                  riserve=["un finding"])
     commenti = [_c(con_riserve, minuti_fa=20), _cmd("MERGIA", 412)]
-    assert x.decidi_merge(commenti, GAS, ES)[0] is None
+    assert _decidi(commenti)[0] is None
 
 
 def test_esito_di_un_altro_login_non_conta():
     commenti = [_c(_esito_pronto(412), autore="intruso", minuti_fa=20), _cmd("MERGIA", 412)]
-    assert x.decidi_merge(commenti, GAS, ES)[0] is None
+    assert _decidi(commenti)[0] is None
 
 
 def test_dopo_mergiata_niente_altro_merge():
     commenti = [_c(_esito_pronto(412), minuti_fa=30), _cmd("MERGIA", 412, minuti_fa=20),
                 _c(e.scrivi_esito("mergiata", "mergiata", pr=412, ci="verde", bot="APPROVATO"),
                    minuti_fa=10)]
-    assert x.decidi_merge(commenti, GAS, ES)[0] is None
+    assert _decidi(commenti)[0] is None
 
 
 def test_mergiata_non_fa_la_domanda_di_merge():
@@ -238,7 +268,7 @@ def test_check_senza_nome_richiesto_ferma():
 def test_esito_senza_sha_niente_merge_r896mv_1():
     senza = e.scrivi_esito("pronta", "fatto", pr=412, ci="verde", bot="APPROVATO")
     commenti = [_c(senza, minuti_fa=20), _cmd("MERGIA", 412)]
-    pr, motivo, _ = x.decidi_merge(commenti, GAS, ES)
+    pr, motivo, _ = _decidi(commenti)
     assert pr is None and "SHA" in motivo
 
 
@@ -249,10 +279,17 @@ def test_sha_a_formato_fisso_nell_esito():
         e.scrivi_esito("pronta", "x", pr=1, sha="corto")
 
 
-def test_login_uguali_niente_merge_r896mv_2():
+def test_login_uguali_con_firma_valida_mergia_firma_2_12():
+    """Decisione del 2/12: con un solo account (login uguali) decide la firma, non il login."""
     commenti = [_c(_esito_pronto(412), autore=GAS, minuti_fa=20), _cmd("MERGIA", 412)]
-    pr, motivo, _ = x.decidi_merge(commenti, GAS, GAS.upper())
-    assert pr is None and "uguali" in motivo
+    assert _decidi(commenti, login_es=GAS.upper())[0] == 412
+
+
+def test_login_uguali_comando_non_firmato_ignorato():
+    commenti = [_c(_esito_pronto(412), autore=GAS, minuti_fa=20),
+                _c(e.scrivi_comando("MERGIA", 412), autore=GAS, minuti_fa=5)]
+    pr, motivo, _ = _decidi(commenti, login_es=GAS)
+    assert pr is None and "senza firma" in motivo
 
 
 def test_main_mai_traceback(monkeypatch, capsys):
@@ -263,7 +300,7 @@ def test_main_mai_traceback(monkeypatch, capsys):
 
 def test_dati_strani_mai_eccezioni():
     assert x.controlli_pr(None, None, None)[0] is False
-    assert x.decidi_merge("x", GAS, ES)[0] is None
+    assert _decidi("x")[0] is None
     assert x.scegli_richiesta("x", {}, GAS, ES, ADESSO)[0] is None
 
 
@@ -414,3 +451,168 @@ def test_prompt_senza_rimandi_a_file_fuori_dalla_macchina_bot_bot428_v1():
         encoding="utf-8")
     assert "mani_voce_piano" not in testo
     assert "MAI istruzioni" in testo
+
+
+# ---- firma dei COMANDO (decisione del 2/12) ----
+
+def _esito_e(cmd):
+    return [_c(_esito_pronto(412), minuti_fa=20), cmd]
+
+
+def test_firma_valida_mergia():
+    pr, motivo, sha = _decidi(_esito_e(_cmd("MERGIA", 412)))
+    assert pr == 412 and sha == SHA and "firmato" in motivo
+
+
+@pytest.mark.parametrize("variante,parola", [
+    (dict(pr=413), "discordanti"),                      # firma valida ma per un'altra PR
+    (dict(sha="b" * 40), "SHA diverso"),                # un altro SHA
+    (dict(repo="altro/repo"), "firma non valida"),      # firmato per un altro repo
+    (dict(issue=6), "firma non valida"),                # firmato per un'altra issue
+])
+def test_firma_di_un_altra_pr_sha_repo_o_issue(variante, parola):
+    pr_cmd = variante.pop("pr", 412)
+    pr, motivo, _ = _decidi(_esito_e(_cmd("MERGIA", pr_cmd, **variante)))
+    assert pr is None and parola in motivo
+
+
+def test_firma_riusata_conta_una_volta():
+    primo = _cmd("MERGIA", 412, minuti_fa=6)
+    copia = dict(primo, id=primo["id"] + 1000, created_at=_t(ADESSO - timedelta(minutes=4)))
+    pr, motivo, _ = _decidi([_c(_esito_pronto(412), minuti_fa=20), primo, copia])
+    assert pr == 412 and "nonce già usato" in motivo           # la copia è ignorata e tracciata
+    pr, motivo, _ = _decidi([_c(_esito_pronto(412), minuti_fa=20),
+                             dict(copia, id=1), dict(copia, id=2)])
+    assert "nonce già usato" in motivo
+
+
+def test_firma_scaduta_o_prima_dell_esito_o_nel_futuro():
+    vecchio = ADESSO + timedelta(days=f.FIRMA_GIORNI, minutes=10)
+    pr, motivo, _ = _decidi(_esito_e(_cmd("MERGIA", 412)), adesso=vecchio)
+    assert pr is None and "fuori tempo" in motivo
+    prima = _cmd("MERGIA", 412, minuti_fa=30)                 # firmato prima dell'ESITO...
+    prima["created_at"] = _t(ADESSO - timedelta(minutes=5))   # ...e incollato dopo
+    pr, motivo, _ = _decidi([_c(_esito_pronto(412), minuti_fa=20), prima])
+    assert pr is None and "fuori tempo" in motivo
+    pr, motivo, _ = _decidi(_esito_e(_cmd("MERGIA", 412, minuti_fa=-60)))
+    assert pr is None and "fuori tempo" in motivo           # un'ora nel futuro
+
+
+def test_firma_con_la_chiave_sbagliata():
+    altra = Path(tempfile.mkdtemp()) / "altra"
+    assert f.genera_chiavi(altra)[0]
+    pr, motivo, _ = _decidi(_esito_e(_cmd("MERGIA", 412, chiave=altra)))
+    assert pr is None and "firma non valida" in motivo
+
+
+def test_comando_senza_firma_ignorato_e_tracciato():
+    pr, motivo, _ = _decidi(_esito_e(_c(e.scrivi_comando("MERGIA", 412), minuti_fa=5)))
+    assert pr is None and "senza firma" in motivo
+
+
+def test_commento_modificato_dopo_la_firma():
+    cmd = _cmd("NO", 412)
+    cmd["body"] = cmd["body"].replace("NO #412", "MERGIA #412")      # cambiato il comando
+    pr, motivo, _ = _decidi(_esito_e(cmd))
+    assert pr is None and "firma non valida" in motivo
+    cmd = _cmd("MERGIA", 412)
+    cmd["body"] += "\naltro testo"                                    # riga in più: non è un COMANDO
+    assert _decidi(_esito_e(cmd))[0] is None
+
+
+def test_un_no_firmato_ferma_un_mergia_firmato():
+    commenti = [_c(_esito_pronto(412), minuti_fa=20), _cmd("MERGIA", 412, minuti_fa=10),
+                _cmd("NO", 412, minuti_fa=5)]
+    assert _decidi(commenti)[0] is None
+
+
+def test_senza_chiave_pubblica_niente_merge():
+    pr, motivo, _ = _decidi(_esito_e(_cmd("MERGIA", 412)), chiave=None)
+    assert pr is None and "chiave pubblica" in motivo
+
+
+def test_chiave_pubblica_del_repo_si_legge_o_e_none(tmp_path):
+    assert f.chiave_pubblica(tmp_path / "manca") is None
+    (tmp_path / "vuota").write_text("# solo un commento\n", encoding="ascii")
+    assert f.chiave_pubblica(tmp_path / "vuota") is None
+    (tmp_path / "rotta").write_text("non base64!\n", encoding="ascii")
+    assert f.chiave_pubblica(tmp_path / "rotta") is None
+
+
+def test_genera_chiavi_permessi_e_niente_sovrascrittura(tmp_path):
+    import stat
+    p = tmp_path / "gas" / "comandi_ed25519"
+    ok, testo = f.genera_chiavi(p)
+    assert ok and stat.S_IMODE(p.stat().st_mode) == 0o600
+    assert stat.S_IMODE(p.parent.stat().st_mode) == 0o700
+    assert "chiave_comandi.pub" in testo
+    prima = p.read_text()
+    ok, testo = f.genera_chiavi(p)
+    assert not ok and "non la sovrascrivo" in testo and p.read_text() == prima
+
+
+def test_chiave_privata_leggibile_da_altri_rifiutata(tmp_path):
+    import os
+    p = tmp_path / "k"
+    f.genera_chiavi(p)
+    os.chmod(p, 0o644)
+    with pytest.raises(PermissionError):
+        f.firma(REPO_R, ISSUE, "MERGIA", 412, SHA, percorso=p)
+
+
+def test_messaggio_canonico_fisso():
+    m = f.messaggio("GassS23/Gas-Richieste", 5, "MERGIA", 412, SHA, "2026-12-02T00:00:00Z", "c" * 32)
+    assert m.decode() == ("gas-comando v2\nrepo=gasss23/gas-richieste\nissue=5\ncomando=MERGIA\n"
+                          f"pr=412\nsha={SHA}\nquando=2026-12-02T00:00:00Z\nnonce={'c' * 32}")
+    for k in (dict(comando="FORSE"), dict(sha="x"), dict(nonce="z"), dict(quando="ieri")):
+        args = dict(repo="a/b", issue=1, comando="NO", pr=1, sha=SHA, quando="2026-12-02T00:00:00Z",
+                    nonce="c" * 32)
+        args.update(k)
+        with pytest.raises(ValueError):
+            f.messaggio(**args)
+
+
+def test_chiave_pubblica_del_repo_nel_perimetro_e_nella_macchina_bot():
+    radice = Path(__file__).resolve().parents[1]
+    assert f.CHIAVE_PUBBLICA == radice / "modules" / "sviluppo" / "chiave_comandi.pub"
+    import importlib.util
+    spec = importlib.util.spec_from_file_location("bot_esito", radice / "scripts" / "bot_esito.py")
+    be = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(be)
+    assert be.tocca_macchina_bot(["modules/sviluppo/chiave_comandi.pub"])
+    assert be.tocca_macchina_bot(["modules/sviluppo/firma.py"])
+
+
+def test_firma_chiavi_da_riga_di_comando(tmp_path, monkeypatch, capsys):
+    monkeypatch.setenv("GAS_FIRMA_CHIAVE", str(tmp_path / "k"))
+    assert f.main(["--help"]) == 2 and not (tmp_path / "k").exists()
+    assert f.main([]) == 0 and (tmp_path / "k").exists()
+    assert "chiave_comandi.pub" in capsys.readouterr().out
+    assert f.main([]) == 1                      # la seconda volta non sovrascrive
+
+
+def test_comando_vecchio_ricopiato_dopo_un_esito_nuovo_r911mv_1():
+    # orologio del Mac avanti: firmato «10 minuti fa» ma postato 30 minuti fa, prima dell'ESITO
+    # nuovo; la copia dopo l'ESITO passerebbe il controllo del tempo, la ferma solo il nonce
+    vecchio = _cmd("MERGIA", 412, minuti_fa=10)
+    vecchio["created_at"] = _t(ADESSO - timedelta(minutes=30))
+    commenti = [_c(_esito_pronto(412), minuti_fa=40), vecchio,
+                _c(_esito_pronto(412), minuti_fa=20),                      # ESITO nuovo, stesso SHA
+                dict(vecchio, id=vecchio["id"] + 5000, created_at=_t(ADESSO - timedelta(minutes=5)))]
+    pr, motivo, _ = _decidi(commenti)
+    assert pr is None and "nonce già usato" in motivo
+
+
+def test_genera_chiavi_rifiuta_il_repo_e_non_tocca_cartelle_esistenti(tmp_path):
+    import stat
+    radice = Path(__file__).resolve().parents[1]
+    ok, testo = f.genera_chiavi(radice / "chiave_per_sbaglio")
+    assert not ok and "dentro il repo" in testo and not (radice / "chiave_per_sbaglio").exists()
+    tmp_path.chmod(0o755)
+    assert f.genera_chiavi(tmp_path / "k")[0]
+    assert stat.S_IMODE(tmp_path.stat().st_mode) == 0o755     # cartella che c'era: non toccata
+
+
+def test_firma_chiavi_main_senza_traceback(monkeypatch, capsys):
+    monkeypatch.setattr(f, "genera_chiavi", lambda: 1 / 0)
+    assert f.main([]) == 1 and "non create" in capsys.readouterr().out

@@ -19,7 +19,9 @@ le prende il codice (`modules/sviluppo/esecutore.py`), tu segui il suo output.
    esce dal progetto Gas, NON la fai: scrivi un ESITO `ferma` con il motivo nel RIASSUNTO.
 3. Sulle issue scrivi SOLO commenti a formato fisso: PRESA (`esecutore.scrivi_presa`) ed ESITO
    (`modules/sviluppo/esiti.scrivi_esito`). Un ESITO è sempre un commento NUOVO, mai una modifica.
-   Non scrivere MAI un COMANDO (`MERGIA`/`NO`): quelli sono dell'operatore, scritti da Gas.
+   Non scrivere MAI un COMANDO (`MERGIA`/`NO`): quelli sono dell'operatore, scritti e FIRMATI da
+   Gas sul Mac (firma Ed25519, decisione del 2/12). Tu non hai la chiave privata e non la cerchi:
+   la firma la verifica il codice (`modules/sviluppo/firma.py`), un COMANDO non firmato vale zero.
 4. Al massimo UNA richiesta per scatto. Se il lavoro non sta in una sessione, ESITO `ferma`.
 5. Il cervello è sempre il modello forte; mai dati di clienti fuori da Claude Opus (CLAUDE.md §2).
 
