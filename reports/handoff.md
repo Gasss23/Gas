@@ -1,21 +1,21 @@
 # HANDOFF — Dossier di fine sessione
 
-**Sessione:** 2026-11-30 — R7: riserve BASSE del sottofondo e note della PR #426 (sotto-chat di M1), PR #431 (contiene la #426)
+**Sessione:** 2026-11-30 → 2026-12-02 — R7: riserve BASSE del sottofondo e note della #426 (sotto-chat di M1), PR #431; riallineata a main il 2-12 dopo il merge della #426
 
 ---
 
 ## §0 DECISIONI UMANE RICHIESTE
 
-1. Merge della PR #431 (https://github.com/Gasss23/Gas/pull/431), DOPO la PR #426 (https://github.com/Gasss23/Gas/pull/426) che contiene. Numero e URL presi dall'output di `gh api repos/Gasss23/Gas/pulls -X POST` (qui `gh pr` non c'è). Regola della notte (operatore, 29/11): niente merge, decide l'operatore. Revisore #898-R7 APPROVATO CON RISERVE.
-2. Nessuna attivazione: il piano è acceso di default solo nei compiti in sottofondo; `GAS_SOTTOFONDO_PIANO=0` nel `.env` lo spegne.
+1. Merge della PR #431 (https://github.com/Gasss23/Gas/pull/431). Numero e URL presi dall'output di `gh api repos/Gasss23/Gas/pulls -X POST` (qui `gh pr` non c'è). L'operatore ha detto «mergia» (riferito da M1 il 30-11); il merge lo fa M1, una PR alla volta. La #426 che conteneva è mergiata (2-12, 39bbc0e2); ramo riallineato a main (merge 5b750f67, review #902-MERGE-R7 APPROVATO CON RISERVE, solo documenti, chiuse nel merge). Revisore del codice #898-R7 APPROVATO CON RISERVE.
 
 ---
 
 ## §1 SCOPE & ESITO FETTE
 
-- **R7 fetta 5 — piano scritto dal modello (PR #426, contenuta qui)**: `FATTA` — f8df4ea, f0df5f9; revisore #888-R7 → #890-R7 → #892-R7 APPROVATO CON RISERVE.
 - **Riserve BASSE del sottofondo (R7 fetta 4: R-853R7-1/2/3, V-1 bot #402; arresto del tetto duro indipendente dalla rete) e note della #426 (bot V-1/V-2, R-892R7-1/2)**: `FATTA` — 5be4d117, 5a3ce194; revisore #894-R7 → #897-R7 → #898-R7 APPROVATO CON RISERVE.
-- **Riserve BASSE di R7 fetta 4 bis (giro di notte)**: `FATTA` in un'altra PR, #427 (fuori da questo handoff: ha il suo).
+- **R7 fetta 5 (PR #426)**: `FATTA` — mergiata su main il 2-12 (39bbc0e2); il suo handoff è nella storia di main.
+- **Merge di origin/main (con la #426) nel ramo, 2-12**: `FATTA` — 5b750f67; conflitti solo nei report, nella bacheca e nella memoria (regola 3); review #902-MERGE-R7 APPROVATO CON RISERVE (riserve di documenti chiuse nello stesso commit).
+- **Riserve BASSE del giro di notte (PR #427)**: `FATTA` in un'altra PR, da riallineare dopo questa.
 - **R-898R7-2 BASSA (preesistente: logging in `_termina_processo` se killpg fallisce)**: `DEFERITA — fuori dal diff, quasi irraggiungibile; in reports/stato_progetto.md`.
 
 ---
@@ -23,18 +23,17 @@
 ## §2 GIT DIFF --STAT (sessione)
 
 ```
- .claude/agents/memoria_revisore.md |  13 +++++++
- gas.py                             |  86 ++++++++++++++++++++++++++++++++++++++++++--
- modules/gate/gate.py               |  15 ++++++++
- modules/sottofondo/__init__.py     | 379 ++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++-------------
- reports/bacheca.md                 |   2 ++
- reports/diff_sessione.md           |  22 ++++++------
+ .claude/agents/memoria_revisore.md |   9 ++++++++
+ gas.py                             |  19 +++++++++++++--
+ modules/gate/gate.py               |   6 ++++-
+ modules/sottofondo/__init__.py     | 104 ++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++-----------
+ reports/bacheca.md                 |   1 +
+ reports/diff_sessione.md           |  18 +++++++--------
  reports/handoff.md                 | n/d
- reports/piano_r7_fetta5.md         |  68 +++++++++++++++++++++++++++++++++++
- reports/roadmap.md                 |   2 +-
- reports/stato_progetto.md          |   7 ++--
- reports/ultimo_report.md           |  28 +++++++--------
- tests/test_unit_sottofondo.py      | 709 +++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+ reports/piano_r7_fetta5.md         |   4 +++-
+ reports/stato_progetto.md          |   6 ++---
+ reports/ultimo_report.md           |  29 ++++++++++++-----------
+ tests/test_unit_sottofondo.py      | 232 +++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++-
 ```
 
 NB: regola «n/d» — il conteggio di `reports/handoff.md` non è misurabile mentre lo si scrive; tolta la riga di totale.
@@ -42,192 +41,20 @@ NB: regola «n/d» — il conteggio di `reports/handoff.md` non è misurabile me
 ## §3 GIT LOG --ONELINE (sessione)
 
 ```
+5b750f67 Merge di origin/main (con la PR #426 mergiata) nella PR #431
+91b6b3fa docs(fine-task): riserve BASSE del sottofondo e note della #426, report, handoff e stato del progetto (PR #431)
 5a3ce194 fix(sottofondo): traccia dell'arresto di sicurezza anche in gas_debug.log, test isolati dal log vero
 12ca1d5b chore(revisore): memoria review #898 — APPROVATO CON RISERVE
 3d420182 chore(revisore): memoria review #897 — APPROVATO CON RISERVE
 5be4d117 fix(sottofondo): riserve BASSE della R7 fetta 4 e della PR #426
 e9b8e11f chore(revisore): memoria review #894 — APPROVATO CON RISERVE
-ed6a6255 docs(fine-task): R7 fetta 5, report, handoff e stato del progetto (PR #426)
-f0df5f9c fix(sottofondo): passi prima dell'errore nell'avviso di fallimento, ripiego dei visibili
-291a6c56 chore(revisore): memoria review #892 — APPROVATO CON RISERVE
-f8df4eae feat(sottofondo): R7 fetta 5, piano a passi scritto dal cervello forte
-dcef6edc chore(revisore): memoria review #890 — APPROVATO CON RISERVE
-f206f2b7 chore(revisore): memoria review #888 — APPROVATO CON RISERVE
 ```
 
-NB: il commit di fine-task che contiene questo file non compare in questo log, per costruzione.
+NB: il commit di fine-task che contiene questo file non compare in questo log, per costruzione. I commit della #426 (f206f2b7 … 094dfb49) sono su main dal merge 39bbc0e2 e non sono più in questo intervallo.
 
 ## §4 VERDETTO DEL REVISORE (per commit motore)
 
-Commit f8df4ea: review #888-R7 (primo giro) e #890-R7 (secondo giro, sul diff committato). Commit f0df5f9: review #892-R7. Commit 5be4d117: review #894-R7. Commit 5a3ce194: review #897-R7 (primo giro) e #898-R7 (secondo giro, sul diff committato). Verdetti integrali, incollati (tolta solo l'indentazione del passaggio fra agenti; nel #892-R7 un carattere U+2028 letterale è scritto come «[U+2028]»).
-
-### Review #888-R7 (primo giro, diff poi corretto)
-
-## VERDETTO: APPROVATO CON RISERVE
-
-Review #888-R7: R7 fetta 5, «piano scritto dal modello». Ho revisionato il diff staged sul ramo claude/r7-fetta5-piano: 5 file, +757/−18, sha256 del diff f0ac4644…. L'indice non è cambiato dopo il commit della memoria.
-
-Prima della review ho letto CLAUDE.md §5, §2, §8 e §9, le voci R7 di reports/stato_progetto.md e la memoria: le lezioni su effimero/forte-only (riga 1265) e su «niente lista a mano di invisibili» (2026-11-25).
-
-**Elementi del diff esaminati**
-
-1. `gas.py:5291` — swap `storia, self.history = self.history, []` prima del turno effimero. Rischio esaminato: la storia vera si perde o viene sovrascritta dal finally del generatore. Esito ok. run_turn effimero fa una copia della lista vuota e nel suo finally rimette la lista vuota. Poi `gas.py:5312` rimette la storia vera DOPO `close()`, quindi l'ordine è giusto. Ho provato il mutante «restore prima di close»: lo prendono `test_round_trip_kernel_vero_piano_strumento_segna_passo` e `test_piano_mai_dai_cervelli_gratuiti`. Se l'eccezione arriva prima dello swap interno, il restore di piano_sottofondo copre comunque.
-2. `gas.py:5740` — segna_passo è offerto solo con `nel_sottofondo` e con l'aggancio `_segna_passo_piano`. Nel turno del piano `_offerta = {}`, quindi non viene offerto. Rischio esaminato: offerta fuori dal sottofondo o nel turno del piano. Esito ok. `gas.py:5548` nega lo strumento anche se il modello lo chiama altrove; c'è il test.
-3. Regola dei modelli (§2): con `cervello="forte"` la cascata `_cascata_provider("forte")` contiene solo claude-cli (`gas.py:1309`, contesto). Rischio: il piano scritto da un modello gratuito. Esito ok. Con il forte spento il piano è "" e nessun gratuito viene chiamato (c'è il test).
-4. `modules/gate/gate.py:787` — segna_passo SAFE con chiavi solo {passo, esito}, passo intero 1–99 (bool escluso) ed esito in elenco fisso, altrimenti DENY. Rischio: testo libero negli argomenti. Esito ok. È ripetuto in `modules/sottofondo/__init__.py:707` contro la lunghezza reale del piano.
-5. `modules/sottofondo/__init__.py:1171` — budget dell'avviso finale. Rischio: avviso oltre il tetto e quindi rifiutato. Esito **riserva** (R-888R7-1, sotto).
-6. `modules/sottofondo/__init__.py:77` — `_INVISIBILI` è una lista a mano. Esito **riserva** (R-888R7-2).
-7. `modules/sottofondo/__init__.py:680` — `_prepara_piano`: un piano già salvato non si riscrive mai; con lavoro già fatto senza piano si resta senza piano; con l'interruttore spento o senza risposta si va avanti come oggi (§9). Esito ok, tutti i rami hanno un test.
-8. `modules/sottofondo/__init__.py:1094` — il timer legge `list(piano)`: le voci sono gli stessi dizionari che segna_passo cambia (solo il valore, nessuna modifica della struttura). Rischio: corsa fra thread. Esito ok.
-9. Wall of Shame: nessuno slicing della history (gli unici `[:n]` del diff sono su stringhe o liste di passi), `_get_window` e `range(10)` non toccati, nessun output di strumento inventato. Il kernel finto dei test chiama la vera `segna_passo_piano`, e il round-trip §7 usa il kernel vero con ClaudeCliClient finto. Esito ok.
-
-**Test rieseguiti sulla copia dell'indice**
-
-- Ho usato un venv con requirements.txt e requirements-dev.txt: il python di sistema di questo container non ha `openai` e dà 7 rossi falsi.
-- `tests/test_unit_sottofondo.py` + `tests/test_unit_gate.py`: 1013 passed.
-- `tests/test_unit_kernel.py`: 1210 PASS, 0 FAIL.
-- `git diff --cached --check` pulito, 0 caratteri invisibili o di controllo nel diff.
-
-**Finding**
-
-- **R-888R7-1 MEDIA (da chiudere in questa PR, prima del merge)**: in `modules/sottofondo/__init__.py:1171` il budget conta i caratteri grezzi. Il controllo invece misura dopo `avviso.pulisci` (`modules/telegram/avviso.py:125`), che rende ogni invisibile come «<U+XXXX>» (`modules/telegram/bot.py:259`; un U+FE0F diventa 8 caratteri).
-  - Con un piano e una risposta lunga l'avviso grezzo arriva sempre a 981 caratteri, quindi il margine è di 19.
-  - L'ho provato con `sf.esegui` reale e `rifiuto_senza_costi`: una risposta con 5 «⚠️» porta il testo a 1016 caratteri dopo pulisci → «Operazione negata: testo oltre 1000 caratteri». L'avviso finale non parte e resta solo una riga di log.
-  - Senza piano lo stesso testo regge (893). Prima della fetta servivano circa 25 caratteri che si allargano: è un difetto latente preesistente, e questa fetta lo rende probabile.
-  - Correzione: misurare con `pulisci` (import pigro, fail-safe) e accorciare la risposta finché `len(pulisci(testo)) <= AVVISO_MAX`. Aggiungere a `tests/test_unit_sottofondo.py:1715` un caso con emoji col selettore di variante (U+FE0F).
-- **R-888R7-2 BASSA**: `_INVISIBILI` (`modules/sottofondo/__init__.py:77`) è una lista a mano. Passano U+2066–2069 (controlli bidi), U+00AD, U+061C, U+180E, U+3164, U+FE0F e i tag U+E0000 (provati uno per uno). Questi caratteri arrivano nel prompt delle riprese e nella riga dell'avviso, dove si allargano anche loro (aggravano R-888R7-1). Usare le categorie unicodedata, come `rendi_visibili`, più i selettori di variante.
-- **R-888R7-3 COSMETICA**: sulle chiamate negate al cancello, `gas.py:2935` mette nel diario i primi 10 caratteri liberi di «esito», contro il commento «solo numero ed esito, mai altro». Scrivere l'esito solo se è nell'elenco, altrimenti «?». Anche la frase «niente testo … nella storia» del commento a `gas.py:4617` è imprecisa: gli argomenti della chiamata entrano comunque nella storia insieme al messaggio assistant, come per ogni strumento.
-- **R-888R7-4 BASSA (dichiarata, la scelta SAFE la condivido)**: con la finestra contaminata, una pagina letta può far segnare passi «fatto» che non lo sono. Alla ripresa la nota dice di non rifarli, e l'avviso li dà per «riusciti». Non è un'azione verso l'esterno: il modello potrebbe mentire anche nella risposta finale, e UNCERTAIN chiederebbe una firma per ogni passo. Va aggiunto ai «Limiti dichiarati» di `reports/piano_r7_fetta5.md`. Facoltativo: segnare nell'avviso i passi segnati dopo una lettura.
-- **R-888R7-5 COSMETICA**:
-  - La docstring di `gas.py:5282` dice «il piano nasce dal solo compito», ma nel messaggio system entrano i pin (memoria, recap, lezioni). Non apre una fuga: il turno va solo al forte.
-  - Il testo del piano finisce poi nella storia condivisa con il turno vero, come già il compito. I nomi dei lead restano protetti dal blocco esteso dei nomi.
-  - Il costo reale è di almeno 2 chiamate al forte per compito (il piano, più l'ultimo segna_passo che da solo consuma un'iterazione: il round-trip lo mostra con 4 chiamate). Il piano dichiara «una chiamata in più».
-  - Con `GAS_SOTTOFONDO_PIANO=0` gli avvisi di `_ripulisci` e di `ferma` leggono comunque un piano già salvato.
-
-Risposte ai 4 punti:
-1. Lo swap e l'ordine close→restore sono corretti e protetti dai test.
-2. SAFE va bene, con R-888R7-4 da dichiarare.
-3. Il piano nel prompt delle riprese è marcato come traccia, nasce senza storia né strumenti e passa la pulizia (da rafforzare con R-888R7-2). Ok.
-4. Il consumo di iterazioni è accettabile, ma il costo va dichiarato meglio (R-888R7-5).
-
-**Rischi esclusi esplicitamente**
-
-- Non ho provato il turno del piano con il vero `claude -p` (il binario non c'è in questo ambiente) né l'invio reale su Telegram: ho verificato solo con ClaudeCliClient finto e con l'invio intercettato.
-- Non ho rieseguito `tests/test_unit_web_browser.py` (bwrap assente in questo container, rossi anche su main secondo l'agente) né le altre suite pytest fuori da sottofondo, gate e kernel.
-
-Memoria del revisore: aggiunta la riga contatore #888-R7 e una lezione nuova («un tetto di lunghezza va misurato con la stessa funzione del controllo, che può allungare il testo»). Commit atomico f206f2b, che contiene solo `/home/user/Gas/.claude/agents/memoria_revisore.md`.
-
-Script di riproduzione di R-888R7-1: `/tmp/claude-0/-home-user-Gas/6b6665e9-5065-5edc-9b16-911004c2f355/scratchpad/prove/avviso_vs16b.py`. Si lancia con l'argomento `/tmp/claude-0/-home-user-Gas/6b6665e9-5065-5edc-9b16-911004c2f355/scratchpad/idx`, la copia dell'indice.
-
-### Review #890-R7 (secondo giro, diff committato in f8df4ea)
-
-## VERDETTO: APPROVATO CON RISERVE
-
-Review #890-R7, secondo giro dopo la #888-R7. Ho revisionato il diff staged su claude/r7-fetta5-piano rispetto a HEAD f206f2b: 5 file, +846/−18, sha256 del diff 61c246eb…. Il diff era identico prima e dopo il commit della memoria. Letture fatte prima della review: CLAUDE.md §5/§8/§9, le voci R7 di reports/stato_progetto.md e la memoria del revisore.
-
-**I finding della #888-R7 sono chiusi:**
-- R-888R7-1 MEDIA: chiusa.
-- R-888R7-2 BASSA: chiusa.
-- R-888R7-3 COSMETICA: chiusa.
-- R-888R7-4 BASSA e R-888R7-5 COSMETICA: dichiarate in reports/piano_r7_fetta5.md, che fa parte del diff.
-
-**Elementi del diff esaminati**
-
-- modules/sottofondo/__init__.py:994 — `_entro_il_tetto` misura il testo con `avviso.pulisci`. Oltre AVVISO_MAX lo taglia con `tronca_visibile(testo, AVVISO_MAX - 1)`.
-  - Rischio esaminato: il testo tagliato supera ancora i 1000 caratteri, oppure il taglio cambia un testo già nel tetto.
-  - Prova: fuzz su 20000 testi con emoji + U+FE0F, tag U+E0041, surrogati, U+3164, «<» letterali, \r\n e \t. Risultato: 0 testi oltre 1000 dopo la pulizia, 0 rifiuti di `rifiuto_senza_costi`, 0 testi cambiati quando erano già nel tetto, «…» sempre presente quando taglia.
-  - Esito: ok.
-- modules/sottofondo/__init__.py:1003 — `_avvisa` applica il tetto a ogni avviso del sottofondo (fine compito, timer, ferma, ripulitura, ripresa).
-  - Rischio esaminato: un chiamante passa una propria callback che aggira il tetto.
-  - Verificato: gas.py:7442, gas.py:7431 e gas.py:5688 usano tutti la callback di default.
-  - Esito: ok.
-- modules/sottofondo/__init__.py:622 — `_visibile` ora usa `rendi_visibili(ch) == ch`, lo stesso criterio di Telegram.
-  - Rischio esaminato: un invisibile resta nel passo.
-  - Prova: il mutante «solo categorie C» viene preso dal test parametrico.
-  - Esito: ok. Il ripiego a modules/sottofondo/__init__.py:625 è in riserva (vedi sotto).
-- modules/sottofondo/__init__.py:1204 — avviso di fallimento: `_con_passi` mette la riga dei passi IN CODA, dopo l'errore.
-  - Rischio esaminato: è proprio la riga che il taglio in coda toglie per prima.
-  - Esito: riserva (R-890R7-1).
-- gas.py:2935 — il diario di `segna_passo` registra solo `passo=<0..999 o ?>` ed `esito=<fatto|fallito|?>`.
-  - Rischio esaminato: testo libero nel diario sui DENY, oppure un'eccezione con valori strani.
-  - Prova: con esito di tipo lista o dict il confronto `in` sulla tupla non solleva; bool, float e stringhe danno «?».
-  - Esito: ok.
-- modules/gate/gate.py:787 — cancello SAFE solo con le chiavi {passo, esito}, passo intero 1..99 non bool, esito dell'elenco. Argomenti non-dict danno DENY (`_parse_args`).
-  - Esito: ok.
-
-**Riserve**
-
-- **R-890R7-1 BASSA**: nell'avviso di fallimento la riga dei passi sta dopo l'errore (modules/sottofondo/__init__.py:1204). Con un titolo o un errore pieni di invisibili, il taglio di `_entro_il_tetto` toglie per intera proprio l'informazione nuova della fetta.
-  - Provato: titolo di 79 U+200B + «x», errore «errore U+200B» × 40. L'avviso viene accettato a 1000 caratteri, ma «non segnati 2» manca.
-  - Nel ramo riuscito il rischio è minore: la riga dei passi precede la risposta.
-  - Correzione suggerita: la riga dei passi prima dell'errore, oppure tagliare solo la parte libera misurandola con `pulisci`.
-- **R-890R7-2 COSMETICA**:
-  - Il ripiego di `_visibile` (modules/sottofondo/__init__.py:625) non segue `rendi_visibili`: mancano gli Zs diversi dallo spazio e `_INVISIBILI_EXTRA`. Non ha test: il mutante sul ripiego sopravvive. In pratica è codice morto, perché modules/telegram/bot.py importa solo librerie standard.
-  - `tronca_visibile` usa `a_capo=False`: un futuro avviso con «\n» oltre il tetto mostrerebbe `<U+000A>`. Oggi non succede, perché tutte le parti passano da `_breve`, che compatta gli spazi.
-- **Nota di processo**: la voce «R7 fetta 5» e le riserve #888-R7/#890-R7 non sono ancora in reports/stato_progetto.md. Vanno tracciate lì prima del commit / fine-task (regola del gate).
-
-**Wall of Shame e guardrail**
-- Nessuno slicing della history: lo swap in `piano_sottofondo` (gas.py:5285) sostituisce l'oggetto, non lo taglia.
-- `_get_window`, il tetto di 10 iterazioni e il cap di 8k non sono toccati.
-- Nessuna simulazione di output dei tool: il round-trip §7 usa il kernel vero con un `claude -p` finto al livello del runner.
-- Eccezioni: tutte intercettate e loggate, senza propagazione (§9).
-
-**Test, tutti su una copia dell'indice con il venv del scratchpad**
-- tests/test_unit_sottofondo.py + tests/test_unit_gate.py: 1027 passed.
-- tests/test_unit_kernel.py: 1210 PASS 0 FAIL. Al primo giro T79a era rosso solo perché nella copia non c'erano file indicizzati per `git ls-files`; dopo `git add -A` nella copia è verde.
-- manutenzione + avvisa_operatore + notte + claude_cli: 408 passed.
-- Nelle righe aggiunte: 0 caratteri invisibili (categorie C*), `git diff --cached --check` pulito.
-
-**Rischio escluso (non verificato)**
-- Invio reale su Telegram (conteggio in UTF-16 lato API) e comportamento con un `claude -p` vero: non riproducibili qui senza token e rete. I test usano la callback e il runner finti.
-- Il ripiego di `_visibile` non è esercitato (vedi R-890R7-2).
-
-**Memoria**: riga `#890-R7` e una lezione (taglio in coda e ordine delle parti importanti) aggiunte in /home/user/Gas/.claude/agents/memoria_revisore.md, committate da sole con `scripts/commit_memoria_revisore.sh` (dcef6ed). Gli altri file staged non sono stati toccati.
-
-File utili:
-- /home/user/Gas/modules/sottofondo/__init__.py
-- /home/user/Gas/gas.py
-- /home/user/Gas/modules/gate/gate.py
-- /home/user/Gas/tests/test_unit_sottofondo.py
-- /home/user/Gas/reports/piano_r7_fetta5.md
-- prove: /tmp/claude-0/-home-user-Gas/6b6665e9-5065-5edc-9b16-911004c2f355/scratchpad/prove890/fuzz_tetto.py e /tmp/claude-0/-home-user-Gas/6b6665e9-5065-5edc-9b16-911004c2f355/scratchpad/prove890/coda_ko.py
-
-### Review #892-R7 (commit f0df5f9)
-
-## VERDETTO: APPROVATO CON RISERVE
-
-Review #892-R7. Diff staged su claude/r7-fetta5-piano: 2 file, +51/−5, sha256 del diff 6b1528da…. Il diff staged non è cambiato. Ho letto CLAUDE.md (sezioni 5, 8 e 9), reports/stato_progetto.md (le voci R7) e la memoria del revisore.
-
-**Elementi del diff esaminati**
-- `modules/sottofondo/__init__.py:1211` — con un piano, l'avviso di fallimento ora dice «… non è riuscito. {riga} Errore: {errore}». Rischio esaminato: il taglio in coda di `_entro_il_tetto` toglieva i passi invece dell'errore. Ho rimesso l'ordine vecchio in una copia dell'indice e `test_avviso_di_fallimento_passi_prima_dell_errore` fallisce. Esito: ok, R-890R7-1 chiusa.
-- `modules/sottofondo/__init__.py:1208` — `errore_breve` si calcola una volta sola, e senza piano il testo è identico a prima. Rischio esaminato: qualcuno legge il vecchio formato. Ho cercato «non è riuscito» in tutto il repo: la lettura a voce costruisce la sua frase da sola, quindi nessun chiamante rotto. Esito: ok.
-- `modules/sottofondo/__init__.py:630` — nuovo ripiego di `_visibile`: `isprintable()` meno i selettori di variante e una lista di riempitivi. Rischio esaminato: che il ripiego sia diverso dal criterio di Telegram. Ho confrontato i due criteri su tutti i 1.114.112 code point, con l'import di bot fatto fallire.
-  - Più stretto solo su \t e \n: innocuo, `_breve` li compatta comunque.
-  - Più lasco solo su U+0338, che sta in `_INVISIBILI_EXTRA` (`modules/telegram/bot.py:246`) ma manca nella lista copiata.
-  - Esito: riserva cosmetica (R-892R7-2).
-- `tests/test_unit_sottofondo.py:1987` — test parametrico che intercetta `builtins.__import__`. Rischio esaminato: un test vuoto che non passa davvero dal ripiego. Il mutante «solo categorie C» lo fa fallire su \xa0 e [U+2028], quindi il ripiego viene davvero esercitato. Esito: ok.
-- `tests/test_unit_sottofondo.py:1982` — caso senza piano, controllato sul testo esatto. Esito: ok.
-
-**Finding**
-- **R-892R7-1 BASSA** (c'era già prima, non è una regressione): il titolo è `_breve(job["compito"], 80)`, cioè limitato sul testo grezzo. Reso visibile da `avviso.pulisci` può arrivare a 720-800 caratteri: un tag U+E00xx diventa 9 caratteri, U+10FFFD ne diventa 10. Con 80 tag U+E0041 nel titolo l'avviso è di 1000 caratteri e non viene rifiutato, ma la riga dei passi resta tagliata a metà. Vale anche per l'avviso di successo e per gli altri avvisi.
-  - Il test usa U+200B (8 caratteri), che ci sta, quindi non lo vede.
-  - Rimedio: titolo con `tronca_visibile(job["compito"], 80)`, che limita la forma resa e non cambia con `pulisci`; oppure dichiarare il limite.
-- **R-892R7-2 COSMETICA**: nel ripiego manca U+0338, l'unica differenza su tutti i code point. L'impatto è quasi nullo: `modules/telegram/bot.py` importa solo la libreria standard, quindi il ripiego scatta solo con bot.py rotto. Rimedio: aggiungere 0x0338, oppure mettere la lista in un modulo senza dipendenze importato da entrambi.
-
-**Antipattern e regole del progetto**: nessun taglio diretto della storia e nessuna simulazione dell'output dei tool; `_KernelPiano` è un finto kernel che esiste solo nei test. Non c'è nessuna funzione nuova di produzione senza type hints. Il ripiego non può sollevare eccezioni, perché lavora su un carattere alla volta di una stringa.
-
-**Test**: `tests/test_unit_sottofondo.py` dà 206 passed col venv della scratchpad. Col python di sistema 7 falliscono solo per `openai` assente, perché lanciano gas.py in un sottoprocesso: è un problema dell'ambiente, non del codice.
-
-**Rischio escluso**: non ho verificato la resa reale su Telegram, cioè come il client mostra U+0338 o un titolo pieno di tag nell'avviso. Non si riproduce qui senza bot e token; ho controllato solo la lunghezza dopo `pulisci` e l'assenza di rifiuto da `rifiuto_senza_costi`. Non ho rilanciato la suite completa del motore: il diff tocca solo il modulo del sottofondo e il suo test.
-
-**Memoria**: aggiunta la riga #892-R7 con una lezione (confrontare una lista copiata a mano su tutti i code point; un taglio in coda protegge la parte importante solo se ciò che la precede è limitato nella forma resa). Committata da sola con `scripts/commit_memoria_revisore.sh`: commit 291a6c5, HEAD ora è 291a6c5. Il diff staged è intatto, quindi `bash scripts/segna_review_ok.sh` resta valido sullo stesso diff.
-
-File utili:
-- /home/user/Gas/modules/sottofondo/__init__.py
-- /home/user/Gas/tests/test_unit_sottofondo.py
-- /home/user/Gas/.claude/agents/memoria_revisore.md
-- /tmp/claude-0/-home-user-Gas/6b6665e9-5065-5edc-9b16-911004c2f355/scratchpad/r892/parita.py (confronto su tutti i code point)
-- /tmp/claude-0/-home-user-Gas/6b6665e9-5065-5edc-9b16-911004c2f355/scratchpad/r892/taglio.py (prova del titolo pieno di invisibili)
+Commit 5be4d117: review #894-R7. Commit 5a3ce194: review #897-R7 (primo giro) e #898-R7 (secondo giro, sul diff committato). Merge 5b750f67: review #902-MERGE-R7. I verdetti della #426 (#888-R7, #890-R7, #892-R7, #899-MERGE-R7, #901-MERGE-R7) sono nel suo handoff, su main. Verdetti integrali, incollati (tolta solo l'indentazione del passaggio fra agenti; un carattere invisibile letterale è scritto come «[U+XXXX]»).
 
 ### Review #894-R7 (commit 5be4d117)
 
@@ -351,29 +178,95 @@ Review #898-R7. Ramo `claude/r7-sottofondo-riserve`, con il diff staged sopra 3d
 
 Memoria: ho aggiunto la riga `#898-R7` e una lezione a `/home/user/Gas/.claude/agents/memoria_revisore.md`, committate con `scripts/commit_memoria_revisore.sh` (commit 12ca1d5b, solo quel file). L'index staged dei 3 file è intatto.
 
+### Review #902-MERGE-R7 (merge di origin/main 39bbc0e2, commit 5b750f67)
+
+## VERDETTO: APPROVATO CON RISERVE
+
+Review #902-MERGE-R7 (sotto-chat R7 di M1). È il merge in corso, non ancora committato, di origin/main 39bbc0e2 nel ramo claude/r7-sottofondo-riserve (PR #431, HEAD 91b6b3fa, merge-base ed6a6255). Il diff in stage rispetto a HEAD ha 40 file, +4714/−241; lo sha256 del diff staged era 753f0650… prima della mia riga di memoria. Prima della review ho letto CLAUDE.md (§5, §8, §9), la regola 3 di reports/lavoro_parallelo.md, le voci R7 di reports/stato_progetto.md e la memoria, in particolare le lezioni della #899 e della #901 sulla regola 3 e sul commit_id dell'ultima review del bot.
+
+**Controlli meccanici**
+- `git ls-files -u` è vuoto, `git diff --check` è pulito, nessun marcatore di conflitto.
+- Nelle righe aggiunte di stato, bacheca e memoria non ci sono caratteri invisibili (Cf/Cc) né CR.
+- Working tree uguale all'indice, salvo la mia riga di memoria.
+
+**Elementi del diff esaminati**
+
+1. `gas.py:43` — import di `SEGNA_PASSO_MAX` dal cancello, che serve al diario a `gas.py:2985`. Rischio esaminato: il merge automatico perde o duplica le parti della #431. Esito ok. Ho rifatto `git merge-file` a tre vie (HEAD, base, MERGE_HEAD) e il risultato è identico byte per byte all'indice. Ho controllato i due delta separatamente:
+   - indice − MERGE_HEAD su gas.py è esattamente HEAD − base, cioè le righe della #431;
+   - indice − HEAD è esattamente MERGE_HEAD − base, cioè le novità di main.
+2. `gas.py:5386` — `PIANO_MARGINE_TETTO` e il controllo del tetto del forte in `piano_sottofondo` (`gas.py:5401`). Rischio esaminato: main ha cambiato `_leggi_uso_claude_cli`, `_tetto_claude_cli_usd` o `_forte_senza_conto` sotto la #431. Esito ok: i tronconi di main su gas.py sono sei (prompt a :436, `_togli_tag_esito` a `gas.py:1552`, riepilogo a `gas.py:2044`, clear a `gas.py:2488`, firme a :4021 e :4281) e nessuno tocca queste funzioni né il sottofondo.
+3. File toccati da un lato solo. Rischio esaminato: un file portato con la versione sbagliata. Esito ok:
+   - i 36 file cambiati solo su main sono identici a MERGE_HEAD, blob per blob (#415–#418, #422, #423, #424, #428, #432–#434, i merge della #426);
+   - i 4 file solo della #431 sono identici a HEAD: `modules/gate/gate.py:98`, `modules/sottofondo/__init__.py`, `tests/test_unit_sottofondo.py`, `reports/piano_r7_fetta5.md`;
+   - handoff, ultimo_report e diff_sessione sono quelli di HEAD.
+   - Ho anche controllato `modules/telegram/bot.py`, cambiato da main: le modifiche non toccano `rendi_visibili` né `tronca_visibile`, che il sottofondo usa.
+4. `.claude/agents/memoria_revisore.md:1910` — Rischio esaminato: righe perse o in disordine. Esito ok: il file è main più le 7 righe nostre (#894-R7, #897-R7, #898-R7 con le loro lezioni), messe prima di #899-MERGE-R7 e #901-MERGE-R7. Nessuna riga persa né estranea, a capo finale presente.
+5. `reports/bacheca.md:26` — Esito ok: main più la nostra notizia, in ordine di data.
+6. `reports/stato_progetto.md:413` — Rischio esaminato: righe di main perse nell'unione a mano. Esito ok:
+   - l'indice è uguale a main salvo le righe 4, 413 e 415, che main non aveva toccato (`theirs[412] == base[406]`);
+   - la riga 413 è la nostra con sole aggiunte (MERGIATA il 2-12 39bbc0e2, frase dei 1000 caratteri, ultimi verdetti del bot);
+   - fatti verificati sul codice: `modules/telegram/avviso.py:35` `TESTO_MAX = 1000`, `pulisci` a `modules/telegram/avviso.py:85`, `MAX_CHIAMATE_TURNO` a `gas.py:2373`, «Limiti dichiarati» in `reports/piano_r7_fetta5.md:49`.
+7. Regola 3: l'handoff che scarti è quello della #426. Esito ok. Verificato su GitHub:
+   - 5 review del bot sulla #426: ed6a6255, 1ee352c7 e 094dfb49 concluse; 99c38599 e 9d348907 annullate. L'ultima è delle 01:30, il merge delle 01:33.
+   - 1 commento di verifica esterna (ve #426 V-1 = R-892R7-1, V-2 = R-888R7-4, V-3 = R-892R7-2).
+   - V-1 e V-2 su 094dfb49 e V-1/V-2/V-3 su ed6a6255 sono nello stato.
+   - Dal §0/§1/§7 dell'handoff della #426: merge fatto; `GAS_SOTTOFONDO_PIANO=0` nella riga 413; R-892R7-1/2 chiuse nella #431; R-888R7-4/5 dichiarate; R-853R7-2/3 e la docstring chiuse alla riga 415; riserve #414/#418/#422/#424 nelle righe di main rimaste intatte. Non manca nulla.
+
+**Test**, su una copia dell'indice:
+- sottofondo, gate, esecutore, cassetta, avvisa_operatore, manutenzione e notte: 1586 passed;
+- crm, verifica_bot e voce_ascolto: 1449 passed. Insieme fanno 3035, come i tuoi;
+- esiti, richieste, telegram_voce e claude_cli: 277 passed;
+- kernel: 1224 PASS, 1 FAIL. Il FAIL è T31g: qui manca fastembed (verificato), è un problema dell'ambiente e il codice non è toccato. Tu hai 1225/0 perché da te fastembed c'è.
+
+**Riserve**
+
+- **R-902MR7-1 BASSA-doc** — I verdetti sulla #431 stessa non sono in nessun file del repo. L'handoff del ramo è stato scritto prima di loro e il fine-task lo riscriverà.
+  - Bot su 91b6b3fa, V-1 COSMETICA: `piano_sottofondo` legge il conto fuori dal suo try, contro la docstring «Mai eccezioni». `p.exists()` sta fuori dal try a `gas.py:1453`. Oggi è innocuo perché `_prepara_piano` cattura tutto (`modules/sottofondo/__init__.py:710`).
+  - ve #431 V-2 BASSA: `GAS_SOTTOFONDO_MAX_MIN` oltre 30 giorni ora viene limitato. È un effetto per l'operatore; alla riga 415 c'è solo «durata massima al più 30 giorni».
+  - ve #431 V-1 (ordine di merge) e V-3 (CI non finita): superate ora che la #426 è mergiata, ma vanno scritte come tali.
+  - Fix: aggiungerle alla riga 413 dello stato e al §7 del nuovo handoff.
+- **R-902MR7-2 COSMETICA** — `reports/stato_progetto.md:413` dice «su 1ee352c7 e su 094dfb49 V-1 BASSA — un `segna_passo` arrivato da solo…». Il finding su `segna_passo` è nato su 1ee352c7. Il V-1 su 094dfb49 dice invece che le riserve del bot non erano in nessun file (chiusa da questa stessa nota). Proposta: «su 1ee352c7 V-1 BASSA — …; su 094dfb49 V-1 BASSA (queste riserve non erano in nessun file: riportate qui) e V-2 COSMETICA (frase dei 1000 caratteri: corretta)».
+- **R-902MR7-3 COSMETICA** — Restano due frasi superate dal merge della #426: «la fetta 5 … è la PR #426» in `reports/stato_progetto.md:415` e «Mergiare dopo la #426» in `reports/bacheca.md:26`. Basta aggiungere «mergiata il 2-12».
+
+Le tre riserve sono solo di documenti: non riguardano il codice né i guardrail. `_get_window`, il tetto di 10 chiamate e la regola «solo il forte» non sono toccati dal merge.
+
+**Rischi esclusi (non verificati)**
+- CI sul commit di merge: il commit non esiste ancora.
+- Comportamento reale con `claude -p` e Telegram: non riproducibile qui.
+- Verdetti su GitHub delle PR di main diverse dalla #426: non li ho riletti. Le loro righe nello stato sono identiche a main e le avevano già controllate la #899 e la #901.
+- Suite `test_unit_web_browser`: non lanciata, già nota come rossa qui per bwrap assente.
+
+**Memoria**
+- In `.claude/agents/memoria_revisore.md` ho aggiunto, nel working tree, la riga contatore #902-MERGE-R7 e una lezione.
+- `bash scripts/commit_memoria_revisore.sh` è fallito in modo sicuro: con un merge in corso git non permette un commit parziale («cannot do a partial commit during a merge»). L'avviso è in gas_debug.log, l'indice è intatto e MERGE_HEAD è ancora presente.
+- Prima del segno devi fare `git add` del file di memoria, poi rigenerare il marcatore: con la memoria in stage lo sha cambia rispetto a 753f0650…
+
+**Da aggiornare nel fine-task** (non è un finding): handoff, ultimo_report e diff_sessione del ramo dicono ancora «Merge della #431 DOPO la #426» e non contengono questo merge né questo verdetto.
+
+Nota dell'agente principale: R-902MR7-1/2/3 portate in `reports/stato_progetto.md` e in `reports/bacheca.md` nello stesso commit del merge 5b750f67, prima del segno; handoff, ultimo_report e diff_sessione aggiornati in questo fine-task.
+
 ## §5 DELTA TEST DEL MOTORE
 
-- `tests/test_unit_sottofondo.py`: 137 alla base 4c6b658 → 206 (f0df5f9, PR #426) → 215 (5a3ce194). Con `tests/test_unit_gate.py`: `969 passed` alla base → `1038 passed` (f0df5f9) → `1047 passed` (5be4d117).
-- sottofondo + gate + manutenzione + avvisa_operatore + notte: `1378 passed` su 5be4d117.
-- `tests/test_unit_kernel.py` (script): `=== RIEPILOGO: 1210 PASS, 0 FAIL ===` (invariato; rieseguito dal revisore anche su 5a3ce194).
-- Tutte le altre suite pytest verdi tranne `tests/test_unit_web_browser.py`: 34 rossi identici anche su origin/main in questo container (bwrap assente), fuori scope.
+- `tests/test_unit_sottofondo.py`: 206 (fine della #426) → 215 (5a3ce194). Con `tests/test_unit_gate.py`: `1038 passed` → `1047 passed` (5be4d117).
+- Sul merge 5b750f67: sottofondo + gate + crm + verifica_bot + esecutore + cassetta + voce_ascolto + notte + manutenzione + avvisa_operatore `3035 passed`; kernel `1225 PASS, 0 FAIL` (main ha aggiunto test: prima 1210).
+- Tutte le altre suite pytest verdi tranne `tests/test_unit_web_browser.py`: rossi identici anche su origin/main in questo container (bwrap assente), fuori scope.
 
 ## §6 STATO CI
 
 `gh run list` non è disponibile qui (solo `gh api`): check-run lette con `gh api repos/Gasss23/Gas/commits/<sha>/check-runs`.
 
-- Commit della PR #426 (f206f2b7 … ed6a6255): sulla testa ed6a6255 unit-suite, handoff-check e verifica-bot success (gli SHA intermedi sono nell'handoff della #426).
-- e9b8e11f: nessuna run su questo SHA (pushato insieme a 5be4d117).
+- e9b8e11f, 3d420182, 12ca1d5b: nessuna run su questi SHA (pushati insieme al commit successivo).
 - 5be4d117: unit-suite success, handoff-check success.
-- 3d420182, 12ca1d5b: nessuna run su questi SHA (pushati insieme a 5a3ce194).
-- 5a3ce194: handoff-check success; unit-suite in_progress alla scrittura; esito/verifica/smista skipped (etichetta `verifica` non ancora messa).
+- 5a3ce194: unit-suite success, handoff-check success; esito/verifica/smista skipped (etichetta `verifica` non ancora messa).
+- 91b6b3fa (fine-task precedente): unit-suite, handoff-check e verifica-bot success; esito, verifica e smista success (più le run skipped di prima dell'etichetta).
+- 5b750f67 (merge di main): handoff-check failure, perché l'handoff era ancora quello di 91b6b3fa e non conteneva il merge (lo corregge questo fine-task); unit-suite e verifica in_progress alla scrittura; smista success.
 - Commit di fine-task con questo handoff: run non ancora disponibile alla scrittura dell'handoff.
 
 ## §7 RISERVE APERTE
 
 - **R-898R7-2 BASSA** (preesistente, fuori dal diff): se killpg fallisce, `_termina_processo` usa logging, che il thread appeso può tenere bloccato (quasi irraggiungibile).
 - COSMETICHE: R-897R7-3 (riga di traccia senza millisecondi né id del compito), R-898R7-1 (nessun test della garanzia del finally con KeyboardInterrupt), R-894R7-2 in parte (margine `>`/`>=` e pavimento dei 60 s senza test).
-- **R-888R7-4 BASSA** (dichiarata, = verifica esterna #426 V-2): a finestra contaminata una pagina può far segnare «fatto» un passo.
-- **R-888R7-5 COSMETICA** (dichiarata): costo di almeno una chiamata in più al forte; pin nel piano; avvisi coi passi di un piano già salvato anche col piano spento.
-- Chiuse: R-888R7-1 MEDIA, R-888R7-2/3, R-890R7-1/2, R-892R7-1/2, bot #426 V-1/V-2/V-3, R-853R7-1/2/3, V-1 bot #402, R-894R7-1/3, R-897R7-1/2.
-- Riportata in `reports/stato_progetto.md` dall'handoff della #414 (regola 3): verifica esterna #414 V-4 COSMETICA.
+- Bot su 91b6b3fa V-1 COSMETICA: `piano_sottofondo` legge il conto del forte fuori dal suo try (oggi innocuo: lo cattura `_prepara_piano`).
+- Verifica esterna #431 V-2 BASSA: `GAS_SOTTOFONDO_MAX_MIN` oltre 43200 minuti ora vale 30 giorni (cambio voluto, R-853R7-1). V-1 (ordine di merge) e V-3 (CI non finita) superate col merge della #426.
+- Dalla #426 (su main): R-888R7-4 BASSA dichiarata, R-888R7-5 COSMETICA dichiarata; bot su 1ee352c7 V-1 BASSA (un `segna_passo` da solo consuma una delle 10 chiamate del turno: dichiarato).
+- Chiuse: R-853R7-1/2/3, V-1 bot #402, bot #426 V-1/V-2, R-892R7-1/2, R-894R7-1/3, R-897R7-1/2, R-902MR7-1/2/3.

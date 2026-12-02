@@ -1,15 +1,16 @@
-# Ultimo report — 2026-11-30 — R7: riserve BASSE del sottofondo e note della #426
+# Ultimo report — 2026-11-30 → 2026-12-02 — R7: riserve BASSE del sottofondo e note della #426
 
-Sotto-chat di M1 (session_01FgYcG4uNEqggobeJsbmE93), ramo `claude/r7-sottofondo-riserve`, PR #431, che contiene la PR #426 (R7 fetta 5). Regola della notte (operatore, 29/11): lavoro «fantasma», niente merge e niente attivazioni; decide l'operatore.
+Sotto-chat di M1 (session_01FgYcG4uNEqggobeJsbmE93), ramo `claude/r7-sottofondo-riserve`, PR #431, riallineato a main il 2-12 dopo il merge della PR #426 (R7 fetta 5). Regola della notte (operatore, 29/11): niente attivazioni; il merge lo fa M1 dopo il «mergia» dell'operatore.
 
 ## DECISIONI UMANE RICHIESTE
 
-1. Merge della PR #426 (https://github.com/Gasss23/Gas/pull/426), poi della PR #431 (https://github.com/Gasss23/Gas/pull/431): decide l'operatore. Revisori APPROVATO CON RISERVE (solo BASSE e COSMETICHE aperte).
+1. Merge della PR #431 (https://github.com/Gasss23/Gas/pull/431): l'operatore ha detto «mergia» (via M1); mergia M1. La #426 è mergiata (2-12); ramo riallineato a main (merge 5b750f67, review #902-MERGE-R7 APPROVATO CON RISERVE, solo documenti).
 2. Nessuna attivazione: il piano è acceso di default solo nei compiti in sottofondo; `GAS_SOTTOFONDO_PIANO=0` nel `.env` lo spegne.
 
 ## Esito per fetta
 
-- **R7 fetta 5 — piano scritto dal modello (PR #426)**: FATTA (f8df4ea, f0df5f9). Bot e verifica esterna sulla #426: APPROVATO CON RISERVE, nessuna ALTA/MEDIA.
+- **R7 fetta 5 — piano scritto dal modello (PR #426)**: FATTA e MERGIATA il 2-12 (39bbc0e2).
+- **Merge di origin/main (con la #426) nel ramo, 2-12**: FATTA (5b750f67). In `reports/stato_progetto.md` la #426 segnata mergiata e riportati gli ultimi verdetti del bot sulla #426 e quelli sulla #431.
 - **Riserve BASSE del sottofondo e note della #426 (PR #431)**: FATTA (5be4d117, 5a3ce194).
   - R7 fetta 4: durata massima al più 30 giorni (R-853R7-1); col timer già partito il turno aspetta il timer invece di uscire (R-853R7-2) e c'è il test della finestra (R-853R7-3); docstring di `_termina_processo` (V-1 bot #402).
   - L'arresto del tetto duro non dipende più dalla rete: timer di sicurezza di 60 s, con una traccia sullo stderr e in gas_debug.log (lo stderr del compito è /dev/null).
