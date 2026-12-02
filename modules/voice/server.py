@@ -972,6 +972,13 @@ class VoiceHandler(BaseHTTPRequestHandler):
                 finiti = "" if self._seguito() else self._compiti_finiti()
                 self._rispondi_senza_turno(_RISPOSTA_ATTIVAZIONE, "attivazione", prefisso=finiti)
                 return
+            if self._seguito():
+                # decisione del 29/11: il «sì» di conferma prima del filtro dei frammenti
+                # (un «sì» da solo sarebbe scartato come parlato della stanza)
+                confermato = self._conferma_nel_seguito(prompt)
+                if confermato is not None:
+                    self._rispondi_senza_turno(confermato, "annulla")
+                    return
             if self._seguito() and seguito_da_scartare(prompt):
                 # filtro più severo (10 nov): frammento della stanza → chiude, nessun turno
                 log.info("seguito scartato senza cervello: frammento")
@@ -987,6 +994,12 @@ class VoiceHandler(BaseHTTPRequestHandler):
                 if annullo is not None:
                     self._rispondi_senza_turno(annullo, "annulla")
                     return
+            elif self._merge_dal_mac(prompt):
+                # bot #415 V-2: nel seguito l'annullo no (parlato della stanza), ma «mergia N»
+                # riceve lo stesso la risposta fissa invece di arrivare al modello
+                from modules.sviluppo.cassetta import RISPOSTA_SOLO_TELEGRAM
+                self._rispondi_senza_turno(RISPOSTA_SOLO_TELEGRAM, "annulla")
+                return
         else:
             try:
                 data: Dict[str, Any] = json.loads(raw) if raw else {}
@@ -1005,6 +1018,12 @@ class VoiceHandler(BaseHTTPRequestHandler):
                 return
             if len(prompt) > _MAX_PROMPT_CHAR:
                 self._send_json(413, {"error": f"Testo troppo lungo (oltre {_MAX_PROMPT_CHAR} caratteri)"})
+                return
+            # bot #415 V-2: anche il testo scritto dal client del Mac passa dall'annullo e dal
+            # rifiuto del merge, prima del modello (come su Telegram)
+            annullo = self._annulla_richiesta(prompt)
+            if annullo is not None:
+                self._rispondi_senza_turno(annullo, "annulla")
                 return
 
         # R-ve269-2 + V1: «/forte», «forte …» parlato o GAS_VOCE_FORTE → solo forte, mai ai gratuiti
@@ -1161,17 +1180,54 @@ class VoiceHandler(BaseHTTPRequestHandler):
             # R-711-2-M2: a testo il client lo mostra; segnati DOPO l'invio riuscito
             self._segna_finiti_letti()
 
+    def _merge_dal_mac(self, prompt: str) -> bool:
+        """True se il testo è «mergia N» / «no N» (bot #415 V-2). Fail-safe §9: False."""
+        try:
+            from modules.sviluppo import cassetta
+            return cassetta.e_comando_merge(prompt)
+        except Exception as exc:
+            log.warning("controllo del merge a voce non riuscito: %s", exc)
+            return False
+
     def _annulla_richiesta(self, prompt: str) -> Optional[str]:
         """F3b: il testo da dire se il parlato è «annulla richiesta N», altrimenti None.
         Fail-safe §9: un errore dà None e il turno parte normale."""
         try:
+            from modules.sviluppo import cassetta
+            if cassetta.e_comando_merge(prompt):
+                # F4: il merge a voce dal Mac NO (audio della stanza): solo su Telegram. Bot #415
+                # V-2 su 5284e098: prima del controllo su root, così vale anche senza root.
+                # Bot #416 V-1: anche questo turno fa cadere una domanda di annullo in attesa
+                cassetta.CONFERME.togli("mac")
+                return cassetta.RISPOSTA_SOLO_TELEGRAM
             root = getattr(self.kernel, "root", None)
             if root is None:
                 return None
-            from modules.sviluppo import cassetta
-            return cassetta.annulla_parlato(prompt, root)
+            # decisione del 29/11: l'annullo a voce chiede conferma; il «sì» vale solo nel
+            # turno successivo (ogni turno consuma la domanda in attesa)
+            confermato = cassetta.conferma_annullo(prompt, root, "mac")
+            if confermato is not None:
+                return confermato
+            return cassetta.annulla_a_voce(prompt, root, "mac")
         except Exception as exc:
             log.warning("annullo a voce non riuscito: %s", exc)
+            return None
+
+    def _conferma_nel_seguito(self, prompt: str) -> Optional[str]:
+        """Decisione del 29/11: il «sì» che conferma un annullo arriva di solito nel seguito
+        (senza parola di attivazione). Solo se una domanda è in attesa; la consuma comunque.
+        Nel seguito NON si apre mai un annullo nuovo. Fail-safe §9: None."""
+        try:
+            root = getattr(self.kernel, "root", None)
+            from modules.sviluppo import cassetta
+            if not cassetta.CONFERME.in_attesa("mac"):
+                return None
+            if root is None:
+                cassetta.CONFERME.togli("mac")  # il turno la consuma comunque
+                return None
+            return cassetta.conferma_annullo(togli_parola_in_testa(prompt), root, "mac")
+        except Exception as exc:
+            log.warning("conferma dell'annullo non riuscita: %s", exc)
             return None
 
     def _compiti_finiti(self) -> str:
