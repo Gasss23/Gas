@@ -1,14 +1,11 @@
-# Diff della sessione — 2026-11-30 (notte e ricontrollo)
+# Diff della sessione — 2026-11-30 → 2026-12-02 — Bot di verifica, «gravità dall'etichetta» (PR #424)
 
-Ramo `claude/nifty-galileo-3k7kbm`, PR #423. Il dettaglio dei file è in `reports/handoff.md` §2.
+> Si riscrive a ogni sessione; la storia completa sta in git.
 
-- `gas.py`: `_esito_firma_in_storia` con la regola nuova; `_esito_coperto_da_clear` e `_tag_serve_nel_riepilogo`; `clear_history` registra il `clear` voluto; nella compressione i tag di esito entrano solo dalla lista filtrata e con un tetto, e il marcatore viene neutralizzato nel testo non-user e nei nomi delle chiamate a strumento; `recupera_esito_firma` dice la causa vera quando l'esito era già stato notificato (ricontrollo, commit `1498c471`).
-- `modules/memory/store.py`: tabelle solo-inserimenti `storia_azzerata` ed `esiti_coperti_da_clear` con i loro trigger; `registra_azzeramento_storia` (una transazione) ed `esito_coperto_da_clear`.
-- `modules/crm/scheda.py`: lock fra processi (`_blocco`), a capo con le larghezze di Helvetica (`_a_capo`), password confrontata con tutte le fonti, la scheda vecchia si toglie solo se c'è.
-- `modules/crm/server.py`: debounce della scheda dall'ultimo cambio; `_prossima_scheda` per riprova e controllo giornaliero; un solo parser (`nome_e_porta`) per l'header Host e per il cookie.
-- `scripts/crm/telefono.sh`: lo spegnimento rilegge lo stato dopo `serve off` e non dice «OK» se non si legge o se il collegamento resta.
-- `scripts/crm/installa.sh`: avviso che il CRM è spento se la reinstallazione fallisce.
-- `scripts/crm/com.gas.crm.plist`: `ThrottleInterval` a 60.
-- `reports/crm/guida.md`: precedenza del `.env`, chi raggiunge il Mac, rotazione della password.
-- Test: `tests/test_unit_kernel.py` (T78v–T78ah), `tests/test_unit_crm.py` (scheda, debounce, telefono).
-- Merge di `origin/main` (`af5e76a2`): lavoro della chat mani alla voce, nessun cambio di logica nostro.
+- `scripts/bot_esito.py` — `_ETICHETTA_MINORE`, `_id_minori`, `_vista_riga`, `_viste_per_riga`: nelle righe «V-n (BASSA|COSMETICA)» confermate dal campo strutturato decide l'etichetta; nuove regole sulla sezione FINDING (`_GRAVITA_DICHIARATA`, `_ID_CON_GRAVITA`); nella coda del verdetto si legge come su main. Perché: falsi rossi #411, #394, #358, #365, #395 (e il bot su #429). Col merge di main entrano le voci `MACCHINA_BOT` della #428.
+- `tests/test_unit_verifica_bot.py` — classe `TestEtichettaDecide` (testi veri, mutanti, 51 forme strane di una gravità vera, tre letture dei 31 casi spostati); nei test originali le stesse righe senza etichetta restano NO. 808 passed dopo il merge di main.
+- `tests/dati_verifica_bot/verdetto_411_e6d30207.txt`, `verdetto_394_73dbff1b.txt`, `verdetto_429_ac84b3da.txt` — testi veri dei verdetti.
+- Merge di origin/main 79ac26b0 (3457977c, review #914-BOT): #428, #433, #434 entrano senza modifiche. Merge di origin/main a490de73 (5ef69f7e, review #916-BOT): entra la #423 senza modifiche.
+- `reports/stato_progetto.md` — riga «Bot di verifica, falsi rossi del classificatore» con le riserve aperte; R-914-2 nella riga della macchina dei merge; nella riga della #423 i suoi passi sul Mac e R-916-1 (regola 3). `reports/bacheca.md` — notizia sulla #424.
+- `.claude/agents/memoria_revisore.md` — righe delle review di questa PR (#888…#896-BOT, #914-BOT, #916-BOT).
+- `reports/ultimo_report.md`, `reports/handoff.md`, `reports/diff_sessione.md` — report.

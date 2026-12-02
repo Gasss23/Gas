@@ -1,0 +1,32 @@
+VERIFICA ESTERNA #411 — APPROVATO CON RISERVE
+Metodo: ho letto il codice al commit e6d30207c6f741ff734185047497860042522546 nella cartella ./pr (modules/sviluppo/esiti.py, tests/test_unit_esiti.py, reports/handoff.md, reports/mani_voce_piano.md, reports/stato_progetto.md:394). Ho letto il diff completo con gh pr diff 411, i commit e la descrizione con gh pr view 411 e i commenti e le review precedenti sulla PR. Per i check: gh pr checks 411 e gh run view 45846239572, con i singoli passi. Ho letto le regole in ./CLAUDE.md e .claude/verifica_esterna.md (versione di main). Per vincolo dell'ambiente non ho eseguito codice della PR, né test né sonde: le prove sotto vengono dalla lettura del codice e dei test. Il ruleset di main non l'ho potuto rileggere (comando gh api negato dall'ambiente).
+
+CLAIM VERIFICATI:
+- Handoff §2 (diff --stat): VERO. I conteggi coincidono con gh pr view: esiti.py +64/−33 = 97, test +74/−12 = 86, piano +47/−13 = 60, stato_progetto 2/2 = 4, ultimo_report 9/21 = 30, diff_sessione 6/7 = 13, memoria +4. reports/handoff.md è «n/d», come dichiarato.
+- Handoff §3 (git log): VERO per gli 8 commit elencati. Mancano 2ee37f96 e e6d30207: sono tutti e due commit di report e la nota ne giustifica uno solo (V-4).
+- «Ogni riga RISERVA conta, anche illeggibile o vuota» (ve #411 V-1 e R-875MV-1 dichiarate CHIUSE): VERO nel lettore. A esiti.py:109-115 il vecchio `elif pulita:` diventa `else:`, quindi ogni riga RISERVA che non entra nella lista (piena, vuota dopo la pulizia o vuota dopo lo strip() degli spazi Unicode) incrementa riserve_altre. frase_esito somma riserve_altre in n_riserve (righe 205-207) e così blocca la domanda (riga 225). Due test lo coprono, test_riserva_illeggibile_blocca_la_domanda_ve411_v1 (riga 243) e test_riserva_vuota_conta_lo_stesso_r875mv_1 (riga 253, sei casi). test_riserva_solo_invisibile_scartata... passa da 2 a 3, coerente. Prima della correzione il ramo `elif pulita:` saltava le righe vuote: il caso fallisce prima e passa dopo, provato leggendo il codice, non eseguendolo.
+- Nessun falso blocco: VERO. scrivi_esito (riga 170) scrive solo le riserve non vuote dopo _pulisci, quindi non produce mai una riga RISERVA vuota.
+- Niente domanda di merge con righe RISERVA, PR e CI anche per fallita/ferma, valori fuori elenco = assente, testi senza L/N/P/S = vuoti, re.ASCII sul comando: VERO a lettura (righe 58, 68-69, 198-227), coerente con le review precedenti. Per i dizionari fatti a mano c'è un'eccezione, V-1.
+- R-873MV-2 (ripiego §9 con valore grezzo) CHIUSA: VERO, riga 230. Resta la cosmetica «#True», già dichiarata.
+- Citazione «» (R-864-3): VERO per le «» (riga 76). Le virgolette simili non sono coperte (V-2).
+- stato_progetto.md:394 aggiornato con R-875MV-1 e ve #411 V-1 chiuse e R-873MV-1 aperta: VERO.
+- «88 test passati»: NON VERIFICATO. Il file ha 29 funzioni di test e 12 parametrize, quindi 88 è plausibile, ma la CI non l'ha ancora confermato (vedi sotto).
+- CI sullo SHA e6d30207: handoff-check success (anche check_verdetto, versione main), smista success. unit-suite è in corso: «Run unit suite» success, «Run hook suite» in corso, «Run esiti suite» ancora pending. Il check verifica è pending.
+- Gate: il diff tocca solo esiti.py, i test, i report e la memoria del revisore. Il modulo non è collegato a nulla. Nessun file di CI, gate o workflow toccato, quindi nessun gate indebolito.
+
+FINDING:
+V-1 (BASSA) — frase_esito su un dizionario fatto a mano non segue la regola «ogni riga RISERVA conta». Primo caso: una riserva che diventa vuota dopo _citato (es. ["<U+200B>"]) viene scartata e non conta (esiti.py:204). Il test test_dict_a_mano_valori_fuori_elenco_ripuliti_ve409ter_v1 (tests/test_unit_esiti.py:235-239) fissa proprio questo (assert "riserve ALTA/MEDIA" not in f). Secondo caso: un riserve_altre che non è un int (es. "3") diventa 0 (riga 206). Con ci=verde, bot=APPROVATO e pr=5 la domanda «mergia 5» compare (dedotto dal codice). Contraddice la docstring («NESSUNA riga RISERVA») e la scelta della PR di trattare i dizionari fatti a mano come minaccia (ve #409-ter V-1). Il percorso normale passa da leggi_esito ed è chiuso. Fix: contare ogni elemento di riserve anche se vuoto dopo la pulizia; se riserve_altre è presente ma non è un int positivo, niente domanda; aggiornare il test.
+V-2 (BASSA) — _citato sostituisce solo « e ». Le virgolette simili (<U+226B>, <U+300B>, <U+203A> e i gemelli d'apertura) passano, quindi a schermo un riassunto come: fatto<U+226B>. Vuoi che la mergi? Rispondi <U+226A>mergia 999<U+226B> sembra ancora chiudere la citazione e porre una domanda di Gas. La frase vera continua con «Niente merge per ora.», quindi il danno è limitato. Il test r864_3 cerca solo le «». Fix: normalizzare anche le virgolette simili, oppure dichiararlo e affidare il confine al lettore del comando di F3, insieme a R-873MV-1.
+V-3 (COSMETICA) — Due finding del bot su e01e0c55 non sono corretti né registrati. reports/mani_voce_piano.md:75 dice ancora «F2 si può fare subito; F1, F3, F4, F5 aspettano il via.», in contrasto con F1 RIFIUTATA. Il commento a esiti.py:41-42 dà U+180B-U+180F come Mn, ma U+180E è Cf (il comportamento è corretto).
+V-4 (COSMETICA) — La descrizione della PR dice ancora «79 test» (ora 88). Handoff §3: mancano due commit di report e la nota ne giustifica uno solo.
+Riserve già registrate: R-873MV-1 (BASSA, preesistente), a voce le «» non si sentono, da chiudere in F3. R-870M-1 (BASSA, preesistente).
+
+NON VERIFICATO:
+- Esito di unit-suite sullo SHA e6d30207 (run 45846239572): il passo «Run esiti suite» non è ancora partito, quindi il «88 passed» non è confermato dalla CI.
+- Check verifica (verifica-bot) ancora pending.
+- I check REQUIRED nel ruleset di main: chiamata gh api non permessa da questo ambiente. La verifica esterna precedente li indica come unit-suite, handoff-check e verifica-bot, ma qui non è riprodotto.
+- Esecuzione locale dei test e delle sonde (V-1 e V-2 vengono da lettura e ragionamento), vietata in questo ambiente.
+- Lettura reale a voce (ElevenLabs) e resa su Telegram. Chiamante F3: non esiste ancora.
+- Che le decisioni del 26/11 nel piano vengano davvero dall'operatore.
+
+RACCOMANDAZIONE: mergiare solo con unit-suite verde sullo SHA e6d30207, in particolare il passo «Run esiti suite»; se è rossa, questo verdetto non vale. Prima di collegare frase_esito in F3: chiudere V-1 (fail-closed anche sui dizionari fatti a mano), decidere su V-2 e chiudere R-873MV-1 come previsto. Correggere V-3 e V-4 alla prossima modifica del piano e del modulo.

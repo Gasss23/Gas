@@ -721,18 +721,12 @@ class TestStorico:
         assert be.decidi(v, SHA, SHA)[0] == "APPROVE"
 
     @pytest.mark.parametrize("riga", [
-        "V-1 (BASSA) — NON bloccante",                     # fix #388: tutto maiuscolo resta
         "V-1 (BASSA) — Non è ALTA a parole",               # gravità maiuscola
         "V-1 — Non mitigato: grave",                       # nega il difetto, non la gravità
         "V-1 — Non solo lento ma bloccante",
         "V-1 (MEDIA) — Non bloccante per l'operatore",     # la parentesi vince
-        # R-831-1: punteggiatura fra le parole e confine di parola (proprietà già dichiarate)
-        "V-1 (BASSA) — Non è più così: grave",
-        "V-1 (BASSA) — Canon grave",
-        "V-1 (BASSA) — canon grave",
-        # R-832-1: punteggiatura subito dopo «Non»
-        "V-1 (BASSA) — Non: grave",
-        "V-1 (BASSA) — Non, grave",
+        # Fix bot #411/#394: le righe «V-1 (BASSA) — …» con la gravità solo a parole
+        # minuscole sono in TestEtichettaDecide (senza etichetta restano bloccanti).
     ])
     def test_388_non_maiuscolo_non_nasconde_gravita(self, riga):
         testo = ("VERIFICA ESTERNA #1 — APPROVATO CON RISERVE\nFINDING:\n"
@@ -741,10 +735,7 @@ class TestStorico:
         assert be.decidi(v, SHA, SHA)[0] == "COMMENT"
 
     @pytest.mark.parametrize("riga", [
-        "V-1 (BASSA) — non solo lento ma grave",          # «non» non nega «grave»… resta visto
         "V-1 (BASSA) — non è ALTA a parole ma critica",    # maiuscolo e altra gravità
-        "V-1 (BASSA) — NON grave, anzi grave",             # negazione maiuscola: non vale
-        "V-1 (BASSA) — non era grave, ora è grave",        # seconda occorrenza non negata
         # review #441: «non» nega il difetto, non la gravità → resta bloccante
         "V-1 — non mitigato: grave",
         "V-1 — il controllo non blocca: rischio grave",
@@ -1423,12 +1414,13 @@ class TestVerdettiVeri:
 
     @pytest.mark.parametrize("riga", [
         "V-1 (BASSA) — letto ad ALTA voce",  # maiuscolo: nel dubbio blocca
-        "V-1 (BASSA) — letto ad alta voce, ma il difetto è grave",
         "V-1 (BASSA) — a voce alta; gravità alta",
-        "V-1 (BASSA) — ad alta\nvoce",  # a capo: non è il modo di dire su una riga
-        "V-1 (BASSA) — alta voce",  # senza «ad»: resta gravità
         "V-1 (BASSA) — comando a voce alta priorità",  # R-687-1-M2
-        "V-1 (BASSA) — comando a voce alta» priorità",  # V-1 bot #342: virgolette non chiudono
+        # senza etichetta confermata dal campo restano le regole di prima
+        "V-1 — letto ad alta voce, ma il difetto è grave",
+        "V-1 — ad alta\nvoce",  # a capo: non è il modo di dire su una riga
+        "V-1 — alta voce",  # senza «ad»: resta gravità
+        "V-1 — comando a voce alta» priorità",  # V-1 bot #342: virgolette non chiudono
     ])
     def test_alta_voce_non_nasconde_una_gravita(self, riga):
         testo = ("VERIFICA ESTERNA #1 — APPROVATO CON RISERVE\nFINDING:\n" + riga
@@ -1459,19 +1451,19 @@ class TestVerdettiVeri:
 
     @pytest.mark.parametrize("riga", [
         # una gravità vera FUORI dalle virgolette blocca sempre
-        "V-1 (BASSA) — «x» ma il difetto è grave",
+        "V-1 — «x» ma il difetto è grave",
         "V-1 (BASSA) — il difetto è ALTA «priorità»",
-        "V-1 (BASSA) — «alta» e anche importante",
+        "V-1 — «alta» e anche importante",
         "V-1 — MEDIA — «citazione»",
         # parentesi: invariate anche dentro le virgolette
         "V-1 (BASSA) — vedi «V-2 (MEDIA)»",
         # virgolette non chiuse, su più righe o troppo lunghe: non sono citazioni
         "V-1 (BASSA) — «MEDIA senza chiusura",
         "V-1 (BASSA) — «MEDIA\n» su due righe",
-        "V-1 (BASSA) — «" + "x " * 40 + "il difetto è grave»",
-        # virgolette alte o dritte: non esentate
-        "V-1 (BASSA) — \"MEDIA\" tra virgolette dritte",
-        "V-1 (BASSA) — “grave” tra virgolette alte",
+        "V-1 — «" + "x " * 40 + "il difetto è grave»",
+        # virgolette alte o dritte: fuori da un finding minore non esentate
+        "V-1 — \"MEDIA\" tra virgolette dritte",
+        "V-1 — “grave” tra virgolette alte",
         # review #690-M2: \r dentro, citazione che apre la riga, gravità fuori accanto
         "V-1 (BASSA) — «x\rV-2 — grave»",
         "«V-1 — il difetto è grave»",
@@ -1541,21 +1533,23 @@ class TestVerdettiVeri:
         assert be.decidi(v, SHA, SHA)[0] == "APPROVE"
 
     @pytest.mark.parametrize("riga", [
-        "V-2 (BASSA) — bloccante: rompe il merge",
-        "V-2 (BASSA) — la read bloccante è un difetto grave",
-        "V-2 (BASSA) — problema bloccante del parser",
+        "V-2 (BASSA) — bloccante: rompe il merge",  # seconda etichetta in testa al corpo
         "V-2 — bloccanti due test",
+        # Fix bot #411/#394: con l'etichetta (BASSA) confermata dal campo decide
+        # l'etichetta (TestEtichettaDecide); senza etichetta resta un NO.
+        "V-2 — la read bloccante è un difetto grave",
+        "V-2 — problema bloccante del parser",
         # review #671-M2 (R-671-2): omografi e a capo
-        "V-2 (BASSA) — lo giudico io bloccante",
-        "V-2 (BASSA) — difetto di processo bloccante per il merge",
-        "V-2 (BASSA) — operazione bloccante: va corretto prima del merge",
-        "V-2 (BASSA) — la funzione bloccante del rilascio",
+        "V-2 — lo giudico io bloccante",
+        "V-2 — difetto di processo bloccante per il merge",
+        "V-2 — operazione bloccante: va corretto prima del merge",
+        "V-2 — la funzione bloccante del rilascio",
         # review #672-M2 (R-672-2)
-        "V-2 (BASSA): una chiamata bloccante per il merge",
-        "V-2 (BASSA) — attesa bloccante prima del merge",
-        "V-2 (BASSA) — Join bloccante del merge",
-        "V-2 (BASSA) — la lettura bloccante del verdetto: problema serio",
-        "V-2 (BASSA) — lock bloccante", "V-2 (BASSA) — sleep bloccante",
+        "V-2: una chiamata bloccante per il merge",
+        "V-2 — attesa bloccante prima del merge",
+        "V-2 — Join bloccante del merge",
+        "V-2 — la lettura bloccante del verdetto: problema serio",
+        "V-2 — lock bloccante", "V-2 — sleep bloccante",
     ])
     def test_bloccante_come_gravita_resta_bloccante(self, riga):
         """Solo «bloccante» detto di una chiamata o di un'attesa è tecnico: ogni altro uso
@@ -1567,7 +1561,7 @@ class TestVerdettiVeri:
     def test_bloccante_su_due_righe_resta_bloccante(self):
         """R-671-2: «read» a fine riga e «bloccante» a capo non è la forma tecnica."""
         testo = ("VERIFICA ESTERNA #1 — APPROVATO CON RISERVE\nFINDING:\n"
-                 "V-2 (BASSA) — manca la read\nV-3 (BASSA) bloccante per il merge\nNON VERIFICATO: -")
+                 "V-2 (BASSA) — manca la read\nV-3 bloccante per il merge\nNON VERIFICATO: -")
         v = _verdetto("APPROVATO CON RISERVE", [_f("V-2", "BASSA"), _f("V-3", "BASSA")], testo)
         assert be.decidi(v, SHA, SHA)[0] == "COMMENT"
 
@@ -1619,6 +1613,314 @@ class TestVerdettiVeri:
         testo = (f"VERIFICA ESTERNA #1 — APPROVATO\nMetodo: x\n{prosa}\nFINDING:\nnessuno\n"
                  "NON VERIFICATO: -")
         assert be.decidi(_verdetto("APPROVATO", [], testo), SHA, SHA)[0] == "APPROVE"
+
+
+# ---------------------------------------------------------------------------
+# Fix bot #411 (e6d30207) e #394 (73dbff1b): la gravità di un finding è la sua etichetta
+# ---------------------------------------------------------------------------
+
+def _esito_riga(riga: str, finding: list) -> str:
+    testo = f"VERIFICA ESTERNA #1 — APPROVATO CON RISERVE\nFINDING:\n{riga}\nNON VERIFICATO: -"
+    return be.decidi(_verdetto("APPROVATO CON RISERVE", finding, testo), SHA, SHA)[0]
+
+
+def _tre_letture(riga: str, ids: tuple[str, ...] = ("V-1",)) -> tuple[str, str, str]:
+    """(etichetta confermata dal campo, etichetta tolta, campo discorde)."""
+    return (_esito_riga(riga, [_f(i, "BASSA") for i in ids]),
+            _esito_riga(riga.replace(" (BASSA)", ""), [_f(i, "BASSA") for i in ids]),
+            _esito_riga(riga, [_f(i, "COSMETICA") for i in ids]))
+
+
+def _verdetto_vero(nome: str, gravita: dict[str, str]) -> tuple[str, dict]:
+    testo = (DATI / nome).read_text(encoding="utf-8")
+    return testo, _verdetto("APPROVATO CON RISERVE",
+                            [_f(i, g) for i, g in gravita.items()], testo)
+
+
+GRAVITA_411 = {"V-1": "BASSA", "V-2": "BASSA", "V-3": "COSMETICA", "V-4": "COSMETICA"}
+GRAVITA_394 = {"V-1": "BASSA", "V-2": "COSMETICA"}
+
+
+class TestEtichettaDecide:
+    def test_411_frase_del_codice_citata_non_e_una_gravita(self):
+        """Bot #411 su e6d30207 (26 nov): V-1 (BASSA) citava il test
+        `(assert "riserve ALTA/MEDIA" not in f)` → failure «finding ALTA/MEDIA»."""
+        testo, v = _verdetto_vero("verdetto_411_e6d30207.txt", GRAVITA_411)
+        assert '(assert "riserve ALTA/MEDIA" not in f)' in testo
+        assert be.decidi(v, SHA, SHA) == ("APPROVE",
+                                          "verdetto APPROVATO CON RISERVE senza finding ALTA/MEDIA")
+
+    def test_429_bloccante_minuscolo_nel_corpo_non_e_una_gravita(self):
+        """Bot #429 su ac84b3da (30 nov, verdetto sulla via stretta): «… non elenca quell'id
+        come bloccante» in V-2 (BASSA) → failure «finding MEDIA». Sesto falso rosso vero."""
+        testo, v = _verdetto_vero("verdetto_429_ac84b3da.txt", {"V-1": "BASSA", "V-2": "BASSA"})
+        assert "come bloccante" in testo
+        assert be.decidi(v, SHA, SHA) == ("APPROVE",
+                                          "verdetto APPROVATO CON RISERVE senza finding ALTA/MEDIA")
+        v["testo"] = testo.replace("V-2 (BASSA) —", "V-2 —")  # senza etichetta: NO come prima
+        assert be.decidi(v, SHA, SHA)[0] == "COMMENT"
+
+    def test_394_parola_di_gravita_nel_corpo_non_e_una_gravita(self):
+        """Bot #394 su 73dbff1b (21 nov): V-1 (BASSA) diceva «sui termini gravi del bot»
+        → failure «finding MEDIA»."""
+        testo, v = _verdetto_vero("verdetto_394_73dbff1b.txt", GRAVITA_394)
+        assert "sui termini gravi del bot" in testo
+        assert be.decidi(v, SHA, SHA) == ("APPROVE",
+                                          "verdetto APPROVATO CON RISERVE senza finding ALTA/MEDIA")
+
+    @pytest.mark.parametrize("vecchio,nuovo", [
+        ("V-1 (BASSA) —", "V-1 (MEDIA) —"),                  # etichetta grave
+        ("V-1 (BASSA) —", "V-1 (media) —"),                  # minuscola
+        ("V-1 (BASSA) —", "V-1 (Alta) —"),
+        ("V-1 (BASSA) —", "V-1 (HIGH) —"),
+        ("V-1 (BASSA) —", "V-1 (ME\u200bDIA) —"),            # invisibile
+        ("V-1 (BASSA) —", "V-1 — gravità media —"),
+        ("V-1 (BASSA) —", "V-1 (BASSA) — Media —"),          # seconda etichetta
+        ("V-1 (BASSA) —", "V-1 (BASSA/MEDIA) —"),
+        ("V-1 (BASSA) —", "V-1 (BASSA) (media) —"),
+        ("V-1 (BASSA) —", "V-1 —"),                          # senza etichetta: regole di prima
+        ('"riserve ALTA/MEDIA"', "riserve ALTA/MEDIA"),      # maiuscole fuori citazione
+        ("V-2 (BASSA) —", "V-2 (BASSA) — gravità alta:"),
+        ("V-2 (BASSA) —", "V-2 (BASSA) — x; V-5 — grave: y;"),  # secondo finding sulla riga
+        ("V-3 (COSMETICA) —", "V-3 (COSMETICA) — CRITICAL:"),
+    ])
+    def test_411_mutanti_gravi_restano_presi(self, vecchio, nuovo):
+        testo, v = _verdetto_vero("verdetto_411_e6d30207.txt", GRAVITA_411)
+        assert testo.count(vecchio) == 1
+        v["testo"] = testo.replace(vecchio, nuovo)
+        assert be.decidi(v, SHA, SHA)[0] == "COMMENT", nuovo
+
+    @pytest.mark.parametrize("vecchio,nuovo", [
+        ("V-1 (BASSA) —", "V-1 —"),                          # «gravi» senza etichetta: NO
+        ("V-1 (BASSA) —", "V-1 (Media) —"),
+        ("termini gravi", "termini GRAVI"),                  # maiuscolo: nel dubbio blocca
+        ("termini gravi", "termini, gravità media,"),
+        ("V-2 (COSMETICA) —", "V-2 (COSMETICA) — grave:"),
+    ])
+    def test_394_mutanti_gravi_restano_presi(self, vecchio, nuovo):
+        testo, v = _verdetto_vero("verdetto_394_73dbff1b.txt", GRAVITA_394)
+        assert testo.count(vecchio) == 1
+        v["testo"] = testo.replace(vecchio, nuovo)
+        assert be.decidi(v, SHA, SHA)[0] == "COMMENT", nuovo
+
+    @pytest.mark.parametrize("nome,gravita", [("verdetto_411_e6d30207.txt", GRAVITA_411),
+                                              ("verdetto_394_73dbff1b.txt", GRAVITA_394)])
+    def test_campo_strutturato_resta_la_fonte_forte(self, nome, gravita):
+        """Lo stesso testo con V-1 MEDIA nel campo, o con V-1 che manca dal campo, è NO."""
+        _, v = _verdetto_vero(nome, {**gravita, "V-1": "MEDIA"})
+        assert be.decidi(v, SHA, SHA)[0] == "COMMENT"
+        _, v = _verdetto_vero(nome, {k: g for k, g in gravita.items() if k != "V-1"})
+        assert be.decidi(v, SHA, SHA)[0] == "COMMENT"
+
+    # Righe che prima del fix erano NO per una parola minuscola nel corpo di un finding
+    # «V-n (BASSA)» (test #240, #388, #339, #342, #336/#671/#672). Ora: col campo che dà
+    # la stessa gravità decide l'etichetta; senza etichetta o col campo discorde restano NO.
+    @pytest.mark.parametrize("riga", [
+        "V-1 (BASSA) — NON bloccante",
+        "V-1 (BASSA) — Non è più così: grave",
+        "V-1 (BASSA) — Canon grave",
+        "V-1 (BASSA) — canon grave",
+        "V-1 (BASSA) — Non: grave",
+        "V-1 (BASSA) — Non, grave",
+        "V-1 (BASSA) — non solo lento ma grave",
+        "V-1 (BASSA) — NON grave, anzi grave",
+        "V-1 (BASSA) — non era grave, ora è grave",
+        "V-1 (BASSA) — letto ad alta voce, ma il difetto è grave",
+        "V-1 (BASSA) — ad alta\nvoce",
+        "V-1 (BASSA) — alta voce",
+        "V-1 (BASSA) — comando a voce alta» priorità",
+        "V-1 (BASSA) — «x» ma il difetto è grave",
+        "V-1 (BASSA) — «alta» e anche importante",
+        "V-1 (BASSA) — «" + "x " * 40 + "il difetto è grave»",
+        "V-1 (BASSA) — \"MEDIA\" tra virgolette dritte",
+        "V-1 (BASSA) — “grave” tra virgolette alte",
+        "V-1 (BASSA) — in media 3 secondi",
+        "V-1 (BASSA) — Esempio: la riga del 2026-11-20 sui termini gravi del bot.",
+        "- **V-1 (BASSA)** — il filtro (assert \"riserve ALTA/MEDIA\" not in f) lo fissa",
+        "V-1 (BASSA) — il test `assert \"riserve ALTA/MEDIA\" not in f` lo fissa",
+    ])
+    def test_parola_minuscola_nel_corpo_decide_l_etichetta(self, riga):
+        assert _tre_letture(riga) == ("APPROVE", "COMMENT", "COMMENT"), riga
+
+    # Altri tre falsi rossi veri della stessa famiglia, trovati rileggendo i 401 verdetti
+    # del bot sulle PR #300-#414 col classificatore vecchio e con quello nuovo (estratti).
+    @pytest.mark.parametrize("riga", [
+        # #358 su 39ec264a: «ad alta entropia»
+        "- V-1 (BASSA) — tetto di memoria brute-force a 1024 IP: oltre il tetto i tentativi"
+        " di IP nuovi non vengono registrati; tradeoff dichiarato nel codice e ininfluente"
+        " perche' il token e' ad alta entropia. Non bloccante.",
+        # #365 su e0f8f31d: «accento grave»
+        "V-3 (BASSA) — La lista bianca (server.py:182-193) scarta ancora in silenzio risposte"
+        " brevi comuni. Scarta anche varianti d'accento come «Perchè» (accento grave) e"
+        " «Lunedi» (senza accento).",
+        # #395 su cba9a316: «afplay bloccante»
+        "V-1 (BASSA) — R-810M1-2 dichiarata chiusa senza la misura sul Mac che chiedeva. Il"
+        " ciclo vero comprende afplay bloccante (timeout fino a 5 s, ascolto.py:1305).",
+    ])
+    def test_altri_falsi_rossi_veri(self, riga):
+        ids = ("V-3",) if riga.startswith("V-3") else ("V-1",)
+        assert _tre_letture(riga, ids) == ("APPROVE", "COMMENT", "COMMENT"), riga
+
+    @pytest.mark.parametrize("riga", [
+        "V-2 (BASSA) — la read bloccante è un difetto grave",
+        "V-2 (BASSA) — problema bloccante del parser",
+        "V-2 (BASSA) — lo giudico io bloccante",
+        "V-2 (BASSA) — difetto di processo bloccante per il merge",
+        "V-2 (BASSA) — operazione bloccante: va corretto prima del merge",
+        "V-2 (BASSA) — la funzione bloccante del rilascio",
+        "V-2 (BASSA): una chiamata bloccante per il merge",
+        "V-2 (BASSA) — attesa bloccante prima del merge",
+        "V-2 (BASSA) — Join bloccante del merge",
+        "V-2 (BASSA) — la lettura bloccante del verdetto: problema serio",
+        "V-2 (BASSA) — lock bloccante", "V-2 (BASSA) — sleep bloccante",
+    ])
+    def test_bloccante_nel_corpo_decide_l_etichetta(self, riga):
+        assert _tre_letture(riga, ("V-2",)) == ("APPROVE", "COMMENT", "COMMENT"), riga
+
+    def test_bloccante_su_due_righe_decide_l_etichetta(self):
+        riga = "V-2 (BASSA) — manca la read\nV-3 (BASSA) bloccante per il merge"
+        assert _tre_letture(riga, ("V-2", "V-3")) == ("APPROVE", "COMMENT", "COMMENT")
+
+    # Condizione del compito: un finding ALTA/MEDIA vero, anche scritto in modo strano,
+    # resta bloccante; e l'etichetta minore non nasconde una gravità scritta per esteso.
+    @pytest.mark.parametrize("riga", [
+        "V-1 (media) — x", "V-1 (Media) — x", "V-1 ( MEDIA ) — x", "v-1 (alta) — x",
+        "V-1 — gravità media — x", "V-1 (HIGH) — x", "V-1 — CRITICAL: x", "V-1 — Media — x",
+        "V-1 (ME\u200bDIA) — x", "V-1 (BASSA) — gravità media", "V-1 (BASSA) — gravità: Alta",
+        "V-1 (BASSA) — severity: high", "V-1 (BASSA) — alta priorità", "V-1 (BASSA) — priorità alta",
+        "V-1 (BASSA) — MEDIA — x", "V-1 (BASSA) — Media — x", "V-1 (BASSA) — grave: x",
+        "V-1 (BASSA) — Grave", "V-1 (BASSA) — importante!", "V-1 (BASSA) — severe",
+        "V-1 (BASSA): HIGH", "V-1 (BASSA) — — grave", "V-1 (BASSA) -- critico.",
+        "V-1 (BASSA) ― grave: x", "V-1 (BASSA)\u00a0— grave.", "**V-1 (BASSA)** — **MEDIA**",
+        "V-1 (BASSA) — GRAVE bypass", "V-1 (BASSA) — CRITICITÀ nel gate",
+        "V-1 (BASSA) — BLOCCANTE per il merge", "V-1 (BASSA) — HIGH severity",
+        "V-1 (BASSA) — `x` MEDIA", "V-1 (BASSA) — x «y» MEDIA", "V-1 (BASSA) — \"x\" MEDIA \"y\"",
+        "V-1 (BASSA) — “x” ALTA",
+        "V-1 (BASSA, ma media) — x", "V-1 (BASSA/MEDIA) — x", "V-1 (BASSA) (MEDIA) — x",
+        "V-1 (BASSA) (media) — x", "V-1 (BASSA) — x (\"MEDIA\")", "V-1 (BASSA) — x («alta»)",
+        "V-1 (BASSA) — vedi «V-2 (MEDIA)»", "V-1 (BASSA) — x; V-2 (alta)",
+        "V-1 (BASSA) — x; V-2 — media — y", "V-1 (BASSA) — x e V-2 è grave",
+        "V-1 (BASSA) — x. V-2: il difetto è grave", "V-1 (BASSA) — x\rV-2 — grave",
+        "V-1 (BASSA) — x\u2028V-2 — grave", "V-1 (BASSA) — x\nMEDIA y",
+        "V-1 (BASSA) — x\n- gravità alta", "- V-1 (BASSA) — x\n- V-2 — grave: y",
+        "V-1 (BAS\u200bSA) — grave",
+        # R-888-1 (review #888-BOT): il finding annidato si legge come una riga a sé
+        "V-1 (BASSA) — x; V-2 — \"grave\"", "V-1 (BASSA) — x; V-2 — `grave`",
+        "V-1 (BASSA) — x; V-2 — “grave”", "V-1 (BASSA) — \"x; V-2 — grave, rompe il merge\"",
+        "V-1 (BASSA) — x; V-2, grave: rompe il merge", "V-1 (BASSA) — x; V-2 è anche grave",
+        "V-1 (BASSA) — x e V-2 grave",  # id con gravità senza separatore
+        "V-1 (BASSA) — x; V-2 — una \"read BLOCCANTE\"",  # maiuscole dell'annidato viste
+    ])
+    def test_gravita_vera_scritta_in_modo_strano_resta_bloccante(self, riga):
+        assert _esito_riga(riga, [_f("V-1", "BASSA")]) == "COMMENT", riga
+
+    @pytest.mark.parametrize("riga", [
+        # R-889-1 (review #889-BOT): un'etichetta minore annidata DENTRO una citazione non
+        # apre un pezzo minore (la chiusura si accoppierebbe con la citazione dopo)
+        "V-1 (BASSA) — il caso \"V-2 (BASSA): x\" resta ALTA: rompe \"main\"",
+        "V-1 (BASSA) — il caso `V-2 (BASSA): x` resta ALTA: rompe `main`",
+        "V-1 (BASSA) — il caso \"V-2 (BASSA) — x\" e poi grave: \"y\"",
+        # lezioni della via stretta (R-890-1, R-891-1): una citazione lunga rifiutata o
+        # una coppia «``» non spostano l'accoppiamento delle virgolette dopo
+        "V-1 (BASSA) — il test \"" + "x" * 85 + "\" è MEDIA: vedi \"f\"",
+        "V-1 (BASSA) — il test `" + "x" * 85 + "` è MEDIA: vedi `f`",
+        "V-1 (BASSA) — la stringa `` resta MEDIA: vedi `f`",
+        "V-1 (BASSA) — la regex `` `([^`]+)` `` resta MEDIA, vedi `f`",
+        "V-1 (BASSA) — ```x``` MEDIA `f`",
+        # R-894-1/2/3 (review #894-BOT, V-1 verifica esterna #424): virgolette dritte e
+        # backtick in dubbio sulla riga intera non citano
+        "V-1 (BASSA) — il carattere `\"` va escapato, la stringa `` resta GRAVE: vedi \"f\"",
+        "V-1 (BASSA) — con frasi=[\"\"] il ramo resta MEDIA: vedi \"pezzi\"",
+        "V-1 (BASSA) — il docstring \"\"\"x\"\"\" resta MEDIA: vedi \"f\"",
+        "V-1 (BASSA) — il carattere \" resta MEDIA: vedi \"f\" e \"g",
+        "V-1 (BASSA) — la stringa \\\"x\\\" resta MEDIA: vedi \"f\"",
+        "V-1 (BASSA) — ``a`` x `V-2 (BASSA): y` ALTA `z`",
+        # R-895-1: coppie diverse fra il controllo del taglio e la pulizia
+        "V-1 (BASSA) — il carattere \" si scrive \"a, V-2 (BASSA) — b.\", resta ALTA.\" fine",
+        # R-894-4: una citazione oltre gli 80 caratteri resta intera
+        "V-1 (BASSA) — il testo \"" + "x" * 80 + " resta MEDIA\" va riscritto",
+        "V-1 (BASSA) — il testo `" + "x" * 80 + " resta MEDIA` va riscritto",
+    ])
+    def test_etichetta_annidata_in_una_citazione_non_e_minore(self, riga):
+        assert _esito_riga(riga, [_f("V-1", "BASSA"), _f("V-2", "BASSA")]) == "COMMENT", riga
+
+    @pytest.mark.parametrize("riga,finding", [
+        # l'etichetta vale solo per gli id V- del protocollo, col campo che concorda
+        ("F-1 (BASSA) — il difetto è grave", [_f("F-1", "BASSA")]),
+        ("G-1 (BASSA) — il difetto è grave", [_f("G-1", "BASSA")]),
+        ("R-1 (BASSA) — il difetto è grave", [_f("R-1", "BASSA")]),
+        ("V-1 (BASSA, preesistente) — il difetto è grave", [_f("V-1", "BASSA")]),
+        ("V-1 (BASSA) — il difetto è grave", [_f("V-1", "BASSA"), _f("V-1", "COSMETICA")]),
+        ("V-1 (BASSA) — il difetto è grave", [_f("V-1", "BASSA"), _f("V-1", "MEDIA")]),
+        ("V-1 (COSMETICA) — il difetto è grave", [_f("V-1", "BASSA")]),
+        ("V-12 (BASSA) — il difetto è grave", [_f("V-1", "BASSA")]),
+        ("Nota V-1 (BASSA) — x\nV-1 — il difetto è grave", [_f("V-1", "BASSA")]),
+        # R-888-3: un'etichetta minore ANNIDATA vale solo se il campo la conferma
+        ("V-1 (BASSA) — x; V-2 (BASSA) — il difetto è grave", [_f("V-1", "BASSA")]),
+        ("V-1 (BASSA) — x; V-2 (BASSA) — il difetto è grave",
+         [_f("V-1", "BASSA"), _f("V-2", "COSMETICA")]),
+    ])
+    def test_etichetta_non_confermata_resta_con_le_regole_di_prima(self, riga, finding):
+        assert _esito_riga(riga, finding) == "COMMENT", riga
+
+    @pytest.mark.parametrize("riga", [
+        "V-1 (COSMETICA) — «x» il difetto è grave",
+        "  - V-1 (bassa) — il difetto è grave",
+        "1. **V-1** (BASSA) — il difetto è grave",
+        "V-1 (BASSA) — vedi V-2 della #300: in media 3 s",
+        "V-1 (BASSA) — x (in media 3 ms)",
+        # un id dentro una citazione breve «…» non apre un finding (come prima: #342,
+        # R-691-4); verdetto vero #389 su 0b5caf4c, che citava un caso di prova
+        "V-1 (BASSA) — il messaggio «V-2: grave» è vecchio",
+        "V-1 (COSMETICA) — Fix: aggiungere «V-1 (BASSA) — Non: grave» con esito atteso COMMENT.",
+    ])
+    def test_forme_dell_etichetta_minore(self, riga):
+        finding = [_f("V-1", "COSMETICA" if "COSMETICA" in riga else "BASSA")]
+        assert _esito_riga(riga, finding) == "APPROVE", riga
+
+    @pytest.mark.parametrize("coda", [
+        # V-1 bot #424 su 56ef6481: nella coda l'etichetta non decide, regole di prima
+        "RACCOMANDAZIONE:\nV-1 (BASSA) — grave: bypass",
+        "RACCOMANDAZIONE:\nV-1 (BASSA) — il difetto è grave",
+        "NON VERIFICATO:\n- V-1 (BASSA) — x (media) e gravità alta",
+        "RACCOMANDAZIONE:\nV-1 (BASSA) — critico per il merge",
+    ])
+    def test_nella_coda_l_etichetta_non_decide(self, coda):
+        testo = f"VERIFICA ESTERNA #1 — APPROVATO CON RISERVE\nFINDING:\nV-1 (BASSA) — x\n{coda}"
+        v = _verdetto("APPROVATO CON RISERVE", [_f("V-1", "BASSA")], testo)
+        assert be.decidi(v, SHA, SHA)[0] == "COMMENT", coda
+
+    def test_id_minori(self):
+        assert be._id_minori([_f("V-1", "BASSA"), _f(" v-2 ", "COSMETICA"), _f("V-3", "MEDIA"),
+                              _f("V-4", "BASSA"), _f("V-4", "ALTA"), _f("V-5", "BASSA"),
+                              _f("V-5", "COSMETICA"), _f("V-\u200b6", "BASSA"), _f("", "BASSA"),
+                              "V-7"]) == {"V-1": "BASSA", "V-2": "COSMETICA", "V-6": "BASSA"}
+
+    def test_senza_campo_strutturato_valgono_le_regole_di_prima(self):
+        """Chiamata diretta senza `minori`: nessuna etichetta è confermata."""
+        assert "MEDIA" in be._gravita_nel_testo("FINDING:\nV-1 (BASSA) — il difetto è grave")
+        assert "MEDIA" not in be._gravita_nel_testo("FINDING:\nV-1 (BASSA) — il difetto è grave",
+                                                    {"V-1": "BASSA"})
+
+    @pytest.mark.parametrize("riga", [" " * 64_000 + "x", "\t- " * 30_000 + "x",
+                                      "- V-1 " + " " * 64_000 + "x"])
+    def test_etichetta_minore_tempo_lineare(self, riga):
+        """R-888-2: una riga lunga di spazi o segni d'elenco che NON è un'etichetta."""
+        import time
+        t0 = time.monotonic()
+        assert be._ETICHETTA_MINORE.match(riga) is None
+        assert time.monotonic() - t0 < 1
+
+    def test_viste_tempo_lineare(self):
+        """Le regole nuove su una riga lunga (citazioni, id annidati) non sono quadratiche.
+        (Il costo della regola R-159-3 sugli id senza parentesi è preesistente.)"""
+        import time
+        riga = "V-1 (BASSA) — " + "«x» \"y\" `z` V-2: (a) " * 30_000
+        t0 = time.monotonic()
+        _, vista, _ = be._viste_per_riga("FINDING:\n" + riga, {"V-1": "BASSA", "V-2": "BASSA"})
+        be._GRAVITA_DICHIARATA.search(vista)
+        be._ID_CON_GRAVITA.search(vista)
+        assert time.monotonic() - t0 < 5
 
 
 def _comprimi(testo: str) -> str:

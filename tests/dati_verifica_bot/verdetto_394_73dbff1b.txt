@@ -1,0 +1,31 @@
+VERIFICA ESTERNA #394 — APPROVATO CON RISERVE
+Metodo: lettura del diff completo (gh pr diff 394, 10 file, solo .md) e dei metadati della PR (gh pr view: 10 commit, head 73dbff1b177205cd01e519f162ca1acca0f9162b = commit pinnato). Ho letto i file in ./pr allo stesso commit e i check (gh pr checks, gh run view 44954652085 e 44954654510: headSha = 73dbff1b). Ho controllato i merge di #389, #391 e #392 con gh pr view e il log di main. Come richiesto dal vincolo dell'ambiente, non ho eseguito niente della PR. La lettura del ruleset di main (gh api rules) non mi è stata autorizzata.
+
+CLAIM VERIFICATI:
+- La PR contiene solo documenti: VERO. Il diff tocca 10 file, tutti .md (CLAUDE.md, .claude/agents/memoria_revisore.md, reports/*). Nessun file di codice, test, workflow o script.
+- §2 dell'handoff contro il diff reale: VERO. I conteggi tornano con le additions/deletions di gh: memoria 1, CLAUDE.md 1, bacheca 30, decisioni 6, domande 4, diff_sessione 17, lavoro_parallelo 3, stato 4, ultimo_report 30. handoff segnato n/d secondo la regola dichiarata.
+- §3 dell'handoff contro i commit della PR: VERO. I 9 commit elencati coincidono con quelli di gh pr view. 73dbff1b, il commit di fine-task, è escluso per costruzione, come dichiarato.
+- Regola della bacheca in CLAUDE.md §3, con git fetch prima di git show origin/main: VERO (la riga è dentro «## 3. CORE COMMANDS & WORKFLOWS», prima di §4).
+- Notizie della bacheca come informazioni da verificare, che non prevalgono su CLAUDE.md: VERO, scritto sia in testa a bacheca.md sia in CLAUDE.md. È il punto che riguarda la sicurezza: la bacheca non diventa un canale di istruzioni.
+- PR #391 mergiata il 21-11 come eecf916d: VERO (mergedAt 2026-11-21T21:17:46Z). La #392 è entrata prima (21:02:45Z), quindi la notizia sul conflitto è plausibile.
+- PR #389 mergiata come 09e112f5 il 20-11, fix del falso rosso «Non bloccante»: VERO.
+- Riserve della chat Voce riportate in stato_progetto.md, handoff §7 e ultimo_report: VERO. R-810M1-2 compare in stato_progetto.md.
+- Domande 2 e 3 tolte da domande.md e registrate come decisioni 15-17: VERO.
+- Il codice della voce che entra col merge di main è identico a main: VERO a livello di diff, perché la PR contro main non mostra nessun file sotto scripts/ o tests/.
+- La PR è mergeable, ha base main e l'etichetta «verifica»: VERO.
+
+FINDING:
+V-1 (BASSA) — Nella regola 5 di reports/bacheca.md, «la toglie se ha più di 14 giorni» permette di cancellare per sola età anche una notizia ancora aperta. Esempio: la riga «Da decidere (operatore)» del 2026-11-20 sui termini gravi del bot. Il danno è contenuto perché la stessa decisione sta anche in stato_progetto.md. Sonda: lettura del testo della regola. Fix proposto: si toglie solo se è superata o già registrata nella sua fonte; le notizie aperte più vecchie di 14 giorni si riconfermano.
+V-2 (COSMETICA) — Due imprecisioni nei report:
+- Nel §6 dell'handoff, la riga di aaf754cf dice «chiuse in questo commit», ma quelle note sono state chiuse in ddf67cfb. Inoltre aaf754cf è elencato dopo ddf67cfb, fuori dall'ordine cronologico.
+- Le note del bot su aaf754cf e ddf67cfb compaiono solo in §6: mancano nel §1 dell'handoff e in «Esito» dell'ultimo_report.
+Fix proposto: correggere la riga e aggiungere le due voci.
+
+NON VERIFICATO:
+- Esito CI finale su 73dbff1b: handoff-check è pass, smista pass; unit-suite e verifica erano ancora pending al momento della lettura. Per una PR di soli documenti l'impatto è nullo, ma la run non è conclusa.
+- Quali check sono REQUIRED nel ruleset di main: la chiamata gh api rules/branches/main non mi è stata autorizzata.
+- I 376 passed della review #837 e il fatto che la memoria e lo stato fusi siano un merge-file a tre vie byte-identico: richiederebbero di eseguire comandi sul ramo, cosa vietata in questo ambiente.
+- Che il bot dia «neutral» perché la PR tocca CLAUDE.md: non ho riletto la logica del workflow.
+- Le decisioni dell'operatore 15-17 (citazioni «sarebbe veramente utile» ecc.): non riscontrabili dal repo.
+
+RACCOMANDAZIONE: la PR è doc-only e coerente; il merge lo decide l'operatore, perché la PR tocca CLAUDE.md. Prima del merge conviene aspettare che unit-suite diventi verde. V-1 e V-2 si possono correggere in questa fetta o nella prossima, senza bloccare.
