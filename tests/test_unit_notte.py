@@ -2964,3 +2964,206 @@ def test_r7f4_timer_con_attesa_enorme():
         assert t.interval == notte.TETTO_TIMER_NOTTE_S and t.is_alive()
     finally:
         t.cancel()
+
+
+# ── R7 fetta 4 bis, riserve BASSE (bot #408 V-1…V-4, R-867R7-1) ───────────────
+
+def test_r7f4b_avviso_appeso_il_processo_si_ferma_lo_stesso(monkeypatch, capfd):
+    """V-2 bot #408: con l'invio dell'avviso appeso (DNS) il timer di sicurezza ferma il
+    processo dopo ATTESA_AVVISO_DURO_S; timer veri, avviso ancora appeso all'arresto."""
+    import threading as _th
+    monkeypatch.setattr(notte, "ATTESA_AVVISO_DURO_S", 0.05)
+    sblocca, fermato, invio_partito = _th.Event(), _th.Event(), _th.Event()
+
+    def _appeso(*a, **kw):
+        invio_partito.set()
+        sblocca.wait(5)
+
+    monkeypatch.setattr(notte, "_notifica_telegram", _appeso)
+    monkeypatch.setattr(notte, "_termina_giro", fermato.set)
+    giro = _th.Thread(target=notte._giro_scaduto, daemon=True)
+    giro.start()
+    try:
+        assert invio_partito.wait(2)
+        assert fermato.wait(2)  # fermato mentre l'avviso è ancora appeso
+        assert giro.is_alive()
+        # R-889R7-1: l'arresto lascia una traccia sullo stderr (senza logging)
+        assert notte.ARRESTO_AVVISO_APPESO in capfd.readouterr().err
+    finally:
+        sblocca.set()
+        giro.join(5)
+
+
+def test_r7f4b_timer_di_sicurezza_armato_prima_e_tolto_dopo_l_avviso(monkeypatch):
+    armati, ordine = [], []
+    t = _TettoGiro()
+
+    def _arma(secondi, fn):
+        armati.append(secondi)
+        ordine.append("armato")
+        return t.arma(secondi, fn)
+
+    monkeypatch.setattr(notte, "_arma_tetto_giro", _arma)
+    monkeypatch.setattr(notte, "_notifica_telegram", lambda *a, **kw: ordine.append("avviso"))
+    monkeypatch.setattr(notte, "_termina_giro", lambda: ordine.append("fermo"))
+    notte._giro_scaduto()
+    assert armati == [notte.ATTESA_AVVISO_DURO_S] and ordine == ["armato", "avviso", "fermo"]
+    assert t.annullato  # avviso partito: il timer di sicurezza non scatta più
+    # R-891R7-2: se scattasse, ferma con la funzione presa all'armo (non con quella del
+    # momento dello scatto)
+    monkeypatch.setattr(notte, "_termina_giro", lambda: ordine.append("altra"))
+    t.fn()
+    assert ordine[-1] == "fermo" and len(ordine) == 4
+    monkeypatch.setattr(notte, "_termina_giro", lambda: ordine.append("fermo"))
+    # §9: timer di sicurezza non armabile → avviso e arresto lo stesso
+    ordine.clear()
+    monkeypatch.setattr(notte, "_arma_tetto_giro",
+                        lambda s, fn: (_ for _ in ()).throw(RuntimeError("thread")))
+    notte._giro_scaduto()
+    assert ordine == ["avviso", "fermo"]
+
+
+def test_r7f4b_fine_giro_aspetta_piu_del_timer_di_sicurezza(dirs, monkeypatch):
+    """R-867R7-1: col timer già partito il giro aspetta più dell'attesa di sicurezza, così
+    è sempre il timer a fermare il processo (mai un ritorno normale a metà avviso)."""
+    monkeypatch.setattr(notte, "_notifica_telegram", lambda *a, **kw: None)
+    monkeypatch.setattr(notte, "_termina_giro", lambda: None)
+    attese = []
+    t = _TettoGiro()
+    t.join = lambda s=None: attese.append(s)
+    monkeypatch.setattr(notte, "_arma_tetto_giro", t.arma)
+    root, fuori = dirs
+    cat = _scrivi(fuori / "c.yaml", "compiti:\n  - nome: lento\n    prompt: lento\n")
+
+    class _K(_KEsito):
+        def run_turn(self, prompt):
+            t.fn()  # scade durante il compito (arma anche il timer di sicurezza)
+            yield {"type": "final", "content": "fatto"}
+
+    esegui_notte(str(root), catalogo=cat, kernel_factory=lambda r: _K([]))
+    assert attese == [notte.ATTESA_AVVISO_DURO_S + 30]
+    assert attese[0] > notte.ATTESA_AVVISO_DURO_S
+
+
+def test_r7f4b_timer_dopo_l_ultimo_compito_giro_interrotto(dirs, monkeypatch, caplog):
+    """V-3 bot #408: il timer scatta nella finestra dopo l'ultimo compito (firme scadute):
+    il giro finisce «INTERROTTO» (un solo avviso, niente riepilogo normale) e nel log non
+    risulta nessun compito in corso (R-867R7, cosmetica)."""
+    inviati, fermati = [], []
+    monkeypatch.setattr(notte, "_notifica_telegram", lambda *a, **kw: inviati.append(a))
+    monkeypatch.setattr(notte, "_termina_giro", lambda: fermati.append(1))
+    t = _TettoGiro()
+    t.join = lambda s=None: None
+    timer_del_giro = []
+
+    def _arma(secondi, fn):
+        if not timer_del_giro:
+            timer_del_giro.append(fn)
+        return t.arma(secondi, fn)
+
+    monkeypatch.setattr(notte, "_arma_tetto_giro", _arma)
+
+    def _firme(root):
+        timer_del_giro[0]()  # scade dopo l'ultimo compito
+        return 0
+
+    monkeypatch.setattr(notte, "_chiudi_firme_scadute", _firme)
+    root, fuori = dirs
+    cat = _scrivi(fuori / "c.yaml", "compiti:\n  - nome: rassegna\n    prompt: r\n")
+    esegui_notte(str(root), catalogo=cat, kernel_factory=lambda r: _KEsito([]))
+    assert fermati == [1] and len(inviati) == 1 and inviati[0][3] == notte.TETTO_DURO_NOTTE
+    assert "compito in corso: nessuno" in caplog.text and "rassegna)" not in caplog.text
+
+
+def test_r7f4b_nome_del_compito_messo_dal_giro(dirs, monkeypatch, caplog):
+    """V-4(b) bot #408: il nome nel log lo mette il giro stesso (non il test a mano)."""
+    monkeypatch.setattr(notte, "_notifica_telegram", lambda *a, **kw: None)
+    monkeypatch.setattr(notte, "_termina_giro", lambda: None)
+    t = _TettoGiro()
+    t.join = lambda s=None: None
+    giro = []
+
+    def _arma(secondi, fn):
+        if not giro:
+            giro.append(fn)
+        return t.arma(secondi, fn)
+
+    monkeypatch.setattr(notte, "_arma_tetto_giro", _arma)
+    root, fuori = dirs
+    cat = _scrivi(fuori / "c.yaml", "compiti:\n  - nome: rassegna\n    prompt: r\n")
+
+    class _K(_KEsito):
+        def run_turn(self, prompt):
+            giro[0]()
+            yield {"type": "final", "content": "fatto"}
+
+    esegui_notte(str(root), catalogo=cat, kernel_factory=lambda r: _K([]))
+    assert "compito in corso: rassegna" in caplog.text
+
+
+def test_r7f4b_termina_giro_esce_davvero(monkeypatch):
+    """V-4(a) bot #408: _termina_giro chiama os._exit(1) (provato senza uscire)."""
+    codici = []
+
+    class _Uscita(Exception):
+        pass
+
+    def _exit(codice):
+        codici.append(codice)
+        raise _Uscita
+
+    monkeypatch.setattr(notte.os, "_exit", _exit)
+    with pytest.raises(_Uscita):
+        notte._termina_giro()
+    assert codici == [1]
+
+
+def test_r7f4b_arresto_di_sicurezza_scrive_poi_ferma_anche_se_la_scrittura_fallisce():
+    """R-891R7-1: prima la riga sullo stderr, poi l'uscita; una scrittura che fallisce (fd
+    chiuso, disco pieno) non impedisce l'arresto."""
+    ordine = []
+    # bot #427 V-2: scrittura iniettata, niente patch di os.write per tutto il processo
+    notte._arresto_di_sicurezza(lambda: ordine.append("fermo"),
+                                scrivi=lambda fd, dati: ordine.append(("write", fd)))
+    assert ordine == [("write", 2), "fermo"]
+
+    def _rotta(fd, dati):
+        raise OSError(28, "disco pieno")
+
+    ordine.clear()
+    notte._arresto_di_sicurezza(lambda: ordine.append("fermo"), scrivi=_rotta)
+    assert ordine == ["fermo"]
+
+
+def test_r7f4b_attesa_del_timer_di_sicurezza_e_60_secondi():
+    """Verifica esterna #427 V-1: i 60 s della docstring sono bloccati da un test."""
+    assert notte.ATTESA_AVVISO_DURO_S == 60
+    assert "ATTESA_AVVISO_DURO_S (60 s" in notte.__doc__
+
+
+@pytest.mark.parametrize("vivo,attesi", [(True, ["fermo"]), (False, [])])
+def test_r7f4b_doppio_guasto_timer_ancora_vivo_dopo_l_attesa(dirs, monkeypatch, capfd, vivo,
+                                                             attesi):
+    """Bot #427 V-1: timer del tetto già partito e ancora vivo dopo l'attesa (timer di
+    sicurezza non armato, avviso appeso): il giro si ferma lì, niente ritorno normale."""
+    monkeypatch.setattr(notte, "_notifica_telegram", lambda *a, **kw: None)
+    fermati, passi = [], []
+    t = _TettoGiro()
+    t.join = lambda s=None: passi.append("join")
+    t.is_alive = lambda: passi.append("vivo") or vivo  # R-895R7-1: l'ordine conta
+    monkeypatch.setattr(notte, "_arma_tetto_giro", t.arma)
+    root, fuori = dirs
+    cat = _scrivi(fuori / "c.yaml", "compiti:\n  - nome: lento\n    prompt: lento\n")
+
+    class _K(_KEsito):
+        def run_turn(self, prompt):
+            monkeypatch.setattr(notte, "_termina_giro", lambda: None)
+            t.fn()  # scade durante il compito
+            monkeypatch.setattr(notte, "_termina_giro", lambda: fermati.append("fermo"))
+            yield {"type": "final", "content": "fatto"}
+
+    capfd.readouterr()
+    esegui_notte(str(root), catalogo=cat, kernel_factory=lambda r: _K([]))
+    assert fermati == attesi and passi == ["join", "vivo"]
+    # R-895R7-2: la traccia dice il motivo vero (fine del giro, non il timer di sicurezza)
+    assert (notte.ARRESTO_FINE_GIRO in capfd.readouterr().err) is vivo
