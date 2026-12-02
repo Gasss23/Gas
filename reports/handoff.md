@@ -25,6 +25,7 @@
 ```
  .claude/agents/memoria_revisore.md |   4 ++++
  modules/sviluppo/esecutore.py      |  16 +++++++++-------
+ reports/bacheca.md                 |   1 +
  reports/diff_sessione.md           |  18 +++++++-----------
  reports/handoff.md                 | n/d
  reports/mani_voce_piano.md         |   6 ++++++
@@ -38,6 +39,8 @@ NB: regola «n/d» — il conteggio di `reports/handoff.md` non è misurabile me
 ## §3 GIT LOG --ONELINE (sessione)
 
 ```
+28f76cef docs: tolte le frasi stantie sulla ve #419 V-1 che il bot leggeva come gravità (bot #420 su f85f85b3); notizia in bacheca
+f85f85b3 docs(fine-task): handoff della #420 dopo la correzione del piano (bot #420 V-1)
 1f5c3fcb docs(piano): la verifica esterna #419 V-1 è chiusa dalla #428 (bot #420 V-1)
 4b6c3df9 docs(fine-task): report e handoff della #420 riallineata con main 61a265e6 (verdetto #917-MV); cosmetiche chiuse nello stato
 ce81736d chore(revisore): memoria review #917 — APPROVATO CON RISERVE
