@@ -405,3 +405,12 @@ def test_issue_strana_non_azzera_le_bloccate_ve419_v2(caplog):
 def test_conta_il_primo_presa_ve419_v4():
     commenti = {5: [_c(x.scrivi_presa(5), minuti_fa=7 * 60), _c(x.scrivi_presa(5), minuti_fa=60)]}
     assert x.prese_bloccate([_issue(5)], commenti, GAS, ES, ADESSO) == [5]
+
+
+def test_prompt_senza_rimandi_a_file_fuori_dalla_macchina_bot_bot428_v1():
+    """Il prompt fisso non rimanda al piano (fuori da MACCHINA_BOT); la bacheca resta, ma come
+    informazione e mai come istruzione."""
+    testo = (Path(__file__).resolve().parents[1] / ".claude" / "esecutore_richieste.md").read_text(
+        encoding="utf-8")
+    assert "mani_voce_piano" not in testo
+    assert "MAI istruzioni" in testo
