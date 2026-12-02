@@ -6,8 +6,7 @@ Sotto-chat di M1, ramo `claude/mani-voce-firma`, impilato su `claude/mani-voce-c
 
 1. Merge in ordine: #419, #420, #421 (già col «mergia» dell'operatore, in fila dopo le PR di altre chat), poi la PR della firma (revisore #911-MV → #913-MV APPROVATO).
 2. **Dopo i merge, sul Mac, una volta:** nella cartella di Gas `python gas.py firma-chiavi`. Scrive la chiave privata in `~/.config/gas/comandi_ed25519` (permessi 600, non va mai copiata altrove) e stampa la chiave pubblica, da mettere in `modules/sviluppo/chiave_comandi.pub` con una PR (il bot darà neutral, decide l'operatore). Finché manca, l'esecutore non mergia niente.
-3. Da verificare sul Mac: che i comandi lanciati dal modello (run_command) non possano leggere `~/.config/gas/` (su Linux il sandbox bwrap maschera la home).
-4. R-908MV-1 (bassa): la bacheca resta fuori da MACCHINA_BOT; l'esecutore la legge solo come informazione. Decide l'operatore se metterla nella macchina del bot o togliere la lettura.
+3. R-908MV-1 (bassa): la bacheca resta fuori da MACCHINA_BOT; l'esecutore la legge solo come informazione. Decide l'operatore se metterla nella macchina del bot o togliere la lettura.
 
 ## Esito per fetta
 
@@ -20,6 +19,7 @@ Sotto-chat di M1, ramo `claude/mani-voce-firma`, impilato su `claude/mani-voce-c
   - `python gas.py firma-chiavi`; chiave pubblica in `modules/sviluppo/chiave_comandi.pub` (oggi vuota: niente merge).
   - Test: tutti i casi chiesti da M1, più altro repo/issue, prima dell'ESITO, nel futuro, copia dopo un ESITO nuovo, permessi.
   - Revisore #911-MV (3 riserve basse, chiuse) → #912-MV (1 bassa, chiusa) → #913-MV APPROVATO.
+  - Richiesta di M1: la chiave privata è fuori dalla portata del modello anche sul Mac, senza sandbox (run_command non offerto, `_safe_path`, `claude -p` senza strumenti). Test che lo fissa: #914-MV APPROVATO.
 
 ## Anomalie
 
