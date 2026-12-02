@@ -43,7 +43,9 @@ def main():
     audio = {g: [flusso(t, v) for t in testi for v in voci] for g, testi in gruppi.items()}
     for mod in modelli:
         m = Model(wakeword_models=[mod], inference_framework="onnx")
-        print(f"## {Path(mod).stem}")
+        # V-3 della 2ª verifica esterna #405: il file valutato (sha256) accanto ai numeri
+        from valuta import file_del_modello, sha256_di
+        print(f"## {Path(mod).stem} (sha256 {sha256_di(file_del_modello(mod))})")
         for g, clips in audio.items():
             best = []
             for x in clips:

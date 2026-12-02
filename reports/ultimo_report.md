@@ -1,35 +1,27 @@
-# Ultimo report — 2026-11-30 → 2026-12-02 — Voce: interruzione mentre Gas parla col modello ehi_jarvis_it (fetta 2), riallineata a main
+# Ultimo report — 2026-11-30 → 2026-12-02 — Voce: sha256 del modello valutato nei risultati (fetta 3), riallineata a main
 
-Sotto-chat di M1 (session_01FgYcG4uNEqggobeJsbmE93), ramo `claude/voce-interruzione-italiano`, PR #425. Regola della notte (operatore, 29/11): lavoro «fantasma», niente merge, niente Mac.
+Sotto-chat di M1 (session_01FgYcG4uNEqggobeJsbmE93), ramo `claude/voce-sha256-modello`, PR #430. Niente merge: decide l'operatore.
 
 ## DECISIONI UMANE RICHIESTE
 
-1. Merge della PR #425 (https://github.com/Gasss23/Gas/pull/425): l'operatore ha detto «mergia» (via M1, 30-11); mergia M1 dopo questo riallineamento. Revisore #908-VI APPROVATO; merge di main 3519fc04, review #912-VI APPROVATO CON RISERVE (solo documenti).
-2. Soglie dell'interruzione col modello italiano: decide l'operatore dopo la prova sul Mac (proposta in `reports/voce_simulazione_2026-11-23/modello_italiano/interruzione.md`):
-   - lasciare 0,8 su 3 (oggi);
-   - oppure provare nel `.env` `GAS_ASCOLTO_BLOCCHI_INTERRUZIONE=2` o `1`.
+1. Merge della PR #430 (https://github.com/Gasss23/Gas/pull/430): l'operatore ha detto «mergia» (via M1, 30-11); mergia M1 dopo questo riallineamento. Revisore del contenuto #911-VI APPROVATO; merge di main aeb52047, review #913-VI APPROVATO CON RISERVE (solo documenti).
 
 ## Esito per fetta
 
-- **Fetta 2 — misura dell'interruzione (R-854-3)**: FATTA (4658cf0a). Simulazione col rilevatore vero e con la regola vera di `_ascolta_mentre_suona`. La griglia e il ciclo vero coincidono su 6 flussi.
-  - Con 0,8 su 3 prende 57 chiamate su 360 (16%):
-    - nelle pause tra le frasi 27 su 53 (51%, stima alta);
-    - sopra la voce di Gas 8 su 207 (4%).
-  - Auto-interruzioni:
-    - 0 sulle 79 frasi di risposta provate (3 voci × 2 volumi, punteggio massimo 0,015);
-    - 34 all'ora nella prova dura, fatta solo di quasi-omofoni: «ehi gianni», «hey jervis», «ehi charlie», «hey jealous».
-  - Con 1 blocco: prese 25%, nelle pause 75%, auto-interruzioni nella prova dura 7,7 volte di più.
-  - hey_jarvis senza filtro: 1 chiamata presa su 360.
-  - Soglie NON cambiate nel codice.
-  - Revisore #907-VI APPROVATO CON RISERVE: modello delle pause e campione delle «2 ore», chiusi nello stesso diff. Poi #908-VI APPROVATO, con una nota cosmetica applicata nei riassunti (LEGGIMI, stato).
-- **Riallineamento con main (2-12)**: FATTO (3519fc04). Su main erano entrate #415–#418, #422–#424, #426–#428, #431–#434. Conflitti solo nei report e nella memoria del revisore, risolti con la regola 3; il codice è identico a main. Test: 418 passati (ascolto). Revisore #912-VI APPROVATO CON RISERVE: R-912VI-1 BASSA (verdetti di bot e verifica esterna sull'head a119a981 non scritti nel repo; «5 flussi» contro «6») chiusa: verdetti nello stato, il rapporto elenca 6 controlli; R-912VI-2/3 COSMETICHE chiuse (report aggiornati al merge, #427 mergiata nello stato, bacheca della #422 in «Chiuse»).
-- **Fetta 1 — riserve BASSE del ripiego**: FATTA in PR #422, mergiata il 30-11 (5c7d741c).
-- **Fetta 3 — sha256 del modello nei risultati**: DEFERITA — pronta nello scratchpad, PR a parte.
+- **Fetta 3 — sha256 del modello nei risultati (V-3 2ª verifica esterna #405)**: FATTA (4069746e).
+  - Il file consegnato `ehi_jarvis_it.onnx` (sha256 `88430a55…a86`) rifà identiche le 14 voci delle griglie di v7 su A e H, cioè 2 flussi × 7 soglie. Contro v6 le voci uguali sono 0 su 14.
+  - Rifà identica anche la validazione: 0 falsi in 10,7 ore, quindi tasso sotto circa 0,28 all'ora al 95%.
+  - `valuta.py` salva lo sha256 in tracce, griglie e validazione, e ha il comando `confronta`. Un `.onnx` si carica come sul Mac: col percorso, dalla #407, la valutazione avrebbe misurato hey_jarvis senza dirlo.
+  - Non rifatti: B, C, D, G, `quasi_v7` e le 4 fasi.
+  - Revisore #909-VI e #910-VI APPROVATO CON RISERVE (riserve chiuse nello stesso diff), #911-VI APPROVATO.
+- **Riallineamento con main (2-12)**: FATTO (aeb52047). Su main c'erano già le #422 e #425 (mie) e le PR delle altre chat. Conflitti solo nei report e nella memoria del revisore, risolti con la regola 3; codice identico a main. Il revisore #913-VI ha rifatto la griglia col rilevatore di main: identica, 14/14 con v7. Riserve R-913VI-1/2 (verdetti di bot e verifica esterna sugli head di #430 e #425 non scritti nel repo) chiuse portandoli nello stato; R-913VI-3 (report non aggiornati al merge) chiusa qui.
+- **Fetta 1 (PR #422)** e **fetta 2 (PR #425)**: FATTE e mergiate (5c7d741c, 6dd714da).
 
 ## Anomalie
 
-- Limiti dichiarati nel rapporto:
-  - le voci di Gas sono piper ed espeak, non ElevenLabs;
-  - casse e stanza sono simulate;
-  - le pause sono un modello: nel client vero il conto riparte a ogni frase e il microfono si legge solo quando parte la frase dopo.
-- Le 1034 cartelle temporanee `/tmp/tmp*/.gas_voce` lasciate dalle prime esecuzioni sono state tolte. Lo script ora pulisce da sé.
+- Aperte dopo i verdetti sull'head 7232d6f9: bot V-1 BASSA (`confronta` esce con 0 e sovrascrive le chiavi doppie) e V-2 COSMETICA, da una fetta successiva; verifica esterna V-1 BASSA (dati fuori repo, ora scritto in `legame_sha256.md`).
+
+- Restano 3 note COSMETICHE della #911-VI:
+  - in `validazione` e in `quasi_prova` un modello pronto non scaricato dà ancora l'errore grezzo;
+  - `tracce` crea la cartella prima di controllare il modello;
+  - `griglia` senza flussi dà un messaggio fuorviante (ma si ferma).
