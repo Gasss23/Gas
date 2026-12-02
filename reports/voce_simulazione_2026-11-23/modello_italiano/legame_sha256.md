@@ -21,6 +21,10 @@
 
 Il controllo con v6 mostra che il confronto distingue un modello dall'altro. Quindi i numeri di A e H pubblicati per v7, cioè quelli di `clients/voice/modelli/LEGGIMI.md` per ehi_jarvis_it a 0,5 (A 100/100/87/47%, H 0,35 falsi all'ora), sono di questo file.
 
+Dopo il merge della #422, che cambia `clients/voice/ascolto.py` ma non le parti usate qui, il revisore #913-VI ha rifatto la griglia col rilevatore di main 6dd714da: identica byte per byte, sempre 14 su 14 con v7.
+
+Tracce e flussi non sono nel repo: dal repo si rifà subito solo il confronto delle griglie (`confronta`); per rifare A e H servono i dati (MLS) e gli script di generazione, come in «Rifarlo».
+
 ## Non rifatto
 - `ris/quasi_v7.txt`, cioè i quasi-omofoni detti da voci tenute fuori. Da lì vengono «ehi, chi è jarvis» 50% contro 12% di `clients/voice/modelli/LEGGIMI.md` e la tabella dei quasi-omofoni del LEGGIMI: servono voci piper e libritts che qui non c'erano.
 - Flussi B, C, D (simulazione del 23/11) e G (voci nuove: servono altre voci piper, libritts, vctk, l2arctic, sharvard). Il legame con quei numeri passa dallo stesso tag v7 e dallo stesso addestramento, ma non è riprovato qui.

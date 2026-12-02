@@ -1,32 +1,33 @@
 # HANDOFF — Dossier di fine sessione
 
-**Sessione:** 2026-11-30 — Voce: sha256 del modello valutato nei risultati, legame provato col file consegnato (fetta 3, sotto-chat Voce italiano di M1), PR #430
+**Sessione:** 2026-11-30 → 2026-12-02 — Voce: sha256 del modello valutato nei risultati, legame provato col file consegnato (fetta 3, sotto-chat Voce italiano di M1), PR #430
 
 ---
 
 ## §0 DECISIONI UMANE RICHIESTE
 
-1. Merge della PR #430 (https://github.com/Gasss23/Gas/pull/430). Numero e URL vengono dall'output di `gh api repos/Gasss23/Gas/pulls -X POST`, perché qui `gh pr` non è disponibile. Decide l'operatore. La PR è solo documentazione e script di valutazione in `reports/`. Revisore #911-VI APPROVATO.
+1. Merge della PR #430 (https://github.com/Gasss23/Gas/pull/430). Numero e URL dall'output di `gh api repos/Gasss23/Gas/pulls -X POST`, perché qui `gh pr` non è disponibile. L'operatore ha detto «mergia» (via M1, 30-11): mergia M1 dopo questo riallineamento (merge di main aeb52047, review #913-VI APPROVATO CON RISERVE, solo documenti). La PR è solo documentazione e script di valutazione in `reports/`; revisore del contenuto #911-VI APPROVATO.
 
 ---
 
 ## §1 SCOPE & ESITO FETTE
 
 - **Fetta 3 — sha256 del modello nei risultati (V-3 2ª verifica esterna #405)**: `FATTA` — 4069746e. Revisore #909-VI e #910-VI APPROVATO CON RISERVE (chiuse nello stesso diff), #911-VI APPROVATO.
-- **Fetta 1 (PR #422)** e **fetta 2 (PR #425)**: `FATTA`, fuori da questo ramo.
+- **Riallineamento con main (2-12)**: `FATTA` — aeb52047; conflitti solo nei report e nella memoria del revisore; review #913-VI APPROVATO CON RISERVE (R-913VI-1/2/3 chiuse nel commit dei report).
+- **Fetta 1 (PR #422)** e **fetta 2 (PR #425)**: `FATTA`, mergiate (5c7d741c, 6dd714da): ora dentro questo ramo col merge di main.
 
 ---
 
 ## §2 GIT DIFF --STAT (sessione)
 
 ```
- .claude/agents/memoria_revisore.md                                                         |   6 ++++++
- reports/diff_sessione.md                                                                   |  25 +++++++++++++------------
+ .claude/agents/memoria_revisore.md                                                         |   8 ++++++++
+ reports/diff_sessione.md                                                                   |  20 ++++++++++----------
  reports/handoff.md | n/d
  reports/stato_progetto.md                                                                  |   2 +-
- reports/ultimo_report.md                                                                   |  28 ++++++++++++++--------------
+ reports/ultimo_report.md                                                                   |  42 +++++++++++++++++-------------------------
  reports/voce_simulazione_2026-11-23/modello_italiano/LEGGIMI.md                            |   3 +++
- reports/voce_simulazione_2026-11-23/modello_italiano/legame_sha256.md                      |  51 +++++++++++++++++++++++++++++++++++++++++++++++++++
+ reports/voce_simulazione_2026-11-23/modello_italiano/legame_sha256.md                      |  55 +++++++++++++++++++++++++++++++++++++++++++++++++++++++
  reports/voce_simulazione_2026-11-23/modello_italiano/ris/griglia_ehi_jarvis_it_A_H_f1.json |   1 +
  reports/voce_simulazione_2026-11-23/modello_italiano/ris/validazione_sha256.txt            |   2 ++
  reports/voce_simulazione_2026-11-23/modello_italiano/script/quasi_prova.py                 |   4 +++-
@@ -38,6 +39,8 @@ NB: regola «n/d» — il conteggio di `reports/handoff.md` non è misurabile me
 ## §3 GIT LOG --ONELINE (sessione)
 
 ```
+aeb52047 Merge di origin/main (con la #422 e la #425 mergiate) nel ramo della #430: conflitti solo nei report e nella memoria del revisore
+7232d6f9 docs(fine-task): report e handoff — voce, sha256 del modello nei risultati (PR #430)
 4069746e docs(voce): sha256 del modello valutato nei risultati e legame provato col file consegnato (V-3 2ª verifica esterna #405)
 bed4f58a chore(revisore): memoria review #911 — APPROVATO
 6fb865de chore(revisore): memoria review #910 — APPROVATO CON RISERVE
@@ -48,7 +51,7 @@ NB: il commit di fine-task che contiene questo file non compare in questo log, p
 
 ## §4 VERDETTO DEL REVISORE (per commit motore)
 
-Nessun diff motore: il ramo tocca solo `reports/` e la memoria del revisore. Il revisore l'ho usato lo stesso, perché M1 lo chiede su ogni commit. Sotto i tre verdetti integrali sul commit 4069746e.
+Nessun diff motore: il ramo tocca solo `reports/` e la memoria del revisore. Il revisore l'ho usato lo stesso, perché M1 lo chiede su ogni commit. Sotto i tre verdetti integrali sul commit 4069746e, poi quello sul merge di main aeb52047 (#913-VI).
 
 ## VERDETTO: APPROVATO CON RISERVE
 
@@ -165,18 +168,77 @@ Review #911-VI, terzo giro. Diff staged su `claude/voce-sha256-modello`: 7 file,
 
 **Memoria**: riga #911-VI e una lezione aggiunte in /home/user/Gas/.claude/agents/memoria_revisore.md, committate da sole (bed4f58a). L'indice staged non è stato toccato: sempre 7 file, +166/−11.
 
+## VERDETTO: APPROVATO CON RISERVE
+
+Review #913-VI. Oggetto: il merge in corso di origin/main 6dd714da nel ramo claude/voce-sha256-modello (PR #430). HEAD 7232d6f9, merge-base 4c6b6589. Il diff staged rispetto a HEAD è di 52 file (+10983/−284). L'impronta di `hash_diff_staged.sh` era c3223694… prima della mia riga di memoria: cambia quando la metti in stage, quindi il marcatore va rigenerato dopo.
+
+La risoluzione è corretta e nessuno dei due lati perde righe. I tre finding riguardano solo i documenti: verdetti arrivati su GitHub che non sono in nessun file.
+
+**Controlli meccanici**
+- `git ls-files -u` è vuoto e `git diff --cached --check` è pulito.
+- Nessun marcatore di conflitto, nessun carattere invisibile (Cf/Cc) né CR nelle righe aggiunte.
+- L'indice coincide con la copia di lavoro: prima della mia riga non c'erano modifiche fuori stage.
+- `git diff --cached origin/main` tocca esattamente gli 11 file della #430: 6 in modello_italiano/, più stato, memoria, handoff, ultimo_report e diff_sessione. Il resto dell'albero è uguale a main, compreso il codice.
+
+**Elementi del diff esaminati**
+1. `reports/stato_progetto.md:401` — la riga «Voce, modello italiano» unita a mano. Rischio: frase tagliata, doppioni o modifiche di main perse. Esito **ok**, provato per sostituzione di stringa: l'indice è identico a main con la sola frase di V-3 sostituita da quella del ramo, ed è la stessa sostituzione che il ramo fa sulla base. «le 4 fasi;» compare 1 volta e la frase vecchia 0 volte. La frase finisce con «…avrebbe misurato hey_jarvis).» seguita da « **29-30/11». È completa e senza doppioni.
+2. `.claude/agents/memoria_revisore.md:1940` — la coda del ramo. Rischio: righe di uno dei due lati perse. Esito **ok**: main è un prefisso esatto dell'indice (1939 righe) e la coda sono le 6 righe aggiunte dal ramo, nello stesso ordine. Nessuno dei due lati toglie righe rispetto alla base.
+3. `reports/voce_simulazione_2026-11-23/modello_italiano/LEGGIMI.md:61` — la sezione «Legame» unita in automatico accanto alla riga della #425. Rischio: unione non esatta. Esito **ok**: le righe +/− dalla base al ramo coincidono con quelle dall'indice a main, e quelle dalla base a main con quelle dall'indice a HEAD. Ci sono tutte e due le sezioni.
+4. `reports/voce_simulazione_2026-11-23/modello_italiano/script/valuta.py:66` (`prepara`) e `reports/voce_simulazione_2026-11-23/modello_italiano/script/valuta.py:88`. Rischio: un conflitto di significato che git non segnala, perché main ha cambiato `clients/voice/ascolto.py` con la #422 (+128 righe). Esito **ok**.
+   - Le parti che lo script usa non sono cambiate: `clients/voice/ascolto.py:1476` (modello_della_parola), `clients/voice/ascolto.py:1572` (rilevatore_openwakeword) e `clients/voice/ascolto.py:426` (Ascolto). Le modifiche di main stanno altrove nel file.
+   - Prova pratica sull'albero dell'indice, esportato con checkout-index in una cartella a parte: la griglia rifatta dalle tracce esistenti col ciclo di main è identica byte per byte a `ris/griglia_ehi_jarvis_it_A_H_f1.json`.
+   - Ho rifatto la traccia A col rilevatore di main (sha256 88430a55…a86) e l'ho unita alla traccia H: la griglia è di nuovo identica. Il confronto con v7 (f1 + H) dà 14/14, come dici tu.
+   - Le 6 voci in modello_italiano/ sono identiche a HEAD, blob per blob.
+5. `reports/voce_simulazione_2026-11-23/modello_italiano/script/valuta.py:206` — `pub.update` in `confronta`. Esito **riserva**: confermo la V-1 del bot sulla #430. Passando insieme le griglie f1, H e f4, le chiavi della f4 coprono quelle della f1 senza avviso: risultato 7 uguali e 7 diverse, ma il comando esce con codice 0.
+6. `reports/handoff.md:9` — §0 dell'handoff tenuto dal ramo. Esito **riserva cosmetica** (vedi R-913VI-3).
+
+**Finding**
+1. **R-913VI-1 — BASSA, documenti.** I verdetti già arrivati sull'head 7232d6f9 della #430 non sono in nessun file: lo stato cita la #430 solo in «mergia per #422, #425, #430». Mancano:
+   - bot APPROVATO CON RISERVE, V-1 BASSA: `confronta` non rifiuta chiavi doppie, non controlla le fasi ed esce con 0 anche con voci diverse (riprodotto);
+   - bot V-2 COSMETICA: l'import di valuta sta dentro il ciclo di quasi_prova e la versione scelta è ambigua;
+   - verifica esterna V-1 BASSA: «chiusa» è più forte di ciò che si prova, perché tracce e flussi non sono nel repo;
+   - verifica esterna V-2 BASSA: §6 dell'handoff superato;
+   - verifica esterna V-3 e V-4 COSMETICHE.
+
+   Correzione: portarli nella riga 401 dello stato o nel §7, nel commit dei report, prima che M1 mergi.
+2. **R-913VI-2 — BASSA, documenti (regola 3, lato main).** «Le loro riserve sono nello stato» vale solo per i verdetti della #425 su a119a981. Mancano quelli sull'head finale mergiato 92174ae2:
+   - bot V-2 COSMETICA: interruzione.md dice «copia di main 4c6b658» senza avvertire della #422;
+   - bot V-3 COSMETICA: il «massimo 0,015» e l'esito dei controlli «vero» non sono salvati in ris/.
+
+   Le altre voci sono già coperte o superate: la V-1 del bot (CI non finita) è chiusa dal merge con i check obbligatori; la V-3 BASSA della verifica esterna è coperta da «stima alta» nello stato; la V-5 è superata.
+
+   Inoltre la nota non bloccante della #908-VI (`_radice_col_modello` non guarda `repo`) viveva solo nel §7 dell'handoff di main, che è stato scartato.
+3. **R-913VI-3 — COSMETICA.** Handoff, ultimo_report e diff_sessione tenuti dal ramo non parlano del merge. `reports/handoff.md:9` dice ancora «Decide l'operatore», mentre l'operatore ha detto «mergia». `reports/handoff.md:16` dice «fetta 2 (PR #425) fuori da questo ramo», ma ora è dentro.
+
+   Nota collegata, solo informativa: `reports/voce_simulazione_2026-11-23/modello_italiano/legame_sha256.md:5` parla di una «copia di main 4c6b658». La mia prova al punto 4 mostra che il legame vale anche con l'ascolto di main 6dd714da: si può scrivere in una riga.
+
+**Rischi esclusi (non verificati)**
+- Non ho eseguito unit-suite sull'albero unito. Il codice è uguale a main 6dd714da, la cui unit-suite era ancora in corso; i check dell'head 7232d6f9 della #430 sono tutti success.
+- Non ho eseguito handoff-check né il gate B sul commit di merge: servirebbe il commit, che qui è vietato. Ho controllato a mano le 27 citazioni del §4 dell'handoff tenuto: esistono tutte nell'indice, e ci sono 3 blocchi «## VERDETTO:».
+- Non ho rifatto la traccia H: ho usato quella della #910-VI, prodotta con un rilevatore che main non ha cambiato.
+- Non ho rifatto i flussi B, C, D, G, quasi_v7 e le 4 fasi: sono gli stessi limiti già dichiarati dal ramo.
+
+**Memoria**
+- Ho aggiunto in coda a `/home/user/Gas/.claude/agents/memoria_revisore.md` la riga contatore #913-VI e una lezione (merge di main in una PR di misure: rifare una griglia con l'albero dell'indice quando main tocca il modulo misurato).
+- Non ho lanciato `commit_memoria_revisore.sh` perché il merge è in corso: il file è nella copia di lavoro e va messo in stage da te.
+- Dopo lo stage l'impronta del diff cambia: rigenera il marcatore con `bash scripts/segna_review_ok.sh`.
+- Non ho toccato altri file del repo. Le prove stanno in `/tmp/claude-0/-home-user-Gas/30dfce8c-228c-5392-bc5b-3966586914c4/scratchpad/m430` e `/tmp/claude-0/-home-user-Gas/30dfce8c-228c-5392-bc5b-3966586914c4/scratchpad/rev913vi`.
+
 ## §5 DELTA TEST DEL MOTORE
 
-Nessuna modifica a gas.py/tests/ (ramo solo `reports/`). Controlli dello script di valutazione: `confronta` della griglia nuova (A con tracce rifatte dallo script finale, H) contro v7 → `{"uguali": 14, "diverse": 0, "mancanti": 0}`; contro v6 → 0 uguali su 14; `python -O valuta.py griglia` con tracce miste si ferma; «alexa» non scaricato dà un messaggio chiaro; nessuna cartella `/tmp/gas_valuta_*` rimasta.
+Nessuna modifica a gas.py/tests/ (ramo solo `reports/`; dopo il merge di main il codice è identico a main). Dopo il merge: `valuta.py confronta` della griglia del ramo contro v7 → 14 uguali su 14; il revisore #913-VI l'ha rifatta col rilevatore di main 6dd714da: identica. Controlli dello script di valutazione: `confronta` della griglia nuova (A con tracce rifatte dallo script finale, H) contro v7 → `{"uguali": 14, "diverse": 0, "mancanti": 0}`; contro v6 → 0 uguali su 14; `python -O valuta.py griglia` con tracce miste si ferma; «alexa» non scaricato dà un messaggio chiaro; nessuna cartella `/tmp/gas_valuta_*` rimasta.
 
 ## §6 STATO CI
 
 - a77bc38d, 6fb865de, bed4f58a: nessuna run su questi SHA (pushati insieme a 4069746e).
-- 4069746e: run del push in corso alla scrittura dell'handoff; «verifica-bot» non ancora partito (etichetta `verifica` da mettere). Letto con `gh api` (qui `gh run list` non è disponibile).
-- Commit di fine-task: run non ancora disponibile alla scrittura dell'handoff.
+- 7232d6f9 (head prima del riallineamento): unit-suite success, handoff-check success, verifica-bot success (bot APPROVATO CON RISERVE: V-1 BASSA e V-2 COSMETICA, nello stato).
+- aeb52047 (merge di main) e il commit di fine-task: run non ancora disponibile alla scrittura dell'handoff (pushati insieme). Letto con `gh api repos/Gasss23/Gas/commits/<sha>/check-runs` (qui `gh run list` non è disponibile).
 
 ## §7 RISERVE APERTE
 
+- Bot sull'head 7232d6f9: V-1 BASSA — `valuta.py confronta` non rifiuta chiavi doppie, non controlla le fasi ed esce con 0 anche con voci diverse (da una fetta successiva); V-2 COSMETICA — import di valuta nel ciclo di `quasi_prova.py`, versione ambigua di un modello pronto.
+- Verifica esterna sull'head 7232d6f9: V-1 BASSA (dati fuori dal repo) — scritto in `legame_sha256.md`; V-2 BASSA (§6 superato) — superata, CI poi verde; V-3/V-4 COSMETICHE.
+- R-913VI-1/2/3 — chiuse: verdetti sugli head di #430 e #425 nello stato, nota #908-VI riportata, report aggiornati al merge.
 - COSMETICHE #911-VI: in `validazione` e in `quasi_prova` un modello pronto non scaricato dà l'errore grezzo; `tracce` crea la cartella prima di controllare il modello; `griglia` senza flussi dà un messaggio fuorviante (ma si ferma).
 - Limiti dichiarati: non rifatti B, C, D, G, `quasi_v7` e le 4 fasi; 0 falsi della validazione = tasso sotto ~0,28/h al 95%.
 - Chiuse: V-3 della 2ª verifica esterna #405 (per A, H e validazione), R-909VI-1, R-909VI-2, R-910VI-1 e le cosmetiche di #909-VI e #910-VI.
