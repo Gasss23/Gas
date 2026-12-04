@@ -24,6 +24,8 @@ def env(monkeypatch, tmp_path):
     monkeypatch.setenv("GAS_RICHIESTE_TOKEN", TOKEN)
     monkeypatch.setenv("GAS_RICHIESTE_AUTORI", "Gasss23, esecutore-bot")
     monkeypatch.delenv("GAS_RICHIESTE_CONTROLLO_MIN", raising=False)
+    # 5ª revisione H3: i tetti in memoria del processo ripartono a ogni test
+    monkeypatch.setattr(c, "_MEMORIA_NO", {"tentati": {}, "avvisi": {}, "riscritti": {}})
     # firma del 2/12: una chiave di prova per ogni test (mai quella vera del Mac)
     from modules.sviluppo import firma
     chiave = tmp_path / "chiavi" / "comandi_ed25519"
@@ -1821,7 +1823,8 @@ def test_un_no_va_su_tutte_le_richieste_della_pr_e_il_mergia_ambiguo_no_f2(env):
 
 
 def test_no_cancellato_viene_riscritto_e_l_operatore_avvisato_f3(env):
-    h = _con_domanda(env)
+    h = _mergiata(env)          # 5ª revisione H1: si difende il NO che ferma un MERGIA
+    h.scritti.clear()
     assert "NON mergiare" in c.rispondi_merge("no 412", env, http=h)
     no_id = [x for x in c._comandi(env) if x["azione"] == "NO"][0]["id"]
     inv = Invia()
@@ -1860,7 +1863,8 @@ def test_niente_domanda_su_una_richiesta_annullata(env):
 
 
 def test_no_modificato_viene_riscritto_r928mv_1(env):
-    h = _con_domanda(env)
+    h = _mergiata(env)          # 5ª revisione H1: si difende il NO che ferma un MERGIA
+    h.scritti.clear()
     assert "NON mergiare" in c.rispondi_merge("no 412", env, http=h)
     no_id = [x for x in c._comandi(env) if x["azione"] == "NO"][0]["id"]
     inv = Invia()
@@ -1962,8 +1966,13 @@ def test_a_voce_niente_mergia_se_la_versione_di_prima_aveva_risposta_g2(env):
     assert "per scritto" in out and len(h.scritti) == 1
 
 
-def test_no_cancellato_con_stato_non_scrivibile_niente_ciclo_g3(env, monkeypatch):
-    h = _con_domanda(env)
+def test_no_cancellato_con_stato_non_scrivibile_riscritto_col_tetto_in_memoria_h3(env,
+                                                                                  monkeypatch):
+    """G3 + 5ª revisione H3: con lo stato non scrivibile niente ciclo (tetto in memoria del
+    processo), ma il NO si riscrive lo stesso e l'operatore lo sa."""
+    h = _mergiata(env)
+    h.scritti.clear()
+    h.ids = [60]                                       # il NO 60, poi le riscritture 99
     c.rispondi_merge("no 412", env, http=h)
     no_id = [x for x in c._comandi(env) if x["azione"] == "NO"][0]["id"]
     h.codici[("GET", f"/issues/comments/{no_id}")] = 404
@@ -1971,11 +1980,20 @@ def test_no_cancellato_con_stato_non_scrivibile_niente_ciclo_g3(env, monkeypatch
     inv = Invia()
     for _ in range(3):
         c.controlla_esiti(env, http=h, invia=inv, adesso=datetime.now(timezone.utc))
-    assert len(h.scritti) == 1 and not any("cancellato" in t for t in inv.testi)
+    assert len(h.scritti) == 2                         # il NO e UNA riscrittura
+    assert sum("non riesco a salvare lo stato" in t for t in inv.testi) == 1
+    assert sum("cancellato o modificato" in t for t in inv.testi) == 1
+    dopo = datetime.now(timezone.utc) + timedelta(minutes=11)
+    c.controlla_esiti(env, http=h, invia=inv, adesso=dopo)
+    assert len(h.scritti) == 2         # R-933MV-2: il riscritto (id 99) è ricordato in memoria
+    h.codici[("GET", "/issues/comments/99")] = 404     # ricancellato: si riscrive
+    c.controlla_esiti(env, http=h, invia=inv, adesso=dopo + timedelta(minutes=11))
+    assert len(h.scritti) == 3
 
 
 def test_no_riscritto_fallito_si_riprova_dopo_10_minuti_g3(env):
-    h = _con_domanda(env)
+    h = _mergiata(env)          # 5ª revisione H1: si difende il NO che ferma un MERGIA
+    h.scritti.clear()
     c.rispondi_merge("no 412", env, http=h)
     no_id = [x for x in c._comandi(env) if x["azione"] == "NO"][0]["id"]
     h.codici[("GET", f"/issues/comments/{no_id}")] = 404
@@ -1990,7 +2008,8 @@ def test_no_riscritto_fallito_si_riprova_dopo_10_minuti_g3(env):
 
 
 def test_no_riscritto_e_ricancellato_si_riscrive_al_giro_dopo_r930mv_1(env):
-    h = _con_domanda(env)
+    h = _mergiata(env)
+    h.scritti.clear()
     h.ids = [50, 99, 100]
     c.rispondi_merge("no 412", env, http=h)
     no_id = [x for x in c._comandi(env) if x["azione"] == "NO"][0]["id"]
@@ -2001,3 +2020,109 @@ def test_no_riscritto_e_ricancellato_si_riscrive_al_giro_dopo_r930mv_1(env):
     h.codici[("GET", "/issues/comments/99")] = 404     # cancellato di nuovo
     c.controlla_esiti(env, http=h, invia=inv, adesso=datetime.now(timezone.utc))
     assert len(h.scritti) == 3
+
+
+# ---- 5ª revisione di sicurezza #435 (4/12): H1, H3, H4, H6 ----
+
+def _reg(n, pr, azione, il, cid=None):
+    x = {"richiesta": n, "quando": "q", "pr": pr, "azione": azione, "il": il}
+    if cid is not None:
+        x["id"] = cid
+    return x
+
+
+def test_coppie_da_difendere_per_coppia_e_non_per_riga_h1():
+    ora = datetime(2026, 12, 4, 12, 0, tzinfo=timezone.utc)
+    t = "2026-12-04T10:00:00Z"
+    dati = [_reg(1, 540, "MERGIA", t), _reg(1, 540, "NO", t, 11)]
+    # 30 «no» su altre PR, senza MERGIA: non contano e non fanno uscire la coppia giusta
+    dati += [_reg(100 + i, 600 + i, "NO", t, 200 + i) for i in range(30)]
+    coppie = c.coppie_da_difendere(dati, ora)
+    assert list(coppie) == [(1, 540)] and coppie[(1, 540)]["id"] == 11
+
+
+def test_no_seguito_da_un_mergia_nuovo_si_difende_lo_stesso_r933mv_1():
+    ora = datetime(2026, 12, 4, 12, 0, tzinfo=timezone.utc)
+    dati = [_reg(1, 540, "MERGIA", "2026-12-04T09:00:00Z"),
+            _reg(1, 540, "NO", "2026-12-04T10:00:00Z", 11),
+            _reg(1, 540, "MERGIA", "2026-12-04T11:00:00Z")]    # ripensamento su un esito nuovo
+    # R-933MV-1: chi cancella l'ESITO nuovo e il NO farebbe tornare valido il MERGIA vecchio
+    assert c.coppie_da_difendere(dati, ora)[(1, 540)]["id"] == 11
+    vecchi = [_reg(1, 540, "MERGIA", "2026-11-20T09:00:00Z"),
+              _reg(1, 540, "NO", "2026-11-20T10:00:00Z", 11)]   # oltre 8 giorni: scaduto
+    assert c.coppie_da_difendere(vecchi, ora) == {}
+
+
+def test_il_no_giusto_si_difende_anche_dopo_tanti_altri_no_h1(env):
+    h = _mergiata(env)
+    c.rispondi_merge("no 412", env, http=h)
+    no_id = [x for x in c._comandi(env) if x["azione"] == "NO"][0]["id"]
+    adesso = c._iso(datetime.now(timezone.utc))
+    altri = [_reg(100 + i, 600 + i, "NO", adesso, 300 + i) for i in range(25)]
+    c._scrivi_comandi(env, c._comandi(env) + altri)
+    h.scritti.clear()
+    h.codici[("GET", f"/issues/comments/{no_id}")] = 404
+    inv = Invia()
+    c.controlla_esiti(env, http=h, invia=inv, adesso=datetime.now(timezone.utc))
+    assert _no_su(h, 7) and any("cancellato o modificato il tuo «no 412»" in t for t in inv.testi)
+
+
+def test_oltre_il_tetto_delle_coppie_un_avviso_h1(env, monkeypatch):
+    monkeypatch.setattr(c, "COPPIE_MAX", 1)
+    h = _mergiata(env)
+    c.rispondi_merge("no 412", env, http=h)
+    adesso = c._iso(datetime.now(timezone.utc))
+    c._scrivi_comandi(env, c._comandi(env) + [_reg(8, 413, "MERGIA", adesso),
+                                              _reg(8, 413, "NO", adesso, 77)])
+    inv = Invia()
+    c.controlla_esiti(env, http=h, invia=inv, adesso=datetime.now(timezone.utc))
+    c.controlla_esiti(env, http=h, invia=inv, adesso=datetime.now(timezone.utc))
+    assert sum("non riesco a ricontrollarli tutti" in t for t in inv.testi) == 1
+
+
+def test_riscrittura_a_ogni_giro_ma_un_avviso_all_ora_h4(env):
+    h = _mergiata(env)
+    h.ids = [10, 20, 30, 40, 50]
+    c.rispondi_merge("no 412", env, http=h)
+    h.scritti.clear()
+    inv = Invia()
+    ora = datetime.now(timezone.utc)
+    for giro in range(4):                             # l'attaccante cancella ogni NO
+        for cid in (10, 20, 30, 40):
+            h.codici[("GET", f"/issues/comments/{cid}")] = 404
+        c.controlla_esiti(env, http=h, invia=inv, adesso=ora + timedelta(minutes=5 * giro))
+    assert len(h.scritti) == 4                         # riscritto a ogni giro
+    assert sum("cancellato o modificato" in t for t in inv.testi) == 1
+    h.codici[("GET", "/issues/comments/50")] = 404
+    c.controlla_esiti(env, http=h, invia=inv, adesso=ora + timedelta(minutes=70))
+    assert sum("cancellato o modificato" in t for t in inv.testi) == 2   # dopo un'ora, di nuovo
+
+
+def test_versioni_ricordate_30_giorni_allarme_anche_dopo_una_settimana_h6(env):
+    h, inv = HttpCommenti(), Invia()
+    h.commenti = [_commento(1, _esito_pulito(pr=412))]
+    _due_controlli(env, h, inv, adesso=datetime.now(timezone.utc))
+    h.commenti.append(_commento(2, _p412(SHA_ESITO[:16] + "b" * 24),
+                                quando="2026-11-26T15:20:00Z"))
+    dopo = datetime.now(timezone.utc) + timedelta(days=8)
+    c.controlla_esiti(env, http=h, invia=inv, adesso=dopo)
+    assert "ATTENZIONE" in inv.testi[-1] and "Vuoi che la mergi" not in inv.testi[-1]
+
+
+def test_stato_salvato_una_volta_poi_non_piu_niente_ciclo_r934mv_1(env, monkeypatch):
+    """Lo stato si salva alla prima riscrittura (60→100) e poi non più; il 100 viene
+    cancellato UNA volta: una sola riscrittura, poi Gas controlla quella nuova (in memoria)."""
+    h = _mergiata(env)
+    h.scritti.clear()
+    h.ids = [60, 100, 112, 113, 114]
+    c.rispondi_merge("no 412", env, http=h)
+    h.codici[("GET", "/issues/comments/60")] = 404
+    ora = datetime.now(timezone.utc)
+    inv = Invia()
+    c.controlla_esiti(env, http=h, invia=inv, adesso=ora)          # 60 → 100, stato salvato
+    assert len(h.scritti) == 2
+    monkeypatch.setattr(c, "_scrivi_stato", lambda *a: False)
+    h.codici[("GET", "/issues/comments/100")] = 404                 # cancellato una volta
+    for giro in range(1, 13):                                       # due ore
+        c.controlla_esiti(env, http=h, invia=inv, adesso=ora + timedelta(minutes=11 * giro))
+    assert len(h.scritti) == 3                                      # una sola riscrittura (112)
