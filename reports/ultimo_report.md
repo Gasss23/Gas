@@ -1,11 +1,11 @@
-# Ultimo report — 2026-12-04 — Mani alla voce: riserve della revisione di sicurezza sulla #435 (firma)
+# Ultimo report — 2026-12-04 — Mani alla voce: riserve della prima e della seconda revisione di sicurezza sulla #435 (firma)
 
 Sotto-chat di M1, ramo `claude/mani-voce-firma` (PR #435). La revisione di sicurezza indipendente sulla #435 (4/12, «SICURA CON RISERVE», commento 7396424848) aveva sette riserve (V-1…V-7), tutte ora chiuse; M1: la #435 non si mergia finché non sono chiuse.
 
 ## DECISIONI UMANE RICHIESTE
 
 1. **Prima di accendere F5** (piano §7, passo 0): regola «Restrict updates» su main con bypass solo per un attore dedicato (GitHub App o workflow da main che mergia solo dopo aver verificato il COMANDO firmato). Senza, vale il limite: la firma ferma gli errori di un esecutore che segue il prompt; un esecutore ingannato può mergiare da solo qualunque PR con i check verdi; la barriera è il ruleset. Costo: anche gli altri merge degli agenti passerebbero da lì.
-2. Merge della PR #435: M1 la porta all'operatore dopo una nuova revisione di sicurezza indipendente.
+2. Merge della PR #435: M1 la porta all'operatore dopo la terza revisione di sicurezza indipendente.
 3. Dopo il merge, sul Mac, una volta: `python gas.py firma-chiavi`, poi PR con la chiave pubblica in `modules/sviluppo/chiave_comandi.pub` (aggiornando il test che oggi la vuole assente). Finché manca, niente richieste prese e niente merge.
 4. R-908MV-1 (bassa): bacheca fuori da MACCHINA_BOT: decide l'operatore.
 
@@ -22,6 +22,15 @@ Sotto-chat di M1, ramo `claude/mani-voce-firma` (PR #435). La revisione di sicur
 - **Merge di main 078a32af (#436)**: FATTO (ecdf080c, #922-MV APPROVATO CON RISERVE; R-922MV-1 chiusa nello stato con questo commit).
 - **Runner del kernel**: due test (T100a, T100d) rossi dopo la firma della RICHIESTA, corretti in 5a33dfbb con una chiave di prova (#923-MV, due riserve basse sul test). `=== RIEPILOGO: 1225 PASS, 0 FAIL ===`.
 - Test: esecutore, cassetta, esiti, verifica_bot, telegram_voce, richieste e gate `2127 passed`.
+
+- **Seconda revisione di sicurezza (N-1…N-4)**: FATTA (d21569ec).
+  - N-1: avviso e «Fatto» con la versione (SHA corto); dopo un secondo avviso per la stessa richiesta, anche con ESITO in mezzo, serve «mergia N <sha7>»; un ESITO vecchio recuperato non fa mai la domanda; a voce il «sì» vale solo se la versione non è cambiata e avvisa se ce ne sono più d'una.
+  - N-2: `scegli` dà titolo e corpo firmati; il prompt dice di lavorare solo su quelli e ignorare gli altri commenti; `verifica N` prima dell'ESITO.
+  - N-3: niente domanda di merge (l'avviso lo dice) e niente merge per issue senza RICHIESTA firmata.
+  - N-4: un «no N» dopo un «mergia N» si scrive; i controlli di versione valgono solo per MERGIA (il NO vince).
+  - Revisore #924-MV BOCCIATO (aggiramento di N-1 con un ESITO in mezzo) → #925, #926, #927-MV APPROVATO CON RISERVE: aperta solo R-927MV-1 cosmetica (frase a voce).
+- Test su d21569ec: cassetta, esecutore ed esiti 405; altre suite 1840; server voce 249; kernel 1225 PASS, 0 FAIL.
+- CI sul push precedente partita in ritardo; verifica-bot `startup_failure` (problema di GitHub).
 
 ## Anomalie
 

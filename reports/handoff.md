@@ -1,13 +1,13 @@
 # HANDOFF — Dossier di fine sessione
 
-**Sessione:** 2026-12-04 — Mani alla voce: riserve della revisione di sicurezza indipendente sulla #435 (firma dei COMANDO e della RICHIESTA), riallineata con main 078a32af
+**Sessione:** 2026-12-04 — Mani alla voce: riserve della prima e della seconda revisione di sicurezza indipendente sulla #435 (firma dei COMANDO e della RICHIESTA), riallineata con main 078a32af
 
 ---
 
 ## §0 DECISIONI UMANE RICHIESTE
 
 1. Prima di accendere F5 (piano §7, passo 0): regola «Restrict updates» su main con bypass solo per un attore dedicato. Senza, vale il limite V-1: la firma ferma gli errori di un esecutore che segue il prompt; un esecutore ingannato può mergiare da solo qualunque PR con i check verdi; la barriera è il ruleset.
-2. Merge della PR #435 (https://github.com/Gasss23/Gas/pull/435): M1 la porta all'operatore dopo una nuova revisione di sicurezza indipendente; tocca la macchina del bot (neutral), decide l'operatore.
+2. Merge della PR #435 (https://github.com/Gasss23/Gas/pull/435): M1 la porta all'operatore dopo la terza revisione di sicurezza indipendente; tocca la macchina del bot (neutral), decide l'operatore.
 3. Dopo il merge, sul Mac, una volta: `python gas.py firma-chiavi` e PR con la chiave pubblica in `modules/sviluppo/chiave_comandi.pub` (aggiornando il test che oggi la vuole assente).
 4. R-908MV-1 (bassa): bacheca fuori da MACCHINA_BOT: decide l'operatore.
 
@@ -21,6 +21,7 @@
 - **Merge di main 3c720957**: `FATTA` — e9481b20 (#919-MV).
 - **Revisione di sicurezza indipendente, V-1…V-7 (4/12)**: `FATTA` — 1be1c7cc (#920-MV → #921-MV APPROVATO CON RISERVE), 7ab7095a (piano, R-921MV-1).
 - **Runner del kernel rosso per la firma della RICHIESTA (T100a, T100d)**: `FATTA` — 5a33dfbb (#923-MV APPROVATO CON RISERVE): il test usa una chiave di prova come sul Mac.
+- **Seconda revisione di sicurezza indipendente, N-1…N-4 (4/12)**: `FATTA` — d21569ec (#924-MV BOCCIATO per un aggiramento di N-1 → #925, #926, #927-MV APPROVATO CON RISERVE, chiuse via via R-924MV-1/2, R-925MV-1/2, R-926MV-1).
 - **Merge di main 078a32af (#436)**: `FATTA` — ecdf080c (#922-MV APPROVATO CON RISERVE; R-922MV-1 chiusa nello stato con il commit di fine-task).
 
 ---
@@ -28,25 +29,25 @@
 ## §2 GIT DIFF --STAT (sessione)
 
 ```
- .claude/agents/memoria_revisore.md  |  19 +++++++++++++++
- .claude/esecutore_richieste.md      |  11 +++++++--
- gas.py                              |   7 ++++++
+ .claude/agents/memoria_revisore.md  |  27 +++++++++++++++
+ .claude/esecutore_richieste.md      |  20 +++++++++--
+ gas.py                              |   7 ++++
  modules/gate/gate.py                |   4 +++
- modules/sviluppo/cassetta.py        |  90 ++++++++++++++++++++++++++++++++++++++++++++++++++++++++++---------
- modules/sviluppo/chiave_comandi.pub |   3 +++
- modules/sviluppo/esecutore.py       | 186 ++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++--------------------------------
- modules/sviluppo/esiti.py           |  94 ++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
- modules/sviluppo/firma.py           | 307 ++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
- modules/sviluppo/richieste.py       |  33 +++++++++++++++++++++++++
+ modules/sviluppo/cassetta.py        | 225 +++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++--------------
+ modules/sviluppo/chiave_comandi.pub |   3 ++
+ modules/sviluppo/esecutore.py       | 237 ++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++-------------------------
+ modules/sviluppo/esiti.py           | 132 ++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++---
+ modules/sviluppo/firma.py           | 307 +++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+ modules/sviluppo/richieste.py       |  33 ++++++++++++++++++
  modules/telegram/bot.py             |   4 ++-
- reports/diff_sessione.md            |  24 ++++++++++++------
+ reports/diff_sessione.md            |  24 ++++++++-----
  reports/handoff.md                  | n/d
- reports/mani_voce_piano.md          |  17 ++++++++-----
- reports/stato_progetto.md           |   5 +++-
- reports/ultimo_report.md            |  37 ++++++++++++++++------------
- tests/test_unit_cassetta.py         | 227 +++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++-------
- tests/test_unit_esecutore.py        | 480 ++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++----------------------------
- tests/test_unit_kernel.py           |  27 +++++++++++++++++---
+ reports/mani_voce_piano.md          |  17 ++++++----
+ reports/stato_progetto.md           |   5 ++-
+ reports/ultimo_report.md            |  60 ++++++++++++++++++++-------------
+ tests/test_unit_cassetta.py         | 391 +++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++-------
+ tests/test_unit_esecutore.py        | 532 +++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++--------------------
+ tests/test_unit_kernel.py           |  27 ++++++++++++---
 ```
 
 NB: regola «n/d» — il conteggio di `reports/handoff.md` non è misurabile mentre lo si scrive; tolta la riga di totale. Base: merge-base con origin/main (078a32af).
@@ -54,6 +55,12 @@ NB: regola «n/d» — il conteggio di `reports/handoff.md` non è misurabile me
 ## §3 GIT LOG --ONELINE (sessione)
 
 ```
+d21569ec fix(sviluppo): seconda revisione di sicurezza #435 — il «mergia» vale per la versione letta, l'esecutore lavora solo sul testo firmato, niente domanda né merge senza RICHIESTA firmata, il NO dopo un MERGIA si scrive (review #924–#927-MV)
+c65e3d0e chore(revisore): memoria review #927 — APPROVATO CON RISERVE
+ecd5c3b8 chore(revisore): memoria review #926 — APPROVATO CON RISERVE
+1b0ae4fa chore(revisore): memoria review #925 — APPROVATO CON RISERVE
+f6451965 chore(revisore): memoria review #924 — BOCCIATO
+674239b5 docs(fine-task): report e handoff della #435 — riserve della revisione di sicurezza chiuse, main 078a32af portato dentro (verdetti #920–#923-MV)
 5a33dfbb test(kernel): T100 con una chiave di prova, la richiesta si firma come sul Mac (revisione di sicurezza #435 V-2, review #923-MV)
 222bc961 chore(revisore): memoria review #923 — APPROVATO CON RISERVE
 678f92fa chore(revisore): memoria review #922 — APPROVATO CON RISERVE
@@ -88,6 +95,7 @@ NB: il commit di fine-task che contiene questo file non compare in questo log, p
 - fbfba968: #914-MV. 605ff7e5: #915-MV. e9481b20 (merge di main 3c720957): #919-MV.
 - 1be1c7cc: #920-MV e #921-MV (secondo giro sullo stesso diff staged, dopo la correzione di R-920MV-2).
 - ecdf080c (merge di main 078a32af): #922-MV. 5a33dfbb (test del kernel): #923-MV.
+- d21569ec: #924-MV (BOCCIATO), poi #925, #926 e #927-MV sullo stesso diff staged corretto.
 
 ## VERDETTO: APPROVATO CON RISERVE
 
@@ -357,18 +365,170 @@ Review #923-MV. Diff staged su claude/mani-voce-firma (PR #435): solo `tests/tes
 
 File: /home/user/Gas/tests/test_unit_kernel.py, /home/user/Gas/.claude/agents/memoria_revisore.md
 
+## VERDETTO: BOCCIATO
+
+Review #924-MV della PR #435, ramo claude/mani-voce-firma. Il diff staged è di 7 file (+343/−38) e chiude N-1…N-4 della 2ª revisione di sicurezza (commento 7397528498).
+
+**Motivo del blocco: N-1 si aggira ancora.** L'ho provato con chiavi Ed25519 vere, generate dalla fixture `env`, e con il GitHub finto `HttpCommenti`. Lo script è in /tmp/claude-0/-home-user-Gas/bbb95bff-21f7-5fb1-9612-e74ec6e464ca/scratchpad/test_bypass_924.py.
+
+Due sequenze passano:
+- **ESITO «ferma» in mezzo.** Sequenza: ESITO 1 «pronta» PR 412 sha fff…, poi ESITO 2 «ferma» PR 412, poi ESITO 3 «pronta» PR 412 sha bbb… A quel punto «mergia 412» senza SHA viene firmato su bbbbbbb (il test fallisce sull'assert: il COMANDO è scritto).
+- **ESITO «pronta» per un'altra PR in mezzo.** Sequenza: ESITO 1 «pronta» PR 412, poi ESITO 2 «pronta» PR 999, poi ESITO 3 «pronta» PR 412 sha bbb… Anche qui «mergia 412» viene firmato su bbbbbbb.
+
+Chi può farlo è lo stesso attaccante dell'N-1 originale, cioè chi scrive gli ESITO. Oggi c'è un'attenuante: gli avvisi ora mostrano versioni diverse. Ma il controllo nel codice «dopo un secondo avviso per la stessa PR serve mergia N <sha7>», dichiarato chiuso nel piano §7, si aggira.
+
+### Citazioni
+- `modules/sviluppo/cassetta.py:519`: `_versione_nuova` restituisce False se `voce.get("pr") != pr`. La voce precedente però può essere una lapide (`pr: None`, scritta a `modules/sviluppo/cassetta.py:424` per ogni ESITO non vecchio, anche «ferma») oppure la domanda di un'altra PR. Così «cambiata» si azzera e l'informazione «c'era un avviso vivo senza risposta per la 412» va persa. **Blocco (R-924MV-1, gravità media).** Correzione proposta: la lapide e la domanda nuova devono portarsi dietro un segno del tipo «c'era un avviso di merge vivo e senza risposta», da qualunque voce precedente (lapide, altra PR, stessa PR). `_versione_nuova` deve dare True se quel segno c'è, a prescindere dalla PR della voce precedente. Servono i due test di regressione dello scratchpad.
+- `modules/sviluppo/cassetta.py:953`, prefisso SHA scritto. Lo SHA scritto viene confrontato con `sha.startswith` sullo SHA unico della domanda: nessuna ambiguità possibile. La regex accetta le maiuscole, normalizzate con `lower()` in `modules/sviluppo/esiti.py:336`. **ok.** Però il controllo vale anche per un NO: «no 412 abcdef1» con lo SHA sbagliato viene rifiutato (provato). Lo stesso succede a un NO dato a voce se nel frattempo è arrivato un ESITO nuovo (`modules/sviluppo/cassetta.py:957`, provato: «è cambiata dopo la mia domanda», 0 scritti). Questo contraddice «il NO vince». **Riserva (R-924MV-2, gravità bassa):** applicare i due controlli solo a MERGIA.
+- `modules/sviluppo/cassetta.py:886`, N-4. Con `per_no` contano come risposta solo i NO. Provato: MERGIA poi NO si scrive; un secondo MERGIA dà «già risposto»; un secondo NO dà «già risposto». Un MERGIA dopo un NO resta rifiutato, perché la risposta conta per tutte le azioni. **ok.**
+- `modules/sviluppo/cassetta.py:531`, N-3 (`_richiesta_firmata`). Passa i login "gas"/"gas", quindi conta solo la firma. Legge al massimo 3 pagine: oltre i 300 commenti il risultato è False, cioè chiuso nel dubbio. Un errore HTTP dà None e il ciclo si ferma per riprovare. Senza chiave pubblica: False, quindi niente domande (voluto). **ok.** Nota cosmetica: senza chiave l'avviso dice «non porta la firma di Gas (non l'ho scritta io)», che è fuorviante.
+- `modules/sviluppo/esecutore.py:510`: `comando_merge` ora rifà `richiesta_firmata` prima di `decidi_merge`. È il controllo vero nel codice per N-3, e copre anche una issue modificata dopo la firma. **ok.**
+- `modules/sviluppo/esecutore.py:457`: `comando_verifica` controlla solo titolo e corpo. Non può vedere i commenti iniettati (il caso di prova di N-2): contro quelli resta solo la regola del prompt in `.claude/esecutore_richieste.md:56`. Né `verifica` né `scegli` sono vincolanti per la sessione, perché è lei a lanciarli; il controllo che non si può aggirare è quello in `comando_merge`. Inoltre `verifica` non controlla «aperta / da-gas / non annullata». **ok, con il limite dichiarato** (stessa fiducia del prompt).
+
+### Altri casi provati
+- Due ESITO con lo stesso SHA e id diversi: il MERGIA viene firmato su esito 2 con lo stesso SHA. È lo stesso commit, quindi **ok.**
+- Domanda già risposta con NO, poi un ESITO nuovo: «mergia 412» viene firmato sulla versione nuova. È corretto, perché l'unica domanda aperta è quella nuova. **ok.**
+- Voce con un ESITO nuovo arrivato fra la domanda e il «sì»: rifiutato. **ok.**
+
+### Test
+cassetta, esecutore ed esiti: 398 passed. Il runner del kernel e `test_unit_voice_server` non li ho rilanciati.
+
+### Rischi esclusi
+- Non verificato il comportamento reale di GitHub: corpo della issue restituito identico, cancellazione o modifica di commenti altrui, ordine di `since`. Solo GitHub finto.
+- Non verificato il Mac reale con CONFERME di processi diversi.
+- Non riletto `modules/telegram/bot.py`: non è nel diff. Il nuovo limite di 90 caratteri passa dallo stesso `comando_operatore`.
+
+### Memoria
+Riga #924-MV e una lezione aggiunte in /home/user/Gas/.claude/agents/memoria_revisore.md, committate in f6451965. L'indice staged non è stato toccato.
+
+## VERDETTO: APPROVATO CON RISERVE
+
+Secondo giro della review #925-MV sul diff staged di claude/mani-voce-firma (PR #435). Prima della review ho letto CLAUDE.md (sezione 5 e sezione 8), lo stato del progetto (per R-924MV) e la mia memoria. Per le parti non toccate resta valida l'analisi di #924.
+
+**Elementi del diff esaminati**
+- `modules/sviluppo/cassetta.py:518`: `_avviso_vivo` porta avanti il segno «avviso vivo» quando la voce precedente ha una PR oppure `cambiata`, finché `_comandi` non registra una risposta con la stessa coppia (richiesta, quando). Se `_comandi` non si legge o va in eccezione, dà True. Rischio esaminato: un nuovo modo di azzerare il segno. Esito: **ok** per le sequenze richieste. Ho rifatto le prove nello scratchpad con chiavi di prova:
+  - ESITO «ferma» in mezzo: chiuso.
+  - ESITO per un'altra PR in mezzo: chiuso.
+  - Invio fallito con le domande ripristinate a `domande_prima`, poi un nuovo tentativo e una versione nuova: «mergia 412» viene rifiutato con «più versioni».
+  - «no 412», poi due versioni nuove: la seconda chiede lo SHA.
+
+  Una lapide con `cambiata` non può mai avere risposta, perché `richiesta_della_pr` vuole una PR intera. Quindi il segno sopravvive finché non c'è una domanda con PR e l'operatore le risponde. Questo crea più attrito ma va nel verso sicuro (fail-closed).
+- `modules/sviluppo/cassetta.py:432`: la lapide e la domanda nuova ora prendono `cambiata = gia_vivo`. Rischio esaminato: una potatura in `_domande_potate` che fa perdere il segno. Esito: **ok**. Una domanda viva non viene mai potata. Una lapide viene potata solo oltre 1000 voci e per data, cioè su domande già scadute (7 giorni).
+- `modules/sviluppo/cassetta.py:413`: ramo `vecchio`, cioè un ESITO con data precedente alla domanda in memoria, che non scrive la domanda. Rischio esaminato: un ESITO vecchio recuperato. Esito: **riserva R-925MV-1, gravità media, non bloccante**. Il test `test_esito_vecchio_recuperato` nello scratchpad FALLISCE. Sequenza:
+  1. Arriva prima l'ESITO bbbb (15:30) e Gas manda l'avviso.
+  2. Poi viene recuperato l'ESITO aaaa (15:20).
+  3. Gas manda comunque, alla riga `modules/sviluppo/cassetta.py:451`, l'avviso «PR #412 (versione aaaaaaa) … Vuoi che la mergi? Rispondi «mergia 412»», ma non segna `cambiata` sulla domanda viva.
+  4. «mergia 412» firma il comando sulla versione bbbb, mentre l'ultimo avviso letto dall'operatore era aaaa.
+
+  È lo stesso danno di N-1. La condizione però è anomala: l'ESITO più nuovo deve essere elaborato prima del vecchio, cosa che succede solo con autori diversi tra sospesi e ammessi o con un commento vecchio modificato fuori da `visti`. Per questo non la considero bloccante. Correzione consigliata in questa PR (poche righe): nel ramo `vecchio`, se l'esito propone il merge e la voce attuale è una domanda viva con SHA diverso, mettere `cambiata=True` su quella voce. In alternativa, mandare l'avviso vecchio senza la domanda di merge («superato da un esito più recente»). Va aggiunto un test con la sequenza nuovo → vecchio.
+- `modules/sviluppo/cassetta.py:963` e `modules/sviluppo/cassetta.py:971`: i controlli sullo SHA scritto, su `atteso` e su `cambiata` valgono solo per MERGIA. Rischio esaminato: un NO rifiutato. Esito: **ok**, R-924MV-2 chiusa. «no 412 abcdef1» e il NO a voce dopo un cambio vengono scritti.
+- `modules/sviluppo/cassetta.py:1048`: a voce, `merge_a_voce` salva come atteso (sha, esito_id), mentre il terzo controllo (`atteso is None`) viene saltato. Rischio esaminato: con `cambiata` vera, la voce aggira la richiesta dello SHA. Esito: **riserva R-925MV-2, gravità bassa**. Il «sì» basta: la domanda di conferma nomina la versione («versione bbbbbbb») ma non avverte che sono arrivate più versioni. A voce l'operatore difficilmente confronta uno SHA a orecchio. Consiglio: con `cambiata` aggiungere alla domanda di conferma «attenzione: sono arrivate più versioni, l'ultima è …».
+- `modules/sviluppo/esiti.py:277`: testo cosmetico dell'avviso senza firma. Esito: **ok**.
+
+**Flusso normale**: con un solo avviso, «mergia 412» senza SHA scrive il comando (prova `test_flusso_normale`: «Fatto … versione fffffff»). **ok.**
+
+**Esecuzione**: le suite di cassetta, esecutore ed esiti danno **402 passed**, non 401 come indicato. La differenza è di un test: non la considero un problema, ma va riallineato il numero nei report. Siccome i testi di ritorno sono cambiati, ho rilanciato anche `tests/test_unit_kernel.py`: **1225 PASS, 0 FAIL**.
+
+**Rischi esplicitamente esclusi**
+- Comportamento reale su GitHub e Telegram (riordino reale dei commenti, `updated_at` di un ESITO modificato) non verificato: non riproducibile qui. Il caso R-925MV-1 l'ho provato solo con lo stub `HttpCommenti`.
+- La parte N-2 e N-3 dell'esecutore (`comando_verifica`, `richiesta_firmata` in `comando_merge`) e il prompt `.claude/esecutore_richieste.md` non sono stati riesaminati in questo giro: vale l'analisi #924.
+
+**Riserve da tracciare in `reports/stato_progetto.md`**
+- R-925MV-1 (gravità media, non bloccante): un ESITO vecchio recuperato dopo uno nuovo manda la domanda di merge sulla versione vecchia senza segnare `cambiata`. Consigliato chiuderla prima del merge.
+- R-925MV-2 (gravità bassa): a voce, con `cambiata`, il «sì» basta e la domanda di conferma non avverte che ci sono più versioni.
+
+Memoria aggiornata (riga #925-MV più una lezione) e committata con `scripts/commit_memoria_revisore.sh` (commit 1b0ae4fa).
+
+File:
+- /home/user/Gas/modules/sviluppo/cassetta.py
+- /home/user/Gas/.claude/agents/memoria_revisore.md
+- Prove: /tmp/claude-0/-home-user-Gas/bbb95bff-21f7-5fb1-9612-e74ec6e464ca/scratchpad/test_bypass_925.py (per lanciarle va copiato in tests/; `test_esito_vecchio_recuperato` mostra l'aggiramento R-925MV-1)
+
+## VERDETTO: APPROVATO CON RISERVE
+
+Review #926-MV, terzo giro sul diff staged di claude/mani-voce-firma (PR #435). Prima della review ho letto CLAUDE.md (sezione 5), le righe della #435 in reports/stato_progetto.md e la memoria. Il verdetto #925-MV resta valido per il resto. Le due riserve sono chiuse. Il ramo `vecchio` non apre nuovi percorsi senza conferma. Resta una riserva bassa, R-926MV-1, che non blocca il commit.
+
+**Elementi del diff esaminati**
+- `modules/sviluppo/cassetta.py:436` — nel ramo `vecchio`, con un esito che propone il merge e una voce in memoria, la voce diventa `dict(voce, cambiata=True)`. Rischi esaminati: la copia potrebbe sporcare `domande_prima`; ESITO vecchio di un'altra PR; voce che è solo una lapide. Esito: ok.
+  - È una copia nuova: con un invio fallito la voce torna identica, e al giro dopo prende `cambiata=True` (provato).
+  - ESITO vecchio della PR 999 sopra la domanda della 412: la voce resta pr=412 con lo SHA bbbb. «mergia 999» e «mergia 999 aaaaaaa» non scrivono niente. «mergia 412» chiede lo SHA. Il caso diventa solo più restrittivo.
+  - Lapide «ferma» seguita da un ESITO vecchio: la lapide prende `cambiata=True` e il segno passa all'ESITO nuovo tramite `_avviso_vivo`, quindi serve lo SHA. Si azzera solo dopo una risposta: corretto.
+- `modules/sviluppo/cassetta.py:524` (`_avviso_vivo`) — la risposta si cerca con la coppia (numero, `quando` della voce), e `cambiata` non cambia `quando`. Rischio esaminato: un `cambiata` che resta per sempre. Esito: **riserva**, vedi R-926MV-1.
+- `modules/sviluppo/cassetta.py:1057` — a voce, con `cambiata` e MERGIA, la domanda di conferma aggiunge «(attenzione: … più versioni …)». Vale solo per MERGIA; il NO resta senza attrito (R-924MV-2). Esito: ok.
+- `tests/test_unit_cassetta.py:1720` — sequenza nuovo, poi vecchio. Controlla che l'avviso vecchio sia partito, che «mergia 412» venga rifiutato senza scrivere niente e che «mergia 412 bbbbbbb» funzioni. Esito: ok. Anche `tests/test_unit_cassetta.py:1732` è ok.
+- Lo script test_bypass_925.py ora è verde, compreso `test_esito_vecchio_recuperato` (prima mostrava l'aggiramento). Il suo pytest conta 189 passed perché importa con `*` anche tutti i test della cassetta.
+
+**Test rilanciati**
+- Cassetta, esecutore ed esiti: 404 passed.
+- Runner del kernel (`tests/test_unit_kernel.py`): 1225 PASS, 0 FAIL.
+- Script nuovo: /tmp/claude-0/-home-user-Gas/bbb95bff-21f7-5fb1-9612-e74ec6e464ca/scratchpad/test_probe_926.py, 4 casi, tutti come descritto sopra.
+- Nel diff nessuno slicing della cronologia dei messaggi. I tagli `[-LETTURE_MAX:]` e `[-VISTI_MAX:]` riguardano liste dello stato della cassetta, non la storia della chat.
+- Le eccezioni restano nell'`except` §9 di `controlla_esiti`.
+
+**R-926MV-1 (gravità bassa)** — ESITO vecchio recuperato DOPO che la domanda ha già avuto risposta. Sequenza provata in test_probe_926.py::test_vecchio_dopo_risposta:
+1. Arriva l'avviso b e l'operatore risponde «mergia 412».
+2. Viene recuperato un ESITO vecchio (aaaa). Parte un avviso con «Vuoi che la mergi?», ma ogni risposta viene rifiutata con «non ti ho chiesto / già risposto».
+3. La voce già risposta prende `cambiata=True`, ma `_avviso_vivo` trova prima la risposta e restituisce False.
+4. Arriva un ESITO nuovo (cccc): la domanda nasce con `cambiata=False` e «mergia 412» senza SHA firma la versione cccc.
+
+L'avviso aaaa era una domanda viva senza risposta, quindi è lo stesso schema della N-1. Servono però due anomalie insieme (recupero tardivo dopo la risposta e poi una versione nuova), e il primo MERGIA era già stato dato dall'operatore: per questo è bassa.
+
+Correzioni possibili:
+- nel ramo `vecchio`, con una voce già risposta, non chiedere «Vuoi che la mergi?» (`domanda=False`);
+- oppure registrare l'avviso vecchio come avviso vivo da considerare nell'ESITO successivo.
+
+**Rischi esclusi (non verificati)**
+- Comportamento con il vero canale Telegram, il server voce e l'esecutore cloud attivo: non riproducibile qui, ho usato i doppi di test.
+- La frequenza reale di un ESITO vecchio recuperato dopo uno nuovo, che dipende dall'ordinamento e dalla paginazione dell'API di GitHub: non riproducibile in dev.
+- Non ho rieseguito la suite completa fuori da cassetta, esecutore, esiti e kernel.
+
+**Memoria**
+- Riga #926-MV e una lezione aggiunte in /home/user/Gas/.claude/agents/memoria_revisore.md.
+- Committata con `scripts/commit_memoria_revisore.sh` (commit ecd5c3b8).
+
+## VERDETTO: APPROVATO CON RISERVE
+
+Review #927-MV, quarto giro sul diff staged di claude/mani-voce-firma (PR #435). Ho letto CLAUDE.md (sez. 5), stato_progetto.md (riga della firma Ed25519) e la memoria del revisore.
+
+**Cosa ho controllato nel diff**
+- `modules/sviluppo/esiti.py:277`: con `superato=True` un ESITO che propone il merge chiude con «Niente domanda di merge: … esito più recente.» e non arriva mai a «Vuoi che la mergi?». Questo controllo viene prima di `domanda=False` (N-3). Per un esito che non propone il merge il testo resta identico: l'ho provato (`frase_esito` di un esito «fallita» con e senza `superato`). Esito: ok.
+- `modules/sviluppo/cassetta.py:457`: `controlla_esiti` passa `superato=vecchio` all'invio. Quando l'esito è vecchio la PR non viene mai ricordata, perché il blocco dopo l'invio richiede `not vecchio`. La marcatura `cambiata=True` di R-925MV-1 resta in `modules/sviluppo/cassetta.py:436`. Esito: ok.
+- `tests/test_unit_cassetta.py:1739`: il test nuovo controlla il testo inviato (c'è «esito più recente», manca «Vuoi che la mergi»). Esito: ok.
+- Le sonde. Il vecchio `test_probe_926.py::test_vecchio_dopo_risposta` guardava solo lo stato, quindi ne ho scritto uno nuovo che legge i testi inviati: `/tmp/claude-0/-home-user-Gas/bbb95bff-21f7-5fb1-9612-e74ec6e464ca/scratchpad/test_probe_927.py`, 4 passed. Risultati:
+  - L'avviso vecchio (aaaaaaa) arrivato dopo la risposta non fa nessuna domanda.
+  - Dopo la risposta «mergia 412», «mergia 412 aaaaaaa» e «mergia 412 bbbbbbb» non scrivono niente.
+  - Un ESITO nuovo (ccccccc) fa la domanda su ccccccc, e «mergia 412» firma ccccccc. Ora è coerente: l'ultimo avviso con una domanda è proprio quello.
+  - Caso vecchio senza risposta: l'avviso non fa domande, «mergia 412 aaaaaaa» viene rifiutato e «mergia 412 bbbbbbb» passa.
+  - Quindi non resta nessuna domanda viva senza risposta che si possa confondere.
+  - Nota: «no 412» dopo un MERGIA scrive comunque un NO. È voluto (N-4, un NO è solo più restrittivo), non è una regressione.
+- Flusso normale: l'avviso chiude con «Rispondi «mergia 412» oppure «no 412».», `cambiata` vale False e «mergia 412» scrive un solo comando. Invariato.
+- Test ufficiali: cassetta, esecutore ed esiti danno 405 passed (rilanciati da me). Nel diff non c'è nessun nuovo taglio della history con `[-N:]` e nessuna simulazione di tool. Le eccezioni restano intercettate (§9).
+
+**Riserve**
+- R-927MV-1, cosmetica: la frase a voce (`modules/sviluppo/cassetta.py:658`, `frase_voce`) non riceve né `superato` né `firmata`. Per un ESITO vecchio, e anche per uno senza firma valida (N-3), dice ancora «ti ho chiesto su Telegram se mergiarla», mentre su Telegram la domanda non c'è. Non è un rischio per il merge: un «mergia» detto dopo viene comunque rifiutato o firma la domanda viva giusta. È però una promessa falsa detta all'operatore.
+
+**Cosa non ho verificato**
+- I vocali Telegram reali e il server voce sul Mac: non si possono riprodurre qui.
+- La suite completa del kernel: non l'ho rilanciata in questo giro, il diff tocca solo `modules/sviluppo` e i suoi test (nel giro #926 era 1225/0).
+- Il prompt `.claude/esecutore_richieste.md` e `reports/mani_voce_piano.md`: invariati per R-926MV-1, valgono #924–#926-MV.
+
+**Memoria**: aggiunta la riga #927-MV e una lezione in `/home/user/Gas/.claude/agents/memoria_revisore.md`, committate in c65e3d0e con `scripts/commit_memoria_revisore.sh`. Il diff staged non è stato toccato.
+
 ## §5 DELTA TEST DEL MOTORE
 
 - `tests/test_unit_esecutore.py` e `tests/test_unit_cassetta.py`: test della firma (2/12) e delle correzioni V-2…V-7 (4/12): RICHIESTA senza firma, modificata, copiata su un'altra issue, di un altro repo o chiave, di un altro login; NO che vince in 5 forme; comando per un altro ESITO; orologio del Mac indietro; ramo, fork e neutral in `controlli_pr`; conferma a voce; file di stato al livello 3; diniego a voce senza `rispondi_merge` (R-920MV-2).
-- Su ecdf080c: esecutore, cassetta, esiti, verifica_bot, telegram_voce, richieste e gate `2127 passed`. Revisore #922-MV: `tests/test_unit_crm.py` 226 passed.
+- Su ecdf080c: esecutore, cassetta, esiti, verifica_bot, telegram_voce, richieste e gate `2127 passed`.
+- Su d21569ec (N-1…N-4): cassetta, esecutore ed esiti `405 passed`; esiti, verifica_bot, telegram_voce, richieste e gate `1840 passed`; `tests/test_unit_voice_server.py` `249 passed`; runner del kernel `=== RIEPILOGO: 1225 PASS, 0 FAIL ===` (prima delle correzioni R-925/926; rilanciato dal revisore #926-MV con lo stesso esito). Revisore #922-MV: `tests/test_unit_crm.py` 226 passed.
 - Runner del kernel (`python tests/test_unit_kernel.py`): su 1be1c7cc/ecdf080c `=== RIEPILOGO: 1223 PASS, 2 FAIL ===` (T100a e T100d: si aspettavano «Successo:» e senza chiave la richiesta ora è «non firmata»); con 5a33dfbb `=== RIEPILOGO: 1225 PASS, 0 FAIL ===` (rilanciato anche dal revisore #923-MV).
 
 ## §6 STATO CI
 
-- 0e234a3b (head remoto precedente): unit-suite e handoff-check success, verifica-bot neutral.
-- 29778557, c69efe53, 1be1c7cc, 7ab7095a, ecdf080c, 678f92fa, 222bc961, 5a33dfbb e il commit di fine-task: run non ancora disponibile alla scrittura dell'handoff (pushati insieme ora).
+- 674239b5 (head remoto precedente): GitHub Actions partito con 24 minuti di ritardo (01:13 UTC); CI completata (check suite completed alle 01:28), verifica-bot `startup_failure` (il workflow non è partito: problema di GitHub, non della PR).
+- f6451965, 1b0ae4fa, ecd5c3b8, c65e3d0e, d21569ec e il commit di fine-task: run non ancora disponibile alla scrittura dell'handoff (pushati insieme ora).
 
 ## §7 RISERVE APERTE
+
+- Seconda revisione di sicurezza #435: N-1…N-4 chiuse. R-924MV-1 (era il blocco), R-924MV-2, R-925MV-1, R-925MV-2, R-926MV-1: chiuse in d21569ec. Aperta R-927MV-1 cosmetica: la frase a voce di un ESITO vecchio o senza firma valida dice ancora «ti ho chiesto su Telegram se mergiarla» (nessun rischio per il merge). Limite dichiarato (#924-MV): `verifica` e `scegli` li lancia la sessione stessa; contro i commenti iniettati resta la regola del prompt; il controllo che non si aggira è in `comando_merge`.
 
 - Revisione di sicurezza #435: V-1…V-7 chiuse (V-1 come documentazione e decisione per l'operatore, §0 punto 1).
 - R-920MV-1 bassa: annullata, PRESA ed ESITO non sono firmati: una richiesta annullata o finita può ripartire per chi ha scrittura sul repo delle richieste, anche con due login diversi (R-921MV-1); il passo 0 impedisce che finisca in un merge senza un MERGIA firmato nuovo. Scritto nel piano §7.
