@@ -5,7 +5,7 @@ Sotto-chat di M1, ramo `claude/mani-voce-firma` (PR #435). La revisione di sicur
 ## DECISIONI UMANE RICHIESTE
 
 1. **Prima di accendere F5** (piano §7, passo 0): regola «Restrict updates» su main con bypass solo per un attore dedicato (GitHub App o workflow da main che mergia solo dopo aver verificato il COMANDO firmato). Senza, vale il limite: la firma ferma gli errori di un esecutore che segue il prompt; un esecutore ingannato può mergiare da solo qualunque PR con i check verdi; la barriera è il ruleset. Costo: anche gli altri merge degli agenti passerebbero da lì.
-2. Merge della PR #435: M1 la porta all'operatore dopo la quinta revisione di sicurezza indipendente.
+2. Merge della PR #435: M1 la porta all'operatore dopo la prossima revisione di sicurezza indipendente (la 5ª, che lancia M1).
 3. Dopo il merge, sul Mac, una volta: `python gas.py firma-chiavi`, poi PR con la chiave pubblica in `modules/sviluppo/chiave_comandi.pub` (aggiornando il test che oggi la vuole assente). Finché manca, niente richieste prese e niente merge.
 4. R-908MV-1 (bassa): bacheca fuori da MACCHINA_BOT: decide l'operatore.
 
@@ -42,6 +42,7 @@ Sotto-chat di M1, ramo `claude/mani-voce-firma` (PR #435). La revisione di sicur
   - G2: avviso «VERSIONE NUOVA della PR #N» quando il commit cambia; con 7 cifre uguali e SHA diverso, allarme e niente domanda; 16 cifre di SHA; a voce niente MERGIA se c'è stato un altro SHA; il codice di un avviso vecchio dice «la PR è cambiata dopo».
   - G3: la riscrittura del NO si salva prima; se fallisce riprova dopo 10 minuti (R-930MV-1). G4: livello 3 nel cancello per `modules/sviluppo/` e per i nomi in radice che ombreggiano la libreria standard o cryptography.
   - Revisore #930-MV APPROVATO CON RISERVE (R-930MV-1/2, chiuse) → #931-MV APPROVATO.
+- Verifica esterna su 1d4745cd: APPROVATO CON RISERVE; V-1 bassa (il filtro G4 bloccava anche cartelle come email/ e html/) chiusa in 8746aa74 (#932-MV APPROVATO): bloccati solo i file di codice.
 - Test su 6d76be75: 7 suite collegate 2181 passed; kernel 1225 PASS, 0 FAIL.
 - verifica-bot in `startup_failure` su tutto il repo dal 4/12 (account o GitHub Actions; in bacheca).
 - CI sul push precedente partita in ritardo; verifica-bot `startup_failure` (problema di GitHub).

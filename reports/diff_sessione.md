@@ -9,7 +9,7 @@ Ramo `claude/mani-voce-firma` (PR #435), rispetto a main 078a32af.
 - `modules/sviluppo/richieste.py`: firma la RICHIESTA dopo la creazione.
 - `modules/sviluppo/esecutore.py`: `scegli` con titolo e corpo firmati, `verifica N`, `comando_merge` solo per richieste firmate (N-2, N-3); RICHIESTA firmata obbligatoria; il NO vince; comandi solo per l'ultimo ESITO; merge solo dal ramo della richiesta e con verifica-bot success; `verifica N` non valida su richiesta chiusa o annullata.
 - `modules/sviluppo/esiti.py` (4ª revisione): 16 cifre di SHA, «VERSIONE NUOVA» nell'avviso.
-- `modules/gate/gate.py` (4ª revisione G4): livello 3 per `modules/sviluppo/` e per i nomi in radice che ombreggiano stdlib o cryptography.
+- `modules/gate/gate.py` (4ª revisione G4): livello 3 per `modules/sviluppo/` e per i file di codice con nome da modulo della stdlib o di cryptography (verifica esterna V-1: solo file di codice).
 - `tests/test_unit_gate.py`: test G4.
 - `modules/telegram/bot.py`: i vocali «mergia/no N» passano da `merge_a_voce`.
 - `gas.py`, `modules/gate/gate.py`: file di stato della cassetta fuori portata e al livello 3; sottocomando `firma-chiavi`.
@@ -18,4 +18,4 @@ Ramo `claude/mani-voce-firma` (PR #435), rispetto a main 078a32af.
 - `tests/test_unit_kernel.py`: T100 con una chiave di prova (la richiesta si firma come sul Mac).
 - `reports/mani_voce_piano.md` §7: firma, limite (V-1, R-920MV-1, R-921MV-1, F3), passo 0; seconda e terza revisione.
 - `reports/stato_progetto.md`: firma e revisione di sicurezza; verdetti finali di #421 e #436 (regola 3).
-- `.claude/agents/memoria_revisore.md`: righe #911–#931-MV.
+- `.claude/agents/memoria_revisore.md`: righe #911–#932-MV.

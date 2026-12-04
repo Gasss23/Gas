@@ -7,7 +7,7 @@
 ## §0 DECISIONI UMANE RICHIESTE
 
 1. Prima di accendere F5 (piano §7, passo 0): regola «Restrict updates» su main con bypass solo per un attore dedicato. Senza, vale il limite V-1: la firma ferma gli errori di un esecutore che segue il prompt; un esecutore ingannato può mergiare da solo qualunque PR con i check verdi; la barriera è il ruleset.
-2. Merge della PR #435 (https://github.com/Gasss23/Gas/pull/435): M1 la porta all'operatore dopo la quinta revisione di sicurezza indipendente; tocca la macchina del bot (neutral), decide l'operatore.
+2. Merge della PR #435 (https://github.com/Gasss23/Gas/pull/435): M1 la porta all'operatore dopo la prossima revisione di sicurezza indipendente (la 5ª, che lancia M1); tocca la macchina del bot (neutral), decide l'operatore.
 3. Dopo il merge, sul Mac, una volta: `python gas.py firma-chiavi` e PR con la chiave pubblica in `modules/sviluppo/chiave_comandi.pub` (aggiornando il test che oggi la vuole assente).
 4. R-908MV-1 (bassa): bacheca fuori da MACCHINA_BOT: decide l'operatore.
 
@@ -24,6 +24,7 @@
 - **Seconda revisione di sicurezza indipendente, N-1…N-4 (4/12)**: `FATTA` — d21569ec (#924-MV BOCCIATO per un aggiramento di N-1 → #925, #926, #927-MV APPROVATO CON RISERVE, chiuse via via R-924MV-1/2, R-925MV-1/2, R-926MV-1).
 - **Terza revisione di sicurezza indipendente, F1…F5 e note (4/12)**: `FATTA` — 32e9d69d (#928-MV APPROVATO CON RISERVE → R-928MV-1 chiusa → #929-MV APPROVATO).
 - **Quarta revisione di sicurezza indipendente, G1…G4 e note (4/12)**: `FATTA` — 6d76be75 (#930-MV APPROVATO CON RISERVE → R-930MV-1/2 chiuse → #931-MV APPROVATO).
+- **Verifica esterna su 1d4745cd, V-1 (filtro G4 troppo largo: email/ e html/ bloccate)**: `FATTA` — 8746aa74 (#932-MV APPROVATO).
 - **Merge di main 078a32af (#436)**: `FATTA` — ecdf080c (#922-MV APPROVATO CON RISERVE; R-922MV-1 chiusa nello stato con il commit di fine-task).
 
 ---
@@ -31,26 +32,26 @@
 ## §2 GIT DIFF --STAT (sessione)
 
 ```
- .claude/agents/memoria_revisore.md  |  33 +++++++++++++++
+ .claude/agents/memoria_revisore.md  |  34 +++++++++++++++
  .claude/esecutore_richieste.md      |  20 +++++++--
- gas.py                              |   7 ++++
- modules/gate/gate.py                |  31 ++++++++++++++
- modules/sviluppo/cassetta.py        | 651 +++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++-----------------------
+ gas.py                              |   7 +++
+ modules/gate/gate.py                |  32 ++++++++++++++
+ modules/sviluppo/cassetta.py        | 651 +++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++---------------------
  modules/sviluppo/chiave_comandi.pub |   3 ++
- modules/sviluppo/esecutore.py       | 241 ++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++---------------------
- modules/sviluppo/esiti.py           | 147 +++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++--
- modules/sviluppo/firma.py           | 323 +++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
- modules/sviluppo/richieste.py       |  33 +++++++++++++++
+ modules/sviluppo/esecutore.py       | 241 ++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++--------------------
+ modules/sviluppo/esiti.py           | 147 ++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++--
+ modules/sviluppo/firma.py           | 323 ++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+ modules/sviluppo/richieste.py       |  33 ++++++++++++++
  modules/telegram/bot.py             |   4 +-
  reports/bacheca.md                  |   1 +
  reports/diff_sessione.md            |  27 ++++++++----
  reports/handoff.md                  | n/d
  reports/mani_voce_piano.md          |  17 +++++---
  reports/stato_progetto.md           |   5 ++-
- reports/ultimo_report.md            |  74 ++++++++++++++++++++++-----------
- tests/test_unit_cassetta.py         | 692 ++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++----------------
- tests/test_unit_esecutore.py        | 575 +++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++-----------------
- tests/test_unit_gate.py             |  22 ++++++++++
+ reports/ultimo_report.md            |  75 ++++++++++++++++++++++----------
+ tests/test_unit_cassetta.py         | 692 ++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++---------------
+ tests/test_unit_esecutore.py        | 575 ++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++----------------
+ tests/test_unit_gate.py             |  24 +++++++++++
  tests/test_unit_kernel.py           |  27 ++++++++++--
 ```
 
@@ -59,6 +60,9 @@ NB: regola «n/d» — il conteggio di `reports/handoff.md` non è misurabile me
 ## §3 GIT LOG --ONELINE (sessione)
 
 ```
+8746aa74 fix(gate): le ombre di G4 bloccano solo i file di codice, email/ e html/ restano scrivibili (verifica esterna #435 V-1, review #932-MV)
+bd080cfd chore(revisore): memoria review #932 — APPROVATO
+1d4745cd docs(fine-task): report e handoff della #435 — quarta revisione di sicurezza chiusa (verdetti #930–#931-MV)
 6d76be75 fix(sviluppo): quarta revisione di sicurezza #435 — un NO ferma sempre, versione nuova detta, 16 cifre di SHA, ombre al livello 3
 5b7602a5 chore(revisore): memoria review #931 — APPROVATO
 81754cc9 chore(revisore): memoria review #930 — APPROVATO CON RISERVE
@@ -111,6 +115,7 @@ NB: il commit di fine-task che contiene questo file non compare in questo log, p
 - ecdf080c (merge di main 078a32af): #922-MV. 5a33dfbb (test del kernel): #923-MV.
 - d21569ec: #924-MV (BOCCIATO), poi #925, #926 e #927-MV sullo stesso diff staged corretto.
 - 32e9d69d: #928-MV e #929-MV (secondo giro sullo stesso diff staged, dopo la correzione di R-928MV-1).
+- 8746aa74: #932-MV.
 - 6d76be75: #930-MV e #931-MV (secondo giro sullo stesso diff staged, dopo la correzione di R-930MV-1/2).
 
 ## VERDETTO: APPROVATO CON RISERVE
@@ -662,11 +667,45 @@ Review #931-MV, diff STAGED su `claude/mani-voce-firma` (PR #435). Ho controllat
 
 Memoria aggiornata con la riga #931-MV e committata (5b7602a5, solo /home/user/Gas/.claude/agents/memoria_revisore.md).
 
+## VERDETTO: APPROVATO
+
+Review #932-MV: diff STAGED su claude/mani-voce-firma (PR #435), correzione della verifica esterna V-1 BASSA sul filtro G4. Ho letto CLAUDE.md (sezione 5), stato_progetto.md (le parti su G4 e sulla firma) e la coda della mia memoria.
+
+**Cosa ho controllato nel diff**
+- `modules/gate/gate.py:549`: il livello 3 ora dipende solo dall'estensione dell'ultimo pezzo del percorso (`rpartition(".")[2]` dentro `_OMBRA_ESTENSIONI`), quando il primo pezzo ha un nome della libreria standard, di cryptography, sitecustomize o usercustomize.
+  - Rischio esaminato: può un percorso caricabile da Python scendere sotto il livello 3? Ho provato i casi limite su `livello_scrittura`:
+    - `JSON.PY` e `Json.Pyc` → 3: c'è `casefold`.
+    - `json.py.` e `json.py ` → 3: `puliti` toglie punti e spazi finali.
+    - `email/x.cpython-311-darwin.so` → 3; `email/sub/x.PY` → 3.
+    - `cryptography/x.py` e `cryptography/hazmat/b.py` → 3.
+    - `./json.py` e `email//x.py` → 3.
+    - `sitecustomize.py` e `usercustomize.pth` → 3.
+    - `json` senza estensione → 1, ed è corretto: non si importa.
+    - `json.pyw` → 2: su Mac e Linux `.pyw` non è tra le estensioni che Python importa.
+    - `__pycache__/json.cpython-311.pyc` → 2, ed è corretto: un .pyc dentro `__pycache__` si carica solo se accanto c'è il sorgente `json.py`, e quello resta al livello 3.
+    - `email/.` → 1, ed è innocuo: è una scrittura su una cartella.
+  - Il ragionamento sulle cartelle regge: una cartella senza `__init__.py` è solo un pezzo di namespace package. Il pacchetto vero (regolare) che si trova più avanti nel path prevale, e un `__init__.py` scritto dopo resta al livello 3.
+  - Il ramo `except` dà ancora 3 (fail-closed) e `modules/sviluppo/` resta tutto al livello 3 (`modules/sviluppo/a.md` → 3).
+  - Esito: ok.
+- `modules/gate/gate.py:542`: la riga `base = ... partition(".")[0]` sostituisce il vecchio `primo`/`est`.
+  - Rischio esaminato: un nome come `email.d/x.py` deve ancora dare 3. Lo dà (blocca un po' più del necessario, senza danni).
+  - Esito: ok.
+- `tests/test_unit_gate.py:914`: quattro casi nuovi a livello 1 (`email/bozza.md`, `html/index.html`, `encodings/x.txt`, `calendar.md`). I casi a livello 3 restano nel parametrize di `test_ombre_e_codice_della_firma_mai_scritti_g4` (`tests/test_unit_gate.py:901`).
+  - Esito: ok. Lanciato `tests/test_unit_gate.py`: 850 passed.
+- `reports/mani_voce_piano.md:194`: il LIMITE descrive G4 come è ora il codice. Elenca .py/.pyc/.so/.pyd/.pth e omette .pyo, che il codice blocca comunque: imprecisione cosmetica. Esito: ok.
+
+**Rischi esclusi**
+- Non ho verificato il comportamento reale di import su macOS (file system che non distingue maiuscole e minuscole) né su Windows (.pyw/.pyd): non si riproduce in dev. Il ragionamento si basa sulla semantica documentata di importlib.
+- Non ho verificato le ombre FUORI dalla radice. Esempio: `scripts/json.py` è al livello 2 (serve la firma umana), ma entrerebbe in gioco come `sys.path[0]` per chi lancia `python scripts/x.py`. È preesistente, non è una regressione di questo diff, ed è già al livello 2; lo segnalo come nota, non come riserva.
+
+**Memoria**: riga contatore #932-MV aggiunta e committata da sola con `scripts/commit_memoria_revisore.sh` (bd080cfd). Il primo tentativo, fatto con un unico comando shell, è stato negato dal classificatore dei permessi; ho riscritto la riga con lo strumento di modifica, senza aggirare il blocco. L'indice staged non è stato toccato: dopo il commit restano gli stessi 3 file. File: /home/user/Gas/.claude/agents/memoria_revisore.md
+
 ## §5 DELTA TEST DEL MOTORE
 
 - `tests/test_unit_esecutore.py` e `tests/test_unit_cassetta.py`: test della firma (2/12) e delle correzioni V-2…V-7 (4/12): RICHIESTA senza firma, modificata, copiata su un'altra issue, di un altro repo o chiave, di un altro login; NO che vince in 5 forme; comando per un altro ESITO; orologio del Mac indietro; ramo, fork e neutral in `controlli_pr`; conferma a voce; file di stato al livello 3; diniego a voce senza `rispondi_merge` (R-920MV-2).
 - Su ecdf080c: esecutore, cassetta, esiti, verifica_bot, telegram_voce, richieste e gate `2127 passed`.
 - Su d21569ec (N-1…N-4): cassetta, esecutore ed esiti `405 passed`; esiti, verifica_bot, telegram_voce, richieste e gate `1840 passed`; `tests/test_unit_voice_server.py` `249 passed`; runner del kernel `=== RIEPILOGO: 1225 PASS, 0 FAIL ===` (prima delle correzioni R-925/926; rilanciato dal revisore #926-MV con lo stesso esito). Revisore #922-MV: `tests/test_unit_crm.py` 226 passed.
+- Su 8746aa74 (filtro G4 ristretto): gate, cassetta ed esecutore `1177 passed` (gate rilanciato dal revisore #932-MV: 850 passed).
 - Su 6d76be75 (G1…G4, R-930MV-1/2): cassetta, esecutore, esiti, gate, richieste, telegram_voce e verifica_bot `2181 passed`; runner del kernel `=== RIEPILOGO: 1225 PASS, 0 FAIL ===`. Test nuovi: NO su richiesta chiusa, dopo un ESITO tappo, su ogni richiesta con un MERGIA per la PR; annulla che scrive il NO (anche su richiesta già chiusa); allarme su 7 cifre uguali; «VERSIONE NUOVA» e 16 cifre; niente MERGIA a voce dopo una versione già risposta; niente ciclo con stato non scrivibile; riprova dopo 10 minuti; NO riscritto e ricancellato; livello 3 per ombre e `modules/sviluppo/`; nomi in radice anche .pyc e .so.
 - Su 32e9d69d (F1…F5, R-928MV-1): cassetta, esecutore ed esiti `416 passed` (rilanciati anche dal revisore #929-MV); runner del kernel `=== RIEPILOGO: 1225 PASS, 0 FAIL ===` (prima della piccola correzione R-928MV-1, solo dentro la cassetta). Test nuovi: codice casuale (avviso nuovo vuole il codice nuovo, codice vecchio rifiutato), NO su tutte le richieste, MERGIA ambiguo, niente domanda per PR già proposta o richiesta annullata, NO cancellato o modificato riscritto con avviso, NO dopo la scadenza, diniego con «annulla richiesta N», nomi in radice, `verifica` su richiesta chiusa o annullata.
 - Runner del kernel (`python tests/test_unit_kernel.py`): su 1be1c7cc/ecdf080c `=== RIEPILOGO: 1223 PASS, 2 FAIL ===` (T100a e T100d: si aspettavano «Successo:» e senza chiave la richiesta ora è «non firmata»); con 5a33dfbb `=== RIEPILOGO: 1225 PASS, 0 FAIL ===` (rilanciato anche dal revisore #923-MV).
@@ -676,7 +715,8 @@ Memoria aggiornata con la riga #931-MV e committata (5b7602a5, solo /home/user/G
 - 674239b5 (head remoto precedente): GitHub Actions partito con 24 minuti di ritardo (01:13 UTC); CI completata (check suite completed alle 01:28), verifica-bot `startup_failure` (il workflow non è partito: problema di GitHub, non della PR).
 - 9296cfdb (pushato con f6451965, 1b0ae4fa, ecd5c3b8, c65e3d0e, d21569ec): CI in corso; verifica-bot `startup_failure` (run 47246026611). Dal 4/12 alle 00:11 UTC succede a OGNI run di verifica-bot nel repo (anche ramo della #436): problema di account o di GitHub Actions, non della PR; scritto in bacheca.
 - 34c31bb1: unit-suite e handoff-check success; verifica-bot `startup_failure`.
-- 6d76be75 e questo commit di fine-task: run non ancora disponibile alla scrittura dell'handoff; verifica-bot ancora in `startup_failure` su tutto il repo (problema dell'account, segnalato a M1).
+- 1d4745cd: verifica esterna APPROVATO CON RISERVE (https://github.com/Gasss23/Gas/pull/435#issuecomment-7400044713): V-1 bassa chiusa in 8746aa74; V-2 bassa (verifica-bot in startup_failure, fuori dalla PR); V-3 cosmetica (§0 «quinta revisione»: riformulata).
+- 6d76be75, 8746aa74 e questo commit di fine-task: run non ancora disponibile alla scrittura dell'handoff; verifica-bot ancora in `startup_failure` su tutto il repo (problema dell'account, segnalato a M1).
 
 ## §7 RISERVE APERTE
 
