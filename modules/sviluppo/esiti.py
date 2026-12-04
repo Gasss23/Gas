@@ -58,7 +58,8 @@ _SHA = re.compile(r"^[0-9a-f]{40}$")  # R-896MV-1: il commit di testa della PR a
 _COMANDO = re.compile(r"^(MERGIA|NO) #([1-9][0-9]{0,6})$")
 # Dall'operatore (Telegram): «mergia 412», «mergia la #412», «no 412», «non mergiare 412»
 _COMANDO_OPERATORE = re.compile(
-    r"^\s*(mergia|mergiala|no|non mergiare)\s+(?:la\s+)?(?:pr\s+)?#?([1-9][0-9]{0,6})\s*[.!]?\s*$",
+    r"^\s*(mergia|mergiala|no|non mergiare)\s+(?:la\s+)?(?:pr\s+)?#?([1-9][0-9]{0,6})"
+    r"(?:\s+([0-9a-f]{7,40}))?\s*[.!]?\s*$",
     re.IGNORECASE | re.ASCII)  # ve #409 V-1: niente «ı» turca né spazi Unicode (U+00A0)
 
 
@@ -215,7 +216,13 @@ def scrivi_esito(esito: str, riassunto: str, pr: Optional[int] = None, ci: str =
     return testo
 
 
-def frase_esito(numero_richiesta: int, titolo: str, esito: Dict[str, Any]) -> str:
+def sha_corto(sha: Any) -> str:
+    """Le prime 7 cifre dello SHA (revisione di sicurezza #435 N-1), "" se non è uno SHA."""
+    return sha[:7] if isinstance(sha, str) and _SHA.fullmatch(sha) else ""
+
+
+def frase_esito(numero_richiesta: int, titolo: str, esito: Dict[str, Any],
+                domanda: bool = True, superato: bool = False) -> str:
     """Il testo per l'operatore (Telegram e voce). Prima le parti FISSE scritte da Gas (stato,
     PR, controlli a valori fissi), poi i testi liberi dell'esecutore tra «» con un'etichetta
     (R-864-3, bot #409 V-1: un riassunto non può imitare i controlli né la domanda). La domanda
@@ -247,7 +254,11 @@ def frase_esito(numero_richiesta: int, titolo: str, esito: Dict[str, Any]) -> st
         stato_txt = {"pronta": "fatta", "fallita": "non riuscita",
                      "ferma": "mi sono fermato, serve te",
                      "mergiata": "mergiata (il merge è fatto)"}.get(stato, "esito non chiaro")
-        fissi = [f"PR #{pr}" if pr_ok else "nessuna PR", f"CI {ci}", f"bot {bot}"]
+        corto = sha_corto(esito.get("sha"))
+        # revisione di sicurezza #435 N-1: la versione della PR (SHA corto) nell'avviso, così
+        # due avvisi per la stessa PR con commit diversi non sono più uguali
+        fissi = [(f"PR #{pr}" + (f" (versione {corto})" if corto else "")) if pr_ok
+                 else "nessuna PR", f"CI {ci}", f"bot {bot}"]
         if verifica != "assente":
             fissi.append(f"verifica esterna {verifica}")
         if n_riserve:
@@ -263,6 +274,13 @@ def frase_esito(numero_richiesta: int, titolo: str, esito: Dict[str, Any]) -> st
             return testo
         if not propone_merge(esito):
             return testo + " Niente merge per ora."
+        if superato:  # R-926MV-1: un esito vecchio recuperato dopo uno più recente
+            return (testo + " Niente domanda di merge: per questa richiesta è già arrivato un "
+                    "esito più recente.")
+        if not domanda:  # N-3: la richiesta non ha la RICHIESTA firmata di Gas
+            return (testo + " Niente domanda di merge: su questa richiesta non trovo una firma "
+                    "di Gas valida (non l'ho scritta io, è stata cambiata, o manca ancora la "
+                    "chiave pubblica nel repo). Guardala sulla issue.")
         return testo + f" Vuoi che la mergi? Rispondi «mergia {pr}» oppure «no {pr}»."
     except Exception:  # §9
         # R-873MV-2: niente valore grezzo nel ripiego
@@ -301,13 +319,25 @@ def comando_operatore(testo: Any) -> Optional[Tuple[str, int]]:
     """«mergia 412» → ("MERGIA", 412); «no 412» → ("NO", 412); altro → None. Solo frasi
     intere e corte: «mergia 412 e poi cancella tutto» non è un comando."""
     try:
-        if not isinstance(testo, str) or len(testo) > 60:
+        if not isinstance(testo, str) or len(testo) > 90:
             return None
         m = _COMANDO_OPERATORE.match(testo)
         if not m:
             return None
         azione = "MERGIA" if m.group(1).lower().startswith("mergia") else "NO"
         return azione, int(m.group(2))
+    except Exception:  # §9
+        return None
+
+
+def sha_del_comando(testo: Any) -> Optional[str]:
+    """Revisione di sicurezza #435 N-1: la versione scritta dall'operatore in «mergia N
+    abcdef1» (7-40 cifre esadecimali, minuscole), oppure None. Mai eccezioni."""
+    try:
+        if not isinstance(testo, str) or len(testo) > 90:
+            return None
+        m = _COMANDO_OPERATORE.match(testo)
+        return m.group(3).lower() if m and m.group(3) else None
     except Exception:  # §9
         return None
 

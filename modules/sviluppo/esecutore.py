@@ -440,10 +440,42 @@ def comando_scegli(gh: Gh = _gh_default, adesso: Optional[datetime] = None) -> D
     bloccate = (prese_bloccate(issues, commenti, login_gas, login_es, adesso)
                 if _LOGIN_RE.fullmatch(login_es or "") and _LOGIN_RE.fullmatch(login_gas or "")
                 else [])
+    # revisione di sicurezza #435 N-2: titolo e corpo VERIFICATI dalla firma: l'esecutore
+    # lavora solo su questi, non su quello che rilegge dalla issue né sugli altri commenti
+    scelta = next((i for i in issues if isinstance(i, dict) and i.get("number") == n), None) \
+        if n is not None else None
     return {"richiesta": n, "motivo": motivo,
+            "titolo": scelta.get("title") if scelta else None,
+            "corpo": scelta.get("body") if scelta else None,
+            "impronte": ({"titolo": firma.impronta(scelta.get("title")),
+                          "corpo": firma.impronta(scelta.get("body"))} if scelta else None),
             "presa": scrivi_presa(n) if n is not None else None,
             "bloccate": bloccate,
             "esito_bloccate": e_bloccata() if bloccate else None}
+
+
+def comando_verifica(numero: Any, gh: Gh = _gh_default) -> Dict[str, Any]:
+    """Revisione di sicurezza #435 N-2: prima di scrivere l'ESITO la sessione rilancia il
+    controllo della RICHIESTA firmata sulla issue VIVA. {"valida": False, ...} se il titolo o il
+    corpo sono cambiati dopo la firma, o la firma non c'è più: allora ESITO «ferma». Mai
+    eccezioni."""
+    try:
+        repo, login_gas, login_es = _config()
+        if isinstance(numero, bool) or not isinstance(numero, int) or numero <= 0:
+            return {"valida": False, "motivo": "numero della richiesta non valido"}
+        if not _REPO_RE.fullmatch(repo):
+            return {"valida": False, "motivo": "GAS_RICHIESTE_REPO non configurato"}
+        ok, issue = gh([f"repos/{repo}/issues/{numero}"])
+        commenti = _pagine(gh, f"repos/{repo}/issues/{numero}/comments")
+        if not ok or not isinstance(issue, dict) or commenti is None:
+            return {"valida": False, "motivo": "issue o commenti non letti"}
+        if not _LOGIN_RE.fullmatch(login_gas or "") or not _LOGIN_RE.fullmatch(login_es or ""):
+            return {"valida": False, "motivo": "login non configurati"}
+        valida, perche = richiesta_firmata(issue, commenti, repo, firma.chiave_pubblica(),
+                                           login_gas, login_es)
+        return {"valida": valida, "motivo": perche or "RICHIESTA firmata ancora valida"}
+    except Exception as e:  # §9
+        return {"valida": False, "motivo": f"errore interno ({type(e).__name__})"}
 
 
 def e_bloccata() -> str:
@@ -475,6 +507,14 @@ def comando_merge(gh: Gh = _gh_default) -> Dict[str, Any]:
         if commenti is None:
             scartate.append({"richiesta": n, "motivo": "commenti non letti"})
             continue
+        # N-3: niente merge per una issue senza RICHIESTA firmata valida
+        firmata, perche_f = richiesta_firmata(i, commenti, repo, chiave, login_gas, login_es)
+        if not firmata:
+            if chiave is not None:
+                scartate.append({"richiesta": n, "motivo": f"richiesta non firmata: {perche_f}"})
+            else:
+                scartate.append({"richiesta": n, "motivo": "chiave pubblica dei comandi assente"})
+            continue
         pr, motivo, sha = decidi_merge(commenti, login_gas, login_es, repo, n, chiave)
         if pr is None:
             # bot #435 V-1: anche «chiave pubblica assente» lascia traccia
@@ -494,11 +534,16 @@ def comando_merge(gh: Gh = _gh_default) -> Dict[str, Any]:
 
 
 def main(argv: List[str]) -> int:
-    if len(argv) != 1 or argv[0] not in ("scegli", "merge"):
-        print("uso: python -m modules.sviluppo.esecutore scegli|merge", file=sys.stderr)
+    valido = (len(argv) == 1 and argv[0] in ("scegli", "merge")) or (
+        len(argv) == 2 and argv[0] == "verifica" and re.fullmatch(r"[1-9][0-9]{0,6}", argv[1]))
+    if not valido:
+        print("uso: python -m modules.sviluppo.esecutore scegli|merge|verifica N", file=sys.stderr)
         return 2
     try:
-        risultato = comando_scegli() if argv[0] == "scegli" else comando_merge()
+        if argv[0] == "verifica":
+            risultato = comando_verifica(int(argv[1]))
+        else:
+            risultato = comando_scegli() if argv[0] == "scegli" else comando_merge()
     except Exception as e:  # §9: un JSON di diniego, mai un traceback a metà
         risultato = {"richiesta": None, "da_mergiare": [],
                      "motivo": f"errore interno ({type(e).__name__}): niente lavoro"}

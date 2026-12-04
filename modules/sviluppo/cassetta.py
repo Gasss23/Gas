@@ -344,7 +344,8 @@ def controlla_esiti(root: Path, http: Optional[Http] = None, invia: Optional[Inv
         da_vedere += commenti
         inviati = 0
         ultimo = since
-        titoli: Dict[int, Optional[Tuple[str, bool]]] = {}
+        titoli: Dict[int, Optional[Tuple[str, bool, Dict[str, Any]]]] = {}
+        firmate: Dict[int, Optional[bool]] = {}
         gia = set(visti)
         for c in da_vedere:
             if not isinstance(c, dict) or not isinstance(c.get("id"), int):
@@ -383,14 +384,14 @@ def controlla_esiti(root: Path, http: Optional[Http] = None, invia: Optional[Inv
                 ci, issue = http("GET", f"{API}/repos/{repo}/issues/{numero}", token, None)
                 titoli[numero] = ((str(issue.get("title") or ""),
                                    ETICHETTA in _etichette(issue)
-                                   and issue.get("pull_request") is None)
+                                   and issue.get("pull_request") is None, issue)
                                   if ci == 200 and isinstance(issue, dict)
-                                  else ("", False) if ci in (404, 410) else None)
+                                  else ("", False, {}) if ci in (404, 410) else None)
             info = titoli[numero]
             if info is None:
                 break  # errore transitorio (rete, 5xx, 403): si riprova al prossimo controllo
             # ve #412 V-2: issue sparita (404/410) = scarto definitivo, non blocca la fila
-            titolo, nostra = info
+            titolo, nostra, dati_issue = info
             if not nostra:
                 log.warning("cassetta: commento %s su #%s scartato (issue sparita o non da-gas)",
                             cid, numero)
@@ -411,11 +412,28 @@ def controlla_esiti(root: Path, http: Optional[Http] = None, invia: Optional[Inv
             prec = voce.get("quando") if isinstance(voce, dict) else None
             vecchio = isinstance(prec, str) and bool(prec) and (not creato or creato < prec)
             domande_prima = dict(domande)
-            pr_domanda = esito["pr"] if esiti.propone_merge(esito) else None
+            # revisione di sicurezza #435 N-3: la domanda di merge solo se la richiesta porta la
+            # RICHIESTA firmata di Gas valida; altrimenti l'avviso lo dice e non chiede niente
+            firmata = True
+            if esiti.propone_merge(esito):
+                if numero not in firmate:
+                    firmate[numero] = _richiesta_firmata(repo, token, numero, dati_issue, http)
+                if firmate[numero] is None:
+                    break  # errore transitorio: si riprova al prossimo controllo
+                firmata = bool(firmate[numero])
+            pr_domanda = esito["pr"] if esiti.propone_merge(esito) and firmata else None
+            # R-924MV-1: «c'era già un avviso di merge vivo e senza risposta su questa richiesta»
+            # si porta dietro attraverso QUALUNQUE ESITO (lapide, «ferma», altra PR) finché
+            # l'operatore non risponde: un ESITO in mezzo non lo azzera
+            gia_vivo = _avviso_vivo(root, numero, voce)
             if not vecchio:
                 # R-883MV-1: prima dell'invio solo la «lapide» (pr None); la PR si ricorda DOPO
                 # l'invio riuscito, così un avviso mai partito non lascia una domanda fantasma
-                domande[str(numero)] = {"pr": None, "quando": creato}
+                domande[str(numero)] = {"pr": None, "quando": creato, "cambiata": gia_vivo}
+            elif esiti.propone_merge(esito) and isinstance(voce, dict):
+                # R-925MV-1: un ESITO vecchio recuperato dopo uno nuovo fa comunque un avviso con
+                # la domanda: la domanda viva resta quella nuova, ma da qui vale solo con lo SHA
+                domande[str(numero)] = dict(voce, cambiata=True)
             visti.append(cid); gia.add(cid)
             n_oggi += 1
             prima = {k: stato.get(k) for k in ("visti", "uso", "domande", "da_leggere")}
@@ -434,7 +452,10 @@ def controlla_esiti(root: Path, http: Optional[Http] = None, invia: Optional[Inv
                 domande.clear(); domande.update(domande_prima)
                 stato.update(prima)
                 return inviati
-            ok, motivo = invia(esiti.frase_esito(numero, titolo, esito))
+            # R-926MV-1: un ESITO vecchio non fa MAI la domanda di merge (nessuna domanda
+            # viva senza risposta che si possa confondere con quella dell'ESITO nuovo)
+            ok, motivo = invia(esiti.frase_esito(numero, titolo, esito, domanda=firmata,
+                                                 superato=vecchio))
             if not ok:
                 log.warning("cassetta: avviso dell'esito %s non partito (%s): riprovo", cid, motivo)
                 visti.pop(); gia.discard(cid); n_oggi -= 1
@@ -447,8 +468,13 @@ def controlla_esiti(root: Path, http: Optional[Http] = None, invia: Optional[Inv
                 # firma del 2/12: lo SHA della PR scritto nell'ESITO, che il COMANDO firma
                 # revisione di sicurezza #435 V-5: anche l'id del commento ESITO, che il COMANDO
                 # firma (l'esecutore lo accetta solo se risponde all'ULTIMO ESITO)
+                # N-1: «cambiata» se c'era già una domanda viva per questa richiesta: due avvisi
+                # per la stessa PR con versioni diverse; allora «mergia N» da solo non basta,
+                # serve «mergia N <sha7>» (l'operatore dice QUALE versione ha letto)
+                cambiata = gia_vivo
                 domande[str(numero)] = {"pr": pr_domanda, "quando": creato, "chiesto": _iso(ora),
-                                        "sha": esito.get("sha"), "esito_id": cid}
+                                        "sha": esito.get("sha"), "esito_id": cid,
+                                        "cambiata": cambiata}
                 # bot #415 V-4: la domanda va su disco SUBITO dopo l'invio riuscito, non solo alla
                 # fine del controllo (un'uscita anticipata non la perde)
                 stato["domande"] = domande
@@ -494,6 +520,54 @@ def controlla_esiti(root: Path, http: Optional[Http] = None, invia: Optional[Inv
 
 DOMANDE_MAX = 1000  # richieste ricordate (lapidi comprese), le più recenti. R-899MV-1: oltre
 #                    il massimo vivo, 100 esiti al giorno × DOMANDA_GIORNI (7) = 700
+
+
+def _avviso_vivo(root: Path, numero: int, voce: Any) -> bool:
+    """N-1 e R-924MV-1: True se sulla richiesta c'era già un avviso di merge vivo (una domanda
+    con PR, oppure il segno «cambiata» portato da una voce precedente) e l'operatore non ha
+    ancora risposto. Allora la domanda nuova vale solo con «mergia N <sha7>»: l'operatore
+    potrebbe rispondere a un avviso vecchio. Nel dubbio True (fail-closed)."""
+    try:
+        if not isinstance(voce, dict):
+            return False
+        vivo = ((isinstance(voce.get("pr"), int) and not isinstance(voce.get("pr"), bool))
+                or voce.get("cambiata") is True)
+        if not vivo:
+            return False
+        dati = _comandi(root)
+        if dati is None:
+            return True
+        risposte = {(x.get("richiesta"), x.get("quando")) for x in dati}
+        return (numero, voce.get("quando")) not in risposte
+    except Exception:
+        return True
+
+
+def _richiesta_firmata(repo: str, token: str, numero: int, issue: Dict[str, Any],
+                       http: Http) -> Optional[bool]:
+    """N-3: True se la issue porta una RICHIESTA firmata di Gas valida per il titolo e il corpo
+    di adesso; False se no (o senza chiave pubblica); None se i commenti non si leggono ora."""
+    try:
+        from modules.sviluppo import esecutore, firma
+        chiave = firma.chiave_pubblica()
+        if chiave is None or not isinstance(issue, dict):
+            return False
+        commenti: List[Any] = []
+        for pagina in range(1, 4):
+            ci, dati = http("GET", f"{API}/repos/{repo}/issues/{numero}/comments?per_page=100"
+                                   f"&page={pagina}", token, None)
+            if ci != 200 or not isinstance(dati, list):
+                return None
+            commenti += dati
+            if len(dati) < 100:
+                break
+        # con login uguali per costruzione: qui conta solo la firma (l'autore non si filtra)
+        ok, _ = esecutore.richiesta_firmata(issue, commenti, repo, chiave, "gas", "gas")
+        return ok
+    except Exception as e:  # §9
+        log.warning("cassetta: firma della richiesta #%s non controllata (%s)", numero,
+                    type(e).__name__)
+        return None
 
 
 def _domande_potate(domande: Dict[str, Any]) -> Dict[str, Any]:
@@ -720,7 +794,9 @@ def conferma_annullo(testo: Any, root: Path, canale: str, http: Optional[Http] =
                      "merge" if isinstance(numero, tuple) else f"annullo di #{numero}")
             return None
         if isinstance(numero, tuple):  # V-7: «mergia N» / «no N» detto a voce e confermato
-            return rispondi_merge(numero[1], Path(root), http)
+            # N-1: vale solo per la versione della domanda (sha e id dell'ESITO di allora)
+            atteso = (numero[2], numero[3]) if len(numero) == 4 else (None, None)
+            return rispondi_merge(numero[1], Path(root), http, atteso=atteso)
         if isinstance(numero, bool) or not isinstance(numero, int):
             return None
         return annulla(numero, Path(root), http)
@@ -810,16 +886,19 @@ def _domanda_fresca(v: Dict[str, Any], adesso: datetime) -> bool:
     return timedelta(minutes=-5) <= adesso - t <= timedelta(days=DOMANDA_GIORNI)
 
 
-def richiesta_della_pr(root: Path, pr: int,
-                       adesso: Optional[datetime] = None) -> Optional[Tuple[int, str]]:
+def richiesta_della_pr(root: Path, pr: int, adesso: Optional[datetime] = None,
+                       per_no: bool = False) -> Optional[Tuple[int, str]]:
     """La richiesta (numero, quando) per cui Gas ha chiesto davvero il merge della PR `pr`, se
-    la domanda è ancora aperta, non scaduta e nessun comando le ha già risposto. Mai eccezioni."""
+    la domanda è ancora aperta, non scaduta e nessun comando le ha già risposto. Revisione di
+    sicurezza #435 N-4: per un NO (`per_no`) conta solo un NO già dato, così un «no N» dopo un
+    «mergia N» si scrive sempre (il NO vince, V-4); mai un secondo MERGIA. Mai eccezioni."""
     try:
         ora = adesso or datetime.now(timezone.utc)
         dati = _comandi(root)
         if dati is None:
             return None
-        risposte = {(x.get("richiesta"), x.get("quando")) for x in dati}
+        risposte = {(x.get("richiesta"), x.get("quando")) for x in dati
+                    if not per_no or x.get("azione") == "NO"}
         for k, v in (_leggi_stato(Path(root)).get("domande") or {}).items():
             if (isinstance(v, dict) and isinstance(v.get("pr"), int)
                     and not isinstance(v.get("pr"), bool) and v.get("pr") == pr and k.isdigit()
@@ -839,7 +918,8 @@ def _non_chiesto(pr: int) -> str:
 
 
 def rispondi_merge(testo: Any, root: Path, http: Optional[Http] = None,
-                   adesso: Optional[datetime] = None) -> Optional[str]:
+                   adesso: Optional[datetime] = None,
+                   atteso: Optional[Tuple[Any, Any]] = None) -> Optional[str]:
     """F4: «mergia N» / «no N» dall'operatore su Telegram. None se il testo non è il comando.
     Vale SOLO se N è la PR per cui Gas ha chiesto davvero il merge (R-873MV-1, R-883MV-1) e la
     domanda non ha già avuto risposta. Allora scrive il commento COMANDO a formato fisso sulla
@@ -853,7 +933,7 @@ def rispondi_merge(testo: Any, root: Path, http: Optional[Http] = None,
         if cmd is None:
             return None
         azione, pr = cmd
-        trovata = richiesta_della_pr(root, pr, adesso)
+        trovata = richiesta_della_pr(root, pr, adesso, per_no=(azione == "NO"))
         if trovata is None:
             return _non_chiesto(pr)
         numero, quando = trovata
@@ -884,6 +964,20 @@ def rispondi_merge(testo: Any, root: Path, http: Optional[Http] = None,
             return (f"Operazione negata: non so a quale ESITO della richiesta #{numero} stai "
                     "rispondendo (domanda di prima dell'aggiornamento), quindi non posso firmare "
                     "il comando: serve un esito nuovo. Niente fatto.")
+        # revisione di sicurezza #435 N-1: il MERGIA va sulla versione che l'operatore ha letto
+        corto = esiti.sha_corto(sha)
+        scritto = esiti.sha_del_comando(testo)
+        if azione == "MERGIA" and scritto and not sha.startswith(scritto):
+            return (f"Operazione negata: la versione {scritto} non è quella dell'ultimo avviso "
+                    f"della PR #{pr} ({corto}). Guarda l'ultimo avviso. Niente fatto.")
+        if azione == "MERGIA" and atteso is not None and (atteso[0] != sha
+                                                          or atteso[1] != esito_id):
+            return (f"Operazione negata: la PR #{pr} è cambiata dopo la mia domanda (ora è la "
+                    f"versione {corto}). Riascolta l'avviso nuovo e rispondi di nuovo. Niente fatto.")
+        if (azione == "MERGIA" and atteso is None and not scritto
+                and isinstance(voce_domanda, dict) and voce_domanda.get("cambiata") is True):
+            return (f"Della PR #{pr} sono arrivate più versioni: l'ultima è la {corto}. Se vuoi "
+                    f"mergiare proprio questa, scrivi «mergia {pr} {corto}». Niente fatto.")
         from modules.sviluppo import firma
         # bot #435 V-1: prima di prenotare, le chiavi devono essere quelle che l'esecutore
         # accetta; altrimenti si direbbe «Fatto» e il comando verrebbe ignorato in silenzio
@@ -926,8 +1020,8 @@ def rispondi_merge(testo: Any, root: Path, http: Optional[Http] = None,
         # della PR non si legge col token delle richieste: si dice quello della richiesta)
         titolo = esiti._citato(issue.get("title"), 80)
         if azione == "MERGIA":
-            return (f"Fatto: ho detto all'esecutore di mergiare la PR #{pr} (richiesta #{numero}, "
-                    f"«{titolo}»). "
+            return (f"Fatto: ho detto all'esecutore di mergiare la PR #{pr}, versione {corto} "
+                    f"(richiesta #{numero}, «{titolo}»). "
                     "La mergia al prossimo giro solo se CI, bot e conflitti sono a posto; "
                     "ti avviso quando è fatta.")
         return (f"Fatto: ho detto all'esecutore di NON mergiare la PR #{pr} "
@@ -948,17 +1042,28 @@ def merge_a_voce(testo: Any, root: Path, canale: str, ora: Optional[float] = Non
         if cmd is None:
             return None
         azione, pr = cmd
-        trovata = richiesta_della_pr(root, pr, adesso)
+        trovata = richiesta_della_pr(root, pr, adesso, per_no=(azione == "NO"))
         if trovata is None:
             # R-920MV-2: il testo del diniego e basta, mai rispondi_merge: una domanda aperta
             # nel frattempo dal thread degli esiti verrebbe firmata senza «sì»
             return _non_chiesto(pr)
-        CONFERME.metti(canale, ("merge", f"{'mergia' if azione == 'MERGIA' else 'no'} {pr}"),
-                       ora, mittente)
+        # N-1: il «sì» conferma QUESTA versione (sha e id dell'ESITO di adesso); se al «sì» la
+        # domanda è cambiata, rispondi_merge rifiuta
+        voce = (_leggi_stato(Path(root)).get("domande") or {}).get(str(trovata[0]))
+        sha = voce.get("sha") if isinstance(voce, dict) else None
+        esito_id = voce.get("esito_id") if isinstance(voce, dict) else None
+        CONFERME.metti(canale, ("merge", f"{'mergia' if azione == 'MERGIA' else 'no'} {pr}",
+                                sha, esito_id), ora, mittente)
         cosa = "MERGIARE" if azione == "MERGIA" else "NON mergiare"
+        corto = esiti.sha_corto(sha)
+        versione = f", versione {corto}" if corto else ""
+        if isinstance(voce, dict) and voce.get("cambiata") is True and azione == "MERGIA":
+            # R-925MV-2: a voce lo SHA non si confronta a orecchio: lo si dice chiaro
+            versione += (" (attenzione: di questa PR sono arrivate più versioni, questa è "
+                         "l'ultima)")
         return (f"Ho capito «{azione.lower()} {pr}»: vuoi che dica all'esecutore di {cosa} la PR "
-                f"#{pr} (richiesta #{trovata[0]})? Dimmi «sì» entro un minuto; qualsiasi altra "
-                "risposta non fa niente.")
+                f"#{pr}{versione} (richiesta #{trovata[0]})? Dimmi «sì» entro un minuto; "
+                "qualsiasi altra risposta non fa niente.")
     except Exception as e:  # §9
         log.warning("cassetta: domanda di merge a voce non riuscita (%s)", type(e).__name__)
         return "Operazione negata: risposta non scritta (errore interno, dettagli nel log)."
