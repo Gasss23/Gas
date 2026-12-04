@@ -52,6 +52,25 @@ from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from typing import Any, Dict, Optional, Tuple
 
+# revisione di sicurezza #435 F5: cryptography si carica QUI, all'import del modulo, così la
+# guardia sui moduli caricati dalla macchina dei merge (test #909-MB) vede da dove viene; un
+# pacchetto «cryptography» nella radice del repo verrebbe preso per primo e la guardia lo
+# segnala. Se manca, il modulo si carica lo stesso e ogni operazione con le chiavi è negata.
+try:
+    from cryptography.hazmat.primitives import serialization
+    from cryptography.hazmat.primitives.asymmetric.ed25519 import (Ed25519PrivateKey,
+                                                                   Ed25519PublicKey)
+    _CRYPTO_ERRORE: Optional[BaseException] = None
+except ImportError as _e:  # pragma: no cover - dipende dall'ambiente
+    serialization = Ed25519PrivateKey = Ed25519PublicKey = None  # type: ignore[assignment]
+    _CRYPTO_ERRORE = _e
+
+
+def _crypto() -> None:
+    """Solleva ImportError se cryptography non c'è (chi chiama lo trasforma in un diniego)."""
+    if _CRYPTO_ERRORE is not None:
+        raise ImportError("cryptography non disponibile") from _CRYPTO_ERRORE
+
 FIRMA_GIORNI = 7  # come la scadenza delle domande (cassetta.DOMANDA_GIORNI)
 ANTICIPO_MAX = timedelta(minutes=5)  # orologi diversi: un «quando» poco nel futuro si accetta
 ESITO_ID_MAX = 10 ** 15  # gli id dei commenti di GitHub sono interi positivi
@@ -122,8 +141,7 @@ def _percorso_privata() -> Path:
 
 def genera_chiavi(percorso: Optional[Path] = None) -> Tuple[bool, str]:
     """Crea la coppia di chiavi (una volta sola: non sovrascrive). (ok, testo per l'operatore)."""
-    from cryptography.hazmat.primitives import serialization
-    from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
+    _crypto()
     p = (Path(percorso) if percorso else _percorso_privata()).resolve()
     if _dentro_il_repo(p):
         # R-911MV-2: la chiave privata non deve mai poter finire nel repo
@@ -154,7 +172,7 @@ def _dentro_il_repo(p: Path) -> bool:
 
 
 def _privata(percorso: Optional[Path] = None):
-    from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
+    _crypto()
     p = (Path(percorso) if percorso else _percorso_privata()).resolve()
     if _dentro_il_repo(p):
         # bot #435 V-2: anche in lettura, una chiave privata dentro il repo non si usa
@@ -168,7 +186,7 @@ def _privata(percorso: Optional[Path] = None):
 def chiave_pubblica(percorso: Optional[Path] = None):
     """La chiave pubblica del repo, oppure None (file mancante, vuoto o rotto)."""
     try:
-        from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PublicKey
+        _crypto()
         testo = Path(percorso or CHIAVE_PUBBLICA).read_text(encoding="ascii")
         righe = [r.strip() for r in testo.splitlines() if r.strip() and not r.startswith("#")]
         if len(righe) != 1:
@@ -184,9 +202,7 @@ def problema_chiavi(percorso: Optional[Path] = None) -> Optional[str]:
     la sua pubblica è quella del repo. Altrimenti il motivo, in parole per l'operatore (bot #435
     V-1: senza questo controllo la cassetta direbbe «Fatto» e l'esecutore ignorerebbe il comando).
     Distingue la libreria mancante (verifica esterna #435 V-2). Mai eccezioni."""
-    try:
-        from cryptography.hazmat.primitives import serialization
-    except ImportError:
+    if _CRYPTO_ERRORE is not None:
         return ("manca la libreria cryptography sul Mac: installala con "
                 "«pip install -r requirements.txt»")
     try:

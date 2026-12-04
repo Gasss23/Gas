@@ -471,6 +471,10 @@ def comando_verifica(numero: Any, gh: Gh = _gh_default) -> Dict[str, Any]:
             return {"valida": False, "motivo": "issue o commenti non letti"}
         if not _LOGIN_RE.fullmatch(login_gas or "") or not _LOGIN_RE.fullmatch(login_es or ""):
             return {"valida": False, "motivo": "login non configurati"}
+        # 3ª revisione di sicurezza #435 (nota): una richiesta chiusa o annullata non vale più
+        if (issue.get("state") != "open" or ETICHETTA not in _etichette(issue)
+                or ETICHETTA_ANNULLATA in _etichette(issue) or issue.get("pull_request") is not None):
+            return {"valida": False, "motivo": "richiesta chiusa, annullata o senza etichetta da-gas"}
         valida, perche = richiesta_firmata(issue, commenti, repo, firma.chiave_pubblica(),
                                            login_gas, login_es)
         return {"valida": valida, "motivo": perche or "RICHIESTA firmata ancora valida"}

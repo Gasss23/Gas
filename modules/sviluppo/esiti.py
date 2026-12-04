@@ -59,7 +59,7 @@ _COMANDO = re.compile(r"^(MERGIA|NO) #([1-9][0-9]{0,6})$")
 # Dall'operatore (Telegram): «mergia 412», «mergia la #412», «no 412», «non mergiare 412»
 _COMANDO_OPERATORE = re.compile(
     r"^\s*(mergia|mergiala|no|non mergiare)\s+(?:la\s+)?(?:pr\s+)?#?([1-9][0-9]{0,6})"
-    r"(?:\s+([0-9a-f]{7,40}))?\s*[.!]?\s*$",
+    r"(?:\s+([A-Za-z0-9]{4,40}))?\s*[.!]?\s*$",
     re.IGNORECASE | re.ASCII)  # ve #409 V-1: niente «ı» turca né spazi Unicode (U+00A0)
 
 
@@ -222,7 +222,8 @@ def sha_corto(sha: Any) -> str:
 
 
 def frase_esito(numero_richiesta: int, titolo: str, esito: Dict[str, Any],
-                domanda: bool = True, superato: bool = False) -> str:
+                domanda: bool = True, superato: bool = False, codice: str = "",
+                niente_domanda: str = "") -> str:
     """Il testo per l'operatore (Telegram e voce). Prima le parti FISSE scritte da Gas (stato,
     PR, controlli a valori fissi), poi i testi liberi dell'esecutore tra «» con un'etichetta
     (R-864-3, bot #409 V-1: un riassunto non può imitare i controlli né la domanda). La domanda
@@ -274,6 +275,8 @@ def frase_esito(numero_richiesta: int, titolo: str, esito: Dict[str, Any],
             return testo
         if not propone_merge(esito):
             return testo + " Niente merge per ora."
+        if niente_domanda:  # F2 e note della 3ª revisione: un motivo detto da chi chiama
+            return testo + f" Niente domanda di merge: {niente_domanda}"
         if superato:  # R-926MV-1: un esito vecchio recuperato dopo uno più recente
             return (testo + " Niente domanda di merge: per questa richiesta è già arrivato un "
                     "esito più recente.")
@@ -281,6 +284,9 @@ def frase_esito(numero_richiesta: int, titolo: str, esito: Dict[str, Any],
             return (testo + " Niente domanda di merge: su questa richiesta non trovo una firma "
                     "di Gas valida (non l'ho scritta io, è stata cambiata, o manca ancora la "
                     "chiave pubblica nel repo). Guardala sulla issue.")
+        if codice:  # 3ª revisione di sicurezza #435 F1: il MERGIA vale solo con questo codice
+            return testo + (f" Vuoi che la mergi? Rispondi «mergia {pr} {codice}» oppure "
+                            f"«no {pr}».")
         return testo + f" Vuoi che la mergi? Rispondi «mergia {pr}» oppure «no {pr}»."
     except Exception:  # §9
         # R-873MV-2: niente valore grezzo nel ripiego
@@ -330,14 +336,14 @@ def comando_operatore(testo: Any) -> Optional[Tuple[str, int]]:
         return None
 
 
-def sha_del_comando(testo: Any) -> Optional[str]:
-    """Revisione di sicurezza #435 N-1: la versione scritta dall'operatore in «mergia N
-    abcdef1» (7-40 cifre esadecimali, minuscole), oppure None. Mai eccezioni."""
+def codice_del_comando(testo: Any) -> Optional[str]:
+    """3ª revisione di sicurezza #435 F1: il codice scritto dall'operatore in «mergia N K7Q2M»
+    (4-40 lettere o cifre, in maiuscolo), oppure None. Mai eccezioni."""
     try:
         if not isinstance(testo, str) or len(testo) > 90:
             return None
         m = _COMANDO_OPERATORE.match(testo)
-        return m.group(3).lower() if m and m.group(3) else None
+        return m.group(3).upper() if m and m.group(3) else None
     except Exception:  # §9
         return None
 

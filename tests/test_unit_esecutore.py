@@ -872,3 +872,43 @@ def test_prompt_lavora_solo_sul_testo_firmato_sicurezza435_n2():
     for pezzo in ("lavora soltanto su quelli", "ignorali",
                   "python -m modules.sviluppo.esecutore verifica <N>"):
         assert pezzo in testo, pezzo
+
+
+# ---- terza revisione di sicurezza #435 (4/12): F5 e note ----
+
+def test_nessun_nome_in_radice_ombreggia_librerie_f5():
+    """Un pacchetto o un modulo nella radice del repo con il nome di un modulo della libreria
+    standard o di cryptography verrebbe caricato al suo posto (anche dalla macchina dei merge):
+    questo test diventa rosso se uno così entra nel repo."""
+    radice = Path(__file__).resolve().parents[1]
+    proibiti = set(sys.stdlib_module_names) | {"cryptography"}
+    nomi = {(p.stem if p.suffix == ".py" else p.name) for p in radice.iterdir()
+            if p.suffix == ".py" or (p.is_dir() and not p.name.startswith("."))}
+    assert not (nomi & proibiti), sorted(nomi & proibiti)
+
+
+def test_cryptography_caricata_dal_modulo_firma_f5():
+    import cryptography
+    assert f._CRYPTO_ERRORE is None and f.Ed25519PublicKey is not None
+    radice = Path(__file__).resolve().parents[1]
+    assert radice not in Path(cryptography.__file__).resolve().parents   # non dal repo
+
+
+def test_verifica_rifiuta_richiesta_chiusa_o_annullata(conf, monkeypatch):
+    monkeypatch.setattr(f, "chiave_pubblica", lambda *a: CHIAVE)
+    issue = _issue(5)
+
+    class GhV:
+        def __init__(self, i):
+            self.i = i
+
+        def __call__(self, args):
+            if args[0] == "repos/o/r/issues/5":
+                return True, self.i
+            if args[0].startswith("repos/o/r/issues/5/comments"):
+                return True, [_rich(issue, repo="o/r")] if "page=1" in args[0] else []
+            return False, None
+    assert x.comando_verifica(5, GhV(issue))["valida"] is True
+    assert x.comando_verifica(5, GhV(dict(issue, state="closed")))["valida"] is False
+    annullata = dict(issue, labels=[{"name": "da-gas"}, {"name": "annullata"}])
+    assert x.comando_verifica(5, GhV(annullata))["valida"] is False
