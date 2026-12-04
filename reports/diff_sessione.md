@@ -1,6 +1,6 @@
 # Diff della sessione — 2026-12-04 — Mani alla voce: firma dei COMANDO e della RICHIESTA (#435)
 
-Ramo `claude/mani-voce-firma` (PR #435), rispetto a main 078a32af.
+Ramo `claude/mani-voce-firma` (PR #435) più il ramo `claude/mani-voce-no-ricontrollo` (PR nuova per H1, H3, H4, H6 della 5ª revisione: `modules/sviluppo/cassetta.py` `coppie_da_difendere` e `_ricontrolla_no` per coppia, `_MEMORIA_NO`, avvisi all'ora, versioni 30 giorni; test in `tests/test_unit_cassetta.py`; piano §7), rispetto a main 078a32af.
 
 - `modules/sviluppo/firma.py` (nuovo): chiavi, firma e verifica Ed25519 dei COMANDO (con l'id dell'ESITO) e della RICHIESTA (sha256 di titolo e corpo); `problema_chiavi`; `cryptography` caricata in cima (F5).
 - `modules/sviluppo/chiave_comandi.pub` (nuovo): chiave pubblica, oggi solo commenti.
@@ -18,4 +18,4 @@ Ramo `claude/mani-voce-firma` (PR #435), rispetto a main 078a32af.
 - `tests/test_unit_kernel.py`: T100 con una chiave di prova (la richiesta si firma come sul Mac).
 - `reports/mani_voce_piano.md` §7: firma, limite (V-1, R-920MV-1, R-921MV-1, F3), passo 0; seconda, terza, quarta e quinta revisione (LIMITE H1, H2, H3, H5; passo 0bis con H1, H3, H4, H6).
 - `reports/stato_progetto.md`: firma e revisione di sicurezza; verdetti finali di #421 e #436 (regola 3).
-- `.claude/agents/memoria_revisore.md`: righe #911–#932-MV.
+- `.claude/agents/memoria_revisore.md`: righe #911–#935-MV.
