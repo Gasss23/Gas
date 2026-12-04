@@ -7,7 +7,7 @@
 ## §0 DECISIONI UMANE RICHIESTE
 
 1. Prima di accendere F5 (piano §7, passo 0): regola «Restrict updates» su main con bypass solo per un attore dedicato. Senza, vale il limite V-1: la firma ferma gli errori di un esecutore che segue il prompt; un esecutore ingannato può mergiare da solo qualunque PR con i check verdi; la barriera è il ruleset.
-2. Merge della PR #435 (https://github.com/Gasss23/Gas/pull/435): M1 la porta all'operatore dopo la prossima revisione di sicurezza indipendente (la 5ª, che lancia M1); tocca la macchina del bot (neutral), decide l'operatore.
+2. Merge della PR #435 (https://github.com/Gasss23/Gas/pull/435): 5ª revisione di sicurezza: SICURA CON RISERVE, solo basse (https://github.com/Gasss23/Gas/pull/435#issuecomment-7400445973); M1 la chiede all'operatore; tocca la macchina del bot (neutral), decide l'operatore.
 3. Dopo il merge, sul Mac, una volta: `python gas.py firma-chiavi` e PR con la chiave pubblica in `modules/sviluppo/chiave_comandi.pub` (aggiornando il test che oggi la vuole assente).
 4. R-908MV-1 (bassa): bacheca fuori da MACCHINA_BOT: decide l'operatore.
 
@@ -25,6 +25,7 @@
 - **Terza revisione di sicurezza indipendente, F1…F5 e note (4/12)**: `FATTA` — 32e9d69d (#928-MV APPROVATO CON RISERVE → R-928MV-1 chiusa → #929-MV APPROVATO).
 - **Quarta revisione di sicurezza indipendente, G1…G4 e note (4/12)**: `FATTA` — 6d76be75 (#930-MV APPROVATO CON RISERVE → R-930MV-1/2 chiuse → #931-MV APPROVATO).
 - **Verifica esterna su 1d4745cd, V-1 (filtro G4 troppo largo: email/ e html/ bloccate)**: `FATTA` — 8746aa74 (#932-MV APPROVATO).
+- **Quinta revisione di sicurezza (4/12), solo testo sulla #435**: `FATTA` — H1, H2, H3, H5 nel LIMITE del piano §7 e della PR; H1, H3, H4, H6 requisiti da chiudere prima della chiave pubblica (piano §7 passo 0bis, PR separata); descrizione della PR aggiornata.
 - **Merge di main 078a32af (#436)**: `FATTA` — ecdf080c (#922-MV APPROVATO CON RISERVE; R-922MV-1 chiusa nello stato con il commit di fine-task).
 
 ---
@@ -36,21 +37,21 @@
  .claude/esecutore_richieste.md      |  20 +++++++--
  gas.py                              |   7 +++
  modules/gate/gate.py                |  32 ++++++++++++++
- modules/sviluppo/cassetta.py        | 651 +++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++---------------------
+ modules/sviluppo/cassetta.py        | 651 +++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++---------------------
  modules/sviluppo/chiave_comandi.pub |   3 ++
- modules/sviluppo/esecutore.py       | 241 ++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++--------------------
+ modules/sviluppo/esecutore.py       | 241 +++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++--------------------
  modules/sviluppo/esiti.py           | 147 ++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++--
- modules/sviluppo/firma.py           | 323 ++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+ modules/sviluppo/firma.py           | 323 +++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
  modules/sviluppo/richieste.py       |  33 ++++++++++++++
  modules/telegram/bot.py             |   4 +-
  reports/bacheca.md                  |   1 +
  reports/diff_sessione.md            |  27 ++++++++----
  reports/handoff.md                  | n/d
- reports/mani_voce_piano.md          |  17 +++++---
+ reports/mani_voce_piano.md          |  18 +++++---
  reports/stato_progetto.md           |   5 ++-
- reports/ultimo_report.md            |  75 ++++++++++++++++++++++----------
- tests/test_unit_cassetta.py         | 692 ++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++---------------
- tests/test_unit_esecutore.py        | 575 ++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++----------------
+ reports/ultimo_report.md            |  76 ++++++++++++++++++++++----------
+ tests/test_unit_cassetta.py         | 692 ++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++---------------
+ tests/test_unit_esecutore.py        | 575 ++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++----------------
  tests/test_unit_gate.py             |  24 +++++++++++
  tests/test_unit_kernel.py           |  27 ++++++++++--
 ```
@@ -60,6 +61,7 @@ NB: regola «n/d» — il conteggio di `reports/handoff.md` non è misurabile me
 ## §3 GIT LOG --ONELINE (sessione)
 
 ```
+37630b8d docs(fine-task): report e handoff della #435 — verifica esterna V-1 chiusa (verdetto #932-MV)
 8746aa74 fix(gate): le ombre di G4 bloccano solo i file di codice, email/ e html/ restano scrivibili (verifica esterna #435 V-1, review #932-MV)
 bd080cfd chore(revisore): memoria review #932 — APPROVATO
 1d4745cd docs(fine-task): report e handoff della #435 — quarta revisione di sicurezza chiusa (verdetti #930–#931-MV)
@@ -716,10 +718,12 @@ Review #932-MV: diff STAGED su claude/mani-voce-firma (PR #435), correzione dell
 - 9296cfdb (pushato con f6451965, 1b0ae4fa, ecd5c3b8, c65e3d0e, d21569ec): CI in corso; verifica-bot `startup_failure` (run 47246026611). Dal 4/12 alle 00:11 UTC succede a OGNI run di verifica-bot nel repo (anche ramo della #436): problema di account o di GitHub Actions, non della PR; scritto in bacheca.
 - 34c31bb1: unit-suite e handoff-check success; verifica-bot `startup_failure`.
 - 1d4745cd: verifica esterna APPROVATO CON RISERVE (https://github.com/Gasss23/Gas/pull/435#issuecomment-7400044713): V-1 bassa chiusa in 8746aa74; V-2 bassa (verifica-bot in startup_failure, fuori dalla PR); V-3 cosmetica (§0 «quinta revisione»: riformulata).
-- 6d76be75, 8746aa74 e questo commit di fine-task: run non ancora disponibile alla scrittura dell'handoff; verifica-bot ancora in `startup_failure` su tutto il repo (problema dell'account, segnalato a M1).
+- 37630b8d: unit-suite e handoff-check success; verifica-bot `startup_failure`.
+- Questo commit di fine-task (solo testo): run non ancora disponibile alla scrittura dell'handoff; verifica-bot ancora in `startup_failure` su tutto il repo (problema dell'account, segnalato a M1).
 
 ## §7 RISERVE APERTE
 
+- 5ª revisione di sicurezza #435 (tutte basse): H1 solo gli ultimi 20 NO si ricontrollano; H2 finestra larga a Mac spento; H3 stato non scrivibile, NO non riscritto e niente avviso; H4 spam di riscritture riuscite; H5 scrittura firmata in codice che Gas carica consegna la chiave; H6 SHA ricordati solo 7 giorni e 20 per PR. H1, H3, H4, H6 da chiudere in una PR separata prima della chiave pubblica; H2 e H5 dichiarate nel LIMITE.
 - Quarta revisione di sicurezza #435: G1…G4 chiuse in 6d76be75; R-930MV-1 e R-930MV-2 chiuse nello stesso commit (R-930MV-2 come riga del LIMITE: con la issue bloccata il NO non si scrive, Gas lo dice ma non riprova). LIMITE: ESITO, stato aperta/chiusa ed etichetta non sono firmati; un MERGIA già firmato torna valido se si riapre una richiesta o si toglie un ESITO tappo, finché l'operatore non dice «no N» o «annulla richiesta N». Nota: G1(4) facoltativo (Gas che ricorda l'ultimo ESITO dopo un MERGIA) non fatto. Note basse della 4ª revisione non toccate: NO riscritto dopo un ESITO arrivato nel frattempo (sicuro, confonde); `_rispondi_una` non ricontrolla PR e «quando» (innocuo).
 - Terza revisione di sicurezza #435: F1…F5 e note chiuse in 32e9d69d; R-928MV-1 chiusa nello stesso commit. Aperte, basse: si ricontrollano solo i 20 NO più recenti degli ultimi 8 giorni (dichiarato nel piano); per i nomi in radice (F5) c'è solo il test, niente livello 3 nel cancello; codice diverso solo dal precedente (collisione con uno più vecchio circa 1 su 8 milioni); un commento cancellato che GitHub restituisse con un codice diverso da 404 non verrebbe riscritto (non verificato); cosmetica #929-MV: docstring di `_ricontrolla_no` dice ancora solo «manca». Finestra fra cancellazione o modifica di un NO e il ricontrollo: dichiarata nel LIMITE.
 - Seconda revisione di sicurezza #435: N-1…N-4 chiuse. R-924MV-1 (era il blocco), R-924MV-2, R-925MV-1, R-925MV-2, R-926MV-1: chiuse in d21569ec. Aperta R-927MV-1 cosmetica: la frase a voce di un ESITO vecchio o senza firma valida dice ancora «ti ho chiesto su Telegram se mergiarla» (nessun rischio per il merge). Limite dichiarato (#924-MV): `verifica` e `scegli` li lancia la sessione stessa; contro i commenti iniettati resta la regola del prompt; il controllo che non si aggira è in `comando_merge`.

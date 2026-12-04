@@ -16,6 +16,6 @@ Ramo `claude/mani-voce-firma` (PR #435), rispetto a main 078a32af.
 - `.claude/esecutore_richieste.md`: regole della firma, del NO e del ramo.
 - `tests/test_unit_esecutore.py`, `tests/test_unit_cassetta.py`: test della firma, di V-1…V-7, N-1…N-4 e F1…F5 (anche nomi in radice che ombreggiano librerie).
 - `tests/test_unit_kernel.py`: T100 con una chiave di prova (la richiesta si firma come sul Mac).
-- `reports/mani_voce_piano.md` §7: firma, limite (V-1, R-920MV-1, R-921MV-1, F3), passo 0; seconda e terza revisione.
+- `reports/mani_voce_piano.md` §7: firma, limite (V-1, R-920MV-1, R-921MV-1, F3), passo 0; seconda, terza, quarta e quinta revisione (LIMITE H1, H2, H3, H5; passo 0bis con H1, H3, H4, H6).
 - `reports/stato_progetto.md`: firma e revisione di sicurezza; verdetti finali di #421 e #436 (regola 3).
 - `.claude/agents/memoria_revisore.md`: righe #911–#932-MV.
