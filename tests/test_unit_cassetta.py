@@ -907,13 +907,15 @@ class HttpCommenti(Http):
         self.scritti = []
         self.corpi = {}          # id → corpo dei commenti scritti (F3: si rileggono)
         self.risposte_get = {}   # id → commento restituito al posto di quello scritto
+        self.ids = []            # id dei prossimi commenti scritti (vuoto: sempre 99)
 
     def __call__(self, metodo, url, token, corpo):
         if metodo == "POST" and url.endswith("/comments"):
             self.scritti.append((url, corpo["body"]))
+            nuovo = self.ids.pop(0) if self.ids else 99
             if self.codice_commento == 201:
-                self.corpi[99] = corpo["body"]
-            return self.codice_commento, {"id": 99}
+                self.corpi[nuovo] = corpo["body"]
+            return self.codice_commento, {"id": nuovo}
         coda = url.rsplit("/issues/comments/", 1)[-1]
         if metodo == "GET" and "/issues/comments/" in url and coda.isdigit() and not any(
                 m == metodo and url.endswith(sf) for (m, sf) in self.codici):
@@ -923,6 +925,13 @@ class HttpCommenti(Http):
             if cid in self.corpi:
                 return 200, {"id": cid, "body": self.corpi[cid]}
         return Http.__call__(self, metodo, url, token, corpo)
+
+
+def _az(corpo):
+    """(azione, pr) di un COMANDO firmato (MERGIA) o v1 (il NO, G1: un NO ferma anche senza
+    firma)."""
+    f = e.leggi_comando_firmato(corpo)
+    return f[:2] if f else e.leggi_comando(corpo)
 
 
 def _mg(env, pr=412, azione="mergia"):
@@ -955,7 +964,7 @@ def test_mergia_scrive_il_comando_sulla_issue_giusta(env):
 def test_no_scrive_il_no(env):
     h = _con_domanda(env)
     assert "NON mergiare" in c.rispondi_merge("no 412", env, http=h)
-    assert e.leggi_comando_firmato(h.scritti[0][1])[:2] == ("NO", 412)
+    assert _az(h.scritti[0][1]) == ("NO", 412)
 
 
 def test_mergia_di_una_pr_mai_chiesta_rifiutato_r873mv_1(env):
@@ -1199,8 +1208,9 @@ def test_risposta_persa_tiene_la_prenotazione_bot415_r889mv_1(env, codice):
     h.codice_commento = 201
     assert "già risposto" in c.rispondi_merge(_mg(env, 412), env, http=h)
     assert "NON mergiare" in c.rispondi_merge("no 412", env, http=h)
-    assert [e.leggi_comando_firmato(x[1])[0] for x in h.scritti] == ["MERGIA", "NO"]
-    assert "già risposto" in c.rispondi_merge("no 412", env, http=h)       # un NO, una volta
+    assert [_az(x[1])[0] for x in h.scritti] == ["MERGIA", "NO"]
+    # 4ª revisione G1: un NO si scrive sempre, anche ripetuto (ferma e basta)
+    assert "NON mergiare" in c.rispondi_merge("no 412", env, http=h) and len(h.scritti) == 3
 
 
 # ---- decisione del 29/11: annullo a voce con conferma, titolo nella risposta al merge ----
@@ -1244,10 +1254,10 @@ def test_annullo_a_voce_canali_separati(env, conferme):
 
 
 def test_annullo_a_voce_richiesta_non_annullabile_niente_domanda(env, conferme):
-    conferme.issue[7]["state"] = "closed"
-    assert "già chiusa" in c.annulla_a_voce("annulla richiesta 7", env, "mac")
+    conferme.issue[7]["labels"] = [{"name": "altro"}]
+    assert "non è una richiesta" in c.annulla_a_voce("annulla richiesta 7", env, "mac")
     assert not c.CONFERME.in_attesa("mac")
-    conferme.issue[7]["state"] = "open"
+    conferme.issue[7]["labels"] = [{"name": "da-gas"}]
     conferme.privato = False
     assert "non è PRIVATO" in c.annulla_a_voce("annulla richiesta 7", env, "mac")
     assert not c.CONFERME.in_attesa("mac")
@@ -1659,7 +1669,7 @@ def test_versione_nuova_vuole_il_codice_nuovo_sicurezza435_f1(env):
     h.commenti = [_commento(1, _esito_pulito(pr=412))]
     _due_controlli(env, h, inv, adesso=datetime.now(timezone.utc))
     vecchio = _codice(env)
-    h.commenti.append(_commento(2, _p412(SHA_ESITO[:7] + "b" * 33), quando="2026-11-26T15:20:00Z"))
+    h.commenti.append(_commento(2, _p412("b" * 40), quando="2026-11-26T15:20:00Z"))
     c.controlla_esiti(env, http=h, invia=inv, adesso=datetime.now(timezone.utc))
     nuovo = _codice(env)
     assert vecchio and nuovo and vecchio != nuovo and inv.testi[0] != inv.testi[1]
@@ -1667,7 +1677,7 @@ def test_versione_nuova_vuole_il_codice_nuovo_sicurezza435_f1(env):
     out = c.rispondi_merge("mergia 412", env, http=h)
     assert "codice" in out and nuovo not in out and h.scritti == []        # mai il codice nel no
     out = c.rispondi_merge(f"mergia 412 {vecchio}", env, http=h)           # l'avviso vecchio
-    assert "non è quello" in out and h.scritti == []
+    assert "avviso vecchio" in out and "cambiata" in out and h.scritti == []  # G2
     out = c.rispondi_merge(f"mergia 412 {SHA_ESITO[:7]}", env, http=h)     # le 7 cifre falsificate
     assert "Niente fatto" in out and h.scritti == []
     out = c.rispondi_merge(f"mergia 412 {nuovo.lower()}", env, http=h)
@@ -1700,7 +1710,7 @@ def test_no_dopo_un_mergia_si_scrive_sicurezza435_n4(env):
     h = _con_domanda(env)
     assert "mergiare la PR #412" in c.rispondi_merge(_mg(env, 412), env, http=h)
     assert "NON mergiare" in c.rispondi_merge("no 412", env, http=h)       # ripensamento
-    assert [e.leggi_comando_firmato(x[1])[0] for x in h.scritti] == ["MERGIA", "NO"]
+    assert [_az(x[1])[0] for x in h.scritti] == ["MERGIA", "NO"]
     assert "già risposto" in c.rispondi_merge(_mg(env, 412), env, http=h)  # mai un secondo MERGIA
     assert len(h.scritti) == 2
 
@@ -1735,7 +1745,7 @@ def test_un_esito_in_mezzo_non_azzera_le_versioni_r924mv_1(env, in_mezzo):
 def test_il_no_vince_anche_con_la_versione_sbagliata_r924mv_2(env):
     h = _con_domanda(env)
     assert "NON mergiare" in c.rispondi_merge("no 412 abcdef1", env, http=h)
-    assert e.leggi_comando_firmato(h.scritti[0][1])[0] == "NO"
+    assert _az(h.scritti[0][1])[0] == "NO"
 
 
 def test_no_a_voce_vale_anche_se_la_pr_e_cambiata_r924mv_2(env):
@@ -1744,7 +1754,7 @@ def test_no_a_voce_vale_anche_se_la_pr_e_cambiata_r924mv_2(env):
     h.commenti.append(_commento(2, _p412("c" * 40), quando="2026-11-26T15:20:00Z"))
     c.controlla_esiti(env, http=h, invia=Invia(), adesso=datetime.now(timezone.utc))
     assert "NON mergiare" in c.conferma_annullo("sì", env, "tg:5", http=h, ora=20.0, mittente=5)
-    assert e.leggi_comando_firmato(h.scritti[0][1])[0] == "NO"
+    assert _az(h.scritti[0][1])[0] == "NO"
 
 
 def test_esito_vecchio_recuperato_dopo_il_nuovo_r925mv_1(env):
@@ -1865,3 +1875,129 @@ def test_e_il_no_riconosce_solo_il_no_della_pr_r928mv_1():
     assert not c._e_il_no(e.scrivi_comando("NO", 413), 412)
     assert not c._e_il_no(e.scrivi_comando("MERGIA", 412), 412)
     assert not c._e_il_no("ok, niente", 412) and not c._e_il_no(None, 412)
+
+
+# ---- 4ª revisione di sicurezza #435 (4/12): G1, G2, G3 ----
+
+def _mergiata(env):
+    h = _con_domanda(env)
+    assert "mergiare la PR #412" in c.rispondi_merge(_mg(env, 412), env, http=h)
+    return h
+
+
+def _no_su(h, numero):
+    return [x for u, x in h.scritti if u.endswith(f"/issues/{numero}/comments")
+            and e.contiene_no(x)]
+
+
+def test_no_su_richiesta_chiusa_dopo_il_mergia_g1(env):
+    h = _mergiata(env)
+    h.issue[7]["state"] = "closed"                     # l'attaccante chiude la issue
+    out = c.rispondi_merge("no 412", env, http=h)
+    assert "NON mergiare" in out and "negata" not in out and _no_su(h, 7)
+
+
+def test_no_dopo_un_esito_tappo_g1(env):
+    h = _mergiata(env)
+    inv = Invia()                                      # ESITO «ferma»: la domanda diventa lapide
+    h.commenti.append(_commento(2, e.scrivi_esito("ferma", "aspetta", pr=412),
+                                quando="2026-11-26T15:20:00Z"))
+    c.controlla_esiti(env, http=h, invia=inv, adesso=datetime.now(timezone.utc))
+    assert c.domanda_aperta(env, 7) is None
+    out = c.rispondi_merge("no 412", env, http=h)      # il NO va lo stesso sulla #7 (registro)
+    assert "NON mergiare" in out and _no_su(h, 7)
+
+
+def test_no_va_su_ogni_richiesta_con_un_mergia_per_la_pr_g1(env):
+    h = _mergiata(env)                                 # MERGIA sulla #7
+    _seconda_richiesta(h)                              # e una domanda sulla #8 per la stessa PR
+    stato = c._leggi_stato(env)
+    stato["domande"]["8"] = dict(stato["domande"]["7"], quando="2026-11-26T15:30:00Z")
+    stato["domande"]["7"] = {"pr": None, "quando": "2026-11-26T15:25:00Z"}   # tappo sulla #7
+    c._scrivi_stato(env, stato)
+    c.rispondi_merge("no 412", env, http=h)
+    assert _no_su(h, 7) and _no_su(h, 8)
+
+
+def test_annulla_scrive_il_no_per_la_pr_confermata_g1(env):
+    h = _mergiata(env)
+    out = c.annulla(7, env, http=h)
+    assert "annullata" in out and "«no» per la PR #412" in out and _no_su(h, 7)
+
+
+def test_annulla_su_richiesta_gia_chiusa_scrive_il_no_g1(env):
+    # chiusa dall'attaccante dopo il MERGIA (e riaperta poi: il NO resta)
+    h2 = _mergiata(env)
+    h2.issue[7]["state"] = "closed"
+    out = c.annulla(7, env, http=h2)
+    assert "già chiusa" in out and "«no» per la PR #412" in out and _no_su(h2, 7)
+
+
+def test_annulla_senza_mergia_non_scrive_no_g1(env):
+    h = _con_domanda(env)
+    assert "«no»" not in c.annulla(7, env, http=h) and h.scritti == []
+
+
+def test_stesse_prime_cifre_sha_diverso_allarme_niente_domanda_g2(env):
+    h, inv = _due_versioni(env, sha2=SHA_ESITO[:7] + "b" * 33)
+    assert "ATTENZIONE" in inv.testi[-1] and "Vuoi che la mergi" not in inv.testi[-1]
+    assert c.domanda_aperta(env, 7) is None
+
+
+def test_versione_nuova_detta_in_testa_e_16_cifre_g2(env):
+    h, inv = _due_versioni(env)
+    assert "VERSIONE NUOVA della PR #412" in inv.testi[-1]
+    assert "VERSIONE NUOVA" not in inv.testi[0]
+    assert f"versione {'b' * 16}" in inv.testi[-1] and e.sha_corto("b" * 40) == "b" * 16
+
+
+def test_a_voce_niente_mergia_se_la_versione_di_prima_aveva_risposta_g2(env):
+    h = _mergiata(env)                                 # MERGIA alla versione A
+    inv = Invia()
+    h.commenti.append(_commento(2, _p412("b" * 40), quando="2026-11-26T15:20:00Z"))
+    c.controlla_esiti(env, http=h, invia=inv, adesso=datetime.now(timezone.utc))
+    assert "VERSIONE NUOVA" in inv.testi[-1]
+    assert "per scritto" in c.merge_a_voce("mergia 412", env, "tg:5", ora=1.0, mittente=5)
+    out = c.rispondi_merge("mergia 412", env, http=h, atteso=("b" * 40, 2))
+    assert "per scritto" in out and len(h.scritti) == 1
+
+
+def test_no_cancellato_con_stato_non_scrivibile_niente_ciclo_g3(env, monkeypatch):
+    h = _con_domanda(env)
+    c.rispondi_merge("no 412", env, http=h)
+    no_id = [x for x in c._comandi(env) if x["azione"] == "NO"][0]["id"]
+    h.codici[("GET", f"/issues/comments/{no_id}")] = 404
+    monkeypatch.setattr(c, "_scrivi_stato", lambda *a: False)
+    inv = Invia()
+    for _ in range(3):
+        c.controlla_esiti(env, http=h, invia=inv, adesso=datetime.now(timezone.utc))
+    assert len(h.scritti) == 1 and not any("cancellato" in t for t in inv.testi)
+
+
+def test_no_riscritto_fallito_si_riprova_dopo_10_minuti_g3(env):
+    h = _con_domanda(env)
+    c.rispondi_merge("no 412", env, http=h)
+    no_id = [x for x in c._comandi(env) if x["azione"] == "NO"][0]["id"]
+    h.codici[("GET", f"/issues/comments/{no_id}")] = 404
+    h.codice_commento = 500                            # la riscrittura fallisce
+    inv = Invia()
+    for _ in range(3):
+        c.controlla_esiti(env, http=h, invia=inv, adesso=datetime.now(timezone.utc))
+    assert len(h.scritti) == 2                         # il NO e UN tentativo di riscrittura
+    dopo = datetime.now(timezone.utc) + timedelta(minutes=11)
+    c.controlla_esiti(env, http=h, invia=inv, adesso=dopo)
+    assert len(h.scritti) == 3                         # dopo 10 minuti si riprova
+
+
+def test_no_riscritto_e_ricancellato_si_riscrive_al_giro_dopo_r930mv_1(env):
+    h = _con_domanda(env)
+    h.ids = [50, 99, 100]
+    c.rispondi_merge("no 412", env, http=h)
+    no_id = [x for x in c._comandi(env) if x["azione"] == "NO"][0]["id"]
+    h.codici[("GET", f"/issues/comments/{no_id}")] = 404
+    inv = Invia()
+    c.controlla_esiti(env, http=h, invia=inv, adesso=datetime.now(timezone.utc))
+    assert len(h.scritti) == 2                         # riscritto (id 99)
+    h.codici[("GET", "/issues/comments/99")] = 404     # cancellato di nuovo
+    c.controlla_esiti(env, http=h, invia=inv, adesso=datetime.now(timezone.utc))
+    assert len(h.scritti) == 3

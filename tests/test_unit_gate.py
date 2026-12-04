@@ -891,3 +891,25 @@ def test_r405_read_file_nome_vuoto_negato(path):
     → DENY. lettura_consentita resta True su «.»: la usano gli strumenti di cartella
     (cerca_testo, elenca_cartella) per la root."""
     assert gate_classify("read_file", {"relative_path": path}) == GateClass.DENY
+
+
+from modules.gate import gate  # noqa: E402
+
+
+# ---- 4ª revisione di sicurezza #435 G4: nomi che ombreggiano librerie e modules/sviluppo ----
+
+@pytest.mark.parametrize("percorso", [
+    "base64.py", "hashlib.pyc", "json.cpython-311-x86_64-linux-gnu.so", "sitecustomize.py",
+    "cryptography/__init__.py", "cryptography/hazmat/primitives/asymmetric/ed25519.py",
+    "zoneinfo/__init__.py", "modules/sviluppo/firma.py", "Modules/Sviluppo/cassetta.py",
+    "modules/sviluppo/nuovo.py",
+])
+def test_ombre_e_codice_della_firma_mai_scritti_g4(percorso):
+    assert gate.livello_scrittura(percorso) == gate.LIVELLO_MAI
+
+
+@pytest.mark.parametrize("percorso,livello", [
+    ("code.md", 1), ("notes.md", 1), ("gas.py", 2), ("modules/memory/x.py", 2),
+])
+def test_nomi_normali_non_cambiano_g4(percorso, livello):
+    assert gate.livello_scrittura(percorso) == livello

@@ -216,14 +216,18 @@ def scrivi_esito(esito: str, riassunto: str, pr: Optional[int] = None, ci: str =
     return testo
 
 
+SHA_CIFRE = 16  # 4ª revisione di sicurezza #435 G2: 7 cifre si falsificano in pochi secondi
+
+
 def sha_corto(sha: Any) -> str:
-    """Le prime 7 cifre dello SHA (revisione di sicurezza #435 N-1), "" se non è uno SHA."""
-    return sha[:7] if isinstance(sha, str) and _SHA.fullmatch(sha) else ""
+    """Le prime SHA_CIFRE cifre dello SHA (revisione di sicurezza #435 N-1, G2), "" se non è
+    uno SHA."""
+    return sha[:SHA_CIFRE] if isinstance(sha, str) and _SHA.fullmatch(sha) else ""
 
 
 def frase_esito(numero_richiesta: int, titolo: str, esito: Dict[str, Any],
                 domanda: bool = True, superato: bool = False, codice: str = "",
-                niente_domanda: str = "") -> str:
+                niente_domanda: str = "", versione_nuova: bool = False) -> str:
     """Il testo per l'operatore (Telegram e voce). Prima le parti FISSE scritte da Gas (stato,
     PR, controlli a valori fissi), poi i testi liberi dell'esecutore tra «» con un'etichetta
     (R-864-3, bot #409 V-1: un riassunto non può imitare i controlli né la domanda). La domanda
@@ -237,6 +241,11 @@ def frase_esito(numero_richiesta: int, titolo: str, esito: Dict[str, Any],
         except (TypeError, ValueError):
             n = 0
         testa = f"Richiesta di sviluppo #{n} «{_citato(titolo, 80)}»"
+        if versione_nuova and isinstance(esito.get("pr"), int):
+            # 4ª revisione di sicurezza #435 G2: il commit è diverso da quello di un avviso di
+            # prima per la stessa PR (anche già risposto): detto in testa
+            testa = (f"VERSIONE NUOVA della PR #{esito['pr']}: commit diverso dall'avviso di "
+                     f"prima. {testa}")
         stato = esito.get("esito")
         pr = esito.get("pr")
         pr_ok = isinstance(pr, int) and not isinstance(pr, bool) and 0 < pr <= PR_MAX

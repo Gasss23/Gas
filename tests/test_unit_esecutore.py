@@ -881,9 +881,12 @@ def test_nessun_nome_in_radice_ombreggia_librerie_f5():
     standard o di cryptography verrebbe caricato al suo posto (anche dalla macchina dei merge):
     questo test diventa rosso se uno così entra nel repo."""
     radice = Path(__file__).resolve().parents[1]
-    proibiti = set(sys.stdlib_module_names) | {"cryptography"}
-    nomi = {(p.stem if p.suffix == ".py" else p.name) for p in radice.iterdir()
-            if p.suffix == ".py" or (p.is_dir() and not p.name.startswith("."))}
+    proibiti = set(sys.stdlib_module_names) | {"cryptography", "sitecustomize", "usercustomize"}
+    # 4ª revisione G4: anche .pyc, .pyo, .pyd e .so (moduli compilati caricati dalla radice)
+    estensioni = (".py", ".pyc", ".pyo", ".pyd", ".so")
+    nomi = {p.name.split(".")[0].casefold() for p in radice.iterdir()
+            if (p.is_file() and p.name.endswith(estensioni))
+            or (p.is_dir() and not p.name.startswith("."))}
     assert not (nomi & proibiti), sorted(nomi & proibiti)
 
 

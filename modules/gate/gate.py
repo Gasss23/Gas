@@ -31,6 +31,7 @@ import json
 import os
 import re
 import shlex
+import sys
 import unicodedata
 from enum import Enum
 from pathlib import PurePosixPath
@@ -525,6 +526,30 @@ def livello_scrittura(relative_path: Any) -> int:
         return LIVELLO_MAI
 
 
+# 4ª revisione di sicurezza #435 G4: Gas parte dalla cartella del repo, quindi un modulo in
+# radice con il nome di uno della libreria standard o di cryptography (anche .pyc o .so)
+# verrebbe caricato al posto di quello vero e riceverebbe la chiave privata dei COMANDO. Mai
+# scritti, nemmeno con la firma; e mai il codice di modules/sviluppo/ (firma, cassetta,
+# esecutore), che tocca la chiave e i merge.
+_OMBRA_ESTENSIONI = ("py", "pyc", "pyo", "pyd", "so", "pth")
+
+
+def _ombreggia_o_firma(puliti: "tuple[str, ...]") -> bool:
+    try:
+        if len(puliti) >= 2 and puliti[0].casefold() == "modules" and \
+                puliti[1].casefold().startswith("sviluppo"):
+            return True
+        primo = puliti[0].casefold()
+        base, _, est = primo.partition(".")
+        nomi = set(sys.stdlib_module_names) | {"cryptography", "sitecustomize", "usercustomize"}
+        if base not in nomi:
+            return False
+        # una cartella (pacchetto) o un file con estensione da modulo; «code.md» no
+        return len(puliti) >= 2 or not est or est.rsplit(".", 1)[-1] in _OMBRA_ESTENSIONI
+    except Exception:
+        return True
+
+
 def _livello_forma(relative_path: str) -> int:
     """Corpo di livello_scrittura su una sola forma del percorso."""
     try:
@@ -540,6 +565,8 @@ def _livello_forma(relative_path: str) -> int:
                 return LIVELLO_MAI
         if len(puliti) >= 2 and puliti[0] == _LIVELLO3_CANCELLO[0] and \
                 puliti[1].startswith(_LIVELLO3_CANCELLO[1]):
+            return LIVELLO_MAI
+        if _ombreggia_o_firma(puliti):
             return LIVELLO_MAI
         if _nome_da_segreto(norm):  # segreti illeggibili: mai scritti né sovrascritti
             return LIVELLO_MAI
