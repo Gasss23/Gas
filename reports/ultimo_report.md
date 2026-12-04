@@ -1,22 +1,28 @@
-# Ultimo report — 2026-12-02 — Mani alla voce: firma Ed25519 dei COMANDO (#435) riallineata con main
+# Ultimo report — 2026-12-04 — Mani alla voce: riserve della revisione di sicurezza sulla #435 (firma)
 
-Sotto-chat di M1, ramo `claude/mani-voce-firma` (PR #435). Ultima della fila #419 → #420 → #421 → #435: le prime tre sono mergiate, questa contiene ora solo la firma.
+Sotto-chat di M1, ramo `claude/mani-voce-firma` (PR #435). La revisione di sicurezza indipendente sulla #435 (4/12, «SICURA CON RISERVE», commento 7396424848) aveva sette riserve (V-1…V-7), tutte ora chiuse; M1: la #435 non si mergia finché non sono chiuse.
 
 ## DECISIONI UMANE RICHIESTE
 
-1. Merge della PR #435: la porta M1 all'operatore con i verdetti (tocca la macchina del bot, quindi decide l'operatore).
-2. **Dopo il merge, sul Mac, una volta:** nella cartella di Gas `python gas.py firma-chiavi`. La chiave privata va in `~/.config/gas/comandi_ed25519` (permessi 600, non va mai copiata altrove) e la chiave pubblica stampata va messa in `modules/sviluppo/chiave_comandi.pub` con una PR (il bot darà neutral; nella stessa PR va aggiornato il test che oggi vuole la chiave assente). Finché manca, «mergia N» risponde «Operazione negata: la chiave pubblica non è ancora nel repo» e l'esecutore non mergia niente.
-3. Le domande di merge nate prima del deploy non hanno lo SHA: serve un ESITO nuovo dell'esecutore.
+1. **Prima di accendere F5** (piano §7, passo 0): regola «Restrict updates» su main con bypass solo per un attore dedicato (GitHub App o workflow da main che mergia solo dopo aver verificato il COMANDO firmato). Senza, vale il limite: la firma ferma gli errori di un esecutore che segue il prompt; un esecutore ingannato può mergiare da solo qualunque PR con i check verdi; la barriera è il ruleset. Costo: anche gli altri merge degli agenti passerebbero da lì.
+2. Merge della PR #435: M1 la porta all'operatore dopo una nuova revisione di sicurezza indipendente.
+3. Dopo il merge, sul Mac, una volta: `python gas.py firma-chiavi`, poi PR con la chiave pubblica in `modules/sviluppo/chiave_comandi.pub` (aggiornando il test che oggi la vuole assente). Finché manca, niente richieste prese e niente merge.
 4. R-908MV-1 (bassa): bacheca fuori da MACCHINA_BOT: decide l'operatore.
 
 ## Esito per fetta
 
-- **Firma dei COMANDO** (5b58f6b7, revisore #911 → #912 → #913-MV APPROVATO): FATTA.
-- **Chiave privata fuori dalla portata del modello anche sul Mac** (fbfba968, #914-MV APPROVATO): FATTA.
-- **Riserve di #435** (605ff7e5, #915-MV): FATTE — la cassetta non dice «Fatto» se le chiavi non combaciano, tolleranza dell'orologio verso il passato, chiave dentro il repo rifiutata, messaggio per `cryptography` mancante.
-- **Merge di main 3c720957** (#419–#421 mergiate) — e9481b20, revisore #919-MV APPROVATO CON RISERVE (R-919MV-1 chiusa nello stato con questo commit): FATTO. Verdetti finali della #421 in stato_progetto (regola 3). Descrizione della PR aggiornata.
-- Test: esecutore + cassetta + esiti + verifica_bot + telegram_voce `1237 passed`.
+- **V-2 RICHIESTA firmata**: FATTA (1be1c7cc). Gas, subito dopo aver creato la issue, scrive un commento RICHIESTA firmato con repo, numero e sha256 di titolo e corpo; l'esecutore prende solo issue con questa firma valida e corpo non modificato. Senza chiave: «Successo parziale … NON firmata».
+- **V-3**: FATTA. `.gas_richieste_esiti`, `.gas_richieste_comandi`, `.gas_richieste_letti_voce` fuori da `_safe_path` e al livello 3 del cancello.
+- **V-4**: FATTA. Qualunque NO leggibile dopo l'ultimo ESITO blocca, firmato o no.
+- **V-5**: FATTA. Id del commento ESITO nel messaggio firmato, accettato solo se è l'ultimo ESITO; tolto il limite all'indietro sull'ora.
+- **V-6**: FATTA. `controlli_pr` vuole il ramo `claude/richiesta-<N>-` di `Gasss23/Gas` e rifiuta `neutral`.
+- **V-7**: FATTA. «mergia/no N» in un vocale Telegram chiede «sì» entro un minuto; scritto resta senza conferma.
+- **V-1 (documentazione)**: FATTA. Limite riscritto nel piano §7 con le parole del revisore, passo 0 «Restrict updates», docstring e prompt dell'esecutore; descrizione della PR aggiornata al push.
+- Revisore #920-MV (APPROVATO CON RISERVE, prove con chiavi vere su 34 casi) → #921-MV (APPROVATO CON RISERVE): R-920MV-2 chiusa nel codice, R-920MV-1 e R-921MV-1 scritte nel piano (7ab7095a).
+- **Merge di main 078a32af (#436)**: FATTO (ecdf080c, #922-MV APPROVATO CON RISERVE; R-922MV-1 chiusa nello stato con questo commit).
+- **Runner del kernel**: due test (T100a, T100d) rossi dopo la firma della RICHIESTA, corretti in 5a33dfbb con una chiave di prova (#923-MV, due riserve basse sul test). `=== RIEPILOGO: 1225 PASS, 0 FAIL ===`.
+- Test: esecutore, cassetta, esiti, verifica_bot, telegram_voce, richieste e gate `2127 passed`.
 
 ## Anomalie
 
-- Durante le prove del 2/12 `python gas.py firma-chiavi` lanciato nel container ha creato una chiave in `/root/.config/gas/`, cancellata subito (mai nel repo, non è quella del Mac).
+- Nessuna.

@@ -1,52 +1,68 @@
 # HANDOFF — Dossier di fine sessione
 
-**Sessione:** 2026-12-02 — Mani alla voce: firma Ed25519 dei COMANDO (PR #435), riallineata con main 3c720957 dopo il merge di #419, #420 e #421
+**Sessione:** 2026-12-04 — Mani alla voce: riserve della revisione di sicurezza indipendente sulla #435 (firma dei COMANDO e della RICHIESTA), riallineata con main 078a32af
 
 ---
 
 ## §0 DECISIONI UMANE RICHIESTE
 
-1. Merge della PR #435 (https://github.com/Gasss23/Gas/pull/435): la porta M1 all'operatore con i verdetti; tocca la macchina del bot (neutral), decide l'operatore.
-2. Dopo il merge, sul Mac, una volta: `python gas.py firma-chiavi`, poi PR con la chiave pubblica in `modules/sviluppo/chiave_comandi.pub` (aggiornando il test che oggi la vuole assente). Finché manca, «mergia N» risponde «Operazione negata» e l'esecutore non mergia niente.
-3. Domande di merge nate prima del deploy: senza SHA, serve un ESITO nuovo.
+1. Prima di accendere F5 (piano §7, passo 0): regola «Restrict updates» su main con bypass solo per un attore dedicato. Senza, vale il limite V-1: la firma ferma gli errori di un esecutore che segue il prompt; un esecutore ingannato può mergiare da solo qualunque PR con i check verdi; la barriera è il ruleset.
+2. Merge della PR #435 (https://github.com/Gasss23/Gas/pull/435): M1 la porta all'operatore dopo una nuova revisione di sicurezza indipendente; tocca la macchina del bot (neutral), decide l'operatore.
+3. Dopo il merge, sul Mac, una volta: `python gas.py firma-chiavi` e PR con la chiave pubblica in `modules/sviluppo/chiave_comandi.pub` (aggiornando il test che oggi la vuole assente).
 4. R-908MV-1 (bassa): bacheca fuori da MACCHINA_BOT: decide l'operatore.
 
 ---
 
 ## §1 SCOPE & ESITO FETTE
 
-- **Firma Ed25519 dei COMANDO (decisione del 2/12)**: `FATTA` — 5b58f6b7 (#911-MV → #912-MV → #913-MV APPROVATO).
-- **Chiave privata fuori dalla portata del modello (richiesta di M1)**: `FATTA` — fbfba968 (#914-MV APPROVATO).
-- **Riserve di #435 (bot V-1/V-2, verifica esterna V-2)**: `FATTA` — 605ff7e5 (#915-MV APPROVATO CON RISERVE).
-- **Merge di main 3c720957 (#419–#421 mergiate)**: `FATTA` — e9481b20 (#919-MV APPROVATO CON RISERVE; R-919MV-1 chiusa nello stato con il commit di fine-task).
+- **Firma Ed25519 dei COMANDO (2/12)**: `FATTA` — 5b58f6b7 (#911-MV → #913-MV APPROVATO).
+- **Chiave privata fuori dalla portata del modello**: `FATTA` — fbfba968 (#914-MV APPROVATO).
+- **Riserve di bot e verifica esterna sulla #435 (2/12)**: `FATTA` — 605ff7e5 (#915-MV).
+- **Merge di main 3c720957**: `FATTA` — e9481b20 (#919-MV).
+- **Revisione di sicurezza indipendente, V-1…V-7 (4/12)**: `FATTA` — 1be1c7cc (#920-MV → #921-MV APPROVATO CON RISERVE), 7ab7095a (piano, R-921MV-1).
+- **Runner del kernel rosso per la firma della RICHIESTA (T100a, T100d)**: `FATTA` — 5a33dfbb (#923-MV APPROVATO CON RISERVE): il test usa una chiave di prova come sul Mac.
+- **Merge di main 078a32af (#436)**: `FATTA` — ecdf080c (#922-MV APPROVATO CON RISERVE; R-922MV-1 chiusa nello stato con il commit di fine-task).
 
 ---
 
 ## §2 GIT DIFF --STAT (sessione)
 
 ```
- .claude/agents/memoria_revisore.md  |  10 ++++++++++
- .claude/esecutore_richieste.md      |   4 +++-
- gas.py                              |   3 +++
- modules/sviluppo/cassetta.py        |  27 +++++++++++++++++++++++++--
+ .claude/agents/memoria_revisore.md  |  19 +++++++++++++++
+ .claude/esecutore_richieste.md      |  11 +++++++--
+ gas.py                              |   7 ++++++
+ modules/gate/gate.py                |   4 +++
+ modules/sviluppo/cassetta.py        |  90 ++++++++++++++++++++++++++++++++++++++++++++++++++++++++++---------
  modules/sviluppo/chiave_comandi.pub |   3 +++
- modules/sviluppo/esecutore.py       |  89 +++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++----------------------------
- modules/sviluppo/esiti.py           |  39 +++++++++++++++++++++++++++++++++++++++
- modules/sviluppo/firma.py           | 224 ++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
- reports/diff_sessione.md            |  20 +++++++++++++-------
+ modules/sviluppo/esecutore.py       | 186 ++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++--------------------------------
+ modules/sviluppo/esiti.py           |  94 ++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+ modules/sviluppo/firma.py           | 307 ++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+ modules/sviluppo/richieste.py       |  33 +++++++++++++++++++++++++
+ modules/telegram/bot.py             |   4 ++-
+ reports/diff_sessione.md            |  24 ++++++++++++------
  reports/handoff.md                  | n/d
- reports/mani_voce_piano.md          |   5 +++--
- reports/stato_progetto.md           |   2 ++
- reports/ultimo_report.md            |  21 ++++++++++++---------
- tests/test_unit_cassetta.py         | 119 ++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++-----
- tests/test_unit_esecutore.py        | 262 ++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++----------------
+ reports/mani_voce_piano.md          |  17 ++++++++-----
+ reports/stato_progetto.md           |   5 +++-
+ reports/ultimo_report.md            |  37 ++++++++++++++++------------
+ tests/test_unit_cassetta.py         | 227 +++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++-------
+ tests/test_unit_esecutore.py        | 480 ++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++----------------------------
+ tests/test_unit_kernel.py           |  27 +++++++++++++++++---
 ```
 
-NB: regola «n/d» — il conteggio di `reports/handoff.md` non è misurabile mentre lo si scrive; tolta la riga di totale. Base: merge-base con origin/main (3c720957).
+NB: regola «n/d» — il conteggio di `reports/handoff.md` non è misurabile mentre lo si scrive; tolta la riga di totale. Base: merge-base con origin/main (078a32af).
 
 ## §3 GIT LOG --ONELINE (sessione)
 
 ```
+5a33dfbb test(kernel): T100 con una chiave di prova, la richiesta si firma come sul Mac (revisione di sicurezza #435 V-2, review #923-MV)
+222bc961 chore(revisore): memoria review #923 — APPROVATO CON RISERVE
+678f92fa chore(revisore): memoria review #922 — APPROVATO CON RISERVE
+ecdf080c Merge di origin/main (078a32af, #436 icona del CRM) nel ramo della firma (#435) (review #922-MV)
+7ab7095a docs(piano): limite sulle richieste detto giusto (R-921MV-1)
+1be1c7cc fix(sviluppo): riserve della revisione di sicurezza #435 — richiesta firmata, il NO vince, id dell'ESITO nella firma, merge legato al ramo della richiesta, conferma a voce del merge, stato della cassetta al livello 3, limite riscritto (review #920-MV, #921-MV)
+c69efe53 chore(revisore): memoria review #921 — APPROVATO CON RISERVE
+29778557 chore(revisore): memoria review #920 — APPROVATO CON RISERVE
+0e234a3b docs(fine-task): report e handoff della #435 riallineata con main 3c720957 (verdetto #919-MV); R-919MV-1 chiusa nello stato
 8aa05a56 chore(revisore): memoria review #919 — APPROVATO CON RISERVE
 e9481b20 Merge di origin/main (3c720957, #419–#421 mergiate) nel ramo della firma (#435); verdetti finali della #421 portati in stato_progetto (review #919-MV)
 c2e0b592 docs(fine-task): report e handoff — riserve di #435 chiuse (verdetto #915-MV)
@@ -70,6 +86,8 @@ NB: il commit di fine-task che contiene questo file non compare in questo log, p
 
 - 5b58f6b7: #911-MV, #912-MV e #913-MV (giri sullo stesso diff staged).
 - fbfba968: #914-MV. 605ff7e5: #915-MV. e9481b20 (merge di main 3c720957): #919-MV.
+- 1be1c7cc: #920-MV e #921-MV (secondo giro sullo stesso diff staged, dopo la correzione di R-920MV-2).
+- ecdf080c (merge di main 078a32af): #922-MV. 5a33dfbb (test del kernel): #923-MV.
 
 ## VERDETTO: APPROVATO CON RISERVE
 
@@ -209,21 +227,154 @@ Review #919-MV: merge in corso di origin/main 3c720957 (con #419, #420 e #421 me
 
 **Memoria**: riga #919-MV e una lezione aggiunte in coda a `/home/user/Gas/.claude/agents/memoria_revisore.md`. Come chiesto, NON sono in stage (stato `MM`: l'indice tiene la versione del merge). Non ho lanciato `commit_memoria_revisore.sh` perché il merge è in corso e mi hai chiesto di lasciarla fuori dallo stage.
 
+## VERDETTO: APPROVATO CON RISERVE
+
+Review #920-MV del diff staged su claude/mani-voce-firma (PR #435, 12 file, +693/−127), fetta di sicurezza. Prima della review ho letto CLAUDE.md, la sezione «Finding aperti» di reports/stato_progetto.md, la memoria del revisore e il verdetto integrale della revisione di sicurezza (commento 7396424848).
+
+Metodo: ho letto tutto il diff. Ho scritto uno script di prove che genera due coppie di chiavi Ed25519 vere con `firma.genera_chiavi` nello scratchpad e lancia 34 casi su `scegli_richiesta`, `decidi_merge` e `controlli_pr`. Ho rilanciato esecutore e cassetta: 286 passed. Ho controllato `gate.livello_scrittura` e `_deny_part` sui tre file di stato. La chiave pubblica è vuota sul ramo (0 righe oltre ai commenti) e il file non esiste su main.
+
+**Elementi del diff esaminati**
+
+- `modules/sviluppo/esecutore.py:137` — `richiesta_firmata`, controllo V-2: si prende una issue solo con una RICHIESTA firmata valida. Ho provato i bypass con chiavi vere:
+  - RICHIESTA copiata su un'altra issue, anche con lo stesso titolo e lo stesso corpo: rifiutata («RICHIESTA firmata per un'altra issue»).
+  - Numero nel commento riscritto: firma non valida.
+  - Corpo modificato, titolo con uno spazio in più, CRLF: rifiutate (impronta diversa).
+  - Altro repo, altra chiave: firma non valida.
+  - Login diversi con RICHIESTA scritta da un altro login: rifiutata.
+  - Chiave pubblica assente: nessuna richiesta vale.
+  - Un'issue creata da altri con una RICHIESTA copiata da un'issue vera non passa: con login diversi la ferma il filtro sul creatore dell'issue; con login uguali la ferma il numero dentro il messaggio firmato, perché nessuno può scegliersi il numero di una issue.
+  - Esito: ok, ma vedi R-920MV-1.
+- `modules/sviluppo/richieste.py:212` — firma subito dopo la creazione, con titolo e corpo presi dalla risposta della creazione (non riletti dopo: chi modifica la issue nel frattempo rompe l'impronta). Se la firma non riesce: «Successo parziale … NON firmata» (`modules/sviluppo/richieste.py:223`), mai eccezioni. Esito: ok.
+- `modules/sviluppo/esecutore.py:307` — il NO vince (V-4). Bloccano il merge: un NO non firmato, un NO firmato con un'altra chiave, un NO per un'altra PR, un NO con righe in più. Un NO scritto prima dell'ultimo ESITO non blocca, come previsto. Non bloccano (non sono «leggibili»): un NO preceduto da testo o scritto in minuscolo. Gas però scrive sempre il formato esatto, quindi non è un buco.
+  - Il NO non apre un altro buco: può solo fermare un merge. Togliere un NO vero non porta a un merge, perché a quel NO non corrisponde nessun MERGIA. Un ESITO nuovo azzera il NO, ma richiede un nuovo «mergia» dell'operatore firmato sull'id del nuovo ESITO.
+  - Esito: ok.
+- `modules/sviluppo/firma.py:282` — tolto il limite all'indietro sull'ora (V-5). Prove:
+  - Comando copiato dopo un ESITO nuovo: rifiutato («non risponde all'ultimo ESITO»).
+  - Id dell'ESITO sbagliato o scritto con zeri davanti («0100»): rifiutati.
+  - Firma di 6 giorni fa con l'id giusto: accettata. È corretto: l'id si conosce solo dopo che l'ESITO esiste, e Gas firma solo id letti da commenti veri. Il messaggio contiene anche issue, PR e SHA.
+  - Più di 10 minuti nel futuro o più di 8 giorni fa: rifiutate. Doppione con lo stesso nonce: ignorato.
+  - Non cambiare versione del formato va bene: v2 non è mai stato in uso (la chiave pubblica è vuota e su main il file non esiste).
+  - Esito: ok.
+- `modules/sviluppo/esecutore.py:358` — V-6, il merge legato alla richiesta.
+  - Passa: `claude/richiesta-10-x` da `Gasss23/Gas` per la richiesta 10.
+  - Rifiutate: richiesta-1 contro 10, 10 contro 1, ramo senza il trattino finale, fork `evil/Gas`, `gasss23/gas` minuscolo (GitHub restituisce il nome con le maiuscole giuste, quindi qui si sbaglia solo dalla parte sicura), `neutral`, richiesta passata come `True`.
+  - Il flusso legittimo non si blocca: il prompt (`.claude/esecutore_richieste.md:54`) fa già usare all'esecutore il ramo `claude/richiesta-<N>-...`.
+  - Esito: ok.
+- `modules/sviluppo/cassetta.py:723` — la conferma a voce (V-7) firma il testo SALVATO al momento della domanda, non il «sì». Un nuovo «mergia M» consuma la domanda precedente. Un altro mittente, un ritardo oltre il minuto o una risposta diversa da «sì» non fanno niente (test alla riga 1540 di tests/test_unit_cassetta.py). Non si può confermare un comando diverso da quello chiesto. Esito: ok, ma vedi R-920MV-2.
+- `gas.py:2530`, `modules/gate/gate.py:136` e `modules/gate/gate.py:338` — V-3. Livello 3 anche con `sub/../` e con le maiuscole. `_deny_part` confronta senza badare a maiuscole, trattini e spazi. Esito: ok.
+
+**Riserve**
+
+- **R-920MV-1 bassa** — La firma della RICHIESTA prova chi l'ha creata, non che valga ancora. Lo stato aperta/chiusa, l'etichetta «annullata» e i commenti PRESA/ESITO non sono firmati. Con login uguali, chi ha il token può:
+  - togliere «annullata» e riaprire una richiesta annullata dall'operatore (anche una creata dal modello ingannato e annullata nei 30 minuti);
+  - cancellare PRESA ed ESITO di una richiesta finita e farla ripartire.
+
+  Serve già un esecutore ingannato o un token dell'account, quindi rientra nel LIMITE V-1 e non blocca. Va però scritto nel piano §7 accanto a V-2, così «zero modi di aggirarlo» non viene letto come vero per le richieste. La chiusura vera è il passo 0 (attore dedicato) o login diversi.
+- **R-920MV-2 bassa** — `modules/sviluppo/cassetta.py:949`: quando non trova la domanda, `merge_a_voce` chiama `rispondi_merge(testo)` solo per avere il messaggio di diniego. `rispondi_merge` però rifà la ricerca, e `controlla_esiti` gira in un altro thread (modules/telegram/bot.py:594). Se la domanda si apre proprio in quell'istante, il vocale viene firmato senza «sì». La finestra è minima e non la controlla un attaccante, ma è un percorso senza conferma. Correzione di una riga: restituire direttamente il testo del diniego.
+- **Nota cosmetica** — Se l'operatore modifica la issue su GitHub (anche solo un refuso), la richiesta non parte più. Il motivo compare solo nel campo `motivo` dell'esecutore, non arriva all'operatore. È un fail-closed corretto, ma silenzioso.
+
+**Cosa NON ho verificato**
+
+- Che GitHub restituisca il corpo della issue identico byte per byte tra la risposta della creazione e le letture successive (nessun CRLF o spazio normalizzato). Non è riproducibile qui senza il repo privato delle richieste. Se GitHub cambiasse il corpo, le richieste vere non partirebbero (fail-closed, nessun buco), ma F5 non funzionerebbe: va provato al primo uso reale.
+- Il runner completo del kernel e le suite gate, esiti, telegram_voce e richieste: le hai lanciate tu (1840 passed), io ho rilanciato solo esecutore e cassetta.
+- La trascrizione reale di Whisper e il bot Telegram in esecuzione sul Mac.
+
+Memoria: riga #920-MV e due lezioni aggiunte in /home/user/Gas/.claude/agents/memoria_revisore.md, committate con `scripts/commit_memoria_revisore.sh` (commit 29778557, solo quel file; il diff staged è rimasto intatto). Lo script delle prove è in /tmp/claude-0/-home-user-Gas/bbb95bff-21f7-5fb1-9612-e74ec6e464ca/scratchpad/prova/av.py.
+
+## VERDETTO: APPROVATO CON RISERVE
+
+Review #921-MV, secondo giro sul diff staged di claude/mani-voce-firma (PR #435). Il verdetto #920-MV resta valido per tutto il resto.
+
+**Cosa ho esaminato nel diff**
+
+1. `modules/sviluppo/cassetta.py:953`: se la domanda manca, `merge_a_voce` ora restituisce `_non_chiesto(pr)` e non chiama più `rispondi_merge`. Il rischio era un altro percorso che firma senza «sì». Esito ok:
+   - l'unico ramo che passa da `rispondi_merge` è quello dopo `CONFERME.metti`, che richiede il «sì» (`conferma_annullo`);
+   - il ramo `except` restituisce solo un diniego;
+   - il chiamante `modules/telegram/bot.py:1121` concatena con `or` dopo `conferma_annullo`/`annulla_a_voce` e non ha ricadute su `rispondi_merge` (quella resta solo sul canale scritto, `modules/telegram/bot.py:1005`, come deciso per V-7).
+2. `tests/test_unit_cassetta.py:1587`: il test nuovo r920mv_2. Il rischio era un test che resta verde anche col vecchio codice. Esito ok, prova fatta: ho rimesso temporaneamente `return rispondi_merge(testo, root, adesso=adesso)` nel ramo e il test diventa rosso (1 failed). Diventa rosso in modo indiretto: l'`AssertionError` del finto `rispondi_merge` viene preso dall'`except Exception` di `merge_a_voce`, che risponde «errore interno» invece di «Non ti ho chiesto». Ho poi ripristinato il file (nessuna differenza nel working tree). Esecutore + cassetta: 287 passed.
+3. `reports/mani_voce_piano.md:194`: il LIMITE del piano esteso a R-920MV-1. Il rischio era un testo che non dice il vero. Esito riserva:
+   - Corretto rispetto al codice: lo stato aperta/chiusa e l'etichetta `annullata` non sono firmati (`modules/sviluppo/esecutore.py:194`); PRESA ed ESITO valgono solo se presenti (`modules/sviluppo/esecutore.py:202`), quindi cancellandoli la richiesta riparte; la firma della RICHIESTA non scade (`modules/sviluppo/firma.py:235`); una issue modificata finisce solo in `scartate` e quindi nel `motivo` dell'esecutore, nessun ESITO sulla issue.
+   - Non vera la frase finale «Lo chiudono il passo 0 o due login diversi»: vedi R-921MV-1.
+
+**Riserve**
+
+- **R-921MV-1, gravità bassa**: in `reports/mani_voce_piano.md:194` la frase «Lo chiudono il passo 0 o due login diversi» non regge.
+  - Con due login diversi l'esecutore ha comunque `access: push` sul repo delle richieste (passo 2 del piano). Quindi può ancora togliere `annullata`, riaprire la issue e cancellare i propri commenti PRESA/ESITO.
+  - Il passo 0 impedisce solo che la ripartenza finisca in un merge senza un MERGIA firmato nuovo; il lavoro riparte comunque (sessione, PR).
+  - Proposta: «Il passo 0 impedisce che finisca in un merge senza un MERGIA firmato nuovo; la ripartenza del lavoro resta possibile a chiunque abbia scrittura sul repo delle richieste.»
+- Nota cosmetica (non serve una riserva a sé): cancellare i PRESA aggira anche il tetto di 2 al giorno, che si conta proprio dai PRESA. Si può aggiungere alla stessa frase.
+
+**Cosa NON ho verificato**
+
+- Il comportamento reale su GitHub: permessi effettivi del token dell'esecutore sulle etichette e sulla cancellazione dei commenti con `access: push`. Non riproducibile qui; l'ho dedotto dai permessi standard di GitHub.
+- Il flusso vocale end-to-end su Telegram (trascrizione Groq, dialogo vero).
+- Il resto del diff oltre ai due punti cambiati, già coperto da #920-MV.
+
+**Memoria**: riga #921-MV e una lezione aggiunte in /home/user/Gas/.claude/agents/memoria_revisore.md, committate con `scripts/commit_memoria_revisore.sh` (commit c69efe53).
+
+## VERDETTO: APPROVATO CON RISERVE
+
+Review #922-MV, 2026-12-04. È il merge in corso, non ancora committato, di origin/main 078a32af (PR #436, icona del CRM) nel ramo claude/mani-voce-firma (PR #435, HEAD 7ab7095a, merge-base 3c720957). Prima della review ho letto CLAUDE.md §5, reports/stato_progetto.md (le parti sul CRM e sulla regola 3) e la coda della memoria del revisore.
+
+**Elementi esaminati (diff dell'indice contro origin/main)**
+
+- `modules/crm/server.py:58` — la rotta `/apple-touch-icon.png` nella mappa STATICI. Rischio esaminato: un blob preso dal lato sbagliato. Gli oggetti nell'indice coincidono con MERGE_HEAD per tutti e 7 i file del CRM: server.py, index.html, apple-touch-icon.png, guida.md, icona_crm.png, installa.sh, test_unit_crm.py. `tests/test_unit_crm.py` dà 226 passed, come nel §5 dell'handoff di main. Esito: ok.
+- `scripts/crm/installa.sh:146` — la chiamata `osascript -l JavaScript` racchiusa in `if !`. È il blob di main, uguale byte per byte. Esito: ok.
+- `modules/sviluppo/firma.py:282` e `modules/sviluppo/esecutore.py:137` — i file della firma. Rischio esaminato: un contenuto di main finito nel ramo. Main non tocca modules/sviluppo, gas.py, gate, bot.py né i test della firma dopo la base. I 13 file che differiscono solo per il nostro lato sono tutti uguali a HEAD, report compresi. Esito: ok.
+- `reports/stato_progetto.md:9` — l'unione automatica. Rischio esaminato: righe perse. Per ciascun lato ho controllato ogni riga aggiunta rispetto alla base: sono tutte nell'indice. Nessuna riga tolta da un lato è ricomparsa. Non ci sono marcatori di conflitto. Contro MERGE_HEAD il diff è solo le nostre 2 righe (`reports/stato_progetto.md:31` sulla #421 e la riga sulla firma). La riga 9 copre il §0 dell'handoff di main (installa.sh sul Mac, togliere e riaggiungere l'icona sull'iPhone) e il §7 (non provato su Mac e iPhone, R-920CRM-1, le quattro cosmetiche). Esito: riserva (R-922MV-1).
+- `.claude/agents/memoria_revisore.md:1964` — l'unione della memoria. #919-CRM (riga 1964) e #920-CRM (riga 1966) stanno prima delle nostre #919–#921-MV. Lo stesso controllo riga per riga sui due lati non trova perdite. Esito: ok.
+
+**R-922MV-1 (bassa)**
+- La regola 3 non è completa. La frase «le riserve della #436 sono già nello stato di main» vale per le riserve del revisore, ma il verdetto finale del bot sull'head della #436 non è portato. Quel verdetto (head cfccab7a) è APPROVATO CON RISERVE, check neutral, con una V-1 COSMETICA: nel §1 dell'handoff c'è «Gas CRM» invece di «CRM Gas». Il bot l'ha pubblicato come review, non come commento: si legge con `gh api repos/Gasss23/Gas/pulls/436/reviews`. Non ci sono commenti della verifica esterna sulla #436.
+- La riga `reports/stato_progetto.md:9` dice ancora «da mergiare al «mergia»», ma la #436 è stata mergiata il 2-12 (078a32af).
+- Correzione: aggiungere una riga «Verdetti finali sulla #436 (MERGIATA il 2-12, 078a32af; head cfccab7a), portati al merge di main nella #435» con V-1 cosmetica e CI verde (unit-suite e handoff-check success), e aggiornare la riga 9.
+
+**Rischio escluso:** non ho rilanciato la suite completa. Oltre ai 2127 test dichiarati dall'agente ho girato solo test_unit_crm. Non ho verificato nemmeno il comportamento reale di osascript su macOS, che qui non si può riprodurre. Non ho rivisto nel merito il codice della firma: è già coperto dalle review #920/#921-MV, e qui ho controllato solo che i blob fossero fedeli.
+
+**Memoria**
+- Ho aggiunto in coda a /home/user/Gas/.claude/agents/memoria_revisore.md la riga #922-MV e una lezione. Il file è lasciato NON in stage, come richiesto.
+- Non ho lanciato commit_memoria_revisore.sh: con il merge in corso, un `commit -o` lo concluderebbe o fallirebbe. La riga va committata con il merge o subito dopo.
+
+## VERDETTO: APPROVATO CON RISERVE
+
+Review #923-MV. Diff staged su claude/mani-voce-firma (PR #435): solo `tests/test_unit_kernel.py`, +23/−4. Ho letto CLAUDE.md, lo stato del progetto e la memoria del revisore.
+
+**Elementi esaminati**
+- `tests/test_unit_kernel.py:11870`: il GitHub finto ora restituisce `title` e `body` del corpo ricevuto e risponde 201 al POST su `/comments`. Rischio: che il test nasconda un problema del codice. Esito: ok. `_firma_richiesta` (modules/sviluppo/richieste.py:128) firma proprio con `info["title"]`/`info["body"]` e senza di essi restituisce False. Il finto quindi fa quello che fa GitHub e non toglie nessun controllo. Il caso senza firma resta coperto altrove: `tests/test_unit_cassetta.py:1536` vuole «Successo parziale» e «NON firmata».
+- `tests/test_unit_kernel.py:11904`: T100a ora vuole le chiamate GET, POST, POST, con la terza su `/issues/42/comments`. Rischio: un'asserzione più debole. Esito: ok, anzi è più forte di prima. Prova che il commento firmato parte davvero nel giro completo del kernel. Non verifica che la firma nel commento sia valida, ma quello è compito dei test della firma.
+- `tests/test_unit_kernel.py:11885-11894`: crea la chiave di prova con `genera_chiavi` in `tempfile.mkdtemp()` e punta `CHIAVE_PUBBLICA` alla sua pubblica. Rischio: che una chiave finisca nel repo. Esito: ok. La cartella è fuori dal repo, `genera_chiavi` rifiuta comunque i percorsi dentro il repo (modules/sviluppo/firma.py:128) e `git status --untracked-files=all` non mostra file nuovi.
+- `tests/test_unit_kernel.py:11946-11953`: il finally rimette `_http`, `CHIAVE_PUBBLICA` e le tre variabili d'ambiente, compreso `GAS_FIRMA_CHIAVE`. Rischio: che la chiave di prova si veda nei blocchi dopo T100, visto che il runner è un solo processo. Esito: ok quando il blocco arriva al try interno. Dopo T100 nel file non ci sono altri usi di `GAS_FIRMA_CHIAVE` o `CHIAVE_PUBBLICA`. `firma.py` non tiene copie in memoria: `_percorso_privata` rilegge la variabile d'ambiente a ogni chiamata.
+
+**Verifica eseguita**: ho rilanciato `python tests/test_unit_kernel.py` e ottengo `=== RIEPILOGO: 1225 PASS, 0 FAIL ===`, lo stesso numero dichiarato.
+
+**Riserve (bassa)**
+1. bassa: la preparazione nuova (`genera_chiavi` + assert, import di `cryptography`, scrittura di `k.pub`, righe 11885-11894) sta fuori dal try interno ma viene dopo `_r100._http = _http100` e dopo il cambio delle variabili d'ambiente. Se fallisse, per esempio con `cryptography` assente, il try esterno segnerebbe il FAIL ma `_http` e `GAS_FIRMA_CHIAVE` resterebbero cambiati per i blocchi successivi. Lo schema esisteva già per `_http`; questa fetta aggiunge altri punti in cui può fallire. Correzione: spostare la preparazione dentro il try/finally, oppure mettere il patch subito prima del try. `cryptography` è in requirements.txt, quindi in CI il rischio è basso.
+2. bassa: la cartella temporanea con la chiave privata di prova (`_dir100`) non viene rimossa: manca `shutil.rmtree` nel finally. È una chiave usa e getta in /tmp con permessi 600, non va nel repo e non è quella vera.
+
+**Rischio escluso**: non ho verificato il comportamento sul Mac con la chiave vera, né che l'esecutore accetti la firma prodotta nel giro del kernel. Qui non si riproduce, e il test usa di proposito solo una chiave di prova.
+
+**Memoria**: aggiunta la riga #923-MV e una lezione: quando cambia il testo che un tool restituisce, va lanciato anche il runner del kernel. Commit 222bc961 fatto con `scripts/commit_memoria_revisore.sh`.
+
+File: /home/user/Gas/tests/test_unit_kernel.py, /home/user/Gas/.claude/agents/memoria_revisore.md
+
 ## §5 DELTA TEST DEL MOTORE
 
-- `tests/test_unit_esecutore.py` e `tests/test_unit_cassetta.py`: test della firma (altra PR, SHA, repo, issue, riuso del nonce, scaduta, prima dell'ESITO, nel futuro, chiave sbagliata, senza firma, commento modificato, copia dopo un ESITO nuovo, permessi, chiavi che non combaciano, `cryptography` mancante, tolleranza dell'orologio, chiave privata fuori dalla portata del modello).
-- Su e9481b20: esecutore + cassetta + esiti + verifica_bot + telegram_voce `1237 passed`; revisore #919-MV: esecutore + cassetta + esiti `355 passed`.
+- `tests/test_unit_esecutore.py` e `tests/test_unit_cassetta.py`: test della firma (2/12) e delle correzioni V-2…V-7 (4/12): RICHIESTA senza firma, modificata, copiata su un'altra issue, di un altro repo o chiave, di un altro login; NO che vince in 5 forme; comando per un altro ESITO; orologio del Mac indietro; ramo, fork e neutral in `controlli_pr`; conferma a voce; file di stato al livello 3; diniego a voce senza `rispondi_merge` (R-920MV-2).
+- Su ecdf080c: esecutore, cassetta, esiti, verifica_bot, telegram_voce, richieste e gate `2127 passed`. Revisore #922-MV: `tests/test_unit_crm.py` 226 passed.
+- Runner del kernel (`python tests/test_unit_kernel.py`): su 1be1c7cc/ecdf080c `=== RIEPILOGO: 1223 PASS, 2 FAIL ===` (T100a e T100d: si aspettavano «Successo:» e senza chiave la richiesta ora è «non firmata»); con 5a33dfbb `=== RIEPILOGO: 1225 PASS, 0 FAIL ===` (rilanciato anche dal revisore #923-MV).
 
 ## §6 STATO CI
 
-- c2e0b592 (head remoto precedente): unit-suite e handoff-check success, verifica-bot neutral (APPROVATO CON RISERVE, sole note basse).
-- e9481b20, 8aa05a56 e il commit di fine-task: run non ancora disponibile alla scrittura dell'handoff (pushati insieme ora).
+- 0e234a3b (head remoto precedente): unit-suite e handoff-check success, verifica-bot neutral.
+- 29778557, c69efe53, 1be1c7cc, 7ab7095a, ecdf080c, 678f92fa, 222bc961, 5a33dfbb e il commit di fine-task: run non ancora disponibile alla scrittura dell'handoff (pushati insieme ora).
 
 ## §7 RISERVE APERTE
 
-- Bot #435 su c2e0b592: V-1 bassa (la cassetta controlla le chiavi ma non l'orologio né un ESITO nuovo con un altro SHA: in quei casi l'operatore sente «Fatto» e il comando viene scartato, fail-closed), V-2 bassa (il test sulla chiave fuori portata non copre ogni strumento che legge file, solo `_safe_path` e l'allowlist). Da una fetta successiva.
-- Verifica esterna #435 su c2e0b592: V-1 (ramo impilato e in conflitto con main) CHIUSA da questo riallineamento; V-2 (§7 stantio) CHIUSA con questo handoff; V-3 bassa (domande di prima del deploy senza SHA: §0 punto 3); V-4 bassa (limite dichiarato: fiducia nel checkout dell'esecutore e nella chiave pubblica del repo); V-5 cosmetica (§6) superata.
-- R-915MV-1 e R-915MV-2 cosmetiche (test di `main` senza `cryptography` guarda solo l'uscita; docstring di `problema_chiavi` troppo forte).
-- R-911MV-3: il test che vuole la chiave pubblica assente va aggiornato nella PR della chiave vera.
-- R-919MV-1 CHIUSA nello stato. Cosmetica #919-MV: frasi datate del piano già su main («M1 domattina», passo 1 «Mergiare in ordine #415…»), da ripulire in una fetta futura.
-- R-908MV-1 bassa (decide l'operatore).
+- Revisione di sicurezza #435: V-1…V-7 chiuse (V-1 come documentazione e decisione per l'operatore, §0 punto 1).
+- R-920MV-1 bassa: annullata, PRESA ed ESITO non sono firmati: una richiesta annullata o finita può ripartire per chi ha scrittura sul repo delle richieste, anche con due login diversi (R-921MV-1); il passo 0 impedisce che finisca in un merge senza un MERGIA firmato nuovo. Scritto nel piano §7.
+- Non verificato: che GitHub restituisca il corpo della issue identico fra creazione e letture (se no, le richieste non partono: fail-closed); da provare al primo uso reale.
+- Cosmetica #920-MV: una issue modificata dopo la firma non parte e il motivo resta solo nell'output dell'esecutore.
+- Bot #435 su c2e0b592 (2/12): V-1 bassa (cancellazione di un NO e di un ESITO con login uguali) superata da V-4 e V-5; V-2 bassa (il test della chiave fuori portata non copre ogni strumento) aperta.
+- R-915MV-1 e R-915MV-2 cosmetiche; R-911MV-3 (test della .pub assente da aggiornare nella PR della chiave).
+- R-923MV-1 e R-923MV-2 basse (test del kernel): la preparazione della chiave di prova sta fuori dal try interno di T100 (un errore lascerebbe `_http` e `GAS_FIRMA_CHIAVE` cambiati per i blocchi dopo) e la cartella temporanea della chiave di prova non viene cancellata.
+- R-922MV-1 CHIUSA nello stato. R-908MV-1 bassa (decide l'operatore).
