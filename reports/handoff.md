@@ -1,13 +1,13 @@
 # HANDOFF — Dossier di fine sessione
 
-**Sessione:** 2026-12-04 — Mani alla voce: riserve della prima, seconda e terza revisione di sicurezza indipendente sulla #435 (firma dei COMANDO e della RICHIESTA), riallineata con main 078a32af
+**Sessione:** 2026-12-04 — Mani alla voce: riserve della prima, seconda, terza e quarta revisione di sicurezza indipendente sulla #435 (firma dei COMANDO e della RICHIESTA), riallineata con main 078a32af
 
 ---
 
 ## §0 DECISIONI UMANE RICHIESTE
 
 1. Prima di accendere F5 (piano §7, passo 0): regola «Restrict updates» su main con bypass solo per un attore dedicato. Senza, vale il limite V-1: la firma ferma gli errori di un esecutore che segue il prompt; un esecutore ingannato può mergiare da solo qualunque PR con i check verdi; la barriera è il ruleset.
-2. Merge della PR #435 (https://github.com/Gasss23/Gas/pull/435): M1 la porta all'operatore dopo la quarta revisione di sicurezza indipendente; tocca la macchina del bot (neutral), decide l'operatore.
+2. Merge della PR #435 (https://github.com/Gasss23/Gas/pull/435): M1 la porta all'operatore dopo la quinta revisione di sicurezza indipendente; tocca la macchina del bot (neutral), decide l'operatore.
 3. Dopo il merge, sul Mac, una volta: `python gas.py firma-chiavi` e PR con la chiave pubblica in `modules/sviluppo/chiave_comandi.pub` (aggiornando il test che oggi la vuole assente).
 4. R-908MV-1 (bassa): bacheca fuori da MACCHINA_BOT: decide l'operatore.
 
@@ -23,6 +23,7 @@
 - **Runner del kernel rosso per la firma della RICHIESTA (T100a, T100d)**: `FATTA` — 5a33dfbb (#923-MV APPROVATO CON RISERVE): il test usa una chiave di prova come sul Mac.
 - **Seconda revisione di sicurezza indipendente, N-1…N-4 (4/12)**: `FATTA` — d21569ec (#924-MV BOCCIATO per un aggiramento di N-1 → #925, #926, #927-MV APPROVATO CON RISERVE, chiuse via via R-924MV-1/2, R-925MV-1/2, R-926MV-1).
 - **Terza revisione di sicurezza indipendente, F1…F5 e note (4/12)**: `FATTA` — 32e9d69d (#928-MV APPROVATO CON RISERVE → R-928MV-1 chiusa → #929-MV APPROVATO).
+- **Quarta revisione di sicurezza indipendente, G1…G4 e note (4/12)**: `FATTA` — 6d76be75 (#930-MV APPROVATO CON RISERVE → R-930MV-1/2 chiuse → #931-MV APPROVATO).
 - **Merge di main 078a32af (#436)**: `FATTA` — ecdf080c (#922-MV APPROVATO CON RISERVE; R-922MV-1 chiusa nello stato con il commit di fine-task).
 
 ---
@@ -30,26 +31,27 @@
 ## §2 GIT DIFF --STAT (sessione)
 
 ```
- .claude/agents/memoria_revisore.md  |  30 +++++++++++++++
- .claude/esecutore_richieste.md      |  20 ++++++++--
+ .claude/agents/memoria_revisore.md  |  33 +++++++++++++++
+ .claude/esecutore_richieste.md      |  20 +++++++--
  gas.py                              |   7 ++++
- modules/gate/gate.py                |   4 ++
- modules/sviluppo/cassetta.py        | 425 +++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++---------------------
+ modules/gate/gate.py                |  31 ++++++++++++++
+ modules/sviluppo/cassetta.py        | 651 +++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++-----------------------
  modules/sviluppo/chiave_comandi.pub |   3 ++
- modules/sviluppo/esecutore.py       | 241 ++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++-----------------------
- modules/sviluppo/esiti.py           | 138 +++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++--
- modules/sviluppo/firma.py           | 323 +++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
- modules/sviluppo/richieste.py       |  33 ++++++++++++++++
+ modules/sviluppo/esecutore.py       | 241 ++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++---------------------
+ modules/sviluppo/esiti.py           | 147 +++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++--
+ modules/sviluppo/firma.py           | 323 +++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+ modules/sviluppo/richieste.py       |  33 +++++++++++++++
  modules/telegram/bot.py             |   4 +-
  reports/bacheca.md                  |   1 +
- reports/diff_sessione.md            |  24 ++++++++----
+ reports/diff_sessione.md            |  27 ++++++++----
  reports/handoff.md                  | n/d
- reports/mani_voce_piano.md          |  17 ++++++---
+ reports/mani_voce_piano.md          |  17 +++++---
  reports/stato_progetto.md           |   5 ++-
- reports/ultimo_report.md            |  68 +++++++++++++++++++++------------
- tests/test_unit_cassetta.py         | 548 ++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++---------------
- tests/test_unit_esecutore.py        | 572 +++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++------------------
- tests/test_unit_kernel.py           |  27 ++++++++++++--
+ reports/ultimo_report.md            |  74 ++++++++++++++++++++++-----------
+ tests/test_unit_cassetta.py         | 692 ++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++----------------
+ tests/test_unit_esecutore.py        | 575 +++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++-----------------
+ tests/test_unit_gate.py             |  22 ++++++++++
+ tests/test_unit_kernel.py           |  27 ++++++++++--
 ```
 
 NB: regola «n/d» — il conteggio di `reports/handoff.md` non è misurabile mentre lo si scrive; tolta la riga di totale. Base: merge-base con origin/main (078a32af).
@@ -57,6 +59,10 @@ NB: regola «n/d» — il conteggio di `reports/handoff.md` non è misurabile me
 ## §3 GIT LOG --ONELINE (sessione)
 
 ```
+6d76be75 fix(sviluppo): quarta revisione di sicurezza #435 — un NO ferma sempre, versione nuova detta, 16 cifre di SHA, ombre al livello 3
+5b7602a5 chore(revisore): memoria review #931 — APPROVATO
+81754cc9 chore(revisore): memoria review #930 — APPROVATO CON RISERVE
+34c31bb1 docs(fine-task): report e handoff della #435 — terza revisione di sicurezza chiusa (verdetti #928–#929-MV)
 32e9d69d fix(sviluppo): terza revisione di sicurezza #435 — codice casuale per il mergia, NO su tutte le richieste e ricontrollato
 6920fe03 chore(revisore): memoria review #929 — APPROVATO
 4d892773 chore(revisore): memoria review #928 — APPROVATO CON RISERVE
@@ -105,6 +111,7 @@ NB: il commit di fine-task che contiene questo file non compare in questo log, p
 - ecdf080c (merge di main 078a32af): #922-MV. 5a33dfbb (test del kernel): #923-MV.
 - d21569ec: #924-MV (BOCCIATO), poi #925, #926 e #927-MV sullo stesso diff staged corretto.
 - 32e9d69d: #928-MV e #929-MV (secondo giro sullo stesso diff staged, dopo la correzione di R-928MV-1).
+- 6d76be75: #930-MV e #931-MV (secondo giro sullo stesso diff staged, dopo la correzione di R-930MV-1/2).
 
 ## VERDETTO: APPROVATO CON RISERVE
 
@@ -589,11 +596,78 @@ Cosa NON ho verificato:
 
 Riga contatore #929-MV aggiunta a `/home/user/Gas/.claude/agents/memoria_revisore.md` e committata con lo script (commit 6920fe03). Non ho toccato l'indice staged.
 
+## VERDETTO: APPROVATO CON RISERVE
+
+Review #930-MV. Ho esaminato il diff staged su claude/mani-voce-firma (PR #435) con le correzioni G1–G4 della 4ª revisione di sicurezza (commento 7399639339: l'id 7399638339 restituisce 404). Prima della review ho letto CLAUDE.md, stato_progetto.md e la mia memoria. L'indice staged non l'ho toccato: le sonde le ho fatte con un file temporaneo, poi cancellato. Le suite cassetta, gate, esecutore ed esiti danno 1273 passed.
+
+**Elementi del diff esaminati**
+- `modules/sviluppo/cassetta.py:1208`: `bersagli_no` prende come bersagli le domande dello stato per la PR e i comandi del registro per la PR degli ultimi 8 giorni (FIRMA_GIORNI + 1), senza controllare lo stato della issue. Ho rifatto le 4 prove G1 sul codice, insieme alla logica dell'esecutore, per cui un NO dopo l'ultimo ESITO blocca:
+  - (1) issue chiusa e poi riaperta: il MERGIA sta nel registro, quindi il NO si scrive anche sulla issue chiusa.
+  - (2) ESITO «tappo»: il NO si scrive dal registro. Se il tappo viene tolto, il NO resta dopo l'ESITO originale e blocca. Se invece si aggiunge un ESITO nuovo dopo il NO, il MERGIA non risponde più all'ultimo ESITO (V-5).
+  - (3) tappo con una richiesta vecchia: vengono prese sia la #1 (dalla domanda) sia la #2 (dal registro).
+  - (4) annullo: vedi la voce successiva.
+  - Esito: ok.
+- `modules/sviluppo/cassetta.py:201`: `_no_per_annullo` scrive i NO sulla richiesta per ogni PR con un MERGIA registrato. `annulla` lo chiama anche quando la issue è già chiusa, e `annulla_a_voce` chiede conferma anche in quel caso. Rischio esaminato: un annullo seguito da una riapertura. Esito: ok. I NO non scritti vengono segnalati con «ATTENZIONE».
+- `modules/sviluppo/cassetta.py:491`: allarme quando le prime 7 cifre sono uguali ma lo SHA intero no; in quel caso niente domanda. Le versioni vengono salvate nello stato prima dell'invio e ripristinate da `prima` se l'invio fallisce. Esito: ok.
+- `modules/sviluppo/cassetta.py:1321` e `modules/sviluppo/cassetta.py:1338`:
+  - A voce il MERGIA viene rifiutato quando nello stesso periodo c'è stato un altro SHA, anche se quella domanda aveva già avuto risposta. Nel dubbio rifiuta (fail-closed).
+  - Il codice di un avviso vecchio riceve il diniego «la PR è cambiata dopo».
+  - `_nuovo_codice` non riusa mai i codici di prima.
+  - Esito: ok.
+- `modules/sviluppo/esiti.py:219`: `SHA_CIFRE = 16`, cioè 64 bit da falsificare: non si fa in tempi pratici. Esito: ok.
+- `modules/gate/gate.py:537`: `_ombreggia_o_firma` mette al livello 3 (mai scritto, nemmeno con la firma) tutto `modules/sviluppo/` (maiuscole comprese) e i nomi in radice della libreria standard, di cryptography, sitecustomize e usercustomize, anche in versione .pyc, .so, .pyd e .pth. Ho controllato che nessuna cartella di oggi in radice venga bloccata (brains, clients, knowledge, modules, reports, scripts, tests, tools) e che «code.md» resti al livello 1. Esito: ok.
+- `modules/sviluppo/cassetta.py:658`: riserva R-930MV-1, descritta sotto.
+
+**Riserve**
+- **R-930MV-1 (BASSA, da chiudere prima di mettere la chiave pubblica):** il tetto di G3, «un tentativo all'ora», è legato all'id ORIGINALE del NO (`tentati[str(x["id"])]`) e non al commento che si sta controllando adesso.
+  - Sonda `test_probe_930`: NO cancellato, Gas lo riscrive (nuovo id 99), l'attaccante cancella anche il NO riscritto. Ai minuti 5, 10, 30 e 55 non c'è nessuna riscrittura; arriva solo al minuto 61.
+  - La finestra di F3 passa da un giro (5 minuti) a circa un'ora, contro la regola di M1 «un NO ferma sempre e comunque». Anche un errore temporaneo del POST ora fa aspettare un'ora.
+  - Il ciclo era già risolto salvando lo stato prima del POST. Correzione: legare il tetto all'id `attuale`, oppure limitare solo l'avviso e non la riscrittura.
+  - La frase del LIMITE in `reports/mani_voce_piano.md` («fra la cancellazione e il ricontrollo (un giro della cassetta)») ora non è più esatta.
+  - L'ho tenuta BASSA perché un esecutore ingannato può già cancellare il NO e mergiare nello stesso istante (limite dichiarato).
+- **R-930MV-2 (BASSA):** se la issue viene bloccata (lock), il POST del NO fallisce.
+  - Gas lo dice onestamente («NON è scritto», «ATTENZIONE»), ma il NO non scritto non va nel registro e non viene ritentato da solo.
+  - Il LIMITE non parla del blocco della issue: basta una riga.
+
+**Rischi esplicitamente esclusi**
+- Non ho verificato il comportamento reale di GitHub con issue chiuse o bloccate (permesso di commentare, codici HTTP): ho provato solo con il GitHub finto dei test, perché il repo reale delle richieste non è raggiungibile in dev.
+- Non ho rifatto la collisione SHA reale.
+- Non ho controllato il runner del kernel, che secondo l'agente è ancora in corso: va confermato prima del commit.
+
+Memoria: riga #930-MV e una lezione nuova scritte in `/home/user/Gas/.claude/agents/memoria_revisore.md`, committate in 81754cc9. Sonda in `/tmp/claude-0/-home-user-Gas/bbb95bff-21f7-5fb1-9612-e74ec6e464ca/scratchpad/p/test_probe_930.py`.
+
+## VERDETTO: APPROVATO
+
+Review #931-MV, diff STAGED su `claude/mani-voce-firma` (PR #435). Ho controllato solo le modifiche di questo giro (R-930MV-1 e R-930MV-2). Per il resto del diff resta valido il verdetto #930-MV. Letture obbligatorie fatte: CLAUDE.md §5, reports/stato_progetto.md, memoria del revisore (ho applicato la lezione del #930: il limite di frequenza va legato all'oggetto attaccato).
+
+**Punti del diff esaminati**
+- `modules/sviluppo/cassetta.py:660` — ora il tetto dei tentativi si legge da `tentati[str(attuale)]`, cioè dall'id del commento controllato adesso, e vale solo per `RIPROVA_NO_MIN` minuti. Rischio esaminato: un NO riscritto e poi cancellato di nuovo lasciava la difesa ferma per un'ora (R-930MV-1). Il nuovo id non ha tentativi registrati, quindi si riscrive al giro dopo. Esito: ok.
+- `modules/sviluppo/cassetta.py:611` — `RIPROVA_NO_MIN = 10`. Rischio esaminato: un ciclo di POST se lo stato non si salva. Il tentativo si salva prima del POST e, se il salvataggio fallisce, si esce con `return` senza scrivere niente. Al massimo c'è una riscrittura ogni 10 minuti per ogni commento fallito. La potatura di `no_tentati` a FIRMA_GIORNI+1 giorni resta. Caso limite: dopo un POST riuscito il salvataggio finale di `no_riscritti` fallisce. Allora dopo 10 minuti si scrive un NO doppio, che è innocuo perché un NO in più ferma e basta. Esito: ok.
+- `modules/sviluppo/cassetta.py:614` — docstring aggiornata (salvataggio prima del POST, nuovo tetto). La nota cosmetica del #929 («se uno manca») ora dice «manca o è cambiato». Esito: ok.
+- `tests/test_unit_cassetta.py:1977` — test rinominato: niente nuova scrittura in tre giri allo stesso orario, nuova scrittura dopo 11 minuti. Esito: ok.
+- `tests/test_unit_cassetta.py:1992` — nuovo test: il fake `HttpCommenti` dà id diversi ai commenti (campo `ids`, `tests/test_unit_cassetta.py:910`), il NO riscritto (id 99) viene cancellato e si riscrive al giro dopo senza far passare tempo. Prova esattamente R-930MV-1. Esito: ok.
+- `reports/mani_voce_piano.md:194` — nel LIMITE del §7 c'è ora la frase sulla issue bloccata (lock: Gas lo dice ma non riprova, R-930MV-2) e la finestra corretta («un giro della cassetta, 10 minuti dopo una riscrittura fallita»). Esito: ok.
+
+**Prove eseguite**
+- `tests/test_unit_cassetta.py`, `tests/test_unit_esecutore.py`, `tests/test_unit_gate.py`: 1173 passed.
+- Sonda temporanea `test_probe_931`, eseguita e poi spostata in /tmp/claude-0/-home-user-Gas/bbb95bff-21f7-5fb1-9612-e74ec6e464ca/scratchpad/test_probe_931.py (l'indice staged non è cambiato):
+  - NO cancellato tre volte di fila a 5 minuti di distanza: riscritto a ogni giro (5 commenti scritti in tutto); al giro senza cancellazione nessuna riscrittura.
+  - Riscrittura fallita: niente a 9 minuti, riscritto a 11, poi fermo.
+
+**Antipattern**: nessuno slicing della history, nessuna simulazione dell'output dei tool. Il `try/except` §9 di `_ricontrolla_no` resta intatto.
+
+**Nota (non è una riserva)**: se l'attacco si ripete, ogni riscrittura riuscita manda un avviso Telegram. È il comportamento voluto (l'attacco si vede), ma può fare rumore.
+
+**Rischio escluso**: non ho verificato come si comporta l'API GitHub vera, cioè che un commento cancellato restituisca proprio 404 e che una issue bloccata rifiuti il POST con il codice previsto. Non si può riprodurre senza rete né credenziali; resta il limite già dichiarato nello stato del progetto. Non ho rilanciato il runner del kernel: lo stai rilanciando tu.
+
+Memoria aggiornata con la riga #931-MV e committata (5b7602a5, solo /home/user/Gas/.claude/agents/memoria_revisore.md).
+
 ## §5 DELTA TEST DEL MOTORE
 
 - `tests/test_unit_esecutore.py` e `tests/test_unit_cassetta.py`: test della firma (2/12) e delle correzioni V-2…V-7 (4/12): RICHIESTA senza firma, modificata, copiata su un'altra issue, di un altro repo o chiave, di un altro login; NO che vince in 5 forme; comando per un altro ESITO; orologio del Mac indietro; ramo, fork e neutral in `controlli_pr`; conferma a voce; file di stato al livello 3; diniego a voce senza `rispondi_merge` (R-920MV-2).
 - Su ecdf080c: esecutore, cassetta, esiti, verifica_bot, telegram_voce, richieste e gate `2127 passed`.
 - Su d21569ec (N-1…N-4): cassetta, esecutore ed esiti `405 passed`; esiti, verifica_bot, telegram_voce, richieste e gate `1840 passed`; `tests/test_unit_voice_server.py` `249 passed`; runner del kernel `=== RIEPILOGO: 1225 PASS, 0 FAIL ===` (prima delle correzioni R-925/926; rilanciato dal revisore #926-MV con lo stesso esito). Revisore #922-MV: `tests/test_unit_crm.py` 226 passed.
+- Su 6d76be75 (G1…G4, R-930MV-1/2): cassetta, esecutore, esiti, gate, richieste, telegram_voce e verifica_bot `2181 passed`; runner del kernel `=== RIEPILOGO: 1225 PASS, 0 FAIL ===`. Test nuovi: NO su richiesta chiusa, dopo un ESITO tappo, su ogni richiesta con un MERGIA per la PR; annulla che scrive il NO (anche su richiesta già chiusa); allarme su 7 cifre uguali; «VERSIONE NUOVA» e 16 cifre; niente MERGIA a voce dopo una versione già risposta; niente ciclo con stato non scrivibile; riprova dopo 10 minuti; NO riscritto e ricancellato; livello 3 per ombre e `modules/sviluppo/`; nomi in radice anche .pyc e .so.
 - Su 32e9d69d (F1…F5, R-928MV-1): cassetta, esecutore ed esiti `416 passed` (rilanciati anche dal revisore #929-MV); runner del kernel `=== RIEPILOGO: 1225 PASS, 0 FAIL ===` (prima della piccola correzione R-928MV-1, solo dentro la cassetta). Test nuovi: codice casuale (avviso nuovo vuole il codice nuovo, codice vecchio rifiutato), NO su tutte le richieste, MERGIA ambiguo, niente domanda per PR già proposta o richiesta annullata, NO cancellato o modificato riscritto con avviso, NO dopo la scadenza, diniego con «annulla richiesta N», nomi in radice, `verifica` su richiesta chiusa o annullata.
 - Runner del kernel (`python tests/test_unit_kernel.py`): su 1be1c7cc/ecdf080c `=== RIEPILOGO: 1223 PASS, 2 FAIL ===` (T100a e T100d: si aspettavano «Successo:» e senza chiave la richiesta ora è «non firmata»); con 5a33dfbb `=== RIEPILOGO: 1225 PASS, 0 FAIL ===` (rilanciato anche dal revisore #923-MV).
 
@@ -601,10 +675,12 @@ Riga contatore #929-MV aggiunta a `/home/user/Gas/.claude/agents/memoria_revisor
 
 - 674239b5 (head remoto precedente): GitHub Actions partito con 24 minuti di ritardo (01:13 UTC); CI completata (check suite completed alle 01:28), verifica-bot `startup_failure` (il workflow non è partito: problema di GitHub, non della PR).
 - 9296cfdb (pushato con f6451965, 1b0ae4fa, ecd5c3b8, c65e3d0e, d21569ec): CI in corso; verifica-bot `startup_failure` (run 47246026611). Dal 4/12 alle 00:11 UTC succede a OGNI run di verifica-bot nel repo (anche ramo della #436): problema di account o di GitHub Actions, non della PR; scritto in bacheca.
-- Il commit della bacheca, 32e9d69d e questo commit di fine-task: run non ancora disponibile alla scrittura dell'handoff; verifica-bot ancora in `startup_failure` su tutto il repo (problema dell'account, segnalato a M1).
+- 34c31bb1: unit-suite e handoff-check success; verifica-bot `startup_failure`.
+- 6d76be75 e questo commit di fine-task: run non ancora disponibile alla scrittura dell'handoff; verifica-bot ancora in `startup_failure` su tutto il repo (problema dell'account, segnalato a M1).
 
 ## §7 RISERVE APERTE
 
+- Quarta revisione di sicurezza #435: G1…G4 chiuse in 6d76be75; R-930MV-1 e R-930MV-2 chiuse nello stesso commit (R-930MV-2 come riga del LIMITE: con la issue bloccata il NO non si scrive, Gas lo dice ma non riprova). LIMITE: ESITO, stato aperta/chiusa ed etichetta non sono firmati; un MERGIA già firmato torna valido se si riapre una richiesta o si toglie un ESITO tappo, finché l'operatore non dice «no N» o «annulla richiesta N». Nota: G1(4) facoltativo (Gas che ricorda l'ultimo ESITO dopo un MERGIA) non fatto. Note basse della 4ª revisione non toccate: NO riscritto dopo un ESITO arrivato nel frattempo (sicuro, confonde); `_rispondi_una` non ricontrolla PR e «quando» (innocuo).
 - Terza revisione di sicurezza #435: F1…F5 e note chiuse in 32e9d69d; R-928MV-1 chiusa nello stesso commit. Aperte, basse: si ricontrollano solo i 20 NO più recenti degli ultimi 8 giorni (dichiarato nel piano); per i nomi in radice (F5) c'è solo il test, niente livello 3 nel cancello; codice diverso solo dal precedente (collisione con uno più vecchio circa 1 su 8 milioni); un commento cancellato che GitHub restituisse con un codice diverso da 404 non verrebbe riscritto (non verificato); cosmetica #929-MV: docstring di `_ricontrolla_no` dice ancora solo «manca». Finestra fra cancellazione o modifica di un NO e il ricontrollo: dichiarata nel LIMITE.
 - Seconda revisione di sicurezza #435: N-1…N-4 chiuse. R-924MV-1 (era il blocco), R-924MV-2, R-925MV-1, R-925MV-2, R-926MV-1: chiuse in d21569ec. Aperta R-927MV-1 cosmetica: la frase a voce di un ESITO vecchio o senza firma valida dice ancora «ti ho chiesto su Telegram se mergiarla» (nessun rischio per il merge). Limite dichiarato (#924-MV): `verifica` e `scegli` li lancia la sessione stessa; contro i commenti iniettati resta la regola del prompt; il controllo che non si aggira è in `comando_merge`.
 
