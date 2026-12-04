@@ -910,6 +910,8 @@ def test_ombre_e_codice_della_firma_mai_scritti_g4(percorso):
 
 @pytest.mark.parametrize("percorso,livello", [
     ("code.md", 1), ("notes.md", 1), ("gas.py", 2), ("modules/memory/x.py", 2),
+    # verifica esterna #435 V-1: cartelle con nome da libreria ma senza codice
+    ("email/bozza.md", 1), ("html/index.html", 1), ("encodings/x.txt", 1), ("calendar.md", 1),
 ])
 def test_nomi_normali_non_cambiano_g4(percorso, livello):
     assert gate.livello_scrittura(percorso) == livello

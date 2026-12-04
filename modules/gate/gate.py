@@ -539,13 +539,14 @@ def _ombreggia_o_firma(puliti: "tuple[str, ...]") -> bool:
         if len(puliti) >= 2 and puliti[0].casefold() == "modules" and \
                 puliti[1].casefold().startswith("sviluppo"):
             return True
-        primo = puliti[0].casefold()
-        base, _, est = primo.partition(".")
+        base = puliti[0].casefold().partition(".")[0]
         nomi = set(sys.stdlib_module_names) | {"cryptography", "sitecustomize", "usercustomize"}
         if base not in nomi:
             return False
-        # una cartella (pacchetto) o un file con estensione da modulo; «code.md» no
-        return len(puliti) >= 2 or not est or est.rsplit(".", 1)[-1] in _OMBRA_ESTENSIONI
+        # verifica esterna #435 V-1: solo i file che Python carica come codice (.py, .pyc, .so…),
+        # nella radice o dentro una cartella con quel nome; «email/bozza.md», «code.md» e
+        # «html/index.html» restano scrivibili (una cartella senza codice non ombreggia niente)
+        return puliti[-1].casefold().rpartition(".")[2] in _OMBRA_ESTENSIONI
     except Exception:
         return True
 
