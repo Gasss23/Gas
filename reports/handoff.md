@@ -31,17 +31,18 @@ Fetta piccola, decisione dell'operatore: minimo di 12 caratteri per il token del
  reports/crm/decisioni.md           |   4 +
  reports/crm/guida.md               |   8 +-
  reports/diff_sessione.md           |  15 +--
- reports/handoff.md                 | 269 +++++++++++++++----------------------
+ reports/handoff.md                 | 270 +++++++++++++++----------------------
  reports/stato_progetto.md          |   5 +-
  reports/ultimo_report.md           |  25 ++--
  scripts/crm/installa.sh            |   2 +-
  tests/test_unit_crm.py             |  10 +-
- 12 files changed, 158 insertions(+), 192 deletions(-)
+ 12 files changed, 159 insertions(+), 192 deletions(-)
 ```
 
 ## §3 GIT LOG --ONELINE (sessione)
 
 ```
+952530df docs(fine-task): handoff col verdetto #921-CRM
 c623ffc5 docs(fine-task): minimo a 12 — riserve #921-CRM sulla guida e sullo stato, report
 1e08f9d5 chore(revisore): memoria review #921 — APPROVATO CON RISERVE
 ef2e9b7d feat(crm): token della dashboard e password della scheda da almeno 12 caratteri (decisione 23)
