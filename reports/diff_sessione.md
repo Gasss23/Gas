@@ -1,10 +1,9 @@
-# Diff della sessione — 2026-12-02 (icona del CRM)
+# Diff della sessione — 2026-12-04 (minimo di 12 caratteri)
 
-Ramo `claude/nifty-galileo-3k7kbm`, ripartito da main dopo il merge della PR #423.
+Ramo `claude/nifty-galileo-3k7kbm`, ripartito da main dopo il merge della PR #436.
 
-- `scripts/crm/icona_crm.png`, `modules/crm/web/apple-touch-icon.png`: le immagini dell'icona, dal simbolo `favicon.svg`.
-- `scripts/crm/installa.sh`: mette l'immagine sul collegamento «CRM Gas» della Scrivania (osascript, JXA); se non riesce avvisa e continua.
-- `modules/crm/server.py`: rotta statica `/apple-touch-icon.png`.
-- `modules/crm/web/index.html`: link `apple-touch-icon` e titolo «CRM Gas» per la schermata Home.
-- `tests/test_unit_crm.py`: finto `osascript`, test dell'installer e della rotta.
-- `reports/crm/guida.md`: paragrafo sull'icona.
+- `modules/crm/server.py`: `TOKEN_MIN` da 16 a 12.
+- `modules/crm/scheda.py`: `PASSWORD_MIN` da 16 a 12.
+- `modules/crm/__main__.py`, `scripts/crm/installa.sh`: messaggi «almeno 12 caratteri».
+- `tests/test_unit_crm.py`: confine 11 rifiutato / 12 accettato per token e scheda.
+- `reports/crm/guida.md`, `reports/crm/decisioni.md`: minimi a 12, decisione 23 col rischio accettato.
