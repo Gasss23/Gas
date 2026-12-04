@@ -12,13 +12,33 @@ Gas scrive sulla issue porta una firma sul MESSAGGIO CANONICO:
     comando=MERGIA|NO
     pr=<numero della PR>
     sha=<40 cifre esadecimali: la testa della PR scritta nell'ESITO della domanda>
+    esito=<id del commento ESITO a cui si risponde>
     quando=<AAAA-MM-GGTHH:MM:SSZ>
     nonce=<32 cifre esadecimali casuali>
 
 L'esecutore accetta il COMANDO solo se la firma è valida con la chiave pubblica del repo, il repo e
 la issue sono quelli dove l'ha letto, lo SHA è quello dell'ultimo ESITO (e quindi, con i controlli
-§10, la testa viva della PR), `quando` sta dopo l'ESITO e dentro FIRMA_GIORNI, e il nonce non è già
-stato usato in un altro COMANDO della stessa issue. Tutto il resto: ignorato e scritto nel motivo.
+§10, la testa viva della PR), l'id dell'ESITO è quello dell'ULTIMO ESITO (revisione di sicurezza
+#435 V-5: niente copie fra un ciclo e l'altro, anche con commenti cancellati), `quando` non è
+nel futuro e sta dentro FIRMA_GIORNI, e il nonce non è già stato usato in un altro COMANDO della
+stessa issue. Tutto il resto: ignorato e scritto nel motivo. Il formato v2 non è mai andato in uso
+(la chiave pubblica del repo è vuota), quindi il campo `esito` entra senza cambiare versione.
+
+Revisione di sicurezza #435 V-2: anche la RICHIESTA è firmata. Subito dopo aver creato la issue,
+Gas scrive un commento RICHIESTA con la firma su
+
+    gas-richiesta v1
+    repo=<owner/nome, minuscolo>
+    issue=<numero>
+    titolo=<sha256 esadecimale del titolo della issue>
+    corpo=<sha256 esadecimale del corpo della issue>
+
+e l'esecutore prende solo issue con una RICHIESTA firmata valida per il titolo e il corpo di ADESSO
+(una issue modificata dopo la firma non vale più).
+
+LIMITE (revisione di sicurezza #435 V-1): la firma ferma gli errori di un esecutore che segue il
+prompt; un esecutore ingannato può mergiare da solo qualunque PR con i check verdi chiamando l'API
+di GitHub. La barriera vera è il ruleset di main (vedi reports/mani_voce_piano.md §7).
 Fail-closed e fail-safe §9: nessuna eccezione esce dalle funzioni di verifica.
 """
 from __future__ import annotations
@@ -34,6 +54,7 @@ from typing import Any, Dict, Optional, Tuple
 
 FIRMA_GIORNI = 7  # come la scadenza delle domande (cassetta.DOMANDA_GIORNI)
 ANTICIPO_MAX = timedelta(minutes=5)  # orologi diversi: un «quando» poco nel futuro si accetta
+ESITO_ID_MAX = 10 ** 15  # gli id dei commenti di GitHub sono interi positivi
 CHIAVE_PRIVATA_DEFAULT = "~/.config/gas/comandi_ed25519"
 CHIAVE_PUBBLICA = Path(__file__).resolve().parent / "chiave_comandi.pub"
 _SHA = re.compile(r"[0-9a-f]{40}")
@@ -41,17 +62,24 @@ _NONCE = re.compile(r"[0-9a-f]{32}")
 _ISO = re.compile(r"[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}Z")
 _REPO = re.compile(r"[a-z0-9_.-]{1,100}/[a-z0-9_.-]{1,100}")
 _B64_FIRMA = re.compile(r"[A-Za-z0-9+/]{86}==")  # 64 byte in base64
+_HASH = re.compile(r"[0-9a-f]{64}")
 
 
-def messaggio(repo: str, issue: int, comando: str, pr: int, sha: str, quando: str,
-              nonce: str) -> bytes:
+def _numero(n: Any, massimo: int = 9_999_999) -> bool:
+    return not isinstance(n, bool) and isinstance(n, int) and 0 < n <= massimo
+
+
+def messaggio(repo: str, issue: int, comando: str, pr: int, sha: str, esito: int,
+              quando: str, nonce: str) -> bytes:
     """Il messaggio canonico. ValueError se un campo non è nel formato fisso."""
     repo = (repo or "").lower()
     if not _REPO.fullmatch(repo):
         raise ValueError("repo non valido")
     for n in (issue, pr):
-        if isinstance(n, bool) or not isinstance(n, int) or not 0 < n <= 9_999_999:
+        if not _numero(n):
             raise ValueError("numero non valido")
+    if not _numero(esito, ESITO_ID_MAX):
+        raise ValueError("id dell'ESITO non valido")
     if comando not in ("MERGIA", "NO"):
         raise ValueError("comando non valido")
     if not (isinstance(sha, str) and _SHA.fullmatch(sha)):
@@ -61,7 +89,29 @@ def messaggio(repo: str, issue: int, comando: str, pr: int, sha: str, quando: st
     if not (isinstance(nonce, str) and _NONCE.fullmatch(nonce)):
         raise ValueError("nonce non valido")
     return (f"gas-comando v2\nrepo={repo}\nissue={issue}\ncomando={comando}\npr={pr}\n"
-            f"sha={sha}\nquando={quando}\nnonce={nonce}").encode("ascii")
+            f"sha={sha}\nesito={esito}\nquando={quando}\nnonce={nonce}").encode("ascii")
+
+
+def impronta(testo: Any) -> str:
+    """sha256 esadecimale del testo (UTF-8); ValueError se non è una stringa."""
+    if not isinstance(testo, str):
+        raise ValueError("testo non valido")
+    import hashlib
+    return hashlib.sha256(testo.encode("utf-8")).hexdigest()
+
+
+def messaggio_richiesta(repo: str, issue: int, titolo: str, corpo: str) -> bytes:
+    """Il messaggio canonico della RICHIESTA (V-2): `titolo` e `corpo` sono le impronte sha256."""
+    repo = (repo or "").lower()
+    if not _REPO.fullmatch(repo):
+        raise ValueError("repo non valido")
+    if not _numero(issue):
+        raise ValueError("numero non valido")
+    for h in (titolo, corpo):
+        if not (isinstance(h, str) and _HASH.fullmatch(h)):
+            raise ValueError("impronta non valida")
+    return (f"gas-richiesta v1\nrepo={repo}\nissue={issue}\ntitolo={titolo}\n"
+            f"corpo={corpo}").encode("ascii")
 
 
 # ---------------------------------------------------------------- chiavi
@@ -160,28 +210,61 @@ def problema_chiavi(percorso: Optional[Path] = None) -> Optional[str]:
 
 # ---------------------------------------------------------------- firma e verifica
 
-def firma(repo: str, issue: int, comando: str, pr: int, sha: str,
+def firma(repo: str, issue: int, comando: str, pr: int, sha: str, esito: int,
           adesso: Optional[datetime] = None, percorso: Optional[Path] = None) -> Dict[str, str]:
     """I campi firmati da scrivere nel COMANDO. Solleva se la chiave manca o un campo non va:
     chi chiama (rispondi_merge) lo trasforma in un «Operazione negata»."""
     quando = (adesso or datetime.now(timezone.utc)).astimezone(timezone.utc).strftime(
         "%Y-%m-%dT%H:%M:%SZ")
     nonce = secrets.token_hex(16)
-    msg = messaggio(repo, issue, comando, pr, sha, quando, nonce)
+    msg = messaggio(repo, issue, comando, pr, sha, esito, quando, nonce)
     f = base64.b64encode(_privata(percorso).sign(msg)).decode("ascii")
-    return {"sha": sha, "quando": quando, "nonce": nonce, "firma": f}
+    return {"sha": sha, "esito": str(esito), "quando": quando, "nonce": nonce, "firma": f}
+
+
+def firma_richiesta(repo: str, issue: int, titolo: str, corpo: str,
+                    percorso: Optional[Path] = None) -> Dict[str, str]:
+    """I campi firmati del commento RICHIESTA (V-2) per il titolo e il corpo della issue COSÌ
+    come GitHub li ha salvati. Solleva se la chiave manca o un campo non va."""
+    ht, hc = impronta(titolo), impronta(corpo)
+    msg = messaggio_richiesta(repo, issue, ht, hc)
+    f = base64.b64encode(_privata(percorso).sign(msg)).decode("ascii")
+    return {"titolo": ht, "corpo": hc, "firma": f}
+
+
+def verifica_richiesta(campi: Dict[str, Any], repo: str, issue: int, titolo: Any, corpo: Any,
+                       chiave: Any) -> Tuple[bool, str]:
+    """(True, "") solo se la firma della RICHIESTA è valida per QUESTO repo e issue e per il
+    titolo e il corpo ATTUALI della issue. Mai eccezioni."""
+    try:
+        if chiave is None:
+            return False, "chiave pubblica dei comandi assente o rotta"
+        f = campi.get("firma")
+        if not (isinstance(f, str) and _B64_FIRMA.fullmatch(f)):
+            return False, "firma della richiesta assente o fuori formato"
+        if campi.get("titolo") != impronta(titolo) or campi.get("corpo") != impronta(corpo):
+            return False, "titolo o corpo della richiesta cambiati dopo la firma"
+        msg = messaggio_richiesta(repo, issue, campi["titolo"], campi["corpo"])
+        chiave.verify(base64.b64decode(f, validate=True), msg)
+        return True, ""
+    except Exception as e:  # firma non valida (InvalidSignature) o dati strani
+        return False, f"firma della richiesta non valida ({type(e).__name__})"
 
 
 def verifica(campi: Dict[str, Any], repo: str, issue: int, comando: str, pr: int,
-             sha_atteso: str, dopo: datetime, adesso: datetime, chiave: Any,
+             sha_atteso: str, esito_atteso: int, adesso: datetime, chiave: Any,
              nonce_visti: set) -> Tuple[bool, str]:
-    """(True, "") solo se la firma è valida per QUESTO repo, issue, comando, PR e SHA, `quando`
-    sta fra `dopo` (l'ESITO, -ANTICIPO_MAX) e adesso (+ANTICIPO_MAX) e dentro FIRMA_GIORNI, e il nonce è nuovo.
+    """(True, "") solo se la firma è valida per QUESTO repo, issue, comando, PR, SHA e id
+    dell'ULTIMO ESITO, `quando` non è oltre adesso (+ANTICIPO_MAX) ed è dentro FIRMA_GIORNI, e il
+    nonce è nuovo. Revisione di sicurezza #435 V-5: niente limite all'indietro sull'ora: l'id
+    dell'ESITO si conosce solo dopo l'ESITO, quindi un comando che lo porta è per forza nato
+    dopo, e un orologio del Mac indietro non fa più ignorare comandi buoni.
     Aggiunge il nonce a `nonce_visti` anche quando la firma non va (un riuso conta comunque)."""
     try:
         if chiave is None:
             return False, "chiave pubblica dei comandi assente o rotta"
-        sha, quando, nonce, f = (campi.get(k) for k in ("sha", "quando", "nonce", "firma"))
+        sha, esito, quando, nonce, f = (campi.get(k) for k in
+                                        ("sha", "esito", "quando", "nonce", "firma"))
         if not (isinstance(f, str) and _B64_FIRMA.fullmatch(f)):
             return False, "firma assente o fuori formato"
         if sha != sha_atteso:
@@ -192,12 +275,12 @@ def verifica(campi: Dict[str, Any], repo: str, issue: int, comando: str, pr: int
         nonce_visti.add(nonce)
         if riuso:
             return False, "nonce già usato"
-        msg = messaggio(repo, issue, comando, pr, sha, quando, nonce)
+        if not _numero(esito_atteso, ESITO_ID_MAX) or esito != str(esito_atteso):
+            return False, "il comando non risponde all'ultimo ESITO"
+        msg = messaggio(repo, issue, comando, pr, sha, esito_atteso, quando, nonce)
         t = datetime.strptime(quando, "%Y-%m-%dT%H:%M:%SZ").replace(tzinfo=timezone.utc)
-        # bot #435 V-1: la stessa tolleranza fra orologi anche verso il passato (Mac indietro);
-        # una copia di un comando vecchio la ferma comunque il nonce (R-911MV-1)
-        if t < dopo - ANTICIPO_MAX or t > adesso + ANTICIPO_MAX or adesso - t > timedelta(days=FIRMA_GIORNI):
-            return False, "firma fuori tempo (prima dell'ESITO, nel futuro o scaduta)"
+        if t > adesso + ANTICIPO_MAX or adesso - t > timedelta(days=FIRMA_GIORNI):
+            return False, "firma fuori tempo (nel futuro o scaduta)"
         chiave.verify(base64.b64decode(f, validate=True), msg)
         return True, ""
     except Exception as e:  # firma non valida (InvalidSignature) o dati strani

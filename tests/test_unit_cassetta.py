@@ -290,10 +290,21 @@ def test_intervallo(monkeypatch, v, s):
 # ---------------------------------------------------------------- creazione con avviso
 
 class HttpCrea:
+    """GitHub finto per crea_richiesta: la issue torna col titolo e il corpo salvati, e i
+    commenti (la RICHIESTA firmata, revisione di sicurezza #435 V-2) si registrano."""
+
+    def __init__(self, codice_commento=201):
+        self.commenti, self.issue, self.codice_commento = [], None, codice_commento
+
     def __call__(self, metodo, url, token, corpo):
         if metodo == "GET":
             return 200, {"private": True}
-        return 201, {"number": 7, "labels": [{"name": "da-gas"}]}
+        if url.endswith("/comments"):
+            self.commenti.append(corpo["body"])
+            return self.codice_commento, {}
+        self.issue = {"number": 7, "labels": [{"name": "da-gas"}], "title": corpo["title"],
+                      "body": corpo["body"]}
+        return 201, self.issue
 
 
 def test_crea_richiesta_avvisa_subito(env):
@@ -958,8 +969,9 @@ def test_bot_mergia_da_testo_e_da_vocale(env, monkeypatch):
     import modules.telegram.bot as bot
     testi = []
     monkeypatch.setattr(bot, "_send_text", lambda base, chat, t, *a, **k: testi.append(t))
-    monkeypatch.setattr(c, "rispondi_merge", lambda t, root, http=None:
+    monkeypatch.setattr(c, "rispondi_merge", lambda t, root, http=None, **k:
                         "risposto" if t.strip().startswith("mergia") else None)
+    monkeypatch.setattr(c, "richiesta_della_pr", lambda root, pr, adesso=None: (7, "q"))
 
     class K:
         root = env
@@ -968,8 +980,13 @@ def test_bot_mergia_da_testo_e_da_vocale(env, monkeypatch):
             raise AssertionError("il modello non deve partire")
     bot._handle_update("https://x", {"update_id": 1, "message": {"chat": {"id": 5}, "from": {"id": 5},
                                                                   "text": "mergia 412"}}, {5}, K())
-    bot._gestisci_parlato("https://x", 5, "mergia 412", K(), comandi_ok=True)
-    assert testi[0] == "risposto" and "risposto" in testi[1]
+    bot._gestisci_parlato("https://x", 5, "mergia 412", K(), comandi_ok=True, mittente=5)
+    # revisione di sicurezza #435 V-7: a voce chiede conferma, il «sì» scritto la dà
+    assert testi[0] == "risposto" and "Dimmi «sì»" in testi[1] and "risposto" not in testi[1]
+    bot._handle_update("https://x", {"update_id": 3, "message": {"chat": {"id": 5}, "from": {"id": 5},
+                                                                  "text": "sì"}}, {5}, K())
+    assert testi[2] == "risposto"
+    testi.clear()
     bot._handle_update("https://x", {"update_id": 2, "edited_message": {"chat": {"id": 5},
                                                                          "text": "mergia 412"}},
                        {5}, K())
@@ -1413,10 +1430,13 @@ def test_comando_scritto_firmato_e_verificabile(env):
     pub = firma._privata().public_key().public_bytes(serialization.Encoding.Raw,
                                                      serialization.PublicFormat.Raw)
     (env / "pub").write_text(base64.b64encode(pub).decode() + "\n", encoding="ascii")
-    ok, perche = firma.verifica(campi, REPO, 7, "MERGIA", 412, SHA_ESITO,
-                                datetime(2000, 1, 1, tzinfo=timezone.utc),
+    assert campi["esito"] == "1"                     # V-5: risponde all'ESITO letto (commento 1)
+    ok, perche = firma.verifica(campi, REPO, 7, "MERGIA", 412, SHA_ESITO, 1,
                                 datetime.now(timezone.utc), firma.chiave_pubblica(env / "pub"), set())
     assert ok, perche
+    ok, perche = firma.verifica(campi, REPO, 7, "MERGIA", 412, SHA_ESITO, 2,
+                                datetime.now(timezone.utc), firma.chiave_pubblica(env / "pub"), set())
+    assert not ok and "ultimo ESITO" in perche
 
 
 def test_senza_chiave_privata_niente_comando(env, monkeypatch):
@@ -1488,3 +1508,83 @@ def test_chiave_privata_fuori_dalla_portata_del_modello(tmp_path):
     chiave = os.path.expanduser(firma.CHIAVE_PRIVATA_DEFAULT)
     for p in (chiave, "../" * 12 + chiave.lstrip("/"), os.path.relpath(chiave, k.root)):
         assert k._safe_path(k.root, p) is None, p
+
+
+# ---- revisione di sicurezza #435 (4/12) ----
+
+def test_crea_richiesta_scrive_la_richiesta_firmata_sicurezza435_v2(env):
+    from modules.sviluppo import firma
+    h = HttpCrea()
+    out = r.crea_richiesta("Report lead", "Aggiungi i lead.", env, http=h)
+    assert out.startswith("Successo: richiesta di sviluppo #7") and len(h.commenti) == 1
+    numero, campi = e.leggi_richiesta_firmata(h.commenti[0])
+    assert numero == 7
+    ok, perche = firma.verifica_richiesta(campi, REPO, 7, h.issue["title"], h.issue["body"],
+                                          firma.chiave_pubblica())
+    assert ok, perche
+    ok, _ = firma.verifica_richiesta(campi, REPO, 7, h.issue["title"], h.issue["body"] + "!",
+                                     firma.chiave_pubblica())
+    assert not ok                                     # corpo cambiato dopo la firma
+
+
+@pytest.mark.parametrize("guasto", ["senza_chiave", "commento_rifiutato"])
+def test_crea_richiesta_non_firmata_lo_dice_sicurezza435_v2(env, monkeypatch, guasto):
+    h = HttpCrea(codice_commento=403 if guasto == "commento_rifiutato" else 201)
+    if guasto == "senza_chiave":
+        monkeypatch.setenv("GAS_FIRMA_CHIAVE", str(env / "non-esiste"))
+    out = r.crea_richiesta("Report lead", "Aggiungi i lead.", env, http=h)
+    assert out.startswith("Successo parziale") and "NON firmata" in out
+    assert "#7" in out                                # la richiesta resta, ma non parte da sola
+
+
+def test_mergia_a_voce_chiede_conferma_sicurezza435_v7(env):
+    h = _con_domanda(env)
+    out = c.merge_a_voce("Mergia la 412.", env, "tg:5", ora=100.0, mittente=5)
+    assert "Dimmi «sì»" in out and "PR #412" in out and "richiesta #7" in out and h.scritti == []
+    assert c.conferma_annullo("no", env, "tg:5", http=h, ora=110.0, mittente=5) is None
+    assert h.scritti == []                            # altra risposta: niente fatto
+    c.merge_a_voce("mergia 412", env, "tg:5", ora=200.0, mittente=5)
+    assert c.conferma_annullo("sì", env, "tg:5", http=h, ora=300.0, mittente=5) is None  # tardi
+    c.merge_a_voce("mergia 412", env, "tg:5", ora=400.0, mittente=5)
+    assert c.conferma_annullo("sì", env, "tg:5", http=h, ora=410.0, mittente=6) is None  # altro
+    c.merge_a_voce("mergia 412", env, "tg:5", ora=500.0, mittente=5)
+    out = c.conferma_annullo("sì", env, "tg:5", http=h, ora=510.0, mittente=5)
+    assert "mergiare la PR #412" in out and len(h.scritti) == 1
+
+
+def test_mergia_a_voce_senza_domanda_non_chiede_niente_sicurezza435_v7(env):
+    out = c.merge_a_voce("mergia 999", env, "tg:5", ora=1.0, mittente=5)
+    assert "Non ti ho chiesto" in out and not c.CONFERME.in_attesa("tg:5")
+    assert c.merge_a_voce("ciao", env, "tg:5") is None
+
+
+def test_mergia_scritto_resta_senza_conferma_sicurezza435_v7(env):
+    h = _con_domanda(env)
+    assert "mergiare la PR #412" in c.rispondi_merge("mergia 412", env, http=h)
+    assert len(h.scritti) == 1
+
+
+def test_domanda_senza_id_dell_esito_niente_comando_sicurezza435_v5(env):
+    h = _con_domanda(env)
+    stato = c._leggi_stato(env)
+    stato["domande"]["7"].pop("esito_id")
+    c._scrivi_stato(env, stato)
+    out = c.rispondi_merge("mergia 412", env, http=h)
+    assert "serve un esito nuovo" in out and h.scritti == []
+
+
+def test_file_di_stato_della_cassetta_fuori_dalla_portata_del_modello_sicurezza435_v3(tmp_path):
+    import gas
+    from modules.gate import gate
+    k = gas.GasKernel.__new__(gas.GasKernel)
+    k.root = (tmp_path / "gas").resolve()
+    k.root.mkdir()
+    for nome in (c.STATO_FILENAME, c.COMANDI_FILENAME, c.LETTI_FILENAME):
+        assert gate.livello_scrittura(nome) == 3, nome
+        assert k._safe_path(k.root, nome) is None, nome
+
+
+def test_mergia_a_voce_senza_domanda_non_chiama_rispondi_merge_r920mv_2(env, monkeypatch):
+    monkeypatch.setattr(c, "rispondi_merge", lambda *a, **k: (_ for _ in ()).throw(
+        AssertionError("senza «sì» non si firma niente")))
+    assert "Non ti ho chiesto" in c.merge_a_voce("mergia 999", env, "tg:5", ora=1.0, mittente=5)

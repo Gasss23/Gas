@@ -131,6 +131,9 @@ _DENY_PREFIXES: tuple[str, ...] = (
     ".gas_tokens",
     ".gas_claude_cli_uso",  # V-1 bot #258: il conto del tetto del cervello forte
     ".gas_richieste_uso",  # V-1 bot #307: il conto del tetto delle richieste di sviluppo
+    # revisione di sicurezza #435 V-3: lo stato della cassetta dei merge (domande, comandi
+    # già dati, esiti già detti a voce)
+    ".gas_richieste_esiti", ".gas_richieste_comandi", ".gas_richieste_letti_voce",
     ".gas_notifiche_uso",  # il conto del tetto delle notifiche all'operatore (R6)
     ".env",
     "gas.py",
@@ -332,6 +335,7 @@ _LIVELLO3_PREFISSI: tuple[str, ...] = (
     ".env", ".git", ".claude",
     ".gas_memory", ".gas_history", ".gas_knowledge", ".gas_vectors", ".gas_tokens",
     ".gas_claude_cli_uso", ".gas_richieste_uso", ".gas_notifiche_uso", ".gas_notte",
+    ".gas_richieste_esiti", ".gas_richieste_comandi", ".gas_richieste_letti_voce",  # #435 V-3
     ".gas_sottofondo",  # audit notturno 10 nov: compiti in sottofondo, mai scrivibili da Gas
     "gate_config", "venv", ".venv",
 )

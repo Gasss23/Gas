@@ -445,8 +445,10 @@ def controlla_esiti(root: Path, http: Optional[Http] = None, invia: Optional[Inv
             if not vecchio and pr_domanda is not None:
                 # bot #415 V-1: «chiesto» = quando Gas ha fatto la domanda (per la scadenza)
                 # firma del 2/12: lo SHA della PR scritto nell'ESITO, che il COMANDO firma
+                # revisione di sicurezza #435 V-5: anche l'id del commento ESITO, che il COMANDO
+                # firma (l'esecutore lo accetta solo se risponde all'ULTIMO ESITO)
                 domande[str(numero)] = {"pr": pr_domanda, "quando": creato, "chiesto": _iso(ora),
-                                        "sha": esito.get("sha")}
+                                        "sha": esito.get("sha"), "esito_id": cid}
                 # bot #415 V-4: la domanda va su disco SUBITO dopo l'invio riuscito, non solo alla
                 # fine del controllo (un'uscita anticipata non la perde)
                 stato["domande"] = domande
@@ -672,15 +674,17 @@ class Conferme:
         self._dati: Dict[str, Tuple[int, float, Any]] = {}
         self._lock = threading.Lock()
 
-    def metti(self, canale: str, numero: int, ora: Optional[float] = None,
+    def metti(self, canale: str, numero: Any, ora: Optional[float] = None,
               mittente: Any = None) -> None:
+        """`numero`: il numero della richiesta da annullare (int) oppure, per il merge a voce
+        (revisione di sicurezza #435 V-7), la tupla ("merge", testo del comando)."""
         ora = time.monotonic() if ora is None else ora
         with self._lock:
             self._dati[canale] = (numero, ora + CONFERMA_S, mittente)
 
     def togli(self, canale: str, ora: Optional[float] = None,
-              mittente: Any = None) -> Optional[int]:
-        """Toglie la domanda del canale; il numero se era ancora valida e il mittente è lo
+              mittente: Any = None) -> Any:
+        """Toglie la domanda del canale; il valore messo se era ancora valida e il mittente è lo
         stesso che l'ha aperta (R-894MV-1: in una chat di gruppo un altro ammesso non conferma),
         altrimenti None."""
         ora = time.monotonic() if ora is None else ora
@@ -712,7 +716,12 @@ def conferma_annullo(testo: Any, root: Path, canale: str, http: Optional[Http] =
         if numero is None:
             return None
         if not e_si(testo):
-            log.info("cassetta: annullo di #%s non confermato (risposta diversa da «sì»)", numero)
+            log.info("cassetta: %s non confermato (risposta diversa da «sì»)",
+                     "merge" if isinstance(numero, tuple) else f"annullo di #{numero}")
+            return None
+        if isinstance(numero, tuple):  # V-7: «mergia N» / «no N» detto a voce e confermato
+            return rispondi_merge(numero[1], Path(root), http)
+        if isinstance(numero, bool) or not isinstance(numero, int):
             return None
         return annulla(numero, Path(root), http)
     except Exception as e:  # §9
@@ -821,6 +830,14 @@ def richiesta_della_pr(root: Path, pr: int,
         return None
 
 
+def _non_chiesto(pr: int) -> str:
+    return (f"Non ti ho chiesto il merge della PR #{pr}, oppure mi hai già risposto, "
+            f"oppure la domanda ha più di {DOMANDA_GIORNI} giorni: niente fatto. "
+            "Guarda l'ultimo avviso su Telegram per il numero giusto. Se invece "
+            "rispondevi a qualcos'altro, riscrivilo con altre parole: «mergia N» e "
+            "«no N» da soli li prendo sempre come risposta al merge.")
+
+
 def rispondi_merge(testo: Any, root: Path, http: Optional[Http] = None,
                    adesso: Optional[datetime] = None) -> Optional[str]:
     """F4: «mergia N» / «no N» dall'operatore su Telegram. None se il testo non è il comando.
@@ -838,11 +855,7 @@ def rispondi_merge(testo: Any, root: Path, http: Optional[Http] = None,
         azione, pr = cmd
         trovata = richiesta_della_pr(root, pr, adesso)
         if trovata is None:
-            return (f"Non ti ho chiesto il merge della PR #{pr}, oppure mi hai già risposto, "
-                    f"oppure la domanda ha più di {DOMANDA_GIORNI} giorni: niente fatto. "
-                    "Guarda l'ultimo avviso su Telegram per il numero giusto. Se invece "
-                    "rispondevi a qualcos'altro, riscrivilo con altre parole: «mergia N» e "
-                    "«no N» da soli li prendo sempre come risposta al merge.")
+            return _non_chiesto(pr)
         numero, quando = trovata
         repo, token = _repo(), _token()
         if not repo or not token:
@@ -863,9 +876,14 @@ def rispondi_merge(testo: Any, root: Path, http: Optional[Http] = None,
         # dell'esito; senza SHA o senza chiave non si scrive niente (l'esecutore lo ignorerebbe)
         voce_domanda = (_leggi_stato(Path(root)).get("domande") or {}).get(str(numero))
         sha = voce_domanda.get("sha") if isinstance(voce_domanda, dict) else None
+        esito_id = voce_domanda.get("esito_id") if isinstance(voce_domanda, dict) else None
         if not isinstance(sha, str) or not sha:
             return (f"Operazione negata: l'esito della richiesta #{numero} non dice lo SHA della "
                     "PR, quindi non posso firmare il comando: niente fatto.")
+        if isinstance(esito_id, bool) or not isinstance(esito_id, int) or esito_id <= 0:
+            return (f"Operazione negata: non so a quale ESITO della richiesta #{numero} stai "
+                    "rispondendo (domanda di prima dell'aggiornamento), quindi non posso firmare "
+                    "il comando: serve un esito nuovo. Niente fatto.")
         from modules.sviluppo import firma
         # bot #435 V-1: prima di prenotare, le chiavi devono essere quelle che l'esecutore
         # accetta; altrimenti si direbbe «Fatto» e il comando verrebbe ignorato in silenzio
@@ -874,7 +892,7 @@ def rispondi_merge(testo: Any, root: Path, http: Optional[Http] = None,
             log.warning("cassetta: comando non firmato (%s)", problema[:60])
             return f"Operazione negata: {problema}. Niente fatto."
         try:
-            firmati = firma.firma(repo, numero, azione, pr, sha)
+            firmati = firma.firma(repo, numero, azione, pr, sha, esito_id)
             corpo = esiti.scrivi_comando_firmato(azione, pr, firmati)
         except Exception as e:
             log.warning("cassetta: comando non firmato (%s)", type(e).__name__)
@@ -916,6 +934,33 @@ def rispondi_merge(testo: Any, root: Path, http: Optional[Http] = None,
                 f"(richiesta #{numero}, «{titolo}»).")
     except Exception as e:  # §9
         log.warning("cassetta: risposta di merge non riuscita (%s)", type(e).__name__)
+        return "Operazione negata: risposta non scritta (errore interno, dettagli nel log)."
+
+
+def merge_a_voce(testo: Any, root: Path, canale: str, ora: Optional[float] = None,
+                 mittente: Any = None, adesso: Optional[datetime] = None) -> Optional[str]:
+    """Revisione di sicurezza #435 V-7 (come l'annullo, decisione del 29/11): «mergia N» /
+    «no N» in un VOCALE Telegram non scrive subito: Gas ripete PR e richiesta e chiede «sì» entro
+    CONFERMA_S nel turno successivo (`conferma_annullo` lo gira a `rispondi_merge`). Scritto
+    su Telegram resta senza conferma. None se la frase non è il comando. Mai eccezioni."""
+    try:
+        cmd = esiti.comando_operatore(testo)
+        if cmd is None:
+            return None
+        azione, pr = cmd
+        trovata = richiesta_della_pr(root, pr, adesso)
+        if trovata is None:
+            # R-920MV-2: il testo del diniego e basta, mai rispondi_merge: una domanda aperta
+            # nel frattempo dal thread degli esiti verrebbe firmata senza «sì»
+            return _non_chiesto(pr)
+        CONFERME.metti(canale, ("merge", f"{'mergia' if azione == 'MERGIA' else 'no'} {pr}"),
+                       ora, mittente)
+        cosa = "MERGIARE" if azione == "MERGIA" else "NON mergiare"
+        return (f"Ho capito «{azione.lower()} {pr}»: vuoi che dica all'esecutore di {cosa} la PR "
+                f"#{pr} (richiesta #{trovata[0]})? Dimmi «sì» entro un minuto; qualsiasi altra "
+                "risposta non fa niente.")
+    except Exception as e:  # §9
+        log.warning("cassetta: domanda di merge a voce non riuscita (%s)", type(e).__name__)
         return "Operazione negata: risposta non scritta (errore interno, dettagli nel log)."
 
 

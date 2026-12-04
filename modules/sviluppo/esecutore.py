@@ -15,19 +15,30 @@ revisore, CI, bot, verifica esterna) lo fa la sessione; queste funzioni decidono
    `TETTO_GIORNO` = 2 richieste prese al giorno (segno PRESA a formato fisso sulla issue).
 2. QUALE richiesta: issue aperta, etichetta `da-gas`, senza `annullata`, non una PR, aperta da
    almeno `ATTESA_MIN` = 30 minuti (il tempo per annullarla), creata dal login di Gas
-   (`GAS_LOGIN`), senza PRESA né ESITO. La più vecchia per prima.
+   (`GAS_LOGIN`), con un commento RICHIESTA firmato dal Mac valido per il titolo e il corpo di
+   adesso (revisione di sicurezza #435 V-2), senza PRESA né ESITO. La più vecchia per prima.
 3. SE mergiare: solo dopo un ESITO dell'esecutore che propone il merge (`esiti.propone_merge`),
    solo se TUTTI i COMANDO VALIDI dopo l'ultimo ESITO sono `MERGIA` per la PR dell'esito
-   (R-889MV-1, R-892MV-1); un `NO` o comandi discordanti = niente merge. Un COMANDO è valido solo
-   se porta la firma Ed25519 del Mac (`firma.py`, decisione del 2/12). Poi i controlli di CLAUDE.md §10 sulla PR VIVA (`controlli_pr`): aperta, non mergiata,
-   senza conflitti, CI richiesta verde, check `verifica-bot` success o neutral (con il MERGIA
-   dell'operatore), commit di testa uguale allo SHA scritto nell'ESITO (R-896MV-1).
+   (R-889MV-1, R-892MV-1); comandi discordanti = niente merge, e QUALUNQUE NO leggibile dopo
+   l'ultimo ESITO, firmato o no, blocca (revisione di sicurezza #435 V-4). Un COMANDO MERGIA è
+   valido solo se porta la firma Ed25519 del Mac (`firma.py`, decisione del 2/12) sull'id
+   dell'ULTIMO ESITO (V-5). Poi i controlli di CLAUDE.md §10 sulla PR VIVA (`controlli_pr`):
+   aperta, non mergiata, verso main, senza conflitti, ramo `claude/richiesta-<N>-…` di
+   Gasss23/Gas (V-6), CI richiesta verde, check `verifica-bot` SOLO success (V-6: una PR sulla
+   macchina del bot, che prende neutral, la mergia l'operatore fuori da questo flusso), commit
+   di testa uguale allo SHA scritto nell'ESITO (R-896MV-1).
 
 Fail-closed e fail-safe §9: nel dubbio «niente», mai eccezioni dalle funzioni di decisione.
 La firma dei COMANDO (2/12) sostituisce il vecchio prerequisito dei due login diversi
 (R-896MV-2): l'esecutore non ha la chiave privata, quindi non può scrivere un COMANDO valido
 nemmeno per errore. Con login diversi il filtro sull'autore resta come difesa in più. Il prompt
 fisso vieta comunque all'esecutore di scrivere COMANDO.
+
+LIMITE (revisione di sicurezza #435 V-1): la firma ferma gli errori di un esecutore che segue il
+prompt; un esecutore INGANNATO (da testo che legge: richiesta, codice, log, pagine web) può
+mergiare da solo qualunque PR con i check verdi chiamando l'API di GitHub, senza toccare questi
+file. La barriera vera è il ruleset di main; prima di accendere F5 l'operatore decide se
+aggiungere «Restrict updates» con bypass solo per un attore dedicato (piano §7).
 """
 from __future__ import annotations
 
@@ -123,13 +134,47 @@ def prese_oggi(commenti: Any, login_esecutore: str, adesso: datetime) -> int:
 
 # ---------------------------------------------------------------- 2. quale richiesta
 
+def richiesta_firmata(issue: Dict[str, Any], commenti: Any, repo: str, chiave: Any,
+                      login_gas: str, login_esecutore: str) -> Tuple[bool, str]:
+    """Revisione di sicurezza #435 V-2: (True, "") se fra i commenti della issue c'è una
+    RICHIESTA firmata dal Mac valida per questo repo, questo numero e il titolo e il corpo di
+    ADESSO (con login diversi, scritta dal login di Gas). Mai eccezioni."""
+    try:
+        n = issue.get("number")
+        filtra_autore = login_gas.lower() != login_esecutore.lower()
+        motivo = "nessuna RICHIESTA firmata"
+        for c in _ordinati(commenti):
+            letta = esiti.leggi_richiesta_firmata(c.get("body"))
+            if letta is None:
+                continue
+            numero, campi = letta
+            if numero != n:
+                motivo = "RICHIESTA firmata per un'altra issue"
+                continue
+            if filtra_autore and _login(c) != login_gas.lower():
+                motivo = "RICHIESTA firmata scritta da un login diverso da quello di Gas"
+                continue
+            ok, perche = firma.verifica_richiesta(campi, repo, n, issue.get("title"),
+                                                  issue.get("body"), chiave)
+            if ok:
+                return True, ""
+            motivo = perche
+        return False, motivo
+    except Exception as e:  # §9
+        return False, f"errore interno ({type(e).__name__})"
+
+
 def scegli_richiesta(issues: Any, commenti_per_issue: Dict[int, Any], login_gas: str,
                      login_esecutore: str, adesso: datetime,
-                     commenti_tutti: Any = None) -> Tuple[Optional[int], str]:
-    """(numero, motivo) della richiesta da prendere ora, oppure (None, motivo). Mai eccezioni."""
+                     commenti_tutti: Any = None, repo: str = "",
+                     chiave: Any = None) -> Tuple[Optional[int], str]:
+    """(numero, motivo) della richiesta da prendere ora, oppure (None, motivo). Senza chiave
+    pubblica nessuna richiesta (le richieste valgono solo firmate, V-2). Mai eccezioni."""
     try:
         if not _LOGIN_RE.fullmatch(login_gas or "") or not _LOGIN_RE.fullmatch(login_esecutore or ""):
             return None, "login di Gas o dell'esecutore non configurato: niente lavoro"
+        if chiave is None:
+            return None, "chiave pubblica dei comandi assente: nessuna richiesta vale (V-2)"
         if not ora_ammessa(adesso):
             return None, "fuori dalla finestra 8-22 (ora di Roma): niente lavoro"
         if commenti_tutti is None:
@@ -137,7 +182,7 @@ def scegli_richiesta(issues: Any, commenti_per_issue: Dict[int, Any], login_gas:
         fatte = prese_oggi(commenti_tutti, login_esecutore, adesso)
         if fatte >= TETTO_GIORNO:
             return None, f"tetto di {TETTO_GIORNO} richieste al giorno raggiunto: le altre aspettano"
-        candidate = []
+        candidate, scartate = [], []
         for i in issues or []:
             if not isinstance(i, dict) or isinstance(i.get("number"), bool) \
                     or not isinstance(i.get("number"), int):
@@ -157,9 +202,14 @@ def scegli_richiesta(issues: Any, commenti_per_issue: Dict[int, Any], login_gas:
             if any(e_presa(c.get("body")) or esiti.leggi_esito(c.get("body")) is not None
                    for c in commenti if isinstance(c, dict)):
                 continue  # già presa o già con un esito
+            ok, perche = richiesta_firmata(i, commenti, repo, chiave, login_gas, login_esecutore)
+            if not ok:
+                scartate.append(f"#{n}: {perche}")
+                continue  # V-2: senza RICHIESTA firmata valida non si prende
             candidate.append((creata, n))
         if not candidate:
-            return None, "nessuna richiesta pronta"
+            traccia = ("; " + "; ".join(scartate)) if scartate else ""
+            return None, "nessuna richiesta pronta" + traccia
         return min(candidate)[1], "presa la richiesta più vecchia"
     except Exception as e:  # §9
         return None, f"errore interno ({type(e).__name__}): niente lavoro"
@@ -216,8 +266,9 @@ def decidi_merge(commenti: Any, login_gas: str, login_esecutore: str, repo: str 
     dell'esito (almeno uno). Un NO valido o comandi discordanti = niente merge.
 
     Decisione del 2/12: un COMANDO vale solo se è un COMANDO v2 con la firma Ed25519 del Mac
-    valida (modules/sviluppo/firma.py) per QUESTO repo, issue, comando, PR e SHA, scritto dopo
-    l'ESITO, entro FIRMA_GIORNI, con un nonce nuovo. I COMANDO senza firma valida (anche quelli
+    valida (modules/sviluppo/firma.py) per QUESTO repo, issue, comando, PR, SHA e id dell'ULTIMO
+    ESITO (revisione di sicurezza #435 V-5), entro FIRMA_GIORNI, con un nonce nuovo. Qualunque
+    NO leggibile dopo l'ultimo ESITO blocca, anche senza firma (V-4). I COMANDO senza firma valida (anche quelli
     v1 di prima) si ignorano e il motivo resta in `motivo`. La firma sostituisce il requisito dei
     due login diversi (R-896MV-2): con login uguali il codice ora mergia, perché senza la chiave
     privata (che sta solo sul Mac) l'esecutore non può firmare un comando; con login diversi il
@@ -241,7 +292,7 @@ def decidi_merge(commenti: Any, login_gas: str, login_esecutore: str, repo: str 
         pr = esito["pr"]
         if not esito.get("sha"):
             return None, "l'ultimo ESITO non dice lo SHA della PR: niente merge", None
-        dopo = _data(ordinati[ultimo]["created_at"])
+        esito_id = ordinati[ultimo]["id"]
         filtra_autore = login_gas.lower() != login_esecutore.lower()
         # R-911MV-1: i nonce dei COMANDO v2 scritti PRIMA dell'ultimo ESITO contano già come
         # usati, così un comando vecchio ricopiato dopo un ESITO nuovo non vale una seconda volta
@@ -250,6 +301,11 @@ def decidi_merge(commenti: Any, login_gas: str, login_esecutore: str, repo: str 
             vecchio = esiti.leggi_comando_firmato(c.get("body"))
             if vecchio is not None and isinstance(vecchio[2].get("nonce"), str):
                 nonce_visti.add(vecchio[2]["nonce"])
+        # revisione di sicurezza #435 V-4: QUALUNQUE NO leggibile dopo l'ultimo ESITO (v1 o v2,
+        # firmato o no, di chiunque) blocca: un NO falso al massimo ferma un merge
+        for c in ordinati[ultimo + 1:]:
+            if esiti.contiene_no(c.get("body")):
+                return None, f"un NO dopo l'ultimo ESITO (commento {c['id']}): niente merge", None
         comandi, scartati = [], []
         for c in ordinati[ultimo + 1:]:
             corpo = c.get("body")
@@ -263,8 +319,8 @@ def decidi_merge(commenti: Any, login_gas: str, login_esecutore: str, repo: str 
             if filtra_autore and _login(c) != login_gas.lower():
                 scartati.append(f"commento {c['id']}: COMANDO di un login diverso da quello di Gas")
                 continue
-            ok, perche = firma.verifica(campi, repo, issue, azione, pr_cmd, esito["sha"], dopo,
-                                        ora, chiave, nonce_visti)
+            ok, perche = firma.verifica(campi, repo, issue, azione, pr_cmd, esito["sha"],
+                                        esito_id, ora, chiave, nonce_visti)
             if not ok:
                 scartati.append(f"commento {c['id']}: {perche} (ignorato)")
                 continue
@@ -280,12 +336,14 @@ def decidi_merge(commenti: Any, login_gas: str, login_esecutore: str, repo: str 
         return None, f"errore interno ({type(e).__name__})", None
 
 
-def controlli_pr(pr: Dict[str, Any], check_runs: Any, sha_esito: Any) -> Tuple[bool, str]:
+def controlli_pr(pr: Dict[str, Any], check_runs: Any, sha_esito: Any,
+                 richiesta: Any = None) -> Tuple[bool, str]:
     """CLAUDE.md §10 sulla PR VIVA, col MERGIA dell'operatore già dato: (True, "") solo se la
-    PR è aperta, non mergiata, verso main, senza conflitti, con unit-suite e handoff-check
-    success, verifica-bot success o neutral, e il commit di testa è ESATTAMENTE quello scritto
-    nell'ESITO (R-896MV-1: la data di un commit la sceglie chi committa, lo SHA no). Mai
-    eccezioni."""
+    PR è aperta, non mergiata, verso main, senza conflitti, dal ramo `claude/richiesta-<N>-…`
+    di Gasss23/Gas per la richiesta N (revisione di sicurezza #435 V-6: niente PR da fork, niente
+    PR di un'altra richiesta), con unit-suite e handoff-check success, verifica-bot SOLO success
+    (V-6: neutral vuol dire macchina del bot, la mergia l'operatore fuori da qui), e il commit
+    di testa è ESATTAMENTE quello scritto nell'ESITO (R-896MV-1). Mai eccezioni."""
     try:
         if not isinstance(pr, dict) or pr.get("state") != "open" or pr.get("merged") is True:
             return False, "PR non aperta o già mergiata"
@@ -293,6 +351,14 @@ def controlli_pr(pr: Dict[str, Any], check_runs: Any, sha_esito: Any) -> Tuple[b
             return False, f"PR non mergiabile ora (stato {pr.get('mergeable_state')!r})"
         if (pr.get("base") or {}).get("ref") != "main":
             return False, "la PR non va verso main"
+        if isinstance(richiesta, bool) or not isinstance(richiesta, int) or richiesta <= 0:
+            return False, "richiesta della PR non indicata"
+        testa = pr.get("head") or {}
+        ref = testa.get("ref")
+        if not isinstance(ref, str) or not ref.startswith(f"claude/richiesta-{richiesta}-"):
+            return False, f"il ramo della PR non è claude/richiesta-{richiesta}-…"
+        if ((testa.get("repo") or {}).get("full_name") or "") != REPO_GAS:
+            return False, f"la PR non viene da {REPO_GAS} (fork?)"
         head = (pr.get("head") or {}).get("sha")
         if not isinstance(head, str) or not isinstance(sha_esito, str) or head != sha_esito:
             return False, "il commit di testa non è quello dell'ESITO: serve un ESITO nuovo"
@@ -310,8 +376,8 @@ def controlli_pr(pr: Dict[str, Any], check_runs: Any, sha_esito: Any) -> Tuple[b
             if not esiti_check.get(nome) or any(x != "success" for x in esiti_check[nome]):
                 return False, f"check {nome} non verde"
         bot = esiti_check.get(CHECK_BOT)
-        if not bot or any(x not in ("success", "neutral") for x in bot):
-            return False, "check verifica-bot non success/neutral"
+        if not bot or any(x != "success" for x in bot):
+            return False, "check verifica-bot non success (neutral: la decide l'operatore)"
         return True, ""
     except Exception as e:  # §9
         return False, f"errore interno ({type(e).__name__})"
@@ -369,7 +435,8 @@ def comando_scegli(gh: Gh = _gh_default, adesso: Optional[datetime] = None) -> D
     tutti = _pagine(gh, f"repos/{repo}/issues/comments?since={giorno}")
     if tutti is None:
         return {"richiesta": None, "motivo": "commenti del giorno non letti: tetto non verificabile"}
-    n, motivo = scegli_richiesta(issues, commenti, login_gas, login_es, adesso, tutti)
+    n, motivo = scegli_richiesta(issues, commenti, login_gas, login_es, adesso, tutti,
+                                 repo, firma.chiave_pubblica())
     bloccate = (prese_bloccate(issues, commenti, login_gas, login_es, adesso)
                 if _LOGIN_RE.fullmatch(login_es or "") and _LOGIN_RE.fullmatch(login_gas or "")
                 else [])
@@ -420,7 +487,7 @@ def comando_merge(gh: Gh = _gh_default) -> Dict[str, Any]:
         if not (ok1 and ok3 and isinstance(dati_pr, dict)):
             scartate.append({"richiesta": n, "pr": pr, "motivo": "PR non letta"})
             continue
-        va, perche = controlli_pr(dati_pr, runs, sha)
+        va, perche = controlli_pr(dati_pr, runs, sha, n)
         (pronte if va else scartate).append({"richiesta": n, "pr": pr, "sha": sha,
                                              "motivo": perche or motivo})
     return {"da_mergiare": pronte, "non_ora": scartate}

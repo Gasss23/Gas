@@ -34,6 +34,7 @@ from typing import Any, Dict, List, Optional, Tuple
 MARCA_ESITO = "<!-- gas-esito v1 -->"
 MARCA_COMANDO = "<!-- gas-comando v1 -->"
 MARCA_COMANDO_FIRMATO = "<!-- gas-comando v2 -->"  # firma Ed25519 (decisione del 2/12)
+MARCA_RICHIESTA_FIRMATA = "<!-- gas-richiesta v1 -->"  # revisione di sicurezza #435 V-2
 ESITI = ("pronta", "ferma", "fallita", "mergiata")  # «mergiata»: F5, dopo il merge fatto
 CI = ("verde", "rossa", "in corso", "assente")
 BOT = ("APPROVATO", "APPROVATO CON RISERVE", "BOCCIATO", "assente")
@@ -319,7 +320,8 @@ def scrivi_comando(azione: str, pr: int) -> str:
     return f"{MARCA_COMANDO}\n{azione} #{pr}"
 
 
-_CAMPI_FIRMA = {"SHA": "sha", "QUANDO": "quando", "NONCE": "nonce", "FIRMA": "firma"}
+_CAMPI_FIRMA = {"SHA": "sha", "ESITO": "esito", "QUANDO": "quando", "NONCE": "nonce",
+                "FIRMA": "firma"}  # ESITO: id del commento ESITO (revisione di sicurezza #435 V-5)
 
 
 def scrivi_comando_firmato(azione: str, pr: int, firmati: Dict[str, str]) -> str:
@@ -337,7 +339,7 @@ def scrivi_comando_firmato(azione: str, pr: int, firmati: Dict[str, str]) -> str
 
 def leggi_comando_firmato(corpo: Any) -> Optional[Tuple[str, int, Dict[str, str]]]:
     """(azione, pr, campi) di un COMANDO v2, oppure None se il formato non è ESATTO: la riga del
-    comando e poi SHA, QUANDO, NONCE, FIRMA una volta ciascuno, niente altro. La firma la
+    comando e poi SHA, ESITO, QUANDO, NONCE, FIRMA una volta ciascuno, niente altro. La firma la
     controlla l'esecutore (firma.verifica). Mai eccezioni."""
     try:
         righe = _righe(corpo, MARCA_COMANDO_FIRMATO)
@@ -353,6 +355,59 @@ def leggi_comando_firmato(corpo: Any) -> Optional[Tuple[str, int, Dict[str, str]
                 return None
             campi[_CAMPI_FIRMA[r.group(1)]] = r.group(2).strip()
         return m.group(1), int(m.group(2)), campi
+    except Exception:  # §9
+        return None
+
+
+def contiene_no(corpo: Any) -> bool:
+    """Revisione di sicurezza #435 V-4: True se il commento ha il marcatore di un COMANDO (v1 o
+    v2) e almeno una riga «NO #N», qualunque sia il resto (firma assente, sbagliata, formato
+    non esatto). Il NO vince sempre: un NO falso al massimo ferma un merge. Mai eccezioni."""
+    try:
+        for marca in (MARCA_COMANDO, MARCA_COMANDO_FIRMATO):
+            righe = _righe(corpo, marca)
+            if righe and any(re.fullmatch(r"NO #[1-9][0-9]{0,6}", r) for r in righe):
+                return True
+        return False
+    except Exception:  # §9
+        return False
+
+
+_CAMPI_RICHIESTA = {"TITOLO": "titolo", "CORPO": "corpo", "FIRMA": "firma"}
+
+
+def scrivi_richiesta_firmata(numero: int, firmati: Dict[str, str]) -> str:
+    """Il commento RICHIESTA (revisione di sicurezza #435 V-2): Gas lo scrive subito dopo aver
+    creato la issue, con la firma su repo, numero e impronte di titolo e corpo
+    (firma.firma_richiesta). ValueError se manca un campo."""
+    if isinstance(numero, bool) or not isinstance(numero, int) or not 0 < numero <= PR_MAX:
+        raise ValueError("numero non valido")
+    if not isinstance(firmati, dict) or any(not isinstance(firmati.get(v), str) or
+                                            not firmati.get(v) or "\n" in firmati.get(v)
+                                            for v in _CAMPI_RICHIESTA.values()):
+        raise ValueError("campi della firma mancanti")
+    righe = [MARCA_RICHIESTA_FIRMATA, f"RICHIESTA #{numero}"]
+    righe += [f"{k}: {firmati[v]}" for k, v in _CAMPI_RICHIESTA.items()]
+    return "\n".join(righe)
+
+
+def leggi_richiesta_firmata(corpo: Any) -> Optional[Tuple[int, Dict[str, str]]]:
+    """(numero, campi) di un commento RICHIESTA, oppure None se il formato non è ESATTO: la
+    riga «RICHIESTA #N» e poi TITOLO, CORPO, FIRMA una volta ciascuno. Mai eccezioni."""
+    try:
+        righe = _righe(corpo, MARCA_RICHIESTA_FIRMATA)
+        if righe is None or len(righe) != 1 + len(_CAMPI_RICHIESTA):
+            return None
+        m = re.fullmatch(r"RICHIESTA #([1-9][0-9]{0,6})", righe[0])
+        if not m:
+            return None
+        campi: Dict[str, str] = {}
+        for riga in righe[1:]:
+            r = _RIGA.match(riga)
+            if not r or r.group(1) not in _CAMPI_RICHIESTA or _CAMPI_RICHIESTA[r.group(1)] in campi:
+                return None
+            campi[_CAMPI_RICHIESTA[r.group(1)]] = r.group(2).strip()
+        return int(m.group(1)), campi
     except Exception:  # §9
         return None
 
