@@ -40,6 +40,7 @@
  modules/sviluppo/firma.py           | 307 +++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
  modules/sviluppo/richieste.py       |  33 ++++++++++++++++++
  modules/telegram/bot.py             |   4 ++-
+ reports/bacheca.md                  |   1 +
  reports/diff_sessione.md            |  24 ++++++++-----
  reports/handoff.md                  | n/d
  reports/mani_voce_piano.md          |  17 ++++++----
@@ -55,6 +56,8 @@ NB: regola «n/d» — il conteggio di `reports/handoff.md` non è misurabile me
 ## §3 GIT LOG --ONELINE (sessione)
 
 ```
+6c11b20c docs(bacheca): verifica-bot in startup_failure su tutte le PR dal 4/12
+9296cfdb docs(fine-task): report e handoff della #435 — seconda revisione di sicurezza chiusa (verdetti #924–#927-MV)
 d21569ec fix(sviluppo): seconda revisione di sicurezza #435 — il «mergia» vale per la versione letta, l'esecutore lavora solo sul testo firmato, niente domanda né merge senza RICHIESTA firmata, il NO dopo un MERGIA si scrive (review #924–#927-MV)
 c65e3d0e chore(revisore): memoria review #927 — APPROVATO CON RISERVE
 ecd5c3b8 chore(revisore): memoria review #926 — APPROVATO CON RISERVE
@@ -524,7 +527,8 @@ Review #927-MV, quarto giro sul diff staged di claude/mani-voce-firma (PR #435).
 ## §6 STATO CI
 
 - 674239b5 (head remoto precedente): GitHub Actions partito con 24 minuti di ritardo (01:13 UTC); CI completata (check suite completed alle 01:28), verifica-bot `startup_failure` (il workflow non è partito: problema di GitHub, non della PR).
-- f6451965, 1b0ae4fa, ecd5c3b8, c65e3d0e, d21569ec e il commit di fine-task: run non ancora disponibile alla scrittura dell'handoff (pushati insieme ora).
+- 9296cfdb (pushato con f6451965, 1b0ae4fa, ecd5c3b8, c65e3d0e, d21569ec): CI in corso; verifica-bot `startup_failure` (run 47246026611). Dal 4/12 alle 00:11 UTC succede a OGNI run di verifica-bot nel repo (anche ramo della #436): problema di account o di GitHub Actions, non della PR; scritto in bacheca.
+- Il commit della bacheca e questo commit di fine-task: run non ancora disponibile alla scrittura dell'handoff.
 
 ## §7 RISERVE APERTE
 
