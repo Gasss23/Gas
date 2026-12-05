@@ -488,6 +488,7 @@ def controlla_esiti(root: Path, http: Optional[Http] = None, invia: Optional[Inv
             if esiti.propone_merge(esito) and sha_esito and not vecchio:
                 altri = _altre_versioni(versioni, esito["pr"], sha_esito, ora)
                 nuova = bool(altri)
+                # H6: le prime 7 cifre uguali comprendono le 16 mostrate
                 if any(a[:7] == sha_esito[:7] for a in altri):
                     pr_domanda = None
                     niente = (f"ATTENZIONE: questa versione della PR #{esito['pr']} ha le stesse "
@@ -607,44 +608,88 @@ DOMANDE_MAX = 1000  # richieste ricordate (lapidi comprese), le più recenti. R-
 #                    il massimo vivo, 100 esiti al giorno × DOMANDA_GIORNI (7) = 700
 
 
-NO_CONTROLLATI_MAX = 20  # NO ricontrollati a ogni controllo (i più recenti)
 RIPROVA_NO_MIN = 10      # G3, R-930MV-1: dopo una riscrittura fallita si riprova fra 10 minuti
+
+
+def coppie_da_difendere(dati: List[Dict[str, Any]], ora: datetime) -> Dict[Tuple[int, int], Dict[str, Any]]:
+    """5ª revisione di sicurezza #435 H1: le coppie (richiesta, PR) con un NO (con l'id del
+    commento) e un MERGIA nel registro degli ultimi FIRMA_GIORNI + 1 giorni (senza un MERGIA
+    firmato un NO non ha niente da fermare). Per ogni coppia il NO più recente: è quello che Gas
+    ricontrolla. Si conta per coppia e non per riga, così tanti «no» su altre PR non fanno
+    uscire dal controllo quello giusto. R-933MV-1: anche se dopo il NO è arrivato un MERGIA
+    nuovo (l'operatore ci ha ripensato su un esito nuovo) il NO si difende: chi cancella
+    l'ESITO nuovo e il NO farebbe tornare valido il MERGIA vecchio; riscrivere il NO al più
+    blocca il merge (il lato sicuro). Mai eccezioni."""
+    from modules.sviluppo import firma
+    limite = _iso(ora - timedelta(days=firma.FIRMA_GIORNI + 1))
+    ultimo_no: Dict[Tuple[int, int], Dict[str, Any]] = {}
+    con_mergia = set()
+    for x in dati:
+        n, pr = x.get("richiesta"), x.get("pr")
+        if (not isinstance(n, int) or isinstance(n, bool) or not isinstance(pr, int)
+                or isinstance(pr, bool) or str(x.get("il")) < limite):
+            continue
+        if x.get("azione") == "MERGIA":
+            con_mergia.add((n, pr))
+        if (x.get("azione") == "NO" and isinstance(x.get("id"), int)
+                and not isinstance(x.get("id"), bool)):
+            ultimo_no[(n, pr)] = x  # il registro è in ordine di scrittura
+    return {k: v for k, v in ultimo_no.items() if k in con_mergia}
+
+
+COPPIE_MAX = 50  # H1: coppie (richiesta, PR) ricontrollate per giro; oltre, un avviso
+AVVISO_NO_MIN = 60  # H4: al massimo un avviso all'ora per coppia (la riscrittura resta a ogni giro)
+# H3: tetti in memoria del processo, che valgono anche quando lo stato non si salva
+_MEMORIA_NO: Dict[str, Dict[str, Any]] = {"tentati": {}, "avvisi": {}, "riscritti": {}}
+
+
+def _recente(quando: Any, ora: datetime, minuti: int) -> bool:
+    return bool(quando) and str(quando) > _iso(ora - timedelta(minutes=minuti))
 
 
 def _ricontrolla_no(root: Path, repo: str, token: str, http: Http, invia: Invia,
                     stato: Dict[str, Any], ora: datetime) -> None:
     """3ª revisione di sicurezza #435 F3: un NO cancellato o modificato (R-928MV-1) farebbe
-    tornare valido un MERGIA firmato prima. A ogni controllo Gas guarda che i suoi NO degli
-    ultimi FIRMA_GIORNI + 1 giorni (oltre, ogni MERGIA firmato è scaduto) siano ancora sulla
-    issue e ancora un «NO #pr»; se uno manca o è cambiato lo riscrive (un NO, anche senza
-    firma, ferma e basta) e avvisa l'operatore; il tentativo si salva prima e, se fallisce, si
-    riprova dopo RIPROVA_NO_MIN (G3, R-930MV-1). Gli id dei NO riscritti stanno
-    nello stato degli esiti (`no_riscritti`), che scrive solo questo thread. Mai eccezioni."""
+    tornare valido un MERGIA firmato prima. A ogni controllo Gas guarda, per ogni coppia
+    (richiesta, PR) di `coppie_da_difendere` (H1), che il suo NO sia ancora sulla issue e ancora
+    un «NO #pr»; se manca o è cambiato lo riscrive (un NO, anche senza firma, ferma e basta).
+    Il tentativo si salva prima e, se fallisce, si riprova dopo RIPROVA_NO_MIN (G3, R-930MV-1);
+    se lo stato non si salva si riscrive lo stesso, col tetto tenuto in memoria del processo,
+    e l'operatore lo sa (H3). Avvisi: al massimo uno all'ora per coppia (H4). Gli id dei NO
+    riscritti stanno nello stato degli esiti (`no_riscritti`), che scrive solo questo thread.
+    Mai eccezioni."""
     try:
         from modules.sviluppo import firma
-        dati = _comandi(root) or []
+        coppie = coppie_da_difendere(_comandi(root) or [], ora)
         riscritti = stato.get("no_riscritti") if isinstance(stato.get("no_riscritti"), dict) else {}
-        avvisati = [x for x in stato.get("no_avvisati") or [] if isinstance(x, int)]
+        # R-933MV-2: i NO riscritti anche in memoria, così con lo stato non scrivibile un NO
+        # cancellato una volta non si riscrive di nuovo a ogni giro. R-934MV-1: vince la
+        # memoria, che questo thread scrive sempre dopo lo stato (è la più nuova)
+        mem_r = _MEMORIA_NO.setdefault("riscritti", {})
+        riscritti = {**riscritti, **mem_r}
         tentati = stato.get("no_tentati") if isinstance(stato.get("no_tentati"), dict) else {}
-        limite = ora - timedelta(days=firma.FIRMA_GIORNI + 1)
-        da_vedere = []
-        for x in dati:
-            if x.get("azione") != "NO" or not isinstance(x.get("id"), int):
-                continue
-            try:
-                il = datetime.strptime(str(x.get("il")), "%Y-%m-%dT%H:%M:%SZ").replace(
-                    tzinfo=timezone.utc)
-            except ValueError:
-                continue
-            if il >= limite:
-                da_vedere.append(x)
+        avvisi = stato.get("no_avvisi") if isinstance(stato.get("no_avvisi"), dict) else {}
+        mem_t, mem_a = _MEMORIA_NO["tentati"], _MEMORIA_NO["avvisi"]
+        vecchio = _iso(ora - timedelta(days=firma.FIRMA_GIORNI + 1))
+
+        def avvisa(chiave: str, testo: str) -> bool:
+            if _recente(avvisi.get(chiave), ora, AVVISO_NO_MIN) or \
+                    _recente(mem_a.get(chiave), ora, AVVISO_NO_MIN):
+                return False
+            avvisi[chiave] = mem_a[chiave] = _iso(ora)
+            invia(testo)
+            return True
+
         cambiato = False
-        for x in da_vedere[-NO_CONTROLLATI_MAX:]:
+        elenco = sorted(coppie.items(), key=lambda kv: str(kv[1].get("il")))
+        if len(elenco) > COPPIE_MAX:
+            cambiato |= avvisa("troppi", f"Attenzione: hai detto «no» a più di {COPPIE_MAX} PR "
+                               "negli ultimi giorni e non riesco a ricontrollarli tutti: per "
+                               "fermare davvero una richiesta scrivimi «annulla richiesta N».")
+        stato_ok = True
+        for (numero, pr), x in elenco[-COPPIE_MAX:]:
             attuale = riscritti.get(str(x["id"]), x["id"])
             if not isinstance(attuale, int):
-                continue
-            numero, pr = x.get("richiesta"), x.get("pr")
-            if not isinstance(numero, int) or not isinstance(pr, int):
                 continue
             ci, letto = http("GET", f"{API}/repos/{repo}/issues/comments/{attuale}", token, None)
             # R-928MV-1: cancellarlo o modificarlo in un testo che non è più un NO per quella
@@ -653,51 +698,54 @@ def _ricontrolla_no(root: Path, repo: str, token: str, http: Http, invia: Invia,
                 continue
             if ci != 404 and ci != 200:
                 continue  # errore transitorio: si riguarda al prossimo controllo
-            # 4ª revisione di sicurezza #435 G3: il tentativo si salva PRIMA di scrivere su
-            # GitHub e di avvisare (prima lo stato, poi l'invio): se lo stato non si salva non si
-            # riscrive niente (niente ciclo). R-930MV-1: il tetto vale per il commento che si
-            # controlla ADESSO (un NO riscritto e ricancellato si riscrive al giro dopo) e solo
-            # per RIPROVA_NO_MIN dopo un tentativo fallito
-            ultimo_t = str(tentati.get(str(attuale)) or "")
-            if ultimo_t and ultimo_t > _iso(ora - timedelta(minutes=RIPROVA_NO_MIN)):
+            # G3 e R-930MV-1: il tetto vale per il commento che si controlla ADESSO e solo per
+            # RIPROVA_NO_MIN dopo un tentativo; H3: anche in memoria, se lo stato non si salva
+            if _recente(tentati.get(str(attuale)), ora, RIPROVA_NO_MIN) or \
+                    _recente(mem_t.get(str(attuale)), ora, RIPROVA_NO_MIN):
                 continue
-            tentati[str(attuale)] = _iso(ora)
-            stato["no_tentati"] = {k: v for k, v in tentati.items()
-                                   if str(v) >= _iso(ora - timedelta(days=firma.FIRMA_GIORNI + 1))}
-            if not _scrivi_stato(root, stato):
-                log.warning("cassetta: stato non scrivibile: NO per #%s non riscritto", numero)
-                return
+            tentati[str(attuale)] = mem_t[str(attuale)] = _iso(ora)
+            stato["no_tentati"] = {k: v for k, v in tentati.items() if str(v) >= vecchio}
+            if stato_ok and not _scrivi_stato(root, stato):
+                stato_ok = False
+                log.warning("cassetta: stato non scrivibile: i NO si riscrivono col tetto in "
+                            "memoria")
+                avvisa("stato", "Attenzione: non riesco a salvare lo stato della cassetta (disco "
+                       "pieno o permessi?): i tuoi «no» li controllo e riscrivo lo stesso, ma "
+                       "se riavvio Gas posso perderne traccia. Controlla il Mac.")
             cp, nuovo = http("POST", f"{API}/repos/{repo}/issues/{numero}/comments", token,
                              {"body": esiti.scrivi_comando("NO", pr)})
+            chiave = f"{numero}:{pr}"
             if cp == 201 and isinstance(nuovo, dict) and isinstance(nuovo.get("id"), int):
-                riscritti[str(x["id"])] = nuovo["id"]
+                riscritti[str(x["id"])] = mem_r[str(x["id"])] = nuovo["id"]
                 cambiato = True
                 log.warning("cassetta: NO per #%s cancellato o modificato e riscritto", numero)
-                invia(f"Attenzione: qualcuno ha cancellato o modificato il tuo «no {pr}» sulla richiesta "
-                      f"#{numero}. L'ho riscritto, così la PR non si mergia. Se non sei stato tu, "
-                      "dillo a chi segue lo sviluppo.")
+                avvisa(chiave, f"Attenzione: qualcuno ha cancellato o modificato il tuo «no {pr}» "
+                       f"sulla richiesta #{numero}. L'ho riscritto, così la PR non si mergia. Se "
+                       "non sei stato tu, dillo a chi segue lo sviluppo.")
             else:
-                log.warning("cassetta: NO per #%s cancellato o modificato e NON riscritto (HTTP %s)", numero, cp)
-                if x["id"] not in avvisati:  # un avviso solo; la riscrittura si riprova
-                    avvisati.append(x["id"])
-                    cambiato = True
-                    invia(f"Attenzione: qualcuno ha cancellato o modificato il tuo «no {pr}» sulla richiesta "
-                          f"#{numero} e non riesco a riscriverlo: per fermarla scrivimi «annulla "
-                          f"richiesta {numero}».")
+                log.warning("cassetta: NO per #%s cancellato o modificato e NON riscritto "
+                            "(HTTP %s)", numero, cp)
+                cambiato |= avvisa(chiave, f"Attenzione: qualcuno ha cancellato o modificato il "
+                                   f"tuo «no {pr}» sulla richiesta #{numero} e non riesco a "
+                                   f"riscriverlo: per fermarla scrivimi «annulla richiesta "
+                                   f"{numero}».")
         if cambiato:
             stato["no_riscritti"] = riscritti
-            stato["no_avvisati"] = avvisati[-COMANDI_MAX:]
+            stato["no_avvisi"] = {k: v for k, v in avvisi.items() if str(v) >= vecchio}
             _scrivi_stato(root, stato)
     except Exception as e:  # §9
         log.warning("cassetta: NO non ricontrollati (%s)", type(e).__name__)
 
 
-VERSIONI_PER_PR = 20  # SHA ricordati per PR (G2)
+VERSIONI_PER_PR = 100  # SHA ricordati per PR (G2; H6: 100)
+VERSIONI_GIORNI = 30   # H6: gli SHA avvisati si ricordano 30 giorni (allarme e «VERSIONE NUOVA»)
 
 
-def _altre_versioni(versioni: Dict[str, Any], pr: Any, sha: str, ora: datetime) -> List[str]:
-    """G2: gli SHA interi diversi da `sha` avvisati per la PR negli ultimi DOMANDA_GIORNI."""
-    limite = ora - timedelta(days=DOMANDA_GIORNI)
+def _altre_versioni(versioni: Dict[str, Any], pr: Any, sha: str, ora: datetime,
+                    giorni: int = VERSIONI_GIORNI) -> List[str]:
+    """G2: gli SHA interi diversi da `sha` avvisati per la PR negli ultimi `giorni` (H6: 30
+    per l'allarme e la «VERSIONE NUOVA»; DOMANDA_GIORNI per il «sì» a voce)."""
+    limite = ora - timedelta(days=giorni)
     altri = []
     for v in versioni.get(str(pr)) or []:
         try:
@@ -713,7 +761,7 @@ def _altre_versioni(versioni: Dict[str, Any], pr: Any, sha: str, ora: datetime) 
 def _con_versione(versioni: Dict[str, Any], pr: Any, sha: str, ora: datetime) -> Dict[str, Any]:
     """G2: le versioni con `sha` aggiunto per la PR (le più recenti, VERSIONI_PER_PR); le PR
     senza versioni recenti si dimenticano."""
-    limite = _iso(ora - timedelta(days=DOMANDA_GIORNI + 1))
+    limite = _iso(ora - timedelta(days=VERSIONI_GIORNI + 1))
     nuove = {k: [v for v in (lst or []) if isinstance(v, dict) and str(v.get("il")) >= limite]
              for k, lst in versioni.items() if isinstance(lst, list)}
     lista = [v for v in nuove.get(str(pr), []) if v.get("sha") != sha]
@@ -727,7 +775,8 @@ def _versioni_diverse(root: Path, pr: int, sha: Any) -> bool:
     try:
         versioni = _leggi_stato(Path(root)).get("versioni")
         versioni = versioni if isinstance(versioni, dict) else {}
-        return bool(_altre_versioni(versioni, pr, str(sha), datetime.now(timezone.utc)))
+        return bool(_altre_versioni(versioni, pr, str(sha), datetime.now(timezone.utc),
+                                    DOMANDA_GIORNI))
     except Exception:  # §9
         return True
 
