@@ -14,7 +14,9 @@ main() {
 # (`~/bin/gasmerge` è un symlink: BASH_SOURCE da solo puntava a ~/bin).
 G3="$(dirname "$(realpath "${BASH_SOURCE[0]}" 2>/dev/null || printf '%s' "${BASH_SOURCE[0]}")")/avviso_token_admin.sh"
 # Fetta B2: `gasmerge --auto N` = merge senza prompt, SOLO se l'App di verifica (quella che
-# il ruleset di main richiede) ha pubblicato il check verifica-bot in success sulla head.
+# il ruleset di main richiede) ha pubblicato il check verifica-bot in success sulla head,
+# e (coda notte voce 7a, CLAUDE.md §10) col titolo del merge autonomo: APPROVATO senza
+# finding o soli log di sessione. Con riserve decide l'operatore.
 AUTO=0
 if [ "${1:-}" = "--auto" ]; then AUTO=1; shift; fi
 # Validazione esplicita del parametro PR: messaggio su stderr, exit 2 (uso errato).

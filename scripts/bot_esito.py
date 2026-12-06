@@ -21,7 +21,8 @@ decide. Esiti (evento → conclusione del check):
                          del check illeggibile, strumenti_ok non true — R-196-1): nessun
                          giudizio, si può rilanciare;
   OPERATORE → neutral    macchina del bot con un sì del bot: decide l'operatore (neutral
-                         non blocca il ruleset; `gasmerge --auto` vuole solo success).
+                         non blocca il ruleset; `gasmerge --auto` vuole success, e dalla
+                         voce 7a anche il titolo del merge autonomo: TITOLO_MERGE_AUTONOMO).
                          R-163-1: si valuta PRIMA il verdetto; solo un APPROVE della
                          macchina del bot diventa OPERATORE, un NO resta NO.
 """
@@ -691,27 +692,36 @@ ETICHETTE = {"APPROVE": "APPROVATA (check verifica-bot: success)",
 # testo del verdetto sta nel summary), e `scripts/gasmerge.sh --auto` vuole esattamente lui.
 # Solo ASCII, così il confronto in bash non dipende dalla codifica del terminale.
 TITOLO_MERGE_AUTONOMO = "APPROVATA (check verifica-bot: success), merge autonomo consentito"
-# Un'etichetta di finding (V-1, F-2, G-3, B-4) nella sezione FINDING del testo.
-_ETICHETTA_FINDING = re.compile(r"\b[VFGB]-\d+\b", re.I)
+# Un'etichetta di finding (V-1, F-2, G-3, B-4) nella sezione FINDING del testo, con un
+# trattino qualsiasi, anche Unicode (‐ ‑ ‒ – — ― −), o senza (V1) — R-922CN-1.
+_ETICHETTA_FINDING = re.compile(r"\b[VFGB]\s*[-‐-―−]?\s*\d+\b", re.I)
+# Una gravità nella sezione FINDING: parola maiuscola, o tra parentesi in qualsiasi forma
+# («- (BASSA) nota», «Nota minore (cosmetica)») — R-922CN-1.
+_GRAVITA_IN_SEZIONE = re.compile(r"\b(?:ALTA|MEDIA|BASSA|COSMETICA)\b"
+                                 r"|\(\s*(?i:alta|media|bassa|cosmetica)\b")
 
 
 def _sezione_finding(testo: str) -> str:
     """Il testo dopo "FINDING:" e prima di NON VERIFICATO / RACCOMANDAZIONE. Senza la
-    riga FINDING: tutto il testo (nel dubbio si guarda tutto)."""
+    riga FINDING: tutto il testo (nel dubbio si guarda tutto). Come `_gravita_nel_testo`
+    (R-316-1): se dopo la coda ricompare un FINDING, non si taglia."""
     m = re.search(r"^\W*FINDING:", testo, re.M)
     if not m:
         return testo
     sezione = testo[m.end():]
     coda = _CODA_NON_FINDING.search(sezione)
+    if coda and re.search(r"^\W*FINDING", sezione[coda.start():], re.M):
+        coda = None
     return sezione[:coda.start()] if coda else sezione
 
 
 def merge_autonomo(evento: str, verdetto: dict | None, doc_only: bool) -> bool:
     """CLAUDE.md §10 (decisione dell'operatore del 2026-10-08): True solo se il sì del bot
     (APPROVE, già passato dallo storico G-2) viene da una PR di soli log di sessione oppure
-    da un verdetto APPROVATO senza nessun finding, né nel campo strutturato né come
-    etichetta V-/F-/G-/B- nella sezione FINDING del testo. Ogni dubbio → False: il merge
-    lo decide l'operatore. Mai eccezioni."""
+    da un verdetto APPROVATO senza nessun finding: né nel campo strutturato, né come
+    gravità citata nel testo (`_gravita_nel_testo`, anche sotto NON VERIFICATO o
+    RACCOMANDAZIONE), né come etichetta V-/F-/G-/B- o parola di gravità nella sezione
+    FINDING. Ogni dubbio → False: il merge lo decide l'operatore. Mai eccezioni."""
     if evento != "APPROVE":
         return False
     if doc_only:
@@ -723,7 +733,11 @@ def merge_autonomo(evento: str, verdetto: dict | None, doc_only: bool) -> bool:
     testo = verdetto.get("testo")
     if not isinstance(testo, str):
         return False
-    return not _ETICHETTA_FINDING.search(_sezione_finding(_senza_invisibili(testo)))
+    testo = _senza_invisibili(testo)
+    if _gravita_nel_testo(testo):
+        return False
+    sezione = _sezione_finding(testo)
+    return not (_ETICHETTA_FINDING.search(sezione) or _GRAVITA_IN_SEZIONE.search(sezione))
 
 
 def componi_corpo(evento: str, motivo: str, verdetto: dict | None, modello: str,

@@ -1449,9 +1449,12 @@ class TestMergeAutomatico:
         # il titolo che conta è quello dell'ULTIMO check dell'App, lo stesso del success
         _runs((1, _APP, "completed", "success", _TITOLO_AUTONOMO),
               (2, _APP, "completed", "success", _TITOLO_RISERVE)),
-        # il titolo giusto messo da un'altra App non conta
+        # il titolo giusto messo da un'altra App non conta, prima o DOPO quello dell'App
+        # (R-922CN-2: solo il secondo caso distingue il filtro sull'App)
         _runs((1, 7, "completed", "success", _TITOLO_AUTONOMO),
               (2, _APP, "completed", "success", _TITOLO_RISERVE)),
+        _runs((1, _APP, "completed", "success", _TITOLO_RISERVE),
+              (2, 7, "completed", "success", _TITOLO_AUTONOMO)),
     ])
     def test_success_con_riserve_non_mergia_da_solo(self, tmp_path, runs):
         """Coda notte voce 7a — CLAUDE.md §10: il success non basta, serve il verdetto

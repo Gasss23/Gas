@@ -2030,8 +2030,26 @@ class TestMergeAutonomo:
         _verdetto("APPROVATO", [], "VERIFICA ESTERNA #1 — APPROVATO\nnota G-3 da vedere"),
         # un invisibile non nasconde l'etichetta
         _verdetto("APPROVATO", [], "VERIFICA ESTERNA #1 — APPROVATO\nFINDING:\nV​-1 (BASSA)"),
+        # R-922CN-1: note senza etichetta, trattini Unicode o niente trattino
+        _verdetto("APPROVATO", [], "VERIFICA ESTERNA #1 — APPROVATO\nFINDING:\n- (BASSA) nota"),
+        _verdetto("APPROVATO", [], "VERIFICA ESTERNA #1 — APPROVATO\nFINDING:\nNota minore (COSMETICA)"),
+        _verdetto("APPROVATO", [], "VERIFICA ESTERNA #1 — APPROVATO\nFINDING:\nNota minore (cosmetica)"),
+        _verdetto("APPROVATO", [], "VERIFICA ESTERNA #1 — APPROVATO\nFINDING:\nV‐1: una nota"),
+        _verdetto("APPROVATO", [], "VERIFICA ESTERNA #1 — APPROVATO\nFINDING:\nV‑1: una nota"),
+        _verdetto("APPROVATO", [], "VERIFICA ESTERNA #1 — APPROVATO\nFINDING:\nV–1: una nota"),
+        _verdetto("APPROVATO", [], "VERIFICA ESTERNA #1 — APPROVATO\nFINDING:\nV1: una nota"),
+        # R-922CN-1: una gravità citata sotto NON VERIFICATO o RACCOMANDAZIONE
+        _verdetto("APPROVATO", [], "VERIFICA ESTERNA #1 — APPROVATO\nFINDING: nessuno\n"
+                                   "NON VERIFICATO: V-1 (BASSA) x"),
+        _verdetto("APPROVATO", [], "VERIFICA ESTERNA #1 — APPROVATO\nFINDING: nessuno\n"
+                                   "RACCOMANDAZIONE: V-1 (BASSA) da aggiustare dopo il merge"),
+        # R-922CN-1: una seconda sezione FINDING dopo la coda (parità con R-316-1)
+        _verdetto("APPROVATO", [], "VERIFICA ESTERNA #1 — APPROVATO\nFINDING: nessuno\n"
+                                   "NON VERIFICATO: x\nFINDING:\n- una nota da sistemare V 2"),
         None, "x", {"verdetto": "APPROVATO", "testo": "VERIFICA ESTERNA #1 — APPROVATO"},
         {"verdetto": "APPROVATO", "finding": [], "testo": None},
+        # cosmetica del revisore #922-CN: CON RISERVE senza finding non è mai pulito
+        _verdetto("APPROVATO CON RISERVE", []),
     ])
     def test_con_riserve_o_dubbi_decide_l_operatore(self, verdetto):
         assert be.merge_autonomo("APPROVE", verdetto, False) is False
