@@ -15,7 +15,7 @@
 
 - **Con `GAS_SOLO_OPUS` acceso (default)** tutto va a Opus: Gas si ferma e lo dice. L'avviso dice quale tetto, quanto è stato usato, che i lavori importanti aspettano e non passano ai gratuiti, e quando il forte riparte («Riprende domani» o «Riprende il GG/MM», calcolato sul conto).
 - **Con `GAS_SOLO_OPUS=0`** i lavori semplici vanno già oggi ai gratuiti (il forte non è nella loro cascata, quindi il tetto non li tocca). Quelli importanti (`/forte`, dati di clienti, seguiti a voce, `cervello: forte` di notte) si fermano con lo stesso avviso e aspettano.
-- «Aspettano» vuol dire: il turno si ferma dichiarato e si riprova dopo la ripresa. **Non esiste una coda che li rilancia da sola**: costruirla è una fetta a parte, da decidere (vedi sotto).
+- «Aspettano» vuol dire: il turno si ferma dichiarato e si riprova dopo la ripresa. **Non esiste una coda che li rilancia da sola**: l'operatore ha deciso di non farla per ora (decisione 3 sotto).
 - Il sottofondo non parte e il piano del sottofondo si salta anche col tetto della settimana (stesso margine del 10% usato per il giorno). Le riscritture del CRM si fermano con «tetto settimanale del cervello forte raggiunto».
 - `gas doctor` mostra la riga nuova «conto della settimana» (OK, oppure WARN con la data di ripresa).
 
