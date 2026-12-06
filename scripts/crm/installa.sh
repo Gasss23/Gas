@@ -59,7 +59,7 @@ print(cli._env_int("GAS_CRM_PORT", 8770, 1024, 65535))
 PY
 )" || {
   case $? in
-    2) stop "manca GAS_CRM_TOKEN (almeno 16 caratteri) nel file .env di Gas: senza token il CRM non parte" ;;
+    2) stop "manca GAS_CRM_TOKEN (almeno 12 caratteri) nel file .env di Gas: senza token il CRM non parte" ;;
     3) stop "nel .env c'è GAS_CRM_BIND diverso da 127.0.0.1: il CRM sempre acceso deve restare solo su questo Mac (togli quella riga)" ;;
     4) stop "Gas non si avvia con le sue dipendenze: nella .venv lancia 'pip install -r requirements.txt' e rilancia" ;;
     *) stop "controllo del CRM non riuscito (Python o dipendenze): prova 'pip install -r requirements.txt' nella .venv" ;;

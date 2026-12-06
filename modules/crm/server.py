@@ -5,7 +5,7 @@ Avvio: `python -m modules.crm serve` (vedi `modules/crm/__main__.py`).
 Sicurezza (stessa linea del server vocale, R8):
   * ascolta SOLO sul computer stesso (127.0.0.1 / localhost): per usarlo da fuori si passa
     da un tunnel (SSH, Tailscale), mai esponendo la porta;
-  * token OBBLIGATORIO `GAS_CRM_TOKEN` (almeno 16 caratteri): senza, il server non parte.
+  * token OBBLIGATORIO `GAS_CRM_TOKEN` (almeno 12 caratteri, decisione 23): senza, il server non parte.
     Il login scambia il token con un cookie di sessione `HttpOnly; SameSite=Strict`
     (12 ore); le integrazioni possono usare `Authorization: Bearer <token>`;
   * confronto del token a tempo costante; tetto ai tentativi sbagliati per IP;
@@ -63,7 +63,7 @@ CSP = ("default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' 
 COOKIE = "gas_crm"
 SESSIONE_S = 12 * 3600
 CORPO_MAX = 64 * 1024
-TOKEN_MIN = 16
+TOKEN_MIN = 12  # decisione 23 dell'operatore (3 dic): prima 16
 MAX_FALLITI = 10
 FALLITI_FINESTRA_S = 600.0
 BLOCCO_S = 900.0
