@@ -16,8 +16,8 @@ solo modelli almeno Opus». Quindi:
 - Tetto giornaliero di riscritture (`GAS_CRM_OPUS_GIORNO`, default 60): conta i TENTATIVI
   (anche falliti o scartati), segnati sul diario del CRM, che non si può riscrivere, prima
   della chiamata e nella stessa transazione del controllo (R-808-2).
-- Stesso conto di spesa del cervello forte del kernel (`.gas_claude_cli_uso.json` e tetto
-  `GAS_CLAUDE_CLI_TETTO_USD`): tetto raggiunto o conto illeggibile → niente riscrittura;
+- Stesso conto di spesa del cervello forte del kernel (`.gas_claude_cli_uso.json` e tetti
+  di oggi e della settimana, R2): tetto raggiunto o conto illeggibile → niente riscrittura;
   il costo equivalente di ogni chiamata, riuscita o no, entra nel conto (R-808-2).
 - Il testo ricevuto si ripulisce e si controlla: niente promesse di guadagno, niente urgenza
   finta, niente perdite; lunghezza massima. Nota sul rischio e riga STOP le rimette sempre
@@ -219,8 +219,10 @@ def riscrivi(store: CRMStore, proposta_id: int, chiedi: Optional[Chiedi] = None,
     fermo = tetto_claude_cli_superato(radice)
     if fermo is not None:
         usato, limite = fermo
+        periodo = ("settimanale" if getattr(fermo, "periodo", "") == "settimana"  # R2
+                   else "giornaliero")
         raise ErroreCRM("conto del cervello forte illeggibile: riscrittura negata" if usato is None
-                        else f"tetto giornaliero del cervello forte raggiunto "
+                        else f"tetto {periodo} del cervello forte raggiunto "
                              f"({usato:.2f}/{limite:.2f} USD equivalenti)")
     dati = contesto(store, p)
     tetto = _tetto_giorno()

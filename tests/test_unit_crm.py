@@ -2353,6 +2353,28 @@ def test_server_selezione_scaglioni_e_difese_nuove(avviato, monkeypatch: pytest.
 # Decisione 18 del 23-11 (`reports/crm/decisioni.md`): Gas legge il CRM; scrive solo con
 # la firma dell'operatore; gli importi solo se l'operatore li ha detti; niente
 # cancellazioni; promemoria su Telegram.
+def test_scrittore_fermo_al_tetto_della_settimana(st: CRMStore, tmp_path: Path,
+                                                 monkeypatch: pytest.MonkeyPatch) -> None:
+    """R2 budget settimanale: lo stesso conto del kernel ferma le riscritture anche col tetto
+    della settimana raggiunto (giorni prima di oggi), e lo dice."""
+    from modules.crm import scrittore
+    monkeypatch.setattr(scrittore, "_senza_conto", False)
+    for v in ("GAS_CLAUDE_CLI_TETTO_USD", "GAS_CLAUDE_CLI_TETTO_SETTIMANA_USD",
+              "GAS_CLAUDE_CLI_QUOTA_GIORNO"):
+        monkeypatch.delenv(v, raising=False)
+    srv = servizi_base(st)
+    cliente_contento(st, srv)
+    pid = motore.scansiona(st, regole=REGOLE).create[0]
+    conto = tmp_path / "conto"
+    conto.mkdir()
+    ieri = (date.today() - timedelta(days=1)).isoformat()
+    (conto / ".gas_claude_cli_uso.json").write_text(json.dumps({"giorni": {ieri: 23.0}}))
+    finto = _ClaudeFinto("Ciao Mario, ti va di provare Segnali VIP?")
+    with pytest.raises(ErroreCRM, match="tetto settimanale del cervello forte"):
+        scrittore.riscrivi(st, pid, chiedi=finto, root=conto)
+    assert finto.visti == []
+
+
 from modules.crm import agente  # noqa: E402
 
 

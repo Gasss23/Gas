@@ -14215,6 +14215,204 @@ finally:
     else:
         os.environ["GAS_SOLO_OPUS"] = _sv119
 
+# ---------- T120: R2 budget settimanale del cervello forte (6 dic) ----------
+print("\n--- T120: R2 budget settimanale del forte ---")
+_ch120 = ("GAS_CLAUDE_CLI_TETTO_USD", "GAS_CLAUDE_CLI_TETTO_SETTIMANA_USD",
+          "GAS_CLAUDE_CLI_QUOTA_GIORNO", "GAS_SOLO_OPUS", "GAS_CLAUDE_CLI")
+_sv120 = {kk: os.environ.get(kk) for kk in _ch120}
+try:
+    from datetime import timedelta as _td120
+    for _kk in _ch120:
+        os.environ.pop(_kk, None)
+    _oggi120 = datetime.now().date()
+
+    def _g120(n):  # giorno di n giorni fa, come lo scrive il conto
+        return (_oggi120 - _td120(days=n)).isoformat()
+
+    def _conto120(k, giorni):
+        (Path(k.root) / gas.CLAUDE_CLI_USO_FILENAME).write_text(
+            json.dumps({"giorni": giorni}), encoding="utf-8")
+
+    def _leggi120(k):
+        return json.loads((Path(k.root) / gas.CLAUDE_CLI_USO_FILENAME).read_text(encoding="utf-8"))
+
+    # T120a: tetti di default e variabili
+    _a120 = (gas._tetto_settimana_claude_cli_usd(), gas._tetto_claude_cli_usd())
+    os.environ["GAS_CLAUDE_CLI_TETTO_SETTIMANA_USD"] = "50"
+    os.environ["GAS_CLAUDE_CLI_QUOTA_GIORNO"] = "10"
+    _b120 = gas._tetto_claude_cli_usd()
+    os.environ["GAS_CLAUDE_CLI_TETTO_USD"] = "3"
+    _c120 = gas._tetto_claude_cli_usd()
+    os.environ["GAS_CLAUDE_CLI_TETTO_USD"] = "9"
+    _d120 = gas._tetto_claude_cli_usd()
+    os.environ["GAS_CLAUDE_CLI_QUOTA_GIORNO"] = "nan"  # scritto male → verso sicuro (0)
+    _e120 = gas._tetto_claude_cli_usd()
+    for _kk in _ch120:
+        os.environ.pop(_kk, None)
+    check("T120a tetti: default 23.00 a settimana e 4.60 al giorno (20%); variabili lette; "
+          "GAS_CLAUDE_CLI_TETTO_USD vale solo se più basso; quota illeggibile → 0",
+          _a120 == (23.0, 4.6) and _b120 == 5.0 and _c120 == 3.0 and _d120 == 5.0
+          and _e120 == 0.0, str((_a120, _b120, _c120, _d120, _e120)))
+
+    # T120b: formato del conto — giorni + giorno/usd di oggi; il formato di prima si legge e si converte
+    _k120 = kernel_tmp()
+    (Path(_k120.root) / gas.CLAUDE_CLI_USO_FILENAME).write_text(
+        json.dumps({"giorno": _oggi120.isoformat(), "usd": 1.5}), encoding="utf-8")
+    _vecchio120 = _k120._uso_claude_cli()
+    _k120._registra_uso_claude_cli(0.25)
+    _f120 = _leggi120(_k120)
+    check("T120b conto del formato di prima letto e convertito: giorni + giorno/usd di oggi",
+          _vecchio120 == 1.5 and _f120.get("giorni") == {_oggi120.isoformat(): 1.75}
+          and _f120.get("giorno") == _oggi120.isoformat() and _f120.get("usd") == 1.75, str(_f120))
+
+    # T120c: si tengono solo gli ultimi 7 giorni; la settimana è la loro somma
+    _conto120(_k120, {_g120(9): 100.0, _g120(7): 50.0, _g120(6): 2.0, _g120(1): 3.0})
+    _sett120 = gas._leggi_uso_settimana_claude_cli(Path(_k120.root))
+    _k120._registra_uso_claude_cli(0.5)
+    _f120c = _leggi120(_k120)
+    check("T120c conto: i giorni più vecchi di 7 escono, la settimana somma gli altri",
+          _sett120 == 5.0 and set(_f120c["giorni"]) == {_g120(6), _g120(1), _oggi120.isoformat()}
+          and gas._leggi_uso_settimana_claude_cli(Path(_k120.root)) == 5.5, str(_f120c))
+
+    # T120d: conto rovinato in JSON valido → illeggibile, forte fermo (fail-closed)
+    _rotti120 = [{"giorni": [1]}, {"giorni": {_g120(0): True}}, {"giorni": {_g120(1): -1}},
+                 {"giorni": {"ieri": 1}}, {"giorni": {(_oggi120 + _td120(days=1)).isoformat(): 0}},
+                 {"giorni": {_g120(2): "1"}}, {"giorni": {_g120(3): float("nan")}}]
+    _es120 = []
+    for _r120 in _rotti120:
+        (Path(_k120.root) / gas.CLAUDE_CLI_USO_FILENAME).write_text(json.dumps(_r120), encoding="utf-8")
+        _es120.append((gas._leggi_conto_claude_cli(Path(_k120.root)),
+                       _k120._tetto_claude_cli_superato()))
+    check("T120d conto rovinato (giorni non oggetto, importo non valido, data futura o "
+          "sbagliata) → illeggibile e forte fermo",
+          all(c is None and t is not None and t[0] is None for c, t in _es120), str(_es120)[:300])
+
+    # T120e: tetto della settimana raggiunto senza consumo oggi → fermo con periodo «settimana»
+    _conto120(_k120, {_g120(6): 20.0, _g120(2): 3.0})
+    _t120e = _k120._tetto_claude_cli_superato()
+    _q120e = gas.ripresa_claude_cli(Path(_k120.root))
+    check("T120e settimana: 23.00 negli ultimi 7 giorni → fermo «settimana», riparte domani "
+          "(esce il giorno più vecchio)",
+          _t120e == (23.0, 23.0) and _t120e.periodo == "settimana"
+          and _q120e == _oggi120 + _td120(days=1)
+          and gas.quando_riprende_claude_cli(Path(_k120.root)) == "domani", str((_t120e, _q120e)))
+    _conto120(_k120, {_g120(2): 30.0})
+    check("T120e2 il giorno pesante è di 2 giorni fa → riparte fra 5 giorni",
+          gas.ripresa_claude_cli(Path(_k120.root)) == _oggi120 + _td120(days=5)
+          and gas.quando_riprende_claude_cli(Path(_k120.root))
+          == "il " + (_oggi120 + _td120(days=5)).strftime("%d/%m"))
+    _conto120(_k120, {_g120(0): 4.6})
+    _t120e3 = _k120._tetto_claude_cli_superato()
+    check("T120e3 tetto di oggi: periodo «giorno» (prima del settimanale), riparte domani",
+          _t120e3 == (4.6, 4.6) and _t120e3.periodo == "giorno"
+          and gas.quando_riprende_claude_cli(Path(_k120.root)) == "domani", str(_t120e3))
+
+    # T120f: GAS_SOLO_OPUS acceso, tetto della settimana: Gas si ferma e lo dice, niente gratuiti
+    _conto120(_k120, {_g120(3): 23.0})
+    os.environ["GAS_SOLO_OPUS"] = "1"
+    _ev120f, _g120f, _f120f = _turno115(_k120, "ciao", [_r115("gratis")], [_r115("forte")])
+    _err120f = [e["content"] for e in _ev120f if e["type"] == "error"]
+    check("T120f GAS_SOLO_OPUS acceso al tetto della settimana: nessun modello chiamato, "
+          "avviso con tetto, «non passano ai modelli gratuiti», GAS_SOLO_OPUS e la ripresa",
+          not _g120f.visti and not _f120f.visti and len(_err120f) == 1
+          and "ultimi 7 giorni" in _err120f[0] and "tetto della settimana $23.00" in _err120f[0]
+          and "non passano ai modelli gratuiti" in _err120f[0] and "GAS_SOLO_OPUS" in _err120f[0]
+          and "Riprende il " in _err120f[0]
+          and not [e for e in _ev120f if e["type"] == "final"], str(_ev120f)[:400])
+    _d120f = _k120.memory.ultimo_diario_per_tipo("turno_fine")
+    check("T120f2 diario: turno fermato per budget sul forte",
+          bool(_d120f) and "motivo=budget" in _d120f["descrizione"]
+          and "classe=forte" in _d120f["descrizione"], str(_d120f)[:200])
+
+    # T120g: GAS_SOLO_OPUS spento, al tetto: un lavoro semplice va al gratuito
+    os.environ["GAS_SOLO_OPUS"] = "0"
+    _ev120g, _g120g, _f120g = _turno115(kernel_tmp(), "che ore sono?", [_r115("ok gratis")],
+                                        [_r115("forte")])
+    check("T120g GAS_SOLO_OPUS=0: un lavoro semplice va ai gratuiti (il forte non c'entra)",
+          _ev120g[-1].get("content") == "ok gratis" and not _f120g.visti, str(_ev120g)[-200:])
+    # … e uno importante (/forte) aspetta, anche se i gratuiti ci sono
+    _k120g = kernel_tmp()
+    _conto120(_k120g, {_g120(1): 23.0})
+    _g120h, _f120h = _Script115([_r115("gratis")]), _Script115([_r115("forte")])
+
+    class _OAI120:
+        def __init__(self, *a, **kw):
+            self.chat = SimpleNamespace(completions=_g120h)
+    _vo120 = gas.OpenAI
+    gas.OpenAI = _OAI120
+    os.environ["GEMINI_API_KEY"] = "finta-120"
+    try:
+        with forte_finto(_f120h):
+            _ev120h = list(_k120g.run_turn("analizza il progetto", cervello="forte"))
+    finally:
+        gas.OpenAI = _vo120
+        _ripristina115()
+    _err120h = [e["content"] for e in _ev120h if e["type"] == "error"]
+    check("T120h GAS_SOLO_OPUS=0, /forte al tetto della settimana: aspetta, niente gratuiti, "
+          "nessun cenno a GAS_SOLO_OPUS",
+          not _g120h.visti and not _f120h.visti and len(_err120h) == 1
+          and "non passano ai modelli gratuiti" in _err120h[0]
+          and "GAS_SOLO_OPUS" not in _err120h[0], str(_ev120h)[:300])
+
+    # T120i: round-trip §7 sotto i tetti con consumo dei giorni prima: tool → final, conto aggiornato
+    os.environ["GAS_SOLO_OPUS"] = "1"
+    _k120i = kernel_tmp()
+    _conto120(_k120i, {_g120(5): 10.0, _g120(1): 8.0})
+    _ev120i, _g120i, _f120i = _turno115(_k120i, "che ore sono?", [_r115("gratis")],
+                                        [_r115(tool_calls=[_tc115("data_ora")]), _r115("sono le 12")])
+    _f120i2 = _leggi120(_k120i)
+    check("T120i round-trip §7 sotto i tetti (18.00 nella settimana): tool → risposta finale "
+          "dal forte, giorni di prima conservati nel conto",
+          [e["type"] for e in _ev120i] == ["tool_res", "final"] and not _g120i.visti
+          and len(_f120i.visti) == 2 and _f120i2["giorni"].get(_g120(5)) == 10.0
+          and _oggi120.isoformat() in _f120i2["giorni"], str(_ev120i)[:300] + str(_f120i2))
+
+    # T120j: in_sottofondo e piano col tetto della settimana
+    _k120j = kernel_tmp()
+    _k120j.nel_sottofondo = True
+    _reg120j = []
+    _f120j = _Script115([_r115("1. piano")])
+    with forte_finto(_f120j, _reg120j):
+        _conto120(_k120j, {_g120(4): 21.0})  # sotto i 23 ma oltre il margine del piano (90%)
+        _p120j = _k120j.piano_sottofondo("x")
+        _n120j = len(_reg120j)
+        _conto120(_k120j, {_g120(4): 10.0})  # controprova: col margine libero il piano si scrive
+        _p120j2 = _k120j.piano_sottofondo("x")
+    os.environ["GAS_CLAUDE_CLI"] = "1"
+    _conto120(_k120j, {_g120(4): 23.0})
+    _k120j._turno_voce = True
+    _s120j = _k120j._in_sottofondo({"compito": "x"})
+    check("T120j settimana quasi finita → niente piano (forte non chiamato; controprova col "
+          "margine libero); finita → niente compito in sottofondo, col motivo «della settimana»",
+          _p120j == "" and _n120j == 0 and _p120j2 == "1. piano" and len(_reg120j) == 1
+          and "tetto della settimana" in _s120j, f"{_p120j!r} {_n120j} {_p120j2!r} {_s120j}")
+
+    # T120k: doctor mostra il conto della settimana
+    os.environ.pop("GAS_SOLO_OPUS", None)
+    _conto120(_k120j, {_g120(4): 23.0})
+    import io as _io120
+    _buf120 = _io120.StringIO()
+    _vero120 = gas.claude_cli_stato_abbonamento  # mai il `claude` vero della macchina (V-1 bot #321)
+    gas.claude_cli_stato_abbonamento = lambda *a, **k: ("OK", "finto (test T120)")
+    try:
+        with _contextlib.redirect_stdout(_buf120):
+            gas.doctor(str(_k120j.root))
+    finally:
+        gas.claude_cli_stato_abbonamento = _vero120
+    _d120k = [l for l in _buf120.getvalue().splitlines() if "conto della settimana" in l]
+    check("T120k doctor: riga «conto della settimana» con WARN e ripresa al tetto",
+          len(_d120k) == 1 and "WARN" in _d120k[0] and "$23.00 su $23.00" in _d120k[0]
+          and "riprende il " in _d120k[0], str(_d120k))
+except Exception as _e120x:
+    import traceback as _tb120
+    check("T120 blocco senza eccezioni", False, repr(_e120x) + _tb120.format_exc()[-800:])
+finally:
+    for _kk, _v in _sv120.items():
+        if _v is None:
+            os.environ.pop(_kk, None)
+        else:
+            os.environ[_kk] = _v
+
 # ---------- riepilogo ----------
 print(f"\n=== RIEPILOGO: {len(PASS)} PASS, {len(FAIL)} FAIL ===")
 for f in FAIL:

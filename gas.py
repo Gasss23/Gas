@@ -21,7 +21,7 @@ import logging
 import subprocess
 import time as _time
 import uuid
-from datetime import datetime, timedelta, timezone
+from datetime import date as _Data, datetime, timedelta, timezone
 from logging.handlers import RotatingFileHandler
 from pathlib import Path
 from typing import Any, Callable, Dict, Generator, List, Optional, Tuple
@@ -647,7 +647,8 @@ GROQ_MODEL = MODEL_GROQ
 OPENROUTER_FREE_MODEL = MODEL_OPENROUTER                        # tool-capable
 OLLAMA_MODEL = MODEL_OLLAMA                                      # tool-capable
 TOKEN_LOG_FILENAME = ".gas_tokens.jsonl"                          # contabilità token per-chiamata
-CLAUDE_CLI_USO_FILENAME = ".gas_claude_cli_uso.json"              # uso del cervello forte, oggi
+CLAUDE_CLI_USO_FILENAME = ".gas_claude_cli_uso.json"              # uso del cervello forte, per giorno
+CLAUDE_CLI_GIORNI_SETTIMANA = 7  # R2: la settimana del tetto è mobile (oggi e i 6 giorni prima)
 _RADICE_REPO = Path(__file__).resolve().parent  # cartella del repo: lì il CRM tiene i suoi file (R-808-4)
 
 # Prezzi per milione di token (USD), approssimati — aggiornare se cambiano.
@@ -1442,57 +1443,197 @@ def _costo_riga(raw: bytes, avvisa: bool = True) -> Optional[Tuple[str, float]]:
         return None
 
 
-def _leggi_uso_claude_cli(root: Path) -> Optional[float]:
-    """Uso di oggi (giorno locale) del cervello forte, in USD «come se fosse API»
-    (R2 fetta 2, V-1 bot #256: il prezzo di claude-cli è 0 e il tetto in USD di
-    GAS_DAILY_TOKEN_BUDGET non lo fermerebbe mai). File assente o di un altro giorno
-    passato → 0.0. File illeggibile, rovinato o con data futura → None: FAIL-CLOSED, il
-    forte resta fermo finché l'operatore non lo sistema (meglio che consumare senza
-    conto). Funzione di modulo: la usano il kernel e il doctor (R-497-2)."""
+def _usd_valido(usd: Any) -> float:
+    """Un importo del conto: numero vero (niente booleani), finito, tra 0 e 1e9. Altrimenti
+    ValueError: chi legge il conto lo tratta come illeggibile (forte fermo)."""
+    if isinstance(usd, bool) or not isinstance(usd, (int, float)):
+        raise ValueError(f"usd={usd!r}")
+    v = float(usd)
+    if not (v == v and 0.0 <= v < 1e9):
+        raise ValueError(v)
+    return v
+
+
+def _leggi_conto_claude_cli(root: Path) -> Optional[Dict[_Data, float]]:
+    """Conto del cervello forte per giorno locale (date → USD «come se fosse API»), solo gli
+    ultimi CLAUDE_CLI_GIORNI_SETTIMANA giorni, oggi compreso. R2 budget settimanale (6 dic):
+    il file tiene `giorni` ({"AAAA-MM-GG": usd}) più `giorno`/`usd` di oggi, così il codice
+    di prima (e chi torna indietro) lo legge ancora; un file del formato di prima (solo
+    `giorno` e `usd`) vale come un giorno solo. File assente → {}. File illeggibile, rovinato,
+    con un importo non valido o un giorno futuro → None: FAIL-CLOSED, il forte resta fermo
+    finché l'operatore non lo sistema (V-2 bot #258: si valida TUTTO prima di guardare i
+    giorni, un conto rovinato ma in JSON valido non azzera l'uso). Mai eccezioni (§9)."""
     p = root / CLAUDE_CLI_USO_FILENAME
-    if not p.exists():
-        return 0.0
     try:
+        if not p.exists():
+            return {}
         d = json.loads(p.read_text(encoding="utf-8"))
-        # V-2 bot #258: prima si valida TUTTO (usd e data vera, non futura), poi si
-        # guarda il giorno; un conto rovinato ma in JSON valido non azzera l'uso.
-        usd = d["usd"]
-        if isinstance(usd, bool) or not isinstance(usd, (int, float)):
-            raise ValueError(f"usd={usd!r}")
-        v = float(usd)
-        if not (v == v and 0.0 <= v < 1e9):
-            raise ValueError(v)
-        giorno = datetime.strptime(str(d["giorno"]), "%Y-%m-%d").date()
+        if isinstance(d, dict) and "giorni" in d:
+            if not isinstance(d["giorni"], dict):
+                raise ValueError("giorni non è un oggetto")
+            voci = list(d["giorni"].items())
+        else:
+            voci = [(d["giorno"], d["usd"])]  # formato di prima: un giorno solo
         oggi = datetime.now().date()
-        if giorno > oggi:
-            raise ValueError(f"giorno futuro {giorno}")
-        return v if giorno == oggi else 0.0
+        conto: Dict[_Data, float] = {}
+        for g, usd in voci:
+            v = _usd_valido(usd)
+            giorno = datetime.strptime(str(g), "%Y-%m-%d").date()
+            if giorno > oggi:
+                raise ValueError(f"giorno futuro {giorno}")
+            if (oggi - giorno).days < CLAUDE_CLI_GIORNI_SETTIMANA:
+                conto[giorno] = conto.get(giorno, 0.0) + v  # stesso giorno scritto due volte: si somma
+        return conto
     except Exception as e:
         logging.warning("uso del cervello forte illeggibile (%s): forte fermo", e)
         return None
 
 
+def _leggi_uso_claude_cli(root: Path) -> Optional[float]:
+    """Uso di oggi (giorno locale) del cervello forte, in USD «come se fosse API»
+    (R2 fetta 2, V-1 bot #256: il prezzo di claude-cli è 0 e il tetto in USD di
+    GAS_DAILY_TOKEN_BUDGET non lo fermerebbe mai). Niente uso oggi → 0.0; conto
+    illeggibile → None (forte fermo, vedi `_leggi_conto_claude_cli`). Funzione di modulo:
+    la usano il kernel e il doctor (R-497-2)."""
+    conto = _leggi_conto_claude_cli(root)
+    return None if conto is None else conto.get(datetime.now().date(), 0.0)
+
+
+def _leggi_uso_settimana_claude_cli(root: Path) -> Optional[float]:
+    """Uso del cervello forte negli ultimi CLAUDE_CLI_GIORNI_SETTIMANA giorni (oggi
+    compreso): settimana mobile, così nessun tratto di 7 giorni supera il tetto. Conto
+    illeggibile → None."""
+    conto = _leggi_conto_claude_cli(root)
+    return None if conto is None else sum(conto.values())
+
+
+def _tetto_settimana_claude_cli_usd() -> float:
+    """Tetto SETTIMANALE del cervello forte in USD equivalenti
+    (GAS_CLAUDE_CLI_TETTO_SETTIMANA_USD, default 23.00). R2: è la stima del limite
+    settimanale del piano riservata a Gas, nel costo «come se fosse API» che la CLI riporta;
+    misura indicativa (il limite vero del piano non è in dollari), da tarare sull'uso reale.
+    Conta SOLO il consumo di Gas: lo sviluppo con Claude Code non entra nel conto."""
+    return _env_float("GAS_CLAUDE_CLI_TETTO_SETTIMANA_USD", 23.00, min_val=0.0, max_val=10_000.0)
+
+
+def _quota_giorno_claude_cli() -> float:
+    """Quota del tetto settimanale spendibile in un giorno, in percento
+    (GAS_CLAUDE_CLI_QUOTA_GIORNO, default 20: decisione dell'operatore, roadmap R2)."""
+    return _env_float("GAS_CLAUDE_CLI_QUOTA_GIORNO", 20.0, min_val=0.0, max_val=100.0)
+
+
 def _tetto_claude_cli_usd() -> float:
-    """Tetto giornaliero del cervello forte in USD equivalenti (GAS_CLAUDE_CLI_TETTO_USD,
-    default 4.60)."""
-    return _env_float("GAS_CLAUDE_CLI_TETTO_USD", 4.60, min_val=0.0, max_val=1_000.0)
+    """Tetto GIORNALIERO del cervello forte in USD equivalenti: la quota del giorno
+    (default 20%) del tetto settimanale; con i default 23.00 × 20% = 4.60, come prima.
+    GAS_CLAUDE_CLI_TETTO_USD, se impostata, resta un tetto in più: vale il più basso dei
+    due (chi l'aveva già nel .env non si ritrova un tetto più largo)."""
+    tetto = round(_tetto_settimana_claude_cli_usd() * _quota_giorno_claude_cli() / 100.0, 6)
+    if os.environ.get("GAS_CLAUDE_CLI_TETTO_USD", "").strip():
+        tetto = min(tetto, _env_float("GAS_CLAUDE_CLI_TETTO_USD", tetto,
+                                      min_val=0.0, max_val=1_000.0))
+    return tetto
 
 
-def tetto_claude_cli_superato(root: Path) -> Optional[Tuple[Optional[float], float]]:
-    """(usato, tetto) se il tetto giornaliero del cervello forte è raggiunto o il conto di
-    `root` è illeggibile (usato=None), altrimenti None. Funzione di modulo: la usano il
-    kernel e chi altro chiama il forte nello stesso conto (R-808-2: le riscritture del
-    CRM con Opus)."""
-    tetto = _tetto_claude_cli_usd()
-    usato = _leggi_uso_claude_cli(root)
-    if usato is None or usato >= tetto:
-        return (usato, tetto)
+class TettoForte(tuple):
+    """Esito di `tetto_claude_cli_superato`: la coppia (usato, tetto) di sempre — chi la
+    spacchetta in due o la confronta con una tupla continua a funzionare — più `periodo`:
+    «giorno» (tetto di oggi o conto illeggibile, usato=None) o «settimana»."""
+    periodo: str
+
+    def __new__(cls, usato: Optional[float], tetto: float,
+                periodo: str = "giorno") -> "TettoForte":
+        t = super().__new__(cls, (usato, tetto))
+        t.periodo = periodo
+        return t
+
+
+def tetto_claude_cli_superato(root: Path) -> Optional[TettoForte]:
+    """(usato, tetto) se il cervello forte ha raggiunto il tetto di oggi o quello della
+    settimana mobile, o se il conto di `root` è illeggibile (usato=None); altrimenti None.
+    Si guarda prima il giorno (`periodo` «giorno»), poi la settimana («settimana»).
+    Funzione di modulo: la usano il kernel e chi altro chiama il forte nello stesso conto
+    (R-808-2: le riscritture del CRM con Opus)."""
+    tetto_g = _tetto_claude_cli_usd()
+    conto = _leggi_conto_claude_cli(root)
+    if conto is None:
+        return TettoForte(None, tetto_g)
+    oggi = conto.get(datetime.now().date(), 0.0)
+    if oggi >= tetto_g:
+        return TettoForte(oggi, tetto_g)
+    tetto_s = _tetto_settimana_claude_cli_usd()
+    settimana = sum(conto.values())
+    if settimana >= tetto_s:
+        return TettoForte(settimana, tetto_s, "settimana")
     return None
+
+
+def ripresa_claude_cli(root: Path) -> Optional[_Data]:
+    """Primo giorno (date), da oggi in avanti, in cui il cervello forte è sotto ENTRAMBI i
+    tetti se da adesso non consuma più: serve a dire all'operatore quando riparte. None se
+    il conto è illeggibile o un tetto è a zero (non riparte da solo)."""
+    conto = _leggi_conto_claude_cli(root)
+    tetto_g, tetto_s = _tetto_claude_cli_usd(), _tetto_settimana_claude_cli_usd()
+    if conto is None or tetto_g <= 0.0 or tetto_s <= 0.0:
+        return None
+    oggi = datetime.now().date()
+    for k in range(CLAUDE_CLI_GIORNI_SETTIMANA + 1):
+        g = oggi + timedelta(days=k)
+        settimana = sum(v for d, v in conto.items()
+                        if 0 <= (g - d).days < CLAUDE_CLI_GIORNI_SETTIMANA)
+        if conto.get(g, 0.0) < tetto_g and settimana < tetto_s:
+            return g
+    return None
+
+
+def quando_riprende_claude_cli(root: Path) -> str:
+    """«domani» / «il GG/MM» / «» (non è fermo, conto illeggibile o tetto a zero): quando
+    riparte il cervello forte fermo per il tetto. Mai eccezioni (§9)."""
+    try:
+        g = ripresa_claude_cli(root)
+        k = 0 if g is None else (g - datetime.now().date()).days
+        if k <= 0:
+            return ""
+        return "domani" if k == 1 else f"il {g.strftime('%d/%m')}"
+    except Exception as e:
+        logging.warning("ripresa del cervello forte non calcolata (%s)", type(e).__name__)
+        return ""
+
+
+def messaggio_ripresa_claude_cli(root: Path) -> str:
+    """« Riprende domani.» / « Riprende il GG/MM.» / «»: la frase che segue l'avviso di
+    forte fermo."""
+    quando = quando_riprende_claude_cli(root)
+    return f" Riprende {quando}." if quando else ""
+
+
+def messaggio_tetto_forte(t: Tuple[Optional[float], float], root: Path) -> str:
+    """L'avviso per l'operatore quando il cervello forte è fermo per il tetto (`t` da
+    `tetto_claude_cli_superato`). R2: al tetto i lavori importanti aspettano, mai ai gratuiti;
+    con GAS_SOLO_OPUS acceso Gas non risponde finché il forte non riparte, e lo dice."""
+    if t[0] is None:
+        motivo = (f"il conto dell'uso ({CLAUDE_CLI_USO_FILENAME}) è "
+                  "illeggibile o non si è potuto aggiornare: controllalo o "
+                  "cancellalo e riavvia Gas (dettagli in gas_debug.log)")
+    elif getattr(t, "periodo", "giorno") == "settimana":
+        motivo = (f"usati ${t[0]:.2f} equivalenti negli ultimi {CLAUDE_CLI_GIORNI_SETTIMANA} "
+                  f"giorni (tetto della settimana ${t[1]:.2f}, "
+                  "GAS_CLAUDE_CLI_TETTO_SETTIMANA_USD)")
+    else:
+        quota = _quota_giorno_claude_cli()
+        da_quota = t[1] >= round(_tetto_settimana_claude_cli_usd() * quota / 100.0, 6)
+        motivo = (f"usati ${t[0]:.2f} equivalenti oggi (tetto di oggi ${t[1]:.2f}, "
+                  + (f"il {quota:g}% del tetto della settimana)" if da_quota
+                     else "GAS_CLAUDE_CLI_TETTO_USD)"))
+    testo = (f"Cervello forte fermo: {motivo}. I lavori importanti "
+             "restano in attesa: non passano ai modelli gratuiti.")
+    if _solo_opus_sempre():
+        testo += " Con GAS_SOLO_OPUS acceso Gas risponde solo con Opus: fino ad allora si ferma."
+    return testo + (messaggio_ripresa_claude_cli(root) if t[0] is not None else "")
 
 
 def registra_uso_claude_cli(root: Path, usd: Any, attesa_lucchetto: float = 5.0) -> bool:
     """Aggiunge l'uso di una chiamata al conto di oggi del cervello forte in `root`
-    (scrittura atomica). File illeggibile → non si tocca (resta il fermo). Lettura, somma e
+    (scrittura atomica; il file tiene gli ultimi 7 giorni, per il tetto settimanale). File illeggibile → non si tocca (resta il fermo). Lettura, somma e
     scrittura avvengono sotto un lucchetto su file (R-496-2: il bot e il giro di notte in
     parallelo non perdono più un aggiornamento; dove `fcntl` manca si procede senza),
     atteso al massimo `attesa_lucchetto` secondi (R-502-1). Ritorna False se il consumo
@@ -1522,13 +1663,19 @@ def registra_uso_claude_cli(root: Path, usd: Any, attesa_lucchetto: float = 5.0)
                             raise TimeoutError(f"lucchetto del conto occupato da oltre "
                                                f"{attesa_lucchetto}s")
                         _time.sleep(0.05)
-            gia = _leggi_uso_claude_cli(root)
-            if gia is None:
+            conto = _leggi_conto_claude_cli(root)
+            if conto is None:
                 fermo_gia = True  # già fermo: tetto_claude_cli_superato lo vede da sé
                 return True
+            # R2 budget settimanale: un importo per giorno, solo gli ultimi 7 (letti così);
+            # `giorno`/`usd` di oggi restano per il codice di prima
+            oggi = datetime.now().date()
+            conto[oggi] = conto.get(oggi, 0.0) + usd_f
             tmp = p.with_name(f"{p.name}.{os.getpid()}.tmp")
-            tmp.write_text(json.dumps({"giorno": datetime.now().date().isoformat(),
-                                       "usd": round(gia + usd_f, 6)}), encoding="utf-8")
+            tmp.write_text(json.dumps({
+                "giorno": oggi.isoformat(), "usd": round(conto[oggi], 6),
+                "giorni": {g.isoformat(): round(v, 6) for g, v in sorted(conto.items())},
+            }), encoding="utf-8")
             os.replace(tmp, p)
             registrato = True
     except Exception as e:
@@ -2254,17 +2401,19 @@ class GasKernel:
         if not registra_uso_claude_cli(self.root, usd, self.LOCK_STORIA_SEC):
             self._forte_senza_conto = True
 
-    def _tetto_claude_cli_superato(self) -> Optional[Tuple[Optional[float], float]]:
-        """(usato, tetto) se il tetto giornaliero del cervello forte è raggiunto (o il
-        conto è illeggibile: usato=None), altrimenti None. Tetto GAS_CLAUDE_CLI_TETTO_USD,
-        default 4.60: il 20% al giorno del limite settimanale deciso dall'operatore,
-        espresso nel costo equivalente che la CLI riporta (`total_cost_usd`). È una
-        misura indicativa: il limite vero del piano non è in dollari.
+    def _tetto_claude_cli_superato(self) -> Optional[TettoForte]:
+        """(usato, tetto) se il tetto di oggi o quello della settimana mobile del cervello
+        forte è raggiunto (o il conto è illeggibile: usato=None), altrimenti None; il
+        `periodo` dice quale (vedi `tetto_claude_cli_superato`). R2: tetto settimanale
+        GAS_CLAUDE_CLI_TETTO_SETTIMANA_USD (default 23.00) e di oggi il 20% di quello
+        (GAS_CLAUDE_CLI_QUOTA_GIORNO; default 4.60), contati SOLO sul consumo di Gas nel
+        costo equivalente che la CLI riporta (`total_cost_usd`). È una misura indicativa:
+        il limite vero del piano non è in dollari.
         Limite dichiarato (V-1 bot #262): il controllo avviene PRIMA della chiamata e fuori
         dal lucchetto (che copre solo la registrazione dopo): due processi in parallelo
         possono passare insieme e sforare il tetto di al massimo una chiamata ciascuno."""
         if getattr(self, "_forte_senza_conto", False):  # R-502-2: un consumo non registrato
-            return (None, _tetto_claude_cli_usd())
+            return TettoForte(None, _tetto_claude_cli_usd())
         return tetto_claude_cli_superato(self.root)
 
     def _add_to_history(self, role: str, content: Optional[str] = None, tool_calls: Optional[List[Any]] = None, tool_call_id: Optional[str] = None, name: Optional[str] = None):
@@ -4866,8 +5015,10 @@ class GasKernel:
                     _tetto = self._tetto_claude_cli_superato()
                     if _tetto is not None:
                         esito["errore"] = ("riflessione rimandata: il cervello forte ha "
-                                           "raggiunto il tetto di oggi (dati di clienti: "
-                                           "mai ai modelli gratuiti)")
+                                           "raggiunto il tetto "
+                                           + ("della settimana" if getattr(_tetto, "periodo", "") == "settimana"
+                                              else "di oggi")
+                                           + " (dati di clienti: mai ai modelli gratuiti)")
                         logging.warning(f"riflessione: {esito['errore']} {_tetto}")
                         return esito
                 if name == "claude-cli" and solo_forte:
@@ -5399,12 +5550,15 @@ class GasKernel:
         # fermo il compito vero (che non ha ripiego): con meno di PIANO_MARGINE_TETTO del
         # tetto rimasto (o il conto illeggibile) niente piano, il compito va avanti come prima
         usato, tetto = _leggi_uso_claude_cli(self.root), _tetto_claude_cli_usd()
-        if getattr(self, "_forte_senza_conto", False) or usato is None:
+        # R2: lo stesso margine sul tetto della settimana mobile
+        usato_s, tetto_s = _leggi_uso_settimana_claude_cli(self.root), _tetto_settimana_claude_cli_usd()
+        if getattr(self, "_forte_senza_conto", False) or usato is None or usato_s is None:
             # R-894R7-3: il motivo vero nel log
             logging.warning("sottofondo: niente piano, conto del cervello forte illeggibile "
                             "o non registrato")
             return ""
-        if usato >= tetto * (1 - self.PIANO_MARGINE_TETTO):
+        if (usato >= tetto * (1 - self.PIANO_MARGINE_TETTO)
+                or usato_s >= tetto_s * (1 - self.PIANO_MARGINE_TETTO)):
             logging.warning("sottofondo: niente piano, tetto del cervello forte quasi finito")
             return ""
         storia, self.history = self.history, []
@@ -5461,9 +5615,12 @@ class GasKernel:
         if not _rung_disponibile("claude-cli", "GAS_CLAUDE_CLI"):
             return ("Operazione negata: il cervello forte è spento (GAS_CLAUDE_CLI): niente "
                     "compiti in sottofondo. Dillo all'operatore.")
-        if self._tetto_claude_cli_superato() is not None:
-            return ("Operazione negata: il cervello forte ha raggiunto il tetto di oggi: "
-                    "niente compiti in sottofondo. Dillo all'operatore.")
+        _tetto = self._tetto_claude_cli_superato()
+        if _tetto is not None:
+            return ("Operazione negata: il cervello forte ha raggiunto il tetto "
+                    + ("della settimana" if getattr(_tetto, "periodo", "") == "settimana"
+                       else "di oggi")
+                    + ": niente compiti in sottofondo. Dillo all'operatore.")
         try:
             from modules import sottofondo
             # Bot #345 V-1: niente promessa di avviso che non può partire
@@ -5824,16 +5981,7 @@ class GasKernel:
             self._diario_log("turno_fine", descr, fonte="kernel", turno_id=_turno_id)
 
         def _errore_tetto_forte(t: Tuple[Optional[float], float]) -> Dict[str, Any]:
-            if t[0] is None:
-                motivo = (f"il conto dell'uso di oggi ({CLAUDE_CLI_USO_FILENAME}) è "
-                          "illeggibile o non si è potuto aggiornare: controllalo o "
-                          "cancellalo e riavvia Gas (dettagli in gas_debug.log)")
-            else:
-                motivo = (f"usati ${t[0]:.2f} equivalenti oggi (tetto ${t[1]:.2f}, "
-                          "GAS_CLAUDE_CLI_TETTO_USD)")
-            return {"type": "error",
-                    "content": (f"Cervello forte fermo: {motivo}. I lavori importanti "
-                                "restano in attesa: non passano ai modelli gratuiti.")}
+            return {"type": "error", "content": messaggio_tetto_forte(t, self.root)}
 
         def _errore_budget_meta_turno(sup: Tuple[float, float]) -> Dict[str, Any]:
             return {"type": "error",
@@ -6443,14 +6591,22 @@ def doctor(root_dir: Optional[str] = None) -> int:
             _esito, _det = claude_cli_stato_abbonamento(binario)  # V-1 bot #321: col WARN del timer si dice quale CLI
             check("Cervello forte", "login", _esito, _det + (" · CLI della shell, il timer può usarne un'altra" if _avviso else ""))
         usato = _leggi_uso_claude_cli(root)
-        tetto = _env_float("GAS_CLAUDE_CLI_TETTO_USD", 4.60, min_val=0.0, max_val=1_000.0)
-        if usato is None:
+        tetto = _tetto_claude_cli_usd()
+        usato_s = _leggi_uso_settimana_claude_cli(root)
+        tetto_s = _tetto_settimana_claude_cli_usd()
+        if usato is None or usato_s is None:
             check("Cervello forte", "conto di oggi", "WARN",
                   f"{CLAUDE_CLI_USO_FILENAME} illeggibile o con data futura: forte fermo "
                   "(controllalo o cancellalo)")
         else:
             check("Cervello forte", "conto di oggi", "OK" if usato < tetto else "WARN",
                   f"${usato:.2f} su ${tetto:.2f}" + ("" if usato < tetto else ": tetto raggiunto, forte fermo fino a domani"))
+            # R2: settimana mobile (oggi e i 6 giorni prima), solo il consumo di Gas
+            check("Cervello forte", "conto della settimana", "OK" if usato_s < tetto_s else "WARN",
+                  f"${usato_s:.2f} su ${tetto_s:.2f} negli ultimi {CLAUDE_CLI_GIORNI_SETTIMANA} giorni"
+                  + ("" if usato_s < tetto_s else
+                     ": tetto raggiunto, forte fermo"
+                     + (f", riprende {_q}" if (_q := quando_riprende_claude_cli(root)) else "")))
 
     # 2b. Integrità del modello free (R1/R2 #5): METADATI OpenRouter, NESSUNA
     # generazione (coerente con "doctor non consuma token LLM"). SOLO se la chiave
