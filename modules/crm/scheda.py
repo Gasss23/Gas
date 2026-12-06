@@ -6,7 +6,7 @@ sola quando torna la rete. È SOLO DA LEGGERE: le modifiche fatte senza connessi
 arriveranno col server di Gas (scelta dell'operatore del 25-11).
 
 Si rifà SOLO quando i dati cambiano (impronta del contenuto), zero token: nessun modello
-la scrive. Password: SOLO la sua, `GAS_CRM_SCHEDA_PASSWORD`, di almeno 16 caratteri e
+la scrive. Password: SOLO la sua, `GAS_CRM_SCHEDA_PASSWORD`, di almeno 12 caratteri (decisione 23; prima 16) e
 DIVERSA da quella delle copie cifrate (R-864-1: un PDF si prova centinaia di volte più in
 fretta di una copia .gascrm, quindi la stessa password esporrebbe le copie complete);
 senza password non esce niente (mai in chiaro).
@@ -40,7 +40,7 @@ log = logging.getLogger(__name__)
 NOME_FILE = "Scheda clienti.pdf"
 IMPRONTA_FILE = ".gas_memory_crm_scheda.impronta"  # accanto al DB, mai su iCloud
 MOVIMENTI_PER_CLIENTE = 3
-PASSWORD_MIN = 16         # più lunga delle copie: il PDF si prova in fretta (R-864-1)
+PASSWORD_MIN = 12         # decisione 23 dell'operatore (3 dic); prima 16 (R-864-1: il PDF si prova in fretta)
 RIGHE_PER_PAGINA = 62
 _lock = threading.Lock()  # fra thread dello stesso processo (il guardiano)
 LOCK_FILE = ".gas_memory_crm_scheda.lock"  # accanto al DB: fra processi (server e `scheda`)
