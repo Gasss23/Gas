@@ -1117,7 +1117,9 @@ def _gestisci_parlato(base_url: str, chat_id: int, trascritto: str, kernel: Any,
             # decisione del 29/11: a voce l'annullo chiede conferma («sì» nel turno dopo)
             annullo = (cassetta.conferma_annullo(trascritto, Path(root), canale, mittente=mittente)
                        or cassetta.annulla_a_voce(trascritto, Path(root), canale, mittente=mittente)
-                       or cassetta.rispondi_merge(trascritto, Path(root)))  # F4
+                       # revisione di sicurezza #435 V-7: a voce anche il merge chiede «sì»
+                       or cassetta.merge_a_voce(trascritto, Path(root), canale,
+                                                mittente=mittente))
     except Exception as e:  # §9: il vocale va al turno normale
         log.warning("vocale: annullo non controllato (%s)", type(e).__name__)
         annullo = None
