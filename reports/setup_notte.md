@@ -79,7 +79,9 @@ leggi_righe, cerca_testo, conta_file, data_ora).
    frasi lascia «[…]», e se toglie tutto il messaggio lo dice. Un compito che ha letto contenuti esterni
    ha solo le parti fisse e il rimando ai dettagli. Rischi che restano: frasi in una forma che il filtro
    non conosce, numeri o indirizzi scritti in lettere, e i nomi (anche dei lead), quindi il messaggio
-   non è più «solo numeri». Il messaggio
+   non è più «solo numeri». Il filtro toglie le richieste, non giudica i fatti: una frase su un
+   pagamento o con una negazione («il pagamento di Rossi non è arrivato») passa intera, senza «[…]»
+   (V-3 della verifica esterna #444). Il messaggio
    d'errore non c'è mai; la risposta intera resta in `.gas_notte/ultimo_giro.md`.
    Per spegnerlo: `GAS_NOTTE_TELEGRAM=0` nel `.env`. Se l'invio fallisce il giro finisce lo stesso.
    Se il giro si interrompe per un errore ti arriva comunque una riga «INTERROTTO alle …» (dettagli in
