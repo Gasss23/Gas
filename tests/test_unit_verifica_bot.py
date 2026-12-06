@@ -2070,6 +2070,17 @@ class TestMergeAutonomo:
         _verdetto("APPROVATO", [], "VERIFICA ESTERNA #1 — APPROVATO\nFINDING: nessuno\n"
                                    "NON VERIFICATO: riserva minore sul log"),
         _verdetto("APPROVATO", [], "VERIFICA ESTERNA #1 — APPROVATO\nFINDING:\n- gravità: bassa"),
+        # R-925CN-1: un'etichetta dentro la parentesi di una riserva registrata conta
+        _verdetto("APPROVATO", [], "VERIFICA ESTERNA #1 — APPROVATO\nFINDING:\n"
+                                   "- R-12-3 (V-1 MEDIA): bug nuovo"),
+        _verdetto("APPROVATO", [], "VERIFICA ESTERNA #1 — APPROVATO\nFINDING:\n- R-12-3 (vedi V-1)"),
+        _verdetto("APPROVATO", [], "VERIFICA ESTERNA #1 — APPROVATO\nnota: R-12-3 (V-1)"),
+        # R-925CN-2: senza riga FINDING si guarda tutto il testo, anche dopo NON VERIFICATO;
+        # «nota minore» e maiuscole iniziali
+        _verdetto("APPROVATO", [], "VERIFICA ESTERNA #1 — APPROVATO\nnota\n"
+                                   "NON VERIFICATO: V-1 da vedere"),
+        _verdetto("APPROVATO", [], "VERIFICA ESTERNA #1 — APPROVATO\nFINDING:\n- nota minore: x"),
+        _verdetto("APPROVATO", [], "VERIFICA ESTERNA #1 — APPROVATO\nFINDING:\n- Riserva minore: x"),
         # lista nera prudente: anche una gravità negata lascia decidere l'operatore
         _verdetto("APPROVATO", [], "VERIFICA ESTERNA #1 — APPROVATO\nFINDING: nessuno, "
                                    "nessun finding ALTA\nRACCOMANDAZIONE: merge"),
@@ -2083,6 +2094,18 @@ class TestMergeAutonomo:
                  "FINDING: nessuno\nNON VERIFICATO: V-3 del bot\nRACCOMANDAZIONE: chiudere V-1")
         assert be.merge_autonomo("APPROVE", _verdetto("APPROVATO", [], testo), False) is True
 
+    @pytest.mark.parametrize("testo", [
+        # R-925CN-2 (d): un FINDING PRIMA della coda non annulla il taglio
+        "VERIFICA ESTERNA #1 — APPROVATO\nFINDING: nessuno\n- FINDING aggiuntivi: nessuno\n"
+        "NON VERIFICATO: V-3 del bot",
+        # R-925CN-2 (e), (f): riserva registrata senza riga FINDING, o sotto NON VERIFICATO
+        "VERIFICA ESTERNA #1 — APPROVATO\nNessun rilievo. R-12-3 (BASSA, preesistente) resta.",
+        "VERIFICA ESTERNA #1 — APPROVATO\nFINDING: nessuno\nNON VERIFICATO: R-12-3 (BASSA, "
+        "preesistente)",
+    ])
+    def test_pulito_resta_consentito(self, testo):
+        assert be.merge_autonomo("APPROVE", _verdetto("APPROVATO", [], testo), False) is True
+
     def test_riserva_registrata_non_conta(self):
         """R-923CN-4: come `_gravita_nel_testo` (R-161-1), una riserva già registrata citata
         col suo id non è un finding di questa PR (caso vero: bot su #268, 3f4568f3)."""
@@ -2090,21 +2113,33 @@ class TestMergeAutonomo:
                  "preesistente): resta una decisione dell'operatore.\nNON VERIFICATO: test")
         assert be.merge_autonomo("APPROVE", _verdetto("APPROVATO", [], testo), False) is True
 
-    # R-924CN-2: N scelto perché le forme vecchie (`\s*…\s*`, `^\W*`) superino di molto il
-    # tetto (da 6 a 17 s) mentre quelle nuove restano sotto il centesimo; i segni stanno dove
-    # la regex vecchia li scandisce davvero (senza FINDING, e dopo la coda).
+    # R-924CN-2, R-925CN-3: N scelto perché le forme vecchie (`\s*…\s*`, `^\W*`) superino di
+    # molto il tetto (misurate fra 5 e 11 s) mentre quelle nuove restano sotto il decimo. Le
+    # etichette passano da merge_autonomo; i segni stanno dove `^\W*` li scandisce davvero
+    # (senza FINDING, e dopo la coda), e lì si provano i due pezzi usati da merge_autonomo
+    # (la parte preesistente, `_gravita_nel_testo`, resta quadratica su quei testi).
     @pytest.mark.parametrize("testo", [
         "VERIFICA ESTERNA #1 — APPROVATO\nFINDING:\nV" + " " * 40_000 + "x",
-        "VERIFICA ESTERNA #1 — APPROVATO\nFINDING:\nV" + "\u00a0" * 20_000 + "-"
-        + "\u00a0" * 20_000 + "x",
+        "VERIFICA ESTERNA #1 — APPROVATO\nFINDING:\nV" + "\u00a0" * 40_000 + "-"
+        + "\u00a0" * 40_000 + "x",
+    ])
+    def test_tempo_lineare_etichetta(self, testo):
+        import time
+        t0 = time.monotonic()
+        be.merge_autonomo("APPROVE", _verdetto("APPROVATO", [], testo), False)
+        assert time.monotonic() - t0 < 2
+
+    @pytest.mark.parametrize("testo", [
         "VERIFICA ESTERNA #1 — APPROVATO\n" + "-\n" * 40_000 + "x",
         "VERIFICA ESTERNA #1 — APPROVATO\nFINDING:\nnessuno\nNON VERIFICATO:\n"
         + "-\n" * 40_000 + "x",
     ])
-    def test_tempo_lineare(self, testo):
+    def test_tempo_lineare_righe_di_segni(self, testo):
         import time
         t0 = time.monotonic()
-        be._ETICHETTA_FINDING.search(be._sezione_finding(testo))
+        dopo = be._dopo_finding_lineare(testo)
+        if dopo is not None:
+            be._taglio_coda(dopo)
         assert time.monotonic() - t0 < 2
 
     def test_titolo_solo_ascii(self):

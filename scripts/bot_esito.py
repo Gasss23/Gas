@@ -729,13 +729,6 @@ def _taglio_coda(dopo: str) -> int:
     return len(dopo)
 
 
-def _sezione_finding(testo: str) -> str:
-    """Il testo dopo "FINDING:" e prima di NON VERIFICATO / RACCOMANDAZIONE. Senza la
-    riga FINDING: tutto il testo (nel dubbio si guarda tutto)."""
-    dopo = _dopo_finding_lineare(testo)
-    return testo if dopo is None else dopo[:_taglio_coda(dopo)]
-
-
 def merge_autonomo(evento: str, verdetto: dict | None, doc_only: bool) -> bool:
     """CLAUDE.md §10 (decisione dell'operatore del 2026-10-08): True solo se il sì del bot
     (APPROVE, già passato dallo storico G-2) viene da una PR di soli log di sessione oppure
@@ -758,16 +751,19 @@ def merge_autonomo(evento: str, verdetto: dict | None, doc_only: bool) -> bool:
     testo = _senza_invisibili(testo)
     if _gravita_nel_testo(testo):
         return False
-    # R-923CN-4: le riserve già registrate («R-203-1 (BASSA, preesistente)») non sono finding
-    # di questa PR, come in `_gravita_nel_testo` (R-161-1). R-924CN-3: una sola passata della
-    # sostituzione (preesistente e cara su «R-» ripetuto), divisa al taglio della sezione.
+    # Le etichette si cercano nella sezione FINDING così com'è (senza la riga FINDING: in tutto
+    # il testo): R-925CN-1, un'etichetta dentro la parentesi di una riserva («R-12-3 (V-1)») conta.
+    # Gravità e parole si cercano dopo FINDING, togliendo le riserve già registrate («R-203-1
+    # (BASSA, preesistente)»), come `_gravita_nel_testo` (R-161-1, R-923CN-4). R-924CN-3: una
+    # sola passata della sostituzione (preesistente e cara su «R-» ripetuto), divisa al taglio.
     dopo = _dopo_finding_lineare(testo)
     if dopo is None:
-        sezione = coda = _RISERVA_REGISTRATA.sub(r"\1", testo)
+        sezione, coda = testo, _RISERVA_REGISTRATA.sub(r"\1", testo)
     else:
         taglio = _taglio_coda(dopo)
-        sezione = _RISERVA_REGISTRATA.sub(r"\1", dopo[:taglio])
-        coda = sezione + _RISERVA_REGISTRATA.sub(r"\1", dopo[taglio:])
+        sezione = dopo[:taglio]
+        coda = (_RISERVA_REGISTRATA.sub(r"\1", sezione)
+                + _RISERVA_REGISTRATA.sub(r"\1", dopo[taglio:]))
     return not (_ETICHETTA_FINDING.search(sezione) or _GRAVITA_DOPO_FINDING.search(coda)
                 or _RISERVA_A_PAROLE.search(coda))
 
