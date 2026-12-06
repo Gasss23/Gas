@@ -14238,12 +14238,22 @@ try:
     _avvisi120: list = []
     _conto_al_invio120: list = []  # [percorso del conto da guardare]
     _segno_al_invio120: list = []
+    _lucchetto_libero120: list = []
+    import fcntl as _fc120
 
     def _invia120(testo):
         _avvisi120.append(testo)
         if _conto_al_invio120:  # R-924R2-1: il segno deve essere GIÀ scritto quando si invia
             _segno_al_invio120.append(json.loads(
                 _conto_al_invio120[0].read_text(encoding="utf-8")).get("avvisato"))
+            # R-925R2-1: l'invio (lento) avviene col lucchetto del conto GIÀ rilasciato
+            with open(str(_conto_al_invio120[0]) + ".lock", "a") as _lk:
+                try:
+                    _fc120.flock(_lk.fileno(), _fc120.LOCK_EX | _fc120.LOCK_NB)
+                    _fc120.flock(_lk.fileno(), _fc120.LOCK_UN)
+                    _lucchetto_libero120.append(True)
+                except BlockingIOError:
+                    _lucchetto_libero120.append(False)
         return True, ""
     _tg120.invia_notifica = _invia120
 
@@ -14281,7 +14291,7 @@ try:
     check("T120b superamento: avviso subito (uno), segno «avvisato» già nel conto al momento "
           "dell'invio (R-924R2-1) e conservato dalle scritture dopo, nessun secondo avviso",
           _n120b1 == 0 and _n120b2 == 1 and len(_avvisi120) == 1
-          and _segno_al_invio120 == [_oggi120]
+          and _segno_al_invio120 == [_oggi120] and _lucchetto_libero120 == [True]
           and _f120b.get("avvisato") == _oggi120 and _leggi120(_k120).get("avvisato") == _oggi120
           and "$6.20" in _avvisi120[0] and "$5.75" in _avvisi120[0] and "domani" in _avvisi120[0],
           str((_avvisi120, _f120b)))
@@ -14420,7 +14430,7 @@ try:
     gas.claude_cli_stato_abbonamento = lambda *a, **k: ("OK", "finto (test T120)")
     _righe120 = []
     try:
-        for _val in (None, "10"):
+        for _val in (None, "10", "0"):
             if _val:
                 os.environ["GAS_CLAUDE_CLI_TETTO_USD"] = _val
             _buf120 = _io120.StringIO()
@@ -14430,9 +14440,11 @@ try:
     finally:
         gas.claude_cli_stato_abbonamento = _vero120
         os.environ.pop("GAS_CLAUDE_CLI_TETTO_USD", None)
-    check("T120k doctor: «conto di oggi» col tetto del kernel, default $5.75, $10.00 dal .env",
-          len(_righe120) == 2 and "su $5.75" in _righe120[0] and "su $10.00" in _righe120[1],
-          str(_righe120))
+    check("T120k doctor: «conto di oggi» col tetto del kernel, default $5.75, $10.00 dal .env; "
+          "col tetto a zero non promette «domani» (R-925R2-2)",
+          len(_righe120) == 3 and "su $5.75" in _righe120[0] and "su $10.00" in _righe120[1]
+          and "su $0.00" in _righe120[2] and "torna sopra zero" in _righe120[2]
+          and "domani" not in _righe120[2], str(_righe120))
 except Exception as _e120x:
     import traceback as _tb120
     check("T120 blocco senza eccezioni", False, repr(_e120x) + _tb120.format_exc()[-800:])

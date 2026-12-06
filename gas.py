@@ -6544,7 +6544,9 @@ def doctor(root_dir: Optional[str] = None) -> int:
                   "(controllalo o cancellalo)")
         else:
             check("Cervello forte", "conto di oggi", "OK" if usato < tetto else "WARN",
-                  f"${usato:.2f} su ${tetto:.2f}" + ("" if usato < tetto else ": tetto raggiunto, forte fermo fino a domani"))
+                  f"${usato:.2f} su ${tetto:.2f}" + ("" if usato < tetto else
+                                                     ": tetto raggiunto, forte fermo, riparte "
+                                                     + _quando_riparte_forte(tetto)))
 
     # 2b. Integrità del modello free (R1/R2 #5): METADATI OpenRouter, NESSUNA
     # generazione (coerente con "doctor non consuma token LLM"). SOLO se la chiave
