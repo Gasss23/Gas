@@ -2050,6 +2050,29 @@ class TestMergeAutonomo:
         {"verdetto": "APPROVATO", "finding": [], "testo": None},
         # cosmetica del revisore #922-CN: CON RISERVE senza finding non è mai pulito
         _verdetto("APPROVATO CON RISERVE", []),
+        # R-923CN-2: gravità maiuscola nuda nella sezione
+        _verdetto("APPROVATO", [], "VERIFICA ESTERNA #1 — APPROVATO\nFINDING:\n- nota BASSA da sistemare"),
+        # R-923CN-3: riserve a parole, altri trattini, gravità senza id sotto NON VERIFICATO
+        _verdetto("APPROVATO", [], "VERIFICA ESTERNA #1 — APPROVATO\nFINDING:\n- nota di gravità bassa"),
+        _verdetto("APPROVATO", [], "VERIFICA ESTERNA #1 — APPROVATO\nFINDING:\n- riserva minore: x"),
+        _verdetto("APPROVATO", [], "VERIFICA ESTERNA #1 — APPROVATO\nFINDING:\nV\uff0d1: x"),
+        _verdetto("APPROVATO", [], "VERIFICA ESTERNA #1 — APPROVATO\nFINDING:\nV\ufe631: x"),
+        _verdetto("APPROVATO", [], "VERIFICA ESTERNA #1 — APPROVATO\nFINDING: nessuno\n"
+                                   "NON VERIFICATO: (BASSA) una cosa"),
+        # R-924CN-1: spazi Unicode o a capo fra lettera e numero
+        _verdetto("APPROVATO", [], "VERIFICA ESTERNA #1 — APPROVATO\nFINDING:\n- V\u00a01: nota"),
+        _verdetto("APPROVATO", [], "VERIFICA ESTERNA #1 — APPROVATO\nFINDING:\n- V\n1: nota"),
+        _verdetto("APPROVATO", [], "VERIFICA ESTERNA #1 — APPROVATO\nFINDING:\n- V   1: nota"),
+        _verdetto("APPROVATO", [], "VERIFICA ESTERNA #1 — APPROVATO\nFINDING:\n- V \t\u2009 \u00a0 1"),
+        _verdetto("APPROVATO", [], "VERIFICA ESTERNA #1 — APPROVATO\nFINDING:\n- V \u2013 \n 1"),
+        _verdetto("APPROVATO", [], "VERIFICA ESTERNA #1 — APPROVATO\nFINDING:\nV\ufe581: x"),
+        # R-924CN-2: riserva a parole nella coda; cosmetica: «gravità: bassa»
+        _verdetto("APPROVATO", [], "VERIFICA ESTERNA #1 — APPROVATO\nFINDING: nessuno\n"
+                                   "NON VERIFICATO: riserva minore sul log"),
+        _verdetto("APPROVATO", [], "VERIFICA ESTERNA #1 — APPROVATO\nFINDING:\n- gravità: bassa"),
+        # lista nera prudente: anche una gravità negata lascia decidere l'operatore
+        _verdetto("APPROVATO", [], "VERIFICA ESTERNA #1 — APPROVATO\nFINDING: nessuno, "
+                                   "nessun finding ALTA\nRACCOMANDAZIONE: merge"),
     ])
     def test_con_riserve_o_dubbi_decide_l_operatore(self, verdetto):
         assert be.merge_autonomo("APPROVE", verdetto, False) is False
@@ -2059,6 +2082,30 @@ class TestMergeAutonomo:
         testo = ("VERIFICA ESTERNA #1 — APPROVATO\nMetodo: riletto il fix di V-2 della #281\n"
                  "FINDING: nessuno\nNON VERIFICATO: V-3 del bot\nRACCOMANDAZIONE: chiudere V-1")
         assert be.merge_autonomo("APPROVE", _verdetto("APPROVATO", [], testo), False) is True
+
+    def test_riserva_registrata_non_conta(self):
+        """R-923CN-4: come `_gravita_nel_testo` (R-161-1), una riserva già registrata citata
+        col suo id non è un finding di questa PR (caso vero: bot su #268, 3f4568f3)."""
+        testo = ("VERIFICA ESTERNA #268 — APPROVATO\nFINDING: nessuno. R-ve261-4 (BASSA, "
+                 "preesistente): resta una decisione dell'operatore.\nNON VERIFICATO: test")
+        assert be.merge_autonomo("APPROVE", _verdetto("APPROVATO", [], testo), False) is True
+
+    # R-924CN-2: N scelto perché le forme vecchie (`\s*…\s*`, `^\W*`) superino di molto il
+    # tetto (da 6 a 17 s) mentre quelle nuove restano sotto il centesimo; i segni stanno dove
+    # la regex vecchia li scandisce davvero (senza FINDING, e dopo la coda).
+    @pytest.mark.parametrize("testo", [
+        "VERIFICA ESTERNA #1 — APPROVATO\nFINDING:\nV" + " " * 40_000 + "x",
+        "VERIFICA ESTERNA #1 — APPROVATO\nFINDING:\nV" + "\u00a0" * 20_000 + "-"
+        + "\u00a0" * 20_000 + "x",
+        "VERIFICA ESTERNA #1 — APPROVATO\n" + "-\n" * 40_000 + "x",
+        "VERIFICA ESTERNA #1 — APPROVATO\nFINDING:\nnessuno\nNON VERIFICATO:\n"
+        + "-\n" * 40_000 + "x",
+    ])
+    def test_tempo_lineare(self, testo):
+        import time
+        t0 = time.monotonic()
+        be._ETICHETTA_FINDING.search(be._sezione_finding(testo))
+        assert time.monotonic() - t0 < 2
 
     def test_titolo_solo_ascii(self):
         assert be.TITOLO_MERGE_AUTONOMO.isascii()

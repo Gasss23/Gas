@@ -693,35 +693,57 @@ ETICHETTE = {"APPROVE": "APPROVATA (check verifica-bot: success)",
 # Solo ASCII, così il confronto in bash non dipende dalla codifica del terminale.
 TITOLO_MERGE_AUTONOMO = "APPROVATA (check verifica-bot: success), merge autonomo consentito"
 # Un'etichetta di finding (V-1, F-2, G-3, B-4) nella sezione FINDING del testo, con un
-# trattino qualsiasi, anche Unicode (‐ ‑ ‒ – — ― −), o senza (V1) — R-922CN-1.
-_ETICHETTA_FINDING = re.compile(r"\b[VFGB]\s*[-‐-―−]?\s*\d+\b", re.I)
-# Una gravità nella sezione FINDING: parola maiuscola, o tra parentesi in qualsiasi forma
-# («- (BASSA) nota», «Nota minore (cosmetica)») — R-922CN-1.
-_GRAVITA_IN_SEZIONE = re.compile(r"\b(?:ALTA|MEDIA|BASSA|COSMETICA)\b"
-                                 r"|\(\s*(?i:alta|media|bassa|cosmetica)\b")
+# trattino qualsiasi, anche Unicode (‐ ‑ ‒ – — ― − ﹘ ﹣ －), o senza (V1) — R-922CN-1. Spazi di
+# qualsiasi tipo e quanti si vuole, come `\s*[-]?\s*`, ma con il secondo `\s*` solo dopo il
+# trattino: due `\s*` di fila crescevano col quadrato (R-923CN-1), un tetto lasciava passare
+# «V    1» o «V\n1» (R-924CN-1). Stesso linguaggio, tempo lineare.
+_ETICHETTA_FINDING = re.compile(
+    r"\b[VFGB]\s*(?:[-\u2010-\u2015\u2212\uFE58\uFE63\uFF0D]\s*)?\d+\b", re.I)
+# Una gravità dopo FINDING (anche sotto NON VERIFICATO e RACCOMANDAZIONE): parola maiuscola, o
+# tra parentesi in qualsiasi forma («- (BASSA) nota», «Nota minore (cosmetica)») — R-922CN-1.
+_GRAVITA_DOPO_FINDING = re.compile(r"\b(?:ALTA|MEDIA|BASSA|COSMETICA)\b"
+                                   r"|\(\s*(?i:alta|media|bassa|cosmetica)\b")
+# Una riserva detta a parole, senza etichetta né gravità maiuscola (R-923CN-3).
+_RISERVA_A_PAROLE = re.compile(r"\b(?:riserv[ae]|not[ae])\s+minor[ei]\b"
+                               r"|\bgravit[àa][^\w\n]{0,5}(?:bassa|cosmetica|minore)\b", re.I)
+# Riga che apre una sezione: solo sulla riga (`[^\w\n]*`), così la ricerca resta lineare anche
+# su migliaia di righe fatte di soli segni; trova la stessa riga di `^\W*` (R-923CN-1).
+_APRE_FINDING = re.compile(r"^[^\w\n]*FINDING:", re.M)
+_RIAPRE_FINDING = re.compile(r"^[^\w\n]*FINDING", re.M)
+
+
+def _dopo_finding_lineare(testo: str) -> str | None:
+    """Come `_dopo_finding`, con la ricerca lineare: il testo da "FINDING:" in poi, None se
+    la riga FINDING non c'è."""
+    m = _APRE_FINDING.search(testo)
+    return testo[m.end():] if m else None
+
+
+def _taglio_coda(dopo: str) -> int:
+    """Dove finisce la sezione FINDING nel testo `dopo` "FINDING:": all'intestazione NON
+    VERIFICATO / RACCOMANDAZIONE, salvo che dopo ricompaia un FINDING (R-316-1, come
+    `_gravita_nel_testo`). Senza coda: la lunghezza intera."""
+    coda = _CODA_NON_FINDING.search(dopo)
+    if coda and not _RIAPRE_FINDING.search(dopo, coda.start()):
+        return coda.start()
+    return len(dopo)
 
 
 def _sezione_finding(testo: str) -> str:
     """Il testo dopo "FINDING:" e prima di NON VERIFICATO / RACCOMANDAZIONE. Senza la
-    riga FINDING: tutto il testo (nel dubbio si guarda tutto). Come `_gravita_nel_testo`
-    (R-316-1): se dopo la coda ricompare un FINDING, non si taglia."""
-    m = re.search(r"^\W*FINDING:", testo, re.M)
-    if not m:
-        return testo
-    sezione = testo[m.end():]
-    coda = _CODA_NON_FINDING.search(sezione)
-    if coda and re.search(r"^\W*FINDING", sezione[coda.start():], re.M):
-        coda = None
-    return sezione[:coda.start()] if coda else sezione
+    riga FINDING: tutto il testo (nel dubbio si guarda tutto)."""
+    dopo = _dopo_finding_lineare(testo)
+    return testo if dopo is None else dopo[:_taglio_coda(dopo)]
 
 
 def merge_autonomo(evento: str, verdetto: dict | None, doc_only: bool) -> bool:
     """CLAUDE.md §10 (decisione dell'operatore del 2026-10-08): True solo se il sì del bot
     (APPROVE, già passato dallo storico G-2) viene da una PR di soli log di sessione oppure
     da un verdetto APPROVATO senza nessun finding: né nel campo strutturato, né come
-    gravità citata nel testo (`_gravita_nel_testo`, anche sotto NON VERIFICATO o
-    RACCOMANDAZIONE), né come etichetta V-/F-/G-/B- o parola di gravità nella sezione
-    FINDING. Ogni dubbio → False: il merge lo decide l'operatore. Mai eccezioni."""
+    gravità citata nel testo (`_gravita_nel_testo`), né come etichetta V-/F-/G-/B- nella
+    sezione FINDING, né come parola di gravità o riserva a parole dopo FINDING (anche sotto
+    NON VERIFICATO o RACCOMANDAZIONE). È una lista nera: ogni dubbio → False, il merge lo
+    decide l'operatore (anche una gravità negata, «nessun finding ALTA»). Mai eccezioni."""
     if evento != "APPROVE":
         return False
     if doc_only:
@@ -736,8 +758,18 @@ def merge_autonomo(evento: str, verdetto: dict | None, doc_only: bool) -> bool:
     testo = _senza_invisibili(testo)
     if _gravita_nel_testo(testo):
         return False
-    sezione = _sezione_finding(testo)
-    return not (_ETICHETTA_FINDING.search(sezione) or _GRAVITA_IN_SEZIONE.search(sezione))
+    # R-923CN-4: le riserve già registrate («R-203-1 (BASSA, preesistente)») non sono finding
+    # di questa PR, come in `_gravita_nel_testo` (R-161-1). R-924CN-3: una sola passata della
+    # sostituzione (preesistente e cara su «R-» ripetuto), divisa al taglio della sezione.
+    dopo = _dopo_finding_lineare(testo)
+    if dopo is None:
+        sezione = coda = _RISERVA_REGISTRATA.sub(r"\1", testo)
+    else:
+        taglio = _taglio_coda(dopo)
+        sezione = _RISERVA_REGISTRATA.sub(r"\1", dopo[:taglio])
+        coda = sezione + _RISERVA_REGISTRATA.sub(r"\1", dopo[taglio:])
+    return not (_ETICHETTA_FINDING.search(sezione) or _GRAVITA_DOPO_FINDING.search(coda)
+                or _RISERVA_A_PAROLE.search(coda))
 
 
 def componi_corpo(evento: str, motivo: str, verdetto: dict | None, modello: str,
