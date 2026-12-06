@@ -1992,3 +1992,96 @@ def test_citazione_verifica_passata_non_quadratica():
     t = time.monotonic()
     assert be._CITAZIONE_VERIFICA_PASSATA.match(riga) is None
     assert time.monotonic() - t < 2
+
+
+# ---------------------------------------------------------------------------
+# Coda notte voce 7a: la regola di merge autonomo di CLAUDE.md §10 nel codice
+# ---------------------------------------------------------------------------
+
+def _titolo(tmp_path: Path) -> str:
+    return json.loads((tmp_path / "check.json").read_text())["output"]["title"]
+
+
+class TestMergeAutonomo:
+    """Il success vale anche per APPROVATO CON RISERVE con note BASSE/COSMETICHE; l'agente
+    mergia da solo SOLO un APPROVATO senza nessun finding o i soli log di sessione."""
+
+    def test_approvato_pulito(self):
+        assert be.merge_autonomo("APPROVE", _verdetto(), False) is True
+
+    def test_soli_log_di_sessione(self):
+        assert be.merge_autonomo("APPROVE", None, True) is True
+
+    @pytest.mark.parametrize("evento", ["COMMENT", "RIPROVA", "OPERATORE", "", "approve"])
+    def test_senza_sì_del_bot_mai(self, evento):
+        assert be.merge_autonomo(evento, _verdetto(), False) is False
+        assert be.merge_autonomo(evento, None, True) is False
+
+    @pytest.mark.parametrize("verdetto", [
+        _verdetto("APPROVATO CON RISERVE", [_f("V-1", "BASSA")]),
+        _verdetto("APPROVATO CON RISERVE", [_f("V-1", "COSMETICA")]),
+        # APPROVATO ma con una nota nel campo strutturato
+        _verdetto("APPROVATO", [_f("V-1", "COSMETICA")]),
+        # campo vuoto ma il testo elenca un finding nella sezione FINDING
+        _verdetto("APPROVATO", [], "VERIFICA ESTERNA #1 — APPROVATO\nFINDING:\n"
+                                   "V-1 (BASSA) — una nota\nRACCOMANDAZIONE: merge"),
+        _verdetto("APPROVATO", [], "VERIFICA ESTERNA #1 — APPROVATO\nFINDING:\n- f-2: x"),
+        # senza la riga FINDING si guarda tutto il testo
+        _verdetto("APPROVATO", [], "VERIFICA ESTERNA #1 — APPROVATO\nnota G-3 da vedere"),
+        # un invisibile non nasconde l'etichetta
+        _verdetto("APPROVATO", [], "VERIFICA ESTERNA #1 — APPROVATO\nFINDING:\nV​-1 (BASSA)"),
+        None, "x", {"verdetto": "APPROVATO", "testo": "VERIFICA ESTERNA #1 — APPROVATO"},
+        {"verdetto": "APPROVATO", "finding": [], "testo": None},
+    ])
+    def test_con_riserve_o_dubbi_decide_l_operatore(self, verdetto):
+        assert be.merge_autonomo("APPROVE", verdetto, False) is False
+
+    def test_etichette_fuori_dalla_sezione_finding_non_contano(self):
+        """Una citazione nel Metodo, o un consiglio dopo RACCOMANDAZIONE, non è un finding."""
+        testo = ("VERIFICA ESTERNA #1 — APPROVATO\nMetodo: riletto il fix di V-2 della #281\n"
+                 "FINDING: nessuno\nNON VERIFICATO: V-3 del bot\nRACCOMANDAZIONE: chiudere V-1")
+        assert be.merge_autonomo("APPROVE", _verdetto("APPROVATO", [], testo), False) is True
+
+    def test_titolo_solo_ascii(self):
+        assert be.TITOLO_MERGE_AUTONOMO.isascii()
+        assert be.TITOLO_MERGE_AUTONOMO not in be.ETICHETTE.values()
+
+    def test_check_pulito_ha_il_titolo_del_merge_autonomo(self, tmp_path):
+        env = _gh_finto(tmp_path, SHA)
+        env.update(HEAD_ANALIZZATA=SHA, VERDETTO_JSON=json.dumps(_verdetto()))
+        _run("esito", env)
+        assert _conclusione(tmp_path) == "success"
+        assert _titolo(tmp_path) == be.TITOLO_MERGE_AUTONOMO
+        assert "**Merge autonomo (CLAUDE.md §10):** consentito" in \
+            json.loads((tmp_path / "review.json").read_text())["body"]
+
+    def test_check_doc_only_ha_il_titolo_del_merge_autonomo(self, tmp_path):
+        env = _gh_finto(tmp_path, SHA)
+        env.update(HEAD_ANALIZZATA=SHA, SOLO_REPORTS="true")
+        _run("esito", env)
+        assert _conclusione(tmp_path) == "success"
+        assert _titolo(tmp_path) == be.TITOLO_MERGE_AUTONOMO
+
+    def test_check_con_riserve_success_ma_titolo_normale(self, tmp_path):
+        env = _gh_finto(tmp_path, SHA)
+        v = _verdetto("APPROVATO CON RISERVE", [_f("V-1", "BASSA")])
+        env.update(HEAD_ANALIZZATA=SHA, VERDETTO_JSON=json.dumps(v))
+        _run("esito", env)
+        assert _conclusione(tmp_path) == "success"
+        assert _titolo(tmp_path) == be.ETICHETTE["APPROVE"]
+        assert "il merge lo decide l'operatore" in \
+            json.loads((tmp_path / "review.json").read_text())["body"]
+
+    @pytest.mark.parametrize("macchina,precedenti,attesa", [
+        ("true", None, "neutral"),            # macchina del bot: decide l'operatore
+        ("false", [(SLUG, "failure")], "failure"),  # un NO precedente resta NO (G-2)
+    ])
+    def test_check_senza_sì_pulito_mai_titolo_autonomo(self, tmp_path, macchina, precedenti,
+                                                        attesa):
+        env = _gh_finto(tmp_path, SHA, precedenti=precedenti)
+        env.update(HEAD_ANALIZZATA=SHA, VERDETTO_JSON=json.dumps(_verdetto()),
+                   MACCHINA_BOT=macchina)
+        _run("esito", env)
+        assert _conclusione(tmp_path) == attesa
+        assert _titolo(tmp_path) != be.TITOLO_MERGE_AUTONOMO
+        assert "Merge autonomo" not in json.loads((tmp_path / "review.json").read_text())["body"]

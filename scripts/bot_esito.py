@@ -684,12 +684,56 @@ ETICHETTE = {"APPROVE": "APPROVATA (check verifica-bot: success)",
              "RIPROVA": "verifica NON conclusa (check verifica-bot: cancelled, si può rilanciare)",
              "OPERATORE": "sì del bot sulla macchina del bot: decide l'operatore"
                           " (check verifica-bot: neutral)"}
+# Coda notte voce 7a (roadmap R3): la regola di merge autonomo di CLAUDE.md §10 nel codice.
+# Il success vale anche per APPROVATO CON RISERVE con note BASSE o COSMETICHE, ma l'agente
+# mergia da solo SOLO un APPROVATO senza nessun finding o una PR di soli log di sessione.
+# Questo è il TITOLO del check in quei soli casi: lo scrive lo script, mai il modello (il
+# testo del verdetto sta nel summary), e `scripts/gasmerge.sh --auto` vuole esattamente lui.
+# Solo ASCII, così il confronto in bash non dipende dalla codifica del terminale.
+TITOLO_MERGE_AUTONOMO = "APPROVATA (check verifica-bot: success), merge autonomo consentito"
+# Un'etichetta di finding (V-1, F-2, G-3, B-4) nella sezione FINDING del testo.
+_ETICHETTA_FINDING = re.compile(r"\b[VFGB]-\d+\b", re.I)
+
+
+def _sezione_finding(testo: str) -> str:
+    """Il testo dopo "FINDING:" e prima di NON VERIFICATO / RACCOMANDAZIONE. Senza la
+    riga FINDING: tutto il testo (nel dubbio si guarda tutto)."""
+    m = re.search(r"^\W*FINDING:", testo, re.M)
+    if not m:
+        return testo
+    sezione = testo[m.end():]
+    coda = _CODA_NON_FINDING.search(sezione)
+    return sezione[:coda.start()] if coda else sezione
+
+
+def merge_autonomo(evento: str, verdetto: dict | None, doc_only: bool) -> bool:
+    """CLAUDE.md §10 (decisione dell'operatore del 2026-10-08): True solo se il sì del bot
+    (APPROVE, già passato dallo storico G-2) viene da una PR di soli log di sessione oppure
+    da un verdetto APPROVATO senza nessun finding, né nel campo strutturato né come
+    etichetta V-/F-/G-/B- nella sezione FINDING del testo. Ogni dubbio → False: il merge
+    lo decide l'operatore. Mai eccezioni."""
+    if evento != "APPROVE":
+        return False
+    if doc_only:
+        return True
+    if not isinstance(verdetto, dict) or verdetto.get("verdetto") != "APPROVATO":
+        return False
+    if verdetto.get("finding") != []:
+        return False
+    testo = verdetto.get("testo")
+    if not isinstance(testo, str):
+        return False
+    return not _ETICHETTA_FINDING.search(_sezione_finding(_senza_invisibili(testo)))
 
 
 def componi_corpo(evento: str, motivo: str, verdetto: dict | None, modello: str,
-                  falliti: str) -> str:
+                  falliti: str, autonomo: bool = False) -> str:
     righe = ["## 🤖 Verifica esterna automatica (V-B)", ""]
     righe.append(f"**Esito:** {ETICHETTE.get(evento, 'NON approvata')} — {motivo}")
+    if evento == "APPROVE":  # voce 7a: la regola di merge di CLAUDE.md §10, detta in chiaro
+        righe.append("**Merge autonomo (CLAUDE.md §10):** "
+                     + ("consentito" if autonomo else
+                        "NO, ci sono riserve: il merge lo decide l'operatore"))
     if modello:
         righe.append(f"**Modello:** `{modello}`")
     if falliti:
@@ -810,8 +854,10 @@ def cmd_esito() -> int:
     if evento in ("APPROVE", "OPERATORE"):
         evento, motivo = con_storico(evento, motivo, _conclusioni_precedenti(
             repo, head_analizzata, os.environ.get("APP_SLUG", "")))
+    autonomo = merge_autonomo(evento, verdetto, doc_only)
     corpo = componi_corpo(evento, motivo, verdetto, os.environ.get("MODELLO", ""),
-                          os.environ.get("MODELLI_FALLITI", ""))
+                          os.environ.get("MODELLI_FALLITI", ""), autonomo)
+    titolo = TITOLO_MERGE_AUTONOMO if autonomo else ETICHETTE[evento][:200]
     if not head_analizzata:
         print(f"nessuno SHA analizzato: check non pubblicabile ({motivo})", file=sys.stderr)
         return 1
@@ -819,7 +865,7 @@ def cmd_esito() -> int:
     # review (se la review fallisce, il gate è comunque al suo posto).
     check = {"name": NOME_CHECK, "head_sha": head_analizzata, "status": "completed",
              "conclusion": CONCLUSIONE[evento],
-             "output": {"title": ETICHETTE[evento][:200], "summary": corpo}}
+             "output": {"title": titolo, "summary": corpo}}
     _gh("api", "-X", "POST", f"repos/{repo}/check-runs", "--input", "-",
         input_text=json.dumps(check))
     # La review resta un COMMENTO legato al commit verificato (testo per l'operatore).

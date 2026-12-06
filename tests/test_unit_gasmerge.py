@@ -1345,10 +1345,25 @@ _REGOLE_OK = ('[{"type":"pull_request","parameters":{}},{"type":"required_status
               '{"context":"verifica-bot","integration_id":%d}]}}]' % _APP)
 
 
+# Coda notte voce 7a: il titolo che il bot scrive SOLO per un APPROVATO senza finding o per i
+# soli log di sessione (scripts/bot_esito.py, TITOLO_MERGE_AUTONOMO).
+_TITOLO_AUTONOMO = "APPROVATA (check verifica-bot: success), merge autonomo consentito"
+_TITOLO_RISERVE = "APPROVATA (check verifica-bot: success)"
+_SENZA = object()
+
+
 def _runs(*voci) -> str:
-    """voci: (id, app_id, status, conclusion)."""
+    """voci: (id, app_id, status, conclusion[, titolo]). Senza titolo: un success ha il
+    titolo del merge autonomo (il caso pulito), gli altri esiti nessun output."""
     import json
-    elenco = [{"id": i, "app": {"id": a}, "status": st, "conclusion": c} for i, a, st, c in voci]
+    elenco = []
+    for v in voci:
+        i, a, st, c = v[:4]
+        titolo = v[4] if len(v) > 4 else (_TITOLO_AUTONOMO if c == "success" else _SENZA)
+        run = {"id": i, "app": {"id": a}, "status": st, "conclusion": c}
+        if titolo is not _SENZA:
+            run["output"] = {"title": titolo}
+        elenco.append(run)
     return json.dumps({"total_count": len(elenco), "check_runs": elenco})
 
 
@@ -1420,6 +1435,47 @@ class TestMergeAutomatico:
         r, merge_log, *_ = self._auto(tmp_path, runs=runs)
         assert r.returncode != 0 and "BLOCCO" in r.stdout and atteso in r.stdout, r.stdout
         assert not merge_log.exists()
+
+    @pytest.mark.parametrize("runs", [
+        # APPROVATO CON RISERVE (note BASSE/COSMETICHE): success, ma decide l'operatore
+        _runs((1, _APP, "completed", "success", _TITOLO_RISERVE)),
+        # check di prima della voce 7a, o senza output: niente merge alla cieca
+        _runs((1, _APP, "completed", "success", _SENZA)),
+        _runs((1, _APP, "completed", "success", None)),
+        _runs((1, _APP, "completed", "success", "")),
+        # titolo quasi uguale: vale solo quello esatto
+        _runs((1, _APP, "completed", "success", _TITOLO_AUTONOMO + " ")),
+        _runs((1, _APP, "completed", "success", _TITOLO_AUTONOMO.upper())),
+        # il titolo che conta è quello dell'ULTIMO check dell'App, lo stesso del success
+        _runs((1, _APP, "completed", "success", _TITOLO_AUTONOMO),
+              (2, _APP, "completed", "success", _TITOLO_RISERVE)),
+        # il titolo giusto messo da un'altra App non conta
+        _runs((1, 7, "completed", "success", _TITOLO_AUTONOMO),
+              (2, _APP, "completed", "success", _TITOLO_RISERVE)),
+    ])
+    def test_success_con_riserve_non_mergia_da_solo(self, tmp_path, runs):
+        """Coda notte voce 7a — CLAUDE.md §10: il success non basta, serve il verdetto
+        APPROVATO senza finding (titolo del check del merge autonomo)."""
+        r, merge_log, *_ = self._auto(tmp_path, runs=runs)
+        assert r.returncode != 0 and "BLOCCO" in r.stdout and "decide l'operatore" in r.stdout, \
+            r.stdout
+        assert "CLAUDE.md §10" in r.stdout and not merge_log.exists()
+
+    def test_titolo_autonomo_dopo_uno_con_riserve_mergia(self, tmp_path):
+        """Un rilancio sullo stesso SHA con verdetto pulito: conta l'ultimo check dell'App."""
+        runs = _runs((1, _APP, "completed", "success", _TITOLO_RISERVE),
+                     (2, _APP, "completed", "success", _TITOLO_AUTONOMO))
+        r, merge_log, *_ = self._auto(tmp_path, runs=runs)
+        assert r.returncode == 0 and "merge autonomo consentito" in r.stdout, r.stdout
+        assert merge_log.exists()
+
+    def test_titolo_uguale_a_quello_del_bot(self):
+        """Il titolo atteso da gasmerge è la costante del bot, carattere per carattere."""
+        import sys
+        sys.path.insert(0, str(GASMERGE.parent))
+        import bot_esito
+        assert bot_esito.TITOLO_MERGE_AUTONOMO == _TITOLO_AUTONOMO
+        assert f'TITOLO_MERGE_AUTONOMO="{_TITOLO_AUTONOMO}"' in GASMERGE.read_text()
 
     def test_ultimo_success_dopo_un_annullato_mergia(self, tmp_path):
         runs = _runs((1, _APP, "completed", "cancelled"), (2, _APP, "completed", "success"))
