@@ -1,14 +1,13 @@
-# Diff della sessione — R2 budget settimanale (6 dicembre 2026)
+# Diff della sessione — R2 salvavita del cervello forte (6 dicembre 2026)
 
-> Si riscrive a ogni sessione; la storia completa sta in git. Ramo `claude/r2-budget-settimanale`.
+> Si riscrive a ogni sessione; la storia completa sta in git. Ramo `claude/r2-budget-settimanale`, PR #442, rispetto a main c81f30f2 (mergiato nel ramo).
 
-- `gas.py` — conto del forte per giorno degli ultimi 7 giorni (`_leggi_conto_claude_cli`, scrittura in `registra_uso_claude_cli`); tetto della settimana mobile e di oggi al 20% (`_tetto_settimana_claude_cli_usd`, `_quota_giorno_claude_cli`, `_tetto_claude_cli_usd`); `TettoForte` col periodo; data di ripresa (`ripresa_claude_cli`, `quando_riprende_claude_cli`); avviso unico `messaggio_tetto_forte`; riflessione, sottofondo, piano e doctor col tetto della settimana. Perché: roadmap R2, budget al 20% del limite settimanale al giorno sul solo consumo di Gas.
-- `modules/crm/scrittore.py` — l'errore dice «tetto settimanale» o «giornaliero»; docstring aggiornata. Perché: il CRM usa lo stesso conto del kernel.
-- `tests/test_unit_kernel.py` — blocco T120a–n: tetti e variabili, formato del conto, giorni vecchi, conto rovinato, ripresa, `GAS_SOLO_OPUS` acceso/spento al tetto, round-trip §7, sottofondo, doctor, copia di `TettoForte`, riflessione.
-- `tests/test_unit_crm.py` — test del CRM fermo al tetto della settimana.
+- `gas.py` — salvavita: `GAS_CLAUDE_CLI_TETTO_USD` con default 5,75 (`CLAUDE_CLI_STIMA_SETTIMANA_USD` × `CLAUDE_CLI_QUOTA_SALVAVITA`), rispettato anche se alza; `avvisa_tetto_claude_cli` (avviso Telegram una volta al giorno, segno `avvisato` sotto lucchetto prima dell'invio), chiamata da `registra_uso_claude_cli` e dal kernel quando ferma; `_prendi_lucchetto` estratto; `messaggio_tetto_forte` e `_quando_riparte_forte`; doctor col tetto del kernel. Perché: decisione dell'operatore del 6 dicembre (salvavita contro allucinazioni e loop). Il budget settimanale costruito prima (e96f713, 60aec67) è stato tolto (139e6679).
+- `tests/test_unit_kernel.py` — T120a–m con la data bloccata: tetto e `.env`, avviso al superamento (segno già scritto e lucchetto libero all'invio), `GAS_SOLO_OPUS` acceso e spento al tetto, round-trip §7, giorno dopo, conto illeggibile, invio fallito, doctor, tetto a zero; T99o/T99q col nuovo default.
+- `tests/test_unit_crm.py` — consumo del CRM che supera il tetto → avviso, poi riscritture ferme.
 - `reports/r2_regole_abbonamento.md` — riverifica del 6 dicembre e risposta al dubbio sul limite residuo.
-- `reports/r2_budget_settimanale.md` — nuovo: disegno, comportamento al tetto, limiti, decisioni dell'operatore.
-- `reports/roadmap.md` — voci ⏳ di R2 chiuse.
-- `reports/crm/guida.md`, `reports/stato_progetto.md` — tetti nuovi citati; stato della fetta.
-- `.claude/agents/memoria_revisore.md` — righe delle review #921-R2 e seguente.
+- `reports/r2_salvavita_forte.md` — nuovo: disegno, come si è calcolata la stima e come ritararla, limiti.
+- `reports/roadmap.md` — voci di R2 aggiornate (budget sostituito dal salvavita).
+- `reports/stato_progetto.md` — voce R2; riserve della #435 portate al merge (regola 3).
+- `.claude/agents/memoria_revisore.md` — righe delle review #921–#927-R2.
 - `reports/ultimo_report.md`, `reports/handoff.md`, `reports/diff_sessione.md` — report di fine task.
