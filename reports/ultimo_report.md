@@ -10,7 +10,8 @@
 1. **Deal per broker**: REGISTRATO, da costruire. Decisione 24 di `reports/crm/decisioni.md` e fetta 2 di `reports/crm/guida.md` §7: per ogni broker gli accordi dell'operatore (rebate personale, performance fee, CPA) e il broker su cui sta adesso ogni cliente, con le viste ordinate per broker. Le cifre stanno solo nel CRM sul Mac, mai nel repo, che è pubblico.
 2. **Obiettivi da rivedere**: REGISTRATO come domanda 2 di `reports/crm/domande.md`.
 3. **Servizi e commissioni**: la domanda 1 ora dice che l'operatore li inserisce direttamente nella scheda «Servizi» del CRM.
-4. **Stato del progetto**: c'è la riga delle richieste nuove. La PR #441 è segnata come mergiata (24acdd1a). Chiusa V-1 del bot sulla #441: il passo sul Mac era già fatto.
+4. **Roadmap**: la riga del CRM in `reports/roadmap.md` cita la fetta «deal per broker» e, tra le cose dell'operatore, la domanda 2. Chiude V-1 del bot sulla #443.
+5. **Stato del progetto**: c'è la riga delle richieste nuove. La PR #441 è segnata come mergiata (24acdd1a). Chiusa V-1 del bot sulla #441: il passo sul Mac era già fatto.
 
 ## Anomalie
 
