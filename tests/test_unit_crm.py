@@ -988,6 +988,17 @@ def test_r803_8_variabili_sbagliate_non_fanno_crashare(monkeypatch: pytest.Monke
     assert cli._env_int("GAS_CRM_SCAN_MINUTI", 10, 1, 1440) == 10
 
 
+def test_serve_senza_token_dice_il_minimo_vero(monkeypatch: pytest.MonkeyPatch,
+                                               capsys: pytest.CaptureFixture[str]) -> None:
+    # V-2 bot #437: il messaggio prende il minimo da server.TOKEN_MIN, non un numero scritto a mano
+    from modules.crm import __main__ as cli
+    monkeypatch.setattr(cli, "_store", lambda demo: object())
+    monkeypatch.setattr(server, "TOKEN_MIN", 7)
+    monkeypatch.setenv("GAS_CRM_TOKEN", "corto")
+    assert cli.cmd_serve(cli.parser().parse_args(["serve"])) == 1
+    assert "almeno 7 caratteri" in capsys.readouterr().out
+
+
 def test_r803_8_get_con_errore_imprevisto_risponde_500(avviato, monkeypatch: pytest.MonkeyPatch) -> None:
     _, c, _ = avviato
     c.post("/api/login", {"token": TOKEN})

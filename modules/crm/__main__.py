@@ -103,7 +103,7 @@ def cmd_serve(a: argparse.Namespace) -> int:
     nuovo = False
     if token is None:
         if not a.demo:
-            print("STOP: manca GAS_CRM_TOKEN (almeno 12 caratteri) nel file delle chiavi. "
+            print(f"STOP: manca GAS_CRM_TOKEN (almeno {server.TOKEN_MIN} caratteri) nel file delle chiavi. "
                   "Il CRM con dati veri non parte senza token.")
             return 1
         token, nuovo = secrets.token_urlsafe(24), True
