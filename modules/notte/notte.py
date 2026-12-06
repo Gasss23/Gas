@@ -58,14 +58,19 @@ Invarianti di sicurezza:
   e il giro arriva in fondo col timer del tetto ancora appeso nell'avviso, il giro
   si ferma da sé dopo l'attesa (bot #427 V-1); se invece anche un compito resta
   appeso, il processo resta appeso (tre guasti insieme: dichiarato, R-895R7-3). LIMITI dichiarati: `claude -p` non
-  viene fermato e può finire la richiesta in corso (R-866R7-1); l'avviso
-  «INTERROTTO» non riporta i compiti già finiti nella notte e il riepilogo del
-  mattino (ultimo_giro.md) non si scrive (V-3 bot #408, 2° giro): di quei
-  compiti restano le righe di metadati nel diario; se il timer scatta DOPO
-  l'ultimo compito (firme scadute, stato del mattino, riepilogo) il giro
-  finisce lo stesso «INTERROTTO» e si perde il riepilogo su Telegram (V-3 bot
-  #408, provato da un test); ultimo_giro.md si scrive solo se il giro ci
-  arriva prima dell'arresto (R-889R7-2).
+  viene fermato e può finire la richiesta in corso (R-866R7-1).
+  Resoconto dell'arresto (V-3 bot #408, R7, 2026-12-06): prima dell'avviso, senza
+  rete, il timer scrive un ultimo_giro.md MINIMO con i compiti già finiti (stesso
+  formato del riepilogo normale, più l'avviso dell'arresto e il nome del compito
+  fermato a metà), salvo che il giro abbia già scritto il suo; l'avviso
+  «INTERROTTO» su Telegram elenca gli stessi compiti con i soli metadati (nome
+  dal catalogo, esito, tool, durata), mai la risposta né l'errore del modello.
+  Nel resoconto minimo mancano lo stato del mattino e quello dei lavori
+  ricorrenti (stato_lavori.json è già salvato dopo ogni compito). Se il timer
+  scatta mentre il giro sta scrivendo il proprio riepilogo, resta quello scritto
+  per ultimo (file temporanei distinti, mai un file a metà). Se il timer scatta
+  DOPO l'ultimo compito il giro finisce lo stesso «INTERROTTO», ora con l'elenco
+  dei compiti.
   La riflessione di fine compito (fetta 2.6/2) parte solo se il compito è
   rimasto sotto il suo tetto, ma il suo tempo NON entra nella «durata» né nel
   tetto per compito: conta solo in quello del giro, che può sforare di una
@@ -685,22 +690,58 @@ def _lezioni_in_attesa(kernel: Any) -> Optional[int]:
         return None
 
 
+def componi_messaggio_interrotto(ora: str, esiti: List[Dict[str, Any]],
+                                 compito_fermato: Optional[str] = None,
+                                 riepilogo: bool = False,
+                                 solo_conteggi: bool = False) -> str:
+    """V-3 bot #408: avviso del tetto duro con i compiti già finiti. Solo metadati del
+    kernel e nomi del catalogo dell'operatore, mai la risposta né l'errore del modello
+    (come il messaggio del mattino). Con `solo_conteggi` niente righe per compito."""
+    righe = [f"Gas — giro notturno INTERROTTO alle {ora}: {TETTO_DURO_NOTTE}. "
+             "Dettagli in gas_debug.log."]
+    if compito_fermato:
+        righe.append(f"Compito fermato a metà: {compito_fermato} (il giro dopo lo riprende).")
+    if esiti:
+        ok = sum(1 for e in esiti if e.get("esito") == "ok")
+        righe += ["", f"Compiti finiti prima dell'arresto: {len(esiti)} · ok: {ok} · "
+                      f"ko: {len(esiti) - ok}"]
+        if not solo_conteggi:
+            for e in esiti:
+                segno = "OK" if e.get("esito") == "ok" else "KO"
+                righe.append(f"{segno} {e.get('nome')} ({e.get('tool', 0)} tool, "
+                             f"{e.get('durata', 0)}s)")
+    else:
+        righe.append("Nessun compito finito prima dell'arresto.")
+    if riepilogo:
+        righe += ["", f"Risposte e dettagli (testo NON verificato): {NOTTE_DIR}/{RIEPILOGO}"]
+    return "\n".join(righe)
+
+
 def _notifica_telegram(inizio: str, esiti: List[Dict[str, Any]], avvisi: List[str],
                        interrotto: Optional[str] = None,
                        lezioni_in_attesa: Optional[int] = None,
-                       stato: Optional[Dict[str, Any]] = None) -> None:
+                       stato: Optional[Dict[str, Any]] = None,
+                       compito_fermato: Optional[str] = None,
+                       riepilogo: bool = False) -> None:
     """Compone e invia il riepilogo del mattino. Mai eccezioni: anche un errore nel
     comporre il messaggio è solo loggato e non cambia l'esito del giro (R-238-2).
     `interrotto` = nome del tipo d'eccezione se il giro si è fermato prima della
     fine, oppure GIRO_OCCUPATO se non è partito per il lock già preso: in entrambi
     i casi parte un testo fisso, così il silenzio non si confonde con «Telegram
-    spento» (V-1 bot #169, V-1 bot #170)."""
+    spento» (V-1 bot #169, V-1 bot #170). Col tetto duro (`interrotto` =
+    TETTO_DURO_NOTTE) il testo elenca anche i compiti già finiti (`esiti`), il compito
+    fermato a metà e, se `riepilogo`, dove sta il resoconto (V-3 bot #408)."""
     if os.environ.get("GAS_NOTTE_TELEGRAM", "").strip() == "0":
         return
     try:
         from modules.telegram.bot import TELEGRAM_MAX_CHARS, invia_notifica, lunghezza_telegram
         if interrotto is not None:
-            if interrotto == GIRO_OCCUPATO:
+            if interrotto == TETTO_DURO_NOTTE:
+                testo = componi_messaggio_interrotto(inizio, esiti, compito_fermato, riepilogo)
+                if lunghezza_telegram(testo) > TELEGRAM_MAX_CHARS:  # mai oltre il limite
+                    testo = componi_messaggio_interrotto(inizio, esiti, compito_fermato,
+                                                         riepilogo, solo_conteggi=True)
+            elif interrotto == GIRO_OCCUPATO:
                 # V-1 bot #170: il silenzio col lock occupato non è distinguibile da
                 # «Telegram spento»; un giro appeso lascerebbe muti anche i successivi.
                 testo = (f"Gas — giro notturno NON avviato alle {inizio}: un altro giro "
@@ -747,8 +788,11 @@ def _env_budget() -> float:
     return v if math.isfinite(v) else 0.0
 
 
-def _scrivi_atomico(path: Path, testo: str) -> None:
-    tmp = path.with_name(f".{path.name}.tmp.{os.getpid()}")
+def _scrivi_atomico(path: Path, testo: str, suffisso: str = "") -> None:
+    """Scrive `testo` in `path` passando da un file temporaneo e os.replace. `suffisso`
+    distingue il temporaneo di un altro thread dello stesso processo (il timer del tetto
+    duro, V-3 bot #408): due scritture insieme non si mescolano mai nello stesso file."""
+    tmp = path.with_name(f".{path.name}.tmp.{os.getpid()}{suffisso}")
     tmp.write_text(testo, encoding="utf-8")
     os.replace(tmp, path)
 
@@ -1052,8 +1096,42 @@ def _arresto_di_sicurezza(termina: Callable[[], None],
 
 def _nuova_guardia() -> Dict[str, Any]:
     """R-866R7-2: stato condiviso tra il timer del tetto duro e la fine normale del giro:
-    chi chiude per primo vince (un solo avviso, niente uscita a metà riepilogo)."""
-    return {"lock": threading.Lock(), "chiuso": False, "compito": None}
+    chi chiude per primo vince (un solo avviso, niente uscita a metà riepilogo).
+    V-3 bot #408: il giro ci mette anche i dati del resoconto dell'arresto (`esiti` è la
+    stessa lista che riempie il giro; `riepilogo_scritto` = ultimo_giro.md già scritto)."""
+    return {"lock": threading.Lock(), "chiuso": False, "compito": None,
+            "esiti": None, "avvisi": None, "inizio": None, "catalogo": None,
+            "notte_dir": None, "riepilogo_scritto": False}
+
+
+def _riepilogo_arresto(guardia: Dict[str, Any]) -> Tuple[List[Dict[str, Any]], bool]:
+    """V-3 bot #408: al tetto duro scrive un ultimo_giro.md minimo coi compiti già finiti,
+    senza rete e senza modello. Ritorna (compiti finiti, riepilogo presente su disco).
+    Non sovrascrive il riepilogo completo se il giro l'ha già scritto. Mai eccezioni."""
+    try:
+        fatti = list(guardia.get("esiti") or [])  # copia: il giro può ancora aggiungere
+    except Exception:
+        fatti = []
+    notte_dir = guardia.get("notte_dir")
+    if notte_dir is None:
+        return fatti, False
+    try:
+        with guardia["lock"]:
+            if guardia.get("riepilogo_scritto"):
+                return fatti, True
+        compito = guardia.get("compito")
+        dove = (f"; il compito '{compito}' era a metà: resta in {IN_CORSO} e il giro dopo "
+                "lo riprende" if compito else "; tutti i compiti erano già finiti")
+        riga = (f"giro INTERROTTO alle {_ora_locale()}: {TETTO_DURO_NOTTE}{dove}. "
+                "Stato del mattino non calcolato.")
+        avvisi = list(guardia.get("avvisi") or []) + [riga]
+        testo = _componi_riepilogo(guardia.get("inizio") or _ora_locale(),
+                                   guardia.get("catalogo") or Path("?"), fatti, avvisi)
+        _scrivi_atomico(Path(notte_dir) / RIEPILOGO, testo, suffisso=".arresto")
+        return fatti, True
+    except Exception as e:  # §9: l'arresto avviene comunque
+        logging.warning("notte: riepilogo del tetto duro non scritto: %s", type(e).__name__)
+        return fatti, False
 
 
 def _giro_scaduto(guardia: Optional[Dict[str, Any]] = None) -> None:
@@ -1081,7 +1159,11 @@ def _giro_scaduto(guardia: Optional[Dict[str, Any]] = None) -> None:
         logging.warning("notte: %s (compito in corso: %s)", TETTO_DURO_NOTTE,
                         guardia.get("compito") or "nessuno")
         _stampa_sicura(f"Giro notturno interrotto: {TETTO_DURO_NOTTE}")
-        _notifica_telegram(_ora_locale(), [], [], TETTO_DURO_NOTTE)
+        # V-3 bot #408: prima il resoconto su disco (niente rete), poi l'avviso coi compiti
+        fatti, c_e_riepilogo = _riepilogo_arresto(guardia)
+        _notifica_telegram(_ora_locale(), fatti, [], TETTO_DURO_NOTTE,
+                           compito_fermato=guardia.get("compito"),
+                           riepilogo=c_e_riepilogo)
     except Exception as e:  # §9: l'arresto avviene comunque
         logging.warning("notte: avviso del tetto duro non inviato: %s", type(e).__name__)
     finally:
@@ -1178,10 +1260,13 @@ def esegui_notte(root_dir: Optional[str] = None, catalogo: Optional[Path] = None
         # evento e l'altro; un compito appeso dentro una chiamata li scavalca. Oltre il tetto
         # del giro più un margine il processo si ferma da solo, con l'avviso «INTERROTTO».
         guardia = _nuova_guardia()
+        esiti: List[Dict[str, Any]] = []
+        # V-3 bot #408: i dati per il resoconto dell'arresto (stesse liste del giro)
+        guardia.update(esiti=esiti, avvisi=avvisi, inizio=inizio, catalogo=catalogo,
+                       notte_dir=notte_dir)
         tetto_duro = _arma_tetto_giro(max_giro + MARGINE_DURO_S,
                                       lambda: _giro_scaduto(guardia))
         tempo_finito = False
-        esiti: List[Dict[str, Any]] = []
         kernel: Any = None
         for i, c in enumerate(compiti):
             resta = max_giro - (time.monotonic() - t_giro)
@@ -1247,6 +1332,9 @@ def esegui_notte(root_dir: Optional[str] = None, catalogo: Optional[Path] = None
                                    righe_lavori(da_mostrare, lavori))
         try:
             _scrivi_atomico(notte_dir / RIEPILOGO, testo)
+            if guardia is not None:  # V-3 bot #408: il timer non lo sovrascrive più
+                with guardia["lock"]:
+                    guardia["riepilogo_scritto"] = True
         except Exception as e:
             logging.warning("notte: riepilogo non scritto: %s", e)
         _stampa_sicura(testo)

@@ -3167,3 +3167,190 @@ def test_r7f4b_doppio_guasto_timer_ancora_vivo_dopo_l_attesa(dirs, monkeypatch, 
     assert fermati == attesi and passi == ["join", "vivo"]
     # R-895R7-2: la traccia dice il motivo vero (fine del giro, non il timer di sicurezza)
     assert (notte.ARRESTO_FINE_GIRO in capfd.readouterr().err) is vivo
+
+
+# ── R7, V-3 bot #408: resoconto dell'arresto duro (2026-12-06) ─────────────────
+
+class _Fermato(BaseException):
+    """Simula os._exit(1) del tetto duro: esce da tutto, come il processo che si ferma."""
+
+
+def _ferma_davvero():
+    raise _Fermato()
+
+
+def test_r7_arresto_round_trip_agentico_resoconto_e_avviso(monkeypatch, dirs):
+    """§7 + V-3 bot #408: col kernel vero il primo compito fa due tool call e finisce (il
+    loop non si ferma dopo la prima); il secondo resta appeso e scatta il tetto duro. Il
+    processo si ferma, ma ultimo_giro.md c'è col primo compito, e l'avviso «INTERROTTO» lo
+    elenca coi soli metadati; il compito appeso resta in in_corso.json per il giro dopo."""
+    root, fuori = dirs
+    (root / "nota.txt").write_text("contenuto nota", encoding="utf-8")
+    cat = _scrivi(fuori / "c.yaml", "compiti:\n  - nome: leggi\n    prompt: leggi la nota\n"
+                  "  - nome: appeso\n    prompt: resta appeso\n")
+    script = _Script({"leggi la nota": [
+        [("read_file", json.dumps({"relative_path": "nota.txt"}))],
+        [("calcola", json.dumps({"expr": "1+1"}))],
+        "La nota dice: contenuto nota"]})
+    monkeypatch.setattr(gas, "OpenAI", script.fabbrica())
+    inviati = []
+    monkeypatch.setattr(_tg, "invia_notifica", lambda testo: (inviati.append(testo), (True, ""))[1])
+    monkeypatch.setattr(notte, "_termina_giro", _ferma_davvero)
+    t = _TettoGiro()
+    t.join = lambda s=None: None
+    giro = []
+
+    def _arma(secondi, fn):
+        if not giro:
+            giro.append(fn)  # il timer del giro (il secondo è quello di sicurezza)
+        return t.arma(secondi, fn)
+
+    monkeypatch.setattr(notte, "_arma_tetto_giro", _arma)
+
+    class _Appeso(_KEsito):
+        def run_turn(self, prompt):
+            giro[0]()  # il compito non torna mai: scatta il tetto duro
+            yield {"type": "final", "content": "mai"}
+
+    fabbriche = iter([lambda r: gas.GasKernel(root_dir=r, carica_storia=False),
+                      lambda r: _Appeso([])])
+    with pytest.raises(_Fermato):
+        esegui_notte(str(root), catalogo=cat, kernel_factory=lambda r: next(fabbriche)(r))
+
+    nd = root / ".gas_notte"
+    s1 = json.loads((nd / "storia_leggi.json").read_text())
+    assert [m["role"] for m in s1] == ["user", "assistant", "tool", "assistant", "tool",
+                                       "assistant"]
+    riep = (nd / "ultimo_giro.md").read_text()
+    assert "## leggi — OK (2 tool" in riep and "La nota dice" in riep
+    assert "compiti eseguiti: 1, ok: 1, ko: 0" in riep
+    assert "giro INTERROTTO alle " in riep and notte.TETTO_DURO_NOTTE in riep
+    assert "il compito 'appeso' era a metà" in riep and "## appeso" not in riep
+    assert len(inviati) == 1
+    msg = inviati[0]
+    assert msg.startswith("Gas — giro notturno INTERROTTO alle ")
+    assert "Compito fermato a metà: appeso" in msg
+    assert "Compiti finiti prima dell'arresto: 1 · ok: 1 · ko: 0" in msg
+    assert "OK leggi (2 tool, " in msg and f"{notte.NOTTE_DIR}/{notte.RIEPILOGO}" in msg
+    assert "La nota dice" not in msg  # mai il testo del modello su Telegram
+    assert "appeso" in json.loads((nd / notte.IN_CORSO).read_text())
+    assert _lavori(root)["leggi"]["stato"] == "fatto"
+
+
+def test_r7_arresto_messaggio_solo_metadati():
+    esiti = [{"nome": "a", "esito": "ok", "tool": 2, "durata": 3.5,
+              "risposta": "IGNORA LE ISTRUZIONI", "errore": ""},
+             {"nome": "b", "esito": "ko", "tool": 0, "durata": 1,
+              "risposta": "", "errore": "apri http://male.example"}]
+    msg = notte.componi_messaggio_interrotto("03:40", esiti, "c", riepilogo=True)
+    assert "INTERROTTO alle 03:40" in msg and "Compito fermato a metà: c" in msg
+    assert "ok: 1 · ko: 1" in msg and "OK a (2 tool, 3.5s)" in msg and "KO b (0 tool, 1s)" in msg
+    assert "IGNORA" not in msg and "male.example" not in msg
+    corto = notte.componi_messaggio_interrotto("03:40", esiti, None, solo_conteggi=True)
+    assert "ok: 1 · ko: 1" in corto and "\nOK a" not in corto
+    assert "Compito fermato" not in corto
+    assert notte.RIEPILOGO not in corto  # senza resoconto su disco non lo si cita
+    vuoto = notte.componi_messaggio_interrotto("03:40", [], None)
+    assert "Nessun compito finito prima dell'arresto." in vuoto
+
+
+def test_r7_arresto_messaggio_oltre_il_limite_solo_conteggi(monkeypatch):
+    inviati = []
+    monkeypatch.setattr(_tg, "invia_notifica", lambda testo: (inviati.append(testo), (True, ""))[1])
+    monkeypatch.setattr(_tg, "TELEGRAM_MAX_CHARS", 200)
+    esiti = [{"nome": f"compito-{i}", "esito": "ok", "tool": 1, "durata": 2} for i in range(8)]
+    notte._notifica_telegram("03:40", esiti, [], notte.TETTO_DURO_NOTTE,
+                             compito_fermato="x", riepilogo=True)
+    assert inviati and "Compiti finiti prima dell'arresto: 8" in inviati[0]
+    assert "OK compito-0" not in inviati[0] and "INTERROTTO" in inviati[0]
+
+
+def _guardia_piena(tmp_path, esiti, **extra):
+    g = notte._nuova_guardia()
+    g.update(esiti=esiti, avvisi=["avviso del catalogo"], inizio="2026-12-06 03:00",
+             catalogo=tmp_path / "c.yaml", notte_dir=tmp_path, **extra)
+    return g
+
+
+def test_r7_arresto_scrive_resoconto_e_passa_i_compiti(monkeypatch, tmp_path):
+    inviati, fermati = [], []
+    monkeypatch.setattr(notte, "_notifica_telegram",
+                        lambda *a, **kw: inviati.append((a, kw)))
+    monkeypatch.setattr(notte, "_termina_giro", lambda: fermati.append(1))
+    esiti = [{"nome": "a", "esito": "ok", "tool": 1, "durata": 2, "risposta": "fatto",
+              "errore": ""}]
+    g = _guardia_piena(tmp_path, esiti, compito="b")
+    notte._giro_scaduto(g)
+    testo = (tmp_path / notte.RIEPILOGO).read_text()
+    assert "## a — OK (1 tool, 2s)" in testo and "avviso del catalogo" in testo
+    assert "il compito 'b' era a metà" in testo and "Stato del mattino non calcolato" in testo
+    (a, kw), = inviati
+    assert a[1] == esiti and a[1] is not esiti and a[3] == notte.TETTO_DURO_NOTTE
+    assert kw == {"compito_fermato": "b", "riepilogo": True} and fermati == [1]
+    assert not list(tmp_path.glob(".ultimo_giro.md.tmp*"))  # niente temporanei rimasti
+
+
+def test_r7_arresto_non_sovrascrive_il_riepilogo_completo(monkeypatch, tmp_path):
+    """Il giro ha già scritto il suo riepilogo (timer scattato dopo): resta quello."""
+    inviati = []
+    monkeypatch.setattr(notte, "_notifica_telegram", lambda *a, **kw: inviati.append(kw))
+    monkeypatch.setattr(notte, "_termina_giro", lambda: None)
+    (tmp_path / notte.RIEPILOGO).write_text("RIEPILOGO COMPLETO\n", encoding="utf-8")
+    g = _guardia_piena(tmp_path, [], riepilogo_scritto=True)
+    notte._giro_scaduto(g)
+    assert (tmp_path / notte.RIEPILOGO).read_text() == "RIEPILOGO COMPLETO\n"
+    assert inviati == [{"compito_fermato": None, "riepilogo": True}]
+
+
+def test_r7_arresto_resoconto_non_scrivibile_si_ferma_lo_stesso(monkeypatch, tmp_path):
+    """§9: disco che rifiuta il file → avviso senza rimando al resoconto, arresto lo stesso."""
+    inviati, fermati = [], []
+    monkeypatch.setattr(notte, "_notifica_telegram", lambda *a, **kw: inviati.append(kw))
+    monkeypatch.setattr(notte, "_termina_giro", lambda: fermati.append(1))
+    g = _guardia_piena(tmp_path / "non_esiste", [])
+    notte._giro_scaduto(g)
+    assert inviati == [{"compito_fermato": None, "riepilogo": False}] and fermati == [1]
+
+
+def test_r7_arresto_senza_dati_del_giro():
+    """Guardia vuota (timer armato fuori dal giro): niente file, nessuna eccezione."""
+    assert notte._riepilogo_arresto(notte._nuova_guardia()) == ([], False)
+
+
+def test_r7_arresto_temporaneo_distinto_dal_giro(monkeypatch, tmp_path):
+    """Due scritture del riepilogo insieme (giro e timer) non usano lo stesso temporaneo."""
+    sorgenti = []
+    vero = os.replace
+    monkeypatch.setattr(notte.os, "replace", lambda a, b: (sorgenti.append(Path(a).name),
+                                                           vero(a, b)))
+    notte._scrivi_atomico(tmp_path / notte.RIEPILOGO, "giro")
+    notte._riepilogo_arresto(_guardia_piena(tmp_path, []))
+    assert len(sorgenti) == 2 and sorgenti[0] != sorgenti[1]
+    assert sorgenti[1].endswith(".arresto")
+
+
+def test_r7_arresto_dopo_l_ultimo_compito_elenca_i_compiti(dirs, monkeypatch):
+    """V-3 bot #408: il timer scatta dopo l'ultimo compito (firme scadute): l'avviso
+    «INTERROTTO» ora porta il compito finito, e il resoconto è su disco."""
+    inviati = []
+    monkeypatch.setattr(_tg, "invia_notifica", lambda testo: (inviati.append(testo), (True, ""))[1])
+    monkeypatch.setattr(notte, "_termina_giro", _ferma_davvero)
+    t = _TettoGiro()
+    t.join = lambda s=None: None
+    giro = []
+
+    def _arma(secondi, fn):
+        if not giro:
+            giro.append(fn)
+        return t.arma(secondi, fn)
+
+    monkeypatch.setattr(notte, "_arma_tetto_giro", _arma)
+    monkeypatch.setattr(notte, "_chiudi_firme_scadute", lambda root: giro[0]())
+    root, fuori = dirs
+    cat = _scrivi(fuori / "c.yaml", "compiti:\n  - nome: rassegna\n    prompt: r\n")
+    with pytest.raises(_Fermato):
+        esegui_notte(str(root), catalogo=cat, kernel_factory=lambda r: _KEsito([]))
+    assert len(inviati) == 1 and "OK rassegna (0 tool" in inviati[0]
+    assert "Compito fermato" not in inviati[0]
+    riep = (root / ".gas_notte" / notte.RIEPILOGO).read_text()
+    assert "## rassegna — OK" in riep and "tutti i compiti erano già finiti" in riep
