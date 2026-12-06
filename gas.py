@@ -2627,6 +2627,10 @@ class GasKernel:
         ".gas_tokens", ".gas_knowledge",
         ".gas_claude_cli_uso",  # V-1 bot #258: il conto del tetto del forte
         ".gas_richieste_uso",  # V-1 bot #307: il conto del tetto delle richieste
+        # revisione di sicurezza #435 V-3: stato della cassetta (domande di merge, comandi già
+        # dati, esiti già detti a voce): le regole «solo la PR chiesta» e «una volta sola»
+        # dipendono da questi file, il modello non deve leggerli né riscriverli
+        ".gas_richieste_esiti", ".gas_richieste_comandi", ".gas_richieste_letti_voce",
         ".gas_notifiche_uso",  # il conto del tetto delle notifiche all'operatore (R6)
         "gas_history",  # undotted: LLM hallucination variants
     )
@@ -7633,6 +7637,9 @@ def main():
         sys.exit(fida_contatto_cmd())
     if len(sys.argv) > 1 and sys.argv[1] == "lezioni":
         sys.exit(lezioni_cmd())
+    if len(sys.argv) > 1 and sys.argv[1] == "firma-chiavi":  # firma dei COMANDO (2/12), solo umana
+        from modules.sviluppo import firma as _firma
+        sys.exit(_firma.main(sys.argv[2:]))
     if len(sys.argv) > 1 and sys.argv[1] == "rifletti":
         sys.exit(rifletti_cmd())
     if len(sys.argv) > 1 and sys.argv[1] == "notte":

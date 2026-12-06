@@ -11865,16 +11865,33 @@ except Exception as _e99:
 # ---------- T100: ponte voce → sviluppo (R8, strada A), round-trip §7 ----------
 try:
     import modules.sviluppo.richieste as _r100
+    import modules.sviluppo.firma as _f100
     _chiamate100 = []
     def _http100(metodo, url, token, corpo):
         _chiamate100.append((metodo, url))
-        return ((200, {"private": True}) if metodo == "GET"
-                else (201, {"number": 42, "labels": [{"name": "da-gas"}]}))
+        if metodo == "GET":
+            return 200, {"private": True}
+        if url.endswith("/comments"):   # la RICHIESTA firmata (revisione di sicurezza #435 V-2)
+            return 201, {}
+        return 201, {"number": 42, "labels": [{"name": "da-gas"}], "title": corpo["title"],
+                     "body": corpo["body"]}
     _orig100 = _r100._http
-    _saved100 = {kk: os.environ.get(kk) for kk in ("GAS_RICHIESTE_REPO", "GAS_RICHIESTE_TOKEN")}
+    _saved100 = {kk: os.environ.get(kk) for kk in ("GAS_RICHIESTE_REPO", "GAS_RICHIESTE_TOKEN",
+                                                   "GAS_FIRMA_CHIAVE")}
     _r100._http = _http100
     os.environ["GAS_RICHIESTE_REPO"] = "Gasss23/Gas-richieste"
     os.environ["GAS_RICHIESTE_TOKEN"] = "tok-di-prova"
+    # chiave di prova (mai quella vera del Mac): la richiesta si firma come sul Mac
+    _dir100 = Path(tempfile.mkdtemp())
+    os.environ["GAS_FIRMA_CHIAVE"] = str(_dir100 / "k")
+    assert _f100.genera_chiavi(_dir100 / "k")[0]
+    from cryptography.hazmat.primitives import serialization as _ser100
+    import base64 as _b64_100
+    (_dir100 / "k.pub").write_text(_b64_100.b64encode(_f100._privata(_dir100 / "k").public_key()
+                                   .public_bytes(_ser100.Encoding.Raw, _ser100.PublicFormat.Raw))
+                                   .decode() + "\n", encoding="ascii")
+    _pub_orig100 = _f100.CHIAVE_PUBBLICA
+    _f100.CHIAVE_PUBBLICA = _dir100 / "k.pub"
     try:
         _k100 = kernel_tmp()
         _a100 = json.dumps({"titolo": "Report lead", "descrizione": "Aggiungi i lead nuovi al report."})
@@ -11884,7 +11901,8 @@ try:
         check("T100a round-trip: richiedi_sviluppo crea la richiesta e il turno arriva alla risposta",
               len(_o100) == 1 and _o100[0].startswith("Successo: ") and "#42" in _o100[0]
               and [e["content"] for e in _ev100 if e["type"] == "final"] == ["Fatto, richiesta #42."]
-              and [c[0] for c in _chiamate100] == ["GET", "POST"], str(_ev100)[:300])
+              and [c[0] for c in _chiamate100] == ["GET", "POST", "POST"]
+              and _chiamate100[2][1].endswith("/issues/42/comments"), str(_ev100)[:300])
         # Finestra contaminata (file letto prima): niente richiesta senza firma
         _chiamate100.clear()
         _k100b = kernel_tmp()
@@ -11927,6 +11945,7 @@ try:
             _tg100.invia_notifica = _orig_inv100
     finally:
         _r100._http = _orig100
+        _f100.CHIAVE_PUBBLICA = _pub_orig100
         for _kk, _v in _saved100.items():
             if _v is None:
                 os.environ.pop(_kk, None)
