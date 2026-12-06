@@ -1,6 +1,6 @@
 # HANDOFF — Dossier di fine sessione
 
-**Sessione:** 2026-12-04/06 — ramo `claude/mani-voce-firma` (PR #435): la #438 (H1, H3, H4, H6 della 5ª revisione) è mergiata nel ramo il 5-12 (19abf235) e main 51c9828f (#437) è stato portato dentro il 6-12. Mani alla voce: riserve della prima, seconda, terza e quarta revisione di sicurezza indipendente sulla #435 (firma dei COMANDO e della RICHIESTA), riallineata con main 078a32af
+**Sessione:** 2026-12-04/06 — ramo `claude/mani-voce-firma` (PR #435): la #438 (H1, H3, H4, H6 della 5ª revisione) è mergiata nel ramo il 5-12 (19abf235) e main 51c9828f (#437) è stato portato dentro il 6-12. Mani alla voce: riserve della prima, seconda, terza, quarta e quinta revisione di sicurezza indipendente sulla #435 (firma dei COMANDO e della RICHIESTA), riallineata con main 078a32af
 
 ---
 
@@ -35,27 +35,27 @@
 ## §2 GIT DIFF --STAT (sessione)
 
 ```
- .claude/agents/memoria_revisore.md  |  41 ++++++++++++++++
- .claude/esecutore_richieste.md      |  20 ++++++--
- gas.py                              |   7 +++
- modules/gate/gate.py                |  32 ++++++++++++
- modules/sviluppo/cassetta.py        | 700 ++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++-------------------
- modules/sviluppo/chiave_comandi.pub |   3 ++
- modules/sviluppo/esecutore.py       | 241 +++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++-----------------
- modules/sviluppo/esiti.py           | 147 +++++++++++++++++++++++++++++++++++++++++++++++++++++--
- modules/sviluppo/firma.py           | 323 ++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
- modules/sviluppo/richieste.py       |  33 +++++++++++++
- modules/telegram/bot.py             |   4 +-
- reports/bacheca.md                  |   1 +
- reports/diff_sessione.md            |  26 +++++++---
+ .claude/agents/memoria_revisore.md  |   41 +++++++++++++++
+ .claude/esecutore_richieste.md      |   20 ++++++--
+ gas.py                              |    7 +++
+ modules/gate/gate.py                |   32 ++++++++++++
+ modules/sviluppo/cassetta.py        |  700 ++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++------------------
+ modules/sviluppo/chiave_comandi.pub |    3 ++
+ modules/sviluppo/esecutore.py       |  241 ++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++-----------------
+ modules/sviluppo/esiti.py           |  147 ++++++++++++++++++++++++++++++++++++++++++++++++++--
+ modules/sviluppo/firma.py           |  323 ++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+ modules/sviluppo/richieste.py       |   33 ++++++++++++
+ modules/telegram/bot.py             |    4 +-
+ reports/bacheca.md                  |    2 +
+ reports/diff_sessione.md            |   26 +++++++---
  reports/handoff.md                  | n/d
- reports/mani_voce_piano.md          |  18 ++++---
- reports/stato_progetto.md           |   7 ++-
- reports/ultimo_report.md            |  82 +++++++++++++++++++++----------
- tests/test_unit_cassetta.py         | 817 +++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++-------------
- tests/test_unit_esecutore.py        | 575 +++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++--------------
- tests/test_unit_gate.py             |  24 +++++++++
- tests/test_unit_kernel.py           |  27 ++++++++--
+ reports/mani_voce_piano.md          |   18 ++++---
+ reports/stato_progetto.md           |    7 ++-
+ reports/ultimo_report.md            |   82 +++++++++++++++++++----------
+ tests/test_unit_cassetta.py         |  817 ++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++-------------
+ tests/test_unit_esecutore.py        |  575 +++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++-------------
+ tests/test_unit_gate.py             |   24 +++++++++
+ tests/test_unit_kernel.py           |   27 ++++++++--
 ```
 
 NB: regola «n/d» — il conteggio di `reports/handoff.md` non è misurabile mentre lo si scrive; tolta la riga di totale. Base: merge-base con origin/main (51c9828f).
@@ -63,6 +63,7 @@ NB: regola «n/d» — il conteggio di `reports/handoff.md` non è misurabile me
 ## §3 GIT LOG --ONELINE (sessione)
 
 ```
+cacec244 docs(fine-task): report e handoff della #435 — merge di main 51c9828f, riserve della #437 e della #438 (verdetti #936–#937-MV, riemessi per il gate B)
 d7da3f73 chore(revisore): memoria review #937 — APPROVATO
 92e48e40 Merge di origin/main (51c9828f, #437 CRM a 12) nel ramo della firma (#435); riserve della #437 e della verifica esterna #438 in stato_progetto (review #936-MV, #937-MV)
 19abf235 Merge pull request #438 from Gasss23/claude/mani-voce-no-ricontrollo
@@ -929,16 +930,17 @@ Review #937-MV (riemissione per il gate B, stessa sostanza). Oggetto: secondo gi
 - 37630b8d: unit-suite e handoff-check success; verifica-bot `startup_failure`.
 - 78fbb31c: CI non letta alla scrittura.
 - f52d21ea (#438): unit-suite e handoff-check success. 19abf235 (merge della #438 nel ramo): unit-suite e handoff-check success; verifica-bot ripartito il 6-12: neutral (macchina del bot), APPROVATO CON RISERVE (V-1 bassa conflitto con main → merge 92e48e40; V-2 bassa descrizione e stato → riallineati; V-3 cosmetica handoff → questo).
-- 92e48e40 e questo commit di fine-task: CI non ancora disponibile alla scrittura.
-- Commit di solo testo sulla #435: run non ancora disponibile alla scrittura dell'handoff; verifica-bot ancora in `startup_failure` su tutto il repo (problema dell'account, segnalato a M1).
+- 92e48e40: pushato insieme a cacec244.
+- 78fbb31c (commit di solo testo sulla #435, 4-12): unit-suite e handoff-check success; verifica-bot allora in `startup_failure` (ripartito il 6-12, vedi sopra).
+- cacec244 (6-12): handoff-check success; bot APPROVATO CON RISERVE (neutral): V-1 bassa bacheca da aggiornare, V-2 bassa §6/§7 dell'handoff da allineare, V-3 cosmetica etichette — sistemate in questo commit di solo testo.
 
 ## §7 RISERVE APERTE
 
 - Merge di main 51c9828f: R-936MV-1 chiusa. Verifica esterna #438: V-1 bassa (`_MEMORIA_NO` non si pota), V-2 bassa (oltre 50 coppie si scartano quelle col NO più vecchio), V-3 cosmetica. Bot sulla #437: V-1 bassa e V-2, V-3 cosmetiche (in stato_progetto). Nota di processo: nel giro #936 il revisore non ha potuto scrivere la sua riga di memoria (rifiuto dei permessi); l'ha scritta lui nel giro #937 (d7da3f73).
 - PR H1, H3, H4, H6 (a468c572): R-933MV-1, R-933MV-2 e R-934MV-1 chiuse. Nota cosmetica #935-MV: in `_MEMORIA_NO` `tentati` e `riscritti` non si potano (crescita trascurabile). H2 e H5 restano dichiarate nel LIMITE.
-- 5ª revisione di sicurezza #435 (tutte basse): H1 solo gli ultimi 20 NO si ricontrollano; H2 finestra larga a Mac spento; H3 stato non scrivibile, NO non riscritto e niente avviso; H4 spam di riscritture riuscite; H5 scrittura firmata in codice che Gas carica consegna la chiave; H6 SHA ricordati solo 7 giorni e 20 per PR. H1, H3, H4, H6 da chiudere in una PR separata prima della chiave pubblica; H2 e H5 dichiarate nel LIMITE.
+- 5ª revisione di sicurezza #435 (tutte basse): H1, H3, H4, H6 chiuse dalla #438 (a468c572, mergiata nel ramo il 5-12: NO difesi per coppia, fino a 50 coppie con avviso; riscrittura anche senza stato; un avviso all'ora per coppia; SHA ricordati 30 giorni). Restano dichiarate nel LIMITE H2 (finestra larga a Mac spento) e H5 (scrittura firmata in codice che Gas carica).
 - Quarta revisione di sicurezza #435: G1…G4 chiuse in 6d76be75; R-930MV-1 e R-930MV-2 chiuse nello stesso commit (R-930MV-2 come riga del LIMITE: con la issue bloccata il NO non si scrive, Gas lo dice ma non riprova). LIMITE: ESITO, stato aperta/chiusa ed etichetta non sono firmati; un MERGIA già firmato torna valido se si riapre una richiesta o si toglie un ESITO tappo, finché l'operatore non dice «no N» o «annulla richiesta N». Nota: G1(4) facoltativo (Gas che ricorda l'ultimo ESITO dopo un MERGIA) non fatto. Note basse della 4ª revisione non toccate: NO riscritto dopo un ESITO arrivato nel frattempo (sicuro, confonde); `_rispondi_una` non ricontrolla PR e «quando» (innocuo).
-- Terza revisione di sicurezza #435: F1…F5 e note chiuse in 32e9d69d; R-928MV-1 chiusa nello stesso commit. Aperte, basse: si ricontrollano solo i 20 NO più recenti degli ultimi 8 giorni (dichiarato nel piano); per i nomi in radice (F5) c'è solo il test, niente livello 3 nel cancello; codice diverso solo dal precedente (collisione con uno più vecchio circa 1 su 8 milioni); un commento cancellato che GitHub restituisse con un codice diverso da 404 non verrebbe riscritto (non verificato); cosmetica #929-MV: docstring di `_ricontrolla_no` dice ancora solo «manca». Finestra fra cancellazione o modifica di un NO e il ricontrollo: dichiarata nel LIMITE.
+- Terza revisione di sicurezza #435: F1…F5 e note chiuse in 32e9d69d; R-928MV-1 chiusa nello stesso commit. Aperte, basse (al 4/12; il limite dei 20 NO è superato dalla #438): per i nomi in radice (F5) c'è solo il test, niente livello 3 nel cancello; codice diverso solo dal precedente (collisione con uno più vecchio circa 1 su 8 milioni); un commento cancellato che GitHub restituisse con un codice diverso da 404 non verrebbe riscritto (non verificato); cosmetica #929-MV: docstring di `_ricontrolla_no` dice ancora solo «manca». Finestra fra cancellazione o modifica di un NO e il ricontrollo: dichiarata nel LIMITE.
 - Seconda revisione di sicurezza #435: N-1…N-4 chiuse. R-924MV-1 (era il blocco), R-924MV-2, R-925MV-1, R-925MV-2, R-926MV-1: chiuse in d21569ec. Aperta R-927MV-1 cosmetica: la frase a voce di un ESITO vecchio o senza firma valida dice ancora «ti ho chiesto su Telegram se mergiarla» (nessun rischio per il merge). Limite dichiarato (#924-MV): `verifica` e `scegli` li lancia la sessione stessa; contro i commenti iniettati resta la regola del prompt; il controllo che non si aggira è in `comando_merge`.
 
 - Revisione di sicurezza #435: V-1…V-7 chiuse (V-1 come documentazione e decisione per l'operatore, §0 punto 1).

@@ -1,4 +1,4 @@
-# Ultimo report — 2026-12-04 — Mani alla voce: riserve della prima, seconda, terza e quarta revisione di sicurezza sulla #435 (firma)
+# Ultimo report — 2026-12-04/06 — Mani alla voce: riserve delle cinque revisioni di sicurezza sulla #435 (firma), #438 nel ramo e merge di main 51c9828f
 
 Sotto-chat di M1, ramo `claude/mani-voce-firma` (PR #435). La revisione di sicurezza indipendente sulla #435 (4/12, «SICURA CON RISERVE», commento 7396424848) aveva sette riserve (V-1…V-7), tutte ora chiuse; M1: la #435 non si mergia finché non sono chiuse.
 
