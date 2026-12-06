@@ -15,7 +15,8 @@
 - **Fetta 2 — Obiettivi da rivedere**: REGISTRATA come domanda 2 di `reports/crm/domande.md`. La domanda 1 ora dice che i servizi si inseriscono nel CRM.
 - **Fetta 3 — Roadmap**: la riga del CRM in `reports/roadmap.md` cita la fetta «deal per broker» e la domanda 2 (V-1 BASSA del bot sulla #443, verdetto su be742f99).
 - **Fetta 4 — Decisione 25**: servizi e commissioni inseriti direttamente nel CRM; domanda 1 ridotta alla parte aperta; copia cifrata descritta allo stesso modo in tutti i report (V-1 BASSA e V-2 COSMETICA del bot sulla #443, verdetto su 44742f55).
-- **Fetta 5 — Stato**: riga delle richieste nuove; PR #441 mergiata (24acdd1a); V-1 del bot sulla #441 chiusa.
+- **Fetta 5 — Note e domanda 1**: le note aperte della #441 tornano in `reports/stato_progetto.md`; la domanda 1 è ridotta alla parte aperta (V-1 BASSA e V-2 COSMETICA del bot sulla #443, verdetto su d8111610).
+- **Fetta 6 — Stato**: riga delle richieste nuove; PR #441 mergiata (24acdd1a); V-1 del bot sulla #441 chiusa.
 
 ## §2 GIT DIFF --STAT (sessione)
 
@@ -27,7 +28,7 @@
  reports/handoff.md        | n/d
  reports/roadmap.md        |   2 +-
  reports/stato_progetto.md |   5 +++--
- reports/ultimo_report.md  |  21 +++++++++------------
+ reports/ultimo_report.md  |  23 +++++++++++------------
 ```
 
 NB: la riga di `reports/handoff.md` dice `n/d` e manca la riga di totale (regola «n/d»): il conteggio dell'handoff non si può misurare mentre lo si scrive.
@@ -35,6 +36,8 @@ NB: la riga di `reports/handoff.md` dice `n/d` e manca la riga di totale (regola
 ## §3 GIT LOG --ONELINE (sessione)
 
 ```
+bf9d4457 docs(crm): note aperte della #441 nello stato e domanda 1 ridotta alla parte aperta
+d8111610 docs(fine-task): report aggiornati con la decisione 25
 6036c6f4 docs(crm): decisione 25, servizi inseriti direttamente nel CRM
 44742f55 docs(fine-task): report aggiornati con la roadmap
 98522e80 docs(roadmap): deal per broker e domanda sugli obiettivi nella riga del CRM
@@ -57,9 +60,9 @@ Nessuna modifica a gas.py/tests/.
 ## §6 STATO CI
 
 ```
+completed	success	CRM: deal per broker e obiettivi da rivedere (richieste del 6 dicembre)	verifica-bot	claude/nifty-galileo-3k7kbm	pull_request_target	47713295387	2m20s	2026-12-06T22:58:16Z
+in_progress		docs(fine-task): report aggiornati con la decisione 25	CI	claude/nifty-galileo-3k7kbm	push	47713293481	2m44s	2026-12-06T22:58:15Z
 completed	success	CRM: deal per broker e obiettivi da rivedere (richieste del 6 dicembre)	verifica-bot	claude/nifty-galileo-3k7kbm	pull_request_target	47713069576	1m56s	2026-12-06T22:55:51Z
-in_progress		docs(fine-task): report aggiornati con la roadmap	CI	claude/nifty-galileo-3k7kbm	push	47713067563	2m18s	2026-12-06T22:55:50Z
-completed	success	CRM: deal per broker e obiettivi da rivedere (richieste del 6 dicembre)	verifica-bot	claude/nifty-galileo-3k7kbm	pull_request_target	47712808539	2m8s	2026-12-06T22:53:15Z
 ```
 
 - `8b2f4fa0` (documenti del CRM e stato): run CI 47712707705 (push).
@@ -67,9 +70,11 @@ completed	success	CRM: deal per broker e obiettivi da rivedere (richieste del 6 
 - `c8ed02c5` (§6 corretto): run CI 47712770887 (push).
 - `be742f99` (handoff rigenerato): run CI 47712806480 (push); bot APPROVATO CON RISERVE (V-1 BASSA, roadmap), chiusa in questo giro.
 - `98522e80` (roadmap) e `44742f55` (report): run CI 47713067563 sulla testa; bot APPROVATO CON RISERVE (V-1 BASSA, V-2 COSMETICA), chiuse in questo giro.
-- Commit della decisione 25 e commit di fine-task che contiene questa versione: run non ancora disponibile alla scrittura dell'handoff. Lo stato vero è sulla pagina della PR #443.
+- `6036c6f4` (decisione 25) e `d8111610` (report): run CI sulla testa; bot APPROVATO CON RISERVE (V-1 BASSA, V-2 COSMETICA), chiuse in questo giro.
+- Commit delle note e commit di fine-task che contiene questa versione: run non ancora disponibile alla scrittura dell'handoff. Lo stato vero è sulla pagina della PR #443.
 
 ## §7 RISERVE APERTE
 
 - Copia cifrata del CRM non ancora confermata ATTIVA sul Mac: l'operatore la sta accendendo.
+- Note aperte della PR #441, in `reports/stato_progetto.md`: il «12» scritto a mano in `scripts/crm/installa.sh` (nessun test lo lega a `TOKEN_MIN`) e l'hook «compact» non provato dopo una compattazione vera.
 - Restano le riserve delle PR precedenti in `reports/stato_progetto.md`.

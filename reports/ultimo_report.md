@@ -15,4 +15,6 @@
 
 ## Anomalie
 
+- Note aperte della PR #441, ora scritte anche in `reports/stato_progetto.md` (V-1 del bot sulla #443, verdetto su d8111610): il «12» scritto a mano in `scripts/crm/installa.sh`, che nessun test lega a `TOKEN_MIN`; l'hook «compact» non provato dopo una compattazione vera.
+
 - Copia cifrata del CRM: alla scrittura di questo report l'operatore la sta accendendo (`GAS_CRM_BACKUP_PASSWORD`). Non è ancora confermata ATTIVA.
