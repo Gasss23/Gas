@@ -9,4 +9,5 @@
 | `reports/stato_storico.md` | In fondo il testo integrale di prima di `stato_progetto.md`; un rimando in cima al changelog | Niente si perde: lo storico resta consultabile |
 | `reports/bacheca.md` | 10 notizie in «Chiuse», una riconfermata, tre nuove | Regola 5 della bacheca: notizie superate o già registrate nella fonte |
 | `reports/coda_notte.md` | Stato del turno automatico (ACCESS_DENIED dal 27-10, disattivato, sostituito da M1); voce 9 e R7 aggiornate | Richiesta di M1 |
+| `reports/bacheca.md`, `reports/stato_progetto.md`, `reports/roadmap.md`, `reports/coda_notte.md` (secondo commit) | Causa del blocco di `verifica-bot` (Actions policy) e giro di M1 ogni 6 ore | Richiesta di M1 |
 | `reports/ultimo_report.md`, `reports/handoff.md`, `reports/diff_sessione.md` | Report di fine task | `/fine-task` |

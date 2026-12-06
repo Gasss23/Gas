@@ -3,7 +3,8 @@
 ## DECISIONI UMANE RICHIESTE
 
 1. **Merge della PR #439** (solo documenti): lo fa M1 quando CI, verifica esterna e bot sono a posto. Il bot oggi non parte (`startup_failure` dal 4-12, lo segue M1): la PR aspetta il bot.
-2. Nessuna decisione nuova nel merito. Le decisioni aperte dell'operatore sono raccolte in `reports/stato_progetto.md`, sezione «Decisioni che spettano all'operatore».
+2. **Configurare l'Actions policy del repo** (Settings → Actions, diagnosi di M1): senza, `verifica-bot` non parte e nessuna PR si mergia.
+3. Nessun'altra decisione nuova nel merito. Le decisioni aperte dell'operatore sono raccolte in `reports/stato_progetto.md`, sezione «Decisioni che spettano all'operatore».
 
 ## Esito per fetta
 
@@ -11,6 +12,7 @@
 - **`stato_progetto.md` sotto le 100 righe** — FATTA (74 righe). Il testo di prima (1001 righe, circa 580 KB) è integrale in fondo a `reports/stato_storico.md`; controllato riga per riga con uno script (uguale salvo i titoli, scesi di un livello). Riportate nel file nuovo anche le riserve della #436 prese dall'handoff sostituito (regola 3 di `reports/lavoro_parallelo.md`).
 - **Bacheca** (`reports/bacheca.md`) — FATTA. 10 notizie spostate in «Chiuse» (PR mergiate o regola già nella fonte); la decisione sulle parole di gravità del bot riconfermata (aperta da più di 14 giorni); tre notizie nuove: stato_progetto snellito (conflitto sicuro al prossimo merge di main nei rami aperti), `verifica-bot` in startup_failure dal 4-12, turno di notte automatico fermo. Le due righe chiuse più vecchie tolte per il tetto di 10 (la storia sta in git).
 - **Coda di notte** (`reports/coda_notte.md`) — FATTA. Il turno automatico (`trig_01MzUH41idDXVU7isDCNaP19`) è partito l'ultima volta il 27-10, poi ACCESS_DENIED ogni notte (ultimo tentativo il 5-12, letto con lo strumento delle attività programmate); oggi è disattivato. Lo sostituisce M1 con le sotto-chat. Voce 9 segnata mergiata (#423), R7 aggiornata, R2 assegnata.
+- **Aggiunte chieste da M1** (secondo commit) — FATTA. Bacheca, `stato_progetto.md`, roadmap e coda: causa del blocco di `verifica-bot` secondo M1 (GitHub blocca `pull_request_target` sui repo pubblici finché l'operatore non configura un'Actions policy, Settings → Actions; nessuna PR si mergia fino ad allora) e giro autonomo di M1 ogni 6 ore (`trig_01XgYNqEfWLGa6zuwwJrFMnw`, letto con lo strumento delle attività programmate: acceso, ogni 6 ore).
 - **Parte 2 (fetta tecnica R7/R9)** — DEFERITA a una PR separata, ramo `claude/r7-r9-…`, come chiesto da M1.
 
 ## Anomalie
