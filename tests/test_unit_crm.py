@@ -2349,26 +2349,37 @@ def test_server_selezione_scaglioni_e_difese_nuove(avviato, monkeypatch: pytest.
     assert codice == 400 and "spento" in err["errore"]  # Claude spento: mai un altro modello
 
 
-def test_scrittore_fermo_al_tetto_della_settimana(st: CRMStore, tmp_path: Path,
-                                                 monkeypatch: pytest.MonkeyPatch) -> None:
-    """R2 budget settimanale: lo stesso conto del kernel ferma le riscritture anche col tetto
-    della settimana raggiunto (giorni prima di oggi), e lo dice."""
+def test_scrittore_supera_il_salvavita_avvisa(st: CRMStore, tmp_path: Path,
+                                             monkeypatch: pytest.MonkeyPatch) -> None:
+    """R2 salvavita (decisione dell'operatore del 2026-12-06): anche il consumo del CRM che
+    supera il tetto di oggi del cervello forte fa partire subito l'avviso su Telegram, una
+    volta sola; poi le riscritture si fermano. Data bloccata: il test non dipende dall'ora."""
+    import gas
+    import modules.telegram.bot as tg
     from modules.crm import scrittore
+
+    class Ora(datetime):
+        @classmethod
+        def now(cls, tz=None):  # type: ignore[override]
+            base = datetime(2026, 3, 10, 12, 0, 0)
+            return base if tz is None else base.replace(tzinfo=timezone.utc).astimezone(tz)
+    monkeypatch.setattr(gas, "datetime", Ora)
+    avvisi: List[str] = []
+    monkeypatch.setattr(tg, "invia_notifica", lambda testo: (avvisi.append(testo), (True, ""))[1])
     monkeypatch.setattr(scrittore, "_senza_conto", False)
-    for v in ("GAS_CLAUDE_CLI_TETTO_USD", "GAS_CLAUDE_CLI_TETTO_SETTIMANA_USD",
-              "GAS_CLAUDE_CLI_QUOTA_GIORNO"):
-        monkeypatch.delenv(v, raising=False)
+    monkeypatch.setenv("GAS_CLAUDE_CLI_TETTO_USD", "0.5")
     srv = servizi_base(st)
     cliente_contento(st, srv)
     pid = motore.scansiona(st, regole=REGOLE).create[0]
     conto = tmp_path / "conto"
     conto.mkdir()
-    ieri = (date.today() - timedelta(days=1)).isoformat()
-    (conto / ".gas_claude_cli_uso.json").write_text(json.dumps({"giorni": {ieri: 23.0}}))
-    finto = _ClaudeFinto("Ciao Mario, ti va di provare Segnali VIP?")
-    with pytest.raises(ErroreCRM, match="tetto settimanale del cervello forte"):
+    (conto / ".gas_claude_cli_uso.json").write_text(json.dumps({"giorno": "2026-03-10", "usd": 0.4}))
+    finto = _ClaudeFinto("Ciao Mario, ti va di provare Segnali VIP? Ne parliamo?", costo=0.2)
+    scrittore.riscrivi(st, pid, chiedi=finto, root=conto)
+    assert len(avvisi) == 1 and "$0.60" in avvisi[0] and "$0.50" in avvisi[0]
+    with pytest.raises(ErroreCRM, match="tetto giornaliero del cervello forte"):
         scrittore.riscrivi(st, pid, chiedi=finto, root=conto)
-    assert finto.visti == []
+    assert len(finto.visti) == 1 and len(avvisi) == 1
 
 
 # ---------------------------------------------------------------------- Gas usa il CRM
