@@ -53,7 +53,8 @@ in_progress		docs(crm): deal per broker e obiettivi da rivedere prima di scriver
 completed	success	Regola dei comandi copiabili + pulizia dei «16 caratteri»	verifica-bot	claude/nifty-galileo-3k7kbm	pull_request_target	47711161821	2m11s	2026-12-06T22:36:46Z
 ```
 
-- Commit di sessione e commit di fine-task: run non ancora disponibile alla scrittura dell'handoff. Lo stato vero è sulla pagina della PR #443.
+- `8b2f4fa0` (documenti del CRM e stato): run CI 47712707705 (push), in corso alla scrittura dell'handoff.
+- `5f7313cd` (primo commit dei report) e il commit di fine-task che contiene questa riga: run non ancora disponibile alla scrittura dell'handoff. Lo stato vero è sulla pagina della PR #443.
 
 ## §7 RISERVE APERTE
 
