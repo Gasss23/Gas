@@ -4,7 +4,7 @@
 
 | File | Cosa è cambiato | Perché |
 |---|---|---|
-| `reports/crm/decisioni.md` | decisione 24: deal per broker | richiesta dell'operatore del 6-12 |
+| `reports/crm/decisioni.md` | decisione 24: deal per broker; decisione 25: servizi inseriti nel CRM | richieste dell'operatore del 6-12; V-1 del bot sulla #443 |
 | `reports/crm/guida.md` | §7: nuova fetta 2 «Deal per broker», le altre rinumerate | stessa richiesta |
 | `reports/crm/domande.md` | domanda 1 aggiornata (servizi inseriti nel CRM); domanda 2 sugli obiettivi | richiesta dell'operatore del 6-12 |
 | `reports/roadmap.md` | riga del CRM: fetta «deal per broker» e domanda 2 | V-1 del bot sulla #443: la roadmap è la fonte unica |
