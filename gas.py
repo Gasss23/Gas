@@ -4021,24 +4021,39 @@ class GasKernel:
     def _tag_esito_firma(approval_id: str) -> str:
         return f"[NOTIFICA DEL KERNEL — esito firma umana, ID: {approval_id}]"
 
-    def _esito_firma_in_storia(self, approval_id: str) -> bool:
-        """L'esito della firma è già in storia? Regola (coda notte voci 6 e 9):
-        - il blocco è nella cronologia attuale → sì;
-        - il segno nel DB c'è E dopo di lui c'è stato un `clear` VOLUTO → sì: la cronologia è
-          stata azzerata apposta e l'esito è già stato notificato (anche con un backup più
+    # Da dove si sa se l'esito di una firma è in storia (V-2 bot #281: la fonte la restituisce
+    # chi legge, così recupera_esito_firma non rilegge il DB).
+    _FONTE_CRONOLOGIA = "cronologia"  # blocco nella cronologia attuale (DB non letto) → in storia
+    _FONTE_CLEAR = "clear"            # segno nel DB coperto da un `clear` voluto → in storia
+    _FONTE_SEGNO = "segno"            # segno senza blocco né clear: cronologia persa → NON in storia
+    _FONTE_NESSUNA = "nessuna"        # nessun segno (o DB illeggibile) né blocco → NON in storia
+
+    def _leggi_segno_esito(self, approval_id: str) -> Optional[bool]:
+        """Il segno nel DB: True/False, None se illeggibile (memoria degradata o assente)."""
+        leggi = getattr(self.memory, "esito_in_storia", None)
+        return leggi(approval_id) if callable(leggi) else None
+
+    def _fonte_esito_firma(self, approval_id: str) -> str:
+        """Una delle `_FONTE_*`, con al più UNA lettura del segno. Regola (coda notte voci 6 e 9):
+        - il blocco è nella cronologia attuale → in storia;
+        - il segno nel DB c'è E dopo di lui c'è stato un `clear` VOLUTO → in storia: la cronologia
+          è stata azzerata apposta e l'esito è già stato notificato (anche con un backup più
           vecchio: vince il clear);
-        - il segno c'è MA senza blocco e senza un clear dopo → NO: cronologia persa o
+        - il segno c'è MA senza blocco e senza un clear dopo → NON in storia: cronologia persa o
           ripristinata. Il recupero riscrive l'esito dal DB, senza mai rieseguire l'azione
           (prima il segno da solo bastava, e il bot rispondeva «Nessuna modifica»).
         """
         tag = self._tag_esito_firma(approval_id)
         if any(m.get("role") == "user" and tag in (m.get("content") or "")
                for m in self.history):
-            return True
-        leggi = getattr(self.memory, "esito_in_storia", None)
-        if not (callable(leggi) and leggi(approval_id)):
-            return False
-        return self._esito_coperto_da_clear(approval_id)
+            return self._FONTE_CRONOLOGIA
+        if not self._leggi_segno_esito(approval_id):
+            return self._FONTE_NESSUNA
+        return self._FONTE_CLEAR if self._esito_coperto_da_clear(approval_id) else self._FONTE_SEGNO
+
+    def _esito_firma_in_storia(self, approval_id: str) -> bool:
+        """L'esito della firma è già in storia? Regola in `_fonte_esito_firma`."""
+        return self._fonte_esito_firma(approval_id) in (self._FONTE_CRONOLOGIA, self._FONTE_CLEAR)
 
     def _tag_serve_nel_riepilogo(self, tag: str) -> bool:
         """R-874-2: un tag serve nel riepilogo solo se nessun `clear` voluto copre già la sua
@@ -4261,13 +4276,16 @@ class GasKernel:
         if self.memory is None:
             return None
         try:
-            if self._esito_firma_in_storia(approval_id):
+            # V-2 bot #281: il segno nel DB si legge una volta sola, qui o dentro la fonte
+            fonte = self._fonte_esito_firma(approval_id)
+            if fonte == self._FONTE_CLEAR:
+                return None  # segno già nel DB e cronologia azzerata apposta: niente da fare
+            if fonte == self._FONTE_CRONOLOGIA:
                 # Esito trovato solo nella cronologia (firma chiusa prima del segno, o
                 # salvataggio rimandato o fallito): il segno solo se la storia arriva
                 # davvero su disco ADESSO (R-531-1: in memoria non basta, dopo un crash
                 # l'esito non verrebbe più scritto).
-                if (not getattr(self.memory, "esito_in_storia", lambda _a: False)(approval_id)
-                        and self._save_history()):
+                if not self._leggi_segno_esito(approval_id) and self._save_history():
                     self._segna_esito_in_storia(approval_id)
                 return None
             row = self.memory.get_approval(approval_id)
@@ -4285,8 +4303,7 @@ class GasKernel:
             # Coda notte voce 9 (V-2 verifica esterna #423): col segno nel DB l'esito ERA già stato
             # notificato e la cronologia non lo contiene più (persa, ripristinata o compressa). Lo si
             # dice: la causa del caso classico (interruzione prima della notifica) sarebbe falsa.
-            gia_notificato = getattr(self.memory, "esito_in_storia",
-                                     lambda _a: None)(approval_id) is True
+            gia_notificato = fonte == self._FONTE_SEGNO
             # R-890-1: «azzerata» copre i clear fatti prima che venissero registrati (o con la
             # memoria degradata): senza, il modello racconterebbe una perdita di dati mai avvenuta
             riscritto = (" L'esito era già stato notificato, ma la cronologia non lo contiene più "
