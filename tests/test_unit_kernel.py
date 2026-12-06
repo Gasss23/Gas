@@ -14223,8 +14223,6 @@ _ora_vera120 = gas.datetime
 import modules.telegram.bot as _tg120
 _invia_vera120 = _tg120.invia_notifica
 try:
-    from datetime import timedelta as _td120
-
     class _Ora120(_ora_vera120):
         """V-2 (bot e verifica esterna #442): la data di Gas è bloccata a mezzogiorno di un
         giorno fisso, così i test non dipendono dall'ora (nemmeno a cavallo della mezzanotte)."""
@@ -14238,9 +14236,14 @@ try:
     for _kk in _ch120:
         os.environ.pop(_kk, None)
     _avvisi120: list = []
+    _conto_al_invio120: list = []  # [percorso del conto da guardare]
+    _segno_al_invio120: list = []
 
     def _invia120(testo):
         _avvisi120.append(testo)
+        if _conto_al_invio120:  # R-924R2-1: il segno deve essere GIÀ scritto quando si invia
+            _segno_al_invio120.append(json.loads(
+                _conto_al_invio120[0].read_text(encoding="utf-8")).get("avvisato"))
         return True, ""
     _tg120.invia_notifica = _invia120
 
@@ -14266,6 +14269,7 @@ try:
 
     # T120b: al superamento registrato → avviso subito su Telegram, una volta sola al giorno
     _k120 = kernel_tmp()
+    _conto_al_invio120.append(Path(_k120.root) / gas.CLAUDE_CLI_USO_FILENAME)
     _conto120(_k120, 5.5)
     _k120._registra_uso_claude_cli(0.2)
     _n120b1 = len(_avvisi120)
@@ -14273,9 +14277,11 @@ try:
     _f120b = _leggi120(_k120)
     _n120b2 = len(_avvisi120)
     _k120._registra_uso_claude_cli(0.1)  # già avvisato oggi
-    check("T120b superamento: avviso subito (uno), segno «avvisato» nel conto conservato dalle "
-          "scritture dopo, nessun secondo avviso",
+    _conto_al_invio120.clear()
+    check("T120b superamento: avviso subito (uno), segno «avvisato» già nel conto al momento "
+          "dell'invio (R-924R2-1) e conservato dalle scritture dopo, nessun secondo avviso",
           _n120b1 == 0 and _n120b2 == 1 and len(_avvisi120) == 1
+          and _segno_al_invio120 == [_oggi120]
           and _f120b.get("avvisato") == _oggi120 and _leggi120(_k120).get("avvisato") == _oggi120
           and "$6.20" in _avvisi120[0] and "$5.75" in _avvisi120[0] and "domani" in _avvisi120[0],
           str((_avvisi120, _f120b)))
@@ -14384,8 +14390,28 @@ try:
     _tg120.invia_notifica = _invia_ko120
     _r120j = [gas.avvisa_tetto_claude_cli(Path(_k120j.root)) for _ in range(3)]
     _tg120.invia_notifica = _invia120
-    check("T120j invio fallito: False, un solo tentativo al giorno (niente ritardi a ogni turno)",
+    check("T120j invio fallito: False, un solo tentativo al giorno (Telegram giù non "
+          "rallenta ogni stop)",
           _r120j == [False, False, False] and len(_tentativi120) == 1, str(_r120j))
+
+    # T120l: consumo esattamente uguale al tetto = superamento (fermo e avviso)
+    _k120l = kernel_tmp()
+    _conto120(_k120l, 5.75)
+    _n120l = len(_avvisi120)
+    _t120l = _k120l._tetto_claude_cli_superato()
+    check("T120l consumo uguale al tetto: forte fermo e avviso partito",
+          _t120l == (5.75, 5.75) and len(_avvisi120) == _n120l + 1, str((_t120l, _avvisi120[-1:])))
+
+    # T120m: tetto a zero (forte spento dal .env): nessuna promessa di «domani»
+    os.environ["GAS_CLAUDE_CLI_TETTO_USD"] = "0"
+    _m120 = gas.messaggio_tetto_forte((0.4, 0.0))
+    _tm120 = gas.testo_avviso_tetto_claude_cli(0.4, 0.0)
+    os.environ.pop("GAS_CLAUDE_CLI_TETTO_USD")
+    check("T120m tetto a zero: messaggio e avviso dicono che riparte quando il tetto torna "
+          "sopra zero, non «domani»",
+          "domani" not in _m120 and "domani" not in _tm120
+          and "torna sopra zero" in _m120 and "torna sopra zero" in _tm120
+          and gas.messaggio_tetto_forte((6.0, 5.75)).endswith("Riprende domani."), _m120 + " | " + _tm120)
 
     # T120k: doctor col tetto del kernel (non un default suo)
     import io as _io120

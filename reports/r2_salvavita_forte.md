@@ -11,7 +11,7 @@
 3. **Prima di ogni chiamata al forte** si controlla il conto di oggi. Raggiunto il tetto:
    - Gas si ferma. I lavori importanti aspettano e non passano mai ai modelli gratuiti. Con `GAS_SOLO_OPUS` acceso (default) Gas non risponde finché il forte non riparte, e lo dice.
    - Il messaggio nel turno dice quanto è stato usato, il tetto e «Riprende domani.».
-   - **Avviso subito su Telegram**, una volta sola al giorno: parte quando una chiamata fa superare il tetto (anche una riscrittura del CRM), oppure al primo stop se il tetto è stato abbassato nel `.env`. Il conto porta il segno `avvisato` col giorno, scritto sotto lucchetto prima dell'invio, così due processi non avvisano due volte. Se Telegram non risponde, l'avviso non si ritenta: resta il messaggio nel turno.
+   - **Avviso subito su Telegram**, una volta sola al giorno: parte quando una chiamata fa superare il tetto (anche una riscrittura del CRM), oppure al primo stop di Gas (chat, Telegram, voce, notte, sottofondo, riflessione) se il tetto è stato abbassato nel `.env`. Il CRM, se trova il tetto già raggiunto senza averlo superato lui, si ferma senza avvisare (l'avviso parte al primo stop di Gas). Con il tetto a zero (forte spento dal `.env`) i messaggi non dicono «domani» ma «quando GAS_CLAUDE_CLI_TETTO_USD torna sopra zero». Il conto porta il segno `avvisato` col giorno, scritto sotto lucchetto prima dell'invio, così due processi non avvisano due volte. Se Telegram non risponde, l'avviso non si ritenta: resta il messaggio nel turno.
    - Il giorno dopo il conto riparte da zero.
 4. `gas doctor` mostra «conto di oggi» con lo stesso tetto del kernel (prima il doctor aveva un suo 4,60 fisso).
 

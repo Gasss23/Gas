@@ -1567,12 +1567,19 @@ def _avvisato_oggi(p: Path, oggi: str) -> bool:
         return False
 
 
+def _quando_riparte_forte(tetto: float) -> str:
+    """Quando riparte il forte fermo per il salvavita: il giorno dopo; con il tetto a zero
+    (forte spento dal .env) solo quando GAS_CLAUDE_CLI_TETTO_USD torna sopra zero."""
+    return ("domani" if tetto > 0.0
+            else "quando GAS_CLAUDE_CLI_TETTO_USD torna sopra zero")
+
+
 def testo_avviso_tetto_claude_cli(usato: float, tetto: float) -> str:
     """Il messaggio Telegram del salvavita (solo numeri, nessun dato di clienti)."""
     return (f"⛔ Salvavita del cervello forte: oggi Gas ha usato ${usato:.2f} equivalenti "
-            f"(tetto ${tetto:.2f} al giorno, GAS_CLAUDE_CLI_TETTO_USD). Il forte è fermo "
-            "fino a domani: i lavori importanti aspettano, mai ai modelli gratuiti. "
-            "Se è un loop o un errore, guarda gas_debug.log.")
+            f"(tetto ${tetto:.2f} al giorno, GAS_CLAUDE_CLI_TETTO_USD). Il forte è fermo, "
+            f"riparte {_quando_riparte_forte(tetto)}: i lavori importanti aspettano, mai ai "
+            "modelli gratuiti. Se è un loop o un errore, guarda gas_debug.log.")
 
 
 def avvisa_tetto_claude_cli(root: Path, attesa_lucchetto: float = 5.0) -> bool:
@@ -1623,7 +1630,7 @@ def messaggio_tetto_forte(t: Tuple[Optional[float], float]) -> str:
     if _solo_opus_sempre():
         testo += (" Con GAS_SOLO_OPUS acceso Gas risponde solo con Opus: finché il forte non "
                   "riparte, si ferma.")
-    return testo + " Riprende domani."
+    return testo + f" Riprende {_quando_riparte_forte(t[1])}."
 
 
 def _percorso_vettori(root: Path) -> Path:
