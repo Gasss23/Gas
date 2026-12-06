@@ -1,23 +1,23 @@
-# Ultimo report — 2026-12-02 — Immagine del CRM sull'icona (Scrivania e telefono)
+# Ultimo report — 2026-12-06 — Coda notte voce 9: test del bot #281 (V-1) e fonte dell'esito della firma (V-2)
 
 ## Esito
 
-Fatto: il CRM ha la sua immagine (il cerchio azzurro-viola su fondo scuro della dashboard) sull'icona «CRM Gas» della Scrivania e sull'icona del telefono. PR aperta, da mergiare al tuo «mergia». Non provato su Mac e iPhone.
+FATTA. Sotto-chat di M1 (il turno di notte automatico è fermo da fine ottobre). PR #440 aperta con l'etichetta `verifica`, da mergiare da M1.
 
 ## Cosa ho fatto
 
-1. **Immagini** generate dal simbolo che il CRM usa già: `scripts/crm/icona_crm.png` (1024×1024) per il Mac, `modules/crm/web/apple-touch-icon.png` (180×180) per l'iPhone.
-2. **Mac:** `installa.sh` mette l'immagine sul collegamento «CRM Gas» della Scrivania. Se macOS non la accetta, avvisa e continua (l'icona resta grigia, il CRM funziona).
-3. **iPhone:** la dashboard dichiara l'icona per «Aggiungi alla schermata Home», col nome «CRM Gas».
-4. **Guida:** paragrafo sull'icona, con il modo manuale se sul Mac resta grigia.
-5. Review #919-CRM e #920-CRM: APPROVATO CON RISERVE, solo sui test. Test CRM: 226 passed.
+1. **V-1 bot #281 — test mancanti** (`tests/test_unit_kernel.py`, T78ai–T78al): segno nel DB anche nei percorsi di rifiuto, firma non riconosciuta (passando dal click del bridge) e hash non integro; dopo un `clear` voluto nessuna riscrittura, con la cronologia persa l'esito torna in storia; memoria degradata (`available=False`, tabella dei segni illeggibile, memoria senza il metodo): si ripiega sulla cronologia, mai eccezioni né esecuzioni.
+2. **V-2 bot #281 — il DB letto più volte** (`gas.py`): `_fonte_esito_firma` restituisce la fonte (cronologia, clear, segno, nessuna) con al più una lettura del segno; `_leggi_segno_esito` usa `getattr` + `callable`; `recupera_esito_firma` non rilegge più il segno (fonte clear: 2 → 1 lettura; riscrittura: 3 → 2, la seconda è il controllo anti-doppione di `_storia_esito_firma`, lasciato apposta). T78am fissa fonte e letture.
+3. **Regola invariata**: il revisore ha confrontato vecchio e nuovo codice su 1536 combinazioni (0 differenze) e ucciso 8 mutanti su 8.
+4. Review #921-CN: APPROVATO, nessuna riserva. Kernel 1225 → 1241 PASS, 0 FAIL.
+5. `reports/coda_notte.md`: voce 9 tolta da «Da fare», «Fatte» aggiornata con la PR #440. `reports/stato_progetto.md` aggiornato.
 
-## Cosa devi fare tu
+## Cosa deve fare M1
 
-1. Scrivermi «mergia» per la PR.
-2. Dopo il merge, sul Mac: `cd ~/Gas && git pull && source .venv/bin/activate && bash scripts/crm/installa.sh`.
-3. Sull'iPhone: se avevi già aggiunto la dashboard alla schermata Home, toglila e aggiungila di nuovo.
+1. Merge della PR #440 quando CI, revisore e verifica esterna sono a posto: il check `verifica-bot` oggi finisce in `startup_failure` (problema noto dell'account), quindi la PR aspetta il bot.
+2. Fetta di sicurezza (firme): secondo passaggio indipendente nella chat claude.ai col link della PR, come da fine-task §4quater.
 
-## Cosa NON ho fatto da solo
+## Anomalie
 
-- Non ho provato su Mac e iPhone. Riserve in `reports/handoff.md` §7.
+- Nel container il download del modello di embedding (test T30e) si blocca nel proxy a 0 byte: la suite del kernel l'ho eseguita con `HF_HUB_OFFLINE=1`, così il T30e va in SKIP come previsto. In CI il modello si scarica.
+- Nota cosmetica del revisore non applicata (non è una riserva): il commento in `recupera_esito_firma` dice «il segno si legge una volta sola» senza citare la seconda lettura del controllo anti-doppione, che è scritta nel test.

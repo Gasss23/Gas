@@ -1,10 +1,12 @@
-# Diff della sessione — 2026-12-02 (icona del CRM)
+# Diff della sessione — 2026-12-06 — Coda notte voce 9 (ramo `claude/coda-notte-voce9`, PR #440)
 
-Ramo `claude/nifty-galileo-3k7kbm`, ripartito da main dopo il merge della PR #423.
+> Si riscrive a ogni sessione: la storia completa sta in git.
 
-- `scripts/crm/icona_crm.png`, `modules/crm/web/apple-touch-icon.png`: le immagini dell'icona, dal simbolo `favicon.svg`.
-- `scripts/crm/installa.sh`: mette l'immagine sul collegamento «CRM Gas» della Scrivania (osascript, JXA); se non riesce avvisa e continua.
-- `modules/crm/server.py`: rotta statica `/apple-touch-icon.png`.
-- `modules/crm/web/index.html`: link `apple-touch-icon` e titolo «CRM Gas» per la schermata Home.
-- `tests/test_unit_crm.py`: finto `osascript`, test dell'installer e della rotta.
-- `reports/crm/guida.md`: paragrafo sull'icona.
+| File | Cosa è cambiato e perché |
+|---|---|
+| `gas.py` | `_fonte_esito_firma` e `_leggi_segno_esito` nuovi; `_esito_firma_in_storia` delega alla fonte; `recupera_esito_firma` usa la fonte invece di rileggere il segno (V-2 bot #281). |
+| `tests/test_unit_kernel.py` | T78ai–T78am: segno nei percorsi di rifiuto, firma non riconosciuta, hash non integro, memoria degradata, fonte e numero di letture (V-1 e V-2 bot #281). |
+| `.claude/agents/memoria_revisore.md` | Review #921-CN e una lezione (mutanti che fanno crashare la suite si contano dal codice d'uscita). |
+| `reports/coda_notte.md` | Voce 9 tolta da «Da fare», «Fatte» aggiornata con la PR #440. |
+| `reports/stato_progetto.md` | Riga nuova sulla voce 9 e residuo della #423 chiuso. |
+| `reports/ultimo_report.md`, `reports/handoff.md`, `reports/diff_sessione.md` | Report di fine fetta. |
