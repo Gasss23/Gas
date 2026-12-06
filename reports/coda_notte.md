@@ -8,7 +8,7 @@
 
 ## ⚠️ Stato del turno automatico (6 dicembre 2026)
 - L'attività programmata «Turno di notte Gas» (`trig_01MzUH41idDXVU7isDCNaP19`) **non lavora più**: l'ultima partenza riuscita è del 27 ottobre; da allora ogni notte finisce subito con **ACCESS_DENIED** (ultimo tentativo registrato: 5 dicembre, 23:41 UTC). Oggi risulta disattivata.
-- **La sostituisce M1** (chat di coordinamento): prende le voci di questa coda e le assegna alle sue sotto-chat, di giorno o di notte, con le stesse regole qui sotto (un ramo per fetta, PR con l'etichetta `verifica`, merge solo da M1).
+- **La sostituisce M1** (chat di coordinamento): un giro autonomo ogni 6 ore (`trig_01XgYNqEfWLGa6zuwwJrFMnw`, dal 6 dicembre) prende le voci di questa coda e le assegna alle sue sotto-chat, con le stesse regole qui sotto (un ramo per fetta, PR con l'etichetta `verifica`, merge solo da M1).
 - Le regole e il testo dell'attività restano qui come riferimento, se l'operatore deciderà di riaccenderla.
 
 ## Regole del turno (decise dall'operatore, roadmap R3)

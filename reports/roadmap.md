@@ -175,7 +175,7 @@ Finché non passa, "Gas lavora di notte" non è vero. Nessun lavoro autonomo su 
 - ✅ Regola di `CLAUDE.md` "Claude non è un gradino di Gas" cambiata il 20 ottobre (approvata dall'operatore).
 
 ### R3 — Turno di notte dello sviluppo ⏳
-- ⚠️ **Stato al 6 dicembre:** l'attività programmata «Turno di notte Gas» (`trig_01MzUH41idDXVU7isDCNaP19`) è partita l'ultima volta il 27 ottobre; da allora ogni notte fallisce con ACCESS_DENIED, e oggi è disattivata. I lavori della coda li assegna M1 (chat di coordinamento) a sotto-chat, anche di notte. Dettagli in `reports/coda_notte.md`.
+- ⚠️ **Stato al 6 dicembre:** l'attività programmata «Turno di notte Gas» (`trig_01MzUH41idDXVU7isDCNaP19`) è partita l'ultima volta il 27 ottobre; da allora ogni notte fallisce con ACCESS_DENIED, e oggi è disattivata. I lavori della coda li assegna M1 (chat di coordinamento) a sotto-chat, con un giro autonomo ogni 6 ore (`trig_01XgYNqEfWLGa6zuwwJrFMnw`, dal 6 dicembre). Dettagli in `reports/coda_notte.md`.
 **Cos'è.** Un'attività programmata di Claude Code in cloud ("routine"): parte da sola, lavora sul repo, apre una PR. È inclusa nell'abbonamento (Pro 5 al giorno, Max 15), conta nei limiti d'uso, non dipende dal Mac.
 - ⏳ Prima notte di prova: un compito solo documentale, nessun merge.
 - ⏳ Poi una riserva piccola del motore per notte, dalla lista del capitolo 5.
@@ -418,7 +418,7 @@ Sono le "task minori" per il turno di notte. Gravità come scritta nei file.
 - Nessun controllo sull'indirizzo passato al verificatore: fa fede il commit nel suo commento.
 - Il commento del verificatore esterno esce con la tua identità.
 - Il verificatore esterno deve usare un modello diverso da quello dell'agente: oggi può coincidere.
-- ✅ Falsi «finding medio» del bot su verdetti con soli finding bassi (PR #183 e seguenti): corretti con #389 e con la gravità letta dall'etichetta del finding (#424, 2 dicembre). ⏳ Dal 4 dicembre `verifica-bot` finisce in `startup_failure` su tutte le PR (problema dell'account, lo segue M1).
+- ✅ Falsi «finding medio» del bot su verdetti con soli finding bassi (PR #183 e seguenti): corretti con #389 e con la gravità letta dall'etichetta del finding (#424, 2 dicembre). ⏳ Dal 4 dicembre `verifica-bot` finisce in `startup_failure` su tutte le PR: secondo M1 GitHub blocca `pull_request_target` sui repo pubblici finché l'operatore non configura un'Actions policy (Settings → Actions). Fino ad allora nessuna PR si mergia.
 
 ### 5.8 Cancello di sviluppo, dossier, agganci automatici
 - V-B (media): il controllo prova che le citazioni esistono, non che la revisione sia avvenuta; il segno di "revisione fatta" lega il diff, non il verdetto. V-C (media): l'aggancio vede solo `git commit`.

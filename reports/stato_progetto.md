@@ -24,11 +24,12 @@
 
 ## Problemi dell'ambiente
 
-- Dal 4-12 `verifica-bot` finisce in `startup_failure` su tutte le PR (problema dell'account, lo segue M1). Le PR aspettano il bot: non rilanciare run, niente commit vuoti.
-- Turno di notte automatico dello sviluppo (`trig_01MzUH41idDXVU7isDCNaP19`): ultima partenza riuscita il 27-10, poi ACCESS_DENIED (ultimo tentativo il 5-12); oggi disattivato. Lo sostituisce M1 con le sotto-chat (`reports/coda_notte.md`).
+- **Blocco aperto:** dal 4-12 `verifica-bot` finisce in `startup_failure` su tutte le PR. Causa (diagnosi di M1): GitHub blocca `pull_request_target` sui repo pubblici finché non si configura un'Actions policy (Settings → Actions). Nessuna PR si può mergiare finché l'operatore non la configura. Non rilanciare run, niente commit vuoti.
+- Turno di notte automatico dello sviluppo (`trig_01MzUH41idDXVU7isDCNaP19`): ultima partenza riuscita il 27-10, poi ACCESS_DENIED (ultimo tentativo il 5-12); oggi spento. Al suo posto M1 fa un giro autonomo ogni 6 ore (`trig_01XgYNqEfWLGa6zuwwJrFMnw`, dal 6-12) e lancia le sotto-chat (`reports/coda_notte.md`).
 
 ## Decisioni che spettano all'operatore
 
+0. Configurare l'Actions policy del repo (Settings → Actions): senza, `verifica-bot` non parte e nessuna PR si mergia.
 1. Merge della #435 e accensione di F5: chiave pubblica sul Mac e via dell'operatore (piano Mani alla voce, §7).
 2. R-908MV-1: mettere la bacheca dentro `MACCHINA_BOT` (ogni PR di report diventerebbe neutral) oppure togliere la lettura della bacheca dal prompt dell'esecutore.
 3. Verifica esterna #415 V-1: «mergia N» vale anche da un vocale Telegram trascritto. Escludere i vocali o chiedere conferma scritta?
@@ -63,7 +64,7 @@ Tutte BASSE o COSMETICHE salvo dove è scritto. Il testo completo è nell'archiv
 
 ## Prossimi passi
 
-1. Bot di verifica fuori dallo `startup_failure` (M1); poi i merge delle PR in attesa.
+1. Actions policy da configurare (operatore, Settings → Actions) per sbloccare `verifica-bot`; poi i merge delle PR in attesa.
 2. #435 e accensione di F5 (decide l'operatore).
 3. R7/R9: una fetta tecnica senza decisioni (sotto-chat di M1, dicembre).
 4. R2: budget di Gas al 20% del limite settimanale al giorno (sotto-chat dedicata).
