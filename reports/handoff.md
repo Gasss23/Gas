@@ -1,153 +1,181 @@
 # HANDOFF — Dossier di fine sessione
 
-Sessione: ramo `claude/nifty-galileo-3k7kbm`, ripartito da main `078a32af` dopo il merge della PR #436 (3–4 dicembre).
-Fetta piccola, decisione dell'operatore: minimo di 12 caratteri per il token della dashboard e per la password della scheda.
+**Sessione:** 6 dicembre 2026, regola dei comandi copiabili e pulizia dei «16 caratteri» (ramo `claude/nifty-galileo-3k7kbm`, ripartito da main `51c9828f` dopo il merge della PR #437)
+
+---
 
 ## §0 DECISIONI UMANE RICHIESTE
 
-1. **Merge della PR.** Tocca `scripts/crm/`, quindi il check `verifica-bot` dà `neutral`: il merge lo decide l'operatore («mergia»).
-2. **Rischio accettato (decisione 23).** L'agente ha sconsigliato di abbassare la password della scheda: il PDF sta in
-   iCloud e chi lo prende può provare password senza limiti. L'operatore ha deciso «metti tutti e due a 12».
-3. **Dopo il merge, sul Mac:** `cd ~/Gas && git pull && source .venv/bin/activate && bash scripts/crm/installa.sh`
-   (con il token di 13 caratteri ora il CRM riparte, prende il token nuovo e mette l'icona).
+1. Merge della PR #441 (https://github.com/Gasss23/Gas/pull/441): il check del bot è `neutral` (la PR tocca CLAUDE.md e `.claude/settings.json`), quindi decide l'operatore («mergia»).
 
 ## §1 SCOPE & ESITO FETTE
 
-1. **Token della dashboard:** `TOKEN_MIN` da 16 a 12 in `modules/crm/server.py`; messaggi di `__main__.py` e di
-   `installa.sh` aggiornati (l'installer usa `server.token_da_env`). FATTA.
-2. **Password della scheda:** `PASSWORD_MIN` da 16 a 12 in `modules/crm/scheda.py`; resta DIVERSA da quella delle copie
-   cifrate. FATTA.
-3. **Test:** confine 11 rifiutato / 12 accettato per entrambi. **Guida e decisioni:** minimi a 12, decisione 23.
-4. **Perché:** il 3 dicembre sul Mac il token era di 13 caratteri, `installa.sh` si fermava al controllo del `.env`, il
-   CRM restava col token vecchio («token errato») e l'icona non veniva messa.
+- **Fetta 1 — Comandi in blocchi copiabili**: FATTA. CLAUDE.md §3, «Stile verso l'operatore», punto (5): ogni comando da lanciare va in un blocco di codice a sé, uno per passo. Richiesta dell'operatore del 6-12. Notizia in `reports/bacheca.md`.
+- **Fetta 2 — Promemoria post-compact**: FATTA. `.claude/settings.json`: il promemoria che riparte dopo la compattazione del contesto cita il punto (5) (V-1 del bot sulla #441). Review #923-CRM APPROVATO.
+- **Fetta 3 — Pulizia dei «16 caratteri»**: FATTA. `modules/crm/__main__.py` usa `server.TOKEN_MIN` nel messaggio senza token, con un test nuovo; decisione 22 e `reports/report_notte.md` rimandano alla decisione 23 (V-2 del bot sulla #437). Review #922-CRM APPROVATO.
+- **Fetta 4 — Stato e report**: FATTA. In `reports/stato_progetto.md` la PR #437 è segnata come mergiata (51c9828f) e c'è lo stato del Mac. V-2 del bot sulla #441 chiusa: §0 e `ultimo_report.md` ora usano la stessa frase.
 
 ## §2 GIT DIFF --STAT (sessione)
 
 ```
- .claude/agents/memoria_revisore.md |   2 +
+ .claude/agents/memoria_revisore.md |   2 ++
+ .claude/settings.json              |   2 +-
+ CLAUDE.md                          |   2 +-
  modules/crm/__main__.py            |   2 +-
- modules/crm/scheda.py              |   4 +-
- modules/crm/server.py              |   4 +-
- reports/crm/decisioni.md           |   4 +
- reports/crm/guida.md               |   8 +-
- reports/diff_sessione.md           |  15 +--
- reports/handoff.md                 | 270 +++++++++++++++----------------------
- reports/stato_progetto.md          |   5 +-
- reports/ultimo_report.md           |  25 ++--
- scripts/crm/installa.sh            |   2 +-
- tests/test_unit_crm.py             |  10 +-
- 12 files changed, 159 insertions(+), 192 deletions(-)
+ reports/bacheca.md                 |   1 +
+ reports/crm/decisioni.md           |   2 +-
+ reports/diff_sessione.md           |  20 +++++++++++++-------
+ reports/handoff.md                 | n/d
+ reports/report_notte.md            |   2 +-
+ reports/stato_progetto.md          |   3 ++-
+ reports/ultimo_report.md           |  35 +++++++++++++++--------------------
+ tests/test_unit_crm.py             |  11 +++++++++++
 ```
+
+NB: la riga di `reports/handoff.md` dice `n/d` e manca la riga di totale (regola «n/d»): il conteggio dell'handoff non si può misurare mentre lo si scrive.
 
 ## §3 GIT LOG --ONELINE (sessione)
 
 ```
-952530df docs(fine-task): handoff col verdetto #921-CRM
-c623ffc5 docs(fine-task): minimo a 12 — riserve #921-CRM sulla guida e sullo stato, report
-1e08f9d5 chore(revisore): memoria review #921 — APPROVATO CON RISERVE
-ef2e9b7d feat(crm): token della dashboard e password della scheda da almeno 12 caratteri (decisione 23)
+50488e25 chore(promemoria): la regola dei comandi copiabili nel promemoria post-compact
+40117802 chore(revisore): memoria review #923 — APPROVATO
+62031674 fix(crm): il messaggio senza token dice il minimo vero (TOKEN_MIN)
+4683d0d9 chore(revisore): memoria review #922 — APPROVATO
+e2ba1e56 docs(fine-task): report della regola dei comandi copiabili
+8d421fb4 docs(stile): comandi da lanciare sempre in un blocco copiabile
 ```
+
+NB: il commit di fine-task che contiene questo file non compare in questo log, per costruzione.
 
 ## §4 VERDETTO DEL REVISORE (per commit motore)
 
-Review #921-CRM (APPROVATO CON RISERVE), sul diff staged prima del commit: la prima sul diff completo, la seconda sul delta che risponde alle sue riserve. Verdetti integrali:
+Due review sul diff staged, prima di ciascun commit: #922-CRM per `62031674` (CRM e test), #923-CRM per `50488e25` (`.claude/settings.json`). I commit `8d421fb4` e `e2ba1e56` sono solo documenti fuori dal perimetro: lì il revisore non serviva. Verdetti integrali:
 
-### Review #921-CRM
+### Review #922-CRM
 
-## VERDETTO: APPROVATO CON RISERVE
+## VERDETTO: APPROVATO
 
-Review #921-CRM sul diff in stage del ramo `claude/nifty-galileo-3k7kbm`, partito da 078a32af: 7 file, +23/−11. Lo sha256 calcolato con `scripts/hash_diff_staged.sh` è `a4777b13668d8eb47550a695f54a344ed3c29632238ccf7b077df3cc274ba369`, uguale all'inizio e alla fine e uguale a quello che mi hai dato.
+Review #922-CRM. Diff staged su claude/nifty-galileo-3k7kbm sopra e2ba1e56: 4 file, +14/−3. Lo sha256 del diff staged è 584400ac0cb90df1d0c34d2fde12cfbbc177482caedf6f9b227f90ce3f11438c, uguale a quello dichiarato e identico anche dopo il commit della mia memoria, quindi l'indice non è stato toccato. Il working tree non ha modifiche fuori dallo staged. Ho letto prima CLAUDE.md (sezione 5), reports/stato_progetto.md (parti sul CRM) e la mia memoria, dove ci sono #919, #920 e #921-CRM e la lezione del 2026-10-09 sul valore diverso dal default.
 
-Letture obbligatorie fatte: CLAUDE.md §5, le voci CRM e scheda di `reports/stato_progetto.md`, la memoria (le lezioni #864, #865 e #866 sulla password della scheda).
+Elementi del diff che ho esaminato:
 
-Wall of Shame: il diff non tocca la history né i tool, quindi né slicing né simulazione.
+1. `modules/crm/__main__.py:106` — il messaggio STOP di `cmd_serve` senza token ora stampa `{server.TOKEN_MIN}` invece del 12 scritto a mano.
+   - Rischio esaminato: che il numero mostrato non coincida con la soglia vera.
+   - `server` è lo stesso modulo che `token_da_env` legge a ogni chiamata (`modules/crm/server.py:1036`, confronto `len(t) >= TOKEN_MIN`), quindi messaggio e controllo usano la stessa costante.
+   - La riga è lunga 108 caratteri, come altre 8 righe già presenti nel file; nel repo non c'è un limite configurato.
+   - Il ramo resta fail-safe: stampa e `return 1`, nessuna eccezione.
+   - Esito: ok.
 
-Il merito della scelta (12 invece di 16) è dell'operatore e non l'ho giudicato. Ho controllato i punti da (a) a (d).
+2. `tests/test_unit_crm.py:991` — nuovo test `test_serve_senza_token_dice_il_minimo_vero`: `TOKEN_MIN` messo a 7 (`tests/test_unit_crm.py:996`), `_store` finto, token di 5 caratteri, controlla che esca con 1 e che lo stdout contenga «almeno 7 caratteri» (`tests/test_unit_crm.py:999`).
+   - Rischio esaminato: un test che passa anche col numero scritto a mano. Con un valore diverso da quello reale (7 invece di 12) questo non può succedere.
+   - `_store` è patchato sul modulo e `cmd_serve` lo cerca per nome a ogni chiamata, quindi la patch ha effetto. `monkeypatch` rimette tutto a posto alla fine.
+   - Type hints presenti. Non è una simulazione di output dei tool: è un test unitario della riga di comando.
+   - Prova di mutazione, fatta da me su una copia dell'indice: i 4 mutanti sono tutti uccisi.
+     - «12» scritto a mano
+     - `len(token)` al posto della costante
+     - `return 0` al posto di `return 1`
+     - messaggio stampato su stderr invece che su stdout
+   - Esito: ok.
+
+3. `reports/crm/decisioni.md:55` e `reports/report_notte.md:10` — aggiunto il rimando alla decisione 23 accanto ai vecchi «16 caratteri».
+   - Rischio esaminato: riscrivere la storia delle decisioni. Non succede: il 16 originale resta e si aggiunge solo il rimando.
+   - La decisione 23 esiste ed è datata 3 dicembre (`reports/crm/decisioni.md:57`).
+   - Un `git grep` sull'indice di reports/, modules/ e scripts/ (esclusi lo storico e l'handoff) non trova altre frasi «16 caratteri» senza rimando.
+   - Esito: ok.
+
+4. Contesto, file non toccato: `scripts/crm/installa.sh:62` ha ancora «almeno 12 caratteri» scritto a mano.
+   - La scelta è dichiarata e la correzione chiesta dal bot nel V-2 della #437 riguardava solo `__main__.py`, quindi non è una riserva.
+   - Nota: nessun test lega quel numero a `TOKEN_MIN`. Se un giorno la soglia cambia, il messaggio di `installa.sh` resterà indietro senza che nessun test fallisca.
+   - Rimedio economico, se mai servisse: un test che controlli `f"almeno {server.TOKEN_MIN} caratteri"` dentro `installa.sh`.
+   - La cosmetica del #921-CRM («12 a mano») è quindi chiusa per `__main__.py` e resta aperta, per scelta, per `installa.sh`.
+   - Esito: ok, nessuna azione richiesta.
+
+Coerenza col progetto:
+- Kernel, `_get_window`, tetto delle 10 iterazioni, tetto degli 8k in uscita e guardrail della memoria non sono toccati.
+- Nessuno slicing della history e nessuna simulazione dei tool.
+- La modifica rispetta l'idea «zero crash»: il messaggio di errore resta, è solo più preciso.
+- Suite CRM sull'indice: 227 passed (226 prima, più il test nuovo).
+
+Cosa NON ho verificato:
+- `installa.sh` e `cmd_serve` sul Mac vero: il Mac non è collegato a questa sessione.
+- La suite completa del motore: ho fatto girare solo `tests/test_unit_crm.py`. È l'unico test toccato e `__main__.py` è usato solo dal CRM, quindi non mi aspetto effetti altrove.
+- Il commit di sola documentazione già sul ramo (regola dei comandi copiabili in CLAUDE.md, PR #441): escluso come mi hai chiesto.
+- Lo stato della CI e del bot su questo diff: il diff non è ancora committato.
+
+Memoria del revisore:
+- Ho aggiunto la riga contatore `#922-CRM — 2026-12-06 — APPROVATO — …` in coda a `/home/user/Gas/.claude/agents/memoria_revisore.md`.
+- L'ho committata con `scripts/commit_memoria_revisore.sh` nel commit 4683d0d9, che contiene solo quel file.
+- Nessuna lezione nuova: vale già quella del 2026-10-09 sul test fatto con un valore diverso dal default.
+
+File rilevanti:
+- /home/user/Gas/modules/crm/__main__.py
+- /home/user/Gas/tests/test_unit_crm.py
+- /home/user/Gas/reports/crm/decisioni.md
+- /home/user/Gas/reports/report_notte.md
+- /home/user/Gas/scripts/crm/installa.sh (contesto, non nel diff)
+- /home/user/Gas/.claude/agents/memoria_revisore.md
+
+### Review #923-CRM
+
+## VERDETTO: APPROVATO
+
+Review #923-CRM: V-1 (COSMETICA) del bot sulla PR #441, diff staged sul ramo claude/nifty-galileo-3k7kbm sopra 62031674. Un file, +1/−1. Lo sha-256 del diff staged è 340f023283b0884242dfad6fa8174ecc6c39fb8c66f636b1f1af9bdb905e680c, uguale a quello che mi hai dato, e non è cambiato dopo il commit della memoria.
+
+Letture fatte: CLAUDE.md (sez. 1, 5, 8, 10 e §3), reports/stato_progetto.md (testa e voce «Comandi in blocchi copiabili»), .claude/agents/memoria_revisore.md (coda e lezioni su settings.json e post-compact, #278 e #281).
 
 **Elementi del diff esaminati**
 
-- `modules/crm/server.py:66` — `TOKEN_MIN = 12`.
-  - Rischio: altri controlli sulla lunghezza del token.
-  - Esito: ok. L'unico controllo è `modules/crm/server.py:1038` (`len(t) >= TOKEN_MIN`). Anche l'installer passa da lì (`server.token_da_env` in `scripts/crm/installa.sh:53`, contesto).
-- `modules/crm/scheda.py:43` — `PASSWORD_MIN = 12`.
-  - Rischio: confine incoerente tra i due controlli.
-  - Esito: ok. Si usa in `modules/crm/scheda.py:127` (`password()`) e in `modules/crm/scheda.py:141` (`motivo_spenta()`), tutti e due `<`, quindi 12 è accettato. Il controllo «diversa dalle copie» resta a tempo costante (`modules/crm/scheda.py:130`, intatto). `copia_cifrata.PASSWORD_MIN` era già 12 (`modules/crm/copia_cifrata.py:45`, contesto).
-- `modules/crm/__main__.py:106` e `scripts/crm/installa.sh:62` — messaggi «almeno 12 caratteri».
-  - Rischio: messaggi non allineati.
-  - Esito: ok, ma il numero è scritto a mano invece di usare la costante (vedi le cosmetiche).
-- `tests/test_unit_crm.py:606` (11 rifiutato, 12 accettato per il token) e `tests/test_unit_crm.py:3414` / `tests/test_unit_crm.py:3419` («corta-11-ch» rifiutata, «dodici-12345» accettata). Ho contato i caratteri: sono 11 e 12.
-  - Rischio: test che non colgono il ritorno a 16.
-  - Esito: ok. Ho provato i mutanti su una copia dell'indice:
-    - token: `TOKEN_MIN` a 16, 13 e 11, e `>` al posto di `>=` → tutti fanno fallire il test;
-    - scheda: `PASSWORD_MIN` a 16, 13 e 11, e `<=` sia in `password()` sia in `motivo_spenta()` → tutti fanno fallire il test;
-    - sopravvive solo il minimo 11 dentro `password()`. È equivalente: `_aggiorna` chiama prima `motivo_spenta()` (`modules/crm/scheda.py:415`), e `password()` ha solo quei due chiamanti. La duplicazione c'era già prima di questo diff.
-- `reports/crm/decisioni.md:59` — decisione 23 con il rischio accettato.
-  - Rischio: rischio descritto in modo poco onesto.
-  - Esito: ok. Dice chiaramente che il PDF in iCloud si prova senza limiti, che una password corta si indovina più in fretta, e che l'agente aveva sconsigliato. È vero che la dashboard resta protetta dal blocco dopo 10 tentativi (`modules/crm/server.py:206`).
-- `reports/crm/guida.md:23` — passo del token nella guida.
-  - Esito: riserva (R-921-1).
+- `.claude/settings.json:13` — Promemoria SessionStart post-compact. Dopo «RISPOSTE BREVI SEMPRE.» aggiunge «COMANDI DA LANCIARE: sempre in un blocco di codice a sé, uno per passo (CLAUDE.md §3 punto 5).».
+  - Rischio esaminato: echo rotto, testo alterato altrove, caratteri invisibili.
+  - Prova 1: ho fatto la sostituzione di stringa sulla riga vecchia. L'inserzione è l'unica modifica.
+  - Prova 2: nel comando ci sono 2 apici singoli, cioè solo quelli che aprono e chiudono l'echo.
+  - Prova 3: ho estratto il comando dal JSON e l'ho eseguito sia con bash sia con sh. Esito: rc 0, stderr vuoto, testo intero, output identico nelle due shell.
+  - Prova 4: non ci sono caratteri Cf o Cc. Gli unici caratteri non ASCII sono «—», «§» ed «é», e «—» c'era già. `git diff --cached --check` è pulito.
+  - Esito: ok.
+- `.claude/settings.json:9` — Struttura dell'hook (matcher «compact») e degli altri hook: PreToolUse con review_gate.sh, SessionEnd, Stop.
+  - Rischio esaminato: indebolire il gate o gli altri hook.
+  - Il diff tocca solo la riga 13. Il JSON si carica sia a HEAD sia nello staged. Nessun test, script o workflow legge il testo del promemoria: ho cercato «REGOLE CRITICHE», «post-compact» e «SessionStart» in .py, .sh e .yml e non c'è nessun risultato.
+  - Esito: ok.
+- `CLAUDE.md:17` (contesto) — Punto (5) di «Stile verso l'operatore».
+  - Rischio esaminato: un rimando sbagliato o che si può leggere in due modi, e il promemoria che dice cose diverse dalla fonte.
+  - In tutto CLAUDE.md c'è un solo «(5)», sulla riga 17, dentro §3. Il promemoria riassume bene il punto: blocco a sé, un blocco per passo. Lascia fuori solo «mai tra backtick singoli», che si trova seguendo il rimando.
+  - Esito: ok.
+- `.claude/commands/fine-task.md:308` (contesto) — §5 «In chat: solo il riepilogo breve».
+  - Il bot l'aveva citato nella V-1 come secondo posto che non nomina il punto (5). La correzione che il bot proponeva riguardava però solo il promemoria, e qui il §5 rimanda al riepilogo di CLAUDE.md, quindi il punto (5) vale anche lì per rinvio.
+  - Esito: ok. Resta solo una nota fuori dal diff, non una riserva.
 
-**Punto (b): le altre difese restano intatte**
+Ho anche controllato la coerenza col progetto. La modifica riguarda solo il processo e lo stile verso l'operatore. Non tocca il motore, `_get_window`, il tetto di 10 iterazioni né il tetto di 8k. Non c'è slicing della history e non si simula l'output di nessun tool. Il testo della V-1 l'ho letto dalla review del bot sulla PR #441 (head e2ba1e56) e la modifica corrisponde alla correzione proposta.
 
-Il diff non tocca nessuna di queste, e i test relativi passano:
-- `MAX_FALLITI=10`, finestra 600 s, `BLOCCO_S=900` (`modules/crm/server.py:67`);
-- `hmac.compare_digest` sul token (`modules/crm/server.py:110`);
-- `bind_locale` (solo 127.0.0.1) e il filtro Host `*.ts.net`;
-- password della scheda diversa da quella delle copie, anche normalizzata. Il test sull'uguaglianza resta in `tests/test_unit_crm.py:3412`.
+**Rischio escluso**
 
-**Punto (a): punti che dicono ancora 16**
-
-- Codice, script, test e interfaccia web: nessuno. `modules/crm/web/app.js:119` non ha `minlength`; `telefono.sh` e `spegni.sh` non hanno messaggi sulla lunghezza.
-- Restano solo nei report fuori dallo stage (riserva R-921-3 e cosmetiche).
-
-**Prove**
-
-- 226 passed su `tests/test_unit_crm.py`, eseguiti sull'indice esportato.
-- La parte CRM dei test del kernel dà 1228 PASS e 1 FAIL (T93a, percorso di `gas_debug.log`). Lo stesso FAIL esce identico anche sulla copia di HEAD: è un effetto dell'ambiente (copia in una cartella temporanea), non del diff.
-
-**Finding**
-
-Nessun finding ALTA o MEDIA.
-
-- **R-921-1 BASSA**: `reports/crm/guida.md:23` ha perso la parola «casuali». Prima: «almeno 16 caratteri casuali»; ora: «almeno 12 caratteri (decisione 23)». L'operatore ha chiesto di abbassare il numero, non di togliere l'indicazione che il token deve essere casuale, che conta più della lunghezza. Da rimettere («casuali» oppure «generati dal gestore di password»).
-- **R-921-2 BASSA**: il consiglio «una frase non banale, niente nomi o date» sta solo in `reports/crm/decisioni.md:59`. Il paragrafo della guida dove si sceglie la password della scheda (`reports/crm/guida.md:41`) non lo riporta e non dice che il rischio è stato accettato. Basta una frase.
-- **R-921-3 BASSA**: `reports/stato_progetto.md:10` (passi sul Mac dopo il merge) e `reports/stato_progetto.md:12` dicono ancora «almeno 16 caratteri». Vanno allineati nel commit dei report di fine task. Non è dannoso, perché 16 caratteri vanno comunque bene, ma è incoerente.
-- **COSMETICHE**:
-  - «12» scritto a mano in `modules/crm/__main__.py:106` e `scripts/crm/installa.sh:62`: per questo una soglia va cambiata in tre punti; si potrebbe usare `server.TOKEN_MIN` almeno in `__main__.py`;
-  - la decisione 22 (`reports/crm/decisioni.md:55`) e `reports/report_notte.md:10` (report storico del 30-11) dicono 16 senza rimando alla decisione 23;
-  - in `reports/crm/guida.md:23` ci sono due parentesi di fila;
-  - la riga 9 del docstring di `modules/crm/scheda.py` è lunga 110 caratteri.
-
-**Cosa NON ho verificato**
-
-- Il comportamento sul Mac vero, cioè `installa.sh` con un `.env` che ha un token di 12–15 caratteri e lo sblocco del PDF da 12 caratteri con l'app File dell'iPhone. Motivo: il Mac non è collegato a questa sessione. Per il token l'ho provato solo attraverso `token_da_env` e il test dei codici di uscita dell'installer.
-- Il tempo reale per indovinare offline una password da 12 caratteri sul PDF R6 con una GPU: non l'ho misurato, la scelta è dell'operatore.
+- Non ho verificato che Claude Code esegua davvero l'hook SessionStart con matcher «compact» e ne inietti l'output dopo una compattazione vera: in questa sessione di review non posso provocare una compattazione. Ho provato solo che il comando, eseguito a mano, stampa il testo giusto.
+- Non ho rifatto la suite unit: il diff non tocca codice e nessun test legge questo testo.
 
 **Memoria**
 
-Ho aggiunto in coda a `/home/user/Gas/.claude/agents/memoria_revisore.md` la riga `#921-CRM` e una lezione: quando si cambia una soglia di sicurezza, confrontare la guida parola per parola, perché insieme al numero può sparire un aggettivo che conta. Il file è fuori stage e non è committato. Non ho creato `.claude/.review_ok` e non ho lanciato `commit_memoria_revisore.sh`.
-
-**File toccati dal diff**
-
-- /home/user/Gas/modules/crm/server.py
-- /home/user/Gas/modules/crm/scheda.py
-- /home/user/Gas/modules/crm/__main__.py
-- /home/user/Gas/scripts/crm/installa.sh
-- /home/user/Gas/tests/test_unit_crm.py
-- /home/user/Gas/reports/crm/guida.md
-- /home/user/Gas/reports/crm/decisioni.md
+Ho aggiunto in coda a /home/user/Gas/.claude/agents/memoria_revisore.md la riga contatore #923-CRM (APPROVATO, nessuna lezione nuova). L'ho committata con scripts/commit_memoria_revisore.sh nel commit 40117802 («chore(revisore): memoria review #923 — APPROVATO»), che ora è HEAD del ramo. L'indice è rimasto intatto: c'è ancora staged solo .claude/settings.json e lo sha-256 è sempre 340f0232…. Ora puoi creare il marcatore con `bash scripts/segna_review_ok.sh` e fare il commit.
 
 ## §5 DELTA TEST DEL MOTORE
 
-- `tests/test_unit_crm.py`: **226 passed** (stessi test, con i confini nuovi: 11 rifiutato, 12 accettato).
-- Kernel non toccato.
+- `tests/test_unit_crm.py`: **227 passed** (prima 226: +1 test, `test_serve_senza_token_dice_il_minimo_vero`).
+- Prova di mutazione: col messaggio di prima, quello con il 12 scritto a mano, il test nuovo fallisce. Il revisore #922-CRM ha ucciso 4 mutanti su 4.
+- Kernel (`gas.py`) non toccato.
 
 ## §6 STATO CI
 
-Al momento della scrittura la CI di questo commit non è ancora partita: lo stato vivo è sulla pagina della PR.
+```
+completed	success	Regola: comandi da lanciare sempre in un blocco copiabile	verifica-bot	claude/nifty-galileo-3k7kbm	pull_request_target	47710181727	2m14s	2026-12-06T22:27:13Z
+completed	skipped	Regola: comandi da lanciare sempre in un blocco copiabile	verifica-bot	claude/nifty-galileo-3k7kbm	pull_request_target	47710175315	7s	2026-12-06T22:27:10Z
+in_progress		docs(fine-task): report della regola dei comandi copiabili	CI	claude/nifty-galileo-3k7kbm	push	47710172968	9m24s	2026-12-06T22:27:09Z
+```
+
+- `8d421fb4`: run CI 47710104033 (push), in corso al primo handoff.
+- `e2ba1e56`: run CI 47710172968 sulla PR #441. Il bot l'ha trovata in corso alla verifica; `handoff-check` era success.
+- `62031674`, `40117802`, `50488e25` e il commit di fine-task: run non ancora disponibile alla scrittura dell'handoff. Vengono pushati insieme, quindi la run del push proverà solo l'albero del commit di testa.
 
 ## §7 RISERVE APERTE
 
-- **Rischio accettato dall'operatore (decisione 23):** password della scheda da 12 caratteri, più facile da indovinare
-  se qualcuno prende il PDF da iCloud.
-- Restano le riserve delle PR #423 e #436 in `reports/stato_progetto.md`.
+- Nota del revisore #922-CRM, non riserva: `scripts/crm/installa.sh` ha ancora il «12» scritto a mano. Nessun test lo lega a `TOKEN_MIN`: se la soglia cambia, il messaggio resta indietro.
+- Nota del revisore #923-CRM: non è provato che l'hook SessionStart «compact» inietti davvero il testo dopo una compattazione vera. È provato solo il comando, lanciato a mano.
+- Copia cifrata del CRM ancora SPENTA sul Mac (manca `GAS_CRM_BACKUP_PASSWORD`): l'operatore la sta accendendo.
+- Restano le riserve delle PR precedenti in `reports/stato_progetto.md`.

@@ -1,26 +1,21 @@
-# Ultimo report — 2026-12-04 — Minimo di 12 caratteri per token e password della scheda
+# Ultimo report — 6 dicembre 2026: comandi copiabili e pulizia dei «16 caratteri»
+
+## DECISIONI UMANE RICHIESTE
+
+1. Merge della PR #441: il check del bot è `neutral` (la PR tocca CLAUDE.md e `.claude/settings.json`), quindi decide l'operatore («mergia»).
 
 ## Esito
 
-Fatto come hai deciso: il token della dashboard e la password della scheda ora bastano di **12 caratteri**. PR aperta, da mergiare al tuo «mergia».
+1. **Regola dei comandi copiabili**: FATTA. CLAUDE.md §3, «Stile verso l'operatore», punto (5): ogni comando che l'operatore deve lanciare va in un blocco di codice a sé, uno per passo, così lo copia col tasto. Lo ha chiesto l'operatore il 6 dicembre. C'è anche una notizia in `reports/bacheca.md`.
+2. **Promemoria dopo la compattazione**: FATTO. Il testo di `.claude/settings.json` che riparte dopo la compattazione del contesto ora cita il punto (5). Chiude V-1 del bot sulla #441. Review #923-CRM APPROVATO.
+3. **Pulizia dei «16 caratteri»**: FATTA.
+   - `modules/crm/__main__.py`: il messaggio «manca GAS_CRM_TOKEN» prende il minimo da `server.TOKEN_MIN`. Test nuovo, fatto con un valore finto di 7.
+   - Decisione 22 e `reports/report_notte.md`: rimandano alla decisione 23.
+   - Chiude V-2 del bot sulla #437. Review #922-CRM APPROVATO. Suite CRM: 227 passed (prima 226).
+4. **Stato del progetto**: FATTO. In `reports/stato_progetto.md` la PR #437 è segnata come mergiata (51c9828f) e c'è lo stato del Mac.
+5. **V-2 del bot sulla #441** (frasi diverse tra handoff §0 e questo report): CHIUSA. Ora le due frasi coincidono.
 
-## Cosa ho fatto
+## Anomalie
 
-1. `TOKEN_MIN` (dashboard) e `PASSWORD_MIN` (scheda) da 16 a 12; la password della scheda resta diversa da quella delle copie cifrate.
-2. Test sul confine: 11 caratteri rifiutati, 12 accettati. Test CRM: 226 passed.
-3. Guida e registro delle decisioni aggiornati (decisione 23, col rischio che hai accettato per il PDF).
-4. Review #921-CRM: APPROVATO CON RISERVE, solo sui documenti, sistemati.
-
-## Perché non entravi
-
-Nel `.env` il token era di 13 caratteri: `installa.sh` si fermava al controllo, il CRM restava col token vecchio («token errato») e l'icona non veniva messa. Con il minimo a 12, il tuo token va bene.
-
-## Cosa devi fare tu
-
-1. Scrivermi «mergia».
-2. Dopo il merge, sul Mac: `cd ~/Gas && git pull && source .venv/bin/activate && bash scripts/crm/installa.sh`. Il CRM riparte col tuo token e mette l'icona.
-3. Entra nella dashboard col tuo token.
-
-## Cosa NON ho fatto da solo
-
-- Non ho provato sul Mac: non è collegato a questa sessione.
+- **Copia cifrata del CRM SPENTA sul Mac**: nel `.env` manca `GAS_CRM_BACKUP_PASSWORD`. Finché resta spenta, se il Mac si rompe i dati del CRM vanno persi. L'operatore la sta accendendo adesso: i passi sono in chat. Poi va fatta una prova di ripristino.
+- `scripts/crm/installa.sh` ha ancora il «12» scritto a mano nel messaggio del token. È una scelta: leggerlo da Python complicherebbe lo script. Nessun test lo lega a `TOKEN_MIN` (nota del revisore #922-CRM).
