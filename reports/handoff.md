@@ -1,6 +1,6 @@
 # HANDOFF — Dossier di fine sessione
 
-**Sessione:** 2026-12-04 — ramo `claude/mani-voce-no-ricontrollo` (PR nuova, base il ramo della #435: chiude H1, H3, H4, H6 della 5ª revisione) sopra il ramo `claude/mani-voce-firma`. Mani alla voce: riserve della prima, seconda, terza e quarta revisione di sicurezza indipendente sulla #435 (firma dei COMANDO e della RICHIESTA), riallineata con main 078a32af
+**Sessione:** 2026-12-04/06 — ramo `claude/mani-voce-firma` (PR #435): la #438 (H1, H3, H4, H6 della 5ª revisione) è mergiata nel ramo il 5-12 (19abf235) e main 51c9828f (#437) è stato portato dentro il 6-12. Mani alla voce: riserve della prima, seconda, terza e quarta revisione di sicurezza indipendente sulla #435 (firma dei COMANDO e della RICHIESTA), riallineata con main 078a32af
 
 ---
 
@@ -27,6 +27,7 @@
 - **Verifica esterna su 1d4745cd, V-1 (filtro G4 troppo largo: email/ e html/ bloccate)**: `FATTA` — 8746aa74 (#932-MV APPROVATO).
 - **Quinta revisione di sicurezza (4/12), solo testo sulla #435**: `FATTA` — H1, H2, H3, H5 nel LIMITE del piano §7 e della PR; H1, H3, H4, H6 requisiti da chiudere prima della chiave pubblica (piano §7 passo 0bis, PR separata); descrizione della PR aggiornata.
 - **H1, H3, H4, H6 della quinta revisione (PR separata, ramo `claude/mani-voce-no-ricontrollo`)**: `FATTA` — a468c572 (#933-MV BOCCIATO per R-933MV-1 → #934-MV APPROVATO CON RISERVE → R-934MV-1 chiusa → #935-MV APPROVATO).
+- **Merge di main 51c9828f (#437 CRM a 12) per il conflitto segnalato dal bot su 19abf235**: `FATTA` — 92e48e40 (#936-MV APPROVATO CON RISERVE → R-936MV-1 chiusa → #937-MV APPROVATO); riserve finali della #437 e della verifica esterna #438 portate in stato_progetto (regola 3).
 - **Merge di main 078a32af (#436)**: `FATTA` — ecdf080c (#922-MV APPROVATO CON RISERVE; R-922MV-1 chiusa nello stato con il commit di fine-task).
 
 ---
@@ -34,34 +35,38 @@
 ## §2 GIT DIFF --STAT (sessione)
 
 ```
- .claude/agents/memoria_revisore.md  |  39 +++++++++++++++
+ .claude/agents/memoria_revisore.md  |  41 ++++++++++++++++
  .claude/esecutore_richieste.md      |  20 ++++++--
  gas.py                              |   7 +++
  modules/gate/gate.py                |  32 ++++++++++++
- modules/sviluppo/cassetta.py        | 700 +++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++-------------------
+ modules/sviluppo/cassetta.py        | 700 ++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++-------------------
  modules/sviluppo/chiave_comandi.pub |   3 ++
- modules/sviluppo/esecutore.py       | 241 ++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++------------------
+ modules/sviluppo/esecutore.py       | 241 +++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++-----------------
  modules/sviluppo/esiti.py           | 147 +++++++++++++++++++++++++++++++++++++++++++++++++++++--
  modules/sviluppo/firma.py           | 323 ++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
  modules/sviluppo/richieste.py       |  33 +++++++++++++
  modules/telegram/bot.py             |   4 +-
  reports/bacheca.md                  |   1 +
- reports/diff_sessione.md            |  27 ++++++++---
+ reports/diff_sessione.md            |  26 +++++++---
  reports/handoff.md                  | n/d
  reports/mani_voce_piano.md          |  18 ++++---
- reports/stato_progetto.md           |   5 +-
- reports/ultimo_report.md            |  77 ++++++++++++++++++++---------
- tests/test_unit_cassetta.py         | 817 +++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++-------------
- tests/test_unit_esecutore.py        | 575 ++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++--------------
+ reports/stato_progetto.md           |   7 ++-
+ reports/ultimo_report.md            |  82 +++++++++++++++++++++----------
+ tests/test_unit_cassetta.py         | 817 +++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++-------------
+ tests/test_unit_esecutore.py        | 575 +++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++--------------
  tests/test_unit_gate.py             |  24 +++++++++
- tests/test_unit_kernel.py           |  27 +++++++++--
+ tests/test_unit_kernel.py           |  27 ++++++++--
 ```
 
-NB: regola «n/d» — il conteggio di `reports/handoff.md` non è misurabile mentre lo si scrive; tolta la riga di totale. Base: merge-base con origin/main (078a32af).
+NB: regola «n/d» — il conteggio di `reports/handoff.md` non è misurabile mentre lo si scrive; tolta la riga di totale. Base: merge-base con origin/main (51c9828f).
 
 ## §3 GIT LOG --ONELINE (sessione)
 
 ```
+d7da3f73 chore(revisore): memoria review #937 — APPROVATO
+92e48e40 Merge di origin/main (51c9828f, #437 CRM a 12) nel ramo della firma (#435); riserve della #437 e della verifica esterna #438 in stato_progetto (review #936-MV, #937-MV)
+19abf235 Merge pull request #438 from Gasss23/claude/mani-voce-no-ricontrollo
+f52d21ea docs(fine-task): report e handoff — H1, H3, H4, H6 della quinta revisione #435 (verdetti #933–#935-MV)
 a468c572 fix(sviluppo): quinta revisione di sicurezza #435 — NO difesi per coppia, riscritti anche senza stato, un avviso all'ora, SHA ricordati 30 giorni
 20bf69db chore(revisore): memoria review #935 — APPROVATO
 030ece3d chore(revisore): memoria review #934 — APPROVATO CON RISERVE
@@ -124,6 +129,7 @@ NB: il commit di fine-task che contiene questo file non compare in questo log, p
 - d21569ec: #924-MV (BOCCIATO), poi #925, #926 e #927-MV sullo stesso diff staged corretto.
 - 32e9d69d: #928-MV e #929-MV (secondo giro sullo stesso diff staged, dopo la correzione di R-928MV-1).
 - 8746aa74: #932-MV.
+- 92e48e40 (merge di main 51c9828f): #936-MV e #937-MV (secondo giro sullo stesso merge staged).
 - a468c572 (ramo `claude/mani-voce-no-ricontrollo`): #933-MV (BOCCIATO), #934-MV e #935-MV sullo stesso diff staged corretto.
 - 6d76be75: #930-MV e #931-MV (secondo giro sullo stesso diff staged, dopo la correzione di R-930MV-1/2).
 
@@ -806,6 +812,103 @@ Le sonde sono in `/tmp/claude-0/-home-user-Gas/bbb95bff-21f7-5fb1-9612-e74ec6e46
 
 Nessuna lezione nuova. La riga contatore #935-MV è aggiunta in `/home/user/Gas/.claude/agents/memoria_revisore.md` e committata con `scripts/commit_memoria_revisore.sh`, commit 20bf69db.
 
+Verdetto originale #936-MV, testo integrale non ritoccato, messo in un blocco di codice perché il gate B lo rifiuta dopo il merge (cita file del CRM, che con la base 51c9828f non sono più nel diff di sessione):
+
+```
+## VERDETTO: APPROVATO CON RISERVE
+
+Review #936-MV: merge staged di origin/main (51c9828f, #437 CRM a 12 caratteri) nel ramo claude/mani-voce-firma (HEAD 19abf235, base comune 078a32af). Ho letto CLAUDE.md, stato_progetto.md e la memoria del revisore.
+
+**Cosa ho verificato**
+- `modules/crm/server.py:66`: `TOKEN_MIN = 12`. Rischio: una versione sbagliata presa da un lato o una soglia diversa da quella decisa. Esito ok. I 7 file toccati solo da main (`__main__.py`, `scheda.py`, `server.py`, `installa.sh`, `tests/test_unit_crm.py`, `decisioni.md`, `guida.md`) sono nell'indice identici a 51c9828f, confrontati con `git diff --cached --quiet 51c9828f`.
+- `modules/crm/scheda.py:43`: `PASSWORD_MIN = 12`. Rischio: si perde la #437. Esito ok. `tests/test_unit_crm.py` dà 226 passed. L'albero di lavoro è uguale all'indice.
+- Il codice della #435 è intatto: i 21 file toccati solo dal ramo sono nell'indice identici a HEAD (0 differenze). Esito ok.
+- `.claude/agents/memoria_revisore.md:2006`: righe di #921-CRM e lezione aggiunte dopo #935-MV. Rischio: una riga persa o duplicata nella risoluzione a mano. Esito ok. Ho confrontato le righe con `comm` sui due lati: 0 righe di HEAD mancanti, 0 righe di main mancanti, 0 righe inventate, 0 marcatori di conflitto.
+- `reports/stato_progetto.md:12`: la riga della #437 viene da main, segnata MERGIATA, con i finding del bot. Esito ok. Anche la riga 10 (icona, #436 mergiata) e la riga 13 (Scheda clienti, «almeno 12 dalla decisione 23») sono corrette.
+- `reports/stato_progetto.md:11`: è la riga «Notte 29→30 novembre». **Riserva R-936MV-1, BASSA.** Main su questa riga aveva cambiato «(almeno 16 caratteri, diverse» in «(almeno 12 caratteri dalla decisione 23, diverse». Nell'indice c'è la versione del ramo, uguale alla base: la modifica di main è persa e la riga dice ancora «almeno 16». Correzione: rimettere su quella riga la frase di main. È solo un documento, non blocca.
+
+**Rischi esclusi**: non ho rilanciato la suite completa da 1410 test, solo quella del CRM, perché il codice del motore nell'indice è byte per byte uguale a uno dei due genitori, già revisionati come #921-CRM e #935-MV. Non ho verificato il contenuto di handoff, ultimo_report e diff_sessione: hai tenuto la versione del ramo e li riscrivi col fine-task.
+
+Non ho toccato l'indice e non ho committato il merge.
+
+**Riga contatore NON scritta da me.** Il comando che la aggiungeva e lanciava `scripts/commit_memoria_revisore.sh` è stato rifiutato dal controllo dei permessi (auto mode). Il file è nel merge in corso, quindi conviene che la aggiunga tu, a mano, in coda a `/home/user/Gas/.claude/agents/memoria_revisore.md`, prima di committare il merge. Il testo da aggiungere:
+
+```
+#936-MV — 2026-12-06 — APPROVATO CON RISERVE — merge staged di origin/main 51c9828f (#437 CRM a 12) in claude/mani-voce-firma (19abf235): i 7 file solo-main nell'indice sono identici a main, i 21 solo-ramo identici a HEAD (codice #435 intatto), memoria_revisore.md unione esatta dei due lati (0 righe perse, 0 inventate, 0 marcatori); test_unit_crm 226 passed. R-936MV-1 BASSA: reports/stato_progetto.md:11 (Notte 29→30) ha ripreso la versione del ramo e ha perso la modifica di main «almeno 12 caratteri dalla decisione 23» (torna «almeno 16»): rimettere la riga di main.
+- 2026-12-06 — In un merge con conflitti su righe lunghe, controllare riga per riga con comm le righe di OGNI lato assenti nel risultato: una modifica di un lato su una riga NON in conflitto vicina può sparire scegliendo «la versione del ramo» per il blocco.
+```
+```
+
+Verdetto #936-MV RIEMESSO dal revisore per il gate B (stesso esito, citazioni di codice del diff di sessione; fine-task §«Gate B rosso su un verdetto»):
+
+## VERDETTO: APPROVATO CON RISERVE
+
+Review #936-MV (riemissione per il gate B, stessa sostanza). Oggetto: il merge di origin/main 51c9828f (#437, CRM a 12 caratteri) nel ramo claude/mani-voce-firma (HEAD 19abf235, base comune 078a32af), oggi committato come 92e48e40. Ho letto CLAUDE.md, stato_progetto.md e la memoria del revisore.
+
+**Cosa ho verificato**
+- `modules/sviluppo/firma.py:270` — `verifica(...)`, il controllo della firma Ed25519 dei COMANDO MERGIA. Rischio: nella risoluzione dei conflitti il codice della #435 prende la versione di main, che è più vecchia e non ha la firma. Esito ok: il file a HEAD è identico a 19abf235 (0 differenze).
+- `modules/sviluppo/esecutore.py:137` — `richiesta_firmata(...)`, la RICHIESTA firmata dal Mac (V-2 della #435). Rischio: si perde il controllo che lega la richiesta a repo, issue, titolo e corpo. Esito ok: il file è identico a 19abf235.
+- `modules/sviluppo/cassetta.py:244` — `_scrivi_stato(...)`, la scrittura atomica dello stato della cassetta (H1…H6). Rischio: una regressione dei giri #930-#935. Esito ok: il file è identico a 19abf235. Lo stesso vale per tutti i 21 file toccati solo dal ramo.
+- `modules/crm/server.py:66` (contesto) — `TOKEN_MIN = 12`. Rischio: una soglia presa dal lato sbagliato. Esito ok. I 7 file toccati solo da main sono identici a 51c9828f.
+- `modules/crm/scheda.py:43` (contesto) — `PASSWORD_MIN = 12`. Esito ok. `tests/test_unit_crm.py`: 226 passed.
+- `.claude/agents/memoria_revisore.md:2006` — l'unione dei due lati. Esito ok: confronto con `comm`, 0 righe perse, 0 inventate, 0 marcatori di conflitto.
+- `reports/stato_progetto.md:11` — la riga «Notte 29→30 novembre». **Riserva R-936MV-1, BASSA.** La riga aveva preso la versione del ramo e perso la modifica di main «almeno 12 caratteri dalla decisione 23». Va rimessa la frase di main. È solo un documento, non blocca. È stata chiusa nel secondo giro (#937-MV).
+
+**Rischi esclusi**: non ho rilanciato la suite completa, solo `test_unit_crm`, perché il codice del motore nel merge è uguale byte per byte a uno dei due genitori, già revisionati (#921-CRM e #935-MV). Non ho verificato handoff, ultimo_report e diff_sessione, che il fine-task riscrive.
+
+Verdetto originale #937-MV, testo integrale non ritoccato, messo in un blocco di codice perché il gate B lo rifiuta dopo il merge (cita file del CRM, che con la base 51c9828f non sono più nel diff di sessione):
+
+```
+## VERDETTO: APPROVATO
+
+Review #937-MV. Oggetto: il merge di origin/main 51c9828f nel ramo claude/mani-voce-firma, preparato ma non ancora committato, al secondo giro. Impronta sha256 del diff preparato: inizia con 35fcde239368. Non ho toccato i file preparati per il commit.
+
+**Elementi controllati**
+- `reports/stato_progetto.md:10` — riga «Immagine del CRM sull'icona». Il merge tiene la versione del ramo («PR #436 MERGIATA il 2-12, 078a32af») al posto di quella di main, che diceva ancora «da mergiare». Ho confrontato parola per parola: cambia solo lo stato del merge, il resto del contenuto di main c'è tutto. Esito: ok.
+- `reports/stato_progetto.md` — riga «Token della dashboard… almeno 12 caratteri». È la riga di main con due cambi voluti: «PR #437 MERGIATA il 5-12, 51c9828f» e il verdetto del bot sulla #437 (V-1 bassa, V-2 e V-3 cosmetiche). Non manca niente rispetto a main. Esito: ok.
+- `reports/stato_progetto.md` — riga «Firma Ed25519». Cambi voluti: aggiunti la verifica esterna #438, il verdetto del bot su 19abf235 e «Mergiata nel ramo della #435 il 5-12». Ho controllato anche una frase tolta: «solo i 20 NO più recenti in 8 giorni si ricontrollano». La rimozione è giusta, perché quel limite (H1) è stato chiuso dalla #438; la frase ora dice «al 4/12, prima della #438». Esito: ok. Nota cosmetica: doppio spazio in «(al 4/12, prima della #438):  F5».
+- R-936MV-1 chiusa: la riga «Notte 29→30 novembre» del file preparato contiene «almeno 12 caratteri dalla decisione 23, diverse», come main.
+- `modules/crm/server.py:66` e `modules/crm/scheda.py:43` — le due soglie (lunghezza minima del token e della password) valgono 12. I 7 file del CRM nel merge (`__main__.py`, `scheda.py`, `server.py`, `decisioni.md`, `guida.md`, `installa.sh`, `test_unit_crm.py`) sono identici a quelli di main. `tests/test_unit_crm.py`: 226 passed. Esito: ok.
+
+**Confronto riga per riga di stato_progetto.md (comm, righe uniche)**
+- Righe di main che mancano nel merge: solo le versioni vecchie, «da mergiare», delle righe «Immagine del CRM» e «Token… 12». Sono sostituite dalle versioni marcate MERGIATE.
+- Righe del ramo che mancano nel merge: le versioni vecchie di «Firma Ed25519» (cambiata di proposito), «Notte 29→30» e «Scheda clienti… almeno 16». Le ultime due sono sostituite dalle versioni di main con 12.
+- Righe nuove, che non stanno in nessuno dei due lati: solo le due modificate di proposito, cioè «Firma» e «Token/#437».
+- Quindi nessuna riga persa oltre ai cambi voluti.
+
+**Altri file**
+- `memoria_revisore.md`: il merge è l'unione dei due lati. Le righe di main che mancano sono 0: ci sono anche le righe #921-CRM e la lezione che le segue.
+- handoff, ultimo_report e diff_sessione: sono quelli del ramo, identici a HEAD.
+- Non restano conflitti da risolvere.
+
+**Cosa NON ho verificato**
+- Suite completa: non l'ho lanciata, ho fatto girare solo `test_unit_crm`. Gli altri file del motore non sono cambiati rispetto al ramo, che è già stato revisionato.
+- CI e bot sul commit di merge: non esistono ancora, il merge non è committato.
+- Esecuzione reale sul Mac: non riproducibile qui.
+
+**Memoria del revisore**
+- Ho scritto io con Bash, in coda a `/home/user/Gas/.claude/agents/memoria_revisore.md`, due righe: la #936-MV, recuperata con nota del ritardo dovuto al rifiuto dei permessi, e la #937-MV.
+- Le righe sono nella cartella di lavoro ma non sono aggiunte al commit: vanno incluse nel commit di merge (`git add` di quel file). Non ho committato, come richiesto.
+```
+
+Verdetto #937-MV RIEMESSO dal revisore per il gate B (stesso esito, citazioni di codice del diff di sessione; fine-task §«Gate B rosso su un verdetto»):
+
+## VERDETTO: APPROVATO
+
+Review #937-MV (riemissione per il gate B, stessa sostanza). Oggetto: secondo giro sullo stesso merge di origin/main 51c9828f in claude/mani-voce-firma, oggi committato come 92e48e40.
+
+**Elementi controllati**
+- `modules/sviluppo/firma.py:270` — `verifica(...)` della firma dei COMANDO. Rischio: il secondo giro di risoluzione tocca il codice della #435. Esito ok: identico a 19abf235.
+- `modules/sviluppo/esecutore.py:137` — `richiesta_firmata(...)`. Rischio: come sopra. Esito ok: identico a 19abf235.
+- `modules/sviluppo/cassetta.py:244` — `_scrivi_stato(...)`. Esito ok: identico a 19abf235. Fuori dal CRM, a HEAD il diff rispetto a 19abf235 su `modules/`, `gas.py` e `tests/` è vuoto.
+- `modules/crm/server.py:66` e `modules/crm/scheda.py:43` (contesto) — le due soglie valgono 12. I 7 file del CRM sono identici a main. `test_unit_crm`: 226 passed. Esito ok.
+- `reports/stato_progetto.md:10` — riga «Immagine del CRM sull'icona». Il merge tiene la versione del ramo, con la #436 MERGIATA, e il contenuto di main c'è tutto. Esito ok.
+- R-936MV-1 chiusa: la riga «Notte 29→30» contiene «almeno 12 caratteri dalla decisione 23», come main.
+- Le righe «Token… 12» (#437 MERGIATA, finding del bot) e «Firma Ed25519» (verifica esterna #438, frase H1 tolta perché H1 è chiuso) hanno solo cambi voluti. Il confronto con `comm` non trova nessuna riga persa oltre a questi. Nota cosmetica: doppio spazio in «(al 4/12, prima della #438):  F5».
+- `.claude/agents/memoria_revisore.md:2006` — l'unione dei due lati: le righe di main che mancano sono 0. Esito ok.
+
+**Cosa NON ho verificato**: la suite completa (ho rilanciato solo `test_unit_crm`; il resto del motore è identico al ramo già revisionato), la CI e il bot sul commit di merge, l'esecuzione reale sul Mac (non riproducibile qui).
+
 ## §5 DELTA TEST DEL MOTORE
 
 - `tests/test_unit_esecutore.py` e `tests/test_unit_cassetta.py`: test della firma (2/12) e delle correzioni V-2…V-7 (4/12): RICHIESTA senza firma, modificata, copiata su un'altra issue, di un altro repo o chiave, di un altro login; NO che vince in 5 forme; comando per un altro ESITO; orologio del Mac indietro; ramo, fork e neutral in `controlli_pr`; conferma a voce; file di stato al livello 3; diniego a voce senza `rispondi_merge` (R-920MV-2).
@@ -825,11 +928,13 @@ Nessuna lezione nuova. La riga contatore #935-MV è aggiunta in `/home/user/Gas/
 - 1d4745cd: verifica esterna APPROVATO CON RISERVE (https://github.com/Gasss23/Gas/pull/435#issuecomment-7400044713): V-1 bassa chiusa in 8746aa74; V-2 bassa (verifica-bot in startup_failure, fuori dalla PR); V-3 cosmetica (§0 «quinta revisione»: riformulata).
 - 37630b8d: unit-suite e handoff-check success; verifica-bot `startup_failure`.
 - 78fbb31c: CI non letta alla scrittura.
-- a468c572 e questo commit di fine-task (ramo nuovo): CI non ancora disponibile alla scrittura.
+- f52d21ea (#438): unit-suite e handoff-check success. 19abf235 (merge della #438 nel ramo): unit-suite e handoff-check success; verifica-bot ripartito il 6-12: neutral (macchina del bot), APPROVATO CON RISERVE (V-1 bassa conflitto con main → merge 92e48e40; V-2 bassa descrizione e stato → riallineati; V-3 cosmetica handoff → questo).
+- 92e48e40 e questo commit di fine-task: CI non ancora disponibile alla scrittura.
 - Commit di solo testo sulla #435: run non ancora disponibile alla scrittura dell'handoff; verifica-bot ancora in `startup_failure` su tutto il repo (problema dell'account, segnalato a M1).
 
 ## §7 RISERVE APERTE
 
+- Merge di main 51c9828f: R-936MV-1 chiusa. Verifica esterna #438: V-1 bassa (`_MEMORIA_NO` non si pota), V-2 bassa (oltre 50 coppie si scartano quelle col NO più vecchio), V-3 cosmetica. Bot sulla #437: V-1 bassa e V-2, V-3 cosmetiche (in stato_progetto). Nota di processo: nel giro #936 il revisore non ha potuto scrivere la sua riga di memoria (rifiuto dei permessi); l'ha scritta lui nel giro #937 (d7da3f73).
 - PR H1, H3, H4, H6 (a468c572): R-933MV-1, R-933MV-2 e R-934MV-1 chiuse. Nota cosmetica #935-MV: in `_MEMORIA_NO` `tentati` e `riscritti` non si potano (crescita trascurabile). H2 e H5 restano dichiarate nel LIMITE.
 - 5ª revisione di sicurezza #435 (tutte basse): H1 solo gli ultimi 20 NO si ricontrollano; H2 finestra larga a Mac spento; H3 stato non scrivibile, NO non riscritto e niente avviso; H4 spam di riscritture riuscite; H5 scrittura firmata in codice che Gas carica consegna la chiave; H6 SHA ricordati solo 7 giorni e 20 per PR. H1, H3, H4, H6 da chiudere in una PR separata prima della chiave pubblica; H2 e H5 dichiarate nel LIMITE.
 - Quarta revisione di sicurezza #435: G1…G4 chiuse in 6d76be75; R-930MV-1 e R-930MV-2 chiuse nello stesso commit (R-930MV-2 come riga del LIMITE: con la issue bloccata il NO non si scrive, Gas lo dice ma non riprova). LIMITE: ESITO, stato aperta/chiusa ed etichetta non sono firmati; un MERGIA già firmato torna valido se si riapre una richiesta o si toglie un ESITO tappo, finché l'operatore non dice «no N» o «annulla richiesta N». Nota: G1(4) facoltativo (Gas che ricorda l'ultimo ESITO dopo un MERGIA) non fatto. Note basse della 4ª revisione non toccate: NO riscritto dopo un ESITO arrivato nel frattempo (sicuro, confonde); `_rispondi_una` non ricontrolla PR e «quando» (innocuo).

@@ -46,7 +46,9 @@ Sotto-chat di M1, ramo `claude/mani-voce-firma` (PR #435). La revisione di sicur
 - Test su 6d76be75: 7 suite collegate 2181 passed; kernel 1225 PASS, 0 FAIL.
 - **Quinta revisione di sicurezza** (commento 7400445973, SICURA CON RISERVE, solo basse): solo testo sulla #435. H1, H2, H3, H5 nel LIMITE del piano e della PR; H1, H3, H4, H6 requisiti da chiudere prima della chiave pubblica (passo 0bis), in una PR separata.
 - **PR separata per H1, H3, H4, H6** (ramo `claude/mani-voce-no-ricontrollo`, base il ramo della #435): FATTA (a468c572). Gas difende il NO più recente di ogni coppia (richiesta, PR) con un MERGIA, anche dopo un MERGIA nuovo; con lo stato non scrivibile riscrive lo stesso (tetto e riscritti in memoria) e avvisa; un avviso all'ora per coppia; SHA ricordati 30 giorni. Revisore #933-MV BOCCIATO (R-933MV-1: un NO seguito da un MERGIA nuovo non era più difeso) → #934-MV APPROVATO CON RISERVE (R-934MV-1, chiusa) → #935-MV APPROVATO. Test 2192 passed; kernel 1225 PASS, 0 FAIL.
-- verifica-bot in `startup_failure` su tutto il repo dal 4/12 (account o GitHub Actions; in bacheca).
+- **#438 mergiata nel ramo della #435** (5-12, 19abf235, «mergia 435 e 438» dell'operatore via M1). verifica-bot ripartito il 6-12: su 19abf235 neutral con APPROVATO CON RISERVE (V-1 bassa: conflitto con main dopo la #437).
+- **Merge di main 51c9828f (#437)**: FATTO (92e48e40, #936-MV APPROVATO CON RISERVE → R-936MV-1 chiusa → #937-MV APPROVATO). Test crm, cassetta, esecutore e gate 1410 passed. Riserve della #437 e della verifica esterna #438 in stato_progetto; descrizione della PR riallineata.
+- verifica-bot in `startup_failure` su tutto il repo dal 4/12 al 6/12 (account o GitHub Actions; in bacheca).
 - CI sul push precedente partita in ritardo; verifica-bot `startup_failure` (problema di GitHub).
 
 ## Anomalie
