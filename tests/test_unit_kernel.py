@@ -14326,10 +14326,14 @@ try:
 
     # T120g: GAS_SOLO_OPUS spento, al tetto: un lavoro semplice va al gratuito
     os.environ["GAS_SOLO_OPUS"] = "0"
-    _ev120g, _g120g, _f120g = _turno115(kernel_tmp(), "che ore sono?", [_r115("ok gratis")],
+    _k120gs = kernel_tmp()
+    _conto120(_k120gs, {_g120(1): 23.0})  # R-921R2-2: il kernel è davvero al tetto
+    _ev120g, _g120g, _f120g = _turno115(_k120gs, "che ore sono?", [_r115("ok gratis")],
                                         [_r115("forte")])
-    check("T120g GAS_SOLO_OPUS=0: un lavoro semplice va ai gratuiti (il forte non c'entra)",
-          _ev120g[-1].get("content") == "ok gratis" and not _f120g.visti, str(_ev120g)[-200:])
+    check("T120g GAS_SOLO_OPUS=0 al tetto della settimana: un lavoro semplice va ai gratuiti "
+          "(il forte non c'entra)",
+          _k120gs._tetto_claude_cli_superato() is not None
+          and _ev120g[-1].get("content") == "ok gratis" and not _f120g.visti, str(_ev120g)[-200:])
     # … e uno importante (/forte) aspetta, anche se i gratuiti ci sono
     _k120g = kernel_tmp()
     _conto120(_k120g, {_g120(1): 23.0})
@@ -14403,6 +14407,61 @@ try:
     check("T120k doctor: riga «conto della settimana» con WARN e ripresa al tetto",
           len(_d120k) == 1 and "WARN" in _d120k[0] and "$23.00 su $23.00" in _d120k[0]
           and "riprende il " in _d120k[0], str(_d120k))
+    # nota cosmetica #921-R2: tetto di oggi e settimana piena → la riga di oggi non dice «domani»
+    _conto120(_k120j, {_g120(0): 4.6, _g120(1): 23.0})
+    _buf120b = _io120.StringIO()
+    gas.claude_cli_stato_abbonamento = lambda *a, **k: ("OK", "finto (test T120)")
+    try:
+        with _contextlib.redirect_stdout(_buf120b):
+            gas.doctor(str(_k120j.root))
+    finally:
+        gas.claude_cli_stato_abbonamento = _vero120
+    _d120k2 = [l for l in _buf120b.getvalue().splitlines() if "conto di oggi" in l]
+    check("T120k2 doctor: al tetto di oggi con la settimana piena la riga di oggi dice la "
+          "ripresa vera (non «domani»)",
+          len(_d120k2) == 1 and "WARN" in _d120k2[0] and "riprende il " in _d120k2[0]
+          and "domani" not in _d120k2[0], str(_d120k2))
+
+    # T120l: R-921R2-3 — TettoForte si copia e si serializza con il periodo
+    import copy as _copy120
+    import pickle as _pickle120
+    _tf120 = gas.TettoForte(23.0, 23.0, "settimana")
+    _cp120 = [_copy120.copy(_tf120), _copy120.deepcopy(_tf120),
+              _pickle120.loads(_pickle120.dumps(_tf120))]
+    check("T120l TettoForte: copy, deepcopy e pickle tengono valori e periodo",
+          all(c == (23.0, 23.0) and c.periodo == "settimana" for c in _cp120), str(_cp120))
+
+    # T120m: la riflessione con dati di clienti (GAS_SOLO_OPUS acceso) al tetto della settimana
+    _f120m = _Script115([_r115(json.dumps({"recap": "x", "lezioni": []}))])
+    _k120m = _k80_con_storia()
+    _conto120(_k120m, {_g120(2): 23.0})
+    try:
+        for _kk in _ch115:
+            os.environ.pop(_kk, None)
+        os.environ["GAS_SOLO_OPUS"] = "1"
+        with forte_finto(_f120m):
+            _e120m = _k120m.rifletti()
+    finally:
+        _ripristina115()
+    check("T120m riflessione al tetto della settimana: rimandata col motivo «della settimana», "
+          "forte non chiamato, mai i gratuiti",
+          not _e120m["ok"] and "tetto della settimana" in str(_e120m.get("errore"))
+          and not _f120m.visti, str(_e120m)[:300])
+
+    # T120n: nota cosmetica #921-R2 — la copia `giorno`/`usd` si valida anche col formato nuovo
+    (Path(_k120j.root) / gas.CLAUDE_CLI_USO_FILENAME).write_text(json.dumps(
+        {"giorno": _g120(0), "usd": 9.0, "giorni": {_g120(0): 1.0, _g120(1): 2.0}}), encoding="utf-8")
+    _n120a = gas._leggi_conto_claude_cli(Path(_k120j.root))
+    (Path(_k120j.root) / gas.CLAUDE_CLI_USO_FILENAME).write_text(json.dumps(
+        {"giorno": _g120(0), "usd": "x", "giorni": {_g120(0): 1.0}}), encoding="utf-8")
+    _n120b = gas._leggi_conto_claude_cli(Path(_k120j.root))
+    (Path(_k120j.root) / gas.CLAUDE_CLI_USO_FILENAME).write_text(json.dumps(
+        {"giorno": _g120(1), "usd": 2.0, "giorni": {_g120(1): 2.0, _g120(0): 0.5}}), encoding="utf-8")
+    _n120c = gas._leggi_conto_claude_cli(Path(_k120j.root))
+    check("T120n copia giorno/usd: per quel giorno vale il più alto, rovinata → illeggibile, "
+          "uguale (giorno di ieri) → non conta due volte",
+          _n120a == {_oggi120: 9.0, _oggi120 - _td120(days=1): 2.0} and _n120b is None
+          and _n120c == {_oggi120 - _td120(days=1): 2.0, _oggi120: 0.5}, str((_n120a, _n120b, _n120c)))
 except Exception as _e120x:
     import traceback as _tb120
     check("T120 blocco senza eccezioni", False, repr(_e120x) + _tb120.format_exc()[-800:])

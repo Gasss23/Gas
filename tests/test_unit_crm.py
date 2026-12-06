@@ -2349,10 +2349,6 @@ def test_server_selezione_scaglioni_e_difese_nuove(avviato, monkeypatch: pytest.
     assert codice == 400 and "spento" in err["errore"]  # Claude spento: mai un altro modello
 
 
-# ---------------------------------------------------------------------- Gas usa il CRM
-# Decisione 18 del 23-11 (`reports/crm/decisioni.md`): Gas legge il CRM; scrive solo con
-# la firma dell'operatore; gli importi solo se l'operatore li ha detti; niente
-# cancellazioni; promemoria su Telegram.
 def test_scrittore_fermo_al_tetto_della_settimana(st: CRMStore, tmp_path: Path,
                                                  monkeypatch: pytest.MonkeyPatch) -> None:
     """R2 budget settimanale: lo stesso conto del kernel ferma le riscritture anche col tetto
@@ -2375,6 +2371,10 @@ def test_scrittore_fermo_al_tetto_della_settimana(st: CRMStore, tmp_path: Path,
     assert finto.visti == []
 
 
+# ---------------------------------------------------------------------- Gas usa il CRM
+# Decisione 18 del 23-11 (`reports/crm/decisioni.md`): Gas legge il CRM; scrive solo con
+# la firma dell'operatore; gli importi solo se l'operatore li ha detti; niente
+# cancellazioni; promemoria su Telegram.
 from modules.crm import agente  # noqa: E402
 
 

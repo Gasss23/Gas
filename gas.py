@@ -1468,20 +1468,30 @@ def _leggi_conto_claude_cli(root: Path) -> Optional[Dict[_Data, float]]:
         if not p.exists():
             return {}
         d = json.loads(p.read_text(encoding="utf-8"))
+        doppio = False
         if isinstance(d, dict) and "giorni" in d:
             if not isinstance(d["giorni"], dict):
                 raise ValueError("giorni non è un oggetto")
             voci = list(d["giorni"].items())
+            # nota cosmetica #921-R2: anche `giorno`/`usd` (la copia per il codice di prima),
+            # se ci sono, si validano; per quel giorno vale il più alto dei due
+            if "giorno" in d or "usd" in d:
+                voci.append((d["giorno"], d["usd"]))
+                doppio = True
         else:
             voci = [(d["giorno"], d["usd"])]  # formato di prima: un giorno solo
         oggi = datetime.now().date()
         conto: Dict[_Data, float] = {}
-        for g, usd in voci:
+        for i, (g, usd) in enumerate(voci):
             v = _usd_valido(usd)
             giorno = datetime.strptime(str(g), "%Y-%m-%d").date()
             if giorno > oggi:
                 raise ValueError(f"giorno futuro {giorno}")
-            if (oggi - giorno).days < CLAUDE_CLI_GIORNI_SETTIMANA:
+            if (oggi - giorno).days >= CLAUDE_CLI_GIORNI_SETTIMANA:
+                continue
+            if doppio and i == len(voci) - 1:
+                conto[giorno] = max(conto.get(giorno, 0.0), v)  # copia di oggi: il più alto
+            else:
                 conto[giorno] = conto.get(giorno, 0.0) + v  # stesso giorno scritto due volte: si somma
         return conto
     except Exception as e:
@@ -1545,6 +1555,11 @@ class TettoForte(tuple):
         t = super().__new__(cls, (usato, tetto))
         t.periodo = periodo
         return t
+
+    def __getnewargs__(self) -> Tuple[Optional[float], float, str]:
+        """R-921R2-3: copy, deepcopy e pickle ricostruiscono anche `periodo` (senza, il
+        __new__ a tre argomenti darebbe TypeError)."""
+        return (self[0], self[1], self.periodo)
 
 
 def tetto_claude_cli_superato(root: Path) -> Optional[TettoForte]:
@@ -1627,7 +1642,8 @@ def messaggio_tetto_forte(t: Tuple[Optional[float], float], root: Path) -> str:
     testo = (f"Cervello forte fermo: {motivo}. I lavori importanti "
              "restano in attesa: non passano ai modelli gratuiti.")
     if _solo_opus_sempre():
-        testo += " Con GAS_SOLO_OPUS acceso Gas risponde solo con Opus: fino ad allora si ferma."
+        testo += (" Con GAS_SOLO_OPUS acceso Gas risponde solo con Opus: finché il forte "
+                  "non riparte, si ferma.")
     return testo + (messaggio_ripresa_claude_cli(root) if t[0] is not None else "")
 
 
@@ -6600,7 +6616,9 @@ def doctor(root_dir: Optional[str] = None) -> int:
                   "(controllalo o cancellalo)")
         else:
             check("Cervello forte", "conto di oggi", "OK" if usato < tetto else "WARN",
-                  f"${usato:.2f} su ${tetto:.2f}" + ("" if usato < tetto else ": tetto raggiunto, forte fermo fino a domani"))
+                  f"${usato:.2f} su ${tetto:.2f}" + ("" if usato < tetto else
+                                                     ": tetto raggiunto, forte fermo"
+                                                     + (f", riprende {_q}" if (_q := quando_riprende_claude_cli(root)) else "")))
             # R2: settimana mobile (oggi e i 6 giorni prima), solo il consumo di Gas
             check("Cervello forte", "conto della settimana", "OK" if usato_s < tetto_s else "WARN",
                   f"${usato_s:.2f} su ${tetto_s:.2f} negli ultimi {CLAUDE_CLI_GIORNI_SETTIMANA} giorni"
