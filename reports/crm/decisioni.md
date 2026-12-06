@@ -57,3 +57,7 @@
 ## 3 dicembre 2026 — password più corte
 
 23. **Token della dashboard e password della scheda: almeno 12 caratteri** («metti tutti e due a 12», dopo il consiglio contrario dell'agente per la scheda). → `TOKEN_MIN` (server) e `PASSWORD_MIN` (scheda) da 16 a 12; la password della scheda resta DIVERSA da quella delle copie cifrate. Rischio accettato dall'operatore: il PDF sta in iCloud e chi lo prende può provare password senza limiti, quindi una password corta si indovina più in fretta; consiglio scritto: una frase non banale, niente nomi o date. La dashboard resta protetta dal blocco dopo 10 tentativi e dalla rete privata.
+
+## 6 dicembre 2026 — broker dei clienti e accordi coi broker
+
+24. **Deal per broker** («mettiamo i miei attuali deal tra rebate personale, performance fee e cpa ordinate tutti in base al broker su cui sta il cliente … se devo ad esempio fare una cpa e devo cambiare broker, so già su che broker è il cliente attualmente»). → Da costruire (fetta 2 di `guida.md` §7): per ogni broker gli accordi dell'operatore (rebate personale, performance fee, CPA) e, per ogni cliente, il broker su cui sta adesso, con le viste ordinate per broker. Le cifre dei deal si inseriscono nel CRM sul Mac e non vanno mai nel repo, che è pubblico.
