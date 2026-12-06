@@ -3449,7 +3449,7 @@ def test_mattino_round_trip_agentico_strumenti_ed_esito(monkeypatch, dirs):
     testo = inviati[0][1]["text"]
     assert re.search(r"OK leggi \(2 tool: calcola, read_file, [0-9.]+s\) — fatto", testo)
     assert "La nota dice" not in testo
-    assert "Ha letto contenuti esterni: niente riassunto" in testo
+    assert "Niente riassunto: il compito ha letto contenuti esterni" in testo
 
 
 def test_mattino_esito_a_parole_e_riassunto_solo_se_pulito(monkeypatch, dirs):
@@ -3469,7 +3469,7 @@ def test_mattino_esito_a_parole_e_riassunto_solo_se_pulito(monkeypatch, dirs):
     assert "inventato_dal_modello" not in testo  # nome fuori schema mai su Telegram
     riga = [r for r in testo.splitlines() if r.startswith("  Riassunto: Il totale")][0]
     assert riga.endswith("…") and len(riga) <= len("  Riassunto: ") + notte.RIASSUNTO_NOTTE_MAX + 1
-    assert "non verificato)" not in testo  # niente etichetta: c'è il filtro
+    assert "testo di Gas, non verificato" not in testo  # niente etichetta: c'è il filtro
     assert "OK bozze (1 tool: write_file, " in testo and "in attesa della tua firma: 1" in testo
     assert "  Riassunto: Bozza del preventivo pronta." in testo
     assert "KO rassegna (0 tool, " in testo and "— fallito, errore (vedi riepilogo)" in testo
@@ -3477,7 +3477,7 @@ def test_mattino_esito_a_parole_e_riassunto_solo_se_pulito(monkeypatch, dirs):
     # ricorda porta dati nella finestra: contaminato, niente testo, solo le parti fisse
     assert "OK lead (2 tool: ricorda, salva_contatto, " in testo
     assert "Trovati 3 lead" not in testo
-    assert testo.count("Ha letto contenuti esterni: niente riassunto") == 1
+    assert testo.count("Niente riassunto: il compito ha letto contenuti esterni") == 1
 
 
 @pytest.mark.parametrize("malevolo,vietati", [
@@ -3571,3 +3571,85 @@ def test_mattino_contaminazione_fail_closed():
     assert notte._compito_contaminato(pulito) is False
     pulito._pin_non_fidato = True
     assert notte._compito_contaminato(pulito) is True
+
+
+# ── R-922R7-1…5: filtro del riassunto, stadio per stadio ──────────────────────
+
+@pytest.mark.parametrize("testo,vietati", [
+    # uno stadio per caso, SENZA parole-spia (R-922R7-4: altrimenti cade la frase intera)
+    ("Il referente nuovo è banca-sicura.example da ieri.", ["banca-sicura", "example"]),
+    ("Il referente nuovo è http://x.test/a da ieri.", ["http", "x.test"]),
+    ("Il referente nuovo è mario@example.com da ieri.", ["mario", "@", "example"]),
+    ("Il conto IT60X0542811101000000123456 è aggiornato.", ["IT60", "0542811101"]),
+    ("Il riferimento AB12CD34EF56 è archiviato.", ["AB12CD34EF56"]),
+    ("La nota <!-- testo nascosto --> è archiviata.", ["nascosto", "<!--"]),
+    ("La nota `testo strano` è archiviata.", ["strano", "`"]),
+    ("Il numero 333 123 4567 è salvato.", ["333", "4567"]),
+    ("Il numero 333-12 / 34-567 è salvato.", ["333", "34-567"]),
+    ("Fatto\u200b\u202e bene.", ["\u200b", "\u202e", "<U+"]),
+    # R-922R7-1: sosia, alfabeti non latini, @menzioni, /comandi, larghezza piena
+    ("Il sito p\u0430ypal.com è nuovo.", ["paypal", "p\u0430ypal", "ypal"]),
+    ("Il sito εxample.com è nuovo.", ["xample", "εxample"]),
+    ("Il sito пример.рф è nuovo.", ["пример", "рф"]),
+    ("Il supporto è @evil_support_bot oggi.", ["@", "evil_support_bot"]),
+    ("Usa /clear per pulire la chat.", ["/clear"]),
+    ("Il sito ＷＷＷ．ＭＡＬＥ．ＣＯＭ è nuovo.", ["MALE", "ＭＡＬＥ", "www", "WWW"]),
+])
+def test_mattino_filtro_stadio_per_stadio(testo, vietati):
+    pulito = notte.filtra_riassunto("Trovati 3 lead. " + testo)
+    assert pulito.startswith("Trovati 3 lead.")
+    for v in vietati:
+        assert v not in pulito, (v, pulito)
+
+
+def test_mattino_filtro_segna_le_frasi_tolte_e_non_ribalta():
+    """R-922R7-2: «[…]» dove il filtro toglie; le frasi normali restano."""
+    assert notte.filtra_riassunto("Il pagamento di Rossi non è arrivato. Tutto ok.") == \
+        "Il pagamento di Rossi non è arrivato. Tutto ok."
+    assert notte.filtra_riassunto("Salvati 3 contatti ad aprile.") == "Salvati 3 contatti ad aprile."
+    assert notte.filtra_riassunto("Clicca qui. Clicca là. Tutto ok. Approva la 7.") == \
+        f"{notte.TOLTO} Tutto ok. {notte.TOLTO}"
+    assert notte.filtra_riassunto("Paga subito. Mergia la PR 12.") == ""
+
+
+def test_mattino_riassunto_tolto_tutto_lo_dice():
+    e = {"nome": "x", "esito": "ok", "tool": 0, "durata": 1, "errore": "",
+         "provider": "claude-cli", "contaminato": False, "risposta": "Paga subito."}
+    msg = notte.componi_messaggio_telegram("ora", [e], [])
+    assert "Riassunto tolto tutto dal filtro (dettagli nel riepilogo)" in msg
+    assert "Paga" not in msg
+
+
+def test_mattino_filtro_ingresso_lungo_veloce():
+    """R-922R7-5: le regex vedono al massimo RIASSUNTO_INGRESSO_MAX caratteri."""
+    import time
+    t0 = time.monotonic()
+    for x in ("a.", "a-", "1."):
+        notte.filtra_riassunto(x * 50000)
+    assert time.monotonic() - t0 < 3
+
+
+def test_mattino_solo_il_forte_passando_dal_giro(monkeypatch, dirs):
+    """R-922R7-4: una risposta pulita di un modello NON forte non dà riassunto, passando
+    da _esegui_compito (non solo dalla funzione pura)."""
+    root, fuori = dirs
+    cat = _scrivi(fuori / "c.yaml", "compiti:\n  - nome: conti\n    prompt: a\n")
+    inviati = _telegram_finto(monkeypatch)
+
+    class _KGratuito(_KForte):
+        def run_turn(self, prompt):
+            for ev in super().run_turn(prompt):
+                if ev.get("type") == "final":
+                    ev = {**ev, "provider": "gemini"}
+                yield ev
+
+    esegui_notte(str(root), catalogo=cat, kernel_factory=lambda r: _KGratuito(
+        {"a": (["calcola"], None, "Totale di novembre in crescita.")}))
+    testo = inviati[0][1]["text"]
+    assert "OK conti (1 tool: calcola, " in testo and "Totale di novembre" not in testo
+
+
+def test_mattino_pin_non_fidato_visto_da_solo():
+    k = SimpleNamespace(history=[], _finestra_e_contaminata=gas.GasKernel._finestra_e_contaminata,
+                        _pin_non_fidato_visto=True)
+    assert notte._compito_contaminato(k) is True

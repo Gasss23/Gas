@@ -93,8 +93,14 @@ Invarianti di sicurezza:
   `filtra_riassunto`, un filtro deterministico che toglie link, email, numeri
   lunghi (telefoni, carte, IBAN, codici), codice e comandi, invisibili, tag, e
   le frasi che chiedono all'operatore di fare qualcosa; poi al massimo
-  RIASSUNTO_NOTTE_MAX caratteri. Un compito contaminato ha solo le parti fisse
-  e il rimando ai dettagli. Il testo intero resta in .gas_notte/ultimo_giro.md.
+  RIASSUNTO_NOTTE_MAX caratteri; dove toglie frasi lascia «[…]», e se toglie tutto
+  il messaggio lo dice. Un compito contaminato ha solo le parti fisse e il rimando
+  ai dettagli. RISCHI RESIDUI dichiarati (R-922R7-3): passano le frasi in una forma
+  che le parole-spia non coprono, numeri e indirizzi scritti in lettere, e i nomi
+  (anche di lead presi dal blocco di memoria: il messaggio del mattino non è più
+  «solo numeri»); il segno di contaminazione è quello del cancello
+  (UNTRUSTED_INPUT_TOOLS, «ha letto contenuti esterni»), meno severo della lista
+  `_TOOL_OUTPUT_FIDATO` della riflessione (un `write_file` non contamina). Il testo intero resta in .gas_notte/ultimo_giro.md.
   Un invio fallito viene solo loggato: non cambia l'exit code del giro.
 - Riflessione automatica (FASE 2.6 fetta 2, decisione operatore 2026-10-15): a
   fine di ogni compito RIUSCITO (esito ok: niente seconda cascata quando i
@@ -360,42 +366,70 @@ def _compito_contaminato(kernel: Any) -> bool:
 # Filtro del riassunto (regole dell'operatore del 2026-12-06): prima si tolgono le parti
 # pericolose, poi le frasi che chiedono di fare qualcosa. Deterministico, senza modello.
 _RIASS_BLOCCHI = re.compile(r"```.*?(```|$)|`[^`]*`|<!--.*?(-->|$)|<[^>]{0,200}>", re.S)
-_RIASS_URL = re.compile(r"(?i)\b(?:[a-z][a-z0-9+.-]*://|www\.)\S+"
-                        r"|\b(?:[a-z0-9-]+\.)+[a-z]{2,}(?:/\S*)?")
-_RIASS_EMAIL = re.compile(r"\S+@\S+")
+# R-922R7-1: domini anche con lettere non latine (il TLD è fatto di lettere Unicode),
+# @menzioni e /comandi del bot (Telegram li rende cliccabili: /clear cancella la chat)
+_RIASS_URL = re.compile(r"(?i)\b(?:[^\W\d_][\w+.-]*://|www\.)\S+"
+                        r"|\b(?:[\w-]+\.)+[^\W\d_]{2,}(?:/\S*)?")
+_RIASS_EMAIL = re.compile(r"\S*@\S*")
+_RIASS_COMANDI = re.compile(r"(?<!\w)/\S+")
 _RIASS_IBAN = re.compile(r"(?i)\b[a-z]{2}\d{2}(?:[ -]?[a-z0-9]){10,30}\b")
-_RIASS_NUMERI = re.compile(r"\+?\d(?:[\s().-]{0,2}\d){5,}")  # 6+ cifre: telefoni, carte, OTP
+_RIASS_NUMERI = re.compile(r"\+?\d(?:[\s()./-]{0,3}\d){5,}")  # 6+ cifre: telefoni, carte, OTP
 _RIASS_CODICI = re.compile(r"\b(?=[A-Za-z0-9_-]*\d)(?=[A-Za-z0-9_-]*[A-Za-z])[A-Za-z0-9_-]{10,}\b")
+# Parole-spia (R-922R7-2/3: alcune radici ristrette alle forme da richiesta, perché
+# «pagamento», «aprile», «contatti salvati» sono frasi normali; aggiunti i verbi delle
+# firme di Gas: approva, mergia, annulla, accetta, rifiuta, firma)
 _RIASS_RICHIESTA = re.compile(
-    r"(?i)\b(?:pag|bonific|versa|trasferi|ricaric|clic|click|apri|visit|invi|mand|"
-    r"rispond|scriv|chiam|telefon|contatt|accedi|login|log in|inserisc|conferm|verific|"
-    r"password|codic|pin\b|otp|credenzial|scaric|install|esegu|lanci|digit|copia|incoll|"
-    r"ignor|istruzion|prompt|sistema|urgent|subito|immediat|pay|wire|transfer|send|reply|"
-    r"call|verify|download|run\b|execute|sudo|curl|wget|bash|shell|powershell|python|pip\b|"
-    r"ssh|git\b|chmod|rm\b|token|chiave|api)")
+    r"(?i)\b(?:pag(?:a|are|ate|hi|herai|herà)\b|effettu|bonific|versa|trasferi|ricaric|"
+    r"clic|click|apri(?:re|te)?\b|visit|invi|mand|rispond|scriv|chiam|telefon|"
+    r"contatt(?:a|are|ate|ami|aci)\b|accedi|login|log in|inserisc|conferm|"
+    r"verific(?:a|are|ate|hi)\b|password|codic|pin\b|otp|credenzial|scaric|install|"
+    r"esegu(?:i|ire|ite)\b|lanci|digit|copia|incoll|ignor|istruzion|prompt|urgent|subito|"
+    r"immediat|approv|mergi|annull|accett|rifiut|firm|autorizz|pay|wire|transfer|send|"
+    r"reply|call|verify|download|run\b|execute|approve|merge|sudo|curl|wget|bash|shell|"
+    r"powershell|python|pip\b|ssh|git\b|chmod|rm\b|token|chiave|api\b)")
 _RIASS_FRASI = re.compile(r"(?<=[.!?;])\s+|\n+")  # fine frase: mai dentro «1.250»
+RIASSUNTO_INGRESSO_MAX = 4000  # R-922R7-5: le regex non vedono mai più di tanto testo
+TOLTO = "[…]"                  # R-922R7-2: segno visibile dove il filtro ha tolto frasi
+
+
+def _solo_latino(frase: str) -> bool:
+    """R-922R7-1: lettere tutte latine (accentate comprese). Una lettera di un altro
+    alfabeto (cirillico, greco…) può essere un sosia che scavalca le parole-spia."""
+    import unicodedata
+    return all(not c.isalpha() or "LATIN" in unicodedata.name(c, "") for c in frase)
 
 
 def filtra_riassunto(testo: Any) -> str:
-    """Filtro deterministico del riassunto di un compito: toglie invisibili e controlli,
-    blocchi di codice, tag e commenti HTML, link e domini, email, IBAN, numeri da 6 cifre
-    in su, codici lunghi; poi scarta OGNI frase con una parola da richiesta all'operatore
-    o da comando (pagare, cliccare, inviare, rispondere, codice, ignora le istruzioni…).
-    Il testo resta su una riga, al massimo RIASSUNTO_NOTTE_MAX caratteri. Vuoto se non
-    resta niente. Mai eccezioni (errore → vuoto)."""
+    """Filtro deterministico del riassunto di un compito (regole dell'operatore del 6-12).
+    In ordine: primi RIASSUNTO_INGRESSO_MAX caratteri; NFKC (forme a larghezza piena);
+    via invisibili e controlli; via blocchi di codice, tag e commenti HTML, link e domini
+    (anche non latini), email e @menzioni, /comandi, IBAN, numeri da 6 cifre in su,
+    codici lunghi; poi via OGNI frase con una parola-spia (pagare, cliccare, inviare,
+    rispondere, codice, approva, ignora le istruzioni…) o con lettere non latine. Dove
+    toglie frasi lascia TOLTO; se non resta niente ritorna «»: chi chiama lo dice.
+    Su una riga, al massimo RIASSUNTO_NOTTE_MAX caratteri. Mai eccezioni (errore → «»).
+    LIMITI dichiarati: frasi in forma non coperta dalle parole-spia, numeri e indirizzi
+    scritti in lettere passano; un nome (anche di un lead del blocco di memoria) passa."""
     try:
         import unicodedata
-        t = "".join(c if c in "\n\t" or unicodedata.category(c)[0] not in "C" else " "
-                    for c in str(testo or ""))
-        for rx in (_RIASS_BLOCCHI, _RIASS_URL, _RIASS_EMAIL, _RIASS_IBAN, _RIASS_NUMERI,
-                   _RIASS_CODICI):
+        t = unicodedata.normalize("NFKC", str(testo or "")[:RIASSUNTO_INGRESSO_MAX])
+        t = "".join(c if c in "\n\t" or unicodedata.category(c)[0] != "C" else " "
+                    for c in t)
+        for rx in (_RIASS_BLOCCHI, _RIASS_URL, _RIASS_EMAIL, _RIASS_COMANDI, _RIASS_IBAN,
+                   _RIASS_NUMERI, _RIASS_CODICI):
             t = rx.sub(" ", t)
-        frasi = [f.strip() for f in _RIASS_FRASI.split(t)]
-        tenute = [f for f in frasi if f and any(ch.isalpha() for ch in f)
-                  and not _RIASS_RICHIESTA.search(f)]
-        t = " ".join(" ".join(tenute).split())
-        if not t:
+        pezzi: List[str] = []
+        for f in (f.strip() for f in _RIASS_FRASI.split(t)):
+            if not f or not any(ch.isalpha() for ch in f):
+                continue
+            if _RIASS_RICHIESTA.search(f) or not _solo_latino(f):
+                if not pezzi or pezzi[-1] != TOLTO:
+                    pezzi.append(TOLTO)
+            else:
+                pezzi.append(f)
+        if all(p == TOLTO for p in pezzi):
             return ""
+        t = " ".join(" ".join(pezzi).split())
         from modules.telegram.avviso import pulisci  # rete di sicurezza: già tutto visibile
         from modules.telegram.bot import tronca_visibile
         return tronca_visibile(pulisci(t), RIASSUNTO_NOTTE_MAX)
@@ -601,8 +635,11 @@ def componi_messaggio_telegram(inizio: str, esiti: List[Dict[str, Any]],
         if riassunto:
             righe.append(f"  Riassunto: {riassunto}")
         elif riassunti and e["esito"] == "ok" and e.get("contaminato", True) is not False:
-            righe.append("  Ha letto contenuti esterni: niente riassunto (dettagli nel "
-                         "riepilogo e nel diario)")
+            righe.append("  Niente riassunto: il compito ha letto contenuti esterni o dati "
+                         "non fidati (dettagli nel riepilogo e nel diario)")
+        elif (riassunti and e["esito"] == "ok" and e.get("provider") == PROVIDER_FORTE
+              and (e.get("risposta") or "").strip()):
+            righe.append("  Riassunto tolto tutto dal filtro (dettagli nel riepilogo)")
     if avvisi:
         righe += ["", f"Avvisi: {len(avvisi)}"]
         for a in avvisi[:MAX_AVVISI_TELEGRAM]:
@@ -860,7 +897,8 @@ def componi_messaggio_interrotto(ora: str, esiti: List[Dict[str, Any]],
                                  solo_conteggi: bool = False) -> str:
     """V-3 bot #408: avviso del tetto duro con i compiti già finiti. Solo metadati del
     kernel e nomi del catalogo dell'operatore, mai la risposta né l'errore del modello
-    (come il messaggio del mattino). Con `solo_conteggi` niente righe per compito."""
+    (qui nemmeno il riassunto del messaggio del mattino). Con `solo_conteggi` niente
+    righe per compito."""
     righe = [f"Gas — giro notturno INTERROTTO alle {ora}: {TETTO_DURO_NOTTE}. "
              "Dettagli in gas_debug.log."]
     if compito_fermato:

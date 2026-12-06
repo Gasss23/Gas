@@ -75,8 +75,11 @@ leggi_righe, cerca_testo, conta_file, data_ora).
    (file, memoria con `ricorda`, CRM, web: il segno di contaminazione del kernel). Il testo passa da un
    filtro fisso che toglie link, email, numeri lunghi (telefoni, carte, IBAN, codici), codice e comandi,
    caratteri invisibili, e ogni frase che chiede di fare qualcosa (pagare, cliccare, inviare,
-   rispondere, codici, «ignora le istruzioni»…). Un compito che ha letto contenuti esterni ha solo le
-   parti fisse e il rimando ai dettagli. Il messaggio
+   rispondere, codici, approvare, «ignora le istruzioni»…) o con lettere di altri alfabeti; dove toglie
+   frasi lascia «[…]», e se toglie tutto il messaggio lo dice. Un compito che ha letto contenuti esterni
+   ha solo le parti fisse e il rimando ai dettagli. Rischi che restano: frasi in una forma che il filtro
+   non conosce, numeri o indirizzi scritti in lettere, e i nomi (anche dei lead), quindi il messaggio
+   non è più «solo numeri». Il messaggio
    d'errore non c'è mai; la risposta intera resta in `.gas_notte/ultimo_giro.md`.
    Per spegnerlo: `GAS_NOTTE_TELEGRAM=0` nel `.env`. Se l'invio fallisce il giro finisce lo stesso.
    Se il giro si interrompe per un errore ti arriva comunque una riga «INTERROTTO alle …» (dettagli in
