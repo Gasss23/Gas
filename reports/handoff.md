@@ -32,6 +32,8 @@ NB: la riga di `reports/handoff.md` dice `n/d` e manca la riga di totale (regola
 ## §3 GIT LOG --ONELINE (sessione)
 
 ```
+c8ed02c5 docs(fine-task): handoff §6 con la run vera del primo commit
+5f7313cd docs(fine-task): report di deal per broker e obiettivi da rivedere
 8b2f4fa0 docs(crm): deal per broker e obiettivi da rivedere prima di scrivere ai clienti
 ```
 
@@ -48,13 +50,15 @@ Nessuna modifica a gas.py/tests/.
 ## §6 STATO CI
 
 ```
-completed	skipped	CRM: deal per broker e obiettivi da rivedere (richieste del 6 dicembre)	verifica-bot	claude/nifty-galileo-3k7kbm	pull_request_target	47712711454	2s	2026-12-06T22:52:16Z
-in_progress		docs(crm): deal per broker e obiettivi da rivedere prima di scrivere …	CI	claude/nifty-galileo-3k7kbm	push	47712707705	20s	2026-12-06T22:52:14Z
-completed	success	Regola dei comandi copiabili + pulizia dei «16 caratteri»	verifica-bot	claude/nifty-galileo-3k7kbm	pull_request_target	47711161821	2m11s	2026-12-06T22:36:46Z
+queued		CRM: deal per broker e obiettivi da rivedere (richieste del 6 dicembre)	verifica-bot	claude/nifty-galileo-3k7kbm	pull_request_target	47712773791	13s	2026-12-06T22:52:55Z
+in_progress		CRM: deal per broker e obiettivi da rivedere (richieste del 6 dicembre)	verifica-bot	claude/nifty-galileo-3k7kbm	pull_request_target	47712773292	14s	2026-12-06T22:52:54Z
+in_progress		docs(fine-task): handoff §6 con la run vera del primo commit	CI	claude/nifty-galileo-3k7kbm	push	47712770887	15s	2026-12-06T22:52:53Z
 ```
 
-- `8b2f4fa0` (documenti del CRM e stato): run CI 47712707705 (push), in corso alla scrittura dell'handoff.
-- `5f7313cd` (primo commit dei report) e il commit di fine-task che contiene questa riga: run non ancora disponibile alla scrittura dell'handoff. Lo stato vero è sulla pagina della PR #443.
+- `8b2f4fa0` (documenti del CRM e stato): run CI 47712707705 (push).
+- `5f7313cd` (primo commit dei report): run CI 47712750744 (push).
+- `c8ed02c5` (§6 corretto): run CI 47712770887 (push).
+- Commit di fine-task che contiene questa versione: run non ancora disponibile alla scrittura dell'handoff. Lo stato vero è sulla pagina della PR #443.
 
 ## §7 RISERVE APERTE
 
