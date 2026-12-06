@@ -27,6 +27,7 @@
 - **Verifica esterna su 1d4745cd, V-1 (filtro G4 troppo largo: email/ e html/ bloccate)**: `FATTA` — 8746aa74 (#932-MV APPROVATO).
 - **Quinta revisione di sicurezza (4/12), solo testo sulla #435**: `FATTA` — H1, H2, H3, H5 nel LIMITE del piano §7 e della PR; H1, H3, H4, H6 requisiti da chiudere prima della chiave pubblica (piano §7 passo 0bis, PR separata); descrizione della PR aggiornata.
 - **H1, H3, H4, H6 della quinta revisione (PR separata, ramo `claude/mani-voce-no-ricontrollo`)**: `FATTA` — a468c572 (#933-MV BOCCIATO per R-933MV-1 → #934-MV APPROVATO CON RISERVE → R-934MV-1 chiusa → #935-MV APPROVATO).
+- **Merge di main 24acdd1a (#441 CRM) per il nuovo conflitto**: `FATTA` — 47259292 (#938-MV APPROVATO); verdetto del bot sulla #441 portato in stato_progetto (regola 3).
 - **Merge di main 51c9828f (#437 CRM a 12) per il conflitto segnalato dal bot su 19abf235**: `FATTA` — 92e48e40 (#936-MV APPROVATO CON RISERVE → R-936MV-1 chiusa → #937-MV APPROVATO); riserve finali della #437 e della verifica esterna #438 portate in stato_progetto (regola 3).
 - **Merge di main 078a32af (#436)**: `FATTA` — ecdf080c (#922-MV APPROVATO CON RISERVE; R-922MV-1 chiusa nello stato con il commit di fine-task).
 
@@ -35,34 +36,37 @@
 ## §2 GIT DIFF --STAT (sessione)
 
 ```
- .claude/agents/memoria_revisore.md  |   41 +++++++++++++++
- .claude/esecutore_richieste.md      |   20 ++++++--
+ .claude/agents/memoria_revisore.md  |   42 +++++++++++++++
+ .claude/esecutore_richieste.md      |   20 +++++--
  gas.py                              |    7 +++
- modules/gate/gate.py                |   32 ++++++++++++
- modules/sviluppo/cassetta.py        |  700 ++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++------------------
+ modules/gate/gate.py                |   32 +++++++++++
+ modules/sviluppo/cassetta.py        |  700 ++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++-----------------
  modules/sviluppo/chiave_comandi.pub |    3 ++
- modules/sviluppo/esecutore.py       |  241 ++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++-----------------
- modules/sviluppo/esiti.py           |  147 ++++++++++++++++++++++++++++++++++++++++++++++++++--
- modules/sviluppo/firma.py           |  323 ++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+ modules/sviluppo/esecutore.py       |  241 ++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++----------------
+ modules/sviluppo/esiti.py           |  147 ++++++++++++++++++++++++++++++++++++++++++++++++--
+ modules/sviluppo/firma.py           |  323 ++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
  modules/sviluppo/richieste.py       |   33 ++++++++++++
  modules/telegram/bot.py             |    4 +-
  reports/bacheca.md                  |    2 +
- reports/diff_sessione.md            |   26 +++++++---
+ reports/diff_sessione.md            |   32 ++++++-----
  reports/handoff.md                  | n/d
  reports/mani_voce_piano.md          |   18 ++++---
- reports/stato_progetto.md           |    7 ++-
- reports/ultimo_report.md            |   82 +++++++++++++++++++----------
- tests/test_unit_cassetta.py         |  817 ++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++-------------
- tests/test_unit_esecutore.py        |  575 +++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++-------------
+ reports/stato_progetto.md           |    9 ++--
+ reports/ultimo_report.md            |   61 ++++++++++++++++-----
+ tests/test_unit_cassetta.py         |  817 +++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++------------
+ tests/test_unit_esecutore.py        |  575 ++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++-------------
  tests/test_unit_gate.py             |   24 +++++++++
  tests/test_unit_kernel.py           |   27 ++++++++--
 ```
 
-NB: regola «n/d» — il conteggio di `reports/handoff.md` non è misurabile mentre lo si scrive; tolta la riga di totale. Base: merge-base con origin/main (51c9828f).
+NB: regola «n/d» — il conteggio di `reports/handoff.md` non è misurabile mentre lo si scrive; tolta la riga di totale. Base: merge-base con origin/main (24acdd1a).
 
 ## §3 GIT LOG --ONELINE (sessione)
 
 ```
+4d7017e3 chore(revisore): memoria review #938 — APPROVATO
+47259292 Merge di origin/main (24acdd1a, #441 CRM) nel ramo della firma (#435); verdetto del bot sulla #441 in stato_progetto (review #938-MV)
+ee8f4943 docs(fine-task): #435 — bacheca (verifica-bot ripartito), §6/§7 dell'handoff allineati, etichette (bot su cacec244: V-1, V-2, V-3)
 cacec244 docs(fine-task): report e handoff della #435 — merge di main 51c9828f, riserve della #437 e della #438 (verdetti #936–#937-MV, riemessi per il gate B)
 d7da3f73 chore(revisore): memoria review #937 — APPROVATO
 92e48e40 Merge di origin/main (51c9828f, #437 CRM a 12) nel ramo della firma (#435); riserve della #437 e della verifica esterna #438 in stato_progetto (review #936-MV, #937-MV)
@@ -130,6 +134,7 @@ NB: il commit di fine-task che contiene questo file non compare in questo log, p
 - d21569ec: #924-MV (BOCCIATO), poi #925, #926 e #927-MV sullo stesso diff staged corretto.
 - 32e9d69d: #928-MV e #929-MV (secondo giro sullo stesso diff staged, dopo la correzione di R-928MV-1).
 - 8746aa74: #932-MV.
+- 47259292 (merge di main 24acdd1a): #938-MV.
 - 92e48e40 (merge di main 51c9828f): #936-MV e #937-MV (secondo giro sullo stesso merge staged).
 - a468c572 (ramo `claude/mani-voce-no-ricontrollo`): #933-MV (BOCCIATO), #934-MV e #935-MV sullo stesso diff staged corretto.
 - 6d76be75: #930-MV e #931-MV (secondo giro sullo stesso diff staged, dopo la correzione di R-930MV-1/2).
@@ -910,6 +915,33 @@ Review #937-MV (riemissione per il gate B, stessa sostanza). Oggetto: secondo gi
 
 **Cosa NON ho verificato**: la suite completa (ho rilanciato solo `test_unit_crm`; il resto del motore è identico al ramo già revisionato), la CI e il bot sul commit di merge, l'esecuzione reale sul Mac (non riproducibile qui).
 
+## VERDETTO: APPROVATO
+
+Review #938-MV: merge in staging di origin/main 24acdd1a (la #441) nel ramo claude/mani-voce-firma. HEAD è ee8f4943 e la base comune è 51c9828f.
+
+Elementi esaminati:
+- `modules/sviluppo/cassetta.py:669` — è il codice della #435 (`{**riscritti, **mem_r}`, chiusura di R-934MV-1). Rischio: che il merge riporti la versione di base. Ho controllato il blob: quello in staging è uguale a quello di HEAD. Esito: ok.
+- `modules/sviluppo/cassetta.py:614` — `coppie_da_difendere`, la difesa dei NO della #435. Stesso rischio, stesso controllo. Ho controllato anche `modules/sviluppo/firma.py` e `modules/gate/gate.py`: tutti e tre in staging sono uguali a HEAD. In generale nessun file toccato solo dal ramo è diverso da HEAD. Esito: ok.
+- `modules/crm/__main__.py:106` — messaggio di STOP con `server.TOKEN_MIN`, già revisionato al #922-CRM. Rischio: che la risoluzione del merge lo alteri. Il blob in staging è uguale a main. Lo stesso vale per `tests/test_unit_crm.py:991`, `.claude/settings.json:13`, `CLAUDE.md:17`, `reports/crm/decisioni.md` e `reports/report_notte.md`. `tests/test_unit_crm.py` sull'indice: 227 passed. Esito: ok.
+- `reports/stato_progetto.md:9` — blocco in conflitto. Confronto riga per riga calcolato come base + modifiche del ramo + modifiche di main:
+  - restano solo i 3 cambi voluti;
+  - riga #441: «MERGIATA il 6-12, 24acdd1a» e verdetto del bot sulla #441 (V-1 e nota su `scripts/crm/installa.sh:62`);
+  - riga token: presa da main («6-12» è giusto, perché il merge 51c9828f è del 6-12 alle 23:22 +0100; il «5-12» del ramo era sbagliato). Contiene «rilanciato dall'operatore il 6-12» e la V-2 del bot #437 data per chiusa dalla #441;
+  - riga #436: presa dal ramo (MERGIATA, 078a32af).
+
+  Niente si perde: dalla vecchia riga token del ramo il dettaglio della V-2 resta sulla riga della #441. Esito: ok.
+- `.claude/agents/memoria_revisore.md` e `reports/bacheca.md` — unione dei due lati. Rischio: righe perse o duplicate. Il confronto riga per riga dà zero differenze dall'atteso. In bacheca l'ordine è giusto: prima la notizia CRM del 6-12, poi le due del ramo. Esito: ok.
+- handoff, ultimo_report e diff_sessione: in staging sono uguali a HEAD (versione del ramo), come dichiarato. Esito: ok, vanno riscritti al fine-task.
+
+Nota sul metodo: `comm` su file con righe duplicate (righe vuote, «Riserve aperte:», `>`) segnala falsi «nuovi». Per questo ho fatto il controllo definitivo per multiinsieme a tre vie: tutti e due i lati e la base, contando quante volte compare ogni riga.
+
+Rischi non verificati:
+- Suite completa non rilanciata da me: ho girato solo `tests/test_unit_crm.py` (227 passed). Per cassetta, esecutore e gate mi fido dei 1411 passed dichiarati, perché i loro blob sono identici a HEAD e quindi già testati.
+- Comportamento sul Mac non verificato (il rilancio di `installa.sh` del 6-12 è un'affermazione dell'operatore riportata).
+- Contenuto dei report di sessione non giudicato: li riscrivete al fine-task.
+
+Riga di memoria: ho scritto la #938-MV in coda a `/home/user/Gas/.claude/agents/memoria_revisore.md` con lo strumento di modifica. La modifica è solo nel working tree: indice non toccato, nessun commit, `commit_memoria_revisore.sh` non eseguito, come richiesto. Va aggiunta all'indice prima del commit del merge.
+
 ## §5 DELTA TEST DEL MOTORE
 
 - `tests/test_unit_esecutore.py` e `tests/test_unit_cassetta.py`: test della firma (2/12) e delle correzioni V-2…V-7 (4/12): RICHIESTA senza firma, modificata, copiata su un'altra issue, di un altro repo o chiave, di un altro login; NO che vince in 5 forme; comando per un altro ESITO; orologio del Mac indietro; ramo, fork e neutral in `controlli_pr`; conferma a voce; file di stato al livello 3; diniego a voce senza `rispondi_merge` (R-920MV-2).
@@ -930,7 +962,8 @@ Review #937-MV (riemissione per il gate B, stessa sostanza). Oggetto: secondo gi
 - 37630b8d: unit-suite e handoff-check success; verifica-bot `startup_failure`.
 - 78fbb31c: CI non letta alla scrittura.
 - f52d21ea (#438): unit-suite e handoff-check success. 19abf235 (merge della #438 nel ramo): unit-suite e handoff-check success; verifica-bot ripartito il 6-12: neutral (macchina del bot), APPROVATO CON RISERVE (V-1 bassa conflitto con main → merge 92e48e40; V-2 bassa descrizione e stato → riallineati; V-3 cosmetica handoff → questo).
-- 92e48e40: pushato insieme a cacec244.
+- 92e48e40: pushato insieme a cacec244. ee8f4943: unit-suite e handoff-check success; bot neutral APPROVATO CON RISERVE (V-1 bassa = H5 già dichiarato; V-2 cosmetica, testi vecchi); verifica esterna su cacec244 APPROVATO CON RISERVE (https://github.com/Gasss23/Gas/pull/435#issuecomment-7466535404: V-1 bassa runner del kernel non riprodotto offline, V-2 bassa `modules/__init__.py` al livello 2, V-3 cosmetica).
+- 47259292 e questo commit: CI non ancora disponibile alla scrittura.
 - 78fbb31c (commit di solo testo sulla #435, 4-12): unit-suite e handoff-check success; verifica-bot allora in `startup_failure` (ripartito il 6-12, vedi sopra).
 - cacec244 (6-12): handoff-check success; bot APPROVATO CON RISERVE (neutral): V-1 bassa bacheca da aggiornare, V-2 bassa §6/§7 dell'handoff da allineare, V-3 cosmetica etichette — sistemate in questo commit di solo testo.
 
