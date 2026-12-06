@@ -1,23 +1,19 @@
-# Ultimo report — 2026-12-02 — Immagine del CRM sull'icona (Scrivania e telefono)
+# Ultimo report — 2026-12-06 — Riallineamento di roadmap, stato e coda a main (sotto-chat di M1, parte 1)
 
-## Esito
+## DECISIONI UMANE RICHIESTE
 
-Fatto: il CRM ha la sua immagine (il cerchio azzurro-viola su fondo scuro della dashboard) sull'icona «CRM Gas» della Scrivania e sull'icona del telefono. PR aperta, da mergiare al tuo «mergia». Non provato su Mac e iPhone.
+1. **Merge della PR #439** (solo documenti): lo fa M1 quando CI, verifica esterna e bot sono a posto. Il bot oggi non parte (`startup_failure` dal 4-12, lo segue M1): la PR aspetta il bot.
+2. Nessuna decisione nuova nel merito. Le decisioni aperte dell'operatore sono raccolte in `reports/stato_progetto.md`, sezione «Decisioni che spettano all'operatore».
 
-## Cosa ho fatto
+## Esito per fetta
 
-1. **Immagini** generate dal simbolo che il CRM usa già: `scripts/crm/icona_crm.png` (1024×1024) per il Mac, `modules/crm/web/apple-touch-icon.png` (180×180) per l'iPhone.
-2. **Mac:** `installa.sh` mette l'immagine sul collegamento «CRM Gas» della Scrivania. Se macOS non la accetta, avvisa e continua (l'icona resta grigia, il CRM funziona).
-3. **iPhone:** la dashboard dichiara l'icona per «Aggiungi alla schermata Home», col nome «CRM Gas».
-4. **Guida:** paragrafo sull'icona, con il modo manuale se sul Mac resta grigia.
-5. Review #919-CRM e #920-CRM: APPROVATO CON RISERVE, solo sui test. Test CRM: 226 passed.
+- **Roadmap riallineata** (`reports/roadmap.md`) — FATTA. R2 («Sempre Opus», #397), R3 (turno automatico fermo), R7 (fette 1-5 tutte su main: #364, #398, #399, #402, #408, #427, #426, #431; «da mergiare» tolto), R8 (modello italiano #405, #407, #422, #425, #430), R10 (Mani alla voce #409-#421 su main, #435 aperta), R11 (CRM e funnel), capitoli 0, 3, 5 e 6.
+- **`stato_progetto.md` sotto le 100 righe** — FATTA (74 righe). Il testo di prima (1001 righe, circa 580 KB) è integrale in fondo a `reports/stato_storico.md`; controllato riga per riga con uno script (uguale salvo i titoli, scesi di un livello). Riportate nel file nuovo anche le riserve della #436 prese dall'handoff sostituito (regola 3 di `reports/lavoro_parallelo.md`).
+- **Bacheca** (`reports/bacheca.md`) — FATTA. 10 notizie spostate in «Chiuse» (PR mergiate o regola già nella fonte); la decisione sulle parole di gravità del bot riconfermata (aperta da più di 14 giorni); tre notizie nuove: stato_progetto snellito (conflitto sicuro al prossimo merge di main nei rami aperti), `verifica-bot` in startup_failure dal 4-12, turno di notte automatico fermo. Le due righe chiuse più vecchie tolte per il tetto di 10 (la storia sta in git).
+- **Coda di notte** (`reports/coda_notte.md`) — FATTA. Il turno automatico (`trig_01MzUH41idDXVU7isDCNaP19`) è partito l'ultima volta il 27-10, poi ACCESS_DENIED ogni notte (ultimo tentativo il 5-12, letto con lo strumento delle attività programmate); oggi è disattivato. Lo sostituisce M1 con le sotto-chat. Voce 9 segnata mergiata (#423), R7 aggiornata, R2 assegnata.
+- **Parte 2 (fetta tecnica R7/R9)** — DEFERITA a una PR separata, ramo `claude/r7-r9-…`, come chiesto da M1.
 
-## Cosa devi fare tu
+## Anomalie
 
-1. Scrivermi «mergia» per la PR.
-2. Dopo il merge, sul Mac: `cd ~/Gas && git pull && source .venv/bin/activate && bash scripts/crm/installa.sh`.
-3. Sull'iPhone: se avevi già aggiunto la dashboard alla schermata Home, toglila e aggiungila di nuovo.
-
-## Cosa NON ho fatto da solo
-
-- Non ho provato su Mac e iPhone. Riserve in `reports/handoff.md` §7.
+- La sintesi delle riserve in `stato_progetto.md` è fatta a mano dalle voci di novembre e dicembre e dalle MEDIA ancora aperte di ottobre: non ho riverificato una per una nel codice le centinaia di riserve vecchie. Il testo completo resta nell'archivio dello storico e, per area, nel capitolo 5 della roadmap.
+- `verifica-bot` in `startup_failure` su tutte le PR dal 4-12 (noto, lo segue M1): non ho rilanciato run.

@@ -1,10 +1,12 @@
-# Diff della sessione — 2026-12-02 (icona del CRM)
+# Diff della sessione — 2026-12-06 — Riallineamento documenti (PR #439)
 
-Ramo `claude/nifty-galileo-3k7kbm`, ripartito da main dopo il merge della PR #423.
+> Si riscrive a ogni sessione; la storia completa sta in git.
 
-- `scripts/crm/icona_crm.png`, `modules/crm/web/apple-touch-icon.png`: le immagini dell'icona, dal simbolo `favicon.svg`.
-- `scripts/crm/installa.sh`: mette l'immagine sul collegamento «CRM Gas» della Scrivania (osascript, JXA); se non riesce avvisa e continua.
-- `modules/crm/server.py`: rotta statica `/apple-touch-icon.png`.
-- `modules/crm/web/index.html`: link `apple-touch-icon` e titolo «CRM Gas» per la schermata Home.
-- `tests/test_unit_crm.py`: finto `osascript`, test dell'installer e della rotta.
-- `reports/crm/guida.md`: paragrafo sull'icona.
+| File | Cosa è cambiato | Perché |
+|---|---|---|
+| `reports/roadmap.md` | R2, R3, R7, R8, R10, R11 e capitoli 0, 3, 5, 6 allineati alle PR mergiate fino alla #438 | La roadmap era ferma al 19 ottobre e dava per aperte cose fatte (R7 fette 1-5, tetti duri, lavori ricorrenti) |
+| `reports/stato_progetto.md` | Riscritto in 74 righe: su main, PR aperte, ambiente, decisioni, riserve in sintesi, Mac, prossimi passi | Era 1001 righe (580 KB) contro la regola delle circa 100 righe (CLAUDE.md §11) |
+| `reports/stato_storico.md` | In fondo il testo integrale di prima di `stato_progetto.md`; un rimando in cima al changelog | Niente si perde: lo storico resta consultabile |
+| `reports/bacheca.md` | 10 notizie in «Chiuse», una riconfermata, tre nuove | Regola 5 della bacheca: notizie superate o già registrate nella fonte |
+| `reports/coda_notte.md` | Stato del turno automatico (ACCESS_DENIED dal 27-10, disattivato, sostituito da M1); voce 9 e R7 aggiornate | Richiesta di M1 |
+| `reports/ultimo_report.md`, `reports/handoff.md`, `reports/diff_sessione.md` | Report di fine task | `/fine-task` |
