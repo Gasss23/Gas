@@ -555,7 +555,7 @@ def controlla_esiti(root: Path, http: Optional[Http] = None, invia: Optional[Inv
                 # firma (l'esecutore lo accetta solo se risponde all'ULTIMO ESITO)
                 # N-1: «cambiata» se c'era già una domanda viva per questa richiesta: due avvisi
                 # per la stessa PR con versioni diverse; allora «mergia N» da solo non basta,
-                # serve «mergia N <sha7>» (l'operatore dice QUALE versione ha letto)
+                # serve il codice casuale dell'ultimo avviso (F1; a voce niente MERGIA)
                 cambiata = gia_vivo
                 domande[str(numero)] = {"pr": pr_domanda, "quando": creato, "chiesto": _iso(ora),
                                         "sha": esito.get("sha"), "esito_id": cid,
@@ -1209,8 +1209,8 @@ def _non_chiesto(pr: int, azione: str = "MERGIA") -> str:
     return testo
 
 
-CODICE_ALFABETO = "ACDEFHJKLMNPQRTUVWXY3479"  # niente 0/O, 1/I, 2/Z, 5/S, 6/G, 8/B
-CODICE_LUNGHEZZA = 5
+CODICE_ALFABETO = esiti.CODICE_ALFABETO  # uno solo, quello che il lettore dei comandi accetta
+CODICE_LUNGHEZZA = esiti.CODICE_LUNGHEZZA
 
 
 def _nuovo_codice(prima: Any = None) -> str:

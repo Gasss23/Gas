@@ -57,9 +57,16 @@ _PR = re.compile(r"^#?([1-9][0-9]{0,6})$")
 _SHA = re.compile(r"^[0-9a-f]{40}$")  # R-896MV-1: il commit di testa della PR all'ESITO
 _COMANDO = re.compile(r"^(MERGIA|NO) #([1-9][0-9]{0,6})$")
 # Dall'operatore (Telegram): «mergia 412», «mergia la #412», «no 412», «non mergiare 412»
+# 3ª revisione di sicurezza #435 F1: il codice casuale delle domande di merge (lo sceglie la
+# cassetta con questo alfabeto: niente 0/O, 1/I, 2/Z, 5/S, 6/G, 8/B)
+CODICE_ALFABETO = "ACDEFHJKLMNPQRTUVWXY3479"
+CODICE_LUNGHEZZA = 5
+# Verifica bot #435 V-1 (6/12): il codice solo dopo «mergia» e solo nella sua forma esatta,
+# così «no 3 volte» o «mergia 2 volte» restano frasi normali e non comandi
 _COMANDO_OPERATORE = re.compile(
-    r"^\s*(mergia|mergiala|no|non mergiare)\s+(?:la\s+)?(?:pr\s+)?#?([1-9][0-9]{0,6})"
-    r"(?:\s+([A-Za-z0-9]{4,40}))?\s*[.!]?\s*$",
+    r"^\s*(?:(mergia|mergiala)\s+(?:la\s+)?(?:pr\s+)?#?([1-9][0-9]{0,6})"
+    r"(?:\s+([" + CODICE_ALFABETO + r"]{" + str(CODICE_LUNGHEZZA) + r"}))?"
+    r"|(no|non mergiare)\s+(?:la\s+)?(?:pr\s+)?#?([1-9][0-9]{0,6}))\s*[.!]?\s*$",
     re.IGNORECASE | re.ASCII)  # ve #409 V-1: niente «ı» turca né spazi Unicode (U+00A0)
 
 
@@ -339,15 +346,17 @@ def comando_operatore(testo: Any) -> Optional[Tuple[str, int]]:
         m = _COMANDO_OPERATORE.match(testo)
         if not m:
             return None
-        azione = "MERGIA" if m.group(1).lower().startswith("mergia") else "NO"
-        return azione, int(m.group(2))
+        if m.group(1):
+            return "MERGIA", int(m.group(2))
+        return "NO", int(m.group(5))
     except Exception:  # §9
         return None
 
 
 def codice_del_comando(testo: Any) -> Optional[str]:
     """3ª revisione di sicurezza #435 F1: il codice scritto dall'operatore in «mergia N K7Q2M»
-    (4-40 lettere o cifre, in maiuscolo), oppure None. Mai eccezioni."""
+    (CODICE_LUNGHEZZA caratteri di CODICE_ALFABETO, in maiuscolo), oppure None. Mai
+    eccezioni."""
     try:
         if not isinstance(testo, str) or len(testo) > 90:
             return None

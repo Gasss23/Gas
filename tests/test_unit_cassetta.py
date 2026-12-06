@@ -1681,7 +1681,7 @@ def test_versione_nuova_vuole_il_codice_nuovo_sicurezza435_f1(env):
     out = c.rispondi_merge(f"mergia 412 {vecchio}", env, http=h)           # l'avviso vecchio
     assert "avviso vecchio" in out and "cambiata" in out and h.scritti == []  # G2
     out = c.rispondi_merge(f"mergia 412 {SHA_ESITO[:7]}", env, http=h)     # le 7 cifre falsificate
-    assert "Niente fatto" in out and h.scritti == []
+    assert out is None and h.scritti == []     # bot #435 V-1: non è nemmeno un comando
     out = c.rispondi_merge(f"mergia 412 {nuovo.lower()}", env, http=h)
     assert "mergiare la PR #412" in out and len(h.scritti) == 1
     assert e.leggi_comando_firmato(h.scritti[0][1])[2]["esito"] == "2"
@@ -1718,8 +1718,8 @@ def test_no_dopo_un_mergia_si_scrive_sicurezza435_n4(env):
 
 
 def test_comando_col_codice_si_riconosce():
-    assert e.comando_operatore("mergia 412 K7Q2M") == ("MERGIA", 412)
-    assert e.codice_del_comando("Mergia la PR #412 k7q2m.") == "K7Q2M"
+    assert e.comando_operatore("mergia 412 K7Q3M") == ("MERGIA", 412)
+    assert e.codice_del_comando("Mergia la PR #412 k7q3m.") == "K7Q3M"
     assert e.codice_del_comando("mergia 412") is None
     assert e.comando_operatore("mergia 412 k7-q2") is None
 
@@ -1746,7 +1746,10 @@ def test_un_esito_in_mezzo_non_azzera_le_versioni_r924mv_1(env, in_mezzo):
 
 def test_il_no_vince_anche_con_la_versione_sbagliata_r924mv_2(env):
     h = _con_domanda(env)
-    assert "NON mergiare" in c.rispondi_merge("no 412 abcdef1", env, http=h)
+    # verifica bot #435 V-1: dopo «no N» niente parole in più (era lo SHA corto, ora è
+    # una frase normale); il NO resta «no 412»
+    assert c.rispondi_merge("no 412 abcdef1", env, http=h) is None and h.scritti == []
+    assert "NON mergiare" in c.rispondi_merge("no 412", env, http=h)
     assert _az(h.scritti[0][1])[0] == "NO"
 
 
@@ -2126,3 +2129,21 @@ def test_stato_salvato_una_volta_poi_non_piu_niente_ciclo_r934mv_1(env, monkeypa
     for giro in range(1, 13):                                       # due ore
         c.controlla_esiti(env, http=h, invia=inv, adesso=ora + timedelta(minutes=11 * giro))
     assert len(h.scritti) == 3                                      # una sola riscrittura (112)
+
+
+# ---- verifica bot #435 V-1 (6/12): frasi normali non sono comandi ----
+
+@pytest.mark.parametrize("frase", ["no 3 volte", "no 5 minuti", "no 10 euro", "mergia 2 volte",
+                                   "mergia 412 K7Q2M", "mergia 412 ABCDEF", "no 412 K7Q3M",
+                                   "non mergiare 412 adesso"])
+def test_frasi_normali_non_sono_comandi_bot435_v1(frase):
+    assert e.comando_operatore(frase) is None and e.codice_del_comando(frase) is None
+
+
+def test_codice_solo_dopo_mergia_e_con_l_alfabeto_giusto_bot435_v1():
+    codice = c._nuovo_codice()
+    assert len(codice) == e.CODICE_LUNGHEZZA and set(codice) <= set(e.CODICE_ALFABETO)
+    assert e.comando_operatore(f"mergia 412 {codice}") == ("MERGIA", 412)
+    assert e.codice_del_comando(f"mergiala la pr #412 {codice.lower()}!") == codice
+    assert e.comando_operatore("non mergiare la PR #412.") == ("NO", 412)
+    assert c.CODICE_ALFABETO == e.CODICE_ALFABETO and c.CODICE_LUNGHEZZA == e.CODICE_LUNGHEZZA
