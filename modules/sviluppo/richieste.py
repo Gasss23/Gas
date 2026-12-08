@@ -125,6 +125,30 @@ def _registra_uso(p: Path, n: int) -> bool:
         return False
 
 
+def _firma_richiesta(repo: str, token: str, info: Dict[str, Any], http: Http) -> bool:
+    """Scrive il commento RICHIESTA firmato (V-2). True solo se il commento è stato creato.
+    Mai eccezioni: una firma mancata lascia la richiesta, che però l'esecutore non prende."""
+    try:
+        from modules.sviluppo import esiti, firma
+        if firma.problema_chiavi():
+            return False
+        titolo, corpo = info.get("title"), info.get("body")
+        if not isinstance(titolo, str) or not isinstance(corpo, str):
+            return False
+        firmati = firma.firma_richiesta(repo, info["number"], titolo, corpo)
+        testo = esiti.scrivi_richiesta_firmata(info["number"], firmati)
+        codice, _ = http("POST", f"{API}/repos/{repo}/issues/{info['number']}/comments", token,
+                         {"body": testo})
+        if codice != 201:
+            log.warning("richieste: firma della #%s non scritta (HTTP %s)", info["number"], codice)
+            return False
+        return True
+    except Exception as e:  # §9
+        log.warning("richieste: firma della #%s non riuscita (%s)", info.get("number"),
+                    type(e).__name__)
+        return False
+
+
 def crea_richiesta(titolo: Any, descrizione: Any, root: Path,
                    http: Optional[Http] = None,
                    avvisa: Optional[Callable[[int, str], bool]] = None) -> str:
@@ -182,6 +206,10 @@ def crea_richiesta(titolo: Any, descrizione: Any, root: Path,
             return (f"Successo parziale: richiesta #{info['number']} creata ma SENZA l'etichetta "
                     f"«{ETICHETTA}» (permessi del token?): avvisa l'operatore, la chat di "
                     "sviluppo potrebbe non vederla.")
+        # revisione di sicurezza #435 V-2: subito dopo la creazione, il commento RICHIESTA
+        # firmato col titolo e il corpo COSÌ come GitHub li ha salvati; l'esecutore prende solo
+        # issue con questa firma valida. Se non si firma, la richiesta resta ma non parte da sola.
+        firmata = _firma_richiesta(repo, token, info, http)
         avviso = ""
         if avvisa is not None:
             try:
@@ -192,6 +220,11 @@ def crea_richiesta(titolo: Any, descrizione: Any, root: Path,
                 ok = False
             avviso = (" L'operatore è stato avvisato su Telegram (può annullarla)." if ok else
                       " ATTENZIONE: l'avviso su Telegram NON è partito: dillo all'operatore.")
+        if not firmata:
+            return (f"Successo parziale: richiesta di sviluppo #{info['number']} registrata "
+                    f"(«{titolo}») ma NON firmata (chiave dei comandi mancante o commento non "
+                    "scritto): l'esecutore automatico non la prende. Dillo all'operatore."
+                    f"{avviso}")
         return (f"Successo: richiesta di sviluppo #{info['number']} registrata "
                 f"(«{titolo}»). La chat di sviluppo la prende in carico.{avviso}")
     except Exception as e:

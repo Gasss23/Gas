@@ -31,6 +31,7 @@ import json
 import os
 import re
 import shlex
+import sys
 import unicodedata
 from enum import Enum
 from pathlib import PurePosixPath
@@ -131,6 +132,9 @@ _DENY_PREFIXES: tuple[str, ...] = (
     ".gas_tokens",
     ".gas_claude_cli_uso",  # V-1 bot #258: il conto del tetto del cervello forte
     ".gas_richieste_uso",  # V-1 bot #307: il conto del tetto delle richieste di sviluppo
+    # revisione di sicurezza #435 V-3: lo stato della cassetta dei merge (domande, comandi
+    # già dati, esiti già detti a voce)
+    ".gas_richieste_esiti", ".gas_richieste_comandi", ".gas_richieste_letti_voce",
     ".gas_notifiche_uso",  # il conto del tetto delle notifiche all'operatore (R6)
     ".env",
     "gas.py",
@@ -332,6 +336,7 @@ _LIVELLO3_PREFISSI: tuple[str, ...] = (
     ".env", ".git", ".claude",
     ".gas_memory", ".gas_history", ".gas_knowledge", ".gas_vectors", ".gas_tokens",
     ".gas_claude_cli_uso", ".gas_richieste_uso", ".gas_notifiche_uso", ".gas_notte",
+    ".gas_richieste_esiti", ".gas_richieste_comandi", ".gas_richieste_letti_voce",  # #435 V-3
     ".gas_sottofondo",  # audit notturno 10 nov: compiti in sottofondo, mai scrivibili da Gas
     "gate_config", "venv", ".venv",
 )
@@ -521,6 +526,31 @@ def livello_scrittura(relative_path: Any) -> int:
         return LIVELLO_MAI
 
 
+# 4ª revisione di sicurezza #435 G4: Gas parte dalla cartella del repo, quindi un modulo in
+# radice con il nome di uno della libreria standard o di cryptography (anche .pyc o .so)
+# verrebbe caricato al posto di quello vero e riceverebbe la chiave privata dei COMANDO. Mai
+# scritti, nemmeno con la firma; e mai il codice di modules/sviluppo/ (firma, cassetta,
+# esecutore), che tocca la chiave e i merge.
+_OMBRA_ESTENSIONI = ("py", "pyc", "pyo", "pyd", "so", "pth")
+
+
+def _ombreggia_o_firma(puliti: "tuple[str, ...]") -> bool:
+    try:
+        if len(puliti) >= 2 and puliti[0].casefold() == "modules" and \
+                puliti[1].casefold().startswith("sviluppo"):
+            return True
+        base = puliti[0].casefold().partition(".")[0]
+        nomi = set(sys.stdlib_module_names) | {"cryptography", "sitecustomize", "usercustomize"}
+        if base not in nomi:
+            return False
+        # verifica esterna #435 V-1: solo i file che Python carica come codice (.py, .pyc, .so…),
+        # nella radice o dentro una cartella con quel nome; «email/bozza.md», «code.md» e
+        # «html/index.html» restano scrivibili (una cartella senza codice non ombreggia niente)
+        return puliti[-1].casefold().rpartition(".")[2] in _OMBRA_ESTENSIONI
+    except Exception:
+        return True
+
+
 def _livello_forma(relative_path: str) -> int:
     """Corpo di livello_scrittura su una sola forma del percorso."""
     try:
@@ -536,6 +566,8 @@ def _livello_forma(relative_path: str) -> int:
                 return LIVELLO_MAI
         if len(puliti) >= 2 and puliti[0] == _LIVELLO3_CANCELLO[0] and \
                 puliti[1].startswith(_LIVELLO3_CANCELLO[1]):
+            return LIVELLO_MAI
+        if _ombreggia_o_firma(puliti):
             return LIVELLO_MAI
         if _nome_da_segreto(norm):  # segreti illeggibili: mai scritti né sovrascritti
             return LIVELLO_MAI
