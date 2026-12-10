@@ -137,6 +137,10 @@ def _campo_pin(text: Any) -> str:
 _TOOL_DATI_LEAD: frozenset = frozenset({"salva_contatto", "imposta_stato_contatto",
                                         "unisci_contatti", "ricorda",
                                         "crm_consulta", "crm_modifica"})
+# R-1 review #939-R6: gli strumenti con cui il modello può leggere il file delle regole fisse
+# (gas_regole.md, anche il modello .example) — chi le legge va trattato come «dati di clienti»
+_TOOL_LETTURA_REGOLE: frozenset = frozenset({"read_file", "leggi_righe", "cerca_testo"})
+_RE_FILE_REGOLE = re.compile(r"gas_regole", re.I)
 # Decisione 18 del 23-11 (comandi del CRM a Gas, «solo modelli almeno Opus»): un messaggio
 # dell'operatore che parla di clienti, promemoria o soldi del CRM manda il turno SOLO a
 # Opus dalla prima chiamata, anche senza il nome di un cliente già noto («aggiungi il
@@ -405,6 +409,11 @@ def _finestra_ha_dati_lead(messaggi: List[Dict[str, Any]],
     for m in messaggi:
         if m.get("role") == "tool" and m.get("name") in _TOOL_DATI_LEAD:
             return True
+        # R-1 review #939-R6 (regole fisse): «chi non contattare» può contenere dati di persone;
+        # un risultato di cerca_testo che cita il file delle regole conta come dati di clienti
+        if (m.get("role") == "tool" and m.get("name") == "cerca_testo"
+                and _RE_FILE_REGOLE.search(str(m.get("content") or ""))):
+            return True
         _c = m.get("content")
         if m.get("role") == "user" and _c and _RE_RICHIESTA_CRM.search(
                 _c if isinstance(_c, str) else str(_c)):
@@ -413,6 +422,10 @@ def _finestra_ha_dati_lead(messaggi: List[Dict[str, Any]],
         for tc in m.get("tool_calls") or []:
             fn = (tc.get("function") or {}) if isinstance(tc, dict) else {}
             if fn.get("name") in _TOOL_DATI_LEAD:
+                return True
+            # R-1 review #939-R6: lettura del file delle regole fisse → solo il forte
+            if (fn.get("name") in _TOOL_LETTURA_REGOLE
+                    and _RE_FILE_REGOLE.search(str(fn.get("arguments") or ""))):
                 return True
             testi += [fn.get("name"), fn.get("arguments")]
         if identificativi and any(_contiene_identificativo(x, identificativi)
@@ -607,12 +620,14 @@ def leggi_regole_fisse(root: Path) -> str:
         p = root / REGOLE_FISSE_FILENAME
         if not p.is_file():
             return ""
-        testo = _RE_COMMENTO_HTML.sub("", p.read_text(encoding="utf-8", errors="replace"))
+        testo = _RE_COMMENTO_HTML.sub("", p.read_text(encoding="utf-8-sig", errors="replace"))
         righe = [r.rstrip() for r in testo.splitlines()]
         if not any(r.strip() and not r.lstrip().startswith("#") for r in righe):
             return ""  # solo titoli: le regole non sono ancora scritte
         testo = "\n".join(righe).strip()
         if len(testo) > REGOLE_FISSE_CHAR_CAP:
+            logging.warning("regole fisse oltre %d caratteri: il resto non arriva a Gas",
+                            REGOLE_FISSE_CHAR_CAP)
             testo = testo[:REGOLE_FISSE_CHAR_CAP].rstrip() + "\n[… regole troncate: file troppo lungo]"
         return testo
     except Exception as e:
@@ -6520,9 +6535,18 @@ def doctor(root_dir: Optional[str] = None) -> int:
           "presente" if (root / "gas_identity.md").exists() else "assente (fallback su prompt base)")
     # R6 regole fisse: informativo (senza regole Gas funziona come prima)
     _regole = leggi_regole_fisse(root)
-    check("File", REGOLE_FISSE_FILENAME, "OK",
-          f"presenti ({len(_regole)} caratteri, solo al cervello forte)" if _regole else
-          f"nessuna regola fissa scritta (modello: cp gas_regole.example.md {REGOLE_FISSE_FILENAME})")
+    _p_regole = root / REGOLE_FISSE_FILENAME
+    if _regole.endswith("file troppo lungo]"):  # R-2 review #939-R6
+        check("File", REGOLE_FISSE_FILENAME, "WARN",
+              f"oltre {REGOLE_FISSE_CHAR_CAP} caratteri: la parte finale non arriva a Gas, accorcialo")
+    elif _regole:
+        check("File", REGOLE_FISSE_FILENAME, "OK",
+              f"presenti ({len(_regole)} caratteri, solo al cervello forte)")
+    elif _p_regole.exists() and not _p_regole.is_file():
+        check("File", REGOLE_FISSE_FILENAME, "WARN", "presente ma non è un file: regole non lette")
+    else:
+        check("File", REGOLE_FISSE_FILENAME, "OK",
+              f"nessuna regola fissa scritta (modello: cp gas_regole.example.md {REGOLE_FISSE_FILENAME})")
     db_path = root / ".gas_history.json"
     history = None
     if not db_path.exists():

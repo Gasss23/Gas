@@ -14297,6 +14297,44 @@ try:
     check("T122d doctor: regole presenti → lette; assenti → come crearle (mai un errore)",
           len(_righe122) == 2 and "presenti" in _righe122[0] and "OK" in _righe122[0]
           and "cp gas_regole.example.md" in _righe122[1] and "OK" in _righe122[1], str(_righe122))
+    # T122e: R-1 review #939-R6 — chi legge il file delle regole è trattato come dati di clienti
+    os.environ["GAS_SOLO_OPUS"] = "0"
+    def _lettura122(nome, args):
+        return [{"role": "user", "content": "che regole ho?"},
+                {"role": "assistant", "content": None, "tool_calls": [
+                    {"id": "c1", "type": "function", "function": {"name": nome, "arguments": args}}]},
+                {"role": "tool", "tool_call_id": "c1", "name": nome, "content": "testo"}]
+    _e122 = [gas._finestra_ha_dati_lead(_lettura122("read_file", '{"relative_path": "gas_regole.md"}'), []),
+             gas._finestra_ha_dati_lead(_lettura122("leggi_righe", '{"relative_path": "./GAS_REGOLE.md"}'), []),
+             gas._finestra_ha_dati_lead([{"role": "tool", "name": "cerca_testo",
+                                          "content": "gas_regole.md:3: - rossi@esempio.it"}], []),
+             gas._finestra_ha_dati_lead(_lettura122("read_file", '{"relative_path": "note.md"}'), []),
+             gas._finestra_ha_dati_lead(_lettura122("elenca_cartella", '{"relative_path": "."}'), [])]
+    check("T122e con GAS_SOLO_OPUS=0 una lettura del file delle regole (read_file, leggi_righe, "
+          "cerca_testo) manda il turno solo al forte; altre letture ed elenca_cartella no",
+          _e122 == [True, True, True, False, False], str(_e122))
+    # T122f: R-2 e BOM — doctor in WARN se troncate o non leggibili; il BOM non conta come testo
+    _r122.write_text("\ufeff# Regole\n## Tono\n", encoding="utf-8")
+    _f122bom = gas.leggi_regole_fisse(Path(_k122.root))
+    _righe122f = []
+    gas.claude_cli_stato_abbonamento = lambda *a, **k: ("OK", "finto (test T122)")
+    try:
+        for _prep122 in ("lungo", "cartella"):
+            if _prep122 == "lungo":
+                _r122.write_text("## Tono\n" + "y" * (gas.REGOLE_FISSE_CHAR_CAP + 10), encoding="utf-8")
+            else:
+                _r122.unlink()
+                _r122.mkdir()
+            _buf122f = _io122.StringIO()
+            with _contextlib.redirect_stdout(_buf122f):
+                gas.doctor(str(_k122.root))
+            _righe122f += [l for l in _buf122f.getvalue().splitlines() if gas.REGOLE_FISSE_FILENAME in l]
+    finally:
+        gas.claude_cli_stato_abbonamento = _vero122
+    check("T122f modello salvato con BOM resta vuoto; doctor WARN con regole troncate e con una "
+          "cartella al posto del file",
+          _f122bom == "" and len(_righe122f) == 2 and all("WARN" in l for l in _righe122f)
+          and "accorcialo" in _righe122f[0] and "non è un file" in _righe122f[1], str(_righe122f))
 except Exception as _e122x:
     import traceback as _tb122
     check("T122 blocco senza eccezioni", False, repr(_e122x) + _tb122.format_exc()[-800:])
