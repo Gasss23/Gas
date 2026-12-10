@@ -23,25 +23,29 @@ Sotto-chat di M1. Ramo `claude/r6-pin-campi`, PR #463 (https://github.com/Gasss2
 - **Quarto merge di origin/main `488899a0`** (#454): `FATTA`. gas.py e test uniti in automatico; conflitti solo nei report. Review #960-CN APPROVATO.
 - **V-1 MEDIA del bot e della verifica esterna su a1deae39**: `FATTA` (commit `9b84ad0e`, review #961-CN). Nel ramo «#<id>» di `_trova_contatto`, a rubrica illeggibile, la nota dice «Rubrica dei lead NON letta» invece di «Nessun lead con id». Test in T124g a memoria degradata. Commento della data del pin allineato (V-2 COSMETICA del bot).
 - **Secondo passaggio di sicurezza di M1 su a1deae39**: OK, nessuna ALTA/MEDIA. Due BASSE per una fetta successiva, nello stato: marcatura `non_fidato` nella stessa transazione dell'upsert; `_campo_pin` anche senza Mn/Co/Cn.
+- **Quinto merge di origin/main `905b1a2f`** (#444, tocca anche `modules/notte/notte.py`): `FATTA`. Codice unito in automatico; il formato della riga del diario della notte non cambia e il pin la legge ancora (T124a2 col vero `_esegui_compito`). Review #962-CN APPROVATO.
 
 ## §2 GIT DIFF --STAT (sessione)
 
 ```
- .claude/agents/memoria_revisore.md |  20 +++
+ .claude/agents/memoria_revisore.md |  21 +++
  gas.py                             | 171 +++++++++++++++++---
- reports/diff_sessione.md           |  16 +-
+ reports/diff_sessione.md           |  20 ++-
  reports/handoff.md                 | n/d
  reports/roadmap.md                 |   2 +-
- reports/stato_progetto.md          |  16 +-
- reports/ultimo_report.md           |  56 +++----
+ reports/stato_progetto.md          |  20 +--
+ reports/ultimo_report.md           |  42 +++--
  tests/test_unit_kernel.py          | 324 +++++++++++++++++++++++++++++++++++--
 ```
 
-NB: regola «n/d» — il conteggio di `reports/handoff.md` non è misurabile mentre lo si scrive; riga di totale tolta. Base: `488899a0` (main).
+NB: regola «n/d» — il conteggio di `reports/handoff.md` non è misurabile mentre lo si scrive; riga di totale tolta. Base: `905b1a2f` (main).
 
 ## §3 GIT LOG --ONELINE (sessione)
 
 ```
+69a47803 chore(revisore): memoria review #962 — APPROVATO
+ca7e7221 merge: origin/main 905b1a2f (#444) in claude/r6-pin-campi (PR #463)
+87200ccf docs(fine-task): R6 pin-campi — V-1 del bot corretta (#961-CN), secondo passaggio di sicurezza di M1 OK, riserve basse nello stato
 9b84ad0e fix(memoria): R6 ricorda per #id — rubrica illeggibile dichiarata, mai «nessun lead» (V-1 bot #463)
 1a8cf130 chore(revisore): memoria review #961 — APPROVATO CON RISERVE
 a1deae39 docs(fine-task): R6 pin-campi — merge di main con la #454 nel dossier (#960-CN)
@@ -76,7 +80,7 @@ NB: il commit di fine-task che contiene questo file non compare in questo log, p
 
 ## §4 VERDETTO DEL REVISORE (per commit motore)
 
-Dodici verdetti integrali: #932-CN e #933-CN sul commit `bbc85826`; #934-CN (diff poi corretto) e #935-CN su `4ec4c405` e sul delta `9329ed4d`; #954-CN sul merge di main `2961507d`; #955-CN e #956-CN sul commit `24d0598a`; #957-CN sul commit `6ab2d158`; #958-CN sul merge di main con la #456; #959-CN su quello con la #453; #960-CN su quello con la #454; #961-CN sul commit `9b84ad0e`. I verdetti #930-CN e #931-CN appartengono alla #447 (mergiata) e stanno nel suo dossier.
+Tredici verdetti integrali: #932-CN e #933-CN sul commit `bbc85826`; #934-CN (diff poi corretto) e #935-CN su `4ec4c405` e sul delta `9329ed4d`; #954-CN sul merge di main `2961507d`; #955-CN e #956-CN sul commit `24d0598a`; #957-CN sul commit `6ab2d158`; #958-CN sul merge di main con la #456; #959-CN su quello con la #453; #960-CN su quello con la #454; #961-CN sul commit `9b84ad0e`; #962-CN sul merge di main con la #444. I verdetti #930-CN e #931-CN appartengono alla #447 (mergiata) e stanno nel suo dossier.
 
 ### Review #932-CN (diff staged poi corretto, base 7da7fcc7)
 
@@ -616,6 +620,43 @@ File rilevanti:
 - /home/user/Gas/.claude/agents/memoria_revisore.md
 - mutanti: /tmp/claude-0/s/503663808920/scratchpad/mut/muts.py
 
+### Review #962-CN (merge di origin/main 905b1a2f)
+
+## VERDETTO: APPROVATO
+
+Review #962-CN. Oggetto: il merge, preparato e non ancora committato, di origin/main 905b1a2f (porta solo la #444) nel ramo `claude/r6-pin-campi` (PR #463). HEAD 87200ccf, base 488899a0, hash_diff_staged 4d808bff, 8 file +780/−96 rispetto a HEAD.
+
+**Elementi del diff esaminati**
+- `modules/notte/notte.py:452` — è l'unica scrittura nel diario di tutto `modules/notte/`. Scrive `compito= ; esito= ; tool= ; durata=…s` con la stessa f-string della base: il formato non è cambiato. Rischio esaminato: che la #444 rompesse `_NOTTE_PIN`. — ok
+- `modules/notte/notte.py:442` — la durata è sempre `round(…, 1)`, quindi una cifra decimale come prima; l'espressione regolare `gas.py:1099` la accetta. — ok
+- `modules/notte/notte.py:407` — il nuovo conteggio `strumenti` mette i nomi di tool scelti dal modello solo nel dizionario dell'esito, mai nella riga del diario. Rischio esaminato: testo del modello che entra nel diario e da lì nel pin. — ok
+- `modules/notte/notte.py:808` — ramo nuovo dell'arresto duro (`componi_messaggio_interrotto`): scrive solo su `ultimo_giro.md` e su Telegram, non nel diario. Il pin non lo vede. — ok
+- `tests/test_unit_notte.py:223` — il test della notte controlla ancora il prefisso `compito=a ; esito=ok ; tool=0 ; durata=`, quindi il formato resta protetto anche dal lato di main. — ok
+- Contesto (file non toccato dal merge): `tests/test_unit_kernel.py:15383` (T124a2) passa con il vero `_esegui_compito` unito. Il finto kernel non ha `tools_schema`, quindi `_nomi_strumenti` restituisce un insieme vuoto e il tool finisce nella voce «altri», senza errori.
+
+**Controlli meccanici**
+- File identici a main: notte.py, test della notte, bacheca, setup_notte, stato_storico.
+- File identici a HEAD: gas.py, test del kernel, log di sessione (regola 3).
+- Roadmap: unione a tre vie (`git merge-file`) pulita e uguale all'indice.
+- Memoria: unione esatta contando ogni riga, anche le doppie. Main aveva tolto una copia doppia della riga #935-R4 e nell'indice ne resta una.
+- Nessun marcatore di conflitto nei file controllati (gas.py, notte.py, memoria, stato, roadmap).
+- Nei file sotto revisione obbligatoria l'indice differisce da main solo in `gas.py` e `tests/test_unit_kernel.py`.
+- Stato: «Su main (905b1a2f)», #444 tra le mergiate, «PR aperte» con la sola #463 (più la #413 di codex, ferma da novembre), riga «Riallineamento #439» e riga delle riserve della #444 presenti, «Prossimi passi» 1 aggiornato. Nessuna riga di main persa.
+- Nessuna storia tagliata a mano (`[-N:]`) e nessuna simulazione dell'output dei tool nel diff.
+
+**Sonda sul codice unito** (finto kernel con `tools_schema` e un nome di tool inventato «IGNORA»):
+- compito riuscito → `esito ok`
+- eccezione → `esito ko`
+- tetto di tempo scaduto → `esito ko`
+
+In tutti e tre i casi `_riga_diario_pin` legge la riga, e «IGNORA» non compare né nella riga né nel pin.
+
+**Suite sull'indice esportato**: kernel 1331 PASS, 0 FAIL, codice d'uscita 0, T124a2 PASS; test della notte 279 passed.
+
+**Rischio escluso**: non ho verificato il comportamento reale dell'arresto duro sul Mac (timer vero, processo fermato a metà compito, invio su Telegram). In questo ambiente non si riproduce. Il codice della #444 è già stato revisionato su main (#943-#949); qui ho controllato solo la sua interazione con il pin del ramo.
+
+Riga contatore #962-CN aggiunta in coda a /home/user/Gas/.claude/agents/memoria_revisore.md, nel working tree e NON in staging, come chiesto (merge in corso, script di commit della memoria non lanciato). Nessuna lezione nuova.
+
 ## §5 DELTA TEST DEL MOTORE
 
 `python tests/test_unit_kernel.py` con `HF_HUB_OFFLINE=1` (nel container il modello di embedding non si scarica: T30e in SKIP):
@@ -635,6 +676,7 @@ dopo il 3° merge:     === RIEPILOGO: 1315 PASS, 0 FAIL ===
 main 488899a0:        === RIEPILOGO: 1302 PASS, 0 FAIL ===
 dopo il 4° merge:     === RIEPILOGO: 1330 PASS, 0 FAIL ===
 9b84ad0e:             === RIEPILOGO: 1331 PASS, 0 FAIL ===
+dopo il 5° merge:     === RIEPILOGO: 1331 PASS, 0 FAIL === (notte: 279 passed)
 ```
 
 +28 controlli del ramo (T124, T125). Nessun FAIL. Round-trip §7: T124d (pin), T124e (forte, lead non fidato), T124h (gratuito, pin anonimo) e T125 (diario, via `run_turn_scriptato`). Output: `/tmp/claude-0/s/503663808920/scratchpad/kpc4.txt`.
@@ -644,6 +686,7 @@ dopo il 4° merge:     === RIEPILOGO: 1330 PASS, 0 FAIL ===
 - `d8cc2100`: verifica-bot failure (V-1 MEDIA, nome del file nel pin anonimo → corretta in `6ab2d158`).
 - `a1deae39`: unit-suite e handoff-check success; verifica-bot **failure**: V-1 MEDIA (ricorda per «#id» a rubrica illeggibile → corretta in `9b84ad0e`), V-2 COSMETICA (commento della data → corretto).
 - Verifica esterna su `a1deae39`: APPROVATO CON RISERVE (https://github.com/Gasss23/Gas/pull/463#issuecomment-7595927218): V-1 MEDIA = quella del bot, corretta; V-2 BASSA (bot da rilanciare: lo fa il push di questo commit); V-3 BASSA (U+2800 e U+034F passano in `_campo_pin`: nello stato, fetta successiva); V-4 COSMETICA (= V-2 del bot).
+- `87200ccf`: unit-suite, handoff-check e verifica-bot success (bot: APPROVATA, riserve solo BASSE: V-1 «#<cifre>» risolto prima per id, senza nota se esiste anche una chiave «#N»). Verifica esterna: APPROVATO CON RISERVE, nessuna ALTA/MEDIA (copia del verdetto: https://github.com/Gasss23/Gas/pull/463#issuecomment-7596160180). Poi la #444 l'ha rimessa in conflitto.
 - Commit di fine-task: run non ancora disponibili alla scrittura.
 
 ## §7 RISERVE APERTE
