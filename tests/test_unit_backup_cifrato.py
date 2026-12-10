@@ -204,3 +204,29 @@ def test_comando_solo_da_terminale(ambiente, monkeypatch, capsys):
                         lambda r: (visti.append(r), (None, "prova"))[1])
     assert gas.backup_cifrato_cmd(["cifrato"], str(root)) == 1
     assert visti == [root.resolve()] and "[KO] backup cifrato: prova" in capsys.readouterr().out
+
+
+def test_rotazione_non_tocca_mai_la_copia_nuova(ambiente, monkeypatch):
+    """R-929R4-2: copie dal nome nel futuro (orologio sbagliato) non fanno cancellare la
+    copia appena fatta; R-929R4-3: una rotazione che fallisce non annulla il backup."""
+    root, dest, _ = ambiente
+    monkeypatch.setenv("GAS_BACKUP_CIFRATO_KEEP", "1")
+    dest.mkdir(parents=True)
+    (dest / "gas-20991231-000000.dmg").write_bytes(b"futuro")
+    finale, _ = cifrato.crea_backup_cifrato(root, esegui=_Mac(),
+                                            adesso=datetime(2026, 12, 10, 4))
+    assert finale.exists() and sorted(p.name for p in dest.iterdir()) == [finale.name]
+    vero = cifrato.Path.iterdir
+    monkeypatch.setattr(cifrato.Path, "iterdir", lambda self: (
+        (_ for _ in ()).throw(PermissionError("x")) if self == dest else vero(self)))
+    finale2, msg = cifrato.crea_backup_cifrato(root, esegui=_Mac(),
+                                               adesso=datetime(2026, 12, 10, 5))
+    assert finale2 is not None and finale2.exists() and msg.startswith("salvati")
+
+
+def test_copia_fallita_niente_provvisori(ambiente, monkeypatch):
+    root, dest, _ = ambiente
+    monkeypatch.setattr(cifrato.os, "replace",
+                        lambda a, b: (_ for _ in ()).throw(OSError("disco")))
+    finale, msg = cifrato.crea_backup_cifrato(root, esegui=_Mac())
+    assert finale is None and list(dest.iterdir()) == []

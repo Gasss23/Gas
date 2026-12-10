@@ -116,13 +116,17 @@ def _prepara(root: Path, cartella_tmp: Path) -> Tuple[List[str], List[str]]:
     return salvati, saltati
 
 
-def _ruota(dest_dir: Path, keep: int) -> None:
-    copie = sorted(p for p in dest_dir.iterdir() if _NOME_COPIA.fullmatch(p.name))
-    for vecchia in copie[:-keep] if len(copie) > keep else []:
-        try:
+def _ruota(dest_dir: Path, keep: int, nuova: Path) -> None:
+    """Tiene le ultime `keep` copie, contando la `nuova`, che non si tocca MAI (R-929R4-2:
+    con copie dal nome nel futuro, per un orologio sbagliato, la nuova sarebbe la più
+    vecchia). Mai eccezioni (R-929R4-3: la copia è già fatta)."""
+    try:
+        altre = sorted(p for p in dest_dir.iterdir()
+                       if _NOME_COPIA.fullmatch(p.name) and p.name != nuova.name)
+        for vecchia in altre[:max(0, len(altre) - (keep - 1))]:
             vecchia.unlink()
-        except OSError as e:
-            log.warning("backup cifrato: copia vecchia non tolta: %s", type(e).__name__)
+    except OSError as e:
+        log.warning("backup cifrato: rotazione non riuscita: %s", type(e).__name__)
 
 
 def crea_backup_cifrato(root: Path, esegui: Esegui = _esegui_default,
@@ -153,11 +157,15 @@ def crea_backup_cifrato(root: Path, esegui: Esegui = _esegui_default,
             return None, f"hdiutil create non riuscito (codice {r.returncode})"
         dest_dir.mkdir(parents=True, exist_ok=True)
         provvisorio = dest_dir / f".{nome}.tmp-{os.getpid()}"
-        shutil.copyfile(immagine, provvisorio)
-        os.chmod(provvisorio, 0o600)
-        finale = dest_dir / nome
-        os.replace(provvisorio, finale)
-        _ruota(dest_dir, _keep())
+        try:
+            shutil.copyfile(immagine, provvisorio)
+            os.chmod(provvisorio, 0o600)
+            finale = dest_dir / nome
+            os.replace(provvisorio, finale)
+        except OSError:
+            provvisorio.unlink(missing_ok=True)  # R-929R4-3: niente provvisori dimenticati
+            raise
+        _ruota(dest_dir, _keep(), finale)
         nota = f" (mancavano: {', '.join(saltati)})" if saltati else ""
         return finale, f"salvati {', '.join(salvati)}{nota}"
     except Exception as e:  # §9: mai un crash, mai il testo dell'eccezione (può avere path)

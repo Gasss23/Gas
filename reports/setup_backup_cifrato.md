@@ -16,7 +16,7 @@
 
 ## Una volta sola: la password
 
-1. Scegli una password lunga (almeno 12 caratteri, meglio 20) e **salvala prima nel tuo gestore di password**. Senza di lei le copie su iCloud non si aprono più.
+1. Scegli una password lunga (almeno 12 caratteri, meglio 20), **solo lettere senza accenti, numeri e segni come - _ . !** (niente è, à, ù, €, °, §: il Portachiavi le darebbe a Gas in una forma diversa e la password vera non aprirebbe più le copie). Deve essere **diversa** da tutte le altre di Gas (per esempio da quella della scheda clienti del CRM). **Salvala prima nel tuo gestore di password**: senza di lei le copie su iCloud non si aprono più, e la voce del Portachiavi resta solo su questo Mac.
 2. Mettila nel Portachiavi. Il comando te la chiede due volte, così non finisce nella cronologia del terminale:
 
 ```bash
@@ -40,7 +40,7 @@ python gas.py backup cifrato
 ```
 
 Risposta attesa: `[OK] backup cifrato: …/Gas (copie cifrate)/gas-…dmg — salvati .gas_memory.db, .env, .gas_history.json`.
-La prima volta macOS può chiedere se `security` può leggere la voce del Portachiavi: rispondi «Consenti sempre» solo se il comando l'hai lanciato tu.
+Se macOS chiede se `security` può leggere la voce del Portachiavi, rispondi «Consenti sempre» solo se il comando l'hai lanciato tu.
 
 Altra cartella al posto di iCloud Drive, e numero di copie da tenere, nel `.env`:
 
@@ -49,7 +49,18 @@ GAS_BACKUP_CIFRATO_DIR=/Volumes/DiscoEsterno/Gas
 GAS_BACKUP_CIFRATO_KEEP=14
 ```
 
-## Provare il ripristino (consigliato subito dopo il primo backup)
+## Prova obbligatoria dopo il primo backup: la password del gestore apre la copia
+
+È l'unica prova che conta se un giorno perdi il Mac.
+
+1. Nel Finder apri iCloud Drive → «Gas (copie cifrate)» e fai doppio clic sull'ultimo file `gas-….dmg`.
+2. Quando macOS chiede la password, **incolla quella presa dal gestore di password** (non scegliere «Ricorda la password»).
+3. Deve aprirsi un disco «Gas backup» con dentro `.gas_memory.db`, `.env`, `.gas_history.json` (sono file nascosti: nel Finder premi Cmd+Maiusc+punto per vederli).
+4. Espelli il disco.
+
+Se la password non apre il file, fermati e dimmelo: le copie non sarebbero recuperabili da un altro Mac.
+
+## Ripristino sullo stesso Mac
 
 Il ripristino non tocca mai i file di Gas: li mette in una **cartella nuova** accanto a `~/Gas`.
 
@@ -59,6 +70,19 @@ python gas.py backup ripristina ~/Library/Mobile\ Documents/com~apple~CloudDocs/
 
 Risposta attesa: `[OK] ripristinati … in una cartella nuova: ~/Gas-ripristino-…`.
 Per usare davvero i file ripristinati: ferma Gas (bot Telegram, voce, timer della notte), copia a mano i tre file da quella cartella in `~/Gas`, poi riavvia.
+
+## Mac perso o rotto: come ripristinare su un Mac nuovo
+
+1. Sul Mac nuovo accedi con il tuo ID Apple e aspetta che iCloud Drive mostri «Gas (copie cifrate)».
+2. Riporta Gas sul Mac (clone del repo in `~/Gas` e ambiente virtuale, come la prima installazione).
+3. Fai doppio clic sull'ultimo `gas-….dmg` e incolla la password dal gestore.
+4. Con Gas fermo, copia i tre file nascosti dal disco «Gas backup» in `~/Gas`:
+
+```bash
+cp "/Volumes/Gas backup/.gas_memory.db" "/Volumes/Gas backup/.env" "/Volumes/Gas backup/.gas_history.json" ~/Gas/
+```
+
+5. Espelli il disco, rimetti la password nel Portachiavi (sezione «Una volta sola») e avvia Gas.
 
 ## Il timer resta SPENTO
 
@@ -77,6 +101,6 @@ Attenzione: con il timer, macOS deve poter leggere il Portachiavi anche senza di
 
 ## Limiti
 
-- Non provato su un Mac vero in sviluppo: i test usano `security` e `hdiutil` finti. La prima prova la fai tu, con il ripristino qui sopra.
-- Mentre l'immagine si prepara, i tre file stanno per pochi secondi in chiaro in una cartella temporanea privata del Mac (permessi 0700), che poi si cancella.
+- Non provato su un Mac vero in sviluppo: i test usano `security` e `hdiutil` finti. La prima prova la fai tu: la «Prova obbligatoria» qui sopra.
+- Mentre l'immagine si prepara, i tre file stanno per pochi secondi in chiaro in una cartella temporanea privata del Mac (permessi 0700), che poi si cancella; dopo un'interruzione brusca (blackout, chiusura forzata) restano lì finché macOS non pulisce le cartelle temporanee.
 - Chi ha il tuo Mac sbloccato può leggere la password dal Portachiavi: è la stessa protezione del `.env`.
