@@ -1,13 +1,13 @@
-# Diff della sessione — 2026-12-06 — Coda notte voce 9 e merge di main del 10-12 (ramo `claude/coda-notte-voce9`, PR #440)
+# Diff della sessione — R2 salvavita del cervello forte (6 dicembre 2026)
 
-> Si riscrive a ogni sessione: la storia completa sta in git.
+> Si riscrive a ogni sessione; la storia completa sta in git. Ramo `claude/r2-budget-settimanale`, PR #442, rispetto a main 94f01b80 (mergiato nel ramo il 10 dicembre).
 
-| File | Cosa è cambiato e perché |
-|---|---|
-| `gas.py` | `_fonte_esito_firma` e `_leggi_segno_esito` nuovi; `_esito_firma_in_storia` delega alla fonte; `recupera_esito_firma` usa la fonte invece di rileggere il segno (V-2 bot #281). |
-| `tests/test_unit_kernel.py` | T78ai–T78am: segno nei percorsi di rifiuto, firma non riconosciuta, hash non integro, memoria degradata, fonte e numero di letture (V-1 e V-2 bot #281). |
-| `.claude/agents/memoria_revisore.md` | Review #921-CN e una lezione (mutanti che fanno crashare la suite si contano dal codice d'uscita). |
-| `reports/coda_notte.md` | Voce 9 tolta da «Da fare», «Fatte» aggiornata con la PR #440. |
-| `reports/stato_progetto.md` | Versione snella di main (#439) con la #440 tra le PR aperte e il residuo della voce 9 aggiornato. |
-| merge di origin/main 94f01b80 e 7c5b2700 | I file di main entrano nel ramo; conflitti solo nei file condivisi (review #927-CN; il secondo merge tocca solo report). |
-| `reports/ultimo_report.md`, `reports/handoff.md`, `reports/diff_sessione.md` | Report di fine fetta. |
+- `gas.py` — salvavita: `GAS_CLAUDE_CLI_TETTO_USD` con default 5,75 (`CLAUDE_CLI_STIMA_SETTIMANA_USD` × `CLAUDE_CLI_QUOTA_SALVAVITA`), rispettato anche se alza; `avvisa_tetto_claude_cli` (avviso Telegram una volta al giorno, segno `avvisato` sotto lucchetto prima dell'invio), chiamata da `registra_uso_claude_cli` e dal kernel quando ferma; `_prendi_lucchetto` estratto; `messaggio_tetto_forte` e `_quando_riparte_forte`; doctor col tetto del kernel. Perché: decisione dell'operatore del 6 dicembre (salvavita contro allucinazioni e loop). Il budget settimanale costruito prima (e96f713, 60aec67) è stato tolto (139e6679).
+- `tests/test_unit_kernel.py` — T120a–m con la data bloccata: tetto e `.env`, avviso al superamento (segno già scritto e lucchetto libero all'invio), `GAS_SOLO_OPUS` acceso e spento al tetto, round-trip §7, giorno dopo, conto illeggibile, invio fallito, doctor, tetto a zero; T99o/T99q col nuovo default.
+- `tests/test_unit_crm.py` — consumo del CRM che supera il tetto → avviso, poi riscritture ferme.
+- `reports/r2_regole_abbonamento.md` — riverifica del 6 dicembre e risposta al dubbio sul limite residuo.
+- `reports/r2_salvavita_forte.md` — nuovo: disegno, come si è calcolata la stima e come ritararla, limiti.
+- `reports/roadmap.md` — voci di R2 aggiornate (budget sostituito dal salvavita).
+- `reports/stato_progetto.md` — voce R2; riserve della #435 portate al merge (regola 3).
+- `.claude/agents/memoria_revisore.md` — righe delle review #921–#927-R2.
+- `reports/ultimo_report.md`, `reports/handoff.md`, `reports/diff_sessione.md` — report di fine task.
