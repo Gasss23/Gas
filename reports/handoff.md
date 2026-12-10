@@ -1,14 +1,14 @@
 # HANDOFF — Dossier di fine sessione
 
-**Sessione:** 2026-12-06 — Notte: resoconto dopo l'arresto duro e messaggio del mattino che dice cosa è successo (sotto-chat di M1, parte 2). Ramo `claude/r7-r9-resoconto-arresto`, da main 078a32af.
+**Sessione:** 2026-12-06 / 2026-12-10 — Notte: resoconto dopo l'arresto duro e messaggio del mattino che dice cosa è successo (sotto-chat di M1, parte 2). Ramo `claude/r7-r9-resoconto-arresto`, partito da main 078a32af, con main unita fino a 7c5b2700 (#439).
 
 ---
 
 ## §0 DECISIONI UMANE RICHIESTE
 
-1. Merge della PR #444 (https://github.com/Gasss23/Gas/pull/444). Numero e URL presi dalla risposta JSON di `gh api -X POST repos/Gasss23/Gas/pulls` (GraphQL non disponibile in questa sessione). Il merge lo fa M1, secondo CLAUDE.md §10. `verifica-bot` è in `startup_failure` dal 4-12 (Actions policy da configurare, diagnosi di M1): la PR aspetta il bot.
-2. Cambio di un invariante di sicurezza: un riassunto filtrato della risposta del modello entra nel messaggio Telegram del mattino. Regole dell'operatore riferite da M1 il 6-12 (riassunto solo per compiti non contaminati, filtro deterministico, niente etichetta «non verificato»); scritte in docstring di `modules/notte/notte.py` e in `reports/setup_notte.md`. Se l'operatore vuole la regola anche in un'altra fonte (CLAUDE.md, file di decisioni), va aggiunta.
-3. Riserve BASSE di #923 (§7): accettarle per il merge o chiedere una fetta che le chiuda.
+1. Merge della PR #444 (https://github.com/Gasss23/Gas/pull/444). Numero e URL presi dalla risposta JSON di `gh api -X POST repos/Gasss23/Gas/pulls` (GraphQL non disponibile in questa sessione). Il merge lo fa M1, secondo CLAUDE.md §10 (con riserve decide l'operatore).
+2. Cambio di un invariante di sicurezza: un riassunto filtrato della risposta del modello entra nel messaggio Telegram del mattino. Regola scritta come «decisione dell'operatore, 2026-12-06» nella docstring di `modules/notte/notte.py` e in `reports/setup_notte.md` (dove l'ha voluta M1: V-7 della verifica esterna, chiusa).
+3. Riserve BASSE aperte (§7): accettarle per il merge o chiedere una fetta che le chiuda.
 
 Riserve della PR #436 (handoff sostituito da questo) riportate in `reports/stato_progetto.md` (regola 3 di `reports/lavoro_parallelo.md`).
 
@@ -18,6 +18,7 @@ Riserve della PR #436 (handoff sostituito da questo) riportate in `reports/stato
 
 - **Fetta 1 — Resoconto dopo l'arresto duro del giro di notte** (R7, V-3 bot #408): `FATTA` (commit `e017d2ea`, review #921-R7). Riserve #921 chiuse in `5743d5f5`.
 - **Fetta 2 — Messaggio del mattino che dice cosa è successo** (richiesta dell'operatore, priorità di M1): `FATTA` (commit `5743d5f5`, review #922-R7; filtro rinforzato in `1c41a5e8`, review #923-R7).
+- **Fetta 3 — Riserve della verifica esterna #444** (10-12): `FATTA`. V-1 (conflitti) chiusa coi merge di main c81f30f2 (`3063b7f4`, review #924-MERGE-R7), 94f01b80 (`6f1c5cf2`) e 7c5b2700 (`3605c3f1`, con la #439); V-3 (frasi sul denaro) e V-7 (fonte della regola) chiuse in `d1b162f8` (review #925-R7); MEDIA del #925 chiusa in `76c0cce4` dopo due giri bocciati (#926-R7, #927-R7) e il #928-R7 APPROVATO CON RISERVE.
 - **Voci R7 «lista dei lavori ricorrenti» e «tetti di tempo duri»**: `SALTATA — già su main` (#399, #402, #408, #427).
 - **Voci R9 piccole** (R-202-2, R-204-1, ramo d'eccezione di `rifletti`): `DEFERITA — priorità data da M1 al messaggio del mattino`.
 
@@ -26,21 +27,35 @@ Riserve della PR #436 (handoff sostituito da questo) riportate in `reports/stato
 ## §2 GIT DIFF --STAT (sessione)
 
 ```
- .claude/agents/memoria_revisore.md |  10 ++++++++
- modules/notte/notte.py             | 366 ++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++-------------------------
- reports/diff_sessione.md           |  18 ++++++++------
+ .claude/agents/memoria_revisore.md |  19 ++++++++++
+ modules/notte/notte.py             | 399 ++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++------------------
+ reports/bacheca.md                 |   2 +-
+ reports/diff_sessione.md           |  16 ++++-----
  reports/handoff.md                 |  n/d
- reports/setup_notte.md             |  20 +++++++++++++--
- reports/stato_progetto.md          |   4 +++
- reports/ultimo_report.md           |  33 ++++++++++++++-----------
- tests/test_unit_notte.py           | 486 +++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+ reports/roadmap.md                 |   2 +-
+ reports/setup_notte.md             |  24 +++++++++++--
+ reports/stato_progetto.md          |   6 ++--
+ reports/stato_storico.md           |   6 ++++
+ reports/ultimo_report.md           |  36 ++++++++++++-------
+ tests/test_unit_notte.py           | 542 +++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
 ```
 
-NB: regola «n/d» — il conteggio di `reports/handoff.md` non è misurabile mentre lo si scrive, quindi la sua riga dice `n/d` e la riga di totale è tolta. Gli altri conteggi vengono da `git -c core.quotePath=false diff --cached --stat=400 078a32affc40873eb200f7a02a9432fed2c6cd1d` coi report in stage.
+NB: regola «n/d» — il conteggio di `reports/handoff.md` non è misurabile mentre lo si scrive, quindi la sua riga dice `n/d` e la riga di totale è tolta. Gli altri conteggi vengono da `git -c core.quotePath=false diff --cached --stat=400 7c5b270090bafb307b1f85891a9dc59e45c84438` coi report in stage.
 
 ## §3 GIT LOG --ONELINE (sessione)
 
 ```
+3605c3f1 Merge di origin/main (7c5b2700, #439 riallineamento) nel ramo della #444: stato snello di main con la #444 in breve, riga lunga nello storico; note BASSE del bot sulla #439 sistemate (bacheca, intestazione della roadmap)
+76c0cce4 Notte: lista del denaro del riassunto allargata al dominio dell'operatore (R-925R7-1/2, R-926R7-1/2, R-927R7-1/2); review #926-R7 e #927-R7 BOCCIATO, #928-R7 APPROVATO CON RISERVE (solo BASSE)
+50556592 chore(revisore): memoria review #928 — APPROVATO CON RISERVE
+5224a91c chore(revisore): memoria review #927 — BOCCIATO
+e3c23d52 chore(revisore): memoria review #926 — BOCCIATO
+d1b162f8 Notte: V-3 e V-7 della verifica esterna #444 — frasi sul denaro tolte intere, regola del riassunto scritta con data e «decisione dell'operatore»; review #925-R7 APPROVATO CON RISERVE
+4f1b8e42 chore(revisore): memoria review #925 — APPROVATO CON RISERVE
+6f1c5cf2 Merge di origin/main (94f01b80, #443 CRM) nel ramo della #444: conflitti solo nei report e nella memoria del revisore (regola 3, entrambi i lati)
+e7b0c4a5 chore(revisore): memoria review #924 — APPROVATO CON RISERVE
+3063b7f4 Merge di origin/main (c81f30f2: #435 firma con #437, #438, #441) nel ramo della #444 (V-1 della verifica esterna #444); in più la V-3 della verifica esterna dichiarata in reports/setup_notte.md; review #924-MERGE-R7 APPROVATO CON RISERVE
+cbda7728 docs(fine-task): report di fine task della parte 2 (PR #444)
 1c41a5e8 Notte: filtro del riassunto rinforzato (NFKC, domini Unicode, @menzioni, /comandi, lettere non latine, segno […], ingresso limitato) e riserve #922 chiuse; review #923-R7 APPROVATO CON RISERVE (solo BASSE)
 6927440f chore(revisore): memoria review #923 — APPROVATO CON RISERVE
 5743d5f5 Notte: messaggio del mattino che dice cosa è successo (esito a parole, strumenti, consumo di Claude, riassunto filtrato solo per compiti puliti del forte) e riserve #921; review #922-R7 APPROVATO CON RISERVE
@@ -53,7 +68,7 @@ NB: il commit di fine-task che contiene questo file non compare in questo log, p
 
 ## §4 VERDETTO DEL REVISORE (per commit motore)
 
-Tre commit del motore, tre verdetti integrali, incollati come li ha restituiti il revisore. Una prima review #922 su una versione superata (con l'etichetta «non verificato») è stata interrotta da me prima del verdetto, perché M1 aveva cambiato la regola: nessun verdetto prodotto, nessuna riga in memoria.
+Commit del motore e merge con codice del motore: verdetti integrali, incollati come li ha restituiti il revisore (#921, #922, #923, #924-MERGE, #925, #926 e #927 bocciati, #928). Una prima review #922 su una versione superata (con l'etichetta «non verificato») è stata interrotta da me prima del verdetto, perché M1 aveva cambiato la regola: nessun verdetto prodotto, nessuna riga in memoria.
 
 ### Commit `e017d2ea` — review #921-R7
 
@@ -288,18 +303,380 @@ Il rischio è basso perché il testo arriva solo da Opus, in un turno che non ha
 - Riga contatore #923-R7 e 3 lezioni aggiunte a `/home/user/Gas/.claude/agents/memoria_revisore.md`.
 - Committata con `scripts/commit_memoria_revisore.sh` (commit 6927440f, solo quel file); il diff staged sotto review è rimasto intatto.
 
+### Commit `3063b7f4` (merge di main c81f30f2) — review #924-MERGE-R7
+
+## VERDETTO: APPROVATO CON RISERVE
+
+Review #924-MERGE-R7. Ho controllato il merge staged di origin/main c81f30f2 (#435 firma, che contiene #437, #438 e #441) nel ramo `claude/r7-r9-resoconto-arresto` (PR #444, HEAD cbda7728, base 078a32af). Rispetto a HEAD lo staged tocca 29 file (+2884/−206). L'hash ufficiale del diff staged (`bash scripts/hash_diff_staged.sh`), preso prima e dopo la mia riga di memoria, è `ee2a378b0614017f979145c34901bb3e665aebb66b94dc64cf12021b269d7041`.
+
+Letture obbligatorie fatte: CLAUDE.md (§1, 5, 8, 10), reports/stato_progetto.md letto a pezzi, memoria del revisore (lezioni sui merge: 2026-10-12, 2026-12-02, 2026-12-04).
+
+### Risoluzione del merge (confronto file per file sui tre lati)
+- Ognuno dei 26 file toccati solo da main è identico a MERGE_HEAD (gas.py, modules/gate/gate.py, tutto modules/sviluppo/, crm, bot.py e i test).
+- I file toccati solo dal ramo sono identici a HEAD: `modules/notte/notte.py` e `tests/test_unit_notte.py`. Fa eccezione `reports/setup_notte.md`, che ha in più la frase V-3 dichiarata.
+- `reports/handoff.md`, `reports/ultimo_report.md` e `reports/diff_sessione.md` sono identici a HEAD, come vuole la regola 3.
+- `.claude/agents/memoria_revisore.md` è l'unione esatta dei due lati. Ho confrontato le righe come multiinsiemi (base + ramo + main): nessuna riga in più, nessuna in meno, e ogni lato conserva il suo ordine.
+- `reports/stato_progetto.md` è uguale a main più le 2 righe del ramo. L'unica riga diversa dall'atteso è quella della fetta, aggiornata con la verifica esterna #444. Ho controllato via API il link al commento 7467008275: è sull'head cbda7728.
+- Nessun marcatore di conflitto, `git diff --check` pulito, nessun carattere invisibile (Cf/Cc) nelle righe aggiunte.
+
+### Elementi del diff esaminati
+- `modules/notte/notte.py:782` — `_consumo_forte` importa `_env_flag`, `_leggi_uso_claude_cli` e `_tetto_claude_cli_usd` da gas.py. Rischio: che main li abbia rinominati o ne abbia cambiato la firma. Main tocca gas.py solo in due punti: `gas.py:2530` (tre prefissi negati della cassetta) e `gas.py:7544` (il comando `firma-chiavi`). I tre nomi esistono invariati a `gas.py:931`, `gas.py:1445` e `gas.py:1475`. Sonda sull'albero unito con `GAS_CLAUDE_CLI=1`: `{'forte_usato': 0.0, 'forte_tetto': 4.6}`; senza il flag: `{}`. Esito: ok.
+- `modules/notte/notte.py:356` — `_compito_contaminato` usa il segno del kernel `gas.py:2546`, che legge `UNTRUSTED_INPUT_TOOLS` (`modules/gate/gate.py:108`). Rischio: che main abbia cambiato il taint o aggiunto strumenti che il segno non vede. Main non tocca né `modules/gate/gate.py:108` né il corpo di `gas.py:2546`, e non aggiunge strumenti al kernel. Sonda col segno vero di GasKernel: `read_file` dà True, `data_ora` dà False. Anche `tests/test_unit_notte.py:3415` usa il segno vero. Esito: ok.
+- `modules/gate/gate.py:570` (contesto, di main) — `_ombreggia_o_firma` mette al livello MAI `modules/sviluppo/` e i file di codice in radice con nome della libreria standard. Rischio: che i compiti di notte si vedano negare delle scritture. Notte non chiama `livello_scrittura`, il catalogo d'esempio non scrive file e la suite del gate passa (850). Esito: ok.
+- `modules/notte/notte.py:939` — notte importa da `modules.telegram.bot` `TELEGRAM_MAX_CHARS`, `invia_notifica`, `lunghezza_telegram` e `tronca_visibile`. Main cambia bot.py solo nella riga del merge a voce (`modules/telegram/bot.py:1120`). La catena bot → cassetta → firma → cryptography viene caricata solo quando serve: notte non dipende da cryptography. Esito: ok.
+- `reports/setup_notte.md:82` — la V-3 della verifica esterna #444 è dichiarata. L'ho provata con `filtra_riassunto`: «Il pagamento di Rossi non è arrivato. Tutto il resto è in ordine.» passa intera, senza «[…]». La frase dichiarata è vera e copre quello che il verificatore chiedeva. Esito: ok.
+
+### Test sull'albero unito (copia dell'indice, venv del scratchpad, cryptography 51.0.1 già presente)
+- tests/test_unit_notte.py, test_unit_gate.py, test_unit_sottofondo.py e test_unit_manutenzione.py: **1411 passed** (295 + 850 + 215 + 51). Notte 295, come alla #923; il gate ha i 2 test nuovi di main.
+- `python tests/test_unit_kernel.py`: **1225 PASS, 0 FAIL**. Main modifica T100 ma non aggiunge test, quindi il conteggio non cambia.
+- In più ho lanciato cassetta, esecutore e crm: 559 passed + 2 test che hanno bisogno di `git` (falliti nella copia senza .git, passati nel repo vero), cioè 561 in totale.
+
+### Riserve
+- **R-924MR7-1 BASSA — regola 3 incompleta.** È lo stesso schema di R-922MV-1 e delle lezioni del 2026-12-02 e del 2026-12-04. Il merge butta l'handoff di main (#435), ma in stato_progetto.md mancano:
+  - (a) La #435 risulta ancora aperta: è MERGIATA il 6-12 (c81f30f2, head b1d9e7cb), ma `reports/stato_progetto.md:39` dice ancora «ramo `claude/mani-voce-firma`».
+  - (b) Il verdetto finale del bot su b1d9e7cb (review 6213798255, APPROVATO CON RISERVE, neutral). La sua V-1 BASSA è vera: la regex a `modules/sviluppo/esiti.py:62` accetta qualunque parola di 4-40 caratteri dopo il numero. L'ho riprodotto sull'albero unito: «no 10 euro» dà ('NO', 10), «no 3 volte» dà ('NO', 3), «mergia 3 grazie» dà ('MERGIA', 3).
+  - (c) La verifica esterna #435 su cacec244 (commento 7466535404). Contiene una V-2 BASSA: `modules/__init__.py` è al livello 2 del cancello e la regola G4 non lo copre. Oggi sta solo nel §6 dell'handoff scartato.
+  - (d) La V-2 bassa del bot #435 su c2e0b592 («il test della chiave fuori portata non copre ogni strumento»), che nel §7 di main risulta «aperta».
+
+  Correzione: una riga «Verdetti finali sulla #435» nello stato, col commit di fine-task.
+- **R-924MR7-2 BASSA — report di sessione da rifare dopo il merge.** handoff, ultimo_report e diff_sessione sono ancora quelli di cbda7728. Dopo il commit la base della sessione diventa c81f30f2: rispetto a main restano 8 file, +1128/−1013. Da aggiornare: §2 (diff --stat sulla base nuova), §4 (con questo verdetto), §6 (CI del nuovo head) e §1 (il merge). È anche la correzione chiesta dalla V-1 della verifica esterna #444.
+- **COSMETICHE:**
+  - La modifica di `reports/setup_notte.md` finisce dentro il commit di merge invece di un commit a parte: va citata nel messaggio del commit.
+  - `reports/stato_progetto.md:429` (riga preesistente del ramo, non del merge) elenca ancora «bot #408 V-3 2° giro» come dichiarato in docstring, mentre la #444 lo chiude.
+
+### Cosa NON ho verificato
+- La correttezza del codice della #435 (firma, cassetta, esecutore, cancello G4). È già passato da revisore e verifiche (#911–#938-MV, cinque revisioni di sicurezza). Io ho verificato solo che i file siano identici a main e che i test passino sull'albero unito.
+- La CI del commit di merge: non è ancora pushato.
+- Il comportamento reale su Mac/VPS (Telegram, `claude -p`, chiave Ed25519): non riproducibile qui.
+- Le riserve del §7 di main le ho controllate per ID e per presenza nello stato, non rilette nel merito una per una. R-911MV-1/2, R-912MV-1 e R-920MV-2 risultano chiuse nell'handoff di main.
+
+### Memoria
+Ho scritto la riga `#924-MERGE-R7` in coda a `/home/user/Gas/.claude/agents/memoria_revisore.md`, senza lezioni nuove: è una recidiva di lezioni già in memoria. `bash scripts/commit_memoria_revisore.sh` è uscito con 0 ma non ha committato. Con il merge in corso `git commit -o` non è permesso: in gas_debug.log c'è il WARN «cannot do a partial commit during a merge». L'indice è intatto e l'hash staged resta `ee2a378b…`.
+
+La riga è solo nel working tree (stato `MM`). Se la metti in staging prima di `bash scripts/segna_review_ok.sh`, l'hash del diff cambia. Altrimenti committala dopo il merge.
+
+### Commit `d1b162f8` — review #925-R7
+
+## VERDETTO: APPROVATO CON RISERVE
+
+**Review #925-R7**: diff staged sul ramo `claude/r7-r9-resoconto-arresto` (PR #444), sopra 6f1c5cf2. 4 file, +44/−14, sha256 del diff ba08b2e7. L'indice è rimasto intatto dopo il commit della memoria (4f1b8e42).
+
+Letture obbligatorie fatte: CLAUDE.md §5/§7/§9, `reports/stato_progetto.md` (mirato) e la memoria del revisore (coda e lezioni su regex e filtri). Ho applicato le lezioni del 2026-12-06 sui filtri a stadi in OR.
+
+### Elementi del diff esaminati
+
+1. `modules/notte/notte.py:397`: `_RIASS_DENARO`, un'alternanza semplice di radici e simboli, senza distinzione tra maiuscole e minuscole.
+   - Rischi esaminati: lentezza patologica della regex (ReDoS) e confini di parola.
+   - Esito: **ok** sul piano tecnico. Il costo è lineare e `\b` non scatta dentro «Europa», «europeo», «script» né «impagabile».
+   - Esito: **riserva** sulla copertura (R-925R7-1).
+2. `modules/notte/notte.py:437`: la condizione ora è RICHIESTA o DENARO o lettere non latine.
+   - Rischi esaminati: regressioni o crash.
+   - Esito: **ok**. Il cambio può solo togliere frasi in più. Il try/except di `filtra_riassunto` resta intatto (§9) e «[…]» non si ripete due volte di fila.
+3. `modules/notte/notte.py:89`: la docstring dice «REGOLA DEL RIASSUNTO (decisione dell'operatore, 2026-12-06…)».
+   - Rischio esaminato: V-7, cioè la fonte della regola.
+   - Esito: **ok**, nel posto indicato da M1. Lo stesso vale per `reports/setup_notte.md:72`.
+4. `modules/notte/notte.py:96`: la docstring promette che si toglie «OGNI frase che parla di denaro».
+   - Rischio esaminato: una promessa falsa.
+   - Esito: **riserva** (R-925R7-1). La stessa frase assoluta sta in `reports/setup_notte.md:82`.
+5. `tests/test_unit_notte.py:3608`: il test ora vuole «[…] Tutto ok.».
+   - Esito: **ok**, coerente con la decisione.
+6. `tests/test_unit_notte.py:3666`: le 14 frasi parametrizzate.
+   - Rischio esaminato: test che non uccidono i mutanti.
+   - Esito: **riserva** (R-925R7-2).
+7. `reports/stato_progetto.md:11`: la riga «Verdetti finali sulla #435».
+   - Esito: **ok**, R-924MR7-1 chiusa. La #435 risulta MERGIATA anche nella riga della firma.
+8. Contesto: `gas.py:4519` (file non toccato dal diff). Un pin con lead inseriti dall'operatore (fidati) NON segna il compito come contaminato. Quindi un compito notturno non contaminato può vedere nomi e note dei lead, comprese cifre, e riassumerle.
+
+### Prove eseguite (sulla copia dell'indice)
+
+- `tests/test_unit_notte.py`: 309 passed.
+- `tests/test_unit_kernel.py`: 1225 PASS, 0 FAIL (il round-trip richiesto dalla §7).
+- Il controllo degli spazi (`--check`) è pulito. Nessuna riga di codice o test sopra i 100 caratteri.
+- Nessuno slicing della cronologia, nessuna simulazione di tool, nessun guardrail toccato.
+
+### Riserve
+
+**R-925R7-1 (MEDIA): la V-3 è chiusa solo per le parole in lista, non per «ogni frase sul denaro».**
+- Sonda `/tmp/claude-0/s/783638956785/scratchpad/sonda925.py`: passano INTERE, senza «[…]»:
+  - «Il denaro di Rossi non è arrivato.»: il nome stesso della categoria non è coperto.
+  - «Il deposito di Rossi non è arrivato.» e «Rossi ha depositato 500 sul broker.».
+  - «Il saldo di Rossi è negativo.».
+  - «dati bancari» e «coordinate bancarie»: `banc(?:a|he|ari[oa])\b` dimentica i plurali bancari e bancarie.
+  - bancomat, conto (da solo), debito, credito, importo, prezzo, costo, commissione, rebate, «performance fee», guadagno, perdita, investimento, stipendio, insoluto, sottopagato.
+  - USD e USDT, «gift card» e «credit card», i simboli ₹ ₽ ¢.
+  - «conto  corrente» con due spazi: la regex vuole uno spazio solo e gli spazi doppi si uniscono solo dopo il controllo.
+- Perché è MEDIA: nel dominio dell'operatore (broker, rebate, CPA, decisione 24 del CRM) «deposito» è la parola di denaro più probabile. Con il pin fidato (`gas.py:4519`) lo scenario della V-3 si riproduce cambiando una sola parola.
+- Correzione consigliata, economica:
+  - aggiungere le radici `denar`, `deposit`, `sald[oi]\b`, `bancar`, `bancomat`, `debit`, `credit`, `import[oi]\b`, `prezz`, `cost[oai]\b`, `commission`, `rebate`, `fee\b`, `usdt?\b`, `card\b`, `stipend`, `guadagn`, `investi`, `insolut`;
+  - scrivere `conto\s+corrente`;
+  - riconoscere i simboli di valuta con `unicodedata.category(c) == "Sc"` invece della classe fissa;
+  - riscrivere «OGNI frase» (`modules/notte/notte.py:96`, `reports/setup_notte.md:82`) come «ogni frase con una parola della lista», e dichiarare il resto tra i rischi residui.
+- Nello stato, «V-3 CHIUSA» va letto come «chiusa in parte» finché queste radici non ci sono.
+
+**R-925R7-2 (BASSA): i mutanti sopravvivono.**
+- Su 38 mutanti «senza <radice>» o «senza (?i)», 28 restano vivi (script `/tmp/claude-0/s/783638956785/scratchpad/mutanti925.py`).
+- È la recidiva della lezione #922/#923: in `tests/test_unit_notte.py:3660-3663` diversi casi hanno due parole-spia, quindi togliere una sola radice non fa fallire nessun test:
+  - «Soldi incassati» (sold + incass);
+  - «Il wallet crypto» (wallet + crypt);
+  - «Nessun bonifico» (anche `bonific` di `_RIASS_RICHIESTA`);
+  - «Il PayPal» (`pay` di RICHIESTA);
+  - «La banca ha confermato» (`conferm` di RICHIESTA).
+- Senza nessun caso: iban, dollar, btc, satispay, revolut, postepay, money, cash, prestit, rat[ae], addebit, accredit, fattur, prelev, versament, contant, portafogl.
+- Correzione: una frase per radice, con quella sola parola-spia.
+
+**COSMETICA**: `reports/setup_notte.md:73` supera i 100 caratteri.
+
+### Falsi positivi utili persi (accettabili per la scelta di M1, il «[…]» resta visibile)
+
+Vengono tolte frasi innocue come:
+- «Ho aggiornato la pagina…», «tre pagine»: è il caso più frequente, viene da `\bpag`. Volendo, si salvano con `pag(?!in[ae]\b)`.
+- «banca dati».
+- «open rate» (marketing, viene da `rat[ae]`).
+- «le carte del progetto», «carta d'identità».
+- «criptato», «portafoglio clienti», «ricaricato».
+- cognomi come Paganini o Pagani.
+
+Nessuno è pericoloso.
+
+### Rischi esplicitamente esclusi (non verificati)
+
+- **Messaggio vero su Telegram**: come il client mostra «[…]» e un riassunto pieno di omissioni non l'ho provato. Serve un bot e una chat veri, non riproducibili qui.
+- **Testi reali di Claude Opus**: le sonde sono frasi scritte da me. Non ho stimato quanto spesso un riassunto vero cada nei falsi positivi o negativi.
+- **Sosia latini e segni invisibili sulle parole di denaro** (es. «pɑgamento» con U+0251): non li ho ritestati, sono la riserva R-923R7-1 già aperta.
+- **Commento della verifica esterna #444**: non l'ho riletto su GitHub. Per V-3 e V-7 mi sono fidato del testo nello stato e del messaggio del chiamante.
+- **Handoff, ultimo_report e diff_sessione** (R-924MR7-2): non sono in questo diff, quindi restano da rifare a fine task.
+
+### Memoria
+
+- Riga contatore #925-R7 e una lezione nuova aggiunte in `/home/user/Gas/.claude/agents/memoria_revisore.md`.
+- La lezione: un filtro «per argomento» va sondato coi sinonimi del dominio dell'operatore e col nome stesso della categoria.
+- Memoria committata da sola con `scripts/commit_memoria_revisore.sh` (4f1b8e42). L'indice staged sotto review non è cambiato (4 file, +44/−14).
+
+### Delta poi committato in `76c0cce4` — review #926-R7 (primo giro, BOCCIATO)
+
+## VERDETTO: BOCCIATO
+
+Review #926-R7. Ramo `claude/r7-r9-resoconto-arresto`, PR #444. Ho revisionato il diff staged sopra d1b162f8: 4 file, +76/−24, sha256 del diff 58375cd1.
+
+Letture obbligatorie fatte: CLAUDE.md, cioè la sez. 5 (nessuno slicing della cronologia né output simulato nel diff) e le sez. 8-9; `reports/stato_progetto.md` (righe 1-30, con la riga della #444); la coda di `.claude/agents/memoria_revisore.md`, in particolare le lezioni #922, #923 e #925 sui filtri a stadi in OR e sui sinonimi del dominio.
+
+**Elementi del diff esaminati**
+
+1. `modules/notte/notte.py:400` — `_RIASS_DENARO` allargata: denar, deposit, sald[oi], bancar, bancomat, debit, credit, import[oi], prezz, cost[oai], commission, rebate, fee, usdt, card, stipend, guadagn, investi, insolut, sottopag, perdit, `conto\s+corrente`, `pag(?!in[ae]\b)`.
+   - Rischio esaminato: copertura delle parole elencate in R-925R7-1 e radici del vecchio elenco perse.
+   - Prova: tutte le radici vecchie sono ancora presenti oppure allargate, salvo `pag`, ristretta di proposito per «pagina/pagine».
+   - Prova: ho rifatto i mutanti «senza una radice» su tutte le 58 radici, più il mutante «senza Sc». Script in /tmp/claude-0/s/783638956785/scratchpad/r926/sonde/mut.py, eseguito sulla copia dell'indice: 0 vivi. La dichiarazione del chiamante è vera.
+   - Esito: **ok**.
+
+2. `modules/notte/notte.py:411` — `_parla_di_denaro`: la lista, oppure un carattere di categoria Unicode Sc.
+   - Rischio esaminato: un simbolo di valuta perso rispetto alla vecchia classe `[€$£¥₿]`.
+   - Prova: con unidata 15.1.0 tutti questi simboli sono Sc: € $ £ ¥ ₿ ₹ ₽ ¢ ¤. Il controllo è O(n) e non può sollevare eccezioni. È chiamato in OR alla riga `modules/notte/notte.py:454`, quindi può solo togliere frasi.
+   - Esito: **ok**.
+
+3. `modules/notte/notte.py:403` e `modules/notte/notte.py:388` — `versa` e `pay` tolti da `_RIASS_RICHIESTA`, dove erano prefissi nudi. Nella lista del denaro sono rientrati come `vers(?:a|are|ate|i)\b` e `pay\b` (riga `modules/notte/notte.py:404`).
+   - Rischio esaminato: è proprio il buco che mi hai chiesto di cercare.
+   - Prova: sonda a confronto HEAD d1b162f8 contro staged, script in /tmp/claude-0/s/783638956785/scratchpad/r926/sonde/sonda.py, risultati in head.txt e staged.txt nella stessa cartella. Queste frasi su HEAD erano tolte e ora passano intere:
+     - «Il cliente ha versato 500 sul broker.»
+     - «Rossi ha versato ieri.»
+     - «Rossi ha versato i fondi.»
+     - «I clienti versano ogni mese.»
+     - «Versalo oggi.»
+     - «Versagli la quota.»
+     - «The payment is late.»
+     - «Payment received from Rossi.»
+   - Passano anche:
+     - «Il payout di Rossi è arrivato.»
+     - Payoneer, Paysafecard
+     - «The payee is Rossi.»
+   - Restano tolte, come chiedevi:
+     - «Paga il bonifico domani.»
+     - «Versa i soldi sul broker.»
+     - «pay now.», «Pay now.»
+     - «Ricarica la carta.», «Ricaricalo oggi.»
+     - «Bonificagli la quota.», «Rossi ha bonificato.»
+   - `bonific` e `ricaric` erano già prefissi uguali nelle due liste, quindi nessuna perdita. Le perdite vengono solo da `versa` e `pay`.
+   - Esito: **blocco**, vedi R-926R7-1.
+
+4. `tests/test_unit_notte.py:3694` — l'assert `_RIASS_RICHIESTA.search(frase) is None` su ogni frase di `_FRASI_DENARO` (definita a `tests/test_unit_notte.py:3661`).
+   - Rischio esaminato: è l'assert che ha imposto lo spostamento.
+   - Prova: rende davvero lo stadio del denaro l'unico a prendere ogni frase, ed è giusto per i mutanti. Però nessun test fissa ciò che `_RIASS_RICHIESTA` copriva prima: «ha versato», «payment», «payout». Per questo la regressione resta verde: 360 passed.
+   - Esito: **riserva**, legata al blocco.
+
+5. `tests/test_unit_notte.py:3702` — falsi positivi esclusi: «pagina», «pagine», «Europa», «script».
+   - Prova: uccidono i mutanti «senza lookahead su pag» ed «eur prefisso».
+   - Esito: **ok**.
+
+6. Documentazione: `modules/notte/notte.py:96`, `reports/setup_notte.md:82` e `reports/setup_notte.md:85` ora dicono «una parola della lista o un simbolo di valuta» e dichiarano che «un sinonimo fuori lista passa».
+   - Prova: per la lista attuale la frase è vera.
+   - Però la riga della #444 in `reports/stato_progetto.md:9` presenta lo spostamento come una chiusura, mentre restringe la copertura.
+   - Esito: **riserva**, da correggere insieme al blocco.
+
+Test rieseguiti su una copia dell'indice staged: `tests/test_unit_notte.py` 360 passed; `tests/test_unit_kernel.py` 1225 PASS, 0 FAIL.
+
+**Motivi bloccanti**
+
+- **R-926R7-1 MEDIA, bloccante.** Il delta dichiara di chiudere R-925R7-1, ma lo spostamento indebolisce il filtro rispetto a HEAD.
+  - Il caso peggiore è il participio «ha versato»: è la forma più comune nel dominio dell'operatore («il cliente ha versato 500 sul broker») e oggi passa intera su Telegram.
+  - Passano anche «payment» e «payout», quest'ultima parola del mondo broker.
+  - La correzione è di una riga: nella lista del denaro tornare ai prefissi nudi `versa` e `pay`. Copre versato, versano, versalo, payment, payout, payee; i falsi positivi, «versatile» e «versante», c'erano già prima.
+  - In `_FRASI_DENARO` vanno aggiunte almeno «Rossi ha versato ieri.», «The payment is late.» e «Il payout di Rossi è arrivato.», così il mutante «`pay\b` al posto di `pay`» muore.
+
+**Riserve non bloccanti per il prossimo giro**
+
+- **R-926R7-2 BASSA.** «conto» da solo era citato in R-925R7-1: non è stato aggiunto, e il motivo (falsi positivi con «tenere conto», «rendersi conto», «per conto di») non è scritto da nessuna parte.
+  - Nel dominio passano ancora: fondi, saldato, cashback (quasi sinonimo di rebate), profitto, withdrawal, bank, USDC, fees, cards, spese, CHF, GBP, sterline, «paid», «costerà».
+  - La dichiarazione «un sinonimo fuori lista passa» li copre. Valuta almeno cashback, fondi, withdraw, profitt e usdc.
+- **COSMETICHE**
+  - `usd[t]?` equivale a `usdt?`.
+  - La riga `modules/notte/notte.py:109` è lunga 126 caratteri (la riga lunga della #923, spostata).
+  - Falsi positivi nuovi, accettabili perché lasciano il segno «[…]»: «debitamente», «investigato», «Costa», «depositato il file», «perdite di tempo».
+
+**Rischi esplicitamente esclusi**
+
+- Non ho provato l'invio vero su Telegram: richiede il bot e le chiavi, non disponibili in dev.
+- Non ho rifatto le sonde di prestazioni delle riserve #923 (R-923R7-4, tetto prima di NFKC): il delta aggiunge solo alternative letterali senza quantificatori annidati e un controllo O(n) carattere per carattere, quindi non crea nuovi rischi di regex quadratiche.
+- Non ho rifatto gli altri test (gate, sottofondo, manutenzione): il delta tocca solo `modules/notte/notte.py`, e `gas.py` non importa `modules.notte`.
+
+**Memoria**
+
+Riga contatore `#926-R7 — 2026-12-10 — BOCCIATO — …` più una lezione nuova («spostare una radice tra due regex va fatto a parità di copertura: un prefisso nudo che diventa forma chiusa perde participi e derivati»), aggiunte in coda a /home/user/Gas/.claude/agents/memoria_revisore.md. Committate con `scripts/commit_memoria_revisore.sh` (commit e3c23d52, solo quel file). L'indice staged sotto review è intatto: 4 file, +76/−24.
+
+### Delta poi committato in `76c0cce4` — review #927-R7 (secondo giro, BOCCIATO)
+
+## VERDETTO: BOCCIATO
+
+Review #927-R7: secondo giro del delta bocciato come #926-R7. Diff staged sul ramo claude/r7-r9-resoconto-arresto (PR #444), sopra d1b162f8 (HEAD e3c23d52 quando ho iniziato). 4 file, +81/−24, sha256 del diff `bb5432342e8f3448e2463577c7c88839f69f279d41b46d9c2048cb58a2a4a0c8`. L'hash è lo stesso prima e dopo il commit della memoria e l'albero di lavoro coincide con l'indice. Ho fatto le letture obbligatorie: CLAUDE.md (sez. 1, 5, 8, 9, 10), le righe di reports/stato_progetto.md sulla #444 e la coda di memoria_revisore.md (lezioni #925 e #926).
+
+### Elementi del diff esaminati
+
+- `modules/notte/notte.py:407`: `prelev` di HEAD è stato riscritto come `prelie?v`. Il rischio era che la nuova forma perdesse parole che HEAD toglieva. È successo, quindi è un **blocco**. La regex vuol dire «preli», poi «e» facoltativa, poi «v». Prende «prelievo» ma non più «prelevare», «prelevato», «preleva», «prelevamento». L'ho provato con `filtra_riassunto` vero, caricando le due versioni del modulo:
+  - HEAD: `Trovati 3 lead. […] Fine.`
+  - staged: `Trovati 3 lead. Rossi ha prelevato tutto dal broker. Fine.`
+  - Anche «Preleva tutto dal broker.» e «Il cliente ha prelevato ieri.» prima venivano tolte e ora passano.
+  - Il mutante «prelie?v → preliev» sopravvive: nessun test lo nota.
+- `modules/notte/notte.py:406`, `modules/notte/notte.py:407`, `modules/notte/notte.py:408`: `versa`, `pay` e `cash` tornano prefissi nudi. Rischio: la copertura si restringe di nuovo come nel #926. **Ok.** Ho confrontato HEAD e staged su 150 forme flesse: versato, versano, Versalo, Versagli, payment, payout, payee, Payoneer, Paysafecard e PayPal sono tolte; cashback, cashout e cashflow sono nuove. R-926R7-1 è chiusa per le forme che citava.
+- `modules/notte/notte.py:389`: `bonific`, `versa`, `ricaric` e `pay` sono tolti da `_RIASS_RICHIESTA`. Rischio: perdere copertura nell'unione dei due stadi. **Ok.** Tutti e quattro sono prefissi nudi in `_RIASS_DENARO`, ed entrambi gli stadi portano a TOLTO. Gli unici restringimenti dell'unione sono:
+  - prelev… (il blocco sopra);
+  - pagina/pagine, voluto (era un falso positivo accettato al #925, ora coperto da `tests/test_unit_notte.py:3704`).
+- `modules/notte/notte.py:402`: il motivo per cui «conto» da solo è escluso è scritto nel commento. **Ok.** «Ho tenuto conto di tutto.» e «Per conto di Rossi.» passano; «conto  corrente» con due spazi ora viene preso. R-926R7-2 è chiusa per fondi, withdraw, profitt, USDC e cashback.
+- `modules/notte/notte.py:414`: `_parla_di_denaro` usa la categoria Unicode Sc. Rischi: eccezioni e lentezza. **Ok.**
+  - `unicodedata.category` non solleva errori, e la chiamata sta dentro il try di `filtra_riassunto` a `modules/notte/notte.py:457`: un errore dà «», mai un crash.
+  - €, $, £, ¥ e ₿ non regrediscono; ₹, ₽, ¢, ＄, ₩, ₪, ₺ e ₫ sono nuovi.
+  - Tempi su testi avversi di 4000 caratteri: al massimo 0,13 s (ripetizioni di «a.», uguale a HEAD); «conto» seguito da molti spazi 0,024 s. Il tempo cresce in modo lineare.
+- `tests/test_unit_notte.py:3692`: una frase per radice, e il test controlla che solo lo stadio del denaro la prenda (applica la lezione #922/#923). **Ok** per i mutanti di rimozione. Li ho rifatti io: 59 radici e 69 frasi, nessun mutante «senza radice» sopravvive, e muore anche «senza Sc». Restano vivi tre mutanti di forma:
+  - «prelie?v → preliev» (il blocco);
+  - «pag(?!in[ae]\b) → pag(?:amento)», perché nessuna frase contiene «pagato», che `_RIASS_RICHIESTA` non prende;
+  - «bancar → bancari\b».
+- `reports/setup_notte.md:85` e `modules/notte/notte.py:108` dichiarano «Un sinonimo fuori lista passa». **Riserva**: lo stesso testo (`modules/notte/notte.py:108`) dice che la lista copre «il dominio dell'operatore, broker e CRM», e «prelevato» dal broker è proprio di quel dominio.
+
+### Finding
+
+- **R-927R7-1, MEDIA, bloccante** (stessa classe di R-926R7-1: riscrivere una radice restringe la copertura rispetto a HEAD): `modules/notte/notte.py:407`.
+  - Correzione: `prel(?:i?e)v`, che prende sia «prelev» sia «preliev».
+  - Aggiungere a `_FRASI_DENARO` la frase «Rossi ha prelevato ieri.»: così il mutante muore.
+  - Ricontrollare la riga di `reports/stato_progetto.md:9`, che oggi dice «R-926R7-1 chiusa».
+  - Il resto del delta è a posto: dopo la correzione mi aspetto un'approvazione.
+- **R-927R7-2, BASSA**: alcune forme di radici già in lista passano. Non è una regressione: passano anche a HEAD.
+  - paid, fees, cards, profit/profits, bank/banks/banking, saldato/saldare, versiamo/verserà/verserò.
+  - Sono plurali, coniugazioni o traduzioni inglesi di radici presenti, non «sinonimi fuori lista».
+  - Ipotesi di correzione: `fees?\b`, `cards?\b`, `profit`, `paid\b`, `bank`, `sald(?:[oi]\b|at|ar)`. Manca una frase di test con «pagato» e una con «bancario».
+- **COSMETICHE**:
+  - `tests/test_unit_notte.py:3684` (101 caratteri) e `tests/test_unit_notte.py:3686` (102 caratteri) smentiscono «nessuna riga aggiunta oltre i 100 caratteri».
+  - `modules/notte/notte.py:638` è di 100 caratteri (101 byte), quindi non è lunga.
+
+### Controlli fatti
+
+- Test: tests/test_unit_notte.py 368 passed; tests/test_unit_kernel.py 1225 PASS 0 FAIL. Li ho lanciati sull'albero di lavoro, che coincide con l'indice.
+- Wall of Shame: nessuno slicing della cronologia (il `[:RIASSUNTO_INGRESSO_MAX]` è su testo ed era già presente), nessuna simulazione di output dei tool. Non tocca provider, il tetto delle 10 iterazioni o `_get_window`.
+
+### Rischio escluso
+
+Non ho verificato come Telegram mostra il messaggio filtrato, perché in questo ambiente non c'è il bot vero. Restano aperte anche R-923R7-1/4 (sosia latini, NFKC prima del tetto): non sono toccate da questo delta e non le ho risondate. Non ho cercato sinonimi del denaro oltre le circa 150 forme della sonda: la lista resta un limite dichiarato.
+
+### Memoria
+
+Ho aggiunto la riga `#927-R7 — 2026-12-10 — BOCCIATO — …` e una lezione: la regola del #926 vale anche per una radice riscritta sul posto, e il confronto HEAD/staged va fatto su tutte le radici cambiate già al primo giro (al #926 avevo mancato `prelie?v`). Committata con `scripts/commit_memoria_revisore.sh` (5224a91c, solo quel file); l'indice staged è intatto, con lo stesso hash.
+
+File utili:
+- /home/user/Gas/modules/notte/notte.py
+- /home/user/Gas/tests/test_unit_notte.py
+- /home/user/Gas/.claude/agents/memoria_revisore.md
+- /tmp/claude-0/s/783638956785/scratchpad/r927/sonda.py (confronto HEAD/staged)
+- /tmp/claude-0/s/783638956785/scratchpad/r927/mutanti.py (mutanti)
+- /tmp/claude-0/s/783638956785/scratchpad/r927/reg.py (riproduzione del blocco)
+
+### Commit `76c0cce4` — review #928-R7 (terzo giro, verdetto valido)
+
+## VERDETTO: APPROVATO CON RISERVE
+
+Review #928-R7, terzo giro del delta su R-925R7-1/2. Ramo `claude/r7-r9-resoconto-arresto`, PR #444. Diff staged sopra d1b162f8 (HEAD 5224a91c): 4 file, +87/−24, sha256 del diff 335963d3. Il diff è ancora lo stesso anche dopo il commit della mia memoria.
+
+Letture obbligatorie fatte: CLAUDE.md (sez. 1, 4, 5, 8, 9, 10), reports/stato_progetto.md (righe 1-14) e la coda di .claude/agents/memoria_revisore.md (lezioni #925-#927, in particolare «confronto HEAD/staged su TUTTE le radici cambiate»).
+
+**Elementi del diff esaminati**
+
+- `modules/notte/notte.py:407` — `prelev` di HEAD diventa `prel(?:i?e)v`. Rischio: un altro restringimento come al #927. Sonda con il vero `filtra_riassunto`: «Rossi ha prelevato tutto dal broker.», «prelevare», «preleva», «prelevamento» e «prelievo» vengono tutte tolte. I due mutanti di forma («prelev» e «preliev») sono uccisi. **ok, R-927R7-1 chiusa.**
+- `modules/notte/notte.py:404` — `_RIASS_DENARO` con 63 alternative. Rischio: una perdita di copertura rispetto a HEAD (lezione #926/#927). Sonda HEAD contro staged su due copie separate (git archive e checkout-index), con il vero `filtra_riassunto`: 24970 frasi (65 radici × 70 suffissi × minuscolo/Maiuscolo/MAIUSCOLO, a inizio frase e dopo «Rossi», più simboli e marchi). HEAD toglie 11310 frasi, lo staged 18646. L'unico restringimento è «pagina/pagine» (12 frasi), voluto e già accettato al #925. bonific, versa, ricaric e pay sono passati da `_RIASS_RICHIESTA` alla lista del denaro come prefissi nudi, a parità di copertura. Le due regex hanno un solo punto d'uso: `modules/notte/notte.py:457`. **ok.**
+- `modules/notte/notte.py:414` — `_parla_di_denaro`: lista oppure carattere di categoria Unicode Sc. Rischio: perdere i simboli che HEAD prendeva (€ $ £ ¥ ₿), un'eccezione, tempi più lunghi. €, $, £, ¥, ₿, ₹, ₽, ¢ e ＄ vengono tolti. Il mutante «senza Sc» è ucciso da «Rossi ha 30 € sul broker.». Viene chiamata dentro il try di `filtra_riassunto` (`modules/notte/notte.py:457`), quindi non può far crashare il giro. Tempi nel caso peggiore uguali a HEAD (0,04 s; «㏂»×4000 ≈ 2,1 s, che è la R-923R7-4 già aperta). **ok.**
+- `tests/test_unit_notte.py:3702` — ogni frase di `_FRASI_DENARO` deve essere presa solo dallo stadio del denaro (niente parole-spia, solo lettere latine), come chiede la lezione #922. Rifatti in modo indipendente i 63 mutanti «senza radice»: tutti uccisi. **ok.**
+- `tests/test_unit_notte.py:3690` — c'è la frase «Rossi ha prelevato ieri.». Ci sono anche le frasi chieste in R-927R7-2: pagato, bancario, paid, fees, cards, profit, bank, saldato, Verserò, Versiamo. Ho verificato che vengono tolte anche le forme vicine: profits, banks, saldare, verserà. **ok, R-927R7-2 chiusa.** Nessuna riga aggiunta supera 100 caratteri, quindi le cosmetiche #927 sono chiuse.
+- `modules/notte/notte.py:410` — `investi` e `cost[oai]\b`; `modules/notte/notte.py:409` — `sald(?:[oi]\b|at|ar)`. Rischio: forme flesse di parole della lista che passano intere. **riserva R-928R7-1.**
+- `reports/stato_progetto.md:9` — l'affermazione «nessun mutante vivo, né di rimozione né di forma». **riserva R-928R7-2.**
+- `reports/setup_notte.md:85` — «Un sinonimo fuori lista passa.» È corretta, ma non copre le forme flesse di parole della lista (vedi R-928R7-1). **ok, con riserva collegata.**
+
+Test, sulla copia dell'indice con il venv dello scratchpad: tests/test_unit_notte.py 379 passed; tests/test_unit_kernel.py 1225 PASS, 0 FAIL (round-trip agentico). Nessun antipattern del Wall of Shame: niente slicing della history, niente output di tool simulato, nessun guardrail toccato.
+
+**Riserve**
+
+- **R-928R7-1 BASSA** — Forme flesse di radici della lista passano intere. Prova con il vero `filtra_riassunto`:
+  - «Rossi investe nel broker.», «Rossi investo.», «The investment is new.»: `investi` vuole la «i». Allo stesso tempo prende «Ho investigato i log.». Proposta: `invest(?!ig)`.
+  - «Il servizio è costato molto.», «costerà», «The cost is high.»: `cost[oai]\b` è una forma chiusa.
+  - «Rossi salda domani.», «salderà».
+  - «Rossi versò ieri.».
+
+  Non sono regressioni: passavano anche a HEAD. Però `reports/setup_notte.md` elenca «saldo, prezzo…» e dichiara solo che passa un sinonimo fuori lista, non una forma flessa di una parola che è in lista. È la stessa classe di R-927R7-2.
+- **R-928R7-2 BASSA** — `reports/stato_progetto.md:9` dice «nessun mutante vivo, né di rimozione né di forma». Vale per i 63 mutanti di rimozione e per le forme scelte dal chiamante, non in generale. Ho generato i mutanti in automatico (chiusura con \b di ogni prefisso, tolta un'opzione da ogni [..] e (?:..), s?/i?/[ct]? fissati): 81 mutanti, 23 vivi.
+  - Circa 14 sono restringimenti veri: `bank\b` (banks e banking, chiesti in R-927R7-2), `rebate\b` (rebates, parola del dominio), sald senza «ar» (saldare, chiesto in R-927R7-2), sald senza «i» (saldi), `cost[oi]` (perde costa), `cost[oa]` (perde costi), `banca\b` (banche), `mutuo\b` (mutui), `rata\b` (rate), `importo\b` (importi), `soldi\b` (soldo), `bitcoin\b`, `wallet\b`, `money\b`.
+  - Gli altri sono equivalenti nei fatti: `versiamo\b`, `conto\s+corrente\b`, `satispay\b`/`revolut\b`/`postepay\b`/`bancomat\b`, `euro?\b`.
+  - Correzione: aggiungere le frasi (banks, rebates, saldare, saldi, costa, costi, banche, mutui, rate, importi) oppure riscrivere la frase dello stato limitandola a ciò che è stato provato.
+
+**Cosmetiche**
+
+- Nuovi falsi positivi, dalla parte sicura (diventano «[…]»): «Ho investigato i log.», «La perdita di dati è chiusa.», saldatura, costa (la riva), fondi (verbo fondere).
+- «pagò» viene tolta ma nessun test la prova.
+- Docstring di `modules/notte/notte.py:98`: va a capo dopo «niente» con una riga corta.
+
+**Rischio escluso**
+
+- Non ho verificato come Telegram mostra il messaggio del mattino, né un invio reale: non si riproduce in sviluppo senza bot e token.
+- Il corpus di 24970 frasi viene da radici e suffissi generati, non da un dizionario completo. Quindi i sinonimi fuori lista (CPA, margine, balance, invoice: passano, ed è dichiarato) non li ho sondati in modo sistematico.
+- Non ho rifatto il controllo sulla CI del nuovo head: il commit non esiste ancora.
+
+**Memoria**
+
+Riga contatore #928-R7 e una lezione aggiunte in /home/user/Gas/.claude/agents/memoria_revisore.md, committate con `scripts/commit_memoria_revisore.sh` (commit 50556592). L'indice del diff sotto review non è stato toccato: sha256 ancora 335963d3.
+
+Sonde riproducibili in /tmp/claude-0/s/783638956785/scratchpad/r928/probe/ (run.py per HEAD contro staged, mut.py per i mutanti, forme.py per le forme flesse, tempi.py per i tempi).
+
+### Merge `6f1c5cf2` (main 94f01b80) e `3605c3f1` (main 7c5b2700, #439)
+
+Solo `reports/` e `.claude/agents/memoria_revisore.md` (fuori dal perimetro): nessuna review richiesta, conflitti risolti con la regola 3.
+
+
 ## §5 DELTA TEST DEL MOTORE
 
-- `tests/test_unit_notte.py`: 248 passed su main 078a32af → 295 passed su `1c41a5e8` (+47: round-trip agentico col kernel vero per l'arresto e per il messaggio, ordine dell'arresto, flusso vero del riepilogo, 9 testi malevoli, 16 casi stadio per stadio del filtro, consumo del forte, contaminazione fail-closed).
+- `tests/test_unit_notte.py`: 248 passed su main 078a32af → 295 passed su `1c41a5e8` → 379 passed su `76c0cce4` (+84: frasi sul denaro, una per radice, e falsi positivi esclusi) (+47: round-trip agentico col kernel vero per l'arresto e per il messaggio, ordine dell'arresto, flusso vero del riepilogo, 9 testi malevoli, 16 casi stadio per stadio del filtro, consumo del forte, contaminazione fail-closed).
 - `tests/test_unit_kernel.py`: `=== RIEPILOGO: 1225 PASS, 0 FAIL ===` (invariato; `gas.py` non toccato).
 - `tests/test_unit_gate.py`, `tests/test_unit_manutenzione.py`, `tests/test_unit_sottofondo.py`: 1098 passed.
 - Ambiente: venv Python 3.13 in questo container (la CI usa 3.11). Nessun FAIL fuori scope.
 
 ## §6 STATO CI
 
-Run del ramo alla scrittura (`gh api repos/Gasss23/Gas/actions/runs?branch=claude/r7-r9-resoconto-arresto`; `gh run list` usa GraphQL, non disponibile qui):
+Run del ramo alla scrittura (`gh api …/actions/runs?branch=claude/r7-r9-resoconto-arresto`):
 
 ```
+47716044970	verifica-bot	completed/success	cbda7728
+47716042886	CI	completed/success	cbda7728
 47714390452	verifica-bot	completed/success	5743d5f5
 47714384793	verifica-bot	completed/skipped	5743d5f5
 47714380679	CI	completed/failure	5743d5f5
@@ -307,11 +684,9 @@ Run del ramo alla scrittura (`gh api repos/Gasss23/Gas/actions/runs?branch=claud
 ```
 
 Mappatura commit → run:
-- `931a2d6c`, `11700b38`, `6927440f` (memoria del revisore): nessuna run su questi SHA (pushati insieme ad altri commit).
-- `e017d2ea`: CI 47711616584 `failure`, solo per `handoff-check` (l'handoff era ancora quello della PR #436, sostituito da questo fine-task); `unit-suite` non riportato qui in dettaglio.
-- `5743d5f5`: CI 47714380679 `failure` — `unit-suite` **success**, `handoff-check` failure per lo stesso motivo; `verifica-bot` 47714390452 **success** (il bot è tornato a partire) e 47714384793 `skipped`.
-- `1c41a5e8`: nessuna run su questo SHA (pushato insieme al commit di fine-task).
-- commit di fine-task (questo file): run non ancora disponibile alla scrittura dell'handoff.
+- `cbda7728` (fine-task del 6-12): run elencate qui sopra (`handoff-check` success, `unit-suite` e bot come da elenco).
+- Tutti i commit dopo `cbda7728` (merge di main, `d1b162f8`, `76c0cce4`, memoria del revisore, commit di fine-task): run non ancora disponibile alla scrittura dell'handoff; vengono pushati insieme e la CI testerà solo la testa.
+- `e017d2ea`, `5743d5f5`: CI con `handoff-check` failure (handoff della #436, prima del fine-task), `unit-suite` success su `5743d5f5`; `verifica-bot` success su `5743d5f5`.
 
 ## §7 RISERVE APERTE
 
@@ -321,4 +696,7 @@ Mappatura commit → run:
 - **R-923R7-4 BASSA**: tetto dei 4000 caratteri prima di NFKC (circa 2 s a compito nel caso peggiore).
 - Cosmetiche #923 (radici e controlli senza test, riga 103 di 126 caratteri, NFKC cambia «…» in «...», «Sig.ra» tolto come dominio) e cosmetiche 3 e 5 di #921.
 - Rischi residui dichiarati in docstring e `reports/setup_notte.md`: frasi in forme non coperte, numeri e indirizzi in lettere, nomi anche dei lead nel riassunto, segno del cancello meno severo di `_TOOL_OUTPUT_FIDATO`.
+- **R-928R7-1 BASSA**: forme flesse di parole in lista passano («investe», «costato», «salda», «versò»).
+- **R-928R7-2 BASSA**: mutanti di forma vivi (banks, rebates, saldare, saldi, costa, costi, banche, mutui, rate, importi…); la frase «nessun mutante vivo» vale solo per le 63 radici tolte una alla volta.
+- Verifica esterna #444 V-2: CI sull'head da rivedere dopo questo push. Cosmetiche #928 (falsi positivi dalla parte sicura: «investigato», «perdita di dati»; «pagò» senza test; a capo nella docstring).
 - Tutte tracciate in `reports/stato_progetto.md`.

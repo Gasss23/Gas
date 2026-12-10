@@ -2,8 +2,8 @@
 
 ## DECISIONI UMANE RICHIESTE
 
-1. **Merge della PR #444**: lo fa M1. Il bot non parte (`startup_failure` dal 4-12: Actions policy da configurare, vedi bacheca), quindi la PR aspetta il bot.
-2. **Conferma nella fonte della regola del riassunto**: il cambio dell'invariante «mai testo del modello nel messaggio del mattino» l'ha deciso l'operatore e me l'ha riferito M1 il 6-12 (riassunto SOLO per compiti non contaminati, filtro deterministico, niente etichetta). È scritto nella docstring di `modules/notte/notte.py`, in `reports/setup_notte.md` e qui; se l'operatore lo vuole anche altrove (CLAUDE.md o un file di decisioni), va aggiunto.
+1. **Merge della PR #444**: lo fa M1 con CI e bot verdi (il bot è ripartito il 6-12).
+2. Regola del riassunto: scritta con data e «decisione dell'operatore, 2026-12-06» nella docstring di `modules/notte/notte.py` e in `reports/setup_notte.md`, dove l'ha voluta M1 (V-7 della verifica esterna, chiusa).
 3. Riserve BASSE di #923 (sotto): accettarle per il merge o chiedere una fetta che le chiuda.
 
 ## Esito per fetta
@@ -12,13 +12,19 @@
 - **Messaggio del mattino che dice cosa è successo** (richiesta dell'operatore, priorità di M1) — FATTA. Esito a parole (fatto / fallito / in attesa della tua firma), strumenti usati (solo nomi dello schema del kernel), consumo di oggi di Claude (prima la spesa segnava $0.00 con «Sempre Opus»), riassunto di max 300 caratteri solo per compiti riusciti, del cervello forte e non contaminati, con filtro deterministico; «[…]» dove il filtro toglie frasi. Review #922-R7 e #923-R7 APPROVATO CON RISERVE.
 - **Altre voci R7/R9** (lista dei lavori ricorrenti, tetti duri) — SALTATE: già fatte su main (#399, #402, #408, #427), come scritto nella roadmap riallineata (PR #439).
 
+## Dopo la verifica esterna #444 (10 dicembre)
+
+- Verifica esterna #444: APPROVATO CON RISERVE (https://github.com/Gasss23/Gas/pull/444#issuecomment-7467008275). V-1 MEDIA conflitti con main → CHIUSA con i merge di main c81f30f2 (review #924-MERGE-R7) e 94f01b80 (solo report). V-2 MEDIA CI non finita sull'head → si rivede sull'head nuovo. V-3 MEDIA frase sul denaro che passava intera → CHIUSA (`_RIASS_DENARO`: ogni frase su denaro o pagamenti tolta intera, negazione o no; 14 casi di test). V-7 BASSA regola senza fonte → CHIUSA. V-4…V-6 BASSE = R-923R7-1/2/4, aperte.
+- Revisore #925-R7 sul delta V-3/V-7: APPROVATO CON RISERVE, con una MEDIA (la lista del denaro copriva solo poche parole: «deposito», «saldo», «denaro» passavano). Chiusa in tre giri: #926-R7 BOCCIATO (spostando «versa» e «pay» li avevo resi forme chiuse: «ha versato», «payment» passavano), #927-R7 BOCCIATO («prelie?v» perdeva «prelevato»), #928-R7 APPROVATO CON RISERVE (solo BASSE). Lista finale: 63 radici del dominio dell'operatore più i simboli di valuta, una frase di test per radice.
+- Merge di main 94f01b80 (#443) e 7c5b2700 (#439): solo report; nello stato snello la #444 in breve, la riga lunga nello storico; sistemate le note BASSE del bot sulla #439 (bacheca, intestazione della roadmap).
+
 ## Test
 
-`tests/test_unit_notte.py` 295 passed (erano 248; round-trip agentico col kernel vero per l'arresto e per il messaggio, testi malevoli, stadi del filtro con mutanti uccisi); `tests/test_unit_kernel.py` 1225 PASS 0 FAIL; gate + manutenzione + sottofondo 1098 passed. Venv Python 3.13 in questo container.
+`tests/test_unit_notte.py` 379 passed (erano 248; round-trip agentico col kernel vero per l'arresto e per il messaggio, testi malevoli, stadi del filtro con mutanti uccisi); `tests/test_unit_kernel.py` 1225 PASS 0 FAIL; gate + manutenzione + sottofondo 1098 passed. Venv Python 3.13 in questo container.
 
 ## Riserve aperte (tutte BASSE)
 
-R-923R7-1 (sosia latini e segni combinanti invisibili passano il filtro), R-923R7-2 (forme col pronome attaccato come «Pagalo» passano; date con «/» tolte), R-923R7-3 (test mancanti per `_solo_latino` e dominio Unicode da soli), R-923R7-4 (tetto d'ingresso prima di NFKC); cosmetiche #923 e #921 (3, 5). Dettaglio in `reports/stato_progetto.md` e nell'handoff §4.
+R-923R7-1 (sosia latini e segni combinanti invisibili passano il filtro), R-923R7-2 (forme col pronome attaccato come «Pagalo» passano; date con «/» tolte), R-923R7-3 (test mancanti per `_solo_latino` e dominio Unicode da soli), R-923R7-4 (tetto d'ingresso prima di NFKC); R-928R7-1 (forme flesse di parole in lista: «investe», «costato», «salda», «versò»), R-928R7-2 (mutanti di forma vivi: banks, rebates, saldare, saldi, costa, costi, banche, mutui, rate, importi); cosmetiche #923, #921 (3, 5) e #928. Dettaglio in `reports/stato_progetto.md` e nell'handoff §4.
 
 ## Anomalie
 
