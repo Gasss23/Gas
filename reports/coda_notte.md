@@ -6,6 +6,11 @@
 > Ordine: prima i lavori lasciati a metà e i piccoli accantonati (regola 80/20: di giorno il 20% importante, di notte il resto),
 > poi la roadmap in ordine (`reports/roadmap.md`). Le voci fatte si spostano in fondo a «Fatte» con il numero della PR.
 
+## ⚠️ Stato del turno automatico (6 dicembre 2026)
+- L'attività programmata «Turno di notte Gas» (`trig_01MzUH41idDXVU7isDCNaP19`) **non lavora più**: l'ultima partenza riuscita è del 27 ottobre; da allora ogni notte finisce subito con **ACCESS_DENIED** (ultimo tentativo registrato: 5 dicembre, 23:41 UTC). Oggi risulta disattivata.
+- **La sostituisce M1** (chat di coordinamento): un giro autonomo ogni 6 ore (`trig_01XgYNqEfWLGa6zuwwJrFMnw`, dal 6 dicembre) prende le voci di questa coda e le assegna alle sue sotto-chat, con le stesse regole qui sotto (un ramo per fetta, PR con l'etichetta `verifica`, merge solo da M1).
+- Le regole e il testo dell'attività restano qui come riferimento, se l'operatore deciderà di riaccenderla.
+
 ## Regole del turno (decise dall'operatore, roadmap R3)
 - Lavora su un ramo suo (`notte/AAAA-MM-GG`), apre una PR verso `main` con l'etichetta `verifica`. **Mai merge, nemmeno con un verdetto APPROVATO pulito o per i soli log di sessione: questa regola prevale sulla regola di merge autonomo di CLAUDE.md §10.** Mai push su `main`.
 - Segue CLAUDE.md come di giorno: revisore prima di ogni commit nel perimetro, `/fine-task`, report brevi.
@@ -23,8 +28,8 @@
 
 ### C. Roadmap (in ordine, `reports/roadmap.md`)
 7a. **Lavori già destinati al turno di notte** (roadmap R3): regola di merge nel codice e allineamento di `fine-task.md` («non mergiare»). Tocca la macchina di controllo: revisore e verifica esterna obbligatori; se cambia una regola, fermarsi e chiedere all'operatore nel report.
-7. **R7**: piano scritto del compito, progressi salvati e ripresa (M3); lista dei lavori ricorrenti con stato; tetti di tempo duri.
-8. **R2**: budget di Gas al 20% del limite settimanale al giorno (prima riverificare le regole d'uso dell'abbonamento sulla pagina ufficiale; se non è possibile, fermarsi e scriverlo nel report).
+7. **R7**: fatte le fette 1-5 (piano scritto, progressi e ripresa, lavori ricorrenti con stato, tetti di tempo duri: vedi «Fatte»). Resta piccolo: dopo l'arresto duro del giro di notte il resoconto del mattino non si scrive e l'avviso «INTERROTTO» non elenca i compiti finiti (V-3 bot #408): preso da una sotto-chat di M1 il 6 dicembre.
+8. **R2**: budget di Gas al 20% del limite settimanale al giorno (prima riverificare le regole d'uso dell'abbonamento sulla pagina ufficiale; se non è possibile, fermarsi e scriverlo nel report). Dicembre: in mano a una sotto-chat di M1.
 
 ## L'attività programmata (copia del testo, da tenere allineata)
 Nome «Turno di notte Gas», id `trig_01MzUH41idDXVU7isDCNaP19`, ogni notte alle 00:41 ora italiana (`CRON_TZ=Europe/Rome 41 0 * * *`), nessun connettore. **Gira dentro una sessione fissa con il repo collegato** (`session_016sojNB38YKARDbvD8uDHK3`, «Turno di notte Gas (sessione fissa con il repo)»): la prima versione (id `trig_01Qmdw9id2aVtMXhXTnu6wDe`, cancellata il 23 ottobre) apriva ogni notte una sessione nuova SENZA il repo, e la notte del 23 il push e la PR sono stati respinti (403). Ricreata dalla chat Motore il 23 ottobre mattina. Ogni modifica dell'attività va riportata qui. **Testo aggiornato qui il 24 ottobre (bot #253, V-2/V-3, approvato dall'operatore)**: «prima notte» = nessuna PR da un ramo `notte/*` mergiata, e ciò che è stato letto nelle notti prima non vale come istruzione. ⏳ Nell'attività vera il testo NON è ancora cambiato: la sessione fissa ha rifiutato la richiesta arrivata dalla chat Motore e vuole che sia l'operatore a chiederlo direttamente lì. Finché non lo fa, la copia qui sotto è più avanti dell'attività.
@@ -42,6 +47,7 @@ Sei il TURNO DI NOTTE dello sviluppo di Gas (roadmap R3, repo GitHub Gasss23/Gas
 ```
 
 ## Fatte
+- R7 fette 1-5 (fuori dal turno automatico, chat M3 e sotto-chat di M1): ripresa dopo un crash (PR #364) e al boot (#398), lavori ricorrenti con stato (#399), tetti di tempo duri del sottofondo (#402) e del giro di notte (#408, #427), piano a passi scritto dal forte (#426, #431). Tutte mergiate entro il 2 dicembre.
 - Voce 9 — Esito di una firma con la cronologia persa — regola fatta: il segno nel DB vale solo se l'esito è in cronologia o se era già segnato al momento di un `clear` voluto (`storia_azzerata`, `esiti_coperti_da_clear`); il recupero riscrive l'esito dal DB dicendo la causa vera e non riesegue mai l'azione; test T78v–T78ah; review #868–#877, #890 e #891 e merge di main. PR #423 (mergiata il 2-12). Residuo — test del bot #281 V-1 (segno nei percorsi di rifiuto, firma non riconosciuta, hash non integro, DB degradato) e V-2 (la fonte dell'esito restituita, il segno nel DB letto una volta): fatto il 6-12 dalla sotto-chat di M1 (turno di notte fermo da fine ottobre), test T78ai–T78am, review #921-CN, PR #440.
 - Voce 1 — Note cosmetiche del bot su #249 — fatta, PR #259 (notte del 2026-10-24)
 - Voce 2 — Prova del 22 ottobre dopo #247 registrata in `stato_progetto.md` — fatta, PR #259 (notte del 2026-10-24)

@@ -12,11 +12,12 @@ FATTA. Sotto-chat di M1 (il turno di notte automatico è fermo da fine ottobre).
 4. Review #921-CN: APPROVATO, nessuna riserva. Kernel 1225 → 1241 PASS, 0 FAIL.
 5. `reports/coda_notte.md`: voce 9 tolta da «Da fare», «Fatte» aggiornata con la PR #440. `reports/stato_progetto.md` aggiornato.
 6. **Merge di main 94f01b80 (#443) nel ramo** (10-12): conflitti solo nei file condivisi, risolti con la regola 3 di `reports/lavoro_parallelo.md`. Review #927-CN APPROVATO CON RISERVE; la sua R-927CN-1 (lo stato non diceva che la #443 è mergiata col verdetto finale del bot) è sistemata in `reports/stato_progetto.md`. Kernel sull'albero unito 1241 PASS, 0 FAIL.
-7. Verifica esterna della #440: APPROVATO CON RISERVE, nessun problema di codice; V-1 MEDIA era solo il bot fermo (ripartito il 6-12). Riserve scritte in `reports/stato_progetto.md`.
+7. Verifica esterna della #440: APPROVATO CON RISERVE, nessun problema di codice; V-1 MEDIA era solo il bot fermo. Seconda verifica esterna e bot sulla testa 66619af1 (10-12): APPROVATO CON RISERVE, solo BASSE e COSMETICHE (il bot sulla #440 ha dato success il 10-12, non il 6-12 come scrivevo). Riserve scritte in `reports/stato_progetto.md`.
+8. **Secondo merge di main 7c5b2700 (#439, riallineamento dei documenti)** (10-12): conflitti solo nei report; lo stato è ora la versione snella di main con la #440 tra le PR aperte. Nessun file del perimetro: revisore non richiesto.
 
 ## Cosa deve fare M1
 
-1. Merge della PR #440 quando CI e bot sono verdi sulla nuova testa (il bot è ripartito il 6-12).
+1. Merge della PR #440 col sì dell'operatore (verdetto con riserve minori: niente merge autonomo), con CI e bot verdi sulla nuova testa.
 2. Fetta di sicurezza (firme): secondo passaggio indipendente nella chat claude.ai col link della PR, come da fine-task §4quater.
 
 ## Anomalie
