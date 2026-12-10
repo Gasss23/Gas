@@ -19,26 +19,30 @@ Sotto-chat di M1. Ramo `claude/r6-pin-campi`, PR #463 (https://github.com/Gasss2
 - **Merge di origin/main `355cd0dc`** (con la #447): `FATTA`. Conflitti solo nei report (memoria del revisore, stato, log di sessione del ramo); test uniti in automatico, poi rinominati T124/T125. Review #954-CN APPROVATO CON RISERVE (R-954CN-1 BASSA e R-954CN-2 COSMETICA chiuse nello stato di questo commit).
 - **Fetta 3 — sicurezza (secondo passaggio di M1 e bot)**: `FATTA` (commit `24d0598a` e `6ab2d158`, review #955-CN, #956-CN, #957-CN). MEDIA di M1: i lead non fidati entrano nel pin solo con id e stato, mai nome né chiave; il pin dà la chiamata esatta `ricorda(contatto="#<id>")`, che `_trova_contatto` risolve per id (segue le lapidi; se l'id non c'è, la chiave esatta; mai la sottostringa). BASSA di M1: `_campo_pin` toglie i caratteri Cf, i selettori di variante e i riempitivi Hangul. V-1 MEDIA del bot su d8cc2100: il nome del file scritto non arriva più al pin anonimo dei cervelli non forti. Test T124e-h; T114f e T124d aggiornati. R-932CN-3 solo tracciata (decisione di M1).
 - **Secondo merge di origin/main `397b3e8f`** (#456): `FATTA`. Conflitti solo nei report; test e memoria uniti in automatico. Review #958-CN APPROVATO.
-- **Terzo merge di origin/main `b522727c`** (#453): `FATTA`. gas.py e test uniti in automatico; conflitti solo nei log di sessione. Review #959-CN APPROVATO. Dopo la #454 (annunciata da M1) servirà un ultimo riallineamento.
+- **Terzo merge di origin/main `b522727c`** (#453): `FATTA`. gas.py e test uniti in automatico; conflitti solo nei log di sessione. Review #959-CN APPROVATO.
+- **Quarto merge di origin/main `488899a0`** (#454): `FATTA`. gas.py e test uniti in automatico; conflitti solo nei report. Review #960-CN APPROVATO.
 
 ## §2 GIT DIFF --STAT (sessione)
 
 ```
- .claude/agents/memoria_revisore.md |  17 ++
+ .claude/agents/memoria_revisore.md |  18 +++
  gas.py                             | 161 +++++++++++++++----
- reports/diff_sessione.md           |  18 +--
+ reports/diff_sessione.md           |  16 +-
  reports/handoff.md                 | n/d
  reports/roadmap.md                 |   2 +-
- reports/stato_progetto.md          |  18 +--
- reports/ultimo_report.md           |  35 ++---
+ reports/stato_progetto.md          |  16 +-
+ reports/ultimo_report.md           |  54 +++----
  tests/test_unit_kernel.py          | 310 +++++++++++++++++++++++++++++++++++--
 ```
 
-NB: regola «n/d» — il conteggio di `reports/handoff.md` non è misurabile mentre lo si scrive; riga di totale tolta. Base: `b522727c` (main).
+NB: regola «n/d» — il conteggio di `reports/handoff.md` non è misurabile mentre lo si scrive; riga di totale tolta. Base: `488899a0` (main).
 
 ## §3 GIT LOG --ONELINE (sessione)
 
 ```
+c2ba4298 chore(revisore): memoria review #960 — APPROVATO
+fd9e2d2b merge: origin/main 488899a0 (#454) in claude/r6-pin-campi (PR #463)
+7fb78959 docs(fine-task): R6 pin-campi — merge di main con la #453 nel dossier (#959-CN)
 d09d7c07 chore(revisore): memoria review #959 — APPROVATO
 1c6a3d12 merge: origin/main b522727c (#453) in claude/r6-pin-campi (PR #463)
 5d5c204d docs(fine-task): R6 pin-campi — merge di main con la #456 nel dossier (#958-CN)
@@ -67,7 +71,7 @@ NB: il commit di fine-task che contiene questo file non compare in questo log, p
 
 ## §4 VERDETTO DEL REVISORE (per commit motore)
 
-Dieci verdetti integrali: #932-CN e #933-CN sul commit `bbc85826`; #934-CN (diff poi corretto) e #935-CN su `4ec4c405` e sul delta `9329ed4d`; #954-CN sul merge di main `2961507d`; #955-CN e #956-CN sul commit `24d0598a`; #957-CN sul commit `6ab2d158`; #958-CN sul merge di main con la #456; #959-CN su quello con la #453. I verdetti #930-CN e #931-CN appartengono alla #447 (mergiata) e stanno nel suo dossier.
+Undici verdetti integrali: #932-CN e #933-CN sul commit `bbc85826`; #934-CN (diff poi corretto) e #935-CN su `4ec4c405` e sul delta `9329ed4d`; #954-CN sul merge di main `2961507d`; #955-CN e #956-CN sul commit `24d0598a`; #957-CN sul commit `6ab2d158`; #958-CN sul merge di main con la #456; #959-CN su quello con la #453; #960-CN su quello con la #454. I verdetti #930-CN e #931-CN appartengono alla #447 (mergiata) e stanno nel suo dossier.
 
 ### Review #932-CN (diff staged poi corretto, base 7da7fcc7)
 
@@ -547,6 +551,28 @@ Letture obbligatorie fatte: CLAUDE.md (sezioni 5, 8, 9 e 10), `reports/stato_pro
 
 Le copie esportate e gli output dei test sono in `/tmp/claude-0/s/503663808920/scratchpad/m959t/` (`main.out`, `head.out`, `idx.out`).
 
+### Review #960-CN (merge di origin/main 488899a0)
+
+## VERDETTO: APPROVATO
+
+Review #960-CN. Oggetto: il merge, staged e non ancora committato, di origin/main 488899a0 (porta solo la #454, R9) nel ramo `claude/r6-pin-campi` (PR #463). HEAD 7fb78959, base b522727c. Impronta del diff staged (hash_diff_staged) dd60ccd5, uguale prima e dopo la riga di memoria. Rispetto a HEAD: 6 file, +272/−16.
+
+Elementi del diff esaminati:
+- `gas.py:1187` — `_testo_eccezione`, `_attributo_sicuro` e `_codice_stato` della #454 entrano dopo gli helper del pin del ramo (`gas.py:1085` `_DETTAGLI_PIN`, `gas.py:1142` `_riga_diario_pin`). Rischio esaminato: nomi doppi o un'unione sbagliata in due zone vicine. Esito: ok. `git merge-file` a tre vie dà un file identico byte per byte all'indice, con 0 marcatori. Nessun nome doppio a livello di modulo né di classe (controllato con ast).
+- `gas.py:5269` — la rete esterna di `rifletti` scrive nel log `_anteprima_log(_testo_eccezione(e))` marcato NON FIDATO e nell'esito mette solo il tipo dell'errore. È la decisione di M1 in bacheca. Subito dopo, a `gas.py:5274`, c'è `_trova_contatto` del ramo, con «#<id>» e la lapide seguita. Rischio esaminato: un hunk della #454 adiacente a quello del ramo. Esito: ok, i due blocchi sono interi e indipendenti.
+- `gas.py:5198` e `gas.py:6597` — `rifletti` e `run_turn` leggono testo e codice dell'errore tramite gli helper. Rischio esaminato: un `str(e)` o un `getattr(e, "status_code")` rimasto negli except dei provider. Esito: ok. Il ramo non aggiunge nessun `str(e)` né `status_code`. I `str(e)` rimasti nel file unito sono tutti già presenti su main e fuori dai provider (V-3 COSMETICA della #454).
+- `tests/test_unit_kernel.py:9820` (T80R9a) e `tests/test_unit_kernel.py:14098` (T115R9a) della #454, insieme a `tests/test_unit_kernel.py:15355` (T124a) e `tests/test_unit_kernel.py:15562` (T125a) del ramo. Rischio esaminato: blocchi sovrapposti o rinomine. Esito: ok. Gli hunk sono lontani, nessuna rinomina e merge-file pulito.
+- Confronto a multiinsieme, riga per riga:
+  - gas.py: il delta da HEAD all'indice è esattamente quello della #454 (+53/−14); il delta da main all'indice è esattamente quello del ramo (+135/−26).
+  - test del kernel: stesso risultato (+198/−0 della #454, +295/−15 del ramo).
+- Perimetro: nel perimetro l'indice differisce da main solo in `gas.py` e `tests/test_unit_kernel.py`. `handoff.md`, `ultimo_report.md` e `diff_sessione.md` sono uguali a HEAD (regola 3). Roadmap e bacheca: merge-file pulito. La memoria è un'unione esatta: HEAD più le 11 righe di main, con #947-R9-merge prima delle #954-#959.
+- Suite rifatta su alberi esportati (`HF_HUB_OFFLINE=1`): main 1302, HEAD 1315, indice 1330 PASS, 0 FAIL, rc 0. Quindi 1330 = main + 28 del ramo. Gli id PASS dell'indice coincidono con l'unione main ∪ HEAD. I 15 nuovi sono T80R9a-c/f-h e T115R9a-i.
+- `reports/stato_progetto.md:37` — riga della #463. COSMETICA: dice ancora «Kernel 1315 PASS» (dopo il merge sono 1330) e non cita il merge della #454. La riga «Su main (488899a0)» con la #454 tra le mergiate e la riga tolta da «PR aperte» sono corrette.
+
+Rischio escluso: non ho fatto mutanti sulla rete esterna di `rifletti` (str(e) invece di `_testo_eccezione` → T80R9g rosso). Erano già provati nella #947-R9-merge su codice identico a main, e qui quel blocco entra intero da main. Non ho rifatto pytest delle altre suite: il merge non le tocca.
+
+Memoria: riga #960-CN aggiunta in coda a /home/user/Gas/.claude/agents/memoria_revisore.md, nel working tree e NON in staging (merge in corso, la committi tu). Non ho lanciato `commit_memoria_revisore.sh`.
+
 ## §5 DELTA TEST DEL MOTORE
 
 `python tests/test_unit_kernel.py` con `HF_HUB_OFFLINE=1` (nel container il modello di embedding non si scarica: T30e in SKIP):
@@ -563,6 +589,8 @@ main 397b3e8f:        === RIEPILOGO: 1282 PASS, 0 FAIL ===
 dopo il 2° merge:     === RIEPILOGO: 1310 PASS, 0 FAIL ===
 main b522727c:        === RIEPILOGO: 1287 PASS, 0 FAIL ===
 dopo il 3° merge:     === RIEPILOGO: 1315 PASS, 0 FAIL ===
+main 488899a0:        === RIEPILOGO: 1302 PASS, 0 FAIL ===
+dopo il 4° merge:     === RIEPILOGO: 1330 PASS, 0 FAIL ===
 ```
 
 +28 controlli del ramo (T124, T125). Nessun FAIL. Round-trip §7: T124d (pin), T124e (forte, lead non fidato), T124h (gratuito, pin anonimo) e T125 (diario, via `run_turn_scriptato`). Output: `/tmp/claude-0/s/503663808920/scratchpad/kpc4.txt`.
