@@ -1,6 +1,6 @@
 # HANDOFF — Dossier di fine sessione
 
-**Sessione:** 2026-12-10 — R-412-1: parole vuote nella ricerca della memoria (sotto-chat di M1). Ramo `claude/fts-stopword` da main 7c5b2700.
+**Sessione:** 2026-12-10 — R-412-1: parole vuote nella ricerca della memoria (sotto-chat di M1). Ramo `claude/fts-stopword` da main 7c5b2700, riallineato a main b522727c (merge `c28eae1e`).
 
 ---
 
@@ -15,28 +15,32 @@
 Scope dato da M1: una voce della roadmap fuori da R6 e R9, non di sicurezza, senza decisioni dell'operatore. Scelta: R-412-1 BASSA, figlia di R-fts-1 (`reports/stato_storico.md:1422`).
 - **Fetta 1 — Parole vuote fuori dalla ricerca e dal tetto**: `FATTA`.
 - **Fetta 2 — Sigle maiuscole tenute (R-940-1, R-941-1) ed elisioni (R-940-2)**: `FATTA` nello stesso diff, prima del commit.
+- **Fetta 3 — Riallineamento a main b522727c** (richiesta di M1): `FATTA` (merge `c28eae1e`, regola 3). Review #957-FTS-merge APPROVATO CON RISERVE; R-957-1 chiusa dal commit della memoria `e0022537`.
 
 ---
 
 ## §2 GIT DIFF --STAT (sessione)
 
 ```
- .claude/agents/memoria_revisore.md |  5 +++++
- gas.py                             |  2 +-
- modules/memory/store.py            | 31 +++++++++++++++++++++++++++----
- reports/diff_sessione.md           | 14 ++++++--------
+ .claude/agents/memoria_revisore.md |   9 +++++++--
+ gas.py                             |   2 +-
+ modules/memory/store.py            |  31 +++++++++++++++++++++++++++----
+ reports/diff_sessione.md           |  11 ++++++-----
  reports/handoff.md                 | n/d
- reports/roadmap.md                 |  2 +-
- reports/stato_progetto.md          |  1 +
- reports/ultimo_report.md           | 24 +++++++++++-------------
- tests/test_unit_kernel.py          | 28 ++++++++++++++++++++++++++++
+ reports/roadmap.md                 |   2 +-
+ reports/stato_progetto.md          |  13 ++++++-------
+ reports/ultimo_report.md           |  23 ++++++++---------------
+ tests/test_unit_kernel.py          |  28 ++++++++++++++++++++++++++++
 ```
 
-NB: regola «n/d»: il conteggio di `reports/handoff.md` non si può misurare mentre il file si sta scrivendo. Per questo la sua riga dice `n/d` e la riga del totale è tolta. Gli altri conteggi vengono da `git -c core.quotePath=false diff --cached --stat=400 7c5b270090bafb307b1f85891a9dc59e45c84438`, lanciato coi report in stage.
+NB: regola «n/d»: il conteggio di `reports/handoff.md` non si può misurare mentre il file si sta scrivendo. Per questo la sua riga dice `n/d` e la riga del totale è tolta. Gli altri conteggi vengono da `git -c core.quotePath=false diff --cached --stat=400 b522727ce8b5099541d7e13d5e8111851f0e864f`, lanciato coi report in stage (base dopo il riallineamento a main).
 
 ## §3 GIT LOG --ONELINE (sessione)
 
 ```
+e0022537 chore(revisore): memoria review #957 — APPROVATO CON RISERVE
+c28eae1e Merge origin/main b522727c in claude/fts-stopword (PR #458)
+e94c3721 docs(fine-task): report di fine task di R-412-1 parole vuote (PR #458)
 08f6da8b fix(memoria): R-412-1 — le parole vuote non entrano nella ricerca FTS né consumano il tetto di 12; le sigle maiuscole restano
 609b00cb chore(revisore): memoria review #942 — APPROVATO
 38403d76 chore(revisore): memoria review #941 — APPROVATO CON RISERVE
@@ -47,7 +51,57 @@ NB: il commit di fine-task che contiene questo file non compare in questo log, p
 
 ## §4 VERDETTO DEL REVISORE (per commit motore)
 
-Tre verdetti sullo stesso diff man mano corretto, incollati integrali (`.claude/agents/revisore.md`): #940-FTS (diff e2f5aad7), #941-FTS (diff b9cb8599), #942-FTS (diff 062b031f, quello del commit `08f6da8b`).
+Verdetti integrali (`.claude/agents/revisore.md`): #957-FTS-merge sul merge `c28eae1e` (porta da main gas.py, modules/ e tests/ di altre PR); poi tre verdetti sullo stesso diff man mano corretto: #940-FTS (diff e2f5aad7), #941-FTS (diff b9cb8599), #942-FTS (diff 062b031f, quello del commit `08f6da8b`).
+
+### Review #957-FTS-merge (merge `c28eae1e`, main b522727c)
+
+## VERDETTO: APPROVATO CON RISERVE
+
+Review #957-FTS-merge: merge in corso di origin/main b522727c dentro claude/fts-stopword.
+- PR #458, HEAD e94c3721, base 7c5b2700.
+- Diff staged: 30 file, +2858/−158. Lo sha256 è 3bb88c3c, uguale all'inizio e alla fine della review.
+- Letture obbligatorie: CLAUDE.md in contesto; stato e memoria letti nell'indice.
+- Ho controllato anche la #956: memoria committata (00545b22), con una sola #935-R4.
+
+**Elementi esaminati**
+- `gas.py:5332` — `_knowledge_fts_match`. Rischio: un file dato per «solo da main» che invece il ramo tocca (la mia lezione del 2026-12-10). Esito: **ok**.
+  - Il ramo toglie `.lower()` prima di `_token_fts`; ora il minuscolo lo fa `_token_fts`.
+  - Il file dell'indice è uguale byte per byte a `git merge-file` a tre vie pulito (0 conflitti). Stesso risultato per `tests/test_unit_kernel.py`.
+  - Correggo il messaggio: il ramo NON tocca solo store.py e i test, tocca anche gas.py. La risoluzione resta corretta.
+- `modules/memory/store.py:609` — `_token_fts` con le parole vuote. Rischio: chiamanti arrivati da main che si aspettano il comportamento vecchio. Esito: **ok**.
+  - Il file è identico a HEAD.
+  - Nell'indice i chiamanti sono solo `gas.py:5332` e `modules/memory/store.py:1184`, tutti e due aggiornati dal ramo; main non ne aggiunge.
+  - Sonda sull'indice esportato:
+    - «Il cliente di Milano» → cliente, milano;
+    - «AI e SUI» → ai, sui;
+    - solo parole vuote («il di», «DI IL LA») → tenute.
+- `reports/roadmap.md:363` — l'unico conflitto della roadmap. Esito: **ok**.
+  - Tenuto il formato di main, con R-412-1 chiusa e R-412-2 ancora aperta.
+  - Verificato che `FTS_MAX_TOKEN` sta a `modules/memory/store.py:592` e `_token_fts` a `modules/memory/store.py:609`.
+  - T95b e T95c ci sono nell'indice (`tests/test_unit_kernel.py:7563`, `tests/test_unit_kernel.py:7576`).
+- I 25 file arrivati solo da main (backup cifrato, notte, gate, sviluppo, CI, CLAUDE.md, fine-task…) hanno blob identici a b522727c. I report di sessione sono quelli di HEAD (regola 3). 0 voci non risolte.
+- `reports/stato_progetto.md:36` — risoluzione dello stato. Esito: **ok**.
+  - Confronto a tre vie riga per riga: le righe perse e quelle nuove sono esattamente quelle dichiarate (intestazione b522727c, lista delle mergiate estesa, voci ✅ e #456/#453 tolte dalle aperte, riga #458).
+  - Nessuna riga del ramo è andata persa.
+  - Le riserve di #440, #447 e #455 restano nella sezione riserve (righe 76, 77, 79).
+- `.claude/agents/memoria_revisore.md:2090` — unione della memoria. Esito: **riserva R-957-1**.
+  - Unione esatta: 2111 = 2022 + 2106 − 2017, a multiinsieme.
+  - Eredita da main il doppione identico #935-R4 con la sua lezione.
+
+**Riserve**
+- **R-957-1 BASSA (memoria)**: ho tolto la seconda copia di #935-R4 e della lezione SOLO nel working tree, insieme alla mia riga #957. Verificato: rispetto all'indice il working tree toglie quelle 2 righe e aggiunge le mie 2.
+  - Due strade:
+    - (a) chiudere il merge con l'indice approvato (3bb88c3c), poi salvare la memoria con `bash scripts/commit_memoria_revisore.sh`;
+    - (b) rimetterla in staging prima: l'hash cambia e serve un'altra review.
+  - Il doppione resta su main finché un merge non lo toglie. Se la #444 è già stata unita con la mia pulizia (#956), arriverà da lì.
+
+**Rischi esplicitamente esclusi (non verificati)**
+- La suite del kernel sul merge (`kernel_458.txt`) è in corso: va chiuso solo con «^exit=0» e 0 FAIL. Non ho rilanciato main puro. Per T95b e T95c mi baso solo sulla presenza nel file e sulla sonda diretta di `_token_fts`.
+- Il contenuto dei 25 file di main non è rivisto qui: è stato revisionato nelle rispettive PR. Ho verificato solo che arriva identico.
+
+**Nota sul gate**: il mio primo comando per scrivere la memoria è stato bloccato dall'hook del gate, perché il testo dentro l'heredoc conteneva la parola del salvataggio git. Ho verificato che non era partito nulla e l'ho rifatto con python. L'indice non è stato toccato. Ho aggiunto una lezione su questo.
+
+Memoria: riga #957-FTS-merge e 1 lezione aggiunte al working tree di `/home/user/Gas/.claude/agents/memoria_revisore.md`, insieme alla rimozione del doppione. NON sono in staging e NON sono salvate in git: col merge in corso il salvataggio parziale non è possibile. Vanno salvate dopo la chiusura del merge.
 
 ### Review #940-FTS
 
@@ -153,10 +207,11 @@ Memoria: ho aggiunto la riga #942-FTS in `/home/user/Gas/.claude/agents/memoria_
 
 ## §5 DELTA TEST DEL MOTORE
 
-`tests/test_unit_kernel.py`: da 1225 a 1227 PASS (T95b, T95c nuovi). Riepilogo reale, eseguito sul diff committato:
+`tests/test_unit_kernel.py`: da 1225 a 1227 PASS (T95b, T95c nuovi) sul diff committato (`=== RIEPILOGO: 1227 PASS, 0 FAIL ===`). Sull'albero del merge con main b522727c (che porta i test delle altre PR):
 
 ```
-=== RIEPILOGO: 1227 PASS, 0 FAIL ===
+=== RIEPILOGO: 1289 PASS, 0 FAIL ===
+exit=0
 ```
 
 Nessun FAIL.
@@ -166,16 +221,20 @@ Nessun FAIL.
 Run del ramo al momento della scrittura (`gh api …/actions/runs?branch=claude/fts-stopword`):
 
 ```
+48532402726	verifica-bot	completed/cancelled	e94c3721
+48532401657	verifica-bot	completed/success	08f6da8b
+48532398305	CI	completed/success	e94c3721
 48532291632	verifica-bot	completed/skipped	08f6da8b
-48532284861	CI	in_progress/null	08f6da8b
 ```
 
 Mappatura commit → run:
-- `08f6da8b` (commit del motore, testa del primo push fatto per aprire la PR prima dei report): le run elencate qui sopra. Il job `handoff-check` non può passare, perché l'handoff non era ancora nel diff.
-- `609b00cb` `38403d76` `11b5839c` (memoria del revisore): nessuna run su questi SHA, perché sono stati pushati insieme alla testa.
+- `08f6da8b` (commit del motore): verifica-bot 48532401657 success (48532291632 skipped).
+- `e94c3721` (fine-task precedente): CI 48532398305 success; verifica-bot 48532402726 annullato.
+- il merge `c28eae1e` e la memoria `e0022537`: nessuna run su questo SHA, perché si pushano insieme al commit di fine-task.
 - commit di fine-task (questo file): run non ancora disponibile alla scrittura dell'handoff.
 
 ## §7 RISERVE APERTE
 
-- Nessuna: la review #942-FTS è APPROVATO. R-940-1, R-940-2 e R-941-1 sono chiuse nello stesso diff.
+- Review #957-FTS-merge: R-957-1 BASSA (doppione #935-R4 ereditato da main nella memoria) chiusa dal commit della memoria `e0022537`.
+- Nessuna dalla review #942-FTS (APPROVATO). R-940-1, R-940-2 e R-941-1 sono chiuse nello stesso diff.
 - Limiti accettati dalla #942, che non sono riserve: in una ricerca tutta maiuscola le sigle cadono («PREZZO SUI» nella conoscenza diventa solo «prezzo»); un «DI» maiuscolo dentro un testo misto viene preso per sigla.
