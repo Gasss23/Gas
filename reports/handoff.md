@@ -1,38 +1,43 @@
 # HANDOFF — Dossier di fine sessione
 
-**Sessione:** 2026-12-10 — Backup cifrato: riserve BASSE del secondo passaggio di sicurezza #452 (sotto-chat di M1)
+**Sessione:** 2026-12-10 — Backup cifrato: riserve dei due passaggi di sicurezza sulla #452 e sulla #462 (sotto-chat di M1)
 
 ---
 
 ## §0 DECISIONI UMANE RICHIESTE
 
 1. Merge della PR #462 (https://github.com/Gasss23/Gas/pull/462): revisore APPROVATO CON RISERVE (solo BASSE), serve il sì dell'operatore via M1.
-2. Fetta di sicurezza: secondo passaggio indipendente nella chat claude.ai col link della PR #462.
+2. Fetta di sicurezza: secondo passaggio indipendente nella chat claude.ai sul commit di testa della PR #462 (lo rifà M1).
 
 ---
 
 ## §1 SCOPE & ESITO FETTE
 
-- **Fetta 1 — cartelle temporanee rimaste se il processo viene ucciso (cifrato.py:205-209 e 235)**: `FATTA`
+- **Fetta 1 — cartelle temporanee rimaste se il processo viene ucciso (secondo passaggio #452, BASSA 1)**: `FATTA`
   Pulizia all'avvio di quelle più vecchie di 1 ora; SIGTERM/SIGHUP → `SystemExit` (solo sopra SIG_DFL).
-- **Fetta 2 — provvisorio `.gas-<data>.dmg.tmp-<pid>` in iCloud che seguiva i collegamenti (cifrato.py:219-224)**: `FATTA`
+- **Fetta 2 — provvisorio in iCloud che seguiva i collegamenti (BASSA 2)**: `FATTA`
   `os.open(O_CREAT|O_EXCL|O_NOFOLLOW, 0o600)` + copia dei byte; tolto se la copia fallisce.
-- **Fetta 3 — ripristino fallito a metà, superiori 0700, rifiuto di Documenti/Scrivania/iCloud (cifrato.py:261-305, bot #452 V-1)**: `FATTA`
-  `dest` con mkdir esclusiva, rmtree solo su `dest` creata da questa chiamata, superiori create una alla volta e tolte solo con rmdir.
+- **Fetta 3 — ripristino fallito a metà, superiori 0700, rifiuto di Documenti/Scrivania/iCloud (BASSA 3, bot #452 V-1)**: `FATTA`
+- **Fetta 4 — secondo passaggio claude.ai sulla #462 (cf33e2cd): MEDIA pulizia di cartelle non di Gas**: `FATTA`
+  Cartelle di lavoro in `gettempdir()/gas-lavoro-<uid>` (0700, lstat), pulizia solo lì e solo sui nomi di mkdtemp.
+- **Fetta 5 — stessa verifica, BASSA secondo SIGTERM durante la pulizia**: `FATTA` (SIG_IGN dal primo segnale).
+- **Fetta 6 — stessa verifica, BASSA segnale durante l'attach già montato**: `FATTA` (controllo `ismount` prima di cancellare).
+- **Fetta 7 — riallineamento a main (#447)**: `FATTA` (merge 80b129be, review #955).
+- **Bot su cb784fc4, V-1 MEDIA (report fermi a 2082bc10)**: `FATTA` con questo /fine-task. V-2 e V-3 BASSE: `DEFERITA` — tracciate in `reports/stato_progetto.md`.
 
 ---
 
 ## §2 GIT DIFF --STAT (sessione)
 
 ```
- .claude/agents/memoria_revisore.md |   7 +++++++
- modules/backup/cifrato.py          | 187 +++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++----
- reports/diff_sessione.md           |  15 ++++++++-------
+ .claude/agents/memoria_revisore.md |  11 +++++++++
+ modules/backup/cifrato.py          | 240 +++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++-----
+ reports/diff_sessione.md           |  17 +++++++-------
  reports/handoff.md                 | n/d
  reports/setup_backup_cifrato.md    |   4 ++--
- reports/stato_progetto.md          |   3 ++-
- reports/ultimo_report.md           |  32 ++++++++++++--------------------
- tests/test_unit_backup_cifrato.py  | 317 +++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+ reports/stato_progetto.md          |   9 ++++----
+ reports/ultimo_report.md           |  42 +++++++++++++++++-----------------
+ tests/test_unit_backup_cifrato.py  | 441 ++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++---
 ```
 
 NB: regola «n/d» (operatore, 2026-10-24): il conteggio di `reports/handoff.md` non è misurabile mentre lo si scrive, e la riga di totale è tolta.
@@ -40,6 +45,12 @@ NB: regola «n/d» (operatore, 2026-10-24): il conteggio di `reports/handoff.md`
 ## §3 GIT LOG --ONELINE (sessione)
 
 ```
+a3a1a56c chore(revisore): memoria review #955 — APPROVATO CON RISERVE
+80b129be Merge origin/main (#447) in claude/backup-cifrato-riserve
+eda38afa docs(backup): cartella di lavoro privata nella guida, riserve #954 in stato_progetto
+cb784fc4 fix(backup): secondo passaggio di sicurezza #462 — cartella di lavoro privata, segnali, detach
+257147fa chore(revisore): memoria review #954 — APPROVATO CON RISERVE
+2082bc10 docs(fine-task): conteggio dei test corretto (V-1 verifica esterna #462), V-2/V-3 tracciate
 cf33e2cd docs(fine-task): report e handoff della PR #462, backup cifrato riserve #452
 e5bdfa90 Merge remote-tracking branch 'origin/main' into claude/backup-cifrato-riserve
 564d40b0 docs(backup): ripristino rifiuta cartelle sincronizzate, pulizia dopo interruzione
@@ -53,9 +64,9 @@ NB: il commit di fine-task che contiene questo file non compare in questo log, p
 
 ## §4 VERDETTO DEL REVISORE (per commit motore)
 
-Commit nel perimetro: de3818cd (modules/backup/cifrato.py, tests/test_unit_backup_cifrato.py). Tre giri sullo stesso lavoro: #951-R4 (BOCCIATO, diff precedente), #952-R4 e #953-R4 (quest'ultimo sul diff committato, sha256 232e56ab). Verdetti integrali:
+Commit nel perimetro: de3818cd e cb784fc4 (modules/backup/cifrato.py, tests/test_unit_backup_cifrato.py), 80b129be (merge di main: porta gas.py e tests/test_unit_kernel.py della #447). Verdetti integrali in ordine:
 
-### Review #951-R4 (BOCCIATO, diff precedente sha256 9ace585f)
+### Review #951-R4 (BOCCIATO, diff precedente a de3818cd, sha256 9ace585f)
 
 ## VERDETTO: BOCCIATO
 
@@ -157,7 +168,7 @@ Review #952-R4, cioè la seconda revisione dopo il BOCCIATO #951-R4.
 
 Memoria: riga #952-R4 e 1 lezione aggiunte in `/home/user/Gas/.claude/agents/memoria_revisore.md`, committate da sole (1e34d3a7). L'indice sotto review non è stato toccato.
 
-### Review #953-R4 (APPROVATO CON RISERVE, diff committato sha256 232e56ab)
+### Review #953-R4 (APPROVATO CON RISERVE, diff di de3818cd, sha256 232e56ab)
 
 ## VERDETTO: APPROVATO CON RISERVE
 
@@ -195,40 +206,131 @@ Review #953-R4: chiusura delle riserve della #952.
 
 Memoria: riga #953-R4 e 1 lezione aggiunte in `/home/user/Gas/.claude/agents/memoria_revisore.md`, committate da sole (fb2d4dbd). L'indice sotto review non è stato toccato.
 
+### Review #954-R4 (APPROVATO CON RISERVE, diff di cb784fc4, sha256 2a02ced6)
+
+## VERDETTO: APPROVATO CON RISERVE
+
+Review #954-R4 sulla PR #462: la MEDIA e le 2 BASSE del secondo passaggio di sicurezza, più la mia R-953R4-1.
+- Diff staged: 2 file, +205/−38, sopra 2082bc10. Lo sha256 è 2a02ced6, uguale all'inizio e alla fine della review.
+- Letture obbligatorie: lo stato è invariato rispetto a HEAD (riga #462); ho riletto la coda della memoria.
+- Test sull'indice esportato: 59 passed. Nessun altro chiamante delle funzioni cambiate.
+- Mutanti nuovi: 11 uccisi su 14. Rifatti anche tutti quelli dei giri #951–#953.
+- Sonde in `/tmp/claude-0/s/783638956785/scratchpad/sonde951/` (secondo.py, lavoro_link.py, sigterm.py, mutanti954.py).
+
+**Elementi esaminati**
+- `modules/backup/cifrato.py:201` — `_cartella_lavoro`: mkdir 0700, poi lstat, che rifiuta collegamento, non-cartella, uid diverso e bit 077. Rischio: la MEDIA, cioè cancellare `gas-backup-*` di altri programmi. Esito: **ok, chiusa**.
+  - La pulizia guarda solo dentro la cartella di lavoro e solo i nomi fatti da mkdtemp (`modules/backup/cifrato.py:66`).
+  - Uccisi i mutanti: startswith, pulizia nella tmp di sistema, controllo uid tolto, bit 077 tolti, cartella di lavoro non controllata nel ripristino.
+  - «ISLNK tolto» è equivalente: lo stesso caso lo ferma `!S_ISDIR` su lstat.
+- `modules/backup/cifrato.py:214` — il controllo usa lstat. Rischio: un collegamento seguito. Esito: **riserva R-954R4-1**.
+  - Il mutante «lstat→stat» sopravvive: il caso «link» di `tests/test_unit_backup_cifrato.py:771` punta ad `altrove` con permessi 0755, quindi lo ferma il controllo dei bit e non lstat.
+  - Sonda: un collegamento verso una cartella nostra 0700 viene rifiutato dal codice e accettato dal mutante.
+- `modules/backup/cifrato.py:326` — mkdtemp del backup con `dir=lavoro`. Rischio: le copie in chiaro del backup restano fuori dalla pulizia. Esito: **riserva R-954R4-2**.
+  - Il mutante «mkdtemp senza dir» nel backup sopravvive. Lo stesso mutante sul ripristino (`modules/backup/cifrato.py:478`) invece viene ucciso.
+  - Se il backup tornasse a lavorare nella tmp di sistema, i suoi resti (il `.env` in chiaro) non verrebbero mai tolti, perché la pulizia guarda solo in gas-lavoro.
+- `modules/backup/cifrato.py:261` — dal primo segnale il gestore passa a SIG_IGN. Rischio: la BASSA 2. Esito: **ok, chiusa**.
+  - Sonda vera: SIGTERM durante un attach (sleep 30), poi un secondo SIGTERM durante un detach vero (sleep 1). Il secondo viene ignorato e il detach finisce. Risultato: SystemExit(143) in 1,3 s, cartella di lavoro vuota, SIG_DFL rimesso.
+  - Mutante ucciso da `tests/test_unit_backup_cifrato.py:801`.
+- `modules/backup/cifrato.py:536` — ismount prima di scegliere tra detach e rmtree. Rischio: la BASSA 3. Esito: **ok, chiusa**. Il mutante viene ucciso da `tests/test_unit_backup_cifrato.py:820`.
+- `tests/test_unit_backup_cifrato.py:477` e `tests/test_unit_backup_cifrato.py:678` — SIG_DFL forzato all'inizio dei test. Rischio: R-953R4-1. Esito: **ok, chiusa**. «gestori non rimessi» ora viene ucciso sul file intero (3 failed).
+
+**Riserve (da tracciare in stato_progetto.md)**
+- **R-954R4-1 BASSA (test)**: nel caso «link» di `test_cartella_di_lavoro_non_sicura_rifiutata` mettere `altrove` a 0700. Così il bersaglio passerebbe tutti gli altri controlli e solo lstat lo può fermare.
+- **R-954R4-2 BASSA (test)**: legare la cartella di lavoro del backup a gas-lavoro. Per esempio, nel finto `create` controllare che `-srcfolder` stia sotto `temp`.
+- **COSMETICHE**:
+  - `prima: dict` senza tipi (`modules/backup/cifrato.py:256`, §4).
+  - Il SIG_IGN messo da `_esci` passa anche a `hdiutil detach` lanciato nel finally, perché `restore_signals` rimette solo SIGPIPE e XFSZ. Innocuo: resta il timeout.
+  - Eventuali resti della versione #452 nella tmp di sistema non vengono più puliti. Probabilmente non ce ne sono: secondo lo stato il primo backup vero non è ancora stato fatto.
+  - Sopravvive ancora «is not SIG_IGN»: il commento «gestito da chi ci chiama» non è provato. Restano vivi anche gli equivalenti già noti.
+
+**Rischi esplicitamente esclusi (non verificati)**
+- Sul Mac un montaggio che si completa DOPO il controllo ismount (helper di hdiutil asincrono) resta una corsa possibile. In quel caso rmtree con ignore_errors entra in un montaggio di sola lettura e la pulizia del giro dopo lo salta. Non riproducibile qui.
+- APFS vero: non riproducibile qui.
+- La suite del kernel in `kernel_bk4.txt` è ancora in corso: committare solo con «^exit=0» e 0 FAIL.
+
+Memoria: riga #954-R4 e 1 lezione aggiunte in `/home/user/Gas/.claude/agents/memoria_revisore.md`, committate da sole (257147fa). L'indice sotto review non è stato toccato.
+
+### Review #955-R4-merge (APPROVATO CON RISERVE, merge 80b129be, sha256 942c799b)
+
+## VERDETTO: APPROVATO CON RISERVE
+
+Review #955-R4-merge: merge in corso di origin/main 355cd0dc (#447 R6 C-pin) dentro claude/backup-cifrato-riserve.
+- PR #462, HEAD eda38afa, base 23d7b1e5.
+- Diff staged: 6 file, +180/−38. Lo sha256 è 942c799b, uguale all'inizio e alla fine della review.
+- Letture obbligatorie fatte: CLAUDE.md in contesto, stato (riga #462 e riserve R4), coda della memoria.
+
+**Elementi esaminati**
+- `gas.py:1` e `tests/test_unit_kernel.py:1` — i file arrivati solo da main. Rischio: una risoluzione che li altera. Esito: **ok**.
+  - Il blob nell'indice è identico a 355cd0dc. Il ramo non li tocca da base a HEAD (lista verificata).
+  - Il delta di main su gas.py (+27) non tocca il backup (grep «backup|cifrat» vuoto).
+  - Identici a main anche `reports/bacheca.md` e `reports/roadmap.md`.
+- `modules/backup/cifrato.py:201` e `tests/test_unit_backup_cifrato.py:752` — i file del solo ramo. Rischio: codice della fetta cambiato dal merge. Esito: **ok**.
+  - Blob identici a HEAD, cioè al codice revisionato nella #954. Identica a HEAD anche la guida.
+  - Sull'indice unito esportato: 59 passed.
+  - `reports/handoff.md`, `reports/ultimo_report.md` e `reports/diff_sessione.md` sono la versione del ramo (regola 3).
+- Controlli generali: 0 voci non risolte (`ls-files -u` vuoto), 0 marcatori di conflitto nell'indice.
+- `.claude/agents/memoria_revisore.md:2088` — unione a mano della memoria. Rischio: unione non esatta. Esito: **riserva R-955-1**.
+- `reports/stato_progetto.md:33` e la riga «Backup cifrato R4 (#452)» delle riserve. Rischio: lo stato dice cose non vere. Esito: **riserve R-955-2 e R-955-3**.
+
+**Riserve**
+- **R-955-1 BASSA (memoria)**: l'indice non è l'unione esatta dei due lati.
+  - Ha 2103 righe contro le 2101 attese (HEAD + main − base): la riga #935-R4 e la sua lezione ci sono due volte. Main le aveva spostate, il ramo no, e l'unione le ha tenute entrambe.
+  - Ho tolto la seconda copia SOLO nel working tree, insieme alla mia riga #955. Ho verificato: working tree meno le righe #955 = esattamente HEAD + main − base, con una sola #935-R4.
+  - Due strade:
+    - (a) committare il merge con l'indice approvato (hash 942c799b), poi committare la memoria del working tree con `bash scripts/commit_memoria_revisore.sh`. La memoria non è nel perimetro, quindi non serve un'altra review.
+    - (b) rimettere in staging la memoria prima del merge: l'hash cambia, quindi serve un nuovo `segna_review_ok`, cioè un'altra review.
+- **R-955-2 BASSA (stato)**: la V-2 del bot #452 è scritta come «chiusa dalla #462», ma lo è solo in parte.
+  - Il codice rifiuta Documenti, Scrivania e iCloud Drive, ma non la cartella delle copie quando `GAS_BACKUP_CIFRATO_DIR` punta fuori da iCloud (es. `~/Library/CloudStorage` di Dropbox o Google Drive, anche quella sincronizzata).
+  - La riga poi ripete «oggi il divieto è solo nella guida», che contraddice la chiusura.
+  - Scrivere «chiusa in parte: resta la cartella delle copie fuori da iCloud» e tracciare il resto: un rifiuto di `dest` dentro `cartella()` in una fetta futura.
+- **R-955-3 BASSA (stato, ereditata da main)**: il titolo dice «Su main (23d7b1e5)», la #447 risulta ancora tra le «PR aperte» (`reports/stato_progetto.md:33`) e manca dalle mergiate del 10-12. Il file è a 110 righe. Da sistemare a /fine-task.
+
+**Rischi esplicitamente esclusi (non verificati)**
+- La suite del kernel sull'indice unito (`kernel_bk5.txt`) è in corso: va committato solo con «^exit=0» e 0 FAIL. Il giro bk4 sul ramo prima del merge dava 1271 PASS, 0 FAIL, exit=0. Non ho rilanciato main puro.
+- Il contenuto di #447 (gas.py, T del pin) non è rivisto qui: è stato revisionato nella sua PR (#930-CN, #931-CN). Ho verificato solo che arriva identico.
+
+Memoria: riga #955-R4-merge e 1 lezione aggiunte al working tree di `/home/user/Gas/.claude/agents/memoria_revisore.md` (insieme alla rimozione del doppione). NON sono in staging e NON sono committate: col merge in corso il commit parziale non è possibile. Vanno committate dopo il commit del merge con `bash scripts/commit_memoria_revisore.sh`. L'indice sotto review non è stato toccato.
+
 ## §5 DELTA TEST DEL MOTORE
 
-- `tests/test_unit_backup_cifrato.py`: 30 → 52 test (22 nuovi; corretto dopo la V-1 della verifica esterna, che aveva trovato «31 → 52, 21 nuovi»), `52 passed in 1.32s`.
-- `tests/test_unit_kernel.py` (gas.py non toccato), run sul diff della #952:
+- `tests/test_unit_backup_cifrato.py`: 30 → 59 test, `59 passed in 1.33s` (anche sull'albero del merge).
+- `tests/test_unit_kernel.py` sull'albero del merge con main (#447 porta 9 test nuovi):
 
 ```
-=== RIEPILOGO: 1271 PASS, 0 FAIL ===
+=== RIEPILOGO: 1280 PASS, 0 FAIL ===
 exit=0
 ```
 
-Il delta della #953 tocca solo `modules/backup/cifrato.py` e il suo test.
+Prima del merge, su cb784fc4: `=== RIEPILOGO: 1271 PASS, 0 FAIL ===`, `exit=0`.
 
 ## §6 STATO CI
 
 Run sul branch `claude/backup-cifrato-riserve` (via `gh api .../actions/runs?branch=...`) al momento della scrittura:
 
 ```
-48597675032 verifica-bot cf33e2cd in_progress null pull_request_target
-48597664348 CI cf33e2cd in_progress null push
-48597388547 verifica-bot 564d40b0 completed cancelled pull_request_target
-48597375870 verifica-bot 564d40b0 completed skipped pull_request_target
-48597301354 CI 564d40b0 in_progress null push
+48599566578 verifica-bot cb784fc4 completed success pull_request_target
+48599556167 CI cb784fc4 in_progress null push
+48598059715 verifica-bot 2082bc10 completed cancelled pull_request_target
+48598048852 CI 2082bc10 completed success push
+48597675032 verifica-bot cf33e2cd completed cancelled pull_request_target
+48597664348 CI cf33e2cd completed success push
 ```
 
+Check su cb784fc4: handoff-check success, smista success, unit-suite in corso; check `verifica-bot` failure (V-1 MEDIA del bot: report fermi a 2082bc10, corretta da questo /fine-task).
+
 Mappatura commit→run:
-- c86add50, 1e34d3a7, fb2d4dbd, de3818cd: nessuna run su questo SHA (pushati insieme a 564d40b0, la run testa solo l'albero di testa).
-- 564d40b0: CI 48597301354 (in corso alla scrittura); verifica-bot 48597388547 annullato (superato dal push successivo).
-- e5bdfa90 (merge di main): nessuna run su questo SHA (pushato insieme a cf33e2cd).
-- cf33e2cd: CI 48597664348 (in corso alla scrittura; la verifica esterna ha visto handoff-check success), verifica-bot 48597675032 (in corso).
-- Commit di fine-task che corregge il conteggio dei test: run non ancora disponibile alla scrittura dell'handoff.
+- c86add50, 1e34d3a7, fb2d4dbd, de3818cd, 564d40b0: CI 48597301354 su 564d40b0 (testa di quel push); i primi quattro nessuna run su questo SHA.
+- e5bdfa90: nessuna run su questo SHA; cf33e2cd: CI 48597664348 success.
+- 2082bc10: CI 48598048852 success.
+- 257147fa: nessuna run su questo SHA; cb784fc4: CI 48599556167 (in corso alla scrittura), verifica-bot 48599566578.
+- eda38afa, 80b129be, a3a1a56c e il commit di fine-task: run non ancora disponibile alla scrittura dell'handoff.
 
 ## §7 RISERVE APERTE
 
-- **R-953R4-1 BASSA (test)**: i due test sul ripristino del gestore di segnale devono forzare SIG_DFL all'inizio (try/finally) e controllare `is signal.SIG_DFL` dopo; oggi il mutante «gestori non rimessi» sopravvive sul file intero. Tracciata in `reports/stato_progetto.md`.
-- Cosmetiche #953: il caso «gestito da chi ci chiama» non ha test (mutante «is not SIG_IGN» vivo); un percorso con NUL riceve il messaggio «sincronizzata con iCloud»; vivi il livello st_dev/st_ino da solo, «nel dubbio False» e il chmod delle superiori.
-- Verifica esterna (https://github.com/Gasss23/Gas/pull/462#issuecomment-7593522422), APPROVATO CON RISERVE, solo BASSE: V-1 conteggio test (corretta in §5); **V-2 BASSA** un `SystemExit` da segnale tra `c.mkdir()` e `create.append(c)`, o tra `dest.mkdir()` e `dest_creata = True`, lascia una cartella vuota 0700 (nessun file in chiaro); **V-3 BASSA** `_pulisci_temporanee_vecchie` guarda solo l'mtime: un backup fermo oltre un'ora (Mac in stop) può perdere la sua cartella `gas-backup-*` per mano di un secondo processo, backup fallito senza perdita di dati vivi; V-4 = R-953R4-1.
-- Non provato: APFS vero (maiuscole, normalizzazione Unicode) e `hdiutil` vero ucciso durante l'attach.
+- **R-954R4-1 BASSA (test)**: nel caso «link» di `test_cartella_di_lavoro_non_sicura_rifiutata` il bersaglio deve essere 0700, così solo lstat lo ferma.
+- **R-954R4-2 BASSA (test)**: legare la cartella di lavoro del backup a `gas-lavoro` (mutante «mkdtemp senza dir» nel backup vivo).
+- **R-955-2 BASSA**: la destinazione del ripristino dentro la cartella delle copie non è rifiutata quando `GAS_BACKUP_CIFRATO_DIR` punta fuori da iCloud (Dropbox, Google Drive).
+- **Bot cb784fc4 V-2 BASSA**: un primo segnale durante un `finally` di pulizia già in corso interrompe `rmtree`.
+- **Bot cb784fc4 V-3 BASSA**: resti delle versioni precedenti nella cartella temporanea non più puliti (nota nella guida); `gas-lavoro-<uid>` occupabile da un altro utente su /tmp condivisa.
+- **Verifica esterna cf33e2cd V-2/V-3 BASSE**: cartella vuota 0700 se il segnale arriva tra una mkdir e la sua registrazione; pulizia solo per mtime (backup fermo oltre un'ora).
+- Cosmetiche #953/#954 in `reports/stato_progetto.md`. Non provato: APFS vero, `hdiutil` vero ucciso durante l'attach, montaggio asincrono dopo `ismount`.

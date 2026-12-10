@@ -1,20 +1,26 @@
-# Report — 2026-12-10 — Backup cifrato: riserve BASSE del secondo passaggio di sicurezza #452
+# Report — 2026-12-10 — Backup cifrato: riserve dei due passaggi di sicurezza (PR #462)
 
 ## DECISIONI UMANE RICHIESTE
 
-1. Merge della PR #462 (riserve del revisore BASSE: serve il sì dell'operatore, via M1).
-2. Fetta di sicurezza: secondo passaggio indipendente nella chat claude.ai col link della PR #462.
+1. Merge della PR #462: revisore APPROVATO CON RISERVE (solo BASSE), serve il sì dell'operatore via M1.
+2. Fetta di sicurezza: M1 rifà il secondo passaggio nella chat claude.ai sul commit di testa della #462.
 
 ## Esito
 
-- **BASSA 1 — cartelle temporanee rimaste dopo un'uccisione**: FATTA. All'avvio di backup e ripristino si tolgono le `gas-backup-*` / `gas-ripristino-*` più vecchie di 1 ora (mai collegamenti, mai di altri utenti, mai con un'immagine ancora montata). SIGTERM e SIGHUP durante il lavoro diventano `SystemExit` (solo sopra il gestore di serie, così `nohup` resta rispettato) e i `finally` puliscono.
-- **BASSA 2 — provvisorio in iCloud che seguiva i collegamenti**: FATTA. `os.open(O_WRONLY|O_CREAT|O_EXCL|O_NOFOLLOW, 0o600)` e copia dei byte; tolto se la copia fallisce.
-- **BASSA 3 — ripristino fallito a metà**: FATTA. Si toglie solo ciò che la chiamata ha creato (`dest` con mkdir esclusiva; superiori 0700 create una alla volta e tolte solo con rmdir). `dest` dentro Documenti, Scrivania o iCloud Drive rifiutata (V-1 del bot #452), con collegamenti risolti, senza badare alle maiuscole e confrontando st_dev/st_ino.
-- Test: `tests/test_unit_backup_cifrato.py` 52 passed (22 nuovi, scritti prima del codice; erano 30); suite kernel 1271 PASS, 0 FAIL.
-- Revisore: #951-R4 BOCCIATO (B-951R4-1 MEDIA: `dest` nata durante l'attach poteva essere riusata) → #952-R4 APPROVATO CON RISERVE → #953-R4 APPROVATO CON RISERVE. Riserva aperta R-953R4-1 BASSA (test), tracciata in `reports/stato_progetto.md`.
-- Guida `reports/setup_backup_cifrato.md` aggiornata (rifiuto delle cartelle sincronizzate, pulizia dopo interruzione).
-- Verifica esterna (commento sulla PR #462): APPROVATO CON RISERVE, solo BASSE. V-1 (conteggio test nell'handoff) corretta; V-2 (cartella vuota 0700 se il segnale arriva tra una mkdir e la sua registrazione) e V-3 (la pulizia delle temporanee guarda solo l'mtime: un backup fermo oltre un'ora, col Mac in stop, può perdere la sua cartella e fallire) tracciate in `reports/stato_progetto.md`; V-4 = R-953R4-1.
+Primo giro (3 BASSE del secondo passaggio su #452, più V-1 del bot #452):
+- **BASSA 1 — cartelle temporanee rimaste dopo un'uccisione**: FATTA. Pulizia all'avvio di quelle più vecchie di 1 ora; SIGTERM/SIGHUP → `SystemExit` (solo sopra il gestore di serie, `nohup` rispettato).
+- **BASSA 2 — provvisorio in iCloud che seguiva i collegamenti**: FATTA. `O_CREAT|O_EXCL|O_NOFOLLOW` 0600 e copia dei byte; tolto se la copia fallisce.
+- **BASSA 3 — ripristino fallito a metà**: FATTA. Si toglie solo ciò che la chiamata ha creato; superiori 0700; `dest` dentro Documenti, Scrivania o iCloud Drive rifiutata.
 
-## Anomalie
+Secondo giro (secondo passaggio claude.ai su cf33e2cd, via M1):
+- **MEDIA — la pulizia toglieva ogni `gas-backup-*` della cartella temporanea, anche di altri programmi**: FATTA. Cartelle di lavoro dentro `gettempdir()/gas-lavoro-<uid>` (cartella vera dell'utente, 0700, controllata con lstat); pulizia solo lì e solo sui nomi fatti da mkdtemp. Test dello scenario `gas-backup-mio-progetto/importante.txt`.
+- **BASSA — secondo SIGTERM durante la pulizia**: FATTA. Dal primo segnale gli altri si ignorano.
+- **BASSA — segnale durante l'attach con immagine già montata**: FATTA. Se il punto risulta montato, prima si stacca e poi si cancella.
+- R-953R4-1 (test dei gestori di segnale): chiusa.
 
-- La suite kernel `kernel_bk3` è partita sul diff della #952; il delta della #953 tocca solo `modules/backup/cifrato.py` e il suo test (52 passed), non gas.py.
+Controlli:
+- Test del backup: 30 → 59 (`59 passed`). Suite kernel sul merge con main: 1280 PASS, 0 FAIL.
+- Revisore: #951-R4 BOCCIATO → #952 → #953 → #954-R4 APPROVATO CON RISERVE; merge di main (#447) #955-R4-merge APPROVATO CON RISERVE.
+- Verifica esterna su cf33e2cd: APPROVATO CON RISERVE (V-1 conteggio test, corretta; V-2/V-3 BASSE tracciate).
+- Bot su cb784fc4: V-1 MEDIA = handoff e report fermi a 2082bc10 (corretta da questo /fine-task, con verdetto #954 integrale e R-954R4-1/2 in stato); V-2 e V-3 BASSE tracciate in `reports/stato_progetto.md` (V-3 anche nella guida).
+- Riserve aperte: R-954R4-1/2 (test), R-955-2 (cartella delle copie fuori da iCloud non rifiutata), bot V-2/V-3, verifica esterna V-2/V-3. Tutte BASSE, in `reports/stato_progetto.md`.
