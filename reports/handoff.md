@@ -1,6 +1,6 @@
 # HANDOFF — Dossier di fine sessione
 
-**Sessione:** 2026-12-10 — Messaggio del mattino a lista bianca (PR #444, sotto-chat di M1), su decisione dell'operatore; ramo `claude/r7-r9-resoconto-arresto` riallineato a main 564788b8 e poi a 48457a13 (dopo il «mergia 444» dell'operatore).
+**Sessione:** 2026-12-10 — Messaggio del mattino a lista bianca (PR #444, sotto-chat di M1), su decisione dell'operatore; ramo `claude/r7-r9-resoconto-arresto` riallineato a main 564788b8, poi a 48457a13 (dopo il «mergia 444» dell'operatore) e poi a b522727c (#447, #456, #453).
 
 ---
 
@@ -24,6 +24,7 @@ Decisione dell'operatore del 2026-12-10, via M1: niente testo libero nel messagg
   Tolti il riassunto, il filtro a parole, il segno di contaminazione, i nomi degli strumenti e il testo degli avvisi. Stesse regole per il messaggio dell'arresto; il tipo d'errore passa solo se è un identificatore.
 - **Fetta 3 — Test**: `FATTA`. Una frase iniettata in ogni campo dell'esito non compare mai nei tre messaggi; ci sono test anche su saltati, stato, ripiego dei conteggi e arresto. I test del filtro sono tolti.
 - **Fetta 5 — Secondo riallineamento a main 48457a13** (#442, #445, #446, #452, #455): `FATTA` (merge `5bae2cbe`, regola 3). Review #949-MERGE-444 APPROVATO CON RISERVE; R-949M-1 (le PR mergiate erano ancora fra le aperte nello stato) è corretta in questo commit.
+- **Fetta 6 — Terzo riallineamento a main b522727c** (#447, #456, #453): `FATTA` (merge `e83f3e8e`, regola 3). Review #956-R7-merge APPROVATO CON RISERVE; R-956-1 chiusa dal commit della memoria `00545b22`, R-956-2 (riga #440 doppia e PR mergiate fra le aperte nello stato) corretta in questo commit.
 - **Fetta 4 — Guida e stato**: `FATTA`. `reports/setup_notte.md` §2d è riscritta; in `reports/stato_progetto.md` le riserve del filtro sono segnate come superate.
 
 ---
@@ -31,17 +32,17 @@ Decisione dell'operatore del 2026-12-10, via M1: niente testo libero nel messagg
 ## §2 GIT DIFF --STAT (sessione)
 
 ```
- .claude/agents/memoria_revisore.md |  32 ++++++++++++++++++++++++++
- modules/notte/notte.py             | 355 ++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++-------------------------------------------------------------
- reports/bacheca.md                 |   2 +-
- reports/diff_sessione.md           |  13 ++++++-----
+ .claude/agents/memoria_revisore.md |   34 +++++++++++-
+ modules/notte/notte.py             |  355 ++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++-------------------------
+ reports/bacheca.md                 |    2 +-
+ reports/diff_sessione.md           |   12 ++--
  reports/handoff.md                 | n/d
- reports/roadmap.md                 |   2 +-
- reports/setup_notte.md             |  19 +++++++++++++---
- reports/stato_progetto.md          |  16 ++++++-------
- reports/stato_storico.md           |   6 +++++
- reports/ultimo_report.md           |  24 +++++++++++++-------
- tests/test_unit_notte.py           | 444 ++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++-------
+ reports/roadmap.md                 |    2 +-
+ reports/setup_notte.md             |   19 ++++++-
+ reports/stato_progetto.md          |   19 ++++---
+ reports/stato_storico.md           |    6 ++
+ reports/ultimo_report.md           |   32 ++++++-----
+ tests/test_unit_notte.py           |  444 +++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++---
 ```
 
 NB: regola «n/d»: il conteggio di `reports/handoff.md` non si può misurare mentre il file si sta scrivendo. Per questo la sua riga dice `n/d` e la riga del totale è tolta. Gli altri conteggi vengono da `git -c core.quotePath=false diff --cached --stat=400 48457a132ca54b11cc1b0b2d0f84a8c225c33d11`, lanciato coi report in stage. Il ramo contiene anche i commit delle sessioni precedenti della #444, non ancora su main.
@@ -49,6 +50,9 @@ NB: regola «n/d»: il conteggio di `reports/handoff.md` non si può misurare me
 ## §3 GIT LOG --ONELINE (sessione)
 
 ```
+00545b22 chore(revisore): memoria review #956 — APPROVATO CON RISERVE
+e83f3e8e Merge origin/main b522727c (#447 #456 #453) in claude/r7-r9-resoconto-arresto
+38308d2b docs(fine-task): report di fine task della #444 riallineata a main 48457a13; stato con le PR mergiate (R-949M-1)
 5bae2cbe Merge di origin/main (48457a13: #442, #445, #446, #452, #455) nel ramo della #444: conflitti solo nei report e nella memoria del revisore (regola 3); review #949-MERGE-444 APPROVATO CON RISERVE
 f71ffd0e docs(fine-task): report di fine task del messaggio del mattino a lista bianca (PR #444); #943 riemesso per il gate B, verdetti vecchi in allegato
 31b56efa feat(notte): messaggio del mattino a lista bianca (decisione dell'operatore del 2026-12-10) — solo frasi fisse, mai testo del modello o di terzi
@@ -82,10 +86,55 @@ NB: il commit di fine-task che contiene questo file non compare in questo log, p
 
 ## §4 VERDETTO DEL REVISORE (per commit motore)
 
-Verdetti integrali di questa sessione, incollati come li ha restituiti il revisore: #949 (secondo merge), #943 (primo merge) e #944, #945, #946, #947 sullo stesso diff man mano corretto, committato in `31b56efa`.
+Verdetti integrali di questa sessione, incollati come li ha restituiti il revisore: #956 (terzo merge), #949 (secondo merge), #943 (primo merge) e #944, #945, #946, #947 sullo stesso diff man mano corretto, committato in `31b56efa`.
 
 I verdetti dei commit del motore delle sessioni precedenti della #444 (#921-#928) stanno integrali e invariati nell'**Allegato A** dopo il §7. Lì non sono controllati dal gate B: le loro citazioni puntano al codice del riassunto che `31b56efa` ha tolto, quindi le righe non esistono più a HEAD, e non si possono riemettere su un codice che non c'è. Il loro testo con le citazioni valide sta anche nell'handoff della #444 al commit `229d5aa1`.
 
+
+### Merge `e83f3e8e` (main b522727c: #447, #456, #453) — review #956-R7-merge
+
+## VERDETTO: APPROVATO CON RISERVE
+
+Review #956-R7-merge: merge in corso di origin/main b522727c (#447, #456, #453) dentro claude/r7-r9-resoconto-arresto.
+- PR #444, HEAD 38308d2b, base 48457a13.
+- Diff staged: 6 file, +587/−52. Lo sha256 è 869e7d0d, uguale all'inizio e alla fine della review.
+- Letture obbligatorie: CLAUDE.md in contesto; stato e memoria letti nell'indice del merge.
+- Ho controllato anche la #955: il merge è committato (80b129be) e la memoria #955 pure (a3a1a56c), con una sola #935-R4.
+
+**Elementi esaminati**
+- `gas.py:1` e `tests/test_unit_kernel.py:1` — i file arrivati solo da main. Rischio: una risoluzione che li altera, o un'interazione con la notte del ramo. Esito: **ok**.
+  - Il blob nell'indice è identico a b522727c, e il ramo non li tocca dalla base.
+  - I tre nomi che `modules/notte/notte.py` importa da gas.py (`_env_flag`, `_leggi_uso_claude_cli`, `_tetto_claude_cli_usd`) esistono e main non li tocca.
+  - Il delta di main su gas.py (pin del diario, `rifletti`, `lezioni_cmd`) non nomina la notte.
+- `modules/notte/notte.py:1` e `tests/test_unit_notte.py:1` — i file del solo ramo. Rischio: codice della PR cambiato dal merge. Esito: **ok**.
+  - Identici a HEAD, come `reports/setup_notte.md` e `reports/stato_storico.md`.
+  - Sull'indice unito esportato i test della notte danno 279 passed.
+- `reports/bacheca.md` e `reports/roadmap.md` — toccati da entrambi i lati. Esito: **ok**. `git merge-file` a tre vie è pulito (0 conflitti) e uguale byte per byte all'indice.
+- I report di sessione (handoff, ultimo_report, diff_sessione) sono quelli di HEAD (regola 3).
+- Controlli generali: 0 voci non risolte e 0 marcatori di conflitto.
+- `.claude/agents/memoria_revisore.md:2106` — unione della memoria. Rischio: unione sbagliata. Esito: **riserva R-956-1**.
+  - L'unione è esatta: 2138 righe = 2110 + 2106 − 2078, a multiinsieme.
+  - Però eredita due doppioni identici, che non nascono da questo merge:
+    - #935-R4 con la sua lezione, già doppia su main b522727c (righe 2101 e 2106);
+    - #924-CRM con la sua lezione, già doppia sul ramo (righe 2027 e 2071).
+- `reports/stato_progetto.md:38` — risoluzione dello stato. Rischio: righe perse o inventate. Esito: **ok con cosmetica R-956-2**.
+  - Ho confrontato riga per riga: le righe tolte e quelle nuove sono esattamente quelle dichiarate (intestazione, lista delle mergiate estesa a #447/#456/#453, #456 e #453 segnate MERGIATE, riassunto del ramo tolto, voce 4 del ramo).
+  - Unica eccezione: la riga «✅ #440 MERGIATA» della base. Il ramo l'aveva tolta e main no, quindi a tre vie andava tolta. È rimasta, accanto alla riga 33 del ramo «Coda notte voce 9 (PR #440, mergiata…)», che dice la stessa cosa.
+
+**Riserve**
+- **R-956-1 BASSA (memoria)**: ho tolto le seconde copie di #935-R4 e #924-CRM, con le loro lezioni, SOLO nel working tree, insieme alla mia riga #956. Verificato: rispetto all'indice il working tree toglie esattamente quelle 4 righe e aggiunge le mie 2.
+  - Due strade:
+    - (a) committare il merge con l'indice approvato (869e7d0d), poi committare la memoria con `bash scripts/commit_memoria_revisore.sh`;
+    - (b) rimetterla in staging prima del merge: l'hash cambia e serve un'altra review.
+  - La copia doppia di #935-R4 resta comunque su main finché un merge non la toglie.
+- **R-956-2 COSMETICA (stato)**: togliere la riga «✅ #440 MERGIATA» doppia. Inoltre tra le «PR aperte» ci sono 5 voci ✅ già nella lista delle mergiate (#455, #440, #456, #447, #453). Il file è a 119 righe, sopra le ~100 di CLAUDE.md §11. Da sistemare a /fine-task.
+
+**Rischi esplicitamente esclusi (non verificati)**
+- La suite del kernel sull'indice unito (`kernel_444.txt`) è in corso: va committato solo con «^exit=0» e 0 FAIL. Non ho rilanciato main puro.
+- Il contenuto di #447, #456 e #453 non è rivisto qui: è stato revisionato nelle loro PR. Ho verificato solo che arriva identico.
+- La macchina del bot e la CI non sono toccate da nessuno dei due lati.
+
+Memoria: riga #956-R7-merge e 1 lezione aggiunte al working tree di `/home/user/Gas/.claude/agents/memoria_revisore.md`, insieme alla rimozione dei due doppioni. NON sono in staging e NON sono committate: col merge in corso il commit parziale non è possibile. Vanno committate dopo il commit del merge. L'indice sotto review non è stato toccato.
 
 ### Merge `5bae2cbe` (main 48457a13: #442, #445, #446, #452, #455) — review #949-MERGE-444
 
@@ -279,11 +328,14 @@ File: /home/user/Gas/tests/test_unit_notte.py, /home/user/Gas/modules/notte/nott
 
 - `tests/test_unit_notte.py`: da 379 a 279 passed. Sono tolti i test del filtro del riassunto (codice tolto) e aggiunti quelli della lista bianca.
 - `tests/test_unit_gate.py`, `tests/test_unit_manutenzione.py`, `tests/test_unit_voice_stt.py`: 1082 passed.
-- `tests/test_unit_kernel.py` (importa anche modules.notte), rieseguito sull'albero unito con main 48457a13:
+- `tests/test_unit_kernel.py` (importa anche modules.notte), rieseguito sull'albero unito con main b522727c (e `tests/test_unit_notte.py` 279 passed sullo stesso albero):
 
 ```
-=== RIEPILOGO: 1257 PASS, 0 FAIL ===
+=== RIEPILOGO: 1287 PASS, 0 FAIL ===
+exit=0
 ```
+
+Sul secondo merge (48457a13) era `=== RIEPILOGO: 1257 PASS, 0 FAIL ===`.
 
 Nessun FAIL.
 
@@ -292,19 +344,21 @@ Nessun FAIL.
 Run del ramo al momento della scrittura (`gh api …/actions/runs?branch=claude/r7-r9-resoconto-arresto`):
 
 ```
+48592505961	verifica-bot	completed/success	38308d2b
+48592493889	CI	completed/success	38308d2b
 48582487345	verifica-bot	completed/success	f71ffd0e
 48582476030	CI	completed/success	f71ffd0e
-48447848164	verifica-bot	completed/success	229d5aa1
-48447846933	CI	completed/success	229d5aa1
 ```
 
 Mappatura commit → run:
-- `f71ffd0e` (fine-task della lista bianca): le run elencate qui sopra.
-- il merge `5bae2cbe`: nessuna run su questo SHA, perché si pusha insieme al commit di fine-task.
+- `38308d2b` (fine-task del secondo riallineamento): CI 48592493889 e verifica-bot 48592505961, success.
+- `f71ffd0e` (fine-task della lista bianca): CI 48582476030 e verifica-bot 48582487345, success.
+- il merge `e83f3e8e` e la memoria `00545b22`: nessuna run su questo SHA, perché si pushano insieme al commit di fine-task.
 - commit di fine-task (questo file): run non ancora disponibile alla scrittura dell'handoff.
 
 ## §7 RISERVE APERTE
 
+- Review #956-R7-merge: R-956-1 BASSA (doppioni #935-R4 e #924-CRM ereditati nella memoria) chiusa dal commit della memoria `00545b22`; R-956-2 COSMETICA (riga #440 doppia, PR mergiate fra le aperte, stato sopra le ~100 righe) corretta in questo commit, lo stato resta sopra le 100 righe.
 - Nessuna dalla review #947-R7 (APPROVATO). Le riserve #943-#946 sono chiuse: R-943M-1 nello stato, le altre nello stesso diff. R-949M-1 è corretta in questo commit. Cosmetica #949: due righe della base doppie in `.claude/agents/memoria_revisore.md` (nessuna riga persa).
 - Verifica esterna #444 su f71ffd0e: APPROVATO CON RISERVE. V-1 MEDIA (PR in conflitto con main) è chiusa da questo riallineamento; V-2/V-3 BASSE (catalogo fidato confermato da M1; tipo d'eccezione fino a 61 caratteri); V-4 BASSA.
 - Le riserve del filtro del riassunto (R-922R7-*, R-923R7-*, R-925R7-*, R-928R7-*, V-1/V-3/V-7 della verifica esterna #444) sono superate: il codice non c'è più.

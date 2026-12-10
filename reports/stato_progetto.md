@@ -34,13 +34,8 @@
 
 ## PR aperte
 
-- ✅ **#455 MERGIATA il 10-12** (48457a13) R26, codice d'uscita di `gas backup` (ramo `claude/r26-backup-esterno`, sotto-chat di M1): exit 1 se la copia off-site configurata fallisce (R26-1), test dell'aggancio del kernel (R26-2).
-- ✅ **#440 MERGIATA il 10-12** (564788b8) Coda notte voce 9 (sotto-chat di M1): test del bot #281 V-1/V-2 su `_esito_firma_in_storia` e `recupera_esito_firma` (T78ai–T78am) e fonte dell'esito restituita, il segno nel DB letto una volta; regola invariata. Review #921-CN APPROVATO, merge di main #927-CN; verifica esterna e bot APPROVATO CON RISERVE, solo BASSE e COSMETICHE (test di rifiuto che coprono ma non distinguono dal vecchio codice; commento in `recupera_esito_firma` che non cita la lettura anti-doppione). Merge col sì dell'operatore.
-- ✅ **#456 MERGIATA il 10-12** (397b3e8f) Test dei comandi dei vettori (ramo `claude/test-comandi-vettori`, sotto-chat di M1): T93c su `calibrate-vectors` ed `eval-vectors`; tre voci della roadmap §5 già chiuse nel codice segnate ✅.
-- ✅ **#447 MERGIATA il 10-12** R6 C-pin (sotto-chat di M1): nel pin della memoria ogni riga del diario mostra solo tipo ed esito [OK]/[KO], mai argomenti o testo di terzi (pulizia in lettura, diario immutabile). Review #930-CN e #931-CN; riserve BASSE qui sotto; decisione 9 all'operatore.
 - **#444** Notte: resoconto dopo l'arresto duro (chiude V-3 bot #408) e messaggio del mattino che dice cosa è successo. Dal 10-12 (decisione dell'operatore) il messaggio è a LISTA BIANCA: solo frasi fisse, nome del compito dal catalogo se passa `_NOME_RE` (sennò «voce N»), esito come simbolo (✅/❌/⏸), conteggi e numeri del kernel; tolti il riassunto e il filtro a parole. Revisore #921-#928-R7 (riassunto, superato), #943 (merge di main), #944 (lista bianca).
 - **#413** (codex) sito TradeGasFX, solo documenti, ferma da novembre.
-- ✅ **#453 MERGIATA il 10-12** (b522727c) R9, riserve piccole (ramo `claude/r9-riserve-piccole`, sotto-chat di M1): il ramo d'eccezione di `rifletti` non mette più il testo dell'errore nell'esito (nel log è marcato NON FIDATO); il messaggio del recap NON fidato dice di usare `clear` (R-202-2); test sugli insiemi disgiunti (R-204-1). R-202-1 resta aperta. R-933R9-1 / bot #453 V-2 chiusa nella stessa PR (consiglio giusto: `gas fida-contatto` se il pin ha lead non fidati, niente «clear» dentro `clear`). R-933R9-2 / bot #453 V-1 (`__str__` che solleva) la chiude la #454 (altra sotto-chat). Al merge #453 e #454 vanno in conflitto sull'`except` esterno di `rifletti`: tenere nell'esito solo il tipo dell'errore (T80ah).
 
 ## Problemi dell'ambiente
 
