@@ -51,6 +51,7 @@ NB: regola «n/d»: il conteggio di `reports/handoff.md` non si può misurare me
 ## §3 GIT LOG --ONELINE (sessione)
 
 ```
+1472758e docs(fine-task): #444 riallineata a main 488899a0 (#454), review #958
 20a29683 chore(revisore): memoria review #958 — APPROVATO
 4d5841b1 Merge origin/main 488899a0 (#454) in claude/r7-r9-resoconto-arresto
 ad1ede2b docs(fine-task): #444, base del §2 dell'handoff corretta (b522727c)
@@ -390,9 +391,11 @@ Run del ramo al momento della scrittura (`gh api …/actions/runs?branch=claude/
 
 Mappatura commit → run:
 - `ad1ede2b` (fine-task del terzo riallineamento): le run su quello SHA elencate qui sopra.
-- `7e22c7f5`, il merge `e83f3e8e` e la memoria `00545b22`: nessuna run su questo SHA (pushati insieme a `ad1ede2b` o prima di lui senza run propria).
+- `7e22c7f5` (fine-task del terzo riallineamento, prima versione): CI 48609538588 success, verifica-bot 48609548602 annullato dal push successivo.
+- il merge `e83f3e8e` e la memoria `00545b22`: nessuna run su questo SHA (pushati insieme a `7e22c7f5`).
 - il merge `4d5841b1` e la memoria `20a29683`: nessuna run su questo SHA, perché si pushano insieme al commit di fine-task.
-- commit di fine-task (questo file): run non ancora disponibile alla scrittura dell'handoff.
+- `1472758e` (fine-task del quarto riallineamento): run non ancora disponibile alla scrittura dell'handoff.
+- commit di fine-task (questo file, mappatura corretta): run non ancora disponibile alla scrittura dell'handoff.
 
 ## §7 RISERVE APERTE
 
