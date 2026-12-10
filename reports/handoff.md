@@ -23,15 +23,15 @@ PR creata con `gh api repos/Gasss23/Gas/pulls -X POST` → `454` e `https://gith
 ## §2 GIT DIFF --STAT (sessione)
 
 ```
- .claude/agents/memoria_revisore.md |   6 ++++++
- gas.py                             |  55 +++++++++++++++-------------
- reports/bacheca.md                 |   1 +
+ .claude/agents/memoria_revisore.md |   8 ++++++++
+ gas.py                             |  63 +++++++++++++++-------------
+ reports/bacheca.md                 |   4 ++++
  reports/diff_sessione.md           |  23 +++++++++++------------
  reports/handoff.md                 | n/d
  reports/roadmap.md                 |   1 +
- reports/stato_progetto.md          |   4 ++++
- reports/ultimo_report.md           |  41 +++++++++++++++--------------
- tests/test_unit_kernel.py          | 111 +++++++++++++++
+ reports/stato_progetto.md          |   3 +++
+ reports/ultimo_report.md           |  43 +++++++++++++++--------------
+ tests/test_unit_kernel.py          | 173 +++++++++++++++
 ```
 
 NB:
@@ -41,6 +41,12 @@ NB:
 ## §3 GIT LOG --ONELINE (sessione)
 
 ```
+881ed954 test(r9): rifletti con status_code dal __eq__ ostile passa al provider successivo (R-943R9-1)
+b122af8e chore(revisore): memoria review #944 — APPROVATO
+6f272846 docs(bacheca): decisione di M1 sul conflitto #453/#454 nella rete esterna di rifletti
+e775a6b7 fix(r9): status_code solo se int vero; test del costo del forte con attributi difettosi
+a8091fd5 chore(revisore): memoria review #943 — APPROVATO CON RISERVE
+33c35180 docs(r9): fine task rifatto dopo la riduzione dello scope (#453), review #942 e bacheca
 82c0a0af docs(bacheca): conflitto tra #454 e #453 sulla rete esterna di rifletti e come risolverlo
 2bb9d386 refactor(r9): la #454 lascia alla #453 messaggio del recap, R-204-1 e riga «Piccole» della roadmap
 d3fdd86f chore(revisore): memoria review #942 — APPROVATO CON RISERVE
@@ -57,11 +63,13 @@ NB: il commit di fine-task che contiene questo file non compare in questo log, p
 
 ## §4 VERDETTO DEL REVISORE (per commit motore)
 
-I quattro verdetti integrali, nell'ordine:
+I sei verdetti integrali, nell'ordine:
 - il #939-R9 riguarda 4a7eee91;
 - il #940-R9 riguarda 527471df;
 - il #941-R9 riguarda 9c5c56b7;
-- il #942-R9 riguarda 2bb9d386.
+- il #942-R9 riguarda 2bb9d386;
+- il #943-R9 riguarda e775a6b7;
+- il #944-R9 riguarda 881ed954.
 
 Le righe citate si riferiscono al diff di ogni giro.
 
@@ -260,42 +268,127 @@ Riga #942-R9 aggiunta a `/home/user/Gas/.claude/agents/memoria_revisore.md`, com
 
 Gli output sono in `/tmp/claude-0/s/018909214455/scratchpad/r4_base_out.txt`, `/tmp/claude-0/s/018909214455/scratchpad/r4_merge_out.txt` e `/tmp/claude-0/s/018909214455/scratchpad/r4_bad_out.txt`.
 
+### Review #943-R9 (quinto giro, riserve BASSE)
+
+## VERDETTO: APPROVATO CON RISERVE
+
+Review #943-R9, quinto giro (riserve BASSE della #454). Diff staged su `claude/r9-piccole` sopra 33c35180: 3 file, +57/−4. Lo sha256 del diff (4a82e535…) è uguale prima e dopo la review. Le letture obbligatorie sono del giro #939 di questa sessione.
+
+**Elementi del diff esaminati**
+
+- `gas.py:1117` — la nuova `_codice_stato`. Rischio: chiamare l'`__eq__` ostile, oppure scartare codici validi. Esito: **ok**.
+  - `type(v) is int` è un confronto di identità, quindi non chiama mai `__eq__` né `__class__`; i bool restano fuori.
+  - Le sottoclassi di int (IntEnum, HTTPStatus) diventano None. Nel repo nessuno le usa per `status_code`, e l'SDK openai installato copia `response.status_code` di httpx, che è un int semplice (verificato). Il ripiego della classificazione sul testo resta.
+  - Type hints presenti, funzione pura.
+- `gas.py:6343` — `_sc = _codice_stato(e)` nell'except di `run_turn`. Il valore serve sia a `_classify_provider_error` sia a `isinstance(_sc, int)` nel motivo. Esito: **ok**. Mutante: tornando a `_attributo_sicuro` il blocco T115R9 va in FAIL con «eq rotto».
+- `gas.py:4964` — `_codice_stato` in `rifletti`. Esito: **ok nel codice, riserva sui test** (R-943R9-1).
+- `tests/test_unit_kernel.py:13752` (T115R9e) e `tests/test_unit_kernel.py:13764` (T115R9f). Rischio: test che passano senza la correzione. Esito: **ok**, ho rifatto i mutanti che chiedevi.
+  - Costo riportato a `getattr` in `run_turn`: T115R9e FAIL (costo `[]`).
+  - Costo riportato a `getattr` in `rifletti`: T115R9f FAIL (costo `[]`).
+  - Nota onesta: anche prima della correzione il turno si chiudeva senza crash (l'eccezione nuova la prendeva l'except esterno). Il difetto vero era il costo non registrato nel tetto del forte (R-496-1), e i test lo provano proprio su quello. `_registra_uso_claude_cli` è sostituito solo sull'istanza (`tests/test_unit_kernel.py:13750`). `GAS_SOLO_OPUS` è rimesso a posto anche se il blocco fallisce, grazie al finally.
+- `tests/test_unit_kernel.py:13777` (T115R9g) e `tests/test_unit_kernel.py:13783` (T115R9h). Esito: **ok**. Mutante: con `isinstance` al posto di `type is`, T115R9g va in FAIL perché il bool passa.
+- `reports/stato_progetto.md:46` — R-941R9-1 e V-1 risultano chiuse. È vero per il codice; per V-1 in `rifletti` manca il test (vedi sotto).
+
+Suite riprodotta: 1238 PASS, 0 FAIL.
+
+**Riserva**
+
+- **R-943R9-1 BASSA (test).** Ho riportato `_codice_stato` di `rifletti` (`gas.py:4964`) a `_attributo_sicuro`: il mutante **sopravvive** (1238/0). T115R9h prova solo `run_turn`. In `rifletti` un `__eq__` che solleva fermerebbe la cascata in «errore interno», senza crash grazie alla rete esterna. È lo stesso schema di R-940R9-1: un mutante per ogni chiamante.
+
+  Correzione, una riga in T80R9: `_setup80({_FLASH80: <eccezione con status_code=_EqRotto>, _GROQ80: _RISP_OK80})`, che deve dare ok con provider groq. Si può riusare `_StatoStrano115` spostandolo, oppure definirne una copia nel blocco T80.
+
+**Coerenza col progetto**
+
+- §9: rafforzato, perché nessun attributo dell'eccezione del provider fa più uscire l'eccezione o saltare il fallback.
+- Il conto del tetto del forte (R-496-1) è preservato.
+- §5 e §8 non sono toccati.
+
+**Rischio escluso**
+
+Non ho controllato gli SDK diversi da openai/httpx (per esempio un client Ollama o futuri), che potrebbero mettere in `status_code` un IntEnum: perderebbero solo il codice HTTP nella classificazione, che ripiega sul testo. Non ho rifatto i mutanti dei giri precedenti: le righe toccate sono solo queste.
+
+**Note**
+
+- R-942R9-1 (regola del conflitto in bacheca) risulta chiusa dal commit 82c0a0af.
+- Durante la review è comparsa una modifica **non staged** a `reports/bacheca.md` (la riga del conflitto #453/#454 riscritta come decisione di M1). Non è mia e non è nel diff revisionato.
+
+**Memoria**
+
+Riga #943-R9 aggiunta a `/home/user/Gas/.claude/agents/memoria_revisore.md`, committata da sola col commit a8091fd5. L'indice è rimasto intatto.
+
+Gli output sono in `/tmp/claude-0/s/018909214455/scratchpad/r5_out_base.txt`, `/tmp/claude-0/s/018909214455/scratchpad/r5_out_e1.txt`, `/tmp/claude-0/s/018909214455/scratchpad/r5_out_f1.txt`, `/tmp/claude-0/s/018909214455/scratchpad/r5_out_h1.txt`, `/tmp/claude-0/s/018909214455/scratchpad/r5_out_r1.txt` e `/tmp/claude-0/s/018909214455/scratchpad/r5_out_g1.txt`.
+
+### Review #944-R9 (sesto giro)
+
+## VERDETTO: APPROVATO
+
+Review #944-R9, sesto giro. Diff staged su `claude/r9-piccole` sopra 6f272846: tocca solo `tests/test_unit_kernel.py`, +16. Lo sha256 del diff (3eb7a9ae…) è uguale prima e dopo la review. Le letture obbligatorie sono del giro #939 di questa sessione.
+
+**Elementi del diff esaminati**
+
+- `tests/test_unit_kernel.py:9495` — `_StatoOstile80`, che porta come `status_code` un `_EqRotto80` (`tests/test_unit_kernel.py:9490`) il cui `__eq__` solleva; `__hash__` è dichiarato. Rischio: nomi che collidono con altri nel modulo, dato che il blocco T80 è a livello di modulo. Esito: **ok**, ogni nome compare solo nelle righe nuove.
+- `tests/test_unit_kernel.py:9503` — T80R9h: il primo provider (flash) solleva `_StatoOstile80`, groq risponde bene, e la riflessione deve dare ok con provider groq. La chiamata a `rifletti` sta dentro un try, quindi un FAIL non interrompe la suite. Rischio: un test che passa anche senza la correzione. Esito: **ok**. Ho rifatto il mutante: con `gas.py:4964` riportato da `_codice_stato(e)` ad `_attributo_sicuro(e, "status_code")`, T80R9h va in FAIL con «errore interno: eq rotto» (1238 PASS, 1 FAIL).
+
+Suite sull'indice riprodotta: 1239 PASS, 0 FAIL.
+
+R-943R9-1 è chiusa. Restano chiuse le riserve dei giri precedenti: R-939R9-1/2/3, R-940R9-1, R-941R9-1, R-942R9-1 e la V-1 della verifica esterna. Non ci sono riserve nuove.
+
+**Coerenza col progetto**
+
+Solo test, nessun cambio al motore. §5, §8 e §9 non sono toccati.
+
+**Rischio escluso**
+
+Non ho rifatto i mutanti dei giri #939-#943: questo diff non tocca `gas.py` e la suite intera resta verde. Non ho rifatto nemmeno il merge simulato con la #453: le righe aggiunte stanno nel blocco T80R9 della #454, lontane dalle aggiunte della #453 (T80af/ag/ah).
+
+**Memoria**
+
+Riga #944-R9 aggiunta a `/home/user/Gas/.claude/agents/memoria_revisore.md` (nessuna lezione nuova), committata da sola col commit b122af8e. L'indice è rimasto intatto.
+
+Gli output sono in `/tmp/claude-0/s/018909214455/scratchpad/r6_out_base.txt` e `/tmp/claude-0/s/018909214455/scratchpad/r6_out_r1.txt`.
+
 ## §5 DELTA TEST DEL MOTORE
 
 Suite del kernel (`HF_HUB_OFFLINE=1 python tests/test_unit_kernel.py`):
 - main 7c5b2700, in un worktree: `=== RIEPILOGO: 1225 PASS, 0 FAIL ===`;
-- testa del ramo 2bb9d386: `=== RIEPILOGO: 1234 PASS, 0 FAIL ===`.
+- testa del ramo 881ed954: `=== RIEPILOGO: 1239 PASS, 0 FAIL ===`.
 
-Delta: +9 test (T80R9a, b, c, f, g e T115R9a-d), nessun FAIL. Prima della riduzione dello scope (9c5c56b7) erano 1236: T80R9d e T80R9e sono passati alla #453.
+Delta: +14 test (T80R9a, b, c, f, g, h e T115R9a-h), nessun FAIL. T80R9d e T80R9e, presenti in 9c5c56b7, sono passati alla #453 con la riduzione dello scope.
 
 ## §6 STATO CI
 
 Output reale (`gh api repos/Gasss23/Gas/actions/runs?branch=claude/r9-piccole`; `gh run` porcelain non è disponibile qui) alla scrittura dell'handoff:
 
 ```
-48507354664	CI	push	da8be0fc	in_progress	-
+48509594067	verifica-bot	pull_request_target	6f272846	in_progress	-
+48509591529	CI	push	6f272846	in_progress	-
+48508312381	verifica-bot	pull_request_target	33c35180	completed	success
+48508307183	CI	push	33c35180	in_progress	-
 48507357038	verifica-bot	pull_request_target	da8be0fc	completed	success
+48507354664	CI	push	da8be0fc	completed	success
 48507116857	verifica-bot	pull_request_target	9c5c56b7	completed	cancelled
 48507101257	verifica-bot	pull_request_target	9c5c56b7	completed	skipped
-48507094111	CI	push	9c5c56b7	in_progress	-
-48506636361	CI	push	527471df	in_progress	-
 ```
 
 Mappatura commit → run:
-- 82c0a0af, 2bb9d386, d3fdd86f: nessuna run alla scrittura. Si pushano insieme al commit di fine task, quindi run non ancora disponibile alla scrittura dell'handoff.
-- da8be0fc: CI 48507354664 (in corso); verifica-bot 48507357038 success.
-- 9c5c56b7: CI 48507094111 (in corso); verifica-bot annullata (superata).
-- 29636e76: nessuna run su questo SHA.
-- 527471df: CI 48506636361 (in corso).
-- 323cb105, 4a7eee91, d38dec60: nessuna run su questi SHA.
+- 881ed954, b122af8e: non ancora pushati, quindi run non ancora disponibile alla scrittura dell'handoff.
+- 6f272846: CI 48509591529 (in corso); verifica-bot 48509594067 (in corso).
+- e775a6b7, a8091fd5: nessuna run su questi SHA (pushati insieme a 6f272846).
+- 33c35180: CI 48508307183 (in corso); verifica-bot 48508312381 success.
+- 82c0a0af, 2bb9d386, d3fdd86f: nessuna run su questi SHA (pushati insieme a 33c35180).
+- da8be0fc: CI 48507354664 success (unit-suite e handoff-check); verifica-bot 48507357038 success.
+- 9c5c56b7: verifica-bot annullata; CI 48507094111.
+- Commit precedenti: vedi i giri prima di questo; nessuna run sui commit della memoria del revisore.
+- Commit di fine-task: run non ancora disponibile alla scrittura dell'handoff.
 
 ## §7 RISERVE APERTE
 
-- R-941R9-1 BASSA (test), che è anche V-2 della verifica esterna: `costo_equivalente_usd` difettoso nei rami claude-cli è senza test.
-- Verifica esterna #454 (https://github.com/Gasss23/Gas/pull/454#issuecomment-7580411528), fatta su da8be0fc, prima della riduzione dello scope: APPROVATO CON RISERVE, nessuna ALTA o MEDIA.
-  - V-1 BASSA: uno `status_code` il cui `__eq__` solleva fa uscire l'eccezione da `_classify_provider_error`. Caso artificiale; correzione possibile: `isinstance(sc, int)`.
-  - V-3 COSMETICA: altri `str(e)` fuori scope.
-- R-942R9-1 (processo): chiusa con la notizia in bacheca (82c0a0af) e il messaggio a M1.
-- Fuori scope: R-202-1, e le voci passate alla #453.
+- Verifica esterna #454 (https://github.com/Gasss23/Gas/pull/454#issuecomment-7580411528), fatta su da8be0fc: APPROVATO CON RISERVE.
+  - V-1 è chiusa in e775a6b7 (`_codice_stato`) e 881ed954 (test).
+  - V-2, cioè R-941R9-1, è chiusa in e775a6b7.
+  - Resta V-3 COSMETICA: altri `str(e)` fuori scope.
+- Riserve del revisore: chiuse tutte, da R-939R9-1 a R-943R9-1 (review #944 APPROVATO).
+- Conflitto con la #453: regola decisa da M1, in bacheca (6f272846).
+- Fuori scope: R-202-1 e le voci passate alla #453.
 
-Tutte le riserve aperte sono tracciate in `reports/stato_progetto.md`.
+Tracciate in `reports/stato_progetto.md`.

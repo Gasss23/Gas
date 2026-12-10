@@ -13,22 +13,24 @@ Fetta unica: **R9 «piccole»**, la prossima voce della roadmap senza decisioni 
   - Testo e attributi dell'errore ora si leggono senza mai sollevare: `_testo_eccezione` e `_attributo_sicuro`.
   - Vale per il 400 di Gemini, il log, la classificazione, il costo del forte, `_motivo_forte` e la rete esterna di `rifletti` (R-939R9-2).
 - Scope ridotto su richiesta di M1 (2bb9d386): R-202-2 (messaggio del recap), R-204-1 (test di disgiunzione) e la riga «Piccole» della roadmap sono della PR #453 dell'altra sotto-chat. Qui sono tornati come su main.
-- Conflitto rimasto con la #453: solo la rete esterna di `rifletti`. La regola per chi mergia per secondo è in bacheca (82c0a0af) ed è stata mandata a M1.
+- Conflitto rimasto con la #453: solo la rete esterna di `rifletti`. La regola l'ha decisa M1 ed è in bacheca (6f272846): nel log `_anteprima_log(_testo_eccezione(e))` NON FIDATO, nell'esito solo il tipo.
 - Test nuovi:
-  - T80R9a, b, c, f e g;
-  - T115R9a-d, con round-trip §7: il primo provider fallisce, il secondo fa tool → risposta finale.
-  - Suite del kernel: da 1225 (main 7c5b2700) a 1234 PASS, 0 FAIL.
+  - T80R9a, b, c, f, g e h;
+  - T115R9a-h, con round-trip §7: il primo provider fallisce, il secondo fa tool → risposta finale.
+  - Suite del kernel: da 1225 (main 7c5b2700) a 1239 PASS, 0 FAIL.
+- Riserve BASSE chiuse su richiesta di M1:
+  - R-941R9-1: il costo del forte viene registrato anche con un attributo difettoso;
+  - V-1 della verifica esterna: nuovo `_codice_stato`, accetta `status_code` solo se è un int vero;
+  - R-943R9-1.
 - Roadmap R9 e stato aggiornati.
 
 Revisore:
-- #939-R9, #940-R9, #941-R9 e #942-R9: tutti APPROVATO CON RISERVE.
+- #939-R9, #940-R9, #941-R9, #942-R9 e #943-R9: APPROVATO CON RISERVE.
+- #944-R9: APPROVATO.
 
 Verifica esterna (su da8be0fc, prima della riduzione dello scope): APPROVATO CON RISERVE, solo BASSE.
 
-Aperte, tutte tracciate nello stato:
-- R-941R9-1 (test);
-- V-1 (`__eq__` di `status_code`);
-- V-3 cosmetica.
+Aperta, tracciata nello stato: solo V-3 COSMETICA (altri `str(e)` fuori scope).
 
 ## Anomalie
 
