@@ -27,10 +27,12 @@ permissions:
 
 jobs:
   unit-suite:
-    # 10 dic 2026: fissato a ubuntu-24.04. Con ubuntu-latest = ubuntu-26.04, immagine
-    # 20261207.23.1, `playwright install --with-deps chromium` fallisce (pacchetti dei font
-    # mancanti, exit 100) e senza Chromium cadono le suite voce e web. Su 24.04 il passo del
-    # browser e quello di bubblewrap (pensato per 24.04, vedi sotto) funzionano.
+    # 10 dic 2026: fissato a ubuntu-24.04. Su alcuni runner ubuntu-26.04 con immagine
+    # 20261207.23.1 il file delle sorgenti apt è vuoto (actions/runner-images#15501): non si
+    # installa nessun pacchetto Ubuntu, `playwright install --with-deps chromium` esce con 100
+    # e senza Chromium cadono le suite voce e web. Su 24.04 il passo del browser e quello di
+    # bubblewrap (pensato per 24.04, vedi sotto) funzionano. Tornare a ubuntu-latest quando la
+    # issue #15501 è chiusa (voce aperta in reports/stato_progetto.md).
     runs-on: ubuntu-24.04
     env:
       # V-3 verifica esterna #134: i test del gate IP/review in locale UTF-8 qui DEVONO
