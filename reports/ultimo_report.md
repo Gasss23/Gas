@@ -1,28 +1,45 @@
-# Ultimo report — 2026-12-06 e 2026-12-10 — Coda notte voce 7a: regola di merge autonomo nel codice e fine-task allineato
+# Ultimo report — 2026-12-10 — PR #452 (R4 backup cifrato): seconda verifica di sicurezza e correzione del ripristino
 
-## Esito
+## DECISIONI UMANE RICHIESTE
 
-FATTA. Sotto-chat di M1 (il turno di notte automatico è fermo da fine ottobre). PR #446 con l'etichetta `verifica`: tocca la macchina del bot, quindi il check sarà neutral e il merge lo decide l'operatore. Nessuna regola cambiata.
+1. **Merge della PR #452** (https://github.com/Gasss23/Gas/pull/452): spetta all'operatore. Le review di questa sessione sono APPROVATO CON RISERVE, e la PR tocca `ci.yml`, quindi il bot dà `neutral`. Prima del merge servono CI verde, il bot e la verifica esterna sulla nuova testa.
+2. **Sul Mac, una volta** (guida `reports/setup_backup_cifrato.md`, invariata in questo):
+   - scegli una password solo ASCII e diversa dalle altre;
+   - salvala nel gestore e nel Portachiavi;
+   - fai il primo `python gas.py backup cifrato`;
+   - fai la **prova obbligatoria**: doppio clic sul `.dmg` con la password del gestore.
+3. Il timer resta spento: si accende solo se lo decidi.
 
-## Cosa ho fatto
+## Esito per fetta
 
-1. **Bot** (`scripts/bot_esito.py`): `merge_autonomo()` e `TITOLO_MERGE_AUTONOMO`. Il titolo del check `verifica-bot` dice «merge autonomo consentito» solo per un `APPROVATO` senza finding (né nel campo strutturato, né come etichetta, gravità o riserva a parole nel testo) o per i soli log di sessione. Il titolo lo scrive lo script, mai il modello. Nella review del bot c'è la riga «Merge autonomo (CLAUDE.md §10): consentito / NO».
-2. **`gasmerge --auto`**: oltre al success vuole quel titolo sull'ultimo check dell'App; con riserve si ferma («il merge lo decide l'operatore»). Gli altri controlli (ruleset, App, G-2, head) sono invariati.
-3. **`fine-task.md`**: §4 e passo 4 rimandano al perimetro di review invece che solo a gas.py/brains/modules/tests. La parte «non mergiare» era già allineata dal 20 ottobre.
-4. **`CLAUDE.md` §10**, `reports/setup_verifica_bot.md` e `reports/roadmap.md` (R3 e §5.9): descrivono il codice nuovo.
-5. Review #922-CN–#926-CN (APPROVATO CON RISERVE, riserve chiuse giro per giro) e #928-CN (APPROVATO: R-926CN-1 chiusa con due casi di test). Test bot + gasmerge 923 → 1001 passed.
-6. **10-12, su richiesta di M1**: merge di main 94f01b80 (#443) nel ramo, unico conflitto la memoria del revisore. Review #929-CN APPROVATO. Suite bot, gasmerge, handoff-check, hook 1260 passed.
-7. **Verdetto del bot sul commit di codice ca40e7f3** (pushato prima dei report): BOCCIATO per V-1 MEDIA handoff non aggiornato, V-2 BASSA R-926CN-1 non nello stato, V-3 BASSA roadmap. Tutte chiuse da questo fine-task.
-8. `reports/coda_notte.md` (7a in «Fatte»), `reports/stato_progetto.md` (riserve aperte), `reports/bacheca.md` (notizia per le altre chat).
-9. **Verifica esterna della #446** su 90a68e25 (10-12): APPROVATO CON RISERVE ([commento](https://github.com/Gasss23/Gas/pull/446#issuecomment-7570741363)). V-1 MEDIA: PR non mergiabile, main era andato avanti con la #439 → chiusa col secondo merge qui sotto. V-2 BASSA: lista nera con residui (prosa libera senza parole chiave), già dichiarata come limite; proposta una lista bianca in una fetta futura. V-3 BASSA: la decisione sul `.gas_history.json` resta all'operatore.
-10. **Secondo merge di main 7c5b2700 (#439, riallineamento dei documenti)** (10-12): conflitti solo nei report; lo stato è la versione snella di main con la #446 tra le PR aperte, la decisione sul `.gas_history.json` e le riserve del bot. Nessun file del perimetro: revisore non richiesto.
+- **Secondo passaggio di sicurezza nella chat claude.ai** (richiesto dall'operatore) — FATTA. Chat «Revisione di sicurezza PR 452» nel progetto «Gas — Agente Autonomo». Verdetto: PR sicura, una correzione consigliata prima del merge.
+  - **MEDIA**: il ripristino non controllava che l'immagine fosse cifrata.
+  - **BASSA**: il ripristino seguiva i collegamenti simbolici dentro l'immagine.
+  - **BASSA**: dopo un'interruzione brusca restano copie in chiaro nella cartella temporanea (già scritto nei Limiti della guida).
+  - **Nota**: la cartella di ripristino non va messa in iCloud.
+- **Correzione del ripristino** (via dell'operatore: «Sì, correggi») — FATTA in `2fef2df5`, review #933-R4 e #934-R4 APPROVATO CON RISERVE.
+  - Prova con `hdiutil` vero sul Mac: un'immagine NON cifrata si apre con qualunque password. Il finding MEDIA era reale.
+  - Il ripristino copia l'immagine in una cartella temporanea privata (0700). Su QUELLA copia chiede `hdiutil isencrypted` e la monta solo se risponde «encrypted: YES». Così nessuno può scambiare il file in iCloud tra il controllo e il montaggio: il revisore l'aveva dimostrato possibile (R-933R4-1).
+  - Una copia con collegamenti simbolici al posto dei file viene rifiutata tutta, prima di creare la cartella (R-933R4-2).
+  - Guida (`reports/setup_backup_cifrato.md`):
+    - ripristino mai dentro iCloud, Scrivania o Documenti;
+    - doppio clic che non chiede la password = copia sostituita;
+    - con collegamenti in una copia: cambiare le chiavi del `.env` e la password dell'ID Apple, considerare esposti memoria e dati dei clienti, password nuova e backup nuovo (R-934R4-1, commit `396c73f9`, solo documento).
+- **Merge di origin/main (564788b8: #440, #450) nel ramo** — FATTA. La PR era in conflitto. Il conflitto era solo nei report e nella memoria del revisore, risolto con la regola 3 di `reports/lavoro_parallelo.md`. Review del merge nell'handoff §4.
+- **Fette R4 delle sessioni precedenti** (backup, ripristino, test, guida, riserve del bot): già FATTE, dettaglio nell'handoff §1.
 
-## Cosa deve decidere l'operatore (via M1)
+## Test
 
-1. Merge della PR #446 (macchina del bot: decide l'operatore).
-2. `git add .gas_history.json` nel passo 4 di `fine-task.md` non fa nulla, perché il file è in `.gitignore`. Toglierlo, oppure forzarlo con `git add -f` (ma la cronologia contiene conversazioni), cambia la regola scritta in CLAUDE.md §3: non l'ho toccato.
+- `tests/test_unit_backup_cifrato.py`: da 24 a 30 passed. I test nuovi falliscono sul codice di prima: 6 failed sul codice originale, 3 sulla prima correzione.
+- Prova end-to-end con `hdiutil` vero, `security` finto e password di prova (Portachiavi non toccato):
+  - immagine in chiaro → rifiutata;
+  - immagine cifrata con `.env` collegamento a `/etc/hosts` → rifiutata;
+  - file scambiato con uno in chiaro durante la lettura della password → ripristinata la copia vera;
+  - copia vera → ripristinata;
+  - nessun montaggio rimasto.
+- Kernel e suite completa: numeri nell'handoff §5.
 
 ## Anomalie
 
-- Conseguenza pratica da sapere: dopo il merge, i check pubblicati prima non hanno il titolo nuovo, quindi `gasmerge --auto` si ferma finché il bot non viene rilanciato.
-- Riserve preesistenti nel classificatore del bot (regex che crescono col quadrato su testi patologici, fail-closed) scritte in `reports/stato_progetto.md`.
+- Il browser integrato dell'app non aveva l'accesso a claude.ai: l'operatore ha fatto il login nel pannello.
+- Il primo giro della suite completa sul Mac ha dato 123 failed su 5146. Causa e dettaglio nell'handoff §5.

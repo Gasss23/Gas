@@ -1,17 +1,13 @@
-# Diff della sessione — 2026-12-06 e 2026-12-10 — Coda notte voce 7a (ramo `claude/coda-notte-voce7a`, PR #446)
+# Diff della sessione — 2026-12-10 — PR #452 (R4): seconda verifica di sicurezza e correzione del ripristino
 
-> Si riscrive a ogni sessione: la storia completa sta in git.
+> Si riscrive a ogni sessione; la storia completa sta in git. Il diff qui sotto è quello dell'intero ramo rispetto a main (BASE dopo il merge di main = 564788b8). In questa sessione sono cambiati solo i file segnati con **(oggi)**.
 
-| File | Cosa è cambiato e perché |
-|---|---|
-| `scripts/bot_esito.py` | `merge_autonomo()`, `TITOLO_MERGE_AUTONOMO` e le regex della lista nera; il titolo del check e una riga della review dicono se il merge autonomo è consentito (CLAUDE.md §10). |
-| `scripts/gasmerge.sh` | `--auto` vuole anche il titolo del merge autonomo sull'ultimo check dell'App. |
-| `tests/test_unit_verifica_bot.py` | Classe `TestMergeAutonomo`: casi puliti, riserve, sonde dei revisori, tempi lineari, R-926CN-1. |
-| `tests/test_unit_gasmerge.py` | Titolo nel check finto; casi con riserve, senza output, titolo quasi uguale, altra App, rilancio pulito; costante uguale al bot. |
-| `.claude/commands/fine-task.md` | §4 e passo 4 rimandano al perimetro di review. |
-| `CLAUDE.md` | §10: la frase su `gasmerge --auto` descrive il codice nuovo. |
-| `reports/setup_verifica_bot.md`, `reports/roadmap.md` | Righe sul success e sulla regola di merge allineate (V-3 del bot su ca40e7f3). |
-| `.claude/agents/memoria_revisore.md` | Review #922-CN–#926-CN, #928-CN, #929-CN e lezioni. |
-| `reports/coda_notte.md`, `reports/stato_progetto.md`, `reports/bacheca.md` | Voce 7a in «Fatte», riserve aperte, notizia per le altre chat. |
-| `reports/ultimo_report.md`, `reports/handoff.md`, `reports/diff_sessione.md` | Report di fine fetta. |
-| merge di origin/main 94f01b80 e 7c5b2700 | I file di main entrano nel ramo (review #929-CN; il secondo merge tocca solo report). |
+| File | Cosa è cambiato | Perché |
+|---|---|---|
+| `modules/backup/cifrato.py` **(oggi)** | Il ripristino lavora su una copia privata dell'immagine, chiede `hdiutil isencrypted` e rifiuta le copie non cifrate o con collegamenti simbolici | Seconda verifica claude.ai #452 (MEDIA e BASSA), R-933R4-1/2 |
+| `tests/test_unit_backup_cifrato.py` **(oggi)** | Finto `hdiutil` che riconosce i dischi dal contenuto; test per non cifrata (3 guasti), collegamenti, file scambiato; da 24 a 30 test | CLAUDE.md §7, i test nuovi falliscono sul codice di prima |
+| `reports/setup_backup_cifrato.md` **(oggi)** | Ripristino mai in iCloud, Scrivania o Documenti; doppio clic senza password = copia sostituita; cosa fare con i collegamenti (chiavi e dati esposti); Limiti aggiornati | Seconda verifica claude.ai #452, R-934R4-1 |
+| `reports/stato_progetto.md` **(oggi)** | Riga R4 con la seconda verifica, cosmetiche #934; #440 e #450 segnate mergiate (dal merge di main) | Istituzione A |
+| `.claude/agents/memoria_revisore.md` **(oggi)** | Review #933-R4, #934-R4 e quella del merge, più le righe di main al merge | Memoria del revisore |
+| `reports/ultimo_report.md`, `reports/handoff.md`, `reports/diff_sessione.md` **(oggi)** | Report di fine task | `/fine-task` |
+| `modules/backup/__init__.py`, `gas.py`, `.github/workflows/ci.yml`, `reports/roadmap.md` | Backup cifrato, comando `gas backup cifrato/ripristina`, passo CI, voce R4 | Sessioni R4 precedenti (invariati oggi) |
