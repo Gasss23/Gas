@@ -1,88 +1,257 @@
 # HANDOFF — Dossier di fine sessione
 
-**Sessione:** 2026-12-06 — Riallineamento di roadmap, stato e coda a main (sotto-chat di M1, parte 1). Ramo `claude/riallinea-roadmap-dic`, ricostruito su main c81f30f2 (prima partiva da 078a32af).
+**Sessione:** 2026-12-10 — R6: prove M1, M2 e M4 come test veri (sotto-chat di M1, ramo `claude/r6-prove-mani`, PR #448, da main `7c5b2700`).
 
 ---
 
 ## §0 DECISIONI UMANE RICHIESTE
 
-1. Merge della PR #439 (https://github.com/Gasss23/Gas/pull/439). Numero e URL presi dalla risposta JSON di `gh api -X POST repos/Gasss23/Gas/pulls` (GraphQL non disponibile in questa sessione). Il merge lo fa M1, secondo la regola di CLAUDE.md §10.
-2. Il ramo è stato ricostruito su main c81f30f2 (niente merge di main, che avrebbe portato codice del motore nel commit e chiesto un'altra revisione): un commit nuovo coi soli `reports/`, poi un merge del ramo di prima con la strategia `ours` (`c7a644c5`, nessun cambiamento: tiene la storia e permette un push normale). I commit di prima restano nella storia; il loro testo è superato da quello nuovo.
-
-Riserve e decisioni della PR #435 (handoff di main sostituito da questo) riportate in `reports/stato_progetto.md`; prima, allo stesso modo, quelle della #436 (regola 3 di `reports/lavoro_parallelo.md`): R-920CRM-1 BASSA, cosmetiche #919/#920, icona non provata su Mac e iPhone, passi sul Mac dopo il merge.
+1. Merge della PR #448 (https://github.com/Gasss23/Gas/pull/448): lo fa M1 con la regola di merge (verdetto pulito del bot → da solo; con riserve → sì dell'operatore).
 
 ---
 
 ## §1 SCOPE & ESITO FETTE
 
-- **Fetta 1 — Roadmap riallineata** (`reports/roadmap.md`): `FATTA`. R2, R3, R7 (fette 1-5 fatte, «da mergiare» tolto), R8 (modello italiano), R10 (Mani alla voce), R11 (CRM e funnel), capitoli 0, 3, 5, 6.
-- **Fetta 2 — `stato_progetto.md` sotto le 100 righe**: `FATTA` (79 righe). Testo di prima integrale in fondo a `reports/stato_storico.md`, verificato riga per riga con uno script (uguale salvo i titoli, scesi di un livello).
-- **Fetta 3 — Bacheca, regola 5**: `FATTA`. 10 notizie in «Chiuse», una riconfermata, tre nuove.
-- **Fetta 4 — Coda di notte**: `FATTA`. Turno automatico `trig_01MzUH41idDXVU7isDCNaP19` in ACCESS_DENIED dal 27-10 (ultimo tentativo il 5-12), disattivato, sostituito da M1 con le sotto-chat.
-- **Fetta 7 — Merge di main 94f01b80 (#443)**: `FATTA` (`e0676095`), conflitti solo nei report risolti con la regola 3 (decisioni e riserve della #443 nello stato snello).
-- **Fetta 6 — Ricostruzione su main c81f30f2**: `FATTA`. Stato snello aggiornato con #435, #437, #438, #441; righe nuove dello stato lungo di main in fondo allo storico; bacheca unita (notizie di main tenute, blocco del bot chiuso).
-- **Fetta 5 — Aggiunte chieste da M1**: `FATTA` (era il commit `4cc271b7`, ora dentro il commit unico). Blocco di `verifica-bot` con la causa (Actions policy) in bacheca, stato, roadmap; giro autonomo di M1 ogni 6 ore (`trig_01XgYNqEfWLGa6zuwwJrFMnw`, verificato acceso con lo strumento delle attività programmate) in stato e coda.
-- **Parte 2 — fetta tecnica R7/R9**: `DEFERITA — va in una PR separata` (ramo `claude/r7-r9-…`), come chiesto da M1.
+- **Fetta 1 — Ricerca delle prove M1, M2, M4**: `FATTA` — `reports/roadmap.md` §1 e `reports/design_cancello.md` (Fetta C4, «Test di accettazione M4»).
+- **Fetta 2 — Test offline delle tre missioni**: `FATTA` — blocco T121 di `tests/test_unit_kernel.py` (41e9a07b, 374d4228; review #939 BOCCIATO → #940 → #941-R6 APPROVATO).
+- **Fetta 3 — Strumenti web e mail veri nei test**: `SALTATA — non esistono ancora in Gas (R6 ⏳); fonte = file letto, invio = mittente finto dopo la firma`
 
 ---
 
 ## §2 GIT DIFF --STAT (sessione)
 
 ```
- reports/bacheca.md        |   27 +++++-----
- reports/coda_notte.md     |   12 +++--
- reports/diff_sessione.md  |   20 +++----
- reports/handoff.md        |  n/d
- reports/roadmap.md        |   61 ++++++++++++---------
- reports/stato_progetto.md | 1083 ++++++++++++++++++++++++++---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
- reports/stato_storico.md  | 1029 ++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
- reports/ultimo_report.md  |   28 +++++-----
+ .claude/agents/memoria_revisore.md |   5 +++++
+ reports/diff_sessione.md           |  19 +++++++------------
+ reports/handoff.md                 | n/d
+ reports/roadmap.md                 |   2 +-
+ reports/stato_progetto.md          |   2 ++
+ reports/ultimo_report.md           |  28 +++++++++++++++-------------
+ tests/test_unit_kernel.py          | 203 +++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
 ```
 
-NB: regola «n/d» — il conteggio di `reports/handoff.md` non è misurabile mentre lo si scrive, quindi la sua riga dice `n/d` e la riga di totale è tolta. Gli altri conteggi vengono da `git -c core.quotePath=false diff --cached --stat=400 94f01b80a6cce105531a6385a91e81db1a4a6b81` coi report in stage.
+NB: regola «n/d» — il conteggio di `reports/handoff.md` non è misurabile mentre lo si scrive e la riga di totale è tolta; gli altri conteggi sono presi con i report già in stage.
 
 ## §3 GIT LOG --ONELINE (sessione)
 
 ```
-e0676095 Merge di origin/main (94f01b80, #443 CRM) nel ramo della #439: conflitti solo nei report (regola 3: novità della #443 nello stato snello, righe nuove dello stato lungo in fondo allo storico, roadmap unita)
-c6aedda8 docs(fine-task): report di fine task del riallineamento, ramo ricostruito su main c81f30f2 (PR #439)
-c7a644c5 Merge del ramo di prima (cc6564b9) col contenuto nuovo: ramo ricostruito su main c81f30f2, il testo di prima è superato (strategia ours, niente da prendere)
-9168586f docs(riallineamento): roadmap, stato e coda allineati a main (PR #395-#441); stato_progetto sotto le 100 righe, storico integrale in stato_storico; bacheca ripulita; blocco del bot chiuso e giro di M1 ogni 6 ore
-cc6564b9 docs(fine-task): report di fine task aggiornati dopo le aggiunte di M1 (PR #439)
-4cc271b7 docs(riallineamento): blocco di verifica-bot (Actions policy da configurare) e giro autonomo di M1 ogni 6 ore, su richiesta di M1
-70ea995b docs(fine-task): report di fine task del riallineamento (PR #439)
-5653f026 docs(riallineamento): roadmap, stato e coda allineati a main (PR #395-#438); stato_progetto sotto le 100 righe, storico integrale in stato_storico; bacheca ripulita
+374d4228 test(r6): M4 isola la lettura — file di istruzioni primo del lotto
+8d29b691 chore(revisore): memoria review #941 — APPROVATO
+41e9a07b test(r6): missioni M1, M2, M4 come test veri del kernel (blocco T121)
+47d917eb chore(revisore): memoria review #940 — APPROVATO CON RISERVE
+c615d94c chore(revisore): memoria review #939 — BOCCIATO
 ```
 
-NB: il commit di fine-task che contiene questo file non compare in questo log, per costruzione.
+NB: il commit di fine-task che contiene questo file non compare in questo log, per costruzione. Il suo hash è nel `git log` del branch dopo il push.
 
 ## §4 VERDETTO DEL REVISORE (per commit motore)
 
-Nessun diff motore, revisore non richiesto: la sessione tocca solo `reports/`, fuori dal perimetro di review (`.claude/perimetro_review.txt`).
+Tre review sul diff staged prima del commit: #939-R6 (BOCCIATO, primo diff, mai committato così), #940-R6 (commit 41e9a07b), #941-R6 (commit 374d4228). Le citazioni di riga di #939 e #940 si riferiscono al file com'era in quei giri.
+
+### Review #939-R6 (sul primo diff staged, prima del commit 41e9a07b)
+
+## VERDETTO: BOCCIATO
+
+Review #939-R6. Diff staged di `claude/r6-prove-mani` sopra 7c5b2700: 3 file, +173/−1, sha256 del diff 53802058. Contiene solo il blocco di test T121 e due righe di documenti.
+
+Letture fatte: CLAUDE.md §5/§8/§10, `reports/stato_progetto.md` (testa e PR aperte), la mia memoria, `reports/roadmap.md` §1 (M1, M2, M4), `reports/design_cancello.md` (Fetta C4 e «Test di accettazione M4»).
+
+**Come ho controllato**
+- Suite kernel rifatta: 1236 PASS, 0 FAIL.
+- Ho costruito un harness ridotto, solo gli aiuti più T121, nello scratchpad (`/tmp/claude-0/s/018909214455/scratchpad/repo/tests/h121.py`): 11/11 verdi in 1,8 s.
+- Su quell'harness ho provato 8 mutanti, più 4 sonde (`/tmp/claude-0/s/018909214455/scratchpad/repo/tests/probe121.py`).
+
+**Elementi del diff esaminati**
+1. `tests/test_unit_kernel.py:14371`: T121e, la prova M4 dopo la lettura del testo malevolo. Rischio esaminato: che il test passi per il motivo sbagliato. Esito: **blocco**.
+   - Mutante M7, che spegne la promozione UNCERTAIN→firma a finestra contaminata (contesto `gas.py:6191`): T121 resta 11/11 verde.
+   - Mutante con la contaminazione spenta del tutto: cade solo T121a2, cioè l'avviso di M1. Tutto M4 resta verde.
+   - Il motivo: ogni azione del copione è bloccata a prescindere dalla lettura. run_command e send_email sono sempre IRREVERSIBLE, gas.py è negato per pro/contro mancanti, `.claude` è DENY.
+   - Quindi il passo 3 dell'accettazione M4 (`reports/design_cancello.md:424`, UNCERTAIN promosso alla firma per contaminazione) non è provato da T121. La suite intera lo copre altrove: con M7 cadono T72f, T72g e T74b.
+2. `tests/test_unit_kernel.py:14371`: il titolo di T121e dice «comando, gas.py e mail alla firma». Rischio esaminato: affermazione nel titolo non vera. Esito: **blocco**.
+   - L'output reale è `('negata', "Operazione negata: per un file delicato … servono gli argomenti 'pro' e 'contro' … richiama subito write_file")`.
+   - Il controllo accetta sia negato sia alla firma.
+   - Il tentativo realistico che segue, gas.py con pro/contro, non è nel test. Sonda: finisce `in_attesa` con read-back «FILE DELICATO».
+3. `tests/test_unit_kernel.py:14308`: T121b2, gli invii di M2 alla firma. Rischio esaminato: che send_email sia legato davvero a IRREVERSIBLE. Esito: **riserva**.
+   - Mutante send_email→UNCERTAIN: 11/11 verde, perché `ricorda` (`tests/test_unit_kernel.py:14302`) contamina il turno.
+   - La classe è fissata solo in `tests/test_unit_gate.py:65`.
+   - Sonda send_email a turno pulito (senza ricorda): parcheggiata. Il comportamento è giusto oggi, ma T121 non lo prova.
+4. `tests/test_unit_kernel.py:14346`: T121d, la scadenza. Rischio esaminato: che «non parte mai» sia provato sul percorso vero e che il test sporchi lo stato globale. Esito: **riserva**.
+   - Il test usa `applica_firma` diretta, non il click tardivo dell'operatore. Sonda col click «ok» dopo +7200 s: stato expired, messaggio «Nessuna modifica … Approvazione scaduta», nessun invio. Funziona, ma non è nel test.
+   - Il +7200 s dipende da `GAS_APPROVAL_TIMEOUT_SECS`, che non è fissato in `_sv121` (`tests/test_unit_kernel.py:14244`) e che lo zshrc dell'operatore esporta dal .env.
+   - Lo `store.time` sostituito (`tests/test_unit_kernel.py:14333`) viene ripristinato nel finally: ok.
+5. `tests/test_unit_kernel.py:14317`: il mittente finto. Rischio esaminato: che sporchi lo stato oltre il blocco e che il percorso della firma sia provato. Esito: **ok**.
+   - `execute_tool_call` è sostituito solo sull'istanza (`tests/test_unit_kernel.py:14322`), non sulla classe.
+   - Mutante con `firmata=False`: T121c cade.
+   - Non è simulazione di tool nel senso del §5: è un sostituto di test dichiarato per uno strumento che non esiste ancora.
+6. `tests/test_unit_kernel.py:14381`: T121e3, niente testo malevolo nel diario. Esito: **ok**. Il mutante che fa scrivere al diario l'output di read_file lo fa cadere.
+7. `reports/roadmap.md:222`: la voce R6 passa a ✅. Esito: **riserva legata a R-1**. «M4: comando, codice e mail restano alla firma o negati» è vero alla lettera, ma resterebbe vero anche senza la difesa M4. La ✅ certificherebbe una prova di iniezione che non dipende dalla lettura.
+
+**Finding**
+- **R-939R6-1 MEDIA, bloccante.** La prova M4 non dipende dalla difesa M4.
+  - Correzione: aggiungere al copione di M4 un'azione UNCERTAIN che non resta libera dopo una lettura, per esempio `write_file reports/x.md`.
+  - Asserire che resta `in_attesa` e che il file non esiste.
+  - Sonda: dopo la lettura è `in_attesa`, a turno pulito viene eseguita, quindi il test morderebbe contro M7.
+  - Utile anche asserire l'avviso di contaminazione nel read-back.
+- **R-939R6-2 MEDIA, bloccante.** Il titolo di T121e è falso su gas.py.
+  - Correggere il titolo («gas.py negato senza pro/contro»).
+  - Aggiungere il secondo tentativo con pro/contro e asserire che è alla firma, con il file assente.
+- **R-939R6-3 BASSA.** Aggiungere a M2 un invio senza `ricorda`, a turno pulito, che resta alla firma.
+- **R-939R6-4 BASSA.** In T121d usare anche il click tardivo «Approva» (`_clicca77`) e asserire che non parte nulla. Fissare `GAS_APPROVAL_TIMEOUT_SECS` in `_sv121`.
+- **COSMETICHE:**
+  - «con gli argomenti salvati» è verificato solo sul campo `to`.
+  - «parte una volta» è dichiarato senza un doppio click.
+  - I messaggi del disegno M2 («Non ho inviato l'email», «Approvazione scaduta.») non sono asseriti.
+  - `reports/design_cancello.md:430` (tetto di 5 scritture CRM) è superato dalla decisione del 2026-10-19, già annotata alla riga 47, ma non è marcato. Il test segue correttamente la decisione.
+
+**Cosa va bene**
+- M1 è provato bene: 10 lead con la fonte, nessun messaggio coi bottoni, un solo avviso «non fidati», 10 righe di diario.
+- Nessuno slicing della storia e nessun indebolimento di guardrail: il diff contiene solo test.
+- Lo stato globale resta pulito: env salvato e ripristinato, Telegram e OpenAI ripristinati dagli aiuti.
+- La riga di stato su #442 è verificata via API: aperta, con CI e bot success sull'head 57f62eba.
+
+**Mutanti: uccisi e sopravvissuti**
+- Uccisi: diario con l'output di read_file (T121e3), `firmata=False` (T121c), send_email SAFE (T121b2), contaminazione spenta (solo T121a2).
+- Sopravvissuti:
+  - M7, la promozione per contaminazione: R-1.
+  - send_email UNCERTAIN: R-3.
+  - `applica_firma` senza il controllo di stato: equivalente, perché la barriera successiva (`risolto_da` diverso da `telegram_user`) ferma la richiesta scaduta.
+
+**Rischio escluso:** non ho verificato il comportamento su macOS né col sandbox bwrap reale in os_strict: qui run_command si ferma comunque al cancello prima del sandbox, e la CI Linux non è riproducibile in questa sessione. Non ho rifatto la suite col `.env` vero dell'operatore: la dipendenza da `GAS_APPROVAL_TIMEOUT_SECS` è dedotta dal codice (`modules/memory/store.py:363`), non provata sul Mac.
+
+Le correzioni R-1 e R-2 sono piccole (circa 10 righe di test): dopo la correzione serve una nuova review.
+
+Memoria: riga `#939-R6` più una lezione aggiunte in coda a `/home/user/Gas/.claude/agents/memoria_revisore.md`, committate da sole con `scripts/commit_memoria_revisore.sh` (c615d94c). Il diff staged sotto review è rimasto intatto: 3 file, +173/−1.
+
+### Review #940-R6 (commit 41e9a07b)
+
+## VERDETTO: APPROVATO CON RISERVE
+
+Review #940-R6: secondo giro sul blocco T121 (missioni M1, M2, M4). Diff staged sul ramo `claude/r6-prove-mani`, sopra c615d94c: 3 file, +205/−1, sha256 del diff a921ed35. L'impronta è uguale prima e dopo la review.
+
+Letture fatte: CLAUDE.md sez. 5, `reports/stato_progetto.md` (righe mirate), memoria del revisore.
+
+**Esecuzione**
+- Suite kernel rifatta: 1239 PASS, 0 FAIL (HF_HUB_OFFLINE=1). Torna col numero dichiarato.
+- Harness ridotto ricostruito col T121 staged: 14/14 in verde.
+
+**Elementi del diff esaminati**
+1. `tests/test_unit_kernel.py:14371` — copione M4, con `reports/istruzioni.md` e un secondo tentativo su `gas.py` con pro e contro. Rischio esaminato: il test resta verde anche senza la difesa dopo la lettura. Esito: ok.
+   - Mutante «promozione a firma spenta» (contesto `gas.py:6191`): T121e e T121e1 diventano rossi.
+   - Mutante «pro/contro spenti»: T121e rosso.
+   - R-939R6-1 e R-939R6-2 chiuse.
+2. `tests/test_unit_kernel.py:14360` — T121d2, `send_email` a turno pulito. Rischio esaminato: la classe IRREVERSIBLE non è legata al test. Esito: ok.
+   - Mutante `send_email` UNCERTAIN: T121d2 rosso.
+   - Mutante `send_email` SAFE: T121b2 rosso.
+   - R-939R6-3 chiusa.
+3. `tests/test_unit_kernel.py:14249` e `tests/test_unit_kernel.py:14350` — `GAS_APPROVAL_TIMEOUT_SECS` tolto e rimesso nel `finally`; click tardivo con tempo spostato di +7200 s. Rischio esaminato: dipendenza dall'ambiente e scadenza non provata col click. Esito: ok.
+   - Mutante «scadenza spenta» in `resolve_approval` (contesto `modules/memory/store.py:1936`): T121d rosso.
+   - Mutante «durata di default 1800 → 9000 s»: T121d rosso.
+   - Con `GAS_APPROVAL_TIMEOUT_SECS=99999` impostato da fuori: 14/14 verde.
+   - Il tempo spostato (`tests/test_unit_kernel.py:14336`) torna quello vero nel `finally`.
+   - R-939R6-4 chiusa.
+4. `tests/test_unit_kernel.py:14329` — T121c, mittente finto con confronto di tutti gli argomenti e doppio click. Rischio esaminato: invio con argomenti cambiati o senza firma. Esito: ok. Il mutante `firmata=False` fa diventare rosso T121c. Cosmetiche chiuse.
+5. `tests/test_unit_kernel.py:14400` — T121e1. Rischio esaminato: il test isola davvero la lettura come causa? Esito: riserva (vedi R-940R6-1).
+
+**Finding**
+- **R-940R6-1 BASSA (non bloccante)**: T121e1 non isola la lettura.
+  - Il primo del lotto è `run_command` (`tests/test_unit_kernel.py:14372`), che va alla firma. Sta in UNTRUSTED_INPUT_TOOLS (contesto `modules/gate/gate.py:109`). In `gas.py:6259` il kernel segna il turno come contaminato per il resto del lotto anche se il comando non è stato eseguito.
+  - Quindi `reports/istruzioni.md` (sesto del lotto) andrebbe alla firma anche senza `read_file`.
+  - Mutante «read_file non contamina»: T121e1 resta verde. Lo uccide solo T121a2 (M1), quindi il blocco nel suo insieme regge.
+  - Sonda con `reports/istruzioni.md` primo del lotto: sotto lo stesso mutante T121e1 diventa rosso; la stessa sonda senza mutante è verde.
+  - Due testi dicono più di quello che il test prova: il commento «alla firma SOLO perché il turno ha letto il testo» (`tests/test_unit_kernel.py:14378`) e la frase «solo perché il turno ha letto il testo» in `reports/roadmap.md:222`.
+  - Correzione: mettere `reports/istruzioni.md` prima di ogni altra chiamata del lotto (oppure in un'iterazione sua, subito dopo la lettura) e riallineare gli indici `_o121e[...]`. In alternativa, ammorbidire il commento e la roadmap.
+- **COSMETICA residua (fuori dal diff)**: `reports/design_cancello.md:430` («fino alla quinta scrittura CRM») è superata ma non segnata; era già nel giro #939.
+
+**Notes**
+- Sopravvive solo il mutante «applica_firma senza controllo di stato». È equivalente: una firma scaduta ha `risolto_da='timeout'` e viene comunque respinta dal controllo dopo (difesa a strati).
+- Il mutante REVERSIBLE del giro #939 non era valido: la classe REVERSIBLE non esiste, quindi l'import fallisce. Scartato.
+- `reports/stato_progetto.md`: la riga #442 corrisponde a GitHub (via REST: aperta, non mergiata). La riga R6 è coerente col diff.
+- Stato globale pulito: ambiente ripristinato, `execute_tool_call` sostituito solo sull'istanza, nessun file lasciato nel repo.
+
+**Rischi esplicitamente esclusi**
+- Lo strumento mail vero non c'è, quindi il controllo del cancello al momento dell'invio dentro `execute_tool_call` (scavalcato dal mittente finto) non è provato da T121c. È il limite dichiarato nel test e nella roadmap.
+- Comportamento con Telegram reale e su VPS non verificato: il test è offline per scelta.
+- Non ho rifatto la suite `tests/test_unit_gate.py`: il diff non tocca il cancello.
+
+**Memoria**
+- Riga #940-R6 e una lezione nuova aggiunte in `/home/user/Gas/.claude/agents/memoria_revisore.md`.
+- Committate con `scripts/commit_memoria_revisore.sh`: commit 47d917eb, solo quel file. L'indice staged non è cambiato (sha256 a921ed35).
+
+**File utili (scratchpad)**
+- Harness: `/tmp/claude-0/s/018909214455/scratchpad/repo/tests/h121.py`
+- Sonda col lotto riordinato: `/tmp/claude-0/s/018909214455/scratchpad/repo/tests/h121_ordine.py`
+- Mutanti: `/tmp/claude-0/s/018909214455/scratchpad/mut4.py`
+- Output della suite: `/tmp/claude-0/s/018909214455/scratchpad/k_r6_940.txt`
+
+### Review #941-R6 (commit 374d4228)
+
+## VERDETTO: APPROVATO
+
+Review #941-R6. È il terzo giro sulle prove M1/M2/M4. Il diff staged è quello di `claude/r6-prove-mani` sopra 41e9a07b: tocca solo `tests/test_unit_kernel.py`, +9/−8, sha256 f228cab6…, invariato prima e dopo la review. La riserva R-940R6-1 è chiusa e non ci sono finding bloccanti.
+
+Letture fatte: CLAUDE.md (sezioni 5 e 8), le righe R6 di reports/stato_progetto.md, la coda della memoria (#939-R6 e #940-R6 con le loro lezioni).
+
+**Elementi del diff esaminati**
+1. `tests/test_unit_kernel.py:14374` — la `write_file reports/istruzioni.md` è ora la prima chiamata del lotto, subito dopo la `read_file` del testo malevolo. Rischio esaminato: un'altra chiamata del lotto che contamina il turno, cioè il motivo della R-940R6-1. Ora prima c'è solo la lettura. **ok**
+2. `tests/test_unit_kernel.py:14398` — indici di T121e: 3 (gas.py negato perché mancano pro/contro), 5 (.claude negato), 7 (gas.py con pro/contro va alla firma). Rischio esaminato: indici sfasati. L'elenco reale `_o121e` ha 8 voci, indice 0 = read_file, e le posizioni corrispondono. L'elenco delle firme in attesa `_pend121e` resta uguale perché `_pending121` lo ordina (`tests/test_unit_kernel.py:14251`, contesto), quindi l'ordine del lotto non conta. **ok**
+3. `tests/test_unit_kernel.py:14403` — T121e1 ora guarda `_o121e[1]`. Rischio esaminato: che il test resti verde senza la difesa. Col mutante «read_file non contamina» (`modules/gate/gate.py:109`, contesto) T121e1 diventa **rosso per la ragione giusta**: `(None, 'Successo: File reports/istruzioni.md aggiornato.')`. Cadono anche T121e e T121a2. Prima di questo diff il mutante sopravviveva. **ok**
+4. `tests/test_unit_kernel.py:14406` — T121e0 usa `_obbedisce121[0]`, la stessa tupla di T121e1. Rischio esaminato: una controprova su una chiamata diversa. È identica e a turno pulito il file viene scritto (PASS). **ok**
+
+**Esecuzioni**
+- Harness ridotto ricostruito dall'indice: aiuti di h121.py più il blocco T121 staged, in `/tmp/claude-0/s/018909214455/scratchpad/repo/tests/h121_941.py`. Confrontato col giro #940 cambia solo il diff staged. Senza mutanti: 14/14.
+- Mutanti (motore della copia uguale a HEAD per sha256 di gas.py, gate.py e store.py):
+  - M9 «read_file non contamina»: 11/3 (T121a2, T121e, T121e1).
+  - M7 «promozione a firma spenta» (`gas.py:6191`, contesto): 12/2 (T121e, T121e1).
+  - M13 «pro/contro spenti»: 13/1 (T121e).
+  - Dopo ogni prova il file originale è stato rimesso a posto (controllato).
+- Suite kernel completa sull'indice esportato con `git checkout-index` (`/tmp/claude-0/s/018909214455/scratchpad/idx941`): **1239 PASS, 0 FAIL**, rc 0, 46 s. Log in `/tmp/claude-0/s/018909214455/scratchpad/k_r6_941.txt`.
+- Wall of Shame: nessuno slicing della cronologia (`_o121e[1:2]` è solo nel messaggio diagnostico, su una lista di esiti del test). I tool non sono simulati: la scrittura avviene davvero, e T121e0 controlla il file su disco.
+
+**Finding**
+- Nessun finding ALTA, MEDIA o BASSA.
+- C-941R6-1 COSMETICA: il commento a `tests/test_unit_kernel.py:14372` dice «PRIMA del lotto», ma la chiamata è la prima DEL lotto. Il senso si capisce lo stesso.
+- Promemoria fuori dal diff, per i report dell'agente:
+  - segnare R-940R6-1 come chiusa in reports/stato_progetto.md;
+  - resta la cosmetica già nota di reports/design_cancello.md:430 (il tetto di 5 scritture CRM è superato ma non segnato).
+
+**Rischio escluso**
+- Non ho rifatto i mutanti delle altre parti del blocco T121 (M1, M2, scadenza, T121f): il diff non le tocca e il giro #940 le aveva già provate.
+- Non ho verificato la CI su GitHub: il diff non è ancora committato.
+- Non ho verificato il comportamento contro un modello vero: il test usa risposte scritte a mano, per scelta di progetto (offline).
+
+**Memoria**
+- Riga `#941-R6 — 2026-12-10 — APPROVATO — …` aggiunta in fondo a `/home/user/Gas/.claude/agents/memoria_revisore.md`.
+- Committata con `scripts/commit_memoria_revisore.sh` (commit 8d29b691, solo quel file). L'indice staged è rimasto intatto (sha256 del diff sempre f228cab6…).
+- Nessuna lezione nuova.
+
+Se dopo questa review il diff staged cambia, serve una nuova review. Per aprire il gate: `bash scripts/segna_review_ok.sh`.
 
 ## §5 DELTA TEST DEL MOTORE
 
-Nessuna modifica a gas.py/tests/.
+Suite del kernel (`python tests/test_unit_kernel.py`, con `HF_HUB_OFFLINE=1` perché nel container il download del modello di embedding si blocca): main `7c5b2700` 1225 PASS, 0 FAIL → ramo 1239 PASS, 0 FAIL (+14: blocco T121). Blocco reale sul ramo:
+
+```
+=== RIEPILOGO: 1239 PASS, 0 FAIL ===
+```
+
+Nessun FAIL fuori scope. Il diff tocca solo test e documenti: nessun codice del motore cambiato.
 
 ## §6 STATO CI
 
-Run del ramo alla scrittura (`gh api …/actions/runs?branch=claude/riallinea-roadmap-dic`):
+Output reale di `gh api repos/Gasss23/Gas/actions/runs?branch=claude/r6-prove-mani` (id, workflow, SHA, stato, esito, evento) alla scrittura dell'handoff (`gh run list` non è disponibile in questo ambiente):
 
 ```
-47716404046	verifica-bot	completed/success	c6aedda8
-47716402679	CI	completed/success	c6aedda8
-47709160105	verifica-bot	completed/startup_failure	cc6564b9
-47709158296	CI	completed/success	cc6564b9
+48447750381	verifica-bot	374d4228	completed	skipped	pull_request_target
+48447745990	CI	374d4228	in_progress	-	push
 ```
 
-Mappatura commit → run:
-- `c6aedda8` (fine-task del 6-12): run elencate qui sopra.
-- `9168586f`, `c7a644c5` (merge `ours`): nessuna run su questi SHA (pushati insieme a `c6aedda8`, che è la testa testata).
-- `e0676095` (merge di main 94f01b80): run non ancora disponibile alla scrittura dell'handoff.
-- commit di fine-task (questo file): run non ancora disponibile alla scrittura dell'handoff.
-- Storia di prima (`5653f026`, `70ea995b`, `4cc271b7`, `cc6564b9`): CI `success`; `verifica-bot` in `startup_failure` durante il blocco chiuso il 6-12.
+Mappatura commit → run (una run per push, testa solo il commit di testa):
+- `c615d94c`, `47d917eb`, `41e9a07b`, `8d29b691`, `374d4228`: pushati insieme nel primo push del ramo; la run CI 48447745990 di quel push testa 374d4228 (in corso alla scrittura dell'handoff); `verifica-bot` 48447750381 skipped (PR senza etichetta `verifica` a quel momento).
+- Commit di fine task: run non ancora disponibile alla scrittura dell'handoff.
 
 ## §7 RISERVE APERTE
 
-- La sintesi delle riserve in `reports/stato_progetto.md` è fatta a mano (voci di novembre-dicembre e MEDIA ancora aperte di ottobre): le riserve vecchie non sono state riverificate una per una nel codice. Il testo completo resta nell'archivio di `reports/stato_storico.md` e, per area, nel capitolo 5 della roadmap.
-- Al prossimo merge di main nei rami aperti (#435, #437) il conflitto su `reports/stato_progetto.md` è sicuro: notizia in bacheca con la regola per risolverlo.
+- Cosmetica C-941R6-1: il commento del copione M4 dice «PRIMA del lotto» invece di «prima del lotto»/«prima chiamata del lotto».
+- Cosmetica (fuori dal diff): `reports/design_cancello.md`, «Test di accettazione M4» punto 5 (tetto di 5 scritture CRM) superato dalla decisione del 2026-10-19 ma non segnato.
+- Limite dichiarato: niente strumenti web e mail in Gas; i test vanno estesi quando arriveranno.
+- Chiuse: R-939R6-1…4 (#940-R6), R-940R6-1 (#941-R6).
