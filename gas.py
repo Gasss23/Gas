@@ -1114,6 +1114,14 @@ def _attributo_sicuro(obj: Any, nome: str, default: Any = None) -> Any:
         return default
 
 
+def _codice_stato(e: BaseException) -> Optional[int]:
+    """Codice HTTP di un errore del provider, solo se è un int vero: un oggetto qualsiasi
+    (es. con un `__eq__` che solleva) farebbe sollevare `_classify_provider_error` e uscire
+    l'eccezione dal turno (V-1 verifica esterna #454). PURA."""
+    v = _attributo_sicuro(e, "status_code")
+    return v if type(v) is int else None
+
+
 def _anteprima_log(testo: Any, cap: int = RIFLESSIONE_LOG_ANTEPRIMA_CHARS,
                    coda: int = RIFLESSIONE_LOG_CODA_CHARS) -> str:
     """Inizio e fine di una risposta grezza, in repr (una riga sola nel log:
@@ -4953,7 +4961,7 @@ class GasKernel:
                     logging.warning(f"riflessione: provider {name} ({model}) fallito: "
                                     f"errore[NON FIDATO]={_anteprima_log(testo_e)}")
                     _lvl, _ = _classify_provider_error(
-                        _attributo_sicuro(e, "status_code"), testo_e,
+                        _codice_stato(e), testo_e,
                         name not in _FREE_RUNG_NAMES)
                     self._log_tokens(name, model, 0, 0, event="fallthrough", reason=_lvl)
                     parsed = None
@@ -6332,7 +6340,7 @@ class GasKernel:
                     # uno status_code difettosi non devono far uscire l'eccezione dal turno
                     # (CLI in crash, §9) né saltare i provider successivi (R-939R9-1/2).
                     testo_e = _testo_eccezione(e)
-                    _sc = _attributo_sicuro(e, "status_code")
+                    _sc = _codice_stato(e)
                     if name.startswith("gemini") and "400" in testo_e[:120]:
                         # Diagnosi 400: sequenza dei role della finestra inviata,
                         # con dettaglio tool_calls/content per gli assistant

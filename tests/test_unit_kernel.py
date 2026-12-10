@@ -13736,6 +13736,52 @@ try:
     check("T115R9d _attributo_sicuro: default se la property solleva, valore se c'è",
           gas._attributo_sicuro(_StatoRotto115(), "status_code", 7) == 7
           and gas._attributo_sicuro(SimpleNamespace(status_code=429), "status_code") == 429)
+
+    # R-941R9-1: costo_equivalente_usd difettoso nei rami claude-cli. Il costo si registra
+    # lo stesso (0.0) e l'eccezione originale resta quella classificata.
+    class _CostoRotto115(Exception):
+        @property
+        def costo_equivalente_usd(self):
+            raise RuntimeError("costo rotto")
+
+    os.environ["GAS_SOLO_OPUS"] = "1"
+    _k115r9e = kernel_tmp()
+    _costi115r9 = []
+    _k115r9e._registra_uso_claude_cli = lambda c: _costi115r9.append(c)
+    _ev, _g, _f = _turno115(_k115r9e, "ciao", [], [_CostoRotto115()])
+    check("T115R9e run_turn, forte con costo_equivalente_usd che solleva: costo 0.0 registrato, "
+          "turno chiuso senza eccezione (R-941R9-1)",
+          _costi115r9 == [0.0] and len(_f.visti) == 1, f"{_costi115r9} {str(_ev)[-200:]}")
+    _k115r9f = _k80_con_storia()
+    _costi115r9f = []
+    _k115r9f._registra_uso_claude_cli = lambda c: _costi115r9f.append(c)
+    _f115r9f = _Script115([_CostoRotto115()])
+    try:
+        with forte_finto(_f115r9f):
+            _e115r9f = _k115r9f.rifletti()
+    except Exception as _x115r9f:
+        _e115r9f = {"sollevata": repr(_x115r9f)}
+    check("T115R9f rifletti, forte con costo_equivalente_usd che solleva: costo 0.0 registrato, "
+          "esito d'errore senza eccezione (R-941R9-1)",
+          _costi115r9f == [0.0] and _e115r9f.get("ok") is False
+          and "nessun provider" in str(_e115r9f.get("errore")), f"{_costi115r9f} {_e115r9f}")
+    os.environ["GAS_SOLO_OPUS"] = "0"
+
+    class _EqRotto115:
+        def __eq__(self, altro):
+            raise RuntimeError("eq rotto")
+        __hash__ = object.__hash__
+
+    class _StatoStrano115(Exception):
+        status_code = _EqRotto115()
+    check("T115R9g _codice_stato: solo un int vero, None per un oggetto o un bool (V-1 ve #454)",
+          gas._codice_stato(_StatoStrano115()) is None
+          and gas._codice_stato(SimpleNamespace(status_code=True)) is None
+          and gas._codice_stato(SimpleNamespace(status_code=429)) == 429)
+    _ev, _g, _f = _turno115(kernel_tmp(), "ciao", [_StatoStrano115("x"), _r115("ciao a te")],
+                            forte_acceso=False, chiavi=("GROQ_API_KEY", "OPENROUTER_API_KEY"))
+    check("T115R9h status_code con __eq__ che solleva: si passa al provider successivo (V-1 ve #454)",
+          _ev[-1].get("content") == "ciao a te" and len(_g.visti) == 2, str(_ev)[-300:])
 except Exception as _x115r9:
     import traceback as _tb115r9
     check("T115R9 blocco senza eccezioni", False, repr(_x115r9) + _tb115r9.format_exc()[-800:])
