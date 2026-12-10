@@ -19,6 +19,8 @@
 
 ## PR aperte
 
+- **R6 regole fisse** (`claude/r6-regole-fisse`, sotto-chat di M1): struttura vuota (`gas_regole.md` dell'operatore, esempio `gas_regole.example.md`, solo al forte, firma per cambiarle, doctor). I contenuti li scrive l'operatore.
+- **R6 prove M1, M2, M4** (`claude/r6-prove-mani`, PR #448, sotto-chat di M1): CI e bot verdi, aspetta il sì dell'operatore.
 - **#444** Notte: resoconto dopo l'arresto duro e messaggio del mattino che dice cosa è successo (sotto-chat di M1): riserve BASSE in quella PR.
 - **#413** (codex) sito TradeGasFX, solo documenti, ferma da novembre.
 
