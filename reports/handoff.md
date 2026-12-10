@@ -23,17 +23,17 @@
 ## §2 GIT DIFF --STAT (sessione)
 
 ```
- .claude/agents/memoria_revisore.md |   6 ++++++
+ .claude/agents/memoria_revisore.md |   7 +++++++
  .gitignore                         |   3 +++
- gas.py                             |  76 +++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++-
- gas_regole.example.md              |  32 ++++++++++++++++++++++++++++++++
+ gas.py                             |  76 +++++++++++++++-
+ gas_regole.example.md              |  32 +++++++++++++++
  modules/gate/gate.py               |   1 +
- reports/diff_sessione.md           |  22 ++++++++++------------
+ reports/diff_sessione.md           |  20 ++++++++++----------
  reports/handoff.md                 | n/d
  reports/roadmap.md                 |   2 +-
- reports/stato_progetto.md          |   2 ++
- reports/ultimo_report.md           |  29 ++++++++++++++++-------------
- tests/test_unit_kernel.py          | 111 +++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+ reports/stato_progetto.md          |   7 +++++--
+ reports/ultimo_report.md           |  26 +++++++++++++++----------
+ tests/test_unit_kernel.py          | 111 +++++++++++++++
 ```
 
 NB: regola «n/d» — il conteggio di `reports/handoff.md` non è misurabile mentre lo si scrive e la riga di totale è tolta; gli altri conteggi sono presi con i report già in stage.
@@ -41,6 +41,8 @@ NB: regola «n/d» — il conteggio di `reports/handoff.md` non è misurabile me
 ## §3 GIT LOG --ONELINE (sessione)
 
 ```
+f23e37b5 Merge di origin/main 5ff8b57e nel ramo della #449: T122 dopo i blocchi di main, stato con la sola #449 tra le aperte, memoria unita, report del ramo (regola 3)
+fbd7de02 docs(fine-task): R6 regole fisse — report, stato, handoff con i verdetti #939-R6 e #944-R6
 6e0d32c1 fix(r6): regole fisse — lettura del file solo al forte, doctor in WARN, BOM
 5ff4977d chore(revisore): memoria review #944 — APPROVATO CON RISERVE
 6a738445 feat(r6): regole fisse dell'operatore — struttura vuota e file d'esempio
@@ -141,12 +143,61 @@ Riga `#944-R6` e due lezioni aggiunte in /home/user/Gas/.claude/agents/memoria_r
 
 Le riserve R-944R6-1, R-944R6-2 e R-944R6-3 vanno riportate in reports/stato_progetto.md.
 
+### Review #948-R6-merge (merge di origin/main 5ff8b57e nel ramo)
+
+## VERDETTO: APPROVATO CON RISERVE
+
+Review #948-R6-merge: merge in corso di origin/main 5ff8b57e in `claude/r6-regole-fisse` (PR #449, HEAD fbd7de02, base 7c5b2700). 5ff8b57e arriva fino a #458 e #444. Ho guardato solo la risoluzione dei conflitti. Lo sha256 del diff staged (8f76aa59…) è uguale prima e dopo la review.
+
+**Elementi esaminati**
+
+- **Controllo file per file a tre vie**, confrontando gli indici dei blob.
+  - Tutti i file toccati solo da main sono identici a MERGE_HEAD.
+  - Quelli solo del ramo (`.gitignore`, `gas_regole.example.md`) sono identici a HEAD.
+  - I report di sessione sono identici a HEAD (regola 3).
+  - Non ci sono voci non risolte né marcatori di conflitto.
+- `gas.py:614` (`leggi_regole_fisse`), `gas.py:6154` (`regole_pin`) e `gas.py:6282` (`_pin_rung`: le regole vanno solo al forte Opus). Rischio: che l'auto-merge abbia mescolato male le regole fisse con le modifiche di main. Esito: **ok**.
+  - Indice meno main = esattamente le righe del ramo, e indice meno HEAD = esattamente quelle di main, nello stesso ordine.
+  - Gli hunk di main sono lontani da quelli del ramo. Il più vicino è `_errore_tetto_forte`, che ora chiama `messaggio_tetto_forte`; non tocca il pin.
+  - Il ramo `_finestra_ha_dati_lead` (righe 415 e 427) è intatto dentro il codice unito.
+- `modules/gate/gate.py:174` — `"gas_regole"` nei prefissi di sola scrittura. Fusione pulita: 854 test del gate passati sull'indice esportato.
+- `tests/test_unit_kernel.py:15347` — T122 dopo T120, T121 e T123 di main, identico al ramo. Rischio: che i blocchi si pestino. Esito: **ok**.
+  - Con l'AST: fra T122 e i blocchi di main i nomi comuni sono solo variabili temporanee (`_`, `_kk`, `_v`, `e`, `kk`, `l`), sempre riassegnate.
+  - L'unica patch di T122 (`gas.claude_cli_stato_abbonamento`) è rimessa a posto in due finally.
+  - `GAS_SOLO_OPUS` è rimessa a posto nel finally finale (`tests/test_unit_kernel.py:15451`); T122 non tocca altre variabili d'ambiente.
+- Suite del kernel sull'indice esportato: 1310 PASS, 0 FAIL, uguale al dichiarato (tutti e 7 i check di T122 verdi).
+
+**Riserve**
+
+- **R-948R6M-1 BASSA (report).** `reports/stato_progetto.md:8` dice ancora «Su main (905b1a2f)», e la #458 (5ff8b57e) è stata tolta dalle «PR aperte» ma non aggiunta fra le mergiate. Va sistemato a /fine-task.
+- **R-948R6M-2 BASSA (due fette che si incontrano, non un errore del merge).** Il backup cifrato di main (#452) non salva `gas_regole.md`: `FILE_SALVATI` in `modules/backup/cifrato.py` contiene solo memoria, `.env` e cronologia. Il file delle regole è fuori da git e lo scrive solo l'operatore, quindi se il Mac si rompe le regole fisse si perdono. Va deciso se aggiungerlo a `FILE_SALVATI`: contiene dati di persone, ma la copia è cifrata. Da tracciare nello stato.
+
+**Coerenza col progetto**
+
+La regola dei modelli è conservata: le regole fisse vanno solo al forte Opus (`_pin_rung`), e chi legge il file finisce sul forte (`_finestra_ha_dati_lead`). Il cancello livello 2 su `gas_regole` resta. §5, §8 e §9 restano come su main.
+
+**Rischio escluso**
+
+Non ho rieseguito le suite dei file solo di main (backup, cassetta, crm, gasmerge, verifica_bot): sono identici a MERGE_HEAD, fa fede la CI di main. Non ho valutato il contenuto dei report di sessione del ramo.
+
+**Memoria**
+
+La riga #948-R6-merge è in `/home/user/Gas/.claude/agents/memoria_revisore.md` solo nel working tree (stato «MM»), NON committata e NON in staging. Aggiungila tu all'indice PRIMA di `scripts/segna_review_ok.sh`.
+
+Gli output sono in `/tmp/claude-0/s/018909214455/scratchpad/m8_out.txt`; lo script dei nomi è `/tmp/claude-0/s/018909214455/scratchpad/m6/nomi2.py`.
+
 ## §5 DELTA TEST DEL MOTORE
 
 Suite del kernel (`python tests/test_unit_kernel.py`, con `HF_HUB_OFFLINE=1` perché nel container il download del modello di embedding si blocca): main `7c5b2700` 1225 PASS, 0 FAIL → ramo 1231 PASS, 0 FAIL (+6: blocco T122). Blocco reale sul ramo:
 
 ```
 === RIEPILOGO: 1231 PASS, 0 FAIL ===
+```
+
+Dopo il merge di main 5ff8b57e, sull'indice del merge:
+
+```
+=== RIEPILOGO: 1310 PASS, 0 FAIL ===
 ```
 
 Nessun FAIL fuori scope.
@@ -156,16 +207,22 @@ Nessun FAIL fuori scope.
 Output reale di `gh api repos/Gasss23/Gas/actions/runs?branch=claude/r6-regole-fisse` (id, workflow, SHA, stato, esito, evento) alla scrittura dell'handoff (`gh run list` non è disponibile in questo ambiente):
 
 ```
+48453529010	verifica-bot	fbd7de02	completed	success	pull_request_target
+48453520186	verifica-bot	fbd7de02	completed	skipped	pull_request_target
 48453323663	verifica-bot	6e0d32c1	completed	skipped	pull_request_target
-48453301171	CI	6e0d32c1	in_progress	-	push
+48453301171	CI	6e0d32c1	completed	-	push
 ```
 
 Mappatura commit → run (una run per push, testa solo il commit di testa):
 - `1cadea8c`, `6a738445`, `5ff4977d`, `6e0d32c1`: pushati insieme nel primo push del ramo; la run CI di quel push testa 6e0d32c1 (in corso alla scrittura dell'handoff, se elencata sopra).
+- `fbd7de02` (primo fine task): verifica-bot 48453529010 success.
+- `f23e37b5` (merge di main 5ff8b57e): pushato insieme al commit di fine task, nessuna run sul suo SHA.
 - Commit di fine task: run non ancora disponibile alla scrittura dell'handoff.
 
 ## §7 RISERVE APERTE
 
+- R-948R6M-1 BASSA (stato in ritardo rispetto a main): chiusa in questo fine task.
+- R-948R6M-2 BASSA: il backup cifrato (#452) non salva `gas_regole.md`. Da decidere se aggiungerlo a `FILE_SALVATI`; tracciata nello stato.
 - R-944R6-1 BASSA: con `GAS_SOLO_OPUS=0` la compressione della storia porta nel riepilogo 300 caratteri letti dal file delle regole, e la riflessione può mandarli ai gratuiti.
 - R-944R6-2 BASSA: argomenti JSON con escape (`\u0067as_regole.md`) non riconosciuti dal controllo della finestra (serve un'iniezione).
 - R-944R6-3 BASSA: il doctor dice «OK, nessuna regola» con un file illeggibile o un collegamento rotto.

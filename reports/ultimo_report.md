@@ -19,6 +19,9 @@ Sotto-chat di M1, ramo `claude/r6-regole-fisse`, PR #449. Compito: la voce ⏳ �
 ## Test
 
 - Suite del kernel: 1231 PASS, 0 FAIL (main 7c5b2700: 1225; blocco T122). Girata con `HF_HUB_OFFLINE=1`.
+- Merge di main 5ff8b57e (10-12, su richiesta di M1). T122 va dopo i blocchi di main, la memoria è unita, i report sono quelli del ramo (regola 3). Kernel: 1310 PASS, 0 FAIL. Review #948-R6-merge APPROVATO CON RISERVE:
+  - R-948R6M-1 (stato in ritardo) è chiusa qui;
+  - R-948R6M-2 (il backup cifrato non salva `gas_regole.md`) è tracciata nello stato.
 
 ## Anomalie
 
