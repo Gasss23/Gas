@@ -186,7 +186,7 @@ Finché non passa, "Gas lavora di notte" non è vero. Nessun lavoro autonomo su 
 - **Priorità della notte:** prima si chiudono i lavori aperti della roadmap (riserve, cose a metà, parte tecnica). Se avanzano tempo e limiti, si prosegue con i lavori successivi. Le idee nuove vengono dopo.
 - **Divisione 80/20:** di giorno il 20% importante (Gas-operatore + Claude), di notte il resto tecnico.
 - **Ultimi giri entro le 05:00**, così alle 10 la finestra delle 5 ore è già ripartita. Va bene consumare i limiti di notte, ma il limite settimanale va tenuto d'occhio nelle prime settimane.
-- ⏳ Lavori già destinati al turno di notte: regola di merge nel codice e allineamento di `fine-task.md` ("non mergiare"); il lavoro tecnico di R7.
+- ✅ Regola di merge nel codice e allineamento di `fine-task.md` (coda notte voce 7a, PR #446, 6-10 dicembre). Il lavoro tecnico di R7 è in R7 (fette 1-5 su main).
 - ⚠️ Una routine lavora senza chiedere permessi: per questo le protezioni gratuite di R4 sono state fatte prima di accenderla (22 ottobre, vedi R4).
 - Limiti del cloud: lì Gas non gira (niente chiavi dei modelli, niente recinto), quindi le prove del recinto valgono solo nei test automatici. Il cloud scrive solo su un ramo suo e non può cancellare rami. Per GitHub: `gh api` REST passa dal proxy della sessione solo se il repo è collegato alla sessione (la prima notte non lo era: 403); il turno notturno non ha gli strumenti GitHub di sessione (attività creata senza connettori). Se non riesce ad aprire la PR, lo scrive in `reports/report_notte.md` sul suo ramo.
 - Più avanti: Gas stesso scrive le proposte in coda (vedi "Ponte" in R10).
@@ -412,7 +412,7 @@ Sono le "task minori" per il turno di notte. Gravità come scritta nei file.
 - R-205-1, R-205-2: due modi di sfuggire al controllo sul testo del verdetto.
 - R-161-2: convalida dell'approvazione automatica (probabilmente già avvenuta, non scritta).
 - ✅ G-3 fatto (14 ottobre): token ristretto `gas-agente` creato (scade il 4 gennaio 2027), avvio con `gasclaude`, blocco in `gasmerge --auto` (fase 2). Restano R-186-3, R-186-4, R-189-1. Limite: GitHub non separa il permesso di inviare da quello di fare merge.
-- ⏳ La regola di merge autonomo è scritta in `CLAUDE.md` ma non nel codice (lavoro per il turno di notte, R3). `fine-task.md` allineato il 20 ottobre.
+- ✅ La regola di merge autonomo è anche nel codice (coda notte voce 7a, PR #446): il bot scrive nel titolo del check «merge autonomo consentito» solo per `APPROVATO` senza finding o soli log di sessione, e `gasmerge --auto` lo pretende. `fine-task.md` allineato il 20 ottobre e il 6 dicembre.
 - ⏳ **Pulizia di rami e PR una volta a settimana** (19 ottobre; più spesso solo se crescono): l'agente verifica che il contenuto sia su `main` e prepara la lista; la cancellazione resta di Gas-operatore.
 - Regole da non rompere: mai escludere percorsi dai test automatici; etichetta `verifica` obbligatoria sulla PR.
 - Nessun controllo sull'indirizzo passato al verificatore: fa fede il commit nel suo commento.
@@ -447,7 +447,7 @@ Sono le "task minori" per il turno di notte. Gravità come scritta nei file.
 - ✅ `roadmap.md` sostituito da questo documento (19 ottobre).
 - ✅ `README.md`: aggiunto un riassunto di cosa fa Gas oggi (20 ottobre).
 - ✅ `gas_identity.md`: cascata aggiornata (20 ottobre).
-- ✅ `fine-task.md`: "non mergiare / merge da WSL" allineato alla regola di merge (20 ottobre). Restano: aggiunge un file che git ignora; parla solo di motore e test mentre il perimetro di revisione è più largo.
+- ✅ `fine-task.md`: "non mergiare / merge da WSL" allineato alla regola di merge (20 ottobre). Il 6 dicembre (voce 7a, PR #446) rimanda al perimetro di revisione invece che solo a motore e test. Resta: aggiunge un file che git ignora (`.gas_history.json`, decisione dell'operatore).
 - Regole operative di `stato_progetto.md`: superate R1 e R2 ("merge mai dall'agente") e i riferimenti a WSL. Le altre valgono.
 - Titoli fuorvianti, sigle riusate (F1, F3, F6, R2), contatore delle review fermo a 92.
 - Sezioni sul server che parlano del vecchio Hetzner come vivo.

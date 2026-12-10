@@ -19,6 +19,7 @@
 
 ## PR aperte
 
+- **#446** Coda notte voce 7a (sotto-chat di M1): regola di merge autonoma di CLAUDE.md §10 nel codice — il bot scrive nel titolo del check «merge autonomo consentito» solo per `APPROVATO` senza finding o soli log di sessione, `gasmerge --auto` lo pretende; `fine-task.md` rimanda al perimetro di review. Nessuna regola cambiata. Review #922-CN–#926-CN, #928-CN, #929-CN (merge di main). Tocca la macchina del bot: check neutral, merge col sì dell'operatore. Dopo il merge i check vecchi non hanno il titolo: `gasmerge --auto` si ferma finché il bot non viene rilanciato.
 - **#440** Coda notte voce 9 (sotto-chat di M1): test del bot #281 V-1/V-2 su `_esito_firma_in_storia` e `recupera_esito_firma` (T78ai–T78am) e fonte dell'esito restituita, il segno nel DB letto una volta; regola invariata. Review #921-CN APPROVATO, merge di main #927-CN; verifica esterna e bot APPROVATO CON RISERVE, solo BASSE e COSMETICHE (test di rifiuto che coprono ma non distinguono dal vecchio codice; commento in `recupera_esito_firma` che non cita la lettura anti-doppione). Merge col sì dell'operatore.
 - **#444** Notte: resoconto dopo l'arresto duro e messaggio del mattino che dice cosa è successo (sotto-chat di M1): riserve BASSE in quella PR.
 - **#413** (codex) sito TradeGasFX, solo documenti, ferma da novembre.
@@ -39,7 +40,8 @@
 5. Bot: «alto», «severo», «serio», «elevato» non sono letti come gravità (macchina del bot, bacheca 20-11).
 6. Voce: soglie dell'interruzione da scegliere dopo la prova sul Mac (#425); licenza non commerciale dei modelli pronti di openWakeWord (roadmap R8).
 7. CRM, domanda 2 di `reports/crm/domande.md`: obiettivi da decidere insieme prima dei primi messaggi veri ai clienti (quanto guadagnare, ogni quanto scrivere).
-8. Le altre aperte (allarme sul telefono, voce da scegliere, lezioni #4-#6, GDPR…): `reports/roadmap.md` §6.
+8. `fine-task.md` passo 4: `git add .gas_history.json` non fa nulla (file in `.gitignore`); toglierlo o forzarlo (`git add -f`, ma la cronologia contiene conversazioni) cambia la regola di CLAUDE.md §3 (voce 7a, #446).
+9. Le altre aperte (allarme sul telefono, voce da scegliere, lezioni #4-#6, GDPR…): `reports/roadmap.md` §6.
 
 ## Riserve aperte (sintesi)
 
@@ -50,6 +52,7 @@ Tutte BASSE o COSMETICHE salvo dove è scritto. Il testo completo è nell'archiv
 - **CRM #437**: bot V-1 BASSA e V-2/V-3 COSMETICHE (dettaglio nello storico). **#441**: il «12» scritto a mano in `scripts/crm/installa.sh` (nessun test lo lega a `TOKEN_MIN`); hook «compact» non provato dopo una compattazione vera.
 - **Firma #435, bot su b1d9e7cb V-1 BASSA**: la regex del comando in `modules/sviluppo/esiti.py` leggeva «no 3 volte» o «mergia 3 grazie» come comandi. Chiusa dalla PR #445 (ramo `claude/mani-voce-note-firma`, da mergiare: tocca la macchina del bot, decide l'operatore): codice solo dopo «mergia» e con l'alfabeto giusto; per una PR con domanda o comando vivo la forma larga («no 412 aspetta») è un NO, «mergia 412 subito» riceve una risposta fissa, mai il modello; `modules/__init__.py` e la sua copia in `__pycache__` al livello 3 (ve #435 V-2). Revisore #939–#943-MV. Riserve aperte della #445: R-939MV-2 e R-941MV-2 BASSE; bot su f029595c V-1 BASSA (l'alfabeto del codice forma parole italiane di 5 lettere: «mergia 3 tutte» riceve un diniego fisso), V-2 BASSA («PR viva» conta anche domande vecchie: «no 12 minuti» può scrivere un NO in più), V-3 COSMETICA; ve #445 su f029595c V-1 BASSA (la coda della forma larga prende anche più righe), V-2 BASSA (`modules/__init__.pyi` al livello 2), V-3 COSMETICA.
 - **Notte #423 e CRM**: R-876-2; bot su 1207b3ef V-1 (un testo col tag esatto può spegnere una notifica); R-868-3 (lock della scheda senza limite di tempo); residuo della voce 9: test del bot #281 V-1 e V-2 non scritti. Icona del CRM (#436): R-920CRM-1 (percorso dell'immagine non provato con una cartella di Gas che contiene spazi), cosmetiche #919/#920; non provata sul Mac né sull'iPhone.
+- **Bot, regola di merge (#446)**: preesistenti in `scripts/bot_esito.py` — `^\W*FINDING` (`_dopo_finding`, `_gravita_nel_testo`) e `_RISERVA_REGISTRATA` crescono col quadrato su testi patologici (fail-closed: il job può scadere senza pubblicare; `merge_autonomo` ne raddoppia il costo); `decidi` dà APPROVE su «R-12-3 (V-1 MEDIA)» (R-161-1; `merge_autonomo` dice no). Limite dichiarato: `merge_autonomo` è una lista nera, la prosa libera senza parole chiave passa (verifica esterna #446 V-2: valutare una lista bianca).
 - **#435, quarta revisione di sicurezza** (portata dalla #442, R-927R2-1, regola 3), due note basse:
   - il NO viene riscritto anche quando nel frattempo è arrivato un ESITO (sicuro, ma confonde);
   - `_rispondi_una` non ricontrolla PR e quando (innocuo).

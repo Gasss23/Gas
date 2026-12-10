@@ -27,7 +27,6 @@
 ### B. Riserve più grosse
 
 ### C. Roadmap (in ordine, `reports/roadmap.md`)
-7a. **Lavori già destinati al turno di notte** (roadmap R3): regola di merge nel codice e allineamento di `fine-task.md` («non mergiare»). Tocca la macchina di controllo: revisore e verifica esterna obbligatori; se cambia una regola, fermarsi e chiedere all'operatore nel report.
 7. **R7**: fatte le fette 1-5 (piano scritto, progressi e ripresa, lavori ricorrenti con stato, tetti di tempo duri: vedi «Fatte»). Resta piccolo: dopo l'arresto duro del giro di notte il resoconto del mattino non si scrive e l'avviso «INTERROTTO» non elenca i compiti finiti (V-3 bot #408): preso da una sotto-chat di M1 il 6 dicembre.
 8. **R2**: budget di Gas al 20% del limite settimanale al giorno (prima riverificare le regole d'uso dell'abbonamento sulla pagina ufficiale; se non è possibile, fermarsi e scriverlo nel report). Dicembre: in mano a una sotto-chat di M1.
 
@@ -56,3 +55,4 @@ Sei il TURNO DI NOTTE dello sviluppo di Gas (roadmap R3, repo GitHub Gasss23/Gas
 - Voce 5 — Contatti illeggibili mai «0 lead» (`leggi_contatti`) — fatta, PR #273 (notte del 2026-10-27)
 - Voce 0 — Contatti illeggibili in `ricorda contatto` e `gas fida-contatto` — fatta dalla chat Motore, PR #279 (2026-10-27, review #528); trovata già su main dal turno del 2026-10-28
 - Voce 6 — Segno nel DB per l'esito delle firme (R-445-3, V-1 bot #241) — fatta, PR #281 (notte del 2026-10-28)
+- Voce 7a — Regola di merge nel codice e allineamento di `fine-task.md` — fatta il 6-12 dalla sotto-chat di M1 (turno di notte fermo da fine ottobre): il bot scrive nel titolo del check «merge autonomo consentito» solo per `APPROVATO` senza finding o soli log di sessione, `gasmerge --auto` lo pretende (CLAUDE.md §10); `fine-task.md` rimanda al perimetro di review (la parte «non mergiare» era già allineata dal 20-10). Review #922-CN–#926-CN, #928-CN, #929-CN (merge di main), PR #446. Resta all'operatore: `git add .gas_history.json` in `fine-task.md` è un no-op (file ignorato da git).
