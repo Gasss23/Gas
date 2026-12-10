@@ -1,9 +1,10 @@
-# Diff della sessione — CI: unit-suite su ubuntu-24.04 (10 dicembre 2026)
+# Diff della sessione — 2026-12-10 — Documenti vecchi riallineati
 
-> Si riscrive a ogni sessione; la storia completa sta in git. Ramo `claude/ci-runner-fissato`, PR #450, rispetto a main 7c5b2700.
+Si riscrive a ogni sessione; la storia completa sta in git.
 
-- `.github/workflows/ci.yml` — `unit-suite` da `ubuntu-latest` a `ubuntu-24.04`, con un commento sulla causa (sorgenti apt vuote su alcuni runner 26.04, actions/runner-images#15501) e sulla condizione per tornare indietro. Perché: la CI era rossa a intermittenza su qualsiasi PR.
-- `reports/bacheca.md` — notizia per le altre chat.
-- `reports/stato_progetto.md` — voce aperta sul runner (R-939CI-2, R-939CI-3).
-- `.claude/agents/memoria_revisore.md` — righe delle review #939-CI e #940-CI.
-- `reports/ultimo_report.md`, `reports/handoff.md`, `reports/diff_sessione.md` — report di fine task.
+| File | Cosa è cambiato e perché |
+|---|---|
+| `reports/runbook_s1_hardening.md` | Nota «storico» in cima: Hetzner non esiste più, il server nuovo è Netcup. |
+| `reports/setup_verifica_bot.md` | Passo F segnato come fatto (`verifica-bot` obbligatorio dal 2026-10-08). |
+| `reports/roadmap.md` | Quattro voci di 5.3 e 5.9 chiuse, perché già vere nei file. |
+| `reports/ultimo_report.md`, `reports/handoff.md`, `reports/diff_sessione.md` | Report di fine task. |
