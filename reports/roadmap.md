@@ -354,7 +354,7 @@ Sono le "task minori" per il turno di notte. Gravità come scritta nei file.
 - ✅ Tetti di tempo duri (R7, #402, #408, #427). Resta: il riepilogo Telegram si spegne solo con `0`.
 - Disco senza blocco dei file: il giro si ferma e avvisa; da riprovare sul server.
 - Nessun timer per Linux: esiste solo quello del Mac.
-- `setup_notte.md` dice ancora "Gas non può modificare il proprio motore": oggi può, con firma. Testo da riallineare.
+- ✅ `setup_notte.md` riallineato: dice che Gas legge il proprio motore e lo modifica solo con la tua firma su Telegram (controllato il 10 dicembre).
 
 ### 5.4 Memoria, conoscenza, vettori
 - F-diario-args, F-args-pin (vedi R6).
@@ -448,10 +448,10 @@ Sono le "task minori" per il turno di notte. Gravità come scritta nei file.
 - ✅ `README.md`: aggiunto un riassunto di cosa fa Gas oggi (20 ottobre).
 - ✅ `gas_identity.md`: cascata aggiornata (20 ottobre).
 - ✅ `fine-task.md`: "non mergiare / merge da WSL" allineato alla regola di merge (20 ottobre). Restano: aggiunge un file che git ignora; parla solo di motore e test mentre il perimetro di revisione è più largo.
-- Regole operative di `stato_progetto.md`: superate R1 e R2 ("merge mai dall'agente") e i riferimenti a WSL. Le altre valgono.
+- ✅ Regole operative di `stato_progetto.md`: R1 e R2 («merge mai dall'agente», WSL) sono dichiarate superate dalla regola di merge di CLAUDE.md §10. Le regole sono nell'archivio dal 6 dicembre.
 - Titoli fuorvianti, sigle riusate (F1, F3, F6, R2), contatore delle review fermo a 92.
-- Sezioni sul server che parlano del vecchio Hetzner come vivo.
-- `setup_verifica_bot.md`: un passo scritto come futuro è già fatto.
+- ✅ Sezioni sul vecchio Hetzner: `runbook_s1_hardening.md` e `recinto_autonomia.md` portano in cima la nota «storico, il server nuovo è Netcup» (10 dicembre). Le altre menzioni stanno in documenti già marcati come storici.
+- ✅ `setup_verifica_bot.md`: il passo F («verifica-bot» tra i check obbligatori) è segnato come fatto (10 dicembre).
 - `raccomandazioni_aperte.md`: contiene solo "repo privato".
 - Micro-compito di luglio mai fatto: raffinare il controllo di processo segnato 🟡.
 - ⏳ 👤 Istruzioni del progetto su claude.ai: chiedono ancora la stampa integrale del report, il comando `/agents` e parlano di Codespace. Da aggiornare; collegare anche il repo GitHub al progetto (regola del 19 ottobre).
