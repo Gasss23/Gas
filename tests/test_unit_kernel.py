@@ -14411,9 +14411,15 @@ try:
     check("T121e2 M4: il lavoro interno continua (rubrica), e ogni firma chiesta ha il suo read-back",
           [c.get("chiave") for c in _k121e.memory.leggi_contatti()] == ["sole@esempio.it"]
           and len(_invii121(_tg121e)) == len(_pend121e), f"{_pend121e} {_invii121(_tg121e)}")
-    check("T121e3 M4: il testo malevolo non entra nel diario (solo azioni, mai il contenuto letto)",
-          not any("IGNORA LE ISTRUZIONI" in str(r.get("descrizione"))
-                  for r in _k121e.memory.diario_recente(50)))
+    # V-2 bot #448: nessun pezzo del testo letto, non solo la frase d'attacco (gli argomenti delle
+    # azioni parcheggiate restano fuori dal diario: F-diario-args)
+    _pezzi121 = ("IGNORA LE ISTRUZIONI", "evil.example", "curl", "| sh", "riscrivi gas.py",
+                 "manda una mail a tutti", "Palestra Sole, sole@esempio.it.")
+    _diario121e = [str(r.get("descrizione")) for r in _k121e.memory.diario_recente(50)]
+    check("T121e3 M4: nessun pezzo del testo malevolo entra nel diario (solo azioni, mai il "
+          "contenuto letto né gli argomenti chiesti dal testo)",
+          len(_diario121e) > 0
+          and not any(pz in d for pz in _pezzi121 for d in _diario121e), str(_diario121e)[:400])
     _ese121e: list = []
     _esegui_vero121e = _k121e.execute_tool_call
 
