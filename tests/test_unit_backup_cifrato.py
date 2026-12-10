@@ -21,12 +21,16 @@ PW = "una-password-lunga-42"
 
 
 class _Mac:
-    """Finti `security` e `hdiutil`: create copia la cartella sorgente in un «disco»;
-    attach la rimette nel punto di montaggio."""
+    """Finti `security` e `hdiutil`: create copia la cartella sorgente in un «disco»
+    riconosciuto dal CONTENUTO del file immagine; attach rimette nel punto di montaggio il
+    disco del file che riceve (con i `collegamenti` simbolici al posto dei file indicati);
+    isencrypted risponde come il vero `hdiutil` (provato sul Mac: esito su stdout,
+    intestazione su stderr)."""
     def __init__(self, pw=PW, rc_security=0, rc_create=0, rc_attach=0, rc_detach=0):
         self.pw, self.rc = pw, {"security": rc_security, "create": rc_create,
                                 "attach": rc_attach, "detach": rc_detach}
         self.chiamate, self.dischi, self.visto_in_sorgente = [], {}, None
+        self.cifrata, self.collegamenti = True, {}
 
     def __call__(self, cmd, input=None, **kw):
         cmd = list(cmd)
@@ -35,15 +39,24 @@ class _Mac:
             out = (self.pw + "\n").encode() if self.rc["security"] == 0 else b""
             return subprocess.CompletedProcess(cmd, self.rc["security"], out, b"")
         azione = cmd[1]
+        if azione == "isencrypted":
+            cifrata = self.cifrata and Path(cmd[-1]).read_bytes().startswith(b"IMMAGINE-CIFRATA")
+            out = b"encrypted: YES\n" if cifrata else b"encrypted: NO\n"
+            err = b"blocksize: 512\npassphrase-count: 1\n" if cifrata else b""
+            return subprocess.CompletedProcess(cmd, self.rc.get("isencrypted", 0), out, err)
         if azione == "create" and self.rc["create"] == 0:
             src = Path(cmd[cmd.index("-srcfolder") + 1])
             self.visto_in_sorgente = sorted(p.name for p in src.iterdir())
-            Path(cmd[-1]).write_bytes(b"IMMAGINE-CIFRATA")
-            self.dischi[Path(cmd[-1]).name] = {p.name: p.read_bytes() for p in src.iterdir()}
+            contenuto = b"IMMAGINE-CIFRATA:" + Path(cmd[-1]).name.encode()
+            Path(cmd[-1]).write_bytes(contenuto)
+            self.dischi[contenuto] = {p.name: p.read_bytes() for p in src.iterdir()}
         if azione == "attach" and self.rc["attach"] == 0:
             punto = Path(cmd[cmd.index("-mountpoint") + 1])
-            for nome, dati in self.dischi.get(Path(cmd[-1]).name, {}).items():
+            for nome, dati in self.dischi.get(Path(cmd[-1]).read_bytes(), {}).items():
                 (punto / nome).write_bytes(dati)
+            for nome, bersaglio in self.collegamenti.items():
+                (punto / nome).unlink(missing_ok=True)
+                (punto / nome).symlink_to(bersaglio)
         return subprocess.CompletedProcess(cmd, self.rc.get(azione, 0), b"", b"")
 
 
@@ -77,7 +90,8 @@ def test_backup_cifrato_password_solo_su_stdin_e_niente_chiaro(ambiente):
     mac = _Mac()
     finale, msg = cifrato.crea_backup_cifrato(root, esegui=mac,
                                               adesso=datetime(2026, 12, 10, 3, 0, 0))
-    assert finale == dest / "gas-20261210-030000.dmg" and finale.read_bytes() == b"IMMAGINE-CIFRATA"
+    assert finale == dest / "gas-20261210-030000.dmg"
+    assert finale.read_bytes() == b"IMMAGINE-CIFRATA:" + finale.name.encode()
     assert oct(finale.stat().st_mode & 0o777) == "0o600"
     assert msg == "salvati .gas_memory.db, .env, .gas_history.json"
     assert mac.visto_in_sorgente == [".env", ".gas_history.json", ".gas_memory.db"]
@@ -90,7 +104,7 @@ def test_backup_cifrato_password_solo_su_stdin_e_niente_chiaro(ambiente):
     assert list(dest.iterdir()) == [finale]  # nessun temporaneo, nessuna copia in chiaro
     assert list(temp.iterdir()) == []        # cartella di lavoro tolta
     # la memoria è una copia vera fatta da SQLite
-    db = mac.dischi[finale.name][".gas_memory.db"]
+    db = mac.dischi[finale.read_bytes()][".gas_memory.db"]
     copia = temp / "x.db"
     copia.write_bytes(db)
     with sqlite3.connect(str(copia)) as c:
@@ -202,6 +216,81 @@ def test_ripristino_password_sbagliata_e_detach_fallito(ambiente, tmp_path):
     mac.rc["detach"] = 1  # immagine che resta montata: niente cancellazioni dentro
     out, _ = cifrato.ripristina_backup_cifrato(finale, tmp_path / "r2", esegui=mac)
     assert out is not None and len(list(temp.iterdir())) == 1
+
+
+@pytest.mark.parametrize("guasto", ["non_cifrata", "codice_errore", "eccezione"])
+def test_ripristino_immagine_non_cifrata_rifiutata(ambiente, tmp_path, guasto):
+    """Seconda verifica claude.ai #452: un'immagine non cifrata (o che hdiutil non conferma
+    cifrata) non si monta e la password non si legge nemmeno."""
+    root, dest, temp = ambiente
+    mac = _Mac()
+    finale, _ = cifrato.crea_backup_cifrato(root, esegui=mac)
+    if guasto == "non_cifrata":
+        mac.cifrata = False
+        esegui = mac
+    elif guasto == "codice_errore":
+        mac.rc["isencrypted"] = 1
+        esegui = mac
+    else:
+        def esegui(cmd, input=None, **kw):
+            if list(cmd)[:2] == ["hdiutil", "isencrypted"]:
+                raise subprocess.TimeoutExpired(cmd, 1)
+            return mac(cmd, input=input, **kw)
+    prima = len(mac.chiamate)
+    nuova = tmp_path / "ripristino"
+    out, msg = cifrato.ripristina_backup_cifrato(finale, nuova, esegui=esegui)
+    assert out is None and "non è cifrata" in msg and not nuova.exists()
+    dopo = [c[0][:2] for c in mac.chiamate[prima:]]
+    assert ["hdiutil", "attach"] not in dopo
+    assert not any(c[0] == "security" for c in dopo)
+    assert list(temp.iterdir()) == []
+
+
+@pytest.mark.parametrize("quali", [(".env",), cifrato.FILE_SALVATI])
+def test_ripristino_rifiuta_i_collegamenti(ambiente, tmp_path, quali):
+    """Seconda verifica claude.ai #452 e R-933R4-2: un collegamento simbolico nell'immagine
+    non porta qui un file qualsiasi del Mac. Gas non ne mette mai: la copia si rifiuta
+    tutta, senza creare la cartella, e la risposta lo dice."""
+    root, dest, temp = ambiente
+    mac = _Mac()
+    finale, _ = cifrato.crea_backup_cifrato(root, esegui=mac)
+    fuori = tmp_path / "fuori.txt"
+    fuori.write_text("FILE-QUALSIASI-DEL-MAC")
+    mac.collegamenti = {n: str(fuori) for n in quali}
+    nuova = tmp_path / "ripristino"
+    out, msg = cifrato.ripristina_backup_cifrato(finale, nuova, esegui=mac)
+    assert out is None and not nuova.exists()
+    assert f"collegamenti ({', '.join(quali)})" in msg and "password" in msg
+    assert any(c[0][:2] == ["hdiutil", "detach"] for c in mac.chiamate)
+    assert list(temp.iterdir()) == []
+    _nessun_segreto(mac, msg)
+
+
+def test_ripristino_controllo_e_montaggio_sulla_stessa_copia(ambiente, tmp_path):
+    """R-933R4-1: chi ha accesso a iCloud sostituisce il file tra il controllo e il
+    montaggio (qui mentre si legge il Portachiavi). Si monta la copia privata già
+    controllata, non il file sostituito."""
+    root, dest, temp = ambiente
+    mac = _Mac()
+    finale, _ = cifrato.crea_backup_cifrato(root, esegui=mac)
+    in_chiaro = b"IMMAGINE-IN-CHIARO"
+    mac.dischi[in_chiaro] = {".env": b"ATTACCANTE=1\n"}
+
+    def esegui(cmd, input=None, **kw):
+        if list(cmd)[0] == "security":
+            finale.write_bytes(in_chiaro)
+        return mac(cmd, input=input, **kw)
+
+    prima = len(mac.chiamate)
+    nuova = tmp_path / "ripristino"
+    out, msg = cifrato.ripristina_backup_cifrato(finale, nuova, esegui=esegui)
+    assert out == nuova and (nuova / ".env").read_text() == "GEMINI_API_KEY=segreta\n"
+    chiamate = [c[0] for c in mac.chiamate[prima:]]
+    controllata = [c[-1] for c in chiamate if c[:2] == ["hdiutil", "isencrypted"]]
+    montata = [c[-1] for c in chiamate if c[:2] == ["hdiutil", "attach"]]
+    assert controllata == montata and len(montata) == 1
+    assert Path(montata[0]).parent.parent == temp and Path(montata[0]) != finale
+    assert list(temp.iterdir()) == []
 
 
 def test_comando_solo_da_terminale(ambiente, monkeypatch, capsys):

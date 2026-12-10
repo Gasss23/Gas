@@ -17,7 +17,8 @@ Regole:
   dentro iCloud Drive. Tiene le ultime KEEP copie (`GAS_BACKUP_CIFRATO_KEEP`). L'immagine si
   scrive prima con un nome temporaneo e poi si rinomina: iCloud non vede mai un file a metà.
 - **Ripristino:** in una cartella NUOVA, mai sopra i file vivi; poi l'operatore sostituisce
-  a mano, a Gas fermo.
+  a mano, a Gas fermo. Lavora su una copia privata dell'immagine, solo se `hdiutil
+  isencrypted` la dà per cifrata e se dentro non ci sono collegamenti simbolici.
 - **Niente automatismi:** si lancia solo a mano (`python gas.py backup cifrato`); il timer
   di launchd è descritto nella guida ma non è installato.
 
@@ -52,6 +53,7 @@ _NOME_COPIA = re.compile(r"gas-[0-9]{8}-[0-9]{6}\.dmg")
 _NOME_PROVVISORIO = re.compile(r"\.gas-[0-9]{8}-[0-9]{6}\.dmg\.tmp-([0-9]+)")
 PROVVISORIO_VECCHIO_S = 3600
 _ESADECIMALE = re.compile(r"(?:[0-9a-fA-F]{2})+")
+_CIFRATA_SI = re.compile(r"^\s*encrypted:\s*YES\s*$", re.MULTILINE)
 TEMPO_MAX_S = 600
 
 Esegui = Callable[..., "subprocess.CompletedProcess[bytes]"]
@@ -233,10 +235,26 @@ def crea_backup_cifrato(root: Path, esegui: Esegui = _esegui_default,
         shutil.rmtree(tmp_dir, ignore_errors=True)  # niente copie in chiaro rimaste
 
 
+def _immagine_cifrata(immagine: Path, esegui: Esegui) -> bool:
+    """True solo se `hdiutil isencrypted` esce con 0 e stampa la riga «encrypted: YES».
+    Seconda verifica claude.ai #452 (MEDIA): un'immagine NON cifrata `hdiutil attach` la
+    apre con qualunque password (provato sul Mac il 2026-12-10), quindi chi entra in iCloud
+    potrebbe sostituire una copia con una sua, con dentro un `.env` suo. Mai eccezioni."""
+    try:
+        r = esegui(["hdiutil", "isencrypted", str(immagine)])
+    except Exception as e:  # §9
+        log.warning("hdiutil isencrypted non riuscito: %s", type(e).__name__)
+        return False
+    uscita = (r.stdout or b"").decode("utf-8", "replace")
+    return r.returncode == 0 and _CIFRATA_SI.search(uscita) is not None
+
+
 def ripristina_backup_cifrato(immagine: Path, dest: Path, esegui: Esegui = _esegui_default
                               ) -> Tuple[Optional[Path], str]:
     """Apre `immagine` (password dal Portachiavi) e copia i file in `dest`, cartella NUOVA:
-    se esiste già, si ferma. Mai sopra i file vivi. Mai eccezioni."""
+    se esiste già, si ferma. Mai sopra i file vivi. Lavora su una copia privata
+    dell'immagine; rifiuta un'immagine non cifrata e una con collegamenti simbolici al posto
+    dei file. Mai eccezioni."""
     immagine, dest = Path(immagine), Path(dest)
     if not immagine.is_file():
         return None, "immagine non trovata"
@@ -244,19 +262,36 @@ def ripristina_backup_cifrato(immagine: Path, dest: Path, esegui: Esegui = _eseg
         return None, "la cartella di ripristino esiste già: scegline una nuova"
     if esegui is _esegui_default and shutil.which("hdiutil") is None:
         return None, "comando `hdiutil` assente: il ripristino funziona solo sul Mac"
-    pw, motivo = leggi_password(esegui)
-    if pw is None:
-        return None, motivo
-    punto = Path(tempfile.mkdtemp(prefix="gas-ripristino-"))
+    base = Path(tempfile.mkdtemp(prefix="gas-ripristino-"))  # 0700, sul disco del Mac
+    punto = base / "punto"
     montata = False
     try:
+        # R-933R4-1: controllo e montaggio sulla STESSA copia privata. Sul percorso in
+        # iCloud chi ha accesso potrebbe sostituire il file tra isencrypted e attach.
+        copia = base / immagine.name
+        shutil.copyfile(immagine, copia)
+        if not _immagine_cifrata(copia, esegui):
+            return None, ("l'immagine non è cifrata (o hdiutil non lo conferma): non la "
+                          "ripristino; può essere stata sostituita")
+        pw, motivo = leggi_password(esegui)
+        if pw is None:
+            return None, motivo
+        punto.mkdir(mode=0o700)
         r = esegui(["hdiutil", "attach", "-quiet", "-nobrowse", "-readonly", "-noautoopen",
-                    "-stdinpass", "-mountpoint", str(punto), str(immagine)],
+                    "-stdinpass", "-mountpoint", str(punto), str(copia)],
                    input=pw.encode("utf-8") + b"\0")
         if r.returncode != 0:
             return None, ("immagine non aperta (password sbagliata o file rovinato, "
                           f"codice {r.returncode})")
         montata = True
+        # Seconda verifica claude.ai #452 e R-933R4-2: is_file() segue i collegamenti, che
+        # porterebbero qui un file qualsiasi del Mac. Gas non ne mette mai in una copia:
+        # una copia che si apre con la password e li contiene non l'ha fatta Gas.
+        collegamenti = [n for n in FILE_SALVATI if (punto / n).is_symlink()]
+        if collegamenti:
+            return None, (f"nell'immagine ci sono collegamenti ({', '.join(collegamenti)}) "
+                          "che Gas non mette mai: non la ripristino. Qualcuno può conoscere "
+                          "la password: vedi reports/setup_backup_cifrato.md")
         dest.mkdir(parents=True, mode=0o700)
         copiati = []
         for nome in FILE_SALVATI:
@@ -278,7 +313,7 @@ def ripristina_backup_cifrato(immagine: Path, dest: Path, esegui: Esegui = _eseg
                 staccata = esegui(["hdiutil", "detach", "-quiet", str(punto)]).returncode == 0
             except Exception as e:  # §9
                 log.warning("immagine non staccata: %s", type(e).__name__)
-        if staccata:
-            shutil.rmtree(punto, ignore_errors=True)
+        if staccata:  # via anche la copia privata dell'immagine
+            shutil.rmtree(base, ignore_errors=True)
         else:  # mai cancellare dentro un'immagine ancora montata
             log.warning("immagine ancora montata in %s: staccala con hdiutil detach", punto)

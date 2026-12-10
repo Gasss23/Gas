@@ -62,7 +62,9 @@ Se la password non apre il file, fermati e dimmelo: le copie non sarebbero recup
 
 ## Ripristino sullo stesso Mac
 
-Il ripristino non tocca mai i file di Gas: li mette in una **cartella nuova** nella tua cartella Inizio (`~`), fuori da Scrivania e Documenti, che iCloud può sincronizzare. Se vuoi un'altra cartella, scrivila dopo il nome del `.dmg`.
+Il ripristino non tocca mai i file di Gas: li mette in una **cartella nuova** nella tua cartella Inizio (`~`), fuori da Scrivania e Documenti, che iCloud può sincronizzare. Se vuoi un'altra cartella, scrivila dopo il nome del `.dmg`, ma **mai dentro iCloud Drive, Scrivania o Documenti**: i file ripristinati sono in chiaro e finirebbero su iCloud.
+
+Gas apre solo copie cifrate: se l'immagine non è cifrata risponde `l'immagine non è cifrata … non la ripristino`. In quel caso non aprirla a mano: qualcuno può averla sostituita nel tuo iCloud. Se invece risponde che nell'immagine ci sono collegamenti, quella copia non l'ha fatta Gas ma qualcuno che conosce la password: non usarla, scegli una password nuova (gestore e Portachiavi, sezione «Una volta sola»; nel gestore tieni anche la vecchia, che apre le copie già fatte) e fai subito un backup nuovo.
 
 ```bash
 python gas.py backup ripristina ~/Library/Mobile\ Documents/com~apple~CloudDocs/Gas\ \(copie\ cifrate\)/gas-AAAAMMGG-HHMMSS.dmg
@@ -75,7 +77,7 @@ Per usare davvero i file ripristinati: ferma Gas (bot Telegram, voce, timer dell
 
 1. Sul Mac nuovo accedi con il tuo ID Apple e aspetta che iCloud Drive mostri «Gas (copie cifrate)».
 2. Riporta Gas sul Mac (clone del repo in `~/Gas` e ambiente virtuale, come la prima installazione).
-3. Fai doppio clic sull'ultimo `gas-….dmg` e incolla la password dal gestore.
+3. Fai doppio clic sull'ultimo `gas-….dmg` e incolla la password dal gestore. **Se il Mac la apre senza chiederti la password, fermati**: quella copia non è cifrata e può essere stata sostituita; espellila e prova la copia precedente.
 4. Con Gas fermo, copia i tre file nascosti dal disco «Gas backup» in `~/Gas`:
 
 ```bash
@@ -101,7 +103,7 @@ Attenzione: con il timer, macOS deve poter leggere il Portachiavi anche senza di
 
 ## Limiti
 
-- Non provato su un Mac vero in sviluppo: i test usano `security` e `hdiutil` finti. La prima prova la fai tu: la «Prova obbligatoria» qui sopra.
+- Provato su un Mac vero in sviluppo solo il ripristino (2026-12-10, con `hdiutil` vero e password di prova): immagine non cifrata rifiutata, collegamenti rifiutati. Il resto dei test usa `security` e `hdiutil` finti. La prima prova completa la fai tu: la «Prova obbligatoria» qui sopra.
 - Mentre l'immagine si prepara, i tre file stanno per pochi secondi in chiaro in una cartella temporanea privata del Mac (permessi 0700), che poi si cancella; dopo un'interruzione brusca (blackout, chiusura forzata) restano lì finché macOS non pulisce le cartelle temporanee.
 - Chi ha il tuo Mac sbloccato può leggere la password dal Portachiavi: è la stessa protezione del `.env`.
 - Le copie con una data nel futuro (orologio del Mac sbagliato) e quelle che il Mac non riesce a cancellare (es. segnate «Bloccata» nel Finder) restano nella cartella finché non le togli a mano. Il comando dice comunque [OK]: l'avviso sta solo in `gas_debug.log`.
