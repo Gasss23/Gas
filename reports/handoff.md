@@ -43,17 +43,19 @@ Decisione dell'operatore del 6 dicembre (via M1), che sostituisce quella di poch
  reports/r2_regole_abbonamento.md   |  40 +++++++++++++++++++++++++++++---
  reports/r2_salvavita_forte.md      |  36 +++++++++++++++++++++++++++++
  reports/roadmap.md                 |  12 +++++-----
- reports/stato_progetto.md          |   5 +++-
- reports/ultimo_report.md           |  34 +++++++++++++++++----------
+ reports/stato_progetto.md          |   7 +++++--
+ reports/ultimo_report.md           |  36 +++++++++++++++++++-----------
  tests/test_unit_crm.py             |  33 +++++++++++++++++++++++++++
  tests/test_unit_kernel.py          | 246 +++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++--
 ```
 
-NB: regola «n/d» — il conteggio di `reports/handoff.md` non è misurabile mentre lo si scrive e la riga di totale è tolta; gli altri conteggi sono presi con i report già in stage. Il diff è contro main `94f01b80` (mergiato nel ramo): non contiene i file arrivati da main.
+NB: regola «n/d» — il conteggio di `reports/handoff.md` non è misurabile mentre lo si scrive e la riga di totale è tolta; gli altri conteggi sono presi con i report già in stage. Il diff è contro main `7c5b2700`, mergiato nel ramo il 10 dicembre: non contiene i file arrivati da main.
 
 ## §3 GIT LOG --ONELINE (sessione)
 
 ```
+cb3b81f3 Merge di origin/main (7c5b2700, #439 riallineamento) nel ramo della #442: conflitti solo nei report (regola 3: report di questo ramo tenuti, stato snello di main con la voce della #442 e le note della #435, roadmap unita)
+57f62eba docs(fine-task): R2 salvavita — report e handoff dopo il merge di main 94f01b80
 5a018c59 Merge di origin/main 94f01b80 (#443) in claude/r2-budget-settimanale
 e0dd6881 docs(fine-task): R2 salvavita del forte — report, stato, handoff con i verdetti #921–#927-R2
 74a0c278 chore(revisore): memoria review #927 — APPROVATO CON RISERVE
@@ -395,6 +397,8 @@ Pytest sul merge (`tests/test_unit_crm.py tests/test_unit_sottofondo.py tests/te
 Output reale di `gh api repos/Gasss23/Gas/actions/runs?branch=claude/r2-budget-settimanale` (id, workflow, SHA, stato, esito, evento) alla scrittura dell'handoff (`gh run list` non è disponibile in questo ambiente):
 
 ```
+48438813461	verifica-bot	57f62eba	completed	success	pull_request_target
+48438810904	CI	57f62eba	completed	success	push
 47717824293	verifica-bot	e0dd6881	completed	success	pull_request_target
 47717823008	CI	e0dd6881	completed	success	push
 47714848518	verifica-bot	139e6679	completed	success	pull_request_target
@@ -417,6 +421,8 @@ Mappatura commit → run (una run per push, testa solo il commit di testa):
 - `93c70616`, `6d86cc8a`, `262b19a4`, `6e705ae2`, `4d4c4da3`, `69194297`, `74a0c278`: pushati insieme a e0dd6881, nessuna run sui loro SHA.
 - `e0dd6881` (primo fine task del salvavita): CI 47717823008 — `unit-suite` e `handoff-check` success; `verifica-bot` 47717824293: check cancelled (non concluso), nessun verdetto.
 - `5a018c59` (merge di main 94f01b80): pushato insieme al commit di fine task, nessuna run sul suo SHA.
+- `57f62eba` (fine task dopo il merge di 94f01b80): CI 48438810904 e `verifica-bot` 48438813461, tutte e due success.
+- `cb3b81f3` (merge di main 7c5b2700): pushato insieme al commit di fine task, nessuna run sul suo SHA.
 - Commit di fine task: run non ancora disponibile alla scrittura dell'handoff.
 
 ## §7 RISERVE APERTE
