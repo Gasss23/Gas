@@ -1992,3 +1992,199 @@ def test_citazione_verifica_passata_non_quadratica():
     t = time.monotonic()
     assert be._CITAZIONE_VERIFICA_PASSATA.match(riga) is None
     assert time.monotonic() - t < 2
+
+
+# ---------------------------------------------------------------------------
+# Coda notte voce 7a: la regola di merge autonomo di CLAUDE.md §10 nel codice
+# ---------------------------------------------------------------------------
+
+def _titolo(tmp_path: Path) -> str:
+    return json.loads((tmp_path / "check.json").read_text())["output"]["title"]
+
+
+class TestMergeAutonomo:
+    """Il success vale anche per APPROVATO CON RISERVE con note BASSE/COSMETICHE; l'agente
+    mergia da solo SOLO un APPROVATO senza nessun finding o i soli log di sessione."""
+
+    def test_approvato_pulito(self):
+        assert be.merge_autonomo("APPROVE", _verdetto(), False) is True
+
+    def test_soli_log_di_sessione(self):
+        assert be.merge_autonomo("APPROVE", None, True) is True
+
+    @pytest.mark.parametrize("evento", ["COMMENT", "RIPROVA", "OPERATORE", "", "approve"])
+    def test_senza_sì_del_bot_mai(self, evento):
+        assert be.merge_autonomo(evento, _verdetto(), False) is False
+        assert be.merge_autonomo(evento, None, True) is False
+
+    @pytest.mark.parametrize("verdetto", [
+        _verdetto("APPROVATO CON RISERVE", [_f("V-1", "BASSA")]),
+        _verdetto("APPROVATO CON RISERVE", [_f("V-1", "COSMETICA")]),
+        # APPROVATO ma con una nota nel campo strutturato
+        _verdetto("APPROVATO", [_f("V-1", "COSMETICA")]),
+        # campo vuoto ma il testo elenca un finding nella sezione FINDING
+        _verdetto("APPROVATO", [], "VERIFICA ESTERNA #1 — APPROVATO\nFINDING:\n"
+                                   "V-1 (BASSA) — una nota\nRACCOMANDAZIONE: merge"),
+        _verdetto("APPROVATO", [], "VERIFICA ESTERNA #1 — APPROVATO\nFINDING:\n- f-2: x"),
+        # senza la riga FINDING si guarda tutto il testo
+        _verdetto("APPROVATO", [], "VERIFICA ESTERNA #1 — APPROVATO\nnota G-3 da vedere"),
+        # un invisibile non nasconde l'etichetta
+        _verdetto("APPROVATO", [], "VERIFICA ESTERNA #1 — APPROVATO\nFINDING:\nV​-1 (BASSA)"),
+        # R-922CN-1: note senza etichetta, trattini Unicode o niente trattino
+        _verdetto("APPROVATO", [], "VERIFICA ESTERNA #1 — APPROVATO\nFINDING:\n- (BASSA) nota"),
+        _verdetto("APPROVATO", [], "VERIFICA ESTERNA #1 — APPROVATO\nFINDING:\nNota minore (COSMETICA)"),
+        _verdetto("APPROVATO", [], "VERIFICA ESTERNA #1 — APPROVATO\nFINDING:\nNota minore (cosmetica)"),
+        _verdetto("APPROVATO", [], "VERIFICA ESTERNA #1 — APPROVATO\nFINDING:\nV‐1: una nota"),
+        _verdetto("APPROVATO", [], "VERIFICA ESTERNA #1 — APPROVATO\nFINDING:\nV‑1: una nota"),
+        _verdetto("APPROVATO", [], "VERIFICA ESTERNA #1 — APPROVATO\nFINDING:\nV–1: una nota"),
+        _verdetto("APPROVATO", [], "VERIFICA ESTERNA #1 — APPROVATO\nFINDING:\nV1: una nota"),
+        # R-922CN-1: una gravità citata sotto NON VERIFICATO o RACCOMANDAZIONE
+        _verdetto("APPROVATO", [], "VERIFICA ESTERNA #1 — APPROVATO\nFINDING: nessuno\n"
+                                   "NON VERIFICATO: V-1 (BASSA) x"),
+        _verdetto("APPROVATO", [], "VERIFICA ESTERNA #1 — APPROVATO\nFINDING: nessuno\n"
+                                   "RACCOMANDAZIONE: V-1 (BASSA) da aggiustare dopo il merge"),
+        # R-922CN-1: una seconda sezione FINDING dopo la coda (parità con R-316-1)
+        _verdetto("APPROVATO", [], "VERIFICA ESTERNA #1 — APPROVATO\nFINDING: nessuno\n"
+                                   "NON VERIFICATO: x\nFINDING:\n- una nota da sistemare V 2"),
+        None, "x", {"verdetto": "APPROVATO", "testo": "VERIFICA ESTERNA #1 — APPROVATO"},
+        {"verdetto": "APPROVATO", "finding": [], "testo": None},
+        # cosmetica del revisore #922-CN: CON RISERVE senza finding non è mai pulito
+        _verdetto("APPROVATO CON RISERVE", []),
+        # R-923CN-2: gravità maiuscola nuda nella sezione
+        _verdetto("APPROVATO", [], "VERIFICA ESTERNA #1 — APPROVATO\nFINDING:\n- nota BASSA da sistemare"),
+        # R-923CN-3: riserve a parole, altri trattini, gravità senza id sotto NON VERIFICATO
+        _verdetto("APPROVATO", [], "VERIFICA ESTERNA #1 — APPROVATO\nFINDING:\n- nota di gravità bassa"),
+        _verdetto("APPROVATO", [], "VERIFICA ESTERNA #1 — APPROVATO\nFINDING:\n- riserva minore: x"),
+        _verdetto("APPROVATO", [], "VERIFICA ESTERNA #1 — APPROVATO\nFINDING:\nV\uff0d1: x"),
+        _verdetto("APPROVATO", [], "VERIFICA ESTERNA #1 — APPROVATO\nFINDING:\nV\ufe631: x"),
+        _verdetto("APPROVATO", [], "VERIFICA ESTERNA #1 — APPROVATO\nFINDING: nessuno\n"
+                                   "NON VERIFICATO: (BASSA) una cosa"),
+        # R-924CN-1: spazi Unicode o a capo fra lettera e numero
+        _verdetto("APPROVATO", [], "VERIFICA ESTERNA #1 — APPROVATO\nFINDING:\n- V\u00a01: nota"),
+        _verdetto("APPROVATO", [], "VERIFICA ESTERNA #1 — APPROVATO\nFINDING:\n- V\n1: nota"),
+        _verdetto("APPROVATO", [], "VERIFICA ESTERNA #1 — APPROVATO\nFINDING:\n- V   1: nota"),
+        _verdetto("APPROVATO", [], "VERIFICA ESTERNA #1 — APPROVATO\nFINDING:\n- V \t\u2009 \u00a0 1"),
+        _verdetto("APPROVATO", [], "VERIFICA ESTERNA #1 — APPROVATO\nFINDING:\n- V \u2013 \n 1"),
+        _verdetto("APPROVATO", [], "VERIFICA ESTERNA #1 — APPROVATO\nFINDING:\nV\ufe581: x"),
+        # R-924CN-2: riserva a parole nella coda; cosmetica: «gravità: bassa»
+        _verdetto("APPROVATO", [], "VERIFICA ESTERNA #1 — APPROVATO\nFINDING: nessuno\n"
+                                   "NON VERIFICATO: riserva minore sul log"),
+        _verdetto("APPROVATO", [], "VERIFICA ESTERNA #1 — APPROVATO\nFINDING:\n- gravità: bassa"),
+        # R-925CN-1: un'etichetta dentro la parentesi di una riserva registrata conta
+        _verdetto("APPROVATO", [], "VERIFICA ESTERNA #1 — APPROVATO\nFINDING:\n"
+                                   "- R-12-3 (V-1 MEDIA): bug nuovo"),
+        _verdetto("APPROVATO", [], "VERIFICA ESTERNA #1 — APPROVATO\nFINDING:\n- R-12-3 (vedi V-1)"),
+        _verdetto("APPROVATO", [], "VERIFICA ESTERNA #1 — APPROVATO\nnota: R-12-3 (V-1)"),
+        # R-925CN-2: senza riga FINDING si guarda tutto il testo, anche dopo NON VERIFICATO;
+        # «nota minore» e maiuscole iniziali
+        _verdetto("APPROVATO", [], "VERIFICA ESTERNA #1 — APPROVATO\nnota\n"
+                                   "NON VERIFICATO: V-1 da vedere"),
+        _verdetto("APPROVATO", [], "VERIFICA ESTERNA #1 — APPROVATO\nFINDING:\n- nota minore: x"),
+        _verdetto("APPROVATO", [], "VERIFICA ESTERNA #1 — APPROVATO\nFINDING:\n- Riserva minore: x"),
+        # R-926CN-1: gravità minuscola tra parentesi da sola; invisibile dentro un'etichetta
+        _verdetto("APPROVATO", [], "VERIFICA ESTERNA #1 — APPROVATO\nFINDING:\n- titolo stantio (cosmetica)"),
+        _verdetto("APPROVATO", [], "VERIFICA ESTERNA #1 — APPROVATO\nFINDING:\n- V\u200b-1: nota"),
+        # lista nera prudente: anche una gravità negata lascia decidere l'operatore
+        _verdetto("APPROVATO", [], "VERIFICA ESTERNA #1 — APPROVATO\nFINDING: nessuno, "
+                                   "nessun finding ALTA\nRACCOMANDAZIONE: merge"),
+    ])
+    def test_con_riserve_o_dubbi_decide_l_operatore(self, verdetto):
+        assert be.merge_autonomo("APPROVE", verdetto, False) is False
+
+    def test_etichette_fuori_dalla_sezione_finding_non_contano(self):
+        """Una citazione nel Metodo, o un consiglio dopo RACCOMANDAZIONE, non è un finding."""
+        testo = ("VERIFICA ESTERNA #1 — APPROVATO\nMetodo: riletto il fix di V-2 della #281\n"
+                 "FINDING: nessuno\nNON VERIFICATO: V-3 del bot\nRACCOMANDAZIONE: chiudere V-1")
+        assert be.merge_autonomo("APPROVE", _verdetto("APPROVATO", [], testo), False) is True
+
+    @pytest.mark.parametrize("testo", [
+        # R-925CN-2 (d): un FINDING PRIMA della coda non annulla il taglio
+        "VERIFICA ESTERNA #1 — APPROVATO\nFINDING: nessuno\n- FINDING aggiuntivi: nessuno\n"
+        "NON VERIFICATO: V-3 del bot",
+        # R-925CN-2 (e), (f): riserva registrata senza riga FINDING, o sotto NON VERIFICATO
+        "VERIFICA ESTERNA #1 — APPROVATO\nNessun rilievo. R-12-3 (BASSA, preesistente) resta.",
+        "VERIFICA ESTERNA #1 — APPROVATO\nFINDING: nessuno\nNON VERIFICATO: R-12-3 (BASSA, "
+        "preesistente)",
+    ])
+    def test_pulito_resta_consentito(self, testo):
+        assert be.merge_autonomo("APPROVE", _verdetto("APPROVATO", [], testo), False) is True
+
+    def test_riserva_registrata_non_conta(self):
+        """R-923CN-4: come `_gravita_nel_testo` (R-161-1), una riserva già registrata citata
+        col suo id non è un finding di questa PR (caso vero: bot su #268, 3f4568f3)."""
+        testo = ("VERIFICA ESTERNA #268 — APPROVATO\nFINDING: nessuno. R-ve261-4 (BASSA, "
+                 "preesistente): resta una decisione dell'operatore.\nNON VERIFICATO: test")
+        assert be.merge_autonomo("APPROVE", _verdetto("APPROVATO", [], testo), False) is True
+
+    # R-924CN-2, R-925CN-3: N scelto perché le forme vecchie (`\s*…\s*`, `^\W*`) superino di
+    # molto il tetto (misurate fra 5 e 11 s) mentre quelle nuove restano sotto il decimo. Le
+    # etichette passano da merge_autonomo; i segni stanno dove `^\W*` li scandisce davvero
+    # (senza FINDING, e dopo la coda), e lì si provano i due pezzi usati da merge_autonomo
+    # (la parte preesistente, `_gravita_nel_testo`, resta quadratica su quei testi).
+    @pytest.mark.parametrize("testo", [
+        "VERIFICA ESTERNA #1 — APPROVATO\nFINDING:\nV" + " " * 40_000 + "x",
+        "VERIFICA ESTERNA #1 — APPROVATO\nFINDING:\nV" + "\u00a0" * 40_000 + "-"
+        + "\u00a0" * 40_000 + "x",
+    ])
+    def test_tempo_lineare_etichetta(self, testo):
+        import time
+        t0 = time.monotonic()
+        be.merge_autonomo("APPROVE", _verdetto("APPROVATO", [], testo), False)
+        assert time.monotonic() - t0 < 2
+
+    @pytest.mark.parametrize("testo", [
+        "VERIFICA ESTERNA #1 — APPROVATO\n" + "-\n" * 40_000 + "x",
+        "VERIFICA ESTERNA #1 — APPROVATO\nFINDING:\nnessuno\nNON VERIFICATO:\n"
+        + "-\n" * 40_000 + "x",
+    ])
+    def test_tempo_lineare_righe_di_segni(self, testo):
+        import time
+        t0 = time.monotonic()
+        dopo = be._dopo_finding_lineare(testo)
+        if dopo is not None:
+            be._taglio_coda(dopo)
+        assert time.monotonic() - t0 < 2
+
+    def test_titolo_solo_ascii(self):
+        assert be.TITOLO_MERGE_AUTONOMO.isascii()
+        assert be.TITOLO_MERGE_AUTONOMO not in be.ETICHETTE.values()
+
+    def test_check_pulito_ha_il_titolo_del_merge_autonomo(self, tmp_path):
+        env = _gh_finto(tmp_path, SHA)
+        env.update(HEAD_ANALIZZATA=SHA, VERDETTO_JSON=json.dumps(_verdetto()))
+        _run("esito", env)
+        assert _conclusione(tmp_path) == "success"
+        assert _titolo(tmp_path) == be.TITOLO_MERGE_AUTONOMO
+        assert "**Merge autonomo (CLAUDE.md §10):** consentito" in \
+            json.loads((tmp_path / "review.json").read_text())["body"]
+
+    def test_check_doc_only_ha_il_titolo_del_merge_autonomo(self, tmp_path):
+        env = _gh_finto(tmp_path, SHA)
+        env.update(HEAD_ANALIZZATA=SHA, SOLO_REPORTS="true")
+        _run("esito", env)
+        assert _conclusione(tmp_path) == "success"
+        assert _titolo(tmp_path) == be.TITOLO_MERGE_AUTONOMO
+
+    def test_check_con_riserve_success_ma_titolo_normale(self, tmp_path):
+        env = _gh_finto(tmp_path, SHA)
+        v = _verdetto("APPROVATO CON RISERVE", [_f("V-1", "BASSA")])
+        env.update(HEAD_ANALIZZATA=SHA, VERDETTO_JSON=json.dumps(v))
+        _run("esito", env)
+        assert _conclusione(tmp_path) == "success"
+        assert _titolo(tmp_path) == be.ETICHETTE["APPROVE"]
+        assert "il merge lo decide l'operatore" in \
+            json.loads((tmp_path / "review.json").read_text())["body"]
+
+    @pytest.mark.parametrize("macchina,precedenti,attesa", [
+        ("true", None, "neutral"),            # macchina del bot: decide l'operatore
+        ("false", [(SLUG, "failure")], "failure"),  # un NO precedente resta NO (G-2)
+    ])
+    def test_check_senza_sì_pulito_mai_titolo_autonomo(self, tmp_path, macchina, precedenti,
+                                                        attesa):
+        env = _gh_finto(tmp_path, SHA, precedenti=precedenti)
+        env.update(HEAD_ANALIZZATA=SHA, VERDETTO_JSON=json.dumps(_verdetto()),
+                   MACCHINA_BOT=macchina)
+        _run("esito", env)
+        assert _conclusione(tmp_path) == attesa
+        assert _titolo(tmp_path) != be.TITOLO_MERGE_AUTONOMO
+        assert "Merge autonomo" not in json.loads((tmp_path / "review.json").read_text())["body"]

@@ -14,7 +14,9 @@ main() {
 # (`~/bin/gasmerge` è un symlink: BASH_SOURCE da solo puntava a ~/bin).
 G3="$(dirname "$(realpath "${BASH_SOURCE[0]}" 2>/dev/null || printf '%s' "${BASH_SOURCE[0]}")")/avviso_token_admin.sh"
 # Fetta B2: `gasmerge --auto N` = merge senza prompt, SOLO se l'App di verifica (quella che
-# il ruleset di main richiede) ha pubblicato il check verifica-bot in success sulla head.
+# il ruleset di main richiede) ha pubblicato il check verifica-bot in success sulla head,
+# e (coda notte voce 7a, CLAUDE.md §10) col titolo del merge autonomo: APPROVATO senza
+# finding o soli log di sessione. Con riserve decide l'operatore.
 AUTO=0
 if [ "${1:-}" = "--auto" ]; then AUTO=1; shift; fi
 # Validazione esplicita del parametro PR: messaggio su stderr, exit 2 (uso errato).
@@ -302,9 +304,17 @@ if [ "$AUTO" -eq 1 ]; then
             | if .status == "completed" then (.conclusion // "senza conclusione")
               else "in corso" end) end end' 2>/dev/null)
   ESITO_RC=$?
+  # Coda notte voce 7a — CLAUDE.md §10 nel codice: il success vale anche per APPROVATO CON
+  # RISERVE (note BASSE o COSMETICHE), ma da solo si mergia SOLO un APPROVATO senza finding
+  # o una PR di soli log di sessione. Il bot lo dice nel TITOLO dello stesso check (lo scrive
+  # scripts/bot_esito.py, mai il modello): deve essere esattamente TITOLO_MERGE_AUTONOMO.
+  TITOLO_BOT=$(printf '%s' "$RUNS" | jq -r --argjson id "$BOT_ID" '
+    [.check_runs[] | select(.app.id == $id)] | sort_by(.id) | last
+    | .output.title // ""' 2>/dev/null)
+  TITOLO_RC=$?
   set -e
-  if [ "$RUNS_RC" -ne 0 ] || [ "$ESITO_RC" -ne 0 ]; then
-    echo "BLOCCO: check verifica-bot non leggibili (gh rc=$RUNS_RC, jq rc=$ESITO_RC) — merge automatico annullato"
+  if [ "$RUNS_RC" -ne 0 ] || [ "$ESITO_RC" -ne 0 ] || [ "$TITOLO_RC" -ne 0 ]; then
+    echo "BLOCCO: check verifica-bot non leggibili (gh rc=$RUNS_RC, jq rc=$ESITO_RC/$TITOLO_RC) — merge automatico annullato"
     exit 1
   fi
   case "$ESITO_BOT" in
@@ -312,6 +322,12 @@ if [ "$AUTO" -eq 1 ]; then
     NO) echo "BLOCCO: il bot ha detto NO su $HEAD_SHA (G-2): serve un commit nuovo"; exit 1 ;;
     *) echo "BLOCCO: verifica-bot su $HEAD_SHA: $ESITO_BOT — il merge automatico vuole success"; exit 1 ;;
   esac
+  TITOLO_MERGE_AUTONOMO="APPROVATA (check verifica-bot: success), merge autonomo consentito"
+  if [ "$TITOLO_BOT" != "$TITOLO_MERGE_AUTONOMO" ]; then
+    echo "BLOCCO: il sì del bot su $HEAD_SHA non è un APPROVATO senza finding (titolo del check: «${TITOLO_BOT:-<vuoto>}»): con riserve il merge lo decide l'operatore (CLAUDE.md §10) — merge automatico annullato"
+    exit 1
+  fi
+  echo "verdetto APPROVATO senza finding (o soli log di sessione): merge autonomo consentito (CLAUDE.md §10)"
 else
   echo "Lo scope è quello che avevi chiesto? Se sì digita $PR, altrimenti INVIO per annullare."
   read -r ANS
