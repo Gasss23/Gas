@@ -206,22 +206,59 @@ def test_comando_solo_da_terminale(ambiente, monkeypatch, capsys):
     assert visti == [root.resolve()] and "[KO] backup cifrato: prova" in capsys.readouterr().out
 
 
-def test_rotazione_non_tocca_mai_la_copia_nuova(ambiente, monkeypatch):
-    """R-929R4-2: copie dal nome nel futuro (orologio sbagliato) non fanno cancellare la
-    copia appena fatta; R-929R4-3: una rotazione che fallisce non annulla il backup."""
+def test_rotazione_non_tocca_mai_la_copia_nuova(ambiente, monkeypatch, caplog):
+    """R-929R4-2 / R-930R4-2: le copie dal nome nel futuro (orologio sbagliato) non contano,
+    non si cancellano e non fanno cancellare la copia appena fatta; R-929R4-3: una rotazione
+    che fallisce non annulla il backup e lo dice nel log."""
     root, dest, _ = ambiente
-    monkeypatch.setenv("GAS_BACKUP_CIFRATO_KEEP", "1")
+    monkeypatch.setenv("GAS_BACKUP_CIFRATO_KEEP", "2")
     dest.mkdir(parents=True)
-    (dest / "gas-20991231-000000.dmg").write_bytes(b"futuro")
-    finale, _ = cifrato.crea_backup_cifrato(root, esegui=_Mac(),
-                                            adesso=datetime(2026, 12, 10, 4))
-    assert finale.exists() and sorted(p.name for p in dest.iterdir()) == [finale.name]
+    for nome in ("gas-20991231-000000.dmg", "gas-20991230-000000.dmg"):
+        (dest / nome).write_bytes(b"futuro")
+    for ora in range(3):
+        cifrato.crea_backup_cifrato(root, esegui=_Mac(), adesso=datetime(2026, 12, 10, ora))
+    assert sorted(p.name for p in dest.iterdir()) == [
+        "gas-20261210-010000.dmg", "gas-20261210-020000.dmg",
+        "gas-20991230-000000.dmg", "gas-20991231-000000.dmg"]
+    assert "2 copie con una data nel futuro" in caplog.text
     vero = cifrato.Path.iterdir
     monkeypatch.setattr(cifrato.Path, "iterdir", lambda self: (
         (_ for _ in ()).throw(PermissionError("x")) if self == dest else vero(self)))
+    caplog.clear()
     finale2, msg = cifrato.crea_backup_cifrato(root, esegui=_Mac(),
                                                adesso=datetime(2026, 12, 10, 5))
     assert finale2 is not None and finale2.exists() and msg.startswith("salvati")
+    assert "rotazione non riuscita: PermissionError" in caplog.text
+
+
+def test_rotazione_keep_di_default_non_cancella_prima_del_tempo(ambiente):
+    """R-930R4-3: col keep di default (14) e 8 copie vecchie non si cancella nulla."""
+    root, dest, _ = ambiente
+    dest.mkdir(parents=True)
+    for giorno in range(1, 9):
+        (dest / f"gas-202612{giorno:02d}-030000.dmg").write_bytes(b"vecchia")
+    finale, _ = cifrato.crea_backup_cifrato(root, esegui=_Mac(),
+                                            adesso=datetime(2026, 12, 10, 3))
+    assert finale.exists() and len(list(dest.iterdir())) == 9
+
+
+def test_rotazione_copia_bloccata_non_ferma_le_altre(ambiente, monkeypatch, caplog):
+    """R-930R4-1: una copia vecchia che non si cancella (es. «Bloccata») non ferma le altre."""
+    root, dest, _ = ambiente
+    monkeypatch.setenv("GAS_BACKUP_CIFRATO_KEEP", "2")
+    dest.mkdir(parents=True)
+    for giorno in range(1, 6):
+        (dest / f"gas-202612{giorno:02d}-030000.dmg").write_bytes(b"vecchia")
+    bloccata = dest / "gas-20261201-030000.dmg"
+    vero = cifrato.Path.unlink
+    monkeypatch.setattr(cifrato.Path, "unlink", lambda self, *a, **k: (
+        (_ for _ in ()).throw(PermissionError("x")) if self == bloccata else vero(self, *a, **k)))
+    finale, msg = cifrato.crea_backup_cifrato(root, esegui=_Mac(),
+                                              adesso=datetime(2026, 12, 10, 3))
+    assert msg.startswith("salvati")
+    assert sorted(p.name for p in dest.iterdir()) == [
+        bloccata.name, "gas-20261205-030000.dmg", finale.name]
+    assert "copia vecchia non cancellata (gas-20261201-030000.dmg): PermissionError" in caplog.text
 
 
 def test_copia_fallita_niente_provvisori(ambiente, monkeypatch):

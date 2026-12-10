@@ -82,7 +82,7 @@ Per usare davvero i file ripristinati: ferma Gas (bot Telegram, voce, timer dell
 cp "/Volumes/Gas backup/.gas_memory.db" "/Volumes/Gas backup/.env" "/Volumes/Gas backup/.gas_history.json" ~/Gas/
 ```
 
-5. Espelli il disco, rimetti la password nel Portachiavi (sezione «Una volta sola») e avvia Gas.
+5. Espelli il disco, rimetti nel Portachiavi la STESSA password salvata nel gestore (sezione «Una volta sola», passo 2: non sceglierne una nuova) e avvia Gas.
 
 ## Il timer resta SPENTO
 
@@ -104,3 +104,4 @@ Attenzione: con il timer, macOS deve poter leggere il Portachiavi anche senza di
 - Non provato su un Mac vero in sviluppo: i test usano `security` e `hdiutil` finti. La prima prova la fai tu: la «Prova obbligatoria» qui sopra.
 - Mentre l'immagine si prepara, i tre file stanno per pochi secondi in chiaro in una cartella temporanea privata del Mac (permessi 0700), che poi si cancella; dopo un'interruzione brusca (blackout, chiusura forzata) restano lì finché macOS non pulisce le cartelle temporanee.
 - Chi ha il tuo Mac sbloccato può leggere la password dal Portachiavi: è la stessa protezione del `.env`.
+- Le copie con una data nel futuro (orologio del Mac sbagliato) e quelle che il Mac non riesce a cancellare (es. segnate «Bloccata» nel Finder) restano nella cartella finché non le togli a mano. Il comando dice comunque [OK]: l'avviso sta solo in `gas_debug.log`.

@@ -35,7 +35,7 @@ import shutil
 import sqlite3
 import subprocess
 import tempfile
-from datetime import datetime
+from datetime import datetime, timedelta
 from pathlib import Path
 from typing import Callable, List, Optional, Sequence, Tuple
 
@@ -118,15 +118,34 @@ def _prepara(root: Path, cartella_tmp: Path) -> Tuple[List[str], List[str]]:
 
 def _ruota(dest_dir: Path, keep: int, nuova: Path) -> None:
     """Tiene le ultime `keep` copie, contando la `nuova`, che non si tocca MAI (R-929R4-2:
-    con copie dal nome nel futuro, per un orologio sbagliato, la nuova sarebbe la più
-    vecchia). Mai eccezioni (R-929R4-3: la copia è già fatta)."""
+    orologio tornato indietro). Come il CRM (`modules/crm/copia_cifrata.py`, R-858-1): le
+    copie con data oltre domani (orologio andato avanti e poi corretto) non contano e non
+    si cancellano, con un avviso nel log (R-930R4-2). Una copia che non si cancella (es.
+    «Bloccata» nel Finder) non ferma le altre (R-930R4-1). Mai eccezioni (R-929R4-3)."""
     try:
-        altre = sorted(p for p in dest_dir.iterdir()
-                       if _NOME_COPIA.fullmatch(p.name) and p.name != nuova.name)
-        for vecchia in altre[:max(0, len(altre) - (keep - 1))]:
-            vecchia.unlink()
+        altre = [p for p in dest_dir.iterdir()
+                 if _NOME_COPIA.fullmatch(p.name) and p.name != nuova.name]
     except OSError as e:
         log.warning("backup cifrato: rotazione non riuscita: %s", type(e).__name__)
+        return
+    try:
+        domani = (datetime.strptime(nuova.name[4:12], "%Y%m%d")
+                  + timedelta(days=1)).strftime("%Y%m%d")
+    except ValueError:
+        domani = None
+    if domani is not None:
+        futuro = [p for p in altre if p.name[4:12] > domani]
+        if futuro:
+            log.warning("backup cifrato: %d copie con una data nel futuro (orologio del Mac "
+                        "sbagliato?): non contano e non si cancellano", len(futuro))
+            altre = [p for p in altre if p.name[4:12] <= domani]
+    altre.sort()
+    for vecchia in altre[:max(0, len(altre) - (keep - 1))]:
+        try:
+            vecchia.unlink()
+        except OSError as e:
+            log.warning("backup cifrato: copia vecchia non cancellata (%s): %s",
+                        vecchia.name, type(e).__name__)
 
 
 def crea_backup_cifrato(root: Path, esegui: Esegui = _esegui_default,
