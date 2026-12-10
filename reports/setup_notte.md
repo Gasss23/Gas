@@ -66,25 +66,18 @@ leggi_righe, cerca_testo, conta_file, data_ora).
    di circa 36 minuti (ordine di grandezza: un'attesa chiesta dal provider (Retry-After,
    es. su un 429) aggiunge fino a 60s per ritentativo).
 2d. Riepilogo del mattino su Telegram (attivo da solo se nel `.env` ci sono già `TELEGRAM_BOT_TOKEN` e
-   `TELEGRAM_ALLOWED_IDS`, gli stessi del bot): a fine giro ti arriva un messaggio breve con, per ogni
-   compito, esito a parole (fatto, fallito, in attesa della tua firma), strumenti usati, durata, azioni
-   negate, più gli avvisi del giro, la spesa, il consumo di oggi di Claude (cervello forte, sul suo
-   tetto giornaliero) e le firme che ti aspettano. Dal 6 dicembre (decisione dell'operatore del
-   2026-12-06) sotto la riga c'è anche un «Riassunto:» di al massimo 300 caratteri, ma SOLO se il compito è
-   riuscito, la risposta l'ha scritta il cervello forte e il compito non ha letto contenuti esterni
-   (file, memoria con `ricorda`, CRM, web: il segno di contaminazione del kernel). Il testo passa da un
-   filtro fisso che toglie link, email, numeri lunghi (telefoni, carte, IBAN, codici), codice e comandi,
-   caratteri invisibili, e ogni frase che chiede di fare qualcosa (pagare, cliccare, inviare,
-   rispondere, codici, approvare, «ignora le istruzioni»…) o con lettere di altri alfabeti; dove toglie
-   frasi lascia «[…]», e se toglie tutto il messaggio lo dice. Un compito che ha letto contenuti esterni
-   ha solo le parti fisse e il rimando ai dettagli. Rischi che restano: frasi in una forma che il filtro
-   non conosce, numeri o indirizzi scritti in lettere, e i nomi (anche dei lead), quindi il messaggio
-   non è più «solo numeri». Una frase con una parola di denaro della lista del filtro (pagamento,
-   bonifico, IBAN, soldi, deposito, saldo, prezzo, commissione, rebate, carta, PayPal, crypto, banca,
-   e altre) o con un simbolo di valuta si toglie intera, anche con la negazione: «il pagamento di
-   Rossi non è arrivato» diventa «[…]» (V-3 della verifica esterna #444). Un sinonimo fuori lista
-   passa. Il messaggio
-   d'errore non c'è mai; la risposta intera resta in `.gas_notte/ultimo_giro.md`.
+   `TELEGRAM_ALLOWED_IDS`, gli stessi del bot): a fine giro ti arriva un messaggio breve, fatto SOLO di
+   frasi fisse (decisione dell'operatore del 2026-12-10, che sostituisce il «Riassunto» del 6 dicembre).
+   Per ogni compito c'è una riga con l'esito come simbolo fisso (✅ fatto, ❌ fallito, ⏸ saltato), il
+   nome del compito preso dal tuo catalogo (se il nome non è solo a-z 0-9 _ -, al massimo 40 caratteri,
+   al suo posto c'è «voce N») e dei numeri: strumenti usati (solo quanti), durata, azioni negate, firme
+   in attesa, lezioni proposte, e «errore» o «riflessione non riuscita» come parole fisse. I compiti
+   che il giro non ha eseguito (tetto di tempo, pausa «da non ritentare», crash ripetuti) hanno una
+   riga «⏸ saltato» col nome, e il totale «saltati: N». Più il
+   numero degli avvisi del giro, la spesa, il consumo di oggi di Claude (cervello forte, sul suo tetto
+   giornaliero), i lead e le firme che ti aspettano. Non c'è MAI testo scritto dal modello o arrivato da
+   terzi: né la risposta, né l'errore, né i nomi degli strumenti, né il testo degli avvisi, nemmeno
+   filtrato. La risposta intera, gli errori e gli avvisi restano in `.gas_notte/ultimo_giro.md`.
    Per spegnerlo: `GAS_NOTTE_TELEGRAM=0` nel `.env`. Se l'invio fallisce il giro finisce lo stesso.
    Se il giro si interrompe per un errore ti arriva comunque una riga «INTERROTTO alle …» (dettagli in
    `gas_debug.log`); se il riepilogo è troppo lungo per Telegram ti arrivano i soli conteggi; se il
