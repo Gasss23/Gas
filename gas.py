@@ -1093,6 +1093,18 @@ RIFLESSIONE_LOG_ANTEPRIMA_CHARS = 300
 RIFLESSIONE_LOG_CODA_CHARS = 150
 
 
+def _testo_eccezione(e: BaseException) -> str:
+    """Testo di un'eccezione che non solleva mai: str ESATTA anche se `__str__` restituisce
+    una sottoclasse di str (codice SDK), il solo nome del tipo se `__str__` solleva o non
+    restituisce una str. Senza, un testo d'errore difettoso nell'except del provider di
+    `rifletti` fermava tutta la cascata in «errore interno» (verifica esterna #157,
+    roadmap R9). PURA."""
+    try:
+        return str.__str__(str(e))
+    except Exception:
+        return f"<{type(e).__name__}: testo dell'errore non disponibile>"
+
+
 def _anteprima_log(testo: Any, cap: int = RIFLESSIONE_LOG_ANTEPRIMA_CHARS,
                    coda: int = RIFLESSIONE_LOG_CODA_CHARS) -> str:
     """Inizio e fine di una risposta grezza, in repr (una riga sola nel log:
@@ -4927,10 +4939,12 @@ class GasKernel:
                 except Exception as e:
                     # Il testo dell'errore può riecheggiare contenuti esterni: limitato e
                     # marcato come l'anteprima delle risposte scartate (V-4 verifica esterna #156).
+                    # _testo_eccezione: un __str__ difettoso non ferma la cascata (R9).
+                    testo_e = _testo_eccezione(e)
                     logging.warning(f"riflessione: provider {name} ({model}) fallito: "
-                                    f"errore[NON FIDATO]={_anteprima_log(str(e))}")
+                                    f"errore[NON FIDATO]={_anteprima_log(testo_e)}")
                     _lvl, _ = _classify_provider_error(
-                        getattr(e, "status_code", None), str(e), name not in _FREE_RUNG_NAMES)
+                        getattr(e, "status_code", None), testo_e, name not in _FREE_RUNG_NAMES)
                     self._log_tokens(name, model, 0, 0, event="fallthrough", reason=_lvl)
                     parsed = None
             if parsed is None:
@@ -7446,7 +7460,8 @@ def _stampa_riflessione(esito: Dict[str, Any]) -> None:
         print(f"  ⚠ Recap salvato nel diario (#{esito.get('recap_id')}) come NON fidato: "
               f"il task conteneva output di tool non garantiti (file letti, comandi, "
               f"ricerche in memoria, cronologia compressa), quindi NON verrà "
-              f"iniettato automaticamente. Resta consultabile con 'ricorda'.")
+              f"iniettato automaticamente. Resta consultabile con 'ricorda'. "
+              f"Con 'clear' la conversazione riparte e i prossimi recap tornano fidati.")
     if esito.get("lezioni"):
         print("  Lezioni proposte (in quarantena, entrano nel prompt solo se le approvi):")
         for lz in esito["lezioni"]:
