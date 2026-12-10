@@ -361,7 +361,7 @@ Verifica del 10 dicembre (PR della sotto-chat di M1): ogni voce che ha un identi
 
 ### 5.4 Memoria, conoscenza, vettori
 - F-diario-args, F-args-pin (vedi R6).
-- ✅ R-fts-1 (tetto alle parole cercate): chiusa (`FTS_MAX_TOKEN` a `modules/memory/store.py:592`, `_token_fts` a `:596`, test T95) (verificato nel codice il 10 dicembre). Aperte le figlie (`reports/stato_storico.md:1422`): R-412-1 BASSA, si tengono le prime 12 parole, stopword incluse; R-412-2 COSMETICA, T95 parziale. Aperte anche R-fts-2, R-fts-3, R-e2e-refactor-1/2, R-k4-3 (minori o cosmetiche).
+- ✅ R-fts-1 (tetto alle parole cercate): chiusa (`FTS_MAX_TOKEN` a `modules/memory/store.py:592`, `_token_fts` a `:609`, test T95) (verificato nel codice il 10 dicembre). Figlie (`reports/stato_storico.md:1422`): R-412-1 BASSA chiusa il 10 dicembre (PR #458), le parole vuote italiane non entrano nella ricerca e non consumano il tetto di 12, le sigle tutte maiuscole restano (test T95b, T95c); R-412-2 COSMETICA, T95 parziale, aperta. Aperte anche R-fts-2, R-fts-3, R-e2e-refactor-1/2, R-k4-3 (minori o cosmetiche).
 - Prova reale della conoscenza: 2 su 3; fallisce la domanda di una parola sola.
 - Iniezione "comportamentale": mitigata, non chiusa.
 - R-lez-bis-1 (cosmetica), R-lez-2 (nessun blocco strutturale sugli strumenti delle lezioni, coperto da un test).

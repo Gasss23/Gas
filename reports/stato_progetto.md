@@ -5,7 +5,7 @@
 > Roadmap: `reports/roadmap.md`. Storico, finding chiusi e riserve vecchie per esteso: `reports/stato_storico.md`. Notizie tra le chat: `reports/bacheca.md`.
 > Regola di scrittura: una riga per voce, al massimo 2-3 righe di schermo; il dettaglio va nell'handoff della PR e, quando invecchia, nello storico.
 
-## Su main (905b1a2f, 10 dicembre)
+## Su main (5ff8b57e, 10 dicembre)
 
 - **Mergiate il 10-12** (via dell'operatore, catena di M1):
   - #442 (8e617466) R2 salvavita del forte: in un giorno Gas consuma al massimo il 25% del limite settimanale stimato, poi si ferma e avvisa;
@@ -21,7 +21,8 @@
   - #456 (397b3e8f) test dei comandi dei vettori (T93c su `calibrate-vectors` ed `eval-vectors`);
   - #453 (b522727c) R9 riserve piccole: esito di `rifletti` senza il testo dell'errore, consiglio giusto per il recap NON fidato (R-202-1 resta aperta; con la #454 conflitto previsto sull'`except` esterno di `rifletti`: tenere solo il tipo dell'errore, T80ah);
   - #454 (488899a0) R9: errori dei provider col testo o gli attributi difettosi non fermano più la cascata di `rifletti` né il turno (§9); resta V-3 COSMETICA del bot (altri `str(e)` fuori scope);
-  - #444 (905b1a2f) notte: resoconto dopo l'arresto duro (chiude V-3 bot #408) e messaggio del mattino a LISTA BIANCA (decisione dell'operatore del 10-12: solo frasi fisse, nome del compito dal catalogo se passa `_NOME_RE`, esito come simbolo, conteggi e numeri del kernel).
+  - #444 (905b1a2f) notte: resoconto dopo l'arresto duro (chiude V-3 bot #408) e messaggio del mattino a LISTA BIANCA (decisione dell'operatore del 10-12: solo frasi fisse, nome del compito dal catalogo se passa `_NOME_RE`, esito come simbolo, conteggi e numeri del kernel);
+  - #458 (5ff8b57e) R-412-1: la ricerca (`_token_fts`) salta articoli, preposizioni ed elisioni, tranne le sigle maiuscole.
   Dopo il merge della #442: riavviare bot, voce e CRM sul Mac.
 - **Cervello**: «Sempre Opus» acceso di default (`GAS_SOLO_OPUS`, PR #397): ciò che l'operatore scrive o dice va solo a Claude Opus con `claude -p` (R2 via B, acceso sul Mac dal 27-10); col forte fermo Gas si ferma e lo dice. La cascata gratuita vale solo con `GAS_SOLO_OPUS=0`.
 - **R7 Direttore v2**: fette 1-5 fatte. Ripresa dopo un crash (#364) e al boot (#398), stato dei lavori ricorrenti del giro di notte (#399), tetti di tempo duri del sottofondo (#402) e del giro di notte (#408, #427), piano a passi scritto dal forte con `segna_passo` (#426, #431).

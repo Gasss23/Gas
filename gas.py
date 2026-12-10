@@ -5481,7 +5481,7 @@ class GasKernel:
         Le virgolette neutralizzano operatori FTS (AND/OR/NOT/NEAR, parentesi, :).
         Ritorna '' se non ci sono token validi (→ nessuna ricerca)."""
         from modules.memory.store import _token_fts  # R-fts-1: stesso tetto del diario
-        tokens = _token_fts(re.findall(r'\w{3,}', str(query or '').lower(), flags=re.UNICODE))
+        tokens = _token_fts(re.findall(r'\w{3,}', str(query or ''), flags=re.UNICODE))
         if not tokens:
             return ''
         return ' OR '.join(f'"{t}"*' for t in tokens)

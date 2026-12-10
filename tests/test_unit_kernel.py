@@ -7564,6 +7564,34 @@ check("T95 R-fts-1 query FTS: al massimo 12 parole distinte, ognuna max 40 carat
       _q95.count('"*') == _MAX95 == 12 and '"parola0"* "parola1"*' in _q95
       and _k95.count('"*') == 12 and _k95.startswith('"cane"* OR "gatto"* OR "' + "z" * 40 + '"*'),
       _q95[:80] + " | " + _k95[:80])
+# T95b — R-412-1: le parole vuote non entrano nella ricerca e non consumano il tetto;
+# una ricerca fatta solo di parole vuote le tiene (non resta a vuoto).
+_q95b = _MS95._fts_match("il contratto di Mario e la fattura del mese")
+_q95c = _MS95._fts_match("di la e")
+_q95d = _MS95._fts_match(" ".join(["il", "di", "la"] * 10) + " " +
+                         " ".join(f"voce{i}" for i in range(15)))
+_k95b = gas.GasKernel._knowledge_fts_match("della fattura nella cartella")
+check("T95b R-412-1 parole vuote fuori dalla ricerca e dal tetto; solo vuote → tenute",
+      _q95b == '"contratto"* "mario"* "fattura"* "mese"*'
+      and _q95c == '"di"* "la"* "e"*'
+      and _q95d.count('"*') == 12 and '"il"*' not in _q95d and '"voce11"*' in _q95d
+      and _k95b == '"fattura"* OR "cartella"*',
+      f"{_q95b} | {_q95c} | {_q95d[:60]} | {_k95b}")
+# T95c — R-940-1/2: una sigla tutta maiuscola uguale a una parola vuota resta (AI, SUI,
+# DAI); le elisioni («dell'», «l'») sono parole vuote; il risultato è sempre minuscolo.
+_q95e = _MS95._fts_match("corso AI e Il Contratto dell'avvocato con l'agenzia")
+_k95c = gas.GasKernel._knowledge_fts_match("prezzo SUI e DAI dei Fornitori")
+# R-941-1: una sola lettera maiuscola a inizio frase («È», «L'», «E») non è una sigla;
+# in una ricerca tutta maiuscola le parole vuote restano vuote.
+_q95f = _MS95._fts_match("È arrivato il Contratto. L'agenzia E poi")
+_q95g = _MS95._fts_match("CONTRATTO DI MARIO E LA FATTURA")
+check("T95c R-940/R-941 sigle maiuscole tenute, elisioni tolte, minuscolo, maiuscole "
+      "a inizio frase e testo urlato senza eccezione",
+      _q95e == '"corso"* "ai"* "contratto"* "avvocato"* "agenzia"*'
+      and _k95c == '"prezzo"* OR "sui"* OR "dai"* OR "fornitori"*'
+      and _q95f == '"arrivato"* "contratto"* "agenzia"* "poi"*'
+      and _q95g == '"contratto"* "mario"* "fattura"*',
+      f"{_q95e} | {_k95c} | {_q95f} | {_q95g}")
 
 # T94e2 — V-1 bot #234 / R-414-1 / R-420-1: ts nel futuro entro 7 giorni tenuto
 # COM'È (stabile in ogni processo, scade a ts+24h); oltre 7 giorni scartato
