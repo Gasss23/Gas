@@ -1,28 +1,20 @@
-# Ultimo report — 2026-12-10 — Roadmap §5 verificata contro il codice (sotto-chat di M1)
+# Report — 2026-12-10 — Backup cifrato: riserve BASSE del secondo passaggio di sicurezza #452
 
 ## DECISIONI UMANE RICHIESTE
 
-1. **Merge della PR #457** (https://github.com/Gasss23/Gas/pull/457): lo fa M1, secondo CLAUDE.md §10. Solo documenti, nessuna decisione di merito.
+1. Merge della PR #462 (riserve del revisore BASSE: serve il sì dell'operatore, via M1).
+2. Fetta di sicurezza: secondo passaggio indipendente nella chat claude.ai col link della PR #462.
 
-## Esito per fetta
+## Esito
 
-- **Verifica di §5 contro il codice** — FATTA. Per ogni voce con un identificativo ho cercato l'identificativo in `gas.py`, `modules/`, `tests/`, `scripts/`, negli hook e nella CI, e poi i residui registrati in `reports/stato_storico.md`. Esito:
-  - ✅ chiuse con file:riga di codice e test: C5, R-c4b1-3 e R-fts-1. Per le ultime due sono riportate le riserve figlie aperte.
-  - Mitigate, non chiuse: R-c3-1b, R-136-2, R-138-3 e R-147-2 (residui dello storico).
-  - R-277-1 accettata (compromesso fissato dal test T84l); R-reidx-3 ridotta.
-- **Bot, primo giro** — NON approvata, con V-1 MEDIA: avevo segnato chiuse R-136-2 e R-138-3, che lo storico dà come mitigate. Le BASSE e COSMETICHE erano: residui di R-147-2 e R-c3-1b, figlie di R-fts-1. Tutto corretto nel commit successivo.
-- **Bot, secondo giro** — APPROVATO CON RISERVE:
-  - V-1 BASSA: R-147-2 segnata ✅ nonostante un residuo nello storico;
-  - V-2 COSMETICA: citazioni che puntavano a docstring invece che al codice.
-
-  Corrette tutte e due nel commit successivo: R-147-2 ora è «mitigata», e le citazioni puntano alle righe di codice.
-- **Voci senza prove** — lasciate come erano: un identificativo che non compare nel codice non prova né la chiusura né l'apertura.
-- **Voci toccate dalle PR #455 e #456** — non modificate qui, per evitare conflitti.
-
-## Test
-
-Nessuna modifica a codice o test.
+- **BASSA 1 — cartelle temporanee rimaste dopo un'uccisione**: FATTA. All'avvio di backup e ripristino si tolgono le `gas-backup-*` / `gas-ripristino-*` più vecchie di 1 ora (mai collegamenti, mai di altri utenti, mai con un'immagine ancora montata). SIGTERM e SIGHUP durante il lavoro diventano `SystemExit` (solo sopra il gestore di serie, così `nohup` resta rispettato) e i `finally` puliscono.
+- **BASSA 2 — provvisorio in iCloud che seguiva i collegamenti**: FATTA. `os.open(O_WRONLY|O_CREAT|O_EXCL|O_NOFOLLOW, 0o600)` e copia dei byte; tolto se la copia fallisce.
+- **BASSA 3 — ripristino fallito a metà**: FATTA. Si toglie solo ciò che la chiamata ha creato (`dest` con mkdir esclusiva; superiori 0700 create una alla volta e tolte solo con rmdir). `dest` dentro Documenti, Scrivania o iCloud Drive rifiutata (V-1 del bot #452), con collegamenti risolti, senza badare alle maiuscole e confrontando st_dev/st_ino.
+- Test: `tests/test_unit_backup_cifrato.py` 52 passed (21 nuovi, scritti prima del codice); suite kernel 1271 PASS, 0 FAIL.
+- Revisore: #951-R4 BOCCIATO (B-951R4-1 MEDIA: `dest` nata durante l'attach poteva essere riusata) → #952-R4 APPROVATO CON RISERVE → #953-R4 APPROVATO CON RISERVE. Riserva aperta R-953R4-1 BASSA (test), tracciata in `reports/stato_progetto.md`.
+- Guida `reports/setup_backup_cifrato.md` aggiornata (rifiuto delle cartelle sincronizzate, pulizia dopo interruzione).
+- Verifica esterna: lanciata a fine fetta (verdetto come commento sulla PR #462).
 
 ## Anomalie
 
-- Diverse voci di §5 non hanno un identificativo cercabile (per esempio «il bot ri-esegue i messaggi modificati», ancora vera: `modules/telegram/bot.py:919`). Non le ho verificate una per una.
+- La suite kernel `kernel_bk3` è partita sul diff della #952; il delta della #953 tocca solo `modules/backup/cifrato.py` e il suo test (52 passed), non gas.py.

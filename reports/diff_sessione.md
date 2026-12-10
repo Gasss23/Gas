@@ -1,9 +1,10 @@
-# Diff della sessione — 2026-12-10 — Roadmap §5 verificata contro il codice
+# Diff della sessione — 2026-12-10 — Backup cifrato, riserve #452 (PR #462)
 
-> Si riscrive a ogni sessione; la storia completa sta in git.
+- `modules/backup/cifrato.py`: pulizia delle cartelle temporanee vecchie, SIGTERM/SIGHUP come `SystemExit`, provvisorio con `O_EXCL|O_NOFOLLOW` 0600, ripristino che toglie solo ciò che ha creato con superiori 0700, rifiuto delle cartelle sincronizzate (seconda verifica #452 e bot #452 V-1).
+- `tests/test_unit_backup_cifrato.py`: 21 test nuovi per i tre punti e per i finding del revisore (#951, #952).
+- `reports/setup_backup_cifrato.md`: guida aggiornata (rifiuto delle cartelle sincronizzate, pulizia dopo un'interruzione).
+- `reports/stato_progetto.md`: PR #462 tra le aperte e riserva R-953R4-1.
+- `.claude/agents/memoria_revisore.md`: righe delle review #951, #952, #953 (commit del revisore).
+- `reports/ultimo_report.md`, `reports/handoff.md`, `reports/diff_sessione.md`: report di fine task.
 
-| File | Cosa è cambiato | Perché |
-|---|---|---|
-| `reports/roadmap.md` | §5: C5, R-c4b1-3, R-fts-1 chiuse con file:riga di codice e test (con le figlie aperte); R-c3-1b, R-136-2, R-138-3, R-147-2 mitigate; R-277-1 accettata; R-reidx-3 ridotta; nota sul metodo | Richiesta di M1: roadmap allineata al codice, ogni ✅ provato |
-| `reports/stato_progetto.md` | PR aperta | Istituzione A |
-| `reports/ultimo_report.md`, `reports/handoff.md`, `reports/diff_sessione.md` | Report di fine task | `/fine-task` |
+Questo file si riscrive a ogni sessione; la storia completa sta in git.
