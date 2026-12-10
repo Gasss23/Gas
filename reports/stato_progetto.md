@@ -19,7 +19,7 @@
 
 ## PR aperte
 
-- **#455** R26, codice d'uscita di `gas backup` (ramo `claude/r26-backup-esterno`, sotto-chat di M1): exit 1 se la copia off-site configurata fallisce (R26-1), test dell'aggancio del kernel (R26-2).
+- **#455** R26, codice d'uscita di `gas backup` (ramo `claude/r26-backup-esterno`, sotto-chat di M1): exit 1 se la copia off-site configurata fallisce (R26-1), test dell'aggancio del kernel (R26-2). Seguito nel ramo `claude/r26-exit2` (PR da aprire dopo il merge della #455, istruzione di M1): exit 2 per «locale fatta, off-site fallita» e pulizia delle cartelle temporanee dei test (bot #455 V-1/V-2), review #939-R26.
 - **#444** Notte: resoconto dopo l'arresto duro e messaggio del mattino che dice cosa è successo (sotto-chat di M1): riserve BASSE in quella PR.
 - **#413** (codex) sito TradeGasFX, solo documenti, ferma da novembre.
 
