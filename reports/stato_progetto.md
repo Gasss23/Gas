@@ -5,7 +5,7 @@
 > Roadmap: `reports/roadmap.md`. Storico, finding chiusi e riserve vecchie per esteso: `reports/stato_storico.md`. Notizie tra le chat: `reports/bacheca.md`.
 > Regola di scrittura: una riga per voce, al massimo 2-3 righe di schermo; il dettaglio va nell'handoff della PR e, quando invecchia, nello storico.
 
-## Su main (23d7b1e5, 10 dicembre)
+## Su main (b522727c, 10 dicembre)
 
 - **Mergiate il 10-12** (via dell'operatore, catena di M1):
   - #442 (8e617466) R2 salvavita del forte: in un giorno Gas consuma al massimo il 25% del limite settimanale stimato, poi si ferma e avvisa;
@@ -16,7 +16,10 @@
   - #452 (959060e4) R4 backup cifrato;
   - #455 (48457a13) R26 codice d'uscita di `gas backup` (exit 1 se la copia off-site fallisce);
   - #448 (e69bc4b0) R6 prove M1, M2, M4 (blocco T121 dei test del kernel);
-  - #457 (23d7b1e5) roadmap §5 verificata contro il codice (solo documenti; V-1 MEDIA del bot sul primo giro corretta).
+  - #457 (23d7b1e5) roadmap §5 verificata contro il codice (solo documenti; V-1 MEDIA del bot sul primo giro corretta);
+  - #447 (355cd0dc) R6 C-pin: nel pin della memoria solo tipo ed esito delle righe del diario;
+  - #456 (397b3e8f) test dei comandi dei vettori;
+  - #453 (b522727c) R9 riserve piccole della riflessione.
   Dopo il merge della #442: riavviare bot, voce e CRM sul Mac.
 - **Cervello**: «Sempre Opus» acceso di default (`GAS_SOLO_OPUS`, PR #397): ciò che l'operatore scrive o dice va solo a Claude Opus con `claude -p` (R2 via B, acceso sul Mac dal 27-10); col forte fermo Gas si ferma e lo dice. La cascata gratuita vale solo con `GAS_SOLO_OPUS=0`.
 - **R7 Direttore v2**: fette 1-5 fatte. Ripresa dopo un crash (#364) e al boot (#398), stato dei lavori ricorrenti del giro di notte (#399), tetti di tempo duri del sottofondo (#402) e del giro di notte (#408, #427), piano a passi scritto dal forte con `segna_passo` (#426, #431).
@@ -30,13 +33,9 @@
 
 ## PR aperte
 
-- ✅ **#455 MERGIATA il 10-12** (48457a13) R26, codice d'uscita di `gas backup` (ramo `claude/r26-backup-esterno`, sotto-chat di M1): exit 1 se la copia off-site configurata fallisce (R26-1), test dell'aggancio del kernel (R26-2).
-- ✅ **#440 MERGIATA il 10-12** (564788b8) Coda notte voce 9 (sotto-chat di M1): test del bot #281 V-1/V-2 su `_esito_firma_in_storia` e `recupera_esito_firma` (T78ai–T78am) e fonte dell'esito restituita, il segno nel DB letto una volta; regola invariata. Review #921-CN APPROVATO, merge di main #927-CN; verifica esterna e bot APPROVATO CON RISERVE, solo BASSE e COSMETICHE (test di rifiuto che coprono ma non distinguono dal vecchio codice; commento in `recupera_esito_firma` che non cita la lettura anti-doppione). Merge col sì dell'operatore.
-- **#456** Test dei comandi dei vettori (ramo `claude/test-comandi-vettori`, sotto-chat di M1): T93c su `calibrate-vectors` ed `eval-vectors`; tre voci della roadmap §5 già chiuse nel codice segnate ✅.
-- ✅ **#447 MERGIATA il 10-12** R6 C-pin (sotto-chat di M1): nel pin della memoria ogni riga del diario mostra solo tipo ed esito [OK]/[KO], mai argomenti o testo di terzi (pulizia in lettura, diario immutabile). Review #930-CN e #931-CN; riserve BASSE qui sotto; decisione 9 all'operatore.
 - **#444** Notte: resoconto dopo l'arresto duro e messaggio del mattino che dice cosa è successo (sotto-chat di M1): riserve BASSE in quella PR.
 - **#413** (codex) sito TradeGasFX, solo documenti, ferma da novembre.
-- **#453** R9, riserve piccole (ramo `claude/r9-riserve-piccole`, sotto-chat di M1): il ramo d'eccezione di `rifletti` non mette più il testo dell'errore nell'esito (nel log è marcato NON FIDATO); il messaggio del recap NON fidato dice di usare `clear` (R-202-2); test sugli insiemi disgiunti (R-204-1). R-202-1 resta aperta. R-933R9-1 / bot #453 V-2 chiusa nella stessa PR (consiglio giusto: `gas fida-contatto` se il pin ha lead non fidati, niente «clear» dentro `clear`). R-933R9-2 / bot #453 V-1 (`__str__` che solleva) la chiude la #454 (altra sotto-chat). Al merge #453 e #454 vanno in conflitto sull'`except` esterno di `rifletti`: tenere nell'esito solo il tipo dell'errore (T80ah).
+- **#454** R9 (sotto-chat di M1, `claude/r9-piccole`): errori dei provider dal testo o dagli attributi difettosi non fermano più la cascata di `rifletti` né il turno di `run_turn` (crash della CLI, §9). Revisore #939-#942-R9. Si sovrappone alla #453 solo nella rete esterna di `rifletti`: chi mergia per secondo segue la bacheca del 10-12.
 
 ## Problemi dell'ambiente
 
@@ -60,6 +59,8 @@
 ## Riserve aperte (sintesi)
 
 Tutte BASSE o COSMETICHE salvo dove è scritto. Il testo completo è nell'archivio dello storico.
+
+- **#454**: R-941R9-1, R-943R9-1 e V-1 della verifica esterna sono chiuse nel ramo (test T115R9e-h e T80R9h, `_codice_stato`, review #944 APPROVATO). Chiuse anche V-1 del bot su 7cb14a47 (ping dei provider nel doctor, T115R9i) e V-2 (descrizione della PR). Resta V-3 COSMETICA: altri `str(e)` fuori scope (riga 5753 e dintorni).
 - **R9 #453, bot su 3e66a7a2** (decisione di M1 del 10-12: niente altri giri, da fare nella prossima fetta che tocca `rifletti`): V-1 BASSA, manca un test sulla combinazione «pin non fidato + dentro `clear`» (la chiusa del consiglio, «.» contro «, poi 'clear'.»); V-2 COSMETICA, in `gas rifletti` da terminale il consiglio «'clear'» deve dire «nella chat di Gas».
 - **R26 #455, prossima fetta** (decisione di M1 del 10-12: niente altri giri): bot V-1 BASSA, `gas backup` usa lo stesso exit 1 per «niente fatto» e per «locale fatto, off-site fallito» (proposta: exit 2 per il secondo); V-2 COSMETICA, T33i e T33j non cancellano le cartelle temporanee.
 - **R7**: R-839-3 COSMETICA; bot #399 V-1 (un compito tagliato dal tetto del giro conta come fallimento suo); ve #399 V-1/V-2 («ko di fila» non azzerato dai guasti esterni, filtro per sottostringa); bot #431 V-1 (niente piano sotto il 10% del tetto del forte o col conto illeggibile, `PIANO_MARGINE_TETTO`); R-898R7-2 (killpg fallito → logging in `_termina_processo`). Limite dichiarato di #402/#408: `claude -p` può finire la richiesta in corso.
