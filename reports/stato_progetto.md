@@ -21,7 +21,7 @@
 
 - **#444** Notte: resoconto dopo l'arresto duro e messaggio del mattino che dice cosa è successo (sotto-chat di M1): riserve BASSE in quella PR.
 - **#413** (codex) sito TradeGasFX, solo documenti, ferma da novembre.
-- **#454** R9 «piccole» (sotto-chat di M1, `claude/r9-piccole`): errori dei provider dal testo o dagli attributi difettosi non fermano più la cascata di `rifletti` né il turno di `run_turn` (crash della CLI, §9). Revisore #939-#941-R9.
+- **#454** R9 (sotto-chat di M1, `claude/r9-piccole`): errori dei provider dal testo o dagli attributi difettosi non fermano più la cascata di `rifletti` né il turno di `run_turn` (crash della CLI, §9). Revisore #939-#942-R9. Si sovrappone alla #453 solo nella rete esterna di `rifletti`: chi mergia per secondo segue la bacheca del 10-12.
 
 ## Problemi dell'ambiente
 
@@ -43,7 +43,8 @@
 
 Tutte BASSE o COSMETICHE salvo dove è scritto. Il testo completo è nell'archivio dello storico.
 
-- **#454, R-941R9-1 BASSA**: `costo_equivalente_usd` difettoso nei rami claude-cli di `rifletti` e `run_turn` non ha test. Il test possibile: `forte_finto` con una property che solleva.
+- **#454, R-941R9-1 BASSA** (anche V-2 della verifica esterna): `costo_equivalente_usd` difettoso nei rami claude-cli di `rifletti` e `run_turn` non ha test. Il test possibile: `forte_finto` con una property che solleva.
+- **#454, verifica esterna V-1 BASSA**: uno `status_code` il cui `__eq__` solleva fa ancora uscire l'eccezione da `_classify_provider_error`. Caso molto artificiale. Correzione: accettare solo `isinstance(sc, int)`. V-3 COSMETICA: altri `str(e)` fuori scope (riga 5753 e dintorni).
 - **R7**: R-839-3 COSMETICA; bot #399 V-1 (un compito tagliato dal tetto del giro conta come fallimento suo); ve #399 V-1/V-2 («ko di fila» non azzerato dai guasti esterni, filtro per sottostringa); bot #431 V-1 (niente piano sotto il 10% del tetto del forte o col conto illeggibile, `PIANO_MARGINE_TETTO`); R-898R7-2 (killpg fallito → logging in `_termina_processo`). Limite dichiarato di #402/#408: `claude -p` può finire la richiesta in corso.
 - **Mani alla voce**: firma (#435/#438): R-920MV-1 (annullata, PRESA ed ESITO non firmati), R-927MV-1 COSMETICA, R-923MV-1/2 (test del kernel), R-915MV-1/2 COSMETICHE, R-911MV-3 (test della .pub da aggiornare nella PR della chiave), bot #435 V-2, ve #438 V-1/V-2 e V-3 COSMETICA; nel LIMITE H2 e H5. Prima: R-873MV-1, R-881MV-1, R-883MV-1, ve #412 V-1, ve #416 V-2 (il «sì» a voce non riconosce chi parla), R-910MB-2 (guardia sugli import dentro le funzioni), bot #419 V-2 (dopo `PRESA_ORE` avvisi doppi, solo rumore), bot #420 V-2 COSMETICA («ingresso solo list»).
 - **Voce**: R-867-1 (modello pronto non scaricato → l'ascolto esce invece di ripiegare), R-857-1 e R-864-2 COSMETICHE, cosmetiche #911-VI, bot #422 V-1/V-2 COSMETICHE; R-813M1-1, bot #390 V-1..V-3, R-810M1-2 (margine da misurare sul Mac).

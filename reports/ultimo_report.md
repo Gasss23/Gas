@@ -12,20 +12,23 @@ Fetta unica: **R9 «piccole»**, la prossima voce della roadmap senza decisioni 
 - `run_turn` (R-939R9-1, trovata dal revisore): lo stesso difetto faceva uscire l'eccezione dal turno, con un crash della CLI (§9) e «Errore interno» su Telegram, senza provare gli altri provider.
   - Testo e attributi dell'errore ora si leggono senza mai sollevare: `_testo_eccezione` e `_attributo_sicuro`.
   - Vale per il 400 di Gemini, il log, la classificazione, il costo del forte, `_motivo_forte` e la rete esterna di `rifletti` (R-939R9-2).
-- R-202-2 e R-939R9-3: il messaggio del recap non fidato spiega come ripartire con `clear`, senza promettere troppo.
-- R-204-1: test che `_TOOL_OUTPUT_FIDATO` e `UNTRUSTED_INPUT_TOOLS` siano disgiunti.
+- Scope ridotto su richiesta di M1 (2bb9d386): R-202-2 (messaggio del recap), R-204-1 (test di disgiunzione) e la riga «Piccole» della roadmap sono della PR #453 dell'altra sotto-chat. Qui sono tornati come su main.
+- Conflitto rimasto con la #453: solo la rete esterna di `rifletti`. La regola per chi mergia per secondo è in bacheca (82c0a0af) ed è stata mandata a M1.
 - Test nuovi:
-  - T80R9a-g;
+  - T80R9a, b, c, f e g;
   - T115R9a-d, con round-trip §7: il primo provider fallisce, il secondo fa tool → risposta finale.
-  - Suite del kernel: da 1225 (main 7c5b2700) a 1236 PASS, 0 FAIL.
+  - Suite del kernel: da 1225 (main 7c5b2700) a 1234 PASS, 0 FAIL.
 - Roadmap R9 e stato aggiornati.
 
 Revisore:
-- #939-R9 APPROVATO CON RISERVE.
-- #940-R9 APPROVATO CON RISERVE, con mutazioni fatte dal revisore.
-- #941-R9 APPROVATO CON RISERVE.
+- #939-R9, #940-R9, #941-R9 e #942-R9: tutti APPROVATO CON RISERVE.
 
-Resta aperta solo R-941R9-1 (BASSA, test), tracciata nello stato.
+Verifica esterna (su da8be0fc, prima della riduzione dello scope): APPROVATO CON RISERVE, solo BASSE.
+
+Aperte, tutte tracciate nello stato:
+- R-941R9-1 (test);
+- V-1 (`__eq__` di `status_code`);
+- V-3 cosmetica.
 
 ## Anomalie
 
