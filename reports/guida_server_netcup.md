@@ -176,8 +176,10 @@ sudo rm -rf /root/server && sudo cp -r ~/server-nuovo /root/server && sudo chown
 
 ## Decisioni ancora tue (non le fa lo script)
 
-1. **Backup fuori dal server.** Il capitolo 8 lo vuole dal primo giorno. Va deciso dove salvarli (es. lo spazio di backup di Netcup o un altro fornitore). Lo script per ora non lo fa.
-2. **Cervello forte sul server.** Con `GAS_SOLO_OPUS` acceso (è il default), tutto quello che scrivi a Gas va solo a Claude Opus. Se sul server Claude non è disponibile, Gas si ferma e te lo dice. «Claude Code sul server» è ancora da decidere (roadmap, capitolo 11, insieme a R2).
+Le prime due sono **da decidere all'acquisto** (M1, 10 dicembre).
+
+1. **Backup fuori dal server.** Il capitolo 8 lo vuole dal primo giorno. Lo script per ora non lo fa. **Raccomandazione:** un backup cifrato ogni notte di memoria e cronologia di Gas, verso lo spazio di storage del fornitore oppure verso il Mac. La password del backup resta fuori dal server.
+2. **Claude sul server.** Con `GAS_SOLO_OPUS` acceso (è il default), tutto quello che scrivi a Gas va solo a Claude Opus. Se sul server Claude non è disponibile, Gas si ferma e te lo dice. **Raccomandazione: sì, serve.** Senza Claude, il Gas del server non risponde. Le regole d'uso dell'abbonamento vanno riverificate prima di installarlo (CLAUDE.md §2, roadmap R2 e capitolo 11).
 3. **Su Ubuntu 24.04** lo script allarga una regola di AppArmor (gli «user namespace» non privilegiati), perché il recinto bwrap di Gas ne ha bisogno. Su una macchina usata solo da Gas è accettabile. Su Debian 12 questa regola non esiste e non serve.
 
 Limiti noti:

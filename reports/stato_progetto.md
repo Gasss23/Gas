@@ -38,7 +38,10 @@
 5. Bot: «alto», «severo», «serio», «elevato» non sono letti come gravità (macchina del bot, bacheca 20-11).
 6. Voce: soglie dell'interruzione da scegliere dopo la prova sul Mac (#425); licenza non commerciale dei modelli pronti di openWakeWord (roadmap R8).
 7. CRM, domanda 2 di `reports/crm/domande.md`: obiettivi da decidere insieme prima dei primi messaggi veri ai clienti (quanto guadagnare, ogni quanto scrivere).
-8. R5: dove salvare il backup fuori dal server, e se mettere Claude Code sul server (con `GAS_SOLO_OPUS` acceso, senza Opus Gas si ferma). Guida, «Decisioni ancora tue».
+8. R5, **da decidere all'acquisto** (M1, 10-12):
+   - Backup fuori dal server. Raccomandazione: cifrato, verso lo storage del fornitore o verso il Mac.
+   - Claude sul server. Raccomandazione: sì, perché con `GAS_SOLO_OPUS` acceso, senza Claude Gas si ferma.
+   - Dettagli nella guida, sezione «Decisioni ancora tue».
 9. Le altre aperte (allarme sul telefono, voce da scegliere, lezioni #4-#6, GDPR…): `reports/roadmap.md` §6.
 
 ## Riserve aperte (sintesi)
