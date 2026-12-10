@@ -9339,6 +9339,30 @@ try:
     check("T80ag recap NON fidato: il messaggio indica 'clear'",
           "NON fidato" in _buf80ag.getvalue() and "'clear'" in _buf80ag.getvalue(),
           _buf80ag.getvalue()[-300:])
+    # T80ag2 — V-2 bot #453: dentro `clear` il consiglio di fare `clear` non si stampa; con
+    # lead «non fidati» nel pin il consiglio è `gas fida-contatto` (clear non basta).
+    _buf80ag2 = _io80ag.StringIO()
+    with _rso80ag(_buf80ag2):
+        gas._stampa_riflessione(_e80aa, dentro_clear=True)
+    _buf80ag3 = _io80ag.StringIO()
+    with _rso80ag(_buf80ag3):
+        gas._stampa_riflessione(dict(_e80aa, pin_non_fidato=True))
+    check("T80ag2 consiglio giusto: niente 'clear' dentro clear; pin non fidato → fida-contatto",
+          "NON fidato" in _buf80ag2.getvalue() and "Per tornare a recap fidati" not in _buf80ag2.getvalue()
+          and "gas fida-contatto" in _buf80ag3.getvalue()
+          and "Per tornare a recap fidati" not in _buf80ag3.getvalue(),
+          _buf80ag2.getvalue()[-200:] + " | " + _buf80ag3.getvalue()[-300:])
+    # T80ag3 — V-2 bot #453: rifletti segnala il pin non fidato anche a finestra già
+    # contaminata (prima il pin non si valutava e il consiglio sarebbe stato sbagliato).
+    _setup80({_FLASH80: json.dumps({"recap": "fatto", "lezioni": []})})
+    _k80ag3 = kernel_tmp()
+    _k80ag3.memory.upsert_contatto(chiave="zeta@x.it", nome="Zeta")
+    _k80ag3.memory.marca_contatto_non_fidato("zeta@x.it")
+    _k80ag3.history = list(_k80aa.history)
+    _e80ag3 = _k80ag3.rifletti()
+    check("T80ag3 finestra contaminata + lead non fidato nel pin → esito pin_non_fidato",
+          _e80ag3["ok"] and _e80ag3["contaminata"] and _e80ag3["pin_non_fidato"] is True
+          and _e80aa.get("pin_non_fidato") is False, f"{_e80ag3}")
     # T80ah — R9, ramo d'eccezione di rifletti: un'eccezione col testo ostile non finisce
     # nell'esito (stampato all'operatore); nel log è marcata NON FIDATO. Niente crash (§9).
     import logging as _log80ah
