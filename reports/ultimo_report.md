@@ -1,22 +1,26 @@
-# Ultimo report — 2026-12-06 — Riallineamento di roadmap, stato e coda a main (sotto-chat di M1, parte 1)
+# Ultimo report — 2026-12-10 — R4: backup cifrato su iCloud Drive (sotto-chat di M1)
 
 ## DECISIONI UMANE RICHIESTE
 
-1. **Merge della PR #439** (solo documenti): lo fa M1 quando CI e bot sono a posto (il bot è ripartito il 6-12).
-2. Nessuna decisione nuova nel merito: quelle aperte sono in `reports/stato_progetto.md`. Le decisioni aperte dell'operatore sono raccolte in `reports/stato_progetto.md`, sezione «Decisioni che spettano all'operatore».
+1. **Merge della PR #452** (https://github.com/Gasss23/Gas/pull/452): lo fa M1 con CI e bot verdi; è una fetta di sicurezza (backup del file delle chiavi), quindi anche il secondo passaggio nella chat claude.ai.
+2. **Sul Mac, una volta** (guida `reports/setup_backup_cifrato.md`): scegliere una password solo ASCII e diversa dalle altre, salvarla nel gestore e nel Portachiavi, fare il primo backup e la **prova obbligatoria**: aprire il `.dmg` col doppio clic incollando la password presa dal gestore.
+3. Il timer resta spento: si accende solo se lo decidi (esempio nella guida, non installato).
 
 ## Esito per fetta
 
-- **Roadmap riallineata** (`reports/roadmap.md`) — FATTA. R2 («Sempre Opus», #397), R3 (turno automatico fermo), R7 (fette 1-5 tutte su main: #364, #398, #399, #402, #408, #427, #426, #431; «da mergiare» tolto), R8 (modello italiano #405, #407, #422, #425, #430), R10 (Mani alla voce #409-#421 su main, #435 aperta), R11 (CRM e funnel), capitoli 0, 3, 5 e 6.
-- **`stato_progetto.md` sotto le 100 righe** — FATTA (79 righe). Il testo di prima (1001 righe, circa 580 KB) è integrale in fondo a `reports/stato_storico.md`; controllato riga per riga con uno script (uguale salvo i titoli, scesi di un livello). Riportate nel file nuovo anche le riserve della #436 prese dall'handoff sostituito (regola 3 di `reports/lavoro_parallelo.md`).
-- **Bacheca** (`reports/bacheca.md`) — FATTA. 10 notizie spostate in «Chiuse» (PR mergiate o regola già nella fonte); la decisione sulle parole di gravità del bot riconfermata (aperta da più di 14 giorni); tre notizie nuove: stato_progetto snellito (conflitto sicuro al prossimo merge di main nei rami aperti), `verifica-bot` in startup_failure dal 4-12, turno di notte automatico fermo. Le due righe chiuse più vecchie tolte per il tetto di 10 (la storia sta in git).
-- **Coda di notte** (`reports/coda_notte.md`) — FATTA. Il turno automatico (`trig_01MzUH41idDXVU7isDCNaP19`) è partito l'ultima volta il 27-10, poi ACCESS_DENIED ogni notte (ultimo tentativo il 5-12, letto con lo strumento delle attività programmate); oggi è disattivato. Lo sostituisce M1 con le sotto-chat. Voce 9 segnata mergiata (#423), R7 aggiornata, R2 assegnata.
-- **Aggiunte chieste da M1** (secondo commit) — FATTA. Bacheca, `stato_progetto.md`, roadmap e coda: causa del blocco di `verifica-bot` secondo M1 (GitHub blocca `pull_request_target` sui repo pubblici finché l'operatore non configura un'Actions policy, Settings → Actions; nessuna PR si mergia fino ad allora) e giro autonomo di M1 ogni 6 ore (`trig_01XgYNqEfWLGa6zuwwJrFMnw`, letto con lo strumento delle attività programmate: acceso, ogni 6 ore).
-- **Ramo ricostruito su main c81f30f2** (dopo il merge di #435, #437, #438, #441) — FATTA. Invece di un merge di main (che avrebbe portato codice del motore nel commit e chiesto un'altra revisione), il ramo è ripartito da main con un solo commit di `reports/` e un merge del ramo di prima con la strategia `ours` (nessun cambiamento, push normale: il push forzato non è stato permesso). Portate dentro: le righe nuove di main nello stato lungo (in fondo allo storico, testo integrale), le notizie nuove della bacheca, le PR mergiate e le decisioni e riserve della #435 nello stato snello. Blocco del bot chiuso (Actions policy configurata dall'operatore il 6-12).
-- **Merge di main 94f01b80 (#443, 10-12)** — FATTA (`e0676095`): conflitti solo nei report; novità della #443 nello stato snello (richieste CRM, domanda 2, note #441, V-1 del bot sulla #435), righe nuove dello stato lungo in fondo allo storico, roadmap unita (riga del CRM con la decisione 24).
-- **Parte 2 (fetta tecnica R7/R9)** — FATTA in una PR separata, la #444 a una PR separata, ramo `claude/r7-r9-…`, come chiesto da M1.
+- **Backup cifrato** — FATTA. `python gas.py backup cifrato`: memoria (copia coerente con l'API di SQLite), `.env` e cronologia in un'immagine `hdiutil` AES-256 nella cartella «Gas (copie cifrate)» di iCloud Drive (o `GAS_BACKUP_CIFRATO_DIR`), ultime 14 copie. Password dal Portachiavi (`security`, servizio `gas-backup-cifrato`), passata su stdin: mai negli argomenti, a schermo o nei log. Senza Mac non parte e non fa copie in chiaro. Il vecchio `python gas.py backup` resta com'era (il comando di copia esterna di giugno, `backup_offsite`, copia la sola memoria in chiaro: lo riuso come modello, non come cifratura).
+- **Ripristino** — FATTA. `python gas.py backup ripristina IMMAGINE [CARTELLA]`: apre l'immagine in sola lettura e copia i file in una cartella NUOVA; mai sopra i file vivi.
+- **Test offline** — FATTA. `tests/test_unit_backup_cifrato.py` (16 test, `security` e `hdiutil` finti che registrano argomenti e stdin) e un passo nuovo in CI.
+- **Istruzioni** — FATTA. `reports/setup_backup_cifrato.md`: password, backup, prova obbligatoria, ripristino, Mac perso, timer spento, limiti.
+- **Revisore**: tre giri, tutti APPROVATO CON RISERVE (verdetti integrali nell'handoff §4).
+  - #929-R4: una MEDIA sulla guida (la prova deve usare la password del gestore; la password deve essere ASCII) e tre BASSE (rotazione, file provvisori, password riusata). Chiuse in `4d5e5c02`.
+  - #930-R4: tre BASSE (copia bloccata che fermava la rotazione, copie con data nel futuro, test del keep di default). Chiuse in `c75795d0`: la rotazione ora segue la regola del CRM.
+  - #931-R4: resta aperta R-931R4-1 BASSA (il margine «+1 giorno» non è fissato da un test).
+
+## Test
+
+`tests/test_unit_backup_cifrato.py` 16 passed; `tests/test_unit_kernel.py` 1225 PASS, 0 FAIL.
 
 ## Anomalie
 
-- La sintesi delle riserve in `stato_progetto.md` è fatta a mano dalle voci di novembre e dicembre e dalle MEDIA ancora aperte di ottobre: non ho riverificato una per una nel codice le centinaia di riserve vecchie. Il testo completo resta nell'archivio dello storico e, per area, nel capitolo 5 della roadmap.
-- `verifica-bot` in `startup_failure` su tutte le PR dal 4-12 (noto, lo segue M1): non ho rilanciato run.
+- Non provato su un Mac vero: `hdiutil` e `security` sono finti nei test. La prima prova la fa l'operatore con la guida.
