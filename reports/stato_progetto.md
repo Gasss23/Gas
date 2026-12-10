@@ -19,12 +19,14 @@
 
 ## PR aperte
 
+- **#440** Coda notte voce 9 (sotto-chat di M1): test del bot #281 V-1/V-2 su `_esito_firma_in_storia` e `recupera_esito_firma` (T78ai–T78am) e fonte dell'esito restituita, il segno nel DB letto una volta; regola invariata. Review #921-CN APPROVATO, merge di main #927-CN; verifica esterna e bot APPROVATO CON RISERVE, solo BASSE e COSMETICHE (test di rifiuto che coprono ma non distinguono dal vecchio codice; commento in `recupera_esito_firma` che non cita la lettura anti-doppione). Merge col sì dell'operatore.
 - **#444** Notte: resoconto dopo l'arresto duro e messaggio del mattino che dice cosa è successo (sotto-chat di M1): riserve BASSE in quella PR.
 - **#413** (codex) sito TradeGasFX, solo documenti, ferma da novembre.
 - **#442** R2 salvavita del cervello forte (sotto-chat di M1, `claude/r2-budget-settimanale`). È la decisione dell'operatore del 6-12: in un giorno Gas consuma al massimo il 25% del limite settimanale stimato (`GAS_CLAUDE_CLI_TETTO_USD`, default 5,75 $). Poi si ferma, avvisa su Telegram e riparte il giorno dopo. Disegno in `reports/r2_salvavita_forte.md`.
 
 ## Problemi dell'ambiente
 
+- **Runner CI** (10 dic, PR #450): `unit-suite` fissato a `ubuntu-24.04` per le sorgenti apt vuote su alcuni runner 26.04 (actions/runner-images#15501). Aperte: tornare a `ubuntu-latest` quando la issue è chiusa (R-939CI-3: su 24.04 la CI non prova più il layout di 26.04 per `_programmi_fuori` del browser); `verifica-bot.yml` installa socat e ripgrep via apt su ubuntu-latest, esposto allo stesso guasto (R-939CI-2: macchina del bot, decide l'operatore).
 - ✅ **Blocco chiuso il 6-12:** dal 4-12 `verifica-bot` finiva in `startup_failure` su tutte le PR (GitHub blocca `pull_request_target` sui repo pubblici senza un'Actions policy). L'operatore ha configurato la policy il 6-12 e il bot è ripartito.
 - Turno di notte automatico dello sviluppo (`trig_01MzUH41idDXVU7isDCNaP19`): ultima partenza riuscita il 27-10, poi ACCESS_DENIED (ultimo tentativo il 5-12); oggi spento. Al suo posto M1 fa un giro autonomo ogni 6 ore (`trig_01XgYNqEfWLGa6zuwwJrFMnw`, dal 6-12) e lancia le sotto-chat (`reports/coda_notte.md`).
 
@@ -51,7 +53,7 @@ Tutte BASSE o COSMETICHE salvo dove è scritto. Il testo completo è nell'archiv
   - `_rispondi_una` non ricontrolla PR e quando (innocuo).
   G1(4), Gas che ricorda l'ultimo ESITO dopo un MERGIA, non è fatto.
 - **Firma #435, bot su b1d9e7cb V-1 BASSA**: la regex del comando in `modules/sviluppo/esiti.py` legge «no 3 volte» o «mergia 3 grazie» come comandi.
-- **Notte #423 e CRM**: R-876-2; bot su 1207b3ef V-1 (un testo col tag esatto può spegnere una notifica); R-868-3 (lock della scheda senza limite di tempo); residuo della voce 9: test del bot #281 V-1 e V-2 non scritti. Icona del CRM (#436): R-920CRM-1 (percorso dell'immagine non provato con una cartella di Gas che contiene spazi), cosmetiche #919/#920; non provata sul Mac né sull'iPhone.
+- **Notte #423 e CRM**: R-876-2; bot su 1207b3ef V-1 (un testo col tag esatto può spegnere una notifica); R-868-3 (lock della scheda senza limite di tempo); residuo della voce 9: test del bot #281 V-1 e V-2 nella #440. Icona del CRM (#436): R-920CRM-1 (percorso dell'immagine non provato con una cartella di Gas che contiene spazi), cosmetiche #919/#920; non provata sul Mac né sull'iPhone.
 - **Piano di Luca (#434)**: V-1, le tre copie si allineano a mano e lo script del PDF non è nel repo; V-2 COSMETICA.
 - **Riserve di ottobre e prima**: per area in `reports/roadmap.md` §5. Quelle MEDIA ancora aperte: V-1 ve #180 / V-2 bot #180 (codice di cancello e firma: doppia verifica, firma solo coi bottoni, decisione presa, da mettere nel codice); V-B e V-C dei controlli di fine lavoro; R-196-1 (bot con strumenti rotti → RIPROVA); R-ve261-2 e R-ve246-5 del lettore web (decisioni dell'operatore).
 
