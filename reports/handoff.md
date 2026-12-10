@@ -210,11 +210,12 @@ Output reale di `gh api repos/Gasss23/Gas/actions/runs?branch=claude/r6-regole-f
 48453529010	verifica-bot	fbd7de02	completed	success	pull_request_target
 48453520186	verifica-bot	fbd7de02	completed	skipped	pull_request_target
 48453323663	verifica-bot	6e0d32c1	completed	skipped	pull_request_target
-48453301171	CI	6e0d32c1	completed	-	push
+48453301171	CI	6e0d32c1	completed	failure	push
 ```
 
 Mappatura commit → run (una run per push, testa solo il commit di testa):
 - `1cadea8c`, `6a738445`, `5ff4977d`, `6e0d32c1`: pushati insieme nel primo push del ramo; la run CI di quel push testa 6e0d32c1 (in corso alla scrittura dell'handoff, se elencata sopra).
+- `6e0d32c1`: CI 48453301171 completata con failure: `unit-suite` success, `handoff-check` failure. È atteso: a quel commit l'handoff della sessione non c'era ancora. Riga corretta dopo una rilettura: prima avevo trascritto un esito non letto.
 - `fbd7de02` (primo fine task): verifica-bot 48453529010 success.
 - `f23e37b5` (merge di main 5ff8b57e): pushato insieme al commit di fine task, nessuna run sul suo SHA.
 - Commit di fine task: run non ancora disponibile alla scrittura dell'handoff.
