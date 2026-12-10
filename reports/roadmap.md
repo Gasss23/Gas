@@ -21,7 +21,7 @@ Le sigle tra parentesi (es. R-203-2) servono solo a ritrovare la voce nei file.
 |---|---|---|
 | R0 | Chiudere la classe "comandi di sistema" | ✅ fatto (11-13 ott) |
 | R1 | Giro notturno provato dal vero | ⏳ |
-| R2 | Cervello forte: Claude con l'abbonamento Max 5x di Gas | 🔄 acceso sul Mac (27 ott), «Sempre Opus» (23 nov); manca il budget |
+| R2 | Cervello forte: Claude con l'abbonamento Max 5x di Gas | 🔄 acceso sul Mac (27 ott), «Sempre Opus» (23 nov), salvavita del forte costruito (6 dic) |
 | R3 | Turno di notte dello sviluppo (in cloud, sull'abbonamento) | ⏳ attività automatica ferma dal 27 ott; oggi M1 con le sotto-chat |
 | R4 | Protezioni di base: backup cifrato, repo chiuso agli estranei | ⏳ 👤 |
 | R5 | Server sempre acceso (Netcup) | ⏳ 👤 |
@@ -165,12 +165,12 @@ Finché non passa, "Gas lavora di notte" non è vero. Nessun lavoro autonomo su 
 - ✅ **Regole riverificate il 23 ottobre** (`reports/r2_regole_abbonamento.md`): con l'abbonamento `claude -p`/SDK consumano i limiti del piano, ma l'uso automatico su server è ambiguo per le Consumer Terms; il Max 5x include ora **100 $ al mese di crediti API**, validi con una API key (uso automatico esplicitamente permesso). ✅ 👤 Decisione del 23 ottobre: **via B** (`claude -p` col login dell'abbonamento, rischio dichiarato accettato). ✅ Fetta 1 (adattatore `brains/claude_cli.py` + rung «forte» senza ripiego sui gratuiti, PR #256). ✅ Fetta 2 (PR #258) e ✅ fetta 3 (24 ottobre: costo su ogni errore, conto sotto lucchetto, doctor «Cervello forte»). ✅ **Acceso sul Mac il 27 ottobre** (PR #269): prova del login R-496-3 riuscita il 26 (`ok 0.007764`), `GAS_CLAUDE_CLI=1` nel `.env`, doctor OK, `punto_lead` con `cervello: forte`, `/forte` provato da terminale («Ciao!»); Telegram e voce supportati nel codice, non ancora provati sul Mac. Fetta 2 in dettaglio: tag con codice casuale per chiamata, variabili d'ambiente permesse, tetto giornaliero `GAS_CLAUDE_CLI_TETTO_USD` (default 4,60 $ «come se fosse API», misura indicativa: il limite del piano non è in dollari), errori senza testo di Claude. Campo `cervello: forte` nel catalogo notturno: ✅ (PR #269); setup del Mac: ✅ fatto dall'operatore il 27 ottobre (registrato nella PR #274).
 - ✅ Fetta 1 (12 ottobre): tetto di spesa ricontrollato prima di ogni chiamata, non solo a inizio compito (chiude F2).
 - ✅ **«Sempre Opus»** (decisione dell'operatore del 23 novembre, PR #397, `GAS_SOLO_OPUS` acceso di default): tutto ciò che l'operatore scrive o dice a Gas va solo a Claude Opus; col forte non disponibile Gas si ferma e lo dice. Dati dei clienti solo a Opus dal 18 novembre. A voce l'audio passa comunque da Groq e la risposta da ElevenLabs.
-- ⏳ **Budget di Gas** (dicembre: in mano a una sotto-chat di M1): al massimo il 20% del limite **settimanale** al giorno, misurato **solo sul consumo di Gas**. Il consumo di sviluppo (Gas-operatore con Claude Code) non conta e non blocca Gas.
-- ⏳ Di notte nessun freno sulla finestra delle 5 ore.
-- ✅ **Chiarito il 20 ottobre (scelta A):** nessun freno sulla finestra delle 5 ore, né di giorno né di notte. Vale solo il tetto del 20% del limite settimanale al giorno, contato sul solo consumo di Gas (quello che l'operatore aveva già usato non conta).
-- ⏳ Al tetto: i lavori semplici passano ai modelli gratuiti, quelli importanti aspettano (regola dei modelli, capitolo 0). Parte la riflessione R9: analizza cosa ha fatto Gas, se era utile e come farlo con meno token, e propone lezioni in quarantena (le approva Gas-operatore).
+- ~~Budget di Gas: al massimo il 20% del limite settimanale al giorno~~ — **sostituito il 6 dicembre** (decisione dell'operatore, via M1): niente budget settimanale né quota. ✅ **Salvavita** (PR #442, `reports/r2_salvavita_forte.md`): in un giorno Gas non consuma più del 25% del limite settimanale stimato (`GAS_CLAUDE_CLI_TETTO_USD`, default 5,75 $ = 25% di una stima di 23,00 $ a settimana), contato **solo sul consumo di Gas**; al superamento si ferma, avvisa subito su Telegram e riparte il giorno dopo.
+- ✅ Di notte nessun freno sulla finestra delle 5 ore (vedi la riga sotto; nel codice non c'è nessun freno sulle 5 ore, controllato il 6 dicembre).
+- ✅ **Chiarito il 20 ottobre (scelta A):** nessun freno sulla finestra delle 5 ore, né di giorno né di notte. Vale solo il tetto al giorno, contato sul solo consumo di Gas (quello che l'operatore aveva già usato non conta); dal 6 dicembre è il salvavita al 25% della stima settimanale.
+- ✅ Al tetto (6 dicembre): i lavori semplici passano ai modelli gratuiti, quelli importanti aspettano (regola dei modelli, capitolo 0). Con `GAS_SOLO_OPUS` acceso Gas si ferma, lo dice («Riprende domani») e avvisa su Telegram; mai i gratuiti. «Aspettano» = turno fermato dichiarato, senza coda automatica. ⏳ Parte la riflessione R9: analizza cosa ha fatto Gas, se era utile e come farlo con meno token, e propone lezioni in quarantena (le approva Gas-operatore): non ancora fatta.
 - ❌ Crediti API da 100 dollari: **non usati per ora** (riserva a crediti rifiutata il 19 ottobre).
-- ⏳ **Dubbio aperto:** come legge Gas il limite residuo? Forse deve contare da solo il proprio consumo. Da verificare in costruzione.
+- ✅ **Dubbio chiuso** (6 dicembre, `reports/r2_regole_abbonamento.md`): Anthropic documenta letture dell'uso del piano (`/usage` sperimentale, barra di stato, `rate_limit_event`), ma comprendono lo sviluppo e non funzionano col token del server. Gas conta da solo il proprio consumo.
 - Riapre la decisione "Claude Code sul server di produzione" (capitolo 11): da ridecidere con R2 e R5.
 - ✅ Regola di `CLAUDE.md` "Claude non è un gradino di Gas" cambiata il 20 ottobre (approvata dall'operatore).
 
@@ -186,13 +186,13 @@ Finché non passa, "Gas lavora di notte" non è vero. Nessun lavoro autonomo su 
 - **Priorità della notte:** prima si chiudono i lavori aperti della roadmap (riserve, cose a metà, parte tecnica). Se avanzano tempo e limiti, si prosegue con i lavori successivi. Le idee nuove vengono dopo.
 - **Divisione 80/20:** di giorno il 20% importante (Gas-operatore + Claude), di notte il resto tecnico.
 - **Ultimi giri entro le 05:00**, così alle 10 la finestra delle 5 ore è già ripartita. Va bene consumare i limiti di notte, ma il limite settimanale va tenuto d'occhio nelle prime settimane.
-- ⏳ Lavori già destinati al turno di notte: regola di merge nel codice e allineamento di `fine-task.md` ("non mergiare"); il lavoro tecnico di R7.
+- ✅ Regola di merge nel codice e allineamento di `fine-task.md` (coda notte voce 7a, PR #446, 6-10 dicembre). Il lavoro tecnico di R7 è in R7 (fette 1-5 su main).
 - ⚠️ Una routine lavora senza chiedere permessi: per questo le protezioni gratuite di R4 sono state fatte prima di accenderla (22 ottobre, vedi R4).
 - Limiti del cloud: lì Gas non gira (niente chiavi dei modelli, niente recinto), quindi le prove del recinto valgono solo nei test automatici. Il cloud scrive solo su un ramo suo e non può cancellare rami. Per GitHub: `gh api` REST passa dal proxy della sessione solo se il repo è collegato alla sessione (la prima notte non lo era: 403); il turno notturno non ha gli strumenti GitHub di sessione (attività creata senza connettori). Se non riesce ad aprire la PR, lo scrive in `reports/report_notte.md` sul suo ramo.
 - Più avanti: Gas stesso scrive le proposte in coda (vedi "Ponte" in R10).
 
 ### R4 — Protezioni di base ⏳ 👤
-- ⏳ 👤 **Backup cifrato su iCloud Drive** (deciso il 19 ottobre) di: memoria (`.gas_memory.db`: diario e rubrica), file delle chiavi (`.env`) e cronologia delle conversazioni (`.gas_history.json`). Password della cifratura nel gestore di password. Mai chiavi in chiaro. Il comando di copia esterna esiste già da giugno.
+- 🔄 **Backup cifrato su iCloud Drive** (deciso il 19 ottobre) di: memoria (`.gas_memory.db`: diario e rubrica), file delle chiavi (`.env`) e cronologia delle conversazioni (`.gas_history.json`). Password della cifratura nel gestore di password. Mai chiavi in chiaro. Il comando di copia esterna esiste già da giugno. **Codice fatto il 10 dicembre** (sotto-chat di M1): `python gas.py backup cifrato` e `python gas.py backup ripristina`, immagine `hdiutil` AES-256, password dal Portachiavi, timer spento; guida in `reports/setup_backup_cifrato.md`. ⏳ 👤 Password nel Portachiavi e prima prova di backup e ripristino sul Mac.
 - 🅿️ **Protezioni del repo — repo privato + GitHub Pro: rimandato** (19 ottobre; è l'impegno «protezioni del repo» citato da V-3 bot #249, tracciato qui per decisione dell'operatore del 24 ottobre). Intanto, gratis e **prima di accendere R3**:
   - ✅ 👤 issue disattivate (22 ottobre, verificato via API);
   - ✅ 👤 interazioni limitate ai collaboratori (22 ottobre, dichiarato dall'operatore; da rinnovare ogni 6 mesi, entro il 22 aprile 2027);
@@ -370,14 +370,14 @@ Sono le "task minori" per il turno di notte. Gravità come scritta nei file.
 - Confronto col modello `e5-small`: mai fatto.
 - R-reidx-3: picco di memoria RAM durante la reindicizzazione (le fonti si contraddicono: chiusa o solo ridotta). 🔒 R5.
 - R-vec-3: riprovare sul server nuovo che il motore dei vettori si carichi.
-- Tre comandi dei vettori ignorano la variabile che sposta l'archivio: sul server lavorerebbero su un archivio diverso.
-- R26-1, R26-2: codice d'uscita del backup esterno e un test mancante.
+- ✅ Tre comandi dei vettori ignoravano la variabile che sposta l'archivio: già chiusa con R7, oggi c'è un'unica fonte del percorso (`_percorso_vettori` in `gas.py`). Verificato nel codice il 10 dicembre.
+- ✅ R26-1, R26-2: codice d'uscita del backup esterno e un test mancante. Chiuse il 10 dicembre (PR #455): `gas backup` esce con 1 se la copia off-site configurata fallisce (T33i), e un test prova l'aggancio del kernel (T33j).
 - ✅ Nessun test per i due comandi dei vettori: chiusa il 10 dicembre (PR #456). T93b provava solo il percorso; T93c prova `calibrate-vectors` ed `eval-vectors` con un archivio finto ma disponibile (diario piccolo, soglia suggerita, nessun risultato, statistiche, risultati sopra e sotto soglia).
 - R1-R4 della rubrica: quattro ritocchi a codice e test.
 - R-crm-diario-rr: un test mai ri-revisionato.
 - Riserve vecchie di giugno, mai chiuse e senza dettaglio in nessun file: R-test-1 (tetto finestra), R2 #6 (cambio cartella), R3 #4 (falsi allarmi sui percorsi), foto di sicurezza "TASK C", aggancio di fine sessione, R-mem, R-mem2a.
 - F4 del prompt: nelle istruzioni convivono "dichiara che non puoi" e "non bloccarti". Mitigata, non risolta.
-- Il registro `gas_debug.log` ha un percorso relativo: se Gas parte da un'altra cartella finisce altrove.
+- ✅ Il registro `gas_debug.log` aveva un percorso relativo: già chiusa, oggi è accanto a `gas.py` (`_LOG_PATH` in `gas.py`, lo usa anche doctor). Verificato nel codice il 10 dicembre.
 
 ### 5.5 Telegram e telemetria
 - ✅ R-tel-budget-perf: il costo si ricalcolava rileggendo tutto il registro a ogni turno. Già chiusa: oggi si leggono solo le righe nuove (`_daily_cost_usd`, `_COSTI_CACHE` in `gas.py`, test T94). Verificato il 10 dicembre.
@@ -412,7 +412,7 @@ Sono le "task minori" per il turno di notte. Gravità come scritta nei file.
 - R-205-1, R-205-2: due modi di sfuggire al controllo sul testo del verdetto.
 - R-161-2: convalida dell'approvazione automatica (probabilmente già avvenuta, non scritta).
 - ✅ G-3 fatto (14 ottobre): token ristretto `gas-agente` creato (scade il 4 gennaio 2027), avvio con `gasclaude`, blocco in `gasmerge --auto` (fase 2). Restano R-186-3, R-186-4, R-189-1. Limite: GitHub non separa il permesso di inviare da quello di fare merge.
-- ⏳ La regola di merge autonomo è scritta in `CLAUDE.md` ma non nel codice (lavoro per il turno di notte, R3). `fine-task.md` allineato il 20 ottobre.
+- ✅ La regola di merge autonomo è anche nel codice (coda notte voce 7a, PR #446): il bot scrive nel titolo del check «merge autonomo consentito» solo per `APPROVATO` senza finding o soli log di sessione, e `gasmerge --auto` lo pretende. `fine-task.md` allineato il 20 ottobre e il 6 dicembre.
 - ⏳ **Pulizia di rami e PR una volta a settimana** (19 ottobre; più spesso solo se crescono): l'agente verifica che il contenuto sia su `main` e prepara la lista; la cancellazione resta di Gas-operatore.
 - Regole da non rompere: mai escludere percorsi dai test automatici; etichetta `verifica` obbligatoria sulla PR.
 - Nessun controllo sull'indirizzo passato al verificatore: fa fede il commit nel suo commento.
@@ -447,7 +447,7 @@ Sono le "task minori" per il turno di notte. Gravità come scritta nei file.
 - ✅ `roadmap.md` sostituito da questo documento (19 ottobre).
 - ✅ `README.md`: aggiunto un riassunto di cosa fa Gas oggi (20 ottobre).
 - ✅ `gas_identity.md`: cascata aggiornata (20 ottobre).
-- ✅ `fine-task.md`: "non mergiare / merge da WSL" allineato alla regola di merge (20 ottobre). Restano: aggiunge un file che git ignora; parla solo di motore e test mentre il perimetro di revisione è più largo.
+- ✅ `fine-task.md`: "non mergiare / merge da WSL" allineato alla regola di merge (20 ottobre). Il 6 dicembre (voce 7a, PR #446) rimanda al perimetro di revisione invece che solo a motore e test. Resta: aggiunge un file che git ignora (`.gas_history.json`, decisione dell'operatore).
 - Regole operative di `stato_progetto.md`: superate R1 e R2 ("merge mai dall'agente") e i riferimenti a WSL. Le altre valgono.
 - Titoli fuorvianti, sigle riusate (F1, F3, F6, R2), contatore delle review fermo a 92.
 - Sezioni sul server che parlano del vecchio Hetzner come vivo.
