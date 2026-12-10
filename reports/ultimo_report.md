@@ -16,8 +16,11 @@ Fetta unica: **R9 «piccole»**, la prossima voce della roadmap senza decisioni 
 - Conflitto rimasto con la #453: solo la rete esterna di `rifletti`. La regola l'ha decisa M1 ed è in bacheca (6f272846): nel log `_anteprima_log(_testo_eccezione(e))` NON FIDATO, nell'esito solo il tipo.
 - Test nuovi:
   - T80R9a, b, c, f, g e h;
-  - T115R9a-h, con round-trip §7: il primo provider fallisce, il secondo fa tool → risposta finale.
-  - Suite del kernel: da 1225 (main 7c5b2700) a 1239 PASS, 0 FAIL.
+  - T115R9a-i, con round-trip §7: il primo provider fallisce, il secondo fa tool → risposta finale. T115R9i copre il doctor.
+  - Suite del kernel: da 1225 (main 7c5b2700) a 1240 PASS, 0 FAIL.
+- Bot su 7cb14a47: APPROVATO CON RISERVE, 2 BASSE chiuse in un solo giro, come chiesto da M1.
+  - V-1: il ping dei provider nel `doctor` ora usa `_codice_stato` e `_testo_eccezione`.
+  - V-2: la descrizione della PR è aggiornata.
 - Riserve BASSE chiuse su richiesta di M1:
   - R-941R9-1: il costo del forte viene registrato anche con un attributo difettoso;
   - V-1 della verifica esterna: nuovo `_codice_stato`, accetta `status_code` solo se è un int vero;
@@ -26,7 +29,7 @@ Fetta unica: **R9 «piccole»**, la prossima voce della roadmap senza decisioni 
 
 Revisore:
 - #939-R9, #940-R9, #941-R9, #942-R9 e #943-R9: APPROVATO CON RISERVE.
-- #944-R9: APPROVATO.
+- #944-R9 e #945-R9: APPROVATO.
 
 Verifica esterna (su da8be0fc, prima della riduzione dello scope): APPROVATO CON RISERVE, solo BASSE.
 

@@ -23,15 +23,15 @@ PR creata con `gh api repos/Gasss23/Gas/pulls -X POST` → `454` e `https://gith
 ## §2 GIT DIFF --STAT (sessione)
 
 ```
- .claude/agents/memoria_revisore.md |   8 ++++++++
- gas.py                             |  63 +++++++++++++++-------------
+ .claude/agents/memoria_revisore.md |  10 ++++++++++
+ gas.py                             |  66 +++++++++++++++-------------
  reports/bacheca.md                 |   4 ++++
  reports/diff_sessione.md           |  23 +++++++++++------------
  reports/handoff.md                 | n/d
  reports/roadmap.md                 |   1 +
  reports/stato_progetto.md          |   3 +++
- reports/ultimo_report.md           |  43 +++++++++++++++--------------
- tests/test_unit_kernel.py          | 173 +++++++++++++++
+ reports/ultimo_report.md           |  46 +++++++++++++++-------------
+ tests/test_unit_kernel.py          | 198 +++++++++++++++
 ```
 
 NB:
@@ -41,6 +41,9 @@ NB:
 ## §3 GIT LOG --ONELINE (sessione)
 
 ```
+93a9b57b fix(r9): il ping dei provider nel doctor legge testo e codice dell'errore senza sollevare (V-1 bot #454)
+fec43d54 chore(revisore): memoria review #945 — APPROVATO
+7cb14a47 docs(r9): fine task rifatto dopo le riserve BASSE chiuse (review #943 e #944)
 881ed954 test(r9): rifletti con status_code dal __eq__ ostile passa al provider successivo (R-943R9-1)
 b122af8e chore(revisore): memoria review #944 — APPROVATO
 6f272846 docs(bacheca): decisione di M1 sul conflitto #453/#454 nella rete esterna di rifletti
@@ -63,13 +66,14 @@ NB: il commit di fine-task che contiene questo file non compare in questo log, p
 
 ## §4 VERDETTO DEL REVISORE (per commit motore)
 
-I sei verdetti integrali, nell'ordine:
+I sette verdetti integrali, nell'ordine:
 - il #939-R9 riguarda 4a7eee91;
 - il #940-R9 riguarda 527471df;
 - il #941-R9 riguarda 9c5c56b7;
 - il #942-R9 riguarda 2bb9d386;
 - il #943-R9 riguarda e775a6b7;
-- il #944-R9 riguarda 881ed954.
+- il #944-R9 riguarda 881ed954;
+- il #945-R9 riguarda 93a9b57b.
 
 Le righe citate si riferiscono al diff di ogni giro.
 
@@ -347,32 +351,70 @@ Riga #944-R9 aggiunta a `/home/user/Gas/.claude/agents/memoria_revisore.md` (nes
 
 Gli output sono in `/tmp/claude-0/s/018909214455/scratchpad/r6_out_base.txt` e `/tmp/claude-0/s/018909214455/scratchpad/r6_out_r1.txt`.
 
+### Review #945-R9 (settimo giro, V-1 del bot su 7cb14a47)
+
+## VERDETTO: APPROVATO
+
+Review #945-R9, settimo giro: V-1 BASSA del bot su 7cb14a47 (ping dei provider nel doctor). Diff staged su `claude/r9-piccole` sopra 7cb14a47: 3 file, +28/−2. Lo sha256 del diff (6ffd16c8…) è uguale prima e dopo la review. Le letture obbligatorie sono del giro #939 di questa sessione.
+
+**Elementi del diff esaminati**
+
+- `gas.py:6445` — nell'except del ping dei provider del `doctor()` ora ci sono `_codice_stato(e)` e `_testo_eccezione(e)` al posto di `getattr(e, "status_code", None)` e `str(e)`. Rischio: un'eccezione che esce da `gas doctor`, oppure un esito cambiato per gli errori normali. Esito: **ok**.
+  - Con un errore normale il testo è lo stesso oggetto e il codice è lo stesso int, quindi QUOTA/WARN/KO non cambiano.
+  - Con un errore ostile si ottiene una riga KO col nome del tipo: «<_ErroreOstile115: testo dell'errore non disponibile>», 53 caratteri, entra intero nel taglio a 60.
+- `tests/test_unit_kernel.py:13823` — T115R9i, col finto `OpenAI` (`tests/test_unit_kernel.py:13809`) che solleva `_ErroreOstile115` (`tests/test_unit_kernel.py:13803`), che ha `__str__` che solleva e uno `status_code` con `__eq__` ostile. Rischio: un test vuoto. Esito: **ok**.
+  - `_doctor_inproc` (`tests/test_unit_kernel.py:2279`, contesto) non cattura eccezioni, quindi se il doctor solleva il test lo vede (`_rc115i is None`).
+  - `gas.OpenAI` è rimesso a posto nel finally.
+  - Mutanti fatti, tutti uccisi:
+    - entrambi riportati a `getattr`/`str(e)`: FAIL «str rotto»;
+    - solo `status_code` a `getattr`: FAIL «eq rotto»;
+    - solo il testo a `str(e)`: FAIL «str rotto».
+- `reports/stato_progetto.md:46` — V-1 e V-2 del bot su 7cb14a47 risultano chiuse. Esito: **ok**. Ho verificato la V-2 via API: la descrizione della PR #454 è stata riscritta (scope ridotto, T80R9a/b/c/f/g/h, T115R9a-i, suite da 1225 a 1240, revisori fino al #945) ed è coerente con lo stato del ramo.
+
+Suite riprodotta: 1240 PASS, 0 FAIL.
+
+**Coerenza col progetto**
+
+§9 rafforzato anche nell'auto-diagnosi: `gas doctor` resta senza crash con errori dell'SDK difettosi. Non cambia nulla per i token: resta il ping con `max_tokens=1`. §5 e §8 non sono toccati.
+
+**Rischio escluso**
+
+Gli altri `str(e)` del doctor (`gas.py:848` in `_probe_free_model`, e poi JSON della cronologia e conteggi git) restano. Ricevono eccezioni della libreria standard (urllib, json, subprocess), non dell'SDK dei provider, e stanno già nella V-3 COSMETICA dichiarata fuori scope. Non ho rifatto il merge simulato con la #453: la riga toccata nel doctor non è toccata dalla #453.
+
+**Autocritica**
+
+Al giro #939 avevo nominato il doctor nella lezione, ma poi l'avevo messo fra i rischi non verificati. Il bot l'ha trovato tre giri dopo. Ho aggiunto in memoria una lezione su questo.
+
+**Memoria**
+
+Riga #945-R9 e la lezione aggiunte a `/home/user/Gas/.claude/agents/memoria_revisore.md`, committate da sole col commit fec43d54. L'indice è rimasto intatto.
+
+Gli output sono in `/tmp/claude-0/s/018909214455/scratchpad/r7_out_base.txt`, `/tmp/claude-0/s/018909214455/scratchpad/r7_out_d1.txt`, `/tmp/claude-0/s/018909214455/scratchpad/r7_out_d2.txt` e `/tmp/claude-0/s/018909214455/scratchpad/r7_out_d3.txt`.
+
 ## §5 DELTA TEST DEL MOTORE
 
 Suite del kernel (`HF_HUB_OFFLINE=1 python tests/test_unit_kernel.py`):
 - main 7c5b2700, in un worktree: `=== RIEPILOGO: 1225 PASS, 0 FAIL ===`;
-- testa del ramo 881ed954: `=== RIEPILOGO: 1239 PASS, 0 FAIL ===`.
+- testa del ramo 93a9b57b: `=== RIEPILOGO: 1240 PASS, 0 FAIL ===`.
 
-Delta: +14 test (T80R9a, b, c, f, g, h e T115R9a-h), nessun FAIL. T80R9d e T80R9e, presenti in 9c5c56b7, sono passati alla #453 con la riduzione dello scope.
+Delta: +15 test (T80R9a, b, c, f, g, h e T115R9a-i), nessun FAIL. T80R9d e T80R9e, presenti in 9c5c56b7, sono passati alla #453 con la riduzione dello scope.
 
 ## §6 STATO CI
 
 Output reale (`gh api repos/Gasss23/Gas/actions/runs?branch=claude/r9-piccole`; `gh run` porcelain non è disponibile qui) alla scrittura dell'handoff:
 
 ```
-48509594067	verifica-bot	pull_request_target	6f272846	in_progress	-
-48509591529	CI	push	6f272846	in_progress	-
-48508312381	verifica-bot	pull_request_target	33c35180	completed	success
-48508307183	CI	push	33c35180	in_progress	-
-48507357038	verifica-bot	pull_request_target	da8be0fc	completed	success
-48507354664	CI	push	da8be0fc	completed	success
-48507116857	verifica-bot	pull_request_target	9c5c56b7	completed	cancelled
-48507101257	verifica-bot	pull_request_target	9c5c56b7	completed	skipped
+48509974745	verifica-bot	pull_request_target	7cb14a47	completed	success
+48509971352	CI	push	7cb14a47	completed	success
+48509594067	verifica-bot	pull_request_target	6f272846	completed	success
+48509591529	CI	push	6f272846	completed	success
 ```
 
 Mappatura commit → run:
-- 881ed954, b122af8e: non ancora pushati, quindi run non ancora disponibile alla scrittura dell'handoff.
-- 6f272846: CI 48509591529 (in corso); verifica-bot 48509594067 (in corso).
+- 93a9b57b, fec43d54: non ancora pushati, quindi run non ancora disponibile alla scrittura dell'handoff.
+- 7cb14a47: CI 48509971352 success; verifica-bot 48509974745 success (check), con verdetto testuale APPROVATO CON RISERVE (V-1 e V-2 BASSE, chiuse qui).
+- 881ed954, b122af8e: nessuna run su questi SHA (pushati insieme a 7cb14a47).
+- 6f272846: CI 48509591529 success; verifica-bot 48509594067 success.
 - e775a6b7, a8091fd5: nessuna run su questi SHA (pushati insieme a 6f272846).
 - 33c35180: CI 48508307183 (in corso); verifica-bot 48508312381 success.
 - 82c0a0af, 2bb9d386, d3fdd86f: nessuna run su questi SHA (pushati insieme a 33c35180).
@@ -387,7 +429,8 @@ Mappatura commit → run:
   - V-1 è chiusa in e775a6b7 (`_codice_stato`) e 881ed954 (test).
   - V-2, cioè R-941R9-1, è chiusa in e775a6b7.
   - Resta V-3 COSMETICA: altri `str(e)` fuori scope.
-- Riserve del revisore: chiuse tutte, da R-939R9-1 a R-943R9-1 (review #944 APPROVATO).
+- Riserve del revisore: chiuse tutte, da R-939R9-1 a R-943R9-1 (review #944 e #945 APPROVATO).
+- Bot su 7cb14a47: V-1 (doctor) chiusa in 93a9b57b; V-2 (descrizione della PR) chiusa via API.
 - Conflitto con la #453: regola decisa da M1, in bacheca (6f272846).
 - Fuori scope: R-202-1 e le voci passate alla #453.
 
