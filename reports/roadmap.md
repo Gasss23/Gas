@@ -206,8 +206,8 @@ Finché non passa, "Gas lavora di notte" non è vero. Nessun lavoro autonomo su 
 Tutto da zero. Lista completa al capitolo 8.
 - 👤 **Netcup** (KVM, x86), circa 8 GB di RAM per partire, "nei prossimi giorni" (deciso il 19 ottobre). Prezzo da verificare all'acquisto.
 - 👤 Prima dell'acquisto: metodo di pagamento valido + avviso di fatturazione + accesso a due fattori con il codice di recupero su carta.
-- ⏳ Messa in sicurezza dal primo giorno, backup automatico fuori dal server.
-- ⏳ Gas su Telegram sempre acceso, giro notturno col timer di Linux, riavvio automatico, allarme se cade.
+- 🔄 Messa in sicurezza dal primo giorno: **preparata** (10 dicembre) nello script `scripts/server/installa_server.sh`, da lanciare il giorno dell'acquisto con la guida `reports/guida_server_netcup.md`. 👤 Backup automatico fuori dal server: manca, va deciso dove.
+- 🔄 Gas su Telegram sempre acceso, giro notturno col timer di Linux, riavvio automatico, allarme se cade: **preparati** nello stesso script (servizi systemd e allarme su Telegram, 10 dicembre).
 - ⏳ Tarature sui dati veri (ricerca per significato, memoria RAM).
 - Ollama non va sul server: rimosso dal piano (capitolo 5.6).
 
@@ -526,7 +526,7 @@ Rami non mergiati (controllati con git l'11 ottobre):
 4. Accesso solo con chiave, provato da una seconda finestra.
 5. Niente accesso da amministratore, niente password.
 6. Verifica finale con tre prove.
-- Mancano nella procedura e vanno aggiunti: muro di rete (solo la porta 22), recinto bwrap, backup fuori dal server, file delle chiavi con permessi stretti.
+- Mancano nella procedura e vanno aggiunti: muro di rete (solo la porta 22), recinto bwrap, backup fuori dal server, file delle chiavi con permessi stretti. Dal 10 dicembre lo script `scripts/server/installa_server.sh` (guida `reports/guida_server_netcup.md`) fa tutto questo tranne il backup, più memoria di scambio, tetto di RAM, amministratore separato, servizi e allarme.
 - Memoria di scambio da 2 a 4 GB; limiti di RAM per il servizio; un utente amministratore separato.
 
 **Installazione di Gas.**

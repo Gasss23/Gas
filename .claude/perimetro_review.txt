@@ -35,6 +35,8 @@ scripts/sottofondo/
 # CRM sempre acceso sul Mac (LaunchAgent con KeepAlive), decisione dell'operatore del 24-11
 # (R-852M-2): i suoi script passano dal revisore come quelli della voce
 scripts/crm/
+# R5 (2026-12-10): installazione del server (gira da root) e allarme dei servizi systemd
+scripts/server/
 # Runtime e catena di fornitura (V-D / R-138-5 / V-2 verifiche esterne PR #119-#120,
 # autorizzato dall'operatore 2026-10-04): system prompt iniettato a ogni chiamata,
 # dipendenze installate in CI e in produzione, tool di ingest, client vocali.
