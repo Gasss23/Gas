@@ -1107,6 +1107,24 @@ def _campi_kernel_pin(tipo: str, descrizione: str) -> str:
     return ""
 
 
+# R6 F-diario-args (M1, 10-12; come F-diario-eco): nel diario la chiave di un lead entra
+# solo se ha la forma di un'email o di un telefono (un campo chiave), altrimenti la sua
+# lunghezza; degli altri argomenti di salva_contatto solo il numero; lo stato solo se è
+# uno di STATI_CONTATTO. Il testo di terzi che il modello mette negli argomenti non resta
+# nel diario (che è immutabile) e non arriva a `ricorda`.
+_CHIAVE_DIARIO = re.compile(r"[A-Za-z0-9._%+\-]{1,64}@[A-Za-z0-9.\-]{1,190}\.[A-Za-z]{2,24}"
+                            r"|\+?[0-9][0-9 .\-]{5,19}")
+
+
+def _chiave_diario(chiave: Any) -> str:
+    """La chiave di un lead per il diario: `'…'` se è un'email o un telefono di al più 80
+    caratteri, altrimenti `<N caratteri>`. Pura, mai solleva."""
+    s = "" if chiave is None else str(chiave)
+    if len(s) <= 80 and _CHIAVE_DIARIO.fullmatch(s):
+        return repr(s)
+    return f"<{len(s)} caratteri>"
+
+
 def _riga_diario_pin(tipo: Any, descrizione: Any) -> Tuple[str, str]:
     """(tipo, esito) di una riga del diario per il pin, senza testo libero (R6 C-pin).
     L'esito è l'ULTIMO [OK]/[KO] della descrizione: il kernel lo scrive in coda, dopo gli
@@ -3034,8 +3052,9 @@ class GasKernel:
             # F-diario-eco: il testo cercato può venire da input non fidato → solo lunghezza.
             return (f"path={str(args.get('relative_path', '.'))[:160]!r} "
                     f"testo={len(str(args.get('testo', '')))} caratteri")
-        if name == "salva_contatto":
-            return f"contatto chiave={str(args.get('chiave', ''))[:80]!r}"
+        if name == "salva_contatto":  # R6 F-diario-args: chiave se identificativo, poi conteggi
+            altri = sum(1 for k, v in args.items() if k != "chiave" and v not in (None, ""))
+            return f"contatto chiave={_chiave_diario(args.get('chiave'))} campi={altri}"
         if name == "manutenzione":
             return f"azione={str(args.get('azione', ''))[:20]!r}"
         if name == "in_sottofondo":
@@ -3050,12 +3069,13 @@ class GasKernel:
         if name == "avvisa_operatore":
             # Il testo può venire da input non fidato (F-diario-eco): solo la lunghezza.
             return f"testo={len(str(args.get('testo', '') or ''))} caratteri"
-        if name == "imposta_stato_contatto":
-            return (f"chiave={str(args.get('chiave', ''))[:80]!r} "
-                    f"stato={str(args.get('stato', ''))[:40]!r}")
-        if name == "unisci_contatti":
-            return (f"da={str(args.get('chiave_da', ''))[:80]!r} "
-                    f"verso={str(args.get('chiave_verso', ''))[:80]!r}")
+        if name == "imposta_stato_contatto":  # R6 F-diario-args
+            stato = args.get("stato")
+            return (f"chiave={_chiave_diario(args.get('chiave'))} "
+                    f"stato={stato if stato in STATI_CONTATTO else '?'}")
+        if name == "unisci_contatti":  # R6 F-diario-args: stesse chiavi
+            return (f"da={_chiave_diario(args.get('chiave_da'))} "
+                    f"verso={_chiave_diario(args.get('chiave_verso'))}")
         if name == "crm_consulta":  # 23-11: niente nomi di clienti nel diario
             return f"cosa={str(args.get('cosa', '') or '')[:20]!r}"
         if name == "crm_modifica":
@@ -3085,6 +3105,10 @@ class GasKernel:
         negativo = s.startswith("Errore eseguendo") or s.startswith("Operazione negata")
         if name == "ricorda":
             return "[KO]" if negativo else f"[OK] {getattr(self, '_ricorda_n', 0)} risultati restituiti"
+        if name in ("salva_contatto", "imposta_stato_contatto", "unisci_contatti"):
+            # R6 F-diario-args: l'output ripete chiave e stato (testo di terzi) → solo
+            # l'esito; riuscito solo il «Successo» del kernel (memoria degradata = [KO])
+            return "[OK]" if s.startswith("Successo") else "[KO]"
         if name in ("crm_consulta", "crm_modifica"):
             # 23-11: l'output ha nomi e cifre dei clienti → nel diario solo l'esito
             return "[KO]" if negativo else "[OK]"
