@@ -555,7 +555,7 @@ def controlla_esiti(root: Path, http: Optional[Http] = None, invia: Optional[Inv
                 # firma (l'esecutore lo accetta solo se risponde all'ULTIMO ESITO)
                 # N-1: «cambiata» se c'era già una domanda viva per questa richiesta: due avvisi
                 # per la stessa PR con versioni diverse; allora «mergia N» da solo non basta,
-                # serve «mergia N <sha7>» (l'operatore dice QUALE versione ha letto)
+                # serve il codice casuale dell'ultimo avviso (F1; a voce niente MERGIA)
                 cambiata = gia_vivo
                 domande[str(numero)] = {"pr": pr_domanda, "quando": creato, "chiesto": _iso(ora),
                                         "sha": esito.get("sha"), "esito_id": cid,
@@ -1209,8 +1209,8 @@ def _non_chiesto(pr: int, azione: str = "MERGIA") -> str:
     return testo
 
 
-CODICE_ALFABETO = "ACDEFHJKLMNPQRTUVWXY3479"  # niente 0/O, 1/I, 2/Z, 5/S, 6/G, 8/B
-CODICE_LUNGHEZZA = 5
+CODICE_ALFABETO = esiti.CODICE_ALFABETO  # uno solo, quello che il lettore dei comandi accetta
+CODICE_LUNGHEZZA = esiti.CODICE_LUNGHEZZA
 
 
 def _nuovo_codice(prima: Any = None) -> str:
@@ -1238,7 +1238,16 @@ def rispondi_merge(testo: Any, root: Path, http: Optional[Http] = None,
     try:
         cmd = esiti.comando_operatore(testo)
         if cmd is None:
-            return None
+            # bot #445 V-1: «no 412 aspetta» per una PR con una domanda o un comando vivo è un
+            # NO (un NO in più è innocuo); «mergia 412 xyz» riceve il modo giusto, mai il modello
+            largo = _largo_vivo(testo, Path(root), adesso)
+            if largo is None:
+                return None
+            if largo[0] == "NO":
+                return _rispondi_no(largo[1], Path(root), http, adesso)
+            return (f"Operazione negata: per mergiare la PR #{largo[1]} scrivi solo «mergia "
+                    f"{largo[1]}» seguito dal codice di {esiti.CODICE_LUNGHEZZA} caratteri "
+                    "dell'ultimo avviso su Telegram, niente altro. Niente fatto.")
         azione, pr = cmd
         if azione == "NO":  # 4ª revisione di sicurezza #435 G1: un NO ferma sempre e comunque
             return _rispondi_no(pr, Path(root), http, adesso)
@@ -1449,6 +1458,10 @@ def _rispondi_una(testo: Any, azione: str, pr: int, numero: int, quando: str, ro
         return "Operazione negata: risposta non scritta (errore interno, dettagli nel log)."
 
 
+RISPOSTA_MERGIA_PER_SCRITTO = ("Il merge della PR #{pr} me lo confermi per scritto su Telegram, con "
+                               "«mergia {pr}» e il codice dell'ultimo avviso.")
+
+
 def merge_a_voce(testo: Any, root: Path, canale: str, ora: Optional[float] = None,
                  mittente: Any = None, adesso: Optional[datetime] = None) -> Optional[str]:
     """Revisione di sicurezza #435 V-7 (come l'annullo, decisione del 29/11): «mergia N» /
@@ -1458,7 +1471,13 @@ def merge_a_voce(testo: Any, root: Path, canale: str, ora: Optional[float] = Non
     try:
         cmd = esiti.comando_operatore(testo)
         if cmd is None:
-            return None
+            # bot #445 V-1: la forma larga per una PR con una domanda o un comando vivo: il NO
+            # chiede «sì» come gli altri; il MERGIA riceve il modo giusto, mai il modello
+            cmd = _largo_vivo(testo, Path(root), adesso)
+            if cmd is None:
+                return None
+            if cmd[0] == "MERGIA":
+                return RISPOSTA_MERGIA_PER_SCRITTO.format(pr=cmd[1])
         azione, pr = cmd
         # G1: un NO va su tutte le richieste di `bersagli_no`
         trovate = (bersagli_no(root, pr, adesso) if azione == "NO"
@@ -1496,6 +1515,22 @@ def merge_a_voce(testo: Any, root: Path, canale: str, ora: Optional[float] = Non
         return "Operazione negata: risposta non scritta (errore interno, dettagli nel log)."
 
 
-def e_comando_merge(testo: Any) -> bool:
-    """True se il testo è «mergia N» / «no N» (per rifiutarlo dove non vale, es. a voce dal Mac)."""
-    return esiti.comando_operatore(testo) is not None
+def _largo_vivo(testo: Any, root: Optional[Path],
+                adesso: Optional[datetime] = None) -> Optional[Tuple[str, int]]:
+    """Bot #445 V-1: la forma larga di un comando (`esiti.comando_largo`) SOLO se la PR N ha una
+    domanda di merge o un comando nel registro (`bersagli_no`); altrimenti None («no 3 volte»
+    resta una frase normale). Mai eccezioni."""
+    try:
+        largo = esiti.comando_largo(testo)
+        if largo is None or root is None:
+            return None
+        return largo if bersagli_no(Path(root), largo[1], adesso) else None
+    except Exception:  # §9
+        return None
+
+
+def e_comando_merge(testo: Any, root: Optional[Path] = None) -> bool:
+    """True se il testo è «mergia N» / «no N» (per rifiutarlo dove non vale, es. a voce dal Mac),
+    oppure, con `root`, la sua forma larga per una PR con una domanda o un comando vivo (bot #445
+    V-1, V-3)."""
+    return esiti.comando_operatore(testo) is not None or _largo_vivo(testo, root) is not None
