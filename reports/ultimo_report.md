@@ -18,6 +18,7 @@ Fetta unica: **R9 «piccole»**, la prossima voce della roadmap senza decisioni 
   - T80R9a, b, c, f, g e h;
   - T115R9a-i, con round-trip §7: il primo provider fallisce, il secondo fa tool → risposta finale. T115R9i copre il doctor.
   - Suite del kernel: da 1225 (main 7c5b2700) a 1240 PASS, 0 FAIL.
+- Merge di main b522727c (10-12, su richiesta di M1), dopo il merge della #453. La rete esterna di `rifletti` segue la decisione di M1: nel log `_anteprima_log(_testo_eccezione(e))` marcato NON FIDATO, nell'esito solo il tipo. T80ah della #453 e T80R9g di questo ramo sono verdi. Kernel dopo il merge: 1302 PASS, 0 FAIL (review #947-R9-merge).
 - Bot su 7cb14a47: APPROVATO CON RISERVE, 2 BASSE chiuse in un solo giro, come chiesto da M1.
   - V-1: il ping dei provider nel `doctor` ora usa `_codice_stato` e `_testo_eccezione`.
   - V-2: la descrizione della PR è aggiornata.

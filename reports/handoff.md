@@ -23,24 +23,27 @@ PR creata con `gh api repos/Gasss23/Gas/pulls -X POST` → `454` e `https://gith
 ## §2 GIT DIFF --STAT (sessione)
 
 ```
- .claude/agents/memoria_revisore.md |  10 ++++++++++
- gas.py                             |  66 +++++++++++++++-------------
- reports/bacheca.md                 |   4 ++++
- reports/diff_sessione.md           |  23 +++++++++++------------
+ .claude/agents/memoria_revisore.md |  11 +++++++++
+ gas.py                             |  67 +++++++++++++++-----------
+ reports/bacheca.md                 |   4 +++
+ reports/diff_sessione.md           |  20 ++++++++-------
  reports/handoff.md                 | n/d
  reports/roadmap.md                 |   1 +
- reports/stato_progetto.md          |   3 +++
- reports/ultimo_report.md           |  46 +++++++++++++++-------------
+ reports/stato_progetto.md          |  15 ++++++------
+ reports/ultimo_report.md           |  47 +++++++++++++++-------------
  tests/test_unit_kernel.py          | 198 +++++++++++++++
 ```
 
 NB:
 - La riga di `reports/handoff.md` porta `n/d` e manca la riga di totale: regola «n/d» del §2, decisione dell'operatore del 2026-10-24.
 - Le barre lunghe sono accorciate; i numeri sono quelli reali.
+- Il diff è contro main b522727c, mergiato nel ramo il 10 dicembre: non contiene i file arrivati da main.
 
 ## §3 GIT LOG --ONELINE (sessione)
 
 ```
+1b8bfb1b Merge di origin/main b522727c (#453 e successive) nel ramo della #454: rete esterna di rifletti come deciso da M1 (log _anteprima_log(_testo_eccezione(e)) NON FIDATO, esito col solo tipo), report del ramo (regola 3)
+eac0b8c4 docs(r9): fine task rifatto dopo il fix del doctor (V-1 bot #454, review #945)
 93a9b57b fix(r9): il ping dei provider nel doctor legge testo e codice dell'errore senza sollevare (V-1 bot #454)
 fec43d54 chore(revisore): memoria review #945 — APPROVATO
 7cb14a47 docs(r9): fine task rifatto dopo le riserve BASSE chiuse (review #943 e #944)
@@ -66,14 +69,15 @@ NB: il commit di fine-task che contiene questo file non compare in questo log, p
 
 ## §4 VERDETTO DEL REVISORE (per commit motore)
 
-I sette verdetti integrali, nell'ordine:
+Gli otto verdetti integrali, nell'ordine:
 - il #939-R9 riguarda 4a7eee91;
 - il #940-R9 riguarda 527471df;
 - il #941-R9 riguarda 9c5c56b7;
 - il #942-R9 riguarda 2bb9d386;
 - il #943-R9 riguarda e775a6b7;
 - il #944-R9 riguarda 881ed954;
-- il #945-R9 riguarda 93a9b57b.
+- il #945-R9 riguarda 93a9b57b;
+- il #947-R9-merge riguarda il merge 1b8bfb1b.
 
 Le righe citate si riferiscono al diff di ogni giro.
 
@@ -391,11 +395,60 @@ Riga #945-R9 e la lezione aggiunte a `/home/user/Gas/.claude/agents/memoria_revi
 
 Gli output sono in `/tmp/claude-0/s/018909214455/scratchpad/r7_out_base.txt`, `/tmp/claude-0/s/018909214455/scratchpad/r7_out_d1.txt`, `/tmp/claude-0/s/018909214455/scratchpad/r7_out_d2.txt` e `/tmp/claude-0/s/018909214455/scratchpad/r7_out_d3.txt`.
 
+### Review #947-R9-merge (merge di origin/main b522727c, che contiene la #453)
+
+## VERDETTO: APPROVATO CON RISERVE
+
+Review #947-R9-merge: merge in corso di origin/main b522727c in `claude/r9-piccole` (PR #454, HEAD eac0b8c4, base 7c5b2700). b522727c contiene la #453 e anche #456, #447, #457, #448, #455, #452 e le precedenti. Ho guardato solo la risoluzione dei conflitti. Lo sha256 del diff staged (b09a2e3e…) è uguale prima e dopo la review.
+
+**Elementi esaminati**
+
+- **Controllo file per file a tre vie**, confrontando gli indici dei blob.
+  - I 26 file toccati solo da main sono identici a MERGE_HEAD (compresi `modules/backup/` nuovo, gate, cassetta e CI).
+  - I 3 report di sessione sono identici a HEAD (regola 3).
+  - Non ci sono voci non risolte né marcatori di conflitto.
+- `gas.py:5180` — la rete esterna di `rifletti`. Rischio: perdere una delle due correzioni. Esito: **ok**. A multiinsieme, l'unica differenza dall'unione dei due lati è il conflitto, risolto come dice la decisione di M1 in bacheca:
+  - log con `type(e).__name__` e `errore[NON FIDATO]={_anteprima_log(_testo_eccezione(e))}`;
+  - esito col solo tipo (`gas.py:5182`);
+  - più 2 righe di commento.
+
+  Ho cercato nel codice unito altri `getattr(e, "status_code"…)` o `str(e)` negli except dei provider: non ce ne sono. Main aggiungeva solo quello `str(e)`, ora risolto. I tre `_classify_provider_error` (`rifletti`, `run_turn`, doctor) ricevono `_codice_stato` e `_testo_eccezione`.
+- `tests/test_unit_kernel.py:9670` (T80ah della #453) e `tests/test_unit_kernel.py:9864` (T80R9g della #454). Esito: **ok**.
+  - Nel file dei test, nella roadmap, nella bacheca e nella memoria: indice meno main = esattamente le righe del ramo, e indice meno HEAD = esattamente le righe di main, nello stesso ordine.
+  - Suite del kernel sull'indice esportato: 1302 PASS, 0 FAIL. Verdi anche T80af, T80ag, T80ag2, T80ag3 e T80ah della #453, e T80R9g.
+  - Se rimetto `str(e)` (la risoluzione sbagliata), T80R9g va in FAIL con `RuntimeError('str rotto')`: la guardia funziona sul merge vero.
+- `reports/stato_progetto.md` — tolta la riga della #453 dalle «PR aperte» (unica riga mancante a multiinsieme, come dichiarato). Esito: **riserva** (sotto).
+
+**Riserva**
+
+- **R-947R9M-1 BASSA (report, ritardo ereditato da main).** Lo stato nell'indice ha ancora voci superate:
+  - l'intestazione `## Su main (23d7b1e5, 10 dicembre)` (`reports/stato_progetto.md:8`), mentre main è a b522727c;
+  - #447, #456 e #453 non compaiono fra le «Mergiate»;
+  - in «PR aperte» la #456 risulta ancora aperta (`reports/stato_progetto.md:35`), ma è mergiata in 397b3e8f;
+  - le righe «✅ MERGIATA» di #455, #440 e #447 stanno ancora sotto «PR aperte».
+
+  Da sistemare a /fine-task. Il conflitto resta risolto bene.
+
+**Coerenza col progetto**
+
+§9 conservato in tutti e due i sensi: nessuna eccezione esce da `rifletti` e il testo esterno non arriva all'operatore. Il motore oltre a questi punti è quello di main, byte per byte.
+
+**Rischio escluso**
+
+Non ho rieseguito le suite dei file solo di main (backup, cassetta, crm, gasmerge, gate, verifica_bot): sono identici a MERGE_HEAD, fa fede la CI di main. Non ho valutato il contenuto dei report di sessione: sono quelli del ramo e li riscrivi a /fine-task.
+
+**Memoria**
+
+La riga #947-R9-merge è in `/home/user/Gas/.claude/agents/memoria_revisore.md` solo nel working tree (stato «MM»), NON committata e NON in staging, come chiesto. Aggiungila tu all'indice PRIMA di `scripts/segna_review_ok.sh`, altrimenti l'hash del marcatore non corrisponde.
+
+Gli output sono in `/tmp/claude-0/s/018909214455/scratchpad/m7_idx_out.txt` e `/tmp/claude-0/s/018909214455/scratchpad/m7_bad_out.txt`.
+
 ## §5 DELTA TEST DEL MOTORE
 
 Suite del kernel (`HF_HUB_OFFLINE=1 python tests/test_unit_kernel.py`):
 - main 7c5b2700, in un worktree: `=== RIEPILOGO: 1225 PASS, 0 FAIL ===`;
-- testa del ramo 93a9b57b: `=== RIEPILOGO: 1240 PASS, 0 FAIL ===`.
+- testa del ramo 93a9b57b: `=== RIEPILOGO: 1240 PASS, 0 FAIL ===`;
+- dopo il merge di main b522727c (con la #453), sull'indice del merge: `=== RIEPILOGO: 1302 PASS, 0 FAIL ===`.
 
 Delta: +15 test (T80R9a, b, c, f, g, h e T115R9a-i), nessun FAIL. T80R9d e T80R9e, presenti in 9c5c56b7, sono passati alla #453 con la riduzione dello scope.
 
@@ -411,7 +464,8 @@ Output reale (`gh api repos/Gasss23/Gas/actions/runs?branch=claude/r9-piccole`; 
 ```
 
 Mappatura commit → run:
-- 93a9b57b, fec43d54: non ancora pushati, quindi run non ancora disponibile alla scrittura dell'handoff.
+- 1b8bfb1b (merge di main b522727c): pushato insieme al commit di fine task, quindi run non ancora disponibile alla scrittura dell'handoff.
+- eac0b8c4, 93a9b57b, fec43d54: pushati insieme a eac0b8c4. Le loro run non sono state rilette dopo il push (vedi la PR).
 - 7cb14a47: CI 48509971352 success; verifica-bot 48509974745 success (check), con verdetto testuale APPROVATO CON RISERVE (V-1 e V-2 BASSE, chiuse qui).
 - 881ed954, b122af8e: nessuna run su questi SHA (pushati insieme a 7cb14a47).
 - 6f272846: CI 48509591529 success; verifica-bot 48509594067 success.
@@ -424,6 +478,8 @@ Mappatura commit → run:
 - Commit di fine-task: run non ancora disponibile alla scrittura dell'handoff.
 
 ## §7 RISERVE APERTE
+
+- R-947R9M-1 BASSA (stato in ritardo rispetto a main) è chiusa in questo fine task: intestazione portata a b522727c, PR mergiate spostate in «Su main».
 
 - Verifica esterna #454 (https://github.com/Gasss23/Gas/pull/454#issuecomment-7580411528), fatta su da8be0fc: APPROVATO CON RISERVE.
   - V-1 è chiusa in e775a6b7 (`_codice_stato`) e 881ed954 (test).
