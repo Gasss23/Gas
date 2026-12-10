@@ -72,9 +72,9 @@ Tutte BASSE o COSMETICHE salvo dove è scritto. Il testo completo è nell'archiv
 - Dopo i merge di Mani alla voce: `GAS_RICHIESTE_AUTORI` nel `.env`, poi riavvio del bot Telegram e del server voce.
 - Voce: prova col modello italiano e con le soglie dell'interruzione; togliere dal `.env` una vecchia `GAS_ASCOLTO_SOGLIA_INTERRUZIONE=0.8`, se c'è (bot #400 V-1).
 - Firma dei comandi (#435): una volta `python gas.py firma-chiavi`, poi PR con la chiave pubblica in `modules/sviluppo/chiave_comandi.pub` (oggi vuota).
-- CRM: `GAS_CRM_TOKEN` e `GAS_CRM_SCHEDA_PASSWORD` nel `.env` (almeno 12 caratteri dalla #437), poi `git pull` e `bash scripts/crm/installa.sh` (rimette anche l'icona della #436). Sull'iPhone: togliere e riaggiungere la dashboard alla schermata Home per l'icona nuova.
+- CRM sull'iPhone: togliere e riaggiungere la dashboard alla schermata Home per l'icona della #436 (sul Mac token, scheda e `installa.sh` fatti, vedi sotto).
 - Backup cifrato (R4): password solo ASCII e diversa dalle altre, nel gestore e nel Portachiavi; primo `python gas.py backup cifrato`; prova di apertura col doppio clic e la password del gestore (`reports/setup_backup_cifrato.md`).
-- Copia cifrata del CRM: confermare che è attiva sul Mac.
+- Copia cifrata del CRM: prova di ripristino in una cartella temporanea (`python -m modules.crm ripristina <file> --dest /tmp/…`), poi cancellare la copia di prova.
 - Archivio della conoscenza mai creato (avviso `knowledge_fts` del doctor).
 
 ## Fatti sul Mac (CLAUDE.md §3)
@@ -83,6 +83,8 @@ Tutte BASSE o COSMETICHE salvo dove è scritto. Il testo completo è nell'archiv
 - `.env`: `GAS_CLAUDE_CLI=1`, `GAS_CLAUDE_BIN=/Users/gas/.local/bin/claude`, `GAS_DAILY_TOKEN_BUDGET=1.0`. Timer `com.gas.notte` e catalogo `~/.gas_notte.yaml` dal 22-10.
 - Servizi: CRM (LaunchAgent `com.gas.crm`, icona «CRM Gas» sulla Scrivania), ascolto della voce (launchd, `scripts/voce/installa.sh`). Estensione Claude in Chrome installata dal 1-12.
 - Sessione dal telefono: `cd ~/Gas && GH_TOKEN=$(cat ~/.config/gas/agente_token) claude remote-control` (29-10).
+- CRM: token nuovo (6-12, almeno 12 caratteri) e `installa.sh` rilanciato; **copia cifrata giornaliera ATTIVA dal 10-12** in iCloud Drive «Gas CRM (copie cifrate)» (prova di scrittura riuscita). Password `GAS_CRM_BACKUP_PASSWORD` nel `.env` e nell'app Password del Mac (voce «Gas CRM backup»). RISCHIO ACCETTATO dall'operatore il 10-12: la password è comparsa in chat (output del Terminale incollato) e non è stata cambiata.
+- Git sul Mac (10-12): una modifica locale a `.claude/agents/memoria_revisore.md` messa da parte con `git stash` («memoria revisore del Mac, 10-12») prima del `git pull`: da guardare con `git stash show -p` e poi tenere o buttare.
 
 ## Prossimi passi
 
