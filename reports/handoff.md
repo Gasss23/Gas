@@ -1,6 +1,6 @@
 # HANDOFF — Dossier di fine sessione
 
-**Sessione:** 2026-12-10 — Messaggio del mattino a lista bianca (PR #444, sotto-chat di M1), su decisione dell'operatore; ramo `claude/r7-r9-resoconto-arresto` riallineato a main 564788b8, poi a 48457a13 (dopo il «mergia 444» dell'operatore) e poi a b522727c (#447, #456, #453).
+**Sessione:** 2026-12-10 — Messaggio del mattino a lista bianca (PR #444, sotto-chat di M1), su decisione dell'operatore; ramo `claude/r7-r9-resoconto-arresto` riallineato a main 564788b8, poi a 48457a13 (dopo il «mergia 444» dell'operatore) , poi a b522727c (#447, #456, #453) e poi a 488899a0 (#454).
 
 ---
 
@@ -24,6 +24,7 @@ Decisione dell'operatore del 2026-12-10, via M1: niente testo libero nel messagg
   Tolti il riassunto, il filtro a parole, il segno di contaminazione, i nomi degli strumenti e il testo degli avvisi. Stesse regole per il messaggio dell'arresto; il tipo d'errore passa solo se è un identificatore.
 - **Fetta 3 — Test**: `FATTA`. Una frase iniettata in ogni campo dell'esito non compare mai nei tre messaggi; ci sono test anche su saltati, stato, ripiego dei conteggi e arresto. I test del filtro sono tolti.
 - **Fetta 5 — Secondo riallineamento a main 48457a13** (#442, #445, #446, #452, #455): `FATTA` (merge `5bae2cbe`, regola 3). Review #949-MERGE-444 APPROVATO CON RISERVE; R-949M-1 (le PR mergiate erano ancora fra le aperte nello stato) è corretta in questo commit.
+- **Fetta 7 — Quarto riallineamento a main 488899a0** (#454): `FATTA` (merge `4d5841b1`, regola 3). Review #958-R7-merge APPROVATO.
 - **Fetta 6 — Terzo riallineamento a main b522727c** (#447, #456, #453): `FATTA` (merge `e83f3e8e`, regola 3). Review #956-R7-merge APPROVATO CON RISERVE; R-956-1 chiusa dal commit della memoria `00545b22`, R-956-2 (riga #440 doppia e PR mergiate fra le aperte nello stato) corretta in questo commit.
 - **Fetta 4 — Guida e stato**: `FATTA`. `reports/setup_notte.md` §2d è riscritta; in `reports/stato_progetto.md` le riserve del filtro sono segnate come superate.
 
@@ -32,24 +33,27 @@ Decisione dell'operatore del 2026-12-10, via M1: niente testo libero nel messagg
 ## §2 GIT DIFF --STAT (sessione)
 
 ```
- .claude/agents/memoria_revisore.md |   34 +++++++++++-
- modules/notte/notte.py             |  355 ++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++-------------------------
+ .claude/agents/memoria_revisore.md |   35 ++++++++++-
+ modules/notte/notte.py             |  355 +++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++-----------------------
  reports/bacheca.md                 |    2 +-
- reports/diff_sessione.md           |   12 ++--
+ reports/diff_sessione.md           |   22 +++----
  reports/handoff.md                 | n/d
  reports/roadmap.md                 |    2 +-
- reports/setup_notte.md             |   19 ++++++-
- reports/stato_progetto.md          |   19 ++++---
+ reports/setup_notte.md             |   19 +++++-
+ reports/stato_progetto.md          |   13 ++--
  reports/stato_storico.md           |    6 ++
- reports/ultimo_report.md           |   32 ++++++-----
- tests/test_unit_notte.py           |  444 +++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++---
+ reports/ultimo_report.md           |   52 +++++++---------
+ tests/test_unit_notte.py           |  444 ++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++---
 ```
 
-NB: regola «n/d»: il conteggio di `reports/handoff.md` non si può misurare mentre il file si sta scrivendo. Per questo la sua riga dice `n/d` e la riga del totale è tolta. Gli altri conteggi vengono da `git -c core.quotePath=false diff --cached --stat=400 b522727ce8b5099541d7e13d5e8111851f0e864f`, lanciato coi report in stage. Il ramo contiene anche i commit delle sessioni precedenti della #444, non ancora su main.
+NB: regola «n/d»: il conteggio di `reports/handoff.md` non si può misurare mentre il file si sta scrivendo. Per questo la sua riga dice `n/d` e la riga del totale è tolta. Gli altri conteggi vengono da `git -c core.quotePath=false diff --cached --stat=400 488899a06b3f284c5c31b85eb45a8e8be052078f`, lanciato coi report in stage. Il ramo contiene anche i commit delle sessioni precedenti della #444, non ancora su main.
 
 ## §3 GIT LOG --ONELINE (sessione)
 
 ```
+20a29683 chore(revisore): memoria review #958 — APPROVATO
+4d5841b1 Merge origin/main 488899a0 (#454) in claude/r7-r9-resoconto-arresto
+ad1ede2b docs(fine-task): #444, base del §2 dell'handoff corretta (b522727c)
 7e22c7f5 docs(fine-task): #444 riallineata a main b522727c (#447 #456 #453), review #956; stato senza PR mergiate fra le aperte (R-956-2)
 00545b22 chore(revisore): memoria review #956 — APPROVATO CON RISERVE
 e83f3e8e Merge origin/main b522727c (#447 #456 #453) in claude/r7-r9-resoconto-arresto
@@ -87,10 +91,41 @@ NB: il commit di fine-task che contiene questo file non compare in questo log, p
 
 ## §4 VERDETTO DEL REVISORE (per commit motore)
 
-Verdetti integrali di questa sessione, incollati come li ha restituiti il revisore: #956 (terzo merge), #949 (secondo merge), #943 (primo merge) e #944, #945, #946, #947 sullo stesso diff man mano corretto, committato in `31b56efa`.
+Verdetti integrali di questa sessione, incollati come li ha restituiti il revisore: #958 (quarto merge), #956 (terzo merge), #949 (secondo merge), #943 (primo merge) e #944, #945, #946, #947 sullo stesso diff man mano corretto, committato in `31b56efa`.
 
 I verdetti dei commit del motore delle sessioni precedenti della #444 (#921-#928) stanno integrali e invariati nell'**Allegato A** dopo il §7. Lì non sono controllati dal gate B: le loro citazioni puntano al codice del riassunto che `31b56efa` ha tolto, quindi le righe non esistono più a HEAD, e non si possono riemettere su un codice che non c'è. Il loro testo con le citazioni valide sta anche nell'handoff della #444 al commit `229d5aa1`.
 
+
+### Merge `4d5841b1` (main 488899a0: #454) — review #958-R7-merge
+
+## VERDETTO: APPROVATO
+
+Review #958-R7-merge: merge in corso di origin/main 488899a0 (#454) dentro claude/r7-r9-resoconto-arresto.
+- PR #444, HEAD ad1ede2b, base b522727c.
+- Diff staged: 6 file, +273/−17. Lo sha256 è 8878acb8, uguale all'inizio e alla fine della review.
+- Letture obbligatorie: CLAUDE.md in contesto; stato e memoria letti nell'indice.
+
+**Elementi esaminati**
+- `gas.py:1` e `tests/test_unit_kernel.py:1` — i file arrivati solo da main. Rischio: un'interazione con la notte del ramo. Esito: **ok**.
+  - I blob sono identici a 488899a0.
+  - Il delta #454 su gas.py (`_motivo_forte`, `doctor`, `GasKernel`) non nomina la notte (0 righe).
+  - Non tocca `_env_flag`, `_leggi_uso_claude_cli` né `_tetto_claude_cli_usd`, che `modules/notte/notte.py` importa.
+- `modules/notte/notte.py:1` e `tests/test_unit_notte.py:1` — i file del solo ramo. Esito: **ok**. Identici a HEAD, come `reports/setup_notte.md` e `reports/stato_storico.md`.
+- `reports/bacheca.md` e `reports/roadmap.md`: `git merge-file` a tre vie è pulito e uguale all'indice. I report di sessione sono quelli di HEAD (regola 3). 0 voci non risolte e 0 marcatori.
+- `.claude/agents/memoria_revisore.md:1` — unione della memoria. Esito: **ok**.
+  - Unione esatta: 2147 = 2136 + 2117 − 2106, contando con splitlines; i tuoi numeri diversi dipendono dal modo di contare.
+  - La pulizia di #935-R4 fatta sul ramo resta: una sola copia.
+  - Nessuna riga di contatore identica ripetuta.
+- `reports/stato_progetto.md:3` — i tre conflitti dello stato. Esito: **ok**.
+  - Confronto a tre vie riga per riga: le righe perse e quelle nuove sono solo quelle dichiarate (intestazione 488899a0, #453 col testo di main, #454 aggiunta alle mergiate e tolta dalle aperte).
+  - La riga #447 del ramo è sparita, ma la #447 c'è col testo di main. Nessuna riga della base è stata resuscitata.
+
+**Rischi esplicitamente esclusi (non verificati)**
+- La suite del kernel sul merge (`kernel_444b.txt`) è in corso: va chiuso solo con «^exit=0» e 0 FAIL.
+- I test della notte non li ho rilanciati su questo indice: notte.py e il suo test sono identici a quelli che davano 279 passed alla #956.
+- Il contenuto di #454 è stato revisionato nella sua PR.
+
+Memoria: riga #958-R7-merge aggiunta al working tree di `/home/user/Gas/.claude/agents/memoria_revisore.md`. NON è in staging e NON è salvata in git (merge in corso): va salvata dopo la chiusura del merge. L'indice sotto review non è stato toccato.
 
 ### Merge `e83f3e8e` (main b522727c: #447, #456, #453) — review #956-R7-merge
 
@@ -329,12 +364,14 @@ File: /home/user/Gas/tests/test_unit_notte.py, /home/user/Gas/modules/notte/nott
 
 - `tests/test_unit_notte.py`: da 379 a 279 passed. Sono tolti i test del filtro del riassunto (codice tolto) e aggiunti quelli della lista bianca.
 - `tests/test_unit_gate.py`, `tests/test_unit_manutenzione.py`, `tests/test_unit_voice_stt.py`: 1082 passed.
-- `tests/test_unit_kernel.py` (importa anche modules.notte), rieseguito sull'albero unito con main b522727c (e `tests/test_unit_notte.py` 279 passed sullo stesso albero):
+- `tests/test_unit_kernel.py` (importa anche modules.notte), rieseguito sull'albero unito con main 488899a0 (e `tests/test_unit_notte.py` 279 passed sullo stesso albero):
 
 ```
-=== RIEPILOGO: 1287 PASS, 0 FAIL ===
+=== RIEPILOGO: 1302 PASS, 0 FAIL ===
 exit=0
 ```
+
+Sul terzo merge (b522727c) era `=== RIEPILOGO: 1287 PASS, 0 FAIL ===`.
 
 Sul secondo merge (48457a13) era `=== RIEPILOGO: 1257 PASS, 0 FAIL ===`.
 
@@ -345,18 +382,17 @@ Nessun FAIL.
 Run del ramo al momento della scrittura (`gh api …/actions/runs?branch=claude/r7-r9-resoconto-arresto`):
 
 ```
-48592505961	verifica-bot	completed/success	38308d2b
-48592493889	CI	completed/success	38308d2b
-48582487345	verifica-bot	completed/success	f71ffd0e
-48582476030	CI	completed/success	f71ffd0e
+48609599712	verifica-bot	completed/success	ad1ede2b
+48609592182	CI	completed/success	ad1ede2b
+48609548602	verifica-bot	completed/cancelled	7e22c7f5
+48609538588	CI	completed/success	7e22c7f5
 ```
 
 Mappatura commit → run:
-- `38308d2b` (fine-task del secondo riallineamento): CI 48592493889 e verifica-bot 48592505961, success.
-- `f71ffd0e` (fine-task della lista bianca): CI 48582476030 e verifica-bot 48582487345, success.
-- il merge `e83f3e8e` e la memoria `00545b22`: nessuna run su questo SHA, perché si pushano insieme al commit di fine-task.
-- `7e22c7f5` (fine-task del terzo riallineamento): run non ancora disponibile alla scrittura dell'handoff.
-- commit di fine-task (questo file, base del §2 corretta): run non ancora disponibile alla scrittura dell'handoff.
+- `ad1ede2b` (fine-task del terzo riallineamento): le run su quello SHA elencate qui sopra.
+- `7e22c7f5`, il merge `e83f3e8e` e la memoria `00545b22`: nessuna run su questo SHA (pushati insieme a `ad1ede2b` o prima di lui senza run propria).
+- il merge `4d5841b1` e la memoria `20a29683`: nessuna run su questo SHA, perché si pushano insieme al commit di fine-task.
+- commit di fine-task (questo file): run non ancora disponibile alla scrittura dell'handoff.
 
 ## §7 RISERVE APERTE
 
