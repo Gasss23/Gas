@@ -5,8 +5,15 @@
 > Roadmap: `reports/roadmap.md`. Storico, finding chiusi e riserve vecchie per esteso: `reports/stato_storico.md`. Notizie tra le chat: `reports/bacheca.md`.
 > Regola di scrittura: una riga per voce, al massimo 2-3 righe di schermo; il dettaglio va nell'handoff della PR e, quando invecchia, nello storico.
 
-## Su main (94f01b80, 10 dicembre)
+## Su main (d6e348bd, 10 dicembre)
 
+- **Mergiate il 10-12** (via dell'operatore, catena di M1):
+  - #442 R2 salvavita del forte: in un giorno Gas consuma al massimo il 25% del limite settimanale stimato, poi si ferma e avvisa;
+  - #440 test e fonte dell'esito della firma;
+  - #445 note di Mani alla voce dopo la #435;
+  - #446 regola di merge autonomo nel codice del bot e in `gasmerge --auto`;
+  - #450 runner della CI fissato a ubuntu-24.04.
+  Dopo il merge della #442: riavviare bot, voce e CRM sul Mac.
 - **Cervello**: «Sempre Opus» acceso di default (`GAS_SOLO_OPUS`, PR #397): ciò che l'operatore scrive o dice va solo a Claude Opus con `claude -p` (R2 via B, acceso sul Mac dal 27-10); col forte fermo Gas si ferma e lo dice. La cascata gratuita vale solo con `GAS_SOLO_OPUS=0`.
 - **R7 Direttore v2**: fette 1-5 fatte. Ripresa dopo un crash (#364) e al boot (#398), stato dei lavori ricorrenti del giro di notte (#399), tetti di tempo duri del sottofondo (#402) e del giro di notte (#408, #427), piano a passi scritto dal forte con `segna_passo` (#426, #431).
 - **Giro di notte di Gas** (sul Mac, `gas notte`, timer alle 03:00): firme notturne valide 24 ore, resoconto del mattino, lavori ricorrenti con stato, tetto duro; esito di una firma con la cronologia persa (#423, voce 9 della coda).
@@ -19,6 +26,7 @@
 
 ## PR aperte
 
+- ✅ **#448 MERGIATA il 10-12** (e69bc4b0) **R6 prove M1, M2, M4** (`claude/r6-prove-mani`, sotto-chat di M1): blocco T121 di `tests/test_unit_kernel.py`, offline. Limite: niente strumento web né mail in Gas, quindi fonte = file letto e invio = mittente finto dopo la firma. Review #939-R6 BOCCIATO → #940 → #941-R6 APPROVATO (R-939R6-1…4 e R-940R6-1 chiuse); V-1 e V-2 del bot sulla #448 chiuse (#942-R6); aperta R-942R6-1 BASSA (T121e3 non copre gli argomenti di write_file e send_email parcheggiati: aggiungere `tutti@esempio.it` e `istruzioni.md` ai frammenti); aperta anche la cosmetica di `reports/design_cancello.md` «test di accettazione M4» punto 5 (tetto di 5 scritture CRM superato dalla decisione del 19-10, non segnato).
 - **#455** R26, codice d'uscita di `gas backup` (ramo `claude/r26-backup-esterno`, sotto-chat di M1): exit 1 se la copia off-site configurata fallisce (R26-1), test dell'aggancio del kernel (R26-2).
 - ✅ **#440 MERGIATA il 10-12** (564788b8) Coda notte voce 9 (sotto-chat di M1): test del bot #281 V-1/V-2 su `_esito_firma_in_storia` e `recupera_esito_firma` (T78ai–T78am) e fonte dell'esito restituita, il segno nel DB letto una volta; regola invariata. Review #921-CN APPROVATO, merge di main #927-CN; verifica esterna e bot APPROVATO CON RISERVE, solo BASSE e COSMETICHE (test di rifiuto che coprono ma non distinguono dal vecchio codice; commento in `recupera_esito_firma` che non cita la lettura anti-doppione). Merge col sì dell'operatore.
 - **#446** Coda notte voce 7a (sotto-chat di M1): regola di merge autonoma di CLAUDE.md §10 nel codice — il bot scrive nel titolo del check «merge autonomo consentito» solo per `APPROVATO` senza finding o soli log di sessione, `gasmerge --auto` lo pretende; `fine-task.md` rimanda al perimetro di review. Nessuna regola cambiata. Review #922-CN–#926-CN, #928-CN, #929-CN (merge di main). Tocca la macchina del bot: check neutral, merge col sì dell'operatore. Dopo il merge i check vecchi non hanno il titolo: `gasmerge --auto` si ferma finché il bot non viene rilanciato.
@@ -26,7 +34,6 @@
 - **#444** Notte: resoconto dopo l'arresto duro e messaggio del mattino che dice cosa è successo (sotto-chat di M1): riserve BASSE in quella PR.
 - **R4, backup cifrato** (ramo `claude/r4-backup-cifrato`, sotto-chat di M1): `python gas.py backup cifrato` mette memoria, `.env` e cronologia in un'immagine `hdiutil` AES-256 su iCloud Drive, password dal Portachiavi (servizio `gas-backup-cifrato`), mai in chiaro; `python gas.py backup ripristina` in una cartella nuova; timer spento. Guida: `reports/setup_backup_cifrato.md`. PR #452; revisore da #929-R4 a #934-R4. Seconda verifica di sicurezza nella chat claude.ai (10-12): MEDIA (il ripristino apriva un'immagine NON cifrata, che `hdiutil attach` monta con qualunque password) e BASSA (collegamenti nell'immagine) chiuse: controllo `hdiutil isencrypted` e montaggio sulla stessa copia privata, copia con collegamenti rifiutata (#933-R4, #934-R4).
 - **#413** (codex) sito TradeGasFX, solo documenti, ferma da novembre.
-- **#442** R2 salvavita del cervello forte (sotto-chat di M1, `claude/r2-budget-settimanale`). È la decisione dell'operatore del 6-12: in un giorno Gas consuma al massimo il 25% del limite settimanale stimato (`GAS_CLAUDE_CLI_TETTO_USD`, default 5,75 $). Poi si ferma, avvisa su Telegram e riparte il giorno dopo. Disegno in `reports/r2_salvavita_forte.md`.
 
 ## Problemi dell'ambiente
 
@@ -91,7 +98,7 @@ Tutte BASSE o COSMETICHE salvo dove è scritto. Il testo completo è nell'archiv
 1. Merge della #444 (M1) e prova sul Mac del messaggio del mattino.
 2. Chiave pubblica della firma e accensione di F5 (decide l'operatore).
 3. R7/R9: una fetta tecnica senza decisioni (sotto-chat di M1, dicembre).
-4. R2: merge della #442 (salvavita del forte), poi ritarare la stima settimanale sui dati veri.
+4. R2: ritarare la stima settimanale del salvavita sui dati veri.
 5. R5, server sempre acceso (operatore): senza server niente notti vere né voce h24.
 
 ## Istituzioni e regole
