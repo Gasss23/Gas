@@ -5,7 +5,7 @@
 > Roadmap: `reports/roadmap.md`. Storico, finding chiusi e riserve vecchie per esteso: `reports/stato_storico.md`. Notizie tra le chat: `reports/bacheca.md`.
 > Regola di scrittura: una riga per voce, al massimo 2-3 righe di schermo; il dettaglio va nell'handoff della PR e, quando invecchia, nello storico.
 
-## Su main (397b3e8f, 10 dicembre)
+## Su main (b522727c, 10 dicembre)
 
 - **Mergiate il 10-12** (via dell'operatore, catena di M1):
   - #442 (8e617466) R2 salvavita del forte: in un giorno Gas consuma al massimo il 25% del limite settimanale stimato, poi si ferma e avvisa;
@@ -18,7 +18,8 @@
   - #448 (e69bc4b0) R6 prove M1, M2, M4 (blocco T121 dei test del kernel);
   - #457 (23d7b1e5) roadmap §5 verificata contro il codice (solo documenti; V-1 MEDIA del bot sul primo giro corretta);
   - #447 (355cd0dc) R6 C-pin: nel pin del diario solo tipo ed esito [OK]/[KO], mai argomenti (test T123); bot sull'head 4551e4ce APPROVATO CON RISERVE, V-1 BASSA: vedi riserve R6);
-  - #456 (397b3e8f) test dei comandi dei vettori (T93c su `calibrate-vectors` ed `eval-vectors`).
+  - #456 (397b3e8f) test dei comandi dei vettori (T93c su `calibrate-vectors` ed `eval-vectors`);
+  - #453 (b522727c) R9 riserve piccole: esito di `rifletti` senza il testo dell'errore, consiglio giusto per il recap NON fidato (R-202-1 resta aperta; con la #454 conflitto previsto sull'`except` esterno di `rifletti`: tenere solo il tipo dell'errore, T80ah).
   Dopo il merge della #442: riavviare bot, voce e CRM sul Mac.
 - **Cervello**: «Sempre Opus» acceso di default (`GAS_SOLO_OPUS`, PR #397): ciò che l'operatore scrive o dice va solo a Claude Opus con `claude -p` (R2 via B, acceso sul Mac dal 27-10); col forte fermo Gas si ferma e lo dice. La cascata gratuita vale solo con `GAS_SOLO_OPUS=0`.
 - **R7 Direttore v2**: fette 1-5 fatte. Ripresa dopo un crash (#364) e al boot (#398), stato dei lavori ricorrenti del giro di notte (#399), tetti di tempo duri del sottofondo (#402) e del giro di notte (#408, #427), piano a passi scritto dal forte con `segna_passo` (#426, #431).
@@ -79,6 +80,7 @@ Tutte BASSE o COSMETICHE salvo dove è scritto. Il testo completo è nell'archiv
 - **R26 codice d'uscita di `gas backup` (#455, mergiata)**: bot sull'head 7677b8fd APPROVATO CON RISERVE, V-1 COSMETICA (le citazioni della review #936-R26 valevano alla base 7c5b2700, non dopo il merge). Fonte: review #950-CN.
 - **Piano di Luca (#434)**: V-1, le tre copie si allineano a mano e lo script del PDF non è nel repo; V-2 COSMETICA.
 - **Riserve di ottobre e prima**: per area in `reports/roadmap.md` §5. Quelle MEDIA ancora aperte: V-1 ve #180 / V-2 bot #180 (codice di cancello e firma: doppia verifica, firma solo coi bottoni, decisione presa, da mettere nel codice); V-B e V-C dei controlli di fine lavoro; R-196-1 (bot con strumenti rotti → RIPROVA); R-ve261-2 e R-ve246-5 del lettore web (decisioni dell'operatore).
+- **Backup cifrato R4, bot #452 su a98fb620 V-1 BASSA** (fetta successiva, decisione di M1 del 10-12): un ripristino con una CARTELLA scelta a mano dentro Documenti, Scrivania o iCloud Drive non viene rifiutato, e `.env` e memoria finirebbero in chiaro in una cartella sincronizzata. Il default (cartella Inizio) è sicuro.
 
 ## Da fare sul Mac (operatore)
 

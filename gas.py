@@ -5015,7 +5015,7 @@ class GasKernel:
         esito: Dict[str, Any] = {
             "ok": False, "errore": None, "provider": None, "recap_id": None,
             "recap_tipo": None, "contaminata": False, "lezioni": [], "scartate": [],
-            "provider_atteso": None, "recap": None,
+            "provider_atteso": None, "recap": None, "pin_non_fidato": False,
         }
         try:
             if self.memory is None:
@@ -5046,9 +5046,11 @@ class GasKernel:
                 for m in self.history) or _ha_seguito_voce(self.history)  # V-1 bot e44c4b0
             # R-371-2: anche un pin non fidato visto in questa sessione, o mostrato
             # adesso, rende la riflessione non fidata (il recap non viene reiniettato).
-            if not contaminata:
-                self._memoria_pin()
-                contaminata = bool(self._pin_non_fidato or self._pin_non_fidato_visto)
+            # V-2 bot #453: il pin si valuta sempre, anche a finestra già contaminata, così
+            # il consiglio all'operatore sa se basta `clear` (lead «non fidati» nel pin: no).
+            self._memoria_pin()
+            esito["pin_non_fidato"] = bool(self._pin_non_fidato)
+            contaminata = contaminata or bool(self._pin_non_fidato or self._pin_non_fidato_visto)
             esito["contaminata"] = contaminata
             # Blocco esteso dei nomi (operatore 2026-11-10 notte, CLAUDE.md §2): una
             # trascrizione con dati di lead va SOLO al forte; forte spento → riflessione
@@ -5227,8 +5229,13 @@ class GasKernel:
             esito["ok"] = True
             return esito
         except Exception as e:
-            logging.warning(f"rifletti fallita: {e}")
-            esito["errore"] = f"errore interno: {e}"
+            # Roadmap R9 (ramo d'eccezione): come nel ramo dei provider (V-4 verifica esterna
+            # #156) il testo dell'eccezione può riecheggiare contenuti esterni: nel log è
+            # limitato e marcato NON FIDATO; nell'esito (stampato all'operatore, e di notte
+            # scritto nel log da _rifletti_compito) va solo il tipo.
+            logging.warning(f"rifletti fallita: {type(e).__name__}: "
+                            f"errore[NON FIDATO]={_anteprima_log(str(e))}")
+            esito["errore"] = f"errore interno ({type(e).__name__}, dettagli in gas_debug.log)"
             return esito
 
     def _trova_contatto(self, termine: str) -> Tuple[Optional[Dict[str, Any]], Optional[str]]:
@@ -7703,8 +7710,9 @@ def lezioni_cmd(root_dir: Optional[str] = None) -> int:
         return 1
 
 
-def _stampa_riflessione(esito: Dict[str, Any]) -> None:
-    """Stampa l'esito di GasKernel.rifletti() per l'operatore (CLI e REPL)."""
+def _stampa_riflessione(esito: Dict[str, Any], dentro_clear: bool = False) -> None:
+    """Stampa l'esito di GasKernel.rifletti() per l'operatore (CLI e REPL). `dentro_clear`:
+    chiamata da `clear`, che sta già pulendo la cronologia (niente consiglio di farlo)."""
     if not esito.get("ok"):
         print(f"✗ Riflessione non eseguita: {esito.get('errore')}")
         return
@@ -7726,6 +7734,16 @@ def _stampa_riflessione(esito: Dict[str, Any]) -> None:
               f"il task conteneva output di tool non garantiti (file letti, comandi, "
               f"ricerche in memoria, cronologia compressa), quindi NON verrà "
               f"iniettato automaticamente. Resta consultabile con 'ricorda'.")
+        # V-2 bot #453: il consiglio giusto. Con lead «non fidati» nel pin `clear` non basta.
+        if esito.get("pin_non_fidato"):
+            # R-934R9-1/2: anche la memoria non leggibile segna il pin (fail-closed); fuori
+            # da `clear` serve pure `clear`, per la finestra.
+            print("  Il pin di memoria è segnato non fidato (lead «non fidati» tra gli attivi, "
+                  "o memoria non leggibile): finché resta così, anche dopo 'clear' i recap "
+                  "saranno non fidati. Controlla i lead con 'gas fida-contatto' (elenco) e "
+                  "'gas fida-contatto <chiave>'" + ("." if dentro_clear else ", poi 'clear'."))
+        elif not dentro_clear:
+            print("  Per tornare a recap fidati: 'clear' (riparte da una cronologia nuova).")
     if esito.get("lezioni"):
         print("  Lezioni proposte (in quarantena, entrano nel prompt solo se le approvi):")
         for lz in esito["lezioni"]:
@@ -7748,7 +7766,7 @@ def _clear_con_riflessione(kernel: "GasKernel") -> None:
         from modules.notte.notte import riflessione_auto_attiva
         if kernel.history and riflessione_auto_attiva():
             print("Rifletto sul task prima di pulire… (Ctrl-C per saltare)")
-            _stampa_riflessione(kernel.rifletti())
+            _stampa_riflessione(kernel.rifletti(), dentro_clear=True)
     except KeyboardInterrupt:
         print("\n✗ Riflessione saltata (Ctrl-C).")
     except Exception as e:  # rifletti non solleva; cintura per import e stampa
