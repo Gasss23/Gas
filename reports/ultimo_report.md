@@ -17,7 +17,16 @@
    - R-947CRM-1: #455 segnata mergiata, intestazione «Su main (e69bc4b0)», verdetto del bot sull'head 5f007aec nella riga della #448;
    - R-947CRM-2: tolte da «PR aperte» la #446 e il doppione della #440;
    - cosmetica: le note di R6 che vivevano solo nell'handoff di main sono in «Riserve aperte».
+9. **Bot sulla #459 (head eefdc007)**: APPROVATO CON RISERVE, una BASSA e due COSMETICHE, tutte chiuse:
+   - V-1 BASSA: «PR aperte» ripulita, cioè #448, #440, #452 (anch'essa mergiata) e #457 spostate in «Su main», e le riserve della #448 portate in «Riserve aperte»;
+   - V-2 COSMETICA: tolti due doppioni in «Riserve aperte», ora lo stato ha 104 righe;
+   - V-3 COSMETICA: la frase di §4 dell'handoff ora cita anche la memoria del revisore.
+10. **Secondo merge di main (#457, solo documenti)**: merge e8fcc4ee, con i conflitti risolti con la regola 3. Non tocca il perimetro, quindi non serve il revisore.
+11. **Decisioni 26-28 dell'operatore** (scritte in `reports/crm/decisioni.md`, `domande.md`, `guida.md` §7, roadmap e stato):
+   - broker attuale più storico, e più deal per broker;
+   - le cifre dei deal le dà l'operatore all'agente, mai nel repo;
+   - i messaggi ai clienti partono al momento giusto, con frequenza per cliente e dopo un risultato positivo.
 
 ## Anomalie
 
-- Nella copia ripristinata risultavano 0 clienti. È giusto solo se l'operatore non ne ha ancora inseriti: da confermare con l'operatore.
+- Nessuna. Nella copia ripristinata c'erano 0 clienti, ed è giusto: l'operatore ha confermato di non averne ancora inseriti.

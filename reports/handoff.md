@@ -1,6 +1,6 @@
 # HANDOFF — Dossier di fine sessione
 
-**Sessione:** 10 dicembre 2026, copia cifrata del CRM accesa sul Mac (ramo `claude/nifty-galileo-3k7kbm`, ripartito da main `48457a13`, poi merge di main `e69bc4b0` con la PR #448 dell'altra chat)
+**Sessione:** 10 dicembre 2026, copia cifrata del CRM accesa sul Mac (ramo `claude/nifty-galileo-3k7kbm`, ripartito da main `48457a13`, poi merge di main `e69bc4b0` con la PR #448 e `23d7b1e5` con la PR #457 delle altre chat)
 
 ---
 
@@ -12,17 +12,24 @@
 
 - **Fetta 1 — Copia cifrata del CRM**: FATTA sul Mac dall'operatore, con la guida passo per passo in chat. L'uscita di `installa.sh` dice «ATTIVA … (prova di scrittura riuscita)». Scritto in `reports/stato_progetto.md`, «Fatti sul Mac», col rischio accettato (password comparsa in chat, non cambiata) e lo stash della memoria del revisore sul Mac.
 - **Fetta 1bis — Password della scheda in «Fatti sul Mac»**: FATTA (V-1 BASSA del bot sulla #459, verdetto su a1bce8e0).
-- **Fetta 2 — Prova di ripristino**: FATTA dall'operatore sul Mac il 10-12. Il ripristino in `/tmp/prova_crm.db` ha detto «Database ripristinato»; copia di prova cancellata. Tolta da «Da fare sul Mac» e scritta in «Fatti sul Mac». Nella copia c'erano 0 clienti: da confermare con l'operatore.
+- **Fetta 2 — Prova di ripristino**: FATTA dall'operatore sul Mac il 10-12. Il ripristino in `/tmp/prova_crm.db` ha detto «Database ripristinato»; copia di prova cancellata. Tolta da «Da fare sul Mac» e scritta in «Fatti sul Mac». Nella copia c'erano 0 clienti, ed è giusto: l'operatore non ne ha ancora inseriti (confermato il 10-12).
 - **Fetta 3 — Merge di main (#448)**: FATTA. Merge 0c6de22f; i conflitti erano solo nei log di sessione, risolti con la regola 3. Review #947-CRM APPROVATO CON RISERVE; le riserve R-947CRM-1, R-947CRM-2 e la cosmetica sono chiuse in `reports/stato_progetto.md`.
+- **Fetta 4 — Note del bot sulla #459 (head eefdc007)**: FATTA. Il verdetto era APPROVATO CON RISERVE, tutte chiuse: V-1 BASSA («PR aperte» ripulita; anche #452 e #457 tra le mergiate, riserve della #448 in «Riserve aperte»), V-2 COSMETICA (tolti due doppioni), V-3 COSMETICA (frase di §4).
+- **Fetta 5 — Merge di main (#457)**: FATTA, merge e8fcc4ee. Erano solo documenti: conflitti nei log di sessione risolti con la regola 3, revisore non richiesto.
+- **Fetta 6 — Decisioni 26-28 dell'operatore**: SCRITTE in `reports/crm/decisioni.md`, `domande.md`, `guida.md` §7, roadmap e stato. Broker attuale più storico e più deal per broker; le cifre dei deal le dà l'operatore all'agente, mai nel repo; messaggi al momento giusto. Costruzione: prossima fetta.
 
 ## §2 GIT DIFF --STAT (sessione)
 
 ```
  .claude/agents/memoria_revisore.md |   2 ++
- reports/diff_sessione.md           |  17 ++++++++--------
+ reports/crm/decisioni.md           |   6 ++++++
+ reports/crm/domande.md             |   2 +-
+ reports/crm/guida.md               |   3 ++-
+ reports/diff_sessione.md           |  14 +++++++++-----
  reports/handoff.md                 | n/d
- reports/stato_progetto.md          |  17 ++++++++--------
- reports/ultimo_report.md           |  32 ++++++++++++++----------------
+ reports/roadmap.md                 |   2 +-
+ reports/stato_progetto.md          |  25 ++++++++++++-------------
+ reports/ultimo_report.md           |  48 ++++++++++++++++++++++++++----------------------
 ```
 
 NB: la riga di `reports/handoff.md` dice `n/d` e manca la riga di totale (regola «n/d»): il conteggio dell'handoff non si può misurare mentre lo si scrive.
@@ -30,6 +37,8 @@ NB: la riga di `reports/handoff.md` dice `n/d` e manca la riga di totale (regola
 ## §3 GIT LOG --ONELINE (sessione)
 
 ```
+e8fcc4ee Merge di main (#457) e decisioni 26-28 del CRM
+eefdc007 docs(fine-task): prova di ripristino fatta e riserve della review #947
 18e9f65f chore(revisore): memoria review #947 — APPROVATO CON RISERVE
 0c6de22f Merge di main (PR #448) nella PR #459
 2659f842 docs(fine-task): report con la password della scheda
@@ -42,7 +51,7 @@ NB: il commit di fine-task che contiene questo file non compare in questo log, p
 
 ## §4 VERDETTO DEL REVISORE (per commit motore)
 
-Unica review della sessione: il merge di main 0c6de22f, che porta `tests/test_unit_kernel.py` dalla PR #448. I commit nostri toccano solo `reports/`, fuori da `.claude/perimetro_review.txt`. Verdetto integrale:
+Unica review della sessione: il merge di main 0c6de22f, che porta `tests/test_unit_kernel.py` dalla PR #448. Gli altri commit nostri toccano solo `reports/` e la memoria del revisore (18e9f65f, scritta con `scripts/commit_memoria_revisore.sh`), fuori da `.claude/perimetro_review.txt`. Il secondo merge di main (e8fcc4ee, PR #457) porta solo documenti: revisore non richiesto. Verdetto integrale:
 
 ## VERDETTO: APPROVATO CON RISERVE
 
@@ -96,15 +105,15 @@ Nessuna modifica nostra a gas.py o ai test. Il merge di main porta il blocco T12
 ## §6 STATO CI
 
 ```
+completed	success	Stato: copia cifrata del CRM attiva sul Mac (10 dicembre)	verifica-bot	claude/nifty-galileo-3k7kbm	pull_request_target	48593980902	2m45s	2026-12-10T16:32:19Z
+in_progress		docs(fine-task): prova di ripristino fatta e riserve della review #947	CI	claude/nifty-galileo-3k7kbm	push	48593965486	12m3s	2026-12-10T16:32:14Z
 completed	success	Stato: copia cifrata del CRM attiva sul Mac (10 dicembre)	verifica-bot	claude/nifty-galileo-3k7kbm	pull_request_target	48590456255	2m1s	2026-12-10T16:15:35Z
-completed	success	docs(fine-task): report con la password della scheda	CI	claude/nifty-galileo-3k7kbm	push	48590441438	12m12s	2026-12-10T16:15:32Z
-completed	success	Stato: copia cifrata del CRM attiva sul Mac (10 dicembre)	verifica-bot	claude/nifty-galileo-3k7kbm	pull_request_target	48589949392	1m52s	2026-12-10T16:13:13Z
 ```
 
 - Commit di sessione e commit di fine-task: run non ancora disponibile alla scrittura dell'handoff, oppure in corso come nell'elenco qui sopra. Lo stato vero è sulla pagina della PR #459.
 
 ## §7 RISERVE APERTE
 
-- Nella copia ripristinata risultavano 0 clienti: va confermato con l'operatore che non ne abbia ancora inseriti.
+- Deal per broker e messaggi al momento giusto (decisioni 24, 26-28): da costruire; servono le cifre dall'operatore.
 - Password della copia cifrata comparsa in chat: rischio accettato dall'operatore il 10-12.
 - Restano le riserve delle PR precedenti in `reports/stato_progetto.md`.
