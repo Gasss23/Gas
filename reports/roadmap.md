@@ -316,7 +316,7 @@ Segnato nel repo come "molto importante, non prioritario". Magazzino delle tue n
 
 Sono le "task minori" per il turno di notte. Gravità come scritta nei file.
 
-Verifica del 10 dicembre (PR della sotto-chat di M1): ogni voce che ha un identificativo è stata cercata nel codice e nei test. Sono segnate ✅ solo quelle con un file:riga e un test che lo provano. Le altre restano com'erano: un identificativo che non compare nel codice non prova né la chiusura né l'apertura. Le voci «Tre comandi dei vettori», «R26-1, R26-2», «Nessun test per i due comandi dei vettori», «`gas_debug.log`», «R-tel-budget-perf» e «`setup_notte.md`» le aggiornano le PR #455 e #456.
+Verifica del 10 dicembre (PR della sotto-chat di M1): ogni voce che ha un identificativo è stata cercata nel codice e nei test. Sono segnate ✅ solo quelle con un file:riga e un test che lo provano, e senza residui registrati nello storico. Dove c'è un residuo, la voce è scritta come «mitigata» oppure riporta le riserve figlie ancora aperte. Le altre restano com'erano: un identificativo che non compare nel codice non prova né la chiusura né l'apertura. Le voci «Tre comandi dei vettori», «R26-1, R26-2», «Nessun test per i due comandi dei vettori», «`gas_debug.log`», «R-tel-budget-perf» e «`setup_notte.md`» le aggiornano le PR #455 e #456.
 
 ### 5.1 Lettura e comandi (le chiude R0)
 - R-273-1 (bassa): tre comandi hanno una lista di opzioni vietate invece che permesse.
@@ -334,8 +334,8 @@ Verifica del 10 dicembre (PR della sotto-chat di M1): ogni voce che ha un identi
 - Note basse su #180: finta riga di intestazione dentro il diff della firma; caratteri invisibili gestiti in parte per classe e in parte a elenco; messaggi diversi al modello senza avviso a te; un diff oltre 4096 caratteri non passa su Telegram; caratteri sosia non rilevabili; "una PR per scopo" saltata.
 - ✅ R-203-2 e C-d superate dal principio dell'autonomia del 19 ottobre (capitolo 0), nel codice dal 20 ottobre (vedi R1). `stato_progetto.md` e `CLAUDE.md` allineati il 20 ottobre.
 - ✅ C5 fatta: scadenza delle approvazioni (`expire_stale_approvals`, `modules/memory/store.py:2172`), avviso delle firme scadute su Telegram (`modules/telegram/bot.py:447`, test T73d2) e riga in doctor (`gas.py:6681`) (verificato nel codice il 10 dicembre). C6 non fatta: bottone Modifica e firme a gruppi. C-pin non fatta.
-- ✅ R-c3-1b: chiusa, scadono anche le righe con scadenza non numerica (`modules/memory/store.py:2139`, test T73h-bis) (verificato nel codice il 10 dicembre). Aperte: R-c3-2 (validare la durata), R-c3-5 (cosmetica).
-- ✅ R-c4b1-3: invio del messaggio di firma che bloccava il turno fino a 15 secondi per destinatario. Chiusa: invio in parallelo (`modules/telegram/bot.py:347`, test T77o2) (verificato nel codice il 10 dicembre).
+- R-c3-1b: mitigata, non chiusa. Scadono anche le righe con scadenza non numerica (`modules/memory/store.py:2139`, test T73h-bis) (verificato nel codice il 10 dicembre), ma resta il motivo registrato in `reports/stato_storico.md:1164`: la controprova di T73h-bis è simulata con SQL grezzo, non col codice di prima del fix. Aperte anche R-c3-2 (validare la durata) e R-c3-5 (cosmetica).
+- ✅ R-c4b1-3: invio del messaggio di firma che bloccava il turno fino a 15 secondi per destinatario. Chiusa: invio in parallelo (`modules/telegram/bot.py:347`, test T77o2) (verificato nel codice il 10 dicembre). Aperte le figlie (`reports/stato_storico.md:1422`): R-396-1 BASSA, il tetto di ~15 s non è assoluto (DNS, oltre 8 destinatari); R-396-2 COSMETICA, doppio avviso.
 - R-c4b1-4: una riga rovinata conta nel tetto finché non scade.
 - R-c4b2-6: esecuzione nello stesso filo del bot; i bottoni degli altri destinatari restano.
 - R-c4b2-7: dopo un errore del database la richiesta resta senza bottoni.
@@ -360,7 +360,7 @@ Verifica del 10 dicembre (PR della sotto-chat di M1): ogni voce che ha un identi
 
 ### 5.4 Memoria, conoscenza, vettori
 - F-diario-args, F-args-pin (vedi R6).
-- ✅ R-fts-1 (tetto alle parole cercate): chiusa (`modules/memory/store.py:590`, test T95) (verificato nel codice il 10 dicembre). Aperte: R-fts-2, R-fts-3, R-e2e-refactor-1/2, R-k4-3 (minori o cosmetiche).
+- ✅ R-fts-1 (tetto alle parole cercate): chiusa (`modules/memory/store.py:590`, test T95) (verificato nel codice il 10 dicembre). Aperte le figlie (`reports/stato_storico.md:1422`): R-412-1 BASSA, si tengono le prime 12 parole, stopword incluse; R-412-2 COSMETICA, T95 parziale. Aperte anche R-fts-2, R-fts-3, R-e2e-refactor-1/2, R-k4-3 (minori o cosmetiche).
 - Prova reale della conoscenza: 2 su 3; fallisce la domanda di una parola sola.
 - Iniezione "comportamentale": mitigata, non chiusa.
 - R-lez-bis-1 (cosmetica), R-lez-2 (nessun blocco strutturale sugli strumenti delle lezioni, coperto da un test).
@@ -426,12 +426,12 @@ Verifica del 10 dicembre (PR della sotto-chat di M1): ogni voce che ha un identi
 - V-B (media): il controllo prova che le citazioni esistono, non che la revisione sia avvenuta; il segno di "revisione fatta" lega il diff, non il verdetto. V-C (media): l'aggancio vede solo `git commit`.
 - V-5 esterna #180 (bassa): il controllo delle citazioni scarta quelle precedute da una parola con i due punti e non vede più una riga inesistente. V-3 esterna #180: regola di fine lavoro da precisare.
 - R-141-2 (mitigata): una PR può svuotare i controlli tenendone il nome. R-143-2 (mitigata), R-143-3 (👤 uscita dallo stallo).
-- ✅ R-136-2 e R-138-3: chiuse (`scripts/check_verdetto.py:23` e `:106`; test `test_r136_2_*` e `test_r138_3_variants_open_and_prose_does_not` in `tests/test_unit_handoff_check.py`) (verificato nel codice il 10 dicembre). Aperte: R-139-1, R-136-3 (formati di verdetto che passano o si spezzano).
+- R-136-2 e R-138-3: mitigate, non chiuse. La regex dei verdetti è allargata (`scripts/check_verdetto.py:23` e `:106`; test `test_r136_2_*` e `test_r138_3_variants_open_and_prose_does_not` in `tests/test_unit_handoff_check.py`) (verificato nel codice il 10 dicembre). Restano «fail-open» la riga di tabella e la voce di elenco `- **Verdetto**:` (`reports/stato_storico.md:977`); la seconda è voluta e fissata da `test_r136_2_list_item_esito_does_not_split`. Aperte anche R-139-1 e R-136-3 (formati di verdetto che passano o si spezzano).
 - R-137-1, R-137-2 / R-gjq-1 (il cancello blocca qualunque comando che contiene "git … commit"), R-137-3, R-gjq-2, R-gjq-3.
 - R-138-5 / V-5 #121 (👤): file fuori dal perimetro di revisione (`.gitignore`, `knowledge/`, `CLAUDE.md`). V-3 #121 (👤): etichette `origin/*`.
 - F-controlli-auto: verdetto vuoto che passa; dossier scritto prima del push; esiti diversi tra le parti.
 - R-ci-1: ricerca del titolo non ancorata a inizio riga. R-verdetto-evidenza: manca il controllo sulla riga citata.
-- ✅ R-147-2: chiusa (test `test_tag_origin_main_non_dirotta_il_perimetro` in `tests/test_unit_gasmerge.py`) (verificato nel codice il 10 dicembre). Aperte: R-finegat-1, R-finegat-2, R-finale-2.
+- ✅ R-147-2: chiusa sul perimetro letto da main (test `test_tag_origin_main_non_dirotta_il_perimetro` in `tests/test_unit_gasmerge.py`) (verificato nel codice il 10 dicembre). Residuo registrato (`reports/stato_storico.md:969`): resta senza test solo `gasmerge.sh:42`, la visualizzazione. Aperte: R-finegat-1, R-finegat-2, R-finale-2.
 - V-2 della verifica #127 (un secondo aggiornamento senza pulizia, non coperto da test). V-3 della verifica #123: il controllo degli indirizzi IP è cieco a certe codifiche e agli indirizzi spezzati.
 - R-155-3 (👤): due agenti nella stessa cartella. Finding "aggancio di fine sessione + sessioni parallele" mai registrato.
 - 👤 F3 "partenza su `main`": i commit fatti direttamente su `main` sfuggono all'aggancio.

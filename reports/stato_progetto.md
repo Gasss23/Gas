@@ -19,7 +19,7 @@
 
 ## PR aperte
 
-- **#457** Roadmap §5 verificata contro il codice (ramo `claude/roadmap-s5-verifica`, sotto-chat di M1, solo documenti): 7 voci aggiornate con file:riga e test; quelle senza prove restano aperte.
+- **#457** Roadmap §5 verificata contro il codice (ramo `claude/roadmap-s5-verifica`, sotto-chat di M1, solo documenti): voci aggiornate con file:riga e test e con i residui dello storico; quelle senza prove restano aperte. Bot sul primo giro: V-1 MEDIA (R-136-2/R-138-3 erano mitigate, non chiuse), corretta.
 - **#444** Notte: resoconto dopo l'arresto duro e messaggio del mattino che dice cosa è successo (sotto-chat di M1): riserve BASSE in quella PR.
 - **#413** (codex) sito TradeGasFX, solo documenti, ferma da novembre.
 
