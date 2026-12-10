@@ -15491,6 +15491,20 @@ try:
     _r124g4 = _k124e._ricorda(contatto="#777777")
     check("T124g chiave «#<cifre>» senza quell'id: trovata per chiave esatta",
           "Lead Hashtag" in _r124g4, _r124g4[:300])
+    # V-1 bot #463: a rubrica illeggibile (le letture danno None) ricorda("#<id>") non dice
+    # «nessun lead» ma che la rubrica non è stata letta; con la rubrica leggibile sì
+    _m124g = _k124e.memory
+    _sv124g = (_m124g.get_contatto, _m124g.get_contatto_per_chiave, _m124g.leggi_contatti)
+    try:
+        _m124g.get_contatto = lambda _i: None
+        _m124g.get_contatto_per_chiave = lambda _c: None
+        _m124g.leggi_contatti = lambda filtro_stato=None: None
+        _r124g5 = _k124e._ricorda(contatto=f"#{_id124e}")
+    finally:
+        _m124g.get_contatto, _m124g.get_contatto_per_chiave, _m124g.leggi_contatti = _sv124g
+    check("T124g rubrica illeggibile: «NON letta», mai «Nessun lead con id»",
+          "Rubrica dei lead NON letta" in _r124g5 and "Nessun lead con id" not in _r124g5,
+          _r124g5[:300])
     # T124h — V-1 bot #463: il nome del file scritto (scelto dal modello) non arriva al
     # pin anonimo dei cervelli non forti; nel pin pieno resta
     check("T124h _riga_diario_pin senza file per l'anonimo",

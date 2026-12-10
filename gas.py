@@ -4785,7 +4785,7 @@ class GasKernel:
                     nome = _campo_pin(c.get("nome") or c.get("chiave") or "?") or "?"
                     # R6 C-pin (M1, 10-12): la prossima azione è testo libero, anche di
                     # terzi: nel pin solo che c'è; il testo con ricorda. L'ultimo contatto
-                    # solo se è una data vera.
+                    # solo se ha la forma di una data (AAAA-MM-GG: solo cifre e trattini, V-2 bot #463).
                     pa = (" → prossima azione fissata (dettagli con ricorda)"
                           if c.get("prossima_azione") else "")
                     _ult = str(c.get("ultimo_contatto") or "")[:10]
@@ -5299,7 +5299,17 @@ class GasKernel:
             # R-956CN-2: una chiave che è proprio «#<cifre>» si trova ancora per chiave
             # esatta (mai per sottostringa)
             esatto = self.memory.get_contatto_per_chiave(termine)
-            return (esatto, None) if esatto else (None, f"Nessun lead con id #{m_id.group(1)}.")
+            if esatto:
+                return esatto, None
+            # V-1 bot #463 (come V-1 bot #273): get_contatto e get_contatto_per_chiave danno
+            # None anche a DB guasto; prima di dire «nessun lead» si prova a leggere la
+            # rubrica, e se non si legge lo si dichiara
+            leggi_id = getattr(self.memory, "leggi_contatti", None)
+            letti_id = leggi_id() if callable(leggi_id) else self.memory.lista_contatti()
+            if letti_id is None:
+                return None, ("⚠ Rubrica dei lead NON letta (lettura fallita): non so se il "
+                              f"lead #{m_id.group(1)} c'è. Riprova tra poco.")
+            return None, f"Nessun lead con id #{m_id.group(1)}."
         esatto = self.memory.get_contatto_per_chiave(termine)
         if esatto:
             return esatto, None
