@@ -1,88 +1,108 @@
 # HANDOFF — Dossier di fine sessione
 
-**Sessione:** 2026-12-06 — Riallineamento di roadmap, stato e coda a main (sotto-chat di M1, parte 1). Ramo `claude/riallinea-roadmap-dic`, ricostruito su main c81f30f2 (prima partiva da 078a32af).
+**Sessione:** 2026-12-10 — R9: riserve piccole della riflessione (sotto-chat di M1). Ramo `claude/r9-riserve-piccole` da main 7c5b2700.
 
 ---
 
 ## §0 DECISIONI UMANE RICHIESTE
 
-1. Merge della PR #439 (https://github.com/Gasss23/Gas/pull/439). Numero e URL presi dalla risposta JSON di `gh api -X POST repos/Gasss23/Gas/pulls` (GraphQL non disponibile in questa sessione). Il merge lo fa M1, secondo la regola di CLAUDE.md §10.
-2. Il ramo è stato ricostruito su main c81f30f2 (niente merge di main, che avrebbe portato codice del motore nel commit e chiesto un'altra revisione): un commit nuovo coi soli `reports/`, poi un merge del ramo di prima con la strategia `ours` (`c7a644c5`, nessun cambiamento: tiene la storia e permette un push normale). I commit di prima restano nella storia; il loro testo è superato da quello nuovo.
-
-Riserve e decisioni della PR #435 (handoff di main sostituito da questo) riportate in `reports/stato_progetto.md`; prima, allo stesso modo, quelle della #436 (regola 3 di `reports/lavoro_parallelo.md`): R-920CRM-1 BASSA, cosmetiche #919/#920, icona non provata su Mac e iPhone, passi sul Mac dopo il merge.
+1. Merge della PR #453 (https://github.com/Gasss23/Gas/pull/453). Numero e URL presi dalla risposta JSON di `gh api -X POST repos/Gasss23/Gas/pulls`, perché GraphQL non è disponibile in questa sessione. Il merge lo fa M1, secondo la regola di CLAUDE.md §10.
 
 ---
 
 ## §1 SCOPE & ESITO FETTE
 
-- **Fetta 1 — Roadmap riallineata** (`reports/roadmap.md`): `FATTA`. R2, R3, R7 (fette 1-5 fatte, «da mergiare» tolto), R8 (modello italiano), R10 (Mani alla voce), R11 (CRM e funnel), capitoli 0, 3, 5, 6.
-- **Fetta 2 — `stato_progetto.md` sotto le 100 righe**: `FATTA` (79 righe). Testo di prima integrale in fondo a `reports/stato_storico.md`, verificato riga per riga con uno script (uguale salvo i titoli, scesi di un livello).
-- **Fetta 3 — Bacheca, regola 5**: `FATTA`. 10 notizie in «Chiuse», una riconfermata, tre nuove.
-- **Fetta 4 — Coda di notte**: `FATTA`. Turno automatico `trig_01MzUH41idDXVU7isDCNaP19` in ACCESS_DENIED dal 27-10 (ultimo tentativo il 5-12), disattivato, sostituito da M1 con le sotto-chat.
-- **Fetta 7 — Merge di main 94f01b80 (#443)**: `FATTA` (`e0676095`), conflitti solo nei report risolti con la regola 3 (decisioni e riserve della #443 nello stato snello).
-- **Fetta 6 — Ricostruzione su main c81f30f2**: `FATTA`. Stato snello aggiornato con #435, #437, #438, #441; righe nuove dello stato lungo di main in fondo allo storico; bacheca unita (notizie di main tenute, blocco del bot chiuso).
-- **Fetta 5 — Aggiunte chieste da M1**: `FATTA` (era il commit `4cc271b7`, ora dentro il commit unico). Blocco di `verifica-bot` con la causa (Actions policy) in bacheca, stato, roadmap; giro autonomo di M1 ogni 6 ore (`trig_01XgYNqEfWLGa6zuwwJrFMnw`, verificato acceso con lo strumento delle attività programmate) in stato e coda.
-- **Parte 2 — fetta tecnica R7/R9**: `DEFERITA — va in una PR separata` (ramo `claude/r7-r9-…`), come chiesto da M1.
+Scope dato da M1: la prossima voce della roadmap che non chiede decisioni all'operatore, in una fetta piccola. Scelta: R9 «Piccole» (`reports/roadmap.md` §4).
+- **Fetta 1 — Ramo d'eccezione di `rifletti`**: `FATTA`. Nell'esito va solo il tipo dell'errore; nel log il testo è limitato e marcato NON FIDATO, come nel ramo dei provider (V-4 della verifica esterna #156).
+- **Fetta 2 — R-202-2**: `FATTA`. Il messaggio del recap NON fidato indica `clear`.
+- **Fetta 3 — R-204-1**: `FATTA`. Test T80af sugli insiemi disgiunti.
+- **Fetta 4 — R-202-1**: `SALTATA — fuori da una fetta piccola`, perché tocca la provenienza della memoria persistente. Resta aperta nella roadmap.
+- **Fetta 5 — Riserva V-1 BASSA del bot #452 in `reports/stato_progetto.md`**: `FATTA`, chiesta da M1. La correzione va in una fetta successiva.
 
 ---
 
 ## §2 GIT DIFF --STAT (sessione)
 
 ```
- reports/bacheca.md        |   27 +++++-----
- reports/coda_notte.md     |   12 +++--
- reports/diff_sessione.md  |   20 +++----
- reports/handoff.md        |  n/d
- reports/roadmap.md        |   61 ++++++++++++---------
- reports/stato_progetto.md | 1083 ++++++++++++++++++++++++++---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
- reports/stato_storico.md  | 1029 ++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
- reports/ultimo_report.md  |   28 +++++-----
+ .claude/agents/memoria_revisore.md |  2 ++
+ gas.py                             | 12 +++++++++---
+ reports/diff_sessione.md           | 13 +++++--------
+ reports/handoff.md                 | n/d
+ reports/roadmap.md                 |  2 +-
+ reports/stato_progetto.md          |  2 ++
+ reports/ultimo_report.md           | 27 ++++++++++++++-------------
+ tests/test_unit_kernel.py          | 36 ++++++++++++++++++++++++++++++++++++
 ```
 
-NB: regola «n/d» — il conteggio di `reports/handoff.md` non è misurabile mentre lo si scrive, quindi la sua riga dice `n/d` e la riga di totale è tolta. Gli altri conteggi vengono da `git -c core.quotePath=false diff --cached --stat=400 94f01b80a6cce105531a6385a91e81db1a4a6b81` coi report in stage.
+NB: regola «n/d»: il conteggio di `reports/handoff.md` non si può misurare mentre il file si sta scrivendo. Per questo la sua riga dice `n/d` e la riga del totale è tolta. Gli altri conteggi vengono da `git -c core.quotePath=false diff --cached --stat=400 7c5b270090bafb307b1f85891a9dc59e45c84438`, lanciato coi report in stage.
 
 ## §3 GIT LOG --ONELINE (sessione)
 
 ```
-e0676095 Merge di origin/main (94f01b80, #443 CRM) nel ramo della #439: conflitti solo nei report (regola 3: novità della #443 nello stato snello, righe nuove dello stato lungo in fondo allo storico, roadmap unita)
-c6aedda8 docs(fine-task): report di fine task del riallineamento, ramo ricostruito su main c81f30f2 (PR #439)
-c7a644c5 Merge del ramo di prima (cc6564b9) col contenuto nuovo: ramo ricostruito su main c81f30f2, il testo di prima è superato (strategia ours, niente da prendere)
-9168586f docs(riallineamento): roadmap, stato e coda allineati a main (PR #395-#441); stato_progetto sotto le 100 righe, storico integrale in stato_storico; bacheca ripulita; blocco del bot chiuso e giro di M1 ogni 6 ore
-cc6564b9 docs(fine-task): report di fine task aggiornati dopo le aggiunte di M1 (PR #439)
-4cc271b7 docs(riallineamento): blocco di verifica-bot (Actions policy da configurare) e giro autonomo di M1 ogni 6 ore, su richiesta di M1
-70ea995b docs(fine-task): report di fine task del riallineamento (PR #439)
-5653f026 docs(riallineamento): roadmap, stato e coda allineati a main (PR #395-#438); stato_progetto sotto le 100 righe, storico integrale in stato_storico; bacheca ripulita
+0febf328 fix(rifletti): R9 riserve piccole — ramo d'eccezione senza testo esterno nell'esito, recap NON fidato indica clear, test insiemi disgiunti
+5a06814f chore(revisore): memoria review #933 — APPROVATO CON RISERVE
 ```
 
 NB: il commit di fine-task che contiene questo file non compare in questo log, per costruzione.
 
 ## §4 VERDETTO DEL REVISORE (per commit motore)
 
-Nessun diff motore, revisore non richiesto: la sessione tocca solo `reports/`, fuori dal perimetro di review (`.claude/perimetro_review.txt`).
+Un verdetto per il commit del motore `0febf328`, incollato integrale (`.claude/agents/revisore.md`).
+
+## VERDETTO: APPROVATO CON RISERVE
+
+Review #933-R9. Diff staged sul ramo `claude/r9-riserve-piccole` sopra 7c5b2700: 2 file, +45/−3. Lo sha256 del diff è 9dd63936…, uguale a quello dichiarato e ancora uguale dopo il commit della memoria. Letture obbligatorie fatte: CLAUDE.md, reports/stato_progetto.md, memoria del revisore, riserve in reports/stato_storico.md alle righe 947-951.
+
+Elementi esaminati:
+- `gas.py:4999` — nell'`except` esterno di `rifletti` il log ora riporta il tipo dell'eccezione più `_anteprima_log(str(e))`, marcato `errore[NON FIDATO]`. Rischio esaminato: incoerenza col ramo dei provider. Il formato è identico a `gas.py:4931` (V-4 della verifica esterna #156). Esito: **ok**.
+- `gas.py:5000` — nell'esito va solo il tipo dell'eccezione. Rischio esaminato: un testo ostile che arriva all'operatore o al log della notte. Ho controllato i tre consumatori: `_stampa_riflessione` a `gas.py:7435`, `modules/notte/notte.py:291`, `modules/telegram/bot.py:852`. Nessuno ricostruisce il messaggio dell'eccezione. Nessun test dipendeva dal vecchio testo «errore interno: …» (1228/0). Esito: **ok**.
+- `gas.py:7455` — il messaggio del recap NON fidato ora consiglia `'clear'` (R-202-2). Rischio esaminato: il consiglio è vero in tutti i contesti in cui viene stampato? Esito: **riserva** R-933R9-1, sotto.
+- `tests/test_unit_kernel.py:9329` — T80af controlla che i due insiemi siano disgiunti e che `run_command` stia tra i tool non fidati: chiude R-204-1 come la riserva chiedeva. Esito: **ok**.
+- `tests/test_unit_kernel.py:9357` — T80ah fa sollevare l'eccezione in `memory.lista_lezioni`. La prima chiamata sta a `gas.py:4835`, prima di qualunque provider, quindi niente rete. Controlla che il testo ostile non sia nell'esito e che il log abbia il marcatore. L'handler di logging viene tolto nel `finally`. Nell'output del chiamante il PASS mostra la riga di log reale, con il testo fra apici dopo `errore[NON FIDATO]=`. Esito: **ok**.
+- `tests/test_unit_kernel.py:9339` — T80ag cattura lo stdout di `_stampa_riflessione` su `_e80aa`, un esito non fidato già esistente. Esito: **ok**.
+
+Riserve:
+- **R-933R9-1 (COSMETICA)**: `_stampa_riflessione` viene chiamata anche dentro `clear` (`gas.py:7478`, `_clear_con_riflessione`). Lì il consiglio «Per tornare a recap fidati: 'clear'» si stampa mentre l'operatore sta già facendo `clear`, e può sembrare che debba ripeterlo. Inoltre `clear` non basta sempre: `gas.py:4815` lascia il recap non fidato se il pin di memoria mostra dati non fidati (`_pin_non_fidato`, legato a R-202-1). Basterebbe una formula prudente, tipo «di solito basta 'clear'».
+- **R-933R9-2 (BASSA, preesistente, non è una regressione)**: `str(e)` sta fuori dalla protezione di `_anteprima_log`, sia a `gas.py:4999` sia a `gas.py:4931`. Un'eccezione il cui `__str__` solleva esce da `rifletti`, che è dichiarata «non solleva». `clear` e il giro di notte hanno una cintura di protezione, `gas rifletti` (`rifletti_cmd`) no. Il vecchio codice (`{e}`) aveva lo stesso limite.
+
+Cosa NON ho verificato:
+- Non ho rilanciato la suite: ho letto `/tmp/claude-0/s/783638956785/scratchpad/kernel_r9.txt` (1228 PASS, 0 FAIL, exit=0; T80af/ag/ah alle righe 1536-1541), come richiesto.
+- Non ho fatto mutazioni né sonde: gli assert di T80ag/T80ah coprono le due righe cambiate per costruzione.
+- Non ho trovato la fonte originale della voce di roadmap «errore possibile nel ramo d'eccezione». L'interpretazione dell'agente (testo dell'errore non fidato nell'esito e nel log) è plausibile, ma potrebbe intendere anche R-933R9-2.
+- Il comportamento sul Mac e col modello vero non è verificato: non riproducibile qui.
+
+Nessun antipattern del Wall of Shame: niente slicing della history, niente output di tool simulati. Il cap delle 10 iterazioni, `_get_window` e il §9 non sono toccati.
+
+Memoria: in `/home/user/Gas/.claude/agents/memoria_revisore.md` ho aggiunto la riga contatore #933-R9 e una lezione (un testo di aiuto in una funzione di stampa va letto in tutti i suoi chiamanti). Committata con `scripts/commit_memoria_revisore.sh` (commit 5a06814f). L'index staged del diff sotto review è intatto (sha256 ancora 9dd63936). Nel testo della memoria cito `gas.py:4998` per l'except: la riga giusta del log è `gas.py:4999`.
 
 ## §5 DELTA TEST DEL MOTORE
 
-Nessuna modifica a gas.py/tests/.
+`tests/test_unit_kernel.py`: da 1225 a 1228 PASS (T80af, T80ag, T80ah nuovi). Riepilogo reale, eseguito sul diff di `0febf328`:
+
+```
+=== RIEPILOGO: 1228 PASS, 0 FAIL ===
+```
+
+Nessun FAIL.
 
 ## §6 STATO CI
 
-Run del ramo alla scrittura (`gh api …/actions/runs?branch=claude/riallinea-roadmap-dic`):
+Run del ramo al momento della scrittura (`gh api …/actions/runs?branch=claude/r9-riserve-piccole`):
 
 ```
-47716404046	verifica-bot	completed/success	c6aedda8
-47716402679	CI	completed/success	c6aedda8
-47709160105	verifica-bot	completed/startup_failure	cc6564b9
-47709158296	CI	completed/success	cc6564b9
+48504970753	verifica-bot	completed/skipped	0febf328
+48504949204	CI	in_progress/null	0febf328
 ```
 
 Mappatura commit → run:
-- `c6aedda8` (fine-task del 6-12): run elencate qui sopra.
-- `9168586f`, `c7a644c5` (merge `ours`): nessuna run su questi SHA (pushati insieme a `c6aedda8`, che è la testa testata).
-- `e0676095` (merge di main 94f01b80): run non ancora disponibile alla scrittura dell'handoff.
+- `0febf328` (testa del primo push, fatto per aprire la PR prima dei report): le run elencate qui sopra. Il job `handoff-check` di quella run non può passare, perché l'handoff non era ancora nel diff.
+- `5a06814f`: nessuna run su questo SHA, perché è stato pushato insieme a `0febf328`.
 - commit di fine-task (questo file): run non ancora disponibile alla scrittura dell'handoff.
-- Storia di prima (`5653f026`, `70ea995b`, `4cc271b7`, `cc6564b9`): CI `success`; `verifica-bot` in `startup_failure` durante il blocco chiuso il 6-12.
 
 ## §7 RISERVE APERTE
 
-- La sintesi delle riserve in `reports/stato_progetto.md` è fatta a mano (voci di novembre-dicembre e MEDIA ancora aperte di ottobre): le riserve vecchie non sono state riverificate una per una nel codice. Il testo completo resta nell'archivio di `reports/stato_storico.md` e, per area, nel capitolo 5 della roadmap.
-- Al prossimo merge di main nei rami aperti (#435, #437) il conflitto su `reports/stato_progetto.md` è sicuro: notizia in bacheca con la regola per risolverlo.
+- **R-933R9-1 COSMETICA**: `_stampa_riflessione` gira anche dentro `clear`. Lì il consiglio «Per tornare a recap fidati: 'clear'» può sembrare un invito a ripeterlo. In più `clear` non basta se il pin di memoria mostra dati non fidati (legato a R-202-1).
+- **R-933R9-2 BASSA, preesistente**: `str(e)` sta fuori dalla protezione di `_anteprima_log`, sia nel ramo d'eccezione sia in quello dei provider. Un'eccezione il cui `__str__` solleva esce da `rifletti`, e `gas rifletti` non ha una cintura di protezione.
+- **R-202-1** resta aperta: è fuori dallo scope.
+- **Bot #452 V-1 BASSA**: registrata in `reports/stato_progetto.md`, va in una fetta successiva (decisione di M1).
+- Tutte le riserve sono tracciate in `reports/stato_progetto.md`.

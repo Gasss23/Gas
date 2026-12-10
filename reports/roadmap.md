@@ -274,7 +274,7 @@ Pezzi decisi a luglio-agosto e mai costruiti.
 - ⏳ **Studiare dai video** (disegno di giugno; nessuna decisione il 19 ottobre): YouTube → trascrizione, più i fotogrammi → concetti, dichiarando i dubbi → memoria. Instagram escluso. La parte di rete in un componente isolato. Primo passo: prototipo fuori dal motore. Tre bracci in ordine di rischio: conoscenza; poi istruzioni, con diff e ripristino; poi codice. Rapporto al mattino e approvazione voce per voce.
 - ⏳ Collegare un errore alla sua soluzione; "confidenza" sui fatti salvati; valore precedente quando un contatto cambia (R1, R4 e nota della sonda del 23 settembre).
 - ⏳ Gemini che ogni tanto scarta la riflessione: alla prossima, leggere il motivo nel registro.
-- ⏳ Piccole: R-202-1, R-202-2, R-204-1, errore possibile nel ramo d'eccezione di `rifletti`. Prova col modello vero mai fatta nell'ambiente di sviluppo.
+- ⏳ Piccole: R-202-1. Chiuse il 10 dicembre (PR #453): R-202-2 (il messaggio del recap NON fidato dice di usare `clear`), R-204-1 (test sugli insiemi disgiunti) e il ramo d'eccezione di `rifletti` (testo dell'errore solo nel log, marcato NON FIDATO). Prova col modello vero mai fatta nell'ambiente di sviluppo.
 - 🅿️ Dal Blueprint: "tabù" dopo un tuo veto, riflessione notturna sui registri.
 
 ### R10 — Aggiustarsi e programmarsi da solo ⏳ 🔒 R5
