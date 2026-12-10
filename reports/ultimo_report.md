@@ -16,6 +16,9 @@ Sotto-chat di M1, ramo `claude/mani-voce-note-firma` da main c81f30f2 (#435 merg
 - Revisore #939-MV APPROVATO CON RISERVE → #940-MV APPROVATO. Aperta R-939MV-2 bassa (esperienza d'uso: un codice scritto male va al modello come frase normale).
 - Test: 7 suite collegate 2204 passed; voce 249 passed; kernel 1225 PASS, 0 FAIL.
 
+- **Bot #445 V-1** (BOCCIATO: «no 412 aspetta» non era più un NO): FATTA (e177edf1). Per una PR con domanda o comando vivo la forma larga è un NO (o, per «mergia», una risposta fissa), mai il modello; «no 3 volte» senza PR viva resta frase normale; anche il server voce la riconosce. Revisore #941 → #942 → #943-MV APPROVATO. 7 suite 2212 passed.
+- **Merge di main 94f01b80 (#443)**: FATTO (196d3bcc), solo documenti.
+
 ## Anomalie
 
 - Nessuna.

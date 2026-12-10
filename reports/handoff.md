@@ -1,6 +1,6 @@
 # HANDOFF — Dossier di fine sessione
 
-**Sessione:** 2026-12-06 — ramo `claude/mani-voce-note-firma` da main c81f30f2 (la #435 è mergiata): note basse rimaste dopo il merge della #435, chieste da M1.
+**Sessione:** 2026-12-06/10 — ramo `claude/mani-voce-note-firma` da main c81f30f2 (la #435 è mergiata): note basse rimaste dopo il merge della #435, chieste da M1.
 
 ---
 
@@ -18,29 +18,41 @@
 - **Commento vecchio «mergia N <sha7>» in cassetta.py**: `FATTA` — 5f20111e.
 - **Verifica esterna #435 V-2 (cacec244): `modules/__init__.py` al livello 2, caricato dall'esecutore**: `FATTA` — 5f20111e, livello 3 per `modules/__init__.*` e `modules/__pycache__/__init__.*` (R-939MV-1).
 - Revisore #939-MV APPROVATO CON RISERVE → R-939MV-1 chiusa → #940-MV APPROVATO.
+- **Bot #445 V-1 (BOCCIATO su 62aab4c4): con la regex stretta «no 412 aspetta» non era più un NO**: `FATTA` — e177edf1. Per una PR con una domanda o un comando vivo la forma larga («no 412 aspetta», «mergia 412 subito») non va mai al modello: il NO si scrive (a voce chiede «sì»), il MERGIA riceve una risposta fissa; senza PR viva («no 3 volte») resta frase normale. Bot #445 V-3: il server voce riconosce la forma larga (con root) e risponde «solo su Telegram». Test di cablaggio per bot, vocale e server (R-941MV-1, R-942MV-1). Revisore #941-MV APPROVATO CON RISERVE → #942-MV APPROVATO CON RISERVE → #943-MV APPROVATO.
+- **Merge di main 94f01b80 (#443)**: `FATTA` — 196d3bcc, solo documenti (nessun file del perimetro: niente revisore); nota del bot #435 V-1 portata nella riga della firma.
 
 ---
 
 ## §2 GIT DIFF --STAT (sessione)
 
 ```
- .claude/agents/memoria_revisore.md |   3 ++
- modules/gate/gate.py               |   8 +++
- modules/sviluppo/cassetta.py       |   6 +--
- modules/sviluppo/esiti.py          |  19 +++++--
- reports/diff_sessione.md           |  27 +++-------
+ .claude/agents/memoria_revisore.md |   7 +++++++
+ modules/gate/gate.py               |   8 ++++++++
+ modules/sviluppo/cassetta.py       |  51 +++++++++++++++++++++++++++++++++++++++++++--------
+ modules/sviluppo/esiti.py          |  39 ++++++++++++++++++++++++++++++++++-----
+ modules/telegram/bot.py            |   4 ++--
+ modules/voice/server.py            |   4 ++--
+ reports/diff_sessione.md           |  23 +++++++++++------------
  reports/handoff.md                 | n/d
+ reports/mani_voce_piano.md         |   2 ++
  reports/stato_progetto.md          |   2 +-
- reports/ultimo_report.md           |  55 ++++----------------
- tests/test_unit_cassetta.py        |  29 +++++++++--
- tests/test_unit_gate.py            |   4 ++
+ reports/ultimo_report.md           |  28 +++++++++++++++-------------
+ tests/test_unit_cassetta.py        |  91 ++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++---
+ tests/test_unit_gate.py            |   4 ++++
 ```
 
-NB: regola «n/d» — il conteggio di `reports/handoff.md` non è misurabile mentre lo si scrive; tolta la riga di totale. Base: merge-base con origin/main (c81f30f2).
+NB: regola «n/d» — il conteggio di `reports/handoff.md` non è misurabile mentre lo si scrive; tolta la riga di totale. Base: merge-base con origin/main (94f01b80).
 
 ## §3 GIT LOG --ONELINE (sessione)
 
 ```
+196d3bcc Merge di origin/main (94f01b80, #443 CRM) nel ramo delle note (#445); nota del bot #435 V-1 portata nella riga della firma
+e177edf1 fix(sviluppo): «no 412 aspetta» per una PR viva è un NO, «mergia 412 subito» riceve una risposta fissa, mai il modello (bot #445 V-1/V-3, review #941–#943-MV)
+be5c959d chore(revisore): memoria review #943 — APPROVATO
+c7e21159 chore(revisore): memoria review #942 — APPROVATO CON RISERVE
+41bc3033 chore(revisore): memoria review #942 — APPROVATO CON RISERVE
+188cf7b6 chore(revisore): memoria review #941 — APPROVATO CON RISERVE
+62aab4c4 docs(fine-task): report e handoff — note basse dopo il merge della #435 (verdetti #939–#940-MV)
 5f20111e fix(sviluppo,gate): «no 3 volte» non è un comando, il codice solo dopo «mergia» e con l'alfabeto giusto; modules/__init__ al livello 3 (bot #435 V-1, verifica esterna #435 V-2, review #939-MV, #940-MV)
 d0dbf154 chore(revisore): memoria review #940 — APPROVATO
 9a5e41ac chore(revisore): memoria review #939 — APPROVATO CON RISERVE
@@ -51,6 +63,7 @@ NB: il commit di fine-task che contiene questo file non compare in questo log, p
 ## §4 VERDETTO DEL REVISORE (per commit motore)
 
 - 5f20111e: #939-MV e #940-MV (secondo giro sullo stesso diff staged, dopo la correzione di R-939MV-1).
+- e177edf1: #941-MV, #942-MV e #943-MV sullo stesso diff staged corretto.
 
 ## VERDETTO: APPROVATO CON RISERVE
 
@@ -112,18 +125,101 @@ Test: 1175 passed (gate, cassetta, esiti).
 
 La riga contatore #940-MV è committata in /home/user/Gas/.claude/agents/memoria_revisore.md (commit d0dbf154). Nessuna lezione nuova.
 
+## VERDETTO: APPROVATO CON RISERVE
+
+Review #941-MV. Ramo claude/mani-voce-note-firma, HEAD 62aab4c4. Diff staged: 6 file, +99/−14, sha256 del diff a45d738a7021365fa51519eb7039086ec2ffecd5039058a314d4950a4952f1d2. Non ho toccato l'indice. La memoria è committata in 188cf7b6 e gli altri file staged sono rimasti come erano.
+
+**Elementi del diff esaminati**
+- `modules/sviluppo/esiti.py:73` — nuova regex `_COMANDO_LARGO`. Rischio: backtracking catastrofico. Esito: ok. La regex è lineare: con testo di 90.000 caratteri dà match in meno di 0,1 ms. `comando_largo` mette comunque un tetto di 90 caratteri. Grazie a `re.ASCII` la «ı» turca e U+00A0 non passano. «no 412abc», «no, 412», «nomergia 412» e «no 01 x» danno None.
+- `modules/sviluppo/cassetta.py:1241` — in `rispondi_merge`, la forma larga di una PR viva. Rischio: una strada per scrivere un MERGIA. Esito: ok. Il ramo MERGIA largo restituisce solo il testo fisso, prima di qualunque scrittura. Il NO largo va in `_rispondi_no`. «mergia 412 K7Q3M aspetta» riceve la risposta fissa e non scrive niente.
+- `modules/sviluppo/cassetta.py:1476` — in `merge_a_voce`, un MERGIA largo riceve `RISPOSTA_MERGIA_PER_SCRITTO`. Un NO largo apre la conferma «sì», che memorizza `no N` nella forma esatta, quindi `conferma_annullo` (`modules/sviluppo/cassetta.py:1077`) richiama la forma esatta. Esito: ok.
+- `modules/sviluppo/cassetta.py:1518` — `_largo_vivo` chiama `bersagli_no` (`modules/sviluppo/cassetta.py:1269`) solo se il testo comincia come un comando e non supera 90 caratteri. In quel caso legge un file di stato e un registro locali, senza rete e con le eccezioni intercettate. Rischio: costo e rischio per ogni messaggio Telegram. Esito: ok. Il costo è trascurabile: al massimo due letture locali per un messaggio candidato, zero per gli altri.
+- `modules/telegram/bot.py:996` — `e_comando_merge(text, Path(root))` sta prima di `rispondi_merge` (`modules/telegram/bot.py:1005`). Rischio: l'ordine dei controlli. Esito: ok nel codice. L'ho provato con un test usa e getta, poi cancellato, con una domanda viva per la 412:
+  - un «no 412 aspetta» da messaggio modificato riceve «messaggio modificato» e non scrive niente;
+  - lo stesso testo da un altro membro riceve `_COMANDO_SOLO_TUO`;
+  - il vocale non fidato «mergia 412 adesso» riceve `_COMANDO_SOLO_TUO`;
+  - «mergia 412 subito» dal mittente ammesso riceve «Niente fatto» e non scrive niente;
+  - «no 412 aspetta» dal mittente ammesso scrive il NO;
+  - dal Mac (`modules/voice/server.py:1197`) le due forme larghe ricevono `RISPOSTA_SOLO_TELEGRAM`.
+- `modules/voice/server.py:1187` — riceve `root` dal kernel. Se il kernel non ha root, la forma larga non viene riconosciuta e va al modello. Esito: ok, perché sul Mac il kernel ha root.
+- `tests/test_unit_cassetta.py:2153` — quattro test nuovi; R-924MV-2 è rovesciato. 327 passed su test_unit_cassetta.py e test_unit_esiti.py.
+
+**Riserve**
+- **R-941MV-1 BASSA**: nessun test committato copre il cablaggio della forma larga in `modules/telegram/bot.py:996`, `modules/telegram/bot.py:1112` e `modules/voice/server.py:1197`. Ho provato il mutante «`e_comando_merge` ignora root»: oggi nessun test committato lo uccide, e con quel mutante un «no 412 aspetta» da messaggio modificato scrive il NO. Il mio test ad hoc invece fallisce con il mutante. Correzione: aggiungere a test_unit_cassetta.py un test end-to-end con `_con_domanda` e `monkeypatch.setattr(c, "_http", h)` che faccia passare la forma larga da `_handle_update` con un messaggio modificato e con un altro mittente, da `_gestisci_parlato` non fidato e da `_annulla_richiesta` del server.
+- **R-941MV-2 BASSA**: nel bot `_largo_vivo` viene calcolato due volte, prima in `e_comando_merge` e poi in `rispondi_merge`. Se una domanda per la PR N nasce tra le due chiamate, un NO largo da messaggio modificato o da un mittente non ammesso viene scritto. Riguarda solo il NO, mai il MERGIA, e la finestra dura millisecondi.
+- **Cosmetica**: in `tests/test_unit_cassetta.py:1752` l'assert `_az(...)[0] == "NO"` è duplicato.
+
+**Cosa non ho verificato**: le suite di test_unit_telegram* e test_unit_voice_server.py. Le ho lanciate, ma dopo più di 2 minuti non avevano ancora finito e non ho atteso l'esito, quindi non le dichiaro verdi. Valgono i tuoi 2211 passed sulle 7 suite. Non ho verificato nemmeno il comportamento reale su Telegram e sul Mac, che non si riproducono qui.
+
+**Memoria**: aggiunte la riga #941-MV e una lezione sui riconoscitori che dipendono dallo stato e vanno coperti da test end-to-end del cablaggio, committate con `scripts/commit_memoria_revisore.sh` (188cf7b6) in `/home/user/Gas/.claude/agents/memoria_revisore.md`.
+
+## VERDETTO: APPROVATO CON RISERVE
+
+Review #942-MV, secondo giro su claude/mani-voce-note-firma. HEAD era 188cf7b6 quando ho iniziato. Lo sha256 del diff staged (primi 8 caratteri) è 3fcd1c53 ed è rimasto uguale anche dopo la ripresa. Non ho toccato l'indice: la memoria è stata committata da sola con `git commit -o`.
+
+Letture fatte: CLAUDE.md (sez. 5, 8, 9, 10), stato_progetto.md (riga 35, mani-voce/firma) e la coda di memoria_revisore.md, con la lezione #941 sul cablaggio dipendente dallo stato.
+
+Elementi del diff esaminati:
+- `tests/test_unit_cassetta.py:2179`: il nuovo test `test_cablaggio_della_forma_larga_bot_e_voce_r941mv_1` passa la forma larga per la PR viva 412 nei cinque casi indicati. Rischio esaminato: che il test sia finto, cioè che non uccida i mutanti. Sulla copia staged (`git checkout-index`) ho fatto 5 mutanti; 4 muoiono:
+  - «e_comando_merge ignora root» (`_largo_vivo(testo, None)`): ucciso;
+  - «senza root» in bot.py:996: ucciso;
+  - «senza root» in bot.py:1112: ucciso;
+  - «senza root» in server.py:1197: ucciso.
+  Esito: ok.
+- `modules/voice/server.py:1187`: `_merge_dal_mac`, ramo del seguito a voce, chiamato da modules/voice/server.py:997. Rischio: cablaggio non coperto. Il mutante «senza root» SOPRAVVIVE al nuovo test e a tutta test_unit_cassetta: l'unico test (tests/test_unit_cassetta.py:1124) usa solo «no 412» esatto. Effetto reale: nel seguito a voce, «no 412 aspetta» per una PR viva andrebbe al modello invece della risposta fissa RISPOSTA_SOLO_TELEGRAM. Non può scrivere nulla, perché merge e NO passano solo da Telegram firmato. Esito: riserva bassa (R-942MV-1).
+- `modules/telegram/bot.py:996`: `e_comando_merge(text, Path(root))` prima del controllo «messaggio modificato» e mittente. Rischio: un NO largo che arriva da un messaggio modificato o da un altro membro. Il test copre entrambi e anche il NO dal mittente ammesso, che viene scritto. Esito: ok.
+- `tests/test_unit_cassetta.py:1749`: l'assert duplicato è stato tolto. Ora il test controlla che «no 412 abcdef1» con domanda viva sia un NO e che lo scriva. Esito: ok (cosmetica chiusa).
+
+Test:
+- Sulla copia staged, cassetta + telegram_voce + voice_server + esiti: 649 passed, 2 failed (r879mv_1 gitignore, r884mv_1). Sono artefatti della copia fuori da git: nel repo vero gli stessi test, insieme a r941mv_1, danno 3 passed.
+- Prima, con le 9 suite voce/telegram/cassetta: 1244 passed, gli stessi 2 artefatti.
+
+Riserve:
+- R-942MV-1 BASSA: per chiudere R-941MV-1 manca la copertura di `modules/voice/server.py:1187`. Basta aggiungere al nuovo test `assert v._merge_dal_mac("no 412 aspetta")`, così muore anche quel mutante.
+- R-941MV-2 BASSA resta dichiarata dall'agente (finestra di millisecondi, al massimo un NO in più): non l'ho riverificata.
+
+Rischio escluso: non ho verificato il comportamento reale end-to-end su Telegram e sul server voce del Mac (rete, `_send_text` vero, trascrizione Groq), perché in dev non si riproduce. Il test sostituisce `_send_text` e `_http` con monkeypatch. Non ho rifatto le 7 suite complete da 2212.
+
+Memoria: riga #942-MV aggiunta in /home/user/Gas/.claude/agents/memoria_revisore.md e committata (c7e21159, con il numero di riga corretto a :2179 dopo un primo commit 41bc3033). Nessuna lezione nuova.
+
+## VERDETTO: APPROVATO
+
+Review #943-MV, terzo giro sul ramo claude/mani-voce-note-firma. Il diff staged ha uno sha256 che inizia con 74ab6153, tocca 6 file (+135/−14) e alla fine della review era identico a prima: l'indice non è stato toccato.
+
+Elementi del diff esaminati:
+1. `tests/test_unit_cassetta.py:2209` — nuova riga `assert v._merge_dal_mac("no 412 aspetta")`. Controlla che il comando nella forma larga, passato dal seguito a voce sul Mac, venga riconosciuto come comando di merge quando la PR è aperta. Rischio esaminato: che il test non coprisse il ramo indicato in R-942MV-1. Esito: ok. Ho messo il mutante in un file di lavoro: sostituito `cassetta.e_comando_merge(prompt)` alla chiamata con `root` e lanciato il test. Il test fallisce proprio a questa riga (1 failed). Poi ho rimesso il file originale: nessuna differenza rispetto all'indice.
+2. `modules/voice/server.py:1183` — `_merge_dal_mac` passa a `e_comando_merge` il `root` del kernel e, se c'è un errore, lo registra nel log e restituisce False (regola §9). Rischio esaminato: che senza il `root` la forma larga non venga riconosciuta e un «no 412 aspetta» finisca al modello invece di ricevere la risposta fissa. Esito: ok, ora il test copre questo caso.
+3. Citazione di contesto: `modules/voice/server.py:997` — il ramo `elif self._merge_dal_mac(prompt):` del seguito, che usa la funzione sopra. Esito: ok.
+
+Altri controlli:
+- Tutto `tests/test_unit_cassetta.py`: 227 passed.
+- Il resto del diff è invariato rispetto al #942-MV, come dichiarato.
+- Nessuno slicing della history, nessuna simulazione di output dei tool.
+- R-942MV-1 è CHIUSA.
+- R-941MV-2 resta aperta (BASSA, già tracciata e dichiarata).
+
+Cosa NON ho verificato:
+- Non ho rilanciato l'intera suite del motore: ho eseguito solo `tests/test_unit_cassetta.py`, l'unico file di test cambiato in questo giro.
+- Non ho provato a voce dal vero sul Mac: non si può riprodurre in questo ambiente.
+- Durante i test ci sono stati 2 tentativi di connessione a un host «x» rifiutati dal proxy. Vengono dalle URL di prova del test, non cambiano l'esito e non li ho analizzati.
+
+Memoria: ho aggiunto la riga `#943-MV — 2026-12-10 — APPROVATO — …` in /home/user/Gas/.claude/agents/memoria_revisore.md e l'ho committata con `scripts/commit_memoria_revisore.sh` (commit be5c959d). L'indice è rimasto intatto.
+
 ## §5 DELTA TEST DEL MOTORE
 
 - Test nuovi: 8 frasi normali che non sono comandi («no 3 volte», «no 5 minuti», «no 10 euro», «mergia 2 volte», codici con caratteri fuori alfabeto o di lunghezza sbagliata, «no 412 K7Q3M», «non mergiare 412 adesso»); codice generato accettato dopo «mergia/mergiala» e alfabeto unico fra cassetta ed esiti; `modules/__init__.py`, `Modules/__init__.pyc` e `modules/__pycache__/__init__.cpython-311.pyc` al livello 3, `modules/memory/__init__.py` al livello 2.
 - Test adattati: «no 412 abcdef1» e «mergia 412 fffffff» non sono più comandi (frasi normali).
 - Cassetta, esecutore, esiti, gate, richieste, telegram_voce e verifica_bot: `2204 passed` (primo giro); cassetta, gate ed esiti `1175 passed` dopo R-939MV-1.
-- `tests/test_unit_voice_server.py` `249 passed`; runner del kernel `=== RIEPILOGO: 1225 PASS, 0 FAIL ===` (sul primo giro; il secondo tocca solo il cancello).
+- Su e177edf1 (forma larga): 7 suite collegate `2212 passed`; test nuovi su NO largo per PR viva (3 frasi), MERGIA largo con risposta fissa, «no 3 volte» senza PR viva, forma larga a voce, cablaggio bot/vocale/server; «no 412 abcdef1» torna a scrivere il NO; `tests/test_unit_voice_server.py` `249 passed`; runner del kernel `=== RIEPILOGO: 1225 PASS, 0 FAIL ===` (prima dell'ultimo assert, solo test).
+- Su 5f20111e: `tests/test_unit_voice_server.py` `249 passed`; runner del kernel `=== RIEPILOGO: 1225 PASS, 0 FAIL ===` (sul primo giro; il secondo tocca solo il cancello).
 
 ## §6 STATO CI
 
-- 5f20111e e questo commit di fine-task: CI non ancora disponibile alla scrittura.
+- 62aab4c4: handoff-check success; bot BOCCIATO (V-1 MEDIA forma larga, V-2 bassa CI non conclusa, V-3 bassa voce) → corretto in e177edf1; verifica esterna APPROVATO CON RISERVE (https://github.com/Gasss23/Gas/pull/445#issuecomment-7467099853: V-1 bassa `modules/__init__.pyi` al livello 2, non caricabile; V-2 bassa = R-939MV-2; V-3 cosmetica R-924MV-2 non aggiornata, ora superata perché «no 412 abcdef1» torna NO).
+- e177edf1, 196d3bcc e questo commit: CI non ancora disponibile alla scrittura.
 
 ## §7 RISERVE APERTE
 
-- R-939MV-2 bassa (esperienza d'uso): un codice scritto in forma sbagliata («mergia 412 K7Q3», «no 412 aspetta») ora va al modello come frase normale invece di un diniego; senza un comando firmato non si mergia niente. Un diniego per le «quasi-frasi di comando» farebbe tornare il problema del bot (diniego al posto della risposta normale).
+- R-941MV-2 bassa: nel bot la forma larga si valuta due volte (in `e_comando_merge` e in `rispondi_merge`); se in quei millisecondi nasce una domanda per la PR, un NO largo da messaggio modificato o da un altro mittente può essere scritto (solo NO, mai MERGIA).
+- R-939MV-2 bassa (esperienza d'uso, ridotta da e177edf1: vale solo per PR senza domanda né comando): un codice scritto in forma sbagliata («mergia 412 K7Q3», «no 412 aspetta») ora va al modello come frase normale invece di un diniego; senza un comando firmato non si mergia niente. Un diniego per le «quasi-frasi di comando» farebbe tornare il problema del bot (diniego al posto della risposta normale).
 - Restano dalla #435 (in stato_progetto): H2 e H5 nel LIMITE; V-1 bassa del bot su ee8f4943 (pacchetti di terze parti in radice al livello 2, = H5); verifica esterna #438 V-1/V-2 basse.
