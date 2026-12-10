@@ -539,6 +539,14 @@ def _ombreggia_o_firma(puliti: "tuple[str, ...]") -> bool:
         if len(puliti) >= 2 and puliti[0].casefold() == "modules" and \
                 puliti[1].casefold().startswith("sviluppo"):
             return True
+        # verifica esterna #435 V-2 (6/12): modules/__init__.py lo carica anche l'esecutore
+        # (import modules.sviluppo...), quindi riceverebbe la chiave come modules/sviluppo/
+        # R-939MV-1: anche la sua copia compilata in modules/__pycache__/
+        if (len(puliti) == 2 or (len(puliti) == 3 and puliti[1].casefold() == "__pycache__")) \
+                and puliti[0].casefold() == "modules" and \
+                puliti[-1].casefold().partition(".")[0] == "__init__" and \
+                puliti[-1].casefold().rpartition(".")[2] in _OMBRA_ESTENSIONI:
+            return True
         base = puliti[0].casefold().partition(".")[0]
         nomi = set(sys.stdlib_module_names) | {"cryptography", "sitecustomize", "usercustomize"}
         if base not in nomi:
