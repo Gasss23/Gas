@@ -1,88 +1,136 @@
 # HANDOFF — Dossier di fine sessione
 
-**Sessione:** 2026-12-06 — Riallineamento di roadmap, stato e coda a main (sotto-chat di M1, parte 1). Ramo `claude/riallinea-roadmap-dic`, ricostruito su main c81f30f2 (prima partiva da 078a32af).
+**Sessione:** 2026-12-10 — CI: unit-suite su ubuntu-24.04 (sotto-chat di M1, ramo `claude/ci-runner-fissato`, PR #450, da main `7c5b2700`).
 
 ---
 
 ## §0 DECISIONI UMANE RICHIESTE
 
-1. Merge della PR #439 (https://github.com/Gasss23/Gas/pull/439). Numero e URL presi dalla risposta JSON di `gh api -X POST repos/Gasss23/Gas/pulls` (GraphQL non disponibile in questa sessione). Il merge lo fa M1, secondo la regola di CLAUDE.md §10.
-2. Il ramo è stato ricostruito su main c81f30f2 (niente merge di main, che avrebbe portato codice del motore nel commit e chiesto un'altra revisione): un commit nuovo coi soli `reports/`, poi un merge del ramo di prima con la strategia `ours` (`c7a644c5`, nessun cambiamento: tiene la storia e permette un push normale). I commit di prima restano nella storia; il loro testo è superato da quello nuovo.
-
-Riserve e decisioni della PR #435 (handoff di main sostituito da questo) riportate in `reports/stato_progetto.md`; prima, allo stesso modo, quelle della #436 (regola 3 di `reports/lavoro_parallelo.md`): R-920CRM-1 BASSA, cosmetiche #919/#920, icona non provata su Mac e iPhone, passi sul Mac dopo il merge.
+1. Merge della PR #450 (https://github.com/Gasss23/Gas/pull/450): tocca `.github/` (macchina del bot), quindi `verifica-bot` dà `neutral` e decide l'operatore. Condizione: `unit-suite` verde sul ramo con «Image: ubuntu-24.04» nel log.
+2. R-939CI-2: decidere se fissare anche `verifica-bot.yml` (installa socat e ripgrep via apt su `ubuntu-latest`).
 
 ---
 
 ## §1 SCOPE & ESITO FETTE
 
-- **Fetta 1 — Roadmap riallineata** (`reports/roadmap.md`): `FATTA`. R2, R3, R7 (fette 1-5 fatte, «da mergiare» tolto), R8 (modello italiano), R10 (Mani alla voce), R11 (CRM e funnel), capitoli 0, 3, 5, 6.
-- **Fetta 2 — `stato_progetto.md` sotto le 100 righe**: `FATTA` (79 righe). Testo di prima integrale in fondo a `reports/stato_storico.md`, verificato riga per riga con uno script (uguale salvo i titoli, scesi di un livello).
-- **Fetta 3 — Bacheca, regola 5**: `FATTA`. 10 notizie in «Chiuse», una riconfermata, tre nuove.
-- **Fetta 4 — Coda di notte**: `FATTA`. Turno automatico `trig_01MzUH41idDXVU7isDCNaP19` in ACCESS_DENIED dal 27-10 (ultimo tentativo il 5-12), disattivato, sostituito da M1 con le sotto-chat.
-- **Fetta 7 — Merge di main 94f01b80 (#443)**: `FATTA` (`e0676095`), conflitti solo nei report risolti con la regola 3 (decisioni e riserve della #443 nello stato snello).
-- **Fetta 6 — Ricostruzione su main c81f30f2**: `FATTA`. Stato snello aggiornato con #435, #437, #438, #441; righe nuove dello stato lungo di main in fondo allo storico; bacheca unita (notizie di main tenute, blocco del bot chiuso).
-- **Fetta 5 — Aggiunte chieste da M1**: `FATTA` (era il commit `4cc271b7`, ora dentro il commit unico). Blocco di `verifica-bot` con la causa (Actions policy) in bacheca, stato, roadmap; giro autonomo di M1 ogni 6 ore (`trig_01XgYNqEfWLGa6zuwwJrFMnw`, verificato acceso con lo strumento delle attività programmate) in stato e coda.
-- **Parte 2 — fetta tecnica R7/R9**: `DEFERITA — va in una PR separata` (ramo `claude/r7-r9-…`), come chiesto da M1.
+- **Fetta 1 — Diagnosi del rosso della CI**: `FATTA` — sorgenti apt vuote su alcuni runner 26.04 (actions/runner-images#15501); guasto intermittente.
+- **Fetta 2 — `unit-suite` su ubuntu-24.04**: `FATTA` — 58541dc0, 43a5a13f (review #939-CI, #940-CI).
+- **Fetta 3 — Bacheca e stato**: `FATTA` — in questo commit di fine task.
+- **Fetta 4 — `verifica-bot.yml`**: `SALTATA — macchina del bot, decide l'operatore (R-939CI-2)`
 
 ---
 
 ## §2 GIT DIFF --STAT (sessione)
 
 ```
- reports/bacheca.md        |   27 +++++-----
- reports/coda_notte.md     |   12 +++--
- reports/diff_sessione.md  |   20 +++----
- reports/handoff.md        |  n/d
- reports/roadmap.md        |   61 ++++++++++++---------
- reports/stato_progetto.md | 1083 ++++++++++++++++++++++++++---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
- reports/stato_storico.md  | 1029 ++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
- reports/ultimo_report.md  |   28 +++++-----
+ .claude/agents/memoria_revisore.md |   3 +++
+ .github/workflows/ci.yml           |   8 +++++++-
+ reports/bacheca.md                 |   1 +
+ reports/diff_sessione.md           |  19 +++++++------------
+ reports/handoff.md                 | n/d
+ reports/stato_progetto.md          |   1 +
+ reports/ultimo_report.md           |  24 ++++++++++--------------
 ```
 
-NB: regola «n/d» — il conteggio di `reports/handoff.md` non è misurabile mentre lo si scrive, quindi la sua riga dice `n/d` e la riga di totale è tolta. Gli altri conteggi vengono da `git -c core.quotePath=false diff --cached --stat=400 94f01b80a6cce105531a6385a91e81db1a4a6b81` coi report in stage.
+NB: regola «n/d» — il conteggio di `reports/handoff.md` non è misurabile mentre lo si scrive e la riga di totale è tolta; gli altri conteggi sono presi con i report già in stage.
 
 ## §3 GIT LOG --ONELINE (sessione)
 
 ```
-e0676095 Merge di origin/main (94f01b80, #443 CRM) nel ramo della #439: conflitti solo nei report (regola 3: novità della #443 nello stato snello, righe nuove dello stato lungo in fondo allo storico, roadmap unita)
-c6aedda8 docs(fine-task): report di fine task del riallineamento, ramo ricostruito su main c81f30f2 (PR #439)
-c7a644c5 Merge del ramo di prima (cc6564b9) col contenuto nuovo: ramo ricostruito su main c81f30f2, il testo di prima è superato (strategia ours, niente da prendere)
-9168586f docs(riallineamento): roadmap, stato e coda allineati a main (PR #395-#441); stato_progetto sotto le 100 righe, storico integrale in stato_storico; bacheca ripulita; blocco del bot chiuso e giro di M1 ogni 6 ore
-cc6564b9 docs(fine-task): report di fine task aggiornati dopo le aggiunte di M1 (PR #439)
-4cc271b7 docs(riallineamento): blocco di verifica-bot (Actions policy da configurare) e giro autonomo di M1 ogni 6 ore, su richiesta di M1
-70ea995b docs(fine-task): report di fine task del riallineamento (PR #439)
-5653f026 docs(riallineamento): roadmap, stato e coda allineati a main (PR #395-#438); stato_progetto sotto le 100 righe, storico integrale in stato_storico; bacheca ripulita
+43a5a13f ci: commento del runner fissato con la causa vera e quando tornare indietro
+fa424eb5 chore(revisore): memoria review #940 — APPROVATO CON RISERVE
+0600c66d chore(revisore): memoria review #940 — APPROVATO CON RISERVE
+58541dc0 ci: unit-suite su ubuntu-24.04 (runner 26.04 senza sorgenti apt)
+2c2464a2 chore(revisore): memoria review #939 — APPROVATO CON RISERVE
 ```
 
-NB: il commit di fine-task che contiene questo file non compare in questo log, per costruzione.
+NB: il commit di fine-task che contiene questo file non compare in questo log, per costruzione. Il suo hash è nel `git log` del branch dopo il push.
 
 ## §4 VERDETTO DEL REVISORE (per commit motore)
 
-Nessun diff motore, revisore non richiesto: la sessione tocca solo `reports/`, fuori dal perimetro di review (`.claude/perimetro_review.txt`).
+Due review sul diff staged prima del commit. I numeri #939 e #940 sono usati anche su altri rami: qui hanno il suffisso -CI.
+
+### Review #939-CI (commit 58541dc0)
+
+## VERDETTO: APPROVATO CON RISERVE
+
+Review #939-CI. Ramo `claude/ci-runner-fissato`, diff staged di 1 file (.github/workflows/ci.yml, +5/−1). Lo sha256 del diff è 7665aa2b, uguale prima e dopo la review.
+
+**Elementi del diff esaminati**
+- `.github/workflows/ci.yml:34`: passa il job `unit-suite` da `runs-on: ubuntu-latest` a `ubuntu-24.04`. Rischio: che cambi il nome del check required. **ok**: la chiave del job resta `unit-suite` e non ha un `name:`, quindi il check che il ruleset cerca per nome non cambia. Con yaml.safe_load: jobs = [unit-suite, handoff-check], nessun `paths-ignore`.
+- `.github/workflows/ci.yml:75`: il passo bubblewrap (`apt-get update` e install). Rischio: che su 24.04 non funzioni. **ok**: è scritto per 24.04 e rilassa AppArmor, il sysctl `kernel.apparmor_restrict_unprivileged_userns`. Nel log del job fallito bwrap passa solo perché era già installato («already the newest version»).
+- `.github/workflows/ci.yml:121`: `playwright@1.63.0 install --with-deps chromium`. Rischio: che non giri su 24.04. **ok**: la stessa versione è su main dall'11-11 (e196964e), quando `ubuntu-latest` era ancora 24.04 (il passaggio a 26.04 è del 17-11). Python 3.11 viene da setup-python come prima del 17-11.
+- `.github/workflows/ci.yml:392`: `handoff-check` resta su `ubuntu-latest`. **ok**: non usa apt, solo setup-python e git.
+- `.github/workflows/ci.yml:30`: il commento sulla causa. **riserva**, vedi R-939CI-1.
+- Contesto, `.github/workflows/verifica-bot.yml:185`: il bot fa `apt-get install -y bubblewrap socat ripgrep` su `ubuntu-latest`. **riserva**, vedi R-939CI-2.
+
+**Causa verificata (log del job 148835459964, run 48453516692)**
+- Il job ha girato su ubuntu-26.04, immagine 20261207.23.1.
+- `apt-get update` scarica SOLO da packages.microsoft.com: l'archivio Ubuntu manca del tutto. Corrisponde a una segnalazione aperta il 9-12 nel repository delle immagini dei runner di GitHub, la issue #15501 di actions/runner-images: «[Ubuntu 26.04] Empty ubuntu.sources on some AWS runners with 20261207.23.1, so no Ubuntu package can be installed».
+- Due job sulla STESSA immagine 20261207.23.1 (148815744844 e 148811999985) avevano azure.archive.ubuntu.com e nessun «Unable to locate package».
+- Quindi il guasto è intermittente e dipende dal runner, non dall'immagine. «Rossa per tutte le PR» è esagerato: alle 01:52 la run 48451996311 era verde sull'immagine 20261129.15.1. Il fisso a 24.04 resta un rimedio ragionevole e robusto: la issue riguarda solo 26.04.
+
+**Finding**
+1. **R-939CI-1, BASSA.** Il commento in `.github/workflows/ci.yml:30` indica la causa sbagliata: «pacchetti dei font mancanti». In realtà il file delle sorgenti apt del runner (`ubuntu.sources`) è vuoto su alcuni runner, e allora non si installa nessun pacchetto Ubuntu, non solo i font. Inoltre non dice quando tornare a `ubuntu-latest`. Correzione: scrivere la causa vera, citare la issue #15501 e la condizione di ritorno (issue chiusa).
+2. **R-939CI-2, BASSA, fuori dal diff.** `.github/workflows/verifica-bot.yml:185` installa socat e ripgrep via apt su `ubuntu-latest`, quindi è esposto allo stesso guasto. Se capita, il job `verifica` si ferma, il check `verifica-bot` non conclude e la PR non si può mergiare. Non ho verificato se socat e ripgrep sono già installati nell'immagine 26.04: se lo sono, apt passa come per bubblewrap. Non va corretto in questa PR (è la macchina del bot, quindi esito neutral e decide l'operatore): va scritto in bacheca e in stato_progetto.md.
+3. **R-939CI-3, BASSA.** La CI non prova più sul runner vero il layout di 26.04 per `_programmi_fuori` (`modules/web/browser.py:272`, comandi di base collegati sotto /usr/lib/cargo). Resta solo la simulazione in `tests/test_unit_web_browser.py:465`. Inoltre il codice voce e web arrivato dopo il 17-11 ha girato in CI solo su 26.04. Il ritorno a `ubuntu-latest` va scritto in stato_progetto.md come voce aperta, altrimenti il fisso a 24.04 diventa permanente senza che nessuno lo decida.
+
+**Condizione di merge:** `unit-suite` verde sulla run CI del ramo, con «Image: ubuntu-24.04» nel log del job e i passi voce e web eseguiti (non saltati).
+
+**Rischi esclusi (non verificati)**
+- Data di fine supporto di ubuntu-24.04 sui runner GitHub: non l'ho controllata sulla documentazione di GitHub (l'API delle release del repository delle immagini mi ha risposto 403 in questa sessione). Ubuntu supporta la 24.04 fino ad aprile 2029. Che GitHub tenga le ultime due LTS (quindi 24.04 fino all'arrivo della 28.04) lo so a memoria, non l'ho verificato.
+- Il comportamento reale della suite su 24.04 non l'ho riprodotto: lo prova solo la run CI del ramo.
+- Il ruleset `main-lock` non l'ho letto via API (servono permessi admin). Il nome del check l'ho dedotto dalla chiave del job.
+
+**Wall of Shame:** non si applica, il diff non tocca codice Python, history o tool.
+
+**Memoria:** riga #939-CI e una lezione nuova in `/home/user/Gas/.claude/agents/memoria_revisore.md`, salvate con `scripts/commit_memoria_revisore.sh` nel commit 2c2464a2. L'indice di `.github/workflows/ci.yml` è invariato (sha 7665aa2b). Il marcatore della review (`segna_review_ok.sh`) non l'ho creato: tocca all'agente principale.
+
+### Review #940-CI (commit 43a5a13f)
+
+## VERDETTO: APPROVATO CON RISERVE
+
+Review #940-CI. Ramo `claude/ci-runner-fissato` (PR #450), sopra 58541dc0. Nel diff staged c'è un solo file (`.github/workflows/ci.yml`, +6/−4); sha256 del diff: 19d8e9df54112bae4451d53fd7b387b355673e633ae62dcf3a4e5cda824a097f. Ho fatto le letture obbligatorie: CLAUDE.md sez. 5, grep mirato su reports/stato_progetto.md e la coda della mia memoria.
+
+**Cosa ho controllato nel diff**
+1. `.github/workflows/ci.yml:30` — il commento nuovo dà la causa: su alcuni runner 26.04 con immagine 20261207.23.1 il file delle sorgenti apt è vuoto (actions/runner-images#15501). Rischio esaminato: una causa di nuovo sbagliata o troppo generica. Esito: ok. Dice «alcuni runner», quindi un guasto che capita a intermittenza su certi runner e non su tutta l'immagine. È coerente con i log letti al #939: nel job 148835459964 c'era solo packages.microsoft.com, mentre due job sulla stessa immagine avevano azure.archive.ubuntu.com. R-939CI-1 per la causa è chiusa.
+2. `.github/workflows/ci.yml:34` — il commento dice quando tornare indietro: a ubuntu-latest quando la issue è chiusa, con rimando allo stato. Esito: **riserva** (R-940CI-1, sotto). La seconda metà di R-939CI-1 è chiusa nel testo.
+3. `.github/workflows/ci.yml:36` — `runs-on: ubuntu-24.04` è invariato. Rischio esaminato: che il commento rompa lo YAML o cambi la chiave del job, cioè il nome del controllo obbligatorio «unit-suite». Esito: ok. L'ho verificato con yaml.safe_load: runs-on=ubuntu-24.04, job = ['unit-suite', 'handoff-check']; nessun `name:` e nessun paths-ignore aggiunti. Nessuna regola del Wall of Shame toccata: niente history, niente tool, nessun guardrail.
+
+**Finding**
+- **R-940CI-1 — BASSA**: il commento rimanda a una «voce aperta in reports/stato_progetto.md». All'inizio della review il grep (runner/24.04/15501) non trovava nulla, né a HEAD né nel working tree. A fine review la voce è comparsa nel working tree ma NON è in staging: riga «Runner CI» in reports/stato_progetto.md con R-939CI-2/3, più la riga in reports/bacheca.md. Va committata nel fine-task di questa stessa PR. Se no il commento della CI rimanda a qualcosa che non esiste.
+- **COSMETICA**: la seconda menzione dice «issue #15501» senza il nome del repo. Si può confondere con le issue e PR di Gas, dove #450 è una PR. Si scrive meglio «actions/runner-images#15501» anche lì. Non blocca.
+
+**Rischio escluso esplicitamente**
+- Non ho riletto lo stato attuale di actions/runner-images#15501 (aperta/chiusa e testo). Da questa sessione l'API GitHub di quel repo è bloccata (403 «access not enabled»). Mi baso su quanto verificato al #939 (aperta il 9-12, «some AWS runners»).
+- Non ho visto un'esecuzione della CI su questo commit: il diff tocca solo un commento, quindi il comportamento è identico a 58541dc0.
+- Resta la condizione del #939: si mergia solo con unit-suite verde sul ramo e «Image: ubuntu-24.04» nel log.
+
+R-939CI-2 e R-939CI-3 non sono nel diff, come dichiarato. Restano aperte finché le righe di stato e bacheca non sono committate.
+
+**Memoria**: riga `#940-CI` aggiunta in coda a /home/user/Gas/.claude/agents/memoria_revisore.md, nessuna lezione nuova. È stata committata da sola con scripts/commit_memoria_revisore.sh in 0600c66d; poi ho corretto il testo (la voce è comparsa nel working tree durante la review) e ricommittato in fa424eb5. L'indice del ramo è intatto: `.github/workflows/ci.yml` resta in staging, reports/bacheca.md e reports/stato_progetto.md sono modificati e non in staging.
 
 ## §5 DELTA TEST DEL MOTORE
 
-Nessuna modifica a gas.py/tests/.
+Nessuna modifica a gas.py/tests/: il diff tocca solo `.github/workflows/ci.yml` e i report. La prova è la run CI del ramo (§6).
 
 ## §6 STATO CI
 
-Run del ramo alla scrittura (`gh api …/actions/runs?branch=claude/riallinea-roadmap-dic`):
+Output reale di `gh api repos/Gasss23/Gas/actions/runs?branch=claude/ci-runner-fissato` (id, workflow, SHA, stato, esito, evento) alla scrittura dell'handoff:
 
 ```
-47716404046	verifica-bot	completed/success	c6aedda8
-47716402679	CI	completed/success	c6aedda8
-47709160105	verifica-bot	completed/startup_failure	cc6564b9
-47709158296	CI	completed/success	cc6564b9
+48455204221	verifica-bot	58541dc0	completed	skipped	pull_request_target
+48455173728	CI	58541dc0	in_progress	-	push
 ```
 
 Mappatura commit → run:
-- `c6aedda8` (fine-task del 6-12): run elencate qui sopra.
-- `9168586f`, `c7a644c5` (merge `ours`): nessuna run su questi SHA (pushati insieme a `c6aedda8`, che è la testa testata).
-- `e0676095` (merge di main 94f01b80): run non ancora disponibile alla scrittura dell'handoff.
-- commit di fine-task (questo file): run non ancora disponibile alla scrittura dell'handoff.
-- Storia di prima (`5653f026`, `70ea995b`, `4cc271b7`, `cc6564b9`): CI `success`; `verifica-bot` in `startup_failure` durante il blocco chiuso il 6-12.
+- `2c2464a2`, `58541dc0`: primo push; la run CI testa 58541dc0 (`handoff-check` failure atteso: handoff della sessione precedente; `unit-suite` in corso alla scrittura).
+- `0600c66d`, `fa424eb5`, `43a5a13f`: pushati insieme al commit di fine task, nessuna run sui loro SHA.
+- Commit di fine task: run non ancora disponibile alla scrittura dell'handoff.
 
 ## §7 RISERVE APERTE
 
-- La sintesi delle riserve in `reports/stato_progetto.md` è fatta a mano (voci di novembre-dicembre e MEDIA ancora aperte di ottobre): le riserve vecchie non sono state riverificate una per una nel codice. Il testo completo resta nell'archivio di `reports/stato_storico.md` e, per area, nel capitolo 5 della roadmap.
-- Al prossimo merge di main nei rami aperti (#435, #437) il conflitto su `reports/stato_progetto.md` è sicuro: notizia in bacheca con la regola per risolverlo.
+- R-939CI-2 BASSA: `verifica-bot.yml` esposto allo stesso guasto (decide l'operatore).
+- R-939CI-3 BASSA: su 24.04 la CI non prova più il layout di 26.04 per `_programmi_fuori` del browser; tornare a `ubuntu-latest` quando actions/runner-images#15501 è chiusa (voce in `reports/stato_progetto.md`).
+- Cosmetica #940-CI: nel commento la seconda menzione dice «#15501» senza il nome del repo.
+- Chiuse: R-939CI-1 (#940-CI), R-940CI-1 (voce nello stato committata con questo fine task).
