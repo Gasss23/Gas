@@ -2,7 +2,7 @@
 
 **Sessione:** 2026-12-10 — R6 C-pin: testo di terzi del diario fuori dal promemoria (pin)
 
-Sotto-chat di M1. Ramo `claude/r6-pulizia-diario` da origin/main `7c5b2700`. Fetta del motore (memoria): nessuna regola cambiata. Il 10-12, su richiesta di M1, merge di origin/main `d6e348bd` (#440 #442 #445 #446 #450) nel ramo: review #945-CN. Poi, entrata la #452, secondo merge di origin/main `959060e4`: review #948-CN. Poi, entrate la #455 e la #448, terzo merge di origin/main `e69bc4b0`: review #950-CN.
+Sotto-chat di M1. Ramo `claude/r6-pulizia-diario` da origin/main `7c5b2700`. Fetta del motore (memoria): nessuna regola cambiata. Il 10-12, su richiesta di M1, merge di origin/main `d6e348bd` (#440 #442 #445 #446 #450) nel ramo: review #945-CN. Poi, entrata la #452, secondo merge di origin/main `959060e4`: review #948-CN. Poi, entrate la #455 e la #448, terzo merge di origin/main `e69bc4b0`: review #950-CN. Infine quarto merge di origin/main `23d7b1e5` (#457, solo documenti): nessun file del perimetro, revisore non richiesto.
 
 ## §0 DECISIONI UMANE RICHIESTE
 
@@ -18,6 +18,7 @@ Sotto-chat di M1. Ramo `claude/r6-pulizia-diario` da origin/main `7c5b2700`. Fet
 - **Merge di origin/main `d6e348bd`** (10-12, richiesta di M1): `FATTA`. Conflitti: test (blocco C-pin rinominato T123), memoria del revisore, bacheca, stato (a mano, decisione del pin ora 9), log di sessione (versione del ramo). Review #945-CN APPROVATO CON RISERVE (BASSE, chiuse nei report di questo commit).
 - **Secondo merge di origin/main `959060e4`** (#452, R4 backup cifrato): `FATTA`. Conflitti solo nei report (memoria del revisore, stato, log di sessione); codice unito in automatico. Review #948-CN APPROVATO CON RISERVE (R-948CN-1 BASSA chiusa nello stato di questo commit).
 - **Terzo merge di origin/main `e69bc4b0`** (#455 R26, #448 R6 prove): `FATTA`. Conflitti: test del kernel (T121 di main e il nostro T123 in coda, entrambi interi), memoria del revisore, stato, log di sessione. Review #950-CN APPROVATO CON RISERVE (R-950CN-1 BASSA e la cosmetica chiuse nello stato di questo commit).
+- **Quarto merge di origin/main `23d7b1e5`** (#457, solo documenti): `FATTA`. Conflitti solo nei report (stato: #457 tra le mergiate; log di sessione del ramo). Main non ha cambiato file del perimetro: revisore non richiesto.
 
 ## §2 GIT DIFF --STAT (sessione)
 
@@ -25,19 +26,21 @@ Sotto-chat di M1. Ramo `claude/r6-pulizia-diario` da origin/main `7c5b2700`. Fet
  .claude/agents/memoria_revisore.md |  13 +++-
  gas.py                             |  27 +++++++
  reports/bacheca.md                 |   2 +
- reports/diff_sessione.md           |  17 ++---
+ reports/diff_sessione.md           |  16 +++--
  reports/handoff.md                 | n/d
  reports/roadmap.md                 |   2 +-
- reports/stato_progetto.md          |  34 +++++----
- reports/ultimo_report.md           |  31 ++++----
+ reports/stato_progetto.md          |  36 +++++-----
+ reports/ultimo_report.md           |  34 ++++-----
  tests/test_unit_kernel.py          | 140 +++++++++++++++++++++++++++++++------
 ```
 
-NB: regola «n/d» — il conteggio di `reports/handoff.md` non è misurabile mentre lo si scrive; riga di totale tolta. Base: `e69bc4b0` (main dopo i merge).
+NB: regola «n/d» — il conteggio di `reports/handoff.md` non è misurabile mentre lo si scrive; riga di totale tolta. Base: `23d7b1e5` (main dopo i merge).
 
 ## §3 GIT LOG --ONELINE (sessione)
 
 ```
+8dbb8b82 merge: origin/main 23d7b1e5 (#457, solo documenti) in claude/r6-pulizia-diario (PR #447)
+cc9122e6 docs(fine-task): R6 C-pin — terzo merge di main documentato, riserve finali di #455 e #448 nello stato (#950-CN)
 a7b50c62 chore(revisore): memoria review #950 — APPROVATO CON RISERVE
 8e470b69 merge: origin/main e69bc4b0 (#455 #448) in claude/r6-pulizia-diario (PR #447)
 2079b140 docs(fine-task): R6 C-pin — secondo merge di main documentato, riserve del bot sulla #452 nello stato (#948-CN)
@@ -313,7 +316,7 @@ Dopo il terzo merge (`8e470b69`): `=== RIEPILOGO: 1280 PASS, 0 FAIL ===` (main e
 
 ## §6 STATO CI
 
-Testa dopo il primo merge (`d65a74c5`) e dopo il secondo (`2079b140`): unit-suite, handoff-check e verifica-bot success (bot su 2079b140: APPROVATA, riserve solo BASSE). Dopo il terzo merge (`8e470b69` e il commit di fine-task): run non ancora disponibili alla scrittura.
+Teste dopo il primo, secondo e terzo merge (`d65a74c5`, `2079b140`, `cc9122e6`): unit-suite, handoff-check e verifica-bot success (bot: APPROVATA, riserve solo BASSE). Dopo il quarto merge: run non ancora disponibili alla scrittura.
 
 Run lette via `gh api repos/Gasss23/Gas/actions/runs?branch=claude/r6-pulizia-diario` alla scrittura:
 
