@@ -45,11 +45,12 @@ Decisione dell'operatore del 2026-12-10, via M1: niente testo libero nel messagg
  tests/test_unit_notte.py           |  444 +++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++---
 ```
 
-NB: regola «n/d»: il conteggio di `reports/handoff.md` non si può misurare mentre il file si sta scrivendo. Per questo la sua riga dice `n/d` e la riga del totale è tolta. Gli altri conteggi vengono da `git -c core.quotePath=false diff --cached --stat=400 48457a132ca54b11cc1b0b2d0f84a8c225c33d11`, lanciato coi report in stage. Il ramo contiene anche i commit delle sessioni precedenti della #444, non ancora su main.
+NB: regola «n/d»: il conteggio di `reports/handoff.md` non si può misurare mentre il file si sta scrivendo. Per questo la sua riga dice `n/d` e la riga del totale è tolta. Gli altri conteggi vengono da `git -c core.quotePath=false diff --cached --stat=400 b522727ce8b5099541d7e13d5e8111851f0e864f`, lanciato coi report in stage. Il ramo contiene anche i commit delle sessioni precedenti della #444, non ancora su main.
 
 ## §3 GIT LOG --ONELINE (sessione)
 
 ```
+7e22c7f5 docs(fine-task): #444 riallineata a main b522727c (#447 #456 #453), review #956; stato senza PR mergiate fra le aperte (R-956-2)
 00545b22 chore(revisore): memoria review #956 — APPROVATO CON RISERVE
 e83f3e8e Merge origin/main b522727c (#447 #456 #453) in claude/r7-r9-resoconto-arresto
 38308d2b docs(fine-task): report di fine task della #444 riallineata a main 48457a13; stato con le PR mergiate (R-949M-1)
@@ -354,7 +355,8 @@ Mappatura commit → run:
 - `38308d2b` (fine-task del secondo riallineamento): CI 48592493889 e verifica-bot 48592505961, success.
 - `f71ffd0e` (fine-task della lista bianca): CI 48582476030 e verifica-bot 48582487345, success.
 - il merge `e83f3e8e` e la memoria `00545b22`: nessuna run su questo SHA, perché si pushano insieme al commit di fine-task.
-- commit di fine-task (questo file): run non ancora disponibile alla scrittura dell'handoff.
+- `7e22c7f5` (fine-task del terzo riallineamento): run non ancora disponibile alla scrittura dell'handoff.
+- commit di fine-task (questo file, base del §2 corretta): run non ancora disponibile alla scrittura dell'handoff.
 
 ## §7 RISERVE APERTE
 
