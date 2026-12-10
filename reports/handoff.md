@@ -2,11 +2,11 @@
 
 **Sessione:** 2026-12-06 e 2026-12-10 — Coda notte voce 9: test del bot #281 (V-1) e fonte dell'esito della firma (V-2); merge di main nel ramo
 
-Sotto-chat di M1 (il turno di notte automatico è fermo da fine ottobre). Ramo `claude/coda-notte-voce9` da origin/main `078a32af`; il 10-12, su richiesta di M1, merge di origin/main `94f01b80` (#443) nel ramo (base nuova dei blocchi git). Fetta di sicurezza (firme): nessun cambio di regola, solo test e una lettura del DB in meno.
+Sotto-chat di M1 (il turno di notte automatico è fermo da fine ottobre). Ramo `claude/coda-notte-voce9` da origin/main `078a32af`; il 10-12, su richiesta di M1, merge di origin/main `94f01b80` (#443) e poi `7c5b2700` (#439, riallineamento dei documenti) nel ramo (base nuova dei blocchi git: `7c5b2700`). Fetta di sicurezza (firme): nessun cambio di regola, solo test e una lettura del DB in meno.
 
 ## §0 DECISIONI UMANE RICHIESTE
 
-1. Merge della PR #440 (https://github.com/Gasss23/Gas/pull/440), a cura di M1, quando CI e `verifica-bot` sono verdi sulla nuova testa (il bot è ripartito il 6-12).
+1. Merge della PR #440 (https://github.com/Gasss23/Gas/pull/440), a cura di M1 col sì dell'operatore: verdetto del bot e verifica esterna APPROVATO CON RISERVE (solo BASSE e COSMETICHE), quindi niente merge autonomo. Prima: CI e `verifica-bot` verdi sulla nuova testa.
 2. Fetta di sicurezza (firme): secondo passaggio indipendente nella chat claude.ai col link della PR (fine-task §4quater).
 
 ## §1 SCOPE & ESITO FETTE
@@ -15,6 +15,8 @@ Sotto-chat di M1 (il turno di notte automatico è fermo da fine ottobre). Ramo `
 - **Fetta 2 — V-2 bot #281, DB letto più volte**: `FATTA`. `_fonte_esito_firma` restituisce la fonte; `recupera_esito_firma` non rilegge il segno (clear 2 → 1 lettura; riscrittura 3 → 2, la seconda è il controllo anti-doppione di `_storia_esito_firma`). T78am.
 - **Fetta 3 — coda notte e stato**: `FATTA`. Voce 9 tolta da «Da fare» di `reports/coda_notte.md`, «Fatte» aggiornata con la PR #440; `reports/stato_progetto.md` aggiornato.
 - **Fetta 4 — merge di origin/main 94f01b80 (#443) nel ramo** (10-12, richiesta di M1): `FATTA`. Conflitti solo in memoria del revisore, stato e report (regola 3 di `reports/lavoro_parallelo.md`): report della sessione dal ramo (riserve e decisioni di main già nello stato), memoria e stato con entrambi i lati. Review #927-CN APPROVATO CON RISERVE; R-927CN-1 sistemata nello stato. Kernel sull'albero unito 1241 PASS, 0 FAIL.
+- **Fetta 5 — merge di origin/main 7c5b2700 (#439) nel ramo** (10-12): `FATTA`. Main aveva cambiato solo report e documenti (stato snellito sotto le 100 righe, storico in `reports/stato_storico.md`): conflitti solo nei report, nessun file del perimetro, revisore non richiesto. Stato = versione di main con la #440 tra le PR aperte; la R-927CN-1 è superata dalla riscrittura di main («Su main (94f01b80…)»).
+- **Verifiche sulla testa 66619af1** (10-12): bot `verifica-bot` success con APPROVATO CON RISERVE (V-1 BASSA CI non conclusa alla lettura, V-2 BASSA test che coprono ma non distinguono, V-3 e V-4 COSMETICHE); verifica esterna APPROVATO CON RISERVE ([commento](https://github.com/Gasss23/Gas/pull/440#issuecomment-7570676525)): V-1 BASSA la data «bot ripartito il 6-12» (sulla #440 il primo success è del 10-12: corretto qui), V-2 BASSA come sopra, V-3/V-4 COSMETICHE. Nessun problema di codice.
 - **Nota cosmetica del revisore** (commento in `recupera_esito_firma`): `SALTATA — non è una riserva; cambiarla avrebbe richiesto un nuovo giro di review per un commento`.
 
 ## §2 GIT DIFF --STAT (sessione)
@@ -25,16 +27,18 @@ Sotto-chat di M1 (il turno di notte automatico è fermo da fine ottobre). Ramo `
  reports/coda_notte.md              |   3 +--
  reports/diff_sessione.md           |  23 +++++++++++------------
  reports/handoff.md                 | n/d
- reports/stato_progetto.md          |   5 +++--
- reports/ultimo_report.md           |  31 +++++++++++++++++--------------
- tests/test_unit_kernel.py          | 170 ++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+ reports/stato_progetto.md          |   3 ++-
+ reports/ultimo_report.md           |  34 +++++++++++++++++++---------------
+ tests/test_unit_kernel.py          | 170 ++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
 ```
 
-NB: regola «n/d» — il conteggio di `reports/handoff.md` non è misurabile mentre lo si scrive; riga di totale tolta. Base dei blocchi: `94f01b80` (merge-base dopo il merge di main).
+NB: regola «n/d» — il conteggio di `reports/handoff.md` non è misurabile mentre lo si scrive; riga di totale tolta. Base dei blocchi: `7c5b2700` (merge-base dopo il secondo merge di main).
 
 ## §3 GIT LOG --ONELINE (sessione)
 
 ```
+e66bccdd Merge di origin/main (7c5b2700, #439 riallineamento) nel ramo della voce 9 (#440)
+66619af1 docs(coda-notte): voce 9 — report dopo il merge di main, R-927CN-1 e riserve della verifica esterna #440 nello stato
 9858bcd7 Merge di origin/main (94f01b80, #443) nel ramo della voce 9 (#440)
 66312fe5 docs(coda-notte): voce 9 — report, stato, coda e dossier con la review #921-CN
 45ce3ff2 feat(firme): coda notte voce 9 — test del bot #281 V-1 e fonte dell'esito (V-2)
@@ -157,21 +161,14 @@ ramo:  === RIEPILOGO: 1241 PASS, 0 FAIL ===
 
 ## §6 STATO CI
 
-Run lette via `gh api repos/Gasss23/Gas/actions/runs?branch=claude/coda-notte-voce9` alla scrittura:
+Run sulla testa precedente `66619af1`, lette via `gh api repos/Gasss23/Gas/commits/66619af1…/check-runs` alla scrittura: `verifica-bot` success (APPROVATO CON RISERVE senza finding ALTA/MEDIA), `handoff-check` success, `unit-suite` in corso (il passo del kernel finito con success, secondo il bot).
 
-```
-{"conclusion":"startup_failure","head_sha":"66312fe5","id":47708070551,"name":"verifica-bot","status":"completed"}
-{"conclusion":"success","head_sha":"66312fe5","id":47708068554,"name":"CI","status":"completed"}
-{"conclusion":"startup_failure","head_sha":"45ce3ff2","id":47707869399,"name":"verifica-bot","status":"completed"}
-```
-
-- `74b60b54`: nessuna run su questo SHA (pushato insieme a `45ce3ff2`).
-- `45ce3ff2`: CI run 47707844389 (unit-suite e handoff-check) conclusa; `verifica-bot` in `startup_failure` (account, 4-12).
-- `66312fe5`: CI run 47708068554 success (unit-suite e handoff-check success); `verifica-bot` in `startup_failure`.
-- `9858bcd7` (merge di main) e commit di fine-task: run non ancora disponibile alla scrittura dell'handoff (si pushano insieme).
+- `74b60b54`: nessuna run (pushato con `45ce3ff2`). `45ce3ff2` e `66312fe5`: CI conclusa (su `66312fe5` success); `verifica-bot` in `startup_failure` (blocco dell'account dal 4-12, chiuso secondo la bacheca il 6-12; sulla #440 il primo success è del 10-12).
+- `9858bcd7`: nessuna run (pushato con `66619af1`). `66619af1`: come sopra.
+- `e66bccdd` (secondo merge di main) e commit di fine-task: run non ancora disponibile alla scrittura dell'handoff (si pushano insieme).
 
 ## §7 RISERVE APERTE
 
-- Nessuna riserva dalla review #921-CN; nota cosmetica non applicata (commento in `recupera_esito_firma`).
-- Review #927-CN: R-927CN-1 BASSA sistemata in questo commit (stato: #443 mergiata col verdetto finale del bot); cosmetica: ordine delle righe nella memoria del revisore.
-- Verifica esterna della #440 (APPROVATO CON RISERVE): V-1 MEDIA bot fermo alla verifica (ripartito il 6-12), V-2 BASSA test che coprono ma non distinguono, V-3/V-4 COSMETICHE. Tutte in `reports/stato_progetto.md`.
+- Nessuna riserva dalla review #921-CN; nota cosmetica non applicata (commento in `recupera_esito_firma`, che non cita la lettura del controllo anti-doppione).
+- Review #927-CN: R-927CN-1 superata dalla riscrittura dello stato di main (#439); cosmetica: ordine delle righe nella memoria del revisore.
+- Bot e verifiche esterne della #440 (APPROVATO CON RISERVE): V-2 BASSA test di rifiuto che coprono ma non distinguono dal vecchio codice; cosmetiche sul commento e sull'handoff. Riassunte nella riga della #440 in `reports/stato_progetto.md`.
