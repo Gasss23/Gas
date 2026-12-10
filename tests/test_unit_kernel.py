@@ -7362,6 +7362,73 @@ check("T93b R7 i tre comandi dei vettori usano GAS_VECTORS_DB; senza, <root>/.ga
       len(_con93) == 3 and all(p == _alt93.resolve() for p in _con93)
       and _senza93 == _root93 / ".gas_vectors.db", str(_con93))
 
+# T93c — roadmap §5.4 «nessun test per i due comandi dei vettori»: calibrate-vectors ed
+# eval-vectors con un archivio dei vettori finto ma disponibile (T93b prova solo il percorso).
+class _VsPronto93:
+    available = True
+    disable_reason = ""
+    model_name = "finto-modello"
+    dim = 3
+    risposte = []
+    def __init__(self, path, *a, **kw):
+        pass
+    def conta(self, source):
+        return 7
+    autoid = {}  # testo della riga → id: la riga cercata torna come «auto-match» da escludere
+    def search(self, query, k=6, min_sim=0.0, source=None):
+        auto = ([{"source_ref": self.autoid[query], "score": 0.99, "ts": "", "testo": query}]
+                if query in self.autoid else [])
+        return (auto + list(self.risposte))[:k]
+_root93c = Path(tempfile.mkdtemp(prefix="gas_t93c_"))
+from modules.memory import MemoryStore as _Ms93c, default_db_path as _ddp93c
+_mem93c = _Ms93c(_ddp93c(_root93c))
+for _i93c in range(3):
+    _mem93c.append_diario("calcola", f"riga {_i93c}", None)
+def _cmd93c(fn, *a):
+    _b = io.StringIO()
+    with _ctx34.redirect_stdout(_b):
+        _rc = fn(*a)
+    return _rc, _b.getvalue()
+_vs_orig93c = gas.VectorStore
+_sim93c = os.environ.pop("GAS_VECTORS_MIN_SIM", None)  # soglia di default 0.30
+try:
+    gas.VectorStore = _VsPronto93
+    # R-937VEC-1: valori tutti distinti, così p25 (0.21), p50 (0.40) e p75 (0.62) differiscono
+    _VsPronto93.risposte = [{"source_ref": str(900 + _j), "score": _v, "ts": "", "testo": "x"}
+                            for _j, _v in enumerate((0.90, 0.62, 0.40, 0.21))]
+    _rc93c1, _out93c1 = _cmd93c(gas.calibrate_vectors_cmd, str(_root93c))  # 3 righe < 5
+    for _i93c in range(3, 8):
+        _mem93c.append_diario("calcola", f"riga {_i93c}", None)
+    _VsPronto93.autoid = {str(r["descrizione"]): str(r["id"]) for r in _mem93c.diario_recente(50)}
+    _rc93c2, _out93c2 = _cmd93c(gas.calibrate_vectors_cmd, str(_root93c), 5)
+    _VsPronto93.risposte = [{"source_ref": "901", "score": 0.95, "ts": "", "testo": "x"}]
+    _rc93c2b, _out93c2b = _cmd93c(gas.calibrate_vectors_cmd, str(_root93c), 5)  # tetto 0.80
+    _VsPronto93.risposte = []
+    _rc93c3, _out93c3 = _cmd93c(gas.calibrate_vectors_cmd, str(_root93c), 5)  # solo auto-match
+    _VsPronto93.autoid = {}
+    _VsPronto93.risposte = [{"source_ref": "1", "score": 0.62, "ts": "2026-12-10T08:00", "testo": "alfa"},
+                            {"source_ref": "2", "score": 0.21, "ts": "2026-12-09T08:00", "testo": "beta"}]
+    _rc93c4, _out93c4 = _cmd93c(gas.eval_vectors_cmd, str(_root93c))
+    _rc93c5, _out93c5 = _cmd93c(gas.eval_vectors_cmd, str(_root93c), "alfa", 10)
+finally:
+    gas.VectorStore = _vs_orig93c
+    if _sim93c is not None:
+        os.environ["GAS_VECTORS_MIN_SIM"] = _sim93c
+    _sh39e.rmtree(_root93c, ignore_errors=True)
+check("T93c calibrate-vectors: diario piccolo → 1; soglia = p25 − 0.05 senza auto-match; tetto 0.80; "
+      "solo auto-match → 1",
+      _rc93c1 == 1 and "diario troppo piccolo" in _out93c1
+      and _rc93c2 == 0 and "max=0.900  p75=0.620  p50=0.400  p25=0.210" in _out93c2
+      and "Suggerimento:    GAS_VECTORS_MIN_SIM=0.16" in _out93c2
+      and _rc93c2b == 0 and "Suggerimento:    GAS_VECTORS_MIN_SIM=0.80" in _out93c2b
+      and _rc93c3 == 1 and "Nessun risultato" in _out93c3,
+      f"{_rc93c1} {_rc93c2} {_rc93c2b} {_rc93c3} | {_out93c2[-300:]!r}")
+check("T93c eval-vectors: senza query statistiche e uso; con query hit marcati sopra/sotto soglia",
+      _rc93c4 == 0 and "Vettori:   7" in _out93c4 and "Uso: gas eval-vectors" in _out93c4
+      and _rc93c5 == 0 and "2 risultati" in _out93c5
+      and "✓ [ 1] score=0.620" in _out93c5 and "✗ [ 2] score=0.210" in _out93c5,
+      f"{_rc93c4} {_rc93c5} | {_out93c5[-300:]!r}")
+
 # T94 — R-tel-budget-perf: costo letto a pezzi = costo letto per intero
 _k94 = kernel_tmp()
 _log94 = _k94.root / gas.TOKEN_LOG_FILENAME
