@@ -62,7 +62,7 @@ Se la password non apre il file, fermati e dimmelo: le copie non sarebbero recup
 
 ## Ripristino sullo stesso Mac
 
-Il ripristino non tocca mai i file di Gas: li mette in una **cartella nuova** nella tua cartella Inizio (`~`), fuori da Scrivania e Documenti, che iCloud può sincronizzare. Se vuoi un'altra cartella, scrivila dopo il nome del `.dmg`, ma **mai dentro iCloud Drive, Scrivania o Documenti**: i file ripristinati sono in chiaro e finirebbero su iCloud.
+Il ripristino non tocca mai i file di Gas: li mette in una **cartella nuova** nella tua cartella Inizio (`~`), fuori da Scrivania e Documenti, che iCloud può sincronizzare. Se vuoi un'altra cartella, scrivila dopo il nome del `.dmg`, ma **mai dentro iCloud Drive, Scrivania o Documenti**: i file ripristinati sono in chiaro e finirebbero su iCloud. Dal 10 dicembre Gas si rifiuta da solo se gliene indichi una. Se il ripristino si ferma a metà, Gas toglie la cartella che aveva creato (e quelle sopra create al volo, tutte con permessi 0700), così non restano file in chiaro a metà.
 
 Gas apre solo copie cifrate: se l'immagine non è cifrata risponde `l'immagine non è cifrata … non la ripristino`. In quel caso non aprirla a mano: qualcuno può averla sostituita nel tuo iCloud. Se invece risponde che nell'immagine ci sono collegamenti, quella copia non l'ha fatta Gas ma qualcuno che conosce la password e entra nel tuo iCloud. Con la password apre anche **tutte le copie vecchie**, quindi:
 1. non usare quella copia;
@@ -108,7 +108,7 @@ Attenzione: con il timer, macOS deve poter leggere il Portachiavi anche senza di
 ## Limiti
 
 - Provato su un Mac vero in sviluppo solo il ripristino (2026-12-10, con `hdiutil` vero, `security` finto e password di prova, Portachiavi non toccato): immagine non cifrata rifiutata, collegamenti rifiutati, file scambiato durante la lettura della password ignorato. Il resto dei test usa `security` e `hdiutil` finti. La prima prova completa la fai tu: la «Prova obbligatoria» qui sopra.
-- Mentre l'immagine si prepara, i tre file stanno per pochi secondi in chiaro in una cartella temporanea privata del Mac (permessi 0700), che poi si cancella; dopo un'interruzione brusca (blackout, chiusura forzata) restano lì finché macOS non pulisce le cartelle temporanee.
+- Mentre l'immagine si prepara, i tre file stanno per pochi secondi in chiaro in una cartella temporanea privata del Mac (permessi 0700), che poi si cancella. Se il processo viene fermato con `kill` o dal timer (SIGTERM), la cartella si cancella lo stesso prima di uscire. Dopo un'interruzione davvero brusca (blackout, `kill -9`) restano lì: il backup o il ripristino dopo le toglie, se hanno più di un'ora.
 - Chi ha il tuo Mac sbloccato può leggere la password dal Portachiavi: è la stessa protezione del `.env`.
 - Le copie con una data nel futuro (orologio del Mac sbagliato) e quelle che il Mac non riesce a cancellare (es. segnate «Bloccata» nel Finder) restano nella cartella finché non le togli a mano. Il comando dice comunque [OK]: l'avviso sta solo in `gas_debug.log`.
 - Se il backup si interrompe di colpo mentre copia su iCloud, resta un file nascosto `.gas-….dmg.tmp-…` (cifrato). Il backup dopo lo toglie da solo, se ha più di un'ora.
