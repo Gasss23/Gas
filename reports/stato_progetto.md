@@ -5,8 +5,9 @@
 > Roadmap: `reports/roadmap.md`. Storico, finding chiusi e riserve vecchie per esteso: `reports/stato_storico.md`. Notizie tra le chat: `reports/bacheca.md`.
 > Regola di scrittura: una riga per voce, al massimo 2-3 righe di schermo; il dettaglio va nell'handoff della PR e, quando invecchia, nello storico.
 
-## Su main (94f01b80, 10 dicembre)
+## Su main (d6e348bd, 10 dicembre)
 
+- **Mergiate il 10-12** (M1, col sì dell'operatore): #450 (069284a2), #440 (564788b8), #442 (8e617466), #445 (5b14b1d7), #446 (d6e348bd). Con la #442 (R2 salvavita del forte) Gas consuma in un giorno al massimo il 25% del limite settimanale stimato (`GAS_CLAUDE_CLI_TETTO_USD`, default 5,75 $), poi si ferma, avvisa su Telegram e riparte il giorno dopo; disegno in `reports/r2_salvavita_forte.md`.
 - **Cervello**: «Sempre Opus» acceso di default (`GAS_SOLO_OPUS`, PR #397): ciò che l'operatore scrive o dice va solo a Claude Opus con `claude -p` (R2 via B, acceso sul Mac dal 27-10); col forte fermo Gas si ferma e lo dice. La cascata gratuita vale solo con `GAS_SOLO_OPUS=0`.
 - **R7 Direttore v2**: fette 1-5 fatte. Ripresa dopo un crash (#364) e al boot (#398), stato dei lavori ricorrenti del giro di notte (#399), tetti di tempo duri del sottofondo (#402) e del giro di notte (#408, #427), piano a passi scritto dal forte con `segna_passo` (#426, #431).
 - **Giro di notte di Gas** (sul Mac, `gas notte`, timer alle 03:00): firme notturne valide 24 ore, resoconto del mattino, lavori ricorrenti con stato, tetto duro; esito di una firma con la cronologia persa (#423, voce 9 della coda).
@@ -19,10 +20,9 @@
 
 ## PR aperte
 
-- **#447** R6 C-pin (sotto-chat di M1): nel pin della memoria ogni riga del diario mostra solo tipo ed esito [OK]/[KO], mai argomenti o testo di terzi (pulizia in lettura, diario immutabile). Review #930-CN e #931-CN; riserve BASSE qui sotto; decisione 8 all'operatore.
+- **#447** R6 C-pin (sotto-chat di M1): nel pin della memoria ogni riga del diario mostra solo tipo ed esito [OK]/[KO], mai argomenti o testo di terzi (pulizia in lettura, diario immutabile). Review #930-CN e #931-CN; riserve BASSE qui sotto; decisione 9 all'operatore.
 - **#444** Notte: resoconto dopo l'arresto duro e messaggio del mattino che dice cosa è successo (sotto-chat di M1): riserve BASSE in quella PR.
 - **#413** (codex) sito TradeGasFX, solo documenti, ferma da novembre.
-- **#442** R2 salvavita del cervello forte (sotto-chat di M1, `claude/r2-budget-settimanale`). È la decisione dell'operatore del 6-12: in un giorno Gas consuma al massimo il 25% del limite settimanale stimato (`GAS_CLAUDE_CLI_TETTO_USD`, default 5,75 $). Poi si ferma, avvisa su Telegram e riparte il giorno dopo. Disegno in `reports/r2_salvavita_forte.md`.
 
 ## Problemi dell'ambiente
 
@@ -50,7 +50,7 @@ Tutte BASSE o COSMETICHE salvo dove è scritto. Il testo completo è nell'archiv
 - **Mani alla voce**: firma (#435/#438): R-920MV-1 (annullata, PRESA ed ESITO non firmati), R-927MV-1 COSMETICA, R-923MV-1/2 (test del kernel), R-915MV-1/2 COSMETICHE, R-911MV-3 (test della .pub da aggiornare nella PR della chiave), bot #435 V-2, ve #438 V-1/V-2 e V-3 COSMETICA; nel LIMITE H2 e H5. Prima: R-873MV-1, R-881MV-1, R-883MV-1, ve #412 V-1, ve #416 V-2 (il «sì» a voce non riconosce chi parla), R-910MB-2 (guardia sugli import dentro le funzioni), bot #419 V-2 (dopo `PRESA_ORE` avvisi doppi, solo rumore), bot #420 V-2 COSMETICA («ingresso solo list»).
 - **Voce**: R-867-1 (modello pronto non scaricato → l'ascolto esce invece di ripiegare), R-857-1 e R-864-2 COSMETICHE, cosmetiche #911-VI, bot #422 V-1/V-2 COSMETICHE; R-813M1-1, bot #390 V-1..V-3, R-810M1-2 (margine da misurare sul Mac).
 - **CRM #437**: bot V-1 BASSA e V-2/V-3 COSMETICHE (dettaglio nello storico). **#441**: il «12» scritto a mano in `scripts/crm/installa.sh` (nessun test lo lega a `TOKEN_MIN`); hook «compact» non provato dopo una compattazione vera.
-- **Firma #435, bot su b1d9e7cb V-1 BASSA**: la regex del comando in `modules/sviluppo/esiti.py` leggeva «no 3 volte» o «mergia 3 grazie» come comandi. Chiusa dalla PR #445 (ramo `claude/mani-voce-note-firma`, da mergiare: tocca la macchina del bot, decide l'operatore): codice solo dopo «mergia» e con l'alfabeto giusto; per una PR con domanda o comando vivo la forma larga («no 412 aspetta») è un NO, «mergia 412 subito» riceve una risposta fissa, mai il modello; `modules/__init__.py` e la sua copia in `__pycache__` al livello 3 (ve #435 V-2). Revisore #939–#943-MV. Riserve aperte della #445: R-939MV-2 e R-941MV-2 BASSE; bot su f029595c V-1 BASSA (l'alfabeto del codice forma parole italiane di 5 lettere: «mergia 3 tutte» riceve un diniego fisso), V-2 BASSA («PR viva» conta anche domande vecchie: «no 12 minuti» può scrivere un NO in più), V-3 COSMETICA; ve #445 su f029595c V-1 BASSA (la coda della forma larga prende anche più righe), V-2 BASSA (`modules/__init__.pyi` al livello 2), V-3 COSMETICA.
+- **Firma #435, bot su b1d9e7cb V-1 BASSA**: la regex del comando in `modules/sviluppo/esiti.py` leggeva «no 3 volte» o «mergia 3 grazie» come comandi. Chiusa dalla PR #445 (mergiata il 10-12, 5b14b1d7): codice solo dopo «mergia» e con l'alfabeto giusto; per una PR con domanda o comando vivo la forma larga («no 412 aspetta») è un NO, «mergia 412 subito» riceve una risposta fissa, mai il modello; `modules/__init__.py` e la sua copia in `__pycache__` al livello 3 (ve #435 V-2). Revisore #939–#943-MV. Riserve aperte della #445: R-939MV-2 e R-941MV-2 BASSE; bot su f029595c V-1 BASSA (l'alfabeto del codice forma parole italiane di 5 lettere: «mergia 3 tutte» riceve un diniego fisso), V-2 BASSA («PR viva» conta anche domande vecchie: «no 12 minuti» può scrivere un NO in più), V-3 COSMETICA; ve #445 su f029595c V-1 BASSA (la coda della forma larga prende anche più righe), V-2 BASSA (`modules/__init__.pyi` al livello 2), V-3 COSMETICA.
 - **Notte #423 e CRM**: R-876-2; bot su 1207b3ef V-1 (un testo col tag esatto può spegnere una notifica); R-868-3 (lock della scheda senza limite di tempo); residuo della voce 9: test del bot #281 V-1 e V-2 non scritti. Icona del CRM (#436): R-920CRM-1 (percorso dell'immagine non provato con una cartella di Gas che contiene spazi), cosmetiche #919/#920; non provata sul Mac né sull'iPhone.
 - **Bot, regola di merge (#446)**: preesistenti in `scripts/bot_esito.py` — `^\W*FINDING` (`_dopo_finding`, `_gravita_nel_testo`) e `_RISERVA_REGISTRATA` crescono col quadrato su testi patologici (fail-closed: il job può scadere senza pubblicare; `merge_autonomo` ne raddoppia il costo); `decidi` dà APPROVE su «R-12-3 (V-1 MEDIA)» (R-161-1; `merge_autonomo` dice no). Limite dichiarato: `merge_autonomo` è una lista nera, la prosa libera senza parole chiave passa (verifica esterna #446 V-2: valutare una lista bianca).
 - **#435, quarta revisione di sicurezza** (portata dalla #442, R-927R2-1, regola 3), due note basse:
@@ -60,11 +60,13 @@ Tutte BASSE o COSMETICHE salvo dove è scritto. Il testo completo è nell'archiv
 - **Firma #435, bot su b1d9e7cb V-1 BASSA**: la regex del comando in `modules/sviluppo/esiti.py` legge «no 3 volte» o «mergia 3 grazie» come comandi.
 - **Notte #423 e CRM**: R-876-2; bot su 1207b3ef V-1 (un testo col tag esatto può spegnere una notifica); R-868-3 (lock della scheda senza limite di tempo); residuo della voce 9: test del bot #281 V-1 e V-2 nella #440. Icona del CRM (#436): R-920CRM-1 (percorso dell'immagine non provato con una cartella di Gas che contiene spazi), cosmetiche #919/#920; non provata sul Mac né sull'iPhone.
 - **R6 C-pin (#447)**: R-930CN-2 BASSA un tipo di diario inventato dal modello in forma di identificativo (≤40 caratteri `[a-z0-9_]`) passa nel pin pieno, come prima (proposta: lista bianca dei tipi noti); R-930CN-6 BASSA la `prossima_azione` dei lead resta testo libero nel pin pieno (C-pin chiusa a metà); R-930CN-3 BASSA l'etichetta [OK]/[KO] nel pin può venire dall'output di uno strumento fidato (solo l'etichetta, mai testo).
+- **Mergiate il 10-12, riserve finali del bot**: #440 (test di rifiuto che coprono ma non distinguono dal vecchio codice; commento in `recupera_esito_firma` senza la lettura anti-doppione; V-4 COSMETICA); #442 V-2 (un solo tentativo di avviso al giorno) e V-3 (sul Mac i processi col codice vecchio usano il tetto 4,60 e ripetono gli avvisi: vedi «Da fare sul Mac»); #445 V-2 (la forma larga oltre 90 caratteri va al modello); #450 V-1 COSMETICA (commento del passo bubblewrap in ci.yml). Fonte: review #945-CN.
 - **Piano di Luca (#434)**: V-1, le tre copie si allineano a mano e lo script del PDF non è nel repo; V-2 COSMETICA.
 - **Riserve di ottobre e prima**: per area in `reports/roadmap.md` §5. Quelle MEDIA ancora aperte: V-1 ve #180 / V-2 bot #180 (codice di cancello e firma: doppia verifica, firma solo coi bottoni, decisione presa, da mettere nel codice); V-B e V-C dei controlli di fine lavoro; R-196-1 (bot con strumenti rotti → RIPROVA); R-ve261-2 e R-ve246-5 del lettore web (decisioni dell'operatore).
 
 ## Da fare sul Mac (operatore)
 
+- Dopo il merge della #442: `git pull`, poi riavvio di bot Telegram, server voce e CRM (bot #442 V-3: col codice vecchio il tetto resta 4,60 e gli avvisi si ripetono).
 - Dopo i merge di Mani alla voce: `GAS_RICHIESTE_AUTORI` nel `.env`, poi riavvio del bot Telegram e del server voce.
 - Voce: prova col modello italiano e con le soglie dell'interruzione; togliere dal `.env` una vecchia `GAS_ASCOLTO_SOGLIA_INTERRUZIONE=0.8`, se c'è (bot #400 V-1).
 - Firma dei comandi (#435): una volta `python gas.py firma-chiavi`, poi PR con la chiave pubblica in `modules/sviluppo/chiave_comandi.pub` (oggi vuota).
@@ -84,7 +86,7 @@ Tutte BASSE o COSMETICHE salvo dove è scritto. Il testo completo è nell'archiv
 1. Merge della #444 (M1) e prova sul Mac del messaggio del mattino.
 2. Chiave pubblica della firma e accensione di F5 (decide l'operatore).
 3. R7/R9: una fetta tecnica senza decisioni (sotto-chat di M1, dicembre).
-4. R2: merge della #442 (salvavita del forte), poi ritarare la stima settimanale sui dati veri.
+4. R2: ritarare la stima settimanale del salvavita (#442, mergiata) sui dati veri.
 5. R5, server sempre acceso (operatore): senza server niente notti vere né voce h24.
 
 ## Istituzioni e regole

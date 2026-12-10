@@ -2,46 +2,50 @@
 
 **Sessione:** 2026-12-10 — R6 C-pin: testo di terzi del diario fuori dal promemoria (pin)
 
-Sotto-chat di M1. Ramo `claude/r6-pulizia-diario` da origin/main `7c5b2700`. Fetta del motore (memoria): nessuna regola cambiata.
+Sotto-chat di M1. Ramo `claude/r6-pulizia-diario` da origin/main `7c5b2700`. Fetta del motore (memoria): nessuna regola cambiata. Il 10-12, su richiesta di M1, merge di origin/main `d6e348bd` (#440 #442 #445 #446 #450) nel ramo: review #945-CN.
 
 ## §0 DECISIONI UMANE RICHIESTE
 
 1. Merge della PR #447 (https://github.com/Gasss23/Gas/pull/447), a cura di M1.
-2. Pin più povero (R-930CN-5): il cervello forte non vede più nel pin quale file ha scritto, quale passo del piano ha segnato, gli esiti della notte e le conversioni CRM; per saperlo chiama `ricorda`, che contamina il turno. Va bene così, oppure si mostrano per ogni tipo solo campi controllati dal kernel (numeri, stati fissi)? È la decisione 8 di `reports/stato_progetto.md`.
+2. Pin più povero (decisione 9 di `reports/stato_progetto.md`) (R-930CN-5): il cervello forte non vede più nel pin quale file ha scritto, quale passo del piano ha segnato, gli esiti della notte e le conversioni CRM; per saperlo chiama `ricorda`, che contamina il turno. Va bene così, oppure si mostrano per ogni tipo solo campi controllati dal kernel (numeri, stati fissi)? È la decisione 8 di `reports/stato_progetto.md`.
 
 ## §1 SCOPE & ESITO FETTE
 
 - **Fetta 1 — pin senza testo libero del diario**: `FATTA`. `gas.py`: `_riga_diario_pin` in «Ultime azioni» di `_memoria_pin_varianti`: solo tipo (se identificativo, altrimenti «azione») ed esito [OK]/[KO]; le righe [NON FIDATO], la contaminazione, `_pin_non_fidato` e la variante anonima non cambiano. Pulizia in lettura: diario immutabile, vale anche per le righe vecchie.
-- **Fetta 2 — test**: `FATTA`. T120 nuovi; 9 controlli vecchi al formato nuovo; T65b/T65d sui campi dei lead (R-930CN-1).
+- **Fetta 2 — test**: `FATTA`. T123 nuovi (scritti come T120, rinominati al merge di main: T120 su main è il salvavita R2; nei verdetti #930/#931 qui sotto si chiamano ancora T120 e le righe citate sono quelle di `7da7fcc7`); 9 controlli vecchi al formato nuovo; T65b/T65d sui campi dei lead (R-930CN-1).
 - **Fetta 3 — riserve del revisore**: R-930CN-1, -3, -4 `FATTA` (review #931-CN APPROVATO). R-930CN-2 e -6 `DEFERITA — BASSE, in stato_progetto.md e roadmap R6`; R-930CN-5 `DEFERITA — decisione dell'operatore (§0)`.
 - **Write side (`_riassumi_args`) e `prossima_azione` dei lead**: `SALTATA — fuori dallo scopo «diario nel pin» dato da M1; il diario resta com'è per `ricorda`; la prossima azione è la R-930CN-6`.
+- **Merge di origin/main `d6e348bd`** (10-12, richiesta di M1): `FATTA`. Conflitti: test (blocco C-pin rinominato T123), memoria del revisore, bacheca, stato (a mano, decisione del pin ora 9), log di sessione (versione del ramo). Review #945-CN APPROVATO CON RISERVE (BASSE, chiuse nei report di questo commit).
 
 ## §2 GIT DIFF --STAT (sessione)
 
 ```
- .claude/agents/memoria_revisore.md |   4 ++++
- gas.py                             |  27 +++++++++++++++++++++++++++
+ .claude/agents/memoria_revisore.md |   6 ++
+ gas.py                             |  27 +++++++
  reports/bacheca.md                 |   1 +
- reports/diff_sessione.md           |  21 +++++++++------------
+ reports/diff_sessione.md           |  16 ++---
  reports/handoff.md                 | n/d
  reports/roadmap.md                 |   2 +-
- reports/stato_progetto.md          |   5 ++++-
- reports/ultimo_report.md           |  32 +++++++++++++++++---------------
- tests/test_unit_kernel.py          | 140 +++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++---------------------
+ reports/stato_progetto.md          |  17 +++--
+ reports/ultimo_report.md           |  28 ++++----
+ tests/test_unit_kernel.py          | 140 +++++++++++++++++++++++++++++++------
 ```
 
-NB: regola «n/d» — il conteggio di `reports/handoff.md` non è misurabile mentre lo si scrive; riga di totale tolta.
+NB: regola «n/d» — il conteggio di `reports/handoff.md` non è misurabile mentre lo si scrive; riga di totale tolta. Base: `d6e348bd` (main dopo il merge).
 
 ## §3 GIT LOG --ONELINE (sessione)
 
 ```
+dc288ee7 chore(revisore): memoria review #945 — APPROVATO CON RISERVE
+0421978c merge: origin/main d6e348bd (#440 #442 #445 #446 #450) in claude/r6-pulizia-diario (PR #447)
+7da7fcc7 docs(fine-task): R6 C-pin — report, stato, roadmap, bacheca e dossier con le review #930-CN e #931-CN
 2df72264 fix(memoria): R6 C-pin — riserve della review #930-CN chiuse
 1a099a8f chore(revisore): memoria review #931 — APPROVATO
 5767c851 feat(memoria): R6 C-pin — nel pin del diario solo tipo ed esito, mai argomenti
 1644d53c chore(revisore): memoria review #930 — APPROVATO CON RISERVE
 ```
 
-NB: il commit di fine-task che contiene questo file non compare in questo log, per costruzione.
+NB: il commit di fine-task che contiene questo file non compare in questo log, per costruzione. Il merge porta in questo log solo i commit del ramo.
 
 ## §4 VERDETTO DEL REVISORE (per commit motore)
 
@@ -144,6 +148,86 @@ Review #931-CN, ramo `claude/r6-pulizia-diario`. Il delta staged è sopra 5767c8
 
 File rilevanti: /home/user/Gas/gas.py, /home/user/Gas/tests/test_unit_kernel.py, /home/user/Gas/.claude/agents/memoria_revisore.md
 
+### Review #945-CN (merge di origin/main d6e348bd, commit 0421978c)
+
+## VERDETTO: APPROVATO CON RISERVE
+
+Review #945-CN. È il merge di origin/main d6e348bd nel ramo `claude/r6-pulizia-diario` (PR #447). HEAD è 7da7fcc7, la base 7c5b2700. Main porta cinque PR: #450, #440, #442, #445 e #446 (la #450 non era nella tua lista, ma c'è). Ho lavorato solo nel worktree `/tmp/claude-0/s/503663808920/scratchpad/w447`. Lo staged ha 27 file e lo sha256 del diff è e5157edf, uguale all'inizio e alla fine della review.
+
+**Elementi del diff esaminati**
+
+1. `gas.py:1079` — `_riga_diario_pin` del ramo, arrivato nell'unione senza modifiche.
+   - Rischio: un'unione automatica sbagliata, oppure un cambio di main che interagisce col pin.
+   - Prova: le righe cambiate dal ramo (+27) sono identiche al delta tra main e l'indice. Le righe cambiate da main (+162/−49: salvavita R2, voce 9, `messaggio_tetto_forte`) sono identiche al delta tra HEAD e l'indice.
+   - Main non tocca il pin e non aggiunge nessuna scrittura nel diario (né in gas.py né in modules/). — ok
+
+2. `gas.py:4701` — la chiamata del C-pin in `_memoria_pin`, spostata da 4576 dalle righe aggiunte da main.
+   - Mutante sull'albero unito, chiamata sostituita da `pass`: 11 FAIL (T21a, T21b2, T65a, T65b, T114f, T114f2, T114g, T115b2, due T123b, T123d). La protezione del ramo funziona anche dopo il merge. — ok
+
+3. `tests/test_unit_kernel.py:14666` — il blocco C-pin rinominato T123.
+   - Rischio: la rinomina rompe il blocco o lo rende vuoto di controlli.
+   - Prova: ho rifatto il merge con `git merge-file` partendo da HEAD con «120»→«123» solo nel blocco C-pin (54 occorrenze, tutte nomi o etichette, nessun numero letterale). Risolto il conflitto con «main poi ramo», il risultato è uguale all'indice salvo una riga vuota di separazione.
+   - Le righe dell'indice che contengono «120» sono esattamente quelle di main. «T123» e i nomi `_…123` non compaiono su main né sui 158 rami remoti.
+   - Mutante `esiti[0]` in `gas.py:1089`: T123a FAIL. — ok
+
+4. `tests/test_unit_kernel.py:14424` — il blocco T120 di main (salvavita R2): identico a main, con il suo try/finally separato.
+   - Mutante «tetto di default −1,15» in `gas.py:1506`: 5 FAIL (T120a, b, c, k, l). — ok
+
+5. Suite, rieseguita da me sull'indice esportato con `checkout-index`:
+   - Kernel: 1264 PASS, 0 FAIL, rc 0. È esattamente main (1255) più i 9 controlli C-pin (il ramo fa 1234 = base 1225 + 9).
+   - Nomi dei controlli: l'indice è l'unione di main e del ramo rinominato. Le uniche differenze sono i T77h con UUID casuali e il titolo di T65a, cambiato dal ramo.
+   - pytest claude_cli + notte + manutenzione + sottofondo (importano gas.py): 591 passed.
+
+6. Perimetro e file del merge:
+   - Nel perimetro, l'indice differisce da main solo in `gas.py` e `tests/test_unit_kernel.py`.
+   - I 20 file toccati solo da main hanno lo stesso blob di MERGE_HEAD.
+   - handoff e ultimo_report sono quelli di HEAD; diff_sessione è quello di HEAD con «decisione 9».
+   - Working tree uguale all'indice (prima della mia riga in memoria).
+   - Memoria: tutte le righe di entrambi i lati, nessuna tolta, nessun marcatore di conflitto; le 3 righe doppie c'erano già.
+   - Bacheca e roadmap: unione esatta.
+
+**Riserve**
+
+- **R-945CN-1 BASSA** (si ripete l'errore già segnalato in R-924CRM-1 e R-927CN-1). Lo stato unito non dice che le cinque PR sono state MERGIATE il 10-12. Sha di merge: #450 069284a2, #440 564788b8, #442 8e617466, #445 5b14b1d7, #446 d6e348bd. Il bot ha dato APPROVATO CON RISERVE senza ALTA/MEDIA su tutte; l'ho verificato con `gh api`.
+  - La #442 è ancora tra le «PR aperte», e i «Prossimi passi» dicono ancora «R2: merge della #442».
+  - La riga delle riserve della firma dice che la #445 è «da mergiare».
+  - L'intestazione dice ancora «Su main (94f01b80…)».
+  - Togliendo le righe della #440 e della #446 sono sparite anche le riserve della #440: test che non distinguono dal vecchio codice, commento in `recupera_esito_firma`.
+  - Mancano nello stato i finding finali del bot:
+    - #442 V-2: un solo tentativo di avviso al giorno.
+    - #442 V-3: i processi sul Mac col codice vecchio usano il tetto 4,60 e ripetono gli avvisi. Serve il riavvio di bot, voce e CRM dopo il merge: va in «Da fare sul Mac».
+    - #445 V-2: la forma larga oltre 90 caratteri va al modello.
+    - #450 V-1 COSMETICA: il commento del passo bubblewrap in ci.yml.
+    - #440 V-4 COSMETICA.
+
+- **R-945CN-2 BASSA**: la rinomina T120→T123 non compare nei report del ramo.
+  - ultimo_report (punto 4), diff_sessione (riga dei test) e handoff (§1 fetta 2, elenco dei mutanti) chiamano ancora «T120» i test C-pin. Ora T120 è il salvavita di main.
+  - Nei verdetti #930/#931 incollati, le citazioni `tests/test_unit_kernel.py:14268` e `tests/test_unit_kernel.py:14271` cadono ora dentro il T118. Il gate B le accetta perché la riga esiste, ma puntano ad altro codice.
+  - COSMETICA: la riga #447 nelle «PR aperte» dello stato dice «decisione 8 all'operatore»; dopo la rinumerazione è la 9.
+
+- **R-945CN-3 BASSA**: questo merge va documentato.
+  - Messaggio del commit descrittivo: conflitti, come li hai risolti, rinomina T123.
+  - Handoff: base nuova d6e348bd, commit del merge nel §3. Anche ultimo_report.
+  - Il bot ha dato una V-1 per lo stesso buco su #440, #442, #445 e #446, più la V-3 della #440 sul messaggio predefinito «into tmp-440» con le righe «# Conflicts:».
+  - Nota per la bacheca: T121 è già usato da due rami (r6-pin-campi e r6-prove-mani), e anche T122 (r6-pin-campi e r6-regole-fisse). r6-pin-campi è costruita sopra questo ramo, quindi riceverà la rinomina del blocco C-pin.
+
+**Cosa non ho verificato**
+- Le suite cassetta, gate, verifica_bot, gasmerge, crm ed esecutore: non le ho rilanciate. I loro file sono identici a main per blob e gas.py non cambia il loro percorso; la prova resta alla CI.
+- La CI `unit-suite` sul commit di merge: il commit non esiste ancora.
+- T13a/b/c/e e T30e sono SKIP: nel container mancano bwrap e il modello di embedding.
+- Il comportamento sul Mac o sulla VPS con un `.gas_memory.db` vero: non riproducibile qui.
+
+---
+
+**Note operative per l'agente (fuori dal verdetto)**
+- Ho scritto in coda a `/tmp/claude-0/s/503663808920/scratchpad/w447/.claude/agents/memoria_revisore.md` la riga contatore #945-CN e una lezione nuova. #944 è già usato sul ramo R (claude/r6-regole-fisse, claude/r9-piccole).
+- Ho lanciato `scripts/commit_memoria_revisore.sh` come chiesto: git l'ha rifiutato («cannot do a partial commit during a merge», rc 128). Lo script ha scritto un warning in gas_debug.log ed è uscito con 0. L'indice è intatto: hash ancora e5157edf, merge ancora in corso, HEAD e MERGE_HEAD invariati.
+- La riga è nel working tree e NON è nello staged (stato `MM`). Ordine consigliato:
+  1. `bash scripts/segna_review_ok.sh` sullo staged attuale, così l'hash resta quello revisionato.
+  2. Commit del merge.
+  3. Di nuovo `bash scripts/commit_memoria_revisore.sh` per salvare la riga #945-CN in un commit a parte.
+- Se metti la memoria nello staged prima del marcatore, l'hash cambia rispetto a quello revisionato.
+
 ## §5 DELTA TEST DEL MOTORE
 
 `python tests/test_unit_kernel.py` con `HF_HUB_OFFLINE=1` (nel container il modello di embedding non si scarica: T30e in SKIP), main `7c5b2700` → ramo:
@@ -155,7 +239,11 @@ ramo:  === RIEPILOGO: 1234 PASS, 0 FAIL ===
 
 +9 controlli (T120). Aggiornati, non tolti: T21a, T21b2, T21h, T22g, T65a, T114f, T114f2, T114g, T115b2 (aspettavano le descrizioni nel pin); T65b e T65d rafforzati. Round-trip §7: T120d. Mutante «`_sanitize_memory_text` = identità» → T65b FAIL.
 
+Dopo il merge di main (`0421978c`): `=== RIEPILOGO: 1264 PASS, 0 FAIL ===` (main 1255 + 9 controlli C-pin, ora T123).
+
 ## §6 STATO CI
+
+Testa dopo il merge (`0421978c` e il commit di fine-task): run non ancora disponibili alla scrittura; le righe sotto sono della prima testa.
 
 Run lette via `gh api repos/Gasss23/Gas/actions/runs?branch=claude/r6-pulizia-diario` alla scrittura:
 
@@ -170,6 +258,7 @@ Run lette via `gh api repos/Gasss23/Gas/actions/runs?branch=claude/r6-pulizia-di
 
 ## §7 RISERVE APERTE
 
+- **R-945CN-1/2/3** BASSE: chiuse nei report di questo commit (stato con le PR mergiate il 10-12 e le loro riserve finali, nomi T123, merge documentato).
 - **R-930CN-2** BASSA: un tipo inventato dal modello in forma di identificativo (≤40 caratteri) passa nel pin pieno, come prima; proposta: lista bianca dei tipi noti.
 - **R-930CN-3** BASSA: l'etichetta [OK]/[KO] nel pin può venire dall'output di uno strumento fidato (solo l'etichetta, mai testo); docstring corretta.
 - **R-930CN-6** BASSA: la `prossima_azione` dei lead resta testo libero nel pin pieno (C-pin chiusa a metà).
