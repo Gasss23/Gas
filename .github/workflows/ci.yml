@@ -262,6 +262,13 @@ jobs:
           set -o pipefail
           python -m pytest tests/test_unit_manutenzione.py -v 2>&1 | tee "$RUNNER_TEMP/manutenzione_output.txt"
 
+      - name: Run backup cifrato suite (pytest, zero token LLM)
+        # R4 (2026-12-10): backup cifrato su iCloud Drive; security e hdiutil finti, niente Mac.
+        if: always()
+        run: |
+          set -o pipefail
+          python -m pytest tests/test_unit_backup_cifrato.py -v 2>&1 | tee "$RUNNER_TEMP/backup_cifrato_output.txt"
+
       - name: Run CRM suite (pytest, zero token LLM)
         # CRM clienti (2026-11-17): soldi in centesimi, registro immutabile, motore delle
         # opportunità, dashboard su 127.0.0.1 con porta scelta dal sistema. Niente rete esterna.

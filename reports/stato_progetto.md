@@ -5,9 +5,9 @@
 > Roadmap: `reports/roadmap.md`. Storico, finding chiusi e riserve vecchie per esteso: `reports/stato_storico.md`. Notizie tra le chat: `reports/bacheca.md`.
 > Regola di scrittura: una riga per voce, al massimo 2-3 righe di schermo; il dettaglio va nell'handoff della PR e, quando invecchia, nello storico.
 
-## Su main (d6e348bd, 10 dicembre)
+## Su main (959060e4, 10 dicembre)
 
-- **Mergiate il 10-12** (M1, col sì dell'operatore): #450 (069284a2), #440 (564788b8), #442 (8e617466), #445 (5b14b1d7), #446 (d6e348bd). Con la #442 (R2 salvavita del forte) Gas consuma in un giorno al massimo il 25% del limite settimanale stimato (`GAS_CLAUDE_CLI_TETTO_USD`, default 5,75 $), poi si ferma, avvisa su Telegram e riparte il giorno dopo; disegno in `reports/r2_salvavita_forte.md`.
+- **Mergiate il 10-12** (M1, col sì dell'operatore): #450 (069284a2), #440 (564788b8), #442 (8e617466), #445 (5b14b1d7), #446 (d6e348bd), #452 (959060e4, R4 backup cifrato). Con la #442 (R2 salvavita del forte) Gas consuma in un giorno al massimo il 25% del limite settimanale stimato (`GAS_CLAUDE_CLI_TETTO_USD`, default 5,75 $), poi si ferma, avvisa su Telegram e riparte il giorno dopo; disegno in `reports/r2_salvavita_forte.md`.
 - **Cervello**: «Sempre Opus» acceso di default (`GAS_SOLO_OPUS`, PR #397): ciò che l'operatore scrive o dice va solo a Claude Opus con `claude -p` (R2 via B, acceso sul Mac dal 27-10); col forte fermo Gas si ferma e lo dice. La cascata gratuita vale solo con `GAS_SOLO_OPUS=0`.
 - **R7 Direttore v2**: fette 1-5 fatte. Ripresa dopo un crash (#364) e al boot (#398), stato dei lavori ricorrenti del giro di notte (#399), tetti di tempo duri del sottofondo (#402) e del giro di notte (#408, #427), piano a passi scritto dal forte con `segna_passo` (#426, #431).
 - **Giro di notte di Gas** (sul Mac, `gas notte`, timer alle 03:00): firme notturne valide 24 ore, resoconto del mattino, lavori ricorrenti con stato, tetto duro; esito di una firma con la cronologia persa (#423, voce 9 della coda).
@@ -22,11 +22,12 @@
 
 - **#447** R6 C-pin (sotto-chat di M1): nel pin della memoria ogni riga del diario mostra solo tipo ed esito [OK]/[KO], mai argomenti o testo di terzi (pulizia in lettura, diario immutabile). Review #930-CN e #931-CN; riserve BASSE qui sotto; decisione 9 all'operatore.
 - **#444** Notte: resoconto dopo l'arresto duro e messaggio del mattino che dice cosa è successo (sotto-chat di M1): riserve BASSE in quella PR.
+- ✅ **R4, backup cifrato — #452 MERGIATA il 10-12** (ramo `claude/r4-backup-cifrato`, sotto-chat di M1): `python gas.py backup cifrato` mette memoria, `.env` e cronologia in un'immagine `hdiutil` AES-256 su iCloud Drive, password dal Portachiavi (servizio `gas-backup-cifrato`), mai in chiaro; `python gas.py backup ripristina` in una cartella nuova; timer spento. Guida: `reports/setup_backup_cifrato.md`. PR #452; revisore da #929-R4 a #934-R4. Seconda verifica di sicurezza nella chat claude.ai (10-12): MEDIA (il ripristino apriva un'immagine NON cifrata, che `hdiutil attach` monta con qualunque password) e BASSA (collegamenti nell'immagine) chiuse: controllo `hdiutil isencrypted` e montaggio sulla stessa copia privata, copia con collegamenti rifiutata (#933-R4, #934-R4).
 - **#413** (codex) sito TradeGasFX, solo documenti, ferma da novembre.
 
 ## Problemi dell'ambiente
 
-- **Runner CI** (10 dic, PR #450): `unit-suite` fissato a `ubuntu-24.04` per le sorgenti apt vuote su alcuni runner 26.04 (actions/runner-images#15501). Aperte: tornare a `ubuntu-latest` quando la issue è chiusa (R-939CI-3: su 24.04 la CI non prova più il layout di 26.04 per `_programmi_fuori` del browser); `verifica-bot.yml` installa socat e ripgrep via apt su ubuntu-latest, esposto allo stesso guasto (R-939CI-2: macchina del bot, decide l'operatore).
+- **Runner CI** (10 dic, PR #450, ✅ MERGIATA il 10-12, 069284a2): `unit-suite` fissato a `ubuntu-24.04` per le sorgenti apt vuote su alcuni runner 26.04 (actions/runner-images#15501). Aperte: tornare a `ubuntu-latest` quando la issue è chiusa (R-939CI-3: su 24.04 la CI non prova più il layout di 26.04 per `_programmi_fuori` del browser); `verifica-bot.yml` installa socat e ripgrep via apt su ubuntu-latest, esposto allo stesso guasto (R-939CI-2: macchina del bot, decide l'operatore).
 - ✅ **Blocco chiuso il 6-12:** dal 4-12 `verifica-bot` finiva in `startup_failure` su tutte le PR (GitHub blocca `pull_request_target` sui repo pubblici senza un'Actions policy). L'operatore ha configurato la policy il 6-12 e il bot è ripartito.
 - Turno di notte automatico dello sviluppo (`trig_01MzUH41idDXVU7isDCNaP19`): ultima partenza riuscita il 27-10, poi ACCESS_DENIED (ultimo tentativo il 5-12); oggi spento. Al suo posto M1 fa un giro autonomo ogni 6 ore (`trig_01XgYNqEfWLGa6zuwwJrFMnw`, dal 6-12) e lancia le sotto-chat (`reports/coda_notte.md`).
 
@@ -58,6 +59,7 @@ Tutte BASSE o COSMETICHE salvo dove è scritto. Il testo completo è nell'archiv
   - `_rispondi_una` non ricontrolla PR e quando (innocuo).
   G1(4), Gas che ricorda l'ultimo ESITO dopo un MERGIA, non è fatto.
 - **Firma #435, bot su b1d9e7cb V-1 BASSA**: la regex del comando in `modules/sviluppo/esiti.py` legge «no 3 volte» o «mergia 3 grazie» come comandi.
+- **Backup cifrato R4 (#452)**: cosmetiche #932 (mutanti vivi su `>=` dell'avviso e su DEL 0x7F, data fissa in un test, la radice è la cartella di gas.py mentre `gas backup` in chiaro usa quella corrente); cosmetiche #929 (con detach fallito la CLI dice [OK], due backup nello stesso secondo si sovrascrivono). Seconda verifica claude.ai (10-12): cosmetiche #934 (un'immagine che si chiama «punto» dà un errore pulito; la copia privata si fa prima del controllo, quindi un file enorme in iCloud riempie il disco fino all'errore; `mkdtemp` fuori dal try in tutte e due le funzioni, c'era già). Provato su un Mac vero solo il ripristino, con `security` finto.
 - **Notte #423 e CRM**: R-876-2; bot su 1207b3ef V-1 (un testo col tag esatto può spegnere una notifica); R-868-3 (lock della scheda senza limite di tempo); residuo della voce 9: test del bot #281 V-1 e V-2 nella #440. Icona del CRM (#436): R-920CRM-1 (percorso dell'immagine non provato con una cartella di Gas che contiene spazi), cosmetiche #919/#920; non provata sul Mac né sull'iPhone.
 - **R6 C-pin (#447)**: R-930CN-2 BASSA un tipo di diario inventato dal modello in forma di identificativo (≤40 caratteri `[a-z0-9_]`) passa nel pin pieno, come prima (proposta: lista bianca dei tipi noti); R-930CN-6 BASSA la `prossima_azione` dei lead resta testo libero nel pin pieno (C-pin chiusa a metà); R-930CN-3 BASSA l'etichetta [OK]/[KO] nel pin può venire dall'output di uno strumento fidato (solo l'etichetta, mai testo).
 - **Mergiate il 10-12, riserve finali del bot**: #440 (test di rifiuto che coprono ma non distinguono dal vecchio codice; commento in `recupera_esito_firma` senza la lettura anti-doppione; V-4 COSMETICA); #442 V-2 (un solo tentativo di avviso al giorno) e V-3 (sul Mac i processi col codice vecchio usano il tetto 4,60 e ripetono gli avvisi: vedi «Da fare sul Mac»); #445 V-2 (la forma larga oltre 90 caratteri va al modello); #450 V-1 COSMETICA (commento del passo bubblewrap in ci.yml). Fonte: review #945-CN.
@@ -71,6 +73,7 @@ Tutte BASSE o COSMETICHE salvo dove è scritto. Il testo completo è nell'archiv
 - Voce: prova col modello italiano e con le soglie dell'interruzione; togliere dal `.env` una vecchia `GAS_ASCOLTO_SOGLIA_INTERRUZIONE=0.8`, se c'è (bot #400 V-1).
 - Firma dei comandi (#435): una volta `python gas.py firma-chiavi`, poi PR con la chiave pubblica in `modules/sviluppo/chiave_comandi.pub` (oggi vuota).
 - CRM: `GAS_CRM_TOKEN` e `GAS_CRM_SCHEDA_PASSWORD` nel `.env` (almeno 12 caratteri dalla #437), poi `git pull` e `bash scripts/crm/installa.sh` (rimette anche l'icona della #436). Sull'iPhone: togliere e riaggiungere la dashboard alla schermata Home per l'icona nuova.
+- Backup cifrato (R4): password solo ASCII e diversa dalle altre, nel gestore e nel Portachiavi; primo `python gas.py backup cifrato`; prova di apertura col doppio clic e la password del gestore (`reports/setup_backup_cifrato.md`).
 - Copia cifrata del CRM: confermare che è attiva sul Mac.
 - Archivio della conoscenza mai creato (avviso `knowledge_fts` del doctor).
 
