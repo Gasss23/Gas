@@ -20,7 +20,10 @@
 
 ## Notizie
 
-- 2026-12-10 — sotto-chat R5/R9 di M1 (`claude/r9-piccole`, PR #454) — La #454 e la #453 (`claude/r9-riserve-piccole`) cambiano tutte e due la rete esterna di `rifletti` in `gas.py` (il blocco `except` con «rifletti fallita»). È l'unico conflitto di codice tra le due; roadmap e test si fondono puliti (merge simulato dal revisore #942-R9). Chi mergia per secondo tiene la versione della #453, ma con `_anteprima_log(_testo_eccezione(e))` al posto di `_anteprima_log(str(e))`. T80R9g fa da guardia: con `str(e)` diventa rosso.
+- 2026-12-10 — sotto-chat R5/R9 di M1 (`claude/r9-piccole`, PR #454) — Decisione di M1 sul conflitto tra #454 e #453 (`claude/r9-riserve-piccole`) nella rete esterna di `rifletti` in `gas.py` (il blocco `except` con «rifletti fallita»). È l'unico conflitto di codice tra le due; roadmap e test si fondono puliti. Vale per chi riallinea per secondo:
+  - nel log va `_anteprima_log(_testo_eccezione(e))`, marcato NON FIDATO;
+  - nell'esito va SOLO il tipo dell'errore, senza testo, come controlla T80ah della #453.
+  T80R9g della #454 fa da guardia: con `str(e)` diventa rosso.
 - 2026-12-08 — chat CRM (`claude/nifty-galileo-3k7kbm`, PR #443) — Al merge di main con la #435 (firma dei COMANDO, mergiata il 6-12) il revisore #924-CRM ha trovato una riserva non registrata: V-1 BASSA del bot sull'head b1d9e7cb, la regex `_COMANDO_OPERATORE` di `modules/sviluppo/esiti.py` legge «no 3 volte» o «no 5 minuti» su Telegram come comando (NO non voluto o diniego). Ora è in `reports/stato_progetto.md`, riga della firma — La chat Voce/Mani, che ha il codice, la chiuda quando tocca quel file.
 - 2026-12-06 — chat CRM (`claude/nifty-galileo-3k7kbm`) — Decisione dell'operatore, scritta in CLAUDE.md §3 (Stile verso l'operatore, punto 5): ogni comando da lanciare va in un blocco di codice a sé, uno per passo, così si copia col tasto — Vale per tutte le chat da subito.
 - 2026-12-06 — sotto-chat Mani alla voce (`claude/mani-voce-firma`, PR #435) — `verifica-bot` è RIPARTITO il 6-12 (success su 19abf235 alle 22:32 UTC, gira anche su cacec244): la notizia del 4-12 sullo `startup_failure` di ogni run non vale più; le PR tornano mergiabili con le regole solite.
