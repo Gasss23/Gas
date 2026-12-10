@@ -2,12 +2,13 @@
 
 ## DECISIONI UMANE RICHIESTE
 
-1. **Merge della PR #444** (https://github.com/Gasss23/Gas/pull/444): fetta di sicurezza, quindi serve anche il secondo passaggio nella chat claude.ai. Il merge lo fa M1, col sì dell'operatore se il verdetto non è pulito.
+1. **Merge della PR #444** (https://github.com/Gasss23/Gas/pull/444): l'operatore ha detto «mergia 444» e il merge lo fa M1 con CI e bot verdi. È una fetta di sicurezza: serve anche il secondo passaggio nella chat claude.ai.
 
 ## Esito per fetta
 
 Decisione dell'operatore del 2026-12-10, via M1: niente testo libero nel messaggio di notte.
 - **Riallineamento a main** — FATTA. Merge di origin/main 564788b8 (#450, #440) con conflitti solo nei report, risolti con la regola 3. Review #943-MERGE-444 APPROVATO CON RISERVE (R-943M-1: lo stato non segnava come mergiate la #440 e la #450, corretto in questo commit).
+- **Secondo riallineamento a main 48457a13** (#442, #445, #446, #452, #455) — FATTA su richiesta di M1, dopo il «mergia 444» dell'operatore. Merge `5bae2cbe`, conflitti solo nei report e nella memoria del revisore (regola 3). Review #949-MERGE-444 APPROVATO CON RISERVE: R-949M-1 (stato con le PR mergiate ancora fra le aperte) è corretta in questo commit. La notte funziona coi cambi di main: firme e simboli di gas.py invariati, il «Cervello forte fermo» resta un guasto esterno.
 - **Messaggio del mattino a lista bianca** — FATTA. Il messaggio si costruisce solo da codice deterministico con frasi fisse:
   - nome del compito dal catalogo dell'operatore, solo se passa `_NOME_RE` (a-z 0-9 _ -, max 40), altrimenti «voce N»;
   - esito come simbolo fisso (✅ fatto, ❌ fallito, ⏸ saltato; un esito sconosciuto vale ❌);
@@ -21,7 +22,7 @@ Decisione dell'operatore del 2026-12-10, via M1: niente testo libero nel messagg
 
 ## Test
 
-`tests/test_unit_notte.py`: 278 passed (erano 379: la differenza sono i test del filtro tolti). `test_unit_gate`, `test_unit_manutenzione`, `test_unit_voice_stt`: 1082 passed. Suite del kernel (importa anche modules.notte): risultato nell'handoff §5.
+`tests/test_unit_notte.py`: 279 passed (erano 379: la differenza sono i test del filtro tolti). `test_unit_gate`, `test_unit_manutenzione`, `test_unit_voice_stt`: 1082 passed. Suite del kernel sull'albero unito con main 48457a13: 1257 PASS, 0 FAIL.
 
 ## Anomalie
 

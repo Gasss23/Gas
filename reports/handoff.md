@@ -1,13 +1,13 @@
 # HANDOFF — Dossier di fine sessione
 
-**Sessione:** 2026-12-10 — Messaggio del mattino a lista bianca (PR #444, sotto-chat di M1), su decisione dell'operatore; ramo `claude/r7-r9-resoconto-arresto` riallineato a main 564788b8.
+**Sessione:** 2026-12-10 — Messaggio del mattino a lista bianca (PR #444, sotto-chat di M1), su decisione dell'operatore; ramo `claude/r7-r9-resoconto-arresto` riallineato a main 564788b8 e poi a 48457a13 (dopo il «mergia 444» dell'operatore).
 
 ---
 
 ## §0 DECISIONI UMANE RICHIESTE
 
-1. Merge della PR #444 (https://github.com/Gasss23/Gas/pull/444). Numero e URL della PR aperta in una sessione precedente, ricontrollati con `gh api repos/Gasss23/Gas/pulls/444` (state open). È una fetta di sicurezza: serve anche il secondo passaggio nella chat claude.ai. Il merge lo fa M1, secondo la regola di CLAUDE.md §10.
-2. Interpretazione da confermare: il giro di notte non legge `reports/coda_notte.md`, quindi «titolo/numero della voce» è il nome del compito dal catalogo dell'operatore (`~/.gas_notte.yaml`, fuori dalla cartella di Gas, validato con `_NOME_RE`).
+1. Merge della PR #444 (https://github.com/Gasss23/Gas/pull/444). Numero e URL della PR aperta in una sessione precedente, ricontrollati con `gh api repos/Gasss23/Gas/pulls/444` (state open). L'operatore ha detto «mergia 444»: il merge lo fa M1 con CI e bot verdi. È una fetta di sicurezza: serve anche il secondo passaggio nella chat claude.ai.
+2. Interpretazione confermata da M1 il 10-12: «titolo/numero della voce» è il nome del compito dal catalogo `~/.gas_notte.yaml`, scritto da noi e quindi fidato (la notte non legge `reports/coda_notte.md`).
 
 ---
 
@@ -23,6 +23,7 @@ Decisione dell'operatore del 2026-12-10, via M1: niente testo libero nel messagg
 
   Tolti il riassunto, il filtro a parole, il segno di contaminazione, i nomi degli strumenti e il testo degli avvisi. Stesse regole per il messaggio dell'arresto; il tipo d'errore passa solo se è un identificatore.
 - **Fetta 3 — Test**: `FATTA`. Una frase iniettata in ogni campo dell'esito non compare mai nei tre messaggi; ci sono test anche su saltati, stato, ripiego dei conteggi e arresto. I test del filtro sono tolti.
+- **Fetta 5 — Secondo riallineamento a main 48457a13** (#442, #445, #446, #452, #455): `FATTA` (merge `5bae2cbe`, regola 3). Review #949-MERGE-444 APPROVATO CON RISERVE; R-949M-1 (le PR mergiate erano ancora fra le aperte nello stato) è corretta in questo commit.
 - **Fetta 4 — Guida e stato**: `FATTA`. `reports/setup_notte.md` §2d è riscritta; in `reports/stato_progetto.md` le riserve del filtro sono segnate come superate.
 
 ---
@@ -30,24 +31,26 @@ Decisione dell'operatore del 2026-12-10, via M1: niente testo libero nel messagg
 ## §2 GIT DIFF --STAT (sessione)
 
 ```
- .claude/agents/memoria_revisore.md |   28 ++++++++++
- modules/notte/notte.py             |  355 +++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++---------------------------
- reports/bacheca.md                 |    2 +-
- reports/diff_sessione.md           |   22 ++++----
+ .claude/agents/memoria_revisore.md |  32 ++++++++++++++++++++++++++
+ modules/notte/notte.py             | 355 ++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++-------------------------------------------------------------
+ reports/bacheca.md                 |   2 +-
+ reports/diff_sessione.md           |  13 ++++++-----
  reports/handoff.md                 | n/d
- reports/roadmap.md                 |    2 +-
- reports/setup_notte.md             |   19 +++++--
- reports/stato_progetto.md          |   14 ++---
- reports/stato_storico.md           |    6 +++
- reports/ultimo_report.md           |   36 ++++++-------
- tests/test_unit_notte.py           |  444 +++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++---
+ reports/roadmap.md                 |   2 +-
+ reports/setup_notte.md             |  19 +++++++++++++---
+ reports/stato_progetto.md          |  16 ++++++-------
+ reports/stato_storico.md           |   6 +++++
+ reports/ultimo_report.md           |  24 +++++++++++++-------
+ tests/test_unit_notte.py           | 444 ++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++-------
 ```
 
-NB: regola «n/d»: il conteggio di `reports/handoff.md` non si può misurare mentre il file si sta scrivendo. Per questo la sua riga dice `n/d` e la riga del totale è tolta. Gli altri conteggi vengono da `git -c core.quotePath=false diff --cached --stat=400 564788b825fbedca99e0c398410def9f9af7fa50`, lanciato coi report in stage. Il ramo contiene anche i commit delle sessioni precedenti della #444, non ancora su main.
+NB: regola «n/d»: il conteggio di `reports/handoff.md` non si può misurare mentre il file si sta scrivendo. Per questo la sua riga dice `n/d` e la riga del totale è tolta. Gli altri conteggi vengono da `git -c core.quotePath=false diff --cached --stat=400 48457a132ca54b11cc1b0b2d0f84a8c225c33d11`, lanciato coi report in stage. Il ramo contiene anche i commit delle sessioni precedenti della #444, non ancora su main.
 
 ## §3 GIT LOG --ONELINE (sessione)
 
 ```
+5bae2cbe Merge di origin/main (48457a13: #442, #445, #446, #452, #455) nel ramo della #444: conflitti solo nei report e nella memoria del revisore (regola 3); review #949-MERGE-444 APPROVATO CON RISERVE
+f71ffd0e docs(fine-task): report di fine task del messaggio del mattino a lista bianca (PR #444); #943 riemesso per il gate B, verdetti vecchi in allegato
 31b56efa feat(notte): messaggio del mattino a lista bianca (decisione dell'operatore del 2026-12-10) — solo frasi fisse, mai testo del modello o di terzi
 3dcb232e chore(revisore): memoria review #947 — APPROVATO
 d7dae762 chore(revisore): memoria review #946 — APPROVATO CON RISERVE
@@ -79,10 +82,53 @@ NB: il commit di fine-task che contiene questo file non compare in questo log, p
 
 ## §4 VERDETTO DEL REVISORE (per commit motore)
 
-Verdetti integrali di questa sessione, incollati come li ha restituiti il revisore: #943 (merge) e #944, #945, #946, #947 sullo stesso diff man mano corretto, committato in `31b56efa`.
+Verdetti integrali di questa sessione, incollati come li ha restituiti il revisore: #949 (secondo merge), #943 (primo merge) e #944, #945, #946, #947 sullo stesso diff man mano corretto, committato in `31b56efa`.
 
 I verdetti dei commit del motore delle sessioni precedenti della #444 (#921-#928) stanno integrali e invariati nell'**Allegato A** dopo il §7. Lì non sono controllati dal gate B: le loro citazioni puntano al codice del riassunto che `31b56efa` ha tolto, quindi le righe non esistono più a HEAD, e non si possono riemettere su un codice che non c'è. Il loro testo con le citazioni valide sta anche nell'handoff della #444 al commit `229d5aa1`.
 
+
+### Merge `5bae2cbe` (main 48457a13: #442, #445, #446, #452, #455) — review #949-MERGE-444
+
+## VERDETTO: APPROVATO CON RISERVE
+
+Review #949-MERGE-444. Oggetto: il merge in stage di origin/main 48457a13 nel ramo `claude/r7-r9-resoconto-arresto` (PR #444, testa f71ffd0e, base 564788b8). Lo sha256 del diff in stage è fc5f9b3b, uguale a quello dichiarato. Letture obbligatorie fatte: CLAUDE.md, stato_progetto, memoria.
+
+**Cosa ho controllato**
+- **Motore uguale a main**: `git diff --cached origin/main` è vuoto su gas.py, brains, .github, scripts, .claude/hooks e tests/test_unit_kernel.py.
+- **Confronto a tre vie, file per file**:
+  - tutti i file toccati solo da main sono uguali a main;
+  - `modules/notte/notte.py`, `tests/test_unit_notte.py`, setup_notte, stato_storico, handoff, ultimo_report e diff_sessione sono uguali alla testa del ramo;
+  - bacheca e roadmap coincidono con `git merge-file` a tre vie, senza conflitti;
+  - nessun marcatore di conflitto, `--check` pulito, nessuna voce ancora da risolvere.
+- **PR portate da main**: main porta anche la **#446** (d6e348bd), che il tuo elenco non nomina. La #450 era già nella base.
+
+**Citazioni**
+- `modules/notte/notte.py:686`: `_consumo_forte` importa `_env_flag`, `_leggi_uso_claude_cli` e `_tetto_claude_cli_usd` da gas.py. Rischio: la #442 cambia firme o valori di ritorno. Le firme sono invariate (contesto `gas.py:1445` e `gas.py:1484`); è cambiato solo il tetto predefinito, da 4.60 a 5.75. Prova sull'albero unito: `{'forte_usato': 1.23, 'forte_tetto': 5.75}` e riga del mattino «$1.23 su un tetto di $5.75». **ok**
+- `modules/notte/notte.py:1108`: `_ERRORI_ESTERNI` riconosce i guasti esterni dall'inizio del testo, «Cervello forte fermo». Rischio: il nuovo `messaggio_tetto_forte` della #442 (contesto `gas.py:1618`, usato a `gas.py:5951`) cambia quell'inizio e un forte fermo diventa un fallimento vero, che fa andare in pausa il lavoro. Prova: `_ko_esterno` dà True sia col conto letto sia col conto illeggibile. Il testo nuovo non contiene nessuna voce di `_MOTIVI_DEL_LAVORO`. **ok**
+- `modules/notte/notte.py:398` e `modules/notte/notte.py:1365`: `run_turn(prompt, cervello="forte")` e `GasKernel(root_dir=r, carica_storia=False)`. Rischio: costruttore o percorso del forte cambiati da main. Costruttore invariato; col tetto superato il kernel restituisce ancora un evento di tipo «error», quindi il compito risulta ko, come prima. **ok**
+- `tests/test_unit_notte.py:3583`: il test fissa `GAS_CLAUDE_CLI_TETTO_USD=4.6`, quindi non dipende dal nuovo valore predefinito 5.75. **ok**
+- La notte non usa backup (#452), cassetta, esiti o firme (#445). `modules/memory/` non è cambiato in main.
+
+**Test**
+- Notte: 279 passed sull'indice esportato (rifatto da me).
+- Kernel: 1257 PASS, 0 FAIL, exit=0, letto dal tuo file kernel_444c.txt.
+
+**Riserve**
+- **R-949M-1 BASSA** (stessa svista della R-943M-1): `reports/stato_progetto.md` unito non è aggiornato.
+  - Tiene tra le «PR aperte» #455, #446, la R4 #452 e #442, e scrive la #445 come «da mergiare». Sono tutte dentro 48457a13.
+  - La riga vecchia «#440 Coda notte voce 9» è tornata tra le aperte (`reports/stato_progetto.md:26`): il ramo l'aveva cancellata, main no, e la risoluzione «righe di main» l'ha rimessa.
+  - L'intestazione dice ancora «Su main (564788b8» (`reports/stato_progetto.md:8`).
+  - Nei prossimi passi c'è ancora «merge della #442».
+  - Da sistemare al fine-task, per regola 3: data, sha e verdetto del bot per ogni PR mergiata.
+- **COSMETICA**: in `.claude/agents/memoria_revisore.md` due righe della base compaiono due volte (#924-CRM e la lezione del 2026-12-08 sul gate, righe 2027/2066 e 2028/2067 dell'indice). Inoltre il blocco #921-#928-R7 sta in mezzo a main invece che in coda. Non si perde niente: c'è tutto main in ordine, più le 28 righe del ramo e i 2 doppioni.
+
+**Cosa NON ho verificato**
+- Comportamento sul Mac: avviso Telegram della #442 durante il giro di notte e messaggio del mattino vero. Non si riproduce qui.
+- La suite del kernel l'hai lanciata tu: ho letto solo il file di output, non l'ho rifatta.
+- La CI e il bot sulla nuova testa: non esistono ancora.
+
+**Memoria del revisore**
+Ho aggiunto in coda a `/home/user/Gas/.claude/agents/memoria_revisore.md` la riga #949-MERGE-444 e una lezione: le righe cancellate dal ramo tornano con «righe di main». Ho usato lo strumento di modifica. `scripts/commit_memoria_revisore.sh` è stato negato dal classificatore dei permessi, e comunque a merge in corso non può committare. Il file è modificato ma non ancora in stage: mettilo in stage tu prima di `bash scripts/segna_review_ok.sh`, così il marcatore corrisponde al diff. Lo sha256 cambierà rispetto a fc5f9b3b solo per queste 2 righe.
 
 ### Merge `931c666a` (main 564788b8: #450, #440) — review #943-MERGE-444, RIEMESSO per il gate B (stesso esito e riserve; l'originale è nell'Allegato B)
 
@@ -233,10 +279,10 @@ File: /home/user/Gas/tests/test_unit_notte.py, /home/user/Gas/modules/notte/nott
 
 - `tests/test_unit_notte.py`: da 379 a 279 passed. Sono tolti i test del filtro del riassunto (codice tolto) e aggiunti quelli della lista bianca.
 - `tests/test_unit_gate.py`, `tests/test_unit_manutenzione.py`, `tests/test_unit_voice_stt.py`: 1082 passed.
-- `tests/test_unit_kernel.py` (importa anche modules.notte), rieseguito sul codice committato:
+- `tests/test_unit_kernel.py` (importa anche modules.notte), rieseguito sull'albero unito con main 48457a13:
 
 ```
-=== RIEPILOGO: 1241 PASS, 0 FAIL ===
+=== RIEPILOGO: 1257 PASS, 0 FAIL ===
 ```
 
 Nessun FAIL.
@@ -246,20 +292,21 @@ Nessun FAIL.
 Run del ramo al momento della scrittura (`gh api …/actions/runs?branch=claude/r7-r9-resoconto-arresto`):
 
 ```
+48582487345	verifica-bot	completed/success	f71ffd0e
+48582476030	CI	completed/success	f71ffd0e
 48447848164	verifica-bot	completed/success	229d5aa1
 48447846933	CI	completed/success	229d5aa1
-47716044970	verifica-bot	completed/success	cbda7728
-47716042886	CI	completed/success	cbda7728
 ```
 
 Mappatura commit → run:
-- `229d5aa1` (ultima testa pushata prima di questa sessione): le run elencate qui sopra.
-- `931c666a` (merge), `533a5d04`, `15305e0d`, `d7dae762`, `3dcb232e` (memoria del revisore), `31b56efa` (lista bianca): nessuna run su questi SHA, perché si pushano insieme al commit di fine-task.
+- `f71ffd0e` (fine-task della lista bianca): le run elencate qui sopra.
+- il merge `5bae2cbe`: nessuna run su questo SHA, perché si pusha insieme al commit di fine-task.
 - commit di fine-task (questo file): run non ancora disponibile alla scrittura dell'handoff.
 
 ## §7 RISERVE APERTE
 
-- Nessuna dalla review #947-R7 (APPROVATO). Le riserve #943-#946 sono chiuse: R-943M-1 nello stato, le altre nello stesso diff.
+- Nessuna dalla review #947-R7 (APPROVATO). Le riserve #943-#946 sono chiuse: R-943M-1 nello stato, le altre nello stesso diff. R-949M-1 è corretta in questo commit. Cosmetica #949: due righe della base doppie in `.claude/agents/memoria_revisore.md` (nessuna riga persa).
+- Verifica esterna #444 su f71ffd0e: APPROVATO CON RISERVE. V-1 MEDIA (PR in conflitto con main) è chiusa da questo riallineamento; V-2/V-3 BASSE (catalogo fidato confermato da M1; tipo d'eccezione fino a 61 caratteri); V-4 BASSA.
 - Le riserve del filtro del riassunto (R-922R7-*, R-923R7-*, R-925R7-*, R-928R7-*, V-1/V-3/V-7 della verifica esterna #444) sono superate: il codice non c'è più.
 - Non verificato (dal revisore): il messaggio di richiesta firma che `gas.py` manda su Telegram di notte, fuori da questo diff e dalla decisione, e la resa sul Telegram vero.
 

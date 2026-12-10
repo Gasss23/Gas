@@ -5,7 +5,7 @@
 > Roadmap: `reports/roadmap.md`. Storico, finding chiusi e riserve vecchie per esteso: `reports/stato_storico.md`. Notizie tra le chat: `reports/bacheca.md`.
 > Regola di scrittura: una riga per voce, al massimo 2-3 righe di schermo; il dettaglio va nell'handoff della PR e, quando invecchia, nello storico.
 
-## Su main (564788b8, 10 dicembre)
+## Su main (48457a13, 10 dicembre)
 
 - **Cervello**: «Sempre Opus» acceso di default (`GAS_SOLO_OPUS`, PR #397): ciò che l'operatore scrive o dice va solo a Claude Opus con `claude -p` (R2 via B, acceso sul Mac dal 27-10); col forte fermo Gas si ferma e lo dice. La cascata gratuita vale solo con `GAS_SOLO_OPUS=0`.
 - **R7 Direttore v2**: fette 1-5 fatte. Ripresa dopo un crash (#364) e al boot (#398), stato dei lavori ricorrenti del giro di notte (#399), tetti di tempo duri del sottofondo (#402) e del giro di notte (#408, #427), piano a passi scritto dal forte con `segna_passo` (#426, #431).
@@ -17,17 +17,12 @@
 - **Bot di verifica**: la gravità dei finding minori si legge dall'etichetta `V-n (BASSA)` (#424); l'esecutore delle richieste è in `MACCHINA_BOT` (#428).
 - **Regola nuova di CLAUDE.md** (#441): ogni comando per l'operatore va in un blocco di codice a sé, uno per passo.
 - **Coda notte voce 9** (PR #440, mergiata il 10-12, 564788b8): test del bot #281 V-1/V-2 su `_esito_firma_in_storia` e `recupera_esito_firma` (T78ai–T78am) e fonte dell'esito restituita, il segno nel DB letto una volta; regola invariata. Review #921-CN APPROVATO, merge di main #927-CN; verifica esterna e bot APPROVATO CON RISERVE, solo BASSE e COSMETICHE (test di rifiuto che coprono ma non distinguono dal vecchio codice; commento in `recupera_esito_firma` che non cita la lettura anti-doppione). Merge col sì dell'operatore.
+- ✅ **Mergiate il 10-12** (fino a 48457a13): #440 (564788b8), #450 (069284a2), #442 (8e617466, R2 salvavita del forte), #445 (5b14b1d7, note della firma), #446 (d6e348bd, coda notte voce 7a), #452 (959060e4, R4 backup cifrato), #455 (48457a13, R26). Il dettaglio di ognuna è nel suo handoff e nella storia di git.
 
 ## PR aperte
 
-- **#455** R26, codice d'uscita di `gas backup` (ramo `claude/r26-backup-esterno`, sotto-chat di M1): exit 1 se la copia off-site configurata fallisce (R26-1), test dell'aggancio del kernel (R26-2).
-- ✅ **#440 MERGIATA il 10-12** (564788b8) Coda notte voce 9 (sotto-chat di M1): test del bot #281 V-1/V-2 su `_esito_firma_in_storia` e `recupera_esito_firma` (T78ai–T78am) e fonte dell'esito restituita, il segno nel DB letto una volta; regola invariata. Review #921-CN APPROVATO, merge di main #927-CN; verifica esterna e bot APPROVATO CON RISERVE, solo BASSE e COSMETICHE (test di rifiuto che coprono ma non distinguono dal vecchio codice; commento in `recupera_esito_firma` che non cita la lettura anti-doppione). Merge col sì dell'operatore.
-- **#446** Coda notte voce 7a (sotto-chat di M1): regola di merge autonoma di CLAUDE.md §10 nel codice — il bot scrive nel titolo del check «merge autonomo consentito» solo per `APPROVATO` senza finding o soli log di sessione, `gasmerge --auto` lo pretende; `fine-task.md` rimanda al perimetro di review. Nessuna regola cambiata. Review #922-CN–#926-CN, #928-CN, #929-CN (merge di main). Tocca la macchina del bot: check neutral, merge col sì dell'operatore. Dopo il merge i check vecchi non hanno il titolo: `gasmerge --auto` si ferma finché il bot non viene rilanciato.
-- **#440** Coda notte voce 9 (sotto-chat di M1): test del bot #281 V-1/V-2 su `_esito_firma_in_storia` e `recupera_esito_firma` (T78ai–T78am) e fonte dell'esito restituita, il segno nel DB letto una volta; regola invariata. Review #921-CN APPROVATO, merge di main #927-CN; verifica esterna e bot APPROVATO CON RISERVE, solo BASSE e COSMETICHE (test di rifiuto che coprono ma non distinguono dal vecchio codice; commento in `recupera_esito_firma` che non cita la lettura anti-doppione). Merge col sì dell'operatore.
-- **R4, backup cifrato** (ramo `claude/r4-backup-cifrato`, sotto-chat di M1): `python gas.py backup cifrato` mette memoria, `.env` e cronologia in un'immagine `hdiutil` AES-256 su iCloud Drive, password dal Portachiavi (servizio `gas-backup-cifrato`), mai in chiaro; `python gas.py backup ripristina` in una cartella nuova; timer spento. Guida: `reports/setup_backup_cifrato.md`. PR #452; revisore da #929-R4 a #934-R4. Seconda verifica di sicurezza nella chat claude.ai (10-12): MEDIA (il ripristino apriva un'immagine NON cifrata, che `hdiutil attach` monta con qualunque password) e BASSA (collegamenti nell'immagine) chiuse: controllo `hdiutil isencrypted` e montaggio sulla stessa copia privata, copia con collegamenti rifiutata (#933-R4, #934-R4).
 - **#444** Notte: resoconto dopo l'arresto duro (chiude V-3 bot #408) e messaggio del mattino che dice cosa è successo. Dal 10-12 (decisione dell'operatore) il messaggio è a LISTA BIANCA: solo frasi fisse, nome del compito dal catalogo se passa `_NOME_RE` (sennò «voce N»), esito come simbolo (✅/❌/⏸), conteggi e numeri del kernel; tolti il riassunto e il filtro a parole. Revisore #921-#928-R7 (riassunto, superato), #943 (merge di main), #944 (lista bianca).
 - **#413** (codex) sito TradeGasFX, solo documenti, ferma da novembre.
-- **#442** R2 salvavita del cervello forte (sotto-chat di M1, `claude/r2-budget-settimanale`). È la decisione dell'operatore del 6-12: in un giorno Gas consuma al massimo il 25% del limite settimanale stimato (`GAS_CLAUDE_CLI_TETTO_USD`, default 5,75 $). Poi si ferma, avvisa su Telegram e riparte il giorno dopo. Disegno in `reports/r2_salvavita_forte.md`.
 
 ## Problemi dell'ambiente
 
@@ -92,7 +87,7 @@ Tutte BASSE o COSMETICHE salvo dove è scritto. Il testo completo è nell'archiv
 1. Merge della #444 (M1) e prova sul Mac del messaggio del mattino.
 2. Chiave pubblica della firma e accensione di F5 (decide l'operatore).
 3. R7/R9: una fetta tecnica senza decisioni (sotto-chat di M1, dicembre).
-4. R2: merge della #442 (salvavita del forte), poi ritarare la stima settimanale sui dati veri.
+4. R2: ritarare la stima settimanale sui dati veri (#442, salvavita del forte, mergiata il 10-12).
 5. R5, server sempre acceso (operatore): senza server niente notti vere né voce h24.
 
 ## Istituzioni e regole
