@@ -24,6 +24,7 @@
 
 ## Problemi dell'ambiente
 
+- **Runner CI** (10 dic, PR #450): `unit-suite` fissato a `ubuntu-24.04` per le sorgenti apt vuote su alcuni runner 26.04 (actions/runner-images#15501). Aperte: tornare a `ubuntu-latest` quando la issue è chiusa (R-939CI-3: su 24.04 la CI non prova più il layout di 26.04 per `_programmi_fuori` del browser); `verifica-bot.yml` installa socat e ripgrep via apt su ubuntu-latest, esposto allo stesso guasto (R-939CI-2: macchina del bot, decide l'operatore).
 - ✅ **Blocco chiuso il 6-12:** dal 4-12 `verifica-bot` finiva in `startup_failure` su tutte le PR (GitHub blocca `pull_request_target` sui repo pubblici senza un'Actions policy). L'operatore ha configurato la policy il 6-12 e il bot è ripartito.
 - Turno di notte automatico dello sviluppo (`trig_01MzUH41idDXVU7isDCNaP19`): ultima partenza riuscita il 27-10, poi ACCESS_DENIED (ultimo tentativo il 5-12); oggi spento. Al suo posto M1 fa un giro autonomo ogni 6 ore (`trig_01XgYNqEfWLGa6zuwwJrFMnw`, dal 6-12) e lancia le sotto-chat (`reports/coda_notte.md`).
 
