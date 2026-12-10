@@ -66,14 +66,27 @@ leggi_righe, cerca_testo, conta_file, data_ora).
    di circa 36 minuti (ordine di grandezza: un'attesa chiesta dal provider (Retry-After,
    es. su un 429) aggiunge fino a 60s per ritentativo).
 2d. Riepilogo del mattino su Telegram (attivo da solo se nel `.env` ci sono già `TELEGRAM_BOT_TOKEN` e
-   `TELEGRAM_ALLOWED_IDS`, gli stessi del bot): a fine giro ti arriva un messaggio breve con, per ogni
-   compito, esito, tool usati, durata, azioni negate o in attesa della tua firma, più gli avvisi del giro.
-   NON contiene le risposte del modello (non verificate): quelle restano in `.gas_notte/ultimo_giro.md`.
+   `TELEGRAM_ALLOWED_IDS`, gli stessi del bot): a fine giro ti arriva un messaggio breve, fatto SOLO di
+   frasi fisse (decisione dell'operatore del 2026-12-10, che sostituisce il «Riassunto» del 6 dicembre).
+   Per ogni compito c'è una riga con l'esito come simbolo fisso (✅ fatto, ❌ fallito, ⏸ saltato), il
+   nome del compito preso dal tuo catalogo (se il nome non è solo a-z 0-9 _ -, al massimo 40 caratteri,
+   al suo posto c'è «voce N») e dei numeri: strumenti usati (solo quanti), durata, azioni negate, firme
+   in attesa, lezioni proposte, e «errore» o «riflessione non riuscita» come parole fisse. I compiti
+   che il giro non ha eseguito (tetto di tempo, pausa «da non ritentare», crash ripetuti) hanno una
+   riga «⏸ saltato» col nome, e il totale «saltati: N». Più il
+   numero degli avvisi del giro, la spesa, il consumo di oggi di Claude (cervello forte, sul suo tetto
+   giornaliero), i lead e le firme che ti aspettano. Non c'è MAI testo scritto dal modello o arrivato da
+   terzi: né la risposta, né l'errore, né i nomi degli strumenti, né il testo degli avvisi, nemmeno
+   filtrato. La risposta intera, gli errori e gli avvisi restano in `.gas_notte/ultimo_giro.md`.
    Per spegnerlo: `GAS_NOTTE_TELEGRAM=0` nel `.env`. Se l'invio fallisce il giro finisce lo stesso.
    Se il giro si interrompe per un errore ti arriva comunque una riga «INTERROTTO alle …» (dettagli in
    `gas_debug.log`); se il riepilogo è troppo lungo per Telegram ti arrivano i soli conteggi; se il
    timer parte mentre un giro precedente è ancora in corso ti arriva «NON avviato»: se succede più
    notti di fila, un giro è rimasto appeso (controlla `gas_debug.log`).
+   Se un compito resta appeso oltre il tetto del giro più 5 minuti, Gas si ferma da solo (tetto duro)
+   e ti arriva «INTERROTTO alle …: tetto di tempo duro del giro superato» con il compito fermato a
+   metà (il giro dopo lo riprende) e l'elenco dei compiti già finiti (esito, tool, durata). In
+   `.gas_notte/ultimo_giro.md` trovi il riepilogo di quei compiti, senza lo stato del mattino.
    Se il messaggio NON arriva: a fine giro Gas scrive a schermo (e quindi in
    `.gas_notte/launchd.log`) «Riepilogo Telegram inviato.» oppure «Riepilogo Telegram NON
    inviato: <motivo>» (es. `TELEGRAM_BOT_TOKEN mancante`). Controllo rapido:

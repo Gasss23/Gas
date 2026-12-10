@@ -1,493 +1,1099 @@
 # HANDOFF — Dossier di fine sessione
 
-**Sessione:** 2026-12-10 — R9 «piccole»: errori dei provider dal testo o dagli attributi difettosi (sotto-chat di M1). Ramo `claude/r9-piccole`, da main 7c5b2700.
+**Sessione:** 2026-12-10 — Messaggio del mattino a lista bianca (PR #444, sotto-chat di M1), su decisione dell'operatore; ramo `claude/r7-r9-resoconto-arresto` riallineato a main 564788b8, poi a 48457a13 (dopo il «mergia 444» dell'operatore) , poi a b522727c (#447, #456, #453) e poi a 488899a0 (#454).
 
 ---
 
 ## §0 DECISIONI UMANE RICHIESTE
 
-1. Merge della PR #454 (https://github.com/Gasss23/Gas/pull/454). Il verdetto del bot decide se M1 può mergiarla da solo (regola di merge di CLAUDE.md §10).
-
-PR creata con `gh api repos/Gasss23/Gas/pulls -X POST` → `454` e `https://github.com/Gasss23/Gas/pull/454`. In questo ambiente `gh pr` non è disponibile: si usa solo REST.
+1. Merge della PR #444 (https://github.com/Gasss23/Gas/pull/444). Numero e URL della PR aperta in una sessione precedente, ricontrollati con `gh api repos/Gasss23/Gas/pulls/444` (state open). L'operatore ha detto «mergia 444»: il merge lo fa M1 con CI e bot verdi. È una fetta di sicurezza: serve anche il secondo passaggio nella chat claude.ai.
+2. Interpretazione confermata da M1 il 10-12: «titolo/numero della voce» è il nome del compito dal catalogo `~/.gas_notte.yaml`, scritto da noi e quindi fidato (la notte non legge `reports/coda_notte.md`).
 
 ---
 
 ## §1 SCOPE & ESITO FETTE
 
-- **Fetta 1 — R9 «piccole»** (voce della roadmap senza decisioni dell'operatore, chiesta da M1): `FATTA`.
-  - Errori dei provider con testo o attributi difettosi: in `rifletti` non fermano più la cascata; in `run_turn` non fanno più crashare la CLI (R-939R9-1, trovata dal revisore e chiusa nello stesso ramo).
-  - Scope ridotto su richiesta di M1 (2bb9d386): R-202-2, R-204-1 e la riga «Piccole» della roadmap sono della PR #453 dell'altra sotto-chat. Resta un solo conflitto, sulla rete esterna di `rifletti`: la regola per risolverlo è in bacheca (82c0a0af).
+Decisione dell'operatore del 2026-12-10, via M1: niente testo libero nel messaggio di notte, lista bianca.
+- **Fetta 1 — Riallineamento a main 564788b8**: `FATTA` (merge `931c666a`, conflitti solo nei report, regola 3). Review #943-MERGE-444 APPROVATO CON RISERVE; R-943M-1 (stato con #440 e #450 ancora aperte) è corretta in questo commit.
+- **Fetta 2 — Messaggio del mattino a lista bianca**: `FATTA` (`31b56efa`). Solo frasi fisse:
+  - nome del compito se passa `_NOME_RE`, sennò «voce N»;
+  - esito come simbolo (✅ fatto, ❌ fallito, ⏸ saltato; un esito ignoto vale ❌);
+  - conteggi e numeri del kernel;
+  - compiti saltati con «⏸ saltato» e «saltati: N».
+
+  Tolti il riassunto, il filtro a parole, il segno di contaminazione, i nomi degli strumenti e il testo degli avvisi. Stesse regole per il messaggio dell'arresto; il tipo d'errore passa solo se è un identificatore.
+- **Fetta 3 — Test**: `FATTA`. Una frase iniettata in ogni campo dell'esito non compare mai nei tre messaggi; ci sono test anche su saltati, stato, ripiego dei conteggi e arresto. I test del filtro sono tolti.
+- **Fetta 5 — Secondo riallineamento a main 48457a13** (#442, #445, #446, #452, #455): `FATTA` (merge `5bae2cbe`, regola 3). Review #949-MERGE-444 APPROVATO CON RISERVE; R-949M-1 (le PR mergiate erano ancora fra le aperte nello stato) è corretta in questo commit.
+- **Fetta 7 — Quarto riallineamento a main 488899a0** (#454): `FATTA` (merge `4d5841b1`, regola 3). Review #958-R7-merge APPROVATO.
+- **Fetta 6 — Terzo riallineamento a main b522727c** (#447, #456, #453): `FATTA` (merge `e83f3e8e`, regola 3). Review #956-R7-merge APPROVATO CON RISERVE; R-956-1 chiusa dal commit della memoria `00545b22`, R-956-2 (riga #440 doppia e PR mergiate fra le aperte nello stato) corretta in questo commit.
+- **Fetta 4 — Guida e stato**: `FATTA`. `reports/setup_notte.md` §2d è riscritta; in `reports/stato_progetto.md` le riserve del filtro sono segnate come superate.
 
 ---
 
 ## §2 GIT DIFF --STAT (sessione)
 
 ```
- .claude/agents/memoria_revisore.md |  11 +++++++++
- gas.py                             |  67 +++++++++++++++-----------
- reports/bacheca.md                 |   4 +++
- reports/diff_sessione.md           |  20 ++++++++-------
+ .claude/agents/memoria_revisore.md |   35 ++++++++++-
+ modules/notte/notte.py             |  355 +++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++-----------------------
+ reports/bacheca.md                 |    2 +-
+ reports/diff_sessione.md           |   22 +++----
  reports/handoff.md                 | n/d
- reports/roadmap.md                 |   1 +
- reports/stato_progetto.md          |  15 ++++++------
- reports/ultimo_report.md           |  47 +++++++++++++++-------------
- tests/test_unit_kernel.py          | 198 +++++++++++++++
+ reports/roadmap.md                 |    2 +-
+ reports/setup_notte.md             |   19 +++++-
+ reports/stato_progetto.md          |   13 ++--
+ reports/stato_storico.md           |    6 ++
+ reports/ultimo_report.md           |   52 +++++++---------
+ tests/test_unit_notte.py           |  444 ++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++---
 ```
 
-NB:
-- La riga di `reports/handoff.md` porta `n/d` e manca la riga di totale: regola «n/d» del §2, decisione dell'operatore del 2026-10-24.
-- Le barre lunghe sono accorciate; i numeri sono quelli reali.
-- Il diff è contro main b522727c, mergiato nel ramo il 10 dicembre: non contiene i file arrivati da main.
+NB: regola «n/d»: il conteggio di `reports/handoff.md` non si può misurare mentre il file si sta scrivendo. Per questo la sua riga dice `n/d` e la riga del totale è tolta. Gli altri conteggi vengono da `git -c core.quotePath=false diff --cached --stat=400 488899a06b3f284c5c31b85eb45a8e8be052078f`, lanciato coi report in stage. Il ramo contiene anche i commit delle sessioni precedenti della #444, non ancora su main.
 
 ## §3 GIT LOG --ONELINE (sessione)
 
 ```
-1b8bfb1b Merge di origin/main b522727c (#453 e successive) nel ramo della #454: rete esterna di rifletti come deciso da M1 (log _anteprima_log(_testo_eccezione(e)) NON FIDATO, esito col solo tipo), report del ramo (regola 3)
-eac0b8c4 docs(r9): fine task rifatto dopo il fix del doctor (V-1 bot #454, review #945)
-93a9b57b fix(r9): il ping dei provider nel doctor legge testo e codice dell'errore senza sollevare (V-1 bot #454)
-fec43d54 chore(revisore): memoria review #945 — APPROVATO
-7cb14a47 docs(r9): fine task rifatto dopo le riserve BASSE chiuse (review #943 e #944)
-881ed954 test(r9): rifletti con status_code dal __eq__ ostile passa al provider successivo (R-943R9-1)
-b122af8e chore(revisore): memoria review #944 — APPROVATO
-6f272846 docs(bacheca): decisione di M1 sul conflitto #453/#454 nella rete esterna di rifletti
-e775a6b7 fix(r9): status_code solo se int vero; test del costo del forte con attributi difettosi
-a8091fd5 chore(revisore): memoria review #943 — APPROVATO CON RISERVE
-33c35180 docs(r9): fine task rifatto dopo la riduzione dello scope (#453), review #942 e bacheca
-82c0a0af docs(bacheca): conflitto tra #454 e #453 sulla rete esterna di rifletti e come risolverlo
-2bb9d386 refactor(r9): la #454 lascia alla #453 messaggio del recap, R-204-1 e riga «Piccole» della roadmap
-d3fdd86f chore(revisore): memoria review #942 — APPROVATO CON RISERVE
-da8be0fc docs(r9): report di fine task — errori dei provider dal testo o dagli attributi difettosi
-9c5c56b7 test(r9): rami di rifletti con status_code e testo dell'errore difettosi (R-940R9-1)
-29636e76 chore(revisore): memoria review #941 — APPROVATO CON RISERVE
-527471df fix(r9): testo e attributi degli errori dei provider letti senza sollevare anche in run_turn
-323cb105 chore(revisore): memoria review #940 — APPROVATO CON RISERVE
-4a7eee91 fix(r9): un testo d'errore difettoso non ferma più la cascata della riflessione
-d38dec60 chore(revisore): memoria review #939 — APPROVATO CON RISERVE
+1472758e docs(fine-task): #444 riallineata a main 488899a0 (#454), review #958
+20a29683 chore(revisore): memoria review #958 — APPROVATO
+4d5841b1 Merge origin/main 488899a0 (#454) in claude/r7-r9-resoconto-arresto
+ad1ede2b docs(fine-task): #444, base del §2 dell'handoff corretta (b522727c)
+7e22c7f5 docs(fine-task): #444 riallineata a main b522727c (#447 #456 #453), review #956; stato senza PR mergiate fra le aperte (R-956-2)
+00545b22 chore(revisore): memoria review #956 — APPROVATO CON RISERVE
+e83f3e8e Merge origin/main b522727c (#447 #456 #453) in claude/r7-r9-resoconto-arresto
+38308d2b docs(fine-task): report di fine task della #444 riallineata a main 48457a13; stato con le PR mergiate (R-949M-1)
+5bae2cbe Merge di origin/main (48457a13: #442, #445, #446, #452, #455) nel ramo della #444: conflitti solo nei report e nella memoria del revisore (regola 3); review #949-MERGE-444 APPROVATO CON RISERVE
+f71ffd0e docs(fine-task): report di fine task del messaggio del mattino a lista bianca (PR #444); #943 riemesso per il gate B, verdetti vecchi in allegato
+31b56efa feat(notte): messaggio del mattino a lista bianca (decisione dell'operatore del 2026-12-10) — solo frasi fisse, mai testo del modello o di terzi
+3dcb232e chore(revisore): memoria review #947 — APPROVATO
+d7dae762 chore(revisore): memoria review #946 — APPROVATO CON RISERVE
+15305e0d chore(revisore): memoria review #945 — APPROVATO CON RISERVE
+533a5d04 chore(revisore): memoria review #944 — APPROVATO CON RISERVE
+931c666a Merge di origin/main (564788b8: #450 runner CI, #440 coda notte voce 9) nel ramo della #444: conflitti solo nei report (regola 3); review #943-MERGE-444 APPROVATO CON RISERVE
+229d5aa1 docs(fine-task): verdetto #924-MERGE-R7 riemesso per il gate B (cambia solo una citazione), originale in allegato (PR #444)
+f50aa92f docs(fine-task): report di fine task della #444 dopo le riserve della verifica esterna e i merge di main
+3605c3f1 Merge di origin/main (7c5b2700, #439 riallineamento) nel ramo della #444: stato snello di main con la #444 in breve, riga lunga nello storico; note BASSE del bot sulla #439 sistemate (bacheca, intestazione della roadmap)
+76c0cce4 Notte: lista del denaro del riassunto allargata al dominio dell'operatore (R-925R7-1/2, R-926R7-1/2, R-927R7-1/2); review #926-R7 e #927-R7 BOCCIATO, #928-R7 APPROVATO CON RISERVE (solo BASSE)
+50556592 chore(revisore): memoria review #928 — APPROVATO CON RISERVE
+5224a91c chore(revisore): memoria review #927 — BOCCIATO
+e3c23d52 chore(revisore): memoria review #926 — BOCCIATO
+d1b162f8 Notte: V-3 e V-7 della verifica esterna #444 — frasi sul denaro tolte intere, regola del riassunto scritta con data e «decisione dell'operatore»; review #925-R7 APPROVATO CON RISERVE
+4f1b8e42 chore(revisore): memoria review #925 — APPROVATO CON RISERVE
+6f1c5cf2 Merge di origin/main (94f01b80, #443 CRM) nel ramo della #444: conflitti solo nei report e nella memoria del revisore (regola 3, entrambi i lati)
+e7b0c4a5 chore(revisore): memoria review #924 — APPROVATO CON RISERVE
+3063b7f4 Merge di origin/main (c81f30f2: #435 firma con #437, #438, #441) nel ramo della #444 (V-1 della verifica esterna #444); in più la V-3 della verifica esterna dichiarata in reports/setup_notte.md; review #924-MERGE-R7 APPROVATO CON RISERVE
+cbda7728 docs(fine-task): report di fine task della parte 2 (PR #444)
+1c41a5e8 Notte: filtro del riassunto rinforzato (NFKC, domini Unicode, @menzioni, /comandi, lettere non latine, segno […], ingresso limitato) e riserve #922 chiuse; review #923-R7 APPROVATO CON RISERVE (solo BASSE)
+6927440f chore(revisore): memoria review #923 — APPROVATO CON RISERVE
+5743d5f5 Notte: messaggio del mattino che dice cosa è successo (esito a parole, strumenti, consumo di Claude, riassunto filtrato solo per compiti puliti del forte) e riserve #921; review #922-R7 APPROVATO CON RISERVE
+11700b38 chore(revisore): memoria review #922 — APPROVATO CON RISERVE
+e017d2ea R7: resoconto dopo l'arresto duro del giro di notte (V-3 bot #408) — ultimo_giro.md minimo coi compiti finiti e avviso INTERROTTO che li elenca; review #921-R7 APPROVATO CON RISERVE
+931a2d6c chore(revisore): memoria review #921 — APPROVATO CON RISERVE
 ```
 
 NB: il commit di fine-task che contiene questo file non compare in questo log, per costruzione.
 
 ## §4 VERDETTO DEL REVISORE (per commit motore)
 
-Gli otto verdetti integrali, nell'ordine:
-- il #939-R9 riguarda 4a7eee91;
-- il #940-R9 riguarda 527471df;
-- il #941-R9 riguarda 9c5c56b7;
-- il #942-R9 riguarda 2bb9d386;
-- il #943-R9 riguarda e775a6b7;
-- il #944-R9 riguarda 881ed954;
-- il #945-R9 riguarda 93a9b57b;
-- il #947-R9-merge riguarda il merge 1b8bfb1b.
+Verdetti integrali di questa sessione, incollati come li ha restituiti il revisore: #958 (quarto merge), #956 (terzo merge), #949 (secondo merge), #943 (primo merge) e #944, #945, #946, #947 sullo stesso diff man mano corretto, committato in `31b56efa`.
 
-Le righe citate si riferiscono al diff di ogni giro.
+I verdetti dei commit del motore delle sessioni precedenti della #444 (#921-#928) stanno integrali e invariati nell'**Allegato A** dopo il §7. Lì non sono controllati dal gate B: le loro citazioni puntano al codice del riassunto che `31b56efa` ha tolto, quindi le righe non esistono più a HEAD, e non si possono riemettere su un codice che non c'è. Il loro testo con le citazioni valide sta anche nell'handoff della #444 al commit `229d5aa1`.
 
-### Review #939-R9
 
-## VERDETTO: APPROVATO CON RISERVE
-
-Review #939-R9. Diff staged su `claude/r9-piccole`, sopra 7c5b2700: 3 file, +69/−4. Lo sha256 del diff (e4104365…) è uguale prima e dopo la review.
-
-Letture obbligatorie fatte: CLAUDE.md (sezioni 5, 8, 9), stato_progetto.md e le lezioni della memoria. La lezione del 2026-10-08 su `str.__str__` vale anche qui.
-
-**Elementi del diff esaminati**
-
-- `gas.py:1096` — la nuova `_testo_eccezione`. Rischio: str non esatta, oppure un'eccezione che esce comunque. Esito: **ok**. L'ho provato su Python 3.13. `str(e)` restituisce davvero la sottoclasse; `str.__str__` ne fa una copia in str esatta e non chiama i metodi ridefiniti (`__len__`, `__repr__`, `__getitem__`). Con un testo `"429 a\nb"` l'anteprima del log resta su una riga, con l'a-capo scritto come escape. Se `__str__` restituisce un valore che non è una stringa (es. 42) o solleva KeyError, la funzione ripiega sul nome del tipo. Su una str normale restituisce lo stesso oggetto, quindi niente cambia per le eccezioni comuni. I type hints ci sono.
-- `gas.py:4943` — l'except del provider in `rifletti` usa `testo_e` sia per il log sia per `_classify_provider_error`. Rischio: la cascata che si ferma in «errore interno». Esito: **ok** per il difetto del testo dell'errore.
-- `gas.py:7464` — il nuovo messaggio per il recap non fidato (R-202-2). Esito: **riserva cosmetica**, vedi R-939R9-3.
-- `tests/test_unit_kernel.py:9467` (T80R9a/b) e `tests/test_unit_kernel.py:9477` (T80R9c) — Rischio: test che passano anche senza la correzione. Esito: **ok**. Suite riprodotta: 1230 PASS, 0 FAIL. Ho provato quattro mutazioni su copie dell'indice, e ognuna fa diventare rosso almeno un test:
-  - torno al vecchio `str(e)`: T80R9a e b FAIL, con «errore interno: str rotto» e «len rotto», come dichiarato;
-  - tolgo `str.__str__`: T80R9b e c FAIL;
-  - tolgo il try: T80R9a e b FAIL, poi il runner si interrompe a T80R9c;
-  - rimetto il vecchio messaggio: T80R9d FAIL.
-
-  T80R9a prova anche che gemini-flash è stato davvero chiamato (`provider_atteso` = gemini-flash, provider = groq).
-- `tests/test_unit_kernel.py:9488` (T80R9e) — controlla che `_TOOL_OUTPUT_FIDATO` e `UNTRUSTED_INPUT_TOOLS` siano disgiunti (`modules/gate/gate.py:108`). Esito: **ok**, è proprio l'asserzione che R-204-1 chiedeva.
-- `reports/roadmap.md:277` — la voce R9 aggiornata. Esito: ok, ma va aggiunta la voce di R-939R9-1.
-
-**Riserve**
-
-- **R-939R9-1 BASSA: stesso difetto in `run_turn`.** Va tracciato a parte, non allargato qui. Il log a `gas.py:6330` usa `f"{e}"` e la classificazione a `gas.py:6331` usa `str(e)`; anche `_motivo_forte` usa `str(e)`. L'ho provato con una sonda nello scratchpad: se groq solleva un'eccezione il cui `__str__` è rotto, l'eccezione esce da `run_turn`. In CLI il loop principale cattura solo KeyboardInterrupt, quindi la CLI va in crash (§9). Su Telegram si vede «Errore interno», senza provare il provider successivo. Gemini sopravvive solo per caso: il controllo del 400 a `gas.py:6114` solleva a sua volta e sostituisce l'eccezione con una normale.
-  - Perché tracciarlo a parte: `run_turn` è il percorso di ogni turno; ha un retry Gemini intrecciato con l'except e chiede un suo test di round-trip (§7). Lo scope era `rifletti`, e il diff non peggiora nulla.
-  - Cosa fare: aggiungere una voce ⏳ nella R9 della roadmap e tracciare la riserva in stato_progetto.md. La correzione è pronta: calcolare `testo_e = _testo_eccezione(e)` in testa all'except e usarlo per il controllo del 400, per il log e per la classificazione.
-- **R-939R9-2 BASSA: l'except di `rifletti` non è ancora a prova di eccezione.** Il diff ripara solo il testo dell'errore, e la docstring lo dice correttamente. Restano due casi:
-  - `getattr(e, "status_code", None)` intercetta solo AttributeError. Con una sonda, uno `status_code` definito come property che solleva dà ancora «errore interno: status rotto» e ferma la cascata.
-  - La rete esterna a `gas.py:5008` usa ancora `f"{e}"` nel log e in `esito["errore"]`.
-
-  Proposta per una fetta futura: avvolgere il corpo dell'except in un try con ripiego `_lvl = "KO"`, e usare `_testo_eccezione` anche alla riga 5008.
-- **R-939R9-3 COSMETICA: la promessa del messaggio non è sempre vera.** «I prossimi recap tornano fidati» è falso in due casi:
-  - c'è un lead attivo `non_fidato`: `_memoria_pin` rende il pin non fidato anche dopo `clear`, quindi il recap resta non fidato;
-  - il task successivo rilegge file o lancia comandi.
-
-  Testo proposto: «Con 'clear' la conversazione riparte: i recap possono tornare fidati, se il task dopo non usa file, comandi o contatti non fidati».
-- **Nota cosmetica sul test.** T80R9c chiama `_testo_eccezione(_StrRotto80())` fuori da un try. Se la funzione regredisce, il runner si interrompe lì e non arrivano gli altri ~600 test, invece di un FAIL pulito. La CI resta comunque rossa.
-
-**Coerenza col progetto**
-
-- §9: la correzione va nella direzione giusta (fallback sul provider successivo invece dello stop, e il testo dell'errore resta marcato NON FIDATO).
-- §5: nessuno slicing della history e nessuna simulazione di tool. Il client finto nei test sostituisce il provider, non l'output dei tool.
-- §8: `_get_window`, il cap di 10 iterazioni e il cap degli output non sono toccati.
-
-**Rischio escluso**
-
-Non ho verificato SDK reali (openai, client di claude-cli): non so se qualcuno produca davvero eccezioni con `__str__` rotto. Il difetto resta teorico, come diceva già la verifica esterna #157. Non ho controllato nemmeno:
-- un metaclass che ridefinisce `__name__` in modo che sollevi: farebbe uscire anche il ripiego di `_testo_eccezione`, ma è troppo artificiale;
-- gli except del doctor (`gas.py:6420`).
-
-**Memoria**
-
-Riga #939-R9 e una lezione aggiunte a `/home/user/Gas/.claude/agents/memoria_revisore.md`, committate da sole col commit d38dec60 (`scripts/commit_memoria_revisore.sh`). L'indice del diff è rimasto intatto.
-
-Le sonde stanno in `/tmp/claude-0/s/018909214455/scratchpad/sonda/sonda_run_turn.py` e `/tmp/claude-0/s/018909214455/scratchpad/sonda/sonda_funzione.py`. Gli output delle mutazioni sono in `/tmp/claude-0/s/018909214455/scratchpad/out_m1.txt` … `/tmp/claude-0/s/018909214455/scratchpad/out_m4.txt`.
-
-### Review #940-R9
-
-## VERDETTO: APPROVATO CON RISERVE
-
-Review #940-R9, secondo giro. Diff staged su `claude/r9-piccole` sopra 4a7eee91: 3 file, +82/−15. Lo sha256 del diff (300f9a22…) è uguale prima e dopo la review. Le letture obbligatorie (CLAUDE.md, stato_progetto.md, memoria) le ho fatte all'inizio di questa sessione, al giro #939.
-
-**Elementi del diff esaminati**
-
-- `gas.py:6334` — l'except di `run_turn` calcola `testo_e` all'inizio, e a `gas.py:6335` calcola `_sc` con `_attributo_sicuro`. Li usa per il controllo del 400, per il log e per `_classify_provider_error`. La riga `_sc = getattr(...)` più in basso è stata tolta, e `_sc` resta definito dove serve (`isinstance(_sc, int)`). Rischio: un'eccezione che esce dal turno, cioè il crash della CLI. Esito: **ok**.
-  - Ho rifatto la sonda del primo giro (groq con `__str__` che solleva): ora finisce in «Pipeline esausta» dichiarata, con «groq: KO (StrRotto)», e nessuna eccezione esce.
-  - L'except interno a `gas.py:6125` usa anch'esso `_testo_eccezione`, quindi Gemini non si salva più «per caso».
-- `gas.py:1108` — la nuova `_attributo_sicuro`: un getattr che intercetta ogni Exception e restituisce il default. Type hints presenti, funzione pura. Esito: **ok**.
-- `gas.py:4956` (status_code in `rifletti`) e `gas.py:5019` (rete esterna di `rifletti`). Esito: **ok nel codice**, la sonda «status_code rotto» ora dà ok con provider groq. **Riserva sui test**: vedi R-940R9-1.
-- `gas.py:793` — `_motivo_forte` usa `_testo_eccezione`. Con un testo difettoso il ripiego non corrisponde al prefisso atteso e la funzione restituisce None. Esito: **ok**.
-- `gas.py:7479` — è il testo che avevo proposto. Esito: **ok**, R-939R9-3 chiusa.
-- `tests/test_unit_kernel.py:13707` (T115R9a) e `tests/test_unit_kernel.py:13712` (T115R9b) — Rischio: test che passano anche con il vecchio codice. Esito: **ok**.
-  - Suite riprodotta: 1234 PASS, 0 FAIL (1225 di main + 9 test nuovi).
-  - Ho fatto io la mutazione «vecchio `run_turn`» che chiedevi, più altre quattro, su copie dell'indice. Tutte e cinque producono il FAIL «T115R9 blocco senza eccezioni»:
-    - except di `run_turn` riportato per intero al codice di prima;
-    - solo `status_code` tornato a getattr;
-    - solo `testo_e` tornato a `str(e)`;
-    - `_motivo_forte` con `str(e)`;
-    - `_attributo_sicuro` senza try.
-  - T115R9a fa davvero il round-trip: 3 chiamate al finto client (groq solleva, poi openrouter chiama `data_ora`, poi risposta finale).
-- `tests/test_unit_kernel.py:9478` — T80R9c è ora dentro un try; se la funzione regredisce dà FAIL e non interrompe più la suite. Esito: **ok**, nota del primo giro chiusa.
-
-**Riserve**
-
-- **R-940R9-1 BASSA (test): R-939R9-2 è chiusa nel codice ma senza test.** Due mutanti sopravvivono, entrambi con 1234/0:
-  - lo `status_code` di `rifletti` riportato a `getattr` (`gas.py:4956`);
-  - la rete esterna di `rifletti` riportata a `f"{e}"` (`gas.py:5019`).
-
-  Anche `costo_equivalente_usd` nei due rami claude-cli (`rifletti` e `run_turn`) non ha test. Correzione proposta, in T80R9:
-  - un caso `_setup80({_FLASH80: <eccezione con status_code come property che solleva>, _GROQ80: _RISP_OK80})`, che deve dare ok con provider groq;
-  - un caso con `k.memory.append_diario` sostituito da una funzione che solleva `_StrRotto80()`, che deve dare `errore` che inizia con «errore interno: <_StrRotto80», senza eccezione.
-- **COSMETICA**: l'intestazione di T116 (`tests/test_unit_kernel.py:13686`) ora sta sopra il blocco T115R9, staccata dal suo `print`. Va spostata dopo il `finally` di T115R9.
-
-**Coerenza col progetto**
-
-- §9: rafforzato, perché un errore del provider con testo o attributi difettosi ora fa sempre partire il fallback e non esce mai dal turno.
-- §5: nessuno slicing della history e nessuna simulazione di tool.
-- §8: `_get_window`, il cap di 10 iterazioni e il tetto di chiamate per turno non sono toccati.
-- §7: c'è il test di round-trip (T115R9a).
-
-**Rischio escluso**
-
-Non ho verificato:
-- il ramo claude-cli con un `costo_equivalente_usd` difettoso: non c'è una CLI vera nell'ambiente di sviluppo, e il caso non ha test;
-- uno `status_code` che restituisce un oggetto il cui `__eq__` solleva: farebbe uscire l'eccezione da `_classify_provider_error`, ma è troppo artificiale;
-- il ramo `except` di `_turno_con_finale` su Telegram (`str(e)` del fallimento di `run_turn`): non è toccato dal diff e oggi non riceve più queste eccezioni;
-- il doctor.
-
-**Memoria**
-
-Riga #940-R9 e una lezione aggiunte a `/home/user/Gas/.claude/agents/memoria_revisore.md`, committate da sole col commit 323cb105. L'indice del diff è rimasto intatto.
-
-Gli output delle mutazioni sono in `/tmp/claude-0/s/018909214455/scratchpad/r2_out_nA.txt` … `/tmp/claude-0/s/018909214455/scratchpad/r2_out_nG.txt`; la base è in `/tmp/claude-0/s/018909214455/scratchpad/r2_out_base.txt`.
-
-### Review #941-R9
-
-## VERDETTO: APPROVATO CON RISERVE
-
-Review #941-R9, terzo giro. Diff staged su `claude/r9-piccole` sopra 527471df: tocca solo `tests/test_unit_kernel.py`, +28/−1. Lo sha256 del diff (709459bf…) è uguale prima e dopo la review. Le letture obbligatorie (CLAUDE.md, stato_progetto.md, memoria) sono del giro #939 di questa sessione.
-
-**Elementi del diff esaminati**
-
-- `tests/test_unit_kernel.py:9487` — T80R9f. Il primo provider solleva un'eccezione il cui `status_code` è una property che solleva (`_StatoRotto80`, `tests/test_unit_kernel.py:9477`). Rischio: un test che passa anche col vecchio codice. Esito: **ok**. Ho rifatto il mutante che sopravviveva: con `gas.py:4956` riportato a `getattr` T80R9f va in FAIL con «errore interno: status rotto».
-- `tests/test_unit_kernel.py:9499` — T80R9g. `append_diario` è sostituito sull'istanza della memoria (`tests/test_unit_kernel.py:9494`). Rischio: che l'errore arrivi da un'altra strada e non dalla rete esterna. Esito: **ok**.
-  - L'unico `append_diario` di `rifletti` è `gas.py:4967`, fuori da ogni try interno, quindi il test passa davvero da `gas.py:5019`.
-  - Il prefisso «errore interno: <_StrRotto80» esiste solo lì, ed è il ripiego di `_testo_eccezione`.
-  - Mutante: con `gas.py:5019` riportato a `f"{e}"` T80R9g va in FAIL (eccezione `RuntimeError('str rotto')` uscita).
-- `tests/test_unit_kernel.py:13759` — l'intestazione di T116 ora sta sopra il suo `print`. Esito: **ok**, la cosmetica è chiusa.
-- Suite riprodotta: 1236 PASS, 0 FAIL. Tutte e due le chiamate a `rifletti` stanno dentro un try, quindi un FAIL non interrompe la suite.
-
-**Riserva**
-
-- **R-941R9-1 BASSA, residua di R-940R9-1.** `costo_equivalente_usd` nei due rami claude-cli (`gas.py:4920` in `rifletti`, `gas.py:6120` in `run_turn`) resta senza test. L'ho provato: riportando tutti e due a `getattr`, la suite dà ancora 1236/0. La precondizione è remota, perché quelle eccezioni nascono dal nostro `brains/claude_cli.py`. Si può tracciare a parte. Il test possibile: `forte_finto` di T115 con un'eccezione il cui `costo_equivalente_usd` è una property che solleva; il turno deve finire dichiarato, senza eccezione.
-
-**Coerenza col progetto**
-
-Solo test, nessun cambio al motore. §5, §8 e §9 non sono toccati.
-
-**Rischio escluso**
-
-Non ho rieseguito i mutanti del giro #940 su `run_turn` (T115R9). Questo diff non tocca né `gas.py` né quei test, quindi il loro esito resta quello del #940.
-
-**Memoria**
-
-Riga #941-R9 aggiunta a `/home/user/Gas/.claude/agents/memoria_revisore.md` (nessuna lezione nuova), committata da sola col commit 29636e76. L'indice è rimasto intatto.
-
-Gli output sono in `/tmp/claude-0/s/018909214455/scratchpad/r3_out_base.txt`, `/tmp/claude-0/s/018909214455/scratchpad/r3_out_nF.txt`, `/tmp/claude-0/s/018909214455/scratchpad/r3_out_nG.txt` e `/tmp/claude-0/s/018909214455/scratchpad/r3_out_nH.txt`.
-
-### Review #942-R9 (quarto giro, scope ridotto per la #453)
-
-## VERDETTO: APPROVATO CON RISERVE
-
-Review #942-R9, quarto giro, con lo scope ridotto per la PR #453 (ramo `claude/r9-riserve-piccole`, head 73788572). Diff staged su `claude/r9-piccole` sopra da8be0fc: 3 file, +8/−26. Lo sha256 del diff (eab9ad03…) è uguale prima e dopo la review. Le letture obbligatorie sono del giro #939 di questa sessione.
-
-**Elementi del diff esaminati**
-
-- `gas.py:7478` — il messaggio del recap non fidato è tornato com'era su main. L'ho verificato confrontando tutta `_stampa_riflessione` fra l'indice e 7c5b2700: identica. Rischio: un conflitto con la #453 sulla stessa riga. Esito: **ok**, e nel merge simulato questa riga non va in conflitto.
-- `reports/roadmap.md:271` — rispetto a main c'è solo la riga nuova; la riga «Piccole» è identica a main. Esito: **ok**, il merge con la #453 non dà conflitti su questo file.
-- `tests/test_unit_kernel.py:9499` — T80R9g ora accetta i due formati. Rischio: un'asserzione troppo larga che non protegge più. Esito: **ok**.
-  - Il prefisso «errore interno» compare solo nella rete esterna di `rifletti` (`gas.py:5019`); «_StrRotto80» viene dal ripiego di `_testo_eccezione` o da `type(e).__name__`.
-  - Il test resta rosso se un `__str__` rotto fa uscire l'eccezione: vedi il merge simulato qui sotto.
-- `tests/test_unit_kernel.py:9447` — tolti T80R9d e T80R9e e aggiornato il commento. Esito: **ok**. Nella #453 li coprono T80af (insiemi disgiunti, più forte: controlla anche che `run_command` sia fra gli input non fidati) e T80ag (messaggio con 'clear').
-
-**Merge simulato**
-
-L'ho fatto con `git merge-file` sulle copie: base 7c5b2700, nostra = l'indice, loro = la #453.
-- C'è un solo conflitto: la rete esterna di `rifletti`. `tests/test_unit_kernel.py` e `reports/roadmap.md` si fondono puliti.
-- Se lo risolvo come dichiari (versione della #453 con `_anteprima_log(_testo_eccezione(e))`): 1237 PASS, 0 FAIL. T80ah della #453 (esito col solo tipo, log marcato NON FIDATO) e T80R9g sono verdi; l'esito diventa «errore interno (_StrRotto80, dettagli in gas_debug.log)».
-- Se lo risolvo prendendo la #453 così com'è (`str(e)`): 1236 PASS, 1 FAIL. T80R9g va in FAIL con `RuntimeError('str rotto')` uscita. Quindi il test fa da guardia contro la risoluzione sbagliata, qualunque PR venga mergiata per seconda.
-
-Suite sull'indice: 1234 PASS, 0 FAIL, come dichiarato.
-
-**Riserve**
-
-- **R-942R9-1 BASSA (processo).** La regola per risolvere il conflitto non è scritta né in `reports/bacheca.md` (su main non c'è nessuna riga su #453 o #454) né nelle due PR. CLAUDE.md §3 chiede di mettere in bacheca i conflitti sui file condivisi. Da aggiungere prima del merge: «chi mergia per secondo tiene la versione della #453 con `_testo_eccezione(e)` al posto di `str(e)`; T80R9g fa da guardia».
-- **R-941R9-1 BASSA resta aperta.** `costo_equivalente_usd` nei rami claude-cli è senza test; questo diff non la tocca.
-
-**Nota per l'altra chat, non su questo diff.** Il messaggio della #453, «Per tornare a recap fidati: 'clear'», ha la stessa imprecisione di R-939R9-3: con un lead attivo segnato non fidato il pin resta non fidato anche dopo `clear`. Conviene segnalarlo a M1.
-
-**Coerenza col progetto**
-
-Nessun cambio al comportamento del motore rispetto al giro #941, salvo il messaggio riportato a main. §5, §8 e §9 non sono toccati. La divisione del lavoro con la #453 segue la richiesta di M1.
-
-**Rischio escluso**
-
-Non ho simulato i report di fine task (handoff, stato, ultimo_report) delle due PR, che andranno quasi certamente in conflitto. Non sono codice e non toccano i gate di test. Non ho rifatto i mutanti dei giri #940 e #941 su `run_turn` e `rifletti`: questo diff non tocca quelle righe.
-
-**Memoria**
-
-Riga #942-R9 aggiunta a `/home/user/Gas/.claude/agents/memoria_revisore.md`, committata da sola col commit d3fdd86f. L'indice è rimasto intatto.
-
-Gli output sono in `/tmp/claude-0/s/018909214455/scratchpad/r4_base_out.txt`, `/tmp/claude-0/s/018909214455/scratchpad/r4_merge_out.txt` e `/tmp/claude-0/s/018909214455/scratchpad/r4_bad_out.txt`.
-
-### Review #943-R9 (quinto giro, riserve BASSE)
-
-## VERDETTO: APPROVATO CON RISERVE
-
-Review #943-R9, quinto giro (riserve BASSE della #454). Diff staged su `claude/r9-piccole` sopra 33c35180: 3 file, +57/−4. Lo sha256 del diff (4a82e535…) è uguale prima e dopo la review. Le letture obbligatorie sono del giro #939 di questa sessione.
-
-**Elementi del diff esaminati**
-
-- `gas.py:1117` — la nuova `_codice_stato`. Rischio: chiamare l'`__eq__` ostile, oppure scartare codici validi. Esito: **ok**.
-  - `type(v) is int` è un confronto di identità, quindi non chiama mai `__eq__` né `__class__`; i bool restano fuori.
-  - Le sottoclassi di int (IntEnum, HTTPStatus) diventano None. Nel repo nessuno le usa per `status_code`, e l'SDK openai installato copia `response.status_code` di httpx, che è un int semplice (verificato). Il ripiego della classificazione sul testo resta.
-  - Type hints presenti, funzione pura.
-- `gas.py:6343` — `_sc = _codice_stato(e)` nell'except di `run_turn`. Il valore serve sia a `_classify_provider_error` sia a `isinstance(_sc, int)` nel motivo. Esito: **ok**. Mutante: tornando a `_attributo_sicuro` il blocco T115R9 va in FAIL con «eq rotto».
-- `gas.py:4964` — `_codice_stato` in `rifletti`. Esito: **ok nel codice, riserva sui test** (R-943R9-1).
-- `tests/test_unit_kernel.py:13752` (T115R9e) e `tests/test_unit_kernel.py:13764` (T115R9f). Rischio: test che passano senza la correzione. Esito: **ok**, ho rifatto i mutanti che chiedevi.
-  - Costo riportato a `getattr` in `run_turn`: T115R9e FAIL (costo `[]`).
-  - Costo riportato a `getattr` in `rifletti`: T115R9f FAIL (costo `[]`).
-  - Nota onesta: anche prima della correzione il turno si chiudeva senza crash (l'eccezione nuova la prendeva l'except esterno). Il difetto vero era il costo non registrato nel tetto del forte (R-496-1), e i test lo provano proprio su quello. `_registra_uso_claude_cli` è sostituito solo sull'istanza (`tests/test_unit_kernel.py:13750`). `GAS_SOLO_OPUS` è rimesso a posto anche se il blocco fallisce, grazie al finally.
-- `tests/test_unit_kernel.py:13777` (T115R9g) e `tests/test_unit_kernel.py:13783` (T115R9h). Esito: **ok**. Mutante: con `isinstance` al posto di `type is`, T115R9g va in FAIL perché il bool passa.
-- `reports/stato_progetto.md:46` — R-941R9-1 e V-1 risultano chiuse. È vero per il codice; per V-1 in `rifletti` manca il test (vedi sotto).
-
-Suite riprodotta: 1238 PASS, 0 FAIL.
-
-**Riserva**
-
-- **R-943R9-1 BASSA (test).** Ho riportato `_codice_stato` di `rifletti` (`gas.py:4964`) a `_attributo_sicuro`: il mutante **sopravvive** (1238/0). T115R9h prova solo `run_turn`. In `rifletti` un `__eq__` che solleva fermerebbe la cascata in «errore interno», senza crash grazie alla rete esterna. È lo stesso schema di R-940R9-1: un mutante per ogni chiamante.
-
-  Correzione, una riga in T80R9: `_setup80({_FLASH80: <eccezione con status_code=_EqRotto>, _GROQ80: _RISP_OK80})`, che deve dare ok con provider groq. Si può riusare `_StatoStrano115` spostandolo, oppure definirne una copia nel blocco T80.
-
-**Coerenza col progetto**
-
-- §9: rafforzato, perché nessun attributo dell'eccezione del provider fa più uscire l'eccezione o saltare il fallback.
-- Il conto del tetto del forte (R-496-1) è preservato.
-- §5 e §8 non sono toccati.
-
-**Rischio escluso**
-
-Non ho controllato gli SDK diversi da openai/httpx (per esempio un client Ollama o futuri), che potrebbero mettere in `status_code` un IntEnum: perderebbero solo il codice HTTP nella classificazione, che ripiega sul testo. Non ho rifatto i mutanti dei giri precedenti: le righe toccate sono solo queste.
-
-**Note**
-
-- R-942R9-1 (regola del conflitto in bacheca) risulta chiusa dal commit 82c0a0af.
-- Durante la review è comparsa una modifica **non staged** a `reports/bacheca.md` (la riga del conflitto #453/#454 riscritta come decisione di M1). Non è mia e non è nel diff revisionato.
-
-**Memoria**
-
-Riga #943-R9 aggiunta a `/home/user/Gas/.claude/agents/memoria_revisore.md`, committata da sola col commit a8091fd5. L'indice è rimasto intatto.
-
-Gli output sono in `/tmp/claude-0/s/018909214455/scratchpad/r5_out_base.txt`, `/tmp/claude-0/s/018909214455/scratchpad/r5_out_e1.txt`, `/tmp/claude-0/s/018909214455/scratchpad/r5_out_f1.txt`, `/tmp/claude-0/s/018909214455/scratchpad/r5_out_h1.txt`, `/tmp/claude-0/s/018909214455/scratchpad/r5_out_r1.txt` e `/tmp/claude-0/s/018909214455/scratchpad/r5_out_g1.txt`.
-
-### Review #944-R9 (sesto giro)
+### Merge `4d5841b1` (main 488899a0: #454) — review #958-R7-merge
 
 ## VERDETTO: APPROVATO
 
-Review #944-R9, sesto giro. Diff staged su `claude/r9-piccole` sopra 6f272846: tocca solo `tests/test_unit_kernel.py`, +16. Lo sha256 del diff (3eb7a9ae…) è uguale prima e dopo la review. Le letture obbligatorie sono del giro #939 di questa sessione.
-
-**Elementi del diff esaminati**
-
-- `tests/test_unit_kernel.py:9495` — `_StatoOstile80`, che porta come `status_code` un `_EqRotto80` (`tests/test_unit_kernel.py:9490`) il cui `__eq__` solleva; `__hash__` è dichiarato. Rischio: nomi che collidono con altri nel modulo, dato che il blocco T80 è a livello di modulo. Esito: **ok**, ogni nome compare solo nelle righe nuove.
-- `tests/test_unit_kernel.py:9503` — T80R9h: il primo provider (flash) solleva `_StatoOstile80`, groq risponde bene, e la riflessione deve dare ok con provider groq. La chiamata a `rifletti` sta dentro un try, quindi un FAIL non interrompe la suite. Rischio: un test che passa anche senza la correzione. Esito: **ok**. Ho rifatto il mutante: con `gas.py:4964` riportato da `_codice_stato(e)` ad `_attributo_sicuro(e, "status_code")`, T80R9h va in FAIL con «errore interno: eq rotto» (1238 PASS, 1 FAIL).
-
-Suite sull'indice riprodotta: 1239 PASS, 0 FAIL.
-
-R-943R9-1 è chiusa. Restano chiuse le riserve dei giri precedenti: R-939R9-1/2/3, R-940R9-1, R-941R9-1, R-942R9-1 e la V-1 della verifica esterna. Non ci sono riserve nuove.
-
-**Coerenza col progetto**
-
-Solo test, nessun cambio al motore. §5, §8 e §9 non sono toccati.
-
-**Rischio escluso**
-
-Non ho rifatto i mutanti dei giri #939-#943: questo diff non tocca `gas.py` e la suite intera resta verde. Non ho rifatto nemmeno il merge simulato con la #453: le righe aggiunte stanno nel blocco T80R9 della #454, lontane dalle aggiunte della #453 (T80af/ag/ah).
-
-**Memoria**
-
-Riga #944-R9 aggiunta a `/home/user/Gas/.claude/agents/memoria_revisore.md` (nessuna lezione nuova), committata da sola col commit b122af8e. L'indice è rimasto intatto.
-
-Gli output sono in `/tmp/claude-0/s/018909214455/scratchpad/r6_out_base.txt` e `/tmp/claude-0/s/018909214455/scratchpad/r6_out_r1.txt`.
-
-### Review #945-R9 (settimo giro, V-1 del bot su 7cb14a47)
-
-## VERDETTO: APPROVATO
-
-Review #945-R9, settimo giro: V-1 BASSA del bot su 7cb14a47 (ping dei provider nel doctor). Diff staged su `claude/r9-piccole` sopra 7cb14a47: 3 file, +28/−2. Lo sha256 del diff (6ffd16c8…) è uguale prima e dopo la review. Le letture obbligatorie sono del giro #939 di questa sessione.
-
-**Elementi del diff esaminati**
-
-- `gas.py:6445` — nell'except del ping dei provider del `doctor()` ora ci sono `_codice_stato(e)` e `_testo_eccezione(e)` al posto di `getattr(e, "status_code", None)` e `str(e)`. Rischio: un'eccezione che esce da `gas doctor`, oppure un esito cambiato per gli errori normali. Esito: **ok**.
-  - Con un errore normale il testo è lo stesso oggetto e il codice è lo stesso int, quindi QUOTA/WARN/KO non cambiano.
-  - Con un errore ostile si ottiene una riga KO col nome del tipo: «<_ErroreOstile115: testo dell'errore non disponibile>», 53 caratteri, entra intero nel taglio a 60.
-- `tests/test_unit_kernel.py:13823` — T115R9i, col finto `OpenAI` (`tests/test_unit_kernel.py:13809`) che solleva `_ErroreOstile115` (`tests/test_unit_kernel.py:13803`), che ha `__str__` che solleva e uno `status_code` con `__eq__` ostile. Rischio: un test vuoto. Esito: **ok**.
-  - `_doctor_inproc` (`tests/test_unit_kernel.py:2279`, contesto) non cattura eccezioni, quindi se il doctor solleva il test lo vede (`_rc115i is None`).
-  - `gas.OpenAI` è rimesso a posto nel finally.
-  - Mutanti fatti, tutti uccisi:
-    - entrambi riportati a `getattr`/`str(e)`: FAIL «str rotto»;
-    - solo `status_code` a `getattr`: FAIL «eq rotto»;
-    - solo il testo a `str(e)`: FAIL «str rotto».
-- `reports/stato_progetto.md:46` — V-1 e V-2 del bot su 7cb14a47 risultano chiuse. Esito: **ok**. Ho verificato la V-2 via API: la descrizione della PR #454 è stata riscritta (scope ridotto, T80R9a/b/c/f/g/h, T115R9a-i, suite da 1225 a 1240, revisori fino al #945) ed è coerente con lo stato del ramo.
-
-Suite riprodotta: 1240 PASS, 0 FAIL.
-
-**Coerenza col progetto**
-
-§9 rafforzato anche nell'auto-diagnosi: `gas doctor` resta senza crash con errori dell'SDK difettosi. Non cambia nulla per i token: resta il ping con `max_tokens=1`. §5 e §8 non sono toccati.
-
-**Rischio escluso**
-
-Gli altri `str(e)` del doctor (`gas.py:848` in `_probe_free_model`, e poi JSON della cronologia e conteggi git) restano. Ricevono eccezioni della libreria standard (urllib, json, subprocess), non dell'SDK dei provider, e stanno già nella V-3 COSMETICA dichiarata fuori scope. Non ho rifatto il merge simulato con la #453: la riga toccata nel doctor non è toccata dalla #453.
-
-**Autocritica**
-
-Al giro #939 avevo nominato il doctor nella lezione, ma poi l'avevo messo fra i rischi non verificati. Il bot l'ha trovato tre giri dopo. Ho aggiunto in memoria una lezione su questo.
-
-**Memoria**
-
-Riga #945-R9 e la lezione aggiunte a `/home/user/Gas/.claude/agents/memoria_revisore.md`, committate da sole col commit fec43d54. L'indice è rimasto intatto.
-
-Gli output sono in `/tmp/claude-0/s/018909214455/scratchpad/r7_out_base.txt`, `/tmp/claude-0/s/018909214455/scratchpad/r7_out_d1.txt`, `/tmp/claude-0/s/018909214455/scratchpad/r7_out_d2.txt` e `/tmp/claude-0/s/018909214455/scratchpad/r7_out_d3.txt`.
-
-### Review #947-R9-merge (merge di origin/main b522727c, che contiene la #453)
-
-## VERDETTO: APPROVATO CON RISERVE
-
-Review #947-R9-merge: merge in corso di origin/main b522727c in `claude/r9-piccole` (PR #454, HEAD eac0b8c4, base 7c5b2700). b522727c contiene la #453 e anche #456, #447, #457, #448, #455, #452 e le precedenti. Ho guardato solo la risoluzione dei conflitti. Lo sha256 del diff staged (b09a2e3e…) è uguale prima e dopo la review.
+Review #958-R7-merge: merge in corso di origin/main 488899a0 (#454) dentro claude/r7-r9-resoconto-arresto.
+- PR #444, HEAD ad1ede2b, base b522727c.
+- Diff staged: 6 file, +273/−17. Lo sha256 è 8878acb8, uguale all'inizio e alla fine della review.
+- Letture obbligatorie: CLAUDE.md in contesto; stato e memoria letti nell'indice.
 
 **Elementi esaminati**
+- `gas.py:1` e `tests/test_unit_kernel.py:1` — i file arrivati solo da main. Rischio: un'interazione con la notte del ramo. Esito: **ok**.
+  - I blob sono identici a 488899a0.
+  - Il delta #454 su gas.py (`_motivo_forte`, `doctor`, `GasKernel`) non nomina la notte (0 righe).
+  - Non tocca `_env_flag`, `_leggi_uso_claude_cli` né `_tetto_claude_cli_usd`, che `modules/notte/notte.py` importa.
+- `modules/notte/notte.py:1` e `tests/test_unit_notte.py:1` — i file del solo ramo. Esito: **ok**. Identici a HEAD, come `reports/setup_notte.md` e `reports/stato_storico.md`.
+- `reports/bacheca.md` e `reports/roadmap.md`: `git merge-file` a tre vie è pulito e uguale all'indice. I report di sessione sono quelli di HEAD (regola 3). 0 voci non risolte e 0 marcatori.
+- `.claude/agents/memoria_revisore.md:1` — unione della memoria. Esito: **ok**.
+  - Unione esatta: 2147 = 2136 + 2117 − 2106, contando con splitlines; i tuoi numeri diversi dipendono dal modo di contare.
+  - La pulizia di #935-R4 fatta sul ramo resta: una sola copia.
+  - Nessuna riga di contatore identica ripetuta.
+- `reports/stato_progetto.md:3` — i tre conflitti dello stato. Esito: **ok**.
+  - Confronto a tre vie riga per riga: le righe perse e quelle nuove sono solo quelle dichiarate (intestazione 488899a0, #453 col testo di main, #454 aggiunta alle mergiate e tolta dalle aperte).
+  - La riga #447 del ramo è sparita, ma la #447 c'è col testo di main. Nessuna riga della base è stata resuscitata.
 
-- **Controllo file per file a tre vie**, confrontando gli indici dei blob.
-  - I 26 file toccati solo da main sono identici a MERGE_HEAD (compresi `modules/backup/` nuovo, gate, cassetta e CI).
-  - I 3 report di sessione sono identici a HEAD (regola 3).
-  - Non ci sono voci non risolte né marcatori di conflitto.
-- `gas.py:5180` — la rete esterna di `rifletti`. Rischio: perdere una delle due correzioni. Esito: **ok**. A multiinsieme, l'unica differenza dall'unione dei due lati è il conflitto, risolto come dice la decisione di M1 in bacheca:
-  - log con `type(e).__name__` e `errore[NON FIDATO]={_anteprima_log(_testo_eccezione(e))}`;
-  - esito col solo tipo (`gas.py:5182`);
-  - più 2 righe di commento.
+**Rischi esplicitamente esclusi (non verificati)**
+- La suite del kernel sul merge (`kernel_444b.txt`) è in corso: va chiuso solo con «^exit=0» e 0 FAIL.
+- I test della notte non li ho rilanciati su questo indice: notte.py e il suo test sono identici a quelli che davano 279 passed alla #956.
+- Il contenuto di #454 è stato revisionato nella sua PR.
 
-  Ho cercato nel codice unito altri `getattr(e, "status_code"…)` o `str(e)` negli except dei provider: non ce ne sono. Main aggiungeva solo quello `str(e)`, ora risolto. I tre `_classify_provider_error` (`rifletti`, `run_turn`, doctor) ricevono `_codice_stato` e `_testo_eccezione`.
-- `tests/test_unit_kernel.py:9670` (T80ah della #453) e `tests/test_unit_kernel.py:9864` (T80R9g della #454). Esito: **ok**.
-  - Nel file dei test, nella roadmap, nella bacheca e nella memoria: indice meno main = esattamente le righe del ramo, e indice meno HEAD = esattamente le righe di main, nello stesso ordine.
-  - Suite del kernel sull'indice esportato: 1302 PASS, 0 FAIL. Verdi anche T80af, T80ag, T80ag2, T80ag3 e T80ah della #453, e T80R9g.
-  - Se rimetto `str(e)` (la risoluzione sbagliata), T80R9g va in FAIL con `RuntimeError('str rotto')`: la guardia funziona sul merge vero.
-- `reports/stato_progetto.md` — tolta la riga della #453 dalle «PR aperte» (unica riga mancante a multiinsieme, come dichiarato). Esito: **riserva** (sotto).
+Memoria: riga #958-R7-merge aggiunta al working tree di `/home/user/Gas/.claude/agents/memoria_revisore.md`. NON è in staging e NON è salvata in git (merge in corso): va salvata dopo la chiusura del merge. L'indice sotto review non è stato toccato.
 
-**Riserva**
+### Merge `e83f3e8e` (main b522727c: #447, #456, #453) — review #956-R7-merge
 
-- **R-947R9M-1 BASSA (report, ritardo ereditato da main).** Lo stato nell'indice ha ancora voci superate:
-  - l'intestazione `## Su main (23d7b1e5, 10 dicembre)` (`reports/stato_progetto.md:8`), mentre main è a b522727c;
-  - #447, #456 e #453 non compaiono fra le «Mergiate»;
-  - in «PR aperte» la #456 risulta ancora aperta (`reports/stato_progetto.md:35`), ma è mergiata in 397b3e8f;
-  - le righe «✅ MERGIATA» di #455, #440 e #447 stanno ancora sotto «PR aperte».
+## VERDETTO: APPROVATO CON RISERVE
 
-  Da sistemare a /fine-task. Il conflitto resta risolto bene.
+Review #956-R7-merge: merge in corso di origin/main b522727c (#447, #456, #453) dentro claude/r7-r9-resoconto-arresto.
+- PR #444, HEAD 38308d2b, base 48457a13.
+- Diff staged: 6 file, +587/−52. Lo sha256 è 869e7d0d, uguale all'inizio e alla fine della review.
+- Letture obbligatorie: CLAUDE.md in contesto; stato e memoria letti nell'indice del merge.
+- Ho controllato anche la #955: il merge è committato (80b129be) e la memoria #955 pure (a3a1a56c), con una sola #935-R4.
 
-**Coerenza col progetto**
+**Elementi esaminati**
+- `gas.py:1` e `tests/test_unit_kernel.py:1` — i file arrivati solo da main. Rischio: una risoluzione che li altera, o un'interazione con la notte del ramo. Esito: **ok**.
+  - Il blob nell'indice è identico a b522727c, e il ramo non li tocca dalla base.
+  - I tre nomi che `modules/notte/notte.py` importa da gas.py (`_env_flag`, `_leggi_uso_claude_cli`, `_tetto_claude_cli_usd`) esistono e main non li tocca.
+  - Il delta di main su gas.py (pin del diario, `rifletti`, `lezioni_cmd`) non nomina la notte.
+- `modules/notte/notte.py:1` e `tests/test_unit_notte.py:1` — i file del solo ramo. Rischio: codice della PR cambiato dal merge. Esito: **ok**.
+  - Identici a HEAD, come `reports/setup_notte.md` e `reports/stato_storico.md`.
+  - Sull'indice unito esportato i test della notte danno 279 passed.
+- `reports/bacheca.md` e `reports/roadmap.md` — toccati da entrambi i lati. Esito: **ok**. `git merge-file` a tre vie è pulito (0 conflitti) e uguale byte per byte all'indice.
+- I report di sessione (handoff, ultimo_report, diff_sessione) sono quelli di HEAD (regola 3).
+- Controlli generali: 0 voci non risolte e 0 marcatori di conflitto.
+- `.claude/agents/memoria_revisore.md:2106` — unione della memoria. Rischio: unione sbagliata. Esito: **riserva R-956-1**.
+  - L'unione è esatta: 2138 righe = 2110 + 2106 − 2078, a multiinsieme.
+  - Però eredita due doppioni identici, che non nascono da questo merge:
+    - #935-R4 con la sua lezione, già doppia su main b522727c (righe 2101 e 2106);
+    - #924-CRM con la sua lezione, già doppia sul ramo (righe 2027 e 2071).
+- `reports/stato_progetto.md:38` — risoluzione dello stato. Rischio: righe perse o inventate. Esito: **ok con cosmetica R-956-2**.
+  - Ho confrontato riga per riga: le righe tolte e quelle nuove sono esattamente quelle dichiarate (intestazione, lista delle mergiate estesa a #447/#456/#453, #456 e #453 segnate MERGIATE, riassunto del ramo tolto, voce 4 del ramo).
+  - Unica eccezione: la riga «✅ #440 MERGIATA» della base. Il ramo l'aveva tolta e main no, quindi a tre vie andava tolta. È rimasta, accanto alla riga 33 del ramo «Coda notte voce 9 (PR #440, mergiata…)», che dice la stessa cosa.
 
-§9 conservato in tutti e due i sensi: nessuna eccezione esce da `rifletti` e il testo esterno non arriva all'operatore. Il motore oltre a questi punti è quello di main, byte per byte.
+**Riserve**
+- **R-956-1 BASSA (memoria)**: ho tolto le seconde copie di #935-R4 e #924-CRM, con le loro lezioni, SOLO nel working tree, insieme alla mia riga #956. Verificato: rispetto all'indice il working tree toglie esattamente quelle 4 righe e aggiunge le mie 2.
+  - Due strade:
+    - (a) committare il merge con l'indice approvato (869e7d0d), poi committare la memoria con `bash scripts/commit_memoria_revisore.sh`;
+    - (b) rimetterla in staging prima del merge: l'hash cambia e serve un'altra review.
+  - La copia doppia di #935-R4 resta comunque su main finché un merge non la toglie.
+- **R-956-2 COSMETICA (stato)**: togliere la riga «✅ #440 MERGIATA» doppia. Inoltre tra le «PR aperte» ci sono 5 voci ✅ già nella lista delle mergiate (#455, #440, #456, #447, #453). Il file è a 119 righe, sopra le ~100 di CLAUDE.md §11. Da sistemare a /fine-task.
 
-**Rischio escluso**
+**Rischi esplicitamente esclusi (non verificati)**
+- La suite del kernel sull'indice unito (`kernel_444.txt`) è in corso: va committato solo con «^exit=0» e 0 FAIL. Non ho rilanciato main puro.
+- Il contenuto di #447, #456 e #453 non è rivisto qui: è stato revisionato nelle loro PR. Ho verificato solo che arriva identico.
+- La macchina del bot e la CI non sono toccate da nessuno dei due lati.
 
-Non ho rieseguito le suite dei file solo di main (backup, cassetta, crm, gasmerge, gate, verifica_bot): sono identici a MERGE_HEAD, fa fede la CI di main. Non ho valutato il contenuto dei report di sessione: sono quelli del ramo e li riscrivi a /fine-task.
+Memoria: riga #956-R7-merge e 1 lezione aggiunte al working tree di `/home/user/Gas/.claude/agents/memoria_revisore.md`, insieme alla rimozione dei due doppioni. NON sono in staging e NON sono committate: col merge in corso il commit parziale non è possibile. Vanno committate dopo il commit del merge. L'indice sotto review non è stato toccato.
 
-**Memoria**
+### Merge `5bae2cbe` (main 48457a13: #442, #445, #446, #452, #455) — review #949-MERGE-444
 
-La riga #947-R9-merge è in `/home/user/Gas/.claude/agents/memoria_revisore.md` solo nel working tree (stato «MM»), NON committata e NON in staging, come chiesto. Aggiungila tu all'indice PRIMA di `scripts/segna_review_ok.sh`, altrimenti l'hash del marcatore non corrisponde.
+## VERDETTO: APPROVATO CON RISERVE
 
-Gli output sono in `/tmp/claude-0/s/018909214455/scratchpad/m7_idx_out.txt` e `/tmp/claude-0/s/018909214455/scratchpad/m7_bad_out.txt`.
+Review #949-MERGE-444. Oggetto: il merge in stage di origin/main 48457a13 nel ramo `claude/r7-r9-resoconto-arresto` (PR #444, testa f71ffd0e, base 564788b8). Lo sha256 del diff in stage è fc5f9b3b, uguale a quello dichiarato. Letture obbligatorie fatte: CLAUDE.md, stato_progetto, memoria.
+
+**Cosa ho controllato**
+- **Motore uguale a main**: `git diff --cached origin/main` è vuoto su gas.py, brains, .github, scripts, .claude/hooks e tests/test_unit_kernel.py.
+- **Confronto a tre vie, file per file**:
+  - tutti i file toccati solo da main sono uguali a main;
+  - `modules/notte/notte.py`, `tests/test_unit_notte.py`, setup_notte, stato_storico, handoff, ultimo_report e diff_sessione sono uguali alla testa del ramo;
+  - bacheca e roadmap coincidono con `git merge-file` a tre vie, senza conflitti;
+  - nessun marcatore di conflitto, `--check` pulito, nessuna voce ancora da risolvere.
+- **PR portate da main**: main porta anche la **#446** (d6e348bd), che il tuo elenco non nomina. La #450 era già nella base.
+
+**Citazioni**
+- `modules/notte/notte.py:686`: `_consumo_forte` importa `_env_flag`, `_leggi_uso_claude_cli` e `_tetto_claude_cli_usd` da gas.py. Rischio: la #442 cambia firme o valori di ritorno. Le firme sono invariate (contesto `gas.py:1445` e `gas.py:1484`); è cambiato solo il tetto predefinito, da 4.60 a 5.75. Prova sull'albero unito: `{'forte_usato': 1.23, 'forte_tetto': 5.75}` e riga del mattino «$1.23 su un tetto di $5.75». **ok**
+- `modules/notte/notte.py:1108`: `_ERRORI_ESTERNI` riconosce i guasti esterni dall'inizio del testo, «Cervello forte fermo». Rischio: il nuovo `messaggio_tetto_forte` della #442 (contesto `gas.py:1618`, usato a `gas.py:5951`) cambia quell'inizio e un forte fermo diventa un fallimento vero, che fa andare in pausa il lavoro. Prova: `_ko_esterno` dà True sia col conto letto sia col conto illeggibile. Il testo nuovo non contiene nessuna voce di `_MOTIVI_DEL_LAVORO`. **ok**
+- `modules/notte/notte.py:398` e `modules/notte/notte.py:1365`: `run_turn(prompt, cervello="forte")` e `GasKernel(root_dir=r, carica_storia=False)`. Rischio: costruttore o percorso del forte cambiati da main. Costruttore invariato; col tetto superato il kernel restituisce ancora un evento di tipo «error», quindi il compito risulta ko, come prima. **ok**
+- `tests/test_unit_notte.py:3583`: il test fissa `GAS_CLAUDE_CLI_TETTO_USD=4.6`, quindi non dipende dal nuovo valore predefinito 5.75. **ok**
+- La notte non usa backup (#452), cassetta, esiti o firme (#445). `modules/memory/` non è cambiato in main.
+
+**Test**
+- Notte: 279 passed sull'indice esportato (rifatto da me).
+- Kernel: 1257 PASS, 0 FAIL, exit=0, letto dal tuo file kernel_444c.txt.
+
+**Riserve**
+- **R-949M-1 BASSA** (stessa svista della R-943M-1): `reports/stato_progetto.md` unito non è aggiornato.
+  - Tiene tra le «PR aperte» #455, #446, la R4 #452 e #442, e scrive la #445 come «da mergiare». Sono tutte dentro 48457a13.
+  - La riga vecchia «#440 Coda notte voce 9» è tornata tra le aperte (`reports/stato_progetto.md:26`): il ramo l'aveva cancellata, main no, e la risoluzione «righe di main» l'ha rimessa.
+  - L'intestazione dice ancora «Su main (564788b8» (`reports/stato_progetto.md:8`).
+  - Nei prossimi passi c'è ancora «merge della #442».
+  - Da sistemare al fine-task, per regola 3: data, sha e verdetto del bot per ogni PR mergiata.
+- **COSMETICA**: in `.claude/agents/memoria_revisore.md` due righe della base compaiono due volte (#924-CRM e la lezione del 2026-12-08 sul gate, righe 2027/2066 e 2028/2067 dell'indice). Inoltre il blocco #921-#928-R7 sta in mezzo a main invece che in coda. Non si perde niente: c'è tutto main in ordine, più le 28 righe del ramo e i 2 doppioni.
+
+**Cosa NON ho verificato**
+- Comportamento sul Mac: avviso Telegram della #442 durante il giro di notte e messaggio del mattino vero. Non si riproduce qui.
+- La suite del kernel l'hai lanciata tu: ho letto solo il file di output, non l'ho rifatta.
+- La CI e il bot sulla nuova testa: non esistono ancora.
+
+**Memoria del revisore**
+Ho aggiunto in coda a `/home/user/Gas/.claude/agents/memoria_revisore.md` la riga #949-MERGE-444 e una lezione: le righe cancellate dal ramo tornano con «righe di main». Ho usato lo strumento di modifica. `scripts/commit_memoria_revisore.sh` è stato negato dal classificatore dei permessi, e comunque a merge in corso non può committare. Il file è modificato ma non ancora in stage: mettilo in stage tu prima di `bash scripts/segna_review_ok.sh`, così il marcatore corrisponde al diff. Lo sha256 cambierà rispetto a fc5f9b3b solo per queste 2 righe.
+
+### Merge `931c666a` (main 564788b8: #450, #440) — review #943-MERGE-444, RIEMESSO per il gate B (stesso esito e riserve; l'originale è nell'Allegato B)
+
+## VERDETTO: APPROVATO CON RISERVE
+
+Questo è il #943-MERGE-444 riemesso per il gate B: stesso esito e stesse riserve del testo originale, che resta allegato nell'handoff. Le citazioni ora stanno sui file del ramo, cioè del diff di sessione rispetto alla nuova base, main 564788b8. Le righe le ho rilette ora alla HEAD 31b56efa.
+
+**Cosa ho verificato** (merge di origin/main 564788b8 in `claude/r7-r9-resoconto-arresto`; sha256 del diff staged allora: a5d3000f)
+- `modules/notte/notte.py:395` — Il compito notturno azzera la cronologia, sposta il file della storia e chiama `kernel.run_turn` (righe 395-399). Rischio esaminato: che il percorso della notte passi dai metodi della firma cambiati da main. Quei metodi sono nelle righe gas.py:4025-4314, nella versione di main. Verifiche:
+  - in notte.py e in tests/test_unit_notte.py non c'è nessun riferimento a `esito_firma`, `esito_in_storia`, `recupera_esito` o `_leggi_segno`;
+  - i metodi della firma li chiamano solo `gas.py:4108` (dentro `_storia_esito_firma`) e la callback di Telegram (`modules/telegram/bot.py:1309`), non la notte.
+  - Esito: ok.
+- `modules/notte/notte.py:1365` — Importa `GasKernel` e costruisce il kernel con `carica_storia=False` (riga 1367). Rischio esaminato: che il merge cambi i simboli di gas.py da cui dipende la notte. I simboli sono `_env_float` (notte.py:577), `TOKEN_LOG_FILENAME` (notte.py:593), `_env_flag`/`_leggi_uso_claude_cli`/`_tetto_claude_cli_usd` (notte.py:686), `rifletti`, `run_turn` e `_diario_log` (notte.py:452). Stanno a gas.py:914, :649, :931, :1445, :1475, :4778, :5766 e :3080, tutti fuori dalle righe cambiate da main. Esito: ok.
+- `modules/notte/notte.py:763` — Imposta `approval_timeout_secs` per la notte. Rischio esaminato: che il percorso delle firme della notte tocchi il codice cambiato. Il valore si usa a `gas.py:3971`, fuori dalle righe di main. Esito: ok.
+- Contesto, file non più nel diff:
+  - `gas.py:4040` (`_fonte_esito_firma`, da main #440) e `.github/workflows/ci.yml:36` (`runs-on: ubuntu-24.04`, da main #450): allora l'indice coincideva con main (`git diff --cached origin/main` vuoto sul motore);
+  - memoria, bacheca e stato_progetto erano l'unione esatta dei due lati, riga per riga;
+  - test: notte 379 passed e kernel 1241 PASS, 0 FAIL, exit 0.
+
+**Riserve** (invariate)
+- **R-943M-1 BASSA** (si ripete l'errore R-927CN-1): lo stato del merge non dice che le PR arrivate con main sono mergiate.
+  - `reports/stato_progetto.md:22` tiene la #440 tra le «PR aperte»;
+  - `reports/stato_progetto.md:28` non segna mergiata la #450;
+  - l'intestazione dice ancora «Su main (94f01b80»;
+  - la riga 53 dà il residuo della voce 9 «nella #440».
+  - Da sistemare al fine-task.
+- **R-943M-2 (processo)**: durante la review sono comparse modifiche non in stage a notte.py, al suo test e a setup_notte.md. Ora risultano nella HEAD 31b56efa (lista bianca).
+
+**Rischio escluso**: questo verdetto copre SOLO il merge. Non copre la modifica della lista bianca del commit 31b56efa: ho riletto quelle righe per citarle, ma non le ho revisionate qui. Il conteggio di 379 passed vale per notte.py prima della lista bianca. Non verificati nemmeno la CI vera su ubuntu-24.04 e il bot sull'head: non sono riproducibili in questa sessione.
+
+**Memoria**: ho aggiunto una lezione (la riemissione per il gate B) in `/home/user/Gas/.claude/agents/memoria_revisore.md` con lo strumento di modifica. NON è committata né in stage: mettila in staging prima di `segna_review_ok.sh` o del commit dei report.
+
+### Commit `31b56efa` — review #944-R7 (diff d0dadd51)
+
+## VERDETTO: APPROVATO CON RISERVE
+
+Review #944-R7. Ho esaminato il diff staged di `claude/r7-r9-resoconto-arresto` (PR #444) sopra 931c666a: 2 file, +143/−471, sha256 d0dadd51 (lo stesso dichiarato, ricontrollato a fine review). Letture obbligatorie fatte: CLAUDE.md, stato_progetto.md e la mia memoria.
+
+**Esito sulla sicurezza.** Con i dati veri del giro nessun testo del modello o di terzi arriva su Telegram. In codice non resta nulla del filtro, del riassunto né dei campi `contaminato`/`provider`. Non ci sono slicing della history né output dei tool simulati, e i guardrail sono intatti.
+
+**Elementi del diff esaminati**
+- `modules/notte/notte.py:340` — `_nome_voce` controlla il nome con `fullmatch` di `_NOME_RE`. Rischio: newline in coda, caratteri a larghezza piena, spazi invisibili, segno Kelvin, nomi oltre 40 caratteri. Sonda: tutti diventano «voce N». Il mutante con `match` al posto di `fullmatch` muore. Esito: ok.
+- `modules/notte/notte.py:169` — `ESITI_MATTINO`; nel mattino un esito sconosciuto diventa ❌ (provato). Esito: ok nel mattino, riserva per l'arresto (R-944R7-4).
+- `modules/notte/notte.py:346` — `_conteggio` e la durata finita di `_parti_conteggi`. Rischio: una stringa iniettata in tool, durata, negate o lezioni. I mutanti muoiono. Esito: ok.
+- `modules/notte/notte.py:514` — gli avvisi sono solo contati; `modules/notte/notte.py:785` — il compito fermato passa da `_nome_voce`. I mutanti «testo degli avvisi» e «compito fermato grezzo» muoiono. Esito: ok.
+- `tests/test_unit_notte.py:3486` — test parametrizzato su ogni campo dell'esito, nei tre messaggi. Esito: ok, ma non copre `stato`, `inizio` e `lezioni_in_attesa` (R-944R7-3).
+- Contesto, file non toccato: `modules/telegram/bot.py:738`. Il giro lanciato da Telegram gira in un processo a parte con output nel log, non in chat. Esito: ok.
+
+**Vie controllate verso Telegram:** `inizio` e `GIRO_OCCUPATO` sono testo fisso o di codice (ok); `lezioni_in_attesa` passa da `_conteggio` (ok); `stato` (R-944R7-3) e `interrotto` generico (R-944R7-2) sono le due vie non a lista bianca.
+
+**Prove**
+- Test sul solo contenuto in stage (indice esportato): notte 276 passed, gate 850 passed.
+- Suite del kernel: 1240 PASS, 1 FAIL (T31g, manca `sqlite_vec` in questo ambiente). Fallisce identico a HEAD, quindi non dipende dal diff.
+- Mutanti: 12 su 16 uccisi. 3 sono equivalenti: in_attesa, negate e lezioni vengono stampati solo se `_conteggio` è maggiore di 0. Uno è vivo davvero (R-944R7-4).
+
+**Riserve**
+- **R-944R7-1 MEDIA.** «⏸ saltato» non compare mai: nessun percorso produce l'esito «saltato». I compiti saltati (tetto del giro, «da non ritentare», crash ripetuti) finiscono solo in «Avvisi: N», mentre prima il loro nome arrivava. Il messaggio può dire «ok: 2 · ko: 0» con un compito fermo per 7 giorni. Inoltre `reports/setup_notte.md` (non in stage) promette una riga con il simbolo per ogni compito. Correzione: una riga «⏸ saltato <nome>» per i compiti saltati, coi nomi del catalogo che passano `_NOME_RE`; altrimenti correggere il documento.
+- **R-944R7-2 BASSA.** Il ramo generico a `modules/notte/notte.py:834` manda `type(e).__name__` senza controllo. Sonda: una classe di eccezione chiamata «Clicca http://male.test» finisce nel messaggio. È testo di codice, ma fuori dalla lista bianca letterale. Correzione: una regex sull'identificatore o una frase fissa.
+- **R-944R7-3 BASSA.** `righe_stato_mattino` (`modules/notte/notte.py:684`) stampa lead, firme e `log_illeggibili` così come sono. Sonda: una stringa in `stato` arriva nel messaggio; `log_illeggibili` stringa fa sollevare TypeError e il messaggio si perde. Oggi quei valori sono solo interi prodotti da `stato_mattino`, quindi la via non si raggiunge. Mancano però `_conteggio` e il caso nel test.
+- **R-944R7-4 BASSA.** Mutante vivo «esito ignoto → ✅» nel messaggio dell'arresto (`modules/notte/notte.py:793`). Un esito non hashable o una durata 10**400 sollevano un'eccezione e il messaggio si perde invece di mostrare ❌ (con i dati veri non succede).
+
+**Cosmetiche:** il parametro `_mattino` di `_parti_conteggi` non è usato; il commento di `STRUMENTI_MAX_NOMI` (`modules/notte/notte.py:161`) è superato; «voce N» segue l'ordine di esecuzione, non il numero nel catalogo (da dire nel docstring); l'affermazione «la suite del kernel non importa modules.notte» è falsa (`tests/test_unit_kernel.py:11182`, simbolo invariato); due righe di test sono da 102 e 117 caratteri.
+
+**Al fine-task:** `reports/setup_notte.md` non è in stage. `reports/stato_progetto.md` alle righe 23 e 46 parla ancora del «riassunto filtrato» e tiene le riserve R-923/R-928 del filtro tolto: vanno chiuse.
+
+**Rischio escluso:** non ho verificato il messaggio di richiesta firma che il kernel (gas.py) manda su Telegram di notte quando un compito chiede una firma. È un altro messaggio, fuori da questo diff e dalla decisione sul resoconto. Non ho provato nemmeno la resa sul Telegram vero (simboli, lunghezza): qui non si può riprodurre.
+
+Memoria aggiornata (riga #944-R7 più una lezione) e committata con 533a5d04; il diff in stage è rimasto invariato (d0dadd51).
+
+File: /home/user/Gas/modules/notte/notte.py, /home/user/Gas/tests/test_unit_notte.py, /home/user/Gas/reports/setup_notte.md, /home/user/Gas/.claude/agents/memoria_revisore.md
+
+### Commit `31b56efa` — review #945-R7 (diff 842f6622)
+
+## VERDETTO: APPROVATO CON RISERVE
+
+Review #945-R7. Ho esaminato il diff staged di `claude/r7-r9-resoconto-arresto` (PR #444) sopra 533a5d04: 2 file, +220/−483, sha256 842f6622 (quello dichiarato, ricontrollato anche a fine review). Ho confrontato il delta con l'indice della #944. Le quattro riserve #944 sono chiuse; restano due test mancanti, solo BASSE.
+
+**Elementi del diff esaminati**
+- `modules/notte/notte.py:1455`: i compiti saltati sono quelli di `da_mostrare` senza un esito. Rischio: che manchi qualche tipo di salto. Ho provato nel giro vero, con Telegram finto, un compito in pausa «da non ritentare» (non coperto dai test): esce la riga «⏸ saltato ferma» con «saltati: 1». Il tetto del giro è già coperto da `tests/test_unit_notte.py:512`. Esito: ok.
+- `modules/notte/notte.py:554`: le righe «⏸ saltato» passano da `_nome_voce`. Il mutante col nome grezzo muore. Esito: ok.
+- `modules/notte/notte.py:859`: il tipo d'eccezione passa solo se rispetta `_TIPO_ERRORE_RE` per intero, sennò si scrive «errore». I mutanti «match» e «testo grezzo» muoiono. Esito: ok.
+- `modules/notte/notte.py:353`: `_intero` su lead, firme e `log_illeggibili`. Ho provato a mettere testo in `lead_fermi` con `lead_attivi=3`: esce «non letti». Esito: ok.
+- `modules/notte/notte.py:358` e `modules/notte/notte.py:373`: con `_simbolo` un esito ignoto o non stringa dà ❌, e un intero enorme come durata non fa più perdere il messaggio. Esito: ok.
+- `tests/test_unit_notte.py:3519`: il test di saltati e stato. Esito: riserva R-945R7-1 (sotto).
+
+**Prove** (sull'indice esportato)
+- Test della notte: 278 passed. Test del gate: 850 passed.
+- Suite del kernel: 1240 PASS e 1 FAIL. Il FAIL è T31g, che manca di `sqlite_vec` in questo ambiente e fallisce uguale a HEAD.
+- Mutanti: 12 uccisi su 16. Due sono equivalenti: «conteggio ok dell'arresto con `get`» e «senza il tetto 10**9», che stampa comunque solo numeri.
+
+**Riserva R-945R7-1 (BASSA): due mutanti restano vivi**
+- Se ai soli conteggi non si passano i saltati, il ripiego oltre il limite di Telegram perde «· saltati: N».
+- Il mutante «`lead_fermi` grezzo» sopravvive perché il test mette testo anche in `lead_attivi`, quindi il ramo dei fermi non viene mai eseguito. Il codice è giusto (vedi la prova sopra), ma il test non lo protegge.
+
+**Cosmetiche:** un esito «saltato» dentro `esiti` verrebbe contato come ko nell'intestazione (oggi non può succedere). Restano le righe da 101 a 117 caratteri già presenti prima (`modules/notte/notte.py:534` e due test vecchi).
+
+**Cosa non ho verificato:** il messaggio di richiesta firma che il kernel (`gas.py`) manda su Telegram di notte, perché è fuori da questo diff e dalla decisione. Non ho visto la resa su Telegram vero, che qui non si può riprodurre. `reports/setup_notte.md` e `reports/stato_progetto.md` non sono in stage e non li ho rivisti.
+
+La memoria del revisore ha la riga #945-R7 ed è committata (15305e0d); il diff in stage è rimasto 842f6622.
+
+File: /home/user/Gas/modules/notte/notte.py, /home/user/Gas/tests/test_unit_notte.py, /home/user/Gas/.claude/agents/memoria_revisore.md
+
+### Commit `31b56efa` — review #946-R7 (diff 8baa0221)
+
+## VERDETTO: APPROVATO CON RISERVE
+
+Review #946-R7, diff staged sopra 15305e0d: 2 file, +226/−483, sha256 8baa0221 (corrisponde a quello dichiarato, ricontrollato a fine review). `modules/notte/notte.py` è identico a quello della versione 842f6622; cambiano solo i test.
+
+**Cosa ho esaminato nel diff**
+- `tests/test_unit_notte.py:3531`, secondo controllo: `righe_stato_mattino` riceve un lead_attivi intero e un testo iniettato in lead_fermi. Ho rifatto il mutante «lead_fermi grezzo» e ora fallisce. Esito: ok.
+- `tests/test_unit_notte.py:3531`, primo controllo: «saltati: 2» nei soli conteggi. Il test però chiama `componi_messaggio_telegram` direttamente. Il mutante vivo del #945 stava altrove: nella chiamata dei soli conteggi dentro `_notifica_telegram` (`modules/notte/notte.py:870`), quando non le si passano i saltati. Rifatto, quel mutante resta **VIVO**. Esito: riserva.
+
+**Prove**
+- Test della notte: 278 passed sull'indice esportato.
+
+**R-946R7-1 BASSA.** Serve un test che faccia scattare il ripiego dentro `_notifica_telegram`, finta la lunghezza del messaggio, con dei compiti saltati, e che controlli «saltati: N» nel testo inviato. Non blocca: tocca solo un conteggio nel caso raro di un messaggio oltre il limite di Telegram, e il codice è giusto.
+
+**Cosa non ho verificato:** gli stessi punti del #945, cioè il messaggio di richiesta firma che `gas.py` manda di notte (fuori da questo diff) e la resa sul Telegram vero (qui non si può riprodurre).
+
+Memoria del revisore aggiornata con la riga #946-R7 e una lezione, committata come d7dae762; il diff in stage è rimasto 8baa0221.
+
+File: /home/user/Gas/tests/test_unit_notte.py, /home/user/Gas/modules/notte/notte.py, /home/user/Gas/.claude/agents/memoria_revisore.md
+
+### Commit `31b56efa` — review #947-R7 (diff 73c3597f, quello committato)
+
+## VERDETTO: APPROVATO
+
+Review #947-R7. Diff staged sopra d7dae762: 2 file, +241/−483, sha256 73c3597f, uguale al dichiarato anche a fine review. Rispetto a 842f6622 `modules/notte/notte.py` non cambia, cambiano solo i test. R-946R7-1 è chiusa.
+
+**Elementi del diff esaminati**
+- `tests/test_unit_notte.py:3539`: il test chiama `_notifica_telegram` e finge che il testo completo superi il limite di Telegram, così parte il ripiego coi soli conteggi. Controlla che nel testo inviato resti «saltati: 2» e che non ci siano le righe per compito. Esito: ok.
+- `modules/notte/notte.py:870`: è la chiamata dei soli conteggi che passa `saltati`. Ho rifatto il mutante «solo conteggi senza saltati» e ora il test lo uccide. Esito: ok.
+
+**Prove**
+- Test della notte sull'indice esportato: 279 passed.
+- Mutanti (tutti quelli del #945, rifatti): 14 uccisi su 16. Gli altri 2 sono equivalenti: non cambiano il messaggio.
+- Suite del kernel: 1241 PASS, 0 FAIL secondo il tuo file `kernel_444b.txt`. Qui ottengo 1240 PASS e 1 FAIL: è T31g, che fallisce per `sqlite_vec` mancante in questo ambiente e fallisce uguale anche a HEAD.
+
+**Note:** restano solo le cosmetiche del #945 (un esito «saltato» dentro gli esiti verrebbe contato come ko, ma oggi non può succedere; righe lunghe che c'erano già prima). Non serve fare niente.
+
+**Cosa non ho verificato:** la richiesta di firma che il kernel (gas.py) manda di notte (fuori da questo diff) e come appare il messaggio sul Telegram vero, che qui non posso riprodurre.
+
+Ho aggiunto la riga #947-R7 alla memoria del revisore e l'ho committata (3dcb232e); il diff in stage resta 73c3597f.
+
+File: /home/user/Gas/tests/test_unit_notte.py, /home/user/Gas/modules/notte/notte.py, /home/user/Gas/.claude/agents/memoria_revisore.md
 
 ## §5 DELTA TEST DEL MOTORE
 
-Suite del kernel (`HF_HUB_OFFLINE=1 python tests/test_unit_kernel.py`):
-- main 7c5b2700, in un worktree: `=== RIEPILOGO: 1225 PASS, 0 FAIL ===`;
-- testa del ramo 93a9b57b: `=== RIEPILOGO: 1240 PASS, 0 FAIL ===`;
-- dopo il merge di main b522727c (con la #453), sull'indice del merge: `=== RIEPILOGO: 1302 PASS, 0 FAIL ===`.
+- `tests/test_unit_notte.py`: da 379 a 279 passed. Sono tolti i test del filtro del riassunto (codice tolto) e aggiunti quelli della lista bianca.
+- `tests/test_unit_gate.py`, `tests/test_unit_manutenzione.py`, `tests/test_unit_voice_stt.py`: 1082 passed.
+- `tests/test_unit_kernel.py` (importa anche modules.notte), rieseguito sull'albero unito con main 488899a0 (e `tests/test_unit_notte.py` 279 passed sullo stesso albero):
 
-Delta: +15 test (T80R9a, b, c, f, g, h e T115R9a-i), nessun FAIL. T80R9d e T80R9e, presenti in 9c5c56b7, sono passati alla #453 con la riduzione dello scope.
+```
+=== RIEPILOGO: 1302 PASS, 0 FAIL ===
+exit=0
+```
+
+Sul terzo merge (b522727c) era `=== RIEPILOGO: 1287 PASS, 0 FAIL ===`.
+
+Sul secondo merge (48457a13) era `=== RIEPILOGO: 1257 PASS, 0 FAIL ===`.
+
+Nessun FAIL.
 
 ## §6 STATO CI
 
-Output reale (`gh api repos/Gasss23/Gas/actions/runs?branch=claude/r9-piccole`; `gh run` porcelain non è disponibile qui) alla scrittura dell'handoff:
+Run del ramo al momento della scrittura (`gh api …/actions/runs?branch=claude/r7-r9-resoconto-arresto`):
 
 ```
-48509974745	verifica-bot	pull_request_target	7cb14a47	completed	success
-48509971352	CI	push	7cb14a47	completed	success
-48509594067	verifica-bot	pull_request_target	6f272846	completed	success
-48509591529	CI	push	6f272846	completed	success
+48609599712	verifica-bot	completed/success	ad1ede2b
+48609592182	CI	completed/success	ad1ede2b
+48609548602	verifica-bot	completed/cancelled	7e22c7f5
+48609538588	CI	completed/success	7e22c7f5
 ```
 
 Mappatura commit → run:
-- 1b8bfb1b (merge di main b522727c): pushato insieme al commit di fine task, quindi run non ancora disponibile alla scrittura dell'handoff.
-- eac0b8c4, 93a9b57b, fec43d54: pushati insieme a eac0b8c4. Le loro run non sono state rilette dopo il push (vedi la PR).
-- 7cb14a47: CI 48509971352 success; verifica-bot 48509974745 success (check), con verdetto testuale APPROVATO CON RISERVE (V-1 e V-2 BASSE, chiuse qui).
-- 881ed954, b122af8e: nessuna run su questi SHA (pushati insieme a 7cb14a47).
-- 6f272846: CI 48509591529 success; verifica-bot 48509594067 success.
-- e775a6b7, a8091fd5: nessuna run su questi SHA (pushati insieme a 6f272846).
-- 33c35180: CI 48508307183 (in corso); verifica-bot 48508312381 success.
-- 82c0a0af, 2bb9d386, d3fdd86f: nessuna run su questi SHA (pushati insieme a 33c35180).
-- da8be0fc: CI 48507354664 success (unit-suite e handoff-check); verifica-bot 48507357038 success.
-- 9c5c56b7: verifica-bot annullata; CI 48507094111.
-- Commit precedenti: vedi i giri prima di questo; nessuna run sui commit della memoria del revisore.
-- Commit di fine-task: run non ancora disponibile alla scrittura dell'handoff.
+- `ad1ede2b` (fine-task del terzo riallineamento): le run su quello SHA elencate qui sopra.
+- `7e22c7f5` (fine-task del terzo riallineamento, prima versione): CI 48609538588 success, verifica-bot 48609548602 annullato dal push successivo.
+- il merge `e83f3e8e` e la memoria `00545b22`: nessuna run su questo SHA (pushati insieme a `7e22c7f5`).
+- il merge `4d5841b1` e la memoria `20a29683`: nessuna run su questo SHA, perché si pushano insieme al commit di fine-task.
+- `1472758e` (fine-task del quarto riallineamento): run non ancora disponibile alla scrittura dell'handoff.
+- commit di fine-task (questo file, mappatura corretta): run non ancora disponibile alla scrittura dell'handoff.
 
 ## §7 RISERVE APERTE
 
-- R-947R9M-1 BASSA (stato in ritardo rispetto a main) è chiusa in questo fine task: intestazione portata a b522727c, PR mergiate spostate in «Su main».
+- Review #956-R7-merge: R-956-1 BASSA (doppioni #935-R4 e #924-CRM ereditati nella memoria) chiusa dal commit della memoria `00545b22`; R-956-2 COSMETICA (riga #440 doppia, PR mergiate fra le aperte, stato sopra le ~100 righe) corretta in questo commit, lo stato resta sopra le 100 righe.
+- Nessuna dalla review #947-R7 (APPROVATO). Le riserve #943-#946 sono chiuse: R-943M-1 nello stato, le altre nello stesso diff. R-949M-1 è corretta in questo commit. Cosmetica #949: due righe della base doppie in `.claude/agents/memoria_revisore.md` (nessuna riga persa).
+- Verifica esterna #444 su f71ffd0e: APPROVATO CON RISERVE. V-1 MEDIA (PR in conflitto con main) è chiusa da questo riallineamento; V-2/V-3 BASSE (catalogo fidato confermato da M1; tipo d'eccezione fino a 61 caratteri); V-4 BASSA.
+- Le riserve del filtro del riassunto (R-922R7-*, R-923R7-*, R-925R7-*, R-928R7-*, V-1/V-3/V-7 della verifica esterna #444) sono superate: il codice non c'è più.
+- Non verificato (dal revisore): il messaggio di richiesta firma che `gas.py` manda su Telegram di notte, fuori da questo diff e dalla decisione, e la resa sul Telegram vero.
 
-- Verifica esterna #454 (https://github.com/Gasss23/Gas/pull/454#issuecomment-7580411528), fatta su da8be0fc: APPROVATO CON RISERVE.
-  - V-1 è chiusa in e775a6b7 (`_codice_stato`) e 881ed954 (test).
-  - V-2, cioè R-941R9-1, è chiusa in e775a6b7.
-  - Resta V-3 COSMETICA: altri `str(e)` fuori scope.
-- Riserve del revisore: chiuse tutte, da R-939R9-1 a R-943R9-1 (review #944 e #945 APPROVATO).
-- Bot su 7cb14a47: V-1 (doctor) chiusa in 93a9b57b; V-2 (descrizione della PR) chiusa via API.
-- Conflitto con la #453: regola decisa da M1, in bacheca (6f272846).
-- Fuori scope: R-202-1 e le voci passate alla #453.
+## Allegato A — verdetti dei commit del motore delle sessioni precedenti della #444 (dall'handoff a `229d5aa1`, invariati)
 
-Tracciate in `reports/stato_progetto.md`.
+Commit del motore e merge con codice del motore: verdetti integrali, incollati come li ha restituiti il revisore (#921, #922, #923, #924-MERGE, #925, #926 e #927 bocciati, #928). Una prima review #922 su una versione superata (con l'etichetta «non verificato») è stata interrotta da me prima del verdetto, perché M1 aveva cambiato la regola: nessun verdetto prodotto, nessuna riga in memoria.
+
+### Commit `e017d2ea` — review #921-R7
+
+## VERDETTO: APPROVATO CON RISERVE
+
+Review #921-R7 (chat R7). Ramo `claude/r7-r9-resoconto-arresto` sopra 078a32af. Diff STAGED: 3 file, +296/−17, sha256 del diff 68dc7e33…, uguale prima e dopo il commit della memoria. Indice uguale al working tree.
+
+Letture obbligatorie fatte: CLAUDE.md (sezioni 1, 5, 8, 9 e 10), `reports/stato_progetto.md` (voci R7 fetta 4 bis e V-3 bot #408) e la memoria del revisore (lezioni R7 da #866 a #896, in particolare #889, #891 e #895).
+
+**Elementi del diff esaminati**
+
+1. `modules/notte/notte.py:1107` — `_riepilogo_arresto` copia `esiti` e `avvisi` con `list()`, che è atomica sotto il GIL. Controlla `riepilogo_scritto` sotto il lock della guardia e scrive su disco fuori dal lock. Ogni errore è intercettato e loggato e la funzione ritorna `(fatti, False)`.
+   - Rischi esaminati: corsa col giro, stallo, §9.
+   - I dict di `esiti` non cambiano dopo l'append: `ripreso` viene messo prima della riga 1309 e `_aggiorna_lavoro` non li tocca.
+   - Il giro tiene il lock solo per assegnazioni banali, mai durante I/O. Non c'è un lock dentro l'altro.
+   - Nel thread del timer `stato` resta None, quindi niente SQLite.
+   - Esito: **ok**.
+2. `modules/notte/notte.py:1152` e `modules/notte/notte.py:1163` — il timer di sicurezza ATTESA_AVVISO_DURO_S viene armato PRIMA della scrittura del resoconto, quindi copre sia il disco sia la rete.
+   - Il join della fine giro (ATTESA_AVVISO_DURO_S + 30, alla riga 1374) resta più lungo del timer di sicurezza.
+   - Sonda in processo separato con timer veri:
+     - scrittura «.arresto» appesa → rc 1 a 33 s dal timer di sicurezza, con la riga sullo stderr;
+     - invio Telegram appeso → rc 1 a 33 s, file scritto.
+   - Esito: **ok** sul codice, **riserva** sul test (R-921R7-2).
+3. `modules/notte/notte.py:693` e `modules/notte/notte.py:739` — `componi_messaggio_interrotto` usa solo nome dal catalogo (validato da `_NOME_RE`, massimo 40 caratteri), OK/KO, numero di tool e durata. Oltre TELEGRAM_MAX_CHARS ripiega sui soli conteggi.
+   - Sonda: la «RISPOSTA DEL MODELLO» sta nel file su disco (come nel riepilogo normale) ma non nel messaggio.
+   - Mutanti «risposta nel messaggio» ed «errore nel messaggio» uccisi.
+   - Esito: **ok**.
+4. `modules/notte/notte.py:791` — `_scrivi_atomico` ha un suffisso opzionale. Il default "" lascia invariate le altre scritture (in_corso, stato_lavori). Il timer usa «.arresto», quindi due scritture insieme non si mescolano mai nello stesso file. Esito: **ok**.
+5. `modules/notte/notte.py:1337` — il giro mette `riepilogo_scritto = True` dopo aver scritto il riepilogo completo.
+   - Codice corretto. Sonda: con il timer fatto scattare da `_lezioni_in_attesa`, cioè dopo la scrittura, il file resta quello COMPLETO.
+   - Nessun test però lo protegge: col mutante `pass` passano tutti i 257 test e il riepilogo minimo sovrascrive quello completo.
+   - Esito: **riserva** (R-921R7-1).
+6. `tests/test_unit_notte.py:3182` — round-trip agentico col kernel vero (§7): due tool call nel primo compito (ruoli user, assistant, tool, assistant, tool, assistant), il secondo compito appeso fa scattare il tetto duro. Controlla file, messaggio, `in_corso.json` e `stato_lavori`. Esito: **ok**.
+7. Contesto: i test esistenti che leggono `inviati[0][3]` catturano con `lambda *a, **kw`. L'indice 3 resta TETTO_DURO_NOTTE e i nuovi argomenti sono keyword, quindi sono compatibili (`tests/test_unit_notte.py:2900`). Esito: **ok**.
+8. `reports/setup_notte.md:77` — 5 minuti corrispondono a MARGINE_DURO_S = 300 e il testo citato corrisponde a TETTO_DURO_NOTTE. Esito: **ok**.
+
+**Prove eseguite** (sulla copia dell'indice in scratchpad, venv Python 3.13)
+- `test_unit_notte`: 257 passed. Gate + manutenzione: 883 passed.
+- `git diff --check` pulito, 0 caratteri Cf/Cc nelle righe aggiunte. Nessun chiamante esterno delle funzioni toccate.
+- Wall of Shame: nessuno slicing della history, nessuna simulazione di tool nel codice di produzione. Guardrail §8 non toccati.
+- Sonde in processo separato, con timer veri e os._exit vero:
+  - **normale**: rc 1 a tetto + margine, `ultimo_giro.md` minimo col primo compito e l'avviso dell'arresto, messaggio con «Compito fermato a metà: appeso», «appeso» rimasto in `in_corso.json`;
+  - **disco che rifiuta** (`ultimo_giro.md` è una cartella): rc 1, messaggio senza rimando al file, warning `IsADirectoryError`;
+  - **scrittura appesa** e **invio appeso**: rc 1 dal timer di sicurezza.
+- Mutanti: 13 uccisi su 17.
+
+**Riserve**
+- **R-921R7-1 BASSA (test)**: il legame giro → guardia non è coperto da nessun test.
+  - Sopravvive il mutante «il giro non segna `riepilogo_scritto`» (`modules/notte/notte.py:1337`): nel caso reale il riepilogo minimo sovrascrive quello completo, perdendo stato del mattino e lavori ricorrenti.
+  - Sopravvive anche il mutante `avvisi=[]` nel `guardia.update` (`modules/notte/notte.py:1265`).
+  - Il test a `tests/test_unit_notte.py:3293` mette il flag a mano.
+  - Correzione: un test nel flusso vero, col timer fatto scattare da `_lezioni_in_attesa`, che verifichi «## Lavori ricorrenti» ancora nel file. Più un controllo, nel round-trip, che un avviso del giro (per esempio quello del budget) sia nel resoconto.
+- **R-921R7-2 BASSA (test)**: nessun test fissa l'ordine «armo del timer di sicurezza → resoconto → avviso».
+  - Sopravvive il mutante che chiama `_riepilogo_arresto` prima dell'armo. In produzione, con un disco appeso e un compito appeso insieme, il processo resterebbe appeso.
+  - `tests/test_unit_notte.py:2997` registra solo armato/avviso/fermo, con una guardia vuota che non scrive niente.
+  - È la stessa lezione di #895 («registrare i passi»).
+
+**Note cosmetiche** (non bloccanti)
+1. La docstring di `_giro_scaduto` dice ancora «testo fisso «INTERROTTO»» (`modules/notte/notte.py:1140`).
+2. Con il disco appeso l'avviso Telegram si perde (sonda: nessun messaggio, rc 1). Il compromesso «disco prima della rete» va bene, ma il limite non è dichiarato.
+3. Se `os.replace` fallisce resta in `.gas_notte` il temporaneo `.ultimo_giro.md.tmp.<pid>.arresto`, con dentro il testo del modello (comportamento già esistente di `_scrivi_atomico`). Il test a `tests/test_unit_notte.py:3305` fallisce prima di crearlo.
+4. `compito_fermato` viene riletto dopo la scrittura (`modules/notte/notte.py:1165`): in una finestra stretta file e messaggio possono nominare compiti diversi.
+5. Il test a `tests/test_unit_notte.py:3324` patcha `os.replace` per tutto il processo. È lo stesso schema che il bot #427 aveva contestato per `os.write`; qui è innocuo.
+6. Nessun test fissa che il rimando a `ultimo_giro.md` resti anche nei soli conteggi, cioè proprio quando serve di più.
+
+**Rischi esplicitamente esclusi**
+- Comportamento sul Mac sotto launchd e invio Telegram reale: non riproducibili qui. Le sonde usano un `invia_notifica` finto e un kernel finto appeso.
+- `claude -p` reale durante l'arresto: limite R-866R7-1 già dichiarato.
+- Filesystem di rete o disco lento reale: simulato solo con una scrittura appesa.
+- Suite del kernel non rilanciata: `gas.py` non è toccato; ti fidi del tuo 1225 PASS 0 FAIL.
+
+**Memoria**: riga `#921-R7` e una lezione nuova (un flag scritto da un thread e letto da un altro va provato nel flusso vero, non messo a mano nel test) aggiunte in coda a `/home/user/Gas/.claude/agents/memoria_revisore.md` e committate da sole con `scripts/commit_memoria_revisore.sh` (commit 931a2d6c). Il diff staged è rimasto intatto (sha256 68dc7e33 uguale).
+
+File e strumenti delle prove:
+- sonde: `/tmp/claude-0/s/783638956785/scratchpad/mut/sonda.py`, `/tmp/claude-0/s/783638956785/scratchpad/mut/sonda_flag.py`
+- mutanti: `/tmp/claude-0/s/783638956785/scratchpad/mut/muta.py`
+- copia dell'indice: `/tmp/claude-0/s/783638956785/scratchpad/r7idx`
+
+### Commit `5743d5f5` — review #922-R7
+
+## VERDETTO: APPROVATO CON RISERVE
+
+Review #922-R7. Diff staged su `claude/r7-r9-resoconto-arresto` sopra e017d2ea: 3 file, +424/−26, sha256 del diff f1eb7590 (dopo il commit della memoria non è cambiato). Prima della review ho letto CLAUDE.md (§5, §8, §10), `reports/stato_progetto.md` (le voci R7) e la memoria del revisore.
+
+**Elementi del diff esaminati**
+
+1. `modules/notte/notte.py:407` — `riassunto_compito` restituisce un testo solo se il compito è riuscito, la risposta viene da `claude-cli` e `contaminato is False`. Rischio: perimetro più largo di quello deciso dall'operatore. Esito **ok**: il perimetro è più stretto del deciso (solo il cervello forte, coerente con CLAUDE.md §2) ed è dichiarato in docstring e in setup_notte. Il mutante «contaminato assente = pulito» viene ucciso.
+2. `modules/notte/notte.py:344` — `_compito_contaminato` usa `_finestra_e_contaminata` sull'intera cronologia, più `_pin_non_fidato` e `_pin_non_fidato_visto`. Rischio: un segno che dice «pulito» quando non lo è. Esito **ok**: segno assente o in errore → contaminato (mutanti uccisi). Il riepilogo di compressione è coperto da R-203-1 a gas.py:2542. `claude -p` gira con `--tools ""` (brains/claude_cli.py:572), quindi niente letture fuori dagli eventi di Gas. Il calcolo avviene prima della riflessione (`modules/notte/notte.py:484`, mutante ucciso).
+3. `modules/notte/notte.py:363` — `_RIASS_URL` riconosce domini solo con lettere `[a-z]` ASCII. Rischio: link cliccabili che passano. Esito **riserva**, vedi R-922R7-1.
+4. `modules/notte/notte.py:394` — le frasi con una parola-spia vengono scartate senza lasciare traccia. Rischio: riassunto ingannevole. Esito **riserva**, vedi R-922R7-2.
+5. `modules/notte/notte.py:925` — oltre il limite di Telegram il messaggio perde prima i riassunti, poi resta coi soli conteggi. Esito **ok**: i mutanti «niente passo intermedio» e «passo intermedio coi riassunti» vengono uccisi.
+6. `modules/notte/notte.py:736` — `_consumo_forte` usa le funzioni di gas.py; un conto illeggibile vale None, cioè forte fermo (fail-closed confermato a gas.py:1445). Esito **ok**. Mutante vivo «`usato is None` col forte spento» (cosmetico).
+7. Riserve di #921:
+   - `tests/test_unit_notte.py:3362` chiude R-921R7-1: il timer parte da `_lezioni_in_attesa` dopo la scrittura vera, e i mutanti «riepilogo_scritto mai messo» e «guardia senza avvisi» ora vengono uccisi.
+   - `tests/test_unit_notte.py:3388` chiude R-921R7-2: il mutante «resoconto prima dell'armo del timer di sicurezza» viene ucciso.
+   - Cosmetiche 1, 2, 4 e 6 chiuse.
+8. `tests/test_unit_notte.py:3434` — round-trip §7 col kernel vero: due chiamate a strumenti, poi la risposta, con la sequenza dei ruoli verificata. Esito **ok**.
+9. Wall of Shame: nessuno slicing della cronologia (si passa la storia intera) e nessuna simulazione di strumenti nel codice di produzione. Esito **ok**.
+
+**Test (eseguiti da me su una copia dell'indice)**: notte 274 passed; crm, dotenv, esecutore, gate, manutenzione e sottofondo 1410 passed; kernel 1225 PASS, 0 FAIL. Mutanti: 15 uccisi su 26.
+
+**Riserve**
+
+- **R-922R7-1 MEDIA, da chiudere prima del merge.** Il filtro lascia passare cose che Telegram rende cliccabili, contro la regola «toglie link e URL… comandi». Provato con `filtra_riassunto`:
+  - domini con lettere sosia o non latine: «p» + U+0430 (a cirillica) + «ypal.com», un dominio greco «.com», un dominio cirillico «.рф» passano intatti;
+  - @menzioni a inizio parola: «Il supporto e @evil_support_bot oggi.» passa (`modules/notte/notte.py:365` vuole un carattere prima della @);
+  - comandi del bot: «/clear» e «/notte» passano, e un tocco li manda al bot di Gas (/clear cancella la conversazione);
+  - forme a larghezza piena: passano, perché manca la normalizzazione NFKC.
+
+  Rimedio: NFKC per primo; lettere solo latine (o una regex dei domini che accetti anche Unicode); togliere i pezzi `@\w+` e `/\w+` a inizio parola; un test senza parole-spia per ciascun caso.
+- **R-922R7-2 MEDIA.** Le frasi tolte in silenzio possono ribaltare il senso: «Il pagamento di Rossi non e arrivato. Tutto il resto e in ordine.» diventa «Tutto il resto e in ordine.». Se il filtro svuota tutto il riassunto, il messaggio non lo dice. In più le parole-spia sono larghissime (pag, invi, esegu, verific, contatt, apri, sistema): frasi normali come «Ad aprile…», «La pagina…» o «Ho eseguito…» spariscono. Rimedio: un segno visibile dove si è tolto qualcosa («[…]») e una riga fissa quando il riassunto viene svuotato.
+- **R-922R7-3 BASSA.** I rischi residui NON sono dichiarati, né nella docstring del modulo né in `reports/setup_notte.md`. Vanno scritti:
+  - inviti in forma imperativa non coperti, propri di Gas: «Approva la 7.», «Mergia la PR 12», «Annulla la richiesta 5.», «Accetta…»;
+  - numeri scritti in lettere o separati da «/» («333-12 / 34-567» passa);
+  - URL scritti a parole;
+  - il segno usato è quello del cancello (UNTRUSTED_INPUT_TOOLS), non l'allowlist più severa della riflessione (`_TOOL_OUTPUT_FIDATO`, R-200-1);
+  - i nomi dei lead presi dal blocco di memoria ora possono arrivare su Telegram, mentre il messaggio del mattino era «solo numeri, mai nomi».
+- **R-922R7-4 BASSA, test.** Restano verdi i mutanti che tolgono `_RIASS_URL`, `_RIASS_EMAIL`, `_RIASS_IBAN`, `_RIASS_CODICI`, `_RIASS_BLOCCHI` o il passaggio sulla categoria C: ognuno dei 9 testi malevoli di `tests/test_unit_notte.py:3483` contiene anche una parola-spia, che fa cadere la frase comunque. Resta verde anche `esito["provider"] = "claude-cli"` fisso a `modules/notte/notte.py:463`: la regola «solo il forte» è provata solo sulla funzione pura, mai passando da `_esegui_compito` con una risposta pulita di un modello non forte. Non è provato da solo nemmeno `_pin_non_fidato_visto`.
+- **R-922R7-5 BASSA.** Le regex lavorano sull'intera risposta e sono quadratiche: «a.»×16000 (32k caratteri) richiede 10,0 s, «a-»×16000 10,6 s, «1.»×16000 6,6 s. Rimedio: tagliare l'ingresso (2-4k caratteri) prima delle regex, tanto il riassunto è al massimo di 300.
+- **COSMETICHE.**
+  - `tests/test_unit_notte.py:3516` non contiene nessun riassunto (`ricorda` contamina): prova la riga «Ha letto contenuti esterni», non i riassunti.
+  - L'assert `"non verificato)" not in testo` distingue maiuscole e minuscole, e la riga finale contiene «NON verificato)».
+  - «Ha letto contenuti esterni» compare anche quando la contaminazione viene dal blocco di memoria o dall'errore fail-closed.
+  - La docstring di `componi_messaggio_interrotto` (modules/notte/notte.py:861) dice «come il messaggio del mattino», che ora ha i riassunti.
+  - Il mutante «compito riletto» non ha un test.
+  - Le cosmetiche 3 e 5 di #921 (temporaneo «.arresto», os.replace patchato) restano aperte.
+
+**Rischi esclusi (cosa NON ho verificato)**
+- Come i client Telegram rendono cliccabili domini IDN, @menzioni e /comandi l'ho dedotto dal funzionamento noto di Telegram, non l'ho provato: qui non c'è un client né un bot configurato. Le sonde riguardano solo il testo prodotto dal filtro.
+- Non ho controllato se un compito notturno vero sul Mac passa da `claude-cli` con GAS_SOLO_OPUS acceso: non è riproducibile in dev.
+- Non ho controllato come si comporta `_pin_non_fidato` con il blocco di memoria vero, cioè con un DB coi contatti.
+
+**Memoria**: riga contatore #922-R7 più 3 lezioni (filtri in OR da provare stadio per stadio; entità cliccabili di Telegram; omissioni che ribaltano il senso). Committata con `scripts/commit_memoria_revisore.sh` (11700b38). L'indice del diff sotto review non è stato toccato.
+
+File:
+- /home/user/Gas/modules/notte/notte.py
+- /home/user/Gas/tests/test_unit_notte.py
+- /home/user/Gas/reports/setup_notte.md
+- /home/user/Gas/.claude/agents/memoria_revisore.md
+- Sonde e mutanti: /tmp/claude-0/s/783638956785/scratchpad/rev922b/sonda_filtro.py, /tmp/claude-0/s/783638956785/scratchpad/rev922b/sonda_filtro2.py, /tmp/claude-0/s/783638956785/scratchpad/rev922b/sonda_tempi.py, /tmp/claude-0/s/783638956785/scratchpad/rev922b/mutanti.py
+
+### Commit `1c41a5e8` — review #923-R7
+
+## VERDETTO: APPROVATO CON RISERVE
+
+Review #923-R7: diff staged del ramo `claude/r7-r9-resoconto-arresto` sopra 5743d5f5. Tocca 3 file (+158/−35). Impronta sha256 del diff: 4ebd4137.
+
+Letture obbligatorie fatte: CLAUDE.md (sezioni 1, 5, 8, 9 e roadmap), `reports/stato_progetto.md` letto in modo mirato, `.claude/agents/memoria_revisore.md` con le lezioni #921 e #922.
+
+**Cosa ho verificato**
+- Test: 295 passed su una copia esatta dell'indice (`git checkout-index`), in `/tmp/claude-0/s/783638956785/scratchpad/r923/copia`.
+- Sonde in `/tmp/claude-0/s/783638956785/scratchpad/r923/sonde.py`: circa 40 casi, avversari e legittimi.
+- Mutanti in `/tmp/claude-0/s/783638956785/scratchpad/r923/mutanti.py`: 21 provati, 13 uccisi.
+- Tempi con caratteri che NFKC espande, in `/tmp/claude-0/s/783638956785/scratchpad/r923/espansioni.py`.
+
+**Elementi del diff esaminati**
+1. `modules/notte/notte.py:415`: prende i primi 4000 caratteri, poi applica NFKC.
+   - Rischio: tetto dell'ingresso aggirabile.
+   - Esito: riserva R-923R7-4.
+2. `modules/notte/notte.py:395`: `_solo_latino` scarta le frasi con lettere di altri alfabeti.
+   - Rischio: sosia (lettere che sembrano altre) e invisibili.
+   - Esito: riserva R-923R7-1 sul meccanismo, R-923R7-3 sui test.
+   - Provato: il sosia cirillico è scartato. Con la funzione disattivata, «Сlicca qui.» (С cirillica) passa e tutta la suite resta verde.
+3. `modules/notte/notte.py:371`: domini con lettere Unicode.
+   - Rischio: domini cliccabili che restano nel testo.
+   - Esito: ok su «caffè-sicuro.it», «banca.éu», «t．me/abc» e «xn--…».
+   - Ma «banca。it» (U+3002) passa: riserva R-923R7-1.
+   - Il mutante «di nuovo ASCII» resta vivo: R-923R7-3.
+4. `modules/notte/notte.py:373` e `modules/notte/notte.py:374`: `\S*@\S*` e `(?<!\w)/\S+`.
+   - Rischio: @menzioni e /comandi cliccabili su Telegram.
+   - Esito: ok. Tolti «@evil_support_bot», «/clear», «(/notte)» e «／clear» (grazie a NFKC). Restano «e/o» e «3/4».
+   - Il lookbehind non ha test (cosmetica).
+5. `modules/notte/notte.py:381`: parole-spia ristrette.
+   - Rischio: falsi negativi.
+   - Esito: riserva R-923R7-2.
+   - Restano come volevi: «Il pagamento di Rossi non è arrivato.», «aprile», «contatti salvati», «Ho verificato i conti».
+6. `modules/notte/notte.py:425`: segno TOLTO, senza doppioni consecutivi, e `""` se resta solo TOLTO.
+   - Rischio: senso ribaltato in silenzio.
+   - Esito: ok. «Il bonifico di Rossi non è arrivato. Tutto ok.» diventa «[…] Tutto ok.».
+   - L'invio usa `invia_notifica` senza parse_mode, quindi «[…]» o «[Rossi](» non possono diventare link.
+7. `modules/notte/notte.py:640`: riga «Riassunto tolto tutto dal filtro».
+   - Rischio: compare nei casi sbagliati.
+   - Esito: ok nel codice. È raggiungibile solo con contaminato False, perché il ramo prima prende tutto il resto.
+   - Ma sono vivi i mutanti «senza controllo del provider» e «senza controllo della risposta» (cosmetica).
+8. `tests/test_unit_notte.py:3632`: provider non forte che passa da `_esegui_compito`.
+   - Esito: ok. È il round-trip agentico richiesto da CLAUDE.md §7.
+   - Non controlla però che la riga «tolto tutto» manchi.
+9. `reports/setup_notte.md:78`: rischi residui dichiarati.
+   - Esito: ok, coerenti con la docstring.
+   - Contesto verificato: `gas.py:2552` usa `UNTRUSTED_INPUT_TOOLS` e `gas.py:1051` è `_TOOL_OUTPUT_FIDATO`. L'affermazione «un write_file non contamina» è giusta.
+
+**Wall of Shame e sezione 9**: niente tagli della cronologia (il `[:RIASSUNTO_INGRESSO_MAX]` taglia una stringa). Niente output di tool simulato: `_KGratuito` è un kernel finto solo nei test. `filtra_riassunto` cattura ogni eccezione, scrive un `logging.warning` e ripiega su `""`. Il cap di 10 iterazioni e `_get_window` non sono toccati.
+
+**Stato delle riserve #922**
+- R-922R7-1, R-922R7-2, R-922R7-3, R-922R7-5: chiuse nel meccanismo.
+- R-922R7-4: chiusa solo in parte (vedi R-923R7-3).
+- Cosmetiche #922: chiuse.
+
+**Riserve nuove (tutte BASSE)**
+
+Il rischio è basso perché il testo arriva solo da Opus, in un turno che non ha letto contenuti esterni: il filtro è una difesa in più.
+
+- **R-923R7-1 BASSA**: `_solo_latino` non ferma i sosia latini né i segni combinanti invisibili.
+  - Passano «Pɑga ora.» (U+0251) e «ᴄlicca qui.» (U+1D04).
+  - Passa anche «Cli᠋cca qui.» con U+180B, un carattere di categoria Mn che `rendi_visibili` non mostra: su Telegram si legge «Clicca qui.».
+  - Passa «banca。it» (U+3002, che NFKC lascia com'è); se Telegram lo renda un link non l'ho verificato.
+  - Correzione proposta: dopo NFKC scartare ogni carattere di categoria M (gli accenti italiani sono già composti); accettare solo lettere con base NFD in ASCII; trattare U+3002 come punto.
+- **R-923R7-2 BASSA**: con le radici ristrette passano le forme col pronome attaccato, che prima venivano prese.
+  - Passano: «Pagalo oggi.», «Contattalo domani.», «Aprilo stasera.», «Verificalo», «Eseguilo», «Esegua lo script.».
+  - Proposta: aggiungere `(?:l[aio]|gli|ne)?` senza «le» dopo «apri», per non prendere «aprile».
+  - Le date con «/» ora spariscono in silenzio: «Prossima scadenza: 15/12/2026.» diventa «Prossima scadenza: .».
+  - Con `{0,3}` sparisce anche «12 - 15 - 20».
+  - Tolte per eccesso, ma il «[…]» resta visibile: «Fatture pagate», «operazioni eseguite», «persone contattate».
+- **R-923R7-3 BASSA**: i test non provano `_solo_latino` né il dominio Unicode da soli.
+  - I casi cirillici e greci a `tests/test_unit_notte.py:3591` e `tests/test_unit_notte.py:3593` hanno tutti un dominio che l'URL toglie comunque, quindi i due stadi si coprono a vicenda.
+  - Restano vivi i mutanti «senza `_solo_latino`» e «`_RIASS_URL` di nuovo ASCII».
+  - Servono due casi: «Сlicca qui.» con С cirillica e senza dominio, e «Il sito caffè-sicuro.it è nuovo.».
+- **R-923R7-4 BASSA**: il tetto dei 4000 caratteri sta prima di NFKC, che può allungare il testo.
+  - «㏂» (U+33C2) × 4000 diventa «a.m.» × 4000: 2,1 s a compito, contro 0,13 s senza espansione. Con 10 compiti si arriva a circa 21 s.
+  - Il test a `tests/test_unit_notte.py:3623` non copre il caso.
+  - Correzione: tagliare di nuovo dopo la normalizzazione.
+
+**Cosmetiche**
+- Vivi senza test: firm, autorizz, effettu, le radici ristrette verific/esegu, il lookbehind di `_RIASS_COMANDI`, i due controlli della riga «tolto tutto».
+- `modules/notte/notte.py:103` è lunga 126 caratteri.
+- NFKC cambia «…» in «...» nel testo che resta.
+- «Sig.ra» viene tolto come dominio: c'era già prima.
+
+**Rischio escluso**: non ho verificato come Telegram rende davvero «banca。it», U+180B e i sosia latini. Non c'è un client Telegram nell'ambiente e non ho fatto chiamate esterne: la gravità è stimata, non misurata. Non ho rilanciato le suite kernel, gate, manutenzione e sottofondo: il delta non tocca `gas.py` e nessun altro file usa il filtro (controllato con grep).
+
+**Memoria**
+- Riga contatore #923-R7 e 3 lezioni aggiunte a `/home/user/Gas/.claude/agents/memoria_revisore.md`.
+- Committata con `scripts/commit_memoria_revisore.sh` (commit 6927440f, solo quel file); il diff staged sotto review è rimasto intatto.
+
+### Commit `3063b7f4` (merge di main c81f30f2) — review #924-MERGE-R7
+
+Verdetto RIEMESSO dal revisore il 2026-12-10 per il gate B (fine-task: «il revisore riemette il verdetto con le citazioni nella forma del gate»): cambia solo una citazione, diventata non verificabile dopo lo snellimento dello stato. Sotto il riemesso, poi l'originale in un blocco di codice.
+
+## VERDETTO: APPROVATO CON RISERVE
+
+Verdetto riemesso il 2026-12-10 per il gate B: cambia solo la citazione della seconda nota COSMETICA. La riga 429 di `reports/stato_progetto.md` esisteva al momento della review (stato lungo), ma dopo il merge della #439 (stato snellito a 81 righe) non esiste più; la stessa riga, identica byte per byte (stesso md5 di quella al commit 3063b7f4), oggi è `reports/stato_storico.md:1137`. Esito, riserve e resto del testo sono invariati; non è una nuova review.
+
+Review #924-MERGE-R7. Ho controllato il merge staged di origin/main c81f30f2 (#435 firma, che contiene #437, #438 e #441) nel ramo `claude/r7-r9-resoconto-arresto` (PR #444, HEAD cbda7728, base 078a32af). Rispetto a HEAD lo staged tocca 29 file (+2884/−206). L'hash ufficiale del diff staged (`bash scripts/hash_diff_staged.sh`), preso prima e dopo la mia riga di memoria, è `ee2a378b0614017f979145c34901bb3e665aebb66b94dc64cf12021b269d7041`.
+
+Letture obbligatorie fatte: CLAUDE.md (§1, 5, 8, 10), reports/stato_progetto.md letto a pezzi, memoria del revisore (lezioni sui merge: 2026-10-12, 2026-12-02, 2026-12-04).
+
+### Risoluzione del merge (confronto file per file sui tre lati)
+- Ognuno dei 26 file toccati solo da main è identico a MERGE_HEAD (gas.py, modules/gate/gate.py, tutto modules/sviluppo/, crm, bot.py e i test).
+- I file toccati solo dal ramo sono identici a HEAD: `modules/notte/notte.py` e `tests/test_unit_notte.py`. Fa eccezione `reports/setup_notte.md`, che ha in più la frase V-3 dichiarata.
+- `reports/handoff.md`, `reports/ultimo_report.md` e `reports/diff_sessione.md` sono identici a HEAD, come vuole la regola 3.
+- `.claude/agents/memoria_revisore.md` è l'unione esatta dei due lati. Ho confrontato le righe come multiinsiemi (base + ramo + main): nessuna riga in più, nessuna in meno, e ogni lato conserva il suo ordine.
+- `reports/stato_progetto.md` è uguale a main più le 2 righe del ramo. L'unica riga diversa dall'atteso è quella della fetta, aggiornata con la verifica esterna #444. Ho controllato via API il link al commento 7467008275: è sull'head cbda7728.
+- Nessun marcatore di conflitto, `git diff --check` pulito, nessun carattere invisibile (Cf/Cc) nelle righe aggiunte.
+
+### Elementi del diff esaminati
+- `modules/notte/notte.py:782` — `_consumo_forte` importa `_env_flag`, `_leggi_uso_claude_cli` e `_tetto_claude_cli_usd` da gas.py. Rischio: che main li abbia rinominati o ne abbia cambiato la firma. Main tocca gas.py solo in due punti: `gas.py:2530` (tre prefissi negati della cassetta) e `gas.py:7544` (il comando `firma-chiavi`). I tre nomi esistono invariati a `gas.py:931`, `gas.py:1445` e `gas.py:1475`. Sonda sull'albero unito con `GAS_CLAUDE_CLI=1`: `{'forte_usato': 0.0, 'forte_tetto': 4.6}`; senza il flag: `{}`. Esito: ok.
+- `modules/notte/notte.py:356` — `_compito_contaminato` usa il segno del kernel `gas.py:2546`, che legge `UNTRUSTED_INPUT_TOOLS` (`modules/gate/gate.py:108`). Rischio: che main abbia cambiato il taint o aggiunto strumenti che il segno non vede. Main non tocca né `modules/gate/gate.py:108` né il corpo di `gas.py:2546`, e non aggiunge strumenti al kernel. Sonda col segno vero di GasKernel: `read_file` dà True, `data_ora` dà False. Anche `tests/test_unit_notte.py:3415` usa il segno vero. Esito: ok.
+- `modules/gate/gate.py:570` (contesto, di main) — `_ombreggia_o_firma` mette al livello MAI `modules/sviluppo/` e i file di codice in radice con nome della libreria standard. Rischio: che i compiti di notte si vedano negare delle scritture. Notte non chiama `livello_scrittura`, il catalogo d'esempio non scrive file e la suite del gate passa (850). Esito: ok.
+- `modules/notte/notte.py:939` — notte importa da `modules.telegram.bot` `TELEGRAM_MAX_CHARS`, `invia_notifica`, `lunghezza_telegram` e `tronca_visibile`. Main cambia bot.py solo nella riga del merge a voce (`modules/telegram/bot.py:1120`). La catena bot → cassetta → firma → cryptography viene caricata solo quando serve: notte non dipende da cryptography. Esito: ok.
+- `reports/setup_notte.md:82` — la V-3 della verifica esterna #444 è dichiarata. L'ho provata con `filtra_riassunto`: «Il pagamento di Rossi non è arrivato. Tutto il resto è in ordine.» passa intera, senza «[…]». La frase dichiarata è vera e copre quello che il verificatore chiedeva. Esito: ok.
+
+### Test sull'albero unito (copia dell'indice, venv del scratchpad, cryptography 51.0.1 già presente)
+- tests/test_unit_notte.py, test_unit_gate.py, test_unit_sottofondo.py e test_unit_manutenzione.py: **1411 passed** (295 + 850 + 215 + 51). Notte 295, come alla #923; il gate ha i 2 test nuovi di main.
+- `python tests/test_unit_kernel.py`: **1225 PASS, 0 FAIL**. Main modifica T100 ma non aggiunge test, quindi il conteggio non cambia.
+- In più ho lanciato cassetta, esecutore e crm: 559 passed + 2 test che hanno bisogno di `git` (falliti nella copia senza .git, passati nel repo vero), cioè 561 in totale.
+
+### Riserve
+- **R-924MR7-1 BASSA — regola 3 incompleta.** È lo stesso schema di R-922MV-1 e delle lezioni del 2026-12-02 e del 2026-12-04. Il merge butta l'handoff di main (#435), ma in stato_progetto.md mancano:
+  - (a) La #435 risulta ancora aperta: è MERGIATA il 6-12 (c81f30f2, head b1d9e7cb), ma `reports/stato_progetto.md:39` dice ancora «ramo `claude/mani-voce-firma`».
+  - (b) Il verdetto finale del bot su b1d9e7cb (review 6213798255, APPROVATO CON RISERVE, neutral). La sua V-1 BASSA è vera: la regex a `modules/sviluppo/esiti.py:62` accetta qualunque parola di 4-40 caratteri dopo il numero. L'ho riprodotto sull'albero unito: «no 10 euro» dà ('NO', 10), «no 3 volte» dà ('NO', 3), «mergia 3 grazie» dà ('MERGIA', 3).
+  - (c) La verifica esterna #435 su cacec244 (commento 7466535404). Contiene una V-2 BASSA: `modules/__init__.py` è al livello 2 del cancello e la regola G4 non lo copre. Oggi sta solo nel §6 dell'handoff scartato.
+  - (d) La V-2 bassa del bot #435 su c2e0b592 («il test della chiave fuori portata non copre ogni strumento»), che nel §7 di main risulta «aperta».
+
+  Correzione: una riga «Verdetti finali sulla #435» nello stato, col commit di fine-task.
+- **R-924MR7-2 BASSA — report di sessione da rifare dopo il merge.** handoff, ultimo_report e diff_sessione sono ancora quelli di cbda7728. Dopo il commit la base della sessione diventa c81f30f2: rispetto a main restano 8 file, +1128/−1013. Da aggiornare: §2 (diff --stat sulla base nuova), §4 (con questo verdetto), §6 (CI del nuovo head) e §1 (il merge). È anche la correzione chiesta dalla V-1 della verifica esterna #444.
+- **COSMETICHE:**
+  - La modifica di `reports/setup_notte.md` finisce dentro il commit di merge invece di un commit a parte: va citata nel messaggio del commit.
+  - `reports/stato_storico.md:1137` (riga archiviata dello stato lungo: al momento della review era la riga 429 di `reports/stato_progetto.md`, spostata nello storico dallo snellimento della #439; riga preesistente del ramo, non del merge) elenca ancora «bot #408 V-3 2° giro» come dichiarato in docstring, mentre la #444 lo chiude.
+
+### Cosa NON ho verificato
+- La correttezza del codice della #435 (firma, cassetta, esecutore, cancello G4). È già passato da revisore e verifiche (#911–#938-MV, cinque revisioni di sicurezza). Io ho verificato solo che i file siano identici a main e che i test passino sull'albero unito.
+- La CI del commit di merge: non è ancora pushato.
+- Il comportamento reale su Mac/VPS (Telegram, `claude -p`, chiave Ed25519): non riproducibile qui.
+- Le riserve del §7 di main le ho controllate per ID e per presenza nello stato, non rilette nel merito una per una. R-911MV-1/2, R-912MV-1 e R-920MV-2 risultano chiuse nell'handoff di main.
+
+### Memoria
+Ho scritto la riga `#924-MERGE-R7` in coda a `/home/user/Gas/.claude/agents/memoria_revisore.md`, senza lezioni nuove: è una recidiva di lezioni già in memoria. `bash scripts/commit_memoria_revisore.sh` è uscito con 0 ma non ha committato. Con il merge in corso `git commit -o` non è permesso: in gas_debug.log c'è il WARN «cannot do a partial commit during a merge». L'indice è intatto e l'hash staged resta `ee2a378b…`.
+
+La riga è solo nel working tree (stato `MM`). Se la metti in staging prima di `bash scripts/segna_review_ok.sh`, l'hash del diff cambia. Altrimenti committala dopo il merge.
+
+Il testo originale del verdetto #924-MERGE-R7 è nell'allegato in fondo a questo file (fuori dal §4, perché la sua citazione della riga 429 dello stato non è più verificabile).
+
+### Commit `d1b162f8` — review #925-R7
+
+## VERDETTO: APPROVATO CON RISERVE
+
+**Review #925-R7**: diff staged sul ramo `claude/r7-r9-resoconto-arresto` (PR #444), sopra 6f1c5cf2. 4 file, +44/−14, sha256 del diff ba08b2e7. L'indice è rimasto intatto dopo il commit della memoria (4f1b8e42).
+
+Letture obbligatorie fatte: CLAUDE.md §5/§7/§9, `reports/stato_progetto.md` (mirato) e la memoria del revisore (coda e lezioni su regex e filtri). Ho applicato le lezioni del 2026-12-06 sui filtri a stadi in OR.
+
+### Elementi del diff esaminati
+
+1. `modules/notte/notte.py:397`: `_RIASS_DENARO`, un'alternanza semplice di radici e simboli, senza distinzione tra maiuscole e minuscole.
+   - Rischi esaminati: lentezza patologica della regex (ReDoS) e confini di parola.
+   - Esito: **ok** sul piano tecnico. Il costo è lineare e `\b` non scatta dentro «Europa», «europeo», «script» né «impagabile».
+   - Esito: **riserva** sulla copertura (R-925R7-1).
+2. `modules/notte/notte.py:437`: la condizione ora è RICHIESTA o DENARO o lettere non latine.
+   - Rischi esaminati: regressioni o crash.
+   - Esito: **ok**. Il cambio può solo togliere frasi in più. Il try/except di `filtra_riassunto` resta intatto (§9) e «[…]» non si ripete due volte di fila.
+3. `modules/notte/notte.py:89`: la docstring dice «REGOLA DEL RIASSUNTO (decisione dell'operatore, 2026-12-06…)».
+   - Rischio esaminato: V-7, cioè la fonte della regola.
+   - Esito: **ok**, nel posto indicato da M1. Lo stesso vale per `reports/setup_notte.md:72`.
+4. `modules/notte/notte.py:96`: la docstring promette che si toglie «OGNI frase che parla di denaro».
+   - Rischio esaminato: una promessa falsa.
+   - Esito: **riserva** (R-925R7-1). La stessa frase assoluta sta in `reports/setup_notte.md:82`.
+5. `tests/test_unit_notte.py:3608`: il test ora vuole «[…] Tutto ok.».
+   - Esito: **ok**, coerente con la decisione.
+6. `tests/test_unit_notte.py:3666`: le 14 frasi parametrizzate.
+   - Rischio esaminato: test che non uccidono i mutanti.
+   - Esito: **riserva** (R-925R7-2).
+7. `reports/stato_progetto.md:11`: la riga «Verdetti finali sulla #435».
+   - Esito: **ok**, R-924MR7-1 chiusa. La #435 risulta MERGIATA anche nella riga della firma.
+8. Contesto: `gas.py:4519` (file non toccato dal diff). Un pin con lead inseriti dall'operatore (fidati) NON segna il compito come contaminato. Quindi un compito notturno non contaminato può vedere nomi e note dei lead, comprese cifre, e riassumerle.
+
+### Prove eseguite (sulla copia dell'indice)
+
+- `tests/test_unit_notte.py`: 309 passed.
+- `tests/test_unit_kernel.py`: 1225 PASS, 0 FAIL (il round-trip richiesto dalla §7).
+- Il controllo degli spazi (`--check`) è pulito. Nessuna riga di codice o test sopra i 100 caratteri.
+- Nessuno slicing della cronologia, nessuna simulazione di tool, nessun guardrail toccato.
+
+### Riserve
+
+**R-925R7-1 (MEDIA): la V-3 è chiusa solo per le parole in lista, non per «ogni frase sul denaro».**
+- Sonda `/tmp/claude-0/s/783638956785/scratchpad/sonda925.py`: passano INTERE, senza «[…]»:
+  - «Il denaro di Rossi non è arrivato.»: il nome stesso della categoria non è coperto.
+  - «Il deposito di Rossi non è arrivato.» e «Rossi ha depositato 500 sul broker.».
+  - «Il saldo di Rossi è negativo.».
+  - «dati bancari» e «coordinate bancarie»: `banc(?:a|he|ari[oa])\b` dimentica i plurali bancari e bancarie.
+  - bancomat, conto (da solo), debito, credito, importo, prezzo, costo, commissione, rebate, «performance fee», guadagno, perdita, investimento, stipendio, insoluto, sottopagato.
+  - USD e USDT, «gift card» e «credit card», i simboli ₹ ₽ ¢.
+  - «conto  corrente» con due spazi: la regex vuole uno spazio solo e gli spazi doppi si uniscono solo dopo il controllo.
+- Perché è MEDIA: nel dominio dell'operatore (broker, rebate, CPA, decisione 24 del CRM) «deposito» è la parola di denaro più probabile. Con il pin fidato (`gas.py:4519`) lo scenario della V-3 si riproduce cambiando una sola parola.
+- Correzione consigliata, economica:
+  - aggiungere le radici `denar`, `deposit`, `sald[oi]\b`, `bancar`, `bancomat`, `debit`, `credit`, `import[oi]\b`, `prezz`, `cost[oai]\b`, `commission`, `rebate`, `fee\b`, `usdt?\b`, `card\b`, `stipend`, `guadagn`, `investi`, `insolut`;
+  - scrivere `conto\s+corrente`;
+  - riconoscere i simboli di valuta con `unicodedata.category(c) == "Sc"` invece della classe fissa;
+  - riscrivere «OGNI frase» (`modules/notte/notte.py:96`, `reports/setup_notte.md:82`) come «ogni frase con una parola della lista», e dichiarare il resto tra i rischi residui.
+- Nello stato, «V-3 CHIUSA» va letto come «chiusa in parte» finché queste radici non ci sono.
+
+**R-925R7-2 (BASSA): i mutanti sopravvivono.**
+- Su 38 mutanti «senza <radice>» o «senza (?i)», 28 restano vivi (script `/tmp/claude-0/s/783638956785/scratchpad/mutanti925.py`).
+- È la recidiva della lezione #922/#923: in `tests/test_unit_notte.py:3660-3663` diversi casi hanno due parole-spia, quindi togliere una sola radice non fa fallire nessun test:
+  - «Soldi incassati» (sold + incass);
+  - «Il wallet crypto» (wallet + crypt);
+  - «Nessun bonifico» (anche `bonific` di `_RIASS_RICHIESTA`);
+  - «Il PayPal» (`pay` di RICHIESTA);
+  - «La banca ha confermato» (`conferm` di RICHIESTA).
+- Senza nessun caso: iban, dollar, btc, satispay, revolut, postepay, money, cash, prestit, rat[ae], addebit, accredit, fattur, prelev, versament, contant, portafogl.
+- Correzione: una frase per radice, con quella sola parola-spia.
+
+**COSMETICA**: `reports/setup_notte.md:73` supera i 100 caratteri.
+
+### Falsi positivi utili persi (accettabili per la scelta di M1, il «[…]» resta visibile)
+
+Vengono tolte frasi innocue come:
+- «Ho aggiornato la pagina…», «tre pagine»: è il caso più frequente, viene da `\bpag`. Volendo, si salvano con `pag(?!in[ae]\b)`.
+- «banca dati».
+- «open rate» (marketing, viene da `rat[ae]`).
+- «le carte del progetto», «carta d'identità».
+- «criptato», «portafoglio clienti», «ricaricato».
+- cognomi come Paganini o Pagani.
+
+Nessuno è pericoloso.
+
+### Rischi esplicitamente esclusi (non verificati)
+
+- **Messaggio vero su Telegram**: come il client mostra «[…]» e un riassunto pieno di omissioni non l'ho provato. Serve un bot e una chat veri, non riproducibili qui.
+- **Testi reali di Claude Opus**: le sonde sono frasi scritte da me. Non ho stimato quanto spesso un riassunto vero cada nei falsi positivi o negativi.
+- **Sosia latini e segni invisibili sulle parole di denaro** (es. «pɑgamento» con U+0251): non li ho ritestati, sono la riserva R-923R7-1 già aperta.
+- **Commento della verifica esterna #444**: non l'ho riletto su GitHub. Per V-3 e V-7 mi sono fidato del testo nello stato e del messaggio del chiamante.
+- **Handoff, ultimo_report e diff_sessione** (R-924MR7-2): non sono in questo diff, quindi restano da rifare a fine task.
+
+### Memoria
+
+- Riga contatore #925-R7 e una lezione nuova aggiunte in `/home/user/Gas/.claude/agents/memoria_revisore.md`.
+- La lezione: un filtro «per argomento» va sondato coi sinonimi del dominio dell'operatore e col nome stesso della categoria.
+- Memoria committata da sola con `scripts/commit_memoria_revisore.sh` (4f1b8e42). L'indice staged sotto review non è cambiato (4 file, +44/−14).
+
+### Delta poi committato in `76c0cce4` — review #926-R7 (primo giro, BOCCIATO)
+
+## VERDETTO: BOCCIATO
+
+Review #926-R7. Ramo `claude/r7-r9-resoconto-arresto`, PR #444. Ho revisionato il diff staged sopra d1b162f8: 4 file, +76/−24, sha256 del diff 58375cd1.
+
+Letture obbligatorie fatte: CLAUDE.md, cioè la sez. 5 (nessuno slicing della cronologia né output simulato nel diff) e le sez. 8-9; `reports/stato_progetto.md` (righe 1-30, con la riga della #444); la coda di `.claude/agents/memoria_revisore.md`, in particolare le lezioni #922, #923 e #925 sui filtri a stadi in OR e sui sinonimi del dominio.
+
+**Elementi del diff esaminati**
+
+1. `modules/notte/notte.py:400` — `_RIASS_DENARO` allargata: denar, deposit, sald[oi], bancar, bancomat, debit, credit, import[oi], prezz, cost[oai], commission, rebate, fee, usdt, card, stipend, guadagn, investi, insolut, sottopag, perdit, `conto\s+corrente`, `pag(?!in[ae]\b)`.
+   - Rischio esaminato: copertura delle parole elencate in R-925R7-1 e radici del vecchio elenco perse.
+   - Prova: tutte le radici vecchie sono ancora presenti oppure allargate, salvo `pag`, ristretta di proposito per «pagina/pagine».
+   - Prova: ho rifatto i mutanti «senza una radice» su tutte le 58 radici, più il mutante «senza Sc». Script in /tmp/claude-0/s/783638956785/scratchpad/r926/sonde/mut.py, eseguito sulla copia dell'indice: 0 vivi. La dichiarazione del chiamante è vera.
+   - Esito: **ok**.
+
+2. `modules/notte/notte.py:411` — `_parla_di_denaro`: la lista, oppure un carattere di categoria Unicode Sc.
+   - Rischio esaminato: un simbolo di valuta perso rispetto alla vecchia classe `[€$£¥₿]`.
+   - Prova: con unidata 15.1.0 tutti questi simboli sono Sc: € $ £ ¥ ₿ ₹ ₽ ¢ ¤. Il controllo è O(n) e non può sollevare eccezioni. È chiamato in OR alla riga `modules/notte/notte.py:454`, quindi può solo togliere frasi.
+   - Esito: **ok**.
+
+3. `modules/notte/notte.py:403` e `modules/notte/notte.py:388` — `versa` e `pay` tolti da `_RIASS_RICHIESTA`, dove erano prefissi nudi. Nella lista del denaro sono rientrati come `vers(?:a|are|ate|i)\b` e `pay\b` (riga `modules/notte/notte.py:404`).
+   - Rischio esaminato: è proprio il buco che mi hai chiesto di cercare.
+   - Prova: sonda a confronto HEAD d1b162f8 contro staged, script in /tmp/claude-0/s/783638956785/scratchpad/r926/sonde/sonda.py, risultati in head.txt e staged.txt nella stessa cartella. Queste frasi su HEAD erano tolte e ora passano intere:
+     - «Il cliente ha versato 500 sul broker.»
+     - «Rossi ha versato ieri.»
+     - «Rossi ha versato i fondi.»
+     - «I clienti versano ogni mese.»
+     - «Versalo oggi.»
+     - «Versagli la quota.»
+     - «The payment is late.»
+     - «Payment received from Rossi.»
+   - Passano anche:
+     - «Il payout di Rossi è arrivato.»
+     - Payoneer, Paysafecard
+     - «The payee is Rossi.»
+   - Restano tolte, come chiedevi:
+     - «Paga il bonifico domani.»
+     - «Versa i soldi sul broker.»
+     - «pay now.», «Pay now.»
+     - «Ricarica la carta.», «Ricaricalo oggi.»
+     - «Bonificagli la quota.», «Rossi ha bonificato.»
+   - `bonific` e `ricaric` erano già prefissi uguali nelle due liste, quindi nessuna perdita. Le perdite vengono solo da `versa` e `pay`.
+   - Esito: **blocco**, vedi R-926R7-1.
+
+4. `tests/test_unit_notte.py:3694` — l'assert `_RIASS_RICHIESTA.search(frase) is None` su ogni frase di `_FRASI_DENARO` (definita a `tests/test_unit_notte.py:3661`).
+   - Rischio esaminato: è l'assert che ha imposto lo spostamento.
+   - Prova: rende davvero lo stadio del denaro l'unico a prendere ogni frase, ed è giusto per i mutanti. Però nessun test fissa ciò che `_RIASS_RICHIESTA` copriva prima: «ha versato», «payment», «payout». Per questo la regressione resta verde: 360 passed.
+   - Esito: **riserva**, legata al blocco.
+
+5. `tests/test_unit_notte.py:3702` — falsi positivi esclusi: «pagina», «pagine», «Europa», «script».
+   - Prova: uccidono i mutanti «senza lookahead su pag» ed «eur prefisso».
+   - Esito: **ok**.
+
+6. Documentazione: `modules/notte/notte.py:96`, `reports/setup_notte.md:82` e `reports/setup_notte.md:85` ora dicono «una parola della lista o un simbolo di valuta» e dichiarano che «un sinonimo fuori lista passa».
+   - Prova: per la lista attuale la frase è vera.
+   - Però la riga della #444 in `reports/stato_progetto.md:9` presenta lo spostamento come una chiusura, mentre restringe la copertura.
+   - Esito: **riserva**, da correggere insieme al blocco.
+
+Test rieseguiti su una copia dell'indice staged: `tests/test_unit_notte.py` 360 passed; `tests/test_unit_kernel.py` 1225 PASS, 0 FAIL.
+
+**Motivi bloccanti**
+
+- **R-926R7-1 MEDIA, bloccante.** Il delta dichiara di chiudere R-925R7-1, ma lo spostamento indebolisce il filtro rispetto a HEAD.
+  - Il caso peggiore è il participio «ha versato»: è la forma più comune nel dominio dell'operatore («il cliente ha versato 500 sul broker») e oggi passa intera su Telegram.
+  - Passano anche «payment» e «payout», quest'ultima parola del mondo broker.
+  - La correzione è di una riga: nella lista del denaro tornare ai prefissi nudi `versa` e `pay`. Copre versato, versano, versalo, payment, payout, payee; i falsi positivi, «versatile» e «versante», c'erano già prima.
+  - In `_FRASI_DENARO` vanno aggiunte almeno «Rossi ha versato ieri.», «The payment is late.» e «Il payout di Rossi è arrivato.», così il mutante «`pay\b` al posto di `pay`» muore.
+
+**Riserve non bloccanti per il prossimo giro**
+
+- **R-926R7-2 BASSA.** «conto» da solo era citato in R-925R7-1: non è stato aggiunto, e il motivo (falsi positivi con «tenere conto», «rendersi conto», «per conto di») non è scritto da nessuna parte.
+  - Nel dominio passano ancora: fondi, saldato, cashback (quasi sinonimo di rebate), profitto, withdrawal, bank, USDC, fees, cards, spese, CHF, GBP, sterline, «paid», «costerà».
+  - La dichiarazione «un sinonimo fuori lista passa» li copre. Valuta almeno cashback, fondi, withdraw, profitt e usdc.
+- **COSMETICHE**
+  - `usd[t]?` equivale a `usdt?`.
+  - La riga `modules/notte/notte.py:109` è lunga 126 caratteri (la riga lunga della #923, spostata).
+  - Falsi positivi nuovi, accettabili perché lasciano il segno «[…]»: «debitamente», «investigato», «Costa», «depositato il file», «perdite di tempo».
+
+**Rischi esplicitamente esclusi**
+
+- Non ho provato l'invio vero su Telegram: richiede il bot e le chiavi, non disponibili in dev.
+- Non ho rifatto le sonde di prestazioni delle riserve #923 (R-923R7-4, tetto prima di NFKC): il delta aggiunge solo alternative letterali senza quantificatori annidati e un controllo O(n) carattere per carattere, quindi non crea nuovi rischi di regex quadratiche.
+- Non ho rifatto gli altri test (gate, sottofondo, manutenzione): il delta tocca solo `modules/notte/notte.py`, e `gas.py` non importa `modules.notte`.
+
+**Memoria**
+
+Riga contatore `#926-R7 — 2026-12-10 — BOCCIATO — …` più una lezione nuova («spostare una radice tra due regex va fatto a parità di copertura: un prefisso nudo che diventa forma chiusa perde participi e derivati»), aggiunte in coda a /home/user/Gas/.claude/agents/memoria_revisore.md. Committate con `scripts/commit_memoria_revisore.sh` (commit e3c23d52, solo quel file). L'indice staged sotto review è intatto: 4 file, +76/−24.
+
+### Delta poi committato in `76c0cce4` — review #927-R7 (secondo giro, BOCCIATO)
+
+## VERDETTO: BOCCIATO
+
+Review #927-R7: secondo giro del delta bocciato come #926-R7. Diff staged sul ramo claude/r7-r9-resoconto-arresto (PR #444), sopra d1b162f8 (HEAD e3c23d52 quando ho iniziato). 4 file, +81/−24, sha256 del diff `bb5432342e8f3448e2463577c7c88839f69f279d41b46d9c2048cb58a2a4a0c8`. L'hash è lo stesso prima e dopo il commit della memoria e l'albero di lavoro coincide con l'indice. Ho fatto le letture obbligatorie: CLAUDE.md (sez. 1, 5, 8, 9, 10), le righe di reports/stato_progetto.md sulla #444 e la coda di memoria_revisore.md (lezioni #925 e #926).
+
+### Elementi del diff esaminati
+
+- `modules/notte/notte.py:407`: `prelev` di HEAD è stato riscritto come `prelie?v`. Il rischio era che la nuova forma perdesse parole che HEAD toglieva. È successo, quindi è un **blocco**. La regex vuol dire «preli», poi «e» facoltativa, poi «v». Prende «prelievo» ma non più «prelevare», «prelevato», «preleva», «prelevamento». L'ho provato con `filtra_riassunto` vero, caricando le due versioni del modulo:
+  - HEAD: `Trovati 3 lead. […] Fine.`
+  - staged: `Trovati 3 lead. Rossi ha prelevato tutto dal broker. Fine.`
+  - Anche «Preleva tutto dal broker.» e «Il cliente ha prelevato ieri.» prima venivano tolte e ora passano.
+  - Il mutante «prelie?v → preliev» sopravvive: nessun test lo nota.
+- `modules/notte/notte.py:406`, `modules/notte/notte.py:407`, `modules/notte/notte.py:408`: `versa`, `pay` e `cash` tornano prefissi nudi. Rischio: la copertura si restringe di nuovo come nel #926. **Ok.** Ho confrontato HEAD e staged su 150 forme flesse: versato, versano, Versalo, Versagli, payment, payout, payee, Payoneer, Paysafecard e PayPal sono tolte; cashback, cashout e cashflow sono nuove. R-926R7-1 è chiusa per le forme che citava.
+- `modules/notte/notte.py:389`: `bonific`, `versa`, `ricaric` e `pay` sono tolti da `_RIASS_RICHIESTA`. Rischio: perdere copertura nell'unione dei due stadi. **Ok.** Tutti e quattro sono prefissi nudi in `_RIASS_DENARO`, ed entrambi gli stadi portano a TOLTO. Gli unici restringimenti dell'unione sono:
+  - prelev… (il blocco sopra);
+  - pagina/pagine, voluto (era un falso positivo accettato al #925, ora coperto da `tests/test_unit_notte.py:3704`).
+- `modules/notte/notte.py:402`: il motivo per cui «conto» da solo è escluso è scritto nel commento. **Ok.** «Ho tenuto conto di tutto.» e «Per conto di Rossi.» passano; «conto  corrente» con due spazi ora viene preso. R-926R7-2 è chiusa per fondi, withdraw, profitt, USDC e cashback.
+- `modules/notte/notte.py:414`: `_parla_di_denaro` usa la categoria Unicode Sc. Rischi: eccezioni e lentezza. **Ok.**
+  - `unicodedata.category` non solleva errori, e la chiamata sta dentro il try di `filtra_riassunto` a `modules/notte/notte.py:457`: un errore dà «», mai un crash.
+  - €, $, £, ¥ e ₿ non regrediscono; ₹, ₽, ¢, ＄, ₩, ₪, ₺ e ₫ sono nuovi.
+  - Tempi su testi avversi di 4000 caratteri: al massimo 0,13 s (ripetizioni di «a.», uguale a HEAD); «conto» seguito da molti spazi 0,024 s. Il tempo cresce in modo lineare.
+- `tests/test_unit_notte.py:3692`: una frase per radice, e il test controlla che solo lo stadio del denaro la prenda (applica la lezione #922/#923). **Ok** per i mutanti di rimozione. Li ho rifatti io: 59 radici e 69 frasi, nessun mutante «senza radice» sopravvive, e muore anche «senza Sc». Restano vivi tre mutanti di forma:
+  - «prelie?v → preliev» (il blocco);
+  - «pag(?!in[ae]\b) → pag(?:amento)», perché nessuna frase contiene «pagato», che `_RIASS_RICHIESTA` non prende;
+  - «bancar → bancari\b».
+- `reports/setup_notte.md:85` e `modules/notte/notte.py:108` dichiarano «Un sinonimo fuori lista passa». **Riserva**: lo stesso testo (`modules/notte/notte.py:108`) dice che la lista copre «il dominio dell'operatore, broker e CRM», e «prelevato» dal broker è proprio di quel dominio.
+
+### Finding
+
+- **R-927R7-1, MEDIA, bloccante** (stessa classe di R-926R7-1: riscrivere una radice restringe la copertura rispetto a HEAD): `modules/notte/notte.py:407`.
+  - Correzione: `prel(?:i?e)v`, che prende sia «prelev» sia «preliev».
+  - Aggiungere a `_FRASI_DENARO` la frase «Rossi ha prelevato ieri.»: così il mutante muore.
+  - Ricontrollare la riga di `reports/stato_progetto.md:9`, che oggi dice «R-926R7-1 chiusa».
+  - Il resto del delta è a posto: dopo la correzione mi aspetto un'approvazione.
+- **R-927R7-2, BASSA**: alcune forme di radici già in lista passano. Non è una regressione: passano anche a HEAD.
+  - paid, fees, cards, profit/profits, bank/banks/banking, saldato/saldare, versiamo/verserà/verserò.
+  - Sono plurali, coniugazioni o traduzioni inglesi di radici presenti, non «sinonimi fuori lista».
+  - Ipotesi di correzione: `fees?\b`, `cards?\b`, `profit`, `paid\b`, `bank`, `sald(?:[oi]\b|at|ar)`. Manca una frase di test con «pagato» e una con «bancario».
+- **COSMETICHE**:
+  - `tests/test_unit_notte.py:3684` (101 caratteri) e `tests/test_unit_notte.py:3686` (102 caratteri) smentiscono «nessuna riga aggiunta oltre i 100 caratteri».
+  - `modules/notte/notte.py:638` è di 100 caratteri (101 byte), quindi non è lunga.
+
+### Controlli fatti
+
+- Test: tests/test_unit_notte.py 368 passed; tests/test_unit_kernel.py 1225 PASS 0 FAIL. Li ho lanciati sull'albero di lavoro, che coincide con l'indice.
+- Wall of Shame: nessuno slicing della cronologia (il `[:RIASSUNTO_INGRESSO_MAX]` è su testo ed era già presente), nessuna simulazione di output dei tool. Non tocca provider, il tetto delle 10 iterazioni o `_get_window`.
+
+### Rischio escluso
+
+Non ho verificato come Telegram mostra il messaggio filtrato, perché in questo ambiente non c'è il bot vero. Restano aperte anche R-923R7-1/4 (sosia latini, NFKC prima del tetto): non sono toccate da questo delta e non le ho risondate. Non ho cercato sinonimi del denaro oltre le circa 150 forme della sonda: la lista resta un limite dichiarato.
+
+### Memoria
+
+Ho aggiunto la riga `#927-R7 — 2026-12-10 — BOCCIATO — …` e una lezione: la regola del #926 vale anche per una radice riscritta sul posto, e il confronto HEAD/staged va fatto su tutte le radici cambiate già al primo giro (al #926 avevo mancato `prelie?v`). Committata con `scripts/commit_memoria_revisore.sh` (5224a91c, solo quel file); l'indice staged è intatto, con lo stesso hash.
+
+File utili:
+- /home/user/Gas/modules/notte/notte.py
+- /home/user/Gas/tests/test_unit_notte.py
+- /home/user/Gas/.claude/agents/memoria_revisore.md
+- /tmp/claude-0/s/783638956785/scratchpad/r927/sonda.py (confronto HEAD/staged)
+- /tmp/claude-0/s/783638956785/scratchpad/r927/mutanti.py (mutanti)
+- /tmp/claude-0/s/783638956785/scratchpad/r927/reg.py (riproduzione del blocco)
+
+### Commit `76c0cce4` — review #928-R7 (terzo giro, verdetto valido)
+
+## VERDETTO: APPROVATO CON RISERVE
+
+Review #928-R7, terzo giro del delta su R-925R7-1/2. Ramo `claude/r7-r9-resoconto-arresto`, PR #444. Diff staged sopra d1b162f8 (HEAD 5224a91c): 4 file, +87/−24, sha256 del diff 335963d3. Il diff è ancora lo stesso anche dopo il commit della mia memoria.
+
+Letture obbligatorie fatte: CLAUDE.md (sez. 1, 4, 5, 8, 9, 10), reports/stato_progetto.md (righe 1-14) e la coda di .claude/agents/memoria_revisore.md (lezioni #925-#927, in particolare «confronto HEAD/staged su TUTTE le radici cambiate»).
+
+**Elementi del diff esaminati**
+
+- `modules/notte/notte.py:407` — `prelev` di HEAD diventa `prel(?:i?e)v`. Rischio: un altro restringimento come al #927. Sonda con il vero `filtra_riassunto`: «Rossi ha prelevato tutto dal broker.», «prelevare», «preleva», «prelevamento» e «prelievo» vengono tutte tolte. I due mutanti di forma («prelev» e «preliev») sono uccisi. **ok, R-927R7-1 chiusa.**
+- `modules/notte/notte.py:404` — `_RIASS_DENARO` con 63 alternative. Rischio: una perdita di copertura rispetto a HEAD (lezione #926/#927). Sonda HEAD contro staged su due copie separate (git archive e checkout-index), con il vero `filtra_riassunto`: 24970 frasi (65 radici × 70 suffissi × minuscolo/Maiuscolo/MAIUSCOLO, a inizio frase e dopo «Rossi», più simboli e marchi). HEAD toglie 11310 frasi, lo staged 18646. L'unico restringimento è «pagina/pagine» (12 frasi), voluto e già accettato al #925. bonific, versa, ricaric e pay sono passati da `_RIASS_RICHIESTA` alla lista del denaro come prefissi nudi, a parità di copertura. Le due regex hanno un solo punto d'uso: `modules/notte/notte.py:457`. **ok.**
+- `modules/notte/notte.py:414` — `_parla_di_denaro`: lista oppure carattere di categoria Unicode Sc. Rischio: perdere i simboli che HEAD prendeva (€ $ £ ¥ ₿), un'eccezione, tempi più lunghi. €, $, £, ¥, ₿, ₹, ₽, ¢ e ＄ vengono tolti. Il mutante «senza Sc» è ucciso da «Rossi ha 30 € sul broker.». Viene chiamata dentro il try di `filtra_riassunto` (`modules/notte/notte.py:457`), quindi non può far crashare il giro. Tempi nel caso peggiore uguali a HEAD (0,04 s; «㏂»×4000 ≈ 2,1 s, che è la R-923R7-4 già aperta). **ok.**
+- `tests/test_unit_notte.py:3702` — ogni frase di `_FRASI_DENARO` deve essere presa solo dallo stadio del denaro (niente parole-spia, solo lettere latine), come chiede la lezione #922. Rifatti in modo indipendente i 63 mutanti «senza radice»: tutti uccisi. **ok.**
+- `tests/test_unit_notte.py:3690` — c'è la frase «Rossi ha prelevato ieri.». Ci sono anche le frasi chieste in R-927R7-2: pagato, bancario, paid, fees, cards, profit, bank, saldato, Verserò, Versiamo. Ho verificato che vengono tolte anche le forme vicine: profits, banks, saldare, verserà. **ok, R-927R7-2 chiusa.** Nessuna riga aggiunta supera 100 caratteri, quindi le cosmetiche #927 sono chiuse.
+- `modules/notte/notte.py:410` — `investi` e `cost[oai]\b`; `modules/notte/notte.py:409` — `sald(?:[oi]\b|at|ar)`. Rischio: forme flesse di parole della lista che passano intere. **riserva R-928R7-1.**
+- `reports/stato_progetto.md:9` — l'affermazione «nessun mutante vivo, né di rimozione né di forma». **riserva R-928R7-2.**
+- `reports/setup_notte.md:85` — «Un sinonimo fuori lista passa.» È corretta, ma non copre le forme flesse di parole della lista (vedi R-928R7-1). **ok, con riserva collegata.**
+
+Test, sulla copia dell'indice con il venv dello scratchpad: tests/test_unit_notte.py 379 passed; tests/test_unit_kernel.py 1225 PASS, 0 FAIL (round-trip agentico). Nessun antipattern del Wall of Shame: niente slicing della history, niente output di tool simulato, nessun guardrail toccato.
+
+**Riserve**
+
+- **R-928R7-1 BASSA** — Forme flesse di radici della lista passano intere. Prova con il vero `filtra_riassunto`:
+  - «Rossi investe nel broker.», «Rossi investo.», «The investment is new.»: `investi` vuole la «i». Allo stesso tempo prende «Ho investigato i log.». Proposta: `invest(?!ig)`.
+  - «Il servizio è costato molto.», «costerà», «The cost is high.»: `cost[oai]\b` è una forma chiusa.
+  - «Rossi salda domani.», «salderà».
+  - «Rossi versò ieri.».
+
+  Non sono regressioni: passavano anche a HEAD. Però `reports/setup_notte.md` elenca «saldo, prezzo…» e dichiara solo che passa un sinonimo fuori lista, non una forma flessa di una parola che è in lista. È la stessa classe di R-927R7-2.
+- **R-928R7-2 BASSA** — `reports/stato_progetto.md:9` dice «nessun mutante vivo, né di rimozione né di forma». Vale per i 63 mutanti di rimozione e per le forme scelte dal chiamante, non in generale. Ho generato i mutanti in automatico (chiusura con \b di ogni prefisso, tolta un'opzione da ogni [..] e (?:..), s?/i?/[ct]? fissati): 81 mutanti, 23 vivi.
+  - Circa 14 sono restringimenti veri: `bank\b` (banks e banking, chiesti in R-927R7-2), `rebate\b` (rebates, parola del dominio), sald senza «ar» (saldare, chiesto in R-927R7-2), sald senza «i» (saldi), `cost[oi]` (perde costa), `cost[oa]` (perde costi), `banca\b` (banche), `mutuo\b` (mutui), `rata\b` (rate), `importo\b` (importi), `soldi\b` (soldo), `bitcoin\b`, `wallet\b`, `money\b`.
+  - Gli altri sono equivalenti nei fatti: `versiamo\b`, `conto\s+corrente\b`, `satispay\b`/`revolut\b`/`postepay\b`/`bancomat\b`, `euro?\b`.
+  - Correzione: aggiungere le frasi (banks, rebates, saldare, saldi, costa, costi, banche, mutui, rate, importi) oppure riscrivere la frase dello stato limitandola a ciò che è stato provato.
+
+**Cosmetiche**
+
+- Nuovi falsi positivi, dalla parte sicura (diventano «[…]»): «Ho investigato i log.», «La perdita di dati è chiusa.», saldatura, costa (la riva), fondi (verbo fondere).
+- «pagò» viene tolta ma nessun test la prova.
+- Docstring di `modules/notte/notte.py:98`: va a capo dopo «niente» con una riga corta.
+
+**Rischio escluso**
+
+- Non ho verificato come Telegram mostra il messaggio del mattino, né un invio reale: non si riproduce in sviluppo senza bot e token.
+- Il corpus di 24970 frasi viene da radici e suffissi generati, non da un dizionario completo. Quindi i sinonimi fuori lista (CPA, margine, balance, invoice: passano, ed è dichiarato) non li ho sondati in modo sistematico.
+- Non ho rifatto il controllo sulla CI del nuovo head: il commit non esiste ancora.
+
+**Memoria**
+
+Riga contatore #928-R7 e una lezione aggiunte in /home/user/Gas/.claude/agents/memoria_revisore.md, committate con `scripts/commit_memoria_revisore.sh` (commit 50556592). L'indice del diff sotto review non è stato toccato: sha256 ancora 335963d3.
+
+Sonde riproducibili in /tmp/claude-0/s/783638956785/scratchpad/r928/probe/ (run.py per HEAD contro staged, mut.py per i mutanti, forme.py per le forme flesse, tempi.py per i tempi).
+
+### Merge `6f1c5cf2` (main 94f01b80) e `3605c3f1` (main 7c5b2700, #439)
+
+Solo `reports/` e `.claude/agents/memoria_revisore.md` (fuori dal perimetro): nessuna review richiesta, conflitti risolti con la regola 3.
+
+
+## Allegato — testo originale del verdetto #924-MERGE-R7 (sostituito dal riemesso nel §4)
+
+```text
+## VERDETTO: APPROVATO CON RISERVE
+
+Review #924-MERGE-R7. Ho controllato il merge staged di origin/main c81f30f2 (#435 firma, che contiene #437, #438 e #441) nel ramo `claude/r7-r9-resoconto-arresto` (PR #444, HEAD cbda7728, base 078a32af). Rispetto a HEAD lo staged tocca 29 file (+2884/−206). L'hash ufficiale del diff staged (`bash scripts/hash_diff_staged.sh`), preso prima e dopo la mia riga di memoria, è `ee2a378b0614017f979145c34901bb3e665aebb66b94dc64cf12021b269d7041`.
+
+Letture obbligatorie fatte: CLAUDE.md (§1, 5, 8, 10), reports/stato_progetto.md letto a pezzi, memoria del revisore (lezioni sui merge: 2026-10-12, 2026-12-02, 2026-12-04).
+
+### Risoluzione del merge (confronto file per file sui tre lati)
+- Ognuno dei 26 file toccati solo da main è identico a MERGE_HEAD (gas.py, modules/gate/gate.py, tutto modules/sviluppo/, crm, bot.py e i test).
+- I file toccati solo dal ramo sono identici a HEAD: `modules/notte/notte.py` e `tests/test_unit_notte.py`. Fa eccezione `reports/setup_notte.md`, che ha in più la frase V-3 dichiarata.
+- `reports/handoff.md`, `reports/ultimo_report.md` e `reports/diff_sessione.md` sono identici a HEAD, come vuole la regola 3.
+- `.claude/agents/memoria_revisore.md` è l'unione esatta dei due lati. Ho confrontato le righe come multiinsiemi (base + ramo + main): nessuna riga in più, nessuna in meno, e ogni lato conserva il suo ordine.
+- `reports/stato_progetto.md` è uguale a main più le 2 righe del ramo. L'unica riga diversa dall'atteso è quella della fetta, aggiornata con la verifica esterna #444. Ho controllato via API il link al commento 7467008275: è sull'head cbda7728.
+- Nessun marcatore di conflitto, `git diff --check` pulito, nessun carattere invisibile (Cf/Cc) nelle righe aggiunte.
+
+### Elementi del diff esaminati
+- `modules/notte/notte.py:782` — `_consumo_forte` importa `_env_flag`, `_leggi_uso_claude_cli` e `_tetto_claude_cli_usd` da gas.py. Rischio: che main li abbia rinominati o ne abbia cambiato la firma. Main tocca gas.py solo in due punti: `gas.py:2530` (tre prefissi negati della cassetta) e `gas.py:7544` (il comando `firma-chiavi`). I tre nomi esistono invariati a `gas.py:931`, `gas.py:1445` e `gas.py:1475`. Sonda sull'albero unito con `GAS_CLAUDE_CLI=1`: `{'forte_usato': 0.0, 'forte_tetto': 4.6}`; senza il flag: `{}`. Esito: ok.
+- `modules/notte/notte.py:356` — `_compito_contaminato` usa il segno del kernel `gas.py:2546`, che legge `UNTRUSTED_INPUT_TOOLS` (`modules/gate/gate.py:108`). Rischio: che main abbia cambiato il taint o aggiunto strumenti che il segno non vede. Main non tocca né `modules/gate/gate.py:108` né il corpo di `gas.py:2546`, e non aggiunge strumenti al kernel. Sonda col segno vero di GasKernel: `read_file` dà True, `data_ora` dà False. Anche `tests/test_unit_notte.py:3415` usa il segno vero. Esito: ok.
+- `modules/gate/gate.py:570` (contesto, di main) — `_ombreggia_o_firma` mette al livello MAI `modules/sviluppo/` e i file di codice in radice con nome della libreria standard. Rischio: che i compiti di notte si vedano negare delle scritture. Notte non chiama `livello_scrittura`, il catalogo d'esempio non scrive file e la suite del gate passa (850). Esito: ok.
+- `modules/notte/notte.py:939` — notte importa da `modules.telegram.bot` `TELEGRAM_MAX_CHARS`, `invia_notifica`, `lunghezza_telegram` e `tronca_visibile`. Main cambia bot.py solo nella riga del merge a voce (`modules/telegram/bot.py:1120`). La catena bot → cassetta → firma → cryptography viene caricata solo quando serve: notte non dipende da cryptography. Esito: ok.
+- `reports/setup_notte.md:82` — la V-3 della verifica esterna #444 è dichiarata. L'ho provata con `filtra_riassunto`: «Il pagamento di Rossi non è arrivato. Tutto il resto è in ordine.» passa intera, senza «[…]». La frase dichiarata è vera e copre quello che il verificatore chiedeva. Esito: ok.
+
+### Test sull'albero unito (copia dell'indice, venv del scratchpad, cryptography 51.0.1 già presente)
+- tests/test_unit_notte.py, test_unit_gate.py, test_unit_sottofondo.py e test_unit_manutenzione.py: **1411 passed** (295 + 850 + 215 + 51). Notte 295, come alla #923; il gate ha i 2 test nuovi di main.
+- `python tests/test_unit_kernel.py`: **1225 PASS, 0 FAIL**. Main modifica T100 ma non aggiunge test, quindi il conteggio non cambia.
+- In più ho lanciato cassetta, esecutore e crm: 559 passed + 2 test che hanno bisogno di `git` (falliti nella copia senza .git, passati nel repo vero), cioè 561 in totale.
+
+### Riserve
+- **R-924MR7-1 BASSA — regola 3 incompleta.** È lo stesso schema di R-922MV-1 e delle lezioni del 2026-12-02 e del 2026-12-04. Il merge butta l'handoff di main (#435), ma in stato_progetto.md mancano:
+  - (a) La #435 risulta ancora aperta: è MERGIATA il 6-12 (c81f30f2, head b1d9e7cb), ma `reports/stato_progetto.md:39` dice ancora «ramo `claude/mani-voce-firma`».
+  - (b) Il verdetto finale del bot su b1d9e7cb (review 6213798255, APPROVATO CON RISERVE, neutral). La sua V-1 BASSA è vera: la regex a `modules/sviluppo/esiti.py:62` accetta qualunque parola di 4-40 caratteri dopo il numero. L'ho riprodotto sull'albero unito: «no 10 euro» dà ('NO', 10), «no 3 volte» dà ('NO', 3), «mergia 3 grazie» dà ('MERGIA', 3).
+  - (c) La verifica esterna #435 su cacec244 (commento 7466535404). Contiene una V-2 BASSA: `modules/__init__.py` è al livello 2 del cancello e la regola G4 non lo copre. Oggi sta solo nel §6 dell'handoff scartato.
+  - (d) La V-2 bassa del bot #435 su c2e0b592 («il test della chiave fuori portata non copre ogni strumento»), che nel §7 di main risulta «aperta».
+
+  Correzione: una riga «Verdetti finali sulla #435» nello stato, col commit di fine-task.
+- **R-924MR7-2 BASSA — report di sessione da rifare dopo il merge.** handoff, ultimo_report e diff_sessione sono ancora quelli di cbda7728. Dopo il commit la base della sessione diventa c81f30f2: rispetto a main restano 8 file, +1128/−1013. Da aggiornare: §2 (diff --stat sulla base nuova), §4 (con questo verdetto), §6 (CI del nuovo head) e §1 (il merge). È anche la correzione chiesta dalla V-1 della verifica esterna #444.
+- **COSMETICHE:**
+  - La modifica di `reports/setup_notte.md` finisce dentro il commit di merge invece di un commit a parte: va citata nel messaggio del commit.
+  - `reports/stato_progetto.md:429` (riga preesistente del ramo, non del merge) elenca ancora «bot #408 V-3 2° giro» come dichiarato in docstring, mentre la #444 lo chiude.
+
+### Cosa NON ho verificato
+- La correttezza del codice della #435 (firma, cassetta, esecutore, cancello G4). È già passato da revisore e verifiche (#911–#938-MV, cinque revisioni di sicurezza). Io ho verificato solo che i file siano identici a main e che i test passino sull'albero unito.
+- La CI del commit di merge: non è ancora pushato.
+- Il comportamento reale su Mac/VPS (Telegram, `claude -p`, chiave Ed25519): non riproducibile qui.
+- Le riserve del §7 di main le ho controllate per ID e per presenza nello stato, non rilette nel merito una per una. R-911MV-1/2, R-912MV-1 e R-920MV-2 risultano chiuse nell'handoff di main.
+
+### Memoria
+Ho scritto la riga `#924-MERGE-R7` in coda a `/home/user/Gas/.claude/agents/memoria_revisore.md`, senza lezioni nuove: è una recidiva di lezioni già in memoria. `bash scripts/commit_memoria_revisore.sh` è uscito con 0 ma non ha committato. Con il merge in corso `git commit -o` non è permesso: in gas_debug.log c'è il WARN «cannot do a partial commit during a merge». L'indice è intatto e l'hash staged resta `ee2a378b…`.
+
+La riga è solo nel working tree (stato `MM`). Se la metti in staging prima di `bash scripts/segna_review_ok.sh`, l'hash del diff cambia. Altrimenti committala dopo il merge.
+```
+
+## Allegato B — testo originale del verdetto #943-MERGE-444 (sostituito dal riemesso nel §4: citava solo file identici a main, fuori dal diff di sessione)
+
+## VERDETTO: APPROVATO CON RISERVE
+
+Review #943-MERGE-444: merge staged di origin/main 564788b8 (porta le PR #450 e #440) nel ramo `claude/r7-r9-resoconto-arresto` (HEAD 229d5aa1, base comune 7c5b2700). 7 file, +222/−20, sha256 del diff staged a5d3000f. Letture obbligatorie fatte: CLAUDE.md §5, stato_progetto, memoria.
+
+**Cosa ho verificato**
+- `gas.py:4040` — `_fonte_esito_firma` portato da main (#440). Rischio esaminato: che il merge cambi il motore rispetto a main, o che il codice della notte del ramo dipenda da questi metodi. Verifiche:
+  - `git diff --cached origin/main -- gas.py .github tests/test_unit_kernel.py` è vuoto;
+  - `modules/notte/notte.py` non chiama i metodi della firma cambiati da main (gas.py:4040-4310).
+  - Esito: ok.
+- `.github/workflows/ci.yml:36` — `runs-on: ubuntu-24.04`, uguale a main (#450). Rischio esaminato: la perdita del check «unit-suite». La chiave del job è invariata. Esito: ok.
+- Confronto file per file tra indice, HEAD, main e base:
+  - uguali a main: gas.py, ci.yml, tests/test_unit_kernel.py, reports/coda_notte.md;
+  - uguali al ramo (HEAD): modules/notte/notte.py, tests/test_unit_notte.py, roadmap, setup_notte, stato_storico, handoff, ultimo_report, diff_sessione;
+  - memoria_revisore.md, bacheca.md e stato_progetto.md sono l'unione esatta dei due lati, riga per riga: nessuna riga in più, nessuna mancante.
+- Test:
+  - `tests/test_unit_notte.py`: 379 passed, rifatto da me sull'indice prima delle 15:13;
+  - suite del kernel (`/tmp/claude-0/s/783638956785/scratchpad/kernel_444m.txt`): 1241 PASS, 0 FAIL, exit=0. Questa suite non importa modules.notte.
+
+**Riserve**
+- **R-943M-1 BASSA** (si ripete l'errore già segnalato come R-927CN-1): lo stato staged non dice che le PR arrivate con questo main sono mergiate.
+  - `reports/stato_progetto.md:22` tiene ancora la #440 tra le «PR aperte»;
+  - `reports/stato_progetto.md:28` non segna mergiata la #450;
+  - `reports/stato_progetto.md:8` ha ancora l'intestazione «Su main (94f01b80»;
+  - la riga 53 dà ancora il residuo della voce 9 «nella #440».
+  - Da sistemare al fine-task: data, sha 564788b8 / 069284a2, verdetto del bot.
+- **R-943M-2 (processo)**: alle 15:13-15:14, mentre la review era in corso, sono comparse modifiche NON in stage.
+  - File: `modules/notte/notte.py` (+153/−490), `tests/test_unit_notte.py`, `reports/setup_notte.md`.
+  - Non sono revisionate e restano fuori da questo verdetto: non vanno nel commit di merge (niente `git commit -a`). Controlla che siano volute.
+  - Per colpa loro il gate ha bloccato `commit_memoria_revisore.sh`, che comunque non potrebbe funzionare durante un merge (git non permette un commit parziale).
+
+**Rischio escluso**: non ho rifatto la CI vera su ubuntu-24.04 né il bot sull'head del merge. Qui non sono riproducibili: fanno fede i check della PR #444 dopo il push.
+
+**Memoria**: riga #943-MERGE-444 più una lezione scritte in `/home/user/Gas/.claude/agents/memoria_revisore.md` con lo strumento di modifica, perché il gate bloccava la shell. NON sono committate né in stage. Mettila in staging (`git add .claude/agents/memoria_revisore.md`) PRIMA di `bash scripts/segna_review_ok.sh`, altrimenti lo SHA del marcatore non corrisponde. Lo sha a5d3000f si riferisce al diff senza questa riga.
