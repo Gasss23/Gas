@@ -117,14 +117,22 @@ def _vero(v: Any) -> bool:
 
 
 CAMPO_PIN_MAX_CHARS = 200
+_INVISIBILE_PIN = re.compile("[\ufe00-\ufe0f\U000e0100-\U000e01ef\u115f\u1160\u3164\uffa0]")
 
 
 def _campo_pin(text: Any) -> str:
     """Campo del pin su UNA riga (verifica esterna #222 V-2): un a-capo nel nome o
     nella prossima azione di un lead non deve creare una riga finta nel blocco.
     Audit 2026-11-10 B4: capato a CAMPO_PIN_MAX_CHARS, così un solo campo enorme
-    (es. un nome di 3000 caratteri) non svuota il pin degli altri lead."""
-    s = " ".join(_sanitize_memory_text(str(text)).split())
+    (es. un nome di 3000 caratteri) non svuota il pin degli altri lead.
+    R6, secondo passaggio di M1 (10-12): via anche i caratteri di formato Unicode
+    (categoria Cf: spazi a larghezza zero, controlli bidi come U+202E) e gli altri
+    invisibili noti (R-955CN-2): selettori di variante U+FE00-FE0F e U+E0100-E01EF,
+    riempitivi Hangul U+115F, U+1160, U+3164, U+FFA0. Limite: altri caratteri che non
+    si vedono, fuori da queste liste, passano."""
+    s = "".join(ch for ch in _sanitize_memory_text(str(text))
+                if unicodedata.category(ch) != "Cf" and not _INVISIBILE_PIN.match(ch))
+    s = " ".join(s.split())
     if len(s) <= CAMPO_PIN_MAX_CHARS:
         return s
     return s[:CAMPO_PIN_MAX_CHARS - 1] + "…"
@@ -4729,7 +4737,18 @@ class GasKernel:
                 righe_anon.append(f"- {len(tutti_attivi)} lead attivi "
                                   "(dettagli solo al cervello forte)")
                 for c in attivi:
-                    nome = _campo_pin(c.get("nome") or c.get("chiave") or "?")
+                    if c.get("non_fidato"):
+                        # R6, secondo passaggio di M1 (10-12): un lead scritto da un turno
+                        # che aveva letto testo di terzi entra nel pin solo con l'id e lo
+                        # stato, mai col nome o la chiave (testo libero); il nome con ricorda.
+                        _cid = c.get("id")
+                        _id = f"#{_cid}" if isinstance(_cid, int) else "?"
+                        _chiama = (f' con ricorda(contatto="{_id}")' if _id != "?"
+                                   else " con ricorda")
+                        righe.append(f"- contatto {_id} [{c.get('stato')}] "
+                                     f"(non fidato: nome{_chiama})")
+                        continue
+                    nome = _campo_pin(c.get("nome") or c.get("chiave") or "?") or "?"
                     # R6 C-pin (M1, 10-12): la prossima azione è testo libero, anche di
                     # terzi: nel pin solo che c'è; il testo con ricorda. L'ultimo contatto
                     # solo se è una data vera.
@@ -5213,6 +5232,12 @@ class GasKernel:
         None → (None, None); rubrica illeggibile → (None, nota «NON letta»), V-1 bot #273."""
         if self.memory is None:
             return None, None
+        # R-955CN-1: l'appiglio «#<id>» che il pin dà per i lead non fidati si risolve
+        # per id, mai per sottostringa (che troverebbe un altro lead col numero dentro)
+        m_id = re.fullmatch(r"#\s*([0-9]{1,12})", str(termine).strip())
+        if m_id:
+            per_id = self.memory.get_contatto(int(m_id.group(1)))
+            return (per_id, None) if per_id else (None, f"Nessun lead con id #{m_id.group(1)}.")
         esatto = self.memory.get_contatto_per_chiave(termine)
         if esatto:
             return esatto, None

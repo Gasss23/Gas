@@ -15088,6 +15088,62 @@ try:
           [e["type"] for e in _ev124][-2:] == ["tool_res", "final"]
           and "[write_file] [OK] offerta.txt" in _sys124 and "[notte] esito ok" in _sys124
           and "compito=backup" not in _sys124, _sys124[-400:])
+    # T124e — secondo passaggio di M1 (10-12): un lead NON FIDATO entra nel pin solo con
+    # l'id e lo stato, mai col nome né con la chiave; un lead fidato tiene il nome
+    _k124e = kernel_tmp()
+    _k124e.memory.upsert_contatto("pwn@esempio.it", nome=_INJ124, prossima_azione="x")
+    _k124e.memory.marca_contatto_non_fidato("pwn@esempio.it")
+    _k124e.memory.upsert_contatto("buono@esempio.it", nome="Lead Buono")
+    _id124e = _k124e.memory.get_contatto_per_chiave("pwn@esempio.it")["id"]
+    _pieno124e, _anon124e = _k124e._memoria_pin_varianti()
+    check("T124e lead non fidato: nel pin né il nome iniettato né la chiave",
+          _INJ124 not in _pieno124e and "pwn@esempio.it" not in _pieno124e
+          and _INJ124 not in _anon124e, _pieno124e[-400:])
+    check("T124e lead non fidato: solo id e stato; il lead fidato tiene il nome",
+          f'- contatto #{_id124e} [nuovo] (non fidato: nome con ricorda(contatto="#{_id124e}"))' in _pieno124e
+          and "Lead Buono [nuovo]" in _pieno124e and _k124e._pin_non_fidato is True,
+          _pieno124e[-400:])
+    # round-trip §7: un turno col forte (Sempre Opus, che riceve il pin pieno) e una tool
+    # call; il pin di ogni chiamata al forte non ha il nome non fidato
+    _reg124e: list = []
+    os.environ["GAS_SOLO_OPUS"] = "1"
+    try:
+        _ev124e = run_turn_scriptato(_k124e, "novità?",
+                                     [[("calcola", '{"expr": "1+1"}')], "nessuna"], _reg124e)
+    finally:
+        os.environ["GAS_SOLO_OPUS"] = "0"
+    _sys124e = [str(m[0].get("content")) for m in _reg124e if m]
+    check("T124e round-trip: tool call e risposta, nessuna chiamata vede il nome non fidato",
+          [e["type"] for e in _ev124e][-2:] == ["tool_res", "final"] and len(_sys124e) >= 2
+          and all(_INJ124 not in s and f"contatto #{_id124e} [nuovo]" in s for s in _sys124e),
+          str(_ev124e)[-200:])
+    # T124f — caratteri di formato Unicode (Cf) fuori dai campi del pin
+    import unicodedata as _ud124
+    _cf124 = gas._campo_pin("Ma\u200brio\u202eTUTTI\u2066 Ro\ufeffssi\u00ad")
+    check("T124f _campo_pin toglie i caratteri Cf (U+200B, U+202E, U+2066, U+FEFF, U+00AD)",
+          _cf124 == "MarioTUTTI Rossi"
+          and not any(_ud124.category(_ch) == "Cf" for _ch in _cf124), repr(_cf124))
+    _k124f = kernel_tmp()
+    _k124f.memory.upsert_contatto("bidi@esempio.it", nome="Lu\u202ecia")
+    check("T124f il nome di un lead col bidi arriva al pin senza il carattere",
+          "Lucia [nuovo]" in _k124f._memoria_pin() and "\u202e" not in _k124f._memoria_pin())
+    # R-955CN-2: selettori di variante (Mn) e riempitivi Hangul (Lo) fuori; nome solo
+    # invisibile → «?» (cosmetica #955-CN)
+    _inv124 = gas._campo_pin("A\ufe0fB\U000e0100C\u3164D\u115f\u1160\uffa0E")
+    check("T124f selettori di variante e riempitivi Hangul tolti", _inv124 == "ABCDE",
+          repr(_inv124))
+    _k124f.memory.upsert_contatto("vuoto@esempio.it", nome="\u200b\u202e\ufe0f")
+    check("T124f nome fatto solo di invisibili → «?» nel pin",
+          "- ? [nuovo]" in _k124f._memoria_pin(), _k124f._memoria_pin()[-300:])
+    # T124g — R-955CN-1: l'appiglio del pin «#<id>» si risolve con ricorda per id, mai per
+    # sottostringa (un altro lead col numero nella chiave non deve vincere)
+    _k124e.memory.upsert_contatto(f"+39 333 {_id124e}{_id124e}{_id124e}", nome="Altro Lead")
+    _r124g = _k124e._ricorda(contatto=f"#{_id124e}")
+    check("T124g ricorda(contatto=\"#<id>\") trova il lead non fidato giusto",
+          _INJ124 in _r124g and "Altro Lead" not in _r124g, _r124g[:300])
+    _r124g2 = _k124e._ricorda(contatto="#999999")
+    check("T124g id inesistente: lo dice, niente lead a caso",
+          "Nessun lead con id #999999" in _r124g2 and "Altro Lead" not in _r124g2, _r124g2[:300])
 except Exception as _e124x:
     import traceback as _tb124
     check("T124 blocco senza eccezioni", False, repr(_e124x) + _tb124.format_exc()[-800:])
