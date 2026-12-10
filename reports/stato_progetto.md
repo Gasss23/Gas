@@ -19,6 +19,7 @@
 
 ## PR aperte
 
+- **Roadmap §5 verificata contro il codice** (ramo `claude/roadmap-s5-verifica`, sotto-chat di M1, solo documenti): 7 voci aggiornate con file:riga e test; quelle senza prove restano aperte.
 - **#444** Notte: resoconto dopo l'arresto duro e messaggio del mattino che dice cosa è successo (sotto-chat di M1): riserve BASSE in quella PR.
 - **#413** (codex) sito TradeGasFX, solo documenti, ferma da novembre.
 
