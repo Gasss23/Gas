@@ -7,8 +7,8 @@
 ## §0 DECISIONI UMANE RICHIESTE
 
 1. Merge della PR #451 (https://github.com/Gasss23/Gas/pull/451). Tocca `scripts/` e `.github/` (macchina del bot): il bot dà neutral e il merge lo decide l'operatore.
-2. R5, backup fuori dal server: va deciso dove salvarlo. Lo script per ora non lo fa (capitolo 8 della roadmap).
-3. R5, cervello forte sul server: con `GAS_SOLO_OPUS` acceso, Gas sul server si ferma finché Claude non è disponibile lì. «Claude Code sul server» è ancora da decidere, insieme a R2 (roadmap, capitolo 11).
+2. R5, backup fuori dal server, **da decidere all'acquisto** (M1, 10-12). Raccomandazione: backup cifrato verso lo storage del fornitore o verso il Mac. Lo script per ora non lo fa.
+3. R5, Claude sul server, **da decidere all'acquisto** (M1, 10-12). Raccomandazione: sì, perché con `GAS_SOLO_OPUS` acceso, senza Claude, Gas sul server si ferma. Le regole d'uso dell'abbonamento vanno riverificate prima (CLAUDE.md §2, roadmap R2 e capitolo 11).
 
 PR letta con `gh api "repos/Gasss23/Gas/pulls?head=Gasss23:claude/r5-server-preparazione&base=main&state=open"` → `451	https://github.com/Gasss23/Gas/pull/451`. In questo ambiente `gh pr` non è disponibile: si usa solo REST.
 
@@ -33,11 +33,11 @@ PR letta con `gh api "repos/Gasss23/Gas/pulls?head=Gasss23:claude/r5-server-prep
  .claude/perimetro_review.txt                              |   2 ++
  .github/workflows/ci.yml                                  |   8 ++++++++
  reports/diff_sessione.md                                  |  27 +++++++++++++++------------
- reports/guida_server_netcup.md                            | 189 +++++++++++++++
+ reports/guida_server_netcup.md                            | 191 +++++++++++++++
  reports/handoff.md                                        | n/d
  reports/roadmap.md                                        |   6 +++---
- reports/stato_progetto.md                                 |   7 +++++--
- reports/ultimo_report.md                                  |  50 ++++++++++++++++++++++++++++++++++++--------------
+ reports/stato_progetto.md                                 |  10 ++++++++--
+ reports/ultimo_report.md                                  |  51 +++++++++++++++++++++++++++++++++++++--------------
  scripts/server/allarme.sh                                 |  89 +++++++++++++++
  scripts/server/installa_server.sh                         | 276 +++++++++++++++
  scripts/server/systemd/gas-allarme@.service.in            |   9 +++++++++
@@ -57,6 +57,8 @@ NB:
 ## §3 GIT LOG --ONELINE (sessione)
 
 ```
+ef521f09 docs(r5): backup e Claude sul server «da decidere all'acquisto», con raccomandazione
+b88ad124 docs(r5): report di fine task — preparazione del server Netcup
 48e12a74 fix(r5): riserve della review #940 — /tmp del bot e cartelle sopra la copia di root
 a9b474a8 chore(revisore): memoria review #941 — APPROVATO
 0902c579 feat(r5): preparazione del server Netcup — installazione, servizi systemd, allarme
@@ -249,14 +251,20 @@ Lo skip è `test_senza_root_si_ferma`: salta da root, perché lo script partireb
 Output reale (`gh api repos/Gasss23/Gas/actions/runs?branch=claude/r5-server-preparazione`; `gh run` porcelain non è disponibile qui) alla scrittura dell'handoff:
 
 ```
-48495097456	verifica-bot	pull_request_target	48e12a74	in_progress	-
+48495736521	verifica-bot	pull_request_target	ef521f09	in_progress	-
+48495734378	CI	push	ef521f09	in_progress	-
+48495637589	verifica-bot	pull_request_target	b88ad124	in_progress	-
+48495634397	CI	push	b88ad124	in_progress	-
+48495097456	verifica-bot	pull_request_target	48e12a74	completed	success
 48495091455	verifica-bot	pull_request_target	48e12a74	completed	skipped
 48495058925	CI	push	48e12a74	in_progress	-
 48494750296	CI	push	0902c579	in_progress	-
 ```
 
 Mappatura commit → run:
-- 48e12a74: CI 48495058925 (in corso); verifica-bot 48495097456 (in corso, dopo l'etichetta `verifica`).
+- ef521f09: CI 48495734378 (in corso); verifica-bot 48495736521 (in corso).
+- b88ad124 (report del primo /fine-task): CI 48495634397 (in corso); verifica-bot 48495637589 (in corso).
+- 48e12a74: CI 48495058925 (in corso); verifica-bot 48495097456 (completata, success).
 - a9b474a8: nessuna run su questo SHA (pushato insieme a 48e12a74).
 - 0902c579: CI 48494750296 (in corso).
 - 8052c1fb, 71c26023: nessuna run su questi SHA (pushati insieme a 0902c579).

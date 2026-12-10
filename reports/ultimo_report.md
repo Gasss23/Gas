@@ -3,8 +3,8 @@
 ## DECISIONI UMANE RICHIESTE
 
 1. Merge della PR #451 (https://github.com/Gasss23/Gas/pull/451). Tocca `scripts/` e `.github/`, quindi il bot dà neutral e il merge lo decide l'operatore.
-2. R5, backup fuori dal server: va deciso dove salvarlo. Lo script per ora non lo fa (capitolo 8 della roadmap).
-3. R5, cervello forte sul server: con `GAS_SOLO_OPUS` acceso, Gas sul server si ferma finché Claude non è disponibile lì. «Claude Code sul server» è ancora da decidere, con R2.
+2. R5, backup fuori dal server, **da decidere all'acquisto** (M1, 10-12). Raccomandazione: backup cifrato verso lo storage del fornitore o verso il Mac. Lo script per ora non lo fa.
+3. R5, Claude sul server, **da decidere all'acquisto** (M1, 10-12). Raccomandazione: sì, perché con `GAS_SOLO_OPUS` acceso, senza Claude, Gas sul server si ferma.
 
 ## Esito
 
@@ -31,6 +31,7 @@ Fetta unica: **R5, preparazione del server** (chiesta da M1) — **FATTA**.
 - `scripts/server/` aggiunto al perimetro di review.
 - Guida per l'operatore: `reports/guida_server_netcup.md`.
 - Aggiornati la roadmap (R5 e capitolo 8) e lo stato del progetto.
+- Su richiesta di M1, guida e stato segnano backup e Claude sul server come «da decidere all'acquisto», con la raccomandazione (ef521f09).
 
 Revisore:
 - #939-R5 BOCCIATO, con 2 MEDIA corrette: la ripresa al boot sarebbe stata uccisa da systemd; l'aggiornamento passava da `/tmp`, dando a gas una strada verso root.
