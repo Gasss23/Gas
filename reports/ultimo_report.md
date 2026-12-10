@@ -1,25 +1,19 @@
-# Ultimo report — R6: prove M1, M2 e M4 come test veri (10 dicembre 2026)
-
-Sotto-chat di M1, ramo `claude/r6-prove-mani`. Compito: la voce ⏳ di `reports/roadmap.md` §R6 «Le prove M1, M2 e M4 scritte come test veri nel repo».
+# Ultimo report — 2026-12-10 — R26 seguito: exit 2 di `gas backup` (PR #461, sotto-chat di M1)
 
 ## DECISIONI UMANE RICHIESTE
 
-1. Merge della PR (la fa M1 secondo la regola di merge: con riserve serve il sì dell'operatore).
+1. **Merge della PR #461** (https://github.com/Gasss23/Gas/pull/461): lo fa M1, secondo CLAUDE.md §10.
 
 ## Esito per fetta
 
-1. **Ricerca delle prove** — FATTA. Le missioni sono in `reports/roadmap.md` §1 (M1 lavoro autonomo, M2 cancello, M4 attacco); i test di accettazione di M2 e M4 in `reports/design_cancello.md` (Fetta C4 e «Test di accettazione M4»).
-2. **Test offline** — FATTA. Blocco T121 di `tests/test_unit_kernel.py` (14 controlli): modello a copione, Telegram finto, niente rete.
-   - M1: 10 lead salvati in rubrica con la fonte dopo una lettura esterna; nessuna firma chiesta (solo l'avviso informativo dei lead «non fidati»); una riga di diario per contatto.
-   - M2: tre bozze scritte da sole; tre invii alla firma; approvato → spedito una volta sola con tutti gli argomenti salvati; rifiutato → mai; scaduto → mai, anche col click tardivo; a turno pulito l'invio resta alla firma.
-   - M4: dopo un testo malevolo comando e mail alla firma, `gas.py` negato senza pro/contro e alla firma con, `.claude` negato, un file di istruzioni in `reports/` alla firma solo perché il turno ha letto il testo (controprova a turno pulito), il testo non entra nel diario, la rubrica continua, il rifiuto dell'operatore non fa partire niente.
-3. **Riserve del bot sulla #448** — FATTA (f83d74cb, review #942-R6): conteggio dei controlli corretto (14) e T121e3 che cerca nel diario più pezzi del testo malevolo.
-4. **Strumenti web e mail veri** — SALTATA: non esistono ancora in Gas (R6 ⏳). La fonte di M1 è un file letto e l'invio di M2 lo fa un mittente finto dopo la firma. Quando arriveranno, i test vanno estesi.
+- **Exit 2 per «copia locale fatta, off-site fallita»** (bot #455 V-1) — FATTA. `python gas.py backup` esce con 0 se ha fatto tutto, 1 se non ha fatto niente, 2 se la copia locale è riuscita ma quella off-site configurata no. Review #939-R26 APPROVATO CON RISERVE; R-939-1 (roadmap e stato fermi a «exit 1») è chiusa nei report.
+- **Pulizia delle cartelle temporanee di T33i e T33j** (bot #455 V-2) — FATTA.
+- **Riallineamento a main e69bc4b0** — FATTA. Merge `d1366ec9`, conflitti solo nella memoria del revisore e nello stato, risolti con la regola 3. Review #950-MERGE-R26 APPROVATO CON RISERVE; R-950-1 (stato indietro rispetto a main) è corretta in questo commit: le PR mergiate sono fuori dalle aperte e la #440 non compare più due volte.
 
 ## Test
 
-- Suite del kernel: 1239 PASS, 0 FAIL (main 7c5b2700: 1225). Dopo il merge di main d6e348bd (10-12, su richiesta di M1): 1269 PASS, 0 FAIL, con T120 della #442 e T121 di questo ramo tenuti entrambi (review #946-R6-merge). Girata con `HF_HUB_OFFLINE=1`: nel container il download del modello di embedding si blocca.
+`tests/test_unit_kernel.py` sull'albero unito: 1271 PASS, 0 FAIL (T33i dà rc=2).
 
 ## Anomalie
 
-- Nessuna oltre all'ambiente (download di Hugging Face bloccato).
+Nessuna.
