@@ -1,136 +1,174 @@
 # HANDOFF — Dossier di fine sessione
 
-**Sessione:** 2026-12-10 — CI: unit-suite su ubuntu-24.04 (sotto-chat di M1, ramo `claude/ci-runner-fissato`, PR #450, da main `7c5b2700`).
+**Sessione:** 2026-12-06 e 2026-12-10 — Coda notte voce 9: test del bot #281 (V-1) e fonte dell'esito della firma (V-2); merge di main nel ramo
 
----
+Sotto-chat di M1 (il turno di notte automatico è fermo da fine ottobre). Ramo `claude/coda-notte-voce9` da origin/main `078a32af`; il 10-12, su richiesta di M1, merge di origin/main `94f01b80` (#443) e poi `7c5b2700` (#439, riallineamento dei documenti) nel ramo (base nuova dei blocchi git: `7c5b2700`). Fetta di sicurezza (firme): nessun cambio di regola, solo test e una lettura del DB in meno.
 
 ## §0 DECISIONI UMANE RICHIESTE
 
-1. Merge della PR #450 (https://github.com/Gasss23/Gas/pull/450): tocca `.github/` (macchina del bot), quindi `verifica-bot` dà `neutral` e decide l'operatore. Condizione: `unit-suite` verde sul ramo con «Image: ubuntu-24.04» nel log.
-2. R-939CI-2: decidere se fissare anche `verifica-bot.yml` (installa socat e ripgrep via apt su `ubuntu-latest`).
-
----
+1. Merge della PR #440 (https://github.com/Gasss23/Gas/pull/440), a cura di M1 col sì dell'operatore: verdetto del bot e verifica esterna APPROVATO CON RISERVE (solo BASSE e COSMETICHE), quindi niente merge autonomo. Prima: CI e `verifica-bot` verdi sulla nuova testa.
+2. Fetta di sicurezza (firme): secondo passaggio indipendente nella chat claude.ai col link della PR (fine-task §4quater).
 
 ## §1 SCOPE & ESITO FETTE
 
-- **Fetta 1 — Diagnosi del rosso della CI**: `FATTA` — sorgenti apt vuote su alcuni runner 26.04 (actions/runner-images#15501); guasto intermittente.
-- **Fetta 2 — `unit-suite` su ubuntu-24.04**: `FATTA` — 58541dc0, 43a5a13f (review #939-CI, #940-CI).
-- **Fetta 3 — Bacheca e stato**: `FATTA` — in questo commit di fine task.
-- **Fetta 4 — `verifica-bot.yml`**: `SALTATA — macchina del bot, decide l'operatore (R-939CI-2)`
-
----
+- **Fetta 1 — V-1 bot #281, test mancanti**: `FATTA`. T78ai (rifiuto dell'operatore), T78aj (firma non riconosciuta, via click del bridge), T78ak (hash non integro), T78al (memoria degradata, tabella dei segni illeggibile, memoria senza il metodo).
+- **Fetta 2 — V-2 bot #281, DB letto più volte**: `FATTA`. `_fonte_esito_firma` restituisce la fonte; `recupera_esito_firma` non rilegge il segno (clear 2 → 1 lettura; riscrittura 3 → 2, la seconda è il controllo anti-doppione di `_storia_esito_firma`). T78am.
+- **Fetta 3 — coda notte e stato**: `FATTA`. Voce 9 tolta da «Da fare» di `reports/coda_notte.md`, «Fatte» aggiornata con la PR #440; `reports/stato_progetto.md` aggiornato.
+- **Fetta 4 — merge di origin/main 94f01b80 (#443) nel ramo** (10-12, richiesta di M1): `FATTA`. Conflitti solo in memoria del revisore, stato e report (regola 3 di `reports/lavoro_parallelo.md`): report della sessione dal ramo (riserve e decisioni di main già nello stato), memoria e stato con entrambi i lati. Review #927-CN APPROVATO CON RISERVE; R-927CN-1 sistemata nello stato. Kernel sull'albero unito 1241 PASS, 0 FAIL.
+- **Fetta 5 — merge di origin/main 7c5b2700 (#439) nel ramo** (10-12): `FATTA`. Main aveva cambiato solo report e documenti (stato snellito sotto le 100 righe, storico in `reports/stato_storico.md`): conflitti solo nei report, nessun file del perimetro, revisore non richiesto. Stato = versione di main con la #440 tra le PR aperte; la R-927CN-1 è superata dalla riscrittura di main («Su main (94f01b80…)»).
+- **Verifiche sulla testa 66619af1** (10-12): bot `verifica-bot` success con APPROVATO CON RISERVE (V-1 BASSA CI non conclusa alla lettura, V-2 BASSA test che coprono ma non distinguono, V-3 e V-4 COSMETICHE); verifica esterna APPROVATO CON RISERVE ([commento](https://github.com/Gasss23/Gas/pull/440#issuecomment-7570676525)): V-1 BASSA la data «bot ripartito il 6-12» (sulla #440 il primo success è del 10-12: corretto qui), V-2 BASSA come sopra, V-3/V-4 COSMETICHE. Nessun problema di codice.
+- **Nota cosmetica del revisore** (commento in `recupera_esito_firma`): `SALTATA — non è una riserva; cambiarla avrebbe richiesto un nuovo giro di review per un commento`.
 
 ## §2 GIT DIFF --STAT (sessione)
 
 ```
- .claude/agents/memoria_revisore.md |   3 +++
- .github/workflows/ci.yml           |   8 +++++++-
- reports/bacheca.md                 |   1 +
- reports/diff_sessione.md           |  19 +++++++------------
+ .claude/agents/memoria_revisore.md |   4 ++++
+ gas.py                             |  49 +++++++++++++++++++++++++++++++++----------------
+ reports/coda_notte.md              |   3 +--
+ reports/diff_sessione.md           |  23 +++++++++++------------
  reports/handoff.md                 | n/d
- reports/stato_progetto.md          |   1 +
- reports/ultimo_report.md           |  24 ++++++++++--------------
+ reports/stato_progetto.md          |   3 ++-
+ reports/ultimo_report.md           |  34 +++++++++++++++++++---------------
+ tests/test_unit_kernel.py          | 170 ++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
 ```
 
-NB: regola «n/d» — il conteggio di `reports/handoff.md` non è misurabile mentre lo si scrive e la riga di totale è tolta; gli altri conteggi sono presi con i report già in stage.
+NB: regola «n/d» — il conteggio di `reports/handoff.md` non è misurabile mentre lo si scrive; riga di totale tolta. Base dei blocchi: `7c5b2700` (merge-base dopo il secondo merge di main).
 
 ## §3 GIT LOG --ONELINE (sessione)
 
 ```
-43a5a13f ci: commento del runner fissato con la causa vera e quando tornare indietro
-fa424eb5 chore(revisore): memoria review #940 — APPROVATO CON RISERVE
-0600c66d chore(revisore): memoria review #940 — APPROVATO CON RISERVE
-58541dc0 ci: unit-suite su ubuntu-24.04 (runner 26.04 senza sorgenti apt)
-2c2464a2 chore(revisore): memoria review #939 — APPROVATO CON RISERVE
+e66bccdd Merge di origin/main (7c5b2700, #439 riallineamento) nel ramo della voce 9 (#440)
+66619af1 docs(coda-notte): voce 9 — report dopo il merge di main, R-927CN-1 e riserve della verifica esterna #440 nello stato
+9858bcd7 Merge di origin/main (94f01b80, #443) nel ramo della voce 9 (#440)
+66312fe5 docs(coda-notte): voce 9 — report, stato, coda e dossier con la review #921-CN
+45ce3ff2 feat(firme): coda notte voce 9 — test del bot #281 V-1 e fonte dell'esito (V-2)
+74b60b54 chore(revisore): memoria review #921 — APPROVATO
 ```
 
-NB: il commit di fine-task che contiene questo file non compare in questo log, per costruzione. Il suo hash è nel `git log` del branch dopo il push.
+NB: il commit di fine-task che contiene questo file non compare in questo log, per costruzione.
 
 ## §4 VERDETTO DEL REVISORE (per commit motore)
 
-Due review sul diff staged prima del commit. I numeri #939 e #940 sono usati anche su altri rami: qui hanno il suffisso -CI.
+Due verdetti integrali: #921-CN sul commit di codice `45ce3ff2` e #927-CN sul merge di main `9858bcd7`.
 
-### Review #939-CI (commit 58541dc0)
+### Review #921-CN (commit 45ce3ff2)
 
-## VERDETTO: APPROVATO CON RISERVE
+Verdetto integrale della review #921-CN sul commit `45ce3ff2` (diff staged sha256 06a16662…, marcatore aca52d5a…):
 
-Review #939-CI. Ramo `claude/ci-runner-fissato`, diff staged di 1 file (.github/workflows/ci.yml, +5/−1). Lo sha256 del diff è 7665aa2b, uguale prima e dopo la review.
+## VERDETTO: APPROVATO
+
+Review #921-CN (sotto-chat di M1, voce 9 della coda notte). Ho guardato il diff STAGED su `claude/coda-notte-voce9`, base origin/main 078a32a: 2 file, +203/−16, sha256 del diff 06a16662. Dopo la scrittura e il commit della memoria l'indice è ancora identico (stesso sha).
+
+Letture obbligatorie fatte: CLAUDE.md sez. 5, `reports/stato_progetto.md` e `reports/coda_notte.md` (voce 9, residuo V-1/V-2 bot #281, solo le parti che servono), la memoria del revisore (lezioni generali e voci #873–#891 sulle firme).
 
 **Elementi del diff esaminati**
-- `.github/workflows/ci.yml:34`: passa il job `unit-suite` da `runs-on: ubuntu-latest` a `ubuntu-24.04`. Rischio: che cambi il nome del check required. **ok**: la chiave del job resta `unit-suite` e non ha un `name:`, quindi il check che il ruleset cerca per nome non cambia. Con yaml.safe_load: jobs = [unit-suite, handoff-check], nessun `paths-ignore`.
-- `.github/workflows/ci.yml:75`: il passo bubblewrap (`apt-get update` e install). Rischio: che su 24.04 non funzioni. **ok**: è scritto per 24.04 e rilassa AppArmor, il sysctl `kernel.apparmor_restrict_unprivileged_userns`. Nel log del job fallito bwrap passa solo perché era già installato («already the newest version»).
-- `.github/workflows/ci.yml:121`: `playwright@1.63.0 install --with-deps chromium`. Rischio: che non giri su 24.04. **ok**: la stessa versione è su main dall'11-11 (e196964e), quando `ubuntu-latest` era ancora 24.04 (il passaggio a 26.04 è del 17-11). Python 3.11 viene da setup-python come prima del 17-11.
-- `.github/workflows/ci.yml:392`: `handoff-check` resta su `ubuntu-latest`. **ok**: non usa apt, solo setup-python e git.
-- `.github/workflows/ci.yml:30`: il commento sulla causa. **riserva**, vedi R-939CI-1.
-- Contesto, `.github/workflows/verifica-bot.yml:185`: il bot fa `apt-get install -y bubblewrap socat ripgrep` su `ubuntu-latest`. **riserva**, vedi R-939CI-2.
 
-**Causa verificata (log del job 148835459964, run 48453516692)**
-- Il job ha girato su ubuntu-26.04, immagine 20261207.23.1.
-- `apt-get update` scarica SOLO da packages.microsoft.com: l'archivio Ubuntu manca del tutto. Corrisponde a una segnalazione aperta il 9-12 nel repository delle immagini dei runner di GitHub, la issue #15501 di actions/runner-images: «[Ubuntu 26.04] Empty ubuntu.sources on some AWS runners with 20261207.23.1, so no Ubuntu package can be installed».
-- Due job sulla STESSA immagine 20261207.23.1 (148815744844 e 148811999985) avevano azure.archive.ubuntu.com e nessun «Unable to locate package».
-- Quindi il guasto è intermittente e dipende dal runner, non dall'immagine. «Rossa per tutte le PR» è esagerato: alle 01:52 la run 48451996311 era verde sull'immagine 20261129.15.1. Il fisso a 24.04 resta un rimedio ragionevole e robusto: la issue riguarda solo 26.04.
+- `gas.py:4036`: `_fonte_esito_firma` restituisce una delle quattro fonti (cronologia, clear, segno, nessuna) e legge il segno nel DB al più una volta. Ho controllato che la regola fosse la stessa di prima: il blocco in cronologia viene guardato per primo (senza leggere il DB); un segno illeggibile (None) vale «nessuna»; il clear vale solo se è letto come vero. Esito: ok.
+- `gas.py:4054`: `_esito_firma_in_storia` ora passa dalla fonte e restituisce sempre un bool. L'unico chiamante, il controllo anti-doppione in `gas.py:4104`, è invariato. Ho cercato casi in cui il nuovo dica «in storia» dove il vecchio non lo diceva, o il contrario. Ho fatto un confronto vecchio/nuovo: ho caricato il gas.py di main con importlib sotto un altro nome e ho usato uno store finto che conta letture, salvataggi e segni. Sono 1536 combinazioni: blocco sì/no, segno True/False/None/eccezione, clear True/False/None/eccezione, 6 esiti, riga presente o assente, salvataggio riuscito o fallito, memoria None. Risultato: 0 differenze sul predicato e 0 su `recupera_esito_firma` (valore restituito, cronologia, salvataggi, segni, esiti registrati). Esito: ok.
+- `gas.py:4031`: `_leggi_segno_esito` usa getattr + callable, come chiesto dal V-2. Il confronto ha trovato una sola differenza: memoria con un attributo `esito_in_storia` presente ma NON chiamabile, blocco in cronologia. Prima nasceva un TypeError, preso dall'except esterno: niente salvataggio, ritorno None. Ora la storia viene salvata e il segno scritto. È la conseguenza voluta del V-2, va nella direzione giusta (il segno si mette solo con la storia su disco) e non si può verificare con il MemoryStore vero (`modules/memory/store.py:2055` restituisce sempre True/False/None). Esito: ok.
+- `gas.py:4281` e `gas.py:4288`: con fonte clear si esce subito con None. Prima si rileggeva il segno, che era vero, e non si faceva niente: stesso effetto. Con fonte cronologia c'è una sola lettura del segno, e il segno si scrive solo se `_save_history()` riesce (R-531-1 intatto: il mutante «senza save» fa cadere T78u). Esito: ok.
+- `gas.py:4306`: `gia_notificato = fonte == _FONTE_SEGNO` sostituisce la terza lettura. È equivalente perché lo store restituisce solo True/False/None, quindi «vero» e `is True` coincidono. Il recupero continua a non eseguire mai nulla: nessun reclamo né `execute_tool_call` nel ramo. Esito: ok.
+- `tests/test_unit_kernel.py:8607` (T78ai rifiuto), `tests/test_unit_kernel.py:8634` (T78aj firma non riconosciuta, passando dal click del bridge), `tests/test_unit_kernel.py:8652` (T78ak hash non integro): coprono i percorsi del V-1. Per ognuno: segno nel DB, nessuna esecuzione né reclamo, e dopo un clear nessuna riscrittura. Esito: ok.
+- `tests/test_unit_kernel.py:8675` (T78al): memoria degradata (`available=False`), tabella dei segni eliminata, memoria senza il metodo. Il rischio guardato era un'eccezione che esce o un'esecuzione ripetuta: entrambi esclusi (`_ex78al == ["run_command"]`, cioè solo l'esecuzione originale). Esito: ok.
+- `tests/test_unit_kernel.py:8714` (T78am): fonte giusta nei 4 casi e numero di letture. Ho riprodotto: 1 lettura con fonte cronologia o clear, 2 con fonte segno o nessuna (la seconda è il controllo anti-doppione). Esito: ok.
 
-**Finding**
-1. **R-939CI-1, BASSA.** Il commento in `.github/workflows/ci.yml:30` indica la causa sbagliata: «pacchetti dei font mancanti». In realtà il file delle sorgenti apt del runner (`ubuntu.sources`) è vuoto su alcuni runner, e allora non si installa nessun pacchetto Ubuntu, non solo i font. Inoltre non dice quando tornare a `ubuntu-latest`. Correzione: scrivere la causa vera, citare la issue #15501 e la condizione di ritorno (issue chiusa).
-2. **R-939CI-2, BASSA, fuori dal diff.** `.github/workflows/verifica-bot.yml:185` installa socat e ripgrep via apt su `ubuntu-latest`, quindi è esposto allo stesso guasto. Se capita, il job `verifica` si ferma, il check `verifica-bot` non conclude e la PR non si può mergiare. Non ho verificato se socat e ripgrep sono già installati nell'immagine 26.04: se lo sono, apt passa come per bubblewrap. Non va corretto in questa PR (è la macchina del bot, quindi esito neutral e decide l'operatore): va scritto in bacheca e in stato_progetto.md.
-3. **R-939CI-3, BASSA.** La CI non prova più sul runner vero il layout di 26.04 per `_programmi_fuori` (`modules/web/browser.py:272`, comandi di base collegati sotto /usr/lib/cargo). Resta solo la simulazione in `tests/test_unit_web_browser.py:465`. Inoltre il codice voce e web arrivato dopo il 17-11 ha girato in CI solo su 26.04. Il ritorno a `ubuntu-latest` va scritto in stato_progetto.md come voce aperta, altrimenti il fisso a 24.04 diventa permanente senza che nessuno lo decida.
+**Prove rifatte da me**
 
-**Condizione di merge:** `unit-suite` verde sulla run CI del ramo, con «Image: ubuntu-24.04» nel log del job e i passi voce e web eseguiti (non saltati).
+- Suite del kernel sull'indice (`HF_HUB_OFFLINE=1`): 1241 PASS, 0 FAIL; le 16 verifiche nuove passano tutte.
+- `tests/test_unit_manutenzione.py` (l'altro test che chiama le funzioni della firma): 51 passed.
+- Mutanti su una copia esportata dell'indice, uccisi 8 su 8:
+  - M1 `gia_notificato=False`: falliscono T78v e T78am.
+  - M2 clear senza uscita: falliscono T78w, T78z, T78q e T78am.
+  - M3 terza lettura reintrodotta: falliscono T78am segno e nessuna (letture=3).
+  - M4 None trattato come segno: fallisce T78al per 2 volte.
+  - M5 senza callable: la suite si ferma con AttributeError (exit diverso da 0, niente riga di RIEPILOGO).
+  - M6 segno contato come «in storia»: 9 FAIL.
+  - M7 cronologia senza lettura del segno: fallisce T78am (letture=0).
+  - M8 cronologia senza `_save_history`: fallisce T78u.
+- CLAUDE.md §5: nessun taglio della cronologia nel diff (i soli `[:150]` sono sul testo di dettaglio dei check) e nessuna simulazione di tool. §9: `recupera_esito_firma` resta tutto dentro try/except con `logging.warning`; l'unico punto che può sollevare (`esito_in_storia`) è chiamato solo dentro i try di `_storia_esito_firma` e `recupera_esito_firma`, come prima. Cap delle 10 iterazioni, cap 8k e `_get_window` non toccati.
+
+**Nota cosmetica (non è una riserva)**
+
+- Il commento a `gas.py:4279` dice «il segno nel DB si legge una volta sola, qui o dentro la fonte». È vero per il codice di `recupera_esito_firma`, ma quando riscrive c'è una seconda lettura nel controllo anti-doppione di `_storia_esito_firma` (`gas.py:4104`), scritta solo nel commento del test. Basta aggiungere mezza riga.
 
 **Rischi esclusi (non verificati)**
-- Data di fine supporto di ubuntu-24.04 sui runner GitHub: non l'ho controllata sulla documentazione di GitHub (l'API delle release del repository delle immagini mi ha risposto 403 in questa sessione). Ubuntu supporta la 24.04 fino ad aprile 2029. Che GitHub tenga le ultime due LTS (quindi 24.04 fino all'arrivo della 28.04) lo so a memoria, non l'ho verificato.
-- Il comportamento reale della suite su 24.04 non l'ho riprodotto: lo prova solo la run CI del ramo.
-- Il ruleset `main-lock` non l'ho letto via API (servono permessi admin). Il nome del check l'ho dedotto dalla chiave del job.
 
-**Wall of Shame:** non si applica, il diff non tocca codice Python, history o tool.
+- Scritture concorrenti di un altro processo sullo stesso DB fra lettura e scrittura (kernel del bot e kernel della notte): non provate. La tabella accetta solo inserimenti, quindi il segno può solo passare da False a True. Prima la lettura per `gia_notificato` avveniva più tardi, ora una volta sola prima: in una gara il testo potrebbe dire la causa classica invece di «già notificato». Mai una nuova esecuzione.
+- Comportamento sul Mac e sulla VPS non verificato: solo container. Non ho lanciato la suite pytest larga (telegram, notte, voce): `modules/telegram/bot.py` non è toccato e le funzioni cambiate non sono chiamate fuori da gas.py.
 
-**Memoria:** riga #939-CI e una lezione nuova in `/home/user/Gas/.claude/agents/memoria_revisore.md`, salvate con `scripts/commit_memoria_revisore.sh` nel commit 2c2464a2. L'indice di `.github/workflows/ci.yml` è invariato (sha 7665aa2b). Il marcatore della review (`segna_review_ok.sh`) non l'ho creato: tocca all'agente principale.
+**Memoria**
 
-### Review #940-CI (commit 43a5a13f)
+- Riga contatore `#921-CN` e una lezione nuova aggiunte in fondo a `/home/user/Gas/.claude/agents/memoria_revisore.md`. La lezione: un mutante che fa crashare la suite non compare come FAIL, quindi i mutanti uccisi vanno contati dal codice d'uscita e dalla riga di RIEPILOGO, non cercando «FAIL».
+- Committata con `scripts/commit_memoria_revisore.sh` nel commit 74b60b5 (solo quel file). Il diff staged sotto review è rimasto intatto.
+
+File utili: `/home/user/Gas/gas.py`, `/home/user/Gas/tests/test_unit_kernel.py`, lo script del confronto vecchio/nuovo `/tmp/claude-0/s/503663808920/scratchpad/rev921/script/differenziale.py`, lo script dei mutanti `/tmp/claude-0/s/503663808920/scratchpad/rev921/script/mutanti.py`.
+
+### Review #927-CN (merge di main, commit 9858bcd7)
 
 ## VERDETTO: APPROVATO CON RISERVE
 
-Review #940-CI. Ramo `claude/ci-runner-fissato` (PR #450), sopra 58541dc0. Nel diff staged c'è un solo file (`.github/workflows/ci.yml`, +6/−4); sha256 del diff: 19d8e9df54112bae4451d53fd7b387b355673e633ae62dcf3a4e5cda824a097f. Ho fatto le letture obbligatorie: CLAUDE.md sez. 5, grep mirato su reports/stato_progetto.md e la coda della mia memoria.
+Review #927-CN: merge di origin/main 94f01b80 (#443) nel ramo `claude/coda-notte-voce9` (PR #440, HEAD 66312fe5, base comune 078a32af), 30 file in stage. Prima della review ho letto CLAUDE.md (sez. 5), lo stato in reports/stato_progetto.md (le parti che servivano) e la mia memoria.
 
-**Cosa ho controllato nel diff**
-1. `.github/workflows/ci.yml:30` — il commento nuovo dà la causa: su alcuni runner 26.04 con immagine 20261207.23.1 il file delle sorgenti apt è vuoto (actions/runner-images#15501). Rischio esaminato: una causa di nuovo sbagliata o troppo generica. Esito: ok. Dice «alcuni runner», quindi un guasto che capita a intermittenza su certi runner e non su tutta l'immagine. È coerente con i log letti al #939: nel job 148835459964 c'era solo packages.microsoft.com, mentre due job sulla stessa immagine avevano azure.archive.ubuntu.com. R-939CI-1 per la causa è chiusa.
-2. `.github/workflows/ci.yml:34` — il commento dice quando tornare indietro: a ubuntu-latest quando la issue è chiusa, con rimando allo stato. Esito: **riserva** (R-940CI-1, sotto). La seconda metà di R-939CI-1 è chiusa nel testo.
-3. `.github/workflows/ci.yml:36` — `runs-on: ubuntu-24.04` è invariato. Rischio esaminato: che il commento rompa lo YAML o cambi la chiave del job, cioè il nome del controllo obbligatorio «unit-suite». Esito: ok. L'ho verificato con yaml.safe_load: runs-on=ubuntu-24.04, job = ['unit-suite', 'handoff-check']; nessun `name:` e nessun paths-ignore aggiunti. Nessuna regola del Wall of Shame toccata: niente history, niente tool, nessun guardrail.
+**Cosa ho esaminato nel diff**
+- `gas.py:4040` — `_fonte_esito_firma` (voce 9). Rischio: l'unione automatica rompe le funzioni del ramo. Ho rifatto l'unione con `git merge-file` su base, ramo e main: il risultato è identico al blob in stage. Le righe cambiate dal ramo ci sono tutte, identiche, nel confronto stage/main. Per le righe di main vale lo stesso nel confronto stage/HEAD. — ok
+- `gas.py:4284` — `recupera_esito_firma` legge la fonte una volta sola (`gia_notificato` dalla fonte, `gas.py:4310`). Rischio: main tocca queste funzioni o chi le chiama. Ho cercato tutti gli usi di `_fonte_esito_firma`, `_leggi_segno_esito`, `_esito_firma_in_storia`, `recupera_esito_firma` ed `esito_in_storia`: i file di main non li toccano. L'unico chiamante esterno è `modules/telegram/bot.py:1309`, e la modifica di main a bot.py riguarda solo `merge_a_voce` (riga 1117 circa). — ok
+- `gas.py:2530` e `gas.py:7561` — le aggiunte di main: i file della cassetta resi illeggibili al modello e il comando `firma-chiavi`. Rischio: perse o spostate dall'unione. Sono presenti e identiche; le righe dopo sono scalate di 17. — ok
+- `tests/test_unit_kernel.py:8714` (T78am) e `tests/test_unit_kernel.py:12038` (T100 di main con la chiave di prova) — righe identiche a ciascun lato. Sull'indice esportato la suite del kernel dà `=== RIEPILOGO: 1241 PASS, 0 FAIL ===` con rc 0, 5 SKIP (sandbox OS e T30e). I 17 check di T78ai–T78am e T100a passano. L'output del chiamante (`/tmp/claude-0/s/503663808920/scratchpad/merge440_kernel.txt`) è stato scritto alle 00:20:22, dopo il merge (MERGE_HEAD alle 00:19:13), e dice la stessa cosa. — ok
+- Suite di main che importano il kernel, sull'indice esportato: test_unit_cassetta, gate, crm, telegram_voce ed esecutore danno 1483 passed e 2 failed. I 2 falliti usano `git check-ignore`, che dà rc 128 perché la copia esportata non è un repo git. Rilanciati nell'albero vero (uguale all'indice) passano: in tutto 1485 passed. — ok
+- Controllo a tre vie per blob:
+  - i 26 file toccati solo da main sono identici a main;
+  - `reports/coda_notte.md` (toccato solo dal ramo) è identico a HEAD;
+  - handoff, ultimo_report e diff_sessione sono quelli del ramo (regola 3);
+  - nessun conflitto rimasto aperto, albero di lavoro uguale all'indice.
+  — ok
+- `reports/stato_progetto.md:10` (contesto) — confronto riga per riga (contando le righe ripetute) fra base, ramo, main e stage: nessuna riga persa. L'unica riga unita a mano, «Notte 29→30», è uguale al testo di main con la sola sostituzione del ramo («NON scritti» → «scritti il 6-12 (PR #440, vedi sopra)»): provato con un replace esatto. La riga della voce 9 è in cima. Controllo della regola 3: nello stato ci sono la domanda 2, la copia cifrata «non ancora confermata ATTIVA», le note della #441 («12» a mano, hook «compact») e la decisione 25. — riserva (sotto)
+- `.claude/agents/memoria_revisore.md` (contesto) — unione dei due lati: il confronto stage/main dà solo le 2 righe del ramo, quello stage/HEAD nessuna riga tolta. — ok, una nota cosmetica
 
-**Finding**
-- **R-940CI-1 — BASSA**: il commento rimanda a una «voce aperta in reports/stato_progetto.md». All'inizio della review il grep (runner/24.04/15501) non trovava nulla, né a HEAD né nel working tree. A fine review la voce è comparsa nel working tree ma NON è in staging: riga «Runner CI» in reports/stato_progetto.md con R-939CI-2/3, più la riga in reports/bacheca.md. Va committata nel fine-task di questa stessa PR. Se no il commento della CI rimanda a qualcosa che non esiste.
-- **COSMETICA**: la seconda menzione dice «issue #15501» senza il nome del repo. Si può confondere con le issue e PR di Gas, dove #450 è una PR. Si scrive meglio «actions/runner-images#15501» anche lì. Non blocca.
+**Riserve**
+- **R-927CN-1 (BASSA)**: lo stato non dice che la #443 è MERGIATA (8-12, 94f01b80, head d0691502), né riporta il verdetto finale del bot su quell'head (`gh api …/pulls/443/reviews`): APPROVATO CON RISERVE.
+  - V-1 BASSA: «CI non conclusa alla lettura». Poi è diventata verde: unit-suite, handoff-check e verifica-bot success su d0691502.
+  - V-2 COSMETICA: due giunture ancora nel testo, «; La V-1 è chiusa» e «(R-924CRM-1). sostituisce».
+  - La frase «merge #443 già fatto … già nello stato» è vera solo per le decisioni e le riserve, non per il merge.
+  - Stesso caso già visto con R-924CRM-1. Si sistema nel commit dei report di fine-task.
+- **COSMETICA**: in memoria la #921-CN (6-12) sta dopo la #924-CRM (8-12). Le altre unioni hanno seguito l'ordine di data.
 
-**Rischio escluso esplicitamente**
-- Non ho riletto lo stato attuale di actions/runner-images#15501 (aperta/chiusa e testo). Da questa sessione l'API GitHub di quel repo è bloccata (403 «access not enabled»). Mi baso su quanto verificato al #939 (aperta il 9-12, «some AWS runners»).
-- Non ho visto un'esecuzione della CI su questo commit: il diff tocca solo un commento, quindi il comportamento è identico a 58541dc0.
-- Resta la condizione del #939: si mergia solo con unit-suite verde sul ramo e «Image: ubuntu-24.04» nel log.
+**Cosa non ho verificato**
+- Il comportamento sul Mac e sulla VPS: non riproducibile qui.
+- Le altre suite del repo (hook, voce, web) e la CI sul commit di merge, che non esiste ancora: i file che non sono del kernel sono identici a main, dove la CI è verde su 94f01b80.
+- Non ho ripetuto mutanti né il confronto differenziale della voce 9 (fatti al #921-CN): le righe del ramo sono identiche byte per byte.
 
-R-939CI-2 e R-939CI-3 non sono nel diff, come dichiarato. Restano aperte finché le righe di stato e bacheca non sono committate.
+**Memoria e hash**
+- MERGE_HEAD c'è, quindi NON ho lanciato `scripts/commit_memoria_revisore.sh`. La riga #927-CN e una lezione sono in coda a `/home/user/Gas/.claude/agents/memoria_revisore.md`, e il file è in stage con `git add`.
+- sha256 del diff staged:
+  - prima della mia modifica: 7ecf28d8e901619b17d008d56059a7d98da524fbeb52216993ea3afbe72de063
+  - **dopo (da usare per il marcatore)**: 23d644352be3788e837e61a3e6c492ee4947f51c8414c2dfa172d51d94b80061
+- Nota: un tentativo di `git init` + commit nella copia esportata nello scratchpad è stato bloccato dal gate di review: nessun effetto sul repo.
 
-**Memoria**: riga `#940-CI` aggiunta in coda a /home/user/Gas/.claude/agents/memoria_revisore.md, nessuna lezione nuova. È stata committata da sola con scripts/commit_memoria_revisore.sh in 0600c66d; poi ho corretto il testo (la voce è comparsa nel working tree durante la review) e ricommittato in fa424eb5. L'indice del ramo è intatto: `.github/workflows/ci.yml` resta in staging, reports/bacheca.md e reports/stato_progetto.md sono modificati e non in staging.
+**File utili**
+- `/tmp/claude-0/s/503663808920/scratchpad/r927_kernel_idx.txt` (suite del kernel sull'indice esportato)
+- `/tmp/claude-0/s/503663808920/scratchpad/r927_idx` (copia esportata dell'indice)
 
 ## §5 DELTA TEST DEL MOTORE
 
-Nessuna modifica a gas.py/tests/: il diff tocca solo `.github/workflows/ci.yml` e i report. La prova è la run CI del ramo (§6).
+`python tests/test_unit_kernel.py` con `HF_HUB_OFFLINE=1` (nel container il download del modello di embedding si blocca nel proxy: T30e in SKIP come previsto), main `078a32af` → ramo:
+
+```
+main:  === RIEPILOGO: 1225 PASS, 0 FAIL ===
+ramo:  === RIEPILOGO: 1241 PASS, 0 FAIL ===
+```
+
++16 verifiche (T78ai 3, T78aj 2, T78ak 2, T78al 5, T78am 4), nessun FAIL. Dopo il merge di main (10-12), sull'albero unito: `=== RIEPILOGO: 1241 PASS, 0 FAIL ===`. Mutante V-2 (letture del segno in `recupera_esito_firma`, gas.py di main → ramo): clear 2 → 1, riscrittura 3 → 2. Round-trip agentico (§7 CLAUDE.md): coperto dai T78l/T78r esistenti, invariati e verdi.
 
 ## §6 STATO CI
 
-Output reale di `gh api repos/Gasss23/Gas/actions/runs?branch=claude/ci-runner-fissato` (id, workflow, SHA, stato, esito, evento) alla scrittura dell'handoff:
+Run sulla testa precedente `66619af1`, lette via `gh api repos/Gasss23/Gas/commits/66619af1…/check-runs` alla scrittura: `verifica-bot` success (APPROVATO CON RISERVE senza finding ALTA/MEDIA), `handoff-check` success, `unit-suite` in corso (il passo del kernel finito con success, secondo il bot).
 
-```
-48455204221	verifica-bot	58541dc0	completed	skipped	pull_request_target
-48455173728	CI	58541dc0	in_progress	-	push
-```
-
-Mappatura commit → run:
-- `2c2464a2`, `58541dc0`: primo push; la run CI testa 58541dc0 (`handoff-check` failure atteso: handoff della sessione precedente; `unit-suite` in corso alla scrittura).
-- `0600c66d`, `fa424eb5`, `43a5a13f`: pushati insieme al commit di fine task, nessuna run sui loro SHA.
-- Commit di fine task: run non ancora disponibile alla scrittura dell'handoff.
+- `74b60b54`: nessuna run (pushato con `45ce3ff2`). `45ce3ff2` e `66312fe5`: CI conclusa (su `66312fe5` success); `verifica-bot` in `startup_failure` (blocco dell'account dal 4-12, chiuso secondo la bacheca il 6-12; sulla #440 il primo success è del 10-12).
+- `9858bcd7`: nessuna run (pushato con `66619af1`). `66619af1`: come sopra.
+- `e66bccdd` (secondo merge di main) e commit di fine-task: run non ancora disponibile alla scrittura dell'handoff (si pushano insieme).
 
 ## §7 RISERVE APERTE
 
-- R-939CI-2 BASSA: `verifica-bot.yml` esposto allo stesso guasto (decide l'operatore).
-- R-939CI-3 BASSA: su 24.04 la CI non prova più il layout di 26.04 per `_programmi_fuori` del browser; tornare a `ubuntu-latest` quando actions/runner-images#15501 è chiusa (voce in `reports/stato_progetto.md`).
-- Cosmetica #940-CI: nel commento la seconda menzione dice «#15501» senza il nome del repo.
-- Chiuse: R-939CI-1 (#940-CI), R-940CI-1 (voce nello stato committata con questo fine task).
+- Nessuna riserva dalla review #921-CN; nota cosmetica non applicata (commento in `recupera_esito_firma`, che non cita la lettura del controllo anti-doppione).
+- Review #927-CN: R-927CN-1 superata dalla riscrittura dello stato di main (#439); cosmetica: ordine delle righe nella memoria del revisore.
+- Bot e verifiche esterne della #440 (APPROVATO CON RISERVE): V-2 BASSA test di rifiuto che coprono ma non distinguono dal vecchio codice; cosmetiche sul commento e sull'handoff. Riassunte nella riga della #440 in `reports/stato_progetto.md`.
