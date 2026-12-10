@@ -23,7 +23,6 @@
 ## Da fare (in ordine)
 
 ### A. Piccoli lavori accantonati
-9. **Residuo della voce «esito di una firma con la cronologia persa»** (la regola è fatta, vedi «Fatte»): mancano i test del bot #281 V-1 (segno nei percorsi di rifiuto, firma non riconosciuta, hash non integro, DB degradato in `_esito_firma_in_storia` e `recupera_esito_firma`) e il V-2 (in `recupera_esito_firma` il DB si legge due volte: far restituire a `_esito_firma_in_storia` la fonte, segno o cronologia).
 
 ### B. Riserve più grosse
 
@@ -49,7 +48,7 @@ Sei il TURNO DI NOTTE dello sviluppo di Gas (roadmap R3, repo GitHub Gasss23/Gas
 
 ## Fatte
 - R7 fette 1-5 (fuori dal turno automatico, chat M3 e sotto-chat di M1): ripresa dopo un crash (PR #364) e al boot (#398), lavori ricorrenti con stato (#399), tetti di tempo duri del sottofondo (#402) e del giro di notte (#408, #427), piano a passi scritto dal forte (#426, #431). Tutte mergiate entro il 2 dicembre.
-- Voce 9 — Esito di una firma con la cronologia persa — regola fatta: il segno nel DB vale solo se l'esito è in cronologia o se era già segnato al momento di un `clear` voluto (`storia_azzerata`, `esiti_coperti_da_clear`); il recupero riscrive l'esito dal DB dicendo la causa vera e non riesegue mai l'azione; test T78v–T78ah; review #868–#877, #890 e #891 e merge di main. PR #423, mergiata il 2 dicembre (a490de73). Restano i punti V-1 e V-2 del residuo sopra.
+- Voce 9 — Esito di una firma con la cronologia persa — regola fatta: il segno nel DB vale solo se l'esito è in cronologia o se era già segnato al momento di un `clear` voluto (`storia_azzerata`, `esiti_coperti_da_clear`); il recupero riscrive l'esito dal DB dicendo la causa vera e non riesegue mai l'azione; test T78v–T78ah; review #868–#877, #890 e #891 e merge di main. PR #423 (mergiata il 2-12). Residuo — test del bot #281 V-1 (segno nei percorsi di rifiuto, firma non riconosciuta, hash non integro, DB degradato) e V-2 (la fonte dell'esito restituita, il segno nel DB letto una volta): fatto il 6-12 dalla sotto-chat di M1 (turno di notte fermo da fine ottobre), test T78ai–T78am, review #921-CN, PR #440.
 - Voce 1 — Note cosmetiche del bot su #249 — fatta, PR #259 (notte del 2026-10-24)
 - Voce 2 — Prova del 22 ottobre dopo #247 registrata in `stato_progetto.md` — fatta, PR #259 (notte del 2026-10-24)
 - Voce 3 — Comando `/clear` su Telegram — fatta, PR #263 (notte del 2026-10-25)

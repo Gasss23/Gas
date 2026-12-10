@@ -8602,6 +8602,176 @@ try:
           and _tg78u2.chiamate[-1][1].get("text", "").startswith("✅ Approvata ed eseguita"),
           str(_blocco78(_k78u2, _id78u))[:200])
 
+    # T78ai–T78am — coda notte voce 9, residuo (V-1 e V-2 bot #281): il segno nei percorsi di
+    # rifiuto, la memoria degradata e la fonte restituita (il segno nel DB si legge una volta).
+    # T78ai — rifiuto dell'operatore: segno nel DB. Cronologia persa (nessun clear) → l'esito
+    # torna in storia; clear voluto → nessuna riscrittura. Mai un'esecuzione.
+    _k78ai = kernel_tmp()
+    _ex78ai = _spia75(_k78ai)
+    _id78ai = _k78ai.memory.enqueue_approval("run_command", {"command": "echo ai"})
+    with _TgFinto():
+        _k78ai.memory.resolve_approval(_id78ai, "rejected", telegram_user_id=4242)
+        _r78ai = _k78ai.applica_firma(_id78ai)
+    _b78ai = _blocco78(_k78ai, _id78ai)
+    check("T78ai rifiuto → blocco 'RIFIUTATA' e segno nel DB, nessuna esecuzione",
+          _r78ai["eseguita"] is False and "rifiutata" in _r78ai["esito"]
+          and [m["role"] for m in _b78ai] == ["user", "assistant"]
+          and "RIFIUTATA" in _b78ai[0]["content"]
+          and _k78ai.memory.esito_in_storia(_id78ai) is True and _ex78ai == [], str(_r78ai)[:150])
+    _k78ai.history = []  # cronologia persa o ripristinata, nessun clear
+    with _TgFinto():
+        _k78ai.applica_firma(_id78ai)
+    check("T78ai rifiuto con la cronologia persa → l'esito torna in storia, un solo blocco",
+          len(_blocco78(_k78ai, _id78ai)) == 2 and _ex78ai == []
+          and sum(1 for m in _k78ai.history if _tag78(_id78ai) in (m.get("content") or "")) == 1,
+          str(_k78ai.history)[:150])
+    _k78ai.clear_history()
+    with _TgFinto():
+        _k78ai.applica_firma(_id78ai)
+    check("T78ai rifiuto + clear voluto + nuova chiamata → nessuna riscrittura, nessuna esecuzione",
+          _k78ai.history == [] and _ex78ai == [] and _k78ai._fonte_esito_firma(_id78ai) == "clear",
+          str(_k78ai.history)[:150])
+    # T78aj — firma non riconosciuta (ID fuori da TELEGRAM_ALLOWED_IDS): segno nel DB; dopo un
+    # clear un nuovo click dell'operatore (bridge → applica_firma) non riscrive niente.
+    _k78aj = kernel_tmp()
+    _ex78aj = _spia75(_k78aj)
+    _id78aj = _k78aj.memory.enqueue_approval("run_command", {"command": "echo aj"})
+    with _TgFinto():
+        _k78aj.memory.resolve_approval(_id78aj, "approved", telegram_user_id=999)
+        _r78aj = _k78aj.applica_firma(_id78aj)
+    check("T78aj firma non riconosciuta → blocco e segno nel DB, nessuna esecuzione né reclamo",
+          "non riconosciuta" in _r78aj["esito"] and len(_blocco78(_k78aj, _id78aj)) == 2
+          and _k78aj.memory.esito_in_storia(_id78aj) is True
+          and _ex78aj == [] and _esec77(_k78aj) == [], str(_r78aj)[:150])
+    _k78aj.clear_history()
+    with _TgFinto() as _tg78aj:
+        _clicca77(_k78aj, _cb77(_id78aj), _tg78aj)
+    check("T78aj + clear + nuovo click → nessuna riscrittura, nessuna esecuzione né reclamo",
+          _k78aj.history == [] and _ex78aj == [] and _esec77(_k78aj) == []
+          and _k78aj._fonte_esito_firma(_id78aj) == "clear", str(_k78aj.history)[:150])
+    # T78ak — argomenti manomessi dopo la firma (hash non integro): segno nel DB; dopo un clear
+    # una nuova chiamata non riscrive niente e non esegue.
+    _k78ak = kernel_tmp()
+    _ex78ak = _spia75(_k78ak)
+    _id78ak = _k78ak.memory.enqueue_approval("run_command", {"command": "echo ak"})
+    with _TgFinto():
+        _k78ak.memory.resolve_approval(_id78ak, "approved", telegram_user_id=4242)
+        _raw73(_k78ak.memory, "DROP TRIGGER approvals_payload_immutabile")
+        _raw73(_k78ak.memory, "DROP TRIGGER approvals_stato_immutabile")
+        _raw73(_k78ak.memory, "UPDATE approvals SET tool_args_json = ? WHERE id = ?",
+               ('{"command": "echo manomesso"}', _id78ak))
+        _r78ak = _k78ak.applica_firma(_id78ak)
+    _b78ak = _blocco78(_k78ak, _id78ak)
+    check("T78ak hash non integro → blocco 'non integri' e segno nel DB, nessuna esecuzione né reclamo",
+          "integrità" in _r78ak["esito"] and len(_b78ak) == 2
+          and "non integri" in _b78ak[0]["content"] and "manomesso" not in _b78ak[0]["content"]
+          and _k78ak.memory.esito_in_storia(_id78ak) is True
+          and _ex78ak == [] and _esec77(_k78ak) == [], str(_r78ak)[:150])
+    _k78ak.clear_history()
+    with _TgFinto():
+        _k78ak.applica_firma(_id78ak)
+    check("T78ak + clear + nuova chiamata → nessuna riscrittura, nessuna esecuzione",
+          _k78ak.history == [] and _ex78ak == [] and _esec77(_k78ak) == [])
+    # T78al — DB degradato (esito_in_storia → None): si ripiega sulla cronologia; il segno che
+    # fallisce non ha conseguenze; mai eccezioni, mai esecuzioni.
+    _k78al = kernel_tmp()
+    _ex78al = _spia75(_k78al)
+    _id78al = _k78al.memory.enqueue_approval("run_command", {"command": "echo al"})
+    with _TgFinto():
+        _k78al.memory.resolve_approval(_id78al, "approved", telegram_user_id=4242)
+        _k78al.applica_firma(_id78al)
+    _n78al = len(_k78al.history)
+    _k78al.memory.available = False  # memoria degradata: il segno non si legge più
+    check("T78al memoria degradata: segno illeggibile (None), esito in storia dalla cronologia",
+          _k78al.memory.esito_in_storia(_id78al) is None
+          and _k78al._fonte_esito_firma(_id78al) == "cronologia"
+          and _k78al._esito_firma_in_storia(_id78al) is True, str(_k78al.memory.esito_in_storia(_id78al)))
+    _rec78al = _k78al.recupera_esito_firma(_id78al)
+    check("T78al memoria degradata + esito in cronologia → recupero None, storia invariata",
+          _rec78al is None and len(_k78al.history) == _n78al and _ex78al == ["run_command"],
+          str(_rec78al))
+    _k78al.history = []  # e in più la cronologia persa
+    _rec78al2 = _k78al.recupera_esito_firma(_id78al)
+    check("T78al memoria degradata + cronologia persa → NON in storia, recupero None, nessuna esecuzione",
+          _k78al._fonte_esito_firma(_id78al) == "nessuna" and _rec78al2 is None
+          and _k78al.history == [] and _ex78al == ["run_command"], str(_rec78al2))
+    # solo la tabella dei segni illeggibile (il resto del DB sano): nel dubbio si riscrive dal
+    # registro, mai si riesegue; il segno non si scrive e nessuna eccezione esce
+    _k78al.memory.available = True
+    with _k78al.memory._connect() as _con78al:
+        _con78al.execute("DROP TABLE approval_esiti_in_storia")
+        _con78al.commit()
+    _rec78al3 = _k78al.recupera_esito_firma(_id78al)
+    check("T78al tabella dei segni illeggibile + cronologia persa → esito riscritto dal DB, senza eseguire",
+          _k78al.memory.esito_in_storia(_id78al) is None and _rec78al3 is not None
+          and _rec78al3["stato"] == "finita" and len(_blocco78(_k78al, _id78al)) == 2
+          and _ex78al == ["run_command"], str(_rec78al3)[:150])
+    _k78al.memory = SimpleNamespace()  # memoria senza il metodo del segno (getattr + callable)
+    check("T78al memoria senza esito_in_storia → segno None, fonte dalla sola cronologia, nessuna eccezione",
+          _k78al._leggi_segno_esito(_id78al) is None
+          and _k78al._fonte_esito_firma(_id78al) == "cronologia"
+          and _k78al._fonte_esito_firma("0c0c0c0c-0c0c-4c0c-8c0c-0c0c0c0c0c0c") == "nessuna")
+    # T78am — V-2 bot #281: la fonte (cronologia, clear, segno, nessuna) torna da chi legge, e
+    # recupera_esito_firma legge il segno nel DB UNA volta sola. Quando riscrive, una seconda
+    # lettura resta nel controllo anti-doppione di _storia_esito_firma (prima erano tre).
+    def _conta78am(k):
+        letture = []
+        orig = k.memory.esito_in_storia
+        def _spia(aid):
+            letture.append(aid)
+            return orig(aid)
+        k.memory.esito_in_storia = _spia
+        return letture
+
+    def _firma78am(cmd):
+        k = kernel_tmp()
+        aid = k.memory.enqueue_approval("run_command", {"command": cmd})
+        with _TgFinto():
+            k.memory.resolve_approval(aid, "approved", telegram_user_id=4242)
+            k.applica_firma(aid)
+        return k, aid
+
+    _k78am1, _id78am1 = _firma78am("echo am1")  # blocco in cronologia e segno nel DB
+    _l78am1 = _conta78am(_k78am1)
+    _f78am1 = _k78am1._fonte_esito_firma(_id78am1)
+    _l78am1.clear()
+    _r78am1 = _k78am1.recupera_esito_firma(_id78am1)
+    check("T78am fonte 'cronologia' (segno già messo) → recupero None, segno letto una volta",
+          _f78am1 == "cronologia" and _r78am1 is None and len(_l78am1) == 1, f"letture={len(_l78am1)}")
+    _k78am1.clear_history()
+    _f78am2 = _k78am1._fonte_esito_firma(_id78am1)
+    _l78am1.clear()
+    _r78am2 = _k78am1.recupera_esito_firma(_id78am1)
+    check("T78am fonte 'clear' → recupero None, segno letto una volta (prima due)",
+          _f78am2 == "clear" and _r78am2 is None and _k78am1.history == [] and len(_l78am1) == 1,
+          f"letture={len(_l78am1)}")
+    _k78am3, _id78am3 = _firma78am("echo am3")
+    _k78am3.history = []  # cronologia persa, nessun clear
+    _l78am3 = _conta78am(_k78am3)
+    _f78am3 = _k78am3._fonte_esito_firma(_id78am3)
+    _l78am3.clear()
+    _ex78am3 = _spia75(_k78am3)
+    _r78am3 = _k78am3.recupera_esito_firma(_id78am3)
+    _t78am3 = "\n".join((m.get("content") or "") for m in _k78am3.history)
+    check("T78am fonte 'segno' → riscrive «già stato notificato» senza rileggere il segno, nessuna esecuzione",
+          _f78am3 == "segno" and _r78am3 is not None and _r78am3["stato"] == "finita"
+          and "già stato notificato" in _t78am3 and _ex78am3 == [] and len(_l78am3) == 2,
+          f"letture={len(_l78am3)} " + _t78am3[:120])
+    _k78am4 = kernel_tmp()
+    _id78am4 = _k78am4.memory.enqueue_approval("run_command", {"command": "echo am4"})
+    _k78am4.memory.resolve_approval(_id78am4, "approved", telegram_user_id=4242)
+    _k78am4.memory.reclama_esecuzione(_id78am4)  # crash prima della storia: nessun segno
+    _k78am4.memory.registra_esito_esecuzione(_id78am4, "[OK] exit=0 stdout=4 char stderr=0 char")
+    _l78am4 = _conta78am(_k78am4)
+    _f78am4 = _k78am4._fonte_esito_firma(_id78am4)
+    _l78am4.clear()
+    _r78am4 = _k78am4.recupera_esito_firma(_id78am4)
+    _t78am4 = "\n".join((m.get("content") or "") for m in _k78am4.history)
+    check("T78am fonte 'nessuna' → riscrive la causa classica (interruzione), non «già notificato»",
+          _f78am4 == "nessuna" and _r78am4 is not None and _r78am4["stato"] == "finita"
+          and "interruzione o errore interno" in _t78am4 and "già stato notificato" not in _t78am4
+          and len(_l78am4) == 2, f"letture={len(_l78am4)} " + _t78am4[:120])
+
     # T78t — store: migrazione additiva su un DB senza la tabella, solo inserimenti, fail-safe
     _m78t = _k78s.memory
     with _sqlite3.connect(str(_m78t.db_path)) as _c78t:
