@@ -19,6 +19,8 @@
 
 ## PR aperte
 
+- **R6 prove M1, M2, M4** (`claude/r6-prove-mani`, sotto-chat di M1): blocco T121 di `tests/test_unit_kernel.py`, offline. Limite: niente strumento web né mail in Gas, quindi fonte = file letto e invio = mittente finto dopo la firma.
+- **#442** R2 salvavita del cervello forte (sotto-chat di M1): CI e bot verdi, aspetta il sì dell'operatore; dopo il merge riavviare bot, voce e CRM sul Mac.
 - **#444** Notte: resoconto dopo l'arresto duro e messaggio del mattino che dice cosa è successo (sotto-chat di M1): riserve BASSE in quella PR.
 - **#413** (codex) sito TradeGasFX, solo documenti, ferma da novembre.
 
