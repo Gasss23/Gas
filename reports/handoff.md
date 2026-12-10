@@ -1,88 +1,103 @@
 # HANDOFF — Dossier di fine sessione
 
-**Sessione:** 2026-12-06 — Riallineamento di roadmap, stato e coda a main (sotto-chat di M1, parte 1). Ramo `claude/riallinea-roadmap-dic`, ricostruito su main c81f30f2 (prima partiva da 078a32af).
+**Sessione:** 2026-12-10 — R26: codice d'uscita del backup esterno (sotto-chat di M1). Ramo `claude/r26-backup-esterno` da main 7c5b2700.
 
 ---
 
 ## §0 DECISIONI UMANE RICHIESTE
 
-1. Merge della PR #439 (https://github.com/Gasss23/Gas/pull/439). Numero e URL presi dalla risposta JSON di `gh api -X POST repos/Gasss23/Gas/pulls` (GraphQL non disponibile in questa sessione). Il merge lo fa M1, secondo la regola di CLAUDE.md §10.
-2. Il ramo è stato ricostruito su main c81f30f2 (niente merge di main, che avrebbe portato codice del motore nel commit e chiesto un'altra revisione): un commit nuovo coi soli `reports/`, poi un merge del ramo di prima con la strategia `ours` (`c7a644c5`, nessun cambiamento: tiene la storia e permette un push normale). I commit di prima restano nella storia; il loro testo è superato da quello nuovo.
-
-Riserve e decisioni della PR #435 (handoff di main sostituito da questo) riportate in `reports/stato_progetto.md`; prima, allo stesso modo, quelle della #436 (regola 3 di `reports/lavoro_parallelo.md`): R-920CRM-1 BASSA, cosmetiche #919/#920, icona non provata su Mac e iPhone, passi sul Mac dopo il merge.
+1. Merge della PR #455 (https://github.com/Gasss23/Gas/pull/455). Numero e URL presi dalla risposta JSON di `gh api -X POST repos/Gasss23/Gas/pulls`, perché GraphQL non è disponibile in questa sessione. Il merge lo fa M1, secondo la regola di CLAUDE.md §10.
 
 ---
 
 ## §1 SCOPE & ESITO FETTE
 
-- **Fetta 1 — Roadmap riallineata** (`reports/roadmap.md`): `FATTA`. R2, R3, R7 (fette 1-5 fatte, «da mergiare» tolto), R8 (modello italiano), R10 (Mani alla voce), R11 (CRM e funnel), capitoli 0, 3, 5, 6.
-- **Fetta 2 — `stato_progetto.md` sotto le 100 righe**: `FATTA` (79 righe). Testo di prima integrale in fondo a `reports/stato_storico.md`, verificato riga per riga con uno script (uguale salvo i titoli, scesi di un livello).
-- **Fetta 3 — Bacheca, regola 5**: `FATTA`. 10 notizie in «Chiuse», una riconfermata, tre nuove.
-- **Fetta 4 — Coda di notte**: `FATTA`. Turno automatico `trig_01MzUH41idDXVU7isDCNaP19` in ACCESS_DENIED dal 27-10 (ultimo tentativo il 5-12), disattivato, sostituito da M1 con le sotto-chat.
-- **Fetta 7 — Merge di main 94f01b80 (#443)**: `FATTA` (`e0676095`), conflitti solo nei report risolti con la regola 3 (decisioni e riserve della #443 nello stato snello).
-- **Fetta 6 — Ricostruzione su main c81f30f2**: `FATTA`. Stato snello aggiornato con #435, #437, #438, #441; righe nuove dello stato lungo di main in fondo allo storico; bacheca unita (notizie di main tenute, blocco del bot chiuso).
-- **Fetta 5 — Aggiunte chieste da M1**: `FATTA` (era il commit `4cc271b7`, ora dentro il commit unico). Blocco di `verifica-bot` con la causa (Actions policy) in bacheca, stato, roadmap; giro autonomo di M1 ogni 6 ore (`trig_01XgYNqEfWLGa6zuwwJrFMnw`, verificato acceso con lo strumento delle attività programmate) in stato e coda.
-- **Parte 2 — fetta tecnica R7/R9**: `DEFERITA — va in una PR separata` (ramo `claude/r7-r9-…`), come chiesto da M1.
+Scope dato da M1: una voce della roadmap fuori da R6 e R9, senza decisioni dell'operatore e non di sicurezza. Scelta: §5.4 «R26-1, R26-2».
+- **Fetta 1 — R26-1**: `FATTA`. `gas backup` esce con 1 se la copia off-site configurata fallisce.
+- **Fetta 2 — R26-2**: `FATTA`. Il test T33j prova l'aggancio del kernel `_memoria_backup_auto` per la copia off-site.
+- **Fetta 3 — Roadmap allineata al codice**: `FATTA`. Due voci di §5.4 erano già chiuse e ora sono segnate ✅, con il punto del codice: il percorso di `gas_debug.log` (`_LOG_PATH`) e i comandi dei vettori (`_percorso_vettori`).
+- **Fetta 4 — Riserve V-1/V-2 del bot #453 in `reports/stato_progetto.md`**: `FATTA`, chiesta da M1.
 
 ---
 
 ## §2 GIT DIFF --STAT (sessione)
 
 ```
- reports/bacheca.md        |   27 +++++-----
- reports/coda_notte.md     |   12 +++--
- reports/diff_sessione.md  |   20 +++----
- reports/handoff.md        |  n/d
- reports/roadmap.md        |   61 ++++++++++++---------
- reports/stato_progetto.md | 1083 ++++++++++++++++++++++++++---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
- reports/stato_storico.md  | 1029 ++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
- reports/ultimo_report.md  |   28 +++++-----
+ .claude/agents/memoria_revisore.md |  1 +
+ gas.py                             |  8 +++++---
+ reports/diff_sessione.md           | 14 ++++++--------
+ reports/handoff.md                 | n/d
+ reports/roadmap.md                 |  6 +++---
+ reports/stato_progetto.md          |  2 ++
+ reports/ultimo_report.md           | 25 ++++++++++++-------------
+ tests/test_unit_kernel.py          | 38 ++++++++++++++++++++++++++++++++++++++
 ```
 
-NB: regola «n/d» — il conteggio di `reports/handoff.md` non è misurabile mentre lo si scrive, quindi la sua riga dice `n/d` e la riga di totale è tolta. Gli altri conteggi vengono da `git -c core.quotePath=false diff --cached --stat=400 94f01b80a6cce105531a6385a91e81db1a4a6b81` coi report in stage.
+NB: regola «n/d»: il conteggio di `reports/handoff.md` non si può misurare mentre il file si sta scrivendo. Per questo la sua riga dice `n/d` e la riga del totale è tolta. Gli altri conteggi vengono da `git -c core.quotePath=false diff --cached --stat=400 7c5b270090bafb307b1f85891a9dc59e45c84438`, lanciato coi report in stage.
 
 ## §3 GIT LOG --ONELINE (sessione)
 
 ```
-e0676095 Merge di origin/main (94f01b80, #443 CRM) nel ramo della #439: conflitti solo nei report (regola 3: novità della #443 nello stato snello, righe nuove dello stato lungo in fondo allo storico, roadmap unita)
-c6aedda8 docs(fine-task): report di fine task del riallineamento, ramo ricostruito su main c81f30f2 (PR #439)
-c7a644c5 Merge del ramo di prima (cc6564b9) col contenuto nuovo: ramo ricostruito su main c81f30f2, il testo di prima è superato (strategia ours, niente da prendere)
-9168586f docs(riallineamento): roadmap, stato e coda allineati a main (PR #395-#441); stato_progetto sotto le 100 righe, storico integrale in stato_storico; bacheca ripulita; blocco del bot chiuso e giro di M1 ogni 6 ore
-cc6564b9 docs(fine-task): report di fine task aggiornati dopo le aggiunte di M1 (PR #439)
-4cc271b7 docs(riallineamento): blocco di verifica-bot (Actions policy da configurare) e giro autonomo di M1 ogni 6 ore, su richiesta di M1
-70ea995b docs(fine-task): report di fine task del riallineamento (PR #439)
-5653f026 docs(riallineamento): roadmap, stato e coda allineati a main (PR #395-#438); stato_progetto sotto le 100 righe, storico integrale in stato_storico; bacheca ripulita
+3f7bc9ac fix(backup): R26-1 — `gas backup` esce con 1 se la copia off-site configurata fallisce; R26-2 test dell'aggancio del kernel
+1c3267a6 chore(revisore): memoria review #936 — APPROVATO
 ```
 
 NB: il commit di fine-task che contiene questo file non compare in questo log, per costruzione.
 
 ## §4 VERDETTO DEL REVISORE (per commit motore)
 
-Nessun diff motore, revisore non richiesto: la sessione tocca solo `reports/`, fuori dal perimetro di review (`.claude/perimetro_review.txt`).
+Un verdetto per il commit del motore, incollato integrale (`.claude/agents/revisore.md`). Il numero #936 era già stato usato da un'altra sotto-chat (`#936-MV`): il suffisso `-R26` lo distingue.
+
+### Review #936-R26
+
+## VERDETTO: APPROVATO
+
+Ho fatto le letture obbligatorie: CLAUDE.md (sezioni 5, 8 e 9), reports/stato_progetto.md e la memoria del revisore. Lì ho ripreso le lezioni del 2026-06-20 sulla review #26 da cui vengono R26-1 e R26-2, quella del 2026-10-06 sui test dei rami d'errore e quella del 2026-10-08 sulle variabili d'ambiente. Il diff staged ha sha256 6e62d735…, uguale a quello che mi hai dato: 2 file, +43/−3, sopra 7c5b2700.
+
+**Cosa ho guardato nel diff**
+- `gas.py:6796`: aggiunge `return 1` solo dove la copia off-site è configurata ma fallisce. La copia locale è già fatta e stampata prima, alle righe 6785-6788. Ho controllato se ne potesse nascere un'eccezione: no. `MemoryStore.backup` intercetta già `sqlite3.Error` e `OSError` e restituisce None (`modules/memory/store.py:1552`). Ho anche provato i casi che devono andare bene: con off-site riuscito, con variabile vuota e con variabile di soli spazi l'uscita resta 0. Il docstring (`gas.py:6771`) spiega il cambio. Esito: ok.
+- `tests/test_unit_kernel.py:2280` (T33i): la cartella off-site sta sotto un file normale, quindi il sistema rifiuta di crearla (ENOTDIR). Questo funziona anche girando da root, a differenza di un test basato sui permessi. Il test controlla tre cose: uscita 1, «[OK] backup locale» e «[KO] backup off-site». Il blocco `finally` rimette a posto `GAS_MEMORY_BACKUP_OFFSITE_DIR` anche quando all'inizio mancava (lezione del 2026-10-08). Col codice vecchio l'uscita sarebbe 0, quindi il test fallisce come deve. Esito: ok.
+- `tests/test_unit_kernel.py:2306` (T33j): chiama direttamente `_memoria_backup_auto` con la cartella off-site impostata sull'istanza e intervallo 0, come fa T26e (`tests/test_unit_kernel.py:1675`) per la copia locale. Non tocca variabili d'ambiente. Se il blocco off-site non partisse ci sarebbero 0 file `.bak` e il test fallirebbe. L'aggancio in `run_turn` è a `gas.py:5929` e non è cambiato. Esito: ok.
+- Ho letto la suite che hai lanciato, senza rilanciarla: 1227 PASS, 0 FAIL, exit=0, con T33g, T33h, T33i e T33j tutti PASS.
+- Nessun guardrail toccato: tetto di 10 iterazioni, finestra `_get_window`, fallback dei provider. Niente taglio diretto della cronologia e nessun output di tool simulato. Il comando resta solo da riga di comando: non è tra gli strumenti del modello.
+
+**Cosa non ho verificato**
+- Il catalogo notturno sul Mac (`~/.gas_notte.yaml`) non si vede dal repo. Se lancia `gas backup` con la cartella off-site su un volume non montato, d'ora in poi quel lavoro risulterà fallito. È l'effetto voluto, ma non l'ho provato. Nel repo nessuno legge il codice d'uscita: ho cercato in .py, .sh, .yml, .plist, .service e .yaml.
+- Non ho provato il caso reale di un disco esterno smontato durante la copia. L'ho approssimato con il percorso sotto un file normale.
+
+**Note cosmetiche (non sono riserve)**
+- Le cartelle temporanee di T33i e T33j non vengono cancellate, come nel resto della suite, che gira comunque in una cartella temporanea propria.
+
+**Memoria**
+- Ho aggiunto la riga `#936-R26 — 2026-12-10 — APPROVATO — … Nessuna lezione nuova` in fondo a /home/user/Gas/.claude/agents/memoria_revisore.md e l'ho committata da sola (commit 1c3267a6). Il diff staged è rimasto intatto: sha256 ancora 6e62d735…, 2 file, +43/−3.
+- Il numero #936 era già usato da `#936-MV`. Ho tenuto il suffisso `-R26` che mi hai indicato, quindi le due righe restano distinguibili.
 
 ## §5 DELTA TEST DEL MOTORE
 
-Nessuna modifica a gas.py/tests/.
+`tests/test_unit_kernel.py`: da 1225 a 1227 PASS (T33i, T33j nuovi). Riepilogo reale, eseguito sul diff del commit del motore:
+
+```
+=== RIEPILOGO: 1227 PASS, 0 FAIL ===
+```
+
+Nessun FAIL.
 
 ## §6 STATO CI
 
-Run del ramo alla scrittura (`gh api …/actions/runs?branch=claude/riallinea-roadmap-dic`):
+Run del ramo al momento della scrittura (`gh api …/actions/runs?branch=claude/r26-backup-esterno`):
 
 ```
-47716404046	verifica-bot	completed/success	c6aedda8
-47716402679	CI	completed/success	c6aedda8
-47709160105	verifica-bot	completed/startup_failure	cc6564b9
-47709158296	CI	completed/success	cc6564b9
+48513903390	verifica-bot	completed/skipped	3f7bc9ac
+48513894131	CI	in_progress/null	3f7bc9ac
 ```
 
 Mappatura commit → run:
-- `c6aedda8` (fine-task del 6-12): run elencate qui sopra.
-- `9168586f`, `c7a644c5` (merge `ours`): nessuna run su questi SHA (pushati insieme a `c6aedda8`, che è la testa testata).
-- `e0676095` (merge di main 94f01b80): run non ancora disponibile alla scrittura dell'handoff.
+- `3f7bc9ac` (commit del motore, testa del primo push fatto per aprire la PR prima dei report): le run elencate qui sopra. Il job `handoff-check` non può passare, perché l'handoff non era ancora nel diff.
+- `1c3267a6` (memoria del revisore): nessuna run su questo SHA, perché è stato pushato insieme alla testa.
 - commit di fine-task (questo file): run non ancora disponibile alla scrittura dell'handoff.
-- Storia di prima (`5653f026`, `70ea995b`, `4cc271b7`, `cc6564b9`): CI `success`; `verifica-bot` in `startup_failure` durante il blocco chiuso il 6-12.
 
 ## §7 RISERVE APERTE
 
-- La sintesi delle riserve in `reports/stato_progetto.md` è fatta a mano (voci di novembre-dicembre e MEDIA ancora aperte di ottobre): le riserve vecchie non sono state riverificate una per una nel codice. Il testo completo resta nell'archivio di `reports/stato_storico.md` e, per area, nel capitolo 5 della roadmap.
-- Al prossimo merge di main nei rami aperti (#435, #437) il conflitto su `reports/stato_progetto.md` è sicuro: notizia in bacheca con la regola per risolverlo.
+- Nessuna dalla review #936-R26, che è APPROVATO.
+- Non verificato (dalla review): il catalogo notturno sul Mac (`~/.gas_notte.yaml`) non si vede dal repo. Se lancia `gas backup` con la cartella off-site su un volume non montato, d'ora in poi quel compito risulta fallito. È l'effetto voluto.
+- Riserve V-1/V-2 del bot #453: registrate in `reports/stato_progetto.md` per la prossima fetta che tocca `rifletti`.

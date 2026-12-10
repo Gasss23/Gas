@@ -19,6 +19,7 @@
 
 ## PR aperte
 
+- **#455** R26, codice d'uscita di `gas backup` (ramo `claude/r26-backup-esterno`, sotto-chat di M1): exit 1 se la copia off-site configurata fallisce (R26-1), test dell'aggancio del kernel (R26-2).
 - **#444** Notte: resoconto dopo l'arresto duro e messaggio del mattino che dice cosa è successo (sotto-chat di M1): riserve BASSE in quella PR.
 - **#413** (codex) sito TradeGasFX, solo documenti, ferma da novembre.
 
@@ -41,6 +42,7 @@
 ## Riserve aperte (sintesi)
 
 Tutte BASSE o COSMETICHE salvo dove è scritto. Il testo completo è nell'archivio dello storico.
+- **R9 #453, bot su 3e66a7a2** (decisione di M1 del 10-12: niente altri giri, da fare nella prossima fetta che tocca `rifletti`): V-1 BASSA, manca un test sulla combinazione «pin non fidato + dentro `clear`» (la chiusa del consiglio, «.» contro «, poi 'clear'.»); V-2 COSMETICA, in `gas rifletti` da terminale il consiglio «'clear'» deve dire «nella chat di Gas».
 - **R7**: R-839-3 COSMETICA; bot #399 V-1 (un compito tagliato dal tetto del giro conta come fallimento suo); ve #399 V-1/V-2 («ko di fila» non azzerato dai guasti esterni, filtro per sottostringa); bot #431 V-1 (niente piano sotto il 10% del tetto del forte o col conto illeggibile, `PIANO_MARGINE_TETTO`); R-898R7-2 (killpg fallito → logging in `_termina_processo`). Limite dichiarato di #402/#408: `claude -p` può finire la richiesta in corso.
 - **Mani alla voce**: firma (#435/#438): R-920MV-1 (annullata, PRESA ed ESITO non firmati), R-927MV-1 COSMETICA, R-923MV-1/2 (test del kernel), R-915MV-1/2 COSMETICHE, R-911MV-3 (test della .pub da aggiornare nella PR della chiave), bot #435 V-2, ve #438 V-1/V-2 e V-3 COSMETICA; nel LIMITE H2 e H5. Prima: R-873MV-1, R-881MV-1, R-883MV-1, ve #412 V-1, ve #416 V-2 (il «sì» a voce non riconosce chi parla), R-910MB-2 (guardia sugli import dentro le funzioni), bot #419 V-2 (dopo `PRESA_ORE` avvisi doppi, solo rumore), bot #420 V-2 COSMETICA («ingresso solo list»).
 - **Voce**: R-867-1 (modello pronto non scaricato → l'ascolto esce invece di ripiegare), R-857-1 e R-864-2 COSMETICHE, cosmetiche #911-VI, bot #422 V-1/V-2 COSMETICHE; R-813M1-1, bot #390 V-1..V-3, R-810M1-2 (margine da misurare sul Mac).
