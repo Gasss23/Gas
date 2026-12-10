@@ -15,9 +15,11 @@ FATTA, PR #463 aperta (https://github.com/Gasss23/Gas/pull/463), etichetta `veri
 
 7. **Secondo passaggio di sicurezza di M1** (10-12): lead non fidati nel pin solo con id e stato, mai nome né chiave (il nome con `ricorda(contatto="#<id>")`, che ora risolve per id e segue i lead fusi); caratteri invisibili fuori dai campi del pin. **V-1 MEDIA del bot** su d8cc2100: il nome del file scritto arrivava anche al pin anonimo dei modelli gratuiti → corretta. Test T124e-h. Review #955-CN, #956-CN, #957-CN APPROVATO CON RISERVE (BASSE). Kernel 1293 → 1308 PASS, 0 FAIL.
 
+8. **Riallineamenti e chiusura**: main unita con #456, #453, #454 (review #958-#960-CN, APPROVATO); V-1 MEDIA del bot e della verifica esterna su a1deae39 (ricorda per «#id» a rubrica illeggibile) corretta con test (#961-CN). Secondo passaggio di sicurezza di M1 su a1deae39: OK, due BASSE per una fetta successiva (nello stato). Kernel 1331 PASS, 0 FAIL.
+
 ## Cosa deve fare M1 / l'operatore
 
-1. M1: rifare il secondo passaggio di sicurezza sulla #463 dopo le correzioni, poi merge col sì dell'operatore.
+1. M1: portare la #463 all'operatore per il merge (secondo passaggio di sicurezza OK), dopo il bot verde sull'head finale.
 2. L'operatore conferma o cambia la scelta del pin applicata da M1 (decisione 9 dello stato).
 
 ## Anomalie

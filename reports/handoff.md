@@ -6,7 +6,7 @@ Sotto-chat di M1. Ramo `claude/r6-pin-campi`, PR #463 (https://github.com/Gasss2
 
 ## §0 DECISIONI UMANE RICHIESTE
 
-1. Merge della PR #463 (https://github.com/Gasss23/Gas/pull/463), a cura di M1 dopo il nuovo secondo passaggio di sicurezza sulle correzioni di questo giro.
+1. Merge della PR #463 (https://github.com/Gasss23/Gas/pull/463): secondo passaggio di sicurezza di M1 su a1deae39 **OK** (nessuna ALTA/MEDIA); M1 la porta all'operatore dopo il bot verde sull'head finale.
 2. Scelta del pin applicata da M1 il 10-12 (decisione 9 di `reports/stato_progetto.md`), da confermare dall'operatore: oltre a tipo ed esito, nome del file scritto, passo del piano, esito della notte; prossima azione dei lead mai come testo.
 
 ## §1 SCOPE & ESITO FETTE
@@ -21,18 +21,20 @@ Sotto-chat di M1. Ramo `claude/r6-pin-campi`, PR #463 (https://github.com/Gasss2
 - **Secondo merge di origin/main `397b3e8f`** (#456): `FATTA`. Conflitti solo nei report; test e memoria uniti in automatico. Review #958-CN APPROVATO.
 - **Terzo merge di origin/main `b522727c`** (#453): `FATTA`. gas.py e test uniti in automatico; conflitti solo nei log di sessione. Review #959-CN APPROVATO.
 - **Quarto merge di origin/main `488899a0`** (#454): `FATTA`. gas.py e test uniti in automatico; conflitti solo nei report. Review #960-CN APPROVATO.
+- **V-1 MEDIA del bot e della verifica esterna su a1deae39**: `FATTA` (commit `9b84ad0e`, review #961-CN). Nel ramo «#<id>» di `_trova_contatto`, a rubrica illeggibile, la nota dice «Rubrica dei lead NON letta» invece di «Nessun lead con id». Test in T124g a memoria degradata. Commento della data del pin allineato (V-2 COSMETICA del bot).
+- **Secondo passaggio di sicurezza di M1 su a1deae39**: OK, nessuna ALTA/MEDIA. Due BASSE per una fetta successiva, nello stato: marcatura `non_fidato` nella stessa transazione dell'upsert; `_campo_pin` anche senza Mn/Co/Cn.
 
 ## §2 GIT DIFF --STAT (sessione)
 
 ```
- .claude/agents/memoria_revisore.md |  18 +++
- gas.py                             | 161 +++++++++++++++----
+ .claude/agents/memoria_revisore.md |  20 +++
+ gas.py                             | 171 +++++++++++++++++---
  reports/diff_sessione.md           |  16 +-
  reports/handoff.md                 | n/d
  reports/roadmap.md                 |   2 +-
  reports/stato_progetto.md          |  16 +-
- reports/ultimo_report.md           |  54 +++----
- tests/test_unit_kernel.py          | 310 +++++++++++++++++++++++++++++++++++--
+ reports/ultimo_report.md           |  56 +++----
+ tests/test_unit_kernel.py          | 324 +++++++++++++++++++++++++++++++++++--
 ```
 
 NB: regola «n/d» — il conteggio di `reports/handoff.md` non è misurabile mentre lo si scrive; riga di totale tolta. Base: `488899a0` (main).
@@ -40,6 +42,9 @@ NB: regola «n/d» — il conteggio di `reports/handoff.md` non è misurabile me
 ## §3 GIT LOG --ONELINE (sessione)
 
 ```
+9b84ad0e fix(memoria): R6 ricorda per #id — rubrica illeggibile dichiarata, mai «nessun lead» (V-1 bot #463)
+1a8cf130 chore(revisore): memoria review #961 — APPROVATO CON RISERVE
+a1deae39 docs(fine-task): R6 pin-campi — merge di main con la #454 nel dossier (#960-CN)
 c2ba4298 chore(revisore): memoria review #960 — APPROVATO
 fd9e2d2b merge: origin/main 488899a0 (#454) in claude/r6-pin-campi (PR #463)
 7fb78959 docs(fine-task): R6 pin-campi — merge di main con la #453 nel dossier (#959-CN)
@@ -71,7 +76,7 @@ NB: il commit di fine-task che contiene questo file non compare in questo log, p
 
 ## §4 VERDETTO DEL REVISORE (per commit motore)
 
-Undici verdetti integrali: #932-CN e #933-CN sul commit `bbc85826`; #934-CN (diff poi corretto) e #935-CN su `4ec4c405` e sul delta `9329ed4d`; #954-CN sul merge di main `2961507d`; #955-CN e #956-CN sul commit `24d0598a`; #957-CN sul commit `6ab2d158`; #958-CN sul merge di main con la #456; #959-CN su quello con la #453; #960-CN su quello con la #454. I verdetti #930-CN e #931-CN appartengono alla #447 (mergiata) e stanno nel suo dossier.
+Dodici verdetti integrali: #932-CN e #933-CN sul commit `bbc85826`; #934-CN (diff poi corretto) e #935-CN su `4ec4c405` e sul delta `9329ed4d`; #954-CN sul merge di main `2961507d`; #955-CN e #956-CN sul commit `24d0598a`; #957-CN sul commit `6ab2d158`; #958-CN sul merge di main con la #456; #959-CN su quello con la #453; #960-CN su quello con la #454; #961-CN sul commit `9b84ad0e`. I verdetti #930-CN e #931-CN appartengono alla #447 (mergiata) e stanno nel suo dossier.
 
 ### Review #932-CN (diff staged poi corretto, base 7da7fcc7)
 
@@ -573,6 +578,44 @@ Rischio escluso: non ho fatto mutanti sulla rete esterna di `rifletti` (str(e) i
 
 Memoria: riga #960-CN aggiunta in coda a /home/user/Gas/.claude/agents/memoria_revisore.md, nel working tree e NON in staging (merge in corso, la committi tu). Non ho lanciato `commit_memoria_revisore.sh`.
 
+### Review #961-CN (commit 9b84ad0e)
+
+## VERDETTO: APPROVATO CON RISERVE
+
+Review #961-CN (PR #463): corregge il V-1 MEDIA del bot e della verifica esterna su a1deae39, più la V-2 cosmetica. Diff staged su `claude/r6-pin-campi` sopra a1deae39: 2 file, +26/−2, sha256 del diff 37def06f (uguale prima e dopo la review).
+
+Letture fatte: CLAUDE.md (sezioni 5, 8 e 9), reports/stato_progetto.md (righe della #463), memoria del revisore (fino a #960-CN).
+
+**Elementi del diff esaminati**
+- `gas.py:5307`: nel ramo «#<id>» di `_trova_contatto`, quando id e chiave esatta non trovano niente, si legge la rubrica con `leggi_contatti()`; se il metodo non c'è (memorie vecchie o finte) si usa `lista_contatti()`, come nel ramo per sottostringa. Rischio esaminato: un'eccezione o un comportamento diverso dal ramo #273. `leggi_contatti` non solleva mai e restituisce None se la lettura fallisce. `lista_contatti` restituisce [] (non None) in degrado, come già succede nell'altro ramo. Esito: ok.
+- `gas.py:5309`: se la rubrica dà None, la nota dice «⚠ Rubrica dei lead NON letta (lettura fallita): non so se il lead #N c'è», non più «Nessun lead con id». Rischio esaminato: la nota falsa con un DB guasto davvero. Sonda: ho sovrascritto il file del DB con byte non sqlite e ho chiesto `ricorda(contatto="#1")`. Risposta: «NON letta». Col file ripristinato torna la scheda giusta. Esito: ok, il V-1 è chiuso.
+- `gas.py:4788`: il commento ora dice «ha la forma di una data (AAAA-MM-GG…)», ed è vero rispetto a `_DATA_PIN` (fullmatch su `[0-9]{4}-[0-9]{2}-[0-9]{2}`). Esito: ok, V-2 chiusa.
+- `tests/test_unit_kernel.py:15499` e `tests/test_unit_kernel.py:15505`: T124g a memoria degradata. Le tre letture restituiscono None e i metodi originali tornano al loro posto nel finally. Rischio esaminato: un test vuoto. Il mutante «lettura della rubrica tolta» lo fa diventare rosso. Esito: ok, con R-961CN-2.
+
+**Esecuzione**
+- Suite del kernel sull'indice esportato: **1331 PASS, 0 FAIL**, rc 0. Coincide con l'output del chiamante (`kpc8.txt`).
+- Mutanti uccisi 2 su 3:
+  - «lettura tolta» → T124g rosso.
+  - «chiave esatta saltata» → T124g4 rosso.
+  - **Vivo:** «None trattato come lista vuota» (`if not letti_id`), vedi R-961CN-2.
+
+**Riserve**
+- **R-961CN-1 BASSA:** se il guasto è momentaneo e colpisce solo `get_contatto` (la rubrica letta subito dopo riesce), la risposta è «Nessun lead con id #1.» anche se il lead è nella lista appena letta. Sonda: `get_contatto` che restituisce None e rubrica leggibile → «Nessun lead con id #1.». È lo stesso tipo di corsa fra due letture del V-2 bot #241. Correzione proposta: prima di dire «nessun lead», cercare l'id in `letti_id` (seguendo `merged_into`) e, se c'è, restituirlo.
+- **R-961CN-2 BASSA (solo test):** manca il caso «rubrica leggibile ma vuota» ([]), che deve dare «Nessun lead con id». Senza questo caso il mutante `not letti_id` sopravvive; sonda sul codice vero: rubrica vuota → «Nessun lead con id #1.», corretto.
+- R-957CN-1 (nome di strumento inventato in tutti e due i pin) e R-932CN-3 restano tracciate, fuori da questo diff.
+
+**Wall of Shame e guardrail:** nessun taglio della cronologia e nessun output di strumento simulato. Le letture nuove non sollevano mai e il ramo resta dentro `ricorda`, che è solo lettura. Tetto delle 10 iterazioni e `_get_window` non toccati.
+
+**Rischio escluso:** non ho verificato il comportamento con il DB bloccato da un altro processo (lock vero di SQLite con timeout): da qui non riproduco un secondo processo Gas che scrive in contemporanea. Ho provato solo il file guastato e il guasto simulato su `get_contatto`. Non ho riletto i merge #958–#960, già approvati e fuori da questo diff.
+
+Memoria: riga #961-CN più una lezione, committate con `scripts/commit_memoria_revisore.sh` (commit 1a8cf130). Lo staged del motore è intatto: stesso sha256 37def06f, stessi due file `M`.
+
+File rilevanti:
+- /home/user/Gas/gas.py
+- /home/user/Gas/tests/test_unit_kernel.py
+- /home/user/Gas/.claude/agents/memoria_revisore.md
+- mutanti: /tmp/claude-0/s/503663808920/scratchpad/mut/muts.py
+
 ## §5 DELTA TEST DEL MOTORE
 
 `python tests/test_unit_kernel.py` con `HF_HUB_OFFLINE=1` (nel container il modello di embedding non si scarica: T30e in SKIP):
@@ -591,18 +634,21 @@ main b522727c:        === RIEPILOGO: 1287 PASS, 0 FAIL ===
 dopo il 3° merge:     === RIEPILOGO: 1315 PASS, 0 FAIL ===
 main 488899a0:        === RIEPILOGO: 1302 PASS, 0 FAIL ===
 dopo il 4° merge:     === RIEPILOGO: 1330 PASS, 0 FAIL ===
+9b84ad0e:             === RIEPILOGO: 1331 PASS, 0 FAIL ===
 ```
 
 +28 controlli del ramo (T124, T125). Nessun FAIL. Round-trip §7: T124d (pin), T124e (forte, lead non fidato), T124h (gratuito, pin anonimo) e T125 (diario, via `run_turn_scriptato`). Output: `/tmp/claude-0/s/503663808920/scratchpad/kpc4.txt`.
 
 ## §6 STATO CI
 
-- `d8cc2100` (PR #463): unit-suite success, handoff-check success, verifica-bot **failure**: V-1 MEDIA (nome del file nel pin anonimo, corretta in `6ab2d158`), V-2 BASSA (unit-suite non ancora chiusa alla lettura, poi verde), V-3 COSMETICA (incoerenze dell'handoff, corrette in questo commit).
-- Verifica esterna su `d8cc2100`: APPROVATO CON RISERVE (https://github.com/Gasss23/Gas/pull/463#issuecomment-7594054998): V-1 MEDIA di processo (bot annullato e CI non chiusa alla lettura), V-2..V-4 BASSE già tracciate, V-5 COSMETICA.
+- `d8cc2100`: verifica-bot failure (V-1 MEDIA, nome del file nel pin anonimo → corretta in `6ab2d158`).
+- `a1deae39`: unit-suite e handoff-check success; verifica-bot **failure**: V-1 MEDIA (ricorda per «#id» a rubrica illeggibile → corretta in `9b84ad0e`), V-2 COSMETICA (commento della data → corretto).
+- Verifica esterna su `a1deae39`: APPROVATO CON RISERVE (https://github.com/Gasss23/Gas/pull/463#issuecomment-7595927218): V-1 MEDIA = quella del bot, corretta; V-2 BASSA (bot da rilanciare: lo fa il push di questo commit); V-3 BASSA (U+2800 e U+034F passano in `_campo_pin`: nello stato, fetta successiva); V-4 COSMETICA (= V-2 del bot).
 - Commit di fine-task: run non ancora disponibili alla scrittura.
 
 ## §7 RISERVE APERTE
 
+- **R-961CN-1/2** BASSE e le due BASSE del secondo passaggio di M1 (transazione di `non_fidato`, categorie Mn/Co/Cn in `_campo_pin`): nello stato, fetta successiva.
 - **R-957CN-1** BASSA (fuori dal diff): un nome di strumento inventato dal modello in forma di identificativo arriva a entrambi i pin come tipo; proposta in una fetta futura: solo tipi dello schema o del kernel. Cosmetiche #957-CN nello stato.
 - **Bot sulla #447** (head 4551e4ce) V-1 BASSA: nelle righe del diario senza esito scritto dal kernel l'etichetta [OK]/[KO] del pin può venire da testo di terzi (solo l'etichetta, mai testo). Nello stato.
 - **R-930CN-2** BASSA: un tipo inventato in forma di identificativo (≤40 caratteri) passa nel pin pieno; proposta: lista bianca dei tipi.
