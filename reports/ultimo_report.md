@@ -1,28 +1,24 @@
-# Ultimo report — 2026-12-10 — Roadmap §5 verificata contro il codice (sotto-chat di M1)
+# Ultimo report — 2026-12-10 — R6 C-pin: testo di terzi del diario fuori dal promemoria
 
-## DECISIONI UMANE RICHIESTE
+## Esito
 
-1. **Merge della PR #457** (https://github.com/Gasss23/Gas/pull/457): lo fa M1, secondo CLAUDE.md §10. Solo documenti, nessuna decisione di merito.
+FATTA. Sotto-chat di M1. PR #447 con l'etichetta `verifica`. Nessuna regola cambiata.
 
-## Esito per fetta
+## Cosa ho fatto
 
-- **Verifica di §5 contro il codice** — FATTA. Per ogni voce con un identificativo ho cercato l'identificativo in `gas.py`, `modules/`, `tests/`, `scripts/`, negli hook e nella CI, e poi i residui registrati in `reports/stato_storico.md`. Esito:
-  - ✅ chiuse con file:riga di codice e test: C5, R-c4b1-3 e R-fts-1. Per le ultime due sono riportate le riserve figlie aperte.
-  - Mitigate, non chiuse: R-c3-1b, R-136-2, R-138-3 e R-147-2 (residui dello storico).
-  - R-277-1 accettata (compromesso fissato dal test T84l); R-reidx-3 ridotta.
-- **Bot, primo giro** — NON approvata, con V-1 MEDIA: avevo segnato chiuse R-136-2 e R-138-3, che lo storico dà come mitigate. Le BASSE e COSMETICHE erano: residui di R-147-2 e R-c3-1b, figlie di R-fts-1. Tutto corretto nel commit successivo.
-- **Bot, secondo giro** — APPROVATO CON RISERVE:
-  - V-1 BASSA: R-147-2 segnata ✅ nonostante un residuo nello storico;
-  - V-2 COSMETICA: citazioni che puntavano a docstring invece che al codice.
+1. **Pin della memoria** (`gas.py`, `_riga_diario_pin` in `_memoria_pin_varianti`): in «Ultime azioni» ogni riga del diario mostra solo il tipo, se ha la forma di un identificativo, e l'esito [OK]/[KO]. Mai argomenti né altro testo, che possono venire da terzi (F-diario-args, F-args-pin, fetta C-pin di `reports/design_cancello.md`).
+2. **Diario immutabile**: la pulizia è in lettura, quindi copre anche il testo di terzi scritto prima del segno [NON FIDATO]. I dettagli restano nel diario e si chiedono con `ricorda`, che contamina il turno.
+3. **Invariati**: righe [NON FIDATO], contaminazione del turno, `_pin_non_fidato`, variante anonima per i cervelli non forti.
+4. **Test**: T123 (era T120: rinominato al merge di main, dove T120 è il salvavita R2) (funzione pura, righe vecchie con testo di terzi in pin pieno e anonimo, diario immutato, round-trip §7). Aggiornati 9 controlli che si aspettavano le descrizioni nel pin; T65b/T65d ora provano la neutralizzazione sui campi dei lead (prima sarebbero diventati vuoti). Kernel 1225 → 1234 PASS, 0 FAIL.
+5. Review #930-CN APPROVATO CON RISERVE (R-930CN-1 MEDIA test vuoti, chiusa; R-930CN-3/4 chiuse) e #931-CN APPROVATO.
+6. `reports/roadmap.md` (R6), `reports/stato_progetto.md`, `reports/bacheca.md` (notizia: il pin cambia formato).
 
-  Corrette tutte e due nel commit successivo: R-147-2 ora è «mitigata», e le citazioni puntano alle righe di codice.
-- **Voci senza prove** — lasciate come erano: un identificativo che non compare nel codice non prova né la chiusura né l'apertura.
-- **Voci toccate dalle PR #455 e #456** — non modificate qui, per evitare conflitti.
+## Cosa deve decidere l'operatore (via M1)
 
-## Test
-
-Nessuna modifica a codice o test.
+1. Merge della PR #447.
+2. Pin più povero (R-930CN-5): il cervello forte non vede più nel pin quale file ha scritto, quale passo del piano ha segnato, gli esiti della notte e le conversioni CRM; per saperlo chiama `ricorda`, che contamina il turno. Va bene così, oppure si mostrano per ogni tipo solo campi controllati dal kernel (numeri, stati fissi)?
 
 ## Anomalie
 
-- Diverse voci di §5 non hanno un identificativo cercabile (per esempio «il bot ri-esegue i messaggi modificati», ancora vera: `modules/telegram/bot.py:919`). Non le ho verificate una per una.
+- Restano BASSE: un tipo inventato dal modello in forma di identificativo passa nel pin (R-930CN-2, proposta lista bianca dei tipi); la `prossima_azione` dei lead è ancora testo libero nel pin pieno (R-930CN-6: C-pin chiusa a metà). In `reports/stato_progetto.md`.
+- Nel container il modello di embedding non si scarica: suite del kernel con `HF_HUB_OFFLINE=1` (T30e in SKIP).
