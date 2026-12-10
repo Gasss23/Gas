@@ -73,6 +73,11 @@ def test_copia_di_root_controllata_prima_di_tutto() -> None:
     chiamata = testo.index("\ncontrolla_copia_root\n")
     assert chiamata < testo.index('passo "1.'), "il controllo va fatto prima del passo 1"
     assert chiamata > testo.index('[ "$(id -u)" -eq 0 ]'), "e solo nel percorso da root"
+    # R-940R5-2: percorso vero (niente collegamenti) e controllo di ogni cartella sopra
+    assert 'QUI="$(cd "$(dirname "$0")" && pwd -P)"' in testo
+    corpo = testo[testo.index("controlla_copia_root() {"):]
+    corpo = corpo[:corpo.index("\n}\n")]
+    assert 'while [ "$d" != "/" ]' in corpo and 'd="$(dirname "$d")"' in corpo
 
 
 # ---------- unità di systemd ----------
@@ -97,7 +102,7 @@ def test_unita_direttive_chiave(tmp_path: Path) -> None:
     for riga in ("User=gas", "WorkingDirectory=/home/gas/Gas",
                  "ExecStart=/home/gas/Gas/.venv/bin/python gas.py telegram",
                  "Restart=always", "OnFailure=gas-allarme@%n.service", "MemoryMax=4G",
-                 "StartLimitIntervalSec=0", "KillMode=process", "PrivateTmp=true",
+                 "StartLimitIntervalSec=0", "KillMode=process",
                  "WantedBy=multi-user.target"):
         assert riga in tg.splitlines(), f"manca «{riga}» nel servizio Telegram"
     notte = (tmp_path / "gas-notte.service").read_text().splitlines()
@@ -114,9 +119,12 @@ def test_unita_direttive_chiave(tmp_path: Path) -> None:
     assert "ExecStart=/home/gas/Gas/.venv/bin/python gas.py sottofondo-riprendi" in rip
     # R-939R5-1: senza RemainAfterExit systemd ucciderebbe il compito appena ripreso
     assert "RemainAfterExit=yes" in rip and "Type=oneshot" in rip
-    for n in ("gas-telegram.service", "gas-notte.service", "gas-sottofondo-riprendi.service",
+    for n in ("gas-notte.service", "gas-sottofondo-riprendi.service",
               "gas-allarme@.service", "gas-controllo.service"):
         assert "PrivateTmp=true" in (tmp_path / n).read_text().splitlines(), n
+    # R-940R5-1: col KillMode=process i compiti sopravvivono al riavvio del bot; una /tmp
+    # privata verrebbe cancellata sotto di loro
+    assert "PrivateTmp=true" not in tg.splitlines()
 
 
 def test_unita_valori_personalizzati(tmp_path: Path) -> None:

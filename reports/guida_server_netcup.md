@@ -181,7 +181,8 @@ sudo rm -rf /root/server && sudo cp -r ~/server-nuovo /root/server && sudo chown
 3. **Su Ubuntu 24.04** lo script allarga una regola di AppArmor (gli «user namespace» non privilegiati), perché il recinto bwrap di Gas ne ha bisogno. Su una macchina usata solo da Gas è accettabile. Su Debian 12 questa regola non esiste e non serve.
 
 Limiti noti:
-- se il bot riparte (crollo, aggiornamento, riavvio notturno) i compiti in sottofondo già lanciati continuano; si fermano solo spegnendo il server;
+- se riparte solo il bot (crollo, aggiornamento) i compiti in sottofondo già lanciati continuano; se riparte il server (anche dopo gli aggiornamenti delle 04:30) si fermano e li riprende il servizio di avvio;
+- gli script vanno tenuti in `/root/server`: lo script si rifiuta di partire da una cartella che altri possono modificare (per esempio `/tmp`);
 - il giro notturno manda l'allarme anche quando un solo compito della notte fallisce; il resoconto del mattino dice quale;
 - i registri dei servizi stanno nel giornale di sistema (`journalctl -u gas-telegram`), che si ripulisce da solo;
 - `gas_debug.log` va controllato a mano;

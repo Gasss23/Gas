@@ -18,8 +18,9 @@ Restart=always
 RestartSec=30
 # Al riavvio del bot si ferma solo il bot: i compiti in sottofondo che ha lanciato
 # (staccati, start_new_session) continuano, come sul Mac con launchd.
+# Niente PrivateTmp qui (R-940R5-1): al riavvio systemd cancellerebbe la /tmp privata che i
+# compiti sopravvissuti usano ancora (cartelle temporanee del cervello forte).
 KillMode=process
-PrivateTmp=true
 MemoryMax=@MEMORIA@
 
 [Install]

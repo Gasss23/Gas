@@ -27,7 +27,7 @@
 # generati in CARTELLA e non tocca il sistema (non serve root).
 set -euo pipefail
 
-QUI="$(cd "$(dirname "$0")" && pwd)"
+QUI="$(cd "$(dirname "$0")" && pwd -P)"
 ADMIN_UTENTE="${ADMIN_UTENTE:-amministratore}"
 GAS_UTENTE="${GAS_UTENTE:-gas}"
 CHIAVE_SSH="${CHIAVE_SSH:-}"
@@ -59,7 +59,14 @@ controlla_valori() {
 controlla_copia_root() {
   # Da root si eseguono questo script e i modelli delle unità: devono essere di root e non
   # scrivibili da altri, se no gas (o chiunque) potrebbe decidere cosa gira da root.
-  local f
+  local f d="$QUI"
+  # Anche ogni cartella sopra (R-940R5-2): se una fosse scrivibile da gas, potrebbe scambiare
+  # la copia tra questo controllo e il passo 12. Va bene /root/server, non /tmp né /home/gas.
+  while [ "$d" != "/" ]; do
+    d="$(dirname "$d")"
+    [ "$(stat -c %u "$d")" = 0 ] || stop "$d non è di root: metti gli script in /root/server"
+    [ -z "$(find "$d" -maxdepth 0 -perm /022)" ] || stop "$d è scrivibile da altri: metti gli script in /root/server"
+  done
   for f in "$QUI" "$QUI/systemd" "$QUI/$(basename "$0")" "$QUI"/systemd/*.in; do
     [ "$(stat -c %u "$f")" = 0 ] || stop "$f non è di root: ricopia gli script come dice la guida"
     [ -z "$(find "$f" -maxdepth 0 -perm /022)" ] || stop "$f è scrivibile da altri: chmod go-w"
@@ -246,6 +253,7 @@ sudo -u "$GAS_UTENTE" "$CARTELLA/.venv/bin/pip" install -q -r "$CARTELLA/require
 
 passo "11. File delle chiavi (.env)"
 [ ! -L "$CARTELLA/.env" ] || stop "$CARTELLA/.env è un collegamento: deve essere un file vero"
+[ ! -e "$CARTELLA/.env" ] || [ -f "$CARTELLA/.env" ] || stop "$CARTELLA/.env non è un file normale"
 if [ ! -e "$CARTELLA/.env" ]; then
   sudo -u "$GAS_UTENTE" install -m 600 /dev/null "$CARTELLA/.env"
   echo "  creato vuoto: riempilo come dice la guida (passo 6), poi rilancia lo script"
