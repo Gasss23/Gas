@@ -2081,6 +2081,9 @@ class TestMergeAutonomo:
                                    "NON VERIFICATO: V-1 da vedere"),
         _verdetto("APPROVATO", [], "VERIFICA ESTERNA #1 — APPROVATO\nFINDING:\n- nota minore: x"),
         _verdetto("APPROVATO", [], "VERIFICA ESTERNA #1 — APPROVATO\nFINDING:\n- Riserva minore: x"),
+        # R-926CN-1: gravità minuscola tra parentesi da sola; invisibile dentro un'etichetta
+        _verdetto("APPROVATO", [], "VERIFICA ESTERNA #1 — APPROVATO\nFINDING:\n- titolo stantio (cosmetica)"),
+        _verdetto("APPROVATO", [], "VERIFICA ESTERNA #1 — APPROVATO\nFINDING:\n- V\u200b-1: nota"),
         # lista nera prudente: anche una gravità negata lascia decidere l'operatore
         _verdetto("APPROVATO", [], "VERIFICA ESTERNA #1 — APPROVATO\nFINDING: nessuno, "
                                    "nessun finding ALTA\nRACCOMANDAZIONE: merge"),
