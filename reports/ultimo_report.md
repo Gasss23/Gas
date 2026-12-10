@@ -13,9 +13,11 @@ FATTA, PR #463 aperta (https://github.com/Gasss23/Gas/pull/463), etichetta `veri
 5. `reports/stato_progetto.md` (decisione del pin, ora la 9, ramo aperto, R-930CN-6 chiusa) e `reports/roadmap.md` (R6).
 6. **Diario, lato scrittura** (F-diario-args, richiesta di M1 del 10-12): gli argomenti di `salva_contatto`, `imposta_stato_contatto` e `unisci_contatti` entrano nel diario solo come chiave (se email o telefono, altrimenti la lunghezza), numero dei campi e stato valido; dell'output, che ripete chiave e stato, solo [OK]/[KO]; argomenti che non sono un oggetto JSON solo col tipo (vale per tutti gli strumenti). Test T125 (già T122). Review #934-CN APPROVATO CON RISERVE (R-934CN-1 MEDIA, argomenti non oggetto interi nel diario → chiusa; R-934CN-3/4 chiuse) e #935-CN. Kernel 1241 → 1247 PASS; dopo il merge di main 1293 PASS, 0 FAIL (main 1280 + 13).
 
+7. **Secondo passaggio di sicurezza di M1** (10-12): lead non fidati nel pin solo con id e stato, mai nome né chiave (il nome con `ricorda(contatto="#<id>")`, che ora risolve per id e segue i lead fusi); caratteri invisibili fuori dai campi del pin. **V-1 MEDIA del bot** su d8cc2100: il nome del file scritto arrivava anche al pin anonimo dei modelli gratuiti → corretta. Test T124e-h. Review #955-CN, #956-CN, #957-CN APPROVATO CON RISERVE (BASSE). Kernel 1293 → 1308 PASS, 0 FAIL.
+
 ## Cosa deve fare M1 / l'operatore
 
-1. M1: secondo passaggio di sicurezza sulla #463 (fetta di sicurezza) e merge col sì dell'operatore.
+1. M1: rifare il secondo passaggio di sicurezza sulla #463 dopo le correzioni, poi merge col sì dell'operatore.
 2. L'operatore conferma o cambia la scelta del pin applicata da M1 (decisione 9 dello stato).
 
 ## Anomalie
