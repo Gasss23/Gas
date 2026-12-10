@@ -64,7 +64,9 @@ dell'App: un check omonimo pubblicato da Actions o da un'altra App non conta). N
 controlla proprio questo e si blocca se il ruleset non lo richiede).
 
 Cosa vuol dire ogni conclusione del check:
-- **success** — il bot ha detto sì: mergeabile, anche con `gasmerge --auto`;
+- **success** — il bot ha detto sì: mergeabile; con `gasmerge --auto` solo se il titolo del check
+  è quello del merge autonomo (`APPROVATO` senza finding o soli log di sessione, CLAUDE.md §10,
+  coda notte voce 7a): con riserve decide l'operatore;
 - **failure** — il bot ha detto NO: definitivo su quello SHA (G-2), serve un commit nuovo;
 - **cancelled** — verifica non conclusa (head cambiata, verdetto o elenco file illeggibile,
   bot che non è riuscito a leggere diff e CI — R-196-1):

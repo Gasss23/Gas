@@ -27,7 +27,13 @@ permissions:
 
 jobs:
   unit-suite:
-    runs-on: ubuntu-latest
+    # 10 dic 2026: fissato a ubuntu-24.04. Su alcuni runner ubuntu-26.04 con immagine
+    # 20261207.23.1 il file delle sorgenti apt è vuoto (actions/runner-images#15501): non si
+    # installa nessun pacchetto Ubuntu, `playwright install --with-deps chromium` esce con 100
+    # e senza Chromium cadono le suite voce e web. Su 24.04 il passo del browser e quello di
+    # bubblewrap (pensato per 24.04, vedi sotto) funzionano. Tornare a ubuntu-latest quando la
+    # issue #15501 è chiusa (voce aperta in reports/stato_progetto.md).
+    runs-on: ubuntu-24.04
     env:
       # V-3 verifica esterna #134: i test del gate IP/review in locale UTF-8 qui DEVONO
       # girare (ubuntu ha C.UTF-8): se il locale mancasse, FAIL invece di SKIP silenzioso.
@@ -255,6 +261,13 @@ jobs:
         run: |
           set -o pipefail
           python -m pytest tests/test_unit_manutenzione.py -v 2>&1 | tee "$RUNNER_TEMP/manutenzione_output.txt"
+
+      - name: Run backup cifrato suite (pytest, zero token LLM)
+        # R4 (2026-12-10): backup cifrato su iCloud Drive; security e hdiutil finti, niente Mac.
+        if: always()
+        run: |
+          set -o pipefail
+          python -m pytest tests/test_unit_backup_cifrato.py -v 2>&1 | tee "$RUNNER_TEMP/backup_cifrato_output.txt"
 
       - name: Run CRM suite (pytest, zero token LLM)
         # CRM clienti (2026-11-17): soldi in centesimi, registro immutabile, motore delle
