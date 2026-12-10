@@ -7,7 +7,7 @@
 ## §0 DECISIONI UMANE RICHIESTE
 
 1. Merge della PR #462 (https://github.com/Gasss23/Gas/pull/462): revisore APPROVATO CON RISERVE (solo BASSE), serve il sì dell'operatore via M1.
-2. Fetta di sicurezza: secondo passaggio indipendente nella chat claude.ai sul commit di testa della PR #462 (lo rifà M1).
+2. Secondo passaggio di sicurezza claude.ai su 9c0e3ce5 (via M1): OK, nessuna ALTA o MEDIA; 3 BASSE per una fetta successiva (§7). Manca solo il «mergia» dell'operatore.
 
 ---
 
@@ -30,14 +30,14 @@
 ## §2 GIT DIFF --STAT (sessione)
 
 ```
- .claude/agents/memoria_revisore.md |  11 +++++++++
- modules/backup/cifrato.py          | 240 +++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++-----
- reports/diff_sessione.md           |  17 +++++++-------
+ .claude/agents/memoria_revisore.md |  11 ++++++++
+ modules/backup/cifrato.py          | 240 ++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++----
+ reports/diff_sessione.md           |  17 ++++++-----
  reports/handoff.md                 | n/d
- reports/setup_backup_cifrato.md    |   4 ++--
- reports/stato_progetto.md          |   9 ++++----
- reports/ultimo_report.md           |  42 +++++++++++++++++-----------------
- tests/test_unit_backup_cifrato.py  | 441 ++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++---
+ reports/setup_backup_cifrato.md    |   4 +--
+ reports/stato_progetto.md          |   9 +++---
+ reports/ultimo_report.md           |  42 +++++++++++++++-------------
+ tests/test_unit_backup_cifrato.py  | 441 +++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++--
 ```
 
 NB: regola «n/d» (operatore, 2026-10-24): il conteggio di `reports/handoff.md` non è misurabile mentre lo si scrive, e la riga di totale è tolta.
@@ -45,6 +45,7 @@ NB: regola «n/d» (operatore, 2026-10-24): il conteggio di `reports/handoff.md`
 ## §3 GIT LOG --ONELINE (sessione)
 
 ```
+9c0e3ce5 docs(fine-task): report e handoff della PR #462 sul commit di testa (V-1 bot cb784fc4), riserve tracciate
 a3a1a56c chore(revisore): memoria review #955 — APPROVATO CON RISERVE
 80b129be Merge origin/main (#447) in claude/backup-cifrato-riserve
 eda38afa docs(backup): cartella di lavoro privata nella guida, riserve #954 in stato_progetto
@@ -308,22 +309,21 @@ Prima del merge, su cb784fc4: `=== RIEPILOGO: 1271 PASS, 0 FAIL ===`, `exit=0`.
 Run sul branch `claude/backup-cifrato-riserve` (via `gh api .../actions/runs?branch=...`) al momento della scrittura:
 
 ```
+48600660867 verifica-bot 9c0e3ce5 waiting null pull_request_target
+48600659207 CI 9c0e3ce5 in_progress null push
 48599566578 verifica-bot cb784fc4 completed success pull_request_target
 48599556167 CI cb784fc4 in_progress null push
-48598059715 verifica-bot 2082bc10 completed cancelled pull_request_target
-48598048852 CI 2082bc10 completed success push
-48597675032 verifica-bot cf33e2cd completed cancelled pull_request_target
-48597664348 CI cf33e2cd completed success push
 ```
 
-Check su cb784fc4: handoff-check success, smista success, unit-suite in corso; check `verifica-bot` failure (V-1 MEDIA del bot: report fermi a 2082bc10, corretta da questo /fine-task).
+Check su cb784fc4: handoff-check success, smista success, unit-suite in corso alla scrittura del primo handoff; check `verifica-bot` failure (V-1 MEDIA del bot: report fermi a 2082bc10, corretta dal /fine-task 9c0e3ce5). Su 9c0e3ce5: handoff-check, smista e unit-suite in corso, verifica in attesa.
 
 Mappatura commit→run:
-- c86add50, 1e34d3a7, fb2d4dbd, de3818cd, 564d40b0: CI 48597301354 su 564d40b0 (testa di quel push); i primi quattro nessuna run su questo SHA.
+- c86add50, 1e34d3a7, fb2d4dbd, de3818cd: nessuna run su questo SHA; 564d40b0: CI 48597301354 (testa di quel push).
 - e5bdfa90: nessuna run su questo SHA; cf33e2cd: CI 48597664348 success.
 - 2082bc10: CI 48598048852 success.
-- 257147fa: nessuna run su questo SHA; cb784fc4: CI 48599556167 (in corso alla scrittura), verifica-bot 48599566578.
-- eda38afa, 80b129be, a3a1a56c e il commit di fine-task: run non ancora disponibile alla scrittura dell'handoff.
+- 257147fa: nessuna run su questo SHA; cb784fc4: CI 48599556167, verifica-bot 48599566578.
+- eda38afa, 80b129be, a3a1a56c: nessuna run su questo SHA; 9c0e3ce5: CI 48600659207 (in corso alla scrittura), verifica-bot 48600660867 (in attesa).
+- Commit di fine-task che aggiunge l'esito del secondo passaggio: run non ancora disponibile alla scrittura dell'handoff.
 
 ## §7 RISERVE APERTE
 
@@ -333,4 +333,5 @@ Mappatura commit→run:
 - **Bot cb784fc4 V-2 BASSA**: un primo segnale durante un `finally` di pulizia già in corso interrompe `rmtree`.
 - **Bot cb784fc4 V-3 BASSA**: resti delle versioni precedenti nella cartella temporanea non più puliti (nota nella guida); `gas-lavoro-<uid>` occupabile da un altro utente su /tmp condivisa.
 - **Verifica esterna cf33e2cd V-2/V-3 BASSE**: cartella vuota 0700 se il segnale arriva tra una mkdir e la sua registrazione; pulizia solo per mtime (backup fermo oltre un'ora).
+- **Secondo passaggio claude.ai su 9c0e3ce5 (OK, via M1), 3 BASSE per una fetta successiva**: (1) `_esci` itera su `prima`, che al primo segnale può essere ancora vuoto, deve iterare su `segnali`; (2) `gas-lavoro-<uid>` dell'utente con permessi più larghi di 0700 blocca il backup per sempre, chmod 0700 dopo il lstat; (3) segnale durante il `rmtree` nel `finally` di `_crea_con_cartella`, residuo accettato.
 - Cosmetiche #953/#954 in `reports/stato_progetto.md`. Non provato: APFS vero, `hdiutil` vero ucciso durante l'attach, montaggio asincrono dopo `ismount`.

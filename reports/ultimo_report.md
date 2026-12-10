@@ -3,7 +3,7 @@
 ## DECISIONI UMANE RICHIESTE
 
 1. Merge della PR #462: revisore APPROVATO CON RISERVE (solo BASSE), serve il sì dell'operatore via M1.
-2. Fetta di sicurezza: M1 rifà il secondo passaggio nella chat claude.ai sul commit di testa della #462.
+2. Secondo passaggio di sicurezza claude.ai su 9c0e3ce5 (via M1): OK, nessuna ALTA o MEDIA; 3 BASSE tracciate in `reports/stato_progetto.md` per una fetta successiva.
 
 ## Esito
 
