@@ -19,6 +19,7 @@
 
 ## PR aperte
 
+- **#458** R-412-1, parole vuote nella ricerca (ramo `claude/fts-stopword`, sotto-chat di M1): `_token_fts` salta articoli, preposizioni ed elisioni, tranne le sigle maiuscole.
 - **#444** Notte: resoconto dopo l'arresto duro e messaggio del mattino che dice cosa è successo (sotto-chat di M1): riserve BASSE in quella PR.
 - **#413** (codex) sito TradeGasFX, solo documenti, ferma da novembre.
 

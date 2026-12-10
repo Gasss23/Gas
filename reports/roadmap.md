@@ -358,7 +358,7 @@ Sono le "task minori" per il turno di notte. Gravità come scritta nei file.
 
 ### 5.4 Memoria, conoscenza, vettori
 - F-diario-args, F-args-pin (vedi R6).
-- R-fts-1 (tetto alle parole cercate), R-fts-2, R-fts-3, R-e2e-refactor-1/2, R-k4-3 (minori o cosmetiche).
+- R-fts-1 (tetto alle parole cercate), R-fts-2, R-fts-3, R-e2e-refactor-1/2, R-k4-3 (minori o cosmetiche). Chiusa il 10 dicembre (PR #458) la figlia R-412-1 di R-fts-1: le parole vuote italiane non entrano nella ricerca e non consumano il tetto di 12, le sigle tutte maiuscole restano (test T95b, T95c).
 - Prova reale della conoscenza: 2 su 3; fallisce la domanda di una parola sola.
 - Iniezione "comportamentale": mitigata, non chiusa.
 - R-lez-bis-1 (cosmetica), R-lez-2 (nessun blocco strutturale sugli strumenti delle lezioni, coperto da un test).

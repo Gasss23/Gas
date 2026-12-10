@@ -1,88 +1,181 @@
 # HANDOFF — Dossier di fine sessione
 
-**Sessione:** 2026-12-06 — Riallineamento di roadmap, stato e coda a main (sotto-chat di M1, parte 1). Ramo `claude/riallinea-roadmap-dic`, ricostruito su main c81f30f2 (prima partiva da 078a32af).
+**Sessione:** 2026-12-10 — R-412-1: parole vuote nella ricerca della memoria (sotto-chat di M1). Ramo `claude/fts-stopword` da main 7c5b2700.
 
 ---
 
 ## §0 DECISIONI UMANE RICHIESTE
 
-1. Merge della PR #439 (https://github.com/Gasss23/Gas/pull/439). Numero e URL presi dalla risposta JSON di `gh api -X POST repos/Gasss23/Gas/pulls` (GraphQL non disponibile in questa sessione). Il merge lo fa M1, secondo la regola di CLAUDE.md §10.
-2. Il ramo è stato ricostruito su main c81f30f2 (niente merge di main, che avrebbe portato codice del motore nel commit e chiesto un'altra revisione): un commit nuovo coi soli `reports/`, poi un merge del ramo di prima con la strategia `ours` (`c7a644c5`, nessun cambiamento: tiene la storia e permette un push normale). I commit di prima restano nella storia; il loro testo è superato da quello nuovo.
-
-Riserve e decisioni della PR #435 (handoff di main sostituito da questo) riportate in `reports/stato_progetto.md`; prima, allo stesso modo, quelle della #436 (regola 3 di `reports/lavoro_parallelo.md`): R-920CRM-1 BASSA, cosmetiche #919/#920, icona non provata su Mac e iPhone, passi sul Mac dopo il merge.
+1. Merge della PR #458 (https://github.com/Gasss23/Gas/pull/458). Numero e URL presi dalla risposta JSON di `gh api -X POST repos/Gasss23/Gas/pulls`, perché GraphQL non è disponibile in questa sessione. Il merge lo fa M1, secondo la regola di CLAUDE.md §10.
 
 ---
 
 ## §1 SCOPE & ESITO FETTE
 
-- **Fetta 1 — Roadmap riallineata** (`reports/roadmap.md`): `FATTA`. R2, R3, R7 (fette 1-5 fatte, «da mergiare» tolto), R8 (modello italiano), R10 (Mani alla voce), R11 (CRM e funnel), capitoli 0, 3, 5, 6.
-- **Fetta 2 — `stato_progetto.md` sotto le 100 righe**: `FATTA` (79 righe). Testo di prima integrale in fondo a `reports/stato_storico.md`, verificato riga per riga con uno script (uguale salvo i titoli, scesi di un livello).
-- **Fetta 3 — Bacheca, regola 5**: `FATTA`. 10 notizie in «Chiuse», una riconfermata, tre nuove.
-- **Fetta 4 — Coda di notte**: `FATTA`. Turno automatico `trig_01MzUH41idDXVU7isDCNaP19` in ACCESS_DENIED dal 27-10 (ultimo tentativo il 5-12), disattivato, sostituito da M1 con le sotto-chat.
-- **Fetta 7 — Merge di main 94f01b80 (#443)**: `FATTA` (`e0676095`), conflitti solo nei report risolti con la regola 3 (decisioni e riserve della #443 nello stato snello).
-- **Fetta 6 — Ricostruzione su main c81f30f2**: `FATTA`. Stato snello aggiornato con #435, #437, #438, #441; righe nuove dello stato lungo di main in fondo allo storico; bacheca unita (notizie di main tenute, blocco del bot chiuso).
-- **Fetta 5 — Aggiunte chieste da M1**: `FATTA` (era il commit `4cc271b7`, ora dentro il commit unico). Blocco di `verifica-bot` con la causa (Actions policy) in bacheca, stato, roadmap; giro autonomo di M1 ogni 6 ore (`trig_01XgYNqEfWLGa6zuwwJrFMnw`, verificato acceso con lo strumento delle attività programmate) in stato e coda.
-- **Parte 2 — fetta tecnica R7/R9**: `DEFERITA — va in una PR separata` (ramo `claude/r7-r9-…`), come chiesto da M1.
+Scope dato da M1: una voce della roadmap fuori da R6 e R9, non di sicurezza, senza decisioni dell'operatore. Scelta: R-412-1 BASSA, figlia di R-fts-1 (`reports/stato_storico.md:1422`).
+- **Fetta 1 — Parole vuote fuori dalla ricerca e dal tetto**: `FATTA`.
+- **Fetta 2 — Sigle maiuscole tenute (R-940-1, R-941-1) ed elisioni (R-940-2)**: `FATTA` nello stesso diff, prima del commit.
 
 ---
 
 ## §2 GIT DIFF --STAT (sessione)
 
 ```
- reports/bacheca.md        |   27 +++++-----
- reports/coda_notte.md     |   12 +++--
- reports/diff_sessione.md  |   20 +++----
- reports/handoff.md        |  n/d
- reports/roadmap.md        |   61 ++++++++++++---------
- reports/stato_progetto.md | 1083 ++++++++++++++++++++++++++---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
- reports/stato_storico.md  | 1029 ++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
- reports/ultimo_report.md  |   28 +++++-----
+ .claude/agents/memoria_revisore.md |  5 +++++
+ gas.py                             |  2 +-
+ modules/memory/store.py            | 31 +++++++++++++++++++++++++++----
+ reports/diff_sessione.md           | 14 ++++++--------
+ reports/handoff.md                 | n/d
+ reports/roadmap.md                 |  2 +-
+ reports/stato_progetto.md          |  1 +
+ reports/ultimo_report.md           | 24 +++++++++++-------------
+ tests/test_unit_kernel.py          | 28 ++++++++++++++++++++++++++++
 ```
 
-NB: regola «n/d» — il conteggio di `reports/handoff.md` non è misurabile mentre lo si scrive, quindi la sua riga dice `n/d` e la riga di totale è tolta. Gli altri conteggi vengono da `git -c core.quotePath=false diff --cached --stat=400 94f01b80a6cce105531a6385a91e81db1a4a6b81` coi report in stage.
+NB: regola «n/d»: il conteggio di `reports/handoff.md` non si può misurare mentre il file si sta scrivendo. Per questo la sua riga dice `n/d` e la riga del totale è tolta. Gli altri conteggi vengono da `git -c core.quotePath=false diff --cached --stat=400 7c5b270090bafb307b1f85891a9dc59e45c84438`, lanciato coi report in stage.
 
 ## §3 GIT LOG --ONELINE (sessione)
 
 ```
-e0676095 Merge di origin/main (94f01b80, #443 CRM) nel ramo della #439: conflitti solo nei report (regola 3: novità della #443 nello stato snello, righe nuove dello stato lungo in fondo allo storico, roadmap unita)
-c6aedda8 docs(fine-task): report di fine task del riallineamento, ramo ricostruito su main c81f30f2 (PR #439)
-c7a644c5 Merge del ramo di prima (cc6564b9) col contenuto nuovo: ramo ricostruito su main c81f30f2, il testo di prima è superato (strategia ours, niente da prendere)
-9168586f docs(riallineamento): roadmap, stato e coda allineati a main (PR #395-#441); stato_progetto sotto le 100 righe, storico integrale in stato_storico; bacheca ripulita; blocco del bot chiuso e giro di M1 ogni 6 ore
-cc6564b9 docs(fine-task): report di fine task aggiornati dopo le aggiunte di M1 (PR #439)
-4cc271b7 docs(riallineamento): blocco di verifica-bot (Actions policy da configurare) e giro autonomo di M1 ogni 6 ore, su richiesta di M1
-70ea995b docs(fine-task): report di fine task del riallineamento (PR #439)
-5653f026 docs(riallineamento): roadmap, stato e coda allineati a main (PR #395-#438); stato_progetto sotto le 100 righe, storico integrale in stato_storico; bacheca ripulita
+08f6da8b fix(memoria): R-412-1 — le parole vuote non entrano nella ricerca FTS né consumano il tetto di 12; le sigle maiuscole restano
+609b00cb chore(revisore): memoria review #942 — APPROVATO
+38403d76 chore(revisore): memoria review #941 — APPROVATO CON RISERVE
+11b5839c chore(revisore): memoria review #940 — APPROVATO CON RISERVE
 ```
 
 NB: il commit di fine-task che contiene questo file non compare in questo log, per costruzione.
 
 ## §4 VERDETTO DEL REVISORE (per commit motore)
 
-Nessun diff motore, revisore non richiesto: la sessione tocca solo `reports/`, fuori dal perimetro di review (`.claude/perimetro_review.txt`).
+Tre verdetti sullo stesso diff man mano corretto, incollati integrali (`.claude/agents/revisore.md`): #940-FTS (diff e2f5aad7), #941-FTS (diff b9cb8599), #942-FTS (diff 062b031f, quello del commit `08f6da8b`).
+
+### Review #940-FTS
+
+## VERDETTO: APPROVATO CON RISERVE
+
+Review #940-FTS: diff staged su `claude/fts-stopword` sopra 7c5b2700. Sono 2 file, +29/−2. Lo sha256 del diff è `e2f5aad7…`, uguale a quello dichiarato, e lo staging non è cambiato dopo il commit della memoria. Prima della review ho letto CLAUDE.md, stato_progetto.md, la memoria del revisore e la riga R-412-1 in `reports/stato_storico.md:1422`.
+
+**Elementi del diff esaminati**
+- `modules/memory/store.py:597` — `FTS_PAROLE_VUOTE` contiene 68 parole, tutte in minuscolo. Il tokenizzatore fa `.lower()` prima del confronto, quindi il confronto esatto funziona. Rischio esaminato: parole vuote che coincidono con sigle o nomi. Esito: riserva R-940-1.
+- `modules/memory/store.py:607` — `_token_fts` toglie le parole vuote PRIMA di accorciare, togliere i doppioni e applicare il tetto di 12. Se la query è fatta solo di parole vuote ripiega su quelle (`piene or token`), quindi non restituisce mai "" per una query che prima ne dava una. Rischio esaminato: query che restano a vuoto e tetto applicato nell'ordine sbagliato. Esito: ok.
+- `tests/test_unit_kernel.py:7444` — T95b copre il filtro, il ripiego, il tetto contato solo sulle parole piene e il percorso OR della conoscenza. Ho provato 3 mutazioni in processo (niente filtro, niente ripiego, filtro dopo il tetto): T95b fallisce in tutte e 3. Esito: ok.
+- Contesto: `modules/memory/store.py:1175` (`_fts_match`, AND) e `gas.py:5178` (`_knowledge_fts_match`, OR, token di almeno 3 caratteri) sono gli unici due chiamanti. Esito: ok.
+
+**Prove su SQLite FTS5 vero (vecchio contro nuovo)**
+- Diario (AND): togliere un termine non perde mai righe, cambia solo l'ordine e il taglio a LIMIT. Nessuna riga persa su «corso AI», «vitamina E», «Fiat Uno», «Chi Wang», «cliente LE». «il contratto di Gialli» passa da 0 a 1 risultato, che è il miglioramento cercato.
+- Query lunghe nel diario: ora mettono in AND più parole piene, quindi possono restringere i risultati dove prima no. È la scelta voluta da R-412-1, la accetto.
+
+**Riserve (entrambe BASSA)**
+- **R-940-1** — Le sigle uguali a parole vuote (AI, SUI, DAI, DEI, UNO, LE, MI) smettono di filtrare. Il caso «AI» del brief:
+  - nel diario non si perdono righe, ma «corso AI» passa da 1 risultato a 10; il rumore entra nel LIMIT e il termine smette di pesare nell'ordinamento;
+  - nella conoscenza «ai» era già escluso dal limite dei 3 caratteri;
+  - in OR invece si perdono risultati veri: «prezzo SUI e DAI» diventa solo `"prezzo"*`, e i blocchi che parlano solo di SUI o DAI spariscono.
+  - Rimedio economico: non trattare come parola vuota un token scritto tutto maiuscolo nella query originale.
+- **R-940-2** — Le elisioni («dell'», «nell'», «all'», «sull'», «l'», «c'») e la congiunzione «se» non sono nell'elenco. Esempio: `"dell"*` resta in AND e occupa un posto del tetto, come mostra la sonda su «contratto dell'avvocato».
+
+**Cosa non ho verificato**
+- Suite del kernel non rilanciata, come chiesto: ho letto il file del brief (`=== RIEPILOGO: 1226 PASS, 0 FAIL ===`, `exit=0`, T95b PASS alla riga 1236).
+- Ricerca semantica e ripiego substring di `ricorda`: non toccati dal diff, quindi non provati.
+- Comportamento su VPS o Mac con dati reali non riprodotto: le sonde girano su un DB sintetico nello scratchpad.
+
+Guardrail: nessuno slicing della history, nessuna simulazione di tool, cap di iterazioni e `_get_window` intatti. La funzione è pura e non aggiunge nuovi punti di crash.
+
+Nota: `.claude/.review_ok` è un marcatore residuo con un altro sha (`a0702f5b…`), quindi non apre il gate per questo diff. Va rigenerato con `bash scripts/segna_review_ok.sh`.
+
+Memoria: ho aggiunto la riga contatore #940-FTS e una lezione (AND contro OR per gli elenchi di parole vuote) in `/home/user/Gas/.claude/agents/memoria_revisore.md`, committate da sole con lo script (commit 11b5839c).
+
+File delle sonde: `/tmp/claude-0/s/783638956785/scratchpad/sonda940/sonda.py`, `/tmp/claude-0/s/783638956785/scratchpad/sonda940/sonda2.py`, `/tmp/claude-0/s/783638956785/scratchpad/sonda940/mut.py`.
+
+### Review #941-FTS
+
+## VERDETTO: APPROVATO CON RISERVE
+
+Review #941-FTS: rivedo il diff staged su `claude/fts-stopword` sopra 7c5b2700 dopo la correzione di R-940-1 e R-940-2. Sono 3 file, +44/−5, e lo sha256 `b9cb8599…` è quello dichiarato. Lo staging non è cambiato dopo il commit della memoria.
+
+**Elementi del diff esaminati**
+- `modules/memory/store.py:615`: un token scritto tutto in maiuscolo non viene mai trattato come parola vuota. Rischio esaminato: falsi positivi. Esito: riserva R-941-1.
+- `modules/memory/store.py:618`: il minuscolo ora si fa dentro `_token_fts`, prima del taglio e del controllo dei doppioni. Esito: ok.
+  - T95 usa solo input ASCII minuscoli, quindi non cambia nulla (PASS alla riga 1233 del file della suite).
+  - «AI ai» dà un solo `"ai"`.
+  - Il ripiego «solo parole vuote» mette in minuscolo i token originali.
+- `modules/memory/store.py:1179` e `gas.py:5178`: i due chiamanti non fanno più `.lower()`. Sono gli unici usi di `_token_fts`, e nessun test lo chiama direttamente. Rischio esaminato: tokenizzazione diversa. Esito: ok.
+  - Su 200.000 stringhe Unicode senza parole vuote il risultato è identico al vecchio, salvo due casi:
+    - «İ» (U+0130): prima veniva spezzata in «i» + resto, ora no, ed è un miglioramento.
+    - Il sigma greco finale: irrilevante per l'italiano.
+  - Con FTS5 vero, «İstanbul» trova la riga e `x"y OR NEAR(` non dà errori di sintassi.
+- `modules/memory/store.py:605` e `tests/test_unit_kernel.py:7457`: elisioni e «se» aggiunte all'elenco; T95c copre sigla, elisioni e minuscolo. Esito: ok.
+
+**Riserva R-941-1 (BASSA)**
+Anche una sola lettera maiuscola conta come sigla, quindi le maiuscole a inizio frase tornano nella ricerca:
+- «È arrivato…» dà `"è"*`;
+- «L'agenzia…» dà `"l"*`;
+- lo stesso per «E poi…», «A Mario…», «C'è…»;
+- una query tutta in maiuscolo («CONTRATTO DI MARIO E LA FATTURA») tiene tutte le parole vuote.
+
+Nel diario le parole sono in AND, quindi queste tornano a restringere i risultati. Rimedio: applicare l'eccezione solo ai token di almeno 2 caratteri. In AND togliere una lettera non fa perdere righe, e la ricerca nella conoscenza scarta comunque i token sotto i 3 caratteri.
+
+**Cosa non ho verificato**
+- Suite non rilanciata, come chiesto: ho letto il file `/tmp/claude-0/s/783638956785/scratchpad/kernel_fts2.txt`, che riporta 1227 PASS, 0 FAIL, exit=0, con T95, T95b e T95c PASS.
+- Comportamento con dati reali sul Mac o sul VPS: non provato, le sonde girano su un DB sintetico.
+
+Guardrail: nessuno slicing della history, nessuna simulazione di tool, cap e `_get_window` intatti, nessun nuovo punto di crash.
+
+Memoria: in `/home/user/Gas/.claude/agents/memoria_revisore.md` ho aggiunto la riga contatore #941-FTS e una lezione: `isupper()` è vero anche per «È», «E» e «L'». Le ho committate da sole (38403d76).
+
+Sonde nello scratchpad: `/tmp/claude-0/s/783638956785/scratchpad/sonda940/sonda3.py`, `/tmp/claude-0/s/783638956785/scratchpad/sonda940/sonda3b.py`, `/tmp/claude-0/s/783638956785/scratchpad/sonda940/sonda4.py`.
+
+### Review #942-FTS
+
+## VERDETTO: APPROVATO
+
+Review #942-FTS: ho ricontrollato la correzione di R-941-1 nel diff staged su `claude/fts-stopword` (base 7c5b2700): 3 file, +56/−5, sha256 `062b031f…` come dichiarato, staging non toccato dal commit della memoria. R-941-1 è chiusa. Nessuna riserva aperta.
+
+**Elementi del diff esaminati**
+- `modules/memory/store.py:617` — `urlato` è vero quando tutti i token sono maiuscoli. Le cifre non contano come maiuscole, quindi «AI 2026» non è urlato e tiene "ai". Una lista vuota dà False. Esito: ok.
+- `modules/memory/store.py:619` — l'eccezione «sigla» vale solo per token di almeno 2 caratteri tutti maiuscoli, in una ricerca non urlata. Esito: ok.
+  - «È arrivato il Contratto. L'agenzia E poi» → "arrivato" "contratto" "agenzia" "poi".
+  - «AI» da solo e «SUI DAI» → li recupera il ripiego «solo parole vuote».
+  - «AI marketing» → "ai" "marketing".
+- `tests/test_unit_kernel.py:7463` — T95c copre le maiuscole a inizio frase e il testo urlato. Ho provato due mutazioni: senza il limite dei 2 caratteri e senza `urlato`. T95c fallisce in entrambi i casi. Le righe doppie che vedevo nel diff venivano dalla mia stampa: nel file `_q95f` compare una volta sola. Esito: ok.
+- Minuscolo dentro `_token_fts` e chiamanti senza `.lower()` (`modules/memory/store.py:1181`, `gas.py:5178`): rispetto alla #941 non è cambiato nulla, valgono le prove già fatte. Esito: ok.
+
+**Limiti accettati, non riserve**
+- In una ricerca urlata le sigle cadono. «PREZZO SUI» nella conoscenza diventa solo "prezzo", quindi si perdono i blocchi che parlano solo di SUI. Nel diario non si perdono righe, perché lì le parole sono in AND.
+- Un «DI» maiuscolo dentro un testo misto viene preso per sigla. È un caso raro.
+
+**Cosa non ho verificato**
+- Suite non rilanciata, come chiesto: ho letto `/tmp/claude-0/s/783638956785/scratchpad/kernel_fts3.txt` (1227 PASS, 0 FAIL, exit=0; T95, T95b e T95c PASS).
+- Comportamento con dati reali sul Mac o sul VPS: non provato.
+
+Guardrail intatti: niente slicing della cronologia, niente output di tool simulato, cap e `_get_window` invariati, nessun nuovo punto di crash.
+
+Memoria: ho aggiunto la riga #942-FTS in `/home/user/Gas/.claude/agents/memoria_revisore.md`, committata da sola (609b00cb). Sonde e mutazioni sono in `/tmp/claude-0/s/783638956785/scratchpad/sonda940/mut3.py`. Il marcatore va creato con `bash scripts/segna_review_ok.sh` su questo diff (062b031f).
 
 ## §5 DELTA TEST DEL MOTORE
 
-Nessuna modifica a gas.py/tests/.
+`tests/test_unit_kernel.py`: da 1225 a 1227 PASS (T95b, T95c nuovi). Riepilogo reale, eseguito sul diff committato:
+
+```
+=== RIEPILOGO: 1227 PASS, 0 FAIL ===
+```
+
+Nessun FAIL.
 
 ## §6 STATO CI
 
-Run del ramo alla scrittura (`gh api …/actions/runs?branch=claude/riallinea-roadmap-dic`):
+Run del ramo al momento della scrittura (`gh api …/actions/runs?branch=claude/fts-stopword`):
 
 ```
-47716404046	verifica-bot	completed/success	c6aedda8
-47716402679	CI	completed/success	c6aedda8
-47709160105	verifica-bot	completed/startup_failure	cc6564b9
-47709158296	CI	completed/success	cc6564b9
+48532291632	verifica-bot	completed/skipped	08f6da8b
+48532284861	CI	in_progress/null	08f6da8b
 ```
 
 Mappatura commit → run:
-- `c6aedda8` (fine-task del 6-12): run elencate qui sopra.
-- `9168586f`, `c7a644c5` (merge `ours`): nessuna run su questi SHA (pushati insieme a `c6aedda8`, che è la testa testata).
-- `e0676095` (merge di main 94f01b80): run non ancora disponibile alla scrittura dell'handoff.
+- `08f6da8b` (commit del motore, testa del primo push fatto per aprire la PR prima dei report): le run elencate qui sopra. Il job `handoff-check` non può passare, perché l'handoff non era ancora nel diff.
+- `609b00cb` `38403d76` `11b5839c` (memoria del revisore): nessuna run su questi SHA, perché sono stati pushati insieme alla testa.
 - commit di fine-task (questo file): run non ancora disponibile alla scrittura dell'handoff.
-- Storia di prima (`5653f026`, `70ea995b`, `4cc271b7`, `cc6564b9`): CI `success`; `verifica-bot` in `startup_failure` durante il blocco chiuso il 6-12.
 
 ## §7 RISERVE APERTE
 
-- La sintesi delle riserve in `reports/stato_progetto.md` è fatta a mano (voci di novembre-dicembre e MEDIA ancora aperte di ottobre): le riserve vecchie non sono state riverificate una per una nel codice. Il testo completo resta nell'archivio di `reports/stato_storico.md` e, per area, nel capitolo 5 della roadmap.
-- Al prossimo merge di main nei rami aperti (#435, #437) il conflitto su `reports/stato_progetto.md` è sicuro: notizia in bacheca con la regola per risolverlo.
+- Nessuna: la review #942-FTS è APPROVATO. R-940-1, R-940-2 e R-941-1 sono chiuse nello stesso diff.
+- Limiti accettati dalla #942, che non sono riserve: in una ricerca tutta maiuscola le sigle cadono («PREZZO SUI» nella conoscenza diventa solo «prezzo»); un «DI» maiuscolo dentro un testo misto viene preso per sigla.
