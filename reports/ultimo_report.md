@@ -1,24 +1,22 @@
-# Ultimo report — 2026-12-10 — Stato del progetto dopo il merge della #452 (solo documenti, PR #460)
+# Ultimo report — 2026-12-10 — R-412-1: parole vuote nella ricerca della memoria (sotto-chat di M1)
 
 ## DECISIONI UMANE RICHIESTE
 
-1. Merge della PR #460: l'operatore ha detto «mergia 460». Regola di CLAUDE.md §10: la mergia l'agente con CI verde e senza conflitti.
+1. **Merge della PR #458** (https://github.com/Gasss23/Gas/pull/458): lo fa M1, secondo CLAUDE.md §10. Nessuna decisione di merito.
 
 ## Esito per fetta
 
-- **Pulizia dello stato** (`reports/stato_progetto.md`) — FATTA.
-  - Tolte tre righe doppie lasciate dai merge automatici di main del 10-12: la #440 due volte, «Firma #435 … legge «no 3 volte»», «Notte #423 … test non scritti».
-  - Dopo il merge di main e69bc4b0 (#448), che ha portato l'elenco «Mergiate il 10-12» scritto da M1 in «Su main»: aggiunte all'elenco #452, #455 e #448; in «PR aperte» restano solo le PR ancora aperte che c'erano già (#444, #413).
-  - Riserve portate nella sezione «Riserve aperte»: #448 (R-942R6-1 BASSA e la cosmetica di `design_cancello.md`), #440 (verifica esterna e bot), esito del bot sull'head finale della #452 (f7246b00: V-2 BASSA, ripristino dentro iCloud non rifiutato nel codice; V-3 COSMETICA), #455 (bot V-1 e verifica esterna V-3, COSMETICHE).
-  - Lo stato scende a 97 righe: il blocco della quarta revisione #435 ora sta su una riga.
-- **Merge di origin/main e69bc4b0 nel ramo** — FATTA. Review #937-R4 APPROVATO CON RISERVE: R-937R4-1, -2, -3 BASSE e le cosmetiche, tutte chiuse in questo fine-task (vedi handoff §7).
-- **Notizia in `reports/bacheca.md`** — FATTA. Il merge automatico può duplicare una voce dello stato senza conflitto.
+Scope dato da M1: una voce della roadmap fuori da R6 e R9, non di sicurezza, senza decisioni dell'operatore. Scelta: R-412-1 BASSA, figlia di R-fts-1 (`reports/stato_storico.md:1422`): «si tengono le prime 12 parole (stopword incluse)».
+- **Secondo riallineamento a main 905b1a2f** (#454, #444) — FATTA su richiesta di M1. Merge `8fa648b3`, conflitti nello stato, nella memoria e nei report (regola 3). Review #959-FTS-merge APPROVATO. Test sull'albero unito: notte 279 passed, kernel 1304 PASS, 0 FAIL.
+- **Riallineamento a main b522727c** — FATTA su richiesta di M1 (l'operatore ha già detto sì al merge). Merge `c28eae1e`: conflitti nei report, nella memoria del revisore, in `reports/roadmap.md` (riga di R-fts-1: formato di main con R-412-1 chiusa) e in `reports/stato_progetto.md` (PR mergiate tolte dalle aperte, lista delle mergiate estesa). Review #957-FTS-merge APPROVATO CON RISERVE: R-957-1 (doppione ereditato nella memoria) chiusa dal commit della memoria `e0022537`. Suite kernel sul merge: 1289 PASS, 0 FAIL.
+- **Parole vuote fuori dalla ricerca** — FATTA. Le parole vuote italiane, cioè articoli, preposizioni, congiunzioni, ausiliari ed elisioni, non entrano più nella ricerca del diario e della conoscenza e non consumano il tetto di 12 parole. Nel diario le parole sono in AND: prima «di» o «il» restringevano i risultati («il contratto di Gialli» passava da 0 a 1 risultato).
+- **Sigle maiuscole** — FATTA (R-940-1, R-941-1). Un token di almeno 2 caratteri tutto maiuscolo, uguale a una parola vuota (AI, SUI, DAI), resta nella ricerca se il testo non è tutto in maiuscolo. «È», «L'» o «E» a inizio frase restano parole vuote. Revisore: #940 e #941 APPROVATO CON RISERVE (chiuse nello stesso diff), #942 APPROVATO.
+- **Query fatta solo di parole vuote** — si tengono quelle, così la ricerca non resta a vuoto.
 
 ## Test
 
-Nessuna modifica al codice né ai test rispetto a main: `tests/test_unit_kernel.py` e la memoria del revisore arrivano da main identici.
+`tests/test_unit_kernel.py`: da 1225 a 1227 PASS, 0 FAIL (T95b, T95c nuovi).
 
 ## Anomalie
 
-- Main è avanzato tre volte mentre la #460 era aperta. È anche la causa dei doppioni.
-- Il ramo locale `backup/r4-secondo-merge-locale` (5d359645) contiene un merge della #452 mai pushato, sostituito da quello di un'altra sessione (f7246b00). La sua review #936-R4 non è su main: per questo lo stato cita #929–#935-R4. Il ramo si può cancellare.
+Nessuna.

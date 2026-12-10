@@ -1,9 +1,12 @@
-# Diff della sessione — 2026-12-10 — Stato del progetto dopo il merge della #452 (PR #460)
+# Diff della sessione — 2026-12-10 — R-412-1: parole vuote nella ricerca
 
-> Si riscrive a ogni sessione; la storia completa sta in git. Ramo `claude/stato-dopo-452`; base di sessione = main e69bc4b0 dopo il merge.
+> Si riscrive a ogni sessione; la storia completa sta in git.
 
 | File | Cosa è cambiato | Perché |
 |---|---|---|
-| `reports/stato_progetto.md` | Doppioni dei merge tolti; PR mergiate il 10-12 nell'elenco di «Su main» e tolte da «PR aperte»; riserve di #440, #448, #452 (head finale), #455 portate in «Riserve aperte»; data, passo 4, voce #446 aggiornati; blocco #435 su una riga | Istituzione A dopo i merge del 10-12; riserve R-937R4-1..3 |
-| `reports/bacheca.md` | Notizia: il merge automatico può duplicare una voce dello stato senza conflitto | Bacheca comune tra le chat |
+| `modules/memory/store.py` | `FTS_PAROLE_VUOTE`; `_token_fts` le salta (tranne le sigle maiuscole) e mette in minuscolo; `_fts_match` passa i token come scritti | R-412-1, R-940-1/2 |
+| `gas.py` | `_knowledge_fts_match` passa i token come scritti | Stesso filtro per la conoscenza |
+| `tests/test_unit_kernel.py` | T95b, T95c | CLAUDE.md §7 |
+| `reports/roadmap.md`, `reports/stato_progetto.md` | R-412-1 chiusa, PR aperta; coi merge di main b522727c e 905b1a2f stato con le PR mergiate fuori dalle aperte | Istituzione A, riallineamento chiesto da M1 |
+| `.claude/agents/memoria_revisore.md` | Review #940, #941, #942, #957 e #959 (merge) | Memoria del revisore |
 | `reports/ultimo_report.md`, `reports/handoff.md`, `reports/diff_sessione.md` | Report di fine task | `/fine-task` |
