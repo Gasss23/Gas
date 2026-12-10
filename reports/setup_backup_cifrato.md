@@ -16,7 +16,7 @@
 
 ## Una volta sola: la password
 
-1. Scegli una password lunga (almeno 12 caratteri, meglio 20), **solo lettere senza accenti, numeri e segni come - _ . !** (niente è, à, ù, €, °, §: il Portachiavi le darebbe a Gas in una forma diversa e la password vera non aprirebbe più le copie). Deve essere **diversa** da tutte le altre di Gas (per esempio da quella della scheda clienti del CRM). **Salvala prima nel tuo gestore di password**: senza di lei le copie su iCloud non si aprono più, e la voce del Portachiavi resta solo su questo Mac.
+1. Scegli una password lunga (almeno 12 caratteri, meglio 20), **solo lettere senza accenti, numeri e segni come - _ . !** (niente è, à, ù, €, °, §: il Portachiavi le darebbe a Gas in una forma diversa e la password vera non aprirebbe più le copie). Non usarne una fatta solo di cifre e lettere da a a f: si confonde con quella forma. In tutti e due i casi Gas rifiuta la password e non fa il backup. Deve essere **diversa** da tutte le altre di Gas (per esempio da quella della scheda clienti del CRM). **Salvala prima nel tuo gestore di password**: senza di lei le copie su iCloud non si aprono più, e la voce del Portachiavi resta solo su questo Mac.
 2. Mettila nel Portachiavi. Il comando te la chiede due volte, così non finisce nella cronologia del terminale:
 
 ```bash
@@ -62,7 +62,7 @@ Se la password non apre il file, fermati e dimmelo: le copie non sarebbero recup
 
 ## Ripristino sullo stesso Mac
 
-Il ripristino non tocca mai i file di Gas: li mette in una **cartella nuova** accanto a `~/Gas`.
+Il ripristino non tocca mai i file di Gas: li mette in una **cartella nuova** nella tua cartella Inizio (`~`), fuori da Scrivania e Documenti, che iCloud può sincronizzare. Se vuoi un'altra cartella, scrivila dopo il nome del `.dmg`.
 
 ```bash
 python gas.py backup ripristina ~/Library/Mobile\ Documents/com~apple~CloudDocs/Gas\ \(copie\ cifrate\)/gas-AAAAMMGG-HHMMSS.dmg
@@ -105,3 +105,4 @@ Attenzione: con il timer, macOS deve poter leggere il Portachiavi anche senza di
 - Mentre l'immagine si prepara, i tre file stanno per pochi secondi in chiaro in una cartella temporanea privata del Mac (permessi 0700), che poi si cancella; dopo un'interruzione brusca (blackout, chiusura forzata) restano lì finché macOS non pulisce le cartelle temporanee.
 - Chi ha il tuo Mac sbloccato può leggere la password dal Portachiavi: è la stessa protezione del `.env`.
 - Le copie con una data nel futuro (orologio del Mac sbagliato) e quelle che il Mac non riesce a cancellare (es. segnate «Bloccata» nel Finder) restano nella cartella finché non le togli a mano. Il comando dice comunque [OK]: l'avviso sta solo in `gas_debug.log`.
+- Se il backup si interrompe di colpo mentre copia su iCloud, resta un file nascosto `.gas-….dmg.tmp-…` (cifrato). Il backup dopo lo toglie da solo, se ha più di un'ora.

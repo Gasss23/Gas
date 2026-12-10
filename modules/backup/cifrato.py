@@ -35,6 +35,7 @@ import shutil
 import sqlite3
 import subprocess
 import tempfile
+import time
 from datetime import datetime, timedelta
 from pathlib import Path
 from typing import Callable, List, Optional, Sequence, Tuple
@@ -48,6 +49,9 @@ KEEP = 14
 PASSWORD_MIN = 12
 FILE_SALVATI = (".gas_memory.db", ".env", ".gas_history.json")
 _NOME_COPIA = re.compile(r"gas-[0-9]{8}-[0-9]{6}\.dmg")
+_NOME_PROVVISORIO = re.compile(r"\.gas-[0-9]{8}-[0-9]{6}\.dmg\.tmp-([0-9]+)")
+PROVVISORIO_VECCHIO_S = 3600
+_ESADECIMALE = re.compile(r"(?:[0-9a-fA-F]{2})+")
 TEMPO_MAX_S = 600
 
 Esegui = Callable[..., "subprocess.CompletedProcess[bytes]"]
@@ -73,6 +77,10 @@ def _keep() -> int:
         return KEEP
 
 
+def _ascii_stampabile(b: bytes) -> bool:
+    return all(0x20 <= c < 0x7F for c in b)
+
+
 def leggi_password(esegui: Esegui = _esegui_default) -> Tuple[Optional[str], str]:
     """Password dal Portachiavi (`security find-generic-password -s SERVIZIO -w`).
     Ritorna (password, "") oppure (None, motivo); il motivo non contiene mai la password."""
@@ -86,9 +94,22 @@ def leggi_password(esegui: Esegui = _esegui_default) -> Tuple[Optional[str], str
     if r.returncode != 0:
         return None, (f"password non trovata nel Portachiavi (servizio "
                       f"«{SERVIZIO_PORTACHIAVI}»): vedi reports/setup_backup_cifrato.md")
-    pw = (r.stdout or b"").decode("utf-8", "replace").rstrip("\n")
-    if "\0" in pw:
+    grezza = (r.stdout or b"").rstrip(b"\n")
+    if b"\0" in grezza:
         return None, "la password nel Portachiavi contiene un carattere nullo: cambiala"
+    # Bot #452 V-1 / ve #452 V-2: con un byte non stampabile (è, à, €, tab…) `security -w`
+    # stampa la password in esadecimale e le copie si cifrerebbero con quella forma, che la
+    # password vera non apre su un Mac nuovo. Si accetta solo ASCII stampabile; una stringa
+    # tutta esadecimale che decodificata non lo è si rifiuta (anche una password fatta solo
+    # di cifre e lettere a-f: non si distingue da quella forma).
+    if not _ascii_stampabile(grezza) or (
+            _ESADECIMALE.fullmatch(grezza.decode("ascii"))
+            and not _ascii_stampabile(bytes.fromhex(grezza.decode("ascii")))):
+        return None, ("la password nel Portachiavi ha caratteri non ammessi (accenti, €, "
+                      "tabulazioni…) oppure è fatta solo di cifre e lettere a-f: usa lettere "
+                      "senza accenti, numeri e segni come - _ . ! "
+                      "(reports/setup_backup_cifrato.md)")
+    pw = grezza.decode("ascii")
     if len(pw) < PASSWORD_MIN:
         return None, f"la password nel Portachiavi è più corta di {PASSWORD_MIN} caratteri"
     return pw, ""
@@ -116,6 +137,23 @@ def _prepara(root: Path, cartella_tmp: Path) -> Tuple[List[str], List[str]]:
     return salvati, saltati
 
 
+def _pulisci_provvisori(voci: List[Path]) -> None:
+    """Bot #452 V-2: un provvisorio lasciato da un'interruzione brusca (kill -9, blackout)
+    si toglie al giro dopo, ma solo se è di un altro processo e più vecchio di
+    PROVVISORIO_VECCHIO_S: mai quello di un backup ancora in corso. Mai eccezioni."""
+    adesso = time.time()
+    for p in voci:
+        m = _NOME_PROVVISORIO.fullmatch(p.name)
+        if m is None or int(m.group(1)) == os.getpid():
+            continue
+        try:
+            if adesso - p.stat().st_mtime > PROVVISORIO_VECCHIO_S:
+                p.unlink()
+        except OSError as e:
+            log.warning("backup cifrato: provvisorio non tolto (%s): %s",
+                        p.name, type(e).__name__)
+
+
 def _ruota(dest_dir: Path, keep: int, nuova: Path) -> None:
     """Tiene le ultime `keep` copie, contando la `nuova`, che non si tocca MAI (R-929R4-2:
     orologio tornato indietro). Come il CRM (`modules/crm/copia_cifrata.py`, R-858-1): le
@@ -123,11 +161,12 @@ def _ruota(dest_dir: Path, keep: int, nuova: Path) -> None:
     si cancellano, con un avviso nel log (R-930R4-2). Una copia che non si cancella (es.
     «Bloccata» nel Finder) non ferma le altre (R-930R4-1). Mai eccezioni (R-929R4-3)."""
     try:
-        altre = [p for p in dest_dir.iterdir()
-                 if _NOME_COPIA.fullmatch(p.name) and p.name != nuova.name]
+        voci = list(dest_dir.iterdir())
     except OSError as e:
         log.warning("backup cifrato: rotazione non riuscita: %s", type(e).__name__)
         return
+    _pulisci_provvisori(voci)
+    altre = [p for p in voci if _NOME_COPIA.fullmatch(p.name) and p.name != nuova.name]
     try:
         domani = (datetime.strptime(nuova.name[4:12], "%Y%m%d")
                   + timedelta(days=1)).strftime("%Y%m%d")

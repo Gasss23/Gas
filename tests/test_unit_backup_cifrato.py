@@ -112,6 +112,10 @@ def test_backup_file_mancanti_detti_e_nessun_file(ambiente):
     (_Mac(rc_security=44), "non trovata nel Portachiavi"),
     (_Mac(pw="corta"), "più corta di 12"),
     (_Mac(pw="con\0nullo-lunga-abbastanza"), "carattere nullo"),
+    (_Mac(pw="password-lunga-è"), "caratteri non ammessi"),
+    (_Mac(pw="password\tcon-tab"), "caratteri non ammessi"),
+    (_Mac(pw="password-lunga-è".encode().hex()), "caratteri non ammessi"),
+    (_Mac(pw="0123456789abcdef"), "solo di cifre e lettere a-f"),
 ])
 def test_password_mancante_o_debole_niente_hdiutil(ambiente, mac, parola):
     root, dest, _ = ambiente
@@ -119,6 +123,15 @@ def test_password_mancante_o_debole_niente_hdiutil(ambiente, mac, parola):
     assert finale is None and parola in msg
     assert all(c[0][0] == "security" for c in mac.chiamate)
     assert not dest.exists()
+
+
+def test_password_esadecimale_ma_stampabile_accettata(ambiente):
+    """Bot #452 V-1: una password tutta esadecimale che decodificata è ASCII stampabile
+    non può venire dalla forma esadecimale di `security -w`: si accetta."""
+    root, _, _ = ambiente
+    pw = "Gas-backup-ok!".encode().hex()
+    finale, msg = cifrato.crea_backup_cifrato(root, esegui=_Mac(pw=pw))
+    assert finale is not None and msg.startswith("salvati")
 
 
 def test_hdiutil_fallito_niente_file_e_niente_chiaro(ambiente):
@@ -259,6 +272,57 @@ def test_rotazione_copia_bloccata_non_ferma_le_altre(ambiente, monkeypatch, capl
     assert sorted(p.name for p in dest.iterdir()) == [
         bloccata.name, "gas-20261205-030000.dmg", finale.name]
     assert "copia vecchia non cancellata (gas-20261201-030000.dmg): PermissionError" in caplog.text
+
+
+def test_rotazione_margine_di_un_giorno(ambiente, monkeypatch):
+    """R-931R4-1: una copia datata domani conta (e spinge fuori le vere più vecchie), una
+    datata dopodomani no (resta e non conta), come nel CRM."""
+    root, dest, _ = ambiente
+    monkeypatch.setenv("GAS_BACKUP_CIFRATO_KEEP", "2")
+    dest.mkdir(parents=True)
+    for nome in ("gas-20261208-030000.dmg", "gas-20261209-030000.dmg",
+                 "gas-20261211-000000.dmg", "gas-20261212-000000.dmg"):
+        (dest / nome).write_bytes(b"x")
+    finale, _ = cifrato.crea_backup_cifrato(root, esegui=_Mac(),
+                                            adesso=datetime(2026, 12, 10, 3))
+    assert sorted(p.name for p in dest.iterdir()) == [
+        finale.name, "gas-20261211-000000.dmg", "gas-20261212-000000.dmg"]
+
+
+def test_provvisori_vecchi_tolti_al_giro_dopo(ambiente):
+    """Bot #452 V-2: il provvisorio di un'interruzione brusca si toglie al giro dopo; mai
+    quello recente (backup in corso) né quello del processo stesso."""
+    root, dest, _ = ambiente
+    dest.mkdir(parents=True)
+    vecchio = dest / ".gas-20261209-030000.dmg.tmp-1"
+    recente = dest / ".gas-20261210-020000.dmg.tmp-2"
+    mio = dest / f".gas-20261209-040000.dmg.tmp-{os.getpid()}"
+    for p in (vecchio, recente, mio):
+        p.write_bytes(b"cifrato")
+    passato = datetime(2026, 12, 9).timestamp()
+    os.utime(vecchio, (passato, passato))
+    os.utime(mio, (passato, passato))
+    finale, _ = cifrato.crea_backup_cifrato(root, esegui=_Mac(),
+                                            adesso=datetime(2026, 12, 10, 3))
+    assert finale.exists() and not vecchio.exists() and recente.exists() and mio.exists()
+
+
+def test_radice_e_ripristino_di_default(ambiente, monkeypatch, tmp_path):
+    """Bot #452 V-3: senza radice esplicita si salva la cartella di gas.py (non quella
+    corrente); il ripristino di default va nella cartella Inizio."""
+    from modules import backup as _b
+    visti = []
+    monkeypatch.setattr(_b, "crea_backup_cifrato",
+                        lambda r: (visti.append(r), (None, "prova"))[1])
+    monkeypatch.chdir(tmp_path)
+    assert gas.backup_cifrato_cmd(["cifrato"]) == 1
+    assert visti == [Path(gas.__file__).resolve().parent]
+    casa = tmp_path / "casa"
+    monkeypatch.setenv("HOME", str(casa))
+    monkeypatch.setattr(_b, "ripristina_backup_cifrato",
+                        lambda img, dest: (visti.append(dest), (None, "prova"))[1])
+    assert gas.backup_cifrato_cmd(["ripristina", "x.dmg"]) == 1
+    assert visti[-1].parent == casa and visti[-1].name.startswith("Gas-ripristino-")
 
 
 def test_copia_fallita_niente_provvisori(ambiente, monkeypatch):

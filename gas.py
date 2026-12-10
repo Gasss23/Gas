@@ -6804,14 +6804,17 @@ def backup_cifrato_cmd(args: List[str], root_dir: Optional[str] = None) -> int:
     come `gas backup`: NON in tools_schema, fuori dalla mano del modello. Password dal
     Portachiavi, mai a schermo. Zero token LLM. Guida: reports/setup_backup_cifrato.md."""
     from modules.backup import crea_backup_cifrato, ripristina_backup_cifrato
-    root = Path(root_dir or os.getcwd()).resolve()
+    # Bot #452 V-3: di default la cartella di gas.py (come il .env, `_carica_dotenv`), non
+    # quella corrente; il ripristino di default va nella cartella Inizio, fuori da Scrivania
+    # e Documenti che iCloud può sincronizzare (dentro ci sono .env e memoria in chiaro).
+    root = Path(root_dir or Path(__file__).resolve().parent).resolve()
     if args[:1] == ["cifrato"] and len(args) == 1:
         dest, msg = crea_backup_cifrato(root)
         print(f"[OK] backup cifrato: {dest} — {msg}" if dest else f"[KO] backup cifrato: {msg}")
         return 0 if dest else 1
     if args[:1] == ["ripristina"] and len(args) in (2, 3):
         cartella = (Path(args[2]).expanduser() if len(args) == 3 else
-                    root.parent / f"Gas-ripristino-{datetime.now():%Y%m%d-%H%M%S}")
+                    Path.home() / f"Gas-ripristino-{datetime.now():%Y%m%d-%H%M%S}")
         dest, msg = ripristina_backup_cifrato(Path(args[1]).expanduser(), cartella)
         if not dest:
             print(f"[KO] ripristino: {msg}")
