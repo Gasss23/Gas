@@ -21,8 +21,9 @@
    - V-1 BASSA: «PR aperte» ripulita, cioè #448, #440, #452 (anch'essa mergiata) e #457 spostate in «Su main», e le riserve della #448 portate in «Riserve aperte»;
    - V-2 COSMETICA: tolti due doppioni in «Riserve aperte», ora lo stato ha 104 righe;
    - V-3 COSMETICA: la frase di §4 dell'handoff ora cita anche la memoria del revisore.
-10. **Secondo merge di main (#457, solo documenti)**: merge e8fcc4ee, con i conflitti risolti con la regola 3. Non tocca il perimetro, quindi non serve il revisore.
-11. **Decisioni 26-28 dell'operatore** (scritte in `reports/crm/decisioni.md`, `domande.md`, `guida.md` §7, roadmap e stato):
+10. **Bot sulla #459 (head 138601d9)**: APPROVATO CON RISERVE, una BASSA chiusa: l'handoff ora indica `23d7b1e5` come base del diff (§2 e §5).
+11. **Secondo merge di main (#457, solo documenti)**: merge e8fcc4ee, con i conflitti risolti con la regola 3. Non tocca il perimetro, quindi non serve il revisore.
+12. **Decisioni 26-28 dell'operatore** (scritte in `reports/crm/decisioni.md`, `domande.md`, `guida.md` §7, roadmap e stato):
    - broker attuale più storico, e più deal per broker;
    - le cifre dei deal le dà l'operatore all'agente, mai nel repo;
    - i messaggi ai clienti partono al momento giusto, con frequenza per cliente e dopo un risultato positivo.

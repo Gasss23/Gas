@@ -29,14 +29,17 @@
  reports/handoff.md                 | n/d
  reports/roadmap.md                 |   2 +-
  reports/stato_progetto.md          |  25 ++++++++++++-------------
- reports/ultimo_report.md           |  48 ++++++++++++++++++++++++++----------------------
+ reports/ultimo_report.md           |  49 +++++++++++++++++++++++++++----------------------
 ```
+
+Base del diff: `23d7b1e5`, cioè main dopo i merge della #448 e della #457.
 
 NB: la riga di `reports/handoff.md` dice `n/d` e manca la riga di totale (regola «n/d»): il conteggio dell'handoff non si può misurare mentre lo si scrive.
 
 ## §3 GIT LOG --ONELINE (sessione)
 
 ```
+138601d9 docs(fine-task): note del bot sulla #459 chiuse e decisioni 26-28
 e8fcc4ee Merge di main (#457) e decisioni 26-28 del CRM
 eefdc007 docs(fine-task): prova di ripristino fatta e riserve della review #947
 18e9f65f chore(revisore): memoria review #947 — APPROVATO CON RISERVE
@@ -100,14 +103,14 @@ Dopo il verdetto: marcatore con `scripts/segna_review_ok.sh` sull'hash 21f66a0c�
 
 ## §5 DELTA TEST DEL MOTORE
 
-Nessuna modifica nostra a gas.py o ai test. Il merge di main porta il blocco T121 della #448 (+209 righe in `tests/test_unit_kernel.py`, suite del kernel 1239 passati secondo le review #941-R6 e #942-R6). Il diff qui sopra parte dalla base `e69bc4b0`, cioè main dopo il merge, quindi il test non compare in §2. Rispetto alla base di partenza `48457a13`, il test arriva identico a main (review #947-CRM).
+Nessuna modifica nostra a gas.py o ai test. Il merge di main porta il blocco T121 della #448 (+209 righe in `tests/test_unit_kernel.py`, suite del kernel 1239 passati secondo le review #941-R6 e #942-R6). Il diff di §2 parte dalla base `23d7b1e5`, cioè main dopo i due merge (#448 e #457), quindi il test non compare in §2. Rispetto alla base di partenza `48457a13`, il test arriva identico a main (review #947-CRM).
 
 ## §6 STATO CI
 
 ```
+completed	success	Stato: copia cifrata del CRM attiva sul Mac (10 dicembre)	verifica-bot	claude/nifty-galileo-3k7kbm	pull_request_target	48596548527	2m7s	2026-12-10T16:44:39Z
+in_progress		docs(fine-task): note del bot sulla #459 chiuse e decisioni 26-28	CI	claude/nifty-galileo-3k7kbm	push	48596533901	2m26s	2026-12-10T16:44:34Z
 completed	success	Stato: copia cifrata del CRM attiva sul Mac (10 dicembre)	verifica-bot	claude/nifty-galileo-3k7kbm	pull_request_target	48593980902	2m45s	2026-12-10T16:32:19Z
-in_progress		docs(fine-task): prova di ripristino fatta e riserve della review #947	CI	claude/nifty-galileo-3k7kbm	push	48593965486	12m3s	2026-12-10T16:32:14Z
-completed	success	Stato: copia cifrata del CRM attiva sul Mac (10 dicembre)	verifica-bot	claude/nifty-galileo-3k7kbm	pull_request_target	48590456255	2m1s	2026-12-10T16:15:35Z
 ```
 
 - Commit di sessione e commit di fine-task: run non ancora disponibile alla scrittura dell'handoff, oppure in corso come nell'elenco qui sopra. Lo stato vero è sulla pagina della PR #459.
