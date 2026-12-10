@@ -68,6 +68,11 @@ _COMANDO_OPERATORE = re.compile(
     r"(?:\s+([" + CODICE_ALFABETO + r"]{" + str(CODICE_LUNGHEZZA) + r"}))?"
     r"|(no|non mergiare)\s+(?:la\s+)?(?:pr\s+)?#?([1-9][0-9]{0,6}))\s*[.!]?\s*$",
     re.IGNORECASE | re.ASCII)  # ve #409 V-1: niente «ı» turca né spazi Unicode (U+00A0)
+# Verifica bot #445 V-1: la forma LARGA («no 412 aspetta», «mergia 412 abcdef1»): non è un
+# comando, ma se la PR N ha una domanda o un comando vivo la cassetta non la passa al modello
+_COMANDO_LARGO = re.compile(
+    r"^\s*(mergia|mergiala|no|non mergiare)\s+(?:la\s+)?(?:pr\s+)?#?([1-9][0-9]{0,6})"
+    r"(?:[\s.!,;:].*)?$", re.IGNORECASE | re.ASCII | re.DOTALL)
 
 
 def _pulisci(testo: Any, n: int = RIGA_MAX) -> str:
@@ -349,6 +354,21 @@ def comando_operatore(testo: Any) -> Optional[Tuple[str, int]]:
         if m.group(1):
             return "MERGIA", int(m.group(2))
         return "NO", int(m.group(5))
+    except Exception:  # §9
+        return None
+
+
+def comando_largo(testo: Any) -> Optional[Tuple[str, int]]:
+    """Bot #445 V-1: («MERGIA»|«NO», N) se il testo COMINCIA come un comando («no 412 aspetta»,
+    «mergia 412 abcdef1»), anche se non lo è nella forma esatta; None altrimenti. Lo usa la
+    cassetta solo per le PR con una domanda o un comando vivo. Mai eccezioni."""
+    try:
+        if not isinstance(testo, str) or len(testo) > 90:
+            return None
+        m = _COMANDO_LARGO.match(testo)
+        if not m:
+            return None
+        return ("MERGIA" if m.group(1).lower().startswith("mergia") else "NO"), int(m.group(2))
     except Exception:  # §9
         return None
 
