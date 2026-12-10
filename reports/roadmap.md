@@ -1,6 +1,6 @@
 # GAS — ROADMAP COMPLETA
 
-> Aggiornata il 19 ottobre 2026; **riallineata a `main` il 6 dicembre 2026** (commit `c81f30f`, PR fino alla #441: R2, R3, R7, R8, R10, R11, capitoli 0, 3 e 5). Lo stato del giorno è in `reports/stato_progetto.md`.
+> Aggiornata il 19 ottobre 2026; **riallineata a `main` il 6 dicembre 2026** (commit `94f01b8`, PR fino alla #443: R2, R3, R7, R8, R10, R11, capitoli 0, 3 e 5). Lo stato del giorno è in `reports/stato_progetto.md`.
 > Base: la roadmap completa dell'11 ottobre (`main` al commit `ea4a368`), più gli avanzamenti fino al 19 ottobre (`main` al commit `2536ffd`, PR #219) e le decisioni prese dall'operatore il 19 ottobre in chat vocale.
 > È la fonte unica della roadmap (regola di `CLAUDE.md` del 19 ottobre): la copia nel progetto claude.ai va tolta.
 
@@ -268,6 +268,7 @@ Pezzi decisi a luglio-agosto e mai costruiti.
 - ✅ **Riflessione automatica** (fetta 2, decisa il 15 ottobre): a fine compito notturno riuscito e a ogni `clear` (PR #211, #212). Provata sul Mac.
 - ✅ **Riassunto pertinente con scadenza** (fetta 3, R-199-3 chiusa, PR #213); usato solo se pertinente, niente lezioni quasi uguali (PR #215, #216). Provato sul Mac (15-16 ottobre).
 - Limite dichiarato: dopo una lettura o una compressione i riassunti restano "non fidati" e non vengono riusati fino a `clear`.
+- ✅ **Errori dei provider dal testo o dagli attributi difettosi** (10 dicembre, PR #454): non fermano più la cascata di `rifletti` e non fanno più crashare la CLI in `run_turn` (§9). Si leggono con `_testo_eccezione` e `_attributo_sicuro`.
 - ⏳ 👤 Lezioni #4, #5, #6 da rivedere a testo, dopo questa verifica (parere dell'agente: approva 6 e 5, rifiuta 4).
 - ⏳ Riflessione al tetto del budget (R2): analizza cosa ha fatto Gas, se era utile e come farlo con meno token.
 - ⏳ Fonti vere nel catalogo della conoscenza (oggi c'è solo una fonte di prova), fonti da indirizzo web, studio programmato.
