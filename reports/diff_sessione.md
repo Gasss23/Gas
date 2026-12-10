@@ -1,12 +1,9 @@
-# Diff della sessione — 2026-12-10 — R26: codice d'uscita del backup esterno
+# Diff della sessione — 2026-12-10 — Stato del progetto dopo il merge della #452
 
-> Si riscrive a ogni sessione; la storia completa sta in git.
+> Si riscrive a ogni sessione; la storia completa sta in git. Ramo `claude/stato-dopo-452` da main 48457a13.
 
 | File | Cosa è cambiato | Perché |
 |---|---|---|
-| `gas.py` | `backup_cmd`: exit 1 se la copia off-site configurata fallisce | R26-1 (review #26 di giugno) |
-| `tests/test_unit_kernel.py` | T33i (exit 1), T33j (aggancio del kernel) | R26-2 e CLAUDE.md §7 |
-| `reports/roadmap.md` | R26 chiusa; due voci già chiuse nel codice segnate ✅ | Roadmap allineata al codice |
-| `reports/stato_progetto.md` | PR aperta; riserve V-1/V-2 del bot #453 | Istituzione A, richiesta di M1 |
-| `.claude/agents/memoria_revisore.md` | Review #936 | Memoria del revisore |
+| `reports/stato_progetto.md` | Tolte tre righe doppie (#440, «Firma #435», «Notte #423»); segnate ✅ #442, #445, #446, #452, #455 mergiate il 10-12; data e passo 4 aggiornati | Istituzione A: lo stato deve dire il vero dopo i merge del 10-12 |
+| `reports/bacheca.md` | Notizia: il merge automatico può duplicare una voce dello stato senza conflitto | Bacheca comune tra le chat |
 | `reports/ultimo_report.md`, `reports/handoff.md`, `reports/diff_sessione.md` | Report di fine task | `/fine-task` |
