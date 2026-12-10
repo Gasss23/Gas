@@ -1497,10 +1497,21 @@ def _leggi_uso_claude_cli(root: Path) -> Optional[float]:
         return None
 
 
+# R2 salvavita (decisione dell'operatore del 2026-12-06, via M1): niente budget settimanale,
+# solo un tetto al giorno contro allucinazioni e loop, il 25% del limite settimanale STIMATO.
+# Stima: 23,00 $ equivalenti a settimana, la stessa da cui nasceva il default di prima (4,60 =
+# 20% di 23); come si è calcolata e come ritararla: reports/r2_salvavita_forte.md.
+CLAUDE_CLI_STIMA_SETTIMANA_USD = 23.00
+CLAUDE_CLI_QUOTA_SALVAVITA = 0.25
+CLAUDE_CLI_TETTO_DEFAULT_USD = round(CLAUDE_CLI_STIMA_SETTIMANA_USD * CLAUDE_CLI_QUOTA_SALVAVITA, 2)
+
+
 def _tetto_claude_cli_usd() -> float:
-    """Tetto giornaliero del cervello forte in USD equivalenti (GAS_CLAUDE_CLI_TETTO_USD,
-    default 4.60)."""
-    return _env_float("GAS_CLAUDE_CLI_TETTO_USD", 4.60, min_val=0.0, max_val=1_000.0)
+    """Tetto giornaliero (salvavita) del cervello forte in USD equivalenti: un solo numero,
+    GAS_CLAUDE_CLI_TETTO_USD, rispettato com'è sia se alza sia se abbassa il default
+    (5.75 = 25% della stima settimanale)."""
+    return _env_float("GAS_CLAUDE_CLI_TETTO_USD", CLAUDE_CLI_TETTO_DEFAULT_USD,
+                      min_val=0.0, max_val=1_000.0)
 
 
 def tetto_claude_cli_superato(root: Path) -> Optional[Tuple[Optional[float], float]]:
@@ -1536,29 +1547,115 @@ def registra_uso_claude_cli(root: Path, usd: Any, attesa_lucchetto: float = 5.0)
             usd_f = 0.0
         p = root / CLAUDE_CLI_USO_FILENAME
         with open(p.with_name(p.name + ".lock"), "a", encoding="utf-8") as lucchetto:
-            if fcntl is not None:
-                scadenza = _time.monotonic() + attesa_lucchetto
-                while True:
-                    try:
-                        fcntl.flock(lucchetto.fileno(), fcntl.LOCK_EX | fcntl.LOCK_NB)
-                        break
-                    except BlockingIOError:
-                        if _time.monotonic() >= scadenza:
-                            raise TimeoutError(f"lucchetto del conto occupato da oltre "
-                                               f"{attesa_lucchetto}s")
-                        _time.sleep(0.05)
+            _prendi_lucchetto(lucchetto, attesa_lucchetto)
             gia = _leggi_uso_claude_cli(root)
             if gia is None:
                 fermo_gia = True  # già fermo: tetto_claude_cli_superato lo vede da sé
                 return True
+            oggi = datetime.now().date().isoformat()
+            dati: Dict[str, Any] = {"giorno": oggi, "usd": round(gia + usd_f, 6)}
+            if _avvisato_oggi(p, oggi):
+                dati["avvisato"] = oggi  # R2 salvavita: l'avviso di oggi non si ripete
             tmp = p.with_name(f"{p.name}.{os.getpid()}.tmp")
-            tmp.write_text(json.dumps({"giorno": datetime.now().date().isoformat(),
-                                       "usd": round(gia + usd_f, 6)}), encoding="utf-8")
+            tmp.write_text(json.dumps(dati), encoding="utf-8")
             os.replace(tmp, p)
             registrato = True
     except Exception as e:
         logging.warning("_registra_uso_claude_cli: scrittura fallita (%s) — forte fermo", e)
+    if registrato:
+        avvisa_tetto_claude_cli(root, attesa_lucchetto)  # R2 salvavita: avviso subito al superamento
     return registrato or fermo_gia
+
+
+def _prendi_lucchetto(lucchetto: Any, attesa: float) -> None:
+    """Lucchetto esclusivo sul file del conto, atteso al massimo `attesa` secondi (R-502-1);
+    dove `fcntl` manca si procede senza. TimeoutError se resta occupato."""
+    if fcntl is None:
+        return
+    scadenza = _time.monotonic() + attesa
+    while True:
+        try:
+            fcntl.flock(lucchetto.fileno(), fcntl.LOCK_EX | fcntl.LOCK_NB)
+            return
+        except BlockingIOError:
+            if _time.monotonic() >= scadenza:
+                raise TimeoutError(f"lucchetto del conto occupato da oltre {attesa}s")
+            _time.sleep(0.05)
+
+
+def _avvisato_oggi(p: Path, oggi: str) -> bool:
+    """Il conto `p` porta già il segno dell'avviso di oggi (`avvisato` = oggi)? Mai eccezioni."""
+    try:
+        d = json.loads(p.read_text(encoding="utf-8"))
+        return isinstance(d, dict) and d.get("giorno") == oggi and d.get("avvisato") == oggi
+    except Exception:
+        return False
+
+
+def _quando_riparte_forte(tetto: float) -> str:
+    """Quando riparte il forte fermo per il salvavita: il giorno dopo; con il tetto a zero
+    (forte spento dal .env) solo quando GAS_CLAUDE_CLI_TETTO_USD torna sopra zero."""
+    return ("domani" if tetto > 0.0
+            else "quando GAS_CLAUDE_CLI_TETTO_USD torna sopra zero")
+
+
+def testo_avviso_tetto_claude_cli(usato: float, tetto: float) -> str:
+    """Il messaggio Telegram del salvavita (solo numeri, nessun dato di clienti)."""
+    return (f"⛔ Salvavita del cervello forte: oggi Gas ha usato ${usato:.2f} equivalenti "
+            f"(tetto ${tetto:.2f} al giorno, GAS_CLAUDE_CLI_TETTO_USD). Il forte è fermo, "
+            f"riparte {_quando_riparte_forte(tetto)}: i lavori importanti aspettano, mai ai "
+            "modelli gratuiti. Se è un loop o un errore, guarda gas_debug.log.")
+
+
+def avvisa_tetto_claude_cli(root: Path, attesa_lucchetto: float = 5.0) -> bool:
+    """R2 salvavita (decisione dell'operatore del 2026-12-06): quando il consumo di oggi del
+    cervello forte raggiunge il tetto, avvisa SUBITO l'operatore su Telegram, una volta sola
+    al giorno. Il segno `avvisato` si scrive nel conto sotto lucchetto PRIMA dell'invio, così
+    due processi non avvisano due volte; se l'invio fallisce non si ritenta (un tentativo al
+    giorno: Telegram giù non rallenta ogni turno) e resta il messaggio d'errore nel turno.
+    Conto illeggibile o consumo zero → nessun avviso (non è un superamento). True se
+    l'avviso è partito. Mai eccezioni (§9)."""
+    try:
+        tetto = _tetto_claude_cli_usd()
+        p = root / CLAUDE_CLI_USO_FILENAME
+        if not p.exists():
+            return False
+        with open(p.with_name(p.name + ".lock"), "a", encoding="utf-8") as lucchetto:
+            _prendi_lucchetto(lucchetto, attesa_lucchetto)
+            usato = _leggi_uso_claude_cli(root)
+            oggi = datetime.now().date().isoformat()
+            if usato is None or usato <= 0.0 or usato < tetto or _avvisato_oggi(p, oggi):
+                return False
+            tmp = p.with_name(f"{p.name}.{os.getpid()}.tmp")
+            tmp.write_text(json.dumps({"giorno": oggi, "usd": round(usato, 6),
+                                       "avvisato": oggi}), encoding="utf-8")
+            os.replace(tmp, p)
+        from modules.telegram.bot import invia_notifica
+        ok, motivo = invia_notifica(testo_avviso_tetto_claude_cli(usato, tetto))
+        if not ok:
+            logging.warning("salvavita del forte: avviso su Telegram non partito (%s)", motivo)
+        return bool(ok)
+    except Exception as e:
+        logging.warning("salvavita del forte: avviso non partito (%s)", type(e).__name__)
+        return False
+
+
+def messaggio_tetto_forte(t: Tuple[Optional[float], float]) -> str:
+    """L'avviso nel turno quando il cervello forte è fermo (`t` da
+    `tetto_claude_cli_superato`). R2 salvavita: al tetto i lavori importanti aspettano, mai ai
+    gratuiti; con GAS_SOLO_OPUS acceso Gas non risponde finché il forte non riparte, e lo dice."""
+    if t[0] is None:
+        return (f"Cervello forte fermo: il conto dell'uso di oggi ({CLAUDE_CLI_USO_FILENAME}) è "
+                "illeggibile o non si è potuto aggiornare: controllalo o cancellalo e riavvia "
+                "Gas (dettagli in gas_debug.log). I lavori importanti restano in attesa: non "
+                "passano ai modelli gratuiti.")
+    testo = (f"Cervello forte fermo: usati ${t[0]:.2f} equivalenti oggi (salvavita: tetto "
+             f"${t[1]:.2f} al giorno, GAS_CLAUDE_CLI_TETTO_USD). I lavori importanti restano "
+             "in attesa: non passano ai modelli gratuiti.")
+    if _solo_opus_sempre():
+        testo += (" Con GAS_SOLO_OPUS acceso Gas risponde solo con Opus: finché il forte non "
+                  "riparte, si ferma.")
+    return testo + f" Riprende {_quando_riparte_forte(t[1])}."
 
 
 def _percorso_vettori(root: Path) -> Path:
@@ -2281,16 +2378,22 @@ class GasKernel:
 
     def _tetto_claude_cli_superato(self) -> Optional[Tuple[Optional[float], float]]:
         """(usato, tetto) se il tetto giornaliero del cervello forte è raggiunto (o il
-        conto è illeggibile: usato=None), altrimenti None. Tetto GAS_CLAUDE_CLI_TETTO_USD,
-        default 4.60: il 20% al giorno del limite settimanale deciso dall'operatore,
-        espresso nel costo equivalente che la CLI riporta (`total_cost_usd`). È una
-        misura indicativa: il limite vero del piano non è in dollari.
+        conto è illeggibile: usato=None), altrimenti None. Salvavita R2 (decisione
+        dell'operatore del 2026-12-06): GAS_CLAUDE_CLI_TETTO_USD, default 5.75 = 25% del
+        limite settimanale stimato, contro allucinazioni e loop, espresso nel costo
+        equivalente che la CLI riporta (`total_cost_usd`). È una misura indicativa: il
+        limite vero del piano non è in dollari. Quando ferma, avvisa su Telegram.
         Limite dichiarato (V-1 bot #262): il controllo avviene PRIMA della chiamata e fuori
         dal lucchetto (che copre solo la registrazione dopo): due processi in parallelo
         possono passare insieme e sforare il tetto di al massimo una chiamata ciascuno."""
         if getattr(self, "_forte_senza_conto", False):  # R-502-2: un consumo non registrato
             return (None, _tetto_claude_cli_usd())
-        return tetto_claude_cli_superato(self.root)
+        t = tetto_claude_cli_superato(self.root)
+        if t is not None and t[0] is not None:
+            # R2 salvavita: avviso su Telegram (una volta al giorno) anche quando il tetto
+            # scatta senza un superamento appena registrato (es. tetto abbassato nel .env)
+            avvisa_tetto_claude_cli(self.root, self.LOCK_STORIA_SEC)
+        return t
 
     def _add_to_history(self, role: str, content: Optional[str] = None, tool_calls: Optional[List[Any]] = None, tool_call_id: Optional[str] = None, name: Optional[str] = None):
         """Costruisce un dizionario puro, evitando oggetti complessi."""
@@ -4050,24 +4153,39 @@ class GasKernel:
     def _tag_esito_firma(approval_id: str) -> str:
         return f"[NOTIFICA DEL KERNEL — esito firma umana, ID: {approval_id}]"
 
-    def _esito_firma_in_storia(self, approval_id: str) -> bool:
-        """L'esito della firma è già in storia? Regola (coda notte voci 6 e 9):
-        - il blocco è nella cronologia attuale → sì;
-        - il segno nel DB c'è E dopo di lui c'è stato un `clear` VOLUTO → sì: la cronologia è
-          stata azzerata apposta e l'esito è già stato notificato (anche con un backup più
+    # Da dove si sa se l'esito di una firma è in storia (V-2 bot #281: la fonte la restituisce
+    # chi legge, così recupera_esito_firma non rilegge il DB).
+    _FONTE_CRONOLOGIA = "cronologia"  # blocco nella cronologia attuale (DB non letto) → in storia
+    _FONTE_CLEAR = "clear"            # segno nel DB coperto da un `clear` voluto → in storia
+    _FONTE_SEGNO = "segno"            # segno senza blocco né clear: cronologia persa → NON in storia
+    _FONTE_NESSUNA = "nessuna"        # nessun segno (o DB illeggibile) né blocco → NON in storia
+
+    def _leggi_segno_esito(self, approval_id: str) -> Optional[bool]:
+        """Il segno nel DB: True/False, None se illeggibile (memoria degradata o assente)."""
+        leggi = getattr(self.memory, "esito_in_storia", None)
+        return leggi(approval_id) if callable(leggi) else None
+
+    def _fonte_esito_firma(self, approval_id: str) -> str:
+        """Una delle `_FONTE_*`, con al più UNA lettura del segno. Regola (coda notte voci 6 e 9):
+        - il blocco è nella cronologia attuale → in storia;
+        - il segno nel DB c'è E dopo di lui c'è stato un `clear` VOLUTO → in storia: la cronologia
+          è stata azzerata apposta e l'esito è già stato notificato (anche con un backup più
           vecchio: vince il clear);
-        - il segno c'è MA senza blocco e senza un clear dopo → NO: cronologia persa o
+        - il segno c'è MA senza blocco e senza un clear dopo → NON in storia: cronologia persa o
           ripristinata. Il recupero riscrive l'esito dal DB, senza mai rieseguire l'azione
           (prima il segno da solo bastava, e il bot rispondeva «Nessuna modifica»).
         """
         tag = self._tag_esito_firma(approval_id)
         if any(m.get("role") == "user" and tag in (m.get("content") or "")
                for m in self.history):
-            return True
-        leggi = getattr(self.memory, "esito_in_storia", None)
-        if not (callable(leggi) and leggi(approval_id)):
-            return False
-        return self._esito_coperto_da_clear(approval_id)
+            return self._FONTE_CRONOLOGIA
+        if not self._leggi_segno_esito(approval_id):
+            return self._FONTE_NESSUNA
+        return self._FONTE_CLEAR if self._esito_coperto_da_clear(approval_id) else self._FONTE_SEGNO
+
+    def _esito_firma_in_storia(self, approval_id: str) -> bool:
+        """L'esito della firma è già in storia? Regola in `_fonte_esito_firma`."""
+        return self._fonte_esito_firma(approval_id) in (self._FONTE_CRONOLOGIA, self._FONTE_CLEAR)
 
     def _tag_serve_nel_riepilogo(self, tag: str) -> bool:
         """R-874-2: un tag serve nel riepilogo solo se nessun `clear` voluto copre già la sua
@@ -4290,13 +4408,16 @@ class GasKernel:
         if self.memory is None:
             return None
         try:
-            if self._esito_firma_in_storia(approval_id):
+            # V-2 bot #281: il segno nel DB si legge una volta sola, qui o dentro la fonte
+            fonte = self._fonte_esito_firma(approval_id)
+            if fonte == self._FONTE_CLEAR:
+                return None  # segno già nel DB e cronologia azzerata apposta: niente da fare
+            if fonte == self._FONTE_CRONOLOGIA:
                 # Esito trovato solo nella cronologia (firma chiusa prima del segno, o
                 # salvataggio rimandato o fallito): il segno solo se la storia arriva
                 # davvero su disco ADESSO (R-531-1: in memoria non basta, dopo un crash
                 # l'esito non verrebbe più scritto).
-                if (not getattr(self.memory, "esito_in_storia", lambda _a: False)(approval_id)
-                        and self._save_history()):
+                if not self._leggi_segno_esito(approval_id) and self._save_history():
                     self._segna_esito_in_storia(approval_id)
                 return None
             row = self.memory.get_approval(approval_id)
@@ -4314,8 +4435,7 @@ class GasKernel:
             # Coda notte voce 9 (V-2 verifica esterna #423): col segno nel DB l'esito ERA già stato
             # notificato e la cronologia non lo contiene più (persa, ripristinata o compressa). Lo si
             # dice: la causa del caso classico (interruzione prima della notifica) sarebbe falsa.
-            gia_notificato = getattr(self.memory, "esito_in_storia",
-                                     lambda _a: None)(approval_id) is True
+            gia_notificato = fonte == self._FONTE_SEGNO
             # R-890-1: «azzerata» copre i clear fatti prima che venissero registrati (o con la
             # memoria degradata): senza, il modello racconterebbe una perdita di dati mai avvenuta
             riscritto = (" L'esito era già stato notificato, ma la cronologia non lo contiene più "
@@ -5855,16 +5975,7 @@ class GasKernel:
             self._diario_log("turno_fine", descr, fonte="kernel", turno_id=_turno_id)
 
         def _errore_tetto_forte(t: Tuple[Optional[float], float]) -> Dict[str, Any]:
-            if t[0] is None:
-                motivo = (f"il conto dell'uso di oggi ({CLAUDE_CLI_USO_FILENAME}) è "
-                          "illeggibile o non si è potuto aggiornare: controllalo o "
-                          "cancellalo e riavvia Gas (dettagli in gas_debug.log)")
-            else:
-                motivo = (f"usati ${t[0]:.2f} equivalenti oggi (tetto ${t[1]:.2f}, "
-                          "GAS_CLAUDE_CLI_TETTO_USD)")
-            return {"type": "error",
-                    "content": (f"Cervello forte fermo: {motivo}. I lavori importanti "
-                                "restano in attesa: non passano ai modelli gratuiti.")}
+            return {"type": "error", "content": messaggio_tetto_forte(t)}
 
         def _errore_budget_meta_turno(sup: Tuple[float, float]) -> Dict[str, Any]:
             return {"type": "error",
@@ -6474,14 +6585,16 @@ def doctor(root_dir: Optional[str] = None) -> int:
             _esito, _det = claude_cli_stato_abbonamento(binario)  # V-1 bot #321: col WARN del timer si dice quale CLI
             check("Cervello forte", "login", _esito, _det + (" · CLI della shell, il timer può usarne un'altra" if _avviso else ""))
         usato = _leggi_uso_claude_cli(root)
-        tetto = _env_float("GAS_CLAUDE_CLI_TETTO_USD", 4.60, min_val=0.0, max_val=1_000.0)
+        tetto = _tetto_claude_cli_usd()  # R2: lo stesso numero del kernel (default 5.75)
         if usato is None:
             check("Cervello forte", "conto di oggi", "WARN",
                   f"{CLAUDE_CLI_USO_FILENAME} illeggibile o con data futura: forte fermo "
                   "(controllalo o cancellalo)")
         else:
             check("Cervello forte", "conto di oggi", "OK" if usato < tetto else "WARN",
-                  f"${usato:.2f} su ${tetto:.2f}" + ("" if usato < tetto else ": tetto raggiunto, forte fermo fino a domani"))
+                  f"${usato:.2f} su ${tetto:.2f}" + ("" if usato < tetto else
+                                                     ": tetto raggiunto, forte fermo, riparte "
+                                                     + _quando_riparte_forte(tetto)))
 
     # 2b. Integrità del modello free (R1/R2 #5): METADATI OpenRouter, NESSUNA
     # generazione (coerente con "doctor non consuma token LLM"). SOLO se la chiave

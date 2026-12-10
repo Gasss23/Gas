@@ -1184,7 +1184,7 @@ class VoiceHandler(BaseHTTPRequestHandler):
         """True se il testo è «mergia N» / «no N» (bot #415 V-2). Fail-safe §9: False."""
         try:
             from modules.sviluppo import cassetta
-            return cassetta.e_comando_merge(prompt)
+            return cassetta.e_comando_merge(prompt, getattr(self.kernel, "root", None))
         except Exception as exc:
             log.warning("controllo del merge a voce non riuscito: %s", exc)
             return False
@@ -1194,7 +1194,7 @@ class VoiceHandler(BaseHTTPRequestHandler):
         Fail-safe §9: un errore dà None e il turno parte normale."""
         try:
             from modules.sviluppo import cassetta
-            if cassetta.e_comando_merge(prompt):
+            if cassetta.e_comando_merge(prompt, getattr(self.kernel, "root", None)):
                 # F4: il merge a voce dal Mac NO (audio della stanza): solo su Telegram. Bot #415
                 # V-2 su 5284e098: prima del controllo su root, così vale anche senza root.
                 # Bot #416 V-1: anche questo turno fa cadere una domanda di annullo in attesa

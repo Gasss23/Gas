@@ -1681,7 +1681,7 @@ def test_versione_nuova_vuole_il_codice_nuovo_sicurezza435_f1(env):
     out = c.rispondi_merge(f"mergia 412 {vecchio}", env, http=h)           # l'avviso vecchio
     assert "avviso vecchio" in out and "cambiata" in out and h.scritti == []  # G2
     out = c.rispondi_merge(f"mergia 412 {SHA_ESITO[:7]}", env, http=h)     # le 7 cifre falsificate
-    assert "Niente fatto" in out and h.scritti == []
+    assert "Niente fatto" in out and h.scritti == []   # bot #445 V-1: risposta fissa, mai il modello
     out = c.rispondi_merge(f"mergia 412 {nuovo.lower()}", env, http=h)
     assert "mergiare la PR #412" in out and len(h.scritti) == 1
     assert e.leggi_comando_firmato(h.scritti[0][1])[2]["esito"] == "2"
@@ -1718,8 +1718,8 @@ def test_no_dopo_un_mergia_si_scrive_sicurezza435_n4(env):
 
 
 def test_comando_col_codice_si_riconosce():
-    assert e.comando_operatore("mergia 412 K7Q2M") == ("MERGIA", 412)
-    assert e.codice_del_comando("Mergia la PR #412 k7q2m.") == "K7Q2M"
+    assert e.comando_operatore("mergia 412 K7Q3M") == ("MERGIA", 412)
+    assert e.codice_del_comando("Mergia la PR #412 k7q3m.") == "K7Q3M"
     assert e.codice_del_comando("mergia 412") is None
     assert e.comando_operatore("mergia 412 k7-q2") is None
 
@@ -1746,6 +1746,7 @@ def test_un_esito_in_mezzo_non_azzera_le_versioni_r924mv_1(env, in_mezzo):
 
 def test_il_no_vince_anche_con_la_versione_sbagliata_r924mv_2(env):
     h = _con_domanda(env)
+    # bot #445 V-1: per una PR con una domanda viva anche «no 412 <altro>» è un NO
     assert "NON mergiare" in c.rispondi_merge("no 412 abcdef1", env, http=h)
     assert _az(h.scritti[0][1])[0] == "NO"
 
@@ -2126,3 +2127,87 @@ def test_stato_salvato_una_volta_poi_non_piu_niente_ciclo_r934mv_1(env, monkeypa
     for giro in range(1, 13):                                       # due ore
         c.controlla_esiti(env, http=h, invia=inv, adesso=ora + timedelta(minutes=11 * giro))
     assert len(h.scritti) == 3                                      # una sola riscrittura (112)
+
+
+# ---- verifica bot #435 V-1 (6/12): frasi normali non sono comandi ----
+
+@pytest.mark.parametrize("frase", ["no 3 volte", "no 5 minuti", "no 10 euro", "mergia 2 volte",
+                                   "mergia 412 K7Q2M", "mergia 412 ABCDEF", "no 412 K7Q3M",
+                                   "non mergiare 412 adesso"])
+def test_frasi_normali_non_sono_comandi_bot435_v1(frase):
+    assert e.comando_operatore(frase) is None and e.codice_del_comando(frase) is None
+
+
+def test_codice_solo_dopo_mergia_e_con_l_alfabeto_giusto_bot435_v1():
+    codice = c._nuovo_codice()
+    assert len(codice) == e.CODICE_LUNGHEZZA and set(codice) <= set(e.CODICE_ALFABETO)
+    assert e.comando_operatore(f"mergia 412 {codice}") == ("MERGIA", 412)
+    assert e.codice_del_comando(f"mergiala la pr #412 {codice.lower()}!") == codice
+    assert e.comando_operatore("non mergiare la PR #412.") == ("NO", 412)
+    assert c.CODICE_ALFABETO == e.CODICE_ALFABETO and c.CODICE_LUNGHEZZA == e.CODICE_LUNGHEZZA
+
+
+# ---- verifica bot #445 V-1 e V-3 (6/12): la forma larga per una PR viva non va al modello ----
+
+@pytest.mark.parametrize("frase", ["no 412 aspetta", "no 412 fermati!", "non mergiare la PR 412 per favore"])
+def test_no_largo_per_una_pr_viva_scrive_il_no_bot445_v1(env, frase):
+    h = _con_domanda(env)
+    assert "NON mergiare" in c.rispondi_merge(frase, env, http=h)
+    assert _az(h.scritti[-1][1]) == ("NO", 412)
+    assert c.e_comando_merge(frase, env) and not c.e_comando_merge(frase)
+
+
+def test_mergia_largo_per_una_pr_viva_risposta_fissa_bot445_v1(env):
+    h = _con_domanda(env)
+    out = c.rispondi_merge("mergia 412 subito", env, http=h)
+    assert "scrivi solo «mergia 412»" in out and h.scritti == []
+
+
+def test_frase_normale_senza_pr_viva_resta_frase_bot445_v1(env):
+    h = _con_domanda(env)                     # domanda per la 412, non per la 3
+    assert c.rispondi_merge("no 3 volte", env, http=h) is None and h.scritti == []
+    assert not c.e_comando_merge("no 3 volte", env)
+
+
+def test_a_voce_la_forma_larga_bot445_v3(env):
+    _con_domanda(env)
+    assert "«sì»" in c.merge_a_voce("no 412 aspetta", env, "tg:5", ora=1.0, mittente=5)
+    assert "per scritto" in c.merge_a_voce("mergia 412 adesso", env, "tg:6", ora=1.0, mittente=6)
+    assert c.merge_a_voce("no 3 volte", env, "tg:7", ora=1.0, mittente=7) is None
+
+
+def test_cablaggio_della_forma_larga_bot_e_voce_r941mv_1(env, monkeypatch):
+    """R-941MV-1: la forma larga per una PR viva passa dagli stessi controlli dei comandi
+    esatti (messaggio nuovo, mittente ammesso, vocale fidato, niente merge dal Mac)."""
+    import modules.telegram.bot as bot
+    h = _con_domanda(env)
+    h.scritti.clear()
+    monkeypatch.setattr(c, "_http", h)
+    testi = []
+    monkeypatch.setattr(bot, "_send_text", lambda base, chat, t, *a, **k: testi.append(t))
+
+    class K:
+        root = env
+
+        def run_turn(self, *a, **k):
+            raise AssertionError("il modello non deve partire")
+    # messaggio modificato: niente NO
+    bot._handle_update("https://x", {"update_id": 1, "edited_message": {
+        "chat": {"id": 5}, "from": {"id": 5}, "text": "no 412 aspetta"}}, {5}, K())
+    assert "messaggio modificato" in testi[-1] and h.scritti == []
+    # un altro membro: niente NO
+    bot._handle_update("https://x", {"update_id": 2, "message": {
+        "chat": {"id": 5}, "from": {"id": 9}, "text": "no 412 aspetta"}}, {5}, K())
+    assert testi[-1] == bot._COMANDO_SOLO_TUO and h.scritti == []
+    # vocale non fidato
+    bot._gestisci_parlato("https://x", 5, "mergia 412 adesso", K(), comandi_ok=False, mittente=9)
+    assert bot._COMANDO_SOLO_TUO in testi[-1] and h.scritti == []
+    # dal Mac: solo su Telegram
+    v = _handler_con_root(env)
+    assert v._annulla_richiesta("no 412 aspetta") == c.RISPOSTA_SOLO_TELEGRAM
+    assert v._annulla_richiesta("mergia 412 subito") == c.RISPOSTA_SOLO_TELEGRAM
+    assert v._merge_dal_mac("no 412 aspetta")             # R-942MV-1: anche il seguito a voce
+    # dal mittente ammesso il NO si scrive
+    bot._handle_update("https://x", {"update_id": 3, "message": {
+        "chat": {"id": 5}, "from": {"id": 5}, "text": "no 412 aspetta"}}, {5}, K())
+    assert "NON mergiare" in testi[-1] and _az(h.scritti[-1][1]) == ("NO", 412)
