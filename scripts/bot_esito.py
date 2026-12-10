@@ -21,7 +21,8 @@ decide. Esiti (evento → conclusione del check):
                          del check illeggibile, strumenti_ok non true — R-196-1): nessun
                          giudizio, si può rilanciare;
   OPERATORE → neutral    macchina del bot con un sì del bot: decide l'operatore (neutral
-                         non blocca il ruleset; `gasmerge --auto` vuole solo success).
+                         non blocca il ruleset; `gasmerge --auto` vuole success, e dalla
+                         voce 7a anche il titolo del merge autonomo: TITOLO_MERGE_AUTONOMO).
                          R-163-1: si valuta PRIMA il verdetto; solo un APPROVE della
                          macchina del bot diventa OPERATORE, un NO resta NO.
 """
@@ -684,12 +685,97 @@ ETICHETTE = {"APPROVE": "APPROVATA (check verifica-bot: success)",
              "RIPROVA": "verifica NON conclusa (check verifica-bot: cancelled, si può rilanciare)",
              "OPERATORE": "sì del bot sulla macchina del bot: decide l'operatore"
                           " (check verifica-bot: neutral)"}
+# Coda notte voce 7a (roadmap R3): la regola di merge autonomo di CLAUDE.md §10 nel codice.
+# Il success vale anche per APPROVATO CON RISERVE con note BASSE o COSMETICHE, ma l'agente
+# mergia da solo SOLO un APPROVATO senza nessun finding o una PR di soli log di sessione.
+# Questo è il TITOLO del check in quei soli casi: lo scrive lo script, mai il modello (il
+# testo del verdetto sta nel summary), e `scripts/gasmerge.sh --auto` vuole esattamente lui.
+# Solo ASCII, così il confronto in bash non dipende dalla codifica del terminale.
+TITOLO_MERGE_AUTONOMO = "APPROVATA (check verifica-bot: success), merge autonomo consentito"
+# Un'etichetta di finding (V-1, F-2, G-3, B-4) nella sezione FINDING del testo, con un
+# trattino qualsiasi, anche Unicode (‐ ‑ ‒ – — ― − ﹘ ﹣ －), o senza (V1) — R-922CN-1. Spazi di
+# qualsiasi tipo e quanti si vuole, come `\s*[-]?\s*`, ma con il secondo `\s*` solo dopo il
+# trattino: due `\s*` di fila crescevano col quadrato (R-923CN-1), un tetto lasciava passare
+# «V    1» o «V\n1» (R-924CN-1). Stesso linguaggio, tempo lineare.
+_ETICHETTA_FINDING = re.compile(
+    r"\b[VFGB]\s*(?:[-\u2010-\u2015\u2212\uFE58\uFE63\uFF0D]\s*)?\d+\b", re.I)
+# Una gravità dopo FINDING (anche sotto NON VERIFICATO e RACCOMANDAZIONE): parola maiuscola, o
+# tra parentesi in qualsiasi forma («- (BASSA) nota», «Nota minore (cosmetica)») — R-922CN-1.
+_GRAVITA_DOPO_FINDING = re.compile(r"\b(?:ALTA|MEDIA|BASSA|COSMETICA)\b"
+                                   r"|\(\s*(?i:alta|media|bassa|cosmetica)\b")
+# Una riserva detta a parole, senza etichetta né gravità maiuscola (R-923CN-3).
+_RISERVA_A_PAROLE = re.compile(r"\b(?:riserv[ae]|not[ae])\s+minor[ei]\b"
+                               r"|\bgravit[àa][^\w\n]{0,5}(?:bassa|cosmetica|minore)\b", re.I)
+# Riga che apre una sezione: solo sulla riga (`[^\w\n]*`), così la ricerca resta lineare anche
+# su migliaia di righe fatte di soli segni; trova la stessa riga di `^\W*` (R-923CN-1).
+_APRE_FINDING = re.compile(r"^[^\w\n]*FINDING:", re.M)
+_RIAPRE_FINDING = re.compile(r"^[^\w\n]*FINDING", re.M)
+
+
+def _dopo_finding_lineare(testo: str) -> str | None:
+    """Come `_dopo_finding`, con la ricerca lineare: il testo da "FINDING:" in poi, None se
+    la riga FINDING non c'è."""
+    m = _APRE_FINDING.search(testo)
+    return testo[m.end():] if m else None
+
+
+def _taglio_coda(dopo: str) -> int:
+    """Dove finisce la sezione FINDING nel testo `dopo` "FINDING:": all'intestazione NON
+    VERIFICATO / RACCOMANDAZIONE, salvo che dopo ricompaia un FINDING (R-316-1, come
+    `_gravita_nel_testo`). Senza coda: la lunghezza intera."""
+    coda = _CODA_NON_FINDING.search(dopo)
+    if coda and not _RIAPRE_FINDING.search(dopo, coda.start()):
+        return coda.start()
+    return len(dopo)
+
+
+def merge_autonomo(evento: str, verdetto: dict | None, doc_only: bool) -> bool:
+    """CLAUDE.md §10 (decisione dell'operatore del 2026-10-08): True solo se il sì del bot
+    (APPROVE, già passato dallo storico G-2) viene da una PR di soli log di sessione oppure
+    da un verdetto APPROVATO senza nessun finding: né nel campo strutturato, né come
+    gravità citata nel testo (`_gravita_nel_testo`), né come etichetta V-/F-/G-/B- nella
+    sezione FINDING, né come parola di gravità o riserva a parole dopo FINDING (anche sotto
+    NON VERIFICATO o RACCOMANDAZIONE). È una lista nera: ogni dubbio → False, il merge lo
+    decide l'operatore (anche una gravità negata, «nessun finding ALTA»). Mai eccezioni."""
+    if evento != "APPROVE":
+        return False
+    if doc_only:
+        return True
+    if not isinstance(verdetto, dict) or verdetto.get("verdetto") != "APPROVATO":
+        return False
+    if verdetto.get("finding") != []:
+        return False
+    testo = verdetto.get("testo")
+    if not isinstance(testo, str):
+        return False
+    testo = _senza_invisibili(testo)
+    if _gravita_nel_testo(testo):
+        return False
+    # Le etichette si cercano nella sezione FINDING così com'è (senza la riga FINDING: in tutto
+    # il testo): R-925CN-1, un'etichetta dentro la parentesi di una riserva («R-12-3 (V-1)») conta.
+    # Gravità e parole si cercano dopo FINDING, togliendo le riserve già registrate («R-203-1
+    # (BASSA, preesistente)»), come `_gravita_nel_testo` (R-161-1, R-923CN-4). R-924CN-3: una
+    # sola passata della sostituzione (preesistente e cara su «R-» ripetuto), divisa al taglio.
+    dopo = _dopo_finding_lineare(testo)
+    if dopo is None:
+        sezione, coda = testo, _RISERVA_REGISTRATA.sub(r"\1", testo)
+    else:
+        taglio = _taglio_coda(dopo)
+        sezione = dopo[:taglio]
+        coda = (_RISERVA_REGISTRATA.sub(r"\1", sezione)
+                + _RISERVA_REGISTRATA.sub(r"\1", dopo[taglio:]))
+    return not (_ETICHETTA_FINDING.search(sezione) or _GRAVITA_DOPO_FINDING.search(coda)
+                or _RISERVA_A_PAROLE.search(coda))
 
 
 def componi_corpo(evento: str, motivo: str, verdetto: dict | None, modello: str,
-                  falliti: str) -> str:
+                  falliti: str, autonomo: bool = False) -> str:
     righe = ["## 🤖 Verifica esterna automatica (V-B)", ""]
     righe.append(f"**Esito:** {ETICHETTE.get(evento, 'NON approvata')} — {motivo}")
+    if evento == "APPROVE":  # voce 7a: la regola di merge di CLAUDE.md §10, detta in chiaro
+        righe.append("**Merge autonomo (CLAUDE.md §10):** "
+                     + ("consentito" if autonomo else
+                        "NO, ci sono riserve: il merge lo decide l'operatore"))
     if modello:
         righe.append(f"**Modello:** `{modello}`")
     if falliti:
@@ -810,8 +896,10 @@ def cmd_esito() -> int:
     if evento in ("APPROVE", "OPERATORE"):
         evento, motivo = con_storico(evento, motivo, _conclusioni_precedenti(
             repo, head_analizzata, os.environ.get("APP_SLUG", "")))
+    autonomo = merge_autonomo(evento, verdetto, doc_only)
     corpo = componi_corpo(evento, motivo, verdetto, os.environ.get("MODELLO", ""),
-                          os.environ.get("MODELLI_FALLITI", ""))
+                          os.environ.get("MODELLI_FALLITI", ""), autonomo)
+    titolo = TITOLO_MERGE_AUTONOMO if autonomo else ETICHETTE[evento][:200]
     if not head_analizzata:
         print(f"nessuno SHA analizzato: check non pubblicabile ({motivo})", file=sys.stderr)
         return 1
@@ -819,7 +907,7 @@ def cmd_esito() -> int:
     # review (se la review fallisce, il gate è comunque al suo posto).
     check = {"name": NOME_CHECK, "head_sha": head_analizzata, "status": "completed",
              "conclusion": CONCLUSIONE[evento],
-             "output": {"title": ETICHETTE[evento][:200], "summary": corpo}}
+             "output": {"title": titolo, "summary": corpo}}
     _gh("api", "-X", "POST", f"repos/{repo}/check-runs", "--input", "-",
         input_text=json.dumps(check))
     # La review resta un COMMENTO legato al commit verificato (testo per l'operatore).
