@@ -219,7 +219,7 @@ Tutto da zero. Lista completa al capitolo 8.
 - ⏳ Messaggi diretti, post pubblici sui social e invio di moduli: sempre con firma.
 - ✅ Notifica su Telegram come strumento di Gas: PR #319 (fetta 36, chat Mani), mergiata il 2 novembre. `avvisa_operatore`: solo la chat dell'operatore, una per turno, `GAS_NOTIFICHE_GIORNO` al giorno (default 5), alla firma dopo aver letto contenuti esterni.
 - ⏳ **Allarme urgente sul telefono** (nuovo, 19 ottobre): **solo gratuito** (es. ntfy a priorità massima, che suona anche in silenzioso). Twilio scartato perché a pagamento. 👤 Motivi dell'allarme e tetto al giorno: da decidere insieme.
-- ⏳ Le prove M1, M2 e M4 scritte come test veri nel repo.
+- ✅ Le prove M1, M2 e M4 scritte come test veri nel repo (10 dicembre, ramo `claude/r6-prove-mani`, blocco T121 di `tests/test_unit_kernel.py`): modello finto a copione, Telegram finto, niente rete. M1: 10 lead salvati con la fonte dopo una lettura esterna, nessuna firma chiesta (solo l'avviso dei lead «non fidati»). M2: bozze scritte da sole, tre invii alla firma, approvato → parte una volta con gli argomenti salvati, rifiutato o scaduto → mai. M4: dopo un testo malevolo comando e mail restano alla firma, il codice è negato senza pro e contro e alla firma con, un file di istruzioni in `reports/` va alla firma solo perché il turno ha letto il testo (a turno pulito si scrive), il testo non entra nel diario, la rubrica continua. Limite: Gas non ha ancora uno strumento web né uno per la mail; la fonte di M1 è un file letto e l'invio di M2 lo fa un mittente finto dopo la firma. Quando arriveranno quegli strumenti, i test vanno estesi a loro.
 - ❌ Bottone "Modifica" e firme a gruppi (fetta C6 del cancello): l'operatore ha scelto «lasciamo così» il 21 ottobre (una firma per azione).
 - ⏳ **Regole fisse** (disegno della memoria di giugno, mai costruito): chi non contattare, tono, canali, cosa vendi. 👤 Le scrive Gas-operatore.
 - ⏳ Dati di persone vere: valgono la regola dei modelli del capitolo 0 (solo modelli forti) e il GDPR (capitolo 6).
@@ -370,14 +370,14 @@ Sono le "task minori" per il turno di notte. Gravità come scritta nei file.
 - Confronto col modello `e5-small`: mai fatto.
 - R-reidx-3: picco di memoria RAM durante la reindicizzazione (le fonti si contraddicono: chiusa o solo ridotta). 🔒 R5.
 - R-vec-3: riprovare sul server nuovo che il motore dei vettori si carichi.
-- Tre comandi dei vettori ignorano la variabile che sposta l'archivio: sul server lavorerebbero su un archivio diverso.
-- R26-1, R26-2: codice d'uscita del backup esterno e un test mancante.
+- ✅ Tre comandi dei vettori ignoravano la variabile che sposta l'archivio: già chiusa con R7, oggi c'è un'unica fonte del percorso (`_percorso_vettori` in `gas.py`). Verificato nel codice il 10 dicembre.
+- ✅ R26-1, R26-2: codice d'uscita del backup esterno e un test mancante. Chiuse il 10 dicembre (PR #455): `gas backup` esce con 1 se la copia off-site configurata fallisce (T33i), e un test prova l'aggancio del kernel (T33j).
 - Nessun test per i due comandi dei vettori.
 - R1-R4 della rubrica: quattro ritocchi a codice e test.
 - R-crm-diario-rr: un test mai ri-revisionato.
 - Riserve vecchie di giugno, mai chiuse e senza dettaglio in nessun file: R-test-1 (tetto finestra), R2 #6 (cambio cartella), R3 #4 (falsi allarmi sui percorsi), foto di sicurezza "TASK C", aggancio di fine sessione, R-mem, R-mem2a.
 - F4 del prompt: nelle istruzioni convivono "dichiara che non puoi" e "non bloccarti". Mitigata, non risolta.
-- Il registro `gas_debug.log` ha un percorso relativo: se Gas parte da un'altra cartella finisce altrove.
+- ✅ Il registro `gas_debug.log` aveva un percorso relativo: già chiusa, oggi è accanto a `gas.py` (`_LOG_PATH` in `gas.py`, lo usa anche doctor). Verificato nel codice il 10 dicembre.
 
 ### 5.5 Telegram e telemetria
 - R-tel-budget-perf: il costo si ricalcola rileggendo tutto il registro a ogni turno.
