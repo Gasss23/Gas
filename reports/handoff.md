@@ -1,88 +1,173 @@
 # HANDOFF — Dossier di fine sessione
 
-**Sessione:** 2026-12-06 — Riallineamento di roadmap, stato e coda a main (sotto-chat di M1, parte 1). Ramo `claude/riallinea-roadmap-dic`, ricostruito su main c81f30f2 (prima partiva da 078a32af).
+**Sessione:** 2026-12-10 — R6: regole fisse dell'operatore, struttura vuota (sotto-chat di M1, ramo `claude/r6-regole-fisse`, PR #449, da main `7c5b2700`).
 
 ---
 
 ## §0 DECISIONI UMANE RICHIESTE
 
-1. Merge della PR #439 (https://github.com/Gasss23/Gas/pull/439). Numero e URL presi dalla risposta JSON di `gh api -X POST repos/Gasss23/Gas/pulls` (GraphQL non disponibile in questa sessione). Il merge lo fa M1, secondo la regola di CLAUDE.md §10.
-2. Il ramo è stato ricostruito su main c81f30f2 (niente merge di main, che avrebbe portato codice del motore nel commit e chiesto un'altra revisione): un commit nuovo coi soli `reports/`, poi un merge del ramo di prima con la strategia `ours` (`c7a644c5`, nessun cambiamento: tiene la storia e permette un push normale). I commit di prima restano nella storia; il loro testo è superato da quello nuovo.
-
-Riserve e decisioni della PR #435 (handoff di main sostituito da questo) riportate in `reports/stato_progetto.md`; prima, allo stesso modo, quelle della #436 (regola 3 di `reports/lavoro_parallelo.md`): R-920CRM-1 BASSA, cosmetiche #919/#920, icona non provata su Mac e iPhone, passi sul Mac dopo il merge.
+1. Merge della PR #449 (https://github.com/Gasss23/Gas/pull/449): lo fa M1 con la regola di merge.
+2. Scrivere le regole sul computer di Gas: `cp gas_regole.example.md gas_regole.md`, riempire i titoli, controllare con `python3 gas.py doctor`.
 
 ---
 
 ## §1 SCOPE & ESITO FETTE
 
-- **Fetta 1 — Roadmap riallineata** (`reports/roadmap.md`): `FATTA`. R2, R3, R7 (fette 1-5 fatte, «da mergiare» tolto), R8 (modello italiano), R10 (Mani alla voce), R11 (CRM e funnel), capitoli 0, 3, 5, 6.
-- **Fetta 2 — `stato_progetto.md` sotto le 100 righe**: `FATTA` (79 righe). Testo di prima integrale in fondo a `reports/stato_storico.md`, verificato riga per riga con uno script (uguale salvo i titoli, scesi di un livello).
-- **Fetta 3 — Bacheca, regola 5**: `FATTA`. 10 notizie in «Chiuse», una riconfermata, tre nuove.
-- **Fetta 4 — Coda di notte**: `FATTA`. Turno automatico `trig_01MzUH41idDXVU7isDCNaP19` in ACCESS_DENIED dal 27-10 (ultimo tentativo il 5-12), disattivato, sostituito da M1 con le sotto-chat.
-- **Fetta 7 — Merge di main 94f01b80 (#443)**: `FATTA` (`e0676095`), conflitti solo nei report risolti con la regola 3 (decisioni e riserve della #443 nello stato snello).
-- **Fetta 6 — Ricostruzione su main c81f30f2**: `FATTA`. Stato snello aggiornato con #435, #437, #438, #441; righe nuove dello stato lungo di main in fondo allo storico; bacheca unita (notizie di main tenute, blocco del bot chiuso).
-- **Fetta 5 — Aggiunte chieste da M1**: `FATTA` (era il commit `4cc271b7`, ora dentro il commit unico). Blocco di `verifica-bot` con la causa (Actions policy) in bacheca, stato, roadmap; giro autonomo di M1 ogni 6 ore (`trig_01XgYNqEfWLGa6zuwwJrFMnw`, verificato acceso con lo strumento delle attività programmate) in stato e coda.
-- **Parte 2 — fetta tecnica R7/R9**: `DEFERITA — va in una PR separata` (ramo `claude/r7-r9-…`), come chiesto da M1.
+- **Fetta 1 — File delle regole e modello vuoto**: `FATTA` — 6a738445.
+- **Fetta 2 — Uso solo al forte, protezione, doctor**: `FATTA` — 6a738445 e 6e0d32c1 (review #939-R6 ramo regole fisse, #944-R6).
+- **Fetta 3 — Controllo nel codice di «chi non contattare»**: `SALTATA — non chiesta (solo struttura); gli invii verso l'esterno restano alla firma`
+- **Fetta 4 — Regole nello scrittore del CRM e nella riflessione**: `SALTATA — fuori dalla struttura chiesta, dichiarata nella roadmap`
 
 ---
 
 ## §2 GIT DIFF --STAT (sessione)
 
 ```
- reports/bacheca.md        |   27 +++++-----
- reports/coda_notte.md     |   12 +++--
- reports/diff_sessione.md  |   20 +++----
- reports/handoff.md        |  n/d
- reports/roadmap.md        |   61 ++++++++++++---------
- reports/stato_progetto.md | 1083 ++++++++++++++++++++++++++---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
- reports/stato_storico.md  | 1029 ++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
- reports/ultimo_report.md  |   28 +++++-----
+ .claude/agents/memoria_revisore.md |   6 ++++++
+ .gitignore                         |   3 +++
+ gas.py                             |  76 +++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++-
+ gas_regole.example.md              |  32 ++++++++++++++++++++++++++++++++
+ modules/gate/gate.py               |   1 +
+ reports/diff_sessione.md           |  22 ++++++++++------------
+ reports/handoff.md                 | n/d
+ reports/roadmap.md                 |   2 +-
+ reports/stato_progetto.md          |   2 ++
+ reports/ultimo_report.md           |  29 ++++++++++++++++-------------
+ tests/test_unit_kernel.py          | 111 +++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
 ```
 
-NB: regola «n/d» — il conteggio di `reports/handoff.md` non è misurabile mentre lo si scrive, quindi la sua riga dice `n/d` e la riga di totale è tolta. Gli altri conteggi vengono da `git -c core.quotePath=false diff --cached --stat=400 94f01b80a6cce105531a6385a91e81db1a4a6b81` coi report in stage.
+NB: regola «n/d» — il conteggio di `reports/handoff.md` non è misurabile mentre lo si scrive e la riga di totale è tolta; gli altri conteggi sono presi con i report già in stage.
 
 ## §3 GIT LOG --ONELINE (sessione)
 
 ```
-e0676095 Merge di origin/main (94f01b80, #443 CRM) nel ramo della #439: conflitti solo nei report (regola 3: novità della #443 nello stato snello, righe nuove dello stato lungo in fondo allo storico, roadmap unita)
-c6aedda8 docs(fine-task): report di fine task del riallineamento, ramo ricostruito su main c81f30f2 (PR #439)
-c7a644c5 Merge del ramo di prima (cc6564b9) col contenuto nuovo: ramo ricostruito su main c81f30f2, il testo di prima è superato (strategia ours, niente da prendere)
-9168586f docs(riallineamento): roadmap, stato e coda allineati a main (PR #395-#441); stato_progetto sotto le 100 righe, storico integrale in stato_storico; bacheca ripulita; blocco del bot chiuso e giro di M1 ogni 6 ore
-cc6564b9 docs(fine-task): report di fine task aggiornati dopo le aggiunte di M1 (PR #439)
-4cc271b7 docs(riallineamento): blocco di verifica-bot (Actions policy da configurare) e giro autonomo di M1 ogni 6 ore, su richiesta di M1
-70ea995b docs(fine-task): report di fine task del riallineamento (PR #439)
-5653f026 docs(riallineamento): roadmap, stato e coda allineati a main (PR #395-#438); stato_progetto sotto le 100 righe, storico integrale in stato_storico; bacheca ripulita
+6e0d32c1 fix(r6): regole fisse — lettura del file solo al forte, doctor in WARN, BOM
+5ff4977d chore(revisore): memoria review #944 — APPROVATO CON RISERVE
+6a738445 feat(r6): regole fisse dell'operatore — struttura vuota e file d'esempio
+1cadea8c chore(revisore): memoria review #939 — APPROVATO CON RISERVE
 ```
 
-NB: il commit di fine-task che contiene questo file non compare in questo log, per costruzione.
+NB: il commit di fine-task che contiene questo file non compare in questo log, per costruzione. Il suo hash è nel `git log` del branch dopo il push.
 
 ## §4 VERDETTO DEL REVISORE (per commit motore)
 
-Nessun diff motore, revisore non richiesto: la sessione tocca solo `reports/`, fuori dal perimetro di review (`.claude/perimetro_review.txt`).
+Due review sul diff staged prima del commit. Il numero #939-R6 è usato anche sul ramo `claude/r6-prove-mani` (PR #448) per un'altra review: qui indica quella del ramo delle regole fisse.
+
+### Review #939-R6, ramo regole fisse (commit 6a738445)
+
+## VERDETTO: APPROVATO CON RISERVE
+
+Revisione n. 939-R6 del diff staged su `claude/r6-regole-fisse`, partito da main 7c5b2700: 7 file, +163/−2, nessuna modifica fuori dall'indice. Ho fatto le tre letture obbligatorie (CLAUDE.md §5, stato_progetto.md, la mia memoria, letta in modo mirato). Ho rilanciato la suite del kernel sull'indice esportato con HF_HUB_OFFLINE=1: **1229 PASS, 0 FAIL**, e T122a–d sono tutti PASS. Il diff non contiene slicing della history (l'unico `[:CAP]` è su una stringa), né output di tool simulato, e non tocca `_get_window` né il tetto delle 10 iterazioni.
+
+### Elementi del diff esaminati
+1. `gas.py:6089` — `_pin_rung` aggiunge `regole_pin` solo se `_forte_rung`, cioè claude-cli con un modello Opus. Il controllo usa `_model_call` e si ricalcola a ogni chiamata (gas.py:6088). Rischio esaminato: che il blocco arrivi a un modello minore. Esito: **ok**. È l'unico punto in cui run_turn costruisce il payload (gas.py:6091). Ci passano tutti i canali: Telegram (`modules/telegram/bot.py:1044`), voce (`modules/voice/server.py:1110`), sottofondo (`modules/sottofondo/__init__.py:1214`), notte (`modules/notte/notte.py:318`) e la CLI (gas.py:7634). Il retry del 400 di Gemini riusa il payload già costruito per Gemini, quindi senza regole. La diagnosi del 400 scrive nel log solo i ruoli dei messaggi. claude-cli mette il messaggio system in un file temporaneo (`brains/claude_cli.py:565`), come fa già con il blocco dei lead.
+2. `gas.py:5961` — `blocco_regole_fisse` viene calcolato a ogni turno. Rischio esaminato: che un cambio del file non venga visto prima del riavvio. Esito: **ok**. T122c lo dimostra: il terzo turno vede «Dai del lei.» e non vede più il nome della lista.
+3. `gas.py:610` — `read_text(errors="replace")` dentro `try/except Exception`, con log senza il contenuto. Rischio esaminato: file non UTF-8 o enormi. Esito: **ok con nota** (vedi C-2). Prove fatte nello scratchpad:
+   - byte `\xff\xfe\x80`: diventano U+FFFD, nessuna eccezione;
+   - NUL ed ESC: passano così come sono;
+   - cartella al posto del file: risultato vuoto;
+   - file da 50 MB: 4039 caratteri in 0,19 s.
+4. `gas.py:616` — troncamento a `REGOLE_FISSE_CHAR_CAP`. Il modello vede la nota «[… regole troncate]», l'operatore no. Esito: **riserva** (R-2).
+5. `modules/gate/gate.py:174` — prefisso «gas_regole» nella lista dei file scrivibili solo con firma. Rischio esaminato: che il modello si riscriva da solo le regole, cioè iniezione persistente. Esito: **ok**. Ho provato 12 forme del percorso: `./`, `x/../`, punti e spazi finali, maiuscole, caratteri a larghezza piena, cartella. Tutte danno IRREVERSIBLE, livello 2. Il percorso assoluto dà DENY, livello 3. `run_command` è sempre IRREVERSIBLE. `docs/gas_regole.md` resta al livello 1, ma il kernel non lo legge, quindi va bene. modules/gate/gate.py non fa parte della macchina del bot.
+6. `tests/test_unit_kernel.py:14272` — T122c. Il gratuito non vede le regole (con GAS_SOLO_OPUS=0), il forte le vede in entrambe le chiamate del round-trip tool → final previsto da §7, e la rilettura avviene a ogni turno. Esito: **ok**. Il caso «forte non Opus», cioè claude-cli con Sonnet, non è coperto da T122; la condizione è la stessa del blocco memoria.
+7. `gas_regole.example.md:9` — dice che il file passa «solo al cervello forte». Esito: **riserva** (R-1): è vero per il messaggio system, non per gli strumenti di lettura.
+
+### Finding
+- **R-1 BASSA (sondata)** — `read_file`, `leggi_righe` e `cerca_testo` su gas_regole.md sono SAFE per qualunque modello. Una finestra che contiene quella lettura non conta come «dati di clienti»: `_finestra_ha_dati_lead` restituisce False con GAS_SOLO_OPUS=0 (provato). Quindi, con l'interruttore spento, un gratuito può leggere i nomi di «chi non contattare». Con il default (acceso) ogni turno va solo a Opus, quindi sul default non c'è buco. Correzione proposta: trattare come «solo forte» una finestra che contiene una lettura di `gas_regole*`, come già si fa con `_TOOL_DATI_LEAD`. In alternativa, dichiarare il limite nel file d'esempio e in `reports/roadmap.md:224`.
+- **R-2 BASSA (sondata)** — Il doctor (`gas.py:6523`) dà sempre OK:
+  - con un file da 5000 caratteri dice «[OK] presenti (4039 caratteri…)» e non avverte che la coda è persa (per esempio «Cosa vendi»);
+  - con un file presente ma non letto (una cartella, o un file illeggibile) dice «nessuna regola fissa scritta (modello: cp …)», che è fuorviante;
+  - al troncamento non arriva nessun `logging.warning`.
+  Correzione proposta: WARN nel doctor per «troncate oltre 4000» e per «presente ma non letto», più un warning nel log.
+- **R-3 BASSA (perimetro, da dichiarare)** — Le regole non arrivano a due chiamate che non passano da run_turn:
+  - lo scrittore del CRM (`modules/crm/scrittore.py:233`), che con Opus riscrive i messaggi ai clienti: è proprio il posto dove contano «tono» e «cosa vendi»;
+  - la riflessione (`gas.py:4895`): qui l'esclusione è una scelta accettabile, perché non contatta nessuno.
+  Per una fetta «solo struttura» va bene, ma va scritto nella voce «Non ancora» della roadmap.
+- **Risposta alla domanda su voce, riflessione e sottofondo**: non è un buco. Voce e sottofondo passano da run_turn e ricevono le regole quando la chiamata va a Opus, cioè sempre con il default. La riflessione è esclusa per scelta accettabile. L'unico punto scoperto che conta è il CRM (R-3).
+- **Iniezione dal file**: il rischio è accettabile. Il testo entra così com'è e con un'autorità alta («valgono sempre, anche sopra…»), ma lo scrive solo l'operatore oppure passa dalla firma col diff. Un `</regole_operatore>` dentro il file passa intatto (sondato). È un errore dell'operatore, il modello non ha un modo di inserirlo senza firma.
+- **COSMETICHE**:
+  - C-1: se il file d'esempio viene salvato con BOM, «﻿# Regole» non viene riconosciuto come titolo, quindi si iniettano i soli titoli e il doctor dice «presenti». Correzione: `encoding="utf-8-sig"`.
+  - C-2: il file viene letto per intero a ogni turno; meglio leggere solo un prefisso limitato. Rischio trascurabile, perché lo scrive solo l'operatore.
+  - C-3: la descrizione di `write_file` (gas.py:1735) elenca i file delicati, ma non gas_regole.md.
+  - C-4: un commento non chiuso nel file d'esempio fa entrare i titoli e il testo del commento come se fossero regole (sondato).
+
+### Cosa non ho verificato
+- Il comportamento reale di `claude -p` con le regole nel `--system-prompt-file` (byte NUL, lunghezza): qui non c'è la CLI con l'abbonamento.
+- Il troncamento del diff nella firma su Telegram per file lunghi: è un comportamento già esistente, non toccato da questo diff.
+- La riga su PR #448 in reports/stato_progetto.md: è fuori dal tema del diff.
+- I mutanti di T122: non li ho eseguiti, ho solo controllato a lettura che i controlli fallirebbero sulle mutazioni ovvie.
+
+### Memoria
+Ho scritto in `/home/user/Gas/.claude/agents/memoria_revisore.md` la riga contatore `#939-R6` e due lezioni: provare la promessa «solo al forte» anche sugli strumenti di lettura, e mai un doctor «sempre OK» su un file che si può troncare o ignorare. Ho committato con `scripts/commit_memoria_revisore.sh`: commit **1cadea8c** sul ramo `claude/r6-regole-fisse`, solo la memoria; l'indice staged è intatto. **Attenzione: HEAD del ramo si è spostato su 1cadea8c.** L'hash del diff staged usato da `segna_review_ok.sh` non cambia.
+
+### Review #944-R6 (commit 6e0d32c1)
+
+## VERDETTO: APPROVATO CON RISERVE
+
+Review #944-R6. Ho esaminato il diff staged su `claude/r6-regole-fisse`, sopra 6a738445: 3 file, +67/−5, sha256 del diff `4b519b63…`. L'impronta è identica prima e dopo il commit della memoria, quindi l'indice non è stato toccato. Letti prima della review: CLAUDE.md §5, stato_progetto e la mia memoria.
+
+Esecuzione: suite kernel 1231 PASS, 0 FAIL, rilanciata da me sull'indice esportato.
+
+**Cosa ho controllato nel diff**
+- `gas.py:428` — una chiamata `read_file`, `leggi_righe` o `cerca_testo` con argomenti che contengono «gas_regole» (senza distinguere le maiuscole) fa contare la finestra come «dati di clienti». Rischio esaminato: un modello gratuito che legge «chi non contattare». Ho fatto prove end-to-end con `GAS_SOLO_OPUS=0` e un vero `read_file`:
+  - il gratuito fa una sola chiamata e non vede mai `rossi@esempio.it`;
+  - con il forte acceso risponde il forte, che vede il dato;
+  - con il forte spento il turno si ferma con un errore.
+  - Esito: ok.
+- `gas.py:415` — il risultato di `cerca_testo` che cita il file conta come dati di clienti. Prova con `cerca_testo {"testo":"rossi"}` sulla radice: stesso esito del punto sopra, con forte acceso e spento. Esito: ok.
+- `gas.py:143` — `re.I` sul nome del file. Togliendolo, il test T122e diventa rosso. Esito: ok.
+- `gas.py:623` — lettura con `utf-8-sig`. Senza il fix, la riga `﻿# Regole` non comincia per «#» e verrebbe presa per una regola: il test T122f la cattura. Esito: ok.
+- `gas.py:629` — `logging.warning` quando le regole vengono troncate. La lettura avviene una volta per turno (`gas.py:5976`), quindi al massimo un avviso per turno. Esito: ok.
+- `gas.py:6539` — il doctor dà WARN su regole troncate («accorcialo») e su una cartella al posto del file. Esito: ok, con la riserva R-944R6-3.
+- `tests/test_unit_kernel.py:14300` e `tests/test_unit_kernel.py:14316` — test T122e e T122f; l'ambiente viene ripristinato nel `finally` del blocco T122. Ho provato 6 mutanti del codice: 5 fanno fallire i test (`re.I`, controllo sul risultato, controllo sugli argomenti, BOM, ramo della cartella). Uno sopravvive: aggiungere `elenca_cartella` all'insieme degli strumenti di lettura non rompe nessun test (vedi C-1). Esito: ok.
+- `reports/roadmap.md:224` — R-3 dichiarata. Ho verificato che `blocco_regole_fisse` è chiamato solo in `run_turn` (`gas.py:5976`): né lo scrittore del CRM né la riflessione ricevono le regole. Esito: ok.
+- Wall of Shame: nessuno slicing della storia (`testo[:REGOLE_FISSE_CHAR_CAP]` taglia il testo del file, non la storia), nessuna simulazione di tool nel motore. Cap a 10 iterazioni, `_get_window`, cap 8k e regole §9 intatti.
+
+**Finding**
+- **R-944R6-1 BASSA** (residuo di R-1) — `gas.py:2128`: la compressione della storia tiene nel riepilogo 300 caratteri del risultato di `read_file` ma perde il percorso letto. Il riepilogo entra nella finestra di 40 messaggi della riflessione (`gas.py:4845`); la storia compressa ne tiene solo 20, quindi il riepilogo ci rientra. Sonda: dopo la compressione la finestra contiene `rossi@esempio.it` e `_finestra_ha_dati_lead` dà False. Conseguenza: con `GAS_SOLO_OPUS=0` la riflessione può mandare il riepilogo ai gratuiti. Con l'interruttore acceso (il default) il problema non c'è. Correzione suggerita: nella compressione omettere il contenuto dei risultati che leggevano le regole, oppure segnare il riepilogo come solo per il forte, come già si fa con `CHIAVE_SEGUITO_VOCE`. In alternativa, dichiarare il limite.
+- **R-944R6-2 BASSA** — `gas.py:428` confronta gli argomenti JSON così come arrivano. Con `{"relative_path": "gas_regole.md"}` la sonda mostra che il gratuito vede rossi, perché il kernel poi decodifica il percorso. Serve un'iniezione di istruzioni, quindi è rilevante solo in caso di attacco. Correzione: fare `json.loads` degli argomenti prima del confronto.
+- **R-944R6-3 BASSA** (residuo di R-2) — `gas.py:6546` riconosce solo la cartella. Con un file presente ma illeggibile (PermissionError) o un collegamento rotto il doctor dice «OK nessuna regola fissa scritta (modello: cp gas_regole.example.md gas_regole.md)»: entrambi i casi provati con una sonda. Il consiglio di `cp` invita a sovrascrivere un file esistente.
+- **C-1 COSMETICA** — T122e non fissa davvero l'esclusione di `elenca_cartella` (il mutante sopravvive). Per farlo, il risultato del caso dovrebbe contenere «gas_regole.md».
+- **C-2 COSMETICA** — il doctor riconosce il troncamento dal suffisso del testo (`gas.py:6539`), un legame fragile; meglio un valore di ritorno esplicito o una costante condivisa.
+- **C-3 COSMETICA** — falso positivo voluto: una `cerca_testo` sul codice che trova la stringa «gas_regole» manda il turno solo al forte, e con il forte spento il turno si ferma. È la scelta più prudente (fail-closed), ma va dichiarata.
+
+**Cosa NON ho verificato**
+- Recap e lezioni prodotti da una riflessione sul forte che parafrasano le regole: arrivano ai gratuiti, perché il filtro guarda solo i nomi dei lead noti (`gas.py:5981`)? Probabile ma non provato: servirebbe una riflessione finta completa, fuori dal diff.
+- Comportamento sulla VPS e permessi reali dei file: provati solo con un PermissionError simulato, perché l'ambiente gira come root.
+- `run_command` (`cat gas_regole.md`) non è coperto, ma oggi non viene offerto al modello (`SHELL_ALLOWLIST` vuota). Se l'operatore la riapre, va aggiunto a `_TOOL_LETTURA_REGOLE`.
+
+**Memoria**
+Riga `#944-R6` e due lezioni aggiunte in /home/user/Gas/.claude/agents/memoria_revisore.md, committate da sole (5ff4977d). Ho usato #944 perché 940–943 sono già usati nei rami `r6-prove-mani` e `mani-voce-note-firma`. Il diff in revisione resta in staging, invariato.
+
+Le riserve R-944R6-1, R-944R6-2 e R-944R6-3 vanno riportate in reports/stato_progetto.md.
 
 ## §5 DELTA TEST DEL MOTORE
 
-Nessuna modifica a gas.py/tests/.
+Suite del kernel (`python tests/test_unit_kernel.py`, con `HF_HUB_OFFLINE=1` perché nel container il download del modello di embedding si blocca): main `7c5b2700` 1225 PASS, 0 FAIL → ramo 1231 PASS, 0 FAIL (+6: blocco T122). Blocco reale sul ramo:
+
+```
+=== RIEPILOGO: 1231 PASS, 0 FAIL ===
+```
+
+Nessun FAIL fuori scope.
 
 ## §6 STATO CI
 
-Run del ramo alla scrittura (`gh api …/actions/runs?branch=claude/riallinea-roadmap-dic`):
+Output reale di `gh api repos/Gasss23/Gas/actions/runs?branch=claude/r6-regole-fisse` (id, workflow, SHA, stato, esito, evento) alla scrittura dell'handoff (`gh run list` non è disponibile in questo ambiente):
 
 ```
-47716404046	verifica-bot	completed/success	c6aedda8
-47716402679	CI	completed/success	c6aedda8
-47709160105	verifica-bot	completed/startup_failure	cc6564b9
-47709158296	CI	completed/success	cc6564b9
+48453323663	verifica-bot	6e0d32c1	completed	skipped	pull_request_target
+48453301171	CI	6e0d32c1	in_progress	-	push
 ```
 
-Mappatura commit → run:
-- `c6aedda8` (fine-task del 6-12): run elencate qui sopra.
-- `9168586f`, `c7a644c5` (merge `ours`): nessuna run su questi SHA (pushati insieme a `c6aedda8`, che è la testa testata).
-- `e0676095` (merge di main 94f01b80): run non ancora disponibile alla scrittura dell'handoff.
-- commit di fine-task (questo file): run non ancora disponibile alla scrittura dell'handoff.
-- Storia di prima (`5653f026`, `70ea995b`, `4cc271b7`, `cc6564b9`): CI `success`; `verifica-bot` in `startup_failure` durante il blocco chiuso il 6-12.
+Mappatura commit → run (una run per push, testa solo il commit di testa):
+- `1cadea8c`, `6a738445`, `5ff4977d`, `6e0d32c1`: pushati insieme nel primo push del ramo; la run CI di quel push testa 6e0d32c1 (in corso alla scrittura dell'handoff, se elencata sopra).
+- Commit di fine task: run non ancora disponibile alla scrittura dell'handoff.
 
 ## §7 RISERVE APERTE
 
-- La sintesi delle riserve in `reports/stato_progetto.md` è fatta a mano (voci di novembre-dicembre e MEDIA ancora aperte di ottobre): le riserve vecchie non sono state riverificate una per una nel codice. Il testo completo resta nell'archivio di `reports/stato_storico.md` e, per area, nel capitolo 5 della roadmap.
-- Al prossimo merge di main nei rami aperti (#435, #437) il conflitto su `reports/stato_progetto.md` è sicuro: notizia in bacheca con la regola per risolverlo.
+- R-944R6-1 BASSA: con `GAS_SOLO_OPUS=0` la compressione della storia porta nel riepilogo 300 caratteri letti dal file delle regole, e la riflessione può mandarli ai gratuiti.
+- R-944R6-2 BASSA: argomenti JSON con escape (`\u0067as_regole.md`) non riconosciuti dal controllo della finestra (serve un'iniezione).
+- R-944R6-3 BASSA: il doctor dice «OK, nessuna regola» con un file illeggibile o un collegamento rotto.
+- Cosmetiche: C-1 (T122e non fissa l'esclusione di `elenca_cartella`), C-2 (troncamento riconosciuto dal suffisso), C-3 (falso positivo voluto di `cerca_testo`), e C-2…C-4 del primo giro (lettura del file intero, descrizione di `write_file`, commento non chiuso).
+- Chiuse: R-1, R-2, C-1 del primo giro (#944-R6); R-3 dichiarata nella roadmap.

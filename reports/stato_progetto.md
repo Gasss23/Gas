@@ -19,7 +19,7 @@
 
 ## PR aperte
 
-- **R6 regole fisse** (`claude/r6-regole-fisse`, sotto-chat di M1): struttura vuota (`gas_regole.md` dell'operatore, esempio `gas_regole.example.md`, solo al forte, firma per cambiarle, doctor). I contenuti li scrive l'operatore.
+- **#449 R6 regole fisse** (`claude/r6-regole-fisse`, sotto-chat di M1): struttura vuota (`gas_regole.md` dell'operatore, esempio `gas_regole.example.md`, solo al forte, firma per cambiarle, doctor). I contenuti li scrive l'operatore. Riserve BASSE aperte, tutte solo con `GAS_SOLO_OPUS=0`: R-944R6-1 (la compressione della storia porta 300 caratteri letti dal file nel riepilogo, che la riflessione può mandare ai gratuiti), R-944R6-2 (argomenti JSON con escape non riconosciuti), R-944R6-3 (doctor «OK, nessuna regola» con file illeggibile o collegamento rotto).
 - **R6 prove M1, M2, M4** (`claude/r6-prove-mani`, PR #448, sotto-chat di M1): CI e bot verdi, aspetta il sì dell'operatore.
 - **#444** Notte: resoconto dopo l'arresto duro e messaggio del mattino che dice cosa è successo (sotto-chat di M1): riserve BASSE in quella PR.
 - **#413** (codex) sito TradeGasFX, solo documenti, ferma da novembre.
