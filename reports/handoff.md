@@ -1,88 +1,272 @@
 # HANDOFF — Dossier di fine sessione
 
-**Sessione:** 2026-12-06 — Riallineamento di roadmap, stato e coda a main (sotto-chat di M1, parte 1). Ramo `claude/riallinea-roadmap-dic`, ricostruito su main c81f30f2 (prima partiva da 078a32af).
+**Sessione:** 2026-12-10 — R5: preparazione del server Netcup (sotto-chat di M1). Ramo `claude/r5-server-preparazione`, da main 7c5b2700.
 
 ---
 
 ## §0 DECISIONI UMANE RICHIESTE
 
-1. Merge della PR #439 (https://github.com/Gasss23/Gas/pull/439). Numero e URL presi dalla risposta JSON di `gh api -X POST repos/Gasss23/Gas/pulls` (GraphQL non disponibile in questa sessione). Il merge lo fa M1, secondo la regola di CLAUDE.md §10.
-2. Il ramo è stato ricostruito su main c81f30f2 (niente merge di main, che avrebbe portato codice del motore nel commit e chiesto un'altra revisione): un commit nuovo coi soli `reports/`, poi un merge del ramo di prima con la strategia `ours` (`c7a644c5`, nessun cambiamento: tiene la storia e permette un push normale). I commit di prima restano nella storia; il loro testo è superato da quello nuovo.
+1. Merge della PR #451 (https://github.com/Gasss23/Gas/pull/451). Tocca `scripts/` e `.github/` (macchina del bot): il bot dà neutral e il merge lo decide l'operatore.
+2. R5, backup fuori dal server: va deciso dove salvarlo. Lo script per ora non lo fa (capitolo 8 della roadmap).
+3. R5, cervello forte sul server: con `GAS_SOLO_OPUS` acceso, Gas sul server si ferma finché Claude non è disponibile lì. «Claude Code sul server» è ancora da decidere, insieme a R2 (roadmap, capitolo 11).
 
-Riserve e decisioni della PR #435 (handoff di main sostituito da questo) riportate in `reports/stato_progetto.md`; prima, allo stesso modo, quelle della #436 (regola 3 di `reports/lavoro_parallelo.md`): R-920CRM-1 BASSA, cosmetiche #919/#920, icona non provata su Mac e iPhone, passi sul Mac dopo il merge.
+PR letta con `gh api "repos/Gasss23/Gas/pulls?head=Gasss23:claude/r5-server-preparazione&base=main&state=open"` → `451	https://github.com/Gasss23/Gas/pull/451`. In questo ambiente `gh pr` non è disponibile: si usa solo REST.
 
 ---
 
 ## §1 SCOPE & ESITO FETTE
 
-- **Fetta 1 — Roadmap riallineata** (`reports/roadmap.md`): `FATTA`. R2, R3, R7 (fette 1-5 fatte, «da mergiare» tolto), R8 (modello italiano), R10 (Mani alla voce), R11 (CRM e funnel), capitoli 0, 3, 5, 6.
-- **Fetta 2 — `stato_progetto.md` sotto le 100 righe**: `FATTA` (79 righe). Testo di prima integrale in fondo a `reports/stato_storico.md`, verificato riga per riga con uno script (uguale salvo i titoli, scesi di un livello).
-- **Fetta 3 — Bacheca, regola 5**: `FATTA`. 10 notizie in «Chiuse», una riconfermata, tre nuove.
-- **Fetta 4 — Coda di notte**: `FATTA`. Turno automatico `trig_01MzUH41idDXVU7isDCNaP19` in ACCESS_DENIED dal 27-10 (ultimo tentativo il 5-12), disattivato, sostituito da M1 con le sotto-chat.
-- **Fetta 7 — Merge di main 94f01b80 (#443)**: `FATTA` (`e0676095`), conflitti solo nei report risolti con la regola 3 (decisioni e riserve della #443 nello stato snello).
-- **Fetta 6 — Ricostruzione su main c81f30f2**: `FATTA`. Stato snello aggiornato con #435, #437, #438, #441; righe nuove dello stato lungo di main in fondo allo storico; bacheca unita (notizie di main tenute, blocco del bot chiuso).
-- **Fetta 5 — Aggiunte chieste da M1**: `FATTA` (era il commit `4cc271b7`, ora dentro il commit unico). Blocco di `verifica-bot` con la causa (Actions policy) in bacheca, stato, roadmap; giro autonomo di M1 ogni 6 ore (`trig_01XgYNqEfWLGa6zuwwJrFMnw`, verificato acceso con lo strumento delle attività programmate) in stato e coda.
-- **Parte 2 — fetta tecnica R7/R9**: `DEFERITA — va in una PR separata` (ramo `claude/r7-r9-…`), come chiesto da M1.
+- **Fetta 1 — R5, preparazione del server Netcup**: `FATTA`
+  - Script di installazione idempotente.
+  - Servizi systemd: bot sempre acceso, giro notturno col timer, ripresa al boot, riavvio automatico, allarme se cade, «uomo morto».
+  - Guida per l'operatore.
+  - Test di sintassi e shellcheck, e la suite `tests/test_unit_server.py` in CI.
+  - Nessuna chiave nel repo.
+  - `scripts/server/` nel perimetro di review.
 
 ---
 
 ## §2 GIT DIFF --STAT (sessione)
 
 ```
- reports/bacheca.md        |   27 +++++-----
- reports/coda_notte.md     |   12 +++--
- reports/diff_sessione.md  |   20 +++----
- reports/handoff.md        |  n/d
- reports/roadmap.md        |   61 ++++++++++++---------
- reports/stato_progetto.md | 1083 ++++++++++++++++++++++++++---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
- reports/stato_storico.md  | 1029 ++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
- reports/ultimo_report.md  |   28 +++++-----
+ .claude/agents/memoria_revisore.md                        |   6 ++++++
+ .claude/perimetro_review.txt                              |   2 ++
+ .github/workflows/ci.yml                                  |   8 ++++++++
+ reports/diff_sessione.md                                  |  27 +++++++++++++++------------
+ reports/guida_server_netcup.md                            | 189 +++++++++++++++
+ reports/handoff.md                                        | n/d
+ reports/roadmap.md                                        |   6 +++---
+ reports/stato_progetto.md                                 |   7 +++++--
+ reports/ultimo_report.md                                  |  50 ++++++++++++++++++++++++++++++++++++--------------
+ scripts/server/allarme.sh                                 |  89 +++++++++++++++
+ scripts/server/installa_server.sh                         | 276 +++++++++++++++
+ scripts/server/systemd/gas-allarme@.service.in            |   9 +++++++++
+ scripts/server/systemd/gas-controllo.service.in           |   9 +++++++++
+ scripts/server/systemd/gas-controllo.timer.in             |  10 ++++++++++
+ scripts/server/systemd/gas-notte.service.in               |  16 ++++++++++++++++
+ scripts/server/systemd/gas-notte.timer.in                 |  10 ++++++++++
+ scripts/server/systemd/gas-sottofondo-riprendi.service.in |  19 +++++++++++++++++++
+ scripts/server/systemd/gas-telegram.service.in            |  27 +++++++++++++++++++++++++++
+ tests/test_unit_server.py                                 | 292 +++++++++++++++
 ```
 
-NB: regola «n/d» — il conteggio di `reports/handoff.md` non è misurabile mentre lo si scrive, quindi la sua riga dice `n/d` e la riga di totale è tolta. Gli altri conteggi vengono da `git -c core.quotePath=false diff --cached --stat=400 94f01b80a6cce105531a6385a91e81db1a4a6b81` coi report in stage.
+NB:
+- La riga di `reports/handoff.md` porta `n/d` e manca la riga di totale: regola «n/d» del §2, decisione dell'operatore del 2026-10-24.
+- Le barre `+` delle righe con più di 50 modifiche sono accorciate; i numeri sono quelli reali.
 
 ## §3 GIT LOG --ONELINE (sessione)
 
 ```
-e0676095 Merge di origin/main (94f01b80, #443 CRM) nel ramo della #439: conflitti solo nei report (regola 3: novità della #443 nello stato snello, righe nuove dello stato lungo in fondo allo storico, roadmap unita)
-c6aedda8 docs(fine-task): report di fine task del riallineamento, ramo ricostruito su main c81f30f2 (PR #439)
-c7a644c5 Merge del ramo di prima (cc6564b9) col contenuto nuovo: ramo ricostruito su main c81f30f2, il testo di prima è superato (strategia ours, niente da prendere)
-9168586f docs(riallineamento): roadmap, stato e coda allineati a main (PR #395-#441); stato_progetto sotto le 100 righe, storico integrale in stato_storico; bacheca ripulita; blocco del bot chiuso e giro di M1 ogni 6 ore
-cc6564b9 docs(fine-task): report di fine task aggiornati dopo le aggiunte di M1 (PR #439)
-4cc271b7 docs(riallineamento): blocco di verifica-bot (Actions policy da configurare) e giro autonomo di M1 ogni 6 ore, su richiesta di M1
-70ea995b docs(fine-task): report di fine task del riallineamento (PR #439)
-5653f026 docs(riallineamento): roadmap, stato e coda allineati a main (PR #395-#438); stato_progetto sotto le 100 righe, storico integrale in stato_storico; bacheca ripulita
+48e12a74 fix(r5): riserve della review #940 — /tmp del bot e cartelle sopra la copia di root
+a9b474a8 chore(revisore): memoria review #941 — APPROVATO
+0902c579 feat(r5): preparazione del server Netcup — installazione, servizi systemd, allarme
+8052c1fb chore(revisore): memoria review #940 — APPROVATO CON RISERVE
+71c26023 chore(revisore): memoria review #939 — BOCCIATO
 ```
 
 NB: il commit di fine-task che contiene questo file non compare in questo log, per costruzione.
 
 ## §4 VERDETTO DEL REVISORE (per commit motore)
 
-Nessun diff motore, revisore non richiesto: la sessione tocca solo `reports/`, fuori dal perimetro di review (`.claude/perimetro_review.txt`).
+I tre verdetti integrali del revisore, nell'ordine.
+- Il #939-R5 e il #940-R5 riguardano il diff committato in 0902c579; le righe citate si riferiscono al diff di quei giri.
+- Il #941-R5 riguarda il diff committato in 48e12a74.
+
+### Review #939-R5 (primo giro)
+
+## VERDETTO: BOCCIATO
+
+Review #939-R5. Diff staged su `claude/r5-server-preparazione` sopra 7c5b2700: 15 file, +866/−5, sha256 del diff feb78290…, uguale prima e dopo la review. Letture obbligatorie fatte: CLAUDE.md §5/§8/§9/§10, stato_progetto (riga R5), memoria (lezioni launchd/systemd del 23 e 24 novembre).
+
+Sull'indice esportato ho rilanciato `tests/test_unit_server.py`: 26 passed, 2 skipped (shellcheck non c'è in questo container; il test «senza root» salta perché giro da root). Sulle unità generate `systemd-analyze verify` dà solo «eseguibile mancante». Ho controllato il calendario 03:00 e che `%I` darebbe «gas/telegram.service»: quindi `%i` è la scelta giusta.
+
+**Motivi bloccanti (2 MEDIA)**
+
+- **R-939R5-1 MEDIA (bloccante): la ripresa al boot viene uccisa da systemd**
+  - `scripts/server/systemd/gas-sottofondo-riprendi.service.in:8`: `Type=oneshot` senza `RemainAfterExit` e senza `KillMode`.
+  - La catena è `riprendi_al_boot` → `controlla` → `avvia` (`modules/sottofondo/__init__.py:959`). `avvia` lancia `gas.py sottofondo <id>` staccato con `start_new_session=True` e ritorna subito.
+  - `start_new_session` basta con launchd, ma il processo resta nel cgroup del servizio. Con systemd 252 (Debian 12) e 255 (Ubuntu 24.04), quando il processo principale di un oneshot finisce, il servizio si ferma e `KillMode=control-group` uccide tutto il cgroup, compreso il compito appena ripreso.
+  - Effetto:
+    - la «ripresa dei compiti al boot» promessa in `reports/guida_server_netcup.md:17` non funziona;
+    - brucia una ripresa;
+    - nel giornale scrive «Compito X ripreso»;
+    - il compito riparte solo alla prima interazione.
+  - Lo stesso succede ai compiti lanciati dal bot (`in_sottofondo` firmato) a ogni riavvio di `gas-telegram`: crollo, rilancio dello script per aggiornare (che riavvia sempre), riavvio notturno.
+  - Correzione: nella riprendi mettere `RemainAfterExit=yes` (più `MemoryMax`), oppure `KillMode=process`. Per `gas-telegram` serve una scelta dichiarata (`KillMode=process`, oppure dire nella guida che un riavvio del bot interrompe i compiti in corso). Serve anche un test che controlli queste righe nell'unità.
+- **R-939R5-2 MEDIA (bloccante): l'aggiornamento della guida apre a gas la strada verso root**
+  - La procedura passa da `/tmp/server` (`reports/guida_server_netcup.md:167`, poi `sudo mv` + `chown -R` a `reports/guida_server_netcup.md:173`). Contraddice la promessa di `reports/guida_server_netcup.md:162` («Gas … non deve poter decidere cosa gira da root»).
+  - Come si sfrutta:
+    - i servizi di gas non hanno `PrivateTmp`, quindi gas vede la `/tmp` vera e può creare prima `/tmp/server` (sua, permessi 0777);
+    - scp, che dal Mac usa SFTP, entra nella cartella già esistente e ci scrive dentro senza errori;
+    - gas, padrone della cartella, sostituisce `installa_server.sh` o un modello `.in` (per esempio `User=root`) prima del `sudo mv`;
+    - `chown -R` non cambia i permessi: lo 0777 resta, e con un descrittore aperto prima gas scrive anche dopo lo spostamento.
+  - Risultato: root esegue codice di gas.
+  - Correzione:
+    - appoggiare i file nella casa di `amministratore` (es. `scp … amministratore@IP:server-nuovo`), poi `cp`, `chown -R root:root` e `chmod -R go-w`;
+    - `PrivateTmp=true` sulle 5 unità di gas, come seconda barriera;
+    - nello script, uno STOP se `$QUI` o `systemd/*.in` non sono di root o sono scrivibili da altri.
+  - Il passo 7 della guida (`/tmp/gas_notte.yaml`, poi `install` da root nella casa di gas) va spostato allo stesso modo, e la copia va fatta con `sudo -u gas`.
+
+**Elementi del diff esaminati**
+
+- `scripts/server/installa_server.sh:66` — le unità si generano con sed dai modelli in `$QUI`, cioè la copia di root; i valori sono già controllati con regex (righe 51-59). Rischio: iniezione nei valori e modelli presi dal repo di gas. Esito: ok (lo diventa del tutto con la correzione di R-939R5-2).
+- `scripts/server/installa_server.sh:152` — il drop-in con `PermitRootLogin no` e `AllowUsers` si scrive solo se l'amministratore ha una chiave; `sshd -t` passa prima del reload e, se fallisce, il file si toglie. Rischio: restare chiusi fuori. Esito: ok nel percorso della guida (passwd e prova da una seconda finestra, console Netcup al passo 0). Riserva bassa: nessun `sshd -T` che confermi la configurazione davvero attiva, e nel caso del solo socket attivo il reload può fermare lo script (meglio `try-reload-or-restart`).
+- `scripts/server/installa_server.sh:205` — deploy key, known_hosts, git, venv, pip e chmod del `.env`, tutti fatti come gas. Rischio: root che segue un collegamento messo da gas, ed eseguibili di gas lanciati da root. Esito: ok. Il terminale è protetto dal `use_pty` predefinito di sudo su Debian 12 e Ubuntu 24.04.
+- `scripts/server/installa_server.sh:249` — `grep` del `.env` fatto da root nella casa di gas. Rischio: un FIFO o un collegamento a `/dev/zero` blocca lo script o gli fa mangiare memoria. Esito: riserva bassa, farlo con `sudo -u gas`.
+- `scripts/server/systemd/gas-telegram.service.in:6` — `StartLimit` sta correttamente in `[Unit]`, `OnFailure=gas-allarme@%n.service`. Rischio: allarmi e bot morto per sempre. Esito: riserva bassa.
+  - Il commento dice «riavvii esauriti → allarme», ma con `RestartMode=normal` (il predefinito; solo `direct` salta `OnFailure`) l'allarme parte a ogni crollo.
+  - Dopo 5 avvii falliti in 10 minuti il bot resta spento fino a un intervento a mano. Basta circa un minuto senza rete all'avvio: `getMe` fallisce (`modules/telegram/bot.py:561`) e `run_bot` restituisce 1. Va almeno scritto nella guida.
+- `scripts/server/systemd/gas-notte.service.in:6` — `OnFailure` sul giro notturno. Rischio: falsi allarmi. Esito: riserva bassa. `gas.py notte` esce con 1 per un solo compito ko e con 2 per un giro già in corso (`modules/notte/notte.py:1102`), quindi arriva «il servizio è caduto» in notti normali. Valutare `SuccessExitStatus=2` e un testo diverso per la notte.
+- `scripts/server/allarme.sh:77` — il token arriva a curl via `-K -` ed è controllato su `[A-Za-z0-9:_-]`, quindi niente iniezione nella config di curl; il `.env` non viene mai eseguito (test con trappola). Esito: ok. Cosmetica: il segno dell'ora si scrive prima dell'invio (`scripts/server/allarme.sh:53`), quindi un invio fallito rimanda il prossimo avviso di un'ora. In più gli id separati da «;» sono accettati qui ma non dal bot (`modules/telegram/bot.py:204` divide solo su «,»).
+- `tests/test_unit_server.py:58` — controllo testuale «niente chown/chmod/install da root nella casa di gas». Rischio: un test che non prova quello che dichiara. Esito: ok, onesto sul suo perimetro (non copre `grep`, vedi riga 249). Quello che manca: nessun test su `KillMode`/`RemainAfterExit`, e quello sulle direttive non controlla in che sezione stanno.
+- `scripts/server/installa_server.sh:111` — fail2ban con `backend = systemd`. Rischio: avvio fallito. Esito: riserva bassa, aggiungere `python3-systemd` alla riga 97. Con Recommends spenti fail2ban non parte e `set -e` ferma lo script al passo 2; è sicuro, perché succede prima di toccare SSH, ma blocca l'installazione.
+
+**Idempotenza (punto 3):** ok passo per passo (utenti, chiave, swap, known_hosts, clone o pull, `.env`, unità). Cosmetica: le personalizzazioni passate via variabili non vengono ricordate; un `sudo bash …` senza le stesse variabili torna ai valori predefiniti. La guida usa solo i predefiniti, quindi oggi non pesa.
+
+**Coerenza col progetto (punto 6):** va nella direzione di R5 e del cap. 8; Ollama è assente come deciso; il backup è dichiarato mancante; `scripts/server/` nel perimetro è coerente con la lezione del 24-11. Bassa: lo script non imposta il fuso orario. Il timer delle 03:00, il riavvio delle 04:30 e le ore «ingenue» di Gas (promemoria CRM, data nel system prompt) seguono il fuso del server; se l'immagine Netcup è in UTC, sono sfasati di 1-2 ore. Suggerito `timedatectl set-timezone Europe/Rome`, oppure un passo nella guida.
+
+**Rischi esplicitamente esclusi:**
+- Comportamento reale su una VPS Netcup non verificato: qui systemd non è il processo 1, quindi niente prova di avvio delle unità, di `OnFailure` né del `KillMode`. R-939R5-1 si basa sulla semantica documentata degli oneshot (`ExitType=main`, `KillMode=control-group`), non su un'esecuzione.
+- shellcheck non rieseguito: manca nel container; mi fido del «pulito» dichiarato e della CI su ubuntu-latest.
+- Modalità del filtro sshd di fail2ban (se le chiavi rifiutate contano come tentativi) non verificata.
+- Fuso orario predefinito delle immagini Netcup non verificato.
+- Conflitto con la PR #450 su `ci.yml` non controllato.
+
+Memoria: riga `#939-R5` più 2 lezioni, committata da `scripts/commit_memoria_revisore.sh` (71c26023, solo `/home/user/Gas/.claude/agents/memoria_revisore.md`). Indice sotto review intatto (stesso sha256 feb78290…). Per il nuovo giro basta il delta su R-939R5-1 e R-939R5-2; le basse si possono chiudere insieme o tracciare in `/home/user/Gas/reports/stato_progetto.md`.
+
+### Review #940-R5 (secondo giro)
+
+## VERDETTO: APPROVATO CON RISERVE
+
+Review #940-R5, secondo giro della #939-R5 su `claude/r5-server-preparazione` (sopra 7c5b2700). Diff staged: 15 file, +945/−5, sha256 d6740c24…, uguale prima e dopo questa review. I due motivi bloccanti del primo giro sono chiusi e provati. Restano due riserve BASSE e alcune cosmetiche. Il commit si può fare; le riserve vanno scritte in `reports/stato_progetto.md`.
+
+**Come ho verificato**
+- Ho riesportato l'indice e rilanciato `tests/test_unit_server.py`: 32 passed, 2 skipped. Uno è shellcheck, che qui non c'è; l'altro è «senza root», perché giro da root.
+- Sulle unità generate, `systemd-analyze verify` segnala solo «eseguibile mancante».
+- Ho provato `controlla_copia_root` dal vero, su una copia dello script fermata subito dopo il controllo:
+  - copia pulita di root → passa;
+  - modello scrivibile dal gruppo, cartella o+w, `systemd/` 1777, `systemd/` o script non di root, modello sostituito da un collegamento, nessun modello → tutti STOP.
+
+**Elementi del diff esaminati**
+
+1. `scripts/server/systemd/gas-sottofondo-riprendi.service.in:14` — `RemainAfterExit=yes` (con `MemoryMax`). Rischio: systemd uccide il compito appena ripreso. Esito: ok, **R-939R5-1 chiusa**. Finito il comando, il servizio resta «active (exited)» e il cgroup non si ferma più fino allo spegnimento. Il test lo verifica (`tests/test_unit_server.py:94`).
+
+2. `scripts/server/installa_server.sh:59` — `controlla_copia_root`, chiamata da `scripts/server/installa_server.sh:100`, dopo il controllo di root e prima del passo 1. Rischio: root che esegue codice di gas. Esito: ok, **R-939R5-2 chiusa** insieme alla guida.
+   - L'aggiornamento ora passa dalla casa di amministratore, con `cp`, `chown -R` e `chmod -R go-w` (`reports/guida_server_netcup.md:174`).
+   - `stat` non segue i collegamenti, quindi un modello sostituito da un collegamento viene fermato.
+   - Con `chmod go-w`, anche una cartella tenuta aperta da prima non dà più permesso di scrittura.
+   - Il catalogo notturno si scrive con `sudo -u gas tee`.
+
+3. `scripts/server/systemd/gas-telegram.service.in:21` — `KillMode=process` più `PrivateTmp=true`. Rischio: i compiti che «sopravvivono» al riavvio del bot. Esito: **riserva R-940R5-1**, sotto.
+
+4. `scripts/server/allarme.sh:54` e `scripts/server/allarme.sh:85` — un segno per servizio, scritto solo dopo almeno un invio riuscito, uguale per i due modi. Rischio: troppi messaggi col bot che riparte ogni 30 secondi (`StartLimitIntervalSec=0`), e un invio fallito che fa saltare l'ora. Esito: ok, coperto dai test `tests/test_unit_server.py:270` e `tests/test_unit_server.py:279`. Gli id si separano solo con la virgola, come nel bot.
+
+5. Correzioni piccole, tutte ok:
+   - `scripts/server/installa_server.sh:259`: il `.env` lo legge gas, non più root.
+   - `scripts/server/installa_server.sh:171`: `try-reload-or-restart` non fa nulla se il servizio ssh è spento, quindi niente stop dello script; `sshd -t` resta prima.
+   - `scripts/server/installa_server.sh:107`: fuso orario validato con regex (niente «..») e controllato in `/usr/share/zoneinfo`.
+   - `scripts/server/systemd/gas-notte.service.in:14`: `SuccessExitStatus=2`.
+   - `python3-systemd` aggiunto ai pacchetti.
+
+**Riserve**
+
+- **R-940R5-1 BASSA (da provare sul server): un compito che sopravvive al riavvio del bot non può più usare `/tmp`**
+  - Con `PrivateTmp=true`, quando un servizio si ferma systemd cancella la sua `/tmp` privata, per darne una nuova all'avvio successivo. Lo fa anche se i processi lasciati vivi da `KillMode=process` la usano ancora.
+  - Dopo un riavvio del bot (crollo, aggiornamento), un compito sopravvissuto ha quindi una `/tmp` cancellata.
+  - Ogni chiamata al cervello forte crea una cartella temporanea lì (`brains/claude_cli.py:584`). Fallisce, e il compito finisce in errore invece di riprendere come prima.
+  - È il contrario della promessa di `reports/guida_server_netcup.md:184` e del commento dell'unità.
+  - Inoltre il `claude -p` del turno in corso del bot sopravvive al riavvio e arriva in fondo alla sua richiesta.
+  - Correzioni possibili:
+    - (a) `Environment=TMPDIR=` su una cartella nella casa di gas, tenendo `PrivateTmp`;
+    - (b) togliere `PrivateTmp` solo dal bot (R-939R5-2 resta chiusa dalla guida e da `controlla_copia_root`);
+    - (c) tornare a `KillMode=control-group` e scrivere nella guida «si interrompono e riprendono al primo messaggio».
+- **R-940R5-2 BASSA: `controlla_copia_root` non guarda le cartelle sopra `$QUI`**
+  - Se la copia sta sotto una cartella in cui gas può scrivere, gas può scambiarla tra il controllo iniziale e il passo 12, cioè minuti dopo.
+  - Col percorso della guida (`/root/server`, dentro `/root` con permessi 700) non succede.
+  - Correzione: risolvere il percorso con `pwd -P` e controllare ogni cartella sopra (non scrivibile da altri, salvo quelle con sticky bit), oppure scrivere questo limite nella guida.
+- **Cosmetiche:**
+  - un `.env` sostituito da un FIFO blocca ancora il `grep` (ora fatto da gas, quindi solo un blocco dello script, non una scalata); basta un `[ -f ]` prima;
+  - «riavvio notturno» in `reports/guida_server_netcup.md:184`: al riavvio del server i compiti vengono fermati e poi ripresi dall'unità di boot, non «continuano»;
+  - una `~/server-nuovo` rimasta da un aggiornamento interrotto fa sì che scp metta la copia nuova dentro una sottocartella, e resta in uso lo script vecchio;
+  - i valori personalizzati non vengono ricordati tra un giro e l'altro (già dichiarato).
+
+**Rischi esplicitamente esclusi**
+- Nessuna prova su una VPS vera, perché qui systemd non è il processo 1. R-940R5-1 si basa su come systemd gestisce la `/tmp` privata quando il servizio si ferma (la cancella e ne crea una nuova), non su un'esecuzione; va provata sul server: compito in corso, poi `systemctl restart gas-telegram`.
+- `timedatectl set-timezone` ha bisogno di dbus: non ho verificato che ci sia sull'immagine Netcup. Se manca, lo script si ferma al passo 1, prima di toccare SSH, quindi senza danni.
+- shellcheck non rieseguito (manca nel container): mi fido del «pulito» dichiarato e della CI.
+
+Memoria: riga `#940-R5` più una lezione, committata da `scripts/commit_memoria_revisore.sh` (8052c1fb, solo `/home/user/Gas/.claude/agents/memoria_revisore.md`). Indice sotto review intatto (sha256 d6740c24…).
+
+### Review #941-R5 (terzo giro)
+
+## VERDETTO: APPROVATO
+
+Review #941-R5, terzo giro. Diff staged sopra 0902c579: 5 file, +25/−6, sha256 7d41dc5b…, uguale prima e dopo la review. Le due riserve della #940-R5 sono chiuse e provate. Restano solo due note cosmetiche, nessuna da tracciare.
+
+**Verifiche fatte**
+- Ho riesportato l'indice e rilanciato `tests/test_unit_server.py`: 32 passed, 2 skipped. Uno è shellcheck, che qui manca; l'altro è «senza root», perché giro da root.
+- Sulle unità generate, `systemd-analyze verify` segnala solo «eseguibile mancante».
+- Ho provato `controlla_copia_root` dal vero, da root, su copie fermate subito dopo il controllo:
+
+| Prova | Risultato |
+|---|---|
+| copia sotto la scratchpad in /tmp | STOP «/tmp è scrivibile da altri» |
+| `/root/prova_r941/server` | OK |
+| lanciata da un collegamento in /root | OK (`pwd -P` risolve il percorso vero) |
+| cartella sopra con permessi 777 | STOP |
+| cartella sopra non di root | STOP |
+| lanciata con percorso relativo | OK |
+
+**Elementi del diff esaminati**
+1. `scripts/server/installa_server.sh:65`: il ciclo risale da `$QUI` fino a `/` e pretende che ogni cartella sia di root e non scrivibile da gruppo o altri. Insieme a `QUI` calcolato con `pwd -P`, toglie lo scambio della copia tra il controllo e il passo 12. Rischio esaminato: una cartella sopra scrivibile da gas, e /tmp con lo sticky bit. Esito: ok, **R-940R5-2 chiusa**. /tmp ora è rifiutata di proposito, e la guida lo dice (`reports/guida_server_netcup.md:184` e la riga successiva).
+2. `scripts/server/systemd/gas-telegram.service.in:21`: tolto `PrivateTmp` solo dal bot, con un commento che spiega perché. Le altre 4 unità lo tengono. Il test controlla tutti e due i lati, compreso che il bot non ce l'abbia (`tests/test_unit_server.py:125`). Rischio esaminato: la /tmp privata cancellata sotto i compiti sopravvissuti, e la perdita della seconda barriera di R-939R5-2. Esito: ok, **R-940R5-1 chiusa**. La barriera principale contro la copia via /tmp ora la fanno la guida e il controllo delle cartelle sopra, che rifiuta /tmp anche se l'operatore esce dalla guida.
+3. `scripts/server/installa_server.sh:256`: se il `.env` esiste ma non è un file normale (per esempio un FIFO), lo script si ferma prima del `grep`. Esito: ok. Il test sul collegamento resta prima.
+
+**Note cosmetiche (non tracciate)**
+- Un FIFO può ancora essere messo al posto del `.env` tra il controllo del passo 11 e il `grep` del passo 12. Il `grep` gira come gas, quindi il danno è solo uno script bloccato, che l'operatore vede.
+- Con `KillMode=process`, anche il `claude -p` del turno in corso del bot sopravvive al riavvio e arriva in fondo alla sua richiesta.
+
+**Rischi esplicitamente esclusi**
+- Nessuna prova su una VPS vera, perché qui systemd non è il processo 1: il comportamento di `KillMode`, `RemainAfterExit` e `PrivateTmp` non l'ho provato eseguendo le unità.
+- Le ACL (permessi estesi) sulle cartelle non le guarda `-perm /022`. Su /root e / sono insolite: non le ho verificate.
+- shellcheck non rieseguito (manca nel container): mi fido del «pulito» dichiarato e della CI.
+
+Memoria: riga `#941-R5`, nessuna lezione nuova. È committata da `scripts/commit_memoria_revisore.sh` (a9b474a8, solo `/home/user/Gas/.claude/agents/memoria_revisore.md`). Indice sotto review intatto (sha256 7d41dc5b…).
 
 ## §5 DELTA TEST DEL MOTORE
 
-Nessuna modifica a gas.py/tests/.
+- `gas.py` non è stato toccato e nemmeno `tests/test_unit_kernel.py`, quindi la suite del kernel è invariata. Qui non l'ho lanciata: la lancia la CI.
+- Nuova suite `tests/test_unit_server.py`, da 0 a 34 test. Esito reale qui, con shellcheck 0.11 sul PATH:
+
+```
+33 passed, 1 skipped in 1.03s
+```
+
+Lo skip è `test_senza_root_si_ferma`: salta da root, perché lo script partirebbe davvero. Sul runner della CI, che non è root, gira.
 
 ## §6 STATO CI
 
-Run del ramo alla scrittura (`gh api …/actions/runs?branch=claude/riallinea-roadmap-dic`):
+Output reale (`gh api repos/Gasss23/Gas/actions/runs?branch=claude/r5-server-preparazione`; `gh run` porcelain non è disponibile qui) alla scrittura dell'handoff:
 
 ```
-47716404046	verifica-bot	completed/success	c6aedda8
-47716402679	CI	completed/success	c6aedda8
-47709160105	verifica-bot	completed/startup_failure	cc6564b9
-47709158296	CI	completed/success	cc6564b9
+48495097456	verifica-bot	pull_request_target	48e12a74	in_progress	-
+48495091455	verifica-bot	pull_request_target	48e12a74	completed	skipped
+48495058925	CI	push	48e12a74	in_progress	-
+48494750296	CI	push	0902c579	in_progress	-
 ```
 
 Mappatura commit → run:
-- `c6aedda8` (fine-task del 6-12): run elencate qui sopra.
-- `9168586f`, `c7a644c5` (merge `ours`): nessuna run su questi SHA (pushati insieme a `c6aedda8`, che è la testa testata).
-- `e0676095` (merge di main 94f01b80): run non ancora disponibile alla scrittura dell'handoff.
-- commit di fine-task (questo file): run non ancora disponibile alla scrittura dell'handoff.
-- Storia di prima (`5653f026`, `70ea995b`, `4cc271b7`, `cc6564b9`): CI `success`; `verifica-bot` in `startup_failure` durante il blocco chiuso il 6-12.
+- 48e12a74: CI 48495058925 (in corso); verifica-bot 48495097456 (in corso, dopo l'etichetta `verifica`).
+- a9b474a8: nessuna run su questo SHA (pushato insieme a 48e12a74).
+- 0902c579: CI 48494750296 (in corso).
+- 8052c1fb, 71c26023: nessuna run su questi SHA (pushati insieme a 0902c579).
+- Commit di fine-task: run non ancora disponibile alla scrittura dell'handoff.
 
 ## §7 RISERVE APERTE
 
-- La sintesi delle riserve in `reports/stato_progetto.md` è fatta a mano (voci di novembre-dicembre e MEDIA ancora aperte di ottobre): le riserve vecchie non sono state riverificate una per una nel codice. Il testo completo resta nell'archivio di `reports/stato_storico.md` e, per area, nel capitolo 5 della roadmap.
-- Al prossimo merge di main nei rami aperti (#435, #437) il conflitto su `reports/stato_progetto.md` è sicuro: notizia in bacheca con la regola per risolverlo.
+- Riserve dei verdetti: R-939R5-1 e R-939R5-2 (MEDIA) sono chiuse dalla #940. R-940R5-1 e R-940R5-2 (BASSE) sono chiuse dalla #941. Nessuna riserva aperta.
+- Cosmetiche, registrate in `reports/stato_progetto.md`:
+  - `~/server-nuovo` rimasta da un aggiornamento interrotto;
+  - i valori personalizzati non vengono ricordati tra un giro e l'altro;
+  - `timedatectl` va provato sull'immagine Netcup.
+- Da provare sul server vero, primo giorno: `KillMode=process`, `RemainAfterExit` e `PrivateTmp` (restart del bot con un compito in corso; riavvio del server).
