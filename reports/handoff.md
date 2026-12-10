@@ -1,41 +1,42 @@
 # HANDOFF — Dossier di fine sessione
 
-**Sessione:** 2026-12-10 — Test dei comandi dei vettori e voci di roadmap già chiuse (sotto-chat di M1). Ramo `claude/test-comandi-vettori` da main 7c5b2700.
+**Sessione:** 2026-12-10 — PR #456 (test dei comandi dei vettori) riallineata a main 48457a13 su richiesta di M1.
 
 ---
 
 ## §0 DECISIONI UMANE RICHIESTE
 
-1. Merge della PR #456 (https://github.com/Gasss23/Gas/pull/456). Numero e URL presi dalla risposta JSON di `gh api -X POST repos/Gasss23/Gas/pulls`, perché GraphQL non è disponibile in questa sessione. Il merge lo fa M1, secondo la regola di CLAUDE.md §10.
+1. Merge della PR #456 (https://github.com/Gasss23/Gas/pull/456). Numero e URL presi dalla risposta JSON di `gh api -X POST repos/Gasss23/Gas/pulls` al momento della creazione; la PR risulta ancora aperta. L'operatore ha già detto sì e il merge lo fa M1, secondo CLAUDE.md §10.
 
 ---
 
 ## §1 SCOPE & ESITO FETTE
 
-Scope dato da M1: una voce della roadmap fuori da R6 e R9, non di sicurezza, senza decisioni dell'operatore. Scelta: §5.4 «Nessun test per i due comandi dei vettori».
-- **Fetta 1 — Test T93c** su `calibrate-vectors` ed `eval-vectors`: `FATTA`.
-- **Fetta 2 — Tre voci di §5 segnate ✅**: `FATTA`, verificate nel codice: `setup_notte.md` riallineato, R-tel-budget-perf (`_COSTI_CACHE`, T94) e la voce dei test.
-- **Fetta 3 — Riserve del bot #455 come prossima fetta R26 in `reports/stato_progetto.md`**: `FATTA`, chiesta da M1.
+- **Fetta 1 — Test T93c** su `calibrate-vectors` ed `eval-vectors`: `FATTA` (`22a632fb`, review #937-VEC e #938-VEC).
+- **Fetta 2 — Voci di §5 segnate ✅**: `FATTA`.
+- **Fetta 3 — Riallineamento a main 48457a13**: `FATTA` (merge `bf133564`, regola 3, review #948-MERGE-456 APPROVATO). In `reports/stato_progetto.md` la #455 è segnata mergiata e la riga doppia «Firma #435» è tolta.
 
 ---
 
 ## §2 GIT DIFF --STAT (sessione)
 
 ```
- .claude/agents/memoria_revisore.md |  3 +++
- reports/diff_sessione.md           | 13 +++++--------
+ .claude/agents/memoria_revisore.md |   4 ++++
+ reports/diff_sessione.md           |  11 +++++------
  reports/handoff.md                 | n/d
- reports/roadmap.md                 |  6 +++---
- reports/stato_progetto.md          |  2 ++
- reports/ultimo_report.md           | 27 ++++++++++++++-------------
- tests/test_unit_kernel.py          | 67 +++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+ reports/roadmap.md                 |   6 +++---
+ reports/stato_progetto.md          |   5 +++--
+ reports/ultimo_report.md           |  14 ++++++--------
+ tests/test_unit_kernel.py          |  67 +++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
 ```
 
-NB: regola «n/d»: il conteggio di `reports/handoff.md` non si può misurare mentre il file si sta scrivendo. Per questo la sua riga dice `n/d` e la riga del totale è tolta. Gli altri conteggi vengono da `git -c core.quotePath=false diff --cached --stat=400 7c5b270090bafb307b1f85891a9dc59e45c84438`, lanciato coi report in stage.
+NB: regola «n/d»: il conteggio di `reports/handoff.md` non si può misurare mentre il file si sta scrivendo. Per questo la sua riga dice `n/d` e la riga del totale è tolta. Gli altri conteggi vengono da `git -c core.quotePath=false diff --cached --stat=400 48457a132ca54b11cc1b0b2d0f84a8c225c33d11`, lanciato coi report in stage.
 
 ## §3 GIT LOG --ONELINE (sessione)
 
 ```
+bf133564 Merge di origin/main (48457a13: #442, #445, #450, #452, #455) nel ramo della #456: conflitti solo nei report e nella memoria del revisore (regola 3); review #948-MERGE-456 APPROVATO
+51d0a97d docs(fine-task): report di fine task dei test dei comandi dei vettori (PR #456)
 22a632fb test(vettori): T93c — calibrate-vectors ed eval-vectors con un archivio finto disponibile (roadmap §5.4)
 6ea53f6e chore(revisore): memoria review #938 — APPROVATO
 966ef268 chore(revisore): memoria review #937 — APPROVATO CON RISERVE
@@ -45,7 +46,7 @@ NB: il commit di fine-task che contiene questo file non compare in questo log, p
 
 ## §4 VERDETTO DEL REVISORE (per commit motore)
 
-Due verdetti per il commit dei test `22a632fb`, incollati integrali (`.claude/agents/revisore.md`): #937-VEC sul diff 6dbb5d70, poi #938-VEC sul diff c14bea34, quello committato, con R-937VEC-1 chiusa.
+Verdetti integrali, incollati come li ha restituiti il revisore: #937-VEC (diff 6dbb5d70) e #938-VEC (diff c14bea34, commit `22a632fb`) per i test, #948-MERGE-456 per il merge `bf133564`.
 
 ### Review #937-VEC (diff 6dbb5d70)
 
@@ -73,7 +74,7 @@ Rischio escluso: non ho fatto girare i mutanti né rilanciato la suite, come chi
 
 Memoria: in `/home/user/Gas/.claude/agents/memoria_revisore.md` ho aggiunto la riga contatore #937-VEC e una lezione: i dati finti per un test su un percentile devono avere valori tutti distinti. Il file è committato da solo con `scripts/commit_memoria_revisore.sh` (commit 966ef268). Il diff staged di `tests/test_unit_kernel.py` è rimasto intatto nell'indice.
 
-### Review #938-VEC (commit 22a632fb)
+### Review #938-VEC (commit `22a632fb`)
 
 ## VERDETTO: APPROVATO
 
@@ -94,12 +95,38 @@ Cose non verificate:
 
 Memoria: in `/home/user/Gas/.claude/agents/memoria_revisore.md` ho aggiunto la riga contatore #938-VEC (nessuna lezione nuova), committata da sola nel commit 6ea53f6e. Il diff staged del test è ancora nell'indice, invariato (c14bea34).
 
+### Review #948-MERGE-456 (merge `bf133564`)
+
+## VERDETTO: APPROVATO
+
+Review #948-MERGE-456 del merge staged di origin/main 48457a13 nel ramo `claude/test-comandi-vettori` (PR #456, HEAD 51d0a97d, base 7c5b2700). Ho letto CLAUDE.md, reports/stato_progetto.md e la memoria del revisore.
+
+**Controlli fatti**
+- sha256 del diff staged: 2bbd828a, uguale a quello che mi hai dato. A fine review è ancora lo stesso.
+- `git diff --cached origin/main -- gas.py modules brains .github scripts .claude/hooks` è vuoto: dal motore e dalla macchina di controllo non arriva niente che non sia già su main.
+- Rispetto a main restano 7 file, esattamente quelli che il ramo ha toccato dalla base: memoria, 4 report di sessione e roadmap/stato, e `tests/test_unit_kernel.py`.
+- Nessun marcatore di conflitto nell'indice.
+
+**Citazioni**
+- `tests/test_unit_kernel.py:7403` — inizio di T93c (finto `_VsPronto93`). Rischio: che il merge abbia cambiato il test già approvato. Le righe +/− rispetto a main sono identiche al diff approvato in #938-VEC (hash del solo contenuto 8d3cf559 sui due lati); cambia solo il numero di riga dell'hunk, 7400. `git merge-file` a tre vie finisce pulito (codice 0) e il risultato è uguale byte per byte all'indice. Esito: ok.
+- `tests/test_unit_kernel.py:7451-7455` — il `finally` di T93c, che rimette a posto `VectorStore` e cancella `_root93c`. Rischio: che il test lasci stato sporco ai test aggiunti da main nello stesso file. Esito: ok. Sull'albero unito la suite del kernel dà 1259 PASS e 0 FAIL (exit=0), compresi i due check T93c.
+- `.claude/agents/memoria_revisore.md:2076-2078` — righe #937-VEC, la lezione e #938-VEC. Rischio: perdere righe di uno dei due lati. Rispetto a main ci sono solo queste 3 righe aggiunte in coda e nessuna tolta: è l'unione corretta. Esito: ok.
+- `reports/stato_progetto.md:54` e roadmap §5.4: rispetto a main ci sono solo le righe del ramo (#456, riserve R26 #455, tre righe ✅), mentre le righe di main (vettori, R26) restano intatte. Esito: ok.
+
+**Note (non sono riserve: il problema sta già su main, non nasce dal merge)**
+- COSMETICA: in `reports/stato_progetto.md` la riga «Firma #435, bot su b1d9e7cb V-1 BASSA» compare due volte, nella versione vecchia e in quella nuova.
+- Sempre in `reports/stato_progetto.md`, la #455 è ancora fra le PR aperte, ma main la contiene già: conviene sistemarla al fine-task.
+
+**Cosa non ho verificato**: il comportamento dei comandi dei vettori con il vero fastembed. La suite ha avuto 6 connessioni rifiutate verso il server dei modelli (cas-server.xethub.hf.co), quindi T93c gira solo col finto. Il pavimento 0.10 e min_sim=0.0 restano non provati, come già dichiarato in #938-VEC.
+
+**Riga contatore**: aggiunta in fondo a /home/user/Gas/.claude/agents/memoria_revisore.md (#948-MERGE-456). È solo nella copia di lavoro, non in staging, così lo staged resta 2bbd828a. Lo script `commit_memoria_revisore.sh` non l'ho lanciato: a merge in corso git rifiuta il commit parziale. Va aggiunta allo staging prima del commit del merge, oppure al fine-task. Il blocco del gate sul Bash l'ha causato una heredoc che parlava di commit, quindi ho usato Edit.
+
 ## §5 DELTA TEST DEL MOTORE
 
-`tests/test_unit_kernel.py`: da 1225 a 1227 PASS (2 controlli T93c nuovi). Riepilogo reale, eseguito sul diff committato:
+`tests/test_unit_kernel.py`, rieseguito sull'albero unito con main 48457a13:
 
 ```
-=== RIEPILOGO: 1227 PASS, 0 FAIL ===
+=== RIEPILOGO: 1259 PASS, 0 FAIL ===
 ```
 
 Nessun FAIL.
@@ -109,17 +136,18 @@ Nessun FAIL.
 Run del ramo al momento della scrittura (`gh api …/actions/runs?branch=claude/test-comandi-vettori`):
 
 ```
+48518790763	verifica-bot	completed/success	51d0a97d
+48518782399	verifica-bot	completed/skipped	51d0a97d
+48518776158	CI	completed/success	51d0a97d
 48518686384	verifica-bot	completed/skipped	22a632fb
-48518671630	CI	in_progress/null	22a632fb
 ```
 
 Mappatura commit → run:
-- `22a632fb` (commit dei test, testa del primo push fatto per aprire la PR prima dei report): le run elencate qui sopra. Il job `handoff-check` non può passare, perché l'handoff non era ancora nel diff.
-- `6ea53f6e` `966ef268` (memoria del revisore): nessuna run su questi SHA, perché sono stati pushati insieme alla testa.
+- `51d0a97d` (ultima testa pushata prima del riallineamento): le run elencate qui sopra.
+- i commit del merge `bf133564` e della memoria del revisore: nessuna run su questi SHA, perché si pushano insieme al commit di fine-task.
 - commit di fine-task (questo file): run non ancora disponibile alla scrittura dell'handoff.
 
 ## §7 RISERVE APERTE
 
-- Nessuna dalla review #938-VEC, che è APPROVATO. R-937VEC-1 (BASSA) è chiusa nello stesso diff.
-- Non provati, e non dichiarati come provati: il limite minimo della soglia (0.10) e il `min_sim=0.0` passato a `search`, che il finto ignora.
-- Riserve del bot #455 (exit 2, cartelle temporanee): registrate in `reports/stato_progetto.md` come prossima fetta R26.
+- Nessuna riserva aperta dalle review #938-VEC e #948-MERGE-456 (APPROVATO).
+- Bot #456 sul primo giro: V-1 BASSA (T93c non copre il pavimento 0.10 e `min_sim`) e V-2 COSMETICA. Sono accettate da M1 senza altri giri.
