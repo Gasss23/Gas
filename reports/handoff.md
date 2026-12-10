@@ -2,7 +2,7 @@
 
 **Sessione:** 2026-12-10 — R6 C-pin: testo di terzi del diario fuori dal promemoria (pin)
 
-Sotto-chat di M1. Ramo `claude/r6-pulizia-diario` da origin/main `7c5b2700`. Fetta del motore (memoria): nessuna regola cambiata. Il 10-12, su richiesta di M1, merge di origin/main `d6e348bd` (#440 #442 #445 #446 #450) nel ramo: review #945-CN.
+Sotto-chat di M1. Ramo `claude/r6-pulizia-diario` da origin/main `7c5b2700`. Fetta del motore (memoria): nessuna regola cambiata. Il 10-12, su richiesta di M1, merge di origin/main `d6e348bd` (#440 #442 #445 #446 #450) nel ramo: review #945-CN. Poi, entrata la #452, secondo merge di origin/main `959060e4`: review #948-CN.
 
 ## §0 DECISIONI UMANE RICHIESTE
 
@@ -16,26 +16,30 @@ Sotto-chat di M1. Ramo `claude/r6-pulizia-diario` da origin/main `7c5b2700`. Fet
 - **Fetta 3 — riserve del revisore**: R-930CN-1, -3, -4 `FATTA` (review #931-CN APPROVATO). R-930CN-2 e -6 `DEFERITA — BASSE, in stato_progetto.md e roadmap R6`; R-930CN-5 `DEFERITA — decisione dell'operatore (§0)`.
 - **Write side (`_riassumi_args`) e `prossima_azione` dei lead**: `SALTATA — fuori dallo scopo «diario nel pin» dato da M1; il diario resta com'è per `ricorda`; la prossima azione è la R-930CN-6`.
 - **Merge di origin/main `d6e348bd`** (10-12, richiesta di M1): `FATTA`. Conflitti: test (blocco C-pin rinominato T123), memoria del revisore, bacheca, stato (a mano, decisione del pin ora 9), log di sessione (versione del ramo). Review #945-CN APPROVATO CON RISERVE (BASSE, chiuse nei report di questo commit).
+- **Secondo merge di origin/main `959060e4`** (#452, R4 backup cifrato): `FATTA`. Conflitti solo nei report (memoria del revisore, stato, log di sessione); codice unito in automatico. Review #948-CN APPROVATO CON RISERVE (R-948CN-1 BASSA chiusa nello stato di questo commit).
 
 ## §2 GIT DIFF --STAT (sessione)
 
 ```
- .claude/agents/memoria_revisore.md |   6 ++
+ .claude/agents/memoria_revisore.md |  12 +++-
  gas.py                             |  27 +++++++
- reports/bacheca.md                 |   1 +
- reports/diff_sessione.md           |  16 ++---
+ reports/bacheca.md                 |   2 +
+ reports/diff_sessione.md           |  20 +++---
  reports/handoff.md                 | n/d
  reports/roadmap.md                 |   2 +-
- reports/stato_progetto.md          |  17 +++--
- reports/ultimo_report.md           |  28 ++++----
+ reports/stato_progetto.md          |  22 +++---
+ reports/ultimo_report.md           |  63 ++++++-----------
  tests/test_unit_kernel.py          | 140 +++++++++++++++++++++++++++++++------
 ```
 
-NB: regola «n/d» — il conteggio di `reports/handoff.md` non è misurabile mentre lo si scrive; riga di totale tolta. Base: `d6e348bd` (main dopo il merge).
+NB: regola «n/d» — il conteggio di `reports/handoff.md` non è misurabile mentre lo si scrive; riga di totale tolta. Base: `959060e4` (main dopo i merge).
 
 ## §3 GIT LOG --ONELINE (sessione)
 
 ```
+74ead6aa chore(revisore): memoria review #948 — APPROVATO CON RISERVE
+988ebd3d merge: origin/main 959060e4 (#452) in claude/r6-pulizia-diario (PR #447)
+d65a74c5 docs(fine-task): R6 C-pin — merge di main documentato, stato con le PR mergiate il 10-12, test C-pin ora T123 (riserve #945-CN)
 dc288ee7 chore(revisore): memoria review #945 — APPROVATO CON RISERVE
 0421978c merge: origin/main d6e348bd (#440 #442 #445 #446 #450) in claude/r6-pulizia-diario (PR #447)
 7da7fcc7 docs(fine-task): R6 C-pin — report, stato, roadmap, bacheca e dossier con le review #930-CN e #931-CN
@@ -45,7 +49,7 @@ dc288ee7 chore(revisore): memoria review #945 — APPROVATO CON RISERVE
 1644d53c chore(revisore): memoria review #930 — APPROVATO CON RISERVE
 ```
 
-NB: il commit di fine-task che contiene questo file non compare in questo log, per costruzione. Il merge porta in questo log solo i commit del ramo.
+NB: il commit di fine-task che contiene questo file non compare in questo log, per costruzione. I merge portano in questo log solo i commit del ramo.
 
 ## §4 VERDETTO DEL REVISORE (per commit motore)
 
@@ -228,6 +232,38 @@ Review #945-CN. È il merge di origin/main d6e348bd nel ramo `claude/r6-pulizia-
   3. Di nuovo `bash scripts/commit_memoria_revisore.sh` per salvare la riga #945-CN in un commit a parte.
 - Se metti la memoria nello staged prima del marcatore, l'hash cambia rispetto a quello revisionato.
 
+### Review #948-CN (secondo merge di origin/main 959060e4, commit 988ebd3d)
+
+## VERDETTO: APPROVATO CON RISERVE
+
+Review #948-CN. È il secondo merge di origin/main 959060e4 (porta solo la #452, R4 backup cifrato) nel ramo `claude/r6-pulizia-diario` (PR #447). Il merge è in corso nel worktree w447: HEAD d65a74c5, base d6e348bd, 9 file staged. Lo sha256 del diff staged è 344b87fb, uguale prima e dopo la review.
+
+Letture obbligatorie: CLAUDE.md (sez. 5, 8, 10), la coda di `.claude/agents/memoria_revisore.md` e le sezioni di `reports/stato_progetto.md` toccate dal merge.
+
+**Elementi esaminati**
+- `gas.py:1079`: `_riga_diario_pin`, codice del ramo (R6 C-pin). Rischio: che il merge abbia perso o spostato codice del ramo. Le righe +/− tra main e l'indice coincidono esattamente con quelle tra base e HEAD. Esito: ok.
+- `gas.py:4701`: la chiamata a `_riga_diario_pin` nel pin, dentro `_memoria_pin`. Rischio: che la chiamata sia andata persa nell'unione. È intatta, il blocco è lo stesso di HEAD. Esito: ok.
+- `gas.py:6941`: `backup_cifrato_cmd`, arrivato da main (#452). Rischio: un'unione sbagliata con i pezzi del ramo. Le righe +/− tra HEAD e l'indice coincidono esattamente con quelle tra base e main. I pezzi di main stanno a 6941 e 7680, quelli del ramo a 1079 e 4701, quindi lontani. `git merge-file` a tre vie riprodotto, identico byte per byte all'indice. `ast.parse` va. Esito: ok.
+- `gas.py:7680`: lo smistamento `gas backup cifrato|ripristina` in `main()`. Resta solo da riga di comando: lo strumento non è in tools_schema. Esito: ok.
+- `tests/test_unit_kernel.py:14693`: T123a del ramo. Main non ha toccato il file da d6e348bd, quindi l'indice è uguale a HEAD (confermato con merge-file). Esito: ok.
+- `modules/backup/cifrato.py:261`: arriva da main, è lo stesso blob di 959060e4. Lo stesso vale per `modules/backup/__init__.py`, `tests/test_unit_backup_cifrato.py`, `reports/setup_backup_cifrato.md` e `.github/workflows/ci.yml` (quest'ultimo anche con merge-file). Esito: ok.
+- Perimetro: tra indice e main differiscono solo `gas.py` e `tests/test_unit_kernel.py`, cioè il delta del ramo, come atteso. Nessun marcatore di conflitto, nessuna voce non risolta.
+- Memoria: è l'unione esatta a multiinsieme (HEAD + (main − base)). L'ordine finale è #929-R4, #930-CN, #931-CN, #930-R4 … #935-R4, #939-CI, #940-CI, #945-CN, ciascuna una sola volta.
+- `reports/stato_progetto.md`: contiene solo le 4 modifiche dichiarate (intestazione 959060e4, #452 tra le mergiate, riga R4 «MERGIATA», #450 «MERGIATA» nella voce Runner CI), più le righe R4 arrivate da main (cosmetiche e «Da fare sul Mac»). Controllato via API: 959060e4 è il merge di #452, head f7246b00. Esito: riserva, vedi sotto.
+- Suite rilanciate da me sull'indice esportato: kernel 1264 PASS, 0 FAIL, rc 0 (contato da «RIEPILOGO» e «^exit=»); `pytest tests/test_unit_backup_cifrato.py` 30 passed. Tornano con i numeri dichiarati.
+
+**Riserve**
+- **R-948CN-1 BASSA** (recidiva di R-927CN-1 e R-945CN-1): lo stato segna la #452 MERGIATA con lo SHA, ma non riporta il verdetto finale del bot sull'head f7246b00. Il verdetto, letto da check-runs `output.summary`, è APPROVATO CON RISERVE, check neutral, con:
+  - V-1 BASSA: CI non ancora conclusa al momento della lettura; ora è verde.
+  - V-2 BASSA: il ripristino non rifiuta nel codice una cartella di destinazione dentro iCloud Drive o dentro la cartella delle copie. `.env` e memoria in chiaro verrebbero sincronizzati; oggi il divieto c'è solo nella guida. È un vero rischio di sicurezza aperto e va nelle riserve R4.
+  - V-3 COSMETICA: il testo dice «solo cifre e a-f si rifiuta», ma il comportamento reale è diverso.
+  - Da aggiungere nel fine-task, nella riga «Mergiate il 10-12, riserve finali del bot» o in quella «Backup cifrato R4».
+- COSMETICA, già presente su main e sulla base, quindi non di questo merge: nelle riserve le righe «Firma #435» e «Notte #423 e CRM» compaiono due volte, e una delle due «Firma #435» dice già che è chiusa dalla #445.
+
+**Rischio escluso:** il comportamento reale di `gas backup cifrato/ripristina` su macOS (hdiutil, Portachiavi) non l'ho verificato: non si riproduce qui ed è già stato revisionato in #929–#934-R4. Neppure le altre suite pytest (cassetta, notte, CRM): main non le tocca. Non ho rifatto mutanti: nessun conflitto nel codice e unione provata byte per byte.
+
+Memoria: la riga #948-CN e una lezione (il verdetto del bot su una PR mergiata si legge da `gh api …/commits/<head>/check-runs`, il bot non commenta la PR) sono scritte in `/tmp/claude-0/s/503663808920/scratchpad/w447/.claude/agents/memoria_revisore.md`, solo nel working tree e NON in staging (stato `MM`, sha256 del diff staged invariato: 344b87fb). #946 e #947 risultano già usati su altri rami remoti, per questo il numero è #948. Lo script di commit della memoria non l'ho lanciato: siamo dentro il merge, come richiesto.
+
 ## §5 DELTA TEST DEL MOTORE
 
 `python tests/test_unit_kernel.py` con `HF_HUB_OFFLINE=1` (nel container il modello di embedding non si scarica: T30e in SKIP), main `7c5b2700` → ramo:
@@ -241,9 +277,11 @@ ramo:  === RIEPILOGO: 1234 PASS, 0 FAIL ===
 
 Dopo il merge di main (`0421978c`): `=== RIEPILOGO: 1264 PASS, 0 FAIL ===` (main 1255 + 9 controlli C-pin, ora T123).
 
+Dopo il secondo merge (`988ebd3d`): `=== RIEPILOGO: 1264 PASS, 0 FAIL ===`; `pytest tests/test_unit_backup_cifrato.py`: 30 passed.
+
 ## §6 STATO CI
 
-Testa dopo il merge (`0421978c` e il commit di fine-task): run non ancora disponibili alla scrittura; le righe sotto sono della prima testa.
+Testa dopo il primo merge (`d65a74c5`): unit-suite, handoff-check e verifica-bot success. Dopo il secondo merge (`988ebd3d` e il commit di fine-task): run non ancora disponibili alla scrittura.
 
 Run lette via `gh api repos/Gasss23/Gas/actions/runs?branch=claude/r6-pulizia-diario` alla scrittura:
 
@@ -259,6 +297,7 @@ Run lette via `gh api repos/Gasss23/Gas/actions/runs?branch=claude/r6-pulizia-di
 ## §7 RISERVE APERTE
 
 - **R-945CN-1/2/3** BASSE: chiuse nei report di questo commit (stato con le PR mergiate il 10-12 e le loro riserve finali, nomi T123, merge documentato).
+- **R-948CN-1** BASSA: chiusa nello stato di questo commit (riserve finali del bot sulla #452, con la V-2 di sicurezza aperta).
 - **R-930CN-2** BASSA: un tipo inventato dal modello in forma di identificativo (≤40 caratteri) passa nel pin pieno, come prima; proposta: lista bianca dei tipi noti.
 - **R-930CN-3** BASSA: l'etichetta [OK]/[KO] nel pin può venire dall'output di uno strumento fidato (solo l'etichetta, mai testo); docstring corretta.
 - **R-930CN-6** BASSA: la `prossima_azione` dei lead resta testo libero nel pin pieno (C-pin chiusa a metà).
