@@ -4991,8 +4991,13 @@ class GasKernel:
             esito["ok"] = True
             return esito
         except Exception as e:
-            logging.warning(f"rifletti fallita: {e}")
-            esito["errore"] = f"errore interno: {e}"
+            # Roadmap R9 (ramo d'eccezione): come nel ramo dei provider (V-4 verifica esterna
+            # #156) il testo dell'eccezione può riecheggiare contenuti esterni: nel log è
+            # limitato e marcato NON FIDATO; nell'esito (stampato all'operatore, e di notte
+            # scritto nel log da _rifletti_compito) va solo il tipo.
+            logging.warning(f"rifletti fallita: {type(e).__name__}: "
+                            f"errore[NON FIDATO]={_anteprima_log(str(e))}")
+            esito["errore"] = f"errore interno ({type(e).__name__}, dettagli in gas_debug.log)"
             return esito
 
     def _trova_contatto(self, termine: str) -> Tuple[Optional[Dict[str, Any]], Optional[str]]:
@@ -7446,7 +7451,8 @@ def _stampa_riflessione(esito: Dict[str, Any]) -> None:
         print(f"  ⚠ Recap salvato nel diario (#{esito.get('recap_id')}) come NON fidato: "
               f"il task conteneva output di tool non garantiti (file letti, comandi, "
               f"ricerche in memoria, cronologia compressa), quindi NON verrà "
-              f"iniettato automaticamente. Resta consultabile con 'ricorda'.")
+              f"iniettato automaticamente. Resta consultabile con 'ricorda'. "
+              f"Per tornare a recap fidati: 'clear' (riparte da una cronologia nuova).")
     if esito.get("lezioni"):
         print("  Lezioni proposte (in quarantena, entrano nel prompt solo se le approvi):")
         for lz in esito["lezioni"]:
