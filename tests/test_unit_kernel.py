@@ -2269,6 +2269,44 @@ check("T33h gas backup CLI sorgente non disponibile → exit 1",
       _nc33h and _rc33h == 1,
       f"nc={_nc33h} rc={_rc33h}")
 
+# T33i — R26-1: `gas backup` con la copia off-site configurata e fallita → exit 1
+# (prima exit 0); la copia locale resta fatta e dichiarata.
+_nc33i = True; _rc33i = "NORUN"; _out33i = ""
+_env33i = os.environ.get("GAS_MEMORY_BACKUP_OFFSITE_DIR")
+try:
+    import io as _io33i, contextlib as _ctx33i
+    _d33i = Path(tempfile.mkdtemp(prefix="gas_bkcli_off_"))
+    (_d33i / "un_file").write_text("non sono una cartella")
+    os.environ["GAS_MEMORY_BACKUP_OFFSITE_DIR"] = str(_d33i / "un_file" / "sotto")
+    _buf33i = _io33i.StringIO()
+    with _ctx33i.redirect_stdout(_buf33i):
+        _rc33i = gas.backup_cmd(root_dir=os.environ["GAS_CWD"])
+    _out33i = _buf33i.getvalue()
+except Exception as _ex33i:
+    _nc33i = False; _rc33i = f"CRASH:{_ex33i}"
+finally:
+    if _env33i is None:
+        os.environ.pop("GAS_MEMORY_BACKUP_OFFSITE_DIR", None)
+    else:
+        os.environ["GAS_MEMORY_BACKUP_OFFSITE_DIR"] = _env33i
+check("T33i gas backup: off-site configurato e fallito → exit 1, locale fatto",
+      _nc33i and _rc33i == 1 and "[OK] backup locale" in _out33i
+      and "[KO] backup off-site" in _out33i,
+      f"nc={_nc33i} rc={_rc33i} out={_out33i[-160:]!r}")
+
+# T33j — R26-2: l'aggancio del kernel (_memoria_backup_auto) fa davvero la copia
+# off-site quando la cartella è configurata.
+_k33j = kernel_tmp()
+_d33j = Path(tempfile.mkdtemp(prefix="gas_bk_hook_"))
+_k33j.memory.append_diario("calcola", "riga per il backup T33j", None)
+_k33j.MEMORY_BACKUP_OFFSITE_DIR = _d33j
+_k33j.MEMORY_BACKUP_OFFSITE_EVERY_SEC = 0
+_k33j._memoria_backup_auto()
+_bak33j = sorted(_d33j.glob("*.bak"))
+check("T33j aggancio kernel: _memoria_backup_auto scrive la copia off-site",
+      len(_bak33j) == 1 and _bak33j[0].stat().st_size > 0,
+      f"file={[p.name for p in _d33j.iterdir()]}")
+
 # ============================================================
 # T34 — doctor visibility (TASK B, review #27)
 # ============================================================
