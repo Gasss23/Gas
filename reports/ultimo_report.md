@@ -18,7 +18,7 @@ Sotto-chat di M1, ramo `claude/r6-prove-mani`. Compito: la voce ⏳ di `reports/
 
 ## Test
 
-- Suite del kernel: 1239 PASS, 0 FAIL (main 7c5b2700: 1225). Girata con `HF_HUB_OFFLINE=1`: nel container il download del modello di embedding si blocca.
+- Suite del kernel: 1239 PASS, 0 FAIL (main 7c5b2700: 1225). Dopo il merge di main d6e348bd (10-12, su richiesta di M1): 1269 PASS, 0 FAIL, con T120 della #442 e T121 di questo ramo tenuti entrambi (review #946-R6-merge). Girata con `HF_HUB_OFFLINE=1`: nel container il download del modello di embedding si blocca.
 
 ## Anomalie
 

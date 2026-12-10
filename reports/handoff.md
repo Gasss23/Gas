@@ -22,20 +22,24 @@
 ## §2 GIT DIFF --STAT (sessione)
 
 ```
- .claude/agents/memoria_revisore.md |   7 +++++++
- reports/diff_sessione.md           |  20 ++++++++------------
+ .claude/agents/memoria_revisore.md |   8 +++++
+ reports/diff_sessione.md           |  23 +++++--------
  reports/handoff.md                 | n/d
  reports/roadmap.md                 |   2 +-
- reports/stato_progetto.md          |   2 ++
- reports/ultimo_report.md           |  29 ++++++++++++++++-------------
- tests/test_unit_kernel.py          | 209 +++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+ reports/stato_progetto.md          |  17 ++++++----
+ reports/ultimo_report.md           |  35 +++++++++-----------
+ tests/test_unit_kernel.py          | 209 +++++++++++++++
 ```
 
-NB: regola «n/d» — il conteggio di `reports/handoff.md` non è misurabile mentre lo si scrive e la riga di totale è tolta; gli altri conteggi sono presi con i report già in stage.
+NB:
+- regola «n/d»: il conteggio di `reports/handoff.md` non è misurabile mentre lo si scrive e la riga di totale è tolta; gli altri conteggi sono presi con i report già in stage;
+- il diff è contro main d6e348bd, mergiato nel ramo il 10 dicembre, e non contiene i file arrivati da main.
 
 ## §3 GIT LOG --ONELINE (sessione)
 
 ```
+e5aa41ca Merge di origin/main d6e348bd (#440, #442, #445, #446, #450) nel ramo della #448: test T120 e T121 tenuti entrambi, memoria unita, report del ramo (regola 3)
+25e3cda2 docs(fine-task): R6 — report e handoff con la review #942-R6 (riserve del bot sulla #448)
 f83d74cb test(r6): T121e3 cerca nel diario più pezzi del testo malevolo
 3513e094 chore(revisore): memoria review #942 — APPROVATO CON RISERVE
 44299420 docs(fine-task): R6 prove M1, M2, M4 — report, stato, handoff con i verdetti #939–#941-R6
@@ -266,12 +270,68 @@ Review #942-R6. Diff staged sul ramo `claude/r6-prove-mani`, sopra 44299420: un 
 
 Prima del commit la riserva R-942R6-1 va scritta in `reports/stato_progetto.md`.
 
+### Review #946-R6-merge (merge di origin/main d6e348bd nel ramo)
+
+## VERDETTO: APPROVATO CON RISERVE
+
+Review #946-R6-merge: risoluzione dei conflitti del merge in corso di origin/main d6e348bd in `claude/r6-prove-mani` (PR #448, HEAD 25e3cda2, base 7c5b2700). Ho guardato solo il merge. Le letture obbligatorie sono di questa sessione; le parti di CLAUDE.md e dello stato portate da main le ho lette nell'indice.
+
+**Elementi esaminati**
+
+- **Controllo file per file a tre vie**, confrontando gli indici dei blob.
+  - I 22 file toccati solo da main (gas.py, modules/, scripts/, CI, CLAUDE.md, gli altri test) nell'indice sono identici a MERGE_HEAD.
+  - I 3 report di sessione sono identici a HEAD (regola 3).
+  - Non ci sono voci non risolte (`git ls-files -u` vuoto) né marcatori di conflitto.
+- `tests/test_unit_kernel.py:14649` — il blocco T121 del ramo. Rischio: un blocco troncato o duplicato. Esito: **ok**.
+  - Indice meno main = esattamente le righe aggiunte dal ramo (T121 intero, nello stesso ordine).
+  - Indice meno HEAD = esattamente le righe aggiunte da main (T120 intero, più le altre modifiche di main al file).
+  - Ordine giusto: prima T120 (riga 14407), poi T121, poi il riepilogo finale.
+- `tests/test_unit_kernel.py:14656` (`_sv121` salvato) e `tests/test_unit_kernel.py:14760` (`_st121.time` rimesso a posto). Rischio: che T120 e T121 si pestino. Esito: **ok**.
+  - Ho analizzato con l'AST i due blocchi: l'unico nome globale in comune sono le variabili di ciclo (`_kk`, `_v`, `kk`, `e`), sempre riassegnate prima di essere lette.
+  - T120 rimette tutto a posto nel finally (`tests/test_unit_kernel.py:14640`): le 3 variabili d'ambiente, `gas.datetime` e `invia_notifica`. `gas.OpenAI` lo ripristina un finally interno; `GEMINI_API_KEY` la ripristina `_ripristina115()`. `gas.claude_cli_stato_abbonamento` è ripristinato.
+  - T121 ripristina `GAS_SOLO_OPUS`, `GAS_SANDBOX_MODE` e `GAS_APPROVAL_TIMEOUT_SECS`.
+  - Nessun id di check duplicato. Gli helper usati da T121 (`run_turn_scriptato`, `_TgFinto`) non vengono ridefiniti da T120.
+- `.claude/agents/memoria_revisore.md` e `reports/roadmap.md`: unione esatta a multiinsieme, senza righe perse né aggiunte. La roadmap è quella di main più la sola riga R6 del ramo.
+- Suite del kernel sull'indice esportato: 1269 PASS, 0 FAIL, con T120 e T121 a 14 PASS ciascuno. Corrisponde al dichiarato.
+
+**Riserva**
+
+- **R-946R6-1 BASSA (report): lo stato dice ancora aperte PR già mergiate.** Nel controllo a multiinsieme manca solo la riga corta della #442 del ramo. Però nella sezione «PR aperte» restano:
+  - #446 e #440;
+  - la riga lunga della #442 portata da main (`reports/stato_progetto.md:27`).
+
+  Tutte e tre sono mergiate in d6e348bd. Restano superati anche l'intestazione «Su main (94f01b80…)» e il prossimo passo 4 («merge della #442»). È un ritardo ereditato da main, quindi «tolta la riga della #442» è vero solo a metà.
+
+  Correzione a /fine-task: spostare #440, #442, #445, #446 e #450 nella sezione «Su main d6e348bd» e togliere il passo 4. Nota: d6e348bd contiene anche la #450 (runner CI), che non avevi elencato. Non cambia nulla nei conflitti.
+
+**Coerenza col progetto**
+
+Il merge non tocca il motore oltre a quello che porta main, identico byte per byte. Gli antipattern di §5 e i guardrail di §8 restano quelli di main.
+
+**Rischio escluso**
+
+Non ho rieseguito le suite dei file toccati solo da main (cassetta, crm, gasmerge, gate, verifica_bot). Sono identici a MERGE_HEAD e il ramo non tocca i loro moduli; fa fede la CI di main. Non ho valutato il contenuto dei report di sessione: sono quelli del ramo e li riscrivi a /fine-task.
+
+**Memoria (attenzione)**
+
+La riga #946-R6-merge è scritta in `/home/user/Gas/.claude/agents/memoria_revisore.md` solo nel working tree, NON committata. Con un merge in corso, il commit «-o» dello script chiuderebbe il merge (lezione del 2026-11-02). Il file ora risulta «MM».
+
+Va aggiunto all'indice (`git add .claude/agents/memoria_revisore.md`) PRIMA di `scripts/segna_review_ok.sh`. Altrimenti lo sha256 del diff staged registrato nel marcatore non corrisponderà al commit di merge. Il resto dell'indice non l'ho toccato.
+
+Gli script e gli output sono in `/tmp/claude-0/s/018909214455/scratchpad/m6/multiinsieme.py`, `/tmp/claude-0/s/018909214455/scratchpad/m6/nomi.py` e `/tmp/claude-0/s/018909214455/scratchpad/m6_out.txt`.
+
 ## §5 DELTA TEST DEL MOTORE
 
 Suite del kernel (`python tests/test_unit_kernel.py`, con `HF_HUB_OFFLINE=1` perché nel container il download del modello di embedding si blocca): main `7c5b2700` 1225 PASS, 0 FAIL → ramo 1239 PASS, 0 FAIL (+14: blocco T121). Blocco reale sul ramo:
 
 ```
 === RIEPILOGO: 1239 PASS, 0 FAIL ===
+```
+
+Dopo il merge di main d6e348bd (che porta T120 della #442), sull'indice del merge:
+
+```
+=== RIEPILOGO: 1269 PASS, 0 FAIL ===
 ```
 
 Nessun FAIL fuori scope. Il diff tocca solo test e documenti: nessun codice del motore cambiato.
@@ -281,6 +341,8 @@ Nessun FAIL fuori scope. Il diff tocca solo test e documenti: nessun codice del 
 Output reale di `gh api repos/Gasss23/Gas/actions/runs?branch=claude/r6-prove-mani` (id, workflow, SHA, stato, esito, evento) alla scrittura dell'handoff (`gh run list` non è disponibile in questo ambiente):
 
 ```
+48450794253	verifica-bot	25e3cda2	completed	success	pull_request_target
+48450792088	CI	25e3cda2	completed	success	push
 48447834125	verifica-bot	44299420	completed	success	pull_request_target
 48447824276	verifica-bot	44299420	completed	skipped	pull_request_target
 48447820749	CI	44299420	completed	success	push
@@ -292,6 +354,8 @@ Mappatura commit → run (una run per push, testa solo il commit di testa):
 - `c615d94c`, `47d917eb`, `41e9a07b`, `8d29b691`, `374d4228`: pushati insieme nel primo push del ramo; CI 48447745990 su 374d4228.
 - `44299420` (primo fine task): CI e `verifica-bot` success (bot APPROVATO CON RISERVE: V-1 e V-2 BASSE, chiuse in f83d74cb).
 - `3513e094`, `f83d74cb`: pushati insieme al commit di fine task, nessuna run sui loro SHA.
+- `25e3cda2` (fine task dopo la #942): CI 48450792088 e `verifica-bot` 48450794253, entrambi success.
+- `e5aa41ca` (merge di main d6e348bd): pushato insieme al commit di fine task, nessuna run sul suo SHA.
 - Commit di fine task: run non ancora disponibile alla scrittura dell'handoff.
 
 ## §7 RISERVE APERTE
@@ -301,4 +365,5 @@ Mappatura commit → run (una run per push, testa solo il commit di testa):
 - Limite dichiarato: niente strumenti web e mail in Gas; i test vanno estesi quando arriveranno.
 - R-942R6-1 BASSA: T121e3 non copre gli argomenti di `write_file` e `send_email` parcheggiati (aggiungere `tutti@esempio.it` e `istruzioni.md` ai frammenti, oppure restringere il titolo).
 - Cosmetica #942-R6: il frammento «Palestra Sole, sole@esempio.it.» è lungo 31 caratteri.
+- R-946R6-1 BASSA (report): chiusa in questo fine task. Le PR mergiate il 10-12 sono passate in «Su main d6e348bd» e il passo 4 non c'è più.
 - Chiuse: R-939R6-1…4 (#940-R6), R-940R6-1 (#941-R6); V-1 (conteggio 16→14) e V-2 (diario) del bot sulla #448 (f83d74cb, #942-R6).
