@@ -20,7 +20,7 @@
 ## PR aperte
 
 - **#444** Notte: resoconto dopo l'arresto duro e messaggio del mattino che dice cosa è successo (sotto-chat di M1): riserve BASSE in quella PR.
-- **R4, backup cifrato** (ramo `claude/r4-backup-cifrato`, sotto-chat di M1): `python gas.py backup cifrato` mette memoria, `.env` e cronologia in un'immagine `hdiutil` AES-256 su iCloud Drive, password dal Portachiavi (servizio `gas-backup-cifrato`), mai in chiaro; `python gas.py backup ripristina` in una cartella nuova; timer spento. Guida: `reports/setup_backup_cifrato.md`. PR #452; revisore #929-R4, #930-R4 e #931-R4.
+- **R4, backup cifrato** (ramo `claude/r4-backup-cifrato`, sotto-chat di M1): `python gas.py backup cifrato` mette memoria, `.env` e cronologia in un'immagine `hdiutil` AES-256 su iCloud Drive, password dal Portachiavi (servizio `gas-backup-cifrato`), mai in chiaro; `python gas.py backup ripristina` in una cartella nuova; timer spento. Guida: `reports/setup_backup_cifrato.md`. PR #452; revisore da #929-R4 a #932-R4.
 - **#413** (codex) sito TradeGasFX, solo documenti, ferma da novembre.
 
 ## Problemi dell'ambiente
@@ -48,7 +48,7 @@ Tutte BASSE o COSMETICHE salvo dove è scritto. Il testo completo è nell'archiv
 - **CRM #437**: bot V-1 BASSA e V-2/V-3 COSMETICHE (dettaglio nello storico). **#441**: il «12» scritto a mano in `scripts/crm/installa.sh` (nessun test lo lega a `TOKEN_MIN`); hook «compact» non provato dopo una compattazione vera.
 - **Firma #435, bot su b1d9e7cb V-1 BASSA**: la regex del comando in `modules/sviluppo/esiti.py` legge «no 3 volte» o «mergia 3 grazie» come comandi.
 - **Notte #423 e CRM**: R-876-2; bot su 1207b3ef V-1 (un testo col tag esatto può spegnere una notifica); R-868-3 (lock della scheda senza limite di tempo); residuo della voce 9: test del bot #281 V-1 e V-2 non scritti. Icona del CRM (#436): R-920CRM-1 (percorso dell'immagine non provato con una cartella di Gas che contiene spazi), cosmetiche #919/#920; non provata sul Mac né sull'iPhone.
-- **Backup cifrato R4 (#452)**: R-931R4-1 (il margine «+1 giorno» della rotazione non è fissato da un test); cosmetiche #929 (con detach fallito la CLI dice [OK], due backup nello stesso secondo si sovrascrivono). Non provato su un Mac vero.
+- **Backup cifrato R4 (#452)**: cosmetiche #932 (mutanti vivi su `>=` dell'avviso e su DEL 0x7F, data fissa in un test, la radice è la cartella di gas.py mentre `gas backup` in chiaro usa quella corrente); cosmetiche #929 (con detach fallito la CLI dice [OK], due backup nello stesso secondo si sovrascrivono). Non provato su un Mac vero.
 - **Piano di Luca (#434)**: V-1, le tre copie si allineano a mano e lo script del PDF non è nel repo; V-2 COSMETICA.
 - **Riserve di ottobre e prima**: per area in `reports/roadmap.md` §5. Quelle MEDIA ancora aperte: V-1 ve #180 / V-2 bot #180 (codice di cancello e firma: doppia verifica, firma solo coi bottoni, decisione presa, da mettere nel codice); V-B e V-C dei controlli di fine lavoro; R-196-1 (bot con strumenti rotti → RIPROVA); R-ve261-2 e R-ve246-5 del lettore web (decisioni dell'operatore).
 

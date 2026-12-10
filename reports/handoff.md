@@ -19,12 +19,17 @@
 ## §1 SCOPE & ESITO FETTE
 
 - **Fetta 1 — Backup cifrato** (`modules/backup/cifrato.py`, `gas.py backup cifrato`): `FATTA`.
-  - Cosa salva: memoria (copia coerente con l'API di SQLite), `.env` e cronologia, in un'immagine `hdiutil` AES-256 su iCloud Drive (o `GAS_BACKUP_CIFRATO_DIR`). Tiene le ultime 14 copie, con una rotazione che segue la regola del CRM.
+  - Cosa salva: memoria (copia coerente con l'API di SQLite), `.env` e cronologia, in un'immagine `hdiutil` AES-256 su iCloud Drive (o `GAS_BACKUP_CIFRATO_DIR`). Tiene le ultime 14 copie, con una rotazione che segue la regola del CRM. Rifiuta le password non ASCII.
   - Password: la legge dal Portachiavi (`security`, servizio `gas-backup-cifrato`) e la passa solo su stdin.
   - Il comando di copia esterna di giugno (`backup_offsite` / `gas backup`) non cifra: l'ho riusato come modello (copia del DB con l'API di backup di SQLite, rotazione per nome) ed è rimasto com'era.
 - **Fetta 2 — Ripristino** (`gas.py backup ripristina IMMAGINE [CARTELLA]`): `FATTA`. Apre l'immagine in sola lettura e copia i file in una cartella nuova, mai sopra i file vivi.
-- **Fetta 3 — Test offline**: `FATTA`. `tests/test_unit_backup_cifrato.py` ha 16 test, con `security` e `hdiutil` finti. In CI c'è un passo nuovo.
+- **Fetta 3 — Test offline**: `FATTA`. `tests/test_unit_backup_cifrato.py` ha 24 test, con `security` e `hdiutil` finti. In CI c'è un passo nuovo.
 - **Fetta 4 — Istruzioni per l'operatore** (`reports/setup_backup_cifrato.md`): `FATTA`. Il timer è documentato come spento.
+- **Fetta 6 — Riserve del bot e della verifica esterna della PR #452** (chiesta da M1): `FATTA` in `9e77e4bf`, review #932-R4 APPROVATO.
+  - Password non ASCII rifiutata dal codice, anche nella forma esadecimale di `security -w` (bot V-1, ve V-2).
+  - Test sul margine «+1 giorno» (R-931R4-1, ve V-1).
+  - Radice di default = cartella di gas.py; ripristino di default nella cartella Inizio (bot V-3).
+  - Provvisori `.tmp` tolti al giro dopo (bot V-2).
 - **Fetta 5 — Prova su un Mac vero**: `DEFERITA — qui non c'è macOS`. La fa l'operatore con la «Prova obbligatoria» della guida.
 
 ---
@@ -32,18 +37,18 @@
 ## §2 GIT DIFF --STAT (sessione)
 
 ```
- .claude/agents/memoria_revisore.md |   5 +++++
+ .claude/agents/memoria_revisore.md |   8 ++++++++
  .github/workflows/ci.yml           |   7 +++++++
- gas.py                             |  27 +++++++++++++++++++++++++++
+ gas.py                             |  30 ++++++++++++++++++++++++++++++
  modules/backup/__init__.py         |   3 +++
- modules/backup/cifrato.py          | 245 +++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+ modules/backup/cifrato.py          | 284 ++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
  reports/diff_sessione.md           |  16 ++++++++--------
  reports/handoff.md                 |  n/d
  reports/roadmap.md                 |   2 +-
- reports/setup_backup_cifrato.md    | 107 +++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+ reports/setup_backup_cifrato.md    | 108 ++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
  reports/stato_progetto.md          |   3 +++
- reports/ultimo_report.md           |  30 +++++++++++++++++-------------
- tests/test_unit_backup_cifrato.py  | 269 +++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+ reports/ultimo_report.md           |  35 ++++++++++++++++++++++-------------
+ tests/test_unit_backup_cifrato.py  | 333 +++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
 ```
 
 NB: regola «n/d»: il conteggio di `reports/handoff.md` non si può misurare mentre il file si sta scrivendo. Per questo la sua riga dice `n/d` e la riga del totale è tolta. Gli altri conteggi vengono da `git -c core.quotePath=false diff --cached --stat=400 7c5b270090bafb307b1f85891a9dc59e45c84438`, lanciato coi report in stage.
@@ -51,6 +56,9 @@ NB: regola «n/d»: il conteggio di `reports/handoff.md` non si può misurare me
 ## §3 GIT LOG --ONELINE (sessione)
 
 ```
+9e77e4bf fix(backup): riserve bot e verifica esterna #452 — password non ASCII rifiutata, margine testato, radice di gas.py, provvisori tolti
+453f92e8 chore(revisore): memoria review #932 — APPROVATO
+4e7ebde9 docs(fine-task): report di fine task della R4 backup cifrato (PR #452)
 c75795d0 fix(backup): riserve #930-R4 — rotazione come il CRM, copia bloccata non ferma le altre, test sul keep di default
 855f4d5c chore(revisore): memoria review #931 — APPROVATO CON RISERVE
 4d5e5c02 fix(backup): riserve #929-R4 — rotazione non cancella la copia nuova, provvisorio rimosso, guida
@@ -63,7 +71,7 @@ NB: il commit di fine-task che contiene questo file non compare in questo log, p
 
 ## §4 VERDETTO DEL REVISORE (per commit motore)
 
-Tre verdetti, incollati integrali (`.claude/agents/revisore.md`), uno per commit del motore: `09e7719a` (#929-R4), `4d5e5c02` (#930-R4), `c75795d0` (#931-R4).
+Quattro verdetti, incollati integrali (`.claude/agents/revisore.md`), uno per commit del motore: `09e7719a` (#929-R4), `4d5e5c02` (#930-R4), `c75795d0` (#931-R4), `9e77e4bf` (#932-R4).
 
 ### Review #929-R4 (commit 09e7719a)
 
@@ -196,10 +204,44 @@ Rischi esclusi:
 
 Memoria: riga #931-R4 scritta e committata con `scripts/commit_memoria_revisore.sh` (commit 855f4d5c, solo `/home/user/Gas/.claude/agents/memoria_revisore.md`). Nessuna lezione nuova oltre a quella già presente del 2026-11-24.
 
+### Review #932-R4 (commit 9e77e4bf)
+
+## VERDETTO: APPROVATO
+
+Review #932-R4: diff staged su `claude/r4-backup-cifrato` sopra 4e7ebde9 (PR #452). 4 file, +115/−8. Lo sha256 del diff è 2792945d, uguale a quello dichiarato e invariato dopo la review. Le letture obbligatorie sono fatte: CLAUDE.md, stato_progetto (righe R4), memoria #929–#931.
+
+Elementi del diff esaminati:
+- `modules/backup/cifrato.py:105`: `leggi_password` controlla i byte grezzi e accetta solo 0x20–0x7E. Una stringa esadecimale di lunghezza pari che, decodificata, non è stampabile viene rifiutata. Rischio esaminato: che passi la forma esadecimale di `security -w`, anche quella con segno esteso «ffffffc3» di `printf("%02x", char)`. Viene rifiutata in entrambe le forme. Rischio opposto: rifiutare password buone. Una stringa esadecimale che decodifica in caratteri stampabili è accettata, ed è giusto, perché `security` non produrrebbe mai quella forma. La password vuota cade sul controllo «più corta». Il messaggio non contiene mai la password. Esito: ok.
+- `modules/backup/cifrato.py:180`: il confine vero della rotazione è il filtro `<= domani`. R-931R4-1 è chiusa da `tests/test_unit_backup_cifrato.py:277`: copie del 1208, 1209, 1211 e 1212, keep=2, restano la nuova, la 1211 e la 1212. I mutanti days=0, days=2 e `<=`→`<` sono uccisi. Esito: ok.
+- `modules/backup/cifrato.py:140`: `_pulisci_provvisori` toglie solo i `.gas-…dmg.tmp-PID` di un altro PID con mtime più vecchio di un'ora. Rischi esaminati:
+  - un backup concorrente in corso: il suo mtime è recente, quindi non viene toccato;
+  - un PID riusato: il file resta fino al giro dopo;
+  - una cartella o un symlink rotto: un OSError finisce nel log;
+  - nessuna eccezione esce da `_ruota`.
+  Esito: ok.
+- `gas.py:6810` e `gas.py:6817`: la radice di default ora è la cartella di gas.py, la stessa di `_carica_dotenv` (`gas.py:978`), e il ripristino di default va in `Path.home()`. Rischio esaminato: incoerenza con il kernel, che usa la cartella corrente (`gas.py:1565`). Nell'uso normale le due cartelle coincidono, perché gasclaude fa `cd ~/Gas` e il plist del timer ha `WorkingDirectory`. La guida (`reports/setup_backup_cifrato.md:71`) dice già `~/Gas-ripristino-…`, quindi resta vera. Esito: ok (nota cosmetica sotto).
+
+Prove:
+- `test_unit_backup_cifrato`: 24 passed sulla copia dell'indice.
+- Suite del kernel (file del chiamante, non rilanciata): `=== RIEPILOGO: 1225 PASS, 0 FAIL ===`, `exit=0`.
+- Mutanti: 13 uccisi su 16, tra cui il controllo stampabile tolto, l'esadecimale tolto o invertito, la soglia larga 0x00–0x80, il PID, l'età, la pulizia tolta, la soglia a 100 h, la cartella corrente e `root.parent`.
+
+Note cosmetiche, nessuna bloccante:
+1. Il mutante `>`→`>=` a `modules/backup/cifrato.py:176` sopravvive: quella condizione conta solo per il messaggio di avviso, il filtro vero è a :180. Basterebbe asserire il conteggio nel log, oppure ricavare `altre` come complemento di `futuro`.
+2. Il mutante che ammette DEL (0x7F) sopravvive: manca un caso di test.
+3. `tests/test_unit_backup_cifrato.py:302` usa la data fissa 2026-12-09 contro l'orologio vero. Fallirebbe solo con un orologio più indietro di quella data.
+4. Il backup cifrato usa la cartella di gas.py, mentre il kernel e `gas backup` in chiaro usano la cartella corrente.
+
+Rischio escluso: il comportamento reale di `security -w` e di `hdiutil` su macOS non è verificato, perché qui non c'è macOS. La forma esadecimale l'ho dedotta dal sorgente di keychain_find.c, come nella #929. Non ho verificato neppure la pulizia dei provvisori sui file «non scaricati» di iCloud.
+
+Memoria: ho aggiunto la riga #932-R4 più 2 lezioni (ancorare l'attesa con «^exit=»; mutare la condizione che filtra, non quella dell'avviso). Il commit è 453f92e8 (`chore(revisore): memoria review #932 — APPROVATO`). HEAD ora è 453f92e8 e non più 4e7ebde9. L'indice staged è intatto (sha 2792945d), quindi il marcatore va creato su quel diff con `bash scripts/segna_review_ok.sh`.
+
+File: /home/user/Gas/modules/backup/cifrato.py, /home/user/Gas/gas.py, /home/user/Gas/tests/test_unit_backup_cifrato.py, /home/user/Gas/reports/setup_backup_cifrato.md, /home/user/Gas/.claude/agents/memoria_revisore.md
+
 ## §5 DELTA TEST DEL MOTORE
 
-- `tests/test_unit_backup_cifrato.py`: nuova, da 0 a 16 test, `16 passed in 1.25s`.
-- `tests/test_unit_kernel.py`: da 1225 a 1225 (nessun test nuovo nel kernel; `gas.py` ha solo `backup_cifrato_cmd` e il dispatcher, coperti dalla suite del backup). Riepilogo reale, rieseguito su `c75795d0`:
+- `tests/test_unit_backup_cifrato.py`: nuova, da 0 a 24 test, `24 passed`.
+- `tests/test_unit_kernel.py`: da 1225 a 1225 (nessun test nuovo nel kernel; in `gas.py` ci sono solo `backup_cifrato_cmd` e il dispatcher, coperti dalla suite del backup). Riepilogo reale, rieseguito sul diff di `9e77e4bf`:
 
 ```
 === RIEPILOGO: 1225 PASS, 0 FAIL ===
@@ -212,21 +254,35 @@ Nessun FAIL.
 Run del ramo al momento della scrittura (`gh api …/actions/runs?branch=claude/r4-backup-cifrato`):
 
 ```
+48498176294	verifica-bot	completed/success	4e7ebde9
+48498171816	verifica-bot	completed/skipped	4e7ebde9
+48498168667	CI	completed/success	4e7ebde9
 48497297968	verifica-bot	completed/skipped	c75795d0
-48497270944	CI	in_progress/null	c75795d0
+48497270944	CI	completed/failure	c75795d0
 ```
 
 Mappatura commit → run:
-- `c75795d0` (testa del primo push): le run elencate qui sopra. `verifica-bot` è `skipped` perché la PR non aveva ancora l'etichetta `verifica`, che metto dopo il push finale.
-- `e605ad06`, `09e7719a`, `fe7dd7cc`, `4d5e5c02`, `855f4d5c`: nessuna run su questi SHA. Sono stati pushati tutti insieme a `c75795d0`, che è la testa testata.
+- `4e7ebde9` (fine-task del primo giro): run elencate qui sopra. CI `success`, `verifica-bot` `neutral` perché la PR tocca `ci.yml`: il merge lo decide l'operatore.
+- `c75795d0` (testa del primo push, fatto per aprire la PR prima dei report): CI `failure`. Il job fallito è `handoff-check`, perché l'handoff non era ancora nel diff; `unit-suite` è `success`. `verifica-bot` era `skipped` perché la PR non aveva ancora l'etichetta.
+- `e605ad06`, `09e7719a`, `fe7dd7cc`, `4d5e5c02`, `855f4d5c`: nessuna run su questi SHA, perché sono stati pushati insieme a `c75795d0`.
+- `453f92e8`, `9e77e4bf`: nessuna run su questi SHA, perché si pushano insieme al commit di fine-task.
 - commit di fine-task (questo file): run non ancora disponibile alla scrittura dell'handoff.
 
 ## §7 RISERVE APERTE
 
-- **R-931R4-1 BASSA**: il margine «+1 giorno» della rotazione (`modules/backup/cifrato.py:133`) non è fissato da nessun test (tre mutanti vivi). È tracciata in `reports/stato_progetto.md`.
+- **Cosmetiche #932-R4**:
+  - il mutante `>`→`>=` sopravvive su `modules/backup/cifrato.py:176`, che decide solo l'avviso;
+  - il mutante che ammette DEL (0x7F) sopravvive;
+  - un test usa una data fissa contro l'orologio vero;
+  - il backup cifrato usa la cartella di gas.py, mentre `gas backup` in chiaro usa quella corrente.
 - **Cosmetiche #929-R4 ancora aperte**:
   - con un detach fallito la CLI dice [OK] e l'avviso finisce solo nel log;
   - due backup nello stesso secondo si sovrascrivono, senza danni;
   - «Consenti sempre» nella guida probabilmente non comparirà.
-- **Non verificato da nessuno**: il comportamento su un Mac vero, cioè `hdiutil` con `-srcfolder` e `-encryption`, la stampa esadecimale di `security -w`, il flag «Bloccata» su iCloud Drive e il KDF delle immagini di `hdiutil`.
-- Le riserve #929-R4 (R-929R4-1 MEDIA, R-929R4-2/3/4 BASSE) e #930-R4 (R-930R4-1/2/3 BASSE) sono chiuse e verificate dal giro di revisione successivo (#930-R4 e #931-R4).
+- **Ve #452 V-3 e V-4 COSMETICHE**:
+  - [OK] a terminale con gli avvisi solo nel log (dichiarato nei Limiti della guida);
+  - CI non ancora conclusa alla scrittura dell'handoff precedente.
+- **Non verificato da nessuno**: il comportamento su un Mac vero, cioè `hdiutil` con `-srcfolder` e `-encryption`, la forma esadecimale di `security -w`, il flag «Bloccata» e i file «non scaricati» di iCloud Drive, il KDF delle immagini di `hdiutil`.
+- **Chiuse**:
+  - le riserve #929-R4 (R-929R4-1 MEDIA, R-929R4-2/3/4), #930-R4 (R-930R4-1/2/3) e #931-R4 (R-931R4-1);
+  - le BASSE del bot #452 (V-1, V-2, V-3) e della verifica esterna #452 (V-1, V-2), chiuse in `9e77e4bf` e verificate dalla review #932-R4.
