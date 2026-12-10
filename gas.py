@@ -1066,24 +1066,29 @@ _RIEPILOGO_SOLO_INTERNO = "[SOLO INTERNO]"
 _DIARIO_NON_FIDATO = "[NON FIDATO] "
 # R6 «Pulizie collegate» (F-diario-args, F-args-pin, fetta C-pin di design_cancello.md):
 # nel pin una riga del diario porta solo il TIPO, se ha la forma di un identificativo, e
-# l'ESITO strutturato che scrive il kernel ([OK]/[KO] e conteggi). Mai gli argomenti né
-# altro testo libero: possono venire da terzi (anche nelle righe scritte prima del segno
-# [NON FIDATO], e il diario è immutabile, quindi la pulizia si fa in lettura). I dettagli
-# restano nel diario e il modello li chiede con `ricorda`, che contamina il turno.
-_ESITO_PIN = re.compile(r"\[(?:OK|KO)\](?: exit=\d{1,10} stdout=\d{1,12} char stderr=\d{1,12} char"
-                        r"| \d{1,12} (?:caratteri letti|risultati restituiti))?")
+# l'ESITO [OK]/[KO]. Mai gli argomenti né altro testo libero: possono venire da terzi
+# (anche nelle righe scritte prima del segno [NON FIDATO], e il diario è immutabile, quindi
+# la pulizia si fa in lettura). I dettagli restano nel diario e il modello li chiede con
+# `ricorda`, che contamina il turno. R-930CN-4: niente conteggi, che non servono nel pin
+# (run_command, read_file e ricorda sono rumore) e lascerebbero passare cifre.
+_ESITO_PIN = re.compile(r"\[(?:OK|KO)\]")
 _TIPO_PIN = re.compile(r"[a-z][a-z0-9_]{0,39}")
 _DETTAGLI_PIN = "(dettagli con ricorda)"
 
 
 def _riga_diario_pin(tipo: Any, descrizione: Any) -> Tuple[str, str]:
     """(tipo, esito) di una riga del diario per il pin, senza testo libero (R6 C-pin).
-    L'esito è l'ULTIMO esito strutturato della descrizione: il kernel lo scrive in coda,
-    dopo gli argomenti. Un tipo che non è un identificativo diventa «azione». Pura."""
+    L'esito è l'ULTIMO [OK]/[KO] della descrizione: il kernel lo scrive in coda, dopo gli
+    argomenti, ma per alcuni strumenti (`_esito_sintetico`) dopo il tag segue un pezzo
+    dell'output, che può contenere a sua volta [OK]/[KO] e falsare l'etichetta (R-930CN-3).
+    Mai testo: al pin arriva solo una delle due etichette. Un tipo che non è un
+    identificativo diventa «azione». Pura."""
     t = str(tipo or "")
     esiti = _ESITO_PIN.findall(str(descrizione or ""))
     return (t if _TIPO_PIN.fullmatch(t) else "azione",
             esiti[-1] if esiti else _DETTAGLI_PIN)
+
+
 _RIEPILOGO_INPUT_ESTERNO = "[CONTIENE INPUT ESTERNO]"
 _RIFLESSIONE_PROMPT = (
     "Sei Gas e stai chiudendo un task. Nel messaggio dell'utente trovi la trascrizione "
