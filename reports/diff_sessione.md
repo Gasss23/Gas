@@ -1,11 +1,11 @@
-# Diff della sessione — 2026-12-10 — R6 C-pin (ramo `claude/r6-pulizia-diario`, PR #447)
+# Diff della sessione — 2026-12-10 — R6 C-pin, seconda fetta (ramo `claude/r6-pin-campi`, sopra la #447)
 
-> Si riscrive a ogni sessione: la storia completa sta in git.
+> Si riscrive a ogni sessione: la storia completa sta in git. Il ramo contiene anche i commit della #447.
 
 | File | Cosa è cambiato e perché |
 |---|---|
-| `gas.py` | `_riga_diario_pin`, `_ESITO_PIN`, `_TIPO_PIN`: nel pin una riga del diario porta solo tipo ed esito [OK]/[KO] (R6 C-pin, F-diario-args, F-args-pin). |
-| `tests/test_unit_kernel.py` | T120 nuovi; T21a, T21b2, T21h, T22g, T65a, T114f, T114f2, T114g, T115b2 al formato nuovo; T65b/T65d sui campi dei lead. |
-| `.claude/agents/memoria_revisore.md` | Review #930-CN e #931-CN. |
-| `reports/roadmap.md`, `reports/stato_progetto.md`, `reports/bacheca.md` | R6 aggiornata, PR aperta, riserve e decisione 8, notizia per le altre chat. |
+| `gas.py` | #447: `_riga_diario_pin` (solo tipo ed esito). Questo ramo: `_campi_kernel_pin` (nome del file, passo, esito della notte) e prossima azione dei lead mai come testo, ultimo contatto solo se data. |
+| `tests/test_unit_kernel.py` | #447: T120. Questo ramo: T121 e controlli vecchi al formato nuovo. |
+| `.claude/agents/memoria_revisore.md` | Review #930-CN, #931-CN (#447), #932-CN, #933-CN. |
+| `reports/roadmap.md`, `reports/stato_progetto.md`, `reports/bacheca.md` | R6, decisione 8 applicata da M1, ramo aperto, notizia per le altre chat (#447). |
 | `reports/ultimo_report.md`, `reports/handoff.md`, `reports/diff_sessione.md` | Report di fine fetta. |

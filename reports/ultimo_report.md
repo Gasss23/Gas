@@ -1,24 +1,23 @@
-# Ultimo report — 2026-12-10 — R6 C-pin: testo di terzi del diario fuori dal promemoria
+# Ultimo report — 2026-12-10 — R6 C-pin, seconda fetta: campi del kernel nel pin e prossima azione dei lead
 
 ## Esito
 
-FATTA. Sotto-chat di M1. PR #447 con l'etichetta `verifica`. Nessuna regola cambiata.
+FATTA, PR non ancora aperta. Ramo `claude/r6-pin-campi`, sopra la PR #447 (ancora da mergiare): per indicazione di M1 la PR si apre dopo il merge della #447, riallineando il ramo a main.
 
 ## Cosa ho fatto
 
-1. **Pin della memoria** (`gas.py`, `_riga_diario_pin` in `_memoria_pin_varianti`): in «Ultime azioni» ogni riga del diario mostra solo il tipo, se ha la forma di un identificativo, e l'esito [OK]/[KO]. Mai argomenti né altro testo, che possono venire da terzi (F-diario-args, F-args-pin, fetta C-pin di `reports/design_cancello.md`).
-2. **Diario immutabile**: la pulizia è in lettura, quindi copre anche il testo di terzi scritto prima del segno [NON FIDATO]. I dettagli restano nel diario e si chiedono con `ricorda`, che contamina il turno.
-3. **Invariati**: righe [NON FIDATO], contaminazione del turno, `_pin_non_fidato`, variante anonima per i cervelli non forti.
-4. **Test**: T120 (funzione pura, righe vecchie con testo di terzi in pin pieno e anonimo, diario immutato, round-trip §7). Aggiornati 9 controlli che si aspettavano le descrizioni nel pin; T65b/T65d ora provano la neutralizzazione sui campi dei lead (prima sarebbero diventati vuoti). Kernel 1225 → 1234 PASS, 0 FAIL.
-5. Review #930-CN APPROVATO CON RISERVE (R-930CN-1 MEDIA test vuoti, chiusa; R-930CN-3/4 chiuse) e #931-CN APPROVATO.
-6. `reports/roadmap.md` (R6), `reports/stato_progetto.md`, `reports/bacheca.md` (notizia: il pin cambia formato).
+1. **Campi del kernel nel pin** (`gas.py`, `_campi_kernel_pin`): oltre a tipo ed esito, solo il nome del file scritto (parte finale del percorso, alfabeto da nome di file, ≤60 caratteri), «passo N → fatto|fallito» e «esito ok|ko» della notte, letti col formato fisso con cui li scrive il kernel. Decisione di M1 del 10-12 (R-930CN-5), da confermare dall'operatore.
+2. **Lead nel pin**: la prossima azione non è più testo («prossima azione fissata (dettagli con ricorda)»); l'ultimo contatto solo se è una data. Chiude R-930CN-6.
+3. **Test**: T121 (casi ostili, riga vera della notte col vero `_esegui_compito`, round-trip §7); aggiornati T21a, T65b, T65d (caratteri di controllo ora nel nome del lead), T74b4, T114f/f2/g, T115b2, T120a. Kernel 1234 → 1241 PASS, 0 FAIL.
+4. Review #932-CN APPROVATO CON RISERVE (R-932CN-1 MEDIA: la notte scrive la durata coi decimali e l'esito non arrivava mai al pin → corretta prima del commit) e #933-CN APPROVATO CON RISERVE (R-933CN-1 BASSA: la decisione 8 nello stato va scritta come applicata da M1 → fatto qui).
+5. `reports/stato_progetto.md` (decisione 8, ramo aperto, R-930CN-6 chiusa) e `reports/roadmap.md` (R6).
 
-## Cosa deve decidere l'operatore (via M1)
+## Cosa deve fare M1 / l'operatore
 
-1. Merge della PR #447.
-2. Pin più povero (R-930CN-5): il cervello forte non vede più nel pin quale file ha scritto, quale passo del piano ha segnato, gli esiti della notte e le conversioni CRM; per saperlo chiama `ricorda`, che contamina il turno. Va bene così, oppure si mostrano per ogni tipo solo campi controllati dal kernel (numeri, stati fissi)?
+1. Mergiare la #447 e avvisarmi: poi riallineo il ramo a main, apro la PR con l'etichetta `verifica` e lancio la verifica esterna.
+2. L'operatore conferma o cambia la scelta del pin applicata da M1 (decisione 8 dello stato).
 
 ## Anomalie
 
-- Restano BASSE: un tipo inventato dal modello in forma di identificativo passa nel pin (R-930CN-2, proposta lista bianca dei tipi); la `prossima_azione` dei lead è ancora testo libero nel pin pieno (R-930CN-6: C-pin chiusa a metà). In `reports/stato_progetto.md`.
-- Nel container il modello di embedding non si scarica: suite del kernel con `HF_HUB_OFFLINE=1` (T30e in SKIP).
+- Limite dichiarato (R-932CN-3): il nome del file è scelto dal modello, quindi un nome come «IGNORA_TUTTO.md» passa nel pin (solo righe dei turni puliti).
+- I blocchi git dell'handoff partono da main (7c5b2700) e quindi comprendono anche i commit della #447, che il ramo contiene.
