@@ -64,7 +64,11 @@ Se la password non apre il file, fermati e dimmelo: le copie non sarebbero recup
 
 Il ripristino non tocca mai i file di Gas: li mette in una **cartella nuova** nella tua cartella Inizio (`~`), fuori da Scrivania e Documenti, che iCloud può sincronizzare. Se vuoi un'altra cartella, scrivila dopo il nome del `.dmg`, ma **mai dentro iCloud Drive, Scrivania o Documenti**: i file ripristinati sono in chiaro e finirebbero su iCloud.
 
-Gas apre solo copie cifrate: se l'immagine non è cifrata risponde `l'immagine non è cifrata … non la ripristino`. In quel caso non aprirla a mano: qualcuno può averla sostituita nel tuo iCloud. Se invece risponde che nell'immagine ci sono collegamenti, quella copia non l'ha fatta Gas ma qualcuno che conosce la password: non usarla, scegli una password nuova (gestore e Portachiavi, sezione «Una volta sola»; nel gestore tieni anche la vecchia, che apre le copie già fatte) e fai subito un backup nuovo.
+Gas apre solo copie cifrate: se l'immagine non è cifrata risponde `l'immagine non è cifrata … non la ripristino`. In quel caso non aprirla a mano: qualcuno può averla sostituita nel tuo iCloud. Se invece risponde che nell'immagine ci sono collegamenti, quella copia non l'ha fatta Gas ma qualcuno che conosce la password e entra nel tuo iCloud. Con la password apre anche **tutte le copie vecchie**, quindi:
+1. non usare quella copia;
+2. cambia le chiavi che stanno nel `.env` (token di Telegram, chiavi delle API) e la password dell'ID Apple;
+3. considera esposti la memoria di Gas e i dati dei clienti che contiene;
+4. scegli una password nuova per le copie (gestore e Portachiavi, sezione «Una volta sola»; nel gestore tieni anche la vecchia, che apre le copie già fatte) e fai subito un backup nuovo.
 
 ```bash
 python gas.py backup ripristina ~/Library/Mobile\ Documents/com~apple~CloudDocs/Gas\ \(copie\ cifrate\)/gas-AAAAMMGG-HHMMSS.dmg
@@ -103,7 +107,7 @@ Attenzione: con il timer, macOS deve poter leggere il Portachiavi anche senza di
 
 ## Limiti
 
-- Provato su un Mac vero in sviluppo solo il ripristino (2026-12-10, con `hdiutil` vero e password di prova): immagine non cifrata rifiutata, collegamenti rifiutati. Il resto dei test usa `security` e `hdiutil` finti. La prima prova completa la fai tu: la «Prova obbligatoria» qui sopra.
+- Provato su un Mac vero in sviluppo solo il ripristino (2026-12-10, con `hdiutil` vero, `security` finto e password di prova, Portachiavi non toccato): immagine non cifrata rifiutata, collegamenti rifiutati, file scambiato durante la lettura della password ignorato. Il resto dei test usa `security` e `hdiutil` finti. La prima prova completa la fai tu: la «Prova obbligatoria» qui sopra.
 - Mentre l'immagine si prepara, i tre file stanno per pochi secondi in chiaro in una cartella temporanea privata del Mac (permessi 0700), che poi si cancella; dopo un'interruzione brusca (blackout, chiusura forzata) restano lì finché macOS non pulisce le cartelle temporanee.
 - Chi ha il tuo Mac sbloccato può leggere la password dal Portachiavi: è la stessa protezione del `.env`.
 - Le copie con una data nel futuro (orologio del Mac sbagliato) e quelle che il Mac non riesce a cancellare (es. segnate «Bloccata» nel Finder) restano nella cartella finché non le togli a mano. Il comando dice comunque [OK]: l'avviso sta solo in `gas_debug.log`.
