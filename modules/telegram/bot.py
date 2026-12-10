@@ -993,7 +993,7 @@ def _handle_update(base_url: str, upd: Dict[str, Any],
                     return
             else:
                 cassetta.CONFERME.togli(canale)
-        if cassetta.comando_annulla(text) is not None or cassetta.e_comando_merge(text):
+        if cassetta.comando_annulla(text) is not None or cassetta.e_comando_merge(text, Path(root)):
             if not upd.get("message"):
                 _send_text(base_url, chat_id, "Questo comando non vale da un messaggio "
                            "modificato: mandalo come messaggio nuovo.")
@@ -1109,7 +1109,7 @@ def _gestisci_parlato(base_url: str, chat_id: int, trascritto: str, kernel: Any,
         if not comandi_ok:
             cassetta.CONFERME.togli(canale)  # un messaggio non fidato fa cadere la domanda
             if (cassetta.comando_annulla(trascritto) is not None
-                    or cassetta.e_comando_merge(trascritto)):
+                    or cassetta.e_comando_merge(trascritto, Path(root))):
                 annullo = _COMANDO_SOLO_TUO  # bot #415 V-1: vocale inoltrato o di un altro membro
             else:
                 annullo = None

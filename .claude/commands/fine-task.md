@@ -157,8 +157,9 @@ NB: il commit di fine-task che contiene questo file non compare in questo log, p
 
 ## §4 VERDETTO DEL REVISORE (per commit motore)
 
-<Per OGNI commit che tocca gas.py/brains/modules/tests/: verdetto INTEGRALE del revisore,
-incollato. Se nessun commit motore: "nessun diff motore, revisore non richiesto.">
+<Per OGNI commit che tocca il PERIMETRO DI REVIEW (`.claude/perimetro_review.txt`: motore e
+macchina di controllo, come il gate di CLAUDE.md §3): verdetto INTEGRALE del revisore,
+incollato. Se nessun commit nel perimetro: "nessun diff motore, revisore non richiesto.">
 
 ## §5 DELTA TEST DEL MOTORE
 
@@ -207,7 +208,8 @@ git add .claude/agents/memoria_revisore.md 2>/dev/null || true
 git add .gas_history.json 2>/dev/null || true
 ```
 
-NON includere nel commit file del motore (gas.py, brains/, modules/, tests/) — quelli richiedono il revisore.
+NON includere nel commit file del perimetro di review (`.claude/perimetro_review.txt`: motore e
+macchina di controllo, non solo gas.py, brains/, modules/, tests/) — quelli richiedono il revisore.
 
 ---
 

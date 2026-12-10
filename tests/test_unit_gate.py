@@ -903,6 +903,9 @@ from modules.gate import gate  # noqa: E402
     "cryptography/__init__.py", "cryptography/hazmat/primitives/asymmetric/ed25519.py",
     "zoneinfo/__init__.py", "modules/sviluppo/firma.py", "Modules/Sviluppo/cassetta.py",
     "modules/sviluppo/nuovo.py",
+    # verifica esterna #435 V-2: lo carica anche l'esecutore
+    "modules/__init__.py", "Modules/__init__.pyc",
+    "modules/__pycache__/__init__.cpython-311.pyc",  # R-939MV-1
 ])
 def test_ombre_e_codice_della_firma_mai_scritti_g4(percorso):
     assert gate.livello_scrittura(percorso) == gate.LIVELLO_MAI
@@ -910,6 +913,7 @@ def test_ombre_e_codice_della_firma_mai_scritti_g4(percorso):
 
 @pytest.mark.parametrize("percorso,livello", [
     ("code.md", 1), ("notes.md", 1), ("gas.py", 2), ("modules/memory/x.py", 2),
+    ("modules/memory/__init__.py", 2),
     # verifica esterna #435 V-1: cartelle con nome da libreria ma senza codice
     ("email/bozza.md", 1), ("html/index.html", 1), ("encodings/x.txt", 1), ("calendar.md", 1),
 ])
