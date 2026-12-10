@@ -1,0 +1,218 @@
+"""Backup CIFRATO di Gas su iCloud Drive (roadmap R4, deciso dall'operatore il 2026-10-19).
+
+Cosa salva: la memoria (`.gas_memory.db`: diario e rubrica, copiata con l'API di backup di
+SQLite, quindi coerente anche con scritture in volo), il file delle chiavi (`.env`) e la
+cronologia delle conversazioni (`.gas_history.json`). I file che mancano si saltano e lo si
+dice.
+
+Regole:
+- **Mai in chiaro fuori dal Mac.** I file finiscono in un'immagine disco cifrata AES-256
+  fatta con `hdiutil`, lo strumento standard del Mac; senza `hdiutil` (Linux, VPS) il
+  backup cifrato non parte e non ripiega mai su una copia in chiaro.
+- **La password non si vede mai.** Si legge dal Portachiavi del Mac con `security`
+  (servizio SERVIZIO_PORTACHIAVI) e passa a `hdiutil` sullo standard input (`-stdinpass`):
+  mai negli argomenti di un comando, mai a schermo, mai nei log. Va salvata ANCHE nel
+  gestore di password: senza di lei le copie su iCloud non si aprono.
+- **Dove:** `GAS_BACKUP_CIFRATO_DIR` se impostata, altrimenti la cartella NOME_CARTELLA
+  dentro iCloud Drive. Tiene le ultime KEEP copie (`GAS_BACKUP_CIFRATO_KEEP`). L'immagine si
+  scrive prima con un nome temporaneo e poi si rinomina: iCloud non vede mai un file a metà.
+- **Ripristino:** in una cartella NUOVA, mai sopra i file vivi; poi l'operatore sostituisce
+  a mano, a Gas fermo.
+- **Niente automatismi:** si lancia solo a mano (`python gas.py backup cifrato`); il timer
+  di launchd è descritto nella guida ma non è installato.
+
+Le funzioni pubbliche non sollevano mai (§9): ritornano (percorso o None, messaggio).
+Il comando esterno si inietta (`esegui`) per i test, che girano senza Mac.
+"""
+from __future__ import annotations
+
+import contextlib
+import getpass
+import logging
+import os
+import re
+import shutil
+import sqlite3
+import subprocess
+import tempfile
+from datetime import datetime
+from pathlib import Path
+from typing import Callable, List, Optional, Sequence, Tuple
+
+log = logging.getLogger(__name__)
+
+SERVIZIO_PORTACHIAVI = "gas-backup-cifrato"
+NOME_CARTELLA = "Gas (copie cifrate)"
+ICLOUD_DRIVE = Path.home() / "Library" / "Mobile Documents" / "com~apple~CloudDocs"
+KEEP = 14
+PASSWORD_MIN = 12
+FILE_SALVATI = (".gas_memory.db", ".env", ".gas_history.json")
+_NOME_COPIA = re.compile(r"gas-[0-9]{8}-[0-9]{6}\.dmg")
+TEMPO_MAX_S = 600
+
+Esegui = Callable[..., "subprocess.CompletedProcess[bytes]"]
+
+
+def _esegui_default(cmd: Sequence[str], **kw) -> "subprocess.CompletedProcess[bytes]":
+    return subprocess.run(list(cmd), capture_output=True, timeout=TEMPO_MAX_S, **kw)
+
+
+def cartella() -> Optional[Path]:
+    """GAS_BACKUP_CIFRATO_DIR, altrimenti NOME_CARTELLA in iCloud Drive se iCloud Drive
+    c'è. None = nessuna destinazione."""
+    v = os.environ.get("GAS_BACKUP_CIFRATO_DIR", "").strip()
+    if v:
+        return Path(v).expanduser()
+    return ICLOUD_DRIVE / NOME_CARTELLA if ICLOUD_DRIVE.is_dir() else None
+
+
+def _keep() -> int:
+    try:
+        return max(1, int(os.environ.get("GAS_BACKUP_CIFRATO_KEEP", "").strip() or KEEP))
+    except ValueError:
+        return KEEP
+
+
+def leggi_password(esegui: Esegui = _esegui_default) -> Tuple[Optional[str], str]:
+    """Password dal Portachiavi (`security find-generic-password -s SERVIZIO -w`).
+    Ritorna (password, "") oppure (None, motivo); il motivo non contiene mai la password."""
+    if esegui is _esegui_default and shutil.which("security") is None:
+        return None, "comando `security` assente: il backup cifrato funziona solo sul Mac"
+    try:
+        r = esegui(["security", "find-generic-password", "-a", getpass.getuser(),
+                    "-s", SERVIZIO_PORTACHIAVI, "-w"])
+    except Exception as e:  # §9
+        return None, f"Portachiavi non leggibile ({type(e).__name__})"
+    if r.returncode != 0:
+        return None, (f"password non trovata nel Portachiavi (servizio "
+                      f"«{SERVIZIO_PORTACHIAVI}»): vedi reports/setup_backup_cifrato.md")
+    pw = (r.stdout or b"").decode("utf-8", "replace").rstrip("\n")
+    if "\0" in pw:
+        return None, "la password nel Portachiavi contiene un carattere nullo: cambiala"
+    if len(pw) < PASSWORD_MIN:
+        return None, f"la password nel Portachiavi è più corta di {PASSWORD_MIN} caratteri"
+    return pw, ""
+
+
+def _prepara(root: Path, cartella_tmp: Path) -> Tuple[List[str], List[str]]:
+    """Copia i FILE_SALVATI in `cartella_tmp` (0700). Il DB con l'API di backup di SQLite.
+    Ritorna (salvati, saltati). Solleva solo se il DB c'è ma non si copia."""
+    salvati, saltati = [], []
+    for nome in FILE_SALVATI:
+        src = root / nome
+        if not src.is_file():
+            saltati.append(nome)
+            continue
+        dest = cartella_tmp / nome
+        if nome.endswith(".db"):
+            with contextlib.closing(sqlite3.connect(src.resolve().as_uri() + "?mode=ro",
+                                                    uri=True)) as s, \
+                    contextlib.closing(sqlite3.connect(str(dest))) as d:
+                s.backup(d)
+        else:
+            shutil.copyfile(src, dest)
+        os.chmod(dest, 0o600)
+        salvati.append(nome)
+    return salvati, saltati
+
+
+def _ruota(dest_dir: Path, keep: int) -> None:
+    copie = sorted(p for p in dest_dir.iterdir() if _NOME_COPIA.fullmatch(p.name))
+    for vecchia in copie[:-keep] if len(copie) > keep else []:
+        try:
+            vecchia.unlink()
+        except OSError as e:
+            log.warning("backup cifrato: copia vecchia non tolta: %s", type(e).__name__)
+
+
+def crea_backup_cifrato(root: Path, esegui: Esegui = _esegui_default,
+                        adesso: Optional[datetime] = None) -> Tuple[Optional[Path], str]:
+    """Crea l'immagine cifrata con i FILE_SALVATI di `root` nella cartella(). Mai eccezioni."""
+    dest_dir = cartella()
+    if dest_dir is None:
+        return None, ("nessuna destinazione: iCloud Drive non trovato e "
+                      "GAS_BACKUP_CIFRATO_DIR vuota")
+    if esegui is _esegui_default and shutil.which("hdiutil") is None:
+        return None, "comando `hdiutil` assente: il backup cifrato funziona solo sul Mac"
+    pw, motivo = leggi_password(esegui)
+    if pw is None:
+        return None, motivo
+    nome = f"gas-{(adesso or datetime.now()).strftime('%Y%m%d-%H%M%S')}.dmg"
+    tmp_dir = Path(tempfile.mkdtemp(prefix="gas-backup-"))  # 0700, sul disco del Mac
+    try:
+        dati = tmp_dir / "dati"
+        dati.mkdir(mode=0o700)
+        salvati, saltati = _prepara(Path(root), dati)
+        if not salvati:
+            return None, "nessun file da salvare (memoria, .env e cronologia assenti)"
+        immagine = tmp_dir / nome
+        r = esegui(["hdiutil", "create", "-quiet", "-encryption", "AES-256", "-stdinpass",
+                    "-srcfolder", str(dati), "-format", "UDZO", "-volname", "Gas backup",
+                    str(immagine)], input=pw.encode("utf-8") + b"\0")
+        if r.returncode != 0 or not immagine.is_file():
+            return None, f"hdiutil create non riuscito (codice {r.returncode})"
+        dest_dir.mkdir(parents=True, exist_ok=True)
+        provvisorio = dest_dir / f".{nome}.tmp-{os.getpid()}"
+        shutil.copyfile(immagine, provvisorio)
+        os.chmod(provvisorio, 0o600)
+        finale = dest_dir / nome
+        os.replace(provvisorio, finale)
+        _ruota(dest_dir, _keep())
+        nota = f" (mancavano: {', '.join(saltati)})" if saltati else ""
+        return finale, f"salvati {', '.join(salvati)}{nota}"
+    except Exception as e:  # §9: mai un crash, mai il testo dell'eccezione (può avere path)
+        log.warning("backup cifrato non riuscito: %s", type(e).__name__)
+        return None, f"backup cifrato non riuscito ({type(e).__name__}, dettagli nel log)"
+    finally:
+        shutil.rmtree(tmp_dir, ignore_errors=True)  # niente copie in chiaro rimaste
+
+
+def ripristina_backup_cifrato(immagine: Path, dest: Path, esegui: Esegui = _esegui_default
+                              ) -> Tuple[Optional[Path], str]:
+    """Apre `immagine` (password dal Portachiavi) e copia i file in `dest`, cartella NUOVA:
+    se esiste già, si ferma. Mai sopra i file vivi. Mai eccezioni."""
+    immagine, dest = Path(immagine), Path(dest)
+    if not immagine.is_file():
+        return None, "immagine non trovata"
+    if dest.exists():
+        return None, "la cartella di ripristino esiste già: scegline una nuova"
+    if esegui is _esegui_default and shutil.which("hdiutil") is None:
+        return None, "comando `hdiutil` assente: il ripristino funziona solo sul Mac"
+    pw, motivo = leggi_password(esegui)
+    if pw is None:
+        return None, motivo
+    punto = Path(tempfile.mkdtemp(prefix="gas-ripristino-"))
+    montata = False
+    try:
+        r = esegui(["hdiutil", "attach", "-quiet", "-nobrowse", "-readonly", "-noautoopen",
+                    "-stdinpass", "-mountpoint", str(punto), str(immagine)],
+                   input=pw.encode("utf-8") + b"\0")
+        if r.returncode != 0:
+            return None, ("immagine non aperta (password sbagliata o file rovinato, "
+                          f"codice {r.returncode})")
+        montata = True
+        dest.mkdir(parents=True, mode=0o700)
+        copiati = []
+        for nome in FILE_SALVATI:
+            src = punto / nome
+            if src.is_file():
+                shutil.copyfile(src, dest / nome)
+                os.chmod(dest / nome, 0o600)
+                copiati.append(nome)
+        if not copiati:
+            return None, "nell'immagine non c'è nessun file di Gas"
+        return dest, f"ripristinati {', '.join(copiati)} in una cartella nuova"
+    except Exception as e:  # §9
+        log.warning("ripristino non riuscito: %s", type(e).__name__)
+        return None, f"ripristino non riuscito ({type(e).__name__}, dettagli nel log)"
+    finally:
+        staccata = not montata
+        if montata:
+            try:
+                staccata = esegui(["hdiutil", "detach", "-quiet", str(punto)]).returncode == 0
+            except Exception as e:  # §9
+                log.warning("immagine non staccata: %s", type(e).__name__)
+        if staccata:
+            shutil.rmtree(punto, ignore_errors=True)
+        else:  # mai cancellare dentro un'immagine ancora montata
+            log.warning("immagine ancora montata in %s: staccala con hdiutil detach", punto)

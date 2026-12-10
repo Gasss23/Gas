@@ -1,0 +1,82 @@
+# Backup cifrato di Gas su iCloud Drive (roadmap R4)
+
+> Deciso dall'operatore il 19 ottobre 2026; costruito il 10 dicembre 2026 (sotto-chat di M1).
+> Codice: `modules/backup/cifrato.py`; comandi: `python gas.py backup cifrato` e `python gas.py backup ripristina`.
+
+## Cosa fa
+
+- Mette in un'**immagine disco cifrata AES-256** (strumento standard del Mac: `hdiutil`) tre file:
+  - `.gas_memory.db`: la memoria (diario e rubrica), copiata in modo coerente anche se Gas sta scrivendo;
+  - `.env`: il file delle chiavi;
+  - `.gas_history.json`: la cronologia delle conversazioni.
+- L'immagine va su **iCloud Drive**, nella cartella «Gas (copie cifrate)». Il nome è `gas-AAAAMMGG-HHMMSS.dmg`. Si tengono le ultime 14 copie.
+- La **password** si legge dal **Portachiavi** del Mac e passa a `hdiutil` senza comparire mai negli argomenti, a schermo o nei log.
+- Niente Mac (Linux, server): il backup cifrato non parte e non fa mai una copia in chiaro.
+- Il vecchio `python gas.py backup` (copia della sola memoria, non cifrata) resta com'era.
+
+## Una volta sola: la password
+
+1. Scegli una password lunga (almeno 12 caratteri, meglio 20) e **salvala prima nel tuo gestore di password**. Senza di lei le copie su iCloud non si aprono più.
+2. Mettila nel Portachiavi. Il comando te la chiede due volte, così non finisce nella cronologia del terminale:
+
+```bash
+security add-generic-password -a "$USER" -s gas-backup-cifrato -w
+```
+
+3. Controlla che ci sia (non stampa la password):
+
+```bash
+security find-generic-password -a "$USER" -s gas-backup-cifrato >/dev/null && echo "password presente"
+```
+
+## Fare un backup (a mano)
+
+```bash
+cd ~/Gas && source .venv/bin/activate
+```
+
+```bash
+python gas.py backup cifrato
+```
+
+Risposta attesa: `[OK] backup cifrato: …/Gas (copie cifrate)/gas-…dmg — salvati .gas_memory.db, .env, .gas_history.json`.
+La prima volta macOS può chiedere se `security` può leggere la voce del Portachiavi: rispondi «Consenti sempre» solo se il comando l'hai lanciato tu.
+
+Altra cartella al posto di iCloud Drive, e numero di copie da tenere, nel `.env`:
+
+```bash
+GAS_BACKUP_CIFRATO_DIR=/Volumes/DiscoEsterno/Gas
+GAS_BACKUP_CIFRATO_KEEP=14
+```
+
+## Provare il ripristino (consigliato subito dopo il primo backup)
+
+Il ripristino non tocca mai i file di Gas: li mette in una **cartella nuova** accanto a `~/Gas`.
+
+```bash
+python gas.py backup ripristina ~/Library/Mobile\ Documents/com~apple~CloudDocs/Gas\ \(copie\ cifrate\)/gas-AAAAMMGG-HHMMSS.dmg
+```
+
+Risposta attesa: `[OK] ripristinati … in una cartella nuova: ~/Gas-ripristino-…`.
+Per usare davvero i file ripristinati: ferma Gas (bot Telegram, voce, timer della notte), copia a mano i tre file da quella cartella in `~/Gas`, poi riavvia.
+
+## Il timer resta SPENTO
+
+Per tua scelta nessun backup parte da solo. Se un giorno lo vuoi ogni notte, si fa con un LaunchAgent come quello della notte. **Non è installato.** Esempio da non usare finché non lo decidi:
+
+```xml
+<!-- ~/Library/LaunchAgents/com.gas.backup-cifrato.plist (NON installato) -->
+<key>ProgramArguments</key>
+<array><string>/Users/gas/Gas/.venv/bin/python</string><string>gas.py</string>
+<string>backup</string><string>cifrato</string></array>
+<key>WorkingDirectory</key><string>/Users/gas/Gas</string>
+<key>StartCalendarInterval</key><dict><key>Hour</key><integer>4</integer><key>Minute</key><integer>17</integer></dict>
+```
+
+Attenzione: con il timer, macOS deve poter leggere il Portachiavi anche senza di te davanti («Consenti sempre» per `security`).
+
+## Limiti
+
+- Non provato su un Mac vero in sviluppo: i test usano `security` e `hdiutil` finti. La prima prova la fai tu, con il ripristino qui sopra.
+- Mentre l'immagine si prepara, i tre file stanno per pochi secondi in chiaro in una cartella temporanea privata del Mac (permessi 0700), che poi si cancella.
+- Chi ha il tuo Mac sbloccato può leggere la password dal Portachiavi: è la stessa protezione del `.env`.

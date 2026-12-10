@@ -1,0 +1,206 @@
+"""R4: backup cifrato su iCloud Drive (modules/backup/cifrato.py). Offline: `security` e
+`hdiutil` sono finti e registrano argomenti e stdin, così si prova che la password non
+compare mai negli argomenti né nei messaggi."""
+import json
+import os
+import shutil
+import sqlite3
+import subprocess
+import sys
+from datetime import datetime
+from pathlib import Path
+
+import pytest
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+
+import gas  # noqa: E402
+from modules.backup import cifrato  # noqa: E402
+
+PW = "una-password-lunga-42"
+
+
+class _Mac:
+    """Finti `security` e `hdiutil`: create copia la cartella sorgente in un «disco»;
+    attach la rimette nel punto di montaggio."""
+    def __init__(self, pw=PW, rc_security=0, rc_create=0, rc_attach=0, rc_detach=0):
+        self.pw, self.rc = pw, {"security": rc_security, "create": rc_create,
+                                "attach": rc_attach, "detach": rc_detach}
+        self.chiamate, self.dischi, self.visto_in_sorgente = [], {}, None
+
+    def __call__(self, cmd, input=None, **kw):
+        cmd = list(cmd)
+        self.chiamate.append((cmd, input))
+        if cmd[0] == "security":
+            out = (self.pw + "\n").encode() if self.rc["security"] == 0 else b""
+            return subprocess.CompletedProcess(cmd, self.rc["security"], out, b"")
+        azione = cmd[1]
+        if azione == "create" and self.rc["create"] == 0:
+            src = Path(cmd[cmd.index("-srcfolder") + 1])
+            self.visto_in_sorgente = sorted(p.name for p in src.iterdir())
+            Path(cmd[-1]).write_bytes(b"IMMAGINE-CIFRATA")
+            self.dischi[Path(cmd[-1]).name] = {p.name: p.read_bytes() for p in src.iterdir()}
+        if azione == "attach" and self.rc["attach"] == 0:
+            punto = Path(cmd[cmd.index("-mountpoint") + 1])
+            for nome, dati in self.dischi.get(Path(cmd[-1]).name, {}).items():
+                (punto / nome).write_bytes(dati)
+        return subprocess.CompletedProcess(cmd, self.rc.get(azione, 0), b"", b"")
+
+
+@pytest.fixture
+def ambiente(tmp_path, monkeypatch):
+    root = tmp_path / "Gas"
+    root.mkdir()
+    with sqlite3.connect(str(root / ".gas_memory.db")) as c:
+        c.execute("create table t(x)")
+        c.execute("insert into t values ('diario')")
+    (root / ".env").write_text("GEMINI_API_KEY=segreta\n")
+    (root / ".gas_history.json").write_text(json.dumps([{"role": "user", "content": "ciao"}]))
+    dest = tmp_path / "iCloud" / "Gas (copie cifrate)"
+    monkeypatch.setenv("GAS_BACKUP_CIFRATO_DIR", str(dest))
+    monkeypatch.delenv("GAS_BACKUP_CIFRATO_KEEP", raising=False)
+    temp = tmp_path / "tmp"
+    temp.mkdir()
+    monkeypatch.setattr(cifrato.tempfile, "tempdir", str(temp))
+    return root, dest, temp
+
+
+def _nessun_segreto(mac, *testi):
+    for cmd, _ in mac.chiamate:
+        assert all(PW not in a for a in cmd), cmd
+    for t in testi:
+        assert PW not in str(t)
+
+
+def test_backup_cifrato_password_solo_su_stdin_e_niente_chiaro(ambiente):
+    root, dest, temp = ambiente
+    mac = _Mac()
+    finale, msg = cifrato.crea_backup_cifrato(root, esegui=mac,
+                                              adesso=datetime(2026, 12, 10, 3, 0, 0))
+    assert finale == dest / "gas-20261210-030000.dmg" and finale.read_bytes() == b"IMMAGINE-CIFRATA"
+    assert oct(finale.stat().st_mode & 0o777) == "0o600"
+    assert msg == "salvati .gas_memory.db, .env, .gas_history.json"
+    assert mac.visto_in_sorgente == [".env", ".gas_history.json", ".gas_memory.db"]
+    create = [c for c in mac.chiamate if c[0][:2] == ["hdiutil", "create"]][0]
+    assert create[1] == PW.encode() + b"\0"
+    assert ["-encryption", "AES-256"] == create[0][3:5] and "-stdinpass" in create[0]
+    sec = mac.chiamate[0][0]
+    assert sec[:2] == ["security", "find-generic-password"] and cifrato.SERVIZIO_PORTACHIAVI in sec
+    _nessun_segreto(mac, msg)
+    assert list(dest.iterdir()) == [finale]  # nessun temporaneo, nessuna copia in chiaro
+    assert list(temp.iterdir()) == []        # cartella di lavoro tolta
+    # la memoria è una copia vera fatta da SQLite
+    db = mac.dischi[finale.name][".gas_memory.db"]
+    copia = temp / "x.db"
+    copia.write_bytes(db)
+    with sqlite3.connect(str(copia)) as c:
+        assert c.execute("select x from t").fetchall() == [("diario",)]
+
+
+def test_backup_file_mancanti_detti_e_nessun_file(ambiente):
+    root, dest, _ = ambiente
+    (root / ".env").unlink()
+    finale, msg = cifrato.crea_backup_cifrato(root, esegui=_Mac())
+    assert finale and "mancavano: .env" in msg
+    for nome in (".gas_memory.db", ".gas_history.json"):
+        (root / nome).unlink()
+    assert cifrato.crea_backup_cifrato(root, esegui=_Mac()) == (
+        None, "nessun file da salvare (memoria, .env e cronologia assenti)")
+
+
+@pytest.mark.parametrize("mac,parola", [
+    (_Mac(rc_security=44), "non trovata nel Portachiavi"),
+    (_Mac(pw="corta"), "più corta di 12"),
+    (_Mac(pw="con\0nullo-lunga-abbastanza"), "carattere nullo"),
+])
+def test_password_mancante_o_debole_niente_hdiutil(ambiente, mac, parola):
+    root, dest, _ = ambiente
+    finale, msg = cifrato.crea_backup_cifrato(root, esegui=mac)
+    assert finale is None and parola in msg
+    assert all(c[0][0] == "security" for c in mac.chiamate)
+    assert not dest.exists()
+
+
+def test_hdiutil_fallito_niente_file_e_niente_chiaro(ambiente):
+    root, dest, temp = ambiente
+    finale, msg = cifrato.crea_backup_cifrato(root, esegui=_Mac(rc_create=1))
+    assert finale is None and "hdiutil create non riuscito" in msg
+    assert not dest.exists() and list(temp.iterdir()) == []
+
+
+def test_eccezione_mai_crash_e_niente_testo(ambiente):
+    root, _, temp = ambiente
+
+    def _rotto(cmd, input=None, **kw):
+        if cmd[0] == "security":
+            return subprocess.CompletedProcess(cmd, 0, (PW + "\n").encode(), b"")
+        raise OSError(f"segreto {PW} nel messaggio")
+
+    finale, msg = cifrato.crea_backup_cifrato(root, esegui=_rotto)
+    assert finale is None and msg == "backup cifrato non riuscito (OSError, dettagli nel log)"
+    assert list(temp.iterdir()) == []
+
+
+def test_rotazione_tiene_le_ultime(ambiente, monkeypatch):
+    root, dest, _ = ambiente
+    monkeypatch.setenv("GAS_BACKUP_CIFRATO_KEEP", "2")
+    mac = _Mac()
+    for ora in range(4):
+        cifrato.crea_backup_cifrato(root, esegui=mac, adesso=datetime(2026, 12, 10, ora))
+    (dest / "altro.txt").write_text("non mio")
+    cifrato.crea_backup_cifrato(root, esegui=mac, adesso=datetime(2026, 12, 10, 9))
+    assert sorted(p.name for p in dest.iterdir()) == [
+        "altro.txt", "gas-20261210-030000.dmg", "gas-20261210-090000.dmg"]
+
+
+def test_senza_destinazione(monkeypatch, tmp_path):
+    monkeypatch.delenv("GAS_BACKUP_CIFRATO_DIR", raising=False)
+    monkeypatch.setattr(cifrato, "ICLOUD_DRIVE", tmp_path / "manca")
+    assert cifrato.crea_backup_cifrato(tmp_path, esegui=_Mac())[0] is None
+    monkeypatch.setattr(cifrato, "ICLOUD_DRIVE", tmp_path)
+    assert cifrato.cartella() == tmp_path / cifrato.NOME_CARTELLA
+
+
+def test_ripristino_in_cartella_nuova(ambiente, tmp_path):
+    root, dest, temp = ambiente
+    mac = _Mac()
+    finale, _ = cifrato.crea_backup_cifrato(root, esegui=mac)
+    nuova = tmp_path / "ripristino"
+    out, msg = cifrato.ripristina_backup_cifrato(finale, nuova, esegui=mac)
+    assert out == nuova and "ripristinati .gas_memory.db, .env, .gas_history.json" in msg
+    assert (nuova / ".env").read_text() == "GEMINI_API_KEY=segreta\n"
+    attach = [c for c in mac.chiamate if c[0][:2] == ["hdiutil", "attach"]][0]
+    assert attach[1] == PW.encode() + b"\0" and "-readonly" in attach[0]
+    assert any(c[0][:2] == ["hdiutil", "detach"] for c in mac.chiamate)
+    _nessun_segreto(mac, msg)
+    assert list(temp.iterdir()) == []
+    # mai sopra una cartella che c'è già
+    assert cifrato.ripristina_backup_cifrato(finale, nuova, esegui=mac)[1].startswith(
+        "la cartella di ripristino esiste già")
+
+
+def test_ripristino_password_sbagliata_e_detach_fallito(ambiente, tmp_path):
+    root, dest, temp = ambiente
+    mac = _Mac()
+    finale, _ = cifrato.crea_backup_cifrato(root, esegui=mac)
+    out, msg = cifrato.ripristina_backup_cifrato(finale, tmp_path / "r1",
+                                                 esegui=_Mac(rc_attach=1))
+    assert out is None and "password sbagliata" in msg and not (tmp_path / "r1").exists()
+    mac.rc["detach"] = 1  # immagine che resta montata: niente cancellazioni dentro
+    out, _ = cifrato.ripristina_backup_cifrato(finale, tmp_path / "r2", esegui=mac)
+    assert out is not None and len(list(temp.iterdir())) == 1
+
+
+def test_comando_solo_da_terminale(ambiente, monkeypatch, capsys):
+    """Fuori dalla mano del modello: nessuno strumento «backup» nello schema; la CLI
+    risponde all'uso sbagliato e passa la radice giusta."""
+    root, _, _ = ambiente
+    k = gas.GasKernel(root_dir=str(root), carica_storia=False)
+    assert not any("backup" in t["function"]["name"] for t in k.tools_schema)
+    assert gas.backup_cifrato_cmd(["cifrato", "x"], str(root)) == 1
+    visti = []
+    from modules import backup as _b
+    monkeypatch.setattr(_b, "crea_backup_cifrato",
+                        lambda r: (visti.append(r), (None, "prova"))[1])
+    assert gas.backup_cifrato_cmd(["cifrato"], str(root)) == 1
+    assert visti == [root.resolve()] and "[KO] backup cifrato: prova" in capsys.readouterr().out
