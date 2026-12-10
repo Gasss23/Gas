@@ -6440,8 +6440,9 @@ def doctor(root_dir: Optional[str] = None) -> int:
             client.chat.completions.create(model=model, messages=[{"role": "user", "content": "ping"}], max_tokens=1)
             check("Provider", name, "OK", f"{(time.monotonic() - t0) * 1000:.0f} ms")
         except Exception as e:
+            # Come nella cascata: testo e codice letti senza mai sollevare (V-1 bot #454)
             esito, dettaglio = _classify_provider_error(
-                getattr(e, "status_code", None), str(e), obbligatoria)
+                _codice_stato(e), _testo_eccezione(e), obbligatoria)
             check("Provider", name, esito, dettaglio)
 
     # 2a. Cervello forte (R2 via B): MAI una chiamata vera (consumerebbe l'abbonamento),

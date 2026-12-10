@@ -13798,6 +13798,31 @@ try:
                             forte_acceso=False, chiavi=("GROQ_API_KEY", "OPENROUTER_API_KEY"))
     check("T115R9h status_code con __eq__ che solleva: si passa al provider successivo (V-1 ve #454)",
           _ev[-1].get("content") == "ciao a te" and len(_g.visti) == 2, str(_ev)[-300:])
+
+    # V-1 bot #454: anche il ping dei provider nel doctor legge testo e codice senza sollevare
+    class _ErroreOstile115(Exception):
+        status_code = _EqRotto115()
+
+        def __str__(self):
+            raise RuntimeError("str rotto")
+
+    class _OAIOstile115:
+        def __init__(self, *a, **kw):
+            def _create(*aa, **kk):
+                raise _ErroreOstile115()
+            self.chat = SimpleNamespace(completions=SimpleNamespace(create=_create))
+    _vo115i = gas.OpenAI
+    gas.OpenAI = _OAIOstile115
+    try:
+        _out115i, _rc115i = _doctor_inproc(tempfile.mkdtemp(prefix="gas_dr115i_"),
+                                           {"GEMINI_API_KEY": "finta-115i"})
+    except Exception as _x115i:
+        _out115i, _rc115i = repr(_x115i), None
+    finally:
+        gas.OpenAI = _vo115i
+    check("T115R9i doctor: provider con testo e status_code ostili → riga KO, nessuna eccezione",
+          _rc115i is not None and "gemini" in _out115i and "_ErroreOstile115" in _out115i,
+          _out115i[-400:])
 except Exception as _x115r9:
     import traceback as _tb115r9
     check("T115R9 blocco senza eccezioni", False, repr(_x115r9) + _tb115r9.format_exc()[-800:])
