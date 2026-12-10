@@ -5,7 +5,7 @@
 > Roadmap: `reports/roadmap.md`. Storico, finding chiusi e riserve vecchie per esteso: `reports/stato_storico.md`. Notizie tra le chat: `reports/bacheca.md`.
 > Regola di scrittura: una riga per voce, al massimo 2-3 righe di schermo; il dettaglio va nell'handoff della PR e, quando invecchia, nello storico.
 
-## Su main (905b1a2f, 10 dicembre)
+## Su main (5ff8b57e, 10 dicembre)
 
 - **Mergiate il 10-12** (via dell'operatore, catena di M1):
   - #442 (8e617466) R2 salvavita del forte: in un giorno Gas consuma al massimo il 25% del limite settimanale stimato, poi si ferma e avvisa;
@@ -20,6 +20,7 @@
   - #447 (355cd0dc) R6 C-pin: nel pin della memoria solo tipo ed esito delle righe del diario;
   - #456 (397b3e8f) test dei comandi dei vettori;
   - #453 (b522727c) R9 riserve piccole della riflessione;
+  - #458 (5ff8b57e) R-412-1, parole vuote fuori dalla ricerca della memoria;
   - #454 (488899a0) R9: errori dei provider dal testo o dagli attributi difettosi non fermano più `rifletti` né il turno;
   - #444 (905b1a2f) notte: resoconto dopo l'arresto duro e messaggio del mattino a lista bianca.
   Dopo il merge della #442: riavviare bot, voce e CRM sul Mac.
@@ -118,7 +119,7 @@ Tutte BASSE o COSMETICHE salvo dove è scritto. Il testo completo è nell'archiv
 
 ## Prossimi passi
 
-1. Merge della #444 (M1) e prova sul Mac del messaggio del mattino.
+1. Prova sul Mac del messaggio del mattino (#444, mergiata).
 2. Chiave pubblica della firma e accensione di F5 (decide l'operatore).
 3. R7/R9: una fetta tecnica senza decisioni (sotto-chat di M1, dicembre).
 4. R2: ritarare la stima settimanale sui dati veri (#442, salvavita del forte, mergiata il 10-12).

@@ -2,6 +2,8 @@
 
 Si riscrive a ogni sessione; la storia completa sta in git.
 
+Rispetto a main 5ff8b57e, mergiato nel ramo il 10 dicembre (prima 7c5b2700).
+
 | File | Cosa è cambiato e perché |
 |---|---|
 | `scripts/server/installa_server.sh` | Nuovo. Installazione idempotente del server da root: sicurezza, utenti, venv, servizi. Così il giorno dell'acquisto basta lanciarlo. |
