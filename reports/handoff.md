@@ -1,153 +1,184 @@
 # HANDOFF — Dossier di fine sessione
 
-**Sessione:** 2026-12-10 — PR #456 (test dei comandi dei vettori) riallineata a main 48457a13 su richiesta di M1.
+**Sessione:** 2026-12-10 — R9: riserve piccole della riflessione (sotto-chat di M1). Ramo `claude/r9-riserve-piccole` da main 7c5b2700. Secondo giro: riserve del bot #453, chieste da M1.
 
 ---
 
 ## §0 DECISIONI UMANE RICHIESTE
 
-1. Merge della PR #456 (https://github.com/Gasss23/Gas/pull/456). Numero e URL presi dalla risposta JSON di `gh api -X POST repos/Gasss23/Gas/pulls` al momento della creazione; la PR risulta ancora aperta. L'operatore ha già detto sì e il merge lo fa M1, secondo CLAUDE.md §10.
+1. Merge della PR #453 (https://github.com/Gasss23/Gas/pull/453). Numero e URL presi dalla risposta JSON di `gh api -X POST repos/Gasss23/Gas/pulls`, perché GraphQL non è disponibile in questa sessione. Il merge lo fa M1, secondo la regola di CLAUDE.md §10.
+2. Al merge, #453 e #454 (altra sotto-chat) vanno in conflitto sull'`except` esterno di `GasKernel.rifletti`. Chi mergia per secondo riallinea con la regola 3. Nell'esito va tenuto solo il tipo dell'errore (lo controlla il test T80ah); nel log si tiene `_anteprima_log(_testo_eccezione(e))`, marcato NON FIDATO.
 
 ---
 
 ## §1 SCOPE & ESITO FETTE
 
-- **Fetta 1 — Test T93c** su `calibrate-vectors` ed `eval-vectors`: `FATTA` (`22a632fb`, review #937-VEC e #938-VEC).
-- **Fetta 2 — Voci di §5 segnate ✅**: `FATTA`.
-- **Fetta 3 — Riallineamento a main 48457a13**: `FATTA` (merge `bf133564`, regola 3, review #948-MERGE-456 APPROVATO). In `reports/stato_progetto.md` la #455 è segnata mergiata e la riga doppia «Firma #435» è tolta.
+Scope dato da M1: la prossima voce della roadmap che non chiede decisioni all'operatore, in una fetta piccola. Scelta: R9 «Piccole» (`reports/roadmap.md` §4). Poi M1 ha chiesto di chiudere le riserve del bot #453 nella stessa PR.
+- **Fetta 1 — Ramo d'eccezione di `rifletti`**: `FATTA`. Nell'esito va solo il tipo dell'errore; nel log il testo è limitato e marcato NON FIDATO. La fonte della voce di roadmap non si trova: c'era già nella roadmap importata il 20-10 (`98e7d57b`), senza riferimento. La roadmap lo dice e rimanda anche alla PR #454.
+- **Fetta 2 — R-202-2**: `FATTA`. Il messaggio del recap NON fidato indica `clear`, oppure `gas fida-contatto` se il pin ha lead non fidati.
+- **Fetta 3 — R-204-1**: `FATTA`. Test T80af sugli insiemi disgiunti.
+- **Fetta 4 — R-202-1**: `SALTATA — fuori da una fetta piccola`, perché tocca la provenienza della memoria persistente.
+- **Fetta 5 — Riserva V-1 BASSA del bot #452 in `reports/stato_progetto.md`**: `FATTA`, chiesta da M1.
+- **Fetta 6 — Bot #453 V-2 / R-933R9-1** (consiglio giusto dopo un recap NON fidato): `FATTA` in `535e7b5c`. Review #934 APPROVATO CON RISERVE (due COSMETICHE), chiuse nello stesso diff e riemesse come #935 APPROVATO.
+- **Fetta 7 — Bot #453 V-1 / R-933R9-2** (`__str__` che solleva): `SALTATA — la corregge la PR #454 (altra sotto-chat), indicazione di M1`. Una prima versione con una `_testo_eccezione` propria è stata tolta prima del commit, perché la #454 ha una funzione con lo stesso nome. La review di quella versione è stata fermata senza verdetto.
 
 ---
 
 ## §2 GIT DIFF --STAT (sessione)
 
 ```
- .claude/agents/memoria_revisore.md |   4 ++++
- reports/diff_sessione.md           |  11 +++++------
+ .claude/agents/memoria_revisore.md |  5 +++++
+ gas.py                             | 36 +++++++++++++++++++++++++++---------
+ reports/diff_sessione.md           | 13 +++++--------
  reports/handoff.md                 | n/d
- reports/roadmap.md                 |   6 +++---
- reports/stato_progetto.md          |   5 +++--
- reports/ultimo_report.md           |  14 ++++++--------
- tests/test_unit_kernel.py          |  67 +++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+ reports/roadmap.md                 |  2 +-
+ reports/stato_progetto.md          |  2 ++
+ reports/ultimo_report.md           | 32 +++++++++++++++++++-------------
+ tests/test_unit_kernel.py          | 60 ++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
 ```
 
-NB: regola «n/d»: il conteggio di `reports/handoff.md` non si può misurare mentre il file si sta scrivendo. Per questo la sua riga dice `n/d` e la riga del totale è tolta. Gli altri conteggi vengono da `git -c core.quotePath=false diff --cached --stat=400 48457a132ca54b11cc1b0b2d0f84a8c225c33d11`, lanciato coi report in stage.
+NB: regola «n/d»: il conteggio di `reports/handoff.md` non si può misurare mentre il file si sta scrivendo. Per questo la sua riga dice `n/d` e la riga del totale è tolta. Gli altri conteggi vengono da `git -c core.quotePath=false diff --cached --stat=400 7c5b270090bafb307b1f85891a9dc59e45c84438`, lanciato coi report in stage.
 
 ## §3 GIT LOG --ONELINE (sessione)
 
 ```
-bf133564 Merge di origin/main (48457a13: #442, #445, #450, #452, #455) nel ramo della #456: conflitti solo nei report e nella memoria del revisore (regola 3); review #948-MERGE-456 APPROVATO
-51d0a97d docs(fine-task): report di fine task dei test dei comandi dei vettori (PR #456)
-22a632fb test(vettori): T93c — calibrate-vectors ed eval-vectors con un archivio finto disponibile (roadmap §5.4)
-6ea53f6e chore(revisore): memoria review #938 — APPROVATO
-966ef268 chore(revisore): memoria review #937 — APPROVATO CON RISERVE
+535e7b5c fix(rifletti): bot #453 V-2 — consiglio giusto dopo un recap NON fidato (fida-contatto se il pin ha lead non fidati, niente clear dentro clear)
+25f7edba chore(revisore): memoria review #935 — APPROVATO
+1d7e117f chore(revisore): memoria review #934 — APPROVATO CON RISERVE
+73788572 docs(fine-task): report di fine task della R9 riserve piccole (PR #453)
+0febf328 fix(rifletti): R9 riserve piccole — ramo d'eccezione senza testo esterno nell'esito, recap NON fidato indica clear, test insiemi disgiunti
+5a06814f chore(revisore): memoria review #933 — APPROVATO CON RISERVE
 ```
 
 NB: il commit di fine-task che contiene questo file non compare in questo log, per costruzione.
 
 ## §4 VERDETTO DEL REVISORE (per commit motore)
 
-Verdetti integrali, incollati come li ha restituiti il revisore: #937-VEC (diff 6dbb5d70) e #938-VEC (diff c14bea34, commit `22a632fb`) per i test, #948-MERGE-456 per il merge `bf133564`.
+Tre verdetti, incollati integrali (`.claude/agents/revisore.md`):
+- `0febf328`: #933-R9.
+- `535e7b5c`: #934-R9 (sul diff 87701cf8), poi #935-R9 (sul diff 42c807ed, quello committato, con le due cosmetiche della #934 chiuse).
 
-### Review #937-VEC (diff 6dbb5d70)
+### Review #933-R9 (commit 0febf328)
 
 ## VERDETTO: APPROVATO CON RISERVE
 
-Review #937-VEC del diff staged sul ramo `claude/test-comandi-vettori`, partito da main 7c5b2700. Il diff tocca 1 file (+57). Lo sha256 è 6dbb5d7016128c88…: ho controllato e coincide con quello dichiarato. Prima della review ho letto CLAUDE.md (sez. 5, 8 e 10), reports/stato_progetto.md e la memoria del revisore.
+Review #933-R9. Diff staged sul ramo `claude/r9-riserve-piccole` sopra 7c5b2700: 2 file, +45/−3. Lo sha256 del diff è 9dd63936…, uguale a quello dichiarato e ancora uguale dopo il commit della memoria. Letture obbligatorie fatte: CLAUDE.md, reports/stato_progetto.md, memoria del revisore, riserve in reports/stato_storico.md alle righe 947-951.
 
-Elementi del diff esaminati:
-1. `tests/test_unit_kernel.py:7367` — `_VsPronto93` è un VectorStore finto con `available=True`, `conta` che restituisce 7 e `search` che restituisce risposte fisse. Rischio esaminato: il finto viene sostituito al modulo e potrebbe non tornare a posto. Il ripristino avviene nel `finally`, come in T93b. Il finto non simula strumenti del modello: sostituisce una dipendenza locale, quindi non viola il Wall of Shame. Esito: ok.
-2. `tests/test_unit_kernel.py:7379` — `MemoryStore(default_db_path(_root93c))` lavora in una cartella temporanea. Rischio esaminato: scrittura nel DB reale dell'operatore. `modules/memory/store.py:472` costruisce solo `<root>/.gas_memory.db` e non legge variabili d'ambiente, quindi il rischio non c'è. La cartella si cancella nel `finally`. Esito: ok.
-3. `tests/test_unit_kernel.py:7390` — `GAS_VECTORS_MIN_SIM` viene tolta e poi rimessa solo se c'era. Rischio esaminato: un valore nell'ambiente dell'operatore che falsa i segni ✓/✗. Con la variabile tolta vale la soglia di default 0.30, e il ripristino è corretto. Esito: ok.
-4. `tests/test_unit_kernel.py:7411` — controllo della soglia suggerita da `calibrate_vectors_cmd` (`gas.py:6960`). L'ho rifatta a mano: 5 campioni × 2 risultati (0.62, 0.21) danno 10 valori ordinati. p25 = scores[7] = 0.21, quindi la soglia è 0.21 − 0.05 = 0.16, come atteso, e il risultato non dipende dal campione casuale. Riserva **R-937VEC-1 (BASSA)**: con due soli valori p25 e p50 coincidono (l'output del test stampa `p50=0.210 p25=0.210`). Quindi un errore che usasse p50 al posto di p25 passerebbe inosservato. Restano non provati anche i limiti 0.10/0.80 della soglia, l'esclusione dei risultati che coincidono con la riga cercata e il `min_sim=0.0` passato a `search`, che il finto ignora. Correzione suggerita: risultati con valori tutti distinti. Esito: riserva.
-5. `tests/test_unit_kernel.py:7416` — controllo di `eval_vectors_cmd` (`gas.py:7012`). Senza query mostra statistiche e uso; con la query 0.62 è sopra la soglia 0.30 (✓) e 0.21 è sotto (✗). Le stringhe controllate corrispondono alle `print` del codice. Esito: ok.
+Elementi esaminati:
+- `gas.py:4999` — nell'`except` esterno di `rifletti` il log ora riporta il tipo dell'eccezione più `_anteprima_log(str(e))`, marcato `errore[NON FIDATO]`. Rischio esaminato: incoerenza col ramo dei provider. Il formato è identico a `gas.py:4931` (V-4 della verifica esterna #156). Esito: **ok**.
+- `gas.py:5000` — nell'esito va solo il tipo dell'eccezione. Rischio esaminato: un testo ostile che arriva all'operatore o al log della notte. Ho controllato i tre consumatori: `_stampa_riflessione` a `gas.py:7435`, `modules/notte/notte.py:291`, `modules/telegram/bot.py:852`. Nessuno ricostruisce il messaggio dell'eccezione. Nessun test dipendeva dal vecchio testo «errore interno: …» (1228/0). Esito: **ok**.
+- `gas.py:7455` — il messaggio del recap NON fidato ora consiglia `'clear'` (R-202-2). Rischio esaminato: il consiglio è vero in tutti i contesti in cui viene stampato? Esito: **riserva** R-933R9-1, sotto.
+- `tests/test_unit_kernel.py:9329` — T80af controlla che i due insiemi siano disgiunti e che `run_command` stia tra i tool non fidati: chiude R-204-1 come la riserva chiedeva. Esito: **ok**.
+- `tests/test_unit_kernel.py:9357` — T80ah fa sollevare l'eccezione in `memory.lista_lezioni`. La prima chiamata sta a `gas.py:4835`, prima di qualunque provider, quindi niente rete. Controlla che il testo ostile non sia nell'esito e che il log abbia il marcatore. L'handler di logging viene tolto nel `finally`. Nell'output del chiamante il PASS mostra la riga di log reale, con il testo fra apici dopo `errore[NON FIDATO]=`. Esito: **ok**.
+- `tests/test_unit_kernel.py:9339` — T80ag cattura lo stdout di `_stampa_riflessione` su `_e80aa`, un esito non fidato già esistente. Esito: **ok**.
 
-Contesto:
-- Suite del kernel letta dal file `/tmp/claude-0/s/783638956785/scratchpad/kernel_vec.txt`, non rilanciata: 1227 PASS, 0 FAIL, exit=0, entrambe le righe di T93c PASS.
-- Le tre voci della roadmap segnate ✅ nel working tree (fuori dal diff) sono davvero chiuse. `reports/setup_notte.md:37` dice già che il motore si modifica solo con la firma. `_COSTI_CACHE` è a `gas.py:1383` e T94 c'è.
-- Il diff non tocca la cronologia né `_get_window` e non tocca guardrail o provider.
+Riserve:
+- **R-933R9-1 (COSMETICA)**: `_stampa_riflessione` viene chiamata anche dentro `clear` (`gas.py:7478`, `_clear_con_riflessione`). Lì il consiglio «Per tornare a recap fidati: 'clear'» si stampa mentre l'operatore sta già facendo `clear`, e può sembrare che debba ripeterlo. Inoltre `clear` non basta sempre: `gas.py:4815` lascia il recap non fidato se il pin di memoria mostra dati non fidati (`_pin_non_fidato`, legato a R-202-1). Basterebbe una formula prudente, tipo «di solito basta 'clear'».
+- **R-933R9-2 (BASSA, preesistente, non è una regressione)**: `str(e)` sta fuori dalla protezione di `_anteprima_log`, sia a `gas.py:4999` sia a `gas.py:4931`. Un'eccezione il cui `__str__` solleva esce da `rifletti`, che è dichiarata «non solleva». `clear` e il giro di notte hanno una cintura di protezione, `gas rifletti` (`rifletti_cmd`) no. Il vecchio codice (`{e}`) aveva lo stesso limite.
 
-Cose COSMETICHE:
-- `import shutil as _sh93c` dentro il `finally`, quando `_sh39e` esiste già.
-- Se un comando sollevasse un'eccezione, i `check` andrebbero in NameError e fermerebbero tutto lo script, come già succede in T93b: il guasto sarebbe comunque visibile, non nascosto.
+Cosa NON ho verificato:
+- Non ho rilanciato la suite: ho letto `/tmp/claude-0/s/783638956785/scratchpad/kernel_r9.txt` (1228 PASS, 0 FAIL, exit=0; T80af/ag/ah alle righe 1536-1541), come richiesto.
+- Non ho fatto mutazioni né sonde: gli assert di T80ag/T80ah coprono le due righe cambiate per costruzione.
+- Non ho trovato la fonte originale della voce di roadmap «errore possibile nel ramo d'eccezione». L'interpretazione dell'agente (testo dell'errore non fidato nell'esito e nel log) è plausibile, ma potrebbe intendere anche R-933R9-2.
+- Il comportamento sul Mac e col modello vero non è verificato: non riproducibile qui.
 
-Rischio escluso: non ho fatto girare i mutanti né rilanciato la suite, come chiesto. L'errore che sopravvive (p50 al posto di p25) l'ho ricavato dal calcolo e dai valori stampati nell'output, non da un mutante eseguito. Non ho verificato il comportamento con fastembed e numpy veri: il test usa di proposito un archivio finto.
+Nessun antipattern del Wall of Shame: niente slicing della history, niente output di tool simulati. Il cap delle 10 iterazioni, `_get_window` e il §9 non sono toccati.
 
-Memoria: in `/home/user/Gas/.claude/agents/memoria_revisore.md` ho aggiunto la riga contatore #937-VEC e una lezione: i dati finti per un test su un percentile devono avere valori tutti distinti. Il file è committato da solo con `scripts/commit_memoria_revisore.sh` (commit 966ef268). Il diff staged di `tests/test_unit_kernel.py` è rimasto intatto nell'indice.
+Memoria: in `/home/user/Gas/.claude/agents/memoria_revisore.md` ho aggiunto la riga contatore #933-R9 e una lezione (un testo di aiuto in una funzione di stampa va letto in tutti i suoi chiamanti). Committata con `scripts/commit_memoria_revisore.sh` (commit 5a06814f). L'index staged del diff sotto review è intatto (sha256 ancora 9dd63936). Nel testo della memoria cito `gas.py:4998` per l'except: la riga giusta del log è `gas.py:4999`.
 
-### Review #938-VEC (commit `22a632fb`)
+### Review #934-R9 (diff 87701cf8, prima del commit 535e7b5c)
+
+## VERDETTO: APPROVATO CON RISERVE
+
+Review #934-R9. Diff staged su `claude/r9-riserve-piccole` sopra 73788572: 2 file, +42/−9. Lo sha256 del diff inizia con 87701cf8, come dichiarato, ed è rimasto uguale dopo il commit della memoria. Ho fatto le letture obbligatorie: CLAUDE.md, la parte di stato_progetto.md sulla #453 e la coda di memoria_revisore.md.
+
+**Elementi del diff esaminati**
+- `gas.py:4815` — `rifletti` chiama sempre `_memoria_pin()`. La fiducia del recap ora si calcola come `contaminata or (...)`.
+  - Rischio esaminato: che cambi la fiducia del recap o abbia effetti collaterali.
+  - Prova fatta: una sonda (`/tmp/claude-0/s/783638956785/scratchpad/r934probe/probe.py`) che confronta HEAD e indice su 4 casi, finestra pulita o contaminata per pin fidato o non fidato. Per non chiamare nessun modello, `lista_lezioni` è stata fatta sollevare.
+  - Risultato: `contaminata` è identica in tutti e 4 i casi, quindi la fiducia del recap non cambia.
+  - Unico cambiamento: con finestra contaminata e pin non fidato, `_pin_non_fidato_visto` ora diventa True (a HEAD restava False). Va nella direzione prudente, ed è lo stesso valore che il turno successivo metterebbe comunque (`gas.py:5922`). Chi lo legge è il marcatore di compressione (`gas.py:2039`) e `clear_history` lo azzera.
+  - `_pin_non_fidato` viene sovrascritto anche prima: lo ricalcola ogni turno, quindi non resta niente di vecchio.
+  - Esito: ok.
+- `gas.py:4816` — `esito["pin_non_fidato"]` usa il pin attuale, non `_visto`. È corretto: `clear` azzera `_visto`, quindi per dire se `clear` basta conta solo il pin di adesso. Esito: ok.
+- `gas.py:7459` e `gas.py:7463` — il nuovo consiglio all'operatore. Col pin non fidato rimanda a `gas fida-contatto`: il comando esiste (`gas.py:7214`, avviato da `gas.py:7555`). Altrimenti consiglia `clear`, ma solo fuori da `clear`. Esito: ok, con le due riserve sotto.
+- `gas.py:7487` — `_clear_con_riflessione` passa `dentro_clear=True`. Gli altri chiamanti (`gas.py:7501`, `gas.py:7593`) usano il valore di default. Telegram (`modules/telegram/bot.py:848`) non stampa nessun consiglio di `clear`, quindi resta coerente. Esito: ok.
+- `tests/test_unit_kernel.py:9342` (T80ag2) e `tests/test_unit_kernel.py:9355` (T80ag3) — i due test distinguono davvero il codice nuovo dal vecchio: a HEAD la chiave `pin_non_fidato` manca e il parametro non esiste (TypeError nella sonda). Esito: ok.
+- Suite: 1230 PASS, 0 FAIL, letta dal tuo `/tmp/claude-0/s/783638956785/scratchpad/kernel_r9c.txt`, non rilanciata.
+- Elenco nero di CLAUDE.md: nessuna violazione. Gli slicing nei test tagliano stringhe di output, non la cronologia. Il modello finto `_Rif80` c'era già. `_get_window`, il limite di 10 giri e il blocco dei nomi non sono toccati.
+
+**Riserve (entrambe COSMETICHE)**
+- R-934R9-1: se `_memoria_pin` va in errore e chiude per prudenza (`gas.py:4578`), `pin_non_fidato` vale True. Il messaggio allora dice «lead segnati non fidati» anche se non ce n'è nessuno (sonda: True). È un caso raro: con la lettura dei contatti fallita il segno resta False.
+- R-934R9-2: fuori da `clear`, con pin non fidato e finestra contaminata insieme, il messaggio consiglia solo `gas fida-contatto`. Serve anche `clear`; la riflessione successiva lo dice.
+- Nota, non riserva: `_contatti_per_filtro` ora si legge sempre due volte per riflessione. Si potrebbe passare `_contatti` a `_memoria_pin_varianti`.
+- Fuori dal diff: la riga R-202-2 nel working tree di `reports/roadmap.md` dice ancora solo «usare `clear`». Si può aggiungere «o `gas fida-contatto`».
+
+**Cosa non ho verificato**
+- Chiamate concorrenti a `rifletti` e `run_turn` sullo stesso kernel (bot Telegram): già possibili a finestra pulita, quindi non introdotte qui.
+- La prova col modello vero: non riproducibile in sviluppo.
+- La suite non l'ho rilanciata, come mi hai chiesto.
+
+**Memoria**: riga #934-R9 e una lezione aggiunte a `/home/user/Gas/.claude/agents/memoria_revisore.md`, committate con lo script (commit 1d7e117f). L'indice del diff sotto review non è stato toccato.
+
+### Review #935-R9 (commit 535e7b5c)
 
 ## VERDETTO: APPROVATO
 
-Review #938-VEC: ho rifatto la review dopo la chiusura di R-937VEC-1. Il diff staged è sul ramo `claude/test-comandi-vettori` (1 file, +67) e il suo sha256 c14bea34000aa390… coincide con quello che mi hai dato.
+Review #935-R9 sul diff staged aggiornato di `claude/r9-riserve-piccole`: 2 file, +45/−9. Lo sha256 inizia con 42c807ed, come dichiarato, e non è cambiato dopo il commit della memoria. Le due riserve cosmetiche della #934 sono chiuse; rispetto a 87701cf8 è cambiato solo il testo del consiglio.
 
-Cosa ho esaminato nel diff:
-1. `tests/test_unit_kernel.py:7400` — i valori ora sono tutti distinti (0.90, 0.62, 0.40, 0.21), 5 campioni × 4 = 20 punteggi. Ho rifatto i conti a mano e con uno script a parte: p75 = 0.62, p50 = 0.40, p25 = 0.21, soglia 0.16. Il rischio di R-937VEC-1 (p50 usato al posto di p25 senza che il test se ne accorga) è chiuso. Esito: ok.
-2. `tests/test_unit_kernel.py:7376` — il finto restituisce anche la riga cercata stessa (score 0.99, con l'id della riga). Il rischio era che non scattasse mai: in quel caso l'esclusione resterebbe non provata anche con i test verdi. Con uno script a parte ho verificato che scatta su tutte le 8 righe: le chiavi descrizione/id coincidono con quelle che usa `calibrate_vectors_cmd` (`gas.py:6960`). Se si toglie l'esclusione, il test fallisce due volte: max diventa 0.99 e il caso «solo auto-match» esce con 0 invece di 1. Esito: ok.
-3. `tests/test_unit_kernel.py:7405` — tetto della soglia. Con un solo risultato a 0.95 la soglia calcolata sarebbe 0.90 e viene tagliata a 0.80, come atteso. La pulizia usa `_sh39e` e non c'è più un import nuovo, quindi la cosmetica è chiusa. Esito: ok.
+**Elementi esaminati**
+- `gas.py:4815` — la parte di `rifletti` che valuta sempre il pin. Rischio: che il testo nuovo si porti dietro altri cambi. Ho confrontato il diff con 87701cf8: questa parte e i test T80ag2/T80ag3 sono identici, quindi vale la sonda della #934 (la fiducia del recap non cambia). Esito: ok.
+- `gas.py:7459` (fino a `gas.py:7466`) — il testo del consiglio, R-934R9-1 e R-934R9-2. Ho fatto stampare a `_stampa_riflessione` sull'indice esportato i 4 casi: pin non fidato o no, dentro `clear` o fuori. Esito: ok.
+  - Pin non fidato, fuori da `clear`: il messaggio cita anche «o memoria non leggibile» e finisce con «, poi 'clear'.».
+  - Pin non fidato, dentro `clear`: finisce con «.».
+  - Pin fidato, fuori da `clear`: resta solo «Per tornare a recap fidati: 'clear'».
+  - Pin fidato, dentro `clear`: nessun consiglio.
+- Suite del kernel: `/tmp/claude-0/s/783638956785/scratchpad/kernel_r9d.txt` dice `1230 PASS, 0 FAIL`, `exit=0`, nessun `[FAIL]`. T80ag, T80ag2 e T80ag3 passano.
+- La riga R-202-2 in `reports/roadmap.md`, nel working tree e non nel diff, ora cita anche `gas fida-contatto`. Ok.
+- Elenco nero di CLAUDE.md: nessuna violazione. `_get_window`, il limite di 10 giri e i guardrail non sono toccati.
 
-Altri controlli:
-- Suite letta, non rilanciata (`/tmp/claude-0/s/783638956785/scratchpad/kernel_vec2.txt`): 1227 PASS, 0 FAIL, exit=0. Le due righe di T93c sono PASS e mostrano `max=0.900  p75=0.620  p50=0.400  p25=0.210`.
-- Il ripristino di `VectorStore` e di `GAS_VECTORS_MIN_SIM` nel `finally` è invariato rispetto alla #937.
+**Nota (non è una riserva)**: nessun test controlla che la frase finisca con «, poi 'clear'.» fuori da `clear` e con «.» dentro; l'ho verificato solo con la stampa.
 
-Cose non verificate:
-- Il limite minimo della soglia (0.10) e il `min_sim=0.0` passato a `search`: il finto lo ignora, come avete dichiarato. Restano non provati, ma non sono tra le cose che la PR dice di provare.
-- Non ho fatto girare i mutanti sulla suite. La morte dei mutanti l'ho ricavata dal calcolo e dalla prova che il finto scatta, non da un'esecuzione.
+**Cosa non ho verificato**
+- Chiamate concorrenti a `rifletti` e `run_turn` sullo stesso kernel (bot Telegram): esistevano già a finestra pulita, non le introduce questo diff.
+- Prova col modello vero: non riproducibile in sviluppo.
+- `tests/test_unit_notte.py` non l'ho rilanciato: il diff non tocca `modules/notte/`.
 
-Memoria: in `/home/user/Gas/.claude/agents/memoria_revisore.md` ho aggiunto la riga contatore #938-VEC (nessuna lezione nuova), committata da sola nel commit 6ea53f6e. Il diff staged del test è ancora nell'indice, invariato (c14bea34).
-
-### Review #948-MERGE-456 (merge `bf133564`)
-
-## VERDETTO: APPROVATO
-
-Review #948-MERGE-456 del merge staged di origin/main 48457a13 nel ramo `claude/test-comandi-vettori` (PR #456, HEAD 51d0a97d, base 7c5b2700). Ho letto CLAUDE.md, reports/stato_progetto.md e la memoria del revisore.
-
-**Controlli fatti**
-- sha256 del diff staged: 2bbd828a, uguale a quello che mi hai dato. A fine review è ancora lo stesso.
-- `git diff --cached origin/main -- gas.py modules brains .github scripts .claude/hooks` è vuoto: dal motore e dalla macchina di controllo non arriva niente che non sia già su main.
-- Rispetto a main restano 7 file, esattamente quelli che il ramo ha toccato dalla base: memoria, 4 report di sessione e roadmap/stato, e `tests/test_unit_kernel.py`.
-- Nessun marcatore di conflitto nell'indice.
-
-**Citazioni**
-- `tests/test_unit_kernel.py:7403` — inizio di T93c (finto `_VsPronto93`). Rischio: che il merge abbia cambiato il test già approvato. Le righe +/− rispetto a main sono identiche al diff approvato in #938-VEC (hash del solo contenuto 8d3cf559 sui due lati); cambia solo il numero di riga dell'hunk, 7400. `git merge-file` a tre vie finisce pulito (codice 0) e il risultato è uguale byte per byte all'indice. Esito: ok.
-- `tests/test_unit_kernel.py:7451-7455` — il `finally` di T93c, che rimette a posto `VectorStore` e cancella `_root93c`. Rischio: che il test lasci stato sporco ai test aggiunti da main nello stesso file. Esito: ok. Sull'albero unito la suite del kernel dà 1259 PASS e 0 FAIL (exit=0), compresi i due check T93c.
-- `.claude/agents/memoria_revisore.md:2076-2078` — righe #937-VEC, la lezione e #938-VEC. Rischio: perdere righe di uno dei due lati. Rispetto a main ci sono solo queste 3 righe aggiunte in coda e nessuna tolta: è l'unione corretta. Esito: ok.
-- `reports/stato_progetto.md:54` e roadmap §5.4: rispetto a main ci sono solo le righe del ramo (#456, riserve R26 #455, tre righe ✅), mentre le righe di main (vettori, R26) restano intatte. Esito: ok.
-
-**Note (non sono riserve: il problema sta già su main, non nasce dal merge)**
-- COSMETICA: in `reports/stato_progetto.md` la riga «Firma #435, bot su b1d9e7cb V-1 BASSA» compare due volte, nella versione vecchia e in quella nuova.
-- Sempre in `reports/stato_progetto.md`, la #455 è ancora fra le PR aperte, ma main la contiene già: conviene sistemarla al fine-task.
-
-**Cosa non ho verificato**: il comportamento dei comandi dei vettori con il vero fastembed. La suite ha avuto 6 connessioni rifiutate verso il server dei modelli (cas-server.xethub.hf.co), quindi T93c gira solo col finto. Il pavimento 0.10 e min_sim=0.0 restano non provati, come già dichiarato in #938-VEC.
-
-**Riga contatore**: aggiunta in fondo a /home/user/Gas/.claude/agents/memoria_revisore.md (#948-MERGE-456). È solo nella copia di lavoro, non in staging, così lo staged resta 2bbd828a. Lo script `commit_memoria_revisore.sh` non l'ho lanciato: a merge in corso git rifiuta il commit parziale. Va aggiunta allo staging prima del commit del merge, oppure al fine-task. Il blocco del gate sul Bash l'ha causato una heredoc che parlava di commit, quindi ho usato Edit.
+**Memoria**: riga #935-R9 aggiunta in `/home/user/Gas/.claude/agents/memoria_revisore.md` e committata con lo script (commit 25f7edba), senza lezione nuova. Il diff staged sotto review non è stato toccato.
 
 ## §5 DELTA TEST DEL MOTORE
 
-`tests/test_unit_kernel.py`, rieseguito sull'albero unito con main 48457a13:
+`tests/test_unit_kernel.py`: da 1225 a 1230 PASS (T80af, T80ag, T80ag2, T80ag3, T80ah nuovi). `tests/test_unit_notte.py`: 248 passed. Riepilogo reale, eseguito sul diff di `535e7b5c`:
 
 ```
-=== RIEPILOGO: 1259 PASS, 0 FAIL ===
+=== RIEPILOGO: 1230 PASS, 0 FAIL ===
 ```
 
 Nessun FAIL.
 
 ## §6 STATO CI
 
-Run del ramo al momento della scrittura (`gh api …/actions/runs?branch=claude/test-comandi-vettori`):
+Run del ramo al momento della scrittura (`gh api …/actions/runs?branch=claude/r9-riserve-piccole`):
 
 ```
-48518790763	verifica-bot	completed/success	51d0a97d
-48518782399	verifica-bot	completed/skipped	51d0a97d
-48518776158	CI	completed/success	51d0a97d
-48518686384	verifica-bot	completed/skipped	22a632fb
+48505073801	verifica-bot	completed/skipped	73788572
+48505072628	verifica-bot	completed/success	73788572
+48505062329	CI	completed/success	73788572
+48504970753	verifica-bot	completed/skipped	0febf328
+48504949204	CI	completed/failure	0febf328
 ```
 
 Mappatura commit → run:
-- `51d0a97d` (ultima testa pushata prima del riallineamento): le run elencate qui sopra.
-- i commit del merge `bf133564` e della memoria del revisore: nessuna run su questi SHA, perché si pushano insieme al commit di fine-task.
+- `73788572` (fine-task del primo giro): run elencate qui sopra. CI `success`. `verifica-bot` `success` con verdetto APPROVATO CON RISERVE (due BASSE).
+- `0febf328` (primo push, fatto per aprire la PR prima dei report): run elencate qui sopra. Il job `handoff-check` non poteva passare, perché l'handoff non era ancora nel diff.
+- `5a06814f`: nessuna run su questo SHA, perché è stato pushato insieme a `0febf328`.
+- `1d7e117f`, `25f7edba`, `535e7b5c`: nessuna run su questi SHA, perché si pushano insieme al commit di fine-task.
 - commit di fine-task (questo file): run non ancora disponibile alla scrittura dell'handoff.
 
 ## §7 RISERVE APERTE
 
-- Nessuna riserva aperta dalle review #938-VEC e #948-MERGE-456 (APPROVATO).
-- Bot #456 sul primo giro: V-1 BASSA (T93c non copre il pavimento 0.10 e `min_sim`) e V-2 COSMETICA. Sono accettate da M1 senza altri giri.
+- **Bot #453 V-1 / R-933R9-2 BASSA, preesistente** (`__str__` che solleva in `rifletti`): la chiude la PR #454 (altra sotto-chat), indicazione di M1.
+- **R-202-1** resta aperta: è fuori dallo scope.
+- **Bot #452 V-1 BASSA**: registrata in `reports/stato_progetto.md`, va in una fetta successiva (decisione di M1).
+- Nota della #935, non una riserva: nessun test controlla la chiusa del consiglio («, poi 'clear'.» fuori da `clear`, «.» dentro). Il revisore l'ha verificata con la stampa.
+- **Chiuse**: R-204-1, R-202-2, R-933R9-1 / bot #453 V-2, R-934R9-1, R-934R9-2.

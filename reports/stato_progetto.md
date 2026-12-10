@@ -36,6 +36,7 @@
 - ✅ **#447 MERGIATA il 10-12** R6 C-pin (sotto-chat di M1): nel pin della memoria ogni riga del diario mostra solo tipo ed esito [OK]/[KO], mai argomenti o testo di terzi (pulizia in lettura, diario immutabile). Review #930-CN e #931-CN; riserve BASSE qui sotto; decisione 9 all'operatore.
 - **#444** Notte: resoconto dopo l'arresto duro e messaggio del mattino che dice cosa è successo (sotto-chat di M1): riserve BASSE in quella PR.
 - **#413** (codex) sito TradeGasFX, solo documenti, ferma da novembre.
+- **#453** R9, riserve piccole (ramo `claude/r9-riserve-piccole`, sotto-chat di M1): il ramo d'eccezione di `rifletti` non mette più il testo dell'errore nell'esito (nel log è marcato NON FIDATO); il messaggio del recap NON fidato dice di usare `clear` (R-202-2); test sugli insiemi disgiunti (R-204-1). R-202-1 resta aperta. R-933R9-1 / bot #453 V-2 chiusa nella stessa PR (consiglio giusto: `gas fida-contatto` se il pin ha lead non fidati, niente «clear» dentro `clear`). R-933R9-2 / bot #453 V-1 (`__str__` che solleva) la chiude la #454 (altra sotto-chat). Al merge #453 e #454 vanno in conflitto sull'`except` esterno di `rifletti`: tenere nell'esito solo il tipo dell'errore (T80ah).
 
 ## Problemi dell'ambiente
 
@@ -79,6 +80,7 @@ Tutte BASSE o COSMETICHE salvo dove è scritto. Il testo completo è nell'archiv
 - **R26 codice d'uscita di `gas backup` (#455, mergiata)**: bot sull'head 7677b8fd APPROVATO CON RISERVE, V-1 COSMETICA (le citazioni della review #936-R26 valevano alla base 7c5b2700, non dopo il merge). Fonte: review #950-CN.
 - **Piano di Luca (#434)**: V-1, le tre copie si allineano a mano e lo script del PDF non è nel repo; V-2 COSMETICA.
 - **Riserve di ottobre e prima**: per area in `reports/roadmap.md` §5. Quelle MEDIA ancora aperte: V-1 ve #180 / V-2 bot #180 (codice di cancello e firma: doppia verifica, firma solo coi bottoni, decisione presa, da mettere nel codice); V-B e V-C dei controlli di fine lavoro; R-196-1 (bot con strumenti rotti → RIPROVA); R-ve261-2 e R-ve246-5 del lettore web (decisioni dell'operatore).
+- **Backup cifrato R4, bot #452 su a98fb620 V-1 BASSA** (fetta successiva, decisione di M1 del 10-12): un ripristino con una CARTELLA scelta a mano dentro Documenti, Scrivania o iCloud Drive non viene rifiutato, e `.env` e memoria finirebbero in chiaro in una cartella sincronizzata. Il default (cartella Inizio) è sicuro.
 
 ## Da fare sul Mac (operatore)
 
