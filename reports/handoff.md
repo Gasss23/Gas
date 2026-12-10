@@ -2,7 +2,7 @@
 
 **Sessione:** 2026-12-10 — R6 C-pin: testo di terzi del diario fuori dal promemoria (pin)
 
-Sotto-chat di M1. Ramo `claude/r6-pulizia-diario` da origin/main `7c5b2700`. Fetta del motore (memoria): nessuna regola cambiata. Il 10-12, su richiesta di M1, merge di origin/main `d6e348bd` (#440 #442 #445 #446 #450) nel ramo: review #945-CN. Poi, entrata la #452, secondo merge di origin/main `959060e4`: review #948-CN.
+Sotto-chat di M1. Ramo `claude/r6-pulizia-diario` da origin/main `7c5b2700`. Fetta del motore (memoria): nessuna regola cambiata. Il 10-12, su richiesta di M1, merge di origin/main `d6e348bd` (#440 #442 #445 #446 #450) nel ramo: review #945-CN. Poi, entrata la #452, secondo merge di origin/main `959060e4`: review #948-CN. Poi, entrate la #455 e la #448, terzo merge di origin/main `e69bc4b0`: review #950-CN.
 
 ## §0 DECISIONI UMANE RICHIESTE
 
@@ -17,26 +17,30 @@ Sotto-chat di M1. Ramo `claude/r6-pulizia-diario` da origin/main `7c5b2700`. Fet
 - **Write side (`_riassumi_args`) e `prossima_azione` dei lead**: `SALTATA — fuori dallo scopo «diario nel pin» dato da M1; il diario resta com'è per `ricorda`; la prossima azione è la R-930CN-6`.
 - **Merge di origin/main `d6e348bd`** (10-12, richiesta di M1): `FATTA`. Conflitti: test (blocco C-pin rinominato T123), memoria del revisore, bacheca, stato (a mano, decisione del pin ora 9), log di sessione (versione del ramo). Review #945-CN APPROVATO CON RISERVE (BASSE, chiuse nei report di questo commit).
 - **Secondo merge di origin/main `959060e4`** (#452, R4 backup cifrato): `FATTA`. Conflitti solo nei report (memoria del revisore, stato, log di sessione); codice unito in automatico. Review #948-CN APPROVATO CON RISERVE (R-948CN-1 BASSA chiusa nello stato di questo commit).
+- **Terzo merge di origin/main `e69bc4b0`** (#455 R26, #448 R6 prove): `FATTA`. Conflitti: test del kernel (T121 di main e il nostro T123 in coda, entrambi interi), memoria del revisore, stato, log di sessione. Review #950-CN APPROVATO CON RISERVE (R-950CN-1 BASSA e la cosmetica chiuse nello stato di questo commit).
 
 ## §2 GIT DIFF --STAT (sessione)
 
 ```
- .claude/agents/memoria_revisore.md |  12 +++-
+ .claude/agents/memoria_revisore.md |  13 +++-
  gas.py                             |  27 +++++++
  reports/bacheca.md                 |   2 +
- reports/diff_sessione.md           |  20 +++---
+ reports/diff_sessione.md           |  17 ++---
  reports/handoff.md                 | n/d
  reports/roadmap.md                 |   2 +-
- reports/stato_progetto.md          |  22 +++---
- reports/ultimo_report.md           |  63 ++++++-----------
+ reports/stato_progetto.md          |  34 +++++----
+ reports/ultimo_report.md           |  31 ++++----
  tests/test_unit_kernel.py          | 140 +++++++++++++++++++++++++++++++------
 ```
 
-NB: regola «n/d» — il conteggio di `reports/handoff.md` non è misurabile mentre lo si scrive; riga di totale tolta. Base: `959060e4` (main dopo i merge).
+NB: regola «n/d» — il conteggio di `reports/handoff.md` non è misurabile mentre lo si scrive; riga di totale tolta. Base: `e69bc4b0` (main dopo i merge).
 
 ## §3 GIT LOG --ONELINE (sessione)
 
 ```
+a7b50c62 chore(revisore): memoria review #950 — APPROVATO CON RISERVE
+8e470b69 merge: origin/main e69bc4b0 (#455 #448) in claude/r6-pulizia-diario (PR #447)
+2079b140 docs(fine-task): R6 C-pin — secondo merge di main documentato, riserve del bot sulla #452 nello stato (#948-CN)
 74ead6aa chore(revisore): memoria review #948 — APPROVATO CON RISERVE
 988ebd3d merge: origin/main 959060e4 (#452) in claude/r6-pulizia-diario (PR #447)
 d65a74c5 docs(fine-task): R6 C-pin — merge di main documentato, stato con le PR mergiate il 10-12, test C-pin ora T123 (riserve #945-CN)
@@ -264,6 +268,32 @@ Letture obbligatorie: CLAUDE.md (sez. 5, 8, 10), la coda di `.claude/agents/memo
 
 Memoria: la riga #948-CN e una lezione (il verdetto del bot su una PR mergiata si legge da `gh api …/commits/<head>/check-runs`, il bot non commenta la PR) sono scritte in `/tmp/claude-0/s/503663808920/scratchpad/w447/.claude/agents/memoria_revisore.md`, solo nel working tree e NON in staging (stato `MM`, sha256 del diff staged invariato: 344b87fb). #946 e #947 risultano già usati su altri rami remoti, per questo il numero è #948. Lo script di commit della memoria non l'ho lanciato: siamo dentro il merge, come richiesto.
 
+### Review #950-CN (terzo merge di origin/main e69bc4b0, commit 8e470b69)
+
+## VERDETTO: APPROVATO CON RISERVE
+
+Review #950-CN. Terzo merge in corso di origin/main e69bc4b0 (porta la #455 R26 e la #448 R6 prove) nel ramo `claude/r6-pulizia-diario` (PR #447). HEAD 2079b140, merge-base 959060e4. Ci sono 5 file in staging e lo sha256 del diff staged è 9d805c12: è lo stesso all'inizio e alla fine della review.
+
+Elementi esaminati:
+- `gas.py:1079`: definisce `_riga_diario_pin`, che viene dal ramo. Ho controllato se il merge l'avesse persa o duplicata: l'ho rifatto con `git merge-file` a tre vie (base 959060e4) e il risultato è identico byte per byte all'indice. Esito: ok.
+- `gas.py:4701`: chiamata del pin, viene dal ramo. Le righe di main stanno in un punto lontano, quindi non si sovrappongono. Esito: ok.
+- `gas.py:6936`: `return 1` della R26 di main (la copia off-site fallisce). Ho controllato che fosse dentro l'unione: c'è, e il docstring di main è intatto. Esito: ok.
+- `tests/test_unit_kernel.py:14704`: blocco T121, preso intero da main. Il rischio era che si mescolasse col nostro blocco o che ne alterasse lo stato. Ho rifatto `merge-file`: l'unico conflitto è in coda al file. L'indice corrisponde esattamente alla risoluzione «prima main, poi ramo» con in più una riga vuota tra i due blocchi. I due blocchi sono identici ai rispettivi lati. Secondo l'AST i nomi in comune sono solo d, e, i, cioè variabili di comprensione. T121 rimette a posto l'ambiente nel suo finally. Esito: ok.
+- `tests/test_unit_kernel.py:14913`: blocco T123 (C-pin) del ramo. Ho rilanciato io la suite del kernel sugli alberi esportati: main 1271 PASS 0 FAIL, indice 1280 PASS 0 FAIL rc 0. Il confronto degli id dei check mostra come unica differenza i 9 PASS di T123, quindi il conteggio è main + 9. Il tuo 1280/0 è confermato. Esito: ok.
+- Perimetro: rispetto a main, `git diff --cached --name-only origin/main` mostra come file del perimetro solo gas.py e tests/test_unit_kernel.py. Esito: ok.
+- Report: la memoria è l'unione esatta a multiinsieme (indice = HEAD + (main − base)). La roadmap è identica al risultato di `merge-file`. handoff, ultimo_report, diff_sessione e bacheca sono uguali a HEAD (regola 3). Nessun marcatore di conflitto. Esito: ok.
+
+Riserve:
+- R-950CN-1, BASSA. È una recidiva di R-948CN-1 (PR mergiate segnate senza il verdetto finale del bot). In `reports/stato_progetto.md` la #455 risulta mergiata, ma manca il verdetto del bot sul suo head 7677b8fd: APPROVATO CON RISERVE, con V-1 COSMETICA (le citazioni della review #936-R26 erano valide alla base 7c5b2700, non dopo il merge). Della #448 è riportato solo V-3 (= R-942R6-1). V-1 e V-2 di quella PR riguardavano i suoi report e il merge li ha superati.
+- COSMETICA, già presente in HEAD: la riga «✅ #452 MERGIATA» è ancora sotto «PR aperte».
+- Nota: la PR #460, aperta da un'altra chat, modifica lo stesso `reports/stato_progetto.md`. È probabile un conflitto al prossimo merge.
+
+Cosa NON ho verificato: non ho rilanciato le suite pytest diverse da quella del kernel, perché questo merge non tocca modules/ né altri test. Non ho fatto mutanti: il codice dei due lati è già stato revisionato (#946-R6-merge, #942-R6, #936-R26, #945-CN, #948-CN) e qui ho controllato solo che l'unione fosse fedele.
+
+Memoria: ho aggiunto la riga «#950-CN … APPROVATO CON RISERVE …» in coda a /tmp/claude-0/s/503663808920/scratchpad/w447/.claude/agents/memoria_revisore.md, solo nel working tree e senza metterla in staging. Lo staged è rimasto 9d805c12. Non ho lanciato commit_memoria_revisore.sh perché il merge è in corso. Nessuna lezione nuova.
+
+Output delle suite: /tmp/claude-0/s/503663808920/scratchpad/km3_main.txt e /tmp/claude-0/s/503663808920/scratchpad/km3_idx.txt.
+
 ## §5 DELTA TEST DEL MOTORE
 
 `python tests/test_unit_kernel.py` con `HF_HUB_OFFLINE=1` (nel container il modello di embedding non si scarica: T30e in SKIP), main `7c5b2700` → ramo:
@@ -279,9 +309,11 @@ Dopo il merge di main (`0421978c`): `=== RIEPILOGO: 1264 PASS, 0 FAIL ===` (main
 
 Dopo il secondo merge (`988ebd3d`): `=== RIEPILOGO: 1264 PASS, 0 FAIL ===`; `pytest tests/test_unit_backup_cifrato.py`: 30 passed.
 
+Dopo il terzo merge (`8e470b69`): `=== RIEPILOGO: 1280 PASS, 0 FAIL ===` (main e69bc4b0 1271 + 9 di T123).
+
 ## §6 STATO CI
 
-Testa dopo il primo merge (`d65a74c5`): unit-suite, handoff-check e verifica-bot success. Dopo il secondo merge (`988ebd3d` e il commit di fine-task): run non ancora disponibili alla scrittura.
+Testa dopo il primo merge (`d65a74c5`) e dopo il secondo (`2079b140`): unit-suite, handoff-check e verifica-bot success (bot su 2079b140: APPROVATA, riserve solo BASSE). Dopo il terzo merge (`8e470b69` e il commit di fine-task): run non ancora disponibili alla scrittura.
 
 Run lette via `gh api repos/Gasss23/Gas/actions/runs?branch=claude/r6-pulizia-diario` alla scrittura:
 
@@ -298,6 +330,7 @@ Run lette via `gh api repos/Gasss23/Gas/actions/runs?branch=claude/r6-pulizia-di
 
 - **R-945CN-1/2/3** BASSE: chiuse nei report di questo commit (stato con le PR mergiate il 10-12 e le loro riserve finali, nomi T123, merge documentato).
 - **R-948CN-1** BASSA: chiusa nello stato di questo commit (riserve finali del bot sulla #452, con la V-2 di sicurezza aperta).
+- **R-950CN-1** BASSA e cosmetica: chiuse nello stato di questo commit. Bot su 2079b140: V-1 BASSA (l'ultimo [OK]/[KO] può venire dall'output di `_esito_sintetico`, = R-930CN-3) e V-2 BASSA (T123d non controlla quale esito compare).
 - **R-930CN-2** BASSA: un tipo inventato dal modello in forma di identificativo (≤40 caratteri) passa nel pin pieno, come prima; proposta: lista bianca dei tipi noti.
 - **R-930CN-3** BASSA: l'etichetta [OK]/[KO] nel pin può venire dall'output di uno strumento fidato (solo l'etichetta, mai testo); docstring corretta.
 - **R-930CN-6** BASSA: la `prossima_azione` dei lead resta testo libero nel pin pieno (C-pin chiusa a metà).
