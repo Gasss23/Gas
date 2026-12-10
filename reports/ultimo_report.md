@@ -32,6 +32,7 @@ Fetta unica: **R5, preparazione del server** (chiesta da M1) — **FATTA**.
 - Guida per l'operatore: `reports/guida_server_netcup.md`.
 - Aggiornati la roadmap (R5 e capitolo 8) e lo stato del progetto.
 - Su richiesta di M1, guida e stato segnano backup e Claude sul server come «da decidere all'acquisto», con la raccomandazione (ef521f09).
+- Verifica esterna #451: APPROVATO CON RISERVE, solo BASSE, portate nella guida (prova del crollo, limiti dell'allarme) e nello stato (cf6e9518).
 
 Revisore:
 - #939-R5 BOCCIATO, con 2 MEDIA corrette: la ripresa al boot sarebbe stata uccisa da systemd; l'aggiornamento passava da `/tmp`, dando a gas una strada verso root.

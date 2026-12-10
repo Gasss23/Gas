@@ -33,11 +33,11 @@ PR letta con `gh api "repos/Gasss23/Gas/pulls?head=Gasss23:claude/r5-server-prep
  .claude/perimetro_review.txt                              |   2 ++
  .github/workflows/ci.yml                                  |   8 ++++++++
  reports/diff_sessione.md                                  |  27 +++++++++++++++------------
- reports/guida_server_netcup.md                            | 191 +++++++++++++++
+ reports/guida_server_netcup.md                            | 207 +++++++++++++++
  reports/handoff.md                                        | n/d
  reports/roadmap.md                                        |   6 +++---
- reports/stato_progetto.md                                 |  10 ++++++++--
- reports/ultimo_report.md                                  |  51 +++++++++++++++++++++++++++++++++++++--------------
+ reports/stato_progetto.md                                 |  16 ++++++++++++++--
+ reports/ultimo_report.md                                  |  52 ++++++++++++++++++++++++++++++++++++++--------------
  scripts/server/allarme.sh                                 |  89 +++++++++++++++
  scripts/server/installa_server.sh                         | 276 +++++++++++++++
  scripts/server/systemd/gas-allarme@.service.in            |   9 +++++++++
@@ -57,6 +57,8 @@ NB:
 ## §3 GIT LOG --ONELINE (sessione)
 
 ```
+cf6e9518 docs(r5): note della verifica esterna #451 — prova del crollo e limiti dell'allarme
+87febf2a docs(r5): fine task rifatto dopo ef521f09 — decisioni all'acquisto e stato CI
 ef521f09 docs(r5): backup e Claude sul server «da decidere all'acquisto», con raccomandazione
 b88ad124 docs(r5): report di fine task — preparazione del server Netcup
 48e12a74 fix(r5): riserve della review #940 — /tmp del bot e cartelle sopra la copia di root
@@ -251,9 +253,11 @@ Lo skip è `test_senza_root_si_ferma`: salta da root, perché lo script partireb
 Output reale (`gh api repos/Gasss23/Gas/actions/runs?branch=claude/r5-server-preparazione`; `gh run` porcelain non è disponibile qui) alla scrittura dell'handoff:
 
 ```
-48495736521	verifica-bot	pull_request_target	ef521f09	in_progress	-
+48495823315	verifica-bot	pull_request_target	87febf2a	in_progress	-
+48495820332	CI	push	87febf2a	in_progress	-
+48495736521	verifica-bot	pull_request_target	ef521f09	completed	cancelled
 48495734378	CI	push	ef521f09	in_progress	-
-48495637589	verifica-bot	pull_request_target	b88ad124	in_progress	-
+48495637589	verifica-bot	pull_request_target	b88ad124	completed	cancelled
 48495634397	CI	push	b88ad124	in_progress	-
 48495097456	verifica-bot	pull_request_target	48e12a74	completed	success
 48495091455	verifica-bot	pull_request_target	48e12a74	completed	skipped
@@ -261,13 +265,20 @@ Output reale (`gh api repos/Gasss23/Gas/actions/runs?branch=claude/r5-server-pre
 48494750296	CI	push	0902c579	in_progress	-
 ```
 
+Job, letti da `gh api …/runs/<id>/jobs`:
+- handoff-check è success su 87febf2a, ef521f09 e b88ad124;
+- handoff-check è failure su 48e12a74 e 0902c579. È atteso: a quei commit l'handoff non era ancora nel diff (V-A);
+- unit-suite era ancora in corso su tutti gli SHA alla scrittura.
+
 Mappatura commit → run:
-- ef521f09: CI 48495734378 (in corso); verifica-bot 48495736521 (in corso).
-- b88ad124 (report del primo /fine-task): CI 48495634397 (in corso); verifica-bot 48495637589 (in corso).
-- 48e12a74: CI 48495058925 (in corso); verifica-bot 48495097456 (completata, success).
-- a9b474a8: nessuna run su questo SHA (pushato insieme a 48e12a74).
-- 0902c579: CI 48494750296 (in corso).
-- 8052c1fb, 71c26023: nessuna run su questi SHA (pushati insieme a 0902c579).
+- cf6e9518 (note della verifica esterna): run non ancora disponibile alla scrittura dell'handoff.
+- 87febf2a: CI 48495820332 (unit-suite in corso, handoff-check success); verifica-bot 48495823315 (in corso).
+- ef521f09: CI 48495734378 (unit-suite in corso, handoff-check success); verifica-bot annullata (superata dal push dopo).
+- b88ad124: CI 48495634397 (unit-suite in corso, handoff-check success); verifica-bot annullata (superata).
+- 48e12a74: CI 48495058925 (unit-suite in corso, handoff-check failure attesa); verifica-bot 48495097456 success.
+- a9b474a8: nessuna run su questo SHA.
+- 0902c579: CI 48494750296 (unit-suite in corso, handoff-check failure attesa).
+- 8052c1fb, 71c26023: nessuna run su questi SHA.
 - Commit di fine-task: run non ancora disponibile alla scrittura dell'handoff.
 
 ## §7 RISERVE APERTE
@@ -277,4 +288,8 @@ Mappatura commit → run:
   - `~/server-nuovo` rimasta da un aggiornamento interrotto;
   - i valori personalizzati non vengono ricordati tra un giro e l'altro;
   - `timedatectl` va provato sull'immagine Netcup.
+- Verifica esterna #451 (https://github.com/Gasss23/Gas/pull/451#issuecomment-7578633509): APPROVATO CON RISERVE, nessuna ALTA o MEDIA. Le BASSE sono portate nella guida e nello stato (cf6e9518):
+  - V-1: `OnFailure` con `Restart=always` è da provare (prova del crollo nella guida);
+  - V-2: possibile falso allarme dell'«uomo morto» durante un riavvio;
+  - V-3: i due allarmi condividono il limite di uno all'ora.
 - Da provare sul server vero, primo giorno: `KillMode=process`, `RemainAfterExit` e `PrivateTmp` (restart del bot con un compito in corso; riavvio del server).
