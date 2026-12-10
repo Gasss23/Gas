@@ -9486,6 +9486,22 @@ try:
         _e80f = {"sollevata": repr(_x80f)}
     check("T80R9f status_code che solleva sul primo provider: la riflessione passa al successivo (R-940R9-1)",
           _e80f.get("ok") is True and _e80f.get("provider") == "groq", str(_e80f))
+
+    class _EqRotto80:
+        def __eq__(self, altro):
+            raise RuntimeError("eq rotto")
+        __hash__ = object.__hash__
+
+    class _StatoOstile80(Exception):
+        status_code = _EqRotto80()
+
+    _setup80({_FLASH80: _StatoOstile80("x"), _GROQ80: _RISP_OK80})
+    try:
+        _e80h = _k80_con_storia().rifletti()
+    except Exception as _x80h:
+        _e80h = {"sollevata": repr(_x80h)}
+    check("T80R9h status_code con __eq__ che solleva: la riflessione passa al successivo (R-943R9-1)",
+          _e80h.get("ok") is True and _e80h.get("provider") == "groq", str(_e80h))
     _setup80({_FLASH80: _RISP_OK80})
     _k80g = _k80_con_storia()
 
