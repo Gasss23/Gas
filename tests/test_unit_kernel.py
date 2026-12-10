@@ -9473,6 +9473,33 @@ try:
         _e80x = {"sollevata": repr(_x80x)}
     check("T80R9b tutti i provider falliti con testi d'errore difettosi: «nessun provider», non «errore interno»",
           _e80x.get("ok") is False and "nessun provider" in str(_e80x.get("errore")), str(_e80x))
+
+    class _StatoRotto80(Exception):
+        @property
+        def status_code(self):
+            raise RuntimeError("status rotto")
+
+    _setup80({_FLASH80: _StatoRotto80("x"), _GROQ80: _RISP_OK80})
+    try:
+        _e80f = _k80_con_storia().rifletti()
+    except Exception as _x80f:
+        _e80f = {"sollevata": repr(_x80f)}
+    check("T80R9f status_code che solleva sul primo provider: la riflessione passa al successivo (R-940R9-1)",
+          _e80f.get("ok") is True and _e80f.get("provider") == "groq", str(_e80f))
+    _setup80({_FLASH80: _RISP_OK80})
+    _k80g = _k80_con_storia()
+
+    def _diario_rotto80(*_a, **_kw):
+        raise _StrRotto80()
+    _k80g.memory.append_diario = _diario_rotto80
+    try:
+        _e80g = _k80g.rifletti()
+    except Exception as _x80g:
+        _e80g = {"sollevata": repr(_x80g)}
+    check("T80R9g rete esterna di rifletti con un errore dal testo difettoso: esito d'errore, "
+          "mai un'eccezione (R-940R9-1)",
+          _e80g.get("ok") is False
+          and str(_e80g.get("errore")).startswith("errore interno: <_StrRotto80"), str(_e80g))
     try:
         _t80y = gas._testo_eccezione(_StrSottoclasse80())
         _t80y2 = gas._testo_eccezione(_StrRotto80())
@@ -13683,7 +13710,6 @@ except Exception as _e115x:
     import traceback as _tb115
     check("T115 blocco senza eccezioni", False, repr(_e115x) + _tb115.format_exc()[-800:])
 
-# ---------- T116: clienti del CRM protetti come i lead (R-803-4, operatore 2026-11-17) ----------
 # ---------- T115R9: errori dei provider con testo o attributi difettosi (R-939R9-1/2) ----------
 print("\n--- T115R9: run_turn con errori dei provider dal testo o dagli attributi difettosi ---")
 _sv115r9 = os.environ.get("GAS_SOLO_OPUS")
@@ -13730,6 +13756,7 @@ finally:
     else:
         os.environ["GAS_SOLO_OPUS"] = _sv115r9
 
+# ---------- T116: clienti del CRM protetti come i lead (R-803-4, operatore 2026-11-17) ----------
 print("\n--- T116: clienti del CRM solo al cervello forte ---")
 try:
     from modules.crm.store import CRMStore as _CRM116
