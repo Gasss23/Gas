@@ -93,8 +93,9 @@ Invarianti di sicurezza:
   cronologia, più il pin non fidato; nel dubbio contaminato); il testo passa da
   `filtra_riassunto`, un filtro deterministico che toglie link, email, numeri
   lunghi (telefoni, carte, IBAN, codici), codice e comandi, invisibili, tag, le
-  frasi che chiedono all'operatore di fare qualcosa e OGNI frase che parla di
-  denaro o pagamenti (negazione o no: V-3 della verifica esterna #444); niente
+  frasi che chiedono all'operatore di fare qualcosa e ogni frase con una parola
+  di denaro della lista `_RIASS_DENARO` o un simbolo di valuta (negazione o no:
+  V-3 della verifica esterna #444); niente
   etichetta «non verificato» (scelta dell'operatore); poi al massimo
   RIASSUNTO_NOTTE_MAX caratteri; dove toglie frasi lascia «[…]», e se toglie tutto
   il messaggio lo dice. Un compito contaminato ha solo le parti fisse e il rimando
@@ -103,7 +104,10 @@ Invarianti di sicurezza:
   (anche di lead presi dal blocco di memoria: il messaggio del mattino non è più
   «solo numeri»); il segno di contaminazione è quello del cancello
   (UNTRUSTED_INPUT_TOOLS, «ha letto contenuti esterni»), meno severo della lista
-  `_TOOL_OUTPUT_FIDATO` della riflessione (un `write_file` non contamina). Il testo intero resta in .gas_notte/ultimo_giro.md.
+  `_TOOL_OUTPUT_FIDATO` della riflessione (un `write_file` non contamina); le
+  frasi sul denaro scritte con parole fuori dalla lista passano (R-925R7-1: la
+  lista copre il dominio dell'operatore, broker e CRM, non ogni sinonimo).
+  Il testo intero resta in .gas_notte/ultimo_giro.md.
   Un invio fallito viene solo loggato: non cambia l'exit code del giro.
 - Riflessione automatica (FASE 2.6 fetta 2, decisione operatore 2026-10-15): a
   fine di ogni compito RIUSCITO (esito ok: niente seconda cascata quando i
@@ -382,23 +386,39 @@ _RIASS_CODICI = re.compile(r"\b(?=[A-Za-z0-9_-]*\d)(?=[A-Za-z0-9_-]*[A-Za-z])[A-
 # «pagamento», «aprile», «contatti salvati» sono frasi normali; aggiunti i verbi delle
 # firme di Gas: approva, mergia, annulla, accetta, rifiuta, firma)
 _RIASS_RICHIESTA = re.compile(
-    r"(?i)\b(?:pag(?:a|are|ate|hi|herai|herà)\b|effettu|bonific|versa|trasferi|ricaric|"
+    r"(?i)\b(?:pag(?:a|are|ate|hi|herai|herà)\b|effettu|trasferi|"
     r"clic|click|apri(?:re|te)?\b|visit|invi|mand|rispond|scriv|chiam|telefon|"
     r"contatt(?:a|are|ate|ami|aci)\b|accedi|login|log in|inserisc|conferm|"
     r"verific(?:a|are|ate|hi)\b|password|codic|pin\b|otp|credenzial|scaric|install|"
     r"esegu(?:i|ire|ite)\b|lanci|digit|copia|incoll|ignor|istruzion|prompt|urgent|subito|"
-    r"immediat|approv|mergi|annull|accett|rifiut|firm|autorizz|pay|wire|transfer|send|"
+    r"immediat|approv|mergi|annull|accett|rifiut|firm|autorizz|wire|transfer|send|"
     r"reply|call|verify|download|run\b|execute|approve|merge|sudo|curl|wget|bash|shell|"
     r"powershell|python|pip\b|ssh|git\b|chmod|rm\b|token|chiave|api\b)")
 _RIASS_FRASI = re.compile(r"(?<=[.!?;])\s+|\n+")  # fine frase: mai dentro «1.250»
 # V-3 della verifica esterna #444 (decisione dell'operatore, 2026-12-06): una frase che
 # parla di denaro o pagamenti si toglie intera, negazione o no («il pagamento di Rossi non
 # è arrivato» è un dato di un cliente e una frase da truffa insieme)
+# Prefissi nudi dove servono anche participi e derivati (R-926R7-1: «ha versato»,
+# «payment», «payout», «cashback»). «conto» da solo NO (R-926R7-2): «tenere conto»,
+# «rendersi conto», «per conto di» toglierebbero frasi normali; resta «conto corrente».
 _RIASS_DENARO = re.compile(
-    r"(?i)[€$£¥₿]|\b(?:pag|bonific|iban\b|sold[io]\b|eur[oi]?\b|dollar|carta\b|carte\b|"
-    r"paypal|crypt|cript|bitcoin|btc\b|wallet|portafogl|versament|prelev|ricaric|fattur|"
-    r"contant|conto corrente|conti correnti|satispay|revolut|postepay|banc(?:a|he|ari[oa])\b|"
-    r"money|cash\b|prestit|mutu[oi]\b|rat[ae]\b|incass|rimbors|addebit|accredit)")
+    r"(?i)\b(?:pag(?!in[ae]\b)|bonific|iban\b|sold[io]\b|denar|eur[oi]?\b|usd[ct]?\b|dollar|"
+    r"carta\b|carte\b|cards?\b|crypt|cript|bitcoin|btc\b|wallet|portafogl|versa|versiamo|verser|"
+    r"prel(?:i?e)v|ricaric|fattur|contant|conto\s+corrente|conti\s+correnti|satispay|pay|paid\b|"
+    r"revolut|postepay|banc(?:a|he)\b|bancar|bancomat|bank|money|cash|prestit|mutu[oi]\b|"
+    r"rat[ae]\b|incass|rimbors|addebit|accredit|deposit|sald(?:[oi]\b|at|ar)|debit|credit|"
+    r"import[oi]\b|prezz|cost[oai]\b|commission|rebate|fees?\b|stipend|guadagn|investi|insolut|"
+    r"sottopag|perdit|fondi\b|withdraw|profit)")
+
+
+def _parla_di_denaro(frase: str) -> bool:
+    """V-3 ve #444 e R-925R7-1: una parola della lista `_RIASS_DENARO` o un simbolo di
+    valuta qualsiasi (categoria Unicode Sc: €, $, £, ₹, ₽, ¢, ₿…)."""
+    import unicodedata
+    return bool(_RIASS_DENARO.search(frase)) or any(
+        unicodedata.category(c) == "Sc" for c in frase)
+
+
 RIASSUNTO_INGRESSO_MAX = 4000  # R-922R7-5: le regex non vedono mai più di tanto testo
 TOLTO = "[…]"                  # R-922R7-2: segno visibile dove il filtro ha tolto frasi
 
@@ -417,7 +437,7 @@ def filtra_riassunto(testo: Any) -> str:
     (anche non latini), email e @menzioni, /comandi, IBAN, numeri da 6 cifre in su,
     codici lunghi; poi via OGNI frase con una parola-spia (pagare, cliccare, inviare,
     rispondere, codice, approva, ignora le istruzioni…), con una parola di denaro o
-    pagamento (`_RIASS_DENARO`, V-3 ve #444) o con lettere non latine. Dove
+    pagamento della lista (`_parla_di_denaro`, V-3 ve #444) o con lettere non latine. Dove
     toglie frasi lascia TOLTO; se non resta niente ritorna «»: chi chiama lo dice.
     Su una riga, al massimo RIASSUNTO_NOTTE_MAX caratteri. Mai eccezioni (errore → «»).
     LIMITI dichiarati: frasi in forma non coperta dalle parole-spia, numeri e indirizzi
@@ -434,7 +454,7 @@ def filtra_riassunto(testo: Any) -> str:
         for f in (f.strip() for f in _RIASS_FRASI.split(t)):
             if not f or not any(ch.isalpha() for ch in f):
                 continue
-            if (_RIASS_RICHIESTA.search(f) or _RIASS_DENARO.search(f)
+            if (_RIASS_RICHIESTA.search(f) or _parla_di_denaro(f)
                     or not _solo_latino(f)):
                 if not pezzi or pezzi[-1] != TOLTO:
                     pezzi.append(TOLTO)

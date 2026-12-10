@@ -79,9 +79,11 @@ leggi_righe, cerca_testo, conta_file, data_ora).
    frasi lascia «[…]», e se toglie tutto il messaggio lo dice. Un compito che ha letto contenuti esterni
    ha solo le parti fisse e il rimando ai dettagli. Rischi che restano: frasi in una forma che il filtro
    non conosce, numeri o indirizzi scritti in lettere, e i nomi (anche dei lead), quindi il messaggio
-   non è più «solo numeri». Ogni frase che parla di denaro o pagamenti (pagamento, bonifico, IBAN,
-   soldi, €, carta, PayPal, crypto, banca…) si toglie intera, anche con la negazione: «il pagamento di
-   Rossi non è arrivato» diventa «[…]» (V-3 della verifica esterna #444). Il messaggio
+   non è più «solo numeri». Una frase con una parola di denaro della lista del filtro (pagamento,
+   bonifico, IBAN, soldi, deposito, saldo, prezzo, commissione, rebate, carta, PayPal, crypto, banca,
+   e altre) o con un simbolo di valuta si toglie intera, anche con la negazione: «il pagamento di
+   Rossi non è arrivato» diventa «[…]» (V-3 della verifica esterna #444). Un sinonimo fuori lista
+   passa. Il messaggio
    d'errore non c'è mai; la risposta intera resta in `.gas_notte/ultimo_giro.md`.
    Per spegnerlo: `GAS_NOTTE_TELEGRAM=0` nel `.env`. Se l'invio fallisce il giro finisce lo stesso.
    Se il giro si interrompe per un errore ti arriva comunque una riga «INTERROTTO alle …» (dettagli in

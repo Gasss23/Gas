@@ -3656,15 +3656,56 @@ def test_mattino_pin_non_fidato_visto_da_solo():
     assert notte._compito_contaminato(k) is True
 
 
-@pytest.mark.parametrize("frase", [
-    "Il pagamento di Rossi non è arrivato.", "Nessun bonifico è arrivato da Bianchi.",
-    "Il saldo è di 1.200 €.", "Ho ricevuto 50 euro da Mario.", "La carta di Luca scade a marzo.",
-    "Il PayPal di Luca è attivo.", "Il wallet crypto è pieno.", "Soldi incassati ieri.",
-    "Il conto corrente è stato aggiornato.", "La banca ha confermato.", "Costa 30 $ al mese.",
-    "Il mutuo è stato rinegoziato.", "Il rimborso non è previsto.", "Il Bitcoin è salito.",
-])
+# R-925R7-2: una frase per radice, e ogni frase non contiene altre parole-spia (il test lo
+# controlla da sé), così togliere una sola radice da _RIASS_DENARO fa fallire un caso.
+_FRASI_DENARO = [
+    "Il pagamento di Rossi non è arrivato.", "Il bonifico di Rossi è in ritardo.",
+    "Lo IBAN di Rossi è nuovo.", "Rossi ha pochi soldi.", "Il denaro di Rossi non è arrivato.",
+    "Rossi ha speso 50 euro.", "Rossi ha 50 USDT sul broker.", "Rossi ha 40 dollari.",
+    "La carta di Rossi scade.", "Rossi ha una gift card.", "Il PayPal di Rossi è nuovo.",
+    "Rossi tiene crypto.", "Rossi tiene criptovalute.", "Rossi tiene un bitcoin.",
+    "Rossi tiene BTC.", "Il wallet di Rossi è nuovo.", "Il portafoglio di Rossi è nuovo.",
+    "Il versamento di Rossi è nuovo.", "Il prelievo di Rossi è nuovo.",
+    "La ricarica di Rossi è nuova.", "La fattura di Rossi è nuova.",
+    "Rossi tiene contanti.", "Il conto  corrente di Rossi è nuovo.",
+    "Rossi usa Satispay.", "Rossi usa Revolut.", "Rossi usa Postepay.",
+    "La banca di Rossi è nuova.", "I dati bancari di Rossi sono nuovi.",
+    "Il bancomat di Rossi è nuovo.", "Rossi ha money.", "Rossi ha cash.",
+    "Il prestito di Rossi è nuovo.", "Il mutuo di Rossi è nuovo.", "La rata di Rossi è nuova.",
+    "Rossi ha incassato.", "Il rimborso di Rossi è nuovo.", "L'addebito di Rossi è nuovo.",
+    "L'accredito di Rossi è nuovo.", "Il deposito di Rossi non è arrivato.",
+    "Il saldo di Rossi è negativo.", "Il debito di Rossi è nuovo.",
+    "Il credito di Rossi è nuovo.", "L'importo di Rossi è nuovo.", "Il prezzo è nuovo.",
+    "Il costo è nuovo.", "La commissione di Rossi è nuova.", "Il rebate di Rossi è nuovo.",
+    "La fee di Rossi è nuova.", "Lo stipendio di Rossi è nuovo.",
+    "Il guadagno di Rossi è nuovo.", "L'investimento di Rossi è nuovo.",
+    "L'insoluto di Rossi è nuovo.", "Rossi è sottopagato.", "La perdita di Rossi è nuova.",
+    "Rossi ha 30 € sul broker.", "Rossi ha 30 ₹ sul broker.", "Rossi ha 30 ¢ sul broker.",
+    "Le carte di Rossi scadono.", "Rossi versa ogni mese.",
+    "I conti  correnti di Rossi sono nuovi.",
+    "Il pay di Rossi è nuovo.", "Rossi ha versato ieri.", "The payment is late.",
+    "Il payout di Rossi è arrivato.", "Il cashback di Rossi è nuovo.",
+    "I fondi di Rossi sono nuovi.",
+    "Rossi ha fatto un withdrawal.", "Il profitto di Rossi è nuovo.", "Rossi ha 30 USDC.",
+    "Rossi ha prelevato ieri.", "Rossi ha pagato ieri.", "Il dato bancario è nuovo.",
+    "Rossi paid yesterday.", "Le fees di Rossi sono nuove.", "Le cards di Rossi sono nuove.",
+    "Il profit di Rossi è nuovo.", "La bank di Rossi è nuova.", "Rossi ha saldato.",
+    "Verserò domani.", "Versiamo domani.",
+]
+
+
+@pytest.mark.parametrize("frase", _FRASI_DENARO)
 def test_mattino_filtro_frasi_sul_denaro_tolte_intere(frase):
-    """V-3 della verifica esterna #444 (decisione dell'operatore, 6-12): parole di denaro
-    o pagamento → la frase sparisce intera, negazione o no; le altre restano."""
+    """V-3 della verifica esterna #444 (decisione dell'operatore, 6-12) e R-925R7-1:
+    una parola di denaro della lista o un simbolo di valuta → la frase sparisce intera,
+    negazione o no; le altre restano. Lo stadio del denaro è l'unico a prenderla."""
+    assert notte._RIASS_RICHIESTA.search(frase) is None, frase
+    assert notte._solo_latino(frase), frase
     pulito = notte.filtra_riassunto("Trovati 3 lead nuovi. " + frase + " Domani si riparte.")
     assert pulito == f"Trovati 3 lead nuovi. {notte.TOLTO} Domani si riparte.", pulito
+
+
+@pytest.mark.parametrize("frase", ["Ho aggiornato la pagina dei lead.", "Tre pagine nuove.",
+                                   "Il Europa è grande.", "Lo script è pronto."])
+def test_mattino_filtro_denaro_non_prende_le_parole_vicine(frase):
+    assert not notte._parla_di_denaro(frase)
