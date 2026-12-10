@@ -1,12 +1,12 @@
 # HANDOFF — Dossier di fine sessione
 
-**Sessione:** 2026-12-06 — Coda notte voce 9: test del bot #281 (V-1) e fonte dell'esito della firma (V-2)
+**Sessione:** 2026-12-06 e 2026-12-10 — Coda notte voce 9: test del bot #281 (V-1) e fonte dell'esito della firma (V-2); merge di main nel ramo
 
-Sotto-chat di M1 (il turno di notte automatico è fermo da fine ottobre). Ramo `claude/coda-notte-voce9` da origin/main `078a32af`. Fetta di sicurezza (firme): nessun cambio di regola, solo test e una lettura del DB in meno.
+Sotto-chat di M1 (il turno di notte automatico è fermo da fine ottobre). Ramo `claude/coda-notte-voce9` da origin/main `078a32af`; il 10-12, su richiesta di M1, merge di origin/main `94f01b80` (#443) nel ramo (base nuova dei blocchi git). Fetta di sicurezza (firme): nessun cambio di regola, solo test e una lettura del DB in meno.
 
 ## §0 DECISIONI UMANE RICHIESTE
 
-1. Merge della PR #440 (https://github.com/Gasss23/Gas/pull/440), a cura di M1. Il check `verifica-bot` oggi finisce in `startup_failure` su tutte le PR (problema dell'account, in mano a M1): la PR aspetta il bot.
+1. Merge della PR #440 (https://github.com/Gasss23/Gas/pull/440), a cura di M1, quando CI e `verifica-bot` sono verdi sulla nuova testa (il bot è ripartito il 6-12).
 2. Fetta di sicurezza (firme): secondo passaggio indipendente nella chat claude.ai col link della PR (fine-task §4quater).
 
 ## §1 SCOPE & ESITO FETTE
@@ -14,26 +14,29 @@ Sotto-chat di M1 (il turno di notte automatico è fermo da fine ottobre). Ramo `
 - **Fetta 1 — V-1 bot #281, test mancanti**: `FATTA`. T78ai (rifiuto dell'operatore), T78aj (firma non riconosciuta, via click del bridge), T78ak (hash non integro), T78al (memoria degradata, tabella dei segni illeggibile, memoria senza il metodo).
 - **Fetta 2 — V-2 bot #281, DB letto più volte**: `FATTA`. `_fonte_esito_firma` restituisce la fonte; `recupera_esito_firma` non rilegge il segno (clear 2 → 1 lettura; riscrittura 3 → 2, la seconda è il controllo anti-doppione di `_storia_esito_firma`). T78am.
 - **Fetta 3 — coda notte e stato**: `FATTA`. Voce 9 tolta da «Da fare» di `reports/coda_notte.md`, «Fatte» aggiornata con la PR #440; `reports/stato_progetto.md` aggiornato.
+- **Fetta 4 — merge di origin/main 94f01b80 (#443) nel ramo** (10-12, richiesta di M1): `FATTA`. Conflitti solo in memoria del revisore, stato e report (regola 3 di `reports/lavoro_parallelo.md`): report della sessione dal ramo (riserve e decisioni di main già nello stato), memoria e stato con entrambi i lati. Review #927-CN APPROVATO CON RISERVE; R-927CN-1 sistemata nello stato. Kernel sull'albero unito 1241 PASS, 0 FAIL.
 - **Nota cosmetica del revisore** (commento in `recupera_esito_firma`): `SALTATA — non è una riserva; cambiarla avrebbe richiesto un nuovo giro di review per un commento`.
 
 ## §2 GIT DIFF --STAT (sessione)
 
 ```
- .claude/agents/memoria_revisore.md |   2 ++
+ .claude/agents/memoria_revisore.md |   4 ++++
  gas.py                             |  49 +++++++++++++++++++++++++++++++++----------------
  reports/coda_notte.md              |   3 +--
- reports/diff_sessione.md           |  18 ++++++++++--------
+ reports/diff_sessione.md           |  23 +++++++++++------------
  reports/handoff.md                 | n/d
- reports/stato_progetto.md          |   3 ++-
- reports/ultimo_report.md           |  26 +++++++++++++-------------
+ reports/stato_progetto.md          |   5 +++--
+ reports/ultimo_report.md           |  31 +++++++++++++++++--------------
  tests/test_unit_kernel.py          | 170 ++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
 ```
 
-NB: regola «n/d» — il conteggio di `reports/handoff.md` non è misurabile mentre lo si scrive; riga di totale tolta.
+NB: regola «n/d» — il conteggio di `reports/handoff.md` non è misurabile mentre lo si scrive; riga di totale tolta. Base dei blocchi: `94f01b80` (merge-base dopo il merge di main).
 
 ## §3 GIT LOG --ONELINE (sessione)
 
 ```
+9858bcd7 Merge di origin/main (94f01b80, #443) nel ramo della voce 9 (#440)
+66312fe5 docs(coda-notte): voce 9 — report, stato, coda e dossier con la review #921-CN
 45ce3ff2 feat(firme): coda notte voce 9 — test del bot #281 V-1 e fonte dell'esito (V-2)
 74b60b54 chore(revisore): memoria review #921 — APPROVATO
 ```
@@ -41,6 +44,10 @@ NB: regola «n/d» — il conteggio di `reports/handoff.md` non è misurabile me
 NB: il commit di fine-task che contiene questo file non compare in questo log, per costruzione.
 
 ## §4 VERDETTO DEL REVISORE (per commit motore)
+
+Due verdetti integrali: #921-CN sul commit di codice `45ce3ff2` e #927-CN sul merge di main `9858bcd7`.
+
+### Review #921-CN (commit 45ce3ff2)
 
 Verdetto integrale della review #921-CN sul commit `45ce3ff2` (diff staged sha256 06a16662…, marcatore aca52d5a…):
 
@@ -92,6 +99,51 @@ Letture obbligatorie fatte: CLAUDE.md sez. 5, `reports/stato_progetto.md` e `rep
 
 File utili: `/home/user/Gas/gas.py`, `/home/user/Gas/tests/test_unit_kernel.py`, lo script del confronto vecchio/nuovo `/tmp/claude-0/s/503663808920/scratchpad/rev921/script/differenziale.py`, lo script dei mutanti `/tmp/claude-0/s/503663808920/scratchpad/rev921/script/mutanti.py`.
 
+### Review #927-CN (merge di main, commit 9858bcd7)
+
+## VERDETTO: APPROVATO CON RISERVE
+
+Review #927-CN: merge di origin/main 94f01b80 (#443) nel ramo `claude/coda-notte-voce9` (PR #440, HEAD 66312fe5, base comune 078a32af), 30 file in stage. Prima della review ho letto CLAUDE.md (sez. 5), lo stato in reports/stato_progetto.md (le parti che servivano) e la mia memoria.
+
+**Cosa ho esaminato nel diff**
+- `gas.py:4040` — `_fonte_esito_firma` (voce 9). Rischio: l'unione automatica rompe le funzioni del ramo. Ho rifatto l'unione con `git merge-file` su base, ramo e main: il risultato è identico al blob in stage. Le righe cambiate dal ramo ci sono tutte, identiche, nel confronto stage/main. Per le righe di main vale lo stesso nel confronto stage/HEAD. — ok
+- `gas.py:4284` — `recupera_esito_firma` legge la fonte una volta sola (`gia_notificato` dalla fonte, `gas.py:4310`). Rischio: main tocca queste funzioni o chi le chiama. Ho cercato tutti gli usi di `_fonte_esito_firma`, `_leggi_segno_esito`, `_esito_firma_in_storia`, `recupera_esito_firma` ed `esito_in_storia`: i file di main non li toccano. L'unico chiamante esterno è `modules/telegram/bot.py:1309`, e la modifica di main a bot.py riguarda solo `merge_a_voce` (riga 1117 circa). — ok
+- `gas.py:2530` e `gas.py:7561` — le aggiunte di main: i file della cassetta resi illeggibili al modello e il comando `firma-chiavi`. Rischio: perse o spostate dall'unione. Sono presenti e identiche; le righe dopo sono scalate di 17. — ok
+- `tests/test_unit_kernel.py:8714` (T78am) e `tests/test_unit_kernel.py:12038` (T100 di main con la chiave di prova) — righe identiche a ciascun lato. Sull'indice esportato la suite del kernel dà `=== RIEPILOGO: 1241 PASS, 0 FAIL ===` con rc 0, 5 SKIP (sandbox OS e T30e). I 17 check di T78ai–T78am e T100a passano. L'output del chiamante (`/tmp/claude-0/s/503663808920/scratchpad/merge440_kernel.txt`) è stato scritto alle 00:20:22, dopo il merge (MERGE_HEAD alle 00:19:13), e dice la stessa cosa. — ok
+- Suite di main che importano il kernel, sull'indice esportato: test_unit_cassetta, gate, crm, telegram_voce ed esecutore danno 1483 passed e 2 failed. I 2 falliti usano `git check-ignore`, che dà rc 128 perché la copia esportata non è un repo git. Rilanciati nell'albero vero (uguale all'indice) passano: in tutto 1485 passed. — ok
+- Controllo a tre vie per blob:
+  - i 26 file toccati solo da main sono identici a main;
+  - `reports/coda_notte.md` (toccato solo dal ramo) è identico a HEAD;
+  - handoff, ultimo_report e diff_sessione sono quelli del ramo (regola 3);
+  - nessun conflitto rimasto aperto, albero di lavoro uguale all'indice.
+  — ok
+- `reports/stato_progetto.md:10` (contesto) — confronto riga per riga (contando le righe ripetute) fra base, ramo, main e stage: nessuna riga persa. L'unica riga unita a mano, «Notte 29→30», è uguale al testo di main con la sola sostituzione del ramo («NON scritti» → «scritti il 6-12 (PR #440, vedi sopra)»): provato con un replace esatto. La riga della voce 9 è in cima. Controllo della regola 3: nello stato ci sono la domanda 2, la copia cifrata «non ancora confermata ATTIVA», le note della #441 («12» a mano, hook «compact») e la decisione 25. — riserva (sotto)
+- `.claude/agents/memoria_revisore.md` (contesto) — unione dei due lati: il confronto stage/main dà solo le 2 righe del ramo, quello stage/HEAD nessuna riga tolta. — ok, una nota cosmetica
+
+**Riserve**
+- **R-927CN-1 (BASSA)**: lo stato non dice che la #443 è MERGIATA (8-12, 94f01b80, head d0691502), né riporta il verdetto finale del bot su quell'head (`gh api …/pulls/443/reviews`): APPROVATO CON RISERVE.
+  - V-1 BASSA: «CI non conclusa alla lettura». Poi è diventata verde: unit-suite, handoff-check e verifica-bot success su d0691502.
+  - V-2 COSMETICA: due giunture ancora nel testo, «; La V-1 è chiusa» e «(R-924CRM-1). sostituisce».
+  - La frase «merge #443 già fatto … già nello stato» è vera solo per le decisioni e le riserve, non per il merge.
+  - Stesso caso già visto con R-924CRM-1. Si sistema nel commit dei report di fine-task.
+- **COSMETICA**: in memoria la #921-CN (6-12) sta dopo la #924-CRM (8-12). Le altre unioni hanno seguito l'ordine di data.
+
+**Cosa non ho verificato**
+- Il comportamento sul Mac e sulla VPS: non riproducibile qui.
+- Le altre suite del repo (hook, voce, web) e la CI sul commit di merge, che non esiste ancora: i file che non sono del kernel sono identici a main, dove la CI è verde su 94f01b80.
+- Non ho ripetuto mutanti né il confronto differenziale della voce 9 (fatti al #921-CN): le righe del ramo sono identiche byte per byte.
+
+**Memoria e hash**
+- MERGE_HEAD c'è, quindi NON ho lanciato `scripts/commit_memoria_revisore.sh`. La riga #927-CN e una lezione sono in coda a `/home/user/Gas/.claude/agents/memoria_revisore.md`, e il file è in stage con `git add`.
+- sha256 del diff staged:
+  - prima della mia modifica: 7ecf28d8e901619b17d008d56059a7d98da524fbeb52216993ea3afbe72de063
+  - **dopo (da usare per il marcatore)**: 23d644352be3788e837e61a3e6c492ee4947f51c8414c2dfa172d51d94b80061
+- Nota: un tentativo di `git init` + commit nella copia esportata nello scratchpad è stato bloccato dal gate di review: nessun effetto sul repo.
+
+**File utili**
+- `/tmp/claude-0/s/503663808920/scratchpad/r927_kernel_idx.txt` (suite del kernel sull'indice esportato)
+- `/tmp/claude-0/s/503663808920/scratchpad/r927_idx` (copia esportata dell'indice)
+
 ## §5 DELTA TEST DEL MOTORE
 
 `python tests/test_unit_kernel.py` con `HF_HUB_OFFLINE=1` (nel container il download del modello di embedding si blocca nel proxy: T30e in SKIP come previsto), main `078a32af` → ramo:
@@ -101,22 +153,25 @@ main:  === RIEPILOGO: 1225 PASS, 0 FAIL ===
 ramo:  === RIEPILOGO: 1241 PASS, 0 FAIL ===
 ```
 
-+16 verifiche (T78ai 3, T78aj 2, T78ak 2, T78al 5, T78am 4), nessun FAIL. Mutante V-2 (letture del segno in `recupera_esito_firma`, gas.py di main → ramo): clear 2 → 1, riscrittura 3 → 2. Round-trip agentico (§7 CLAUDE.md): coperto dai T78l/T78r esistenti, invariati e verdi.
++16 verifiche (T78ai 3, T78aj 2, T78ak 2, T78al 5, T78am 4), nessun FAIL. Dopo il merge di main (10-12), sull'albero unito: `=== RIEPILOGO: 1241 PASS, 0 FAIL ===`. Mutante V-2 (letture del segno in `recupera_esito_firma`, gas.py di main → ramo): clear 2 → 1, riscrittura 3 → 2. Round-trip agentico (§7 CLAUDE.md): coperto dai T78l/T78r esistenti, invariati e verdi.
 
 ## §6 STATO CI
 
-Run sul commit di codice `45ce3ff2` (push del ramo), lette via `gh api repos/Gasss23/Gas/actions/runs?branch=claude/coda-notte-voce9` alla scrittura:
+Run lette via `gh api repos/Gasss23/Gas/actions/runs?branch=claude/coda-notte-voce9` alla scrittura:
 
 ```
-{"conclusion":"startup_failure","event":"pull_request_target","head_sha":"45ce3ff","id":47707869399,"name":"verifica-bot","status":"completed"}
-{"conclusion":"startup_failure","event":"pull_request_target","head_sha":"45ce3ff","id":47707863453,"name":"verifica-bot","status":"completed"}
-{"conclusion":null,"event":"push","head_sha":"45ce3ff","id":47707844389,"name":"CI","status":"in_progress"}
+{"conclusion":"startup_failure","head_sha":"66312fe5","id":47708070551,"name":"verifica-bot","status":"completed"}
+{"conclusion":"success","head_sha":"66312fe5","id":47708068554,"name":"CI","status":"completed"}
+{"conclusion":"startup_failure","head_sha":"45ce3ff2","id":47707869399,"name":"verifica-bot","status":"completed"}
 ```
 
-- `74b60b54` (memoria del revisore): nessuna run su questo SHA (pushato insieme a `45ce3ff2`).
-- `45ce3ff2`: CI run 47707844389 in corso alla scrittura; `verifica-bot` in `startup_failure` (problema noto dell'account dal 4-12, in mano a M1).
-- Commit di fine-task: run non ancora disponibile alla scrittura dell'handoff.
+- `74b60b54`: nessuna run su questo SHA (pushato insieme a `45ce3ff2`).
+- `45ce3ff2`: CI run 47707844389 (unit-suite e handoff-check) conclusa; `verifica-bot` in `startup_failure` (account, 4-12).
+- `66312fe5`: CI run 47708068554 success (unit-suite e handoff-check success); `verifica-bot` in `startup_failure`.
+- `9858bcd7` (merge di main) e commit di fine-task: run non ancora disponibile alla scrittura dell'handoff (si pushano insieme).
 
 ## §7 RISERVE APERTE
 
-Nessuna riserva dalla review #921-CN. Nota cosmetica non applicata: commento in `recupera_esito_firma` (vedi §1).
+- Nessuna riserva dalla review #921-CN; nota cosmetica non applicata (commento in `recupera_esito_firma`).
+- Review #927-CN: R-927CN-1 BASSA sistemata in questo commit (stato: #443 mergiata col verdetto finale del bot); cosmetica: ordine delle righe nella memoria del revisore.
+- Verifica esterna della #440 (APPROVATO CON RISERVE): V-1 MEDIA bot fermo alla verifica (ripartito il 6-12), V-2 BASSA test che coprono ma non distinguono, V-3/V-4 COSMETICHE. Tutte in `reports/stato_progetto.md`.

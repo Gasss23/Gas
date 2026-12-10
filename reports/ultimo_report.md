@@ -2,7 +2,7 @@
 
 ## Esito
 
-FATTA. Sotto-chat di M1 (il turno di notte automatico è fermo da fine ottobre). PR #440 aperta con l'etichetta `verifica`, da mergiare da M1.
+FATTA. Sotto-chat di M1 (il turno di notte automatico è fermo da fine ottobre). PR #440 aperta con l'etichetta `verifica`, da mergiare da M1. Il 10-12, su richiesta di M1, ho unito main nel ramo.
 
 ## Cosa ho fatto
 
@@ -11,10 +11,12 @@ FATTA. Sotto-chat di M1 (il turno di notte automatico è fermo da fine ottobre).
 3. **Regola invariata**: il revisore ha confrontato vecchio e nuovo codice su 1536 combinazioni (0 differenze) e ucciso 8 mutanti su 8.
 4. Review #921-CN: APPROVATO, nessuna riserva. Kernel 1225 → 1241 PASS, 0 FAIL.
 5. `reports/coda_notte.md`: voce 9 tolta da «Da fare», «Fatte» aggiornata con la PR #440. `reports/stato_progetto.md` aggiornato.
+6. **Merge di main 94f01b80 (#443) nel ramo** (10-12): conflitti solo nei file condivisi, risolti con la regola 3 di `reports/lavoro_parallelo.md`. Review #927-CN APPROVATO CON RISERVE; la sua R-927CN-1 (lo stato non diceva che la #443 è mergiata col verdetto finale del bot) è sistemata in `reports/stato_progetto.md`. Kernel sull'albero unito 1241 PASS, 0 FAIL.
+7. Verifica esterna della #440: APPROVATO CON RISERVE, nessun problema di codice; V-1 MEDIA era solo il bot fermo (ripartito il 6-12). Riserve scritte in `reports/stato_progetto.md`.
 
 ## Cosa deve fare M1
 
-1. Merge della PR #440 quando CI, revisore e verifica esterna sono a posto: il check `verifica-bot` oggi finisce in `startup_failure` (problema noto dell'account), quindi la PR aspetta il bot.
+1. Merge della PR #440 quando CI e bot sono verdi sulla nuova testa (il bot è ripartito il 6-12).
 2. Fetta di sicurezza (firme): secondo passaggio indipendente nella chat claude.ai col link della PR, come da fine-task §4quater.
 
 ## Anomalie
