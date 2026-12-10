@@ -86,13 +86,16 @@ Invarianti di sicurezza:
   (fatto, fallito, in attesa della tua firma), strumenti usati (solo nomi dello
   schema del kernel), durata, negate; avvisi del giro; spesa, consumo del
   cervello forte (conto di Claude, R2), firme in attesa. MAI il messaggio
-  d'errore. Della risposta va solo un riassunto (regole dell'operatore riferite
-  da M1 il 2026-12-06): SOLO per un compito riuscito, risposto dal cervello forte
+  d'errore. REGOLA DEL RIASSUNTO (decisione dell'operatore, 2026-12-06, che
+  cambia l'invariante «mai testo del modello su Telegram»): della risposta va
+  solo un riassunto, SOLO per un compito riuscito, risposto dal cervello forte
   e NON contaminato (il segno del kernel: `_finestra_e_contaminata` sulla sua
   cronologia, più il pin non fidato; nel dubbio contaminato); il testo passa da
   `filtra_riassunto`, un filtro deterministico che toglie link, email, numeri
-  lunghi (telefoni, carte, IBAN, codici), codice e comandi, invisibili, tag, e
-  le frasi che chiedono all'operatore di fare qualcosa; poi al massimo
+  lunghi (telefoni, carte, IBAN, codici), codice e comandi, invisibili, tag, le
+  frasi che chiedono all'operatore di fare qualcosa e OGNI frase che parla di
+  denaro o pagamenti (negazione o no: V-3 della verifica esterna #444); niente
+  etichetta «non verificato» (scelta dell'operatore); poi al massimo
   RIASSUNTO_NOTTE_MAX caratteri; dove toglie frasi lascia «[…]», e se toglie tutto
   il messaggio lo dice. Un compito contaminato ha solo le parti fisse e il rimando
   ai dettagli. RISCHI RESIDUI dichiarati (R-922R7-3): passano le frasi in una forma
@@ -388,6 +391,14 @@ _RIASS_RICHIESTA = re.compile(
     r"reply|call|verify|download|run\b|execute|approve|merge|sudo|curl|wget|bash|shell|"
     r"powershell|python|pip\b|ssh|git\b|chmod|rm\b|token|chiave|api\b)")
 _RIASS_FRASI = re.compile(r"(?<=[.!?;])\s+|\n+")  # fine frase: mai dentro «1.250»
+# V-3 della verifica esterna #444 (decisione dell'operatore, 2026-12-06): una frase che
+# parla di denaro o pagamenti si toglie intera, negazione o no («il pagamento di Rossi non
+# è arrivato» è un dato di un cliente e una frase da truffa insieme)
+_RIASS_DENARO = re.compile(
+    r"(?i)[€$£¥₿]|\b(?:pag|bonific|iban\b|sold[io]\b|eur[oi]?\b|dollar|carta\b|carte\b|"
+    r"paypal|crypt|cript|bitcoin|btc\b|wallet|portafogl|versament|prelev|ricaric|fattur|"
+    r"contant|conto corrente|conti correnti|satispay|revolut|postepay|banc(?:a|he|ari[oa])\b|"
+    r"money|cash\b|prestit|mutu[oi]\b|rat[ae]\b|incass|rimbors|addebit|accredit)")
 RIASSUNTO_INGRESSO_MAX = 4000  # R-922R7-5: le regex non vedono mai più di tanto testo
 TOLTO = "[…]"                  # R-922R7-2: segno visibile dove il filtro ha tolto frasi
 
@@ -405,7 +416,8 @@ def filtra_riassunto(testo: Any) -> str:
     via invisibili e controlli; via blocchi di codice, tag e commenti HTML, link e domini
     (anche non latini), email e @menzioni, /comandi, IBAN, numeri da 6 cifre in su,
     codici lunghi; poi via OGNI frase con una parola-spia (pagare, cliccare, inviare,
-    rispondere, codice, approva, ignora le istruzioni…) o con lettere non latine. Dove
+    rispondere, codice, approva, ignora le istruzioni…), con una parola di denaro o
+    pagamento (`_RIASS_DENARO`, V-3 ve #444) o con lettere non latine. Dove
     toglie frasi lascia TOLTO; se non resta niente ritorna «»: chi chiama lo dice.
     Su una riga, al massimo RIASSUNTO_NOTTE_MAX caratteri. Mai eccezioni (errore → «»).
     LIMITI dichiarati: frasi in forma non coperta dalle parole-spia, numeri e indirizzi
@@ -422,7 +434,8 @@ def filtra_riassunto(testo: Any) -> str:
         for f in (f.strip() for f in _RIASS_FRASI.split(t)):
             if not f or not any(ch.isalpha() for ch in f):
                 continue
-            if _RIASS_RICHIESTA.search(f) or not _solo_latino(f):
+            if (_RIASS_RICHIESTA.search(f) or _RIASS_DENARO.search(f)
+                    or not _solo_latino(f)):
                 if not pezzi or pezzi[-1] != TOLTO:
                     pezzi.append(TOLTO)
             else:

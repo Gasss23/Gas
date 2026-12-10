@@ -69,8 +69,8 @@ leggi_righe, cerca_testo, conta_file, data_ora).
    `TELEGRAM_ALLOWED_IDS`, gli stessi del bot): a fine giro ti arriva un messaggio breve con, per ogni
    compito, esito a parole (fatto, fallito, in attesa della tua firma), strumenti usati, durata, azioni
    negate, più gli avvisi del giro, la spesa, il consumo di oggi di Claude (cervello forte, sul suo
-   tetto giornaliero) e le firme che ti aspettano. Dal 6 dicembre (regole dell'operatore riferite da
-   M1) sotto la riga c'è anche un «Riassunto:» di al massimo 300 caratteri, ma SOLO se il compito è
+   tetto giornaliero) e le firme che ti aspettano. Dal 6 dicembre (decisione dell'operatore del
+   2026-12-06) sotto la riga c'è anche un «Riassunto:» di al massimo 300 caratteri, ma SOLO se il compito è
    riuscito, la risposta l'ha scritta il cervello forte e il compito non ha letto contenuti esterni
    (file, memoria con `ricorda`, CRM, web: il segno di contaminazione del kernel). Il testo passa da un
    filtro fisso che toglie link, email, numeri lunghi (telefoni, carte, IBAN, codici), codice e comandi,
@@ -79,9 +79,9 @@ leggi_righe, cerca_testo, conta_file, data_ora).
    frasi lascia «[…]», e se toglie tutto il messaggio lo dice. Un compito che ha letto contenuti esterni
    ha solo le parti fisse e il rimando ai dettagli. Rischi che restano: frasi in una forma che il filtro
    non conosce, numeri o indirizzi scritti in lettere, e i nomi (anche dei lead), quindi il messaggio
-   non è più «solo numeri». Il filtro toglie le richieste, non giudica i fatti: una frase su un
-   pagamento o con una negazione («il pagamento di Rossi non è arrivato») passa intera, senza «[…]»
-   (V-3 della verifica esterna #444). Il messaggio
+   non è più «solo numeri». Ogni frase che parla di denaro o pagamenti (pagamento, bonifico, IBAN,
+   soldi, €, carta, PayPal, crypto, banca…) si toglie intera, anche con la negazione: «il pagamento di
+   Rossi non è arrivato» diventa «[…]» (V-3 della verifica esterna #444). Il messaggio
    d'errore non c'è mai; la risposta intera resta in `.gas_notte/ultimo_giro.md`.
    Per spegnerlo: `GAS_NOTTE_TELEGRAM=0` nel `.env`. Se l'invio fallisce il giro finisce lo stesso.
    Se il giro si interrompe per un errore ti arriva comunque una riga «INTERROTTO alle …» (dettagli in

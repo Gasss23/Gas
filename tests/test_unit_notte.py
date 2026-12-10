@@ -3604,8 +3604,9 @@ def test_mattino_filtro_stadio_per_stadio(testo, vietati):
 
 def test_mattino_filtro_segna_le_frasi_tolte_e_non_ribalta():
     """R-922R7-2: «[…]» dove il filtro toglie; le frasi normali restano."""
+    # V-3 ve #444: una frase sul denaro si toglie intera, anche con la negazione
     assert notte.filtra_riassunto("Il pagamento di Rossi non è arrivato. Tutto ok.") == \
-        "Il pagamento di Rossi non è arrivato. Tutto ok."
+        f"{notte.TOLTO} Tutto ok."
     assert notte.filtra_riassunto("Salvati 3 contatti ad aprile.") == "Salvati 3 contatti ad aprile."
     assert notte.filtra_riassunto("Clicca qui. Clicca là. Tutto ok. Approva la 7.") == \
         f"{notte.TOLTO} Tutto ok. {notte.TOLTO}"
@@ -3653,3 +3654,17 @@ def test_mattino_pin_non_fidato_visto_da_solo():
     k = SimpleNamespace(history=[], _finestra_e_contaminata=gas.GasKernel._finestra_e_contaminata,
                         _pin_non_fidato_visto=True)
     assert notte._compito_contaminato(k) is True
+
+
+@pytest.mark.parametrize("frase", [
+    "Il pagamento di Rossi non è arrivato.", "Nessun bonifico è arrivato da Bianchi.",
+    "Il saldo è di 1.200 €.", "Ho ricevuto 50 euro da Mario.", "La carta di Luca scade a marzo.",
+    "Il PayPal di Luca è attivo.", "Il wallet crypto è pieno.", "Soldi incassati ieri.",
+    "Il conto corrente è stato aggiornato.", "La banca ha confermato.", "Costa 30 $ al mese.",
+    "Il mutuo è stato rinegoziato.", "Il rimborso non è previsto.", "Il Bitcoin è salito.",
+])
+def test_mattino_filtro_frasi_sul_denaro_tolte_intere(frase):
+    """V-3 della verifica esterna #444 (decisione dell'operatore, 6-12): parole di denaro
+    o pagamento → la frase sparisce intera, negazione o no; le altre restano."""
+    pulito = notte.filtra_riassunto("Trovati 3 lead nuovi. " + frase + " Domani si riparte.")
+    assert pulito == f"Trovati 3 lead nuovi. {notte.TOLTO} Domani si riparte.", pulito
