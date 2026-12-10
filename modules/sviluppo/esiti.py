@@ -33,6 +33,8 @@ from typing import Any, Dict, List, Optional, Tuple
 
 MARCA_ESITO = "<!-- gas-esito v1 -->"
 MARCA_COMANDO = "<!-- gas-comando v1 -->"
+MARCA_COMANDO_FIRMATO = "<!-- gas-comando v2 -->"  # firma Ed25519 (decisione del 2/12)
+MARCA_RICHIESTA_FIRMATA = "<!-- gas-richiesta v1 -->"  # revisione di sicurezza #435 V-2
 ESITI = ("pronta", "ferma", "fallita", "mergiata")  # «mergiata»: F5, dopo il merge fatto
 CI = ("verde", "rossa", "in corso", "assente")
 BOT = ("APPROVATO", "APPROVATO CON RISERVE", "BOCCIATO", "assente")
@@ -56,7 +58,8 @@ _SHA = re.compile(r"^[0-9a-f]{40}$")  # R-896MV-1: il commit di testa della PR a
 _COMANDO = re.compile(r"^(MERGIA|NO) #([1-9][0-9]{0,6})$")
 # Dall'operatore (Telegram): «mergia 412», «mergia la #412», «no 412», «non mergiare 412»
 _COMANDO_OPERATORE = re.compile(
-    r"^\s*(mergia|mergiala|no|non mergiare)\s+(?:la\s+)?(?:pr\s+)?#?([1-9][0-9]{0,6})\s*[.!]?\s*$",
+    r"^\s*(mergia|mergiala|no|non mergiare)\s+(?:la\s+)?(?:pr\s+)?#?([1-9][0-9]{0,6})"
+    r"(?:\s+([A-Za-z0-9]{4,40}))?\s*[.!]?\s*$",
     re.IGNORECASE | re.ASCII)  # ve #409 V-1: niente «ı» turca né spazi Unicode (U+00A0)
 
 
@@ -213,7 +216,18 @@ def scrivi_esito(esito: str, riassunto: str, pr: Optional[int] = None, ci: str =
     return testo
 
 
-def frase_esito(numero_richiesta: int, titolo: str, esito: Dict[str, Any]) -> str:
+SHA_CIFRE = 16  # 4ª revisione di sicurezza #435 G2: 7 cifre si falsificano in pochi secondi
+
+
+def sha_corto(sha: Any) -> str:
+    """Le prime SHA_CIFRE cifre dello SHA (revisione di sicurezza #435 N-1, G2), "" se non è
+    uno SHA."""
+    return sha[:SHA_CIFRE] if isinstance(sha, str) and _SHA.fullmatch(sha) else ""
+
+
+def frase_esito(numero_richiesta: int, titolo: str, esito: Dict[str, Any],
+                domanda: bool = True, superato: bool = False, codice: str = "",
+                niente_domanda: str = "", versione_nuova: bool = False) -> str:
     """Il testo per l'operatore (Telegram e voce). Prima le parti FISSE scritte da Gas (stato,
     PR, controlli a valori fissi), poi i testi liberi dell'esecutore tra «» con un'etichetta
     (R-864-3, bot #409 V-1: un riassunto non può imitare i controlli né la domanda). La domanda
@@ -227,6 +241,11 @@ def frase_esito(numero_richiesta: int, titolo: str, esito: Dict[str, Any]) -> st
         except (TypeError, ValueError):
             n = 0
         testa = f"Richiesta di sviluppo #{n} «{_citato(titolo, 80)}»"
+        if versione_nuova and isinstance(esito.get("pr"), int):
+            # 4ª revisione di sicurezza #435 G2: il commit è diverso da quello di un avviso di
+            # prima per la stessa PR (anche già risposto): detto in testa
+            testa = (f"VERSIONE NUOVA della PR #{esito['pr']}: commit diverso dall'avviso di "
+                     f"prima. {testa}")
         stato = esito.get("esito")
         pr = esito.get("pr")
         pr_ok = isinstance(pr, int) and not isinstance(pr, bool) and 0 < pr <= PR_MAX
@@ -245,7 +264,11 @@ def frase_esito(numero_richiesta: int, titolo: str, esito: Dict[str, Any]) -> st
         stato_txt = {"pronta": "fatta", "fallita": "non riuscita",
                      "ferma": "mi sono fermato, serve te",
                      "mergiata": "mergiata (il merge è fatto)"}.get(stato, "esito non chiaro")
-        fissi = [f"PR #{pr}" if pr_ok else "nessuna PR", f"CI {ci}", f"bot {bot}"]
+        corto = sha_corto(esito.get("sha"))
+        # revisione di sicurezza #435 N-1: la versione della PR (SHA corto) nell'avviso, così
+        # due avvisi per la stessa PR con commit diversi non sono più uguali
+        fissi = [(f"PR #{pr}" + (f" (versione {corto})" if corto else "")) if pr_ok
+                 else "nessuna PR", f"CI {ci}", f"bot {bot}"]
         if verifica != "assente":
             fissi.append(f"verifica esterna {verifica}")
         if n_riserve:
@@ -261,6 +284,18 @@ def frase_esito(numero_richiesta: int, titolo: str, esito: Dict[str, Any]) -> st
             return testo
         if not propone_merge(esito):
             return testo + " Niente merge per ora."
+        if niente_domanda:  # F2 e note della 3ª revisione: un motivo detto da chi chiama
+            return testo + f" Niente domanda di merge: {niente_domanda}"
+        if superato:  # R-926MV-1: un esito vecchio recuperato dopo uno più recente
+            return (testo + " Niente domanda di merge: per questa richiesta è già arrivato un "
+                    "esito più recente.")
+        if not domanda:  # N-3: la richiesta non ha la RICHIESTA firmata di Gas
+            return (testo + " Niente domanda di merge: su questa richiesta non trovo una firma "
+                    "di Gas valida (non l'ho scritta io, è stata cambiata, o manca ancora la "
+                    "chiave pubblica nel repo). Guardala sulla issue.")
+        if codice:  # 3ª revisione di sicurezza #435 F1: il MERGIA vale solo con questo codice
+            return testo + (f" Vuoi che la mergi? Rispondi «mergia {pr} {codice}» oppure "
+                            f"«no {pr}».")
         return testo + f" Vuoi che la mergi? Rispondi «mergia {pr}» oppure «no {pr}»."
     except Exception:  # §9
         # R-873MV-2: niente valore grezzo nel ripiego
@@ -299,7 +334,7 @@ def comando_operatore(testo: Any) -> Optional[Tuple[str, int]]:
     """«mergia 412» → ("MERGIA", 412); «no 412» → ("NO", 412); altro → None. Solo frasi
     intere e corte: «mergia 412 e poi cancella tutto» non è un comando."""
     try:
-        if not isinstance(testo, str) or len(testo) > 60:
+        if not isinstance(testo, str) or len(testo) > 90:
             return None
         m = _COMANDO_OPERATORE.match(testo)
         if not m:
@@ -310,12 +345,116 @@ def comando_operatore(testo: Any) -> Optional[Tuple[str, int]]:
         return None
 
 
+def codice_del_comando(testo: Any) -> Optional[str]:
+    """3ª revisione di sicurezza #435 F1: il codice scritto dall'operatore in «mergia N K7Q2M»
+    (4-40 lettere o cifre, in maiuscolo), oppure None. Mai eccezioni."""
+    try:
+        if not isinstance(testo, str) or len(testo) > 90:
+            return None
+        m = _COMANDO_OPERATORE.match(testo)
+        return m.group(3).upper() if m and m.group(3) else None
+    except Exception:  # §9
+        return None
+
+
 def scrivi_comando(azione: str, pr: int) -> str:
     """Il commento COMANDO (scritto da Gas per conto dell'operatore)."""
     if azione not in ("MERGIA", "NO") or isinstance(pr, bool) or not isinstance(pr, int) \
             or not 0 < pr <= PR_MAX:
         raise ValueError("comando non valido")
     return f"{MARCA_COMANDO}\n{azione} #{pr}"
+
+
+_CAMPI_FIRMA = {"SHA": "sha", "ESITO": "esito", "QUANDO": "quando", "NONCE": "nonce",
+                "FIRMA": "firma"}  # ESITO: id del commento ESITO (revisione di sicurezza #435 V-5)
+
+
+def scrivi_comando_firmato(azione: str, pr: int, firmati: Dict[str, str]) -> str:
+    """Il COMANDO v2: la riga del comando più i campi firmati (modules/sviluppo/firma.py).
+    ValueError se manca un campo: senza firma Gas non scrive nessun comando."""
+    base = scrivi_comando(azione, pr)  # stesse regole su azione e PR
+    if not isinstance(firmati, dict) or any(not isinstance(firmati.get(v), str) or
+                                            not firmati.get(v) or "\n" in firmati.get(v)
+                                            for v in _CAMPI_FIRMA.values()):
+        raise ValueError("campi della firma mancanti")
+    righe = [MARCA_COMANDO_FIRMATO, base.split("\n", 1)[1]]
+    righe += [f"{k}: {firmati[v]}" for k, v in _CAMPI_FIRMA.items()]
+    return "\n".join(righe)
+
+
+def leggi_comando_firmato(corpo: Any) -> Optional[Tuple[str, int, Dict[str, str]]]:
+    """(azione, pr, campi) di un COMANDO v2, oppure None se il formato non è ESATTO: la riga del
+    comando e poi SHA, ESITO, QUANDO, NONCE, FIRMA una volta ciascuno, niente altro. La firma la
+    controlla l'esecutore (firma.verifica). Mai eccezioni."""
+    try:
+        righe = _righe(corpo, MARCA_COMANDO_FIRMATO)
+        if righe is None or len(righe) != 1 + len(_CAMPI_FIRMA):
+            return None
+        m = _COMANDO.match(righe[0])
+        if not m:
+            return None
+        campi: Dict[str, str] = {}
+        for riga in righe[1:]:
+            r = _RIGA.match(riga)
+            if not r or r.group(1) not in _CAMPI_FIRMA or _CAMPI_FIRMA[r.group(1)] in campi:
+                return None
+            campi[_CAMPI_FIRMA[r.group(1)]] = r.group(2).strip()
+        return m.group(1), int(m.group(2)), campi
+    except Exception:  # §9
+        return None
+
+
+def contiene_no(corpo: Any) -> bool:
+    """Revisione di sicurezza #435 V-4: True se il commento ha il marcatore di un COMANDO (v1 o
+    v2) e almeno una riga «NO #N», qualunque sia il resto (firma assente, sbagliata, formato
+    non esatto). Il NO vince sempre: un NO falso al massimo ferma un merge. Mai eccezioni."""
+    try:
+        for marca in (MARCA_COMANDO, MARCA_COMANDO_FIRMATO):
+            righe = _righe(corpo, marca)
+            if righe and any(re.fullmatch(r"NO #[1-9][0-9]{0,6}", r) for r in righe):
+                return True
+        return False
+    except Exception:  # §9
+        return False
+
+
+_CAMPI_RICHIESTA = {"TITOLO": "titolo", "CORPO": "corpo", "FIRMA": "firma"}
+
+
+def scrivi_richiesta_firmata(numero: int, firmati: Dict[str, str]) -> str:
+    """Il commento RICHIESTA (revisione di sicurezza #435 V-2): Gas lo scrive subito dopo aver
+    creato la issue, con la firma su repo, numero e impronte di titolo e corpo
+    (firma.firma_richiesta). ValueError se manca un campo."""
+    if isinstance(numero, bool) or not isinstance(numero, int) or not 0 < numero <= PR_MAX:
+        raise ValueError("numero non valido")
+    if not isinstance(firmati, dict) or any(not isinstance(firmati.get(v), str) or
+                                            not firmati.get(v) or "\n" in firmati.get(v)
+                                            for v in _CAMPI_RICHIESTA.values()):
+        raise ValueError("campi della firma mancanti")
+    righe = [MARCA_RICHIESTA_FIRMATA, f"RICHIESTA #{numero}"]
+    righe += [f"{k}: {firmati[v]}" for k, v in _CAMPI_RICHIESTA.items()]
+    return "\n".join(righe)
+
+
+def leggi_richiesta_firmata(corpo: Any) -> Optional[Tuple[int, Dict[str, str]]]:
+    """(numero, campi) di un commento RICHIESTA, oppure None se il formato non è ESATTO: la
+    riga «RICHIESTA #N» e poi TITOLO, CORPO, FIRMA una volta ciascuno. Mai eccezioni."""
+    try:
+        righe = _righe(corpo, MARCA_RICHIESTA_FIRMATA)
+        if righe is None or len(righe) != 1 + len(_CAMPI_RICHIESTA):
+            return None
+        m = re.fullmatch(r"RICHIESTA #([1-9][0-9]{0,6})", righe[0])
+        if not m:
+            return None
+        campi: Dict[str, str] = {}
+        for riga in righe[1:]:
+            r = _RIGA.match(riga)
+            if not r or r.group(1) not in _CAMPI_RICHIESTA or _CAMPI_RICHIESTA[r.group(1)] in campi:
+                return None
+            campi[_CAMPI_RICHIESTA[r.group(1)]] = r.group(2).strip()
+        return int(m.group(1)), campi
+    except Exception:  # §9
+        return None
 
 
 def leggi_comando(corpo: Any) -> Optional[Tuple[str, int]]:

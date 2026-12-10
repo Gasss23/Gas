@@ -602,6 +602,11 @@ def test_bind_solo_locale(st: CRMStore) -> None:
 def test_token_da_env(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setenv("GAS_CRM_TOKEN", "corto")
     assert server.token_da_env() is None
+    # decisione 23 dell'operatore (3 dic): almeno 12 caratteri (prima 16)
+    monkeypatch.setenv("GAS_CRM_TOKEN", "a" * 11)
+    assert server.token_da_env() is None
+    monkeypatch.setenv("GAS_CRM_TOKEN", "a" * 12)
+    assert server.token_da_env() == "a" * 12
     monkeypatch.setenv("GAS_CRM_TOKEN", " " + TOKEN + " ")
     assert server.token_da_env() == TOKEN
     assert not server.token_ok("", "") and not server.token_ok("a", "b") and server.token_ok("a", "a")
@@ -981,6 +986,17 @@ def test_r803_8_variabili_sbagliate_non_fanno_crashare(monkeypatch: pytest.Monke
     a = cli.parser().parse_args(["serve"])
     assert a.porta == 8770
     assert cli._env_int("GAS_CRM_SCAN_MINUTI", 10, 1, 1440) == 10
+
+
+def test_serve_senza_token_dice_il_minimo_vero(monkeypatch: pytest.MonkeyPatch,
+                                               capsys: pytest.CaptureFixture[str]) -> None:
+    # V-2 bot #437: il messaggio prende il minimo da server.TOKEN_MIN, non un numero scritto a mano
+    from modules.crm import __main__ as cli
+    monkeypatch.setattr(cli, "_store", lambda demo: object())
+    monkeypatch.setattr(server, "TOKEN_MIN", 7)
+    monkeypatch.setenv("GAS_CRM_TOKEN", "corto")
+    assert cli.cmd_serve(cli.parser().parse_args(["serve"])) == 1
+    assert "almeno 7 caratteri" in capsys.readouterr().out
 
 
 def test_r803_8_get_con_errore_imprevisto_risponde_500(avviato, monkeypatch: pytest.MonkeyPatch) -> None:
@@ -3406,10 +3422,13 @@ def test_scheda_solo_con_una_password_propria(tmp_path: Path, ambiente_scheda: P
     assert "Mario Rossi" in _leggi_scheda(dest, "altra-password-della-scheda")
     for pw, motivo in (("password-delle-copie-1", "uguale a GAS_CRM_BACKUP_PASSWORD"),
                        (" password-delle-copie-1 ", "uguale a GAS_CRM_BACKUP_PASSWORD"),
-                       ("corta-15-chars!", "più corta"), ("", "manca GAS_CRM_SCHEDA_PASSWORD")):
+                       ("corta-11-ch", "più corta"), ("", "manca GAS_CRM_SCHEDA_PASSWORD")):
         monkeypatch.setenv("GAS_CRM_SCHEDA_PASSWORD", pw)
         esito, dest = scheda.aggiorna(st)
         assert esito.startswith("spenta") and motivo in esito and dest is None, (pw, esito)
+    # decisione 23 dell'operatore (3 dic): 12 caratteri bastano (prima ne servivano 16)
+    monkeypatch.setenv("GAS_CRM_SCHEDA_PASSWORD", "dodici-12345")
+    assert scheda.aggiorna(st)[0] == "aggiornata"
 
 
 def test_scheda_spenta_senza_password_o_cartella(tmp_path: Path, ambiente_scheda: Path,
