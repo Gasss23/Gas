@@ -1,18 +1,18 @@
 # STATO PROGETTO GAS
 
 > Fotografia viva dello stato, aggiornata a fine di ogni task. Sotto le 100 righe (CLAUDE.md §11): qui solo ciò che è vivo.
-> Ultimo aggiornamento: **2026-12-06** (riallineamento a main c81f30f2 dopo le PR #395-#441; testo di prima, 1001 righe, integrale in `reports/stato_storico.md`, sezione «Archivio integrale di stato_progetto.md al 2026-12-06»).
+> Ultimo aggiornamento: **2026-12-06** (riallineamento a main 94f01b80 dopo le PR #395-#443; testo di prima, 1001 righe, integrale in `reports/stato_storico.md`, sezione «Archivio integrale di stato_progetto.md al 2026-12-06»).
 > Roadmap: `reports/roadmap.md`. Storico, finding chiusi e riserve vecchie per esteso: `reports/stato_storico.md`. Notizie tra le chat: `reports/bacheca.md`.
 > Regola di scrittura: una riga per voce, al massimo 2-3 righe di schermo; il dettaglio va nell'handoff della PR e, quando invecchia, nello storico.
 
-## Su main (c81f30f2, 6 dicembre)
+## Su main (94f01b80, 10 dicembre)
 
 - **Cervello**: «Sempre Opus» acceso di default (`GAS_SOLO_OPUS`, PR #397): ciò che l'operatore scrive o dice va solo a Claude Opus con `claude -p` (R2 via B, acceso sul Mac dal 27-10); col forte fermo Gas si ferma e lo dice. La cascata gratuita vale solo con `GAS_SOLO_OPUS=0`.
 - **R7 Direttore v2**: fette 1-5 fatte. Ripresa dopo un crash (#364) e al boot (#398), stato dei lavori ricorrenti del giro di notte (#399), tetti di tempo duri del sottofondo (#402) e del giro di notte (#408, #427), piano a passi scritto dal forte con `segna_passo` (#426, #431).
 - **Giro di notte di Gas** (sul Mac, `gas notte`, timer alle 03:00): firme notturne valide 24 ore, resoconto del mattino, lavori ricorrenti con stato, tetto duro; esito di una firma con la cronologia persa (#423, voce 9 della coda).
 - **Voce**: «Hey Jarvis» con accento italiano (modello `ehi_jarvis_it`, #405), ripiego su hey_jarvis e soglia marcata (#407, #422), interruzione misurata in simulazione (#425), legame sha256 del modello (#430). Le prove vere si fanno solo sul Mac.
 - **Mani alla voce** (`reports/mani_voce_piano.md`): F2-F4 fatte (#409, #411, #412, #414-#416, #418-#421). Da voce o Telegram: richiesta di sviluppo → issue nel repo privato, avvisi ed esiti su Telegram e a voce, «mergia N» / «no N». F5 (esecutore cloud) pronto ma SPENTO (#417). Firma Ed25519 dei comandi e delle richieste al posto dei due login (#435 con #438, mergiata il 6-12): chiave pubblica ancora da mettere.
-- **CRM** (`reports/crm/`): `modules/crm/`, dashboard sempre accesa sul Mac (#403) e dal telefono via Tailscale (#406), scheda clienti offline cifrata (#410, #423), icona (#436), token e password della scheda da almeno 12 caratteri (#437); Gas lo usa da Telegram e voce, con firma e solo Opus (#397).
+- **CRM** (`reports/crm/`): `modules/crm/`, dashboard sempre accesa sul Mac (#403) e dal telefono via Tailscale (#406), scheda clienti offline cifrata (#410, #423), icona (#436), token e password della scheda da almeno 12 caratteri (#437); due richieste nuove registrate (#443): deal per broker e broker attuale di ogni cliente (decisione 24, fetta 2 della guida), obiettivi da rivedere prima di scrivere ai clienti (domanda 2); Gas lo usa da Telegram e voce, con firma e solo Opus (#397).
 - **Funnel e piano editoriale di Luca**: solo documenti (`reports/funnel/`, #392-#396, #401, #432-#434).
 - **Bot di verifica**: la gravità dei finding minori si legge dall'etichetta `V-n (BASSA)` (#424); l'esecutore delle richieste è in `MACCHINA_BOT` (#428).
 - **Regola nuova di CLAUDE.md** (#441): ogni comando per l'operatore va in un blocco di codice a sé, uno per passo.
@@ -35,7 +35,8 @@
 4. Scelte già applicate, da confermare (#423): con un backup più vecchio di un `clear` vince il `clear`; per la scheda clienti vince il `.env` sulla variabile della shell.
 5. Bot: «alto», «severo», «serio», «elevato» non sono letti come gravità (macchina del bot, bacheca 20-11).
 6. Voce: soglie dell'interruzione da scegliere dopo la prova sul Mac (#425); licenza non commerciale dei modelli pronti di openWakeWord (roadmap R8).
-7. Le altre aperte (allarme sul telefono, voce da scegliere, lezioni #4-#6, GDPR…): `reports/roadmap.md` §6.
+7. CRM, domanda 2 di `reports/crm/domande.md`: obiettivi da decidere insieme prima dei primi messaggi veri ai clienti (quanto guadagnare, ogni quanto scrivere).
+8. Le altre aperte (allarme sul telefono, voce da scegliere, lezioni #4-#6, GDPR…): `reports/roadmap.md` §6.
 
 ## Riserve aperte (sintesi)
 
@@ -43,7 +44,8 @@ Tutte BASSE o COSMETICHE salvo dove è scritto. Il testo completo è nell'archiv
 - **R7**: R-839-3 COSMETICA; bot #399 V-1 (un compito tagliato dal tetto del giro conta come fallimento suo); ve #399 V-1/V-2 («ko di fila» non azzerato dai guasti esterni, filtro per sottostringa); bot #431 V-1 (niente piano sotto il 10% del tetto del forte o col conto illeggibile, `PIANO_MARGINE_TETTO`); R-898R7-2 (killpg fallito → logging in `_termina_processo`). Limite dichiarato di #402/#408: `claude -p` può finire la richiesta in corso.
 - **Mani alla voce**: firma (#435/#438): R-920MV-1 (annullata, PRESA ed ESITO non firmati), R-927MV-1 COSMETICA, R-923MV-1/2 (test del kernel), R-915MV-1/2 COSMETICHE, R-911MV-3 (test della .pub da aggiornare nella PR della chiave), bot #435 V-2, ve #438 V-1/V-2 e V-3 COSMETICA; nel LIMITE H2 e H5. Prima: R-873MV-1, R-881MV-1, R-883MV-1, ve #412 V-1, ve #416 V-2 (il «sì» a voce non riconosce chi parla), R-910MB-2 (guardia sugli import dentro le funzioni), bot #419 V-2 (dopo `PRESA_ORE` avvisi doppi, solo rumore), bot #420 V-2 COSMETICA («ingresso solo list»).
 - **Voce**: R-867-1 (modello pronto non scaricato → l'ascolto esce invece di ripiegare), R-857-1 e R-864-2 COSMETICHE, cosmetiche #911-VI, bot #422 V-1/V-2 COSMETICHE; R-813M1-1, bot #390 V-1..V-3, R-810M1-2 (margine da misurare sul Mac).
-- **CRM #437**: bot V-1 BASSA e V-2/V-3 COSMETICHE (dettaglio nello storico).
+- **CRM #437**: bot V-1 BASSA e V-2/V-3 COSMETICHE (dettaglio nello storico). **#441**: il «12» scritto a mano in `scripts/crm/installa.sh` (nessun test lo lega a `TOKEN_MIN`); hook «compact» non provato dopo una compattazione vera.
+- **Firma #435, bot su b1d9e7cb V-1 BASSA**: la regex del comando in `modules/sviluppo/esiti.py` legge «no 3 volte» o «mergia 3 grazie» come comandi.
 - **Notte #423 e CRM**: R-876-2; bot su 1207b3ef V-1 (un testo col tag esatto può spegnere una notifica); R-868-3 (lock della scheda senza limite di tempo); residuo della voce 9: test del bot #281 V-1 e V-2 non scritti. Icona del CRM (#436): R-920CRM-1 (percorso dell'immagine non provato con una cartella di Gas che contiene spazi), cosmetiche #919/#920; non provata sul Mac né sull'iPhone.
 - **Piano di Luca (#434)**: V-1, le tre copie si allineano a mano e lo script del PDF non è nel repo; V-2 COSMETICA.
 - **Riserve di ottobre e prima**: per area in `reports/roadmap.md` §5. Quelle MEDIA ancora aperte: V-1 ve #180 / V-2 bot #180 (codice di cancello e firma: doppia verifica, firma solo coi bottoni, decisione presa, da mettere nel codice); V-B e V-C dei controlli di fine lavoro; R-196-1 (bot con strumenti rotti → RIPROVA); R-ve261-2 e R-ve246-5 del lettore web (decisioni dell'operatore).
@@ -54,6 +56,7 @@ Tutte BASSE o COSMETICHE salvo dove è scritto. Il testo completo è nell'archiv
 - Voce: prova col modello italiano e con le soglie dell'interruzione; togliere dal `.env` una vecchia `GAS_ASCOLTO_SOGLIA_INTERRUZIONE=0.8`, se c'è (bot #400 V-1).
 - Firma dei comandi (#435): una volta `python gas.py firma-chiavi`, poi PR con la chiave pubblica in `modules/sviluppo/chiave_comandi.pub` (oggi vuota).
 - CRM: `GAS_CRM_TOKEN` e `GAS_CRM_SCHEDA_PASSWORD` nel `.env` (almeno 12 caratteri dalla #437), poi `git pull` e `bash scripts/crm/installa.sh` (rimette anche l'icona della #436). Sull'iPhone: togliere e riaggiungere la dashboard alla schermata Home per l'icona nuova.
+- Copia cifrata del CRM: confermare che è attiva sul Mac.
 - Archivio della conoscenza mai creato (avviso `knowledge_fts` del doctor).
 
 ## Fatti sul Mac (CLAUDE.md §3)
