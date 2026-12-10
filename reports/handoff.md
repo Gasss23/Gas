@@ -2,11 +2,11 @@
 
 **Sessione:** 2026-12-06 e 2026-12-10 — Coda notte voce 7a: regola di merge autonomo (CLAUDE.md §10) nel codice e fine-task allineato
 
-Sotto-chat di M1 (il turno di notte automatico è fermo da fine ottobre). Ramo `claude/coda-notte-voce7a` da origin/main `078a32af`; il 10-12, su richiesta di M1, R-926CN-1 chiusa e merge di origin/main `94f01b80` (#443) nel ramo (base nuova dei blocchi git). Tocca la macchina di controllo e la macchina del bot: il check `verifica-bot` sarà neutral, il merge lo decide l'operatore. Nessuna regola cambiata (il revisore lo conferma nella #922-CN).
+Sotto-chat di M1 (il turno di notte automatico è fermo da fine ottobre). Ramo `claude/coda-notte-voce7a` da origin/main `078a32af`; il 10-12, su richiesta di M1, R-926CN-1 chiusa e merge di origin/main `94f01b80` (#443) e poi `7c5b2700` (#439, riallineamento dei documenti) nel ramo (base nuova dei blocchi git: `7c5b2700`). Tocca la macchina di controllo e la macchina del bot: il check `verifica-bot` sarà neutral, il merge lo decide l'operatore. Nessuna regola cambiata (il revisore lo conferma nella #922-CN).
 
 ## §0 DECISIONI UMANE RICHIESTE
 
-1. Merge della PR #446 (https://github.com/Gasss23/Gas/pull/446), a cura di M1 col sì dell'operatore (macchina del bot). Main è unito nel ramo (10-12).
+1. Merge della PR #446 (https://github.com/Gasss23/Gas/pull/446), a cura di M1 col sì dell'operatore (macchina del bot). Main è unito nel ramo fino a `7c5b2700` (10-12).
 2. `git add .gas_history.json` nel passo 4 di `fine-task.md` non fa nulla: il file è in `.gitignore` e non è tracciato. Toglierlo, oppure forzarlo con `git add -f` (la cronologia contiene conversazioni), cambia la regola scritta in CLAUDE.md §3 («il set completo di fine-task … `.gas_history.json`»): decide l'operatore, non l'ho toccato.
 
 ## §1 SCOPE & ESITO FETTE
@@ -17,33 +17,37 @@ Sotto-chat di M1 (il turno di notte automatico è fermo da fine ottobre). Ramo `
 - **`.gas_history.json` in fine-task.md**: `SALTATA — cambia una regola di CLAUDE.md §3: all'operatore (§0 punto 2)`.
 - **R-926CN-1** (due casi di test): `FATTA` il 10-12, review #928-CN APPROVATO.
 - **Merge di origin/main 94f01b80 (#443)** (10-12, richiesta di M1): `FATTA`. Unico conflitto la memoria del revisore; CLAUDE.md unito in automatico (§3 punto 5 da main, §10 dal ramo). Review #929-CN APPROVATO.
+- **Secondo merge di origin/main 7c5b2700 (#439)** (10-12): `FATTA`. Main aveva cambiato solo report e documenti: conflitti solo nei report, nessun file del perimetro, revisore non richiesto. Stato = versione snella di main con la #446 tra le PR aperte, la decisione sul `.gas_history.json` (punto 8) e le riserve del bot; coda con le righe R7/R2 di main e la 7a in «Fatte».
+- **Verifica esterna della #446 su 90a68e25** (10-12): APPROVATO CON RISERVE ([commento](https://github.com/Gasss23/Gas/pull/446#issuecomment-7570741363)). V-1 MEDIA PR non mergiabile (main avanti con la #439): chiusa dal secondo merge. V-2 BASSA residui della lista nera (prosa libera): limite dichiarato, lista bianca da valutare. V-3 BASSA decisione sul `.gas_history.json` aperta all'operatore.
 - **Verdetto del bot su ca40e7f3** (commit di codice pushato prima dei report): BOCCIATO per V-1 MEDIA handoff non aggiornato (handoff-check rosso), V-2 BASSA R-926CN-1 non nello stato, V-3 BASSA riga della roadmap: `FATTA` la chiusura in questo fine-task (report, stato, `reports/roadmap.md` R3 e §5.9).
 
 ## §2 GIT DIFF --STAT (sessione)
 
 ```
- .claude/agents/memoria_revisore.md |  18 +++++++++++++++
- .claude/commands/fine-task.md      |   8 ++++---
+ .claude/agents/memoria_revisore.md |  18 +++++++++++++
+ .claude/commands/fine-task.md      |   8 +++---
  CLAUDE.md                          |   2 +-
  reports/bacheca.md                 |   1 +
  reports/coda_notte.md              |   2 +-
- reports/diff_sessione.md           |  27 ++++++++++++----------
+ reports/diff_sessione.md           |  27 ++++++++++---------
  reports/handoff.md                 | n/d
  reports/roadmap.md                 |   6 ++---
- reports/setup_verifica_bot.md      |   4 +++-
- reports/stato_progetto.md          |   2 ++
- reports/ultimo_report.md           |  32 ++++++++++++++------------
- scripts/bot_esito.py               |  96 +++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++----
- scripts/gasmerge.sh                |  22 +++++++++++++++---
- tests/test_unit_gasmerge.py        |  63 +++++++++++++++++++++++++++++++++++++++++++++++++--
- tests/test_unit_verifica_bot.py    | 196 ++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+ reports/setup_verifica_bot.md      |   4 ++-
+ reports/stato_progetto.md          |   5 +++-
+ reports/ultimo_report.md           |  36 +++++++++++++++-----------
+ scripts/bot_esito.py               |  96 ++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++---
+ scripts/gasmerge.sh                |  22 +++++++++++++---
+ tests/test_unit_gasmerge.py        |  63 ++++++++++++++++++++++++++++++++++++++++++--
+ tests/test_unit_verifica_bot.py    | 196 +++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
 ```
 
-NB: regola «n/d» — il conteggio di `reports/handoff.md` non è misurabile mentre lo si scrive; riga di totale tolta. Base dei blocchi: `94f01b80` (merge-base dopo il merge di main).
+NB: regola «n/d» — il conteggio di `reports/handoff.md` non è misurabile mentre lo si scrive; riga di totale tolta. Base dei blocchi: `7c5b2700` (merge-base dopo il secondo merge di main).
 
 ## §3 GIT LOG --ONELINE (sessione)
 
 ```
+42e59c3f Merge di origin/main (7c5b2700, #439 riallineamento) nel ramo della voce 7a (#446)
+90a68e25 docs(coda-notte): voce 7a — report, stato, coda, roadmap e bacheca dopo il merge di main; riserve del bot su ca40e7f3 chiuse
 0b6408f0 Merge di origin/main (94f01b80, #443) nel ramo della voce 7a (#446)
 66d3ffb7 test(merge): voce 7a — R-926CN-1 chiusa, due casi di test
 c1be2a34 chore(revisore): memoria review #928-CN — APPROVATO
@@ -479,21 +483,22 @@ Altre suite: `tests/test_unit_hooks.py` + `tests/test_unit_handoff_check.py` 259
 
 ## §6 STATO CI
 
-Run lette via `gh api repos/Gasss23/Gas/actions/runs?branch=claude/coda-notte-voce7a` alla scrittura:
+Check sulla testa precedente `90a68e25`, letti via `gh api repos/Gasss23/Gas/commits/90a68e25…/check-runs` alla scrittura:
 
 ```
-{"conclusion":"success","head_sha":"ca40e7f3","id":47717712912,"name":"verifica-bot","status":"completed"}
-{"conclusion":"skipped","head_sha":"ca40e7f3","id":47717707381,"name":"verifica-bot","status":"completed"}
-{"conclusion":"failure","head_sha":"ca40e7f3","id":47717689402,"name":"CI","status":"completed"}
+verifica-bot: neutral | sì del bot sulla macchina del bot: decide l'operatore (check verifica-bot: neutral)
+handoff-check: success | 
+unit-suite: in_progress | 
 ```
 
-- Da `56894504` a `144f6b1f`: nessuna run su questi SHA (pushati insieme a `ca40e7f3`).
-- `ca40e7f3`: CI run 47717689402 failure (unit-suite success, handoff-check failure: l'handoff era ancora quello di main, chiuso da questo fine-task); `verifica-bot` run 47717712912 completata, check `verifica-bot` failure (verdetto BOCCIATO, vedi §1).
-- `c1be2a34`, `66d3ffb7`, `0b6408f0` e commit di fine-task: run non ancora disponibile alla scrittura dell'handoff (si pushano insieme).
+- Da `56894504` a `144f6b1f`: nessuna run (pushati con `ca40e7f3`). `ca40e7f3`: CI failure (handoff-check, l'handoff era quello di main), `verifica-bot` failure (BOCCIATO, chiuso dal fine-task di `90a68e25`).
+- `c1be2a34`, `66d3ffb7`, `0b6408f0`: nessuna run (pushati con `90a68e25`). `90a68e25`: come sopra.
+- `42e59c3f` (secondo merge di main) e commit di fine-task: run non ancora disponibile alla scrittura dell'handoff (si pushano insieme).
 
 ## §7 RISERVE APERTE
 
-- R-926CN-1 chiusa (#928-CN). Riserve del bot su ca40e7f3 (V-1 MEDIA, V-2 e V-3 BASSE) chiuse da questo fine-task.
+- R-926CN-1 chiusa (#928-CN). Riserve del bot su ca40e7f3 (V-1 MEDIA, V-2 e V-3 BASSE) chiuse dal fine-task di `90a68e25`.
+- Verifica esterna su 90a68e25: V-1 MEDIA chiusa dal secondo merge di main; V-2 BASSA (lista nera) e V-3 BASSA (`.gas_history.json`) aperte, in `reports/stato_progetto.md`.
 - **Preesistente** BASSA: in `scripts/bot_esito.py` `^\W*FINDING` (`_dopo_finding`, `_gravita_nel_testo`) e `_RISERVA_REGISTRATA` crescono col quadrato su testi patologici; `decidi` dà APPROVE su «R-12-3 (V-1 MEDIA)» (R-161-1). Fail-closed. Tracciata in `reports/stato_progetto.md`.
 - **Limite dichiarato**: `merge_autonomo` è una lista nera; la prosa libera senza parole chiave passa (il campo strutturato `finding` resta la fonte).
 - Cosmetica #926-CN recepita: «0 casi oltre all'allargamento R-923CN-4 accettato» (§5).

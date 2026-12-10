@@ -14,4 +14,4 @@
 | `.claude/agents/memoria_revisore.md` | Review #922-CN–#926-CN, #928-CN, #929-CN e lezioni. |
 | `reports/coda_notte.md`, `reports/stato_progetto.md`, `reports/bacheca.md` | Voce 7a in «Fatte», riserve aperte, notizia per le altre chat. |
 | `reports/ultimo_report.md`, `reports/handoff.md`, `reports/diff_sessione.md` | Report di fine fetta. |
-| merge di origin/main 94f01b80 | I file di main entrano nel ramo (review #929-CN). |
+| merge di origin/main 94f01b80 e 7c5b2700 | I file di main entrano nel ramo (review #929-CN; il secondo merge tocca solo report). |

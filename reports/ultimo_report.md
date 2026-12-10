@@ -14,6 +14,8 @@ FATTA. Sotto-chat di M1 (il turno di notte automatico è fermo da fine ottobre).
 6. **10-12, su richiesta di M1**: merge di main 94f01b80 (#443) nel ramo, unico conflitto la memoria del revisore. Review #929-CN APPROVATO. Suite bot, gasmerge, handoff-check, hook 1260 passed.
 7. **Verdetto del bot sul commit di codice ca40e7f3** (pushato prima dei report): BOCCIATO per V-1 MEDIA handoff non aggiornato, V-2 BASSA R-926CN-1 non nello stato, V-3 BASSA roadmap. Tutte chiuse da questo fine-task.
 8. `reports/coda_notte.md` (7a in «Fatte»), `reports/stato_progetto.md` (riserve aperte), `reports/bacheca.md` (notizia per le altre chat).
+9. **Verifica esterna della #446** su 90a68e25 (10-12): APPROVATO CON RISERVE ([commento](https://github.com/Gasss23/Gas/pull/446#issuecomment-7570741363)). V-1 MEDIA: PR non mergiabile, main era andato avanti con la #439 → chiusa col secondo merge qui sotto. V-2 BASSA: lista nera con residui (prosa libera senza parole chiave), già dichiarata come limite; proposta una lista bianca in una fetta futura. V-3 BASSA: la decisione sul `.gas_history.json` resta all'operatore.
+10. **Secondo merge di main 7c5b2700 (#439, riallineamento dei documenti)** (10-12): conflitti solo nei report; lo stato è la versione snella di main con la #446 tra le PR aperte, la decisione sul `.gas_history.json` e le riserve del bot. Nessun file del perimetro: revisore non richiesto.
 
 ## Cosa deve decidere l'operatore (via M1)
 
