@@ -14,7 +14,7 @@
   - #446 regola di merge autonomo nel codice del bot e in `gasmerge --auto`;
   - #450 runner della CI fissato a ubuntu-24.04;
   - #455 R26 codice d'uscita di `gas backup` (48457a13): exit 1 se la copia off-site configurata fallisce, test dell'aggancio del kernel;
-  - #448 R6 prove M1, M2, M4 (e69bc4b0): blocco T121 di `tests/test_unit_kernel.py`, offline; fonte = file letto e invio = mittente finto, perché Gas non ha ancora strumento web né mail (riserve sotto);
+  - #448 R6 prove M1, M2, M4 (e69bc4b0): blocco T121 di `tests/test_unit_kernel.py`, offline; fonte = file letto e invio = mittente finto, perché Gas non ha ancora strumento web né mail; bot sull'head 5f007aec APPROVATO CON RISERVE (V-1 chiusa nella #459, V-2 e V-3 sotto «Riserve aperte»);
   - #452 R4 backup cifrato di Gas (959060e4): `python gas.py backup cifrato` in un'immagine `hdiutil` AES-256 su iCloud Drive, password dal Portachiavi, `python gas.py backup ripristina` in una cartella nuova, timer spento (guida `reports/setup_backup_cifrato.md`);
   - #457 roadmap §5 verificata contro il codice (23d7b1e5, solo documenti).
   Dopo il merge della #442: riavviare bot, voce e CRM sul Mac.

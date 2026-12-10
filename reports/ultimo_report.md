@@ -22,6 +22,7 @@
    - V-2 COSMETICA: tolti due doppioni in «Riserve aperte», ora lo stato ha 104 righe;
    - V-3 COSMETICA: la frase di §4 dell'handoff ora cita anche la memoria del revisore.
 10. **Bot sulla #459 (head 138601d9)**: APPROVATO CON RISERVE, una BASSA chiusa: l'handoff ora indica `23d7b1e5` come base del diff (§2 e §5).
+   Bot sulla #459 (head e6d22dc9): APPROVATO CON RISERVE, una BASSA chiusa: dopo lo spostamento in «Su main» la riga della #448 aveva perso il verdetto del bot su 5f007aec (R-947CRM-1), ora rimesso.
 11. **Secondo merge di main (#457, solo documenti)**: merge e8fcc4ee, con i conflitti risolti con la regola 3. Non tocca il perimetro, quindi non serve il revisore.
 12. **Decisioni 26-28 dell'operatore** (scritte in `reports/crm/decisioni.md`, `domande.md`, `guida.md` §7, roadmap e stato):
    - broker attuale più storico, e più deal per broker;

@@ -29,7 +29,7 @@
  reports/handoff.md                 | n/d
  reports/roadmap.md                 |   2 +-
  reports/stato_progetto.md          |  25 ++++++++++++-------------
- reports/ultimo_report.md           |  49 +++++++++++++++++++++++++++----------------------
+ reports/ultimo_report.md           |  50 ++++++++++++++++++++++++++++----------------------
 ```
 
 Base del diff: `23d7b1e5`, cioè main dopo i merge della #448 e della #457.
@@ -39,6 +39,7 @@ NB: la riga di `reports/handoff.md` dice `n/d` e manca la riga di totale (regola
 ## §3 GIT LOG --ONELINE (sessione)
 
 ```
+e6d22dc9 docs(fine-task): base del diff dell'handoff (bot V-1 sulla #459)
 138601d9 docs(fine-task): note del bot sulla #459 chiuse e decisioni 26-28
 e8fcc4ee Merge di main (#457) e decisioni 26-28 del CRM
 eefdc007 docs(fine-task): prova di ripristino fatta e riserve della review #947
@@ -108,9 +109,9 @@ Nessuna modifica nostra a gas.py o ai test. Il merge di main porta il blocco T12
 ## §6 STATO CI
 
 ```
+completed	success	Stato: copia cifrata del CRM attiva sul Mac (10 dicembre)	verifica-bot	claude/nifty-galileo-3k7kbm	pull_request_target	48597097953	2m33s	2026-12-10T16:47:15Z
+in_progress		docs(fine-task): base del diff dell'handoff (bot V-1 sulla #459)	CI	claude/nifty-galileo-3k7kbm	push	48597085113	2m49s	2026-12-10T16:47:11Z
 completed	success	Stato: copia cifrata del CRM attiva sul Mac (10 dicembre)	verifica-bot	claude/nifty-galileo-3k7kbm	pull_request_target	48596548527	2m7s	2026-12-10T16:44:39Z
-in_progress		docs(fine-task): note del bot sulla #459 chiuse e decisioni 26-28	CI	claude/nifty-galileo-3k7kbm	push	48596533901	2m26s	2026-12-10T16:44:34Z
-completed	success	Stato: copia cifrata del CRM attiva sul Mac (10 dicembre)	verifica-bot	claude/nifty-galileo-3k7kbm	pull_request_target	48593980902	2m45s	2026-12-10T16:32:19Z
 ```
 
 - Commit di sessione e commit di fine-task: run non ancora disponibile alla scrittura dell'handoff, oppure in corso come nell'elenco qui sopra. Lo stato vero è sulla pagina della PR #459.
