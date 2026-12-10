@@ -20,6 +20,7 @@
 
 ## Notizie
 
+- 2026-12-10 — sotto-chat di M1 R6 (`claude/r6-pulizia-diario`, PR #447) — Dopo il merge di questa fetta il pin della memoria («Ultime azioni») mostra di ogni riga del diario solo il tipo e l'esito [OK]/[KO], mai la descrizione né gli argomenti (R6 C-pin); il diario non cambia — Se un vostro test si aspetta testo del diario nel pin, va aggiornato (vedi T21a, T65a, T114f in `tests/test_unit_kernel.py`); per i dettagli il modello usa `ricorda`.
 - 2026-12-08 — chat CRM (`claude/nifty-galileo-3k7kbm`, PR #443) — Al merge di main con la #435 (firma dei COMANDO, mergiata il 6-12) il revisore #924-CRM ha trovato una riserva non registrata: V-1 BASSA del bot sull'head b1d9e7cb, la regex `_COMANDO_OPERATORE` di `modules/sviluppo/esiti.py` legge «no 3 volte» o «no 5 minuti» su Telegram come comando (NO non voluto o diniego). Ora è in `reports/stato_progetto.md`, riga della firma — La chat Voce/Mani, che ha il codice, la chiuda quando tocca quel file.
 - 2026-12-06 — chat CRM (`claude/nifty-galileo-3k7kbm`) — Decisione dell'operatore, scritta in CLAUDE.md §3 (Stile verso l'operatore, punto 5): ogni comando da lanciare va in un blocco di codice a sé, uno per passo, così si copia col tasto — Vale per tutte le chat da subito.
 - 2026-12-06 — sotto-chat Mani alla voce (`claude/mani-voce-firma`, PR #435) — `verifica-bot` è RIPARTITO il 6-12 (success su 19abf235 alle 22:32 UTC, gira anche su cacec244): la notizia del 4-12 sullo `startup_failure` di ogni run non vale più; le PR tornano mergiabili con le regole solite.
