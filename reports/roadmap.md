@@ -192,7 +192,7 @@ Finché non passa, "Gas lavora di notte" non è vero. Nessun lavoro autonomo su 
 - Più avanti: Gas stesso scrive le proposte in coda (vedi "Ponte" in R10).
 
 ### R4 — Protezioni di base ⏳ 👤
-- ⏳ 👤 **Backup cifrato su iCloud Drive** (deciso il 19 ottobre) di: memoria (`.gas_memory.db`: diario e rubrica), file delle chiavi (`.env`) e cronologia delle conversazioni (`.gas_history.json`). Password della cifratura nel gestore di password. Mai chiavi in chiaro. Il comando di copia esterna esiste già da giugno.
+- 🔄 **Backup cifrato su iCloud Drive** (deciso il 19 ottobre) di: memoria (`.gas_memory.db`: diario e rubrica), file delle chiavi (`.env`) e cronologia delle conversazioni (`.gas_history.json`). Password della cifratura nel gestore di password. Mai chiavi in chiaro. Il comando di copia esterna esiste già da giugno. **Codice fatto il 10 dicembre** (sotto-chat di M1): `python gas.py backup cifrato` e `python gas.py backup ripristina`, immagine `hdiutil` AES-256, password dal Portachiavi, timer spento; guida in `reports/setup_backup_cifrato.md`. ⏳ 👤 Password nel Portachiavi e prima prova di backup e ripristino sul Mac.
 - 🅿️ **Protezioni del repo — repo privato + GitHub Pro: rimandato** (19 ottobre; è l'impegno «protezioni del repo» citato da V-3 bot #249, tracciato qui per decisione dell'operatore del 24 ottobre). Intanto, gratis e **prima di accendere R3**:
   - ✅ 👤 issue disattivate (22 ottobre, verificato via API);
   - ✅ 👤 interazioni limitate ai collaboratori (22 ottobre, dichiarato dall'operatore; da rinnovare ogni 6 mesi, entro il 22 aprile 2027);
@@ -370,14 +370,14 @@ Sono le "task minori" per il turno di notte. Gravità come scritta nei file.
 - Confronto col modello `e5-small`: mai fatto.
 - R-reidx-3: picco di memoria RAM durante la reindicizzazione (le fonti si contraddicono: chiusa o solo ridotta). 🔒 R5.
 - R-vec-3: riprovare sul server nuovo che il motore dei vettori si carichi.
-- Tre comandi dei vettori ignorano la variabile che sposta l'archivio: sul server lavorerebbero su un archivio diverso.
-- R26-1, R26-2: codice d'uscita del backup esterno e un test mancante.
+- ✅ Tre comandi dei vettori ignoravano la variabile che sposta l'archivio: già chiusa con R7, oggi c'è un'unica fonte del percorso (`_percorso_vettori` in `gas.py`). Verificato nel codice il 10 dicembre.
+- ✅ R26-1, R26-2: codice d'uscita del backup esterno e un test mancante. Chiuse il 10 dicembre (PR #455): `gas backup` esce con 1 se la copia off-site configurata fallisce (T33i), e un test prova l'aggancio del kernel (T33j).
 - Nessun test per i due comandi dei vettori.
 - R1-R4 della rubrica: quattro ritocchi a codice e test.
 - R-crm-diario-rr: un test mai ri-revisionato.
 - Riserve vecchie di giugno, mai chiuse e senza dettaglio in nessun file: R-test-1 (tetto finestra), R2 #6 (cambio cartella), R3 #4 (falsi allarmi sui percorsi), foto di sicurezza "TASK C", aggancio di fine sessione, R-mem, R-mem2a.
 - F4 del prompt: nelle istruzioni convivono "dichiara che non puoi" e "non bloccarti". Mitigata, non risolta.
-- Il registro `gas_debug.log` ha un percorso relativo: se Gas parte da un'altra cartella finisce altrove.
+- ✅ Il registro `gas_debug.log` aveva un percorso relativo: già chiusa, oggi è accanto a `gas.py` (`_LOG_PATH` in `gas.py`, lo usa anche doctor). Verificato nel codice il 10 dicembre.
 
 ### 5.5 Telegram e telemetria
 - R-tel-budget-perf: il costo si ricalcola rileggendo tutto il registro a ogni turno.
