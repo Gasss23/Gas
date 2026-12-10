@@ -1,14 +1,17 @@
-# Diff della sessione — 6 dicembre 2026 (seconda PR)
+# Diff della sessione — 2026-12-06 e 2026-12-10 — Coda notte voce 7a (ramo `claude/coda-notte-voce7a`, PR #446)
 
-(Il file si riscrive a ogni sessione. La storia completa sta in git.)
+> Si riscrive a ogni sessione: la storia completa sta in git.
 
-| File | Cosa è cambiato | Perché |
-|---|---|---|
-| `reports/crm/decisioni.md` | decisione 24: deal per broker; decisione 25: servizi inseriti nel CRM | richieste dell'operatore del 6-12; V-1 del bot sulla #443 |
-| `reports/crm/guida.md` | §7: nuova fetta 2 «Deal per broker», le altre rinumerate | stessa richiesta |
-| `reports/crm/domande.md` | domanda 1 ridotta alla parte aperta (servizi fuori dai tre modi di pagamento); domanda 2 sugli obiettivi | richiesta dell'operatore del 6-12; V-2 del bot sulla #443 |
-| `reports/roadmap.md` | riga del CRM: fetta «deal per broker» e domanda 2 | V-1 del bot sulla #443: la roadmap è la fonte unica |
-| `reports/stato_progetto.md` | riga delle richieste nuove; PR #441 mergiata; passo sul Mac già fatto; merge di main unito a mano; #435 mergiata con la V-1 del bot | fotografia viva; V-1 del bot sulla #441; review #924-CRM |
-| `reports/bacheca.md` | notizia per la chat Voce/Mani sulla V-1 aperta della #435 | review #924-CRM (R-924CRM-1) |
-| `.claude/agents/memoria_revisore.md` | riga della review #924-CRM | memoria del revisore |
-| `reports/ultimo_report.md`, `reports/diff_sessione.md`, `reports/handoff.md` | report di fine task | regola di reporting |
+| File | Cosa è cambiato e perché |
+|---|---|
+| `scripts/bot_esito.py` | `merge_autonomo()`, `TITOLO_MERGE_AUTONOMO` e le regex della lista nera; il titolo del check e una riga della review dicono se il merge autonomo è consentito (CLAUDE.md §10). |
+| `scripts/gasmerge.sh` | `--auto` vuole anche il titolo del merge autonomo sull'ultimo check dell'App. |
+| `tests/test_unit_verifica_bot.py` | Classe `TestMergeAutonomo`: casi puliti, riserve, sonde dei revisori, tempi lineari, R-926CN-1. |
+| `tests/test_unit_gasmerge.py` | Titolo nel check finto; casi con riserve, senza output, titolo quasi uguale, altra App, rilancio pulito; costante uguale al bot. |
+| `.claude/commands/fine-task.md` | §4 e passo 4 rimandano al perimetro di review. |
+| `CLAUDE.md` | §10: la frase su `gasmerge --auto` descrive il codice nuovo. |
+| `reports/setup_verifica_bot.md`, `reports/roadmap.md` | Righe sul success e sulla regola di merge allineate (V-3 del bot su ca40e7f3). |
+| `.claude/agents/memoria_revisore.md` | Review #922-CN–#926-CN, #928-CN, #929-CN e lezioni. |
+| `reports/coda_notte.md`, `reports/stato_progetto.md`, `reports/bacheca.md` | Voce 7a in «Fatte», riserve aperte, notizia per le altre chat. |
+| `reports/ultimo_report.md`, `reports/handoff.md`, `reports/diff_sessione.md` | Report di fine fetta. |
+| merge di origin/main 94f01b80 | I file di main entrano nel ramo (review #929-CN). |

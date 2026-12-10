@@ -1,22 +1,26 @@
-# Ultimo report — 6 dicembre 2026: deal per broker e obiettivi da rivedere
-
-## DECISIONI UMANE RICHIESTE
-
-1. Merge della PR #443: l'operatore ha detto «mergia» l'8-12. Prima del merge si è dovuto unire main (PR #435 dell'altra chat), quindi si mergia quando la CI è verde sulla nuova testa e il bot non ha finding ALTA/MEDIA.
-2. Domanda 2 di `reports/crm/domande.md`: gli obiettivi da decidere insieme prima dei primi messaggi veri ai clienti (quanto guadagnare, ogni quanto scrivere).
+# Ultimo report — 2026-12-06 e 2026-12-10 — Coda notte voce 7a: regola di merge autonomo nel codice e fine-task allineato
 
 ## Esito
 
-1. **Deal per broker**: REGISTRATO, da costruire. Decisione 24 di `reports/crm/decisioni.md` e fetta 2 di `reports/crm/guida.md` §7: per ogni broker gli accordi dell'operatore (rebate personale, performance fee, CPA) e il broker su cui sta adesso ogni cliente, con le viste ordinate per broker. Le cifre stanno solo nel CRM sul Mac, mai nel repo, che è pubblico.
-2. **Obiettivi da rivedere**: REGISTRATO come domanda 2 di `reports/crm/domande.md`.
-3. **Servizi e commissioni**: decisione 25, l'operatore li inserisce direttamente nella scheda «Servizi» del CRM. La domanda 1 resta aperta solo per i servizi fuori dai tre modi di pagamento. Chiude V-1 del bot sulla #443 (verdetto su 44742f55).
-4. **Roadmap**: la riga del CRM in `reports/roadmap.md` cita la fetta «deal per broker» e, tra le cose dell'operatore, la domanda 2. Chiude V-1 del bot sulla #443.
-5. **Stato del progetto**: c'è la riga delle richieste nuove. La PR #441 è segnata come mergiata (24acdd1a). Chiusa V-1 del bot sulla #441: il passo sul Mac era già fatto.
+FATTA. Sotto-chat di M1 (il turno di notte automatico è fermo da fine ottobre). PR #446 con l'etichetta `verifica`: tocca la macchina del bot, quindi il check sarà neutral e il merge lo decide l'operatore. Nessuna regola cambiata.
 
-6. **Merge di main c81f30f2 (#435) nel ramo**: FATTO (56ba27a9). Conflitti solo nei report: handoff, ultimo_report e diff_sessione tenuti dal ramo, stato_progetto unito a mano. Review #924-CRM APPROVATO CON RISERVE. R-924CRM-1 (bassa) chiusa in 9d8d5f03: nello stato la #435 risulta mergiata, con la V-1 aperta del bot sulla regex del comando, e c'è una notizia in bacheca per la chat Voce/Mani.
+## Cosa ho fatto
+
+1. **Bot** (`scripts/bot_esito.py`): `merge_autonomo()` e `TITOLO_MERGE_AUTONOMO`. Il titolo del check `verifica-bot` dice «merge autonomo consentito» solo per un `APPROVATO` senza finding (né nel campo strutturato, né come etichetta, gravità o riserva a parole nel testo) o per i soli log di sessione. Il titolo lo scrive lo script, mai il modello. Nella review del bot c'è la riga «Merge autonomo (CLAUDE.md §10): consentito / NO».
+2. **`gasmerge --auto`**: oltre al success vuole quel titolo sull'ultimo check dell'App; con riserve si ferma («il merge lo decide l'operatore»). Gli altri controlli (ruleset, App, G-2, head) sono invariati.
+3. **`fine-task.md`**: §4 e passo 4 rimandano al perimetro di review invece che solo a gas.py/brains/modules/tests. La parte «non mergiare» era già allineata dal 20 ottobre.
+4. **`CLAUDE.md` §10**, `reports/setup_verifica_bot.md` e `reports/roadmap.md` (R3 e §5.9): descrivono il codice nuovo.
+5. Review #922-CN–#926-CN (APPROVATO CON RISERVE, riserve chiuse giro per giro) e #928-CN (APPROVATO: R-926CN-1 chiusa con due casi di test). Test bot + gasmerge 923 → 1001 passed.
+6. **10-12, su richiesta di M1**: merge di main 94f01b80 (#443) nel ramo, unico conflitto la memoria del revisore. Review #929-CN APPROVATO. Suite bot, gasmerge, handoff-check, hook 1260 passed.
+7. **Verdetto del bot sul commit di codice ca40e7f3** (pushato prima dei report): BOCCIATO per V-1 MEDIA handoff non aggiornato, V-2 BASSA R-926CN-1 non nello stato, V-3 BASSA roadmap. Tutte chiuse da questo fine-task.
+8. `reports/coda_notte.md` (7a in «Fatte»), `reports/stato_progetto.md` (riserve aperte), `reports/bacheca.md` (notizia per le altre chat).
+
+## Cosa deve decidere l'operatore (via M1)
+
+1. Merge della PR #446 (macchina del bot: decide l'operatore).
+2. `git add .gas_history.json` nel passo 4 di `fine-task.md` non fa nulla, perché il file è in `.gitignore`. Toglierlo, oppure forzarlo con `git add -f` (ma la cronologia contiene conversazioni), cambia la regola scritta in CLAUDE.md §3: non l'ho toccato.
 
 ## Anomalie
 
-- Note aperte della PR #441, ora scritte anche in `reports/stato_progetto.md` (V-1 del bot sulla #443, verdetto su d8111610): il «12» scritto a mano in `scripts/crm/installa.sh`, che nessun test lega a `TOKEN_MIN`; l'hook «compact» non provato dopo una compattazione vera.
-
-- Copia cifrata del CRM: alla scrittura di questo report l'operatore la sta accendendo (`GAS_CRM_BACKUP_PASSWORD`). Non è ancora confermata ATTIVA.
+- Conseguenza pratica da sapere: dopo il merge, i check pubblicati prima non hanno il titolo nuovo, quindi `gasmerge --auto` si ferma finché il bot non viene rilanciato.
+- Riserve preesistenti nel classificatore del bot (regex che crescono col quadrato su testi patologici, fail-closed) scritte in `reports/stato_progetto.md`.
