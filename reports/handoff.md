@@ -1,6 +1,6 @@
 # HANDOFF — Dossier di fine sessione
 
-**Sessione:** 2026-12-06 — R2 salvavita del cervello forte (sotto-chat di M1, ramo `claude/r2-budget-settimanale`, PR #442; ripartito da main `078a32af`, main `c81f30f2` mergiato nel ramo).
+**Sessione:** 2026-12-06 — R2 salvavita del cervello forte (sotto-chat di M1, ramo `claude/r2-budget-settimanale`, PR #442; ripartito da main `078a32af`; main `c81f30f2` mergiato il 6 dicembre e `94f01b80` il 10 dicembre).
 
 ---
 
@@ -27,6 +27,7 @@ Decisione dell'operatore del 6 dicembre (via M1), che sostituisce quella di poch
 - **Fetta 5 — V-1 bot e verifica esterna #442 (tetto alzato nel .env ignorato)**: `FATTA` — il numero del `.env` vale sempre.
 - **Fetta 6 — V-2 (test dipendenti dall'ora)**: `FATTA` — data bloccata nei test T120 e nel test CRM.
 - **Fetta 7 — Merge di main c81f30f2 (#437, #441, #435)**: `FATTA` — 4d4c4da3, regola 3 di `reports/lavoro_parallelo.md` (review #927-R2).
+- **Fetta 7bis — Merge di main 94f01b80 (#443)**: `FATTA` — 5a018c59, regola 3. Da main solo report, documenti del CRM e memoria del revisore: nessun file del perimetro, quindi nessuna review (CLAUDE.md §3, gate di review). Decisioni e riserve dei report della #443 già presenti in `reports/stato_progetto.md`.
 - **Fetta 8 — Coda che rilancia i lavori al tetto**: `SALTATA — non richiesta dall'operatore`
 - **Fetta 9 — Riflessione R9 al tetto**: `DEFERITA — voce a parte della roadmap (R9)`
 
@@ -35,24 +36,26 @@ Decisione dell'operatore del 6 dicembre (via M1), che sostituisce quella di poch
 ## §2 GIT DIFF --STAT (sessione)
 
 ```
- .claude/agents/memoria_revisore.md |   14 +++++
- gas.py                             |  162 +++++++++++++++++++++++++++++++++++++++-----------
- reports/diff_sessione.md           |   30 ++++------
+ .claude/agents/memoria_revisore.md |  14 ++++++++++++
+ gas.py                             | 162 ++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++---------------------------
+ reports/diff_sessione.md           |  23 +++++++++----------
  reports/handoff.md                 | n/d
- reports/r2_regole_abbonamento.md   |   40 ++++++++++++-
- reports/r2_salvavita_forte.md      |   36 +++++++++++
- reports/roadmap.md                 |   12 ++--
- reports/stato_progetto.md          |    5 +-
- reports/ultimo_report.md           |   68 +++++++--------------
- tests/test_unit_crm.py             |   33 +++++++++++
- tests/test_unit_kernel.py          |  246 ++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++-
+ reports/r2_regole_abbonamento.md   |  40 +++++++++++++++++++++++++++++---
+ reports/r2_salvavita_forte.md      |  36 +++++++++++++++++++++++++++++
+ reports/roadmap.md                 |  12 +++++-----
+ reports/stato_progetto.md          |   5 +++-
+ reports/ultimo_report.md           |  34 +++++++++++++++++----------
+ tests/test_unit_crm.py             |  33 +++++++++++++++++++++++++++
+ tests/test_unit_kernel.py          | 246 +++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++--
 ```
 
-NB: regola «n/d» — il conteggio di `reports/handoff.md` non è misurabile mentre lo si scrive e la riga di totale è tolta; gli altri conteggi sono presi con i report già in stage. Il diff è contro main `c81f30f2` (mergiato nel ramo): non contiene i file arrivati da main.
+NB: regola «n/d» — il conteggio di `reports/handoff.md` non è misurabile mentre lo si scrive e la riga di totale è tolta; gli altri conteggi sono presi con i report già in stage. Il diff è contro main `94f01b80` (mergiato nel ramo): non contiene i file arrivati da main.
 
 ## §3 GIT LOG --ONELINE (sessione)
 
 ```
+5a018c59 Merge di origin/main 94f01b80 (#443) in claude/r2-budget-settimanale
+e0dd6881 docs(fine-task): R2 salvavita del forte — report, stato, handoff con i verdetti #921–#927-R2
 74a0c278 chore(revisore): memoria review #927 — APPROVATO CON RISERVE
 69194297 chore(revisore): memoria review #927 — APPROVATO CON RISERVE
 4d4c4da3 Merge di origin/main c81f30f2 (#437, #441, #435) in claude/r2-budget-settimanale
@@ -73,7 +76,7 @@ NB: il commit di fine-task che contiene questo file non compare in questo log, p
 
 ## §4 VERDETTO DEL REVISORE (per commit motore)
 
-Sei review sul diff staged prima del commit: #921-R2 (e96f7134) e #922-R2 (60aec670) sul budget settimanale poi tolto; #924-R2 (139e6679), #925-R2 (6d86cc8a), #926-R2 (6e705ae2) sul salvavita; #927-R2 sul merge di main (4d4c4da3). Il numero #923-R2 non esiste: il revisore l'ha saltato perché su main c'era già #923-CRM.
+Sei review sul diff staged prima del commit: #921-R2 (e96f7134) e #922-R2 (60aec670) sul budget settimanale poi tolto; #924-R2 (139e6679), #925-R2 (6d86cc8a), #926-R2 (6e705ae2) sul salvavita; #927-R2 sul merge di main (4d4c4da3). Il numero #923-R2 non esiste: il revisore l'ha saltato perché su main c'era già #923-CRM. Il secondo merge di main (5a018c59, 94f01b80) non tocca file del perimetro: nessuna review richiesta.
 
 **#921-R2 e #922-R2 sono RIEMESSI per il gate B** (regola del fine-task «Gate B rosso su un verdetto»): citavano `reports/r2_budget_settimanale.md`, poi rinominato in `reports/r2_salvavita_forte.md` e riscritto. Il revisore ha cambiato solo quelle 4 citazioni nella forma `<commit>:<path>` riga N; esito e testo identici. Gli originali integrali sono nel §4 di `reports/handoff.md` al commit 4a02cf99 di questo ramo. Le righe di `gas.py` citate da #921/#922 si riferiscono al codice di quei commit, poi riscritto dal salvavita.
 
@@ -392,13 +395,15 @@ Pytest sul merge (`tests/test_unit_crm.py tests/test_unit_sottofondo.py tests/te
 Output reale di `gh api repos/Gasss23/Gas/actions/runs?branch=claude/r2-budget-settimanale` (id, workflow, SHA, stato, esito, evento) alla scrittura dell'handoff (`gh run list` non è disponibile in questo ambiente):
 
 ```
+47717824293	verifica-bot	e0dd6881	completed	success	pull_request_target
+47717823008	CI	e0dd6881	completed	success	push
 47714848518	verifica-bot	139e6679	completed	success	pull_request_target
 47714846197	CI	139e6679	completed	failure	push
 47710666323	verifica-bot	4a02cf99	completed	success	pull_request_target
 47710659370	verifica-bot	4a02cf99	completed	skipped	pull_request_target
 47710657585	CI	4a02cf99	completed	success	push
-47710452688	verifica-bot	60aec670	completed	skipped	pull_request_target
 47710450782	CI	60aec670	completed	failure	push
+47710452688	verifica-bot	60aec670	completed	skipped	pull_request_target
 47709167804	CI	e96f7134	completed	failure	push
 ```
 
@@ -409,7 +414,9 @@ Mappatura commit → run (una run per push, testa solo il commit di testa):
 - `4a02cf99`: CI 47710657585 — `unit-suite`, `handoff-check` e `verifica-bot` success.
 - `644cc6b0`: nessuna run su questo SHA (pushato insieme a 139e6679).
 - `139e6679`: CI 47714846197 — `unit-suite` success, `handoff-check` failure (report ancora del budget settimanale); `verifica-bot` 47714848518: check failure, verdetto BOCCIATO per V-1 ALTA (report e handoff descrivevano il design tolto, handoff-check rosso), V-2 BASSA (motivo del riavvio nel §0), V-3 COSMETICA (GEMINI_API_KEY in T120f: in realtà la rimette `_ripristina115()` nel finally). V-1 e V-2 le chiude questo commit di fine task (report riscritti, §0 col motivo nuovo); titolo e descrizione della PR aggiornati dopo il push.
-- `93c70616`, `6d86cc8a`, `262b19a4`, `6e705ae2`, `4d4c4da3`, `69194297`, `74a0c278`: mai pushati da soli; li testa la run del commit di fine task.
+- `93c70616`, `6d86cc8a`, `262b19a4`, `6e705ae2`, `4d4c4da3`, `69194297`, `74a0c278`: pushati insieme a e0dd6881, nessuna run sui loro SHA.
+- `e0dd6881` (primo fine task del salvavita): CI 47717823008 — `unit-suite` e `handoff-check` success; `verifica-bot` 47717824293: check cancelled (non concluso), nessun verdetto.
+- `5a018c59` (merge di main 94f01b80): pushato insieme al commit di fine task, nessuna run sul suo SHA.
 - Commit di fine task: run non ancora disponibile alla scrittura dell'handoff.
 
 ## §7 RISERVE APERTE
