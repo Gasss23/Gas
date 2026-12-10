@@ -40,6 +40,7 @@ NB: regola «n/d» (operatore, 2026-10-24): il conteggio di `reports/handoff.md`
 ## §3 GIT LOG --ONELINE (sessione)
 
 ```
+cf33e2cd docs(fine-task): report e handoff della PR #462, backup cifrato riserve #452
 e5bdfa90 Merge remote-tracking branch 'origin/main' into claude/backup-cifrato-riserve
 564d40b0 docs(backup): ripristino rifiuta cartelle sincronizzate, pulizia dopo interruzione
 de3818cd fix(backup): riserve BASSE della seconda verifica #452 sul backup cifrato
@@ -196,7 +197,7 @@ Memoria: riga #953-R4 e 1 lezione aggiunte in `/home/user/Gas/.claude/agents/mem
 
 ## §5 DELTA TEST DEL MOTORE
 
-- `tests/test_unit_backup_cifrato.py`: 31 → 52 test (21 nuovi), `52 passed in 1.32s`.
+- `tests/test_unit_backup_cifrato.py`: 30 → 52 test (22 nuovi; corretto dopo la V-1 della verifica esterna, che aveva trovato «31 → 52, 21 nuovi»), `52 passed in 1.32s`.
 - `tests/test_unit_kernel.py` (gas.py non toccato), run sul diff della #952:
 
 ```
@@ -211,19 +212,23 @@ Il delta della #953 tocca solo `modules/backup/cifrato.py` e il suo test.
 Run sul branch `claude/backup-cifrato-riserve` (via `gh api .../actions/runs?branch=...`) al momento della scrittura:
 
 ```
-48597388547 verifica-bot 564d40b0 in_progress null pull_request_target
+48597675032 verifica-bot cf33e2cd in_progress null pull_request_target
+48597664348 CI cf33e2cd in_progress null push
+48597388547 verifica-bot 564d40b0 completed cancelled pull_request_target
 48597375870 verifica-bot 564d40b0 completed skipped pull_request_target
 48597301354 CI 564d40b0 in_progress null push
 ```
 
 Mappatura commit→run:
 - c86add50, 1e34d3a7, fb2d4dbd, de3818cd: nessuna run su questo SHA (pushati insieme a 564d40b0, la run testa solo l'albero di testa).
-- 564d40b0: CI 48597301354 (in corso alla scrittura), verifica-bot 48597388547 (in corso).
-- e5bdfa90 (merge di main): run non ancora disponibile alla scrittura dell'handoff.
-- Commit di fine-task: run non ancora disponibile alla scrittura dell'handoff.
+- 564d40b0: CI 48597301354 (in corso alla scrittura); verifica-bot 48597388547 annullato (superato dal push successivo).
+- e5bdfa90 (merge di main): nessuna run su questo SHA (pushato insieme a cf33e2cd).
+- cf33e2cd: CI 48597664348 (in corso alla scrittura; la verifica esterna ha visto handoff-check success), verifica-bot 48597675032 (in corso).
+- Commit di fine-task che corregge il conteggio dei test: run non ancora disponibile alla scrittura dell'handoff.
 
 ## §7 RISERVE APERTE
 
 - **R-953R4-1 BASSA (test)**: i due test sul ripristino del gestore di segnale devono forzare SIG_DFL all'inizio (try/finally) e controllare `is signal.SIG_DFL` dopo; oggi il mutante «gestori non rimessi» sopravvive sul file intero. Tracciata in `reports/stato_progetto.md`.
 - Cosmetiche #953: il caso «gestito da chi ci chiama» non ha test (mutante «is not SIG_IGN» vivo); un percorso con NUL riceve il messaggio «sincronizzata con iCloud»; vivi il livello st_dev/st_ino da solo, «nel dubbio False» e il chmod delle superiori.
+- Verifica esterna (https://github.com/Gasss23/Gas/pull/462#issuecomment-7593522422), APPROVATO CON RISERVE, solo BASSE: V-1 conteggio test (corretta in §5); **V-2 BASSA** un `SystemExit` da segnale tra `c.mkdir()` e `create.append(c)`, o tra `dest.mkdir()` e `dest_creata = True`, lascia una cartella vuota 0700 (nessun file in chiaro); **V-3 BASSA** `_pulisci_temporanee_vecchie` guarda solo l'mtime: un backup fermo oltre un'ora (Mac in stop) può perdere la sua cartella `gas-backup-*` per mano di un secondo processo, backup fallito senza perdita di dati vivi; V-4 = R-953R4-1.
 - Non provato: APFS vero (maiuscole, normalizzazione Unicode) e `hdiutil` vero ucciso durante l'attach.
