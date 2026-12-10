@@ -7475,9 +7475,7 @@ def _stampa_riflessione(esito: Dict[str, Any]) -> None:
         print(f"  ⚠ Recap salvato nel diario (#{esito.get('recap_id')}) come NON fidato: "
               f"il task conteneva output di tool non garantiti (file letti, comandi, "
               f"ricerche in memoria, cronologia compressa), quindi NON verrà "
-              f"iniettato automaticamente. Resta consultabile con 'ricorda'. "
-              f"Con 'clear' la conversazione riparte: i recap possono tornare fidati, "
-              f"se il task dopo non usa file, comandi o contatti non fidati.")
+              f"iniettato automaticamente. Resta consultabile con 'ricorda'.")
     if esito.get("lezioni"):
         print("  Lezioni proposte (in quarantena, entrano nel prompt solo se le approvi):")
         for lz in esito["lezioni"]:

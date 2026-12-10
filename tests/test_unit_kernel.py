@@ -9444,9 +9444,9 @@ try:
           [c[0] for c in _cascata_provider("complesso")] == ["gemini-flash", "groq", "openrouter", "ollama"]
           and [c[0] for c in _cascata_provider("semplice")][:3] == ["gemini-flash-lite", "gemini-flash", "groq"])
 
-    # T80R9a-e — R9 «piccole» (roadmap): un testo d'errore difettoso nell'except del provider
-    # di rifletti() non deve fermare la cascata (oggi finiva in «errore interno»; verifica esterna #157);
-    # messaggio del recap non fidato (R-202-2); insiemi disgiunti (R-204-1).
+    # T80R9 — R9: un testo d'errore difettoso nell'except del provider di rifletti() non deve
+    # fermare la cascata (finiva in «errore interno»; verifica esterna #157). Messaggio del
+    # recap non fidato (R-202-2) e insiemi disgiunti (R-204-1) sono della PR #453.
     class _StrRotto80(Exception):
         def __str__(self):
             raise RuntimeError("str rotto")
@@ -9498,8 +9498,8 @@ try:
         _e80g = {"sollevata": repr(_x80g)}
     check("T80R9g rete esterna di rifletti con un errore dal testo difettoso: esito d'errore, "
           "mai un'eccezione (R-940R9-1)",
-          _e80g.get("ok") is False
-          and str(_e80g.get("errore")).startswith("errore interno: <_StrRotto80"), str(_e80g))
+          _e80g.get("ok") is False and str(_e80g.get("errore")).startswith("errore interno")
+          and "_StrRotto80" in str(_e80g.get("errore")), str(_e80g))
     try:
         _t80y = gas._testo_eccezione(_StrSottoclasse80())
         _t80y2 = gas._testo_eccezione(_StrRotto80())
@@ -9508,17 +9508,6 @@ try:
     check("T80R9c _testo_eccezione: str esatta da una sottoclasse, nome del tipo se __str__ solleva",
           type(_t80y) is str and _t80y == "429 quota esaurita"
           and "_StrRotto80" in _t80y2, repr(_t80y))
-    import contextlib as _ctx80, io as _io80
-    _buf80 = _io80.StringIO()
-    with _ctx80.redirect_stdout(_buf80):
-        gas._stampa_riflessione({"ok": True, "recap": "r", "recap_id": 1,
-                                 "recap_tipo": "recap_non_fidato", "lezioni": []})
-    check("T80R9d recap non fidato: il messaggio dice come ripartire con recap fidati (R-202-2)",
-          "NON fidato" in _buf80.getvalue() and "clear" in _buf80.getvalue(), _buf80.getvalue())
-    from modules.gate.gate import UNTRUSTED_INPUT_TOOLS as _UIT80
-    check("T80R9e output fidato e input non fidato sono insiemi disgiunti (R-204-1)",
-          gas._TOOL_OUTPUT_FIDATO.isdisjoint(_UIT80),
-          str(sorted(gas._TOOL_OUTPUT_FIDATO & _UIT80)))
 finally:
     gas.OpenAI = _orig80
     for k_, v_ in _salvo80.items():

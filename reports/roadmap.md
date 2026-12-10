@@ -268,19 +268,14 @@ Pezzi decisi a luglio-agosto e mai costruiti.
 - ✅ **Riflessione automatica** (fetta 2, decisa il 15 ottobre): a fine compito notturno riuscito e a ogni `clear` (PR #211, #212). Provata sul Mac.
 - ✅ **Riassunto pertinente con scadenza** (fetta 3, R-199-3 chiusa, PR #213); usato solo se pertinente, niente lezioni quasi uguali (PR #215, #216). Provato sul Mac (15-16 ottobre).
 - Limite dichiarato: dopo una lettura o una compressione i riassunti restano "non fidati" e non vengono riusati fino a `clear`.
+- ✅ **Errori dei provider dal testo o dagli attributi difettosi** (10 dicembre, PR #454): non fermano più la cascata di `rifletti` e non fanno più crashare la CLI in `run_turn` (§9). Si leggono con `_testo_eccezione` e `_attributo_sicuro`.
 - ⏳ 👤 Lezioni #4, #5, #6 da rivedere a testo, dopo questa verifica (parere dell'agente: approva 6 e 5, rifiuta 4).
 - ⏳ Riflessione al tetto del budget (R2): analizza cosa ha fatto Gas, se era utile e come farlo con meno token.
 - ⏳ Fonti vere nel catalogo della conoscenza (oggi c'è solo una fonte di prova), fonti da indirizzo web, studio programmato.
 - ⏳ **Studiare dai video** (disegno di giugno; nessuna decisione il 19 ottobre): YouTube → trascrizione, più i fotogrammi → concetti, dichiarando i dubbi → memoria. Instagram escluso. La parte di rete in un componente isolato. Primo passo: prototipo fuori dal motore. Tre bracci in ordine di rischio: conoscenza; poi istruzioni, con diff e ripristino; poi codice. Rapporto al mattino e approvazione voce per voce.
 - ⏳ Collegare un errore alla sua soluzione; "confidenza" sui fatti salvati; valore precedente quando un contatto cambia (R1, R4 e nota della sonda del 23 settembre).
 - ⏳ Gemini che ogni tanto scarta la riflessione: alla prossima, leggere il motivo nel registro.
-- 🔄 Piccole (10 dicembre, ramo `claude/r9-piccole`):
-  - ✅ ramo d'eccezione di `rifletti`: un testo d'errore difettoso fermava tutta la cascata in «errore interno», ora passa al provider successivo (`_testo_eccezione`);
-  - ✅ R-202-2: il messaggio del recap non fidato dice di usare `clear`;
-  - ✅ R-204-1: test che i due insiemi siano disgiunti;
-  - ✅ R-939R9-1: lo stesso difetto in `run_turn`. Con un `__str__` rotto l'eccezione usciva dal turno: in CLI era un crash (§9), su Telegram «Errore interno». Ora testo e attributi dell'errore si leggono senza sollevare (`_testo_eccezione`, `_attributo_sicuro`), anche in `_motivo_forte` e nella rete di `rifletti` (R-939R9-2). Il messaggio del recap non fidato è più preciso (R-939R9-3);
-  - ⏳ resta R-202-1 (provenienza della memoria persistente, mitigata).
-  Prova col modello vero mai fatta nell'ambiente di sviluppo.
+- ⏳ Piccole: R-202-1, R-202-2, R-204-1, errore possibile nel ramo d'eccezione di `rifletti`. Prova col modello vero mai fatta nell'ambiente di sviluppo.
 - 🅿️ Dal Blueprint: "tabù" dopo un tuo veto, riflessione notturna sui registri.
 
 ### R10 — Aggiustarsi e programmarsi da solo ⏳ 🔒 R5
