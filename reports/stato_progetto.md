@@ -23,6 +23,12 @@
 - **#413** (codex) sito TradeGasFX, solo documenti, ferma da novembre.
 - **R5 preparazione del server** (sotto-chat di M1, ramo `claude/r5-server-preparazione`): script di installazione, servizi systemd, allarme, guida `reports/guida_server_netcup.md`, suite `tests/test_unit_server.py`. Tocca `scripts/` e `.github/`: il bot dà neutral, il merge lo decide l'operatore.
   Riserve (review #940-R5): R-940R5-1 (`/tmp` privata del bot e compiti che sopravvivono al riavvio) e R-940R5-2 (cartelle sopra la copia di root) corrette nel commit successivo; cosmetiche aperte: `~/server-nuovo` rimasta da un aggiornamento interrotto, valori personalizzati non ricordati tra un giro e l'altro, `timedatectl` da provare sull'immagine Netcup.
+  Verifica esterna #451: APPROVATO CON RISERVE, solo BASSE, ora nella guida.
+  Prove del primo giorno sul server:
+  - `kill -9` del bot: arriva l'allarme? Non è certo che `OnFailure` scatti con `Restart=always`;
+  - riavvio del bot con un compito in corso (`KillMode=process`);
+  - ripresa al boot (`RemainAfterExit`);
+  - `PrivateTmp`.
 
 ## Problemi dell'ambiente
 

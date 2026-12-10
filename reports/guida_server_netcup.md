@@ -152,6 +152,20 @@ sudo -u gas /home/gas/Gas/scripts/server/allarme.sh caduto prova.service
 
 Infine scrivi al bot su Telegram e controlla che risponda.
 
+Prova del crollo, da fare il primo giorno (verifica esterna #451, V-1). Si «uccide» il bot di proposito:
+
+```
+sudo systemctl kill -s KILL gas-telegram
+```
+
+Entro un minuto dovrebbe arrivarti «finito con un errore», e dopo 30 secondi il bot riparte da solo. Controlla:
+
+```
+systemctl status gas-telegram
+```
+
+Se il messaggio non arriva, scrivimelo. L'allarme che arriva di sicuro è quello dell'«uomo morto», che può tardare fino a 15 minuti.
+
 ## Aggiornare Gas in futuro
 
 Rilancia lo script. Scarica le novità del repo, aggiorna l'ambiente Python e i servizi, e riavvia il bot.
@@ -188,4 +202,6 @@ Limiti noti:
 - il giro notturno manda l'allarme anche quando un solo compito della notte fallisce; il resoconto del mattino dice quale;
 - i registri dei servizi stanno nel giornale di sistema (`journalctl -u gas-telegram`), che si ripulisce da solo;
 - `gas_debug.log` va controllato a mano;
-- l'allarme ha bisogno di Telegram: se cade la rete del server, non può arrivare (un allarme esterno gratuito, tipo ntfy, è in R6).
+- l'allarme ha bisogno di Telegram: se cade la rete del server, non può arrivare (un allarme esterno gratuito, tipo ntfy, è in R6);
+- l'«uomo morto» può dare un falso allarme se capita proprio mentre il bot riparte (al massimo uno all'ora);
+- i due allarmi dello stesso servizio («finito con un errore» e «non attivo») condividono il limite di uno all'ora: dopo il primo, il secondo entro l'ora non arriva.
