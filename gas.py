@@ -790,7 +790,7 @@ def _motivo_forte(e: BaseException) -> Optional[str]:
     il messaggio del login entra intero (R-538-2)."""
     if not isinstance(e, RuntimeError):
         return None
-    testo = (str(e).strip().splitlines() or [""])[0]
+    testo = (_testo_eccezione(e).strip().splitlines() or [""])[0]
     m = re.match(r"^(429 )?claude-cli: ", testo)
     if not m:
         return None
@@ -1103,6 +1103,15 @@ def _testo_eccezione(e: BaseException) -> str:
         return str.__str__(str(e))
     except Exception:
         return f"<{type(e).__name__}: testo dell'errore non disponibile>"
+
+
+def _attributo_sicuro(obj: Any, nome: str, default: Any = None) -> Any:
+    """getattr che non solleva mai: una property difettosa su un'eccezione del provider
+    (es. `status_code`) non deve fermare la cascata (R-939R9-2). PURA."""
+    try:
+        return getattr(obj, nome, default)
+    except Exception:
+        return default
 
 
 def _anteprima_log(testo: Any, cap: int = RIFLESSIONE_LOG_ANTEPRIMA_CHARS,
@@ -4908,7 +4917,7 @@ class GasKernel:
                     except Exception as e_forte:
                         if name == "claude-cli":  # R-496-1: anche la chiamata fallita conta
                             self._registra_uso_claude_cli(
-                                getattr(e_forte, "costo_equivalente_usd", 0.0))
+                                _attributo_sicuro(e_forte, "costo_equivalente_usd", 0.0))
                         raise
                     usage = getattr(response, "usage", None)
                     if name == "claude-cli":
@@ -4944,7 +4953,8 @@ class GasKernel:
                     logging.warning(f"riflessione: provider {name} ({model}) fallito: "
                                     f"errore[NON FIDATO]={_anteprima_log(testo_e)}")
                     _lvl, _ = _classify_provider_error(
-                        getattr(e, "status_code", None), testo_e, name not in _FREE_RUNG_NAMES)
+                        _attributo_sicuro(e, "status_code"), testo_e,
+                        name not in _FREE_RUNG_NAMES)
                     self._log_tokens(name, model, 0, 0, event="fallthrough", reason=_lvl)
                     parsed = None
             if parsed is None:
@@ -5005,8 +5015,8 @@ class GasKernel:
             esito["ok"] = True
             return esito
         except Exception as e:
-            logging.warning(f"rifletti fallita: {e}")
-            esito["errore"] = f"errore interno: {e}"
+            logging.warning(f"rifletti fallita: {_testo_eccezione(e)}")
+            esito["errore"] = f"errore interno: {_testo_eccezione(e)}"
             return esito
 
     def _trova_contatto(self, termine: str) -> Tuple[Optional[Dict[str, Any]], Optional[str]]:
@@ -6107,11 +6117,12 @@ class GasKernel:
                             # (errore, formato sbagliato, tempo scaduto) entra nel tetto.
                             if name == "claude-cli":
                                 self._registra_uso_claude_cli(
-                                    getattr(e, "costo_equivalente_usd", 0.0))
+                                    _attributo_sicuro(e, "costo_equivalente_usd", 0.0))
                             # Il 400 di Gemini può essere transitorio (diagnosi
                             # 2026-06-10: stesso payload accettato 5/5 al replay):
                             # UN solo retry con payload identico, poi fallback
-                            if (not (name.startswith("gemini") and "400" in str(e)[:120])
+                            if (not (name.startswith("gemini")
+                                     and "400" in _testo_eccezione(e)[:120])
                                     or _chiamate_turno >= self.MAX_CHIAMATE_TURNO):
                                 raise  # anche il retry è una chiamata: conta nel tetto
                             # V-1 bot #191: anche il retry è una create, quindi passa dal
@@ -6317,7 +6328,12 @@ class GasKernel:
                     else:
                         _motivi.append(f"{name}: 10 iterazioni senza risposta finale")
                 except Exception as e:
-                    if name.startswith("gemini") and "400" in str(e)[:120]:
+                    # Testo e attributi dell'errore letti senza mai sollevare: un __str__ o
+                    # uno status_code difettosi non devono far uscire l'eccezione dal turno
+                    # (CLI in crash, §9) né saltare i provider successivi (R-939R9-1/2).
+                    testo_e = _testo_eccezione(e)
+                    _sc = _attributo_sicuro(e, "status_code")
+                    if name.startswith("gemini") and "400" in testo_e[:120]:
                         # Diagnosi 400: sequenza dei role della finestra inviata,
                         # con dettaglio tool_calls/content per gli assistant
                         seq = [
@@ -6327,12 +6343,11 @@ class GasKernel:
                             for m in payload
                         ]
                         logging.warning(f"Diagnosi 400 {name}: payload = {' | '.join(seq)}")
-                    logging.warning(f"Provider {name} ({model}) fallito: {e}")
-                    _ft_level, _ = _classify_provider_error(
-                        getattr(e, "status_code", None), str(e), name not in _free_names)
+                    logging.warning(f"Provider {name} ({model}) fallito: {testo_e}")
+                    _ft_level, _ = _classify_provider_error(_sc, testo_e,
+                                                            name not in _free_names)
                     self._log_tokens(name, model, 0, 0,
                                      event="fallthrough", reason=_ft_level)
-                    _sc = getattr(e, "status_code", None)
                     # Il motivo vero del forte (es. `claude` non trovato), non solo «RuntimeError»
                     _mf = _motivo_forte(e) if name == "claude-cli" else None
                     _motivi.append(f"{name}: {_ft_level}"
@@ -7461,7 +7476,8 @@ def _stampa_riflessione(esito: Dict[str, Any]) -> None:
               f"il task conteneva output di tool non garantiti (file letti, comandi, "
               f"ricerche in memoria, cronologia compressa), quindi NON verrà "
               f"iniettato automaticamente. Resta consultabile con 'ricorda'. "
-              f"Con 'clear' la conversazione riparte e i prossimi recap tornano fidati.")
+              f"Con 'clear' la conversazione riparte: i recap possono tornare fidati, "
+              f"se il task dopo non usa file, comandi o contatti non fidati.")
     if esito.get("lezioni"):
         print("  Lezioni proposte (in quarantena, entrano nel prompt solo se le approvi):")
         for lz in esito["lezioni"]:

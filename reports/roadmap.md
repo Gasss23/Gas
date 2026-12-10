@@ -278,6 +278,7 @@ Pezzi decisi a luglio-agosto e mai costruiti.
   - ✅ ramo d'eccezione di `rifletti`: un testo d'errore difettoso fermava tutta la cascata in «errore interno», ora passa al provider successivo (`_testo_eccezione`);
   - ✅ R-202-2: il messaggio del recap non fidato dice di usare `clear`;
   - ✅ R-204-1: test che i due insiemi siano disgiunti;
+  - ✅ R-939R9-1: lo stesso difetto in `run_turn`. Con un `__str__` rotto l'eccezione usciva dal turno: in CLI era un crash (§9), su Telegram «Errore interno». Ora testo e attributi dell'errore si leggono senza sollevare (`_testo_eccezione`, `_attributo_sicuro`), anche in `_motivo_forte` e nella rete di `rifletti` (R-939R9-2). Il messaggio del recap non fidato è più preciso (R-939R9-3);
   - ⏳ resta R-202-1 (provenienza della memoria persistente, mitigata).
   Prova col modello vero mai fatta nell'ambiente di sviluppo.
 - 🅿️ Dal Blueprint: "tabù" dopo un tuo veto, riflessione notturna sui registri.

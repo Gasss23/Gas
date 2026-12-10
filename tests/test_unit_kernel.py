@@ -9473,10 +9473,14 @@ try:
         _e80x = {"sollevata": repr(_x80x)}
     check("T80R9b tutti i provider falliti con testi d'errore difettosi: «nessun provider», non «errore interno»",
           _e80x.get("ok") is False and "nessun provider" in str(_e80x.get("errore")), str(_e80x))
-    _t80y = gas._testo_eccezione(_StrSottoclasse80())
+    try:
+        _t80y = gas._testo_eccezione(_StrSottoclasse80())
+        _t80y2 = gas._testo_eccezione(_StrRotto80())
+    except Exception as _x80y:
+        _t80y = _t80y2 = repr(_x80y)
     check("T80R9c _testo_eccezione: str esatta da una sottoclasse, nome del tipo se __str__ solleva",
           type(_t80y) is str and _t80y == "429 quota esaurita"
-          and "_StrRotto80" in gas._testo_eccezione(_StrRotto80()), repr(_t80y))
+          and "_StrRotto80" in _t80y2, repr(_t80y))
     import contextlib as _ctx80, io as _io80
     _buf80 = _io80.StringIO()
     with _ctx80.redirect_stdout(_buf80):
@@ -13680,6 +13684,52 @@ except Exception as _e115x:
     check("T115 blocco senza eccezioni", False, repr(_e115x) + _tb115.format_exc()[-800:])
 
 # ---------- T116: clienti del CRM protetti come i lead (R-803-4, operatore 2026-11-17) ----------
+# ---------- T115R9: errori dei provider con testo o attributi difettosi (R-939R9-1/2) ----------
+print("\n--- T115R9: run_turn con errori dei provider dal testo o dagli attributi difettosi ---")
+_sv115r9 = os.environ.get("GAS_SOLO_OPUS")
+try:
+    os.environ["GAS_SOLO_OPUS"] = "0"
+
+    class _StrRotto115(Exception):
+        def __str__(self):
+            raise RuntimeError("str rotto")
+
+    class _StatoRotto115(Exception):
+        @property
+        def status_code(self):
+            raise RuntimeError("status rotto")
+
+    # groq per primo (niente chiave Gemini): prima l'eccezione usciva da run_turn
+    _ev, _g, _f = _turno115(kernel_tmp(), "che ore sono?",
+                            [_StrRotto115(), _r115(tool_calls=[_tc115("data_ora")]),
+                             _r115("sono le 12")],
+                            forte_acceso=False, chiavi=("GROQ_API_KEY", "OPENROUTER_API_KEY"))
+    check("T115R9a __str__ che solleva sul primo provider: il successivo fa il round-trip "
+          "tool → risposta finale (§7, §9)",
+          _ev[-1].get("content") == "sono le 12" and len(_g.visti) == 3, str(_ev)[-300:])
+    _ev, _g, _f = _turno115(kernel_tmp(), "ciao", [_StatoRotto115("x"), _r115("ciao a te")],
+                            forte_acceso=False, chiavi=("GROQ_API_KEY", "OPENROUTER_API_KEY"))
+    check("T115R9b status_code che solleva: si passa al provider successivo",
+          _ev[-1].get("content") == "ciao a te" and len(_g.visti) == 2, str(_ev)[-300:])
+
+    class _ForteRotto115(RuntimeError):
+        def __str__(self):
+            raise RuntimeError("str rotto")
+    check("T115R9c _motivo_forte con un errore dal testo difettoso: None, mai un'eccezione",
+          gas._motivo_forte(_ForteRotto115()) is None
+          and gas._motivo_forte(RuntimeError("claude-cli: login scaduto")) == "login scaduto")
+    check("T115R9d _attributo_sicuro: default se la property solleva, valore se c'è",
+          gas._attributo_sicuro(_StatoRotto115(), "status_code", 7) == 7
+          and gas._attributo_sicuro(SimpleNamespace(status_code=429), "status_code") == 429)
+except Exception as _x115r9:
+    import traceback as _tb115r9
+    check("T115R9 blocco senza eccezioni", False, repr(_x115r9) + _tb115r9.format_exc()[-800:])
+finally:
+    if _sv115r9 is None:
+        os.environ.pop("GAS_SOLO_OPUS", None)
+    else:
+        os.environ["GAS_SOLO_OPUS"] = _sv115r9
+
 print("\n--- T116: clienti del CRM solo al cervello forte ---")
 try:
     from modules.crm.store import CRMStore as _CRM116
