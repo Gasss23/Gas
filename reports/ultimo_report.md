@@ -19,6 +19,9 @@ Sotto-chat di M1, ramo `claude/mani-voce-note-firma` da main c81f30f2 (#435 merg
 - **Bot #445 V-1** (BOCCIATO: «no 412 aspetta» non era più un NO): FATTA (e177edf1). Per una PR con domanda o comando vivo la forma larga è un NO (o, per «mergia», una risposta fissa), mai il modello; «no 3 volte» senza PR viva resta frase normale; anche il server voce la riconosce. Revisore #941 → #942 → #943-MV APPROVATO. 7 suite 2212 passed.
 - **Merge di main 94f01b80 (#443)**: FATTO (196d3bcc), solo documenti.
 
+- **Merge di main 7c5b2700 (#439)**: FATTO (79b3554b), solo documenti.
+- Bot e verifica esterna su f029595c: APPROVATO CON RISERVE, solo basse; CI verde.
+
 ## Anomalie
 
 - Nessuna.

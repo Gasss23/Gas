@@ -19,6 +19,7 @@
 - **Verifica esterna #435 V-2 (cacec244): `modules/__init__.py` al livello 2, caricato dall'esecutore**: `FATTA` — 5f20111e, livello 3 per `modules/__init__.*` e `modules/__pycache__/__init__.*` (R-939MV-1).
 - Revisore #939-MV APPROVATO CON RISERVE → R-939MV-1 chiusa → #940-MV APPROVATO.
 - **Bot #445 V-1 (BOCCIATO su 62aab4c4): con la regex stretta «no 412 aspetta» non era più un NO**: `FATTA` — e177edf1. Per una PR con una domanda o un comando vivo la forma larga («no 412 aspetta», «mergia 412 subito») non va mai al modello: il NO si scrive (a voce chiede «sì»), il MERGIA riceve una risposta fissa; senza PR viva («no 3 volte») resta frase normale. Bot #445 V-3: il server voce riconosce la forma larga (con root) e risponde «solo su Telegram». Test di cablaggio per bot, vocale e server (R-941MV-1, R-942MV-1). Revisore #941-MV APPROVATO CON RISERVE → #942-MV APPROVATO CON RISERVE → #943-MV APPROVATO.
+- **Merge di main 7c5b2700 (#439 riallineamento)**: `FATTA` — 79b3554b, solo documenti; stato_progetto preso snello da main con la riga della #445 e le sue riserve.
 - **Merge di main 94f01b80 (#443)**: `FATTA` — 196d3bcc, solo documenti (nessun file del perimetro: niente revisore); nota del bot #435 V-1 portata nella riga della firma.
 
 ---
@@ -36,16 +37,19 @@
  reports/handoff.md                 | n/d
  reports/mani_voce_piano.md         |   2 ++
  reports/stato_progetto.md          |   2 +-
- reports/ultimo_report.md           |  28 +++++++++++++++-------------
+ reports/ultimo_report.md           |  31 ++++++++++++++++++-------------
  tests/test_unit_cassetta.py        |  91 ++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++---
  tests/test_unit_gate.py            |   4 ++++
 ```
 
-NB: regola «n/d» — il conteggio di `reports/handoff.md` non è misurabile mentre lo si scrive; tolta la riga di totale. Base: merge-base con origin/main (94f01b80).
+NB: regola «n/d» — il conteggio di `reports/handoff.md` non è misurabile mentre lo si scrive; tolta la riga di totale. Base: merge-base con origin/main (7c5b2700).
 
 ## §3 GIT LOG --ONELINE (sessione)
 
 ```
+79b3554b Merge di origin/main (7c5b2700, #439 riallineamento) nel ramo delle note (#445): stato_progetto snello di main più la riga della #445
+f029595c docs(fine-task): handoff della #445 — verdetto #942-MV riemesso con i path completi (gate B)
+0928ebdf docs(fine-task): report e handoff della #445 — forma larga dei comandi, merge di main 94f01b80 (verdetti #941–#943-MV)
 196d3bcc Merge di origin/main (94f01b80, #443 CRM) nel ramo delle note (#445); nota del bot #435 V-1 portata nella riga della firma
 e177edf1 fix(sviluppo): «no 412 aspetta» per una PR viva è un NO, «mergia 412 subito» riceve una risposta fissa, mai il modello (bot #445 V-1/V-3, review #941–#943-MV)
 be5c959d chore(revisore): memoria review #943 — APPROVATO
@@ -58,7 +62,7 @@ d0dbf154 chore(revisore): memoria review #940 — APPROVATO
 9a5e41ac chore(revisore): memoria review #939 — APPROVATO CON RISERVE
 ```
 
-NB: il commit di fine-task che contiene questo file non compare in questo log, per costruzione.
+NB: i commit di fine-task che contengono questo file non compaiono tutti in questo log, per costruzione (manca almeno l'ultimo).
 
 ## §4 VERDETTO DEL REVISORE (per commit motore)
 
@@ -220,10 +224,12 @@ Memoria: ho aggiunto la riga `#943-MV — 2026-12-10 — APPROVATO — …` in /
 ## §6 STATO CI
 
 - 62aab4c4: handoff-check success; bot BOCCIATO (V-1 MEDIA forma larga, V-2 bassa CI non conclusa, V-3 bassa voce) → corretto in e177edf1; verifica esterna APPROVATO CON RISERVE (https://github.com/Gasss23/Gas/pull/445#issuecomment-7467099853: V-1 bassa `modules/__init__.pyi` al livello 2, non caricabile; V-2 bassa = R-939MV-2; V-3 cosmetica R-924MV-2 non aggiornata, ora superata perché «no 412 abcdef1» torna NO).
-- e177edf1, 196d3bcc e questo commit: CI non ancora disponibile alla scrittura.
+- f029595c: unit-suite, handoff-check, verifica, smista ed esito success; verifica-bot neutral (macchina del bot) APPROVATO CON RISERVE (https://github.com/Gasss23/Gas/pull/445#pullrequestreview-6271738330): V-1 BASSA alfabeto del codice che forma parole di 5 lettere, V-2 BASSA «PR viva» conta anche domande vecchie, V-3 COSMETICA §3. Verifica esterna APPROVATO CON RISERVE (https://github.com/Gasss23/Gas/pull/445#issuecomment-7570718139): V-1 BASSA coda della forma larga su più righe, V-2 BASSA `modules/__init__.pyi`, V-3 COSMETICA commento. Poi main avanzato con la #439: merge 79b3554b.
+- 79b3554b e questo commit: CI non ancora disponibile alla scrittura.
 
 ## §7 RISERVE APERTE
 
+- Bot e verifica esterna su f029595c: solo BASSE e COSMETICHE (vedi §6), tracciate in stato_progetto.
 - R-941MV-2 bassa: nel bot la forma larga si valuta due volte (in `e_comando_merge` e in `rispondi_merge`); se in quei millisecondi nasce una domanda per la PR, un NO largo da messaggio modificato o da un altro mittente può essere scritto (solo NO, mai MERGIA).
 - R-939MV-2 bassa (esperienza d'uso, ridotta da e177edf1: vale solo per PR senza domanda né comando): un codice scritto in forma sbagliata («mergia 412 K7Q3», «no 412 aspetta») ora va al modello come frase normale invece di un diniego; senza un comando firmato non si mergia niente. Un diniego per le «quasi-frasi di comando» farebbe tornare il problema del bot (diniego al posto della risposta normale).
 - Restano dalla #435 (in stato_progetto): H2 e H5 nel LIMITE; V-1 bassa del bot su ee8f4943 (pacchetti di terze parti in radice al livello 2, = H5); verifica esterna #438 V-1/V-2 basse.
