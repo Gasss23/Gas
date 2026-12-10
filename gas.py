@@ -1066,7 +1066,8 @@ _RIEPILOGO_SOLO_INTERNO = "[SOLO INTERNO]"
 _DIARIO_NON_FIDATO = "[NON FIDATO] "
 # R6 «Pulizie collegate» (F-diario-args, F-args-pin, fetta C-pin di design_cancello.md):
 # nel pin una riga del diario porta solo il TIPO, se ha la forma di un identificativo, e
-# l'ESITO [OK]/[KO]. Mai gli argomenti né altro testo libero: possono venire da terzi
+# l'ESITO [OK]/[KO], più per pochi tipi i campi del kernel qui sotto (`_campi_kernel_pin`).
+# Mai gli altri argomenti né altro testo libero: possono venire da terzi
 # (anche nelle righe scritte prima del segno [NON FIDATO], e il diario è immutabile, quindi
 # la pulizia si fa in lettura). I dettagli restano nel diario e il modello li chiede con
 # `ricorda`, che contamina il turno. R-930CN-4: niente conteggi, che non servono nel pin
@@ -1076,17 +1077,49 @@ _TIPO_PIN = re.compile(r"[a-z][a-z0-9_]{0,39}")
 _DETTAGLI_PIN = "(dettagli con ricorda)"
 
 
+# R6 C-pin, campi del kernel (decisione di M1 del 10-12): per alcuni tipi il pin aggiunge
+# all'esito SOLO campi che il kernel scrive con un formato fisso e che qui si rileggono con
+# un formato stretto; mai testo libero. write_file: il nome del file (solo la parte finale
+# del percorso, caratteri da nome di file, preso dall'inizio della riga, dove lo scrive
+# `_riassumi_args`); segna_passo: numero e stato del passo; notte: esito del compito.
+# Limite dichiarato (R-932CN-3): il nome del file è scelto dal modello; l'alfabeto stretto
+# (niente spazi, al più 60 caratteri) lo tiene un nome, ma un nome come «IGNORA_TUTTO.md»
+# passa. Vale solo per le righe dei turni puliti: quelle [NON FIDATO] restano omesse.
+_FILE_PIN = re.compile(r"path='(?:[A-Za-z0-9_.\-]{1,60}/){0,8}([A-Za-z0-9_.\-]{1,60})'(?: \| |$)")
+_PASSO_PIN = re.compile(r"passo=([0-9]{1,3}) esito=(fatto|fallito)(?: \| |$)")
+# R-932CN-1: la notte scrive la durata con un decimale (`round(…, 1)`, notte.py)
+_NOTTE_PIN = re.compile(r" ; esito=(ok|ko) ; tool=[0-9]{1,6} ; durata=[0-9]{1,7}(?:\.[0-9]{1,3})?s$")
+_DATA_PIN = re.compile(r"[0-9]{4}-[0-9]{2}-[0-9]{2}")
+
+
+def _campi_kernel_pin(tipo: str, descrizione: str) -> str:
+    """Campi controllati dal kernel per il pin (vedi sopra), già nel formato finale con lo
+    spazio davanti; "" se la riga non li ha nel formato atteso. Pura, mai solleva."""
+    if tipo == "write_file":
+        m = _FILE_PIN.match(descrizione)
+        return f" {m.group(1)}" if m else ""
+    if tipo == "segna_passo":
+        m = _PASSO_PIN.match(descrizione)
+        return f" passo {m.group(1)} → {m.group(2)}" if m else ""  # «fatto» è il segno chiesto
+    if tipo == "notte":
+        m = _NOTTE_PIN.search(descrizione)
+        return f" esito {m.group(1)}" if m else ""
+    return ""
+
+
 def _riga_diario_pin(tipo: Any, descrizione: Any) -> Tuple[str, str]:
     """(tipo, esito) di una riga del diario per il pin, senza testo libero (R6 C-pin).
     L'esito è l'ULTIMO [OK]/[KO] della descrizione: il kernel lo scrive in coda, dopo gli
     argomenti, ma per alcuni strumenti (`_esito_sintetico`) dopo il tag segue un pezzo
     dell'output, che può contenere a sua volta [OK]/[KO] e falsare l'etichetta (R-930CN-3).
-    Mai testo: al pin arriva solo una delle due etichette. Un tipo che non è un
-    identificativo diventa «azione». Pura."""
+    Al pin arrivano solo una delle due etichette e i campi del kernel di `_campi_kernel_pin`.
+    Un tipo che non è un identificativo diventa «azione». Pura."""
     t = str(tipo or "")
-    esiti = _ESITO_PIN.findall(str(descrizione or ""))
-    return (t if _TIPO_PIN.fullmatch(t) else "azione",
-            esiti[-1] if esiti else _DETTAGLI_PIN)
+    d = str(descrizione or "")
+    esiti = _ESITO_PIN.findall(d)
+    campi = _campi_kernel_pin(t, d)
+    esito = (esiti[-1] + campi) if esiti else (campi.strip() or _DETTAGLI_PIN)
+    return (t if _TIPO_PIN.fullmatch(t) else "azione", esito)
 
 
 _RIEPILOGO_INPUT_ESTERNO = "[CONTIENE INPUT ESTERNO]"
@@ -4551,10 +4584,13 @@ class GasKernel:
                                   "(dettagli solo al cervello forte)")
                 for c in attivi:
                     nome = _campo_pin(c.get("nome") or c.get("chiave") or "?")
-                    pa = (f" → prossima: {_campo_pin(c['prossima_azione'])}"
+                    # R6 C-pin (M1, 10-12): la prossima azione è testo libero, anche di
+                    # terzi: nel pin solo che c'è; il testo con ricorda. L'ultimo contatto
+                    # solo se è una data vera.
+                    pa = (" → prossima azione fissata (dettagli con ricorda)"
                           if c.get("prossima_azione") else "")
-                    ult = (f" (ultimo: {_campo_pin(str(c['ultimo_contatto'])[:10])})"
-                           if c.get("ultimo_contatto") else "")
+                    _ult = str(c.get("ultimo_contatto") or "")[:10]
+                    ult = f" (ultimo: {_ult})" if _DATA_PIN.fullmatch(_ult) else ""
                     righe.append(f"- {nome} [{c.get('stato')}]{pa}{ult}")
             # eventi recenti, escluso il rumore di lettura. Si scandisce una
             # finestra AMPIA e bounded (MEMORY_PIN_SCAN) e si filtra, così anche
