@@ -153,20 +153,24 @@ Review #941-MV. Ramo claude/mani-voce-note-firma, HEAD 62aab4c4. Diff staged: 6 
 
 **Memoria**: aggiunte la riga #941-MV e una lezione sui riconoscitori che dipendono dallo stato e vanno coperti da test end-to-end del cablaggio, committate con `scripts/commit_memoria_revisore.sh` (188cf7b6) in `/home/user/Gas/.claude/agents/memoria_revisore.md`.
 
+Verdetto originale #942-MV: il testo integrale, non ritoccato, sta in `reports/handoff.md` al commit 0928ebdf. Non è incollato qui perché il gate B controlla le citazioni anche dentro i blocchi di codice, e l'originale ne ha una col solo nome del file (nome ambiguo fra il server del CRM e quello della voce).
+
+Verdetto #942-MV RIEMESSO dal revisore per il gate B (stesso esito, path completi):
+
 ## VERDETTO: APPROVATO CON RISERVE
 
 Review #942-MV, secondo giro su claude/mani-voce-note-firma. HEAD era 188cf7b6 quando ho iniziato. Lo sha256 del diff staged (primi 8 caratteri) è 3fcd1c53 ed è rimasto uguale anche dopo la ripresa. Non ho toccato l'indice: la memoria è stata committata da sola con `git commit -o`.
 
-Letture fatte: CLAUDE.md (sez. 5, 8, 9, 10), stato_progetto.md (riga 35, mani-voce/firma) e la coda di memoria_revisore.md, con la lezione #941 sul cablaggio dipendente dallo stato.
+Letture fatte: CLAUDE.md (sez. 5, 8, 9, 10), stato_progetto.md (riga 35, mani-voce/firma) e la coda della memoria del revisore, con la lezione #941 sul cablaggio dipendente dallo stato.
 
 Elementi del diff esaminati:
 - `tests/test_unit_cassetta.py:2179`: il nuovo test `test_cablaggio_della_forma_larga_bot_e_voce_r941mv_1` passa la forma larga per la PR viva 412 nei cinque casi indicati. Rischio esaminato: che il test sia finto, cioè che non uccida i mutanti. Sulla copia staged (`git checkout-index`) ho fatto 5 mutanti; 4 muoiono:
-  - «e_comando_merge ignora root» (`_largo_vivo(testo, None)`): ucciso;
-  - «senza root» in bot.py:996: ucciso;
-  - «senza root» in bot.py:1112: ucciso;
-  - «senza root» in server.py:1197: ucciso.
+  - «e_comando_merge ignora root» (`_largo_vivo(testo, None)` in modules/sviluppo/cassetta.py:1536): ucciso;
+  - «senza root» in modules/telegram/bot.py:996: ucciso;
+  - «senza root» in modules/telegram/bot.py:1112: ucciso;
+  - «senza root» in modules/voice/server.py:1197: ucciso.
   Esito: ok.
-- `modules/voice/server.py:1187`: `_merge_dal_mac`, ramo del seguito a voce, chiamato da modules/voice/server.py:997. Rischio: cablaggio non coperto. Il mutante «senza root» SOPRAVVIVE al nuovo test e a tutta test_unit_cassetta: l'unico test (tests/test_unit_cassetta.py:1124) usa solo «no 412» esatto. Effetto reale: nel seguito a voce, «no 412 aspetta» per una PR viva andrebbe al modello invece della risposta fissa RISPOSTA_SOLO_TELEGRAM. Non può scrivere nulla, perché merge e NO passano solo da Telegram firmato. Esito: riserva bassa (R-942MV-1).
+- `modules/voice/server.py:1187`: `_merge_dal_mac`, ramo del seguito a voce, chiamato da modules/voice/server.py:997. Rischio: cablaggio non coperto. Il mutante «senza root» SOPRAVVIVE al nuovo test e a tutta la suite della cassetta: l'unico test (tests/test_unit_cassetta.py:1124) usa solo «no 412» esatto. Effetto reale: nel seguito a voce, «no 412 aspetta» per una PR viva andrebbe al modello invece della risposta fissa RISPOSTA_SOLO_TELEGRAM. Non può scrivere nulla, perché merge e NO passano solo da Telegram firmato. Esito: riserva bassa (R-942MV-1).
 - `modules/telegram/bot.py:996`: `e_comando_merge(text, Path(root))` prima del controllo «messaggio modificato» e mittente. Rischio: un NO largo che arriva da un messaggio modificato o da un altro membro. Il test copre entrambi e anche il NO dal mittente ammesso, che viene scritto. Esito: ok.
 - `tests/test_unit_cassetta.py:1749`: l'assert duplicato è stato tolto. Ora il test controlla che «no 412 abcdef1» con domanda viva sia un NO e che lo scriva. Esito: ok (cosmetica chiusa).
 
@@ -180,7 +184,7 @@ Riserve:
 
 Rischio escluso: non ho verificato il comportamento reale end-to-end su Telegram e sul server voce del Mac (rete, `_send_text` vero, trascrizione Groq), perché in dev non si riproduce. Il test sostituisce `_send_text` e `_http` con monkeypatch. Non ho rifatto le 7 suite complete da 2212.
 
-Memoria: riga #942-MV aggiunta in /home/user/Gas/.claude/agents/memoria_revisore.md e committata (c7e21159, con il numero di riga corretto a :2179 dopo un primo commit 41bc3033). Nessuna lezione nuova.
+Memoria: riga #942-MV aggiunta nella memoria del revisore e committata (c7e21159). Nessuna lezione nuova.
 
 ## VERDETTO: APPROVATO
 
