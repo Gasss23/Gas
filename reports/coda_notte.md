@@ -23,12 +23,10 @@
 ## Da fare (in ordine)
 
 ### A. Piccoli lavori accantonati
-9. **Residuo della voce «esito di una firma con la cronologia persa»** (la regola è fatta, vedi «Fatte»): mancano i test del bot #281 V-1 (segno nei percorsi di rifiuto, firma non riconosciuta, hash non integro, DB degradato in `_esito_firma_in_storia` e `recupera_esito_firma`) e il V-2 (in `recupera_esito_firma` il DB si legge due volte: far restituire a `_esito_firma_in_storia` la fonte, segno o cronologia).
 
 ### B. Riserve più grosse
 
 ### C. Roadmap (in ordine, `reports/roadmap.md`)
-7a. **Lavori già destinati al turno di notte** (roadmap R3): regola di merge nel codice e allineamento di `fine-task.md` («non mergiare»). Tocca la macchina di controllo: revisore e verifica esterna obbligatori; se cambia una regola, fermarsi e chiedere all'operatore nel report.
 7. **R7**: fatte le fette 1-5 (piano scritto, progressi e ripresa, lavori ricorrenti con stato, tetti di tempo duri: vedi «Fatte»). Resta piccolo: dopo l'arresto duro del giro di notte il resoconto del mattino non si scrive e l'avviso «INTERROTTO» non elenca i compiti finiti (V-3 bot #408): preso da una sotto-chat di M1 il 6 dicembre.
 8. **R2**: budget di Gas al 20% del limite settimanale al giorno (prima riverificare le regole d'uso dell'abbonamento sulla pagina ufficiale; se non è possibile, fermarsi e scriverlo nel report). Dicembre: in mano a una sotto-chat di M1.
 
@@ -49,7 +47,7 @@ Sei il TURNO DI NOTTE dello sviluppo di Gas (roadmap R3, repo GitHub Gasss23/Gas
 
 ## Fatte
 - R7 fette 1-5 (fuori dal turno automatico, chat M3 e sotto-chat di M1): ripresa dopo un crash (PR #364) e al boot (#398), lavori ricorrenti con stato (#399), tetti di tempo duri del sottofondo (#402) e del giro di notte (#408, #427), piano a passi scritto dal forte (#426, #431). Tutte mergiate entro il 2 dicembre.
-- Voce 9 — Esito di una firma con la cronologia persa — regola fatta: il segno nel DB vale solo se l'esito è in cronologia o se era già segnato al momento di un `clear` voluto (`storia_azzerata`, `esiti_coperti_da_clear`); il recupero riscrive l'esito dal DB dicendo la causa vera e non riesegue mai l'azione; test T78v–T78ah; review #868–#877, #890 e #891 e merge di main. PR #423, mergiata il 2 dicembre (a490de73). Restano i punti V-1 e V-2 del residuo sopra.
+- Voce 9 — Esito di una firma con la cronologia persa — regola fatta: il segno nel DB vale solo se l'esito è in cronologia o se era già segnato al momento di un `clear` voluto (`storia_azzerata`, `esiti_coperti_da_clear`); il recupero riscrive l'esito dal DB dicendo la causa vera e non riesegue mai l'azione; test T78v–T78ah; review #868–#877, #890 e #891 e merge di main. PR #423 (mergiata il 2-12). Residuo — test del bot #281 V-1 (segno nei percorsi di rifiuto, firma non riconosciuta, hash non integro, DB degradato) e V-2 (la fonte dell'esito restituita, il segno nel DB letto una volta): fatto il 6-12 dalla sotto-chat di M1 (turno di notte fermo da fine ottobre), test T78ai–T78am, review #921-CN, PR #440.
 - Voce 1 — Note cosmetiche del bot su #249 — fatta, PR #259 (notte del 2026-10-24)
 - Voce 2 — Prova del 22 ottobre dopo #247 registrata in `stato_progetto.md` — fatta, PR #259 (notte del 2026-10-24)
 - Voce 3 — Comando `/clear` su Telegram — fatta, PR #263 (notte del 2026-10-25)
@@ -57,3 +55,4 @@ Sei il TURNO DI NOTTE dello sviluppo di Gas (roadmap R3, repo GitHub Gasss23/Gas
 - Voce 5 — Contatti illeggibili mai «0 lead» (`leggi_contatti`) — fatta, PR #273 (notte del 2026-10-27)
 - Voce 0 — Contatti illeggibili in `ricorda contatto` e `gas fida-contatto` — fatta dalla chat Motore, PR #279 (2026-10-27, review #528); trovata già su main dal turno del 2026-10-28
 - Voce 6 — Segno nel DB per l'esito delle firme (R-445-3, V-1 bot #241) — fatta, PR #281 (notte del 2026-10-28)
+- Voce 7a — Regola di merge nel codice e allineamento di `fine-task.md` — fatta il 6-12 dalla sotto-chat di M1 (turno di notte fermo da fine ottobre): il bot scrive nel titolo del check «merge autonomo consentito» solo per `APPROVATO` senza finding o soli log di sessione, `gasmerge --auto` lo pretende (CLAUDE.md §10); `fine-task.md` rimanda al perimetro di review (la parte «non mergiare» era già allineata dal 20-10). Review #922-CN–#926-CN, #928-CN, #929-CN (merge di main), PR #446. Resta all'operatore: `git add .gas_history.json` in `fine-task.md` è un no-op (file ignorato da git).
