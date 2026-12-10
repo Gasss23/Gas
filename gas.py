@@ -1100,10 +1100,14 @@ _NOTTE_PIN = re.compile(r" ; esito=(ok|ko) ; tool=[0-9]{1,6} ; durata=[0-9]{1,7}
 _DATA_PIN = re.compile(r"[0-9]{4}-[0-9]{2}-[0-9]{2}")
 
 
-def _campi_kernel_pin(tipo: str, descrizione: str) -> str:
+def _campi_kernel_pin(tipo: str, descrizione: str, con_file: bool = True) -> str:
     """Campi controllati dal kernel per il pin (vedi sopra), già nel formato finale con lo
-    spazio davanti; "" se la riga non li ha nel formato atteso. Pura, mai solleva."""
+    spazio davanti; "" se la riga non li ha nel formato atteso. `con_file=False` (pin
+    anonimo dei cervelli non forti, V-1 bot #463): niente nome del file, che è scelto dal
+    modello. Pura, mai solleva."""
     if tipo == "write_file":
+        if not con_file:
+            return ""
         m = _FILE_PIN.match(descrizione)
         return f" {m.group(1)}" if m else ""
     if tipo == "segna_passo":
@@ -1135,17 +1139,18 @@ def _chiave_diario(chiave: Any) -> str:
     return f"<{len(s)} caratteri>"
 
 
-def _riga_diario_pin(tipo: Any, descrizione: Any) -> Tuple[str, str]:
+def _riga_diario_pin(tipo: Any, descrizione: Any, con_file: bool = True) -> Tuple[str, str]:
     """(tipo, esito) di una riga del diario per il pin, senza testo libero (R6 C-pin).
     L'esito è l'ULTIMO [OK]/[KO] della descrizione: il kernel lo scrive in coda, dopo gli
     argomenti, ma per alcuni strumenti (`_esito_sintetico`) dopo il tag segue un pezzo
     dell'output, che può contenere a sua volta [OK]/[KO] e falsare l'etichetta (R-930CN-3).
     Al pin arrivano solo una delle due etichette e i campi del kernel di `_campi_kernel_pin`.
-    Un tipo che non è un identificativo diventa «azione». Pura."""
+    Un tipo che non è un identificativo diventa «azione». `con_file=False` per il pin
+    anonimo (vedi `_campi_kernel_pin`). Pura."""
     t = str(tipo or "")
     d = str(descrizione or "")
     esiti = _ESITO_PIN.findall(d)
-    campi = _campi_kernel_pin(t, d)
+    campi = _campi_kernel_pin(t, d, con_file)
     esito = (esiti[-1] + campi) if esiti else (campi.strip() or _DETTAGLI_PIN)
     return (t if _TIPO_PIN.fullmatch(t) else "azione", esito)
 
@@ -1880,7 +1885,7 @@ class GasKernel:
             {"type": "function", "function": {"name": "cerca_testo", "description": "Cerca un testo LETTERALE (non espressioni regolari) in un file o nei file di testo di una cartella; restituisce percorso, numero di riga e riga. Nella ricerca su cartella i log del kernel (gas_debug.log e le sue rotazioni) sono saltati e dichiarati: per cercare dentro uno di essi indicalo in relative_path. Sola lettura.", "parameters": {"type": "object", "properties": {"testo": {"type": "string", "description": "testo esatto da cercare"}, "relative_path": {"type": "string", "description": "file o cartella relativi alla root di Gas (default '.')"}, "ignora_maiuscole": {"type": "boolean", "description": "true = non distingue maiuscole e minuscole (default false)"}}, "required": ["testo"]}}},
             {"type": "function", "function": {"name": "conta_file", "description": "Conta righe, parole e caratteri di un file di testo. Sola lettura.", "parameters": {"type": "object", "properties": {"relative_path": {"type": "string"}}, "required": ["relative_path"]}}},
             {"type": "function", "function": {"name": "data_ora", "description": "Restituisce data, ora e fuso orario attuali.", "parameters": {"type": "object", "properties": {}, "required": []}}},
-            {"type": "function", "function": {"name": "ricorda", "description": "Consulta la memoria di lungo periodo di Gas (SOLA LETTURA): il diario delle azioni passate, le schede dei lead/contatti e la knowledge base di nozioni apprese. Usalo per ricordare cosa è già successo con un lead, cosa hai già fatto in passato, o per cercare conoscenze deliberatamente acquisite. Non scrive nulla. Per la cultura generale non è obbligatorio: se non trova nulla, rispondi con le tue conoscenze.", "parameters": {"type": "object", "properties": {"query": {"type": "string", "description": "parole da cercare nel diario e nella knowledge base; la ricerca è per parole/radici e ordinata per pertinenza (opzionale)"}, "contatto": {"type": "string", "description": "chiave o nome di un lead per vederne scheda e storia (opzionale)"}, "n": {"type": "integer", "description": "numero massimo di eventi da restituire (default 10)"}, "fermi": {"type": "boolean", "description": "true = elenca i lead attivi fermi da più tempo (dal più vecchio aggiornamento), con i giorni passati (opzionale)"}}, "required": []}}},
+            {"type": "function", "function": {"name": "ricorda", "description": "Consulta la memoria di lungo periodo di Gas (SOLA LETTURA): il diario delle azioni passate, le schede dei lead/contatti e la knowledge base di nozioni apprese. Usalo per ricordare cosa è già successo con un lead, cosa hai già fatto in passato, o per cercare conoscenze deliberatamente acquisite. Non scrive nulla. Per la cultura generale non è obbligatorio: se non trova nulla, rispondi con le tue conoscenze.", "parameters": {"type": "object", "properties": {"query": {"type": "string", "description": "parole da cercare nel diario e nella knowledge base; la ricerca è per parole/radici e ordinata per pertinenza (opzionale)"}, "contatto": {"type": "string", "description": "chiave o nome di un lead, oppure «#<id>» come lo scrive il promemoria, per vederne scheda e storia (opzionale)"}, "n": {"type": "integer", "description": "numero massimo di eventi da restituire (default 10)"}, "fermi": {"type": "boolean", "description": "true = elenca i lead attivi fermi da più tempo (dal più vecchio aggiornamento), con i giorni passati (opzionale)"}}, "required": []}}},
             {"type": "function", "function": {"name": "salva_contatto", "description": "Crea o aggiorna un lead/contatto nella rubrica di Gas (memoria persistente). Usalo per registrare un nuovo lead o aggiornarne nome/recapito/prossima azione/note. NON cambia lo stato del lead nel funnel: per quello usa imposta_stato_contatto.", "parameters": {"type": "object", "properties": {"chiave": {"type": "string", "description": "identificatore univoco del lead (email/handle/telefono normalizzato)"}, "nome": {"type": "string"}, "contatto": {"type": "string", "description": "recapito: email/telefono/handle"}, "prossima_azione": {"type": "string"}, "note": {"type": "string"}}, "required": ["chiave"]}}},
             {"type": "function", "function": {"name": "imposta_stato_contatto", "description": "Cambia lo STATO di un lead esistente nel funnel (nuovo, contattato, risposto, interessato, rifiutato, chiuso). Il lead deve già esistere: crealo prima con salva_contatto.", "parameters": {"type": "object", "properties": {"chiave": {"type": "string"}, "stato": {"type": "string", "description": "uno tra: nuovo, contattato, risposto, interessato, rifiutato, chiuso"}, "prossima_azione": {"type": "string"}}, "required": ["chiave", "stato"]}}},
             {"type": "function", "function": {"name": "richiedi_sviluppo", "description": "Passa alla squadra di sviluppo (Claude Code) una richiesta di modifica a Gas: nuove funzioni, correzioni, migliorie. Usalo solo quando l'operatore lo chiede esplicitamente. PRIMA chiarisci con lui cosa vuole: se la richiesta è vaga o ha più letture, fai domande e usa lo strumento solo quando è chiara. Scrivi un titolo breve e una descrizione completa: obiettivo, cosa deve succedere, esempi, cosa NON fare. Non mettere segreti (chiavi, password). Non tocca il codice: la squadra lavora con revisore, test e le firme dell'operatore.", "parameters": {"type": "object", "properties": {"titolo": {"type": "string", "description": "titolo breve (max 120 caratteri)"}, "descrizione": {"type": "string", "description": "richiesta completa e chiara (max 4000 caratteri)"}}, "required": ["titolo", "descrizione"]}}},
@@ -4778,7 +4783,10 @@ class GasKernel:
                     if _DIARIO_NON_FIDATO in desc:
                         desc = _DIARIO_NON_FIDATO + "(dettagli omessi: azione dopo una lettura)"
                         tipo = "azione"
+                        desc_anon = desc
                     else:  # R6 C-pin: solo tipo ed esito strutturato, mai argomenti
+                        # V-1 bot #463: all'anonimo neppure il nome del file scritto
+                        desc_anon = _riga_diario_pin(tipo, desc, con_file=False)[1]
                         tipo, desc = _riga_diario_pin(tipo, desc)
                     righe.append(
                         f"- [{_campo_pin(tipo)}] "
@@ -4796,8 +4804,8 @@ class GasKernel:
                     if (not contatti_ok
                             or str(e.get("tipo") or "") in _TOOL_DATI_LEAD or e.get("contatto_id")
                             or _contiene_identificativo(desc, identificativi)):
-                        desc = "(dettagli di un lead omessi: solo al cervello forte)"
-                    righe_anon.append(f"- [{_campo_pin(tipo)}] {_campo_pin(desc)}")
+                        desc_anon = "(dettagli di un lead omessi: solo al cervello forte)"
+                    righe_anon.append(f"- [{_campo_pin(tipo)}] {_campo_pin(desc_anon)}")
             if not righe:
                 return "", ""
             return self._avvolgi_pin(righe), self._avvolgi_pin(righe_anon)
@@ -5237,7 +5245,21 @@ class GasKernel:
         m_id = re.fullmatch(r"#\s*([0-9]{1,12})", str(termine).strip())
         if m_id:
             per_id = self.memory.get_contatto(int(m_id.group(1)))
-            return (per_id, None) if per_id else (None, f"Nessun lead con id #{m_id.group(1)}.")
+            # R-956CN-1: l'id di un lead fuso (lapide) segue il puntatore fino al canonico,
+            # come la ricerca per chiave; al massimo 10 salti, poi si dice com'è
+            for _ in range(10):
+                verso = (per_id or {}).get("merged_into")
+                if not isinstance(verso, int):
+                    break
+                per_id = self.memory.get_contatto(verso)
+            if per_id and not isinstance(per_id.get("merged_into"), int):
+                return per_id, None
+            if per_id:
+                return None, f"Lead #{m_id.group(1)} fuso in una catena troppo lunga."
+            # R-956CN-2: una chiave che è proprio «#<cifre>» si trova ancora per chiave
+            # esatta (mai per sottostringa)
+            esatto = self.memory.get_contatto_per_chiave(termine)
+            return (esatto, None) if esatto else (None, f"Nessun lead con id #{m_id.group(1)}.")
         esatto = self.memory.get_contatto_per_chiave(termine)
         if esatto:
             return esatto, None

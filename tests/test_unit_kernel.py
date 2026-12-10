@@ -13424,9 +13424,11 @@ try:
     check("T114f pin anonimo: nessun dato identificativo dei lead, conteggio presente",
           not [v for v in _vietati if v in _anon]
           and "2 lead attivi (dettagli solo al cervello forte)" in _anon
-          # R6 campi: il nome del file torna nel pin; «offerta_bianchi.txt» nomina un lead,
-          # quindi nell'anonimo la sua riga è omessa (4 righe), «piano.txt» resta
-          and "[write_file] [OK] piano.txt" in _anon
+          # R6 campi: il nome del file torna nel pin pieno, mai nell'anonimo (V-1 bot
+          # #463); «offerta_bianchi.txt» nomina un lead, quindi nell'anonimo la sua riga è
+          # omessa (4 righe); per «piano.txt» resta solo l'esito
+          and "[write_file] [OK]\n" in _anon + "\n" and "piano.txt" not in _anon
+          and "[write_file] [OK] piano.txt" in _piena
           and _anon.count("dettagli di un lead omessi") == 4,
           _anon)
     # T114f2 (V-1 bot #370 5° giro): lettura dei contatti fallita (None) → la variante
@@ -15086,7 +15088,9 @@ try:
     _sys124 = _CompletionsSpia78.visti[-1][0]["content"] if _CompletionsSpia78.visti else ""
     check("T124d round-trip: il pin di ogni chiamata ha i campi del kernel, mai testo libero",
           [e["type"] for e in _ev124][-2:] == ["tool_res", "final"]
-          and "[write_file] [OK] offerta.txt" in _sys124 and "[notte] esito ok" in _sys124
+          # il cervello gratuito riceve l'anonimo: esito sì, nome del file no (V-1 bot #463)
+          and "[write_file] [OK]" in _sys124 and "offerta.txt" not in _sys124
+          and "[notte] esito ok" in _sys124
           and "compito=backup" not in _sys124, _sys124[-400:])
     # T124e — secondo passaggio di M1 (10-12): un lead NON FIDATO entra nel pin solo con
     # l'id e lo stato, mai col nome né con la chiave; un lead fidato tiene il nome
@@ -15132,6 +15136,10 @@ try:
     _inv124 = gas._campo_pin("A\ufe0fB\U000e0100C\u3164D\u115f\u1160\uffa0E")
     check("T124f selettori di variante e riempitivi Hangul tolti", _inv124 == "ABCDE",
           repr(_inv124))
+    # R-956CN-3: tutti i selettori dei due intervalli, non uno per intervallo
+    _sel124 = "".join(chr(_c) for _c in list(range(0xFE00, 0xFE10)) + list(range(0xE0100, 0xE01F0)))
+    check("T124f tutti i 256 selettori di variante tolti",
+          len(_sel124) == 256 and gas._campo_pin("A" + _sel124 + "B") == "AB")
     _k124f.memory.upsert_contatto("vuoto@esempio.it", nome="\u200b\u202e\ufe0f")
     check("T124f nome fatto solo di invisibili → «?» nel pin",
           "- ? [nuovo]" in _k124f._memoria_pin(), _k124f._memoria_pin()[-300:])
@@ -15141,9 +15149,45 @@ try:
     _r124g = _k124e._ricorda(contatto=f"#{_id124e}")
     check("T124g ricorda(contatto=\"#<id>\") trova il lead non fidato giusto",
           _INJ124 in _r124g and "Altro Lead" not in _r124g, _r124g[:300])
+    _k124e.memory.upsert_contatto("+39 999999 1", nome="Lead Nove")  # «999999» nella chiave
     _r124g2 = _k124e._ricorda(contatto="#999999")
     check("T124g id inesistente: lo dice, niente lead a caso",
-          "Nessun lead con id #999999" in _r124g2 and "Altro Lead" not in _r124g2, _r124g2[:300])
+          "Nessun lead con id #999999" in _r124g2 and "Lead Nove" not in _r124g2, _r124g2[:300])
+    # R-956CN-1: l'id di un lead fuso porta al canonico; R-956CN-2: una chiave «#<cifre>»
+    # si trova ancora per chiave esatta
+    _k124e.memory.upsert_contatto("vecchio@esempio.it", nome="Nome Vecchio")
+    _k124e.memory.upsert_contatto("nuovo@esempio.it", nome="Nome Nuovo")
+    _idv124 = _k124e.memory.get_contatto_per_chiave("vecchio@esempio.it")["id"]
+    _k124e.memory.unisci_contatti("vecchio@esempio.it", "nuovo@esempio.it")
+    _r124g3 = _k124e._ricorda(contatto=f"#{_idv124}")
+    check("T124g id di un lead fuso → la scheda del canonico",
+          "Nome Nuovo" in _r124g3 and "Nome Vecchio" not in _r124g3, _r124g3[:300])
+    _k124e.memory.upsert_contatto("#777777", nome="Lead Hashtag")
+    _r124g4 = _k124e._ricorda(contatto="#777777")
+    check("T124g chiave «#<cifre>» senza quell'id: trovata per chiave esatta",
+          "Lead Hashtag" in _r124g4, _r124g4[:300])
+    # T124h — V-1 bot #463: il nome del file scritto (scelto dal modello) non arriva al
+    # pin anonimo dei cervelli non forti; nel pin pieno resta
+    check("T124h _riga_diario_pin senza file per l'anonimo",
+          gas._riga_diario_pin("write_file", "path='docs/piano.txt' | [OK]", con_file=False)
+          == ("write_file", "[OK]")
+          and gas._riga_diario_pin("segna_passo", "passo=2 esito=fatto | [OK]", con_file=False)
+          == ("segna_passo", "[OK] passo 2 → fatto"))
+    _k124h = kernel_tmp()
+    _k124h.memory.append_diario("write_file", "path='docs/preventivo_rossi.txt' | [OK] File scritto",
+                                fonte="kernel")
+    _pieno124h, _anon124h = _k124h._memoria_pin_varianti()
+    check("T124h nome del file: nel pin pieno sì, nell'anonimo no",
+          "[write_file] [OK] preventivo_rossi.txt" in _pieno124h
+          and "preventivo_rossi" not in _anon124h and "[write_file] [OK]" in _anon124h,
+          _anon124h[-300:])
+    # round-trip §7 col cervello gratuito (riceve l'anonimo): nessuna chiamata vede il file
+    _ev124h = _turno_spia78(_k124h, "ciao", [[("calcola", '{"expr": "3+3"}')], "fatto"])
+    _sys124h = [v[0]["content"] for v in _CompletionsSpia78.visti]
+    check("T124h round-trip: il pin di ogni chiamata gratuita non ha il nome del file",
+          [e["type"] for e in _ev124h][-2:] == ["tool_res", "final"] and len(_sys124h) >= 2
+          and all("preventivo_rossi" not in s and "[write_file] [OK]" in s for s in _sys124h),
+          str(_sys124h)[-300:])
 except Exception as _e124x:
     import traceback as _tb124
     check("T124 blocco senza eccezioni", False, repr(_e124x) + _tb124.format_exc()[-800:])
