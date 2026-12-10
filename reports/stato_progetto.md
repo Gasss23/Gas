@@ -21,7 +21,7 @@
 
 - **#444** Notte: resoconto dopo l'arresto duro e messaggio del mattino che dice cosa è successo (sotto-chat di M1): riserve BASSE in quella PR.
 - **#413** (codex) sito TradeGasFX, solo documenti, ferma da novembre.
-- **#453** R9, riserve piccole (ramo `claude/r9-riserve-piccole`, sotto-chat di M1): il ramo d'eccezione di `rifletti` non mette più il testo dell'errore nell'esito (nel log è marcato NON FIDATO); il messaggio del recap NON fidato dice di usare `clear` (R-202-2); test sugli insiemi disgiunti (R-204-1). R-202-1 resta aperta. Riserve della review #933-R9: R-933R9-1 COSMETICA (il consiglio «clear» si stampa anche dentro `clear`, e non basta se il pin mostra dati non fidati); R-933R9-2 BASSA preesistente (un `__str__` che solleva esce da `rifletti`, anche nel ramo dei provider).
+- **#453** R9, riserve piccole (ramo `claude/r9-riserve-piccole`, sotto-chat di M1): il ramo d'eccezione di `rifletti` non mette più il testo dell'errore nell'esito (nel log è marcato NON FIDATO); il messaggio del recap NON fidato dice di usare `clear` (R-202-2); test sugli insiemi disgiunti (R-204-1). R-202-1 resta aperta. R-933R9-1 / bot #453 V-2 chiusa nella stessa PR (consiglio giusto: `gas fida-contatto` se il pin ha lead non fidati, niente «clear» dentro `clear`). R-933R9-2 / bot #453 V-1 (`__str__` che solleva) la chiude la #454 (altra sotto-chat). Al merge #453 e #454 vanno in conflitto sull'`except` esterno di `rifletti`: tenere nell'esito solo il tipo dell'errore (T80ah).
 
 ## Problemi dell'ambiente
 
