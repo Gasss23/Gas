@@ -152,10 +152,11 @@ Poi sceglie l'azione:
 ## 7. Prossime fette (proposta)
 
 1. **Invio automatico su WhatsApp Business** (piattaforma ufficiale di Meta, «Cloud API»): serve l'accesso API del numero business e i modelli di messaggio approvati da Meta (per i messaggi promozionali il testo libero non è ammesso). All'inizio con la firma dell'operatore su ogni invio (decisione del 17 novembre).
-2. **Risposte automatiche**: il «sì / no / STOP» del cliente letto da WhatsApp invece che cliccato a mano.
-3. ~~**Gas legge il CRM**~~: fatto il 23 novembre, anche con le modifiche firmate e i promemoria (vedi sopra).
-4. **Import automatico dei risultati** dal broker o dalla piattaforma dei servizi, al posto dell'inserimento a mano.
-5. **Accesso da telefono** sul server (R5) passando da un tunnel sicuro.
+2. **Deal per broker** (richiesta dell'operatore del 6 dicembre, decisione 24): per ogni broker gli accordi dell'operatore (rebate personale, performance fee, CPA) e, per ogni cliente, il broker su cui sta adesso, con le viste ordinate per broker. Serve per esempio per una CPA che richiede un cambio di broker: si vede subito dov'è il cliente. Le cifre si inseriscono nel CRM, mai nel repo.
+3. **Risposte automatiche**: il «sì / no / STOP» del cliente letto da WhatsApp invece che cliccato a mano.
+4. ~~**Gas legge il CRM**~~: fatto il 23 novembre, anche con le modifiche firmate e i promemoria (vedi sopra).
+5. **Import automatico dei risultati** dal broker o dalla piattaforma dei servizi, al posto dell'inserimento a mano.
+6. **Accesso da telefono** sul server (R5) passando da un tunnel sicuro.
 
 ## 8. Decisioni e domande
 
