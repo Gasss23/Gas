@@ -1,106 +1,64 @@
 # HANDOFF — Dossier di fine sessione
 
-**Sessione:** 6 dicembre 2026, deal per broker e obiettivi da rivedere (ramo `claude/nifty-galileo-3k7kbm`, ripartito da main `24acdd1a` dopo il merge della PR #441; l'8-12 unito main `c81f30f2`, merge della PR #435)
+**Sessione:** 2026-12-06 — Riallineamento di roadmap, stato e coda a main (sotto-chat di M1, parte 1). Ramo `claude/riallinea-roadmap-dic`, ricostruito su main c81f30f2 (prima partiva da 078a32af).
 
 ---
 
 ## §0 DECISIONI UMANE RICHIESTE
 
-1. Merge della PR #443 (https://github.com/Gasss23/Gas/pull/443): l'operatore ha detto «mergia» l'8-12. Si mergia quando la CI è verde sulla nuova testa e il bot non ha finding ALTA/MEDIA.
-2. Domanda 2 di `reports/crm/domande.md`: gli obiettivi da decidere insieme prima dei primi messaggi veri ai clienti (quanto guadagnare, ogni quanto scrivere).
+1. Merge della PR #439 (https://github.com/Gasss23/Gas/pull/439). Numero e URL presi dalla risposta JSON di `gh api -X POST repos/Gasss23/Gas/pulls` (GraphQL non disponibile in questa sessione). Il merge lo fa M1, secondo la regola di CLAUDE.md §10.
+2. Il ramo è stato ricostruito su main c81f30f2 (niente merge di main, che avrebbe portato codice del motore nel commit e chiesto un'altra revisione): un commit nuovo coi soli `reports/`, poi un merge del ramo di prima con la strategia `ours` (`c7a644c5`, nessun cambiamento: tiene la storia e permette un push normale). I commit di prima restano nella storia; il loro testo è superato da quello nuovo.
+
+Riserve e decisioni della PR #435 (handoff di main sostituito da questo) riportate in `reports/stato_progetto.md`; prima, allo stesso modo, quelle della #436 (regola 3 di `reports/lavoro_parallelo.md`): R-920CRM-1 BASSA, cosmetiche #919/#920, icona non provata su Mac e iPhone, passi sul Mac dopo il merge.
+
+---
 
 ## §1 SCOPE & ESITO FETTE
 
-- **Fetta 1 — Deal per broker**: REGISTRATA, da costruire. Decisione 24 e fetta 2 di `reports/crm/guida.md` §7 (le fette dopo sono rinumerate). Le cifre solo nel CRM, mai nel repo.
-- **Fetta 2 — Obiettivi da rivedere**: REGISTRATA come domanda 2 di `reports/crm/domande.md`. La domanda 1 ora dice che i servizi si inseriscono nel CRM.
-- **Fetta 3 — Roadmap**: la riga del CRM in `reports/roadmap.md` cita la fetta «deal per broker» e la domanda 2 (V-1 BASSA del bot sulla #443, verdetto su be742f99).
-- **Fetta 4 — Decisione 25**: servizi e commissioni inseriti direttamente nel CRM; domanda 1 ridotta alla parte aperta; copia cifrata descritta allo stesso modo in tutti i report (V-1 BASSA e V-2 COSMETICA del bot sulla #443, verdetto su 44742f55).
-- **Fetta 5 — Note e domanda 1**: le note aperte della #441 tornano in `reports/stato_progetto.md`; la domanda 1 è ridotta alla parte aperta (V-1 BASSA e V-2 COSMETICA del bot sulla #443, verdetto su d8111610).
-- **Fetta 6 — Merge di main c81f30f2 (#435)**: FATTA, 56ba27a9. Conflitti solo nei report (regola 3 di `reports/lavoro_parallelo.md`). Review #924-CRM APPROVATO CON RISERVE; R-924CRM-1 chiusa in 9d8d5f03 (stato e bacheca).
-- **Fetta 7 — Stato**: riga delle richieste nuove; PR #441 mergiata (24acdd1a); V-1 del bot sulla #441 chiusa.
+- **Fetta 1 — Roadmap riallineata** (`reports/roadmap.md`): `FATTA`. R2, R3, R7 (fette 1-5 fatte, «da mergiare» tolto), R8 (modello italiano), R10 (Mani alla voce), R11 (CRM e funnel), capitoli 0, 3, 5, 6.
+- **Fetta 2 — `stato_progetto.md` sotto le 100 righe**: `FATTA` (79 righe). Testo di prima integrale in fondo a `reports/stato_storico.md`, verificato riga per riga con uno script (uguale salvo i titoli, scesi di un livello).
+- **Fetta 3 — Bacheca, regola 5**: `FATTA`. 10 notizie in «Chiuse», una riconfermata, tre nuove.
+- **Fetta 4 — Coda di notte**: `FATTA`. Turno automatico `trig_01MzUH41idDXVU7isDCNaP19` in ACCESS_DENIED dal 27-10 (ultimo tentativo il 5-12), disattivato, sostituito da M1 con le sotto-chat.
+- **Fetta 7 — Merge di main 94f01b80 (#443)**: `FATTA` (`e0676095`), conflitti solo nei report risolti con la regola 3 (decisioni e riserve della #443 nello stato snello).
+- **Fetta 6 — Ricostruzione su main c81f30f2**: `FATTA`. Stato snello aggiornato con #435, #437, #438, #441; righe nuove dello stato lungo di main in fondo allo storico; bacheca unita (notizie di main tenute, blocco del bot chiuso).
+- **Fetta 5 — Aggiunte chieste da M1**: `FATTA` (era il commit `4cc271b7`, ora dentro il commit unico). Blocco di `verifica-bot` con la causa (Actions policy) in bacheca, stato, roadmap; giro autonomo di M1 ogni 6 ore (`trig_01XgYNqEfWLGa6zuwwJrFMnw`, verificato acceso con lo strumento delle attività programmate) in stato e coda.
+- **Parte 2 — fetta tecnica R7/R9**: `DEFERITA — va in una PR separata` (ramo `claude/r7-r9-…`), come chiesto da M1.
+
+---
 
 ## §2 GIT DIFF --STAT (sessione)
 
 ```
- .claude/agents/memoria_revisore.md |   2 +
- reports/bacheca.md                 |   1 +
- reports/crm/decisioni.md           |   5 ++
- reports/crm/domande.md             |   3 +-
- reports/crm/guida.md               |   9 ++--
- reports/diff_sessione.md           |  31 +++++-------
- reports/handoff.md                 | n/d
- reports/roadmap.md                 |   2 +-
- reports/stato_progetto.md          |   5 +-
- reports/ultimo_report.md           |  66 ++++++------------------
+ reports/bacheca.md        |   27 +++++-----
+ reports/coda_notte.md     |   12 +++--
+ reports/diff_sessione.md  |   20 +++----
+ reports/handoff.md        |  n/d
+ reports/roadmap.md        |   61 ++++++++++++---------
+ reports/stato_progetto.md | 1083 ++++++++++++++++++++++++++---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+ reports/stato_storico.md  | 1029 ++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+ reports/ultimo_report.md  |   28 +++++-----
 ```
 
-NB: la riga di `reports/handoff.md` dice `n/d` e manca la riga di totale (regola «n/d»): il conteggio dell'handoff non si può misurare mentre lo si scrive.
+NB: regola «n/d» — il conteggio di `reports/handoff.md` non è misurabile mentre lo si scrive, quindi la sua riga dice `n/d` e la riga di totale è tolta. Gli altri conteggi vengono da `git -c core.quotePath=false diff --cached --stat=400 94f01b80a6cce105531a6385a91e81db1a4a6b81` coi report in stage.
 
 ## §3 GIT LOG --ONELINE (sessione)
 
 ```
-9d8d5f03 docs(stato): PR #435 mergiata con la V-1 aperta del bot; notizia in bacheca
-3f755358 chore(revisore): memoria review #924 — APPROVATO CON RISERVE
-56ba27a9 merge: main c81f30f2 (#435) nel ramo della #443
-7d6acb40 docs(fine-task): report aggiornati con le note della #441
-bf9d4457 docs(crm): note aperte della #441 nello stato e domanda 1 ridotta alla parte aperta
-d8111610 docs(fine-task): report aggiornati con la decisione 25
-6036c6f4 docs(crm): decisione 25, servizi inseriti direttamente nel CRM
-44742f55 docs(fine-task): report aggiornati con la roadmap
-98522e80 docs(roadmap): deal per broker e domanda sugli obiettivi nella riga del CRM
-be742f99 docs(fine-task): handoff rigenerato con tutti i commit della sessione
-c8ed02c5 docs(fine-task): handoff §6 con la run vera del primo commit
-5f7313cd docs(fine-task): report di deal per broker e obiettivi da rivedere
-8b2f4fa0 docs(crm): deal per broker e obiettivi da rivedere prima di scrivere ai clienti
+e0676095 Merge di origin/main (94f01b80, #443 CRM) nel ramo della #439: conflitti solo nei report (regola 3: novità della #443 nello stato snello, righe nuove dello stato lungo in fondo allo storico, roadmap unita)
+c6aedda8 docs(fine-task): report di fine task del riallineamento, ramo ricostruito su main c81f30f2 (PR #439)
+c7a644c5 Merge del ramo di prima (cc6564b9) col contenuto nuovo: ramo ricostruito su main c81f30f2, il testo di prima è superato (strategia ours, niente da prendere)
+9168586f docs(riallineamento): roadmap, stato e coda allineati a main (PR #395-#441); stato_progetto sotto le 100 righe, storico integrale in stato_storico; bacheca ripulita; blocco del bot chiuso e giro di M1 ogni 6 ore
+cc6564b9 docs(fine-task): report di fine task aggiornati dopo le aggiunte di M1 (PR #439)
+4cc271b7 docs(riallineamento): blocco di verifica-bot (Actions policy da configurare) e giro autonomo di M1 ogni 6 ore, su richiesta di M1
+70ea995b docs(fine-task): report di fine task del riallineamento (PR #439)
+5653f026 docs(riallineamento): roadmap, stato e coda allineati a main (PR #395-#438); stato_progetto sotto le 100 righe, storico integrale in stato_storico; bacheca ripulita
 ```
 
 NB: il commit di fine-task che contiene questo file non compare in questo log, per costruzione.
 
 ## §4 VERDETTO DEL REVISORE (per commit motore)
 
-Il diff della sessione rispetto a main c81f30f2 tocca solo `reports/` e la memoria del revisore. Il merge di main (56ba27a9) portava nell'indice file del perimetro identici a main, quindi è passato dal revisore. Verdetto integrale:
-
-### Review #924-CRM
-
-## VERDETTO: APPROVATO CON RISERVE
-
-Review #924-CRM (serie della chat CRM). Prima ho letto CLAUDE.md, reports/stato_progetto.md (solo le parti che servivano), .claude/agents/memoria_revisore.md e reports/lavoro_parallelo.md (regola 3).
-
-**Diff verificato.** Lo sha-256 del diff staged è e5af9853…af81c, uguale a quello dichiarato. Era lo stesso anche dopo la mia scrittura della memoria, che è rimasta fuori dall'indice. HEAD è 7d6acb40, MERGE_HEAD è c81f30f2 (= origin/main), la base è 24acdd1a. Nessun file resta con conflitti da risolvere e il working tree coincide con l'indice (salvo la memoria, vedi sotto).
-
-**Elementi del diff esaminati**
-- `modules/sviluppo/esiti.py:60` — la regex `_COMANDO_OPERATORE` (codice della #435 che arriva da main). Rischi: il file è diverso da main, oppure porta un difetto noto. Esito: **riserva**. Il blob è identico a origin/main, ma la sonda conferma la V-1 BASSA del bot sull'head della #435: `comando_operatore("no 3 volte")` dà `('NO', 3)`, e lo stesso «no 5 minuti». Su Telegram questo scrive un NO non voluto oppure risponde col diniego. Il codice non è di questa PR; il problema è che la riserva non è registrata da nessuna parte (R-924CRM-1).
-- `modules/sviluppo/cassetta.py:669` — `{**riscritti, **mem_r}` (correzione R-934MV-1). Rischio: che il merge riporti indietro una correzione di sicurezza della #435. Esito: **ok**, il blob è uguale a main.
-- `tests/test_unit_cassetta.py:1544` — il test che tiene la chiave privata fuori dalla portata del modello. Rischio: test perso o vecchio. Esito: **ok**, il blob è uguale a main.
-- `reports/stato_progetto.md:10` — la riga della #441 unita a mano. Rischio: righe perse da uno dei due lati. Esito: **ok con nota cosmetica**. Contiene il testo di main (verdetto del bot sulla #441), la frase del ramo sulla copia cifrata («non ancora confermata ATTIVA», più prudente di «SPENTA») e le note aperte del ramo (#922-CRM e #923-CRM). Cosmetico: «La V-1 è chiusa dalla PR #443» è vero solo a metà, perché per la riga della #437 si è tenuto il testo di main, che chiude la V-1 allo stesso modo. Inoltre il «12 scritto a mano» compare due volte nella stessa riga.
-- `reports/stato_progetto.md:36` — la riga della firma della #435, venuta da main. Rischio: perdere le decisioni umane e le riserve dell'handoff di main, che il merge scarta (regola 3, `reports/lavoro_parallelo.md:23`). Esito: **ok per quell'handoff**. Ci sono «Restrict updates», `firma-chiavi` con R-911MV-3, R-915MV-1/2, R-920MV-1, R-923MV-1/2, R-927MV-1, H2/H5 e le riserve della verifica esterna #438. R-908MV-1 sta alla riga 31. La «decisione 2» (merge della #435) è superata, perché la PR è mergiata.
-
-**Punto 1 (perimetro uguale a main): confermato per blob.**
-- I 17 file toccati solo da main (gas.py, modules/gate, modules/sviluppo, modules/telegram, i 4 test, .claude/esecutore_richieste.md, memoria, bacheca, mani_voce_piano) sono identici a origin/main.
-- I 4 file toccati solo dal ramo (reports/crm/decisioni, domande, guida, reports/roadmap) sono identici a HEAD.
-- `git diff --cached origin/main` sui percorsi del perimetro dà 0 file.
-- La CI di main su c81f30f2 è verde: unit-suite e handoff-check success.
-
-**Punto 2 (stato_progetto.md): nessuna riga persa.** Ho fatto un confronto a multiinsieme base + ramo + main contro l'indice. Le uniche differenze sono le 3 righe modificate da entrambi i lati, unite come descritto sopra, più «Due richieste nuove per il CRM» con «PR #443». Le 3 righe aggiunte da main (verdetti finali #421 e #436, firma Ed25519) ci sono tutte, nello stesso ordine. La riga dell'icona prende «#436 MERGIATA» da main.
-
-**Riserve**
-- **R-924CRM-1 BASSA.** Nessuno stato (indice, main, ramo) dice che la #435 è MERGIATA (6-12, c81f30f2, head b1d9e7cb). Manca anche il verdetto finale del bot su quell'head, pubblicato come review e non come commento (lo si legge con `gh api repos/Gasss23/Gas/pulls/435/reviews`): APPROVATO CON RISERVE, neutral, V-1 BASSA sulla regex di `modules/sviluppo/esiti.py:60`. Il precedente è R-922MV-1: chi fa il merge di main riporta nello stato i verdetti finali della PR appena mergiata. Correzione:
-  - aggiungere alla riga `reports/stato_progetto.md:36` «PR #435 MERGIATA il 6-12, c81f30f2» e il verdetto finale con la V-1;
-  - scrivere una riga in bacheca per la chat Voce/Mani, perché il codice è suo.
-
-  Non blocca: è solo documentazione e il codice è già su main.
-- **COSMETICHE.** «La V-1 è chiusa dalla PR #443» alla riga 10. Il «12 a mano» ripetuto. Il 🆕 e «ramo `claude/mani-voce-firma`» sulla riga 36 di una PR ormai mergiata.
-
-**Rischi esclusi esplicitamente**
-- Non ho rilanciato i test. I blob del perimetro sono identici a main e la CI di c81f30f2 è success.
-- Non è verificabile qui se «l'operatore la sta accendendo» (la copia cifrata su iCloud) sia vero: è un fatto sul Mac.
-- Non ho controllato il contenuto di handoff.md, ultimo_report.md e diff_sessione.md del ramo: sono stati tenuti per regola 3 e vanno riscritti a fine-task.
-- Dopo il merge la base del gate B diventa c81f30f2, quindi il diff di sessione sarà solo reports/. Le citazioni di codice qui sopra varranno come contesto a HEAD.
-
-**Memoria del revisore**
-- La riga `#924-CRM — 2026-12-08 — APPROVATO CON RISERVE — …` e una lezione sono in coda a /home/user/Gas/.claude/agents/memoria_revisore.md. Le ho scritte **solo nel working tree** (stato `MM`), quindi l'hash del diff staged resta e5af9853.
-- `bash scripts/commit_memoria_revisore.sh` è uscito con 0, ma non ha salvato niente. In gas_debug.log: «cannot do a partial commit during a merge», con HEAD e indice intatti. Dopo il commit del merge va salvata la memoria da sola: `bash scripts/commit_memoria_revisore.sh`, oppure va inclusa nel commit dei report. La memoria è fuori dal perimetro di review.
-- Lezione per il processo: il gate di review blocca anche comandi di sola lettura che contengono «git» e la parola del commit (es. `git log` + jq `merge_commit_sha`). Due miei comandi sono stati bloccati per questo; nessun salvataggio era stato tentato.
+Nessun diff motore, revisore non richiesto: la sessione tocca solo `reports/`, fuori dal perimetro di review (`.claude/perimetro_review.txt`).
 
 ## §5 DELTA TEST DEL MOTORE
 
@@ -108,23 +66,23 @@ Nessuna modifica a gas.py/tests/.
 
 ## §6 STATO CI
 
+Run del ramo alla scrittura (`gh api …/actions/runs?branch=claude/riallinea-roadmap-dic`):
+
 ```
-completed	success	CRM: deal per broker e obiettivi da rivedere (richieste del 6 dicembre)	verifica-bot	claude/nifty-galileo-3k7kbm	pull_request_target	47713582603	2m16s	2026-12-06T23:01:07Z
-completed	success	docs(fine-task): report aggiornati con le note della #441	CI	claude/nifty-galileo-3k7kbm	push	47713580121	12m46s	2026-12-06T23:01:05Z
-completed	success	CRM: deal per broker e obiettivi da rivedere (richieste del 6 dicembre)	verifica-bot	claude/nifty-galileo-3k7kbm	pull_request_target	47713295387	2m20s	2026-12-06T22:58:16Z
+47716404046	verifica-bot	completed/success	c6aedda8
+47716402679	CI	completed/success	c6aedda8
+47709160105	verifica-bot	completed/startup_failure	cc6564b9
+47709158296	CI	completed/success	cc6564b9
 ```
 
-- `8b2f4fa0` (documenti del CRM e stato): run CI 47712707705 (push).
-- `5f7313cd` (primo commit dei report): run CI 47712750744 (push).
-- `c8ed02c5` (§6 corretto): run CI 47712770887 (push).
-- `be742f99` (handoff rigenerato): run CI 47712806480 (push); bot APPROVATO CON RISERVE (V-1 BASSA, roadmap), chiusa in questo giro.
-- `98522e80` (roadmap) e `44742f55` (report): run CI 47713067563 sulla testa; bot APPROVATO CON RISERVE (V-1 BASSA, V-2 COSMETICA), chiuse in questo giro.
-- `6036c6f4` (decisione 25) e `d8111610` (report): run CI sulla testa; bot APPROVATO CON RISERVE (V-1 BASSA, V-2 COSMETICA), chiuse in questo giro.
-- `7d6acb40` (report): run CI 47713580121 success; bot 47713582603 success (APPROVATO CON RISERVE, una COSMETICA: PR #443 da citare nello stato, chiusa al merge di main).
-- `56ba27a9` (merge di main), `3f755358` (memoria), `9d8d5f03` (stato e bacheca) e il commit di fine-task che contiene questa versione: run non ancora disponibile alla scrittura dell'handoff. Lo stato vero è sulla pagina della PR #443.
+Mappatura commit → run:
+- `c6aedda8` (fine-task del 6-12): run elencate qui sopra.
+- `9168586f`, `c7a644c5` (merge `ours`): nessuna run su questi SHA (pushati insieme a `c6aedda8`, che è la testa testata).
+- `e0676095` (merge di main 94f01b80): run non ancora disponibile alla scrittura dell'handoff.
+- commit di fine-task (questo file): run non ancora disponibile alla scrittura dell'handoff.
+- Storia di prima (`5653f026`, `70ea995b`, `4cc271b7`, `cc6564b9`): CI `success`; `verifica-bot` in `startup_failure` durante il blocco chiuso il 6-12.
 
 ## §7 RISERVE APERTE
 
-- Copia cifrata del CRM non ancora confermata ATTIVA sul Mac: l'operatore la sta accendendo.
-- Note aperte della PR #441, in `reports/stato_progetto.md`: il «12» scritto a mano in `scripts/crm/installa.sh` (nessun test lo lega a `TOKEN_MIN`) e l'hook «compact» non provato dopo una compattazione vera.
-- Restano le riserve delle PR precedenti in `reports/stato_progetto.md`.
+- La sintesi delle riserve in `reports/stato_progetto.md` è fatta a mano (voci di novembre-dicembre e MEDIA ancora aperte di ottobre): le riserve vecchie non sono state riverificate una per una nel codice. Il testo completo resta nell'archivio di `reports/stato_storico.md` e, per area, nel capitolo 5 della roadmap.
+- Al prossimo merge di main nei rami aperti (#435, #437) il conflitto su `reports/stato_progetto.md` è sicuro: notizia in bacheca con la regola per risolverlo.
