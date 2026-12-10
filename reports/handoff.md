@@ -1,203 +1,130 @@
 # HANDOFF — Dossier di fine sessione
 
-Sessione: ramo `claude/nifty-galileo-3k7kbm`, ripartito da main `3c720957` dopo il merge della PR #423 (2 dicembre).
-Fetta piccola, chiesta dall'operatore: l'immagine del CRM sull'icona della Scrivania e sull'icona del telefono.
+**Sessione:** 6 dicembre 2026, deal per broker e obiettivi da rivedere (ramo `claude/nifty-galileo-3k7kbm`, ripartito da main `24acdd1a` dopo il merge della PR #441; l'8-12 unito main `c81f30f2`, merge della PR #435)
+
+---
 
 ## §0 DECISIONI UMANE RICHIESTE
 
-1. **Merge della PR.** La PR tocca `scripts/crm/`, che il bot conta nella sua macchina: il check `verifica-bot` dà
-   `neutral` e il merge lo decide l'operatore («mergia»).
-2. **Dopo il merge, sul Mac:** `cd ~/Gas && git pull && source .venv/bin/activate && bash scripts/crm/installa.sh`
-   (rimette il collegamento «CRM Gas» con l'immagine). Sull'iPhone: se avevi già aggiunto la dashboard alla schermata
-   Home, toglila e aggiungila di nuovo, per prendere l'icona nuova.
+1. Merge della PR #443 (https://github.com/Gasss23/Gas/pull/443): l'operatore ha detto «mergia» l'8-12. Si mergia quando la CI è verde sulla nuova testa e il bot non ha finding ALTA/MEDIA.
+2. Domanda 2 di `reports/crm/domande.md`: gli obiettivi da decidere insieme prima dei primi messaggi veri ai clienti (quanto guadagnare, ogni quanto scrivere).
 
 ## §1 SCOPE & ESITO FETTE
 
-1. **Icona sulla Scrivania del Mac.** `installa.sh`, dopo aver scritto `CRM Gas.webloc`, ci mette sopra
-   `scripts/crm/icona_crm.png` con `osascript` (JXA: NSImage e NSWorkspace). Se macOS non la accetta, avvisa e
-   continua: l'icona resta grigia, il CRM funziona. FATTA, non provata su un Mac.
-2. **Icona del telefono.** Il server serve `/apple-touch-icon.png` (180×180, come gli altri file statici) e la pagina
-   lo dichiara, con il nome «Gas CRM». FATTA, non provata su un iPhone.
-3. **Immagini**: generate dal simbolo che il CRM usa già (`modules/crm/web/favicon.svg`), nessun disegno nuovo.
-4. **Guida** (`reports/crm/guida.md`): un paragrafo sull'icona, con il modo manuale se resta grigia.
+- **Fetta 1 — Deal per broker**: REGISTRATA, da costruire. Decisione 24 e fetta 2 di `reports/crm/guida.md` §7 (le fette dopo sono rinumerate). Le cifre solo nel CRM, mai nel repo.
+- **Fetta 2 — Obiettivi da rivedere**: REGISTRATA come domanda 2 di `reports/crm/domande.md`. La domanda 1 ora dice che i servizi si inseriscono nel CRM.
+- **Fetta 3 — Roadmap**: la riga del CRM in `reports/roadmap.md` cita la fetta «deal per broker» e la domanda 2 (V-1 BASSA del bot sulla #443, verdetto su be742f99).
+- **Fetta 4 — Decisione 25**: servizi e commissioni inseriti direttamente nel CRM; domanda 1 ridotta alla parte aperta; copia cifrata descritta allo stesso modo in tutti i report (V-1 BASSA e V-2 COSMETICA del bot sulla #443, verdetto su 44742f55).
+- **Fetta 5 — Note e domanda 1**: le note aperte della #441 tornano in `reports/stato_progetto.md`; la domanda 1 è ridotta alla parte aperta (V-1 BASSA e V-2 COSMETICA del bot sulla #443, verdetto su d8111610).
+- **Fetta 6 — Merge di main c81f30f2 (#435)**: FATTA, 56ba27a9. Conflitti solo nei report (regola 3 di `reports/lavoro_parallelo.md`). Review #924-CRM APPROVATO CON RISERVE; R-924CRM-1 chiusa in 9d8d5f03 (stato e bacheca).
+- **Fetta 7 — Stato**: riga delle richieste nuove; PR #441 mergiata (24acdd1a); V-1 del bot sulla #441 chiusa.
 
 ## §2 GIT DIFF --STAT (sessione)
 
 ```
- .claude/agents/memoria_revisore.md   |   3 +
- modules/crm/server.py                |   2 +
- modules/crm/web/apple-touch-icon.png | Bin 0 -> 9655 bytes
- modules/crm/web/index.html           |   2 +
- reports/crm/guida.md                 |   2 +
- reports/diff_sessione.md             |  15 +-
- reports/handoff.md                   | 289 ++++++++++++++++++++---------------
- reports/stato_progetto.md            |   1 +
- reports/ultimo_report.md             |  28 ++--
- scripts/crm/icona_crm.png            | Bin 0 -> 241341 bytes
- scripts/crm/installa.sh              |  13 ++
- tests/test_unit_crm.py               |  39 +++++
- 12 files changed, 250 insertions(+), 144 deletions(-)
+ .claude/agents/memoria_revisore.md |   2 +
+ reports/bacheca.md                 |   1 +
+ reports/crm/decisioni.md           |   5 ++
+ reports/crm/domande.md             |   3 +-
+ reports/crm/guida.md               |   9 ++--
+ reports/diff_sessione.md           |  31 +++++-------
+ reports/handoff.md                 | n/d
+ reports/roadmap.md                 |   2 +-
+ reports/stato_progetto.md          |   5 +-
+ reports/ultimo_report.md           |  66 ++++++------------------
 ```
+
+NB: la riga di `reports/handoff.md` dice `n/d` e manca la riga di totale (regola «n/d»): il conteggio dell'handoff non si può misurare mentre lo si scrive.
 
 ## §3 GIT LOG --ONELINE (sessione)
 
 ```
-5dc5d740 docs(fine-task): icona del CRM — report, stato e dossier con i verdetti #919-CRM e #920-CRM
-ef8ed156 chore(revisore): memoria review #920 — APPROVATO CON RISERVE
-747a76ff feat(crm): immagine del CRM sull'icona della Scrivania e sull'icona del telefono
+9d8d5f03 docs(stato): PR #435 mergiata con la V-1 aperta del bot; notizia in bacheca
+3f755358 chore(revisore): memoria review #924 — APPROVATO CON RISERVE
+56ba27a9 merge: main c81f30f2 (#435) nel ramo della #443
+7d6acb40 docs(fine-task): report aggiornati con le note della #441
+bf9d4457 docs(crm): note aperte della #441 nello stato e domanda 1 ridotta alla parte aperta
+d8111610 docs(fine-task): report aggiornati con la decisione 25
+6036c6f4 docs(crm): decisione 25, servizi inseriti direttamente nel CRM
+44742f55 docs(fine-task): report aggiornati con la roadmap
+98522e80 docs(roadmap): deal per broker e domanda sugli obiettivi nella riga del CRM
+be742f99 docs(fine-task): handoff rigenerato con tutti i commit della sessione
+c8ed02c5 docs(fine-task): handoff §6 con la run vera del primo commit
+5f7313cd docs(fine-task): report di deal per broker e obiettivi da rivedere
+8b2f4fa0 docs(crm): deal per broker e obiettivi da rivedere prima di scrivere ai clienti
 ```
+
+NB: il commit di fine-task che contiene questo file non compare in questo log, per costruzione.
 
 ## §4 VERDETTO DEL REVISORE (per commit motore)
 
-Review #919-CRM,#920-CRM (APPROVATO CON RISERVE), sul diff staged prima del commit: la prima sul diff completo, la seconda sul delta che risponde alle sue riserve. Verdetti integrali:
+Il diff della sessione rispetto a main c81f30f2 tocca solo `reports/` e la memoria del revisore. Il merge di main (56ba27a9) portava nell'indice file del perimetro identici a main, quindi è passato dal revisore. Verdetto integrale:
 
-### Review #919-CRM
+### Review #924-CRM
 
 ## VERDETTO: APPROVATO CON RISERVE
 
-Review #919-CRM, 2026-12-02. Diff STAGED sul ramo claude/nifty-galileo-3k7kbm, sopra origin/main 3c720957: 7 file, +55 righe e due PNG. Lo sha256 dello stage, calcolato con scripts/hash_diff_staged.sh, è `dd6b4fffda29fd536595fc05ef7789e0798fa358e4a4da719bc25cf1486546a7` sia all'inizio sia alla fine. Il working tree coincide con l'indice. Letture obbligatorie fatte: CLAUDE.md §5, reports/stato_progetto.md (le parti sul CRM) e la memoria del revisore.
+Review #924-CRM (serie della chat CRM). Prima ho letto CLAUDE.md, reports/stato_progetto.md (solo le parti che servivano), .claude/agents/memoria_revisore.md e reports/lavoro_parallelo.md (regola 3).
+
+**Diff verificato.** Lo sha-256 del diff staged è e5af9853…af81c, uguale a quello dichiarato. Era lo stesso anche dopo la mia scrittura della memoria, che è rimasta fuori dall'indice. HEAD è 7d6acb40, MERGE_HEAD è c81f30f2 (= origin/main), la base è 24acdd1a. Nessun file resta con conflitti da risolvere e il working tree coincide con l'indice (salvo la memoria, vedi sotto).
 
 **Elementi del diff esaminati**
+- `modules/sviluppo/esiti.py:60` — la regex `_COMANDO_OPERATORE` (codice della #435 che arriva da main). Rischi: il file è diverso da main, oppure porta un difetto noto. Esito: **riserva**. Il blob è identico a origin/main, ma la sonda conferma la V-1 BASSA del bot sull'head della #435: `comando_operatore("no 3 volte")` dà `('NO', 3)`, e lo stesso «no 5 minuti». Su Telegram questo scrive un NO non voluto oppure risponde col diniego. Il codice non è di questa PR; il problema è che la riserva non è registrata da nessuna parte (R-924CRM-1).
+- `modules/sviluppo/cassetta.py:669` — `{**riscritti, **mem_r}` (correzione R-934MV-1). Rischio: che il merge riporti indietro una correzione di sicurezza della #435. Esito: **ok**, il blob è uguale a main.
+- `tests/test_unit_cassetta.py:1544` — il test che tiene la chiave privata fuori dalla portata del modello. Rischio: test perso o vecchio. Esito: **ok**, il blob è uguale a main.
+- `reports/stato_progetto.md:10` — la riga della #441 unita a mano. Rischio: righe perse da uno dei due lati. Esito: **ok con nota cosmetica**. Contiene il testo di main (verdetto del bot sulla #441), la frase del ramo sulla copia cifrata («non ancora confermata ATTIVA», più prudente di «SPENTA») e le note aperte del ramo (#922-CRM e #923-CRM). Cosmetico: «La V-1 è chiusa dalla PR #443» è vero solo a metà, perché per la riga della #437 si è tenuto il testo di main, che chiude la V-1 allo stesso modo. Inoltre il «12 scritto a mano» compare due volte nella stessa riga.
+- `reports/stato_progetto.md:36` — la riga della firma della #435, venuta da main. Rischio: perdere le decisioni umane e le riserve dell'handoff di main, che il merge scarta (regola 3, `reports/lavoro_parallelo.md:23`). Esito: **ok per quell'handoff**. Ci sono «Restrict updates», `firma-chiavi` con R-911MV-3, R-915MV-1/2, R-920MV-1, R-923MV-1/2, R-927MV-1, H2/H5 e le riserve della verifica esterna #438. R-908MV-1 sta alla riga 31. La «decisione 2» (merge della #435) è superata, perché la PR è mergiata.
 
-- `scripts/crm/installa.sh:146` — chiama `osascript -l JavaScript -` passando `"$QUI/icona_crm.png"` e `"$ICONA"`; il programma JXA arriva da un heredoc quotato ed è racchiuso in `if ! …; then`.
-  - Rischio: fermare l'installazione o cambiare gli esiti già provati.
-  - Il blocco sta dopo `DA_PULIRE=no` (`scripts/crm/installa.sh:130`), dopo il reset dei trap INT e TERM (`scripts/crm/installa.sh:129`) e dopo la definizione di `ICONA` (`scripts/crm/installa.sh:133`). Il trap EXIT, con DA_PULIRE=no, non fa nulla. Dentro `if !` un fallimento non attiva `set -e` e `-u` non scatta.
-  - Prove: con osascript che fallisce e con osascript assente (exit 127) il risultato è rc 0, l'avviso esce su stderr e lo script continua. Ho provato il blocco con `dash` e con `bash --posix`. Usa solo `if !` e un heredoc quotato, quindi è compatibile con bash 3.2.
-  - Esito: **ok**.
-- `scripts/crm/installa.sh:146` — come arrivano gli argomenti e se passano segreti.
-  - Prova a mano: copia dell'indice, cartella «Mio Gas con spazi» e un osascript finto che stampa un argomento per riga. Risultato: `argc=5`, i due percorsi arrivano interi (anche «CRM Gas.webloc») e lo stdin è esattamente il JXA.
-  - Token: installa.sh non lo mette mai nel proprio ambiente, perché lo legge solo il python lanciato con `env -i` (`scripts/crm/installa.sh:44`). osascript eredita solo l'ambiente di chi lancia lo script, come facevano già curl e launchctl: non è un'esposizione nuova. Nessun file nuovo contiene il token.
-  - Esito: **ok**.
-- `modules/crm/server.py:58` — la rotta `/apple-touch-icon.png` è stata aggiunta alla mappa fissa `STATICI`.
-  - Rischio: aprire altri file o perdere le intestazioni di sicurezza.
-  - Il controllo dell'Host viene prima degli statici (`modules/crm/server.py:609`). `_statico` (`modules/crm/server.py:634`) legge solo `WEB_DIR / nome` da una mappa fissa e applica le stesse `_intestazioni_sicurezza`. La CSP non è cambiata (`modules/crm/server.py:60`) e `/../store.py` risponde ancora 404. L'icona è servita senza login ma non contiene dati.
-  - Esito: **ok**.
-- `modules/crm/web/index.html:9` e `modules/crm/web/index.html:10` — aggiungono il link `apple-touch-icon` e il titolo `apple-mobile-web-app-title`. Il link è di stessa origine, quindi la CSP con `img-src 'self'` lo permette. Esito: **ok**.
-- `tests/test_unit_crm.py:2786` — l'osascript finto registra `echo "osascript $*"`.
-  - Rischio: il test non vede i confini fra gli argomenti.
-  - Mutante: ho tolto le virgolette a `$ICONA` e i test di installa danno ancora 18 passed. Il mutante **sopravvive**, perché l'asserzione a `tests/test_unit_crm.py:2875` riunisce le parole con lo stesso spazio.
-  - Esito: **riserva** (R-919CRM-1).
-- `tests/test_unit_crm.py:629` e `tests/test_unit_crm.py:2883` — test nuovi per la rotta del telefono e per l'immagine che macOS non accetta. Mutanti uccisi: rotta tolta, tipo sbagliato, link tolto dalla pagina, PNG da 1024 al posto di quello da 180, installa senza `if`, argomenti invertiti. Esito: **ok**.
-- I due PNG:
-  - Chunk presenti solo IHDR, IDAT e IEND: nessun tEXt, iTXt o eXIf, quindi nessun metadato di Chromium, percorso o nome utente.
-  - `modules/crm/web/apple-touch-icon.png` è 180×180 con colortype 2, cioè opaco come serve a iOS. `scripts/crm/icona_crm.png` è 1024×1024 RGBA.
-  - A vista entrambi corrispondono a `modules/crm/web/favicon.svg`.
-  - Esito: **ok**.
+**Punto 1 (perimetro uguale a main): confermato per blob.**
+- I 17 file toccati solo da main (gas.py, modules/gate, modules/sviluppo, modules/telegram, i 4 test, .claude/esecutore_richieste.md, memoria, bacheca, mani_voce_piano) sono identici a origin/main.
+- I 4 file toccati solo dal ramo (reports/crm/decisioni, domande, guida, reports/roadmap) sono identici a HEAD.
+- `git diff --cached origin/main` sui percorsi del perimetro dà 0 file.
+- La CI di main su c81f30f2 è verde: unit-suite e handoff-check success.
 
-**Lo script JXA (punto b).** Non posso provarlo qui perché non ho un Mac. Per quanto si può giudicare senza eseguirlo, l'uso delle API è corretto:
-- `ObjC.import('AppKit')` è il modo standard di caricare AppKit.
-- I metodi senza argomenti si scrivono come proprietà (`alloc`, `sharedWorkspace`).
-- `setIcon:forFile:options:` nel bridge diventa `setIconForFileOptions` e restituisce un BOOL; `initWithContentsOfFile` è giusto.
-- `isNil()` è il metodo del wrapper JXA.
-- Con il programma da stdin (`-`), gli argomenti che seguono arrivano a `run(argv)`.
+**Punto 2 (stato_progetto.md): nessuna riga persa.** Ho fatto un confronto a multiinsieme base + ramo + main contro l'indice. Le uniche differenze sono le 3 righe modificate da entrambi i lati, unite come descritto sopra, più «Due richieste nuove per il CRM» con «PR #443». Le 3 righe aggiunte da main (verdetti finali #421 e #436, firma Ed25519) ci sono tutte, nello stesso ordine. La riga dell'icona prende «#436 MERGIATA» da main.
 
-Rischio residuo: al peggio l'icona resta grigia, compare l'avviso e l'installazione termina con rc 0.
+**Riserve**
+- **R-924CRM-1 BASSA.** Nessuno stato (indice, main, ramo) dice che la #435 è MERGIATA (6-12, c81f30f2, head b1d9e7cb). Manca anche il verdetto finale del bot su quell'head, pubblicato come review e non come commento (lo si legge con `gh api repos/Gasss23/Gas/pulls/435/reviews`): APPROVATO CON RISERVE, neutral, V-1 BASSA sulla regex di `modules/sviluppo/esiti.py:60`. Il precedente è R-922MV-1: chi fa il merge di main riporta nello stato i verdetti finali della PR appena mergiata. Correzione:
+  - aggiungere alla riga `reports/stato_progetto.md:36` «PR #435 MERGIATA il 6-12, c81f30f2» e il verdetto finale con la V-1;
+  - scrivere una riga in bacheca per la chat Voce/Mani, perché il codice è suo.
 
-**Finding per severità**
+  Non blocca: è solo documentazione e il codice è già su main.
+- **COSMETICHE.** «La V-1 è chiusa dalla PR #443» alla riga 10. Il «12 a mano» ripetuto. Il 🆕 e «ramo `claude/mani-voce-firma`» sulla riga 36 di una PR ormai mergiata.
 
-- ALTA: nessuno.
-- MEDIA: nessuno.
-- **R-919CRM-1, BASSA (test).** Il finto `osascript` registra `$*` (`tests/test_unit_crm.py:2786`), quindi la garanzia del punto (a) sui percorsi con spazi non è bloccata da un test: il mutante senza virgolette sopravvive. Oggi il codice è corretto (la prova a mano dà argc=5). Correzione: far stampare al finto un argomento per riga (`printf '[%s]\n' "$@"`) oppure controllare che `$#` sia 5, e ripetere l'asserzione con una cartella di Gas che contiene spazi.
-- COSMETICHE:
-  1. `>/dev/null 2>&1` (`scripts/crm/installa.sh:146`) butta via il motivo del fallimento: l'avviso non dice se l'immagine non si legge, se l'icona non si imposta o se manca osascript.
-  2. L'intestazione del passo 5 (`scripts/crm/installa.sh:12`) non nomina l'immagine.
-  3. Il PNG non è nel ciclo delle intestazioni di `tests/test_unit_crm.py:612`: le intestazioni sono garantite solo perché usa lo stesso `_statico`.
-  4. `reports/crm/guida.md:29` non dice che chi ha già il CRM sulla schermata Home del telefono deve toglierlo e aggiungerlo di nuovo, perché iOS non aggiorna l'icona.
-  5. Nomi diversi: «Gas CRM» (`modules/crm/web/index.html:10`), «CRM Gas» sulla Scrivania, «Gas · CRM» nel titolo.
-  6. L'immagine da 1024 non ha il margine delle icone macOS recenti e pesa 241 KB, quando un 512 basterebbe.
+**Rischi esclusi esplicitamente**
+- Non ho rilanciato i test. I blob del perimetro sono identici a main e la CI di c81f30f2 è success.
+- Non è verificabile qui se «l'operatore la sta accendendo» (la copia cifrata su iCloud) sia vero: è un fatto sul Mac.
+- Non ho controllato il contenuto di handoff.md, ultimo_report.md e diff_sessione.md del ramo: sono stati tenuti per regola 3 e vanno riscritti a fine-task.
+- Dopo il merge la base del gate B diventa c81f30f2, quindi il diff di sessione sarà solo reports/. Le citazioni di codice qui sopra varranno come contesto a HEAD.
 
-**Coerenza col progetto.** Non tocca il motore, `_get_window`, il tetto di 10 iterazioni, il tetto di 8k né i guardrail. Nessuna simulazione di tool e nessuno slicing della history. Segue «robustezza > potenza»: un fallimento dell'icona non blocca nulla e un modo manuale è documentato. La CSP non è indebolita.
-
-**Prove mie.** Suite `tests/test_unit_crm.py`: 226 passed. Le mutazioni le ho fatte su una copia dell'indice esportata con `git checkout-index` in una cartella a parte, poi cancellata; il repo non è stato toccato.
-
-**Rischi esplicitamente esclusi (non verificati)**
-- JXA su un macOS vero, cioè se Finder mostra davvero l'icona sul .webloc: qui non c'è un Mac.
-- bash 3.2 vero: ho usato dash e `bash --posix` come approssimazione.
-- Il comportamento di iOS con «Aggiungi alla schermata Home» via Tailscale.
-- Il permesso Scrivania di macOS e osascript lanciato via SSH senza sessione grafica.
-- osascript non ha un timeout. Se si bloccasse, il CRM resterebbe comunque installato (il servizio è già provato e Ctrl+C non lo toglie). Il rischio è basso perché non ci sono Apple Events né finestre di permesso.
-
-**Memoria.** Ho aggiunto in coda a `/home/user/Gas/.claude/agents/memoria_revisore.md` la riga `#919-CRM — 2026-12-02 — APPROVATO CON RISERVE — …` e una lezione nuova: un comando finto che registra `"$*"` non prova i confini degli argomenti. Il file è FUORI stage (il conteggio di memoria_revisore fra i file staged è 0). Ho usato il suffisso -CRM perché #919-MV esiste già sul ramo mani-voce-firma e #919 senza suffisso non c'è su main né sui 20 rami più recenti. Come richiesto non ho committato, non ho creato `.claude/.review_ok` e non ho lanciato `commit_memoria_revisore.sh`.
-
-### Review #920-CRM
-
-## VERDETTO: APPROVATO CON RISERVE
-
-Review #920-CRM. È il delta rispetto al #919-CRM. Diff staged sul ramo claude/nifty-galileo-3k7kbm, sopra origin/main 3c720957: 7 file, +58 righe e due PNG. Lo sha256 è 7285839b4a7aeb5d72b5e1acef9ca725cac382c7b26b37bc4341813979e041c4: l'ho ricalcolato prima e dopo la review ed è uguale.
-
-Letture fatte prima della review: CLAUDE.md (sezioni 1, 5, 8 e 10), reports/stato_progetto.md (le parti sul CRM) e la memoria del revisore (la lezione #919 sul finto che registra `"$*"`).
-
-**Il delta è solo quello dichiarato (provato).** Ho preso un indice di prova e ci ho rimesso i 3 blob precedenti, ritrovati tra gli oggetti non raggiungibili: d5037f1a per tests/test_unit_crm.py, efbb060e per modules/crm/web/index.html, 21fa89d1 per reports/crm/guida.md. Il suo hash è dd6b4fffda29…, cioè esattamente il diff del #919. Quindi server.py, installa.sh e i due PNG non sono cambiati. Il delta contiene solo le tre modifiche annunciate.
-
-### Elementi esaminati
-1. `tests/test_unit_crm.py:2787` — il finto `osascript` ora scrive una riga per ogni argomento. Rischi esaminati:
-   - Virgolette dentro la stringa Python sotto `#!/bin/bash`: ho generato il finto dal sorgente e il file è `printf 'osascript-arg[%s]\n' "$@" >> "$REGISTRO"; cat > /dev/null; [ "${OSASCRIPT:-ok}" = ok ]`. La sintassi passa sia in bash sia in dash.
-   - Argomenti difficili, provati a mano: spazi, `%s`, `\n` letterale, argomento vuoto, `]` interno. Escono tutti interi, una riga ciascuno, perché con `%s` printf non interpreta il contenuto. Con `OSASCRIPT=ko` l'uscita è rc=1.
-   - Esito: ok.
-2. `tests/test_unit_crm.py:2877` — prende dal registro solo le righe che iniziano con `osascript-arg[`. Rischi esaminati:
-   - Righe di altri comandi: nessun altro finto scrive quel prefisso (usano `launchctl `, `plutil `, `sleep `, `bootout-plist`).
-   - Registro vecchio: `registro.txt` è nuovo per ogni test (dentro `tmp_path`).
-   - La variabile `r` della lista ombreggia il risultato `r` del processo. Python 3 dà alla lista un ambito suo, quindi `r.stderr` alla `tests/test_unit_crm.py:2880` legge ancora il risultato del processo: il test passa, se no darebbe AttributeError.
-   - Esito: ok, con una nota cosmetica.
-3. `tests/test_unit_crm.py:2878` — confronto della lista esatta degli argomenti. È più severo di prima: una seconda chiamata o un ordine diverso fanno fallire il test, ed è quello che si vuole, non fragilità. Funziona anche se la cartella temporanea contiene spazi, perché il percorso atteso è costruito dallo stesso `gas` e `casa`. Esito: ok.
-4. `modules/crm/web/index.html:10` — il titolo per la schermata Home diventa «CRM Gas», come il file sulla Scrivania (`scripts/crm/spegni.sh:8` toglie proprio «CRM Gas.webloc»). Nessun test controlla il titolo, ma è solo testo. Esito: ok (chiude la cosmetica 5).
-5. `reports/crm/guida.md:29` — aggiunta la frase «toglila e aggiungila di nuovo: iOS non aggiorna l'icona da solo», che corrisponde al comportamento noto delle icone salvate sulla schermata Home. Esito: ok (chiude la cosmetica 4).
-6. Contesto: `scripts/crm/installa.sh:146` (nel diff, non cambiato in questo delta) e `tests/test_unit_crm.py:2806` (`_gas_crm_finto`, cartella predefinita `nome="Gas"`).
-
-### Prove eseguite
-- Suite CRM su una copia dell'indice (fatta con `git checkout-index`): **226 passed**.
-- Mutanti di `scripts/crm/installa.sh`, provati coi test che riguardano installa e icona:
-  - `$ICONA` senza virgolette: **ucciso** (1 failed). R-919CRM-1 è chiusa nel suo meccanismo.
-  - Una chiamata `osascript` in più: **ucciso** (2 failed).
-  - Ordine degli argomenti invertito: **ucciso**.
-  - Senza `-` (lettura dello script da stdin): **ucciso**.
-  - `$QUI/icona_crm.png` senza virgolette: **SOPRAVVIVE** (21 passed). Vedi R-920CRM-1.
-- Ho rimesso `test_installa_crm_arriva_in_fondo` con `nome="Mio Gas con spazi"`: col codice giusto dà 1 passed, col mutante su `$QUI` dà 1 failed. La copia è stata ripristinata. Il repo è intatto: lo stage non è cambiato e l'unico file non in stage è la memoria.
-
-### Finding per gravità
-- ALTA: nessuno.
-- MEDIA: nessuno.
-- **R-920CRM-1 BASSA**: il primo percorso (`"$QUI/icona_crm.png"`, `scripts/crm/installa.sh:146`) non è mai provato con spazi. Il test usa la cartella finta «Gas» (`tests/test_unit_crm.py:2806`), quindi se si tolgono le virgolette lì il test resta verde.
-  - Effetto reale se la cartella di Gas avesse spazi: niente crash. JXA riceve un percorso spezzato, l'immagine risulta illeggibile e compare l'avviso «resta grigia»; l'installazione finisce lo stesso.
-  - Correzione provata (una parola): `_gas_crm_finto(tmp_path, nome="Mio Gas con spazi")` in `test_installa_crm_arriva_in_fondo` (`tests/test_unit_crm.py:2864`).
-- **COSMETICHE**:
-  - (a) Alla `tests/test_unit_crm.py:2877` la variabile `r` della lista ha lo stesso nome del risultato `r` del processo: meglio `x` o `riga`.
-  - (b) Restano aperte le 3 cosmetiche del #919: il motivo del fallimento finisce in /dev/null, l'intestazione del passo 5 non è aggiornata, il PNG non è nel ciclo delle intestazioni.
-  - Le cosmetiche 4 e 5 del #919 sono chiuse.
-
-### Cosa non ho verificato e perché
-- Il JXA (`NSWorkspace setIcon`) su un macOS vero e `/bin/bash` 3.2 del Mac: qui non si possono riprodurre. Il riuso del formato di printf è POSIX ed esiste anche in bash 3.2, ma non l'ho eseguito lì.
-- Il comportamento di iOS: che usi il titolo «CRM Gas» e non aggiorni da solo un'icona già aggiunta. Non si può provare senza un iPhone.
-- Le suite fuori da `tests/test_unit_crm.py`: il delta tocca solo quel test, una pagina HTML e la guida, quindi il motore (gas.py, brains/) non è coinvolto.
-- Antipattern: nessuna modifica alla history, a `_get_window()`, al limite di 10 iterazioni, al tetto di 8k caratteri o ai provider. Nessuna simulazione di output dei tool nel motore: il finto `osascript` è un doppione da test, dichiarato e legittimo.
-
-### Memoria del revisore
-Nel file /home/user/Gas/.claude/agents/memoria_revisore.md, fuori dallo stage come richiesto:
-- Aggiunta la riga `#920-CRM — 2026-12-02 — APPROVATO CON RISERVE — …`. #920 non era usato né sul ramo né su origin/main.
-- Corretta la lezione del 2026-12-02 sul finto che registra `"$*"`: non basta scrivere un argomento per riga, anche OGNI percorso passato nel test deve contenere davvero uno spazio, se no il mutante senza virgolette su quel percorso sopravvive.
-
-Non ho committato, non ho creato `.claude/.review_ok` e non ho lanciato `commit_memoria_revisore.sh`.
+**Memoria del revisore**
+- La riga `#924-CRM — 2026-12-08 — APPROVATO CON RISERVE — …` e una lezione sono in coda a /home/user/Gas/.claude/agents/memoria_revisore.md. Le ho scritte **solo nel working tree** (stato `MM`), quindi l'hash del diff staged resta e5af9853.
+- `bash scripts/commit_memoria_revisore.sh` è uscito con 0, ma non ha salvato niente. In gas_debug.log: «cannot do a partial commit during a merge», con HEAD e indice intatti. Dopo il commit del merge va salvata la memoria da sola: `bash scripts/commit_memoria_revisore.sh`, oppure va inclusa nel commit dei report. La memoria è fuori dal perimetro di review.
+- Lezione per il processo: il gate di review blocca anche comandi di sola lettura che contengono «git» e la parola del commit (es. `git log` + jq `merge_commit_sha`). Due miei comandi sono stati bloccati per questo; nessun salvataggio era stato tentato.
 
 ## §5 DELTA TEST DEL MOTORE
 
-- `tests/test_unit_crm.py`: **226 passed** (prima 223: +3 test nuovi, più un controllo in `test_installa_crm_arriva_in_fondo`).
-- Prova di mutazione: con `installa.sh` di prima falliscono 2 test (la chiamata a `osascript` e l'avviso se fallisce);
-  con `server.py` di prima fallisce `test_server_icona_del_telefono`.
-- Kernel non toccato da questa fetta.
+Nessuna modifica a gas.py/tests/.
 
 ## §6 STATO CI
 
-Al momento della scrittura la CI di questo commit non è ancora partita: lo stato vivo è sulla pagina della PR.
+```
+completed	success	CRM: deal per broker e obiettivi da rivedere (richieste del 6 dicembre)	verifica-bot	claude/nifty-galileo-3k7kbm	pull_request_target	47713582603	2m16s	2026-12-06T23:01:07Z
+completed	success	docs(fine-task): report aggiornati con le note della #441	CI	claude/nifty-galileo-3k7kbm	push	47713580121	12m46s	2026-12-06T23:01:05Z
+completed	success	CRM: deal per broker e obiettivi da rivedere (richieste del 6 dicembre)	verifica-bot	claude/nifty-galileo-3k7kbm	pull_request_target	47713295387	2m20s	2026-12-06T22:58:16Z
+```
+
+- `8b2f4fa0` (documenti del CRM e stato): run CI 47712707705 (push).
+- `5f7313cd` (primo commit dei report): run CI 47712750744 (push).
+- `c8ed02c5` (§6 corretto): run CI 47712770887 (push).
+- `be742f99` (handoff rigenerato): run CI 47712806480 (push); bot APPROVATO CON RISERVE (V-1 BASSA, roadmap), chiusa in questo giro.
+- `98522e80` (roadmap) e `44742f55` (report): run CI 47713067563 sulla testa; bot APPROVATO CON RISERVE (V-1 BASSA, V-2 COSMETICA), chiuse in questo giro.
+- `6036c6f4` (decisione 25) e `d8111610` (report): run CI sulla testa; bot APPROVATO CON RISERVE (V-1 BASSA, V-2 COSMETICA), chiuse in questo giro.
+- `7d6acb40` (report): run CI 47713580121 success; bot 47713582603 success (APPROVATO CON RISERVE, una COSMETICA: PR #443 da citare nello stato, chiusa al merge di main).
+- `56ba27a9` (merge di main), `3f755358` (memoria), `9d8d5f03` (stato e bacheca) e il commit di fine-task che contiene questa versione: run non ancora disponibile alla scrittura dell'handoff. Lo stato vero è sulla pagina della PR #443.
 
 ## §7 RISERVE APERTE
 
-- **Non provato sul Mac:** lo script JXA che mette l'immagine sull'icona. Al peggio l'icona resta grigia, con un
-  avviso; il modo manuale è nella guida.
-- **Non provato sull'iPhone:** l'icona di «Aggiungi alla schermata Home».
-- **R-920CRM-1 (BASSA, test):** il percorso dell'immagine non è provato con una cartella di Gas che contiene spazi
-  (il codice ha le virgolette; senza, l'icona resterebbe grigia con l'avviso). Correzione: in
-  `test_installa_crm_arriva_in_fondo` usare `_gas_crm_finto(tmp_path, nome="Mio Gas con spazi")`.
-- **Cosmetiche #919/#920:** il motivo del fallimento di `osascript` va in /dev/null; l'intestazione del passo 5 di
-  `installa.sh` non nomina l'immagine; il PNG non è nel ciclo delle intestazioni del test del server; nel test la
-  variabile `r` della lista ombreggia il risultato del processo.
-- Restano le riserve della PR #423 in `reports/stato_progetto.md`.
+- Copia cifrata del CRM non ancora confermata ATTIVA sul Mac: l'operatore la sta accendendo.
+- Note aperte della PR #441, in `reports/stato_progetto.md`: il «12» scritto a mano in `scripts/crm/installa.sh` (nessun test lo lega a `TOKEN_MIN`) e l'hook «compact» non provato dopo una compattazione vera.
+- Restano le riserve delle PR precedenti in `reports/stato_progetto.md`.

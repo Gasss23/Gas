@@ -1,23 +1,22 @@
-# Ultimo report — 2026-12-02 — Immagine del CRM sull'icona (Scrivania e telefono)
+# Ultimo report — 6 dicembre 2026: deal per broker e obiettivi da rivedere
+
+## DECISIONI UMANE RICHIESTE
+
+1. Merge della PR #443: l'operatore ha detto «mergia» l'8-12. Prima del merge si è dovuto unire main (PR #435 dell'altra chat), quindi si mergia quando la CI è verde sulla nuova testa e il bot non ha finding ALTA/MEDIA.
+2. Domanda 2 di `reports/crm/domande.md`: gli obiettivi da decidere insieme prima dei primi messaggi veri ai clienti (quanto guadagnare, ogni quanto scrivere).
 
 ## Esito
 
-Fatto: il CRM ha la sua immagine (il cerchio azzurro-viola su fondo scuro della dashboard) sull'icona «CRM Gas» della Scrivania e sull'icona del telefono. PR aperta, da mergiare al tuo «mergia». Non provato su Mac e iPhone.
+1. **Deal per broker**: REGISTRATO, da costruire. Decisione 24 di `reports/crm/decisioni.md` e fetta 2 di `reports/crm/guida.md` §7: per ogni broker gli accordi dell'operatore (rebate personale, performance fee, CPA) e il broker su cui sta adesso ogni cliente, con le viste ordinate per broker. Le cifre stanno solo nel CRM sul Mac, mai nel repo, che è pubblico.
+2. **Obiettivi da rivedere**: REGISTRATO come domanda 2 di `reports/crm/domande.md`.
+3. **Servizi e commissioni**: decisione 25, l'operatore li inserisce direttamente nella scheda «Servizi» del CRM. La domanda 1 resta aperta solo per i servizi fuori dai tre modi di pagamento. Chiude V-1 del bot sulla #443 (verdetto su 44742f55).
+4. **Roadmap**: la riga del CRM in `reports/roadmap.md` cita la fetta «deal per broker» e, tra le cose dell'operatore, la domanda 2. Chiude V-1 del bot sulla #443.
+5. **Stato del progetto**: c'è la riga delle richieste nuove. La PR #441 è segnata come mergiata (24acdd1a). Chiusa V-1 del bot sulla #441: il passo sul Mac era già fatto.
 
-## Cosa ho fatto
+6. **Merge di main c81f30f2 (#435) nel ramo**: FATTO (56ba27a9). Conflitti solo nei report: handoff, ultimo_report e diff_sessione tenuti dal ramo, stato_progetto unito a mano. Review #924-CRM APPROVATO CON RISERVE. R-924CRM-1 (bassa) chiusa in 9d8d5f03: nello stato la #435 risulta mergiata, con la V-1 aperta del bot sulla regex del comando, e c'è una notizia in bacheca per la chat Voce/Mani.
 
-1. **Immagini** generate dal simbolo che il CRM usa già: `scripts/crm/icona_crm.png` (1024×1024) per il Mac, `modules/crm/web/apple-touch-icon.png` (180×180) per l'iPhone.
-2. **Mac:** `installa.sh` mette l'immagine sul collegamento «CRM Gas» della Scrivania. Se macOS non la accetta, avvisa e continua (l'icona resta grigia, il CRM funziona).
-3. **iPhone:** la dashboard dichiara l'icona per «Aggiungi alla schermata Home», col nome «CRM Gas».
-4. **Guida:** paragrafo sull'icona, con il modo manuale se sul Mac resta grigia.
-5. Review #919-CRM e #920-CRM: APPROVATO CON RISERVE, solo sui test. Test CRM: 226 passed.
+## Anomalie
 
-## Cosa devi fare tu
+- Note aperte della PR #441, ora scritte anche in `reports/stato_progetto.md` (V-1 del bot sulla #443, verdetto su d8111610): il «12» scritto a mano in `scripts/crm/installa.sh`, che nessun test lega a `TOKEN_MIN`; l'hook «compact» non provato dopo una compattazione vera.
 
-1. Scrivermi «mergia» per la PR.
-2. Dopo il merge, sul Mac: `cd ~/Gas && git pull && source .venv/bin/activate && bash scripts/crm/installa.sh`.
-3. Sull'iPhone: se avevi già aggiunto la dashboard alla schermata Home, toglila e aggiungila di nuovo.
-
-## Cosa NON ho fatto da solo
-
-- Non ho provato su Mac e iPhone. Riserve in `reports/handoff.md` §7.
+- Copia cifrata del CRM: alla scrittura di questo report l'operatore la sta accendendo (`GAS_CRM_BACKUP_PASSWORD`). Non è ancora confermata ATTIVA.
