@@ -27,17 +27,17 @@ Riserve della PR #436 (handoff sostituito da questo) riportate in `reports/stato
 ## §2 GIT DIFF --STAT (sessione)
 
 ```
- .claude/agents/memoria_revisore.md |  19 ++++++++++
- modules/notte/notte.py             | 399 ++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++------------------
+ .claude/agents/memoria_revisore.md |  19 +++++++++
+ modules/notte/notte.py             | 399 +++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++----------------
  reports/bacheca.md                 |   2 +-
- reports/diff_sessione.md           |  16 ++++-----
+ reports/diff_sessione.md           |  16 ++++----
  reports/handoff.md                 |  n/d
  reports/roadmap.md                 |   2 +-
- reports/setup_notte.md             |  24 +++++++++++--
- reports/stato_progetto.md          |   6 ++--
- reports/stato_storico.md           |   6 ++++
- reports/ultimo_report.md           |  36 ++++++++++++-------
- tests/test_unit_notte.py           | 542 +++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+ reports/setup_notte.md             |  24 +++++++++++-
+ reports/stato_progetto.md          |   6 ++-
+ reports/stato_storico.md           |   6 +++
+ reports/ultimo_report.md           |  36 ++++++++++-------
+ tests/test_unit_notte.py           | 542 ++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
 ```
 
 NB: regola «n/d» — il conteggio di `reports/handoff.md` non è misurabile mentre lo si scrive, quindi la sua riga dice `n/d` e la riga di totale è tolta. Gli altri conteggi vengono da `git -c core.quotePath=false diff --cached --stat=400 7c5b270090bafb307b1f85891a9dc59e45c84438` coi report in stage.
@@ -45,6 +45,7 @@ NB: regola «n/d» — il conteggio di `reports/handoff.md` non è misurabile me
 ## §3 GIT LOG --ONELINE (sessione)
 
 ```
+f50aa92f docs(fine-task): report di fine task della #444 dopo le riserve della verifica esterna e i merge di main
 3605c3f1 Merge di origin/main (7c5b2700, #439 riallineamento) nel ramo della #444: stato snello di main con la #444 in breve, riga lunga nello storico; note BASSE del bot sulla #439 sistemate (bacheca, intestazione della roadmap)
 76c0cce4 Notte: lista del denaro del riassunto allargata al dominio dell'operatore (R-925R7-1/2, R-926R7-1/2, R-927R7-1/2); review #926-R7 e #927-R7 BOCCIATO, #928-R7 APPROVATO CON RISERVE (solo BASSE)
 50556592 chore(revisore): memoria review #928 — APPROVATO CON RISERVE
@@ -305,7 +306,11 @@ Il rischio è basso perché il testo arriva solo da Opus, in un turno che non ha
 
 ### Commit `3063b7f4` (merge di main c81f30f2) — review #924-MERGE-R7
 
+Verdetto RIEMESSO dal revisore il 2026-12-10 per il gate B (fine-task: «il revisore riemette il verdetto con le citazioni nella forma del gate»): cambia solo una citazione, diventata non verificabile dopo lo snellimento dello stato. Sotto il riemesso, poi l'originale in un blocco di codice.
+
 ## VERDETTO: APPROVATO CON RISERVE
+
+Verdetto riemesso il 2026-12-10 per il gate B: cambia solo la citazione della seconda nota COSMETICA. La riga 429 di `reports/stato_progetto.md` esisteva al momento della review (stato lungo), ma dopo il merge della #439 (stato snellito a 81 righe) non esiste più; la stessa riga, identica byte per byte (stesso md5 di quella al commit 3063b7f4), oggi è `reports/stato_storico.md:1137`. Esito, riserve e resto del testo sono invariati; non è una nuova review.
 
 Review #924-MERGE-R7. Ho controllato il merge staged di origin/main c81f30f2 (#435 firma, che contiene #437, #438 e #441) nel ramo `claude/r7-r9-resoconto-arresto` (PR #444, HEAD cbda7728, base 078a32af). Rispetto a HEAD lo staged tocca 29 file (+2884/−206). L'hash ufficiale del diff staged (`bash scripts/hash_diff_staged.sh`), preso prima e dopo la mia riga di memoria, è `ee2a378b0614017f979145c34901bb3e665aebb66b94dc64cf12021b269d7041`.
 
@@ -342,7 +347,7 @@ Letture obbligatorie fatte: CLAUDE.md (§1, 5, 8, 10), reports/stato_progetto.md
 - **R-924MR7-2 BASSA — report di sessione da rifare dopo il merge.** handoff, ultimo_report e diff_sessione sono ancora quelli di cbda7728. Dopo il commit la base della sessione diventa c81f30f2: rispetto a main restano 8 file, +1128/−1013. Da aggiornare: §2 (diff --stat sulla base nuova), §4 (con questo verdetto), §6 (CI del nuovo head) e §1 (il merge). È anche la correzione chiesta dalla V-1 della verifica esterna #444.
 - **COSMETICHE:**
   - La modifica di `reports/setup_notte.md` finisce dentro il commit di merge invece di un commit a parte: va citata nel messaggio del commit.
-  - `reports/stato_progetto.md:429` (riga preesistente del ramo, non del merge) elenca ancora «bot #408 V-3 2° giro» come dichiarato in docstring, mentre la #444 lo chiude.
+  - `reports/stato_storico.md:1137` (riga archiviata dello stato lungo: al momento della review era la riga 429 di `reports/stato_progetto.md`, spostata nello storico dallo snellimento della #439; riga preesistente del ramo, non del merge) elenca ancora «bot #408 V-3 2° giro» come dichiarato in docstring, mentre la #444 lo chiude.
 
 ### Cosa NON ho verificato
 - La correttezza del codice della #435 (firma, cassetta, esecutore, cancello G4). È già passato da revisore e verifiche (#911–#938-MV, cinque revisioni di sicurezza). Io ho verificato solo che i file siano identici a main e che i test passino sull'albero unito.
@@ -354,6 +359,8 @@ Letture obbligatorie fatte: CLAUDE.md (§1, 5, 8, 10), reports/stato_progetto.md
 Ho scritto la riga `#924-MERGE-R7` in coda a `/home/user/Gas/.claude/agents/memoria_revisore.md`, senza lezioni nuove: è una recidiva di lezioni già in memoria. `bash scripts/commit_memoria_revisore.sh` è uscito con 0 ma non ha committato. Con il merge in corso `git commit -o` non è permesso: in gas_debug.log c'è il WARN «cannot do a partial commit during a merge». L'indice è intatto e l'hash staged resta `ee2a378b…`.
 
 La riga è solo nel working tree (stato `MM`). Se la metti in staging prima di `bash scripts/segna_review_ok.sh`, l'hash del diff cambia. Altrimenti committala dopo il merge.
+
+Il testo originale del verdetto #924-MERGE-R7 è nell'allegato in fondo a questo file (fuori dal §4, perché la sua citazione della riga 429 dello stato non è più verificabile).
 
 ### Commit `d1b162f8` — review #925-R7
 
@@ -700,3 +707,57 @@ Mappatura commit → run:
 - **R-928R7-2 BASSA**: mutanti di forma vivi (banks, rebates, saldare, saldi, costa, costi, banche, mutui, rate, importi…); la frase «nessun mutante vivo» vale solo per le 63 radici tolte una alla volta.
 - Verifica esterna #444 V-2: CI sull'head da rivedere dopo questo push. Cosmetiche #928 (falsi positivi dalla parte sicura: «investigato», «perdita di dati»; «pagò» senza test; a capo nella docstring).
 - Tutte tracciate in `reports/stato_progetto.md`.
+
+## Allegato — testo originale del verdetto #924-MERGE-R7 (sostituito dal riemesso nel §4)
+
+```text
+## VERDETTO: APPROVATO CON RISERVE
+
+Review #924-MERGE-R7. Ho controllato il merge staged di origin/main c81f30f2 (#435 firma, che contiene #437, #438 e #441) nel ramo `claude/r7-r9-resoconto-arresto` (PR #444, HEAD cbda7728, base 078a32af). Rispetto a HEAD lo staged tocca 29 file (+2884/−206). L'hash ufficiale del diff staged (`bash scripts/hash_diff_staged.sh`), preso prima e dopo la mia riga di memoria, è `ee2a378b0614017f979145c34901bb3e665aebb66b94dc64cf12021b269d7041`.
+
+Letture obbligatorie fatte: CLAUDE.md (§1, 5, 8, 10), reports/stato_progetto.md letto a pezzi, memoria del revisore (lezioni sui merge: 2026-10-12, 2026-12-02, 2026-12-04).
+
+### Risoluzione del merge (confronto file per file sui tre lati)
+- Ognuno dei 26 file toccati solo da main è identico a MERGE_HEAD (gas.py, modules/gate/gate.py, tutto modules/sviluppo/, crm, bot.py e i test).
+- I file toccati solo dal ramo sono identici a HEAD: `modules/notte/notte.py` e `tests/test_unit_notte.py`. Fa eccezione `reports/setup_notte.md`, che ha in più la frase V-3 dichiarata.
+- `reports/handoff.md`, `reports/ultimo_report.md` e `reports/diff_sessione.md` sono identici a HEAD, come vuole la regola 3.
+- `.claude/agents/memoria_revisore.md` è l'unione esatta dei due lati. Ho confrontato le righe come multiinsiemi (base + ramo + main): nessuna riga in più, nessuna in meno, e ogni lato conserva il suo ordine.
+- `reports/stato_progetto.md` è uguale a main più le 2 righe del ramo. L'unica riga diversa dall'atteso è quella della fetta, aggiornata con la verifica esterna #444. Ho controllato via API il link al commento 7467008275: è sull'head cbda7728.
+- Nessun marcatore di conflitto, `git diff --check` pulito, nessun carattere invisibile (Cf/Cc) nelle righe aggiunte.
+
+### Elementi del diff esaminati
+- `modules/notte/notte.py:782` — `_consumo_forte` importa `_env_flag`, `_leggi_uso_claude_cli` e `_tetto_claude_cli_usd` da gas.py. Rischio: che main li abbia rinominati o ne abbia cambiato la firma. Main tocca gas.py solo in due punti: `gas.py:2530` (tre prefissi negati della cassetta) e `gas.py:7544` (il comando `firma-chiavi`). I tre nomi esistono invariati a `gas.py:931`, `gas.py:1445` e `gas.py:1475`. Sonda sull'albero unito con `GAS_CLAUDE_CLI=1`: `{'forte_usato': 0.0, 'forte_tetto': 4.6}`; senza il flag: `{}`. Esito: ok.
+- `modules/notte/notte.py:356` — `_compito_contaminato` usa il segno del kernel `gas.py:2546`, che legge `UNTRUSTED_INPUT_TOOLS` (`modules/gate/gate.py:108`). Rischio: che main abbia cambiato il taint o aggiunto strumenti che il segno non vede. Main non tocca né `modules/gate/gate.py:108` né il corpo di `gas.py:2546`, e non aggiunge strumenti al kernel. Sonda col segno vero di GasKernel: `read_file` dà True, `data_ora` dà False. Anche `tests/test_unit_notte.py:3415` usa il segno vero. Esito: ok.
+- `modules/gate/gate.py:570` (contesto, di main) — `_ombreggia_o_firma` mette al livello MAI `modules/sviluppo/` e i file di codice in radice con nome della libreria standard. Rischio: che i compiti di notte si vedano negare delle scritture. Notte non chiama `livello_scrittura`, il catalogo d'esempio non scrive file e la suite del gate passa (850). Esito: ok.
+- `modules/notte/notte.py:939` — notte importa da `modules.telegram.bot` `TELEGRAM_MAX_CHARS`, `invia_notifica`, `lunghezza_telegram` e `tronca_visibile`. Main cambia bot.py solo nella riga del merge a voce (`modules/telegram/bot.py:1120`). La catena bot → cassetta → firma → cryptography viene caricata solo quando serve: notte non dipende da cryptography. Esito: ok.
+- `reports/setup_notte.md:82` — la V-3 della verifica esterna #444 è dichiarata. L'ho provata con `filtra_riassunto`: «Il pagamento di Rossi non è arrivato. Tutto il resto è in ordine.» passa intera, senza «[…]». La frase dichiarata è vera e copre quello che il verificatore chiedeva. Esito: ok.
+
+### Test sull'albero unito (copia dell'indice, venv del scratchpad, cryptography 51.0.1 già presente)
+- tests/test_unit_notte.py, test_unit_gate.py, test_unit_sottofondo.py e test_unit_manutenzione.py: **1411 passed** (295 + 850 + 215 + 51). Notte 295, come alla #923; il gate ha i 2 test nuovi di main.
+- `python tests/test_unit_kernel.py`: **1225 PASS, 0 FAIL**. Main modifica T100 ma non aggiunge test, quindi il conteggio non cambia.
+- In più ho lanciato cassetta, esecutore e crm: 559 passed + 2 test che hanno bisogno di `git` (falliti nella copia senza .git, passati nel repo vero), cioè 561 in totale.
+
+### Riserve
+- **R-924MR7-1 BASSA — regola 3 incompleta.** È lo stesso schema di R-922MV-1 e delle lezioni del 2026-12-02 e del 2026-12-04. Il merge butta l'handoff di main (#435), ma in stato_progetto.md mancano:
+  - (a) La #435 risulta ancora aperta: è MERGIATA il 6-12 (c81f30f2, head b1d9e7cb), ma `reports/stato_progetto.md:39` dice ancora «ramo `claude/mani-voce-firma`».
+  - (b) Il verdetto finale del bot su b1d9e7cb (review 6213798255, APPROVATO CON RISERVE, neutral). La sua V-1 BASSA è vera: la regex a `modules/sviluppo/esiti.py:62` accetta qualunque parola di 4-40 caratteri dopo il numero. L'ho riprodotto sull'albero unito: «no 10 euro» dà ('NO', 10), «no 3 volte» dà ('NO', 3), «mergia 3 grazie» dà ('MERGIA', 3).
+  - (c) La verifica esterna #435 su cacec244 (commento 7466535404). Contiene una V-2 BASSA: `modules/__init__.py` è al livello 2 del cancello e la regola G4 non lo copre. Oggi sta solo nel §6 dell'handoff scartato.
+  - (d) La V-2 bassa del bot #435 su c2e0b592 («il test della chiave fuori portata non copre ogni strumento»), che nel §7 di main risulta «aperta».
+
+  Correzione: una riga «Verdetti finali sulla #435» nello stato, col commit di fine-task.
+- **R-924MR7-2 BASSA — report di sessione da rifare dopo il merge.** handoff, ultimo_report e diff_sessione sono ancora quelli di cbda7728. Dopo il commit la base della sessione diventa c81f30f2: rispetto a main restano 8 file, +1128/−1013. Da aggiornare: §2 (diff --stat sulla base nuova), §4 (con questo verdetto), §6 (CI del nuovo head) e §1 (il merge). È anche la correzione chiesta dalla V-1 della verifica esterna #444.
+- **COSMETICHE:**
+  - La modifica di `reports/setup_notte.md` finisce dentro il commit di merge invece di un commit a parte: va citata nel messaggio del commit.
+  - `reports/stato_progetto.md:429` (riga preesistente del ramo, non del merge) elenca ancora «bot #408 V-3 2° giro» come dichiarato in docstring, mentre la #444 lo chiude.
+
+### Cosa NON ho verificato
+- La correttezza del codice della #435 (firma, cassetta, esecutore, cancello G4). È già passato da revisore e verifiche (#911–#938-MV, cinque revisioni di sicurezza). Io ho verificato solo che i file siano identici a main e che i test passino sull'albero unito.
+- La CI del commit di merge: non è ancora pushato.
+- Il comportamento reale su Mac/VPS (Telegram, `claude -p`, chiave Ed25519): non riproducibile qui.
+- Le riserve del §7 di main le ho controllate per ID e per presenza nello stato, non rilette nel merito una per una. R-911MV-1/2, R-912MV-1 e R-920MV-2 risultano chiuse nell'handoff di main.
+
+### Memoria
+Ho scritto la riga `#924-MERGE-R7` in coda a `/home/user/Gas/.claude/agents/memoria_revisore.md`, senza lezioni nuove: è una recidiva di lezioni già in memoria. `bash scripts/commit_memoria_revisore.sh` è uscito con 0 ma non ha committato. Con il merge in corso `git commit -o` non è permesso: in gas_debug.log c'è il WARN «cannot do a partial commit during a merge». L'indice è intatto e l'hash staged resta `ee2a378b…`.
+
+La riga è solo nel working tree (stato `MM`). Se la metti in staging prima di `bash scripts/segna_review_ok.sh`, l'hash del diff cambia. Altrimenti committala dopo il merge.
+```
