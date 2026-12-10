@@ -1,6 +1,6 @@
 # GAS — ROADMAP COMPLETA
 
-> Aggiornata il 19 ottobre 2026.
+> Aggiornata il 19 ottobre 2026; **riallineata a `main` il 6 dicembre 2026** (commit `94f01b8`, PR fino alla #443: R2, R3, R7, R8, R10, R11, capitoli 0, 3 e 5). Lo stato del giorno è in `reports/stato_progetto.md`.
 > Base: la roadmap completa dell'11 ottobre (`main` al commit `ea4a368`), più gli avanzamenti fino al 19 ottobre (`main` al commit `2536ffd`, PR #219) e le decisioni prese dall'operatore il 19 ottobre in chat vocale.
 > È la fonte unica della roadmap (regola di `CLAUDE.md` del 19 ottobre): la copia nel progetto claude.ai va tolta.
 
@@ -13,7 +13,7 @@ Le sigle tra parentesi (es. R-203-2) servono solo a ritrovare la voce nei file.
 
 **Dove vogliamo arrivare.** Gas fa da solo lavori complessi, giorno e notte, e chiede la tua firma solo per le azioni delicate. Gli parli a voce da ovunque.
 
-**Dove siamo.** Il motore è solido: memoria, voce in locale, cancello con firma su Telegram, giro notturno, lezioni, riflessione automatica, controlli automatici sul codice. Gas legge, cerca e conta con strumenti suoi (niente più comandi di sistema). Però non ha ancora mani verso il mondo (niente web, niente mail), ha un cervello gratuito e debole, e gira solo se il Mac è acceso.
+**Dove siamo.** Il motore è solido: memoria, voce in locale, cancello con firma su Telegram, giro notturno, lezioni, riflessione automatica, controlli automatici sul codice. Gas legge, cerca e conta con strumenti suoi (niente più comandi di sistema). Dal novembre ragiona solo con Claude Opus («Sempre Opus»), porta avanti compiti lunghi in sottofondo con un piano a passi (R7), ascolta «Hey Jarvis» con accento italiano, usa il CRM dei clienti e passa richieste di sviluppo a voce (Mani alla voce). Però non ha ancora mani verso il mondo (niente web, niente mail) e gira solo se il Mac è acceso.
 
 **Le rocce grosse, in ordine.**
 
@@ -21,16 +21,16 @@ Le sigle tra parentesi (es. R-203-2) servono solo a ritrovare la voce nei file.
 |---|---|---|
 | R0 | Chiudere la classe "comandi di sistema" | ✅ fatto (11-13 ott) |
 | R1 | Giro notturno provato dal vero | ⏳ |
-| R2 | Cervello forte: Claude con l'abbonamento Max 5x di Gas | 🔄 fetta 1 fatta (12 ott) |
-| R3 | Turno di notte dello sviluppo (in cloud, sull'abbonamento) | ⏳ |
+| R2 | Cervello forte: Claude con l'abbonamento Max 5x di Gas | 🔄 acceso sul Mac (27 ott), «Sempre Opus» (23 nov); manca il budget |
+| R3 | Turno di notte dello sviluppo (in cloud, sull'abbonamento) | ⏳ attività automatica ferma dal 27 ott; oggi M1 con le sotto-chat |
 | R4 | Protezioni di base: backup cifrato, repo chiuso agli estranei | ⏳ 👤 |
 | R5 | Server sempre acceso (Netcup) | ⏳ 👤 |
 | R6 | Le mani: web, mail, social, notifiche (missioni M1 e M2) | ⏳ |
-| R7 | Direttore v2: compiti lunghi che riprendono dopo un crash (M3) | ⏳ |
-| R8 | Voce "Jarvis" sempre disponibile (M5) | ⏳ 🔒 R5 |
+| R7 | Direttore v2: compiti lunghi che riprendono dopo un crash (M3) | 🔄 fette 1-5 fatte (nov-dic) |
+| R8 | Voce "Jarvis" sempre disponibile (M5) | 🔄 ascolto sul Mac col modello italiano; h24 🔒 R5 |
 | R9 | Imparare da solo | 🔄 riflessione automatica fatta |
-| R10 | Aggiustarsi e programmarsi da solo, dentro il recinto | ⏳ 🔒 R5 |
-| R11 | Motore marketing | ⏳ tra gli ultimi |
+| R10 | Aggiustarsi e programmarsi da solo, dentro il recinto | 🔄 ponte e Mani alla voce F2-F4; F5 spento; resto 🔒 R5 |
+| R11 | Motore marketing | 🔄 CRM sul Mac, funnel in documenti |
 | R12 | Controllo del PC | 🅿️ |
 | R13 | Secondo cervello personale | 🅿️ 🔒 R5 |
 
@@ -117,20 +117,20 @@ Tu hai aggiunto: queste prove ci avvicinano molto, ma il finito pieno è autonom
 
 ## 3. Cosa può e non può fare Gas oggi
 
-**Strumenti del modello (11):** leggere un file, leggere un pezzo scelto di un file, scrivere un file, elencare una cartella, cercare un testo, contare file, data e ora, cercare in memoria, salvare un contatto, cambiare lo stato di un contatto, fare un calcolo. Nessun comando di sistema.
+**Strumenti del modello (11 al 19 ottobre):** leggere un file, leggere un pezzo scelto di un file, scrivere un file, elencare una cartella, cercare un testo, contare file, data e ora, cercare in memoria, salvare un contatto, cambiare lo stato di un contatto, fare un calcolo. Nessun comando di sistema. **Aggiunti dopo** (elenco preciso in `gas.py`): avviso all'operatore su Telegram (`avvisa_operatore`), CRM in lettura e in modifica con firma (`crm_consulta`, `crm_modifica`), compito in sottofondo e passi del suo piano (`in_sottofondo`, `segna_passo`), richiesta di sviluppo (`richiedi_sviluppo`), `manutenzione`.
 
-**Non può:** andare sul web, mandare mail o messaggi, usare git, aprire PR, toccare la propria memoria o il cancello. Per modificare un file deve riscriverlo intero.
+**Non può:** andare sul web, mandare mail o messaggi (salvo l'avviso all'operatore), usare git, aprire PR (passa le richieste di sviluppo come issue), toccare la propria memoria o il cancello. Per modificare un file deve riscriverlo intero.
 
 **Limiti del giro notturno.**
-- Massimo 10 compiti per giro, 15 minuti l'uno, 2 ore in tutto. I tetti di tempo non sono duri: nel caso peggiore sfora di circa 36 minuti.
+- Massimo 10 compiti per giro, 15 minuti l'uno, 2 ore in tutto. Dal 25 novembre il tetto del giro è duro (R7, PR #408 e #427): oltre il tempo del giro più 5 minuti Gas manda «INTERROTTO» su Telegram e si ferma anche con la rete appesa; il compito a metà riprende al giro dopo. Il tetto del singolo compito resta controllato tra un passo e l'altro.
 - Massimo 10 passi di ragionamento per ogni modello della cascata.
 - Tetto di spesa: 1 dollaro in 24 ore se non ne metti un altro. Il conto usa i prezzi di listino anche per i modelli gratuiti, quindi può scattare senza spesa vera.
 - Ogni compito parte da zero, senza ricordare la conversazione con te.
 - L'elenco dei compiti sta fuori dalla sua cartella: non può aggiungersene da solo.
 - Le azioni rischiose aspettano la tua firma. **La firma di giorno scade dopo 30 minuti**. Massimo 5 richieste in attesa. Dal 20 ottobre le richieste del giro notturno durano 24 ore.
 - Dal 20 ottobre, dopo aver letto qualcosa (un file, la memoria) restano liberi la rubrica e la scrittura dei file normali; restano alla firma `reports/`, `knowledge/`, il codice e tutto ciò che esce verso il mondo (principio al capitolo 0).
-- Non può leggere la cartella del giro notturno: non sa dirti cosa ha fatto stanotte.
-- Il cervello è gratuito: va bene per riassunti e rubrica, non per lavori difficili.
+- Non può leggere la cartella del giro notturno. Con `ricorda` trova nel diario una riga per compito (nome, esito, strumenti, durata), ma non vede lo stato dei lavori ricorrenti, le firme in attesa né il resoconto del mattino.
+- Il cervello: dal 27 ottobre i compiti con `cervello: forte` vanno a Claude; dal 23 novembre («Sempre Opus», PR #397) tutti i turni vanno solo a Claude Opus. Col forte fermo il compito si ferma e non passa ai gratuiti.
 - Parte solo se il Mac è acceso alle 03:00 (se dorme, parte al risveglio).
 - Per eseguire un'azione firmata deve essere acceso anche il bot Telegram.
 
@@ -164,7 +164,8 @@ Finché non passa, "Gas lavora di notte" non è vero. Nessun lavoro autonomo su 
 - ⚠️ Le regole Anthropic sull'uso dell'abbonamento sono cambiate più volte nel 2026: **riverificare sulla pagina ufficiale prima di costruire**.
 - ✅ **Regole riverificate il 23 ottobre** (`reports/r2_regole_abbonamento.md`): con l'abbonamento `claude -p`/SDK consumano i limiti del piano, ma l'uso automatico su server è ambiguo per le Consumer Terms; il Max 5x include ora **100 $ al mese di crediti API**, validi con una API key (uso automatico esplicitamente permesso). ✅ 👤 Decisione del 23 ottobre: **via B** (`claude -p` col login dell'abbonamento, rischio dichiarato accettato). ✅ Fetta 1 (adattatore `brains/claude_cli.py` + rung «forte» senza ripiego sui gratuiti, PR #256). ✅ Fetta 2 (PR #258) e ✅ fetta 3 (24 ottobre: costo su ogni errore, conto sotto lucchetto, doctor «Cervello forte»). ✅ **Acceso sul Mac il 27 ottobre** (PR #269): prova del login R-496-3 riuscita il 26 (`ok 0.007764`), `GAS_CLAUDE_CLI=1` nel `.env`, doctor OK, `punto_lead` con `cervello: forte`, `/forte` provato da terminale («Ciao!»); Telegram e voce supportati nel codice, non ancora provati sul Mac. Fetta 2 in dettaglio: tag con codice casuale per chiamata, variabili d'ambiente permesse, tetto giornaliero `GAS_CLAUDE_CLI_TETTO_USD` (default 4,60 $ «come se fosse API», misura indicativa: il limite del piano non è in dollari), errori senza testo di Claude. Campo `cervello: forte` nel catalogo notturno: ✅ (PR #269); setup del Mac: ✅ fatto dall'operatore il 27 ottobre (registrato nella PR #274).
 - ✅ Fetta 1 (12 ottobre): tetto di spesa ricontrollato prima di ogni chiamata, non solo a inizio compito (chiude F2).
-- ⏳ **Budget di Gas:** al massimo il 20% del limite **settimanale** al giorno, misurato **solo sul consumo di Gas**. Il consumo di sviluppo (Gas-operatore con Claude Code) non conta e non blocca Gas.
+- ✅ **«Sempre Opus»** (decisione dell'operatore del 23 novembre, PR #397, `GAS_SOLO_OPUS` acceso di default): tutto ciò che l'operatore scrive o dice a Gas va solo a Claude Opus; col forte non disponibile Gas si ferma e lo dice. Dati dei clienti solo a Opus dal 18 novembre. A voce l'audio passa comunque da Groq e la risposta da ElevenLabs.
+- ⏳ **Budget di Gas** (dicembre: in mano a una sotto-chat di M1): al massimo il 20% del limite **settimanale** al giorno, misurato **solo sul consumo di Gas**. Il consumo di sviluppo (Gas-operatore con Claude Code) non conta e non blocca Gas.
 - ⏳ Di notte nessun freno sulla finestra delle 5 ore.
 - ✅ **Chiarito il 20 ottobre (scelta A):** nessun freno sulla finestra delle 5 ore, né di giorno né di notte. Vale solo il tetto del 20% del limite settimanale al giorno, contato sul solo consumo di Gas (quello che l'operatore aveva già usato non conta).
 - ⏳ Al tetto: i lavori semplici passano ai modelli gratuiti, quelli importanti aspettano (regola dei modelli, capitolo 0). Parte la riflessione R9: analizza cosa ha fatto Gas, se era utile e come farlo con meno token, e propone lezioni in quarantena (le approva Gas-operatore).
@@ -174,6 +175,7 @@ Finché non passa, "Gas lavora di notte" non è vero. Nessun lavoro autonomo su 
 - ✅ Regola di `CLAUDE.md` "Claude non è un gradino di Gas" cambiata il 20 ottobre (approvata dall'operatore).
 
 ### R3 — Turno di notte dello sviluppo ⏳
+- ⚠️ **Stato al 6 dicembre:** l'attività programmata «Turno di notte Gas» (`trig_01MzUH41idDXVU7isDCNaP19`) è partita l'ultima volta il 27 ottobre; da allora ogni notte fallisce con ACCESS_DENIED, e oggi è disattivata. I lavori della coda li assegna M1 (chat di coordinamento) a sotto-chat, con un giro autonomo ogni 6 ore (`trig_01XgYNqEfWLGa6zuwwJrFMnw`, dal 6 dicembre). Dettagli in `reports/coda_notte.md`.
 **Cos'è.** Un'attività programmata di Claude Code in cloud ("routine"): parte da sola, lavora sul repo, apre una PR. È inclusa nell'abbonamento (Pro 5 al giorno, Max 15), conta nei limiti d'uso, non dipende dal Mac.
 - ⏳ Prima notte di prova: un compito solo documentale, nessun merge.
 - ⏳ Poi una riserva piccola del motore per notte, dalla lista del capitolo 5.
@@ -223,20 +225,26 @@ Tutto da zero. Lista completa al capitolo 8.
 - ⏳ Dati di persone vere: valgono la regola dei modelli del capitolo 0 (solo modelli forti) e il GDPR (capitolo 6).
 - ⏳ Pulizie collegate: gli argomenti degli strumenti finiscono nel diario e nel promemoria anche quando contengono testo di terzi (F-diario-args, F-args-pin, fetta "C-pin"). La correzione del diario di settembre vale solo in avanti: il testo di terzi già scritto resta.
 
-### R7 — Direttore v2: compiti lunghi ⏳
-Oggi ogni compito notturno parte da zero e non può riprendere. Nessuna decisione da prendere: tutto lavoro tecnico, adatto al turno di notte (R3).
-- 🔄 Piano scritto del compito, progressi salvati, ripresa dopo un'interruzione (M3). Fetta 1 (chat M3, PR #364): il compito in sottofondo riparte da solo dopo un crash, con i nomi degli strumenti già usati. Fatte poi: ripresa al boot (fetta 2, PR #398), stato dei lavori ricorrenti (fetta 3, PR #399), tetti di tempo duri (fette 4 e 4 bis, PR #402 e #408); piano scritto dal modello (fetta 5, PR #426, 30 novembre, da mergiare: `reports/piano_r7_fetta5.md`).
-- ⏳ **Lista dei lavori ricorrenti con stato** (fatto, in sospeso, fallito, da non ritentare): disegno di giugno, mai costruito.
-- ⏳ Tetti di tempo duri.
+### R7 — Direttore v2: compiti lunghi 🔄
+Prima ogni compito notturno partiva da zero e non poteva riprendere. Nessuna decisione da prendere: tutto lavoro tecnico. Proposta e opzioni: `reports/proposta_r7_direttore.md`; piano della fetta 5: `reports/piano_r7_fetta5.md`.
+- ✅ Piano scritto del compito, progressi salvati, ripresa dopo un'interruzione (M3), in 5 fette, tutte su `main`:
+  - fetta 1 (PR #364, 10 novembre): il compito in sottofondo riparte da solo dopo un crash, con i nomi degli strumenti già usati;
+  - fetta 2 (PR #398, 23 novembre): ripresa al boot;
+  - fetta 5 (PR #426 e #431, mergiate il 2 dicembre): piano a passi scritto dal cervello forte, passi segnati con `segna_passo`, avvisi con i passi fatti.
+- ✅ **Lista dei lavori ricorrenti con stato** (fetta 3, PR #399, 23 novembre): `.gas_notte/stato_lavori.json` con fatto, in sospeso, fallito, da non ritentare; dopo 3 fallimenti di fila il lavoro si ferma 7 giorni (i guasti esterni, come un fornitore giù, contano solo dopo 14 di fila); `gas notte <nome>` lo rilancia; sezione nel resoconto del mattino.
+- ✅ **Tetti di tempo duri** (fette 4 e 4 bis): compito in sottofondo (PR #402, 25 novembre) e giro di notte (PR #408 del 25 novembre, #427 del 2 dicembre: arresto anche con la rete appesa). Limite dichiarato: `claude -p` può finire la richiesta in corso; il tetto del singolo compito notturno resta tra un passo e l'altro.
+- ⏳ Resti tecnici piccoli: dopo l'arresto duro il resoconto del mattino non si scrive e l'avviso «INTERROTTO» non elenca i compiti finiti (limite dichiarato, V-3 bot #408); riserve BASSE delle fette in `reports/stato_progetto.md`.
+- ⏳ Gas non vede lo stato dei lavori ricorrenti (capitolo 3): uno strumento di sola lettura gli darebbe una lettura nuova, quindi prima serve il sì dell'operatore.
 - ✅ Tre stati per un comando firmato: non partito, finito, partito con esito incerto (R-c4b3-5, review #428/#429, 21 ottobre). ✅ R-c4b3-3 (crash tra reclamo e storia: esito recuperato al nuovo click, review #445-#447, 21 ottobre).
 - ✅ Due processi che scrivono la stessa cronologia: lock e unione dei turni (R-c4b3-4, review #430/#431, 21 ottobre).
 - ✅ L'esito di un compito notturno non è più dedotto dall'inizio del testo: lo dice il kernel (R-222-2, review #425, 21 ottobre).
 - 🅿️ Un file di stato con roadmap attiva e compiti del giorno (idea "Scratchpad" del Blueprint: si valuta solo a roadmap finita).
 
-### R8 — Voce "Jarvis" ⏳ 🔒 R5
+### R8 — Voce "Jarvis" 🔄 (h24 🔒 R5)
 Documento: [`reports/briefing_architettura_voce.md`](briefing_architettura_voce.md).
 Pezzi decisi a luglio-agosto e mai costruiti.
 - ⏳ Parola di attivazione sul dispositivo («hey_jarvis», openWakeWord). Fatta la prima parte in PR #323 (fetta 37, chat Mani, mergiata il 2 novembre): Gas sempre in ascolto sul Mac con il modello pronto «hey_jarvis», launchd e `scripts/voce/installa.sh`. Restano: la prova sul Mac (permesso del microfono sotto launchd), la licenza non commerciale dei modelli pronti (👤). Parola nostra «Hey Gas»: NO (decisione dell'operatore del 2026-11-07), si resta con «hey_jarvis» (`reports/proposta_parola_gas.md`). Fetta 38 (chat Mani): installazione sistemata dopo la prova dal vero sul Mac (seconda esecuzione, rilevatore in errore, GAS_CLAUDE_BIN, tempi voce nella LEGGIMI). Fetta 39 (chat Mani): l'ascolto suona la risposta a frasi in fila (formato audio+pezzi di M2), .env letto come Gas da installa.sh.
+- ✅ **«Ehi Jarvis» con accento italiano** (M1 e sotto-chat Voce italiano, 24 novembre - 2 dicembre): modello `ehi_jarvis_it` addestrato su voci sintetiche (PR #405), con ripiego su hey_jarvis se il file manca o non è fidato; log chiari e nome del modello sicuro (#407); soglia marcata per modello, `GAS_ASCOLTO_SOGLIA_PER` (#422); interruzione mentre Gas parla misurata in simulazione, soglie non cambiate (#425); legame sha256 tra il modello consegnato e le misure (#430). Prima: fasi sfalsate e filtro della voce dell'operatore (#390, #395, #400). ⏳ 👤 Prova sul Mac con la voce vera e scelta delle soglie dell'interruzione dopo la prova.
 - ✅ Finestra di ascolto di circa 12 secondi dopo la risposta, senza ripetere la parola (V3, 30 ottobre, chat M2: nella pagina del browser, `GAS_VOICE_FINESTRA`; la parola di attivazione resta da fare).
 - ✅ "Due secondi o ci sto ragionando": timer nel client e frase di attesa già pronta (V3, 30 ottobre: detta dal browser con la voce di sistema). Risposte a voce di 1-3 frasi col parere subito (istruzione del solo turno parlato), il testo lungo a schermo.
 - ⏳ **Firme a voce** (19 ottobre): Gas rilegge l'azione esatta, poi le parole "Procedi" / "Annulla" (da rivedere in sviluppo). Sicurezza, codice madre e azioni irreversibili: **solo coi bottoni**.
@@ -281,11 +289,13 @@ Documento: [`reports/recinto_autonomia.md`](recinto_autonomia.md).
 - ⏳ Token di Gas senza permesso di scrivere su `main`.
 - ⏳ Di notte solo proposte, al massimo 10 PR (vedi sopra). Studio solo da fonti approvate.
 - 🔄 **Ponte Gas → sviluppo, strada A** (deciso dall'operatore il 29 ottobre, PR #307): lo strumento `richiedi_sviluppo` scrive la richiesta come issue (etichetta `da-gas`) nel repo PRIVATO `Gasss23/Gas-richieste` con un token DEDICATO (solo Issues su quel repo, mai il token dello sviluppo: vincolo qui sotto rispettato); la chat di coordinamento M1 la legge e assegna il lavoro; revisore, CI e firme come sempre. A finestra contaminata va alla firma. Strada B (Gas lancia Claude Code da solo sul Mac) rimandata. Disegno originale: ⏳ **Ponte Gas ↔ Claude Code con firma** (registrato il 7 luglio, senza data). Gas scrive la proposta come file, tu approvi con `/approva`, Claude Code la esegue su un ramo. Vincoli: il server non ha mai le credenziali della macchina di sviluppo (è quella che va a prendersi le proposte); bot Telegram separato; solo comandi fissi, mai testo libero; codici usa-e-getta che scadono in 24 ore; massimo 3 proposte al giorno; tetto di spesa per proposta; tutto nel diario. Nodo aperto: funziona solo a computer acceso. Le routine di R3 possono risolverlo.
+- 🔄 **Mani alla voce** (richiesta dell'operatore del 25 novembre, piano `reports/mani_voce_piano.md`, sotto-chat di M1): da voce o da Telegram Gas apre una richiesta di sviluppo, un esecutore in cloud la lavora come una chat di sviluppo e l'operatore risponde «mergia N» / «no N». Su `main`: formato fisso dei commenti ESITO/COMANDO (F2, PR #409), riserve e decisioni (#411), avvisi e annullo (F3 e F3b, #412, #414), «mergia N» / «no N» da Telegram e a voce con conferma (F4, #415, #416), esecutore pronto ma **spento** (F5 fantasma, #417), correzioni dei verificatori (#418-#421); l'esecutore è nella macchina del bot (#428). ✅ **Firma Ed25519** dei comandi e delle richieste al posto dei due login diversi (decisione del 2 dicembre, PR #435 con la #438, mergiata il 6 dicembre). ⏳ 👤 Accensione di F5: prima la regola «Restrict updates» su main (V-1 della revisione di sicurezza #435), poi la chiave pubblica (`python gas.py firma-chiavi` sul Mac) e il via dell'operatore (piano §7).
 
 ### R11 — Motore marketing (FASE 4) ⏳
 Per tua scelta tra gli ultimi. Oggi non esiste: il vecchio modulo era vuoto ed è stato tolto.
 - ✅ **Deciso il 19 ottobre:** Gas-Python orchestra tutto. n8n come piano B, solo se un collegamento è troppo costoso da fare da zero. Make scartato.
-- 🔄 **CRM clienti, fetta 1** (richiesta dell'operatore del 17 novembre; guida, decisioni e domande in `reports/crm/`): clienti, servizi, capitale, profitto e commissioni in centesimi, registro movimenti immutabile; motore delle opportunità che legge i dati da solo (nuovo servizio → se dice no aumento di capitale → presentazione di un amico), insistenza crescente con tetti e STOP; dashboard in tempo reale su 127.0.0.1 con token; invio WhatsApp con un click dell'operatore (principio del 19 ottobre). ⏳ Prossime fette: API WhatsApp Business con modelli approvati, deal per broker (decisione 24 del 6 dicembre: accordi coi broker e broker attuale di ogni cliente), risposte lette in automatico, strumento in sola lettura per Gas (solo cervello forte), import dei risultati dal broker. 👤 Servizi veri (si inseriscono nella scheda «Servizi» del CRM), obiettivi da rivedere prima dei primi messaggi ai clienti (domanda 2 di `reports/crm/domande.md`) e decisione sull'invio senza firma.
+- 🔄 **CRM clienti** (richiesta dell'operatore del 17 novembre; guida, decisioni e domande in `reports/crm/`). Fatte su `main`: fette 1-5 (#381), copia cifrata su iCloud Drive (fetta 6, #386), note minori (#387, #388, #391), Gas usa il CRM da Telegram e voce con firma e solo Opus (#397), CRM sempre acceso sul Mac con icona (#403, #436), dashboard dal telefono via Tailscale (#406), scheda clienti da leggere offline, cifrata (#410, #423); token e password da 12 caratteri (#437, decisione 23). Disegno della fetta 1: clienti, servizi, capitale, profitto e commissioni in centesimi, registro movimenti immutabile; motore delle opportunità che legge i dati da solo (nuovo servizio → se dice no aumento di capitale → presentazione di un amico), insistenza crescente con tetti e STOP; dashboard in tempo reale su 127.0.0.1 con token; invio WhatsApp con un click dell'operatore (principio del 19 ottobre). ⏳ Prossime fette: API WhatsApp Business con modelli approvati, deal per broker (decisione 24 del 6 dicembre: accordi coi broker e broker attuale di ogni cliente), risposte lette in automatico, strumento in sola lettura per Gas (solo cervello forte), import dei risultati dal broker. 👤 Servizi veri (si inseriscono nella scheda «Servizi» del CRM), obiettivi da rivedere prima dei primi messaggi ai clienti (domanda 2 di `reports/crm/domande.md`) e decisione sull'invio senza firma.
+- ✅ **Funnel** (solo documenti, `reports/funnel/`): analisi dei concorrenti, funnel v2, simulazione cliccabile, trigger dei solleciti, ritocchi dell'operatore (#392-#396, #401); piano editoriale social di Luca (#432-#434). Il codice del funnel non c'è ancora.
 - ⏳ Modulo Meta Ads e generazione di contatti.
 - ⏳ Testi persuasivi per annunci e messaggi.
 - ⏳ Automazione dei canali del brand (voce della roadmap di giugno).
@@ -341,7 +351,7 @@ Sono le "task minori" per il turno di notte. Gravità come scritta nei file.
 - R-224-2 (cosmetica): nome del compito con spazio o punto finale.
 - R-251-1 (bassa): nomi alternativi dello stesso file su Windows, che non usiamo.
 - ✅ R-222-2: esito dedotto dall'inizio del testo — chiusa (review #425).
-- Tetti di tempo non duri. Il riepilogo Telegram si spegne solo con `0`.
+- ✅ Tetti di tempo duri (R7, #402, #408, #427). Resta: il riepilogo Telegram si spegne solo con `0`.
 - Disco senza blocco dei file: il giro si ferma e avvisa; da riprovare sul server.
 - Nessun timer per Linux: esiste solo quello del Mac.
 - `setup_notte.md` dice ancora "Gas non può modificare il proprio motore": oggi può, con firma. Testo da riallineare.
@@ -408,7 +418,7 @@ Sono le "task minori" per il turno di notte. Gravità come scritta nei file.
 - Nessun controllo sull'indirizzo passato al verificatore: fa fede il commit nel suo commento.
 - Il commento del verificatore esterno esce con la tua identità.
 - Il verificatore esterno deve usare un modello diverso da quello dell'agente: oggi può coincidere.
-- Il bot ha dato "fallito" per "finding medio" su un verdetto con soli finding bassi (PR #183).
+- ✅ Falsi «finding medio» del bot su verdetti con soli finding bassi (PR #183 e seguenti): corretti con #389 e con la gravità letta dall'etichetta del finding (#424, 2 dicembre). ✅ Dal 4 al 6 dicembre `verifica-bot` finiva in `startup_failure` su tutte le PR (GitHub blocca `pull_request_target` sui repo pubblici senza un'Actions policy): l'operatore ha configurato la policy il 6 dicembre e il bot è ripartito.
 
 ### 5.8 Cancello di sviluppo, dossier, agganci automatici
 - V-B (media): il controllo prova che le citazioni esistono, non che la revisione sia avvenuta; il segno di "revisione fatta" lega il diff, non il verdetto. V-C (media): l'aggancio vede solo `git commit`.
@@ -432,7 +442,8 @@ Sono le "task minori" per il turno di notte. Gravità come scritta nei file.
 - Verdetti #173-#177 non provabili per intero. Review #56 con verdetto vuoto; PR #43 revisionata da un agente generico; lezione #50 persa; mancano #83 e #84.
 
 ### 5.9 Documenti da riallineare
-- `stato_progetto.md` pesa 143 KB; la regola dice circa 100 righe. Lo storico va spostato; restano tre ✅ da archiviare e marcatori vecchi (es. R-finale-1, F-env-app).
+- ✅ `stato_progetto.md` riportato sotto le 100 righe il 6 dicembre (era arrivato a 1001 righe e 580 KB): il testo di prima è integrale in fondo a `stato_storico.md`.
+- ✅ Roadmap, stato e coda riallineati a `main` il 6 dicembre (PR fino alla #441).
 - ✅ `roadmap.md` sostituito da questo documento (19 ottobre).
 - ✅ `README.md`: aggiunto un riassunto di cosa fa Gas oggi (20 ottobre).
 - ✅ `gas_identity.md`: cascata aggiornata (20 ottobre).
@@ -455,6 +466,8 @@ Sono le "task minori" per il turno di notte. Gravità come scritta nei file.
 ## 6. Decisioni che spettano a te
 
 Restano solo quelle aperte. Le decisioni del 19 ottobre sono scritte nelle rocce e nel capitolo 0.
+
+**Aperte da novembre e dicembre:** elenco in `reports/stato_progetto.md`, sezione «Decisioni che spettano all'operatore» (accensione di F5, bacheca nella macchina del bot, «mergia N» da vocale, scelte della #423, soglie della voce).
 
 **Aperte dal 19 ottobre.**
 1. Motivi dell'allarme urgente sul telefono e tetto al giorno (R6).
