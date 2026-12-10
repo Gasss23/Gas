@@ -37,6 +37,7 @@ import re
 import shutil
 import signal
 import sqlite3
+import stat
 import subprocess
 import tempfile
 import threading
@@ -60,7 +61,9 @@ _ESADECIMALE = re.compile(r"(?:[0-9a-fA-F]{2})+")
 _CIFRATA_SI = re.compile(r"^\s*encrypted:\s*YES\s*$", re.MULTILINE)
 TEMPO_MAX_S = 600
 TEMPORANEA_VECCHIA_S = 3600  # cartelle gas-backup-*/gas-ripristino-* di un processo ucciso
-_PREFISSI_TEMPORANEE = ("gas-backup-", "gas-ripristino-")
+# #462 MEDIA: Gas tocca solo i nomi che fa mkdtemp (8 caratteri) e solo dentro la sua
+# cartella di lavoro gas-lavoro-<uid>: mai le gas-backup-* di altri programmi.
+_NOME_TEMPORANEA = re.compile(r"gas-(?:backup|ripristino)-[a-z0-9_]{8}")
 
 Esegui = Callable[..., "subprocess.CompletedProcess[bytes]"]
 
@@ -195,15 +198,34 @@ def _ruota(dest_dir: Path, keep: int, nuova: Path) -> None:
                         vecchia.name, type(e).__name__)
 
 
-def _pulisci_temporanee_vecchie() -> None:
-    """Seconda verifica #452, BASSA 1: le cartelle di lavoro (`gas-backup-*`, con i file in
-    chiaro, e `gas-ripristino-*`) di un processo ucciso restano nella cartella temporanea.
-    Si tolgono al giro dopo, solo se sono cartelle vere (mai i collegamenti), dell'utente,
-    più vecchie di TEMPORANEA_VECCHIA_S, e mai con un'immagine ancora montata dentro.
-    Mai eccezioni."""
+def _cartella_lavoro() -> Path:
+    """#462 MEDIA (secondo passaggio): le cartelle di lavoro stanno in
+    gettempdir()/gas-lavoro-<uid>, che deve essere una cartella vera (mai un
+    collegamento), dell'utente, senza permessi per gruppo e altri. Se non lo è solleva
+    OSError: chi chiama si ferma. Nella /tmp condivisa (bit sticky) nessun altro può
+    spostarla o sostituirla dopo il controllo; sul Mac la cartella temporanea è già
+    dell'utente."""
+    uid = os.getuid()
+    base = Path(tempfile.gettempdir()) / f"gas-lavoro-{uid}"
     try:
-        base = Path(tempfile.gettempdir())
-        voci = [p for p in base.iterdir() if p.name.startswith(_PREFISSI_TEMPORANEE)]
+        os.mkdir(base, 0o700)
+    except FileExistsError:
+        pass
+    st = os.lstat(base)
+    if (stat.S_ISLNK(st.st_mode) or not stat.S_ISDIR(st.st_mode) or st.st_uid != uid
+            or stat.S_IMODE(st.st_mode) & 0o077):
+        raise OSError(f"cartella di lavoro non sicura: {base}")
+    return base
+
+
+def _pulisci_temporanee_vecchie(base: Path) -> None:
+    """Seconda verifica #452, BASSA 1: le cartelle di lavoro (`gas-backup-*`, con i file in
+    chiaro, e `gas-ripristino-*`) di un processo ucciso restano in `base` (la cartella
+    di lavoro di Gas, #462 MEDIA). Si tolgono al giro dopo, solo se il nome è quello di
+    mkdtemp, sono cartelle vere (mai i collegamenti), dell'utente, più vecchie di
+    TEMPORANEA_VECCHIA_S, e mai con un'immagine ancora montata dentro. Mai eccezioni."""
+    try:
+        voci = [p for p in base.iterdir() if _NOME_TEMPORANEA.fullmatch(p.name)]
     except OSError as e:
         log.warning("backup cifrato: cartelle temporanee non lette: %s", type(e).__name__)
         return
@@ -231,15 +253,22 @@ def _sigterm_come_eccezione() -> Iterator[None]:
         yield
         return
 
+    prima: dict = {}
+
     def _esci(signum, frame):  # noqa: ARG001
+        # #462 BASSA 2: dal primo segnale gli altri si ignorano, così un secondo SIGTERM
+        # non interrompe i `finally` che tolgono le copie in chiaro.
+        for sg in list(prima):
+            signal.signal(sg, signal.SIG_IGN)
         raise SystemExit(128 + signum)
 
     # anche SIGHUP: chiudere la finestra del Terminale (cosmetica #951). Solo sopra il
     # gestore di serie (R-952R4-1): un segnale ignorato (`nohup`) o gestito da chi ci
     # chiama resta com'era.
     segnali = [signal.SIGTERM] + ([signal.SIGHUP] if hasattr(signal, "SIGHUP") else [])
-    prima = {sg: signal.signal(sg, _esci) for sg in segnali
-             if signal.getsignal(sg) is signal.SIG_DFL}
+    for sg in segnali:
+        if signal.getsignal(sg) is signal.SIG_DFL:
+            prima[sg] = signal.signal(sg, _esci)
     try:
         yield
     finally:
@@ -274,14 +303,27 @@ def crea_backup_cifrato(root: Path, esegui: Esegui = _esegui_default,
     if pw is None:
         return None, motivo
     nome = f"gas-{(adesso or datetime.now()).strftime('%Y%m%d-%H%M%S')}.dmg"
-    _pulisci_temporanee_vecchie()
+    lavoro, motivo = _lavoro_o_motivo("backup cifrato")
+    if lavoro is None:
+        return None, motivo
+    _pulisci_temporanee_vecchie(lavoro)
     with _sigterm_come_eccezione():
-        return _crea_con_cartella(root, esegui, dest_dir, pw, nome)
+        return _crea_con_cartella(root, esegui, dest_dir, pw, nome, lavoro)
+
+
+def _lavoro_o_motivo(cosa: str) -> Tuple[Optional[Path], str]:
+    """`_cartella_lavoro()` senza eccezioni (§9): (cartella, "") o (None, messaggio)."""
+    try:
+        return _cartella_lavoro(), ""
+    except OSError as e:
+        log.warning("%s: %s", cosa, e)
+        return None, (f"{cosa} fermato: la cartella di lavoro temporanea non è sicura o non "
+                      "si crea (dettagli nel log)")
 
 
 def _crea_con_cartella(root: Path, esegui: Esegui, dest_dir: Path, pw: str,
-                       nome: str) -> Tuple[Optional[Path], str]:
-    tmp_dir = Path(tempfile.mkdtemp(prefix="gas-backup-"))  # 0700, sul disco del Mac
+                       nome: str, lavoro: Path) -> Tuple[Optional[Path], str]:
+    tmp_dir = Path(tempfile.mkdtemp(prefix="gas-backup-", dir=lavoro))  # 0700, sul Mac
     try:
         dati = tmp_dir / "dati"
         dati.mkdir(mode=0o700)
@@ -423,14 +465,17 @@ def ripristina_backup_cifrato(immagine: Path, dest: Path, esegui: Esegui = _eseg
                       "finirebbero in chiaro fuori dal Mac. Scegline una fuori")
     if esegui is _esegui_default and shutil.which("hdiutil") is None:
         return None, "comando `hdiutil` assente: il ripristino funziona solo sul Mac"
-    _pulisci_temporanee_vecchie()
+    lavoro, motivo = _lavoro_o_motivo("ripristino")
+    if lavoro is None:
+        return None, motivo
+    _pulisci_temporanee_vecchie(lavoro)
     with _sigterm_come_eccezione():
-        return _ripristina_con_cartella(immagine, dest, esegui)
+        return _ripristina_con_cartella(immagine, dest, esegui, lavoro)
 
 
-def _ripristina_con_cartella(immagine: Path, dest: Path, esegui: Esegui
+def _ripristina_con_cartella(immagine: Path, dest: Path, esegui: Esegui, lavoro: Path
                              ) -> Tuple[Optional[Path], str]:
-    base = Path(tempfile.mkdtemp(prefix="gas-ripristino-"))  # 0700, sul disco del Mac
+    base = Path(tempfile.mkdtemp(prefix="gas-ripristino-", dir=lavoro))  # 0700, sul Mac
     punto = base / "punto"
     montata = False
     create: List[Path] = []
@@ -486,6 +531,10 @@ def _ripristina_con_cartella(immagine: Path, dest: Path, esegui: Esegui
     finally:
         if not riuscito:  # BASSA 3: mai file in chiaro a metà, solo ciò che abbiamo creato
             _togli_create(dest if dest_creata else None, create)
+        # #462 BASSA 3: un segnale durante `hdiutil attach` può arrivare a montaggio già
+        # fatto: prima si stacca, solo dopo si cancella la cartella di lavoro.
+        if not montata and os.path.ismount(punto):
+            montata = True
         staccata = not montata
         if montata:
             try:
