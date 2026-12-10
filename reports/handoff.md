@@ -1,88 +1,125 @@
 # HANDOFF — Dossier di fine sessione
 
-**Sessione:** 2026-12-06 — Riallineamento di roadmap, stato e coda a main (sotto-chat di M1, parte 1). Ramo `claude/riallinea-roadmap-dic`, ricostruito su main c81f30f2 (prima partiva da 078a32af).
+**Sessione:** 2026-12-10 — Test dei comandi dei vettori e voci di roadmap già chiuse (sotto-chat di M1). Ramo `claude/test-comandi-vettori` da main 7c5b2700.
 
 ---
 
 ## §0 DECISIONI UMANE RICHIESTE
 
-1. Merge della PR #439 (https://github.com/Gasss23/Gas/pull/439). Numero e URL presi dalla risposta JSON di `gh api -X POST repos/Gasss23/Gas/pulls` (GraphQL non disponibile in questa sessione). Il merge lo fa M1, secondo la regola di CLAUDE.md §10.
-2. Il ramo è stato ricostruito su main c81f30f2 (niente merge di main, che avrebbe portato codice del motore nel commit e chiesto un'altra revisione): un commit nuovo coi soli `reports/`, poi un merge del ramo di prima con la strategia `ours` (`c7a644c5`, nessun cambiamento: tiene la storia e permette un push normale). I commit di prima restano nella storia; il loro testo è superato da quello nuovo.
-
-Riserve e decisioni della PR #435 (handoff di main sostituito da questo) riportate in `reports/stato_progetto.md`; prima, allo stesso modo, quelle della #436 (regola 3 di `reports/lavoro_parallelo.md`): R-920CRM-1 BASSA, cosmetiche #919/#920, icona non provata su Mac e iPhone, passi sul Mac dopo il merge.
+1. Merge della PR #456 (https://github.com/Gasss23/Gas/pull/456). Numero e URL presi dalla risposta JSON di `gh api -X POST repos/Gasss23/Gas/pulls`, perché GraphQL non è disponibile in questa sessione. Il merge lo fa M1, secondo la regola di CLAUDE.md §10.
 
 ---
 
 ## §1 SCOPE & ESITO FETTE
 
-- **Fetta 1 — Roadmap riallineata** (`reports/roadmap.md`): `FATTA`. R2, R3, R7 (fette 1-5 fatte, «da mergiare» tolto), R8 (modello italiano), R10 (Mani alla voce), R11 (CRM e funnel), capitoli 0, 3, 5, 6.
-- **Fetta 2 — `stato_progetto.md` sotto le 100 righe**: `FATTA` (79 righe). Testo di prima integrale in fondo a `reports/stato_storico.md`, verificato riga per riga con uno script (uguale salvo i titoli, scesi di un livello).
-- **Fetta 3 — Bacheca, regola 5**: `FATTA`. 10 notizie in «Chiuse», una riconfermata, tre nuove.
-- **Fetta 4 — Coda di notte**: `FATTA`. Turno automatico `trig_01MzUH41idDXVU7isDCNaP19` in ACCESS_DENIED dal 27-10 (ultimo tentativo il 5-12), disattivato, sostituito da M1 con le sotto-chat.
-- **Fetta 7 — Merge di main 94f01b80 (#443)**: `FATTA` (`e0676095`), conflitti solo nei report risolti con la regola 3 (decisioni e riserve della #443 nello stato snello).
-- **Fetta 6 — Ricostruzione su main c81f30f2**: `FATTA`. Stato snello aggiornato con #435, #437, #438, #441; righe nuove dello stato lungo di main in fondo allo storico; bacheca unita (notizie di main tenute, blocco del bot chiuso).
-- **Fetta 5 — Aggiunte chieste da M1**: `FATTA` (era il commit `4cc271b7`, ora dentro il commit unico). Blocco di `verifica-bot` con la causa (Actions policy) in bacheca, stato, roadmap; giro autonomo di M1 ogni 6 ore (`trig_01XgYNqEfWLGa6zuwwJrFMnw`, verificato acceso con lo strumento delle attività programmate) in stato e coda.
-- **Parte 2 — fetta tecnica R7/R9**: `DEFERITA — va in una PR separata` (ramo `claude/r7-r9-…`), come chiesto da M1.
+Scope dato da M1: una voce della roadmap fuori da R6 e R9, non di sicurezza, senza decisioni dell'operatore. Scelta: §5.4 «Nessun test per i due comandi dei vettori».
+- **Fetta 1 — Test T93c** su `calibrate-vectors` ed `eval-vectors`: `FATTA`.
+- **Fetta 2 — Tre voci di §5 segnate ✅**: `FATTA`, verificate nel codice: `setup_notte.md` riallineato, R-tel-budget-perf (`_COSTI_CACHE`, T94) e la voce dei test.
+- **Fetta 3 — Riserve del bot #455 come prossima fetta R26 in `reports/stato_progetto.md`**: `FATTA`, chiesta da M1.
 
 ---
 
 ## §2 GIT DIFF --STAT (sessione)
 
 ```
- reports/bacheca.md        |   27 +++++-----
- reports/coda_notte.md     |   12 +++--
- reports/diff_sessione.md  |   20 +++----
- reports/handoff.md        |  n/d
- reports/roadmap.md        |   61 ++++++++++++---------
- reports/stato_progetto.md | 1083 ++++++++++++++++++++++++++---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
- reports/stato_storico.md  | 1029 ++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
- reports/ultimo_report.md  |   28 +++++-----
+ .claude/agents/memoria_revisore.md |  3 +++
+ reports/diff_sessione.md           | 13 +++++--------
+ reports/handoff.md                 | n/d
+ reports/roadmap.md                 |  6 +++---
+ reports/stato_progetto.md          |  2 ++
+ reports/ultimo_report.md           | 27 ++++++++++++++-------------
+ tests/test_unit_kernel.py          | 67 +++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
 ```
 
-NB: regola «n/d» — il conteggio di `reports/handoff.md` non è misurabile mentre lo si scrive, quindi la sua riga dice `n/d` e la riga di totale è tolta. Gli altri conteggi vengono da `git -c core.quotePath=false diff --cached --stat=400 94f01b80a6cce105531a6385a91e81db1a4a6b81` coi report in stage.
+NB: regola «n/d»: il conteggio di `reports/handoff.md` non si può misurare mentre il file si sta scrivendo. Per questo la sua riga dice `n/d` e la riga del totale è tolta. Gli altri conteggi vengono da `git -c core.quotePath=false diff --cached --stat=400 7c5b270090bafb307b1f85891a9dc59e45c84438`, lanciato coi report in stage.
 
 ## §3 GIT LOG --ONELINE (sessione)
 
 ```
-e0676095 Merge di origin/main (94f01b80, #443 CRM) nel ramo della #439: conflitti solo nei report (regola 3: novità della #443 nello stato snello, righe nuove dello stato lungo in fondo allo storico, roadmap unita)
-c6aedda8 docs(fine-task): report di fine task del riallineamento, ramo ricostruito su main c81f30f2 (PR #439)
-c7a644c5 Merge del ramo di prima (cc6564b9) col contenuto nuovo: ramo ricostruito su main c81f30f2, il testo di prima è superato (strategia ours, niente da prendere)
-9168586f docs(riallineamento): roadmap, stato e coda allineati a main (PR #395-#441); stato_progetto sotto le 100 righe, storico integrale in stato_storico; bacheca ripulita; blocco del bot chiuso e giro di M1 ogni 6 ore
-cc6564b9 docs(fine-task): report di fine task aggiornati dopo le aggiunte di M1 (PR #439)
-4cc271b7 docs(riallineamento): blocco di verifica-bot (Actions policy da configurare) e giro autonomo di M1 ogni 6 ore, su richiesta di M1
-70ea995b docs(fine-task): report di fine task del riallineamento (PR #439)
-5653f026 docs(riallineamento): roadmap, stato e coda allineati a main (PR #395-#438); stato_progetto sotto le 100 righe, storico integrale in stato_storico; bacheca ripulita
+22a632fb test(vettori): T93c — calibrate-vectors ed eval-vectors con un archivio finto disponibile (roadmap §5.4)
+6ea53f6e chore(revisore): memoria review #938 — APPROVATO
+966ef268 chore(revisore): memoria review #937 — APPROVATO CON RISERVE
 ```
 
 NB: il commit di fine-task che contiene questo file non compare in questo log, per costruzione.
 
 ## §4 VERDETTO DEL REVISORE (per commit motore)
 
-Nessun diff motore, revisore non richiesto: la sessione tocca solo `reports/`, fuori dal perimetro di review (`.claude/perimetro_review.txt`).
+Due verdetti per il commit dei test `22a632fb`, incollati integrali (`.claude/agents/revisore.md`): #937-VEC sul diff 6dbb5d70, poi #938-VEC sul diff c14bea34, quello committato, con R-937VEC-1 chiusa.
+
+### Review #937-VEC (diff 6dbb5d70)
+
+## VERDETTO: APPROVATO CON RISERVE
+
+Review #937-VEC del diff staged sul ramo `claude/test-comandi-vettori`, partito da main 7c5b2700. Il diff tocca 1 file (+57). Lo sha256 è 6dbb5d7016128c88…: ho controllato e coincide con quello dichiarato. Prima della review ho letto CLAUDE.md (sez. 5, 8 e 10), reports/stato_progetto.md e la memoria del revisore.
+
+Elementi del diff esaminati:
+1. `tests/test_unit_kernel.py:7367` — `_VsPronto93` è un VectorStore finto con `available=True`, `conta` che restituisce 7 e `search` che restituisce risposte fisse. Rischio esaminato: il finto viene sostituito al modulo e potrebbe non tornare a posto. Il ripristino avviene nel `finally`, come in T93b. Il finto non simula strumenti del modello: sostituisce una dipendenza locale, quindi non viola il Wall of Shame. Esito: ok.
+2. `tests/test_unit_kernel.py:7379` — `MemoryStore(default_db_path(_root93c))` lavora in una cartella temporanea. Rischio esaminato: scrittura nel DB reale dell'operatore. `modules/memory/store.py:472` costruisce solo `<root>/.gas_memory.db` e non legge variabili d'ambiente, quindi il rischio non c'è. La cartella si cancella nel `finally`. Esito: ok.
+3. `tests/test_unit_kernel.py:7390` — `GAS_VECTORS_MIN_SIM` viene tolta e poi rimessa solo se c'era. Rischio esaminato: un valore nell'ambiente dell'operatore che falsa i segni ✓/✗. Con la variabile tolta vale la soglia di default 0.30, e il ripristino è corretto. Esito: ok.
+4. `tests/test_unit_kernel.py:7411` — controllo della soglia suggerita da `calibrate_vectors_cmd` (`gas.py:6960`). L'ho rifatta a mano: 5 campioni × 2 risultati (0.62, 0.21) danno 10 valori ordinati. p25 = scores[7] = 0.21, quindi la soglia è 0.21 − 0.05 = 0.16, come atteso, e il risultato non dipende dal campione casuale. Riserva **R-937VEC-1 (BASSA)**: con due soli valori p25 e p50 coincidono (l'output del test stampa `p50=0.210 p25=0.210`). Quindi un errore che usasse p50 al posto di p25 passerebbe inosservato. Restano non provati anche i limiti 0.10/0.80 della soglia, l'esclusione dei risultati che coincidono con la riga cercata e il `min_sim=0.0` passato a `search`, che il finto ignora. Correzione suggerita: risultati con valori tutti distinti. Esito: riserva.
+5. `tests/test_unit_kernel.py:7416` — controllo di `eval_vectors_cmd` (`gas.py:7012`). Senza query mostra statistiche e uso; con la query 0.62 è sopra la soglia 0.30 (✓) e 0.21 è sotto (✗). Le stringhe controllate corrispondono alle `print` del codice. Esito: ok.
+
+Contesto:
+- Suite del kernel letta dal file `/tmp/claude-0/s/783638956785/scratchpad/kernel_vec.txt`, non rilanciata: 1227 PASS, 0 FAIL, exit=0, entrambe le righe di T93c PASS.
+- Le tre voci della roadmap segnate ✅ nel working tree (fuori dal diff) sono davvero chiuse. `reports/setup_notte.md:37` dice già che il motore si modifica solo con la firma. `_COSTI_CACHE` è a `gas.py:1383` e T94 c'è.
+- Il diff non tocca la cronologia né `_get_window` e non tocca guardrail o provider.
+
+Cose COSMETICHE:
+- `import shutil as _sh93c` dentro il `finally`, quando `_sh39e` esiste già.
+- Se un comando sollevasse un'eccezione, i `check` andrebbero in NameError e fermerebbero tutto lo script, come già succede in T93b: il guasto sarebbe comunque visibile, non nascosto.
+
+Rischio escluso: non ho fatto girare i mutanti né rilanciato la suite, come chiesto. L'errore che sopravvive (p50 al posto di p25) l'ho ricavato dal calcolo e dai valori stampati nell'output, non da un mutante eseguito. Non ho verificato il comportamento con fastembed e numpy veri: il test usa di proposito un archivio finto.
+
+Memoria: in `/home/user/Gas/.claude/agents/memoria_revisore.md` ho aggiunto la riga contatore #937-VEC e una lezione: i dati finti per un test su un percentile devono avere valori tutti distinti. Il file è committato da solo con `scripts/commit_memoria_revisore.sh` (commit 966ef268). Il diff staged di `tests/test_unit_kernel.py` è rimasto intatto nell'indice.
+
+### Review #938-VEC (commit 22a632fb)
+
+## VERDETTO: APPROVATO
+
+Review #938-VEC: ho rifatto la review dopo la chiusura di R-937VEC-1. Il diff staged è sul ramo `claude/test-comandi-vettori` (1 file, +67) e il suo sha256 c14bea34000aa390… coincide con quello che mi hai dato.
+
+Cosa ho esaminato nel diff:
+1. `tests/test_unit_kernel.py:7400` — i valori ora sono tutti distinti (0.90, 0.62, 0.40, 0.21), 5 campioni × 4 = 20 punteggi. Ho rifatto i conti a mano e con uno script a parte: p75 = 0.62, p50 = 0.40, p25 = 0.21, soglia 0.16. Il rischio di R-937VEC-1 (p50 usato al posto di p25 senza che il test se ne accorga) è chiuso. Esito: ok.
+2. `tests/test_unit_kernel.py:7376` — il finto restituisce anche la riga cercata stessa (score 0.99, con l'id della riga). Il rischio era che non scattasse mai: in quel caso l'esclusione resterebbe non provata anche con i test verdi. Con uno script a parte ho verificato che scatta su tutte le 8 righe: le chiavi descrizione/id coincidono con quelle che usa `calibrate_vectors_cmd` (`gas.py:6960`). Se si toglie l'esclusione, il test fallisce due volte: max diventa 0.99 e il caso «solo auto-match» esce con 0 invece di 1. Esito: ok.
+3. `tests/test_unit_kernel.py:7405` — tetto della soglia. Con un solo risultato a 0.95 la soglia calcolata sarebbe 0.90 e viene tagliata a 0.80, come atteso. La pulizia usa `_sh39e` e non c'è più un import nuovo, quindi la cosmetica è chiusa. Esito: ok.
+
+Altri controlli:
+- Suite letta, non rilanciata (`/tmp/claude-0/s/783638956785/scratchpad/kernel_vec2.txt`): 1227 PASS, 0 FAIL, exit=0. Le due righe di T93c sono PASS e mostrano `max=0.900  p75=0.620  p50=0.400  p25=0.210`.
+- Il ripristino di `VectorStore` e di `GAS_VECTORS_MIN_SIM` nel `finally` è invariato rispetto alla #937.
+
+Cose non verificate:
+- Il limite minimo della soglia (0.10) e il `min_sim=0.0` passato a `search`: il finto lo ignora, come avete dichiarato. Restano non provati, ma non sono tra le cose che la PR dice di provare.
+- Non ho fatto girare i mutanti sulla suite. La morte dei mutanti l'ho ricavata dal calcolo e dalla prova che il finto scatta, non da un'esecuzione.
+
+Memoria: in `/home/user/Gas/.claude/agents/memoria_revisore.md` ho aggiunto la riga contatore #938-VEC (nessuna lezione nuova), committata da sola nel commit 6ea53f6e. Il diff staged del test è ancora nell'indice, invariato (c14bea34).
 
 ## §5 DELTA TEST DEL MOTORE
 
-Nessuna modifica a gas.py/tests/.
+`tests/test_unit_kernel.py`: da 1225 a 1227 PASS (2 controlli T93c nuovi). Riepilogo reale, eseguito sul diff committato:
+
+```
+=== RIEPILOGO: 1227 PASS, 0 FAIL ===
+```
+
+Nessun FAIL.
 
 ## §6 STATO CI
 
-Run del ramo alla scrittura (`gh api …/actions/runs?branch=claude/riallinea-roadmap-dic`):
+Run del ramo al momento della scrittura (`gh api …/actions/runs?branch=claude/test-comandi-vettori`):
 
 ```
-47716404046	verifica-bot	completed/success	c6aedda8
-47716402679	CI	completed/success	c6aedda8
-47709160105	verifica-bot	completed/startup_failure	cc6564b9
-47709158296	CI	completed/success	cc6564b9
+48518686384	verifica-bot	completed/skipped	22a632fb
+48518671630	CI	in_progress/null	22a632fb
 ```
 
 Mappatura commit → run:
-- `c6aedda8` (fine-task del 6-12): run elencate qui sopra.
-- `9168586f`, `c7a644c5` (merge `ours`): nessuna run su questi SHA (pushati insieme a `c6aedda8`, che è la testa testata).
-- `e0676095` (merge di main 94f01b80): run non ancora disponibile alla scrittura dell'handoff.
+- `22a632fb` (commit dei test, testa del primo push fatto per aprire la PR prima dei report): le run elencate qui sopra. Il job `handoff-check` non può passare, perché l'handoff non era ancora nel diff.
+- `6ea53f6e` `966ef268` (memoria del revisore): nessuna run su questi SHA, perché sono stati pushati insieme alla testa.
 - commit di fine-task (questo file): run non ancora disponibile alla scrittura dell'handoff.
-- Storia di prima (`5653f026`, `70ea995b`, `4cc271b7`, `cc6564b9`): CI `success`; `verifica-bot` in `startup_failure` durante il blocco chiuso il 6-12.
 
 ## §7 RISERVE APERTE
 
-- La sintesi delle riserve in `reports/stato_progetto.md` è fatta a mano (voci di novembre-dicembre e MEDIA ancora aperte di ottobre): le riserve vecchie non sono state riverificate una per una nel codice. Il testo completo resta nell'archivio di `reports/stato_storico.md` e, per area, nel capitolo 5 della roadmap.
-- Al prossimo merge di main nei rami aperti (#435, #437) il conflitto su `reports/stato_progetto.md` è sicuro: notizia in bacheca con la regola per risolverlo.
+- Nessuna dalla review #938-VEC, che è APPROVATO. R-937VEC-1 (BASSA) è chiusa nello stesso diff.
+- Non provati, e non dichiarati come provati: il limite minimo della soglia (0.10) e il `min_sim=0.0` passato a `search`, che il finto ignora.
+- Riserve del bot #455 (exit 2, cartelle temporanee): registrate in `reports/stato_progetto.md` come prossima fetta R26.
