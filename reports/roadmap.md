@@ -356,7 +356,7 @@ Verifica del 10 dicembre (PR della sotto-chat di M1): ogni voce che ha un identi
 - ✅ Tetti di tempo duri (R7, #402, #408, #427). Resta: il riepilogo Telegram si spegne solo con `0`.
 - Disco senza blocco dei file: il giro si ferma e avvisa; da riprovare sul server.
 - Nessun timer per Linux: esiste solo quello del Mac.
-- `setup_notte.md` dice ancora "Gas non può modificare il proprio motore": oggi può, con firma. Testo da riallineare.
+- ✅ `setup_notte.md` diceva "Gas non può modificare il proprio motore": già riallineato, oggi dice che può modificarlo solo con la tua firma su Telegram (verificato il 10 dicembre).
 
 ### 5.4 Memoria, conoscenza, vettori
 - F-diario-args, F-args-pin (vedi R6).
@@ -374,7 +374,7 @@ Verifica del 10 dicembre (PR della sotto-chat di M1): ogni voce che ha un identi
 - R-vec-3: riprovare sul server nuovo che il motore dei vettori si carichi.
 - ✅ Tre comandi dei vettori ignoravano la variabile che sposta l'archivio: già chiusa con R7, oggi c'è un'unica fonte del percorso (`_percorso_vettori` in `gas.py`). Verificato nel codice il 10 dicembre.
 - ✅ R26-1, R26-2: codice d'uscita del backup esterno e un test mancante. Chiuse il 10 dicembre (PR #455): `gas backup` esce con 1 se la copia off-site configurata fallisce (T33i), e un test prova l'aggancio del kernel (T33j).
-- Nessun test per i due comandi dei vettori.
+- ✅ Nessun test per i due comandi dei vettori: chiusa il 10 dicembre (PR #456). T93b provava solo il percorso; T93c prova `calibrate-vectors` ed `eval-vectors` con un archivio finto ma disponibile (diario piccolo, soglia suggerita, nessun risultato, statistiche, risultati sopra e sotto soglia).
 - R1-R4 della rubrica: quattro ritocchi a codice e test.
 - R-crm-diario-rr: un test mai ri-revisionato.
 - Riserve vecchie di giugno, mai chiuse e senza dettaglio in nessun file: R-test-1 (tetto finestra), R2 #6 (cambio cartella), R3 #4 (falsi allarmi sui percorsi), foto di sicurezza "TASK C", aggancio di fine sessione, R-mem, R-mem2a.
@@ -382,7 +382,7 @@ Verifica del 10 dicembre (PR della sotto-chat di M1): ogni voce che ha un identi
 - ✅ Il registro `gas_debug.log` aveva un percorso relativo: già chiusa, oggi è accanto a `gas.py` (`_LOG_PATH` in `gas.py`, lo usa anche doctor). Verificato nel codice il 10 dicembre.
 
 ### 5.5 Telegram e telemetria
-- R-tel-budget-perf: il costo si ricalcola rileggendo tutto il registro a ogni turno.
+- ✅ R-tel-budget-perf: il costo si ricalcolava rileggendo tutto il registro a ogni turno. Già chiusa: oggi si leggono solo le righe nuove (`_daily_cost_usd`, `_COSTI_CACHE` in `gas.py`, test T94). Verificato il 10 dicembre.
 - R-tel-tool_res (cosmetica).
 - F5 delle fondamenta: una sola cronologia condivisa nel bot.
 - Il bot ri-esegue i messaggi modificati; i messaggi oltre 60 caratteri contano sempre come "complessi".
