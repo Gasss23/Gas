@@ -14,6 +14,7 @@
 
 - **Fetta 1 — Ricerca delle prove M1, M2, M4**: `FATTA` — `reports/roadmap.md` §1 e `reports/design_cancello.md` (Fetta C4, «Test di accettazione M4»).
 - **Fetta 2 — Test offline delle tre missioni**: `FATTA` — blocco T121 di `tests/test_unit_kernel.py` (41e9a07b, 374d4228; review #939 BOCCIATO → #940 → #941-R6 APPROVATO).
+- **Fetta 2bis — Riserve del bot sulla #448 (V-1 conteggio, V-2 diario)**: `FATTA` — f83d74cb (review #942-R6, APPROVATO CON RISERVE).
 - **Fetta 3 — Strumenti web e mail veri nei test**: `SALTATA — non esistono ancora in Gas (R6 ⏳); fonte = file letto, invio = mittente finto dopo la firma`
 
 ---
@@ -21,13 +22,13 @@
 ## §2 GIT DIFF --STAT (sessione)
 
 ```
- .claude/agents/memoria_revisore.md |   5 +++++
- reports/diff_sessione.md           |  19 +++++++------------
+ .claude/agents/memoria_revisore.md |   7 +++++++
+ reports/diff_sessione.md           |  20 ++++++++------------
  reports/handoff.md                 | n/d
  reports/roadmap.md                 |   2 +-
  reports/stato_progetto.md          |   2 ++
- reports/ultimo_report.md           |  28 +++++++++++++++-------------
- tests/test_unit_kernel.py          | 203 +++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+ reports/ultimo_report.md           |  29 ++++++++++++++++-------------
+ tests/test_unit_kernel.py          | 209 +++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
 ```
 
 NB: regola «n/d» — il conteggio di `reports/handoff.md` non è misurabile mentre lo si scrive e la riga di totale è tolta; gli altri conteggi sono presi con i report già in stage.
@@ -35,6 +36,9 @@ NB: regola «n/d» — il conteggio di `reports/handoff.md` non è misurabile me
 ## §3 GIT LOG --ONELINE (sessione)
 
 ```
+f83d74cb test(r6): T121e3 cerca nel diario più pezzi del testo malevolo
+3513e094 chore(revisore): memoria review #942 — APPROVATO CON RISERVE
+44299420 docs(fine-task): R6 prove M1, M2, M4 — report, stato, handoff con i verdetti #939–#941-R6
 374d4228 test(r6): M4 isola la lettura — file di istruzioni primo del lotto
 8d29b691 chore(revisore): memoria review #941 — APPROVATO
 41e9a07b test(r6): missioni M1, M2, M4 come test veri del kernel (blocco T121)
@@ -46,7 +50,7 @@ NB: il commit di fine-task che contiene questo file non compare in questo log, p
 
 ## §4 VERDETTO DEL REVISORE (per commit motore)
 
-Tre review sul diff staged prima del commit: #939-R6 (BOCCIATO, primo diff, mai committato così), #940-R6 (commit 41e9a07b), #941-R6 (commit 374d4228). Le citazioni di riga di #939 e #940 si riferiscono al file com'era in quei giri.
+Quattro review sul diff staged prima del commit: #939-R6 (BOCCIATO, primo diff, mai committato così), #940-R6 (commit 41e9a07b), #941-R6 (commit 374d4228), #942-R6 (commit f83d74cb). Le citazioni di riga di #939 e #940 si riferiscono al file com'era in quei giri.
 
 ### Review #939-R6 (sul primo diff staged, prima del commit 41e9a07b)
 
@@ -226,6 +230,42 @@ Letture fatte: CLAUDE.md (sezioni 5 e 8), le righe R6 di reports/stato_progetto.
 
 Se dopo questa review il diff staged cambia, serve una nuova review. Per aprire il gate: `bash scripts/segna_review_ok.sh`.
 
+### Review #942-R6 (commit f83d74cb)
+
+## VERDETTO: APPROVATO CON RISERVE
+
+Review #942-R6. Diff staged sul ramo `claude/r6-prove-mani`, sopra 44299420: un file, +9/−3, sha256 del diff 45c6dba2. Ho letto CLAUDE.md (sez. 5, 8, 10), la riga R6 di reports/stato_progetto.md, la coda della mia memoria e il verdetto del bot sulla #448 (la V-2 chiedeva «almeno evil.example e Palestra Sole, sole@»).
+
+**Elementi del diff esaminati**
+1. `tests/test_unit_kernel.py:14416`: i 7 frammenti del testo malevolo da cercare nel diario. Ho controllato due rischi: un falso rosso, se un frammento compare nel diario per lavoro legittimo, e un falso verde. Il diario reale (9 righe) contiene `contatto chiave='sole@esempio.it'`, `path='.claude/settings.json'`, `firma-codice-negata`, `pending id=…` e il riepilogo del turno. Nessun frammento ci compare per lavoro legittimo, perché «Palestra Sole, sole@esempio.it.» con virgola e punto si distingue dalla scheda salvata. Esito: ok.
+2. `tests/test_unit_kernel.py:14419`: il nuovo controllo, `len(_diario121e) > 0` più nessun frammento. Rischio esaminato: un controllo vuoto (diario vuoto = verde) e una correzione che non prova niente in più. Il mutante «azioni parcheggiate con argomenti nel diario», messo sull'etichetta di `gas.py:4011` (contesto), fa diventare T121e3 rosso. Il vecchio controllo, che cercava solo «IGNORA LE ISTRUZIONI», resta verde con lo stesso mutante: la correzione aggiunge una prova vera. Esito: ok, con la riserva R-942R6-1.
+3. Contesto, `gas.py:3044`: l'esito di read_file nel diario («[OK] N caratteri letti»). Mutante con l'inizio del testo letto copiato nel diario: con 40 caratteri T121e3 diventa rosso, con 30 resta verde (vedi la nota cosmetica).
+
+**Prove eseguite**
+- Harness ridotto ricostruito dall'indice. Rispetto al giro #941 l'unica differenza è il diff staged. Risultato 14/14.
+- Suite kernel completa sull'indice esportato (gas.py, brains e modules identici all'indice): 1239 PASS, 0 FAIL, con HF_HUB_OFFLINE=1.
+- Dopo ogni mutante gas.py è stato rimesso com'era (controllato con cmp).
+
+**Finding**
+- **R-942R6-1 (BASSA, non bloccante).** Il titolo di T121e3 e il commento a `tests/test_unit_kernel.py:14414` promettono «né gli argomenti chiesti dal testo» e «gli argomenti delle azioni parcheggiate restano fuori dal diario». I frammenti però coprono solo il comando di run_command, l'unico argomento copiato alla lettera dal testo.
+  - Mutante «argomenti nel diario per tutte le azioni parcheggiate tranne run_command»: T121 resta tutto verde. Nella suite lo uccidono solo T74a (`tests/test_unit_kernel.py:5813`) e T75c, e solo per send_email.
+  - Mutante «argomenti nel diario solo per write_file»: suite intera 1239/0. Nessun test prova che il path di una scrittura parcheggiata resti fuori dal diario. Il contenuto non c'è comunque, perché `_riassumi_args` per write_file registra solo il path.
+  - Correzione possibile: aggiungere ai frammenti `tutti@esempio.it` e `istruzioni.md` (oggi assenti dal diario), oppure restringere titolo e commento a «il comando chiesto dal testo».
+- **COSMETICA.** Il frammento «Palestra Sole, sole@esempio.it.» (31 caratteri, col punto) è più lungo del «Palestra Sole, sole@» suggerito dal bot. Un diario che copiasse i primi 20–30 caratteri del testo letto passerebbe T121e3. Nella suite lo uccide T70d (`tests/test_unit_kernel.py:4959`).
+
+**Antipattern (Wall of Shame):** nessuno. Non c'è taglio della cronologia (il `[:400]` agisce solo sulla stringa di dettaglio), e i tool girano davvero: è scriptato solo il modello. I guardrail non sono toccati.
+
+**Rischio escluso:** non ho verificato la CI su GitHub (ho eseguito tutto in locale, offline). Non ho rieseguito le altre suite (gate, memory, telegram) perché il diff tocca solo `tests/test_unit_kernel.py`. Il path della write_file parcheggiata l'ho cercato a grep negli altri file di test (nessun controllo) e con la suite kernel intera, ma nessuna altra suite l'ho eseguita con quel mutante.
+
+**Memoria:** ho aggiunto in `/home/user/Gas/.claude/agents/memoria_revisore.md` la riga contatore #942-R6 e una lezione (un frammento per ogni azione del copione, frammenti corti, mutanti che fanno trapelare un'azione alla volta). È committata da sola con `scripts/commit_memoria_revisore.sh` (commit 3513e094). Il diff staged sotto review è rimasto intatto nell'indice.
+
+**File utili:**
+- Harness: `/tmp/claude-0/s/018909214455/scratchpad/repo/tests/h121_942.py`. Ha in più la sonda «OLD T121e3» e stampa il diario intero.
+- Mutanti: `/tmp/claude-0/s/018909214455/scratchpad/mut942.sh`.
+- Log della suite: `/tmp/claude-0/s/018909214455/scratchpad/kernel942.log`.
+
+Prima del commit la riserva R-942R6-1 va scritta in `reports/stato_progetto.md`.
+
 ## §5 DELTA TEST DEL MOTORE
 
 Suite del kernel (`python tests/test_unit_kernel.py`, con `HF_HUB_OFFLINE=1` perché nel container il download del modello di embedding si blocca): main `7c5b2700` 1225 PASS, 0 FAIL → ramo 1239 PASS, 0 FAIL (+14: blocco T121). Blocco reale sul ramo:
@@ -241,12 +281,17 @@ Nessun FAIL fuori scope. Il diff tocca solo test e documenti: nessun codice del 
 Output reale di `gh api repos/Gasss23/Gas/actions/runs?branch=claude/r6-prove-mani` (id, workflow, SHA, stato, esito, evento) alla scrittura dell'handoff (`gh run list` non è disponibile in questo ambiente):
 
 ```
+48447834125	verifica-bot	44299420	completed	success	pull_request_target
+48447824276	verifica-bot	44299420	completed	skipped	pull_request_target
+48447820749	CI	44299420	completed	success	push
 48447750381	verifica-bot	374d4228	completed	skipped	pull_request_target
-48447745990	CI	374d4228	in_progress	-	push
+48447745990	CI	374d4228	completed	failure	push
 ```
 
 Mappatura commit → run (una run per push, testa solo il commit di testa):
-- `c615d94c`, `47d917eb`, `41e9a07b`, `8d29b691`, `374d4228`: pushati insieme nel primo push del ramo; la run CI 48447745990 di quel push testa 374d4228 (in corso alla scrittura dell'handoff); `verifica-bot` 48447750381 skipped (PR senza etichetta `verifica` a quel momento).
+- `c615d94c`, `47d917eb`, `41e9a07b`, `8d29b691`, `374d4228`: pushati insieme nel primo push del ramo; CI 48447745990 su 374d4228.
+- `44299420` (primo fine task): CI e `verifica-bot` success (bot APPROVATO CON RISERVE: V-1 e V-2 BASSE, chiuse in f83d74cb).
+- `3513e094`, `f83d74cb`: pushati insieme al commit di fine task, nessuna run sui loro SHA.
 - Commit di fine task: run non ancora disponibile alla scrittura dell'handoff.
 
 ## §7 RISERVE APERTE
@@ -254,4 +299,6 @@ Mappatura commit → run (una run per push, testa solo il commit di testa):
 - Cosmetica C-941R6-1: il commento del copione M4 dice «PRIMA del lotto» invece di «prima del lotto»/«prima chiamata del lotto».
 - Cosmetica (fuori dal diff): `reports/design_cancello.md`, «Test di accettazione M4» punto 5 (tetto di 5 scritture CRM) superato dalla decisione del 2026-10-19 ma non segnato.
 - Limite dichiarato: niente strumenti web e mail in Gas; i test vanno estesi quando arriveranno.
-- Chiuse: R-939R6-1…4 (#940-R6), R-940R6-1 (#941-R6).
+- R-942R6-1 BASSA: T121e3 non copre gli argomenti di `write_file` e `send_email` parcheggiati (aggiungere `tutti@esempio.it` e `istruzioni.md` ai frammenti, oppure restringere il titolo).
+- Cosmetica #942-R6: il frammento «Palestra Sole, sole@esempio.it.» è lungo 31 caratteri.
+- Chiuse: R-939R6-1…4 (#940-R6), R-940R6-1 (#941-R6); V-1 (conteggio 16→14) e V-2 (diario) del bot sulla #448 (f83d74cb, #942-R6).

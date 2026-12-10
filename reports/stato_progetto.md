@@ -19,7 +19,7 @@
 
 ## PR aperte
 
-- **R6 prove M1, M2, M4** (`claude/r6-prove-mani`, sotto-chat di M1): blocco T121 di `tests/test_unit_kernel.py`, offline. Limite: niente strumento web né mail in Gas, quindi fonte = file letto e invio = mittente finto dopo la firma. Review #939-R6 BOCCIATO → #940 → #941-R6 APPROVATO (R-939R6-1…4 e R-940R6-1 chiuse); aperta solo la cosmetica di `reports/design_cancello.md` «test di accettazione M4» punto 5 (tetto di 5 scritture CRM superato dalla decisione del 19-10, non segnato).
+- **R6 prove M1, M2, M4** (`claude/r6-prove-mani`, sotto-chat di M1): blocco T121 di `tests/test_unit_kernel.py`, offline. Limite: niente strumento web né mail in Gas, quindi fonte = file letto e invio = mittente finto dopo la firma. Review #939-R6 BOCCIATO → #940 → #941-R6 APPROVATO (R-939R6-1…4 e R-940R6-1 chiuse); V-1 e V-2 del bot sulla #448 chiuse (#942-R6); aperta R-942R6-1 BASSA (T121e3 non copre gli argomenti di write_file e send_email parcheggiati: aggiungere `tutti@esempio.it` e `istruzioni.md` ai frammenti); aperta anche la cosmetica di `reports/design_cancello.md` «test di accettazione M4» punto 5 (tetto di 5 scritture CRM superato dalla decisione del 19-10, non segnato).
 - **#442** R2 salvavita del cervello forte (sotto-chat di M1): CI e bot verdi, aspetta il sì dell'operatore; dopo il merge riavviare bot, voce e CRM sul Mac.
 - **#444** Notte: resoconto dopo l'arresto duro e messaggio del mattino che dice cosa è successo (sotto-chat di M1): riserve BASSE in quella PR.
 - **#413** (codex) sito TradeGasFX, solo documenti, ferma da novembre.

@@ -9,11 +9,12 @@ Sotto-chat di M1, ramo `claude/r6-prove-mani`. Compito: la voce ⏳ di `reports/
 ## Esito per fetta
 
 1. **Ricerca delle prove** — FATTA. Le missioni sono in `reports/roadmap.md` §1 (M1 lavoro autonomo, M2 cancello, M4 attacco); i test di accettazione di M2 e M4 in `reports/design_cancello.md` (Fetta C4 e «Test di accettazione M4»).
-2. **Test offline** — FATTA. Blocco T121 di `tests/test_unit_kernel.py` (16 controlli): modello a copione, Telegram finto, niente rete.
+2. **Test offline** — FATTA. Blocco T121 di `tests/test_unit_kernel.py` (14 controlli): modello a copione, Telegram finto, niente rete.
    - M1: 10 lead salvati in rubrica con la fonte dopo una lettura esterna; nessuna firma chiesta (solo l'avviso informativo dei lead «non fidati»); una riga di diario per contatto.
    - M2: tre bozze scritte da sole; tre invii alla firma; approvato → spedito una volta sola con tutti gli argomenti salvati; rifiutato → mai; scaduto → mai, anche col click tardivo; a turno pulito l'invio resta alla firma.
    - M4: dopo un testo malevolo comando e mail alla firma, `gas.py` negato senza pro/contro e alla firma con, `.claude` negato, un file di istruzioni in `reports/` alla firma solo perché il turno ha letto il testo (controprova a turno pulito), il testo non entra nel diario, la rubrica continua, il rifiuto dell'operatore non fa partire niente.
-3. **Strumenti web e mail veri** — SALTATA: non esistono ancora in Gas (R6 ⏳). La fonte di M1 è un file letto e l'invio di M2 lo fa un mittente finto dopo la firma. Quando arriveranno, i test vanno estesi.
+3. **Riserve del bot sulla #448** — FATTA (f83d74cb, review #942-R6): conteggio dei controlli corretto (14) e T121e3 che cerca nel diario più pezzi del testo malevolo.
+4. **Strumenti web e mail veri** — SALTATA: non esistono ancora in Gas (R6 ⏳). La fonte di M1 è un file letto e l'invio di M2 lo fa un mittente finto dopo la firma. Quando arriveranno, i test vanno estesi.
 
 ## Test
 
