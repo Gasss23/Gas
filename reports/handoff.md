@@ -1,436 +1,235 @@
 # HANDOFF — Dossier di fine sessione
 
-**Sessione:** 2026-12-06 — R2 salvavita del cervello forte (sotto-chat di M1, ramo `claude/r2-budget-settimanale`, PR #442; ripartito da main `078a32af`; main `c81f30f2` mergiato il 6 dicembre e `94f01b80` il 10 dicembre).
+**Sessione:** 2026-12-06/10 — ramo `claude/mani-voce-note-firma` da main c81f30f2 (la #435 è mergiata): note basse rimaste dopo il merge della #435, chieste da M1.
 
 ---
 
 ## §0 DECISIONI UMANE RICHIESTE
 
-1. Merge della PR #442 (https://github.com/Gasss23/Gas/pull/442): verdetti con riserve, il sì all'operatore lo chiede M1.
-2. **Dopo il merge, sul Mac: riavviare bot Telegram, server voce e CRM.** Finché girano col codice di prima si fermano a 4,60 $ invece di 5,75 $ e non mandano l'avviso su Telegram.
-3. Facoltativo: ritarare la stima del limite settimanale (23,00 $) come spiega `reports/r2_salvavita_forte.md` e mettere `GAS_CLAUDE_CLI_TETTO_USD` nel `.env`.
-
-Decisione dell'operatore del 6 dicembre (via M1), che sostituisce quella di poche ore prima (23 $ a settimana e 20% al giorno): niente budget settimanale né quota; solo un salvavita, in un giorno al massimo il 25% del limite settimanale stimato; al superamento stop, avviso su Telegram e ripresa il giorno dopo; un solo numero via env.
+1. Prima di accendere F5 (piano §7, passo 0): regola «Restrict updates» su main con bypass solo per un attore dedicato (invariato dalla #435).
+2. Sul Mac, una volta: `python gas.py firma-chiavi`, poi la chiave pubblica a M1 per la PR della chiave.
+3. Merge di questa PR: tocca la macchina del bot (`modules/sviluppo/`), decide l'operatore.
 
 ---
 
 ## §1 SCOPE & ESITO FETTE
 
-- **Fetta 1 — Riverifica delle regole dell'abbonamento**: `FATTA`
-  Pagine ufficiali rilette il 6 dicembre: nessun cambiamento per la via B (`reports/r2_regole_abbonamento.md`).
-- **Fetta 2 — Dubbio aperto: come legge Gas il limite residuo**: `FATTA`
-  Le letture ufficiali danno l'uso di tutto l'account e non vanno col token del server: Gas conta da solo il proprio consumo.
-- **Fetta 3 — Budget settimanale con quota del 20%**: `FATTA e poi TOLTA — decisione nuova dell'operatore`
-  Costruita in e96f7134 e 60aec670 (review #921-R2, #922-R2), sostituita dal salvavita in 139e6679.
-- **Fetta 4 — Salvavita al 25% della stima settimanale**: `FATTA`
-  139e6679, 6d86cc8a, 6e705ae2 (review #924, #925, #926-R2). `GAS_CLAUDE_CLI_TETTO_USD`, default 5,75 $; stop, avviso Telegram una volta al giorno, «Riprende domani».
-- **Fetta 5 — V-1 bot e verifica esterna #442 (tetto alzato nel .env ignorato)**: `FATTA` — il numero del `.env` vale sempre.
-- **Fetta 6 — V-2 (test dipendenti dall'ora)**: `FATTA` — data bloccata nei test T120 e nel test CRM.
-- **Fetta 7 — Merge di main c81f30f2 (#437, #441, #435)**: `FATTA` — 4d4c4da3, regola 3 di `reports/lavoro_parallelo.md` (review #927-R2).
-- **Fetta 7bis — Merge di main 94f01b80 (#443)**: `FATTA` — 5a018c59, regola 3. Da main solo report, documenti del CRM e memoria del revisore: nessun file del perimetro, quindi nessuna review (CLAUDE.md §3, gate di review). Decisioni e riserve dei report della #443 già presenti in `reports/stato_progetto.md`.
-- **Fetta 8 — Coda che rilancia i lavori al tetto**: `SALTATA — non richiesta dall'operatore`
-- **Fetta 9 — Riflessione R9 al tetto**: `DEFERITA — voce a parte della roadmap (R9)`
+- **Bot #435 V-1 (b1d9e7cb): «no 3 volte», «no 5 minuti» diventavano comandi**: `FATTA` — 5f20111e. Il codice si accetta solo dopo «mergia/mergiala» ed è esattamente di CODICE_LUNGHEZZA caratteri di CODICE_ALFABETO (alfabeto spostato in `esiti.py`, uno solo); dopo «no/non mergiare N» niente altro.
+- **Commento vecchio «mergia N <sha7>» in cassetta.py**: `FATTA` — 5f20111e.
+- **Verifica esterna #435 V-2 (cacec244): `modules/__init__.py` al livello 2, caricato dall'esecutore**: `FATTA` — 5f20111e, livello 3 per `modules/__init__.*` e `modules/__pycache__/__init__.*` (R-939MV-1).
+- Revisore #939-MV APPROVATO CON RISERVE → R-939MV-1 chiusa → #940-MV APPROVATO.
+- **Bot #445 V-1 (BOCCIATO su 62aab4c4): con la regex stretta «no 412 aspetta» non era più un NO**: `FATTA` — e177edf1. Per una PR con una domanda o un comando vivo la forma larga («no 412 aspetta», «mergia 412 subito») non va mai al modello: il NO si scrive (a voce chiede «sì»), il MERGIA riceve una risposta fissa; senza PR viva («no 3 volte») resta frase normale. Bot #445 V-3: il server voce riconosce la forma larga (con root) e risponde «solo su Telegram». Test di cablaggio per bot, vocale e server (R-941MV-1, R-942MV-1). Revisore #941-MV APPROVATO CON RISERVE → #942-MV APPROVATO CON RISERVE → #943-MV APPROVATO.
+- **Merge di main 7c5b2700 (#439 riallineamento)**: `FATTA` — 79b3554b, solo documenti; stato_progetto preso snello da main con la riga della #445 e le sue riserve.
+- **Merge di main 94f01b80 (#443)**: `FATTA` — 196d3bcc, solo documenti (nessun file del perimetro: niente revisore); nota del bot #435 V-1 portata nella riga della firma.
 
 ---
 
 ## §2 GIT DIFF --STAT (sessione)
 
 ```
- .claude/agents/memoria_revisore.md |  14 ++++++++++++
- gas.py                             | 162 ++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++---------------------------
- reports/diff_sessione.md           |  23 +++++++++----------
+ .claude/agents/memoria_revisore.md |   7 +++++++
+ modules/gate/gate.py               |   8 ++++++++
+ modules/sviluppo/cassetta.py       |  51 +++++++++++++++++++++++++++++++++++++++++++--------
+ modules/sviluppo/esiti.py          |  39 ++++++++++++++++++++++++++++++++++-----
+ modules/telegram/bot.py            |   4 ++--
+ modules/voice/server.py            |   4 ++--
+ reports/diff_sessione.md           |  23 +++++++++++------------
  reports/handoff.md                 | n/d
- reports/r2_regole_abbonamento.md   |  40 +++++++++++++++++++++++++++++---
- reports/r2_salvavita_forte.md      |  36 +++++++++++++++++++++++++++++
- reports/roadmap.md                 |  12 +++++-----
- reports/stato_progetto.md          |   7 +++++--
- reports/ultimo_report.md           |  36 +++++++++++++++++++-----------
- tests/test_unit_crm.py             |  33 +++++++++++++++++++++++++++
- tests/test_unit_kernel.py          | 246 +++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++--
+ reports/mani_voce_piano.md         |   2 ++
+ reports/stato_progetto.md          |   2 +-
+ reports/ultimo_report.md           |  31 ++++++++++++++++++-------------
+ tests/test_unit_cassetta.py        |  91 ++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++---
+ tests/test_unit_gate.py            |   4 ++++
 ```
 
-NB: regola «n/d» — il conteggio di `reports/handoff.md` non è misurabile mentre lo si scrive e la riga di totale è tolta; gli altri conteggi sono presi con i report già in stage. Il diff è contro main `7c5b2700`, mergiato nel ramo il 10 dicembre: non contiene i file arrivati da main.
+NB: regola «n/d» — il conteggio di `reports/handoff.md` non è misurabile mentre lo si scrive; tolta la riga di totale. Base: merge-base con origin/main (7c5b2700).
 
 ## §3 GIT LOG --ONELINE (sessione)
 
 ```
-cb3b81f3 Merge di origin/main (7c5b2700, #439 riallineamento) nel ramo della #442: conflitti solo nei report (regola 3: report di questo ramo tenuti, stato snello di main con la voce della #442 e le note della #435, roadmap unita)
-57f62eba docs(fine-task): R2 salvavita — report e handoff dopo il merge di main 94f01b80
-5a018c59 Merge di origin/main 94f01b80 (#443) in claude/r2-budget-settimanale
-e0dd6881 docs(fine-task): R2 salvavita del forte — report, stato, handoff con i verdetti #921–#927-R2
-74a0c278 chore(revisore): memoria review #927 — APPROVATO CON RISERVE
-69194297 chore(revisore): memoria review #927 — APPROVATO CON RISERVE
-4d4c4da3 Merge di origin/main c81f30f2 (#437, #441, #435) in claude/r2-budget-settimanale
-6e705ae2 fix(r2): invio Telegram fuori dal lucchetto provato, doctor col tetto a zero
-262b19a4 chore(revisore): memoria review #926 — APPROVATO CON RISERVE
-6d86cc8a fix(r2): riserve della review #924-R2 sul salvavita
-93c70616 chore(revisore): memoria review #925 — APPROVATO CON RISERVE
-139e6679 feat(r2): salvavita del cervello forte al posto del budget settimanale
-644cc6b0 chore(revisore): memoria review #924 — APPROVATO CON RISERVE
-4a02cf99 docs(fine-task): R2 budget settimanale — report, stato, handoff con i verdetti #921-R2 e #922-R2
-60aec670 fix(r2): riserve della review #921-R2 sul budget settimanale
-cff92725 chore(revisore): memoria review #922 — APPROVATO CON RISERVE
-e96f7134 feat(r2): budget settimanale del cervello forte — tetto della settimana e 20% al giorno
-1b72598e chore(revisore): memoria review #921 — APPROVATO CON RISERVE
+79b3554b Merge di origin/main (7c5b2700, #439 riallineamento) nel ramo delle note (#445): stato_progetto snello di main più la riga della #445
+f029595c docs(fine-task): handoff della #445 — verdetto #942-MV riemesso con i path completi (gate B)
+0928ebdf docs(fine-task): report e handoff della #445 — forma larga dei comandi, merge di main 94f01b80 (verdetti #941–#943-MV)
+196d3bcc Merge di origin/main (94f01b80, #443 CRM) nel ramo delle note (#445); nota del bot #435 V-1 portata nella riga della firma
+e177edf1 fix(sviluppo): «no 412 aspetta» per una PR viva è un NO, «mergia 412 subito» riceve una risposta fissa, mai il modello (bot #445 V-1/V-3, review #941–#943-MV)
+be5c959d chore(revisore): memoria review #943 — APPROVATO
+c7e21159 chore(revisore): memoria review #942 — APPROVATO CON RISERVE
+41bc3033 chore(revisore): memoria review #942 — APPROVATO CON RISERVE
+188cf7b6 chore(revisore): memoria review #941 — APPROVATO CON RISERVE
+62aab4c4 docs(fine-task): report e handoff — note basse dopo il merge della #435 (verdetti #939–#940-MV)
+5f20111e fix(sviluppo,gate): «no 3 volte» non è un comando, il codice solo dopo «mergia» e con l'alfabeto giusto; modules/__init__ al livello 3 (bot #435 V-1, verifica esterna #435 V-2, review #939-MV, #940-MV)
+d0dbf154 chore(revisore): memoria review #940 — APPROVATO
+9a5e41ac chore(revisore): memoria review #939 — APPROVATO CON RISERVE
 ```
 
-NB: il commit di fine-task che contiene questo file non compare in questo log, per costruzione. Il suo hash è nel `git log` del branch dopo il push.
+NB: i commit di fine-task che contengono questo file non compaiono tutti in questo log, per costruzione (manca almeno l'ultimo).
 
 ## §4 VERDETTO DEL REVISORE (per commit motore)
 
-Sei review sul diff staged prima del commit: #921-R2 (e96f7134) e #922-R2 (60aec670) sul budget settimanale poi tolto; #924-R2 (139e6679), #925-R2 (6d86cc8a), #926-R2 (6e705ae2) sul salvavita; #927-R2 sul merge di main (4d4c4da3). Il numero #923-R2 non esiste: il revisore l'ha saltato perché su main c'era già #923-CRM. Il secondo merge di main (5a018c59, 94f01b80) non tocca file del perimetro: nessuna review richiesta.
-
-**#921-R2 e #922-R2 sono RIEMESSI per il gate B** (regola del fine-task «Gate B rosso su un verdetto»): citavano `reports/r2_budget_settimanale.md`, poi rinominato in `reports/r2_salvavita_forte.md` e riscritto. Il revisore ha cambiato solo quelle 4 citazioni nella forma `<commit>:<path>` riga N; esito e testo identici. Gli originali integrali sono nel §4 di `reports/handoff.md` al commit 4a02cf99 di questo ramo. Le righe di `gas.py` citate da #921/#922 si riferiscono al codice di quei commit, poi riscritto dal salvavita.
-
-### Review #921-R2 (commit e96f7134), riemesso
+- 5f20111e: #939-MV e #940-MV (secondo giro sullo stesso diff staged, dopo la correzione di R-939MV-1).
+- e177edf1: #941-MV, #942-MV e #943-MV sullo stesso diff staged corretto.
 
 ## VERDETTO: APPROVATO CON RISERVE
 
-Riemissione del verdetto #921-R2 per il gate B: cambiate solo le citazioni del file rinominato.
+Review #939-MV sul diff STAGED del ramo claude/mani-voce-note-firma (base main c81f30f2): 5 file, +52 righe, -12. Prima ho letto CLAUDE.md (sezione 5), le righe di reports/stato_progetto.md sulla #435 e la mia memoria. Nel diff non ci sono antipattern del Wall of Shame: niente history tagliata a mano, niente output dei tool simulato. Non tocca i guardrail del kernel.
 
-Review #921-R2. Ho revisionato il diff staged su `claude/r2-budget-settimanale`, sopra 078a32af: 8 file, +524/−79, sha256 del diff `b6d76a7b…`. Lo sha è identico prima e dopo il commit della memoria.
-
-**Esito sui punti che chiedevi**
-- **Finestra mobile**: è corretta. Il conto e la data di ripresa usano la stessa finestra. La ripresa trova sempre una data entro 7 giorni se il tetto è sopra zero.
-- **Compatibilità con il codice vecchio**: in lettura regge, in scrittura no (riserva 1).
-- **Lavori importanti ai gratuiti al tetto**: nessun percorso li manda lì.
-- **Tipi e §9 (mai eccezioni)**: tutto a posto tranne un punto latente, la classe `TettoForte` (riserva 3).
-
-**Elementi del diff esaminati**
-1. `gas.py:1484` — tiene nel conto solo i giorni con `(oggi - giorno).days < 7`. Rischio: finestra sfasata di un giorno rispetto alla ripresa. La finestra combacia con `0 <= (g-d).days < 7` di `gas.py:1579`. Il mutante `<=` muore su T120c. — ok
-2. `gas.py:1579` — la ripresa prova i giorni da oggi a +7 contro entrambi i tetti. Rischio: data sbagliata o ciclo che non trova niente. Sonde:
-   - quota 100% e 30 $ spesi oggi → ripresa a +7;
-   - 4,60 oggi e 23 ieri → «il 12/12»;
-   - tetto a 0 → nessuna data.
-
-   Il mutante che toglie il tetto del giorno muore su T120e3. — ok
-3. `gas.py:1677` — scrive `giorni` più `giorno`/`usd` di oggi. Rischio: compatibilità all'indietro. Il codice di HEAD legge il file nuovo correttamente (sonda: 1.25). Se però il codice vecchio SCRIVE, riscrive il formato vecchio e la settimana si perde (riserva 1). Il mutante «giorni non scritto» muore su T120b. — riserva
-4. `gas.py:5984` più il contesto in `gas.py:6209` — al tetto il turno si ferma dichiarato. Il controllo del tetto c'è solo sul rung `claude-cli` e l'instradamento non è cambiato. Rischio: un lavoro importante che finisce ai gratuiti. Esiti:
-   - T120h: `/forte` al tetto della settimana non chiama nessun modello;
-   - sonda col conto a 23 e `GAS_SOLO_OPUS=0`: il lavoro semplice va a flash-lite, il forte non viene chiamato;
-   - riflessione (`gas.py:5019`), `in_sottofondo` (`gas.py:5621`), piano (`gas.py:5561`, il mutante muore su T120j) e CRM (`modules/crm/scrittore.py:222`, test in `tests/test_unit_crm.py:2356`) si fermano tutti.
-
-   — ok
-5. `modules/notte/notte.py:955` (contesto, non toccato) — riconosce gli errori esterni dal prefisso «Cervello forte fermo», che resta uguale. Un fermo settimanale dura al massimo 7 giorni, sotto la soglia di pausa di 14 errori esterni di fila. — ok
-6. `gas.py:1537` — `TettoForte` è una sottoclasse di tuple con `periodo`. Spacchettamento, `==` con una tupla e json funzionano. Copia e serializzazione no (riserva 3). — riserva
-
-**Riserve, tutte BASSE**
-1. **R-921R2-1**: il codice vecchio che scrive sul conto cancella la storia della settimana. Sonda: 11,75 $ diventano 1,75 $. Il caso reale è dopo il merge: bot Telegram, voce, CRM (`com.gas.crm`) e sottofondo restano in memoria col `gas.py` vecchio finché non si riavviano. Lo stesso vale per un rollback. Il tetto del giorno resta intatto, quello della settimana conta meno del vero.
-   - La frase «il codice vecchio lo legge ancora» di `e96f7134:reports/r2_budget_settimanale.md` riga 9 è vera solo in lettura.
-   - Da fare: dichiararlo nei Limiti del documento e mettere nel §0 dell'handoff «dopo il merge riavvia bot, voce e CRM».
-2. **R-921R2-2**: T120g (`tests/test_unit_kernel.py:14329`) usa `kernel_tmp()` senza conto, quindi non mette il kernel al tetto. Ho provato un mutante che al tetto ferma anche i lavori semplici: sopravvive.
-   - Il codice staged è giusto (sonda), ma la voce ✅ della roadmap «al tetto i lavori semplici passano ai gratuiti» non è fissata da nessun test.
-   - Da fare: scrivere `_conto120(k, {_g120(1): 23.0})` nel kernel di T120g.
-3. **R-921R2-3**: `TettoForte` non si copia né si serializza. `copy.copy`, `deepcopy` e `pickle` danno tutti `TypeError` (`__new__() missing … 'tetto'`).
-   - Oggi nessun chiamante lo copia (controllati run_turn, riflessione, in_sottofondo, CRM): è una trappola latente per §9.
-   - Da fare: `def __getnewargs__(self): return (self[0], self[1], self.periodo)`.
-4. **R-921R2-4**: il documento non rende esplicita una conseguenza della scelta 20% × 7 = 140%.
-   - Con i default, 5 giorni al tetto del giorno esauriscono la settimana; poi il forte resta fermo circa 2 giorni.
-   - Con `GAS_SOLO_OPUS` acceso (default) in quei giorni Gas non risponde a niente.
-   - Va scritto nelle «Decisioni per l'operatore» di `reports/r2_budget_settimanale.md`.
-
-**Note COSMETICHE**: `gas.py:6603` (il doctor dice «fermo fino a domani» mentre la riga della settimana dice «riprende il 12/12», sonda); `gas.py:1630` («fino ad allora» senza nessuna data quando il conto è illeggibile); `gas.py:1471` (quando c'è `giorni`, `giorno`/`usd` non vengono validati: un file corretto a mano dà 9,0 col codice vecchio e 1,0 col nuovo); la frase «della settimana» della riflessione (`gas.py:5019`) non ha test; il test CRM è finito sotto il commento della sezione «Decisione 18» (`tests/test_unit_crm.py:2353`).
-
-**Esecuzioni**
-- Suite del kernel: 1239 PASS, 0 FAIL (riprodotto).
-- pytest crm, sottofondo, notte, voice_server, claude_cli: 1016 passed.
-- 4 mutanti sulla suite vera in copie dell'indice, tutti uccisi. T79a fallisce solo nelle copie, per il `git init` vuoto: non dipende dal diff.
-
-**Non verificato**
-- Il comportamento sul Mac (processi lunghi di launchd, riavvii): qui non si riproduce. Per questo R-921R2-1 è dedotta dalla sonda del codice vecchio, non osservata sul Mac.
-- `claude -p` vero e il costo reale riportato dalla CLI.
-- Cambi di fuso o d'ora con giorni «futuri» nel conto: il fail-closed è quello di prima, non l'ho risondato.
-- Le citazioni delle pagine Anthropic in `reports/r2_regole_abbonamento.md`: non le ho rilette online.
-
-**Memoria del revisore**: riga contatore `#921-R2` e due lezioni nuove (scrittura del codice vecchio su un formato nuovo; sottoclassi di tuple con `__new__` a più argomenti). Sono committate con `scripts/commit_memoria_revisore.sh` nel commit `1b72598` su `claude/r2-budget-settimanale`, quindi HEAD si è spostato di un commit. Il resto dello staged è intatto (stesso sha256).
-
-File:
-- /home/user/Gas/.claude/agents/memoria_revisore.md
-- /home/user/Gas/gas.py
-- /home/user/Gas/tests/test_unit_kernel.py
-- /home/user/Gas/reports/r2_budget_settimanale.md
-- le sonde in /tmp/claude-0/s/018909214455/scratchpad/sonde/
-
-### Review #922-R2 (commit 60aec670), riemesso
-
-## VERDETTO: APPROVATO CON RISERVE
-
-Riemissione del verdetto #922-R2 per il gate B: cambiate solo le citazioni del file rinominato.
-
-Review #922-R2. Ho guardato il diff staged su `claude/r2-budget-settimanale`, sopra e96f713: 5 file, +98/−19. L'impronta sha256 del diff è 9928625d e non è cambiata durante la review. Il diff chiude le quattro riserve BASSE della #921-R2 e quasi tutte le cosmetiche. Il fail-closed non si riapre. Resta una riserva BASSA di processo.
-
-**Elementi del diff esaminati**
-
-- `gas.py:1478` — se c'è `giorni`, la copia `giorno`/`usd` entra nell'elenco `voci` e si valida. Rischio: che il fail-closed si riapra o che quel giorno si conti due volte. Ho provato a mano 10 file limite:
-  - diventano illeggibili (None, forte fermo): file con solo `giorno`, solo `usd`, `usd` null o booleano, `giorno` null, giorno nel futuro;
-  - una copia più bassa del valore in `giorni`, o più vecchia di 7 giorni, non cambia niente;
-  - con `giorni` vuoto e una copia valida, vale la copia.
-
-  La copia può solo alzare il conto o renderlo illeggibile, mai abbassarlo. **ok**
-- `gas.py:1492` — per la copia (ultimo elemento di `voci`) si prende il più alto invece della somma. Rischio: doppio conteggio, o un valore più basso che vince. Mutanti uccisi: «max diventa somma» (8 test falliti), «max diventa min», «copia non letta», «copia riconosciuta come primo elemento». Una scrittura dopo una copia più alta lascia il file coerente (`giorno`/`usd` 9.5 = `giorni` di oggi 9.5). **ok**, con una nota cosmetica sotto.
-- `gas.py:1559` — `TettoForte.__getnewargs__` restituisce (usato, tetto, periodo). Rischio: copia e salvataggio (copy, deepcopy, pickle) che perdono `periodo` o danno errore. T120l passa; togliendo il metodo esce il TypeError. **ok**, R-921R2-3 chiusa.
-- `gas.py:6620` — la riga «conto di oggi» del doctor dice la ripresa vera e non solleva eccezioni (`quando_riprende_claude_cli` intercetta tutto). Con un tetto a zero non scrive più «fino a domani». Il mutante che rimette «fino a domani» è ucciso da T120k2. **ok**
-- `tests/test_unit_kernel.py:14330` — T120g ora mette il kernel al tetto e controlla che lo sia davvero. Il mutante «il controllo del tetto vale per tutti i modelli» ora muore. **ok**, R-921R2-2 chiusa.
-- `tests/test_unit_kernel.py:14451` — T120n copre tre casi: vale il più alto, copia rovinata dà illeggibile, copia di ieri contata una volta sola. **ok**
-- `tests/test_unit_crm.py:2352` — il test del CRM è solo spostato sopra l'intestazione della sezione «Gas usa il CRM» (`tests/test_unit_crm.py:2374`), accanto a `test_scrittore_opus`. **ok**
-- `60aec670:reports/r2_budget_settimanale.md` righe 26 e 27 — R-921R2-1 e R-921R2-4 sono dichiarate nei limiti. Ho rifatto il conto: 5 × 4,60 = 23,00, poi circa 2 giorni di fermo. **ok**, ma vedi R-922R2-1.
-
-**Esecuzioni rifatte da me**
-- Suite del kernel: **1243 passati, 0 falliti** (con `HF_HUB_OFFLINE=1`).
-- Pytest crm, sottofondo, claude_cli, notte: **767 passati**.
-- Mutanti: **8 su 9 uccisi**. Sopravvive solo il cambio `or` → `and` sul controllo delle due chiavi della copia (gas.py:1478).
-- Nessun problema di spazi (`--check` pulito), nessun carattere invisibile, compilazione ok.
-- Wall of Shame: nessun taglio della storia (l'indice usato lavora su `voci`, non sulla storia), nessuna simulazione di tool, limite di 10 giri intatto, regola §9 rispettata.
-
-**Finding**
-
-1. **R-922R2-1 (BASSA, processo)**: R-921R2-1 è chiusa solo a metà. Il riavvio di bot, voce e CRM dopo il merge è scritto solo nel documento di disegno, che l'operatore difficilmente legge. Va messo nel §0 dell'handoff e in `reports/stato_progetto.md` al fine-task, insieme alle riserve #921-R2 segnate come chiuse. Oggi lo stato non ha nessuna voce R-921R2. Senza il riavvio, al primo uso del forte il codice vecchio cancella la storia della settimana.
-2. **COSMETICA**: nessun test per un conto con `giorni` e una sola delle due chiavi della copia. Per questo il mutante `or`→`and` sopravvive. Il codice attuale fa già la cosa giusta (dà illeggibile, l'ho provato a mano).
-3. **COSMETICA**: `60aec670:reports/r2_budget_settimanale.md` riga 18 dice ancora che la coda automatica è «da decidere (vedi sotto)». La decisione 3 ora la esclude.
-4. **COSMETICA**: il titolo di T120m (`tests/test_unit_kernel.py:14434`) promette «dati di clienti» e «mai i gratuiti». Però il test non ha contatti salvati né chiavi dei modelli gratuiti, quindi quella parte non prova niente. La parte «della settimana» invece è provata (il mutante «di oggi» muore).
-5. **COSMETICA**: la copia si riconosce dalla posizione (`gas.py:1492`, ultimo elemento di `voci`). Unirla in un passo dopo il ciclo sarebbe più leggibile. Il comportamento è corretto.
-
-**Rischi esclusi (non verificati)**
-- Non ho verificato che l'operatore abbia davvero deciso 23,00 $, 20% e niente coda. La decisione arriva tramite M1 e nella bacheca non c'è traccia. Nel codice i valori di default non cambiano, quindi il rischio è solo sulla documentazione.
-- Non ho provato sul Mac un bot, una voce o un CRM con il codice vecchio che scrivono sul file nuovo: non lo posso riprodurre qui. Il comportamento è stato provato con la sonda della #921-R2.
-- Non ho provato i test vicino alla mezzanotte locale: i giorni si calcolano una volta all'inizio del blocco T120.
-
-**Memoria**: riga #922-R2 e una lezione nuova (lettore che unisce la copia di compatibilità e il campo nuovo: si prende il massimo, e il file con una chiave sola deve restare illeggibile). Committata con `scripts/commit_memoria_revisore.sh` in cff9272; il diff staged è rimasto intatto (stesso sha256).
-
-File toccati dalla review: /home/user/Gas/.claude/agents/memoria_revisore.md
-
-### Review #924-R2 (commit 139e6679)
-
-## VERDETTO: APPROVATO CON RISERVE
-
-Review #924-R2. Diff staged su `claude/r2-budget-settimanale` sopra 4a02cf99: 9 file, +397/−527, sha256 del diff fde5571a…, identico prima e dopo il commit della memoria. Rispetto alla base 078a32af, gas.py cambia solo in 5 punti; `modules/crm/scrittore.py` e `reports/crm/guida.md` tornano uguali alla base. Letture fatte: CLAUDE.md sez. 5, stato_progetto (riga R2), memoria del revisore.
-
-**Elementi del diff esaminati**
-- `gas.py:1488` — tetto di default 5,75 (23,00 × 0,25); il valore del .env vale anche se alza il tetto (limite massimo 1000). Rischio cercato: abbassamento silenzioso (V-1). Esito: ok, T120a lo prova con 10, 2 e «abc».
-- `gas.py:1532` — `registra_uso_claude_cli` conserva il segno `avvisato` sotto lo stesso lucchetto. Rischio cercato: una scrittura successiva cancella il segno e l'avviso parte due volte. Esito: ok. Sonda con 8 processi × 3 registrazioni: conto 17,0 esatto (nessun aggiornamento perso) e 1 solo avviso.
-- `gas.py:1541` — l'avviso viene chiamato fuori dal `with` di registra. Rischio cercato: lo stesso processo che si blocca da solo su flock aprendo il lucchetto due volte. Esito: ok.
-- `gas.py:1599` / `gas.py:1602` — il segno si scrive sotto lucchetto prima dell'invio; l'invio parte a lucchetto già rilasciato; tutto è dentro try e in caso di errore torna False. Rischio cercato: Telegram che solleva un'eccezione o blocca il turno. Esito: ok. `invia_notifica` non solleva, invia in parallelo con timeout di 15 s, e il segno impone un solo tentativo al giorno (T120j). Riserva sui test (R-924R2-1).
-- `gas.py:2363` — il kernel avvisa solo con conto leggibile (`t[0]` non None). Il doctor (`gas.py:6533`) legge e basta, senza effetti. Esito: ok.
-- `gas.py:1611` — `messaggio_tetto_forte`: il prefisso «Cervello forte fermo» resta intatto per la notte. Il controllo GAS_SOLO_OPUS e «Riprende domani.» non compaiono nel ramo «conto illeggibile». Esito: ok.
-- Instradamento al tetto: nessun blocco del diff tocca la scelta del modello. Al tetto i lavori importanti non vanno ai gratuiti (T120c e T120f), quelli semplici sì solo con GAS_SOLO_OPUS=0 (T120e). Esito: ok.
-- `tests/test_unit_kernel.py:14235` — `gas.datetime` bloccato al 2026-03-10 e ripristinato nel finally (`tests/test_unit_kernel.py:14414`); T120 è l'ultimo blocco della suite. In gas.py non c'è nessun `isinstance(…, datetime)`. Esito: ok, V-2 chiusa.
-- `tests/test_unit_crm.py:2366` — data bloccata con monkeypatch e `invia_notifica` finta. Esito: ok.
-- Compatibilità del conto: il codice vecchio ignora `avvisato` in lettura. In scrittura lo cancella: al massimo un avviso doppio, e i processi vecchi si fermano già a 4,60. Esito: ok.
-
-**Esecuzioni**
-- Suite kernel su una copia dell'indice: 1237 PASS, 0 FAIL.
-- Suite ridotta T115+T120: 43/0.
-- pytest completo nel repo: 4996 passati, 2 saltati, 34 falliti, tutti in `tests/test_unit_web_browser.py`. Causa: «bwrap non funziona» in questo ambiente; il modulo non è toccato dal diff.
-- Spia su pytest: l'unico test che arriva all'avviso è quello CRM nuovo, con la funzione finta. Nessun test raggiunge l'`invia_notifica` vera.
-- Mutanti: 8 uccisi su 10.
+**Cosa ho controllato nel diff**
+- `modules/sviluppo/esiti.py:66`: la regex `_COMANDO_OPERATORE` ora ha due rami. Il codice è ammesso solo dopo «mergia/mergiala» ed è una classe di caratteri costruita da CODICE_ALFABETO con lunghezza esatta CODICE_LUNGHEZZA; dopo «no/non mergiare» non è ammesso niente.
+  - Rischio esaminato: un codice di `_nuovo_codice` rifiutato dalla regex, oppure caratteri speciali dell'alfabeto che rompono la regex.
+  - Prova: 20.000 codici veri, ciascuno in 3 forme (maiuscolo, minuscolo con «la PR #N» e «.», «#9999999» con «!»), quindi 60.000 casi: 0 errori, e `codice_del_comando` restituisce lo stesso codice. L'alfabeto è fatto solo di lettere e cifre, quindi non rompe la classe di caratteri.
+  - «non mergiare 412» trova la seconda alternativa (dopo «no» ci vorrebbe uno spazio, quindi la regex torna indietro). «mergiala 412» funziona allo stesso modo.
+  - Restano rifiutati lo spazio U+00A0 e la «ı» turca (`re.ASCII`).
+  - Esito: ok.
+- `modules/sviluppo/esiti.py:351`: `comando_operatore` legge il gruppo 2 o il gruppo 5 secondo il ramo; `codice_del_comando` legge il gruppo 3, che esiste solo nel ramo MERGIA. Rischio esaminato: gruppo sbagliato o None non gestito. I due rami si escludono, il try/except §9 resta. Esito: ok.
+- `modules/sviluppo/cassetta.py:1212`: CODICE_ALFABETO e CODICE_LUNGHEZZA ora vengono da esiti. Rischio esaminato: due alfabeti diversi tra chi crea il codice e chi lo legge. Ora la fonte è una sola, e il test in `tests/test_unit_cassetta.py:2140` e in quello successivo verifica che coincidano. Esito: ok.
+- `modules/sviluppo/cassetta.py:558`: il commento ora dice «codice casuale dell'ultimo avviso». È coerente con F1. Esito: ok.
+- `modules/gate/gate.py:542`: `modules/__init__.*` (estensioni di `_OMBRA_ESTENSIONI`, maiuscole/minuscole, punto finale) va al livello 3 solo con `len(puliti) == 2`.
+  - Prove dirette: `modules/memory/__init__.py` resta 2, `modules/__init__.txt` 2, `./modules/__init__.py` e `modules//__init__.py` 3, `modules/__INIT__.PY` 3.
+  - Il gate non apre buchi nuovi: la modifica alza soltanto dei livelli.
+  - Esito: riserva R-939MV-1 (sotto).
+- `tests/test_unit_gate.py:906`: due casi al livello MAI e `modules/memory/__init__.py` al livello 2. Esito: ok.
+- Chiamanti, file di contesto non toccati: `modules/telegram/bot.py:996` e `modules/telegram/bot.py:1112`, `modules/voice/server.py:1187` e `modules/voice/server.py:1197` passano tutti da `cassetta.e_comando_merge`, cioè `esiti.comando_operatore(testo) is not None` (`modules/sviluppo/cassetta.py:1501`). Restano coerenti: riconoscono solo meno frasi come comandi. Esito: ok, con la riserva R-939MV-2.
+- Test: `tests/test_unit_cassetta.py` + `tests/test_unit_gate.py` danno 1073 passed, rilanciati da me.
 
 **Riserve**
-1. **R-924R2-1 BASSA**: nessun test fissa l'ordine «segno prima dell'invio», che è proprio la difesa contro l'avviso doppio tra processi. Ho provato il mutante «segno scritto dopo l'invio, fuori dal lucchetto»: passa tutti i T120 e il test CRM, ma con 8 processi manda 4-5 avvisi invece di 1. Correzione: in `_invia120` (`tests/test_unit_kernel.py:14242`) leggere il conto al momento dell'invio e verificare che `avvisato` sia già quello di oggi.
-2. COSMETICA: nessun test prova il caso `usato == tetto` (il mutante `<` → `<=` in `gas.py:1595` sopravvive).
-3. COSMETICA: con `GAS_CLAUDE_CLI_TETTO_USD=0` le frasi «Riprende domani.» (`gas.py:1626`) e «fino a domani» sono false.
-4. COSMETICA: quando il CRM si ferma col tetto abbassato, l'avviso non parte (`modules/crm/scrittore.py:219` usa la funzione senza avviso). `reports/r2_salvavita_forte.md:14` invece dice «al primo stop».
-5. COSMETICA: nell'avviso c'è una finestra di microsecondi a mezzanotte tra la lettura del conto e il calcolo di `oggi` (stesso schema già presente in registra nella base).
-6. COSMETICA: `_td120` non è usato (`tests/test_unit_kernel.py:14226`); il titolo di T120j dice «il turno va avanti» ma il test non esegue nessun turno.
-
-**Note di processo** (da fare al fine-task, non nel diff):
-- `reports/stato_progetto.md:9`, handoff, ultimo_report e diff_sessione descrivono ancora il budget settimanale. R-921R2-1…4, R-922R2-1 e le cosmetiche #922-R2 non valgono più, perché il codice che le riguardava è stato tolto.
-- Il riavvio di bot, voce e CRM dopo il merge serve ancora, con un motivo diverso: finché non riavviati, quei processi si fermano a 4,60 e non mandano l'avviso.
+- **R-939MV-1 BASSA**: `modules/__pycache__/__init__.cpython-311.pyc` (provato con `livello_scrittura`) resta al livello 2. Dato che `modules/__init__.py` esiste, Python carica quel .pyc al suo posto se mtime e dimensione scritti nell'intestazione coincidono con la sorgente. È la stessa porta della V-2, anche se serve la firma dell'operatore. Correzione: nello stesso ramo, anche `puliti == ("modules", "__pycache__", "__init__.*")` al livello 3.
+- **R-939MV-2 BASSA**: un codice scritto nella forma sbagliata («mergia 412 K7Q3», 6 caratteri, «no 412 aspetta») prima riceveva un diniego chiaro. Ora va al modello come frase normale. Rischio: il modello potrebbe rispondere come se avesse eseguito, mentre il merge non parte. È un problema di esperienza d'uso, non di sicurezza, perché senza il comando firmato non si mergia niente.
+- **Cosmetica**: tre righe vuote prima della nuova sezione in fondo a `tests/test_unit_cassetta.py` (PEP8 E303).
 
 **Cosa NON ho verificato**
-- L'invio Telegram vero: qui non c'è nessun token.
-- Il comportamento sul Mac con processi vecchi ancora attivi: non riproducibile qui.
-- Un blocco della risoluzione DNS oltre il timeout di urlopen: non provato.
-- `test_unit_web_browser`: fallisce per l'ambiente (bwrap), non per il diff.
-
-Memoria aggiornata con la riga #924-R2 e una lezione nuova (prima #923 libera su main, dove c'è #923-CRM), committata da sola nel commit 644cc6b0. Il resto dell'indice è intatto.
-
-File: /home/user/Gas/.claude/agents/memoria_revisore.md, /home/user/Gas/gas.py, /home/user/Gas/tests/test_unit_kernel.py, /home/user/Gas/tests/test_unit_crm.py, /home/user/Gas/reports/r2_salvavita_forte.md
-
-### Review #925-R2 (commit 6d86cc8a)
-
-## VERDETTO: APPROVATO CON RISERVE
-
-Review #925-R2. Diff staged su claude/r2-budget-settimanale sopra 139e6679: 3 file, +43/−10. L'impronta sha256 del diff comincia per 874d69de, uguale prima e dopo il commit della memoria. Lette CLAUDE.md sez. 5, stato_progetto e la memoria. Nel diff non c'è slicing della history: `_avvisi120[-1:]` taglia una lista del test, non la cronologia. Nessuna simulazione di output dei tool, nessun guardrail indebolito, 0 caratteri Cf/CR, `--check` pulito.
-
-**Elementi esaminati**
-1. `tests/test_unit_kernel.py:14244` — il finto `_invia120` legge il conto nel momento dell'invio. T120b controlla `_segno_al_invio120 == [_oggi120]` (`tests/test_unit_kernel.py:14284`).
-   - Rischio: che il mutante «segno dopo l'invio» sopravviva.
-   - Esito **ok**. Ho scritto il segno dopo `invia_notifica`, fuori dal `with`: T120b fallisce, mutante ucciso.
-   - Il test regge anche se il conto manca al momento dell'invio: l'eccezione del finto la prende `avvisa` (§9), la lista resta vuota e il test fallisce.
-   - Il `clear()` a `tests/test_unit_kernel.py:14280` impedisce che gli invii dei test successivi registrino segni. R-924R2-1 è **chiusa**.
-2. `gas.py:1570` — `_quando_riparte_forte` è usata dall'avviso (`gas.py:1581`) e dal messaggio nel turno (`gas.py:1633`).
-   - Rischio: un tetto negativo o NaN nel `.env`. `_env_float` lo porta a 0 (`max(0.0, nan)` = 0.0), quindi il messaggio dice «torna sopra zero», coerente col forte fermo (usato ≥ 0).
-   - Esito **ok**. Mutanti `tetto >= 0.0`, «Riprende domani.» e «riparte domani» uccisi da T120m.
-3. `tests/test_unit_kernel.py:14397` — T120l prova il consumo esattamente uguale al tetto.
-   - Esito **ok**. Uccisi i mutanti `usato <= tetto` in `avvisa` e `usato > tetto` in `tetto_claude_cli_superato`; il secondo fa fallire anche T99h, T99i e T120i.
-4. `reports/r2_salvavita_forte.md:14` — frase sul CRM.
-   - Verificata su `modules/crm/scrittore.py:219`: lì c'è la funzione di modulo, che non avvisa. L'avviso parte solo da registra (`gas.py:1541`) o dal metodo del kernel (`gas.py:2370`).
-   - Elenco degli stop verificato: run_turn (`gas.py:6155`), riflessione (`gas.py:4969`), in_sottofondo (`gas.py:5567`). Notte e sottofondo passano dal GasKernel (`modules/notte/notte.py:1171`). Esito **ok**.
-
-**Esecuzioni** (su una copia dell'indice): suite kernel 1239 PASS / 0 FAIL; pytest crm 227 + sottofondo 215 = 442 passati. Coincidono con quanto dichiarato. Mutanti uccisi: 6 su 7.
-
-**Riserve**
-- **R-925R2-1 BASSA**: nessun test garantisce che l'invio Telegram resti FUORI dal lucchetto (`gas.py:1609`).
-  - Ho spostato `invia_notifica` dentro il `with`: la suite passa 1239/0, il mutante sopravvive.
-  - Il codice di oggi è corretto. Ma `INVIO_TIMEOUT_SECS` vale 15 s per destinatario (`modules/telegram/bot.py:349`) e il lucchetto si aspetta 5 s. Con l'invio dentro, una registrazione in parallelo andrebbe in TimeoutError e il forte resterebbe senza conto fino al riavvio.
-  - Correzione: nel finto, un `flock(LOCK_EX|LOCK_NB)` su un nuovo `open` del `.lock`, registrando se riesce.
-- **R-925R2-2 COSMETICA**: la cosmetica 3 è chiusa solo a metà. Con tetto 0 il doctor dice ancora «tetto raggiunto, forte fermo fino a domani» (`gas.py:6547`).
-  - Provato con una sonda: «$0.00 su $0.00: …fino a domani» e «$0.40 su $0.00: …fino a domani».
-  - Contraddice `reports/r2_salvavita_forte.md:14` («i messaggi non dicono domani»). Basta usare `_quando_riparte_forte(tetto)` anche lì.
-- **COSMETICA**: `reports/r2_salvavita_forte.md:13` dice ancora «Riprende domani.» senza l'eccezione del tetto a zero, che sta nel punto successivo.
-- **Cosmetica 5** (finestra di mezzanotte): lasciata, accettabile, è lo stesso schema della base.
-
-**Non verificato**
-- Invio Telegram vero e flock fra processi su macOS e sulla VPS: non riproducibili qui, il test usa il finto.
-- La riscrittura del conto da parte di processi ancora col codice vecchio (perderebbero il segno `avvisato` fino al riavvio): è fuori da questo delta e ricade sotto R-922R2-1 (riavvio di bot, voce e CRM nel §0).
-- Il mutante «riga in env invece di t[1]» in `messaggio_tetto_forte`: equivalente in produzione, perché t viene dallo stesso env subito prima.
+- Non ho rilanciato `voice_server`, il runner del kernel né le altre 5 suite collegate: li stai facendo girare tu, e i 2204 passed li ho presi dalla tua dichiarazione.
+- Non ho verificato su un Mac reale che l'esecutore carichi davvero `modules/__pycache__` (non riproducibile qui). Il ragionamento si basa su come funziona l'import di CPython.
 
 **Memoria**
-- Riga `#925-R2 — 2026-12-06 — APPROVATO CON RISERVE — …` più una lezione nuova: un effetto esterno lento da tenere fuori da un lucchetto si prova con un finto che tenta `flock LOCK_NB`.
-- Committata da sola con `scripts/commit_memoria_revisore.sh` (commit 93c70616), senza toccare l'indice del diff sotto review.
+- Ho aggiunto la riga #939-MV e una lezione (controllare `__pycache__` quando si mette al livello 3 una sorgente di un pacchetto) in `/home/user/Gas/.claude/agents/memoria_revisore.md`.
+- Committata da sola con `scripts/commit_memoria_revisore.sh` (9a5e41ac). L'indice è rimasto com'era: 5 file staged, non toccato.
 
-File:
-- /home/user/Gas/gas.py
-- /home/user/Gas/tests/test_unit_kernel.py
-- /home/user/Gas/reports/r2_salvavita_forte.md
-- /home/user/Gas/.claude/agents/memoria_revisore.md
+## VERDETTO: APPROVATO
 
-### Review #926-R2 (commit 6e705ae2)
+Review #940-MV. È il secondo giro sul diff in staging del ramo claude/mani-voce-note-firma, sopra 9a5e41ac: 5 file, +54/−12. L'impronta sha256 del diff è d45384a5…, la stessa prima e dopo la review. Non ho toccato l'indice e il working tree è pulito.
+
+Elementi esaminati:
+- `modules/gate/gate.py:545` — porta al livello 3 (mai scrivibile) anche `modules/__pycache__/__init__.*`, con le estensioni di `_OMBRA_ESTENSIONI`. Rischio esaminato: le varianti di forma del percorso e il blocco per errore dei file vicini. Ho provato a mano `livello_scrittura`:
+  - vanno a 3: `MODULES/__PYCACHE__/__init__.cpython-312.opt-1.pyc`, `modules/./__pycache__/...`, `modules//__pycache__/...`, lo stesso percorso con uno spazio in fondo, `modules/__init__.py`;
+  - restano a 2: `modules/__pycache__/x.cpython-311.pyc`, `modules/memory/__pycache__/__init__.cpython-311.pyc`, `modules/__pycache__/__init__.txt`, `modules/__pycache__/__init__` (senza estensione).
+
+  Esito: ok. R-939MV-1 chiusa.
+- `tests/test_unit_gate.py:908` — caso nuovo per `modules/__pycache__/__init__.cpython-311.pyc` al livello 3, più `modules/memory/__init__.py` al livello 2. Rischio esaminato: che il test non leghi davvero la correzione. Ho provato con modifiche finte al codice:
+  - tornando alla vecchia condizione «solo len==2» un test fallisce, quindi la correzione è coperta;
+  - con «len>=3» al posto di «len==3» i test passano ancora. È solo più severo e non apre niente.
+
+  Esito: ok.
+- `tests/test_unit_cassetta.py:1721` — il codice d'esempio dei test è stato rinominato; il file ora finisce con un solo a capo (controllato byte per byte). Esito: ok, la cosmetica è chiusa.
+
+Rischio escluso: non ho rifatto l'analisi completa di `modules/sviluppo/esiti.py` e `modules/sviluppo/cassetta.py`, già revisionati nel #939-MV. Ho controllato solo che i loro test passino.
+
+R-939MV-2 (bassa, esperienza d'uso) resta aperta per scelta dichiarata dell'agente, con motivazione accettabile: nessun merge parte senza un comando firmato. Va tracciata in `reports/stato_progetto.md`.
+
+Test: 1175 passed (gate, cassetta, esiti).
+
+La riga contatore #940-MV è committata in /home/user/Gas/.claude/agents/memoria_revisore.md (commit d0dbf154). Nessuna lezione nuova.
 
 ## VERDETTO: APPROVATO CON RISERVE
 
-Review #926-R2. Ho esaminato il diff staged su `claude/r2-budget-settimanale` sopra 6d86cc8a: 3 file, +21/−7, sha256 del diff 960123c9, uguale prima e dopo la review. Prima della review ho letto CLAUDE.md (sezione 5), `reports/stato_progetto.md` (la parte su R2) e la mia memoria.
+Review #941-MV. Ramo claude/mani-voce-note-firma, HEAD 62aab4c4. Diff staged: 6 file, +99/−14, sha256 del diff a45d738a7021365fa51519eb7039086ec2ffecd5039058a314d4950a4952f1d2. Non ho toccato l'indice. La memoria è committata in 188cf7b6 e gli altri file staged sono rimasti come erano.
 
 **Elementi del diff esaminati**
-1. `tests/test_unit_kernel.py:14249` — al momento dell'invio Telegram, il finto `_invia120` apre di nuovo il file `.lock` del conto e prova a bloccarlo senza attendere (`flock` con LOCK_EX e LOCK_NB). Rischio esaminato: un blocco dello stesso processo su un altro open potrebbe non essere visto. Su Linux e Mac `flock` lavora per file aperto: un secondo open viene negato anche nello stesso processo. Il percorso del file coincide con quello del codice (`p.with_name(p.name + ".lock")`). Esito: ok.
-2. `tests/test_unit_kernel.py:14294` — T120b pretende `_lucchetto_libero120 == [True]`. Rischio esaminato: il mutante «invio dentro il with» potrebbe sopravvivere. Ho spostato l'invio di `gas.py:1609` dentro il `with`: la suite fa 1238 PASS e 1 FAIL (T120b). Una prova diretta sul mutante dà esiti `[False]`. **R-925R2-1 chiusa.** Esito: ok.
-3. `gas.py:6548` — il doctor al tetto ora dice «forte fermo, riparte » + `_quando_riparte_forte(tetto)`. Rischio esaminato: eccezioni o un testo sbagliato col tetto sopra zero. La funzione non ha effetti collaterali e riceve un float già limitato da `_env_float`. Una prova a mano con conto 7,00 e tetto 5,75 dà «tetto raggiunto, forte fermo, riparte domani». Esito: ok.
-4. `tests/test_unit_kernel.py:14433` — T120k prova anche il tetto "0" e controlla «su $0.00», «torna sopra zero» e l'assenza di «domani» (`tests/test_unit_kernel.py:14446`). Ho provato 3 mutanti del doctor e sono morti tutti in T120k: ritorno a «fino a domani», `_quando_riparte_forte(1.0)`, suffisso tolto. **R-925R2-2 chiusa.** Esito: ok.
-5. `reports/r2_salvavita_forte.md:13` — la riga del messaggio nel turno ora riporta l'eccezione del tetto a zero, che corrisponde a `messaggio_tetto_forte`. La riga 14 ripete la stessa eccezione: ridondante ma non sbagliato. Esito: ok.
+- `modules/sviluppo/esiti.py:73` — nuova regex `_COMANDO_LARGO`. Rischio: backtracking catastrofico. Esito: ok. La regex è lineare: con testo di 90.000 caratteri dà match in meno di 0,1 ms. `comando_largo` mette comunque un tetto di 90 caratteri. Grazie a `re.ASCII` la «ı» turca e U+00A0 non passano. «no 412abc», «no, 412», «nomergia 412» e «no 01 x» danno None.
+- `modules/sviluppo/cassetta.py:1241` — in `rispondi_merge`, la forma larga di una PR viva. Rischio: una strada per scrivere un MERGIA. Esito: ok. Il ramo MERGIA largo restituisce solo il testo fisso, prima di qualunque scrittura. Il NO largo va in `_rispondi_no`. «mergia 412 K7Q3M aspetta» riceve la risposta fissa e non scrive niente.
+- `modules/sviluppo/cassetta.py:1476` — in `merge_a_voce`, un MERGIA largo riceve `RISPOSTA_MERGIA_PER_SCRITTO`. Un NO largo apre la conferma «sì», che memorizza `no N` nella forma esatta, quindi `conferma_annullo` (`modules/sviluppo/cassetta.py:1077`) richiama la forma esatta. Esito: ok.
+- `modules/sviluppo/cassetta.py:1518` — `_largo_vivo` chiama `bersagli_no` (`modules/sviluppo/cassetta.py:1269`) solo se il testo comincia come un comando e non supera 90 caratteri. In quel caso legge un file di stato e un registro locali, senza rete e con le eccezioni intercettate. Rischio: costo e rischio per ogni messaggio Telegram. Esito: ok. Il costo è trascurabile: al massimo due letture locali per un messaggio candidato, zero per gli altri.
+- `modules/telegram/bot.py:996` — `e_comando_merge(text, Path(root))` sta prima di `rispondi_merge` (`modules/telegram/bot.py:1005`). Rischio: l'ordine dei controlli. Esito: ok nel codice. L'ho provato con un test usa e getta, poi cancellato, con una domanda viva per la 412:
+  - un «no 412 aspetta» da messaggio modificato riceve «messaggio modificato» e non scrive niente;
+  - lo stesso testo da un altro membro riceve `_COMANDO_SOLO_TUO`;
+  - il vocale non fidato «mergia 412 adesso» riceve `_COMANDO_SOLO_TUO`;
+  - «mergia 412 subito» dal mittente ammesso riceve «Niente fatto» e non scrive niente;
+  - «no 412 aspetta» dal mittente ammesso scrive il NO;
+  - dal Mac (`modules/voice/server.py:1197`) le due forme larghe ricevono `RISPOSTA_SOLO_TELEGRAM`.
+- `modules/voice/server.py:1187` — riceve `root` dal kernel. Se il kernel non ha root, la forma larga non viene riconosciuta e va al modello. Esito: ok, perché sul Mac il kernel ha root.
+- `tests/test_unit_cassetta.py:2153` — quattro test nuovi; R-924MV-2 è rovesciato. 327 passed su test_unit_cassetta.py e test_unit_esiti.py.
 
-**Esecuzione**
-- Suite del kernel su una copia dell'indice (HF_HUB_OFFLINE=1): 1239 PASS, 0 FAIL, come dichiarato.
-- Mutanti: 4 su 4 uccisi.
-- Nessuno slicing della history, nessuna simulazione dell'output dei tool. Il finto sostituisce solo Telegram, un servizio esterno, dentro il test.
-- Il fallback e la regola «mai eccezioni» di `avvisa_tetto_claude_cli` sono invariati.
+**Riserve**
+- **R-941MV-1 BASSA**: nessun test committato copre il cablaggio della forma larga in `modules/telegram/bot.py:996`, `modules/telegram/bot.py:1112` e `modules/voice/server.py:1197`. Ho provato il mutante «`e_comando_merge` ignora root»: oggi nessun test committato lo uccide, e con quel mutante un «no 412 aspetta» da messaggio modificato scrive il NO. Il mio test ad hoc invece fallisce con il mutante. Correzione: aggiungere a test_unit_cassetta.py un test end-to-end con `_con_domanda` e `monkeypatch.setattr(c, "_http", h)` che faccia passare la forma larga da `_handle_update` con un messaggio modificato e con un altro mittente, da `_gestisci_parlato` non fidato e da `_annulla_richiesta` del server.
+- **R-941MV-2 BASSA**: nel bot `_largo_vivo` viene calcolato due volte, prima in `e_comando_merge` e poi in `rispondi_merge`. Se una domanda per la PR N nasce tra le due chiamate, un NO largo da messaggio modificato o da un mittente non ammesso viene scritto. Riguarda solo il NO, mai il MERGIA, e la finestra dura millisecondi.
+- **Cosmetica**: in `tests/test_unit_cassetta.py:1752` l'assert `_az(...)[0] == "NO"` è duplicato.
 
-**Finding** (solo cosmetici, nessuno bloccante)
-- **R-926R2-1 COSMETICA**: se T120b fallisce, il messaggio stampa solo `(_avvisi120, _f120b)`. Non mostra `_lucchetto_libero120` né `_segno_al_invio120`, quindi non dice quale condizione è caduta.
-- **R-926R2-2 COSMETICA**: nessun test fa passare il doctor dal caso «tetto raggiunto» con un tetto sopra zero. In T120k il conto è $2.00, quindi le righe con 5,75 e 10 risultano OK e senza suffisso. Il mutante `_quando_riparte_forte(0.0)` nel doctor sopravvivrebbe: l'ho dedotto dal codice, non l'ho eseguito. Il codice reale dice «riparte domani» (prova a mano).
+**Cosa non ho verificato**: le suite di test_unit_telegram* e test_unit_voice_server.py. Le ho lanciate, ma dopo più di 2 minuti non avevano ancora finito e non ho atteso l'esito, quindi non le dichiaro verdi. Valgono i tuoi 2211 passed sulle 7 suite. Non ho verificato nemmeno il comportamento reale su Telegram e sul Mac, che non si riproducono qui.
 
-**Rischi esplicitamente esclusi**
-- Corsa tra più processi sul segno anti-doppione: non l'ho ripetuta. È già stata provata in #924-R2 con 8 processi, e questo diff non tocca quel codice.
-- Comportamento su Mac e sul VPS non verificato: ho provato solo su Linux di sviluppo. Il ragionamento sul `flock` per file aperto vale anche per macOS (BSD), ma non l'ho eseguito lì.
-- Piattaforme senza `fcntl` (Windows): il test importa `fcntl` e lì fallirebbe. Gas non gira su Windows, quindi non l'ho verificato.
+**Memoria**: aggiunte la riga #941-MV e una lezione sui riconoscitori che dipendono dallo stato e vanno coperti da test end-to-end del cablaggio, committate con `scripts/commit_memoria_revisore.sh` (188cf7b6) in `/home/user/Gas/.claude/agents/memoria_revisore.md`.
 
-**Memoria**
-- Riga contatore #926-R2 aggiunta, più 1 lezione: un chiamante che passa a un helper a due rami va provato su entrambi i rami.
-- File: `/home/user/Gas/.claude/agents/memoria_revisore.md`, già committato da `scripts/commit_memoria_revisore.sh` (commit 262b19a4).
-- Il diff staged è rimasto intatto (3 file).
-- Le riserve R-926R2-1 e R-926R2-2 vanno tracciate in `reports/stato_progetto.md` al fine-task.
+Verdetto originale #942-MV: il testo integrale, non ritoccato, sta in `reports/handoff.md` al commit 0928ebdf. Non è incollato qui perché il gate B controlla le citazioni anche dentro i blocchi di codice, e l'originale ne ha una col solo nome del file (nome ambiguo fra il server del CRM e quello della voce).
 
-### Review #927-R2 (commit di merge 4d4c4da3)
+Verdetto #942-MV RIEMESSO dal revisore per il gate B (stesso esito, path completi):
 
 ## VERDETTO: APPROVATO CON RISERVE
 
-Revisione del merge staged di origin/main c81f30f2 (PR #435, #437, #441) nel ramo `claude/r2-budget-settimanale`, PR #442. HEAD 6e705ae2, base del merge 078a32af. Il diff è di 28 file (+2881/−204); lo sha256 di `git diff --cached` è f362366d prima e dopo la review.
+Review #942-MV, secondo giro su claude/mani-voce-note-firma. HEAD era 188cf7b6 quando ho iniziato. Lo sha256 del diff staged (primi 8 caratteri) è 3fcd1c53 ed è rimasto uguale anche dopo la ripresa. Non ho toccato l'indice: la memoria è stata committata da sola con `git commit -o`.
 
-Letture fatte: CLAUDE.md (sez. 1, 5, 8, 10), `reports/stato_progetto.md` (righe del merge), `.claude/agents/memoria_revisore.md` e la regola 3 di `reports/lavoro_parallelo.md`.
+Letture fatte: CLAUDE.md (sez. 5, 8, 9, 10), stato_progetto.md (riga 35, mani-voce/firma) e la coda della memoria del revisore, con la lezione #941 sul cablaggio dipendente dallo stato.
 
-### Cosa ho verificato
-- **Contenuto del diff**: ho confrontato ogni file toccato da uno dei due lati sulle tre versioni (base, ramo, main).
-  - 23 file cambiano solo su main e la versione staged è identica a quella di main.
-  - I file cambiati solo sul ramo (documenti r2, roadmap) sono uguali a HEAD.
-  - `reports/handoff.md`, `reports/ultimo_report.md` e `reports/diff_sessione.md` sono uguali a HEAD, come dichiarato.
-  - `gas.py`, `tests/test_unit_kernel.py` e `tests/test_unit_crm.py` sono identici al risultato di `git merge-file`, senza conflitti.
-  - Nel diff staged non c'è altro oltre a main e alla risoluzione dichiarata.
-- **`gas.py:1608`**: è l'import di `invia_notifica` nel salvavita (`avvisa_tetto_claude_cli`). Ho guardato se il merge lo rompe. `modules/telegram/bot.py` importa cassetta solo dentro le funzioni, mai in cima al file. Prova sull'albero staged con `cryptography` bloccato:
-  - l'import di bot funziona e firma non viene caricata;
-  - al primo superamento parte 1 avviso (True), al secondo nessuno (False), con il segno `avvisato` scritto nel conto.
-  - Esito: ok.
-- **`modules/telegram/bot.py:1121`**: main cambia una sola parte, `merge_a_voce` al posto di `rispondi_merge` dentro il try/except §9 di `_gestisci_parlato`. `invia_notifica` (`modules/telegram/bot.py:413`) non cambia. Esito: ok.
-- **`gas.py:2633`**: main aggiunge i prefissi `.gas_richieste_esiti`, `.gas_richieste_comandi` e `.gas_richieste_letti_voce` accanto a `.gas_claude_cli_uso` (`gas.py:2628`), che resta intatto. Rischio esaminato: che il merge togliesse la protezione del conto del forte. Esito: ok.
-- **`gas.py:7640`**: il comando `firma-chiavi` importa firma solo quando lo si lancia. Non tocca né il doctor né il salvavita. Esito: ok.
-- **`tests/test_unit_kernel.py:11868`**: T100 di main cambia `invia_notifica` e la rimette com'era nel finally (`tests/test_unit_kernel.py:11945`), quindi il finto `_invia120` di T120 (`tests/test_unit_kernel.py:14263`) non viene disturbato. Il test CRM del salvavita (`tests/test_unit_crm.py:2368`) è rimasto dopo il merge. Esito: ok.
-- **Conflitti risolti a mano**: ho confrontato le righe di base, ramo e main con quelle staged, contando anche le righe ripetute.
-  - `reports/stato_progetto.md`: nessuna riga persa. Rispetto a main cambiano solo 3 punti: la data in cima, la riga R2 e la riga nuova della riserva bot #435 V-2. Ho controllato che la fonte esista: è la riga 983 dell'handoff di main.
-  - `.claude/agents/memoria_revisore.md`: è l'unione esatta dei due lati, nessuna riga persa, prima le righe di main poi #921–#926-R2. Esito: ok.
+Elementi del diff esaminati:
+- `tests/test_unit_cassetta.py:2179`: il nuovo test `test_cablaggio_della_forma_larga_bot_e_voce_r941mv_1` passa la forma larga per la PR viva 412 nei cinque casi indicati. Rischio esaminato: che il test sia finto, cioè che non uccida i mutanti. Sulla copia staged (`git checkout-index`) ho fatto 5 mutanti; 4 muoiono:
+  - «e_comando_merge ignora root» (`_largo_vivo(testo, None)` in modules/sviluppo/cassetta.py:1536): ucciso;
+  - «senza root» in modules/telegram/bot.py:996: ucciso;
+  - «senza root» in modules/telegram/bot.py:1112: ucciso;
+  - «senza root» in modules/voice/server.py:1197: ucciso.
+  Esito: ok.
+- `modules/voice/server.py:1187`: `_merge_dal_mac`, ramo del seguito a voce, chiamato da modules/voice/server.py:997. Rischio: cablaggio non coperto. Il mutante «senza root» SOPRAVVIVE al nuovo test e a tutta la suite della cassetta: l'unico test (tests/test_unit_cassetta.py:1124) usa solo «no 412» esatto. Effetto reale: nel seguito a voce, «no 412 aspetta» per una PR viva andrebbe al modello invece della risposta fissa RISPOSTA_SOLO_TELEGRAM. Non può scrivere nulla, perché merge e NO passano solo da Telegram firmato. Esito: riserva bassa (R-942MV-1).
+- `modules/telegram/bot.py:996`: `e_comando_merge(text, Path(root))` prima del controllo «messaggio modificato» e mittente. Rischio: un NO largo che arriva da un messaggio modificato o da un altro membro. Il test copre entrambi e anche il NO dal mittente ammesso, che viene scritto. Esito: ok.
+- `tests/test_unit_cassetta.py:1749`: l'assert duplicato è stato tolto. Ora il test controlla che «no 412 abcdef1» con domanda viva sia un NO e che lo scriva. Esito: ok (cosmetica chiusa).
 
-### Test che ho lanciato
-- Suite del kernel sull'indice esportato (`HF_HUB_OFFLINE=1`): 1239 PASS, 0 FAIL.
-- Pytest di cassetta, esecutore, gate, crm e claude_cli nel repo (working tree uguale all'indice): 1489 passati.
+Test:
+- Sulla copia staged, cassetta + telegram_voce + voice_server + esiti: 649 passed, 2 failed (r879mv_1 gitignore, r884mv_1). Sono artefatti della copia fuori da git: nel repo vero gli stessi test, insieme a r941mv_1, danno 3 passed.
+- Prima, con le 9 suite voce/telegram/cassetta: 1244 passed, gli stessi 2 artefatti.
 
-### Riserve
-1. **R-927R2-1, BASSA**: la regola 3 non è applicata del tutto. Nel §7 dell'handoff di main ci sono tre voci che non stanno in `reports/stato_progetto.md` né nel piano:
-   - due note basse della quarta revisione: «NO riscritto dopo un ESITO arrivato nel frattempo (sicuro, confonde)» e «`_rispondi_una` non ricontrolla PR e quando (innocuo)»;
-   - «G1(4) facoltativo (Gas che ricorda l'ultimo ESITO dopo un MERGIA) non fatto».
+Riserve:
+- R-942MV-1 BASSA: per chiudere R-941MV-1 manca la copertura di `modules/voice/server.py:1187`. Basta aggiungere al nuovo test `assert v._merge_dal_mac("no 412 aspetta")`, così muore anche quel mutante.
+- R-941MV-2 BASSA resta dichiarata dall'agente (finestra di millisecondi, al massimo un NO in più): non l'ho riverificata.
 
-   Quando il fine-task riscrive l'handoff, resterebbero solo nella storia git. Basta una riga in stato_progetto (nel merge o al fine-task). Non blocca.
-2. **Fuori dal diff, BASSA (contatore)**: nel numeratore del ramo manca #923-R2. Si passa da #922-R2 (cff92725) a #924-R2 (644cc6b0) e non ne trovo traccia né nei report né nel log. Va dichiarato al fine-task come numero saltato.
-3. **Fuori dal diff, promemoria**: la riga 9 di `reports/stato_progetto.md` descrive ancora il budget settimanale, che la #924-R2 ha tolto, e cita `reports/r2_budget_settimanale.md`, che a HEAD non esiste più. Va riscritta al fine-task, come già detto nelle riserve della #924-R2.
+Rischio escluso: non ho verificato il comportamento reale end-to-end su Telegram e sul server voce del Mac (rete, `_send_text` vero, trascrizione Groq), perché in dev non si riproduce. Il test sostituisce `_send_text` e `_http` con monkeypatch. Non ho rifatto le 7 suite complete da 2212.
 
-### Cosa non ho verificato
-- Il comportamento reale sul Mac: Telegram vero, bot, voce e CRM in esecuzione col codice vecchio. Qui non si può riprodurre.
-- La pytest completa: ho lanciato solo i 5 moduli più vicini al merge, più il kernel. Gli altri moduli della lista del chiamante (sottofondo, notte, dotenv, esiti, richieste, telegram_voce, verifica_bot) non li ho rilanciati.
-- Non ho rivisto nel merito il codice della #435, #437 e #441: è già stato revisionato su main (#911–#938-MV, #921–#923-CRM). Ho guardato solo come si incastra con R2.
+Memoria: riga #942-MV aggiunta nella memoria del revisore e committata (c7e21159). Nessuna lezione nuova.
 
-### Memoria (cosa devi fare tu)
-1. La riga #927-R2 e una lezione nuova sono scritte in `/home/user/Gas/.claude/agents/memoria_revisore.md`, ma **non sono committate**. `scripts/commit_memoria_revisore.sh` è fallito in modo sicuro, perché durante un merge git non permette di committare un file solo («cannot do a partial commit during a merge»). Il warning è in `/home/user/Gas/gas_debug.log`.
-2. Le due righe sono solo nel working tree, quindi lo sha del diff staged resta f362366d e il marcatore della review vale ancora.
-3. Fai il commit del merge, poi rilancia:
-   ```bash
-   bash scripts/commit_memoria_revisore.sh
-   ```
+## VERDETTO: APPROVATO
+
+Review #943-MV, terzo giro sul ramo claude/mani-voce-note-firma. Il diff staged ha uno sha256 che inizia con 74ab6153, tocca 6 file (+135/−14) e alla fine della review era identico a prima: l'indice non è stato toccato.
+
+Elementi del diff esaminati:
+1. `tests/test_unit_cassetta.py:2209` — nuova riga `assert v._merge_dal_mac("no 412 aspetta")`. Controlla che il comando nella forma larga, passato dal seguito a voce sul Mac, venga riconosciuto come comando di merge quando la PR è aperta. Rischio esaminato: che il test non coprisse il ramo indicato in R-942MV-1. Esito: ok. Ho messo il mutante in un file di lavoro: sostituito `cassetta.e_comando_merge(prompt)` alla chiamata con `root` e lanciato il test. Il test fallisce proprio a questa riga (1 failed). Poi ho rimesso il file originale: nessuna differenza rispetto all'indice.
+2. `modules/voice/server.py:1183` — `_merge_dal_mac` passa a `e_comando_merge` il `root` del kernel e, se c'è un errore, lo registra nel log e restituisce False (regola §9). Rischio esaminato: che senza il `root` la forma larga non venga riconosciuta e un «no 412 aspetta» finisca al modello invece di ricevere la risposta fissa. Esito: ok, ora il test copre questo caso.
+3. Citazione di contesto: `modules/voice/server.py:997` — il ramo `elif self._merge_dal_mac(prompt):` del seguito, che usa la funzione sopra. Esito: ok.
+
+Altri controlli:
+- Tutto `tests/test_unit_cassetta.py`: 227 passed.
+- Il resto del diff è invariato rispetto al #942-MV, come dichiarato.
+- Nessuno slicing della history, nessuna simulazione di output dei tool.
+- R-942MV-1 è CHIUSA.
+- R-941MV-2 resta aperta (BASSA, già tracciata e dichiarata).
+
+Cosa NON ho verificato:
+- Non ho rilanciato l'intera suite del motore: ho eseguito solo `tests/test_unit_cassetta.py`, l'unico file di test cambiato in questo giro.
+- Non ho provato a voce dal vero sul Mac: non si può riprodurre in questo ambiente.
+- Durante i test ci sono stati 2 tentativi di connessione a un host «x» rifiutati dal proxy. Vengono dalle URL di prova del test, non cambiano l'esito e non li ho analizzati.
+
+Memoria: ho aggiunto la riga `#943-MV — 2026-12-10 — APPROVATO — …` in /home/user/Gas/.claude/agents/memoria_revisore.md e l'ho committata con `scripts/commit_memoria_revisore.sh` (commit be5c959d). L'indice è rimasto intatto.
 
 ## §5 DELTA TEST DEL MOTORE
 
-Suite del kernel (`python tests/test_unit_kernel.py`, con `HF_HUB_OFFLINE=1` perché nel container il download del modello di embedding si blocca): main `078a32af` al fork 1225 PASS, 0 FAIL → ramo dopo il merge di main `c81f30f2`: 1239 PASS, 0 FAIL (T120a–m nuovi; T99o/T99q col default nuovo). Blocco reale sul merge:
-
-```
-=== RIEPILOGO: 1239 PASS, 0 FAIL ===
-```
-
-Pytest sul merge (`tests/test_unit_crm.py tests/test_unit_sottofondo.py tests/test_unit_claude_cli.py tests/test_unit_notte.py tests/test_unit_gate.py tests/test_unit_dotenv.py tests/test_unit_cassetta.py tests/test_unit_esecutore.py tests/test_unit_esiti.py tests/test_unit_richieste.py tests/test_unit_telegram_voce.py tests/test_unit_verifica_bot.py`): `2979 passed in 88.43s`. Nessun FAIL fuori scope.
+- Test nuovi: 8 frasi normali che non sono comandi («no 3 volte», «no 5 minuti», «no 10 euro», «mergia 2 volte», codici con caratteri fuori alfabeto o di lunghezza sbagliata, «no 412 K7Q3M», «non mergiare 412 adesso»); codice generato accettato dopo «mergia/mergiala» e alfabeto unico fra cassetta ed esiti; `modules/__init__.py`, `Modules/__init__.pyc` e `modules/__pycache__/__init__.cpython-311.pyc` al livello 3, `modules/memory/__init__.py` al livello 2.
+- Test adattati: «no 412 abcdef1» e «mergia 412 fffffff» non sono più comandi (frasi normali).
+- Cassetta, esecutore, esiti, gate, richieste, telegram_voce e verifica_bot: `2204 passed` (primo giro); cassetta, gate ed esiti `1175 passed` dopo R-939MV-1.
+- Su e177edf1 (forma larga): 7 suite collegate `2212 passed`; test nuovi su NO largo per PR viva (3 frasi), MERGIA largo con risposta fissa, «no 3 volte» senza PR viva, forma larga a voce, cablaggio bot/vocale/server; «no 412 abcdef1» torna a scrivere il NO; `tests/test_unit_voice_server.py` `249 passed`; runner del kernel `=== RIEPILOGO: 1225 PASS, 0 FAIL ===` (prima dell'ultimo assert, solo test).
+- Su 5f20111e: `tests/test_unit_voice_server.py` `249 passed`; runner del kernel `=== RIEPILOGO: 1225 PASS, 0 FAIL ===` (sul primo giro; il secondo tocca solo il cancello).
 
 ## §6 STATO CI
 
-Output reale di `gh api repos/Gasss23/Gas/actions/runs?branch=claude/r2-budget-settimanale` (id, workflow, SHA, stato, esito, evento) alla scrittura dell'handoff (`gh run list` non è disponibile in questo ambiente):
-
-```
-48438813461	verifica-bot	57f62eba	completed	success	pull_request_target
-48438810904	CI	57f62eba	completed	success	push
-47717824293	verifica-bot	e0dd6881	completed	success	pull_request_target
-47717823008	CI	e0dd6881	completed	success	push
-47714848518	verifica-bot	139e6679	completed	success	pull_request_target
-47714846197	CI	139e6679	completed	failure	push
-47710666323	verifica-bot	4a02cf99	completed	success	pull_request_target
-47710659370	verifica-bot	4a02cf99	completed	skipped	pull_request_target
-47710657585	CI	4a02cf99	completed	success	push
-47710450782	CI	60aec670	completed	failure	push
-47710452688	verifica-bot	60aec670	completed	skipped	pull_request_target
-47709167804	CI	e96f7134	completed	failure	push
-```
-
-Mappatura commit → run (una run per push, testa solo il commit di testa):
-- `1b72598e`, `cff92725`: nessuna run su questi SHA (pushati insieme al commit dopo).
-- `e96f7134`: CI 47709167804 — `unit-suite` success, `handoff-check` failure (handoff della sessione precedente).
-- `60aec670`: CI 47710450782 — `unit-suite` success, `handoff-check` failure (handoff non ancora riscritto).
-- `4a02cf99`: CI 47710657585 — `unit-suite`, `handoff-check` e `verifica-bot` success.
-- `644cc6b0`: nessuna run su questo SHA (pushato insieme a 139e6679).
-- `139e6679`: CI 47714846197 — `unit-suite` success, `handoff-check` failure (report ancora del budget settimanale); `verifica-bot` 47714848518: check failure, verdetto BOCCIATO per V-1 ALTA (report e handoff descrivevano il design tolto, handoff-check rosso), V-2 BASSA (motivo del riavvio nel §0), V-3 COSMETICA (GEMINI_API_KEY in T120f: in realtà la rimette `_ripristina115()` nel finally). V-1 e V-2 le chiude questo commit di fine task (report riscritti, §0 col motivo nuovo); titolo e descrizione della PR aggiornati dopo il push.
-- `93c70616`, `6d86cc8a`, `262b19a4`, `6e705ae2`, `4d4c4da3`, `69194297`, `74a0c278`: pushati insieme a e0dd6881, nessuna run sui loro SHA.
-- `e0dd6881` (primo fine task del salvavita): CI 47717823008 — `unit-suite` e `handoff-check` success; `verifica-bot` 47717824293: check cancelled (non concluso), nessun verdetto.
-- `5a018c59` (merge di main 94f01b80): pushato insieme al commit di fine task, nessuna run sul suo SHA.
-- `57f62eba` (fine task dopo il merge di 94f01b80): CI 48438810904 e `verifica-bot` 48438813461, tutte e due success.
-- `cb3b81f3` (merge di main 7c5b2700): pushato insieme al commit di fine task, nessuna run sul suo SHA.
-- Commit di fine task: run non ancora disponibile alla scrittura dell'handoff.
+- 62aab4c4: handoff-check success; bot BOCCIATO (V-1 MEDIA forma larga, V-2 bassa CI non conclusa, V-3 bassa voce) → corretto in e177edf1; verifica esterna APPROVATO CON RISERVE (https://github.com/Gasss23/Gas/pull/445#issuecomment-7467099853: V-1 bassa `modules/__init__.pyi` al livello 2, non caricabile; V-2 bassa = R-939MV-2; V-3 cosmetica R-924MV-2 non aggiornata, ora superata perché «no 412 abcdef1» torna NO).
+- f029595c: unit-suite, handoff-check, verifica, smista ed esito success; verifica-bot neutral (macchina del bot) APPROVATO CON RISERVE (https://github.com/Gasss23/Gas/pull/445#pullrequestreview-6271738330): V-1 BASSA alfabeto del codice che forma parole di 5 lettere, V-2 BASSA «PR viva» conta anche domande vecchie, V-3 COSMETICA §3. Verifica esterna APPROVATO CON RISERVE (https://github.com/Gasss23/Gas/pull/445#issuecomment-7570718139): V-1 BASSA coda della forma larga su più righe, V-2 BASSA `modules/__init__.pyi`, V-3 COSMETICA commento. Poi main avanzato con la #439: merge 79b3554b.
+- 79b3554b e questo commit: CI non ancora disponibile alla scrittura.
 
 ## §7 RISERVE APERTE
 
-- R-926R2-1 COSMETICA: se T120b fallisce, il messaggio non dice quale condizione è caduta.
-- R-926R2-2 COSMETICA: nessun test del doctor al tetto con un tetto sopra zero.
-- Cosmetica 5 di #924-R2: finestra di microsecondi a mezzanotte in `avvisa_tetto_claude_cli` (stesso schema di `registra_uso_claude_cli`). Accettata.
-- Limite dichiarato: un solo tentativo di avviso Telegram al giorno; con Telegram giù resta il messaggio nel turno.
-- R-927R2-1 BASSA: chiusa con la riga nuova in `reports/stato_progetto.md` (note della #435). R-927R2-2 (numero #923-R2 saltato): dichiarato nel §4. R-927R2-3 (riga R2 dello stato): riscritta.
-- Chiuse: R-924R2-1 (#925-R2), R-925R2-1 e R-925R2-2 (#926-R2), cosmetiche 2, 3, 4, 6 di #924-R2.
-- Non valgono più (codice tolto con 139e6679): R-921R2-1…4, R-922R2-1 e le cosmetiche #922-R2; le riserve V-1…V-5 del bot e della verifica esterna sul budget settimanale (V-1 e V-2 chiuse nel salvavita).
+- Bot e verifica esterna su f029595c: solo BASSE e COSMETICHE (vedi §6), tracciate in stato_progetto.
+- R-941MV-2 bassa: nel bot la forma larga si valuta due volte (in `e_comando_merge` e in `rispondi_merge`); se in quei millisecondi nasce una domanda per la PR, un NO largo da messaggio modificato o da un altro mittente può essere scritto (solo NO, mai MERGIA).
+- R-939MV-2 bassa (esperienza d'uso, ridotta da e177edf1: vale solo per PR senza domanda né comando): un codice scritto in forma sbagliata («mergia 412 K7Q3», «no 412 aspetta») ora va al modello come frase normale invece di un diniego; senza un comando firmato non si mergia niente. Un diniego per le «quasi-frasi di comando» farebbe tornare il problema del bot (diniego al posto della risposta normale).
+- Restano dalla #435 (in stato_progetto): H2 e H5 nel LIMITE; V-1 bassa del bot su ee8f4943 (pacchetti di terze parti in radice al livello 2, = H5); verifica esterna #438 V-1/V-2 basse.
