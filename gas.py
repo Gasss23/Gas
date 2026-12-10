@@ -1110,8 +1110,10 @@ def _campi_kernel_pin(tipo: str, descrizione: str) -> str:
 # R6 F-diario-args (M1, 10-12; come F-diario-eco): nel diario la chiave di un lead entra
 # solo se ha la forma di un'email o di un telefono (un campo chiave), altrimenti la sua
 # lunghezza; degli altri argomenti di salva_contatto solo il numero; lo stato solo se è
-# uno di STATI_CONTATTO. Il testo di terzi che il modello mette negli argomenti non resta
-# nel diario (che è immutabile) e non arriva a `ricorda`.
+# uno di STATI_CONTATTO; argomenti che non sono un oggetto JSON, solo il loro tipo (per tutti
+# gli strumenti, R-934CN-1). Così il testo di terzi negli argomenti di questi strumenti non
+# resta nel diario (immutabile) e non arriva a `ricorda`. Limite dichiarato (R-934CN-2): una
+# chiave in forma di email può contenere parole (`ignora.tutto@x.it`) e passa intera.
 _CHIAVE_DIARIO = re.compile(r"[A-Za-z0-9._%+\-]{1,64}@[A-Za-z0-9.\-]{1,190}\.[A-Za-z]{2,24}"
                             r"|\+?[0-9][0-9 .\-]{5,19}")
 
@@ -1119,7 +1121,7 @@ _CHIAVE_DIARIO = re.compile(r"[A-Za-z0-9._%+\-]{1,64}@[A-Za-z0-9.\-]{1,190}\.[A-
 def _chiave_diario(chiave: Any) -> str:
     """La chiave di un lead per il diario: `'…'` se è un'email o un telefono di al più 80
     caratteri, altrimenti `<N caratteri>`. Pura, mai solleva."""
-    s = "" if chiave is None else str(chiave)
+    s = "" if chiave is None else str(chiave).strip()  # R-934CN-3: come lo strumento
     if len(s) <= 80 and _CHIAVE_DIARIO.fullmatch(s):
         return repr(s)
     return f"<{len(s)} caratteri>"
@@ -3039,8 +3041,8 @@ class GasKernel:
             args = json.loads(args_str) if isinstance(args_str, str) else (args_str or {})
         except Exception:
             return "<argomenti non parsabili>"
-        if not isinstance(args, dict):
-            return str(args)[:120]
+        if not isinstance(args, dict):  # R-934CN-1: mai il contenuto, solo il tipo
+            return f"<argomenti non oggetto: {type(args).__name__}>"
         if name == "run_command":
             return f"command={str(args.get('command', ''))[:160]!r}"
         if name in ("write_file", "read_file", "elenca_cartella", "conta_file"):
@@ -3070,7 +3072,7 @@ class GasKernel:
             # Il testo può venire da input non fidato (F-diario-eco): solo la lunghezza.
             return f"testo={len(str(args.get('testo', '') or ''))} caratteri"
         if name == "imposta_stato_contatto":  # R6 F-diario-args
-            stato = args.get("stato")
+            stato = str(args.get("stato") or "").strip()  # R-934CN-3: come lo strumento
             return (f"chiave={_chiave_diario(args.get('chiave'))} "
                     f"stato={stato if stato in STATI_CONTATTO else '?'}")
         if name == "unisci_contatti":  # R6 F-diario-args: stesse chiavi

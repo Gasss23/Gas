@@ -14460,7 +14460,19 @@ try:
         (("imposta_stato_contatto", {"chiave": "x@y.it", "stato": ["interessato"]}), "chiave='x@y.it' stato=?"),
         (("unisci_contatti", {"chiave_da": _INJ122, "chiave_verso": "v@esempio.it"}),
          f"da=<{len(_INJ122)} caratteri> verso='v@esempio.it'"),
+        # R-934CN-4: verso non email; email oltre 80 caratteri
+        (("unisci_contatti", {"chiave_da": "d@esempio.it", "chiave_verso": _INJ122}),
+         f"da='d@esempio.it' verso=<{len(_INJ122)} caratteri>"),
+        (("salva_contatto", {"chiave": "a" * 70 + "@esempio.it"}), "contatto chiave=<81 caratteri> campi=0"),
+        # R-934CN-3: spazi attorno a chiave e stato, come li toglie lo strumento
+        (("imposta_stato_contatto", {"chiave": " x@y.it ", "stato": " chiuso "}), "chiave='x@y.it' stato=chiuso"),
     ]
+    # R-934CN-1: argomenti JSON che non sono un oggetto → solo il tipo, mai il contenuto
+    _nonogg122 = [_ra122("salva_contatto", json.dumps(_INJ122)),
+                  _ra122("imposta_stato_contatto", json.dumps([_INJ122]))]
+    check("T122a2 argomenti non oggetto: nel diario solo il tipo",
+          _nonogg122 == ["<argomenti non oggetto: str>", "<argomenti non oggetto: list>"],
+          str(_nonogg122))
     _err122 = [(i, o, _ra122(i[0], json.dumps(i[1]))) for i, o in _casi122
                if _ra122(i[0], json.dumps(i[1])) != o]
     check("T122a _riassumi_args dei lead: chiave solo se email/telefono, conteggi, stato valido",
