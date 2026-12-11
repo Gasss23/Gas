@@ -117,7 +117,11 @@ def _vero(v: Any) -> bool:
 
 
 CAMPO_PIN_MAX_CHARS = 200
-_INVISIBILE_PIN = re.compile("[\ufe00-\ufe0f\U000e0100-\U000e01ef\u115f\u1160\u3164\uffa0]")
+_INVISIBILE_PIN = re.compile("[\ufe00-\ufe0f\U000e0100-\U000e01ef\u115f\u1160\u3164\uffa0\u2800]")
+# Secondo passaggio di M1 sulla #463: categorie Unicode tolte dai campi del pin (formato,
+# segni combinanti, uso privato, non assegnati). I segni combinanti si tolgono DOPO la
+# composizione NFC, così le lettere accentate restano.
+_CATEGORIE_VIA_PIN: frozenset = frozenset({"Cf", "Mn", "Me", "Co", "Cn", "Cs"})
 
 
 def _campo_pin(text: Any) -> str:
@@ -128,10 +132,17 @@ def _campo_pin(text: Any) -> str:
     R6, secondo passaggio di M1 (10-12): via anche i caratteri di formato Unicode
     (categoria Cf: spazi a larghezza zero, controlli bidi come U+202E) e gli altri
     invisibili noti (R-955CN-2): selettori di variante U+FE00-FE0F e U+E0100-E01EF,
-    riempitivi Hangul U+115F, U+1160, U+3164, U+FFA0. Limite: altri caratteri che non
-    si vedono, fuori da queste liste, passano."""
-    s = "".join(ch for ch in _sanitize_memory_text(str(text))
-                if unicodedata.category(ch) != "Cf" and not _INVISIBILE_PIN.match(ch))
+    riempitivi Hangul U+115F, U+1160, U+3164, U+FFA0. Secondo passaggio di M1 sulla
+    #463: dopo la composizione NFC via anche i segni combinanti (Mn, Me), l'uso privato
+    (Co), i non assegnati (Cn), i surrogati isolati (Cs: farebbero fallire la codifica
+    verso il provider) e il braille vuoto U+2800. «Non assegnato» dipende dalla
+    versione di Unicode del Python in uso: su un Python vecchio un carattere recente
+    sparisce dal pin (mai dalla rubrica). Limite: un nome in una
+    scrittura che usa segni combinanti senza forma composta li perde nel pin (non in
+    rubrica); altri caratteri che non si vedono, fuori da queste liste, passano."""
+    s = "".join(ch for ch in unicodedata.normalize("NFC", _sanitize_memory_text(str(text)))
+                if unicodedata.category(ch) not in _CATEGORIE_VIA_PIN
+                and not _INVISIBILE_PIN.match(ch))
     s = " ".join(s.split())
     if len(s) <= CAMPO_PIN_MAX_CHARS:
         return s
@@ -1863,6 +1874,7 @@ class GasKernel:
         self._pin_non_fidato: bool = False
         # R-371-2: la sessione ha visto un pin non fidato (si azzera con `clear`).
         self._pin_non_fidato_visto: bool = False
+        self._scrittura_lead_non_fidata: bool = False  # #463: segno nella transazione del lead
         # Modalità del sandbox run_command: 'guarded' (default, vetting +
         # esecuzione senza shell) oppure 'dry_run' (anteprima fedele: fa il
         # vetting ma non esegue nulla — collaudo e kill-switch). Un valore non
@@ -3311,7 +3323,10 @@ class GasKernel:
             return "[KO]" if negativo else f"[OK] {getattr(self, '_ricorda_n', 0)} risultati restituiti"
         if name in ("salva_contatto", "imposta_stato_contatto", "unisci_contatti"):
             # R6 F-diario-args: l'output ripete chiave e stato (testo di terzi) → solo
-            # l'esito; riuscito solo il «Successo» del kernel (memoria degradata = [KO])
+            # l'esito; riuscito solo il «Successo» del kernel (memoria degradata = [KO]).
+            # V-1 bot #463 su daa4a976: un'azione parcheggiata alla firma non è fallita.
+            if s.startswith("Azione in attesa di approvazione umana"):
+                return "[IN ATTESA] firma dell'operatore"
             return "[OK]" if s.startswith("Successo") else "[KO]"
         if name in ("crm_consulta", "crm_modifica"):
             # 23-11: l'output ha nomi e cifre dei clienti → nel diario solo l'esito
@@ -5328,6 +5343,62 @@ class GasKernel:
             esito["errore"] = f"errore interno ({type(e).__name__}, dettagli in gas_debug.log)"
             return esito
 
+    def _trova_contatto_per_id(self, n: int, termine: str
+                               ) -> Tuple[Optional[Dict[str, Any]], Optional[str]]:
+        """Risolve l'appiglio «#<id>» del pin (R-955CN-1): per id, mai per sottostringa.
+        L'id di un lead fuso segue merged_into fino al canonico (al massimo 10 salti,
+        R-956CN-1). Se l'id non c'è si prova la chiave esatta «#<cifre>» (R-956CN-2), poi
+        la rubrica: illeggibile → lo si dice (V-1 bot #463 su a1deae39); leggibile → l'id
+        si cerca anche lì, nel caso che solo `get_contatto` sia fallita (R-961CN-1). Una
+        catena di lapidi rotta a metà non diventa «nessun lead» (V-2 bot #463 su
+        daa4a976); se l'id e la chiave «#N» sono due lead diversi lo si segnala (V-1 bot
+        #463 su 87200ccf). Le note sono testo fisso, senza dati dei lead. Mai solleva
+        oltre a ciò che solleva la memoria."""
+        def _segui(primo: Dict[str, Any], leggi: Callable[[int], Optional[Dict[str, Any]]]
+                   ) -> Tuple[Optional[Dict[str, Any]], Optional[str]]:
+            c: Optional[Dict[str, Any]] = primo
+            for _ in range(11):  # 10 salti seguiti, l'undicesimo giro controlla l'ultimo
+                verso = (c or {}).get("merged_into")
+                if not isinstance(verso, int):
+                    return c, None
+                c = leggi(verso)
+                if c is None:
+                    return None, (f"⚠ Lead #{n} fuso nel lead #{verso}, che non riesco a "
+                                  "leggere. Riprova tra poco.")
+            return None, f"Lead #{n} fuso in una catena troppo lunga."
+        primo = self.memory.get_contatto(n)
+        if primo is not None:
+            c, nota = _segui(primo, self.memory.get_contatto)
+            if c is not None:
+                alt = self.memory.get_contatto_per_chiave(termine)
+                if alt and alt.get("id") != c.get("id"):
+                    nota = (f"⚠ Esiste anche un lead con la chiave «#{n}»: qui c'è quello "
+                            f"con id {n}.")
+            return c, nota
+        # get_contatto non ha trovato l'id (o è fallita per un momento): prima di dare il
+        # lead con la chiave «#N» si guarda la rubrica, così l'id resta il primo (V-1 bot
+        # #467: un guasto passeggero non deve far vincere in silenzio un altro lead)
+        esatto = self.memory.get_contatto_per_chiave(termine)
+        leggi_id = getattr(self.memory, "leggi_contatti", None)
+        letti_id = (leggi_id(includi_lapidi=True) if callable(leggi_id)
+                    else self.memory.lista_contatti())
+        if letti_id is None:
+            if esatto:
+                return esatto, (f"⚠ Rubrica dei lead NON letta: qui c'è il lead con la chiave "
+                                f"«#{n}»; non so se esiste anche un lead con id {n}.")
+            return None, ("⚠ Rubrica dei lead NON letta (lettura fallita): non so se il "
+                          f"lead #{n} c'è. Riprova tra poco.")
+        per_id = {x["id"]: x for x in letti_id if isinstance(x.get("id"), int)}
+        if n in per_id:
+            c, nota = _segui(per_id[n], per_id.get)
+            if c is not None and esatto and esatto.get("id") != c.get("id"):
+                nota = (f"⚠ Esiste anche un lead con la chiave «#{n}»: qui c'è quello "
+                        f"con id {n}.")
+            return c, nota
+        if esatto:
+            return esatto, None
+        return None, f"Nessun lead con id #{n}."
+
     def _trova_contatto(self, termine: str) -> Tuple[Optional[Dict[str, Any]], Optional[str]]:
         """Risolve un termine a UN contatto. Priorità: (1) match ESATTO sulla
         chiave (via indice UNIQUE); (2) altrimenti substring case-insensitive su
@@ -5341,32 +5412,7 @@ class GasKernel:
         # per id, mai per sottostringa (che troverebbe un altro lead col numero dentro)
         m_id = re.fullmatch(r"#\s*([0-9]{1,12})", str(termine).strip())
         if m_id:
-            per_id = self.memory.get_contatto(int(m_id.group(1)))
-            # R-956CN-1: l'id di un lead fuso (lapide) segue il puntatore fino al canonico,
-            # come la ricerca per chiave; al massimo 10 salti, poi si dice com'è
-            for _ in range(10):
-                verso = (per_id or {}).get("merged_into")
-                if not isinstance(verso, int):
-                    break
-                per_id = self.memory.get_contatto(verso)
-            if per_id and not isinstance(per_id.get("merged_into"), int):
-                return per_id, None
-            if per_id:
-                return None, f"Lead #{m_id.group(1)} fuso in una catena troppo lunga."
-            # R-956CN-2: una chiave che è proprio «#<cifre>» si trova ancora per chiave
-            # esatta (mai per sottostringa)
-            esatto = self.memory.get_contatto_per_chiave(termine)
-            if esatto:
-                return esatto, None
-            # V-1 bot #463 (come V-1 bot #273): get_contatto e get_contatto_per_chiave danno
-            # None anche a DB guasto; prima di dire «nessun lead» si prova a leggere la
-            # rubrica, e se non si legge lo si dichiara
-            leggi_id = getattr(self.memory, "leggi_contatti", None)
-            letti_id = leggi_id() if callable(leggi_id) else self.memory.lista_contatti()
-            if letti_id is None:
-                return None, ("⚠ Rubrica dei lead NON letta (lettura fallita): non so se il "
-                              f"lead #{m_id.group(1)} c'è. Riprova tra poco.")
-            return None, f"Nessun lead con id #{m_id.group(1)}."
+            return self._trova_contatto_per_id(int(m_id.group(1)), termine)
         esatto = self.memory.get_contatto_per_chiave(termine)
         if esatto:
             return esatto, None
@@ -5646,7 +5692,8 @@ class GasKernel:
             return "Operazione negata: 'chiave' obbligatoria per salvare un contatto."
         cid = self.memory.upsert_contatto(
             chiave=chiave, nome=args.get("nome"), contatto=args.get("contatto"),
-            prossima_azione=args.get("prossima_azione"), note=args.get("note"))
+            prossima_azione=args.get("prossima_azione"), note=args.get("note"),
+            non_fidato=bool(getattr(self, "_scrittura_lead_non_fidata", False)))
         if cid is None:
             return f"Memoria in degrado: contatto '{chiave}' non salvato."
         # Mostra la chiave nella forma CANONICA persistita (normalizzata), così
@@ -5672,7 +5719,8 @@ class GasKernel:
             return (f"Operazione negata: nessun lead con chiave '{chiave}'. "
                     f"Crealo prima con salva_contatto.")
         ok = self.memory.update_stato_contatto(
-            int(c["id"]), stato, prossima_azione=args.get("prossima_azione"))
+            int(c["id"]), stato, prossima_azione=args.get("prossima_azione"),
+            non_fidato=bool(getattr(self, "_scrittura_lead_non_fidata", False)))
         # Chiave nella forma CANONICA persistita (chiude R-crm-norm-1).
         return (f"Successo: lead '{normalizza_chiave(chiave)}' ora in stato '{stato}'." if ok
                 else f"Memoria in degrado: stato di '{chiave}' non aggiornato.")
@@ -6580,7 +6628,15 @@ class GasKernel:
                                         ("salva_contatto", "imposta_stato_contatto"))
                                     _prima = (self._lead_prima(tc.function.arguments)
                                               if _lead_contaminato else None)
-                                    out = self.execute_tool_call(tc.function.name, tc.function.arguments)
+                                    # Secondo passaggio di M1 sulla #463: a turno contaminato il
+                                    # segno «non fidato» va nella STESSA transazione della
+                                    # scrittura del lead (la marcatura dopo resta come rete).
+                                    self._scrittura_lead_non_fidata = _lead_contaminato
+                                    try:
+                                        out = self.execute_tool_call(tc.function.name,
+                                                                     tc.function.arguments)
+                                    finally:
+                                        self._scrittura_lead_non_fidata = False
                                     if (out.startswith("Operazione negata")
                                             and not getattr(self, "_esito_contenuto", False)):
                                         _cancello = "negata"
