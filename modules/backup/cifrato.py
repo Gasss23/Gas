@@ -2,8 +2,10 @@
 
 Cosa salva: la memoria (`.gas_memory.db`: diario e rubrica, copiata con l'API di backup di
 SQLite, quindi coerente anche con scritture in volo), il file delle chiavi (`.env`) e la
-cronologia delle conversazioni (`.gas_history.json`). I file che mancano si saltano e lo si
-dice.
+cronologia delle conversazioni (`.gas_history.json`) e, se c'è, il file delle regole fisse
+dell'operatore (`gas_regole.md`, decisione di M1 dell'11-12, R-948R6M-2: sta fuori da git
+e lo scrive solo l'operatore). I file che mancano si saltano e lo si dice; le regole, che
+sono facoltative, si saltano senza dirlo.
 
 Regole:
 - **Mai in chiaro fuori dal Mac.** I file finiscono in un'immagine disco cifrata AES-256
@@ -53,7 +55,9 @@ NOME_CARTELLA = "Gas (copie cifrate)"
 ICLOUD_DRIVE = Path.home() / "Library" / "Mobile Documents" / "com~apple~CloudDocs"
 KEEP = 14
 PASSWORD_MIN = 12
-FILE_SALVATI = (".gas_memory.db", ".env", ".gas_history.json")
+FILE_SALVATI = (".gas_memory.db", ".env", ".gas_history.json", "gas_regole.md")
+# Facoltativi: se mancano non finiscono in «mancavano» (molti Gas non hanno regole fisse).
+FILE_FACOLTATIVI = frozenset({"gas_regole.md"})
 _NOME_COPIA = re.compile(r"gas-[0-9]{8}-[0-9]{6}\.dmg")
 _NOME_PROVVISORIO = re.compile(r"\.gas-[0-9]{8}-[0-9]{6}\.dmg\.tmp-([0-9]+)")
 PROVVISORIO_VECCHIO_S = 3600
@@ -128,12 +132,15 @@ def leggi_password(esegui: Esegui = _esegui_default) -> Tuple[Optional[str], str
 
 def _prepara(root: Path, cartella_tmp: Path) -> Tuple[List[str], List[str]]:
     """Copia i FILE_SALVATI in `cartella_tmp` (0700). Il DB con l'API di backup di SQLite.
-    Ritorna (salvati, saltati). Solleva solo se il DB c'è ma non si copia."""
+    Ritorna (salvati, saltati). Solleva solo se un file non facoltativo c'è ma non si copia:
+    un facoltativo illeggibile (le regole fisse) si salta e lo si dice (R-958R4-1), così non
+    fa perdere la copia di memoria, chiavi e cronologia."""
     salvati, saltati = [], []
     for nome in FILE_SALVATI:
         src = root / nome
         if not src.is_file():
-            saltati.append(nome)
+            if nome not in FILE_FACOLTATIVI:
+                saltati.append(nome)
             continue
         dest = cartella_tmp / nome
         if nome.endswith(".db"):
@@ -141,6 +148,15 @@ def _prepara(root: Path, cartella_tmp: Path) -> Tuple[List[str], List[str]]:
                                                     uri=True)) as s, \
                     contextlib.closing(sqlite3.connect(str(dest))) as d:
                 s.backup(d)
+        elif nome in FILE_FACOLTATIVI:
+            try:
+                shutil.copyfile(src, dest)
+            except OSError as e:
+                log.warning("backup cifrato: %s non salvato (%s)", nome, type(e).__name__)
+                with contextlib.suppress(OSError):
+                    dest.unlink()
+                saltati.append(f"{nome} non leggibile")
+                continue
         else:
             shutil.copyfile(src, dest)
         os.chmod(dest, 0o600)

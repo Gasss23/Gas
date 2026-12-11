@@ -5,10 +5,11 @@
 
 ## Cosa fa
 
-- Mette in un'**immagine disco cifrata AES-256** (strumento standard del Mac: `hdiutil`) tre file:
+- Mette in un'**immagine disco cifrata AES-256** (strumento standard del Mac: `hdiutil`) tre file, più un quarto se c'è:
   - `.gas_memory.db`: la memoria (diario e rubrica), copiata in modo coerente anche se Gas sta scrivendo;
   - `.env`: il file delle chiavi;
-  - `.gas_history.json`: la cronologia delle conversazioni.
+  - `.gas_history.json`: la cronologia delle conversazioni;
+  - `gas_regole.md`: le tue regole fisse, solo se le hai scritte (dall'11 dicembre).
 - L'immagine va su **iCloud Drive**, nella cartella «Gas (copie cifrate)». Il nome è `gas-AAAAMMGG-HHMMSS.dmg`. Si tengono le ultime 14 copie.
 - La **password** si legge dal **Portachiavi** del Mac e passa a `hdiutil` senza comparire mai negli argomenti, a schermo o nei log.
 - Niente Mac (Linux, server): il backup cifrato non parte e non fa mai una copia in chiaro.
@@ -86,6 +87,12 @@ Per usare davvero i file ripristinati: ferma Gas (bot Telegram, voce, timer dell
 
 ```bash
 cp "/Volumes/Gas backup/.gas_memory.db" "/Volumes/Gas backup/.env" "/Volumes/Gas backup/.gas_history.json" ~/Gas/
+```
+
+Se hai le regole fisse, copia anche quelle:
+
+```bash
+cp "/Volumes/Gas backup/gas_regole.md" ~/Gas/
 ```
 
 5. Espelli il disco, rimetti nel Portachiavi la STESSA password salvata nel gestore (sezione «Una volta sola», passo 2: non sceglierne una nuova) e avvia Gas.
