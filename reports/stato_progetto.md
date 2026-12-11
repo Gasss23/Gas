@@ -1,11 +1,11 @@
 # STATO PROGETTO GAS
 
 > Fotografia viva dello stato, aggiornata a fine di ogni task. Sotto le 100 righe (CLAUDE.md §11): qui solo ciò che è vivo.
-> Ultimo aggiornamento: **2026-12-11** (#463 riallineata a main 0dbb9bc1, PR #460-#462 tra le mergiate); prima: **2026-12-10** (PR mergiate il 10-12 nell'elenco di «Su main», «PR aperte» allineata alle PR aperte su GitHub, PR #459 e #460 unite nella #460); prima: **2026-12-06** (riallineamento a main 94f01b80 dopo le PR #395-#443; testo di prima, 1001 righe, integrale in `reports/stato_storico.md`, sezione «Archivio integrale di stato_progetto.md al 2026-12-06»).
+> Ultimo aggiornamento: **2026-12-11** (#451 tra le mergiate, main 927b3abc); prima: **2026-12-10** (PR mergiate il 10-12 nell'elenco di «Su main», «PR aperte» allineata alle PR aperte su GitHub, PR #459 e #460 unite nella #460); prima: **2026-12-06** (riallineamento a main 94f01b80 dopo le PR #395-#443; testo di prima, 1001 righe, integrale in `reports/stato_storico.md`, sezione «Archivio integrale di stato_progetto.md al 2026-12-06»).
 > Roadmap: `reports/roadmap.md`. Storico, finding chiusi e riserve vecchie per esteso: `reports/stato_storico.md`. Notizie tra le chat: `reports/bacheca.md`.
 > Regola di scrittura: una riga per voce, al massimo 2-3 righe di schermo; il dettaglio va nell'handoff della PR e, quando invecchia, nello storico.
 
-## Su main (b7b7c169, 11 dicembre)
+## Su main (927b3abc, 11 dicembre)
 
 - **Mergiate il 10-12** (via dell'operatore, catena di M1):
   - #442 (8e617466) R2 salvavita del forte: in un giorno Gas consuma al massimo il 25% del limite settimanale stimato, poi si ferma e avvisa;
@@ -27,7 +27,8 @@
   - #460 (28332bce) stato dopo la #452, «PR aperte» allineata a GitHub;
   - #462 (2b31f496) backup cifrato: riserve dei passaggi di sicurezza sulla #452 e sulla #462;
   - #461 (0dbb9bc1) R26: `gas backup` esce con 2 se la copia locale è fatta e l'off-site fallisce;
-  - #463 (b7b7c169) R6: campi del kernel nel pin e argomenti dei lead nel diario solo come chiave.
+  - #463 (b7b7c169) R6: campi del kernel nel pin e argomenti dei lead nel diario solo come chiave;
+  - #451 (927b3abc) R5: preparazione del server Netcup (script, servizi systemd, allarme, guida).
   Dopo il merge della #442: riavviare bot, voce e CRM sul Mac.
 - **Cervello**: «Sempre Opus» acceso di default (`GAS_SOLO_OPUS`, PR #397): ciò che l'operatore scrive o dice va solo a Claude Opus con `claude -p` (R2 via B, acceso sul Mac dal 27-10); col forte fermo Gas si ferma e lo dice. La cascata gratuita vale solo con `GAS_SOLO_OPUS=0`.
 - **R7 Direttore v2**: fette 1-5 fatte. Ripresa dopo un crash (#364) e al boot (#398), stato dei lavori ricorrenti del giro di notte (#399), tetti di tempo duri del sottofondo (#402) e del giro di notte (#408, #427), piano a passi scritto dal forte con `segna_passo` (#426, #431).
@@ -42,19 +43,15 @@
 
 ## PR aperte
 
-Elenco controllato su GitHub il 10-12, tolte poi le PR mergiate (#461, #462) (`gh api …/pulls?state=open`).
+Elenco controllato su GitHub il 10-12, tolte poi le PR mergiate (#461, #462, #463, #451) (`gh api …/pulls?state=open`).
 
 - **#449** R6: regole fisse dell'operatore, struttura vuota e file d'esempio (`claude/r6-regole-fisse`).
 - **#464** Documenti vecchi riallineati: runbook Hetzner storico, passo F del bot, voci 5.9 chiuse (`claude/riallinea-documenti`).
+  Riserve del bot su 3ae5d272 e 1ba11e99:
+  - V-1 BASSA (`roadmap_da_valutare.md` citava ancora Hetzner) e V-2 COSMETICA (riga vuota dopo la nota del runbook): corrette nel ramo l'11-12;
+  - V-3 COSMETICA (il titolo del commit 92a0f1af nomina anche `setup_notte`, che la PR non tocca): resta, perché un commit pushato non si riscrive. Lo spiega l'handoff.
+  - Bot su 98badadb: BOCCIATO per V-1 MEDIA (queste riserve non tracciate, handoff §7 incoerente), chiusa con questa riga e con l'handoff riscritto.
 - **#413** (codex) sito TradeGasFX, solo documenti, ferma da novembre.
-- **#451 R5 preparazione del server** (sotto-chat di M1, ramo `claude/r5-server-preparazione`): script di installazione, servizi systemd, allarme, guida `reports/guida_server_netcup.md`, suite `tests/test_unit_server.py`. Tocca `scripts/` e `.github/`: il bot dà neutral, il merge lo decide l'operatore.
-  Riserve (review #940-R5): R-940R5-1 (`/tmp` privata del bot e compiti che sopravvivono al riavvio) e R-940R5-2 (cartelle sopra la copia di root) corrette nel commit successivo; cosmetiche aperte: `~/server-nuovo` rimasta da un aggiornamento interrotto, valori personalizzati non ricordati tra un giro e l'altro, `timedatectl` da provare sull'immagine Netcup.
-  Verifica esterna #451: APPROVATO CON RISERVE, solo BASSE, ora nella guida.
-  Prove del primo giorno sul server:
-  - `kill -9` del bot: arriva l'allarme? Non è certo che `OnFailure` scatti con `Restart=always`;
-  - riavvio del bot con un compito in corso (`KillMode=process`);
-  - ripresa al boot (`RemainAfterExit`);
-  - `PrivateTmp`.
 
 ## Problemi dell'ambiente
 
@@ -82,6 +79,15 @@ Elenco controllato su GitHub il 10-12, tolte poi le PR mergiate (#461, #462) (`g
 ## Riserve aperte (sintesi)
 
 Tutte BASSE o COSMETICHE salvo dove è scritto. Il testo completo è nell'archivio dello storico.
+
+- **#451 R5 server (mergiata l'11-12, 927b3abc), riserve e prove del primo giorno** (sotto-chat di M1, ramo `claude/r5-server-preparazione`): script di installazione, servizi systemd, allarme, guida `reports/guida_server_netcup.md`, suite `tests/test_unit_server.py`.
+  Riserve (review #940-R5): R-940R5-1 (`/tmp` privata del bot e compiti che sopravvivono al riavvio) e R-940R5-2 (cartelle sopra la copia di root) corrette nel commit successivo; cosmetiche aperte: `~/server-nuovo` rimasta da un aggiornamento interrotto, valori personalizzati non ricordati tra un giro e l'altro, `timedatectl` da provare sull'immagine Netcup.
+  Verifica esterna #451: APPROVATO CON RISERVE, solo BASSE, ora nella guida.
+  Prove del primo giorno sul server:
+  - `kill -9` del bot: arriva l'allarme? Non è certo che `OnFailure` scatti con `Restart=always`;
+  - riavvio del bot con un compito in corso (`KillMode=process`);
+  - ripresa al boot (`RemainAfterExit`);
+  - `PrivateTmp`.
 - **Notte, messaggio del mattino (#444)**: le riserve del filtro del riassunto (R-922R7-*, R-923R7-*, R-925R7-*, R-928R7-*, V-1/V-3/V-7 della verifica esterna #444) sono superate dal 10-12: il filtro è tolto e il messaggio è a lista bianca. Le riserve della review #944-R7 (R-944R7-1 MEDIA, compiti saltati non mostrati; R-944R7-2/3/4 BASSE) sono chiuse nello stesso diff.
 
 - **#454**: R-941R9-1, R-943R9-1 e V-1 della verifica esterna sono chiuse nel ramo (test T115R9e-h e T80R9h, `_codice_stato`, review #944 APPROVATO). Chiuse anche V-1 del bot su 7cb14a47 (ping dei provider nel doctor, T115R9i) e V-2 (descrizione della PR). Resta V-3 COSMETICA: altri `str(e)` fuori scope (riga 5753 e dintorni).
