@@ -1,4 +1,4 @@
-# Diff della sessione — 2026-12-11 — R6, riserve basse della #463 (ramo `claude/r6-pin-riserve`)
+# Diff della sessione — 2026-12-11 — R6, riserve basse della #463 (ramo `claude/r6-pin-riserve`, PR #467)
 
 > Si riscrive a ogni sessione: la storia completa sta in git. Ramo da main `b7b7c169` (con la #463).
 

@@ -45,7 +45,7 @@ Elenco controllato su GitHub il 10-12, tolte poi le PR mergiate (#461, #462) (`g
 
 - **#449** R6: regole fisse dell'operatore, struttura vuota e file d'esempio (`claude/r6-regole-fisse`).
 - **#451** R5: preparazione del server Netcup, script, servizi systemd, allarme e guida (`claude/r5-server-preparazione`).
-- **ramo `claude/r6-pin-riserve`** (sotto-chat di M1, fetta di sicurezza piccola): riserve BASSE della #463 (segno «non fidato» nella stessa transazione della scrittura del lead; `_campo_pin` senza segni combinanti, uso privato, non assegnati; azione dei lead in attesa di firma = [IN ATTESA]; `ricorda("#<id>")` più robusto). Review #965-CN e #966-CN. PR da aprire quando M1 dice che la coda dei merge è vuota; poi il secondo passaggio di M1.
+- **#467** R6 riserve della #463 (ramo `claude/r6-pin-riserve`, sotto-chat di M1, fetta di sicurezza piccola): riserve BASSE della #463 (segno «non fidato» nella stessa transazione della scrittura del lead; `_campo_pin` senza segni combinanti, uso privato, non assegnati; azione dei lead in attesa di firma = [IN ATTESA]; `ricorda("#<id>")` più robusto). Review #965-CN e #966-CN; secondo passaggio di sicurezza di M1 da fare.
 - **#464** Documenti vecchi riallineati: runbook Hetzner storico, passo F del bot, voci 5.9 chiuse (`claude/riallinea-documenti`).
 - **#413** (codex) sito TradeGasFX, solo documenti, ferma da novembre.
 

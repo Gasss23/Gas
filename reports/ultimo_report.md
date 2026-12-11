@@ -2,7 +2,7 @@
 
 ## Esito
 
-FATTA, PR non ancora aperta: ramo `claude/r6-pin-riserve` da main `b7b7c169` (dopo il merge della #463). Per indicazione di M1 la PR si apre quando la coda dei merge è vuota; poi M1 fa il secondo passaggio di sicurezza.
+FATTA, PR #467 (https://github.com/Gasss23/Gas/pull/467), etichetta `verifica`. Ramo `claude/r6-pin-riserve` da main `b7b7c169` (dopo il merge della #463). M1 fa il secondo passaggio di sicurezza; nella coda dei merge ci sono ancora #464 e #449, dopo potrebbe servire un riallineamento.
 
 ## Cosa ho fatto
 
@@ -14,7 +14,7 @@ FATTA, PR non ancora aperta: ramo `claude/r6-pin-riserve` da main `b7b7c169` (do
 
 ## Cosa deve fare M1 / l'operatore
 
-1. M1: quando la coda dei merge è vuota, dirmelo: apro la PR con l'etichetta `verifica`, poi lancio la verifica esterna; M1 fa il secondo passaggio di sicurezza.
+1. M1: secondo passaggio di sicurezza sulla #467; verifica esterna lanciata da me.
 2. Operatore: confermare la decisione 9 dello stato (scelta del pin applicata da M1 il 10-12).
 
 ## Anomalie

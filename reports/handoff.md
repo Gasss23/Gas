@@ -6,7 +6,7 @@ Sotto-chat di M1. Ramo `claude/r6-pin-riserve` da main `b7b7c169` (dopo il merge
 
 ## §0 DECISIONI UMANE RICHIESTE
 
-1. PR NON ancora aperta, per indicazione di M1 (si apre quando la coda dei merge è vuota). Poi verifica esterna e secondo passaggio di sicurezza di M1; merge col sì dell'operatore.
+1. Merge della PR #467 (https://github.com/Gasss23/Gas/pull/467) col sì dell'operatore, dopo la verifica esterna e il secondo passaggio di sicurezza di M1.
 2. Decisione 9 di `reports/stato_progetto.md` (scelta del pin applicata da M1 il 10-12) da confermare dall'operatore.
 
 ## §1 SCOPE & ESITO FETTE
@@ -17,7 +17,7 @@ Sotto-chat di M1. Ramo `claude/r6-pin-riserve` da main `b7b7c169` (dopo il merge
 - **`_trova_contatto_per_id`** (bot su daa4a976 V-2, bot su 87200ccf V-1, R-961CN-1, R-961CN-2): `FATTA`.
 - **Riserve della review #965-CN** (test di atomicità, 10 salti, formati veri): `FATTA` (review #966-CN APPROVATO).
 - **R-957CN-1, R-932CN-3, R-934CN-2, R-935CN-1, contatto_id nel diario**: `SALTATA — fuori dalle BASSE chieste da M1 per questa fetta; restano nello stato`.
-- **PR**: `DEFERITA — indicazione di M1: dopo la coda dei merge`.
+- **PR**: `FATTA` — #467, etichetta `verifica` (aperta su indicazione di M1 dell'11-12).
 
 ## §2 GIT DIFF --STAT (sessione)
 
@@ -185,7 +185,7 @@ main b7b7c169:        === RIEPILOGO: 1333 PASS, 0 FAIL ===
 
 ## §6 STATO CI
 
-Ramo pushato senza PR (nessuna etichetta): il bot non parte senza PR ed etichetta. Le run del ramo si leggono con `gh api repos/Gasss23/Gas/actions/runs?branch=claude/r6-pin-riserve`; alla scrittura non sono ancora disponibili.
+PR #467 aperta con l'etichetta `verifica`: le run del commit di fine-task partono col push; alla scrittura non sono ancora disponibili.
 
 ## §7 RISERVE APERTE
 
