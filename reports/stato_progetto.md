@@ -5,7 +5,7 @@
 > Roadmap: `reports/roadmap.md`. Storico, finding chiusi e riserve vecchie per esteso: `reports/stato_storico.md`. Notizie tra le chat: `reports/bacheca.md`.
 > Regola di scrittura: una riga per voce, al massimo 2-3 righe di schermo; il dettaglio va nell'handoff della PR e, quando invecchia, nello storico.
 
-## Su main (d9816b6a, 11 dicembre)
+## Su main (4e741caf, 11 dicembre)
 
 - **Mergiate il 10-12** (via dell'operatore, catena di M1):
   - #442 (8e617466) R2 salvavita del forte: in un giorno Gas consuma al massimo il 25% del limite settimanale stimato, poi si ferma e avvisa;
@@ -23,14 +23,14 @@
   - #458 (5ff8b57e) R-412-1, parole vuote fuori dalla ricerca della memoria;
   - #454 (488899a0) R9: errori dei provider dal testo o dagli attributi difettosi non fermano più `rifletti` né il turno;
   - #444 (905b1a2f) notte: resoconto dopo l'arresto duro e messaggio del mattino a lista bianca;
-  - #458 (5ff8b57e) R-412-1: le parole vuote non entrano nella ricerca della memoria;
   - #460 (28332bce) stato dopo la #452, «PR aperte» allineata a GitHub;
   - #462 (2b31f496) backup cifrato: riserve dei passaggi di sicurezza sulla #452 e sulla #462;
   - #461 (0dbb9bc1) R26: `gas backup` esce con 2 se la copia locale è fatta e l'off-site fallisce;
   - #463 (b7b7c169) R6: campi del kernel nel pin e argomenti dei lead nel diario solo come chiave;
   - #451 (927b3abc) R5: preparazione del server Netcup (script, servizi systemd, allarme, guida);
   - #464 (7e14f177) documenti vecchi riallineati (runbook Hetzner storico, passo F del bot, voci 5.9);
-  - #449 (d9816b6a) R6 regole fisse dell'operatore: struttura vuota e file d'esempio.
+  - #449 (d9816b6a) R6 regole fisse dell'operatore: struttura vuota e file d'esempio;
+  - #465 (4e741caf) CLAUDE.md §3 (6): un solo riepilogo finale, cumulativo e verificato.
   Dopo il merge della #442: riavviare bot, voce e CRM sul Mac.
 - **Cervello**: «Sempre Opus» acceso di default (`GAS_SOLO_OPUS`, PR #397): ciò che l'operatore scrive o dice va solo a Claude Opus con `claude -p` (R2 via B, acceso sul Mac dal 27-10); col forte fermo Gas si ferma e lo dice. La cascata gratuita vale solo con `GAS_SOLO_OPUS=0`.
 - **R7 Direttore v2**: fette 1-5 fatte. Ripresa dopo un crash (#364) e al boot (#398), stato dei lavori ricorrenti del giro di notte (#399), tetti di tempo duri del sottofondo (#402) e del giro di notte (#408, #427), piano a passi scritto dal forte con `segna_passo` (#426, #431).
@@ -45,9 +45,11 @@
 
 ## PR aperte
 
-Elenco controllato su GitHub il 10-12, tolte poi le PR mergiate (#461, #462, #463, #451, #464, #449) (`gh api …/pulls?state=open`).
+Elenco controllato su GitHub il 10-12, ricontrollato l'11-12 (`gh api …/pulls?state=open`): mergiate anche #449, #451, #461, #462, #463, #464, poi #465.
 
+- **#466** CRM: deal per broker, broker attuale e storico dei clienti.
 - **#467** R6 riserve della #463 (ramo `claude/r6-pin-riserve`, sotto-chat di M1, fetta di sicurezza piccola): riserve BASSE della #463 (segno «non fidato» nella stessa transazione della scrittura del lead; `_campo_pin` senza segni combinanti, uso privato, non assegnati; azione dei lead in attesa di firma = [IN ATTESA]; `ricorda("#<id>")` più robusto). Review #965-CN, #966-CN, #967-CN. Secondo passaggio di sicurezza di M1: OK (11-12, nessuna ALTA/MEDIA; aggiunto Cs come chiesto); bot APPROVATO CON RISERVE (V-1 BASSA corretta); verifica esterna APPROVATO CON RISERVE (V-1 MEDIA: conflitto con main, risolto col merge).
+- **#468** Stato: backup cifrato R4 attivo sul Mac (solo documenti).
 - **#413** (codex) sito TradeGasFX, solo documenti, ferma da novembre.
 
 ## Problemi dell'ambiente
@@ -120,7 +122,7 @@ Tutte BASSE o COSMETICHE salvo dove è scritto. Il testo completo è nell'archiv
 
 ## Da fare sul Mac (operatore)
 
-- Dopo il merge della #442: `git pull`, poi riavvio di bot Telegram, server voce e CRM (bot #442 V-3: col codice vecchio il tetto resta 4,60 e gli avvisi si ripetono).
+- **Subito, una volta (merge del 10-11 dicembre, controllati su GitHub l'11-12: #440, #442 tetto di spesa, #444 messaggio di notte a frasi fisse, #445, #446, #447 e #463 memoria, #448, #449 regole fisse, #450, #451, #452 e #462 backup cifrato, #453, #454, #455, #456, #457, #458, #460, #461, #464)**: `cd ~/Gas && git pull`, poi riavvio di bot Telegram, server voce e CRM. Senza il pull il Mac gira ancora col codice vecchio (bot #442 V-3: tetto 4,60 e avvisi ripetuti).
 - Dopo i merge di Mani alla voce: `GAS_RICHIESTE_AUTORI` nel `.env`, poi riavvio del bot Telegram e del server voce.
 - Voce: prova col modello italiano e con le soglie dell'interruzione; togliere dal `.env` una vecchia `GAS_ASCOLTO_SOGLIA_INTERRUZIONE=0.8`, se c'è (bot #400 V-1).
 - Firma dei comandi (#435): una volta `python gas.py firma-chiavi`, poi PR con la chiave pubblica in `modules/sviluppo/chiave_comandi.pub` (oggi vuota).
