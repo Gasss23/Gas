@@ -5,7 +5,7 @@
 > Roadmap: `reports/roadmap.md`. Storico, finding chiusi e riserve vecchie per esteso: `reports/stato_storico.md`. Notizie tra le chat: `reports/bacheca.md`.
 > Regola di scrittura: una riga per voce, al massimo 2-3 righe di schermo; il dettaglio va nell'handoff della PR e, quando invecchia, nello storico.
 
-## Su main (0dbb9bc1, 11 dicembre)
+## Su main (b7b7c169, 11 dicembre)
 
 - **Mergiate il 10-12** (via dell'operatore, catena di M1):
   - #442 (8e617466) R2 salvavita del forte: in un giorno Gas consuma al massimo il 25% del limite settimanale stimato, poi si ferma e avvisa;
@@ -26,7 +26,8 @@
   - #458 (5ff8b57e) R-412-1: le parole vuote non entrano nella ricerca della memoria;
   - #460 (28332bce) stato dopo la #452, «PR aperte» allineata a GitHub;
   - #462 (2b31f496) backup cifrato: riserve dei passaggi di sicurezza sulla #452 e sulla #462;
-  - #461 (0dbb9bc1) R26: `gas backup` esce con 2 se la copia locale è fatta e l'off-site fallisce.
+  - #461 (0dbb9bc1) R26: `gas backup` esce con 2 se la copia locale è fatta e l'off-site fallisce;
+  - #463 (b7b7c169) R6: campi del kernel nel pin e argomenti dei lead nel diario solo come chiave.
   Dopo il merge della #442: riavviare bot, voce e CRM sul Mac.
 - **Cervello**: «Sempre Opus» acceso di default (`GAS_SOLO_OPUS`, PR #397): ciò che l'operatore scrive o dice va solo a Claude Opus con `claude -p` (R2 via B, acceso sul Mac dal 27-10); col forte fermo Gas si ferma e lo dice. La cascata gratuita vale solo con `GAS_SOLO_OPUS=0`.
 - **R7 Direttore v2**: fette 1-5 fatte. Ripresa dopo un crash (#364) e al boot (#398), stato dei lavori ricorrenti del giro di notte (#399), tetti di tempo duri del sottofondo (#402) e del giro di notte (#408, #427), piano a passi scritto dal forte con `segna_passo` (#426, #431).
@@ -44,7 +45,6 @@
 Elenco controllato su GitHub il 10-12, tolte poi le PR mergiate (#461, #462) (`gh api …/pulls?state=open`).
 
 - **#449** R6: regole fisse dell'operatore, struttura vuota e file d'esempio (`claude/r6-regole-fisse`).
-- **#451** R5: preparazione del server Netcup, script, servizi systemd, allarme e guida (`claude/r5-server-preparazione`).
 - **#464** Documenti vecchi riallineati: runbook Hetzner storico, passo F del bot, voci 5.9 chiuse (`claude/riallinea-documenti`).
 - **#413** (codex) sito TradeGasFX, solo documenti, ferma da novembre.
 - **#451 R5 preparazione del server** (sotto-chat di M1, ramo `claude/r5-server-preparazione`): script di installazione, servizi systemd, allarme, guida `reports/guida_server_netcup.md`, suite `tests/test_unit_server.py`. Tocca `scripts/` e `.github/`: il bot dà neutral, il merge lo decide l'operatore.

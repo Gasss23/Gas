@@ -17,3 +17,5 @@ Rispetto a main 5ff8b57e, mergiato nel ramo il 10 dicembre (prima 7c5b2700).
 | `reports/roadmap.md` | R5 e capitolo 8: messa in sicurezza e servizi «preparati»; il backup manca. |
 | `reports/stato_progetto.md` | La PR R5, le riserve, la decisione su backup e Claude sul server, i prossimi passi. |
 | `reports/ultimo_report.md`, `reports/handoff.md`, `reports/diff_sessione.md` | Report di fine task. |
+
+Riallineato a main b7b7c169 (#461, #463) l'11 dicembre: il diff di sessione è contro quella base.

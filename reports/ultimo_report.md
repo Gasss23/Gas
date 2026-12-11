@@ -40,6 +40,8 @@ Revisore:
 - #940-R5 APPROVATO CON RISERVE, con 2 BASSE corrette.
 - #941-R5 APPROVATO.
 
+- Merge di main b7b7c169 (11-12, su richiesta di M1, dopo #461 e #463): stato di main con le decisioni R5; doppione della #451 nelle PR aperte tolto; server 33 passed. Review #952-R5-merge APPROVATO CON RISERVE (doppione e stato in ritardo, chiusi qui).
+
 ## Anomalie
 
 - Shellcheck non c'è nel container: l'ho installato via pip nella scratchpad, solo per il controllo locale. In CI c'è già sul runner.

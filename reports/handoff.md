@@ -29,24 +29,24 @@ PR letta con `gh api "repos/Gasss23/Gas/pulls?head=Gasss23:claude/r5-server-prep
 ## §2 GIT DIFF --STAT (sessione)
 
 ```
- .claude/agents/memoria_revisore.md                        |   7 ++++++
- .claude/perimetro_review.txt                              |   2 ++
- .github/workflows/ci.yml                                  |   8 +++++++
- reports/diff_sessione.md                                  |  27 ++++++++++++++--------
+ .claude/agents/memoria_revisore.md                        |   8 +++
+ .claude/perimetro_review.txt                              |   2 +
+ .github/workflows/ci.yml                                  |   8 +++
+ reports/diff_sessione.md                                  |  24 ++++++---
  reports/guida_server_netcup.md                            | 207 +++++++++++++++
  reports/handoff.md                                        | n/d
- reports/roadmap.md                                        |   6 ++---
- reports/stato_progetto.md                                 |  22 ++++++++++++++----
- reports/ultimo_report.md                                  |  57 +++++++++++++++-------------
+ reports/roadmap.md                                        |   6 +--
+ reports/stato_progetto.md                                 |  24 ++++++---
+ reports/ultimo_report.md                                  |  64 +++++++++++++++--------
  scripts/server/allarme.sh                                 |  89 +++++++++++++++
  scripts/server/installa_server.sh                         | 276 +++++++++++++++
- scripts/server/systemd/gas-allarme@.service.in            |   9 ++++++++
- scripts/server/systemd/gas-controllo.service.in           |   9 ++++++++
- scripts/server/systemd/gas-controllo.timer.in             |  10 ++++++++
- scripts/server/systemd/gas-notte.service.in               |  16 +++++++++++++
- scripts/server/systemd/gas-notte.timer.in                 |  10 ++++++++
- scripts/server/systemd/gas-sottofondo-riprendi.service.in |  19 +++++++++++++++
- scripts/server/systemd/gas-telegram.service.in            |  27 +++++++++++++++
+ scripts/server/systemd/gas-allarme@.service.in            |   9 ++++
+ scripts/server/systemd/gas-controllo.service.in           |   9 ++++
+ scripts/server/systemd/gas-controllo.timer.in             |  10 ++++
+ scripts/server/systemd/gas-notte.service.in               |  16 ++++++
+ scripts/server/systemd/gas-notte.timer.in                 |  10 ++++
+ scripts/server/systemd/gas-sottofondo-riprendi.service.in |  19 +++++++
+ scripts/server/systemd/gas-telegram.service.in            |  27 ++++++++++
  tests/test_unit_server.py                                 | 292 +++++++++++++++
 ```
 
@@ -57,6 +57,8 @@ NB:
 ## §3 GIT LOG --ONELINE (sessione)
 
 ```
+88b94858 Merge di origin/main b7b7c169 (#461, #463) nel ramo della #451: stato di main con le decisioni R5, memoria unita, report del ramo (regola 3)
+4e93d9ed docs(r5): fine task dopo il merge di main 5ff8b57e (review #949-R5-merge)
 a3bc342b Merge di origin/main 5ff8b57e nel ramo della #451: report e stato uniti (decisioni R5 all'acquisto), memoria unita, report del ramo (regola 3)
 9feac0dc docs(r5): fine task rifatto dopo cf6e9518 — verifica esterna #451 e stato CI
 cf6e9518 docs(r5): note della verifica esterna #451 — prova del crollo e limiti dell'allarme
@@ -282,7 +284,32 @@ La riga #949-R5-merge è in `/tmp/claude-0/s/018909214455/scratchpad/wt451/.clau
 
 Gli output sono in `/tmp/claude-0/s/018909214455/scratchpad/m9_out.txt`.
 
+### Review #952-R5-merge (merge di origin/main b7b7c169 nel ramo)
+
+## VERDETTO: APPROVATO CON RISERVE
+
+**#952-R5-merge**: PR #451, albero `/tmp/claude-0/s/018909214455/scratchpad/wt451`, ramo `claude/r5-server-preparazione`, HEAD 4e93d9ed, base 5ff8b57e. sha256 del diff staged 4bd5088e.
+
+Metodo comune: controllo a tre vie confrontando gli indici dei blob. Per i file toccati da tutti e due i lati, il criterio decisivo è questo: indice meno main = esattamente il diff base→HEAD, e indice meno HEAD = esattamente il diff base→main, riga per riga nello stesso ordine.
+
+**Elementi esaminati**
+- `scripts/server/installa_server.sh:28`, `tests/test_unit_server.py:40` e `.github/workflows/ci.yml:287` (passo «Run server suite»). In questo giro main non tocca `scripts/server/`, `tests/test_unit_server.py` né `.github/`, quindi sono identici a HEAD. Esito: **ok**.
+- I file solo di main sono identici a MERGE_HEAD; i report di sessione sono identici a HEAD. Roadmap e memoria sono l'unione esatta nell'ordine. Non ci sono voci non risolte né marcatori.
+- Stato:
+  - decisioni: la 9 di main, poi 10 e 11 della R5, senza doppioni;
+  - prossimi passi: quelli di main più il 5 della R5;
+  - la #463 è tolta dalle aperte.
+- Suite del server sull'indice esportato: 32 passed, 2 skipped. In questo ambiente manca shellcheck, e lo skip «da root» scatta sempre. «33 passed» vale solo con shellcheck installato.
+
+**Riserve**
+- R-952R5M-1 BASSA (report): in «PR aperte» la #451 compare **due volte**: la riga corta di main e il blocco lungo del ramo, con riserve e prove del primo giorno. Va tenuta una sola voce; consiglio il blocco lungo con il numero.
+- R-952R5M-2 BASSA (ereditata da main): l'intestazione dice ancora «Su main (0dbb9bc1)» e la #463 non è fra le mergiate.
+
+**Rischio escluso**: non ho rifatto il kernel, perché il codice è identico a main. Non ho verificato che shellcheck sia presente sul runner della CI.
+
 ## §5 DELTA TEST DEL MOTORE
+
+Dopo il merge di main b7b7c169: suite del server `33 passed, 1 skipped in 2.33s` (con shellcheck sul PATH); il kernel non cambia perché il codice è quello di main.
 
 - `gas.py` non è stato toccato e nemmeno `tests/test_unit_kernel.py`, quindi la suite del kernel è invariata. Qui non l'ho lanciata: la lancia la CI.
 - Nuova suite `tests/test_unit_server.py`, da 0 a 34 test. Esito reale qui, con shellcheck 0.11 sul PATH:
@@ -297,21 +324,21 @@ Lo skip è `test_senza_root_si_ferma`: salta da root, perché lo script partireb
 
 ## §6 STATO CI
 
-Output reale (`gh api repos/Gasss23/Gas/actions/runs?branch=claude/r5-server-preparazione`) alla scrittura dell'handoff:
+Output reale (`gh api repos/Gasss23/Gas/actions/runs?branch=claude/r5-server-preparazione`) alla scrittura dell'handoff, dopo il riallineamento a main b7b7c169:
 
 ```
+48623326540	verifica-bot	pull_request_target	4e93d9ed	completed	success
+48623316732	CI	push	4e93d9ed	completed	success
 48496020094	verifica-bot	pull_request_target	9feac0dc	completed	success
-48496017358	CI	push	9feac0dc	completed	success
-48495823315	verifica-bot	pull_request_target	87febf2a	completed	cancelled
 ```
 
 Mappatura commit → run:
-- a3bc342b (merge di main 5ff8b57e): pushato insieme al commit di fine task, quindi run non ancora disponibile alla scrittura dell'handoff.
-- 9feac0dc: CI 48496017358 success; verifica-bot 48496020094 success (check), neutral nel merito: è la macchina del bot.
-- cf6e9518 e i commit precedenti: vedi le run dei giri prima; quelli pushati insieme non hanno run sul loro SHA.
-- Commit di fine task: run non ancora disponibile alla scrittura dell'handoff.
+- 88b94858 (merge di main b7b7c169) e il commit di fine task: pushati insieme, quindi run non ancora disponibile alla scrittura dell'handoff.
+- I commit precedenti: le run sono quelle elencate sopra e nei giri prima; i commit pushati insieme non hanno una run sul loro SHA.
 
 ## §7 RISERVE APERTE
+
+- Riserve del merge con main b7b7c169 (stato in ritardo su main, doppione della #451): chiuse in questo fine task.
 
 - R-949R5M-1 BASSA (stato in ritardo rispetto a main): chiusa in questo fine task.
 - Riserve dei verdetti: R-939R5-1 e R-939R5-2 (MEDIA) sono chiuse dalla #940. R-940R5-1 e R-940R5-2 (BASSE) sono chiuse dalla #941. Nessuna riserva aperta.
