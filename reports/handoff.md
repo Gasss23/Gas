@@ -23,16 +23,16 @@
 ## §2 GIT DIFF --STAT (sessione)
 
 ```
- .claude/agents/memoria_revisore.md |   8 ++++
- .gitignore                         |   3 ++
+ .claude/agents/memoria_revisore.md |   9 +++++++++
+ .gitignore                         |   3 +++
  gas.py                             |  76 +++++++++++++++-
- gas_regole.example.md              |  32 ++++++++++++++
+ gas_regole.example.md              |  32 +++++++++++++++
  modules/gate/gate.py               |   1 +
- reports/diff_sessione.md           |  21 +++++----
+ reports/diff_sessione.md           |  25 +++++++++++++------------
  reports/handoff.md                 | n/d
  reports/roadmap.md                 |   2 +-
- reports/stato_progetto.md          |   9 ++--
- reports/ultimo_report.md           |  37 ++++++++--------
+ reports/stato_progetto.md          |  17 +++++++++--------
+ reports/ultimo_report.md           |  52 +++++++++++++++---------------
  tests/test_unit_kernel.py          | 111 +++++++++++++++
 ```
 
@@ -41,6 +41,9 @@ NB: regola «n/d» — il conteggio di `reports/handoff.md` non è misurabile me
 ## §3 GIT LOG --ONELINE (sessione)
 
 ```
+68fc43d0 Merge di origin/main 7e14f177 (#451, #464) nel ramo della #449: stato con #451 e #464 tra le mergiate, riserve unite, report del ramo (regola 3)
+fb9ec914 docs: #449, riserve R-944R6-1/2/3 portate nello stato (V-1 MEDIA del bot)
+6f622ecf docs(fine-task): R6 regole fisse — report dopo il merge di main b7b7c169 (review #951-R6-merge)
 b71f59b0 Merge di origin/main b7b7c169 (#461, #463) nel ramo della #449: T122 dopo T124 e T125, stato di main, memoria unita, report del ramo (regola 3)
 4bec7c2d docs(fine-task): #449, corretto l'esito reale della run CI 48453301171 nell'handoff
 1e772428 docs(fine-task): R6 regole fisse — report dopo il merge di main 5ff8b57e (review #948-R6-merge)
@@ -210,7 +213,46 @@ Metodo comune: controllo a tre vie confrontando gli indici dei blob. Per i file 
 
 **Rischio escluso**: non ho rieseguito le suite dei file solo di main (fa fede la CI di main) e non ho valutato il contenuto dei report di sessione.
 
+### Review #955-R6-merge (merge di origin/main 7e14f177, con #451 e #464)
+
+## VERDETTO: APPROVATO
+
+**#955-R6-merge**: merge in corso di origin/main 7e14f177 (che porta #451 e #464) in `claude/r6-regole-fisse` (PR #449, HEAD fb9ec914, base b7b7c169), in `/home/user/Gas`. Lo sha256 del diff staged (82907dd4…) è uguale prima e dopo la review.
+
+**Elementi esaminati**
+
+- `gas.py:622` (`leggi_regole_fisse`), `gas.py:6273` (`regole_pin`) e `tests/test_unit_kernel.py:15646` (T122). Rischio: che il codice della #449 sia cambiato dopo il #951. Esito: **ok**.
+  - `gas.py`, `modules/gate/gate.py` e `tests/test_unit_kernel.py` nell'indice sono gli stessi file del commit di merge b71f59b0 (genitori 4bec7c2d e b7b7c169, cioè il merge revisionato al #951).
+  - Ho ricontrollato che b71f59b0 meno main = esattamente il diff del ramo.
+  - Dopo b71f59b0 ci sono solo commit di report (6f622ecf, fb9ec914). In questo merge main non tocca quei tre file.
+- **File arrivati da main**: tutti e 16 identici a MERGE_HEAD. Sono `scripts/server/` (i due script e le 7 unità systemd), `.github/workflows/ci.yml`, `.claude/perimetro_review.txt`, `tests/test_unit_server.py` e i documenti della #464.
+- Report di sessione identici a HEAD (regola 3). Roadmap e memoria sono l'unione esatta, nello stesso ordine. Non ci sono voci non risolte né marcatori.
+- `reports/stato_progetto.md`:
+  - intestazione a 7e14f177;
+  - #451 e #464 fra le mergiate (righe 31 e 32);
+  - #464 tolta dalle aperte, dove restano solo #449 e #413;
+  - il blocco della #451 è sotto «Riserve aperte» (riga 79), e questo chiude la mia R-954DOC-1;
+  - R-944R6-1/2/3 (righe 88-90) e R-948R6M-2 (riga 91) ci sono.
+
+**Nota COSMETICA**
+
+Insieme al blocco della #464 nelle «PR aperte» è sparita anche la sua V-3 COSMETICA: il titolo del commit 92a0f1af nomina `setup_notte`, e non si può correggere. Ora sta solo nell'handoff della #464. V-1 e V-2 erano già corrette.
+
+**Coerenza col progetto**
+
+Il codice della #449 è invariato rispetto al #951. Il resto del perimetro è quello di main byte per byte.
+
+**Rischio escluso**
+
+Non ho rieseguito il kernel: i tre file del codice sono identici al merge del #951, dove il kernel dava 1339/0 sull'indice, e main non li tocca. Non ho rieseguito la suite del server: i file sono identici a MERGE_HEAD, fa fede la CI di main. Non ho valutato il contenuto dei report di sessione.
+
+**Memoria**
+
+La riga #955-R6-merge è in `/home/user/Gas/.claude/agents/memoria_revisore.md` solo nel working tree (stato «MM»), NON in staging e NON committata. Aggiungila tu all'indice prima di `scripts/segna_review_ok.sh`.
+
 ## §5 DELTA TEST DEL MOTORE
+
+Dopo il merge di main 7e14f177: il codice della #449 è identico al merge del #951 (kernel 1339 PASS, 0 FAIL sull'indice di allora); main non tocca quei file.
 
 Dopo il merge di main b7b7c169, sull'indice del merge: `=== RIEPILOGO: 1339 PASS, 0 FAIL ===`.
 
@@ -230,19 +272,23 @@ Nessun FAIL fuori scope.
 
 ## §6 STATO CI
 
-Output reale (`gh api repos/Gasss23/Gas/actions/runs?branch=claude/r6-regole-fisse`) alla scrittura dell'handoff, dopo il riallineamento a main b7b7c169:
+Output reale (`gh api repos/Gasss23/Gas/actions/runs?branch=claude/r6-regole-fisse`) alla scrittura dell'handoff, dopo il riallineamento a main 7e14f177:
 
 ```
+48810279111	verifica-bot	pull_request_target	6f622ecf	completed	success
+48810271337	CI	push	6f622ecf	completed	success
 48623023704	verifica-bot	pull_request_target	4bec7c2d	completed	success
-48623014264	CI	push	4bec7c2d	completed	success
-48622952587	verifica-bot	pull_request_target	1e772428	completed	cancelled
 ```
 
 Mappatura commit → run:
-- b71f59b0 (merge di main b7b7c169) e il commit di fine task: pushati insieme, quindi run non ancora disponibile alla scrittura dell'handoff.
+- 68fc43d0 (merge di main 7e14f177) e il commit di fine task: pushati insieme, quindi run non ancora disponibile alla scrittura dell'handoff.
 - I commit precedenti: le run sono quelle elencate sopra e nei giri prima; i commit pushati insieme non hanno una run sul loro SHA.
 
 ## §7 RISERVE APERTE
+
+- V-1 MEDIA del bot (R-944R6-1/2/3 solo nell'handoff): chiusa in fb9ec914, ora sono in `reports/stato_progetto.md` insieme a R-948R6M-2.
+
+- Riserve del merge con main 7e14f177: chiuse in questo fine task (vedi il verdetto).
 
 - Riserve del merge con main b7b7c169 (stato in ritardo su main, doppione della #451): chiuse in questo fine task.
 

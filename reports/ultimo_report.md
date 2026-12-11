@@ -25,6 +25,8 @@ Sotto-chat di M1, ramo `claude/r6-regole-fisse`, PR #449. Compito: la voce ⏳ �
 
 - Merge di main b7b7c169 (11-12, su richiesta di M1, dopo #461 e #463): T122 dopo T124 e T125 di main; stato di main più le righe del ramo; kernel 1339 PASS, 0 FAIL. Review #951-R6-merge APPROVATO CON RISERVE (stato in ritardo, chiuso qui).
 
+- Merge di main 7e14f177 (11-12, dopo #451 e #464) con la correzione della V-1 MEDIA del bot: R-944R6-1/2/3 portate nello stato (fb9ec914). Review #955-R6-merge APPROVATO.
+
 ## Anomalie
 
 - Nessuna oltre all'ambiente (download di Hugging Face bloccato).
