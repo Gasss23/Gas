@@ -1,6 +1,6 @@
 # HANDOFF — Dossier di fine sessione
 
-**Sessione:** 2026-12-11 — `gas_regole.md` nel backup cifrato, R-948R6M-2 (sotto-chat di M1). Ramo `claude/backup-gas-regole`, da main d9816b6a, PR #470.
+**Sessione:** 2026-12-11 — `gas_regole.md` nel backup cifrato, R-948R6M-2 (sotto-chat di M1). Ramo `claude/backup-gas-regole`, da main d9816b6a, riallineato a main 9fa54d9e, PR #470.
 
 ---
 
@@ -27,21 +27,23 @@ La PR è stata creata con `gh api repos/Gasss23/Gas/pulls -X POST`, che ha rispo
 ## §2 GIT DIFF --STAT (sessione)
 
 ```
- .claude/agents/memoria_revisore.md |   7 +++++++
- modules/backup/cifrato.py          |  41 +++++++++++++++++++++++++++++++++++------
- reports/diff_sessione.md           |  20 +++++++-------------
+ .claude/agents/memoria_revisore.md |   9 +++++++
+ modules/backup/cifrato.py          |  41 ++++++++++++++++++++++++-----
+ reports/diff_sessione.md           |  20 +++++++-------
  reports/handoff.md                 | n/d
- reports/setup_backup_cifrato.md    |  11 +++++++++--
- reports/stato_progetto.md          |   8 +++++++-
- reports/ultimo_report.md           |  50 +++++++++++++++++++++++++++++++++-----------------
- tests/test_unit_backup_cifrato.py  |  89 +++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+ reports/setup_backup_cifrato.md    |  11 ++++++--
+ reports/stato_progetto.md          |  24 ++++++++++++-----
+ reports/ultimo_report.md           |  59 +++++++++++++++++++++++++++++++----------
+ tests/test_unit_backup_cifrato.py  |  89 +++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
 ```
 
-NB: regola «n/d» — il conteggio di `reports/handoff.md` non è misurabile mentre lo si scrive e la riga di totale è tolta; gli altri conteggi sono presi con i report già in stage.
+Diff contro main 9fa54d9e (ultimo merge di main nel ramo). NB: regola «n/d» — il conteggio di `reports/handoff.md` non è misurabile mentre lo si scrive e la riga di totale è tolta; gli altri conteggi sono presi con i report già in stage.
 
 ## §3 GIT LOG --ONELINE (sessione)
 
 ```
+4bf854a9 Merge di origin/main 9fa54d9e (#465, #467) nel ramo della #470: memoria unita, stato con #467 tra le mergiate e #470 tra le aperte, report del ramo (regola 3, review #963-R4-merge)
+bbdd529e docs(fine-task): #470, report dopo la correzione della BASSA 2 del secondo passaggio di M1 (review #962-R4), riserve nello stato
 08dcd267 fix(r4): chmod del file facoltativo dentro il try (secondo passaggio di M1 su #470, BASSA 2)
 e46e02e5 chore(revisore): memoria review #962 — APPROVATO CON RISERVE
 4e5a42ce docs(fine-task): #470, report dopo la correzione della V-1 della verifica esterna (review #961-R4)
@@ -251,7 +253,62 @@ Review #962-R4: delta sul #961-R4, ramo `claude/backup-gas-regole` (PR #470). Di
 - Scritte la riga contatore #962-R4 e una lezione nuova (autocritica): quando un finding chiede di rendere fail-safe un'operazione con un try, vanno seguite tutte le chiamate sullo stesso oggetto fino all'append del risultato. Al #959 la chmod subito dopo la copia era rimasta fuori dal try e la review non l'aveva vista.
 - Committata con `scripts/commit_memoria_revisore.sh` nel commit e46e02e5, solo la memoria. Indice staged intatto (sha256 invariato, 282ca810…).
 
+### Review #963-R4-merge
+
+## VERDETTO: APPROVATO CON RISERVE
+
+Review #963-R4-merge: merge in corso di origin/main 9fa54d9e (#465, #467) in `claude/backup-gas-regole` (PR #470), HEAD bbdd529e, base d9816b6a. Lo sha256 del diff staged (2a5952cb contro HEAD, 6f13b2ba contro main) è uguale prima e dopo la review. Ho letto CLAUDE.md (sez. 5, 8, 10 e §3 punto (6) di main), `reports/stato_progetto.md` (indice), `reports/lavoro_parallelo.md` (regola 3) e `.claude/agents/memoria_revisore.md`.
+
+**Controllo a tre vie per blob** sui 13 file toccati da almeno un lato: 0 voci non risolte, nessun marcatore, working tree uguale all'indice.
+- File solo di main — gas.py, modules/memory/store.py, tests/test_unit_kernel.py, CLAUDE.md, bacheca: uguali a main (bf370ad1, 93e5028f, 0f4575d0, ff6467b2, d9fddd3d).
+- File del ramo — cifrato.py, test del backup, setup_backup_cifrato: uguali a HEAD (803b0ff0, 81559371, 569d7a4d); main non li tocca (stesso blob alla base).
+- Log di sessione — handoff, ultimo_report, diff_sessione: uguali a HEAD (regola 3).
+- Memoria — indice = base (2220 righe) + le 7 righe di main (#965-CN…#969-CN) + le 7 del ramo (#958-R4…#962-R4), esatto (cmp).
+- Stato — indice−main contiene solo le modifiche del ramo:
+  - intestazione «Su main (9fa54d9e, 11 dicembre)» e «Ultimo aggiornamento» con la #470;
+  - #467 (9fa54d9e) fra le mergiate e tolta dalle aperte;
+  - #470 fra le aperte;
+  - riserve R-948R6M-2, S470-1/3/4 e R-962R4-1/2.
+  Ci sono anche le riserve della #467 che dall'handoff di main dovevano restare (R-957CN-1, R-932CN-3, le 5 BASSE di M1, la decisione 9).
+
+**Elementi esaminati**
+- `modules/backup/cifrato.py:60` — FILE_FACOLTATIVI = {gas_regole.md}. Rischio: che il merge cambi i file salvati. Blob = HEAD, main non lo tocca: **ok**.
+- `modules/backup/cifrato.py:146` — in `_prepara` i facoltativi passano da `_copia_facoltativo` (`modules/backup/cifrato.py:164`). Rischio: interazione con le scritture della memoria della #467. Esito **ok**:
+  - il DB si copia con l'API di backup di SQLite;
+  - la #467 non cambia lo schema (la colonna non_fidato c'era già);
+  - cifrato.py non importa né store né gas.
+- `tests/test_unit_backup_cifrato.py:929` — test della chmod fallita sul facoltativo. Rischio: regressione dopo il merge. 65 passed sull'indice esportato: **ok**.
+- `tests/test_unit_backup_cifrato.py:860` — salvataggio e ripristino delle regole fisse. Blob = HEAD: **ok**.
+- `gas.py:633` (contesto, da main) — `leggi_regole_fisse` legge soltanto gas_regole.md, che il backup copia e basta. Nessuna interazione: **ok**.
+- `modules/memory/store.py:867` (contesto, da main) — segno «non fidato» nella transazione dell'upsert: è un UPDATE su una colonna già esistente, nessuna migrazione da salvare. **ok**.
+- Suite sull'indice esportato:
+  - kernel (`HF_HUB_OFFLINE=1 python tests/test_unit_kernel.py`): 1353 PASS, 0 FAIL, rc 0, cioè main col kernel della #467 (il ramo non lo tocca);
+  - backup: 65 passed.
+
+**Riserve**
+- R-963R4M-1 BASSA (stato, ereditata da main; lezione R-924CRM-1 applicata). I verdetti del bot sugli head finali delle PR arrivate non sono nello stato:
+  - #465 su 2ecd02f3 (neutral, APPROVATO CON RISERVE):
+    - V-2 BASSA, ancora aperta: la riga «Dopo il merge della #442: riavviare bot, voce e CRM sul Mac.» (`reports/stato_progetto.md:35`) ripete «Da fare sul Mac» senza il `git pull`;
+    - V-3 BASSA, ancora aperta: la regola (6) di CLAUDE.md non rimanda all'eccezione del punto (4).
+  - #467 su 6742d4dc (success, APPROVATO CON RISERVE):
+    - V-1 BASSA (report non allineati): superata, perché a main arriveranno i log della #470;
+    - V-2 COSMETICA: l'intestazione è sistemata da questo merge; lo stato resta a 160 righe, contro un tetto di 100.
+  Va aggiunta una riga nelle riserve.
+- R-963R4M-2 BASSA (stato): la #467 cambia gas.py e modules/memory/store.py, che girano sul Mac, ma non compare in «Da fare sul Mac» (`reports/stato_progetto.md:132`: git pull e riavvii; CLAUDE.md §3 punto (6)). Va aggiunta all'elenco.
+- COSMETICA: l'ordine della memoria è base + main + ramo, non «in ordine di numero» come dice la regola 3. È lo stesso ordine dei merge precedenti ed è quello che mi è stato chiesto.
+
+**Non verificato**
+- Le altre suite che usano store.py (CRM, memoria): il ramo non tocca store.py né i suoi chiamanti, il blob è quello di main, e la #467 era già provata con 228 passed alla review #965-CN.
+- Il comportamento sul Mac (hdiutil, Portachiavi): qui non si può riprodurre; la suite del backup usa dei finti.
+- La CI su questo merge, che non è ancora partita.
+
+**Memoria**
+
+In coda a `/home/user/Gas/.claude/agents/memoria_revisore.md` ho aggiunto la riga contatore #963-R4-merge e una lezione nuova: al merge di main, una PR arrivata con codice che gira sul Mac va messa anche in «Da fare sul Mac». Righe solo nel working tree, non in staging e non committate (merge in corso).
+
 ## §5 DELTA TEST DEL MOTORE
+
+Dopo il merge di main 9fa54d9e (#467 porta 14 test del kernel), sull'indice del merge (review #963-R4-merge): kernel `1353 PASS, 0 FAIL`, backup cifrato `65 passed`.
 
 Suite del kernel (`python tests/test_unit_kernel.py`, con `HF_HUB_OFFLINE=1` perché nel container il download del modello di embedding si blocca): main d9816b6a e ramo uguali, perché il kernel non è toccato. Blocco reale sul ramo:
 
@@ -274,22 +331,28 @@ Nessun FAIL fuori scope.
 
 ## §6 STATO CI
 
-Output reale (`gh api repos/Gasss23/Gas/actions/runs?branch=claude/backup-gas-regole`) alla scrittura dell'handoff:
+Output reale (`gh api repos/Gasss23/Gas/actions/runs?branch=claude/backup-gas-regole`) alla scrittura dell'handoff, dopo il riallineamento a main 9fa54d9e:
 
 ```
+48825016449	verifica-bot	pull_request_target	bbdd529e	completed	success
+48825012845	CI	push	bbdd529e	in_progress	-
 48823805373	verifica-bot	pull_request_target	4e5a42ce	completed	success
 48823798888	CI	push	4e5a42ce	in_progress	-
 48823010793	verifica-bot	pull_request_target	43d7010d	completed	cancelled
-48823003385	CI	push	43d7010d	in_progress	-
-48822547901	verifica-bot	pull_request_target	55c08804	completed	success
-48822460730	verifica-bot	pull_request_target	55c08804	completed	skipped
+48823003385	CI	push	43d7010d	completed	success
 ```
 
 Mappatura commit → run:
-- 55c08804, 43d7010d e 4e5a42ce: le run elencate sopra (e nei giri prima), con il loro SHA.
-- e46e02e5 (memoria #962) e 08dcd267: pushati insieme al commit di fine task, quindi run non ancora disponibile alla scrittura dell'handoff.
+- bbdd529e e i commit prima: le run elencate sopra e nei giri prima, con il loro SHA.
+- 4bf854a9 (merge di main 9fa54d9e) e il commit di fine task: pushati insieme, quindi run non ancora disponibile alla scrittura dell'handoff.
 
 ## §7 RISERVE APERTE
+
+- Terza verifica esterna su bbdd529e: APPROVATO CON RISERVE (https://github.com/Gasss23/Gas/pull/470#issuecomment-7627170832).
+  - V-1 MEDIA (PR in conflitto con main 9fa54d9e): chiusa dal merge 4bf854a9.
+  - V-2 BASSA (collegamento seguito) = S470-1; V-3 BASSA = S470-3 e S470-4: già nello stato.
+  - V-4 COSMETICA: §6 con le run di commit vecchi (per costruzione), docstring di `backup_cifrato_cmd` (già dichiarata).
+- Merge con main 9fa54d9e (#963-R4-merge): R-963R4M-1 e R-963R4M-2 portate nello stato in questo fine task.
 
 - Secondo passaggio di sicurezza di M1 (11-12): OK con 4 BASSE.
   - La 2 (chmod fuori dal try) è chiusa in 08dcd267 (#962-R4).

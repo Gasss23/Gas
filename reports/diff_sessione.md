@@ -8,3 +8,5 @@
 - `reports/stato_progetto.md` — riga R-948R6M-2 (si chiude al merge); riserve del secondo passaggio di M1 (S470-1, S470-3, S470-4) e della review #962-R4.
 - `.claude/agents/memoria_revisore.md` — righe delle review #958-R4, #959-R4, #960-R4, #961-R4 e #962-R4.
 - `reports/ultimo_report.md`, `reports/handoff.md`, `reports/diff_sessione.md` — report di fine task.
+
+Riallineato a main 9fa54d9e (#465, #467) l'11 dicembre: il diff di sessione è contro quella base.

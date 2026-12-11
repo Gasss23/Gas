@@ -43,6 +43,13 @@ Sotto-chat di M1, ramo `claude/backup-gas-regole` da main d9816b6a, PR #470. Com
 - La 2 è chiusa in 08dcd267 (review #962-R4: APPROVATO CON RISERVE, solo due cosmetiche). La chmod a 0600 del file facoltativo stava fuori dal try: se falliva, si perdeva tutto il backup. Ora copia e chmod passano da `_copia_facoltativo`. Test `test_regole_fisse_chmod_fallita_non_fa_perdere_il_resto`; suite 65 passed, mutanti uccisi.
 - Le altre 3 BASSE (S470-1, S470-3, S470-4) e le cosmetiche R-962R4-1 e R-962R4-2 sono nelle riserve di `reports/stato_progetto.md`.
 
+## Riallineamento a main
+
+- Merge di main 9fa54d9e (#465, #467) l'11-12: conflitti solo in memoria e log di sessione (regola 3).
+- Review #963-R4-merge: APPROVATO CON RISERVE. Kernel sull'indice 1353 PASS, 0 FAIL; backup 65 passed.
+- Riserve R-963R4M-1 (verdetti del bot su #465 e #467) e R-963R4M-2 (#467 in «Da fare sul Mac») portate nello stato in questo fine task.
+- Terza verifica esterna su bbdd529e: APPROVATO CON RISERVE (https://github.com/Gasss23/Gas/pull/470#issuecomment-7627170832). La V-1 MEDIA (PR in conflitto con main) è chiusa da questo merge; le altre (S470-1, S470-3, S470-4, docstring) erano già dichiarate.
+
 ## Anomalie
 
 - Nessuna. `hdiutil` vero e il Portachiavi non sono provati: servono il Mac, e qui i test usano un `_Mac` finto.

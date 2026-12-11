@@ -100,6 +100,9 @@ Tutte BASSE o COSMETICHE salvo dove è scritto. Il testo completo è nell'archiv
   - S470-4 BASSA: «gas_regole.md non leggibile» finisce nel messaggio sotto «mancavano».
   - R-962R4-1 COSMETICA (review #962-R4): se falliscono sia la chmod sia l'`unlink`, il file resta nella cartella di lavoro e finisce nell'immagine cifrata, mentre il messaggio dice «non leggibile» (caso estremo, cartella 0700 appena creata da Gas);
   - R-962R4-2 COSMETICA: i facoltativi passano prima del ramo `.db`; un facoltativo `.db` futuro verrebbe copiato con `copyfile` invece che con l'API di backup di SQLite (proposta: commento o assert «mai .db» accanto a `FILE_FACOLTATIVI`).
+- **Bot sugli head finali di #465 e #467** (review #963-R4-merge, R-963R4M-1):
+  - #465 su 2ecd02f3, neutral, APPROVATO CON RISERVE. V-2 BASSA: la riga «Dopo il merge della #442: riavviare…» in «Su main» ripete «Da fare sul Mac» senza il `git pull`. V-3 BASSA: la regola (6) di CLAUDE.md non rimanda all'eccezione del punto (4).
+  - #467 su 6742d4dc, success, APPROVATO CON RISERVE. V-1 BASSA (report non allineati) superata; V-2 COSMETICA: lo stato ha 160 righe, contro un tetto di 100.
 - **Notte, messaggio del mattino (#444)**: le riserve del filtro del riassunto (R-922R7-*, R-923R7-*, R-925R7-*, R-928R7-*, V-1/V-3/V-7 della verifica esterna #444) sono superate dal 10-12: il filtro è tolto e il messaggio è a lista bianca. Le riserve della review #944-R7 (R-944R7-1 MEDIA, compiti saltati non mostrati; R-944R7-2/3/4 BASSE) sono chiuse nello stesso diff.
 
 - **#454**: R-941R9-1, R-943R9-1 e V-1 della verifica esterna sono chiuse nel ramo (test T115R9e-h e T80R9h, `_codice_stato`, review #944 APPROVATO). Chiuse anche V-1 del bot su 7cb14a47 (ping dei provider nel doctor, T115R9i) e V-2 (descrizione della PR). Resta V-3 COSMETICA: altri `str(e)` fuori scope (riga 5753 e dintorni).
@@ -129,7 +132,7 @@ Tutte BASSE o COSMETICHE salvo dove è scritto. Il testo completo è nell'archiv
 
 ## Da fare sul Mac (operatore)
 
-- **Subito, una volta (merge del 10-11 dicembre, controllati su GitHub l'11-12: #440, #442 tetto di spesa, #444 messaggio di notte a frasi fisse, #445, #446, #447 e #463 memoria, #448, #449 regole fisse, #450, #451, #452 e #462 backup cifrato, #453, #454, #455, #456, #457, #458, #460, #461, #464)**: `cd ~/Gas && git pull`, poi riavvio di bot Telegram, server voce e CRM. Senza il pull il Mac gira ancora col codice vecchio (bot #442 V-3: tetto 4,60 e avvisi ripetuti).
+- **Subito, una volta (merge del 10-11 dicembre, controllati su GitHub l'11-12: #440, #442 tetto di spesa, #444 messaggio di notte a frasi fisse, #445, #446, #447 e #463 memoria, #448, #449 regole fisse, #450, #451, #452 e #462 backup cifrato, #453, #454, #455, #456, #457, #458, #460, #461, #464, #467 pin e memoria)**: `cd ~/Gas && git pull`, poi riavvio di bot Telegram, server voce e CRM. Senza il pull il Mac gira ancora col codice vecchio (bot #442 V-3: tetto 4,60 e avvisi ripetuti).
 - Dopo i merge di Mani alla voce: `GAS_RICHIESTE_AUTORI` nel `.env`, poi riavvio del bot Telegram e del server voce.
 - Voce: prova col modello italiano e con le soglie dell'interruzione; togliere dal `.env` una vecchia `GAS_ASCOLTO_SOGLIA_INTERRUZIONE=0.8`, se c'è (bot #400 V-1).
 - Firma dei comandi (#435): una volta `python gas.py firma-chiavi`, poi PR con la chiave pubblica in `modules/sviluppo/chiave_comandi.pub` (oggi vuota).
