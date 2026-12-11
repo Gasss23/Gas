@@ -80,6 +80,7 @@ TRANSIZIONI_PROPOSTA: Dict[str, frozenset] = {
 # Tetti di sanità sui valori (anti-errore di battitura, non limiti di business).
 IMPORTO_MAX_CENTS = 10_000_000_000  # 100 milioni di euro
 BP_MAX = 100_000                    # 1000 %
+PERFORMANCE_FEE_MAX_BP = 10_000     # 100 %: una performance fee è una parte del profitto
 TESTO_MAX = 2000
 NOME_MAX = 120
 
@@ -379,8 +380,10 @@ def parse_importo(valore: Any) -> int:
     else:
         raise ErroreCRM("importo: scrivilo come testo, es. 1.234,56")
     t = testo.strip().replace("€", "").replace(" ", "").replace(" ", "").replace("'", "")
-    if not t or len(t) > 24:
+    if not t:
         raise ErroreCRM("importo mancante")
+    if len(t) > 24:  # verifica esterna #466 (14a42075) V-2: prima diceva «mancante»
+        raise ErroreCRM("importo troppo grande: controlla le cifre")
     if t.startswith(("-", "+")):
         raise ErroreCRM("importo: niente segno, il verso lo dice il tipo di movimento")
     if not re.fullmatch(r"[0-9.,]+", t):
@@ -1585,6 +1588,9 @@ class CRMStore:
             raise ErroreCRM("CPA: serve l'importo per cliente")
         if tipo == "performance_fee" and percentuale_bp <= 0:
             raise ErroreCRM("performance fee: serve la percentuale")
+        if tipo == "performance_fee" and percentuale_bp > PERFORMANCE_FEE_MAX_BP:
+            # verifica esterna #466 (14a42075) V-1: sopra il 100% è quasi sempre un refuso
+            raise ErroreCRM("performance fee: al massimo 100%")
         if tipo == "rebate" and importo_cents <= 0 and percentuale_bp <= 0:
             raise ErroreCRM("rebate: serve l'importo per lotto o la percentuale")
 
@@ -1801,13 +1807,35 @@ class CRMStore:
                       deal_id: Optional[int] = None, note: Optional[str] = None,
                       autore: str = "operatore") -> int:
         """Il cliente adesso è su `broker_id` (dal giorno `dal`, default oggi). Il broker
-        attuale di prima, se c'è, si chiude in quella data e passa nello storico."""
+        attuale di prima, se c'è, si chiude in quella data e passa nello storico. Con la stessa
+        data d'arrivo del broker attuale è una correzione; se il broker scelto è quello del
+        periodo che finiva proprio quel giorno, quel periodo si riapre (cambio annullato)."""
         cid = _intero(cliente_id, "cliente_id", 1, 2**62)
         bid = _intero(broker_id, "broker_id", 1, 2**62)
         did = None if deal_id is None else _intero(deal_id, "deal_id", 1, 2**62)
         giorno = valida_data(dal, "dal") if dal is not None else self._oggi()
         nota = _testo(note, "note")
         ora = self._ts()
+
+        def _riapri(con: sqlite3.Connection, tolto: Optional[sqlite3.Row]) -> Optional[int]:
+            """Bot #466 su 14a42075, V-1: un periodo chiuso sullo stesso broker e deal che
+            finisce proprio il giorno `giorno` è lo stesso soggiorno, quindi si riapre invece di
+            spezzarlo in due (annullare lo stesso giorno un cambio sbagliato, oppure segnare di
+            nuovo il broker di prima dopo aver tolto il periodo sbagliato)."""
+            prec = con.execute(
+                "SELECT * FROM crm_clienti_broker WHERE cliente_id = ? AND al = ? AND broker_id = ? "
+                "AND deal_id IS ? ORDER BY id DESC LIMIT 1", (cid, giorno, bid, did)).fetchone()
+            if prec is None:
+                return None
+            if tolto is not None:
+                con.execute("DELETE FROM crm_clienti_broker WHERE id = ?", (int(tolto["id"]),))
+            self._controlla_periodo(con, cid, bid, did, str(prec["dal"]), None, escluso=int(prec["id"]))
+            con.execute("UPDATE crm_clienti_broker SET al = NULL, note = COALESCE(?, note) WHERE id = ?",
+                        (nota, int(prec["id"])))
+            desc = f"Broker: di nuovo sul broker #{bid} dal {prec['dal']} (periodo riaperto il {giorno}"
+            desc += f", tolto il broker #{tolto['broker_id']})" if tolto is not None else ")"
+            self._evento(con, cid, "broker", desc, autore)
+            return int(prec["id"])
 
         def _fn(con: sqlite3.Connection) -> int:
             att = con.execute("SELECT * FROM crm_clienti_broker WHERE cliente_id = ? AND al IS NULL",
@@ -1819,6 +1847,9 @@ class CRMStore:
                     raise ErroreCRM(f"la data del cambio viene prima dell'arrivo sul broker "
                                     f"attuale ({att['dal']})")
                 if giorno == str(att["dal"]):
+                    riaperto = _riapri(con, att)
+                    if riaperto is not None:
+                        return riaperto
                     # bot #466 V-1: cambio nello stesso giorno dell'arrivo = correzione del
                     # broker attuale, non un periodo di zero giorni sul broker sbagliato
                     self._controlla_periodo(con, cid, bid, did, giorno, None, escluso=int(att["id"]))
@@ -1830,6 +1861,10 @@ class CRMStore:
                                  f"(era #{att['broker_id']})", autore)
                     return int(att["id"])
                 con.execute("UPDATE crm_clienti_broker SET al = ? WHERE id = ?", (giorno, int(att["id"])))
+            else:
+                riaperto = _riapri(con, None)
+                if riaperto is not None:
+                    return riaperto
             self._controlla_periodo(con, cid, bid, did, giorno, None)
             cur = con.execute(
                 "INSERT INTO crm_clienti_broker (cliente_id, broker_id, deal_id, dal, al, note, creato_il) "

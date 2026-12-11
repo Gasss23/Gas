@@ -4385,3 +4385,53 @@ def test_riserve_bot_466_broker(tmp_path: Path, monkeypatch: pytest.MonkeyPatch,
     monkeypatch.setenv("GAS_CRM_DB", str(tmp_path / ".gas_memory_crm.db"))
     assert cli.main(["deal-importa", str(casa).swapcase() + "/deal.json"]) == 1
     assert "nella cartella di Gas" in capsys.readouterr().out
+
+
+def test_annullare_un_cambio_di_broker_riapre_il_periodo(tmp_path: Path) -> None:
+    """Bot #466 su 14a42075, V-1: tornare al broker di prima con la data del cambio riapre il
+    suo periodo (niente soggiorno spezzato in due), sia annullando subito il cambio sia dopo
+    aver tolto con ✕ il periodo sbagliato. Con un deal diverso resta un periodo nuovo."""
+    orologio = Orologio(datetime(2026, 11, 20, 9, 0, tzinfo=timezone.utc))
+    st = CRMStore(tmp_path / "crm.db", orologio=orologio)
+    ids = _deal_base(st)
+    a, b = ids["alfa"], ids["beta"]
+    # 1) cambio sbagliato annullato lo stesso giorno
+    c1 = st.aggiungi_cliente("Mario Rossi")
+    zid = st.cambia_broker(c1, a, dal="2026-10-01")
+    st.cambia_broker(c1, b)
+    assert st.cambia_broker(c1, a) == zid
+    assert [(p["broker_id"], p["dal"], p["al"]) for p in st.periodi_broker(c1)] == [(a, "2026-10-01", None)]
+    assert any("periodo riaperto" in e["descrizione"] for e in st.eventi(c1))
+    d = analisi.costruisci(st.fotografia(), st.oggi())
+    assert analisi.broker_attuale(d, c1)["dal"] == "2026-10-01"
+    # 2) periodo sbagliato tolto con ✕, poi il broker di prima segnato con la data del cambio
+    c2 = st.aggiungi_cliente("Luca Bianchi")
+    zid2 = st.cambia_broker(c2, a, dal="2026-10-01")
+    sbagliato = st.cambia_broker(c2, b, dal="2026-11-10")
+    st.cancella_periodo_broker(sbagliato)
+    assert st.cambia_broker(c2, a, dal="2026-11-10") == zid2
+    assert [(p["broker_id"], p["dal"], p["al"]) for p in st.periodi_broker(c2)] == [(a, "2026-10-01", None)]
+    # 3) stesso broker ma deal diverso: è un cambio vero, il periodo vecchio resta chiuso
+    c3 = st.aggiungi_cliente("Anna Verdi")
+    st.cambia_broker(c3, a, dal="2026-10-01", deal_id=ids["cpa_alfa"])
+    st.cambia_broker(c3, b)
+    st.cambia_broker(c3, a, deal_id=ids["rebate_alfa"])
+    assert [(p["broker_id"], p["deal_id"], p["dal"], p["al"]) for p in st.periodi_broker(c3)] == [
+        (a, ids["cpa_alfa"], "2026-10-01", "2026-11-20"), (a, ids["rebate_alfa"], "2026-11-20", None)]
+
+
+def test_riserve_verifica_esterna_466_seconda(st: CRMStore) -> None:
+    """Verifica esterna #466 su 14a42075: V-1 performance fee al massimo 100%; V-2 un importo
+    enorme dice «troppo grande», non «mancante»."""
+    alfa = st.aggiungi_broker("Alfa")
+    st.aggiungi_deal(alfa, "pf", "performance_fee", "Performance fee", percentuale_bp=10_000)
+    with pytest.raises(ErroreCRM, match="al massimo 100%"):
+        st.aggiungi_deal(alfa, "pf2", "performance_fee", "Performance fee", percentuale_bp=15_000)
+    with pytest.raises(ErroreCRM, match="al massimo 100%"):
+        st.importa_broker_deal([{"nome": "Alfa", "deal": [
+            {"codice": "pf3", "tipo": "performance_fee", "nome": "PF", "percentuale_bp": 15_000}]}])
+    st.aggiungi_deal(alfa, "rb", "rebate", "Rebate", percentuale_bp=15_000)  # il tetto vale solo per la fee
+    with pytest.raises(ErroreCRM, match="troppo grande"):
+        parse_importo("9" * 30)
+    with pytest.raises(ErroreCRM, match="mancante"):
+        parse_importo("  ")
