@@ -15785,6 +15785,117 @@ finally:
     else:
         os.environ["GAS_SOLO_OPUS"] = _sv125
 
+# ---------- T122: R6 regole fisse dell'operatore (10 dic) ----------
+print("\n--- T122: regole fisse ---")
+_sv122 = {kk: os.environ.get(kk) for kk in ("GAS_SOLO_OPUS",)}
+try:
+    from modules.gate.gate import gate_classify as _gc122, livello_scrittura as _ls122
+    _repo122 = Path(gas.__file__).resolve().parent
+    # T122a: lettura — assente, modello vuoto, commenti, troncamento
+    _k122 = kernel_tmp()
+    _r122 = Path(_k122.root) / gas.REGOLE_FISSE_FILENAME
+    _a122 = gas.leggi_regole_fisse(Path(_k122.root))
+    _r122.write_text((_repo122 / "gas_regole.example.md").read_text(encoding="utf-8"), encoding="utf-8")
+    _b122 = gas.leggi_regole_fisse(Path(_k122.root))
+    _r122.write_text("# Regole\n<!-- nota da togliere -->\n## Tono\nDai del tu.\n", encoding="utf-8")
+    _c122 = gas.blocco_regole_fisse(Path(_k122.root))
+    _r122.write_text("## Tono\n" + "x" * (gas.REGOLE_FISSE_CHAR_CAP + 500), encoding="utf-8")
+    _d122 = gas.leggi_regole_fisse(Path(_k122.root))
+    check("T122a regole fisse: assenti → niente; modello vuoto del repo → niente; commenti tolti; "
+          "oltre il tetto troncate e dichiarate",
+          _a122 == "" and _b122 == "" and "Dai del tu." in _c122 and "nota da togliere" not in _c122
+          and "<regole_operatore>" in _c122
+          and len(_d122) < gas.REGOLE_FISSE_CHAR_CAP + 80 and _d122.endswith("file troppo lungo]"),
+          f"{_a122!r} {_b122!r} {_c122[:120]!r} {len(_d122)}")
+    # T122b: il modello non le cambia da solo — livello 2 (firma col diff), anche il modello .example
+    check("T122b cancello: gas_regole.md e gas_regole.example.md alla firma (livello 2), come gas_identity",
+          all(_gc122("write_file", json.dumps({"relative_path": f, "content": "x"})).name == "IRREVERSIBLE"
+              and _ls122(f) == 2 for f in ("gas_regole.md", "gas_regole.example.md", "GAS_REGOLE.md")))
+    # T122c: solo al cervello forte (dati di persone), rilette a ogni turno, round-trip §7
+    _r122.write_text("## Chi non contattare\n- rossi@esempio.it\n", encoding="utf-8")
+    os.environ["GAS_SOLO_OPUS"] = "0"
+    _ev122g, _g122, _f122 = _turno115(_k122, "che ore sono?", [_r115("le 12")], [_r115("forte")])
+    os.environ["GAS_SOLO_OPUS"] = "1"
+    _ev122f, _g122f, _f122f = _turno115(_k122, "che ore sono?", [_r115("gratis")],
+                                        [_r115(tool_calls=[_tc115("data_ora")]), _r115("sono le 12")])
+    _r122.write_text("## Tono\nDai del lei.\n", encoding="utf-8")
+    _ev122h, _, _f122h = _turno115(_k122, "ciao", [_r115("gratis")], [_r115("buongiorno")])
+    check("T122c regole fisse solo al forte: il gratuito non le vede, il forte sì (con round-trip "
+          "tool → final), e un cambio del file vale dal turno dopo senza riavvio",
+          _g122.visti and not any("rossi@esempio.it" in v or "REGOLE FISSE" in v for v in _g122.visti)
+          and [e["type"] for e in _ev122f] == ["tool_res", "final"]
+          and len(_f122f.visti) == 2 and all("rossi@esempio.it" in v for v in _f122f.visti)
+          and _f122h.visti and "Dai del lei." in _f122h.visti[0]
+          and "rossi@esempio.it" not in _f122h.visti[0],
+          f"{len(_g122.visti)} {len(_f122f.visti)} {len(_f122h.visti)}")
+    # T122d: doctor informativo
+    import io as _io122
+    _vero122 = gas.claude_cli_stato_abbonamento
+    gas.claude_cli_stato_abbonamento = lambda *a, **k: ("OK", "finto (test T122)")
+    _righe122 = []
+    try:
+        for _testo122 in ("## Tono\nDai del lei.\n", None):
+            if _testo122 is None:
+                _r122.unlink()
+            else:
+                _r122.write_text(_testo122, encoding="utf-8")
+            _buf122 = _io122.StringIO()
+            with _contextlib.redirect_stdout(_buf122):
+                gas.doctor(str(_k122.root))
+            _righe122 += [l for l in _buf122.getvalue().splitlines() if gas.REGOLE_FISSE_FILENAME in l]
+    finally:
+        gas.claude_cli_stato_abbonamento = _vero122
+    check("T122d doctor: regole presenti → lette; assenti → come crearle (mai un errore)",
+          len(_righe122) == 2 and "presenti" in _righe122[0] and "OK" in _righe122[0]
+          and "cp gas_regole.example.md" in _righe122[1] and "OK" in _righe122[1], str(_righe122))
+    # T122e: R-1 review #939-R6 — chi legge il file delle regole è trattato come dati di clienti
+    os.environ["GAS_SOLO_OPUS"] = "0"
+    def _lettura122(nome, args):
+        return [{"role": "user", "content": "che regole ho?"},
+                {"role": "assistant", "content": None, "tool_calls": [
+                    {"id": "c1", "type": "function", "function": {"name": nome, "arguments": args}}]},
+                {"role": "tool", "tool_call_id": "c1", "name": nome, "content": "testo"}]
+    _e122 = [gas._finestra_ha_dati_lead(_lettura122("read_file", '{"relative_path": "gas_regole.md"}'), []),
+             gas._finestra_ha_dati_lead(_lettura122("leggi_righe", '{"relative_path": "./GAS_REGOLE.md"}'), []),
+             gas._finestra_ha_dati_lead([{"role": "tool", "name": "cerca_testo",
+                                          "content": "gas_regole.md:3: - rossi@esempio.it"}], []),
+             gas._finestra_ha_dati_lead(_lettura122("read_file", '{"relative_path": "note.md"}'), []),
+             gas._finestra_ha_dati_lead(_lettura122("elenca_cartella", '{"relative_path": "."}'), [])]
+    check("T122e con GAS_SOLO_OPUS=0 una lettura del file delle regole (read_file, leggi_righe, "
+          "cerca_testo) manda il turno solo al forte; altre letture ed elenca_cartella no",
+          _e122 == [True, True, True, False, False], str(_e122))
+    # T122f: R-2 e BOM — doctor in WARN se troncate o non leggibili; il BOM non conta come testo
+    _r122.write_text("\ufeff# Regole\n## Tono\n", encoding="utf-8")
+    _f122bom = gas.leggi_regole_fisse(Path(_k122.root))
+    _righe122f = []
+    gas.claude_cli_stato_abbonamento = lambda *a, **k: ("OK", "finto (test T122)")
+    try:
+        for _prep122 in ("lungo", "cartella"):
+            if _prep122 == "lungo":
+                _r122.write_text("## Tono\n" + "y" * (gas.REGOLE_FISSE_CHAR_CAP + 10), encoding="utf-8")
+            else:
+                _r122.unlink()
+                _r122.mkdir()
+            _buf122f = _io122.StringIO()
+            with _contextlib.redirect_stdout(_buf122f):
+                gas.doctor(str(_k122.root))
+            _righe122f += [l for l in _buf122f.getvalue().splitlines() if gas.REGOLE_FISSE_FILENAME in l]
+    finally:
+        gas.claude_cli_stato_abbonamento = _vero122
+    check("T122f modello salvato con BOM resta vuoto; doctor WARN con regole troncate e con una "
+          "cartella al posto del file",
+          _f122bom == "" and len(_righe122f) == 2 and all("WARN" in l for l in _righe122f)
+          and "accorcialo" in _righe122f[0] and "non è un file" in _righe122f[1], str(_righe122f))
+except Exception as _e122x:
+    import traceback as _tb122
+    check("T122 blocco senza eccezioni", False, repr(_e122x) + _tb122.format_exc()[-800:])
+finally:
+    for _kk, _v in _sv122.items():
+        if _v is None:
+            os.environ.pop(_kk, None)
+        else:
+            os.environ[_kk] = _v
+
 # ---------- riepilogo ----------
 print(f"\n=== RIEPILOGO: {len(PASS)} PASS, {len(FAIL)} FAIL ===")
 for f in FAIL:
