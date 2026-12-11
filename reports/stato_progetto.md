@@ -1,11 +1,11 @@
 # STATO PROGETTO GAS
 
 > Fotografia viva dello stato, aggiornata a fine di ogni task. Sotto le 100 righe (CLAUDE.md §11): qui solo ciò che è vivo.
-> Ultimo aggiornamento: **2026-12-11** (#451 tra le mergiate, main 927b3abc); prima: **2026-12-10** (PR mergiate il 10-12 nell'elenco di «Su main», «PR aperte» allineata alle PR aperte su GitHub, PR #459 e #460 unite nella #460); prima: **2026-12-06** (riallineamento a main 94f01b80 dopo le PR #395-#443; testo di prima, 1001 righe, integrale in `reports/stato_storico.md`, sezione «Archivio integrale di stato_progetto.md al 2026-12-06»).
+> Ultimo aggiornamento: **2026-12-11** (#469 riallineata a main 9fa54d9e con #465 e #467; #467 tra le mergiate); prima: **2026-12-10** (PR mergiate il 10-12 nell'elenco di «Su main», «PR aperte» allineata alle PR aperte su GitHub, PR #459 e #460 unite nella #460); prima: **2026-12-06** (riallineamento a main 94f01b80 dopo le PR #395-#443; testo di prima, 1001 righe, integrale in `reports/stato_storico.md`, sezione «Archivio integrale di stato_progetto.md al 2026-12-06»).
 > Roadmap: `reports/roadmap.md`. Storico, finding chiusi e riserve vecchie per esteso: `reports/stato_storico.md`. Notizie tra le chat: `reports/bacheca.md`.
 > Regola di scrittura: una riga per voce, al massimo 2-3 righe di schermo; il dettaglio va nell'handoff della PR e, quando invecchia, nello storico.
 
-## Su main (7e14f177, 11 dicembre)
+## Su main (9fa54d9e, 11 dicembre)
 
 - **Mergiate il 10-12** (via dell'operatore, catena di M1):
   - #442 (8e617466) R2 salvavita del forte: in un giorno Gas consuma al massimo il 25% del limite settimanale stimato, poi si ferma e avvisa;
@@ -23,13 +23,15 @@
   - #458 (5ff8b57e) R-412-1, parole vuote fuori dalla ricerca della memoria;
   - #454 (488899a0) R9: errori dei provider dal testo o dagli attributi difettosi non fermano più `rifletti` né il turno;
   - #444 (905b1a2f) notte: resoconto dopo l'arresto duro e messaggio del mattino a lista bianca;
-  - #458 (5ff8b57e) R-412-1: le parole vuote non entrano nella ricerca della memoria;
   - #460 (28332bce) stato dopo la #452, «PR aperte» allineata a GitHub;
   - #462 (2b31f496) backup cifrato: riserve dei passaggi di sicurezza sulla #452 e sulla #462;
   - #461 (0dbb9bc1) R26: `gas backup` esce con 2 se la copia locale è fatta e l'off-site fallisce;
   - #463 (b7b7c169) R6: campi del kernel nel pin e argomenti dei lead nel diario solo come chiave;
   - #451 (927b3abc) R5: preparazione del server Netcup (script, servizi systemd, allarme, guida);
-  - #464 (7e14f177) documenti vecchi riallineati (runbook Hetzner storico, passo F del bot, voci 5.9).
+  - #464 (7e14f177) documenti vecchi riallineati (runbook Hetzner storico, passo F del bot, voci 5.9);
+  - #449 (d9816b6a) R6 regole fisse dell'operatore: struttura vuota e file d'esempio;
+  - #465 (4e741caf) CLAUDE.md §3 (6): un solo riepilogo finale, cumulativo e verificato;
+  - #467 (9fa54d9e) R6: riserve basse della #463 (segno «non fidato» atomico, pin più pulito).
   Dopo il merge della #442: riavviare bot, voce e CRM sul Mac.
 - **Cervello**: «Sempre Opus» acceso di default (`GAS_SOLO_OPUS`, PR #397): ciò che l'operatore scrive o dice va solo a Claude Opus con `claude -p` (R2 via B, acceso sul Mac dal 27-10); col forte fermo Gas si ferma e lo dice. La cascata gratuita vale solo con `GAS_SOLO_OPUS=0`.
 - **R7 Direttore v2**: fette 1-5 fatte. Ripresa dopo un crash (#364) e al boot (#398), stato dei lavori ricorrenti del giro di notte (#399), tetti di tempo duri del sottofondo (#402) e del giro di notte (#408, #427), piano a passi scritto dal forte con `segna_passo` (#426, #431).
@@ -44,14 +46,12 @@
 
 ## PR aperte
 
-Elenco controllato su GitHub il 10-12, ricontrollato l'11-12 (`gh api …/pulls?state=open`): mergiate anche #449, #451, #461, #462, #463, #464.
+Elenco controllato su GitHub il 10-12, ricontrollato l'11-12 (`gh api …/pulls?state=open`): mergiate anche #449, #451, #461, #462, #463, #464, poi #465 e #467.
 
-- **#465** CLAUDE.md regola (6): un solo riepilogo finale, cumulativo e verificato.
 - **#466** CRM: deal per broker, broker attuale e storico dei clienti.
-- **#467** R6: riserve basse della #463 (segno «non fidato» atomico, pin più pulito).
 - **#468** Stato: backup cifrato R4 attivo sul Mac (solo documenti).
 - **#413** (codex) sito TradeGasFX, solo documenti, ferma da novembre.
-- **Falso rosso del bot** (`claude/bot-nessun-finding`, sotto-chat di M1): «Nessun finding ALTA o MEDIA.» non blocca più; tocca la macchina del bot, il merge lo decide l'operatore.
+- **#469** Falso rosso del bot (`claude/bot-nessun-finding`, sotto-chat di M1): «Nessun finding ALTA o MEDIA.» non blocca più; tocca la macchina del bot, il merge lo decide l'operatore. Bot su 05e31774: APPROVATO CON RISERVE. V-1 BASSA: il filtro copre poche forme della frase, per esempio non «1. Nessun…» né l'NBSP; sbaglia solo dal lato prudente. Per decisione di M1 dell'11-12 va in una fetta dopo. V-2 e V-3 sono COSMETICHE: riga di commento lunga e §6 dell'handoff.
 
 ## Problemi dell'ambiente
 
@@ -88,6 +88,7 @@ Tutte BASSE o COSMETICHE salvo dove è scritto. Il testo completo è nell'archiv
   - riavvio del bot con un compito in corso (`KillMode=process`);
   - ripresa al boot (`RemainAfterExit`);
   - `PrivateTmp`.
+- **#449, bot sull'head finale 18999bb9** (APPROVATO CON RISERVE, mergiata col sì dell'operatore; fonte: review #969-CN): V-1 BASSA, con `GAS_SOLO_OPUS=0` (non è il default) le risposte del forte che citano le regole (per esempio «chi non contattare») restano nella storia e possono arrivare ai gratuiti: `_finestra_ha_dati_lead` riconosce solo i nomi del CRM, non quelli di `gas_regole.md`; V-2 COSMETICA (base contraddittoria nel diff_sessione della #449).
 - **#449, riserve della review #944-R6** (le aveva solo l'handoff, V-1 MEDIA del bot):
   - R-944R6-1 BASSA: con `GAS_SOLO_OPUS=0` la compressione della storia porta nel riepilogo 300 caratteri letti dal file delle regole, e la riflessione può mandarli ai gratuiti;
   - R-944R6-2 BASSA: argomenti JSON con escape (`\u0067as_regole.md`) non riconosciuti dal controllo della finestra (serve un'iniezione);
@@ -112,7 +113,7 @@ Tutte BASSE o COSMETICHE salvo dove è scritto. Il testo completo è nell'archiv
 - **Notte #423 e CRM**: R-876-2; bot su 1207b3ef V-1 (un testo col tag esatto può spegnere una notifica); R-868-3 (lock della scheda senza limite di tempo); residuo della voce 9 chiuso dalla #440 (mergiata il 10-12, test T78ai–T78am). Icona del CRM (#436): R-920CRM-1 (percorso dell'immagine non provato con una cartella di Gas che contiene spazi), cosmetiche #919/#920; non provata sul Mac né sull'iPhone.
 - **Riallineamento #439 (bot, BASSE, sistemate nella #444)**: frasi superate nell'ultimo_report (sostituito), bacheca che citava #435/#437 come rami aperti, intestazione della roadmap «PR fino alla #441».
 - **R6 C-pin (#447, mergiata)**: R-930CN-2 BASSA un tipo di diario inventato dal modello in forma di identificativo (≤40 caratteri `[a-z0-9_]`) passa nel pin pieno, come prima (proposta: lista bianca dei tipi noti); R-930CN-6 chiusa sul ramo `claude/r6-pin-campi` (prossima azione «fissata», mai testo; review #932-CN/#933-CN); R-930CN-3 BASSA l'etichetta [OK]/[KO] nel pin può venire dall'output di uno strumento fidato (solo l'etichetta, mai testo). Bot sull'head 4551e4ce, V-1 BASSA (caso più largo di R-930CN-3): nelle righe del diario senza esito scritto dal kernel l'etichetta [OK]/[KO] del pin può venire dagli argomenti o da testo di terzi (solo l'etichetta, mai testo); proposta: cercare l'esito solo nella parte scritta dal kernel, più un caso in T123a.
-- **R6 pin-campi (#463)**: R-934CN-2 BASSA (limite dichiarato) una chiave di lead in forma di email può contenere parole e passa intera nel diario; R-935CN-1 BASSA (solo test) il caso «email oltre 80 caratteri» di T125a non arriva al limite dei 80 (la regex lo respinge prima): serve `"a"*60 + "@" + "b"*20 + ".it"`; nota: per le chiavi che non sono email o telefono `ricorda` non ritrova più per testo salvataggi e cambi di stato (proposta: contatto_id nel diario, fetta futura). R-957CN-1 BASSA (fuori dal diff, fetta futura): il nome di uno strumento inventato dal modello, se ha forma di identificativo, entra nel diario come tipo e arriva a entrambi i pin (proposta: nel pin solo tipi dello schema o del kernel, altrimenti «azione»). R-932CN-3 ora vale solo per il pin pieno. Cosmetiche #957-CN: lo schema di ricorda dice «come lo scrive il promemoria» (nel CRM «promemoria» è un'altra cosa); un `merged_into` rotto dà «Nessun lead con id». Dal secondo passaggio di M1 (BASSE, fetta successiva, niente altri giri): (1) la marcatura `non_fidato` di un lead (`gas.py` vicino a 6513) avviene in una transazione separata dall'upsert: se fallisce (lock) il lead di terzi resta fidato → passare `non_fidato=True` a `upsert_contatto` nella stessa transazione; (2) `_campo_pin`: togliere anche le categorie Mn, Co e Cn, o ammettere solo caratteri stampabili (verifica esterna su a1deae39 V-3: U+2800 e U+034F passano). Review #961-CN: R-961CN-1 BASSA (guasto momentaneo solo di `get_contatto` con rubrica leggibile → «Nessun lead con id»: cercare l'id nella rubrica appena letta), R-961CN-2 BASSA (test: manca il caso rubrica vuota). Bot su 87200ccf V-1 BASSA: «#<cifre>» si risolve prima per id; se esiste anche un lead con chiave proprio «#N», ricorda restituisce l'id senza nota di ambiguità. Bot su daa4a976 (BASSE): V-1 un'azione dei lead parcheggiata alla firma finisce nel diario come [KO] (`_esito_diario` vuole «Successo»); V-2 con una catena di lapidi rotta a metà `ricorda("#<id>")` risponde «Nessun lead con id» anche se la lapide esiste.
+- **R6 pin-campi (#463, mergiata)**: R-934CN-2 BASSA (limite dichiarato) una chiave di lead in forma di email può contenere parole e passa intera nel diario; R-935CN-1 BASSA (solo test) il caso «email oltre 80 caratteri» di T125a non arriva al limite dei 80; per le chiavi che non sono email o telefono `ricorda` non ritrova più per testo salvataggi e cambi di stato (proposta: contatto_id nel diario). R-957CN-1 BASSA: il nome di uno strumento inventato dal modello, se ha forma di identificativo, arriva come tipo a entrambi i pin (proposta: solo tipi dello schema o del kernel). R-932CN-3 (nome del file scelto dal modello, solo pin pieno). Cosmetica #957-CN: lo schema di ricorda dice «come lo scrive il promemoria». Chiuse sul ramo `claude/r6-pin-riserve` (review #965-CN, #966-CN): le due BASSE del secondo passaggio di M1, la V-3 della verifica esterna su a1deae39, R-961CN-1/2, il bot su 87200ccf V-1 e su daa4a976 V-1/V-2. Restano da #965/#966-CN: nel cambio di stato il canonico si risolve prima dell'UPDATE (limite, la marcatura separata resta come rete); nessun test sul limite alto della catena di lapidi; nomi in thai o devanagari perdono i segni nel pin (limite dichiarato). Dal secondo passaggio di M1 sulla #467 (BASSE, nessuna correzione chiesta): (1) togliere Mn dopo NFC mutila i nomi in scritture senza forma composta, anche latine non precomposte (es. «Ng»+U+0303; fail-closed, verifica esterna V-3 sulla #467: da confermare con la decisione 9); (2) Cn dipende dalla versione di Unicode del Python (scritto nel docstring); (3) una scrittura contaminata verso una lapide mette il dato sulla lapide e il segno sul canonico; (4) `_ESITO_PIN` non riconosce [IN ATTESA] (nel pin la riga diventa «dettagli con ricorda»); (5) `ricorda` mostra nome e note del lead senza filtro nel risultato dello strumento (non è una regressione; `ricorda` contamina il turno). Su 732104c1 (#467): verifica esterna V-1 BASSA, U+FFFC (So) passa il filtro del pin (aggiungerlo a `_INVISIBILE_PIN`); bot V-1 COSMETICA, con la rubrica letta un `merged_into` verso un id assente dà «non riesco a leggere, riprova» anche se non è un guasto passeggero; manca un test sul limite alto della catena (11 salti).
 - **Mergiate il 10-12, riserve finali del bot**: #440 (test di rifiuto che coprono ma non distinguono dal vecchio codice; commento in `recupera_esito_firma` senza la lettura anti-doppione; V-4 COSMETICA); #442 V-2 (un solo tentativo di avviso al giorno) e V-3 (sul Mac i processi col codice vecchio usano il tetto 4,60 e ripetono gli avvisi: vedi «Da fare sul Mac»); #445 V-2 (la forma larga oltre 90 caratteri va al modello); #450 V-1 COSMETICA (commento del passo bubblewrap in ci.yml). Fonte: review #945-CN.
 - **R6 prove M1, M2, M4 (#448, mergiata)**: R-942R6-1 BASSA (T121e3 non copre gli argomenti di write_file e send_email parcheggiati: aggiungere `tutti@esempio.it` e `istruzioni.md` ai frammenti); cosmetica di `reports/design_cancello.md` «test di accettazione M4» punto 5 (tetto di 5 scritture CRM superato dalla decisione del 19-10, non segnato).
 - **R26 codice d'uscita di `gas backup` (#455, mergiata)**: bot sull'head 7677b8fd APPROVATO CON RISERVE, V-1 COSMETICA (le citazioni della review #936-R26 valevano alla base 7c5b2700, non dopo il merge). Fonte: review #950-CN.
