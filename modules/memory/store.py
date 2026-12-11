@@ -827,13 +827,17 @@ class MemoryStore:
                         contatto: Optional[str] = None,
                         stato: Optional[str] = None,
                         prossima_azione: Optional[str] = None,
-                        note: Optional[str] = None) -> Optional[int]:
+                        note: Optional[str] = None,
+                        non_fidato: bool = False) -> Optional[int]:
         """Inserisce o aggiorna un lead, identificato dalla `chiave` (es. handle
         social / email / telefono normalizzato). In INSERT lo stato è quello
         passato o STATO_DEFAULT. In conflitto si aggiornano SOLO i campi
         anagrafici passati (non-None); lo stato NON si tocca qui: la transizione
         passa SOLO da update_stato_contatto (separazione identità vs. ciclo di
-        vita). Ritorna l'id del contatto, o None in degrado."""
+        vita). Con `non_fidato=True` (scrittura da un turno che ha letto testo di
+        terzi) il segno «non fidato» va sul lead canonico NELLA STESSA transazione
+        dell'upsert (secondo passaggio di M1 sulla #463): o tutti e due, o nessuno.
+        Il segno non si toglie mai qui. Ritorna l'id del contatto, o None in degrado."""
         if stato is not None and stato not in STATI_CONTATTO:
             raise ValueError(f"stato non valido: {stato!r} (ammessi: {STATI_CONTATTO})")
         # `chiave` resta AS-ENTERED (grafia originale conservata); l'identità è la
@@ -860,6 +864,11 @@ class MemoryStore:
                     (chiave_in, chiave_norm, nome, contatto, stato or STATO_DEFAULT,
                      prossima_azione, note, now, now),
                 )
+                if non_fidato:
+                    c = self._risolvi_canonico(con, chiave_norm)
+                    if c is not None:
+                        con.execute("UPDATE contatti SET non_fidato = 1 WHERE id = ?",
+                                    (int(c["id"]),))
                 con.commit()
                 row = con.execute(
                     "SELECT id FROM contatti WHERE chiave_norm = ?", (chiave_norm,)
@@ -870,9 +879,12 @@ class MemoryStore:
             return None
 
     def update_stato_contatto(self, contatto_id: int, nuovo_stato: str,
-                             prossima_azione: Optional[str] = None) -> bool:
+                             prossima_azione: Optional[str] = None,
+                             non_fidato: bool = False) -> bool:
         """Transizione di stato di un lead (regola aggiorna/invalida). Aggiorna
         anche ultimo_contatto e aggiornato_il (un cambio di stato è un'interazione).
+        Con `non_fidato=True` il segno «non fidato» va sulla stessa riga nello stesso
+        UPDATE (secondo passaggio di M1 sulla #463); il segno non si toglie mai qui.
         Ritorna True se una riga è stata aggiornata, False altrimenti/in degrado."""
         if nuovo_stato not in STATI_CONTATTO:
             raise ValueError(f"stato non valido: {nuovo_stato!r} (ammessi: {STATI_CONTATTO})")
@@ -882,9 +894,11 @@ class MemoryStore:
                 cur = con.execute(
                     "UPDATE contatti SET "
                     "  stato = ?, ultimo_contatto = ?, aggiornato_il = ?, "
-                    "  prossima_azione = COALESCE(?, prossima_azione) "
+                    "  prossima_azione = COALESCE(?, prossima_azione), "
+                    "  non_fidato = CASE WHEN ? THEN 1 ELSE non_fidato END "
                     "WHERE id = ?",
-                    (nuovo_stato, now, now, prossima_azione, contatto_id),
+                    (nuovo_stato, now, now, prossima_azione, 1 if non_fidato else 0,
+                     contatto_id),
                 )
                 con.commit()
                 return cur.rowcount > 0
