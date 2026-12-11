@@ -3933,3 +3933,339 @@ def test_telefono_spegni_off_riuscito_ma_ancora_nostro_e_parziale(tmp_path: Path
     assert r.returncode == 2 and "ancora acceso" in r.stderr, r.stdout + r.stderr
     assert "OK: accesso" not in r.stdout
 
+
+
+# ---------------------------------------- deal per broker (decisioni 24, 26, 27 del 6 e 10 dicembre)
+
+
+def _deal_base(st: CRMStore) -> Dict[str, int]:
+    """Due broker: Alfa (CPA in dollari solo nuovi + rebate) e Beta (CPA in euro con deposito
+    minimo + performance fee). Cifre di prova, non quelle vere."""
+    alfa = st.aggiungi_broker("Alfa")
+    beta = st.aggiungi_broker("Beta", note="conto ECN")
+    return {
+        "alfa": alfa, "beta": beta,
+        "cpa_alfa": st.aggiungi_deal(alfa, "cpa-base", "cpa", "CPA base", valuta="USD",
+                                     importo_cents=30_000, lotti_minimi_x100=150),
+        "rebate_alfa": st.aggiungi_deal(alfa, "rebate", "rebate", "Rebate personale", importo_cents=700),
+        "cpa_beta": st.aggiungi_deal(beta, "cpa", "cpa", "CPA", importo_cents=25_000,
+                                     deposito_minimo_cents=1_000_000),
+        "pf_beta": st.aggiungi_deal(beta, "pf", "performance_fee", "Performance fee", percentuale_bp=2000),
+    }
+
+
+def test_broker_e_deal_validazioni(st: CRMStore) -> None:
+    ids = _deal_base(st)
+    with pytest.raises(ErroreCRM, match="esiste già un broker"):
+        st.aggiungi_broker("alfa")  # stesso nome, maiuscole diverse
+    with pytest.raises(ErroreCRM, match="obbligatorio"):
+        st.aggiungi_broker("  ")
+    deal = {int(x["id"]): x for x in st.elenco_deal()}
+    # di solito una CPA vale solo per clienti nuovi; il resto no
+    assert deal[ids["cpa_alfa"]]["solo_clienti_nuovi"] == 1
+    assert deal[ids["rebate_alfa"]]["solo_clienti_nuovi"] == 0
+    assert deal[ids["cpa_alfa"]]["valuta"] == "USD" and deal[ids["rebate_alfa"]]["valuta"] == "EUR"
+    for kw, msg in (
+        ({"codice": "x", "tipo": "cpa"}, "CPA: serve l'importo"),
+        ({"codice": "x", "tipo": "performance_fee", "importo_cents": 100}, "serve la percentuale"),
+        ({"codice": "x", "tipo": "rebate"}, "rebate: serve"),
+        ({"codice": "x", "tipo": "bonus", "importo_cents": 1}, "tipo di deal non valido"),
+        ({"codice": "x", "tipo": "cpa", "importo_cents": 1, "valuta": "GBP"}, "valuta non valida"),
+        ({"codice": "Con Spazi", "tipo": "cpa", "importo_cents": 1}, "codice del deal"),
+        ({"codice": "cpa-base", "tipo": "cpa", "importo_cents": 1}, "già un deal con questo codice"),
+        ({"codice": "x", "tipo": "cpa", "importo_cents": -5}, "fuori dai limiti"),
+        ({"codice": "x", "tipo": "cpa", "importo_cents": 1.5}, "numero intero"),
+    ):
+        with pytest.raises(ErroreCRM, match=msg):
+            st.aggiungi_deal(ids["alfa"], nome="prova", **kw)
+    with pytest.raises(ErroreCRM, match="broker inesistente"):
+        st.aggiungi_deal(999, "x", "cpa", "prova", importo_cents=1)
+    # lo stesso codice su un altro broker va bene
+    st.aggiungi_deal(ids["beta"], "cpa-base", "cpa", "Altra CPA", importo_cents=1)
+    # rebate in percentuale invece che per lotto
+    st.aggiungi_deal(ids["beta"], "rebate-pct", "rebate", "Rebate %", percentuale_bp=150)
+    # modifiche: il tipo non cambia, la cifra non si azzera
+    with pytest.raises(ErroreCRM, match="non modificabile"):
+        st.aggiorna_deal(ids["cpa_alfa"], tipo="rebate")
+    with pytest.raises(ErroreCRM, match="CPA: serve l'importo"):
+        st.aggiorna_deal(ids["cpa_alfa"], importo_cents=0)
+    st.aggiorna_deal(ids["cpa_alfa"], importo_cents=35_000, attivo=False)
+    riga = next(x for x in st.elenco_deal(ids["alfa"]) if int(x["id"]) == ids["cpa_alfa"])
+    assert riga["importo_cents"] == 35_000 and riga["attivo"] == 0
+    with pytest.raises(ErroreCRM, match="deal inesistente"):
+        st.aggiorna_deal(999, nome="x")
+    st.aggiorna_broker(ids["beta"], nome="Beta Markets", attivo=False, note=None)
+    assert [b["nome"] for b in st.elenco_broker()] == ["Alfa", "Beta Markets"]
+    with pytest.raises(ErroreCRM, match="non modificabile"):
+        st.aggiorna_broker(ids["beta"], creato_il="ieri")
+    # il DB stesso rifiuta un deal senza la sua cifra, anche scritto a mano
+    with sqlite3.connect(str(st.db_path)) as con, pytest.raises(sqlite3.IntegrityError):
+        con.execute("INSERT INTO crm_deal (broker_id, codice, tipo, nome, creato_il, aggiornato_il) "
+                    "VALUES (?, 'zero', 'cpa', 'zero', 'x', 'x')", (ids["alfa"],))
+    # nel diario niente cifre, solo id
+    testi = " ".join(e["descrizione"] for e in st.eventi(n=50))
+    assert "Nuovo deal #" in testi and "300" not in testi and "35000" not in testi
+
+
+def test_broker_del_cliente_attuale_e_storico(st: CRMStore, orologio: Orologio) -> None:
+    ids = _deal_base(st)
+    cid = st.aggiungi_cliente("Mario Rossi", telefono="+390000000001")
+    assert st.periodi_broker(cid) == []
+    # storico prima: era su Beta da gennaio a marzo
+    st.aggiungi_periodo_broker(cid, ids["beta"], "2026-01-10", "2026-03-01")
+    for args, msg in (
+        ((ids["beta"], "2026-02-01", "2026-04-01"), "si accavallano"),
+        ((ids["alfa"], "2026-03-02", "2026-03-01"), "la fine viene prima"),
+        ((ids["alfa"], "2026-06-01", "2026-07-01"), "futuro"),  # oggi è il 20-06
+        ((999, "2025-01-01", "2025-02-01"), "broker inesistente"),
+    ):
+        with pytest.raises(ErroreCRM, match=msg):
+            st.aggiungi_periodo_broker(cid, *args)
+    with pytest.raises(ErroreCRM, match="altro broker"):
+        st.aggiungi_periodo_broker(cid, ids["alfa"], "2025-01-01", "2025-02-01", deal_id=ids["cpa_beta"])
+    # i periodi si toccano ma non si accavallano: dal 1° marzo su Alfa
+    pa = st.cambia_broker(cid, ids["alfa"], dal="2026-03-01", deal_id=ids["cpa_alfa"])
+    with pytest.raises(ErroreCRM, match="già su questo broker"):
+        st.cambia_broker(cid, ids["alfa"], deal_id=ids["cpa_alfa"])
+    with pytest.raises(ErroreCRM, match="prima dell'arrivo"):
+        st.cambia_broker(cid, ids["beta"], dal="2026-02-01")
+    with pytest.raises(ErroreCRM, match="futuro"):
+        st.cambia_broker(cid, ids["beta"], dal="2026-06-21")
+    with pytest.raises(ErroreCRM, match="cliente inesistente"):
+        st.cambia_broker(999, ids["beta"])
+    # stesso broker, deal diverso: si apre un periodo nuovo (oggi)
+    st.cambia_broker(cid, ids["alfa"], deal_id=ids["rebate_alfa"])
+    periodi = st.periodi_broker(cid)
+    assert [(p["broker_id"], p["dal"], p["al"]) for p in periodi] == [
+        (ids["beta"], "2026-01-10", "2026-03-01"), (ids["alfa"], "2026-03-01", "2026-06-20"),
+        (ids["alfa"], "2026-06-20", None)]
+    # un solo broker attuale, anche scrivendo a mano nel DB
+    with sqlite3.connect(str(st.db_path)) as con, pytest.raises(sqlite3.IntegrityError):
+        con.execute("INSERT INTO crm_clienti_broker (cliente_id, broker_id, dal, creato_il) "
+                    "VALUES (?, ?, '2026-06-01', 'x')", (cid, ids["beta"]))
+    orologio.avanti(10)
+    st.lascia_broker(cid)
+    assert all(p["al"] is not None for p in st.periodi_broker(cid))
+    with pytest.raises(ErroreCRM, match="non ha un broker attuale"):
+        st.lascia_broker(cid)
+    # un periodo scritto per errore si toglie; resta scritto nella storia
+    st.cancella_periodo_broker(pa)
+    assert len(st.periodi_broker(cid)) == 2
+    with pytest.raises(ErroreCRM, match="periodo inesistente"):
+        st.cancella_periodo_broker(pa)
+    storia = [e["descrizione"] for e in st.eventi(cid)]
+    assert any("tolto il periodo sul broker" in t and "2026-03-01" in t for t in storia)
+    assert all("Mario" not in t for t in storia)  # il diario è immutabile: niente nomi
+
+
+def test_cpa_possibili_e_vista_per_broker(st: CRMStore) -> None:
+    srv = servizi_base(st)
+    ids = _deal_base(st)
+    mario, _ = cliente_contento(st, srv)  # 20.000 € di capitale nel CRM
+    anna = st.aggiungi_cliente("Anna Neri", telefono="+390000000002")
+    luca = st.aggiungi_cliente("Luca Verdi", telefono="+390000000003")
+    st.aggiorna_cliente(luca, stato="perso")
+    st.aggiungi_periodo_broker(mario, ids["beta"], "2025-01-01", "2025-06-01")
+    st.cambia_broker(mario, ids["alfa"], dal="2025-06-01")
+    d = dati(st)
+    # Mario: già su Alfa, già stato su Beta (CPA solo nuovi) → nessuna CPA possibile
+    cpa = analisi.cpa_possibili(d, mario)
+    # tutte e due impossibili: prima l'euro (Beta), poi il dollaro
+    assert [(x["broker_nome"], x["possibile"]) for x in cpa] == [("Beta", False), ("Alfa", False)]
+    motivi = {x["broker_nome"]: x["motivo"] for x in cpa}
+    assert motivi["Alfa"] == "è già su questo broker"
+    assert "ci è già stato (dal 01/01/2025 al 01/06/2025)" in motivi["Beta"]
+    # Anna: nuova ovunque; la CPA di Beta (euro) chiede 10.000 € e lei ne ha 0 nel CRM
+    cpa = analisi.cpa_possibili(d, anna)
+    assert [x["possibile"] for x in cpa] == [True, True]
+    assert cpa[0]["broker_nome"] == "Alfa"  # prima chi non ha problemi di deposito
+    beta = cpa[1]
+    assert beta["deposito_ok"] is False and "mancano 10.000,00 €" in beta["condizioni"][0]
+    assert cpa[0]["deposito_ok"] is None and "almeno 1,5 lotti" in cpa[0]["condizioni"]
+    # se la CPA di Beta non è «solo nuovi», Mario la può fare; col deposito che basta
+    st.aggiorna_deal(ids["cpa_beta"], solo_clienti_nuovi=False, deposito_minimo_cents=2_000_000)
+    cpa = {x["broker_nome"]: x for x in analisi.cpa_possibili(dati(st), mario)}
+    assert cpa["Beta"]["possibile"] and cpa["Beta"]["deposito_ok"] is True
+    # deal o broker spenti non si propongono
+    st.aggiorna_deal(ids["cpa_alfa"], attivo=False)
+    st.aggiorna_broker(ids["beta"], attivo=False)
+    assert analisi.cpa_possibili(dati(st), anna) == []
+    # vista per broker: clienti di adesso, capitale; senza broker esclusi i persi
+    v = analisi.vista_broker(dati(st))
+    per_nome = {b["nome"]: b for b in v["broker"]}
+    assert [c["nome"] for c in per_nome["Alfa"]["clienti"]] == ["Mario Rossi"]
+    assert per_nome["Alfa"]["capitale_cents"] == 2_000_000 and per_nome["Beta"]["clienti"] == []
+    assert [x["tipo"] for x in per_nome["Alfa"]["deal"]] == ["cpa", "rebate"]
+    assert [c["nome"] for c in v["senza_broker"]] == ["Anna Neri"]
+    # la riga del cliente nella panoramica porta il broker attuale
+    righe = {r["nome"]: r for r in analisi.panoramica(dati(st))["clienti"]}
+    assert righe["Mario Rossi"]["broker"] == {"id": ids["alfa"], "nome": "Alfa", "dal": "2025-06-01"}
+    assert righe["Anna Neri"]["broker"] is None
+
+
+def test_importa_broker_deal_tutto_o_niente_e_senza_doppioni(st: CRMStore) -> None:
+    from modules.crm.__main__ import voci_da_json
+    testo = json.dumps({"broker": [
+        {"nome": "Alfa", "deal": [
+            {"codice": "cpa-base", "tipo": "cpa", "nome": "CPA base", "valuta": "$", "importo": "300",
+             "deposito_minimo": "500", "lotti_minimi": "1,5"},
+            {"codice": "rebate", "tipo": "rebate", "nome": "Rebate", "importo": "7,50"}]},
+        {"nome": "Beta", "note": "ECN", "deal": [
+            {"codice": "pf", "tipo": "performance_fee", "nome": "PF", "percentuale": "20%"}]}]})
+    voci = voci_da_json(testo)
+    assert voci[0]["deal"][0] == {"codice": "cpa-base", "tipo": "cpa", "nome": "CPA base", "valuta": "USD",
+                                  "importo_cents": 30_000, "deposito_minimo_cents": 50_000,
+                                  "lotti_minimi_x100": 150}
+    assert st.importa_broker_deal(voci) == {"broker_nuovi": 2, "broker_aggiornati": 0, "deal_nuovi": 3,
+                                            "deal_aggiornati": 0, "deal_invariati": 0}
+    # rilanciato uguale: niente doppioni
+    assert st.importa_broker_deal(voci)["deal_invariati"] == 3
+    assert len(st.elenco_broker()) == 2 and len(st.elenco_deal()) == 3
+    # aggiornamento: nome del broker riconosciuto senza badare alle maiuscole
+    voci2 = voci_da_json(json.dumps({"broker": [{"nome": "ALFA", "deal": [
+        {"codice": "rebate", "tipo": "rebate", "importo": "8"},
+        {"codice": "cpa-2", "tipo": "cpa", "nome": "CPA nuova", "importo": "400"}]}]}))
+    assert st.importa_broker_deal(voci2) == {"broker_nuovi": 0, "broker_aggiornati": 0, "deal_nuovi": 1,
+                                             "deal_aggiornati": 1, "deal_invariati": 0}
+    # TUTTO O NIENTE: un errore nel secondo broker non lascia scritto il primo
+    prima = (st.elenco_broker(), st.elenco_deal())
+    male = voci_da_json(json.dumps({"broker": [
+        {"nome": "Gamma", "deal": [{"codice": "c", "tipo": "cpa", "nome": "ok", "importo": "100"}]},
+        {"nome": "Alfa", "deal": [{"codice": "cpa-base", "tipo": "rebate", "importo": "1"}]}]}))
+    with pytest.raises(ErroreCRM, match="Alfa.*cpa-base.*il tipo di un deal non cambia"):
+        st.importa_broker_deal(male)
+    assert (st.elenco_broker(), st.elenco_deal()) == prima
+    for corpo, msg in (
+        ('{"broker": [{"nome": "X", "deal": [{"codice": "c", "tipo": "cpa", "nome": "n", "importi": "1"}]}]}',
+         "campi sconosciuti: importi"),
+        ('{"broker": [{"nome": "X", "deal": [{"codice": "c", "tipo": "cpa", "nome": "n", "importo": 300.5}]}]}',
+         "scrivilo come testo"),
+        ('{"broker": [{"nome": "X", "deal": [{"codice": "c", "tipo": "cpa", "valuta": "GBP"}]}]}',
+         "valuta: EUR o USD"),
+        ('{"broker": [{"nome": "X", "colore": "blu"}]}', "campi sconosciuti: colore"),
+        ('{"deal": []}', "serve un oggetto"),
+        ('{"broker": [', "JSON non valido"),
+    ):
+        with pytest.raises(ErroreCRM, match=msg):
+            voci_da_json(corpo)
+    for corpo, msg in (
+        ('{"broker": [{"nome": "X"}, {"nome": "x"}]}', "ripetuto"),
+        ('{"broker": [{"nome": "X", "deal": [{"codice": "c", "tipo": "cpa", "nome": "n"}]}]}',
+         "CPA: serve l'importo"),
+        ('{"broker": [{"nome": "X", "deal": [{"codice": "c", "tipo": "cpa", "nome": "n", "importo": "1"},'
+         '{"codice": "C", "tipo": "cpa", "nome": "n", "importo": "1"}]}]}', "codice ripetuto"),
+        ('{"broker": []}', "nessun broker"),
+    ):
+        with pytest.raises(ErroreCRM, match=msg):
+            st.importa_broker_deal(voci_da_json(corpo))
+    assert (st.elenco_broker(), st.elenco_deal()) == prima
+
+
+def test_cli_deal_importa_ed_elenco(tmp_path: Path, monkeypatch: pytest.MonkeyPatch,
+                                    capsys: pytest.CaptureFixture) -> None:
+    import io
+    from modules.crm import __main__ as cli
+    db = tmp_path / ".gas_memory_crm.db"
+    monkeypatch.setenv("GAS_CRM_DB", str(db))
+    corpo = json.dumps({"broker": [{"nome": "Alfa", "deal": [
+        {"codice": "cpa-base", "tipo": "cpa", "nome": "CPA base", "valuta": "USD", "importo": "300",
+         "deposito_minimo": "500", "lotti_minimi": "1"}]}]})
+    monkeypatch.setattr(sys, "stdin", io.StringIO(corpo))
+    assert cli.main(["deal-importa"]) == 0
+    assert "Broker: 1 nuovi" in capsys.readouterr().out
+    f = tmp_path / "deal.json"
+    f.write_text(corpo, encoding="utf-8")
+    assert cli.main(["deal-importa", str(f)]) == 0
+    assert "1 già uguali" in capsys.readouterr().out
+    f.write_text('{"broker": [{"nome": "Beta", "deal": [{"codice": "x", "tipo": "cpa", "nome": "n"}]}]}')
+    assert cli.main(["deal-importa", str(f)]) == 1
+    assert "nessun dato scritto" in capsys.readouterr().out
+    assert cli.main(["deal-importa", str(tmp_path / "manca.json")]) == 1
+    assert cli.main(["deal-elenco"]) == 0
+    uscita = capsys.readouterr().out
+    assert "Alfa — clienti adesso: 0" in uscita
+    assert ("CPA 300,00 $ per cliente (deposito minimo 500,00 $; almeno 1 lotti; "
+            "solo clienti nuovi sul broker)") in uscita
+    assert "Beta" not in uscita
+
+
+def test_server_broker_e_deal(avviato) -> None:
+    stato, c, _ = avviato
+    c.post("/api/login", {"token": TOKEN})
+    st = stato.store
+    ids = _deal_base(st)
+    cid = c.post("/api/clienti", {"nome": "Mario Rossi", "telefono": "+39 000 000 0001"})[2]["risultato"]["id"]
+    codice, _, r = c.post("/api/broker", {"nome": "Gamma"})
+    assert codice == 200 and r["risultato"]["id"] > 0
+    assert c.post("/api/broker", {"nome": "gamma"})[0] == 400
+    assert c.post("/api/broker", {"nome": {"x": 1}})[0] == 400  # non testo: rifiutato, non convertito
+    assert c.post("/api/broker/aggiorna", {"id": ids["beta"], "note": "", "attivo": False})[0] == 200
+    assert c.post("/api/broker/aggiorna", {"id": ids["beta"], "attivo": "no"})[0] == 400
+    # dalla dashboard non si scrivono le cifre dei deal (decisione 27: le inserisce l'agente)
+    assert c.post("/api/deal", {"broker_id": ids["alfa"]})[0] == 404
+    assert c.post("/api/clienti/broker/storico", {"cliente_id": cid, "broker_id": ids["beta"],
+                                                  "dal": "2025-01-01", "al": "2025-03-01"})[0] == 200
+    codice, _, err = c.post("/api/clienti/broker/storico", {"cliente_id": cid, "broker_id": ids["beta"]})
+    assert codice == 400 and "data" in err["errore"]
+    assert c.post("/api/clienti/broker", {"cliente_id": cid, "broker_id": ids["alfa"],
+                                          "deal_id": str(ids["rebate_alfa"]), "dal": "2026-01-01"})[0] == 200
+    codice, _, err = c.post("/api/clienti/broker", {"cliente_id": cid, "broker_id": ids["alfa"],
+                                                    "deal_id": ids["rebate_alfa"]})
+    assert codice == 400 and "già su questo broker" in err["errore"]
+    vista = c.get("/api/stato")[2]["broker"]
+    alfa = next(b for b in vista["broker"] if b["nome"] == "Alfa")
+    assert [x["deal_nome"] for x in alfa["clienti"]] == ["Rebate personale"]
+    assert {x["codice"] for x in alfa["deal"]} == {"cpa-base", "rebate"}
+    scheda = c.get(f"/api/cliente?id={cid}")[2]["broker"]
+    assert [p["broker_nome"] for p in scheda["storico"]] == ["Alfa", "Beta"]
+    assert scheda["storico"][0]["al"] is None
+    # Beta è spento: resta solo la CPA di Alfa, dove è già
+    assert [(x["broker_nome"], x["possibile"]) for x in scheda["cpa"]] == [("Alfa", False)]
+    assert c.post("/api/clienti/broker/lascia", {"cliente_id": cid})[0] == 200
+    assert c.post("/api/clienti/broker/lascia", {"cliente_id": cid})[0] == 400
+    vecchio = scheda["storico"][1]["id"]
+    assert c.post("/api/clienti/broker/cancella", {"id": vecchio})[0] == 200
+    assert len(c.get(f"/api/cliente?id={cid}")[2]["broker"]["storico"]) == 1
+
+
+def test_le_cifre_dei_deal_non_vanno_ai_testi_per_i_clienti(st: CRMStore) -> None:
+    """Le cifre dei deal restano nella dashboard: né nel contesto che va a Claude per
+    scrivere al cliente, né nelle consultazioni di Gas (lì solo il nome del broker)."""
+    from modules.crm import agente, scrittore
+    srv = servizi_base(st)
+    ids = _deal_base(st)
+    cid, _ = cliente_contento(st, srv)
+    st.cambia_broker(cid, ids["beta"], dal="2026-04-01", deal_id=ids["cpa_beta"])
+    pid = st.crea_proposta(cid, "referral", "manuale:1", "motivo", "testo")
+    contesto = json.dumps(scrittore.contesto(st, st.proposta(pid)), ensure_ascii=False)
+    for vietato in ("Beta", "CPA", "250", "10.000", "deal", "broker"):
+        assert vietato not in contesto
+    scheda = agente.consulta(st, "cliente", "Mario")
+    assert "Broker attuale: Beta (dal 2026-04-01)" in scheda
+    assert "250" not in scheda and "CPA" not in scheda
+
+
+def test_scheda_offline_mostra_il_broker_attuale(tmp_path: Path, ambiente_scheda: Path) -> None:
+    from modules.crm import scheda
+    orologio = Orologio(datetime(2026, 11, 20, 9, 0, tzinfo=timezone.utc))
+    st = CRMStore(tmp_path / "crm.db", orologio=orologio)
+    b = st.aggiungi_broker("Alfa")
+    st.aggiungi_deal(b, "cpa", "cpa", "CPA", importo_cents=31_700)
+    cid = st.aggiungi_cliente("Mario Rossi")
+    st.cambia_broker(cid, b, dal="2026-11-02")
+    esito, dest = scheda.aggiorna(st)
+    assert esito == "aggiornata" and dest is not None
+    testo = _leggi_scheda(dest, PW_SCHEDA)
+    assert "Broker: Alfa (dal 02/11/2026)" in testo and "317" not in testo
+
+
+def test_demo_ha_broker_e_deal_inventati(tmp_path: Path) -> None:
+    from modules.crm.demo import popola
+    s = CRMStore(tmp_path / "demo.db")
+    popola(s, oggi=date.today())
+    assert [b["nome"] for b in s.elenco_broker()] == ["Broker Demo Alfa", "Broker Demo Beta",
+                                                      "Broker Demo Gamma"]
+    assert all("(DEMO)" in x["nome"] for x in s.elenco_deal())
+    d = analisi.costruisci(s.fotografia(), s.oggi())
+    v = analisi.vista_broker(d)
+    assert v["senza_broker"] and sum(len(b["clienti"]) for b in v["broker"]) + len(v["senza_broker"]) == 26

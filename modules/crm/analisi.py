@@ -11,6 +11,8 @@ from dataclasses import dataclass, field
 from datetime import date
 from typing import Any, Dict, List, Optional, Set, Tuple
 
+from modules.crm.store import formatta_euro, formatta_importo_valuta
+
 MESI_IT = ("gennaio", "febbraio", "marzo", "aprile", "maggio", "giugno", "luglio",
            "agosto", "settembre", "ottobre", "novembre", "dicembre")
 
@@ -81,6 +83,10 @@ class Dati:
     proposte: List[Dict[str, Any]]
     per_cliente: Dict[int, List[Posizione]]
     oggi: date
+    # broker e deal (decisioni 24, 26, 27); periodi_broker: per cliente, dal più vecchio
+    broker: Dict[int, Dict[str, Any]] = field(default_factory=dict)
+    deal: Dict[int, Dict[str, Any]] = field(default_factory=dict)
+    periodi_broker: Dict[int, List[Dict[str, Any]]] = field(default_factory=dict)
 
     @property
     def mese(self) -> str:
@@ -125,9 +131,15 @@ def costruisci(fotografia: Dict[str, List[Dict[str, Any]]], oggi: Optional[date]
         elif tipo == "commissione":
             pos.commissioni_per_mese[mese] = pos.commissioni_per_mese.get(mese, 0) + imp
             pos.pagamenti += 1
+    periodi: Dict[int, List[Dict[str, Any]]] = defaultdict(list)
+    for r in sorted(fotografia.get("clienti_broker", []), key=lambda x: (str(x["dal"]), int(x["id"]))):
+        periodi[int(r["cliente_id"])].append(r)
     return Dati(servizi=servizi, clienti=clienti, posizioni=posizioni,
                 proposte=list(fotografia["proposte"]), per_cliente=dict(per_cliente),
-                oggi=giorno)
+                oggi=giorno,
+                broker={int(b["id"]): b for b in fotografia.get("broker", [])},
+                deal={int(x["id"]): x for x in fotografia.get("deal", [])},
+                periodi_broker=dict(periodi))
 
 
 # ---------------------------------------------------------------- metriche
@@ -299,6 +311,7 @@ def panoramica(d: Dati, mesi_serie: int = 12) -> Dict[str, Any]:
                 "valore_stimato_cents": aperta["valore_stimato_cents"]},
             "ultimo_contatto": ultimo_contatto.get(cid),
             "creato_il": c["creato_il"],
+            "broker": _broker_breve(d, cid),
         })
 
     righe_servizi: List[Dict[str, Any]] = []
@@ -389,3 +402,153 @@ def panoramica(d: Dati, mesi_serie: int = 12) -> Dict[str, Any]:
         "proposte_aperte": [_proposta(p) for p in aperte_ord],
         "proposte_recenti": [_proposta(p) for p in chiuse],
     }
+
+
+# ---------------------------------------------------------------- broker e deal
+# Decisioni 24, 26, 27 (`reports/crm/decisioni.md`). Funzioni PURE come il resto: le cifre
+# dei deal arrivano dal DB del Mac e restano nella dashboard; non vanno mai ai testi per i
+# clienti (`scrittore.contesto` non le legge).
+ORDINE_TIPI_DEAL = {"cpa": 0, "rebate": 1, "performance_fee": 2}
+
+
+def data_it(iso: Any) -> str:
+    """«2026-06-01» → «01/06/2026»; altro → com'è."""
+    t = str(iso or "")
+    return f"{t[8:10]}/{t[5:7]}/{t[:4]}" if len(t) == 10 and t[4] == "-" and t[7] == "-" else t
+
+
+def formatta_lotti(x100: int) -> str:
+    """Centesimi di lotto → testo: 150 → «1,5», 100 → «1», 5 → «0,05»."""
+    intero, dec = divmod(int(x100), 100)
+    return f"{intero}" if dec == 0 else f"{intero},{dec:02d}".rstrip("0")
+
+
+def broker_attuale(d: Dati, cliente_id: int) -> Optional[Dict[str, Any]]:
+    """Il periodo aperto (senza data di fine) del cliente, o None."""
+    for r in d.periodi_broker.get(cliente_id, []):
+        if r.get("al") is None:
+            return r
+    return None
+
+
+def _broker_breve(d: Dati, cliente_id: int) -> Optional[Dict[str, Any]]:
+    att = broker_attuale(d, cliente_id)
+    if att is None:
+        return None
+    bid = int(att["broker_id"])
+    return {"id": bid, "nome": str(d.broker.get(bid, {}).get("nome") or f"broker {bid}"),
+            "dal": att["dal"]}
+
+
+def _deal_dict(x: Dict[str, Any]) -> Dict[str, Any]:
+    return {
+        "id": int(x["id"]), "broker_id": int(x["broker_id"]), "codice": x["codice"],
+        "tipo": x["tipo"], "nome": x["nome"], "valuta": x["valuta"],
+        "importo_cents": int(x["importo_cents"]), "percentuale_bp": int(x["percentuale_bp"]),
+        "deposito_minimo_cents": int(x["deposito_minimo_cents"]),
+        "lotti_minimi_x100": int(x["lotti_minimi_x100"]),
+        "solo_clienti_nuovi": bool(x["solo_clienti_nuovi"]), "note": x["note"],
+        "attivo": bool(x["attivo"]),
+    }
+
+
+def vista_broker(d: Dati) -> Dict[str, Any]:
+    """Per ogni broker: i suoi deal e i clienti che ci stanno ADESSO (con capitale nel CRM);
+    più i clienti senza broker attuale (esclusi i «persi»). Tutto ordinato per nome."""
+    per_broker: Dict[int, List[Dict[str, Any]]] = defaultdict(list)
+    senza: List[Dict[str, Any]] = []
+    for cid, c in d.clienti.items():
+        att = broker_attuale(d, cid)
+        if att is None:
+            if c["stato"] != "perso":
+                senza.append({"id": cid, "nome": c["nome"], "stato": c["stato"]})
+            continue
+        did = att.get("deal_id")
+        deal = d.deal.get(int(did)) if did is not None else None
+        per_broker[int(att["broker_id"])].append({
+            "id": cid, "nome": c["nome"], "stato": c["stato"], "dal": att["dal"],
+            "capitale_cents": metriche_cliente(d, cid).capitale_cents,
+            "deal_id": int(did) if did is not None else None,
+            "deal_nome": deal["nome"] if deal else None,
+        })
+    righe: List[Dict[str, Any]] = []
+    for b in sorted(d.broker.values(), key=lambda b: (str(b["nome"]).casefold(), int(b["id"]))):
+        bid = int(b["id"])
+        clienti = sorted(per_broker.get(bid, []), key=lambda r: (str(r["nome"]).casefold(), r["id"]))
+        deal = sorted((x for x in d.deal.values() if int(x["broker_id"]) == bid),
+                      key=lambda x: (ORDINE_TIPI_DEAL.get(str(x["tipo"]), 9), int(x["id"])))
+        righe.append({
+            "id": bid, "nome": b["nome"], "note": b["note"], "attivo": bool(b["attivo"]),
+            "deal": [_deal_dict(x) for x in deal],
+            "clienti": clienti,
+            "clienti_attivi": sum(1 for r in clienti if r["stato"] == "attivo"),
+            "capitale_cents": sum(r["capitale_cents"] for r in clienti if r["stato"] != "perso"),
+        })
+    senza.sort(key=lambda r: (str(r["nome"]).casefold(), r["id"]))
+    return {"broker": righe, "senza_broker": senza}
+
+
+def storico_broker(d: Dati, cliente_id: int) -> List[Dict[str, Any]]:
+    """I periodi del cliente sui broker, dal più recente, coi nomi."""
+    out = []
+    for r in reversed(d.periodi_broker.get(cliente_id, [])):
+        bid = int(r["broker_id"])
+        did = r.get("deal_id")
+        deal = d.deal.get(int(did)) if did is not None else None
+        out.append({"id": int(r["id"]), "broker_id": bid,
+                    "broker_nome": str(d.broker.get(bid, {}).get("nome") or f"broker {bid}"),
+                    "deal_id": int(did) if did is not None else None,
+                    "deal_nome": deal["nome"] if deal else None,
+                    "dal": r["dal"], "al": r.get("al"), "note": r.get("note")})
+    return out
+
+
+def cpa_possibili(d: Dati, cliente_id: int) -> List[Dict[str, Any]]:
+    """Le CPA attive (su broker attivi) messe a confronto col cliente: per ognuna se si può
+    fare e perché no. Una CPA «solo clienti nuovi» non vale se il cliente è già stato su
+    quel broker (decisione 26: per questo serve lo storico). Il deposito minimo si confronta
+    col capitale che il cliente ha nel CRM, solo se il deal è in euro: è un'indicazione,
+    non la prova del deposito sul broker. Ordine: prima le possibili, poi le più alte."""
+    periodi = d.periodi_broker.get(cliente_id, [])
+    att = broker_attuale(d, cliente_id)
+    capitale = metriche_cliente(d, cliente_id).capitale_cents
+    out: List[Dict[str, Any]] = []
+    for x in d.deal.values():
+        bid = int(x["broker_id"])
+        b = d.broker.get(bid)
+        if x["tipo"] != "cpa" or not x["attivo"] or b is None or not b["attivo"]:
+            continue
+        motivo: Optional[str] = None
+        stati_qui = [r for r in periodi if int(r["broker_id"]) == bid]
+        if att is not None and int(att["broker_id"]) == bid:
+            motivo = "è già su questo broker"
+        elif x["solo_clienti_nuovi"] and stati_qui:
+            ultimo = stati_qui[-1]
+            motivo = (f"ci è già stato (dal {data_it(ultimo['dal'])} al {data_it(ultimo['al'])}): "
+                      "questa CPA vale solo per clienti nuovi")
+        condizioni: List[str] = []
+        deposito_ok: Optional[bool] = None
+        dep = int(x["deposito_minimo_cents"])
+        valuta = str(x["valuta"])
+        if dep:
+            minimo = formatta_importo_valuta(dep, valuta)
+            if valuta == "EUR":
+                deposito_ok = capitale >= dep
+                if deposito_ok:
+                    condizioni.append(f"deposito minimo {minimo}: nel CRM ha {formatta_euro(capitale)}")
+                else:
+                    condizioni.append(f"deposito minimo {minimo}: nel CRM ha {formatta_euro(capitale)}, "
+                                      f"mancano {formatta_euro(dep - capitale)}")
+            else:
+                condizioni.append(f"deposito minimo {minimo}: da controllare (il capitale nel CRM è in euro)")
+        if int(x["lotti_minimi_x100"]):
+            condizioni.append(f"almeno {formatta_lotti(int(x['lotti_minimi_x100']))} lotti")
+        out.append({
+            "deal_id": int(x["id"]), "broker_id": bid, "broker_nome": b["nome"],
+            "nome": x["nome"], "valuta": valuta, "importo_cents": int(x["importo_cents"]),
+            "possibile": motivo is None, "motivo": motivo, "deposito_ok": deposito_ok,
+            "condizioni": condizioni, "note": x["note"],
+        })
+    out.sort(key=lambda r: (not r["possibile"], r["deposito_ok"] is False, r["valuta"],
+                            -r["importo_cents"], r["deal_id"]))
+    return out

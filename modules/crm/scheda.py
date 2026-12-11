@@ -194,6 +194,11 @@ def righe_scheda(st: CRMStore) -> Optional[List[Tuple[str, str]]]:
         contatti = " · ".join(x for x in (c.get("telefono"), c.get("email")) if x)
         if contatti:
             out.append(("n", f"Contatti: {contatti}"))
+        broker = analisi.storico_broker(d, cid)
+        if broker and broker[0]["al"] is None:
+            # solo il broker attuale (decisione 24: «so già su che broker è»); le cifre dei
+            # deal non vanno nella scheda
+            out.append(("n", f"Broker: {broker[0]['broker_nome']} (dal {_data_it(broker[0]['dal'])})"))
         metr = analisi.metriche_cliente(d, cid)
         posz = sorted(d.per_cliente.get(cid, []), key=lambda p: p.id)
         for pos in posz:

@@ -15,6 +15,9 @@ Comandi:
   posizione --cliente ID --servizio CODICE [--capitale 10.000] [--data AAAA-MM-GG]
   movimento --cliente ID --servizio CODICE --tipo T --importo 1.234,56 [--data …] [--nota …]
   import FILE.csv                movimenti da CSV: telefono;servizio;tipo;importo;data;nota
+  deal-importa [FILE.json]       broker e deal in blocco (JSON, da file o dallo standard input;
+                                 tutto o niente; rilanciato non crea doppioni)
+  deal-elenco                    broker, deal e quanti clienti ci sono sopra
 
 Il DB vero è `.gas_memory_crm.db` nella cartella di Gas: un file SOLO del CRM, separato
 dalla memoria (decisione dell'operatore 2026-11-17), col prefisso che il cancello rende
@@ -26,6 +29,7 @@ from __future__ import annotations
 
 import argparse
 import csv
+import json
 import logging
 import os
 import secrets
@@ -34,8 +38,9 @@ from pathlib import Path
 from typing import List, Optional, Tuple
 
 from modules.crm import analisi, motore
-from modules.crm.store import (CRMStore, ErroreCRM, formatta_euro, percorso_db,
-                               normalizza_telefono, parse_importo, parse_percentuale_bp)
+from modules.crm.store import (CRMStore, ErroreCRM, formatta_euro, formatta_importo_valuta,
+                               normalizza_telefono, parse_importo, parse_lotti_x100,
+                               parse_percentuale_bp, percorso_db)
 
 ROOT = Path(__file__).resolve().parents[2]
 # giro automatico del motore: 2 al giorno (operatore 2026-11-19: «anche 1-2 al giorno va bene»);
@@ -354,6 +359,135 @@ def cmd_import(a: argparse.Namespace) -> int:
     return 0
 
 
+_CAMPI_DEAL_JSON = ("codice", "tipo", "nome", "valuta", "importo", "percentuale",
+                    "deposito_minimo", "lotti_minimi", "solo_clienti_nuovi", "note", "attivo")
+_VALUTE_JSON = {"EUR": "EUR", "€": "EUR", "EURO": "EUR", "USD": "USD", "$": "USD", "DOLLARI": "USD"}
+
+
+def _importo_o_zero(v: object) -> int:
+    return 0 if v in (None, "", "0", 0) else parse_importo(v)
+
+
+def voci_da_json(testo: str) -> List[dict]:
+    """JSON scritto per `deal-importa` → voci di `CRMStore.importa_broker_deal`.
+
+    Forma: {"broker": [{"nome": "…", "note": "…", "deal": [{"codice": "cpa-base",
+    "tipo": "cpa", "nome": "CPA base", "valuta": "USD", "importo": "300",
+    "deposito_minimo": "500", "lotti_minimi": "1", "solo_clienti_nuovi": true}]}]}.
+    Importi e lotti come TESTO in stile italiano («1.500,50», «0,5»): niente numeri con la
+    virgola mobile. Un campo sconosciuto ferma tutto (meglio di un refuso ignorato).
+    Solleva ErroreCRM."""
+    try:
+        dati = json.loads(testo)
+    except ValueError as e:
+        raise ErroreCRM(f"JSON non valido (riga {getattr(e, 'lineno', '?')})") from None
+    if not isinstance(dati, dict) or set(dati) != {"broker"} or not isinstance(dati["broker"], list):
+        raise ErroreCRM('serve un oggetto {"broker": [ … ]}')
+    voci: List[dict] = []
+    for b in dati["broker"]:
+        if not isinstance(b, dict):
+            raise ErroreCRM("ogni broker è un oggetto con nome e deal")
+        extra = set(b) - {"nome", "note", "attivo", "deal"}
+        if extra:
+            raise ErroreCRM(f"broker {b.get('nome')!r}: campi sconosciuti: {', '.join(sorted(extra))}")
+        voce = {k: b[k] for k in ("nome", "note", "attivo") if k in b}
+        deal = b.get("deal", [])
+        if not isinstance(deal, list):
+            raise ErroreCRM(f"broker {b.get('nome')!r}: «deal» deve essere un elenco")
+        voce["deal"] = []
+        for x in deal:
+            if not isinstance(x, dict):
+                raise ErroreCRM(f"broker {b.get('nome')!r}: ogni deal è un oggetto")
+            try:
+                extra = set(x) - set(_CAMPI_DEAL_JSON)
+                if extra:
+                    raise ErroreCRM(f"campi sconosciuti: {', '.join(sorted(extra))}")
+                out = {k: x[k] for k in ("codice", "tipo", "nome", "note", "solo_clienti_nuovi", "attivo")
+                       if k in x}
+                if "valuta" in x:
+                    val = _VALUTE_JSON.get(str(x["valuta"]).strip().upper())
+                    if val is None:
+                        raise ErroreCRM("valuta: EUR o USD")
+                    out["valuta"] = val
+                if "importo" in x:
+                    out["importo_cents"] = _importo_o_zero(x["importo"])
+                if "percentuale" in x:
+                    out["percentuale_bp"] = parse_percentuale_bp(x["percentuale"])
+                if "deposito_minimo" in x:
+                    out["deposito_minimo_cents"] = _importo_o_zero(x["deposito_minimo"])
+                if "lotti_minimi" in x:
+                    out["lotti_minimi_x100"] = parse_lotti_x100(x["lotti_minimi"])
+            except ErroreCRM as e:
+                raise ErroreCRM(f"broker {b.get('nome')!r}, deal {x.get('codice')!r}: {e}") from None
+            voce["deal"].append(out)
+        voci.append(voce)
+    return voci
+
+
+def cmd_deal_importa(a: argparse.Namespace) -> int:
+    """Broker e deal da JSON (decisione 27: l'operatore dà le cifre all'agente, l'agente
+    prepara questo comando e l'operatore lo incolla nel Terminale del Mac). Tutto o niente."""
+    try:
+        testo = sys.stdin.read() if a.file in (None, "-") else Path(a.file).read_text(encoding="utf-8-sig")
+    except (OSError, UnicodeDecodeError) as e:
+        print(f"Import FERMATO: file non leggibile ({type(e).__name__}).")
+        return 1
+    try:
+        conti = _store(a.demo).importa_broker_deal(voci_da_json(testo))
+    except ErroreCRM as e:
+        print(f"Import FERMATO, nessun dato scritto: {e}")
+        return 1
+    print(f"Fatto. Broker: {conti['broker_nuovi']} nuovi, {conti['broker_aggiornati']} aggiornati. "
+          f"Deal: {conti['deal_nuovi']} nuovi, {conti['deal_aggiornati']} aggiornati, "
+          f"{conti['deal_invariati']} già uguali.")
+    return 0
+
+
+def descrivi_deal(x: dict) -> str:
+    """Una riga leggibile per un deal (stessa forma in Terminale e dashboard)."""
+    valuta = str(x["valuta"])
+    if x["tipo"] == "cpa":
+        testo = f"CPA {formatta_importo_valuta(int(x['importo_cents']), valuta)} per cliente"
+    elif x["tipo"] == "performance_fee":
+        testo = f"performance fee {analisi.formatta_bp(int(x['percentuale_bp']))} sul profitto"
+    else:
+        parti = []
+        if int(x["importo_cents"]):
+            parti.append(f"{formatta_importo_valuta(int(x['importo_cents']), valuta)} per lotto")
+        if int(x["percentuale_bp"]):
+            parti.append(analisi.formatta_bp(int(x["percentuale_bp"])))
+        testo = "rebate " + " + ".join(parti)
+    cond = []
+    if int(x["deposito_minimo_cents"]):
+        cond.append(f"deposito minimo {formatta_importo_valuta(int(x['deposito_minimo_cents']), valuta)}")
+    if int(x["lotti_minimi_x100"]):
+        cond.append(f"almeno {analisi.formatta_lotti(int(x['lotti_minimi_x100']))} lotti")
+    if x["solo_clienti_nuovi"]:
+        cond.append("solo clienti nuovi sul broker")
+    return testo + (f" ({'; '.join(cond)})" if cond else "")
+
+
+def cmd_deal_elenco(a: argparse.Namespace) -> int:
+    st = _store(a.demo)
+    foto = st.fotografia()
+    if foto is None:
+        print("Database non disponibile.")
+        return 1
+    vista = analisi.vista_broker(analisi.costruisci(foto, st.oggi()))
+    if not vista["broker"]:
+        print("Nessun broker. Si aggiungono con deal-importa o dalla scheda Broker della dashboard.")
+    for b in vista["broker"]:
+        print(f"{b['nome']}{'' if b['attivo'] else ' (spento)'} — clienti adesso: {len(b['clienti'])}")
+        for x in b["deal"]:
+            print(f"  [{x['codice']}] {x['nome']}: {descrivi_deal(x)}"
+                  + ("" if x["attivo"] else " — SPENTO"))
+        if not b["deal"]:
+            print("  nessun deal")
+    if vista["senza_broker"]:
+        print(f"Clienti senza broker attuale: {len(vista['senza_broker'])}")
+    return 0
+
+
 def parser() -> argparse.ArgumentParser:
     p = argparse.ArgumentParser(prog="python -m modules.crm", description="CRM clienti di Gas")
     sub = p.add_subparsers(dest="comando", required=True)
@@ -411,6 +545,9 @@ def parser() -> argparse.ArgumentParser:
     sp.add_argument("--cliente", type=int, required=True)
     sp.add_argument("--servizio", required=True)
     sp.add_argument("--data", required=True)
+    sp = nuovo("deal-importa", cmd_deal_importa, "broker e deal in blocco da JSON (tutto o niente)")
+    sp.add_argument("file", nargs="?", help="file JSON; senza, o con -, legge lo standard input")
+    nuovo("deal-elenco", cmd_deal_elenco, "broker, deal e clienti sopra")
     sp = nuovo("import", cmd_import, "importa movimenti da CSV")
     sp.add_argument("file")
     sp.add_argument("--forza", action="store_true",
