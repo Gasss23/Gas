@@ -1,12 +1,12 @@
 # HANDOFF — Dossier di fine sessione
 
-**Sessione:** 2026-12-11 — CRM: deal per broker (chat CRM, PR #466)
+**Sessione:** 2026-12-11 — CRM: deal per broker (chat CRM, PR #466), con le correzioni dopo verifica esterna e bot e due riallineamenti a main
 
 ---
 
 ## §0 DECISIONI UMANE RICHIESTE
 
-1. Merge della PR #466 (https://github.com/Gasss23/Gas/pull/466), secondo la regola di CLAUDE.md §10.
+1. Merge della PR #466 (https://github.com/Gasss23/Gas/pull/466), secondo la regola di CLAUDE.md §10: ci sono riserve (solo BASSE e COSMETICHE aperte), quindi decide l'operatore.
 2. Dopo il merge, sul Mac: `git pull` e `bash scripts/crm/installa.sh` (riavvio del CRM col codice nuovo).
 3. Le cifre vere dei deal all'agente in chat (decisione 27); l'agente prepara il comando `deal-importa` da incollare.
 
@@ -20,8 +20,11 @@
 - **Fetta 4 — Comandi** (`deal-importa`, `deal-elenco`): `FATTA`.
 - **Fetta 5 — Riservatezza** (scheda offline, consultazione di Gas, testi per i clienti, diario): `FATTA`.
 - **Fetta 6 — Riserve della review #961-CRM**: `FATTA` (6e9697a7, review #962-CRM APPROVATO).
-- **Fetta 7 — Cifre vere dei deal**: `DEFERITA` — le dà l'operatore (decisione 27).
-- **Fetta 8 — Conti su rebate e performance fee, proposte del motore legate alle CPA**: `DEFERITA` — servono lotti e profitti fatti sul broker, oggi non nel CRM.
+- **Fetta 7 — Verifica esterna** (https://github.com/Gasss23/Gas/pull/466#issuecomment-7624495312, APPROVATO CON RISERVE): `FATTA`. V-1 MEDIA (PR in conflitto con main) chiusa col merge f7f1b16f di main 0dbb9bc1 (review #963-MERGE-CRM APPROVATO CON RISERVE); V-2 BASSA chiusa con la regola `.gitignore` `deal*.json` nello stesso commit.
+- **Fetta 8 — Verdetto del bot su a333ee97** (APPROVATO CON RISERVE): `FATTA` in 4e31d6fe (review #964-CRM APPROVATO CON RISERVE): niente periodi broker di zero giorni, il cambio nel giorno d'arrivo corregge il broker attuale; controllo della cartella di Gas senza maiuscole; «0,00» come zero; nomi dei broker NFKC. Le tre BASSE della #964 sono chiuse in 660bdc08 (review #965-CRM APPROVATO).
+- **Fetta 9 — Secondo riallineamento a main 927b3abc** (#463, #451; PR di nuovo in conflitto): `FATTA` (merge e8b95caa, review #966-MERGE-CRM APPROVATO CON RISERVE). Le sue quattro riserve riguardano solo lo stato del progetto e sono sistemate nel commit di fine-task che contiene questo file.
+- **Fetta 10 — Cifre vere dei deal**: `DEFERITA` — le dà l'operatore (decisione 27).
+- **Fetta 11 — Conti su rebate e performance fee, proposte del motore legate alle CPA**: `DEFERITA` — servono lotti e profitti fatti sul broker, oggi non nel CRM.
 - Ramo: la PR #459 era chiusa (contenuto su main con la #460); ramo ripartito da main 28332bce e storia vecchia unita con un merge `-s ours` (2eb20419, file invariati), quindi nel §3 compaiono anche i commit della #459, già su main nel contenuto.
 
 ---
@@ -29,31 +32,39 @@
 ## §2 GIT DIFF --STAT (sessione)
 
 ```
- .claude/agents/memoria_revisore.md |   4 +++
- modules/crm/__main__.py            | 152 ++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++--
- modules/crm/agente.py              |   3 +++
- modules/crm/analisi.py             | 169 +++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++-
- modules/crm/demo.py                |  37 +++++++++++++++++++++++++
- modules/crm/scheda.py              |   6 +++++
- modules/crm/server.py              |  24 +++++++++++++++++
- modules/crm/store.py               | 531 ++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
- modules/crm/web/app.js             | 136 ++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++--
+ .claude/agents/memoria_revisore.md |  12 +
+ .gitignore                         |   3 +
+ modules/crm/__main__.py            | 163 ++++++++++-
+ modules/crm/agente.py              |   3 +
+ modules/crm/analisi.py             | 169 ++++++++++-
+ modules/crm/demo.py                |  37 +++
+ modules/crm/scheda.py              |   6 +
+ modules/crm/server.py              |  24 ++
+ modules/crm/store.py               | 558 +++++++++++++++++++++++++++++++++++++
+ modules/crm/web/app.js             | 136 ++++++++-
  reports/bacheca.md                 |   1 +
  reports/crm/decisioni.md           |   2 +-
- reports/crm/guida.md               |   5 +++-
- reports/diff_sessione.md           |  18 +++++++++----
+ reports/crm/guida.md               |   5 +-
+ reports/diff_sessione.md           |  39 +--
  reports/handoff.md                 | n/d
  reports/roadmap.md                 |   2 +-
- reports/stato_progetto.md          |   9 ++++---
- reports/ultimo_report.md           |  46 ++++++++++++++++++++-----------
- tests/test_unit_crm.py             | 385 ++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+ reports/stato_progetto.md          |  41 +--
+ reports/ultimo_report.md           |  81 +++---
+ tests/test_unit_crm.py             | 452 ++++++++++++++++++++++++++++++
 ```
 
-NB: regola «n/d»: il conteggio di `reports/handoff.md` non si può misurare mentre il file si sta scrivendo, quindi la sua riga dice `n/d` e la riga del totale è tolta. Base: `28332bce469b1df1adb7aec81505a3b2ed9f440a`.
+NB: regola «n/d»: il conteggio di `reports/handoff.md` non si può misurare mentre il file si sta scrivendo, quindi la sua riga dice `n/d` e la riga del totale è tolta. Base: `927b3abc35e8037a6d18eb1fd79f4f094208be5b` (merge-base con main dopo il secondo riallineamento).
 
 ## §3 GIT LOG --ONELINE (sessione)
 
 ```
+e8b95caa Merge di origin/main (927b3abc: #463, #451) nella PR #466: conflitti nei log di sessione (regola 3), nella memoria (unione) e nello stato; review #966-MERGE-CRM APPROVATO CON RISERVE
+660bdc08 fix(crm): riserve della review #964 — test del broker attuale con un periodo vecchio di un giorno, lunghezza del nome del broker dopo NFKC, frase della guida sulla correzione
+f7fb3576 chore(revisore): memoria review #965 — APPROVATO
+4e31d6fe fix(crm): verdetto del bot sulla #466 — niente periodi broker di zero giorni (il cambio nel giorno d'arrivo corregge), cartella di Gas senza maiuscole, «0,00» come zero, nomi dei broker NFKC
+5b0724dd chore(revisore): memoria review #964 — APPROVATO CON RISERVE
+f7f1b16f Merge di origin/main (0dbb9bc1: #462, #461) nella PR #466: conflitti solo nei log di sessione (regola 3); regola .gitignore deal*.json (verifica esterna #466 V-2); review #963-MERGE-CRM APPROVATO CON RISERVE
+a333ee97 docs(fine-task): report della fetta deal per broker (PR #466)
 6e9697a7 fix(crm): riserve della review #961 sui deal per broker
 454d8e1f chore(revisore): memoria review #962 — APPROVATO
 2eb20419 Merge della storia vecchia del ramo (PR #459, chiusa e unita nella #460): file invariati
@@ -72,7 +83,7 @@ a1bce8e0 docs(fine-task): report della copia cifrata del CRM accesa
 49ffb0e3 docs(stato): copia cifrata del CRM attiva sul Mac dal 10-12
 ```
 
-NB: i commit da `ca38e5e4` a `49ffb0e3` sono della PR #459 (chiusa); il loro contenuto è già su main con la #460 e il merge `2eb20419` non cambia nessun file (albero uguale a `eeca39b9`).
+NB: i commit da `ca38e5e4` a `49ffb0e3` sono della PR #459 (chiusa); il loro contenuto è già su main con la #460 e il merge `2eb20419` non cambia nessun file (albero uguale a `eeca39b9`). Il commit di fine-task che contiene questo file non compare in questo log, per costruzione.
 
 ## §4 VERDETTO DEL REVISORE (per commit motore)
 
@@ -158,12 +169,259 @@ Review #962-CRM, secondo giro della #961-CRM. Il diff staged è su claude/nifty-
 - Nel working tree `reports/bacheca.md` e `reports/diff_sessione.md` sono modificati ma NON in staging, quindi fuori da questa review.
 - Le riserve R-961CRM-1 e R-961CRM-2 vanno segnate come chiuse in `reports/stato_progetto.md`. Le cosmetiche sopra vanno nelle riserve aperte, in una riga.
 
+---
+
+Merge `f7f1b16f` — verdetto integrale della review #963-MERGE-CRM:
+
+## VERDETTO: APPROVATO CON RISERVE
+
+Review #963-MERGE-CRM: merge in corso di origin/main 0dbb9bc1 (#462, #461) in claude/nifty-galileo-3k7kbm (PR #466). HEAD a333ee97, MERGE_HEAD 0dbb9bc1, merge-base 28332bce. Lo SHA-256 del diff staged (`scripts/hash_diff_staged.sh`) è ffe5acc5…, identico prima e dopo i miei test e dopo la scrittura della memoria.
+
+Letture obbligatorie fatte: CLAUDE.md, reports/stato_progetto.md, la memoria del revisore (in particolare le lezioni sui merge: 1129, 1838, 1911, 1947, 2097, 2120, 2175).
+
+**Integrità del merge (tutto ok)**
+- I file toccati dal ramo e quelli toccati da main dalla base sono disgiunti, salvo memoria, roadmap, stato e i tre log di sessione.
+- `git diff --cached origin/main -- gas.py modules/backup tests/test_unit_kernel.py tests/test_unit_backup_cifrato.py brains reports/setup_backup_cifrato.md` è vuoto.
+- `git diff --cached a333ee97 -- modules/crm tests/test_unit_crm.py reports/diff_sessione.md reports/handoff.md reports/ultimo_report.md reports/crm reports/bacheca.md` è vuoto: regola 3 applicata come dichiarato.
+- reports/roadmap.md e la memoria coincidono byte per byte con `git merge-file` a tre vie. Memoria: 2160 + 4 + 16 = 2180 righe; le righe doppie #746/#747 c'erano già su tutti e due i lati.
+- reports/stato_progetto.md è il merge-file più 3 ritocchi a mano (intestazione, riga «Mergiate dopo il 10-12», #461/#462 tolte dalle aperte, riga della #466).
+- `git ls-files -u` è vuoto, nessun marcatore di conflitto, `--check` pulito.
+- Nessuna dipendenza incrociata: modules/crm non importa modules/backup.
+- Test rilanciati da me sull'albero unito: `pytest tests/test_unit_crm.py tests/test_unit_backup_cifrato.py` dà 297 passed. `python tests/test_unit_kernel.py` dà «1308 PASS, 0 FAIL», exit 0 (/tmp/claude-0/s/529647849916/scratchpad/kernel_rev963.txt).
+- CI: push su main 0dbb9bc1 success. Su a333ee97 verifica-bot success, CI push ancora in corso al momento della lettura.
+
+**Elementi del diff esaminati**
+- `.gitignore:79` — nuova regola `deal*.json`, seconda difesa per il file con le cifre dei deal. Rischi esaminati: che nasconda file tracciati, e dove agisce. `git ls-files` non ha nessun file che corrisponde. `git check-ignore -v --no-index` ignora deals.json, deal_esempio.json, modules/crm/deal.json e tests/fixtures/deal_x.json. Su Linux non ignora Deals.json né deal.JSON. Esito: ok, con una cosmetica: senza `/` iniziale la regola vale a ogni profondità, quindi un futuro fixture `tests/…/deal*.json` verrebbe ignorato in silenzio (lezione 226).
+- `modules/crm/__main__.py:434` — rifiuto di un file dentro ROOT in `deal-importa`, il primo strato a cui la regola .gitignore si somma. Rischio esaminato: che il merge l'abbia toccato. Il file è identico a HEAD. Esito: ok. Resta il caso delle maiuscole su macOS: il bot sull'head a333ee97 lo classifica BASSA, lo stato lo tiene come COSMETICA.
+- `tests/test_unit_crm.py:4316` — test del rifiuto (file dentro la cartella: exit 1; file fuori: exit 0). Rischio esaminato: test perso o cambiato nel merge. Identico a HEAD e passa. Esito: ok.
+- `modules/crm/store.py:1783` — controllo dell'accavallamento dei periodi broker (codice del ramo, non toccato dal merge). Rischio esaminato: la V-1 BASSA del bot sull'head a333ee97 è vera? Sì: con `dal < al_r`, un periodo [d,d] non si accavalla con niente. Esito: riserva (R-963-2, non tracciata nello stato).
+- Contesto da main (non diff del ramo): `gas.py:6984`, il `return 2` della #461, identico a main. `modules/backup/cifrato.py:279`, la `_copia_provvisorio` della #462, oggetto della V-2 del bot #462.
+
+**Riserve (tutte BASSE, sui documenti; da correggere nello stato, va bene anche nel commit di fine-task di soli report)**
+- **R-963-1 BASSA** (terza recidiva di R-924CRM-1 e della lezione 2175). Lo stato non porta i verdetti finali del bot sulle head mergiate: 792e200e per la #461, b3e8235d per la #462. Tutti e due APPROVATO CON RISERVE, letti con `gh api pulls/N/reviews`. Quindi:
+  - (a) la riga 76 tiene aperte «R26 #455 V-1/V-2», che la #461 chiude (exit 2, rmtree in T33i/T33j), e la riga 18 dice ancora «exit 1». È la V-1 del bot #461.
+  - (b) la riga 97 tiene aperta «bot #452 su a98fb620 V-1», che la #462 chiude. È la V-1 del bot #462.
+  - (c) la V-2 BASSA del bot #462 manca del tutto: `_copia_provvisorio` usa O_EXCL con un nome che contiene solo il PID, quindi un provvisorio orfano con un PID riusato fa fallire un backup.
+  - (d) manca il «non verificato» del §7 dell'handoff di main (#939): uno script sul Mac che controlla proprio `== 1` ora riceve 2.
+
+  La frase del chiamante «R-939-1 e R-950-1 già chiuse, nulla da portare» guardava solo i report di main. Le riserve del bot stanno solo su GitHub.
+- **R-963-2 BASSA** (lezione 1947). Lo stato non porta il verdetto del bot sull'head a333ee97 della #466 stessa:
+  - V-1 BASSA: periodi broker [d,d] accettati, anche doppi. `cambia_broker` nel giorno d'arrivo lascia sullo storico il broker sbagliato e `cpa_possibili` esclude per errore la sua CPA «solo clienti nuovi».
+  - V-2 BASSA: maiuscole su macOS, oggi scritta COSMETICA nella riga 80.
+  - V-3 COSMETICA: «0,00» rifiutato, «1.50» nei lotti.
+
+  La riga 47 cita solo la verifica esterna.
+- Cosmetica: la regola `deal*.json` senza `/` vale anche in modules/ e tests/.
+
+**Rischi esplicitamente esclusi**
+- Comportamento sul Mac non verificato: file system senza maiuscole, `core.ignorecase` con `Deals.json`, script launchd che leggono il codice d'uscita di `gas backup`. Non riproducibile qui.
+- Non ho rifatto la review del codice della #461 e della #462: è arrivato identico a main ed era già revisionato e mergiato (#939, #950, #954, #955, #961-merge, #962-merge). La sua correttezza la do per acquisita.
+- Il codice CRM della #466 non l'ho rivisto oltre alle righe citate (review #961/#962-CRM).
+- La CI push su a333ee97 era ancora in corso: esito non visto.
+
+**Note operative**
+- Memoria: ho aggiunto la riga `#963-MERGE-CRM` e una lezione in coda a /home/user/Gas/.claude/agents/memoria_revisore.md, con lo strumento Edit, solo nel working tree e NON in staging. Non ho lanciato `scripts/commit_memoria_revisore.sh`: con un merge in corso git rifiuta il commit parziale (lezioni 1200 e 2120). Va messa in staging (`git add .claude/agents/memoria_revisore.md`) PRIMA di `bash scripts/segna_review_ok.sh`, altrimenti lo SHA del marcatore non corrisponde. Dopo il `git add` lo SHA del diff staged non sarà più ffe5acc5: è previsto.
+- Citazioni per il gate B: dopo il merge, gas.py, modules/backup e i test del kernel escono dal diff di sessione. Le citazioni valide sono `.gitignore:79`, `modules/crm/__main__.py:434`, `tests/test_unit_crm.py:4316` e `modules/crm/store.py:1783`, tutte verificate a HEAD dell'indice.
+- Se correggete lo stato PRIMA del commit di merge, il diff staged cambia: serve un nuovo marcatore e quindi un nuovo passaggio del revisore. Correggerlo nel commit di fine-task di soli report non richiede review.
+
+---
+
+Commit `4e31d6fe` — verdetto integrale della review #964-CRM:
+
+## VERDETTO: APPROVATO CON RISERVE
+
+Review #964-CRM. Diff staged su claude/nifty-galileo-3k7kbm (PR #466), sopra f7f1b16f: 4 file, +106/−10. SHA-256 del diff staged 288c899848c0…, uguale prima e dopo la review. Ho letto CLAUDE.md, la parte CRM di reports/stato_progetto.md e la memoria del revisore.
+
+**Prove fatte.** Ho esportato l'indice in una cartella a parte e lì ho lanciato `pytest tests/test_unit_crm.py`: 239 passed. Ho provato 10 mutanti (modifiche apposta per vedere se i test se ne accorgono): 9 muoiono. Sopravvive solo il mutante che toglie l'NFKC dentro `_broker_per_nome`, che serve solo per nomi salvati prima della normalizzazione, e oggi non ce ne sono. Ho fatto anche sonde dirette su atomicità, indice unico, NFKC, forme dello zero e casefold.
+
+### Elementi del diff esaminati
+1. `modules/crm/store.py:1781`: rifiuta i periodi chiusi con al == dal. Rischio: un periodo [d,d] che esclude per errore la CPA «solo clienti nuovi». Esito **ok**: il mutante «niente controllo» muore.
+2. `modules/crm/store.py:1818`: un cambio di broker nel giorno d'arrivo diventa una correzione del periodo aperto. Esito **ok** su quattro punti:
+   - Atomicità: la correzione gira dentro `_scrivi`, con `BEGIN IMMEDIATE` a `modules/crm/store.py:685` e rollback del context manager. Sonda: ho fatto fallire `_evento` con `sqlite3.OperationalError` dopo l'UPDATE. Risultato: errore «database non disponibile», periodo ancora su Alfa.
+   - Indice `idx_crm_cb_attuale` (`modules/crm/store.py:326`): l'UPDATE non tocca né `al` né `cliente_id`. Sonda con due correzioni di fila: 1 sola riga aperta, `integrity_check` ok.
+   - `escluso=att.id` serve davvero: il mutante che lo toglie muore.
+   - L'id restituito (quello del periodo) va bene per `modules/crm/server.py:839`. La dashboard a `modules/crm/web/app.js:817` usa solo «c'è o non c'è». Dopo `carica()` mostra «Adesso su Beta dal …» e uno storico senza il broker sbagliato, quindi l'esito è sensato.
+3. `modules/crm/store.py:1854`: `lascia_broker` nel giorno d'arrivo viene rifiutato con un messaggio chiaro. Esito **ok**: il mutante muore.
+4. `modules/crm/__main__.py:443`: confronto con casefold sulle parti del percorso. Rischio: rifiutare a torto file fuori dalla cartella. Esito **ok**:
+   - `Gasoline/deal.json` risulta fuori: si confrontano le parti, non un prefisso di stringa.
+   - `GAS/../deal.json` risulta fuori.
+   - Un loop di symlink porta a `dentro=False`, poi la lettura fallisce con OSError, che viene preso, e il comando esce con 1. Niente crash.
+   - Il mutante «senza casefold» muore.
+5. `modules/crm/__main__.py:371`: le forme dello zero «0,00», «0.00», «€ 0», «00» e lo spazio indivisibile danno 0. `False` e `0.0` si comportano come prima. Esito **ok**: il mutante con la versione vecchia muore.
+6. `modules/crm/store.py:475`: NFKC in `nome_broker`. Esito **riserva**, vedi R-964CRM-2.
+7. `tests/test_unit_crm.py:4289`: dato del vecchio test cambiato. Esito **riserva**, vedi R-964CRM-1.
+8. `reports/crm/guida.md:63`: frase nuova sulla correzione. Esito **riserva**, vedi R-964CRM-3.
+
+### Coerenza col progetto
+- Il kernel non è toccato.
+- I guardrail (10 iterazioni, `_get_window`, tetto 8k) non sono toccati.
+- Wall of Shame: nessuno slicing della history (`pezzi[:len(radice)]` taglia una lista di parti di un percorso, non la cronologia) e nessuna simulazione di tool.
+- Errori: ogni ErroreCRM o errore del DB viene tradotto e loggato, niente propaga fino al crash.
+- Dati esistenti: le tabelle non sono ancora su main, quindi non c'è niente da migrare. La demo (`modules/crm/demo.py:165`) usa date diverse, quindi non crea periodi di zero giorni.
+
+### Riserve (BASSE)
+- **R-964CRM-1 BASSA.** Il test a `tests/test_unit_crm.py:4289` non prende più la regressione R-961CRM-1. Il commento nel test dice il contrario, ed è falso.
+  - Prova: il mutante «ordine vecchio `reversed` in `storico_broker` + scheda che legge `storico[0]`» sopravvive a tutti i 239 test.
+  - Perché: l'ordine vecchio era DECRESCENTE. Dopo V-1 ogni periodo chiuso inizia prima di quello aperto, quindi l'aperto finisce comunque in testa.
+  - Dall'API il caso non si riproduce più, ma da SQL grezzo sì: il CHECK a `modules/crm/store.py:321` è `al >= dal`, e ho provato che un INSERT [d,d] viene accettato.
+  - Correzione: nel test inserire il [d,d] di Gamma con sqlite3 diretto, come dato vecchio. Facoltativo: CHECK `al > dal`, visto che la tabella non è ancora su main.
+- **R-964CRM-2 BASSA.** A `modules/crm/store.py:475` l'NFKC arriva dopo il controllo di lunghezza NOME_MAX=120 fatto da `_testo`. Provato: 120 volte U+FDFA diventano un nome di 2160 caratteri, che viene salvato. È una recidiva della lezione del 2026-12-06. Correzione: ricontrollare la lunghezza dopo la normalizzazione. Impatto basso: è solo un problema di visualizzazione, e i nomi li scrivono l'operatore o l'agente.
+- **R-964CRM-3 BASSA.** La frase a `reports/crm/guida.md:63` («se lo cambi lo stesso giorno in cui l'hai segnato, è una correzione») non corrisponde al codice.
+  - La correzione scatta solo se la DATA del cambio è uguale alla data d'arrivo (`modules/crm/store.py:1818`).
+  - Caso concreto: l'operatore segna oggi Alfa «dal 01/10», si accorge dell'errore e fa «Cambia broker» lasciando il Dal di default (oggi). Alfa resta nello storico dal 01/10 a oggi e la sua CPA «solo clienti nuovi» resta esclusa: è proprio l'effetto di V-1.
+  - Correzione: dire «se come data del cambio metti la stessa data d'arrivo è una correzione; altrimenti togli il periodo sbagliato con ✕».
+
+### Cosmetiche
+- `modules/crm/store.py:1823`: `COALESCE` lascia la nota del broker sbagliato sul periodo corretto (provato).
+- Se cambia solo il deal, il diario scrive «ora #1 (era #1)».
+- `modules/crm/__main__.py:368`: «0 €» ed «EUR 0» vengono rifiutati con un messaggio chiaro (si ferma, non scrive niente).
+- Su Linux (il futuro VPS) una cartella sorella `gas` accanto a `Gas` viene rifiutata anche se è un'altra cartella (provato; anche qui si ferma senza scrivere niente).
+- Non si può più registrare un conto aperto e chiuso nello stesso giorno: compromesso accettabile.
+
+### Rischi esplicitamente esclusi
+- Mac vero non provato (APFS senza maiuscole, nomi di cartella in forma NFD): qui non c'è un Mac. Il test simula con `swapcase` su Linux.
+- Dashboard non aperta in un browser: ho letto solo il codice di `modules/crm/web/app.js`.
+- Suite del kernel non rilanciata: il kernel non è toccato. Vale l'esito del chiamante su f7f1b16f (1308 PASS, 0 FAIL).
+- mypy non è in CI. Sulle righe toccate non dà errori; i 123 errori che segnala sono già presenti altrove.
+
+### Memoria
+- Riga `#964-CRM` più 2 lezioni aggiunte a `/home/user/Gas/.claude/agents/memoria_revisore.md` e committate con `scripts/commit_memoria_revisore.sh`: commit 5b0724dd.
+- Attenzione: HEAD adesso è 5b0724dd, non più f7f1b16f.
+- Il diff staged è intatto (sha256 ancora 288c8998…).
+- `reports/stato_progetto.md` risulta modificato ma non in staging: non fa parte di questa review.
+- Le tre riserve BASSE vanno portate nello stato.
+
+---
+
+Commit `660bdc08` — verdetto integrale della review #965-CRM:
+
+(Unico ritocco al testo del revisore: tre citazioni scritte `store.py:N` sono completate in `modules/crm/store.py:N`, perché a HEAD il nome corto è ambiguo con `modules/memory/store.py` e il gate B le rifiuta; il revisore parlava del file del CRM.)
+
+## VERDETTO: APPROVATO
+
+Review #965-CRM. Diff staged sul ramo claude/nifty-galileo-3k7kbm (PR #466): 3 file, +14/−5. Lo SHA-256 del diff staged è 6a0c1693…, uguale prima e dopo la review e dopo il salvataggio della memoria. Ho fatto le tre letture obbligatorie: CLAUDE.md, la sezione CRM di stato_progetto.md e la coda di memoria_revisore.md, comprese le lezioni del 2026-12-11 sui test svuotati e sul controllo di lunghezza prima di NFKC.
+
+**Elementi del diff esaminati**
+
+- `tests/test_unit_crm.py:4290`
+  - Cosa fa: il periodo di un giorno di Gamma, [2026-11-02, 2026-11-02], entra da SQL grezzo.
+  - Rischio esaminato: test ancora vuoto, oppure un INSERT che il database rifiuta.
+  - Esito: **ok**.
+    - Il CHECK di `modules/crm/store.py:321` (`al >= dal`) accetta il periodo.
+    - L'indice unico parziale non c'entra, perché il periodo ha una data di fine.
+    - Ho usato l'ordinamento VERO di prima della fix. A eeca39b9 era `reversed(periodi_broker)`, con i periodi letti `ORDER BY cliente_id, dal, id`.
+    - Mutante «ordine vecchio»: il test muore.
+    - Mutante «ordine vecchio + `storico[0]` nella scheda» (la R-961CRM-1 completa): muore sull'intera suite, con 1 test fallito e 238 passati.
+    - Mutante «solo `storico[0]` col nuovo ordine»: equivalente, come atteso. Col nuovo ordine il primo elemento è sempre il periodo aperto.
+- `modules/crm/store.py:476`
+  - Cosa fa: ricontrolla NOME_MAX (120) sul nome già normalizzato con NFKC.
+  - Rischio esaminato: un percorso di scrittura che salta il controllo, un nome vuoto o con caratteri di controllo dopo NFKC, il bordo del limite.
+  - Esito: **ok**.
+    - Mutante senza il controllo: muore (`test_riserve_bot_466_broker`).
+    - Sonda: 6 × U+FDFA (108 caratteri) è accettato; 7 × viene rifiutato in creazione (modules/crm/store.py:1492), rinomina (modules/crm/store.py:1527) e import (modules/crm/store.py:1652).
+    - L'import resta tutto o niente: il broker «Zeta», messo prima di quello troppo lungo, non viene salvato.
+    - Scansione di tutti i codepoint (Python 3.13, Unicode 15.1): nessuno diventa vuoto o un carattere di controllo dopo NFKC, e l'espansione massima è 18, proprio U+FDFA.
+- `reports/crm/guida.md:63`
+  - Cosa fa: la frase sul riquadro Broker è allineata al codice.
+  - Rischio esaminato: dire una cosa ancora falsa, oppure indicare un rimedio che non si può eseguire.
+  - Esito: **ok**.
+    - In `modules/crm/store.py:1820` la correzione scatta solo se la data del cambio è uguale alla data d'arrivo (`giorno == att["dal"]`).
+    - Il pulsante ✕ c'è su ogni periodo, anche quello attuale (`modules/crm/web/app.js:839`), e `modules/crm/store.py:1888` accetta di togliere anche il periodo aperto. Il rimedio «togli con ✕ e segna quello giusto» si può fare.
+- Contesto, file non toccato: `modules/crm/scheda.py:197` usa `analisi.broker_attuale`, quindi la scheda non dipende più dall'ordine.
+
+Esito dei test: CRM **239 passed** sull'indice esportato.
+
+**Note cosmetiche, non bloccanti (nessuna riserva)**
+1. Il messaggio nuovo «nome del broker troppo lungo» non ha i due punti che usa `_testo` («nome del broker: troppo lungo»).
+2. Il test apre il database con `tmp_path / "crm.db"` invece di `st.db_path` e non chiude la connessione. È lo stesso schema degli altri 3 punti del file, e nessun filtro di warning lo trasforma in errore.
+3. La guida non dice un caso: se il cambio è già stato fatto con un'altra data, togliere il periodo sbagliato lascia il broker giusto con inizio dalla data del cambio. Per avere la data d'arrivo giusta va tolto anche quel periodo e il broker va segnato di nuovo.
+
+**Rischi esplicitamente esclusi**
+- Suite del kernel non rilanciata: il diff non tocca gas.py né il loop, solo modules/crm, il suo test e la guida.
+- Dashboard non provata in un browser vero: ho letto solo il codice di app.js e server.py.
+- Nessuna prova sul Mac dell'operatore: la normalizzazione Unicode è stata provata solo su Python 3.13 / Unicode 15.1 di questo ambiente.
+- `reports/stato_progetto.md` è modificato nel working tree ma non è in staging, quindi è fuori da questa review.
+
+**Memoria**
+- Ho aggiunto in coda a `/home/user/Gas/.claude/agents/memoria_revisore.md` la riga contatore «#965-CRM — 2026-12-11 — APPROVATO — … Nessuna lezione nuova».
+- L'ho salvata con `scripts/commit_memoria_revisore.sh` (f7fb3576, «chore(revisore): memoria review #965 — APPROVATO»).
+- Il diff staged non è cambiato: 3 file, stesso SHA 6a0c1693.
+- Attenzione: HEAD adesso è f7fb3576, non più 4e31d6fe.
+
+I mutanti e la sonda sono in `/tmp/claude-0/s/529647849916/scratchpad/tools/mutanti.py` e `/tmp/claude-0/s/529647849916/scratchpad/tools/sonda.py`. L'indice esportato è in `/tmp/claude-0/s/529647849916/scratchpad/r965`.
+
+---
+
+Merge `e8b95caa` — verdetto integrale della review #966-MERGE-CRM:
+
+## VERDETTO: APPROVATO CON RISERVE
+
+Review #966-MERGE-CRM: secondo merge di origin/main 927b3abc (#463, #451) in claude/nifty-galileo-3k7kbm (PR #466). HEAD 660bdc08, MERGE_HEAD 927b3abc, base 0dbb9bc1. Lo SHA-256 del diff staged è aa1625e2…, uguale prima e dopo i test.
+
+Letture fatte: CLAUDE.md (sez. 1, 5, 8, 10), reports/stato_progetto.md e le lezioni della memoria sui merge. Le ho applicate: R-924CRM-1 (2026-12-11, verdetto finale del bot per ogni PR), unione della memoria (2026-12-10), memoria scritta con Edit durante un merge (2026-12-10), citazioni sui file del ramo (#943).
+
+**Elementi del diff esaminati**
+- `modules/crm/agente.py:745` — la scheda di `crm_consulta` ora mostra «Broker attuale». Rischio: che il nome arrivi nel diario, dove #463 ha appena ristretto gli argomenti. Esito: ok. Il diario di `crm_consulta` registra solo `cosa` e l'esito [OK]/[KO]; il file è identico a HEAD.
+- `.gitignore:79` — `deal*.json` arriva dal ramo. Rischio: che nasconda file tracciati, anche quelli portati da main. Esito: ok. `git ls-files -ci --exclude-standard` è vuoto e nessun file tracciato corrisponde.
+- `tests/test_unit_crm.py:1` — l'indice coincide con HEAD (diff vuoto, come anche `modules/crm`). Rischio: una regressione dovuta all'unione. Esito: ok. Rilanciate nell'albero vero CRM, server e backup cifrato: 330 passed, 2 skipped. Il working tree è rimasto pulito e l'hash invariato.
+- `gas.py:3259` (contesto, arriva da main) — `_esito_diario` per `crm_consulta`/`crm_modifica`. Rischio: che #463 abbia toccato il ramo CRM del diario. Esito: ok. Nel diff base→main queste righe sono solo contesto.
+- `gas.py:3226` (contesto) — `_riassumi_args` di `crm_consulta`: solo `cosa`, al massimo 20 caratteri. Esito: ok.
+
+**Controllo meccanico del merge**
+- A tre vie per blob: i 13 file solo del ramo coincidono con HEAD, i 15 solo di main con MAIN.
+- I file toccati dai due lati sono 6:
+  - handoff, ultimo_report e diff_sessione: presi da HEAD (regola 3);
+  - roadmap: uguale a `git merge-file` pulito;
+  - memoria: unione esatta a multiinsieme, nell'ordine, 2186 + 2207 − 2176 = 2217. Il ramo aggiunge 10 righe, main 31, nessuna tolta. I doppioni #746/#747 c'erano già nella base;
+  - stato: risolto a mano.
+- 0 voci non risolte, 0 marcatori, working tree uguale all'indice.
+- `git diff --cached origin/main` su gas.py, modules, brains, scripts, .github, tests, perimetro, hook, settings e .gitignore mostra solo modules/crm (7 file più app.js), tests/test_unit_crm.py e .gitignore.
+- `git diff --cached HEAD -- modules/crm tests/test_unit_crm.py .gitignore reports/crm` è vuoto.
+- Kernel: 1337 PASS, 0 FAIL sia sull'indice sia su main puro (git archive di 927b3abc). Il ramo non cambia il conteggio.
+
+**Verdetti finali del bot per ogni PR (lezione R-924CRM-1)**
+- #463, head c35ad9fd: V-1 COSMETICA, nell'handoff «+28» invece di «+29». Manca nello stato, ma è superata: su main l'handoff della #463 è già stato sostituito da quello della #451. Nessuna azione.
+- #451, head 7980e6d1 (bot delle 15:12, merge alle 15:22): V-1 BASSA, V-2 BASSA, V-3 COSMETICA. **Mancano**, vedi R-966MC-1.
+- #466, head a333ee97: V-1 e V-2 BASSE, V-3 COSMETICA, chiuse nel codice in 4e31d6fe (review #964-CRM). Nello stato mancano, vedi R-966MC-4.
+
+**Riserve (da registrare in reports/stato_progetto.md)**
+- **R-966MC-1 BASSA** (quarta recidiva di R-924CRM-1). Il verdetto finale del bot sulla #451 non è né nello stato unito né in quello di main. Il blocco R5 cita solo la verifica esterna precedente. Da aggiungere al blocco R5 di «Riserve aperte»:
+  - V-1 BASSA: `reports/guida_server_netcup.md:167` dice che dopo `systemctl kill -s KILL gas-telegram` «l'allarme che arriva di sicuro è quello dell'uomo morto». È falso: il bot riparte in 30 s e il controllo ogni 15 minuti lo trova attivo. Se OnFailure non scatta, non arriva nulla. Fix (fetta su main): dirlo nella guida e aggiungere la prova dell'uomo morto con `systemctl stop`.
+  - V-2 BASSA: il riavvio automatico delle 04:30 non aspetta la fine del giro delle 03:00.
+  - V-3 COSMETICA: `test_niente_segreti_negli_script` cerca solo 3 stringhe letterali.
+- **R-966MC-2 COSMETICA.** In «Riserve aperte», il blocco R5 della #451 (`reports/stato_progetto.md:78`) sta SOPRA la riga d'intestazione della sezione «Tutte BASSE o COSMETICHE salvo dove è scritto…» (`reports/stato_progetto.md:86`). Nella base, in HEAD e su main quella riga segue subito il titolo. Ora sembra la coda del blocco R5 e in Markdown continua il punto «`PrivateTmp`.». Va spostato il blocco sotto. È superata anche la frase «il bot dà neutral, il merge lo decide l'operatore», perché la PR è mergiata.
+- **R-966MC-3 BASSA** (ereditata, ma la frase è stata riscritta in questo merge). «PR aperte» (`reports/stato_progetto.md:46`) non elenca #465 (CLAUDE.md, riepilogo finale, aperta l'11-12 alle 14:26) né #467 (R6, riserve basse della #463, aperta l'11-12 alle 15:26). Le PR aperte verificate via API ora sono #467, #466, #465, #464, #449 e #413.
+- **R-966MC-4 BASSA** (la PR stessa). Le righe della #466 (`reports/stato_progetto.md:50` e `reports/stato_progetto.md:95`) sono ferme alla review #962-CRM:
+  - mancano le review #963, #964 e #965;
+  - mancano il bot su a333ee97 (V-1..V-3, chiuse in 4e31d6fe) e R-964CRM-1..3, chiuse in 660bdc08;
+  - le cosmetiche #962 sulle maiuscole e su NFKC risultano aperte ma sono chiuse;
+  - mancano le cosmetiche ancora aperte di #964 e #965.
+  Si può allineare al fine-task della #466.
+- Cosmetica ereditata da main, fuori numerazione: in «Su main» la #458 compare due volte (`reports/stato_progetto.md:23` e `reports/stato_progetto.md:26`).
+
+Il resto dello stato va bene:
+- «Su main (927b3abc)»;
+- #463 e #451 tra le mergiate, la #451 una volta sola come voce (R-952R5M-1 e R-952R5M-2 risolte);
+- §0 e §7 dell'handoff di main portati: decisioni 10, cosmetiche R5, verifica esterna, prove del primo giorno;
+- prossimi passi 5 (main) e 6 (ramo), decisione 10 R5 conservata.
+
+**Rischi esclusi (non verificati)**
+- La CI GitHub sull'head di merge non è verificata: il merge non è ancora registrato né pushato. Ho rilanciato in locale solo kernel, CRM, server e backup cifrato, non la suite completa della CI (voce, browser, hook).
+- Comportamento reale sotto systemd e su Netcup delle unità della #451: non riproducibile qui. L'ho accettato com'è su main, già revisionato (#939–#952-R5).
+- La UI della dashboard (`modules/crm/web/app.js`) non è provata in un browser; è identica a HEAD, già revisionata.
+
+**Note per il chiamante**
+- La riga contatore #966-MERGE-CRM e una lezione nuova sono in coda a `/home/user/Gas/.claude/agents/memoria_revisore.md`, scritte con Edit e **NON in staging** (stato `MM`, +2 righe nel working tree).
+- Non ho lanciato `scripts/commit_memoria_revisore.sh`: con un merge in corso non può funzionare (lezione 2026-12-10).
+- Metti in staging la memoria, e le righe di stato per R-966MC-1..4 se le porti in questo stesso merge, PRIMA di `bash scripts/segna_review_ok.sh`, altrimenti lo SHA del marcatore non corrisponde.
+- Lezione nuova: in un merge, un blocco spostato da «PR aperte» a «Riserve aperte» va messo dopo la riga d'intestazione della sezione.
+
 ## §5 DELTA TEST DEL MOTORE
 
-`gas.py` non toccato. `tests/test_unit_crm.py`: 228 → 238 test (10 nuovi), `238 passed` (pytest, locale, su 6e9697a7). Suite del kernel invariata nei file, rilanciata sulla fetta (eeca39b9):
+`gas.py` non toccato dal ramo (arriva solo da main coi due merge). `tests/test_unit_crm.py`: 228 → 239 test (11 nuovi), `239 passed` (pytest, locale, su 660bdc08). Sull'albero unito e8b95caa, `tests/test_unit_crm.py`, `tests/test_unit_server.py` e `tests/test_unit_backup_cifrato.py` danno `330 passed, 2 skipped`. Suite del kernel sull'albero unito (il conteggio cresce per i test arrivati da main con #463, non per il ramo):
 
 ```
-=== RIEPILOGO: 1308 PASS, 0 FAIL ===
+=== RIEPILOGO: 1337 PASS, 0 FAIL ===
 ```
 
 ## §6 STATO CI
@@ -171,22 +429,22 @@ Review #962-CRM, secondo giro della #961-CRM. Il diff staged è su claude/nifty-
 Run sul ramo al momento della scrittura (`gh api repos/Gasss23/Gas/actions/runs?branch=claude/nifty-galileo-3k7kbm`):
 
 ```
+48807934285 verifica-bot a333ee97 completed success pull_request_target
+48807925470 verifica-bot a333ee97 completed skipped pull_request_target
+48807919858 CI a333ee97 completed success push
 48807380302 verifica-bot 6e9697a7 completed skipped pull_request_target
-48807331948 CI 6e9697a7 in_progress null push
-48806466555 CI 2eb20419 in_progress null push
-48597709372 verifica-bot ca38e5e4 completed success pull_request_target
-48597700083 CI ca38e5e4 completed success push
-48597097953 verifica-bot e6d22dc9 completed success pull_request_target
+48807331948 CI 6e9697a7 completed failure push
+48806466555 CI 2eb20419 completed failure push
 ```
 
 Mappatura commit → run:
-- `6e9697a7`: CI 48807331948 in corso alla scrittura; verifica-bot saltato (PR senza etichetta `verifica` a quel momento).
-- `2eb20419` (merge, albero uguale a `eeca39b9`): CI 48806466555 in corso alla scrittura.
-- `454d8e1f`, `eeca39b9`, `c69a6ec8`: nessuna run su questi SHA (pushati insieme alla testa del loro push).
-- Commit della #459 (`ca38e5e4` … `49ffb0e3`): run della sessione del 10-12 (ca38e5e4: CI success, verifica-bot success).
+- `a333ee97` (fine-task precedente): CI 48807919858 success (unit-suite e handoff-check success); verifica-bot 48807934285 success, verdetto testuale APPROVATO CON RISERVE (V-1/V-2 BASSE, V-3 COSMETICA, chiuse in 4e31d6fe).
+- `6e9697a7` e `2eb20419`: CI failure solo nel job handoff-check (passo «Run check_handoff (versione main)»), perché l'handoff di quei commit era ancora quello della sessione prima; unit-suite success in tutte e due. Superati dal fine-task a333ee97, verde.
+- `f7f1b16f`, `5b0724dd`, `4e31d6fe`, `f7fb3576`, `660bdc08`, `e8b95caa`: non ancora pushati alla scrittura dell'handoff; nessuna run.
 - Commit di fine-task che contiene questo file: run non ancora disponibile alla scrittura dell'handoff.
 
 ## §7 RISERVE APERTE
 
-- R-961CRM-1 e R-961CRM-2 (BASSE): chiuse in `6e9697a7` (review #962-CRM APPROVATO).
-- Cosmetiche della review #962-CRM (in `reports/stato_progetto.md`): controllo della cartella di Gas sensibile alle maiuscole sul Mac; nomi dei broker senza NFKC; `Path.resolve()` con loop di symlink su Python 3.11; cifre incollate nella cronologia di zsh.
+- Chiuse in questa sessione: R-961CRM-1/2 (6e9697a7); verifica esterna V-1 MEDIA e V-2 BASSA (f7f1b16f); bot su a333ee97 V-1/V-2/V-3 e le cosmetiche #962 su maiuscole, NFKC e loop di symlink (4e31d6fe); R-964CRM-1/2/3 (660bdc08); R-963-1/2 e R-966MC-1/2/3/4 (stato del progetto, commit di fine-task che contiene questo file); la doppia #458 in «Su main».
+- Aperte, tutte COSMETICHE (in `reports/stato_progetto.md`): cifre incollate nella cronologia di zsh del Mac; `deal*.json` vale in ogni cartella; nota del periodo sbagliato che resta e diario «ora #N (era #N)» quando cambia solo il deal; «0 €» rifiutato; cartella sorella `gas` rifiutata su Linux; niente conto aperto e chiuso nello stesso giorno; messaggio «troppo lungo» senza i due punti; un caso della correzione del broker non spiegato nella guida.
+- Fuori dal CRM, portate nello stato da questo ramo: bot #462 V-2 BASSA (`_copia_provvisorio` con O_EXCL e PID riusato); bot #451 V-1 e V-2 BASSE (allarme dell'uomo morto nella guida del server; riavvio delle 04:30 che non aspetta il giro delle 03:00); «non verificato» della #461 (script sul Mac che controllano `== 1`).

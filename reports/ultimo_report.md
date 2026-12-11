@@ -34,6 +34,16 @@
 8. **Ramo**: la PR #459 era chiusa e il suo contenuto è su main con la #460. Il ramo è ripartito da main 28332bce. La storia vecchia del ramo è unita con un merge che non cambia nessun file (2eb20419), così il push non ha riscritto niente.
 9. **Cifre vere dei deal**: DEFERITA. Le deve dare l'operatore (decisione 27).
 10. **Conti su rebate e performance fee, e proposte del motore legate alle CPA**: DEFERITA. Servono i lotti e i profitti fatti sul broker, che oggi non sono nel CRM.
+11. **Verifica esterna** (https://github.com/Gasss23/Gas/pull/466#issuecomment-7624495312): APPROVATO CON RISERVE.
+    - V-1 MEDIA: la PR era in conflitto con main. FATTA: main 0dbb9bc1 (#462, #461) è unito nel merge f7f1b16f, con conflitti solo nei log di sessione (regola 3). Review #963-MERGE-CRM APPROVATO CON RISERVE, che chiede di portare nello stato i verdetti del bot su #461, #462 e #466: fatto.
+    - V-2 BASSA: nessuna regola `.gitignore` per il file con le cifre. FATTA: `deal*.json` è ignorato.
+12. **Verdetto del bot su a333ee97**: APPROVATO CON RISERVE. FATTA in 4e31d6fe (review #964-CRM APPROVATO CON RISERVE) e in 660bdc08 (review #965-CRM APPROVATO, che chiude le tre BASSE della #964: un test che non prendeva più la regressione R-961CRM-1, la lunghezza del nome contata prima di NFKC, una frase della guida):
+    - V-1 BASSA: un cambio di broker lo stesso giorno dell'arrivo lasciava un periodo di zero giorni sul broker sbagliato e ne escludeva la CPA «solo clienti nuovi». Ora la stessa data corregge il broker attuale, e i periodi di zero giorni sono rifiutati.
+    - V-2 BASSA: il controllo della cartella di Gas ora ignora le maiuscole, come il disco del Mac.
+    - V-3 COSMETICA: «0,00» vale zero.
+    - Nomi dei broker in forma NFKC, con la lunghezza controllata dopo.
+    - Test: `tests/test_unit_crm.py` 239 passed.
+13. **Secondo merge di main** (927b3abc: #463, #451), perché la PR era di nuovo in conflitto: FATTA in e8b95caa. Conflitti nei log di sessione (regola 3), nella memoria (unione) e nello stato. Review #966-MERGE-CRM APPROVATO CON RISERVE: quattro riserve sullo stato (verdetti del bot su #451 e #466 mancanti, un blocco fuori posto, #465 e #467 mancanti fra le PR aperte), sistemate in questo commit di report. Sull'albero unito: CRM, server e backup cifrato 330 passed, 2 skipped; kernel 1337 PASS, 0 FAIL.
 
 ## Anomalie
 
