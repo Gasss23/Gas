@@ -11,3 +11,5 @@ Si riscrive a ogni sessione; la storia completa sta in git.
 | `reports/stato_progetto.md` | Riserve del bot sulla #464 tracciate (V-1 MEDIA del bot su 98badadb). |
 | `.claude/agents/memoria_revisore.md` | Riga della review #950-DOC-merge, sul merge di main 5ff8b57e. |
 | `reports/ultimo_report.md`, `reports/handoff.md`, `reports/diff_sessione.md` | Report di fine task. |
+
+Riallineato a main b7b7c169 (#461, #463) l'11 dicembre: il diff di sessione è contro quella base.

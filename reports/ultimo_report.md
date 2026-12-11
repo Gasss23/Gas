@@ -33,6 +33,8 @@ Solo documenti: niente revisore né verifica esterna.
   - handoff riscritto.
   V-3 resta: un commit pushato non si riscrive.
 
+- Merge di main b7b7c169 (11-12, su richiesta di M1, dopo #461 e #463): conflitti solo nei report e nella memoria (regola 3); stato di main più le riserve del bot sulla #464. Review #953-DOC-merge APPROVATO CON RISERVE (stato in ritardo, chiuso qui).
+
 ## Anomalie
 
 - Il primo ramo (`claude/riallinea-setup-notte`, da main 069284a2) col merge di main avrebbe portato nel diff staged anche il codice arrivato da main, cioè il perimetro di review. Ho ripreso il solo commit dei documenti su un ramo nuovo da main b522727c (`claude/riallinea-documenti`). Il vecchio ramo non ha PR ed è superato.

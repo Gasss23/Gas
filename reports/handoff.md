@@ -25,15 +25,15 @@ PR creata con `gh api repos/Gasss23/Gas/pulls -X POST`, che ha restituito `464` 
 ## §2 GIT DIFF --STAT (sessione)
 
 ```
- .claude/agents/memoria_revisore.md |   1 +
- reports/diff_sessione.md           |  19 +++++++++++--------
+ .claude/agents/memoria_revisore.md |   3 ++
+ reports/diff_sessione.md           |  18 +++++----
  reports/handoff.md                 | n/d
- reports/roadmap.md                 |   6 +++---
+ reports/roadmap.md                 |   6 +--
  reports/roadmap_da_valutare.md     |   2 +-
- reports/runbook_s1_hardening.md    |   3 +++
- reports/setup_verifica_bot.md      |   2 ++
- reports/stato_progetto.md          |   4 ++++
- reports/ultimo_report.md           |  55 +++++++++++++++---------------
+ reports/runbook_s1_hardening.md    |   3 ++
+ reports/setup_verifica_bot.md      |   2 +
+ reports/stato_progetto.md          |  10 +++--
+ reports/ultimo_report.md           |  55 +++++++++++++++----------
 ```
 
 NB: la riga di `reports/handoff.md` porta `n/d` e manca la riga di totale (regola «n/d» del §2, decisione dell'operatore del 2026-10-24).
@@ -41,6 +41,8 @@ NB: la riga di `reports/handoff.md` porta `n/d` e manca la riga di totale (regol
 ## §3 GIT LOG --ONELINE (sessione)
 
 ```
+88cd60e1 Merge di origin/main b7b7c169 (#461, #463) nel ramo della #464: conflitti nei report e nella memoria (regola 3)
+7159b21c docs(fine-task): #464, handoff riscritto (head, log, CI e riserve del bot)
 35c59252 docs(fine-task): #464, handoff coerente con le riserve del bot (V-1 MEDIA su 98badadb)
 23388ae0 docs: #464, riserve del bot corrette (nota Netcup in roadmap_da_valutare, riga vuota nel runbook) e tracciate nello stato
 98badadb Merge remote-tracking branch 'origin/main' into tmp-464
@@ -90,29 +92,47 @@ La riga #950-DOC-merge è in `/home/user/Gas/.claude/agents/memoria_revisore.md`
 
 Nella memoria di main c'è una lezione di un altro revisore: la formula «HEAD + main − base» sbaglia quando i due lati tolgono la stessa copia di un doppione. Qui non pesa: l'unico file fuso, la roadmap, torna esatto anche col confronto riga per riga, nell'ordine.
 
+### Review #953-DOC-merge (merge di origin/main b7b7c169 nel ramo)
+
+## VERDETTO: APPROVATO CON RISERVE
+
+**#953-DOC-merge**: PR #464, albero `/home/user/Gas`, ramo `claude/riallinea-documenti`, HEAD 7159b21c, base 2b31f496. sha256 del diff staged 891e9920.
+
+Metodo comune: controllo a tre vie confrontando gli indici dei blob. Per i file toccati da tutti e due i lati, il criterio decisivo è questo: indice meno main = esattamente il diff base→HEAD, e indice meno HEAD = esattamente il diff base→main, riga per riga nello stesso ordine.
+
+**Elementi esaminati**
+- `reports/runbook_s1_hardening.md:3` (nota «Storico» sul server Hetzner) e `reports/setup_verifica_bot.md:60` (riga «Fatto» di `verifica-bot`): file solo del ramo, identici a HEAD. Esito: **ok**. Lo stesso vale per `reports/roadmap_da_valutare.md`.
+- I file solo di main, codice compreso, sono identici a MERGE_HEAD; i report di sessione sono identici a HEAD. Roadmap e memoria sono l'unione esatta nell'ordine. Non ci sono voci non risolte né marcatori.
+- Stato: la versione di main, più le riserve del bot sulla #464 aggiunte dal ramo, meno la riga #463. Corrisponde a «auto-fuso, poi tolta la #463».
+
+**Riserva**
+- R-953DOC-1 BASSA (ereditata da main): l'intestazione dice ancora «Su main (0dbb9bc1)» e la #463 non è fra le mergiate.
+
+**Rischio escluso**: la sessione non ha codice. Non ho rieseguito le suite, perché i file del perimetro sono identici a main. Non ho valutato il contenuto dei documenti.
+
 ## §5 DELTA TEST DEL MOTORE
+
+Nessuna modifica a gas.py/tests/ nel diff della sessione: i file del perimetro arrivati col merge sono identici a main.
 
 Nessuna modifica a gas.py/tests/.
 
 ## §6 STATO CI
 
-Output reale (`gh api repos/Gasss23/Gas/actions/runs?branch=claude/riallinea-documenti`) alla scrittura dell'handoff:
+Output reale (`gh api repos/Gasss23/Gas/actions/runs?branch=claude/riallinea-documenti`) alla scrittura dell'handoff, dopo il riallineamento a main b7b7c169:
 
 ```
-48803159543	verifica-bot	pull_request_target	23388ae0	in_progress	-
-48803149647	CI	push	23388ae0	queued	-
-48802442249	verifica-bot	pull_request_target	98badadb	completed	success
-48802437349	CI	push	98badadb	in_progress	-
+48803396804	verifica-bot	pull_request_target	7159b21c	completed	success
+48803388684	CI	push	7159b21c	completed	success
+48803159543	verifica-bot	pull_request_target	23388ae0	completed	cancelled
 ```
 
 Mappatura commit → run:
-- 23388ae0: CI 48803149647 (in coda); verifica-bot 48803159543 (in corso).
-- 98badadb: CI 48802437349 (in corso); verifica-bot 48802442249: check success, ma verdetto testuale BOCCIATO (V-1 MEDIA, chiusa qui).
-- 1ba11e99 e 3ae5d272: verifica-bot success, verdetto testuale APPROVATO CON RISERVE (V-1, V-2, V-3, vedi §7).
-- b7ce1aee, 92a0f1af: nessuna run sul loro SHA.
-- 35c59252 e il commit di fine task: run non ancora disponibile alla scrittura dell'handoff.
+- 88cd60e1 (merge di main b7b7c169) e il commit di fine task: pushati insieme, quindi run non ancora disponibile alla scrittura dell'handoff.
+- I commit precedenti: le run sono quelle elencate sopra e nei giri prima; i commit pushati insieme non hanno una run sul loro SHA.
 
 ## §7 RISERVE APERTE
+
+- Riserve del merge con main b7b7c169 (stato in ritardo su main, doppione della #451): chiuse in questo fine task.
 
 - Bot su 3ae5d272 e 1ba11e99 (APPROVATO CON RISERVE):
   - V-1 BASSA (`roadmap_da_valutare.md` citava ancora Hetzner): chiusa in 23388ae0;
