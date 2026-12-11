@@ -1,7 +1,7 @@
 # STATO PROGETTO GAS
 
 > Fotografia viva dello stato, aggiornata a fine di ogni task. Sotto le 100 righe (CLAUDE.md §11): qui solo ciò che è vivo.
-> Ultimo aggiornamento: **2026-12-11** (#451 tra le mergiate, main 7e14f177); prima: **2026-12-10** (PR mergiate il 10-12 nell'elenco di «Su main», «PR aperte» allineata alle PR aperte su GitHub, PR #459 e #460 unite nella #460); prima: **2026-12-06** (riallineamento a main 94f01b80 dopo le PR #395-#443; testo di prima, 1001 righe, integrale in `reports/stato_storico.md`, sezione «Archivio integrale di stato_progetto.md al 2026-12-06»).
+> Ultimo aggiornamento: **2026-12-11** (#467 riallineata a main d9816b6a con #451, #464 e #449); prima: **2026-12-10** (PR mergiate il 10-12 nell'elenco di «Su main», «PR aperte» allineata alle PR aperte su GitHub, PR #459 e #460 unite nella #460); prima: **2026-12-06** (riallineamento a main 94f01b80 dopo le PR #395-#443; testo di prima, 1001 righe, integrale in `reports/stato_storico.md`, sezione «Archivio integrale di stato_progetto.md al 2026-12-06»).
 > Roadmap: `reports/roadmap.md`. Storico, finding chiusi e riserve vecchie per esteso: `reports/stato_storico.md`. Notizie tra le chat: `reports/bacheca.md`.
 > Regola di scrittura: una riga per voce, al massimo 2-3 righe di schermo; il dettaglio va nell'handoff della PR e, quando invecchia, nello storico.
 
@@ -85,6 +85,7 @@ Tutte BASSE o COSMETICHE salvo dove è scritto. Il testo completo è nell'archiv
   - riavvio del bot con un compito in corso (`KillMode=process`);
   - ripresa al boot (`RemainAfterExit`);
   - `PrivateTmp`.
+- **#449, bot sull'head finale 18999bb9** (APPROVATO CON RISERVE, mergiata col sì dell'operatore; fonte: review #969-CN): V-1 BASSA, con `GAS_SOLO_OPUS=0` (non è il default) le risposte del forte che citano le regole (per esempio «chi non contattare») restano nella storia e possono arrivare ai gratuiti: `_finestra_ha_dati_lead` riconosce solo i nomi del CRM, non quelli di `gas_regole.md`; V-2 COSMETICA (base contraddittoria nel diff_sessione della #449).
 - **#449, riserve della review #944-R6** (le aveva solo l'handoff, V-1 MEDIA del bot):
   - R-944R6-1 BASSA: con `GAS_SOLO_OPUS=0` la compressione della storia porta nel riepilogo 300 caratteri letti dal file delle regole, e la riflessione può mandarli ai gratuiti;
   - R-944R6-2 BASSA: argomenti JSON con escape (`\u0067as_regole.md`) non riconosciuti dal controllo della finestra (serve un'iniezione);

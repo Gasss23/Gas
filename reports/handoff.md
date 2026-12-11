@@ -20,25 +20,29 @@ Sotto-chat di M1. Ramo `claude/r6-pin-riserve` da main `b7b7c169` (dopo il merge
 - **PR**: `FATTA` — #467, etichetta `verifica` (aperta su indicazione di M1 dell'11-12).
 - **Secondo passaggio di M1 e bot sulla #467**: `FATTA` (commit `c368e970`, review #967-CN APPROVATO). `_CATEGORIE_VIA_PIN` con Cs (richiesta di M1); in `_trova_contatto_per_id` se `get_contatto` non trova l'id si legge la rubrica prima di dare il lead con chiave «#N» (V-1 BASSA del bot). Le altre 5 BASSE di M1 e le BASSE della verifica esterna nello stato.
 - **Merge di origin/main `7e14f177`** (#451, #464; V-1 MEDIA della verifica esterna sulla #467): `FATTA` (commit `696aff45`). Codice unito in automatico; conflitti solo nei report. Review #968-CN APPROVATO.
+- **Merge di origin/main `d9816b6a`** (#449): `FATTA`. Codice unito in automatico; conflitti solo nei report. Review #969-CN APPROVATO CON RISERVE (BASSE: verdetto del bot sulla #449 e cosmetiche, chiuse nello stato di questo commit).
 
 ## §2 GIT DIFF --STAT (sessione)
 
 ```
- .claude/agents/memoria_revisore.md |   5 ++
+ .claude/agents/memoria_revisore.md |   7 ++
  gas.py                             | 126 +++++++++++++++++++++++---------
  modules/memory/store.py            |  24 +++++--
- reports/diff_sessione.md           |  19 +++--
+ reports/diff_sessione.md           |  28 ++++----
  reports/handoff.md                 | n/d
  reports/stato_progetto.md          |  14 ++--
- reports/ultimo_report.md           |  46 ++++--------
+ reports/ultimo_report.md           |  36 ++++------
  tests/test_unit_kernel.py          | 144 ++++++++++++++++++++++++++++++++++++-
 ```
 
-NB: regola «n/d» — il conteggio di `reports/handoff.md` non è misurabile mentre lo si scrive; riga di totale tolta. Base: `7e14f177` (main).
+NB: regola «n/d» — il conteggio di `reports/handoff.md` non è misurabile mentre lo si scrive; riga di totale tolta. Base: `d9816b6a` (main).
 
 ## §3 GIT LOG --ONELINE (sessione)
 
 ```
+fcacd140 chore(revisore): memoria review #969 — APPROVATO CON RISERVE
+19a9fdcb merge: origin/main d9816b6a (#449) in claude/r6-pin-riserve (PR #467)
+732104c1 docs(fine-task): R6 #467 — verdetto #968-CN riemesso con le citazioni del ramo (gate B)
 5e339dd4 chore(revisore): memoria review #968 — APPROVATO
 ba036375 docs(fine-task): R6 #467 — Cs e priorità dell'id (#967-CN), merge di main (#968-CN), riserve basse di M1 nello stato
 6a46034f chore(revisore): memoria review #968 — APPROVATO
@@ -53,11 +57,11 @@ c442c16f chore(revisore): memoria review #966 — APPROVATO
 555f6c3d chore(revisore): memoria review #965 — APPROVATO CON RISERVE
 ```
 
-NB: il commit di fine-task che contiene questo file non compare in questo log, per costruzione. Il merge porta in questo log solo i commit del ramo.
+NB: il commit di fine-task che contiene questo file non compare in questo log, per costruzione. I merge portano in questo log solo i commit del ramo.
 
 ## §4 VERDETTO DEL REVISORE (per commit motore)
 
-Quattro verdetti integrali: #965-CN sul commit `97231447`, #966-CN sul commit `2744baba`, #967-CN sul commit `c368e970`, #968-CN sul merge di main `696aff45`.
+Cinque verdetti integrali: #965-CN sul commit `97231447`, #966-CN sul commit `2744baba`, #967-CN sul commit `c368e970`, #968-CN sul merge di main `696aff45` (riemesso); #969-CN sul merge di main con la #449.
 
 ### Review #965-CN (commit 97231447)
 
@@ -290,6 +294,34 @@ Riemissione della review **#968-CN**, non una review nuova: stesso esito, stesso
 - Nessuna prova su un server Netcup vero.
 - Non ho rivisto nel merito ba036375 (solo reports/, fuori dal perimetro): ho solo letto le righe dello stato citate qui.
 
+### Review #969-CN (merge di origin/main d9816b6a)
+
+## VERDETTO: APPROVATO CON RISERVE
+
+Review #969-CN. Merge in corso di origin/main d9816b6a (porta la #449, R6 regole fisse) nel ramo `claude/r6-pin-riserve` (PR #467). HEAD 732104c1, base 7e14f177. Lo sha256 del diff staged è cd4d9c78 e non è cambiato tra prima e dopo la review. In tutto 8 file, +242/−12.
+
+Ho fatto le letture obbligatorie: CLAUDE.md §5, lo stato in modo mirato e la mia memoria (lezioni #814-CRM, R-924CRM-1 e successive, 2210). Nel diff non ci sono slicing della history né output di tool simulati. `_get_window` e il tetto delle 10 iterazioni non sono toccati.
+
+**Elementi del diff esaminati**
+- `gas.py:124`: `_CATEGORIE_VIA_PIN` con Cs, codice del ramo. Rischio esaminato: perso o sovrascritto nell'unione con `_TOOL_LETTURA_REGOLE` di main, che sta a poche righe (`gas.py:161`). Esito: ok. git merge-file a tre vie dà lo stesso testo dell'indice. Le righe indice−main hanno lo stesso hash di base→HEAD e quelle indice−HEAD lo stesso di base→main.
+- `gas.py:5346`: `_trova_contatto_per_id` del ramo (pin «#N»). Rischio esaminato: un'interazione con le regole fisse. Esito: ok. Il pezzo è intatto e le regole non passano da `ricorda`.
+- `gas.py:3329`: `_esito_diario`, dove un'azione in attesa di firma diventa «[IN ATTESA]». Rischio esaminato: `read_file` del file delle regole che scrive testo nel diario. Esito: ok. Per `read_file` nel diario va solo il conteggio dei caratteri.
+- `gas.py:6634`: il segno «non fidato» del ramo, messo nella stessa transazione della scrittura del lead. Rischio esaminato: `regole_pin` di main (`gas.py:6449`) che sporca la contaminazione o il segno. Esito: ok. `regole_pin` va solo al ramo Opus del payload e non tocca né `_pin_non_fidato` né `_finestra_e_contaminata`. Le regole sono lette con `errors="replace"`, quindi non portano surrogati isolati (il caso Cs del ramo).
+- `modules/memory/store.py:867`: `non_fidato` scritto nella stessa transazione dell'upsert. Rischio esaminato: un blob diverso dal ramo. Esito: ok, il blob è uguale a HEAD e main non tocca il file.
+- `tests/test_unit_kernel.py:15585`: T124i del ramo. `tests/test_unit_kernel.py:15804`: T122a di main, messo dopo i blocchi del ramo. Rischio esaminato: un blocco perso o duplicato. Esito: ok. Il merge a tre vie coincide con l'indice. Nell'output ci sono 6 controlli T122 e 37 T124 PASS.
+- Suite: l'ho rilanciata io sull'indice esportato (checkout-index nella scratchpad). Kernel **1353 PASS, 0 FAIL, rc 0**, cioè main 1339 (dichiarato nell'handoff della #449) più i 14 del ramo. Coincide con quanto dichiarato.
+- Perimetro: tra indice e main nel perimetro cambiano solo `gas.py`, `modules/memory/store.py` e `tests/test_unit_kernel.py`. `.gitignore`, `gas_regole.example.md`, `modules/gate/gate.py` e `reports/roadmap.md` sono uguali a main. I 3 log di sessione sono uguali a HEAD (regola 3). La memoria è esattamente base + righe di main + righe del ramo, in quest'ordine.
+
+**Riserve**
+- R-969CN-1 BASSA (stato): manca nello stato la V-1 BASSA del bot sull'head finale della #449 (18999bb9). Con `GAS_SOLO_OPUS=0` le risposte del forte che citano «chi non contattare» restano nella storia e possono arrivare ai gratuiti. Va aggiunta tra le riserve della #449, accanto a R-944R6-1, insieme al verdetto del bot sull'head (APPROVATO CON RISERVE, merge col sì dell'operatore). È la terza recidiva di R-924CRM-1.
+- COSMETICA: la riga «Ultimo aggiornamento» dello stato (`reports/stato_progetto.md:4`) dice ancora «main 7e14f177» e non nomina la #449.
+- COSMETICA: due finding su 732104c1 non sono nello stato. La V-2 BASSA della verifica esterna (l'handoff §2 dà +5 righe di memoria, sono +6) si chiude col nuovo handoff. La V-2 COSMETICA del bot (il corpo della PR è rimasto indietro) si chiude aggiornando il corpo della PR. Le BASSE su 732104c1 portate nello stato (U+FFFC, `merged_into` verso un id assente, manca il test degli 11 salti) ci sono e corrispondono ai commenti su GitHub.
+- Nota: l'elenco «Mergiate il 10-12» contiene anche PR dell'11-12. Arriva così da main.
+
+**Rischio escluso**: non ho rifatto mutanti sul codice unito né provato `GAS_SOLO_OPUS=0` dal vivo. È un merge pulito a tre vie di due parti già passate da review e mutanti (#939/#944-R6, #965–#967-CN), e la loro interazione l'ho controllata leggendo il codice, non eseguendolo. Non ho lanciato la suite del server né quella del CRM: il merge non tocca quei file.
+
+**Memoria**: la riga #969-CN è scritta in /home/user/Gas/.claude/agents/memoria_revisore.md nel working tree e NON è in staging (stato `MM`, l'hash del diff staged resta cd4d9c78). Non ho lanciato `commit_memoria_revisore.sh`: con un merge in corso git rifiuta il commit parziale (lezione del 2026-12-10). Nessuna lezione nuova.
+
 ## §5 DELTA TEST DEL MOTORE
 
 `python tests/test_unit_kernel.py` con `HF_HUB_OFFLINE=1` (nel container il modello di embedding non si scarica: T30e in SKIP):
@@ -301,6 +333,8 @@ main b7b7c169:        === RIEPILOGO: 1333 PASS, 0 FAIL ===
 c368e970:             === RIEPILOGO: 1347 PASS, 0 FAIL ===
 main 7e14f177:        === RIEPILOGO: 1333 PASS, 0 FAIL ===
 dopo il merge:        === RIEPILOGO: 1347 PASS, 0 FAIL === (server: 32 passed, 2 skipped)
+main d9816b6a:        === RIEPILOGO: 1339 PASS, 0 FAIL === (dichiarato dalla #449)
+dopo il 2° merge:     === RIEPILOGO: 1353 PASS, 0 FAIL ===
 ```
 
 +14 controlli del ramo (T124i ×5, T124j ×2, T124k, T124l ×6). `pytest tests/test_unit_crm.py`: 228 passed. Round-trip §7: T124i (lettura, salva_contatto, imposta_stato_contatto, risposta finale, con la marcatura separata che fallisce). Output: `/tmp/claude-0/s/503663808920/scratchpad/kpr2.txt`.
@@ -309,6 +343,7 @@ dopo il merge:        === RIEPILOGO: 1347 PASS, 0 FAIL === (server: 32 passed, 2
 
 - `259f9d8c` (PR #467): unit-suite, handoff-check e verifica-bot success; bot APPROVATO CON RISERVE, V-1 BASSA (id e chiave «#N» con `get_contatto` guasta → corretta in `c368e970`).
 - Verifica esterna su `259f9d8c`: APPROVATO CON RISERVE (https://github.com/Gasss23/Gas/pull/467#issuecomment-7625418730): V-1 MEDIA (PR in conflitto con main → risolto col merge `696aff45`), V-2 BASSA (Cn dipende dalla versione di Unicode → nel docstring), V-3 BASSA (Mn mutila anche nomi latini non precomposti → nello stato), V-4 COSMETICA.
+- `732104c1`: unit-suite, handoff-check e verifica-bot success; bot APPROVATO CON RISERVE (V-1 e V-2 COSMETICHE: `merged_into` verso un id assente con rubrica letta; corpo della PR indietro → aggiornato). Verifica esterna APPROVATO CON RISERVE (https://github.com/Gasss23/Gas/pull/467#issuecomment-7626427977): V-1 BASSA U+FFFC (nello stato), V-2 BASSA conteggio della memoria in §2 (rigenerato qui), V-3 COSMETICA. Poi la #449 l'ha rimessa in conflitto.
 - Commit di fine-task: run non ancora disponibili alla scrittura.
 
 ## §7 RISERVE APERTE
