@@ -22,6 +22,7 @@
   Cartelle di lavoro in `gettempdir()/gas-lavoro-<uid>` (0700, lstat), pulizia solo lì e solo sui nomi di mkdtemp.
 - **Fetta 5 — stessa verifica, BASSA secondo SIGTERM durante la pulizia**: `FATTA` (SIG_IGN dal primo segnale).
 - **Fetta 6 — stessa verifica, BASSA segnale durante l'attach già montato**: `FATTA` (controllo `ismount` prima di cancellare).
+- **Fetta 8 — secondo riallineamento a main 5ff8b57e** (richiesta di M1, PR in conflitto): `FATTA` (merge `8f423493`, review #962-merge APPROVATO). Stato di main più la riga «Backup cifrato R4 (#452)» del ramo.
 - **Fetta 7 — riallineamento a main (#447)**: `FATTA` (merge 80b129be, review #955).
 - **Bot su cb784fc4, V-1 MEDIA (report fermi a 2082bc10)**: `FATTA` con questo /fine-task. V-2 e V-3 BASSE: `DEFERITA` — tracciate in `reports/stato_progetto.md`.
 
@@ -30,14 +31,14 @@
 ## §2 GIT DIFF --STAT (sessione)
 
 ```
- .claude/agents/memoria_revisore.md |  11 ++++++++
- modules/backup/cifrato.py          | 240 ++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++----
- reports/diff_sessione.md           |  17 ++++++-----
+ .claude/agents/memoria_revisore.md |  12 ++++++++++
+ modules/backup/cifrato.py          | 240 +++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++-----
+ reports/diff_sessione.md           |  18 +++++++-------
  reports/handoff.md                 | n/d
- reports/setup_backup_cifrato.md    |   4 +--
- reports/stato_progetto.md          |   9 +++---
- reports/ultimo_report.md           |  42 +++++++++++++++-------------
- tests/test_unit_backup_cifrato.py  | 441 +++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++--
+ reports/setup_backup_cifrato.md    |   4 ++--
+ reports/stato_progetto.md          |   2 +-
+ reports/ultimo_report.md           |  34 ++++++++++++++++-----------
+ tests/test_unit_backup_cifrato.py  | 441 +++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++---
 ```
 
 NB: regola «n/d» (operatore, 2026-10-24): il conteggio di `reports/handoff.md` non è misurabile mentre lo si scrive, e la riga di totale è tolta.
@@ -45,6 +46,9 @@ NB: regola «n/d» (operatore, 2026-10-24): il conteggio di `reports/handoff.md`
 ## §3 GIT LOG --ONELINE (sessione)
 
 ```
+43808e79 chore(revisore): memoria review #962 — APPROVATO
+8f423493 Merge origin/main 5ff8b57e in claude/backup-cifrato-riserve (PR #462)
+78140ea4 docs(fine-task): secondo passaggio di sicurezza #462 OK, 3 BASSE tracciate
 9c0e3ce5 docs(fine-task): report e handoff della PR #462 sul commit di testa (V-1 bot cb784fc4), riserve tracciate
 a3a1a56c chore(revisore): memoria review #955 — APPROVATO CON RISERVE
 80b129be Merge origin/main (#447) in claude/backup-cifrato-riserve
@@ -65,7 +69,7 @@ NB: il commit di fine-task che contiene questo file non compare in questo log, p
 
 ## §4 VERDETTO DEL REVISORE (per commit motore)
 
-Commit nel perimetro: de3818cd e cb784fc4 (modules/backup/cifrato.py, tests/test_unit_backup_cifrato.py), 80b129be (merge di main: porta gas.py e tests/test_unit_kernel.py della #447). Verdetti integrali in ordine:
+Commit nel perimetro: de3818cd e cb784fc4 (modules/backup/cifrato.py, tests/test_unit_backup_cifrato.py), 80b129be (merge di main: porta gas.py e tests/test_unit_kernel.py della #447), 8f423493 (merge di main 5ff8b57e). Verdetti integrali in ordine:
 
 ### Review #951-R4 (BOCCIATO, diff precedente a de3818cd, sha256 9ace585f)
 
@@ -251,6 +255,34 @@ Review #954-R4 sulla PR #462: la MEDIA e le 2 BASSE del secondo passaggio di sic
 
 Memoria: riga #954-R4 e 1 lezione aggiunte in `/home/user/Gas/.claude/agents/memoria_revisore.md`, committate da sole (257147fa). L'indice sotto review non è stato toccato.
 
+### Review #962-merge (merge 8f423493, main 5ff8b57e)
+
+## VERDETTO: APPROVATO
+
+Review #962-merge: merge in corso di origin/main 5ff8b57e dentro claude/backup-cifrato-riserve.
+- PR #462, HEAD 78140ea4, base 355cd0dc.
+- Lo sha256 del diff staged è c6ead4fa, uguale all'inizio e alla fine della review.
+- Letture obbligatorie: CLAUDE.md in contesto; stato e memoria letti nell'indice.
+
+**Elementi esaminati**
+- `modules/backup/cifrato.py:1` e `tests/test_unit_backup_cifrato.py:1` — il codice della fetta. Rischio: codice cambiato dal merge, o modifiche di main perse. Esito: **ok**.
+  - Identici a HEAD, cioè al codice delle review #951–#954.
+  - Main non li tocca dalla base (diff 355cd0dc..5ff8b57e vuota), quindi tenere la versione del ramo non perde nulla. Vale lo stesso per `reports/setup_backup_cifrato.md`.
+  - I report di sessione sono quelli di HEAD (regola 3).
+- `gas.py:6989` — `backup_cifrato_cmd`, il chiamante. Esito: **ok**. gas.py è identico a main e non è nel diff verso main.
+- Indice confrontato con main: differiscono solo gli 8 file attesi. 0 voci non risolte.
+- `reports/stato_progetto.md:1` — stato. Esito: **ok**. Rispetto a main cambia SOLO la riga «Backup cifrato R4 (#452)», identica byte per byte a quella di HEAD.
+- `.claude/agents/memoria_revisore.md:1` — memoria. Esito: **ok**.
+  - Rispetto a main: +11/−0, cioè le righe #951–#955 con le loro 6 lezioni.
+  - I 3 caratteri U+2028 di main restano.
+
+**Rischi esplicitamente esclusi (non verificati)**
+- La suite del kernel sul merge (`kernel_462b.txt`) è in corso: va chiuso solo con «^exit=0» e 0 FAIL.
+- I 59 passed dei test del backup sul merge sono un tuo dato: non li ho rilanciati, i file sono identici a quelli già provati nella #955.
+- Il «verdetto incoerente» del bot non l'ho visto: riguarda il bot, non questo merge.
+
+Memoria: riga #962-merge aggiunta al working tree di `/home/user/Gas/.claude/agents/memoria_revisore.md` (+1/−0, aperto con `newline=""`). NON è in staging e NON è salvata in git (merge in corso): va salvata dopo la chiusura del merge. L'indice sotto review non è stato toccato.
+
 ### Review #955-R4-merge (APPROVATO CON RISERVE, merge 80b129be, sha256 942c799b)
 
 ## VERDETTO: APPROVATO CON RISERVE
@@ -295,35 +327,34 @@ Memoria: riga #955-R4-merge e 1 lezione aggiunte al working tree di `/home/user/
 ## §5 DELTA TEST DEL MOTORE
 
 - `tests/test_unit_backup_cifrato.py`: 30 → 59 test, `59 passed in 1.33s` (anche sull'albero del merge).
-- `tests/test_unit_kernel.py` sull'albero del merge con main (#447 porta 9 test nuovi):
+- `tests/test_unit_kernel.py` sull'albero del merge con main 5ff8b57e:
 
 ```
-=== RIEPILOGO: 1280 PASS, 0 FAIL ===
+=== RIEPILOGO: 1304 PASS, 0 FAIL ===
 exit=0
 ```
+
+Sul merge con la #447 era `=== RIEPILOGO: 1280 PASS, 0 FAIL ===`.
 
 Prima del merge, su cb784fc4: `=== RIEPILOGO: 1271 PASS, 0 FAIL ===`, `exit=0`.
 
 ## §6 STATO CI
 
-Run sul branch `claude/backup-cifrato-riserve` (via `gh api .../actions/runs?branch=...`) al momento della scrittura:
+Run sul branch `claude/backup-cifrato-riserve` al momento della scrittura:
 
 ```
-48600660867 verifica-bot 9c0e3ce5 waiting null pull_request_target
-48600659207 CI 9c0e3ce5 in_progress null push
-48599566578 verifica-bot cb784fc4 completed success pull_request_target
-48599556167 CI cb784fc4 in_progress null push
+48600885683	verifica-bot	completed/success	78140ea4
+48600882724	CI	completed/success	78140ea4
+48600660867	verifica-bot	completed/cancelled	9c0e3ce5
+48600659207	CI	completed/success	9c0e3ce5
 ```
-
-Check su cb784fc4: handoff-check success, smista success, unit-suite in corso alla scrittura del primo handoff; check `verifica-bot` failure (V-1 MEDIA del bot: report fermi a 2082bc10, corretta dal /fine-task 9c0e3ce5). Su 9c0e3ce5: handoff-check, smista e unit-suite in corso, verifica in attesa.
 
 Mappatura commit→run:
-- c86add50, 1e34d3a7, fb2d4dbd, de3818cd: nessuna run su questo SHA; 564d40b0: CI 48597301354 (testa di quel push).
-- e5bdfa90: nessuna run su questo SHA; cf33e2cd: CI 48597664348 success.
-- 2082bc10: CI 48598048852 success.
-- 257147fa: nessuna run su questo SHA; cb784fc4: CI 48599556167, verifica-bot 48599566578.
-- eda38afa, 80b129be, a3a1a56c: nessuna run su questo SHA; 9c0e3ce5: CI 48600659207 (in corso alla scrittura), verifica-bot 48600660867 (in attesa).
-- Commit di fine-task che aggiunge l'esito del secondo passaggio: run non ancora disponibile alla scrittura dell'handoff.
+- `78140ea4` (fine-task del secondo passaggio): CI 48600882724 e verifica-bot 48600885683, success (il check del bot su quello SHA, secondo M1, dava «verdetto incoerente»: si rilancia sulla nuova testa).
+- `9c0e3ce5`: CI 48600659207 success, verifica-bot 48600660867 annullato.
+- i commit precedenti: run nell'handoff a `78140ea4`, non fra le ultime 4 elencate.
+- il merge `8f423493` e la memoria `43808e79`: nessuna run su questo SHA, perché si pushano insieme al commit di fine-task.
+- commit di fine-task (questo file): run non ancora disponibile alla scrittura dell'handoff.
 
 ## §7 RISERVE APERTE
 
