@@ -27,6 +27,7 @@ import logging
 import os
 import re
 import sqlite3
+import unicodedata
 from datetime import date, datetime, timedelta
 from decimal import Decimal, InvalidOperation
 from pathlib import Path
@@ -466,10 +467,12 @@ def parse_lotti_x100(valore: Any) -> int:
 
 
 def nome_broker(valore: Any) -> str:
-    """Nome di un broker pulito: spazi ripetuti ridotti a uno («Alfa  Markets» = «Alfa Markets»)."""
+    """Nome di un broker pulito: forma Unicode NFKC (una «È» scomposta o un nome a larghezza
+    piena non fanno un broker nuovo) e spazi ripetuti ridotti a uno («Alfa  Markets» =
+    «Alfa Markets»)."""
     nom = _testo(valore, "nome del broker", NOME_MAX, obbligatorio=True)
     assert nom is not None
-    return " ".join(nom.split())
+    return " ".join(unicodedata.normalize("NFKC", nom).split())
 
 
 def codice_deal(valore: Any) -> str:
@@ -1491,10 +1494,12 @@ class CRMStore:
     def _broker_per_nome(con: sqlite3.Connection, nome: str,
                          escluso: Optional[int] = None) -> Optional[sqlite3.Row]:
         """Broker con lo stesso nome senza badare a maiuscole (anche accentate: casefold, non
-        solo il NOCASE di SQLite che vale per l'ASCII) né agli spazi ripetuti."""
-        chiave = " ".join(nome.split()).casefold()
+        solo il NOCASE di SQLite che vale per l'ASCII), alla forma Unicode né agli spazi ripetuti."""
+        def _chiave(t: str) -> str:
+            return " ".join(unicodedata.normalize("NFKC", t).split()).casefold()
+        chiave = _chiave(nome)
         for r in con.execute("SELECT * FROM crm_broker ORDER BY id"):
-            if int(r["id"]) != escluso and " ".join(str(r["nome"]).split()).casefold() == chiave:
+            if int(r["id"]) != escluso and _chiave(str(r["nome"])) == chiave:
                 return r
         return None
 
@@ -1773,6 +1778,11 @@ class CRMStore:
             raise ErroreCRM("date del broker: niente date nel futuro")
         if al is not None and al < dal:
             raise ErroreCRM("date del broker: la fine viene prima dell'inizio")
+        if al is not None and al == dal:
+            # bot #466 V-1: un periodo di zero giorni non si accavalla con niente e farebbe
+            # risultare il cliente «già stato» sul broker (CPA «solo clienti nuovi» esclusa)
+            raise ErroreCRM("date del broker: un periodo deve durare almeno un giorno "
+                            "(se è un errore, togli il periodo)")
         fine = al or "9999-12-31"
         for r in con.execute("SELECT id, dal, al FROM crm_clienti_broker WHERE cliente_id = ?",
                              (cliente_id,)):
@@ -1805,6 +1815,17 @@ class CRMStore:
                 if giorno < str(att["dal"]):
                     raise ErroreCRM(f"la data del cambio viene prima dell'arrivo sul broker "
                                     f"attuale ({att['dal']})")
+                if giorno == str(att["dal"]):
+                    # bot #466 V-1: cambio nello stesso giorno dell'arrivo = correzione del
+                    # broker attuale, non un periodo di zero giorni sul broker sbagliato
+                    self._controlla_periodo(con, cid, bid, did, giorno, None, escluso=int(att["id"]))
+                    con.execute("UPDATE crm_clienti_broker SET broker_id = ?, deal_id = ?, "
+                                "note = COALESCE(?, note) WHERE id = ?",
+                                (bid, did, nota, int(att["id"])))
+                    self._evento(con, cid, "broker",
+                                 f"Broker: corretto il broker attuale dal {giorno}: ora #{bid} "
+                                 f"(era #{att['broker_id']})", autore)
+                    return int(att["id"])
                 con.execute("UPDATE crm_clienti_broker SET al = ? WHERE id = ?", (giorno, int(att["id"])))
             self._controlla_periodo(con, cid, bid, did, giorno, None)
             cur = con.execute(
@@ -1830,6 +1851,9 @@ class CRMStore:
                 raise ErroreCRM("il cliente non ha un broker attuale")
             if giorno < str(att["dal"]) or giorno > self._oggi():
                 raise ErroreCRM(f"data non valida: tra l'arrivo sul broker ({att['dal']}) e oggi")
+            if giorno == str(att["dal"]):
+                raise ErroreCRM(f"il cliente è arrivato su questo broker lo stesso giorno "
+                                f"({att['dal']}): se era un errore, togli il periodo")
             con.execute("UPDATE crm_clienti_broker SET al = ? WHERE id = ?", (giorno, int(att["id"])))
             self._evento(con, cid, "broker", f"Broker: lasciato il broker #{att['broker_id']} il {giorno}",
                          autore)

@@ -32,6 +32,7 @@ import csv
 import json
 import logging
 import os
+import re
 import secrets
 import sys
 from pathlib import Path
@@ -364,8 +365,14 @@ _CAMPI_DEAL_JSON = ("codice", "tipo", "nome", "valuta", "importo", "percentuale"
 _VALUTE_JSON = {"EUR": "EUR", "€": "EUR", "EURO": "EUR", "USD": "USD", "$": "USD", "DOLLARI": "USD"}
 
 
+_RE_ZERO = re.compile(r"\s*(?:€\s*)?0+(?:[.,]0{1,2})?\s*")
+
+
 def _importo_o_zero(v: object) -> int:
-    return 0 if v in (None, "", "0", 0) else parse_importo(v)
+    """Importo facoltativo: vuoto o zero («0», «0,00», «0.00») → 0 (bot #466 V-3)."""
+    if v is None or v == 0 or (isinstance(v, str) and (v.strip() == "" or _RE_ZERO.fullmatch(v))):
+        return 0
+    return parse_importo(v)
 
 
 def voci_da_json(testo: str) -> List[dict]:
@@ -431,8 +438,12 @@ def cmd_deal_importa(a: argparse.Namespace) -> int:
     primo `git add -A`: si rifiuta, meglio lo standard input (il comando con «<<'FINE'»)."""
     if a.file not in (None, "-"):
         try:
-            dentro = Path(a.file).resolve().is_relative_to(ROOT.resolve())
-        except OSError:
+            # bot #466 V-2: confronto senza maiuscole, perché il disco del Mac di solito non
+            # le distingue (~/gas/deal.json è dentro ~/Gas); RuntimeError: loop di symlink (3.11)
+            pezzi = [x.casefold() for x in Path(a.file).resolve().parts]
+            radice = [x.casefold() for x in ROOT.resolve().parts]
+            dentro = pezzi[:len(radice)] == radice
+        except (OSError, RuntimeError):
             dentro = False
         if dentro:
             print("Import FERMATO: il file con le cifre sta nella cartella di Gas (finirebbe nel "

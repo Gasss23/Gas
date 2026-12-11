@@ -4284,7 +4284,9 @@ def test_riserve_review_961_broker(tmp_path: Path, ambiente_scheda: Path, monkey
     gamma = st.aggiungi_broker("Gamma")
     cid = st.aggiungi_cliente("Mario Rossi")
     st.cambia_broker(cid, alfa, dal="2026-11-02")
-    st.aggiungi_periodo_broker(cid, gamma, "2026-11-02", "2026-11-02")  # un giorno solo, dopo
+    # periodo chiuso che finisce il giorno in cui inizia Alfa, aggiunto dopo: ordinando per
+    # (dal, id) verrebbe prima, ma il broker attuale è quello col periodo aperto
+    st.aggiungi_periodo_broker(cid, gamma, "2026-10-01", "2026-11-02")
     d = analisi.costruisci(st.fotografia(), st.oggi())
     storico = analisi.storico_broker(d, cid)
     assert [(p["broker_nome"], p["al"]) for p in storico] == [("Alfa", None), ("Gamma", "2026-11-02")]
@@ -4318,3 +4320,62 @@ def test_riserve_review_961_broker(tmp_path: Path, ambiente_scheda: Path, monkey
     fuori = tmp_path / "deal.json"
     fuori.write_text(corpo)
     assert cli.main(["deal-importa", str(fuori)]) == 0
+
+
+def test_riserve_bot_466_broker(tmp_path: Path, monkeypatch: pytest.MonkeyPatch,
+                                capsys: pytest.CaptureFixture) -> None:
+    """Bot #466: V-1 niente periodi di zero giorni (il cambio nel giorno d'arrivo corregge il
+    broker attuale e la CPA «solo clienti nuovi» del broker sbagliato resta possibile); V-2 il
+    file con le cifre nella cartella di Gas è rifiutato anche con maiuscole diverse; V-3
+    «0,00» vale zero; nomi dei broker in forma NFKC."""
+    from modules.crm import __main__ as cli
+    orologio = Orologio(datetime(2026, 11, 20, 9, 0, tzinfo=timezone.utc))
+    st = CRMStore(tmp_path / "crm.db", orologio=orologio)
+    ids = _deal_base(st)
+    cid = st.aggiungi_cliente("Mario Rossi")
+    # segnato per errore su Alfa oggi, corretto su Beta lo stesso giorno
+    pid = st.cambia_broker(cid, ids["alfa"])
+    assert st.cambia_broker(cid, ids["beta"], deal_id=ids["cpa_beta"]) == pid
+    periodi = st.periodi_broker(cid)
+    assert [(p["broker_id"], p["deal_id"], p["dal"], p["al"]) for p in periodi] == [
+        (ids["beta"], ids["cpa_beta"], "2026-11-20", None)]
+    d = analisi.costruisci(st.fotografia(), st.oggi())
+    cpa_alfa = next(c for c in analisi.cpa_possibili(d, cid) if c["deal_id"] == ids["cpa_alfa"])
+    assert cpa_alfa["possibile"] is True
+    assert any("corretto il broker attuale" in e["descrizione"] for e in st.eventi(cid))
+    with pytest.raises(ErroreCRM, match="già su questo broker"):
+        st.cambia_broker(cid, ids["beta"], deal_id=ids["cpa_beta"])
+    with pytest.raises(ErroreCRM, match="altro broker"):
+        st.cambia_broker(cid, ids["alfa"], deal_id=ids["cpa_beta"])
+    # zero giorni: né lasciando il broker il giorno d'arrivo né come periodo passato
+    with pytest.raises(ErroreCRM, match="stesso giorno"):
+        st.lascia_broker(cid)
+    with pytest.raises(ErroreCRM, match="almeno un giorno"):
+        st.aggiungi_periodo_broker(cid, ids["alfa"], "2026-10-01", "2026-10-01")
+    st.aggiungi_periodo_broker(cid, ids["alfa"], "2026-10-01", "2026-10-02")
+    # un cambio in un giorno successivo chiude il periodo come prima
+    orologio.ora = datetime(2026, 11, 22, 9, 0, tzinfo=timezone.utc)
+    st.cambia_broker(cid, ids["alfa"], deal_id=ids["rebate_alfa"])
+    assert [(p["broker_id"], p["al"]) for p in st.periodi_broker(cid)] == [
+        (ids["alfa"], "2026-10-02"), (ids["beta"], "2026-11-22"), (ids["alfa"], None)]
+    # V-3: lo zero scritto con i decimali
+    for zero in ("0", "0,00", "0.00", " € 0 ", "", 0, None):
+        assert cli._importo_o_zero(zero) == 0
+    assert cli._importo_o_zero("1.500") == 150_000
+    voci = cli.voci_da_json('{"broker": [{"nome": "Zeta", "deal": [{"codice": "c", "tipo": "cpa", '
+                            '"nome": "n", "importo": "300", "deposito_minimo": "0,00"}]}]}')
+    assert voci[0]["deal"][0]["deposito_minimo_cents"] == 0
+    # NFKC: larghezza piena e accento scomposto non fanno un broker nuovo
+    with pytest.raises(ErroreCRM, match="esiste già un broker"):
+        st.aggiungi_broker("\uff21\uff4c\uff46\uff41")  # «Ａｌｆａ»
+    eta = st.aggiungi_broker("E\u0300ta")  # «È» scomposta
+    assert next(b["nome"] for b in st.elenco_broker() if b["id"] == eta) == "\u00c8ta"
+    with pytest.raises(ErroreCRM, match="esiste già un broker"):
+        st.aggiungi_broker("\u00e8ta")
+    # V-2: la cartella di Gas scritta con maiuscole diverse resta la cartella di Gas
+    casa = (tmp_path / "Gas").resolve()
+    casa.mkdir()
+    monkeypatch.setattr(cli, "ROOT", casa)
+    monkeypatch.setenv("GAS_CRM_DB", str(tmp_path / ".gas_memory_crm.db"))
+    assert cli.main(["deal-importa", str(casa).swapcase() + "/deal.json"]) == 1
+    assert "nella cartella di Gas" in capsys.readouterr().out
