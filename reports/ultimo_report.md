@@ -1,20 +1,23 @@
-# Ultimo report — 2026-12-11 — Backup cifrato R4 attivo sul Mac (solo documenti)
+# Ultimo report — 2026-12-11 — Backup cifrato R4 attivo e provato sul Mac (solo documenti, PR #468)
 
 ## DECISIONI UMANE RICHIESTE
 
-1. Merge di questa PR di soli documenti secondo CLAUDE.md §10: con il bot `APPROVATO` senza finding e la CI verde la mergia l'agente; altrimenti serve il sì dell'operatore.
+1. Merge della PR #468: l'operatore ha chiesto di mergiarla solo se pulita (bot `APPROVATO` senza note, CI verde, nessun conflitto). Con riserve resta in attesa del suo sì.
 
 ## Esito per fetta
 
 - **Attivazione del backup cifrato sul Mac** (operatore, guidato in chat) — FATTA.
-  - La voce `gas-backup-cifrato` mancava nel Portachiavi. L'operatore l'aveva confusa con la copia cifrata del CRM, che ha la sua cartella «Gas CRM (copie cifrate)». L'operatore l'ha creata e il controllo ha risposto «password presente».
-  - Primo backup: `gas-20261211-164658.dmg` in iCloud Drive «Gas (copie cifrate)».
-  - Prova di apertura col doppio clic e la password del gestore: riuscita. Il disco sembrava vuoto perché i tre file iniziano col punto e il Finder li nasconde. Con `ls -la` l'agente ha verificato che dentro ci sono `.env` (730 byte), `.gas_history.json` (14189) e `.gas_memory.db` (385024), con le stesse dimensioni degli originali in `~/Gas`.
-- **Stato del progetto** — FATTA. Il backup è passato da «Da fare sul Mac» a «Fatti sul Mac» (CLAUDE.md §3: ogni configurazione del Mac va scritta subito).
-- **Riserve del bot sulla #468 (su 1a81c9f5, APPROVATO CON RISERVE)** — FATTA.
-  - V-1 BASSA: la voce R4 di `reports/roadmap.md` diceva ancora «da fare» per la password e la prima prova. Ora dice fatto il backup vero dell'11-12 e ancora da provare il ripristino col Portachiavi vero.
-  - V-2 COSMETICA: `reports/stato_progetto.md` (riserve #452) e `reports/setup_backup_cifrato.md` (Limiti) dicevano «provato solo il ripristino con `security` finto». Ora citano anche il backup vero.
-- **Secondo backup** — FATTO dall'operatore: `gas-20261211-165021.dmg`, risposta `[OK]`. Il disco del primo backup è stato espulso.
+  - Mancava la voce `gas-backup-cifrato` nel Portachiavi: era stata confusa con la copia cifrata del CRM, che ha la cartella «Gas CRM (copie cifrate)». L'operatore l'ha creata e il controllo ha risposto «password presente».
+  - Due backup: `gas-20261211-164658.dmg` e `gas-20261211-165021.dmg`, risposta `[OK]`.
+  - Prova di apertura del primo col doppio clic e la password del gestore: riuscita. Il disco sembrava vuoto perché i file iniziano col punto; `ls -la` mostra le stesse dimensioni degli originali.
+- **Prova del ripristino col Portachiavi vero** — FATTA. `python gas.py backup ripristina` sul secondo backup ha creato `~/Gas-ripristino-20261211-171531`.
+  - `.env` e `.gas_history.json` sono identici agli originali (sha256).
+  - `.gas_memory.db` è integro (quick_check ok) e ha le stesse righe in ogni tabella. Non è identico byte per byte, perché la copia passa dall'API di backup di SQLite.
+  - Il contenuto dei file non è stato letto.
+- **Stato, roadmap e guida** — FATTA. Il backup è passato da «Da fare sul Mac» a «Fatti sul Mac». La voce R4 della roadmap e la sezione Limiti della guida dicono che backup e ripristino sono provati dal vero. Nuova voce in «Da fare sul Mac»: cancellare la cartella della prova, che contiene il `.env` in chiaro.
+- **Riserve del bot** — FATTA.
+  - Su 1a81c9f5: V-1 BASSA (la roadmap diceva ancora «da fare») e V-2 COSMETICA (stato e guida dicevano «provato solo con `security` finto»).
+  - Su 67949974, dopo il merge di main fatto da un'altra sessione: V-1 BASSA (#465 ancora tra le PR aperte, ora tra le mergiate), V-2 BASSA (handoff con la base vecchia, ora riscritto sulla base 4e741caf) e V-3 COSMETICA (secondo backup solo nel report, ora anche nello stato).
 
 ## Test
 
@@ -22,4 +25,4 @@ Nessuna modifica al codice né ai test.
 
 ## Anomalie
 
-- Nessuna. Il contenuto dei file del backup non è stato letto: solo nomi e dimensioni.
+- Un'altra sessione ha unito main nel ramo della #468 (67949974) mentre la PR era aperta. Il ramo locale è stato riallineato con un fast-forward prima dei commit nuovi.
