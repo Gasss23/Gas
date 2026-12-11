@@ -16,6 +16,7 @@ Richiesta di M1: unire la #459 (chat CRM) e la #460 in una sola PR riallineata a
 - **V-1 del bot sulla #459** — FATTA. La riga «Firma #435» su main dice già che la #445 è mergiata. Nella riga «Notte #423 e CRM» il residuo della voce 9 è chiuso dalla #440.
 - **Stato** — #458 e #444 fra le mergiate; prossimi passi 1 e 4 aggiornati; la notizia della #460 in bacheca è rimessa.
 - **#459** — chiusa con un commento che rimanda alla #460.
+- **V-1 MEDIA del bot su 4d7d6bae** — FATTA. Tre righe di main nella memoria del revisore (#391, #599, #692-M2) erano state spezzate dalla mia pulizia dei doppioni (`splitlines()` taglia anche su separatori non standard). Ora la memoria è quella di main più le 6 righe nuove.
 
 ## Anomalie
 

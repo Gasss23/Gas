@@ -16,6 +16,7 @@
 - **Fetta 2 — Contenuto della #459 nella #460**: `FATTA`. Decisioni 26-28 del CRM, domanda 2, guida §7, riga del CRM nella roadmap; fatti del CRM sul Mac, «Da fare sul Mac», prossimo passo 6; 2 righe di memoria del revisore (#947-CRM).
 - **Fetta 3 — V-1 del bot sulla #460**: `FATTA`. «PR aperte» = le aperte su GitHub dopo questa PR (#449, #451, #461-#464, #413).
 - **Fetta 4 — V-1 del bot sulla #459**: `FATTA`. «Firma #435» già con la #445 mergiata su main; residuo della voce 9 chiuso dalla #440.
+- **Fetta 6 — V-1 MEDIA del bot su 4d7d6bae**: `FATTA`. Tre righe di main in `.claude/agents/memoria_revisore.md` (#391 chat Motore, #599 chat Mani, #692-M2) contengono separatori di riga non standard; la mia pulizia dei doppioni con `splitlines()` le aveva spezzate. Il file ora è quello di main più le 6 righe nuove (#937-R4 e due lezioni, #947-CRM e la sua lezione, #960-merge): `git diff origin/main` mostra solo aggiunte.
 - **Fetta 5 — Chiusura della #459**: `FATTA` dopo il push, con un commento che rimanda alla #460.
 - V-2 COSMETICHE dei due bot (descrizione della #460, punto 9 dell'ultimo_report della #459): `SALTATA` — testi superati (la descrizione della #460 è riscritta, l'ultimo_report della #459 non entra).
 
@@ -24,7 +25,7 @@
 ## §2 GIT DIFF --STAT (sessione)
 
 ```
- .claude/agents/memoria_revisore.md |  15 ++++++++++++---
+ .claude/agents/memoria_revisore.md |   6 ++++++
  reports/bacheca.md                 |   1 +
  reports/crm/decisioni.md           |   6 ++++++
  reports/crm/domande.md             |   2 +-
@@ -41,6 +42,7 @@ NB: regola «n/d»: il conteggio di `reports/handoff.md` non si può misurare me
 ## §3 GIT LOG --ONELINE (sessione)
 
 ```
+4d7d6bae docs(fine-task): #460 con la #459 unita, riallineata a main 5ff8b57e, review #960
 4e7a2144 chore(revisore): memoria review #960 — APPROVATO
 14f2b23b Merge origin/main 5ff8b57e in claude/stato-dopo-452 (PR #460), con la #459 della chat CRM
 9289665d docs(fine-task): stato dopo il merge della #452 — merge di main e69bc4b0, riserve #937-R4 chiuse (PR #460)
@@ -162,10 +164,10 @@ Nessuna modifica a gas.py/tests/ rispetto a main: il codice del perimetro nel ra
 Run del ramo al momento della scrittura (`gh api …/actions/runs?branch=claude/stato-dopo-452`):
 
 ```
+48622865081	verifica-bot	completed/success	4d7d6bae
+48622857445	CI	completed/success	4d7d6bae
 48594153034	verifica-bot	completed/success	9289665d
 48594141906	CI	completed/success	9289665d
-48592092248	verifica-bot	completed/success	a5a096d2
-48592035026	verifica-bot	completed/skipped	a5a096d2
 ```
 
 Mappatura commit → run:
@@ -173,9 +175,12 @@ Mappatura commit → run:
 - `a5a096d2`: verifica-bot 48592092248 success (48592035026 skipped); la sua CI non è fra le ultime 4 run elencate.
 - `70d6b1a0`, `577c39ad`, `7942ae86`: nessuna run su questo SHA fra quelle elencate (pushati insieme alle teste di quei push).
 - il merge `14f2b23b` e la memoria `4e7a2144`: nessuna run su questo SHA, perché si pushano insieme al commit di fine-task.
-- commit di fine-task (questo file): run non ancora disponibile alla scrittura dell'handoff.
+- `4d7d6bae` (primo fine-task di questa sessione): le run su quello SHA elencate qui sopra; verifica-bot BOCCIATO per la V-1 MEDIA (righe della memoria), corretta nel commit successivo.
+- commit di fine-task (questo file, memoria corretta): run non ancora disponibile alla scrittura dell'handoff.
 
 ## §7 RISERVE APERTE
+
+- Bot su 4d7d6bae: V-1 MEDIA (tre righe di main cambiate in `.claude/agents/memoria_revisore.md`) chiusa in questo commit.
 
 - Review #960-merge APPROVATO; cosmetiche: «PR aperte» esatta solo dopo il merge della #460 e la chiusura della #459; stato a 128 righe, sopra le ~100 di CLAUDE.md §11.
 - Review #937-R4: riserve chiuse nella sessione precedente (vedi la versione a `9289665d`).
