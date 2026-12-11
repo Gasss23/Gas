@@ -18,6 +18,7 @@ La PR è stata creata con `gh api repos/Gasss23/Gas/pulls -X POST`, che ha rispo
   - se manca, non è tra i mancanti;
   - se non si legge, la copia a metà viene tolta e il resto prosegue;
   - il ripristino segue la regola degli altri file (cartella nuova, 0600, collegamenti rifiutati).
+- **Correzione V-1 della verifica esterna**: `FATTA` — f5f72c9e. Le sole regole, senza memoria, `.env` e cronologia, non fanno un backup: «nessun file da salvare», come prima della #470.
 - **Fetta 2 — Backup in chiaro (`gas backup`)**: `SALTATA — voluto`. Il backup in chiaro è solo del database della memoria; i file (`.env`, cronologia, regole) stanno solo nell'immagine cifrata. È il motivo indicato dal revisore al #958-R4.
 
 ---
@@ -25,14 +26,14 @@ La PR è stata creata con `gh api repos/Gasss23/Gas/pulls -X POST`, che ha rispo
 ## §2 GIT DIFF --STAT (sessione)
 
 ```
- .claude/agents/memoria_revisore.md |  4 ++++
- modules/backup/cifrato.py          | 26 +++++++++++++++++++++-----
- reports/diff_sessione.md           | 20 +++++++-------------
+ .claude/agents/memoria_revisore.md |   5 +++++
+ modules/backup/cifrato.py          |  29 +++++++++++++++++++++++------
+ reports/diff_sessione.md           |  20 +++++++-------------
  reports/handoff.md                 | n/d
- reports/setup_backup_cifrato.md    | 11 +++++++++--
- reports/stato_progetto.md          |  2 +-
- reports/ultimo_report.md           | 42 +++++++++++++++++++++++-------------------
- tests/test_unit_backup_cifrato.py  | 55 +++++++++++++++++++++++++++++++++++++++++++++++++++++++
+ reports/setup_backup_cifrato.md    |  11 +++++++++--
+ reports/stato_progetto.md          |   2 +-
+ reports/ultimo_report.md           |  48 +++++++++++++++++++++++++++++-------------------
+ tests/test_unit_backup_cifrato.py  |  69 +++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
 ```
 
 NB: regola «n/d» — il conteggio di `reports/handoff.md` non è misurabile mentre lo si scrive e la riga di totale è tolta; gli altri conteggi sono presi con i report già in stage.
@@ -40,6 +41,9 @@ NB: regola «n/d» — il conteggio di `reports/handoff.md` non è misurabile me
 ## §3 GIT LOG --ONELINE (sessione)
 
 ```
+f5f72c9e fix(r4): le sole regole fisse non bastano per un backup cifrato (verifica esterna #470 V-1)
+7514bd21 chore(revisore): memoria review #961 — APPROVATO
+43d7010d docs(fine-task): gas_regole.md nel backup cifrato — report, handoff con i verdetti #958-R4, #959-R4 e #960-R4
 55c08804 feat(r4): gas_regole.md nel backup cifrato, facoltativo (R-948R6M-2, decisione di M1)
 165e7e89 chore(revisore): memoria review #960 — APPROVATO
 a2b96c05 chore(revisore): memoria review #959 — APPROVATO CON RISERVE
@@ -50,7 +54,7 @@ NB: il commit di fine-task che contiene questo file non compare in questo log, p
 
 ## §4 VERDETTO DEL REVISORE (per commit motore)
 
-Tre review sul diff staged prima del commit 55c08804 (le prime due chiuse con correzioni prima del commit).
+Tre review sul diff staged prima del commit 55c08804 (le prime due chiuse con correzioni prima del commit); poi #961-R4 sul diff staged del commit f5f72c9e (V-1 della verifica esterna), in fondo a questa sezione.
 
 ### Review #958-R4
 
@@ -163,6 +167,46 @@ Non ho provato `hdiutil` vero né il Portachiavi: servono il Mac. Non ho fatto i
 Riga #960-R4 aggiunta a `/home/user/Gas/.claude/agents/memoria_revisore.md`, committata da sola col commit 165e7e89. L'indice è rimasto intatto.
 
 
+### Review #961-R4
+
+## VERDETTO: APPROVATO
+
+Review #961-R4: delta sul #960-R4, ramo `claude/backup-gas-regole` (PR #470). Chiude la V-1 BASSA della verifica esterna #470. Il diff staged tocca 2 file (+16/−1); il suo sha256 (77940450f25316cc…) è uguale prima e dopo il commit della memoria. Ho letto CLAUDE.md (sez. 5), `reports/stato_progetto.md` e la mia memoria.
+
+**Elementi del diff esaminati**
+
+1. `modules/backup/cifrato.py:348` — il controllo «niente da salvare» ora è `not any(n not in FILE_FACOLTATIVI for n in salvati)`, cioè conta solo i file non facoltativi. Esito: **ok**. Rischi esaminati:
+   - `salvati` vuoto: `any` dà False, quindi il messaggio resta quello di prima;
+   - solo le regole fisse in `salvati`: KO prima di `hdiutil create`;
+   - la copia in chiaro di `gas_regole.md` in `tmp_dir/dati` viene comunque tolta dal `finally`/`rmtree` (provato con una sonda: la cartella di lavoro resta vuota);
+   - regole presenti ma illeggibili, con memoria, `.env` e cronologia assenti: stesso KO;
+   - regole più il solo `.env`: il backup si fa, e il messaggio dice «salvati .env, gas_regole.md (mancavano: .gas_memory.db, .gas_history.json)».
+2. `tests/test_unit_backup_cifrato.py:883` — `test_solo_regole_fisse_non_fanno_un_backup`: tupla esatta del KO, nessuna chiamata a `hdiutil create`, destinazione assente o vuota. Rischio esaminato: un test che non distingue il vecchio codice. Esito: **ok**. Mutanti sull'indice esportato:
+   - «torna a `if not salvati:`»: 1 FAIL (proprio questo test);
+   - «`n in FILE_FACOLTATIVI`» (condizione rovesciata): 47 FAIL.
+3. Contesto, file non toccato: `gas.py:7197` (`backup_cifrato_cmd`). Con `dest` a None stampa `[KO]` ed esce con codice 1. Rischio esaminato: un codice d'uscita diverso dal caso «nessun file» di prima. Esito: **ok**, il codice resta uguale.
+
+**Altri controlli**
+
+- Suite `tests/test_unit_backup_cifrato.py` sull'indice esportato: 64 passed.
+- L'albero di lavoro non ha modifiche fuori dall'indice, quindi il mutante dell'agente è stato davvero tolto.
+- Wall of Shame: niente slicing della storia, niente simulazione degli strumenti, provider e guardrail non toccati.
+- §9: il percorso passa dal KO pulito e resta dentro il `try`.
+
+**Note cosmetiche (non riserve)**
+
+- «nessun file da salvare» compare anche quando `gas_regole.md` c'è; la parentesi lo spiega.
+- Il nuovo test non controlla la cartella di lavoro, che scarta con `_`; l'ho controllata io con la sonda.
+
+**Non verificato**
+
+- `hdiutil` vero e iCloud Drive vero su un Mac: qui non si possono riprodurre, e questa correzione esce prima di ogni chiamata a `hdiutil`.
+- Il secondo passaggio di sicurezza: spetta a M1.
+
+**Memoria**
+
+Riga `#961-R4 — 2026-12-11 — APPROVATO — …` aggiunta in coda a `/home/user/Gas/.claude/agents/memoria_revisore.md` e committata da sola con `scripts/commit_memoria_revisore.sh` (commit 7514bd21). Il diff staged sotto review è rimasto intatto. Nessuna lezione nuova.
+
 ## §5 DELTA TEST DEL MOTORE
 
 Suite del kernel (`python tests/test_unit_kernel.py`, con `HF_HUB_OFFLINE=1` perché nel container il download del modello di embedding si blocca): main d9816b6a e ramo uguali, perché il kernel non è toccato. Blocco reale sul ramo:
@@ -173,12 +217,13 @@ Suite del kernel (`python tests/test_unit_kernel.py`, con `HF_HUB_OFFLINE=1` per
 
 - `python -m pytest -q tests/test_unit_notte.py` (usa la cronologia e il backup notturno): `279 passed`.
 
-- `python -m pytest -q tests/test_unit_backup_cifrato.py`: main d9816b6a 59 passed → ramo `63 passed` (+4).
+- `python -m pytest -q tests/test_unit_backup_cifrato.py`: main d9816b6a 59 passed → 55c08804 `63 passed` (+4) → f5f72c9e `64 passed` (+1, `test_solo_regole_fisse_non_fanno_un_backup`).
 - Mutanti uccisi:
   - tolto da `FILE_SALVATI`: 2 FAIL;
   - senza il salto dei facoltativi: 2 FAIL;
   - senza il try: 1 FAIL;
-  - senza `dest.unlink()`: 1 FAIL.
+  - senza `dest.unlink()`: 1 FAIL;
+  - di nuovo `if not salvati:` al posto del controllo sui soli facoltativi: 1 FAIL.
 
 Nessun FAIL fuori scope.
 
@@ -187,16 +232,23 @@ Nessun FAIL fuori scope.
 Output reale (`gh api repos/Gasss23/Gas/actions/runs?branch=claude/backup-gas-regole`) alla scrittura dell'handoff:
 
 ```
-48822547901	verifica-bot	pull_request_target	55c08804	queued	-
+48823010793	verifica-bot	pull_request_target	43d7010d	in_progress	-
+48823003385	CI	push	43d7010d	in_progress	-
+48822547901	verifica-bot	pull_request_target	55c08804	completed	success
 48822460730	verifica-bot	pull_request_target	55c08804	completed	skipped
 48822449738	CI	push	55c08804	in_progress	-
 ```
 
 Mappatura commit → run:
-- 55c08804, pushato insieme ai tre commit di memoria: run CI e verifica-bot sopra (i commit di memoria non hanno una run propria).
-- Il commit di fine task: run non ancora disponibile alla scrittura dell'handoff.
+- 55c08804 e 43d7010d: le run elencate sopra, con il loro SHA.
+- 7514bd21 (memoria #961) e f5f72c9e: pushati insieme al commit di fine task, quindi run non ancora disponibile alla scrittura dell'handoff.
 
 ## §7 RISERVE APERTE
+
+- Verifica esterna su 43d7010d: APPROVATO CON RISERVE (https://github.com/Gasss23/Gas/pull/470#issuecomment-7626902198).
+  - V-1 BASSA (le sole regole facevano un backup con esito OK): chiusa in f5f72c9e (#961-R4).
+  - V-2 COSMETICA: la docstring di `backup_cifrato_cmd` non cita le regole. È la stessa cosmetica già sotto.
+  - V-3 COSMETICA: un errore di lettura delle regole si vede solo nel messaggio, con esito OK. È voluto (fail-safe); il doctor non guarda dentro l'immagine (R-944R6-3).
 
 - R-958R4-1 BASSA (file facoltativo illeggibile faceva fallire tutto il backup): chiusa prima del commit (#959-R4).
 - R-959R4-1 BASSA (test non provava la rimozione del file a metà): chiusa prima del commit (#960-R4).

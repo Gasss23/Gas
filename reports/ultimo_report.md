@@ -31,6 +31,12 @@ Sotto-chat di M1, ramo `claude/backup-gas-regole` da main d9816b6a, PR #470. Com
   - #958-R4 e #959-R4: APPROVATO CON RISERVE. Le riserve R-958R4-1 e R-959R4-1 sono chiuse prima del commit.
   - #960-R4: APPROVATO.
 
+## Verifica esterna e correzione
+
+- Verifica esterna su 43d7010d: APPROVATO CON RISERVE (https://github.com/Gasss23/Gas/pull/470#issuecomment-7626902198).
+  - V-1 BASSA, chiusa in f5f72c9e (review #961-R4 APPROVATO): con memoria, `.env` e cronologia assenti, le sole regole facevano un'immagine con esito OK. Ora il caso dà «nessun file da salvare», come prima della #470. Test `test_solo_regole_fisse_non_fanno_un_backup`, suite 64 passed, mutante ucciso.
+  - V-2 e V-3 COSMETICHE: la docstring di `backup_cifrato_cmd` non cita le regole; un errore di lettura delle regole si vede solo nel messaggio. Restano aperte, nel §7 dell'handoff.
+
 ## Anomalie
 
 - Nessuna. `hdiutil` vero e il Portachiavi non sono provati: servono il Mac, e qui i test usano un `_Mac` finto.
