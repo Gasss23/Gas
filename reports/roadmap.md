@@ -1,6 +1,6 @@
 # GAS — ROADMAP COMPLETA
 
-> Aggiornata il 19 ottobre 2026; **riallineata a `main` il 6 dicembre 2026** (commit `c81f30f`, PR fino alla #441: R2, R3, R7, R8, R10, R11, capitoli 0, 3 e 5). Lo stato del giorno è in `reports/stato_progetto.md`.
+> Aggiornata il 19 ottobre 2026; **riallineata a `main` il 6 dicembre 2026** (commit `94f01b8`, PR fino alla #443: R2, R3, R7, R8, R10, R11, capitoli 0, 3 e 5). Lo stato del giorno è in `reports/stato_progetto.md`.
 > Base: la roadmap completa dell'11 ottobre (`main` al commit `ea4a368`), più gli avanzamenti fino al 19 ottobre (`main` al commit `2536ffd`, PR #219) e le decisioni prese dall'operatore il 19 ottobre in chat vocale.
 > È la fonte unica della roadmap (regola di `CLAUDE.md` del 19 ottobre): la copia nel progetto claude.ai va tolta.
 
@@ -268,13 +268,14 @@ Pezzi decisi a luglio-agosto e mai costruiti.
 - ✅ **Riflessione automatica** (fetta 2, decisa il 15 ottobre): a fine compito notturno riuscito e a ogni `clear` (PR #211, #212). Provata sul Mac.
 - ✅ **Riassunto pertinente con scadenza** (fetta 3, R-199-3 chiusa, PR #213); usato solo se pertinente, niente lezioni quasi uguali (PR #215, #216). Provato sul Mac (15-16 ottobre).
 - Limite dichiarato: dopo una lettura o una compressione i riassunti restano "non fidati" e non vengono riusati fino a `clear`.
+- ✅ **Errori dei provider dal testo o dagli attributi difettosi** (10 dicembre, PR #454): non fermano più la cascata di `rifletti` e non fanno più crashare la CLI in `run_turn` (§9). Si leggono con `_testo_eccezione` e `_attributo_sicuro`.
 - ⏳ 👤 Lezioni #4, #5, #6 da rivedere a testo, dopo questa verifica (parere dell'agente: approva 6 e 5, rifiuta 4).
 - ⏳ Riflessione al tetto del budget (R2): analizza cosa ha fatto Gas, se era utile e come farlo con meno token.
 - ⏳ Fonti vere nel catalogo della conoscenza (oggi c'è solo una fonte di prova), fonti da indirizzo web, studio programmato.
 - ⏳ **Studiare dai video** (disegno di giugno; nessuna decisione il 19 ottobre): YouTube → trascrizione, più i fotogrammi → concetti, dichiarando i dubbi → memoria. Instagram escluso. La parte di rete in un componente isolato. Primo passo: prototipo fuori dal motore. Tre bracci in ordine di rischio: conoscenza; poi istruzioni, con diff e ripristino; poi codice. Rapporto al mattino e approvazione voce per voce.
 - ⏳ Collegare un errore alla sua soluzione; "confidenza" sui fatti salvati; valore precedente quando un contatto cambia (R1, R4 e nota della sonda del 23 settembre).
 - ⏳ Gemini che ogni tanto scarta la riflessione: alla prossima, leggere il motivo nel registro.
-- ⏳ Piccole: R-202-1, R-202-2, R-204-1, errore possibile nel ramo d'eccezione di `rifletti`. Prova col modello vero mai fatta nell'ambiente di sviluppo.
+- ⏳ Piccole: R-202-1. Chiuse il 10 dicembre (PR #453): R-202-2 (il messaggio del recap NON fidato dice di usare `clear`, o `gas fida-contatto` se il pin ha lead non fidati), R-204-1 (test sugli insiemi disgiunti) e il ramo d'eccezione di `rifletti`. Per quest'ultima la fonte non si trova: la voce c'era già nella roadmap importata il 20 ottobre (`98e7d57b`) senza un riferimento. Sono chiuse le due letture possibili: il testo dell'errore va solo nel log, marcato NON FIDATO (PR #453); un'eccezione il cui testo non si legge non ferma più la riflessione (PR #454, altra sotto-chat). Prova col modello vero mai fatta nell'ambiente di sviluppo.
 - 🅿️ Dal Blueprint: "tabù" dopo un tuo veto, riflessione notturna sui registri.
 
 ### R10 — Aggiustarsi e programmarsi da solo ⏳ 🔒 R5
@@ -356,11 +357,11 @@ Verifica del 10 dicembre (PR della sotto-chat di M1): ogni voce che ha un identi
 - ✅ Tetti di tempo duri (R7, #402, #408, #427). Resta: il riepilogo Telegram si spegne solo con `0`.
 - Disco senza blocco dei file: il giro si ferma e avvisa; da riprovare sul server.
 - Nessun timer per Linux: esiste solo quello del Mac.
-- `setup_notte.md` dice ancora "Gas non può modificare il proprio motore": oggi può, con firma. Testo da riallineare.
+- ✅ `setup_notte.md` diceva "Gas non può modificare il proprio motore": già riallineato, oggi dice che può modificarlo solo con la tua firma su Telegram (verificato il 10 dicembre).
 
 ### 5.4 Memoria, conoscenza, vettori
 - F-diario-args, F-args-pin (vedi R6).
-- ✅ R-fts-1 (tetto alle parole cercate): chiusa (`FTS_MAX_TOKEN` a `modules/memory/store.py:592`, `_token_fts` a `:596`, test T95) (verificato nel codice il 10 dicembre). Aperte le figlie (`reports/stato_storico.md:1422`): R-412-1 BASSA, si tengono le prime 12 parole, stopword incluse; R-412-2 COSMETICA, T95 parziale. Aperte anche R-fts-2, R-fts-3, R-e2e-refactor-1/2, R-k4-3 (minori o cosmetiche).
+- ✅ R-fts-1 (tetto alle parole cercate): chiusa (`FTS_MAX_TOKEN` a `modules/memory/store.py:592`, `_token_fts` a `:609`, test T95) (verificato nel codice il 10 dicembre). Figlie (`reports/stato_storico.md:1422`): R-412-1 BASSA chiusa il 10 dicembre (PR #458), le parole vuote italiane non entrano nella ricerca e non consumano il tetto di 12, le sigle tutte maiuscole restano (test T95b, T95c); R-412-2 COSMETICA, T95 parziale, aperta. Aperte anche R-fts-2, R-fts-3, R-e2e-refactor-1/2, R-k4-3 (minori o cosmetiche).
 - Prova reale della conoscenza: 2 su 3; fallisce la domanda di una parola sola.
 - Iniezione "comportamentale": mitigata, non chiusa.
 - R-lez-bis-1 (cosmetica), R-lez-2 (nessun blocco strutturale sugli strumenti delle lezioni, coperto da un test).
@@ -374,7 +375,7 @@ Verifica del 10 dicembre (PR della sotto-chat di M1): ogni voce che ha un identi
 - R-vec-3: riprovare sul server nuovo che il motore dei vettori si carichi.
 - ✅ Tre comandi dei vettori ignoravano la variabile che sposta l'archivio: già chiusa con R7, oggi c'è un'unica fonte del percorso (`_percorso_vettori` in `gas.py`). Verificato nel codice il 10 dicembre.
 - ✅ R26-1, R26-2: codice d'uscita del backup esterno e un test mancante. Chiuse il 10 dicembre (PR #455): `gas backup` esce con 1 se la copia off-site configurata fallisce (T33i), e un test prova l'aggancio del kernel (T33j).
-- Nessun test per i due comandi dei vettori.
+- ✅ Nessun test per i due comandi dei vettori: chiusa il 10 dicembre (PR #456). T93b provava solo il percorso; T93c prova `calibrate-vectors` ed `eval-vectors` con un archivio finto ma disponibile (diario piccolo, soglia suggerita, nessun risultato, statistiche, risultati sopra e sotto soglia).
 - R1-R4 della rubrica: quattro ritocchi a codice e test.
 - R-crm-diario-rr: un test mai ri-revisionato.
 - Riserve vecchie di giugno, mai chiuse e senza dettaglio in nessun file: R-test-1 (tetto finestra), R2 #6 (cambio cartella), R3 #4 (falsi allarmi sui percorsi), foto di sicurezza "TASK C", aggancio di fine sessione, R-mem, R-mem2a.
@@ -382,7 +383,7 @@ Verifica del 10 dicembre (PR della sotto-chat di M1): ogni voce che ha un identi
 - ✅ Il registro `gas_debug.log` aveva un percorso relativo: già chiusa, oggi è accanto a `gas.py` (`_LOG_PATH` in `gas.py`, lo usa anche doctor). Verificato nel codice il 10 dicembre.
 
 ### 5.5 Telegram e telemetria
-- R-tel-budget-perf: il costo si ricalcola rileggendo tutto il registro a ogni turno.
+- ✅ R-tel-budget-perf: il costo si ricalcolava rileggendo tutto il registro a ogni turno. Già chiusa: oggi si leggono solo le righe nuove (`_daily_cost_usd`, `_COSTI_CACHE` in `gas.py`, test T94). Verificato il 10 dicembre.
 - R-tel-tool_res (cosmetica).
 - F5 delle fondamenta: una sola cronologia condivisa nel bot.
 - Il bot ri-esegue i messaggi modificati; i messaggi oltre 60 caratteri contano sempre come "complessi".

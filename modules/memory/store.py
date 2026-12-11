@@ -591,13 +591,36 @@ def normalizza_telefono(telefono: Optional[str]) -> str:
 # enorme non deve costare una MATCH enorme). Parole doppie tolte, ognuna accorciata.
 FTS_MAX_TOKEN = 12
 FTS_MAX_TOKEN_CHARS = 40
+# R-412-1: parole vuote italiane (articoli, preposizioni, congiunzioni, ausiliari). Non
+# entrano nella ricerca e non consumano il tetto: nel diario le parole sono in AND, e
+# «di»* o «il»* restringevano i risultati invece di aiutarli. Confronto esatto, in minuscolo.
+FTS_PAROLE_VUOTE: frozenset = frozenset({
+    "a", "ad", "al", "alla", "alle", "agli", "ai", "allo", "che", "chi", "ci", "col", "con",
+    "da", "dal", "dalla", "dalle", "dagli", "dai", "dallo", "del", "della", "delle", "degli",
+    "dei", "dello", "di", "e", "ed", "è", "gli", "ha", "hai", "ho", "i", "il", "in", "la",
+    "le", "lo", "ma", "mi", "ne", "nel", "nella", "nelle", "negli", "nei", "nello", "non",
+    "o", "per", "si", "sono", "su", "sul", "sulla", "sulle", "sugli", "sui", "sullo", "ti",
+    "tra", "fra", "un", "una", "uno", "vi", "se",
+    # R-940-2: elisioni, che \w+ separa dalla parola dopo («dell'avvocato» → dell, avvocato)
+    "dell", "nell", "all", "sull", "dall", "l", "c",
+})
 
 
 def _token_fts(token: List[str]) -> List[str]:
-    """Prime FTS_MAX_TOKEN parole distinte, ognuna di al massimo FTS_MAX_TOKEN_CHARS."""
+    """Prime FTS_MAX_TOKEN parole distinte, ognuna di al massimo FTS_MAX_TOKEN_CHARS, in
+    minuscolo. Le parole vuote (FTS_PAROLE_VUOTE) si saltano e non contano nel tetto
+    (R-412-1), tranne le sigle: almeno 2 caratteri tutti maiuscoli («AI», «SUI», R-940-1),
+    in una ricerca che non è tutta in maiuscolo (R-941-1: «È», «L'», «E» a inizio frase o
+    «DI» in un testo urlato restano parole vuote). Se la ricerca è fatta solo di parole
+    vuote si tengono quelle, così non resta a vuoto. `token` arriva come scritto
+    dall'utente (maiuscole comprese)."""
+    urlato = bool(token) and all(t.isupper() for t in token)
+    piene = [t for t in token
+             if (len(t) >= 2 and t.isupper() and not urlato)
+             or t.lower() not in FTS_PAROLE_VUOTE]
     visti: List[str] = []
-    for t in token:
-        t = t[:FTS_MAX_TOKEN_CHARS]
+    for t in (piene or token):
+        t = t.lower()[:FTS_MAX_TOKEN_CHARS]
         if t not in visti:
             visti.append(t)
             if len(visti) >= FTS_MAX_TOKEN:
@@ -1158,7 +1181,7 @@ class MemoryStore:
         virgolette neutralizzano i caratteri speciali della sintassi FTS5
         (operatori AND/OR/NOT, parentesi, ecc.) → nessun errore di sintassi su
         input arbitrario dell'utente. '' se non c'è alcun token (→ nessuna ricerca)."""
-        token = _token_fts(re.findall(r"\w+", str(testo or "").lower(), flags=re.UNICODE))
+        token = _token_fts(re.findall(r"\w+", str(testo or ""), flags=re.UNICODE))
         if not token:
             return ""
         return " ".join(f'"{t}"*' for t in token)
