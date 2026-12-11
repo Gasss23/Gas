@@ -121,7 +121,7 @@ _INVISIBILE_PIN = re.compile("[\ufe00-\ufe0f\U000e0100-\U000e01ef\u115f\u1160\u3
 # Secondo passaggio di M1 sulla #463: categorie Unicode tolte dai campi del pin (formato,
 # segni combinanti, uso privato, non assegnati). I segni combinanti si tolgono DOPO la
 # composizione NFC, così le lettere accentate restano.
-_CATEGORIE_VIA_PIN: frozenset = frozenset({"Cf", "Mn", "Me", "Co", "Cn"})
+_CATEGORIE_VIA_PIN: frozenset = frozenset({"Cf", "Mn", "Me", "Co", "Cn", "Cs"})
 
 
 def _campo_pin(text: Any) -> str:
@@ -134,7 +134,10 @@ def _campo_pin(text: Any) -> str:
     invisibili noti (R-955CN-2): selettori di variante U+FE00-FE0F e U+E0100-E01EF,
     riempitivi Hangul U+115F, U+1160, U+3164, U+FFA0. Secondo passaggio di M1 sulla
     #463: dopo la composizione NFC via anche i segni combinanti (Mn, Me), l'uso privato
-    (Co), i non assegnati (Cn) e il braille vuoto U+2800. Limite: un nome in una
+    (Co), i non assegnati (Cn), i surrogati isolati (Cs: farebbero fallire la codifica
+    verso il provider) e il braille vuoto U+2800. «Non assegnato» dipende dalla
+    versione di Unicode del Python in uso: su un Python vecchio un carattere recente
+    sparisce dal pin (mai dalla rubrica). Limite: un nome in una
     scrittura che usa segni combinanti senza forma composta li perde nel pin (non in
     rubrica); altri caratteri che non si vedono, fuori da queste liste, passano."""
     s = "".join(ch for ch in unicodedata.normalize("NFC", _sanitize_memory_text(str(text)))
@@ -5315,18 +5318,28 @@ class GasKernel:
                     nota = (f"⚠ Esiste anche un lead con la chiave «#{n}»: qui c'è quello "
                             f"con id {n}.")
             return c, nota
+        # get_contatto non ha trovato l'id (o è fallita per un momento): prima di dare il
+        # lead con la chiave «#N» si guarda la rubrica, così l'id resta il primo (V-1 bot
+        # #467: un guasto passeggero non deve far vincere in silenzio un altro lead)
         esatto = self.memory.get_contatto_per_chiave(termine)
-        if esatto:
-            return esatto, None
         leggi_id = getattr(self.memory, "leggi_contatti", None)
         letti_id = (leggi_id(includi_lapidi=True) if callable(leggi_id)
                     else self.memory.lista_contatti())
         if letti_id is None:
+            if esatto:
+                return esatto, (f"⚠ Rubrica dei lead NON letta: qui c'è il lead con la chiave "
+                                f"«#{n}»; non so se esiste anche un lead con id {n}.")
             return None, ("⚠ Rubrica dei lead NON letta (lettura fallita): non so se il "
                           f"lead #{n} c'è. Riprova tra poco.")
         per_id = {x["id"]: x for x in letti_id if isinstance(x.get("id"), int)}
         if n in per_id:
-            return _segui(per_id[n], per_id.get)
+            c, nota = _segui(per_id[n], per_id.get)
+            if c is not None and esatto and esatto.get("id") != c.get("id"):
+                nota = (f"⚠ Esiste anche un lead con la chiave «#{n}»: qui c'è quello "
+                        f"con id {n}.")
+            return c, nota
+        if esatto:
+            return esatto, None
         return None, f"Nessun lead con id #{n}."
 
     def _trova_contatto(self, termine: str) -> Tuple[Optional[Dict[str, Any]], Optional[str]]:

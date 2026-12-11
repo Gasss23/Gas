@@ -15632,6 +15632,11 @@ try:
     _j124 = gas._campo_pin("Jose\u0301 A\u0300\u0300 x\u20dd\ue000\U000e0fff\u2800y")
     check("T124j categorie Mn, Me, Co, Cn e U+2800 tolte, accenti composti tenuti",
           _j124 == "José À xy", repr(_j124))
+    # secondo passaggio di M1 sulla #467: un surrogato isolato (Cs) fuori dal pin, che così
+    # si codifica sempre in UTF-8 verso il provider
+    _cs124 = gas._campo_pin("Lu\ud800ca")
+    check("T124j surrogato isolato tolto, il campo si codifica in UTF-8",
+          _cs124 == "Luca" and bool(_cs124.encode("utf-8")), repr(_cs124))
     # T124k — V-1 bot #463 su daa4a976: un'azione dei lead parcheggiata alla firma non è [KO]
     _k124k = kernel_tmp()
     _e124k = _k124k._esito_diario("salva_contatto",
@@ -15673,6 +15678,27 @@ try:
         _m124l.get_contatto = _gc124l
     check("T124l get_contatto fallita, rubrica leggibile: il lead si trova lì (col canonico)",
           _c124l3 is not None and _c124l3["id"] == _idn124l and _n124l3 is None, str(_n124l3))
+    # V-1 bot #467: get_contatto fallita per un momento, id N e chiave «#N» di due lead
+    # diversi → vince ancora l'id (dalla rubrica), con la nota
+    try:
+        _m124l.get_contatto = lambda _i: None
+        _c124l5, _n124l5 = _k124l._trova_contatto(f"#{_id124l}")
+    finally:
+        _m124l.get_contatto = _gc124l
+    check("T124l get_contatto fallita con id e chiave «#N» diversi: l'id, con la nota",
+          _c124l5 is not None and _c124l5["id"] == _id124l
+          and "Esiste anche un lead con la chiave" in (_n124l5 or ""), str(_n124l5))
+    # rubrica illeggibile ma chiave «#N» trovata: la chiave, con la nota che l'id non è certo
+    _sv124l6 = (_m124l.get_contatto, _m124l.leggi_contatti)
+    try:
+        _m124l.get_contatto = lambda _i: None
+        _m124l.leggi_contatti = lambda *_a, **_k: None
+        _c124l6, _n124l6 = _k124l._trova_contatto(f"#{_id124l}")
+    finally:
+        _m124l.get_contatto, _m124l.leggi_contatti = _sv124l6
+    check("T124l rubrica illeggibile, chiave «#N» trovata: la chiave, con la nota",
+          _c124l6 is not None and _c124l6["chiave"] == f"#{_id124l}"
+          and "NON letta" in (_n124l6 or ""), str(_n124l6))
     _c124l4, _n124l4 = kernel_tmp()._trova_contatto("#5")
     check("T124l rubrica vuota: «Nessun lead con id»",
           _c124l4 is None and _n124l4 == "Nessun lead con id #5.", str(_n124l4))
