@@ -1,0 +1,27 @@
+# R5 — bot Telegram di Gas, sempre acceso (generato da scripts/server/installa_server.sh).
+[Unit]
+Description=Gas - bot Telegram (sempre acceso)
+After=network-online.target
+Wants=network-online.target
+# Non si arrende mai (anche dopo un'ora senza rete riparte ogni 30 secondi). A ogni crollo
+# parte l'allarme, che però manda al massimo un messaggio all'ora (allarme.sh).
+StartLimitIntervalSec=0
+OnFailure=gas-allarme@%n.service
+
+[Service]
+Type=simple
+User=@UTENTE@
+WorkingDirectory=@CARTELLA@
+# Il .env lo carica gas.py da sé all'avvio
+ExecStart=@CARTELLA@/.venv/bin/python gas.py telegram
+Restart=always
+RestartSec=30
+# Al riavvio del bot si ferma solo il bot: i compiti in sottofondo che ha lanciato
+# (staccati, start_new_session) continuano, come sul Mac con launchd.
+# Niente PrivateTmp qui (R-940R5-1): al riavvio systemd cancellerebbe la /tmp privata che i
+# compiti sopravvissuti usano ancora (cartelle temporanee del cervello forte).
+KillMode=process
+MemoryMax=@MEMORIA@
+
+[Install]
+WantedBy=multi-user.target

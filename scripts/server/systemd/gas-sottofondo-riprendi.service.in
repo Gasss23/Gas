@@ -1,0 +1,19 @@
+# R5 — al boot riprende i compiti in sottofondo interrotti (R7 fetta 2).
+[Unit]
+Description=Gas - ripresa dei compiti in sottofondo al boot
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+User=@UTENTE@
+WorkingDirectory=@CARTELLA@
+ExecStart=@CARTELLA@/.venv/bin/python gas.py sottofondo-riprendi
+# Il compito ripreso parte staccato ma resta nel gruppo di processi di questo servizio:
+# senza RemainAfterExit, finito il comando systemd fermerebbe il servizio e lo ucciderebbe.
+RemainAfterExit=yes
+PrivateTmp=true
+MemoryMax=@MEMORIA@
+
+[Install]
+WantedBy=multi-user.target
