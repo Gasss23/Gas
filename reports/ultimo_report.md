@@ -1,24 +1,29 @@
-# Report — 2026-12-10 — Stato del progetto: PR #459 e #460 unite e riallineate a main (sotto-chat di M1)
+# Report — 2026-12-10 — Backup cifrato: riserve dei due passaggi di sicurezza (PR #462)
 
 ## DECISIONI UMANE RICHIESTE
 
-1. Merge della PR #460 (solo documenti): la porta M1 all'operatore. La #459 è chiusa, con un commento che rimanda alla #460.
+1. Merge della PR #462: revisore APPROVATO CON RISERVE (solo BASSE), serve il sì dell'operatore via M1.
+2. Secondo passaggio di sicurezza claude.ai su 9c0e3ce5 (via M1): OK, nessuna ALTA o MEDIA; 3 BASSE tracciate in `reports/stato_progetto.md` per una fetta successiva.
 
 ## Esito
 
-Richiesta di M1: unire la #459 (chat CRM) e la #460 in una sola PR riallineata a main, chiudere le V-1 del bot di tutte e due, chiudere l'altra PR.
-- **Riallineamento a main 5ff8b57e** — FATTA. Merge `14f2b23b`: per i file in conflitto ho preso la versione di main, poi ho rimesso il contenuto delle due PR. Memoria del revisore unita (righe della #460 e della #459, nessun doppione). Review #960-merge APPROVATO.
-- **Contenuto della #459 portato qui** — FATTA:
-  - decisioni 26-28 del CRM, domanda 2 con la risposta parziale, guida §7 e riga del CRM nella roadmap (diff della #459 applicata pulita);
-  - fatti del CRM sul Mac (copia cifrata attiva dal 10-12, prova di ripristino fatta, `git stash` sul Mac);
-  - «Da fare sul Mac» aggiornato e prossimo passo 6 (deal per broker e messaggi al momento giusto).
-- **V-1 del bot sulla #460** — FATTA. «PR aperte» elenca esattamente le PR aperte su GitHub dopo questa: #449, #451, #461, #462, #463, #464, #413.
-- **V-1 del bot sulla #459** — FATTA. La riga «Firma #435» su main dice già che la #445 è mergiata. Nella riga «Notte #423 e CRM» il residuo della voce 9 è chiuso dalla #440.
-- **Stato** — #458 e #444 fra le mergiate; prossimi passi 1 e 4 aggiornati; la notizia della #460 in bacheca è rimessa.
-- **#459** — chiusa con un commento che rimanda alla #460.
-- **V-1 MEDIA del bot su 4d7d6bae** — FATTA. Tre righe di main nella memoria del revisore (#391, #599, #692-M2) erano state spezzate dalla mia pulizia dei doppioni (`splitlines()` taglia anche su separatori non standard). Ora la memoria è quella di main più le 6 righe nuove.
+Primo giro (3 BASSE del secondo passaggio su #452, più V-1 del bot #452):
+- **BASSA 1 — cartelle temporanee rimaste dopo un'uccisione**: FATTA. Pulizia all'avvio di quelle più vecchie di 1 ora; SIGTERM/SIGHUP → `SystemExit` (solo sopra il gestore di serie, `nohup` rispettato).
+- **BASSA 2 — provvisorio in iCloud che seguiva i collegamenti**: FATTA. `O_CREAT|O_EXCL|O_NOFOLLOW` 0600 e copia dei byte; tolto se la copia fallisce.
+- **BASSA 3 — ripristino fallito a metà**: FATTA. Si toglie solo ciò che la chiamata ha creato; superiori 0700; `dest` dentro Documenti, Scrivania o iCloud Drive rifiutata.
 
-## Anomalie
+Secondo giro (secondo passaggio claude.ai su cf33e2cd, via M1):
+- **MEDIA — la pulizia toglieva ogni `gas-backup-*` della cartella temporanea, anche di altri programmi**: FATTA. Cartelle di lavoro dentro `gettempdir()/gas-lavoro-<uid>` (cartella vera dell'utente, 0700, controllata con lstat); pulizia solo lì e solo sui nomi fatti da mkdtemp. Test dello scenario `gas-backup-mio-progetto/importante.txt`.
+- **BASSA — secondo SIGTERM durante la pulizia**: FATTA. Dal primo segnale gli altri si ignorano.
+- **BASSA — segnale durante l'attach con immagine già montata**: FATTA. Se il punto risulta montato, prima si stacca e poi si cancella.
+- R-953R4-1 (test dei gestori di segnale): chiusa.
 
-- Cosmetiche della #960: «PR aperte» diventa esatta solo dopo il merge della #460 e la chiusura della #459; lo stato è a 128 righe, sopra le ~100 di CLAUDE.md §11.
-- I fatti sul Mac del CRM sono dichiarazioni dell'operatore portate dalla #459: il repo non vede il Mac.
+Riallineamento a main 28332bce (#460 mergiata, solo documenti; richiesta di M1): FATTA, merge senza file del perimetro, quindi senza review.
+Riallineamento a main 5ff8b57e (richiesta di M1, PR in conflitto): FATTA. Merge `8f423493`; lo stato è quello di main con la sola riga «Backup cifrato R4 (#452)» del ramo, con le riserve della #462 (le «PR aperte» le riscrive la #460). Review #962-merge APPROVATO. Kernel sul merge 1304 PASS, 0 FAIL; backup 59 passed.
+
+Controlli:
+- Test del backup: 30 → 59 (`59 passed`). Suite kernel sul merge con main: 1280 PASS, 0 FAIL.
+- Revisore: #951-R4 BOCCIATO → #952 → #953 → #954-R4 APPROVATO CON RISERVE; merge di main (#447) #955-R4-merge APPROVATO CON RISERVE.
+- Verifica esterna su cf33e2cd: APPROVATO CON RISERVE (V-1 conteggio test, corretta; V-2/V-3 BASSE tracciate).
+- Bot su cb784fc4: V-1 MEDIA = handoff e report fermi a 2082bc10 (corretta da questo /fine-task, con verdetto #954 integrale e R-954R4-1/2 in stato); V-2 e V-3 BASSE tracciate in `reports/stato_progetto.md` (V-3 anche nella guida).
+- Riserve aperte: R-954R4-1/2 (test), R-955-2 (cartella delle copie fuori da iCloud non rifiutata), bot V-2/V-3, verifica esterna V-2/V-3. Tutte BASSE, in `reports/stato_progetto.md`.
