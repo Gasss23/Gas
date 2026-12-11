@@ -48,6 +48,7 @@ Elenco controllato su GitHub il 10-12, tolte poi le PR mergiate (#461, #462, #46
 
 - **#449** R6: regole fisse dell'operatore, struttura vuota e file d'esempio (`claude/r6-regole-fisse`).
 - **#413** (codex) sito TradeGasFX, solo documenti, ferma da novembre.
+- **Falso rosso del bot** (`claude/bot-nessun-finding`, sotto-chat di M1): «Nessun finding ALTA o MEDIA.» non blocca più; tocca la macchina del bot, il merge lo decide l'operatore.
 
 ## Problemi dell'ambiente
 

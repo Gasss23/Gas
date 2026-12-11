@@ -435,6 +435,21 @@ _RISERVA_REGISTRATA = re.compile(
 _CODA_NON_FINDING = re.compile(r"^[*_#> ]*(?:NON VERIFICATO|RACCOMANDAZIONE)[*_ ]*:", re.M)
 
 
+# Falso rosso #464 (fd716857, 11-12): il bot chiude la lista con «Nessun finding ALTA o
+# MEDIA.» e quelle due parole maiuscole venivano lette come gravità (check failure con
+# solo BASSE e COSMETICHE). Si toglie SOLO una riga che è per intero quella frase: segni
+# d'elenco e grassetto ammessi, «Nessun»/«Nessuna», «finding»/«riserva»/«riserve»
+# facoltativi, una o due gravità ALTA/MEDIA unite da «/», «o», «e», «né» (non la virgola:
+# «ALTA, MEDIA» si può leggere «non ALTA, ma MEDIA»), punto finale facoltativo. La coda
+# è lineare (R-956BOT-1: «[ \t]*\.?[ \t*_]*» senza punto era quadratica). Qualsiasi altra cosa sulla riga («…, ma V-5 è MEDIA», «tranne V-2»)
+# la lascia intera e letta con le regole di prima (nel dubbio blocca). «NESSUN» tutto
+# maiuscolo resta bloccante, come «NON» in _GRAVITA_NEGATA.
+_RIGA_NESSUN_GRAVE = re.compile(
+    r"^[ \t>*_•-]*[Nn]essun[ao]?(?:[ \t]+(?:finding|riserva|riserve))?[ \t]+"
+    r"(?:ALTA|MEDIA)(?:[ \t]*(?:/|o|e|né)[ \t]*(?:ALTA|MEDIA))?(?:[ \t]*\.)?[ \t*_]*\r?$",
+    re.M)
+
+
 def _gravita_nel_testo(testo: str, minori: dict[str, str] | None = None) -> set[str]:
     """Gravità citate nel testo libero: "V-1 (media)", "F-2 (MEDIA-BASSA)" e ogni parola
     ALTA/MEDIA maiuscola dopo FINDING ("V-1 — MEDIA — x"). Le citazioni di riserve già
@@ -442,6 +457,7 @@ def _gravita_nel_testo(testo: str, minori: dict[str, str] | None = None) -> set[
     del campo strutturato: nelle righe «V-n (BASSA|COSMETICA)» che concordano col campo
     decide l'etichetta (fix bot #411/#394, vedi `_ETICHETTA_MINORE`)."""
     minori = minori or {}
+    testo = _RIGA_NESSUN_GRAVE.sub("", testo)
     sezione = _RISERVA_REGISTRATA.sub(r"\1", _dopo_finding(testo))
     # Senza sezione FINDING non si sa dove finiscono i finding: tutto il testo conta.
     coda = _CODA_NON_FINDING.search(sezione) if re.search(r"^\W*FINDING:", testo, re.M) else None

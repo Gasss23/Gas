@@ -2188,3 +2188,66 @@ class TestMergeAutonomo:
         assert _conclusione(tmp_path) == attesa
         assert _titolo(tmp_path) != be.TITOLO_MERGE_AUTONOMO
         assert "Merge autonomo" not in json.loads((tmp_path / "review.json").read_text())["body"]
+
+
+class TestNessunFindingGrave:
+    """Falso rosso #464 (fd716857, 11-12): la frase finale «Nessun finding ALTA o MEDIA.»
+    bloccava una verifica con sole BASSE e COSMETICHE. Si toglie solo la riga intera."""
+
+    TESTO_464 = (
+        "VERIFICA ESTERNA #464 — APPROVATO CON RISERVE\nFINDING:\n"
+        "- V-1 (BASSA) — reports/stato_progetto.md:83: frase vecchia sul merge.\n"
+        "- V-2 (BASSA) — reports/diff_sessione.md non corrisponde al diff.\n"
+        "- V-3 (COSMETICA) — reports/handoff.md §5: frase ripetuta.\n"
+        "- V-4 (COSMETICA) — stato oltre le 100 righe.\n"
+        "Nessun finding ALTA o MEDIA.\nNON VERIFICATO: -")
+
+    def _v(self, testo, finding=None):
+        finding = finding or [_f("V-1", "BASSA"), _f("V-2", "BASSA"),
+                              _f("V-3", "COSMETICA"), _f("V-4", "COSMETICA")]
+        return _verdetto("APPROVATO CON RISERVE", finding, testo)
+
+    def test_464_non_blocca_piu(self):
+        assert be.decidi(self._v(self.TESTO_464), SHA, SHA)[0] == "APPROVE"
+
+    @pytest.mark.parametrize("riga", [
+        "Nessun finding ALTA o MEDIA.",
+        "Nessun finding ALTA/MEDIA.",
+        "**Nessuna ALTA o MEDIA.**",
+        "- Nessun finding ALTA né MEDIA",
+        "Nessuna riserva MEDIA",
+    ])
+    def test_frase_intera_non_conta(self, riga):
+        testo = "FINDING:\n- V-1 (BASSA) — x.\n" + riga + "\n"
+        assert be._gravita_nel_testo(testo) == {"BASSA"}
+
+    @pytest.mark.parametrize("riga", [
+        "Nessun finding ALTA o MEDIA, ma V-5 è MEDIA.",
+        "Nessun finding ALTA tranne V-2 (MEDIA).",
+        "NESSUN finding ALTA o MEDIA.",
+        "Nessun finding ALTA o MEDIA. V-6: grave.",
+        "Nessun problema ALTA",
+        "Nessun finding ALTA, MEDIA",
+    ])
+    def test_frase_con_altro_resta_bloccante(self, riga):
+        testo = "FINDING:\n- V-1 (BASSA) — x.\n" + riga + "\n"
+        assert be._gravita_nel_testo(testo) & {"ALTA", "MEDIA"}
+
+    def test_finding_vero_resta_bloccante(self):
+        testo = self.TESTO_464.replace("Nessun finding", "- V-5 (MEDIA) — y.\nNessun finding")
+        # R-956BOT-2: nel campo strutturato solo BASSE, così il COMMENT viene dal testo
+        v = self._v(testo, [_f("V-1", "BASSA"), _f("V-5", "BASSA")])
+        assert be.decidi(v, SHA, SHA)[0] == "COMMENT"
+
+    def test_campo_strutturato_vince_sulla_frase(self):
+        v = self._v(self.TESTO_464, [_f("V-1", "BASSA"), _f("V-2", "MEDIA")])
+        assert be.decidi(v, SHA, SHA)[0] == "COMMENT"
+
+    @pytest.mark.parametrize("coda", ["x", ". x", "*" * 10 + "x"])
+    def test_tempo_lineare_frase(self, coda):
+        # R-956BOT-1: con «[ \t]*\.?[ \t*_]*» 16000 spazi costavano secondi, 64000 minuti
+        import time
+        testo = "FINDING:\n- V-1 (BASSA) — x.\nNessun finding ALTA" + " " * 200_000 + coda
+        t0 = time.monotonic()
+        be._gravita_nel_testo(testo)
+        assert time.monotonic() - t0 < 2
