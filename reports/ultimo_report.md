@@ -18,6 +18,8 @@ Fetta unica: **documenti da riallineare** (roadmap 5.3 e 5.9). È una voce fuori
 
 Solo documenti: niente revisore né verifica esterna.
 
+- Merge di main 5ff8b57e (11-12, su richiesta di M1: la PR era in conflitto). Conflitti solo nei report di sessione (regola 3). Il merge porta da main file del perimetro identici, quindi il revisore ha fatto un controllo a tre vie: #950-DOC-merge APPROVATO.
+
 ## Anomalie
 
 - Il primo ramo (`claude/riallinea-setup-notte`, da main 069284a2) col merge di main avrebbe portato nel diff staged anche il codice arrivato da main, cioè il perimetro di review. Ho ripreso il solo commit dei documenti su un ramo nuovo da main b522727c (`claude/riallinea-documenti`). Il vecchio ramo non ha PR ed è superato.
