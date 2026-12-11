@@ -57,6 +57,8 @@ quota. Finché l'etichetta non esiste quel comando fallisce e il bot non parte m
 
 ## F. Dopo il test di convalida (te lo dico io quando)
 
+> ✅ **Fatto.** `verifica-bot` è tra i check obbligatori del ruleset `main-lock`, verificato via API il 2026-10-08 (CLAUDE.md §10). Il passo qui sotto resta come documentazione.
+
 Ruleset `main-lock` → **Require status checks to pass** → aggiungi il check **`verifica-bot`**
 scegliendo come sorgente l'App `gas-verificatore` (così il ruleset salva l'`integration_id`
 dell'App: un check omonimo pubblicato da Actions o da un'altra App non conta). NON serve
