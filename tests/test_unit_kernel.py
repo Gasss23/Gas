@@ -15571,6 +15571,38 @@ try:
     _m124i.update_stato_contatto(_id124i2, "contattato", non_fidato=True)
     _m124i.update_stato_contatto(_id124i2, "risposto")
     _m124i.upsert_contatto("i3@esempio.it", nome="Tre")
+    # R-965CN-1: atomicità vera — un errore del DB dopo l'INSERT (nella lettura del
+    # canonico) annulla anche il lead: niente lead scritto senza il suo segno
+    _rc124i = _m124i._risolvi_canonico
+    def _rompi124i(*_a, **_k):
+        raise _sqlite3.OperationalError("database is locked")
+    try:
+        _m124i._risolvi_canonico = _rompi124i
+        _r124i_at = _m124i.upsert_contatto("atomico@esempio.it", nome="Atomico", non_fidato=True)
+        _r124i_esist = _m124i.upsert_contatto("i3@esempio.it", nome="Tre cambiato", non_fidato=True)
+    finally:
+        _m124i._risolvi_canonico = _rc124i
+    check("T124i errore dopo l'INSERT: niente lead nuovo, il lead esistente resta com'era",
+          _r124i_at is None and _r124i_esist is None
+          and _m124i.get_contatto_per_chiave("atomico@esempio.it") is None
+          and _m124i.get_contatto_per_chiave("i3@esempio.it")["nome"] == "Tre"
+          and _m124i.get_contatto_per_chiave("i3@esempio.it")["non_fidato"] == 0)
+    # R-965CN cosmetica 1: una catena di 10 salti arriva ancora al canonico
+    _k124c = kernel_tmp()
+    _ids124c = []
+    for _i124c in range(11):
+        _ids124c.append(_k124c.memory.upsert_contatto(f"c{_i124c}@esempio.it", nome=f"C{_i124c}"))
+    _gc124c = {i: dict(_k124c.memory.get_contatto(i)) for i in _ids124c}
+    for _a124c, _b124c in zip(_ids124c, _ids124c[1:]):
+        _gc124c[_a124c]["merged_into"] = _b124c
+    _sv124c = _k124c.memory.get_contatto
+    try:
+        _k124c.memory.get_contatto = lambda _i: _gc124c.get(_i)
+        _c124c, _n124c = _k124c._trova_contatto(f"#{_ids124c[0]}")
+    finally:
+        _k124c.memory.get_contatto = _sv124c
+    check("T124i catena di 10 salti: il canonico, non «troppo lunga»",
+          _c124c is not None and _c124c["id"] == _ids124c[-1] and _n124c is None, str(_n124c))
     check("T124i memoria: upsert e cambio di stato mettono il segno e non lo tolgono",
           _m124i.get_contatto_per_chiave("i1@esempio.it")["non_fidato"] == 1
           and _m124i.get_contatto_per_chiave("i2@esempio.it")["non_fidato"] == 1
@@ -15603,10 +15635,10 @@ try:
     # T124k — V-1 bot #463 su daa4a976: un'azione dei lead parcheggiata alla firma non è [KO]
     _k124k = kernel_tmp()
     _e124k = _k124k._esito_diario("salva_contatto",
-                                  "Azione in attesa di approvazione umana (id=3): ...")
+                                  "Azione in attesa di approvazione umana (ID: 3).")
     check("T124k azione dei lead in attesa di firma: «[IN ATTESA]», non [KO]",
           _e124k == "[IN ATTESA] firma dell'operatore"
-          and gas._riga_diario_pin("salva_contatto", "approvata id=3 | " + _e124k)
+          and gas._riga_diario_pin("salva_contatto", "pending id=3 | " + _e124k)
           == ("salva_contatto", "(dettagli con ricorda)"), _e124k)
     # T124l — ricorda per «#<id>»: chiave «#N» e id N di due lead diversi (V-1 bot su
     # 87200ccf), catena di lapidi rotta a metà (V-2 bot su daa4a976), get_contatto fallita

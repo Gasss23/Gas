@@ -5297,7 +5297,7 @@ class GasKernel:
         def _segui(primo: Dict[str, Any], leggi: Callable[[int], Optional[Dict[str, Any]]]
                    ) -> Tuple[Optional[Dict[str, Any]], Optional[str]]:
             c: Optional[Dict[str, Any]] = primo
-            for _ in range(10):
+            for _ in range(11):  # 10 salti seguiti, l'undicesimo giro controlla l'ultimo
                 verso = (c or {}).get("merged_into")
                 if not isinstance(verso, int):
                     return c, None
