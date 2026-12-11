@@ -5,7 +5,7 @@
 > Roadmap: `reports/roadmap.md`. Storico, finding chiusi e riserve vecchie per esteso: `reports/stato_storico.md`. Notizie tra le chat: `reports/bacheca.md`.
 > Regola di scrittura: una riga per voce, al massimo 2-3 righe di schermo; il dettaglio va nell'handoff della PR e, quando invecchia, nello storico.
 
-## Su main (4e741caf, 11 dicembre)
+## Su main (9fa54d9e, 11 dicembre)
 
 - **Mergiate il 10-12** (via dell'operatore, catena di M1):
   - #442 (8e617466) R2 salvavita del forte: in un giorno Gas consuma al massimo il 25% del limite settimanale stimato, poi si ferma e avvisa;
@@ -30,8 +30,8 @@
   - #451 (927b3abc) R5: preparazione del server Netcup (script, servizi systemd, allarme, guida);
   - #464 (7e14f177) documenti vecchi riallineati (runbook Hetzner storico, passo F del bot, voci 5.9);
   - #449 (d9816b6a) R6 regole fisse dell'operatore: struttura vuota e file d'esempio;
-  - #465 (4e741caf) CLAUDE.md §3 (6): un solo riepilogo finale, cumulativo e verificato.
-  - #467 R6: riserve basse della #463 (segno «non fidato» atomico, pin più pulito);
+  - #465 (4e741caf) CLAUDE.md §3 (6): un solo riepilogo finale, cumulativo e verificato;
+  - #467 (9fa54d9e) R6: riserve basse della #463 (segno «non fidato» atomico, pin più pulito).
   Dopo il merge della #442: riavviare bot, voce e CRM sul Mac.
 - **Cervello**: «Sempre Opus» acceso di default (`GAS_SOLO_OPUS`, PR #397): ciò che l'operatore scrive o dice va solo a Claude Opus con `claude -p` (R2 via B, acceso sul Mac dal 27-10); col forte fermo Gas si ferma e lo dice. La cascata gratuita vale solo con `GAS_SOLO_OPUS=0`.
 - **R7 Direttore v2**: fette 1-5 fatte. Ripresa dopo un crash (#364) e al boot (#398), stato dei lavori ricorrenti del giro di notte (#399), tetti di tempo duri del sottofondo (#402) e del giro di notte (#408, #427), piano a passi scritto dal forte con `segna_passo` (#426, #431).
@@ -122,9 +122,8 @@ Tutte BASSE o COSMETICHE salvo dove è scritto. Il testo completo è nell'archiv
 
 ## Da fare sul Mac (operatore)
 
-- **Subito, una volta (merge del 10-11 dicembre, controllati su GitHub l'11-12: #440, #442 tetto di spesa, #444 messaggio di notte a frasi fisse, #445, #446, #447 e #463 memoria, #448, #449 regole fisse, #450, #451, #452 e #462 backup cifrato, #453, #454, #455, #456, #457, #458, #460, #461, #464)**: `cd ~/Gas && git pull`, poi riavvio di bot Telegram, server voce e CRM. Senza il pull il Mac gira ancora col codice vecchio (bot #442 V-3: tetto 4,60 e avvisi ripetuti).
-- Dopo i merge di Mani alla voce: `GAS_RICHIESTE_AUTORI` nel `.env`, poi riavvio del bot Telegram e del server voce.
-- Voce: prova col modello italiano e con le soglie dell'interruzione; togliere dal `.env` una vecchia `GAS_ASCOLTO_SOGLIA_INTERRUZIONE=0.8`, se c'è (bot #400 V-1).
+- Solo all'accensione di F5 (decisione 1 sopra, passo 4 di `reports/mani_voce_piano.md`): `GAS_RICHIESTE_AUTORI` nel `.env` col login dell'esecutore, poi riavvio del bot Telegram. Oggi nel `.env` mancano anche `GAS_RICHIESTE_REPO` e i login.
+- Voce: prova col modello italiano e con le soglie dell'interruzione. L'ascolto usa ancora «hey_jarvis» e la verifica della voce è registrata per quel modello: per passare all'italiano `bash scripts/voce/installa.sh --italiano` (scelta dell'operatore). La vecchia `GAS_ASCOLTO_SOGLIA_INTERRUZIONE=0.8` non è nel `.env` (controllato l'11-12).
 - Firma dei comandi (#435): una volta `python gas.py firma-chiavi`, poi PR con la chiave pubblica in `modules/sviluppo/chiave_comandi.pub` (oggi vuota).
 - CRM sull'iPhone: togliere e riaggiungere la dashboard alla schermata Home per l'icona della #436 (sul Mac token, scheda e `installa.sh` fatti, vedi sotto).
 - Archivio della conoscenza mai creato (avviso `knowledge_fts` del doctor).
@@ -139,6 +138,7 @@ Tutte BASSE o COSMETICHE salvo dove è scritto. Il testo completo è nell'archiv
 - CRM: password della scheda `GAS_CRM_SCHEDA_PASSWORD` nel `.env` (impostata dall'operatore a inizio dicembre: «tutto fatto inclusa la password»), token nuovo (6-12, almeno 12 caratteri) e `installa.sh` rilanciato; **copia cifrata giornaliera ATTIVA dal 10-12** in iCloud Drive «Gas CRM (copie cifrate)» (prova di scrittura riuscita). Password `GAS_CRM_BACKUP_PASSWORD` nel `.env` e nell'app Password del Mac (voce «Gas CRM backup»). RISCHIO ACCETTATO dall'operatore il 10-12: la password è comparsa in chat (output del Terminale incollato) e non è stata cambiata. **Prova di ripristino FATTA il 10-12**: `python -m modules.crm ripristina … --dest /tmp/prova_crm.db` → «Database ripristinato», copia aperta con la password e integra, poi cancellata. Nella copia risultavano 0 clienti: giusto, l'operatore non ne ha ancora inseriti (confermato il 10-12).
 - Git sul Mac (10-12): una modifica locale a `.claude/agents/memoria_revisore.md` messa da parte con `git stash` («memoria revisore del Mac, 10-12») prima del `git pull`: da guardare con `git stash show -p` e poi tenere o buttare.
 - Backup cifrato R4 (11-12): password nel Portachiavi (servizio `gas-backup-cifrato`, controllo: `security find-generic-password -a "$USER" -s gas-backup-cifrato`) e nel gestore dell'operatore; primo backup `gas-20261211-164658.dmg` e secondo `gas-20261211-165021.dmg` in iCloud Drive «Gas (copie cifrate)», aperto dall'operatore col doppio clic e la password del gestore: dentro `.env`, `.gas_history.json`, `.gas_memory.db` con le stesse dimensioni degli originali. Ripristino del secondo provato lo stesso giorno in `~/Gas-ripristino-20261211-171531`: `.env` e `.gas_history.json` identici agli originali (sha256), `.gas_memory.db` integro (quick_check ok) con le stesse righe in ogni tabella. Nessun timer: i backup si lanciano a mano.
+- Codice e servizi (11-12, 17:24): `~/Gas` portato a main 4e741caf con `git pull --ff-only` (era a 959060e4, 261 commit indietro; le tre righe locali della memoria del revisore, review Trading Office #924-TO/#925-TO, rimesse in coda e ancora non committate); riavviati con `launchctl kickstart -k` server voce, ascolto e CRM. Bot Telegram (era spento) acceso dall'agente in una scheda del terminale dell'app con `caffeinate -s python3 gas.py telegram`: si ferma se si chiude la scheda o si riavvia il Mac, non è un servizio launchd.
 
 ## Prossimi passi
 
