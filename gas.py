@@ -106,6 +106,23 @@ def _sanitize_memory_text(text: str) -> str:
     return re.sub(r'[\x00-\x08\x0b\x0c\x0e-\x1f\x7f\x80-\x9f]', '', text)
 
 
+def _lezione_una_riga(testo: Any) -> str:
+    """Una lezione nel prompt è UNA riga (roadmap §5.4): via i caratteri di formato (Cf:
+    bidi, larghezza zero) e ogni separatore che Python considera spazio (a-capo Unicode
+    U+2028/U+2029, NEL, VT, FF, tab, separatori di file) diventa uno spazio singolo. Vale
+    anche per le lezioni scritte prima del rifiuto in `aggiungi_lezione`."""
+    t = "".join(ch for ch in str(testo) if unicodedata.category(ch) != "Cf")
+    return " ".join(t.split())
+
+
+def _lezione_visibile(testo: Any) -> str:
+    """Per `gas lezioni lista` (cosmetica #963): ogni carattere invisibile o di controllo
+    (le stesse categorie che `aggiungi_lezione` rifiuta) si vede come ⟨U+XXXX⟩, così chi
+    approva una lezione scritta prima del rifiuto vede anche un RLO o un a-capo Unicode."""
+    return "".join(f"⟨U+{ord(ch):04X}⟩" if unicodedata.category(ch) in ("Zl", "Zp", "Cc", "Cf", "Cs")
+                   else ch for ch in str(testo))
+
+
 def _vero(v: Any) -> bool:
     """Booleano passato dal modello: True solo per true/1/"true"/"sì" (una stringa
     qualsiasi come "false" non deve valere vero)."""
@@ -4953,7 +4970,7 @@ class GasKernel:
             return "", ""
         try:
             lezioni = self.memory.get_lezioni_approvate(limit=10)
-            righe = [r for r in (_sanitize_memory_text(l.get("testo", ""))
+            righe = [r for r in (_sanitize_memory_text(_lezione_una_riga(l.get("testo", "")))
                                  for l in lezioni or []) if r]
 
             def _blocco(rr: List[str]) -> str:
@@ -5175,7 +5192,7 @@ class GasKernel:
                       if l.get("stato") == "approvata"
                       or (l.get("stato") in ("rifiutata", "ritirata")
                           and ":non_fidato" not in str(l.get("turni_sorgente") or ""))]
-            righe_note = [_sanitize_memory_text(" ".join(str(l.get("testo") or "").split()))
+            righe_note = [_sanitize_memory_text(_lezione_una_riga(l.get("testo") or ""))
                           for l in decise[:RIFLESSIONE_LEZIONI_NOTE]]
             if not solo_forte:  # ai gratuiti niente lezioni che nominano un lead
                 righe_note = ([] if _ident is None else
@@ -7861,7 +7878,7 @@ def lezioni_cmd(root_dir: Optional[str] = None) -> int:
                 turni_label = " | turni: <illeggibile>"
             decisa = f" | decisa: {str(l.get('decisa_il') or '')[:10]}" if l.get("decisa_il") else ""
             autore_label = f" | autore: {l.get('autore', '?')}"
-            print(f"  [{l['id']:>4}] [{l['stato']:<10}] {l['testo']}"
+            print(f"  [{l['id']:>4}] [{l['stato']:<10}] {_lezione_visibile(l['testo'])}"
                   f"{autore_label}{decisa}{turni_label}")
         return 0
 
