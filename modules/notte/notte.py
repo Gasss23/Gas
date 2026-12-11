@@ -58,14 +58,21 @@ Invarianti di sicurezza:
   e il giro arriva in fondo col timer del tetto ancora appeso nell'avviso, il giro
   si ferma da sé dopo l'attesa (bot #427 V-1); se invece anche un compito resta
   appeso, il processo resta appeso (tre guasti insieme: dichiarato, R-895R7-3). LIMITI dichiarati: `claude -p` non
-  viene fermato e può finire la richiesta in corso (R-866R7-1); l'avviso
-  «INTERROTTO» non riporta i compiti già finiti nella notte e il riepilogo del
-  mattino (ultimo_giro.md) non si scrive (V-3 bot #408, 2° giro): di quei
-  compiti restano le righe di metadati nel diario; se il timer scatta DOPO
-  l'ultimo compito (firme scadute, stato del mattino, riepilogo) il giro
-  finisce lo stesso «INTERROTTO» e si perde il riepilogo su Telegram (V-3 bot
-  #408, provato da un test); ultimo_giro.md si scrive solo se il giro ci
-  arriva prima dell'arresto (R-889R7-2).
+  viene fermato e può finire la richiesta in corso (R-866R7-1).
+  Resoconto dell'arresto (V-3 bot #408, R7, 2026-12-06): prima dell'avviso, senza
+  rete, il timer scrive un ultimo_giro.md MINIMO con i compiti già finiti (stesso
+  formato del riepilogo normale, più l'avviso dell'arresto e il nome del compito
+  fermato a metà), salvo che il giro abbia già scritto il suo; l'avviso
+  «INTERROTTO» su Telegram elenca gli stessi compiti con i soli metadati (nome
+  dal catalogo, esito, tool, durata), mai la risposta né l'errore del modello.
+  Nel resoconto minimo mancano lo stato del mattino e quello dei lavori
+  ricorrenti (stato_lavori.json è già salvato dopo ogni compito). Se il timer
+  scatta mentre il giro sta scrivendo il proprio riepilogo, resta quello scritto
+  per ultimo (file temporanei distinti, mai un file a metà). Se il timer scatta
+  DOPO l'ultimo compito il giro finisce lo stesso «INTERROTTO», ora con l'elenco
+  dei compiti. Se la scrittura del resoconto si appende (disco), il timer di
+  sicurezza ferma il processo e l'avviso Telegram si perde (scelta dichiarata:
+  prima il disco, che non dipende dalla rete, poi la rete).
   La riflessione di fine compito (fetta 2.6/2) parte solo se il compito è
   rimasto sotto il suo tetto, ma il suo tempo NON entra nella «durata» né nel
   tetto per compito: conta solo in quello del giro, che può sforare di una
@@ -75,12 +82,17 @@ Invarianti di sicurezza:
   giro tiene ancora il lock: testo fisso «NON avviato») e a lock già
   rilasciato, se Telegram è configurato
   (TELEGRAM_BOT_TOKEN + TELEGRAM_ALLOWED_IDS) e GAS_NOTTE_TELEGRAM non vale
-  "0", parte un messaggio breve per l'operatore. Contiene SOLO metadati
-  (compito, esito, tool, durata, negate/in attesa, avvisi del giro), MAI il
-  testo della risposta né il messaggio d'errore: non sono fidati (un link o
-  un'istruzione del modello finirebbe sul telefono come se l'avesse scritta
-  Gas). Il testo resta in .gas_notte/ultimo_giro.md. Un invio fallito viene
-  solo loggato: non cambia l'exit code del giro.
+  "0", parte un messaggio breve per l'operatore. LISTA BIANCA (decisione
+  dell'operatore del 2026-12-10, che sostituisce la regola del riassunto del 6-12):
+  il messaggio si costruisce SOLO da codice deterministico con frasi fisse. Ci
+  entrano solo: il nome del compito dal catalogo dell'operatore, se passa
+  `_NOME_RE` (altrimenti «voce N»); l'esito come simbolo fisso (✅ fatto,
+  ❌ fallito, ⏸ saltato); conteggi (tool, negate, in attesa di firma, lezioni,
+  avvisi, durata) e i numeri del kernel (spesa, consumo del cervello forte, lead,
+  firme in attesa). MAI testo prodotto dal modello o arrivato da terzi (risposta,
+  errore, nomi di strumenti, testo degli avvisi), nemmeno filtrato.
+  Il testo intero resta in .gas_notte/ultimo_giro.md.
+  Un invio fallito viene solo loggato: non cambia l'exit code del giro.
 - Riflessione automatica (FASE 2.6 fetta 2, decisione operatore 2026-10-15): a
   fine di ogni compito RIUSCITO (esito ok: niente seconda cascata quando i
   provider stanno già fallendo, V-1 bot #211; non scaduto per tempo,
@@ -145,14 +157,17 @@ ARRESTO_FINE_GIRO = ("giro scaduto e avviso del tetto duro ancora appeso: proces
 TETTO_DURO_NOTTE = "tetto di tempo duro del giro superato: processo fermato"
 TETTO_TIMER_NOTTE_S = 30 * 86400  # attesa massima del timer (R-866R7-3: niente OverflowError)
 GIRO_OCCUPATO = "giro_occupato"  # valore di `interrotto` quando il lock è già preso
-MAX_AVVISI_TELEGRAM = 5          # avvisi riportati nel messaggio del mattino
-MAX_AVVISO_CHARS = 200           # lunghezza di ciascun avviso nel messaggio
 GIORNI_LEAD_FERMO = 7            # lead attivo senza aggiornamenti da tanti giorni = fermo
+STRUMENTI_MAX_NOMI = 4           # nomi di strumenti per compito nel riepilogo su disco, poi «+N»
 STATO_LAVORI = "stato_lavori.json"  # R7 fetta 3: stato dei lavori ricorrenti
 KO_DI_FILA_PAUSA = 3             # ko di fila dopo i quali un lavoro va «da non ritentare»
 GIORNI_PAUSA = 7                 # giorni di pausa di un lavoro «da non ritentare»
 STATI_LAVORO = ("fatto", "in_sospeso", "fallito", "da_non_ritentare")
 _NOME_RE = re.compile(r"[a-z0-9_-]{1,40}")
+# Lista bianca del messaggio del mattino (decisione dell'operatore del 2026-12-10): l'esito
+# è uno di questi simboli fissi; un valore sconosciuto conta come fallito (fail-closed).
+ESITI_MATTINO = {"ok": "✅ fatto", "ko": "❌ fallito", "saltato": "⏸ saltato"}
+_TIPO_ERRORE_RE = re.compile(r"[A-Za-z_][A-Za-z0-9_]{0,60}")  # nome del tipo d'eccezione
 _NEGATA = "Operazione negata"
 _IN_ATTESA = "Azione in attesa di approvazione umana"  # gas.py _parcheggia_e_notifica
 
@@ -297,6 +312,69 @@ def _rifletti_compito(kernel: Any, nome: str) -> Dict[str, Any]:
         return {"ok": False, "lezioni": 0}
 
 
+def _nomi_strumenti(kernel: Any) -> frozenset:
+    """Nomi degli strumenti nello schema del kernel (`tools_schema`). Un nome di tool scelto
+    dal modello va su Telegram solo se è qui. Kernel senza schema → vuoto. Mai eccezioni."""
+    try:
+        return frozenset(t["function"]["name"] for t in getattr(kernel, "tools_schema", None) or []
+                         if isinstance(t.get("function", {}).get("name"), str))
+    except Exception:
+        return frozenset()
+
+
+def _testo_strumenti(strumenti: Any) -> str:
+    """«ricorda, salva_contatto ×2, +1»: al massimo STRUMENTI_MAX_NOMI nomi, i più usati.
+    «altri» = nomi fuori dallo schema (mai mostrati). Vuoto se non ce n'è."""
+    if not isinstance(strumenti, dict) or not strumenti:
+        return ""
+    noti = sorted(((n, v) for n, v in strumenti.items() if n != "altri"),
+                  key=lambda x: (-x[1], x[0]))
+    parti = [n if v == 1 else f"{n} ×{v}" for n, v in noti[:STRUMENTI_MAX_NOMI]]
+    resto = len(noti) - STRUMENTI_MAX_NOMI
+    if resto > 0:
+        parti.append(f"+{resto}")
+    if strumenti.get("altri"):
+        parti.append(f"altri ×{strumenti['altri']}")
+    return ", ".join(parti)
+
+
+def _nome_voce(nome: Any, numero: int) -> str:
+    """Nome del compito per Telegram: quello del catalogo dell'operatore solo se passa il
+    controllo stretto `_NOME_RE` (a-z 0-9 _ -, max 40), altrimenti «voce N», dove N è la
+    posizione nel messaggio (ordine di esecuzione, non il numero nel catalogo). Mai eccezioni."""
+    return nome if isinstance(nome, str) and _NOME_RE.fullmatch(nome) else f"voce {numero}"
+
+
+def _conteggio(v: Any) -> int:
+    """Un conteggio per Telegram: solo interi non negativi (bool e altro → 0)."""
+    return v if isinstance(v, int) and not isinstance(v, bool) and v > 0 else 0
+
+
+def _intero(v: Any) -> Optional[int]:
+    """Un numero intero del kernel per Telegram (bool e altro → None, «non letto»)."""
+    return v if isinstance(v, int) and not isinstance(v, bool) else None
+
+
+def _simbolo(e: Dict[str, Any]) -> str:
+    """Esito come simbolo fisso; un esito sconosciuto (o non stringa) vale ❌ (fail-closed)."""
+    esito = e.get("esito")
+    return ESITI_MATTINO.get(esito, ESITI_MATTINO["ko"]) if isinstance(esito, str) \
+        else ESITI_MATTINO["ko"]
+
+
+def _parti_conteggi(e: Dict[str, Any]) -> List[str]:
+    """«N tool» e la durata in secondi (solo se è un numero finito e non negativo)."""
+    parti = [f"{_conteggio(e.get('tool'))} tool"]
+    durata = e.get("durata")
+    try:
+        if (isinstance(durata, (int, float)) and not isinstance(durata, bool)
+                and math.isfinite(durata) and 0 <= durata < 10 ** 9):
+            parti.append(f"{float(durata):.1f}s")
+    except (OverflowError, ValueError):  # R-944R7-4: un intero enorme non fa perdere il messaggio
+        pass
+    return parti
+
+
 def _esegui_compito(kernel: Any, compito: Dict[str, str], notte_dir: Path,
                     max_sec: float = MAX_SEC_COMPITO_DEFAULT,
                     al_termine: Optional[Callable[[], None]] = None) -> Dict[str, Any]:
@@ -307,7 +385,9 @@ def _esegui_compito(kernel: Any, compito: Dict[str, str], notte_dir: Path,
     diario, così un crash in quel momento non fa riprendere un compito già finito."""
     nome = compito["nome"]
     esito: Dict[str, Any] = {"nome": nome, "esito": "ko", "tool": 0,
-                             "risposta": "", "errore": "", "negate": 0, "in_attesa": 0}
+                             "risposta": "", "errore": "", "negate": 0, "in_attesa": 0,
+                             "strumenti": {}}
+    noti = _nomi_strumenti(kernel)
     t0 = time.monotonic()
     gen = None
     scaduto = False
@@ -321,6 +401,10 @@ def _esegui_compito(kernel: Any, compito: Dict[str, str], notte_dir: Path,
             tipo = ev.get("type") if isinstance(ev, dict) else None
             if tipo == "tool_res":
                 esito["tool"] += 1
+                # nome scelto dal modello: va su Telegram SOLO se è nello schema del kernel
+                n = ev.get("nome")
+                chiave = n if isinstance(n, str) and n in noti else "altri"
+                esito["strumenti"][chiave] = esito["strumenti"].get(chiave, 0) + 1
                 out = str(ev.get("output", ""))
                 if "cancello" in ev:
                     # R-222-2: l'esito lo dice il kernel, non l'inizio del testo (un
@@ -393,6 +477,9 @@ def _componi_riepilogo(inizio: str, catalogo: Path, esiti: List[Dict[str, Any]],
         ripreso = " — ripreso dopo un'interruzione" if e.get("ripreso") else ""  # R-406-3
         righe += [f"## {e['nome']} — {e['esito'].upper()} "
                   f"({e['tool']} tool, {e.get('durata', 0)}s){ripreso}", ""]
+        strumenti = _testo_strumenti(e.get("strumenti"))
+        if strumenti:
+            righe += [f"Strumenti usati: {strumenti}", ""]
         if e.get("negate") or e.get("in_attesa"):
             righe += [f"Azioni bloccate dal cancello o negate: {e.get('negate', 0)} · "
                       f"in attesa della tua firma su Telegram: {e.get('in_attesa', 0)}", ""]
@@ -422,56 +509,51 @@ def _componi_riepilogo(inizio: str, catalogo: Path, esiti: List[Dict[str, Any]],
 def componi_messaggio_telegram(inizio: str, esiti: List[Dict[str, Any]],
                                avvisi: List[str], solo_conteggi: bool = False,
                                lezioni_in_attesa: Optional[int] = None,
-                               stato: Optional[Dict[str, Any]] = None) -> str:
-    """Riepilogo breve del giro per Telegram: solo metadati, mai la risposta del
-    modello né il testo degli errori (non fidati). Con `solo_conteggi` (testo
-    completo oltre il limite di Telegram) restano i soli conteggi.
+                               stato: Optional[Dict[str, Any]] = None,
+                               saltati: Optional[List[Any]] = None) -> str:
+    """Riepilogo breve del giro per Telegram, a LISTA BIANCA (decisione dell'operatore del
+    2026-12-10): frasi fisse, nome del compito solo se passa `_NOME_RE` (sennò «voce N»),
+    esito come simbolo fisso (ESITI_MATTINO), conteggi e numeri del kernel. Mai la risposta,
+    l'errore, i nomi degli strumenti né il testo degli avvisi. Con `solo_conteggi` (testo
+    oltre il limite di Telegram) restano i soli totali. `saltati` = nomi dei compiti del
+    catalogo che il giro non ha eseguito (tetto di tempo, pausa «da non ritentare», crash
+    ripetuti): una riga «⏸ saltato» ciascuno (R-944R7-1).
     `lezioni_in_attesa` = TUTTE le lezioni ancora da decidere (anche di giri o clear
     precedenti, R-345-3); None se non contate → solo quelle proposte stanotte."""
-    ok = sum(1 for e in esiti if e["esito"] == "ok")
+    ok = sum(1 for e in esiti if e.get("esito") == "ok")
+    saltati = list(saltati or [])
     righe = [f"Gas — giro notturno del {inizio}",
-             f"Compiti eseguiti: {len(esiti)} · ok: {ok} · ko: {len(esiti) - ok}"]
+             f"Compiti eseguiti: {len(esiti)} · ok: {ok} · ko: {len(esiti) - ok}"
+             + (f" · saltati: {len(saltati)}" if saltati else "")]
     righe += righe_stato_mattino(stato) + [""]  # solo numeri del kernel, mai nomi
-    nuove = sum(e["riflessione"]["lezioni"] for e in esiti
-                if e.get("riflessione") and e["riflessione"]["ok"])
+    nuove = sum(_conteggio(e["riflessione"].get("lezioni")) for e in esiti
+                if isinstance(e.get("riflessione"), dict) and e["riflessione"].get("ok"))
     # R-359-1: lista_lezioni dà [] anche a DB rotto: mai meno di quelle di stanotte.
-    lezioni = nuove if lezioni_in_attesa is None else max(nuove, lezioni_in_attesa)
+    lezioni = nuove if lezioni_in_attesa is None else max(nuove, _conteggio(lezioni_in_attesa))
     di_cui = f" (di cui {nuove} di stanotte)" if 0 < nuove < lezioni else ""
     riga_lezioni = (["", f"Lezioni da approvare: {lezioni}{di_cui} — python3 gas.py lezioni lista"]
                     if lezioni else [])
+    riga_avvisi = ["", f"Avvisi: {len(avvisi)} (dettagli nel riepilogo)"] if avvisi else []
+    fine = ["", f"Risposte e dettagli (testo NON verificato): {NOTTE_DIR}/{RIEPILOGO}"]
     if solo_conteggi:
-        # V-1 bot #217: anche nei soli conteggi resta il numero delle lezioni.
-        return "\n".join(righe + [
-            f"Avvisi: {len(avvisi)} (dettaglio troppo lungo per Telegram)"] + riga_lezioni + [
-            "", f"Risposte e dettagli (testo NON verificato): {NOTTE_DIR}/{RIEPILOGO}"])
-    for e in esiti:
-        segno = "OK" if e["esito"] == "ok" else "KO"
-        riga = f"{segno} {e['nome']} ({e['tool']} tool, {e.get('durata', 0)}s)"
-        note = []
-        if e.get("negate"):
-            note.append(f"negate: {e['negate']}")
-        if e.get("in_attesa"):
-            note.append(f"in attesa della tua firma: {e['in_attesa']}")
+        return "\n".join(righe + riga_avvisi + riga_lezioni + fine)
+    for i, e in enumerate(esiti, 1):
+        parti = _parti_conteggi(e)
+        if _conteggio(e.get("in_attesa")):
+            parti.append(f"in attesa della tua firma: {_conteggio(e.get('in_attesa'))}")
+        if _conteggio(e.get("negate")):
+            parti.append(f"negate: {_conteggio(e.get('negate'))}")
         if e.get("errore"):
-            note.append("errore (vedi riepilogo)")
+            parti.append("errore (dettagli nel riepilogo)")
         rif = e.get("riflessione")
-        if rif and rif["ok"] and rif["lezioni"]:
-            note.append(f"lezioni proposte: {rif['lezioni']}")
-        elif rif and not rif["ok"]:
-            note.append("riflessione non riuscita")
-        if note:
-            riga += " — " + ", ".join(note)
-        righe.append(riga)
-    if avvisi:
-        righe += ["", f"Avvisi: {len(avvisi)}"]
-        for a in avvisi[:MAX_AVVISI_TELEGRAM]:
-            a = a if len(a) <= MAX_AVVISO_CHARS else a[:MAX_AVVISO_CHARS] + "…"
-            righe.append(f"- {a}")
-        if len(avvisi) > MAX_AVVISI_TELEGRAM:
-            righe.append(f"- …e altri {len(avvisi) - MAX_AVVISI_TELEGRAM}")
-    righe += riga_lezioni
-    righe += ["", f"Risposte e dettagli (testo NON verificato): {NOTTE_DIR}/{RIEPILOGO}"]
-    return "\n".join(righe)
+        if isinstance(rif, dict) and rif.get("ok") and _conteggio(rif.get("lezioni")):
+            parti.append(f"lezioni proposte: {_conteggio(rif.get('lezioni'))}")
+        elif isinstance(rif, dict) and not rif.get("ok"):
+            parti.append("riflessione non riuscita")
+        righe.append(f"{_simbolo(e)} {_nome_voce(e.get('nome'), i)} ({', '.join(parti)})")
+    for j, nome in enumerate(saltati, len(esiti) + 1):
+        righe.append(f"{ESITI_MATTINO['saltato']} {_nome_voce(nome, j)}")
+    return "\n".join(righe + riga_avvisi + riga_lezioni + fine)
 
 
 def _giorni_fa(ts: Any, adesso: datetime) -> Optional[float]:
@@ -551,6 +633,7 @@ def stato_mattino(kernel: Any) -> Dict[str, Any]:
     stato: Dict[str, Any] = {"spesa": None, "tetto": _tetto_applicato() or None,
                              "log_illeggibili": 0, "lead_attivi": None, "lead_fermi": None,
                              "firme_in_attesa": None}
+    stato.update(_consumo_forte(getattr(kernel, "root", None)))
     try:
         costo = getattr(kernel, "_daily_cost_usd", None)
         if callable(costo):
@@ -591,6 +674,25 @@ def stato_mattino(kernel: Any) -> Dict[str, Any]:
     return stato
 
 
+def _consumo_forte(root: Any) -> Dict[str, Any]:
+    """Consumo di oggi del cervello forte (conto di Claude, R2: nel log dei token il suo
+    prezzo è 0, quindi la «spesa» da sola segnerebbe $0.00 con «Sempre Opus»). Ritorna
+    {"forte_usato": float|None, "forte_tetto": float} se il forte è acceso
+    (GAS_CLAUDE_CLI) o il conto ha un consumo o è illeggibile; altrimenti {}. Solo
+    lettura, senza modello. Mai eccezioni."""
+    if root is None:
+        return {}
+    try:
+        from gas import _env_flag, _leggi_uso_claude_cli, _tetto_claude_cli_usd
+        usato = _leggi_uso_claude_cli(Path(root))
+        if not (_env_flag("GAS_CLAUDE_CLI") or usato is None or usato > 0):
+            return {}
+        return {"forte_usato": usato, "forte_tetto": _tetto_claude_cli_usd()}
+    except Exception as e:
+        logging.warning("notte: consumo del forte non letto: %s", type(e).__name__)
+        return {}
+
+
 def _dollari(v: Any) -> Optional[float]:
     """Numero finito come float, altrimenti None (V-1 verifica esterna #241: mai
     «$nan» o «$inf» nel resoconto, anche se lo stato arriva da altrove)."""
@@ -619,18 +721,27 @@ def righe_stato_mattino(stato: Optional[Dict[str, Any]]) -> List[str]:
         r_spesa = "Spesa ultime 24 ore: non letta"
     else:
         r_spesa = f"Spesa ultime 24 ore: ${spesa:.2f}{r_tetto}"
-    rotte = stato.get("log_illeggibili") or 0
+    rotte = _intero(stato.get("log_illeggibili")) or 0  # R-944R7-3: solo interi
     if spesa is not None and rotte:
         r_spesa += (" — ATTENZIONE: log dei token illeggibile, spesa forse sottostimata"
                     if rotte < 0 else
                     f" — ATTENZIONE: {rotte} righe illeggibili nel log dei token, "
                     "spesa forse sottostimata")
-    attivi, fermi = stato.get("lead_attivi"), stato.get("lead_fermi")
+    righe_forte = []
+    if "forte_tetto" in stato:
+        usato, tetto_forte = _dollari(stato.get("forte_usato")), _dollari(stato.get("forte_tetto"))
+        r_tf = f" su un tetto di ${tetto_forte:.2f}" if tetto_forte is not None else ""
+        righe_forte = [f"Claude (cervello forte) oggi: conto illeggibile, forte fermo{r_tf}"
+                       if usato is None else
+                       f"Claude (cervello forte) oggi: ${usato:.2f}{r_tf} (equivalente API, "
+                       "indicativo)"]
+    attivi, fermi = _intero(stato.get("lead_attivi")), _intero(stato.get("lead_fermi"))
     r_lead = ("Lead attivi: non letti" if attivi is None else
-              f"Lead attivi: {attivi} (fermi da {GIORNI_LEAD_FERMO}+ giorni: {fermi})")
-    firme = stato.get("firme_in_attesa")
+              f"Lead attivi: {attivi} (fermi da {GIORNI_LEAD_FERMO}+ giorni: "
+              f"{'non letti' if fermi is None else fermi})")
+    firme = _intero(stato.get("firme_in_attesa"))
     r_firme = f"Firme in attesa: {'non lette' if firme is None else firme}"
-    return [r_spesa, r_lead, r_firme]
+    return [r_spesa] + righe_forte + [r_lead, r_firme]
 
 
 def _stampa_sicura(testo: str) -> None:
@@ -685,39 +796,78 @@ def _lezioni_in_attesa(kernel: Any) -> Optional[int]:
         return None
 
 
+def componi_messaggio_interrotto(ora: str, esiti: List[Dict[str, Any]],
+                                 compito_fermato: Optional[str] = None,
+                                 riepilogo: bool = False,
+                                 solo_conteggi: bool = False) -> str:
+    """V-3 bot #408: avviso del tetto duro con i compiti già finiti. Solo metadati del
+    kernel e nomi del catalogo che passano `_NOME_RE` (sennò «voce N»), con la stessa lista
+    bianca del messaggio del mattino. Con `solo_conteggi` niente righe per compito."""
+    righe = [f"Gas — giro notturno INTERROTTO alle {ora}: {TETTO_DURO_NOTTE}. "
+             "Dettagli in gas_debug.log."]
+    if compito_fermato:
+        righe.append(f"Compito fermato a metà: {_nome_voce(compito_fermato, len(esiti) + 1)} "
+                     "(il giro dopo lo riprende).")
+    if esiti:
+        ok = sum(1 for e in esiti if _simbolo(e) == ESITI_MATTINO["ok"])
+        righe += ["", f"Compiti finiti prima dell'arresto: {len(esiti)} · ok: {ok} · "
+                      f"ko: {len(esiti) - ok}"]
+        if not solo_conteggi:
+            for i, e in enumerate(esiti, 1):
+                righe.append(f"{_simbolo(e)} {_nome_voce(e.get('nome'), i)} "
+                             f"({', '.join(_parti_conteggi(e))})")
+    else:
+        righe.append("Nessun compito finito prima dell'arresto.")
+    if riepilogo:
+        righe += ["", f"Risposte e dettagli (testo NON verificato): {NOTTE_DIR}/{RIEPILOGO}"]
+    return "\n".join(righe)
+
+
 def _notifica_telegram(inizio: str, esiti: List[Dict[str, Any]], avvisi: List[str],
                        interrotto: Optional[str] = None,
                        lezioni_in_attesa: Optional[int] = None,
-                       stato: Optional[Dict[str, Any]] = None) -> None:
+                       stato: Optional[Dict[str, Any]] = None,
+                       compito_fermato: Optional[str] = None,
+                       riepilogo: bool = False,
+                       saltati: Optional[List[Any]] = None) -> None:
     """Compone e invia il riepilogo del mattino. Mai eccezioni: anche un errore nel
     comporre il messaggio è solo loggato e non cambia l'esito del giro (R-238-2).
     `interrotto` = nome del tipo d'eccezione se il giro si è fermato prima della
     fine, oppure GIRO_OCCUPATO se non è partito per il lock già preso: in entrambi
     i casi parte un testo fisso, così il silenzio non si confonde con «Telegram
-    spento» (V-1 bot #169, V-1 bot #170)."""
+    spento» (V-1 bot #169, V-1 bot #170). Col tetto duro (`interrotto` =
+    TETTO_DURO_NOTTE) il testo elenca anche i compiti già finiti (`esiti`), il compito
+    fermato a metà e, se `riepilogo`, dove sta il resoconto (V-3 bot #408)."""
     if os.environ.get("GAS_NOTTE_TELEGRAM", "").strip() == "0":
         return
     try:
         from modules.telegram.bot import TELEGRAM_MAX_CHARS, invia_notifica, lunghezza_telegram
         if interrotto is not None:
-            if interrotto == GIRO_OCCUPATO:
+            if interrotto == TETTO_DURO_NOTTE:
+                testo = componi_messaggio_interrotto(inizio, esiti, compito_fermato, riepilogo)
+                if lunghezza_telegram(testo) > TELEGRAM_MAX_CHARS:  # mai oltre il limite
+                    testo = componi_messaggio_interrotto(inizio, esiti, compito_fermato,
+                                                         riepilogo, solo_conteggi=True)
+            elif interrotto == GIRO_OCCUPATO:
                 # V-1 bot #170: il silenzio col lock occupato non è distinguibile da
                 # «Telegram spento»; un giro appeso lascerebbe muti anche i successivi.
                 testo = (f"Gas — giro notturno NON avviato alle {inizio}: un altro giro "
                          "è ancora in corso. Se succede più notti di fila, controlla "
                          "gas_debug.log.")
-            else:
-                testo = (f"Gas — giro notturno INTERROTTO alle {inizio}: {interrotto}. "
+            else:  # R-944R7-2: solo un identificatore Python, sennò una parola fissa
+                tipo = (interrotto if isinstance(interrotto, str)
+                        and _TIPO_ERRORE_RE.fullmatch(interrotto) else "errore")
+                testo = (f"Gas — giro notturno INTERROTTO alle {inizio}: {tipo}. "
                          "Dettagli in gas_debug.log.")
         else:
             testo = componi_messaggio_telegram(inizio, esiti, avvisi,
                                                lezioni_in_attesa=lezioni_in_attesa,
-                                               stato=stato)
+                                               stato=stato, saltati=saltati)
         if interrotto is None and lunghezza_telegram(testo) > TELEGRAM_MAX_CHARS:
             # V-1 verifica esterna #169: meglio i soli conteggi che nessun messaggio.
             testo = componi_messaggio_telegram(inizio, esiti, avvisi, solo_conteggi=True,
                                                lezioni_in_attesa=lezioni_in_attesa,
-                                               stato=stato)
+                                               stato=stato, saltati=saltati)
         inviato, motivo = invia_notifica(testo)
     except Exception as e:
         logging.warning("notte: riepilogo Telegram non inviato: %s", type(e).__name__)
@@ -747,8 +897,11 @@ def _env_budget() -> float:
     return v if math.isfinite(v) else 0.0
 
 
-def _scrivi_atomico(path: Path, testo: str) -> None:
-    tmp = path.with_name(f".{path.name}.tmp.{os.getpid()}")
+def _scrivi_atomico(path: Path, testo: str, suffisso: str = "") -> None:
+    """Scrive `testo` in `path` passando da un file temporaneo e os.replace. `suffisso`
+    distingue il temporaneo di un altro thread dello stesso processo (il timer del tetto
+    duro, V-3 bot #408): due scritture insieme non si mescolano mai nello stesso file."""
+    tmp = path.with_name(f".{path.name}.tmp.{os.getpid()}{suffisso}")
     tmp.write_text(testo, encoding="utf-8")
     os.replace(tmp, path)
 
@@ -1052,14 +1205,51 @@ def _arresto_di_sicurezza(termina: Callable[[], None],
 
 def _nuova_guardia() -> Dict[str, Any]:
     """R-866R7-2: stato condiviso tra il timer del tetto duro e la fine normale del giro:
-    chi chiude per primo vince (un solo avviso, niente uscita a metà riepilogo)."""
-    return {"lock": threading.Lock(), "chiuso": False, "compito": None}
+    chi chiude per primo vince (un solo avviso, niente uscita a metà riepilogo).
+    V-3 bot #408: il giro ci mette anche i dati del resoconto dell'arresto (`esiti` è la
+    stessa lista che riempie il giro; `riepilogo_scritto` = ultimo_giro.md già scritto)."""
+    return {"lock": threading.Lock(), "chiuso": False, "compito": None,
+            "esiti": None, "avvisi": None, "inizio": None, "catalogo": None,
+            "notte_dir": None, "riepilogo_scritto": False}
+
+
+def _riepilogo_arresto(guardia: Dict[str, Any],
+                       compito: Optional[str] = None) -> Tuple[List[Dict[str, Any]], bool]:
+    """V-3 bot #408: al tetto duro scrive un ultimo_giro.md minimo coi compiti già finiti,
+    senza rete e senza modello. Ritorna (compiti finiti, riepilogo presente su disco).
+    Non sovrascrive il riepilogo completo se il giro l'ha già scritto. `compito` = il
+    compito fermato a metà, letto una volta sola da chi chiama (#921: file e avviso
+    nominano lo stesso). Mai eccezioni."""
+    try:
+        fatti = list(guardia.get("esiti") or [])  # copia: il giro può ancora aggiungere
+    except Exception:
+        fatti = []
+    notte_dir = guardia.get("notte_dir")
+    if notte_dir is None:
+        return fatti, False
+    try:
+        with guardia["lock"]:
+            if guardia.get("riepilogo_scritto"):
+                return fatti, True
+        dove = (f"; il compito '{compito}' era a metà: resta in {IN_CORSO} e il giro dopo "
+                "lo riprende" if compito else "; tutti i compiti erano già finiti")
+        riga = (f"giro INTERROTTO alle {_ora_locale()}: {TETTO_DURO_NOTTE}{dove}. "
+                "Stato del mattino non calcolato.")
+        avvisi = list(guardia.get("avvisi") or []) + [riga]
+        testo = _componi_riepilogo(guardia.get("inizio") or _ora_locale(),
+                                   guardia.get("catalogo") or Path("?"), fatti, avvisi)
+        _scrivi_atomico(Path(notte_dir) / RIEPILOGO, testo, suffisso=".arresto")
+        return fatti, True
+    except Exception as e:  # §9: l'arresto avviene comunque
+        logging.warning("notte: riepilogo del tetto duro non scritto: %s", type(e).__name__)
+        return fatti, False
 
 
 def _giro_scaduto(guardia: Optional[Dict[str, Any]] = None) -> None:
     """Il giro è oltre `GAS_NOTTE_MAX_SEC_GIRO` + MARGINE_DURO_S: un compito è appeso dentro
     una chiamata (modello o strumento) e il controllo tra un evento e l'altro non arriva
-    mai. L'operatore riceve il testo fisso «INTERROTTO», poi il processo si ferma."""
+    mai. Ordine (R-921R7-2): timer di sicurezza armato, resoconto su disco, avviso
+    «INTERROTTO» coi compiti già finiti (solo metadati), arresto del processo."""
     guardia = guardia if guardia is not None else _nuova_guardia()
     with guardia["lock"]:
         if guardia["chiuso"]:
@@ -1081,7 +1271,11 @@ def _giro_scaduto(guardia: Optional[Dict[str, Any]] = None) -> None:
         logging.warning("notte: %s (compito in corso: %s)", TETTO_DURO_NOTTE,
                         guardia.get("compito") or "nessuno")
         _stampa_sicura(f"Giro notturno interrotto: {TETTO_DURO_NOTTE}")
-        _notifica_telegram(_ora_locale(), [], [], TETTO_DURO_NOTTE)
+        # V-3 bot #408: prima il resoconto su disco (niente rete), poi l'avviso coi compiti
+        compito = guardia.get("compito")  # letto una volta: file e avviso coincidono
+        fatti, c_e_riepilogo = _riepilogo_arresto(guardia, compito)
+        _notifica_telegram(_ora_locale(), fatti, [], TETTO_DURO_NOTTE,
+                           compito_fermato=compito, riepilogo=c_e_riepilogo)
     except Exception as e:  # §9: l'arresto avviene comunque
         logging.warning("notte: avviso del tetto duro non inviato: %s", type(e).__name__)
     finally:
@@ -1178,10 +1372,13 @@ def esegui_notte(root_dir: Optional[str] = None, catalogo: Optional[Path] = None
         # evento e l'altro; un compito appeso dentro una chiamata li scavalca. Oltre il tetto
         # del giro più un margine il processo si ferma da solo, con l'avviso «INTERROTTO».
         guardia = _nuova_guardia()
+        esiti: List[Dict[str, Any]] = []
+        # V-3 bot #408: i dati per il resoconto dell'arresto (stesse liste del giro)
+        guardia.update(esiti=esiti, avvisi=avvisi, inizio=inizio, catalogo=catalogo,
+                       notte_dir=notte_dir)
         tetto_duro = _arma_tetto_giro(max_giro + MARGINE_DURO_S,
                                       lambda: _giro_scaduto(guardia))
         tempo_finito = False
-        esiti: List[Dict[str, Any]] = []
         kernel: Any = None
         for i, c in enumerate(compiti):
             resta = max_giro - (time.monotonic() - t_giro)
@@ -1247,11 +1444,17 @@ def esegui_notte(root_dir: Optional[str] = None, catalogo: Optional[Path] = None
                                    righe_lavori(da_mostrare, lavori))
         try:
             _scrivi_atomico(notte_dir / RIEPILOGO, testo)
+            if guardia is not None:  # V-3 bot #408: il timer non lo sovrascrive più
+                with guardia["lock"]:
+                    guardia["riepilogo_scritto"] = True
         except Exception as e:
             logging.warning("notte: riepilogo non scritto: %s", e)
         _stampa_sicura(testo)
         # inviato a lock rilasciato (V-2 #169)
-        da_notificare = (inizio, esiti, avvisi, None, _lezioni_in_attesa(kernel), stato)
+        eseguiti = {e.get("nome") for e in esiti}
+        saltati_nomi = [c["nome"] for c in da_mostrare if c["nome"] not in eseguiti]
+        da_notificare = (inizio, esiti, avvisi, None, _lezioni_in_attesa(kernel), stato,
+                         None, False, saltati_nomi)
         if saltati_r7:  # R-406-1: un salto per crash ripetuti è un ko, anche se era l'unico
             return 1
         if not compiti:

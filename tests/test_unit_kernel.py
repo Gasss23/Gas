@@ -7560,6 +7560,34 @@ check("T95 R-fts-1 query FTS: al massimo 12 parole distinte, ognuna max 40 carat
       _q95.count('"*') == _MAX95 == 12 and '"parola0"* "parola1"*' in _q95
       and _k95.count('"*') == 12 and _k95.startswith('"cane"* OR "gatto"* OR "' + "z" * 40 + '"*'),
       _q95[:80] + " | " + _k95[:80])
+# T95b — R-412-1: le parole vuote non entrano nella ricerca e non consumano il tetto;
+# una ricerca fatta solo di parole vuote le tiene (non resta a vuoto).
+_q95b = _MS95._fts_match("il contratto di Mario e la fattura del mese")
+_q95c = _MS95._fts_match("di la e")
+_q95d = _MS95._fts_match(" ".join(["il", "di", "la"] * 10) + " " +
+                         " ".join(f"voce{i}" for i in range(15)))
+_k95b = gas.GasKernel._knowledge_fts_match("della fattura nella cartella")
+check("T95b R-412-1 parole vuote fuori dalla ricerca e dal tetto; solo vuote → tenute",
+      _q95b == '"contratto"* "mario"* "fattura"* "mese"*'
+      and _q95c == '"di"* "la"* "e"*'
+      and _q95d.count('"*') == 12 and '"il"*' not in _q95d and '"voce11"*' in _q95d
+      and _k95b == '"fattura"* OR "cartella"*',
+      f"{_q95b} | {_q95c} | {_q95d[:60]} | {_k95b}")
+# T95c — R-940-1/2: una sigla tutta maiuscola uguale a una parola vuota resta (AI, SUI,
+# DAI); le elisioni («dell'», «l'») sono parole vuote; il risultato è sempre minuscolo.
+_q95e = _MS95._fts_match("corso AI e Il Contratto dell'avvocato con l'agenzia")
+_k95c = gas.GasKernel._knowledge_fts_match("prezzo SUI e DAI dei Fornitori")
+# R-941-1: una sola lettera maiuscola a inizio frase («È», «L'», «E») non è una sigla;
+# in una ricerca tutta maiuscola le parole vuote restano vuote.
+_q95f = _MS95._fts_match("È arrivato il Contratto. L'agenzia E poi")
+_q95g = _MS95._fts_match("CONTRATTO DI MARIO E LA FATTURA")
+check("T95c R-940/R-941 sigle maiuscole tenute, elisioni tolte, minuscolo, maiuscole "
+      "a inizio frase e testo urlato senza eccezione",
+      _q95e == '"corso"* "ai"* "contratto"* "avvocato"* "agenzia"*'
+      and _k95c == '"prezzo"* OR "sui"* OR "dai"* OR "fornitori"*'
+      and _q95f == '"arrivato"* "contratto"* "agenzia"* "poi"*'
+      and _q95g == '"contratto"* "mario"* "fattura"*',
+      f"{_q95e} | {_k95c} | {_q95f} | {_q95g}")
 
 # T94e2 — V-1 bot #234 / R-414-1 / R-420-1: ts nel futuro entro 7 giorni tenuto
 # COM'È (stabile in ogni processo, scade a ts+24h); oltre 7 giorni scartato
@@ -9792,6 +9820,87 @@ try:
     check("T80v cascata unica: 'complesso' parte da gemini-flash, gratuiti in coda",
           [c[0] for c in _cascata_provider("complesso")] == ["gemini-flash", "groq", "openrouter", "ollama"]
           and [c[0] for c in _cascata_provider("semplice")][:3] == ["gemini-flash-lite", "gemini-flash", "groq"])
+
+    # T80R9 — R9: un testo d'errore difettoso nell'except del provider di rifletti() non deve
+    # fermare la cascata (finiva in «errore interno»; verifica esterna #157). Messaggio del
+    # recap non fidato (R-202-2) e insiemi disgiunti (R-204-1) sono della PR #453.
+    class _StrRotto80(Exception):
+        def __str__(self):
+            raise RuntimeError("str rotto")
+
+    class _StrStrano80(str):
+        def __len__(self):
+            raise RuntimeError("len rotto")
+
+    class _StrSottoclasse80(Exception):
+        def __str__(self):
+            return _StrStrano80("429 quota esaurita")
+
+    _setup80({_FLASH80: _StrRotto80("x"), _GROQ80: _RISP_OK80})
+    try:
+        _e80w = _k80_con_storia().rifletti()
+    except Exception as _x80w:
+        _e80w = {"sollevata": repr(_x80w)}
+    check("T80R9a errore del provider con __str__ che solleva: la cascata passa al successivo",
+          _e80w.get("ok") is True and _e80w.get("provider") == "groq", str(_e80w))
+    _setup80({_FLASH80: _StrSottoclasse80(), _GROQ80: _StrRotto80()})
+    try:
+        _e80x = _k80_con_storia().rifletti()
+    except Exception as _x80x:
+        _e80x = {"sollevata": repr(_x80x)}
+    check("T80R9b tutti i provider falliti con testi d'errore difettosi: «nessun provider», non «errore interno»",
+          _e80x.get("ok") is False and "nessun provider" in str(_e80x.get("errore")), str(_e80x))
+
+    class _StatoRotto80(Exception):
+        @property
+        def status_code(self):
+            raise RuntimeError("status rotto")
+
+    _setup80({_FLASH80: _StatoRotto80("x"), _GROQ80: _RISP_OK80})
+    try:
+        _e80f = _k80_con_storia().rifletti()
+    except Exception as _x80f:
+        _e80f = {"sollevata": repr(_x80f)}
+    check("T80R9f status_code che solleva sul primo provider: la riflessione passa al successivo (R-940R9-1)",
+          _e80f.get("ok") is True and _e80f.get("provider") == "groq", str(_e80f))
+
+    class _EqRotto80:
+        def __eq__(self, altro):
+            raise RuntimeError("eq rotto")
+        __hash__ = object.__hash__
+
+    class _StatoOstile80(Exception):
+        status_code = _EqRotto80()
+
+    _setup80({_FLASH80: _StatoOstile80("x"), _GROQ80: _RISP_OK80})
+    try:
+        _e80h = _k80_con_storia().rifletti()
+    except Exception as _x80h:
+        _e80h = {"sollevata": repr(_x80h)}
+    check("T80R9h status_code con __eq__ che solleva: la riflessione passa al successivo (R-943R9-1)",
+          _e80h.get("ok") is True and _e80h.get("provider") == "groq", str(_e80h))
+    _setup80({_FLASH80: _RISP_OK80})
+    _k80g = _k80_con_storia()
+
+    def _diario_rotto80(*_a, **_kw):
+        raise _StrRotto80()
+    _k80g.memory.append_diario = _diario_rotto80
+    try:
+        _e80g = _k80g.rifletti()
+    except Exception as _x80g:
+        _e80g = {"sollevata": repr(_x80g)}
+    check("T80R9g rete esterna di rifletti con un errore dal testo difettoso: esito d'errore, "
+          "mai un'eccezione (R-940R9-1)",
+          _e80g.get("ok") is False and str(_e80g.get("errore")).startswith("errore interno")
+          and "_StrRotto80" in str(_e80g.get("errore")), str(_e80g))
+    try:
+        _t80y = gas._testo_eccezione(_StrSottoclasse80())
+        _t80y2 = gas._testo_eccezione(_StrRotto80())
+    except Exception as _x80y:
+        _t80y = _t80y2 = repr(_x80y)
+    check("T80R9c _testo_eccezione: str esatta da una sottoclasse, nome del tipo se __str__ solleva",
+          type(_t80y) is str and _t80y == "429 quota esaurita"
+          and "_StrRotto80" in _t80y2, repr(_t80y))
 finally:
     gas.OpenAI = _orig80
     for k_, v_ in _salvo80.items():
@@ -13985,6 +14094,123 @@ try:
 except Exception as _e115x:
     import traceback as _tb115
     check("T115 blocco senza eccezioni", False, repr(_e115x) + _tb115.format_exc()[-800:])
+
+# ---------- T115R9: errori dei provider con testo o attributi difettosi (R-939R9-1/2) ----------
+print("\n--- T115R9: run_turn con errori dei provider dal testo o dagli attributi difettosi ---")
+_sv115r9 = os.environ.get("GAS_SOLO_OPUS")
+try:
+    os.environ["GAS_SOLO_OPUS"] = "0"
+
+    class _StrRotto115(Exception):
+        def __str__(self):
+            raise RuntimeError("str rotto")
+
+    class _StatoRotto115(Exception):
+        @property
+        def status_code(self):
+            raise RuntimeError("status rotto")
+
+    # groq per primo (niente chiave Gemini): prima l'eccezione usciva da run_turn
+    _ev, _g, _f = _turno115(kernel_tmp(), "che ore sono?",
+                            [_StrRotto115(), _r115(tool_calls=[_tc115("data_ora")]),
+                             _r115("sono le 12")],
+                            forte_acceso=False, chiavi=("GROQ_API_KEY", "OPENROUTER_API_KEY"))
+    check("T115R9a __str__ che solleva sul primo provider: il successivo fa il round-trip "
+          "tool → risposta finale (§7, §9)",
+          _ev[-1].get("content") == "sono le 12" and len(_g.visti) == 3, str(_ev)[-300:])
+    _ev, _g, _f = _turno115(kernel_tmp(), "ciao", [_StatoRotto115("x"), _r115("ciao a te")],
+                            forte_acceso=False, chiavi=("GROQ_API_KEY", "OPENROUTER_API_KEY"))
+    check("T115R9b status_code che solleva: si passa al provider successivo",
+          _ev[-1].get("content") == "ciao a te" and len(_g.visti) == 2, str(_ev)[-300:])
+
+    class _ForteRotto115(RuntimeError):
+        def __str__(self):
+            raise RuntimeError("str rotto")
+    check("T115R9c _motivo_forte con un errore dal testo difettoso: None, mai un'eccezione",
+          gas._motivo_forte(_ForteRotto115()) is None
+          and gas._motivo_forte(RuntimeError("claude-cli: login scaduto")) == "login scaduto")
+    check("T115R9d _attributo_sicuro: default se la property solleva, valore se c'è",
+          gas._attributo_sicuro(_StatoRotto115(), "status_code", 7) == 7
+          and gas._attributo_sicuro(SimpleNamespace(status_code=429), "status_code") == 429)
+
+    # R-941R9-1: costo_equivalente_usd difettoso nei rami claude-cli. Il costo si registra
+    # lo stesso (0.0) e l'eccezione originale resta quella classificata.
+    class _CostoRotto115(Exception):
+        @property
+        def costo_equivalente_usd(self):
+            raise RuntimeError("costo rotto")
+
+    os.environ["GAS_SOLO_OPUS"] = "1"
+    _k115r9e = kernel_tmp()
+    _costi115r9 = []
+    _k115r9e._registra_uso_claude_cli = lambda c: _costi115r9.append(c)
+    _ev, _g, _f = _turno115(_k115r9e, "ciao", [], [_CostoRotto115()])
+    check("T115R9e run_turn, forte con costo_equivalente_usd che solleva: costo 0.0 registrato, "
+          "turno chiuso senza eccezione (R-941R9-1)",
+          _costi115r9 == [0.0] and len(_f.visti) == 1, f"{_costi115r9} {str(_ev)[-200:]}")
+    _k115r9f = _k80_con_storia()
+    _costi115r9f = []
+    _k115r9f._registra_uso_claude_cli = lambda c: _costi115r9f.append(c)
+    _f115r9f = _Script115([_CostoRotto115()])
+    try:
+        with forte_finto(_f115r9f):
+            _e115r9f = _k115r9f.rifletti()
+    except Exception as _x115r9f:
+        _e115r9f = {"sollevata": repr(_x115r9f)}
+    check("T115R9f rifletti, forte con costo_equivalente_usd che solleva: costo 0.0 registrato, "
+          "esito d'errore senza eccezione (R-941R9-1)",
+          _costi115r9f == [0.0] and _e115r9f.get("ok") is False
+          and "nessun provider" in str(_e115r9f.get("errore")), f"{_costi115r9f} {_e115r9f}")
+    os.environ["GAS_SOLO_OPUS"] = "0"
+
+    class _EqRotto115:
+        def __eq__(self, altro):
+            raise RuntimeError("eq rotto")
+        __hash__ = object.__hash__
+
+    class _StatoStrano115(Exception):
+        status_code = _EqRotto115()
+    check("T115R9g _codice_stato: solo un int vero, None per un oggetto o un bool (V-1 ve #454)",
+          gas._codice_stato(_StatoStrano115()) is None
+          and gas._codice_stato(SimpleNamespace(status_code=True)) is None
+          and gas._codice_stato(SimpleNamespace(status_code=429)) == 429)
+    _ev, _g, _f = _turno115(kernel_tmp(), "ciao", [_StatoStrano115("x"), _r115("ciao a te")],
+                            forte_acceso=False, chiavi=("GROQ_API_KEY", "OPENROUTER_API_KEY"))
+    check("T115R9h status_code con __eq__ che solleva: si passa al provider successivo (V-1 ve #454)",
+          _ev[-1].get("content") == "ciao a te" and len(_g.visti) == 2, str(_ev)[-300:])
+
+    # V-1 bot #454: anche il ping dei provider nel doctor legge testo e codice senza sollevare
+    class _ErroreOstile115(Exception):
+        status_code = _EqRotto115()
+
+        def __str__(self):
+            raise RuntimeError("str rotto")
+
+    class _OAIOstile115:
+        def __init__(self, *a, **kw):
+            def _create(*aa, **kk):
+                raise _ErroreOstile115()
+            self.chat = SimpleNamespace(completions=SimpleNamespace(create=_create))
+    _vo115i = gas.OpenAI
+    gas.OpenAI = _OAIOstile115
+    try:
+        _out115i, _rc115i = _doctor_inproc(tempfile.mkdtemp(prefix="gas_dr115i_"),
+                                           {"GEMINI_API_KEY": "finta-115i"})
+    except Exception as _x115i:
+        _out115i, _rc115i = repr(_x115i), None
+    finally:
+        gas.OpenAI = _vo115i
+    check("T115R9i doctor: provider con testo e status_code ostili → riga KO, nessuna eccezione",
+          _rc115i is not None and "gemini" in _out115i and "_ErroreOstile115" in _out115i,
+          _out115i[-400:])
+except Exception as _x115r9:
+    import traceback as _tb115r9
+    check("T115R9 blocco senza eccezioni", False, repr(_x115r9) + _tb115r9.format_exc()[-800:])
+finally:
+    if _sv115r9 is None:
+        os.environ.pop("GAS_SOLO_OPUS", None)
+    else:
+        os.environ["GAS_SOLO_OPUS"] = _sv115r9
 
 # ---------- T116: clienti del CRM protetti come i lead (R-803-4, operatore 2026-11-17) ----------
 print("\n--- T116: clienti del CRM solo al cervello forte ---")
