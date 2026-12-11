@@ -23,6 +23,8 @@ Fetta unica: **falso rosso del bot** (chiesta da M1 dopo la #464) — **FATTA**.
   - #957-BOT APPROVATO.
 - Notizia in bacheca e riga nello stato.
 
+- Merge di main 4e741caf (#465) l'11-12: conflitto solo nella bacheca, tenute le due notizie (regola 3); stato di main più la riga del ramo. Nessun file del perimetro dal lato di main (CLAUDE.md e report), quindi niente revisore sul merge.
+
 ## Anomalie
 
 Nessuna.

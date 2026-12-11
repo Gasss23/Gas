@@ -21,14 +21,14 @@ La PR è stata creata con `gh api repos/Gasss23/Gas/pulls -X POST`, che ha rispo
 ## §2 GIT DIFF --STAT (sessione)
 
 ```
- .claude/agents/memoria_revisore.md |  3 +++
- reports/bacheca.md                 |  1 +
- reports/diff_sessione.md           | 28 ++++++++++++---------------
+ .claude/agents/memoria_revisore.md |   3 +++
+ reports/bacheca.md                 |   1 +
+ reports/diff_sessione.md           |  24 +++++++++++-------------
  reports/handoff.md                 | n/d
- reports/stato_progetto.md          |  1 +
- reports/ultimo_report.md           | 42 +++++++++++++++---------------
- scripts/bot_esito.py               | 16 +++++++++++++++
- tests/test_unit_verifica_bot.py    | 63 +++++++++++++++
+ reports/stato_progetto.md          |   1 +
+ reports/ultimo_report.md           |  42 +++++++++++++++---------------
+ scripts/bot_esito.py               |  16 +++++++++++++++
+ tests/test_unit_verifica_bot.py    |  63 +++++++++++++++
 ```
 
 NB: la riga di `reports/handoff.md` porta `n/d` e manca la riga di totale (regola «n/d» del §2). Le barre lunghe sono accorciate; i numeri sono quelli reali.
@@ -36,6 +36,8 @@ NB: la riga di `reports/handoff.md` porta `n/d` e manca la riga di totale (regol
 ## §3 GIT LOG --ONELINE (sessione)
 
 ```
+d9885c0c Merge di origin/main 4e741caf (#465) nel ramo della #469: bacheca con le due notizie dell'11-12, stato di main più la riga del ramo (regola 3)
+e6076446 docs(fine-task): report della PR #469, falso rosso del bot
 623af889 fix(bot): «Nessun finding ALTA o MEDIA.» non è più letta come gravità (falso rosso #464)
 9aec033b chore(revisore): memoria review #957 — APPROVATO
 cee445b3 chore(revisore): memoria review #956 — APPROVATO CON RISERVE
@@ -133,20 +135,25 @@ tests/test_unit_gasmerge.py: 126 passed
 
 ## §6 STATO CI
 
-Output reale (`gh api repos/Gasss23/Gas/actions/runs?branch=claude/bot-nessun-finding`) alla scrittura dell'handoff:
+Output reale (`gh api repos/Gasss23/Gas/actions/runs?branch=claude/bot-nessun-finding`) alla scrittura dell'handoff, dopo il riallineamento a main 4e741caf:
 
 ```
+48821409373	verifica-bot	pull_request_target	e6076446	completed	success
+48821406714	CI	push	e6076446	in_progress	-
 48821228178	verifica-bot	pull_request_target	623af889	completed	cancelled
-48821226879	verifica-bot	pull_request_target	623af889	in_progress	-
+48821226879	verifica-bot	pull_request_target	623af889	completed	cancelled
 48821190203	CI	push	623af889	in_progress	-
 ```
 
 Mappatura commit → run:
-- 623af889: CI 48821190203 (in corso); verifica-bot 48821226879 (in corso); 48821228178 annullata.
-- cee445b3, 9aec033b: nessuna run sul loro SHA.
-- Commit di fine task: run non ancora disponibile alla scrittura dell'handoff.
+- e6076446 (fine task precedente): verifica-bot 48821409373 success (neutral sul check: macchina del bot); CI 48821406714 ancora in corso (handoff-check success, unit-suite in corso).
+- 623af889: le due verifica-bot annullate dalla run successiva; CI 48821190203 in corso.
+- d9885c0c (merge di main 4e741caf) e il commit di fine task: pushati insieme, quindi run non ancora disponibile alla scrittura dell'handoff.
 
 ## §7 RISERVE APERTE
+
+- Verifica esterna su e6076446: APPROVATO (https://github.com/Gasss23/Gas/pull/469#issuecomment-7626712749). Due note cosmetiche: la riga 444 lunga, già sopra; il §6 con le run in corso, aggiornato qui.
+- Merge con main 4e741caf: solo report e CLAUDE.md dal lato di main, nessuna riserva.
 
 - R-956BOT-1 e R-956BOT-2: chiuse prima del commit (#957-BOT).
 - Cosmetica #957: la riga 444 del commento in `scripts/bot_esito.py` è lunga 151 caratteri.

@@ -10,3 +10,5 @@ Si riscrive a ogni sessione; la storia completa sta in git.
 | `reports/stato_progetto.md` | PR aperta del falso rosso. |
 | `.claude/agents/memoria_revisore.md` | Righe delle review #956-BOT e #957-BOT. |
 | `reports/ultimo_report.md`, `reports/handoff.md`, `reports/diff_sessione.md` | Report di fine task. |
+
+Riallineato a main 4e741caf (#465) l'11 dicembre: il diff di sessione è contro quella base.
