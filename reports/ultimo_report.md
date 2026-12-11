@@ -25,9 +25,9 @@
    - Il broker attuale compare nella scheda offline (PDF) e nella consultazione di Gas, senza cifre.
    - Nei testi per i clienti non entra niente (test).
    - Nel diario del CRM non ci sono cifre né nomi.
-6. **Demo e test**: FATTA. La demo ha broker e deal inventati. Ci sono 10 test nuovi.
-   - `tests/test_unit_crm.py`: 238 passed;
-   - `tests/test_unit_kernel.py`: 1308 PASS, 0 FAIL.
+6. **Demo e test**: FATTA. La demo ha broker e deal inventati. Ci sono 13 test nuovi (228 → 241; conteggi corretti dopo il bot su e033e606, V-2).
+   - `tests/test_unit_crm.py`: 241 passed;
+   - `tests/test_unit_kernel.py` sull'albero unito con la #467: 1357 PASS, 0 FAIL.
 7. **Revisore**:
    - #961-CRM: APPROVATO CON RISERVE. R-961CRM-1 (broker attuale nella scheda offline preso dall'ordine) e R-961CRM-2 (file con le cifre nella cartella di Gas) BASSE, chiuse in 6e9697a7.
    - #962-CRM: APPROVATO. Le sue cosmetiche sono in `reports/stato_progetto.md`.
@@ -53,9 +53,11 @@
 15. **Terzo merge di main** (d9816b6a: #464, #449), perché la PR era di nuovo in conflitto: FATTA in 6bcf8fab. Conflitti in `.gitignore` (unite le due regole), memoria (unione), stato e log di sessione (regola 3). Nello stato anche i verdetti finali del bot su #449 e #464. Review #968-MERGE-CRM APPROVATO CON RISERVE: R-968MC-1 (una riserva della verifica esterna #449 sul commento `<!--` non chiuso nelle regole fisse, rimasta solo nell'handoff di main) e R-968MC-2 (#468 e #469 mancanti fra le PR aperte) portate nello stato. Sull'albero unito: CRM 241 passed; kernel 1343 PASS, 0 FAIL.
 16. **Quarto merge di main** (4e741caf: #465, regola nuova di CLAUDE.md sul riepilogo finale unico): solo documenti, conflitti nella bacheca (unione) e nello stato. Nessun codice, quindi niente review.
 17. **Terza verifica esterna** (https://github.com/Gasss23/Gas/pull/466#issuecomment-7626899647, su 8b360d64): APPROVATO CON RISERVE, nessuna ALTA o MEDIA. V-1 BASSA: CI non ancora completa quando ha letto. V-2 COSMETICA: riga «n/d» dell'handoff.
+18. **Quinto merge di main** (9fa54d9e: #467, memoria e `gas.py`): il merge sul ramo è e033e606, pushato da un'altra sessione mentre facevo lo stesso. Il mio merge, uguale nei file del motore e nella memoria, è passato dalla review #970-MERGE-CRM (APPROVATO CON RISERVE); poi l'ho annullato e sono passato a e033e606 senza riscrivere niente. Riserve della #970: R-970MC-1 BASSA (#458 sparita da «Su main») e R-970MC-2 COSMETICA (rimando «qui sotto» sbagliato), tutte e due chiuse nello stato. Test sull'albero unito: CRM 241 passed, kernel 1357 PASS.
+19. **Bot su e033e606**: APPROVATO CON RISERVE, nessuna ALTA o MEDIA. V-1 BASSA: CI non finita quando ha letto. V-2 COSMETICA: conteggi dei test vecchi nella descrizione della PR e al punto 6; corretti tutti e due.
 
 ## Anomalie
 
 - Il bot su 8b360d64 ha dato failure con un verdetto senza difetti («APPROVATO CON RISERVE senza finding elencati: verdetto incoerente»): falso rosso del classificatore, scritto in bacheca. Rimedio: un commit di soli documenti per avere uno SHA nuovo.
-- Un'altra sessione ha pushato un merge di main sul ramo (a73acafe) mentre facevo lo stesso: unito senza force-push.
+- Un'altra sessione ha pushato due volte un merge di main sul ramo mentre facevo lo stesso (a73acafe ed e033e606): il primo unito, sul secondo sono passato in avanti; niente force-push.
 - L'hook di promemoria non vede l'handoff dentro un commit di merge e chiede il fine-task anche quando è fatto.

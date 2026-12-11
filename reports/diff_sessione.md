@@ -18,7 +18,8 @@
 | Merge di main 927b3abc (e8b95caa) | Entrano #463 e #451; conflitti nei log di sessione, nella memoria e nello stato | PR di nuovo in conflitto |
 | Merge di main d9816b6a (6bcf8fab) | Entrano #464 e #449; conflitti in `.gitignore`, memoria, stato e log di sessione | PR di nuovo in conflitto |
 | Merge di main 4e741caf | Entra #465 (solo CLAUDE.md e documenti); conflitti nella bacheca e nello stato | PR di nuovo in conflitto |
+| Merge di main 9fa54d9e (e033e606, pushato da un'altra sessione) | Entra #467 (`gas.py`, `modules/memory/store.py`, test del kernel); conflitti nella memoria, nello stato e nei log di sessione | PR di nuovo in conflitto; review #970-MERGE-CRM sull'albero uguale |
 | `reports/bacheca.md` | Notizia sulla fetta e sulla regola delle cifre | Vale per tutte le chat |
-| `reports/stato_progetto.md` | Fetta del CRM, PR aperte, riserve (anche i verdetti del bot su #451, #461, #462, #466), da fare sul Mac, prossimo passo | Istituzione A; review #963 e #966 |
-| `.claude/agents/memoria_revisore.md` | Review #961-#968 | Memoria del revisore |
+| `reports/stato_progetto.md` | Fetta del CRM, PR aperte, riserve (anche i verdetti del bot su #449, #451, #461, #462, #466, #467; #458 rimessa in «Su main»), da fare sul Mac, prossimo passo | Istituzione A; review #963, #966, #968, #970 |
+| `.claude/agents/memoria_revisore.md` | Review #961-#968 e #970 | Memoria del revisore |
 | `reports/ultimo_report.md`, `reports/handoff.md`, `reports/diff_sessione.md` | Report di fine task | `/fine-task` |

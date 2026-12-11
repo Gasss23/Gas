@@ -1,11 +1,11 @@
 # STATO PROGETTO GAS
 
 > Fotografia viva dello stato, aggiornata a fine di ogni task. Sotto le 100 righe (CLAUDE.md §11): qui solo ciò che è vivo.
-> Ultimo aggiornamento: **2026-12-11** (chat CRM: deal per broker, PR #466, riallineata a main 4e741caf con #464, #449 e #465); prima: **2026-12-11** (#451 tra le mergiate, main 927b3abc); prima: **2026-12-10** (PR mergiate il 10-12 nell'elenco di «Su main», «PR aperte» allineata alle PR aperte su GitHub, PR #459 e #460 unite nella #460); prima: **2026-12-06** (riallineamento a main 94f01b80 dopo le PR #395-#443; testo di prima, 1001 righe, integrale in `reports/stato_storico.md`, sezione «Archivio integrale di stato_progetto.md al 2026-12-06»).
+> Ultimo aggiornamento: **2026-12-11** (chat CRM: deal per broker, PR #466, riallineata a main 9fa54d9e con #467); prima: **2026-12-11** (#451 tra le mergiate, main 927b3abc); prima: **2026-12-10** (PR mergiate il 10-12 nell'elenco di «Su main», «PR aperte» allineata alle PR aperte su GitHub, PR #459 e #460 unite nella #460); prima: **2026-12-06** (riallineamento a main 94f01b80 dopo le PR #395-#443; testo di prima, 1001 righe, integrale in `reports/stato_storico.md`, sezione «Archivio integrale di stato_progetto.md al 2026-12-06»).
 > Roadmap: `reports/roadmap.md`. Storico, finding chiusi e riserve vecchie per esteso: `reports/stato_storico.md`. Notizie tra le chat: `reports/bacheca.md`.
 > Regola di scrittura: una riga per voce, al massimo 2-3 righe di schermo; il dettaglio va nell'handoff della PR e, quando invecchia, nello storico.
 
-## Su main (4e741caf, 11 dicembre)
+## Su main (9fa54d9e, 11 dicembre)
 
 - **Mergiate il 10-12** (via dell'operatore, catena di M1):
   - #442 (8e617466) R2 salvavita del forte: in un giorno Gas consuma al massimo il 25% del limite settimanale stimato, poi si ferma e avvisa;
@@ -22,6 +22,7 @@
   - #453 (b522727c) R9 riserve piccole della riflessione;
   - #454 (488899a0) R9: errori dei provider dal testo o dagli attributi difettosi non fermano più `rifletti` né il turno;
   - #444 (905b1a2f) notte: resoconto dopo l'arresto duro e messaggio del mattino a lista bianca;
+  - #458 (5ff8b57e) R-412-1: le parole vuote non entrano nella ricerca della memoria;
   - #460 (28332bce) stato dopo la #452, «PR aperte» allineata a GitHub;
   - #462 (2b31f496) backup cifrato: riserve dei passaggi di sicurezza sulla #452 e sulla #462;
   - #461 (0dbb9bc1) R26: `gas backup` esce con 2 se la copia locale è fatta e l'off-site fallisce;
@@ -30,7 +31,7 @@
   - #464 (7e14f177) documenti vecchi riallineati (runbook Hetzner storico, passo F del bot, voci 5.9);
   - #449 (d9816b6a) R6: regole fisse dell'operatore (struttura vuota e `gas_regole.example.md`); riserve in «Riserve aperte»;
   - #465 (4e741caf) CLAUDE.md §3 punto (6): un solo riepilogo finale, cumulativo e verificato alla fonte;
-  - #467 R6: riserve basse della #463 (segno «non fidato» atomico, pin più pulito).
+  - #467 (9fa54d9e) R6: riserve basse della #463 (segno «non fidato» nella stessa transazione, pin senza segni combinanti, `ricorda` per #id più robusto); riserve in «Riserve aperte».
   Dopo il merge della #442: riavviare bot, voce e CRM sul Mac.
 - **Cervello**: «Sempre Opus» acceso di default (`GAS_SOLO_OPUS`, PR #397): ciò che l'operatore scrive o dice va solo a Claude Opus con `claude -p` (R2 via B, acceso sul Mac dal 27-10); col forte fermo Gas si ferma e lo dice. La cascata gratuita vale solo con `GAS_SOLO_OPUS=0`.
 - **R7 Direttore v2**: fette 1-5 fatte. Ripresa dopo un crash (#364) e al boot (#398), stato dei lavori ricorrenti del giro di notte (#399), tetti di tempo duri del sottofondo (#402) e del giro di notte (#408, #427), piano a passi scritto dal forte con `segna_passo` (#426, #431).
@@ -47,9 +48,10 @@
 
 Elenco controllato su GitHub l'11-12 (`gh api …/pulls?state=open`): mergiate anche #449, #451, #461, #462, #463, #464, #465, #467.
 
+- **#470** R4: le regole fisse (`gas_regole.md`) nel backup cifrato (`claude/backup-gas-regole`).
 - **#468** Stato: backup cifrato R4 attivo sul Mac, solo documenti (`claude/backup-cifrato-attivo`).
 - **#469** Bot: «Nessun finding ALTA o MEDIA.» non è più letta come gravità, falso rosso della #464 (`claude/bot-nessun-finding`).
-- **#466** (chat CRM) Deal per broker: scheda Broker, broker attuale e storico dei clienti, CPA possibili, `deal-importa` (`claude/nifty-galileo-3k7kbm`). Review #961, #962, #964, #965, #967 del CRM e merge di main #963, #966, #968; verifica esterna e bot su a333ee97 e su 14a42075 APPROVATO CON RISERVE, ALTA/MEDIA nessuna aperta (dettaglio in «Riserve aperte»).
+- **#466** (chat CRM) Deal per broker: scheda Broker, broker attuale e storico dei clienti, CPA possibili, `deal-importa` (`claude/nifty-galileo-3k7kbm`). Review #961, #962, #964, #965, #967 del CRM e merge di main #963, #966, #968, #970 (#970: la #467); verifica esterna e bot su a333ee97, 14a42075, 8b360d64 ed e033e606 APPROVATO CON RISERVE (su 8b360d64 il check è un falso rosso, bacheca 11-12), ALTA/MEDIA nessuna aperta (dettaglio in «Riserve aperte»).
 - **#413** (codex) sito TradeGasFX, solo documenti, ferma da novembre.
 
 ## Problemi dell'ambiente
@@ -87,13 +89,13 @@ Tutte BASSE o COSMETICHE salvo dove è scritto. Il testo completo è nell'archiv
   - ripresa al boot (`RemainAfterExit`);
   - `PrivateTmp`.
 - **#449, bot sull'head finale 18999bb9** (APPROVATO CON RISERVE, mergiata col sì dell'operatore; fonte: review #969-CN): V-1 BASSA, con `GAS_SOLO_OPUS=0` (non è il default) le risposte del forte che citano le regole (per esempio «chi non contattare») restano nella storia e possono arrivare ai gratuiti: `_finestra_ha_dati_lead` riconosce solo i nomi del CRM, non quelli di `gas_regole.md`; V-2 COSMETICA (base contraddittoria nel diff_sessione della #449).
-- **#449, riserve della review #944-R6** (le aveva solo l'handoff, V-1 MEDIA del bot):
+- **#449 (mergiata, d9816b6a), riserve della review #944-R6** (le aveva solo l'handoff, V-1 MEDIA del bot):
   - R-944R6-1 BASSA: con `GAS_SOLO_OPUS=0` la compressione della storia porta nel riepilogo 300 caratteri letti dal file delle regole, e la riflessione può mandarli ai gratuiti;
   - R-944R6-2 BASSA: argomenti JSON con escape (`\u0067as_regole.md`) non riconosciuti dal controllo della finestra (serve un'iniezione);
   - R-944R6-3 BASSA: il doctor dice «OK, nessuna regola» con un file illeggibile o un collegamento rotto.
 - **#449, R-948R6M-2 BASSA** (incontro con la #452): il backup cifrato non salva `gas_regole.md`, che sta fuori da git e lo scrive solo l'operatore. Se il Mac si rompe, le regole fisse si perdono. Da decidere se aggiungerlo a `FILE_SALVATI` in `modules/backup/cifrato.py` (dati di persone, ma copia cifrata).
-- **#449, verifica esterna del 10-12, V-2 BASSA** (R-968MC-1, dalla chat CRM; stava solo nell'handoff di main): un `<!--` non chiuso in `gas_regole.md` fa entrare tutto il testo che segue come regola (`leggi_regole_fisse`, regex `<!--.*?-->` in `gas.py`). Consiglio della verifica: chiudere ogni `<!--` e lanciare il doctor prima di usare le regole; non spegnere `GAS_SOLO_OPUS` finché la V-1 qui sotto non è corretta. V-4 e V-5 COSMETICHE nel commento della verifica sulla PR.
-- **#449, bot e verifica esterna sull'head 18999bb9** (APPROVATO CON RISERVE, dalla chat CRM): **V-1 BASSA** con `GAS_SOLO_OPUS=0` (non è il default) le regole possono arrivare ai gratuiti attraverso le risposte del forte: se il forte ne cita il contenuto, quel messaggio resta nella storia e ai turni dopo `_finestra_ha_dati_lead` non lo riconosce; V-2 COSMETICA su `diff_sessione.md`.
+- **#449, verifica esterna del 10-12, V-2 BASSA** (R-968MC-1, dalla chat CRM; stava solo nell'handoff di main): un `<!--` non chiuso in `gas_regole.md` fa entrare tutto il testo che segue come regola (`leggi_regole_fisse`, regex `<!--.*?-->` in `gas.py`). Consiglio della verifica: chiudere ogni `<!--` e lanciare il doctor prima di usare le regole; non spegnere `GAS_SOLO_OPUS` finché la V-1 del bot sulla #449 (voce qui sopra) non è corretta. V-4 e V-5 COSMETICHE nel commento della verifica sulla PR.
+- **#467 (mergiata, 9fa54d9e), bot sull'head finale 6742d4dc** (APPROVATO CON RISERVE, dalla chat CRM; i log della #467 sono stati sostituiti da quelli della #466 nel merge): V-1 BASSA report di fine fetta non allineati all'head (`ultimo_report`, `diff_sessione`, corpo della PR); V-2 COSMETICA intestazione dello stato su un main vecchio e stato oltre le 100 righe (da sfoltire in una fetta di soli documenti). Le altre riserve della #467 sono nella voce «R6 pin-campi».
 - **#464 (mergiata, 7e14f177)**: bot e verifica esterna su a0e1de73 APPROVATO CON RISERVE, solo BASSE e COSMETICHE sui documenti (handoff §3/§6 senza fd716857; stato oltre le 100 righe, da sfoltire nella prossima pulizia; proposta sul classificatore di `scripts/bot_esito.py`, macchina del bot: decide l'operatore).
 - **Notte, messaggio del mattino (#444)**: le riserve del filtro del riassunto (R-922R7-*, R-923R7-*, R-925R7-*, R-928R7-*, V-1/V-3/V-7 della verifica esterna #444) sono superate dal 10-12: il filtro è tolto e il messaggio è a lista bianca. Le riserve della review #944-R7 (R-944R7-1 MEDIA, compiti saltati non mostrati; R-944R7-2/3/4 BASSE) sono chiuse nello stesso diff.
 
@@ -125,7 +127,7 @@ Tutte BASSE o COSMETICHE salvo dove è scritto. Il testo completo è nell'archiv
 
 ## Da fare sul Mac (operatore)
 
-- **Subito, una volta (merge del 10-11 dicembre, controllati su GitHub l'11-12: #440, #442 tetto di spesa, #444 messaggio di notte a frasi fisse, #445, #446, #447 e #463 memoria, #448, #449 regole fisse, #450, #451, #452 e #462 backup cifrato, #453, #454, #455, #456, #457, #458, #460, #461, #464)**: `cd ~/Gas && git pull`, poi riavvio di bot Telegram, server voce e CRM. Senza il pull il Mac gira ancora col codice vecchio (bot #442 V-3: tetto 4,60 e avvisi ripetuti).
+- **Subito, una volta (merge del 10-11 dicembre, controllati su GitHub l'11-12: #440, #442 tetto di spesa, #444 messaggio di notte a frasi fisse, #445, #446, #447 e #463 memoria, #448, #449 regole fisse, #450, #451, #452 e #462 backup cifrato, #453, #454, #455, #456, #457, #458, #460, #461, #464, #465, #467 memoria)**: `cd ~/Gas && git pull`, poi riavvio di bot Telegram, server voce e CRM. Senza il pull il Mac gira ancora col codice vecchio (bot #442 V-3: tetto 4,60 e avvisi ripetuti).
 - Regole fisse (#449, mergiata): copiare `gas_regole.example.md` in `gas_regole.md` e riempirlo; chiudere ogni `<!--` e poi lanciare `python gas.py doctor`; non spegnere `GAS_SOLO_OPUS` (R-968MC-1 e bot #449 V-1).
 - Dopo il merge della #466 (deal per broker): `git pull`, poi `bash scripts/crm/installa.sh` per riavviare il CRM col codice nuovo; poi le cifre dei deal all'agente in chat.
 - Dopo i merge di Mani alla voce: `GAS_RICHIESTE_AUTORI` nel `.env`, poi riavvio del bot Telegram e del server voce.
