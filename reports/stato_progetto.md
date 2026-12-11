@@ -45,6 +45,10 @@ Elenco controllato su GitHub il 10-12 (`gh api …/pulls?state=open`).
 - **#462** Backup cifrato: riserve dei due passaggi di sicurezza sulla #452 e sulla #462 (`claude/backup-cifrato-riserve`); riserve BASSE nella sua PR.
 - **#463** R6: campi del kernel nel pin e argomenti dei lead nel diario solo come chiave (`claude/r6-pin-campi`).
 - **#464** Documenti vecchi riallineati: runbook Hetzner storico, passo F del bot, voci 5.9 chiuse (`claude/riallinea-documenti`).
+  Riserve del bot su 3ae5d272 e 1ba11e99:
+  - V-1 BASSA (`roadmap_da_valutare.md` citava ancora Hetzner) e V-2 COSMETICA (riga vuota dopo la nota del runbook): corrette nel ramo l'11-12;
+  - V-3 COSMETICA (il titolo del commit 92a0f1af nomina anche `setup_notte`, che la PR non tocca): resta, perché un commit pushato non si riscrive. Lo spiega l'handoff.
+  - Bot su 98badadb: BOCCIATO per V-1 MEDIA (queste riserve non tracciate, handoff §7 incoerente), chiusa con questa riga e con l'handoff riscritto.
 - **#413** (codex) sito TradeGasFX, solo documenti, ferma da novembre.
 
 ## Problemi dell'ambiente

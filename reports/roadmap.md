@@ -453,7 +453,7 @@ Verifica del 10 dicembre (PR della sotto-chat di M1): ogni voce che ha un identi
 - ✅ `fine-task.md`: "non mergiare / merge da WSL" allineato alla regola di merge (20 ottobre). Il 6 dicembre (voce 7a, PR #446) rimanda al perimetro di revisione invece che solo a motore e test. Resta: aggiunge un file che git ignora (`.gas_history.json`, decisione dell'operatore).
 - ✅ Regole operative di `stato_progetto.md`: R1 e R2 («merge mai dall'agente», WSL) sono dichiarate superate dalla regola di merge di CLAUDE.md §10. Le regole sono nell'archivio dal 6 dicembre.
 - Titoli fuorvianti, sigle riusate (F1, F3, F6, R2), contatore delle review fermo a 92.
-- ✅ Sezioni sul vecchio Hetzner: `runbook_s1_hardening.md` e `recinto_autonomia.md` portano in cima la nota «storico, il server nuovo è Netcup» (10 dicembre). Le altre menzioni stanno in documenti già marcati come storici.
+- ✅ Sezioni sul vecchio Hetzner: `runbook_s1_hardening.md` e `recinto_autonomia.md` portano in cima la nota «storico, il server nuovo è Netcup» (10 dicembre). `roadmap_da_valutare.md` (Docker su Hetzner) porta una nota: il server è Netcup. Le altre menzioni stanno in documenti già marcati come storici.
 - ✅ `setup_verifica_bot.md`: il passo F («verifica-bot» tra i check obbligatori) è segnato come fatto (10 dicembre).
 - `raccomandazioni_aperte.md`: contiene solo "repo privato".
 - Micro-compito di luglio mai fatto: raffinare il controllo di processo segnato 🟡.
