@@ -5,7 +5,7 @@
 > Roadmap: `reports/roadmap.md`. Storico, finding chiusi e riserve vecchie per esteso: `reports/stato_storico.md`. Notizie tra le chat: `reports/bacheca.md`.
 > Regola di scrittura: una riga per voce, al massimo 2-3 righe di schermo; il dettaglio va nell'handoff della PR e, quando invecchia, nello storico.
 
-## Su main (927b3abc, 11 dicembre)
+## Su main (7e14f177, 11 dicembre)
 
 - **Mergiate il 10-12** (via dell'operatore, catena di M1):
   - #442 (8e617466) R2 salvavita del forte: in un giorno Gas consuma al massimo il 25% del limite settimanale stimato, poi si ferma e avvisa;
@@ -28,7 +28,8 @@
   - #462 (2b31f496) backup cifrato: riserve dei passaggi di sicurezza sulla #452 e sulla #462;
   - #461 (0dbb9bc1) R26: `gas backup` esce con 2 se la copia locale è fatta e l'off-site fallisce;
   - #463 (b7b7c169) R6: campi del kernel nel pin e argomenti dei lead nel diario solo come chiave;
-  - #451 (927b3abc) R5: preparazione del server Netcup (script, servizi systemd, allarme, guida).
+  - #451 (927b3abc) R5: preparazione del server Netcup (script, servizi systemd, allarme, guida);
+  - #464 (7e14f177) documenti vecchi riallineati (runbook Hetzner storico, passo F del bot, voci 5.9).
   Dopo il merge della #442: riavviare bot, voce e CRM sul Mac.
 - **Cervello**: «Sempre Opus» acceso di default (`GAS_SOLO_OPUS`, PR #397): ciò che l'operatore scrive o dice va solo a Claude Opus con `claude -p` (R2 via B, acceso sul Mac dal 27-10); col forte fermo Gas si ferma e lo dice. La cascata gratuita vale solo con `GAS_SOLO_OPUS=0`.
 - **R7 Direttore v2**: fette 1-5 fatte. Ripresa dopo un crash (#364) e al boot (#398), stato dei lavori ricorrenti del giro di notte (#399), tetti di tempo duri del sottofondo (#402) e del giro di notte (#408, #427), piano a passi scritto dal forte con `segna_passo` (#426, #431).
@@ -43,14 +44,12 @@
 
 ## PR aperte
 
-Elenco controllato su GitHub il 10-12, tolte poi le PR mergiate (#461, #462, #463, #451) (`gh api …/pulls?state=open`).
+Elenco controllato su GitHub il 10-12, ricontrollato l'11-12 (`gh api …/pulls?state=open`): mergiate anche #449, #451, #461, #462, #463, #464.
 
-- **#449** R6: regole fisse dell'operatore, struttura vuota e file d'esempio (`claude/r6-regole-fisse`).
-- **#464** Documenti vecchi riallineati: runbook Hetzner storico, passo F del bot, voci 5.9 chiuse (`claude/riallinea-documenti`).
-  Riserve del bot su 3ae5d272 e 1ba11e99:
-  - V-1 BASSA (`roadmap_da_valutare.md` citava ancora Hetzner) e V-2 COSMETICA (riga vuota dopo la nota del runbook): corrette nel ramo l'11-12;
-  - V-3 COSMETICA (il titolo del commit 92a0f1af nomina anche `setup_notte`, che la PR non tocca): resta, perché un commit pushato non si riscrive. Lo spiega l'handoff.
-  - Bot su 98badadb: BOCCIATO per V-1 MEDIA (queste riserve non tracciate, handoff §7 incoerente), chiusa con questa riga e con l'handoff riscritto.
+- **#465** CLAUDE.md regola (6): un solo riepilogo finale, cumulativo e verificato.
+- **#466** CRM: deal per broker, broker attuale e storico dei clienti.
+- **#467** R6: riserve basse della #463 (segno «non fidato» atomico, pin più pulito).
+- **#468** Stato: backup cifrato R4 attivo sul Mac (solo documenti).
 - **#413** (codex) sito TradeGasFX, solo documenti, ferma da novembre.
 
 ## Problemi dell'ambiente
@@ -88,6 +87,11 @@ Tutte BASSE o COSMETICHE salvo dove è scritto. Il testo completo è nell'archiv
   - riavvio del bot con un compito in corso (`KillMode=process`);
   - ripresa al boot (`RemainAfterExit`);
   - `PrivateTmp`.
+- **#449, riserve della review #944-R6** (le aveva solo l'handoff, V-1 MEDIA del bot):
+  - R-944R6-1 BASSA: con `GAS_SOLO_OPUS=0` la compressione della storia porta nel riepilogo 300 caratteri letti dal file delle regole, e la riflessione può mandarli ai gratuiti;
+  - R-944R6-2 BASSA: argomenti JSON con escape (`\u0067as_regole.md`) non riconosciuti dal controllo della finestra (serve un'iniezione);
+  - R-944R6-3 BASSA: il doctor dice «OK, nessuna regola» con un file illeggibile o un collegamento rotto.
+- **#449, R-948R6M-2 BASSA** (incontro con la #452): il backup cifrato non salva `gas_regole.md`, che sta fuori da git e lo scrive solo l'operatore. Se il Mac si rompe, le regole fisse si perdono. Da decidere se aggiungerlo a `FILE_SALVATI` in `modules/backup/cifrato.py` (dati di persone, ma copia cifrata).
 - **Notte, messaggio del mattino (#444)**: le riserve del filtro del riassunto (R-922R7-*, R-923R7-*, R-925R7-*, R-928R7-*, V-1/V-3/V-7 della verifica esterna #444) sono superate dal 10-12: il filtro è tolto e il messaggio è a lista bianca. Le riserve della review #944-R7 (R-944R7-1 MEDIA, compiti saltati non mostrati; R-944R7-2/3/4 BASSE) sono chiuse nello stesso diff.
 
 - **#454**: R-941R9-1, R-943R9-1 e V-1 della verifica esterna sono chiuse nel ramo (test T115R9e-h e T80R9h, `_codice_stato`, review #944 APPROVATO). Chiuse anche V-1 del bot su 7cb14a47 (ping dei provider nel doctor, T115R9i) e V-2 (descrizione della PR). Resta V-3 COSMETICA: altri `str(e)` fuori scope (riga 5753 e dintorni).
@@ -117,7 +121,7 @@ Tutte BASSE o COSMETICHE salvo dove è scritto. Il testo completo è nell'archiv
 
 ## Da fare sul Mac (operatore)
 
-- Dopo il merge della #442: `git pull`, poi riavvio di bot Telegram, server voce e CRM (bot #442 V-3: col codice vecchio il tetto resta 4,60 e gli avvisi si ripetono).
+- **Subito, una volta (merge del 10-11 dicembre, controllati su GitHub l'11-12: #440, #442 tetto di spesa, #444 messaggio di notte a frasi fisse, #445, #446, #447 e #463 memoria, #448, #449 regole fisse, #450, #451, #452 e #462 backup cifrato, #453, #454, #455, #456, #457, #458, #460, #461, #464)**: `cd ~/Gas && git pull`, poi riavvio di bot Telegram, server voce e CRM. Senza il pull il Mac gira ancora col codice vecchio (bot #442 V-3: tetto 4,60 e avvisi ripetuti).
 - Dopo i merge di Mani alla voce: `GAS_RICHIESTE_AUTORI` nel `.env`, poi riavvio del bot Telegram e del server voce.
 - Voce: prova col modello italiano e con le soglie dell'interruzione; togliere dal `.env` una vecchia `GAS_ASCOLTO_SOGLIA_INTERRUZIONE=0.8`, se c'è (bot #400 V-1).
 - Firma dei comandi (#435): una volta `python gas.py firma-chiavi`, poi PR con la chiave pubblica in `modules/sviluppo/chiave_comandi.pub` (oggi vuota).
