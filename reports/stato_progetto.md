@@ -44,11 +44,10 @@
 
 ## PR aperte
 
-Elenco controllato su GitHub l'11-12 (`gh api …/pulls?state=open`).
+Elenco controllato su GitHub l'11-12; mergiate l'11-12 anche #449, #451, #461-#465 (`gh api …/pulls?state=open`).
 
 - **#468** Stato: backup cifrato R4 attivo sul Mac, solo documenti (`claude/backup-cifrato-attivo`).
 - **#469** Bot: «Nessun finding ALTA o MEDIA.» non è più letta come gravità, falso rosso della #464 (`claude/bot-nessun-finding`).
-- **#465** CLAUDE.md: un solo riepilogo finale, cumulativo e verificato, regola per tutte le chat (`feat/merge-automatico-z1xjx2`).
 - **#467** R6: riserve basse della #463 (segno «non fidato» atomico, pin senza segni combinanti, `ricorda` per #id più robusto) (`claude/r6-pin-riserve`).
 - **#466** (chat CRM) Deal per broker: scheda Broker, broker attuale e storico dei clienti, CPA possibili, `deal-importa` (`claude/nifty-galileo-3k7kbm`). Review #961, #962, #964, #965, #967 del CRM e merge di main #963, #966, #968; verifica esterna e bot su a333ee97 e su 14a42075 APPROVATO CON RISERVE, ALTA/MEDIA nessuna aperta (dettaglio in «Riserve aperte»).
 - **#413** (codex) sito TradeGasFX, solo documenti, ferma da novembre.
@@ -125,9 +124,9 @@ Tutte BASSE o COSMETICHE salvo dove è scritto. Il testo completo è nell'archiv
 
 ## Da fare sul Mac (operatore)
 
+- **Subito, una volta (merge del 10-11 dicembre, controllati su GitHub l'11-12: #440, #442 tetto di spesa, #444 messaggio di notte a frasi fisse, #445, #446, #447 e #463 memoria, #448, #449 regole fisse, #450, #451, #452 e #462 backup cifrato, #453, #454, #455, #456, #457, #458, #460, #461, #464)**: `cd ~/Gas && git pull`, poi riavvio di bot Telegram, server voce e CRM. Senza il pull il Mac gira ancora col codice vecchio (bot #442 V-3: tetto 4,60 e avvisi ripetuti).
 - Regole fisse (#449, mergiata): copiare `gas_regole.example.md` in `gas_regole.md` e riempirlo; chiudere ogni `<!--` e poi lanciare `python gas.py doctor`; non spegnere `GAS_SOLO_OPUS` (R-968MC-1 e bot #449 V-1).
 - Dopo il merge della #466 (deal per broker): `git pull`, poi `bash scripts/crm/installa.sh` per riavviare il CRM col codice nuovo; poi le cifre dei deal all'agente in chat.
-- Dopo il merge della #442: `git pull`, poi riavvio di bot Telegram, server voce e CRM (bot #442 V-3: col codice vecchio il tetto resta 4,60 e gli avvisi si ripetono).
 - Dopo i merge di Mani alla voce: `GAS_RICHIESTE_AUTORI` nel `.env`, poi riavvio del bot Telegram e del server voce.
 - Voce: prova col modello italiano e con le soglie dell'interruzione; togliere dal `.env` una vecchia `GAS_ASCOLTO_SOGLIA_INTERRUZIONE=0.8`, se c'è (bot #400 V-1).
 - Firma dei comandi (#435): una volta `python gas.py firma-chiavi`, poi PR con la chiave pubblica in `modules/sviluppo/chiave_comandi.pub` (oggi vuota).
