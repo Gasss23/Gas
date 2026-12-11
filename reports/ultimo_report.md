@@ -45,6 +45,13 @@
     - Test: `tests/test_unit_crm.py` 239 passed.
 13. **Secondo merge di main** (927b3abc: #463, #451), perché la PR era di nuovo in conflitto: FATTA in e8b95caa. Conflitti nei log di sessione (regola 3), nella memoria (unione) e nello stato. Review #966-MERGE-CRM APPROVATO CON RISERVE: quattro riserve sullo stato (verdetti del bot su #451 e #466 mancanti, un blocco fuori posto, #465 e #467 mancanti fra le PR aperte), sistemate in questo commit di report. Sull'albero unito: CRM, server e backup cifrato 330 passed, 2 skipped; kernel 1337 PASS, 0 FAIL.
 
+14. **Secondo giro di verdetti, su 14a42075**: FATTA in f8ec69f6 (review #967-CRM APPROVATO CON RISERVE).
+    - Bot (APPROVATO CON RISERVE): V-1 BASSA, tornare lo stesso giorno al broker di prima lasciava il suo periodo spezzato in due. Ora, con la stessa data e lo stesso deal, il periodo di prima si riapre (anche dopo aver tolto con ✕ il periodo sbagliato). V-2 COSMETICA, descrizione della PR vecchia: aggiornata.
+    - Verifica esterna (https://github.com/Gasss23/Gas/pull/466#issuecomment-7625928253, APPROVATO CON RISERVE): V-1 BASSA, performance fee fino a 1000%: ora al massimo 100%. V-2 BASSA, un importo enorme diceva «mancante»: ora «troppo grande». V-3 e V-4 COSMETICHE nello stato.
+    - Review #967: R-967CRM-1 BASSA (la guida non diceva «stesso deal») corretta nella guida; R-967CRM-2 BASSA (due casi negativi senza test, codice giusto alle sonde) aperta nello stato.
+    - Test: `tests/test_unit_crm.py` 241 passed.
+15. **Terzo merge di main** (d9816b6a: #464, #449), perché la PR era di nuovo in conflitto: FATTA in 6bcf8fab. Conflitti in `.gitignore` (unite le due regole), memoria (unione), stato e log di sessione (regola 3). Nello stato anche i verdetti finali del bot su #449 e #464. Review #968-MERGE-CRM APPROVATO CON RISERVE: R-968MC-1 (una riserva della verifica esterna #449 sul commento `<!--` non chiuso nelle regole fisse, rimasta solo nell'handoff di main) e R-968MC-2 (#468 e #469 mancanti fra le PR aperte) portate nello stato. Sull'albero unito: CRM 241 passed; kernel 1343 PASS, 0 FAIL.
+
 ## Anomalie
 
 - Nessuna.

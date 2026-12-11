@@ -1,6 +1,6 @@
 # HANDOFF — Dossier di fine sessione
 
-**Sessione:** 2026-12-11 — CRM: deal per broker (chat CRM, PR #466), con le correzioni dopo verifica esterna e bot e due riallineamenti a main
+**Sessione:** 2026-12-11 — CRM: deal per broker (chat CRM, PR #466), con le correzioni dopo verifica esterna e bot (due giri) e tre riallineamenti a main
 
 ---
 
@@ -23,8 +23,10 @@
 - **Fetta 7 — Verifica esterna** (https://github.com/Gasss23/Gas/pull/466#issuecomment-7624495312, APPROVATO CON RISERVE): `FATTA`. V-1 MEDIA (PR in conflitto con main) chiusa col merge f7f1b16f di main 0dbb9bc1 (review #963-MERGE-CRM APPROVATO CON RISERVE); V-2 BASSA chiusa con la regola `.gitignore` `deal*.json` nello stesso commit.
 - **Fetta 8 — Verdetto del bot su a333ee97** (APPROVATO CON RISERVE): `FATTA` in 4e31d6fe (review #964-CRM APPROVATO CON RISERVE): niente periodi broker di zero giorni, il cambio nel giorno d'arrivo corregge il broker attuale; controllo della cartella di Gas senza maiuscole; «0,00» come zero; nomi dei broker NFKC. Le tre BASSE della #964 sono chiuse in 660bdc08 (review #965-CRM APPROVATO).
 - **Fetta 9 — Secondo riallineamento a main 927b3abc** (#463, #451; PR di nuovo in conflitto): `FATTA` (merge e8b95caa, review #966-MERGE-CRM APPROVATO CON RISERVE). Le sue quattro riserve riguardano solo lo stato del progetto e sono sistemate nel commit di fine-task che contiene questo file.
-- **Fetta 10 — Cifre vere dei deal**: `DEFERITA` — le dà l'operatore (decisione 27).
-- **Fetta 11 — Conti su rebate e performance fee, proposte del motore legate alle CPA**: `DEFERITA` — servono lotti e profitti fatti sul broker, oggi non nel CRM.
+- **Fetta 10 — Secondo giro di verdetti su 14a42075**: `FATTA` in f8ec69f6 (review #967-CRM APPROVATO CON RISERVE). Bot V-1 BASSA: tornare al broker di prima con la data del cambio e lo stesso deal riapre il suo periodo; bot V-2 COSMETICA: descrizione della PR aggiornata. Verifica esterna (https://github.com/Gasss23/Gas/pull/466#issuecomment-7625928253) V-1 BASSA: performance fee al massimo 100%; V-2 BASSA: importo enorme «troppo grande». R-967CRM-1 chiusa nella guida; R-967CRM-2 (solo test) aperta nello stato.
+- **Fetta 11 — Terzo riallineamento a main d9816b6a** (#464, #449; PR di nuovo in conflitto): `FATTA` (merge 6bcf8fab, review #968-MERGE-CRM APPROVATO CON RISERVE). R-968MC-1/2 riguardano lo stato e sono sistemate nel commit di fine-task che contiene questo file.
+- **Fetta 12 — Cifre vere dei deal**: `DEFERITA` — le dà l'operatore (decisione 27).
+- **Fetta 13 — Conti su rebate e performance fee, proposte del motore legate alle CPA**: `DEFERITA` — servono lotti e profitti fatti sul broker, oggi non nel CRM.
 - Ramo: la PR #459 era chiusa (contenuto su main con la #460); ramo ripartito da main 28332bce e storia vecchia unita con un merge `-s ours` (2eb20419, file invariati), quindi nel §3 compaiono anche i commit della #459, già su main nel contenuto.
 
 ---
@@ -32,32 +34,37 @@
 ## §2 GIT DIFF --STAT (sessione)
 
 ```
- .claude/agents/memoria_revisore.md |  12 +
+ .claude/agents/memoria_revisore.md |  17 ++
  .gitignore                         |   3 +
- modules/crm/__main__.py            | 163 ++++++++++-
+ modules/crm/__main__.py            | 163 +++++++++-
  modules/crm/agente.py              |   3 +
  modules/crm/analisi.py             | 169 ++++++++++-
  modules/crm/demo.py                |  37 +++
  modules/crm/scheda.py              |   6 +
  modules/crm/server.py              |  24 ++
- modules/crm/store.py               | 558 +++++++++++++++++++++++++++++++++++++
+ modules/crm/store.py               | 595 ++++++++++++++++++++++++++++++++++++-
  modules/crm/web/app.js             | 136 ++++++++-
  reports/bacheca.md                 |   1 +
  reports/crm/decisioni.md           |   2 +-
  reports/crm/guida.md               |   5 +-
- reports/diff_sessione.md           |  39 +--
+ reports/diff_sessione.md           |  35 ++-
  reports/handoff.md                 | n/d
  reports/roadmap.md                 |   2 +-
- reports/stato_progetto.md          |  41 +--
- reports/ultimo_report.md           |  81 +++---
- tests/test_unit_crm.py             | 452 ++++++++++++++++++++++++++++++
+ reports/stato_progetto.md          |  41 ++-
+ reports/ultimo_report.md           |  77 +++--
+ tests/test_unit_crm.py             | 502 +++++++++++++++++++++++++++++++
 ```
 
-NB: regola «n/d»: il conteggio di `reports/handoff.md` non si può misurare mentre il file si sta scrivendo, quindi la sua riga dice `n/d` e la riga del totale è tolta. Base: `927b3abc35e8037a6d18eb1fd79f4f094208be5b` (merge-base con main dopo il secondo riallineamento).
+NB: regola «n/d»: il conteggio di `reports/handoff.md` non si può misurare mentre il file si sta scrivendo, quindi la sua riga dice `n/d` e la riga del totale è tolta. Base: `d9816b6abaad24de3d26df9d10fbc59e0afadd07` (merge-base con main dopo il terzo riallineamento).
 
 ## §3 GIT LOG --ONELINE (sessione)
 
 ```
+6bcf8fab Merge di origin/main (d9816b6a: #464, #449) nella PR #466: conflitti in .gitignore (unite le due regole), memoria (unione), stato e log di sessione (regola 3); review #968-MERGE-CRM APPROVATO CON RISERVE
+f8ec69f6 fix(crm): verdetti su 14a42075 — tornare al broker di prima con la data del cambio riapre il suo periodo (bot V-1), performance fee al massimo 100% e importo enorme «troppo grande» (verifica esterna V-1/V-2)
+fcdf5f67 chore(revisore): memoria review #967 — APPROVATO CON RISERVE
+2549f377 chore(revisore): memoria review #967 — APPROVATO CON RISERVE
+14a42075 docs(fine-task): report della #466 dopo verifica esterna, bot e due riallineamenti a main; riserve #963 e #966 nello stato
 e8b95caa Merge di origin/main (927b3abc: #463, #451) nella PR #466: conflitti nei log di sessione (regola 3), nella memoria (unione) e nello stato; review #966-MERGE-CRM APPROVATO CON RISERVE
 660bdc08 fix(crm): riserve della review #964 — test del broker attuale con un periodo vecchio di un giorno, lunghezza del nome del broker dopo NFKC, frase della guida sulla correzione
 f7fb3576 chore(revisore): memoria review #965 — APPROVATO
@@ -416,12 +423,127 @@ Il resto dello stato va bene:
 - Metti in staging la memoria, e le righe di stato per R-966MC-1..4 se le porti in questo stesso merge, PRIMA di `bash scripts/segna_review_ok.sh`, altrimenti lo SHA del marcatore non corrisponde.
 - Lezione nuova: in un merge, un blocco spostato da «PR aperte» a «Riserve aperte» va messo dopo la riga d'intestazione della sezione.
 
+---
+
+Commit `f8ec69f6` — verdetto integrale della review #967-CRM:
+
+## VERDETTO: APPROVATO CON RISERVE
+
+**Review #967-CRM**: diff staged su `claude/nifty-galileo-3k7kbm` (PR #466), sopra 14a42075. Tre file, +88/−3. Lo SHA-256 del diff staged è f01c7e5b0ad0a950511323caa3d2d7e2877bd2180a9e5e7a8745d02ffeaeca0d: uguale prima e dopo la review e dopo i due commit della memoria. Nel working tree non c'è niente fuori dallo staging.
+
+Prima della review ho letto CLAUDE.md (sezioni 5, 8, 9 e 10), le parti CRM e #466 di `reports/stato_progetto.md` e le lezioni della memoria su CRM, BEGIN IMMEDIATE e NFKC.
+
+**Elementi del diff esaminati**
+
+- `modules/crm/store.py:1820` — `_riapri` cerca un periodo chiuso dello stesso cliente con stesso broker, stesso deal (`deal_id IS ?`, a modules/crm/store.py:1827) e `al = giorno`, e lo riapre. Rischi esaminati: riapertura a torto, atomicità, indice unico parziale `idx_crm_cb_attuale`. Esito: **ok**.
+  - Il DELETE dell'attuale (modules/crm/store.py:1831) viene prima dell'UPDATE. Tre andate e ritorni nello stesso giorno lasciano 0 clienti con più di un periodo aperto, `integrity_check` ok.
+  - Ho provato un errore che arriva dopo il DELETE: un periodo vecchio [d,d] inserito da SQL grezzo fa fallire `_controlla_periodo`. Risultato: rollback, periodi ed eventi invariati.
+  - Uscita e ritorno sullo stesso broker con un buco di date: il buco resta, nessuna riapertura.
+  - Senza broker attuale e con un periodo chiuso dopo quel giorno: errore «si accavallano», niente cambia.
+  - Un `lascia_broker` annullato lo stesso giorno riapre il periodo; mi sembra il comportamento giusto.
+  - Nel ramo del cambio vero (`giorno > dal`) `_riapri` non viene chiamato. È corretto: l'unico periodo che finisce in `giorno` è quello appena chiuso, salvo vecchi periodi di zero giorni.
+- `modules/crm/store.py:1850` e `modules/crm/store.py:1865` — chiamate di `_riapri` nel ramo correzione e nel ramo senza broker attuale. Il controllo delle date sul periodo riaperto (modules/crm/store.py:1832) equivale a quello del percorso normale: il periodo riaperto è il periodo di prima più quello nuovo. Esito: **ok**.
+- `modules/crm/store.py:1591` — tetto della performance fee a `PERFORMANCE_FEE_MAX_BP` (modules/crm/store.py:83) dentro `_deal_coerente`. Copre inserimento, `deal-importa` (nuovi e aggiornati) e `aggiorna_deal`; il rebate resta a `BP_MAX`. Esito: **ok**. Effetto collaterale: un deal già salvato sopra il 100% blocca anche la modifica di note/attivo (vedi cosmetiche).
+- `modules/crm/store.py:385` — `parse_importo` oltre 24 caratteri ora dice «importo troppo grande: controlla le cifre», lo stesso messaggio del tetto in centesimi (modules/crm/store.py:426). Nessun test esistente confrontava «mancante» con una stringa lunga, l'unico è quello nuovo. Esito: **ok**.
+- `tests/test_unit_crm.py:4390` e `tests/test_unit_crm.py:4423` — i due test nuovi. CRM **241 passed** sull'indice esportato. Mutanti: 11 lanciati, 8 morti:
+  - morti: niente riapertura nel ramo correzione, niente riapertura senza broker attuale, condizione sul deal tolta, DELETE tolto, evento tolto, tetto della fee tolto, `>` cambiato in `>=`, messaggio «mancante» rimesso;
+  - vivi: 3, elencati nelle riserve e nelle cosmetiche.
+  - Esito: **riserva** (vedi R-967CRM-2).
+- `reports/crm/guida.md:63` — la frase nuova sul ritorno al broker di prima. Esito: **riserva** (vedi R-967CRM-1).
+- Contesto, file non toccati: `modules/crm/server.py:839` passa `deal_id` così com'è; `modules/crm/web/app.js:807` fa partire il campo deal da «nessun deal in particolare»; `modules/crm/demo.py:165` non attiva `_riapri` (il periodo di prima è su un altro broker).
+
+**Riserve (tutte BASSE)**
+
+- **R-967CRM-1 BASSA (guida).** La frase a `reports/crm/guida.md:63` («se torni al broker di prima con la data del cambio, il suo periodo si riapre») vale solo se si sceglie lo STESSO deal. La dashboard parte da «nessun deal» e mostra solo i deal attivi (`modules/crm/web/app.js:807`).
+  - Sonda: periodo di prima con una CPA, ritorno dalla dashboard senza scegliere il deal. Risultato: storico ancora spezzato, [(1, deal 1, 10-01, 11-20), (1, nessun deal, 11-20, attuale)], e diario «corretto il broker attuale … ora #1 (era #2)».
+  - Correzione: scrivere «con lo stesso deal» nella guida. In alternativa (decisione di design) fare in modo che, se il deal non viene scelto, il periodo riaperto tenga il suo deal.
+- **R-967CRM-2 BASSA (solo test).** Due mutanti sopravvivono a tutti i 241 test, ma il codice si comporta bene (provato con le sonde):
+  - (a) senza `_controlla_periodo` dentro `_riapri` (modules/crm/store.py:1832): il controllo serve, perché senza broker attuale e con un periodo chiuso dopo quel giorno nascerebbe un broker attuale accavallato;
+  - (b) `al = ?` cambiato in `al <= ?`: la riapertura passerebbe sopra un buco di date.
+  - Correzione: aggiungere al test i due casi negativi.
+
+**Cosmetiche**
+
+- Il mutante «tetto di 24 caratteri tolto» sopravvive, perché `"9"*30` ricade sul tetto in centesimi con lo stesso messaggio. Per provare il tetto di lunghezza serve una stringa lunga ma piccola, es. `"0"*22 + "1,00"`.
+- Un testo di 25 o più lettere ora dice «troppo grande» invece di «non valido».
+- La nota del periodo tolto da `_riapri` sparisce dal database; il diario registra solo il broker.
+- Una performance fee già salvata sopra il 100% (solo da dati vecchi o SQL) blocca `aggiorna_deal` e la reimportazione anche quando si cambiano solo note o attivo. Messaggio chiaro, nessun dato vero ancora inserito.
+
+**Rischi esplicitamente esclusi**
+
+- Dashboard non provata nel browser né via HTTP: le sonde chiamano lo store direttamente.
+- Concorrenza vera fra due processi non rifatta: `_scrivi` apre con BEGIN IMMEDIATE (modules/crm/store.py:691), già provato nella review #964. Qui ho provato solo il rollback.
+- Niente provato sul Mac.
+- Kernel non toccato dal diff, suite del kernel non lanciata.
+
+**Altri controlli**: Wall of Shame non toccato (nessuno slicing della cronologia, nessuna simulazione di tool, modulo CRM). Eccezioni gestite da `_scrivi` (ErroreCRM). Type hint presenti. Coerente con le decisioni 24, 26 e 27 del CRM.
+
+**Memoria**: riga `#967-CRM` più 2 lezioni in coda a `/home/user/Gas/.claude/agents/memoria_revisore.md`. Commit 2549f377, poi fcdf5f67, che corregge la citazione di app.js da :806 a :807; entrambi fatti con `scripts/commit_memoria_revisore.sh`. Il diff staged non è stato toccato (stessi 3 file, stesso hash f01c7e5b…).
+
+File utili:
+- `/home/user/Gas/modules/crm/store.py`
+- `/home/user/Gas/tests/test_unit_crm.py`
+- `/home/user/Gas/reports/crm/guida.md`
+- `/home/user/Gas/modules/crm/web/app.js`
+- sonde: `/tmp/claude-0/s/529647849916/scratchpad/tools/sonde967.py`
+- mutanti: `/tmp/claude-0/s/529647849916/scratchpad/tools/mutanti.py` e `/tmp/claude-0/s/529647849916/scratchpad/tools/mutanti2.py`
+
+---
+
+Merge `6bcf8fab` — verdetto integrale della review #968-MERGE-CRM:
+
+## VERDETTO: APPROVATO CON RISERVE
+
+Review #968-MERGE-CRM. Riguarda il merge staged di origin/main d9816b6a (#464 e #449) nel ramo claude/nifty-galileo-3k7kbm (PR #466): HEAD f8ec69f6, MERGE_HEAD d9816b6a, merge-base 927b3abc. Lo SHA-256 del diff staged è ecf88bca66017c3b6571ba8934b563ec4bbe90aee72210d44003c64e9cad625d, uguale prima e dopo la review. Prima di cominciare ho letto CLAUDE.md (sez. 5, 8, 10), lo stato del progetto (versione dell'indice) e la memoria del revisore, in particolare le lezioni sui merge: regola 3, R-924CRM-1, blocco dopo l'intestazione, confronto dei diff e non dei multiinsiemi.
+
+### Elementi del diff esaminati
+- `.gitignore:79`: regola `deal*.json` del ramo. Ho guardato se l'unione perde una delle due regole o nasconde file tracciati. L'unione è esatta: indice−HEAD = solo il blocco di main (riga vuota, commento, `gas_regole.md`) e indice−main = solo le 3 righe del ramo. `git ls-files -ci --exclude-standard` è vuoto e nessun file tracciato corrisponde ai due schemi. Esito: ok.
+- `.gitignore:82`: `gas_regole.md` di main. Ho controllato se lo schema senza barra copre anche `gas_regole.example.md`: `git check-ignore` lo lascia fuori, mentre `gas_regole.md`, `deal.json` e `modules/crm/deal.json` risultano ignorati. Il test della cassetta su `.gitignore` passa. Esito: ok.
+- `modules/crm/store.py:1820` (`_riapri`, fix della #967) e `modules/crm/__main__.py:434` (`cmd_deal_importa`): ho guardato se il merge tocca il codice CRM già revisionato. `git diff --cached HEAD -- modules/crm tests/test_unit_crm.py` è vuoto e i blob dell'indice sono uguali a HEAD per tutti gli 8 file di modules/crm e per il test. Esito: ok.
+- Contesto, file portati da main: `gas.py:619` (`_RE_COMMENTO_HTML`), `gas.py:622` (`leggi_regole_fisse`), `modules/gate/gate.py:174` (prefisso `gas_regole` negato). Ho guardato se c'è un intreccio col CRM. gas.py, modules/gate/gate.py, tests/test_unit_kernel.py e gas_regole.example.md sono uguali a MAIN per blob. `git diff --cached origin/main -- gas.py modules brains scripts .github tests/test_unit_kernel.py` mostra solo gli 8 file di modules/crm (+1127/−6). Il modulo CRM non contiene né `gas_regole` né `regole_fisse`. Esito: ok.
+- `reports/stato_progetto.md:79` e `reports/stato_progetto.md:80` (contesto): il blocco R5 sta DOPO «Tutte BASSE…», come vuole la lezione #966. La riga vuota a :96 c'era già su HEAD e su main. Esito: ok.
+
+### Controlli meccanici
+- Tre vie per blob sui 26 file: quelli solo di main sono uguali a MAIN, quelli solo del ramo a HEAD, i log di sessione (handoff, ultimo_report, diff_sessione) a HEAD. Nessuna voce non risolta (`ls-files -u` vuoto) e 0 marcatori.
+- Roadmap: `git merge-file` a tre vie pulito, rc 0, uguale all'indice.
+- Memoria: 2207 + 15 + 13 = 2235. Indice−main = base→HEAD e indice−HEAD = base→main riga per riga, nell'ordine. I soli doppioni sono #746/#747, che c'erano già nella base.
+- Suite sull'albero unito (worktree = indice al momento del lancio):
+  - kernel `=== RIEPILOGO: 1343 PASS, 0 FAIL ===` rc 0, cioè 1337 del #966 + T122a-f, 6 PASS (/tmp/claude-0/s/529647849916/scratchpad/rev968_kernel.txt);
+  - CRM 241 passed;
+  - gate 854 passed.
+- Sonda sul codice unito: un `gas_regole.md` con `<!-- esempio: aperto` senza chiusura fa restituire a `leggi_regole_fisse` `'# Regole\n## Chi non contattare\n<!-- esempio: aperto\n- rossi@x.it'`.
+
+### Regola 3: verdetti finali delle PR arrivate e righe dello stato
+- **#449, head 18999bb9** (bot, APPROVATO CON RISERVE): V-1 BASSA (risposte del forte ai gratuiti con GAS_SOLO_OPUS=0) → `reports/stato_progetto.md:93`. V-2 COSMETICA (diff_sessione) → stessa riga. R-944R6-1/2/3 → :89-91, R-948R6M-2 → :92.
+- **#449, verifica esterna del 10-12** (commento sulla PR, giro precedente):
+  - V-1 = R-944R6-2 → presente;
+  - V-3 = R-944R6-1/3 → presenti;
+  - **V-2 BASSA (commento HTML non chiuso) → MANCA** (vedi R-968MC-1);
+  - V-4 e V-5 cosmetiche → mancano.
+- **#464, head a0e1de73** (bot): V-1 BASSA (stato >100 righe, classificatore), V-2 BASSA (handoff §3/§6 senza fd716857), V-3 COSMETICA (148 righe) → tutte su `reports/stato_progetto.md:94`. Nessun commento di verifica esterna sulla PR.
+- **#466, head 14a42075** (bot V-1 BASSA, V-2 COSMETICA descrizione della PR; verifica esterna V-1/V-2 BASSE): chiuse da f8ec69f6 (review #967). Nel worktree, NON in staging, la tua bozza di stato porta già R-967CRM-1 chiusa e R-967CRM-2 aperta.
+
+### Riserve
+- **R-968MC-1 BASSA** (regola 3, ereditata dalla #449): la V-2 BASSA della verifica esterna #449 non è nello stato. Un `<!--` non chiuso in `gas_regole.md` fa entrare tutto il testo che segue come regola ad alta autorità. Il codice unito è invariato (`gas.py:619`, regex `<!--.*?-->`) e la sonda sopra lo conferma. Stava solo nel §7 dell'handoff di main, come «C-4 … commento non chiuso» tra le cosmetiche, e questo merge scarta quel file. Manca anche il consiglio della stessa verifica: «prima di scrivere gas_regole.md chiudere ogni `<!--` e lanciare doctor; non spegnere GAS_SOLO_OPUS finché V-1 non è corretta». Da portare nello stato accanto a R-944R6-x, e in «Da fare sul Mac» insieme a «scrivere le regole» (§0 di main; oggi è solo nella roadmap come «⏳ 👤 Le scrive Gas-operatore»).
+- **R-968MC-2 BASSA** (report): in «PR aperte» (`reports/stato_progetto.md:47`, «controllato l'11-12») mancano la #468 (claude/backup-cifrato-attivo) e la #469 (claude/bot-nessun-finding), che risultano aperte su GitHub adesso.
+- COSMETICA: `reports/stato_progetto.md:30` chiude la voce #451 con un punto fermo a metà elenco, seguita da #464 «;» e da #449 «.».
+
+### Cosa non ho verificato
+- Il comportamento sul Mac (installa.sh del CRM, `deal-importa` con le cifre vere) e la CI sullo SHA del merge: qui non si riproducono, e il commit di merge non esiste ancora.
+- I test con download HF: il proxy blocca huggingface.co, quindi non sono girati qui.
+- Le modifiche NON in staging che trovi nel worktree (reports/stato_progetto.md, ultimo_report.md, diff_sessione.md, reports/crm/guida.md con il segnaposto `__MERGE3__`): non fanno parte di questa review. Le ho solo lette per capire dove arrivano le riserve #967.
+- Il contenuto CRM della PR: già revisionato nelle review #961-#967, qui ho controllato solo che il merge non lo cambi.
+
+### Note per te
+- Memoria: ho scritto con Edit la riga `#968-MERGE-CRM` e una lezione in coda a `/home/user/Gas/.claude/agents/memoria_revisore.md`, che ora ha 2237 righe. Il file è **NON in staging** (git status `MM`) e NON ho lanciato `commit_memoria_revisore.sh`, perché il merge è in corso. Mettilo tu in staging PRIMA di `segna_review_ok.sh`.
+- Hash: lo SHA-256 copre l'intero diff staged, report compresi. Se metti in staging anche le modifiche ai report del worktree prima di segnare il marcatore, l'hash cambia rispetto a ecf88bca… e quello della sola memoria. Tienile fuori dal commit di merge, oppure fai rivedere il nuovo diff staged.
+
 ## §5 DELTA TEST DEL MOTORE
 
-`gas.py` non toccato dal ramo (arriva solo da main coi due merge). `tests/test_unit_crm.py`: 228 → 239 test (11 nuovi), `239 passed` (pytest, locale, su 660bdc08). Sull'albero unito e8b95caa, `tests/test_unit_crm.py`, `tests/test_unit_server.py` e `tests/test_unit_backup_cifrato.py` danno `330 passed, 2 skipped`. Suite del kernel sull'albero unito (il conteggio cresce per i test arrivati da main con #463, non per il ramo):
+`gas.py` non toccato dal ramo (arriva solo da main coi tre merge). `tests/test_unit_crm.py`: 228 → 241 test (13 nuovi), `241 passed` (pytest, locale, su f8ec69f6 e sull'albero unito 6bcf8fab). I conteggi 237/238/239 dentro i verdetti #961-#965 sono quelli dei commit di quei giri (verifica esterna su 14a42075, V-3). Suite del kernel sull'albero unito 6bcf8fab (il conteggio cresce per i test arrivati da main, non per il ramo):
 
 ```
-=== RIEPILOGO: 1337 PASS, 0 FAIL ===
+=== RIEPILOGO: 1343 PASS, 0 FAIL ===
 ```
 
 ## §6 STATO CI
@@ -429,6 +551,8 @@ Il resto dello stato va bene:
 Run sul ramo al momento della scrittura (`gh api repos/Gasss23/Gas/actions/runs?branch=claude/nifty-galileo-3k7kbm`):
 
 ```
+48816101141 verifica-bot 14a42075 completed success pull_request_target
+48816098679 CI 14a42075 completed success push
 48807934285 verifica-bot a333ee97 completed success pull_request_target
 48807925470 verifica-bot a333ee97 completed skipped pull_request_target
 48807919858 CI a333ee97 completed success push
@@ -438,13 +562,15 @@ Run sul ramo al momento della scrittura (`gh api repos/Gasss23/Gas/actions/runs?
 ```
 
 Mappatura commit → run:
-- `a333ee97` (fine-task precedente): CI 48807919858 success (unit-suite e handoff-check success); verifica-bot 48807934285 success, verdetto testuale APPROVATO CON RISERVE (V-1/V-2 BASSE, V-3 COSMETICA, chiuse in 4e31d6fe).
-- `6e9697a7` e `2eb20419`: CI failure solo nel job handoff-check (passo «Run check_handoff (versione main)»), perché l'handoff di quei commit era ancora quello della sessione prima; unit-suite success in tutte e due. Superati dal fine-task a333ee97, verde.
-- `f7f1b16f`, `5b0724dd`, `4e31d6fe`, `f7fb3576`, `660bdc08`, `e8b95caa`: non ancora pushati alla scrittura dell'handoff; nessuna run.
+- `14a42075` (fine-task precedente): CI 48816098679 success (unit-suite e handoff-check); verifica-bot 48816101141 success, verdetto testuale APPROVATO CON RISERVE (V-1 BASSA chiusa in f8ec69f6, V-2 COSMETICA chiusa aggiornando la descrizione della PR).
+- `a333ee97`: CI success; verifica-bot success, verdetto APPROVATO CON RISERVE (V-1/V-2 BASSE, V-3 COSMETICA, chiuse in 4e31d6fe).
+- `6e9697a7` e `2eb20419`: CI failure solo nel job handoff-check (handoff di quei commit ancora quello della sessione prima); unit-suite success. Superati dai fine-task successivi, verdi.
+- `2549f377`, `fcdf5f67`, `f8ec69f6`, `6bcf8fab`: non ancora pushati alla scrittura dell'handoff; nessuna run.
 - Commit di fine-task che contiene questo file: run non ancora disponibile alla scrittura dell'handoff.
 
 ## §7 RISERVE APERTE
 
-- Chiuse in questa sessione: R-961CRM-1/2 (6e9697a7); verifica esterna V-1 MEDIA e V-2 BASSA (f7f1b16f); bot su a333ee97 V-1/V-2/V-3 e le cosmetiche #962 su maiuscole, NFKC e loop di symlink (4e31d6fe); R-964CRM-1/2/3 (660bdc08); R-963-1/2 e R-966MC-1/2/3/4 (stato del progetto, commit di fine-task che contiene questo file); la doppia #458 in «Su main».
-- Aperte, tutte COSMETICHE (in `reports/stato_progetto.md`): cifre incollate nella cronologia di zsh del Mac; `deal*.json` vale in ogni cartella; nota del periodo sbagliato che resta e diario «ora #N (era #N)» quando cambia solo il deal; «0 €» rifiutato; cartella sorella `gas` rifiutata su Linux; niente conto aperto e chiuso nello stesso giorno; messaggio «troppo lungo» senza i due punti; un caso della correzione del broker non spiegato nella guida.
-- Fuori dal CRM, portate nello stato da questo ramo: bot #462 V-2 BASSA (`_copia_provvisorio` con O_EXCL e PID riusato); bot #451 V-1 e V-2 BASSE (allarme dell'uomo morto nella guida del server; riavvio delle 04:30 che non aspetta il giro delle 03:00); «non verificato» della #461 (script sul Mac che controllano `== 1`).
+- Chiuse in questa sessione: R-961CRM-1/2; verifica esterna su a333ee97 V-1 MEDIA e V-2 BASSA; bot su a333ee97 V-1/V-2/V-3; R-964CRM-1/2/3; bot su 14a42075 V-1 BASSA e V-2 COSMETICA; verifica esterna su 14a42075 V-1/V-2 BASSE; R-967CRM-1; R-963-1/2, R-966MC-1/2/3/4, R-968MC-1/2 (stato del progetto, commit di fine-task che contiene questo file).
+- Aperta, BASSA solo test: R-967CRM-2 (due casi negativi di `_riapri` senza test; codice giusto alle sonde).
+- Aperte, COSMETICHE (in `reports/stato_progetto.md`): verifica esterna su 14a42075 V-3/V-4; cifre incollate nella cronologia di zsh del Mac; `deal*.json` in ogni cartella; nota del periodo sbagliato e diario «ora #N (era #N)»; «0 €» rifiutato; cartella sorella `gas` rifiutata su Linux; niente conto aperto e chiuso nello stesso giorno; nota tolta da `_riapri`; performance fee vecchia oltre il 100% che blocca la modifica; testo lungo «troppo grande»; messaggio «troppo lungo» senza due punti.
+- Fuori dal CRM, portate nello stato da questo ramo: bot #462 V-2 BASSA; bot #451 V-1/V-2 BASSE; «non verificato» della #461; bot #449 V-1 BASSA e verifica esterna #449 V-2 BASSA (R-968MC-1, con la riga in «Da fare sul Mac»); bot #464 sui documenti.
