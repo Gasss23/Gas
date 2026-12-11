@@ -1,44 +1,32 @@
-# Ultimo report — 2026-12-10 — Documenti vecchi riallineati (roadmap 5.3 e 5.9)
+# Ultimo report — R6: regole fisse dell'operatore, struttura vuota (10 dicembre 2026)
+
+Sotto-chat di M1, ramo `claude/r6-regole-fisse`, PR #449. Compito: la voce ⏳ «Regole fisse» di `reports/roadmap.md` §R6 (chi non contattare, tono, canali, cosa vendi). Solo la struttura vuota e un file d'esempio; i contenuti li scrive l'operatore.
 
 ## DECISIONI UMANE RICHIESTE
 
-1. Merge della PR #464 (https://github.com/Gasss23/Gas/pull/464). Sono solo documenti; l'operatore ha già detto sì e lo fa M1.
+1. Merge della PR #449 (la fa M1 secondo la regola di merge).
+2. Scrivere le regole: sul computer di Gas copiare il modello e riempirlo (comando nella descrizione della PR e nel §0 dell'handoff), poi controllare con il doctor.
 
-## Esito
+## Esito per fetta
 
-Fetta unica: **documenti da riallineare** (roadmap 5.3 e 5.9). È una voce fuori da R6 e R9, non di sicurezza, senza decisioni dell'operatore, col minimo di token, scelta come chiesto da M1. **FATTA**.
+1. **File e modello** — FATTA. `gas_regole.md` lo scrive solo l'operatore, fuori da git (può contenere dati di persone); `gas_regole.example.md` è il modello vuoto (solo titoli e commenti: copiato così com'è non attiva nessuna regola).
+2. **Uso nel motore** — FATTA. Riletto a ogni turno e aggiunto al messaggio system solo della chiamata Opus; con `GAS_SOLO_OPUS=0`, anche una lettura del file con gli strumenti di Gas manda il turno solo al forte.
+3. **Protezione** — FATTA. Il modello non lo cambia da solo: livello 2 del cancello come `gas_identity.md` (firma col diff).
+4. **Doctor** — FATTA. Riga sulle regole: OK se lette o assenti, WARN se troncate oltre 4000 caratteri o se al posto del file c'è una cartella.
+5. **Controllo nel codice di «chi non contattare»** — SALTATA: non chiesta (solo struttura); oggi la lista è un'istruzione al modello, e gli invii verso l'esterno restano comunque alla firma.
+6. **Regole nelle riscritture del CRM e nella riflessione** — SALTATA: fuori dalla struttura chiesta, dichiarata nella roadmap.
 
-- `reports/runbook_s1_hardening.md`: in cima la nota «storico». Il server Hetzner non esiste più; il nuovo è Netcup.
-- `reports/setup_verifica_bot.md`: il passo F è segnato come fatto. `verifica-bot` è tra i check obbligatori, verificato il 2026-10-08 (CLAUDE.md §10).
-- `reports/roadmap.md` §5.9: chiuse le voci già vere nei file:
-  - regole operative R1/R2 superate;
-  - menzioni di Hetzner;
-  - passo F del bot.
-  La riga di `setup_notte.md` (5.3) l'aveva già chiusa la #457: ho tenuto la sua versione.
+## Test
 
-Solo documenti: niente revisore né verifica esterna.
+- Suite del kernel: 1231 PASS, 0 FAIL (main 7c5b2700: 1225; blocco T122). Girata con `HF_HUB_OFFLINE=1`.
+- Merge di main 5ff8b57e (10-12, su richiesta di M1). T122 va dopo i blocchi di main, la memoria è unita, i report sono quelli del ramo (regola 3). Kernel: 1310 PASS, 0 FAIL. Review #948-R6-merge APPROVATO CON RISERVE:
+  - R-948R6M-1 (stato in ritardo) è chiusa qui;
+  - R-948R6M-2 (il backup cifrato non salva `gas_regole.md`) è tracciata nello stato.
 
-- Merge di main 5ff8b57e (11-12, su richiesta di M1: la PR era in conflitto). Conflitti solo nei report di sessione (regola 3). Il merge porta da main file del perimetro identici, quindi il revisore ha fatto un controllo a tre vie: #950-DOC-merge APPROVATO.
-- Merge di main 2b31f496 (98badadb, fatto da M1 sul ramo, non da me): ha portato la #462 e altro.
-- Riserve del bot (11-12):
-  - su 3ae5d272 e 1ba11e99, APPROVATO CON RISERVE:
-    - V-1 BASSA: `roadmap_da_valutare.md` citava ancora Hetzner come server;
-    - V-2 COSMETICA: mancava una riga vuota dopo la nota del runbook;
-    - V-3 COSMETICA: il titolo del commit 92a0f1af nomina anche `setup_notte`, che la PR non tocca;
-  - su 98badadb, BOCCIATO: V-1 MEDIA, quelle riserve non erano tracciate e l'handoff §7 diceva «Nessuna».
-- Correzioni (23388ae0):
-  - nota Netcup in `roadmap_da_valutare.md` e riga della roadmap corretta;
-  - riga vuota nel runbook;
-  - riserve tracciate in `reports/stato_progetto.md`;
-  - handoff riscritto.
-  V-3 resta: un commit pushato non si riscrive.
+- Merge di main b7b7c169 (11-12, su richiesta di M1, dopo #461 e #463): T122 dopo T124 e T125 di main; stato di main più le righe del ramo; kernel 1339 PASS, 0 FAIL. Review #951-R6-merge APPROVATO CON RISERVE (stato in ritardo, chiuso qui).
 
-- Merge di main b7b7c169 (11-12, su richiesta di M1, dopo #461 e #463): conflitti solo nei report e nella memoria (regola 3); stato di main più le riserve del bot sulla #464. Review #953-DOC-merge APPROVATO CON RISERVE (stato in ritardo, chiuso qui).
-
-- Merge di main 927b3abc (11-12, dopo la #451): R-954DOC-1 chiusa, il blocco della #451 è passato dalle PR aperte alle riserve aperte e la riga «Ultimo aggiornamento» è aggiornata. Review #954-DOC-merge APPROVATO CON RISERVE.
-
-- Bot su fd716857: solo BASSE e COSMETICHE, ma check failure per un falso rosso del classificatore (la frase «Nessun finding ALTA o MEDIA»). Corrette V-1, V-2 e V-3; V-4 (stato oltre le 100 righe) resta. Il falso rosso va in una fetta a parte.
+- Merge di main 7e14f177 (11-12, dopo #451 e #464) con la correzione della V-1 MEDIA del bot: R-944R6-1/2/3 portate nello stato (fb9ec914). Review #955-R6-merge APPROVATO.
 
 ## Anomalie
 
-- Il primo ramo (`claude/riallinea-setup-notte`, da main 069284a2) col merge di main avrebbe portato nel diff staged anche il codice arrivato da main, cioè il perimetro di review. Ho ripreso il solo commit dei documenti su un ramo nuovo da main b522727c (`claude/riallinea-documenti`). Il vecchio ramo non ha PR ed è superato.
+- Nessuna oltre all'ambiente (download di Hugging Face bloccato).
