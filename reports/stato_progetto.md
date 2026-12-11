@@ -1,11 +1,11 @@
 # STATO PROGETTO GAS
 
 > Fotografia viva dello stato, aggiornata a fine di ogni task. Sotto le 100 righe (CLAUDE.md §11): qui solo ciò che è vivo.
-> Ultimo aggiornamento: **2026-12-11** (#463 riallineata a main 0dbb9bc1, PR #460-#462 tra le mergiate); prima: **2026-12-10** (PR mergiate il 10-12 nell'elenco di «Su main», «PR aperte» allineata alle PR aperte su GitHub, PR #459 e #460 unite nella #460); prima: **2026-12-06** (riallineamento a main 94f01b80 dopo le PR #395-#443; testo di prima, 1001 righe, integrale in `reports/stato_storico.md`, sezione «Archivio integrale di stato_progetto.md al 2026-12-06»).
+> Ultimo aggiornamento: **2026-12-11** (#451 tra le mergiate, main 927b3abc); prima: **2026-12-10** (PR mergiate il 10-12 nell'elenco di «Su main», «PR aperte» allineata alle PR aperte su GitHub, PR #459 e #460 unite nella #460); prima: **2026-12-06** (riallineamento a main 94f01b80 dopo le PR #395-#443; testo di prima, 1001 righe, integrale in `reports/stato_storico.md`, sezione «Archivio integrale di stato_progetto.md al 2026-12-06»).
 > Roadmap: `reports/roadmap.md`. Storico, finding chiusi e riserve vecchie per esteso: `reports/stato_storico.md`. Notizie tra le chat: `reports/bacheca.md`.
 > Regola di scrittura: una riga per voce, al massimo 2-3 righe di schermo; il dettaglio va nell'handoff della PR e, quando invecchia, nello storico.
 
-## Su main (b7b7c169, 11 dicembre)
+## Su main (7e14f177, 11 dicembre)
 
 - **Mergiate il 10-12** (via dell'operatore, catena di M1):
   - #442 (8e617466) R2 salvavita del forte: in un giorno Gas consuma al massimo il 25% del limite settimanale stimato, poi si ferma e avvisa;
@@ -27,7 +27,9 @@
   - #460 (28332bce) stato dopo la #452, «PR aperte» allineata a GitHub;
   - #462 (2b31f496) backup cifrato: riserve dei passaggi di sicurezza sulla #452 e sulla #462;
   - #461 (0dbb9bc1) R26: `gas backup` esce con 2 se la copia locale è fatta e l'off-site fallisce;
-  - #463 (b7b7c169) R6: campi del kernel nel pin e argomenti dei lead nel diario solo come chiave.
+  - #463 (b7b7c169) R6: campi del kernel nel pin e argomenti dei lead nel diario solo come chiave;
+  - #451 (927b3abc) R5: preparazione del server Netcup (script, servizi systemd, allarme, guida);
+  - #464 (7e14f177) documenti vecchi riallineati (runbook Hetzner storico, passo F del bot, voci 5.9).
   Dopo il merge della #442: riavviare bot, voce e CRM sul Mac.
 - **Cervello**: «Sempre Opus» acceso di default (`GAS_SOLO_OPUS`, PR #397): ciò che l'operatore scrive o dice va solo a Claude Opus con `claude -p` (R2 via B, acceso sul Mac dal 27-10); col forte fermo Gas si ferma e lo dice. La cascata gratuita vale solo con `GAS_SOLO_OPUS=0`.
 - **R7 Direttore v2**: fette 1-5 fatte. Ripresa dopo un crash (#364) e al boot (#398), stato dei lavori ricorrenti del giro di notte (#399), tetti di tempo duri del sottofondo (#402) e del giro di notte (#408, #427), piano a passi scritto dal forte con `segna_passo` (#426, #431).
@@ -42,11 +44,9 @@
 
 ## PR aperte
 
-Elenco controllato su GitHub il 10-12, tolte poi le PR mergiate (#461, #462) (`gh api …/pulls?state=open`).
+Elenco controllato su GitHub il 10-12, tolte poi le PR mergiate (#461, #462, #463, #451, #464) (`gh api …/pulls?state=open`).
 
 - **#449** R6: regole fisse dell'operatore, struttura vuota e file d'esempio (`claude/r6-regole-fisse`).
-- **#451** R5: preparazione del server Netcup, script, servizi systemd, allarme e guida (`claude/r5-server-preparazione`).
-- **#464** Documenti vecchi riallineati: runbook Hetzner storico, passo F del bot, voci 5.9 chiuse (`claude/riallinea-documenti`).
 - **#413** (codex) sito TradeGasFX, solo documenti, ferma da novembre.
 
 ## Problemi dell'ambiente
@@ -66,12 +66,24 @@ Elenco controllato su GitHub il 10-12, tolte poi le PR mergiate (#461, #462) (`g
 7. CRM, domanda 2 di `reports/crm/domande.md`: obiettivi da decidere insieme prima dei primi messaggi veri ai clienti (quanto guadagnare, ogni quanto scrivere). Risposta parziale il 10-12 (decisione 28: frequenza per cliente, proposte dopo un risultato positivo); restano aperti quanto deve rendere ogni cliente e cosa non proporre mai.
 8. `fine-task.md` passo 4: `git add .gas_history.json` non fa nulla (file in `.gitignore`); toglierlo o forzarlo (`git add -f`, ma la cronologia contiene conversazioni) cambia la regola di CLAUDE.md §3 (voce 7a, #446).
 9. Pin della memoria (R6 C-pin, R-930CN-5): **applicata da M1 il 10-12, da confermare dall'operatore** (ramo `claude/r6-pin-campi`): oltre a tipo ed esito il pin mostra solo il nome del file scritto, «passo N → fatto|fallito» e l'esito della notte; la prossima azione dei lead non è più testo. Nota: il nome del file è scelto dal modello (alfabeto stretto, ≤60 caratteri), quindi la scelta è un po' più larga di «solo numeri e stati fissi».
-10. Le altre aperte (allarme sul telefono, voce da scegliere, lezioni #4-#6, GDPR…): `reports/roadmap.md` §6.
+10. R5, **da decidere all'acquisto** (M1, 10-12):
+   - Backup fuori dal server. Raccomandazione: cifrato, verso lo storage del fornitore o verso il Mac.
+   - Claude sul server. Raccomandazione: sì, perché con `GAS_SOLO_OPUS` acceso, senza Claude Gas si ferma.
+   - Dettagli nella guida, sezione «Decisioni ancora tue».
+11. Le altre aperte (allarme sul telefono, voce da scegliere, lezioni #4-#6, GDPR…): `reports/roadmap.md` §6.
 
 ## Riserve aperte (sintesi)
 
 Tutte BASSE o COSMETICHE salvo dove è scritto. Il testo completo è nell'archivio dello storico.
 
+- **#451 R5 server (mergiata l'11-12, 927b3abc), riserve e prove del primo giorno** (sotto-chat di M1, ramo `claude/r5-server-preparazione`): script di installazione, servizi systemd, allarme, guida `reports/guida_server_netcup.md`, suite `tests/test_unit_server.py`.
+  Riserve (review #940-R5): R-940R5-1 (`/tmp` privata del bot e compiti che sopravvivono al riavvio) e R-940R5-2 (cartelle sopra la copia di root) corrette nel commit successivo; cosmetiche aperte: `~/server-nuovo` rimasta da un aggiornamento interrotto, valori personalizzati non ricordati tra un giro e l'altro, `timedatectl` da provare sull'immagine Netcup.
+  Verifica esterna #451: APPROVATO CON RISERVE, solo BASSE, ora nella guida.
+  Prove del primo giorno sul server:
+  - `kill -9` del bot: arriva l'allarme? Non è certo che `OnFailure` scatti con `Restart=always`;
+  - riavvio del bot con un compito in corso (`KillMode=process`);
+  - ripresa al boot (`RemainAfterExit`);
+  - `PrivateTmp`.
 - **#449, riserve della review #944-R6** (le aveva solo l'handoff, V-1 MEDIA del bot):
   - R-944R6-1 BASSA: con `GAS_SOLO_OPUS=0` la compressione della storia porta nel riepilogo 300 caratteri letti dal file delle regole, e la riflessione può mandarli ai gratuiti;
   - R-944R6-2 BASSA: argomenti JSON con escape (`\u0067as_regole.md`) non riconosciuti dal controllo della finestra (serve un'iniezione);
@@ -129,7 +141,7 @@ Tutte BASSE o COSMETICHE salvo dove è scritto. Il testo completo è nell'archiv
 2. Chiave pubblica della firma e accensione di F5 (decide l'operatore).
 3. R7/R9: una fetta tecnica senza decisioni (sotto-chat di M1, dicembre).
 4. R2: ritarare la stima settimanale del salvavita (`GAS_CLAUDE_CLI_TETTO_USD`) sui dati veri (#442, mergiata il 10-12).
-5. R5, server sempre acceso (operatore): senza server niente notti vere né voce h24.
+5. R5, server sempre acceso (operatore): lo script è pronto (`reports/guida_server_netcup.md`); manca l'acquisto. Senza server niente notti vere né voce h24.
 6. CRM (chat CRM): costruire i deal per broker (decisioni 24, 26, 27: broker attuale più storico, più deal per broker, cifre date dall'operatore all'agente e mai nel repo) e i messaggi al momento giusto (decisione 28). Prima chiedere all'operatore le cifre e decidere come inserirle sul Mac.
 
 ## Istituzioni e regole
