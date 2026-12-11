@@ -1,29 +1,20 @@
-# Report — 2026-12-10 — Backup cifrato: riserve dei due passaggi di sicurezza (PR #462)
+# Ultimo report — 2026-12-10 — R26 seguito: exit 2 di `gas backup` (PR #461, sotto-chat di M1)
 
 ## DECISIONI UMANE RICHIESTE
 
-1. Merge della PR #462: revisore APPROVATO CON RISERVE (solo BASSE), serve il sì dell'operatore via M1.
-2. Secondo passaggio di sicurezza claude.ai su 9c0e3ce5 (via M1): OK, nessuna ALTA o MEDIA; 3 BASSE tracciate in `reports/stato_progetto.md` per una fetta successiva.
+1. **Merge della PR #461** (https://github.com/Gasss23/Gas/pull/461): lo fa M1, secondo CLAUDE.md §10.
 
-## Esito
+## Esito per fetta
 
-Primo giro (3 BASSE del secondo passaggio su #452, più V-1 del bot #452):
-- **BASSA 1 — cartelle temporanee rimaste dopo un'uccisione**: FATTA. Pulizia all'avvio di quelle più vecchie di 1 ora; SIGTERM/SIGHUP → `SystemExit` (solo sopra il gestore di serie, `nohup` rispettato).
-- **BASSA 2 — provvisorio in iCloud che seguiva i collegamenti**: FATTA. `O_CREAT|O_EXCL|O_NOFOLLOW` 0600 e copia dei byte; tolto se la copia fallisce.
-- **BASSA 3 — ripristino fallito a metà**: FATTA. Si toglie solo ciò che la chiamata ha creato; superiori 0700; `dest` dentro Documenti, Scrivania o iCloud Drive rifiutata.
+- **Exit 2 per «copia locale fatta, off-site fallita»** (bot #455 V-1) — FATTA. `python gas.py backup` esce con 0 se ha fatto tutto, 1 se non ha fatto niente, 2 se la copia locale è riuscita ma quella off-site configurata no. Review #939-R26 APPROVATO CON RISERVE; R-939-1 (roadmap e stato fermi a «exit 1») è chiusa nei report.
+- **Pulizia delle cartelle temporanee di T33i e T33j** (bot #455 V-2) — FATTA.
+- **Secondo riallineamento a main 5ff8b57e** — FATTA su richiesta di M1 (PR in conflitto). Merge `7b78cfb0`: roadmap con la riga R26 del ramo e quella dei vettori di main; `reports/stato_progetto.md` preso da main (la riga della #461 fra le aperte la porta la #460, che riscrive quella sezione); memoria unita. Review #961-merge APPROVATO. Kernel sul merge: 1304 PASS, 0 FAIL.
+- **Riallineamento a main e69bc4b0** — FATTA. Merge `d1366ec9`, conflitti solo nella memoria del revisore e nello stato, risolti con la regola 3. Review #950-MERGE-R26 APPROVATO CON RISERVE; R-950-1 (stato indietro rispetto a main) è corretta in questo commit: le PR mergiate sono fuori dalle aperte e la #440 non compare più due volte.
 
-Secondo giro (secondo passaggio claude.ai su cf33e2cd, via M1):
-- **MEDIA — la pulizia toglieva ogni `gas-backup-*` della cartella temporanea, anche di altri programmi**: FATTA. Cartelle di lavoro dentro `gettempdir()/gas-lavoro-<uid>` (cartella vera dell'utente, 0700, controllata con lstat); pulizia solo lì e solo sui nomi fatti da mkdtemp. Test dello scenario `gas-backup-mio-progetto/importante.txt`.
-- **BASSA — secondo SIGTERM durante la pulizia**: FATTA. Dal primo segnale gli altri si ignorano.
-- **BASSA — segnale durante l'attach con immagine già montata**: FATTA. Se il punto risulta montato, prima si stacca e poi si cancella.
-- R-953R4-1 (test dei gestori di segnale): chiusa.
+## Test
 
-Riallineamento a main 28332bce (#460 mergiata, solo documenti; richiesta di M1): FATTA, merge senza file del perimetro, quindi senza review.
-Riallineamento a main 5ff8b57e (richiesta di M1, PR in conflitto): FATTA. Merge `8f423493`; lo stato è quello di main con la sola riga «Backup cifrato R4 (#452)» del ramo, con le riserve della #462 (le «PR aperte» le riscrive la #460). Review #962-merge APPROVATO. Kernel sul merge 1304 PASS, 0 FAIL; backup 59 passed.
+`tests/test_unit_kernel.py` sull'albero unito: 1271 PASS, 0 FAIL (T33i dà rc=2).
 
-Controlli:
-- Test del backup: 30 → 59 (`59 passed`). Suite kernel sul merge con main: 1280 PASS, 0 FAIL.
-- Revisore: #951-R4 BOCCIATO → #952 → #953 → #954-R4 APPROVATO CON RISERVE; merge di main (#447) #955-R4-merge APPROVATO CON RISERVE.
-- Verifica esterna su cf33e2cd: APPROVATO CON RISERVE (V-1 conteggio test, corretta; V-2/V-3 BASSE tracciate).
-- Bot su cb784fc4: V-1 MEDIA = handoff e report fermi a 2082bc10 (corretta da questo /fine-task, con verdetto #954 integrale e R-954R4-1/2 in stato); V-2 e V-3 BASSE tracciate in `reports/stato_progetto.md` (V-3 anche nella guida).
-- Riserve aperte: R-954R4-1/2 (test), R-955-2 (cartella delle copie fuori da iCloud non rifiutata), bot V-2/V-3, verifica esterna V-2/V-3. Tutte BASSE, in `reports/stato_progetto.md`.
+## Anomalie
+
+Nessuna.

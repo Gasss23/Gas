@@ -374,7 +374,7 @@ Verifica del 10 dicembre (PR della sotto-chat di M1): ogni voce che ha un identi
 - R-reidx-3: picco di memoria RAM durante la reindicizzazione. Ridotta, non chiusa: la reindicizzazione lavora a lotti (`modules/memory/vectors.py:78` e `:394`, test T35) (verificato nel codice il 10 dicembre). La misura sul server resta 🔒 R5.
 - R-vec-3: riprovare sul server nuovo che il motore dei vettori si carichi.
 - ✅ Tre comandi dei vettori ignoravano la variabile che sposta l'archivio: già chiusa con R7, oggi c'è un'unica fonte del percorso (`_percorso_vettori` in `gas.py`). Verificato nel codice il 10 dicembre.
-- ✅ R26-1, R26-2: codice d'uscita del backup esterno e un test mancante. Chiuse il 10 dicembre (PR #455): `gas backup` esce con 1 se la copia off-site configurata fallisce (T33i), e un test prova l'aggancio del kernel (T33j).
+- ✅ R26-1, R26-2: codice d'uscita del backup esterno e un test mancante. Chiuse il 10 dicembre (PR #455): `gas backup` esce con un codice diverso da 0 se la copia off-site configurata fallisce (T33i): 1 nella PR #455, poi 2 («copia locale fatta, off-site fallita», distinto da 1 «niente fatto») nel ramo `claude/r26-exit2`, e un test prova l'aggancio del kernel (T33j).
 - ✅ Nessun test per i due comandi dei vettori: chiusa il 10 dicembre (PR #456). T93b provava solo il percorso; T93c prova `calibrate-vectors` ed `eval-vectors` con un archivio finto ma disponibile (diario piccolo, soglia suggerita, nessun risultato, statistiche, risultati sopra e sotto soglia).
 - R1-R4 della rubrica: quattro ritocchi a codice e test.
 - R-crm-diario-rr: un test mai ri-revisionato.

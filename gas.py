@@ -6954,9 +6954,10 @@ def backup_cmd(root_dir: Optional[str] = None) -> int:
     """Comando `gas backup`: backup on-demand integrity-gated su locale + off-site
     (se GAS_MEMORY_BACKUP_OFFSITE_DIR è configurata). SOLO-CLI come `gas reindex`
     — NON in tools_schema né nel dispatcher, fuori dalla mano del modello.
-    Sorgente corrotta → exit 1 con messaggio chiaro. R26-1: anche la copia off-site
-    configurata e fallita dà exit 1 (prima era best-effort: [KO] a schermo ma exit 0,
-    e chi la lancia da uno script non se ne accorgeva). Zero token LLM."""
+    Exit: 0 tutto fatto; 1 niente fatto (memoria non disponibile, integrità KO o copia
+    locale fallita); 2 copia locale fatta ma off-site configurata e fallita (R26-1, bot
+    #455 V-1: prima era best-effort, [KO] a schermo ma exit 0, e chi la lancia da uno
+    script non se ne accorgeva né distingueva i due casi). Zero token LLM."""
     root = Path(root_dir or os.getcwd()).resolve()
     from modules.memory import MemoryStore, default_db_path
     mem = MemoryStore(default_db_path(root))
@@ -6978,8 +6979,9 @@ def backup_cmd(root_dir: Optional[str] = None) -> int:
                         GasKernel.MEMORY_BACKUP_OFFSITE_KEEP, min_val=0)
         dest_off = mem.backup(raw_offsite, keep=keep)
         if dest_off is None:
-            print(f"[KO] backup off-site: fallito (dir: {raw_offsite})")
-            return 1
+            print(f"[KO] backup off-site: fallito (dir: {raw_offsite}); "
+                  "la copia locale è fatta")
+            return 2
         print(f"[OK] backup off-site: {dest_off}")
     else:
         print("  (off-site non configurato: GAS_MEMORY_BACKUP_OFFSITE_DIR vuota)")
