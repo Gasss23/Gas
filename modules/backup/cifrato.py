@@ -344,7 +344,8 @@ def _crea_con_cartella(root: Path, esegui: Esegui, dest_dir: Path, pw: str,
         dati = tmp_dir / "dati"
         dati.mkdir(mode=0o700)
         salvati, saltati = _prepara(Path(root), dati)
-        if not salvati:
+        # Verifica esterna #470 V-1: le sole regole fisse non bastano per un backup.
+        if not any(n not in FILE_FACOLTATIVI for n in salvati):
             return None, "nessun file da salvare (memoria, .env e cronologia assenti)"
         immagine = tmp_dir / nome
         r = esegui(["hdiutil", "create", "-quiet", "-encryption", "AES-256", "-stdinpass",

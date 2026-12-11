@@ -880,6 +880,20 @@ def test_regole_fisse_assenti_non_sono_mancanti(ambiente):
     assert finale and "gas_regole" not in msg and "mancavano" not in msg
 
 
+def test_solo_regole_fisse_non_fanno_un_backup(ambiente):
+    """Verifica esterna #470 V-1: senza memoria, .env e cronologia resta «nessun file
+    da salvare» anche se gas_regole.md c'è; nessuna immagine creata."""
+    root, dest, _ = ambiente
+    for nome in (".gas_memory.db", ".env", ".gas_history.json"):
+        (root / nome).unlink()
+    (root / "gas_regole.md").write_text("regole\n")
+    mac = _Mac()
+    assert cifrato.crea_backup_cifrato(root, esegui=mac) == (
+        None, "nessun file da salvare (memoria, .env e cronologia assenti)")
+    assert not any(c[0][:2] == ["hdiutil", "create"] for c in mac.chiamate)
+    assert not dest.exists() or list(dest.iterdir()) == []
+
+
 def test_regole_fisse_collegamento_non_ripristinato(ambiente, tmp_path):
     """Come per gli altri file: un collegamento nell'immagine ferma il ripristino."""
     root, dest, _ = ambiente
