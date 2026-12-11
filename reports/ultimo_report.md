@@ -1,22 +1,24 @@
-# Ultimo report — 2026-12-10 — R-412-1: parole vuote nella ricerca della memoria (sotto-chat di M1)
+# Report — 2026-12-10 — Stato del progetto: PR #459 e #460 unite e riallineate a main (sotto-chat di M1)
 
 ## DECISIONI UMANE RICHIESTE
 
-1. **Merge della PR #458** (https://github.com/Gasss23/Gas/pull/458): lo fa M1, secondo CLAUDE.md §10. Nessuna decisione di merito.
+1. Merge della PR #460 (solo documenti): la porta M1 all'operatore. La #459 è chiusa, con un commento che rimanda alla #460.
 
-## Esito per fetta
+## Esito
 
-Scope dato da M1: una voce della roadmap fuori da R6 e R9, non di sicurezza, senza decisioni dell'operatore. Scelta: R-412-1 BASSA, figlia di R-fts-1 (`reports/stato_storico.md:1422`): «si tengono le prime 12 parole (stopword incluse)».
-- **Secondo riallineamento a main 905b1a2f** (#454, #444) — FATTA su richiesta di M1. Merge `8fa648b3`, conflitti nello stato, nella memoria e nei report (regola 3). Review #959-FTS-merge APPROVATO. Test sull'albero unito: notte 279 passed, kernel 1304 PASS, 0 FAIL.
-- **Riallineamento a main b522727c** — FATTA su richiesta di M1 (l'operatore ha già detto sì al merge). Merge `c28eae1e`: conflitti nei report, nella memoria del revisore, in `reports/roadmap.md` (riga di R-fts-1: formato di main con R-412-1 chiusa) e in `reports/stato_progetto.md` (PR mergiate tolte dalle aperte, lista delle mergiate estesa). Review #957-FTS-merge APPROVATO CON RISERVE: R-957-1 (doppione ereditato nella memoria) chiusa dal commit della memoria `e0022537`. Suite kernel sul merge: 1289 PASS, 0 FAIL.
-- **Parole vuote fuori dalla ricerca** — FATTA. Le parole vuote italiane, cioè articoli, preposizioni, congiunzioni, ausiliari ed elisioni, non entrano più nella ricerca del diario e della conoscenza e non consumano il tetto di 12 parole. Nel diario le parole sono in AND: prima «di» o «il» restringevano i risultati («il contratto di Gialli» passava da 0 a 1 risultato).
-- **Sigle maiuscole** — FATTA (R-940-1, R-941-1). Un token di almeno 2 caratteri tutto maiuscolo, uguale a una parola vuota (AI, SUI, DAI), resta nella ricerca se il testo non è tutto in maiuscolo. «È», «L'» o «E» a inizio frase restano parole vuote. Revisore: #940 e #941 APPROVATO CON RISERVE (chiuse nello stesso diff), #942 APPROVATO.
-- **Query fatta solo di parole vuote** — si tengono quelle, così la ricerca non resta a vuoto.
-
-## Test
-
-`tests/test_unit_kernel.py`: da 1225 a 1227 PASS, 0 FAIL (T95b, T95c nuovi).
+Richiesta di M1: unire la #459 (chat CRM) e la #460 in una sola PR riallineata a main, chiudere le V-1 del bot di tutte e due, chiudere l'altra PR.
+- **Riallineamento a main 5ff8b57e** — FATTA. Merge `14f2b23b`: per i file in conflitto ho preso la versione di main, poi ho rimesso il contenuto delle due PR. Memoria del revisore unita (righe della #460 e della #459, nessun doppione). Review #960-merge APPROVATO.
+- **Contenuto della #459 portato qui** — FATTA:
+  - decisioni 26-28 del CRM, domanda 2 con la risposta parziale, guida §7 e riga del CRM nella roadmap (diff della #459 applicata pulita);
+  - fatti del CRM sul Mac (copia cifrata attiva dal 10-12, prova di ripristino fatta, `git stash` sul Mac);
+  - «Da fare sul Mac» aggiornato e prossimo passo 6 (deal per broker e messaggi al momento giusto).
+- **V-1 del bot sulla #460** — FATTA. «PR aperte» elenca esattamente le PR aperte su GitHub dopo questa: #449, #451, #461, #462, #463, #464, #413.
+- **V-1 del bot sulla #459** — FATTA. La riga «Firma #435» su main dice già che la #445 è mergiata. Nella riga «Notte #423 e CRM» il residuo della voce 9 è chiuso dalla #440.
+- **Stato** — #458 e #444 fra le mergiate; prossimi passi 1 e 4 aggiornati; la notizia della #460 in bacheca è rimessa.
+- **#459** — chiusa con un commento che rimanda alla #460.
+- **V-1 MEDIA del bot su 4d7d6bae** — FATTA. Tre righe di main nella memoria del revisore (#391, #599, #692-M2) erano state spezzate dalla mia pulizia dei doppioni (`splitlines()` taglia anche su separatori non standard). Ora la memoria è quella di main più le 6 righe nuove.
 
 ## Anomalie
 
-Nessuna.
+- Cosmetiche della #960: «PR aperte» diventa esatta solo dopo il merge della #460 e la chiusura della #459; lo stato è a 128 righe, sopra le ~100 di CLAUDE.md §11.
+- I fatti sul Mac del CRM sono dichiarazioni dell'operatore portate dalla #459: il repo non vede il Mac.
