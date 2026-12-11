@@ -25,6 +25,8 @@ Fetta unica: **falso rosso del bot** (chiesta da M1 dopo la #464) — **FATTA**.
 
 - Merge di main 4e741caf (#465) l'11-12: conflitto solo nella bacheca, tenute le due notizie (regola 3); stato di main più la riga del ramo. Nessun file del perimetro dal lato di main (CLAUDE.md e report), quindi niente revisore sul merge.
 
+- Merge di main 9fa54d9e (#467) l'11-12: conflitti solo in memoria e log di sessione (regola 3). Review #964-BOT-merge: APPROVATO. Kernel sull'indice 1353 PASS, 0 FAIL; verifica_bot + gasmerge 1018 passed. Nello stato: #467 tra le mergiate e in «Da fare sul Mac», riserve del bot su 05e31774 nella voce #469 (V-1 BASSA in una fetta dopo, per decisione di M1).
+
 ## Anomalie
 
 Nessuna.

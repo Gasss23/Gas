@@ -21,14 +21,14 @@ La PR è stata creata con `gh api repos/Gasss23/Gas/pulls -X POST`, che ha rispo
 ## §2 GIT DIFF --STAT (sessione)
 
 ```
- .claude/agents/memoria_revisore.md |   3 +++
+ .claude/agents/memoria_revisore.md |   4 ++++
  reports/bacheca.md                 |   1 +
- reports/diff_sessione.md           |  24 +++++++++++-------------
+ reports/diff_sessione.md           |  20 +++++++++++--------
  reports/handoff.md                 | n/d
- reports/stato_progetto.md          |   1 +
- reports/ultimo_report.md           |  42 +++++++++++++++---------------
+ reports/stato_progetto.md          |  13 +++++++------
+ reports/ultimo_report.md           |  36 ++++++++++++++++++++--------------
  scripts/bot_esito.py               |  16 +++++++++++++++
- tests/test_unit_verifica_bot.py    |  63 +++++++++++++++
+ tests/test_unit_verifica_bot.py    |  63 +++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
 ```
 
 NB: la riga di `reports/handoff.md` porta `n/d` e manca la riga di totale (regola «n/d» del §2). Le barre lunghe sono accorciate; i numeri sono quelli reali.
@@ -36,6 +36,8 @@ NB: la riga di `reports/handoff.md` porta `n/d` e manca la riga di totale (regol
 ## §3 GIT LOG --ONELINE (sessione)
 
 ```
+d41a2e5d Merge di origin/main 9fa54d9e (#467) nel ramo della #469: memoria unita, stato con #467 tra le mergiate e le riserve del bot sulla #469, report del ramo (regola 3, review #964-BOT-merge)
+05e31774 docs(fine-task): #469, report dopo il merge di main 4e741caf (#465)
 d9885c0c Merge di origin/main 4e741caf (#465) nel ramo della #469: bacheca con le due notizie dell'11-12, stato di main più la riga del ramo (regola 3)
 e6076446 docs(fine-task): report della PR #469, falso rosso del bot
 623af889 fix(bot): «Nessun finding ALTA o MEDIA.» non è più letta come gravità (falso rosso #464)
@@ -124,7 +126,45 @@ Non ho provato i tempi sul runner GitHub reale: li ho misurati qui con Python 3.
 Riga #957-BOT aggiunta a `/home/user/Gas/.claude/agents/memoria_revisore.md`, committata da sola col commit 9aec033b (non c'era un merge in corso). L'indice è rimasto intatto.
 
 
+### Review #964-BOT-merge
+
+## VERDETTO: APPROVATO
+
+Review #964-BOT-merge: merge in corso di origin/main 9fa54d9e (#467) in `claude/bot-nessun-finding` (PR #469, HEAD 05e31774, base 4e741caf), nel worktree della sessione. Ho letto prima CLAUDE.md, `reports/stato_progetto.md` e la memoria del revisore. Lo sha256 del diff staged (b832122f contro HEAD, 11e09aa9 contro main) è uguale prima e dopo la review: l'indice non è stato toccato.
+
+**Controllo a tre vie per blob.** Indice, HEAD e main hanno gli stessi 326 file, nessuno aggiunto o tolto. Non ci sono voci non risolte né marcatori. Solo memoria e stato differiscono da entrambi i lati, ed è previsto.
+
+**Elementi del diff esaminati**
+- `scripts/bot_esito.py:447` — regex `_RIGA_NESSUN_GRAVE` con la coda lineare `(?:[ \t]*\.)?`. Rischio: che il merge riporti la vecchia coda quadratica o perda la correzione. Il blob nell'indice (6146a5bc) è quello di HEAD e main non tocca il file. **ok**
+- `scripts/bot_esito.py:460` — filtro all'inizio di `_gravita_nel_testo`. Rischio: interazione col codice della #467 portato da main. Il motore non importa bot_esito; l'unico riferimento è un docstring in `modules/sviluppo/esiti.py:81`. **ok**
+- `tests/test_unit_verifica_bot.py:2236` e `tests/test_unit_verifica_bot.py:2247` — test della R-956BOT-2 e test del tempo lineare. Rischio: test persi o doppi. Il blob è quello di HEAD (a7d0b676). Sull'indice esportato `test_unit_verifica_bot.py` + `test_unit_gasmerge.py` danno **1018 passed** (892 + 126). **ok**
+- `gas.py:124` (`_CATEGORIE_VIA_PIN` con Cs) e `modules/memory/store.py:867` (segno «non fidato» nella transazione), contesto arrivato da main. Rischio: lato di main alterato. I blob sono quelli di main (bf370ad1, 93e5028f), come `tests/test_unit_kernel.py` (0f4575d0). Sull'indice esportato il kernel dà **1353 PASS, 0 FAIL, rc 0**. **ok**
+- `reports/stato_progetto.md:54` — voce **#469**. Rischio: riserve del bot riportate male. L'ho confrontata col verdetto integrale del bot su 05e31774 letto su GitHub (review 6302262179): V-1 BASSA, V-2 e V-3 COSMETICHE corrispondono. Ho anche sondato V-1 sull'indice: «1. Nessun…», l'NBSP e «di gravità» sono ancora letti come ALTA/MEDIA, quindi l'errore resta dal lato prudente, come scritto. **ok**
+- `reports/stato_progetto.md:34` — #467 (9fa54d9e) fra le mergiate e tolta dalle aperte. Intestazione «Su main (9fa54d9e, 11 dicembre)»; elenco controllato «poi #465 e #467». Indice−main sono solo queste modifiche più la voce #469; indice−HEAD sono solo le righe di main. Su GitHub la #467 risulta merged col commit 9fa54d9e. **ok**
+
+**Altri controlli**
+- Memoria: unione esatta di base, 7 righe di main (#965-CN…#969-CN, con lezione e riemissione) e 3 del ramo (#956-BOT con la sua lezione, #957-BOT).
+- Log di sessione (handoff, ultimo_report, diff_sessione): uguali a HEAD. Per la regola 3 di `reports/lavoro_parallelo.md`, le riserve e le decisioni del lato scartato devono stare nello stato. Ci sono: decisione 9, merge della #467, riserve della #467 nella voce «R6 pin-campi».
+- Bot sull'head finale della #467 (6742d4dc): la V-1 BASSA riguarda i log della #467, che escono di scena con questo merge; la V-2 COSMETICA (intestazione) è chiusa qui.
+- Bacheca: uguale a HEAD, main non la tocca.
+
+**Rischi esclusi (non verificati)**
+- La «decisione di M1 dell'11-12» di rimandare la V-1 a una fetta dopo non è nel repo: la prendo come affermazione dell'agente. È coerente con la raccomandazione del bot.
+- La CI sul commit di merge: il commit non esiste ancora.
+- Il codice non l'ho revisionato di nuovo. Quello della #467 è passato da #965…#969-CN, quello della #469 da #956/#957-BOT; qui ho solo controllato che il merge porti i blob giusti.
+- Suite del server e shellcheck: il merge non tocca file di quell'area.
+
+**Cosmetiche (nessuna azione richiesta)**
+- `reports/stato_progetto.md` ha 155 righe contro un tetto di 100: problema ereditato, già segnalato dal bot sulla #467.
+- In memoria le righe sono in ordine di blocco (main, poi il ramo), non di numero come chiede la regola 3: è la stessa scelta dei merge precedenti.
+
+**Memoria del revisore**
+
+Riga `#964-BOT-merge — 2026-12-11 — APPROVATO — … Nessuna lezione nuova.` aggiunta in coda a `.claude/agents/memoria_revisore.md` del worktree, solo nel working tree (merge in corso, non in staging, non committata).
+
 ## §5 DELTA TEST DEL MOTORE
+
+Dopo il merge di main 9fa54d9e (#467), sull'indice del merge (review #964-BOT-merge): kernel `1353 PASS, 0 FAIL`, verifica_bot + gasmerge `1018 passed`.
 
 Nessuna modifica a gas.py né a `tests/test_unit_kernel.py`: il kernel non cambia. Le suite toccate, girate qui:
 
@@ -135,22 +175,28 @@ tests/test_unit_gasmerge.py: 126 passed
 
 ## §6 STATO CI
 
-Output reale (`gh api repos/Gasss23/Gas/actions/runs?branch=claude/bot-nessun-finding`) alla scrittura dell'handoff, dopo il riallineamento a main 4e741caf:
+Output reale (`gh api repos/Gasss23/Gas/actions/runs?branch=claude/bot-nessun-finding`) alla scrittura dell'handoff, dopo il riallineamento a main 9fa54d9e:
 
 ```
+48823244020	verifica-bot	pull_request_target	05e31774	completed	success
+48823237791	CI	push	05e31774	completed	success
 48821409373	verifica-bot	pull_request_target	e6076446	completed	success
-48821406714	CI	push	e6076446	in_progress	-
+48821406714	CI	push	e6076446	completed	success
 48821228178	verifica-bot	pull_request_target	623af889	completed	cancelled
 48821226879	verifica-bot	pull_request_target	623af889	completed	cancelled
-48821190203	CI	push	623af889	in_progress	-
 ```
 
 Mappatura commit → run:
-- e6076446 (fine task precedente): verifica-bot 48821409373 success (neutral sul check: macchina del bot); CI 48821406714 ancora in corso (handoff-check success, unit-suite in corso).
-- 623af889: le due verifica-bot annullate dalla run successiva; CI 48821190203 in corso.
-- d9885c0c (merge di main 4e741caf) e il commit di fine task: pushati insieme, quindi run non ancora disponibile alla scrittura dell'handoff.
+- 05e31774 e i commit prima: le run elencate sopra e nei giri prima, con il loro SHA.
+- d41a2e5d (merge di main 9fa54d9e) e il commit di fine task: pushati insieme, quindi run non ancora disponibile alla scrittura dell'handoff.
 
 ## §7 RISERVE APERTE
+
+- Bot su 05e31774: APPROVATO CON RISERVE (check neutral, macchina del bot).
+  - V-1 BASSA: il filtro copre poche forme della frase (non «1. Nessun…», non l'NBSP); sbaglia solo dal lato prudente. Fetta dopo, per decisione di M1 dell'11-12; tracciata nello stato.
+  - V-2 COSMETICA: riga di commento lunga, già sotto.
+  - V-3 COSMETICA: il §6 dava «in corso» per la run 48821190203, il cui job handoff-check era già fallito su 623af889. Era un fallimento intermedio e atteso, risolto in e6076446.
+- Merge con main 9fa54d9e (#964-BOT-merge): nessuna riserva.
 
 - Verifica esterna su e6076446: APPROVATO (https://github.com/Gasss23/Gas/pull/469#issuecomment-7626712749). Due note cosmetiche: la riga 444 lunga, già sopra; il §6 con le run in corso, aggiornato qui.
 - Merge con main 4e741caf: solo report e CLAUDE.md dal lato di main, nessuna riserva.

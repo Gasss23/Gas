@@ -12,3 +12,5 @@ Si riscrive a ogni sessione; la storia completa sta in git.
 | `reports/ultimo_report.md`, `reports/handoff.md`, `reports/diff_sessione.md` | Report di fine task. |
 
 Riallineato a main 4e741caf (#465) l'11 dicembre: il diff di sessione è contro quella base.
+
+Riallineato a main 9fa54d9e (#467) l'11 dicembre: il diff di sessione è contro quella base.
