@@ -1,4 +1,4 @@
-# Ultimo report — 2026-12-11 — Backup cifrato R4 attivo e provato sul Mac (solo documenti, PR #468)
+# Ultimo report — 2026-12-11 — Backup cifrato R4 attivo e provato sul Mac; Mac aggiornato a main (solo documenti, PR #468)
 
 ## DECISIONI UMANE RICHIESTE
 
@@ -18,6 +18,13 @@
 - **Riserve del bot** — FATTA.
   - Su 1a81c9f5: V-1 BASSA (la roadmap diceva ancora «da fare») e V-2 COSMETICA (stato e guida dicevano «provato solo con `security` finto»).
   - Su 67949974, dopo il merge di main fatto da un'altra sessione: V-1 BASSA (#465 ancora tra le PR aperte, ora tra le mergiate), V-2 BASSA (handoff con la base vecchia, ora riscritto sulla base 4e741caf) e V-3 COSMETICA (secondo backup solo nel report, ora anche nello stato).
+- **Mac aggiornato e servizi riavviati** (richiesta dell'operatore, punti 2-4 del riepilogo) — FATTA.
+  - `~/Gas` portato a main 4e741caf con `git pull --ff-only`: era a 959060e4, 261 commit indietro. Le tre righe locali della memoria del revisore (review Trading Office) sono state rimesse in coda e non committate.
+  - Riavviati alle 17:24 server voce, ascolto e CRM (`launchctl kickstart -k`), girano tutti.
+  - Il bot Telegram era spento: acceso in una scheda del terminale dell'app, risulta connesso.
+  - `.env`: la vecchia `GAS_ASCOLTO_SOGLIA_INTERRUZIONE=0.8` non c'era. `GAS_RICHIESTE_AUTORI` NON aggiunta: serve solo all'accensione di F5 (decisione dell'operatore); mancano anche `GAS_RICHIESTE_REPO` e i login.
+  - Modello italiano della parola NON attivato: la verifica della voce è registrata per hey_jarvis, il passaggio (`installa.sh --italiano`) resta una scelta dell'operatore.
+- **Riserve del bot su 1a9de0f2** (merge di main con la #467, fatto da un'altra sessione) — FATTA. V-1 BASSA: handoff e diff_sessione riscritti sulla base 9fa54d9e. V-2 COSMETICA: riga #467 con SHA e punteggiatura, titolo «Su main» aggiornato.
 
 ## Test
 
@@ -25,4 +32,4 @@ Nessuna modifica al codice né ai test.
 
 ## Anomalie
 
-- Un'altra sessione ha unito main nel ramo della #468 (67949974) mentre la PR era aperta. Il ramo locale è stato riallineato con un fast-forward prima dei commit nuovi.
+- Un'altra sessione ha unito main nel ramo della #468 due volte (67949974 e 1a9de0f2) mentre la PR era aperta. Ogni volta i report sono rimasti indietro e il bot lo ha segnalato. Il ramo locale è stato riallineato con un fast-forward prima dei commit nuovi.
