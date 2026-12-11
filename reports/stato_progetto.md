@@ -1,11 +1,11 @@
 # STATO PROGETTO GAS
 
 > Fotografia viva dello stato, aggiornata a fine di ogni task. Sotto le 100 righe (CLAUDE.md §11): qui solo ciò che è vivo.
-> Ultimo aggiornamento: **2026-12-11** (chat CRM: deal per broker, PR #466, riallineata a main 927b3abc con #463 e #451); prima: **2026-12-11** (#463 riallineata a main 0dbb9bc1, PR #460-#462 tra le mergiate); prima: **2026-12-10** (PR mergiate il 10-12 nell'elenco di «Su main», «PR aperte» allineata alle PR aperte su GitHub, PR #459 e #460 unite nella #460); prima: **2026-12-06** (riallineamento a main 94f01b80 dopo le PR #395-#443; testo di prima, 1001 righe, integrale in `reports/stato_storico.md`, sezione «Archivio integrale di stato_progetto.md al 2026-12-06»).
+> Ultimo aggiornamento: **2026-12-11** (chat CRM: deal per broker, PR #466, riallineata a main d9816b6a con #464 e #449); prima: **2026-12-11** (#451 tra le mergiate, main 927b3abc); prima: **2026-12-10** (PR mergiate il 10-12 nell'elenco di «Su main», «PR aperte» allineata alle PR aperte su GitHub, PR #459 e #460 unite nella #460); prima: **2026-12-06** (riallineamento a main 94f01b80 dopo le PR #395-#443; testo di prima, 1001 righe, integrale in `reports/stato_storico.md`, sezione «Archivio integrale di stato_progetto.md al 2026-12-06»).
 > Roadmap: `reports/roadmap.md`. Storico, finding chiusi e riserve vecchie per esteso: `reports/stato_storico.md`. Notizie tra le chat: `reports/bacheca.md`.
 > Regola di scrittura: una riga per voce, al massimo 2-3 righe di schermo; il dettaglio va nell'handoff della PR e, quando invecchia, nello storico.
 
-## Su main (927b3abc, 11 dicembre)
+## Su main (d9816b6a, 11 dicembre)
 
 - **Mergiate il 10-12** (via dell'operatore, catena di M1):
   - #442 (8e617466) R2 salvavita del forte: in un giorno Gas consuma al massimo il 25% del limite settimanale stimato, poi si ferma e avvisa;
@@ -28,6 +28,8 @@
   - #461 (0dbb9bc1) R26: `gas backup` esce con 2 se la copia locale è fatta e l'off-site fallisce;
   - #463 (b7b7c169) R6: campi del kernel nel pin e argomenti dei lead nel diario solo come chiave;
   - #451 (927b3abc) R5: preparazione del server Netcup (script, servizi systemd, allarme, guida `reports/guida_server_netcup.md`); riserve e prove del primo giorno in «Riserve aperte».
+  - #464 (7e14f177) documenti vecchi riallineati (runbook Hetzner storico, passo F del bot, voci 5.9);
+  - #449 (d9816b6a) R6: regole fisse dell'operatore (struttura vuota e `gas_regole.example.md`); riserve in «Riserve aperte».
   Dopo il merge della #442: riavviare bot, voce e CRM sul Mac.
 - **Cervello**: «Sempre Opus» acceso di default (`GAS_SOLO_OPUS`, PR #397): ciò che l'operatore scrive o dice va solo a Claude Opus con `claude -p` (R2 via B, acceso sul Mac dal 27-10); col forte fermo Gas si ferma e lo dice. La cascata gratuita vale solo con `GAS_SOLO_OPUS=0`.
 - **R7 Direttore v2**: fette 1-5 fatte. Ripresa dopo un crash (#364) e al boot (#398), stato dei lavori ricorrenti del giro di notte (#399), tetti di tempo duri del sottofondo (#402) e del giro di notte (#408, #427), piano a passi scritto dal forte con `segna_passo` (#426, #431).
@@ -44,10 +46,8 @@
 
 Elenco controllato su GitHub l'11-12 (`gh api …/pulls?state=open`).
 
-- **#449** R6: regole fisse dell'operatore, struttura vuota e file d'esempio (`claude/r6-regole-fisse`).
 - **#465** CLAUDE.md: un solo riepilogo finale, cumulativo e verificato, regola per tutte le chat (`feat/merge-automatico-z1xjx2`).
 - **#467** R6: riserve basse della #463 (segno «non fidato» atomico, pin senza segni combinanti, `ricorda` per #id più robusto) (`claude/r6-pin-riserve`).
-- **#464** Documenti vecchi riallineati: runbook Hetzner storico, passo F del bot, voci 5.9 chiuse (`claude/riallinea-documenti`).
 - **#466** (chat CRM) Deal per broker: scheda Broker, broker attuale e storico dei clienti, CPA possibili, `deal-importa` (`claude/nifty-galileo-3k7kbm`). Review #961, #962, #964, #965 del CRM e merge di main #963, #966; verifica esterna e bot su a333ee97 APPROVATO CON RISERVE, tutto chiuso (dettaglio in «Riserve aperte»).
 - **#413** (codex) sito TradeGasFX, solo documenti, ferma da novembre.
 
@@ -85,6 +85,13 @@ Tutte BASSE o COSMETICHE salvo dove è scritto. Il testo completo è nell'archiv
   - riavvio del bot con un compito in corso (`KillMode=process`);
   - ripresa al boot (`RemainAfterExit`);
   - `PrivateTmp`.
+- **#449 (mergiata, d9816b6a), riserve della review #944-R6** (le aveva solo l'handoff, V-1 MEDIA del bot):
+  - R-944R6-1 BASSA: con `GAS_SOLO_OPUS=0` la compressione della storia porta nel riepilogo 300 caratteri letti dal file delle regole, e la riflessione può mandarli ai gratuiti;
+  - R-944R6-2 BASSA: argomenti JSON con escape (`\u0067as_regole.md`) non riconosciuti dal controllo della finestra (serve un'iniezione);
+  - R-944R6-3 BASSA: il doctor dice «OK, nessuna regola» con un file illeggibile o un collegamento rotto.
+- **#449, R-948R6M-2 BASSA** (incontro con la #452): il backup cifrato non salva `gas_regole.md`, che sta fuori da git e lo scrive solo l'operatore. Se il Mac si rompe, le regole fisse si perdono. Da decidere se aggiungerlo a `FILE_SALVATI` in `modules/backup/cifrato.py` (dati di persone, ma copia cifrata).
+- **#449, bot e verifica esterna sull'head 18999bb9** (APPROVATO CON RISERVE, dalla chat CRM): **V-1 BASSA** con `GAS_SOLO_OPUS=0` (non è il default) le regole possono arrivare ai gratuiti attraverso le risposte del forte: se il forte ne cita il contenuto, quel messaggio resta nella storia e ai turni dopo `_finestra_ha_dati_lead` non lo riconosce; V-2 COSMETICA su `diff_sessione.md`.
+- **#464 (mergiata, 7e14f177)**: bot e verifica esterna su a0e1de73 APPROVATO CON RISERVE, solo BASSE e COSMETICHE sui documenti (handoff §3/§6 senza fd716857; stato oltre le 100 righe, da sfoltire nella prossima pulizia; proposta sul classificatore di `scripts/bot_esito.py`, macchina del bot: decide l'operatore).
 - **Notte, messaggio del mattino (#444)**: le riserve del filtro del riassunto (R-922R7-*, R-923R7-*, R-925R7-*, R-928R7-*, V-1/V-3/V-7 della verifica esterna #444) sono superate dal 10-12: il filtro è tolto e il messaggio è a lista bianca. Le riserve della review #944-R7 (R-944R7-1 MEDIA, compiti saltati non mostrati; R-944R7-2/3/4 BASSE) sono chiuse nello stesso diff.
 
 - **#454**: R-941R9-1, R-943R9-1 e V-1 della verifica esterna sono chiuse nel ramo (test T115R9e-h e T80R9h, `_codice_stato`, review #944 APPROVATO). Chiuse anche V-1 del bot su 7cb14a47 (ping dei provider nel doctor, T115R9i) e V-2 (descrizione della PR). Resta V-3 COSMETICA: altri `str(e)` fuori scope (riga 5753 e dintorni).

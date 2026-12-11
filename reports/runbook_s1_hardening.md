@@ -1,4 +1,7 @@
 # RUNBOOK — FASE 5 S1: Hardening SSH + Base VPS
+
+> **Storico (nota del 10 dicembre 2026).** Scritto per il server Hetzner, che non esiste più: l'account è stato chiuso. Il server nuovo è **Netcup** (roadmap R5 e capitolo 8). I passi di sicurezza restano un riferimento, ma console, indirizzi e comandi del fornitore sono quelli di Netcup.
+
 **Target:** Hetzner CX33, Helsinki, Ubuntu 24.04 — `root@<VPS_IP>`  
 **Revisione:** 2026-07-04 v3  
 **Eseguito manualmente dall'umano** in una sessione SSH con console Hetzner aperta.
