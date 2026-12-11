@@ -10,3 +10,5 @@
 - `reports/roadmap.md`, `reports/stato_progetto.md` — voce R6 delle regole fisse; PR aperte.
 - `.claude/agents/memoria_revisore.md` — righe delle review #939-R6 (ramo regole fisse) e #944-R6.
 - `reports/ultimo_report.md`, `reports/handoff.md`, `reports/diff_sessione.md` — report di fine task.
+
+Riallineato a main b7b7c169 (#461, #463) l'11 dicembre: il diff di sessione è contro quella base.

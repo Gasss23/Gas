@@ -23,6 +23,8 @@ Sotto-chat di M1, ramo `claude/r6-regole-fisse`, PR #449. Compito: la voce ⏳ �
   - R-948R6M-1 (stato in ritardo) è chiusa qui;
   - R-948R6M-2 (il backup cifrato non salva `gas_regole.md`) è tracciata nello stato.
 
+- Merge di main b7b7c169 (11-12, su richiesta di M1, dopo #461 e #463): T122 dopo T124 e T125 di main; stato di main più le righe del ramo; kernel 1339 PASS, 0 FAIL. Review #951-R6-merge APPROVATO CON RISERVE (stato in ritardo, chiuso qui).
+
 ## Anomalie
 
 - Nessuna oltre all'ambiente (download di Hugging Face bloccato).

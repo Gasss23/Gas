@@ -23,16 +23,16 @@
 ## §2 GIT DIFF --STAT (sessione)
 
 ```
- .claude/agents/memoria_revisore.md |   7 +++++++
- .gitignore                         |   3 +++
+ .claude/agents/memoria_revisore.md |   8 ++++
+ .gitignore                         |   3 ++
  gas.py                             |  76 +++++++++++++++-
- gas_regole.example.md              |  32 +++++++++++++++
+ gas_regole.example.md              |  32 ++++++++++++++
  modules/gate/gate.py               |   1 +
- reports/diff_sessione.md           |  20 ++++++++++----------
+ reports/diff_sessione.md           |  21 +++++----
  reports/handoff.md                 | n/d
  reports/roadmap.md                 |   2 +-
- reports/stato_progetto.md          |   7 +++++--
- reports/ultimo_report.md           |  26 +++++++++++++++----------
+ reports/stato_progetto.md          |   9 ++--
+ reports/ultimo_report.md           |  37 ++++++++--------
  tests/test_unit_kernel.py          | 111 +++++++++++++++
 ```
 
@@ -41,6 +41,9 @@ NB: regola «n/d» — il conteggio di `reports/handoff.md` non è misurabile me
 ## §3 GIT LOG --ONELINE (sessione)
 
 ```
+b71f59b0 Merge di origin/main b7b7c169 (#461, #463) nel ramo della #449: T122 dopo T124 e T125, stato di main, memoria unita, report del ramo (regola 3)
+4bec7c2d docs(fine-task): #449, corretto l'esito reale della run CI 48453301171 nell'handoff
+1e772428 docs(fine-task): R6 regole fisse — report dopo il merge di main 5ff8b57e (review #948-R6-merge)
 f23e37b5 Merge di origin/main 5ff8b57e nel ramo della #449: T122 dopo i blocchi di main, stato con la sola #449 tra le aperte, memoria unita, report del ramo (regola 3)
 fbd7de02 docs(fine-task): R6 regole fisse — report, stato, handoff con i verdetti #939-R6 e #944-R6
 6e0d32c1 fix(r6): regole fisse — lettura del file solo al forte, doctor in WARN, BOM
@@ -186,7 +189,30 @@ La riga #948-R6-merge è in `/home/user/Gas/.claude/agents/memoria_revisore.md` 
 
 Gli output sono in `/tmp/claude-0/s/018909214455/scratchpad/m8_out.txt`; lo script dei nomi è `/tmp/claude-0/s/018909214455/scratchpad/m6/nomi2.py`.
 
+### Review #951-R6-merge (merge di origin/main b7b7c169 nel ramo)
+
+## VERDETTO: APPROVATO CON RISERVE
+
+**#951-R6-merge**: PR #449, albero `/tmp/claude-0/s/018909214455/scratchpad/wt449`, ramo `claude/r6-regole-fisse`, HEAD 4bec7c2d, base 5ff8b57e. sha256 del diff staged a8925847.
+
+Metodo comune: controllo a tre vie confrontando gli indici dei blob. Per i file toccati da tutti e due i lati, il criterio decisivo è questo: indice meno main = esattamente il diff base→HEAD, e indice meno HEAD = esattamente il diff base→main, riga per riga nello stesso ordine. Il confronto a multiinsieme dà falsi «in più» su righe comuni come quelle vuote, `try:` e `finally:`; ho aggiunto in memoria una lezione su questo.
+
+**Elementi esaminati**
+- `gas.py:150` — `_TOOL_LETTURA_REGOLE` del ramo, accanto all'hunk di main a 117-139 (`_campo_pin` della #463). Rischio: le due modifiche intrecciate male. Esito: **ok**. Fusione esatta nell'ordine; il frozenset `_TOOL_DATI_LEAD` e le definizioni delle regole sono integri.
+- `gas.py:6273` (`regole_pin`) e `gas.py:6401` (`_pin_rung`): le regole vanno ancora solo al forte. Esito: **ok**.
+- `tests/test_unit_kernel.py:15646` — T122 dopo T124 (riga 15360) e T125 (riga 15572) di main, identico al ramo. Rischio: che i blocchi si pestino. Esito: **ok**. Con l'AST, gli unici nomi in comune sono `e` e `v`. T124, T125 e T122 rimettono ciascuno a posto `GAS_SOLO_OPUS` nel proprio finally; T124 ripristina anche i metodi della memoria che sostituisce.
+- I file solo di main sono identici a MERGE_HEAD; i report di sessione sono identici a HEAD. Roadmap e memoria sono l'unione esatta. Non ci sono voci non risolte né marcatori.
+- Suite del kernel sull'indice esportato: 1339 PASS, 0 FAIL, rc 0, uguale al dichiarato.
+- Stato: la versione di main più quello che aggiunge il ramo (riga #458 fra le mergiate, riserva R-948R6M-2), meno la riga #463.
+
+**Riserva**
+- R-951R6M-1 BASSA (report, ereditata da main): l'intestazione dice ancora «Su main (0dbb9bc1)», e la #463 (b7b7c169) è tolta dalle aperte ma non aggiunta fra le mergiate.
+
+**Rischio escluso**: non ho rieseguito le suite dei file solo di main (fa fede la CI di main) e non ho valutato il contenuto dei report di sessione.
+
 ## §5 DELTA TEST DEL MOTORE
+
+Dopo il merge di main b7b7c169, sull'indice del merge: `=== RIEPILOGO: 1339 PASS, 0 FAIL ===`.
 
 Suite del kernel (`python tests/test_unit_kernel.py`, con `HF_HUB_OFFLINE=1` perché nel container il download del modello di embedding si blocca): main `7c5b2700` 1225 PASS, 0 FAIL → ramo 1231 PASS, 0 FAIL (+6: blocco T122). Blocco reale sul ramo:
 
@@ -204,23 +230,21 @@ Nessun FAIL fuori scope.
 
 ## §6 STATO CI
 
-Output reale di `gh api repos/Gasss23/Gas/actions/runs?branch=claude/r6-regole-fisse` (id, workflow, SHA, stato, esito, evento) alla scrittura dell'handoff (`gh run list` non è disponibile in questo ambiente):
+Output reale (`gh api repos/Gasss23/Gas/actions/runs?branch=claude/r6-regole-fisse`) alla scrittura dell'handoff, dopo il riallineamento a main b7b7c169:
 
 ```
-48453529010	verifica-bot	fbd7de02	completed	success	pull_request_target
-48453520186	verifica-bot	fbd7de02	completed	skipped	pull_request_target
-48453323663	verifica-bot	6e0d32c1	completed	skipped	pull_request_target
-48453301171	CI	6e0d32c1	completed	failure	push
+48623023704	verifica-bot	pull_request_target	4bec7c2d	completed	success
+48623014264	CI	push	4bec7c2d	completed	success
+48622952587	verifica-bot	pull_request_target	1e772428	completed	cancelled
 ```
 
-Mappatura commit → run (una run per push, testa solo il commit di testa):
-- `1cadea8c`, `6a738445`, `5ff4977d`, `6e0d32c1`: pushati insieme nel primo push del ramo; la run CI di quel push testa 6e0d32c1 (in corso alla scrittura dell'handoff, se elencata sopra).
-- `6e0d32c1`: CI 48453301171 completata con failure: `unit-suite` success, `handoff-check` failure. È atteso: a quel commit l'handoff della sessione non c'era ancora. Riga corretta dopo una rilettura: prima avevo trascritto un esito non letto.
-- `fbd7de02` (primo fine task): verifica-bot 48453529010 success.
-- `f23e37b5` (merge di main 5ff8b57e): pushato insieme al commit di fine task, nessuna run sul suo SHA.
-- Commit di fine task: run non ancora disponibile alla scrittura dell'handoff.
+Mappatura commit → run:
+- b71f59b0 (merge di main b7b7c169) e il commit di fine task: pushati insieme, quindi run non ancora disponibile alla scrittura dell'handoff.
+- I commit precedenti: le run sono quelle elencate sopra e nei giri prima; i commit pushati insieme non hanno una run sul loro SHA.
 
 ## §7 RISERVE APERTE
+
+- Riserve del merge con main b7b7c169 (stato in ritardo su main, doppione della #451): chiuse in questo fine task.
 
 - R-948R6M-1 BASSA (stato in ritardo rispetto a main): chiusa in questo fine task.
 - R-948R6M-2 BASSA: il backup cifrato (#452) non salva `gas_regole.md`. Da decidere se aggiungerlo a `FILE_SALVATI`; tracciata nello stato.
