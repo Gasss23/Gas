@@ -4,6 +4,9 @@ compare mai negli argomenti né nei messaggi."""
 import json
 import os
 import shutil
+import signal
+import stat
+import time
 import sqlite3
 import subprocess
 import sys
@@ -72,9 +75,13 @@ def ambiente(tmp_path, monkeypatch):
     dest = tmp_path / "iCloud" / "Gas (copie cifrate)"
     monkeypatch.setenv("GAS_BACKUP_CIFRATO_DIR", str(dest))
     monkeypatch.delenv("GAS_BACKUP_CIFRATO_KEEP", raising=False)
-    temp = tmp_path / "tmp"
-    temp.mkdir()
-    monkeypatch.setattr(cifrato.tempfile, "tempdir", str(temp))
+    sistema = tmp_path / "tmp"
+    sistema.mkdir()
+    monkeypatch.setattr(cifrato.tempfile, "tempdir", str(sistema))
+    # #462 MEDIA: Gas lavora solo dentro gas-lavoro-<uid>, privata
+    temp = sistema / f"gas-lavoro-{os.getuid()}"
+    temp.mkdir(mode=0o700)
+    os.chmod(temp, 0o700)
     return root, dest, temp
 
 
@@ -420,3 +427,431 @@ def test_copia_fallita_niente_provvisori(ambiente, monkeypatch):
                         lambda a, b: (_ for _ in ()).throw(OSError("disco")))
     finale, msg = cifrato.crea_backup_cifrato(root, esegui=_Mac())
     assert finale is None and list(dest.iterdir()) == []
+
+
+# ── Seconda verifica di sicurezza #452 (revisore indipendente, via M1): 3 BASSE ──
+
+def _vecchia(p: Path, ore: float = 2) -> None:
+    t = time.time() - ore * 3600
+    os.utime(p, (t, t))
+
+
+def test_cartelle_temporanee_vecchie_tolte_all_avvio(ambiente):
+    """1. Le cartelle gas-backup-* e gas-ripristino-* lasciate da un processo ucciso si
+    tolgono al giro dopo, se più vecchie di un'ora; mai quelle recenti, mai i
+    collegamenti (né il loro bersaglio), mai un file."""
+    root, dest, temp = ambiente
+    fuori = temp.parent / "fuori"
+    fuori.mkdir()
+    (fuori / "da_non_toccare").write_text("x")
+    vecchie = [temp / "gas-backup-aaaaaaaa", temp / "gas-ripristino-bbbbbbbb"]
+    for d in vecchie:
+        (d / "dati").mkdir(parents=True)
+        (d / "dati" / ".env").write_text("GEMINI_API_KEY=in-chiaro\n")
+        _vecchia(d)
+    recente = temp / "gas-backup-cccccccc"
+    recente.mkdir()
+    link = temp / "gas-backup-linklink"
+    link.symlink_to(fuori)
+    os.utime(link, (time.time() - 7200, time.time() - 7200), follow_symlinks=False)
+    file_ = temp / "gas-ripristino-filefile"
+    file_.write_text("x")
+    _vecchia(file_)
+    finale, msg = cifrato.crea_backup_cifrato(root, esegui=_Mac())
+    assert finale is not None, msg
+    assert not any(d.exists() for d in vecchie)
+    assert recente.exists() and link.is_symlink() and file_.exists()
+    assert (fuori / "da_non_toccare").read_text() == "x"
+
+
+def test_cartella_di_ripristino_ancora_montata_mai_tolta(ambiente, monkeypatch):
+    root, dest, temp = ambiente
+    montata = temp / "gas-ripristino-dddddddd"
+    (montata / "punto").mkdir(parents=True)
+    _vecchia(montata)
+    monkeypatch.setattr(cifrato.os.path, "ismount", lambda p: str(p).endswith("punto"))
+    cifrato._pulisci_temporanee_vecchie(temp)
+    assert montata.exists()
+
+
+def test_sigterm_diventa_eccezione_e_pulisce(ambiente):
+    """1. Con SIGTERM durante il backup la cartella temporanea (con i file in chiaro) si
+    cancella comunque, perché il segnale diventa un'eccezione e il `finally` gira."""
+    root, dest, temp = ambiente
+    vecchio = signal.signal(signal.SIGTERM, signal.SIG_DFL)  # R-953R4-1
+
+    class _Ucciso(_Mac):
+        def __call__(self, cmd, input=None, **kw):
+            if cmd[:2] == ["hdiutil", "create"]:
+                signal.raise_signal(signal.SIGTERM)
+            return super().__call__(cmd, input=input, **kw)
+
+    try:
+        with pytest.raises(SystemExit):
+            cifrato.crea_backup_cifrato(root, esegui=_Ucciso())
+        assert list(temp.iterdir()) == []
+        assert signal.getsignal(signal.SIGTERM) is signal.SIG_DFL  # gestore di prima rimesso
+    finally:
+        signal.signal(signal.SIGTERM, vecchio)
+
+
+def test_provvisorio_non_segue_i_collegamenti(ambiente):
+    """2. Il provvisorio in iCloud si crea con O_EXCL|O_NOFOLLOW: un collegamento messo
+    al suo posto non viene seguito (il bersaglio resta com'era) e non viene tolto."""
+    root, dest, temp = ambiente
+    dest.mkdir(parents=True)
+    bersaglio = temp.parent / "bersaglio.txt"
+    bersaglio.write_text("ORIGINALE")
+    adesso = datetime(2026, 12, 10, 3)
+    trappola = dest / f".gas-20261210-030000.dmg.tmp-{os.getpid()}"
+    trappola.symlink_to(bersaglio)
+    finale, msg = cifrato.crea_backup_cifrato(root, esegui=_Mac(), adesso=adesso)
+    assert finale is None and "non riuscito" in msg
+    assert bersaglio.read_text() == "ORIGINALE" and trappola.is_symlink()
+    assert not (dest / "gas-20261210-030000.dmg").exists()
+
+
+def test_provvisorio_creato_0600_con_i_byte_dell_immagine(ambiente):
+    root, dest, temp = ambiente
+    finale, _ = cifrato.crea_backup_cifrato(root, esegui=_Mac(), adesso=datetime(2026, 12, 10, 4))
+    assert finale.read_bytes().startswith(b"IMMAGINE-CIFRATA")
+    assert stat.S_IMODE(finale.stat().st_mode) == 0o600
+
+
+def test_ripristino_fallito_a_meta_toglie_solo_quello_che_ha_creato(ambiente, tmp_path,
+                                                                    monkeypatch):
+    """3. Se la copia si ferma a metà, la cartella creata da questa chiamata (con dentro
+    il .env in chiaro) e le cartelle superiori create al volo si tolgono; quelle che
+    c'erano già restano. Le cartelle create sono 0700."""
+    root, dest, temp = ambiente
+    mac = _Mac()
+    finale, _ = cifrato.crea_backup_cifrato(root, esegui=mac)
+    esistente = tmp_path / "esistente"
+    esistente.mkdir()
+    (esistente / "mio.txt").write_text("resta")
+    nuova = esistente / "a" / "b" / "ripristino"
+    vera = cifrato.shutil.copyfile
+    chiamate = []
+
+    def _copia(src, dst, *a, **k):
+        chiamate.append(dst)
+        if len(chiamate) == 3:  # dopo la copia privata e il primo file
+            raise OSError("disco pieno")
+        return vera(src, dst, *a, **k)
+    monkeypatch.setattr(cifrato.shutil, "copyfile", _copia)
+    out, msg = cifrato.ripristina_backup_cifrato(finale, nuova, esegui=mac)
+    assert out is None and "non riuscito" in msg
+    assert not (esistente / "a").exists()
+    assert (esistente / "mio.txt").read_text() == "resta"
+
+
+def test_ripristino_cartelle_create_0700(ambiente, tmp_path):
+    root, dest, temp = ambiente
+    mac = _Mac()
+    finale, _ = cifrato.crea_backup_cifrato(root, esegui=mac)
+    nuova = tmp_path / "su" / "giu" / "ripristino"
+    out, msg = cifrato.ripristina_backup_cifrato(finale, nuova, esegui=mac)
+    assert out == nuova, msg
+    for d in (tmp_path / "su", tmp_path / "su" / "giu", nuova):
+        assert stat.S_IMODE(d.stat().st_mode) == 0o700, d
+
+
+@pytest.mark.parametrize("dove", ["Documents", "Desktop", "Library/Mobile Documents/x"])
+def test_ripristino_mai_in_una_cartella_sincronizzata(ambiente, tmp_path, monkeypatch, dove):
+    """3. (bot #452 V-1) .env e memoria in chiaro mai dentro Documenti, Scrivania o
+    iCloud Drive: il ripristino si rifiuta prima di aprire l'immagine."""
+    root, dest, temp = ambiente
+    mac = _Mac()
+    finale, _ = cifrato.crea_backup_cifrato(root, esegui=mac)
+    casa = tmp_path / "casa"
+    (casa / dove).mkdir(parents=True)
+    monkeypatch.setenv("HOME", str(casa))
+    prima = len(mac.chiamate)
+    out, msg = cifrato.ripristina_backup_cifrato(finale, casa / dove / "rip", esegui=mac)
+    assert out is None and "sincronizzata" in msg
+    assert not (casa / dove / "rip").exists() and len(mac.chiamate) == prima
+
+
+class _MacScambio(_Mac):
+    """Durante l'attach (dopo `security`) qualcuno crea la cartella di destinazione:
+    `come` = «link» verso una cartella viva, oppure «cartella» vera con un suo file."""
+    def __init__(self, dest, viva, come):
+        super().__init__()
+        self.dest, self.viva, self.come = dest, viva, come
+
+    def __call__(self, cmd, input=None, **kw):
+        if cmd[:2] == ["hdiutil", "attach"]:
+            if self.come == "link":
+                self.dest.parent.mkdir(parents=True, exist_ok=True)
+                self.dest.symlink_to(self.viva)
+            else:
+                self.dest.mkdir(parents=True)
+                (self.dest / "suo.txt").write_text("di altri")
+        return super().__call__(cmd, input=input, **kw)
+
+
+@pytest.mark.parametrize("come", ["link", "cartella"])
+def test_ripristino_dest_nata_nel_frattempo_mai_riusata(ambiente, tmp_path, come):
+    """B-951R4-1: se la cartella di destinazione nasce durante il ripristino (anche come
+    collegamento verso i file vivi di Gas), il ripristino fallisce: niente copiato dentro,
+    niente tolto. Qui le superiori le crea chi fa lo scambio; quelle create da noi sono in
+    test_ripristino_superiori_nostre_mai_tolte_con_dentro_altro."""
+    root, dest, temp = ambiente
+    viva = tmp_path / "viva"
+    viva.mkdir()
+    (viva / ".env").write_text("VIVO\n")
+    nuova = tmp_path / "x" / "y" / "rip"
+    mac = _MacScambio(nuova, viva, come)
+    finale, _ = cifrato.crea_backup_cifrato(root, esegui=mac, adesso=datetime(2026, 12, 10, 5))
+    out, msg = cifrato.ripristina_backup_cifrato(finale, nuova, esegui=mac)
+    assert out is None and "non riuscito" in msg, msg
+    assert (viva / ".env").read_text() == "VIVO\n" and sorted(p.name for p in viva.iterdir()) == [".env"]
+    if come == "link":
+        assert nuova.is_symlink()
+    else:
+        assert (nuova / "suo.txt").read_text() == "di altri"
+        assert sorted(p.name for p in nuova.iterdir()) == ["suo.txt"]
+
+
+def test_ripristino_risolve_i_collegamenti_prima_dei_punti(ambiente, tmp_path, monkeypatch):
+    """R-951R4-2: «casa/link/../rip» con link verso Documents/sub scrive in Documents/rip:
+    va rifiutato."""
+    root, dest, temp = ambiente
+    mac = _Mac()
+    finale, _ = cifrato.crea_backup_cifrato(root, esegui=mac)
+    casa = tmp_path / "casa"
+    (casa / "Documents" / "sub").mkdir(parents=True)
+    (casa / "link").symlink_to(casa / "Documents" / "sub")
+    monkeypatch.setenv("HOME", str(casa))
+    out, msg = cifrato.ripristina_backup_cifrato(finale, Path(str(casa / "link") + "/../rip"),
+                                                 esegui=mac)
+    assert out is None and "sincronizzata" in msg
+    assert not (casa / "Documents" / "rip").exists()
+
+
+def test_ripristino_sincronizzata_senza_badare_alle_maiuscole(ambiente, tmp_path, monkeypatch):
+    """R-951R4-3: sul Mac (APFS) «~/documents» è Documenti: rifiutato anche in minuscolo."""
+    root, dest, temp = ambiente
+    mac = _Mac()
+    finale, _ = cifrato.crea_backup_cifrato(root, esegui=mac)
+    casa = tmp_path / "casa"
+    casa.mkdir()
+    monkeypatch.setenv("HOME", str(casa))
+    out, msg = cifrato.ripristina_backup_cifrato(finale, casa / "documents" / "rip", esegui=mac)
+    assert out is None and "sincronizzata" in msg
+
+
+def test_provvisorio_mai_sopra_un_file_che_c_e_gia(ambiente):
+    """R-951R4-4: O_EXCL ferma anche un file normale (o un hardlink) col nome del
+    provvisorio, non solo un collegamento."""
+    root, dest, temp = ambiente
+    dest.mkdir(parents=True)
+    altro = dest / f".gas-20261210-030000.dmg.tmp-{os.getpid()}"
+    altro.write_text("ALTRO")
+    finale, msg = cifrato.crea_backup_cifrato(root, esegui=_Mac(),
+                                              adesso=datetime(2026, 12, 10, 3))
+    assert finale is None and altro.read_text() == "ALTRO"
+
+
+def test_provvisorio_tolto_se_la_copia_si_ferma(ambiente, monkeypatch):
+    """R-951R4-4: se la copia dei byte nel provvisorio fallisce, il provvisorio (creato da
+    noi) si toglie."""
+    root, dest, temp = ambiente
+    monkeypatch.setattr(cifrato.shutil, "copyfileobj",
+                        lambda *a, **k: (_ for _ in ()).throw(OSError("disco pieno")))
+    finale, msg = cifrato.crea_backup_cifrato(root, esegui=_Mac())
+    assert finale is None and list(dest.iterdir()) == []
+
+
+def test_ripristino_pulisce_le_temporanee_vecchie(ambiente, tmp_path):
+    root, dest, temp = ambiente
+    mac = _Mac()
+    finale, _ = cifrato.crea_backup_cifrato(root, esegui=mac)
+    vecchia = temp / "gas-backup-zzzzzzzz"
+    vecchia.mkdir()
+    _vecchia(vecchia)
+    out, msg = cifrato.ripristina_backup_cifrato(finale, tmp_path / "rip2", esegui=mac)
+    assert out is not None, msg
+    assert not vecchia.exists()
+
+
+def test_sighup_diventa_eccezione_come_sigterm(ambiente):
+    vecchio = signal.signal(signal.SIGHUP, signal.SIG_DFL)  # R-953R4-1
+    try:
+        with pytest.raises(SystemExit):
+            with cifrato._sigterm_come_eccezione():
+                signal.raise_signal(signal.SIGHUP)
+        assert signal.getsignal(signal.SIGHUP) is signal.SIG_DFL
+    finally:
+        signal.signal(signal.SIGHUP, vecchio)
+
+
+def test_ripristino_superiori_nostre_mai_tolte_con_dentro_altro(ambiente, tmp_path,
+                                                                monkeypatch):
+    """R-952R4-2: superiori create da noi, poi `dest` nata (di altri) prima della nostra
+    mkdir: il ripristino fallisce e le superiori si tolgono solo con rmdir, quindi la
+    cartella di altri e il suo file restano."""
+    root, dest, temp = ambiente
+    mac = _Mac()
+    finale, _ = cifrato.crea_backup_cifrato(root, esegui=mac)
+    nuova = tmp_path / "p" / "q" / "rip"
+    vera = cifrato._crea_superiori_0700
+
+    def _e_poi_altri(d, create):
+        vera(d, create)
+        d.mkdir()
+        (d / "suo.txt").write_text("di altri")
+    monkeypatch.setattr(cifrato, "_crea_superiori_0700", _e_poi_altri)
+    out, msg = cifrato.ripristina_backup_cifrato(finale, nuova, esegui=mac)
+    assert out is None and "non riuscito" in msg
+    assert (nuova / "suo.txt").read_text() == "di altri"
+
+
+def test_ripristino_superiore_non_creata_toglie_quelle_gia_fatte(ambiente, tmp_path,
+                                                                 monkeypatch):
+    """R-952R4-2: se la mkdir di una superiore fallisce a metà, quelle già create da
+    questa chiamata si tolgono (l'elenco si aggiorna solo dopo ogni mkdir riuscita)."""
+    root, dest, temp = ambiente
+    mac = _Mac()
+    finale, _ = cifrato.crea_backup_cifrato(root, esegui=mac)
+    esistente = tmp_path / "esistente"
+    esistente.mkdir()
+    nuova = esistente / "a" / "b" / "rip"
+    vera = Path.mkdir
+
+    def _mkdir(self, *a, **k):
+        if self == nuova.parent:
+            raise PermissionError("negato")
+        return vera(self, *a, **k)
+    monkeypatch.setattr(Path, "mkdir", _mkdir)
+    out, msg = cifrato.ripristina_backup_cifrato(finale, nuova, esegui=mac)
+    assert out is None and "non riuscito" in msg
+    assert list(esistente.iterdir()) == []
+
+
+def test_segnale_ignorato_resta_ignorato(ambiente):
+    """R-952R4-1: con `nohup` SIGHUP è ignorato: il backup non lo trasforma in uscita."""
+    vecchio = signal.signal(signal.SIGHUP, signal.SIG_IGN)
+    try:
+        with cifrato._sigterm_come_eccezione():
+            assert signal.getsignal(signal.SIGHUP) is signal.SIG_IGN
+            signal.raise_signal(signal.SIGHUP)
+        assert signal.getsignal(signal.SIGHUP) is signal.SIG_IGN
+    finally:
+        signal.signal(signal.SIGHUP, vecchio)
+
+
+def test_percorso_con_nul_rifiutato_senza_eccezioni(ambiente):
+    root, dest, temp = ambiente
+    mac = _Mac()
+    finale, _ = cifrato.crea_backup_cifrato(root, esegui=mac)
+    out, msg = cifrato.ripristina_backup_cifrato(finale, Path("/tmp/a\0b"), esegui=mac)
+    assert out is None
+
+
+def test_pulizia_mai_fuori_dalla_cartella_di_lavoro(ambiente):
+    """#462 MEDIA (secondo passaggio): una cartella gas-backup-* di altri nella cartella
+    temporanea di sistema non si tocca mai, anche se vecchia; dentro la cartella di lavoro
+    si tolgono solo i nomi fatti da mkdtemp."""
+    root, dest, temp = ambiente
+    sistema = temp.parent
+    altrui = [sistema / "gas-backup-mio-progetto", sistema / "gas-ripristino-abcdefgh",
+              temp / "gas-backup-mio-progetto"]
+    for d in altrui:
+        d.mkdir()
+        (d / "importante.txt").write_text("mio")
+        _vecchia(d)
+    finale, msg = cifrato.crea_backup_cifrato(root, esegui=_Mac())
+    assert finale is not None, msg
+    for d in altrui:
+        assert (d / "importante.txt").read_text() == "mio", d
+
+
+@pytest.mark.parametrize("come", ["link", "file", "aperta", "altri"])
+def test_cartella_di_lavoro_non_sicura_rifiutata(ambiente, monkeypatch, come):
+    """#462 MEDIA: la cartella di lavoro deve essere una cartella vera, dell'utente, 0700:
+    se no backup e ripristino si fermano, senza scrivere niente."""
+    root, dest, temp = ambiente
+    mac = _Mac()
+    finale, _ = cifrato.crea_backup_cifrato(root, esegui=mac)
+    altrove = temp.parent / "altrove"
+    altrove.mkdir()
+    if come == "link":
+        temp.rmdir()
+        temp.symlink_to(altrove)
+    elif come == "file":
+        temp.rmdir()
+        temp.write_text("")
+        os.chmod(temp, 0o600)
+    elif come == "aperta":
+        os.chmod(temp, 0o755)
+    else:
+        vero = os.getuid()
+        monkeypatch.setattr(cifrato.os, "getuid", lambda: vero + 1)
+        (temp.parent / f"gas-lavoro-{vero + 1}").mkdir(mode=0o700)
+    out, msg = cifrato.crea_backup_cifrato(root, esegui=_Mac(),
+                                           adesso=datetime(2026, 12, 10, 6))
+    assert out is None and "cartella di lavoro" in msg, msg
+    out, msg = cifrato.ripristina_backup_cifrato(finale, temp.parent.parent / "rip9",
+                                                 esegui=mac)
+    assert out is None and "cartella di lavoro" in msg, msg
+    assert list(altrove.iterdir()) == []
+
+
+def test_secondo_segnale_non_interrompe_la_pulizia(ambiente):
+    """#462 BASSA 2: al primo segnale il gestore passa a SIG_IGN, così un secondo
+    SIGTERM durante i `finally` non ferma la pulizia delle copie in chiaro."""
+    vecchio = signal.signal(signal.SIGTERM, signal.SIG_DFL)
+    pulito = []
+    try:
+        with pytest.raises(SystemExit):
+            with cifrato._sigterm_come_eccezione():
+                try:
+                    signal.raise_signal(signal.SIGTERM)
+                finally:
+                    signal.raise_signal(signal.SIGTERM)  # secondo, durante la pulizia
+                    pulito.append(True)
+        assert pulito == [True]
+        assert signal.getsignal(signal.SIGTERM) is signal.SIG_DFL
+    finally:
+        signal.signal(signal.SIGTERM, vecchio)
+
+
+def test_ripristino_ucciso_durante_attach_stacca_prima_di_cancellare(ambiente, tmp_path,
+                                                                     monkeypatch):
+    """#462 BASSA 3: se il segnale arriva mentre `hdiutil attach` ha già montato, il
+    `finally` vede il punto montato: prima stacca, poi cancella la cartella di lavoro."""
+    root, dest, temp = ambiente
+
+    class _UccisoInAttach(_Mac):
+        montato = False
+
+        def __call__(self, cmd, input=None, **kw):
+            r = super().__call__(cmd, input=input, **kw)
+            if cmd[:2] == ["hdiutil", "attach"]:
+                self.montato = True
+                signal.raise_signal(signal.SIGTERM)
+            if cmd[:2] == ["hdiutil", "detach"]:
+                self.montato = False
+            return r
+
+    mac = _UccisoInAttach()
+    finale, _ = cifrato.crea_backup_cifrato(root, esegui=mac)  # crea non monta
+    vera_rmtree = cifrato.shutil.rmtree
+    montato_al_rmtree = []
+
+    def _rmtree(p, *a, **k):
+        montato_al_rmtree.append(mac.montato)
+        return vera_rmtree(p, *a, **k)
+    monkeypatch.setattr(cifrato.shutil, "rmtree", _rmtree)
+    monkeypatch.setattr(cifrato.os.path, "ismount",
+                        lambda p: mac.montato and str(p).endswith("punto"))
+    vecchio = signal.signal(signal.SIGTERM, signal.SIG_DFL)
+    try:
+        with pytest.raises(SystemExit):
+            cifrato.ripristina_backup_cifrato(finale, tmp_path / "rip8", esegui=mac)
+    finally:
+        signal.signal(signal.SIGTERM, vecchio)
+    assert any(c[0][:2] == ["hdiutil", "detach"] for c in mac.chiamate)
+    assert montato_al_rmtree and not any(montato_al_rmtree)
+    assert list(temp.iterdir()) == []

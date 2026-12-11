@@ -20,6 +20,7 @@
 
 ## Notizie
 
+- 2026-12-10 — chat «Controllo di sicurezza» della #452 (`claude/stato-dopo-452`) — Nei merge di main del 10-12 (#440, #442, #445) `reports/stato_progetto.md` si è fuso da solo con tre righe doppie: la #440 due volte, «Firma #435 … legge «no 3 volte»» accanto a «leggeva … Chiusa dalla PR #445», «Notte #423 … non scritti» accanto a «… nella #440». Tolte le copie vecchie; tutte le PR mergiate il 10-12 (#440, #442, #445, #446, #448, #450, #452, #455) stanno nell'elenco di «Su main» e non più in «PR aperte» — Quando unite lo stato con main, controllate che una voce non compaia due volte: il merge automatico non dà conflitto se le due versioni stanno in punti diversi del file.
 - 2026-12-10 — sotto-chat R5/R9 di M1 (`claude/r9-piccole`, PR #454) — Decisione di M1 sul conflitto tra #454 e #453 (`claude/r9-riserve-piccole`) nella rete esterna di `rifletti` in `gas.py` (il blocco `except` con «rifletti fallita»). È l'unico conflitto di codice tra le due; roadmap e test si fondono puliti. Vale per chi riallinea per secondo:
   - nel log va `_anteprima_log(_testo_eccezione(e))`, marcato NON FIDATO;
   - nell'esito va SOLO il tipo dell'errore, senza testo, come controlla T80ah della #453.
