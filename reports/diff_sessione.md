@@ -1,16 +1,12 @@
-# Diff della sessione — R6: regole fisse dell'operatore (10 dicembre 2026)
+# Diff della sessione — 2026-12-11 — Bot: falso rosso con «Nessun finding ALTA o MEDIA.» (PR #469)
 
-> Si riscrive a ogni sessione; la storia completa sta in git. Ramo `claude/r6-regole-fisse`, PR #449, rispetto a main 5ff8b57e (mergiato nel ramo il 10 dicembre; prima 7c5b2700).
+Si riscrive a ogni sessione; la storia completa sta in git.
 
-- `gas.py` — `leggi_regole_fisse` e `blocco_regole_fisse` (gas_regole.md senza commenti, tetto 4000 caratteri, BOM ignorato, mai eccezioni); blocco aggiunto solo al messaggio system della chiamata Opus in `run_turn`; `_finestra_ha_dati_lead` tratta la lettura del file delle regole come dati di clienti; riga del doctor. Perché: roadmap R6, regole fisse dell'operatore.
-- `modules/gate/gate.py` — prefisso «gas_regole» tra i file che il modello scrive solo con firma (livello 2, come gas_identity).
-- `gas_regole.example.md` — nuovo: modello vuoto delle regole.
-- `.gitignore` — `gas_regole.md` fuori da git.
-- `tests/test_unit_kernel.py` — blocco T122: lettura, cancello, solo al forte con round-trip §7, rilettura a ogni turno, lettura del file solo al forte, doctor.
-- `reports/roadmap.md`, `reports/stato_progetto.md` — voce R6 delle regole fisse; PR aperte.
-- `.claude/agents/memoria_revisore.md` — righe delle review #939-R6 (ramo regole fisse) e #944-R6.
-- `reports/ultimo_report.md`, `reports/handoff.md`, `reports/diff_sessione.md` — report di fine task.
-
-Riallineato a main b7b7c169 (#461, #463) l'11 dicembre: il diff di sessione è contro quella base.
-
-Riallineato a main 7e14f177 l'11 dicembre: il diff di sessione è contro quella base.
+| File | Cosa è cambiato e perché |
+|---|---|
+| `scripts/bot_esito.py` | `_RIGA_NESSUN_GRAVE`: in `_gravita_nel_testo` toglie solo la riga che è per intero «Nessun finding ALTA o MEDIA.» (falso rosso della #464); regex lineare. |
+| `tests/test_unit_verifica_bot.py` | `TestNessunFindingGrave`: caso della #464, varianti, casi bloccanti, tempo lineare. |
+| `reports/bacheca.md` | Notizia del falso rosso per le altre chat. |
+| `reports/stato_progetto.md` | PR aperta del falso rosso. |
+| `.claude/agents/memoria_revisore.md` | Righe delle review #956-BOT e #957-BOT. |
+| `reports/ultimo_report.md`, `reports/handoff.md`, `reports/diff_sessione.md` | Report di fine task. |
