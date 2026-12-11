@@ -472,7 +472,10 @@ def nome_broker(valore: Any) -> str:
     «Alfa Markets»)."""
     nom = _testo(valore, "nome del broker", NOME_MAX, obbligatorio=True)
     assert nom is not None
-    return " ".join(unicodedata.normalize("NFKC", nom).split())
+    pulito = " ".join(unicodedata.normalize("NFKC", nom).split())
+    if len(pulito) > NOME_MAX:  # R-964CRM-2: NFKC può allungare il testo (U+FDFA → 18 caratteri)
+        raise ErroreCRM(f"nome del broker troppo lungo (max {NOME_MAX} caratteri)")
+    return pulito
 
 
 def codice_deal(valore: Any) -> str:

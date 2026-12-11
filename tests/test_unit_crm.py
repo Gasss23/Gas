@@ -4284,9 +4284,12 @@ def test_riserve_review_961_broker(tmp_path: Path, ambiente_scheda: Path, monkey
     gamma = st.aggiungi_broker("Gamma")
     cid = st.aggiungi_cliente("Mario Rossi")
     st.cambia_broker(cid, alfa, dal="2026-11-02")
-    # periodo chiuso che finisce il giorno in cui inizia Alfa, aggiunto dopo: ordinando per
-    # (dal, id) verrebbe prima, ma il broker attuale è quello col periodo aperto
-    st.aggiungi_periodo_broker(cid, gamma, "2026-10-01", "2026-11-02")
+    # un periodo di un giorno solo, scritto dopo: oggi il CRM non lo accetta più (bot #466 V-1),
+    # quindi entra da SQL come dato vecchio. Con l'ordine vecchio (per (dal, id), dal più
+    # recente) Gamma verrebbe prima; il broker attuale è quello col periodo aperto (R-964CRM-1)
+    with sqlite3.connect(tmp_path / "crm.db") as con:
+        con.execute("INSERT INTO crm_clienti_broker (cliente_id, broker_id, dal, al, creato_il) "
+                    "VALUES (?, ?, '2026-11-02', '2026-11-02', '2026-11-20T09:00:00+00:00')", (cid, gamma))
     d = analisi.costruisci(st.fotografia(), st.oggi())
     storico = analisi.storico_broker(d, cid)
     assert [(p["broker_nome"], p["al"]) for p in storico] == [("Alfa", None), ("Gamma", "2026-11-02")]
@@ -4372,6 +4375,9 @@ def test_riserve_bot_466_broker(tmp_path: Path, monkeypatch: pytest.MonkeyPatch,
     assert next(b["nome"] for b in st.elenco_broker() if b["id"] == eta) == "\u00c8ta"
     with pytest.raises(ErroreCRM, match="esiste già un broker"):
         st.aggiungi_broker("\u00e8ta")
+    # R-964CRM-2: la lunghezza si conta dopo la normalizzazione (U+FDFA diventa 18 caratteri)
+    with pytest.raises(ErroreCRM, match="troppo lungo"):
+        st.aggiungi_broker("\ufdfa" * 120)
     # V-2: la cartella di Gas scritta con maiuscole diverse resta la cartella di Gas
     casa = (tmp_path / "Gas").resolve()
     casa.mkdir()
