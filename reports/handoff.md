@@ -21,6 +21,7 @@ Sotto-chat di M1. Ramo `claude/r6-pin-riserve` da main `b7b7c169` (dopo il merge
 - **Secondo passaggio di M1 e bot sulla #467**: `FATTA` (commit `c368e970`, review #967-CN APPROVATO). `_CATEGORIE_VIA_PIN` con Cs (richiesta di M1); in `_trova_contatto_per_id` se `get_contatto` non trova l'id si legge la rubrica prima di dare il lead con chiave «#N» (V-1 BASSA del bot). Le altre 5 BASSE di M1 e le BASSE della verifica esterna nello stato.
 - **Merge di origin/main `7e14f177`** (#451, #464; V-1 MEDIA della verifica esterna sulla #467): `FATTA` (commit `696aff45`). Codice unito in automatico; conflitti solo nei report. Review #968-CN APPROVATO.
 - **Merge di origin/main `d9816b6a`** (#449): `FATTA`. Codice unito in automatico; conflitti solo nei report. Review #969-CN APPROVATO CON RISERVE (BASSE: verdetto del bot sulla #449 e cosmetiche, chiuse nello stato di questo commit).
+- **Merge di origin/main `4e741caf`** (#465, solo documenti): `FATTA`. Conflitto solo nello stato; nessun file del perimetro, revisore non richiesto.
 
 ## §2 GIT DIFF --STAT (sessione)
 
@@ -30,16 +31,18 @@ Sotto-chat di M1. Ramo `claude/r6-pin-riserve` da main `b7b7c169` (dopo il merge
  modules/memory/store.py            |  24 +++++--
  reports/diff_sessione.md           |  28 ++++----
  reports/handoff.md                 | n/d
- reports/stato_progetto.md          |  14 ++--
+ reports/stato_progetto.md          |  17 ++---
  reports/ultimo_report.md           |  36 ++++------
  tests/test_unit_kernel.py          | 144 ++++++++++++++++++++++++++++++++++++-
 ```
 
-NB: regola «n/d» — il conteggio di `reports/handoff.md` non è misurabile mentre lo si scrive; riga di totale tolta. Base: `d9816b6a` (main).
+NB: regola «n/d» — il conteggio di `reports/handoff.md` non è misurabile mentre lo si scrive; riga di totale tolta. Base: `4e741caf` (main).
 
 ## §3 GIT LOG --ONELINE (sessione)
 
 ```
+aea8ec5c merge: origin/main 4e741caf (#465, solo documenti) in claude/r6-pin-riserve (PR #467)
+cba122ad docs(fine-task): R6 #467 — merge di main con la #449 (#969-CN), verdetto del bot sulla #449 nello stato
 fcacd140 chore(revisore): memoria review #969 — APPROVATO CON RISERVE
 19a9fdcb merge: origin/main d9816b6a (#449) in claude/r6-pin-riserve (PR #467)
 732104c1 docs(fine-task): R6 #467 — verdetto #968-CN riemesso con le citazioni del ramo (gate B)
@@ -343,7 +346,7 @@ dopo il 2° merge:     === RIEPILOGO: 1353 PASS, 0 FAIL ===
 
 - `259f9d8c` (PR #467): unit-suite, handoff-check e verifica-bot success; bot APPROVATO CON RISERVE, V-1 BASSA (id e chiave «#N» con `get_contatto` guasta → corretta in `c368e970`).
 - Verifica esterna su `259f9d8c`: APPROVATO CON RISERVE (https://github.com/Gasss23/Gas/pull/467#issuecomment-7625418730): V-1 MEDIA (PR in conflitto con main → risolto col merge `696aff45`), V-2 BASSA (Cn dipende dalla versione di Unicode → nel docstring), V-3 BASSA (Mn mutila anche nomi latini non precomposti → nello stato), V-4 COSMETICA.
-- `732104c1`: unit-suite, handoff-check e verifica-bot success; bot APPROVATO CON RISERVE (V-1 e V-2 COSMETICHE: `merged_into` verso un id assente con rubrica letta; corpo della PR indietro → aggiornato). Verifica esterna APPROVATO CON RISERVE (https://github.com/Gasss23/Gas/pull/467#issuecomment-7626427977): V-1 BASSA U+FFFC (nello stato), V-2 BASSA conteggio della memoria in §2 (rigenerato qui), V-3 COSMETICA. Poi la #449 l'ha rimessa in conflitto.
+- `732104c1`: unit-suite, handoff-check e verifica-bot success; bot APPROVATO CON RISERVE (V-1 e V-2 COSMETICHE: `merged_into` verso un id assente con rubrica letta; corpo della PR indietro → aggiornato). Verifica esterna APPROVATO CON RISERVE (https://github.com/Gasss23/Gas/pull/467#issuecomment-7626427977): V-1 BASSA U+FFFC (nello stato), V-2 BASSA conteggio della memoria in §2 (rigenerato qui), V-3 COSMETICA. Poi la #449 e la #465 l'hanno rimessa in conflitto (`cba122ad`, merge della #449, non aspettato).
 - Commit di fine-task: run non ancora disponibili alla scrittura.
 
 ## §7 RISERVE APERTE
