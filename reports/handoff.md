@@ -19,6 +19,7 @@ La PR è stata creata con `gh api repos/Gasss23/Gas/pulls -X POST`, che ha rispo
   - se non si legge, la copia a metà viene tolta e il resto prosegue;
   - il ripristino segue la regola degli altri file (cartella nuova, 0600, collegamenti rifiutati).
 - **Correzione V-1 della verifica esterna**: `FATTA` — f5f72c9e. Le sole regole, senza memoria, `.env` e cronologia, non fanno un backup: «nessun file da salvare», come prima della #470.
+- **Correzione BASSA 2 del secondo passaggio di M1**: `FATTA` — 08dcd267. La chmod del file facoltativo sta dentro il try (`_copia_facoltativo`): se fallisce, si salta solo quel file.
 - **Fetta 2 — Backup in chiaro (`gas backup`)**: `SALTATA — voluto`. Il backup in chiaro è solo del database della memoria; i file (`.env`, cronologia, regole) stanno solo nell'immagine cifrata. È il motivo indicato dal revisore al #958-R4.
 
 ---
@@ -26,14 +27,14 @@ La PR è stata creata con `gh api repos/Gasss23/Gas/pulls -X POST`, che ha rispo
 ## §2 GIT DIFF --STAT (sessione)
 
 ```
- .claude/agents/memoria_revisore.md |   5 +++++
- modules/backup/cifrato.py          |  29 +++++++++++++++++++++++------
+ .claude/agents/memoria_revisore.md |   7 +++++++
+ modules/backup/cifrato.py          |  41 +++++++++++++++++++++++++++++++++++------
  reports/diff_sessione.md           |  20 +++++++-------------
  reports/handoff.md                 | n/d
  reports/setup_backup_cifrato.md    |  11 +++++++++--
- reports/stato_progetto.md          |   2 +-
- reports/ultimo_report.md           |  48 +++++++++++++++++++++++++++++-------------------
- tests/test_unit_backup_cifrato.py  |  69 +++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+ reports/stato_progetto.md          |   8 +++++++-
+ reports/ultimo_report.md           |  50 +++++++++++++++++++++++++++++++++-----------------
+ tests/test_unit_backup_cifrato.py  |  89 +++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
 ```
 
 NB: regola «n/d» — il conteggio di `reports/handoff.md` non è misurabile mentre lo si scrive e la riga di totale è tolta; gli altri conteggi sono presi con i report già in stage.
@@ -41,6 +42,9 @@ NB: regola «n/d» — il conteggio di `reports/handoff.md` non è misurabile me
 ## §3 GIT LOG --ONELINE (sessione)
 
 ```
+08dcd267 fix(r4): chmod del file facoltativo dentro il try (secondo passaggio di M1 su #470, BASSA 2)
+e46e02e5 chore(revisore): memoria review #962 — APPROVATO CON RISERVE
+4e5a42ce docs(fine-task): #470, report dopo la correzione della V-1 della verifica esterna (review #961-R4)
 f5f72c9e fix(r4): le sole regole fisse non bastano per un backup cifrato (verifica esterna #470 V-1)
 7514bd21 chore(revisore): memoria review #961 — APPROVATO
 43d7010d docs(fine-task): gas_regole.md nel backup cifrato — report, handoff con i verdetti #958-R4, #959-R4 e #960-R4
@@ -54,7 +58,7 @@ NB: il commit di fine-task che contiene questo file non compare in questo log, p
 
 ## §4 VERDETTO DEL REVISORE (per commit motore)
 
-Tre review sul diff staged prima del commit 55c08804 (le prime due chiuse con correzioni prima del commit); poi #961-R4 sul diff staged del commit f5f72c9e (V-1 della verifica esterna), in fondo a questa sezione.
+Tre review sul diff staged prima del commit 55c08804 (le prime due chiuse con correzioni prima del commit); poi #961-R4 sul diff staged del commit f5f72c9e (V-1 della verifica esterna) e #962-R4 su quello del commit 08dcd267 (BASSA 2 di M1), in fondo a questa sezione.
 
 ### Review #958-R4
 
@@ -207,6 +211,46 @@ Review #961-R4: delta sul #960-R4, ramo `claude/backup-gas-regole` (PR #470). Ch
 
 Riga `#961-R4 — 2026-12-11 — APPROVATO — …` aggiunta in coda a `/home/user/Gas/.claude/agents/memoria_revisore.md` e committata da sola con `scripts/commit_memoria_revisore.sh` (commit 7514bd21). Il diff staged sotto review è rimasto intatto. Nessuna lezione nuova.
 
+### Review #962-R4
+
+## VERDETTO: APPROVATO CON RISERVE
+
+Review #962-R4: delta sul #961-R4, ramo `claude/backup-gas-regole` (PR #470). Diff staged: 2 file, +41/−9; sha256 282ca810…, uguale prima e dopo la review. Prima di revisionare ho letto CLAUDE.md (sez. 5), `reports/stato_progetto.md` e la memoria (ultima riga #961-R4).
+
+**Elementi del diff esaminati**
+
+- `modules/backup/cifrato.py:164` — nuovo helper `_copia_facoltativo(src: Path, dest: Path) -> bool`, con i type hints. Rischio: un `OSError` del facoltativo che arriva a `_prepara` e fa perdere il backup. Esito: **ok**, copia e chmod stanno nello stesso try.
+- `modules/backup/cifrato.py:170` — la `os.chmod(dest, 0o600)` ora è dentro il try. Rischio: la BASSA 2 di M1 (chmod che fallisce fuori dal try). Esito: **ok**; rifatto il mutante «chmod fuori dal try» sull'indice esportato: 1 FAIL.
+- `modules/backup/cifrato.py:175` — in caso di errore il file a metà si toglie (`unlink` con suppress) e il log riporta solo il tipo dell'eccezione (§9: warning, niente crash). Rischio: un file con i permessi dell'umask che finisce nell'immagine. Esito: **ok**; mutante «senza unlink»: 2 FAIL; mutante «l'except torna True»: 2 FAIL.
+- `modules/backup/cifrato.py:146` — in `_prepara` il ramo dei facoltativi va in testa e fa `continue`; DB e obbligatori non cambiano. Rischio: una regressione sui file obbligatori. Esito: **ok** per i file di oggi; vedi R-962R4-2 per un futuro facoltativo `.db`.
+- `modules/backup/cifrato.py:159` — la chmod degli obbligatori resta fuori dal try. Rischio: allargare per sbaglio il fail-safe a memoria, `.env` e cronologia. Esito: **ok**, è voluto: senza i file obbligatori il backup deve fallire.
+- `tests/test_unit_backup_cifrato.py:929` — test nuovo. La chmod finta (`tests/test_unit_backup_cifrato.py:937`) solleva solo su `gas_regole.md`; il test controlla backup riuscito coi tre file, «non leggibile» nel messaggio e file assente dall'immagine. Rischio: la patch globale di `os.chmod` che rompe altre chiamate (chmod della cartella di lavoro, `modules/backup/cifrato.py:460`). Esito: **ok**, lì il nome non coincide e la chiamata passa alla chmod vera.
+- Contesto: `modules/backup/cifrato.py:360` — il «nessun file da salvare» del #961 conta solo i non facoltativi. Con le sole regole e la loro chmod fallita `salvati` resta vuoto, quindi KO. Corretto.
+
+**Prove rifatte da me** (sull'indice esportato con `git checkout-index`)
+
+- Suite: 65 passed.
+- Mutanti: chmod fuori dal try → 1 FAIL; senza unlink → 2 FAIL; senza chmod nel facoltativo → 1 FAIL; except che torna True → 2 FAIL. Dopo ogni mutante il file è ripristinato (controllato con `cmp`).
+- Antipattern sez. 5: nel diff non c'è slicing né simulazione di tool. Il monkeypatch di `os.chmod` è una finta di sistema dentro un test, non output simulato per il modello.
+- Perimetro: entrambi i file ci stanno (`modules/`, `tests/`).
+
+**Riserve** (da tracciare in `reports/stato_progetto.md`)
+
+- **R-962R4-1 COSMETICA**: se falliscono sia la chmod sia l'`unlink`, il file resta nella cartella `dati` e finisce nell'immagine cifrata, mentre il messaggio dice «gas_regole.md non leggibile». Verificato con una sonda: `_prepara` restituisce «non leggibile» e la cartella contiene `gas_regole.md`. Il caso è estremo: la cartella è 0700 e l'ha appena creata Gas. Lo stesso schema c'era già dal #959 per la copia fallita.
+- **R-962R4-2 COSMETICA**: il ramo dei facoltativi ora viene prima di quello dei `.db`. Un futuro facoltativo `.db` verrebbe copiato con `copyfile` invece che con l'API di backup di SQLite, e la copia di un DB vivo può risultare incoerente. Proposta: un commento o un assert «mai .db» accanto a `FILE_FACOLTATIVI`.
+- Le altre tre BASSE di M1 sulla #470 sono già nella copia di lavoro dello stato (non in stage): S470-1 (collegamento seguito), S470-3 (ripristino che accetta un'immagine con le sole regole), S470-4 («non leggibile» sotto «mancavano»).
+
+**Rischi esclusi**
+
+- Non verificato su un Mac vero: chmod che fallisce davvero su APFS con ACL o flag, volume di sola lettura. Qui `hdiutil` è il finto `_Mac` e il guasto della chmod è simulato.
+- Segnali durante la copia del facoltativo: tema già aperto per la #462, che questo diff non tocca.
+- I test girano con Python 3.13, non con il 3.11 del progetto.
+
+**Memoria**
+
+- Scritte la riga contatore #962-R4 e una lezione nuova (autocritica): quando un finding chiede di rendere fail-safe un'operazione con un try, vanno seguite tutte le chiamate sullo stesso oggetto fino all'append del risultato. Al #959 la chmod subito dopo la copia era rimasta fuori dal try e la review non l'aveva vista.
+- Committata con `scripts/commit_memoria_revisore.sh` nel commit e46e02e5, solo la memoria. Indice staged intatto (sha256 invariato, 282ca810…).
+
 ## §5 DELTA TEST DEL MOTORE
 
 Suite del kernel (`python tests/test_unit_kernel.py`, con `HF_HUB_OFFLINE=1` perché nel container il download del modello di embedding si blocca): main d9816b6a e ramo uguali, perché il kernel non è toccato. Blocco reale sul ramo:
@@ -217,13 +261,14 @@ Suite del kernel (`python tests/test_unit_kernel.py`, con `HF_HUB_OFFLINE=1` per
 
 - `python -m pytest -q tests/test_unit_notte.py` (usa la cronologia e il backup notturno): `279 passed`.
 
-- `python -m pytest -q tests/test_unit_backup_cifrato.py`: main d9816b6a 59 passed → 55c08804 `63 passed` (+4) → f5f72c9e `64 passed` (+1, `test_solo_regole_fisse_non_fanno_un_backup`).
+- `python -m pytest -q tests/test_unit_backup_cifrato.py`: main d9816b6a 59 passed → 55c08804 `63 passed` (+4) → f5f72c9e `64 passed` (+1, `test_solo_regole_fisse_non_fanno_un_backup`) → 08dcd267 `65 passed` (+1, `test_regole_fisse_chmod_fallita_non_fa_perdere_il_resto`).
 - Mutanti uccisi:
   - tolto da `FILE_SALVATI`: 2 FAIL;
   - senza il salto dei facoltativi: 2 FAIL;
   - senza il try: 1 FAIL;
   - senza `dest.unlink()`: 1 FAIL;
-  - di nuovo `if not salvati:` al posto del controllo sui soli facoltativi: 1 FAIL.
+  - di nuovo `if not salvati:` al posto del controllo sui soli facoltativi: 1 FAIL;
+  - chmod del facoltativo fuori dal try: 1 FAIL.
 
 Nessun FAIL fuori scope.
 
@@ -232,18 +277,27 @@ Nessun FAIL fuori scope.
 Output reale (`gh api repos/Gasss23/Gas/actions/runs?branch=claude/backup-gas-regole`) alla scrittura dell'handoff:
 
 ```
-48823010793	verifica-bot	pull_request_target	43d7010d	in_progress	-
+48823805373	verifica-bot	pull_request_target	4e5a42ce	completed	success
+48823798888	CI	push	4e5a42ce	in_progress	-
+48823010793	verifica-bot	pull_request_target	43d7010d	completed	cancelled
 48823003385	CI	push	43d7010d	in_progress	-
 48822547901	verifica-bot	pull_request_target	55c08804	completed	success
 48822460730	verifica-bot	pull_request_target	55c08804	completed	skipped
-48822449738	CI	push	55c08804	in_progress	-
 ```
 
 Mappatura commit → run:
-- 55c08804 e 43d7010d: le run elencate sopra, con il loro SHA.
-- 7514bd21 (memoria #961) e f5f72c9e: pushati insieme al commit di fine task, quindi run non ancora disponibile alla scrittura dell'handoff.
+- 55c08804, 43d7010d e 4e5a42ce: le run elencate sopra (e nei giri prima), con il loro SHA.
+- e46e02e5 (memoria #962) e 08dcd267: pushati insieme al commit di fine task, quindi run non ancora disponibile alla scrittura dell'handoff.
 
 ## §7 RISERVE APERTE
+
+- Secondo passaggio di sicurezza di M1 (11-12): OK con 4 BASSE.
+  - La 2 (chmod fuori dal try) è chiusa in 08dcd267 (#962-R4).
+  - S470-1 BASSA: un collegamento su `gas_regole.md` viene seguito. Aperta, nello stato.
+  - S470-3 BASSA: il ripristino accetta un'immagine con le sole regole. Aperta, nello stato.
+  - S470-4 BASSA: «non leggibile» finisce sotto «mancavano». Aperta, nello stato.
+- R-962R4-1 COSMETICA (chmod e unlink falliti insieme: il file finisce nell'immagine col messaggio «non leggibile») e R-962R4-2 COSMETICA (un facoltativo `.db` futuro): aperte, nello stato.
+- Seconda verifica esterna su 4e5a42ce: APPROVATO CON RISERVE (https://github.com/Gasss23/Gas/pull/470#issuecomment-7627023479). Solo BASSE e COSMETICHE già dichiarate; base d9816b6a contro la base reale 4e741caf (main avanzato con la #465, nessun file in comune).
 
 - Verifica esterna su 43d7010d: APPROVATO CON RISERVE (https://github.com/Gasss23/Gas/pull/470#issuecomment-7626902198).
   - V-1 BASSA (le sole regole facevano un backup con esito OK): chiusa in f5f72c9e (#961-R4).

@@ -89,6 +89,12 @@ Tutte BASSE o COSMETICHE salvo dove è scritto. Il testo completo è nell'archiv
   - R-944R6-2 BASSA: argomenti JSON con escape (`\u0067as_regole.md`) non riconosciuti dal controllo della finestra (serve un'iniezione);
   - R-944R6-3 BASSA: il doctor dice «OK, nessuna regola» con un file illeggibile o un collegamento rotto.
 - **#449, R-948R6M-2 BASSA**: `gas_regole.md` entra nel backup cifrato (decisione di M1 dell'11-12), ramo `claude/backup-gas-regole`; si chiude al merge.
+- **#470, secondo passaggio di sicurezza di M1 (11-12)**: OK con 4 BASSE. La 2 (chmod del file facoltativo fuori dal try: se falliva si perdeva tutto il backup) è chiusa nella PR (`_copia_facoltativo`, test della chmod fallita). Restano aperte:
+  - S470-1 BASSA: un collegamento al posto di `gas_regole.md` viene seguito al salvataggio (come per `.env`; l'immagine è cifrata);
+  - S470-3 BASSA: il ripristino accetta un'immagine con le sole regole, mentre la creazione la rifiuta;
+  - S470-4 BASSA: «gas_regole.md non leggibile» finisce nel messaggio sotto «mancavano».
+  - R-962R4-1 COSMETICA (review #962-R4): se falliscono sia la chmod sia l'`unlink`, il file resta nella cartella di lavoro e finisce nell'immagine cifrata, mentre il messaggio dice «non leggibile» (caso estremo, cartella 0700 appena creata da Gas);
+  - R-962R4-2 COSMETICA: i facoltativi passano prima del ramo `.db`; un facoltativo `.db` futuro verrebbe copiato con `copyfile` invece che con l'API di backup di SQLite (proposta: commento o assert «mai .db» accanto a `FILE_FACOLTATIVI`).
 - **Notte, messaggio del mattino (#444)**: le riserve del filtro del riassunto (R-922R7-*, R-923R7-*, R-925R7-*, R-928R7-*, V-1/V-3/V-7 della verifica esterna #444) sono superate dal 10-12: il filtro è tolto e il messaggio è a lista bianca. Le riserve della review #944-R7 (R-944R7-1 MEDIA, compiti saltati non mostrati; R-944R7-2/3/4 BASSE) sono chiuse nello stesso diff.
 
 - **#454**: R-941R9-1, R-943R9-1 e V-1 della verifica esterna sono chiuse nel ramo (test T115R9e-h e T80R9h, `_codice_stato`, review #944 APPROVATO). Chiuse anche V-1 del bot su 7cb14a47 (ping dei provider nel doctor, T115R9i) e V-2 (descrizione della PR). Resta V-3 COSMETICA: altri `str(e)` fuori scope (riga 5753 e dintorni).

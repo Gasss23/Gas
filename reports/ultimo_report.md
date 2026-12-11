@@ -37,6 +37,12 @@ Sotto-chat di M1, ramo `claude/backup-gas-regole` da main d9816b6a, PR #470. Com
   - V-1 BASSA, chiusa in f5f72c9e (review #961-R4 APPROVATO): con memoria, `.env` e cronologia assenti, le sole regole facevano un'immagine con esito OK. Ora il caso dà «nessun file da salvare», come prima della #470. Test `test_solo_regole_fisse_non_fanno_un_backup`, suite 64 passed, mutante ucciso.
   - V-2 e V-3 COSMETICHE: la docstring di `backup_cifrato_cmd` non cita le regole; un errore di lettura delle regole si vede solo nel messaggio. Restano aperte, nel §7 dell'handoff.
 
+## Secondo passaggio di sicurezza di M1
+
+- OK con 4 BASSE.
+- La 2 è chiusa in 08dcd267 (review #962-R4: APPROVATO CON RISERVE, solo due cosmetiche). La chmod a 0600 del file facoltativo stava fuori dal try: se falliva, si perdeva tutto il backup. Ora copia e chmod passano da `_copia_facoltativo`. Test `test_regole_fisse_chmod_fallita_non_fa_perdere_il_resto`; suite 65 passed, mutanti uccisi.
+- Le altre 3 BASSE (S470-1, S470-3, S470-4) e le cosmetiche R-962R4-1 e R-962R4-2 sono nelle riserve di `reports/stato_progetto.md`.
+
 ## Anomalie
 
 - Nessuna. `hdiutil` vero e il Portachiavi non sono provati: servono il Mac, e qui i test usano un `_Mac` finto.
