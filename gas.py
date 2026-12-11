@@ -790,7 +790,7 @@ def _motivo_forte(e: BaseException) -> Optional[str]:
     il messaggio del login entra intero (R-538-2)."""
     if not isinstance(e, RuntimeError):
         return None
-    testo = (str(e).strip().splitlines() or [""])[0]
+    testo = (_testo_eccezione(e).strip().splitlines() or [""])[0]
     m = re.match(r"^(429 )?claude-cli: ", testo)
     if not m:
         return None
@@ -1064,6 +1064,31 @@ _RIEPILOGO_SOLO_INTERNO = "[SOLO INTERNO]"
 # delle azioni eseguite in un turno contaminato. Nel pin queste righe entrano senza
 # dettagli: il loro testo non si ricicla dalla memoria in un turno pulito.
 _DIARIO_NON_FIDATO = "[NON FIDATO] "
+# R6 «Pulizie collegate» (F-diario-args, F-args-pin, fetta C-pin di design_cancello.md):
+# nel pin una riga del diario porta solo il TIPO, se ha la forma di un identificativo, e
+# l'ESITO [OK]/[KO]. Mai gli argomenti né altro testo libero: possono venire da terzi
+# (anche nelle righe scritte prima del segno [NON FIDATO], e il diario è immutabile, quindi
+# la pulizia si fa in lettura). I dettagli restano nel diario e il modello li chiede con
+# `ricorda`, che contamina il turno. R-930CN-4: niente conteggi, che non servono nel pin
+# (run_command, read_file e ricorda sono rumore) e lascerebbero passare cifre.
+_ESITO_PIN = re.compile(r"\[(?:OK|KO)\]")
+_TIPO_PIN = re.compile(r"[a-z][a-z0-9_]{0,39}")
+_DETTAGLI_PIN = "(dettagli con ricorda)"
+
+
+def _riga_diario_pin(tipo: Any, descrizione: Any) -> Tuple[str, str]:
+    """(tipo, esito) di una riga del diario per il pin, senza testo libero (R6 C-pin).
+    L'esito è l'ULTIMO [OK]/[KO] della descrizione: il kernel lo scrive in coda, dopo gli
+    argomenti, ma per alcuni strumenti (`_esito_sintetico`) dopo il tag segue un pezzo
+    dell'output, che può contenere a sua volta [OK]/[KO] e falsare l'etichetta (R-930CN-3).
+    Mai testo: al pin arriva solo una delle due etichette. Un tipo che non è un
+    identificativo diventa «azione». Pura."""
+    t = str(tipo or "")
+    esiti = _ESITO_PIN.findall(str(descrizione or ""))
+    return (t if _TIPO_PIN.fullmatch(t) else "azione",
+            esiti[-1] if esiti else _DETTAGLI_PIN)
+
+
 _RIEPILOGO_INPUT_ESTERNO = "[CONTIENE INPUT ESTERNO]"
 _RIFLESSIONE_PROMPT = (
     "Sei Gas e stai chiudendo un task. Nel messaggio dell'utente trovi la trascrizione "
@@ -1091,6 +1116,35 @@ RIFLESSIONE_LOG_ANTEPRIMA_CHARS = 300
 # Coda della risposta scartata (V-2 verifica bot PR #155): un JSON monco o con testo
 # dopo l'oggetto si rompe IN FONDO, fuori dal prefisso.
 RIFLESSIONE_LOG_CODA_CHARS = 150
+
+
+def _testo_eccezione(e: BaseException) -> str:
+    """Testo di un'eccezione che non solleva mai: str ESATTA anche se `__str__` restituisce
+    una sottoclasse di str (codice SDK), il solo nome del tipo se `__str__` solleva o non
+    restituisce una str. Senza, un testo d'errore difettoso nell'except del provider di
+    `rifletti` fermava tutta la cascata in «errore interno» (verifica esterna #157,
+    roadmap R9). PURA."""
+    try:
+        return str.__str__(str(e))
+    except Exception:
+        return f"<{type(e).__name__}: testo dell'errore non disponibile>"
+
+
+def _attributo_sicuro(obj: Any, nome: str, default: Any = None) -> Any:
+    """getattr che non solleva mai: una property difettosa su un'eccezione del provider
+    (es. `status_code`) non deve fermare la cascata (R-939R9-2). PURA."""
+    try:
+        return getattr(obj, nome, default)
+    except Exception:
+        return default
+
+
+def _codice_stato(e: BaseException) -> Optional[int]:
+    """Codice HTTP di un errore del provider, solo se è un int vero: un oggetto qualsiasi
+    (es. con un `__eq__` che solleva) farebbe sollevare `_classify_provider_error` e uscire
+    l'eccezione dal turno (V-1 verifica esterna #454). PURA."""
+    v = _attributo_sicuro(e, "status_code")
+    return v if type(v) is int else None
 
 
 def _anteprima_log(testo: Any, cap: int = RIFLESSIONE_LOG_ANTEPRIMA_CHARS,
@@ -4672,6 +4726,8 @@ class GasKernel:
                     if _DIARIO_NON_FIDATO in desc:
                         desc = _DIARIO_NON_FIDATO + "(dettagli omessi: azione dopo una lettura)"
                         tipo = "azione"
+                    else:  # R6 C-pin: solo tipo ed esito strutturato, mai argomenti
+                        tipo, desc = _riga_diario_pin(tipo, desc)
                     righe.append(
                         f"- [{_campo_pin(tipo)}] "
                         f"{_campo_pin(desc)}"
@@ -4899,7 +4955,7 @@ class GasKernel:
         esito: Dict[str, Any] = {
             "ok": False, "errore": None, "provider": None, "recap_id": None,
             "recap_tipo": None, "contaminata": False, "lezioni": [], "scartate": [],
-            "provider_atteso": None, "recap": None,
+            "provider_atteso": None, "recap": None, "pin_non_fidato": False,
         }
         try:
             if self.memory is None:
@@ -4930,9 +4986,11 @@ class GasKernel:
                 for m in self.history) or _ha_seguito_voce(self.history)  # V-1 bot e44c4b0
             # R-371-2: anche un pin non fidato visto in questa sessione, o mostrato
             # adesso, rende la riflessione non fidata (il recap non viene reiniettato).
-            if not contaminata:
-                self._memoria_pin()
-                contaminata = bool(self._pin_non_fidato or self._pin_non_fidato_visto)
+            # V-2 bot #453: il pin si valuta sempre, anche a finestra già contaminata, così
+            # il consiglio all'operatore sa se basta `clear` (lead «non fidati» nel pin: no).
+            self._memoria_pin()
+            esito["pin_non_fidato"] = bool(self._pin_non_fidato)
+            contaminata = contaminata or bool(self._pin_non_fidato or self._pin_non_fidato_visto)
             esito["contaminata"] = contaminata
             # Blocco esteso dei nomi (operatore 2026-11-10 notte, CLAUDE.md §2): una
             # trascrizione con dati di lead va SOLO al forte; forte spento → riflessione
@@ -5016,7 +5074,7 @@ class GasKernel:
                     except Exception as e_forte:
                         if name == "claude-cli":  # R-496-1: anche la chiamata fallita conta
                             self._registra_uso_claude_cli(
-                                getattr(e_forte, "costo_equivalente_usd", 0.0))
+                                _attributo_sicuro(e_forte, "costo_equivalente_usd", 0.0))
                         raise
                     usage = getattr(response, "usage", None)
                     if name == "claude-cli":
@@ -5047,10 +5105,13 @@ class GasKernel:
                 except Exception as e:
                     # Il testo dell'errore può riecheggiare contenuti esterni: limitato e
                     # marcato come l'anteprima delle risposte scartate (V-4 verifica esterna #156).
+                    # _testo_eccezione: un __str__ difettoso non ferma la cascata (R9).
+                    testo_e = _testo_eccezione(e)
                     logging.warning(f"riflessione: provider {name} ({model}) fallito: "
-                                    f"errore[NON FIDATO]={_anteprima_log(str(e))}")
+                                    f"errore[NON FIDATO]={_anteprima_log(testo_e)}")
                     _lvl, _ = _classify_provider_error(
-                        getattr(e, "status_code", None), str(e), name not in _FREE_RUNG_NAMES)
+                        _codice_stato(e), testo_e,
+                        name not in _FREE_RUNG_NAMES)
                     self._log_tokens(name, model, 0, 0, event="fallthrough", reason=_lvl)
                     parsed = None
             if parsed is None:
@@ -5111,8 +5172,14 @@ class GasKernel:
             esito["ok"] = True
             return esito
         except Exception as e:
-            logging.warning(f"rifletti fallita: {e}")
-            esito["errore"] = f"errore interno: {e}"
+            # Roadmap R9 (ramo d'eccezione): come nel ramo dei provider (V-4 verifica esterna
+            # #156) il testo dell'eccezione può riecheggiare contenuti esterni: nel log è
+            # limitato e marcato NON FIDATO; nell'esito (stampato all'operatore, e di notte
+            # scritto nel log da _rifletti_compito) va solo il tipo. Il testo passa da
+            # _testo_eccezione: un __str__ difettoso non deve far uscire l'eccezione (#454).
+            logging.warning(f"rifletti fallita: {type(e).__name__}: "
+                            f"errore[NON FIDATO]={_anteprima_log(_testo_eccezione(e))}")
+            esito["errore"] = f"errore interno ({type(e).__name__}, dettagli in gas_debug.log)"
             return esito
 
     def _trova_contatto(self, termine: str) -> Tuple[Optional[Dict[str, Any]], Optional[str]]:
@@ -5295,7 +5362,7 @@ class GasKernel:
         Le virgolette neutralizzano operatori FTS (AND/OR/NOT/NEAR, parentesi, :).
         Ritorna '' se non ci sono token validi (→ nessuna ricerca)."""
         from modules.memory.store import _token_fts  # R-fts-1: stesso tetto del diario
-        tokens = _token_fts(re.findall(r'\w{3,}', str(query or '').lower(), flags=re.UNICODE))
+        tokens = _token_fts(re.findall(r'\w{3,}', str(query or ''), flags=re.UNICODE))
         if not tokens:
             return ''
         return ' OR '.join(f'"{t}"*' for t in tokens)
@@ -6204,11 +6271,12 @@ class GasKernel:
                             # (errore, formato sbagliato, tempo scaduto) entra nel tetto.
                             if name == "claude-cli":
                                 self._registra_uso_claude_cli(
-                                    getattr(e, "costo_equivalente_usd", 0.0))
+                                    _attributo_sicuro(e, "costo_equivalente_usd", 0.0))
                             # Il 400 di Gemini può essere transitorio (diagnosi
                             # 2026-06-10: stesso payload accettato 5/5 al replay):
                             # UN solo retry con payload identico, poi fallback
-                            if (not (name.startswith("gemini") and "400" in str(e)[:120])
+                            if (not (name.startswith("gemini")
+                                     and "400" in _testo_eccezione(e)[:120])
                                     or _chiamate_turno >= self.MAX_CHIAMATE_TURNO):
                                 raise  # anche il retry è una chiamata: conta nel tetto
                             # V-1 bot #191: anche il retry è una create, quindi passa dal
@@ -6414,7 +6482,12 @@ class GasKernel:
                     else:
                         _motivi.append(f"{name}: 10 iterazioni senza risposta finale")
                 except Exception as e:
-                    if name.startswith("gemini") and "400" in str(e)[:120]:
+                    # Testo e attributi dell'errore letti senza mai sollevare: un __str__ o
+                    # uno status_code difettosi non devono far uscire l'eccezione dal turno
+                    # (CLI in crash, §9) né saltare i provider successivi (R-939R9-1/2).
+                    testo_e = _testo_eccezione(e)
+                    _sc = _codice_stato(e)
+                    if name.startswith("gemini") and "400" in testo_e[:120]:
                         # Diagnosi 400: sequenza dei role della finestra inviata,
                         # con dettaglio tool_calls/content per gli assistant
                         seq = [
@@ -6424,12 +6497,11 @@ class GasKernel:
                             for m in payload
                         ]
                         logging.warning(f"Diagnosi 400 {name}: payload = {' | '.join(seq)}")
-                    logging.warning(f"Provider {name} ({model}) fallito: {e}")
-                    _ft_level, _ = _classify_provider_error(
-                        getattr(e, "status_code", None), str(e), name not in _free_names)
+                    logging.warning(f"Provider {name} ({model}) fallito: {testo_e}")
+                    _ft_level, _ = _classify_provider_error(_sc, testo_e,
+                                                            name not in _free_names)
                     self._log_tokens(name, model, 0, 0,
                                      event="fallthrough", reason=_ft_level)
-                    _sc = getattr(e, "status_code", None)
                     # Il motivo vero del forte (es. `claude` non trovato), non solo «RuntimeError»
                     _mf = _motivo_forte(e) if name == "claude-cli" else None
                     _motivi.append(f"{name}: {_ft_level}"
@@ -6514,8 +6586,9 @@ def doctor(root_dir: Optional[str] = None) -> int:
             client.chat.completions.create(model=model, messages=[{"role": "user", "content": "ping"}], max_tokens=1)
             check("Provider", name, "OK", f"{(time.monotonic() - t0) * 1000:.0f} ms")
         except Exception as e:
+            # Come nella cascata: testo e codice letti senza mai sollevare (V-1 bot #454)
             esito, dettaglio = _classify_provider_error(
-                getattr(e, "status_code", None), str(e), obbligatoria)
+                _codice_stato(e), _testo_eccezione(e), obbligatoria)
             check("Provider", name, esito, dettaglio)
 
     # 2a. Cervello forte (R2 via B): MAI una chiamata vera (consumerebbe l'abbonamento),
@@ -7569,8 +7642,9 @@ def lezioni_cmd(root_dir: Optional[str] = None) -> int:
         return 1
 
 
-def _stampa_riflessione(esito: Dict[str, Any]) -> None:
-    """Stampa l'esito di GasKernel.rifletti() per l'operatore (CLI e REPL)."""
+def _stampa_riflessione(esito: Dict[str, Any], dentro_clear: bool = False) -> None:
+    """Stampa l'esito di GasKernel.rifletti() per l'operatore (CLI e REPL). `dentro_clear`:
+    chiamata da `clear`, che sta già pulendo la cronologia (niente consiglio di farlo)."""
     if not esito.get("ok"):
         print(f"✗ Riflessione non eseguita: {esito.get('errore')}")
         return
@@ -7592,6 +7666,16 @@ def _stampa_riflessione(esito: Dict[str, Any]) -> None:
               f"il task conteneva output di tool non garantiti (file letti, comandi, "
               f"ricerche in memoria, cronologia compressa), quindi NON verrà "
               f"iniettato automaticamente. Resta consultabile con 'ricorda'.")
+        # V-2 bot #453: il consiglio giusto. Con lead «non fidati» nel pin `clear` non basta.
+        if esito.get("pin_non_fidato"):
+            # R-934R9-1/2: anche la memoria non leggibile segna il pin (fail-closed); fuori
+            # da `clear` serve pure `clear`, per la finestra.
+            print("  Il pin di memoria è segnato non fidato (lead «non fidati» tra gli attivi, "
+                  "o memoria non leggibile): finché resta così, anche dopo 'clear' i recap "
+                  "saranno non fidati. Controlla i lead con 'gas fida-contatto' (elenco) e "
+                  "'gas fida-contatto <chiave>'" + ("." if dentro_clear else ", poi 'clear'."))
+        elif not dentro_clear:
+            print("  Per tornare a recap fidati: 'clear' (riparte da una cronologia nuova).")
     if esito.get("lezioni"):
         print("  Lezioni proposte (in quarantena, entrano nel prompt solo se le approvi):")
         for lz in esito["lezioni"]:
@@ -7614,7 +7698,7 @@ def _clear_con_riflessione(kernel: "GasKernel") -> None:
         from modules.notte.notte import riflessione_auto_attiva
         if kernel.history and riflessione_auto_attiva():
             print("Rifletto sul task prima di pulire… (Ctrl-C per saltare)")
-            _stampa_riflessione(kernel.rifletti())
+            _stampa_riflessione(kernel.rifletti(), dentro_clear=True)
     except KeyboardInterrupt:
         print("\n✗ Riflessione saltata (Ctrl-C).")
     except Exception as e:  # rifletti non solleva; cintura per import e stampa

@@ -5,14 +5,23 @@
 > Roadmap: `reports/roadmap.md`. Storico, finding chiusi e riserve vecchie per esteso: `reports/stato_storico.md`. Notizie tra le chat: `reports/bacheca.md`.
 > Regola di scrittura: una riga per voce, al massimo 2-3 righe di schermo; il dettaglio va nell'handoff della PR e, quando invecchia, nello storico.
 
-## Su main (e69bc4b0, 10 dicembre)
+## Su main (905b1a2f, 10 dicembre)
 
 - **Mergiate il 10-12** (via dell'operatore, catena di M1):
-  - #442 R2 salvavita del forte: in un giorno Gas consuma al massimo il 25% del limite settimanale stimato, poi si ferma e avvisa;
-  - #440 test e fonte dell'esito della firma;
-  - #445 note di Mani alla voce dopo la #435;
-  - #446 regola di merge autonomo nel codice del bot e in `gasmerge --auto`;
-  - #450 runner della CI fissato a ubuntu-24.04.
+  - #442 (8e617466) R2 salvavita del forte: in un giorno Gas consuma al massimo il 25% del limite settimanale stimato, poi si ferma e avvisa;
+  - #440 (564788b8) test e fonte dell'esito della firma;
+  - #445 (5b14b1d7) note di Mani alla voce dopo la #435;
+  - #446 (d6e348bd) regola di merge autonomo nel codice del bot e in `gasmerge --auto`;
+  - #450 (069284a2) runner della CI fissato a ubuntu-24.04;
+  - #452 (959060e4) R4 backup cifrato;
+  - #455 (48457a13) R26 codice d'uscita di `gas backup` (exit 1 se la copia off-site fallisce);
+  - #448 (e69bc4b0) R6 prove M1, M2, M4 (blocco T121 dei test del kernel);
+  - #457 (23d7b1e5) roadmap §5 verificata contro il codice (solo documenti; V-1 MEDIA del bot sul primo giro corretta);
+  - #447 (355cd0dc) R6 C-pin: nel pin della memoria solo tipo ed esito delle righe del diario;
+  - #456 (397b3e8f) test dei comandi dei vettori;
+  - #453 (b522727c) R9 riserve piccole della riflessione;
+  - #454 (488899a0) R9: errori dei provider dal testo o dagli attributi difettosi non fermano più `rifletti` né il turno;
+  - #444 (905b1a2f) notte: resoconto dopo l'arresto duro e messaggio del mattino a lista bianca.
   Dopo il merge della #442: riavviare bot, voce e CRM sul Mac.
 - **Cervello**: «Sempre Opus» acceso di default (`GAS_SOLO_OPUS`, PR #397): ciò che l'operatore scrive o dice va solo a Claude Opus con `claude -p` (R2 via B, acceso sul Mac dal 27-10); col forte fermo Gas si ferma e lo dice. La cascata gratuita vale solo con `GAS_SOLO_OPUS=0`.
 - **R7 Direttore v2**: fette 1-5 fatte. Ripresa dopo un crash (#364) e al boot (#398), stato dei lavori ricorrenti del giro di notte (#399), tetti di tempo duri del sottofondo (#402) e del giro di notte (#408, #427), piano a passi scritto dal forte con `segna_passo` (#426, #431).
@@ -23,12 +32,11 @@
 - **Funnel e piano editoriale di Luca**: solo documenti (`reports/funnel/`, #392-#396, #401, #432-#434).
 - **Bot di verifica**: la gravità dei finding minori si legge dall'etichetta `V-n (BASSA)` (#424); l'esecutore delle richieste è in `MACCHINA_BOT` (#428).
 - **Regola nuova di CLAUDE.md** (#441): ogni comando per l'operatore va in un blocco di codice a sé, uno per passo.
-- ✅ **Mergiate il 10-12** (fino a e69bc4b0): #440 (564788b8), #450 (069284a2), #442 (8e617466), #445 (5b14b1d7), #446 (d6e348bd), #452 (959060e4, R4 backup cifrato), #455 (48457a13, R26), #448 (e69bc4b0, R6 prove M1/M2/M4). Il dettaglio è negli handoff e nella storia di git.
+- **Coda notte voce 9** (PR #440, mergiata il 10-12, 564788b8): test del bot #281 V-1/V-2 su `_esito_firma_in_storia` e `recupera_esito_firma` (T78ai–T78am) e fonte dell'esito restituita, il segno nel DB letto una volta; regola invariata. Review #921-CN APPROVATO, merge di main #927-CN; verifica esterna e bot APPROVATO CON RISERVE, solo BASSE e COSMETICHE (test di rifiuto che coprono ma non distinguono dal vecchio codice; commento in `recupera_esito_firma` che non cita la lettura anti-doppione). Merge col sì dell'operatore.
 
 ## PR aperte
 
-- **#461** R26 seguito (ramo `claude/r26-exit2`, sotto-chat di M1): `gas backup` esce con 2 se la copia locale è fatta e l'off-site fallisce; T33i e T33j puliscono le cartelle temporanee (bot #455 V-1/V-2).
-- **#444** Notte: resoconto dopo l'arresto duro e messaggio del mattino che dice cosa è successo (sotto-chat di M1): riserve BASSE in quella PR.
+- **#458** R-412-1, parole vuote nella ricerca (ramo `claude/fts-stopword`, sotto-chat di M1): `_token_fts` salta articoli, preposizioni ed elisioni, tranne le sigle maiuscole.
 - **#413** (codex) sito TradeGasFX, solo documenti, ferma da novembre.
 
 ## Problemi dell'ambiente
@@ -47,31 +55,41 @@
 6. Voce: soglie dell'interruzione da scegliere dopo la prova sul Mac (#425); licenza non commerciale dei modelli pronti di openWakeWord (roadmap R8).
 7. CRM, domanda 2 di `reports/crm/domande.md`: obiettivi da decidere insieme prima dei primi messaggi veri ai clienti (quanto guadagnare, ogni quanto scrivere).
 8. `fine-task.md` passo 4: `git add .gas_history.json` non fa nulla (file in `.gitignore`); toglierlo o forzarlo (`git add -f`, ma la cronologia contiene conversazioni) cambia la regola di CLAUDE.md §3 (voce 7a, #446).
-9. Le altre aperte (allarme sul telefono, voce da scegliere, lezioni #4-#6, GDPR…): `reports/roadmap.md` §6.
+9. Pin della memoria più povero (R6 C-pin, R-930CN-5): ora il cervello forte non vede nel pin quale file ha scritto, quale passo del piano ha segnato, gli esiti della notte e le conversioni CRM; per saperlo chiama `ricorda`, che contamina il turno (le scritture dopo vanno alla firma). Va bene così, oppure si mostrano per ogni tipo solo campi controllati dal kernel (numeri, stati fissi)?
+10. Le altre aperte (allarme sul telefono, voce da scegliere, lezioni #4-#6, GDPR…): `reports/roadmap.md` §6.
 
 ## Riserve aperte (sintesi)
 
 Tutte BASSE o COSMETICHE salvo dove è scritto. Il testo completo è nell'archivio dello storico.
+- **Notte, messaggio del mattino (#444)**: le riserve del filtro del riassunto (R-922R7-*, R-923R7-*, R-925R7-*, R-928R7-*, V-1/V-3/V-7 della verifica esterna #444) sono superate dal 10-12: il filtro è tolto e il messaggio è a lista bianca. Le riserve della review #944-R7 (R-944R7-1 MEDIA, compiti saltati non mostrati; R-944R7-2/3/4 BASSE) sono chiuse nello stesso diff.
+
+- **#454**: R-941R9-1, R-943R9-1 e V-1 della verifica esterna sono chiuse nel ramo (test T115R9e-h e T80R9h, `_codice_stato`, review #944 APPROVATO). Chiuse anche V-1 del bot su 7cb14a47 (ping dei provider nel doctor, T115R9i) e V-2 (descrizione della PR). Resta V-3 COSMETICA: altri `str(e)` fuori scope (riga 5753 e dintorni).
 - **R9 #453, bot su 3e66a7a2** (decisione di M1 del 10-12: niente altri giri, da fare nella prossima fetta che tocca `rifletti`): V-1 BASSA, manca un test sulla combinazione «pin non fidato + dentro `clear`» (la chiusa del consiglio, «.» contro «, poi 'clear'.»); V-2 COSMETICA, in `gas rifletti` da terminale il consiglio «'clear'» deve dire «nella chat di Gas».
+- **R26 #455, prossima fetta** (decisione di M1 del 10-12: niente altri giri): bot V-1 BASSA, `gas backup` usa lo stesso exit 1 per «niente fatto» e per «locale fatto, off-site fallito» (proposta: exit 2 per il secondo); V-2 COSMETICA, T33i e T33j non cancellano le cartelle temporanee.
 - **R7**: R-839-3 COSMETICA; bot #399 V-1 (un compito tagliato dal tetto del giro conta come fallimento suo); ve #399 V-1/V-2 («ko di fila» non azzerato dai guasti esterni, filtro per sottostringa); bot #431 V-1 (niente piano sotto il 10% del tetto del forte o col conto illeggibile, `PIANO_MARGINE_TETTO`); R-898R7-2 (killpg fallito → logging in `_termina_processo`). Limite dichiarato di #402/#408: `claude -p` può finire la richiesta in corso.
 - **Mani alla voce**: firma (#435/#438): R-920MV-1 (annullata, PRESA ed ESITO non firmati), R-927MV-1 COSMETICA, R-923MV-1/2 (test del kernel), R-915MV-1/2 COSMETICHE, R-911MV-3 (test della .pub da aggiornare nella PR della chiave), bot #435 V-2, ve #438 V-1/V-2 e V-3 COSMETICA; nel LIMITE H2 e H5. Prima: R-873MV-1, R-881MV-1, R-883MV-1, ve #412 V-1, ve #416 V-2 (il «sì» a voce non riconosce chi parla), R-910MB-2 (guardia sugli import dentro le funzioni), bot #419 V-2 (dopo `PRESA_ORE` avvisi doppi, solo rumore), bot #420 V-2 COSMETICA («ingresso solo list»).
 - **Voce**: R-867-1 (modello pronto non scaricato → l'ascolto esce invece di ripiegare), R-857-1 e R-864-2 COSMETICHE, cosmetiche #911-VI, bot #422 V-1/V-2 COSMETICHE; R-813M1-1, bot #390 V-1..V-3, R-810M1-2 (margine da misurare sul Mac).
 - **CRM #437**: bot V-1 BASSA e V-2/V-3 COSMETICHE (dettaglio nello storico). **#441**: il «12» scritto a mano in `scripts/crm/installa.sh` (nessun test lo lega a `TOKEN_MIN`); hook «compact» non provato dopo una compattazione vera.
-- **Firma #435, bot su b1d9e7cb V-1 BASSA**: la regex del comando in `modules/sviluppo/esiti.py` leggeva «no 3 volte» o «mergia 3 grazie» come comandi. Chiusa dalla PR #445 (ramo `claude/mani-voce-note-firma`, da mergiare: tocca la macchina del bot, decide l'operatore): codice solo dopo «mergia» e con l'alfabeto giusto; per una PR con domanda o comando vivo la forma larga («no 412 aspetta») è un NO, «mergia 412 subito» riceve una risposta fissa, mai il modello; `modules/__init__.py` e la sua copia in `__pycache__` al livello 3 (ve #435 V-2). Revisore #939–#943-MV. Riserve aperte della #445: R-939MV-2 e R-941MV-2 BASSE; bot su f029595c V-1 BASSA (l'alfabeto del codice forma parole italiane di 5 lettere: «mergia 3 tutte» riceve un diniego fisso), V-2 BASSA («PR viva» conta anche domande vecchie: «no 12 minuti» può scrivere un NO in più), V-3 COSMETICA; ve #445 su f029595c V-1 BASSA (la coda della forma larga prende anche più righe), V-2 BASSA (`modules/__init__.pyi` al livello 2), V-3 COSMETICA.
-- **Notte #423 e CRM**: R-876-2; bot su 1207b3ef V-1 (un testo col tag esatto può spegnere una notifica); R-868-3 (lock della scheda senza limite di tempo); residuo della voce 9: test del bot #281 V-1 e V-2 non scritti. Icona del CRM (#436): R-920CRM-1 (percorso dell'immagine non provato con una cartella di Gas che contiene spazi), cosmetiche #919/#920; non provata sul Mac né sull'iPhone.
+- **Firma #435, bot su b1d9e7cb V-1 BASSA**: la regex del comando in `modules/sviluppo/esiti.py` leggeva «no 3 volte» o «mergia 3 grazie» come comandi. Chiusa dalla PR #445 (mergiata il 10-12, 5b14b1d7): codice solo dopo «mergia» e con l'alfabeto giusto; per una PR con domanda o comando vivo la forma larga («no 412 aspetta») è un NO, «mergia 412 subito» riceve una risposta fissa, mai il modello; `modules/__init__.py` e la sua copia in `__pycache__` al livello 3 (ve #435 V-2). Revisore #939–#943-MV. Riserve aperte della #445: R-939MV-2 e R-941MV-2 BASSE; bot su f029595c V-1 BASSA (l'alfabeto del codice forma parole italiane di 5 lettere: «mergia 3 tutte» riceve un diniego fisso), V-2 BASSA («PR viva» conta anche domande vecchie: «no 12 minuti» può scrivere un NO in più), V-3 COSMETICA; ve #445 su f029595c V-1 BASSA (la coda della forma larga prende anche più righe), V-2 BASSA (`modules/__init__.pyi` al livello 2), V-3 COSMETICA.
 - **Bot, regola di merge (#446)**: preesistenti in `scripts/bot_esito.py` — `^\W*FINDING` (`_dopo_finding`, `_gravita_nel_testo`) e `_RISERVA_REGISTRATA` crescono col quadrato su testi patologici (fail-closed: il job può scadere senza pubblicare; `merge_autonomo` ne raddoppia il costo); `decidi` dà APPROVE su «R-12-3 (V-1 MEDIA)» (R-161-1; `merge_autonomo` dice no). Limite dichiarato: `merge_autonomo` è una lista nera, la prosa libera senza parole chiave passa (verifica esterna #446 V-2: valutare una lista bianca).
 - **#435, quarta revisione di sicurezza** (portata dalla #442, R-927R2-1, regola 3), due note basse:
   - il NO viene riscritto anche quando nel frattempo è arrivato un ESITO (sicuro, ma confonde);
   - `_rispondi_una` non ricontrolla PR e quando (innocuo).
   G1(4), Gas che ricorda l'ultimo ESITO dopo un MERGIA, non è fatto.
-- **Firma #435, bot su b1d9e7cb V-1 BASSA**: la regex del comando in `modules/sviluppo/esiti.py` legge «no 3 volte» o «mergia 3 grazie» come comandi.
-- **Backup cifrato R4 (#452)**: cosmetiche #932 (mutanti vivi su `>=` dell'avviso e su DEL 0x7F, data fissa in un test, la radice è la cartella di gas.py mentre `gas backup` in chiaro usa quella corrente); cosmetiche #929 (con detach fallito la CLI dice [OK], due backup nello stesso secondo si sovrascrivono). Seconda verifica claude.ai (10-12): cosmetiche #934 (un'immagine che si chiama «punto» dà un errore pulito; la copia privata si fa prima del controllo, quindi un file enorme in iCloud riempie il disco fino all'errore; `mkdtemp` fuori dal try in tutte e due le funzioni, c'era già). Provato su un Mac vero solo il ripristino, con `security` finto.
+- **Backup cifrato R4 (#452)**: cosmetiche #932 (mutanti vivi su `>=` dell'avviso e su DEL 0x7F, data fissa in un test, la radice è la cartella di gas.py mentre `gas backup` in chiaro usa quella corrente); cosmetiche #929 (con detach fallito la CLI dice [OK], due backup nello stesso secondo si sovrascrivono). Seconda verifica claude.ai (10-12): cosmetiche #934 (un'immagine che si chiama «punto» dà un errore pulito; la copia privata si fa prima del controllo, quindi un file enorme in iCloud riempie il disco fino all'errore; `mkdtemp` fuori dal try in tutte e due le funzioni, c'era già). Provato su un Mac vero solo il ripristino, con `security` finto. Bot sull'head f7246b00 (APPROVATO CON RISERVE, neutral): **V-2 BASSA, rischio di sicurezza aperto** — il ripristino non rifiuta nel codice una cartella di destinazione dentro iCloud Drive o dentro la cartella delle copie (`.env` e memoria in chiaro verrebbero sincronizzati; oggi il divieto è solo nella guida); V-3 COSMETICA (il testo «solo cifre e a-f si rifiuta» non corrisponde al comportamento). Fonte: review #948-CN.
 - **Notte #423 e CRM**: R-876-2; bot su 1207b3ef V-1 (un testo col tag esatto può spegnere una notifica); R-868-3 (lock della scheda senza limite di tempo); residuo della voce 9: test del bot #281 V-1 e V-2 nella #440. Icona del CRM (#436): R-920CRM-1 (percorso dell'immagine non provato con una cartella di Gas che contiene spazi), cosmetiche #919/#920; non provata sul Mac né sull'iPhone.
+- **Riallineamento #439 (bot, BASSE, sistemate nella #444)**: frasi superate nell'ultimo_report (sostituito), bacheca che citava #435/#437 come rami aperti, intestazione della roadmap «PR fino alla #441».
+- **R6 C-pin (#447)**: R-930CN-2 BASSA un tipo di diario inventato dal modello in forma di identificativo (≤40 caratteri `[a-z0-9_]`) passa nel pin pieno, come prima (proposta: lista bianca dei tipi noti); R-930CN-6 BASSA la `prossima_azione` dei lead resta testo libero nel pin pieno (C-pin chiusa a metà); R-930CN-3 BASSA l'etichetta [OK]/[KO] nel pin può venire dall'output di uno strumento fidato (solo l'etichetta, mai testo).
+- **Mergiate il 10-12, riserve finali del bot**: #440 (test di rifiuto che coprono ma non distinguono dal vecchio codice; commento in `recupera_esito_firma` senza la lettura anti-doppione; V-4 COSMETICA); #442 V-2 (un solo tentativo di avviso al giorno) e V-3 (sul Mac i processi col codice vecchio usano il tetto 4,60 e ripetono gli avvisi: vedi «Da fare sul Mac»); #445 V-2 (la forma larga oltre 90 caratteri va al modello); #450 V-1 COSMETICA (commento del passo bubblewrap in ci.yml). Fonte: review #945-CN.
+- **R6 prove M1, M2, M4 (#448, mergiata)**: R-942R6-1 BASSA (T121e3 non copre gli argomenti di write_file e send_email parcheggiati: aggiungere `tutti@esempio.it` e `istruzioni.md` ai frammenti); cosmetica di `reports/design_cancello.md` «test di accettazione M4» punto 5 (tetto di 5 scritture CRM superato dalla decisione del 19-10, non segnato).
+- **R26 codice d'uscita di `gas backup` (#455, mergiata)**: bot sull'head 7677b8fd APPROVATO CON RISERVE, V-1 COSMETICA (le citazioni della review #936-R26 valevano alla base 7c5b2700, non dopo il merge). Fonte: review #950-CN.
 - **Piano di Luca (#434)**: V-1, le tre copie si allineano a mano e lo script del PDF non è nel repo; V-2 COSMETICA.
 - **Riserve di ottobre e prima**: per area in `reports/roadmap.md` §5. Quelle MEDIA ancora aperte: V-1 ve #180 / V-2 bot #180 (codice di cancello e firma: doppia verifica, firma solo coi bottoni, decisione presa, da mettere nel codice); V-B e V-C dei controlli di fine lavoro; R-196-1 (bot con strumenti rotti → RIPROVA); R-ve261-2 e R-ve246-5 del lettore web (decisioni dell'operatore).
+- **Backup cifrato R4, bot #452 su a98fb620 V-1 BASSA** (fetta successiva, decisione di M1 del 10-12): un ripristino con una CARTELLA scelta a mano dentro Documenti, Scrivania o iCloud Drive non viene rifiutato, e `.env` e memoria finirebbero in chiaro in una cartella sincronizzata. Il default (cartella Inizio) è sicuro.
 
 ## Da fare sul Mac (operatore)
 
+- Dopo il merge della #442: `git pull`, poi riavvio di bot Telegram, server voce e CRM (bot #442 V-3: col codice vecchio il tetto resta 4,60 e gli avvisi si ripetono).
 - Dopo i merge di Mani alla voce: `GAS_RICHIESTE_AUTORI` nel `.env`, poi riavvio del bot Telegram e del server voce.
 - Voce: prova col modello italiano e con le soglie dell'interruzione; togliere dal `.env` una vecchia `GAS_ASCOLTO_SOGLIA_INTERRUZIONE=0.8`, se c'è (bot #400 V-1).
 - Firma dei comandi (#435): una volta `python gas.py firma-chiavi`, poi PR con la chiave pubblica in `modules/sviluppo/chiave_comandi.pub` (oggi vuota).
@@ -92,7 +110,7 @@ Tutte BASSE o COSMETICHE salvo dove è scritto. Il testo completo è nell'archiv
 1. Merge della #444 (M1) e prova sul Mac del messaggio del mattino.
 2. Chiave pubblica della firma e accensione di F5 (decide l'operatore).
 3. R7/R9: una fetta tecnica senza decisioni (sotto-chat di M1, dicembre).
-4. R2: ritarare la stima settimanale del salvavita sui dati veri.
+4. R2: ritarare la stima settimanale sui dati veri (#442, salvavita del forte, mergiata il 10-12).
 5. R5, server sempre acceso (operatore): senza server niente notti vere né voce h24.
 
 ## Istituzioni e regole

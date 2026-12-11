@@ -1,6 +1,6 @@
 # GAS — ROADMAP COMPLETA
 
-> Aggiornata il 19 ottobre 2026; **riallineata a `main` il 6 dicembre 2026** (commit `c81f30f`, PR fino alla #441: R2, R3, R7, R8, R10, R11, capitoli 0, 3 e 5). Lo stato del giorno è in `reports/stato_progetto.md`.
+> Aggiornata il 19 ottobre 2026; **riallineata a `main` il 6 dicembre 2026** (commit `94f01b8`, PR fino alla #443: R2, R3, R7, R8, R10, R11, capitoli 0, 3 e 5). Lo stato del giorno è in `reports/stato_progetto.md`.
 > Base: la roadmap completa dell'11 ottobre (`main` al commit `ea4a368`), più gli avanzamenti fino al 19 ottobre (`main` al commit `2536ffd`, PR #219) e le decisioni prese dall'operatore il 19 ottobre in chat vocale.
 > È la fonte unica della roadmap (regola di `CLAUDE.md` del 19 ottobre): la copia nel progetto claude.ai va tolta.
 
@@ -223,7 +223,7 @@ Tutto da zero. Lista completa al capitolo 8.
 - ❌ Bottone "Modifica" e firme a gruppi (fetta C6 del cancello): l'operatore ha scelto «lasciamo così» il 21 ottobre (una firma per azione).
 - ⏳ **Regole fisse** (disegno della memoria di giugno, mai costruito): chi non contattare, tono, canali, cosa vendi. 👤 Le scrive Gas-operatore.
 - ⏳ Dati di persone vere: valgono la regola dei modelli del capitolo 0 (solo modelli forti) e il GDPR (capitolo 6).
-- ⏳ Pulizie collegate: gli argomenti degli strumenti finiscono nel diario e nel promemoria anche quando contengono testo di terzi (F-diario-args, F-args-pin, fetta "C-pin"). La correzione del diario di settembre vale solo in avanti: il testo di terzi già scritto resta.
+- 🔄 Pulizie collegate (F-diario-args, F-args-pin, fetta "C-pin"): ✅ dal 10 dicembre (PR #447) il promemoria (pin) mostra di ogni riga del diario solo il tipo e l'esito [OK]/[KO], mai gli argomenti: la pulizia è in lettura, quindi vale anche per il testo di terzi già scritto, e il diario resta immutabile (i dettagli con `ricorda`). ⏳ Restano: la `prossima_azione` dei lead, testo libero, nel pin pieno (R-930CN-6); una lista bianca dei tipi del diario (R-930CN-2); 👤 la scelta dell'operatore sul pin più povero (R-930CN-5).
 
 ### R7 — Direttore v2: compiti lunghi 🔄
 Prima ogni compito notturno partiva da zero e non poteva riprendere. Nessuna decisione da prendere: tutto lavoro tecnico. Proposta e opzioni: `reports/proposta_r7_direttore.md`; piano della fetta 5: `reports/piano_r7_fetta5.md`.
@@ -268,13 +268,14 @@ Pezzi decisi a luglio-agosto e mai costruiti.
 - ✅ **Riflessione automatica** (fetta 2, decisa il 15 ottobre): a fine compito notturno riuscito e a ogni `clear` (PR #211, #212). Provata sul Mac.
 - ✅ **Riassunto pertinente con scadenza** (fetta 3, R-199-3 chiusa, PR #213); usato solo se pertinente, niente lezioni quasi uguali (PR #215, #216). Provato sul Mac (15-16 ottobre).
 - Limite dichiarato: dopo una lettura o una compressione i riassunti restano "non fidati" e non vengono riusati fino a `clear`.
+- ✅ **Errori dei provider dal testo o dagli attributi difettosi** (10 dicembre, PR #454): non fermano più la cascata di `rifletti` e non fanno più crashare la CLI in `run_turn` (§9). Si leggono con `_testo_eccezione` e `_attributo_sicuro`.
 - ⏳ 👤 Lezioni #4, #5, #6 da rivedere a testo, dopo questa verifica (parere dell'agente: approva 6 e 5, rifiuta 4).
 - ⏳ Riflessione al tetto del budget (R2): analizza cosa ha fatto Gas, se era utile e come farlo con meno token.
 - ⏳ Fonti vere nel catalogo della conoscenza (oggi c'è solo una fonte di prova), fonti da indirizzo web, studio programmato.
 - ⏳ **Studiare dai video** (disegno di giugno; nessuna decisione il 19 ottobre): YouTube → trascrizione, più i fotogrammi → concetti, dichiarando i dubbi → memoria. Instagram escluso. La parte di rete in un componente isolato. Primo passo: prototipo fuori dal motore. Tre bracci in ordine di rischio: conoscenza; poi istruzioni, con diff e ripristino; poi codice. Rapporto al mattino e approvazione voce per voce.
 - ⏳ Collegare un errore alla sua soluzione; "confidenza" sui fatti salvati; valore precedente quando un contatto cambia (R1, R4 e nota della sonda del 23 settembre).
 - ⏳ Gemini che ogni tanto scarta la riflessione: alla prossima, leggere il motivo nel registro.
-- ⏳ Piccole: R-202-1, R-202-2, R-204-1, errore possibile nel ramo d'eccezione di `rifletti`. Prova col modello vero mai fatta nell'ambiente di sviluppo.
+- ⏳ Piccole: R-202-1. Chiuse il 10 dicembre (PR #453): R-202-2 (il messaggio del recap NON fidato dice di usare `clear`, o `gas fida-contatto` se il pin ha lead non fidati), R-204-1 (test sugli insiemi disgiunti) e il ramo d'eccezione di `rifletti`. Per quest'ultima la fonte non si trova: la voce c'era già nella roadmap importata il 20 ottobre (`98e7d57b`) senza un riferimento. Sono chiuse le due letture possibili: il testo dell'errore va solo nel log, marcato NON FIDATO (PR #453); un'eccezione il cui testo non si legge non ferma più la riflessione (PR #454, altra sotto-chat). Prova col modello vero mai fatta nell'ambiente di sviluppo.
 - 🅿️ Dal Blueprint: "tabù" dopo un tuo veto, riflessione notturna sui registri.
 
 ### R10 — Aggiustarsi e programmarsi da solo ⏳ 🔒 R5
@@ -316,12 +317,14 @@ Segnato nel repo come "molto importante, non prioritario". Magazzino delle tue n
 
 Sono le "task minori" per il turno di notte. Gravità come scritta nei file.
 
+Verifica del 10 dicembre (PR della sotto-chat di M1): ogni voce che ha un identificativo è stata cercata nel codice e nei test. Sono segnate ✅ solo quelle con un file:riga e un test che lo provano, e senza residui registrati nello storico. Dove c'è un residuo, la voce è scritta come «mitigata» oppure riporta le riserve figlie ancora aperte. Le altre restano com'erano: un identificativo che non compare nel codice non prova né la chiusura né l'apertura. Le voci «Tre comandi dei vettori», «R26-1, R26-2», «Nessun test per i due comandi dei vettori», «`gas_debug.log`», «R-tel-budget-perf» e «`setup_notte.md`» le aggiornano le PR #455 e #456.
+
 ### 5.1 Lettura e comandi (le chiude R0)
 - R-273-1 (bassa): tre comandi hanno una lista di opzioni vietate invece che permesse.
 - R-273-2 (bassa): le versioni Mac dei comandi mai provate.
 - R-274-2 (bassa): alcuni argomenti legittimi rifiutati.
 - R-nw-2 (cosmetica): un nome di file che contiene "venv", ".git" o ".env" dentro una parola viene rifiutato.
-- R-277-1 (bassa): `prod.environment` e simili leggibili.
+- R-277-1 (bassa): `prod.environment` e simili leggibili. Accettata come compromesso e fissata da un test: T84l (`tests/test_unit_kernel.py:10316`) (verificato nel codice il 10 dicembre).
 - R-277-2 (cosmetica): commento di una funzione; collegamento non protetto in un test.
 - R-eco-run-1, R-eco-1 (minori): un ramo senza test e un controllo legato al testo di un messaggio.
 - Il cancello considera il recinto attivo solo se la variabile è scritta per esteso; il motore anche quando manca.
@@ -331,9 +334,9 @@ Sono le "task minori" per il turno di notte. Gravità come scritta nei file.
 - V-1 esterna / V-2 bot #180: il codice che applica cancello e firma (bot, memoria, script dei controlli, `CLAUDE.md`) **resta livello 2** (deciso il 19 ottobre), ma con: doppia verifica obbligatoria bot + chat, firma **solo coi bottoni** (mai a voce) e **mai di notte**. ⏳ Da mettere nel codice.
 - Note basse su #180: finta riga di intestazione dentro il diff della firma; caratteri invisibili gestiti in parte per classe e in parte a elenco; messaggi diversi al modello senza avviso a te; un diff oltre 4096 caratteri non passa su Telegram; caratteri sosia non rilevabili; "una PR per scopo" saltata.
 - ✅ R-203-2 e C-d superate dal principio dell'autonomia del 19 ottobre (capitolo 0), nel codice dal 20 ottobre (vedi R1). `stato_progetto.md` e `CLAUDE.md` allineati il 20 ottobre.
-- C5 non fatta: scadenza delle approvazioni (vedi R1). C6 non fatta: bottone Modifica e firme a gruppi. C-pin non fatta.
-- R-c3-1b (mitigata), R-c3-2 (validare la durata), R-c3-5 (cosmetica).
-- R-c4b1-3: invio del messaggio di firma che blocca il turno fino a 15 secondi per destinatario.
+- ✅ C5 fatta: scadenza delle approvazioni (`scadi_approvazioni`, `modules/memory/store.py:2133`, query a `:2153`), avviso delle firme scadute su Telegram (`avvisa_firme_scadute`, `modules/telegram/bot.py:461`, test T73d2) e riga in doctor (`gas.py:6681`) (verificato nel codice il 10 dicembre). C6 non fatta: bottone Modifica e firme a gruppi. C-pin non fatta.
+- R-c3-1b: mitigata, non chiusa. Scadono anche le righe con scadenza non numerica (query a `modules/memory/store.py:2153`, test T73h-bis) (verificato nel codice il 10 dicembre), ma resta il motivo registrato in `reports/stato_storico.md:1164`: la controprova di T73h-bis è simulata con SQL grezzo, non col codice di prima del fix. Aperte anche R-c3-2 (validare la durata) e R-c3-5 (cosmetica).
+- ✅ R-c4b1-3: invio del messaggio di firma che bloccava il turno fino a 15 secondi per destinatario. Chiusa: invio in parallelo (`ThreadPoolExecutor` a `modules/telegram/bot.py:369`, test T77o2) (verificato nel codice il 10 dicembre). Aperte le figlie (`reports/stato_storico.md:1422`): R-396-1 BASSA, il tetto di ~15 s non è assoluto (DNS, oltre 8 destinatari); R-396-2 COSMETICA, doppio avviso.
 - R-c4b1-4: una riga rovinata conta nel tetto finché non scade.
 - R-c4b2-6: esecuzione nello stesso filo del bot; i bottoni degli altri destinatari restano.
 - R-c4b2-7: dopo un errore del database la richiesta resta senza bottoni.
@@ -354,11 +357,11 @@ Sono le "task minori" per il turno di notte. Gravità come scritta nei file.
 - ✅ Tetti di tempo duri (R7, #402, #408, #427). Resta: il riepilogo Telegram si spegne solo con `0`.
 - Disco senza blocco dei file: il giro si ferma e avvisa; da riprovare sul server.
 - Nessun timer per Linux: esiste solo quello del Mac.
-- `setup_notte.md` dice ancora "Gas non può modificare il proprio motore": oggi può, con firma. Testo da riallineare.
+- ✅ `setup_notte.md` diceva "Gas non può modificare il proprio motore": già riallineato, oggi dice che può modificarlo solo con la tua firma su Telegram (verificato il 10 dicembre).
 
 ### 5.4 Memoria, conoscenza, vettori
 - F-diario-args, F-args-pin (vedi R6).
-- R-fts-1 (tetto alle parole cercate), R-fts-2, R-fts-3, R-e2e-refactor-1/2, R-k4-3 (minori o cosmetiche).
+- ✅ R-fts-1 (tetto alle parole cercate): chiusa (`FTS_MAX_TOKEN` a `modules/memory/store.py:592`, `_token_fts` a `:609`, test T95) (verificato nel codice il 10 dicembre). Figlie (`reports/stato_storico.md:1422`): R-412-1 BASSA chiusa il 10 dicembre (PR #458), le parole vuote italiane non entrano nella ricerca e non consumano il tetto di 12, le sigle tutte maiuscole restano (test T95b, T95c); R-412-2 COSMETICA, T95 parziale, aperta. Aperte anche R-fts-2, R-fts-3, R-e2e-refactor-1/2, R-k4-3 (minori o cosmetiche).
 - Prova reale della conoscenza: 2 su 3; fallisce la domanda di una parola sola.
 - Iniezione "comportamentale": mitigata, non chiusa.
 - R-lez-bis-1 (cosmetica), R-lez-2 (nessun blocco strutturale sugli strumenti delle lezioni, coperto da un test).
@@ -368,11 +371,11 @@ Sono le "task minori" per il turno di notte. Gravità come scritta nei file.
 - R-wire-1: soglia della ricerca per significato tarata su esempi finti. 🔒 R5.
 - R-wire-2: ricerca per significato debole sulle domande corte in italiano.
 - Confronto col modello `e5-small`: mai fatto.
-- R-reidx-3: picco di memoria RAM durante la reindicizzazione (le fonti si contraddicono: chiusa o solo ridotta). 🔒 R5.
+- R-reidx-3: picco di memoria RAM durante la reindicizzazione. Ridotta, non chiusa: la reindicizzazione lavora a lotti (`modules/memory/vectors.py:78` e `:394`, test T35) (verificato nel codice il 10 dicembre). La misura sul server resta 🔒 R5.
 - R-vec-3: riprovare sul server nuovo che il motore dei vettori si carichi.
 - ✅ Tre comandi dei vettori ignoravano la variabile che sposta l'archivio: già chiusa con R7, oggi c'è un'unica fonte del percorso (`_percorso_vettori` in `gas.py`). Verificato nel codice il 10 dicembre.
 - ✅ R26-1, R26-2: codice d'uscita del backup esterno e un test mancante. Chiuse il 10 dicembre (PR #455): `gas backup` esce con un codice diverso da 0 se la copia off-site configurata fallisce (T33i): 1 nella PR #455, poi 2 («copia locale fatta, off-site fallita», distinto da 1 «niente fatto») nel ramo `claude/r26-exit2`, e un test prova l'aggancio del kernel (T33j).
-- Nessun test per i due comandi dei vettori.
+- ✅ Nessun test per i due comandi dei vettori: chiusa il 10 dicembre (PR #456). T93b provava solo il percorso; T93c prova `calibrate-vectors` ed `eval-vectors` con un archivio finto ma disponibile (diario piccolo, soglia suggerita, nessun risultato, statistiche, risultati sopra e sotto soglia).
 - R1-R4 della rubrica: quattro ritocchi a codice e test.
 - R-crm-diario-rr: un test mai ri-revisionato.
 - Riserve vecchie di giugno, mai chiuse e senza dettaglio in nessun file: R-test-1 (tetto finestra), R2 #6 (cambio cartella), R3 #4 (falsi allarmi sui percorsi), foto di sicurezza "TASK C", aggancio di fine sessione, R-mem, R-mem2a.
@@ -380,7 +383,7 @@ Sono le "task minori" per il turno di notte. Gravità come scritta nei file.
 - ✅ Il registro `gas_debug.log` aveva un percorso relativo: già chiusa, oggi è accanto a `gas.py` (`_LOG_PATH` in `gas.py`, lo usa anche doctor). Verificato nel codice il 10 dicembre.
 
 ### 5.5 Telegram e telemetria
-- R-tel-budget-perf: il costo si ricalcola rileggendo tutto il registro a ogni turno.
+- ✅ R-tel-budget-perf: il costo si ricalcolava rileggendo tutto il registro a ogni turno. Già chiusa: oggi si leggono solo le righe nuove (`_daily_cost_usd`, `_COSTI_CACHE` in `gas.py`, test T94). Verificato il 10 dicembre.
 - R-tel-tool_res (cosmetica).
 - F5 delle fondamenta: una sola cronologia condivisa nel bot.
 - Il bot ri-esegue i messaggi modificati; i messaggi oltre 60 caratteri contano sempre come "complessi".
@@ -424,12 +427,12 @@ Sono le "task minori" per il turno di notte. Gravità come scritta nei file.
 - V-B (media): il controllo prova che le citazioni esistono, non che la revisione sia avvenuta; il segno di "revisione fatta" lega il diff, non il verdetto. V-C (media): l'aggancio vede solo `git commit`.
 - V-5 esterna #180 (bassa): il controllo delle citazioni scarta quelle precedute da una parola con i due punti e non vede più una riga inesistente. V-3 esterna #180: regola di fine lavoro da precisare.
 - R-141-2 (mitigata): una PR può svuotare i controlli tenendone il nome. R-143-2 (mitigata), R-143-3 (👤 uscita dallo stallo).
-- R-139-1, R-136-2, R-136-3, R-138-3: formati di verdetto che passano o si spezzano.
+- R-136-2 e R-138-3: mitigate, non chiuse. La regex dei verdetti è allargata (`_VERDETTO_RE` a `scripts/check_verdetto.py:112`; test `test_r136_2_*` e `test_r138_3_variants_open_and_prose_does_not` in `tests/test_unit_handoff_check.py`) (verificato nel codice il 10 dicembre). Restano «fail-open» la riga di tabella e la voce di elenco `- **Verdetto**:` (`reports/stato_storico.md:977`); la seconda è voluta e fissata da `test_r136_2_list_item_esito_does_not_split`. Aperte anche R-139-1 e R-136-3 (formati di verdetto che passano o si spezzano).
 - R-137-1, R-137-2 / R-gjq-1 (il cancello blocca qualunque comando che contiene "git … commit"), R-137-3, R-gjq-2, R-gjq-3.
 - R-138-5 / V-5 #121 (👤): file fuori dal perimetro di revisione (`.gitignore`, `knowledge/`, `CLAUDE.md`). V-3 #121 (👤): etichette `origin/*`.
 - F-controlli-auto: verdetto vuoto che passa; dossier scritto prima del push; esiti diversi tra le parti.
 - R-ci-1: ricerca del titolo non ancorata a inizio riga. R-verdetto-evidenza: manca il controllo sulla riga citata.
-- R-finegat-1, R-finegat-2, R-finale-2, R-147-2.
+- R-147-2: mitigata, non chiusa. Il perimetro si legge da main ed è fissato dal test `test_tag_origin_main_non_dirotta_il_perimetro` in `tests/test_unit_gasmerge.py` (verificato il 10 dicembre). Resta il residuo registrato (`reports/stato_storico.md:969`): senza test solo `gasmerge.sh:42`, la visualizzazione. Aperte: R-finegat-1, R-finegat-2, R-finale-2.
 - V-2 della verifica #127 (un secondo aggiornamento senza pulizia, non coperto da test). V-3 della verifica #123: il controllo degli indirizzi IP è cieco a certe codifiche e agli indirizzi spezzati.
 - R-155-3 (👤): due agenti nella stessa cartella. Finding "aggancio di fine sessione + sessioni parallele" mai registrato.
 - 👤 F3 "partenza su `main`": i commit fatti direttamente su `main` sfuggono all'aggancio.
