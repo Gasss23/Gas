@@ -206,8 +206,8 @@ Finché non passa, "Gas lavora di notte" non è vero. Nessun lavoro autonomo su 
 Tutto da zero. Lista completa al capitolo 8.
 - 👤 **Netcup** (KVM, x86), circa 8 GB di RAM per partire, "nei prossimi giorni" (deciso il 19 ottobre). Prezzo da verificare all'acquisto.
 - 👤 Prima dell'acquisto: metodo di pagamento valido + avviso di fatturazione + accesso a due fattori con il codice di recupero su carta.
-- ⏳ Messa in sicurezza dal primo giorno, backup automatico fuori dal server.
-- ⏳ Gas su Telegram sempre acceso, giro notturno col timer di Linux, riavvio automatico, allarme se cade.
+- 🔄 Messa in sicurezza dal primo giorno: **preparata** (10 dicembre) nello script `scripts/server/installa_server.sh`, da lanciare il giorno dell'acquisto con la guida `reports/guida_server_netcup.md`. 👤 Backup automatico fuori dal server: manca, va deciso dove.
+- 🔄 Gas su Telegram sempre acceso, giro notturno col timer di Linux, riavvio automatico, allarme se cade: **preparati** nello stesso script (servizi systemd e allarme su Telegram, 10 dicembre).
 - ⏳ Tarature sui dati veri (ricerca per significato, memoria RAM).
 - Ollama non va sul server: rimosso dal piano (capitolo 5.6).
 
@@ -223,7 +223,7 @@ Tutto da zero. Lista completa al capitolo 8.
 - ❌ Bottone "Modifica" e firme a gruppi (fetta C6 del cancello): l'operatore ha scelto «lasciamo così» il 21 ottobre (una firma per azione).
 - ⏳ **Regole fisse** (disegno della memoria di giugno, mai costruito): chi non contattare, tono, canali, cosa vendi. 👤 Le scrive Gas-operatore.
 - ⏳ Dati di persone vere: valgono la regola dei modelli del capitolo 0 (solo modelli forti) e il GDPR (capitolo 6).
-- 🔄 Pulizie collegate (F-diario-args, F-args-pin, fetta "C-pin"): ✅ dal 10 dicembre (PR #447) il promemoria (pin) mostra di ogni riga del diario solo il tipo e l'esito [OK]/[KO], mai gli argomenti: la pulizia è in lettura, quindi vale anche per il testo di terzi già scritto, e il diario resta immutabile (i dettagli con `ricorda`). ⏳ Restano: la `prossima_azione` dei lead, testo libero, nel pin pieno (R-930CN-6); una lista bianca dei tipi del diario (R-930CN-2); 👤 la scelta dell'operatore sul pin più povero (R-930CN-5).
+- 🔄 Pulizie collegate (F-diario-args, F-args-pin, fetta "C-pin"): ✅ dal 10 dicembre (PR #447) il promemoria (pin) mostra di ogni riga del diario solo il tipo e l'esito [OK]/[KO], mai gli argomenti: la pulizia è in lettura, quindi vale anche per il testo di terzi già scritto, e il diario resta immutabile (i dettagli con `ricorda`). Nella PR #463 (ramo `claude/r6-pin-campi`): campi del kernel nel pin (nome del file, passo, esito della notte) e prossima azione dei lead mai come testo (R-930CN-6), scelta applicata da M1 il 10-12, 👤 da confermare dall'operatore. Sullo stesso ramo, lato scrittura (F-diario-args, richiesta di M1): gli argomenti dei lead entrano nel diario solo come chiave (email o telefono, altrimenti la lunghezza), conteggi e stato valido. ⏳ Restano: una lista bianca dei tipi del diario (R-930CN-2); il contatto_id nelle righe del diario dei lead, per ritrovarle senza testo.
 
 ### R7 — Direttore v2: compiti lunghi 🔄
 Prima ogni compito notturno partiva da zero e non poteva riprendere. Nessuna decisione da prendere: tutto lavoro tecnico. Proposta e opzioni: `reports/proposta_r7_direttore.md`; piano della fetta 5: `reports/piano_r7_fetta5.md`.
@@ -529,7 +529,7 @@ Rami non mergiati (controllati con git l'11 ottobre):
 4. Accesso solo con chiave, provato da una seconda finestra.
 5. Niente accesso da amministratore, niente password.
 6. Verifica finale con tre prove.
-- Mancano nella procedura e vanno aggiunti: muro di rete (solo la porta 22), recinto bwrap, backup fuori dal server, file delle chiavi con permessi stretti.
+- Mancano nella procedura e vanno aggiunti: muro di rete (solo la porta 22), recinto bwrap, backup fuori dal server, file delle chiavi con permessi stretti. Dal 10 dicembre lo script `scripts/server/installa_server.sh` (guida `reports/guida_server_netcup.md`) fa tutto questo tranne il backup, più memoria di scambio, tetto di RAM, amministratore separato, servizi e allarme.
 - Memoria di scambio da 2 a 4 GB; limiti di RAM per il servizio; un utente amministratore separato.
 
 **Installazione di Gas.**
