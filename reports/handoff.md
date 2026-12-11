@@ -1,12 +1,12 @@
 # HANDOFF — Dossier di fine sessione
 
-**Sessione:** 2026-12-10 — Documenti vecchi riallineati, roadmap 5.3 e 5.9 (sotto-chat di M1). Ramo `claude/riallinea-documenti`, da main b522727c.
+**Sessione:** 2026-12-10 — Documenti vecchi riallineati, roadmap 5.3 e 5.9 (sotto-chat di M1). Ramo `claude/riallinea-documenti`, da main b522727c. Riallineato a main due volte: 5ff8b57e (merge b7ce1aee) e 2b31f496 (merge 98badadb, fatto da M1).
 
 ---
 
 ## §0 DECISIONI UMANE RICHIESTE
 
-1. Merge della PR #464 (https://github.com/Gasss23/Gas/pull/464).
+1. Merge della PR #464 (https://github.com/Gasss23/Gas/pull/464). L'operatore ha già detto sì; lo fa M1.
 
 PR creata con `gh api repos/Gasss23/Gas/pulls -X POST`, che ha restituito `464` e `https://github.com/Gasss23/Gas/pull/464`. In questo ambiente `gh pr` non è disponibile: si usa solo REST.
 
@@ -26,12 +26,14 @@ PR creata con `gh api repos/Gasss23/Gas/pulls -X POST`, che ha restituito `464` 
 
 ```
  .claude/agents/memoria_revisore.md |   1 +
- reports/diff_sessione.md           |  19 +++++++++----------
+ reports/diff_sessione.md           |  19 +++++++++++--------
  reports/handoff.md                 | n/d
  reports/roadmap.md                 |   6 +++---
- reports/runbook_s1_hardening.md    |   2 ++
+ reports/roadmap_da_valutare.md     |   2 +-
+ reports/runbook_s1_hardening.md    |   3 +++
  reports/setup_verifica_bot.md      |   2 ++
- reports/ultimo_report.md           |  27 +++++++++++++++------------
+ reports/stato_progetto.md          |   4 ++++
+ reports/ultimo_report.md           |  55 +++++++++++++++---------------
 ```
 
 NB: la riga di `reports/handoff.md` porta `n/d` e manca la riga di totale (regola «n/d» del §2, decisione dell'operatore del 2026-10-24).
@@ -39,12 +41,21 @@ NB: la riga di `reports/handoff.md` porta `n/d` e manca la riga di totale (regol
 ## §3 GIT LOG --ONELINE (sessione)
 
 ```
+35c59252 docs(fine-task): #464, handoff coerente con le riserve del bot (V-1 MEDIA su 98badadb)
+23388ae0 docs: #464, riserve del bot corrette (nota Netcup in roadmap_da_valutare, riga vuota nel runbook) e tracciate nello stato
+98badadb Merge remote-tracking branch 'origin/main' into tmp-464
+1ba11e99 docs(fine-task): #464 riallineata a main 5ff8b57e (review #950-DOC-merge)
 b7ce1aee Merge di origin/main 5ff8b57e nel ramo della #464: conflitti solo nei report di sessione (regola 3)
 3ae5d272 docs(fine-task): report della PR #464, documenti vecchi riallineati
 92a0f1af docs: riallinea documenti vecchi (roadmap 5.3 e 5.9): setup_notte, regole operative, runbook Hetzner storico, passo F del bot fatto
 ```
 
-NB: il commit di fine-task che contiene questo file non compare in questo log, per costruzione. 92a0f1af è il cherry-pick di fdfe7f21, il commit del primo ramo `claude/riallinea-setup-notte`, ora superato.
+NB:
+- 98badadb è un merge di main fatto da M1 sul ramo, non da questa sessione.
+- 35c59252 conteneva i report ma non questo handoff: il gate A l'ha fermato prima del push.
+- V-3 del bot: il titolo di 92a0f1af nomina anche `setup_notte`, ma la PR non tocca quel file, già riallineato dalla #457. Un commit pushato non si riscrive.
+- Il commit di fine-task che contiene questo file non compare in questo log, per costruzione.
+- 92a0f1af è il cherry-pick di fdfe7f21, il commit del primo ramo `claude/riallinea-setup-notte`, ora superato.
 
 ## §4 VERDETTO DEL REVISORE (per commit motore)
 
@@ -88,17 +99,25 @@ Nessuna modifica a gas.py/tests/.
 Output reale (`gh api repos/Gasss23/Gas/actions/runs?branch=claude/riallinea-documenti`) alla scrittura dell'handoff:
 
 ```
-48622051911	verifica-bot	pull_request_target	3ae5d272	completed	success
-48606795788	verifica-bot	pull_request_target	3ae5d272	completed	success
-48606786473	CI	push	3ae5d272	completed	success
+48803159543	verifica-bot	pull_request_target	23388ae0	in_progress	-
+48803149647	CI	push	23388ae0	queued	-
+48802442249	verifica-bot	pull_request_target	98badadb	completed	success
+48802437349	CI	push	98badadb	in_progress	-
 ```
 
 Mappatura commit → run:
-- 3ae5d272: CI 48606786473 success; verifica-bot success (check). Il verdetto testuale è APPROVATO CON RISERVE, quindi il merge lo decide l'operatore.
-- 92a0f1af: nessuna run sul suo SHA alla scrittura (pushato insieme ad altri).
-- b7ce1aee (merge di main 5ff8b57e): pushato insieme al commit di fine task, quindi run non ancora disponibile alla scrittura dell'handoff.
-- Commit di fine task: run non ancora disponibile alla scrittura dell'handoff.
+- 23388ae0: CI 48803149647 (in coda); verifica-bot 48803159543 (in corso).
+- 98badadb: CI 48802437349 (in corso); verifica-bot 48802442249: check success, ma verdetto testuale BOCCIATO (V-1 MEDIA, chiusa qui).
+- 1ba11e99 e 3ae5d272: verifica-bot success, verdetto testuale APPROVATO CON RISERVE (V-1, V-2, V-3, vedi §7).
+- b7ce1aee, 92a0f1af: nessuna run sul loro SHA.
+- 35c59252 e il commit di fine task: run non ancora disponibile alla scrittura dell'handoff.
 
 ## §7 RISERVE APERTE
 
-Nessuna.
+- Bot su 3ae5d272 e 1ba11e99 (APPROVATO CON RISERVE):
+  - V-1 BASSA (`roadmap_da_valutare.md` citava ancora Hetzner): chiusa in 23388ae0;
+  - V-2 COSMETICA (riga vuota nel runbook): chiusa in 23388ae0;
+  - V-3 COSMETICA (titolo del commit 92a0f1af): resta, perché un commit pushato non si riscrive. È spiegata in §3.
+- Bot su 98badadb (BOCCIATO, V-1 MEDIA: riserve non tracciate e §7 incoerente): chiusa con le righe in `reports/stato_progetto.md` e con questo handoff.
+
+Tracciate in `reports/stato_progetto.md`.
