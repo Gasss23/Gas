@@ -2273,9 +2273,10 @@ check("T33h gas backup CLI sorgente non disponibile → exit 1",
       _nc33h and _rc33h == 1,
       f"nc={_nc33h} rc={_rc33h}")
 
-# T33i — R26-1: `gas backup` con la copia off-site configurata e fallita → exit 1
-# (prima exit 0); la copia locale resta fatta e dichiarata.
-_nc33i = True; _rc33i = "NORUN"; _out33i = ""
+# T33i — R26-1 / bot #455 V-1: `gas backup` con la copia off-site configurata e fallita
+# → exit 2, distinto da «niente fatto» (exit 1, T33h); prima exit 0. La copia locale
+# resta fatta e dichiarata.
+_nc33i = True; _rc33i = "NORUN"; _out33i = ""; _d33i = None
 _env33i = os.environ.get("GAS_MEMORY_BACKUP_OFFSITE_DIR")
 try:
     import io as _io33i, contextlib as _ctx33i
@@ -2293,8 +2294,10 @@ finally:
         os.environ.pop("GAS_MEMORY_BACKUP_OFFSITE_DIR", None)
     else:
         os.environ["GAS_MEMORY_BACKUP_OFFSITE_DIR"] = _env33i
-check("T33i gas backup: off-site configurato e fallito → exit 1, locale fatto",
-      _nc33i and _rc33i == 1 and "[OK] backup locale" in _out33i
+    if _d33i is not None:  # bot #455 V-2: niente cartelle lasciate
+        shutil.rmtree(_d33i, ignore_errors=True)
+check("T33i gas backup: off-site configurato e fallito → exit 2, locale fatto",
+      _nc33i and _rc33i == 2 and "[OK] backup locale" in _out33i
       and "[KO] backup off-site" in _out33i,
       f"nc={_nc33i} rc={_rc33i} out={_out33i[-160:]!r}")
 
@@ -2306,10 +2309,12 @@ _k33j.memory.append_diario("calcola", "riga per il backup T33j", None)
 _k33j.MEMORY_BACKUP_OFFSITE_DIR = _d33j
 _k33j.MEMORY_BACKUP_OFFSITE_EVERY_SEC = 0
 _k33j._memoria_backup_auto()
-_bak33j = sorted(_d33j.glob("*.bak"))
+_bak33j = [p.stat().st_size for p in sorted(_d33j.glob("*.bak"))]
+_file33j = [p.name for p in _d33j.iterdir()]
+shutil.rmtree(_d33j, ignore_errors=True)  # bot #455 V-2: niente cartelle lasciate
 check("T33j aggancio kernel: _memoria_backup_auto scrive la copia off-site",
-      len(_bak33j) == 1 and _bak33j[0].stat().st_size > 0,
-      f"file={[p.name for p in _d33j.iterdir()]}")
+      len(_bak33j) == 1 and _bak33j[0] > 0,
+      f"file={_file33j}")
 
 # ============================================================
 # T34 — doctor visibility (TASK B, review #27)

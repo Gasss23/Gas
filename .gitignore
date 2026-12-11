@@ -74,3 +74,6 @@ AGENTS.md
 # Presentazione clienti: tenuta solo sul Mac dell'operatore (repo pubblico, 19/11). Mai rimetterla qui:
 # dentro ci sono contatti personali (contatti.local.json, privato/) e numeri non verificati da gate.
 presentazione_clienti/
+# CRM: file con le cifre vere dei deal (decisione 27). Le cifre non entrano mai nel repo pubblico:
+# deal-importa le legge dallo standard input e rifiuta un file nella cartella di Gas (verifica esterna #466 V-2).
+deal*.json

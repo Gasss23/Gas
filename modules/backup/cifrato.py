@@ -23,6 +23,8 @@ Regole:
   di launchd è descritto nella guida ma non è installato.
 
 Le funzioni pubbliche non sollevano mai (§9): ritornano (percorso o None, messaggio).
+Unica eccezione voluta: SIGTERM o SIGHUP durante il lavoro diventano SystemExit, così le
+copie in chiaro si tolgono prima di uscire (seconda verifica #452).
 Il comando esterno si inietta (`esegui`) per i test, che girano senza Mac.
 """
 from __future__ import annotations
@@ -33,13 +35,16 @@ import logging
 import os
 import re
 import shutil
+import signal
 import sqlite3
+import stat
 import subprocess
 import tempfile
+import threading
 import time
 from datetime import datetime, timedelta
 from pathlib import Path
-from typing import Callable, List, Optional, Sequence, Tuple
+from typing import Callable, Iterator, List, Optional, Sequence, Tuple
 
 log = logging.getLogger(__name__)
 
@@ -55,6 +60,10 @@ PROVVISORIO_VECCHIO_S = 3600
 _ESADECIMALE = re.compile(r"(?:[0-9a-fA-F]{2})+")
 _CIFRATA_SI = re.compile(r"^\s*encrypted:\s*YES\s*$", re.MULTILINE)
 TEMPO_MAX_S = 600
+TEMPORANEA_VECCHIA_S = 3600  # cartelle gas-backup-*/gas-ripristino-* di un processo ucciso
+# #462 MEDIA: Gas tocca solo i nomi che fa mkdtemp (8 caratteri) e solo dentro la sua
+# cartella di lavoro gas-lavoro-<uid>: mai le gas-backup-* di altri programmi.
+_NOME_TEMPORANEA = re.compile(r"gas-(?:backup|ripristino)-[a-z0-9_]{8}")
 
 Esegui = Callable[..., "subprocess.CompletedProcess[bytes]"]
 
@@ -189,6 +198,98 @@ def _ruota(dest_dir: Path, keep: int, nuova: Path) -> None:
                         vecchia.name, type(e).__name__)
 
 
+def _cartella_lavoro() -> Path:
+    """#462 MEDIA (secondo passaggio): le cartelle di lavoro stanno in
+    gettempdir()/gas-lavoro-<uid>, che deve essere una cartella vera (mai un
+    collegamento), dell'utente, senza permessi per gruppo e altri. Se non lo è solleva
+    OSError: chi chiama si ferma. Nella /tmp condivisa (bit sticky) nessun altro può
+    spostarla o sostituirla dopo il controllo; sul Mac la cartella temporanea è già
+    dell'utente."""
+    uid = os.getuid()
+    base = Path(tempfile.gettempdir()) / f"gas-lavoro-{uid}"
+    try:
+        os.mkdir(base, 0o700)
+    except FileExistsError:
+        pass
+    st = os.lstat(base)
+    if (stat.S_ISLNK(st.st_mode) or not stat.S_ISDIR(st.st_mode) or st.st_uid != uid
+            or stat.S_IMODE(st.st_mode) & 0o077):
+        raise OSError(f"cartella di lavoro non sicura: {base}")
+    return base
+
+
+def _pulisci_temporanee_vecchie(base: Path) -> None:
+    """Seconda verifica #452, BASSA 1: le cartelle di lavoro (`gas-backup-*`, con i file in
+    chiaro, e `gas-ripristino-*`) di un processo ucciso restano in `base` (la cartella
+    di lavoro di Gas, #462 MEDIA). Si tolgono al giro dopo, solo se il nome è quello di
+    mkdtemp, sono cartelle vere (mai i collegamenti), dell'utente, più vecchie di
+    TEMPORANEA_VECCHIA_S, e mai con un'immagine ancora montata dentro. Mai eccezioni."""
+    try:
+        voci = [p for p in base.iterdir() if _NOME_TEMPORANEA.fullmatch(p.name)]
+    except OSError as e:
+        log.warning("backup cifrato: cartelle temporanee non lette: %s", type(e).__name__)
+        return
+    adesso = time.time()
+    for p in voci:
+        try:
+            st = p.lstat()
+            if (p.is_symlink() or not p.is_dir() or st.st_uid != os.getuid()
+                    or adesso - st.st_mtime <= TEMPORANEA_VECCHIA_S
+                    or os.path.ismount(p / "punto")):
+                continue
+            shutil.rmtree(p)
+        except OSError as e:
+            log.warning("backup cifrato: cartella temporanea non tolta (%s): %s",
+                        p.name, type(e).__name__)
+
+
+@contextlib.contextmanager
+def _sigterm_come_eccezione() -> Iterator[None]:
+    """Seconda verifica #452, BASSA 1: SIGTERM (il timer o `kill`) e SIGHUP diventano SystemExit, così
+    i `finally` tolgono le copie in chiaro e staccano l'immagine prima di uscire. Solo nel
+    thread principale (altrove `signal.signal` non si può usare); il gestore di prima
+    torna al suo posto all'uscita."""
+    if threading.current_thread() is not threading.main_thread():
+        yield
+        return
+
+    prima: dict = {}
+
+    def _esci(signum, frame):  # noqa: ARG001
+        # #462 BASSA 2: dal primo segnale gli altri si ignorano, così un secondo SIGTERM
+        # non interrompe i `finally` che tolgono le copie in chiaro.
+        for sg in list(prima):
+            signal.signal(sg, signal.SIG_IGN)
+        raise SystemExit(128 + signum)
+
+    # anche SIGHUP: chiudere la finestra del Terminale (cosmetica #951). Solo sopra il
+    # gestore di serie (R-952R4-1): un segnale ignorato (`nohup`) o gestito da chi ci
+    # chiama resta com'era.
+    segnali = [signal.SIGTERM] + ([signal.SIGHUP] if hasattr(signal, "SIGHUP") else [])
+    for sg in segnali:
+        if signal.getsignal(sg) is signal.SIG_DFL:
+            prima[sg] = signal.signal(sg, _esci)
+    try:
+        yield
+    finally:
+        for sg, gestore in prima.items():
+            signal.signal(sg, gestore)
+
+
+def _copia_provvisorio(sorgente: Path, provvisorio: Path) -> None:
+    """Seconda verifica #452, BASSA 2: il provvisorio nella cartella condivisa si crea con
+    O_CREAT|O_EXCL|O_NOFOLLOW e 0600: un collegamento o un file già lì non viene seguito né
+    riscritto (OSError). Se la copia fallisce dopo la creazione, il provvisorio si toglie."""
+    fd = os.open(provvisorio, os.O_WRONLY | os.O_CREAT | os.O_EXCL
+                 | getattr(os, "O_NOFOLLOW", 0), 0o600)
+    try:
+        with os.fdopen(fd, "wb") as uscita, open(sorgente, "rb") as entrata:
+            shutil.copyfileobj(entrata, uscita)
+    except BaseException:
+        provvisorio.unlink(missing_ok=True)  # l'abbiamo creato noi: via
+        raise
+
+
 def crea_backup_cifrato(root: Path, esegui: Esegui = _esegui_default,
                         adesso: Optional[datetime] = None) -> Tuple[Optional[Path], str]:
     """Crea l'immagine cifrata con i FILE_SALVATI di `root` nella cartella(). Mai eccezioni."""
@@ -202,7 +303,27 @@ def crea_backup_cifrato(root: Path, esegui: Esegui = _esegui_default,
     if pw is None:
         return None, motivo
     nome = f"gas-{(adesso or datetime.now()).strftime('%Y%m%d-%H%M%S')}.dmg"
-    tmp_dir = Path(tempfile.mkdtemp(prefix="gas-backup-"))  # 0700, sul disco del Mac
+    lavoro, motivo = _lavoro_o_motivo("backup cifrato")
+    if lavoro is None:
+        return None, motivo
+    _pulisci_temporanee_vecchie(lavoro)
+    with _sigterm_come_eccezione():
+        return _crea_con_cartella(root, esegui, dest_dir, pw, nome, lavoro)
+
+
+def _lavoro_o_motivo(cosa: str) -> Tuple[Optional[Path], str]:
+    """`_cartella_lavoro()` senza eccezioni (§9): (cartella, "") o (None, messaggio)."""
+    try:
+        return _cartella_lavoro(), ""
+    except OSError as e:
+        log.warning("%s: %s", cosa, e)
+        return None, (f"{cosa} fermato: la cartella di lavoro temporanea non è sicura o non "
+                      "si crea (dettagli nel log)")
+
+
+def _crea_con_cartella(root: Path, esegui: Esegui, dest_dir: Path, pw: str,
+                       nome: str, lavoro: Path) -> Tuple[Optional[Path], str]:
+    tmp_dir = Path(tempfile.mkdtemp(prefix="gas-backup-", dir=lavoro))  # 0700, sul Mac
     try:
         dati = tmp_dir / "dati"
         dati.mkdir(mode=0o700)
@@ -217,9 +338,8 @@ def crea_backup_cifrato(root: Path, esegui: Esegui = _esegui_default,
             return None, f"hdiutil create non riuscito (codice {r.returncode})"
         dest_dir.mkdir(parents=True, exist_ok=True)
         provvisorio = dest_dir / f".{nome}.tmp-{os.getpid()}"
+        _copia_provvisorio(immagine, provvisorio)  # niente collegamenti seguiti
         try:
-            shutil.copyfile(immagine, provvisorio)
-            os.chmod(provvisorio, 0o600)
             finale = dest_dir / nome
             os.replace(provvisorio, finale)
         except OSError:
@@ -249,6 +369,85 @@ def _immagine_cifrata(immagine: Path, esegui: Esegui) -> bool:
     return r.returncode == 0 and _CIFRATA_SI.search(uscita) is not None
 
 
+def _cartelle_sincronizzate() -> List[Path]:
+    """Cartelle che iCloud può sincronizzare (Scrivania, Documenti, iCloud Drive): mai .env
+    e memoria in chiaro lì dentro (bot #452 V-1). Calcolate a ogni chiamata."""
+    casa = Path.home()
+    return [casa / "Documents", casa / "Desktop", casa / "Library" / "Mobile Documents"]
+
+
+def _antenati_esistenti(p: Path) -> List[Path]:
+    """Il percorso con i collegamenti risolti nell'ordine giusto anche con «..» dopo un
+    collegamento (R-951R4-2: `os.path.realpath`, come fa il sistema quando scrive), e i
+    suoi antenati che esistono, dal più vicino alla radice."""
+    reale = Path(os.path.realpath(p))
+    return [a for a in [reale, *reale.parents] if a.exists()]
+
+
+def _in_sincronizzata(dest: Path) -> bool:
+    """True se `dest` cadrebbe dentro Scrivania, Documenti o iCloud Drive. Due controlli:
+    sul percorso, senza distinguere maiuscole e minuscole (sul Mac APFS di default
+    «~/documents» è Documenti, R-951R4-3), e sull'identità delle cartelle (st_dev,
+    st_ino) degli antenati che esistono. Nel dubbio (errore di lettura) True."""
+    try:
+        antenati = _antenati_esistenti(dest)
+        reale = Path(os.path.realpath(dest))
+        sincronizzate = _cartelle_sincronizzate()
+        for c in sincronizzate:
+            c_reale = Path(os.path.realpath(c))
+            for confronto in {c, c_reale}:
+                testo_c, testo_d = str(confronto).casefold(), str(reale).casefold()
+                if testo_d == testo_c or testo_d.startswith(testo_c.rstrip("/") + "/"):
+                    return True
+        identita = set()
+        for c in sincronizzate:
+            if c.exists():
+                st = c.stat()
+                identita.add((st.st_dev, st.st_ino))
+        for a in antenati:
+            st = a.stat()
+            if (st.st_dev, st.st_ino) in identita:
+                return True
+        return False
+    except (OSError, ValueError) as e:  # ValueError: percorso con NUL (cosmetica #952)
+        log.warning("ripristino: cartella di destinazione non controllabile: %s",
+                    type(e).__name__)
+        return True
+
+
+def _crea_superiori_0700(dest: Path, create: List[Path]) -> None:
+    """Crea le cartelle superiori di `dest` che mancano, tutte 0700 (seconda verifica #452,
+    BASSA 3), e le aggiunge a `create` una per una, così anche un errore a metà lascia
+    l'elenco giusto per toglierle. Una cartella nata nel frattempo fa fallire (mkdir
+    esclusiva), mai riusata."""
+    mancanti: List[Path] = []
+    p = dest.parent
+    while not p.exists() and not p.is_symlink():
+        mancanti.append(p)
+        p = p.parent
+    for c in reversed(mancanti):
+        c.mkdir(mode=0o700)
+        create.append(c)
+        os.chmod(c, 0o700)  # mkdir applica la umask: si rimettono i bit giusti
+
+
+def _togli_create(dest: Optional[Path], create: List[Path]) -> None:
+    """Toglie SOLO ciò che questa chiamata ha creato: `dest` col suo contenuto (i file in
+    chiaro copiati a metà) se l'ha creata lei, poi le superiori create, solo se vuote
+    (rmdir, mai rmtree: B-951R4-1). Mai eccezioni; quello che resta va nel log."""
+    if dest is not None:
+        try:
+            shutil.rmtree(dest)
+        except OSError as e:
+            log.warning("ripristino: cartella con file in chiaro non tolta (%s): %s",
+                        dest, type(e).__name__)
+    for c in reversed(create):
+        try:
+            c.rmdir()
+        except OSError:
+            break
+
+
 def ripristina_backup_cifrato(immagine: Path, dest: Path, esegui: Esegui = _esegui_default
                               ) -> Tuple[Optional[Path], str]:
     """Apre `immagine` (password dal Portachiavi) e copia i file in `dest`, cartella NUOVA:
@@ -260,11 +459,28 @@ def ripristina_backup_cifrato(immagine: Path, dest: Path, esegui: Esegui = _eseg
         return None, "immagine non trovata"
     if dest.exists():
         return None, "la cartella di ripristino esiste già: scegline una nuova"
+    if _in_sincronizzata(dest):
+        return None, ("la cartella di ripristino sta in una cartella sincronizzata con "
+                      "iCloud (Scrivania, Documenti o iCloud Drive): .env e memoria "
+                      "finirebbero in chiaro fuori dal Mac. Scegline una fuori")
     if esegui is _esegui_default and shutil.which("hdiutil") is None:
         return None, "comando `hdiutil` assente: il ripristino funziona solo sul Mac"
-    base = Path(tempfile.mkdtemp(prefix="gas-ripristino-"))  # 0700, sul disco del Mac
+    lavoro, motivo = _lavoro_o_motivo("ripristino")
+    if lavoro is None:
+        return None, motivo
+    _pulisci_temporanee_vecchie(lavoro)
+    with _sigterm_come_eccezione():
+        return _ripristina_con_cartella(immagine, dest, esegui, lavoro)
+
+
+def _ripristina_con_cartella(immagine: Path, dest: Path, esegui: Esegui, lavoro: Path
+                             ) -> Tuple[Optional[Path], str]:
+    base = Path(tempfile.mkdtemp(prefix="gas-ripristino-", dir=lavoro))  # 0700, sul Mac
     punto = base / "punto"
     montata = False
+    create: List[Path] = []
+    dest_creata = False
+    riuscito = False
     try:
         # R-933R4-1: controllo e montaggio sulla STESSA copia privata. Sul percorso in
         # iCloud chi ha accesso potrebbe sostituire il file tra isencrypted e attach.
@@ -292,7 +508,12 @@ def ripristina_backup_cifrato(immagine: Path, dest: Path, esegui: Esegui = _eseg
             return None, (f"nell'immagine ci sono collegamenti ({', '.join(collegamenti)}) "
                           "che Gas non mette mai: non la ripristino. Qualcuno può conoscere "
                           "la password: vedi reports/setup_backup_cifrato.md")
-        dest.mkdir(parents=True, mode=0o700)
+        _crea_superiori_0700(dest, create)
+        # B-951R4-1: `dest` sempre con mkdir esclusiva. Se nel frattempo è nata (anche come
+        # collegamento verso i file vivi) si fallisce: mai copiare in una cartella non nostra.
+        dest.mkdir(mode=0o700)
+        dest_creata = True
+        os.chmod(dest, 0o700)
         copiati = []
         for nome in FILE_SALVATI:
             src = punto / nome
@@ -302,11 +523,18 @@ def ripristina_backup_cifrato(immagine: Path, dest: Path, esegui: Esegui = _eseg
                 copiati.append(nome)
         if not copiati:
             return None, "nell'immagine non c'è nessun file di Gas"
+        riuscito = True
         return dest, f"ripristinati {', '.join(copiati)} in una cartella nuova"
     except Exception as e:  # §9
         log.warning("ripristino non riuscito: %s", type(e).__name__)
         return None, f"ripristino non riuscito ({type(e).__name__}, dettagli nel log)"
     finally:
+        if not riuscito:  # BASSA 3: mai file in chiaro a metà, solo ciò che abbiamo creato
+            _togli_create(dest if dest_creata else None, create)
+        # #462 BASSA 3: un segnale durante `hdiutil attach` può arrivare a montaggio già
+        # fatto: prima si stacca, solo dopo si cancella la cartella di lavoro.
+        if not montata and os.path.ismount(punto):
+            montata = True
         staccata = not montata
         if montata:
             try:
