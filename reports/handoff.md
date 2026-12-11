@@ -25,15 +25,15 @@ PR creata con `gh api repos/Gasss23/Gas/pulls -X POST`, che ha restituito `464` 
 ## §2 GIT DIFF --STAT (sessione)
 
 ```
- .claude/agents/memoria_revisore.md |   3 ++
- reports/diff_sessione.md           |  18 +++++----
+ .claude/agents/memoria_revisore.md |   4 ++++
+ reports/diff_sessione.md           |  22 +++++++++-------------
  reports/handoff.md                 | n/d
- reports/roadmap.md                 |   6 +--
+ reports/roadmap.md                 |   6 +++---
  reports/roadmap_da_valutare.md     |   2 +-
- reports/runbook_s1_hardening.md    |   3 ++
- reports/setup_verifica_bot.md      |   2 +
- reports/stato_progetto.md          |  10 +++--
- reports/ultimo_report.md           |  55 +++++++++++++++----------
+ reports/runbook_s1_hardening.md    |   3 +++
+ reports/setup_verifica_bot.md      |   2 ++
+ reports/stato_progetto.md          |  28 +++++++++++++++-----------
+ reports/ultimo_report.md           |  73 +++++++++++++++---------------
 ```
 
 NB: la riga di `reports/handoff.md` porta `n/d` e manca la riga di totale (regola «n/d» del §2, decisione dell'operatore del 2026-10-24).
@@ -41,6 +41,8 @@ NB: la riga di `reports/handoff.md` porta `n/d` e manca la riga di totale (regol
 ## §3 GIT LOG --ONELINE (sessione)
 
 ```
+df826898 Merge di origin/main 927b3abc (#451) nel ramo della #464: stato con la #451 tra le mergiate, memoria unita, report del ramo (regola 3)
+bab25d74 docs(fine-task): #464, report dopo il merge di main b7b7c169 (review #953-DOC-merge)
 88cd60e1 Merge di origin/main b7b7c169 (#461, #463) nel ramo della #464: conflitti nei report e nella memoria (regola 3)
 7159b21c docs(fine-task): #464, handoff riscritto (head, log, CI e riserve del bot)
 35c59252 docs(fine-task): #464, handoff coerente con le riserve del bot (V-1 MEDIA su 98badadb)
@@ -110,7 +112,39 @@ Metodo comune: controllo a tre vie confrontando gli indici dei blob. Per i file 
 
 **Rischio escluso**: la sessione non ha codice. Non ho rieseguito le suite, perché i file del perimetro sono identici a main. Non ho valutato il contenuto dei documenti.
 
+### Review #954-DOC-merge (merge di origin/main 927b3abc, con la #451)
+
+## VERDETTO: APPROVATO CON RISERVE
+
+**#954-DOC-merge**: merge in corso di origin/main 927b3abc (la #451) in `claude/riallinea-documenti` (PR #464, HEAD bab25d74, base b7b7c169), in `/home/user/Gas`. Lo sha256 del diff staged (fa09cf85…) è uguale prima e dopo la review.
+
+**Elementi esaminati**
+
+- **File del perimetro arrivati da main**: tutti identici a MERGE_HEAD. Sono `scripts/server/` (i due script e le 7 unità systemd), `.github/workflows/ci.yml`, `.claude/perimetro_review.txt` e `tests/test_unit_server.py`. Esito: **ok**.
+- `reports/runbook_s1_hardening.md:3` (nota «Storico») e `reports/setup_verifica_bot.md:60` (riga «Fatto» di `verifica-bot`): documenti solo del ramo, identici a HEAD. Esito: **ok**. Lo stesso vale per `reports/roadmap_da_valutare.md`.
+- Report di sessione identici a HEAD (regola 3). Roadmap e memoria sono l'unione esatta: indice meno main = righe del ramo, indice meno HEAD = righe di main, nello stesso ordine. Non ci sono voci non risolte né marcatori.
+- `reports/stato_progetto.md:8` — intestazione portata a 927b3abc, e la #451 aggiunta fra le mergiate (`reports/stato_progetto.md:31`). Le riserve del bot sulla #464 restano, sotto la sua riga. Corrisponde al dichiarato.
+
+**Riserve**
+
+- **R-954DOC-1 BASSA (ereditata da main).** È tolta la riga corta della #451, ma il blocco lungo «#451 R5 preparazione del server» (`reports/stato_progetto.md:55`) è ancora sotto «PR aperte», anche se la PR è mergiata. Dentro ci sono le riserve R-940R5-1/2 e le prove del primo giorno sul server, che vanno tenute. Va spostato fra le riserve aperte o nei prossimi passi R5, non cancellato.
+- **COSMETICA**: la riga «Ultimo aggiornamento» (`reports/stato_progetto.md:4`) parla ancora di 0dbb9bc1.
+
+**Coerenza col progetto**
+
+La sessione non ha codice: il codice e i test del perimetro sono quelli di main byte per byte.
+
+**Rischio escluso**
+
+Non ho rieseguito la suite del server né il kernel: i file sono identici a MERGE_HEAD, fa fede la CI di main su 927b3abc. Non ho valutato il contenuto dei documenti.
+
+**Memoria**
+
+La riga #954-DOC-merge è in `/home/user/Gas/.claude/agents/memoria_revisore.md` solo nel working tree (stato «MM»), NON in staging e NON committata. Aggiungila tu all'indice prima di `scripts/segna_review_ok.sh`.
+
 ## §5 DELTA TEST DEL MOTORE
+
+Nessuna modifica a gas.py/tests/ nel diff della sessione: i file del perimetro arrivati col merge sono identici a main.
 
 Nessuna modifica a gas.py/tests/ nel diff della sessione: i file del perimetro arrivati col merge sono identici a main.
 
@@ -118,19 +152,21 @@ Nessuna modifica a gas.py/tests/.
 
 ## §6 STATO CI
 
-Output reale (`gh api repos/Gasss23/Gas/actions/runs?branch=claude/riallinea-documenti`) alla scrittura dell'handoff, dopo il riallineamento a main b7b7c169:
+Output reale (`gh api repos/Gasss23/Gas/actions/runs?branch=claude/riallinea-documenti`) alla scrittura dell'handoff, dopo il riallineamento a main 927b3abc:
 
 ```
+48810353717	verifica-bot	pull_request_target	bab25d74	completed	success
+48810347399	CI	push	bab25d74	completed	success
 48803396804	verifica-bot	pull_request_target	7159b21c	completed	success
-48803388684	CI	push	7159b21c	completed	success
-48803159543	verifica-bot	pull_request_target	23388ae0	completed	cancelled
 ```
 
 Mappatura commit → run:
-- 88cd60e1 (merge di main b7b7c169) e il commit di fine task: pushati insieme, quindi run non ancora disponibile alla scrittura dell'handoff.
+- df826898 (merge di main 927b3abc) e il commit di fine task: pushati insieme, quindi run non ancora disponibile alla scrittura dell'handoff.
 - I commit precedenti: le run sono quelle elencate sopra e nei giri prima; i commit pushati insieme non hanno una run sul loro SHA.
 
 ## §7 RISERVE APERTE
+
+- Riserve del merge con main 927b3abc: chiuse in questo fine task (vedi il verdetto).
 
 - Riserve del merge con main b7b7c169 (stato in ritardo su main, doppione della #451): chiuse in questo fine task.
 
