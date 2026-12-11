@@ -26,13 +26,13 @@ Scope dato da M1: la prossima voce utile della roadmap, senza decisioni dell'ope
 ```
  .claude/agents/memoria_revisore.md |   4 +++
  gas.py                             |  23 +++++++++++--
- modules/memory/store.py            |  11 +++++++
- reports/diff_sessione.md           |  25 ++++-----------
+ modules/memory/store.py            |  11 ++++++
+ reports/diff_sessione.md           |  25 ++++----------
  reports/handoff.md                 | n/d
  reports/roadmap.md                 |   2 +-
  reports/stato_progetto.md          |   1 +
- reports/ultimo_report.md           |  63 ++++++------------------------------
- tests/test_unit_kernel.py          |  48 +++++++++++++++++++++++++++
+ reports/ultimo_report.md           |  63 +++++-----------------------------
+ tests/test_unit_kernel.py          |  48 ++++++++++++++++++++++++++
 ```
 
 NB: regola «n/d»: il conteggio di `reports/handoff.md` non si può misurare mentre il file si sta scrivendo, quindi la sua riga dice `n/d` e la riga del totale è tolta. Base: `6486c86c5c29789dcef8e8c237f9ea35d16ee904`.
@@ -40,6 +40,7 @@ NB: regola «n/d»: il conteggio di `reports/handoff.md` non si può misurare me
 ## §3 GIT LOG --ONELINE (sessione)
 
 ```
+bef86f04 docs(fine-task): report e handoff della PR #472 (lezioni, separatori Unicode)
 5a0bdc66 fix(lezioni): caratteri invisibili e a-capo Unicode rifiutati nelle lezioni (roadmap §5.4)
 00507b3d chore(revisore): memoria review #964 — APPROVATO
 b419352b chore(revisore): memoria review #963 — APPROVATO CON RISERVE
@@ -142,10 +143,12 @@ Run del ramo al momento della scrittura (`gh api …/actions/runs?branch=claude/
 Mappatura commit → run:
 - `5a0bdc66` (commit del motore, testa del primo push): le run elencate qui sopra, in corso alla scrittura.
 - `b419352b`, `00507b3d` (memoria del revisore): nessuna run su questo SHA, pushati insieme a `5a0bdc66`.
-- commit di fine-task (questo file): run non ancora disponibile alla scrittura dell'handoff.
+- `bef86f04` (primo fine-task): run in corso alla scrittura di questo aggiornamento.
+- commit di fine-task (questo file, riserve della verifica esterna): run non ancora disponibile alla scrittura dell'handoff.
 
 ## §7 RISERVE APERTE
 
 - R-963LEZ-1 BASSA (surrogato senza test): chiusa nel diff committato.
 - Cosmetiche #964-LEZ, registrate nello stato: nessun test sulla riga della riflessione (`gas.py:5195`); categorie di `_lezione_visibile` scritte a mano invece di riusare `_CATEGORIE_VIETATE_LEZIONE`; un caso di T68t che solleva ferma la suite invece di dare un FAIL.
+- Verifica esterna su bef86f04 (https://github.com/Gasss23/Gas/pull/472#issuecomment-7632040011): APPROVATO CON RISERVE. V-1 BASSA: `_stampa_riflessione` stampa `lz['testo']` senza `_lezione_visibile`, e il controllo dei doppioni `esistenti` della riflessione usa solo `split()` (una lezione vecchia con caratteri di formato non combacia col suo doppione); effetto trascurabile perché i testi nuovi sono filtrati in scrittura. V-2 COSMETICA = cosmetiche #964 qui sopra. Kernel da loro 1358/1: T31g, dipende dall'ambiente (fastembed assente), lo stesso sulla base. Tracciate in `reports/stato_progetto.md`.
 - Limiti dichiarati: emoji composte con ZWJ rifiutate; uso privato (Co) e spazio non separabile accettati. Resa di ⟨U+XXXX⟩ nel terminale del Mac non provata.
