@@ -22,6 +22,7 @@
   Cartelle di lavoro in `gettempdir()/gas-lavoro-<uid>` (0700, lstat), pulizia solo lì e solo sui nomi di mkdtemp.
 - **Fetta 5 — stessa verifica, BASSA secondo SIGTERM durante la pulizia**: `FATTA` (SIG_IGN dal primo segnale).
 - **Fetta 6 — stessa verifica, BASSA segnale durante l'attach già montato**: `FATTA` (controllo `ismount` prima di cancellare).
+- **Fetta 9 — terzo riallineamento a main 28332bce** (#460 mergiata, solo documenti; richiesta di M1): `FATTA`. Il merge non porta file del perimetro (solo report, CRM e memoria), quindi non serve review. Lo stato resta quello di main con la sola riga «Backup cifrato R4 (#452)» del ramo.
 - **Fetta 8 — secondo riallineamento a main 5ff8b57e** (richiesta di M1, PR in conflitto): `FATTA` (merge `8f423493`, review #962-merge APPROVATO). Stato di main più la riga «Backup cifrato R4 (#452)» del ramo.
 - **Fetta 7 — riallineamento a main (#447)**: `FATTA` (merge 80b129be, review #955).
 - **Bot su cb784fc4, V-1 MEDIA (report fermi a 2082bc10)**: `FATTA` con questo /fine-task. V-2 e V-3 BASSE: `DEFERITA` — tracciate in `reports/stato_progetto.md`.
@@ -32,13 +33,13 @@
 
 ```
  .claude/agents/memoria_revisore.md |  12 ++++++++++
- modules/backup/cifrato.py          | 240 +++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++-----
- reports/diff_sessione.md           |  18 +++++++-------
+ modules/backup/cifrato.py          | 240 +++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++-----
+ reports/diff_sessione.md           |  17 +++++++-------
  reports/handoff.md                 | n/d
  reports/setup_backup_cifrato.md    |   4 ++--
  reports/stato_progetto.md          |   2 +-
- reports/ultimo_report.md           |  34 ++++++++++++++++-----------
- tests/test_unit_backup_cifrato.py  | 441 +++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++---
+ reports/ultimo_report.md           |  37 +++++++++++++++++-------------
+ tests/test_unit_backup_cifrato.py  | 441 +++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++---
 ```
 
 NB: regola «n/d» (operatore, 2026-10-24): il conteggio di `reports/handoff.md` non è misurabile mentre lo si scrive, e la riga di totale è tolta.
@@ -46,6 +47,8 @@ NB: regola «n/d» (operatore, 2026-10-24): il conteggio di `reports/handoff.md`
 ## §3 GIT LOG --ONELINE (sessione)
 
 ```
+655d3672 Merge origin/main 28332bce (#460, solo documenti) in claude/backup-cifrato-riserve (PR #462)
+106a5ac0 docs(fine-task): #462 riallineata a main 5ff8b57e, review #962
 43808e79 chore(revisore): memoria review #962 — APPROVATO
 8f423493 Merge origin/main 5ff8b57e in claude/backup-cifrato-riserve (PR #462)
 78140ea4 docs(fine-task): secondo passaggio di sicurezza #462 OK, 3 BASSE tracciate
@@ -343,17 +346,18 @@ Prima del merge, su cb784fc4: `=== RIEPILOGO: 1271 PASS, 0 FAIL ===`, `exit=0`.
 Run sul branch `claude/backup-cifrato-riserve` al momento della scrittura:
 
 ```
+48687521973	verifica-bot	completed/success	106a5ac0
+48687520167	CI	completed/success	106a5ac0
 48600885683	verifica-bot	completed/success	78140ea4
-48600882724	CI	completed/success	78140ea4
-48600660867	verifica-bot	completed/cancelled	9c0e3ce5
-48600659207	CI	completed/success	9c0e3ce5
 ```
 
 Mappatura commit→run:
 - `78140ea4` (fine-task del secondo passaggio): CI 48600882724 e verifica-bot 48600885683, success (il check del bot su quello SHA, secondo M1, dava «verdetto incoerente»: si rilancia sulla nuova testa).
 - `9c0e3ce5`: CI 48600659207 success, verifica-bot 48600660867 annullato.
 - i commit precedenti: run nell'handoff a `78140ea4`, non fra le ultime 4 elencate.
-- il merge `8f423493` e la memoria `43808e79`: nessuna run su questo SHA, perché si pushano insieme al commit di fine-task.
+- il merge `8f423493` e la memoria `43808e79`: pushati con `106a5ac0`, nessuna run propria.
+- `106a5ac0` (fine-task del secondo riallineamento): le run su quello SHA elencate qui sopra.
+- il merge con main 28332bce: nessuna run su questo SHA, perché si pusha insieme al commit di fine-task.
 - commit di fine-task (questo file): run non ancora disponibile alla scrittura dell'handoff.
 
 ## §7 RISERVE APERTE

@@ -18,6 +18,7 @@ Secondo giro (secondo passaggio claude.ai su cf33e2cd, via M1):
 - **BASSA — segnale durante l'attach con immagine già montata**: FATTA. Se il punto risulta montato, prima si stacca e poi si cancella.
 - R-953R4-1 (test dei gestori di segnale): chiusa.
 
+Riallineamento a main 28332bce (#460 mergiata, solo documenti; richiesta di M1): FATTA, merge senza file del perimetro, quindi senza review.
 Riallineamento a main 5ff8b57e (richiesta di M1, PR in conflitto): FATTA. Merge `8f423493`; lo stato è quello di main con la sola riga «Backup cifrato R4 (#452)» del ramo, con le riserve della #462 (le «PR aperte» le riscrive la #460). Review #962-merge APPROVATO. Kernel sul merge 1304 PASS, 0 FAIL; backup 59 passed.
 
 Controlli:
