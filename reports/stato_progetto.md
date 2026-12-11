@@ -44,9 +44,12 @@
 
 ## PR aperte
 
-Elenco controllato su GitHub il 10-12, tolte poi le PR mergiate (#461, #462, #463, #451, #464) (`gh api …/pulls?state=open`).
+Elenco controllato su GitHub il 10-12, ricontrollato l'11-12 (`gh api …/pulls?state=open`): mergiate anche #449, #451, #461, #462, #463, #464.
 
-- **#449** R6: regole fisse dell'operatore, struttura vuota e file d'esempio (`claude/r6-regole-fisse`).
+- **#465** CLAUDE.md regola (6): un solo riepilogo finale, cumulativo e verificato.
+- **#466** CRM: deal per broker, broker attuale e storico dei clienti.
+- **#467** R6: riserve basse della #463 (segno «non fidato» atomico, pin più pulito).
+- **#468** Stato: backup cifrato R4 attivo sul Mac (solo documenti).
 - **#413** (codex) sito TradeGasFX, solo documenti, ferma da novembre.
 
 ## Problemi dell'ambiente
@@ -118,7 +121,7 @@ Tutte BASSE o COSMETICHE salvo dove è scritto. Il testo completo è nell'archiv
 
 ## Da fare sul Mac (operatore)
 
-- **Subito, una volta (merge del 10-11 dicembre: #442 tetto di spesa, #444 messaggio di notte a frasi fisse, #445, #447/#463 memoria, #452/#462 backup cifrato, #454, #458 e altre)**: `cd ~/Gas && git pull`, poi riavvio di bot Telegram, server voce e CRM. Senza il pull il Mac gira ancora col codice vecchio (bot #442 V-3: tetto 4,60 e avvisi ripetuti).
+- **Subito, una volta (merge del 10-11 dicembre, controllati su GitHub l'11-12: #440, #442 tetto di spesa, #444 messaggio di notte a frasi fisse, #445, #446, #447 e #463 memoria, #448, #449 regole fisse, #450, #451, #452 e #462 backup cifrato, #453, #454, #455, #456, #457, #458, #460, #461, #464)**: `cd ~/Gas && git pull`, poi riavvio di bot Telegram, server voce e CRM. Senza il pull il Mac gira ancora col codice vecchio (bot #442 V-3: tetto 4,60 e avvisi ripetuti).
 - Dopo i merge di Mani alla voce: `GAS_RICHIESTE_AUTORI` nel `.env`, poi riavvio del bot Telegram e del server voce.
 - Voce: prova col modello italiano e con le soglie dell'interruzione; togliere dal `.env` una vecchia `GAS_ASCOLTO_SOGLIA_INTERRUZIONE=0.8`, se c'è (bot #400 V-1).
 - Firma dei comandi (#435): una volta `python gas.py firma-chiavi`, poi PR con la chiave pubblica in `modules/sviluppo/chiave_comandi.pub` (oggi vuota).
