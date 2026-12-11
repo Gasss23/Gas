@@ -1,7 +1,7 @@
 # STATO PROGETTO GAS
 
 > Fotografia viva dello stato, aggiornata a fine di ogni task. Sotto le 100 righe (CLAUDE.md §11): qui solo ciò che è vivo.
-> Ultimo aggiornamento: **2026-12-10** (PR mergiate il 10-12 nell'elenco di «Su main», «PR aperte» allineata alle PR aperte su GitHub, PR #459 e #460 unite nella #460); prima: **2026-12-06** (riallineamento a main 94f01b80 dopo le PR #395-#443; testo di prima, 1001 righe, integrale in `reports/stato_storico.md`, sezione «Archivio integrale di stato_progetto.md al 2026-12-06»).
+> Ultimo aggiornamento: **2026-12-11** (chat CRM: deal per broker, PR #466); prima: **2026-12-10** (PR mergiate il 10-12 nell'elenco di «Su main», «PR aperte» allineata alle PR aperte su GitHub, PR #459 e #460 unite nella #460); prima ancora: **2026-12-06** (riallineamento a main 94f01b80 dopo le PR #395-#443; testo di prima, 1001 righe, integrale in `reports/stato_storico.md`, sezione «Archivio integrale di stato_progetto.md al 2026-12-06»).
 > Roadmap: `reports/roadmap.md`. Storico, finding chiusi e riserve vecchie per esteso: `reports/stato_storico.md`. Notizie tra le chat: `reports/bacheca.md`.
 > Regola di scrittura: una riga per voce, al massimo 2-3 righe di schermo; il dettaglio va nell'handoff della PR e, quando invecchia, nello storico.
 
@@ -29,7 +29,7 @@
 - **Giro di notte di Gas** (sul Mac, `gas notte`, timer alle 03:00): firme notturne valide 24 ore, resoconto del mattino, lavori ricorrenti con stato, tetto duro; esito di una firma con la cronologia persa (#423, voce 9 della coda).
 - **Voce**: «Hey Jarvis» con accento italiano (modello `ehi_jarvis_it`, #405), ripiego su hey_jarvis e soglia marcata (#407, #422), interruzione misurata in simulazione (#425), legame sha256 del modello (#430). Le prove vere si fanno solo sul Mac.
 - **Mani alla voce** (`reports/mani_voce_piano.md`): F2-F4 fatte (#409, #411, #412, #414-#416, #418-#421). Da voce o Telegram: richiesta di sviluppo → issue nel repo privato, avvisi ed esiti su Telegram e a voce, «mergia N» / «no N». F5 (esecutore cloud) pronto ma SPENTO (#417). Firma Ed25519 dei comandi e delle richieste al posto dei due login (#435 con #438, mergiata il 6-12): chiave pubblica ancora da mettere.
-- **CRM** (`reports/crm/`): `modules/crm/`, dashboard sempre accesa sul Mac (#403) e dal telefono via Tailscale (#406), scheda clienti offline cifrata (#410, #423), icona (#436), token e password della scheda da almeno 12 caratteri (#437); due richieste nuove registrate (#443): deal per broker e broker attuale di ogni cliente (decisione 24, fetta 2 della guida), obiettivi da rivedere prima di scrivere ai clienti (domanda 2); Gas lo usa da Telegram e voce, con firma e solo Opus (#397).
+- **CRM** (`reports/crm/`): `modules/crm/`, dashboard sempre accesa sul Mac (#403) e dal telefono via Tailscale (#406), scheda clienti offline cifrata (#410, #423), icona (#436), token e password della scheda da almeno 12 caratteri (#437); deal per broker, broker attuale e storico di ogni cliente, CPA possibili e comando `deal-importa` nella PR #466 (aperta, decisioni 24, 26, 27; le cifre vere ancora da inserire); obiettivi da rivedere prima di scrivere ai clienti (domanda 2); Gas lo usa da Telegram e voce, con firma e solo Opus (#397).
 - **Funnel e piano editoriale di Luca**: solo documenti (`reports/funnel/`, #392-#396, #401, #432-#434).
 - **Bot di verifica**: la gravità dei finding minori si legge dall'etichetta `V-n (BASSA)` (#424); l'esecutore delle richieste è in `MACCHINA_BOT` (#428).
 - **Regola nuova di CLAUDE.md** (#441): ogni comando per l'operatore va in un blocco di codice a sé, uno per passo.
@@ -45,6 +45,7 @@ Elenco controllato su GitHub il 10-12 (`gh api …/pulls?state=open`).
 - **#462** Backup cifrato: riserve dei due passaggi di sicurezza sulla #452 e sulla #462 (`claude/backup-cifrato-riserve`); riserve BASSE nella sua PR.
 - **#463** R6: campi del kernel nel pin e argomenti dei lead nel diario solo come chiave (`claude/r6-pin-campi`).
 - **#464** Documenti vecchi riallineati: runbook Hetzner storico, passo F del bot, voci 5.9 chiuse (`claude/riallinea-documenti`).
+- **#466** (chat CRM) Deal per broker: scheda Broker, broker attuale e storico dei clienti, CPA possibili, `deal-importa` (`claude/nifty-galileo-3k7kbm`). Review #961-CRM con riserve chiuse, #962-CRM APPROVATO.
 - **#413** (codex) sito TradeGasFX, solo documenti, ferma da novembre.
 
 ## Problemi dell'ambiente
@@ -77,6 +78,7 @@ Tutte BASSE o COSMETICHE salvo dove è scritto. Il testo completo è nell'archiv
 - **R7**: R-839-3 COSMETICA; bot #399 V-1 (un compito tagliato dal tetto del giro conta come fallimento suo); ve #399 V-1/V-2 («ko di fila» non azzerato dai guasti esterni, filtro per sottostringa); bot #431 V-1 (niente piano sotto il 10% del tetto del forte o col conto illeggibile, `PIANO_MARGINE_TETTO`); R-898R7-2 (killpg fallito → logging in `_termina_processo`). Limite dichiarato di #402/#408: `claude -p` può finire la richiesta in corso.
 - **Mani alla voce**: firma (#435/#438): R-920MV-1 (annullata, PRESA ed ESITO non firmati), R-927MV-1 COSMETICA, R-923MV-1/2 (test del kernel), R-915MV-1/2 COSMETICHE, R-911MV-3 (test della .pub da aggiornare nella PR della chiave), bot #435 V-2, ve #438 V-1/V-2 e V-3 COSMETICA; nel LIMITE H2 e H5. Prima: R-873MV-1, R-881MV-1, R-883MV-1, ve #412 V-1, ve #416 V-2 (il «sì» a voce non riconosce chi parla), R-910MB-2 (guardia sugli import dentro le funzioni), bot #419 V-2 (dopo `PRESA_ORE` avvisi doppi, solo rumore), bot #420 V-2 COSMETICA («ingresso solo list»).
 - **Voce**: R-867-1 (modello pronto non scaricato → l'ascolto esce invece di ripiegare), R-857-1 e R-864-2 COSMETICHE, cosmetiche #911-VI, bot #422 V-1/V-2 COSMETICHE; R-813M1-1, bot #390 V-1..V-3, R-810M1-2 (margine da misurare sul Mac).
+- **CRM #466 (deal per broker)**: R-961CRM-1 e R-961CRM-2 BASSE chiuse in 6e9697a7. Cosmetiche della review #962-CRM: controllo «file nella cartella di Gas» sensibile alle maiuscole (il disco del Mac di solito non lo è); nomi dei broker senza NFKC; `Path.resolve()` con un loop di symlink su Python 3.11 non preso; le cifre incollate restano nella cronologia di zsh del Mac.
 - **CRM #437**: bot V-1 BASSA e V-2/V-3 COSMETICHE (dettaglio nello storico). **#441**: il «12» scritto a mano in `scripts/crm/installa.sh` (nessun test lo lega a `TOKEN_MIN`); hook «compact» non provato dopo una compattazione vera.
 - **Firma #435, bot su b1d9e7cb V-1 BASSA**: la regex del comando in `modules/sviluppo/esiti.py` leggeva «no 3 volte» o «mergia 3 grazie» come comandi. Chiusa dalla PR #445 (mergiata il 10-12, 5b14b1d7): codice solo dopo «mergia» e con l'alfabeto giusto; per una PR con domanda o comando vivo la forma larga («no 412 aspetta») è un NO, «mergia 412 subito» riceve una risposta fissa, mai il modello; `modules/__init__.py` e la sua copia in `__pycache__` al livello 3 (ve #435 V-2). Revisore #939–#943-MV. Riserve aperte della #445: R-939MV-2 e R-941MV-2 BASSE; bot su f029595c V-1 BASSA (l'alfabeto del codice forma parole italiane di 5 lettere: «mergia 3 tutte» riceve un diniego fisso), V-2 BASSA («PR viva» conta anche domande vecchie: «no 12 minuti» può scrivere un NO in più), V-3 COSMETICA; ve #445 su f029595c V-1 BASSA (la coda della forma larga prende anche più righe), V-2 BASSA (`modules/__init__.pyi` al livello 2), V-3 COSMETICA.
 - **Bot, regola di merge (#446)**: preesistenti in `scripts/bot_esito.py` — `^\W*FINDING` (`_dopo_finding`, `_gravita_nel_testo`) e `_RISERVA_REGISTRATA` crescono col quadrato su testi patologici (fail-closed: il job può scadere senza pubblicare; `merge_autonomo` ne raddoppia il costo); `decidi` dà APPROVE su «R-12-3 (V-1 MEDIA)» (R-161-1; `merge_autonomo` dice no). Limite dichiarato: `merge_autonomo` è una lista nera, la prosa libera senza parole chiave passa (verifica esterna #446 V-2: valutare una lista bianca).
@@ -97,6 +99,7 @@ Tutte BASSE o COSMETICHE salvo dove è scritto. Il testo completo è nell'archiv
 
 ## Da fare sul Mac (operatore)
 
+- Dopo il merge della #466 (deal per broker): `git pull`, poi `bash scripts/crm/installa.sh` per riavviare il CRM col codice nuovo; poi le cifre dei deal all'agente in chat.
 - Dopo il merge della #442: `git pull`, poi riavvio di bot Telegram, server voce e CRM (bot #442 V-3: col codice vecchio il tetto resta 4,60 e gli avvisi si ripetono).
 - Dopo i merge di Mani alla voce: `GAS_RICHIESTE_AUTORI` nel `.env`, poi riavvio del bot Telegram e del server voce.
 - Voce: prova col modello italiano e con le soglie dell'interruzione; togliere dal `.env` una vecchia `GAS_ASCOLTO_SOGLIA_INTERRUZIONE=0.8`, se c'è (bot #400 V-1).
@@ -121,7 +124,7 @@ Tutte BASSE o COSMETICHE salvo dove è scritto. Il testo completo è nell'archiv
 3. R7/R9: una fetta tecnica senza decisioni (sotto-chat di M1, dicembre).
 4. R2: ritarare la stima settimanale del salvavita (`GAS_CLAUDE_CLI_TETTO_USD`) sui dati veri (#442, mergiata il 10-12).
 5. R5, server sempre acceso (operatore): senza server niente notti vere né voce h24.
-6. CRM (chat CRM): costruire i deal per broker (decisioni 24, 26, 27: broker attuale più storico, più deal per broker, cifre date dall'operatore all'agente e mai nel repo) e i messaggi al momento giusto (decisione 28). Prima chiedere all'operatore le cifre e decidere come inserirle sul Mac.
+6. CRM (chat CRM): merge della #466 (deal per broker), poi le cifre vere dei deal dall'operatore in chat e il comando `deal-importa` da incollare sul Mac; dopo, i messaggi al momento giusto (decisione 28).
 
 ## Istituzioni e regole
 
