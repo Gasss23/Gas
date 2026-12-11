@@ -12,9 +12,11 @@ FATTA, PR #467 (https://github.com/Gasss23/Gas/pull/467), etichetta `verifica`. 
 4. **`ricorda("#<id>")`** (`_trova_contatto_per_id`): catena di lapidi rotta a metà → lo dice, non «nessun lead» (bot su daa4a976 V-2); id N e chiave «#N» di due lead diversi → nota (bot su 87200ccf V-1); `get_contatto` fallita ma rubrica leggibile → l'id si cerca lì (R-961CN-1); rubrica vuota → «Nessun lead» (R-961CN-2); 10 salti di lapidi seguiti davvero.
 5. Test T124i (anche l'atomicità con un errore iniettato dopo l'INSERT, e il round-trip §7 con la marcatura separata che fallisce), T124j, T124k, T124l. Review #965-CN APPROVATO CON RISERVE (BASSE, chiuse) e #966-CN APPROVATO. Kernel 1333 → 1344 PASS, 0 FAIL; CRM 228 passed.
 
+6. **Dopo la PR**: secondo passaggio di sicurezza di M1 OK (nessuna ALTA/MEDIA); su sua richiesta `_campo_pin` toglie anche i surrogati isolati (Cs); bot V-1 BASSA corretta (l'id resta prima della chiave «#N» anche con `get_contatto` guasta); review #967-CN APPROVATO. Verifica esterna V-1 MEDIA (conflitto con main) chiusa col merge di main 7e14f177 (#451, #464; review #968-CN APPROVATO). Le 5 BASSE di M1 e le BASSE della verifica esterna nello stato. Kernel 1347 PASS.
+
 ## Cosa deve fare M1 / l'operatore
 
-1. M1: secondo passaggio di sicurezza sulla #467; verifica esterna lanciata da me.
+1. M1: merge della #467 col sì dell'operatore, coi controlli verdi sull'head finale.
 2. Operatore: confermare la decisione 9 dello stato (scelta del pin applicata da M1 il 10-12).
 
 ## Anomalie

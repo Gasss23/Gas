@@ -1,7 +1,7 @@
 # STATO PROGETTO GAS
 
 > Fotografia viva dello stato, aggiornata a fine di ogni task. Sotto le 100 righe (CLAUDE.md §11): qui solo ciò che è vivo.
-> Ultimo aggiornamento: **2026-12-11** (#451 tra le mergiate, main 927b3abc); prima: **2026-12-10** (PR mergiate il 10-12 nell'elenco di «Su main», «PR aperte» allineata alle PR aperte su GitHub, PR #459 e #460 unite nella #460); prima: **2026-12-06** (riallineamento a main 94f01b80 dopo le PR #395-#443; testo di prima, 1001 righe, integrale in `reports/stato_storico.md`, sezione «Archivio integrale di stato_progetto.md al 2026-12-06»).
+> Ultimo aggiornamento: **2026-12-11** (#451 tra le mergiate, main 7e14f177); prima: **2026-12-10** (PR mergiate il 10-12 nell'elenco di «Su main», «PR aperte» allineata alle PR aperte su GitHub, PR #459 e #460 unite nella #460); prima: **2026-12-06** (riallineamento a main 94f01b80 dopo le PR #395-#443; testo di prima, 1001 righe, integrale in `reports/stato_storico.md`, sezione «Archivio integrale di stato_progetto.md al 2026-12-06»).
 > Roadmap: `reports/roadmap.md`. Storico, finding chiusi e riserve vecchie per esteso: `reports/stato_storico.md`. Notizie tra le chat: `reports/bacheca.md`.
 > Regola di scrittura: una riga per voce, al massimo 2-3 righe di schermo; il dettaglio va nell'handoff della PR e, quando invecchia, nello storico.
 
@@ -44,7 +44,7 @@
 
 ## PR aperte
 
-Elenco controllato su GitHub il 10-12, tolte poi le PR mergiate (#461, #462, #463, #451) (`gh api …/pulls?state=open`).
+Elenco controllato su GitHub il 10-12, tolte poi le PR mergiate (#461, #462, #463, #451; la #464 resta segnata MERGIATA per le sue riserve) (`gh api …/pulls?state=open`).
 
 - **#449** R6: regole fisse dell'operatore, struttura vuota e file d'esempio (`claude/r6-regole-fisse`).
 - **#467** R6 riserve della #463 (ramo `claude/r6-pin-riserve`, sotto-chat di M1, fetta di sicurezza piccola): riserve BASSE della #463 (segno «non fidato» nella stessa transazione della scrittura del lead; `_campo_pin` senza segni combinanti, uso privato, non assegnati; azione dei lead in attesa di firma = [IN ATTESA]; `ricorda("#<id>")` più robusto). Review #965-CN, #966-CN, #967-CN. Secondo passaggio di sicurezza di M1: OK (11-12, nessuna ALTA/MEDIA; aggiunto Cs come chiesto); bot APPROVATO CON RISERVE (V-1 BASSA corretta); verifica esterna APPROVATO CON RISERVE (V-1 MEDIA: conflitto con main, risolto col merge).
