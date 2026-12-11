@@ -73,6 +73,9 @@ TRANSIZIONI_LEZIONE: Dict[str, frozenset] = {
     "ritirata":  frozenset(),
 }
 LEZIONE_TESTO_MAX: int = 300
+# Categorie Unicode vietate nel testo di una lezione: a-capo e paragrafi Unicode (Zl, Zp),
+# controlli (Cc, anche tab e NEL), formato (Cf: bidi, larghezza zero), surrogati (Cs).
+_CATEGORIE_VIETATE_LEZIONE = frozenset({"Zl", "Zp", "Cc", "Cf", "Cs"})
 
 # --- Coda approvazioni (cancello, Fetta C3 — design_cancello.md §4a/§C3) ---
 # Stati di una richiesta di approvazione. Si esce da 'pending' UNA sola volta:
@@ -1673,6 +1676,14 @@ class MemoryStore:
             return None, "Il testo della lezione non può essere vuoto."
         if "\n" in testo or "\r" in testo:
             return None, "Il testo della lezione non può contenere a-capo (\\n, \\r): una lezione = una riga."
+        # Roadmap §5.4: a-capo Unicode (U+2028, U+2029, NEL), altri controlli (tab, VT, FF…)
+        # e caratteri di formato (bidi come U+202E, spazi a larghezza zero) farebbero una
+        # riga finta nel prompt o nasconderebbero all'operatore quello che approva.
+        invisibili = sorted({f"U+{ord(c):04X}" for c in testo
+                             if unicodedata.category(c) in _CATEGORIE_VIETATE_LEZIONE})
+        if invisibili:
+            return None, ("Il testo della lezione contiene caratteri invisibili o di controllo "
+                          f"({', '.join(invisibili)}): una lezione = una riga di testo visibile.")
         if len(testo) > LEZIONE_TESTO_MAX:
             return None, (f"Il testo supera il limite di {LEZIONE_TESTO_MAX} caratteri "
                           f"({len(testo)} forniti). Non si tronca: accorcia il testo.")
