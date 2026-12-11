@@ -4269,3 +4269,52 @@ def test_demo_ha_broker_e_deal_inventati(tmp_path: Path) -> None:
     d = analisi.costruisci(s.fotografia(), s.oggi())
     v = analisi.vista_broker(d)
     assert v["senza_broker"] and sum(len(b["clienti"]) for b in v["broker"]) + len(v["senza_broker"]) == 26
+
+
+def test_riserve_review_961_broker(tmp_path: Path, ambiente_scheda: Path, monkeypatch: pytest.MonkeyPatch,
+                                   capsys: pytest.CaptureFixture) -> None:
+    """R-961CRM-1: il broker attuale si legge dal periodo aperto, non dall'ordine; R-961CRM-2:
+    il file con le cifre non può stare nella cartella di Gas; nomi dei broker senza doppioni
+    per spazi o maiuscole accentate."""
+    from modules.crm import __main__ as cli
+    from modules.crm import scheda
+    orologio = Orologio(datetime(2026, 11, 20, 9, 0, tzinfo=timezone.utc))
+    st = CRMStore(tmp_path / "crm.db", orologio=orologio)
+    alfa = st.aggiungi_broker("Alfa")
+    gamma = st.aggiungi_broker("Gamma")
+    cid = st.aggiungi_cliente("Mario Rossi")
+    st.cambia_broker(cid, alfa, dal="2026-11-02")
+    st.aggiungi_periodo_broker(cid, gamma, "2026-11-02", "2026-11-02")  # un giorno solo, dopo
+    d = analisi.costruisci(st.fotografia(), st.oggi())
+    storico = analisi.storico_broker(d, cid)
+    assert [(p["broker_nome"], p["al"]) for p in storico] == [("Alfa", None), ("Gamma", "2026-11-02")]
+    esito, dest = scheda.aggiorna(st)
+    assert esito == "aggiornata" and dest is not None
+    assert "Broker: Alfa (dal 02/11/2026)" in _leggi_scheda(dest, PW_SCHEDA)
+    # nomi: spazi ripetuti e maiuscole (anche accentate) non fanno un broker nuovo
+    for doppione in ("  alfa ", "ALFA", "Gamma"):
+        with pytest.raises(ErroreCRM, match="esiste già un broker"):
+            st.aggiungi_broker(doppione)
+    eta = st.aggiungi_broker("Èta  Markets")
+    assert next(b["nome"] for b in st.elenco_broker() if b["id"] == eta) == "Èta Markets"
+    with pytest.raises(ErroreCRM, match="esiste già un broker"):
+        st.aggiungi_broker("èta markets")
+    with pytest.raises(ErroreCRM, match="esiste già un broker"):
+        st.aggiorna_broker(gamma, nome="ÈTA MARKETS")
+    st.aggiorna_broker(eta, nome="Èta Markets")  # rinominare se stesso va bene
+    conti = st.importa_broker_deal([{"nome": "èta   MARKETS", "note": "ok", "deal": []}])
+    assert conti["broker_nuovi"] == 0 and conti["broker_aggiornati"] == 1
+    # R-961CRM-2: il JSON con le cifre dentro la cartella di Gas viene rifiutato
+    casa = tmp_path / "gas"
+    casa.mkdir()
+    monkeypatch.setattr(cli, "ROOT", casa)
+    monkeypatch.setenv("GAS_CRM_DB", str(tmp_path / ".gas_memory_crm.db"))
+    corpo = '{"broker": [{"nome": "Zeta", "deal": [{"codice": "c", "tipo": "cpa", "nome": "n", "importo": "1"}]}]}'
+    dentro = casa / "sub" / "deal.json"
+    dentro.parent.mkdir()
+    dentro.write_text(corpo)
+    assert cli.main(["deal-importa", str(dentro)]) == 1
+    assert "nella cartella di Gas" in capsys.readouterr().out
+    fuori = tmp_path / "deal.json"
+    fuori.write_text(corpo)
+    assert cli.main(["deal-importa", str(fuori)]) == 0

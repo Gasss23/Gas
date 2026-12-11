@@ -150,7 +150,8 @@ def _broker_demo(store: CRMStore, clienti: List[int], giorno: date, rnd: random.
             {"codice": "cpa", "tipo": "cpa", "nome": "CPA nuovi clienti (DEMO)", "valuta": "USD",
              "importo_cents": 40_000, "deposito_minimo_cents": 200_000}]},
     ], autore="demo")
-    assert conti["broker_nuovi"] == 3
+    if conti["broker_nuovi"] != 3:
+        raise RuntimeError("il DB demo ha già dei broker: cancellalo e rifallo")
     ids = {b["nome"]: int(b["id"]) for b in store.elenco_broker()}
     alfa, beta, gamma = ids["Broker Demo Alfa"], ids["Broker Demo Beta"], ids["Broker Demo Gamma"]
     un_anno_fa = date(giorno.year - 1, giorno.month, 1).isoformat()

@@ -465,6 +465,13 @@ def parse_lotti_x100(valore: Any) -> int:
     return x100
 
 
+def nome_broker(valore: Any) -> str:
+    """Nome di un broker pulito: spazi ripetuti ridotti a uno («Alfa  Markets» = «Alfa Markets»)."""
+    nom = _testo(valore, "nome del broker", NOME_MAX, obbligatorio=True)
+    assert nom is not None
+    return " ".join(nom.split())
+
+
 def codice_deal(valore: Any) -> str:
     """Codice di un deal, unico per broker: minuscolo, «cpa-base», «rebate_std»…"""
     cod = _testo(valore, "codice del deal", 40, obbligatorio=True)
@@ -1476,13 +1483,25 @@ class CRMStore:
     # (o l'agente su sua indicazione, con `deal-importa`): mai un modello da solo.
     def aggiungi_broker(self, nome: str, note: Optional[str] = None,
                         autore: str = "operatore") -> int:
-        nom = _testo(nome, "nome del broker", NOME_MAX, obbligatorio=True)
-        assert nom is not None
+        nom = nome_broker(nome)
         nota = _testo(note, "note")
         return self._scrivi(lambda con: self._inserisci_broker(con, nom, nota, 1, autore))
 
+    @staticmethod
+    def _broker_per_nome(con: sqlite3.Connection, nome: str,
+                         escluso: Optional[int] = None) -> Optional[sqlite3.Row]:
+        """Broker con lo stesso nome senza badare a maiuscole (anche accentate: casefold, non
+        solo il NOCASE di SQLite che vale per l'ASCII) né agli spazi ripetuti."""
+        chiave = " ".join(nome.split()).casefold()
+        for r in con.execute("SELECT * FROM crm_broker ORDER BY id"):
+            if int(r["id"]) != escluso and " ".join(str(r["nome"]).split()).casefold() == chiave:
+                return r
+        return None
+
     def _inserisci_broker(self, con: sqlite3.Connection, nome: str, note: Optional[str],
                           attivo: int, autore: str) -> int:
+        if self._broker_per_nome(con, nome) is not None:
+            raise ErroreCRM("esiste già un broker con questo nome")
         ora = self._ts()
         cur = con.execute(
             "INSERT INTO crm_broker (nome, note, attivo, creato_il, aggiornato_il) "
@@ -1497,7 +1516,7 @@ class CRMStore:
         args: List[Any] = []
         for k, v in campi.items():
             if k == "nome":
-                v = _testo(v, "nome del broker", NOME_MAX, obbligatorio=True)
+                v = nome_broker(v)
             elif k == "note":
                 v = _testo(v, "note")
             elif k == "attivo":
@@ -1510,6 +1529,8 @@ class CRMStore:
             return
 
         def _fn(con: sqlite3.Connection) -> None:
+            if "nome" in campi and self._broker_per_nome(con, args[sets.index("nome = ?")], bid):
+                raise ErroreCRM("esiste già un broker con questo nome")
             cur = con.execute(
                 f"UPDATE crm_broker SET {', '.join(sets)}, aggiornato_il = ? WHERE id = ?",
                 (*args, self._ts(), bid))
@@ -1620,8 +1641,7 @@ class CRMStore:
         for voce in voci:
             if not isinstance(voce, dict):
                 raise ErroreCRM("ogni broker è un oggetto con nome e deal")
-            nome = _testo(voce.get("nome"), "nome del broker", NOME_MAX, obbligatorio=True)
-            assert nome is not None
+            nome = nome_broker(voce.get("nome"))
             if nome.casefold() in visti:
                 raise ErroreCRM(f"broker {nome!r} ripetuto")
             visti.add(nome.casefold())
@@ -1657,8 +1677,7 @@ class CRMStore:
 
         def _fn(con: sqlite3.Connection) -> Dict[str, int]:
             for nome, campi_b, deal in pronti:
-                b = con.execute("SELECT * FROM crm_broker WHERE nome = ? COLLATE NOCASE",
-                                (nome,)).fetchone()
+                b = self._broker_per_nome(con, nome)
                 if b is None:
                     bid = self._inserisci_broker(con, nome, campi_b.get("note"),
                                                  int(campi_b.get("attivo", 1)), autore)

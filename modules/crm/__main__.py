@@ -426,7 +426,18 @@ def voci_da_json(testo: str) -> List[dict]:
 
 def cmd_deal_importa(a: argparse.Namespace) -> int:
     """Broker e deal da JSON (decisione 27: l'operatore dà le cifre all'agente, l'agente
-    prepara questo comando e l'operatore lo incolla nel Terminale del Mac). Tutto o niente."""
+    prepara questo comando e l'operatore lo incolla nel Terminale del Mac). Tutto o niente.
+    R-961CRM-2: un file con le cifre dentro la cartella di Gas finirebbe nel repo pubblico al
+    primo `git add -A`: si rifiuta, meglio lo standard input (il comando con «<<'FINE'»)."""
+    if a.file not in (None, "-"):
+        try:
+            dentro = Path(a.file).resolve().is_relative_to(ROOT.resolve())
+        except OSError:
+            dentro = False
+        if dentro:
+            print("Import FERMATO: il file con le cifre sta nella cartella di Gas (finirebbe nel "
+                  "repo pubblico). Usa lo standard input o un file fuori da questa cartella.")
+            return 1
     try:
         testo = sys.stdin.read() if a.file in (None, "-") else Path(a.file).read_text(encoding="utf-8-sig")
     except (OSError, UnicodeDecodeError) as e:

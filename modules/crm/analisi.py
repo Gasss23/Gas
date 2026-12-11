@@ -489,9 +489,13 @@ def vista_broker(d: Dati) -> Dict[str, Any]:
 
 
 def storico_broker(d: Dati, cliente_id: int) -> List[Dict[str, Any]]:
-    """I periodi del cliente sui broker, dal più recente, coi nomi."""
+    """I periodi del cliente sui broker coi nomi: prima quello attuale, poi dal più recente
+    (R-961CRM-1: un periodo chiuso di un giorno solo non passa sopra quello attuale)."""
     out = []
-    for r in reversed(d.periodi_broker.get(cliente_id, [])):
+    periodi = sorted(d.periodi_broker.get(cliente_id, []),
+                     key=lambda r: (r.get("al") is not None, str(r["dal"]), int(r["id"])))
+    attuali = [r for r in periodi if r.get("al") is None]
+    for r in attuali + list(reversed([r for r in periodi if r.get("al") is not None])):
         bid = int(r["broker_id"])
         did = r.get("deal_id")
         deal = d.deal.get(int(did)) if did is not None else None
