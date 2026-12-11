@@ -1,7 +1,7 @@
 # STATO PROGETTO GAS
 
 > Fotografia viva dello stato, aggiornata a fine di ogni task. Sotto le 100 righe (CLAUDE.md §11): qui solo ciò che è vivo.
-> Ultimo aggiornamento: **2026-12-11** (#451 tra le mergiate, main 927b3abc); prima: **2026-12-10** (PR mergiate il 10-12 nell'elenco di «Su main», «PR aperte» allineata alle PR aperte su GitHub, PR #459 e #460 unite nella #460); prima: **2026-12-06** (riallineamento a main 94f01b80 dopo le PR #395-#443; testo di prima, 1001 righe, integrale in `reports/stato_storico.md`, sezione «Archivio integrale di stato_progetto.md al 2026-12-06»).
+> Ultimo aggiornamento: **2026-12-11** (backup cifrato R4 attivo sul Mac); prima: **2026-12-11** (#451 tra le mergiate, main 927b3abc); prima: **2026-12-10** (PR mergiate il 10-12 nell'elenco di «Su main», «PR aperte» allineata alle PR aperte su GitHub, PR #459 e #460 unite nella #460); prima: **2026-12-06** (riallineamento a main 94f01b80 dopo le PR #395-#443; testo di prima, 1001 righe, integrale in `reports/stato_storico.md`, sezione «Archivio integrale di stato_progetto.md al 2026-12-06»).
 > Roadmap: `reports/roadmap.md`. Storico, finding chiusi e riserve vecchie per esteso: `reports/stato_storico.md`. Notizie tra le chat: `reports/bacheca.md`.
 > Regola di scrittura: una riga per voce, al massimo 2-3 righe di schermo; il dettaglio va nell'handoff della PR e, quando invecchia, nello storico.
 
@@ -122,7 +122,6 @@ Tutte BASSE o COSMETICHE salvo dove è scritto. Il testo completo è nell'archiv
 - Voce: prova col modello italiano e con le soglie dell'interruzione; togliere dal `.env` una vecchia `GAS_ASCOLTO_SOGLIA_INTERRUZIONE=0.8`, se c'è (bot #400 V-1).
 - Firma dei comandi (#435): una volta `python gas.py firma-chiavi`, poi PR con la chiave pubblica in `modules/sviluppo/chiave_comandi.pub` (oggi vuota).
 - CRM sull'iPhone: togliere e riaggiungere la dashboard alla schermata Home per l'icona della #436 (sul Mac token, scheda e `installa.sh` fatti, vedi sotto).
-- Backup cifrato (R4): password solo ASCII e diversa dalle altre, nel gestore e nel Portachiavi; primo `python gas.py backup cifrato`; prova di apertura col doppio clic e la password del gestore (`reports/setup_backup_cifrato.md`).
 - Archivio della conoscenza mai creato (avviso `knowledge_fts` del doctor).
 
 ## Fatti sul Mac (CLAUDE.md §3)
@@ -133,6 +132,7 @@ Tutte BASSE o COSMETICHE salvo dove è scritto. Il testo completo è nell'archiv
 - Sessione dal telefono: `cd ~/Gas && GH_TOKEN=$(cat ~/.config/gas/agente_token) claude remote-control` (29-10).
 - CRM: password della scheda `GAS_CRM_SCHEDA_PASSWORD` nel `.env` (impostata dall'operatore a inizio dicembre: «tutto fatto inclusa la password»), token nuovo (6-12, almeno 12 caratteri) e `installa.sh` rilanciato; **copia cifrata giornaliera ATTIVA dal 10-12** in iCloud Drive «Gas CRM (copie cifrate)» (prova di scrittura riuscita). Password `GAS_CRM_BACKUP_PASSWORD` nel `.env` e nell'app Password del Mac (voce «Gas CRM backup»). RISCHIO ACCETTATO dall'operatore il 10-12: la password è comparsa in chat (output del Terminale incollato) e non è stata cambiata. **Prova di ripristino FATTA il 10-12**: `python -m modules.crm ripristina … --dest /tmp/prova_crm.db` → «Database ripristinato», copia aperta con la password e integra, poi cancellata. Nella copia risultavano 0 clienti: giusto, l'operatore non ne ha ancora inseriti (confermato il 10-12).
 - Git sul Mac (10-12): una modifica locale a `.claude/agents/memoria_revisore.md` messa da parte con `git stash` («memoria revisore del Mac, 10-12») prima del `git pull`: da guardare con `git stash show -p` e poi tenere o buttare.
+- Backup cifrato R4 (11-12): password nel Portachiavi (servizio `gas-backup-cifrato`, controllo: `security find-generic-password -a "$USER" -s gas-backup-cifrato`) e nel gestore dell'operatore; primo backup `gas-20261211-164658.dmg` in iCloud Drive «Gas (copie cifrate)», aperto dall'operatore col doppio clic e la password del gestore: dentro `.env`, `.gas_history.json`, `.gas_memory.db` con le stesse dimensioni degli originali. Nessun timer: i backup si lanciano a mano.
 
 ## Prossimi passi
 
