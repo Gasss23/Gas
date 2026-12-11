@@ -26,14 +26,14 @@ PR creata con `gh api repos/Gasss23/Gas/pulls -X POST`, che ha restituito `464` 
 
 ```
  .claude/agents/memoria_revisore.md |   4 ++++
- reports/diff_sessione.md           |  22 +++++++++-------------
+ reports/diff_sessione.md           |  22 ++++++++--------------
  reports/handoff.md                 | n/d
  reports/roadmap.md                 |   6 +++---
  reports/roadmap_da_valutare.md     |   2 +-
  reports/runbook_s1_hardening.md    |   3 +++
  reports/setup_verifica_bot.md      |   2 ++
- reports/stato_progetto.md          |  28 +++++++++++++++-----------
- reports/ultimo_report.md           |  73 +++++++++++++++---------------
+ reports/stato_progetto.md          |  30 +++++++++++++++------------
+ reports/ultimo_report.md           |  75 +++++++++++++++---------------
 ```
 
 NB: la riga di `reports/handoff.md` porta `n/d` e manca la riga di totale (regola «n/d» del §2, decisione dell'operatore del 2026-10-24).
@@ -144,20 +144,16 @@ La riga #954-DOC-merge è in `/home/user/Gas/.claude/agents/memoria_revisore.md`
 
 ## §5 DELTA TEST DEL MOTORE
 
-Nessuna modifica a gas.py/tests/ nel diff della sessione: i file del perimetro arrivati col merge sono identici a main.
-
-Nessuna modifica a gas.py/tests/ nel diff della sessione: i file del perimetro arrivati col merge sono identici a main.
-
-Nessuna modifica a gas.py/tests/.
+Nessuna modifica a gas.py/tests/ nel diff della sessione: i file del perimetro arrivati coi merge sono identici a main.
 
 ## §6 STATO CI
 
 Output reale (`gh api repos/Gasss23/Gas/actions/runs?branch=claude/riallinea-documenti`) alla scrittura dell'handoff, dopo il riallineamento a main 927b3abc:
 
 ```
+48813207422	verifica-bot	pull_request_target	fd716857	completed	success
+48813200836	CI	push	fd716857	in_progress	-
 48810353717	verifica-bot	pull_request_target	bab25d74	completed	success
-48810347399	CI	push	bab25d74	completed	success
-48803396804	verifica-bot	pull_request_target	7159b21c	completed	success
 ```
 
 Mappatura commit → run:
@@ -165,6 +161,12 @@ Mappatura commit → run:
 - I commit precedenti: le run sono quelle elencate sopra e nei giri prima; i commit pushati insieme non hanno una run sul loro SHA.
 
 ## §7 RISERVE APERTE
+
+- Bot su fd716857: verdetto testuale APPROVATO CON RISERVE, solo BASSE e COSMETICHE, ma check failure. È un falso rosso: la frase «Nessun finding ALTA o MEDIA» viene letta come gravità, verificato con `_gravita_nel_testo` di `scripts/bot_esito.py`. La correzione va in una fetta a parte.
+  - V-1 BASSA (righe 46 e 83 dello stato): corretta in questo commit;
+  - V-2 BASSA (`diff_sessione.md` incompleto, con due basi): corretta in questo commit;
+  - V-3 COSMETICA (frase ripetuta tre volte nel §5): corretta in questo commit;
+  - V-4 COSMETICA: lo stato supera le 100 righe, ed era già così su main. Resta, per la prossima pulizia.
 
 - Riserve del merge con main 927b3abc: chiuse in questo fine task (vedi il verdetto).
 

@@ -43,7 +43,7 @@
 
 ## PR aperte
 
-Elenco controllato su GitHub il 10-12, tolte poi le PR mergiate (#461, #462) (`gh api …/pulls?state=open`).
+Elenco controllato su GitHub il 10-12, tolte poi le PR mergiate (#461, #462, #463, #451) (`gh api …/pulls?state=open`).
 
 - **#449** R6: regole fisse dell'operatore, struttura vuota e file d'esempio (`claude/r6-regole-fisse`).
 - **#464** Documenti vecchi riallineati: runbook Hetzner storico, passo F del bot, voci 5.9 chiuse (`claude/riallinea-documenti`).
@@ -80,7 +80,7 @@ Elenco controllato su GitHub il 10-12, tolte poi le PR mergiate (#461, #462) (`g
 
 Tutte BASSE o COSMETICHE salvo dove è scritto. Il testo completo è nell'archivio dello storico.
 
-- **#451 R5 server (mergiata l'11-12, 927b3abc), riserve e prove del primo giorno** (sotto-chat di M1, ramo `claude/r5-server-preparazione`): script di installazione, servizi systemd, allarme, guida `reports/guida_server_netcup.md`, suite `tests/test_unit_server.py`. Tocca `scripts/` e `.github/`: il bot dà neutral, il merge lo decide l'operatore.
+- **#451 R5 server (mergiata l'11-12, 927b3abc), riserve e prove del primo giorno** (sotto-chat di M1, ramo `claude/r5-server-preparazione`): script di installazione, servizi systemd, allarme, guida `reports/guida_server_netcup.md`, suite `tests/test_unit_server.py`.
   Riserve (review #940-R5): R-940R5-1 (`/tmp` privata del bot e compiti che sopravvivono al riavvio) e R-940R5-2 (cartelle sopra la copia di root) corrette nel commit successivo; cosmetiche aperte: `~/server-nuovo` rimasta da un aggiornamento interrotto, valori personalizzati non ricordati tra un giro e l'altro, `timedatectl` da provare sull'immagine Netcup.
   Verifica esterna #451: APPROVATO CON RISERVE, solo BASSE, ora nella guida.
   Prove del primo giorno sul server:

@@ -37,6 +37,8 @@ Solo documenti: niente revisore né verifica esterna.
 
 - Merge di main 927b3abc (11-12, dopo la #451): R-954DOC-1 chiusa, il blocco della #451 è passato dalle PR aperte alle riserve aperte e la riga «Ultimo aggiornamento» è aggiornata. Review #954-DOC-merge APPROVATO CON RISERVE.
 
+- Bot su fd716857: solo BASSE e COSMETICHE, ma check failure per un falso rosso del classificatore (la frase «Nessun finding ALTA o MEDIA»). Corrette V-1, V-2 e V-3; V-4 (stato oltre le 100 righe) resta. Il falso rosso va in una fetta a parte.
+
 ## Anomalie
 
 - Il primo ramo (`claude/riallinea-setup-notte`, da main 069284a2) col merge di main avrebbe portato nel diff staged anche il codice arrivato da main, cioè il perimetro di review. Ho ripreso il solo commit dei documenti su un ramo nuovo da main b522727c (`claude/riallinea-documenti`). Il vecchio ramo non ha PR ed è superato.
