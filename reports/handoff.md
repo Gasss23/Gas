@@ -1,6 +1,6 @@
 # HANDOFF — Dossier di fine sessione
 
-**Sessione:** 2026-12-10 — R26 seguito: exit 2 di `gas backup` e pulizia dei test (PR #461, sotto-chat di M1). Ramo `claude/r26-exit2`, nato dal ramo della #455 e riallineato a main e69bc4b0.
+**Sessione:** 2026-12-10 — R26 seguito: exit 2 di `gas backup` e pulizia dei test (PR #461, sotto-chat di M1). Ramo `claude/r26-exit2`, nato dal ramo della #455 e riallineato a main e69bc4b0 e poi a 5ff8b57e (merge `7b78cfb0`).
 
 ---
 
@@ -14,6 +14,7 @@
 
 - **Fetta 1 — Exit 2** (bot #455 V-1): `FATTA` in `995dfde1`. Review #939-R26 APPROVATO CON RISERVE; R-939-1 è chiusa in `66c43899`.
 - **Fetta 2 — Cartelle temporanee dei test** (bot #455 V-2): `FATTA` in `995dfde1`.
+- **Fetta 4 — Secondo riallineamento a main 5ff8b57e** (PR in conflitto, richiesta di M1): `FATTA` (merge `7b78cfb0`). Lo stato è preso da main; la riga della #461 fra le aperte la porta la #460. Review #961-merge APPROVATO.
 - **Fetta 3 — Riallineamento a main e69bc4b0**: `FATTA` (merge `d1366ec9`, regola 3). Review #950-MERGE-R26 APPROVATO CON RISERVE; R-950-1 (stato indietro rispetto a main) è corretta in questo commit.
 
 ---
@@ -21,21 +22,23 @@
 ## §2 GIT DIFF --STAT (sessione)
 
 ```
- .claude/agents/memoria_revisore.md |   3 +++
+ .claude/agents/memoria_revisore.md |   4 ++++
  gas.py                             |  12 +++++++-----
- reports/diff_sessione.md           |  17 +++++++++--------
+ reports/diff_sessione.md           |  11 +++++------
  reports/handoff.md                 | n/d
  reports/roadmap.md                 |   2 +-
- reports/stato_progetto.md          |  10 +++-------
- reports/ultimo_report.md           |  20 +++++++-------------
+ reports/ultimo_report.md           |  16 +++++++---------
  tests/test_unit_kernel.py          |  21 +++++++++++++--------
 ```
 
-NB: regola «n/d»: il conteggio di `reports/handoff.md` non si può misurare mentre il file si sta scrivendo. Per questo la sua riga dice `n/d` e la riga del totale è tolta. Gli altri conteggi vengono da `git -c core.quotePath=false diff --cached --stat=400 e69bc4b0241d7fccecf3ede1b72fffbd4aa043cb`, lanciato coi report in stage.
+NB: regola «n/d»: il conteggio di `reports/handoff.md` non si può misurare mentre il file si sta scrivendo. Per questo la sua riga dice `n/d` e la riga del totale è tolta. Gli altri conteggi vengono da `git -c core.quotePath=false diff --cached --stat=400 5ff8b57e6d234136037615a214dfc44ef6f45de0`, lanciato coi report in stage.
 
 ## §3 GIT LOG --ONELINE (sessione)
 
 ```
+ac516459 chore(revisore): memoria review #961 — APPROVATO
+7b78cfb0 Merge origin/main 5ff8b57e in claude/r26-exit2 (PR #461)
+e97143dd docs(fine-task): report di fine task del seguito R26 (PR #461); stato con le PR mergiate (R-950-1)
 d1366ec9 Merge di origin/main (e69bc4b0: #452, #455, #448 e precedenti) nel ramo r26-exit2: conflitti solo nella memoria del revisore e nello stato (regola 3); review #950-MERGE-R26 APPROVATO CON RISERVE
 66c43899 docs(r26): roadmap e stato allineati all'exit 2 (R-939-1)
 995dfde1 fix(backup): bot #455 V-1/V-2 — `gas backup` esce con 2 se la copia locale è fatta e l'off-site fallisce; i test puliscono le cartelle temporanee
@@ -46,7 +49,38 @@ NB: il commit di fine-task che contiene questo file non compare in questo log, p
 
 ## §4 VERDETTO DEL REVISORE (per commit motore)
 
-Verdetti integrali, incollati come li ha restituiti il revisore: #939-R26 per il commit `995dfde1`, #950-MERGE-R26 per il merge `d1366ec9`.
+Verdetti integrali, incollati come li ha restituiti il revisore: #961-merge per il merge `7b78cfb0`, #939-R26 per il commit `995dfde1`, #950-MERGE-R26 per il merge `d1366ec9`.
+
+### Review #961-merge (merge `7b78cfb0`, main 5ff8b57e)
+
+## VERDETTO: APPROVATO
+
+Review #961-merge: merge in corso di origin/main 5ff8b57e dentro claude/r26-exit2.
+- PR #461, HEAD e97143dd, base e69bc4b0.
+- Lo sha256 del diff staged è 7d546219, uguale all'inizio e alla fine della review.
+- Letture obbligatorie: CLAUDE.md in contesto; stato e memoria letti nell'indice.
+
+**Elementi esaminati**
+- `gas.py:6881` e `tests/test_unit_kernel.py:1` — toccati da entrambi i lati. Rischio: una fusione sbagliata del codice. Esito: **ok**.
+  - Il ramo tocca solo `backup_cmd` (`gas.py:6881` e `gas.py:6905`).
+  - `git merge-file` a tre vie è pulito (0 conflitti) e uguale byte per byte all'indice, per tutti e due i file.
+  - Il gas.py dell'indice compila (py_compile).
+  - Il `return 2` c'è.
+- Gli altri file: i 6 arrivati solo da main sono identici a 5ff8b57e. `reports/stato_progetto.md` è uguale a main byte per byte, come dichiarato. I report di sessione sono quelli di HEAD (regola 3). 0 voci non risolte.
+- `reports/roadmap.md:378` — l'unico conflitto. Esito: **ok**.
+  - Tenute la riga R26 del ramo (exit 2) e la riga «✅ #456» di main.
+  - Rispetto a main l'indice cambia solo la riga R26.
+- `.claude/agents/memoria_revisore.md:1` — memoria. Rischio: righe spezzate dai separatori non standard. Esito: **ok**.
+  - Rispetto a main: +3/−0 (#939-R26, la sua lezione, #950-MERGE-R26).
+  - I 3 caratteri U+2028 di main sono anche nell'indice, invariati. Nessun CR.
+
+**Rischi esplicitamente esclusi (non verificati)**
+- La suite del kernel sul merge (`kernel_461.txt`) è in corso: va chiuso solo con «^exit=0» e 0 FAIL.
+- Il contenuto delle PR arrivate da main è stato revisionato nelle loro PR.
+
+**Nota sui separatori**: nelle mie modifiche alla memoria dei giri #955–#960 ho usato `read_text().split("\n")` e `"\n".join`. Questo non spezza U+2028: la traduzione dei fine riga di Python tocca solo CR e CRLF, e la memoria non ha CR. Per questa riga ho aperto il file con `newline=""`.
+
+Memoria: riga #961-merge aggiunta al working tree di `/home/user/Gas/.claude/agents/memoria_revisore.md` (+1/−0). NON è in staging e NON è salvata in git (merge in corso): va salvata dopo la chiusura del merge. L'indice sotto review non è stato toccato.
 
 ### Review #939-R26 (commit `995dfde1`)
 
@@ -113,11 +147,14 @@ Memoria: ho aggiunto la riga #950-MERGE-R26 in fondo a `/home/user/Gas/.claude/a
 
 ## §5 DELTA TEST DEL MOTORE
 
-`tests/test_unit_kernel.py`: T33i e T33j cambiati (exit 2, pulizia), nessun test nuovo. Riepilogo reale sull'albero unito con main e69bc4b0:
+`tests/test_unit_kernel.py`: T33i e T33j cambiati (exit 2, pulizia), nessun test nuovo. Riepilogo reale sull'albero unito con main 5ff8b57e:
 
 ```
-=== RIEPILOGO: 1271 PASS, 0 FAIL ===
+=== RIEPILOGO: 1304 PASS, 0 FAIL ===
+exit=0
 ```
+
+Sul primo merge (e69bc4b0) era `=== RIEPILOGO: 1271 PASS, 0 FAIL ===`.
 
 Nessun FAIL.
 
@@ -126,14 +163,17 @@ Nessun FAIL.
 Run del ramo al momento della scrittura (`gh api …/actions/runs?branch=claude/r26-exit2`):
 
 ```
+48593779072	verifica-bot	completed/success	e97143dd
+48593779435	verifica-bot	completed/cancelled	d1366ec9
+48593767906	CI	completed/success	e97143dd
 48593607959	verifica-bot	completed/skipped	d1366ec9
-48593592648	CI	in_progress/null	d1366ec9
-48528808616	CI	completed/success	66c43899
 ```
 
 Mappatura commit → run:
-- `d1366ec9` (merge, testa del push che ha aperto la PR): le run elencate qui sopra.
-- `995dfde1`, `66c43899`, `18e024f4`: nessuna run su questi SHA, perché sono stati pushati insieme a `d1366ec9`.
+- `e97143dd` (fine-task del primo riallineamento): CI 48593767906 e verifica-bot 48593779072, success.
+- `d1366ec9` (primo merge): verifica-bot 48593779435 annullato e 48593607959 skipped; nessuna CI propria su questo SHA (pushato con `e97143dd`).
+- i commit prima di `d1366ec9`: le loro run non sono fra le ultime 4 elencate.
+- il merge `7b78cfb0` e la memoria `ac516459`: nessuna run su questo SHA, perché si pushano insieme al commit di fine-task.
 - commit di fine-task (questo file): run non ancora disponibile alla scrittura dell'handoff.
 
 ## §7 RISERVE APERTE
