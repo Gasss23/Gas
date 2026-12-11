@@ -1,24 +1,32 @@
-# Report — 2026-12-10 — Stato del progetto: PR #459 e #460 unite e riallineate a main (sotto-chat di M1)
+# Ultimo report — R6: regole fisse dell'operatore, struttura vuota (10 dicembre 2026)
+
+Sotto-chat di M1, ramo `claude/r6-regole-fisse`, PR #449. Compito: la voce ⏳ «Regole fisse» di `reports/roadmap.md` §R6 (chi non contattare, tono, canali, cosa vendi). Solo la struttura vuota e un file d'esempio; i contenuti li scrive l'operatore.
 
 ## DECISIONI UMANE RICHIESTE
 
-1. Merge della PR #460 (solo documenti): la porta M1 all'operatore. La #459 è chiusa, con un commento che rimanda alla #460.
+1. Merge della PR #449 (la fa M1 secondo la regola di merge).
+2. Scrivere le regole: sul computer di Gas copiare il modello e riempirlo (comando nella descrizione della PR e nel §0 dell'handoff), poi controllare con il doctor.
 
-## Esito
+## Esito per fetta
 
-Richiesta di M1: unire la #459 (chat CRM) e la #460 in una sola PR riallineata a main, chiudere le V-1 del bot di tutte e due, chiudere l'altra PR.
-- **Riallineamento a main 5ff8b57e** — FATTA. Merge `14f2b23b`: per i file in conflitto ho preso la versione di main, poi ho rimesso il contenuto delle due PR. Memoria del revisore unita (righe della #460 e della #459, nessun doppione). Review #960-merge APPROVATO.
-- **Contenuto della #459 portato qui** — FATTA:
-  - decisioni 26-28 del CRM, domanda 2 con la risposta parziale, guida §7 e riga del CRM nella roadmap (diff della #459 applicata pulita);
-  - fatti del CRM sul Mac (copia cifrata attiva dal 10-12, prova di ripristino fatta, `git stash` sul Mac);
-  - «Da fare sul Mac» aggiornato e prossimo passo 6 (deal per broker e messaggi al momento giusto).
-- **V-1 del bot sulla #460** — FATTA. «PR aperte» elenca esattamente le PR aperte su GitHub dopo questa: #449, #451, #461, #462, #463, #464, #413.
-- **V-1 del bot sulla #459** — FATTA. La riga «Firma #435» su main dice già che la #445 è mergiata. Nella riga «Notte #423 e CRM» il residuo della voce 9 è chiuso dalla #440.
-- **Stato** — #458 e #444 fra le mergiate; prossimi passi 1 e 4 aggiornati; la notizia della #460 in bacheca è rimessa.
-- **#459** — chiusa con un commento che rimanda alla #460.
-- **V-1 MEDIA del bot su 4d7d6bae** — FATTA. Tre righe di main nella memoria del revisore (#391, #599, #692-M2) erano state spezzate dalla mia pulizia dei doppioni (`splitlines()` taglia anche su separatori non standard). Ora la memoria è quella di main più le 6 righe nuove.
+1. **File e modello** — FATTA. `gas_regole.md` lo scrive solo l'operatore, fuori da git (può contenere dati di persone); `gas_regole.example.md` è il modello vuoto (solo titoli e commenti: copiato così com'è non attiva nessuna regola).
+2. **Uso nel motore** — FATTA. Riletto a ogni turno e aggiunto al messaggio system solo della chiamata Opus; con `GAS_SOLO_OPUS=0`, anche una lettura del file con gli strumenti di Gas manda il turno solo al forte.
+3. **Protezione** — FATTA. Il modello non lo cambia da solo: livello 2 del cancello come `gas_identity.md` (firma col diff).
+4. **Doctor** — FATTA. Riga sulle regole: OK se lette o assenti, WARN se troncate oltre 4000 caratteri o se al posto del file c'è una cartella.
+5. **Controllo nel codice di «chi non contattare»** — SALTATA: non chiesta (solo struttura); oggi la lista è un'istruzione al modello, e gli invii verso l'esterno restano comunque alla firma.
+6. **Regole nelle riscritture del CRM e nella riflessione** — SALTATA: fuori dalla struttura chiesta, dichiarata nella roadmap.
+
+## Test
+
+- Suite del kernel: 1231 PASS, 0 FAIL (main 7c5b2700: 1225; blocco T122). Girata con `HF_HUB_OFFLINE=1`.
+- Merge di main 5ff8b57e (10-12, su richiesta di M1). T122 va dopo i blocchi di main, la memoria è unita, i report sono quelli del ramo (regola 3). Kernel: 1310 PASS, 0 FAIL. Review #948-R6-merge APPROVATO CON RISERVE:
+  - R-948R6M-1 (stato in ritardo) è chiusa qui;
+  - R-948R6M-2 (il backup cifrato non salva `gas_regole.md`) è tracciata nello stato.
+
+- Merge di main b7b7c169 (11-12, su richiesta di M1, dopo #461 e #463): T122 dopo T124 e T125 di main; stato di main più le righe del ramo; kernel 1339 PASS, 0 FAIL. Review #951-R6-merge APPROVATO CON RISERVE (stato in ritardo, chiuso qui).
+
+- Merge di main 7e14f177 (11-12, dopo #451 e #464) con la correzione della V-1 MEDIA del bot: R-944R6-1/2/3 portate nello stato (fb9ec914). Review #955-R6-merge APPROVATO.
 
 ## Anomalie
 
-- Cosmetiche della #960: «PR aperte» diventa esatta solo dopo il merge della #460 e la chiusura della #459; lo stato è a 128 righe, sopra le ~100 di CLAUDE.md §11.
-- I fatti sul Mac del CRM sono dichiarazioni dell'operatore portate dalla #459: il repo non vede il Mac.
+- Nessuna oltre all'ambiente (download di Hugging Face bloccato).

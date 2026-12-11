@@ -206,8 +206,8 @@ Finché non passa, "Gas lavora di notte" non è vero. Nessun lavoro autonomo su 
 Tutto da zero. Lista completa al capitolo 8.
 - 👤 **Netcup** (KVM, x86), circa 8 GB di RAM per partire, "nei prossimi giorni" (deciso il 19 ottobre). Prezzo da verificare all'acquisto.
 - 👤 Prima dell'acquisto: metodo di pagamento valido + avviso di fatturazione + accesso a due fattori con il codice di recupero su carta.
-- ⏳ Messa in sicurezza dal primo giorno, backup automatico fuori dal server.
-- ⏳ Gas su Telegram sempre acceso, giro notturno col timer di Linux, riavvio automatico, allarme se cade.
+- 🔄 Messa in sicurezza dal primo giorno: **preparata** (10 dicembre) nello script `scripts/server/installa_server.sh`, da lanciare il giorno dell'acquisto con la guida `reports/guida_server_netcup.md`. 👤 Backup automatico fuori dal server: manca, va deciso dove.
+- 🔄 Gas su Telegram sempre acceso, giro notturno col timer di Linux, riavvio automatico, allarme se cade: **preparati** nello stesso script (servizi systemd e allarme su Telegram, 10 dicembre).
 - ⏳ Tarature sui dati veri (ricerca per significato, memoria RAM).
 - Ollama non va sul server: rimosso dal piano (capitolo 5.6).
 
@@ -221,9 +221,9 @@ Tutto da zero. Lista completa al capitolo 8.
 - ⏳ **Allarme urgente sul telefono** (nuovo, 19 ottobre): **solo gratuito** (es. ntfy a priorità massima, che suona anche in silenzioso). Twilio scartato perché a pagamento. 👤 Motivi dell'allarme e tetto al giorno: da decidere insieme.
 - ✅ Le prove M1, M2 e M4 scritte come test veri nel repo (10 dicembre, ramo `claude/r6-prove-mani`, blocco T121 di `tests/test_unit_kernel.py`): modello finto a copione, Telegram finto, niente rete. M1: 10 lead salvati con la fonte dopo una lettura esterna, nessuna firma chiesta (solo l'avviso dei lead «non fidati»). M2: bozze scritte da sole, tre invii alla firma, approvato → parte una volta con gli argomenti salvati, rifiutato o scaduto → mai. M4: dopo un testo malevolo comando e mail restano alla firma, il codice è negato senza pro e contro e alla firma con, un file di istruzioni in `reports/` va alla firma solo perché il turno ha letto il testo (a turno pulito si scrive), il testo non entra nel diario, la rubrica continua. Limite: Gas non ha ancora uno strumento web né uno per la mail; la fonte di M1 è un file letto e l'invio di M2 lo fa un mittente finto dopo la firma. Quando arriveranno quegli strumenti, i test vanno estesi a loro.
 - ❌ Bottone "Modifica" e firme a gruppi (fetta C6 del cancello): l'operatore ha scelto «lasciamo così» il 21 ottobre (una firma per azione).
-- ⏳ **Regole fisse** (disegno della memoria di giugno, mai costruito): chi non contattare, tono, canali, cosa vendi. 👤 Le scrive Gas-operatore.
+- 🔄 **Regole fisse** (disegno della memoria di giugno): chi non contattare, tono, canali, cosa vendi. ✅ Struttura (10 dicembre, ramo `claude/r6-regole-fisse`): `gas_regole.md` scritto solo dall'operatore (fuori da git, può contenere dati di persone), modello vuoto `gas_regole.example.md`, lette a ogni turno e passate solo al cervello forte, il modello non le cambia senza firma (livello 2 del cancello), riga nel doctor. ⏳ 👤 Le scrive Gas-operatore. Non ancora: un controllo nel codice che blocchi da solo un contatto della lista (oggi è un'istruzione al modello; gli invii verso l'esterno restano comunque alla firma); le regole non arrivano alle riscritture dei messaggi del CRM (`modules/crm/scrittore.py`, dove contano tono e cosa vendi) né alla riflessione.
 - ⏳ Dati di persone vere: valgono la regola dei modelli del capitolo 0 (solo modelli forti) e il GDPR (capitolo 6).
-- 🔄 Pulizie collegate (F-diario-args, F-args-pin, fetta "C-pin"): ✅ dal 10 dicembre (PR #447) il promemoria (pin) mostra di ogni riga del diario solo il tipo e l'esito [OK]/[KO], mai gli argomenti: la pulizia è in lettura, quindi vale anche per il testo di terzi già scritto, e il diario resta immutabile (i dettagli con `ricorda`). ⏳ Restano: la `prossima_azione` dei lead, testo libero, nel pin pieno (R-930CN-6); una lista bianca dei tipi del diario (R-930CN-2); 👤 la scelta dell'operatore sul pin più povero (R-930CN-5).
+- 🔄 Pulizie collegate (F-diario-args, F-args-pin, fetta "C-pin"): ✅ dal 10 dicembre (PR #447) il promemoria (pin) mostra di ogni riga del diario solo il tipo e l'esito [OK]/[KO], mai gli argomenti: la pulizia è in lettura, quindi vale anche per il testo di terzi già scritto, e il diario resta immutabile (i dettagli con `ricorda`). Nella PR #463 (ramo `claude/r6-pin-campi`): campi del kernel nel pin (nome del file, passo, esito della notte) e prossima azione dei lead mai come testo (R-930CN-6), scelta applicata da M1 il 10-12, 👤 da confermare dall'operatore. Sullo stesso ramo, lato scrittura (F-diario-args, richiesta di M1): gli argomenti dei lead entrano nel diario solo come chiave (email o telefono, altrimenti la lunghezza), conteggi e stato valido. ⏳ Restano: una lista bianca dei tipi del diario (R-930CN-2); il contatto_id nelle righe del diario dei lead, per ritrovarle senza testo.
 
 ### R7 — Direttore v2: compiti lunghi 🔄
 Prima ogni compito notturno partiva da zero e non poteva riprendere. Nessuna decisione da prendere: tutto lavoro tecnico. Proposta e opzioni: `reports/proposta_r7_direttore.md`; piano della fetta 5: `reports/piano_r7_fetta5.md`.
@@ -374,7 +374,7 @@ Verifica del 10 dicembre (PR della sotto-chat di M1): ogni voce che ha un identi
 - R-reidx-3: picco di memoria RAM durante la reindicizzazione. Ridotta, non chiusa: la reindicizzazione lavora a lotti (`modules/memory/vectors.py:78` e `:394`, test T35) (verificato nel codice il 10 dicembre). La misura sul server resta 🔒 R5.
 - R-vec-3: riprovare sul server nuovo che il motore dei vettori si carichi.
 - ✅ Tre comandi dei vettori ignoravano la variabile che sposta l'archivio: già chiusa con R7, oggi c'è un'unica fonte del percorso (`_percorso_vettori` in `gas.py`). Verificato nel codice il 10 dicembre.
-- ✅ R26-1, R26-2: codice d'uscita del backup esterno e un test mancante. Chiuse il 10 dicembre (PR #455): `gas backup` esce con 1 se la copia off-site configurata fallisce (T33i), e un test prova l'aggancio del kernel (T33j).
+- ✅ R26-1, R26-2: codice d'uscita del backup esterno e un test mancante. Chiuse il 10 dicembre (PR #455): `gas backup` esce con un codice diverso da 0 se la copia off-site configurata fallisce (T33i): 1 nella PR #455, poi 2 («copia locale fatta, off-site fallita», distinto da 1 «niente fatto») nel ramo `claude/r26-exit2`, e un test prova l'aggancio del kernel (T33j).
 - ✅ Nessun test per i due comandi dei vettori: chiusa il 10 dicembre (PR #456). T93b provava solo il percorso; T93c prova `calibrate-vectors` ed `eval-vectors` con un archivio finto ma disponibile (diario piccolo, soglia suggerita, nessun risultato, statistiche, risultati sopra e sotto soglia).
 - R1-R4 della rubrica: quattro ritocchi a codice e test.
 - R-crm-diario-rr: un test mai ri-revisionato.
@@ -451,10 +451,10 @@ Verifica del 10 dicembre (PR della sotto-chat di M1): ogni voce che ha un identi
 - ✅ `README.md`: aggiunto un riassunto di cosa fa Gas oggi (20 ottobre).
 - ✅ `gas_identity.md`: cascata aggiornata (20 ottobre).
 - ✅ `fine-task.md`: "non mergiare / merge da WSL" allineato alla regola di merge (20 ottobre). Il 6 dicembre (voce 7a, PR #446) rimanda al perimetro di revisione invece che solo a motore e test. Resta: aggiunge un file che git ignora (`.gas_history.json`, decisione dell'operatore).
-- Regole operative di `stato_progetto.md`: superate R1 e R2 ("merge mai dall'agente") e i riferimenti a WSL. Le altre valgono.
+- ✅ Regole operative di `stato_progetto.md`: R1 e R2 («merge mai dall'agente», WSL) sono dichiarate superate dalla regola di merge di CLAUDE.md §10. Le regole sono nell'archivio dal 6 dicembre.
 - Titoli fuorvianti, sigle riusate (F1, F3, F6, R2), contatore delle review fermo a 92.
-- Sezioni sul server che parlano del vecchio Hetzner come vivo.
-- `setup_verifica_bot.md`: un passo scritto come futuro è già fatto.
+- ✅ Sezioni sul vecchio Hetzner: `runbook_s1_hardening.md` e `recinto_autonomia.md` portano in cima la nota «storico, il server nuovo è Netcup» (10 dicembre). `roadmap_da_valutare.md` (Docker su Hetzner) porta una nota: il server è Netcup. Le altre menzioni stanno in documenti già marcati come storici.
+- ✅ `setup_verifica_bot.md`: il passo F («verifica-bot» tra i check obbligatori) è segnato come fatto (10 dicembre).
 - `raccomandazioni_aperte.md`: contiene solo "repo privato".
 - Micro-compito di luglio mai fatto: raffinare il controllo di processo segnato 🟡.
 - ⏳ 👤 Istruzioni del progetto su claude.ai: chiedono ancora la stampa integrale del report, il comando `/agents` e parlano di Codespace. Da aggiornare; collegare anche il repo GitHub al progetto (regola del 19 ottobre).
@@ -529,7 +529,7 @@ Rami non mergiati (controllati con git l'11 ottobre):
 4. Accesso solo con chiave, provato da una seconda finestra.
 5. Niente accesso da amministratore, niente password.
 6. Verifica finale con tre prove.
-- Mancano nella procedura e vanno aggiunti: muro di rete (solo la porta 22), recinto bwrap, backup fuori dal server, file delle chiavi con permessi stretti.
+- Mancano nella procedura e vanno aggiunti: muro di rete (solo la porta 22), recinto bwrap, backup fuori dal server, file delle chiavi con permessi stretti. Dal 10 dicembre lo script `scripts/server/installa_server.sh` (guida `reports/guida_server_netcup.md`) fa tutto questo tranne il backup, più memoria di scambio, tetto di RAM, amministratore separato, servizi e allarme.
 - Memoria di scambio da 2 a 4 GB; limiti di RAM per il servizio; un utente amministratore separato.
 
 **Installazione di Gas.**

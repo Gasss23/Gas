@@ -1,0 +1,9 @@
+# R5 — allarme «se cade»: lo chiamano gli OnFailure dei servizi di Gas (%i = servizio caduto).
+[Unit]
+Description=Gas - allarme per %i
+
+[Service]
+Type=oneshot
+User=@UTENTE@
+PrivateTmp=true
+ExecStart=@CARTELLA@/scripts/server/allarme.sh caduto %i

@@ -74,3 +74,6 @@ AGENTS.md
 # Presentazione clienti: tenuta solo sul Mac dell'operatore (repo pubblico, 19/11). Mai rimetterla qui:
 # dentro ci sono contatti personali (contatti.local.json, privato/) e numeri non verificati da gate.
 presentazione_clienti/
+
+# R6 regole fisse: le scrive l'operatore, possono contenere dati di persone
+gas_regole.md

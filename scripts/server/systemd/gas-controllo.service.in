@@ -1,0 +1,9 @@
+# R5 — «uomo morto»: controlla che il bot Telegram sia acceso; se no, allarme (al massimo uno all'ora).
+[Unit]
+Description=Gas - controllo che il bot sia acceso
+
+[Service]
+Type=oneshot
+User=@UTENTE@
+PrivateTmp=true
+ExecStart=@CARTELLA@/scripts/server/allarme.sh controlla gas-telegram.service

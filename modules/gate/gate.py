@@ -171,6 +171,7 @@ _DENY_WRITE_SUFFIXES: tuple[str, ...] = (
 # Solo scrittura: Gas li legge on-demand (es. CLAUDE.md, sez. 6).
 _DENY_WRITE_TOP_PREFIXES: tuple[str, ...] = (
     "scripts", "claude.md", ".mcp", "gas_identity", "requirements",
+    "gas_regole",  # R6 regole fisse: solo l'operatore (livello 2, firma col diff), anche il .example
 )
 
 # Verifica-bot PR #160 (V-1, d3a593d): file d'istruzioni caricati dagli agenti di

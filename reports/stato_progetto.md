@@ -1,11 +1,11 @@
 # STATO PROGETTO GAS
 
 > Fotografia viva dello stato, aggiornata a fine di ogni task. Sotto le 100 righe (CLAUDE.md §11): qui solo ciò che è vivo.
-> Ultimo aggiornamento: **2026-12-10** (PR mergiate il 10-12 nell'elenco di «Su main», «PR aperte» allineata alle PR aperte su GitHub, PR #459 e #460 unite nella #460); prima: **2026-12-06** (riallineamento a main 94f01b80 dopo le PR #395-#443; testo di prima, 1001 righe, integrale in `reports/stato_storico.md`, sezione «Archivio integrale di stato_progetto.md al 2026-12-06»).
+> Ultimo aggiornamento: **2026-12-11** (#451 tra le mergiate, main 927b3abc); prima: **2026-12-10** (PR mergiate il 10-12 nell'elenco di «Su main», «PR aperte» allineata alle PR aperte su GitHub, PR #459 e #460 unite nella #460); prima: **2026-12-06** (riallineamento a main 94f01b80 dopo le PR #395-#443; testo di prima, 1001 righe, integrale in `reports/stato_storico.md`, sezione «Archivio integrale di stato_progetto.md al 2026-12-06»).
 > Roadmap: `reports/roadmap.md`. Storico, finding chiusi e riserve vecchie per esteso: `reports/stato_storico.md`. Notizie tra le chat: `reports/bacheca.md`.
 > Regola di scrittura: una riga per voce, al massimo 2-3 righe di schermo; il dettaglio va nell'handoff della PR e, quando invecchia, nello storico.
 
-## Su main (5ff8b57e, 10 dicembre)
+## Su main (7e14f177, 11 dicembre)
 
 - **Mergiate il 10-12** (via dell'operatore, catena di M1):
   - #442 (8e617466) R2 salvavita del forte: in un giorno Gas consuma al massimo il 25% del limite settimanale stimato, poi si ferma e avvisa;
@@ -20,9 +20,16 @@
   - #447 (355cd0dc) R6 C-pin: nel pin della memoria solo tipo ed esito delle righe del diario;
   - #456 (397b3e8f) test dei comandi dei vettori;
   - #453 (b522727c) R9 riserve piccole della riflessione;
+  - #458 (5ff8b57e) R-412-1, parole vuote fuori dalla ricerca della memoria;
   - #454 (488899a0) R9: errori dei provider dal testo o dagli attributi difettosi non fermano più `rifletti` né il turno;
   - #444 (905b1a2f) notte: resoconto dopo l'arresto duro e messaggio del mattino a lista bianca;
-  - #458 (5ff8b57e) R-412-1: le parole vuote non entrano nella ricerca della memoria.
+  - #458 (5ff8b57e) R-412-1: le parole vuote non entrano nella ricerca della memoria;
+  - #460 (28332bce) stato dopo la #452, «PR aperte» allineata a GitHub;
+  - #462 (2b31f496) backup cifrato: riserve dei passaggi di sicurezza sulla #452 e sulla #462;
+  - #461 (0dbb9bc1) R26: `gas backup` esce con 2 se la copia locale è fatta e l'off-site fallisce;
+  - #463 (b7b7c169) R6: campi del kernel nel pin e argomenti dei lead nel diario solo come chiave;
+  - #451 (927b3abc) R5: preparazione del server Netcup (script, servizi systemd, allarme, guida);
+  - #464 (7e14f177) documenti vecchi riallineati (runbook Hetzner storico, passo F del bot, voci 5.9).
   Dopo il merge della #442: riavviare bot, voce e CRM sul Mac.
 - **Cervello**: «Sempre Opus» acceso di default (`GAS_SOLO_OPUS`, PR #397): ciò che l'operatore scrive o dice va solo a Claude Opus con `claude -p` (R2 via B, acceso sul Mac dal 27-10); col forte fermo Gas si ferma e lo dice. La cascata gratuita vale solo con `GAS_SOLO_OPUS=0`.
 - **R7 Direttore v2**: fette 1-5 fatte. Ripresa dopo un crash (#364) e al boot (#398), stato dei lavori ricorrenti del giro di notte (#399), tetti di tempo duri del sottofondo (#402) e del giro di notte (#408, #427), piano a passi scritto dal forte con `segna_passo` (#426, #431).
@@ -37,14 +44,9 @@
 
 ## PR aperte
 
-Elenco controllato su GitHub il 10-12 (`gh api …/pulls?state=open`).
+Elenco controllato su GitHub il 10-12, tolte poi le PR mergiate (#461, #462, #463, #451, #464) (`gh api …/pulls?state=open`).
 
 - **#449** R6: regole fisse dell'operatore, struttura vuota e file d'esempio (`claude/r6-regole-fisse`).
-- **#451** R5: preparazione del server Netcup, script, servizi systemd, allarme e guida (`claude/r5-server-preparazione`).
-- **#461** R26 seguito: `gas backup` esce con 2 se la copia locale è fatta e l'off-site fallisce (`claude/r26-exit2`).
-- **#462** Backup cifrato: riserve dei due passaggi di sicurezza sulla #452 e sulla #462 (`claude/backup-cifrato-riserve`); riserve BASSE nella sua PR.
-- **#463** R6: campi del kernel nel pin e argomenti dei lead nel diario solo come chiave (`claude/r6-pin-campi`).
-- **#464** Documenti vecchi riallineati: runbook Hetzner storico, passo F del bot, voci 5.9 chiuse (`claude/riallinea-documenti`).
 - **#413** (codex) sito TradeGasFX, solo documenti, ferma da novembre.
 
 ## Problemi dell'ambiente
@@ -63,12 +65,30 @@ Elenco controllato su GitHub il 10-12 (`gh api …/pulls?state=open`).
 6. Voce: soglie dell'interruzione da scegliere dopo la prova sul Mac (#425); licenza non commerciale dei modelli pronti di openWakeWord (roadmap R8).
 7. CRM, domanda 2 di `reports/crm/domande.md`: obiettivi da decidere insieme prima dei primi messaggi veri ai clienti (quanto guadagnare, ogni quanto scrivere). Risposta parziale il 10-12 (decisione 28: frequenza per cliente, proposte dopo un risultato positivo); restano aperti quanto deve rendere ogni cliente e cosa non proporre mai.
 8. `fine-task.md` passo 4: `git add .gas_history.json` non fa nulla (file in `.gitignore`); toglierlo o forzarlo (`git add -f`, ma la cronologia contiene conversazioni) cambia la regola di CLAUDE.md §3 (voce 7a, #446).
-9. Pin della memoria più povero (R6 C-pin, R-930CN-5): ora il cervello forte non vede nel pin quale file ha scritto, quale passo del piano ha segnato, gli esiti della notte e le conversioni CRM; per saperlo chiama `ricorda`, che contamina il turno (le scritture dopo vanno alla firma). Va bene così, oppure si mostrano per ogni tipo solo campi controllati dal kernel (numeri, stati fissi)?
-10. Le altre aperte (allarme sul telefono, voce da scegliere, lezioni #4-#6, GDPR…): `reports/roadmap.md` §6.
+9. Pin della memoria (R6 C-pin, R-930CN-5): **applicata da M1 il 10-12, da confermare dall'operatore** (ramo `claude/r6-pin-campi`): oltre a tipo ed esito il pin mostra solo il nome del file scritto, «passo N → fatto|fallito» e l'esito della notte; la prossima azione dei lead non è più testo. Nota: il nome del file è scelto dal modello (alfabeto stretto, ≤60 caratteri), quindi la scelta è un po' più larga di «solo numeri e stati fissi».
+10. R5, **da decidere all'acquisto** (M1, 10-12):
+   - Backup fuori dal server. Raccomandazione: cifrato, verso lo storage del fornitore o verso il Mac.
+   - Claude sul server. Raccomandazione: sì, perché con `GAS_SOLO_OPUS` acceso, senza Claude Gas si ferma.
+   - Dettagli nella guida, sezione «Decisioni ancora tue».
+11. Le altre aperte (allarme sul telefono, voce da scegliere, lezioni #4-#6, GDPR…): `reports/roadmap.md` §6.
 
 ## Riserve aperte (sintesi)
 
 Tutte BASSE o COSMETICHE salvo dove è scritto. Il testo completo è nell'archivio dello storico.
+
+- **#451 R5 server (mergiata l'11-12, 927b3abc), riserve e prove del primo giorno** (sotto-chat di M1, ramo `claude/r5-server-preparazione`): script di installazione, servizi systemd, allarme, guida `reports/guida_server_netcup.md`, suite `tests/test_unit_server.py`.
+  Riserve (review #940-R5): R-940R5-1 (`/tmp` privata del bot e compiti che sopravvivono al riavvio) e R-940R5-2 (cartelle sopra la copia di root) corrette nel commit successivo; cosmetiche aperte: `~/server-nuovo` rimasta da un aggiornamento interrotto, valori personalizzati non ricordati tra un giro e l'altro, `timedatectl` da provare sull'immagine Netcup.
+  Verifica esterna #451: APPROVATO CON RISERVE, solo BASSE, ora nella guida.
+  Prove del primo giorno sul server:
+  - `kill -9` del bot: arriva l'allarme? Non è certo che `OnFailure` scatti con `Restart=always`;
+  - riavvio del bot con un compito in corso (`KillMode=process`);
+  - ripresa al boot (`RemainAfterExit`);
+  - `PrivateTmp`.
+- **#449, riserve della review #944-R6** (le aveva solo l'handoff, V-1 MEDIA del bot):
+  - R-944R6-1 BASSA: con `GAS_SOLO_OPUS=0` la compressione della storia porta nel riepilogo 300 caratteri letti dal file delle regole, e la riflessione può mandarli ai gratuiti;
+  - R-944R6-2 BASSA: argomenti JSON con escape (`\u0067as_regole.md`) non riconosciuti dal controllo della finestra (serve un'iniezione);
+  - R-944R6-3 BASSA: il doctor dice «OK, nessuna regola» con un file illeggibile o un collegamento rotto.
+- **#449, R-948R6M-2 BASSA** (incontro con la #452): il backup cifrato non salva `gas_regole.md`, che sta fuori da git e lo scrive solo l'operatore. Se il Mac si rompe, le regole fisse si perdono. Da decidere se aggiungerlo a `FILE_SALVATI` in `modules/backup/cifrato.py` (dati di persone, ma copia cifrata).
 - **Notte, messaggio del mattino (#444)**: le riserve del filtro del riassunto (R-922R7-*, R-923R7-*, R-925R7-*, R-928R7-*, V-1/V-3/V-7 della verifica esterna #444) sono superate dal 10-12: il filtro è tolto e il messaggio è a lista bianca. Le riserve della review #944-R7 (R-944R7-1 MEDIA, compiti saltati non mostrati; R-944R7-2/3/4 BASSE) sono chiuse nello stesso diff.
 
 - **#454**: R-941R9-1, R-943R9-1 e V-1 della verifica esterna sono chiuse nel ramo (test T115R9e-h e T80R9h, `_codice_stato`, review #944 APPROVATO). Chiuse anche V-1 del bot su 7cb14a47 (ping dei provider nel doctor, T115R9i) e V-2 (descrizione della PR). Resta V-3 COSMETICA: altri `str(e)` fuori scope (riga 5753 e dintorni).
@@ -84,10 +104,11 @@ Tutte BASSE o COSMETICHE salvo dove è scritto. Il testo completo è nell'archiv
   - il NO viene riscritto anche quando nel frattempo è arrivato un ESITO (sicuro, ma confonde);
   - `_rispondi_una` non ricontrolla PR e quando (innocuo).
   G1(4), Gas che ricorda l'ultimo ESITO dopo un MERGIA, non è fatto.
-- **Backup cifrato R4 (#452)**: cosmetiche #932 (mutanti vivi su `>=` dell'avviso e su DEL 0x7F, data fissa in un test, la radice è la cartella di gas.py mentre `gas backup` in chiaro usa quella corrente); cosmetiche #929 (con detach fallito la CLI dice [OK], due backup nello stesso secondo si sovrascrivono). Seconda verifica claude.ai (10-12): cosmetiche #934 (un'immagine che si chiama «punto» dà un errore pulito; la copia privata si fa prima del controllo, quindi un file enorme in iCloud riempie il disco fino all'errore; `mkdtemp` fuori dal try in tutte e due le funzioni, c'era già). Provato su un Mac vero solo il ripristino, con `security` finto. Bot sull'head f7246b00 (APPROVATO CON RISERVE, neutral): **V-2 BASSA, rischio di sicurezza aperto** — il ripristino non rifiuta nel codice una cartella di destinazione dentro iCloud Drive o dentro la cartella delle copie (`.env` e memoria in chiaro verrebbero sincronizzati; oggi il divieto è solo nella guida); V-3 COSMETICA (il testo «solo cifre e a-f si rifiuta» non corrisponde al comportamento). Fonte: review #948-CN.
+- **Backup cifrato R4 (#452)**: cosmetiche #932 (mutanti vivi su `>=` dell'avviso e su DEL 0x7F, data fissa in un test, la radice è la cartella di gas.py mentre `gas backup` in chiaro usa quella corrente); cosmetiche #929 (con detach fallito la CLI dice [OK], due backup nello stesso secondo si sovrascrivono). Seconda verifica claude.ai (10-12): cosmetiche #934 (un'immagine che si chiama «punto» dà un errore pulito; la copia privata si fa prima del controllo, quindi un file enorme in iCloud riempie il disco fino all'errore; `mkdtemp` fuori dal try in tutte e due le funzioni, c'era già). Provato su un Mac vero solo il ripristino, con `security` finto. Dalla #462: R-954R4-1 BASSA (test: nel caso «link» di `test_cartella_di_lavoro_non_sicura_rifiutata` il bersaglio deve essere 0700, così solo lstat lo ferma); R-954R4-2 BASSA (test: legare la cartella di lavoro del backup a `gas-lavoro`, oggi il mutante «mkdtemp senza dir» nel backup sopravvive); cosmetiche #954 (`prima: dict` senza tipi; il SIG_IGN passa anche a `hdiutil detach` nel finally; eventuali resti della versione #452 nella cartella temporanea di sistema non più puliti; montaggio asincrono completato dopo il controllo `ismount` non riproducibile qui); bot su cb784fc4: V-2 BASSA (un primo segnale che arriva mentre gira già un `finally` di pulizia interrompe `rmtree`: restano file in chiaro parziali in `gas-lavoro` fino al giro dopo, o nella cartella di ripristino; proposta: segnali sospesi durante la pulizia e rilanciati dopo), V-3 BASSA (resti delle versioni prima della #462 nella cartella temporanea non più puliti, nota nella guida; con una /tmp condivisa un altro utente può occupare `gas-lavoro-<uid>`, sul Mac la cartella temporanea è per utente); secondo passaggio claude.ai su 9c0e3ce5, 3 BASSE per una fetta successiva: (1) `_esci` itera su `prima`, che al primo segnale può essere ancora vuoto, deve iterare su `segnali`; (2) una `gas-lavoro-<uid>` dell'utente con permessi più larghi di 0700 blocca il backup per sempre, fare chmod 0700 dopo il lstat; (3) un segnale durante il `rmtree` nel `finally` di `_crea_con_cartella` resta un residuo accettato; cosmetiche #953 (il caso «gestito da chi ci chiama» non ha test; percorso con NUL riceve il messaggio «sincronizzata con iCloud»; livello st_dev/st_ino da solo non provato); APFS vero (maiuscole) non provato. Verifica esterna #462 (solo BASSE): V-2 (cartella vuota 0700 se il segnale arriva tra una mkdir e la sua registrazione), V-3 (pulizia delle `gas-backup-*` solo per mtime: un backup fermo oltre un'ora col Mac in stop può perdere la cartella e fallire). Bot sull'head f7246b00 (APPROVATO CON RISERVE, neutral): V-2 BASSA chiusa in parte dalla #462 (il codice rifiuta iCloud Drive, Documenti e Scrivania; resta aperto il rifiuto di una destinazione dentro la cartella delle copie quando `GAS_BACKUP_CIFRATO_DIR` punta fuori da iCloud, es. Dropbox o Google Drive in `~/Library/CloudStorage`: fetta futura, R-955-2); V-3 COSMETICA (il testo «solo cifre e a-f si rifiuta» non corrisponde al comportamento). Fonte: review #948-CN.
 - **Notte #423 e CRM**: R-876-2; bot su 1207b3ef V-1 (un testo col tag esatto può spegnere una notifica); R-868-3 (lock della scheda senza limite di tempo); residuo della voce 9 chiuso dalla #440 (mergiata il 10-12, test T78ai–T78am). Icona del CRM (#436): R-920CRM-1 (percorso dell'immagine non provato con una cartella di Gas che contiene spazi), cosmetiche #919/#920; non provata sul Mac né sull'iPhone.
 - **Riallineamento #439 (bot, BASSE, sistemate nella #444)**: frasi superate nell'ultimo_report (sostituito), bacheca che citava #435/#437 come rami aperti, intestazione della roadmap «PR fino alla #441».
-- **R6 C-pin (#447)**: R-930CN-2 BASSA un tipo di diario inventato dal modello in forma di identificativo (≤40 caratteri `[a-z0-9_]`) passa nel pin pieno, come prima (proposta: lista bianca dei tipi noti); R-930CN-6 BASSA la `prossima_azione` dei lead resta testo libero nel pin pieno (C-pin chiusa a metà); R-930CN-3 BASSA l'etichetta [OK]/[KO] nel pin può venire dall'output di uno strumento fidato (solo l'etichetta, mai testo).
+- **R6 C-pin (#447, mergiata)**: R-930CN-2 BASSA un tipo di diario inventato dal modello in forma di identificativo (≤40 caratteri `[a-z0-9_]`) passa nel pin pieno, come prima (proposta: lista bianca dei tipi noti); R-930CN-6 chiusa sul ramo `claude/r6-pin-campi` (prossima azione «fissata», mai testo; review #932-CN/#933-CN); R-930CN-3 BASSA l'etichetta [OK]/[KO] nel pin può venire dall'output di uno strumento fidato (solo l'etichetta, mai testo). Bot sull'head 4551e4ce, V-1 BASSA (caso più largo di R-930CN-3): nelle righe del diario senza esito scritto dal kernel l'etichetta [OK]/[KO] del pin può venire dagli argomenti o da testo di terzi (solo l'etichetta, mai testo); proposta: cercare l'esito solo nella parte scritta dal kernel, più un caso in T123a.
+- **R6 pin-campi (#463)**: R-934CN-2 BASSA (limite dichiarato) una chiave di lead in forma di email può contenere parole e passa intera nel diario; R-935CN-1 BASSA (solo test) il caso «email oltre 80 caratteri» di T125a non arriva al limite dei 80 (la regex lo respinge prima): serve `"a"*60 + "@" + "b"*20 + ".it"`; nota: per le chiavi che non sono email o telefono `ricorda` non ritrova più per testo salvataggi e cambi di stato (proposta: contatto_id nel diario, fetta futura). R-957CN-1 BASSA (fuori dal diff, fetta futura): il nome di uno strumento inventato dal modello, se ha forma di identificativo, entra nel diario come tipo e arriva a entrambi i pin (proposta: nel pin solo tipi dello schema o del kernel, altrimenti «azione»). R-932CN-3 ora vale solo per il pin pieno. Cosmetiche #957-CN: lo schema di ricorda dice «come lo scrive il promemoria» (nel CRM «promemoria» è un'altra cosa); un `merged_into` rotto dà «Nessun lead con id». Dal secondo passaggio di M1 (BASSE, fetta successiva, niente altri giri): (1) la marcatura `non_fidato` di un lead (`gas.py` vicino a 6513) avviene in una transazione separata dall'upsert: se fallisce (lock) il lead di terzi resta fidato → passare `non_fidato=True` a `upsert_contatto` nella stessa transazione; (2) `_campo_pin`: togliere anche le categorie Mn, Co e Cn, o ammettere solo caratteri stampabili (verifica esterna su a1deae39 V-3: U+2800 e U+034F passano). Review #961-CN: R-961CN-1 BASSA (guasto momentaneo solo di `get_contatto` con rubrica leggibile → «Nessun lead con id»: cercare l'id nella rubrica appena letta), R-961CN-2 BASSA (test: manca il caso rubrica vuota). Bot su 87200ccf V-1 BASSA: «#<cifre>» si risolve prima per id; se esiste anche un lead con chiave proprio «#N», ricorda restituisce l'id senza nota di ambiguità. Bot su daa4a976 (BASSE): V-1 un'azione dei lead parcheggiata alla firma finisce nel diario come [KO] (`_esito_diario` vuole «Successo»); V-2 con una catena di lapidi rotta a metà `ricorda("#<id>")` risponde «Nessun lead con id» anche se la lapide esiste.
 - **Mergiate il 10-12, riserve finali del bot**: #440 (test di rifiuto che coprono ma non distinguono dal vecchio codice; commento in `recupera_esito_firma` senza la lettura anti-doppione; V-4 COSMETICA); #442 V-2 (un solo tentativo di avviso al giorno) e V-3 (sul Mac i processi col codice vecchio usano il tetto 4,60 e ripetono gli avvisi: vedi «Da fare sul Mac»); #445 V-2 (la forma larga oltre 90 caratteri va al modello); #450 V-1 COSMETICA (commento del passo bubblewrap in ci.yml). Fonte: review #945-CN.
 - **R6 prove M1, M2, M4 (#448, mergiata)**: R-942R6-1 BASSA (T121e3 non copre gli argomenti di write_file e send_email parcheggiati: aggiungere `tutti@esempio.it` e `istruzioni.md` ai frammenti); cosmetica di `reports/design_cancello.md` «test di accettazione M4» punto 5 (tetto di 5 scritture CRM superato dalla decisione del 19-10, non segnato).
 - **R26 codice d'uscita di `gas backup` (#455, mergiata)**: bot sull'head 7677b8fd APPROVATO CON RISERVE, V-1 COSMETICA (le citazioni della review #936-R26 valevano alla base 7c5b2700, non dopo il merge). Fonte: review #950-CN.
@@ -120,7 +141,7 @@ Tutte BASSE o COSMETICHE salvo dove è scritto. Il testo completo è nell'archiv
 2. Chiave pubblica della firma e accensione di F5 (decide l'operatore).
 3. R7/R9: una fetta tecnica senza decisioni (sotto-chat di M1, dicembre).
 4. R2: ritarare la stima settimanale del salvavita (`GAS_CLAUDE_CLI_TETTO_USD`) sui dati veri (#442, mergiata il 10-12).
-5. R5, server sempre acceso (operatore): senza server niente notti vere né voce h24.
+5. R5, server sempre acceso (operatore): lo script è pronto (`reports/guida_server_netcup.md`); manca l'acquisto. Senza server niente notti vere né voce h24.
 6. CRM (chat CRM): costruire i deal per broker (decisioni 24, 26, 27: broker attuale più storico, più deal per broker, cifre date dall'operatore all'agente e mai nel repo) e i messaggi al momento giusto (decisione 28). Prima chiedere all'operatore le cifre e decidere come inserirle sul Mac.
 
 ## Istituzioni e regole

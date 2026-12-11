@@ -1,0 +1,10 @@
+# R5 — ogni 15 minuti controlla che il bot di Gas sia acceso.
+[Unit]
+Description=Gas - controllo periodico del bot
+
+[Timer]
+OnBootSec=10min
+OnUnitActiveSec=15min
+
+[Install]
+WantedBy=timers.target

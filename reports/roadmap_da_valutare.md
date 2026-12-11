@@ -12,7 +12,7 @@
 **Obiettivo:** Scheletro operativo stabile, leggero, asincrono, protetto finanziariamente e monitorato in tempo reale.
 
 - **Architettura Dual-Brain (multi-agente):** Brain principale su DeepSeek R1/V3 per ragionamento complesso; brain secondario Gemini per elaborazioni creative veloci; micro-agenti specializzati ed effimeri coordinati dal core.
-- **Deployment containerizzato:** Docker su VPS Hetzner CX33/CX22 con NVMe per isolamento microservizi.
+- **Deployment containerizzato:** Docker su VPS Hetzner CX33/CX22 con NVMe per isolamento microservizi. *(Nota del 10 dicembre 2026: Hetzner non c'è più; il server scelto è Netcup, roadmap R5.)*
 - **Financial Router & Token Budgeting:** Demone isolato che tronca connessioni al superamento soglia; monitoraggio costi API in tempo reale; blocco rigido giornaliero; switch dinamico modelli (commerciali per ragionamento, open-source/cinesi a costo zero per routine).
 - **Scratchpad Dinamico (RAM di Stato):** File di stato persistente (`state.json` o Markdown) con roadmap attiva, micro-task del giorno, preferenze utente — letto e sovrascritto istantaneamente dall'agente.
 - **Auto-Telemetria Infrastrutturale:** Monitoraggio CPU/RAM/NVMe prima di micro-training o calcoli pesanti per prevenire crash server.
