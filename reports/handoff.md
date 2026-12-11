@@ -39,6 +39,8 @@ NB: regola «n/d» — il conteggio di `reports/handoff.md` non è misurabile me
 ## §3 GIT LOG --ONELINE (sessione)
 
 ```
+5e339dd4 chore(revisore): memoria review #968 — APPROVATO
+ba036375 docs(fine-task): R6 #467 — Cs e priorità dell'id (#967-CN), merge di main (#968-CN), riserve basse di M1 nello stato
 6a46034f chore(revisore): memoria review #968 — APPROVATO
 696aff45 merge: origin/main 7e14f177 (#451 #464) in claude/r6-pin-riserve (PR #467)
 c368e970 fix(memoria): R6 #467 — surrogati isolati fuori dal pin, l'id prima della chiave «#N» anche con get_contatto guasta
@@ -239,51 +241,54 @@ Output delle prove nello scratchpad:
 - suite: `/tmp/claude-0/s/503663808920/scratchpad/k967.txt`
 - uscite dei mutanti: `/tmp/claude-0/s/503663808920/scratchpad/mut967`
 
-### Review #968-CN (merge di origin/main 7e14f177, commit 696aff45)
+### Review #968-CN (merge di origin/main 7e14f177, commit 696aff45; riemissione)
 
 ## VERDETTO: APPROVATO
 
-Review **#968-CN**: merge in corso di origin/main 7e14f177 (porta la #451 R5 server e la #464 documenti) nel ramo `claude/r6-pin-riserve` (PR #467). HEAD c368e970, base b7b7c169, sha256 del diff staged 2a86c827, uguale prima e dopo la review.
+Riemissione della review **#968-CN**, non una review nuova: stesso esito, stesso contenuto. Il gate B la rifiutava perché le citazioni erano di file arrivati da main o di report; ora ci sono 5 citazioni del codice del ramo, che ho controllato davvero nel merge. Oggetto: merge di origin/main 7e14f177 (porta la #451 R5 server e la #464 documenti) nel ramo `claude/r6-pin-riserve` (PR #467). HEAD della review c368e970, base b7b7c169. Merge committato in 696aff45, ora HEAD 5e339dd4. Il diff c368e970..696aff45 ha sha256 2a86c827, lo stesso del diff staged rivisto.
 
 **Letture obbligatorie fatte**: CLAUDE.md (sez. 5, 8, 10), `reports/stato_progetto.md` (intestazione, «Su main», «PR aperte», riserve) e `.claude/agents/memoria_revisore.md` (le righe da #950 a #967).
 
+**Codice del ramo: intatto nel merge** (blob uguali a c368e970, al merge 696aff45 e a HEAD; main non li tocca dalla base)
+- `gas.py:124`: `_CATEGORIE_VIA_PIN` con Cs, il filtro dei campi del pin rivisto in #967-CN. Rischio esaminato: il merge riporta la versione di main senza Cf/Mn/Me/Co/Cn/Cs. Esito: ok, blob fabeef04 uguale al ramo.
+- `gas.py:5324`: `_trova_contatto_per_id`, che legge la rubrica prima di dare la chiave «#N» (#967-CN). Rischio esaminato: perdita della priorità dell'id. Esito: ok, stesso blob.
+- `modules/memory/store.py:867`: segno «non fidato» nella transazione dell'upsert, dopo l'INSERT (#965-CN). Rischio esaminato: atomicità persa nel merge. Esito: ok, blob 93e5028f uguale al ramo.
+- `modules/memory/store.py:898`: il segno nello stesso UPDATE del cambio di stato, mai tolto. Rischio esaminato: come sopra. Esito: ok.
+- `tests/test_unit_kernel.py:15585`: T124i, errore iniettato dopo l'INSERT (chiude R-965CN-1). Rischio esaminato: test del ramo perso o duplicato. Esito: ok, blob f2308bc0 uguale al ramo. Kernel sull'indice: 1347 PASS.
+
 **Controllo a tre vie, file per file, fra base, HEAD, main e indice (25 file)**
-- Codice e test del ramo: identici a HEAD, perché main non li tocca dalla base. Sono `gas.py`, `modules/memory/store.py` e `tests/test_unit_kernel.py`.
+- Codice e test del ramo: identici a HEAD. Sono `gas.py`, `modules/memory/store.py` e `tests/test_unit_kernel.py`.
 - File portati da main, identici a main perché il ramo non li tocca: macchina di controllo, server e documenti.
 - Indice contro main: dentro il perimetro di review differiscono solo quei 3 file. Nessun file della macchina di controllo è diverso da main.
-- Nessuna voce non risolta (`git ls-files -u` vuoto) e nessun marcatore di conflitto.
+- Nessuna voce non risolta e nessun marcatore di conflitto.
 
-**Elementi del diff esaminati**
-- `.claude/perimetro_review.txt:39`: aggiunge `scripts/server/` al perimetro. Rischio esaminato: il perimetro indebolito o diverso da main. Esito: ok, il file è identico a main.
-- `.github/workflows/ci.yml:287`: nuovo passo «Run server suite», con `if: always()` e `pipefail`. Rischi esaminati: la suite del server fuori dalla CI e un `paths-ignore`. Esito: ok, il file è identico a main e non c'è `paths-ignore`.
-- `tests/test_unit_server.py:40`: test di shellcheck, saltato se shellcheck non è installato. Rischio esaminato: un salto che nasconde un errore. Esito: ok. Qui saltano 2 test (shellcheck assente, e il caso «da root» a `tests/test_unit_server.py:156`); in CI shellcheck c'è.
-- `scripts/server/installa_server.sh:1`: file nuovo, portato da main. Rischio esaminato: una versione diversa da quella rivista nella #451 (review #939-941-R5, #949/#952-R5-merge). Esito: ok, il blob è identico a main.
-- `.claude/agents/memoria_revisore.md:2216`: le 4 righe del ramo. Rischio esaminato: righe perse o riordinate nell'unione. Esito: ok. Indice = main + le 4 righe del ramo (#965/#966/#967-CN e la lezione), confronto esatto, main prima (compresa la riga #950-DOC-merge che main ha inserito in mezzo).
-- `reports/stato_progetto.md:8`, `reports/stato_progetto.md:32`, `reports/stato_progetto.md:50`, `reports/stato_progetto.md:51`, `reports/stato_progetto.md:112`: intestazione «Su main (7e14f177)», #464 fra le mergiate, #467 aggiornata, #464 segnata MERGIATA e le 5 BASSE del secondo passaggio di M1 nelle riserve R6. Rispetto a main cambiano solo queste righe. Esito: ok. Il blocco #451 sta ora fra le riserve (`reports/stato_progetto.md:85`), quindi la R-954DOC-1 è chiusa su main.
-- Log di sessione (handoff, ultimo_report, diff_sessione): identici a HEAD, come vuole la regola 3. Esito: ok.
+**Contesto da main** (citazioni di contesto: i file sono arrivati da main, il loro blob è identico a main)
+- `.claude/perimetro_review.txt:39`: aggiunge `scripts/server/` al perimetro. Esito: ok, nessun indebolimento.
+- `.github/workflows/ci.yml:287`: passo «Run server suite», con `if: always()` e `pipefail`, senza `paths-ignore`. Esito: ok.
+- `tests/test_unit_server.py:40`: test di shellcheck, saltato se manca. Saltato qui insieme a `tests/test_unit_server.py:156` (caso «da root»); in CI shellcheck c'è. Esito: ok.
+- `scripts/server/installa_server.sh:1`: file nuovo, blob identico a main, già rivisto nella #451 (review #939-941-R5, #949/#952-R5-merge). Esito: ok.
 
-**Suite, rifatte da me sull'indice esportato (`git checkout-index`) e su main esportato**
+**Memoria e report**
+- Memoria: indice = main + le 4 righe del ramo, che partono da `.claude/agents/memoria_revisore.md:2212`. Confronto esatto, main prima. Nella prima emissione avevo scritto riga 2216, ed era sbagliato: nell'indice il file aveva 2215 righe.
+- Stato: rispetto a main cambiano solo intestazione 7e14f177 (`reports/stato_progetto.md:8`), #464 fra le mergiate (`reports/stato_progetto.md:32`), #467 aggiornata (`reports/stato_progetto.md:50`), #464 segnata MERGIATA (`reports/stato_progetto.md:51`) e le 5 BASSE del secondo passaggio di M1 nelle riserve R6 (`reports/stato_progetto.md:112`).
+- Log di sessione: identici a HEAD (regola 3).
+
+**Suite, rifatte da me sull'indice esportato e su main esportato**
 - Kernel sull'indice: 1347 PASS, 0 FAIL.
-- Kernel su main 7e14f177: 1333 PASS, 0 FAIL. Il delta del ramo è +14, cioè 9 + 2 + 3 di #965, #966 e #967-CN: il conteggio è main + delta del ramo.
-- `pytest tests/test_unit_server.py` sull'indice: 32 passed, 2 skipped.
+- Kernel su main: 1333 PASS, 0 FAIL. Il delta del ramo è +14 (9 + 2 + 3 di #965, #966 e #967-CN).
+- Server sull'indice: 32 passed, 2 skipped.
 
-**COSMETICHE** (non bloccanti, da sistemare quando capita)
-1. `reports/stato_progetto.md:4`: «Ultimo aggiornamento» dice ancora «main 927b3abc», mentre l'intestazione dice 7e14f177.
-2. `reports/stato_progetto.md:23` e `reports/stato_progetto.md:26`: la #458 compare due volte in «Su main». Viene da main.
-3. `reports/stato_progetto.md:47`: «tolte poi le PR mergiate» non elenca la #464, che resta nell'elenco come MERGIATA. È coerente con la scelta fatta, ma la frase è imprecisa.
+**COSMETICHE**
+1. `reports/stato_progetto.md:4`: «Ultimo aggiornamento» diceva «main 927b3abc». Corretta dopo la review in ba036375.
+2. `reports/stato_progetto.md:23` e `reports/stato_progetto.md:26`: la #458 compare due volte in «Su main». Viene da main ed è ancora aperta.
+3. `reports/stato_progetto.md:47`: «tolte poi le PR mergiate» non citava la #464. Corretta dopo la review in ba036375.
 
 **Rischi esplicitamente esclusi**
-- Non ho confrontato le 5 BASSE del secondo passaggio di M1 con la loro fonte: il passaggio è avvenuto in chat e non è nel repo. Ho verificato solo che stiano nelle riserve R6.
-- Non ho rivisto nel merito il codice di `scripts/server/`: l'hanno già rivisto le review #939-941-R5 e #949/#952-R5-merge. Ho solo verificato che i blob siano identici a main.
-- Shellcheck non è installato qui (test saltato): lo copre la CI.
-- Nessuna prova su un server Netcup vero: non c'è un server.
-
-**Memoria**: riga `#968-CN` aggiunta in coda a `/home/user/Gas/.claude/agents/memoria_revisore.md`, solo nel working tree e non in staging (stato `MM`). Lo sha del diff staged resta 2a86c827. Non ho lanciato `scripts/commit_memoria_revisore.sh`, perché durante un merge in corso git rifiuta i commit parziali: la riga va committata dopo il commit del merge. Nessuna lezione nuova.
-
-File di lavoro (nella scratchpad):
-- /tmp/claude-0/s/503663808920/scratchpad/k968_idx.txt (kernel sull'indice)
-- /tmp/claude-0/s/503663808920/scratchpad/k968_main.txt (kernel su main)
-- /tmp/claude-0/s/503663808920/scratchpad/srv968.txt (suite del server)
+- Non ho confrontato le 5 BASSE di M1 con la loro fonte, che sta in chat.
+- Non ho rivisto nel merito `scripts/server/` (già rivisto, blob uguali a main).
+- Shellcheck non è installato qui: lo copre la CI.
+- Nessuna prova su un server Netcup vero.
+- Non ho rivisto nel merito ba036375 (solo reports/, fuori dal perimetro): ho solo letto le righe dello stato citate qui.
 
 ## §5 DELTA TEST DEL MOTORE
 
