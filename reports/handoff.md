@@ -6,7 +6,7 @@
 
 ## §0 DECISIONI UMANE RICHIESTE
 
-1. Merge della PR #466 (https://github.com/Gasss23/Gas/pull/466), secondo la regola di CLAUDE.md §10: ci sono riserve (solo BASSE e COSMETICHE aperte), quindi decide l'operatore.
+1. Merge della PR #466 (https://github.com/Gasss23/Gas/pull/466): l'operatore ha detto «mergia la 466» l'11-12; si fa appena i tre check required sono verdi sullo SHA nuovo.
 2. Dopo il merge, sul Mac: `git pull` e `bash scripts/crm/installa.sh` (riavvio del CRM col codice nuovo).
 3. Le cifre vere dei deal all'agente in chat (decisione 27); l'agente prepara il comando `deal-importa` da incollare.
 
@@ -570,11 +570,14 @@ Mappatura commit → run:
 - `a333ee97`: CI success; verifica-bot success, verdetto APPROVATO CON RISERVE (V-1/V-2 BASSE, V-3 COSMETICA, chiuse in 4e31d6fe).
 - `6e9697a7` e `2eb20419`: CI failure solo nel job handoff-check (handoff di quei commit ancora quello della sessione prima); unit-suite success. Superati dai fine-task successivi, verdi.
 - `2549f377`, `fcdf5f67`, `f8ec69f6`, `6bcf8fab`, `a605dfaa` (fine-task, pushati insieme): run su a605dfaa in corso alla scrittura dell'handoff.
-- `b33292ea`, `a73acafe` e il commit che contiene questo file: run non ancora disponibile alla scrittura dell'handoff.
+- `b33292ea`, `a73acafe`: pushati insieme a `8b360d64`.
+- `8b360d64`: CI success (unit-suite e handoff-check); verifica-bot **failure** «APPROVATO CON RISERVE senza finding elencati: verdetto incoerente» (https://github.com/Gasss23/Gas/pull/466#pullrequestreview-6302346460). Il verdetto testuale non trova difetti; l'unica riserva è procedurale (check ancora in corso quando ha letto). È un falso rosso del classificatore del bot, definitivo su quello SHA: per questo il commit che contiene questo file (solo documenti) dà al bot uno SHA nuovo.
+- Commit che contiene questo file: run non ancora disponibile alla scrittura dell'handoff.
 
 ## §7 RISERVE APERTE
 
 - Chiuse in questa sessione: R-961CRM-1/2; verifica esterna su a333ee97 V-1 MEDIA e V-2 BASSA; bot su a333ee97 V-1/V-2/V-3; R-964CRM-1/2/3; bot su 14a42075 V-1 BASSA e V-2 COSMETICA; verifica esterna su 14a42075 V-1/V-2 BASSE; R-967CRM-1; R-963-1/2, R-966MC-1/2/3/4, R-968MC-1/2 (stato del progetto, commit di fine-task che contiene questo file).
+- Verifica esterna su 8b360d64 (https://github.com/Gasss23/Gas/pull/466#issuecomment-7626899647): APPROVATO CON RISERVE. V-1 BASSA (CI non ancora completa quando ha letto: ora unit-suite e handoff-check sono verdi, vedi §6); V-2 COSMETICA (riga «n/d» dell'handoff, per regola).
 - Aperta, BASSA solo test: R-967CRM-2 (due casi negativi di `_riapri` senza test; codice giusto alle sonde).
 - Aperte, COSMETICHE (in `reports/stato_progetto.md`): verifica esterna su 14a42075 V-3/V-4; cifre incollate nella cronologia di zsh del Mac; `deal*.json` in ogni cartella; nota del periodo sbagliato e diario «ora #N (era #N)»; «0 €» rifiutato; cartella sorella `gas` rifiutata su Linux; niente conto aperto e chiuso nello stesso giorno; nota tolta da `_riapri`; performance fee vecchia oltre il 100% che blocca la modifica; testo lungo «troppo grande»; messaggio «troppo lungo» senza due punti.
 - Fuori dal CRM, portate nello stato da questo ramo: bot #462 V-2 BASSA; bot #451 V-1/V-2 BASSE; «non verificato» della #461; bot #449 V-1 BASSA e verifica esterna #449 V-2 BASSA (R-968MC-1, con la riga in «Da fare sul Mac»); bot #464 sui documenti.

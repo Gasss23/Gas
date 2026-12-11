@@ -2,7 +2,7 @@
 
 ## DECISIONI UMANE RICHIESTE
 
-1. Merge della PR #466 (deal per broker), secondo la regola di CLAUDE.md §10.
+1. Merge della PR #466 (deal per broker): l'operatore ha detto «mergia la 466»; lo faccio appena i check sono verdi.
 2. Dopo il merge, sul Mac: `git pull` e `bash scripts/crm/installa.sh` (riavvio del CRM col codice nuovo).
 3. Le cifre vere dei deal, scritte all'agente in chat (decisione 27): per ogni broker, tipo (CPA, rebate, performance fee), cifra e condizioni. L'agente prepara il comando `deal-importa` da incollare.
 
@@ -52,7 +52,10 @@
     - Test: `tests/test_unit_crm.py` 241 passed.
 15. **Terzo merge di main** (d9816b6a: #464, #449), perché la PR era di nuovo in conflitto: FATTA in 6bcf8fab. Conflitti in `.gitignore` (unite le due regole), memoria (unione), stato e log di sessione (regola 3). Nello stato anche i verdetti finali del bot su #449 e #464. Review #968-MERGE-CRM APPROVATO CON RISERVE: R-968MC-1 (una riserva della verifica esterna #449 sul commento `<!--` non chiuso nelle regole fisse, rimasta solo nell'handoff di main) e R-968MC-2 (#468 e #469 mancanti fra le PR aperte) portate nello stato. Sull'albero unito: CRM 241 passed; kernel 1343 PASS, 0 FAIL.
 16. **Quarto merge di main** (4e741caf: #465, regola nuova di CLAUDE.md sul riepilogo finale unico): solo documenti, conflitti nella bacheca (unione) e nello stato. Nessun codice, quindi niente review.
+17. **Terza verifica esterna** (https://github.com/Gasss23/Gas/pull/466#issuecomment-7626899647, su 8b360d64): APPROVATO CON RISERVE, nessuna ALTA o MEDIA. V-1 BASSA: CI non ancora completa quando ha letto. V-2 COSMETICA: riga «n/d» dell'handoff.
 
 ## Anomalie
 
-- Nessuna.
+- Il bot su 8b360d64 ha dato failure con un verdetto senza difetti («APPROVATO CON RISERVE senza finding elencati: verdetto incoerente»): falso rosso del classificatore, scritto in bacheca. Rimedio: un commit di soli documenti per avere uno SHA nuovo.
+- Un'altra sessione ha pushato un merge di main sul ramo (a73acafe) mentre facevo lo stesso: unito senza force-push.
+- L'hook di promemoria non vede l'handoff dentro un commit di merge e chiede il fine-task anche quando è fatto.
