@@ -25,6 +25,7 @@
 - **Fetta 9 — Secondo riallineamento a main 927b3abc** (#463, #451; PR di nuovo in conflitto): `FATTA` (merge e8b95caa, review #966-MERGE-CRM APPROVATO CON RISERVE). Le sue quattro riserve riguardano solo lo stato del progetto e sono sistemate nel commit di fine-task che contiene questo file.
 - **Fetta 10 — Secondo giro di verdetti su 14a42075**: `FATTA` in f8ec69f6 (review #967-CRM APPROVATO CON RISERVE). Bot V-1 BASSA: tornare al broker di prima con la data del cambio e lo stesso deal riapre il suo periodo; bot V-2 COSMETICA: descrizione della PR aggiornata. Verifica esterna (https://github.com/Gasss23/Gas/pull/466#issuecomment-7625928253) V-1 BASSA: performance fee al massimo 100%; V-2 BASSA: importo enorme «troppo grande». R-967CRM-1 chiusa nella guida; R-967CRM-2 (solo test) aperta nello stato.
 - **Fetta 11 — Terzo riallineamento a main d9816b6a** (#464, #449; PR di nuovo in conflitto): `FATTA` (merge 6bcf8fab, review #968-MERGE-CRM APPROVATO CON RISERVE). R-968MC-1/2 riguardano lo stato e sono sistemate nel commit di fine-task che contiene questo file.
+- **Fetta 11b — Quarto riallineamento a main 4e741caf** (#465, solo CLAUDE.md e documenti): `FATTA` nel commit di merge che contiene questo file; conflitti solo nella bacheca e nello stato, nessun codice, quindi niente review.
 - **Fetta 12 — Cifre vere dei deal**: `DEFERITA` — le dà l'operatore (decisione 27).
 - **Fetta 13 — Conti su rebate e performance fee, proposte del motore legate alle CPA**: `DEFERITA` — servono lotti e profitti fatti sul broker, oggi non nel CRM.
 - Ramo: la PR #459 era chiusa (contenuto su main con la #460); ramo ripartito da main 28332bce e storia vecchia unita con un merge `-s ours` (2eb20419, file invariati), quindi nel §3 compaiono anche i commit della #459, già su main nel contenuto.
@@ -34,32 +35,33 @@
 ## §2 GIT DIFF --STAT (sessione)
 
 ```
- .claude/agents/memoria_revisore.md |  17 ++
+ .claude/agents/memoria_revisore.md |  17 +
  .gitignore                         |   3 +
- modules/crm/__main__.py            | 163 +++++++++-
+ modules/crm/__main__.py            | 163 ++++++++-
  modules/crm/agente.py              |   3 +
- modules/crm/analisi.py             | 169 ++++++++++-
- modules/crm/demo.py                |  37 +++
+ modules/crm/analisi.py             | 169 ++++++++-
+ modules/crm/demo.py                |  37 ++
  modules/crm/scheda.py              |   6 +
  modules/crm/server.py              |  24 ++
- modules/crm/store.py               | 595 ++++++++++++++++++++++++++++++++++++-
- modules/crm/web/app.js             | 136 ++++++++-
+ modules/crm/store.py               | 595 +++++++++++++++++++++++++++++++-
+ modules/crm/web/app.js             | 136 +++++++-
  reports/bacheca.md                 |   1 +
  reports/crm/decisioni.md           |   2 +-
  reports/crm/guida.md               |   5 +-
- reports/diff_sessione.md           |  35 ++-
+ reports/diff_sessione.md           |  36 +-
  reports/handoff.md                 | n/d
  reports/roadmap.md                 |   2 +-
- reports/stato_progetto.md          |  41 ++-
- reports/ultimo_report.md           |  77 +++--
- tests/test_unit_crm.py             | 502 +++++++++++++++++++++++++++++++
+ reports/stato_progetto.md          |  44 +--
+ reports/ultimo_report.md           |  78 +++--
+ tests/test_unit_crm.py             | 502 +++++++++++++++++++++++++++
 ```
 
-NB: regola «n/d»: il conteggio di `reports/handoff.md` non si può misurare mentre il file si sta scrivendo, quindi la sua riga dice `n/d` e la riga del totale è tolta. Base: `d9816b6abaad24de3d26df9d10fbc59e0afadd07` (merge-base con main dopo il terzo riallineamento).
+NB: regola «n/d»: il conteggio di `reports/handoff.md` non si può misurare mentre il file si sta scrivendo, quindi la sua riga dice `n/d` e la riga del totale è tolta. Base: `4e741cafb8c496306c8b565ef371e26bbe67a459` (merge-base con main dopo il quarto riallineamento).
 
 ## §3 GIT LOG --ONELINE (sessione)
 
 ```
+a605dfaa docs(fine-task): report della #466 dopo il secondo giro di verdetti e il terzo riallineamento a main; riserve #967 e #968 nello stato
 6bcf8fab Merge di origin/main (d9816b6a: #464, #449) nella PR #466: conflitti in .gitignore (unite le due regole), memoria (unione), stato e log di sessione (regola 3); review #968-MERGE-CRM APPROVATO CON RISERVE
 f8ec69f6 fix(crm): verdetti su 14a42075 — tornare al broker di prima con la data del cambio riapre il suo periodo (bot V-1), performance fee al massimo 100% e importo enorme «troppo grande» (verifica esterna V-1/V-2)
 fcdf5f67 chore(revisore): memoria review #967 — APPROVATO CON RISERVE
@@ -90,7 +92,7 @@ a1bce8e0 docs(fine-task): report della copia cifrata del CRM accesa
 49ffb0e3 docs(stato): copia cifrata del CRM attiva sul Mac dal 10-12
 ```
 
-NB: i commit da `ca38e5e4` a `49ffb0e3` sono della PR #459 (chiusa); il loro contenuto è già su main con la #460 e il merge `2eb20419` non cambia nessun file (albero uguale a `eeca39b9`). Il commit di fine-task che contiene questo file non compare in questo log, per costruzione.
+NB: i commit da `ca38e5e4` a `49ffb0e3` sono della PR #459 (chiusa); il loro contenuto è già su main con la #460 e il merge `2eb20419` non cambia nessun file (albero uguale a `eeca39b9`). Il commit di merge di main 4e741caf che contiene questo file non compare in questo log, per costruzione.
 
 ## §4 VERDETTO DEL REVISORE (per commit motore)
 
@@ -565,8 +567,8 @@ Mappatura commit → run:
 - `14a42075` (fine-task precedente): CI 48816098679 success (unit-suite e handoff-check); verifica-bot 48816101141 success, verdetto testuale APPROVATO CON RISERVE (V-1 BASSA chiusa in f8ec69f6, V-2 COSMETICA chiusa aggiornando la descrizione della PR).
 - `a333ee97`: CI success; verifica-bot success, verdetto APPROVATO CON RISERVE (V-1/V-2 BASSE, V-3 COSMETICA, chiuse in 4e31d6fe).
 - `6e9697a7` e `2eb20419`: CI failure solo nel job handoff-check (handoff di quei commit ancora quello della sessione prima); unit-suite success. Superati dai fine-task successivi, verdi.
-- `2549f377`, `fcdf5f67`, `f8ec69f6`, `6bcf8fab`: non ancora pushati alla scrittura dell'handoff; nessuna run.
-- Commit di fine-task che contiene questo file: run non ancora disponibile alla scrittura dell'handoff.
+- `2549f377`, `fcdf5f67`, `f8ec69f6`, `6bcf8fab`, `a605dfaa` (fine-task, pushati insieme): run su a605dfaa in corso alla scrittura dell'handoff.
+- Commit di merge di main 4e741caf che contiene questo file: run non ancora disponibile alla scrittura dell'handoff.
 
 ## §7 RISERVE APERTE
 

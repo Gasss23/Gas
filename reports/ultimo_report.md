@@ -51,6 +51,7 @@
     - Review #967: R-967CRM-1 BASSA (la guida non diceva «stesso deal») corretta nella guida; R-967CRM-2 BASSA (due casi negativi senza test, codice giusto alle sonde) aperta nello stato.
     - Test: `tests/test_unit_crm.py` 241 passed.
 15. **Terzo merge di main** (d9816b6a: #464, #449), perché la PR era di nuovo in conflitto: FATTA in 6bcf8fab. Conflitti in `.gitignore` (unite le due regole), memoria (unione), stato e log di sessione (regola 3). Nello stato anche i verdetti finali del bot su #449 e #464. Review #968-MERGE-CRM APPROVATO CON RISERVE: R-968MC-1 (una riserva della verifica esterna #449 sul commento `<!--` non chiuso nelle regole fisse, rimasta solo nell'handoff di main) e R-968MC-2 (#468 e #469 mancanti fra le PR aperte) portate nello stato. Sull'albero unito: CRM 241 passed; kernel 1343 PASS, 0 FAIL.
+16. **Quarto merge di main** (4e741caf: #465, regola nuova di CLAUDE.md sul riepilogo finale unico): solo documenti, conflitti nella bacheca (unione) e nello stato. Nessun codice, quindi niente review.
 
 ## Anomalie
 

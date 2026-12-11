@@ -17,6 +17,7 @@
 | Merge di main 0dbb9bc1 (f7f1b16f) | Entrano #462 e #461; conflitti solo nei log di sessione | Verifica esterna #466 V-1 (PR in conflitto) |
 | Merge di main 927b3abc (e8b95caa) | Entrano #463 e #451; conflitti nei log di sessione, nella memoria e nello stato | PR di nuovo in conflitto |
 | Merge di main d9816b6a (6bcf8fab) | Entrano #464 e #449; conflitti in `.gitignore`, memoria, stato e log di sessione | PR di nuovo in conflitto |
+| Merge di main 4e741caf | Entra #465 (solo CLAUDE.md e documenti); conflitti nella bacheca e nello stato | PR di nuovo in conflitto |
 | `reports/bacheca.md` | Notizia sulla fetta e sulla regola delle cifre | Vale per tutte le chat |
 | `reports/stato_progetto.md` | Fetta del CRM, PR aperte, riserve (anche i verdetti del bot su #451, #461, #462, #466), da fare sul Mac, prossimo passo | Istituzione A; review #963 e #966 |
 | `.claude/agents/memoria_revisore.md` | Review #961-#968 | Memoria del revisore |
