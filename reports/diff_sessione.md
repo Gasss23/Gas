@@ -1,11 +1,12 @@
-# Diff della sessione — 2026-12-10 — R6 C-pin, seconda fetta (ramo `claude/r6-pin-campi`, PR #463)
+# Diff della sessione — 2026-12-11 — R6, riserve basse della #463 (ramo `claude/r6-pin-riserve`)
 
-> Si riscrive a ogni sessione: la storia completa sta in git. Il ramo è nato sopra la #447 (mergiata il 10-12) e contiene il merge di main 355cd0dc.
+> Si riscrive a ogni sessione: la storia completa sta in git. Ramo da main `b7b7c169` (con la #463).
 
 | File | Cosa è cambiato e perché |
 |---|---|
-| `gas.py` |  `_campi_kernel_pin` (nome del file, passo, esito della notte) e prossima azione dei lead mai come testo, ultimo contatto solo se data; `_chiave_diario` e `_riassumi_args`/`_esito_diario` per gli argomenti dei lead nel diario (F-diario-args); lead non fidati nel pin solo con id e stato, `_trova_contatto` per «#<id>» (rubrica illeggibile dichiarata), invisibili fuori da `_campo_pin`, nome del file fuori dal pin anonimo (secondo passaggio di M1 e V-1 del bot). |
-| `tests/test_unit_kernel.py` | T124 e T125 (scritti come T121 e T122, rinominati al merge di main) T124e-h (sicurezza) e controlli vecchi al formato nuovo. |
-| `.claude/agents/memoria_revisore.md` | Review #932-CN–#935-CN, #954-CN (merge di main), #955-CN–#957-CN e #961-CN (sicurezza), #958-CN–#960-CN (merge di main). |
-| `reports/roadmap.md`, `reports/stato_progetto.md` | R6, decisione 9 (pin) applicata da M1, PR #463, riserve finali del bot sulla #447. |
+| `modules/memory/store.py` | `upsert_contatto` e `update_stato_contatto` con `non_fidato`: segno nella stessa transazione della scrittura (secondo passaggio di M1). |
+| `gas.py` | Flag `_scrittura_lead_non_fidata` intorno a `execute_tool_call`; `_campo_pin` con NFC e senza Mn/Me/Co/Cn/U+2800; `[IN ATTESA]` per i lead parcheggiati; `_trova_contatto_per_id` (lapidi rotte, id e chiave «#N», rubrica letta se `get_contatto` fallisce). |
+| `tests/test_unit_kernel.py` | T124i-l nuovi; T124g e T124k aggiornati. |
+| `.claude/agents/memoria_revisore.md` | Review #965-CN e #966-CN. |
+| `reports/stato_progetto.md` | #463 tra le mergiate, ramo nuovo in «PR aperte», riserve R6 aggiornate. |
 | `reports/ultimo_report.md`, `reports/handoff.md`, `reports/diff_sessione.md` | Report di fine fetta. |
