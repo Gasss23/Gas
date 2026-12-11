@@ -924,3 +924,23 @@ def test_regole_fisse_illeggibili_non_fanno_perdere_il_resto(ambiente, monkeypat
     assert msg.startswith("salvati .gas_memory.db, .env, .gas_history.json")
     assert "gas_regole.md non leggibile" in msg
     assert "gas_regole.md" not in mac.visto_in_sorgente
+
+
+def test_regole_fisse_chmod_fallita_non_fa_perdere_il_resto(ambiente, monkeypatch):
+    """Secondo passaggio di M1 su #470, BASSA 2: se fallisce la chmod a 0600 del file
+    delle regole, si salta solo quel file (tolto dalla copia) e il resto si salva."""
+    root, dest, _ = ambiente
+    (root / "gas_regole.md").write_text("regole\n")
+    vera = cifrato.os.chmod
+
+    def chmod(p, *a, **kw):
+        if Path(p).name == "gas_regole.md":
+            raise PermissionError("chmod negata")
+        return vera(p, *a, **kw)
+    monkeypatch.setattr(cifrato.os, "chmod", chmod)
+    mac = _Mac()
+    finale, msg = cifrato.crea_backup_cifrato(root, esegui=mac)
+    assert finale is not None
+    assert msg.startswith("salvati .gas_memory.db, .env, .gas_history.json")
+    assert "gas_regole.md non leggibile" in msg
+    assert "gas_regole.md" not in mac.visto_in_sorgente

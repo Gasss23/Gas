@@ -143,25 +143,37 @@ def _prepara(root: Path, cartella_tmp: Path) -> Tuple[List[str], List[str]]:
                 saltati.append(nome)
             continue
         dest = cartella_tmp / nome
+        if nome in FILE_FACOLTATIVI:
+            if _copia_facoltativo(src, dest):
+                salvati.append(nome)
+            else:
+                saltati.append(f"{nome} non leggibile")
+            continue
         if nome.endswith(".db"):
             with contextlib.closing(sqlite3.connect(src.resolve().as_uri() + "?mode=ro",
                                                     uri=True)) as s, \
                     contextlib.closing(sqlite3.connect(str(dest))) as d:
                 s.backup(d)
-        elif nome in FILE_FACOLTATIVI:
-            try:
-                shutil.copyfile(src, dest)
-            except OSError as e:
-                log.warning("backup cifrato: %s non salvato (%s)", nome, type(e).__name__)
-                with contextlib.suppress(OSError):
-                    dest.unlink()
-                saltati.append(f"{nome} non leggibile")
-                continue
         else:
             shutil.copyfile(src, dest)
         os.chmod(dest, 0o600)
         salvati.append(nome)
     return salvati, saltati
+
+
+def _copia_facoltativo(src: Path, dest: Path) -> bool:
+    """Copia un file facoltativo (le regole fisse) con permessi 0600. Se la copia o la
+    chmod falliscono (secondo passaggio di M1 su #470, BASSA 2), il file a metà si toglie
+    e si torna False: un facoltativo non fa mai perdere il resto del backup."""
+    try:
+        shutil.copyfile(src, dest)
+        os.chmod(dest, 0o600)
+        return True
+    except OSError as e:
+        log.warning("backup cifrato: %s non salvato (%s)", src.name, type(e).__name__)
+        with contextlib.suppress(OSError):
+            dest.unlink()
+        return False
 
 
 def _pulisci_provvisori(voci: List[Path]) -> None:
