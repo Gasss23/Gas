@@ -1,0 +1,10 @@
+# R5 — orario del giro notturno (Persistent: se il server era spento, parte appena si riaccende).
+[Unit]
+Description=Gas - orario del giro notturno
+
+[Timer]
+OnCalendar=*-*-* @ORA@:00
+Persistent=true
+
+[Install]
+WantedBy=timers.target

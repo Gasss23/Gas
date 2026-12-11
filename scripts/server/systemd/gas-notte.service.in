@@ -1,0 +1,16 @@
+# R5 — giro notturno di Gas (lo avvia gas-notte.timer). Catalogo: ~/.gas_notte.yaml dell'utente di Gas.
+[Unit]
+Description=Gas - giro notturno
+After=network-online.target
+Wants=network-online.target
+OnFailure=gas-allarme@%n.service
+
+[Service]
+Type=oneshot
+User=@UTENTE@
+WorkingDirectory=@CARTELLA@
+ExecStart=@CARTELLA@/.venv/bin/python gas.py notte
+# 2 = un giro è già in corso: non è un guasto, niente allarme
+SuccessExitStatus=2
+PrivateTmp=true
+MemoryMax=@MEMORIA@

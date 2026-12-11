@@ -1,11 +1,21 @@
-# Diff della sessione — 2026-12-10 — R6 C-pin, seconda fetta (ramo `claude/r6-pin-campi`, PR #463)
+# Diff della sessione — 2026-12-10 — R5: preparazione del server Netcup
 
-> Si riscrive a ogni sessione: la storia completa sta in git. Il ramo è nato sopra la #447 (mergiata il 10-12) e contiene il merge di main 355cd0dc.
+Si riscrive a ogni sessione; la storia completa sta in git.
+
+Rispetto a main 5ff8b57e, mergiato nel ramo il 10 dicembre (prima 7c5b2700).
 
 | File | Cosa è cambiato e perché |
 |---|---|
-| `gas.py` |  `_campi_kernel_pin` (nome del file, passo, esito della notte) e prossima azione dei lead mai come testo, ultimo contatto solo se data; `_chiave_diario` e `_riassumi_args`/`_esito_diario` per gli argomenti dei lead nel diario (F-diario-args); lead non fidati nel pin solo con id e stato, `_trova_contatto` per «#<id>» (rubrica illeggibile dichiarata), invisibili fuori da `_campo_pin`, nome del file fuori dal pin anonimo (secondo passaggio di M1 e V-1 del bot). |
-| `tests/test_unit_kernel.py` | T124 e T125 (scritti come T121 e T122, rinominati al merge di main) T124e-h (sicurezza) e controlli vecchi al formato nuovo. |
-| `.claude/agents/memoria_revisore.md` | Review #932-CN–#935-CN, #954-CN (merge di main), #955-CN–#957-CN e #961-CN (sicurezza), #958-CN–#960-CN (merge di main). |
-| `reports/roadmap.md`, `reports/stato_progetto.md` | R6, decisione 9 (pin) applicata da M1, PR #463, riserve finali del bot sulla #447. |
-| `reports/ultimo_report.md`, `reports/handoff.md`, `reports/diff_sessione.md` | Report di fine fetta. |
+| `scripts/server/installa_server.sh` | Nuovo. Installazione idempotente del server da root: sicurezza, utenti, venv, servizi. Così il giorno dell'acquisto basta lanciarlo. |
+| `scripts/server/allarme.sh` | Nuovo. Avviso Telegram se un servizio cade o non è attivo, al massimo uno all'ora per servizio. |
+| `scripts/server/systemd/*.in` (7 file) | Nuovi. Modelli delle unità: bot sempre acceso, giro notturno col timer, ripresa al boot, allarme, controllo «uomo morto». |
+| `tests/test_unit_server.py` | Nuovo. Test di sintassi, shellcheck, unità generate e allarme, con comandi finti. |
+| `.github/workflows/ci.yml` | Un passo nuovo che lancia la suite del server. |
+| `.claude/perimetro_review.txt` | `scripts/server/` entra nel perimetro di review: gira da root e come servizio. |
+| `.claude/agents/memoria_revisore.md` | Righe delle review #939, #940 e #941 R5, scritte dal revisore. |
+| `reports/guida_server_netcup.md` | Nuovo. La guida passo passo per l'operatore. |
+| `reports/roadmap.md` | R5 e capitolo 8: messa in sicurezza e servizi «preparati»; il backup manca. |
+| `reports/stato_progetto.md` | La PR R5, le riserve, la decisione su backup e Claude sul server, i prossimi passi. |
+| `reports/ultimo_report.md`, `reports/handoff.md`, `reports/diff_sessione.md` | Report di fine task. |
+
+Riallineato a main b7b7c169 (#461, #463) l'11 dicembre: il diff di sessione è contro quella base.
