@@ -1383,6 +1383,26 @@ class TestWorkflow:
         assert "SEMPRE come" in prompt and "<U+XXXX>" in prompt and "mai il carattere vero" in prompt
         assert "in qualunque campo" in prompt and "a capo e tab restano normali" in prompt  # V-1/V-2 bot #309
 
+    def test_prompt_check_in_corso_e_riserve_senza_finding(self, wf):
+        """Falso rosso #466 su 8b360d64 (11-12): il bot ha dato «APPROVATO CON RISERVE» con il
+        campo finding vuoto, solo perché il suo stesso check era in corso. Il prompt dice che
+        i check in corso vanno in NON VERIFICATO e che «CON RISERVE» vuole almeno un V-n."""
+        prompt = wf["jobs"]["verifica"]["env"]["PROMPT"]
+        piatto = " ".join(prompt.split())  # indipendente da a capo e rientri
+        assert 'il tuo stesso lavoro (i job "verifica" ed "esito"' in piatto
+        assert "non è una riserva" in piatto
+        # R-973BOT-1: il proprio check annullato in un giro prima (RIPROVA) non è un check rosso.
+        assert ('Anche un "verifica-bot" annullato in un giro precedente sullo stesso commit è '
+                "un tuo tentativo non concluso, non un check della CI da giudicare") in piatto
+        assert "vanno in NON VERIFICATO" in piatto and "mai come motivo del verdetto" in piatto
+        # R-972BOT-1: un check già rosso non è un'attesa da mettere in NON VERIFICATO.
+        assert ("già concluso in failure o annullato è invece un fatto da giudicare: un "
+                "finding o BOCCIATO, mai una voce di NON VERIFICATO") in piatto
+        assert ('"APPROVATO CON RISERVE" vuol dire almeno un finding V-n nel campo "finding"'
+                in piatto)
+        assert 'senza nessun finding il verdetto è "APPROVATO"' in piatto
+        assert "vale come NO definitivo" in piatto and "caso #466 su 8b360d64" in piatto
+
 
 # ---------------------------------------------------------------------------
 # Fetta bot M2 (5 nov): due verdetti VERI letti male e il verdetto mascherato dai secret
@@ -1659,6 +1679,21 @@ class TestEtichettaDecide:
                                           "verdetto APPROVATO CON RISERVE senza finding ALTA/MEDIA")
         v["testo"] = testo.replace("V-2 (BASSA) —", "V-2 —")  # senza etichetta: NO come prima
         assert be.decidi(v, SHA, SHA)[0] == "COMMENT"
+
+    def test_466_riserve_senza_finding_resta_no_e_approvato_passa(self):
+        """Bot #466 su 8b360d64 (11-12): «APPROVATO CON RISERVE» con il campo finding vuoto
+        (unica «riserva»: unit-suite e il proprio check in corso) → failure «incoerente».
+        Il controllo resta (è voluto); lo stesso testo con l'esito che il prompt ora chiede,
+        «APPROVATO», passa: le attese stanno già in NON VERIFICATO e in RACCOMANDAZIONE."""
+        testo = (DATI / "verdetto_466_8b360d64.txt").read_text(encoding="utf-8")
+        assert "pending/in_progress" in testo and "NON VERIFICATO:" in testo
+        v = _verdetto("APPROVATO CON RISERVE", [], testo)
+        assert be.decidi(v, SHA, SHA) == (
+            "COMMENT", "APPROVATO CON RISERVE senza finding elencati: verdetto incoerente")
+        titolo = "VERIFICA ESTERNA #466 — APPROVATO CON RISERVE"
+        assert testo.count(titolo) == 1
+        v = _verdetto("APPROVATO", [], testo.replace(titolo, "VERIFICA ESTERNA #466 — APPROVATO"))
+        assert be.decidi(v, SHA, SHA) == ("APPROVE", "verdetto APPROVATO senza finding ALTA/MEDIA")
 
     def test_394_parola_di_gravita_nel_corpo_non_e_una_gravita(self):
         """Bot #394 su 73dbff1b (21 nov): V-1 (BASSA) diceva «sui termini gravi del bot»
