@@ -1,0 +1,23 @@
+VERIFICA ESTERNA #466 — APPROVATO CON RISERVE
+Metodo: lettura del codice al commit 8b360d6 nella cartella ./pr (Read/Grep) e del diff completo via `gh pr diff 466`; stato dei check via `gh pr checks 466` e `gh run view`. VINCOLO d'ambiente: non è consentito eseguire codice/test; gli esiti dei test vengono dalla CI reale. Non ho eseguito test né script della PR. Repo reale non toccato.
+
+CLAIM VERIFICATI:
+- «Tabelle crm_broker, crm_deal, crm_clienti_broker; si creano da sole sui DB già esistenti» — VERO: _SCHEMA usa CREATE TABLE IF NOT EXISTS (store.py), quindi un DB già creato le aggiunge senza migrazione dedicata.
+- «Coerenza tipo/cifra controllata anche dal DB» — VERO: CHECK su crm_deal (cpa→importo>0, performance_fee→percentuale_bp>0, rebate→importo o percentuale) più _deal_coerente in Python; un test fa un INSERT grezzo che solleva IntegrityError.
+- «Un solo broker attuale; niente periodi accavallati né di zero giorni; stessa data d'arrivo = correzione» — VERO: indice unico parziale idx_crm_cb_attuale (WHERE al IS NULL), _controlla_periodo (overlap a intervalli semiaperti con sentinella 9999-12-31 e divieto al==dal), rami correzione/_riapri in cambia_broker; coperti dai test.
+- «CPA possibili: già sul broker / ci è già stato (solo nuovi) / confronto deposito-capitale solo se in EUR» — VERO: analisi.cpa_possibili; test verifica motivi, deposito_ok e ordinamento (possibili prima, poi deposito mancante).
+- «deal-importa: JSON da stdin o file, tutto-o-niente, idempotente, rifiuta un file dentro la cartella di Gas» — VERO: importa_broker_deal in singola transazione (_scrivi con BEGIN IMMEDIATE); cmd_deal_importa confronta parts().casefold() del path resolve() con ROOT; test tutto-o-niente, no-doppioni e CLI presenti.
+- «.gitignore ignora deal*.json» — VERO (riga aggiunta con motivazione).
+- «Le cifre non entrano in diario, scheda offline, consultazione di Gas, testi ai clienti» — VERO per lettura statica: gli eventi broker/deal scrivono solo id e nomi di campo, mai valori; scrittore.py non ha alcun riferimento a broker/deal; scheda.py e agente.py mostrano solo «Broker/Broker attuale: <nome> (dal …)»; un test blinda il contesto dello scrittore (vieta Beta/CPA/250/10.000/deal/broker).
+- «11 test nuovi» — VERO: il blocco deal di tests/test_unit_crm.py aggiunge 11 funzioni test_*.
+- Riserve dichiarate chiuse (R-961CRM-1/2, R-964CRM-*, bot V-1 periodi di zero giorni, verifica esterna V-1 performance fee >100%, V-2 messaggio «importo troppo grande» e regola .gitignore, V-3 zero in deal-importa) — VERO per lettura: i relativi controlli/commenti sono nel codice (PERFORMANCE_FEE_MAX_BP, len(t)>24 con messaggio dedicato, _RE_ZERO/_importo_o_zero, _riapri/correzione, nome_broker con NFKC e cap lunghezza, storico_broker dal periodo aperto).
+
+FINDING: nessun difetto di correttezza bloccante emerso dalla lettura avversaria (overlap dei periodi, ramo correzione/riapertura, idempotenza e atomicità dell'import, coerenza dei deal, assenza di cifre nei canali verso il cliente). Il codice è lineare, tipizzato e coerente con reports/crm/decisioni.md (24, 26, 27).
+
+NON VERIFICATO:
+- Esiti dei test e verde CI sullo SHA 8b360d6: al momento della verifica unit-suite e verifica-bot risultavano ancora pending/in_progress (handoff-check e smista già pass). Non potendo eseguire test qui, i conteggi dichiarati (CRM 330 passed/2 skipped e kernel 1337 PASS sull'albero unito; CRM 241 passed) non sono riproducibili in questo ambiente: fanno fede gli esiti della CI reale.
+- Comportamento sul Mac (scripts/crm/installa.sh e deal-importa con le cifre vere): non riproducibile qui.
+
+RISERVA (motivo del «con riserve»): è procedurale, non un difetto di codice — al momento della verifica i check required unit-suite e verifica-bot non erano ancora chiusi. Merge solo quando sullo SHA 8b360d6 i tre check required sono soddisfatti (unit-suite e handoff-check verdi, verifica-bot success) e il verdetto testuale del bot è coerente.
+
+RACCOMANDAZIONE: attendere la chiusura verde di unit-suite e verifica-bot sullo SHA pinnato; nessuna modifica di codice richiesta prima del merge.
