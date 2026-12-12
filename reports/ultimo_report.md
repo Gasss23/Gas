@@ -27,6 +27,11 @@ Fetta unica: **falso rosso del bot** (chiesta da M1 dopo la #464) — **FATTA**.
 
 - Merge di main 9fa54d9e (#467) l'11-12: conflitti solo in memoria e log di sessione (regola 3). Review #964-BOT-merge: APPROVATO. Kernel sull'indice 1353 PASS, 0 FAIL; verifica_bot + gasmerge 1018 passed. Nello stato: #467 tra le mergiate e in «Da fare sul Mac», riserve del bot su 05e31774 nella voce #469 (V-1 BASSA in una fetta dopo, per decisione di M1).
 
+- Merge di main 6486c86c (#466 CRM), 12-12. Conflitti in memoria, bacheca, stato e log di sessione (regola 3).
+  - Review #971-BOT-merge: APPROVATO CON RISERVE. Kernel 1353 PASS, 0 FAIL; verifica_bot, gasmerge e CRM 1259 passed.
+  - Stato: le righe su #466 sono quelle della PR #471 della chat CRM; #471 e #472 sono tra le aperte (riserva BASSA chiusa). Le cosmetiche «il 12-12 anche #466» e «Prossimi passi» sono chiuse dalle stesse righe.
+  - Il falso rosso CRM su 8b360d64 è un altro caso, che questa PR non copre: «CON RISERVE» senza finding V-n viene giudicato incoerente. Il rimedio sta nel prompt del bot e lo decide l'operatore. È scritto nella voce #469 dello stato.
+
 ## Anomalie
 
 Nessuna.

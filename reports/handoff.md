@@ -21,14 +21,14 @@ La PR è stata creata con `gh api repos/Gasss23/Gas/pulls -X POST`, che ha rispo
 ## §2 GIT DIFF --STAT (sessione)
 
 ```
- .claude/agents/memoria_revisore.md |   4 ++++
+ .claude/agents/memoria_revisore.md |   7 ++++
  reports/bacheca.md                 |   1 +
- reports/diff_sessione.md           |  20 +++++++++++--------
+ reports/diff_sessione.md           |  39 +++++++++------------
  reports/handoff.md                 | n/d
- reports/stato_progetto.md          |  13 +++++++------
- reports/ultimo_report.md           |  36 ++++++++++++++++++++--------------
- scripts/bot_esito.py               |  16 +++++++++++++++
- tests/test_unit_verifica_bot.py    |  63 +++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+ reports/stato_progetto.md          |  22 ++++++------
+ reports/ultimo_report.md           |  82 ++++++++++++++++-----------------------------
+ scripts/bot_esito.py               |  16 +++++++++
+ tests/test_unit_verifica_bot.py    |  63 ++++++++++++++++++++++++++++++++++
 ```
 
 NB: la riga di `reports/handoff.md` porta `n/d` e manca la riga di totale (regola «n/d» del §2). Le barre lunghe sono accorciate; i numeri sono quelli reali.
@@ -36,6 +36,8 @@ NB: la riga di `reports/handoff.md` porta `n/d` e manca la riga di totale (regol
 ## §3 GIT LOG --ONELINE (sessione)
 
 ```
+f9a7c607 Merge di origin/main 6486c86c (#466) nel ramo della #469: memoria e bacheca unite, stato con #466 tra le mergiate e la voce #469 del ramo, report del ramo (regola 3, review #971-BOT-merge)
+e6ecece6 docs(fine-task): #469, report dopo il merge di main 9fa54d9e (review #964-BOT-merge), riserve del bot nello stato
 d41a2e5d Merge di origin/main 9fa54d9e (#467) nel ramo della #469: memoria unita, stato con #467 tra le mergiate e le riserve del bot sulla #469, report del ramo (regola 3, review #964-BOT-merge)
 05e31774 docs(fine-task): #469, report dopo il merge di main 4e741caf (#465)
 d9885c0c Merge di origin/main 4e741caf (#465) nel ramo della #469: bacheca con le due notizie dell'11-12, stato di main più la riga del ramo (regola 3)
@@ -162,7 +164,69 @@ Review #964-BOT-merge: merge in corso di origin/main 9fa54d9e (#467) in `claude/
 
 Riga `#964-BOT-merge — 2026-12-11 — APPROVATO — … Nessuna lezione nuova.` aggiunta in coda a `.claude/agents/memoria_revisore.md` del worktree, solo nel working tree (merge in corso, non in staging, non committata).
 
+### Review #971-BOT-merge
+
+## VERDETTO: APPROVATO CON RISERVE
+
+Review #971-BOT-merge: merge in corso di origin/main 6486c86c (#466 CRM, deal per broker) in `claude/bot-nessun-finding` (PR #469), HEAD e6ecece6, base 9fa54d9e, nel worktree della sessione. Lo sha256 del diff staged (c59154f6 contro HEAD, 825fe045 contro main) è uguale prima e dopo la review. Prima ho letto CLAUDE.md (§5), `reports/stato_progetto.md` e la mia memoria.
+
+**Controllo a tre vie per blob, sui 326 file.** Nessun file aggiunto o tolto, nessuna voce non risolta, nessun marcatore.
+- File solo di main, uguali a main: `.gitignore`, `modules/crm/*` (8 file), `reports/crm/decisioni.md`, `reports/crm/guida.md`, `reports/roadmap.md`, `tests/test_unit_crm.py`.
+- File del ramo, uguali a HEAD: `scripts/bot_esito.py`, `tests/test_unit_verifica_bot.py`.
+- Log di sessione (handoff, ultimo_report, diff_sessione): uguali a HEAD (regola 3).
+- Memoria: main più le 4 righe del ramo in coda. Unione esatta, nessuna riga della base sparita (verifica per numero di riga).
+- Bacheca: main più la riga della sotto-chat di M1. Unione esatta.
+- Stato contro main, solo 4 differenze:
+  - intestazione «Su main (6486c86c, 12 dicembre)» e «Ultimo aggiornamento» del 12-12;
+  - #466 tra le mergiate;
+  - #466 tolta dalle aperte;
+  - al posto della riga corta di main, la riga **#469** uguale a HEAD (riserve del bot su 05e31774).
+
+  «Da fare sul Mac» è quello di main: copre già la #467 e il passo dopo il merge della #466 (`git pull` e `installa.sh`).
+
+**Elementi del diff esaminati**
+1. `scripts/bot_esito.py:447` — regex `_RIGA_NESSUN_GRAVE` del ramo. Rischio: persa o alterata nel merge. Esito: **ok**, blob uguale a HEAD.
+2. `scripts/bot_esito.py:460` — filtro in `_gravita_nel_testo`. Rischio: interferenze con la #466. Esito: **ok**, il CRM non importa `bot_esito` e main non tocca il file.
+3. `scripts/bot_esito.py:688` — controllo «APPROVATO CON RISERVE senza finding → incoerente». Rischio: che la #469 debba coprire anche il falso rosso CRM. Esito: non lo copre (vedi sotto).
+4. `tests/test_unit_verifica_bot.py:444` — `test_con_riserve_senza_finding` fissa quel comportamento come voluto. Esito: **ok**.
+5. `modules/crm/store.py:269` e `modules/crm/store.py:279` — tabelle `crm_broker` e `crm_deal` con `CREATE TABLE IF NOT EXISTS`. Rischio: blob diverso da main. Esito: **ok**, uguale a main.
+6. `.gitignore:79` — regola `deal*.json`. Rischio: che nasconda un file già nel repo. Esito: **ok**, nessun file tracciato corrisponde.
+7. `tests/test_unit_crm.py:3957` — test dei deal, uguale a main. Esito: **ok**, la suite passa sull'indice.
+8. Contesto, `.github/workflows/verifica-bot.yml:144`: il prompt del bot non dice che il suo check `verifica-bot` è sempre in corso mentre verifica, né che un «CON RISERVE» richiede almeno un finding V-n.
+
+**La riga della bacheca su 8b360d64 è un altro caso, non coperto dalla #469.** Ho letto il check su GitHub: il bot ha dato APPROVATO CON RISERVE con `finding=[]`, e l'unica riserva era procedurale (unit-suite e `verifica-bot`, cioè il suo stesso check, ancora in corso). Il testo non contiene «Nessun finding ALTA o MEDIA».
+- Il classificatore si ferma a `scripts/bot_esito.py:688`, prima di `_gravita_nel_testo` e quindi prima della correzione della #469.
+- Prova sull'indice con il testo vero:
+  - `finding=[]` dà COMMENT «incoerente»;
+  - `_gravita_nel_testo` restituisce un insieme vuoto;
+  - lo stesso testo con una V-1 BASSA darebbe APPROVE.
+
+Il controllo è voluto (test al punto 4) e non va allentato. Il rimedio sta nel prompt del bot: mettere le attese sui check in NON VERIFICATO, oppure chiedere una V-n BASSA. Tocca la macchina del bot, quindi decide l'operatore. Può ripetersi, perché il bot vede sempre il proprio check in corso.
+
+**Suite sull'indice** (esportato con checkout-index)
+- `test_unit_verifica_bot` + `test_unit_gasmerge` + `test_unit_crm`: 1259 passed.
+- Kernel con `HF_HUB_OFFLINE=1`: 1353 PASS, 0 FAIL, rc 0. Il primo giro aveva dato 1 FAIL su T79a («0 file»): era un mio artefatto, perché la cartella esportata aveva un `git init` senza file tracciati. Rifatto dopo `git add -A`: verde.
+
+**Riserve**
+- BASSA: «PR aperte» dice «ricontrollata il 12-12», ma su GitHub sono aperte anche la #471 (chat CRM, «Stato: #466 mergiata…», tocca lo stesso `reports/stato_progetto.md`, quindi un conflitto con la #469 è probabile) e la #472 (lezioni), aperte l'11-12. La mancanza viene da main, ma il ricontrollo dichiarato non l'ha corretta.
+- COSMETICHE:
+  - «il 12-12 anche #466», mentre `merged_at` è 2026-12-11T16:50 UTC;
+  - «Prossimi passi», punto 6: dice ancora «merge della #466» (testo di main);
+  - la catena «Ultimo aggiornamento» perde la voce dell'11-12 del ramo;
+  - lo stato ha 160 righe contro un tetto di 100 (ereditato).
+
+**Rischi esclusi**
+- Comportamento del CRM sul Mac (`installa.sh`, `deal-importa` con le cifre vere): non riproducibile qui; i file sono identici a main, già revisionato dalla sua chat.
+- Bot e CI su questo merge: non rilanciati, lo SHA del merge non esiste ancora.
+- Codice della #466: non rivisto nel merito; è identico blob per blob a main 6486c86c, ho controllato solo come si combina col ramo.
+
+**Memoria**
+
+Riga `#971-BOT-merge` e 2 lezioni (il bot vede il proprio check in corso; fare `git add -A` prima di far girare il kernel sull'indice esportato) in coda a `.claude/agents/memoria_revisore.md` del worktree, solo nel working tree. Non è in staging e non è committata; l'indice è rimasto quello di prima (sha c59154f6 prima e dopo).
+
 ## §5 DELTA TEST DEL MOTORE
+
+Dopo il merge di main 6486c86c (#466), sull'indice del merge (review #971-BOT-merge): kernel `1353 PASS, 0 FAIL`; verifica_bot + gasmerge + CRM `1259 passed`.
 
 Dopo il merge di main 9fa54d9e (#467), sull'indice del merge (review #964-BOT-merge): kernel `1353 PASS, 0 FAIL`, verifica_bot + gasmerge `1018 passed`.
 
@@ -175,22 +239,28 @@ tests/test_unit_gasmerge.py: 126 passed
 
 ## §6 STATO CI
 
-Output reale (`gh api repos/Gasss23/Gas/actions/runs?branch=claude/bot-nessun-finding`) alla scrittura dell'handoff, dopo il riallineamento a main 9fa54d9e:
+Output reale (`gh api repos/Gasss23/Gas/actions/runs?branch=claude/bot-nessun-finding`) alla scrittura dell'handoff, dopo il riallineamento a main 6486c86c:
 
 ```
+48826888006	verifica-bot	pull_request_target	e6ecece6	completed	success
+48826882645	CI	push	e6ecece6	completed	success
 48823244020	verifica-bot	pull_request_target	05e31774	completed	success
 48823237791	CI	push	05e31774	completed	success
 48821409373	verifica-bot	pull_request_target	e6076446	completed	success
 48821406714	CI	push	e6076446	completed	success
-48821228178	verifica-bot	pull_request_target	623af889	completed	cancelled
-48821226879	verifica-bot	pull_request_target	623af889	completed	cancelled
 ```
 
 Mappatura commit → run:
-- 05e31774 e i commit prima: le run elencate sopra e nei giri prima, con il loro SHA.
-- d41a2e5d (merge di main 9fa54d9e) e il commit di fine task: pushati insieme, quindi run non ancora disponibile alla scrittura dell'handoff.
+- e6ecece6 e i commit prima: le run elencate sopra e nei giri prima, con il loro SHA.
+- f9a7c607 (merge di main 6486c86c) e il commit di fine task: pushati insieme, quindi run non ancora disponibile alla scrittura dell'handoff.
 
 ## §7 RISERVE APERTE
+
+- Merge con main 6486c86c (#971-BOT-merge):
+  - BASSA (#471 e #472 mancanti tra le aperte): chiusa in questo fine task.
+  - COSMETICHE «il 12-12 anche #466» e «Prossimi passi»: chiuse con le righe della PR #471.
+  - Restano due COSMETICHE ereditate: la catena «Ultimo aggiornamento» e lo stato oltre le 100 righe.
+- Falso rosso CRM su 8b360d64 («CON RISERVE» senza finding V-n): è un altro caso, non coperto da questa PR. Il rimedio sta nel prompt del bot e lo decide l'operatore; è scritto nella voce #469 dello stato.
 
 - Bot su 05e31774: APPROVATO CON RISERVE (check neutral, macchina del bot).
   - V-1 BASSA: il filtro copre poche forme della frase (non «1. Nessun…», non l'NBSP); sbaglia solo dal lato prudente. Fetta dopo, per decisione di M1 dell'11-12; tracciata nello stato.
