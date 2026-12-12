@@ -76,7 +76,7 @@ python gas.py backup ripristina ~/Library/Mobile\ Documents/com~apple~CloudDocs/
 ```
 
 Risposta attesa: `[OK] ripristinati … in una cartella nuova: ~/Gas-ripristino-…`.
-Per usare davvero i file ripristinati: ferma Gas (bot Telegram, voce, timer della notte), copia a mano i tre file da quella cartella in `~/Gas`, poi riavvia.
+Per usare davvero i file ripristinati: ferma Gas (bot Telegram, voce, timer della notte), copia a mano i tre file nascosti da quella cartella in `~/Gas`, più `gas_regole.md` se c'è (le regole fisse), poi riavvia.
 
 ## Mac perso o rotto: come ripristinare su un Mac nuovo
 

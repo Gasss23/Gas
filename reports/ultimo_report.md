@@ -52,6 +52,8 @@ Sotto-chat di M1, ramo `claude/backup-gas-regole` da main d9816b6a, PR #470. Com
 
 - Merge di main 6486c86c (#466 CRM) il 12-12: conflitti in memoria, log di sessione e stato (regola 3). Review #971-R4-merge: APPROVATO CON RISERVE, solo sullo stato; kernel 1353 PASS, 0 FAIL; backup 65 e CRM 241 passed. Per R-971R4M-1 le righe dello stato su #466 sono quelle della PR #471 (chat CRM), così le due PR non si contendono le stesse righe; per R-971R4M-2 #471 e #472 sono tra le aperte.
 
+- Bot su abc750ad: APPROVATO CON RISERVE. V-1 BASSA: la guida del ripristino sullo stesso Mac diceva di copiare «i tre file»; ora dice anche `gas_regole.md`. V-2 COSMETICA (docstring di `backup_cifrato_cmd`): portata nello stato.
+
 ## Anomalie
 
 - Nessuna. `hdiutil` vero e il Portachiavi non sono provati: servono il Mac, e qui i test usano un `_Mac` finto.

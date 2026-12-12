@@ -27,14 +27,14 @@ La PR è stata creata con `gh api repos/Gasss23/Gas/pulls -X POST`, che ha rispo
 ## §2 GIT DIFF --STAT (sessione)
 
 ```
- .claude/agents/memoria_revisore.md |  11 ++++++
- modules/backup/cifrato.py          |  41 ++++++++++++++++---
- reports/diff_sessione.md           |  35 ++++++-----------
+ .claude/agents/memoria_revisore.md |  11 +++++
+ modules/backup/cifrato.py          |  41 +++++++++++++++---
+ reports/diff_sessione.md           |  35 ++++++---------
  reports/handoff.md                 | n/d
- reports/setup_backup_cifrato.md    |  11 +++++-
- reports/stato_progetto.md          |  30 +++++++++-----
- reports/ultimo_report.md           | 108 ++++++++++++++++++++++++--------------------------
- tests/test_unit_backup_cifrato.py  |  89 +++++++++++++++++++++++++++++++++++++++++
+ reports/setup_backup_cifrato.md    |  13 ++++--
+ reports/stato_progetto.md          |  31 +++++++++-----
+ reports/ultimo_report.md           | 110 +++++++++++++++++++++++------------------------
+ tests/test_unit_backup_cifrato.py  |  89 ++++++++++++++++++++++++++++++++++++++
 ```
 
 Diff contro main 6486c86c (ultimo merge di main nel ramo). NB: regola «n/d» — il conteggio di `reports/handoff.md` non è misurabile mentre lo si scrive e la riga di totale è tolta; gli altri conteggi sono presi con i report già in stage.
@@ -42,6 +42,7 @@ Diff contro main 6486c86c (ultimo merge di main nel ramo). NB: regola «n/d» �
 ## §3 GIT LOG --ONELINE (sessione)
 
 ```
+abc750ad docs(fine-task): #470, report dopo il merge di main 6486c86c (review #971-R4-merge); righe dello stato su #466 allineate alla #471, #471 e #472 tra le aperte
 99d21e91 Merge di origin/main 6486c86c (#466) nel ramo della #470: memoria unita, stato con #466 tra le mergiate e le riserve dei due lati, report del ramo (regola 3, review #971-R4-merge)
 eaa8e810 docs(fine-task): #470, report dopo il merge di main 9fa54d9e (review #963-R4-merge), riserve R-963R4M-1/2 nello stato
 4bf854a9 Merge di origin/main 9fa54d9e (#465, #467) nel ramo della #470: memoria unita, stato con #467 tra le mergiate e #470 tra le aperte, report del ramo (regola 3, review #963-R4-merge)
@@ -392,22 +393,24 @@ Nessun FAIL fuori scope.
 
 ## §6 STATO CI
 
-Output reale (`gh api repos/Gasss23/Gas/actions/runs?branch=claude/backup-gas-regole`) alla scrittura dell'handoff, dopo il riallineamento a main 6486c86c:
+Output reale (`gh api repos/Gasss23/Gas/actions/runs?branch=claude/backup-gas-regole`) alla scrittura dell'handoff:
 
 ```
+48910225622	verifica-bot	pull_request_target	abc750ad	completed	success
+48910225406	CI	push	abc750ad	completed	success
 48826147437	verifica-bot	pull_request_target	eaa8e810	completed	success
 48826143514	CI	push	eaa8e810	completed	success
-48825016449	verifica-bot	pull_request_target	bbdd529e	completed	success
-48825012845	CI	push	bbdd529e	completed	success
-48823805373	verifica-bot	pull_request_target	4e5a42ce	completed	success
-48823798888	CI	push	4e5a42ce	completed	success
 ```
 
 Mappatura commit → run:
-- eaa8e810 e i commit prima: le run elencate sopra e nei giri prima, con il loro SHA.
-- 99d21e91 (merge di main 6486c86c) e il commit di fine task: pushati insieme, quindi run non ancora disponibile alla scrittura dell'handoff.
+- abc750ad: CI e verifica-bot elencate sopra. Bot: APPROVATO CON RISERVE (check success); unit-suite success.
+- Commit di fine task (solo documenti): run non ancora disponibile alla scrittura dell'handoff.
 
 ## §7 RISERVE APERTE
+
+- Bot su abc750ad, APPROVATO CON RISERVE:
+  - V-1 BASSA: la guida del ripristino sullo stesso Mac diceva «i tre file». Chiusa in questo fine task: ora dice anche `gas_regole.md`.
+  - V-2 COSMETICA: la docstring di `backup_cifrato_cmd` non cita le regole. È nello stato.
 
 - Merge con main 6486c86c (#971-R4-merge):
   - R-971R4M-1: chiusa in questo fine task. Le righe dello stato su #466 sono quelle della PR #471 della chat CRM: #466 mergiata, bot su 9021d848 con V-2/V-3 COSMETICHE.
