@@ -1,6 +1,6 @@
 # HANDOFF — Dossier di fine sessione
 
-**Sessione:** 2026-12-11 — `gas_regole.md` nel backup cifrato, R-948R6M-2 (sotto-chat di M1). Ramo `claude/backup-gas-regole`, da main d9816b6a, riallineato a main 9fa54d9e, PR #470.
+**Sessione:** 2026-12-11 — `gas_regole.md` nel backup cifrato, R-948R6M-2 (sotto-chat di M1). Ramo `claude/backup-gas-regole`, da main d9816b6a, riallineato a main 6486c86c, PR #470.
 
 ---
 
@@ -27,21 +27,23 @@ La PR è stata creata con `gh api repos/Gasss23/Gas/pulls -X POST`, che ha rispo
 ## §2 GIT DIFF --STAT (sessione)
 
 ```
- .claude/agents/memoria_revisore.md |   9 +++++++
- modules/backup/cifrato.py          |  41 ++++++++++++++++++++++++-----
- reports/diff_sessione.md           |  20 +++++++-------
+ .claude/agents/memoria_revisore.md |  11 ++++++
+ modules/backup/cifrato.py          |  41 ++++++++++++++++---
+ reports/diff_sessione.md           |  35 ++++++-----------
  reports/handoff.md                 | n/d
- reports/setup_backup_cifrato.md    |  11 ++++++--
- reports/stato_progetto.md          |  24 ++++++++++++-----
- reports/ultimo_report.md           |  59 +++++++++++++++++++++++++++++++----------
- tests/test_unit_backup_cifrato.py  |  89 +++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+ reports/setup_backup_cifrato.md    |  11 +++++-
+ reports/stato_progetto.md          |  30 +++++++++-----
+ reports/ultimo_report.md           | 108 ++++++++++++++++++++++++--------------------------
+ tests/test_unit_backup_cifrato.py  |  89 +++++++++++++++++++++++++++++++++++++++++
 ```
 
-Diff contro main 9fa54d9e (ultimo merge di main nel ramo). NB: regola «n/d» — il conteggio di `reports/handoff.md` non è misurabile mentre lo si scrive e la riga di totale è tolta; gli altri conteggi sono presi con i report già in stage.
+Diff contro main 6486c86c (ultimo merge di main nel ramo). NB: regola «n/d» — il conteggio di `reports/handoff.md` non è misurabile mentre lo si scrive e la riga di totale è tolta; gli altri conteggi sono presi con i report già in stage.
 
 ## §3 GIT LOG --ONELINE (sessione)
 
 ```
+99d21e91 Merge di origin/main 6486c86c (#466) nel ramo della #470: memoria unita, stato con #466 tra le mergiate e le riserve dei due lati, report del ramo (regola 3, review #971-R4-merge)
+eaa8e810 docs(fine-task): #470, report dopo il merge di main 9fa54d9e (review #963-R4-merge), riserve R-963R4M-1/2 nello stato
 4bf854a9 Merge di origin/main 9fa54d9e (#465, #467) nel ramo della #470: memoria unita, stato con #467 tra le mergiate e #470 tra le aperte, report del ramo (regola 3, review #963-R4-merge)
 bbdd529e docs(fine-task): #470, report dopo la correzione della BASSA 2 del secondo passaggio di M1 (review #962-R4), riserve nello stato
 08dcd267 fix(r4): chmod del file facoltativo dentro il try (secondo passaggio di M1 su #470, BASSA 2)
@@ -306,7 +308,66 @@ Review #963-R4-merge: merge in corso di origin/main 9fa54d9e (#465, #467) in `cl
 
 In coda a `/home/user/Gas/.claude/agents/memoria_revisore.md` ho aggiunto la riga contatore #963-R4-merge e una lezione nuova: al merge di main, una PR arrivata con codice che gira sul Mac va messa anche in «Da fare sul Mac». Righe solo nel working tree, non in staging e non committate (merge in corso).
 
+### Review #971-R4-merge
+
+## VERDETTO: APPROVATO CON RISERVE
+
+Review #971-R4-merge (il #965 era già usato da #965-CRM e #965-CN: preso il primo numero libero in tutta la memoria). Merge in corso di origin/main 6486c86c (#466 CRM, deal per broker) in `claude/backup-gas-regole` (PR #470), HEAD eaa8e810, base 9fa54d9e. Sha256 del diff staged: 1cea59e5 contro HEAD (16 file, +1688/−32) e 40f8cb47 contro main (8 file, +474/−610), ricalcolati dopo i test e invariati.
+
+Ho letto CLAUDE.md §5/§8/§10, `reports/stato_progetto.md` (tutto, perché è sotto review) e le lezioni sui merge di `memoria_revisore.md`. Ho applicato quelle del #963-R4-merge (Mac), del #970 (controllo per numero di PR) e di R-924CRM-1 (bot sull'head finale).
+
+**Controllo a tre vie per blob**
+1. File solo di main — .gitignore, i 7 `modules/crm/*`, `modules/crm/web/app.js`, `tests/test_unit_crm.py`, `reports/crm/decisioni.md`, `reports/crm/guida.md`, roadmap, bacheca: tutti = blob di main.
+2. File del ramo — `modules/backup/cifrato.py` (803b0ff0), `tests/test_unit_backup_cifrato.py` (81559371), `reports/setup_backup_cifrato.md` (569d7a4d): = HEAD.
+3. Log di sessione — `handoff.md`, `ultimo_report.md`, `diff_sessione.md`: = HEAD.
+4. Memoria: indice = «main + le righe aggiunte dal ramo in coda» (cmp esatto). Main inserisce righe in mezzo, non solo in coda, ma nessuna riga della base si perde.
+5. Marcatori di conflitto: 0, sia nel diff sia nell'indice.
+6. Stato coerente con la risoluzione descritta:
+   - intestazione 6486c86c / 12-12 e «Ultimo aggiornamento» del 12-12;
+   - #466 tra le mergiate e tolta dalle aperte;
+   - la riga R-948R6M-2 del ramo sostituisce quella di main;
+   - blocco #470 (S470-1/3/4, R-962R4-1/2);
+   - bot #465 V-2/V-3 senza la sotto-riga della #467, che main ha già;
+   - presenti R-968MC-1, #467, #464 e CRM #466 di main.
+   Controllo per numero di PR, sezione per sezione, su base, HEAD e main: l'unica cosa persa è l'elenco delle review (#961–#970) nella riga «aperta» della #466, che non sono riserve.
+
+**Elementi esaminati**
+- `.gitignore:79` — regola `deal*.json` portata da main. Rischio: che tocchi il backup cifrato. FILE_SALVATI è un elenco per nome e nessuno corrisponde; `gas_regole.md` resta ignorato (`.gitignore:82`, verificato con check-ignore). **ok**
+- `modules/backup/cifrato.py:58` — FILE_SALVATI del ramo (blob di HEAD). Rischio: un file nuovo della #466 da salvare. La #466 non aggiunge file: i deal stanno nel DB del CRM (`modules/crm/store.py:41`, `.gas_memory_crm.db`, tabella a `modules/crm/store.py:279`), che R4 non salva perché ha già la sua copia cifrata giornaliera. `cifrato.py` importa solo la libreria standard. **ok**, nessuna interazione.
+- `modules/crm/__main__.py:468` e `modules/crm/analisi.py:455` — `descrivi_deal` e `vista_broker`, oggetto di V-2/V-3 del bot sull'head finale della #466. Rischio: riserve perse col cambio dei log. Esito: R-971R4M-1.
+- `tests/test_unit_backup_cifrato.py:929` — test della chmod fallita, invariato. **ok**
+- Suite sull'indice esportato (checkout-index nello scratchpad):
+  - `HF_HUB_OFFLINE=1 python tests/test_unit_kernel.py`: 1353 PASS, 0 FAIL, rc 0 — uguale al #963; `test_unit_kernel.py` non cambia in nessuno dei tre lati;
+  - pytest: backup 65 passed, CRM 241 passed (306 in tutto).
+
+**Bot sulle PR arrivate (lezione R-924CRM-1)**
+
+La #466 è mergiata sull'head 9021d848 (API). Check `verifica-bot` success, verdetto APPROVATO CON RISERVE, nessuna ALTA o MEDIA.
+- V-1 BASSA (CI non finita quando il bot ha letto): superata, unit-suite success su 9021d848 (API, 16:50:43).
+- V-2 COSMETICA: la docstring di `descrivi_deal` dice «stessa forma», ma `descriviDeal` in app.js scrive «deposito min.», « · » e «USD». **Manca** nello stato.
+- V-3 COSMETICA: `vista_broker` conta i clienti «perso» con un periodo aperto. **Manca** nello stato.
+
+**Riserve** (tutte sullo stato, nessuna sul codice)
+- R-971R4M-1 BASSA: lo stato non ha V-2 e V-3 del bot sull'head finale della #466, e tiene tre frasi da «#466 aperta»:
+  - la riga CRM a `reports/stato_progetto.md:42` («nella PR #466 (aperta…»);
+  - `reports/stato_progetto.md:140` («Dopo il merge della #466»);
+  - il prossimo passo 6 a `reports/stato_progetto.md:164` («merge della #466»).
+  La PR #471 aperta dalla chat CRM («Stato: #466 mergiata, verdetto finale del bot nelle riserve», solo documenti) corregge proprio queste righe, aggiunge la voce del bot su 9021d848 e corregge il punto della #467. Consiglio: adottare qui i suoi hunk dello stato, così #470 e #471 non si contendono le stesse righe; in alternativa riconciliare al merge della seconda.
+- R-971R4M-2 BASSA: «PR aperte» non elenca #471 e #472, aperte su GitHub (`gh api …/pulls?state=open` del 12-12: #472, #471, #470, #469, #468, #413). Sono nate dopo 6486c86c, quindi main non poteva averle.
+- COSMETICA: `reports/stato_progetto.md:34`, la riga della #467 finisce con «.» ma sotto c'è ancora la #466.
+
+**Non verificato**
+- Il comportamento sul Mac (riavvio del CRM con `installa.sh` dopo la #466, copia cifrata del DB CRM con le tabelle nuove): qui non si può riprodurre.
+- Mutanti sul codice CRM: non rifatti. Il codice è il blob di main già revisionato in #961–#970-CRM e il merge non lo cambia.
+- Commenti della verifica esterna #466 oltre 8b360d64: non letti. Per l'handoff di main le sue V-1/V-2 sono superate o «per regola».
+
+**Memoria**
+
+In coda a `/home/user/Gas/.claude/agents/memoria_revisore.md`, solo nel working tree (niente commit, niente `git add`): la riga contatore `#971-R4-merge — 2026-12-12 — APPROVATO CON RISERVE — …` e una lezione datata 2026-12-12. La lezione dice: al merge di main subito dopo una PR, cercare una PR di follow-up dello stato e adottarne le righe.
+
 ## §5 DELTA TEST DEL MOTORE
+
+Dopo il merge di main 6486c86c (#466), sull'indice del merge (review #971-R4-merge): kernel `1353 PASS, 0 FAIL`; backup cifrato `65 passed`, CRM `241 passed`.
 
 Dopo il merge di main 9fa54d9e (#467 porta 14 test del kernel), sull'indice del merge (review #963-R4-merge): kernel `1353 PASS, 0 FAIL`, backup cifrato `65 passed`.
 
@@ -331,22 +392,27 @@ Nessun FAIL fuori scope.
 
 ## §6 STATO CI
 
-Output reale (`gh api repos/Gasss23/Gas/actions/runs?branch=claude/backup-gas-regole`) alla scrittura dell'handoff, dopo il riallineamento a main 9fa54d9e:
+Output reale (`gh api repos/Gasss23/Gas/actions/runs?branch=claude/backup-gas-regole`) alla scrittura dell'handoff, dopo il riallineamento a main 6486c86c:
 
 ```
+48826147437	verifica-bot	pull_request_target	eaa8e810	completed	success
+48826143514	CI	push	eaa8e810	completed	success
 48825016449	verifica-bot	pull_request_target	bbdd529e	completed	success
-48825012845	CI	push	bbdd529e	in_progress	-
+48825012845	CI	push	bbdd529e	completed	success
 48823805373	verifica-bot	pull_request_target	4e5a42ce	completed	success
-48823798888	CI	push	4e5a42ce	in_progress	-
-48823010793	verifica-bot	pull_request_target	43d7010d	completed	cancelled
-48823003385	CI	push	43d7010d	completed	success
+48823798888	CI	push	4e5a42ce	completed	success
 ```
 
 Mappatura commit → run:
-- bbdd529e e i commit prima: le run elencate sopra e nei giri prima, con il loro SHA.
-- 4bf854a9 (merge di main 9fa54d9e) e il commit di fine task: pushati insieme, quindi run non ancora disponibile alla scrittura dell'handoff.
+- eaa8e810 e i commit prima: le run elencate sopra e nei giri prima, con il loro SHA.
+- 99d21e91 (merge di main 6486c86c) e il commit di fine task: pushati insieme, quindi run non ancora disponibile alla scrittura dell'handoff.
 
 ## §7 RISERVE APERTE
+
+- Merge con main 6486c86c (#971-R4-merge):
+  - R-971R4M-1: chiusa in questo fine task. Le righe dello stato su #466 sono quelle della PR #471 della chat CRM: #466 mergiata, bot su 9021d848 con V-2/V-3 COSMETICHE.
+  - R-971R4M-2: chiusa in questo fine task, #471 e #472 tra le aperte.
+  - La COSMETICA (riga della #467 che finiva con «.») è chiusa dalle stesse righe della #471.
 
 - Terza verifica esterna su bbdd529e: APPROVATO CON RISERVE (https://github.com/Gasss23/Gas/pull/470#issuecomment-7627170832).
   - V-1 MEDIA (PR in conflitto con main 9fa54d9e): chiusa dal merge 4bf854a9.

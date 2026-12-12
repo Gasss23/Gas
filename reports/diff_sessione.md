@@ -10,3 +10,5 @@
 - `reports/ultimo_report.md`, `reports/handoff.md`, `reports/diff_sessione.md` — report di fine task.
 
 Riallineato a main 9fa54d9e (#465, #467) l'11 dicembre: il diff di sessione è contro quella base.
+
+Riallineato a main 6486c86c (#466) il 12 dicembre: il diff di sessione è contro quella base.
