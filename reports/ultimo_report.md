@@ -26,6 +26,14 @@ Sotto-chat di M1, ramo `claude/bot-prompt-check-in-corso` da main 6486c86c, PR #
   - #973-BOT: APPROVATO CON RISERVE (R-973BOT-1, proprio check annullato, chiusa);
   - #974-BOT: APPROVATO, due cosmetiche nello stato.
 
+## Verifica esterna
+
+- Su 558e1d85: APPROVATO CON RISERVE (https://github.com/Gasss23/Gas/pull/473#issuecomment-7641206310).
+  - V-1 BASSA: nel §6 il check del bot risultava annullato. Il job del bot è fallito per l'ambiente: `apt-get update` ha preso un 403 da packages.microsoft.com. Il bot riparte su questo commit.
+  - V-2 BASSA: «senza finding il verdetto è APPROVATO» può spingere a tacere finding minori. È tracciata nello stato, con il fix proposto.
+  - V-3 COSMETICA: già dichiarata.
+
 ## Anomalie
 
 - L'effetto reale del prompt sul modello si vedrà solo al primo giro vero del bot.
+- Giro del bot su 558e1d85 non concluso per l'ambiente (403 dal mirror apt di Microsoft nel passo del sandbox): nessun legame con la PR.

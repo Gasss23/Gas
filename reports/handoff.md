@@ -27,15 +27,15 @@ La PR è stata creata con `gh api repos/Gasss23/Gas/pulls -X POST`, che ha rispo
 ## §2 GIT DIFF --STAT (sessione)
 
 ```
- .claude/agents/memoria_revisore.md                |  7 +++++++
- .github/workflows/verifica-bot.yml                | 11 +++++++++++
- reports/bacheca.md                                |  1 +
- reports/diff_sessione.md                          | 37 ++++++++++++++-----------------------
+ .claude/agents/memoria_revisore.md                |   7 ++++
+ .github/workflows/verifica-bot.yml                |  11 ++++++
+ reports/bacheca.md                                |   1 +
+ reports/diff_sessione.md                          |  37 +++++++------------
  reports/handoff.md | n/d
- reports/stato_progetto.md                         |  2 ++
- reports/ultimo_report.md                          | 82 +++++++++++++++++++++++++---------------------------------------------------------
- tests/dati_verifica_bot/verdetto_466_8b360d64.txt | 23 +++++++++++++++++++++++
- tests/test_unit_verifica_bot.py                   | 35 +++++++++++++++++++++++++++++++++++
+ reports/stato_progetto.md                         |   2 +
+ reports/ultimo_report.md                          |  90 +++++++++++++++++----------------------------
+ tests/dati_verifica_bot/verdetto_466_8b360d64.txt |  23 ++++++++++++
+ tests/test_unit_verifica_bot.py                   |  35 ++++++++++++++++++
 ```
 
 NB: regola «n/d» — il conteggio di `reports/handoff.md` non è misurabile mentre lo si scrive e la riga di totale è tolta; gli altri conteggi sono presi con i report già in stage.
@@ -43,6 +43,7 @@ NB: regola «n/d» — il conteggio di `reports/handoff.md` non è misurabile me
 ## §3 GIT LOG --ONELINE (sessione)
 
 ```
+558e1d85 docs(fine-task): #473, report, stato, bacheca e handoff con i verdetti #972-BOT, #973-BOT e #974-BOT
 f3dd518a fix(bot): prompt — il proprio check in corso non è una riserva, «CON RISERVE» vuole almeno un V-n (falso rosso #466 su 8b360d64)
 c4868a3c chore(revisore): memoria review #974 — APPROVATO
 cc8d2905 chore(revisore): memoria review #973 — APPROVATO CON RISERVE
@@ -180,16 +181,26 @@ Nessun FAIL fuori scope.
 Output reale (`gh api repos/Gasss23/Gas/actions/runs?branch=claude/bot-prompt-check-in-corso`) alla scrittura dell'handoff:
 
 ```
-48912302388	verifica-bot	pull_request_target	f3dd518a	in_progress	-
+48912482839	verifica-bot	pull_request_target	558e1d85	completed	failure
+48912481007	CI	push	558e1d85	in_progress	-
+48912302388	verifica-bot	pull_request_target	f3dd518a	completed	cancelled
 48912297526	verifica-bot	pull_request_target	f3dd518a	completed	skipped
 48912292846	CI	push	f3dd518a	in_progress	-
 ```
 
 Mappatura commit → run:
-- f3dd518a, pushato con i commit di memoria: le run elencate sopra (i commit di memoria non hanno una run propria).
-- Commit di fine task: run non ancora disponibile alla scrittura dell'handoff.
+- 558e1d85: CI 48912481007; verifica-bot 48912482839 failure.
+  - Il job «verifica» è fallito nel passo del sandbox: `apt-get update` ha preso «403 Forbidden» da packages.microsoft.com (exit 100), un problema dell'ambiente.
+  - Il check `verifica-bot` è stato pubblicato cancelled: «verifica NON conclusa, si può rilanciare».
+- f3dd518a: verifica-bot annullata dalla run successiva; CI 48912292846.
+- Commit di fine task: il bot riparte da solo, perché c'è l'etichetta `verifica`; la run non è ancora disponibile alla scrittura dell'handoff.
 
 ## §7 RISERVE APERTE
+
+- Verifica esterna su 558e1d85: APPROVATO CON RISERVE (https://github.com/Gasss23/Gas/pull/473#issuecomment-7641206310).
+  - V-1 BASSA: §6 non aggiornato (bot annullato per l'ambiente). Aggiornato qui; il bot riparte sul commit nuovo.
+  - V-2 BASSA: incentivo a tacere finding minori. Nello stato, col fix proposto («ma prima cerca di più»).
+  - V-3 COSMETICA: `unit-suite` annullata → finding o BOCCIATO. Scelta prudente, dichiarata.
 
 - R-972BOT-1 BASSA (check della CI già rosso): chiusa prima del commit (#973-BOT).
 - R-973BOT-1 BASSA (proprio check annullato in un giro prima): chiusa prima del commit (#974-BOT).
