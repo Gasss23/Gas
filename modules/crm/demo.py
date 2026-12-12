@@ -125,10 +125,47 @@ def popola(store: CRMStore, oggi: date | None = None, seme: int = 23) -> Dict[st
                 extra = mesi[len(mesi) // 2]
                 store.registra_movimento(pid, "deposito", capitale // 4, data=extra.isoformat(),
                                          fonte="demo", nota="versamento aggiuntivo")
+    _broker_demo(store, clienti, giorno, rnd)
     # qualche stato particolare, per vedere i casi limite
     store.aggiorna_cliente(clienti[21], autore="demo", stato="in_pausa")
     store.aggiorna_cliente(clienti[13], autore="demo", opt_out=True)
     return {"servizi": len(sid), "clienti": len(clienti)}
+
+
+def _broker_demo(store: CRMStore, clienti: List[int], giorno: date, rnd: random.Random) -> None:
+    """Broker e deal INVENTATI (decisioni 24, 26): cifre di fantasia, solo per vedere la
+    scheda Broker piena. I deal veri li inserisce l'agente nel DB vero, mai qui."""
+    conti = store.importa_broker_deal([
+        {"nome": "Broker Demo Alfa", "note": "Segnaposto (DEMO)", "deal": [
+            {"codice": "cpa-base", "tipo": "cpa", "nome": "CPA base (DEMO)", "valuta": "USD",
+             "importo_cents": 25_000, "deposito_minimo_cents": 50_000, "lotti_minimi_x100": 100},
+            {"codice": "rebate", "tipo": "rebate", "nome": "Rebate personale (DEMO)",
+             "importo_cents": 500}]},
+        {"nome": "Broker Demo Beta", "deal": [
+            {"codice": "pf", "tipo": "performance_fee", "nome": "Performance fee (DEMO)",
+             "percentuale_bp": 2000},
+            {"codice": "cpa", "tipo": "cpa", "nome": "CPA (DEMO)", "importo_cents": 30_000,
+             "deposito_minimo_cents": 100_000}]},
+        {"nome": "Broker Demo Gamma", "deal": [
+            {"codice": "cpa", "tipo": "cpa", "nome": "CPA nuovi clienti (DEMO)", "valuta": "USD",
+             "importo_cents": 40_000, "deposito_minimo_cents": 200_000}]},
+    ], autore="demo")
+    if conti["broker_nuovi"] != 3:
+        raise RuntimeError("il DB demo ha già dei broker: cancellalo e rifallo")
+    ids = {b["nome"]: int(b["id"]) for b in store.elenco_broker()}
+    alfa, beta, gamma = ids["Broker Demo Alfa"], ids["Broker Demo Beta"], ids["Broker Demo Gamma"]
+    un_anno_fa = date(giorno.year - 1, giorno.month, 1).isoformat()
+    sei_mesi_fa = date(giorno.year - (giorno.month <= 6), (giorno.month - 7) % 12 + 1, 1).isoformat()
+    for i, cid in enumerate(clienti):
+        if i % 7 == 6:
+            continue  # qualche cliente senza broker segnato
+        if i % 4 == 0:
+            # è passato da Gamma ad Alfa: la CPA di Gamma non vale più per lui
+            store.aggiungi_periodo_broker(cid, gamma, un_anno_fa, sei_mesi_fa, autore="demo")
+            store.cambia_broker(cid, alfa, dal=sei_mesi_fa, autore="demo")
+        else:
+            store.cambia_broker(cid, alfa if rnd.random() < 0.55 else beta, dal=un_anno_fa,
+                                autore="demo")
 
 
 def percorso_demo(root: Path) -> Path:

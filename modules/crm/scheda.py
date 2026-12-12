@@ -194,6 +194,12 @@ def righe_scheda(st: CRMStore) -> Optional[List[Tuple[str, str]]]:
         contatti = " · ".join(x for x in (c.get("telefono"), c.get("email")) if x)
         if contatti:
             out.append(("n", f"Contatti: {contatti}"))
+        attuale = analisi.broker_attuale(d, cid)
+        if attuale is not None:
+            # solo il broker attuale (decisione 24: «so già su che broker è»); le cifre dei
+            # deal non vanno nella scheda. R-961CRM-1: dal periodo aperto, non dall'ordine
+            nome_b = d.broker.get(int(attuale["broker_id"]), {}).get("nome") or f"broker {attuale['broker_id']}"
+            out.append(("n", f"Broker: {nome_b} (dal {_data_it(str(attuale['dal']))})"))
         metr = analisi.metriche_cliente(d, cid)
         posz = sorted(d.per_cliente.get(cid, []), key=lambda p: p.id)
         for pos in posz:
