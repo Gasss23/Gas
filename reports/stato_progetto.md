@@ -52,6 +52,7 @@ Elenco controllato su GitHub l'11-12 (`gh api …/pulls?state=open`): mergiate a
 - **#468** Stato: backup cifrato R4 attivo sul Mac, solo documenti (`claude/backup-cifrato-attivo`).
 - **#469** Bot: «Nessun finding ALTA o MEDIA.» non è più letta come gravità, falso rosso della #464 (`claude/bot-nessun-finding`).
 - **#466** (chat CRM) Deal per broker: scheda Broker, broker attuale e storico dei clienti, CPA possibili, `deal-importa` (`claude/nifty-galileo-3k7kbm`). Review #961, #962, #964, #965, #967 del CRM e merge di main #963, #966, #968, #970 (#970: la #467); verifica esterna e bot su a333ee97, 14a42075, 8b360d64 ed e033e606 APPROVATO CON RISERVE (su 8b360d64 il check è un falso rosso, bacheca 11-12), ALTA/MEDIA nessuna aperta (dettaglio in «Riserve aperte»).
+- **#474** Bot Telegram: avvisi di rete ripetuti del giro `getUpdates` taciuti, roadmap §5.5 (`claude/notte-nome-compito`, sotto-chat di M1). Review #965 e #966-RETE BOCCIATO, #967-RETE APPROVATO; cosmetica: il filtro non ha un try esplicito (§9), oggi non può sollevare.
 - **#413** (codex) sito TradeGasFX, solo documenti, ferma da novembre.
 
 ## Problemi dell'ambiente
