@@ -1,39 +1,21 @@
-# Ultimo report — 2026-12-11 — Bot: falso rosso con «Nessun finding ALTA o MEDIA.»
+# Ultimo report — 2026-12-11 — CRM: merge della #466 (deal per broker) e stato dopo il merge
 
 ## DECISIONI UMANE RICHIESTE
 
-1. Merge della PR #469 (https://github.com/Gasss23/Gas/pull/469). Tocca la macchina del bot, quindi il check sarà neutral e il merge lo decide l'operatore.
+1. Merge della PR #471 (solo `reports/`): stato dopo il merge della #466. Se il bot dà APPROVATO senza riserve la mergia l'agente; altrimenti decide l'operatore.
+2. Sul Mac, dopo la #466: `cd ~/Gas && git pull`, poi `bash scripts/crm/installa.sh` (riavvio del CRM col codice nuovo).
+3. Le cifre vere dei deal all'agente in chat (decisione 27): per ogni broker, tipo (CPA, rebate, performance fee), cifra e condizioni. L'agente prepara il comando `deal-importa` da incollare sul Mac.
 
 ## Esito
 
-Fetta unica: **falso rosso del bot** (chiesta da M1 dopo la #464) — **FATTA**.
+1. **Merge della #466** (richiesta dell'operatore «mergia la 466»): FATTA. La PR risulta mergiata l'11-12 alle 16:50 UTC (6486c86c), sull'head 9021d848, con i tre check required verdi su quello SHA: `unit-suite` success, `handoff-check` success, `verifica-bot` success. Il merge è registrato a nome Gasss23 (dalla sessione o dall'operatore; non l'ho fatto io con la chiamata REST, che avevo pronta: quando l'ho lanciata la PR era già chiusa).
+2. **Bot sull'head finale 9021d848**: APPROVATO CON RISERVE, nessuna ALTA o MEDIA. V-1 BASSA: CI non finita quando ha letto (poi `unit-suite` verde). V-2 COSMETICA: la docstring di `descrivi_deal` dice «stessa forma» della dashboard, ma i due testi sono diversi. V-3 COSMETICA: `vista_broker` conta tra i «clienti adesso» anche i clienti «perso» con un periodo aperto. Tutte e tre nello stato, voce «CRM #466».
+3. **Stato dopo il merge** (PR #471, solo `reports/`): FATTA. #466 tra le PR su main e tolta da «PR aperte»; verdetto finale del bot nelle riserve (regola R-924CRM-1); «Da fare sul Mac» e prossimo passo del CRM aggiornati.
+4. **Cifre vere dei deal**: DEFERITA — le deve dare l'operatore in chat (decisione 27); mai nel repo.
+5. **Conti su rebate e performance fee, proposte legate alle CPA**: DEFERITA — servono lotti e profitti fatti sul broker, oggi non nel CRM.
 
-- Sulla #464 (fd716857) il bot ha dato un verdetto con sole BASSE e COSMETICHE, ma il check è uscito failure. La causa: la frase finale «Nessun finding ALTA o MEDIA.» veniva letta come gravità da `_gravita_nel_testo` (`scripts/bot_esito.py`). L'ho verificato chiamando la funzione.
-- Correzione: `_RIGA_NESSUN_GRAVE` toglie solo la riga che è per intero quella frase. La regex è lineare.
-- Restano bloccanti (nel dubbio blocca):
-  - ogni aggiunta sulla riga;
-  - la virgola;
-  - «NESSUN» tutto maiuscolo;
-  - un finding vero;
-  - il campo strutturato;
-  - bidi e invisibili.
-- Test `TestNessunFindingGrave` (17 casi). Suite verifica_bot: 892 passed; gasmerge: 126 passed.
-- Revisore:
-  - #956-BOT APPROVATO CON RISERVE: regex quadratica senza punto finale e un test che non provava il testo libero, chiusi prima del commit;
-  - #957-BOT APPROVATO.
-- Notizia in bacheca e riga nello stato.
-
-- Merge di main 4e741caf (#465) l'11-12: conflitto solo nella bacheca, tenute le due notizie (regola 3); stato di main più la riga del ramo. Nessun file del perimetro dal lato di main (CLAUDE.md e report), quindi niente revisore sul merge.
-
-- Merge di main 9fa54d9e (#467) l'11-12: conflitti solo in memoria e log di sessione (regola 3). Review #964-BOT-merge: APPROVATO. Kernel sull'indice 1353 PASS, 0 FAIL; verifica_bot + gasmerge 1018 passed. Nello stato: #467 tra le mergiate e in «Da fare sul Mac», riserve del bot su 05e31774 nella voce #469 (V-1 BASSA in una fetta dopo, per decisione di M1).
-
-- Merge di main 6486c86c (#466 CRM), 12-12. Conflitti in memoria, bacheca, stato e log di sessione (regola 3).
-  - Review #971-BOT-merge: APPROVATO CON RISERVE. Kernel 1353 PASS, 0 FAIL; verifica_bot, gasmerge e CRM 1259 passed.
-  - Stato: le righe su #466 sono quelle della PR #471 della chat CRM; #471 e #472 sono tra le aperte (riserva BASSA chiusa). Le cosmetiche «il 12-12 anche #466» e «Prossimi passi» sono chiuse dalle stesse righe.
-  - Il falso rosso CRM su 8b360d64 è un altro caso, che questa PR non copre: «CON RISERVE» senza finding V-n viene giudicato incoerente. Il rimedio sta nel prompt del bot e lo decide l'operatore. È scritto nella voce #469 dello stato.
-
-- Merge di main f9650465 (#474, #473, #470) il 14-12: conflitti in memoria, stato e log di sessione (regola 3); `tests/test_unit_verifica_bot.py` fuso in automatico, con l'unione esatta verificata. Review #976-BOT-merge: APPROVATO CON RISERVE. Kernel 1353 PASS, 0 FAIL; bot, gasmerge, backup e voce Telegram 1165 passed. Le due riserve sono sullo stato e le ho chiuse in questo fine task: R-976BOTM-1 (verdetto del bot su 1141dd2e, V-1 BASSA nella fetta dopo) e R-976BOTM-2 (il rimedio al falso rosso CRM è la #473).
+Il report completo della fetta «deal per broker» (13 test nuovi, review #961-#970, verifiche esterne e bot) è quello del commit 9021d848, ora su main con la #466.
 
 ## Anomalie
 
-Nessuna.
+- Mentre la #466 aspettava i check, un'altra sessione ha pushato sul ramo un merge di main (e033e606) uguale a quello che stavo facendo, e la PR è stata mergiata prima della mia chiamata. Nessun danno: l'head mergiato è quello con i check verdi. Notizia già in bacheca.

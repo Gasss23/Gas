@@ -1,20 +1,8 @@
-# Diff della sessione — 2026-12-11 — Bot: falso rosso con «Nessun finding ALTA o MEDIA.» (PR #469)
+# Diff della sessione — 2026-12-11 — CRM: stato dopo il merge della #466 (chat CRM)
 
-Si riscrive a ogni sessione; la storia completa sta in git.
+> Si riscrive a ogni sessione; la storia completa sta in git. La sessione della fetta «deal per broker» (PR #466) è nel diff_sessione del commit 9021d848.
 
-| File | Cosa è cambiato e perché |
-|---|---|
-| `scripts/bot_esito.py` | `_RIGA_NESSUN_GRAVE`: in `_gravita_nel_testo` toglie solo la riga che è per intero «Nessun finding ALTA o MEDIA.» (falso rosso della #464); regex lineare. |
-| `tests/test_unit_verifica_bot.py` | `TestNessunFindingGrave`: caso della #464, varianti, casi bloccanti, tempo lineare. |
-| `reports/bacheca.md` | Notizia del falso rosso per le altre chat. |
-| `reports/stato_progetto.md` | PR aperta del falso rosso. |
-| `.claude/agents/memoria_revisore.md` | Righe delle review #956-BOT e #957-BOT. |
-| `reports/ultimo_report.md`, `reports/handoff.md`, `reports/diff_sessione.md` | Report di fine task. |
-
-Riallineato a main 4e741caf (#465) l'11 dicembre: il diff di sessione è contro quella base.
-
-Riallineato a main 9fa54d9e (#467) l'11 dicembre: il diff di sessione è contro quella base.
-
-Riallineato a main 6486c86c (#466) il 12 dicembre: il diff di sessione è contro quella base.
-
-Riallineato a main f9650465 (#474, #473, #470) il 14 dicembre: il diff di sessione è contro quella base.
+| File | Cosa è cambiato | Perché |
+|---|---|---|
+| `reports/stato_progetto.md` | #466 tra le PR su main (6486c86c), tolta da «PR aperte»; verdetto del bot sull'head finale 9021d848 (V-1 BASSA, V-2/V-3 COSMETICHE) nella voce «CRM #466»; «Da fare sul Mac» e prossimo passo del CRM aggiornati | Istituzione A; regola R-924CRM-1 (verdetto finale del bot nello stato) |
+| `reports/ultimo_report.md`, `reports/handoff.md`, `reports/diff_sessione.md` | Report di fine task | `/fine-task` |
