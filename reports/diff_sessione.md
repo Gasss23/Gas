@@ -1,11 +1,16 @@
-# Diff della sessione — 2026-12-13 — Bot Telegram, avvisi di rete (PR #474)
+# Diff della sessione — Bot: il proprio check in corso non è una riserva (12 dicembre 2026)
 
-> Si riscrive a ogni sessione; la storia completa sta in git.
+> Si riscrive a ogni sessione; la storia completa sta in git. Ramo `claude/bot-prompt-check-in-corso`, PR #473, rispetto a main 6486c86c.
 
-| File | Cosa è cambiato | Perché |
-|---|---|---|
-| `modules/telegram/bot.py` | `_FiltroRete` sul registro del bot e `_rete_tornata` nel giro | Roadmap §5.5 |
-| `tests/test_unit_telegram_voce.py` | 6 test: soppressione, intervallo, rete tornata, 5xx/4xx, altri metodi, tetto | CLAUDE.md §7 |
-| `reports/roadmap.md`, `reports/stato_progetto.md` | Voce §5.5 chiusa; PR #474 aperta | Istituzione A |
-| `.claude/agents/memoria_revisore.md` | Review #965, #966, #967-RETE (commit del revisore) | Memoria del revisore |
-| `reports/ultimo_report.md`, `reports/handoff.md`, `reports/diff_sessione.md` | Report di fine task | `/fine-task` |
+- `.github/workflows/verifica-bot.yml` — un punto nuovo del PROMPT del bot. Dice:
+  - il proprio lavoro in corso, o il proprio check annullato in un giro prima, non è una riserva;
+  - i check della CI non conclusi vanno in NON VERIFICATO, quelli conclusi in failure o annullati si giudicano;
+  - «CON RISERVE» vuole almeno un finding V-n.
+
+  Perché: falso rosso della #466 su 8b360d64.
+- `tests/dati_verifica_bot/verdetto_466_8b360d64.txt` — nuovo: il verdetto vero del bot su 8b360d64.
+- `tests/test_unit_verifica_bot.py` — test del verdetto vero (resta NO; con APPROVATO passa) e delle frasi del prompt.
+- `reports/bacheca.md` — notizia del rimedio, per le altre chat.
+- `reports/stato_progetto.md` — #473 tra le aperte; cosmetiche della review #974-BOT nelle riserve.
+- `.claude/agents/memoria_revisore.md` — righe delle review #972-BOT, #973-BOT e #974-BOT.
+- `reports/ultimo_report.md`, `reports/handoff.md`, `reports/diff_sessione.md` — report di fine task.
