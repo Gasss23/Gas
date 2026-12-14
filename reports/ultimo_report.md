@@ -19,7 +19,10 @@
 - **Merge di main 8a107ed3 nel ramo** (la #473, prompt del bot di verifica; il codice sul Mac non cambia) — FATTA. Review #975-R4-merge (PR #468) APPROVATO CON RISERVE: una COSMETICA, chiusa nel commit dopo.
 - **Merge di main f9650465 nel ramo** (la #470, regole fisse nel backup cifrato) — FATTA. Review #977-R4-merge APPROVATO CON RISERVE: due BASSE e due COSMETICHE sui documenti, chiuse o registrate nel commit dopo.
 - **Merge di main 3135c8a9 nel ramo** (la #472, lezioni, e la #469, `scripts/bot_esito.py`) — FATTA. Review #978-R4-merge APPROVATO CON RISERVE: una BASSA e quattro COSMETICHE sui documenti, chiuse o registrate nel commit dopo. Il revisore ha controllato anche il merge 3a4eaa77 della #469, che non aveva una review.
+- **Merge di main a7daa949 nel ramo** (la #471, solo documenti) — FATTA. Nessun file del perimetro, revisore non richiesto. Le riserve di #469 e #472 portate dalla #471 erano doppie: tenute quelle del ramo, più complete.
+- **Note del bot sulla #471** (head finale 083f4001, APPROVATO CON RISERVE) — FATTA. V-1 BASSA (verdetti finali di #469 e #472 mancanti), V-3 BASSA (#472 assente da «Da fare sul Mac») e V-4 COSMETICA chiuse dallo stato di questa PR; V-2 BASSA (report della #471 vecchi) superata, i report sono riscritti.
 - **Riserve del bot sulla #468** — FATTA.
+  - Su 1aa284cb, check verde: V-1 COSMETICA (nella cronologia dell'intestazione dello stato si perdeva il merge della #466). Corretta.
   - Su ca3fae3f, BOCCIATO solo per il conflitto: V-1 MEDIA (la #472 mergiata 82 secondi dopo il push) e V-2 BASSA (#472 tra le aperte). Chiuse da questo merge.
   - Su b4d84074: APPROVATO senza note e CI verde, ma la #470 era appena entrata in main e la PR era in conflitto. Non mergiata, main unito di nuovo.
   - Su 323f3fbb, check verde: V-1 BASSA (scritto come fatto che i servizi fossero ripartiti da soli dopo il riavvio del 12-12). Corretta nei tre documenti.
