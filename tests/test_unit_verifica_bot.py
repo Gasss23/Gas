@@ -2251,6 +2251,16 @@ class TestNessunFindingGrave:
         "**Nessuna ALTA o MEDIA.**",
         "- Nessun finding ALTA né MEDIA",
         "Nessuna riserva MEDIA",
+        # bot #469 su 05e31774, V-1: forme che il filtro prima non riconosceva
+        "1. Nessun finding ALTA o MEDIA.",
+        "2) Nessun finding ALTA o MEDIA",
+        "- Nessun finding\u00a0ALTA o\u00a0MEDIA.",
+        "Nessun\u202ffinding ALTA o MEDIA.",
+        "Nessun finding di gravità ALTA o MEDIA.",
+        "Nessuna riserva di gravita MEDIA",
+        "Nessun finding ALTA o MEDIA rilevato.",
+        "Nessuna riserva ALTA o MEDIA emersa in questa PR.",
+        "Nessun finding ALTA o MEDIA in questa PR",
     ])
     def test_frase_intera_non_conta(self, riga):
         testo = "FINDING:\n- V-1 (BASSA) — x.\n" + riga + "\n"
@@ -2263,6 +2273,18 @@ class TestNessunFindingGrave:
         "Nessun finding ALTA o MEDIA. V-6: grave.",
         "Nessun problema ALTA",
         "Nessun finding ALTA, MEDIA",
+        "1. Nessun finding ALTA o MEDIA, ma V-2 è MEDIA.",
+        "Nessun finding ALTA o MEDIA rilevato, tranne V-3 (MEDIA).",
+        "Nessun finding ALTA o MEDIA in questa PR; V-4 MEDIA nella prossima.",
+        "Nessun finding di gravità ALTA o MEDIA salvo V-2",
+        "12345. Nessun finding ALTA o MEDIA.",
+        "1.5 Nessun finding ALTA o MEDIA.",
+        "NESSUN finding di gravità ALTA o MEDIA.",
+        # R-979BOT-1: il numero d'elenco vuole il suo punto o parentesi, e cifre ASCII
+        "1 Nessun finding ALTA o MEDIA.",
+        "123Nessun finding ALTA o MEDIA.",
+        "\u0661. Nessun finding ALTA o MEDIA.",
+        "Nessun finding ALTA o MEDIA rilevat.",
     ])
     def test_frase_con_altro_resta_bloccante(self, riga):
         testo = "FINDING:\n- V-1 (BASSA) — x.\n" + riga + "\n"
@@ -2286,3 +2308,42 @@ class TestNessunFindingGrave:
         t0 = time.monotonic()
         be._gravita_nel_testo(testo)
         assert time.monotonic() - t0 < 2
+
+    @pytest.mark.parametrize("riga", [
+        "1." + " " * 200_000 + "x",
+        "Nessun" + "\u00a0" * 200_000 + "x",
+        "Nessun finding ALTA o MEDIA" + "\u202f" * 200_000 + ". x",
+        "Nessun finding ALTA rilevato in questa" + " " * 200_000 + "x",
+        "Nessun finding di" + " " * 200_000 + "x",
+    ])
+    def test_tempo_lineare_forme_nuove(self, riga):
+        """Bot #469 V-1: i pezzi nuovi (numero d'elenco, spazi U+00A0/U+202F, «di gravità»,
+        «rilevato», «in questa PR») non devono riportare la regex al costo quadratico."""
+        import time
+        t0 = time.monotonic()
+        be._gravita_nel_testo("FINDING:\n- V-1 (BASSA) — x.\n" + riga)
+        assert time.monotonic() - t0 < 2
+
+    APPROVATO_PULITO = ("VERIFICA ESTERNA #1 — APPROVATO\nMetodo: lettura\nCLAIM VERIFICATI: ok\n"
+                        "{prima}FINDING: nessuno\n{dopo}NON VERIFICATO: niente\n"
+                        "RACCOMANDAZIONE: merge\n")
+
+    @pytest.mark.parametrize("prima,dopo", [
+        ("", "Nessun finding ALTA o MEDIA.\n"),
+        ("Nessun finding ALTA o MEDIA.\n", ""),
+        ("", "1. Nessun finding di gravità ALTA o MEDIA rilevato.\n"),
+        ("- Nessuna riserva ALTA\u00a0o MEDIA in questa PR.\n", ""),
+        # R-979BOT-1: la frase si cerca sul testo senza invisibili, come il resto
+        ("Nessun finding ALTA o\u200b MEDIA.\n", ""),
+    ])
+    def test_frase_a_se_merge_autonomo_no(self, prima, dopo):
+        """R-976BOTM-1 (bot sulla #469, 1141dd2e, V-1): la frase su una riga a sé non blocca
+        il sì del bot, ma è una gravità negata: il merge lo decide l'operatore, anche se la
+        riga sta prima di «FINDING:» (lì `_GRAVITA_DOPO_FINDING` non guarda)."""
+        v = _verdetto("APPROVATO", [], self.APPROVATO_PULITO.format(prima=prima, dopo=dopo))
+        assert be.decidi(v, SHA, SHA)[0] == "APPROVE"
+        assert be.merge_autonomo("APPROVE", v, False) is False
+
+    def test_senza_frase_merge_autonomo_resta_si(self):
+        v = _verdetto("APPROVATO", [], self.APPROVATO_PULITO.format(prima="", dopo=""))
+        assert be.merge_autonomo("APPROVE", v, False) is True
