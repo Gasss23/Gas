@@ -8,5 +8,5 @@
 | `gas.py` | `_lezione_una_riga` nel pin e nella riflessione; `_lezione_visibile` in `gas lezioni lista` | Lezioni già nel DB, chi approva |
 | `tests/test_unit_kernel.py` | T68t, T68u, T68v | CLAUDE.md §7 |
 | `reports/roadmap.md`, `reports/stato_progetto.md` | Voce §5.4 chiusa; PR #472 aperta con le cosmetiche | Istituzione A |
-| `.claude/agents/memoria_revisore.md` | Review #963-LEZ e #964-LEZ (commit del revisore) | Memoria del revisore |
+| `.claude/agents/memoria_revisore.md` | Review #963-LEZ, #964-LEZ e #968-merge (commit del revisore) | Memoria del revisore |
 | `reports/ultimo_report.md`, `reports/handoff.md`, `reports/diff_sessione.md` | Report di fine task | `/fine-task` |

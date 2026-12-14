@@ -1,6 +1,6 @@
 # HANDOFF — Dossier di fine sessione
 
-**Sessione:** 2026-12-11 — Lezioni: caratteri invisibili e a-capo Unicode rifiutati, roadmap §5.4 (PR #472, sotto-chat di M1). Ramo `claude/lezioni-separatori` da main 6486c86c.
+**Sessione:** 2026-12-11 — Lezioni: caratteri invisibili e a-capo Unicode rifiutati, roadmap §5.4 (PR #472, sotto-chat di M1). Ramo `claude/lezioni-separatori` da main 6486c86c, riallineato a main 8a107ed3 (merge `19c1fcdc`).
 
 ---
 
@@ -13,6 +13,7 @@
 ## §1 SCOPE & ESITO FETTE
 
 Scope dato da M1: la prossima voce utile della roadmap, senza decisioni dell'operatore e senza file delle PR aperte (#468-#471). Scelta: §5.4 «Separatori Unicode insoliti non rifiutati nelle lezioni».
+- **Fetta 5 — Riallineamento a main 8a107ed3** (#473, #474; richiesta di M1): `FATTA` (merge `19c1fcdc`, review #968-merge APPROVATO).
 - **Fetta 1 — Rifiuto in scrittura** (`aggiungi_lezione`, categorie Zl, Zp, Cc, Cf, Cs): `FATTA`.
 - **Fetta 2 — Lezioni già nel database, una riga sola nel prompt** (`_lezione_una_riga` nel pin e nella riflessione): `FATTA`.
 - **Fetta 3 — `gas lezioni lista` mostra i caratteri invisibili** (`_lezione_visibile`, cosmetica #963): `FATTA`.
@@ -24,22 +25,25 @@ Scope dato da M1: la prossima voce utile della roadmap, senza decisioni dell'ope
 ## §2 GIT DIFF --STAT (sessione)
 
 ```
- .claude/agents/memoria_revisore.md |   4 +++
- gas.py                             |  23 +++++++++++--
- modules/memory/store.py            |  11 ++++++
- reports/diff_sessione.md           |  25 ++++----------
+ .claude/agents/memoria_revisore.md |   5 +++++
+ gas.py                             |  23 ++++++++++++++++++++---
+ modules/memory/store.py            |  11 +++++++++++
+ reports/diff_sessione.md           |  24 ++++++++++--------------
  reports/handoff.md                 | n/d
  reports/roadmap.md                 |   2 +-
- reports/stato_progetto.md          |   1 +
- reports/ultimo_report.md           |  63 +++++-----------------------------
- tests/test_unit_kernel.py          |  48 ++++++++++++++++++++++++++
+ reports/stato_progetto.md          |   2 +-
+ reports/ultimo_report.md           |  42 +++++++++++-------------------------------
+ tests/test_unit_kernel.py          |  48 ++++++++++++++++++++++++++++++++++++++++++++++++
 ```
 
-NB: regola «n/d»: il conteggio di `reports/handoff.md` non si può misurare mentre il file si sta scrivendo, quindi la sua riga dice `n/d` e la riga del totale è tolta. Base: `6486c86c5c29789dcef8e8c237f9ea35d16ee904`.
+NB: regola «n/d»: il conteggio di `reports/handoff.md` non si può misurare mentre il file si sta scrivendo, quindi la sua riga dice `n/d` e la riga del totale è tolta. Base: `8a107ed3be3e8b76ca67a3f5f9e60670e0d2892f`.
 
 ## §3 GIT LOG --ONELINE (sessione)
 
 ```
+4a15c61c chore(revisore): memoria review #968 — APPROVATO
+19c1fcdc Merge origin/main 8a107ed3 (#473 #474) in claude/lezioni-separatori (PR #472)
+26084e2e docs(fine-task): #472, riserve della verifica esterna tracciate
 bef86f04 docs(fine-task): report e handoff della PR #472 (lezioni, separatori Unicode)
 5a0bdc66 fix(lezioni): caratteri invisibili e a-capo Unicode rifiutati nelle lezioni (roadmap §5.4)
 00507b3d chore(revisore): memoria review #964 — APPROVATO
@@ -50,7 +54,33 @@ NB: il commit di fine-task che contiene questo file non compare in questo log, p
 
 ## §4 VERDETTO DEL REVISORE (per commit motore)
 
-Commit nel perimetro: `5a0bdc66` (gas.py, modules/memory/store.py, tests/test_unit_kernel.py). Due verdetti sullo stesso lavoro, incollati integrali: #963-LEZ sul primo diff (sha256 4afa19ac), #964-LEZ sul diff committato (sha256 641229f9).
+Commit nel perimetro: `5a0bdc66` (gas.py, modules/memory/store.py, tests/test_unit_kernel.py) e il merge `19c1fcdc` (porta da main il codice della #474). Due verdetti sullo stesso lavoro, incollati integrali: #963-LEZ sul primo diff (sha256 4afa19ac), #964-LEZ sul diff committato (sha256 641229f9).
+
+### Review #968-merge (merge `19c1fcdc`, main 8a107ed3)
+
+## VERDETTO: APPROVATO
+
+Review #968-merge: merge in corso di origin/main 8a107ed3 (#473, #474) dentro claude/lezioni-separatori.
+- PR #472, HEAD 26084e2e, base 6486c86c.
+- Lo sha256 del diff staged è 80daa0cc, uguale all'inizio e alla fine della review.
+- Letture obbligatorie: CLAUDE.md in contesto; stato e memoria letti nell'indice.
+
+**Elementi esaminati**
+- `gas.py:109`, `modules/memory/store.py:78` e `tests/test_unit_kernel.py:4513` — i file del solo ramo, cioè il codice delle review #963 e #964. Esito: **ok**. Identici a HEAD.
+- `modules/telegram/bot.py:105` e `tests/test_unit_telegram_voce.py:649` — dei 6 file arrivati solo da main (codice della #474 e test, test e dati del bot, `.github/workflows/verifica-bot.yml`), questi due sono il codice e il test della #474. Esito: **ok**. Tutti e 6 identici a 8a107ed3.
+- `reports/roadmap.md`: `git merge-file` a tre vie è pulito e uguale all'indice. I report di sessione sono quelli di HEAD (regola 3). 0 voci non risolte e 0 marcatori.
+- `.claude/agents/memoria_revisore.md:1` — memoria. Esito: **ok**.
+  - Rispetto a main: +4/−0, cioè #963-LEZ e #964-LEZ con le loro lezioni.
+  - I 3 caratteri U+2028 sono invariati.
+- `reports/stato_progetto.md:54` — stato. Esito: **ok con cosmetica**.
+  - Rispetto a main cambia una sola riga: #474 tolta, #472 tenuta.
+  - Problema ereditato da main: tra le «PR aperte» restano #466 (riga 54) e #473 (riga 57), già mergiate, e manca #471. Su GitHub (REST) sono aperte 413 e 468–472.
+
+**Rischi esplicitamente esclusi (non verificati)**
+- Le suite (voce + notte, poi kernel) non le ho rilanciate. Il codice dei due lati è identico a quello già provato nelle review #964 e #967 e non si incrocia: la #474 tocca bot.py, il ramo tocca gas.py e store.py.
+- Va salvato in git solo con tutto verde.
+
+Memoria: riga #968-merge aggiunta al working tree di `/home/user/Gas/.claude/agents/memoria_revisore.md` (+1/−0). NON è in staging e NON è salvata in git (merge in corso): va salvata dopo la chiusura del merge. L'indice sotto review non è stato toccato.
 
 ### Review #963-LEZ
 
@@ -130,21 +160,25 @@ exit=0
 
 `tests/test_unit_notte.py`: 279 passed (usa `aggiungi_lezione`).
 
+Sul merge con main 8a107ed3: kernel `=== RIEPILOGO: 1359 PASS, 0 FAIL ===` (exit=0); `tests/test_unit_telegram_voce.py` più `tests/test_unit_notte.py`: 359 passed.
+
 ## §6 STATO CI
 
 Run del ramo al momento della scrittura (`gh api …/actions/runs?branch=claude/lezioni-separatori`):
 
 ```
-48857299455	verifica-bot	queued/null	5a0bdc66
-48857278850	verifica-bot	completed/skipped	5a0bdc66
-48857270591	CI	in_progress/null	5a0bdc66
+48857880657	verifica-bot	completed/success	26084e2e
+48857873265	CI	completed/success	26084e2e
+48857409878	verifica-bot	completed/success	bef86f04
+48857404342	CI	completed/success	bef86f04
 ```
 
 Mappatura commit → run:
-- `5a0bdc66` (commit del motore, testa del primo push): le run elencate qui sopra, in corso alla scrittura.
-- `b419352b`, `00507b3d` (memoria del revisore): nessuna run su questo SHA, pushati insieme a `5a0bdc66`.
-- `bef86f04` (primo fine-task): run in corso alla scrittura di questo aggiornamento.
-- commit di fine-task (questo file, riserve della verifica esterna): run non ancora disponibile alla scrittura dell'handoff.
+- `bef86f04` (primo fine-task): CI 48857404342 e verifica-bot 48857409878, success.
+- `26084e2e` (fine-task con le riserve della verifica esterna): CI 48857873265 e verifica-bot 48857880657, success.
+- `5a0bdc66`, `b419352b`, `00507b3d`: le loro run non sono fra le ultime 4 elencate (pushati prima di `bef86f04`).
+- il merge `19c1fcdc` e la memoria `4a15c61c`: nessuna run su questo SHA, perché si pushano insieme al commit di fine-task.
+- commit di fine-task (questo file): run non ancora disponibile alla scrittura dell'handoff.
 
 ## §7 RISERVE APERTE
 

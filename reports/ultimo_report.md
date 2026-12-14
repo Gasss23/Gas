@@ -7,6 +7,7 @@
 ## Esito
 
 Richiesta di M1: la prossima voce utile della roadmap, senza decisioni dell'operatore e senza toccare i file delle PR aperte (#468-#471). Scelta: §5.4 «Separatori Unicode insoliti non rifiutati nelle lezioni».
+- **Riallineamento a main 8a107ed3** (#473, #474; richiesta di M1 dopo il via dell'operatore) — FATTA. Merge `19c1fcdc`. Nello stato è cambiata una sola riga: la #474 (mergiata) è uscita dalle PR aperte. Review #968-merge APPROVATO. Sul merge: kernel 1359 PASS, 0 FAIL; telegram_voce più notte 359 passed.
 - **Rifiuto in scrittura** — FATTA. `aggiungi_lezione` (`modules/memory/store.py`) rifiuta le categorie Zl, Zp, Cc, Cf e Cs: a-capo Unicode, NEL, tab, VT, FF, controlli bidi, larghezza zero e surrogati. Il messaggio elenca i codici dei caratteri trovati.
 - **Lezioni già nel database** — FATTA. Nel prompt (pin e riflessione) ogni lezione passa da `_lezione_una_riga`: niente caratteri di formato e una riga sola.
 - **Lista per chi approva** — FATTA. `gas lezioni lista` mostra i caratteri invisibili come ⟨U+XXXX⟩.
