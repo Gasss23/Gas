@@ -52,10 +52,10 @@
 
 ## PR aperte
 
-Elenco controllato su GitHub l'11-12, ricontrollato il 14-12 (`gh api …/pulls?state=open`): mergiate anche #449, #451, #461, #462, #463, #464, #465, #466, #467, #469, #470, #472, #473, #474.
+Elenco controllato su GitHub l'11-12, ricontrollato il 14-12 (`gh api …/pulls?state=open`): mergiate anche #449, #451, #461, #462, #463, #464, #465, #466, #467, #469, #470, #471, #472, #473, #474.
 
-- **#471** (chat CRM) Stato: #466 mergiata, verdetto finale del bot nelle riserve; riallineata da M1 il 14-12 (`claude/nifty-galileo-3k7kbm`).
 - **#468** Stato: backup cifrato R4 attivo sul Mac, solo documenti (`claude/backup-cifrato-attivo`).
+- **#475** Lezioni: riserve della #472, doppioni e stampa della riflessione, fonte unica delle categorie (`claude/lezioni-riserve`, sotto-chat di M1).
 - **#413** (codex) sito TradeGasFX, solo documenti, ferma da novembre.
 
 ## Problemi dell'ambiente
@@ -84,7 +84,7 @@ Elenco controllato su GitHub l'11-12, ricontrollato il 14-12 (`gh api …/pulls?
 ## Riserve aperte (sintesi)
 
 - **#469 (mergiata il 14-12, 3135c8a9), riserve**: Falso rosso del bot (`claude/bot-nessun-finding`, sotto-chat di M1): «Nessun finding ALTA o MEDIA.» non blocca più; tocca la macchina del bot, il merge lo decide l'operatore. Il falso rosso della chat CRM su 8b360d64 è un altro caso, che questa PR non copre (review #971-BOT-merge): «CON RISERVE» senza nessun finding V-n viene giudicato incoerente (voluto). Il rimedio è nel prompt del bot, con la #473 (mergiata il 14-12, R-976BOTM-2). Bot su 05e31774: APPROVATO CON RISERVE. V-1 BASSA: il filtro copre poche forme della frase, per esempio non «1. Nessun…» né l'NBSP; sbaglia solo dal lato prudente. Per decisione di M1 dell'11-12 va in una fetta dopo. V-2 e V-3 sono COSMETICHE: riga di commento lunga e §6 dell'handoff. Bot su 1141dd2e (12-12, neutral, APPROVATO CON RISERVE): V-1 BASSA, nessun test fissa il «no» al merge autonomo quando «Nessun finding ALTA o MEDIA.» sta su una riga a sé. La review #976-BOT-merge l'ha confermata con un mutante: applicando il filtro anche in `merge_autonomo` la suite resta verde. Dopo la #473 è il caso frequente. Va nella fetta dopo insieme alla V-1 su 05e31774, per decisione di M1 (R-976BOTM-1).
-- **#472 (mergiata il 14-12, 743e958d), riserve**: Lezioni: caratteri invisibili e a-capo Unicode rifiutati, roadmap §5.4 (`claude/lezioni-separatori`, sotto-chat di M1). Review #963-LEZ e #964-LEZ APPROVATO; cosmetiche #964: la riga della riflessione non ha un test, le categorie di `_lezione_visibile` sono scritte a mano (due fonti con `_CATEGORIE_VIETATE_LEZIONE`), un caso di T68t che solleva ferma la suite invece di dare un FAIL; verifica esterna V-1 BASSA: `_stampa_riflessione` stampa le lezioni proposte senza `_lezione_visibile` e il controllo dei doppioni della riflessione (`esistenti`) non passa da `_lezione_una_riga` (effetto solo sulle lezioni scritte prima della #472); limiti: emoji con ZWJ rifiutate, uso privato e spazio non separabile accettati.
+- **#472 (mergiata il 14-12, 743e958d), riserve**: Lezioni, caratteri invisibili rifiutati (§5.4). Cosmetiche #964 e V-1 della verifica esterna chiuse dalla #475 (doppioni e stampa della riflessione, fonte unica delle categorie, test della riflessione, T68t senza crash). Restano i limiti: emoji con ZWJ rifiutate, uso privato e spazio non separabile accettati. Dalla #475 (review #970-LEZ APPROVATO), due cosmetiche sui test: T68w prova l'import delle categorie, non il loro uso in `_lezione_visibile`; il mutante «proposta non normalizzata» è quasi equivalente (la proposta è rifiutata comunque).
 Tutte BASSE o COSMETICHE salvo dove è scritto. Il testo completo è nell'archivio dello storico.
 - **R5 #451 (mergiata, 927b3abc), preparazione del server** (sotto-chat di M1): script di installazione, servizi systemd, allarme, guida `reports/guida_server_netcup.md`, suite `tests/test_unit_server.py`.
   Riserve (review #940-R5): R-940R5-1 (`/tmp` privata del bot e compiti che sopravvivono al riavvio) e R-940R5-2 (cartelle sopra la copia di root) corrette nel commit successivo; cosmetiche aperte: `~/server-nuovo` rimasta da un aggiornamento interrotto, valori personalizzati non ricordati tra un giro e l'altro, `timedatectl` da provare sull'immagine Netcup.
