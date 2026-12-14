@@ -49,13 +49,12 @@
 
 ## PR aperte
 
-Elenco controllato su GitHub l'11-12, ricontrollato il 14-12 (`gh api …/pulls?state=open`): mergiate anche #449, #451, #461, #462, #463, #464, #465, #466, #467, #473, #474.
+Elenco controllato su GitHub l'11-12, ricontrollato il 14-12 (`gh api …/pulls?state=open`): mergiate anche #449, #451, #461, #462, #463, #464, #465, #466, #467, #470, #473, #474.
 
-- **#470** R4: le regole fisse (`gas_regole.md`) nel backup cifrato (`claude/backup-gas-regole`).
 - **#468** Stato: backup cifrato R4 attivo sul Mac, solo documenti (`claude/backup-cifrato-attivo`).
 - **#469** Bot: «Nessun finding ALTA o MEDIA.» non è più letta come gravità, falso rosso della #464 (`claude/bot-nessun-finding`).
 - **#471** (chat CRM) Stato: #466 mergiata, verdetto finale del bot nelle riserve, solo documenti (`claude/nifty-galileo-3k7kbm`).
-- **#472** Lezioni: caratteri invisibili e a-capo Unicode rifiutati, roadmap §5.4 (`claude/lezioni-separatori`).
+- **#472** Lezioni: caratteri invisibili e a-capo Unicode rifiutati, roadmap §5.4 (`claude/lezioni-separatori`, sotto-chat di M1). Review #963-LEZ e #964-LEZ APPROVATO; cosmetiche #964: la riga della riflessione non ha un test, le categorie di `_lezione_visibile` sono scritte a mano (due fonti con `_CATEGORIE_VIETATE_LEZIONE`), un caso di T68t che solleva ferma la suite invece di dare un FAIL; verifica esterna V-1 BASSA: `_stampa_riflessione` stampa le lezioni proposte senza `_lezione_visibile` e il controllo dei doppioni della riflessione (`esistenti`) non passa da `_lezione_una_riga` (effetto solo sulle lezioni scritte prima della #472); limiti: emoji con ZWJ rifiutate, uso privato e spazio non separabile accettati.
 - **#413** (codex) sito TradeGasFX, solo documenti, ferma da novembre.
 
 ## Problemi dell'ambiente
