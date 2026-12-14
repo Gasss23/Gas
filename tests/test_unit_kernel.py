@@ -9993,6 +9993,26 @@ try:
     with _contextlib.redirect_stdout(_buf80lz):
         gas._stampa_riflessione({"ok": True, "provider": "x", "recap": "r", "recap_tipo": "recap",
                                  "lezioni": [{"id": 7, "testo": "a\u202eb"}]})
+    # T80lz2 — bot #475 V-2: nello stesso lotto, una proposta con NBSP e la stessa con lo
+    # spazio normale sono doppioni anche in una finestra non fidata (dove il catalogo non si
+    # aggiorna). Test di non regressione: passa già prima della correzione, perché
+    # `_analizza_riflessione` unisce gli spazi delle proposte (NBSP compreso).
+    _setup80({_FLASH80: json.dumps({"recap": "Obiettivo: prova.", "lezioni": [
+        "Usa\u00a0sempre calcola per i preventivi.", "Usa sempre calcola per i preventivi."]})})
+    _k80lz2 = _k80_con_storia(contaminata=True)
+    _e80lz2 = _k80lz2.rifletti()
+    check("T80lz2 la stessa lezione con NBSP e con lo spazio: la seconda è un doppione",
+          len(_e80lz2.get("lezioni") or []) == 1
+          and any("già presente" in m for _, m in _e80lz2.get("scartate", [])),
+          str(_e80lz2))
+    # T80lz3 — bot #475 V-1: anche le lezioni SCARTATE si stampano coi codici visibili.
+    _buf80lz3 = io.StringIO()
+    with _contextlib.redirect_stdout(_buf80lz3):
+        gas._stampa_riflessione({"ok": True, "provider": "x", "recap": "r", "recap_tipo": "recap",
+                                 "lezioni": [], "scartate": [("x\u202ey\u2028z", "motivo")]})
+    check("T80lz3 le lezioni scartate si stampano coi caratteri invisibili come codici",
+          "x⟨U+202E⟩y⟨U+2028⟩z" in _buf80lz3.getvalue()
+          and "\u202e" not in _buf80lz3.getvalue(), repr(_buf80lz3.getvalue()))
     check("T80lz la stampa per l'operatore mostra i caratteri invisibili come codici",
           "#7  a⟨U+202E⟩b" in _buf80lz.getvalue() and "\u202e" not in _buf80lz.getvalue(),
           repr(_buf80lz.getvalue()))

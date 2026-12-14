@@ -5335,7 +5335,10 @@ class GasKernel:
                 if lid is None:
                     esito["scartate"].append((lezione, err))
                     continue
-                esistenti.add(lezione.casefold())
+                # bot #475 V-2: stessa forma su una riga del confronto. Oggi è equivalente
+                # (`_analizza_riflessione` unisce già gli spazi e i Cf sono rifiutati sopra),
+                # ma tiene le due righe allineate.
+                esistenti.add(_lezione_una_riga(lezione).casefold())
                 # Fa da metro per il resto del lotto solo se fidata: stessa regola del
                 # catalogo (una proposta non fidata non è metro, V-2 bot #216).
                 if not contaminata:
@@ -7952,7 +7955,7 @@ def _stampa_riflessione(esito: Dict[str, Any], dentro_clear: bool = False) -> No
     else:
         print("  Nessun nuovo apprendimento permanente.")
     for testo, motivo in esito.get("scartate") or []:
-        print(f"  (scartata: {motivo} — {testo[:80]})")
+        print(f"  (scartata: {motivo} — {_lezione_visibile(testo)[:80]})")  # bot #475 V-1
 
 
 def _clear_con_riflessione(kernel: "GasKernel") -> None:
