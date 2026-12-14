@@ -388,7 +388,7 @@ Verifica del 10 dicembre (PR della sotto-chat di M1): ogni voce che ha un identi
 - F5 delle fondamenta: una sola cronologia condivisa nel bot.
 - Il bot ri-esegue i messaggi modificati; i messaggi oltre 60 caratteri contano sempre come "complessi".
 - Tempi di risposta e numero di tentativi nel registro: mai fatto. Riconoscimento del "troppe richieste" fatto confrontando testi. Il registro conserva solo il livello dell'errore.
-- Avvisi di rete del bot a riposo: abbassare il rumore. Registro che cresce: rotazione.
+- ✅ Avvisi di rete del bot a riposo: chiusa il 13 dicembre (PR #474). Un filtro sul registro del bot tace le ripetizioni degli avvisi di rete e 5xx di `getUpdates` (uno ogni 10 minuti col numero di quelli taciuti) e una riga dice quando Telegram risponde di nuovo (`_FiltroRete` e `_rete_tornata` in `modules/telegram/bot.py`, test in `tests/test_unit_telegram_voce.py`). Resta: registro che cresce, rotazione.
 - Indagine sulla lentezza di Gas sul server (voce di luglio). 🔒 R5.
 - Notifica su Telegram se Gas parte degradato: decisa, da verificare se esiste.
 
