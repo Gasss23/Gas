@@ -1,12 +1,20 @@
-# Diff della sessione — 2026-12-11 — Lezioni, separatori Unicode (PR #472)
+# Diff della sessione — 2026-12-11 — Bot: falso rosso con «Nessun finding ALTA o MEDIA.» (PR #469)
 
-> Si riscrive a ogni sessione; la storia completa sta in git.
+Si riscrive a ogni sessione; la storia completa sta in git.
 
-| File | Cosa è cambiato | Perché |
-|---|---|---|
-| `modules/memory/store.py` | `_CATEGORIE_VIETATE_LEZIONE`; `aggiungi_lezione` rifiuta i caratteri invisibili e di controllo | Roadmap §5.4 |
-| `gas.py` | `_lezione_una_riga` nel pin e nella riflessione; `_lezione_visibile` in `gas lezioni lista` | Lezioni già nel DB, chi approva |
-| `tests/test_unit_kernel.py` | T68t, T68u, T68v | CLAUDE.md §7 |
-| `reports/roadmap.md`, `reports/stato_progetto.md` | Voce §5.4 chiusa; PR #472 aperta con le cosmetiche; «PR aperte» allineate a GitHub (richiesta di M1) | Istituzione A |
-| `.claude/agents/memoria_revisore.md` | Review #963-LEZ, #964-LEZ, #968-merge e #969-merge (commit del revisore) | Memoria del revisore |
-| `reports/ultimo_report.md`, `reports/handoff.md`, `reports/diff_sessione.md` | Report di fine task | `/fine-task` |
+| File | Cosa è cambiato e perché |
+|---|---|
+| `scripts/bot_esito.py` | `_RIGA_NESSUN_GRAVE`: in `_gravita_nel_testo` toglie solo la riga che è per intero «Nessun finding ALTA o MEDIA.» (falso rosso della #464); regex lineare. |
+| `tests/test_unit_verifica_bot.py` | `TestNessunFindingGrave`: caso della #464, varianti, casi bloccanti, tempo lineare. |
+| `reports/bacheca.md` | Notizia del falso rosso per le altre chat. |
+| `reports/stato_progetto.md` | PR aperta del falso rosso. |
+| `.claude/agents/memoria_revisore.md` | Righe delle review #956-BOT e #957-BOT. |
+| `reports/ultimo_report.md`, `reports/handoff.md`, `reports/diff_sessione.md` | Report di fine task. |
+
+Riallineato a main 4e741caf (#465) l'11 dicembre: il diff di sessione è contro quella base.
+
+Riallineato a main 9fa54d9e (#467) l'11 dicembre: il diff di sessione è contro quella base.
+
+Riallineato a main 6486c86c (#466) il 12 dicembre: il diff di sessione è contro quella base.
+
+Riallineato a main f9650465 (#474, #473, #470) il 14 dicembre: il diff di sessione è contro quella base.
