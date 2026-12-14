@@ -1,39 +1,61 @@
-# Ultimo report — Bot: il proprio check in corso non è una riserva (12 dicembre 2026)
+# Ultimo report — `gas_regole.md` nel backup cifrato (11 dicembre 2026)
 
-Sotto-chat di M1, ramo `claude/bot-prompt-check-in-corso` da main 6486c86c, PR #473. Compito (M1, 12-12): rimediare nel prompt del bot al falso rosso «APPROVATO CON RISERVE senza finding» della #466 su 8b360d64, con un test.
+Sotto-chat di M1, ramo `claude/backup-gas-regole` da main d9816b6a, PR #470. Compito: chiudere R-948R6M-2 (decisione di M1 dell'11-12: «sì, `gas_regole.md` va nel backup cifrato»). È una fetta di sicurezza, quindi M1 fa il secondo passaggio.
 
 ## DECISIONI UMANE RICHIESTE
 
-1. Merge della PR #473: tocca la macchina del bot (check neutral), lo decide l'operatore.
+1. Merge della PR #470: lo fa M1, dopo il secondo passaggio di sicurezza.
 
 ## Esito per fetta
 
-1. **Prompt del bot** — FATTA (f3dd518a). In `.github/workflows/verifica-bot.yml` un punto nuovo del PROMPT:
-   - il lavoro del bot stesso (job «verifica» ed «esito», check `verifica-bot`) in corso non è una riserva; nemmeno un suo `verifica-bot` annullato in un giro prima sullo stesso commit;
-   - i check della CI non conclusi vanno in NON VERIFICATO; un check concluso in failure o annullato va giudicato (finding o BOCCIATO);
-   - «APPROVATO CON RISERVE» vuole almeno un finding V-n; senza finding il verdetto è «APPROVATO»; un CON RISERVE con `finding` vuoto vale NO.
-2. **Controllo in `scripts/bot_esito.py`** — NON toccato, è voluto: «CON RISERVE senza finding» resta incoerente.
+1. **Regole nel backup cifrato** — FATTA (55c08804).
+   - `gas_regole.md` è entrato in `FILE_SALVATI` ed è facoltativo (`FILE_FACOLTATIVI`): se manca non compare in «mancavano».
+   - Se il file non si legge, si toglie la copia a metà, il messaggio dice «gas_regole.md non leggibile» e il resto del backup prosegue.
+   - Il ripristino è quello degli altri file: cartella nuova, permessi 0600, collegamenti rifiutati.
+   - Guida `reports/setup_backup_cifrato.md` aggiornata con un comando `cp` facoltativo.
+2. **Backup in chiaro (`gas backup`)** — NON toccato, ed è voluto. Il backup in chiaro salva solo il database della memoria; i file (`.env`, cronologia, regole) stanno solo nell'immagine cifrata.
 
 ## Test
 
-- Fixture `tests/dati_verifica_bot/verdetto_466_8b360d64.txt`: il verdetto vero, identico al summary del check-run (confronto via API dopo il commit).
-- Due test nuovi:
-  - il verdetto vero resta COMMENT «incoerente»; lo stesso testo con APPROVATO dà APPROVE;
-  - le frasi del prompt, sul testo normalizzato.
-- verifica_bot + gasmerge: 1003 passed. YAML valido.
+- `tests/test_unit_backup_cifrato.py`: 63 passed. I 4 test nuovi provano:
+  - salvataggio e ripristino;
+  - file assente;
+  - collegamento rifiutato;
+  - file illeggibile, con copia a metà tolta.
+- Mutanti, tutti uccisi:
+  - file tolto da `FILE_SALVATI`: 2 FAIL;
+  - niente salto dei facoltativi: 2 FAIL;
+  - niente try: 1 FAIL;
+  - niente `dest.unlink()`: 1 FAIL.
 - Review:
-  - #972-BOT: APPROVATO CON RISERVE (R-972BOT-1, check rosso, chiusa);
-  - #973-BOT: APPROVATO CON RISERVE (R-973BOT-1, proprio check annullato, chiusa);
-  - #974-BOT: APPROVATO, due cosmetiche nello stato.
+  - #958-R4 e #959-R4: APPROVATO CON RISERVE. Le riserve R-958R4-1 e R-959R4-1 sono chiuse prima del commit.
+  - #960-R4: APPROVATO.
 
-## Verifica esterna
+## Verifica esterna e correzione
 
-- Su 558e1d85: APPROVATO CON RISERVE (https://github.com/Gasss23/Gas/pull/473#issuecomment-7641206310).
-  - V-1 BASSA: nel §6 il check del bot risultava annullato. Il job del bot è fallito per l'ambiente: `apt-get update` ha preso un 403 da packages.microsoft.com. Il bot riparte su questo commit.
-  - V-2 BASSA: «senza finding il verdetto è APPROVATO» può spingere a tacere finding minori. È tracciata nello stato, con il fix proposto.
-  - V-3 COSMETICA: già dichiarata.
+- Verifica esterna su 43d7010d: APPROVATO CON RISERVE (https://github.com/Gasss23/Gas/pull/470#issuecomment-7626902198).
+  - V-1 BASSA, chiusa in f5f72c9e (review #961-R4 APPROVATO): con memoria, `.env` e cronologia assenti, le sole regole facevano un'immagine con esito OK. Ora il caso dà «nessun file da salvare», come prima della #470. Test `test_solo_regole_fisse_non_fanno_un_backup`, suite 64 passed, mutante ucciso.
+  - V-2 e V-3 COSMETICHE: la docstring di `backup_cifrato_cmd` non cita le regole; un errore di lettura delle regole si vede solo nel messaggio. Restano aperte, nel §7 dell'handoff.
+
+## Secondo passaggio di sicurezza di M1
+
+- OK con 4 BASSE.
+- La 2 è chiusa in 08dcd267 (review #962-R4: APPROVATO CON RISERVE, solo due cosmetiche). La chmod a 0600 del file facoltativo stava fuori dal try: se falliva, si perdeva tutto il backup. Ora copia e chmod passano da `_copia_facoltativo`. Test `test_regole_fisse_chmod_fallita_non_fa_perdere_il_resto`; suite 65 passed, mutanti uccisi.
+- Le altre 3 BASSE (S470-1, S470-3, S470-4) e le cosmetiche R-962R4-1 e R-962R4-2 sono nelle riserve di `reports/stato_progetto.md`.
+
+## Riallineamento a main
+
+- Merge di main 9fa54d9e (#465, #467) l'11-12: conflitti solo in memoria e log di sessione (regola 3).
+- Review #963-R4-merge: APPROVATO CON RISERVE. Kernel sull'indice 1353 PASS, 0 FAIL; backup 65 passed.
+- Riserve R-963R4M-1 (verdetti del bot su #465 e #467) e R-963R4M-2 (#467 in «Da fare sul Mac») portate nello stato in questo fine task.
+- Terza verifica esterna su bbdd529e: APPROVATO CON RISERVE (https://github.com/Gasss23/Gas/pull/470#issuecomment-7627170832). La V-1 MEDIA (PR in conflitto con main) è chiusa da questo merge; le altre (S470-1, S470-3, S470-4, docstring) erano già dichiarate.
+
+- Merge di main 6486c86c (#466 CRM) il 12-12: conflitti in memoria, log di sessione e stato (regola 3). Review #971-R4-merge: APPROVATO CON RISERVE, solo sullo stato; kernel 1353 PASS, 0 FAIL; backup 65 e CRM 241 passed. Per R-971R4M-1 le righe dello stato su #466 sono quelle della PR #471 (chat CRM), così le due PR non si contendono le stesse righe; per R-971R4M-2 #471 e #472 sono tra le aperte.
+
+- Bot su abc750ad: APPROVATO CON RISERVE. V-1 BASSA: la guida del ripristino sullo stesso Mac diceva di copiare «i tre file»; ora dice anche `gas_regole.md`. V-2 COSMETICA (docstring di `backup_cifrato_cmd`): portata nello stato.
+
+- Merge di main 8a107ed3 (#474 bot Telegram, #473 prompt del bot) il 14-12. Conflitti in memoria, stato e log di sessione (regola 3). Review #975-R4-merge: APPROVATO CON RISERVE. Kernel 1353 PASS, 0 FAIL; backup, voce Telegram e bot 1022 passed. R-975R4M-1 (verdetti finali della #474 mancanti nello stato) e R-975R4M-2 (guida che elencava ancora tre file in due punti) sono chiuse in questo fine task.
 
 ## Anomalie
 
-- L'effetto reale del prompt sul modello si vedrà solo al primo giro vero del bot.
-- Giro del bot su 558e1d85 non concluso per l'ambiente (403 dal mirror apt di Microsoft nel passo del sandbox): nessun legame con la PR.
+- Nessuna. `hdiutil` vero e il Portachiavi non sono provati: servono il Mac, e qui i test usano un `_Mac` finto.
