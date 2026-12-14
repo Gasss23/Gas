@@ -1,6 +1,6 @@
 # HANDOFF — Dossier di fine sessione
 
-**Sessione:** 2026-12-11 — `gas_regole.md` nel backup cifrato, R-948R6M-2 (sotto-chat di M1). Ramo `claude/backup-gas-regole`, da main d9816b6a, riallineato a main 6486c86c, PR #470.
+**Sessione:** 2026-12-11 — `gas_regole.md` nel backup cifrato, R-948R6M-2 (sotto-chat di M1). Ramo `claude/backup-gas-regole`, da main d9816b6a, riallineato a main 8a107ed3, PR #470.
 
 ---
 
@@ -27,21 +27,22 @@ La PR è stata creata con `gh api repos/Gasss23/Gas/pulls -X POST`, che ha rispo
 ## §2 GIT DIFF --STAT (sessione)
 
 ```
- .claude/agents/memoria_revisore.md |  11 +++++
- modules/backup/cifrato.py          |  41 +++++++++++++++---
- reports/diff_sessione.md           |  35 ++++++---------
+ .claude/agents/memoria_revisore.md |  12 +++++++++
+ modules/backup/cifrato.py          |  41 +++++++++++++++++++++++++-----
+ reports/diff_sessione.md           |  26 +++++++++----------
  reports/handoff.md                 | n/d
- reports/setup_backup_cifrato.md    |  13 ++++--
- reports/stato_progetto.md          |  31 +++++++++-----
- reports/ultimo_report.md           | 110 +++++++++++++++++++++++------------------------
- tests/test_unit_backup_cifrato.py  |  89 ++++++++++++++++++++++++++++++++++++++
+ reports/setup_backup_cifrato.md    |  17 +++++++++----
+ reports/stato_progetto.md          |  40 +++++++++++++++++++----------
+ reports/ultimo_report.md           |  68 +++++++++++++++++++++++++++++++++-----------------
+ tests/test_unit_backup_cifrato.py  |  89 +++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
 ```
 
-Diff contro main 6486c86c (ultimo merge di main nel ramo). NB: regola «n/d» — il conteggio di `reports/handoff.md` non è misurabile mentre lo si scrive e la riga di totale è tolta; gli altri conteggi sono presi con i report già in stage.
+Diff contro main 8a107ed3 (ultimo merge di main nel ramo). NB: regola «n/d» — il conteggio di `reports/handoff.md` non è misurabile mentre lo si scrive e la riga di totale è tolta; gli altri conteggi sono presi con i report già in stage.
 
 ## §3 GIT LOG --ONELINE (sessione)
 
 ```
+a3a79674 Merge di origin/main 8a107ed3 (#474, #473) nel ramo della #470: memoria unita, stato con #473 e #474 tra le mergiate e PR aperte da GitHub, report del ramo (regola 3, review #975-R4-merge)
 abc750ad docs(fine-task): #470, report dopo il merge di main 6486c86c (review #971-R4-merge); righe dello stato su #466 allineate alla #471, #471 e #472 tra le aperte
 99d21e91 Merge di origin/main 6486c86c (#466) nel ramo della #470: memoria unita, stato con #466 tra le mergiate e le riserve dei due lati, report del ramo (regola 3, review #971-R4-merge)
 eaa8e810 docs(fine-task): #470, report dopo il merge di main 9fa54d9e (review #963-R4-merge), riserve R-963R4M-1/2 nello stato
@@ -366,7 +367,84 @@ La #466 è mergiata sull'head 9021d848 (API). Check `verifica-bot` success, verd
 
 In coda a `/home/user/Gas/.claude/agents/memoria_revisore.md`, solo nel working tree (niente commit, niente `git add`): la riga contatore `#971-R4-merge — 2026-12-12 — APPROVATO CON RISERVE — …` e una lezione datata 2026-12-12. La lezione dice: al merge di main subito dopo una PR, cercare una PR di follow-up dello stato e adottarne le righe.
 
+### Review #975-R4-merge
+
+## VERDETTO: APPROVATO CON RISERVE
+
+Review #975-R4-merge. Merge in corso di origin/main 8a107ed3 nel ramo `claude/backup-gas-regole` (PR #470, HEAD 4bbd30c8, base 6486c86c). Main porta la #474 (bot Telegram, avvisi di rete) e la #473 (prompt del bot). Sha256 dei diff staged: 9310a41b contro HEAD, 699bfeae contro main.
+
+**Letture:** CLAUDE.md §5 (dal promemoria di sistema), tutto `reports/stato_progetto.md`, e le lezioni della memoria su merge e stato (R-924CRM-1 e successive, 2026-12-02, 2026-12-10/11/12).
+
+**Controllo a tre vie per blob**
+- File solo di main, tutti = MAIN: `modules/telegram/bot.py` 3a7f83c6, `tests/test_unit_telegram_voce.py`, `.github/workflows/verifica-bot.yml`, `tests/test_unit_verifica_bot.py`, `tests/dati_verifica_bot/verdetto_466_8b360d64.txt`, roadmap, bacheca.
+- File del ramo, tutti = HEAD: `modules/backup/cifrato.py` 803b0ff0, `tests/test_unit_backup_cifrato.py` 81559371, `reports/setup_backup_cifrato.md`.
+- Log di sessione: = HEAD.
+- Indice pulito: `git ls-files -u` vuoto, nessun marcatore, `--check` pulito.
+- Memoria: l'indice è il merge a tre vie, con la parte di main prima della coda del ramo. 2270 righe = HEAD + main − base. I 3 doppioni vengono dalla base e non cambiano.
+
+**Elementi esaminati**
+- `modules/backup/cifrato.py:164` — `_copia_facoltativo` (copia e chmod 0600 nello stesso try). Rischio: alterato dal merge, o interazione con main. Blob = HEAD; cifrato.py importa solo la libreria standard. **ok**
+- `modules/backup/cifrato.py:58` — `FILE_SALVATI` con `gas_regole.md`. Rischio: interazione con la #474. bot.py non nomina né importa il backup. **ok**
+- `tests/test_unit_backup_cifrato.py:929` — test della chmod fallita sul facoltativo. Rischio: test rotti dal merge. 65/65 sull'indice esportato. **ok**
+- Contesto `modules/telegram/bot.py:105` — `_FiltroRete` tace solo le ripetizioni di `getUpdates`; `_rete_tornata()` è chiamata a `modules/telegram/bot.py:668`, dopo la risposta ok. Blob = main, nessuna interazione col ramo. **ok**
+- Contesto `tests/test_unit_telegram_voce.py:700` — il test del giro controlla solo il testo del sorgente (`inspect.getsource`): confermata la V-1 del bot sulla #474. → riserva R-975R4M-1.
+- `reports/stato_progetto.md:107` — dice «chiusa dopo» la V-1 del bot su abc750ad, ma `reports/setup_backup_cifrato.md:43` e `reports/setup_backup_cifrato.md:59` elencano ancora solo tre file. → riserva R-975R4M-2.
+
+**Stato: i punti chiesti ci sono tutti**
+- Intestazione «Su main (8a107ed3, 14 dicembre)» e «Ultimo aggiornamento» del 14-12.
+- #474 (b3bb7b13) e #473 (8a107ed3) fra le mergiate.
+- «PR aperte» uguale a GitHub (API REST, 14-12): #472, #471, #470, #469, #468, #413.
+- La cosmetica #967 della #474 è nelle riserve (`reports/stato_progetto.md:124`).
+- #474 in «Subito, una volta».
+- Riserve del ramo: #470, S470-1/3/4, R-962R4-1/2, V-2 del bot su abc750ad.
+
+Nel controllo sezione per sezione, per numero di PR, si perdono solo i numeri delle review che stavano nella riga «aperta» della #466, già accettati al #971.
+
+**Suite sull'indice esportato** (checkout-index in una cartella a parte)
+- Kernel: 1353 PASS, 0 FAIL, rc 0.
+- pytest: backup 65 + voce Telegram 80 + bot 877 = 1022 passed.
+- CI via API: verde su 35314194 (#474), d14180ae (#473) e 4bbd30c8 (#470).
+
+**Verdetti del bot e della verifica esterna sugli head finali**
+
+| PR | Finding | Nello stato |
+|---|---|---|
+| #474, bot su 35314194 (success, CON RISERVE) | V-1 BASSA: il test del giro controlla solo il sorgente | **manca** |
+| | V-2 BASSA: `_avvisi_rete` è globale e lo azzera solo la fixture `rete`, quindi conta l'ordine dei test | **manca** |
+| | V-3 COSMETICA: 1353 contro 1359 della CI | **manca** |
+| #474, verifica esterna su 35314194 (commento 7663536854) | V-1 BASSA: §6 dell'handoff | superata (i log della #474 sono stati sostituiti) |
+| | V-2 COSMETICA: al tetto di 50 voci `clear()` azzera anche i conteggi dei taciuti | **manca** |
+| | V-3 COSMETICA: filtro senza try | presente (`reports/stato_progetto.md:124`) |
+| | V-4 COSMETICA: vengono taciuti anche i timeout del long-poll | **manca** |
+| #473, bot su d14180ae (neutral, CON RISERVE) | V-1 BASSA: log non riallineati, #474 fra le aperte | superata da questo merge |
+| | V-2 BASSA: incentivo a tacere i finding minori | presente (= V-2 della verifica esterna su 558e1d85, `reports/stato_progetto.md:125`) |
+| #470, bot su 4bbd30c8 (success, CON RISERVE) | V-1 BASSA: la chiusura della V-1 su abc750ad è parziale | **manca** (lo stato la dà per chiusa) |
+| | V-2 BASSA: CI non ancora finita quando ha letto | superata (CI success, run 48912888779) |
+
+**Riserve**
+- **R-975R4M-1 BASSA (stato)** — quarta recidiva di R-924CRM-1. Mancano nello stato:
+  - V-1 e V-2 BASSE e V-3 COSMETICA del bot sulla #474;
+  - V-2 e V-4 COSMETICHE della verifica esterna #474.
+
+  Non sono nemmeno nella roadmap (riga §5.5: «Resta: registro che cresce, rotazione»), nessuna PR di follow-up le porta, e l'handoff della #474 è stato sostituito da quello della #470: se non le scrivi tu, si perdono. Fix: aggiungerle alla riga «Bot Telegram, avvisi di rete (#474, mergiata)».
+- **R-975R4M-2 BASSA (stato e guida del ramo)** — la V-1 del bot su 4bbd30c8 è vera: le righe 43 e 59 della guida elencano solo `.gas_memory.db`, `.env` e `.gas_history.json`. Fix: in quelle due righe aggiungere «e gas_regole.md, se hai le regole fisse», oppure scrivere nello stato che la V-1 su abc750ad è chiusa solo in parte.
+- **COSMETICA** — nel «Da fare sul Mac», la parentesi «merge del 10-11 dicembre, controllati su GitHub l'11-12» contiene ora anche la #474, mergiata il 14-12.
+
+Le due BASSE si sistemano con un commit di soli reports/, dopo il merge e fuori dal perimetro di review. Se invece entrano nell'indice prima del marcatore, l'impronta 9310a41b cambia e serve un nuovo giro del revisore sul delta.
+
+**Rischi esclusi**
+- CI su main 8a107ed3: ancora in corso quando ho letto.
+- Comportamento del bot Telegram vero con la rete staccata sul Mac: non riproducibile qui.
+- Effetto reale del prompt della #473 sul modello del bot: solo a un giro vero.
+- Mutanti delle review #965–#967-RETE e #972–#974-BOT: non rifatti, perché i blob sono identici a quelli rivisti.
+
+**Memoria**
+
+Riga #975-R4-merge in coda a `/home/user/Gas/.claude/agents/memoria_revisore.md`, solo nel working tree: non in staging, non committata. Nessuna lezione nuova.
+
 ## §5 DELTA TEST DEL MOTORE
+
+Dopo il merge di main 8a107ed3 (#474, #473), sull'indice del merge (review #975-R4-merge): kernel `1353 PASS, 0 FAIL`; backup cifrato + voce Telegram + bot `1022 passed`.
 
 Dopo il merge di main 6486c86c (#466), sull'indice del merge (review #971-R4-merge): kernel `1353 PASS, 0 FAIL`; backup cifrato `65 passed`, CRM `241 passed`.
 
@@ -393,20 +471,26 @@ Nessun FAIL fuori scope.
 
 ## §6 STATO CI
 
-Output reale (`gh api repos/Gasss23/Gas/actions/runs?branch=claude/backup-gas-regole`) alla scrittura dell'handoff:
+Output reale (`gh api repos/Gasss23/Gas/actions/runs?branch=claude/backup-gas-regole`) alla scrittura dell'handoff, dopo il riallineamento a main 8a107ed3:
 
 ```
-48910225622	verifica-bot	pull_request_target	abc750ad	completed	success
+48912889135	verifica-bot	pull_request_target	4bbd30c8	completed	success
+48912888779	CI	push	4bbd30c8	completed	success
 48910225406	CI	push	abc750ad	completed	success
-48826147437	verifica-bot	pull_request_target	eaa8e810	completed	success
-48826143514	CI	push	eaa8e810	completed	success
+48910225622	verifica-bot	pull_request_target	abc750ad	completed	success
 ```
 
 Mappatura commit → run:
-- abc750ad: CI e verifica-bot elencate sopra. Bot: APPROVATO CON RISERVE (check success); unit-suite success.
-- Commit di fine task (solo documenti): run non ancora disponibile alla scrittura dell'handoff.
+- 4bbd30c8 e i commit prima: le run elencate sopra e nei giri prima. Su 4bbd30c8 il bot dà APPROVATO CON RISERVE (V-1 BASSA chiusa in questo fine task) e la CI è success.
+- a3a79674 (merge di main 8a107ed3) e il commit di fine task sono stati pushati insieme: alla scrittura dell'handoff la run non è ancora disponibile.
 
 ## §7 RISERVE APERTE
+
+- Merge con main 8a107ed3 (#975-R4-merge):
+  - R-975R4M-1 (verdetti finali della #474 mancanti nello stato): chiusa in questo fine task, nella riga «Bot Telegram, avvisi di rete (#474, mergiata)».
+  - R-975R4M-2 (la guida elencava ancora tre file nella risposta attesa e nella prova di apertura): chiusa in questo fine task.
+  - COSMETICA della parentesi «merge del 10-11 dicembre»: chiusa («10-14 dicembre»).
+- Bot su 4bbd30c8: V-1 BASSA (chiusura parziale della V-1 su abc750ad) chiusa con R-975R4M-2; V-2 BASSA (CI non finita) superata, la CI è success.
 
 - Bot su abc750ad, APPROVATO CON RISERVE:
   - V-1 BASSA: la guida del ripristino sullo stesso Mac diceva «i tre file». Chiusa in questo fine task: ora dice anche `gas_regole.md`.

@@ -40,7 +40,7 @@ cd ~/Gas && source .venv/bin/activate
 python gas.py backup cifrato
 ```
 
-Risposta attesa: `[OK] backup cifrato: …/Gas (copie cifrate)/gas-…dmg — salvati .gas_memory.db, .env, .gas_history.json`.
+Risposta attesa: `[OK] backup cifrato: …/Gas (copie cifrate)/gas-…dmg — salvati .gas_memory.db, .env, .gas_history.json` (più `, gas_regole.md` se hai scritto le regole fisse).
 Se macOS chiede se `security` può leggere la voce del Portachiavi, rispondi «Consenti sempre» solo se il comando l'hai lanciato tu.
 
 Altra cartella al posto di iCloud Drive, e numero di copie da tenere, nel `.env`:
@@ -56,7 +56,7 @@ GAS_BACKUP_CIFRATO_KEEP=14
 
 1. Nel Finder apri iCloud Drive → «Gas (copie cifrate)» e fai doppio clic sull'ultimo file `gas-….dmg`.
 2. Quando macOS chiede la password, **incolla quella presa dal gestore di password** (non scegliere «Ricorda la password»).
-3. Deve aprirsi un disco «Gas backup» con dentro `.gas_memory.db`, `.env`, `.gas_history.json` (sono file nascosti: nel Finder premi Cmd+Maiusc+punto per vederli).
+3. Deve aprirsi un disco «Gas backup» con dentro `.gas_memory.db`, `.env`, `.gas_history.json` (sono file nascosti: nel Finder premi Cmd+Maiusc+punto per vederli) e `gas_regole.md`, se hai scritto le regole fisse.
 4. Espelli il disco.
 
 Se la password non apre il file, fermati e dimmelo: le copie non sarebbero recuperabili da un altro Mac.

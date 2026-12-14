@@ -12,3 +12,5 @@
 Riallineato a main 9fa54d9e (#465, #467) l'11 dicembre: il diff di sessione è contro quella base.
 
 Riallineato a main 6486c86c (#466) il 12 dicembre: il diff di sessione è contro quella base.
+
+Riallineato a main 8a107ed3 (#474, #473) il 14 dicembre: il diff di sessione è contro quella base.

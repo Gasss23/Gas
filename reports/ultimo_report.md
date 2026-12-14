@@ -54,6 +54,8 @@ Sotto-chat di M1, ramo `claude/backup-gas-regole` da main d9816b6a, PR #470. Com
 
 - Bot su abc750ad: APPROVATO CON RISERVE. V-1 BASSA: la guida del ripristino sullo stesso Mac diceva di copiare «i tre file»; ora dice anche `gas_regole.md`. V-2 COSMETICA (docstring di `backup_cifrato_cmd`): portata nello stato.
 
+- Merge di main 8a107ed3 (#474 bot Telegram, #473 prompt del bot) il 14-12. Conflitti in memoria, stato e log di sessione (regola 3). Review #975-R4-merge: APPROVATO CON RISERVE. Kernel 1353 PASS, 0 FAIL; backup, voce Telegram e bot 1022 passed. R-975R4M-1 (verdetti finali della #474 mancanti nello stato) e R-975R4M-2 (guida che elencava ancora tre file in due punti) sono chiuse in questo fine task.
+
 ## Anomalie
 
 - Nessuna. `hdiutil` vero e il Portachiavi non sono provati: servono il Mac, e qui i test usano un `_Mac` finto.
