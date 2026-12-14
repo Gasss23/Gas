@@ -5,10 +5,11 @@
 
 ## Cosa fa
 
-- Mette in un'**immagine disco cifrata AES-256** (strumento standard del Mac: `hdiutil`) tre file:
+- Mette in un'**immagine disco cifrata AES-256** (strumento standard del Mac: `hdiutil`) tre file, più un quarto se c'è:
   - `.gas_memory.db`: la memoria (diario e rubrica), copiata in modo coerente anche se Gas sta scrivendo;
   - `.env`: il file delle chiavi;
-  - `.gas_history.json`: la cronologia delle conversazioni.
+  - `.gas_history.json`: la cronologia delle conversazioni;
+  - `gas_regole.md`: le tue regole fisse, solo se le hai scritte (dall'11 dicembre).
 - L'immagine va su **iCloud Drive**, nella cartella «Gas (copie cifrate)». Il nome è `gas-AAAAMMGG-HHMMSS.dmg`. Si tengono le ultime 14 copie.
 - La **password** si legge dal **Portachiavi** del Mac e passa a `hdiutil` senza comparire mai negli argomenti, a schermo o nei log.
 - Niente Mac (Linux, server): il backup cifrato non parte e non fa mai una copia in chiaro.
@@ -39,7 +40,7 @@ cd ~/Gas && source .venv/bin/activate
 python gas.py backup cifrato
 ```
 
-Risposta attesa: `[OK] backup cifrato: …/Gas (copie cifrate)/gas-…dmg — salvati .gas_memory.db, .env, .gas_history.json`.
+Risposta attesa: `[OK] backup cifrato: …/Gas (copie cifrate)/gas-…dmg — salvati .gas_memory.db, .env, .gas_history.json` (più `, gas_regole.md` se hai scritto le regole fisse).
 Se macOS chiede se `security` può leggere la voce del Portachiavi, rispondi «Consenti sempre» solo se il comando l'hai lanciato tu.
 
 Altra cartella al posto di iCloud Drive, e numero di copie da tenere, nel `.env`:
@@ -55,7 +56,7 @@ GAS_BACKUP_CIFRATO_KEEP=14
 
 1. Nel Finder apri iCloud Drive → «Gas (copie cifrate)» e fai doppio clic sull'ultimo file `gas-….dmg`.
 2. Quando macOS chiede la password, **incolla quella presa dal gestore di password** (non scegliere «Ricorda la password»).
-3. Deve aprirsi un disco «Gas backup» con dentro `.gas_memory.db`, `.env`, `.gas_history.json` (sono file nascosti: nel Finder premi Cmd+Maiusc+punto per vederli).
+3. Deve aprirsi un disco «Gas backup» con dentro `.gas_memory.db`, `.env`, `.gas_history.json` (sono file nascosti: nel Finder premi Cmd+Maiusc+punto per vederli) e `gas_regole.md`, se hai scritto le regole fisse.
 4. Espelli il disco.
 
 Se la password non apre il file, fermati e dimmelo: le copie non sarebbero recuperabili da un altro Mac.
@@ -75,7 +76,7 @@ python gas.py backup ripristina ~/Library/Mobile\ Documents/com~apple~CloudDocs/
 ```
 
 Risposta attesa: `[OK] ripristinati … in una cartella nuova: ~/Gas-ripristino-…`.
-Per usare davvero i file ripristinati: ferma Gas (bot Telegram, voce, timer della notte), copia a mano i tre file da quella cartella in `~/Gas`, poi riavvia.
+Per usare davvero i file ripristinati: ferma Gas (bot Telegram, voce, timer della notte), copia a mano i tre file nascosti da quella cartella in `~/Gas`, più `gas_regole.md` se c'è (le regole fisse), poi riavvia.
 
 ## Mac perso o rotto: come ripristinare su un Mac nuovo
 
@@ -86,6 +87,12 @@ Per usare davvero i file ripristinati: ferma Gas (bot Telegram, voce, timer dell
 
 ```bash
 cp "/Volumes/Gas backup/.gas_memory.db" "/Volumes/Gas backup/.env" "/Volumes/Gas backup/.gas_history.json" ~/Gas/
+```
+
+Se hai le regole fisse, copia anche quelle:
+
+```bash
+cp "/Volumes/Gas backup/gas_regole.md" ~/Gas/
 ```
 
 5. Espelli il disco, rimetti nel Portachiavi la STESSA password salvata nel gestore (sezione «Una volta sola», passo 2: non sceglierne una nuova) e avvia Gas.
