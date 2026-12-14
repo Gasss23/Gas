@@ -437,16 +437,28 @@ _CODA_NON_FINDING = re.compile(r"^[*_#> ]*(?:NON VERIFICATO|RACCOMANDAZIONE)[*_ 
 
 # Falso rosso #464 (fd716857, 11-12): il bot chiude la lista con «Nessun finding ALTA o
 # MEDIA.» e quelle due parole maiuscole venivano lette come gravità (check failure con
-# solo BASSE e COSMETICHE). Si toglie SOLO una riga che è per intero quella frase: segni
-# d'elenco e grassetto ammessi, «Nessun»/«Nessuna», «finding»/«riserva»/«riserve»
-# facoltativi, una o due gravità ALTA/MEDIA unite da «/», «o», «e», «né» (non la virgola:
-# «ALTA, MEDIA» si può leggere «non ALTA, ma MEDIA»), punto finale facoltativo. La coda
-# è lineare (R-956BOT-1: «[ \t]*\.?[ \t*_]*» senza punto era quadratica). Qualsiasi altra cosa sulla riga («…, ma V-5 è MEDIA», «tranne V-2»)
-# la lascia intera e letta con le regole di prima (nel dubbio blocca). «NESSUN» tutto
-# maiuscolo resta bloccante, come «NON» in _GRAVITA_NEGATA.
+# solo BASSE e COSMETICHE). Si toglie SOLO una riga che è per intero quella frase:
+# - davanti: segni d'elenco, grassetto e un numero d'elenco di cifre ASCII col suo punto o
+#   parentesi («1.», «2)»; non «1 » né «١.») (bot #469 V-1, R-979BOT-1);
+# - «Nessun»/«Nessuna», poi «finding»/«riserva»/«riserve» e «di gravità», facoltativi;
+# - una o due gravità ALTA/MEDIA unite da «/», «o», «e», «né» (non la virgola: «ALTA,
+#   MEDIA» si può leggere «non ALTA, ma MEDIA»);
+# - dopo: «rilevato/trovato/emerso» (anche al femminile e al plurale) e «in questa PR»,
+#   facoltativi, poi il punto finale facoltativo.
+# Tra le parole valgono anche lo spazio unificatore (U+00A0) e quello stretto (U+202F),
+# che non sono invisibili per `_invisibile`. Ogni pezzo facoltativo in mezzo comincia con
+# uno spazio e una parola fissa (il numero d'elenco e il punto finale con un segno fisso),
+# così la ricerca resta lineare (R-956BOT-1: «[ \t]*\.?[ \t*_]*»
+# senza punto era quadratica). Qualsiasi altra cosa sulla riga («…, ma V-5 è MEDIA»,
+# «tranne V-2») la lascia intera e letta con le regole di prima (nel dubbio blocca).
+# «NESSUN» tutto maiuscolo resta bloccante, come «NON» in _GRAVITA_NEGATA.
+_SP = "[ \t\u00a0\u202f]"
 _RIGA_NESSUN_GRAVE = re.compile(
-    r"^[ \t>*_•-]*[Nn]essun[ao]?(?:[ \t]+(?:finding|riserva|riserve))?[ \t]+"
-    r"(?:ALTA|MEDIA)(?:[ \t]*(?:/|o|e|né)[ \t]*(?:ALTA|MEDIA))?(?:[ \t]*\.)?[ \t*_]*\r?$",
+    rf"^[ \t>*_•-]*(?:[0-9]{{1,3}}[.)]{_SP}*)?[Nn]essun[ao]?"
+    rf"(?:{_SP}+(?:finding|riserva|riserve))?(?:{_SP}+di{_SP}+gravit[àa])?{_SP}+"
+    rf"(?:ALTA|MEDIA)(?:{_SP}*(?:/|o|e|né){_SP}*(?:ALTA|MEDIA))?"
+    rf"(?:{_SP}+(?:rilevat|trovat|emers)[oaie])?(?:{_SP}+in{_SP}+questa{_SP}+PR)?"
+    rf"(?:{_SP}*\.)?[ \t\u00a0\u202f*_]*\r?$",
     re.M)
 
 
@@ -765,7 +777,10 @@ def merge_autonomo(evento: str, verdetto: dict | None, doc_only: bool) -> bool:
     if not isinstance(testo, str):
         return False
     testo = _senza_invisibili(testo)
-    if _gravita_nel_testo(testo):
+    # R-976BOTM-1: «Nessun finding ALTA o MEDIA.» non blocca il sì (`_gravita_nel_testo` la
+    # toglie), ma è una gravità negata: il merge lo decide l'operatore, dovunque sia la riga
+    # (anche prima di «FINDING:», dove `_GRAVITA_DOPO_FINDING` non guarda).
+    if _RIGA_NESSUN_GRAVE.search(testo) or _gravita_nel_testo(testo):
         return False
     # Le etichette si cercano nella sezione FINDING così com'è (senza la riga FINDING: in tutto
     # il testo): R-925CN-1, un'etichetta dentro la parentesi di una riserva («R-12-3 (V-1)») conta.
