@@ -21,14 +21,14 @@ La PR è stata creata con `gh api repos/Gasss23/Gas/pulls -X POST`, che ha rispo
 ## §2 GIT DIFF --STAT (sessione)
 
 ```
- .claude/agents/memoria_revisore.md |   7 ++++
+ .claude/agents/memoria_revisore.md |   9 ++++++
  reports/bacheca.md                 |   1 +
- reports/diff_sessione.md           |  39 +++++++++------------
+ reports/diff_sessione.md           |  24 ++++++++-------
  reports/handoff.md                 | n/d
- reports/stato_progetto.md          |  22 ++++++------
- reports/ultimo_report.md           |  82 ++++++++++++++++-----------------------------
- scripts/bot_esito.py               |  16 +++++++++
- tests/test_unit_verifica_bot.py    |  63 ++++++++++++++++++++++++++++++++++
+ reports/stato_progetto.md          |  17 ++++++-----
+ reports/ultimo_report.md           |  74 +++++++++++++++++-----------------------------
+ scripts/bot_esito.py               |  16 ++++++++++
+ tests/test_unit_verifica_bot.py    |  63 ++++++++++++++++++++++++++++++++++++++++
 ```
 
 NB: la riga di `reports/handoff.md` porta `n/d` e manca la riga di totale (regola «n/d» del §2). Le barre lunghe sono accorciate; i numeri sono quelli reali.
@@ -36,6 +36,7 @@ NB: la riga di `reports/handoff.md` porta `n/d` e manca la riga di totale (regol
 ## §3 GIT LOG --ONELINE (sessione)
 
 ```
+3a1b6be8 Merge di origin/main f9650465 (#474, #473, #470) nel ramo della #469: memoria e bacheca unite, test del bot uniti, stato con #470 tra le mergiate e la voce #469 del ramo, report del ramo (regola 3, review #976-BOT-merge)
 f9a7c607 Merge di origin/main 6486c86c (#466) nel ramo della #469: memoria e bacheca unite, stato con #466 tra le mergiate e la voce #469 del ramo, report del ramo (regola 3, review #971-BOT-merge)
 e6ecece6 docs(fine-task): #469, report dopo il merge di main 9fa54d9e (review #964-BOT-merge), riserve del bot nello stato
 d41a2e5d Merge di origin/main 9fa54d9e (#467) nel ramo della #469: memoria unita, stato con #467 tra le mergiate e le riserve del bot sulla #469, report del ramo (regola 3, review #964-BOT-merge)
@@ -224,7 +225,71 @@ Il controllo è voluto (test al punto 4) e non va allentato. Il rimedio sta nel 
 
 Riga `#971-BOT-merge` e 2 lezioni (il bot vede il proprio check in corso; fare `git add -A` prima di far girare il kernel sull'indice esportato) in coda a `.claude/agents/memoria_revisore.md` del worktree, solo nel working tree. Non è in staging e non è committata; l'indice è rimasto quello di prima (sha c59154f6 prima e dopo).
 
+### Review #976-BOT-merge
+
+## VERDETTO: APPROVATO CON RISERVE
+
+**Review #976-BOT-merge.** Merge in corso di origin/main f9650465 (#474, #473, #470) in `claude/bot-nessun-finding` (PR #469). HEAD 1141dd2e, base 6486c86c. SHA-256 del diff staged, misurato prima di scrivere la riga di memoria: b1bf87bd contro HEAD, 461e9e4b contro main. Dopo la scrittura l'indice è rimasto uguale (b1bf87bd).
+
+Nessun conflitto rimasto: `git ls-files -u` vuoto, `--check` pulito, indice uguale al working tree salvo la riga di memoria, che sta solo nel working tree.
+
+**Controllo a tre vie per blob**
+- File solo di main, identici a main: `modules/telegram/bot.py`, `tests/test_unit_telegram_voce.py`, `.github/workflows/verifica-bot.yml`, `tests/dati_verifica_bot/verdetto_466_8b360d64.txt`, `modules/backup/cifrato.py`, `tests/test_unit_backup_cifrato.py`, `reports/setup_backup_cifrato.md`, `reports/roadmap.md`.
+- `scripts/bot_esito.py` identico a HEAD.
+- Log di sessione (handoff, ultimo_report, diff_sessione) identici a HEAD (regola 3).
+- Memoria e bacheca, unioni esatte:
+  - memoria: 2278 righe = HEAD + main − base; i 3 doppioni sono invariati e vengono dalla base;
+  - bacheca: 57 righe;
+  - su entrambe, indice − main = base→HEAD e indice − HEAD = base→main, riga per riga.
+
+**Elementi del diff esaminati**
+- `tests/test_unit_verifica_bot.py:2228` — `TestNessunFindingGrave` del ramo, fusa in automatico con i test della #473 (`tests/test_unit_verifica_bot.py:1386` prompt e `tests/test_unit_verifica_bot.py:1683` verdetto 466). Rischio: perdite o doppioni nella fusione automatica. Esito: ok.
+  - indice − main = base→HEAD e indice − HEAD = base→main, riga per riga (63 e 35 righe);
+  - `git merge-file` a tre vie dà un file identico all'indice;
+  - all'AST non ci sono classi né test doppi.
+- `scripts/bot_esito.py:460` (il filtro toglie la riga «Nessun finding ALTA o MEDIA.»), letto insieme al prompt della #473 (`.github/workflows/verifica-bot.yml:156`, contesto). Rischio: contraddizione tra prompt e filtro. Esito: ok. Provato sull'indice esportato col verdetto vero della #466:
+  - «CON RISERVE» senza finding, con o senza la frase → COMMENT «incoerente» (`scripts/bot_esito.py:689`). Il controllo scatta prima del filtro, quindi il filtro non tocca il caso che il prompt vieta;
+  - «CON RISERVE» + V-1 BASSA + la frase → APPROVE, senza merge autonomo;
+  - «APPROVATO» senza finding → APPROVE con merge autonomo;
+  - «APPROVATO» senza finding ma con la frase → APPROVE, merge autonomo False (lato prudente).
+
+  Il prompt già sconsiglia ALTA/MEDIA dopo «FINDING:» (riga 147): il filtro tollera la frase, non la incoraggia.
+- `scripts/bot_esito.py:783` — in `merge_autonomo` il «no» con la frase si regge solo su `_GRAVITA_DOPO_FINDING`. Rischio: un test mancante. Esito: riserva (R-976BOTM-1). Il test esistente (`tests/test_unit_verifica_bot.py:2126`) mette la frase sulla riga «FINDING:», che il filtro non tocca.
+
+**Stato:** tutte le modifiche chieste ci sono:
+- intestazione «f9650465, 14 dicembre» e «Ultimo aggiornamento» del 14-12;
+- #470 fra le mergiate e tolta dalle aperte;
+- «PR aperte» uguale a GitHub (API, 14-12): #472, #471, #469, #468, #413;
+- voce #469 identica a HEAD;
+- R-948R6M-2 chiusa dalla #470;
+- #470 nel «Subito, una volta».
+
+Controllo per identificativo (#N, R-, S470-), sezione per sezione: nessuno perso da HEAD o da main. §0 e §7 dell'handoff di main, scartato per la regola 3, sono coperti. Sulla #470 non ci sono verifiche esterne dopo bbdd529e.
+
+**Suite sull'indice esportato**
+- `test_unit_verifica_bot` + `test_unit_gasmerge` + `test_unit_backup_cifrato` + `test_unit_telegram_voce`: 1165 passed.
+- `HF_HUB_OFFLINE=1 python tests/test_unit_kernel.py` (dopo `git init` e `git add -A`): 1353 PASS, 0 FAIL, rc 0.
+- Nel diff niente slicing della history né simulazione di tool; `gas.py`, `brains/` e `modules/memory/` non toccati.
+- CI verde su 963815f9 (head finale della #470) e su 1141dd2e (HEAD); su main f9650465 ancora in corso.
+
+**Riserve**
+- **R-976BOTM-1 BASSA (stato e test, del ramo).** Nello stato manca il verdetto del bot su 1141dd2e, l'HEAD della #469 (12-12, neutral, APPROVATO CON RISERVE). La sua V-1 BASSA: nessun test fissa il «no» al merge autonomo quando «Nessun finding ALTA o MEDIA.» sta su una riga a sé.
+  - Confermata col mutante: applicando il filtro anche in `merge_autonomo` la suite resta verde (894 passed) e quel verdetto diventa merge autonomo True.
+  - Dopo la #473, che spinge il bot verso «APPROVATO» senza finding, è il caso frequente.
+  - Fix: una riga nella voce #469 dello stato; nel test, il caso proposto dal bot dentro `test_con_riserve_o_dubbi_decide_l_operatore`.
+- **R-976BOTM-2 BASSA (stato).** La voce #469 dice ancora «Il rimedio sta nel prompt del bot, quindi decide l'operatore» per il falso rosso su 8b360d64. Quel rimedio è arrivato proprio con questo merge (#473, 8a107ed3): va scritto «rimedio nella #473, mergiata il 14-12».
+- **COSMETICA.** La voce #470 non cita il bot sull'head finale 963815f9 (success, APPROVATO CON RISERVE). La sua V-1 COSMETICA (descrizione della PR) è superata col merge; la V-2 COSMETICA = S470-4, già nello stato. Il bot su e6ecece6 ripete V-1/V-2 di 05e31774, già presenti.
+
+**Rischi esclusi (non verificati)**
+- L'esito della CI su main f9650465: ancora in corso.
+- Il numero #976 è preso dai rami remoti locali senza `git fetch`, per non spostare `origin/main` durante il merge.
+- Un giro vero del bot col prompt nuovo: non riproducibile qui; le sonde chiamano `decidi` e `merge_autonomo` direttamente.
+
+**Memoria.** Riga #976-BOT-merge e una lezione (2026-12-14) in coda a `/home/user/Gas/.claude/agents/memoria_revisore.md`, solo nel working tree: non in staging, non committate.
+
 ## §5 DELTA TEST DEL MOTORE
+
+Dopo il merge di main f9650465 (#474, #473, #470), sull'indice del merge (review #976-BOT-merge): kernel `1353 PASS, 0 FAIL`; verifica_bot + gasmerge + backup cifrato + voce Telegram `1165 passed`.
 
 Dopo il merge di main 6486c86c (#466), sull'indice del merge (review #971-BOT-merge): kernel `1353 PASS, 0 FAIL`; verifica_bot + gasmerge + CRM `1259 passed`.
 
@@ -239,22 +304,25 @@ tests/test_unit_gasmerge.py: 126 passed
 
 ## §6 STATO CI
 
-Output reale (`gh api repos/Gasss23/Gas/actions/runs?branch=claude/bot-nessun-finding`) alla scrittura dell'handoff, dopo il riallineamento a main 6486c86c:
+Output reale (`gh api repos/Gasss23/Gas/actions/runs?branch=claude/bot-nessun-finding`) alla scrittura dell'handoff, dopo il riallineamento a main f9650465:
 
 ```
+48910420611	verifica-bot	pull_request_target	1141dd2e	completed	success
+48910417721	CI	push	1141dd2e	completed	success
 48826888006	verifica-bot	pull_request_target	e6ecece6	completed	success
 48826882645	CI	push	e6ecece6	completed	success
-48823244020	verifica-bot	pull_request_target	05e31774	completed	success
-48823237791	CI	push	05e31774	completed	success
-48821409373	verifica-bot	pull_request_target	e6076446	completed	success
-48821406714	CI	push	e6076446	completed	success
 ```
 
 Mappatura commit → run:
-- e6ecece6 e i commit prima: le run elencate sopra e nei giri prima, con il loro SHA.
-- f9a7c607 (merge di main 6486c86c) e il commit di fine task: pushati insieme, quindi run non ancora disponibile alla scrittura dell'handoff.
+- 1141dd2e e i commit prima: le run elencate sopra e nei giri prima. Su 1141dd2e: bot neutral (APPROVATO CON RISERVE), CI success.
+- 3a1b6be8 (merge di main f9650465) e il commit di fine task: pushati insieme, quindi run non ancora disponibile alla scrittura dell'handoff.
 
 ## §7 RISERVE APERTE
+
+- Merge con main f9650465 (#976-BOT-merge):
+  - R-976BOTM-1: il verdetto del bot su 1141dd2e è ora nello stato, nella voce #469. La sua V-1 BASSA (nessun test sul «no» al merge autonomo con la frase su una riga a sé, confermata col mutante) va nella fetta dopo, per decisione di M1.
+  - R-976BOTM-2: chiusa in questo fine task, il rimedio al falso rosso CRM è la #473.
+  - COSMETICA, bot su 963815f9 della #470: chiusa nello stato.
 
 - Merge con main 6486c86c (#971-BOT-merge):
   - BASSA (#471 e #472 mancanti tra le aperte): chiusa in questo fine task.

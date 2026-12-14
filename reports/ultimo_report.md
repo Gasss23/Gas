@@ -32,6 +32,8 @@ Fetta unica: **falso rosso del bot** (chiesta da M1 dopo la #464) — **FATTA**.
   - Stato: le righe su #466 sono quelle della PR #471 della chat CRM; #471 e #472 sono tra le aperte (riserva BASSA chiusa). Le cosmetiche «il 12-12 anche #466» e «Prossimi passi» sono chiuse dalle stesse righe.
   - Il falso rosso CRM su 8b360d64 è un altro caso, che questa PR non copre: «CON RISERVE» senza finding V-n viene giudicato incoerente. Il rimedio sta nel prompt del bot e lo decide l'operatore. È scritto nella voce #469 dello stato.
 
+- Merge di main f9650465 (#474, #473, #470) il 14-12: conflitti in memoria, stato e log di sessione (regola 3); `tests/test_unit_verifica_bot.py` fuso in automatico, con l'unione esatta verificata. Review #976-BOT-merge: APPROVATO CON RISERVE. Kernel 1353 PASS, 0 FAIL; bot, gasmerge, backup e voce Telegram 1165 passed. Le due riserve sono sullo stato e le ho chiuse in questo fine task: R-976BOTM-1 (verdetto del bot su 1141dd2e, V-1 BASSA nella fetta dopo) e R-976BOTM-2 (il rimedio al falso rosso CRM è la #473).
+
 ## Anomalie
 
 Nessuna.
