@@ -28,6 +28,7 @@ from typing import Any, Callable, Dict, Generator, List, Optional, Tuple
 from openai import OpenAI
 from modules.memory import MemoryStore, default_db_path, STATI_CHIUSI, STATI_CONTATTO, normalizza_chiave
 from modules.memory import now_iso_da
+from modules.memory.store import CATEGORIE_VIETATE_LEZIONE as _CATEGORIE_VIETATE_LEZIONE
 from modules.memory import VectorStore, default_vectors_path, EMBED_MODEL_NAME
 from brains.model_ids import (
     MODEL_GEMINI_LITE, MODEL_GEMINI_FLASH, MODEL_GROQ, MODEL_OPENROUTER, MODEL_OLLAMA,
@@ -119,7 +120,7 @@ def _lezione_visibile(testo: Any) -> str:
     """Per `gas lezioni lista` (cosmetica #963): ogni carattere invisibile o di controllo
     (le stesse categorie che `aggiungi_lezione` rifiuta) si vede come ⟨U+XXXX⟩, così chi
     approva una lezione scritta prima del rifiuto vede anche un RLO o un a-capo Unicode."""
-    return "".join(f"⟨U+{ord(ch):04X}⟩" if unicodedata.category(ch) in ("Zl", "Zp", "Cc", "Cf", "Cs")
+    return "".join(f"⟨U+{ord(ch):04X}⟩" if unicodedata.category(ch) in _CATEGORIE_VIETATE_LEZIONE
                    else ch for ch in str(testo))
 
 
@@ -5312,13 +5313,14 @@ class GasKernel:
             catalogo = [l for l in tutte
                         if l.get("stato") == "approvata"
                         or ":non_fidato" not in str(l.get("turni_sorgente") or "")]
-            esistenti = {" ".join(str(l.get("testo") or "").split()).casefold()
-                         for l in tutte}
+            # V-1 verifica esterna #472: anche le lezioni vecchie con caratteri di formato
+            # contano come doppione della stessa lezione scritta pulita.
+            esistenti = {_lezione_una_riga(l.get("testo") or "").casefold() for l in tutte}
             for lezione in lezioni:
                 if len(esito["lezioni"]) >= self.RIFLESSIONE_MAX_LEZIONI:
                     esito["scartate"].append((lezione, "oltre il massimo per riflessione"))
                     continue
-                if lezione.casefold() in esistenti:
+                if _lezione_una_riga(lezione).casefold() in esistenti:
                     esito["scartate"].append((lezione, "già presente nel catalogo"))
                     continue
                 simile = _lezione_simile(lezione, catalogo)
@@ -7945,7 +7947,7 @@ def _stampa_riflessione(esito: Dict[str, Any], dentro_clear: bool = False) -> No
     if esito.get("lezioni"):
         print("  Lezioni proposte (in quarantena, entrano nel prompt solo se le approvi):")
         for lz in esito["lezioni"]:
-            print(f"    #{lz['id']}  {lz['testo']}")
+            print(f"    #{lz['id']}  {_lezione_visibile(lz['testo'])}")
         print("  Per decidere: gas lezioni approva <id>  |  gas lezioni rifiuta <id>")
     else:
         print("  Nessun nuovo apprendimento permanente.")
