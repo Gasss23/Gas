@@ -1,11 +1,11 @@
 # STATO PROGETTO GAS
 
 > Fotografia viva dello stato, aggiornata a fine di ogni task. Sotto le 100 righe (CLAUDE.md §11): qui solo ciò che è vivo.
-> Ultimo aggiornamento: **2026-12-14** (backup cifrato R4 attivo e provato sul Mac; Mac a 3135c8a9; #466, #474, #473, #470, #472 e #469 tra le mergiate, PR aperte ricontrollate); prima: **2026-12-11** (chat CRM: deal per broker, PR #466, riallineata a main 9fa54d9e con #467); prima: **2026-12-11** (#451 tra le mergiate, main 927b3abc); prima: **2026-12-10** (PR mergiate il 10-12 nell'elenco di «Su main», «PR aperte» allineata alle PR aperte su GitHub, PR #459 e #460 unite nella #460); prima: **2026-12-06** (riallineamento a main 94f01b80 dopo le PR #395-#443; testo di prima, 1001 righe, integrale in `reports/stato_storico.md`, sezione «Archivio integrale di stato_progetto.md al 2026-12-06»).
+> Ultimo aggiornamento: **2026-12-14** (backup cifrato R4 attivo e provato sul Mac; codice del Mac a 3135c8a9; riserve di #469, #470, #472, #473 e #474 complete, PR aperte ricontrollate, main a7daa949); prima: **2026-12-14** (M1: #471 riallineata a main 3135c8a9 con #472 e #469; riserve di #469 e #472 portate in «Riserve aperte»); prima: **2026-12-14** (#469 riallineata a main f9650465 con #470; #470 tra le mergiate); prima: **2026-12-14** (#470 riallineata a main 8a107ed3 con #474 e #473); prima: **2026-12-11** (chat CRM: #466 deal per broker mergiata, main 6486c86c); prima: **2026-12-11** (#451 tra le mergiate, main 927b3abc); prima: **2026-12-10** (PR mergiate il 10-12 nell'elenco di «Su main», «PR aperte» allineata alle PR aperte su GitHub, PR #459 e #460 unite nella #460); prima: **2026-12-06** (riallineamento a main 94f01b80 dopo le PR #395-#443; testo di prima, 1001 righe, integrale in `reports/stato_storico.md`, sezione «Archivio integrale di stato_progetto.md al 2026-12-06»).
 > Roadmap: `reports/roadmap.md`. Storico, finding chiusi e riserve vecchie per esteso: `reports/stato_storico.md`. Notizie tra le chat: `reports/bacheca.md`.
 > Regola di scrittura: una riga per voce, al massimo 2-3 righe di schermo; il dettaglio va nell'handoff della PR e, quando invecchia, nello storico.
 
-## Su main (3135c8a9, 14 dicembre)
+## Su main (a7daa949, 14 dicembre)
 
 - **Mergiate il 10-12** (via dell'operatore, catena di M1):
   - #442 (8e617466) R2 salvavita del forte: in un giorno Gas consuma al massimo il 25% del limite settimanale stimato, poi si ferma e avvisa;
@@ -37,8 +37,9 @@
   - #473 (8a107ed3) Bot: il proprio check in corso non è una riserva, «CON RISERVE» vuole almeno un finding V-n (falso rosso della #466); riserve in «Riserve aperte»;
   - #470 (f9650465) R4: le regole fisse (`gas_regole.md`) nel backup cifrato, se ci sono (chiude R-948R6M-2 della #449); riserve in «Riserve aperte»;
   - #472 (743e958d) Lezioni: caratteri invisibili e a-capo Unicode rifiutati (roadmap §5.4); riserve in «Riserve aperte»;
-  - #469 (3135c8a9) Bot: «Nessun finding ALTA o MEDIA.» non è più letta come gravità (falso rosso della #464); riserve in «Riserve aperte».
-  Sul Mac il codice è a 3135c8a9 e i servizi sono stati riavviati; dettagli in «Fatti sul Mac».
+  - #469 (3135c8a9) Bot: «Nessun finding ALTA o MEDIA.» non è più letta come gravità (falso rosso della #464); riserve in «Riserve aperte»;
+  - #471 (a7daa949) Stato dopo la #466, solo documenti (chat CRM, riallineata da M1); note del bot chiuse dalla #468.
+  Sul Mac il codice è a 3135c8a9 (la #471 è solo documenti) e i servizi sono stati riavviati; dettagli in «Fatti sul Mac».
 - **Cervello**: «Sempre Opus» acceso di default (`GAS_SOLO_OPUS`, PR #397): ciò che l'operatore scrive o dice va solo a Claude Opus con `claude -p` (R2 via B, acceso sul Mac dal 27-10); col forte fermo Gas si ferma e lo dice. La cascata gratuita vale solo con `GAS_SOLO_OPUS=0`.
 - **R7 Direttore v2**: fette 1-5 fatte. Ripresa dopo un crash (#364) e al boot (#398), stato dei lavori ricorrenti del giro di notte (#399), tetti di tempo duri del sottofondo (#402) e del giro di notte (#408, #427), piano a passi scritto dal forte con `segna_passo` (#426, #431).
 - **Giro di notte di Gas** (sul Mac, `gas notte`, timer alle 03:00): firme notturne valide 24 ore, resoconto del mattino, lavori ricorrenti con stato, tetto duro; esito di una firma con la cronologia persa (#423, voce 9 della coda).
@@ -52,9 +53,8 @@
 
 ## PR aperte
 
-Elenco controllato su GitHub il 14-12 (`gh pr list --state open`): l'11-12 mergiate anche #449, #451, #461, #462, #463, #464, #465, #466, #467; il 14-12 #474, #473, #470, #472 e #469.
+Elenco controllato su GitHub il 14-12 (`gh pr list --state open`): l'11-12 mergiate anche #449, #451, #461, #462, #463, #464, #465, #466, #467; il 14-12 #474, #473, #470, #472, #469 e #471.
 
-- **#471** Stato dopo la #466, solo documenti, chat CRM (`claude/nifty-galileo-3k7kbm`).
 - **#468** Stato: backup cifrato R4 attivo sul Mac, solo documenti (`claude/backup-cifrato-attivo`).
 - **#413** (codex) sito TradeGasFX, solo documenti, ferma da novembre.
 
@@ -132,7 +132,7 @@ Tutte BASSE o COSMETICHE salvo dove è scritto. Il testo completo è nell'archiv
   - R-976BOTM-1 BASSA (V-1 su 1141dd2e, V-2 su 3a4eaa77): nessun test fissa il «no» al merge autonomo quando la frase sta su una riga a sé; il mutante che applica il filtro anche in `merge_autonomo` resta verde. Dopo la #473 è il caso frequente;
   - V-1 BASSA su 05e31774 (poi su e6ecece6 e 87ad513c): il filtro copre poche forme della frase (non «1. Nessun…», né l'NBSP, né «di gravità ALTA o MEDIA», né «ALTA O MEDIA», né la frase sulla riga di «FINDING:»); sbaglia solo dal lato prudente;
   - chiusa: V-1 BASSA su 3a4eaa77 (il merge della #472 in testa alla #469 senza review), merge controllato dal revisore, #978-R4-merge della PR #468;
-  - COSMETICA: riga di commento lunga in `scripts/bot_esito.py:444`. «CON RISERVE» senza nessun finding V-n resta giudicato incoerente (voluto, rimedio nel prompt con la #473).
+  - COSMETICA: riga di commento lunga in `scripts/bot_esito.py:444`. «CON RISERVE» senza nessun finding V-n (falso rosso della chat CRM su 8b360d64) resta giudicato incoerente: è voluto, il rimedio è nel prompt con la #473 (R-976BOTM-2).
 - **Bot, prompt (#473)**: bot sull'head finale d14180ae APPROVATO CON RISERVE (check neutral, macchina del bot): V-1 BASSA (report della #473 fermi alla base 6486c86c dopo il merge di main, e nessuna review su quel merge: file controllati dopo dal revisore, #975-R4-merge della PR #468), V-2 BASSA (la stessa V-2 scritta qui sotto). Bot su e2aa619d, V-2 COSMETICA non ripetuta ma non corretta: `tests/test_unit_verifica_bot.py:1695` approva un testo che contiene ancora il blocco «RISERVA (motivo del «con riserve»)». Effetto del prompt nuovo visto sui primi due giri (#470, #472): `unit-suite` in corso va in NON VERIFICATO, come voluto. Review #974-BOT, due COSMETICHE. (1) Il prompt non dice come il bot distingue il proprio check `verifica-bot` (quello dell'App) da un job con lo stesso nome in un altro workflow; si vede con `gh pr checks --json name,workflow`. (2) Un `verifica-bot` in failure in un giro precedente sullo stesso commit non è classificato dal prompt; è innocuo, perché `con_storico` lo tiene NO. Scelta prudente dichiarata: una `unit-suite` annullata per l'ambiente diventa «un finding o BOCCIATO», e con BOCCIATO serve un commit nuovo. Verifica esterna su 558e1d85, APPROVATO CON RISERVE (https://github.com/Gasss23/Gas/pull/473#issuecomment-7641206310). V-2 BASSA: «senza nessun finding il verdetto è APPROVATO» può spingere il modello a tacere finding minori per ottenere APPROVATO. È mitigata dal protocollo, che il bot legge («un verdetto senza finding è sospetto»), e dal controllo di `bot_esito.py`. Fix proposto: aggiungere «ma prima cerca di più». V-3 COSMETICA: è la scelta prudente scritta qui sopra.
 - **Bot, regola di merge (#446)**: preesistenti in `scripts/bot_esito.py` — `^\W*FINDING` (`_dopo_finding`, `_gravita_nel_testo`) e `_RISERVA_REGISTRATA` crescono col quadrato su testi patologici (fail-closed: il job può scadere senza pubblicare; `merge_autonomo` ne raddoppia il costo); `decidi` dà APPROVE su «R-12-3 (V-1 MEDIA)» (R-161-1; `merge_autonomo` dice no). Limite dichiarato: `merge_autonomo` è una lista nera, la prosa libera senza parole chiave passa (verifica esterna #446 V-2: valutare una lista bianca).
 - **#435, quarta revisione di sicurezza** (portata dalla #442, R-927R2-1, regola 3), due note basse:
