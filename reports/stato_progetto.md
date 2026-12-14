@@ -1,11 +1,11 @@
 # STATO PROGETTO GAS
 
 > Fotografia viva dello stato, aggiornata a fine di ogni task. Sotto le 100 righe (CLAUDE.md §11): qui solo ciò che è vivo.
-> Ultimo aggiornamento: **2026-12-14** (backup cifrato R4 attivo e provato sul Mac; Mac a b3bb7b13; #466, #474 e #473 tra le mergiate, PR aperte ricontrollate); prima: **2026-12-11** (chat CRM: deal per broker, PR #466, riallineata a main 9fa54d9e con #467); prima: **2026-12-11** (#451 tra le mergiate, main 927b3abc); prima: **2026-12-10** (PR mergiate il 10-12 nell'elenco di «Su main», «PR aperte» allineata alle PR aperte su GitHub, PR #459 e #460 unite nella #460); prima: **2026-12-06** (riallineamento a main 94f01b80 dopo le PR #395-#443; testo di prima, 1001 righe, integrale in `reports/stato_storico.md`, sezione «Archivio integrale di stato_progetto.md al 2026-12-06»).
+> Ultimo aggiornamento: **2026-12-14** (backup cifrato R4 attivo e provato sul Mac; Mac a f9650465; #466, #474, #473 e #470 tra le mergiate, PR aperte ricontrollate); prima: **2026-12-11** (chat CRM: deal per broker, PR #466, riallineata a main 9fa54d9e con #467); prima: **2026-12-11** (#451 tra le mergiate, main 927b3abc); prima: **2026-12-10** (PR mergiate il 10-12 nell'elenco di «Su main», «PR aperte» allineata alle PR aperte su GitHub, PR #459 e #460 unite nella #460); prima: **2026-12-06** (riallineamento a main 94f01b80 dopo le PR #395-#443; testo di prima, 1001 righe, integrale in `reports/stato_storico.md`, sezione «Archivio integrale di stato_progetto.md al 2026-12-06»).
 > Roadmap: `reports/roadmap.md`. Storico, finding chiusi e riserve vecchie per esteso: `reports/stato_storico.md`. Notizie tra le chat: `reports/bacheca.md`.
 > Regola di scrittura: una riga per voce, al massimo 2-3 righe di schermo; il dettaglio va nell'handoff della PR e, quando invecchia, nello storico.
 
-## Su main (8a107ed3, 14 dicembre)
+## Su main (f9650465, 14 dicembre)
 
 - **Mergiate il 10-12** (via dell'operatore, catena di M1):
   - #442 (8e617466) R2 salvavita del forte: in un giorno Gas consuma al massimo il 25% del limite settimanale stimato, poi si ferma e avvisa;
@@ -34,8 +34,9 @@
   - #467 (9fa54d9e) R6: riserve basse della #463 (segno «non fidato» nella stessa transazione, pin senza segni combinanti, `ricorda` per #id più robusto); riserve in «Riserve aperte»;
   - #466 (6486c86c) CRM: deal per broker, broker attuale e storico dei clienti, CPA possibili, comando `deal-importa` (decisioni 24, 26, 27); riserve in «Riserve aperte»;
   - #474 (b3bb7b13) Bot Telegram: avvisi di rete ripetuti del giro `getUpdates` taciuti (roadmap §5.5); riserve in «Riserve aperte»;
-  - #473 (8a107ed3) Bot: il proprio check in corso non è una riserva, «CON RISERVE» vuole almeno un finding V-n (falso rosso della #466); riserve in «Riserve aperte».
-  Sul Mac il codice è a b3bb7b13 (la #473 non tocca codice che gira lì); servizi in «Fatti sul Mac».
+  - #473 (8a107ed3) Bot: il proprio check in corso non è una riserva, «CON RISERVE» vuole almeno un finding V-n (falso rosso della #466); riserve in «Riserve aperte»;
+  - #470 (f9650465) R4: le regole fisse (`gas_regole.md`) nel backup cifrato, se ci sono (chiude R-948R6M-2 della #449); riserve in «Riserve aperte».
+  Sul Mac il codice è a f9650465; servizi in «Fatti sul Mac».
 - **Cervello**: «Sempre Opus» acceso di default (`GAS_SOLO_OPUS`, PR #397): ciò che l'operatore scrive o dice va solo a Claude Opus con `claude -p` (R2 via B, acceso sul Mac dal 27-10); col forte fermo Gas si ferma e lo dice. La cascata gratuita vale solo con `GAS_SOLO_OPUS=0`.
 - **R7 Direttore v2**: fette 1-5 fatte. Ripresa dopo un crash (#364) e al boot (#398), stato dei lavori ricorrenti del giro di notte (#399), tetti di tempo duri del sottofondo (#402) e del giro di notte (#408, #427), piano a passi scritto dal forte con `segna_passo` (#426, #431).
 - **Giro di notte di Gas** (sul Mac, `gas notte`, timer alle 03:00): firme notturne valide 24 ore, resoconto del mattino, lavori ricorrenti con stato, tetto duro; esito di una firma con la cronologia persa (#423, voce 9 della coda).
@@ -49,11 +50,10 @@
 
 ## PR aperte
 
-Elenco controllato su GitHub il 14-12 (`gh pr list --state open`): l'11-12 mergiate anche #449, #451, #461, #462, #463, #464, #465, #466, #467; il 14-12 la #474 e la #473.
+Elenco controllato su GitHub il 14-12 (`gh pr list --state open`): l'11-12 mergiate anche #449, #451, #461, #462, #463, #464, #465, #466, #467; il 14-12 #474, #473 e #470.
 
 - **#472** Lezioni: caratteri invisibili e a-capo Unicode rifiutati (`claude/lezioni-separatori`).
 - **#471** Stato dopo la #466, solo documenti, chat CRM (`claude/nifty-galileo-3k7kbm`).
-- **#470** R4: le regole fisse (`gas_regole.md`) nel backup cifrato (`claude/backup-gas-regole`).
 - **#468** Stato: backup cifrato R4 attivo sul Mac, solo documenti (`claude/backup-cifrato-attivo`).
 - **#469** Bot: «Nessun finding ALTA o MEDIA.» non è più letta come gravità, falso rosso della #464 (`claude/bot-nessun-finding`).
 - **#413** (codex) sito TradeGasFX, solo documenti, ferma da novembre.
@@ -97,7 +97,16 @@ Tutte BASSE o COSMETICHE salvo dove è scritto. Il testo completo è nell'archiv
   - R-944R6-1 BASSA: con `GAS_SOLO_OPUS=0` la compressione della storia porta nel riepilogo 300 caratteri letti dal file delle regole, e la riflessione può mandarli ai gratuiti;
   - R-944R6-2 BASSA: argomenti JSON con escape (`\u0067as_regole.md`) non riconosciuti dal controllo della finestra (serve un'iniezione);
   - R-944R6-3 BASSA: il doctor dice «OK, nessuna regola» con un file illeggibile o un collegamento rotto.
-- **#449, R-948R6M-2 BASSA** (incontro con la #452): il backup cifrato non salva `gas_regole.md`, che sta fuori da git e lo scrive solo l'operatore. Se il Mac si rompe, le regole fisse si perdono. Da decidere se aggiungerlo a `FILE_SALVATI` in `modules/backup/cifrato.py` (dati di persone, ma copia cifrata).
+- **#470 (mergiata, f9650465), secondo passaggio di sicurezza di M1 (11-12)**: OK con 4 BASSE. La 2 (chmod del file facoltativo fuori dal try: se falliva si perdeva tutto il backup) è chiusa nella PR (`_copia_facoltativo`, test della chmod fallita). Restano aperte:
+  - S470-1 BASSA: un collegamento al posto di `gas_regole.md` viene seguito al salvataggio (come per `.env`; l'immagine è cifrata);
+  - S470-3 BASSA: il ripristino accetta un'immagine con le sole regole, mentre la creazione la rifiuta;
+  - S470-4 BASSA: «gas_regole.md non leggibile» finisce nel messaggio sotto «mancavano».
+  - R-962R4-1 COSMETICA (review #962-R4): se falliscono sia la chmod sia l'`unlink`, il file resta nella cartella di lavoro e finisce nell'immagine cifrata, mentre il messaggio dice «non leggibile» (caso estremo, cartella 0700 appena creata da Gas);
+  - R-962R4-2 COSMETICA: i facoltativi passano prima del ramo `.db`; un facoltativo `.db` futuro verrebbe copiato con `copyfile` invece che con l'API di backup di SQLite (proposta: commento o assert «mai .db» accanto a `FILE_FACOLTATIVI`).
+  - Bot su abc750ad e su 4bbd30c8 (APPROVATO CON RISERVE): V-1 BASSA chiusa, la guida cita `gas_regole.md` nel ripristino sullo stesso Mac (4bbd30c8), nella risposta attesa e nella prova di apertura (R-975R4M-2). V-2 COSMETICA aperta: la docstring di `backup_cifrato_cmd` in `gas.py` («memoria, .env e cronologia») non cita le regole.
+  - Bot sull'head finale 963815f9 (APPROVATO CON RISERVE): V-1 COSMETICA (la descrizione della PR dice 63 test, sono 65); V-2 COSMETICA, la stessa S470-4. Aperta anche la V-2 COSMETICA su eaa8e810: con le sole regole presenti il messaggio «nessun file da salvare» non dice che le regole ci sono ma da sole non bastano.
+- **Bot sull'head finale della #465** (review #963-R4-merge, R-963R4M-1; quello della #467 è nella voce sotto):
+  - #465 su 2ecd02f3, neutral, APPROVATO CON RISERVE. V-2 BASSA: la riga «Dopo il merge della #442: riavviare…» in «Su main» ripete «Da fare sul Mac» senza il `git pull`. V-3 BASSA: la regola (6) di CLAUDE.md non rimanda all'eccezione del punto (4).
 - **#449, verifica esterna del 10-12, V-2 BASSA** (R-968MC-1, dalla chat CRM; stava solo nell'handoff di main): un `<!--` non chiuso in `gas_regole.md` fa entrare tutto il testo che segue come regola (`leggi_regole_fisse`, regex `<!--.*?-->` in `gas.py`). Consiglio della verifica: chiudere ogni `<!--` e lanciare il doctor prima di usare le regole; non spegnere `GAS_SOLO_OPUS` finché la V-1 del bot sulla #449 (voce qui sopra) non è corretta. V-4 e V-5 COSMETICHE nel commento della verifica sulla PR.
 - **#467 (mergiata, 9fa54d9e), bot sull'head finale 6742d4dc** (APPROVATO CON RISERVE, dalla chat CRM; i log della #467 sono stati sostituiti da quelli della #466 nel merge): V-1 BASSA report di fine fetta non allineati all'head (`ultimo_report`, `diff_sessione`, corpo della PR); V-2 COSMETICA intestazione dello stato su un main vecchio e stato oltre le 100 righe (da sfoltire in una fetta di soli documenti). Le altre riserve della #467 sono nella voce «R6 pin-campi».
 - **#464 (mergiata, 7e14f177)**: bot e verifica esterna su a0e1de73 APPROVATO CON RISERVE, solo BASSE e COSMETICHE sui documenti (handoff §3/§6 senza fd716857; stato oltre le 100 righe, da sfoltire nella prossima pulizia; proposta sul classificatore di `scripts/bot_esito.py`, macchina del bot: decide l'operatore).
@@ -134,7 +143,7 @@ Tutte BASSE o COSMETICHE salvo dove è scritto. Il testo completo è nell'archiv
 
 ## Da fare sul Mac (operatore)
 
-- Regole fisse (#449, mergiata): copiare `gas_regole.example.md` in `gas_regole.md` e riempirlo; chiudere ogni `<!--` e poi lanciare `python gas.py doctor`; non spegnere `GAS_SOLO_OPUS` (R-968MC-1 e bot #449 V-1).
+- Regole fisse (#449, mergiata): copiare `gas_regole.example.md` in `gas_regole.md` e riempirlo; chiudere ogni `<!--` e poi lanciare `python gas.py doctor`; non spegnere `GAS_SOLO_OPUS` (R-968MC-1 e bot #449 V-1). Poi rifare `python gas.py backup cifrato`: dalla #470 salva anche le regole.
 - Dopo il merge della #466 (deal per broker): pull e `bash scripts/crm/installa.sh` fatti dall'agente l'11-12 alle 17:52 (vedi «Fatti sul Mac»); restano le cifre dei deal all'agente in chat.
 - Solo all'accensione di F5 (decisione 1 sopra, passo 4 di `reports/mani_voce_piano.md`): `GAS_RICHIESTE_AUTORI` nel `.env` col login dell'esecutore, poi riavvio del bot Telegram. Oggi nel `.env` mancano anche `GAS_RICHIESTE_REPO` e i login.
 - Voce: prova col modello italiano e con le soglie dell'interruzione. L'ascolto usa ancora «hey_jarvis» e la verifica della voce è registrata per quel modello: per passare all'italiano `bash scripts/voce/installa.sh --italiano` (scelta dell'operatore). La vecchia `GAS_ASCOLTO_SOGLIA_INTERRUZIONE=0.8` non è nel `.env` (controllato l'11-12).
@@ -152,7 +161,7 @@ Tutte BASSE o COSMETICHE salvo dove è scritto. Il testo completo è nell'archiv
 - CRM: password della scheda `GAS_CRM_SCHEDA_PASSWORD` nel `.env` (impostata dall'operatore a inizio dicembre: «tutto fatto inclusa la password»), token nuovo (6-12, almeno 12 caratteri) e `installa.sh` rilanciato; **copia cifrata giornaliera ATTIVA dal 10-12** in iCloud Drive «Gas CRM (copie cifrate)» (prova di scrittura riuscita). Password `GAS_CRM_BACKUP_PASSWORD` nel `.env` e nell'app Password del Mac (voce «Gas CRM backup»). RISCHIO ACCETTATO dall'operatore il 10-12: la password è comparsa in chat (output del Terminale incollato) e non è stata cambiata. **Prova di ripristino FATTA il 10-12**: `python -m modules.crm ripristina … --dest /tmp/prova_crm.db` → «Database ripristinato», copia aperta con la password e integra, poi cancellata. Nella copia risultavano 0 clienti: giusto, l'operatore non ne ha ancora inseriti (confermato il 10-12).
 - Git sul Mac (10-12): una modifica locale a `.claude/agents/memoria_revisore.md` messa da parte con `git stash` («memoria revisore del Mac, 10-12») prima del `git pull`: da guardare con `git stash show -p` e poi tenere o buttare.
 - Backup cifrato R4 (11-12): password nel Portachiavi (servizio `gas-backup-cifrato`, controllo: `security find-generic-password -a "$USER" -s gas-backup-cifrato`) e nel gestore dell'operatore; primo backup `gas-20261211-164658.dmg` e secondo `gas-20261211-165021.dmg` in iCloud Drive «Gas (copie cifrate)», aperto dall'operatore col doppio clic e la password del gestore: dentro `.env`, `.gas_history.json`, `.gas_memory.db` con le stesse dimensioni degli originali. Ripristino del secondo provato lo stesso giorno in `~/Gas-ripristino-20261211-171531`: `.env` e `.gas_history.json` identici agli originali (sha256), `.gas_memory.db` integro (quick_check ok) con le stesse righe in ogni tabella. Nessun timer: i backup si lanciano a mano.
-- Codice e servizi (11-12): `~/Gas` portato a main con `git pull --ff-only` alle 17:24 (4e741caf; era a 959060e4, 261 commit indietro) e di nuovo alle 17:52 (6486c86c, con la #467 e la #466; `bash scripts/crm/installa.sh` per il CRM; le tre righe locali della memoria del revisore, review Trading Office #924-TO/#925-TO, rimesse in coda e ancora non committate); riavviati con `launchctl kickstart -k` server voce e ascolto (e il CRM alle 17:24) dopo ogni pull. Bot Telegram (era spento) acceso e riacceso alle 17:52 dall'agente in una scheda del terminale dell'app con `caffeinate -s python3 gas.py telegram`: si ferma se si chiude la scheda o si riavvia il Mac, non è un servizio launchd. Il Mac si è riavviato il 12-12: per launchd voce, ascolto e CRM sono in funzione dal 14-12 alle 13:57 (non è provato che siano ripartiti subito dopo il riavvio), il bot era spento. Il 14-12 `~/Gas` portato a b3bb7b13 (#474, tocca solo il bot) e bot riacceso dall'agente allo stesso modo.
+- Codice e servizi (11-12): `~/Gas` portato a main con `git pull --ff-only` alle 17:24 (4e741caf; era a 959060e4, 261 commit indietro) e di nuovo alle 17:52 (6486c86c, con la #467 e la #466; `bash scripts/crm/installa.sh` per il CRM; le tre righe locali della memoria del revisore, review Trading Office #924-TO/#925-TO, rimesse in coda e ancora non committate); riavviati con `launchctl kickstart -k` server voce e ascolto (e il CRM alle 17:24) dopo ogni pull. Bot Telegram (era spento) acceso e riacceso alle 17:52 dall'agente in una scheda del terminale dell'app con `caffeinate -s python3 gas.py telegram`: si ferma se si chiude la scheda o si riavvia il Mac, non è un servizio launchd. Il Mac si è riavviato il 12-12: per launchd voce, ascolto e CRM sono in funzione dal 14-12 alle 13:57 (non è provato che siano ripartiti subito dopo il riavvio), il bot era spento. Il 14-12 `~/Gas` portato a b3bb7b13 (#474, tocca solo il bot) e bot riacceso dall'agente allo stesso modo; poi a f9650465 (#470, solo il comando del backup cifrato: nessun servizio da riavviare).
 
 ## Prossimi passi
 
