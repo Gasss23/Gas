@@ -1,21 +1,37 @@
-# Ultimo report — 2026-12-11 — CRM: merge della #466 (deal per broker) e stato dopo il merge
+# Ultimo report — Bot: più forme di «Nessun finding ALTA o MEDIA.» e merge autonomo «no» (14 dicembre 2026)
+
+Sotto-chat di M1, ramo `claude/bot-nessun-finding-forme` da main a7daa949, PR #476. Compito (M1, 14-12): le due riserve BASSE del bot sulla #469, cioè la V-1 su 05e31774 (più forme della frase) e R-976BOTM-1 (test sul «no» al merge autonomo).
 
 ## DECISIONI UMANE RICHIESTE
 
-1. Merge della PR #471 (solo `reports/`): stato dopo il merge della #466. Se il bot dà APPROVATO senza riserve la mergia l'agente; altrimenti decide l'operatore.
-2. Sul Mac, dopo la #466: `cd ~/Gas && git pull`, poi `bash scripts/crm/installa.sh` (riavvio del CRM col codice nuovo).
-3. Le cifre vere dei deal all'agente in chat (decisione 27): per ogni broker, tipo (CPA, rebate, performance fee), cifra e condizioni. L'agente prepara il comando `deal-importa` da incollare sul Mac.
+1. Merge della PR #476. Tocca la macchina del bot (check neutral), quindi lo decide l'operatore.
+2. Facoltativo, per l'operatore (macchina del bot): nel prompt del bot, con APPROVATO, chiedere «FINDING: nessuno» senza la frase. È il suggerimento della review #979-BOT e non è in questa fetta.
 
-## Esito
+## Esito per fetta
 
-1. **Merge della #466** (richiesta dell'operatore «mergia la 466»): FATTA. La PR risulta mergiata l'11-12 alle 16:50 UTC (6486c86c), sull'head 9021d848, con i tre check required verdi su quello SHA: `unit-suite` success, `handoff-check` success, `verifica-bot` success. Il merge è registrato a nome Gasss23 (dalla sessione o dall'operatore; non l'ho fatto io con la chiamata REST, che avevo pronta: quando l'ho lanciata la PR era già chiusa).
-2. **Bot sull'head finale 9021d848**: APPROVATO CON RISERVE, nessuna ALTA o MEDIA. V-1 BASSA: CI non finita quando ha letto (poi `unit-suite` verde). V-2 COSMETICA: la docstring di `descrivi_deal` dice «stessa forma» della dashboard, ma i due testi sono diversi. V-3 COSMETICA: `vista_broker` conta tra i «clienti adesso» anche i clienti «perso» con un periodo aperto. Tutte e tre nello stato, voce «CRM #466».
-3. **Stato dopo il merge** (PR #471, solo `reports/`): FATTA. #466 tra le PR su main e tolta da «PR aperte»; verdetto finale del bot nelle riserve (regola R-924CRM-1); «Da fare sul Mac» e prossimo passo del CRM aggiornati.
-4. **Cifre vere dei deal**: DEFERITA — le deve dare l'operatore in chat (decisione 27); mai nel repo.
-5. **Conti su rebate e performance fee, proposte legate alle CPA**: DEFERITA — servono lotti e profitti fatti sul broker, oggi non nel CRM.
+1. **Più forme della frase**: FATTA (8f737e12). `_RIGA_NESSUN_GRAVE` ora accetta in più:
+   - il numero d'elenco «1.» o «2)», con cifre ASCII e col suo segno;
+   - gli spazi U+00A0 e U+202F;
+   - «di gravità»;
+   - in coda, facoltativi, «rilevato/trovato/emerso» e «in questa PR».
 
-Il report completo della fetta «deal per broker» (13 test nuovi, review #961-#970, verifiche esterne e bot) è quello del commit 9021d848, ora su main con la #466.
+   Ogni altro testo sulla riga resta bloccante. La regex resta lineare.
+2. **«No» al merge autonomo con la frase**: FATTA (8f737e12). `merge_autonomo` dà False se la frase sta su una riga intera, in qualsiasi punto del testo. Prima, se la frase stava prima di «FINDING:», dava True, già prima della #469. Il cambio va solo verso il «no».
+
+## Test
+
+- Test nuovi in `TestNessunFindingGrave`:
+  - forme che non contano;
+  - forme con altro testo che restano bloccanti;
+  - tempo lineare;
+  - «no» al merge autonomo con la frase prima e dopo «FINDING:», anche con un invisibile dentro;
+  - «sì» senza la frase.
+- verifica_bot + gasmerge: main a7daa949 1020 passed, ramo 1051 passed (+31: casi parametrizzati nuovi).
+- Mutanti uccisi (7): numero d'elenco tolto; `[.)]` facoltativo; `\d`; desinenza facoltativa; controllo tolto da `merge_autonomo`; filtro applicato in `merge_autonomo`; ricerca sul testo con gli invisibili.
+- Review:
+  - #979-BOT: APPROVATO CON RISERVE. La BASSA R-979BOT-1 e due cosmetiche sono chiuse prima del commit.
+  - #980-BOT: APPROVATO, con una cosmetica sul commento, che è nello stato.
 
 ## Anomalie
 
-- Mentre la #466 aspettava i check, un'altra sessione ha pushato sul ramo un merge di main (e033e606) uguale a quello che stavo facendo, e la PR è stata mergiata prima della mia chiamata. Nessun danno: l'head mergiato è quello con i check verdi. Notizia già in bacheca.
+- Nessuna. La lentezza di `merge_autonomo` su testi enormi (circa 3 s su 2,8 MB) c'era già su main e non nasce da questa fetta.
