@@ -10,15 +10,17 @@
 - **Backup cifrato sul Mac** (operatore, guidato in chat, 11-12) — FATTA. Password nel Portachiavi, due backup `[OK]` (`gas-20261211-164658.dmg` e `gas-20261211-165021.dmg`), il primo aperto col doppio clic e la password del gestore.
 - **Prova del ripristino col Portachiavi vero** (11-12) — FATTA. `.env` e `.gas_history.json` identici agli originali (sha256); `.gas_memory.db` integro (quick_check ok) con le stesse righe in ogni tabella. Il contenuto dei file non è stato letto.
 - **Mac aggiornato e servizi riavviati** (richiesta dell'operatore) — FATTA.
-  - `~/Gas` portato a main l'11-12 (6486c86c, con #466 e #467) e il 14-12 (f9650465, con #474, #473 e #470).
-  - Voce, ascolto e CRM riavviati. Il Mac si è riavviato il 12-12: per launchd quei tre sono in funzione dal 14-12 alle 13:57 (non è provato che siano ripartiti subito dopo il riavvio). Il bot Telegram era spento: l'agente lo ha riacceso il 14-12, col codice della #474, in una scheda del terminale dell'app.
+  - `~/Gas` portato a main l'11-12 (6486c86c, con #466 e #467) e il 14-12 (3135c8a9, con #474, #473, #470, #472 e #469).
+  - Voce, ascolto e CRM riavviati. Il Mac si è riavviato il 12-12: per launchd quei tre erano in funzione dal 14-12 alle 13:57 (non è provato che siano ripartiti subito dopo il riavvio), il bot Telegram era spento. Il 14-12 alle 15:21 l'agente ha riavviato tutti e quattro col codice della #472; il bot gira in una scheda del terminale dell'app.
   - `.env`: la vecchia `GAS_ASCOLTO_SOGLIA_INTERRUZIONE=0.8` non c'era. `GAS_RICHIESTE_AUTORI` NON aggiunta: serve solo all'accensione di F5.
   - Modello italiano della parola NON attivato: la verifica della voce è registrata per hey_jarvis (scelta dell'operatore).
 - **Merge di main 6486c86c nel ramo** (dfe690eb) — FATTA. Review #971-R4-merge APPROVATO CON RISERVE, tre BASSE sullo stato, chiuse nel commit dopo.
 - **Merge di main b3bb7b13 nel ramo** (0128848d, la #474) — FATTA. Review #972-R4-merge APPROVATO CON RISERVE: due BASSE e una COSMETICA sui documenti, chiuse nel commit dopo; una BASSA preesistente (R-972R4M-4) registrata nello stato.
 - **Merge di main 8a107ed3 nel ramo** (la #473, prompt del bot di verifica; il codice sul Mac non cambia) — FATTA. Review #975-R4-merge (PR #468) APPROVATO CON RISERVE: una COSMETICA, chiusa nel commit dopo.
 - **Merge di main f9650465 nel ramo** (la #470, regole fisse nel backup cifrato) — FATTA. Review #977-R4-merge APPROVATO CON RISERVE: due BASSE e due COSMETICHE sui documenti, chiuse o registrate nel commit dopo.
+- **Merge di main 3135c8a9 nel ramo** (la #472, lezioni, e la #469, `scripts/bot_esito.py`) — FATTA. Review #978-R4-merge APPROVATO CON RISERVE: una BASSA e quattro COSMETICHE sui documenti, chiuse o registrate nel commit dopo. Il revisore ha controllato anche il merge 3a4eaa77 della #469, che non aveva una review.
 - **Riserve del bot sulla #468** — FATTA.
+  - Su ca3fae3f, BOCCIATO solo per il conflitto: V-1 MEDIA (la #472 mergiata 82 secondi dopo il push) e V-2 BASSA (#472 tra le aperte). Chiuse da questo merge.
   - Su b4d84074: APPROVATO senza note e CI verde, ma la #470 era appena entrata in main e la PR era in conflitto. Non mergiata, main unito di nuovo.
   - Su 323f3fbb, check verde: V-1 BASSA (scritto come fatto che i servizi fossero ripartiti da soli dopo il riavvio del 12-12). Corretta nei tre documenti.
   - Su 62925c5f, bocciata: V-1 MEDIA (conflitto con main per la #474, entrata un minuto prima del push) e V-2 BASSA (#474 tra le aperte). Chiuse dal merge 0128848d.
@@ -28,7 +30,7 @@
 
 ## Test
 
-Nessuna modifica al codice né ai test rispetto a main. Suite rilanciate dal revisore: CRM 241 passed sul primo merge; bot Telegram a voce e notte 359 passed sul secondo; suite del bot di verifica e dei gate 1002 e 1146 passed sul terzo; backup cifrato 65 passed sul quarto.
+Nessuna modifica al codice né ai test rispetto a main. Suite rilanciate dal revisore: CRM 241 passed sul primo merge; bot Telegram a voce e notte 359 passed sul secondo; suite del bot di verifica e dei gate 1002 e 1146 passed sul terzo; backup cifrato 65 passed sul quarto; kernel 1358 PASS e 1 FAIL (T74b5, solo su macOS: R-978R4M-5), verifica_bot con gasmerge e handoff_check 1063 passed sul quinto.
 
 ## Anomalie
 
