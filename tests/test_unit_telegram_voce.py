@@ -617,3 +617,87 @@ def test_ctrl_c_durante_la_pausa_dopo_un_errore_chiude_la_coda(monkeypatch, tmp_
     monkeypatch.setattr(gas, "GasKernel", lambda root_dir=None: types.SimpleNamespace(memory=None))
     assert bot.run_bot(str(tmp_path)) == 0
     assert attese == [5] and chiusure == [1]
+
+
+# ---------------------------------------------------------------------------
+# Roadmap §5.5 «Avvisi di rete del bot a riposo: abbassare il rumore». Con la rete giù il
+# giro di getUpdates riprova ogni pochi secondi: prima ogni tentativo scriveva un WARNING
+# nel registro. Un filtro sul registro del bot tace le ripetizioni (getUpdates, rete o 5xx):
+# una volta, poi al massimo una ogni AVVISO_RETE_INTERVALLO_S col numero di quelle taciute.
+# Quando getUpdates risponde di nuovo, il giro lo scrive. `_tg_post` non cambia.
+
+@pytest.fixture
+def rete(monkeypatch, caplog):
+    stato = {"ora": 1000.0, "errore": bot.urllib.error.URLError("Temporary failure in name resolution")}
+    monkeypatch.setattr(bot, "_avvisi_rete", {})
+    monkeypatch.setattr(bot, "_ora_rete", lambda: stato["ora"])
+
+    def urlopen(req, timeout=0):
+        if stato["errore"] is not None:
+            raise stato["errore"]
+        return io.BytesIO(b'{"ok": true, "result": []}')
+    monkeypatch.setattr(bot.urllib.request, "urlopen", urlopen)
+    caplog.set_level("WARNING")  # come il registro di Gas: da WARNING in su (R-965-1)
+    return stato
+
+
+def _avvisi(caplog):
+    return [r.getMessage() for r in caplog.records
+            if r.name == "modules.telegram.bot" and r.levelname == "WARNING"]
+
+
+def test_rete_giu_un_avviso_e_poi_uno_ogni_intervallo(rete, caplog):
+    for _ in range(60):  # 60 tentativi a 5 secondi: 5 minuti
+        assert bot._tg_post(BASE, "getUpdates", {"offset": 0}) is None
+        rete["ora"] += 5
+    avvisi = _avvisi(caplog)
+    assert len(avvisi) == 1 and "getUpdates" in avvisi[0] and "TOKEN" not in avvisi[0], avvisi
+    rete["ora"] = 1000.0 + bot.AVVISO_RETE_INTERVALLO_S
+    bot._tg_post(BASE, "getUpdates", {"offset": 0})
+    avvisi = _avvisi(caplog)
+    assert len(avvisi) == 2 and "altre 59 volte" in avvisi[1], avvisi
+
+
+def test_rete_tornata_lo_dice_una_volta_anche_col_registro_a_warning(rete, caplog):
+    for _ in range(3):
+        bot._tg_post(BASE, "getUpdates", {"offset": 0})
+    rete["errore"] = None
+    assert bot._tg_post(BASE, "getUpdates", {"offset": 0}) == {"ok": True, "result": []}
+    bot._rete_tornata()
+    bot._rete_tornata()
+    tornata = [m for m in _avvisi(caplog) if "raggiungibile" in m]
+    assert len(tornata) == 1 and "almeno 3" in tornata[0], _avvisi(caplog)
+    rete["errore"] = bot.urllib.error.URLError("di nuovo giù")
+    bot._tg_post(BASE, "getUpdates", {"offset": 0})  # nuova caduta: di nuovo un avviso subito
+    assert len(_avvisi(caplog)) == 3
+
+
+def test_server_telegram_in_guasto_5xx_taciuto_4xx_ogni_volta(rete, caplog):
+    rete["errore"] = bot.urllib.error.HTTPError("u", 502, "Bad Gateway", None, None)
+    for _ in range(5):
+        bot._tg_post(BASE, "getUpdates", {"offset": 0})
+    assert len(_avvisi(caplog)) == 1
+    rete["errore"] = bot.urllib.error.HTTPError("u", 409, "Conflict", None, None)
+    for _ in range(3):
+        bot._tg_post(BASE, "getUpdates", {"offset": 0})
+    assert len(_avvisi(caplog)) == 4  # un altro bot acceso: si scrive ogni volta
+
+
+def test_gli_altri_metodi_scrivono_ogni_errore(rete, caplog):
+    """Messaggi, firme, thread della voce: ogni errore resta scritto, come prima."""
+    for _ in range(3):
+        bot._tg_post(BASE, "sendMessage", {"chat_id": CHAT, "text": "x"})
+    assert len(_avvisi(caplog)) == 3 and bot._avvisi_rete == {}
+
+
+def test_tetto_degli_avvisi_ricordati(rete, caplog):
+    for i in range(bot.AVVISI_RETE_MAX + 5):
+        rete["errore"] = OSError(f"errore numero {i}")
+        bot._tg_post(BASE, "getUpdates", {"offset": 0})
+    assert len(bot._avvisi_rete) <= bot.AVVISI_RETE_MAX
+
+
+def test_il_giro_del_bot_dice_quando_la_rete_torna():
+    import inspect
+    sorgente = inspect.getsource(bot.run_bot)
+    assert '_tg_post(base_url, "getUpdates"' in sorgente and "_rete_tornata()" in sorgente
