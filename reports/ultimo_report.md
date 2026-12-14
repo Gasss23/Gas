@@ -11,12 +11,14 @@
 - **Prova del ripristino col Portachiavi vero** (11-12) — FATTA. `.env` e `.gas_history.json` identici agli originali (sha256); `.gas_memory.db` integro (quick_check ok) con le stesse righe in ogni tabella. Il contenuto dei file non è stato letto.
 - **Mac aggiornato e servizi riavviati** (richiesta dell'operatore) — FATTA.
   - `~/Gas` portato a main l'11-12 (6486c86c, con #466 e #467) e il 14-12 (b3bb7b13, con la #474).
-  - Voce, ascolto e CRM riavviati. Il Mac si è riavviato il 12-12: quei tre sono ripartiti da soli, il bot Telegram no. L'agente lo ha riacceso il 14-12, col codice della #474, in una scheda del terminale dell'app.
+  - Voce, ascolto e CRM riavviati. Il Mac si è riavviato il 12-12: per launchd quei tre sono in funzione dal 14-12 alle 13:57 (non è provato che siano ripartiti subito dopo il riavvio). Il bot Telegram era spento: l'agente lo ha riacceso il 14-12, col codice della #474, in una scheda del terminale dell'app.
   - `.env`: la vecchia `GAS_ASCOLTO_SOGLIA_INTERRUZIONE=0.8` non c'era. `GAS_RICHIESTE_AUTORI` NON aggiunta: serve solo all'accensione di F5.
   - Modello italiano della parola NON attivato: la verifica della voce è registrata per hey_jarvis (scelta dell'operatore).
 - **Merge di main 6486c86c nel ramo** (dfe690eb) — FATTA. Review #971-R4-merge APPROVATO CON RISERVE, tre BASSE sullo stato, chiuse nel commit dopo.
 - **Merge di main b3bb7b13 nel ramo** (0128848d, la #474) — FATTA. Review #972-R4-merge APPROVATO CON RISERVE: due BASSE e una COSMETICA sui documenti, chiuse nel commit dopo; una BASSA preesistente (R-972R4M-4) registrata nello stato.
+- **Merge di main 8a107ed3 nel ramo** (la #473, prompt del bot di verifica; il codice sul Mac non cambia) — FATTA. Review #975-R4-merge (PR #468) APPROVATO CON RISERVE: una COSMETICA, chiusa nel commit dopo.
 - **Riserve del bot sulla #468** — FATTA.
+  - Su 323f3fbb, check verde: V-1 BASSA (scritto come fatto che i servizi fossero ripartiti da soli dopo il riavvio del 12-12). Corretta nei tre documenti.
   - Su 62925c5f, bocciata: V-1 MEDIA (conflitto con main per la #474, entrata un minuto prima del push) e V-2 BASSA (#474 tra le aperte). Chiuse dal merge 0128848d.
   - Su 6f5d7dd4, bocciata: V-1 MEDIA, il Mac non aveva la #467 e «Da fare sul Mac» non lo diceva. Chiusa nei fatti (Mac a 6486c86c) e nello stato.
   - Sulle teste prima (1a81c9f5, 67949974, 1a9de0f2): note BASSE e COSMETICHE, chiuse.
@@ -24,7 +26,7 @@
 
 ## Test
 
-Nessuna modifica al codice né ai test rispetto a main. Suite rilanciate dal revisore: CRM 241 passed sul primo merge; bot Telegram a voce e notte 359 passed sul secondo.
+Nessuna modifica al codice né ai test rispetto a main. Suite rilanciate dal revisore: CRM 241 passed sul primo merge; bot Telegram a voce e notte 359 passed sul secondo; suite del bot di verifica e dei gate 1002 e 1146 passed sul terzo.
 
 ## Anomalie
 

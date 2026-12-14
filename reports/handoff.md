@@ -1,6 +1,6 @@
 # HANDOFF — Dossier di fine sessione
 
-**Sessione:** 2026-12-14 — Backup cifrato R4 attivo e provato sul Mac; Mac aggiornato a main e servizi riavviati (solo documenti). Ramo `claude/backup-cifrato-attivo`; BASE = main b3bb7b13, unito nel ramo con 0128848d.
+**Sessione:** 2026-12-14 — Backup cifrato R4 attivo e provato sul Mac; Mac aggiornato a main e servizi riavviati (solo documenti). Ramo `claude/backup-cifrato-attivo`; BASE = main 8a107ed3, unito nel ramo con 3a3cbeb8.
 
 ---
 
@@ -17,33 +17,38 @@
 - **Fetta 2 — Prova del ripristino col Portachiavi vero** (11-12): `FATTA`. `.env` e `.gas_history.json` identici agli originali (sha256); `.gas_memory.db` con quick_check ok e le stesse righe in ogni tabella.
 - **Fetta 3 — Mac aggiornato e servizi riavviati** (richiesta dell'operatore): `FATTA`.
   - `~/Gas` portato a main con `git pull --ff-only` l'11-12 (6486c86c) e il 14-12 (b3bb7b13, la #474).
-  - CRM, server voce e ascolto riavviati. Dopo il riavvio del Mac del 12-12 sono ripartiti da soli; il bot Telegram no, riacceso dall'agente il 14-12 col codice della #474.
+  - CRM, server voce e ascolto riavviati. Il Mac si è riavviato il 12-12: per launchd quei tre sono in funzione dal 14-12 alle 13:57 (non è provato che siano ripartiti subito dopo il riavvio). Il bot Telegram era spento, riacceso dall'agente il 14-12 col codice della #474.
   - `GAS_RICHIESTE_AUTORI` non aggiunta (serve solo a F5); modello italiano della parola non attivato (scelta dell'operatore).
 - **Fetta 4 — Stato, roadmap e guida**: `FATTA`. Le righe sulla #466 sono uguali a quelle della PR #471 della chat CRM.
 - **Fetta 5 — Merge di main 6486c86c nel ramo** (dfe690eb): `FATTA`. Regola 3. Review #971-R4-merge APPROVATO CON RISERVE; riserve chiuse (§7).
 - **Fetta 6 — Merge di main b3bb7b13 nel ramo** (0128848d, la #474): `FATTA`. Regola 3. Review #972-R4-merge APPROVATO CON RISERVE; riserve chiuse o registrate (§7).
-- **Fetta 7 — Riserve del bot**: `FATTA`. Su 62925c5f: V-1 MEDIA (conflitto con main per la #474) e V-2 BASSA (#474 tra le aperte), chiuse da 0128848d. V-1 MEDIA su 6f5d7dd4 (il Mac non aveva la #467 e «Da fare sul Mac» non lo diceva) chiusa nei fatti e nello stato. Chiuse anche le note BASSE e COSMETICHE su 1a81c9f5, 67949974 e 1a9de0f2.
+- **Fetta 7 — Merge di main 8a107ed3 nel ramo** (3a3cbeb8, la #473): `FATTA`. Regola 3. Review #975-R4-merge (PR #468) APPROVATO CON RISERVE, una COSMETICA chiusa. La #473 non cambia codice che gira sul Mac.
+- **Fetta 8 — Riserve del bot**: `FATTA`. Su 323f3fbb (check verde): V-1 BASSA, scritto come fatto che i servizi fossero ripartiti da soli dopo il riavvio del 12-12; corretta nello stato, qui e in `reports/ultimo_report.md`. Su 62925c5f: V-1 MEDIA (conflitto con main per la #474) e V-2 BASSA (#474 tra le aperte), chiuse da 0128848d. V-1 MEDIA su 6f5d7dd4 (il Mac non aveva la #467 e «Da fare sul Mac» non lo diceva) chiusa nei fatti e nello stato. Chiuse anche le note BASSE e COSMETICHE su 1a81c9f5, 67949974 e 1a9de0f2.
 
 ---
 
 ## §2 GIT DIFF --STAT (sessione)
 
 ```
- .claude/agents/memoria_revisore.md |   4 ++++
+ .claude/agents/memoria_revisore.md |   7 +++++++
  reports/bacheca.md                 |   1 +
- reports/diff_sessione.md           |  13 +++++++------
+ reports/diff_sessione.md           |  24 ++++++++++--------------
  reports/handoff.md                 |  n/d
  reports/roadmap.md                 |   2 +-
  reports/setup_backup_cifrato.md    |   2 +-
- reports/stato_progetto.md          |  42 ++++++++++++++++++++++++------------------
- reports/ultimo_report.md           |  36 ++++++++++++++++++++++++++----------
+ reports/stato_progetto.md          |  45 +++++++++++++++++++++++++--------------------
+ reports/ultimo_report.md           |  51 ++++++++++++++++++++++++---------------------------
 ```
 
-NB: regola «n/d»: il conteggio di `reports/handoff.md` non si può misurare mentre il file si sta scrivendo. Per questo la sua riga dice `n/d` e la riga del totale è tolta. Gli altri conteggi vengono da `git -c core.quotePath=false diff --cached --stat=400 b3bb7b13339ec0ab284fcd967a4ae529d40f109e` (BASE = merge-base con origin/main), lanciato coi report in stage.
+NB: regola «n/d»: il conteggio di `reports/handoff.md` non si può misurare mentre il file si sta scrivendo. Per questo la sua riga dice `n/d` e la riga del totale è tolta. Gli altri conteggi vengono da `git -c core.quotePath=false diff --cached --stat=400 8a107ed3be3e8b76ca67a3f5f9e60670e0d2892f` (BASE = merge-base con origin/main), lanciato coi report in stage.
 
 ## §3 GIT LOG --ONELINE (sessione)
 
 ```
+688f602d docs(stato): riserva #975-R4-merge chiusa, note finali della #473 nello stato
+a5c722b8 chore(revisore): memoria review #975 — APPROVATO CON RISERVE
+3a3cbeb8 Merge di origin/main (8a107ed3, #473) nel ramo del backup cifrato (#468): stato unito a mano (regola 3)
+323f3fbb docs(fine-task): backup cifrato R4 attivo, Mac a main b3bb7b13 — conflitto con la #474 chiuso (PR #468)
 7656b7b2 docs(stato): riserve #972-R4-merge chiuse, verifica esterna della #474 nello stato, bacheca col Mac a b3bb7b13
 204c095a chore(revisore): memoria review #972 — APPROVATO CON RISERVE
 0128848d Merge di origin/main (b3bb7b13, #474) nel ramo del backup cifrato (#468): stato unito a mano (regola 3)
@@ -63,11 +68,11 @@ edb14743 docs(backup): roadmap, stato e guida dicono che il primo backup vero è
 87139b1e docs(stato): backup cifrato R4 attivo sul Mac (password nel Portachiavi, primo backup aperto dall'operatore)
 ```
 
-NB: il commit di fine-task che contiene questo file non compare in questo log, per costruzione. 67949974 e 1a9de0f2 sono merge di main fatti da un'altra sessione. I commit della #466 e della #474 non compaiono: sono già in main.
+NB: il commit di fine-task che contiene questo file non compare in questo log, per costruzione. 67949974 e 1a9de0f2 sono merge di main fatti da un'altra sessione. I commit della #466, della #474 e della #473 non compaiono: sono già in main.
 
 ## §4 VERDETTO DEL REVISORE (per commit motore)
 
-Nessun diff motore rispetto a main: il diff di sessione tocca solo `reports/` e la memoria del revisore (fuori dal perimetro). I due merge di main portavano nel ramo codice identico a main, quindi sono passati dal revisore.
+Nessun diff motore rispetto a main: il diff di sessione tocca solo `reports/` e la memoria del revisore (fuori dal perimetro). I tre merge di main portavano nel ramo codice identico a main, quindi sono passati dal revisore.
 
 ### Merge dfe690eb (#466) — verdetto integrale della review #971-R4-merge
 
@@ -170,27 +175,83 @@ Review #972-R4-merge — 2026-12-14. Merge in corso di origin/main b3bb7b13 (sol
 
 **Memoria**: riga #972-R4-merge e 1 lezione aggiunte solo nell'albero di lavoro, in `/Users/gas/Gas/.claude/worktrees/r4-fix/.claude/agents/memoria_revisore.md`. Come richiesto non ho committato (nemmeno con `commit_memoria_revisore.sh`), non ho cambiato lo stage e non ho riavviato servizi.
 
+### Merge 3a3cbeb8 (#473) — verdetto integrale della review #975-R4-merge (PR #468)
+
+## VERDETTO: APPROVATO CON RISERVE
+
+Review #975-R4-merge (PR #468): merge in corso di origin/main 8a107ed3 (sola #473) in `claude/backup-cifrato-attivo`, HEAD 323f3fbb, base b3bb7b13. Sha256 di `git diff --cached` = 4acf8e6d, uguale prima e dopo la review. Letture obbligatorie fatte: CLAUDE.md, `reports/stato_progetto.md`, memoria del revisore. C'è una sola riserva, COSMETICA: il commit del merge si può fare.
+
+**Elementi del diff esaminati**
+- `.github/workflows/verifica-bot.yml:149` — punto nuovo del prompt del bot, portato da main. Rischio esaminato: una versione diversa da quella già revisionata, o un'iniezione. Il blob è identico a main (162779e3), lo YAML è valido e non ci sono espressioni `${{ }}` nuove. **ok**
+- `tests/test_unit_verifica_bot.py:1386` e `tests/test_unit_verifica_bot.py:1683` — i due test della #473. Rischio esaminato: file alterato nel merge. Blob identico a main (7b49d8a8). **ok**
+- `tests/dati_verifica_bot/verdetto_466_8b360d64.txt:21` — fixture nuovo, blob identico a main (0baa4ec5). **ok**
+- `reports/bacheca.md:23` e `reports/bacheca.md:24` — le due notizie in conflitto. Rischio esaminato: una notizia persa o fuori ordine. Ci sono tutte e due, la più nuova in cima, e nessun'altra riga è persa o doppia. Quella del ramo cambia solo in «a b3bb7b13 (#474)», che è giusto. **ok**
+- `reports/stato_progetto.md:37` e `reports/stato_progetto.md:52` — #473 fra le mergiate e tolta dalle aperte. Confrontato con GitHub: #473 MERGED il 14-12 alle 13:28:33Z con 8a107ed3; aperte #413, #468, #469, #470, #471, #472, uguali all'elenco. **ok**
+- `reports/stato_progetto.md:117` — riserve della #473. Il testo di main è tenuto parola per parola. Il bot sulla testa finale d14180ae (V-1 e V-2 BASSE) è riportato in modo fedele al suo verdetto. **ok**, con la riserva R-975R4A-1.
+- `reports/stato_progetto.md:155` — V-1 BASSA del bot su 323f3fbb. Sondato sul Mac:
+  - avvio del Mac il 12-12 alle 12:26:42;
+  - voce, ascolto e CRM con `runs = 1`, partiti il 14-12 alle 13:57:27;
+  - bot Telegram dalle 14:17:28;
+  - `~/Gas` a b3bb7b13.
+
+  La frase nuova dice solo quello che è provato. **ok**
+
+**Le cinque dichiarazioni**
+1. VERA: workflow, test e fixture uguali a main. Rispetto a main il diff tocca solo `reports/` e la memoria del revisore.
+2. VERA: la memoria è il blob del merge automatico (94b88a8d). L'unione è esatta, senza righe perse o doppie.
+3. VERA.
+4. VERA: i tre log di sessione sono quelli del ramo. Le riserve aperte dell'handoff scartato sono già nello stato; la sua decisione umana (merge della #473) è superata.
+5. VERA: dello stato del ramo non manca nessun R-xxx, #N o SHA. Di main mancano solo quelli già accettati nella #971 (#400 e la riga «aperta» della #466).
+
+**Controllo in più**: il bot aveva segnalato che il merge d14180ae della #473 non era passato da una review. L'ho controllato ora. Ogni file è uguale al ramo o a main, tranne la memoria (unione esatta) e lo stato, uniti nel merge. Dello stato unito non ho riletto il testo. Si può scrivere nello stato accanto alla V-1.
+
+**Suite** (indice esportato, `env -i`, HOME usa e getta, niente `claude -p`):
+- verifica_bot + gasmerge: 1002 passed, 1 skipped;
+- gasmerge + handoff_check + esecutore + gate: 1146 passed, 1 skipped.
+
+Il test saltato è sempre lo stesso: APFS rifiuta i nomi di file non UTF-8.
+
+**Riserve**
+- **R-975R4A-1 COSMETICA**: manca nello stato una V-2 COSMETICA che il bot aveva dato alla #473 sul commit e2aa619d. Dice che `tests/test_unit_verifica_bot.py:1695` approva un testo che contiene ancora il blocco «RISERVA (motivo del «con riserve»)». Il bot non l'ha ripetuta su d14180ae, ma non è corretta. Fix: una frase in `reports/stato_progetto.md:117`, nel fine-task.
+
+**Note, non riserve**
+- La sigla #975-R4-merge esiste già sul ramo della #470 (`claude/backup-gas-regole`), per un'altra review. Al merge delle due PR ci saranno due righe con la stessa sigla: nei report scrivere sempre «#975-R4-merge (PR #468)». Nella riga di memoria la PR è indicata, e l'id R-975R4A-1 è diverso dai R-975R4M-1/2 della #470.
+- L'handoff della #473 dava come non verificabile l'effetto del prompt nuovo. I primi due giri del bot partiti dopo il merge (#470 su 963815f9, #472 su 1edb9486) mettono `unit-suite` in corso in NON VERIFICATO e danno «CON RISERVE» con finding V-n veri, come voluto. Si può aggiungere nello stato.
+- La frase «ripartiti da soli» resta in `reports/handoff.md` e `reports/ultimo_report.md`, da correggere nel fine-task come dichiarato.
+
+**Rischi esclusi (non verificati)**
+- La CI di main su 8a107ed3 era ancora in corso. L'albero è però identico a quello di d14180ae, che ha `unit-suite` e `handoff-check` verdi.
+- La suite del kernel non è stata rilanciata: tra main e indice cambiano solo `reports/` e la memoria.
+- Perché i servizi non siano partiti tra il 12-12 e il 14-12 non è stato indagato.
+- Il Cestino del Mac non è stato controllato.
+
+**Memoria**: riga #975-R4-merge e due lezioni scritte solo nell'albero di lavoro di `/Users/gas/Gas/.claude/worktrees/r4-fix/.claude/agents/memoria_revisore.md`. Non sono in stage né committate, perché il merge è in corso e così era chiesto: vanno aggiunte nel commit dopo il merge.
+- Lezione 1: raccogliere le riserve da tutti i verdetti del bot su una PR, non solo dall'ultimo.
+- Lezione 2: cercare la sigla della review sui rami remoti prima di usarla.
+
 ## §5 DELTA TEST DEL MOTORE
 
-Nessuna modifica a gas.py/tests/ rispetto a main. Suite rilanciate dal revisore: CRM 241 passed (merge dfe690eb); bot Telegram a voce e notte 359 passed (merge 0128848d).
+Nessuna modifica a gas.py/tests/ rispetto a main. Suite rilanciate dal revisore: CRM 241 passed (merge dfe690eb); bot Telegram a voce e notte 359 passed (merge 0128848d); verifica_bot con gasmerge 1002 passed e gate 1146 passed, 1 saltato ciascuna (merge 3a3cbeb8).
 
 ## §6 STATO CI
 
 Output reale di `gh run list -L 3 --branch claude/backup-cifrato-attivo` alla scrittura:
 
 ```
+completed	success	Stato: backup cifrato R4 attivo sul Mac (solo documenti)	verifica-bot	claude/backup-cifrato-attivo	pull_request_target	49296228348	2m12s	2026-12-14T13:22:44Z
+completed	success	docs(fine-task): backup cifrato R4 attivo, Mac a main b3bb7b13 — conf…	CI	claude/backup-cifrato-attivo	push	49296222508	12m6s	2026-12-14T13:22:42Z
 completed	success	Stato: backup cifrato R4 attivo sul Mac (solo documenti)	verifica-bot	claude/backup-cifrato-attivo	pull_request_target	49295112919	2m57s	2026-12-14T13:16:47Z
-in_progress		docs(fine-task): backup cifrato R4 attivo, Mac a main 6486c86c — V-1 …	CI	claude/backup-cifrato-attivo	push	49295110266	5m32s	2026-12-14T13:16:46Z
-completed	success	Stato: backup cifrato R4 attivo sul Mac (solo documenti)	verifica-bot	claude/backup-cifrato-attivo	pull_request_target	48826934546	2m1s	2026-12-11T16:36:54Z
 ```
 
 Mappatura commit → run:
-- `62925c5f` (ultima testa pushata prima di questa): CI run 49295110266, `handoff-check` passato e `unit-suite` ancora in corso alla scrittura; `verifica-bot` run 49295112919, NON approvata per il conflitto con main (fetta 7).
-- `6f5d7dd4`: CI run 48826928584, `unit-suite` e `handoff-check` passati; `verifica-bot` run 48826934546, NON approvata per la V-1 MEDIA (fetta 7).
+- `323f3fbb` (ultima testa pushata prima di questa): CI run 49296222508, `unit-suite` e `handoff-check` passati; `verifica-bot` success, APPROVATO CON RISERVE con una V-1 BASSA (fetta 8).
+- `62925c5f`: CI run 49295110266, stato `completed`, esito `success`; `verifica-bot` run 49295112919, NON approvata per il conflitto con main (fetta 8).
+- `6f5d7dd4`: CI run 48826928584, `unit-suite` e `handoff-check` passati; `verifica-bot` run 48826934546, NON approvata per la V-1 MEDIA (fetta 8).
 - Teste precedenti (`87139b1e`, `1a81c9f5`, `1c868105`, `67949974`, `febef706`, `1a9de0f2`): ognuna ha la sua run CI, tutte passate (`gh run list --workflow CI`).
 - `edb14743`, `c68adf2f`, `a89e2bc6`: nessuna run su questi SHA (pushati insieme a un commit successivo).
 - `dfe690eb`, `874e1819`, `e86e4c53`: nessuna run su questi SHA (pushati insieme a `62925c5f`).
-- `0128848d`, `204c095a` e il commit delle riserve dopo: nessuna run su questi SHA (pushati insieme al fine-task).
+- `0128848d`, `204c095a`, `7656b7b2`: nessuna run su questi SHA (pushati insieme a `323f3fbb`).
+- `3a3cbeb8`, la memoria del revisore e il commit delle riserve dopo: nessuna run su questi SHA (pushati insieme al fine-task).
 - commit di fine-task (questo file): run non ancora disponibile alla scrittura dell'handoff.
 
 ## §7 RISERVE APERTE
@@ -199,10 +260,13 @@ Review #971-R4-merge, chiuse in questa PR:
 - R-971R4M-1 BASSA (frasi appese alla voce «Subito, una volta»): corrette tutte e due.
 - R-971R4M-2 BASSA (#466 ancora «aperta» in due righe): righe uguali a quelle della #471.
 - R-971R4M-3 BASSA (cartella di prova non più nella home): voce riscritta; resta da svuotare il Cestino, se la cartella è lì.
-- Cosmetiche: titolo «Su main» allineato (oggi b3bb7b13); «PR aperte» ricontrollata il 14-12, con #471, #472 e #473 (la #474 è mergiata); verdetto finale del bot sulla #466 nello stato.
+- Cosmetiche: titolo «Su main» e «PR aperte» allineati (ricontrollati il 14-12); verdetto finale del bot sulla #466 nello stato.
 
 Review #972-R4-merge:
 - R-972R4M-1 BASSA (verifica esterna della #474 non riportata): chiusa, è in «Riserve aperte» dello stato.
 - R-972R4M-2 BASSA (bacheca col Mac a 6486c86c): chiusa.
-- R-972R4M-3 COSMETICA (ora di ripartenza dei servizi): chiusa.
+- R-972R4M-3 COSMETICA (ora di ripartenza dei servizi): chiusa del tutto ora, con la V-1 del bot su 323f3fbb.
 - R-972R4M-4 BASSA, preesistente e fuori da questa PR: APERTA, registrata nello stato. La fixture della suite della notte non toglie `GAS_CLAUDE_CLI`; per questo il primo lancio del revisore ha fatto almeno una chiamata vera a `claude -p`.
+
+Review #975-R4-merge (PR #468; sul ramo della #470 la stessa sigla indica un'altra review):
+- R-975R4A-1 COSMETICA (una V-2 COSMETICA del bot sulla #473 non riportata): chiusa, è in «Riserve aperte» dello stato.
