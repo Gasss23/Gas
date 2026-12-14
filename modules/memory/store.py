@@ -75,7 +75,7 @@ TRANSIZIONI_LEZIONE: Dict[str, frozenset] = {
 LEZIONE_TESTO_MAX: int = 300
 # Categorie Unicode vietate nel testo di una lezione: a-capo e paragrafi Unicode (Zl, Zp),
 # controlli (Cc, anche tab e NEL), formato (Cf: bidi, larghezza zero), surrogati (Cs).
-_CATEGORIE_VIETATE_LEZIONE = frozenset({"Zl", "Zp", "Cc", "Cf", "Cs"})
+CATEGORIE_VIETATE_LEZIONE = frozenset({"Zl", "Zp", "Cc", "Cf", "Cs"})
 
 # --- Coda approvazioni (cancello, Fetta C3 — design_cancello.md §4a/§C3) ---
 # Stati di una richiesta di approvazione. Si esce da 'pending' UNA sola volta:
@@ -1680,7 +1680,7 @@ class MemoryStore:
         # e caratteri di formato (bidi come U+202E, spazi a larghezza zero) farebbero una
         # riga finta nel prompt o nasconderebbero all'operatore quello che approva.
         invisibili = sorted({f"U+{ord(c):04X}" for c in testo
-                             if unicodedata.category(c) in _CATEGORIE_VIETATE_LEZIONE})
+                             if unicodedata.category(c) in CATEGORIE_VIETATE_LEZIONE})
         if invisibili:
             return None, ("Il testo della lezione contiene caratteri invisibili o di controllo "
                           f"({', '.join(invisibili)}): una lezione = una riga di testo visibile.")
