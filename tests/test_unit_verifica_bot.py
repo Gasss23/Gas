@@ -1383,6 +1383,26 @@ class TestWorkflow:
         assert "SEMPRE come" in prompt and "<U+XXXX>" in prompt and "mai il carattere vero" in prompt
         assert "in qualunque campo" in prompt and "a capo e tab restano normali" in prompt  # V-1/V-2 bot #309
 
+    def test_prompt_check_in_corso_e_riserve_senza_finding(self, wf):
+        """Falso rosso #466 su 8b360d64 (11-12): il bot ha dato «APPROVATO CON RISERVE» con il
+        campo finding vuoto, solo perché il suo stesso check era in corso. Il prompt dice che
+        i check in corso vanno in NON VERIFICATO e che «CON RISERVE» vuole almeno un V-n."""
+        prompt = wf["jobs"]["verifica"]["env"]["PROMPT"]
+        piatto = " ".join(prompt.split())  # indipendente da a capo e rientri
+        assert 'il tuo stesso lavoro (i job "verifica" ed "esito"' in piatto
+        assert "non è una riserva" in piatto
+        # R-973BOT-1: il proprio check annullato in un giro prima (RIPROVA) non è un check rosso.
+        assert ('Anche un "verifica-bot" annullato in un giro precedente sullo stesso commit è '
+                "un tuo tentativo non concluso, non un check della CI da giudicare") in piatto
+        assert "vanno in NON VERIFICATO" in piatto and "mai come motivo del verdetto" in piatto
+        # R-972BOT-1: un check già rosso non è un'attesa da mettere in NON VERIFICATO.
+        assert ("già concluso in failure o annullato è invece un fatto da giudicare: un "
+                "finding o BOCCIATO, mai una voce di NON VERIFICATO") in piatto
+        assert ('"APPROVATO CON RISERVE" vuol dire almeno un finding V-n nel campo "finding"'
+                in piatto)
+        assert 'senza nessun finding il verdetto è "APPROVATO"' in piatto
+        assert "vale come NO definitivo" in piatto and "caso #466 su 8b360d64" in piatto
+
 
 # ---------------------------------------------------------------------------
 # Fetta bot M2 (5 nov): due verdetti VERI letti male e il verdetto mascherato dai secret
@@ -1659,6 +1679,21 @@ class TestEtichettaDecide:
                                           "verdetto APPROVATO CON RISERVE senza finding ALTA/MEDIA")
         v["testo"] = testo.replace("V-2 (BASSA) —", "V-2 —")  # senza etichetta: NO come prima
         assert be.decidi(v, SHA, SHA)[0] == "COMMENT"
+
+    def test_466_riserve_senza_finding_resta_no_e_approvato_passa(self):
+        """Bot #466 su 8b360d64 (11-12): «APPROVATO CON RISERVE» con il campo finding vuoto
+        (unica «riserva»: unit-suite e il proprio check in corso) → failure «incoerente».
+        Il controllo resta (è voluto); lo stesso testo con l'esito che il prompt ora chiede,
+        «APPROVATO», passa: le attese stanno già in NON VERIFICATO e in RACCOMANDAZIONE."""
+        testo = (DATI / "verdetto_466_8b360d64.txt").read_text(encoding="utf-8")
+        assert "pending/in_progress" in testo and "NON VERIFICATO:" in testo
+        v = _verdetto("APPROVATO CON RISERVE", [], testo)
+        assert be.decidi(v, SHA, SHA) == (
+            "COMMENT", "APPROVATO CON RISERVE senza finding elencati: verdetto incoerente")
+        titolo = "VERIFICA ESTERNA #466 — APPROVATO CON RISERVE"
+        assert testo.count(titolo) == 1
+        v = _verdetto("APPROVATO", [], testo.replace(titolo, "VERIFICA ESTERNA #466 — APPROVATO"))
+        assert be.decidi(v, SHA, SHA) == ("APPROVE", "verdetto APPROVATO senza finding ALTA/MEDIA")
 
     def test_394_parola_di_gravita_nel_corpo_non_e_una_gravita(self):
         """Bot #394 su 73dbff1b (21 nov): V-1 (BASSA) diceva «sui termini gravi del bot»
@@ -2188,3 +2223,66 @@ class TestMergeAutonomo:
         assert _conclusione(tmp_path) == attesa
         assert _titolo(tmp_path) != be.TITOLO_MERGE_AUTONOMO
         assert "Merge autonomo" not in json.loads((tmp_path / "review.json").read_text())["body"]
+
+
+class TestNessunFindingGrave:
+    """Falso rosso #464 (fd716857, 11-12): la frase finale «Nessun finding ALTA o MEDIA.»
+    bloccava una verifica con sole BASSE e COSMETICHE. Si toglie solo la riga intera."""
+
+    TESTO_464 = (
+        "VERIFICA ESTERNA #464 — APPROVATO CON RISERVE\nFINDING:\n"
+        "- V-1 (BASSA) — reports/stato_progetto.md:83: frase vecchia sul merge.\n"
+        "- V-2 (BASSA) — reports/diff_sessione.md non corrisponde al diff.\n"
+        "- V-3 (COSMETICA) — reports/handoff.md §5: frase ripetuta.\n"
+        "- V-4 (COSMETICA) — stato oltre le 100 righe.\n"
+        "Nessun finding ALTA o MEDIA.\nNON VERIFICATO: -")
+
+    def _v(self, testo, finding=None):
+        finding = finding or [_f("V-1", "BASSA"), _f("V-2", "BASSA"),
+                              _f("V-3", "COSMETICA"), _f("V-4", "COSMETICA")]
+        return _verdetto("APPROVATO CON RISERVE", finding, testo)
+
+    def test_464_non_blocca_piu(self):
+        assert be.decidi(self._v(self.TESTO_464), SHA, SHA)[0] == "APPROVE"
+
+    @pytest.mark.parametrize("riga", [
+        "Nessun finding ALTA o MEDIA.",
+        "Nessun finding ALTA/MEDIA.",
+        "**Nessuna ALTA o MEDIA.**",
+        "- Nessun finding ALTA né MEDIA",
+        "Nessuna riserva MEDIA",
+    ])
+    def test_frase_intera_non_conta(self, riga):
+        testo = "FINDING:\n- V-1 (BASSA) — x.\n" + riga + "\n"
+        assert be._gravita_nel_testo(testo) == {"BASSA"}
+
+    @pytest.mark.parametrize("riga", [
+        "Nessun finding ALTA o MEDIA, ma V-5 è MEDIA.",
+        "Nessun finding ALTA tranne V-2 (MEDIA).",
+        "NESSUN finding ALTA o MEDIA.",
+        "Nessun finding ALTA o MEDIA. V-6: grave.",
+        "Nessun problema ALTA",
+        "Nessun finding ALTA, MEDIA",
+    ])
+    def test_frase_con_altro_resta_bloccante(self, riga):
+        testo = "FINDING:\n- V-1 (BASSA) — x.\n" + riga + "\n"
+        assert be._gravita_nel_testo(testo) & {"ALTA", "MEDIA"}
+
+    def test_finding_vero_resta_bloccante(self):
+        testo = self.TESTO_464.replace("Nessun finding", "- V-5 (MEDIA) — y.\nNessun finding")
+        # R-956BOT-2: nel campo strutturato solo BASSE, così il COMMENT viene dal testo
+        v = self._v(testo, [_f("V-1", "BASSA"), _f("V-5", "BASSA")])
+        assert be.decidi(v, SHA, SHA)[0] == "COMMENT"
+
+    def test_campo_strutturato_vince_sulla_frase(self):
+        v = self._v(self.TESTO_464, [_f("V-1", "BASSA"), _f("V-2", "MEDIA")])
+        assert be.decidi(v, SHA, SHA)[0] == "COMMENT"
+
+    @pytest.mark.parametrize("coda", ["x", ". x", "*" * 10 + "x"])
+    def test_tempo_lineare_frase(self, coda):
+        # R-956BOT-1: con «[ \t]*\.?[ \t*_]*» 16000 spazi costavano secondi, 64000 minuti
+        import time
+        testo = "FINDING:\n- V-1 (BASSA) — x.\nNessun finding ALTA" + " " * 200_000 + coda
+        t0 = time.monotonic()
+        be._gravita_nel_testo(testo)
+        assert time.monotonic() - t0 < 2

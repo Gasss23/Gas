@@ -31,6 +31,7 @@ import os
 import re
 import subprocess
 import sys
+import threading
 import time
 import unicodedata
 import urllib.error
@@ -71,6 +72,69 @@ _vocali_recenti: List[float] = []
 
 
 # ─────────────────────────────────────────── infra HTTP ──
+
+# Roadmap §5.5 «avvisi di rete del bot a riposo»: con la rete giù il giro di getUpdates
+# riprova ogni pochi secondi e ogni tentativo scriveva un WARNING. Un filtro sul registro
+# del bot (né `_tg_post` né il thread della voce cambiano) tace le ripetizioni degli avvisi
+# di rete e dei guasti del server (HTTP 5xx) di getUpdates: lo stesso avviso si scrive una
+# volta, poi al massimo una ogni AVVISO_RETE_INTERVALLO_S col numero di quelli taciuti.
+# Quando getUpdates risponde di nuovo, il giro scrive una riga (WARNING: il registro di Gas
+# scrive da WARNING in su). Gli HTTP 4xx (token sbagliato, 409 con un altro bot acceso) e
+# gli altri metodi restano scritti ogni volta.
+AVVISO_RETE_INTERVALLO_S = 600
+AVVISI_RETE_MAX = 50  # tetto degli avvisi ricordati, se il testo dell'errore cambia sempre
+_avvisi_rete: Dict[str, List[float]] = {}  # avviso → [ora dell'ultimo scritto, taciuti]
+_avvisi_rete_lock = threading.Lock()
+
+
+def _ora_rete() -> float:
+    return time.monotonic()
+
+
+def _avviso_di_rete_a_riposo(record: logging.LogRecord) -> bool:
+    """Vero per gli avvisi di `_tg_post` su getUpdates per rete giù o server in guasto."""
+    args = record.args if isinstance(record.args, tuple) else ()
+    if not args or args[0] != "getUpdates":
+        return False
+    if record.msg in ("Telegram %s URLError: %s", "Telegram %s errore: %s"):
+        return True
+    return (record.msg == "Telegram %s HTTP %d: %s" and len(args) > 1
+            and isinstance(args[1], int) and args[1] >= 500)
+
+
+class _FiltroRete(logging.Filter):
+    def filter(self, record: logging.LogRecord) -> bool:
+        if not _avviso_di_rete_a_riposo(record):
+            return True
+        testo = record.getMessage()
+        with _avvisi_rete_lock:
+            adesso = _ora_rete()
+            voce = _avvisi_rete.get(testo)
+            if voce is not None and adesso - voce[0] < AVVISO_RETE_INTERVALLO_S:
+                voce[1] += 1
+                return False
+            taciuti = int(voce[1]) if voce else 0
+            if voce is None and len(_avvisi_rete) >= AVVISI_RETE_MAX:
+                _avvisi_rete.clear()
+            _avvisi_rete[testo] = [adesso, 0]
+        if taciuti:
+            record.msg = record.msg + " (lo stesso avviso altre %d volte, taciute)"
+            record.args = tuple(record.args) + (taciuti,)
+        return True
+
+
+log.addFilter(_FiltroRete())
+
+
+def _rete_tornata() -> None:
+    """getUpdates ha risposto: se c'erano avvisi di rete aperti, una riga e via."""
+    with _avvisi_rete_lock:
+        tentativi = sum(1 + int(v[1]) for v in _avvisi_rete.values())
+        _avvisi_rete.clear()
+    if tentativi:
+        log.warning("Telegram getUpdates di nuovo raggiungibile (tentativi falliti prima: "
+                    "almeno %d)", tentativi)
+
 
 def _tg_post(base_url: str, method: str, payload: Optional[Dict[str, Any]] = None,
              timeout: int = 70) -> Optional[Dict[str, Any]]:
@@ -601,6 +665,7 @@ def run_bot(root_dir: Optional[str] = None) -> int:
             if resp is None or not resp.get("ok"):
                 time.sleep(5)
                 continue
+            _rete_tornata()
 
             updates: List[Dict[str, Any]] = resp.get("result", [])
             for upd in updates:

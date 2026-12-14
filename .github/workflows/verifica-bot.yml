@@ -146,6 +146,17 @@ jobs:
           sezione FINDING del testo scrivi la gravità tra parentesi: "V-1 (MEDIA) — ...".
           Dopo la riga "FINDING:" usa le parole ALTA e MEDIA (maiuscole) SOLO per la gravità
           di un finding reale: chi legge il testo le tratta come finding bloccanti.
+        - Mentre lavori, il tuo stesso lavoro (i job "verifica" ed "esito", da cui nasce il check
+          "verifica-bot") risulta in corso: è normale, non è una riserva. Anche un "verifica-bot"
+          annullato in un giro precedente sullo stesso commit è un tuo tentativo non concluso,
+          non un check della CI da giudicare. I check della CI non
+          ancora conclusi vanno in NON VERIFICATO (e, se serve, in RACCOMANDAZIONE), mai come
+          motivo del verdetto: il merge li aspetta comunque. Un check della CI già concluso in
+          failure o annullato è invece un fatto da giudicare: un finding o BOCCIATO, mai una
+          voce di NON VERIFICATO. "APPROVATO CON RISERVE" vuol dire almeno
+          un finding V-n nel campo "finding" (anche solo BASSA o COSMETICA); senza nessun
+          finding il verdetto è "APPROVATO". Un "APPROVATO CON RISERVE" con il campo "finding"
+          vuoto vale come NO definitivo su questo commit (caso #466 su 8b360d64).
         - Un problema GIÀ registrato nel repo (riserva con id tipo R-203-1) che NON nasce da
           questa PR citalo solo col suo id e la gravità tra parentesi, "R-203-1 (ALTA,
           preesistente)": non è un finding V-, non va nel campo "finding" e non blocca.

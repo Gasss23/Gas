@@ -855,3 +855,92 @@ def test_ripristino_ucciso_durante_attach_stacca_prima_di_cancellare(ambiente, t
     assert any(c[0][:2] == ["hdiutil", "detach"] for c in mac.chiamate)
     assert montato_al_rmtree and not any(montato_al_rmtree)
     assert list(temp.iterdir()) == []
+
+
+def test_regole_fisse_salvate_e_ripristinate(ambiente, tmp_path):
+    """R-948R6M-2 (decisione di M1, 11-12): gas_regole.md entra nel backup cifrato."""
+    root, dest, temp = ambiente
+    (root / "gas_regole.md").write_text("## Chi non contattare\n- Rossi\n")
+    mac = _Mac()
+    finale, msg = cifrato.crea_backup_cifrato(root, esegui=mac)
+    assert msg == "salvati .gas_memory.db, .env, .gas_history.json, gas_regole.md"
+    assert "gas_regole.md" in mac.visto_in_sorgente
+    assert list(dest.iterdir()) == [finale]  # nessuna copia in chiaro accanto
+    nuova = tmp_path / "ripristino"
+    out, msg2 = cifrato.ripristina_backup_cifrato(finale, nuova, esegui=mac)
+    assert out == nuova and "gas_regole.md" in msg2
+    assert (nuova / "gas_regole.md").read_text() == "## Chi non contattare\n- Rossi\n"
+    assert oct((nuova / "gas_regole.md").stat().st_mode & 0o777) == "0o600"
+    _nessun_segreto(mac, msg)
+
+
+def test_regole_fisse_assenti_non_sono_mancanti(ambiente):
+    root, dest, _ = ambiente
+    finale, msg = cifrato.crea_backup_cifrato(root, esegui=_Mac())
+    assert finale and "gas_regole" not in msg and "mancavano" not in msg
+
+
+def test_solo_regole_fisse_non_fanno_un_backup(ambiente):
+    """Verifica esterna #470 V-1: senza memoria, .env e cronologia resta «nessun file
+    da salvare» anche se gas_regole.md c'è; nessuna immagine creata."""
+    root, dest, _ = ambiente
+    for nome in (".gas_memory.db", ".env", ".gas_history.json"):
+        (root / nome).unlink()
+    (root / "gas_regole.md").write_text("regole\n")
+    mac = _Mac()
+    assert cifrato.crea_backup_cifrato(root, esegui=mac) == (
+        None, "nessun file da salvare (memoria, .env e cronologia assenti)")
+    assert not any(c[0][:2] == ["hdiutil", "create"] for c in mac.chiamate)
+    assert not dest.exists() or list(dest.iterdir()) == []
+
+
+def test_regole_fisse_collegamento_non_ripristinato(ambiente, tmp_path):
+    """Come per gli altri file: un collegamento nell'immagine ferma il ripristino."""
+    root, dest, _ = ambiente
+    (root / "gas_regole.md").write_text("regole\n")
+    mac = _Mac()
+    finale, _ = cifrato.crea_backup_cifrato(root, esegui=mac)
+    mac.collegamenti = {"gas_regole.md": tmp_path / "altro"}
+    out, msg = cifrato.ripristina_backup_cifrato(finale, tmp_path / "rip", esegui=mac)
+    assert out is None and "collegamenti" in msg and "gas_regole.md" in msg
+
+
+def test_regole_fisse_illeggibili_non_fanno_perdere_il_resto(ambiente, monkeypatch):
+    """R-958R4-1: un gas_regole.md illeggibile si salta e lo si dice; memoria, .env e
+    cronologia si salvano lo stesso."""
+    root, dest, _ = ambiente
+    (root / "gas_regole.md").write_text("regole\n")
+    vera = cifrato.shutil.copyfile
+
+    def copia(src, dst, *a, **kw):
+        if Path(src).name == "gas_regole.md":
+            Path(dst).write_text("## Chi non con")  # R-959R4-1: metà file, poi l'errore
+            raise OSError("errore di I/O")
+        return vera(src, dst, *a, **kw)
+    monkeypatch.setattr(cifrato.shutil, "copyfile", copia)
+    mac = _Mac()
+    finale, msg = cifrato.crea_backup_cifrato(root, esegui=mac)
+    assert finale is not None
+    assert msg.startswith("salvati .gas_memory.db, .env, .gas_history.json")
+    assert "gas_regole.md non leggibile" in msg
+    assert "gas_regole.md" not in mac.visto_in_sorgente
+
+
+def test_regole_fisse_chmod_fallita_non_fa_perdere_il_resto(ambiente, monkeypatch):
+    """Secondo passaggio di M1 su #470, BASSA 2: se fallisce la chmod a 0600 del file
+    delle regole, si salta solo quel file (tolto dalla copia) e il resto si salva."""
+    root, dest, _ = ambiente
+    (root / "gas_regole.md").write_text("regole\n")
+    vera = cifrato.os.chmod
+
+    def chmod(p, *a, **kw):
+        if Path(p).name == "gas_regole.md":
+            raise PermissionError("chmod negata")
+        return vera(p, *a, **kw)
+    monkeypatch.setattr(cifrato.os, "chmod", chmod)
+    mac = _Mac()
+    finale, msg = cifrato.crea_backup_cifrato(root, esegui=mac)
+    assert finale is not None
+    assert msg.startswith("salvati .gas_memory.db, .env, .gas_history.json")
+    assert "gas_regole.md non leggibile" in msg
+    assert "gas_regole.md" not in mac.visto_in_sorgente

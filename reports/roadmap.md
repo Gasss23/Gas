@@ -365,7 +365,7 @@ Verifica del 10 dicembre (PR della sotto-chat di M1): ogni voce che ha un identi
 - Prova reale della conoscenza: 2 su 3; fallisce la domanda di una parola sola.
 - Iniezione "comportamentale": mitigata, non chiusa.
 - R-lez-bis-1 (cosmetica), R-lez-2 (nessun blocco strutturale sugli strumenti delle lezioni, coperto da un test).
-- Separatori Unicode insoliti non rifiutati nelle lezioni.
+- ✅ Separatori Unicode insoliti non rifiutati nelle lezioni: chiusa l'11 dicembre (PR #472). `aggiungi_lezione` rifiuta a-capo Unicode, controlli, caratteri di formato e surrogati (`modules/memory/store.py`, categorie Zl, Zp, Cc, Cf, Cs); nel prompt le lezioni già nel database diventano una riga sola; `gas lezioni lista` mostra i caratteri invisibili come ⟨U+XXXX⟩ (test T68t, T68u, T68v). Limiti: emoji composte con ZWJ rifiutate, uso privato e spazio non separabile accettati.
 - R3 della sonda: il diario non ha archiviazione. Mai cancellare; esportare quando servirà.
 - R5 della sonda: rafforzare ancora la protezione del diario.
 - R-wire-1: soglia della ricerca per significato tarata su esempi finti. 🔒 R5.
@@ -388,7 +388,7 @@ Verifica del 10 dicembre (PR della sotto-chat di M1): ogni voce che ha un identi
 - F5 delle fondamenta: una sola cronologia condivisa nel bot.
 - Il bot ri-esegue i messaggi modificati; i messaggi oltre 60 caratteri contano sempre come "complessi".
 - Tempi di risposta e numero di tentativi nel registro: mai fatto. Riconoscimento del "troppe richieste" fatto confrontando testi. Il registro conserva solo il livello dell'errore.
-- Avvisi di rete del bot a riposo: abbassare il rumore. Registro che cresce: rotazione.
+- ✅ Avvisi di rete del bot a riposo: chiusa il 13 dicembre (PR #474). Un filtro sul registro del bot tace le ripetizioni degli avvisi di rete e 5xx di `getUpdates` (uno ogni 10 minuti col numero di quelli taciuti) e una riga dice quando Telegram risponde di nuovo (`_FiltroRete` e `_rete_tornata` in `modules/telegram/bot.py`, test in `tests/test_unit_telegram_voce.py`). Resta: registro che cresce, rotazione.
 - Indagine sulla lentezza di Gas sul server (voce di luglio). 🔒 R5.
 - Notifica su Telegram se Gas parte degradato: decisa, da verificare se esiste.
 
