@@ -14,6 +14,10 @@ Richiesta di M1: la prossima voce utile della roadmap senza decisioni dell'opera
   - Fonte unica delle categorie: `CATEGORIE_VIETATE_LEZIONE` pubblica in `modules/memory/store.py`, usata da `gas.py`.
   - Il test della riga della riflessione è T80lz.
   - In T68t un caso che solleva dà un FAIL leggibile.
+- **Finding BASSE del bot su 1c715ff7** — FATTA.
+  - V-1: anche le lezioni scartate si stampano con `_lezione_visibile` (T80lz3).
+  - V-2: `esistenti.add` passa da `_lezione_una_riga`. È equivalente, perché `_analizza_riflessione` unisce già gli spazi; T80lz2 resta come test di non regressione.
+  - Review #971-LEZ APPROVATO. Kernel 1365 PASS, 0 FAIL.
 - **Test** — T68w (fonte unica) e T80lz (nota della riflessione, doppione, stampa). Kernel 1363 PASS, 0 FAIL; notte 279 passed.
 - **Revisore** — #970-LEZ APPROVATO, 4 mutanti su 6 uccisi. Le due cosmetiche sui test sono nello stato.
 - **Stato** — le riserve della #472 sono segnate chiuse dalla #475. Le «PR aperte» sono quelle di GitHub: #468, #475, #413.
