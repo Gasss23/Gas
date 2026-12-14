@@ -741,6 +741,9 @@ def _scheda_cliente(store: CRMStore, p: Dict[str, Any], cid: int) -> str:
         f"Cliente dal: {str(riga['creato_il'])[:10]}"
         + (f" · presentato da #{riga['presentato_da']} {riga['presentato_da_nome'] or ''}".rstrip()
            if riga["presentato_da"] else ""),
+        # broker attuale (decisione 24); le cifre dei deal non entrano nelle consultazioni
+        "Broker attuale: " + (f"{riga['broker']['nome']} (dal {riga['broker']['dal']})"
+                              if riga.get("broker") else "non segnato"),
         f"Capitale: {formatta_euro(riga['capitale_cents'])} · profitto del mese: "
         f"{formatta_euro(riga['profitto_mese_cents'], segno=True)} · commissioni totali: "
         f"{formatta_euro(riga['commissioni_totali_cents'])} ({riga['pagamenti']} pagamenti)",

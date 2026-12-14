@@ -667,6 +667,7 @@ class CRMHandler(BaseHTTPRequestHandler):
         }
         corpo["lead_pronti"] = self.stato.lead_pronti()
         corpo["eventi"] = self.stato.store.eventi(n=40)
+        corpo["broker"] = analisi.vista_broker(d)  # decisioni 24, 26, 27
         return self._json(200, corpo)
 
     def _invii(self) -> Dict[str, Any]:
@@ -726,6 +727,8 @@ class CRMHandler(BaseHTTPRequestHandler):
             "proposte": list(reversed(proposte)),
             "eventi": store.eventi(cid, n=100),
             "spiegazione": motore.spiega(store, cid, oggi=self.stato.oggi(), regole=self.stato.regole),
+            "broker": {"storico": analisi.storico_broker(d, cid),
+                       "cpa": analisi.cpa_possibili(d, cid)},
         })
 
     def _stream(self) -> None:
@@ -829,6 +832,19 @@ class CRMHandler(BaseHTTPRequestHandler):
             "/api/proposte/riscrivi": lambda d: {"messaggio": scrittore.riscrivi(
                 self.stato.store, _id(d, "id"))["messaggio"]},
             "/api/note": self._nota,
+            # valori grezzi: tipo e lunghezza li controlla lo store (_testo)
+            "/api/broker": lambda d: {"id": self.stato.store.aggiungi_broker(
+                d.get("nome"), note=d.get("note") or None)},
+            "/api/broker/aggiorna": self._aggiorna_broker,
+            "/api/clienti/broker": lambda d: {"id": self.stato.store.cambia_broker(
+                _id(d, "cliente_id"), _id(d, "broker_id"), dal=d.get("dal") or None,
+                deal_id=_id_opz(d, "deal_id"), note=d.get("note") or None)},
+            "/api/clienti/broker/lascia": lambda d: self.stato.store.lascia_broker(
+                _id(d, "cliente_id"), al=d.get("al") or None),
+            "/api/clienti/broker/storico": lambda d: {"id": self.stato.store.aggiungi_periodo_broker(
+                _id(d, "cliente_id"), _id(d, "broker_id"), dal=d.get("dal"), al=d.get("al"),
+                deal_id=_id_opz(d, "deal_id"), note=d.get("note") or None)},
+            "/api/clienti/broker/cancella": lambda d: self.stato.store.cancella_periodo_broker(_id(d, "id")),
             "/api/scansiona": lambda _d: self.stato.scansiona(),
             "/api/lead/converti": lambda d: {"id": self.stato.converti_lead(_id(d, "contatto_id"))},
         }
@@ -974,6 +990,14 @@ class CRMHandler(BaseHTTPRequestHandler):
         if esito.errore:
             raise ErroreCRM(esito.errore)
         return esito.come_dict()
+
+    def _aggiorna_broker(self, d: Dict[str, Any]) -> None:
+        # le cifre dei deal NON si cambiano da qui: le inserisce l'agente con `deal-importa`
+        # (decisione 27); dalla dashboard solo nome, note e attivo del broker
+        campi = {k: d[k] for k in ("nome", "note", "attivo") if k in d}
+        if "note" in campi:
+            campi["note"] = campi["note"] or None
+        self.stato.store.aggiorna_broker(_id(d, "id"), **campi)
 
     def _nota(self, d: Dict[str, Any]) -> None:
         self.stato.store.annota(_id(d, "cliente_id"), str(d.get("testo") or ""))

@@ -27,6 +27,7 @@ import logging
 import os
 import re
 import sqlite3
+import unicodedata
 from datetime import date, datetime, timedelta
 from decimal import Decimal, InvalidOperation
 from pathlib import Path
@@ -54,6 +55,12 @@ TIPI_MOVIMENTO: Tuple[str, ...] = ("deposito", "prelievo", "profitto", "perdita"
 FONTI_MOVIMENTO: Tuple[str, ...] = ("operatore", "import", "api", "demo")
 AUTORI: Tuple[str, ...] = ("operatore", "motore", "sistema", "import", "api", "demo")
 TIPI_PROPOSTA: Tuple[str, ...] = ("cross_sell", "aumento_capitale", "referral")
+# Deal coi broker (decisioni 24, 26, 27 del 6 e 10 dicembre): accordi dell'operatore per
+# broker. Rebate: importo per lotto (o percentuale); performance fee: percentuale sul
+# profitto; CPA: importo per cliente portato, con le sue condizioni.
+TIPI_DEAL: Tuple[str, ...] = ("rebate", "performance_fee", "cpa")
+VALUTE_DEAL: Tuple[str, ...] = ("EUR", "USD")
+LOTTI_MAX_X100 = 10_000_000  # 100.000 lotti, in centesimi di lotto
 STATI_PROPOSTA: Tuple[str, ...] = (
     "da_approvare", "inviata", "accettata", "rifiutata", "senza_risposta",
     "scartata", "superata",
@@ -73,6 +80,7 @@ TRANSIZIONI_PROPOSTA: Dict[str, frozenset] = {
 # Tetti di sanità sui valori (anti-errore di battitura, non limiti di business).
 IMPORTO_MAX_CENTS = 10_000_000_000  # 100 milioni di euro
 BP_MAX = 100_000                    # 1000 %
+PERFORMANCE_FEE_MAX_BP = 10_000     # 100 %: una performance fee è una parte del profitto
 TESTO_MAX = 2000
 NOME_MAX = 120
 
@@ -255,6 +263,69 @@ _SCHEMA: Tuple[str, ...] = (
         SELECT RAISE(ABORT, 'diario CRM immutabile: DELETE vietato');
     END
     """,
+    # ---- broker e deal (decisioni 24, 26, 27). Le cifre stanno SOLO qui, nel DB del Mac:
+    # mai nel repo, che è pubblico, e mai nei testi che vanno ai clienti (scrittore.contesto)
+    """
+    CREATE TABLE IF NOT EXISTS crm_broker (
+        id              INTEGER PRIMARY KEY AUTOINCREMENT,
+        nome            TEXT    NOT NULL UNIQUE COLLATE NOCASE,
+        note            TEXT,
+        attivo          INTEGER NOT NULL DEFAULT 1 CHECK (attivo IN (0, 1)),
+        creato_il       TEXT    NOT NULL,
+        aggiornato_il   TEXT    NOT NULL
+    )
+    """,
+    f"""
+    CREATE TABLE IF NOT EXISTS crm_deal (
+        id                      INTEGER PRIMARY KEY AUTOINCREMENT,
+        broker_id               INTEGER NOT NULL REFERENCES crm_broker(id),
+        codice                  TEXT    NOT NULL,
+        tipo                    TEXT    NOT NULL CHECK (tipo IN ({_sql_in(TIPI_DEAL)})),
+        nome                    TEXT    NOT NULL,
+        valuta                  TEXT    NOT NULL DEFAULT 'EUR'
+                                CHECK (valuta IN ({_sql_in(VALUTE_DEAL)})),
+        -- rebate: per lotto; CPA: per cliente portato
+        importo_cents           INTEGER NOT NULL DEFAULT 0
+                                CHECK (importo_cents BETWEEN 0 AND {IMPORTO_MAX_CENTS}),
+        -- performance fee: sul profitto; rebate: in alternativa all'importo per lotto
+        percentuale_bp          INTEGER NOT NULL DEFAULT 0
+                                CHECK (percentuale_bp BETWEEN 0 AND {BP_MAX}),
+        -- condizioni (di solito delle CPA)
+        deposito_minimo_cents   INTEGER NOT NULL DEFAULT 0
+                                CHECK (deposito_minimo_cents BETWEEN 0 AND {IMPORTO_MAX_CENTS}),
+        lotti_minimi_x100       INTEGER NOT NULL DEFAULT 0
+                                CHECK (lotti_minimi_x100 BETWEEN 0 AND {LOTTI_MAX_X100}),
+        solo_clienti_nuovi      INTEGER NOT NULL DEFAULT 0 CHECK (solo_clienti_nuovi IN (0, 1)),
+        note                    TEXT,
+        attivo                  INTEGER NOT NULL DEFAULT 1 CHECK (attivo IN (0, 1)),
+        creato_il               TEXT    NOT NULL,
+        aggiornato_il           TEXT    NOT NULL,
+        UNIQUE (broker_id, codice),
+        -- un deal senza la sua cifra non serve a niente
+        CHECK ((tipo = 'cpa' AND importo_cents > 0)
+               OR (tipo = 'performance_fee' AND percentuale_bp > 0)
+               OR (tipo = 'rebate' AND (importo_cents > 0 OR percentuale_bp > 0)))
+    )
+    """,
+    "CREATE INDEX IF NOT EXISTS idx_crm_deal_broker ON crm_deal(broker_id)",
+    # broker del cliente: attuale (al IS NULL) più storico con le date (decisione 26)
+    """
+    CREATE TABLE IF NOT EXISTS crm_clienti_broker (
+        id          INTEGER PRIMARY KEY AUTOINCREMENT,
+        cliente_id  INTEGER NOT NULL REFERENCES crm_clienti(id),
+        broker_id   INTEGER NOT NULL REFERENCES crm_broker(id),
+        deal_id     INTEGER REFERENCES crm_deal(id),
+        dal         TEXT    NOT NULL,
+        al          TEXT,
+        note        TEXT,
+        creato_il   TEXT    NOT NULL,
+        CHECK (al IS NULL OR al >= dal)
+    )
+    """,
+    "CREATE INDEX IF NOT EXISTS idx_crm_cb_cliente ON crm_clienti_broker(cliente_id)",
+    # un solo broker ATTUALE per cliente, anche con due scritture insieme
+    "CREATE UNIQUE INDEX IF NOT EXISTS idx_crm_cb_attuale ON crm_clienti_broker(cliente_id) "
+    "WHERE al IS NULL",
 )
 
 
@@ -309,8 +380,10 @@ def parse_importo(valore: Any) -> int:
     else:
         raise ErroreCRM("importo: scrivilo come testo, es. 1.234,56")
     t = testo.strip().replace("€", "").replace(" ", "").replace(" ", "").replace("'", "")
-    if not t or len(t) > 24:
+    if not t:
         raise ErroreCRM("importo mancante")
+    if len(t) > 24:  # verifica esterna #466 (14a42075) V-2: prima diceva «mancante»
+        raise ErroreCRM("importo troppo grande: controlla le cifre")
     if t.startswith(("-", "+")):
         raise ErroreCRM("importo: niente segno, il verso lo dice il tipo di movimento")
     if not re.fullmatch(r"[0-9.,]+", t):
@@ -372,6 +445,56 @@ def parse_percentuale_bp(valore: Any) -> int:
     if bp > BP_MAX:
         raise ErroreCRM("percentuale troppo grande")
     return bp
+
+
+def parse_lotti_x100(valore: Any) -> int:
+    """Lotti scritti da una persona → centesimi di lotto interi: «1» → 100, «0,5» → 50,
+    «2.25» → 225. Vuoto → 0. Niente separatori delle migliaia (un lotto non ne ha bisogno).
+    Solleva ErroreCRM."""
+    if isinstance(valore, bool):
+        raise ErroreCRM("lotti: numero non valido")
+    if isinstance(valore, int):
+        t = str(valore)
+    elif isinstance(valore, str):
+        t = valore.strip().replace(" ", "").replace(",", ".")
+    else:
+        raise ErroreCRM("lotti: scrivili come testo, es. 1 o 0,5")
+    if t == "":
+        return 0
+    if not re.fullmatch(r"[0-9]{1,6}(\.[0-9]{1,2})?", t):
+        raise ErroreCRM(f"lotti non validi: {valore!r} (al massimo 2 decimali)")
+    x100 = int(Decimal(t) * 100)
+    if x100 > LOTTI_MAX_X100:
+        raise ErroreCRM("lotti: numero troppo grande")
+    return x100
+
+
+def nome_broker(valore: Any) -> str:
+    """Nome di un broker pulito: forma Unicode NFKC (una «È» scomposta o un nome a larghezza
+    piena non fanno un broker nuovo) e spazi ripetuti ridotti a uno («Alfa  Markets» =
+    «Alfa Markets»)."""
+    nom = _testo(valore, "nome del broker", NOME_MAX, obbligatorio=True)
+    assert nom is not None
+    pulito = " ".join(unicodedata.normalize("NFKC", nom).split())
+    if len(pulito) > NOME_MAX:  # R-964CRM-2: NFKC può allungare il testo (U+FDFA → 18 caratteri)
+        raise ErroreCRM(f"nome del broker troppo lungo (max {NOME_MAX} caratteri)")
+    return pulito
+
+
+def codice_deal(valore: Any) -> str:
+    """Codice di un deal, unico per broker: minuscolo, «cpa-base», «rebate_std»…"""
+    cod = _testo(valore, "codice del deal", 40, obbligatorio=True)
+    assert cod is not None
+    cod = cod.lower()
+    if not _RE_CODICE.match(cod):
+        raise ErroreCRM("codice del deal: solo lettere minuscole, cifre, - e _ (es. cpa-base)")
+    return cod
+
+
+def formatta_importo_valuta(cents: int, valuta: str) -> str:
+    """Importo con la valuta del deal: «300,00 €» o «300,00 $»."""
+    testo = formatta_euro(cents)
+    return testo[:-1] + "$" if valuta == "USD" else testo
 
 
 def formatta_euro(cents: int, segno: bool = False) -> str:
@@ -1362,6 +1485,462 @@ class CRMStore:
         return self._leggi("SELECT * FROM crm_eventi WHERE cliente_id = ? ORDER BY id DESC LIMIT ?",
                            (cliente_id, n))
 
+    # ------------------------------------------------------------------ broker e deal
+    # Decisioni 24, 26, 27 (`reports/crm/decisioni.md`): per ogni broker gli accordi
+    # dell'operatore (rebate, performance fee, CPA, anche più d'uno per broker) e per ogni
+    # cliente il broker attuale più lo storico con le date. Le cifre le scrive l'operatore
+    # (o l'agente su sua indicazione, con `deal-importa`): mai un modello da solo.
+    def aggiungi_broker(self, nome: str, note: Optional[str] = None,
+                        autore: str = "operatore") -> int:
+        nom = nome_broker(nome)
+        nota = _testo(note, "note")
+        return self._scrivi(lambda con: self._inserisci_broker(con, nom, nota, 1, autore))
+
+    @staticmethod
+    def _broker_per_nome(con: sqlite3.Connection, nome: str,
+                         escluso: Optional[int] = None) -> Optional[sqlite3.Row]:
+        """Broker con lo stesso nome senza badare a maiuscole (anche accentate: casefold, non
+        solo il NOCASE di SQLite che vale per l'ASCII), alla forma Unicode né agli spazi ripetuti."""
+        def _chiave(t: str) -> str:
+            return " ".join(unicodedata.normalize("NFKC", t).split()).casefold()
+        chiave = _chiave(nome)
+        for r in con.execute("SELECT * FROM crm_broker ORDER BY id"):
+            if int(r["id"]) != escluso and _chiave(str(r["nome"])) == chiave:
+                return r
+        return None
+
+    def _inserisci_broker(self, con: sqlite3.Connection, nome: str, note: Optional[str],
+                          attivo: int, autore: str) -> int:
+        if self._broker_per_nome(con, nome) is not None:
+            raise ErroreCRM("esiste già un broker con questo nome")
+        ora = self._ts()
+        cur = con.execute(
+            "INSERT INTO crm_broker (nome, note, attivo, creato_il, aggiornato_il) "
+            "VALUES (?, ?, ?, ?, ?)", (nome, note, attivo, ora, ora))
+        nuovo = _nuovo_id(cur)
+        self._evento(con, None, "broker", f"Nuovo broker #{nuovo}", autore)
+        return nuovo
+
+    def aggiorna_broker(self, broker_id: int, autore: str = "operatore", **campi: Any) -> None:
+        bid = _intero(broker_id, "broker_id", 1, 2**62)
+        sets: List[str] = []
+        args: List[Any] = []
+        for k, v in campi.items():
+            if k == "nome":
+                v = nome_broker(v)
+            elif k == "note":
+                v = _testo(v, "note")
+            elif k == "attivo":
+                v = _bool01(v, k)
+            else:
+                raise ErroreCRM(f"campo non modificabile: {k}")
+            sets.append(f"{k} = ?")
+            args.append(v)
+        if not sets:
+            return
+
+        def _fn(con: sqlite3.Connection) -> None:
+            if "nome" in campi and self._broker_per_nome(con, args[sets.index("nome = ?")], bid):
+                raise ErroreCRM("esiste già un broker con questo nome")
+            cur = con.execute(
+                f"UPDATE crm_broker SET {', '.join(sets)}, aggiornato_il = ? WHERE id = ?",
+                (*args, self._ts(), bid))
+            if cur.rowcount != 1:
+                raise ErroreCRM("broker inesistente")
+            self._evento(con, None, "broker", f"Broker #{bid} aggiornato ({', '.join(campi)})", autore)
+        self._scrivi(_fn)
+
+    def elenco_broker(self) -> List[Dict[str, Any]]:
+        return self._leggi("SELECT * FROM crm_broker ORDER BY nome COLLATE NOCASE, id")
+
+    @staticmethod
+    def valida_deal(campi: Dict[str, Any], tipo: str) -> Dict[str, Any]:
+        """Controlla i campi di un deal (già in centesimi, punti base e centesimi di lotto) e
+        la coerenza col tipo: una CPA vuole l'importo, una performance fee la percentuale,
+        un rebate l'uno o l'altra. Ritorna i valori puliti. Solleva ErroreCRM."""
+        if tipo not in TIPI_DEAL:
+            raise ErroreCRM(f"tipo di deal non valido (ammessi: {', '.join(TIPI_DEAL)})")
+        out: Dict[str, Any] = {}
+        for k, v in campi.items():
+            if k == "nome":
+                v = _testo(v, "nome del deal", NOME_MAX, obbligatorio=True)
+            elif k == "note":
+                v = _testo(v, "note")
+            elif k == "valuta":
+                if v not in VALUTE_DEAL:
+                    raise ErroreCRM(f"valuta non valida (ammesse: {', '.join(VALUTE_DEAL)})")
+            elif k in ("importo_cents", "deposito_minimo_cents"):
+                v = _intero(v, k)
+            elif k == "percentuale_bp":
+                v = _intero(v, k, 0, BP_MAX)
+            elif k == "lotti_minimi_x100":
+                v = _intero(v, k, 0, LOTTI_MAX_X100)
+            elif k in ("solo_clienti_nuovi", "attivo"):
+                v = _bool01(v, k)
+            else:
+                raise ErroreCRM(f"campo del deal sconosciuto: {k}")
+            out[k] = v
+        return out
+
+    @staticmethod
+    def _deal_coerente(tipo: str, importo_cents: int, percentuale_bp: int) -> None:
+        if tipo == "cpa" and importo_cents <= 0:
+            raise ErroreCRM("CPA: serve l'importo per cliente")
+        if tipo == "performance_fee" and percentuale_bp <= 0:
+            raise ErroreCRM("performance fee: serve la percentuale")
+        if tipo == "performance_fee" and percentuale_bp > PERFORMANCE_FEE_MAX_BP:
+            # verifica esterna #466 (14a42075) V-1: sopra il 100% è quasi sempre un refuso
+            raise ErroreCRM("performance fee: al massimo 100%")
+        if tipo == "rebate" and importo_cents <= 0 and percentuale_bp <= 0:
+            raise ErroreCRM("rebate: serve l'importo per lotto o la percentuale")
+
+    def aggiungi_deal(self, broker_id: int, codice: str, tipo: str, nome: str,
+                      valuta: str = "EUR", importo_cents: int = 0, percentuale_bp: int = 0,
+                      deposito_minimo_cents: int = 0, lotti_minimi_x100: int = 0,
+                      solo_clienti_nuovi: Optional[bool] = None, note: Optional[str] = None,
+                      autore: str = "operatore") -> int:
+        bid = _intero(broker_id, "broker_id", 1, 2**62)
+        cod = codice_deal(codice)
+        v = self.valida_deal({
+            "nome": nome, "valuta": valuta, "importo_cents": importo_cents,
+            "percentuale_bp": percentuale_bp, "deposito_minimo_cents": deposito_minimo_cents,
+            "lotti_minimi_x100": lotti_minimi_x100, "note": note,
+            **({} if solo_clienti_nuovi is None else {"solo_clienti_nuovi": solo_clienti_nuovi})},
+            tipo)
+
+        def _fn(con: sqlite3.Connection) -> int:
+            if not con.execute("SELECT 1 FROM crm_broker WHERE id = ?", (bid,)).fetchone():
+                raise ErroreCRM("broker inesistente")
+            return self._inserisci_deal(con, bid, cod, tipo, v, autore)
+        return self._scrivi(_fn)
+
+    def _inserisci_deal(self, con: sqlite3.Connection, broker_id: int, codice: str, tipo: str,
+                        v: Dict[str, Any], autore: str) -> int:
+        """`v`: valori già passati da `valida_deal`. Mancanti → default (CPA: solo clienti
+        nuovi, come di solito)."""
+        if v.get("nome") is None:
+            raise ErroreCRM(f"deal {codice}: serve il nome")
+        r = {"valuta": "EUR", "importo_cents": 0, "percentuale_bp": 0,
+             "deposito_minimo_cents": 0, "lotti_minimi_x100": 0,
+             "solo_clienti_nuovi": int(tipo == "cpa"), "note": None, "attivo": 1}
+        r.update(v)
+        self._deal_coerente(tipo, int(r["importo_cents"]), int(r["percentuale_bp"]))
+        ora = self._ts()
+        cur = con.execute(
+            "INSERT INTO crm_deal (broker_id, codice, tipo, nome, valuta, importo_cents, "
+            "percentuale_bp, deposito_minimo_cents, lotti_minimi_x100, solo_clienti_nuovi, "
+            "note, attivo, creato_il, aggiornato_il) "
+            "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+            (broker_id, codice, tipo, r["nome"], r["valuta"], r["importo_cents"], r["percentuale_bp"],
+             r["deposito_minimo_cents"], r["lotti_minimi_x100"], r["solo_clienti_nuovi"],
+             r["note"], r["attivo"], ora, ora))
+        nuovo = _nuovo_id(cur)
+        # niente cifre nel diario: bastano gli id (le cifre stanno nella riga del deal)
+        self._evento(con, None, "deal", f"Nuovo deal #{nuovo} ({tipo}) sul broker #{broker_id}", autore)
+        return nuovo
+
+    def importa_broker_deal(self, voci: List[Dict[str, Any]],
+                            autore: str = "operatore") -> Dict[str, int]:
+        """Broker e deal in blocco, TUTTO O NIENTE in una sola transazione (`deal-importa`,
+        decisione 27: le cifre le dà l'operatore all'agente, che prepara il comando).
+        Voce: {"nome": broker, "note"?, "attivo"?, "deal": [{"codice", "tipo", campi di
+        `_CAMPI_DEAL` già in centesimi/punti base}]}. Il broker si riconosce dal nome (senza
+        badare a maiuscole), il deal da broker + codice: rilanciare lo stesso import non
+        crea doppioni e aggiorna solo ciò che è cambiato. I deal che non compaiono restano
+        come sono (per spegnerne uno: "attivo": false)."""
+        if not isinstance(voci, list) or not voci:
+            raise ErroreCRM("nessun broker da importare")
+        pronti: List[Tuple[str, Dict[str, Any], List[Tuple[str, str, Dict[str, Any]]]]] = []
+        visti: set = set()
+        for voce in voci:
+            if not isinstance(voce, dict):
+                raise ErroreCRM("ogni broker è un oggetto con nome e deal")
+            nome = nome_broker(voce.get("nome"))
+            if nome.casefold() in visti:
+                raise ErroreCRM(f"broker {nome!r} ripetuto")
+            visti.add(nome.casefold())
+            campi_b: Dict[str, Any] = {}
+            if "note" in voce:
+                campi_b["note"] = _testo(voce["note"], "note")
+            if "attivo" in voce:
+                campi_b["attivo"] = _bool01(voce["attivo"], "attivo")
+            deal_grezzi = voce.get("deal", [])
+            if not isinstance(deal_grezzi, list):
+                raise ErroreCRM(f"broker {nome!r}: «deal» deve essere un elenco")
+            deal: List[Tuple[str, str, Dict[str, Any]]] = []
+            codici: set = set()
+            for x in deal_grezzi:
+                if not isinstance(x, dict):
+                    raise ErroreCRM(f"broker {nome!r}: ogni deal è un oggetto")
+                try:
+                    cod = codice_deal(x.get("codice"))
+                    if cod in codici:
+                        raise ErroreCRM("codice ripetuto")
+                    codici.add(cod)
+                    tipo = x.get("tipo")
+                    extra = set(x) - {"codice", "tipo"} - set(self._CAMPI_DEAL)
+                    if extra:
+                        raise ErroreCRM(f"campi sconosciuti: {', '.join(sorted(map(str, extra)))}")
+                    v = self.valida_deal({k: x[k] for k in self._CAMPI_DEAL if k in x}, str(tipo))
+                except ErroreCRM as e:
+                    raise ErroreCRM(f"broker {nome!r}, deal {x.get('codice')!r}: {e}") from None
+                deal.append((cod, str(tipo), v))
+            pronti.append((nome, campi_b, deal))
+        conti = {"broker_nuovi": 0, "broker_aggiornati": 0, "deal_nuovi": 0,
+                 "deal_aggiornati": 0, "deal_invariati": 0}
+
+        def _fn(con: sqlite3.Connection) -> Dict[str, int]:
+            for nome, campi_b, deal in pronti:
+                b = self._broker_per_nome(con, nome)
+                if b is None:
+                    bid = self._inserisci_broker(con, nome, campi_b.get("note"),
+                                                 int(campi_b.get("attivo", 1)), autore)
+                    conti["broker_nuovi"] += 1
+                else:
+                    bid = int(b["id"])
+                    cambiati = {k: v for k, v in campi_b.items() if b[k] != v}
+                    if cambiati:
+                        con.execute(f"UPDATE crm_broker SET {', '.join(f'{k} = ?' for k in cambiati)}, "
+                                    "aggiornato_il = ? WHERE id = ?", (*cambiati.values(), self._ts(), bid))
+                        self._evento(con, None, "broker",
+                                     f"Broker #{bid} aggiornato ({', '.join(cambiati)})", autore)
+                        conti["broker_aggiornati"] += 1
+                for cod, tipo, v in deal:
+                    try:
+                        x = con.execute("SELECT * FROM crm_deal WHERE broker_id = ? AND codice = ?",
+                                        (bid, cod)).fetchone()
+                        if x is None:
+                            self._inserisci_deal(con, bid, cod, tipo, v, autore)
+                            conti["deal_nuovi"] += 1
+                            continue
+                        if str(x["tipo"]) != tipo:
+                            raise ErroreCRM(f"il tipo di un deal non cambia (è {x['tipo']}): "
+                                            "per un accordo diverso usa un codice nuovo")
+                        cambiati = {k: val for k, val in v.items() if x[k] != val}
+                        finale = dict(x)
+                        finale.update(cambiati)
+                        self._deal_coerente(tipo, int(finale["importo_cents"]), int(finale["percentuale_bp"]))
+                    except ErroreCRM as e:
+                        raise ErroreCRM(f"broker {nome!r}, deal {cod!r}: {e}") from None
+                    if not cambiati:
+                        conti["deal_invariati"] += 1
+                        continue
+                    con.execute(f"UPDATE crm_deal SET {', '.join(f'{k} = ?' for k in cambiati)}, "
+                                "aggiornato_il = ? WHERE id = ?", (*cambiati.values(), self._ts(), int(x["id"])))
+                    self._evento(con, None, "deal",
+                                 f"Deal #{x['id']} aggiornato ({', '.join(cambiati)})", autore)
+                    conti["deal_aggiornati"] += 1
+            return conti
+        return self._scrivi(_fn)
+
+    _CAMPI_DEAL = ("nome", "valuta", "importo_cents", "percentuale_bp", "deposito_minimo_cents",
+                   "lotti_minimi_x100", "solo_clienti_nuovi", "note", "attivo")
+
+    def aggiorna_deal(self, deal_id: int, autore: str = "operatore", **campi: Any) -> None:
+        """Il tipo e il codice di un deal non cambiano (per un accordo diverso se ne fa uno
+        nuovo); il resto sì. La coerenza col tipo si ricontrolla sui valori finali."""
+        did = _intero(deal_id, "deal_id", 1, 2**62)
+        for k in campi:
+            if k not in self._CAMPI_DEAL:
+                raise ErroreCRM(f"campo non modificabile: {k}")
+        if not campi:
+            return
+
+        def _fn(con: sqlite3.Connection) -> None:
+            riga = con.execute("SELECT * FROM crm_deal WHERE id = ?", (did,)).fetchone()
+            if riga is None:
+                raise ErroreCRM("deal inesistente")
+            v = self.valida_deal(dict(campi), str(riga["tipo"]))
+            finale = dict(riga)
+            finale.update(v)
+            self._deal_coerente(str(riga["tipo"]), int(finale["importo_cents"]),
+                                int(finale["percentuale_bp"]))
+            con.execute(
+                f"UPDATE crm_deal SET {', '.join(f'{k} = ?' for k in v)}, aggiornato_il = ? "
+                "WHERE id = ?", (*v.values(), self._ts(), did))
+            self._evento(con, None, "deal", f"Deal #{did} aggiornato ({', '.join(campi)})", autore)
+        self._scrivi(_fn)
+
+    def elenco_deal(self, broker_id: Optional[int] = None) -> List[Dict[str, Any]]:
+        if broker_id is None:
+            return self._leggi("SELECT * FROM crm_deal ORDER BY broker_id, tipo, id")
+        return self._leggi("SELECT * FROM crm_deal WHERE broker_id = ? ORDER BY tipo, id",
+                           (broker_id,))
+
+    def _controlla_periodo(self, con: sqlite3.Connection, cliente_id: int, broker_id: int,
+                           deal_id: Optional[int], dal: str, al: Optional[str],
+                           escluso: Optional[int] = None) -> None:
+        """Cliente e broker esistono, il deal è di quel broker, le date non sono nel futuro
+        e il periodo non si accavalla con un altro dello stesso cliente."""
+        if not con.execute("SELECT 1 FROM crm_clienti WHERE id = ?", (cliente_id,)).fetchone():
+            raise ErroreCRM("cliente inesistente")
+        if not con.execute("SELECT 1 FROM crm_broker WHERE id = ?", (broker_id,)).fetchone():
+            raise ErroreCRM("broker inesistente")
+        if deal_id is not None:
+            riga = con.execute("SELECT broker_id FROM crm_deal WHERE id = ?", (deal_id,)).fetchone()
+            if riga is None:
+                raise ErroreCRM("deal inesistente")
+            if int(riga["broker_id"]) != broker_id:
+                raise ErroreCRM("il deal scelto è di un altro broker")
+        oggi = self._oggi()
+        if dal > oggi or (al is not None and al > oggi):
+            raise ErroreCRM("date del broker: niente date nel futuro")
+        if al is not None and al < dal:
+            raise ErroreCRM("date del broker: la fine viene prima dell'inizio")
+        if al is not None and al == dal:
+            # bot #466 V-1: un periodo di zero giorni non si accavalla con niente e farebbe
+            # risultare il cliente «già stato» sul broker (CPA «solo clienti nuovi» esclusa)
+            raise ErroreCRM("date del broker: un periodo deve durare almeno un giorno "
+                            "(se è un errore, togli il periodo)")
+        fine = al or "9999-12-31"
+        for r in con.execute("SELECT id, dal, al FROM crm_clienti_broker WHERE cliente_id = ?",
+                             (cliente_id,)):
+            if escluso is not None and int(r["id"]) == escluso:
+                continue
+            # i periodi si toccano (uno finisce il giorno in cui inizia l'altro) ma non si
+            # accavallano
+            if dal < (r["al"] or "9999-12-31") and str(r["dal"]) < fine:
+                raise ErroreCRM(f"date del broker: si accavallano col periodo dal {r['dal']}"
+                                + (f" al {r['al']}" if r["al"] else " (attuale)"))
+
+    def cambia_broker(self, cliente_id: int, broker_id: int, dal: Optional[str] = None,
+                      deal_id: Optional[int] = None, note: Optional[str] = None,
+                      autore: str = "operatore") -> int:
+        """Il cliente adesso è su `broker_id` (dal giorno `dal`, default oggi). Il broker
+        attuale di prima, se c'è, si chiude in quella data e passa nello storico. Con la stessa
+        data d'arrivo del broker attuale è una correzione; se il broker scelto è quello del
+        periodo che finiva proprio quel giorno, quel periodo si riapre (cambio annullato)."""
+        cid = _intero(cliente_id, "cliente_id", 1, 2**62)
+        bid = _intero(broker_id, "broker_id", 1, 2**62)
+        did = None if deal_id is None else _intero(deal_id, "deal_id", 1, 2**62)
+        giorno = valida_data(dal, "dal") if dal is not None else self._oggi()
+        nota = _testo(note, "note")
+        ora = self._ts()
+
+        def _riapri(con: sqlite3.Connection, tolto: Optional[sqlite3.Row]) -> Optional[int]:
+            """Bot #466 su 14a42075, V-1: un periodo chiuso sullo stesso broker e deal che
+            finisce proprio il giorno `giorno` è lo stesso soggiorno, quindi si riapre invece di
+            spezzarlo in due (annullare lo stesso giorno un cambio sbagliato, oppure segnare di
+            nuovo il broker di prima dopo aver tolto il periodo sbagliato)."""
+            prec = con.execute(
+                "SELECT * FROM crm_clienti_broker WHERE cliente_id = ? AND al = ? AND broker_id = ? "
+                "AND deal_id IS ? ORDER BY id DESC LIMIT 1", (cid, giorno, bid, did)).fetchone()
+            if prec is None:
+                return None
+            if tolto is not None:
+                con.execute("DELETE FROM crm_clienti_broker WHERE id = ?", (int(tolto["id"]),))
+            self._controlla_periodo(con, cid, bid, did, str(prec["dal"]), None, escluso=int(prec["id"]))
+            con.execute("UPDATE crm_clienti_broker SET al = NULL, note = COALESCE(?, note) WHERE id = ?",
+                        (nota, int(prec["id"])))
+            desc = f"Broker: di nuovo sul broker #{bid} dal {prec['dal']} (periodo riaperto il {giorno}"
+            desc += f", tolto il broker #{tolto['broker_id']})" if tolto is not None else ")"
+            self._evento(con, cid, "broker", desc, autore)
+            return int(prec["id"])
+
+        def _fn(con: sqlite3.Connection) -> int:
+            att = con.execute("SELECT * FROM crm_clienti_broker WHERE cliente_id = ? AND al IS NULL",
+                              (cid,)).fetchone()
+            if att is not None:
+                if int(att["broker_id"]) == bid and att["deal_id"] == did:
+                    raise ErroreCRM("il cliente è già su questo broker (con questo deal)")
+                if giorno < str(att["dal"]):
+                    raise ErroreCRM(f"la data del cambio viene prima dell'arrivo sul broker "
+                                    f"attuale ({att['dal']})")
+                if giorno == str(att["dal"]):
+                    riaperto = _riapri(con, att)
+                    if riaperto is not None:
+                        return riaperto
+                    # bot #466 V-1: cambio nello stesso giorno dell'arrivo = correzione del
+                    # broker attuale, non un periodo di zero giorni sul broker sbagliato
+                    self._controlla_periodo(con, cid, bid, did, giorno, None, escluso=int(att["id"]))
+                    con.execute("UPDATE crm_clienti_broker SET broker_id = ?, deal_id = ?, "
+                                "note = COALESCE(?, note) WHERE id = ?",
+                                (bid, did, nota, int(att["id"])))
+                    self._evento(con, cid, "broker",
+                                 f"Broker: corretto il broker attuale dal {giorno}: ora #{bid} "
+                                 f"(era #{att['broker_id']})", autore)
+                    return int(att["id"])
+                con.execute("UPDATE crm_clienti_broker SET al = ? WHERE id = ?", (giorno, int(att["id"])))
+            else:
+                riaperto = _riapri(con, None)
+                if riaperto is not None:
+                    return riaperto
+            self._controlla_periodo(con, cid, bid, did, giorno, None)
+            cur = con.execute(
+                "INSERT INTO crm_clienti_broker (cliente_id, broker_id, deal_id, dal, al, note, creato_il) "
+                "VALUES (?, ?, ?, ?, NULL, ?, ?)", (cid, bid, did, giorno, nota, ora))
+            desc = f"Broker: ora sul broker #{bid} dal {giorno}"
+            if att is not None:
+                desc += f" (prima sul broker #{att['broker_id']})"
+            self._evento(con, cid, "broker", desc, autore)
+            return _nuovo_id(cur)
+        return self._scrivi(_fn)
+
+    def lascia_broker(self, cliente_id: int, al: Optional[str] = None,
+                      autore: str = "operatore") -> None:
+        """Il cliente non è più su nessun broker (conto chiuso): l'attuale passa nello storico."""
+        cid = _intero(cliente_id, "cliente_id", 1, 2**62)
+        giorno = valida_data(al, "al") if al is not None else self._oggi()
+
+        def _fn(con: sqlite3.Connection) -> None:
+            att = con.execute("SELECT * FROM crm_clienti_broker WHERE cliente_id = ? AND al IS NULL",
+                              (cid,)).fetchone()
+            if att is None:
+                raise ErroreCRM("il cliente non ha un broker attuale")
+            if giorno < str(att["dal"]) or giorno > self._oggi():
+                raise ErroreCRM(f"data non valida: tra l'arrivo sul broker ({att['dal']}) e oggi")
+            if giorno == str(att["dal"]):
+                raise ErroreCRM(f"il cliente è arrivato su questo broker lo stesso giorno "
+                                f"({att['dal']}): se era un errore, togli il periodo")
+            con.execute("UPDATE crm_clienti_broker SET al = ? WHERE id = ?", (giorno, int(att["id"])))
+            self._evento(con, cid, "broker", f"Broker: lasciato il broker #{att['broker_id']} il {giorno}",
+                         autore)
+        self._scrivi(_fn)
+
+    def aggiungi_periodo_broker(self, cliente_id: int, broker_id: int, dal: str, al: str,
+                                deal_id: Optional[int] = None, note: Optional[str] = None,
+                                autore: str = "operatore") -> int:
+        """Un periodo PASSATO su un broker (per caricare lo storico: serve a sapere se una
+        CPA «solo clienti nuovi» è ancora possibile)."""
+        cid = _intero(cliente_id, "cliente_id", 1, 2**62)
+        bid = _intero(broker_id, "broker_id", 1, 2**62)
+        did = None if deal_id is None else _intero(deal_id, "deal_id", 1, 2**62)
+        g_dal = valida_data(dal, "dal")
+        g_al = valida_data(al, "al")
+        nota = _testo(note, "note")
+        ora = self._ts()
+
+        def _fn(con: sqlite3.Connection) -> int:
+            self._controlla_periodo(con, cid, bid, did, g_dal, g_al)
+            cur = con.execute(
+                "INSERT INTO crm_clienti_broker (cliente_id, broker_id, deal_id, dal, al, note, creato_il) "
+                "VALUES (?, ?, ?, ?, ?, ?, ?)", (cid, bid, did, g_dal, g_al, nota, ora))
+            self._evento(con, cid, "broker", f"Broker: storico, sul broker #{bid} dal {g_dal} al {g_al}",
+                         autore)
+            return _nuovo_id(cur)
+        return self._scrivi(_fn)
+
+    def cancella_periodo_broker(self, periodo_id: int, autore: str = "operatore") -> None:
+        """Toglie un periodo scritto per errore. Il diario del CRM (immutabile) ne tiene
+        traccia con broker e date, quindi niente si perde davvero."""
+        pid = _intero(periodo_id, "periodo_id", 1, 2**62)
+
+        def _fn(con: sqlite3.Connection) -> None:
+            r = con.execute("SELECT * FROM crm_clienti_broker WHERE id = ?", (pid,)).fetchone()
+            if r is None:
+                raise ErroreCRM("periodo inesistente")
+            con.execute("DELETE FROM crm_clienti_broker WHERE id = ?", (pid,))
+            self._evento(con, int(r["cliente_id"]), "broker",
+                         f"Broker: tolto il periodo sul broker #{r['broker_id']} dal {r['dal']}"
+                         + (f" al {r['al']}" if r["al"] else " (era l'attuale)"), autore)
+        self._scrivi(_fn)
+
+    def periodi_broker(self, cliente_id: Optional[int] = None) -> List[Dict[str, Any]]:
+        if cliente_id is None:
+            return self._leggi("SELECT * FROM crm_clienti_broker ORDER BY cliente_id, dal, id")
+        return self._leggi("SELECT * FROM crm_clienti_broker WHERE cliente_id = ? ORDER BY dal, id",
+                           (cliente_id,))
+
     # ------------------------------------------------------------------ backup
     def backup(self, dest_dir: Optional[Union[str, Path]] = None,
                keep: int = BACKUP_KEEP, ultime: int = BACKUP_ULTIME) -> Optional[Path]:
@@ -1432,6 +2011,11 @@ class CRMStore:
                         "SELECT m.*, EXISTS (SELECT 1 FROM crm_movimenti s WHERE s.storno_di = m.id) "
                         "AS stornato FROM crm_movimenti m ORDER BY m.data, m.id")),
                     "proposte": self._rows(con.execute("SELECT * FROM crm_proposte ORDER BY id")),
+                    "broker": self._rows(con.execute(
+                        "SELECT * FROM crm_broker ORDER BY nome COLLATE NOCASE, id")),
+                    "deal": self._rows(con.execute("SELECT * FROM crm_deal ORDER BY broker_id, tipo, id")),
+                    "clienti_broker": self._rows(con.execute(
+                        "SELECT * FROM crm_clienti_broker ORDER BY cliente_id, dal, id")),
                 }
                 con.execute("COMMIT")
                 return out
@@ -1456,6 +2040,15 @@ def _spiega_integrity(msg: str) -> str:
         return "esiste già un servizio con questo codice"
     if "idx_crm_mov_storno" in msg or "crm_movimenti.storno_di" in msg:
         return "questo movimento è già stato stornato"
+    if "crm_broker.nome" in msg:
+        return "esiste già un broker con questo nome"
+    if "crm_deal.broker_id, crm_deal.codice" in msg:
+        return "questo broker ha già un deal con questo codice"
+    if "idx_crm_cb_attuale" in msg or "crm_clienti_broker.cliente_id" in msg:
+        return "il cliente ha già un broker attuale: usa il cambio di broker"
+    if "CHECK constraint failed" in msg and "tipo = 'cpa'" in msg:
+        return ("deal senza cifra: una CPA vuole l'importo, una performance fee la "
+                "percentuale, un rebate l'importo per lotto o la percentuale")
     if "FOREIGN KEY" in msg:
         return "riferimento inesistente (cliente, servizio o posizione)"
     if "crm_posizioni.cliente_id, crm_posizioni.servizio_id" in msg:

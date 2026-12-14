@@ -10,8 +10,9 @@ const S = {
 };
 const SCHEDE = [
   ['panoramica', 'Panoramica', '◈'], ['clienti', 'Clienti', '◉'],
-  ['opportunita', 'Opportunità', '◎'], ['servizi', 'Servizi', '◇'],
+  ['opportunita', 'Opportunità', '◎'], ['servizi', 'Servizi', '◇'], ['broker', 'Broker', '⬡'],
 ];
+const TIPI_DEAL = { cpa: 'CPA', rebate: 'Rebate', performance_fee: 'Performance fee' };
 const TIPI = { cross_sell: 'Nuovo servizio', aumento_capitale: 'Aumento capitale', referral: 'Presenta un amico' };
 const STATI_PROP = {
   da_approvare: 'Da approvare', inviata: 'Inviata', accettata: 'Accettata', rifiutata: 'Rifiutata',
@@ -59,6 +60,9 @@ const fEuro0 = new Intl.NumberFormat('it-IT', { style: 'currency', currency: 'EU
 const euro = (c) => fEuro.format((c || 0) / 100);
 const euro0 = (c) => fEuro0.format(Math.round((c || 0) / 100));
 const euroSegno = (c) => (c > 0 ? '+' : c < 0 ? '−' : '') + euro0(Math.abs(c || 0));
+const fUsd = new Intl.NumberFormat('it-IT', { style: 'currency', currency: 'USD', useGrouping: 'always' });
+const soldi = (c, valuta) => (valuta === 'USD' ? fUsd.format((c || 0) / 100) : euro(c));
+const lotti = (x100) => ((x100 || 0) / 100).toLocaleString('it-IT', { maximumFractionDigits: 2 });
 function compatto(c) {
   const v = Math.abs((c || 0) / 100);
   const s = v >= 1e6 ? (v / 1e6).toLocaleString('it-IT', { maximumFractionDigits: 1 }) + ' M'
@@ -200,7 +204,7 @@ function disegna() {
   const scorri = window.scrollY;
   const cassettoScorri = document.querySelector('.cassetto')?.scrollTop || 0;
   const d = S.dati;
-  const corpo = { panoramica: vistaPanoramica, clienti: vistaClienti, opportunita: vistaOpportunita, servizi: vistaServizi }[S.tab](d);
+  const corpo = { panoramica: vistaPanoramica, clienti: vistaClienti, opportunita: vistaOpportunita, servizi: vistaServizi, broker: vistaBroker }[S.tab](d);
   const app = document.getElementById('app');
   const figli = [barra(d), el('main', { class: 'contenuto' }, corpo)];
   if (S.cliente && S.clienteDati) figli.push(...cassetto(S.clienteDati));
@@ -537,6 +541,7 @@ function tabellaClienti(d, righe) {
       onclick: (e) => e.stopPropagation(),
       onchange: (e) => { if (e.target.checked) S.selezionati.add(c.id); else S.selezionati.delete(c.id); disegna(); } });
     if (!c.followup_attivo) badge.push(el('span', { class: 'badge', testo: 'follow-up spento' }));
+    if (c.broker) badge.push(el('span', { class: 'badge', title: 'Broker attuale', testo: '⬡ ' + c.broker.nome }));
     return el('tr', { class: S.selezionati.has(c.id) ? 'scelta' : '', onclick: () => apriCliente(c.id), tabindex: '0', onkeydown: (e) => { if (e.key === 'Enter') apriCliente(c.id); } },
       el('td', { class: 'spunta', onclick: (e) => e.stopPropagation() }, spunta),
       el('td', { class: 'cliente' }, el('div', { class: 'nome', testo: c.nome }), el('div', { class: 'sub' }, el('span', { testo: c.telefono || 'senza telefono' }), badge)),
@@ -727,6 +732,132 @@ function cartaNuovoServizio() {
     el('p', { class: 'sotto', testo: 'Aggiungi i 4-5 servizi veri: nome, come guadagniamo, capitale minimo.' }), moduloServizio(null));
 }
 
+/* ------------------------------------------------------------------ BROKER (decisioni 24, 26, 27) */
+function descriviDeal(x) {
+  let cifra;
+  if (x.tipo === 'cpa') cifra = `${soldi(x.importo_cents, x.valuta)} per cliente`;
+  else if (x.tipo === 'performance_fee') cifra = `${pct(x.percentuale_bp)} sul profitto`;
+  else cifra = [x.importo_cents ? `${soldi(x.importo_cents, x.valuta)} per lotto` : null, x.percentuale_bp ? pct(x.percentuale_bp) : null].filter(Boolean).join(' + ');
+  const cond = [];
+  if (x.deposito_minimo_cents) cond.push(`deposito min. ${soldi(x.deposito_minimo_cents, x.valuta)}`);
+  if (x.lotti_minimi_x100) cond.push(`almeno ${lotti(x.lotti_minimi_x100)} lotti`);
+  if (x.solo_clienti_nuovi) cond.push('solo clienti nuovi sul broker');
+  return [cifra, ...cond].join(' · ');
+}
+function vistaBroker(d) {
+  const v = d.broker || { broker: [], senza_broker: [] };
+  return [
+    el('div', { class: 'titolo-sezione' }, el('h1', { testo: 'Broker' }),
+      el('p', { testo: 'I tuoi deal per broker e i clienti che ci stanno adesso. Le cifre dei deal le inserisce l’agente: scrivigliele in chat.' })),
+    el('div', { class: 'carte-servizi' }, v.broker.map((b) => cartaBroker(b)), cartaNuovoBroker()),
+    v.senza_broker.length ? el('section', { class: 'carta' }, el('h2', { testo: `Senza broker (${v.senza_broker.length})` }),
+      el('p', { class: 'sotto', testo: 'Apri il cliente e scegli il broker su cui sta adesso.' }),
+      el('div', { class: 'feed' }, v.senza_broker.map((c) => el('div', { class: 'voce', stile: { gridTemplateColumns: '1fr auto', cursor: 'pointer' }, onclick: () => apriCliente(c.id) },
+        el('b', { testo: c.nome }), el('span', { class: 'badge', testo: c.stato.replace('_', ' ') }))))) : null,
+  ];
+}
+function cartaBroker(b) {
+  const nome = el('input', { type: 'text', value: b.nome });
+  const note = el('input', { type: 'text', value: b.note || '', placeholder: 'Note per te' });
+  const attivo = el('input', { type: 'checkbox', checked: b.attivo });
+  const salva = async (ev) => {
+    ev.preventDefault();
+    const r = await esegui(() => api('/api/broker/aggiorna', { id: b.id, nome: nome.value, note: note.value, attivo: attivo.checked }), 'Broker aggiornato');
+    if (r) carica();
+  };
+  const modulo = el('form', { class: 'modulo', onsubmit: salva, hidden: true, stile: { marginTop: '12px' } },
+    el('label', { class: 'campo' }, 'Nome', nome), el('label', { class: 'campo' }, 'Note', note),
+    el('label', { class: 'check' }, attivo, 'Broker attivo (spento: non compare tra le scelte e le sue CPA non vengono proposte)'),
+    el('button', { class: 'btn primario', type: 'submit', testo: 'Salva' }));
+  const deal = b.deal.map((x) => el('div', { class: 'voce', stile: { gridTemplateColumns: '1fr auto' } },
+    el('div', {}, el('b', { testo: `${TIPI_DEAL[x.tipo] || x.tipo} · ${x.nome}` }), el('div', { class: 'chi', testo: [descriviDeal(x), x.note].filter(Boolean).join(' · ') })),
+    el('span', { class: 'badge ' + (x.attivo ? 'ok' : ''), stile: { alignSelf: 'center' }, testo: x.attivo ? 'attivo' : 'spento' })));
+  const clienti = b.clienti.map((c) => el('div', { class: 'voce', stile: { gridTemplateColumns: '1fr auto', cursor: 'pointer' }, onclick: () => apriCliente(c.id) },
+    el('div', {}, el('b', { testo: c.nome }), el('div', { class: 'chi', testo: ['dal ' + dataBreve(c.dal), c.deal_nome, c.stato !== 'attivo' ? c.stato.replace('_', ' ') : null].filter(Boolean).join(' · ') })),
+    el('span', { class: 'num', stile: { alignSelf: 'center' }, testo: euro0(c.capitale_cents) })));
+  return el('section', { class: 'carta servizio' },
+    el('div', { class: 'intestazione-carta' }, el('div', {}, el('h2', { testo: b.nome }), el('p', { class: 'sotto', testo: `${b.clienti.length} clienti adesso · capitale nel CRM ${euro0(b.capitale_cents)}` })),
+      el('span', { class: 'badge ' + (b.attivo ? 'ok' : ''), testo: b.attivo ? 'attivo' : 'spento' })),
+    b.note ? el('p', { class: 'suggerimento', testo: b.note }) : null,
+    el('div', { class: 'blocco' }, el('h3', { testo: `Deal (${b.deal.length})` }),
+      deal.length ? el('div', { class: 'feed' }, deal) : el('div', { class: 'vuoto', testo: 'Nessun deal: scrivi le cifre all’agente in chat.' })),
+    el('div', { class: 'blocco' }, el('h3', { testo: `Clienti adesso (${b.clienti.length})` }),
+      clienti.length ? el('div', { class: 'feed' }, clienti) : el('div', { class: 'vuoto', testo: 'Nessun cliente su questo broker.' })),
+    el('button', { class: 'btn piccolo', stile: { marginTop: '12px' }, onclick: () => { modulo.hidden = !modulo.hidden; } }, '✎ Modifica'), modulo);
+}
+function cartaNuovoBroker() {
+  const nome = el('input', { type: 'text', placeholder: 'Nome del broker' });
+  const salva = async (ev) => {
+    ev.preventDefault();
+    const r = await esegui(() => api('/api/broker', { nome: nome.value }), 'Broker creato');
+    if (r) { nome.value = ''; nome.blur(); carica(); }
+  };
+  return el('section', { class: 'carta servizio' }, el('h2', { testo: '+ Nuovo broker' }),
+    el('p', { class: 'sotto', testo: 'Basta il nome: così puoi già segnare su che broker sta ogni cliente. I deal li aggiunge l’agente.' }),
+    el('form', { class: 'modulo', onsubmit: salva, stile: { marginTop: '12px' } }, el('label', { class: 'campo' }, 'Nome', nome),
+      el('button', { class: 'btn primario', type: 'submit', testo: 'Crea broker' })));
+}
+function bloccoBroker(x) {
+  const c = x.cliente;
+  const elenco = (S.dati.broker && S.dati.broker.broker) || [];
+  const storico = (x.broker && x.broker.storico) || [];
+  const cpa = (x.broker && x.broker.cpa) || [];
+  const attuale = storico.find((p) => !p.al);
+  const opzioniBroker = () => [el('option', { value: '', testo: '— scegli il broker —' }), elenco.filter((b) => b.attivo).map((b) => el('option', { value: String(b.id), testo: b.nome }))];
+  const nessunDeal = () => el('option', { value: '', testo: '— nessun deal in particolare —' });
+  const sel = el('select', {}, opzioniBroker());
+  const selDeal = el('select', {}, nessunDeal());
+  sel.addEventListener('change', () => {
+    const b = elenco.find((y) => String(y.id) === sel.value);
+    selDeal.replaceChildren(nessunDeal(), ...(b ? b.deal.filter((y) => y.attivo).map((y) => el('option', { value: String(y.id), testo: `${TIPI_DEAL[y.tipo] || y.tipo} · ${y.nome}` })) : []));
+  });
+  const dal = el('input', { type: 'date', value: oggiIso(), max: oggiIso() });
+  const cambia = async (ev) => {
+    ev.preventDefault();
+    const r = await esegui(() => api('/api/clienti/broker', { cliente_id: c.id, broker_id: sel.value, deal_id: selDeal.value, dal: dal.value }), 'Broker aggiornato');
+    if (r) carica();
+  };
+  const lascia = () => {
+    if (!confirm('Il cliente non è più su nessun broker (conto chiuso)? Il broker attuale passa nello storico con la data di oggi.')) return;
+    esegui(() => api('/api/clienti/broker/lascia', { cliente_id: c.id }), 'Broker chiuso').then(carica);
+  };
+  const selPassato = el('select', {}, opzioniBroker());
+  const passatoDal = el('input', { type: 'date', max: oggiIso() });
+  const passatoAl = el('input', { type: 'date', max: oggiIso() });
+  const aggiungiPassato = async (ev) => {
+    ev.preventDefault();
+    const r = await esegui(() => api('/api/clienti/broker/storico', { cliente_id: c.id, broker_id: selPassato.value, dal: passatoDal.value, al: passatoAl.value }), 'Periodo aggiunto allo storico');
+    if (r) carica();
+  };
+  const togli = (p) => {
+    if (!confirm(`Togliere il periodo su ${p.broker_nome} dal ${dataBreve(p.dal)}${p.al ? ' al ' + dataBreve(p.al) : ''}? Resta scritto nella storia del cliente.`)) return;
+    esegui(() => api('/api/clienti/broker/cancella', { id: p.id }), 'Periodo tolto').then(carica);
+  };
+  const righe = storico.map((p) => el('div', { class: 'voce', stile: { gridTemplateColumns: '1fr auto' } },
+    el('div', {}, el('b', { testo: p.broker_nome + (p.al ? '' : ' · adesso') }),
+      el('div', { class: 'chi', testo: ['dal ' + dataBreve(p.dal) + (p.al ? ' al ' + dataBreve(p.al) : ''), p.deal_nome].filter(Boolean).join(' · ') })),
+    el('button', { class: 'btn fantasma piccolo', stile: { alignSelf: 'center' }, title: 'Togli questo periodo (scritto per errore)', 'aria-label': 'Togli periodo', onclick: () => togli(p) }, '✕')));
+  const righeCpa = cpa.map((y) => el('div', { class: 'voce', stile: { gridTemplateColumns: '1fr auto' } },
+    el('div', {}, el('b', { testo: `${y.broker_nome} · ${y.nome}` }),
+      el('div', { class: 'chi', testo: [y.motivo, ...y.condizioni, y.note].filter(Boolean).join(' · ') })),
+    el('span', { class: 'badge ' + (y.possibile ? (y.deposito_ok === false ? '' : 'ok') : 'stop'), stile: { alignSelf: 'center' }, testo: soldi(y.importo_cents, y.valuta) + (y.possibile ? '' : ' · no') })));
+  return el('div', { class: 'blocco' }, el('h3', { testo: 'Broker' }),
+    el('div', { class: 'modulo' },
+      el('div', { testo: attuale ? `Adesso su ${attuale.broker_nome} dal ${dataBreve(attuale.dal)}${attuale.deal_nome ? ' (' + attuale.deal_nome + ')' : ''}` : 'Broker attuale: non segnato.' }),
+      righe.length ? el('div', { class: 'feed' }, righe) : null,
+      el('form', { class: 'modulo', onsubmit: cambia },
+        el('div', { class: 'riga' }, el('label', { class: 'campo' }, attuale ? 'Passa al broker' : 'Su che broker sta', sel), el('label', { class: 'campo' }, 'Con il deal', selDeal), el('label', { class: 'campo' }, 'Dal', dal)),
+        el('div', { stile: { display: 'flex', gap: '10px', flexWrap: 'wrap' } }, el('button', { class: 'btn', type: 'submit', testo: attuale ? 'Cambia broker' : 'Segna il broker' }),
+          attuale ? el('button', { class: 'btn fantasma', type: 'button', onclick: lascia, testo: 'Non è più su nessun broker' }) : null)),
+      el('form', { class: 'modulo', onsubmit: aggiungiPassato },
+        el('div', { class: 'suggerimento', testo: 'Storico: i broker su cui è già stato servono a sapere se una CPA «solo clienti nuovi» si può ancora fare.' }),
+        el('div', { class: 'riga' }, el('label', { class: 'campo' }, 'Era sul broker', selPassato), el('label', { class: 'campo' }, 'Dal', passatoDal), el('label', { class: 'campo' }, 'Al', passatoAl)),
+        el('div', {}, el('button', { class: 'btn', type: 'submit', testo: '+ Aggiungi allo storico' }))),
+      righeCpa.length ? el('div', {}, el('h3', { testo: 'CPA che si possono fare con lui' }),
+        el('div', { class: 'suggerimento', testo: 'Il deposito minimo si confronta col capitale che ha nel CRM: è un’indicazione, controlla sul broker.' }),
+        el('div', { class: 'feed' }, righeCpa)) : null));
+}
+
 /* ------------------------------------------------------------------ SCHEDA CLIENTE */
 function apriCliente(id) { S.cliente = id; caricaCliente(id); }
 function chiudiCliente() { S.cliente = null; S.clienteDati = null; disegna(); }
@@ -789,6 +920,7 @@ function cassetto(x) {
         el('div', { class: 'modulo' }, posizioni.length ? posizioni : el('div', { class: 'vuoto', testo: 'Non è ancora in nessun servizio.' }))),
       moduloMovimento(x),
       nonPosseduti.length ? moduloNuovaPosizione(c, nonPosseduti) : null,
+      bloccoBroker(x),
       x.proposte.length ? el('div', { class: 'blocco' }, el('h3', { testo: 'Proposte' }), el('div', { class: 'feed' }, proposte)) : null,
       registroMovimenti(x),
       moduloNota(c),
