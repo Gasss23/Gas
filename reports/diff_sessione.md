@@ -11,3 +11,5 @@
 - `reports/stato_progetto.md` — #476 tra le aperte; #471 tra le mergiate; #475 tra le aperte; voce #469 con le V-1 chiuse dalla #476 e la cosmetica del #980.
 - `.claude/agents/memoria_revisore.md` — righe delle review #979-BOT e #980-BOT.
 - `reports/ultimo_report.md`, `reports/handoff.md`, `reports/diff_sessione.md` — report di fine task.
+
+Riallineato a main a20f0521 (#475) il 14 dicembre: il diff di sessione è contro quella base.

@@ -32,6 +32,8 @@ Sotto-chat di M1, ramo `claude/bot-nessun-finding-forme` da main a7daa949, PR #4
   - #979-BOT: APPROVATO CON RISERVE. La BASSA R-979BOT-1 e due cosmetiche sono chiuse prima del commit.
   - #980-BOT: APPROVATO, con una cosmetica sul commento, che è nello stato.
 
+- Merge di main a20f0521 (#475) il 14-12: conflitti in memoria, stato e log di sessione (regola 3). Review #981-BOT-merge: APPROVATO CON RISERVE. Kernel 1365 PASS, 0 FAIL; verifica_bot + gasmerge 1051 passed. La V-2 della verifica esterna #476 è nello stato (richiesta di M1). R-981BOTM-1, cioè i verdetti finali della #475 mancanti nello stato, è chiusa in questo fine task.
+
 ## Anomalie
 
 - Nessuna. La lentezza di `merge_autonomo` su testi enormi (circa 3 s su 2,8 MB) c'era già su main e non nasce da questa fetta.
