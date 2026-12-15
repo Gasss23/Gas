@@ -16,6 +16,7 @@ Richiesta di M1: l'etichetta della riserva sul tetto, la V-2 della verifica este
   - Limiti dichiarati: le emoji col selettore di variante sono rifiutate; NBSP e U+3000 sono accettati.
 - **Bot su 26084e2e V-3 (#472): `strip()` prima del controllo, codici ordinati come stringhe** — FATTA. Ora il controllo si fa prima dello strip e i codici sono in ordine di valore.
 - **Bot su bef86f04 V-3 (#472): T68v spezzato dentro T68o** — FATTA. Ora sta in un blocco suo.
+- **Bot su eb3d8bb2 V-1 (#479): un avviso scaduto che ricompare perdeva i tentativi di prima nel totale** — FATTA. Ora `_filtra` li porta in `_avvisi_rete_persi` prima di ripartire da zero; test nuovo («almeno 7)»). Review #989-LEZ-RETE APPROVATO, kernel 1374/0, telegram_voce 86 passed. Cosmetica: il mutante «`elif` diventa `if`» sopravvive.
 - **PR** — FATTA. È la #483, in bozza e impilata sulla #479, che non è ancora mergiata.
   - DEFERITE all'allineamento con main, perché adesso guarderebbero anche tutta la #479: l'etichetta `verifica` e la verifica esterna.
 

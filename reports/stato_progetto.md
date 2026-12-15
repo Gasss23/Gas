@@ -62,7 +62,7 @@ Elenco controllato su GitHub il 15-12 (`gh pr list --state open`): l'11-12 mergi
 
 - **#479** Riserve minori di lezioni e rete: taglio delle scartate tra codici interi, doppioni con controlli Cc/Cs, al tetto prima un avviso scaduto senza taciuti e totale esatto, giro del bot provato davvero senza sporcare username e `sys.path`, tabella degli avvisi azzerata per ogni test, T31g (`claude/riserve-minori-lez-rete-notte`, sotto-chat di M1).
 - **#480** Bot: riserve minori (mutanti della regex rifattibili, grassetto e NBSP nel filtro, prompt «cerca di più») (`claude/bot-riserve-minori`, sotto-chat di M1).
-- **#483** Lezioni: riserve della #472 (Cn e caratteri vuoti rifiutati e mostrati, controllo prima dello strip, codici in ordine di valore, T68v); errore del filtro di rete scritto una volta; impilata sulla #479, in bozza fino al suo merge (`claude/riserve-lezioni-472`, sotto-chat di M1).
+- **#483** Lezioni: riserve della #472 (Cn e caratteri vuoti rifiutati e mostrati, controllo prima dello strip, codici in ordine di valore, T68v); errore del filtro di rete scritto una volta; un avviso di rete scaduto che ricompare tiene i tentativi di prima nel totale (bot su eb3d8bb2 V-1 della #479, review #989); impilata sulla #479, in bozza fino al suo merge (`claude/riserve-lezioni-472`, sotto-chat di M1).
 - **#413** (codex) sito TradeGasFX, solo documenti, ferma da novembre.
 
 ## Problemi dell'ambiente

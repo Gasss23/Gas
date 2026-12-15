@@ -20,6 +20,7 @@ Scope dato da M1: l'etichetta della riserva sul tetto, la V-2 della verifica est
 - **Fetta 3 — Cn e caratteri vuoti rifiutati e mostrati** (bot su bef86f04 V-1, su 26084e2e V-2): `FATTA` (T68t2, T68v).
 - **Fetta 4 — Controllo prima dello strip, codici in ordine di valore** (bot su 26084e2e V-3): `FATTA` (T68t2).
 - **Fetta 5 — T68v in un blocco suo** (bot su bef86f04 V-3): `FATTA`.
+- **Fetta 7 — Totale degli avvisi con un avviso scaduto che ricompare** (bot su eb3d8bb2 V-1, sulla #479): `FATTA` (review #989-LEZ-RETE, test nuovo in telegram_voce).
 - **Fetta 6 — Etichetta `verifica` e verifica esterna**: `DEFERITA`. Si fanno dopo il merge della #479 e il riallineamento, altrimenti guarderebbero di nuovo tutta la #479.
 
 ---
@@ -27,19 +28,19 @@ Scope dato da M1: l'etichetta della riserva sul tetto, la V-2 della verifica est
 ## §2 GIT DIFF --STAT (sessione)
 
 ```
- .claude/agents/memoria_revisore.md |   8 +++++
- gas.py                             |  45 ++++++++++++++++++------
- modules/memory/store.py            |  48 ++++++++++++++++++++-----
- modules/telegram/bot.py            |  38 ++++++++++++++++----
- reports/bacheca.md                 |   2 ++
+ .claude/agents/memoria_revisore.md |   9 +++++
+ gas.py                             |  45 +++++++++++++++++-----
+ modules/memory/store.py            |  48 +++++++++++++++++++-----
+ modules/telegram/bot.py            |  44 ++++++++++++++++++----
+ reports/bacheca.md                 |   2 +
  reports/diff_sessione.md           |  17 +++++----
  reports/handoff.md                 | n/d
- reports/stato_progetto.md          |  15 ++++----
- reports/ultimo_report.md           |  71 +++++++++++++------------------------
- tests/conftest.py                  |  18 ++++++++++
- tests/test_unit_kernel.py          | 101 ++++++++++++++++++++++++++++++++++++++++------------
- tests/test_unit_notte.py           |   2 ++
- tests/test_unit_telegram_voce.py   | 107 +++++++++++++++++++++++++++++++++++++++++++++++++++++---
+ reports/stato_progetto.md          |  15 +++++---
+ reports/ultimo_report.md           |  72 +++++++++++++----------------------
+ tests/conftest.py                  |  18 +++++++++
+ tests/test_unit_kernel.py          | 101 ++++++++++++++++++++++++++++++++++++++-----------
+ tests/test_unit_notte.py           |   2 +
+ tests/test_unit_telegram_voce.py   | 121 +++++++++++++++++++++++++++++++++++++++++++++++++++++++++--
 ```
 
 NB: regola «n/d» (decisione dell'operatore, 2026-10-24). La riga di `reports/handoff.md` dice `n/d` e manca la riga di totale. La base è ffa92163, il merge-base con main. Siccome il ramo è impilato, qui ci sono anche i file della #479.
@@ -47,6 +48,8 @@ NB: regola «n/d» (decisione dell'operatore, 2026-10-24). La riga di `reports/h
 ## §3 GIT LOG --ONELINE (sessione)
 
 ```
+7aa59b3b fix: un avviso di rete scaduto che ricompare porta i tentativi di prima nel totale di _rete_tornata (bot su eb3d8bb2, #479 V-1)
+f91a9e71 docs(fine-task): report e handoff della PR #483 (riserve della #472 e filtro di rete; impilata sulla #479)
 cf48517b fix: riserve della #472 sulle lezioni (Cn e caratteri vuoti rifiutati e mostrati, controllo prima dello strip, codici in ordine di valore, T68v in un blocco suo); errore del filtro di rete scritto una volta (ve #478 V-2); etichetta della riserva sul tetto (bot su 4d41f1ca V-1)
 4d41f1ca docs(fine-task): report e handoff finali della PR #479 (review #986 e #987, merge di main con #468)
 0ddcb89b Merge di origin/main ffa92163 (#468) nel ramo della #479: stato con #468 tra le mergiate e i testi di main per #474, #478 e #472 più le chiusure della #479; bacheca e memoria unite; report del ramo (regola 3; solo documenti, fuori dal perimetro di review)
@@ -258,6 +261,33 @@ Memoria: riga #987-LEZ-RETE e la lezione sulla recidiva aggiunte al working tree
 
 Il merge 0ddcb89b (main ffa92163, #468) tocca solo documenti fuori dal perimetro, quindi il revisore non è richiesto.
 
+#### Review #989-LEZ-RETE (APPROVATO, 7aa59b3b, sha256 dd250972)
+
+## VERDETTO: APPROVATO
+
+Review #989-LEZ-RETE: V-1 BASSA del bot su eb3d8bb2 (#479).
+- Diff staged su claude/riserve-lezioni-472 sopra f91a9e71 (PR #483): 2 file, +19/−1. Lo sha256 è dd250972 (dd250972026ce4ecd2f80eaf406a1fcccc1b5e3572de5bf8b31306152062aceb), uguale all'inizio e alla fine della review.
+- Letture obbligatorie: CLAUDE.md §5 in contesto; stato_progetto mirato (righe #479 e #483); coda della memoria. Il numero #989 è libero anche su main.
+
+**Elementi esaminati**
+- `modules/telegram/bot.py:143` — una voce scaduta che ricompare passa i suoi tentativi precedenti (1 + taciuti) in `_avvisi_rete_persi` prima di ripartire da `[adesso, 0]`. Rischio: V-1, cioè il totale di `_rete_tornata` sotto il vero. Esito: **ok, chiusa**.
+  - Il caso del bot (6 tentativi, poi un ritorno a intervallo scaduto) ora dà «almeno 7)».
+  - `tests/test_unit_telegram_voce.py:665` uccide tre mutanti: «riga tolta», «senza l'uno dello scritto» e «senza i taciuti».
+- `modules/telegram/bot.py:144` — il ramo del tetto diventa `elif`. Rischio: un cambio di semantica. Esito: **ok**.
+  - È equivalente al vecchio `if voce is None and …`: le voci non scadute ritornano prima, quindi qui `voce` non è None solo se è scaduta.
+  - Il mutante «`elif` diventa `if`» però sopravvive, vedi sotto.
+- T78p, estratto dalla suite del kernel ed eseguito da solo sull'indice: **PASS**. Il fix usa `_avvisi_rete_persi[0]` senza `global`.
+- `tests/test_unit_telegram_voce.py` + `tests/test_unit_notte.py` sull'indice: 365 passed.
+
+**Cosmetica**
+- Il mutante «`elif` diventa `if`» sopravvive. Con `if`, al tetto il rinnovo di una voce scaduta toglierebbe anche un altro avviso; e se togliesse la voce stessa, la conterebbe due volte. Il codice con `elif` è giusto, ma nessun test rinnova una voce a tabella piena.
+
+**Rischi esplicitamente esclusi (non verificati)**
+- La suite completa del kernel non l'ho lanciata. Ho eseguito T78p da solo, l'unica guardia del kernel che legge bot.py: va salvato in git solo con il tuo RIEPILOGO 0 FAIL.
+- Il comportamento col bot vero sul Mac non l'ho provato.
+
+Memoria: riga #989-LEZ-RETE aggiunta al working tree di `/home/user/Gas/.claude/agents/memoria_revisore.md` (+1/−0). NON è salvata in git: va nel tuo commit di fine-task. L'indice non è stato toccato.
+
 ## §5 DELTA TEST DEL MOTORE
 
 - `tests/test_unit_kernel.py`: T68t2 nuovo, con 5 check e i casi rinforzati; T68w2 con U+0001; T68v spostato.
@@ -267,6 +297,7 @@ Il merge 0ddcb89b (main ffa92163, #468) tocca solo documenti fuori dal perimetro
 ```
 
 - Notte + backup cifrato + telegram_voce nella stessa sessione: `434 passed`.
+- Su 7aa59b3b (fix della V-1 del bot su eb3d8bb2): `tests/test_unit_kernel.py` di nuovo `=== RIEPILOGO: 1374 PASS, 0 FAIL ===` (T78p compreso); `tests/test_unit_telegram_voce.py` da 85 a 86 test, `86 passed`; mutante «riga del fix tolta» → il test nuovo fallisce.
 - La suite voce intera come in CI non è stata rilanciata per questa fetta. Il bot cambia solo nel ramo d'errore del filtro, provato da telegram_voce; la suite voce intera dava `612 passed` sulla #479.
 
 ## §6 STATO CI
@@ -274,12 +305,18 @@ Il merge 0ddcb89b (main ffa92163, #468) tocca solo documenti fuori dal perimetro
 Run del ramo al momento della scrittura (`gh api …/actions/runs?branch=claude/riserve-lezioni-472`):
 
 ```
+49641153973	verifica-bot	completed/skipped	7aa59b3b
+49641145098	CI	in_progress/null	7aa59b3b
+49612866087	verifica-bot	completed/skipped	f91a9e71
+49612857554	CI	completed/success	f91a9e71
 49612674513	verifica-bot	completed/skipped	cf48517b
-49612527652	CI	in_progress/null	cf48517b
+49612527652	CI	completed/failure	cf48517b
 ```
 
 Mappatura commit → run:
-- `cf48517b`: le run elencate qui sopra, se presenti (pushato da solo prima di aprire la PR). Se l'elenco è vuoto: nessuna run su questo SHA.
+- `cf48517b`: CI 49612527652 failure (`handoff-check` prima dell'handoff, atteso); bot saltato (bozza, senza etichetta).
+- `f91a9e71` (fine-task precedente): CI 49612857554 success; bot saltato.
+- `7aa59b3b` (fix V-1 del bot su eb3d8bb2): CI 49641145098 in corso alla scrittura; bot saltato.
 - I commit della #479, fino a 4d41f1ca: le loro run sono sulla #479. Il check `verifica-bot` è success su 4d41f1ca.
 - Commit di fine-task (questo file): run non ancora disponibile alla scrittura dell'handoff.
 
@@ -293,4 +330,5 @@ Mappatura commit → run:
   - le emoji col selettore di variante sono rifiutate;
   - NBSP e U+3000 sono accettati.
 - La #479 e le sue riserve sono descritte nel suo handoff e nello stato.
+- #989-LEZ-RETE, cosmetica: il mutante «`elif` diventa `if`» sopravvive (nessun test rinnova un avviso scaduto a tabella piena); il codice con `elif` è giusto.
 - Verifica esterna ed etichetta `verifica`: rimandate al riallineamento dopo la #479.
