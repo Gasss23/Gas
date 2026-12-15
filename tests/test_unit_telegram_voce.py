@@ -797,7 +797,7 @@ def test_al_tetto_si_toglie_prima_uno_scaduto_senza_taciuti(rete, caplog):
     assert not any(k.endswith("errore numero 7") for k in chiavi), chiavi
     voce0 = [v for k, v in bot._avvisi_rete.items() if k.endswith("errore numero 0")]
     assert voce0 and voce0[0][1] == 1  # il più vecchio tiene il suo conteggio
-    assert bot._avvisi_rete_persi == 1  # il 7: un tentativo, scritto, nessun taciuto
+    assert bot._avvisi_rete_persi == [1]  # il 7: un tentativo, scritto, nessun taciuto
 
 
 def test_al_tetto_due_errori_nuovi_alternati_si_scrivono_una_volta(rete, caplog):
@@ -822,4 +822,4 @@ def test_al_tetto_due_errori_nuovi_alternati_si_scrivono_una_volta(rete, caplog)
     bot._rete_tornata()
     tornata = [m for m in _avvisi(caplog) if "raggiungibile" in m]
     assert len(tornata) == 1 and "almeno 300)" in tornata[0], tornata  # 50 + 50 + 200
-    assert bot._avvisi_rete == {} and bot._avvisi_rete_persi == 0
+    assert bot._avvisi_rete == {} and bot._avvisi_rete_persi == [0]

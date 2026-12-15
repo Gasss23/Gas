@@ -86,7 +86,9 @@ _vocali_recenti: List[float] = []
 AVVISO_RETE_INTERVALLO_S = 600
 AVVISI_RETE_MAX = 50  # tetto degli avvisi ricordati, se il testo dell'errore cambia sempre
 _avvisi_rete: Dict[str, List[float]] = {}  # avviso → [ora dell'ultimo scritto, taciuti]
-_avvisi_rete_persi = 0  # tentativi degli avvisi tolti al tetto, per il totale di `_rete_tornata`
+# tentativi degli avvisi tolti al tetto, per il totale di `_rete_tornata`. Una lista di un
+# elemento e non un intero: niente «global» nel modulo del bot (T78p, R-730-2).
+_avvisi_rete_persi: List[int] = [0]
 _avvisi_rete_lock = threading.Lock()
 
 
@@ -113,7 +115,6 @@ class _FiltroRete(logging.Filter):
             return True
 
     def _filtra(self, record: logging.LogRecord) -> bool:
-        global _avvisi_rete_persi
         if not _avviso_di_rete_a_riposo(record):
             return True
         testo = record.getMessage()
@@ -134,7 +135,7 @@ class _FiltroRete(logging.Filter):
                 scaduti = [k for k, v in _avvisi_rete.items()
                            if not v[1] and adesso - v[0] >= AVVISO_RETE_INTERVALLO_S]
                 via = min(scaduti or _avvisi_rete, key=lambda k: _avvisi_rete[k][0])
-                _avvisi_rete_persi += 1 + int(_avvisi_rete.pop(via)[1])
+                _avvisi_rete_persi[0] += 1 + int(_avvisi_rete.pop(via)[1])
             _avvisi_rete[testo] = [adesso, 0]
         if taciuti:
             record.msg = record.msg + " (lo stesso avviso altre %d volte, taciute)"
@@ -147,11 +148,10 @@ log.addFilter(_FiltroRete())
 
 def _rete_tornata() -> None:
     """getUpdates ha risposto: se c'erano avvisi di rete aperti, una riga e via."""
-    global _avvisi_rete_persi
     with _avvisi_rete_lock:
-        tentativi = sum(1 + int(v[1]) for v in _avvisi_rete.values()) + _avvisi_rete_persi
+        tentativi = sum(1 + int(v[1]) for v in _avvisi_rete.values()) + _avvisi_rete_persi[0]
         _avvisi_rete.clear()
-        _avvisi_rete_persi = 0
+        _avvisi_rete_persi[0] = 0
     if tentativi:
         log.warning("Telegram getUpdates di nuovo raggiungibile (tentativi falliti prima: "
                     "almeno %d)", tentativi)
