@@ -86,6 +86,7 @@ _vocali_recenti: List[float] = []
 AVVISO_RETE_INTERVALLO_S = 600
 AVVISI_RETE_MAX = 50  # tetto degli avvisi ricordati, se il testo dell'errore cambia sempre
 _avvisi_rete: Dict[str, List[float]] = {}  # avviso → [ora dell'ultimo scritto, taciuti]
+_avvisi_rete_persi = 0  # tentativi degli avvisi tolti al tetto, per il totale di `_rete_tornata`
 _avvisi_rete_lock = threading.Lock()
 
 
@@ -112,6 +113,7 @@ class _FiltroRete(logging.Filter):
             return True
 
     def _filtra(self, record: logging.LogRecord) -> bool:
+        global _avvisi_rete_persi
         if not _avviso_di_rete_a_riposo(record):
             return True
         testo = record.getMessage()
@@ -123,16 +125,16 @@ class _FiltroRete(logging.Filter):
                 return False
             taciuti = int(voce[1]) if voce else 0
             if voce is None and len(_avvisi_rete) >= AVVISI_RETE_MAX:
-                # verifiche esterne #474 V-2 e #478 V-2: si dimentica UN avviso, quello
-                # scritto da più tempo tra quelli senza taciuti, così nessun conteggio si
-                # perde. Limite dichiarato: se tutti hanno dei taciuti si toglie il più
-                # vecchio e il suo conteggio si perde (il totale di `_rete_tornata` dice
-                # «almeno» apposta). Effetto voluto (verifica esterna #479 V-2): al tetto
-                # restano gli avvisi con taciuti fino a `_rete_tornata`, e gli avvisi nuovi
-                # mai ripetuti si danno il cambio sui posti liberi, quindi due errori nuovi
-                # che si alternano si scrivono ogni volta (succede solo oltre 50 testi diversi).
-                candidati = [k for k, v in _avvisi_rete.items() if not v[1]] or list(_avvisi_rete)
-                del _avvisi_rete[min(candidati, key=lambda k: _avvisi_rete[k][0])]
+                # Verifiche esterne #474 V-2, #478 V-2 e #479 V-1: si toglie UN avviso.
+                # Prima uno con l'intervallo scaduto e senza taciuti: non tace più niente e
+                # non ha conteggi. Se non c'è, quello scritto da più tempo, e i suoi tentativi
+                # passano nel totale di `_rete_tornata`: si perde solo il suo «(altre N
+                # volte)», mai il conteggio complessivo. Così gli avvisi nuovi non si danno il
+                # cambio sull'ultimo posto (due errori alternati si scrivono una volta sola).
+                scaduti = [k for k, v in _avvisi_rete.items()
+                           if not v[1] and adesso - v[0] >= AVVISO_RETE_INTERVALLO_S]
+                via = min(scaduti or _avvisi_rete, key=lambda k: _avvisi_rete[k][0])
+                _avvisi_rete_persi += 1 + int(_avvisi_rete.pop(via)[1])
             _avvisi_rete[testo] = [adesso, 0]
         if taciuti:
             record.msg = record.msg + " (lo stesso avviso altre %d volte, taciute)"
@@ -145,9 +147,11 @@ log.addFilter(_FiltroRete())
 
 def _rete_tornata() -> None:
     """getUpdates ha risposto: se c'erano avvisi di rete aperti, una riga e via."""
+    global _avvisi_rete_persi
     with _avvisi_rete_lock:
-        tentativi = sum(1 + int(v[1]) for v in _avvisi_rete.values())
+        tentativi = sum(1 + int(v[1]) for v in _avvisi_rete.values()) + _avvisi_rete_persi
         _avvisi_rete.clear()
+        _avvisi_rete_persi = 0
     if tentativi:
         log.warning("Telegram getUpdates di nuovo raggiungibile (tentativi falliti prima: "
                     "almeno %d)", tentativi)
