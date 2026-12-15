@@ -1,36 +1,27 @@
-# Ultimo report — R4: riserve del backup cifrato dopo la #470 (15 dicembre 2026)
+# Ultimo report — Bot: riserve minori (15 dicembre 2026)
 
-Sotto-chat di M1, ramo `claude/backup-riserve-s470` da main 79d2d668, PR #477. Compito (M1, 15-12): «la prossima voce utile della tua area, senza decisioni dell'operatore». Ho scelto le riserve aperte del backup cifrato rimaste dopo la #470: S470-3, S470-4, R-962R4-1 e R-962R4-2.
+Sotto-chat di M1, ramo `claude/bot-riserve-minori` da main d1297918, PR #480. Compito (M1, 15-12): le riserve minori aperte della mia area. Questa PR copre il bot; il backup va in una PR separata.
 
 ## DECISIONI UMANE RICHIESTE
 
-1. Merge della PR #477: lo fa M1 secondo la regola di merge.
+1. Merge della PR #480: tocca la macchina del bot (check neutral), quindi lo decide l'operatore.
+2. Restano aperte voci che toccano la regola di merge e quindi le decide l'operatore: la lista bianca di `merge_autonomo` e i quadratici preesistenti della #446, che sono fail-closed. R-161-1 va in una PR piccola a parte.
 
 ## Esito per fetta
 
-1. **S470-4, messaggi separati**: FATTA (33ad88a0). Esempio: «salvati … (mancavano: .env; non salvati perché non leggibili: gas_regole.md)».
-2. **S470-3, ripristino delle sole regole**: FATTA. Il ripristino rifiuta un'immagine con le sole regole fisse, come la creazione; i file già copiati si tolgono.
-3. **R-962R4-1, regole non tolte**: FATTA.
-   - Caso: copia o chmod delle regole fallite, e il file a metà non si riesce a togliere.
-   - Ora il backup si ferma con un KO e una riga nel log, invece di mettere nell'immagine regole tagliate a metà. Le copie precedenti restano.
-   - Il controllo è chiuso nel dubbio (`_esiste_ancora`).
-4. **R-962R4-2, mai un `.db` facoltativo**: FATTA, con un commento e un test.
-5. **S470-1, collegamento seguito al salvataggio**: NON fatta. Resta aperta nello stato, come per `.env`.
+1. **Mutanti della regex rifattibili da fuori (verifica esterna #476, V-2)**: FATTA (d12956a4). Le righe di prova ora sono costanti di modulo, `_FORME_TOLTE` e `_FORME_BLOCCANTI`. `test_mutanti_della_regex_si_vedono` prova 11 mutanti costruiti dal pattern vivo. È stata aggiunta la riga «Nessun finding ALTA o MEDIA?».
+2. **Grassetto e NBSP nel filtro (bot sull'head finale della #476, V-1, R-984BOT-1)**: FATTA. Il filtro ora toglie anche «**1.** Nessun…», «1. **Nessun…**» e le righe con NBSP in testa.
+3. **«Cerca di più» nel prompt (verifica esterna #473, V-2)**: FATTA.
+4. **Come riconoscere il proprio check (#974-BOT, cosmetica 1)**: FATTA.
+5. **Commento sulla linearità (bot #476, V-1 COSMETICA)**: FATTA.
 
 ## Test
 
-- Backup cifrato: main 79d2d668 65 passed → ramo 70 passed. Notte: 279 passed.
-- Mutanti uccisi:
-  - controllo nel ripristino tolto;
-  - messaggio unito;
-  - `raise` tolto;
-  - `_esiste_ancora` che dà via libera se `lstat` fallisce.
+- verifica_bot + gasmerge: main d1297918 1051 passed → ramo 1066 passed (+15). YAML valido.
 - Review:
-  - #982-R4: APPROVATO CON RISERVE (R-982R4-1 e -2 chiuse prima del commit);
-  - #983-R4: APPROVATO CON RISERVE, con una COSMETICA sui test (R-983R4-1) che è nello stato.
-
-- Merge di main 36049507 (#478) il 15-12: conflitti in memoria, stato e log di sessione (regola 3). Review #984-R4-merge APPROVATO CON RISERVE. Kernel 1367 PASS, 0 FAIL; backup e voce Telegram 152 passed. Nello stato: le 4 BASSE del secondo passaggio di M1 sulla #477; R-984R4M-1, -2 e -3 (verdetti finali della #478 e della #477, intestazione del «Subito, una volta»), chiuse in questo fine task.
+  - #984-BOT: APPROVATO CON RISERVE. R-984BOT-1 e R-984BOT-2 chiuse.
+  - #985-BOT: APPROVATO CON RISERVE. R-985BOT-1 è una COSMETICA sui test, nello stato: le opzioni nuove U+202F in testa e U+00A0/U+202F/`_` dopo il numero non hanno un caso di prova.
 
 ## Anomalie
 
-- Nessuna. Un unlink che fallisce davvero non si riproduce nel container, perché lì si lavora come root: il caso è provato con funzioni finte.
+- La fetta era pronta prima del merge della #477. L'ho tenuta come patch nella scratchpad per non bloccare il commit della #477 col gate di review, poi l'ho riapplicata sopra main d1297918; la riga di memoria #984-BOT è stata ripresa con un cherry-pick.
