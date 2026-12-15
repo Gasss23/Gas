@@ -57,6 +57,8 @@ KEEP = 14
 PASSWORD_MIN = 12
 FILE_SALVATI = (".gas_memory.db", ".env", ".gas_history.json", "gas_regole.md")
 # Facoltativi: se mancano non finiscono in «mancavano» (molti Gas non hanno regole fisse).
+# Mai un `.db` qui (R-962R4-2): i facoltativi si copiano con `copyfile`, mentre un database
+# vivo va copiato con l'API di backup di SQLite. Lo controlla un test.
 FILE_FACOLTATIVI = frozenset({"gas_regole.md"})
 _NOME_COPIA = re.compile(r"gas-[0-9]{8}-[0-9]{6}\.dmg")
 _NOME_PROVVISORIO = re.compile(r"\.gas-[0-9]{8}-[0-9]{6}\.dmg\.tmp-([0-9]+)")
@@ -130,12 +132,13 @@ def leggi_password(esegui: Esegui = _esegui_default) -> Tuple[Optional[str], str
     return pw, ""
 
 
-def _prepara(root: Path, cartella_tmp: Path) -> Tuple[List[str], List[str]]:
+def _prepara(root: Path, cartella_tmp: Path) -> Tuple[List[str], List[str], List[str]]:
     """Copia i FILE_SALVATI in `cartella_tmp` (0700). Il DB con l'API di backup di SQLite.
-    Ritorna (salvati, saltati). Solleva solo se un file non facoltativo c'è ma non si copia:
-    un facoltativo illeggibile (le regole fisse) si salta e lo si dice (R-958R4-1), così non
-    fa perdere la copia di memoria, chiavi e cronologia."""
-    salvati, saltati = [], []
+    Ritorna (salvati, mancanti, non_salvati): i mancanti sono i file obbligatori assenti, i
+    non salvati i facoltativi che c'erano ma non si sono copiati (S470-4). Solleva se un file
+    non facoltativo c'è ma non si copia; un facoltativo illeggibile (le regole fisse) si
+    salta e lo si dice (R-958R4-1), così non fa perdere memoria, chiavi e cronologia."""
+    salvati, saltati, non_salvati = [], [], []
     for nome in FILE_SALVATI:
         src = root / nome
         if not src.is_file():
@@ -147,7 +150,7 @@ def _prepara(root: Path, cartella_tmp: Path) -> Tuple[List[str], List[str]]:
             if _copia_facoltativo(src, dest):
                 salvati.append(nome)
             else:
-                saltati.append(f"{nome} non leggibile")
+                non_salvati.append(nome)
             continue
         if nome.endswith(".db"):
             with contextlib.closing(sqlite3.connect(src.resolve().as_uri() + "?mode=ro",
@@ -158,13 +161,15 @@ def _prepara(root: Path, cartella_tmp: Path) -> Tuple[List[str], List[str]]:
             shutil.copyfile(src, dest)
         os.chmod(dest, 0o600)
         salvati.append(nome)
-    return salvati, saltati
+    return salvati, saltati, non_salvati
 
 
 def _copia_facoltativo(src: Path, dest: Path) -> bool:
     """Copia un file facoltativo (le regole fisse) con permessi 0600. Se la copia o la
     chmod falliscono (secondo passaggio di M1 su #470, BASSA 2), il file a metà si toglie
-    e si torna False: un facoltativo non fa mai perdere il resto del backup."""
+    e si torna False: un facoltativo non fa mai perdere il resto del backup. Se però non
+    si riesce nemmeno a toglierlo, l'errore risale e il backup non si fa (R-962R4-1): meglio
+    un KO visibile che regole tagliate a metà dentro l'immagine."""
     try:
         shutil.copyfile(src, dest)
         os.chmod(dest, 0o600)
@@ -173,7 +178,24 @@ def _copia_facoltativo(src: Path, dest: Path) -> bool:
         log.warning("backup cifrato: %s non salvato (%s)", src.name, type(e).__name__)
         with contextlib.suppress(OSError):
             dest.unlink()
+        if _esiste_ancora(dest):
+            log.warning("backup cifrato: %s non si toglie dalla cartella di lavoro, "
+                        "il backup si ferma", src.name)
+            raise
         return False
+
+
+def _esiste_ancora(percorso: Path) -> bool:
+    """R-982R4-2: True se `percorso` c'è ancora, anche come collegamento rotto. Solo
+    «non esiste» dà False: un altro errore nel controllo conta come «c'è» (chiuso nel
+    dubbio), così non diventa un via libera per un file che forse è rimasto."""
+    try:
+        os.lstat(percorso)
+    except FileNotFoundError:
+        return False
+    except OSError:
+        return True
+    return True
 
 
 def _pulisci_provvisori(voci: List[Path]) -> None:
@@ -355,7 +377,7 @@ def _crea_con_cartella(root: Path, esegui: Esegui, dest_dir: Path, pw: str,
     try:
         dati = tmp_dir / "dati"
         dati.mkdir(mode=0o700)
-        salvati, saltati = _prepara(Path(root), dati)
+        salvati, saltati, non_salvati = _prepara(Path(root), dati)
         # Verifica esterna #470 V-1: le sole regole fisse non bastano per un backup.
         if not any(n not in FILE_FACOLTATIVI for n in salvati):
             return None, "nessun file da salvare (memoria, .env e cronologia assenti)"
@@ -375,7 +397,9 @@ def _crea_con_cartella(root: Path, esegui: Esegui, dest_dir: Path, pw: str,
             provvisorio.unlink(missing_ok=True)  # R-929R4-3: niente provvisori dimenticati
             raise
         _ruota(dest_dir, _keep(), finale)
-        nota = f" (mancavano: {', '.join(saltati)})" if saltati else ""
+        note = ([f"mancavano: {', '.join(saltati)}"] if saltati else []) + (
+            [f"non salvati perché non leggibili: {', '.join(non_salvati)}"] if non_salvati else [])
+        nota = f" ({'; '.join(note)})" if note else ""
         return finale, f"salvati {', '.join(salvati)}{nota}"
     except Exception as e:  # §9: mai un crash, mai il testo dell'eccezione (può avere path)
         log.warning("backup cifrato non riuscito: %s", type(e).__name__)
@@ -552,6 +576,11 @@ def _ripristina_con_cartella(immagine: Path, dest: Path, esegui: Esegui, lavoro:
                 copiati.append(nome)
         if not copiati:
             return None, "nell'immagine non c'è nessun file di Gas"
+        # S470-3: come la creazione (verifica esterna #470 V-1), le sole regole fisse non
+        # fanno una copia di Gas: niente ripristino, e i file copiati si tolgono.
+        if not any(n not in FILE_FACOLTATIVI for n in copiati):
+            return None, ("nell'immagine ci sono solo le regole fisse, senza memoria, .env e "
+                          "cronologia: Gas non fa copie così, non la ripristino")
         riuscito = True
         return dest, f"ripristinati {', '.join(copiati)} in una cartella nuova"
     except Exception as e:  # §9

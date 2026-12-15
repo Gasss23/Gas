@@ -922,7 +922,7 @@ def test_regole_fisse_illeggibili_non_fanno_perdere_il_resto(ambiente, monkeypat
     finale, msg = cifrato.crea_backup_cifrato(root, esegui=mac)
     assert finale is not None
     assert msg.startswith("salvati .gas_memory.db, .env, .gas_history.json")
-    assert "gas_regole.md non leggibile" in msg
+    assert "non salvati perché non leggibili: gas_regole.md" in msg and "mancavano" not in msg
     assert "gas_regole.md" not in mac.visto_in_sorgente
 
 
@@ -942,5 +942,99 @@ def test_regole_fisse_chmod_fallita_non_fa_perdere_il_resto(ambiente, monkeypatc
     finale, msg = cifrato.crea_backup_cifrato(root, esegui=mac)
     assert finale is not None
     assert msg.startswith("salvati .gas_memory.db, .env, .gas_history.json")
-    assert "gas_regole.md non leggibile" in msg
+    assert "non salvati perché non leggibili: gas_regole.md" in msg and "mancavano" not in msg
     assert "gas_regole.md" not in mac.visto_in_sorgente
+
+
+def test_regole_illeggibili_non_sotto_mancavano(ambiente, monkeypatch):
+    """S470-4 (secondo passaggio di M1 su #470): un file obbligatorio assente e le regole
+    fisse illeggibili finiscono in due note diverse, non tutte sotto «mancavano»."""
+    root, dest, _ = ambiente
+    (root / ".env").unlink()
+    (root / "gas_regole.md").write_text("regole\n")
+    vera = cifrato.shutil.copyfile
+
+    def copia(src, dst, *a, **kw):
+        if Path(src).name == "gas_regole.md":
+            raise PermissionError("negato")
+        return vera(src, dst, *a, **kw)
+    monkeypatch.setattr(cifrato.shutil, "copyfile", copia)
+    finale, msg = cifrato.crea_backup_cifrato(root, esegui=_Mac())
+    assert finale is not None
+    assert msg == ("salvati .gas_memory.db, .gas_history.json (mancavano: .env; "
+                   "non salvati perché non leggibili: gas_regole.md)")
+
+
+def test_ripristino_solo_regole_rifiutato(ambiente, tmp_path):
+    """S470-3: come la creazione, il ripristino rifiuta un'immagine con le sole regole fisse
+    (Gas non fa copie così) e non lascia file nella cartella di destinazione."""
+    root, dest, _ = ambiente
+    (root / "gas_regole.md").write_text("## Chi non contattare\n- Rossi\n")
+    mac = _Mac()
+    finale, _ = cifrato.crea_backup_cifrato(root, esegui=mac)
+    contenuto = finale.read_bytes()
+    mac.dischi[contenuto] = {"gas_regole.md": mac.dischi[contenuto]["gas_regole.md"]}
+    nuova = tmp_path / "ripristino"
+    out, msg = cifrato.ripristina_backup_cifrato(finale, nuova, esegui=mac)
+    assert out is None and "solo le regole fisse" in msg
+    assert not nuova.exists()
+    # con anche un file obbligatorio il ripristino va
+    mac.dischi[contenuto][".env"] = b"GEMINI_API_KEY=segreta\n"
+    out, msg = cifrato.ripristina_backup_cifrato(finale, nuova, esegui=mac)
+    assert out == nuova and "gas_regole.md" in msg and ".env" in msg
+
+
+def test_regole_non_tolte_fermano_il_backup(ambiente, monkeypatch):
+    """R-962R4-1: se la chmod delle regole fallisce e il file non si riesce nemmeno a
+    togliere, non deve finire nell'immagine (sarebbe a metà o con permessi sbagliati): il
+    backup si ferma con un KO, senza creare l'immagine."""
+    root, dest, temp = ambiente
+    (root / "gas_regole.md").write_text("regole\n")
+    vera_chmod, vero_unlink = cifrato.os.chmod, Path.unlink
+
+    def chmod(p, *a, **kw):
+        if Path(p).name == "gas_regole.md":
+            raise PermissionError("chmod negata")
+        return vera_chmod(p, *a, **kw)
+
+    def unlink(self, *a, **kw):
+        if self.name == "gas_regole.md":
+            raise PermissionError("unlink negato")
+        return vero_unlink(self, *a, **kw)
+    monkeypatch.setattr(cifrato.os, "chmod", chmod)
+    monkeypatch.setattr(Path, "unlink", unlink)
+    mac = _Mac()
+    finale, msg = cifrato.crea_backup_cifrato(root, esegui=mac)
+    assert finale is None and msg.startswith("backup cifrato non riuscito (PermissionError")
+    assert not any(c[0][:2] == ["hdiutil", "create"] for c in mac.chiamate)
+    assert not dest.exists() or list(dest.iterdir()) == []
+    # Qui `rmtree` (che usa os.unlink, non Path.unlink) pulisce la cartella di lavoro. Con un
+    # unlink che fallisce davvero la copia resterebbe lì, nella cartella privata 0700 (R-982R4-1,
+    # preesistente): il punto di questo test è che non finisce nell'immagine.
+    assert list(temp.iterdir()) == []
+
+
+def test_esiste_ancora_chiuso_nel_dubbio(tmp_path, monkeypatch):
+    """R-982R4-2: solo «non esiste» dà False; un errore diverso nel controllo conta come
+    «c'è ancora», così il backup si ferma invece di andare avanti."""
+    f = tmp_path / "gas_regole.md"
+    assert cifrato._esiste_ancora(f) is False
+    f.write_text("x")
+    assert cifrato._esiste_ancora(f) is True
+    (tmp_path / "rotto").symlink_to(tmp_path / "manca")
+    assert cifrato._esiste_ancora(tmp_path / "rotto") is True
+    vero = cifrato.os.lstat
+
+    def lstat(p, *a, **kw):
+        if Path(p).name == "gas_regole.md":
+            raise PermissionError("negato")
+        return vero(p, *a, **kw)
+    monkeypatch.setattr(cifrato.os, "lstat", lstat)
+    assert cifrato._esiste_ancora(f) is True
+
+
+def test_facoltativi_mai_db():
+    """R-962R4-2: i facoltativi si copiano con `copyfile`; un `.db` va copiato con l'API di
+    backup di SQLite, quindi non può essere facoltativo."""
+    assert cifrato.FILE_FACOLTATIVI <= set(cifrato.FILE_SALVATI)
+    assert not any(n.endswith(".db") for n in cifrato.FILE_FACOLTATIVI)
