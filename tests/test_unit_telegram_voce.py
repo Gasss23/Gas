@@ -662,6 +662,20 @@ def test_rete_giu_un_avviso_e_poi_uno_ogni_intervallo(rete, caplog):
     assert len(avvisi) == 2 and "altre 59 volte" in avvisi[1], avvisi
 
 
+def test_un_avviso_scaduto_che_ricompare_tiene_i_tentativi_nel_totale(rete, caplog):
+    """Bot su eb3d8bb2 (#479) V-1: quando un avviso ricompare a intervallo scaduto riparte da
+    zero, ma i suoi tentativi di prima restano nel totale detto quando la rete torna."""
+    for _ in range(6):  # uno scritto e 5 taciuti
+        bot._tg_post(BASE, "getUpdates", {"offset": 0})
+    rete["ora"] = 1000.0 + bot.AVVISO_RETE_INTERVALLO_S
+    bot._tg_post(BASE, "getUpdates", {"offset": 0})
+    assert "altre 5 volte" in _avvisi(caplog)[-1], _avvisi(caplog)
+    bot._rete_tornata()
+    tornata = [m for m in _avvisi(caplog) if "raggiungibile" in m]
+    assert len(tornata) == 1 and "almeno 7)" in tornata[0], tornata
+    assert bot._avvisi_rete_persi == [0] and bot._avvisi_rete == {}
+
+
 def test_rete_tornata_lo_dice_una_volta_anche_col_registro_a_warning(rete, caplog):
     for _ in range(3):
         bot._tg_post(BASE, "getUpdates", {"offset": 0})

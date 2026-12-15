@@ -137,7 +137,11 @@ class _FiltroRete(logging.Filter):
                 voce[1] += 1
                 return False
             taciuti = int(voce[1]) if voce else 0
-            if voce is None and len(_avvisi_rete) >= AVVISI_RETE_MAX:
+            if voce is not None:
+                # Bot su eb3d8bb2 (#479) V-1: la voce scaduta riparte da zero e i suoi
+                # tentativi di prima (lo scritto più i taciuti) vanno nel totale di `_rete_tornata`.
+                _avvisi_rete_persi[0] += 1 + taciuti
+            elif len(_avvisi_rete) >= AVVISI_RETE_MAX:
                 # Verifica esterna #474 V-2, bot su 28c7129e (#478) V-2 e verifica esterna
                 # #479 V-1 (su 703db7fe): si toglie UN avviso.
                 # Prima uno con l'intervallo scaduto e senza taciuti: non tace più niente e
