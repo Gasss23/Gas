@@ -1,6 +1,6 @@
 # HANDOFF — Dossier di fine sessione
 
-**Sessione:** 2026-12-15 — Riserve minori di lezioni e rete dopo la #478 (PR #479, sotto-chat di M1): taglio delle scartate tra codici interi, doppioni con Cc/Cs, tetto degli avvisi senza taciuti, giro del bot provato davvero e senza sporcare username e `sys.path`, fixture degli avvisi, T31g; merge di main d1297918 (#477). Ramo `claude/riserve-minori-lez-rete-notte`.
+**Sessione:** 2026-12-15 — Riserve minori di lezioni e rete dopo la #478 (PR #479, sotto-chat di M1): taglio delle scartate tra codici interi, doppioni con Cc/Cs, tetto degli avvisi (prima uno scaduto senza taciuti, poi il più vecchio coi tentativi nel totale, senza `global`), giro del bot provato davvero e senza sporcare username e `sys.path`, fixture degli avvisi, T31g. Merge di main d1297918 (#477) e ffa92163 (#468). Ramo `claude/riserve-minori-lez-rete-notte`.
 
 ---
 
@@ -15,41 +15,52 @@
 Scope dato da M1 dopo il merge della #478: le riserve minori aperte di lezioni, rete e notte (V-1 e V-2 della #478, più le altre BASSE e COSMETICHE di «Riserve aperte»).
 
 - **Fetta 1 — Scartate tagliate a 80 caratteri visibili dopo i codici** (V-1 della verifica esterna #478): `FATTA` (T80lz4).
-- **Fetta 2 — Al tetto prima l'avviso più vecchio senza taciuti** (V-2 della verifica esterna #478): `FATTA`. Limite ed effetto dichiarati nel commento (V-1 e V-2 della verifica esterna #479).
+- **Fetta 2 — Tetto degli avvisi di rete** (V-2 della verifica esterna #478): `FATTA`.
+  - La prima versione (#982) aveva una regressione, trovata dalla verifica esterna su 703db7fe (V-1): chiusa dalla #986.
+  - La #986 usava un `global` vietato da T78p: corretto dalla #987.
 - **Fetta 3 — Doppioni con Cc non spazi e Cs** (V-1 del bot su 9860afa3): `FATTA` (T80lz5).
 - **Fetta 4 — Giro di `run_bot` provato davvero** (V-1 del bot su 35314194): `FATTA`.
 - **Fetta 5 — `_avvisi_rete` azzerata per ogni test** (V-2 del bot su 35314194): `FATTA`.
-- **Fetta 6 — Timeout del long-poll** (V-4 della verifica esterna #474): `FATTA`. Dichiarati scelta voluta.
+- **Fetta 6 — Timeout del long-poll** (V-4 della verifica esterna #474): `FATTA`, dichiarati scelta voluta.
 - **Fetta 7 — T31g secondo l'ambiente** (V-1 della verifica esterna #475): `FATTA`.
-- **Fetta 8 — Username e `sys.path` rimessi dopo i test di `run_bot`** (V-1 del bot su 032a780e): `FATTA`.
-- **Fetta 9 — Merge di main d1297918 (#477)**: `FATTA` (review #985-LEZ-RETE-merge).
+- **Fetta 8 — Username e `sys.path` rimessi dopo i test di `run_bot`** (V-1 del bot su 032a780e, cosmetica #983 per la notte): `FATTA`.
+- **Fetta 9 — Merge di main**: `FATTA`.
+  - d1297918 (#477): review #985-LEZ-RETE-merge.
+  - ffa92163 (#468): solo documenti, fuori dal perimetro.
 - **Fetta 10 — Limiti dichiarati della #472**: `SALTATA`. Sono limiti dichiarati: cambiarli è una scelta di comportamento.
 - **Fetta 11 — Riserve «Notte #423 e CRM»**: `SALTATA`. Sono dell'area della chat CRM e non sono piccole.
-- **Fetta 12 — Falso rosso del bot su 032a780e**: `SEGNALATO` in bacheca e a M1. La macchina del bot non è toccata.
+- **Fetta 12 — Riserve della #472 aggiunte da main con la #468** (caratteri vuoti di altre categorie, `strip()`, ordine dei codici): `DEFERITA`. Sono arrivate a fetta in corso: proposte a M1 come fetta dopo.
+- **Fetta 13 — Falso rosso del bot su 032a780e**: `SEGNALATO` in bacheca e a M1.
 
 ---
 
 ## §2 GIT DIFF --STAT (sessione)
 
 ```
- .claude/agents/memoria_revisore.md |   3 +++
- gas.py                             |  42 ++++++++++++++++++++++++++++++++----------
- modules/telegram/bot.py            |  17 +++++++++++++----
- reports/bacheca.md                 |   1 +
- reports/diff_sessione.md           |  31 +++++++++++++------------------
+ .claude/agents/memoria_revisore.md |   7 ++++
+ gas.py                             |  42 ++++++++++++++++------
+ modules/telegram/bot.py            |  23 +++++++++---
+ reports/bacheca.md                 |   2 ++
+ reports/diff_sessione.md           |  18 ++++++----
  reports/handoff.md                 | n/d
- reports/stato_progetto.md          |  18 +++++++++++-------
- reports/ultimo_report.md           |  70 ++++++++++++++++++++++++++++++++++++++++------------------------------
- tests/conftest.py                  |  14 ++++++++++++++
- tests/test_unit_kernel.py          |  41 +++++++++++++++++++++++++++++++++--------
- tests/test_unit_telegram_voce.py   |  75 +++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++----
+ reports/stato_progetto.md          |  14 ++++----
+ reports/ultimo_report.md           |  95 +++++++++++++++++++++++++++-----------------------
+ tests/conftest.py                  |  16 +++++++++
+ tests/test_unit_kernel.py          |  41 +++++++++++++++++-----
+ tests/test_unit_notte.py           |   2 ++
+ tests/test_unit_telegram_voce.py   | 102 +++++++++++++++++++++++++++++++++++++++++++++++++++---
 ```
 
-NB: regola «n/d» (decisione dell'operatore, 2026-10-24). La riga di `reports/handoff.md` dice `n/d` e manca la riga di totale, perché il conteggio di questo file non si può misurare mentre lo si scrive. La base è d1297918 (merge-base con main dopo il merge della #477 nel ramo).
+NB: regola «n/d» (decisione dell'operatore, 2026-10-24). La riga di `reports/handoff.md` dice `n/d` e manca la riga di totale, perché il conteggio di questo file non si può misurare mentre lo si scrive. La base è ffa92163, il merge-base con main dopo il merge della #468 nel ramo.
 
 ## §3 GIT LOG --ONELINE (sessione)
 
 ```
+0ddcb89b Merge di origin/main ffa92163 (#468) nel ramo della #479: stato con #468 tra le mergiate e i testi di main per #474, #478 e #472 più le chiusure della #479; bacheca e memoria unite; report del ramo (regola 3; solo documenti, fuori dal perimetro di review)
+89f3cf19 docs(stato): #479 dopo le review #986 e #987 (tetto degli avvisi, contatore senza global), memoria del revisore
+228ca4a5 fix: contatore dei tentativi persi come lista di un elemento, senza «global» nel modulo del bot (T78p, R-730-2)
+120db7b8 fix: al tetto degli avvisi di rete prima uno scaduto senza taciuti, poi il più vecchio coi tentativi nel totale (ve #479 V-1 su 703db7fe); sys.path controllato nei test di run_bot (anche notte)
+703db7fe docs(fine-task): report e handoff della PR #479 dopo il delta dei test e il merge di main (#477)
 cad8569f Merge di origin/main d1297918 (#477) nel ramo della #479: stato con #477 e #478 tra le mergiate, #479 aperta coi verdetti su 032a780e; memoria unita; report del ramo (regola 3, review #985-LEZ-RETE-merge)
 a2cf9abf test: il giro di run_bot nei test non lascia username né sys.path sporchi (bot #479 V-1); effetto dello sfratto al tetto dichiarato (ve #479 V-2)
 032a780e docs(fine-task): report e handoff della PR #479 (riserve minori di lezioni e rete)
@@ -153,25 +164,87 @@ Review #985-LEZ-RETE-merge: merge in corso di origin/main d1297918 (#477) dentro
 
 Memoria: riga #985-LEZ-RETE-merge aggiunta al working tree di `/home/user/Gas/.claude/agents/memoria_revisore.md` (+1/−0). NON è salvata in git (merge in corso): come dici, va nel tuo commit di fine-task.
 
+### Review #986-LEZ-RETE (APPROVATO, diff committato in 120db7b8, sha256 284092f6)
+
+## VERDETTO: APPROVATO
+
+Review #986-LEZ-RETE: delta su 703db7fe (PR #479).
+- Diff staged su claude/riserve-minori-lez-rete-notte: 4 file, +55/−20. Lo sha256 è 284092f6 (284092f63ae943e10eaf3f9cc5c70c8943d97d23e51c68bc2a8d4b85ee37ef4c), uguale all'inizio e alla fine della review.
+- Letture obbligatorie: CLAUDE.md in contesto; coda della memoria.
+- Numero: #985 è la mia del merge; su main la chat R4 arriva a #984, quindi questa è la #986.
+- `tests/test_unit_telegram_voce.py` + `tests/test_unit_notte.py` nella stessa sessione, sull'indice: 364 passed. Mutanti: 9 uccisi su 10.
+
+**Elementi esaminati**
+- `modules/telegram/bot.py:134` e `modules/telegram/bot.py:137` — la nuova politica al tetto. Rischio: V-1 della verifica esterna #479, che è una regressione della politica che io avevo approvato nella #982. Esito: **ok, chiusa**.
+  - Al tetto esce prima un avviso con l'intervallo scaduto e senza taciuti; se non c'è, il più vecchio in assoluto.
+  - In entrambi i casi i suoi tentativi (1 + taciuti) passano in `_avvisi_rete_persi`. Il totale di `_rete_tornata` resta quindi esatto; si perde solo il «(altre N volte)» dell'avviso tolto.
+  - Tutto avviene sotto lock. `_tg_post` è invariato, quindi T78p non cambia.
+  - Mutanti uccisi:
+    - «senza scadenza», cioè la politica della #982;
+    - «sempre il più vecchio»;
+    - «`>=` diventa `>`»;
+    - «persi non accumulati»;
+    - «persi senza i taciuti».
+- `modules/telegram/bot.py:152` — `_rete_tornata` somma e azzera i persi. Esito: **ok**. Uccisi «persi non sommati al ritorno» e «persi non azzerati al ritorno».
+  - Uccido anche «conftest senza azzerare i persi» (3 failed): la fixture di `tests/conftest.py` serve davvero.
+- `tests/test_unit_telegram_voce.py:614` e `tests/test_unit_telegram_voce.py:726` — il controllo su `sys.path` ora sta nei due test che lanciano `run_bot`. Esito: **ok**. L'oggetto vero viene preso PRIMA della copia e confrontato dopo il giro: il controllo è significativo e non dipende più dalle altre suite.
+- `tests/test_unit_notte.py:1312` e `tests/test_unit_notte.py:1574` — la copia di `sys.path` nei due test della notte. Esito: **cosmetica**. Il mutante «notte senza copia» sopravvive: la cosmetica #983 è chiusa nel codice, ma nessun test la controlla più.
+
+**Rischi esplicitamente esclusi (non verificati)**
+- La suite del kernel non l'ho rilanciata: gas.py non cambia.
+- La suite voce della CI è tua.
+- Il comportamento col bot vero e la rete staccata sul Mac non l'ho provato.
+
+Memoria: riga #986-LEZ-RETE e 1 lezione (una politica di sfratto al tetto va provata col caso peggiore, come quello che ha trovato la verifica esterna; io l'avevo mancato nella #982) aggiunte al working tree di `/home/user/Gas/.claude/agents/memoria_revisore.md` (+2/−0). NON sono salvate in git: come dici, vanno nel tuo commit di fine-task. L'indice sotto review non è stato toccato.
+
+### Review #987-LEZ-RETE (APPROVATO, diff committato in 228ca4a5, sha256 3d7778b0)
+
+## VERDETTO: APPROVATO
+
+Review #987-LEZ-RETE: delta su 120db7b8 (PR #479).
+- Diff staged su claude/riserve-minori-lez-rete-notte: 3 file, +9/−9. Lo sha256 è 3d7778b0 (3d7778b0d03f4a411f13ef6cf3a6d79c13d3b134ed58e29e78293aa76705256c), uguale all'inizio e alla fine della review.
+- Letture obbligatorie: CLAUDE.md in contesto; coda della memoria.
+- Numero: su main esiste già una #985-R4-merge e la mia ultima è #986, quindi questa è la #987.
+
+**Elementi esaminati**
+- `modules/telegram/bot.py:91`, `modules/telegram/bot.py:138` e `modules/telegram/bot.py:154` — il contatore dei tentativi persi diventa una lista di un elemento, `[0] += …` sotto lock, `[0] = 0` al ritorno, senza `global`. Rischio: T78p. Esito: **ok**.
+  - T78p estratto ed eseguito da solo:
+    - a HEAD (120db7b8, il codice che avevo approvato nella #986) FALLISCE con `('global', '_avvisi_rete_persi')`;
+    - sull'indice PASSA.
+  - `[0] +=` modifica un elemento della lista, non rilega il nome: R-730-2 è rispettata.
+- `tests/conftest.py:57` e `tests/test_unit_telegram_voce.py:800` — azzeramento a `[0]` e confronti con `[1]` e `[0]`. Esito: **ok**.
+  - Voce + notte sull'indice: 364 passed.
+  - Mutanti uccisi, 3 su 3: «persi non accumulati», «persi non sommati al ritorno», «persi non azzerati».
+
+**Ammissione**: il FAIL di T78p sulla #986 è una mia mancanza. Avevo già scritto la lezione dopo la #965 («lanciare le guardie statiche che seguono le chiamate») e non l'ho applicata. L'ho registrata come recidiva, con la regola resa esplicita: dopo qualsiasi modifica a `modules/telegram/bot.py`, T78p va lanciato prima del verdetto, perché R-730-2 controlla `global` e i nomi rilegati in tutto il modulo.
+
+**Rischi esplicitamente esclusi (non verificati)**
+- La suite completa del kernel (1369/0), quella di backup e la suite voce della CI sono dati tuoi. Io ho eseguito T78p da solo e voce + notte.
+
+Memoria: riga #987-LEZ-RETE e la lezione sulla recidiva aggiunte al working tree di `/home/user/Gas/.claude/agents/memoria_revisore.md`. Nel working tree ci sono +4 righe rispetto all'indice: le 2 della #986, che a HEAD non risultano salvate, e le 2 di questa review. Non le ho salvate in git: vanno nel tuo commit di fine-task. L'indice sotto review non è stato toccato.
+
+Il merge 0ddcb89b (main ffa92163, #468) tocca solo documenti fuori dal perimetro (`reports/`, memoria del revisore), quindi il revisore non è richiesto.
+
 ## §5 DELTA TEST DEL MOTORE
 
-- `tests/test_unit_kernel.py` (T80lz4 aggiornato, T80lz5 nuovo con due check, T31g secondo l'ambiente), sul commit 3dec2d3a. Dopo cambiano solo test pytest e un commento di `modules/telegram/bot.py`; `gas.py` non cambia:
+- `tests/test_unit_kernel.py` sul codice finale (contatore a lista, T78p verde). Su 120db7b8 era 1368/1, col T78p rosso per il `global`:
 
 ```
 === RIEPILOGO: 1369 PASS, 0 FAIL ===
 exit=0
 ```
 
-- `tests/test_unit_telegram_voce.py`: da 82 a 84 test, `84 passed`.
-- Suite voce come in CI, su 3dec2d3a: `610 passed in 342.22s`.
-- `tests/test_unit_notte.py`: `279 passed`.
-- Sull'albero unito a main: backup cifrato + telegram_voce + notte, `433 passed in 4.91s`.
+- Suite voce come in CI su 120db7b8: `612 passed in 335.71s`. Dopo cambia solo il tipo del contatore.
+- `tests/test_unit_telegram_voce.py`: da 82 a 85 test, `85 passed`.
+- Notte + backup cifrato + telegram_voce nella stessa sessione: `434 passed`.
 
 ## §6 STATO CI
 
 Run del ramo al momento della scrittura (`gh api …/actions/runs?branch=claude/riserve-minori-lez-rete-notte`):
 
 ```
+49601269962	verifica-bot	completed/success	703db7fe
+49601258127	CI	completed/success	703db7fe
 49597026550	verifica-bot	completed/success	032a780e
 49597018927	CI	completed/success	032a780e
 49596667331	verifica-bot	completed/cancelled	3dec2d3a
@@ -180,26 +253,24 @@ Run del ramo al momento della scrittura (`gh api …/actions/runs?branch=claude/
 ```
 
 Mappatura commit → run:
-- `3dec2d3a` (fix): CI 49596604825 failure. È `handoff-check` sul commit che precede l'handoff, atteso; unit-suite era verde. Le due `verifica-bot` sono annullate.
-- `032a780e` (fine-task): CI 49597018927 success. Il workflow verifica-bot 49597026550 è success, ma il check `verifica-bot` è failure per il falso rosso «verdetto ambiguo» (bacheca, 15-12).
-- `a2cf9abf` (delta dei test): nessuna run su questo SHA, pushato insieme al merge.
-- `cad8569f` (merge di main): nessuna run su questo SHA, pushato insieme al fine-task.
-- commit di fine-task (questo file): run non ancora disponibile alla scrittura dell'handoff.
+- `3dec2d3a`: CI 49596604825 failure (`handoff-check` prima dell'handoff, atteso).
+- `032a780e`: CI 49597018927 success; check `verifica-bot` failure per il falso rosso (bacheca 15-12).
+- `703db7fe`: le run elencate su quello SHA. Il check `verifica-bot` è success, APPROVATA.
+- `a2cf9abf`, `cad8569f`: nessuna run propria, pushati con 703db7fe.
+- `120db7b8`, `228ca4a5`, il commit dei documenti e `0ddcb89b`: nessuna run propria, pushati insieme al commit di fine-task.
+- Commit di fine-task (questo file): run non ancora disponibile alla scrittura dell'handoff.
 
 ## §7 RISERVE APERTE
 
-- #982-LEZ-RETE: nessun finding. Cosmetica: il mutante «fixture tolta» sopravvive.
-- #983-LEZ-RETE, cosmetiche:
-  - il test sullo username dipende dall'ordine del file;
-  - i due test della notte che lanciano `run_bot` lasciano ancora la radice in `sys.path` (preesistente).
-- #985-LEZ-RETE-merge, cosmetiche:
-  - la #480 in «PR aperte» (aggiunta in questo commit);
-  - lo stato è a circa 195 righe.
-- Verifica esterna #479 (https://github.com/Gasss23/Gas/pull/479#issuecomment-7743098891):
-  - V-1 BASSA: limite dichiarato;
-  - V-2 BASSA: effetto ora dichiarato nel commento;
-  - V-3 COSMETICA: mutante della fixture;
-  - V-4 COSMETICA: ESC tolto in silenzio come gli altri controlli.
-- Bot su 032a780e: V-1 BASSA chiusa da #983; il falso rosso è per la chat della macchina del bot.
-- V-2 della verifica esterna #478 (il try del filtro di rete inghiotte l'errore senza log): resta aperta, COSMETICA.
-- Non verificato: T31g con fastembed installato ma modello non scaricabile; il bot vero sul Mac.
+- Cosmetiche:
+  - #982: il mutante «fixture tolta» sopravvive.
+  - #983: il test sullo username dipende dall'ordine del file.
+  - #986: nessun test controlla la copia di `sys.path` nei test della notte.
+- Verifica esterna su 703db7fe (https://github.com/Gasss23/Gas/pull/479#issuecomment-7743664824):
+  - V-1 chiusa (#986, #987);
+  - V-2 BASSA: si perde solo il «(altre N volte)» dell'avviso tolto, limite dichiarato;
+  - V-3 COSMETICA: T31g senza fastembed;
+  - V-4 COSMETICA: ESC tolto in silenzio.
+- V-2 della verifica esterna #478 (try del filtro senza log): COSMETICA, aperta.
+- Dalla #472, riportate da main: BASSE sui caratteri vuoti di altre categorie e COSMETICHE su `strip()` e sull'ordine dei codici. Proposte per la fetta dopo.
+- Non verificato: il bot vero sul Mac con la rete staccata a lungo.
