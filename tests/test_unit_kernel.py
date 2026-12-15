@@ -16110,6 +16110,16 @@ try:
           _k126._tipo_diario_tool("notte") == gas._TIPO_TOOL_RISERVATO
           and _k126._tipo_diario_tool(" CRM_Conversione ") == gas._TIPO_TOOL_RISERVATO
           and _k126._tipo_diario_tool("calcola") == "calcola")
+    # bot #481 V-1: uno strumento chiamato proprio «tool_nome_riservato» ha anche lui il
+    # prefisso del nome nel diario, e nel pin il suo esito resta leggibile
+    _k126t = kernel_tmp()
+    _ev126t = _turno_spia78(_k126t, "prova", [[("tool_nome_riservato", '{"a": "b"}')], "fatto"])
+    _d126t = [e["descrizione"] for e in _k126t.memory.diario_recente(10)
+              if e["tipo"] == gas._TIPO_TOOL_RISERVATO]
+    check("T126b strumento «tool_nome_riservato»: prefisso del nome nel diario, esito nel pin",
+          [e["type"] for e in _ev126t][-2:] == ["tool_res", "final"] and len(_d126t) == 1
+          and _d126t[0].startswith("nome=") and "[tool_nome_riservato] [KO]" in _k126t._memoria_pin(),
+          str(_d126t)[:300])
     # round-trip §7: argomenti con « | [KO]» in un turno pulito → nel diario «¦», nel pin [OK]
     _k126r = kernel_tmp()
     _ev126 = _turno_spia78(_k126r, "calcola",

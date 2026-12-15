@@ -3420,7 +3420,9 @@ class GasKernel:
         riservati al kernel (confronto casefold/strip), rimappati su un tipo neutro.
         Così nessuna tool call, nemmeno negata, può fingersi un recap del kernel."""
         n = str(nome or "")
-        riservati = _TIPI_DIARIO_KERNEL | (_TIPI_DIARIO_ALTRI - {_TIPO_TOOL_RISERVATO})
+        # bot #481 V-1: anche il nome «tool_nome_riservato» stesso è riservato, così ogni
+        # riga di quel tipo ha il prefisso «nome=… | » che `_riga_diario_pin` salta
+        riservati = _TIPI_DIARIO_KERNEL | _TIPI_DIARIO_ALTRI
         return _TIPO_TOOL_RISERVATO if n.strip().casefold() in riservati else n
 
     def _tipi_diario_noti(self) -> frozenset:
