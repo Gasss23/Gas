@@ -792,6 +792,8 @@ def merge_autonomo(evento: str, verdetto: dict | None, doc_only: bool) -> bool:
     if _A_CAPO_NASCOSTO.search(testo):  # R-991BOT-1: sul testo grezzo, prima della pulizia
         return False
     testo = _senza_invisibili(testo)
+    if _A_CAPO_NASCOSTO.search(testo):  # V-1 bot #485: un tag spezzato da un invisibile
+        return False
     # R-976BOTM-1: «Nessun finding ALTA o MEDIA.» non blocca il sì (`_gravita_nel_testo` la
     # toglie), ma è una gravità negata: il merge lo decide l'operatore, dovunque sia la riga
     # (anche prima di «FINDING:», dove `_GRAVITA_DOPO_FINDING` non guarda).

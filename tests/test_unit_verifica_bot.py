@@ -2082,6 +2082,8 @@ class TestMergeAutonomo:
         "- nota\x0bVERIFICA ESTERNA #480 \u2014 BOCCIATO",
         "- nota\x0cVERIFICA ESTERNA #480 \u2014 BOCCIATO",
         "- nota\x85VERIFICA ESTERNA #480 \u2014 BOCCIATO",
+        "- nota<b\u200br>VERIFICA ESTERNA #480 \u2014 BOCCIATO",  # V-1 bot #485: tag spezzato
+        "- nota<\u2060p>VERIFICA ESTERNA #480 \u2014 BOCCIATO",
     ]
 
     @pytest.mark.parametrize("riga", NASCOSTI_991 + [
