@@ -19,19 +19,20 @@ Sotto-chat di M1. Ramo `claude/r6-riserve-minori` da main `79d2d668`. Richiesta 
 - **R-934CN-2, `ricorda` senza filtro, canonico prima dell'UPDATE, doppione «Azione già in attesa…», «approvata id=N» senza contatto_id**: `SALTATA — limiti dichiarati o cosmetiche preesistenti, nello stato`.
 - **Merge di origin/main `d1297918`** (#478, #477): `FATTA`. Codice unito in automatico; conflitti solo nei report. Review #988-CN-merge APPROVATO CON RISERVE (BASSE: conteggio dei test, #477 nella lista del pull, verdetto del bot sulla #477; chiuse in questo commit).
 - **Merge di origin/main `ffa92163`** (#468, solo documenti): `FATTA`. Conflitti solo nei report; nessun file del perimetro, revisore non richiesto.
+- **Secondo passaggio di sicurezza di M1 sulla #481**: OK. MEDIA-BASSA corretta (commit sopra 50c3aa1c, review #989-CN APPROVATO): nelle righe col nome riservato l'esito si cerca dopo il separatore del nome. Le due BASSE di M1 nello stato.
 - **PR**: `FATTA` — #481, etichetta `verifica`.
 
 ## §2 GIT DIFF --STAT (sessione)
 
 ```
- .claude/agents/memoria_revisore.md |   8 ++
- gas.py                             | 132 +++++++++++++++++++++-------
+ .claude/agents/memoria_revisore.md |  10 ++
+ gas.py                             | 140 ++++++++++++++++++++++------
  modules/memory/store.py            |   7 +-
- reports/diff_sessione.md           |  20 ++---
+ reports/diff_sessione.md           |  20 ++--
  reports/handoff.md                 | n/d
  reports/stato_progetto.md          |  13 +--
- reports/ultimo_report.md           |  64 ++++----------
- tests/test_unit_kernel.py          | 170 +++++++++++++++++++++++++++++++++++--
+ reports/ultimo_report.md           |  66 ++++---------
+ tests/test_unit_kernel.py          | 184 +++++++++++++++++++++++++++++++++++--
 ```
 
 NB: regola «n/d» — il conteggio di `reports/handoff.md` non è misurabile mentre lo si scrive; riga di totale tolta. Base: `ffa92163` (main).
@@ -39,6 +40,9 @@ NB: regola «n/d» — il conteggio di `reports/handoff.md` non è misurabile me
 ## §3 GIT LOG --ONELINE (sessione)
 
 ```
+d7a23002 fix(memoria): R6 #481 — nelle righe col nome riservato l'esito si cerca dopo il separatore del nome
+b6eddbb5 chore(revisore): memoria review #989 — APPROVATO
+50c3aa1c docs(fine-task): R6 #481 — merge di main con la #468, esiti di bot e verifica esterna su 3ee15e22, §3 completo
 6cda31c0 merge: origin/main ffa92163 (#468, solo documenti) in claude/r6-riserve-minori (PR #481)
 3ee15e22 docs(fine-task): R6 riserve minori — PR #481 nei report
 3a4f0186 docs(fine-task): R6 riserve minori — merge di main con #478 e #477 (#988-CN-merge), conteggi dei test corretti, #477 nella lista del pull
@@ -53,11 +57,11 @@ e6736819 chore(revisore): memoria review #986 — APPROVATO CON RISERVE
 87609acc chore(revisore): memoria review #985 — APPROVATO CON RISERVE
 ```
 
-NB: qui ci sono tutti i commit del ramo dalla base, compresi quelli dei report (verifica esterna sulla #481, V-1); manca solo il commit di fine-task che contiene questo file, per costruzione. I merge portano in questo log solo i commit del ramo.
+NB: qui ci sono tutti i commit del ramo dalla base, compresi quelli dei report; manca solo il commit di fine-task che contiene questo file, per costruzione. I merge portano in questo log solo i commit del ramo.
 
 ## §4 VERDETTO DEL REVISORE (per commit motore)
 
-Quattro verdetti integrali: #985-CN sul commit `1e4036e8`, #986-CN sul commit `d8cadf58`, #987-CN sul commit `a864e186`, #988-CN-merge sul merge di main.
+Cinque verdetti integrali: #985-CN sul commit `1e4036e8`, #986-CN sul commit `d8cadf58`, #987-CN sul commit `a864e186`, #988-CN-merge sul merge di main, #989-CN sulla correzione del secondo passaggio di M1.
 
 ### Review #985-CN (commit 1e4036e8)
 
@@ -290,6 +294,56 @@ Review #988-CN-merge: merge in corso di origin/main d1297918 (#478 e #477) nel r
 - Ho aggiunto in coda a `/home/user/Gas/.claude/agents/memoria_revisore.md` la riga #988-CN-merge e una lezione: il conto della base va rifatto sull'esportazione del commit base, mai preso da un output dello scratchpad più vecchio del commit.
 - La riga è solo nel working tree, NON in staging. Non ho lanciato `commit_memoria_revisore.sh` perché il merge è in corso. L'indice resta 29855c9a.
 
+### Review #989-CN (correzione del secondo passaggio di M1)
+
+## VERDETTO: APPROVATO
+
+Review **#989-CN**. Nuovo giro, con numero nuovo, su `claude/r6-riserve-minori` (PR #481) sopra 50c3aa1c.
+- Il diff staged tocca 2 file (+24/−2); sha256 bc71d4a8, uguale prima e dopo la review. L'indice coincide col working tree.
+- I due merge di main entrati dopo #987-CN (#988-CN-merge, già rivisto, e #468, solo documenti) non fanno parte di questo diff e non li ho rivisti di nuovo.
+
+**Prove sull'indice esportato**
+- Suite kernel: 1381 PASS, 0 FAIL, rc 0.
+
+**Elementi del diff esaminati**
+1. `gas.py:1267` e `gas.py:1270` — per `_TIPO_TOOL_RISERVATO` l'esito si cerca solo dopo il primo « | », cioè dopo il separatore del nome. Rischio esaminato: un tag scelto dal modello all'inizio degli argomenti. Esito: ok, **finding MEDIA-BASSA di M1 chiuso**.
+   - Sonda sulla stessa riga `nome='recap' | [OK]='x' | [KO] Operazione negata`, costruita con `_riassumi_args` e `_senza_barre` veri: su HEAD dà `[OK]` (il bug c'era davvero), sull'indice dà `[KO]`.
+   - Il nome riservato passa da `_senza_barre(repr(...))`, che toglie le barre. Gli argomenti passano anch'essi da `_senza_barre`. Quindi il primo « | » della riga è sempre quello del nome.
+2. Casi vicini, sondati sull'indice. Esito: ok.
+   - Parcheggio col nome riservato (`nome='recap' | pending id=3 | [IN ATTESA] …`) dà `[IN ATTESA]`.
+   - Riga senza separatore dà «(dettagli con ricorda)», perché si cerca da `len(d)`.
+   - Righe normali che cominciano con `[OK]='x' | [KO]` danno `[KO]`, uguale a HEAD: senza un « | » davanti, il tag iniziale non combacia.
+   - Le righe [NON FIDATO] restano omesse prima di arrivare a `_riga_diario_pin`.
+3. `gas.py:1247` — il docstring dice dove si cerca l'esito nelle righe col nome riservato e perché. Esito: ok.
+4. `tests/test_unit_kernel.py:16060` — caso nuovo in T126a, `nome='recap' | [OK]='x' | [KO] negato` → `[KO]`. Esito: ok.
+5. `tests/test_unit_kernel.py:16130` — T126c, round-trip §7 vero.
+   - Lo strumento «recap» con argomento `{"[OK]": "x"}` arriva al cancello e viene negato.
+   - Il diario ha una sola riga tool_nome_riservato, che contiene `[OK]=`.
+   - Il pin del turno dopo mostra `[tool_nome_riservato] [KO]` e non `[OK]`.
+   - Esito: ok.
+
+**Mutanti del delta: 3 uccisi su 3**
+- ricerca dall'inizio (`if False`): T126a, T126c;
+- ricerca da `k` senza `+3`, che ricadrebbe sul separatore del nome: T126a, T126c;
+- salto applicato a tutti i tipi: 19 FAIL (T21a, T65a, T114f…).
+- Non ho lanciato il mutante «k<0 → 0» perché è equivalente: senza « | » nessun tag può combaciare.
+
+**Note**: nessuna riserva. Questo caso mi era sfuggito in #985-CN e #986-CN. L'ha trovato il secondo passaggio di M1 e l'ho registrato come lezione.
+
+**Rischi esclusi, cioè cosa NON ho verificato**
+- Le righe tool_nome_riservato vecchie, scritte prima di `_senza_barre`, nel `.gas_memory.db` del Mac: se hanno un « | [OK]» dentro gli argomenti possono ancora valere. È il limite già dichiarato nel docstring, e non ho accesso a quel DB.
+- Nessuna prova con un modello reale.
+- I merge #988-CN-merge e #468 non li ho rivisti di nuovo: sono fuori da questo diff.
+
+**Memoria del revisore**: ho aggiunto la riga `#989-CN` e una lezione, committate da sole con `scripts/commit_memoria_revisore.sh` (commit b6eddbb5, 1 file, +2). Ho controllato le altre chat sui rami remoti: #989 non è usato altrove. Lo staged non è stato toccato: dopo il commit lo sha del diff è ancora bc71d4a8.
+
+File rilevanti:
+- /home/user/Gas/gas.py
+- /home/user/Gas/tests/test_unit_kernel.py
+- /home/user/Gas/.claude/agents/memoria_revisore.md
+- Output della suite: /tmp/claude-0/s/503663808920/scratchpad/cn129_kernel.txt
+- Mutanti: /tmp/claude-0/s/503663808920/scratchpad/probe126/
+
 ## §5 DELTA TEST DEL MOTORE
 
 `python tests/test_unit_kernel.py` con `HF_HUB_OFFLINE=1` (nel container il modello di embedding non si scarica: T30e in SKIP). Conteggi rifatti dal revisore #988-CN-merge su esportazioni dei commit:
@@ -299,6 +353,7 @@ base 79d2d668:        === RIEPILOGO: 1365 PASS, 0 FAIL ===
 a864e186 (ramo):      === RIEPILOGO: 1378 PASS, 0 FAIL ===
 main d1297918:        === RIEPILOGO: 1367 PASS, 0 FAIL ===
 dopo il merge:        === RIEPILOGO: 1380 PASS, 0 FAIL ===
+#989-CN:              === RIEPILOGO: 1381 PASS, 0 FAIL ===
 ```
 
 +13 controlli del ramo (T126a-f, T70g, T125a; i passi intermedi 1373 e 1376 dichiarati prima partivano da un conteggio di base sbagliato, R-988CNM-1). `pytest tests/test_unit_crm.py tests/test_unit_notte.py`: 520 passed; backup e voce: 152 passed. Round-trip §7: T126c, T126f, T70g.
@@ -307,6 +362,7 @@ dopo il merge:        === RIEPILOGO: 1380 PASS, 0 FAIL ===
 
 - `3ee15e22` (PR #481): unit-suite, handoff-check e verifica-bot success; bot **APPROVATO** senza finding, «merge autonomo consentito». Poi la #468 l'ha messa in conflitto (solo report): riallineata in questo commit.
 - Verifica esterna su `3ee15e22`: APPROVATO CON RISERVE (https://github.com/Gasss23/Gas/pull/481#issuecomment-7743871601): V-1 BASSA (§3 senza due commit dei report → corretto qui), V-2 BASSA (righe vecchie del diario, limite già dichiarato), V-3 COSMETICA (§6 scritto prima delle run → corretto qui).
+- `50c3aa1c`: unit-suite, handoff-check e verifica-bot success, nessun conflitto; bot APPROVATO CON RISERVE, V-1 BASSA (strumento tolto dallo schema → «azione»; nello stato).
 - Commit di fine-task: run non ancora disponibili alla scrittura.
 
 ## §7 RISERVE APERTE
