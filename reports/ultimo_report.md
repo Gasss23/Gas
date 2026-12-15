@@ -50,3 +50,4 @@ Sotto-chat di M1, ramo `claude/bot-riserve-minori`, PR #480. Compiti (M1, 15-12)
   - Il bot però cita quelle forme come esempi tra «», e `_RIGA_TITOLO` le legge come titoli.
   - Rimedio: un commit nuovo, questo fine-task, che porta nello stato anche i verdetti di 78ff7991 e quelli della #482 su 9121bba6.
   - Le correzioni possibili, cioè la forma fissa nel prompt oppure parentesi annidate e «» ammesse, vanno in una fetta dopo.
+- Main si è mosso ancora con la #484 (solo documenti, d441e4d4): ramo riallineato con 1b134864, stato unito, log di sessione del ramo. Nello stato c'è anche il verdetto del bot su 88e455d3: neutral, APPROVATO CON RISERVE, con due BASSE. La V-2 la chiude la #485.

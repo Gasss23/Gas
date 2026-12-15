@@ -1,6 +1,6 @@
 # Diff della sessione — Bot: riserve minori e falso rosso della #479 (PR #480)
 
-Questo file si riscrive a ogni sessione: la storia completa è in git. Base: origin/main ffa92163.
+Questo file si riscrive a ogni sessione: la storia completa è in git. Base: origin/main d441e4d4 (riallineato con 5f10e274 e 1b134864).
 
 - `scripts/bot_esito.py`:
   - prefisso di `_RIGA_NESSUN_GRAVE` con grassetto e NBSP (R-984BOT-1);
