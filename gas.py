@@ -29,6 +29,7 @@ from openai import OpenAI
 from modules.memory import MemoryStore, default_db_path, STATI_CHIUSI, STATI_CONTATTO, normalizza_chiave
 from modules.memory import now_iso_da
 from modules.memory.store import CATEGORIE_VIETATE_LEZIONE as _CATEGORIE_VIETATE_LEZIONE
+from modules.memory.store import carattere_vuoto_lezione as _carattere_vuoto_lezione
 from modules.memory import VectorStore, default_vectors_path, EMBED_MODEL_NAME
 from brains.model_ids import (
     MODEL_GEMINI_LITE, MODEL_GEMINI_FLASH, MODEL_GROQ, MODEL_OPENROUTER, MODEL_OLLAMA,
@@ -125,12 +126,14 @@ def _lezione_una_riga(testo: Any) -> str:
 def _lezione_visibile(testo: Any, tetto: Optional[int] = None) -> str:
     """Per `gas lezioni lista` (cosmetica #963): ogni carattere invisibile o di controllo
     (le stesse categorie che `aggiungi_lezione` rifiuta) si vede come ⟨U+XXXX⟩, così chi
-    approva una lezione scritta prima del rifiuto vede anche un RLO o un a-capo Unicode.
+    approva una lezione scritta prima del rifiuto vede anche un RLO o un a-capo Unicode, e
+    anche i caratteri vuoti che non sono spazi (riempitivi Hangul, U+034F, selettori di
+    variante, braille vuoto: bot su bef86f04 e 26084e2e, #472).
     Con `tetto` (verifica esterna #478 V-1) il testo VISIBILE resta entro `tetto` caratteri
     più «…»: si taglia DOPO l'espansione e solo tra un pezzo e l'altro, mai a metà di un
     ⟨U+XXXX⟩ (cosmetica #971), e 80 caratteri invisibili non diventano 640."""
     pezzi = (f"⟨U+{ord(ch):04X}⟩" if unicodedata.category(ch) in _CATEGORIE_VIETATE_LEZIONE
-             else ch for ch in str(testo))
+             or _carattere_vuoto_lezione(ch) else ch for ch in str(testo))
     if tetto is None:
         return "".join(pezzi)
     uscita: List[str] = []

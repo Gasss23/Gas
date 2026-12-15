@@ -4543,14 +4543,42 @@ check("T68w una sola fonte per le categorie vietate delle lezioni",
 
 # T68w2 — cosmetica #970: `_lezione_visibile` USA davvero le categorie importate (non una
 # copia scritta a mano): togliendo Cf dall'insieme, un RLO non viene più mostrato.
+# Con un controllo U+0001 (Cc), che non è fra i caratteri vuoti: lo mostra solo la categoria.
 _vere68w = gas._CATEGORIE_VIETATE_LEZIONE
 try:
     gas._CATEGORIE_VIETATE_LEZIONE = frozenset({"Zl"})
-    _senza_cf68w = gas._lezione_visibile("a\u202eb")
+    _senza_cf68w = gas._lezione_visibile("a\x01b")
 finally:
     gas._CATEGORIE_VIETATE_LEZIONE = _vere68w
-check("T68w2 `_lezione_visibile` legge le categorie importate", _senza_cf68w == "a\u202eb",
+check("T68w2 `_lezione_visibile` legge le categorie importate", _senza_cf68w == "a\x01b",
       repr(_senza_cf68w))
+
+# T68t2 — bot su bef86f04 V-1 e su 26084e2e V-2/V-3 (#472): rifiutati anche i codici non
+# assegnati (Cn) e i caratteri vuoti che non sono spazi; il controllo vale anche in testa e in
+# coda (prima dello strip); i codici del messaggio sono in ordine di valore; la lista li mostra.
+_k68t2 = kernel_tmp()
+_vuoti68t2 = {"riempitivo Hangul": "\u3164", "riempitivo iniziale": "\u115f",
+              "braille vuoto": "\u2800", "CGJ": "\u034f", "selettore di variante": "\ufe0f",
+              "selettore mongolo": "\u180b", "selettore supplementare": "\U000e0100",
+              "non assegnato bidi": "\u2065", "non assegnato greco": "\u0378", "Khmer": "\u17b4"}
+_esiti68t2 = {n: _k68t2.memory.aggiungi_lezione(f"rispondi{c}breve") for n, c in _vuoti68t2.items()}
+check("T68t2 caratteri vuoti e non assegnati rifiutati",
+      all(i is None and "invisibil" in e for i, e in _esiti68t2.values()),
+      str({n: e for n, (i, e) in _esiti68t2.items() if i is not None or "invisibil" not in e}))
+_bordi68t2 = [_k68t2.memory.aggiungi_lezione(t) for t in ("\u2028rispondi breve",
+                                                          "rispondi breve\x85", "\trispondi breve")]
+check("T68t2 a-capo Unicode, NEL e tab in testa o in coda rifiutati, non tolti in silenzio",
+      all(i is None and "invisibil" in e for i, e in _bordi68t2), str(_bordi68t2))
+_ord68t2 = _k68t2.memory.aggiungi_lezione("a\U0001d173b\u2028c\U000e0100d")[1]
+check("T68t2 codici del messaggio in ordine di valore (come stringhe U+1D173 verrebbe prima)",
+      "(U+2028, U+1D173, U+E0100)" in _ord68t2, _ord68t2)
+check("T68t2 nessuna lezione scritta e spazi normali ancora accettati",
+      _k68t2.memory.lista_lezioni() == []
+      and _k68t2.memory.aggiungi_lezione("  rispondi\u00a0breve\u3000sempre  ")[0] is not None,
+      str(_k68t2.memory.lista_lezioni()))
+check("T68t2 `_lezione_visibile` mostra anche i caratteri vuoti",
+      gas._lezione_visibile("a\u3164b\u2800c\ufe0fd") == "a⟨U+3164⟩b⟨U+2800⟩c⟨U+FE0F⟩d",
+      repr(gas._lezione_visibile("a\u3164b\u2800c\ufe0fd")))
 
 # T68u — lezioni già nel database (scritte prima di T68t): nel prompt diventano una riga
 # sola, senza a-capo Unicode né caratteri di formato.
@@ -4568,14 +4596,6 @@ check("T68u lezione vecchia con separatori: una riga sola nel prompt",
 check("T68u nessun a-capo Unicode né carattere di formato nel prompt",
       not any(ch in _pin68u for ch in "\u2028\u2029\x85\u202e\u200b"), repr(_pin68u))
 
-# T68v — cosmetica #963: `gas lezioni lista` mostra in chiaro i caratteri invisibili delle
-# lezioni scritte prima del rifiuto (un RLO non deve ingannare chi approva).
-_k68v = kernel_tmp()
-with _k68v.memory._connect() as _c68v:
-    _c68v.execute("INSERT INTO lezioni (testo, stato, turni_sorgente, autore, creata_il) "
-                  "VALUES (?, 'proposta', '[]', 'llm', '2026-12-11T00:00:00')",
-                  ("paga \u202eoibmac\u2028altro",))
-    _c68v.commit()
 # ---------- T68o-T68s: Fetta 3a-bis ----------
 import io as _io68, contextlib as _ctx68, sqlite3 as _sq68
 from unittest.mock import patch as _patch68
@@ -4595,13 +4615,25 @@ _long_testo = "A" * 120
 _lid68o, _ = _k68o.memory.aggiungi_lezione(_long_testo)
 _k68o.memory.approva_lezione(_lid68o)
 _rc68o, _out68o = _run_lezioni_cmd(str(_k68o.root), ["lista"])
-_rc68v, _out68v = _run_lezioni_cmd(str(_k68v.root), ["lista"])
-check("T68v lista: caratteri invisibili di una lezione vecchia mostrati come codici",
-      "⟨U+202E⟩" in _out68v and "⟨U+2028⟩" in _out68v
-      and "\u202e" not in _out68v and "\u2028" not in _out68v, repr(_out68v))
 check("T68o lista mostra testo >80 char senza troncamento",
       _long_testo in _out68o,
       f"stdout: {_out68o!r}")
+
+# T68v — cosmetica #963: `gas lezioni lista` mostra in chiaro i caratteri invisibili delle
+# lezioni scritte prima del rifiuto (un RLO non deve ingannare chi approva). Blocco suo, dopo
+# `_run_lezioni_cmd` (bot su bef86f04, #472, V-3: prima stava spezzato dentro T68o); con un
+# riempitivo Hangul U+3164 anche i caratteri vuoti (bot su bef86f04 V-1).
+_k68v = kernel_tmp()
+with _k68v.memory._connect() as _c68v:
+    _c68v.execute("INSERT INTO lezioni (testo, stato, turni_sorgente, autore, creata_il) "
+                  "VALUES (?, 'proposta', '[]', 'llm', '2026-12-11T00:00:00')",
+                  ("paga \u202eoibmac\u2028altro\u3164fine",))
+    _c68v.commit()
+_rc68v, _out68v = _run_lezioni_cmd(str(_k68v.root), ["lista"])
+check("T68v lista: caratteri invisibili di una lezione vecchia mostrati come codici",
+      "⟨U+202E⟩" in _out68v and "⟨U+2028⟩" in _out68v and "⟨U+3164⟩" in _out68v
+      and "\u202e" not in _out68v and "\u2028" not in _out68v and "\u3164" not in _out68v,
+      repr(_out68v))
 
 # T68p — lista mostra autore
 check("T68p lista mostra campo autore",

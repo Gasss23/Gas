@@ -759,6 +759,11 @@ def test_filtro_che_si_rompe_lascia_passare_l_avviso(rete, caplog, monkeypatch):
     monkeypatch.setattr(bot, "_ora_rete", rotto)
     assert bot._tg_post(BASE, "getUpdates", {"offset": 0}) is None
     assert len(_avvisi(caplog)) == 1 and "getUpdates" in _avvisi(caplog)[0]
+    # verifica esterna #478 V-2: l'errore del filtro si scrive, una volta sola, sul registro figlio
+    assert bot._tg_post(BASE, "getUpdates", {"offset": 0}) is None
+    rotti = [r.getMessage() for r in caplog.records if r.name == "modules.telegram.bot.filtro_rete"]
+    assert len(rotti) == 1 and "RuntimeError: orologio rotto" in rotti[0], rotti
+    assert len(_avvisi(caplog)) == 2  # e gli avvisi passano tutti
 
 
 def test_al_tetto_si_dimentica_solo_l_avviso_piu_vecchio(rete, caplog):
@@ -780,7 +785,7 @@ def test_al_tetto_si_dimentica_solo_l_avviso_piu_vecchio(rete, caplog):
 
 
 def test_al_tetto_si_toglie_prima_uno_scaduto_senza_taciuti(rete, caplog):
-    """Verifica esterna #478 V-2: al tetto si toglie prima un avviso con l'intervallo scaduto
+    """Bot su 28c7129e (#478) V-2: al tetto si toglie prima un avviso con l'intervallo scaduto
     e senza taciuti (non tace più niente e non ha conteggi), anche se ce n'è uno più vecchio."""
     for i in range(bot.AVVISI_RETE_MAX):
         rete["errore"] = OSError(f"errore numero {i}")

@@ -74,8 +74,34 @@ TRANSIZIONI_LEZIONE: Dict[str, frozenset] = {
 }
 LEZIONE_TESTO_MAX: int = 300
 # Categorie Unicode vietate nel testo di una lezione: a-capo e paragrafi Unicode (Zl, Zp),
-# controlli (Cc, anche tab e NEL), formato (Cf: bidi, larghezza zero), surrogati (Cs).
-CATEGORIE_VIETATE_LEZIONE = frozenset({"Zl", "Zp", "Cc", "Cf", "Cs"})
+# controlli (Cc, anche tab e NEL), formato (Cf: bidi, larghezza zero), surrogati (Cs) e
+# codici non assegnati (Cn, come U+2065: bot su bef86f04, #472, V-1).
+CATEGORIE_VIETATE_LEZIONE = frozenset({"Zl", "Zp", "Cc", "Cf", "Cs", "Cn"})
+# Bot su bef86f04 V-1 e su 26084e2e V-2 (#472): caratteri che a schermo non si vedono o
+# sembrano vuoti ma non sono spazi, di categorie che sopra non ci sono. Sono gli intervalli
+# Default_Ignorable_Code_Point di Unicode (riempitivi Hangul U+115F, U+1160, U+3164, U+FFA0;
+# U+034F; selettori di variante U+180B-U+180F, U+FE00-U+FE0F, U+E0100-U+E01EF dentro
+# U+E0000-U+E0FFF; Khmer U+17B4-U+17B5; ...) più il braille vuoto U+2800. Limite dichiarato:
+# così anche le emoji col selettore di variante (es. «⚠️») sono rifiutate, come quelle con
+# ZWJ. Restano accettati, perché si vedono come spazi: NBSP e gli altri spazi Zs (U+3000).
+INTERVALLI_VUOTI_LEZIONE: Tuple[Tuple[int, int], ...] = (
+    (0x00AD, 0x00AD), (0x034F, 0x034F), (0x061C, 0x061C), (0x115F, 0x1160),
+    (0x17B4, 0x17B5), (0x180B, 0x180F), (0x200B, 0x200F), (0x202A, 0x202E),
+    (0x2060, 0x206F), (0x2800, 0x2800), (0x3164, 0x3164), (0xFE00, 0xFE0F),
+    (0xFEFF, 0xFEFF), (0xFFA0, 0xFFA0), (0xFFF0, 0xFFF8), (0x1BCA0, 0x1BCA3),
+    (0x1D173, 0x1D17A), (0xE0000, 0xE0FFF),
+)
+
+
+def carattere_vuoto_lezione(c: str) -> bool:
+    """Vero per i caratteri di INTERVALLI_VUOTI_LEZIONE (invisibili o vuoti, non spazi)."""
+    o = ord(c)
+    return any(a <= o <= b for a, b in INTERVALLI_VUOTI_LEZIONE)
+
+
+def carattere_vietato_lezione(c: str) -> bool:
+    """Vero se il carattere non può stare in una lezione: categoria vietata o carattere vuoto."""
+    return unicodedata.category(c) in CATEGORIE_VIETATE_LEZIONE or carattere_vuoto_lezione(c)
 
 # --- Coda approvazioni (cancello, Fetta C3 — design_cancello.md §4a/§C3) ---
 # Stati di una richiesta di approvazione. Si esce da 'pending' UNA sola volta:
@@ -1671,19 +1697,23 @@ class MemoryStore:
         """Inserisce una nuova lezione in stato 'proposta'. Solo INSERT (mai OR REPLACE).
         Ritorna (id, '') in caso di successo, (None, msg_errore) altrimenti.
         Testo: non vuoto, max LEZIONE_TESTO_MAX caratteri — nessun troncamento silenzioso."""
-        testo = testo.strip() if testo else ""
-        if not testo:
-            return None, "Il testo della lezione non può essere vuoto."
-        if "\n" in testo or "\r" in testo:
+        grezzo = testo or ""
+        if "\n" in grezzo or "\r" in grezzo:
             return None, "Il testo della lezione non può contenere a-capo (\\n, \\r): una lezione = una riga."
         # Roadmap §5.4: a-capo Unicode (U+2028, U+2029, NEL), altri controlli (tab, VT, FF…)
         # e caratteri di formato (bidi come U+202E, spazi a larghezza zero) farebbero una
         # riga finta nel prompt o nasconderebbero all'operatore quello che approva.
-        invisibili = sorted({f"U+{ord(c):04X}" for c in testo
-                             if unicodedata.category(c) in CATEGORIE_VIETATE_LEZIONE})
+        # Bot su 26084e2e V-3 (#472): il controllo si fa PRIMA dello strip(), così anche in
+        # testa o in coda si rifiutano invece di sparire in silenzio, e i codici del messaggio
+        # sono in ordine di valore (U+2028 prima di U+E0100), non di stringa.
+        invisibili = sorted({ord(c) for c in grezzo if carattere_vietato_lezione(c)})
         if invisibili:
+            codici = ", ".join(f"U+{o:04X}" for o in invisibili)
             return None, ("Il testo della lezione contiene caratteri invisibili o di controllo "
-                          f"({', '.join(invisibili)}): una lezione = una riga di testo visibile.")
+                          f"({codici}): una lezione = una riga di testo visibile.")
+        testo = grezzo.strip()
+        if not testo:
+            return None, "Il testo della lezione non può essere vuoto."
         if len(testo) > LEZIONE_TESTO_MAX:
             return None, (f"Il testo supera il limite di {LEZIONE_TESTO_MAX} caratteri "
                           f"({len(testo)} forniti). Non si tronca: accorcia il testo.")
