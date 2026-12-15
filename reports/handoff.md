@@ -18,6 +18,7 @@ Sotto-chat di M1. Ramo `claude/r6-riserve-minori` da main `79d2d668`. Richiesta 
 - **Decisione 9 e riserve legate (R-932CN-3, Mn/Cn nel pin)**: `SALTATA — richiesta di M1: la decisione 9 aspetta l'operatore`.
 - **R-934CN-2, `ricorda` senza filtro, canonico prima dell'UPDATE, doppione «Azione già in attesa…», «approvata id=N» senza contatto_id**: `SALTATA — limiti dichiarati o cosmetiche preesistenti, nello stato`.
 - **Merge di origin/main `d1297918`** (#478, #477): `FATTA`. Codice unito in automatico; conflitti solo nei report. Review #988-CN-merge APPROVATO CON RISERVE (BASSE: conteggio dei test, #477 nella lista del pull, verdetto del bot sulla #477; chiuse in questo commit).
+- **Merge di origin/main `ffa92163`** (#468, solo documenti): `FATTA`. Conflitti solo nei report; nessun file del perimetro, revisore non richiesto.
 - **PR**: `FATTA` — #481, etichetta `verifica`.
 
 ## §2 GIT DIFF --STAT (sessione)
@@ -26,18 +27,21 @@ Sotto-chat di M1. Ramo `claude/r6-riserve-minori` da main `79d2d668`. Richiesta 
  .claude/agents/memoria_revisore.md |   8 ++
  gas.py                             | 132 +++++++++++++++++++++-------
  modules/memory/store.py            |   7 +-
- reports/diff_sessione.md           |  28 +++---
+ reports/diff_sessione.md           |  20 ++---
  reports/handoff.md                 | n/d
- reports/stato_progetto.md          |  20 +++--
- reports/ultimo_report.md           |  39 +++------
+ reports/stato_progetto.md          |  13 +--
+ reports/ultimo_report.md           |  64 ++++----------
  tests/test_unit_kernel.py          | 170 +++++++++++++++++++++++++++++++++++--
 ```
 
-NB: regola «n/d» — il conteggio di `reports/handoff.md` non è misurabile mentre lo si scrive; riga di totale tolta. Base: `d1297918` (main).
+NB: regola «n/d» — il conteggio di `reports/handoff.md` non è misurabile mentre lo si scrive; riga di totale tolta. Base: `ffa92163` (main).
 
 ## §3 GIT LOG --ONELINE (sessione)
 
 ```
+6cda31c0 merge: origin/main ffa92163 (#468, solo documenti) in claude/r6-riserve-minori (PR #481)
+3ee15e22 docs(fine-task): R6 riserve minori — PR #481 nei report
+3a4f0186 docs(fine-task): R6 riserve minori — merge di main con #478 e #477 (#988-CN-merge), conteggi dei test corretti, #477 nella lista del pull
 b1c32849 chore(revisore): memoria review #988 — APPROVATO CON RISERVE
 f7e3ea56 merge: origin/main d1297918 (#478 #477) in claude/r6-riserve-minori
 0dbe229d docs(fine-task): R6 riserve minori della memoria — report, stato e dossier con le review #985-CN, #986-CN, #987-CN
@@ -49,7 +53,7 @@ e6736819 chore(revisore): memoria review #986 — APPROVATO CON RISERVE
 87609acc chore(revisore): memoria review #985 — APPROVATO CON RISERVE
 ```
 
-NB: il commit di fine-task che contiene questo file non compare in questo log, per costruzione. Il merge porta in questo log solo i commit del ramo.
+NB: qui ci sono tutti i commit del ramo dalla base, compresi quelli dei report (verifica esterna sulla #481, V-1); manca solo il commit di fine-task che contiene questo file, per costruzione. I merge portano in questo log solo i commit del ramo.
 
 ## §4 VERDETTO DEL REVISORE (per commit motore)
 
@@ -301,7 +305,9 @@ dopo il merge:        === RIEPILOGO: 1380 PASS, 0 FAIL ===
 
 ## §6 STATO CI
 
-PR #481 aperta con l'etichetta `verifica`; alla scrittura le run del commit di fine-task non sono ancora disponibili.
+- `3ee15e22` (PR #481): unit-suite, handoff-check e verifica-bot success; bot **APPROVATO** senza finding, «merge autonomo consentito». Poi la #468 l'ha messa in conflitto (solo report): riallineata in questo commit.
+- Verifica esterna su `3ee15e22`: APPROVATO CON RISERVE (https://github.com/Gasss23/Gas/pull/481#issuecomment-7743871601): V-1 BASSA (§3 senza due commit dei report → corretto qui), V-2 BASSA (righe vecchie del diario, limite già dichiarato), V-3 COSMETICA (§6 scritto prima delle run → corretto qui).
+- Commit di fine-task: run non ancora disponibili alla scrittura.
 
 ## §7 RISERVE APERTE
 
