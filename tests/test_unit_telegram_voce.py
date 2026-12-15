@@ -697,10 +697,42 @@ def test_tetto_degli_avvisi_ricordati(rete, caplog):
     assert len(bot._avvisi_rete) <= bot.AVVISI_RETE_MAX
 
 
-def test_il_giro_del_bot_dice_quando_la_rete_torna():
-    import inspect
-    sorgente = inspect.getsource(bot.run_bot)
-    assert '_tg_post(base_url, "getUpdates"' in sorgente and "_rete_tornata()" in sorgente
+def test_il_giro_del_bot_dice_quando_la_rete_torna(rete, caplog, monkeypatch, tmp_path):
+    """Bot su 35314194 (#474) V-1: prima il test guardava solo il sorgente di `run_bot`. Ora
+    gira il giro vero, con il vero `_tg_post` e il filtro: tre getUpdates a vuoto per rete
+    giù (un solo avviso), una risposta (una riga «di nuovo raggiungibile»), poi Ctrl-C."""
+    import types
+    import gas
+    monkeypatch.setenv("TELEGRAM_BOT_TOKEN", "finto")
+    monkeypatch.setenv("TELEGRAM_ALLOWED_IDS", str(CHAT))
+    giri = {"n": 0}
+
+    def urlopen(req, timeout=0):
+        metodo = req.full_url.rsplit("/", 1)[-1]
+        if metodo == "getMe":
+            return io.BytesIO(b'{"ok": true, "result": {"username": "gas"}}')
+        assert metodo == "getUpdates", metodo
+        giri["n"] += 1
+        if giri["n"] <= 3:
+            raise bot.urllib.error.URLError("rete giù")
+        if giri["n"] == 4:
+            return io.BytesIO(b'{"ok": true, "result": []}')
+        raise KeyboardInterrupt
+    monkeypatch.setattr(bot.urllib.request, "urlopen", urlopen)
+    monkeypatch.setattr(bot, "avvisa_firme_scadute", lambda m: 0)
+    monkeypatch.setattr(bot, "invia_promemoria_crm", lambda k: None)
+    monkeypatch.setattr(bot, "_raccogli_giri", lambda: None)
+    monkeypatch.setattr(bot, "_controlla_esiti_richieste", lambda r: None)
+    monkeypatch.setattr(bot, "_chiudi_voce", lambda: None)
+    monkeypatch.setattr(bot.time, "sleep", lambda s: None)
+    monkeypatch.setattr(gas, "GasKernel", lambda root_dir=None: types.SimpleNamespace(memory=None))
+    assert bot.run_bot(str(tmp_path)) == 0
+    avvisi = _avvisi(caplog)
+    assert giri["n"] == 5, giri
+    assert sum("URLError" in a for a in avvisi) == 1, avvisi
+    tornata = [a for a in avvisi if "raggiungibile" in a]
+    assert len(tornata) == 1 and "almeno 3" in tornata[0], avvisi
+    assert bot._avvisi_rete == {}
 
 
 def test_filtro_che_si_rompe_lascia_passare_l_avviso(rete, caplog, monkeypatch):
@@ -729,3 +761,27 @@ def test_al_tetto_si_dimentica_solo_l_avviso_piu_vecchio(rete, caplog):
     assert not any(k.endswith("errore numero 0") for k in chiavi)
     voce1 = [v for k, v in bot._avvisi_rete.items() if k.endswith("errore numero 1")]
     assert voce1 and voce1[0][1] == 1
+
+
+def test_al_tetto_si_toglie_prima_un_avviso_senza_taciuti(rete, caplog):
+    """Verifica esterna #478 V-2: al tetto si toglie l'avviso più vecchio tra quelli SENZA
+    taciuti, così i conteggi non si perdono; se tutti ne hanno, il più vecchio in assoluto."""
+    for i in range(bot.AVVISI_RETE_MAX):
+        rete["errore"] = OSError(f"errore numero {i}")
+        bot._tg_post(BASE, "getUpdates", {"offset": 0})
+        rete["ora"] += 1
+    for i in range(bot.AVVISI_RETE_MAX):
+        if i != 7:  # tutti tranne il 7 hanno un avviso taciuto
+            rete["errore"] = OSError(f"errore numero {i}")
+            bot._tg_post(BASE, "getUpdates", {"offset": 0})
+    rete["errore"] = OSError("errore nuovo")
+    bot._tg_post(BASE, "getUpdates", {"offset": 0})
+    chiavi = list(bot._avvisi_rete)
+    assert not any(k.endswith("errore numero 7") for k in chiavi), chiavi
+    voce0 = [v for k, v in bot._avvisi_rete.items() if k.endswith("errore numero 0")]
+    assert voce0 and voce0[0][1] == 1  # il più vecchio tiene il suo conteggio
+    rete["errore"] = OSError("errore ancora più nuovo")  # ora tutti hanno taciuti, tranne il nuovo
+    bot._avvisi_rete[next(k for k in chiavi if k.endswith("errore nuovo"))][1] = 1
+    bot._tg_post(BASE, "getUpdates", {"offset": 0})
+    assert not any(k.endswith("errore numero 0") for k in bot._avvisi_rete)
+    assert len(bot._avvisi_rete) == bot.AVVISI_RETE_MAX
