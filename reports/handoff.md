@@ -34,13 +34,13 @@
  .claude/agents/memoria_revisore.md                |  15 ++++++
  .github/workflows/verifica-bot.yml                |   8 ++-
  reports/bacheca.md                                |   1 +
- reports/diff_sessione.md                          |  31 ++++++++----
+ reports/diff_sessione.md                          |  31 +++++++----
  reports/handoff.md                                | n/d
- reports/stato_progetto.md                         |  24 ++++++---
- reports/ultimo_report.md                          |  72 +++++++++++++-------------
+ reports/stato_progetto.md                         |  26 +++++++---
+ reports/ultimo_report.md                          |  77 ++++++++++++++--------------
  scripts/bot_esito.py                              |  41 ++++++++++++---
  tests/dati_verifica_bot/verdetto_479_032a780e.txt |  33 ++++++++++++
- tests/test_unit_verifica_bot.py                   | 246 ++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++--------------
+ tests/test_unit_verifica_bot.py                   | 246 +++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++--------------
 ```
 
 NB (regola «n/d»): il conteggio di `reports/handoff.md` non si può misurare mentre lo si scrive. Per questo la sua riga dice n/d e la riga di totale è tolta. Gli altri conteggi vengono da `git diff --cached --stat=400 ffa92163` con i report in stage. `reports/roadmap.md` e `reports/setup_backup_cifrato.md` non compaiono: col merge 5f10e274 il ramo li ha presi uguali a main.
@@ -48,6 +48,7 @@ NB (regola «n/d»): il conteggio di `reports/handoff.md` non si può misurare m
 ## §3 GIT LOG --ONELINE (sessione)
 
 ```
+78ff7991 docs(fine-task): #480, report, stato e handoff con il falso rosso della #479 e i verdetti #984-#991-BOT; bacheca col rimedio
 5f10e274 Merge di origin/main ffa92163 (#468, solo documenti) nel ramo delle riserve minori del bot (PR #480): stato e memoria del revisore uniti (regola 3), log di sessione del ramo
 a8002cb9 fix(bot): falso rosso della #479 — le citazioni «Verifica esterna #N V-n (…): VERO/FALSO/PARZIALE» non sono titoli; con una gravità ALTA/MEDIA, un \r o un tag HTML nella riga restano titoli, e con una citazione il merge autonomo dice no (R-986BOT-1, R-987BOT-1, R-988BOT-1, R-989BOT-1, R-990BOT-1)
 34c75a9f chore(revisore): memoria review #991 — APPROVATO CON RISERVE
@@ -62,7 +63,7 @@ d2a3054f chore(revisore): memoria review #985 — APPROVATO CON RISERVE
 28bf1f57 chore(revisore): memoria review #984 — APPROVATO CON RISERVE
 ```
 
-NB: il commit di fine-task che contiene questo file non compare in questo log, per costruzione. 09743dde è il fine-task del primo giro. 5f10e274 è il merge di origin/main ffa92163 (#468, solo documenti): stato e memoria sono uniti (regola 3), i log di sessione sono quelli del ramo. Non tocca il perimetro.
+NB: il commit di fine-task che contiene questo file non compare in questo log, per costruzione. 09743dde è il fine-task del primo giro, 78ff7991 quello del secondo (rifatto qui per il falso rosso del bot e i verdetti nuovi). 5f10e274 è il merge di origin/main ffa92163 (#468, solo documenti): stato e memoria sono uniti (regola 3), i log di sessione sono quelli del ramo. Non tocca il perimetro.
 
 ## §4 VERDETTO DEL REVISORE (per commit motore)
 
@@ -561,20 +562,23 @@ File utili:
 
 ## §6 STATO CI
 
-Ultime run del ramo alla scrittura, dall'API (`gh api repos/Gasss23/Gas/actions/runs?branch=claude/bot-riserve-minori&per_page=4`; `gh run list` non è disponibile qui, solo REST):
+Ultime run del ramo alla scrittura, dall'API (`gh api repos/Gasss23/Gas/actions/runs?branch=claude/bot-riserve-minori&per_page=3`; `gh run list` non è disponibile qui, solo REST):
 
 ```
-completed	success	Bot: riserve minori (mutanti della regex rifattibili, grassetto e NBSP	verifica-bot	claude/bot-riserve-minori	pull_request_target	49600469457	09743dde
-completed	success	docs(fine-task): #480, report, stato e handoff con i verdetti #984-BO…	CI	claude/bot-riserve-minori	push	49600458833	09743dde
-completed	success	Bot: riserve minori (mutanti della regex rifattibili, grassetto e NBSP	verifica-bot	claude/bot-riserve-minori	pull_request_target	49600009957	d12956a4
-completed	skipped	Bot: riserve minori (mutanti della regex rifattibili, grassetto e NBSP	verifica-bot	claude/bot-riserve-minori	pull_request_target	49599988894	d12956a4
+completed	success	Bot: riserve minori e falso rosso della #479 (citazioni «Verifica este	verifica-bot	claude/bot-riserve-minori	pull_request_target	49617037774	78ff7991
+in_progress	null	docs(fine-task): #480, report, stato e handoff con il falso rosso del…	CI	claude/bot-riserve-minori	push	49617033253	78ff7991
+completed	success	Bot: riserve minori e falso rosso della #479 (citazioni «Verifica este	verifica-bot	claude/bot-riserve-minori	pull_request_target	49600469457	09743dde
 ```
 
 Mappatura commit → run:
 - 28bf1f57, d2a3054f: nessuna run su questi SHA (pushati insieme a d12956a4).
 - d12956a4: run della CI non trovata nell'elenco del ramo. C'è la run del bot 49600009957 (success).
 - 09743dde: CI 49600458833 success (`unit-suite`, `handoff-check`, `smista` success). Il bot 49600469457 dà il check `verifica-bot` neutral, «sì del bot sulla macchina del bot: decide l'operatore», APPROVATO CON RISERVE con V-1 COSMETICA = R-985BOT-1.
-- 928104fe, 2f56d85c, 03d20d1b, e8091c2b, 9e02e17c, 34c75a9f, a8002cb9, 5f10e274 e il commit di fine-task: run non ancora disponibile alla scrittura dell'handoff (non ancora pushati).
+- 928104fe, 2f56d85c, 03d20d1b, e8091c2b, 9e02e17c, 34c75a9f, a8002cb9, 5f10e274: nessuna run su questi SHA. Sono stati pushati insieme a 78ff7991, quindi le run testano solo l'albero di 78ff7991.
+- 78ff7991 (fine-task del secondo giro):
+  - CI 49617033253: `handoff-check` e `smista` success, `unit-suite` in corso alla scrittura;
+  - bot 49617037774: check `verifica-bot` failure «verdetto ambiguo». È un falso rosso: il testo è APPROVATO CON RISERVE con una V-1 BASSA, ma cita come esempi tra «» righe «- Verifica esterna #478, V-1: VERO» (vedi §7).
+- Il commit di fine-task che contiene questo file: run non ancora disponibile alla scrittura dell'handoff.
 
 ## §7 RISERVE APERTE
 
@@ -588,4 +592,13 @@ Mappatura commit → run:
   - lacune di vocabolario uguali a `_gravita_nel_testo`;
   - mutanti vivi (`\b`, «:» facoltativo, `[VRF]`→`V`, radice approvat, `<[a-z]`);
   - una riga di test di 102 caratteri.
+- Verdetti su 78ff7991:
+  - Verifica esterna (commento 7745833032), APPROVATO CON RISERVE:
+    - V-1 BASSA: i sinonimi non coperti nella coda libera danno APPROVE (merge no);
+    - V-2 BASSA = R-991BOT-1.
+  - Bot: falso rosso «verdetto ambiguo». Il suo V-1 BASSA: la lista bianca è più stretta delle forme vere (parentesi annidate, «#478, V-1», «#478 — V-1», «V-1 e V-2»).
+  - Fetta dopo: la forma fissa nel prompt, oppure parentesi annidate e «» ammesse.
+- Riportati nello stato anche i verdetti della #482 su 9121bba6:
+  - verifica esterna V-1 BASSA (manca il test dell'uid dell'orfano), V-3 COSMETICA;
+  - bot V-1 e V-2 COSMETICHE.
 - Preesistenti, decisione dell'operatore: «V-1 (ALTA)» con altri prefissi prima di FINDING, i quadratici della #446, R-161-1, la lista bianca di `merge_autonomo`.

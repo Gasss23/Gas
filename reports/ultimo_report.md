@@ -45,3 +45,8 @@ Sotto-chat di M1, ramo `claude/bot-riserve-minori`, PR #480. Compiti (M1, 15-12)
 - Main si è mosso durante la fetta (#468, solo documenti, ffa92163). Il ramo è riallineato con 5f10e274:
   - stato e memoria uniti;
   - log di sessione del ramo tenuti.
+- Bot su 78ff7991: failure «verdetto ambiguo», un falso rosso della stessa famiglia della #479.
+  - Il verdetto vero è APPROVATO CON RISERVE con una V-1 BASSA: la lista bianca è più stretta delle forme che il bot scrive.
+  - Il bot però cita quelle forme come esempi tra «», e `_RIGA_TITOLO` le legge come titoli.
+  - Rimedio: un commit nuovo, questo fine-task, che porta nello stato anche i verdetti di 78ff7991 e quelli della #482 su 9121bba6.
+  - Le correzioni possibili, cioè la forma fissa nel prompt oppure parentesi annidate e «» ammesse, vanno in una fetta dopo.
