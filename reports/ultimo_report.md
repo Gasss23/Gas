@@ -34,7 +34,7 @@ Fetta chiesta da M1: «le riserve minori aperte della tua area», con ramo nuovo
 
 ## Test
 
-- Backup cifrato: 70 passed su main d1297918, 81 passed sul ramo.
+- Backup cifrato: 70 passed sulla base (d1297918; ffa92163 e d441e4d4 cambiano solo documenti), 81 passed sul ramo.
 - Notte: 279 passed.
 - Kernel: 1367 PASS, 0 FAIL.
 
@@ -43,3 +43,4 @@ Fetta chiesta da M1: «le riserve minori aperte della tua area», con ramo nuovo
 - Main si è mosso durante la fetta: la #468, solo documenti, è stata mergiata come ffa92163.
   - Il ramo è stato riallineato con un merge (00d827c5).
   - L'unico conflitto era la memoria del revisore, unita (regola 3).
+- Poi main si è mosso con la #484 (solo documenti, d441e4d4) e la PR era in conflitto nei report. L'ho riallineata con f560ea84: stato unito, log di sessione del ramo tenuti. Nello stato ho portato anche i verdetti su 9121bba6 e le 4 BASSE del secondo passaggio di M1, che vanno nella PR dopo il merge.

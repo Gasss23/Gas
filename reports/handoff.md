@@ -38,27 +38,31 @@
 ## §2 GIT DIFF --STAT (sessione)
 
 ```
- .claude/agents/memoria_revisore.md |   6 ++++
- modules/backup/cifrato.py          |  80 ++++++++++++++++++++++++++++++++++++-----
- reports/diff_sessione.md           |  25 +++++++------
+ .claude/agents/memoria_revisore.md |   6 ++++++
+ modules/backup/cifrato.py          |  80 +++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++---------
+ reports/diff_sessione.md           |  21 +++++++++++++++------
  reports/handoff.md                 | n/d
- reports/stato_progetto.md          |  24 +++++++------
- reports/ultimo_report.md           |  76 +++++++++++++++++++--------------------
- tests/test_unit_backup_cifrato.py  | 242 +++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++----
+ reports/stato_progetto.md          |  33 +++++++++++++++++++--------------
+ reports/ultimo_report.md           |  48 +++++++++++++++++++++++++++++++++++++-----------
+ tests/test_unit_backup_cifrato.py  | 242 ++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++------
 ```
 
-NB (regola «n/d»): il conteggio di `reports/handoff.md` non si può misurare mentre lo si scrive. Per questo la sua riga dice n/d e la riga di totale è tolta. Gli altri conteggi vengono da `git diff --cached --stat=400 ffa92163`, con i report già in stage.
+NB (regola «n/d»): il conteggio di `reports/handoff.md` non si può misurare mentre lo si scrive. Per questo la sua riga dice n/d e la riga di totale è tolta. Gli altri conteggi vengono da `git diff --cached --stat=400 d441e4d4`, con i report già in stage. La base è il merge-base con main dopo il riallineamento.
 
 ## §3 GIT LOG --ONELINE (sessione)
 
 ```
+f560ea84 Merge di origin/main d441e4d4 (#484, solo documenti) nel ramo della #482: stato unito a mano (regola 3), log di sessione del ramo; verdetti su 9121bba6 e secondo passaggio di M1 nello stato
+9121bba6 docs(fine-task): riserve minori del backup cifrato (R4) — report, handoff e stato (PR #482)
 00d827c5 Merge di origin/main ffa92163 (#468, solo documenti) nel ramo delle riserve minori del backup (PR #482): memoria del revisore unita (regola 3)
 3bd83ac9 fix(r4): riserve minori del backup cifrato — avviso se la cartella di lavoro resta, cartella troppo aperta riportata a 0700, provvisorio orfano tolto, segnali durante la registrazione, test sui collegamenti e sul lstat (secondo passaggio di M1 su #477, S470-1, R-983R4-1, R-954R4-1/2, #462)
 e0ae79ba chore(revisore): memoria review #986 — APPROVATO CON RISERVE
 851c0054 chore(revisore): memoria review #985 — APPROVATO CON RISERVE
 ```
 
-NB: il commit di fine-task che contiene questo file non compare in questo log, per costruzione. 00d827c5 è il merge di origin/main ffa92163 (#468, solo documenti); l'unico conflitto era la memoria del revisore, unita (regola 3). Non tocca il perimetro.
+NB: il commit di fine-task che contiene questo file non compare in questo log, per costruzione. 9121bba6 è il fine-task del primo giro. Due merge, nessuno tocca il perimetro:
+- 00d827c5, merge di origin/main ffa92163 (#468, solo documenti): l'unico conflitto era la memoria del revisore, unita (regola 3);
+- f560ea84, merge di origin/main d441e4d4 (#484, solo documenti): stato unito, log di sessione del ramo; porta nello stato i verdetti su 9121bba6 e il secondo passaggio di M1.
 
 ## §4 VERDETTO DEL REVISORE (per commit motore)
 
@@ -181,9 +185,9 @@ Review #986-R4, delta sul #985-R4. Ramo `claude/backup-riserve-minori`, diff sta
 
 ## §5 DELTA TEST DEL MOTORE
 
-- `tests/test_unit_backup_cifrato.py`: 70 passed su main d1297918, 81 passed sul ramo (rilanciata alla scrittura: `81 passed in 1.00s`).
+- `tests/test_unit_backup_cifrato.py`: 70 passed sulla base (d1297918; ffa92163 e d441e4d4 cambiano solo documenti), 81 passed sul ramo (rilanciata alla scrittura: `81 passed in 2.56s`).
 - Suite notte: 279 passed. Non è toccata dal diff.
-- Kernel (`HF_HUB_OFFLINE=1 python tests/test_unit_kernel.py` sull'head 00d827c5, rc=0):
+- Kernel (`HF_HUB_OFFLINE=1 python tests/test_unit_kernel.py` sull'head 00d827c5, rc=0; f560ea84 cambia solo documenti):
 
 ```
 === RIEPILOGO: 1367 PASS, 0 FAIL ===
@@ -196,9 +200,9 @@ Nessun FAIL.
 Ultime run del repo alla scrittura (`gh api repos/Gasss23/Gas/actions/runs?per_page=3`; `gh run list` non è disponibile in questo ambiente, solo REST):
 
 ```
+completed	success	R4: riserve minori del backup cifrato (secondo passaggio di M1 su #477	verifica-bot	claude/backup-riserve-minori	pull_request_target	49606558175	9121bba6
+completed	success	docs(fine-task): riserve minori del backup cifrato (R4) — report, han…	CI	claude/backup-riserve-minori	push	49606555285	9121bba6
 completed	success	R4: riserve minori del backup cifrato (secondo passaggio di M1 su #477	verifica-bot	claude/backup-riserve-minori	pull_request_target	49605784886	3bd83ac9
-completed	skipped	R4: riserve minori del backup cifrato (secondo passaggio di M1 su #477	verifica-bot	claude/backup-riserve-minori	pull_request_target	49605559005	3bd83ac9
-in_progress	null	fix(r4): riserve minori del backup cifrato — avviso se la cartella di…	CI	claude/backup-riserve-minori	push	49605512329	3bd83ac9
 ```
 
 Mappatura commit → run:
@@ -209,7 +213,9 @@ Mappatura commit → run:
 - 3bd83ac9, check `verifica-bot`: failure (BOCCIATO).
   - V-1 ALTA e V-2 MEDIA chiedevano il commit di fine-task: le chiude questo commit.
   - V-3 e V-4 sono COSMETICHE (vedi §7).
-- 00d827c5 e il commit di fine-task: run non ancora disponibile alla scrittura dell'handoff.
+- 00d827c5: nessuna run su questo SHA (pushato insieme a 9121bba6).
+- 9121bba6 (fine-task del primo giro): CI tutta verde (`unit-suite`, `handoff-check`, `smista`). Bot: success, APPROVATO CON RISERVE con V-1 e V-2 COSMETICHE (vedi §7).
+- f560ea84 e il commit di fine-task: run non ancora disponibile alla scrittura dell'handoff.
 
 ## §7 RISERVE APERTE
 
@@ -217,6 +223,13 @@ Mappatura commit → run:
 - R-986R4-2 COSMETICA: nessun test fissa `_esiste_ancora` al posto di `Path.exists()` in `_avvisa_se_resta`.
 - R-986R4-3 COSMETICA: una riga della docstring di `_cartella_lavoro` è lunga 141 caratteri.
 - Bot su 3bd83ac9, V-3 COSMETICA: se un segnale arriva durante la registrazione in `_sigterm_come_eccezione`, SIGTERM resta SIG_IGN invece di tornare SIG_DFL, contro la docstring. Il danno è nullo: il processo sta uscendo.
+- Verdetti su 9121bba6:
+  - Verifica esterna (commento 7744351510), APPROVATO CON RISERVE:
+    - V-1 BASSA: il mutante «orfano senza controllo dell'uid» sopravvive;
+    - V-2 COSMETICA = R-986R4-1/2/3;
+    - V-3 COSMETICA: l'etichetta della base dei 70 test, corretta in questo §5.
+  - Bot (success): V-1 COSMETICA = V-3 del bot su 3bd83ac9; V-2 COSMETICA = R-986R4-1/2/3.
+- Secondo passaggio di sicurezza di M1 (15-12): OK con 4 BASSE, per la PR dopo il merge. Sono nello stato.
 - Bot su 3bd83ac9, V-4 COSMETICA: la descrizione della PR non citava la memoria del revisore. È chiusa: la descrizione è stata corretta.
 - Mutanti vivi, quasi equivalenti (#985-R4 e #986-R4):
   - S_ISDIR e uid sul fstat;
