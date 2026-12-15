@@ -4537,6 +4537,17 @@ check("T68w una sola fonte per le categorie vietate delle lezioni",
       and gas._lezione_visibile("a\u2066b") == "a⟨U+2066⟩b",
       repr(getattr(gas, "_CATEGORIE_VIETATE_LEZIONE", None)))
 
+# T68w2 — cosmetica #970: `_lezione_visibile` USA davvero le categorie importate (non una
+# copia scritta a mano): togliendo Cf dall'insieme, un RLO non viene più mostrato.
+_vere68w = gas._CATEGORIE_VIETATE_LEZIONE
+try:
+    gas._CATEGORIE_VIETATE_LEZIONE = frozenset({"Zl"})
+    _senza_cf68w = gas._lezione_visibile("a\u202eb")
+finally:
+    gas._CATEGORIE_VIETATE_LEZIONE = _vere68w
+check("T68w2 `_lezione_visibile` legge le categorie importate", _senza_cf68w == "a\u202eb",
+      repr(_senza_cf68w))
+
 # T68u — lezioni già nel database (scritte prima di T68t): nel prompt diventano una riga
 # sola, senza a-capo Unicode né caratteri di formato.
 _k68u = kernel_tmp()
@@ -10010,6 +10021,16 @@ try:
     with _contextlib.redirect_stdout(_buf80lz3):
         gas._stampa_riflessione({"ok": True, "provider": "x", "recap": "r", "recap_tipo": "recap",
                                  "lezioni": [], "scartate": [("x\u202ey\u2028z", "motivo")]})
+    # T80lz4 — cosmetica #971: il taglio a 80 caratteri avviene PRIMA di rendere visibili i
+    # codici, così un ⟨U+XXXX⟩ non resta spezzato a metà.
+    _buf80lz4 = io.StringIO()
+    with _contextlib.redirect_stdout(_buf80lz4):
+        gas._stampa_riflessione({"ok": True, "provider": "x", "recap": "r", "recap_tipo": "recap",
+                                 "lezioni": [], "scartate": [("a" * 79 + "\u202e" + "b" * 10, "m")]})
+    _riga80lz4 = [r for r in _buf80lz4.getvalue().splitlines() if "scartata" in r]
+    check("T80lz4 nessun codice ⟨U+XXXX⟩ spezzato nelle lezioni scartate",
+          len(_riga80lz4) == 1 and _riga80lz4[0].endswith("a" * 79 + "⟨U+202E⟩)"),
+          repr(_riga80lz4))
     check("T80lz3 le lezioni scartate si stampano coi caratteri invisibili come codici",
           "x⟨U+202E⟩y⟨U+2028⟩z" in _buf80lz3.getvalue()
           and "\u202e" not in _buf80lz3.getvalue(), repr(_buf80lz3.getvalue()))
