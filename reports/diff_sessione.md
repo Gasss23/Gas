@@ -16,3 +16,5 @@
 - `reports/stato_progetto.md` — #476 tra le mergiate, #477 tra le aperte, riserve S470-3/4 e R-962R4-1/2 «chiuse dalla #477, al merge», R-983R4-1 aperta.
 - `.claude/agents/memoria_revisore.md` — righe delle review #982-R4 e #983-R4.
 - `reports/ultimo_report.md`, `reports/handoff.md`, `reports/diff_sessione.md` — report di fine task.
+
+Riallineato a main 36049507 (#478) il 15 dicembre: il diff di sessione è contro quella base.

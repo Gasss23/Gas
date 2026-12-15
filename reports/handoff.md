@@ -1,6 +1,6 @@
 # HANDOFF — Dossier di fine sessione
 
-**Sessione:** 2026-12-15 — R4: riserve del backup cifrato dopo la #470 (sotto-chat di M1). Ramo `claude/backup-riserve-s470`, da main 79d2d668, PR #477.
+**Sessione:** 2026-12-15 — R4: riserve del backup cifrato dopo la #470 (sotto-chat di M1). Ramo `claude/backup-riserve-s470`, da main 79d2d668, riallineato a main 36049507, PR #477.
 
 ---
 
@@ -25,20 +25,22 @@ La PR è stata creata con `gh api repos/Gasss23/Gas/pulls -X POST`, che ha rispo
 ## §2 GIT DIFF --STAT (sessione)
 
 ```
- .claude/agents/memoria_revisore.md |  3 +++
- modules/backup/cifrato.py          | 49 +++++++++++++++++++++++++++++++++++++++----------
- reports/diff_sessione.md           | 27 +++++++++++++++------------
+ .claude/agents/memoria_revisore.md |   4 ++++
+ modules/backup/cifrato.py          |  49 +++++++++++++++++++++++++++++++++++++++----------
+ reports/diff_sessione.md           |  29 ++++++++++++++++++-----------
  reports/handoff.md | n/d
- reports/stato_progetto.md          | 20 +++++++++++---------
- reports/ultimo_report.md           | 45 ++++++++++++++++++++-------------------------
- tests/test_unit_backup_cifrato.py  | 98 ++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++--
+ reports/stato_progetto.md          |  33 +++++++++++++++++++++------------
+ reports/ultimo_report.md           |  40 ++++++++++++++++++++++++++++------------
+ tests/test_unit_backup_cifrato.py  |  98 ++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++--
 ```
 
-NB: regola «n/d» — il conteggio di `reports/handoff.md` non è misurabile mentre lo si scrive e la riga di totale è tolta; gli altri conteggi sono presi con i report già in stage.
+Diff contro main 36049507 (ultimo merge di main nel ramo). NB: regola «n/d» — il conteggio di `reports/handoff.md` non è misurabile mentre lo si scrive e la riga di totale è tolta; gli altri conteggi sono presi con i report già in stage.
 
 ## §3 GIT LOG --ONELINE (sessione)
 
 ```
+0156f05c Merge di origin/main 36049507 (#478) nel ramo della #477: memoria unita, stato con #478 tra le mergiate e le 4 BASSE del secondo passaggio di M1, report del ramo (regola 3, review #984-R4-merge)
+8ec5e8a7 docs(fine-task): #477, report, stato e handoff con i verdetti #982-R4 e #983-R4
 33ad88a0 fix(r4): riserve del backup cifrato dopo la #470 — messaggi separati, ripristino delle sole regole rifiutato, regole non tolte fermano il backup, mai un facoltativo .db (S470-3, S470-4, R-962R4-1/2)
 d66f9d25 chore(revisore): memoria review #983 — APPROVATO CON RISERVE
 eac30f6b chore(revisore): memoria review #982 — APPROVATO CON RISERVE
@@ -157,7 +159,68 @@ Review #983-R4, delta sul #982-R4. Ramo `claude/backup-riserve-s470`, diff stage
 Riga `#983-R4` aggiunta e committata con `scripts/commit_memoria_revisore.sh` (d66f9d25, solo quel file). Diff staged intatto (sha256 1c6d3367; `modules/backup/cifrato.py` e `tests/test_unit_backup_cifrato.py` ancora in staging). Nessuna lezione nuova: vale quella del 2026-12-06 sul chiamante da provare su tutti e due i rami.
 
 
+### Review #984-R4-merge
+
+## VERDETTO: APPROVATO CON RISERVE
+
+Review #984-R4-merge: merge in corso di origin/main 36049507 (#478, cosmetiche di #474 e #475) in `claude/backup-riserve-s470` (PR #477). HEAD 8ec5e8a7, base 79d2d668. Ho letto CLAUDE.md (sez. 5), `reports/stato_progetto.md` e la memoria. Sha256 del diff staged, uguale all'inizio e alla fine:
+- contro HEAD: 463628aac0dcf7b1c24c17e456ad8d823ae5acfa9098fd4e354f4d583ce738f5
+- contro main: b0510cd57379a5e9db2344d345cea28097b9f3ae399bf1932d43be85ba1bed4d
+
+**Controllo a tre vie per blob (indice / HEAD / main / base)**
+- File solo di main, tutti = MAIN: `gas.py` 0f349797, `modules/telegram/bot.py` d1009e94, `tests/test_unit_kernel.py` 312581c2, `tests/test_unit_telegram_voce.py` 4da814ca. Il ramo non li tocca (HEAD = base).
+- File del ramo, tutti = HEAD: `modules/backup/cifrato.py` 58973297, `tests/test_unit_backup_cifrato.py` da177e06. Main non li tocca.
+- Log di sessione = HEAD: handoff 7c53f46a, ultimo_report 2922cc09, diff_sessione 56cb653a; ultima_risposta 81609acc, uguale ovunque.
+- Integrità: `ls-files -u` vuoto, 0 marcatori nell'indice, `diff --check` pulito.
+- Memoria: indice = base + main (#972-RETE-LEZ) + ramo (#982-R4, lezione, #983-R4). Unione esatta riga per riga, nessuna riga persa né doppia.
+- Stato: confrontato con `git merge-file` a tre vie. Le uniche differenze sono quelle chieste:
+  - «Su main (36049507, 15 dicembre)»;
+  - #478 tra le mergiate e nel «Subito, una volta»;
+  - una sola riga #477 tra le aperte; tolte la riga corta di main e la #478;
+  - «PR aperte» = #477, #468, #413, uguale a GitHub (API);
+  - riserve del ramo presenti (S470-3/4 e R-962R4-1/2 chiuse al merge, R-983R4-1 aperta);
+  - le 4 BASSE di M1.
+
+  Ci sono anche le righe di main su #472/#474 («chiuse dalla #478»).
+
+**Elementi del diff esaminati**
+- `modules/backup/cifrato.py:181` — `_copia_facoltativo` con `_esiste_ancora` e il rilancio dell'errore. Rischio: la logica del ramo alterata dal merge. **ok**: blob = HEAD, e la #478 non tocca il modulo.
+- `modules/backup/cifrato.py:383`, il messaggio «nessun file da salvare», insieme a `modules/backup/cifrato.py:408` (`rmtree` con `ignore_errors`) e `modules/backup/cifrato.py:144` (`is_file`). Rischio: le 4 BASSE di M1 scritte nello stato senza riscontro. **ok**: le tre affermazioni corrispondono al codice; la quarta (test mancanti) è plausibile.
+- `tests/test_unit_backup_cifrato.py:987` — test «regole non tolte fermano il backup». Rischio: copertura del ramo persa. **ok**: blob = HEAD; con la suite di voce, 152 passed sull'indice esportato.
+- `modules/backup/cifrato.py:380` — l'unico chiamante di `_prepara` (che ora restituisce tre valori). Rischio: interazione con il `gas.py` di main. **ok**: `gas.py` importa solo `crea_backup_cifrato` e `ripristina_backup_cifrato`.
+- Contesto: `gas.py:7959` (taglio a 80 caratteri prima di `_lezione_visibile`) e `modules/telegram/bot.py:126` (al tetto si toglie solo la voce più vecchia). Rischio: guardrail della sez. 5 (slicing della history) e §9. **ok**: `[:80]` taglia una stringa, non la history; il try di `filter()` lascia passare l'avviso. Kernel 1367 PASS, 0 FAIL sull'indice esportato con `git add -A`.
+
+**Verdetti sull'head finale, per ogni PR (R-924CRM-1)**
+
+| PR | Verificatore | Riserva | Nello stato? |
+|---|---|---|---|
+| #478 (head 28c7129e) | bot | V-1 COSMETICA: taglio a 80 prima dell'espansione, nessun tetto di lunghezza | **manca** |
+| #478 | bot | V-2 COSMETICA: al tetto la voce tolta può avere dei taciuti, quindi la V-2 della #474 è chiusa solo in parte | **manca**; lo stato la dice chiusa |
+| #478 | verifica esterna (commento 7719614903) | V-1 = V-1 del bot | **manca** |
+| #478 | verifica esterna | V-2 COSMETICA: il try inghiotte l'errore senza log | **manca** |
+| #477 (head 8ec5e8a7) | bot | V-1 BASSA = R-983R4-1 | c'è, ma come COSMETICA |
+| #477 | verifica esterna (commento 7719568995) | V-1 = R-983R4-1 | c'è |
+| #477 | verifica esterna | V-2 BASSA: le regole non rimovibili fermano tutto il backup | **manca** |
+| #477 | verifica esterna | V-3 COSMETICA: «non leggibili» anche se fallisce solo la chmod | **manca** |
+
+**Riserve**
+- **R-984R4M-1 BASSA** (recidiva di R-924CRM-1): nello stato mancano i verdetti del bot e della verifica esterna sull'head finale della #478. Nessuna PR aperta li porta, quindi col merge si perdono. Va corretta anche la riga della #474, che dice la V-2 «chiusa dalla #478».
+- **R-984R4M-2 BASSA**: mancano i verdetti sulla #477 stessa, su 8ec5e8a7: la gravità BASSA della V-1 del bot, e V-2/V-3 della verifica esterna.
+- **R-984R4M-3 COSMETICA**: l'intestazione «Subito, una volta (merge del 10-14 dicembre… e il 14-12)» ora contiene anche la #478, mergiata il 15-12.
+
+Consiglio: aggiungerle allo stato nello stesso merge commit, perché lo stato è già risolto a mano. Se lo fai, lo sha256 del diff staged cambia e il marcatore va rigenerato, su un diff che cambia solo in `reports/`.
+
+**Rischi esclusi**
+- Le 4 BASSE del secondo passaggio di M1 non hanno una fonte su GitHub (non sono tra i commenti né tra le review della #477): le ho confrontate solo col codice, non col testo originale di M1.
+- Il comportamento reale su macOS (hdiutil, unlink che fallisce davvero): non riproducibile nel container.
+
+**Memoria**
+
+Riga #984-R4-merge in coda alla memoria del worktree, solo nel working tree: non all'indice, non committata. L'indice sotto review è invariato (stessi sha256 dopo la scrittura). Nessuna lezione nuova: vale quella del 2026-12-11 su R-924CRM-1.
+
 ## §5 DELTA TEST DEL MOTORE
+
+Dopo il merge di main 36049507 (#478), sull'indice del merge (review #984-R4-merge): kernel `1367 PASS, 0 FAIL`; backup cifrato + voce Telegram `152 passed`.
 
 - `python -m pytest -q tests/test_unit_backup_cifrato.py`: main 79d2d668 `65 passed` → ramo `70 passed` (+5).
 - `python -m pytest -q tests/test_unit_notte.py`: `279 passed`.
@@ -168,19 +231,24 @@ Nessun FAIL fuori scope.
 
 ## §6 STATO CI
 
-Output reale (`gh api repos/Gasss23/Gas/actions/runs?branch=claude/backup-riserve-s470`) alla scrittura dell'handoff:
+Output reale (`gh api repos/Gasss23/Gas/actions/runs?branch=claude/backup-riserve-s470`) alla scrittura dell'handoff, dopo il riallineamento a main 36049507:
 
 ```
-49435317694	verifica-bot	pull_request_target	33ad88a0	in_progress	-
+49435533889	verifica-bot	pull_request_target	8ec5e8a7	completed	success
+49435531119	CI	push	8ec5e8a7	completed	success
+49435317694	verifica-bot	pull_request_target	33ad88a0	completed	success
 49435303168	verifica-bot	pull_request_target	33ad88a0	completed	skipped
-49435270417	CI	push	33ad88a0	in_progress	-
 ```
 
 Mappatura commit → run:
-- 33ad88a0, pushato con i commit di memoria: le run elencate sopra (i commit di memoria non hanno una run propria).
-- Commit di fine task: run non ancora disponibile alla scrittura dell'handoff.
+- 8ec5e8a7 e i commit prima: le run elencate sopra, con il loro SHA.
+- 0156f05c (merge di main 36049507) e il commit di fine task: pushati insieme, quindi run non ancora disponibile alla scrittura dell'handoff.
 
 ## §7 RISERVE APERTE
+
+- Verifica esterna #477 su 8ec5e8a7: APPROVATO CON RISERVE (https://github.com/Gasss23/Gas/pull/477#issuecomment-7719568995). V-1 = R-983R4-1; V-2 BASSA = scelta dichiarata del KO; V-3 COSMETICA. Nello stato.
+- Secondo passaggio di sicurezza di M1 sulla #477: OK, 4 BASSE, nello stato.
+- Merge con main 36049507 (#984-R4-merge): R-984R4M-1, -2 e -3 chiuse in questo fine task, nello stato.
 
 - R-982R4-1 e R-982R4-2 COSMETICHE: chiuse prima del commit (#983-R4).
 - R-983R4-1 COSMETICA (test), nello stato: se a `_copia_facoltativo` si rimette `os.path.lexists`, la suite resta verde, e la riga di log non ha un test.

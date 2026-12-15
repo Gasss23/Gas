@@ -29,6 +29,8 @@ Sotto-chat di M1, ramo `claude/backup-riserve-s470` da main 79d2d668, PR #477. C
   - #982-R4: APPROVATO CON RISERVE (R-982R4-1 e -2 chiuse prima del commit);
   - #983-R4: APPROVATO CON RISERVE, con una COSMETICA sui test (R-983R4-1) che è nello stato.
 
+- Merge di main 36049507 (#478) il 15-12: conflitti in memoria, stato e log di sessione (regola 3). Review #984-R4-merge APPROVATO CON RISERVE. Kernel 1367 PASS, 0 FAIL; backup e voce Telegram 152 passed. Nello stato: le 4 BASSE del secondo passaggio di M1 sulla #477; R-984R4M-1, -2 e -3 (verdetti finali della #478 e della #477, intestazione del «Subito, una volta»), chiuse in questo fine task.
+
 ## Anomalie
 
 - Nessuna. Un unlink che fallisce davvero non si riproduce nel container, perché lì si lavora come root: il caso è provato con funzioni finte.
