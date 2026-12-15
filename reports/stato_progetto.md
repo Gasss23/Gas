@@ -58,7 +58,7 @@
 
 Elenco controllato su GitHub l'11-12, ricontrollato il 15-12 (`gh api …/pulls?state=open`): mergiate anche #449, #451, #461, #462, #463, #464, #465, #466, #467, #469, #470, #471, #472, #473, #474, #475, #476; il 15-12 anche #478 e #477.
 
-- **ramo `claude/r6-riserve-minori`** (sotto-chat di M1, 15-12): riserve minori ancora aperte della memoria R6; PR in apertura. La decisione 9 non è toccata.
+- **#481** R6 riserve minori della memoria (ramo `claude/r6-riserve-minori`, sotto-chat di M1, 15-12): tipi del pin solo noti, esito dal kernel, contatto_id nel diario dei lead. Review #985–#988-CN. La decisione 9 non è toccata.
 - **#468** Stato: backup cifrato R4 attivo sul Mac, solo documenti (`claude/backup-cifrato-attivo`).
 - **#413** (codex) sito TradeGasFX, solo documenti, ferma da novembre.
 

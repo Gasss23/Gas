@@ -1,4 +1,4 @@
-# Diff della sessione — 2026-12-15 — R6, riserve minori della memoria (ramo `claude/r6-riserve-minori`)
+# Diff della sessione — 2026-12-15 — R6, riserve minori della memoria (ramo `claude/r6-riserve-minori`, PR #481)
 
 > Si riscrive a ogni sessione: la storia completa sta in git. Ramo da main `79d2d668`, riallineato a main `d1297918` (#478, #477).
 

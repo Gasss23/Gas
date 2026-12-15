@@ -2,7 +2,7 @@
 
 ## Esito
 
-FATTA. Ramo `claude/r6-riserve-minori` da main `79d2d668`, riallineato a main `d1297918`; PR in apertura con l'etichetta `verifica`. Richiesta di M1 del 15-12: le riserve minori ancora aperte della memoria R6, senza toccare la decisione 9.
+FATTA. Ramo `claude/r6-riserve-minori` da main `79d2d668`, riallineato a main `d1297918`; PR #481 (https://github.com/Gasss23/Gas/pull/481) con l'etichetta `verifica`. Richiesta di M1 del 15-12: le riserve minori ancora aperte della memoria R6, senza toccare la decisione 9.
 
 ## Cosa ho fatto
 

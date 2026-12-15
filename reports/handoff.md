@@ -6,7 +6,7 @@ Sotto-chat di M1. Ramo `claude/r6-riserve-minori` da main `79d2d668`. Richiesta 
 
 ## §0 DECISIONI UMANE RICHIESTE
 
-1. Merge della PR di questa fetta col sì dell'operatore, dopo bot e verifica esterna.
+1. Merge della PR #481 (https://github.com/Gasss23/Gas/pull/481) col sì dell'operatore, dopo bot e verifica esterna.
 2. Decisione 9 di `reports/stato_progetto.md` (scelta del pin applicata da M1 il 10-12): ancora da confermare dall'operatore; questa fetta non la tocca.
 
 ## §1 SCOPE & ESITO FETTE
@@ -18,7 +18,7 @@ Sotto-chat di M1. Ramo `claude/r6-riserve-minori` da main `79d2d668`. Richiesta 
 - **Decisione 9 e riserve legate (R-932CN-3, Mn/Cn nel pin)**: `SALTATA — richiesta di M1: la decisione 9 aspetta l'operatore`.
 - **R-934CN-2, `ricorda` senza filtro, canonico prima dell'UPDATE, doppione «Azione già in attesa…», «approvata id=N» senza contatto_id**: `SALTATA — limiti dichiarati o cosmetiche preesistenti, nello stato`.
 - **Merge di origin/main `d1297918`** (#478, #477): `FATTA`. Codice unito in automatico; conflitti solo nei report. Review #988-CN-merge APPROVATO CON RISERVE (BASSE: conteggio dei test, #477 nella lista del pull, verdetto del bot sulla #477; chiuse in questo commit).
-- **PR**: in apertura dopo questo commit, con l'etichetta `verifica`.
+- **PR**: `FATTA` — #481, etichetta `verifica`.
 
 ## §2 GIT DIFF --STAT (sessione)
 
@@ -301,7 +301,7 @@ dopo il merge:        === RIEPILOGO: 1380 PASS, 0 FAIL ===
 
 ## §6 STATO CI
 
-Ramo pushato col commit di fine-task; la PR si apre subito dopo con l'etichetta `verifica`. Alla scrittura le run non sono ancora disponibili.
+PR #481 aperta con l'etichetta `verifica`; alla scrittura le run del commit di fine-task non sono ancora disponibili.
 
 ## §7 RISERVE APERTE
 
