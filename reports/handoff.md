@@ -1,6 +1,6 @@
 # HANDOFF — Dossier di fine sessione
 
-**Sessione:** 2026-12-15 — Riserve minori di lezioni e rete dopo la #478 (PR #479, sotto-chat di M1): taglio delle scartate tra codici interi, doppioni con Cc/Cs, tetto degli avvisi (prima uno scaduto senza taciuti, poi il più vecchio coi tentativi nel totale, senza `global`), giro del bot provato davvero e senza sporcare username e `sys.path`, fixture degli avvisi, T31g. Merge di main d1297918 (#477) e ffa92163 (#468). Ramo `claude/riserve-minori-lez-rete-notte`.
+**Sessione:** 2026-12-15 — Riserve minori di lezioni e rete dopo la #478 (PR #479, sotto-chat di M1): taglio delle scartate tra codici interi, doppioni con Cc/Cs, tetto degli avvisi (prima uno scaduto senza taciuti, poi il più vecchio coi tentativi nel totale, senza `global`), giro del bot provato davvero e senza sporcare username e `sys.path`, fixture degli avvisi, T31g. Merge di main d1297918 (#477), ffa92163 (#468) e d441e4d4 (#484). Ramo `claude/riserve-minori-lez-rete-notte`.
 
 ---
 
@@ -27,6 +27,7 @@ Scope dato da M1 dopo il merge della #478: le riserve minori aperte di lezioni, 
 - **Fetta 9 — Merge di main**: `FATTA`.
   - d1297918 (#477): review #985-LEZ-RETE-merge.
   - ffa92163 (#468): solo documenti, fuori dal perimetro.
+  - d441e4d4 (#484): solo documenti, fuori dal perimetro; conflitto nei report risolto a mano.
 - **Fetta 10 — Limiti dichiarati della #472**: `SALTATA`. Sono limiti dichiarati: cambiarli è una scelta di comportamento.
 - **Fetta 11 — Riserve «Notte #423 e CRM»**: `SALTATA`. Sono dell'area della chat CRM e non sono piccole.
 - **Fetta 12 — Riserve della #472 aggiunte da main con la #468** (caratteri vuoti di altre categorie, `strip()`, ordine dei codici): `DEFERITA`. Sono arrivate a fetta in corso: proposte a M1 come fetta dopo.
@@ -37,25 +38,27 @@ Scope dato da M1 dopo il merge della #478: le riserve minori aperte di lezioni, 
 ## §2 GIT DIFF --STAT (sessione)
 
 ```
- .claude/agents/memoria_revisore.md |   7 ++++
- gas.py                             |  42 ++++++++++++++++------
- modules/telegram/bot.py            |  23 +++++++++---
+ .claude/agents/memoria_revisore.md |   7 +++++++
+ gas.py                             |  42 ++++++++++++++++++++++++++++++++----------
+ modules/telegram/bot.py            |  23 ++++++++++++++++++-----
  reports/bacheca.md                 |   2 ++
- reports/diff_sessione.md           |  18 ++++++----
+ reports/diff_sessione.md           |  12 ++++++++++--
  reports/handoff.md                 | n/d
- reports/stato_progetto.md          |  14 ++++----
- reports/ultimo_report.md           |  95 +++++++++++++++++++++++++++-----------------------
- tests/conftest.py                  |  16 +++++++++
- tests/test_unit_kernel.py          |  41 +++++++++++++++++-----
+ reports/stato_progetto.md          |  15 +++++++++------
+ reports/ultimo_report.md           |  62 +++++++++++++++++++++++++++++++++++++++++++++++++++-----------
+ tests/conftest.py                  |  16 ++++++++++++++++
+ tests/test_unit_kernel.py          |  41 +++++++++++++++++++++++++++++++++--------
  tests/test_unit_notte.py           |   2 ++
- tests/test_unit_telegram_voce.py   | 102 +++++++++++++++++++++++++++++++++++++++++++++++++++---
+ tests/test_unit_telegram_voce.py   | 102 ++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++----
 ```
 
-NB: regola «n/d» (decisione dell'operatore, 2026-10-24). La riga di `reports/handoff.md` dice `n/d` e manca la riga di totale, perché il conteggio di questo file non si può misurare mentre lo si scrive. La base è ffa92163, il merge-base con main dopo il merge della #468 nel ramo.
+NB: regola «n/d» (decisione dell'operatore, 2026-10-24). La riga di `reports/handoff.md` dice `n/d` e manca la riga di totale, perché il conteggio di questo file non si può misurare mentre lo si scrive. La base è d441e4d4, il merge-base con main dopo il merge della #484 nel ramo.
 
 ## §3 GIT LOG --ONELINE (sessione)
 
 ```
+f0e06a9b Merge origin/main (d441e4d4, #484) nel ramo della #479: solo report; stato unito a mano (#484 tra le mergiate, #485 tra le aperte)
+4d41f1ca docs(fine-task): report e handoff finali della PR #479 (review #986 e #987, merge di main con #468)
 0ddcb89b Merge di origin/main ffa92163 (#468) nel ramo della #479: stato con #468 tra le mergiate e i testi di main per #474, #478 e #472 più le chiusure della #479; bacheca e memoria unite; report del ramo (regola 3; solo documenti, fuori dal perimetro di review)
 89f3cf19 docs(stato): #479 dopo le review #986 e #987 (tetto degli avvisi, contatore senza global), memoria del revisore
 228ca4a5 fix: contatore dei tentativi persi come lista di un elemento, senza «global» nel modulo del bot (T78p, R-730-2)
@@ -223,7 +226,7 @@ Review #987-LEZ-RETE: delta su 120db7b8 (PR #479).
 
 Memoria: riga #987-LEZ-RETE e la lezione sulla recidiva aggiunte al working tree di `/home/user/Gas/.claude/agents/memoria_revisore.md`. Nel working tree ci sono +4 righe rispetto all'indice: le 2 della #986, che a HEAD non risultano salvate, e le 2 di questa review. Non le ho salvate in git: vanno nel tuo commit di fine-task. L'indice sotto review non è stato toccato.
 
-Il merge 0ddcb89b (main ffa92163, #468) tocca solo documenti fuori dal perimetro (`reports/`, memoria del revisore), quindi il revisore non è richiesto.
+Il merge 0ddcb89b (main ffa92163, #468) tocca solo documenti fuori dal perimetro (`reports/`, memoria del revisore), quindi il revisore non è richiesto. Lo stesso vale per il merge f0e06a9b (main d441e4d4, #484): solo `reports/stato_progetto.md` rispetto all'head precedente.
 
 ## §5 DELTA TEST DEL MOTORE
 
@@ -243,6 +246,8 @@ exit=0
 Run del ramo al momento della scrittura (`gh api …/actions/runs?branch=claude/riserve-minori-lez-rete-notte`):
 
 ```
+49607311857	verifica-bot	completed/success	4d41f1ca
+49607301325	CI	completed/success	4d41f1ca
 49601269962	verifica-bot	completed/success	703db7fe
 49601258127	CI	completed/success	703db7fe
 49597026550	verifica-bot	completed/success	032a780e
@@ -257,7 +262,9 @@ Mappatura commit → run:
 - `032a780e`: CI 49597018927 success; check `verifica-bot` failure per il falso rosso (bacheca 15-12).
 - `703db7fe`: le run elencate su quello SHA. Il check `verifica-bot` è success, APPROVATA.
 - `a2cf9abf`, `cad8569f`: nessuna run propria, pushati con 703db7fe.
-- `120db7b8`, `228ca4a5`, il commit dei documenti e `0ddcb89b`: nessuna run propria, pushati insieme al commit di fine-task.
+- `120db7b8`, `228ca4a5`, `89f3cf19` e `0ddcb89b`: nessuna run propria, pushati con 4d41f1ca.
+- `4d41f1ca`: CI 49607301325 success; check `verifica-bot` 49607311857 success (APPROVATO CON RISERVE, una BASSA).
+- `f0e06a9b` (merge di main d441e4d4): nessuna run propria, pushato insieme al commit di fine-task.
 - Commit di fine-task (questo file): run non ancora disponibile alla scrittura dell'handoff.
 
 ## §7 RISERVE APERTE
@@ -271,6 +278,8 @@ Mappatura commit → run:
   - V-2 BASSA: si perde solo il «(altre N volte)» dell'avviso tolto, limite dichiarato;
   - V-3 COSMETICA: T31g senza fastembed;
   - V-4 COSMETICA: ESC tolto in silenzio.
-- V-2 della verifica esterna #478 (try del filtro senza log): COSMETICA, aperta.
+- V-2 della verifica esterna #478 (try del filtro senza log): COSMETICA, aperta (la chiude la #483).
+- Bot su 4d41f1ca: APPROVATO CON RISERVE, una BASSA (etichetta della riserva sul tetto: V-2 del bot su 28c7129e, non della verifica esterna #478), corretta nella #483.
+- Terza verifica esterna su 4d41f1ca (https://github.com/Gasss23/Gas/pull/479#issuecomment-7744535245): APPROVATO CON RISERVE. V-1 BASSA (si perde il «(altre N volte)» dell'avviso tolto, dichiarato); V-2, V-3, V-4 COSMETICHE (copia di `sys.path` nella notte, ordine del test dello username, numeri di voce in CI non rifatti).
 - Dalla #472, riportate da main: BASSE sui caratteri vuoti di altre categorie e COSMETICHE su `strip()` e sull'ordine dei codici. Proposte per la fetta dopo.
 - Non verificato: il bot vero sul Mac con la rete staccata a lungo.

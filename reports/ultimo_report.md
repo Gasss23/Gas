@@ -27,9 +27,11 @@ Richiesta di M1, dopo il merge della #478: le riserve minori aperte nella mia ar
 - **Falso rosso del bot su 032a780e** — SEGNALATO in bacheca e a M1. La macchina del bot non si tocca qui.
   - Il verdetto era «verdetto ambiguo»: righe del verdetto che cominciano con «- Verifica esterna #478 …» vengono lette come titoli.
   - Rimedio: il commit nuovo rifà partire il bot.
-- **Merge di main nel ramo** — FATTA, due volte:
+- **Merge di main nel ramo** — FATTA, tre volte:
   - d1297918 (#477): review #985-LEZ-RETE-merge APPROVATO;
-  - ffa92163 (#468): solo documenti, fuori dal perimetro di review.
+  - ffa92163 (#468): solo documenti, fuori dal perimetro di review;
+  - d441e4d4 (#484): solo documenti, fuori dal perimetro di review. La #479 era in conflitto coi report di main; stato unito a mano (#484 tra le mergiate, #485 tra le aperte).
+- **Verdetti su 4d41f1ca** (prima del merge della #484): CI verde; bot APPROVATO CON RISERVE con una BASSA (etichetta della riserva sul tetto degli avvisi: era la V-2 del bot su 28c7129e, non della verifica esterna #478), corretta nella #483; terza verifica esterna APPROVATO CON RISERVE, solo una BASSA e tre COSMETICHE già dichiarate (https://github.com/Gasss23/Gas/pull/479#issuecomment-7744535245).
 - **Limiti dichiarati della #472 (emoji con ZWJ, uso privato, spazio non separabile)** — SALTATA. Sono limiti dichiarati: cambiarli è una scelta di comportamento.
 - **Riserve «Notte #423 e CRM»** — SALTATA. Sono dell'area della chat CRM e non sono piccole. Quelle della notte nella mia area (#444) erano già chiuse.
 - **Stato del progetto e bacheca** — FATTA.

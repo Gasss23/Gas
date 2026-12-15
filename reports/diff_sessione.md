@@ -10,7 +10,7 @@
 | `tests/test_unit_telegram_voce.py` | Giro di `run_bot` vero; tetto (scaduto senza taciuti, errori alternati e totale esatto); `sys.path` copiato e controllato nei test di `run_bot`; test sullo username | V-1 dei bot su 35314194 e su 032a780e, V-2 della verifica esterna #478 |
 | `tests/test_unit_notte.py` | I due test che lanciano `run_bot` copiano `sys.path` | Cosmetica #983 |
 | `tests/test_unit_kernel.py` | T80lz4 aggiornato, T80lz5 nuovo, T31g secondo l'ambiente | V-1 della verifica esterna #478 e #475, V-1 del bot su 9860afa3 |
-| `reports/stato_progetto.md` | Chiusure e verdetti della #479 (unite ai testi di main dopo #477 e #468); #479 e #480 aperte | Istituzione A |
+| `reports/stato_progetto.md` | Chiusure e verdetti della #479 (unite ai testi di main dopo #477, #468 e #484; #484 tra le mergiate, #485 tra le aperte); #479 e #480 aperte | Istituzione A |
 | `reports/bacheca.md` | Falso rosso del bot su 032a780e | Bacheca comune |
 | `.claude/agents/memoria_revisore.md` | Review #982-LEZ-RETE, #983-LEZ-RETE, #985-LEZ-RETE-merge, #986-LEZ-RETE, #987-LEZ-RETE | Memoria del revisore |
 | `reports/ultimo_report.md`, `reports/handoff.md`, `reports/diff_sessione.md` | Report di fine task | `/fine-task` |
