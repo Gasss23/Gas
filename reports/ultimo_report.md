@@ -1,39 +1,21 @@
-# Ultimo report — Bot: più forme di «Nessun finding ALTA o MEDIA.» e merge autonomo «no» (14 dicembre 2026)
+# Ultimo report — 2026-12-15 — R6, riserve minori della memoria (#463, #467)
 
-Sotto-chat di M1, ramo `claude/bot-nessun-finding-forme` da main a7daa949, PR #476. Compito (M1, 14-12): le due riserve BASSE del bot sulla #469, cioè la V-1 su 05e31774 (più forme della frase) e R-976BOTM-1 (test sul «no» al merge autonomo).
+## Esito
 
-## DECISIONI UMANE RICHIESTE
+FATTA. Ramo `claude/r6-riserve-minori` da main `79d2d668`; PR in apertura con l'etichetta `verifica`. Richiesta di M1 del 15-12: le riserve minori ancora aperte della memoria R6, senza toccare la decisione 9.
 
-1. Merge della PR #476. Tocca la macchina del bot (check neutral), quindi lo decide l'operatore.
-2. Facoltativo, per l'operatore (macchina del bot): nel prompt del bot, con APPROVATO, chiedere «FINDING: nessuno» senza la frase. È il suggerimento della review #979-BOT e non è in questa fetta.
+## Cosa ho fatto
 
-## Esito per fetta
+1. **Tipi del pin solo noti** (R-930CN-2, R-957CN-1): una riga del diario mostra il suo tipo solo se è uno strumento offerto al modello (anche quelli dei soli turni di sottofondo o a testo) o un tipo del kernel e dei moduli; un nome inventato diventa «azione». Uno strumento chiamato come un tipo dei moduli (notte, crm_conversione, sospetto_*) è riservato.
+2. **Esito solo dal kernel** (R-930CN-3, bot #447 V-1, #467 punto 4): l'etichetta è il tag subito dopo il separatore « | » del kernel, solo per le righe degli strumenti; [IN ATTESA] è riconosciuto. Le barre «|» negli argomenti si scrivono «¦» nel diario. Un'azione parcheggiata alla firma scrive [IN ATTESA] per ogni strumento, dal segnale del cancello e mai dal testo dell'output.
+3. **contatto_id nel diario dei lead**: le righe di salva_contatto e imposta_stato_contatto riusciti portano l'id del lead, così `ricorda(contatto=...)` ritrova la storia anche quando nel diario la chiave è solo la sua lunghezza.
+4. **Piccole**: U+FFFC fuori dal pin; segno «non fidato» anche sulla lapide scritta; nota giusta quando la rubrica è letta e il puntatore va verso un id assente; schema di ricorda con «blocco MEMORIA»; test dell'email oltre 80 caratteri e della catena di 11 lapidi.
+5. Test T126a-f (con round-trip §7), T70g, T125a; aggiornati T21a, T21b2, T22g, T115b2, T124k. Review #985-CN e #986-CN APPROVATO CON RISERVE (BASSE, chiuse nella stessa fetta), #987-CN APPROVATO. Kernel 1353 (main) → 1378 PASS, 0 FAIL; CRM e notte 520 passed.
 
-1. **Più forme della frase**: FATTA (8f737e12). `_RIGA_NESSUN_GRAVE` ora accetta in più:
-   - il numero d'elenco «1.» o «2)», con cifre ASCII e col suo segno;
-   - gli spazi U+00A0 e U+202F;
-   - «di gravità»;
-   - in coda, facoltativi, «rilevato/trovato/emerso» e «in questa PR».
+## Cosa deve fare M1 / l'operatore
 
-   Ogni altro testo sulla riga resta bloccante. La regex resta lineare.
-2. **«No» al merge autonomo con la frase**: FATTA (8f737e12). `merge_autonomo` dà False se la frase sta su una riga intera, in qualsiasi punto del testo. Prima, se la frase stava prima di «FINDING:», dava True, già prima della #469. Il cambio va solo verso il «no».
-
-## Test
-
-- Test nuovi in `TestNessunFindingGrave`:
-  - forme che non contano;
-  - forme con altro testo che restano bloccanti;
-  - tempo lineare;
-  - «no» al merge autonomo con la frase prima e dopo «FINDING:», anche con un invisibile dentro;
-  - «sì» senza la frase.
-- verifica_bot + gasmerge: main a7daa949 1020 passed, ramo 1051 passed (+31: casi parametrizzati nuovi).
-- Mutanti uccisi (7): numero d'elenco tolto; `[.)]` facoltativo; `\d`; desinenza facoltativa; controllo tolto da `merge_autonomo`; filtro applicato in `merge_autonomo`; ricerca sul testo con gli invisibili.
-- Review:
-  - #979-BOT: APPROVATO CON RISERVE. La BASSA R-979BOT-1 e due cosmetiche sono chiuse prima del commit.
-  - #980-BOT: APPROVATO, con una cosmetica sul commento, che è nello stato.
-
-- Merge di main a20f0521 (#475) il 14-12: conflitti in memoria, stato e log di sessione (regola 3). Review #981-BOT-merge: APPROVATO CON RISERVE. Kernel 1365 PASS, 0 FAIL; verifica_bot + gasmerge 1051 passed. La V-2 della verifica esterna #476 è nello stato (richiesta di M1). R-981BOTM-1, cioè i verdetti finali della #475 mancanti nello stato, è chiusa in questo fine task.
+1. M1: verifica esterna e merge della PR col sì dell'operatore (riserve chiuse; la decisione 9 resta all'operatore).
 
 ## Anomalie
 
-- Nessuna. La lentezza di `merge_autonomo` su testi enormi (circa 3 s su 2,8 MB) c'era già su main e non nasce da questa fetta.
+- Restano BASSE dichiarate (stato, voce «R6 pin-campi»): R-934CN-2, R-932CN-3, Mn e Cn nel pin, `ricorda` senza filtro nel risultato, canonico risolto prima dell'UPDATE, doppione «Azione già in attesa…», righe «approvata id=N» senza contatto_id. Righe del diario vecchie: possono ancora dare un'etichetta da « | [KO]» negli argomenti (solo l'etichetta).

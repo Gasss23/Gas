@@ -1,15 +1,12 @@
-# Diff della sessione — Bot: più forme di «Nessun finding ALTA o MEDIA.» (14 dicembre 2026)
+# Diff della sessione — 2026-12-15 — R6, riserve minori della memoria (ramo `claude/r6-riserve-minori`)
 
-> Si riscrive a ogni sessione; la storia completa sta in git. Ramo `claude/bot-nessun-finding-forme`, PR #476, rispetto a main a7daa949.
+> Si riscrive a ogni sessione: la storia completa sta in git. Ramo da main `79d2d668`.
 
-- `scripts/bot_esito.py`:
-  - `_RIGA_NESSUN_GRAVE` accetta il numero d'elenco, gli spazi U+00A0 e U+202F, «di gravità», «rilevato/trovato/emerso» e «in questa PR»;
-  - `merge_autonomo` dice «no» se trova la frase su una riga intera, ovunque.
-
-  Perché: le due V-1 BASSE del bot sulla #469 (05e31774 e 1141dd2e, R-976BOTM-1).
-- `tests/test_unit_verifica_bot.py` — in `TestNessunFindingGrave`: forme nuove, casi bloccanti, tempo lineare, «no» al merge autonomo prima e dopo FINDING.
-- `reports/stato_progetto.md` — #476 tra le aperte; #471 tra le mergiate; #475 tra le aperte; voce #469 con le V-1 chiuse dalla #476 e la cosmetica del #980.
-- `.claude/agents/memoria_revisore.md` — righe delle review #979-BOT e #980-BOT.
-- `reports/ultimo_report.md`, `reports/handoff.md`, `reports/diff_sessione.md` — report di fine task.
-
-Riallineato a main a20f0521 (#475) il 14 dicembre: il diff di sessione è contro quella base.
+| File | Cosa è cambiato e perché |
+|---|---|
+| `gas.py` | `_tipi_diario_noti` e `tipi_noti` in `_riga_diario_pin`; `_ESITO_PIN` sul separatore del kernel (con [IN ATTESA]) e solo per le righe degli strumenti; `_senza_barre`; `_esito_diario(in_attesa=...)` dal cancello; `_contatto_id_diario` e `contatto_id` in `_diario_log_tool`/`_diario_log`; U+FFFC; nota «non è nella rubrica»; tipi dei moduli riservati; schema di ricorda. |
+| `modules/memory/store.py` | `upsert_contatto(non_fidato=True)`: segno sul canonico e sulla riga scritta. |
+| `tests/test_unit_kernel.py` | T126a-f nuovi; T70g, T125a con casi nuovi; T21a, T21b2, T22g, T115b2, T124k aggiornati. |
+| `.claude/agents/memoria_revisore.md` | Review #985-CN, #986-CN, #987-CN. |
+| `reports/stato_progetto.md` | Riserve R6 chiuse e rimaste, ramo nuovo. |
+| `reports/ultimo_report.md`, `reports/handoff.md`, `reports/diff_sessione.md` | Report di fine fetta. |
