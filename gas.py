@@ -3356,15 +3356,16 @@ class GasKernel:
         snippet = s.replace("\n", " ")[:160]
         return f"[{'KO' if negativo else 'OK'}] {snippet}"
 
-    def _esito_diario(self, name: str, out: str) -> str:
+    def _esito_diario(self, name: str, out: str, in_attesa: bool = False) -> str:
         """Esito per il diario: specializzato per i tool che restituiscono dati
         non fidati (F-diario-eco). ricorda/read_file scrivono solo conteggi,
         mai testo dell'output. Gli altri tool delegano a _esito_sintetico."""
         s = (out or "").strip()
         negativo = s.startswith("Errore eseguendo") or s.startswith("Operazione negata")
-        if s.startswith("Azione in attesa di approvazione umana"):
-            # R-985CN-3: un'azione parcheggiata alla firma non è riuscita né fallita,
-            # per ogni strumento (prima solo per i lead)
+        if in_attesa:
+            # R-985CN-3: un'azione parcheggiata alla firma non è riuscita né fallita, per
+            # ogni strumento. Il segnale è del kernel (il cancello), mai il testo
+            # dell'output, che per read_file o run_command è di terzi (R-986CN-1)
             return "[IN ATTESA] firma dell'operatore"
         if name == "ricorda":
             return "[KO]" if negativo else f"[OK] {getattr(self, '_ricorda_n', 0)} risultati restituiti"
@@ -6744,7 +6745,8 @@ class GasKernel:
                                             _lead_nuovi += 1
                                 # Diario: per azioni al cancello solo nome+id (F-diario-eco/args, mai args).
                                 # Per tutti gli altri casi: riassunto args + esito.
-                                _esito_str = self._esito_diario(tc.function.name, out)
+                                _esito_str = self._esito_diario(tc.function.name, out,
+                                                                in_attesa=_cancello == "in_attesa")
                                 _turno_tool_n += 1
                                 if _esito_str.startswith("[KO]"):
                                     _turno_tool_ko += 1
