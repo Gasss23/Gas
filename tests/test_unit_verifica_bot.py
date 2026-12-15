@@ -1402,6 +1402,11 @@ class TestWorkflow:
                 in piatto)
         assert 'senza nessun finding il verdetto è "APPROVATO"' in piatto
         assert "vale come NO definitivo" in piatto and "caso #466 su 8b360d64" in piatto
+        # Verifica esterna #473 V-2: niente spinta a tacere le note minori per avere APPROVATO.
+        assert ('"APPROVATO", ma prima di scriverlo cerca di più, come chiede il protocollo'
+                in piatto) and "una nota minore taciuta" in piatto
+        # Review #974-BOT, cosmetica 1: come riconoscere il proprio check.
+        assert "pubblicato dalla GitHub App, senza workflow" in piatto
 
 
 # ---------------------------------------------------------------------------
@@ -2225,6 +2230,52 @@ class TestMergeAutonomo:
         assert "Merge autonomo" not in json.loads((tmp_path / "review.json").read_text())["body"]
 
 
+# Righe che il filtro toglie e righe che lascia (bloccanti): usate dai test e dalla prova
+# dei mutanti qui sotto, così chi verifica può rifarla (verifica esterna #476 V-2).
+_FORME_TOLTE = [
+    "Nessun finding ALTA o MEDIA.",
+    "Nessun finding ALTA/MEDIA.",
+    "**Nessuna ALTA o MEDIA.**",
+    "- Nessun finding ALTA né MEDIA",
+    "Nessuna riserva MEDIA",
+    # bot #469 su 05e31774, V-1: forme che il filtro prima non riconosceva
+    "1. Nessun finding ALTA o MEDIA.",
+    "2) Nessun finding ALTA o MEDIA",
+    "- Nessun finding\u00a0ALTA o\u00a0MEDIA.",
+    "Nessun\u202ffinding ALTA o MEDIA.",
+    "Nessun finding di gravità ALTA o MEDIA.",
+    "Nessuna riserva di gravita MEDIA",
+    "Nessun finding ALTA o MEDIA rilevato.",
+    "Nessuna riserva ALTA o MEDIA emersa in questa PR.",
+    "Nessun finding ALTA o MEDIA in questa PR",
+    # R-984BOT-1 (bot sull'head finale della #476): grassetto attorno al numero, NBSP in testa
+    "**1.** Nessun finding ALTA o MEDIA.",
+    "1. **Nessun finding ALTA o MEDIA.**",
+    "\u00a0Nessun finding ALTA o MEDIA.",
+]
+_FORME_BLOCCANTI = [
+    "Nessun finding ALTA o MEDIA, ma V-5 è MEDIA.",
+    "Nessun finding ALTA tranne V-2 (MEDIA).",
+    "NESSUN finding ALTA o MEDIA.",
+    "Nessun finding ALTA o MEDIA. V-6: grave.",
+    "Nessun problema ALTA",
+    "Nessun finding ALTA, MEDIA",
+    "1. Nessun finding ALTA o MEDIA, ma V-2 è MEDIA.",
+    "Nessun finding ALTA o MEDIA rilevato, tranne V-3 (MEDIA).",
+    "Nessun finding ALTA o MEDIA in questa PR; V-4 MEDIA nella prossima.",
+    "Nessun finding di gravità ALTA o MEDIA salvo V-2",
+    "12345. Nessun finding ALTA o MEDIA.",
+    "1.5 Nessun finding ALTA o MEDIA.",
+    "NESSUN finding di gravità ALTA o MEDIA.",
+    # R-979BOT-1: il numero d'elenco vuole il suo punto o parentesi, e cifre ASCII
+    "1 Nessun finding ALTA o MEDIA.",
+    "123Nessun finding ALTA o MEDIA.",
+    "\u0661. Nessun finding ALTA o MEDIA.",
+    "Nessun finding ALTA o MEDIA rilevat.",
+    "Nessun finding ALTA o MEDIA?",  # il punto finale è un punto, non un carattere qualsiasi
+]
+
+
 class TestNessunFindingGrave:
     """Falso rosso #464 (fd716857, 11-12): la frase finale «Nessun finding ALTA o MEDIA.»
     bloccava una verifica con sole BASSE e COSMETICHE. Si toglie solo la riga intera."""
@@ -2245,50 +2296,51 @@ class TestNessunFindingGrave:
     def test_464_non_blocca_piu(self):
         assert be.decidi(self._v(self.TESTO_464), SHA, SHA)[0] == "APPROVE"
 
-    @pytest.mark.parametrize("riga", [
-        "Nessun finding ALTA o MEDIA.",
-        "Nessun finding ALTA/MEDIA.",
-        "**Nessuna ALTA o MEDIA.**",
-        "- Nessun finding ALTA né MEDIA",
-        "Nessuna riserva MEDIA",
-        # bot #469 su 05e31774, V-1: forme che il filtro prima non riconosceva
-        "1. Nessun finding ALTA o MEDIA.",
-        "2) Nessun finding ALTA o MEDIA",
-        "- Nessun finding\u00a0ALTA o\u00a0MEDIA.",
-        "Nessun\u202ffinding ALTA o MEDIA.",
-        "Nessun finding di gravità ALTA o MEDIA.",
-        "Nessuna riserva di gravita MEDIA",
-        "Nessun finding ALTA o MEDIA rilevato.",
-        "Nessuna riserva ALTA o MEDIA emersa in questa PR.",
-        "Nessun finding ALTA o MEDIA in questa PR",
-    ])
+    @pytest.mark.parametrize("riga", _FORME_TOLTE)
     def test_frase_intera_non_conta(self, riga):
         testo = "FINDING:\n- V-1 (BASSA) — x.\n" + riga + "\n"
         assert be._gravita_nel_testo(testo) == {"BASSA"}
 
-    @pytest.mark.parametrize("riga", [
-        "Nessun finding ALTA o MEDIA, ma V-5 è MEDIA.",
-        "Nessun finding ALTA tranne V-2 (MEDIA).",
-        "NESSUN finding ALTA o MEDIA.",
-        "Nessun finding ALTA o MEDIA. V-6: grave.",
-        "Nessun problema ALTA",
-        "Nessun finding ALTA, MEDIA",
-        "1. Nessun finding ALTA o MEDIA, ma V-2 è MEDIA.",
-        "Nessun finding ALTA o MEDIA rilevato, tranne V-3 (MEDIA).",
-        "Nessun finding ALTA o MEDIA in questa PR; V-4 MEDIA nella prossima.",
-        "Nessun finding di gravità ALTA o MEDIA salvo V-2",
-        "12345. Nessun finding ALTA o MEDIA.",
-        "1.5 Nessun finding ALTA o MEDIA.",
-        "NESSUN finding di gravità ALTA o MEDIA.",
-        # R-979BOT-1: il numero d'elenco vuole il suo punto o parentesi, e cifre ASCII
-        "1 Nessun finding ALTA o MEDIA.",
-        "123Nessun finding ALTA o MEDIA.",
-        "\u0661. Nessun finding ALTA o MEDIA.",
-        "Nessun finding ALTA o MEDIA rilevat.",
-    ])
+    @pytest.mark.parametrize("riga", _FORME_BLOCCANTI)
     def test_frase_con_altro_resta_bloccante(self, riga):
         testo = "FINDING:\n- V-1 (BASSA) — x.\n" + riga + "\n"
         assert be._gravita_nel_testo(testo) & {"ALTA", "MEDIA"}
+
+    MUTANTI = {
+        "senza numero d'elenco": lambda p, sp: p.replace(
+            "(?:[0-9]{1,3}[.)][ \\t\\u00a0\\u202f*_]*)?", ""),
+        "senza grassetto dopo il numero": lambda p, sp: p.replace(
+            "[.)][ \\t\\u00a0\\u202f*_]*", "[.)][ \\t\\u00a0\\u202f]*"),
+        "senza U+00A0 in testa": lambda p, sp: p.replace(
+            "^[ \\t\\u00a0\\u202f>*_•-]*", "^[ \\t\\u202f>*_•-]*"),
+        "[.)] facoltativo": lambda p, sp: p.replace("[0-9]{1,3}[.)]", "[0-9]{1,3}[.)]?"),
+        "cifre non ASCII": lambda p, sp: p.replace("[0-9]{1,3}", "\\d{1,3}"),
+        "desinenza facoltativa": lambda p, sp: p.replace("[oaie])?", "[oaie]?)?"),
+        "senza «in questa PR»": lambda p, sp: p.replace(
+            f"(?:{sp}+in{sp}+questa{sp}+PR)?", ""),
+        "senza «di gravità»": lambda p, sp: p.replace(f"(?:{sp}+di{sp}+gravit[àa])?", ""),
+        "senza U+00A0": lambda p, sp: p.replace(sp, sp.replace("\u00a0", "")),
+        "senza «né»": lambda p, sp: p.replace("(?:/|o|e|né)", "(?:/|o|e)"),
+        "punto qualsiasi": lambda p, sp: p.replace(f"(?:{sp}*\\.)?", f"(?:{sp}*.)?"),
+    }
+
+    @pytest.mark.parametrize("nome", sorted(MUTANTI))
+    def test_mutanti_della_regex_si_vedono(self, nome):
+        """Verifica esterna #476 V-2: i mutanti della REGEX dichiarati nell'handoff della #476
+        (4 su 7: numero d'elenco, «[.)]?», «\\d», desinenza) più altri, rifatti qui da chiunque.
+        I 3 mutanti su `merge_autonomo` non sono qui: li coprono i test del «no» al merge
+        autonomo (R-984BOT-2). Ogni mutante del filtro deve cambiare l'esito su almeno una
+        riga di _FORME_TOLTE o di _FORME_BLOCCANTI; l'originale le classifica tutte giuste."""
+        import re
+        orig = be._RIGA_NESSUN_GRAVE
+        assert all(orig.search(r) for r in _FORME_TOLTE)
+        assert not any(orig.search(r) for r in _FORME_BLOCCANTI)
+        mutato = self.MUTANTI[nome](orig.pattern, be._SP)
+        assert mutato != orig.pattern, f"il mutante «{nome}» non cambia niente: va riscritto"
+        m = re.compile(mutato, orig.flags)
+        cambiate = [r for r in _FORME_TOLTE + _FORME_BLOCCANTI
+                    if bool(m.search(r)) != bool(orig.search(r))]
+        assert cambiate, f"il mutante «{nome}» sopravvive: manca un caso di prova"
 
     def test_finding_vero_resta_bloccante(self):
         testo = self.TESTO_464.replace("Nessun finding", "- V-5 (MEDIA) — y.\nNessun finding")

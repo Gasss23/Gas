@@ -446,15 +446,18 @@ _CODA_NON_FINDING = re.compile(r"^[*_#> ]*(?:NON VERIFICATO|RACCOMANDAZIONE)[*_ 
 # - dopo: «rilevato/trovato/emerso» (anche al femminile e al plurale) e «in questa PR»,
 #   facoltativi, poi il punto finale facoltativo.
 # Tra le parole valgono anche lo spazio unificatore (U+00A0) e quello stretto (U+202F),
-# che non sono invisibili per `_invisibile`. Ogni pezzo facoltativo in mezzo comincia con
-# uno spazio e una parola fissa (il numero d'elenco e il punto finale con un segno fisso),
-# così la ricerca resta lineare (R-956BOT-1: «[ \t]*\.?[ \t*_]*»
-# senza punto era quadratica). Qualsiasi altra cosa sulla riga («…, ma V-5 è MEDIA»,
+# che non sono invisibili per `_invisibile`, anche in testa alla riga; il grassetto può
+# chiudersi subito dopo il numero d'elenco («**1.** Nessun…», «1. **Nessun…**»)
+# (R-984BOT-1).
+# Ogni pezzo facoltativo in mezzo comincia con uno spazio e una parola fissa; il numero
+# d'elenco finisce con «.» o «)» e il punto finale è obbligatorio dentro il suo gruppo (bot
+# #476 V-1): così la ricerca resta lineare (R-956BOT-1: «[ \t]*\.?[ \t*_]*» senza punto
+# era quadratica). Qualsiasi altra cosa sulla riga («…, ma V-5 è MEDIA»,
 # «tranne V-2») la lascia intera e letta con le regole di prima (nel dubbio blocca).
 # «NESSUN» tutto maiuscolo resta bloccante, come «NON» in _GRAVITA_NEGATA.
 _SP = "[ \t\u00a0\u202f]"
 _RIGA_NESSUN_GRAVE = re.compile(
-    rf"^[ \t>*_•-]*(?:[0-9]{{1,3}}[.)]{_SP}*)?[Nn]essun[ao]?"
+    rf"^[ \t\u00a0\u202f>*_•-]*(?:[0-9]{{1,3}}[.)][ \t\u00a0\u202f*_]*)?[Nn]essun[ao]?"
     rf"(?:{_SP}+(?:finding|riserva|riserve))?(?:{_SP}+di{_SP}+gravit[àa])?{_SP}+"
     rf"(?:ALTA|MEDIA)(?:{_SP}*(?:/|o|e|né){_SP}*(?:ALTA|MEDIA))?"
     rf"(?:{_SP}+(?:rilevat|trovat|emers)[oaie])?(?:{_SP}+in{_SP}+questa{_SP}+PR)?"
