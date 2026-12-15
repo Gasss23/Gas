@@ -22,31 +22,39 @@
 ## §2 GIT DIFF --STAT (sessione)
 
 ```
- .claude/agents/memoria_revisore.md |   4 +++
- .github/workflows/verifica-bot.yml |   5 +++
- reports/diff_sessione.md           |  26 +++++++++------
+ .claude/agents/memoria_revisore.md |   6 ++++++
+ .github/workflows/verifica-bot.yml |   5 +++++
+ reports/diff_sessione.md           |  22 ++++++++++++++++------
  reports/handoff.md                 | n/d
- reports/stato_progetto.md          |  19 ++++++++---
- reports/ultimo_report.md           |  76 ++++++++++++++++++++++----------------------
- scripts/bot_esito.py               |  15 +++++++++
- tests/test_unit_verifica_bot.py    |  61 +++++++++++++++++++++++++++++++++++
+ reports/stato_progetto.md          |  24 +++++++++++++++---------
+ reports/ultimo_report.md           |  58 ++++++++++++++++++++++++++++++++++++++++++++++------------
+ scripts/bot_esito.py               |  17 +++++++++++++++++
+ tests/test_unit_verifica_bot.py    |  63 +++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
 ```
 
-NB (regola «n/d»): il conteggio di `reports/handoff.md` non si può misurare mentre lo si scrive. Per questo la sua riga dice n/d e la riga di totale è tolta. Gli altri conteggi vengono da `git diff --cached --stat=400 ffa92163` con i report in stage.
+NB (regola «n/d»): il conteggio di `reports/handoff.md` non si può misurare mentre lo si scrive. Per questo la sua riga dice n/d e la riga di totale è tolta. Gli altri conteggi vengono da `git diff --cached --stat=400 d441e4d4` con i report in stage. La base è il merge-base con main dopo il riallineamento.
 
 ## §3 GIT LOG --ONELINE (sessione)
 
 ```
+f1bd0f7b fix(bot): V-1 del bot sulla #485 — _A_CAPO_NASCOSTO cercata anche sul testo pulito (un tag spezzato da un invisibile diventa un <br> vero)
+ca4ec8b9 chore(revisore): memoria review #994 — APPROVATO
+7b2cc863 Merge di origin/main d441e4d4 (#484, solo documenti) nel ramo della #485: stato unito a mano (regola 3), log di sessione del ramo
+32681e82 docs(fine-task): #485, report, stato e handoff con i verdetti #992-BOT e #993-BOT
 e18143b8 fix(bot): R-991BOT-1 — merge autonomo «no» con un a capo nascosto (\r, VT, FF, NEL, U+2028/U+2029 seguiti da testo) o un tag HTML che va a capo; prompt: i finding passati si citano come «V-1 della verifica esterna #N», mai a inizio riga (falsi rossi #479 e #480)
 d402d48b chore(revisore): memoria review #993 — APPROVATO
 58a53cd5 chore(revisore): memoria review #992 — APPROVATO CON RISERVE
 ```
 
-NB: il commit di fine-task che contiene questo file non compare in questo log, per costruzione.
+NB: il commit di fine-task che contiene questo file non compare in questo log, per costruzione. 32681e82 è il fine-task del primo giro. 7b2cc863 è il merge di origin/main d441e4d4 (#484, solo documenti): stato unito, log di sessione del ramo tenuti, nessun file del perimetro.
 
 ## §4 VERDETTO DEL REVISORE (per commit motore)
 
-Il commit e18143b8 tocca la macchina del bot. Lo coprono la review #992-BOT, sul primo diff, e la #993-BOT, sul delta che chiude R-992BOT-1. Verdetti integrali, incollati:
+Due commit toccano la macchina del bot:
+- e18143b8, coperto dalla review #992-BOT sul primo diff e dalla #993-BOT sul delta che chiude R-992BOT-1;
+- f1bd0f7b, coperto dalla review #994-BOT (V-1 del bot su 32681e82).
+
+Verdetti integrali, incollati:
 
 ### Review #992-BOT
 
@@ -151,13 +159,57 @@ File rilevanti:
 - /home/user/Gas/scripts/bot_esito.py
 - /home/user/Gas/.claude/agents/memoria_revisore.md
 
+---
+
+### Review #994-BOT
+
+## VERDETTO: APPROVATO
+
+Review #994-BOT. È un delta sulla PR #485, ramo `claude/bot-citazioni-r991`: 2 file staged, +4/−0. L'indice coincide col working tree e lo sha256 del diff staged è e4d92913, uguale prima e dopo la review. Prima di revisionare ho letto CLAUDE.md (sez. 5, 8, 9, 10), reports/stato_progetto.md e la mia memoria (fino al #993-BOT).
+
+**Elementi del diff esaminati**
+- `scripts/bot_esito.py:795` — Aggiunge un secondo `_A_CAPO_NASCOSTO.search` sul testo già passato da `_senza_invisibili`.
+  - Rischio esaminato: il nuovo controllo potrebbe creare falsi positivi o lasciare buchi.
+  - Ho confrontato HEAD e indice sugli stessi casi. Passano da merge True a False solo i tag e i commenti spezzati da un invisibile: «<b​r>», «<⁠p>», «</​p>», «<!​--», soft hyphen, selettore U+FE0F, bidi U+202E. Restano True «<​branch>», «<​file>» e «b + U+0301 + r» (Mn non viene tolto).
+  - Il primo controllo sul testo grezzo serve ancora: VT, FF, NEL, U+2028 e U+2029 sono tolti dalla pulizia e il secondo non li vedrebbe più.
+  - Esito: ok.
+- `tests/test_unit_verifica_bot.py:2085` e `tests/test_unit_verifica_bot.py:2086` — Due casi nuovi in `NASCOSTI_991`.
+  - Rischio esaminato: test che non distinguono il codice nuovo dal vecchio.
+  - Ho rifatto il mutante «senza secondo controllo» sull'indice esportato: 2 failed, proprio sull'asserzione di `tests/test_unit_verifica_bot.py:2100`. Poi ho ripristinato il file (cmp ok).
+  - Esito: ok.
+- Contesto: `scripts/bot_esito.py:792` (controllo sul grezzo, invariato) e `scripts/bot_esito.py:533` (`_senza_invisibili`, toglie Cf/Cn/Co/Cs/Zl/Zp e i Cc tranne \n\r\t). L'ordine grezzo → pulizia → pulito è corretto.
+
+**Prove**
+- verifica_bot + gasmerge sull'indice esportato: 1103 passed.
+- Il merge 7b2cc863 tocca solo reports/stato_progetto.md rispetto a 32681e82. Rispetto a main d441e4d4, il codice coincide con i 3 file approvati al #993.
+- Nessuna riga del diff risponde a `^\W*verifica esterna` (lezione R-992BOT-1). `git diff --check` è pulito.
+- Wall of Shame non toccato: niente history, niente tool simulati, nessun guardrail del motore coinvolto. La modifica va dal lato prudente: nel dubbio il merge lo decide l'operatore.
+
+**Note (non bloccanti)**
+- COSMETICA: il commento del blocco a `scripts/bot_esito.py:764` dice ancora «nel testo GREZZO», mentre ora il controllo gira anche sul testo pulito. Si può unire alla cosmetica già aperta sulla docstring di `merge_autonomo` (dal #992).
+- Osservazione su codice che c'era già prima (#992), dal lato prudente: sul testo grezzo un invisibile subito dopo un nome di tag fa da `\b`. Per esempio «<p​ath>» dà merge False già a HEAD. Non viene da questo delta.
+
+**Cosa NON ho verificato**
+- La unit-suite completa: ho lanciato solo verifica_bot + gasmerge, perché il delta tocca solo `bot_esito.py` e i suoi test.
+- Il comportamento del bot dal vivo sulla PR: gira col prompt di main tramite pull_request_target, non riproducibile qui.
+- La cache dei 290 verdetti reali del #992: qui non è disponibile. Il secondo controllo cambia l'esito solo se c'è un invisibile dentro il nome di un tag o di un commento, caso raro.
+
+**Memoria**
+- Ho aggiunto la riga #994-BOT e una lezione in /home/user/Gas/.claude/agents/memoria_revisore.md: un rilevatore di forme messo sul testo grezzo va ripetuto anche sul testo pulito.
+- Commit ca4ec8b9 con `scripts/commit_memoria_revisore.sh`. Ora HEAD è ca4ec8b9 e il diff staged (2 file, sha e4d92913) è intatto, pronto per `scripts/segna_review_ok.sh`.
+
+File rilevanti:
+- /home/user/Gas/scripts/bot_esito.py
+- /home/user/Gas/tests/test_unit_verifica_bot.py
+- /home/user/Gas/.claude/agents/memoria_revisore.md
+
 ## §5 DELTA TEST DEL MOTORE
 
-- `tests/test_unit_verifica_bot.py` + `tests/test_unit_gasmerge.py`: 1051 passed su main ffa92163, poi 1101 passed sul ramo, cioè +50.
-- Uscita reale sull'head e18143b8 con i report in stage: `1101 passed in 37.89s`.
+- `tests/test_unit_verifica_bot.py` + `tests/test_unit_gasmerge.py`: 1051 passed su main (ffa92163; d441e4d4 è solo documenti), poi 1103 passed sul ramo, cioè +52.
+- Uscita reale sull'head f1bd0f7b con i report in stage: `1103 passed in 35.64s`.
 - Kernel e motore non toccati: il diff riguarda solo `scripts/bot_esito.py`, il prompt del workflow e i loro test.
 - Mutanti uccisi:
-  - senza controllo: 13;
+  - senza controllo: 13 al #992; con i casi per tag aggiunti al #993 sono 43 (V-2 della verifica esterna);
   - controllo dopo la pulizia: 5;
   - senza gli a capo strani: 7;
   - `\r` qualsiasi: 2;
@@ -165,25 +217,36 @@ File rilevanti:
   - senza chiusure: 2;
   - senza `\b`: 1;
   - senza ul: 1; senza h[1-6]: 2; senza details: 1;
-  - prompt con una riga-titolo: 1.
+  - prompt con una riga-titolo: 1;
+  - senza il secondo controllo, sul testo pulito: 2.
 
 ## §6 STATO CI
 
-Run del ramo alla scrittura, dall'API (`gh api repos/Gasss23/Gas/actions/runs?branch=claude/bot-citazioni-r991&per_page=3`; `gh run list` non è disponibile qui, solo REST):
+Run del ramo alla scrittura, dall'API (`gh api repos/Gasss23/Gas/actions/runs?branch=claude/bot-citazioni-r991&per_page=4`; `gh run list` non è disponibile qui, solo REST):
 
 ```
+completed	success	Bot: R-991BOT-1 (merge autonomo «no» con un a capo nascosto) e forma f	verifica-bot	claude/bot-citazioni-r991	pull_request_target	49625721796	32681e82
+completed	skipped	Bot: R-991BOT-1 (merge autonomo «no» con un a capo nascosto) e forma f	verifica-bot	claude/bot-citazioni-r991	pull_request_target	49625702986	32681e82
+in_progress	null	docs(fine-task): #485, report, stato e handoff con i verdetti #992-BO…	CI	claude/bot-citazioni-r991	push	49625696161	32681e82
 completed	skipped	Bot: R-991BOT-1 (merge autonomo «no» con un a capo nascosto) e forma f	verifica-bot	claude/bot-citazioni-r991	pull_request_target	49625356533	e18143b8
-in_progress	null	fix(bot): R-991BOT-1 — merge autonomo «no» con un a capo nascosto (\r…	CI	claude/bot-citazioni-r991	push	49625347615	e18143b8
 ```
 
 Mappatura commit → run:
-- 58a53cd5 e d402d48b: nessuna run su questi SHA. Sono stati pushati insieme a e18143b8, quindi la run testa solo l'albero di e18143b8.
-- e18143b8: CI 49625347615 in corso alla scrittura. Il bot 49625356533 è skipped, perché l'etichetta `verifica` si mette dopo questo fine-task.
-- Commit di fine-task: run non ancora disponibile alla scrittura dell'handoff.
+- 58a53cd5, d402d48b: nessuna run su questi SHA. Sono stati pushati insieme a e18143b8.
+- e18143b8: CI 49625347615, fuori dall'elenco qui sopra, che mostra le ultime 4. Bot 49625356533 skipped: l'etichetta è stata messa dopo il fine-task.
+- 32681e82 (fine-task del primo giro): CI 49625696161, con `handoff-check` success e `unit-suite` in corso alla scrittura. Bot 49625721796: Bot neutral, APPROVATO CON RISERVE, con V-1 BASSA chiusa da f1bd0f7b (vedi §7).
+- 7b2cc863, ca4ec8b9, f1bd0f7b e il commit di fine-task: run non ancora disponibile alla scrittura dell'handoff (non ancora pushati).
 
 ## §7 RISERVE APERTE
 
-- COSMETICHE (#992-BOT): la docstring di `merge_autonomo` e la frase «NO, ci sono riserve» di `componi_corpo` non nominano la causa nuova.
+- COSMETICHE (#992-BOT, #994-BOT): la docstring di `merge_autonomo` e la frase «NO, ci sono riserve» di `componi_corpo` non nominano la causa nuova. Il commento del blocco di `_A_CAPO_NASCOSTO` dice ancora «nel testo GREZZO».
+- Verdetti su 32681e82:
+  - Bot, V-1 BASSA: tag spezzato da un invisibile. Chiusa da f1bd0f7b.
+  - Verifica esterna (commento 7746957854):
+    - V-1 MEDIA, conflitto con main: chiusa dal merge 7b2cc863;
+    - V-2 BASSA, numero del mutante: corretta nel §5;
+    - V-3 BASSA = rischio residuo qui sotto;
+    - V-4 COSMETICA = la prima voce.
 - Limite dichiarato, dal lato prudente: tolgono il merge autonomo
   - un segnaposto che comincia con un nome di tag seguito da un confine («<main-x>»);
   - la riga del prompt che cita «<br> o <p>», se il bot la ricopia.
