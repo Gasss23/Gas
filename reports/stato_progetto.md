@@ -60,6 +60,7 @@ Elenco controllato su GitHub l'11-12, ricontrollato il 15-12 (`gh api …/pulls?
 
 - **#468** Stato: backup cifrato R4 attivo sul Mac, solo documenti (`claude/backup-cifrato-attivo`).
 - **#479** Riserve minori di lezioni e rete: taglio delle scartate tra codici interi, doppioni con controlli Cc/Cs, al tetto prima gli avvisi senza taciuti, giro del bot provato davvero, tabella degli avvisi azzerata per ogni test, T31g (`claude/riserve-minori-lez-rete-notte`, sotto-chat di M1).
+- **#480** Bot: riserve minori (mutanti della regex, grassetto e NBSP nel filtro) (`claude/bot-riserve-minori`, altra chat; aperta il 15-12).
 - **#413** (codex) sito TradeGasFX, solo documenti, ferma da novembre.
 
 ## Problemi dell'ambiente
