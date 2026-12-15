@@ -18,6 +18,7 @@
 - **Fetta 2 — Deal rebate del primo broker**: `FATTA`. Comando `deal-importa` preparato e provato su un database di prova poi cancellato; incollato dall'operatore: 1 broker e 3 deal nuovi, confermati da `deal-elenco`. Cifre e nome del broker solo nel CRM del Mac.
 - **Fetta 3 — Stato del progetto** (PR #484): `FATTA`.
 - **Fetta 3b — Verdetto del bot su 871cae61** (https://github.com/Gasss23/Gas/pull/484#pullrequestreview-6358140149, APPROVATO CON RISERVE): `FATTA`. V-1 BASSA (secondo stash e causa del 409 nei «Fatti sul Mac») e V-2 COSMETICA (decisione 1 del report) corrette nel commit che contiene questo file.
+- **Fetta 3c — Verdetto del bot su 10c858f9** (https://github.com/Gasss23/Gas/pull/484#pullrequestreview-6358186098, APPROVATO CON RISERVE): `FATTA`. V-1 BASSA (#468 ancora tra le aperte, #484 assente) corretta nel commit che contiene questo file.
 - **Fetta 4 — Deal CPA e misto rebate + CPA**: `DEFERITA` — in trattativa.
 
 ---
@@ -27,8 +28,8 @@
 ```
  reports/diff_sessione.md  |  10 +-
  reports/handoff.md        | n/d
- reports/stato_progetto.md |  13 +-
- reports/ultimo_report.md  |  52 +-
+ reports/stato_progetto.md |  23 +-
+ reports/ultimo_report.md  |  53 +-
 ```
 
 NB: regola «n/d»: il conteggio di `reports/handoff.md` non si può misurare mentre il file si sta scrivendo, quindi la sua riga dice `n/d` e la riga del totale è tolta. Base: `ffa921635a9c9481a252c0915858b4e392e37816` (merge della #468 su main).
@@ -36,6 +37,7 @@ NB: regola «n/d»: il conteggio di `reports/handoff.md` non si può misurare me
 ## §3 GIT LOG --ONELINE (sessione)
 
 ```
+10c858f9 docs(stato): bot sulla #484 — secondo stash della memoria del revisore e causa del 409 nei «Fatti sul Mac» (V-1), frase del report (V-2)
 871cae61 docs(fine-task): report dei primi deal rebate nel CRM del Mac (PR #484, senza cifre)
 f4cd0d99 docs(stato): deal rebate del primo broker inseriti nel CRM del Mac il 15-12 (decisione 27; cifre e nome del broker solo nel CRM)
 ```
@@ -63,9 +65,10 @@ Run sul ramo alla scrittura (`gh api repos/Gasss23/Gas/actions/runs?branch=claud
 
 Mappatura commit → run:
 - `f4cd0d99`: CI 49621311298 e verifica-bot 49621340122/49621340060 in corso al push di 871cae61, che li ha superati.
-- `871cae61`: handoff-check success, verifica-bot success con verdetto testuale APPROVATO CON RISERVE (V-1 BASSA, V-2 COSMETICA, corrette); unit-suite in corso alla scrittura.
+- `871cae61`: handoff-check success, verifica-bot success con verdetto testuale APPROVATO CON RISERVE (V-1 BASSA, V-2 COSMETICA, corrette); unit-suite superata dal push di 10c858f9.
+- `10c858f9`: handoff-check success, verifica-bot success con verdetto testuale APPROVATO CON RISERVE (V-1 BASSA, corretta); unit-suite in corso alla scrittura.
 - Commit che contiene questo file: run non ancora disponibile alla scrittura dell'handoff.
 
 ## §7 RISERVE APERTE
 
-- Nessuna nuova aperta (bot su 871cae61 V-1/V-2 corrette). Restano quelle della #466 nello stato (voce «CRM #466»).
+- Nessuna nuova aperta (bot su 871cae61 V-1/V-2 e su 10c858f9 V-1 corrette). Restano quelle della #466 nello stato (voce «CRM #466»).

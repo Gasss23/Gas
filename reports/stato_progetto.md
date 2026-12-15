@@ -1,11 +1,11 @@
 # STATO PROGETTO GAS
 
 > Fotografia viva dello stato, aggiornata a fine di ogni task. Sotto le 100 righe (CLAUDE.md §11): qui solo ciò che è vivo.
-> Ultimo aggiornamento: **2026-12-15** (chat CRM: deal rebate del primo broker nel CRM del Mac); prima: **2026-12-15** (backup cifrato R4 attivo e provato sul Mac; Mac a d1297918 dopo il riavvio del 15-12; #476, #478 e #477 tra le mergiate; verdetti finali di #469, #472, #476 e #478 nelle riserve; PR aperte ricontrollate); prima: **2026-12-15** (#477 riallineata a main 36049507 con #478; 4 BASSE del secondo passaggio di M1 nello stato); prima: **2026-12-15** (#476 tra le mergiate, #477 tra le aperte); prima: **2026-12-14** (#476 riallineata a main a20f0521 con #475; #475 tra le mergiate); prima: **2026-12-14** (M1: #471 riallineata a main 3135c8a9 con #472 e #469; riserve di #469 e #472 portate in «Riserve aperte»); prima: **2026-12-14** (#469 riallineata a main f9650465 con #470; #470 tra le mergiate); prima: **2026-12-14** (#470 riallineata a main 8a107ed3 con #474 e #473); prima: **2026-12-11** (chat CRM: #466 deal per broker mergiata, main 6486c86c); prima: **2026-12-11** (#451 tra le mergiate, main 927b3abc); prima: **2026-12-10** (PR mergiate il 10-12 nell'elenco di «Su main», «PR aperte» allineata alle PR aperte su GitHub, PR #459 e #460 unite nella #460); prima: **2026-12-06** (riallineamento a main 94f01b80 dopo le PR #395-#443; testo di prima, 1001 righe, integrale in `reports/stato_storico.md`, sezione «Archivio integrale di stato_progetto.md al 2026-12-06»).
+> Ultimo aggiornamento: **2026-12-15** (chat CRM: deal rebate del primo broker nel CRM del Mac; #468 tra le mergiate, «PR aperte» ricontrollata su GitHub); prima: **2026-12-15** (backup cifrato R4 attivo e provato sul Mac; Mac a d1297918 dopo il riavvio del 15-12; #476, #478 e #477 tra le mergiate; verdetti finali di #469, #472, #476 e #478 nelle riserve; PR aperte ricontrollate); prima: **2026-12-15** (#477 riallineata a main 36049507 con #478; 4 BASSE del secondo passaggio di M1 nello stato); prima: **2026-12-15** (#476 tra le mergiate, #477 tra le aperte); prima: **2026-12-14** (#476 riallineata a main a20f0521 con #475; #475 tra le mergiate); prima: **2026-12-14** (M1: #471 riallineata a main 3135c8a9 con #472 e #469; riserve di #469 e #472 portate in «Riserve aperte»); prima: **2026-12-14** (#469 riallineata a main f9650465 con #470; #470 tra le mergiate); prima: **2026-12-14** (#470 riallineata a main 8a107ed3 con #474 e #473); prima: **2026-12-11** (chat CRM: #466 deal per broker mergiata, main 6486c86c); prima: **2026-12-11** (#451 tra le mergiate, main 927b3abc); prima: **2026-12-10** (PR mergiate il 10-12 nell'elenco di «Su main», «PR aperte» allineata alle PR aperte su GitHub, PR #459 e #460 unite nella #460); prima: **2026-12-06** (riallineamento a main 94f01b80 dopo le PR #395-#443; testo di prima, 1001 righe, integrale in `reports/stato_storico.md`, sezione «Archivio integrale di stato_progetto.md al 2026-12-06»).
 > Roadmap: `reports/roadmap.md`. Storico, finding chiusi e riserve vecchie per esteso: `reports/stato_storico.md`. Notizie tra le chat: `reports/bacheca.md`.
 > Regola di scrittura: una riga per voce, al massimo 2-3 righe di schermo; il dettaglio va nell'handoff della PR e, quando invecchia, nello storico.
 
-## Su main (d1297918, 15 dicembre)
+## Su main (ffa92163, 15 dicembre)
 
 - **Mergiate dal 10 al 15-12** (via dell'operatore, catena di M1):
   - #442 (8e617466) R2 salvavita del forte: in un giorno Gas consuma al massimo il 25% del limite settimanale stimato, poi si ferma e avvisa;
@@ -43,6 +43,7 @@
   - #476 (79d2d668) Bot: più forme di «Nessun finding ALTA o MEDIA.» riconosciute, merge autonomo «no» con la frase in qualsiasi punto (chiude R-976BOTM-1); riserve in «Riserve aperte»;
   - #478 (36049507) Cosmetiche di #474 e #475: filtro di rete col try, al tetto si toglie solo l'avviso più vecchio, taglio delle lezioni scartate; riserve in «Riserve aperte»;
   - #477 (d1297918) R4: riserve del backup cifrato dopo la #470 (messaggi separati, ripristino delle sole regole rifiutato, regole non tolte che fermano il backup, mai un `.db` facoltativo); riserve in «Riserve aperte».
+  - #468 (ffa92163) stato: backup cifrato R4 attivo sul Mac, solo documenti;
   Sul Mac il codice è a d1297918 (15-12, dopo il riavvio del Mac): voce, ascolto, CRM e bot Telegram ripartiti col codice nuovo (un solo bot dalle 18:20); la #477 tocca solo il comando del backup; dettagli in «Fatti sul Mac».
 - **Cervello**: «Sempre Opus» acceso di default (`GAS_SOLO_OPUS`, PR #397): ciò che l'operatore scrive o dice va solo a Claude Opus con `claude -p` (R2 via B, acceso sul Mac dal 27-10); col forte fermo Gas si ferma e lo dice. La cascata gratuita vale solo con `GAS_SOLO_OPUS=0`.
 - **R7 Direttore v2**: fette 1-5 fatte. Ripresa dopo un crash (#364) e al boot (#398), stato dei lavori ricorrenti del giro di notte (#399), tetti di tempo duri del sottofondo (#402) e del giro di notte (#408, #427), piano a passi scritto dal forte con `segna_passo` (#426, #431).
@@ -57,11 +58,14 @@
 
 ## PR aperte
 
-Elenco controllato su GitHub il 15-12 (`gh pr list --state open`): l'11-12 mergiate anche #449, #451, #461, #462, #463, #464, #465, #466, #467; il 14 e il 15-12 #474, #473, #470, #472, #469, #471, #475, #476, #478 e #477.
+Elenco controllato su GitHub il 15-12 (`gh pr list --state open`): l'11-12 mergiate anche #449, #451, #461, #462, #463, #464, #465, #466, #467; il 14 e il 15-12 #474, #473, #470, #472, #469, #471, #475, #476, #478, #477 e #468 (ricontrollato alle 19:04 UTC).
 
-- **#468** Stato: backup cifrato R4 attivo sul Mac, solo documenti (`claude/backup-cifrato-attivo`).
 - **#479** Riserve minori di lezioni e rete (#478 V-1/V-2, bot #474 e #475) (`claude/riserve-minori-lez-rete-notte`, sotto-chat di M1).
 - **#480** Bot: riserve minori (mutanti della regex rifattibili, grassetto e NBSP nel filtro, prompt «cerca di più») (`claude/bot-riserve-minori`, sotto-chat di M1).
+- **#481** R6: riserve minori della memoria (tipi del pin solo noti, esito dal kernel, contatto_id nel diario dei lead) (`claude/r6-riserve-minori`).
+- **#482** R4: riserve minori del backup cifrato (secondo passaggio di M1 su #477, S470-1, #462) (`claude/backup-riserve-minori`).
+- **#483** Lezioni: riserve della #472 ed errore del filtro di rete scritto, impilata sulla #479 (`claude/riserve-lezioni-472`).
+- **#484** (chat CRM) Stato: deal rebate del primo broker nel CRM del Mac, solo documenti e senza cifre (`claude/nifty-galileo-3k7kbm`).
 - **#413** (codex) sito TradeGasFX, solo documenti, ferma da novembre.
 
 ## Problemi dell'ambiente
