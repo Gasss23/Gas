@@ -104,6 +104,12 @@ def _avviso_di_rete_a_riposo(record: logging.LogRecord) -> bool:
 
 class _FiltroRete(logging.Filter):
     def filter(self, record: logging.LogRecord) -> bool:
+        try:  # §9 (cosmetica #967): se il filtro sbaglia, l'avviso passa com'è
+            return self._filtra(record)
+        except Exception:
+            return True
+
+    def _filtra(self, record: logging.LogRecord) -> bool:
         if not _avviso_di_rete_a_riposo(record):
             return True
         testo = record.getMessage()
@@ -115,7 +121,9 @@ class _FiltroRete(logging.Filter):
                 return False
             taciuti = int(voce[1]) if voce else 0
             if voce is None and len(_avvisi_rete) >= AVVISI_RETE_MAX:
-                _avvisi_rete.clear()
+                # verifica esterna #474 V-2: si dimentica solo l'avviso scritto da più
+                # tempo, gli altri tengono il conteggio dei taciuti
+                del _avvisi_rete[min(_avvisi_rete, key=lambda k: _avvisi_rete[k][0])]
             _avvisi_rete[testo] = [adesso, 0]
         if taciuti:
             record.msg = record.msg + " (lo stesso avviso altre %d volte, taciute)"

@@ -701,3 +701,31 @@ def test_il_giro_del_bot_dice_quando_la_rete_torna():
     import inspect
     sorgente = inspect.getsource(bot.run_bot)
     assert '_tg_post(base_url, "getUpdates"' in sorgente and "_rete_tornata()" in sorgente
+
+
+def test_filtro_che_si_rompe_lascia_passare_l_avviso(rete, caplog, monkeypatch):
+    """Cosmetica #967 / verifica esterna #474 V-3 (§9): se il filtro sbaglia, l'avviso passa
+    com'è e `_tg_post` non solleva."""
+    def rotto():
+        raise RuntimeError("orologio rotto")
+    monkeypatch.setattr(bot, "_ora_rete", rotto)
+    assert bot._tg_post(BASE, "getUpdates", {"offset": 0}) is None
+    assert len(_avvisi(caplog)) == 1 and "getUpdates" in _avvisi(caplog)[0]
+
+
+def test_al_tetto_si_dimentica_solo_l_avviso_piu_vecchio(rete, caplog):
+    """Verifica esterna #474 V-2: al tetto non si azzera tutto (i conteggi degli altri avvisi
+    restano), si toglie solo quello scritto da più tempo."""
+    for i in range(bot.AVVISI_RETE_MAX):
+        rete["errore"] = OSError(f"errore numero {i}")
+        bot._tg_post(BASE, "getUpdates", {"offset": 0})
+        rete["ora"] += 1
+    rete["errore"] = OSError("errore numero 1")
+    bot._tg_post(BASE, "getUpdates", {"offset": 0})  # taciuto: conta 1 sull'avviso numero 1
+    rete["errore"] = OSError("errore nuovo")
+    bot._tg_post(BASE, "getUpdates", {"offset": 0})
+    chiavi = list(bot._avvisi_rete)
+    assert len(chiavi) == bot.AVVISI_RETE_MAX
+    assert not any(k.endswith("errore numero 0") for k in chiavi)
+    voce1 = [v for k, v in bot._avvisi_rete.items() if k.endswith("errore numero 1")]
+    assert voce1 and voce1[0][1] == 1
