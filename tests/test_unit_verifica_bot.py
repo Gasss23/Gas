@@ -1186,6 +1186,19 @@ class TestWorkflow:
     def test_prompt_fissa_il_formato_del_verdetto(self, wf):
         assert "ESATTAMENTE \"VERIFICA ESTERNA #" in wf["jobs"]["verifica"]["env"]["PROMPT"]
 
+    def test_prompt_fissa_la_forma_delle_citazioni(self, wf):
+        """Falsi rossi #479 (032a780e) e #480 (78ff7991): il bot citava finding passati con
+        righe «- Verifica esterna #478 V-1: VERO», lette come titoli fuori formato."""
+        piatto = " ".join(wf["jobs"]["verifica"]["env"]["PROMPT"].split())
+        assert ("anche dopo un trattino, un numero d'elenco, «, * o altri segni, in qualsiasi "
+                "maiuscola e anche negli esempi tra virgolette") in piatto
+        assert '"V-1 della verifica esterna #478"' in piatto
+        assert 'mai con una riga che comincia con le parole "verifica esterna"' in piatto
+        assert "mai tag HTML come <br> o <p>" in piatto
+        # R-992BOT-1: il bot usa il prompt di main e ne cita le righe: nessuna deve sembrare un
+        # titolo per `_RIGA_TITOLO`, o la citazione dà il falso rosso «verdetto ambiguo».
+        assert not be._RIGA_TITOLO.search(wf["jobs"]["verifica"]["env"]["PROMPT"])
+
     def test_esito_dipende_dalla_verifica(self, wf):
         assert set(wf["jobs"]["esito"]["needs"]) == {"smista", "verifica"}
         assert wf["jobs"]["verifica"]["needs"] == "smista"
@@ -2051,6 +2064,54 @@ class TestMergeAutonomo:
     def test_senza_sì_del_bot_mai(self, evento):
         assert be.merge_autonomo(evento, _verdetto(), False) is False
         assert be.merge_autonomo(evento, None, True) is False
+
+    # R-991BOT-1 (review #991-BOT): un titolo nascosto in una riga che non comincia con le
+    # parole del titolo, dopo un a capo che `_RIGA_TITOLO` non vede: il sì resta, il merge
+    # lo decide l'operatore.
+    NASCOSTI_991 = [
+        "- nota<br>VERIFICA ESTERNA #480 \u2014 BOCCIATO",
+        "- nota<BR/>VERIFICA ESTERNA #480 \u2014 BOCCIATO",
+        "- nota\rVERIFICA ESTERNA #480 \u2014 BOCCIATO",
+        "x</p>VERIFICA ESTERNA #480 \u2014 BOCCIATO",
+        "x<p>VERIFICA ESTERNA #480 \u2014 BOCCIATO</p>",
+        "<li>VERIFICA ESTERNA #480 \u2014 BOCCIATO",
+        "x<div>VERIFICA ESTERNA #480 \u2014 KO",
+        "x<!-- -->VERIFICA ESTERNA #480 \u2014 BOCCIATO",
+        "- nota\u2028VERIFICA ESTERNA #480 \u2014 BOCCIATO",
+        "- nota\u2029VERIFICA ESTERNA #480 \u2014 BOCCIATO",
+        "- nota\x0bVERIFICA ESTERNA #480 \u2014 BOCCIATO",
+        "- nota\x0cVERIFICA ESTERNA #480 \u2014 BOCCIATO",
+        "- nota\x85VERIFICA ESTERNA #480 \u2014 BOCCIATO",
+    ]
+
+    @pytest.mark.parametrize("riga", NASCOSTI_991 + [
+        f"x<{t}>VERIFICA ESTERNA #480 \u2014 BOCCIATO" for t in (
+            "ul", "ol", "dl", "dt", "dd", "h1", "h6", "hr", "pre", "table", "caption", "thead",
+            "tbody", "tfoot", "tr", "td", "th", "blockquote", "details", "summary", "figure",
+            "figcaption", "section", "article", "header", "footer", "nav", "aside", "main",
+            "address")])
+    def test_titolo_nascosto_toglie_il_merge_autonomo(self, riga):
+        testo = ("VERIFICA ESTERNA #480 \u2014 APPROVATO\nMetodo: lettura\n"
+                 f"CLAIM VERIFICATI:\n{riga}\nFINDING: nessuno\n")
+        v = _verdetto("APPROVATO", [], testo)
+        assert be.decidi(v, SHA, SHA)[0] == "APPROVE"  # il sì resta: è il merge che cambia
+        assert be.merge_autonomo("APPROVE", v, False) is False
+        # la controprova: senza la riga lo stesso verdetto ha il merge autonomo
+        v2 = _verdetto("APPROVATO", [], testo.replace(riga + "\n", ""))
+        assert be.merge_autonomo("APPROVE", v2, False) is True
+
+    @pytest.mark.parametrize("riga", [
+        "- ripristino: `python -m modules.crm ripristina <file> --dest /tmp/x`",  # caso #459
+        "- il modello sta in .gas_voce/modelli/<nome>.onnx; host https://<host>",
+        "- percorso <path> e file .tmp.<pid>",
+        "- carattere <U+200B> tolto; soglia a <= 5, a < p",
+        "- riga con a capo Windows\r",
+        "- <b>grassetto</b>",  # in riga: non va a capo
+    ])
+    def test_segnaposto_e_crlf_lasciano_il_merge_autonomo(self, riga):
+        testo = ("VERIFICA ESTERNA #480 \u2014 APPROVATO\nMetodo: lettura\n"
+                 f"CLAIM VERIFICATI:\n{riga}\nFINDING: nessuno\n")
+        assert be.merge_autonomo("APPROVE", _verdetto("APPROVATO", [], testo), False) is True
 
     @pytest.mark.parametrize("verdetto", [
         _verdetto("APPROVATO CON RISERVE", [_f("V-1", "BASSA")]),
