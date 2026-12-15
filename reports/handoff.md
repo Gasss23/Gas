@@ -20,19 +20,20 @@ Sotto-chat di M1. Ramo `claude/r6-riserve-minori` da main `79d2d668`. Richiesta 
 - **Merge di origin/main `d1297918`** (#478, #477): `FATTA`. Codice unito in automatico; conflitti solo nei report. Review #988-CN-merge APPROVATO CON RISERVE (BASSE: conteggio dei test, #477 nella lista del pull, verdetto del bot sulla #477; chiuse in questo commit).
 - **Merge di origin/main `ffa92163`** (#468, solo documenti): `FATTA`. Conflitti solo nei report; nessun file del perimetro, revisore non richiesto.
 - **Secondo passaggio di sicurezza di M1 sulla #481**: OK. MEDIA-BASSA corretta (commit sopra 50c3aa1c, review #989-CN APPROVATO): nelle righe col nome riservato l'esito si cerca dopo il separatore del nome. Le due BASSE di M1 nello stato.
+- **Bot su 8cf5b9d6, V-1 BASSA** (strumento chiamato «tool_nome_riservato»): non riproducibile per il nome esatto (`_diario_log_tool` confronta il tipo restituito, review #990-CN); tenuta come irrigidimento: anche le varianti di maiuscole e spazi sono rimappate e col prefisso. Test round-trip in T126b. Review #990-CN APPROVATO CON RISERVE.
 - **PR**: `FATTA` — #481, etichetta `verifica`.
 
 ## §2 GIT DIFF --STAT (sessione)
 
 ```
- .claude/agents/memoria_revisore.md |  10 ++
- gas.py                             | 140 ++++++++++++++++++++++------
+ .claude/agents/memoria_revisore.md |  12 +++
+ gas.py                             | 142 +++++++++++++++++++++------
  modules/memory/store.py            |   7 +-
  reports/diff_sessione.md           |  20 ++--
  reports/handoff.md                 | n/d
  reports/stato_progetto.md          |  13 +--
  reports/ultimo_report.md           |  66 ++++---------
- tests/test_unit_kernel.py          | 184 +++++++++++++++++++++++++++++++++++--
+ tests/test_unit_kernel.py          | 194 +++++++++++++++++++++++++++++++++++--
 ```
 
 NB: regola «n/d» — il conteggio di `reports/handoff.md` non è misurabile mentre lo si scrive; riga di totale tolta. Base: `ffa92163` (main).
@@ -40,6 +41,9 @@ NB: regola «n/d» — il conteggio di `reports/handoff.md` non è misurabile me
 ## §3 GIT LOG --ONELINE (sessione)
 
 ```
+8c59bf46 fix(memoria): R6 #481 — anche il nome «tool_nome_riservato» è riservato (irrigidimento, bot #481 V-1)
+ea513368 chore(revisore): memoria review #990 — APPROVATO CON RISERVE
+8cf5b9d6 docs(fine-task): R6 #481 — correzione del secondo passaggio di M1 (#989-CN), riserve basse nello stato
 d7a23002 fix(memoria): R6 #481 — nelle righe col nome riservato l'esito si cerca dopo il separatore del nome
 b6eddbb5 chore(revisore): memoria review #989 — APPROVATO
 50c3aa1c docs(fine-task): R6 #481 — merge di main con la #468, esiti di bot e verifica esterna su 3ee15e22, §3 completo
@@ -61,7 +65,7 @@ NB: qui ci sono tutti i commit del ramo dalla base, compresi quelli dei report; 
 
 ## §4 VERDETTO DEL REVISORE (per commit motore)
 
-Cinque verdetti integrali: #985-CN sul commit `1e4036e8`, #986-CN sul commit `d8cadf58`, #987-CN sul commit `a864e186`, #988-CN-merge sul merge di main, #989-CN sulla correzione del secondo passaggio di M1.
+Sei verdetti integrali: #985-CN sul commit `1e4036e8`, #986-CN sul commit `d8cadf58`, #987-CN sul commit `a864e186`, #988-CN-merge sul merge di main, #989-CN sulla correzione del secondo passaggio di M1, #990-CN sull'irrigidimento del nome riservato.
 
 ### Review #985-CN (commit 1e4036e8)
 
@@ -344,6 +348,55 @@ File rilevanti:
 - Output della suite: /tmp/claude-0/s/503663808920/scratchpad/cn129_kernel.txt
 - Mutanti: /tmp/claude-0/s/503663808920/scratchpad/probe126/
 
+### Review #990-CN (irrigidimento del nome riservato)
+
+## VERDETTO: APPROVATO CON RISERVE
+
+Review **#990-CN**. Nuovo giro, con numero nuovo, su `claude/r6-riserve-minori` (PR #481) sopra 8cf5b9d6.
+- Il diff staged tocca 2 file (+13/−1); sha256 436b62d0, uguale prima e dopo la review. L'indice coincide col working tree.
+
+In breve: la modifica è corretta e non fa danni, ma la regressione descritta dalla V-1 del bot **non si riproduce** su 8cf5b9d6. Va registrata come irrigidimento, non come chiusura di una regressione.
+
+**Prove sull'indice esportato**
+- Suite kernel: 1382 PASS, 0 FAIL, rc 0.
+
+**Elementi del diff esaminati**
+1. `gas.py:3425` — `riservati = _TIPI_DIARIO_KERNEL | _TIPI_DIARIO_ALTRI`, compreso il tipo riservato stesso. Rischio esaminato: righe di tipo tool_nome_riservato senza il prefisso «nome=… | », a cui `_riga_diario_pin` salterebbe il separatore del kernel. Esito: ok, con la riserva R-990CN-1 sotto.
+   - Sonda sull'indice: `"tool_nome_riservato"`, `" Tool_Nome_Riservato "` e `"TOOL_NOME_RISERVATO"` diventano tutti tool_nome_riservato e scrivono `nome='…' | a='b' | [KO] …`. Nel pin escono come `[KO]`.
+   - `_tipo_diario_tool` non ha altri chiamanti oltre a `_diario_log_tool`.
+2. `gas.py:3461` — `_diario_log_tool` (contesto, non toccato dal diff) aggiunge il prefisso quando il tipo **restituito** è `_TIPO_TOOL_RISERVATO`, non quando il nome sta nell'insieme. Rischio esaminato: che lo scenario della V-1 ci fosse davvero. Esito: non si riproduce.
+   - Già su HEAD il nome esatto restava «tool_nome_riservato» e quindi prendeva il prefisso.
+   - Sonda su HEAD (8cf5b9d6): `nome='tool_nome_riservato' | a='b' | [KO] Operazione negata` → `('tool_nome_riservato', '[KO]')`.
+   - Su HEAD le varianti come «TOOL_NOME_RISERVATO» venivano salvate col loro tipo, senza prefisso. Il salto del separatore però vale solo per il tipo esatto, quindi l'esito restava giusto (`[KO]`) e nel pin il tipo usciva come `[azione]`.
+3. `tests/test_unit_kernel.py:16119` — T126b, round-trip §7: lo strumento «tool_nome_riservato» viene negato, il diario ha una sola riga che comincia con «nome=», il pin mostra `[tool_nome_riservato] [KO]`. Esito: ok come guardia dell'invariante «ogni riga di quel tipo ha il prefisso».
+   - Il mutante «prefisso tolto per il nome esatto» viene ucciso.
+   - Il mutante «ritorno alla riga di prima» resta **VIVO**: il test passa anche sul codice vecchio.
+
+**Mutanti**
+- Ucciso: prefisso tolto per il nome esatto, da T126b.
+- Vivo: ritorno a `_TIPI_DIARIO_ALTRI - {_TIPO_TOOL_RISERVATO}`. È coerente col fatto che la V-1 non si riproduce.
+
+**Riserve**
+- **R-990CN-1 BASSA (documentazione)**: la V-1 del bot su 8cf5b9d6 è un falso positivo per il nome esatto.
+  - Nello stato, nell'handoff e nella risposta al bot va scritto come «non riproducibile su 8cf5b9d6 (`_diario_log_tool` confronta il tipo restituito); tenuto come irrigidimento: anche le varianti di maiuscole e spazi ora sono rimappate e col prefisso». Non va scritto «regressione chiusa».
+- **COSMETICA (test)**: aggiungere a T126b la variante `" TOOL_NOME_RISERVATO "` (tipo tool_nome_riservato e riga che comincia con «nome=»). È l'unico caso in cui la modifica cambia il comportamento, e ucciderebbe il mutante vivo.
+
+**Note**: prefisso «nome=» e tipo tool_nome_riservato sono nati nello stesso cambiamento (47df3c00, secondo `git log -S`). Quindi nel DB non dovrebbero esserci righe vecchie di quel tipo senza prefisso.
+
+**Rischi esclusi, cioè cosa NON ho verificato**
+- Il `.gas_memory.db` reale del Mac: righe tool_nome_riservato scritte da versioni intermedie con un altro formato del prefisso. Non ho accesso a quel DB; il caso peggiore è «(dettagli con ricorda)», cioè meno informazione e nessun rischio di sicurezza.
+- Il testo integrale della V-1 del bot: non l'ho letto alla fonte, ho lavorato sulla sintesi del coordinatore e sulle sonde su HEAD.
+- Nessuna prova con un modello reale.
+
+**Memoria del revisore**: ho aggiunto la riga `#990-CN` e una lezione, committate da sole con `scripts/commit_memoria_revisore.sh` (commit ea513368, 1 file, +2). #990 non è usato su nessun ramo remoto. Lo staged non è stato toccato: dopo il commit lo sha del diff è ancora 436b62d0.
+
+File rilevanti:
+- /home/user/Gas/gas.py
+- /home/user/Gas/tests/test_unit_kernel.py
+- /home/user/Gas/.claude/agents/memoria_revisore.md
+- Output della suite: /tmp/claude-0/s/503663808920/scratchpad/cn130_kernel.txt
+- Sonda HEAD contro indice: /tmp/claude-0/s/503663808920/scratchpad/probe126/p7.py
+
 ## §5 DELTA TEST DEL MOTORE
 
 `python tests/test_unit_kernel.py` con `HF_HUB_OFFLINE=1` (nel container il modello di embedding non si scarica: T30e in SKIP). Conteggi rifatti dal revisore #988-CN-merge su esportazioni dei commit:
@@ -354,6 +407,7 @@ a864e186 (ramo):      === RIEPILOGO: 1378 PASS, 0 FAIL ===
 main d1297918:        === RIEPILOGO: 1367 PASS, 0 FAIL ===
 dopo il merge:        === RIEPILOGO: 1380 PASS, 0 FAIL ===
 #989-CN:              === RIEPILOGO: 1381 PASS, 0 FAIL ===
+#990-CN:              === RIEPILOGO: 1382 PASS, 0 FAIL ===
 ```
 
 +13 controlli del ramo (T126a-f, T70g, T125a; i passi intermedi 1373 e 1376 dichiarati prima partivano da un conteggio di base sbagliato, R-988CNM-1). `pytest tests/test_unit_crm.py tests/test_unit_notte.py`: 520 passed; backup e voce: 152 passed. Round-trip §7: T126c, T126f, T70g.
@@ -363,6 +417,7 @@ dopo il merge:        === RIEPILOGO: 1380 PASS, 0 FAIL ===
 - `3ee15e22` (PR #481): unit-suite, handoff-check e verifica-bot success; bot **APPROVATO** senza finding, «merge autonomo consentito». Poi la #468 l'ha messa in conflitto (solo report): riallineata in questo commit.
 - Verifica esterna su `3ee15e22`: APPROVATO CON RISERVE (https://github.com/Gasss23/Gas/pull/481#issuecomment-7743871601): V-1 BASSA (§3 senza due commit dei report → corretto qui), V-2 BASSA (righe vecchie del diario, limite già dichiarato), V-3 COSMETICA (§6 scritto prima delle run → corretto qui).
 - `50c3aa1c`: unit-suite, handoff-check e verifica-bot success, nessun conflitto; bot APPROVATO CON RISERVE, V-1 BASSA (strumento tolto dallo schema → «azione»; nello stato).
+- `8cf5b9d6`: unit-suite, handoff-check e verifica-bot success; bot APPROVATO CON RISERVE: V-1 BASSA (nome «tool_nome_riservato», non riproducibile, irrigidimento in questo commit), V-2 COSMETICA (conteggio nella descrizione della PR → aggiornato).
 - Commit di fine-task: run non ancora disponibili alla scrittura.
 
 ## §7 RISERVE APERTE

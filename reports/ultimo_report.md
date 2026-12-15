@@ -12,7 +12,7 @@ FATTA. Ramo `claude/r6-riserve-minori` da main `79d2d668`, riallineato a main `d
 4. **Piccole**: U+FFFC fuori dal pin; segno «non fidato» anche sulla lapide scritta; nota giusta quando la rubrica è letta e il puntatore va verso un id assente; schema di ricorda con «blocco MEMORIA»; test dell'email oltre 80 caratteri e della catena di 11 lapidi.
 5. Test T126a-f (con round-trip §7), T70g, T125a; aggiornati T21a, T21b2, T22g, T115b2, T124k. Review #985-CN e #986-CN APPROVATO CON RISERVE (BASSE, chiuse nella stessa fetta), #987-CN APPROVATO. Kernel 1365 (base 79d2d668) → 1378 PASS, 0 FAIL (+13); dopo il merge di main con #478 e #477 (review #988-CN-merge): 1380 PASS (main 1367 + 13). CRM e notte 520 passed; backup e voce 152 passed.
 
-6. **Secondo passaggio di sicurezza di M1 sulla #481**: OK; corretta la MEDIA-BASSA (nelle righe col nome riservato un argomento «[OK]» falsava l'esito; test in T126a e round-trip in T126c; review #989-CN APPROVATO). Le due BASSE di M1 e la BASSA del bot su 50c3aa1c nello stato. Kernel 1381 PASS.
+6. **Secondo passaggio di sicurezza di M1 sulla #481**: OK; corretta la MEDIA-BASSA (nelle righe col nome riservato un argomento «[OK]» falsava l'esito; test in T126a e round-trip in T126c; review #989-CN APPROVATO). Le due BASSE di M1 e la BASSA del bot su 50c3aa1c nello stato. Bot su 8cf5b9d6 V-1 BASSA: non riproducibile per il nome esatto, tenuta come irrigidimento (tutti i nomi «tool_nome_riservato» rimappati; review #990-CN). Kernel 1382 PASS.
 
 ## Cosa deve fare M1 / l'operatore
 
