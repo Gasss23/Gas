@@ -7955,7 +7955,8 @@ def _stampa_riflessione(esito: Dict[str, Any], dentro_clear: bool = False) -> No
     else:
         print("  Nessun nuovo apprendimento permanente.")
     for testo, motivo in esito.get("scartate") or []:
-        print(f"  (scartata: {motivo} — {_lezione_visibile(testo)[:80]})")  # bot #475 V-1
+        # bot #475 V-1; cosmetica #971: si taglia prima, così un ⟨U+XXXX⟩ non resta a metà
+        print(f"  (scartata: {motivo} — {_lezione_visibile(str(testo)[:80])})")
 
 
 def _clear_con_riflessione(kernel: "GasKernel") -> None:
