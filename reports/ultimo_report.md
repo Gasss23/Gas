@@ -32,6 +32,7 @@ Richiesta di M1, dopo il merge della #478: le riserve minori aperte nella mia ar
   - ffa92163 (#468): solo documenti, fuori dal perimetro di review;
   - d441e4d4 (#484): solo documenti, fuori dal perimetro di review. La #479 era in conflitto coi report di main; stato unito a mano (#484 tra le mergiate, #485 tra le aperte).
 - **Verdetti su 4d41f1ca** (prima del merge della #484): CI verde; bot APPROVATO CON RISERVE con una BASSA (etichetta della riserva sul tetto degli avvisi: era la V-2 del bot su 28c7129e, non della verifica esterna #478), corretta nella #483; terza verifica esterna APPROVATO CON RISERVE, solo una BASSA e tre COSMETICHE già dichiarate (https://github.com/Gasss23/Gas/pull/479#issuecomment-7744535245).
+- **Verdetti su eb3d8bb2** (dopo il merge della #484): CI verde; check del bot failure per lo stesso falso rosso «verdetto ambiguo» (bacheca); verdetto testuale APPROVATO CON RISERVE con V-1 BASSA (un avviso scaduto che ricompare riparte da zero e i suoi tentativi di prima non entrano nel totale; c'era già prima della PR; la chiude la #483) e V-2 COSMETICA (test dello username, già #983). Rimedio al falso rosso: questo commit di soli documenti, che dà uno SHA nuovo.
 - **Limiti dichiarati della #472 (emoji con ZWJ, uso privato, spazio non separabile)** — SALTATA. Sono limiti dichiarati: cambiarli è una scelta di comportamento.
 - **Riserve «Notte #423 e CRM»** — SALTATA. Sono dell'area della chat CRM e non sono piccole. Quelle della notte nella mia area (#444) erano già chiuse.
 - **Stato del progetto e bacheca** — FATTA.

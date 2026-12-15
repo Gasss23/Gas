@@ -45,7 +45,7 @@ Scope dato da M1 dopo il merge della #478: le riserve minori aperte di lezioni, 
  reports/diff_sessione.md           |  12 ++++++++++--
  reports/handoff.md                 | n/d
  reports/stato_progetto.md          |  15 +++++++++------
- reports/ultimo_report.md           |  62 +++++++++++++++++++++++++++++++++++++++++++++++++++-----------
+ reports/ultimo_report.md           |  63 ++++++++++++++++++++++++++++++++++++++++++++++++++++-----------
  tests/conftest.py                  |  16 ++++++++++++++++
  tests/test_unit_kernel.py          |  41 +++++++++++++++++++++++++++++++++--------
  tests/test_unit_notte.py           |   2 ++
@@ -57,6 +57,7 @@ NB: regola «n/d» (decisione dell'operatore, 2026-10-24). La riga di `reports/h
 ## §3 GIT LOG --ONELINE (sessione)
 
 ```
+eb3d8bb2 docs(fine-task): report e handoff della PR #479 dopo il merge di main d441e4d4 (#484), verdetti su 4d41f1ca
 f0e06a9b Merge origin/main (d441e4d4, #484) nel ramo della #479: solo report; stato unito a mano (#484 tra le mergiate, #485 tra le aperte)
 4d41f1ca docs(fine-task): report e handoff finali della PR #479 (review #986 e #987, merge di main con #468)
 0ddcb89b Merge di origin/main ffa92163 (#468) nel ramo della #479: stato con #468 tra le mergiate e i testi di main per #474, #478 e #472 più le chiusure della #479; bacheca e memoria unite; report del ramo (regola 3; solo documenti, fuori dal perimetro di review)
@@ -246,6 +247,8 @@ exit=0
 Run del ramo al momento della scrittura (`gh api …/actions/runs?branch=claude/riserve-minori-lez-rete-notte`):
 
 ```
+49637517541	verifica-bot	completed/success	eb3d8bb2
+49637509691	CI	completed/success	eb3d8bb2
 49607311857	verifica-bot	completed/success	4d41f1ca
 49607301325	CI	completed/success	4d41f1ca
 49601269962	verifica-bot	completed/success	703db7fe
@@ -264,7 +267,8 @@ Mappatura commit → run:
 - `a2cf9abf`, `cad8569f`: nessuna run propria, pushati con 703db7fe.
 - `120db7b8`, `228ca4a5`, `89f3cf19` e `0ddcb89b`: nessuna run propria, pushati con 4d41f1ca.
 - `4d41f1ca`: CI 49607301325 success; check `verifica-bot` 49607311857 success (APPROVATO CON RISERVE, una BASSA).
-- `f0e06a9b` (merge di main d441e4d4): nessuna run propria, pushato insieme al commit di fine-task.
+- `f0e06a9b` (merge di main d441e4d4): nessuna run propria, pushato con eb3d8bb2.
+- `eb3d8bb2`: CI 49637509691 success; workflow del bot 49637517541 success, ma il check `verifica-bot` è failure per il falso rosso «verdetto ambiguo» (bacheca).
 - Commit di fine-task (questo file): run non ancora disponibile alla scrittura dell'handoff.
 
 ## §7 RISERVE APERTE
@@ -282,4 +286,5 @@ Mappatura commit → run:
 - Bot su 4d41f1ca: APPROVATO CON RISERVE, una BASSA (etichetta della riserva sul tetto: V-2 del bot su 28c7129e, non della verifica esterna #478), corretta nella #483.
 - Terza verifica esterna su 4d41f1ca (https://github.com/Gasss23/Gas/pull/479#issuecomment-7744535245): APPROVATO CON RISERVE. V-1 BASSA (si perde il «(altre N volte)» dell'avviso tolto, dichiarato); V-2, V-3, V-4 COSMETICHE (copia di `sys.path` nella notte, ordine del test dello username, numeri di voce in CI non rifatti).
 - Dalla #472, riportate da main: BASSE sui caratteri vuoti di altre categorie e COSMETICHE su `strip()` e sull'ordine dei codici. Proposte per la fetta dopo.
+- Bot su eb3d8bb2: check failure per il falso rosso «verdetto ambiguo» (bacheca); verdetto testuale APPROVATO CON RISERVE. V-1 BASSA: un avviso scaduto che ricompare riparte da zero e i suoi tentativi di prima non entrano nel totale di `_rete_tornata` (c'era già prima della PR; la chiude la #483). V-2 COSMETICA: test dello username (già #983).
 - Non verificato: il bot vero sul Mac con la rete staccata a lungo.
