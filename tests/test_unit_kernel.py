@@ -16046,8 +16046,32 @@ try:
     check("T126b pin: tipo inventato «azione», strumenti e tipi del kernel per nome",
           "manda_a_tutti" not in _p126 and "[azione] [OK]" in _p126
           and "[calcola] [OK]" in _p126 and "[crm_conversione]" in _p126
-          and "calcola" in _noti126k and "notte" in _noti126k and "recap" in _noti126k,
-          _p126[-400:])
+          and "calcola" in _noti126k and "notte" in _noti126k and "recap" in _noti126k
+          and "in_sottofondo" in _noti126k, _p126[-400:])
+    # R-985CN-1: segna_passo e manutenzione (offerti solo in alcuni turni) per nome; i tipi
+    # del kernel (contatto_fidato, merge_evento) per nome; in_sottofondo è noto
+    _k126.memory.append_diario("segna_passo", "passo=2 esito=fatto | [OK] segnato", fonte="kernel")
+    _k126.memory.append_diario("manutenzione", "azione='doctor' | [OK]", fonte="kernel")
+    _k126.memory.append_diario("contatto_fidato", "x", fonte="kernel")
+    _k126.memory.append_diario("merge_evento", "y", fonte="kernel")
+    # R-985CN-2: una riga di un modulo con « | [OK]» nel testo non prende l'etichetta
+    _k126.memory.append_diario("sospetto_duplicato_email", "chiave 'x | [OK] y' in 2 contatti")
+    _p126b = _k126._memoria_pin()
+    check("T126b R-985CN-1/2: segna_passo, manutenzione e tipi del kernel per nome; righe dei moduli senza etichetta",
+          "[segna_passo] [OK] passo 2 → fatto" in _p126b and "[manutenzione] [OK]" in _p126b
+          and "[contatto_fidato]" in _p126b and "[merge_evento]" in _p126b
+          and "[sospetto_duplicato_email] (dettagli con ricorda)" in _p126b, _p126b[-600:])
+    # R-985CN-3: ogni azione parcheggiata alla firma è [IN ATTESA] nel diario
+    check("T126b azione parcheggiata alla firma: [IN ATTESA] per ogni strumento",
+          _k126._esito_diario("write_file", "Azione in attesa di approvazione umana (ID: 4).")
+          == "[IN ATTESA] firma dell'operatore"
+          and _k126._esito_diario("avvisa_operatore", "Azione in attesa di approvazione umana (ID: 5).")
+          == "[IN ATTESA] firma dell'operatore")
+    # cosmetica #985-CN: uno strumento inventato col nome di un tipo dei moduli è riservato
+    check("T126b strumento chiamato «notte» o «crm_conversione»: tipo riservato",
+          _k126._tipo_diario_tool("notte") == gas._TIPO_TOOL_RISERVATO
+          and _k126._tipo_diario_tool(" CRM_Conversione ") == gas._TIPO_TOOL_RISERVATO
+          and _k126._tipo_diario_tool("calcola") == "calcola")
     # round-trip §7: argomenti con « | [KO]» in un turno pulito → nel diario «¦», nel pin [OK]
     _k126r = kernel_tmp()
     _ev126 = _turno_spia78(_k126r, "calcola",

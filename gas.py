@@ -1243,8 +1243,9 @@ def _senza_barre(testo: str) -> str:
 def _riga_diario_pin(tipo: Any, descrizione: Any, con_file: bool = True,
                      tipi_noti: Optional[AbstractSet[str]] = None) -> Tuple[str, str]:
     """(tipo, esito) di una riga del diario per il pin, senza testo libero (R6 C-pin).
-    L'esito è il tag [OK]/[KO]/[IN ATTESA] subito dopo il PRIMO separatore « | » del
-    kernel (`_ESITO_PIN`): il kernel scrive «argomenti | esito», con le barre degli
+    L'esito è il tag [OK]/[KO]/[IN ATTESA] subito dopo il primo « | » seguito da un tag
+    (`_ESITO_PIN`; nelle righe col nome riservato è il secondo separatore), solo per le
+    righe delle tool call: il kernel scrive «argomenti | esito», con le barre degli
     argomenti trasformate (`_senza_barre`), e dopo il tag può seguire un pezzo
     dell'output (`_esito_sintetico`), che quindi non conta più (R-930CN-3). Una riga
     senza esito del kernel non prende etichette dal suo testo (bot #447 V-1). Righe
@@ -1255,7 +1256,10 @@ def _riga_diario_pin(tipo: Any, descrizione: Any, con_file: bool = True,
     (R-930CN-2, R-957CN-1). `con_file=False` per il pin anonimo. Pura."""
     t = str(tipo or "")
     d = str(descrizione or "")
-    m = _ESITO_PIN.search(d)
+    # R-985CN-2: le righe dei moduli e del kernel fuori dalle tool call non hanno un
+    # esito del kernel: niente etichetta dal loro testo (chiavi, JSON del lead)
+    da_tool = t == _TIPO_TOOL_RISERVATO or t not in (_TIPI_DIARIO_KERNEL | _TIPI_DIARIO_ALTRI)
+    m = _ESITO_PIN.search(d) if da_tool else None
     campi = _campi_kernel_pin(t, d, con_file)
     esito = (m.group(1) + campi) if m else (campi.strip() or _DETTAGLI_PIN)
     noto = tipi_noti is None or t in tipi_noti
@@ -3358,14 +3362,15 @@ class GasKernel:
         mai testo dell'output. Gli altri tool delegano a _esito_sintetico."""
         s = (out or "").strip()
         negativo = s.startswith("Errore eseguendo") or s.startswith("Operazione negata")
+        if s.startswith("Azione in attesa di approvazione umana"):
+            # R-985CN-3: un'azione parcheggiata alla firma non è riuscita né fallita,
+            # per ogni strumento (prima solo per i lead)
+            return "[IN ATTESA] firma dell'operatore"
         if name == "ricorda":
             return "[KO]" if negativo else f"[OK] {getattr(self, '_ricorda_n', 0)} risultati restituiti"
         if name in ("salva_contatto", "imposta_stato_contatto", "unisci_contatti"):
             # R6 F-diario-args: l'output ripete chiave e stato (testo di terzi) → solo
             # l'esito; riuscito solo il «Successo» del kernel (memoria degradata = [KO]).
-            # V-1 bot #463 su daa4a976: un'azione parcheggiata alla firma non è fallita.
-            if s.startswith("Azione in attesa di approvazione umana"):
-                return "[IN ATTESA] firma dell'operatore"
             return "[OK]" if s.startswith("Successo") else "[KO]"
         if name in ("crm_consulta", "crm_modifica"):
             # 23-11: l'output ha nomi e cifre dei clienti → nel diario solo l'esito
@@ -3406,7 +3411,8 @@ class GasKernel:
         riservati al kernel (confronto casefold/strip), rimappati su un tipo neutro.
         Così nessuna tool call, nemmeno negata, può fingersi un recap del kernel."""
         n = str(nome or "")
-        return _TIPO_TOOL_RISERVATO if n.strip().casefold() in _TIPI_DIARIO_KERNEL else n
+        riservati = _TIPI_DIARIO_KERNEL | (_TIPI_DIARIO_ALTRI - {_TIPO_TOOL_RISERVATO})
+        return _TIPO_TOOL_RISERVATO if n.strip().casefold() in riservati else n
 
     def _tipi_diario_noti(self) -> frozenset:
         """Tipi del diario che il pin mostra (R-930CN-2, R-957CN-1): i nomi degli
@@ -3414,7 +3420,9 @@ class GasKernel:
         inventato dal modello, anche in forma di identificativo, diventa «azione». Mai
         solleva: uno schema strano dà solo i tipi del kernel."""
         nomi = set()
-        for s in list(getattr(self, "tools_schema", None) or []) + [self.STRUMENTO_SOTTOFONDO]:
+        extra = [self.STRUMENTO_SOTTOFONDO, self.STRUMENTO_SEGNA_PASSO,
+                 self.STRUMENTO_MANUTENZIONE]  # R-985CN-1: offerti solo in alcuni turni
+        for s in list(getattr(self, "tools_schema", None) or []) + extra:
             try:
                 nomi.add(str(s["function"]["name"]))
             except Exception:
