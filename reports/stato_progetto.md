@@ -56,7 +56,7 @@
 
 ## PR aperte
 
-Elenco controllato su GitHub l'11-12, ricontrollato il 15-12 (`gh api …/pulls?state=open`): mergiate anche #449, #451, #461, #462, #463, #464, #465, #466, #467, #469, #470, #471, #472, #473, #474, #475, #476; il 15-12 anche #478.
+Elenco controllato su GitHub l'11-12, ricontrollato il 15-12 (`gh api …/pulls?state=open`): mergiate anche #449, #451, #461, #462, #463, #464, #465, #466, #467, #469, #470, #471, #472, #473, #474, #475, #476; il 15-12 anche #478 e #477.
 
 - **ramo `claude/r6-riserve-minori`** (sotto-chat di M1, 15-12): riserve minori ancora aperte della memoria R6; PR in apertura. La decisione 9 non è toccata.
 - **#468** Stato: backup cifrato R4 attivo sul Mac, solo documenti (`claude/backup-cifrato-attivo`).
@@ -155,11 +155,12 @@ Tutte BASSE o COSMETICHE salvo dove è scritto. Il testo completo è nell'archiv
 - **R26 codice d'uscita di `gas backup` (#455, mergiata)**: bot sull'head 7677b8fd APPROVATO CON RISERVE, V-1 COSMETICA (le citazioni della review #936-R26 valevano alla base 7c5b2700, non dopo il merge). Fonte: review #950-CN.
 - **Piano di Luca (#434)**: V-1, le tre copie si allineano a mano e lo script del PDF non è nel repo; V-2 COSMETICA.
 - **Riserve di ottobre e prima**: per area in `reports/roadmap.md` §5. Quelle MEDIA ancora aperte: V-1 ve #180 / V-2 bot #180 (codice di cancello e firma: doppia verifica, firma solo coi bottoni, decisione presa, da mettere nel codice); V-B e V-C dei controlli di fine lavoro; R-196-1 (bot con strumenti rotti → RIPROVA); R-ve261-2 e R-ve246-5 del lettore web (decisioni dell'operatore).
+- **#477 (mergiata il 15-12, d1297918), bot sull'head finale c9c0c0ae** (APPROVATO CON RISERVE, fonte: review #988-CN-merge): V-1 BASSA = R-983R4-1; V-2 COSMETICA, la variabile `saltati` non corrisponde alla docstring e «; Chiusa» con la maiuscola alla voce R-962R4-1. Sull'head finale nessuna verifica esterna (c'è il commento 7719568995 su 8ec5e8a7).
 - **Backup cifrato #462 (mergiata, 2b31f496)**: chiude bot #452 su a98fb620 V-1 (ripristino in una cartella sincronizzata rifiutato). Bot sull'head b3e8235d APPROVATO CON RISERVE: **V-2 BASSA aperta**, `_copia_provvisorio` apre con O_EXCL un nome che contiene solo il PID, quindi un provvisorio orfano con un PID riusato fa fallire il backup (FileExistsError) e `_pulisci_provvisori` non lo toglie; V-3 COSMETICA su un conteggio del kernel nel report. Fonte: review #963-MERGE-CRM.
 
 ## Da fare sul Mac (operatore)
 
-- **Subito, una volta (merge del 10-15 dicembre, controllati su GitHub l'11-12, il 14-12 e il 15-12: #440, #442 tetto di spesa, #444 messaggio di notte a frasi fisse, #445, #446, #447 e #463 memoria, #448, #449 regole fisse, #450, #451, #452 e #462 backup cifrato, #453, #454, #455, #456, #457, #458, #460, #461, #464, #465, #467 memoria, #470 backup cifrato con le regole, #474 bot Telegram, #475 lezioni, #478 bot Telegram e lezioni)**: `cd ~/Gas && git pull`, poi riavvio di bot Telegram, server voce e CRM. Senza il pull il Mac gira ancora col codice vecchio (bot #442 V-3: tetto 4,60 e avvisi ripetuti).
+- **Subito, una volta (merge del 10-15 dicembre, controllati su GitHub l'11-12, il 14-12 e il 15-12: #440, #442 tetto di spesa, #444 messaggio di notte a frasi fisse, #445, #446, #447 e #463 memoria, #448, #449 regole fisse, #450, #451, #452 e #462 backup cifrato, #453, #454, #455, #456, #457, #458, #460, #461, #464, #465, #467 memoria, #470 backup cifrato con le regole, #474 bot Telegram, #475 lezioni, #478 bot Telegram e lezioni, #477 backup cifrato)**: `cd ~/Gas && git pull`, poi riavvio di bot Telegram, server voce e CRM. Senza il pull il Mac gira ancora col codice vecchio (bot #442 V-3: tetto 4,60 e avvisi ripetuti).
 - Regole fisse (#449, mergiata): copiare `gas_regole.example.md` in `gas_regole.md` e riempirlo; chiudere ogni `<!--` e poi lanciare `python gas.py doctor`; non spegnere `GAS_SOLO_OPUS` (R-968MC-1 e bot #449 V-1).
 - #466 mergiata l'11-12 (deal per broker): `git pull`, poi `bash scripts/crm/installa.sh` per riavviare il CRM col codice nuovo; poi le cifre dei deal all'agente in chat.
 - Dopo i merge di Mani alla voce: `GAS_RICHIESTE_AUTORI` nel `.env`, poi riavvio del bot Telegram e del server voce.

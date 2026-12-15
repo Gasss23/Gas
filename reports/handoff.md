@@ -17,26 +17,30 @@ Sotto-chat di M1. Ramo `claude/r6-riserve-minori` da main `79d2d668`. Richiesta 
 - **Piccole** (U+FFFC; segno sulla lapide scritta, #467 punto 3; nota «non è nella rubrica»; schema di ricorda; R-935CN-1; test degli 11 salti): `FATTA`.
 - **Decisione 9 e riserve legate (R-932CN-3, Mn/Cn nel pin)**: `SALTATA — richiesta di M1: la decisione 9 aspetta l'operatore`.
 - **R-934CN-2, `ricorda` senza filtro, canonico prima dell'UPDATE, doppione «Azione già in attesa…», «approvata id=N» senza contatto_id**: `SALTATA — limiti dichiarati o cosmetiche preesistenti, nello stato`.
+- **Merge di origin/main `d1297918`** (#478, #477): `FATTA`. Codice unito in automatico; conflitti solo nei report. Review #988-CN-merge APPROVATO CON RISERVE (BASSE: conteggio dei test, #477 nella lista del pull, verdetto del bot sulla #477; chiuse in questo commit).
 - **PR**: in apertura dopo questo commit, con l'etichetta `verifica`.
 
 ## §2 GIT DIFF --STAT (sessione)
 
 ```
- .claude/agents/memoria_revisore.md |   6 ++
+ .claude/agents/memoria_revisore.md |   8 ++
  gas.py                             | 132 +++++++++++++++++++++-------
  modules/memory/store.py            |   7 +-
- reports/diff_sessione.md           |  27 +++---
+ reports/diff_sessione.md           |  28 +++---
  reports/handoff.md                 | n/d
- reports/stato_progetto.md          |   9 +-
- reports/ultimo_report.md           |  42 +++------
+ reports/stato_progetto.md          |  20 +++--
+ reports/ultimo_report.md           |  39 +++------
  tests/test_unit_kernel.py          | 170 +++++++++++++++++++++++++++++++++++--
 ```
 
-NB: regola «n/d» — il conteggio di `reports/handoff.md` non è misurabile mentre lo si scrive; riga di totale tolta. Base: `79d2d668` (main).
+NB: regola «n/d» — il conteggio di `reports/handoff.md` non è misurabile mentre lo si scrive; riga di totale tolta. Base: `d1297918` (main).
 
 ## §3 GIT LOG --ONELINE (sessione)
 
 ```
+b1c32849 chore(revisore): memoria review #988 — APPROVATO CON RISERVE
+f7e3ea56 merge: origin/main d1297918 (#478 #477) in claude/r6-riserve-minori
+0dbe229d docs(fine-task): R6 riserve minori della memoria — report, stato e dossier con le review #985-CN, #986-CN, #987-CN
 a864e186 fix(memoria): R6 R-986CN-1 — [IN ATTESA] nel diario solo dal segnale del cancello, mai dal testo dell'output
 407ffd9e chore(revisore): memoria review #987 — APPROVATO
 d8cadf58 fix(memoria): R6 riserve #985-CN — segna_passo e manutenzione tra i tipi noti, esito solo per le righe degli strumenti, [IN ATTESA] per ogni parcheggio
@@ -45,11 +49,11 @@ e6736819 chore(revisore): memoria review #986 — APPROVATO CON RISERVE
 87609acc chore(revisore): memoria review #985 — APPROVATO CON RISERVE
 ```
 
-NB: il commit di fine-task che contiene questo file non compare in questo log, per costruzione.
+NB: il commit di fine-task che contiene questo file non compare in questo log, per costruzione. Il merge porta in questo log solo i commit del ramo.
 
 ## §4 VERDETTO DEL REVISORE (per commit motore)
 
-Tre verdetti integrali: #985-CN sul commit `1e4036e8`, #986-CN sul commit `d8cadf58`, #987-CN sul commit `a864e186`.
+Quattro verdetti integrali: #985-CN sul commit `1e4036e8`, #986-CN sul commit `d8cadf58`, #987-CN sul commit `a864e186`, #988-CN-merge sul merge di main.
 
 ### Review #985-CN (commit 1e4036e8)
 
@@ -251,18 +255,49 @@ File rilevanti:
 - Output della suite: /tmp/claude-0/s/503663808920/scratchpad/cn128_kernel.txt
 - Mutanti: /tmp/claude-0/s/503663808920/scratchpad/probe126/
 
+### Review #988-CN-merge (merge di origin/main d1297918)
+
+## VERDETTO: APPROVATO CON RISERVE
+
+Review #988-CN-merge: merge in corso di origin/main d1297918 (#478 e #477) nel ramo `claude/r6-riserve-minori`. HEAD 0dbe229d, base 79d2d668. Lo sha256 del diff staged è 29855c9a, lo stesso prima e dopo la riga di memoria.
+
+**Elementi del diff esaminati**
+- `gas.py:8033`: la riga di main (#478) taglia le lezioni scartate a 80 caratteri prima di espanderle. Rischio esaminato: un'interferenza col pin del ramo. Esito ok. `_lezione_visibile` (`gas.py:119`) usa `_CATEGORIE_VIETATE_LEZIONE`. `_INVISIBILE_PIN` del ramo (`gas.py:138`) è una costante diversa. Ho rifatto il merge a tre vie di gas.py con `git merge-file` ed è uguale byte per byte all'indice.
+- `gas.py:3359` e `gas.py:3418`: `_esito_diario` e `_tipi_diario_noti` del ramo sono arrivati intatti. Rischio esaminato: che main tocchi pin, diario o esito. Esito ok. Su gas.py main cambia solo il blocco di `_stampa_riflessione`.
+- `tests/test_unit_kernel.py:4549` (T68w2) e `tests/test_unit_kernel.py:10037` (T80lz4), di main, insieme a `tests/test_unit_kernel.py:16168` (T126f round-trip), del ramo. Rischio esaminato: test persi o duplicati nell'unione. Esito ok. Il merge-file a tre vie è uguale all'indice. Le etichette PASS dell'indice coincidono esattamente con main più (HEAD − base).
+- `reports/stato_progetto.md:44`: la #477 è tra le mergiate, tolta dalle aperte, e l'intestazione è aggiornata a d1297918. Esito ok. Lo stato è il merge-file a tre vie più le sole modifiche chieste. Esito riserva per `reports/stato_progetto.md:59` e `reports/stato_progetto.md:162`, vedi R-988CNM-2.
+- Altri file. modules/backup/cifrato.py, modules/telegram/bot.py e i test di backup e voce sono uguali a MAIN. modules/memory/store.py e i log di sessione sono uguali a HEAD. `ls-files -u` è vuoto, i marcatori sono 0 e `--check` è pulito. Il perimetro differisce da main solo in gas.py, modules/memory/store.py e tests/test_unit_kernel.py. La memoria è base + main + ramo, in quest'ordine, esatta.
+
+**Suite rifatte da me su esportazioni con `git archive` e `checkout-index`**
+- Kernel: base 79d2d668 1365, main d1297918 1367, HEAD 1378, indice 1380 PASS, 0 FAIL, rc 0.
+- pytest backup + voce + CRM + notte sull'indice: 672 passed (152 + 520).
+
+**Riserve**
+- **R-988CNM-1 BASSA.** Il ramo aggiunge 13 controlli, non 25. Anche la premessa «main + 25» della richiesta è sbagliata. Il conto giusto è 1380 = main 1367 + 13 del ramo, cioè 1378 − 1365 sulla base esportata. La «base 1353» di `reports/ultimo_report.md:13` e `reports/handoff.md:259`, e il «+25 controlli» dell'handoff, vengono da `/tmp/claude-0/s/503663808920/scratchpad/kpr5.txt`. Quel file è dell'11-12, più vecchio della base 79d2d668 che è del 15-12. Va corretto nei log del ramo al fine-task del merge.
+- **R-988CNM-2 BASSA.** La #477 cambia modules/backup/cifrato.py, che gira sul Mac quando l'operatore lancia il backup. Manca nella lista del pull (`reports/stato_progetto.md:162`). Manca anche nella riga «il 15-12 anche #478» delle mergiate (`reports/stato_progetto.md:59`). Se l'operatore ha già fatto il pull dopo la #478, la lista attuale non gli dice di rifarlo.
+- **COSMETICA (recidiva R-924CRM-1).** Lo stato non cita il verdetto del bot sull'head finale della #477, c9c0c0ae (review 6356032029, APPROVATO CON RISERVE); cita solo 8ec5e8a7. Il contenuto è quasi tutto già nello stato: V-1 BASSA = R-983R4-1. Della V-2 COSMETICA mancano solo due punti: la variabile `saltati` non corrisponde alla docstring, e lo stato scrive «; Chiusa» con la maiuscola alla voce R-962R4-1. Sull'head finale non c'è una verifica esterna, c'è solo il commento 7719568995 su 8ec5e8a7.
+
+**Rischi esclusi**
+- Non ho rifatto i mutanti, perché il codice è un'unione pulita senza righe nuove. Quelli del ramo sono nelle review #985, #986 e #987.
+- Il comportamento sul Mac (backup e bot dopo il pull) non è verificabile qui.
+- Non ho controllato la CI sull'head del merge, che non è ancora committato.
+
+**Memoria**
+- Ho aggiunto in coda a `/home/user/Gas/.claude/agents/memoria_revisore.md` la riga #988-CN-merge e una lezione: il conto della base va rifatto sull'esportazione del commit base, mai preso da un output dello scratchpad più vecchio del commit.
+- La riga è solo nel working tree, NON in staging. Non ho lanciato `commit_memoria_revisore.sh` perché il merge è in corso. L'indice resta 29855c9a.
+
 ## §5 DELTA TEST DEL MOTORE
 
-`python tests/test_unit_kernel.py` con `HF_HUB_OFFLINE=1` (nel container il modello di embedding non si scarica: T30e in SKIP):
+`python tests/test_unit_kernel.py` con `HF_HUB_OFFLINE=1` (nel container il modello di embedding non si scarica: T30e in SKIP). Conteggi rifatti dal revisore #988-CN-merge su esportazioni dei commit:
 
 ```
-main 79d2d668:        === RIEPILOGO: 1353 PASS, 0 FAIL ===
-1e4036e8:             === RIEPILOGO: 1373 PASS, 0 FAIL ===
-d8cadf58:             === RIEPILOGO: 1376 PASS, 0 FAIL ===
-a864e186:             === RIEPILOGO: 1378 PASS, 0 FAIL ===
+base 79d2d668:        === RIEPILOGO: 1365 PASS, 0 FAIL ===
+a864e186 (ramo):      === RIEPILOGO: 1378 PASS, 0 FAIL ===
+main d1297918:        === RIEPILOGO: 1367 PASS, 0 FAIL ===
+dopo il merge:        === RIEPILOGO: 1380 PASS, 0 FAIL ===
 ```
 
-+25 controlli (T126a-f, T70g, T125a). `pytest tests/test_unit_crm.py tests/test_unit_notte.py`: 520 passed. Round-trip §7: T126c (argomenti con « | [KO]»), T126f (salva_contatto e imposta_stato_contatto col forte, poi ricorda), T70g (run_command parcheggiato). Output: `/tmp/claude-0/s/503663808920/scratchpad/kmin5.txt`.
++13 controlli del ramo (T126a-f, T70g, T125a; i passi intermedi 1373 e 1376 dichiarati prima partivano da un conteggio di base sbagliato, R-988CNM-1). `pytest tests/test_unit_crm.py tests/test_unit_notte.py`: 520 passed; backup e voce: 152 passed. Round-trip §7: T126c, T126f, T70g.
 
 ## §6 STATO CI
 
