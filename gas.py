@@ -1244,7 +1244,8 @@ def _riga_diario_pin(tipo: Any, descrizione: Any, con_file: bool = True,
                      tipi_noti: Optional[AbstractSet[str]] = None) -> Tuple[str, str]:
     """(tipo, esito) di una riga del diario per il pin, senza testo libero (R6 C-pin).
     L'esito è il tag [OK]/[KO]/[IN ATTESA] subito dopo il primo « | » seguito da un tag
-    (`_ESITO_PIN`; nelle righe col nome riservato è il secondo separatore), solo per le
+    (`_ESITO_PIN`; nelle righe col nome riservato si cerca dopo il separatore del nome,
+    perché gli argomenti possono cominciare con «[OK]»), solo per le
     righe delle tool call: il kernel scrive «argomenti | esito», con le barre degli
     argomenti trasformate (`_senza_barre`), e dopo il tag può seguire un pezzo
     dell'output (`_esito_sintetico`), che quindi non conta più (R-930CN-3). Una riga
@@ -1259,7 +1260,14 @@ def _riga_diario_pin(tipo: Any, descrizione: Any, con_file: bool = True,
     # R-985CN-2: le righe dei moduli e del kernel fuori dalle tool call non hanno un
     # esito del kernel: niente etichetta dal loro testo (chiavi, JSON del lead)
     da_tool = t == _TIPO_TOOL_RISERVATO or t not in (_TIPI_DIARIO_KERNEL | _TIPI_DIARIO_ALTRI)
-    m = _ESITO_PIN.search(d) if da_tool else None
+    # secondo passaggio di M1 sulla #481: nelle righe col nome riservato («nome=… | args
+    # | esito») il primo separatore è quello del nome, e gli argomenti di uno strumento
+    # sconosciuto possono cominciare con una chiave «[OK]»: l'esito si cerca DOPO il nome
+    inizio = 0
+    if t == _TIPO_TOOL_RISERVATO:
+        k = d.find(" | ")
+        inizio = k + 3 if k >= 0 else len(d)
+    m = _ESITO_PIN.search(d, inizio) if da_tool else None
     campi = _campi_kernel_pin(t, d, con_file)
     esito = (m.group(1) + campi) if m else (campi.strip() or _DETTAGLI_PIN)
     noto = tipi_noti is None or t in tipi_noti

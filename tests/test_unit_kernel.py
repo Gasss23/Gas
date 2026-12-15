@@ -16056,6 +16056,9 @@ try:
          ("salva_contatto", "[IN ATTESA]")),
         # cosmetica #986-CN: la riga col nome riservato ha il suo esito dopo il 2° separatore
         (("tool_nome_riservato", "nome='recap' | x | [KO] negato"), ("tool_nome_riservato", "[KO]")),
+        # secondo passaggio di M1 sulla #481: argomenti che cominciano con una chiave «[OK]»
+        (("tool_nome_riservato", "nome='recap' | [OK]='x' | [KO] negato"),
+         ("tool_nome_riservato", "[KO]")),
     ]
     _err126 = [(i, o, gas._riga_diario_pin(*i, tipi_noti=_noti126)) for i, o in _casi126
                if gas._riga_diario_pin(*i, tipi_noti=_noti126) != o]
@@ -16117,6 +16120,17 @@ try:
           [e["type"] for e in _ev126][-2:] == ["tool_res", "final"] and len(_d126) == 1
           and " | [KO]" not in _d126[0] and "\u00a6 [KO]" in _d126[0]
           and "[calcola] [OK]" in _p126r, str(_d126)[:300])
+    # round-trip §7: uno strumento col nome riservato «recap» e un argomento «[OK]»; il
+    # kernel lo nega e nel pin del turno dopo l'esito resta [KO]
+    _k126n = kernel_tmp()
+    _ev126n = _turno_spia78(_k126n, "prova", [[("recap", json.dumps({"[OK]": "x"}))], "fatto"])
+    _d126n = [e["descrizione"] for e in _k126n.memory.diario_recente(10)
+              if e["tipo"] == gas._TIPO_TOOL_RISERVATO]
+    _p126n = _k126n._memoria_pin()
+    check("T126c round-trip: nome riservato con argomento «[OK]» → nel pin [KO], non [OK]",
+          [e["type"] for e in _ev126n][-2:] == ["tool_res", "final"] and len(_d126n) == 1
+          and "[OK]=" in _d126n[0] and "[tool_nome_riservato] [KO]" in _p126n
+          and "[tool_nome_riservato] [OK]" not in _p126n, str(_d126n)[:300] + _p126n[-300:])
     # segno «non fidato» sulla lapide scritta e sul canonico
     _m126 = kernel_tmp().memory
     _m126.upsert_contatto("lapide@esempio.it", nome="Vecchia")
