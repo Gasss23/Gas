@@ -1,61 +1,54 @@
 # HANDOFF — Dossier di fine sessione
 
-**Sessione:** 2026-12-15 — Riserve minori di lezioni e rete dopo la #478 (PR #479, sotto-chat di M1): taglio delle scartate tra codici interi, doppioni con Cc/Cs, tetto degli avvisi (prima uno scaduto senza taciuti, poi il più vecchio coi tentativi nel totale, senza `global`), giro del bot provato davvero e senza sporcare username e `sys.path`, fixture degli avvisi, T31g. Merge di main d1297918 (#477) e ffa92163 (#468). Ramo `claude/riserve-minori-lez-rete-notte`.
+**Sessione:** 2026-12-15 — Lezioni: riserve della #472 (Cn e caratteri vuoti rifiutati e mostrati, controllo prima dello strip, codici in ordine di valore, T68v); errore del filtro di rete scritto una volta; etichetta della riserva sul tetto (PR #483, sotto-chat di M1). Ramo `claude/riserve-lezioni-472`, IMPILATO sulla #479 (4d41f1ca), non ancora mergiata: §2, §3 e §4 contengono anche i commit e i verdetti della #479.
 
 ---
 
 ## §0 DECISIONI UMANE RICHIESTE
 
-1. Merge della PR #479 (https://github.com/Gasss23/Gas/pull/479). Numero e URL presi dalla risposta JSON di `gh api -X POST repos/Gasss23/Gas/pulls`. Il merge lo fa M1, secondo CLAUDE.md §10.
+1. Merge della PR #479 (https://github.com/Gasss23/Gas/pull/479), da fare prima.
+2. Merge della PR #483 (https://github.com/Gasss23/Gas/pull/483), dopo la #479. Il numero e l'URL vengono dalla risposta JSON di `gh api -X POST repos/Gasss23/Gas/pulls`. È in bozza: dopo il merge della #479 la riallineo a main, tolgo la bozza, metto `verifica` e lancio la verifica esterna. Il merge lo fa M1, secondo CLAUDE.md §10.
 
 ---
 
 ## §1 SCOPE & ESITO FETTE
 
-Scope dato da M1 dopo il merge della #478: le riserve minori aperte di lezioni, rete e notte (V-1 e V-2 della #478, più le altre BASSE e COSMETICHE di «Riserve aperte»).
+Scope dato da M1: l'etichetta della riserva sul tetto, la V-2 della verifica esterna sulla #478 e le riserve della #472.
 
-- **Fetta 1 — Scartate tagliate a 80 caratteri visibili dopo i codici** (V-1 della verifica esterna #478): `FATTA` (T80lz4).
-- **Fetta 2 — Tetto degli avvisi di rete** (V-2 della verifica esterna #478): `FATTA`.
-  - La prima versione (#982) aveva una regressione, trovata dalla verifica esterna su 703db7fe (V-1): chiusa dalla #986.
-  - La #986 usava un `global` vietato da T78p: corretto dalla #987.
-- **Fetta 3 — Doppioni con Cc non spazi e Cs** (V-1 del bot su 9860afa3): `FATTA` (T80lz5).
-- **Fetta 4 — Giro di `run_bot` provato davvero** (V-1 del bot su 35314194): `FATTA`.
-- **Fetta 5 — `_avvisi_rete` azzerata per ogni test** (V-2 del bot su 35314194): `FATTA`.
-- **Fetta 6 — Timeout del long-poll** (V-4 della verifica esterna #474): `FATTA`, dichiarati scelta voluta.
-- **Fetta 7 — T31g secondo l'ambiente** (V-1 della verifica esterna #475): `FATTA`.
-- **Fetta 8 — Username e `sys.path` rimessi dopo i test di `run_bot`** (V-1 del bot su 032a780e, cosmetica #983 per la notte): `FATTA`.
-- **Fetta 9 — Merge di main**: `FATTA`.
-  - d1297918 (#477): review #985-LEZ-RETE-merge.
-  - ffa92163 (#468): solo documenti, fuori dal perimetro.
-- **Fetta 10 — Limiti dichiarati della #472**: `SALTATA`. Sono limiti dichiarati: cambiarli è una scelta di comportamento.
-- **Fetta 11 — Riserve «Notte #423 e CRM»**: `SALTATA`. Sono dell'area della chat CRM e non sono piccole.
-- **Fetta 12 — Riserve della #472 aggiunte da main con la #468** (caratteri vuoti di altre categorie, `strip()`, ordine dei codici): `DEFERITA`. Sono arrivate a fetta in corso: proposte a M1 come fetta dopo.
-- **Fetta 13 — Falso rosso del bot su 032a780e**: `SEGNALATO` in bacheca e a M1.
+- **Fetta 1 — Etichetta** (bot su 4d41f1ca V-1): `FATTA`.
+- **Fetta 2 — Errore del filtro di rete scritto una volta** (V-2 della verifica esterna #478): `FATTA`.
+- **Fetta 3 — Cn e caratteri vuoti rifiutati e mostrati** (bot su bef86f04 V-1, su 26084e2e V-2): `FATTA` (T68t2, T68v).
+- **Fetta 4 — Controllo prima dello strip, codici in ordine di valore** (bot su 26084e2e V-3): `FATTA` (T68t2).
+- **Fetta 5 — T68v in un blocco suo** (bot su bef86f04 V-3): `FATTA`.
+- **Fetta 6 — Etichetta `verifica` e verifica esterna**: `DEFERITA`. Si fanno dopo il merge della #479 e il riallineamento, altrimenti guarderebbero di nuovo tutta la #479.
 
 ---
 
 ## §2 GIT DIFF --STAT (sessione)
 
 ```
- .claude/agents/memoria_revisore.md |   7 ++++
- gas.py                             |  42 ++++++++++++++++------
- modules/telegram/bot.py            |  23 +++++++++---
+ .claude/agents/memoria_revisore.md |   8 +++++
+ gas.py                             |  45 ++++++++++++++++++------
+ modules/memory/store.py            |  48 ++++++++++++++++++++-----
+ modules/telegram/bot.py            |  38 ++++++++++++++++----
  reports/bacheca.md                 |   2 ++
- reports/diff_sessione.md           |  18 ++++++----
+ reports/diff_sessione.md           |  17 +++++----
  reports/handoff.md                 | n/d
- reports/stato_progetto.md          |  14 ++++----
- reports/ultimo_report.md           |  95 +++++++++++++++++++++++++++-----------------------
- tests/conftest.py                  |  16 +++++++++
- tests/test_unit_kernel.py          |  41 +++++++++++++++++-----
+ reports/stato_progetto.md          |  15 ++++----
+ reports/ultimo_report.md           |  71 +++++++++++++------------------------
+ tests/conftest.py                  |  18 ++++++++++
+ tests/test_unit_kernel.py          | 101 ++++++++++++++++++++++++++++++++++++++++------------
  tests/test_unit_notte.py           |   2 ++
- tests/test_unit_telegram_voce.py   | 102 +++++++++++++++++++++++++++++++++++++++++++++++++++---
+ tests/test_unit_telegram_voce.py   | 107 +++++++++++++++++++++++++++++++++++++++++++++++++++++---
 ```
 
-NB: regola «n/d» (decisione dell'operatore, 2026-10-24). La riga di `reports/handoff.md` dice `n/d` e manca la riga di totale, perché il conteggio di questo file non si può misurare mentre lo si scrive. La base è ffa92163, il merge-base con main dopo il merge della #468 nel ramo.
+NB: regola «n/d» (decisione dell'operatore, 2026-10-24). La riga di `reports/handoff.md` dice `n/d` e manca la riga di totale. La base è ffa92163, il merge-base con main. Siccome il ramo è impilato, qui ci sono anche i file della #479.
 
 ## §3 GIT LOG --ONELINE (sessione)
 
 ```
+cf48517b fix: riserve della #472 sulle lezioni (Cn e caratteri vuoti rifiutati e mostrati, controllo prima dello strip, codici in ordine di valore, T68v in un blocco suo); errore del filtro di rete scritto una volta (ve #478 V-2); etichetta della riserva sul tetto (bot su 4d41f1ca V-1)
+4d41f1ca docs(fine-task): report e handoff finali della PR #479 (review #986 e #987, merge di main con #468)
 0ddcb89b Merge di origin/main ffa92163 (#468) nel ramo della #479: stato con #468 tra le mergiate e i testi di main per #474, #478 e #472 più le chiusure della #479; bacheca e memoria unite; report del ramo (regola 3; solo documenti, fuori dal perimetro di review)
 89f3cf19 docs(stato): #479 dopo le review #986 e #987 (tetto degli avvisi, contatore senza global), memoria del revisore
 228ca4a5 fix: contatore dei tentativi persi come lista di un elemento, senza «global» nel modulo del bot (T78p, R-730-2)
@@ -67,11 +60,51 @@ a2cf9abf test: il giro di run_bot nei test non lascia username né sys.path spor
 3dec2d3a fix: riserve minori di lezioni e rete (#478 V-1/V-2, bot #475 V-1, bot #474 V-1/V-2, ve #475 V-1)
 ```
 
-NB: il commit di fine-task che contiene questo file non compare in questo log, per costruzione. Il suo hash è nel `git log` del branch dopo il push.
+NB: il commit di fine-task che contiene questo file non compare in questo log, per costruzione. Il suo hash è nel `git log` del branch dopo il push. Tutti i commit fino a 4d41f1ca sono della #479; quelli di questa fetta vengono dopo.
 
 ## §4 VERDETTO DEL REVISORE (per commit motore)
 
-### Review #982-LEZ-RETE (APPROVATO, diff committato in 3dec2d3a, sha256 75e5b73a)
+### Review #988-LEZ (APPROVATO, diff committato in cf48517b, sha256 36208f98) — questa fetta
+
+## VERDETTO: APPROVATO
+
+Review #988-LEZ: riserve #472, V-2 della verifica esterna #478 ed etichetta del bot su 4d41f1ca.
+- Diff staged su claude/riserve-lezioni-472, impilato su 4d41f1ca (#479): 6 file, +113/−28. Lo sha256 è 36208f98 (36208f98ea72b3f749540de0cea7841f387421d14cda6d3627bd3774852386ad), uguale all'inizio e alla fine della review.
+- Letture obbligatorie: CLAUDE.md in contesto; coda della memoria.
+- Numero: su main l'ultima è #985-R4-merge e la mia #987, quindi questa è la #988.
+- Prove sull'indice esportato:
+  - T78p estratto ed eseguito da solo: PASS. Ho applicato la lezione della #987.
+  - harness da T68t a T68v: 14 PASS, 0 FAIL;
+  - voce + notte: 364 passed.
+- Mutanti: 9 uccisi su 10.
+
+**Elementi esaminati**
+- `modules/memory/store.py:79` e `modules/memory/store.py:87` — Cn vietato, più gli intervalli Default_Ignorable_Code_Point e U+2800. Rischio: intervalli sbagliati o incompleti. Esito: **ok**.
+  - Ho confrontato gli intervalli con DerivedCoreProperties di Unicode: coincidono, con 2060–2064, 2065 e 2066–206F uniti in un solo intervallo.
+  - Uccisi «senza Cn», «senza U+2800», «intervallo dei tag fino a E00FF» e «vietato senza i vuoti».
+- `modules/memory/store.py:1709` — il controllo avviene prima dello `strip()` e i codici sono ordinati per valore. Esito: **ok**.
+  - Uccisi «controllo dopo lo strip» e «ordine come stringhe».
+  - Un `\n` in coda ora viene rifiutato invece di sparire: le proposte della riflessione non ne hanno, perché passano da `" ".join(split())`.
+- `gas.py:136` — `_lezione_visibile` mostra anche i caratteri vuoti. Esito: **ok**. Il mutante «visibile senza vuoti» viene ucciso da T68t2 (`tests/test_unit_kernel.py:4556`) e da T68v (`tests/test_unit_kernel.py:4633`).
+- `modules/telegram/bot.py:95` e `modules/telegram/bot.py:121` — l'errore del filtro scritto una sola volta sul logger figlio. Rischio: un giro del filtro su se stesso, oppure T78p. Esito: **ok**.
+  - I filtri di `log` non si applicano ai record dei figli: il record sale solo agli handler. Quindi niente giro.
+  - Nessun `global`: si usa un flag `List[bool]` e T78p è verde.
+  - Uccisi «segnale non messo» e «log tolto».
+
+**Cosmetiche**
+- Il mutante «senza U+FFA0» sopravvive: il riempitivo Hangul a mezza larghezza (categoria Lo) è coperto solo dall'intervallo e non da un caso di T68t2. Basta aggiungere `"ﾠ"` ai casi.
+- `_lezione_una_riga` resta invariata, come hai dichiarato: una lezione VECCHIA con U+3164 entra nel pin così com'è e non conta come doppione di quella pulita.
+- Cn dipende dalla versione Unicode di Python: un'emoji recente può risultare Cn su un Python vecchio ed essere rifiutata.
+
+**Rischi esplicitamente esclusi (non verificati)**
+- La suite completa del kernel con la versione rinforzata di T68t2 è ancora in corso da te: va salvato in git solo con exit=0. Io ho eseguito T78p e l'harness.
+- Il ramo è impilato sulla #479 non ancora mergiata: dopo il riallineamento a main servirà una review del merge.
+
+Memoria: riga #988-LEZ aggiunta al working tree di `/home/user/Gas/.claude/agents/memoria_revisore.md` (+1/−0). NON è salvata in git: va nel tuo commit di fine-task. L'indice sotto review non è stato toccato.
+
+### Review della #479 (commit impilati sotto questa fetta)
+
+#### Review #982-LEZ-RETE (APPROVATO, 3dec2d3a, sha256 75e5b73a)
 
 ## VERDETTO: APPROVATO
 
@@ -103,7 +136,7 @@ Review #982-LEZ-RETE: riserve minori di lezioni e rete.
 
 **Memoria**: riga #982-LEZ-RETE aggiunta al working tree di `/home/user/Gas/.claude/agents/memoria_revisore.md` (+1/−0). Come mi hai chiesto, NON l'ho salvata in git: lancia `bash scripts/commit_memoria_revisore.sh` dopo il tuo commit del codice, oppure includila nel commit di fine-task. L'indice sotto review non è stato toccato.
 
-### Review #983-LEZ-RETE (APPROVATO, diff committato in a2cf9abf, sha256 322bc63d)
+#### Review #983-LEZ-RETE (APPROVATO, a2cf9abf, sha256 322bc63d)
 
 ## VERDETTO: APPROVATO
 
@@ -130,7 +163,7 @@ Review #983-LEZ-RETE: delta su 032a780e (PR #479).
 
 **Memoria**: riga #983-LEZ-RETE aggiunta al working tree di `/home/user/Gas/.claude/agents/memoria_revisore.md` (+1/−0). NON l'ho salvata in git: come dici, va nel tuo commit di fine-task. L'indice sotto review non è stato toccato.
 
-### Review #985-LEZ-RETE-merge (APPROVATO, merge committato in cad8569f, sha256 488b92be)
+#### Review #985-LEZ-RETE-merge (APPROVATO, cad8569f, sha256 488b92be)
 
 ## VERDETTO: APPROVATO
 
@@ -164,7 +197,7 @@ Review #985-LEZ-RETE-merge: merge in corso di origin/main d1297918 (#477) dentro
 
 Memoria: riga #985-LEZ-RETE-merge aggiunta al working tree di `/home/user/Gas/.claude/agents/memoria_revisore.md` (+1/−0). NON è salvata in git (merge in corso): come dici, va nel tuo commit di fine-task.
 
-### Review #986-LEZ-RETE (APPROVATO, diff committato in 120db7b8, sha256 284092f6)
+#### Review #986-LEZ-RETE (APPROVATO, 120db7b8, sha256 284092f6)
 
 ## VERDETTO: APPROVATO
 
@@ -197,7 +230,7 @@ Review #986-LEZ-RETE: delta su 703db7fe (PR #479).
 
 Memoria: riga #986-LEZ-RETE e 1 lezione (una politica di sfratto al tetto va provata col caso peggiore, come quello che ha trovato la verifica esterna; io l'avevo mancato nella #982) aggiunte al working tree di `/home/user/Gas/.claude/agents/memoria_revisore.md` (+2/−0). NON sono salvate in git: come dici, vanno nel tuo commit di fine-task. L'indice sotto review non è stato toccato.
 
-### Review #987-LEZ-RETE (APPROVATO, diff committato in 228ca4a5, sha256 3d7778b0)
+#### Review #987-LEZ-RETE (APPROVATO, 228ca4a5, sha256 3d7778b0)
 
 ## VERDETTO: APPROVATO
 
@@ -223,54 +256,41 @@ Review #987-LEZ-RETE: delta su 120db7b8 (PR #479).
 
 Memoria: riga #987-LEZ-RETE e la lezione sulla recidiva aggiunte al working tree di `/home/user/Gas/.claude/agents/memoria_revisore.md`. Nel working tree ci sono +4 righe rispetto all'indice: le 2 della #986, che a HEAD non risultano salvate, e le 2 di questa review. Non le ho salvate in git: vanno nel tuo commit di fine-task. L'indice sotto review non è stato toccato.
 
-Il merge 0ddcb89b (main ffa92163, #468) tocca solo documenti fuori dal perimetro (`reports/`, memoria del revisore), quindi il revisore non è richiesto.
+Il merge 0ddcb89b (main ffa92163, #468) tocca solo documenti fuori dal perimetro, quindi il revisore non è richiesto.
 
 ## §5 DELTA TEST DEL MOTORE
 
-- `tests/test_unit_kernel.py` sul codice finale (contatore a lista, T78p verde). Su 120db7b8 era 1368/1, col T78p rosso per il `global`:
+- `tests/test_unit_kernel.py`: T68t2 nuovo, con 5 check e i casi rinforzati; T68w2 con U+0001; T68v spostato.
 
 ```
-=== RIEPILOGO: 1369 PASS, 0 FAIL ===
-exit=0
+=== RIEPILOGO: 1374 PASS, 0 FAIL ===
 ```
 
-- Suite voce come in CI su 120db7b8: `612 passed in 335.71s`. Dopo cambia solo il tipo del contatore.
-- `tests/test_unit_telegram_voce.py`: da 82 a 85 test, `85 passed`.
 - Notte + backup cifrato + telegram_voce nella stessa sessione: `434 passed`.
+- La suite voce intera come in CI non è stata rilanciata per questa fetta. Il bot cambia solo nel ramo d'errore del filtro, provato da telegram_voce; la suite voce intera dava `612 passed` sulla #479.
 
 ## §6 STATO CI
 
-Run del ramo al momento della scrittura (`gh api …/actions/runs?branch=claude/riserve-minori-lez-rete-notte`):
+Run del ramo al momento della scrittura (`gh api …/actions/runs?branch=claude/riserve-lezioni-472`):
 
 ```
-49601269962	verifica-bot	completed/success	703db7fe
-49601258127	CI	completed/success	703db7fe
-49597026550	verifica-bot	completed/success	032a780e
-49597018927	CI	completed/success	032a780e
-49596667331	verifica-bot	completed/cancelled	3dec2d3a
-49596667210	verifica-bot	completed/cancelled	3dec2d3a
-49596604825	CI	completed/failure	3dec2d3a
+49612674513	verifica-bot	completed/skipped	cf48517b
+49612527652	CI	in_progress/null	cf48517b
 ```
 
 Mappatura commit → run:
-- `3dec2d3a`: CI 49596604825 failure (`handoff-check` prima dell'handoff, atteso).
-- `032a780e`: CI 49597018927 success; check `verifica-bot` failure per il falso rosso (bacheca 15-12).
-- `703db7fe`: le run elencate su quello SHA. Il check `verifica-bot` è success, APPROVATA.
-- `a2cf9abf`, `cad8569f`: nessuna run propria, pushati con 703db7fe.
-- `120db7b8`, `228ca4a5`, il commit dei documenti e `0ddcb89b`: nessuna run propria, pushati insieme al commit di fine-task.
+- `cf48517b`: le run elencate qui sopra, se presenti (pushato da solo prima di aprire la PR). Se l'elenco è vuoto: nessuna run su questo SHA.
+- I commit della #479, fino a 4d41f1ca: le loro run sono sulla #479. Il check `verifica-bot` è success su 4d41f1ca.
 - Commit di fine-task (questo file): run non ancora disponibile alla scrittura dell'handoff.
 
 ## §7 RISERVE APERTE
 
-- Cosmetiche:
-  - #982: il mutante «fixture tolta» sopravvive.
-  - #983: il test sullo username dipende dall'ordine del file.
-  - #986: nessun test controlla la copia di `sys.path` nei test della notte.
-- Verifica esterna su 703db7fe (https://github.com/Gasss23/Gas/pull/479#issuecomment-7743664824):
-  - V-1 chiusa (#986, #987);
-  - V-2 BASSA: si perde solo il «(altre N volte)» dell'avviso tolto, limite dichiarato;
-  - V-3 COSMETICA: T31g senza fastembed;
-  - V-4 COSMETICA: ESC tolto in silenzio.
-- V-2 della verifica esterna #478 (try del filtro senza log): COSMETICA, aperta.
-- Dalla #472, riportate da main: BASSE sui caratteri vuoti di altre categorie e COSMETICHE su `strip()` e sull'ordine dei codici. Proposte per la fetta dopo.
-- Non verificato: il bot vero sul Mac con la rete staccata a lungo.
+- #988-LEZ, cosmetiche:
+  - il mutante «senza U+FFA0» sopravvive (coperto dall'intervallo, non da un caso);
+  - `_lezione_una_riga` non toglie i caratteri vuoti dalle lezioni vecchie;
+  - Cn dipende dalla versione Unicode di Python.
+- Limiti dichiarati:
+  - le emoji col selettore di variante sono rifiutate;
+  - NBSP e U+3000 sono accettati.
+- La #479 e le sue riserve sono descritte nel suo handoff e nello stato.
+- Verifica esterna ed etichetta `verifica`: rimandate al riallineamento dopo la #479.
