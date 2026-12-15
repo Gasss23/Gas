@@ -1,13 +1,20 @@
-# Diff della sessione — 2026-12-15 — Cosmetiche di #474 e #475 (PR #478)
+# Diff della sessione — R4: riserve del backup cifrato dopo la #470 (15 dicembre 2026)
 
-> Si riscrive a ogni sessione; la storia completa sta in git.
+> Si riscrive a ogni sessione; la storia completa sta in git. Ramo `claude/backup-riserve-s470`, PR #477, rispetto a main 79d2d668.
 
-| File | Cosa è cambiato | Perché |
-|---|---|---|
-| `modules/telegram/bot.py` | Try nel filtro degli avvisi di rete; al tetto si toglie solo l'avviso più vecchio | Cosmetica #967, verifica esterna #474 V-2 |
-| `gas.py` | Lezioni scartate tagliate prima di rendere visibili i codici | Cosmetica #971 |
-| `tests/test_unit_telegram_voce.py` | Filtro che si rompe, tetto | CLAUDE.md §7 |
-| `tests/test_unit_kernel.py` | T68w2, T80lz4 | Cosmetiche #970, #971 |
-| `reports/stato_progetto.md` | Cosmetiche chiuse dalla #478; «PR aperte» uguali a GitHub | Istituzione A |
-| `.claude/agents/memoria_revisore.md` | Review #972-RETE-LEZ (commit del revisore) | Memoria del revisore |
-| `reports/ultimo_report.md`, `reports/handoff.md`, `reports/diff_sessione.md` | Report di fine task | `/fine-task` |
+- `modules/backup/cifrato.py`:
+  - `_prepara` ritorna i facoltativi non salvati a parte, e il messaggio ha due note (S470-4);
+  - il ripristino rifiuta un'immagine con le sole regole (S470-3);
+  - `_copia_facoltativo` ferma il backup se il file a metà non si toglie (R-962R4-1), con il nuovo helper `_esiste_ancora`, chiuso nel dubbio;
+  - commento «mai un `.db`» accanto a `FILE_FACOLTATIVI` (R-962R4-2).
+- `tests/test_unit_backup_cifrato.py` — test aggiornati sul messaggio. Test nuovi:
+  - messaggi separati;
+  - ripristino delle sole regole rifiutato;
+  - regole non tolte che fermano il backup;
+  - facoltativi mai `.db`;
+  - `_esiste_ancora`.
+- `reports/stato_progetto.md` — #476 tra le mergiate, #477 tra le aperte, riserve S470-3/4 e R-962R4-1/2 «chiuse dalla #477, al merge», R-983R4-1 aperta.
+- `.claude/agents/memoria_revisore.md` — righe delle review #982-R4 e #983-R4.
+- `reports/ultimo_report.md`, `reports/handoff.md`, `reports/diff_sessione.md` — report di fine task.
+
+Riallineato a main 36049507 (#478) il 15 dicembre: il diff di sessione è contro quella base.
