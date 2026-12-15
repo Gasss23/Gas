@@ -1,11 +1,11 @@
 # STATO PROGETTO GAS
 
 > Fotografia viva dello stato, aggiornata a fine di ogni task. Sotto le 100 righe (CLAUDE.md §11): qui solo ciò che è vivo.
-> Ultimo aggiornamento: **2026-12-14** (#476 riallineata a main a20f0521 con #475; #475 tra le mergiate); prima: **2026-12-14** (M1: #471 riallineata a main 3135c8a9 con #472 e #469; riserve di #469 e #472 portate in «Riserve aperte»); prima: **2026-12-14** (#469 riallineata a main f9650465 con #470; #470 tra le mergiate); prima: **2026-12-14** (#470 riallineata a main 8a107ed3 con #474 e #473); prima: **2026-12-11** (chat CRM: #466 deal per broker mergiata, main 6486c86c); prima: **2026-12-11** (#451 tra le mergiate, main 927b3abc); prima: **2026-12-10** (PR mergiate il 10-12 nell'elenco di «Su main», «PR aperte» allineata alle PR aperte su GitHub, PR #459 e #460 unite nella #460); prima: **2026-12-06** (riallineamento a main 94f01b80 dopo le PR #395-#443; testo di prima, 1001 righe, integrale in `reports/stato_storico.md`, sezione «Archivio integrale di stato_progetto.md al 2026-12-06»).
+> Ultimo aggiornamento: **2026-12-15** (#476 tra le mergiate, #477 tra le aperte); prima: **2026-12-14** (#476 riallineata a main a20f0521 con #475; #475 tra le mergiate); prima: **2026-12-14** (M1: #471 riallineata a main 3135c8a9 con #472 e #469; riserve di #469 e #472 portate in «Riserve aperte»); prima: **2026-12-14** (#469 riallineata a main f9650465 con #470; #470 tra le mergiate); prima: **2026-12-14** (#470 riallineata a main 8a107ed3 con #474 e #473); prima: **2026-12-11** (chat CRM: #466 deal per broker mergiata, main 6486c86c); prima: **2026-12-11** (#451 tra le mergiate, main 927b3abc); prima: **2026-12-10** (PR mergiate il 10-12 nell'elenco di «Su main», «PR aperte» allineata alle PR aperte su GitHub, PR #459 e #460 unite nella #460); prima: **2026-12-06** (riallineamento a main 94f01b80 dopo le PR #395-#443; testo di prima, 1001 righe, integrale in `reports/stato_storico.md`, sezione «Archivio integrale di stato_progetto.md al 2026-12-06»).
 > Roadmap: `reports/roadmap.md`. Storico, finding chiusi e riserve vecchie per esteso: `reports/stato_storico.md`. Notizie tra le chat: `reports/bacheca.md`.
 > Regola di scrittura: una riga per voce, al massimo 2-3 righe di schermo; il dettaglio va nell'handoff della PR e, quando invecchia, nello storico.
 
-## Su main (a20f0521, 14 dicembre)
+## Su main (79d2d668, 15 dicembre)
 
 - **Mergiate il 10-12** (via dell'operatore, catena di M1):
   - #442 (8e617466) R2 salvavita del forte: in un giorno Gas consuma al massimo il 25% del limite settimanale stimato, poi si ferma e avvisa;
@@ -38,7 +38,8 @@
   - #470 (f9650465) R4: le regole fisse (`gas_regole.md`) nel backup cifrato, facoltative; riserve in «Riserve aperte»;
   - #472 (743e958d) lezioni: caratteri invisibili e a-capo Unicode rifiutati (§5.4);
   - #469 (3135c8a9) bot: «Nessun finding ALTA o MEDIA.» non è più un falso rosso;
-  - #475 (a20f0521) lezioni: riserve della #472 (doppioni e stampa della riflessione, fonte unica delle categorie).
+  - #475 (a20f0521) lezioni: riserve della #472 (doppioni e stampa della riflessione, fonte unica delle categorie);
+  - #476 (79d2d668) bot: più forme di «Nessun finding ALTA o MEDIA.» e merge autonomo «no» con la frase ovunque.
   Dopo il merge della #442: riavviare bot, voce e CRM sul Mac.
 - **Cervello**: «Sempre Opus» acceso di default (`GAS_SOLO_OPUS`, PR #397): ciò che l'operatore scrive o dice va solo a Claude Opus con `claude -p` (R2 via B, acceso sul Mac dal 27-10); col forte fermo Gas si ferma e lo dice. La cascata gratuita vale solo con `GAS_SOLO_OPUS=0`.
 - **R7 Direttore v2**: fette 1-5 fatte. Ripresa dopo un crash (#364) e al boot (#398), stato dei lavori ricorrenti del giro di notte (#399), tetti di tempo duri del sottofondo (#402) e del giro di notte (#408, #427), piano a passi scritto dal forte con `segna_passo` (#426, #431).
@@ -53,11 +54,11 @@
 
 ## PR aperte
 
-Elenco controllato su GitHub l'11-12, ricontrollato il 14-12 (`gh api …/pulls?state=open`): mergiate anche #449, #451, #461, #462, #463, #464, #465, #466, #467, #469, #470, #471, #472, #473, #474; il 14-12 anche #475.
+Elenco controllato su GitHub l'11-12, ricontrollato il 15-12 (`gh api …/pulls?state=open`): mergiate anche #449, #451, #461, #462, #463, #464, #465, #466, #467, #469, #470, #471, #472, #473, #474; il 14-12 anche #475; il 15-12 anche #476.
 
 - **#468** Stato: backup cifrato R4 attivo sul Mac, solo documenti (`claude/backup-cifrato-attivo`).
 - **#413** (codex) sito TradeGasFX, solo documenti, ferma da novembre.
-- **#476** Bot: più forme di «Nessun finding ALTA o MEDIA.» e merge autonomo «no» con la frase ovunque. Chiude le due V-1 del bot sulla #469 (05e31774 e R-976BOTM-1). Ramo `claude/bot-nessun-finding-forme`, sotto-chat di M1; tocca la macchina del bot, il merge lo decide l'operatore.
+- **#477** R4: riserve del backup cifrato dopo la #470: messaggi separati, ripristino delle sole regole rifiutato, regole non tolte che fermano il backup, mai un `.db` facoltativo (`claude/backup-riserve-s470`, sotto-chat di M1).
 
 ## Problemi dell'ambiente
 
@@ -103,10 +104,11 @@ Tutte BASSE o COSMETICHE salvo dove è scritto. Il testo completo è nell'archiv
 - **#449, R-948R6M-2 BASSA**: chiusa dalla #470 (f9650465): `gas_regole.md` è nel backup cifrato (decisione di M1 dell'11-12).
 - **#470, secondo passaggio di sicurezza di M1 (11-12)**: OK con 4 BASSE. La 2 (chmod del file facoltativo fuori dal try: se falliva si perdeva tutto il backup) è chiusa nella PR (`_copia_facoltativo`, test della chmod fallita). Restano aperte:
   - S470-1 BASSA: un collegamento al posto di `gas_regole.md` viene seguito al salvataggio (come per `.env`; l'immagine è cifrata);
-  - S470-3 BASSA: il ripristino accetta un'immagine con le sole regole, mentre la creazione la rifiuta;
-  - S470-4 BASSA: «gas_regole.md non leggibile» finisce nel messaggio sotto «mancavano».
-  - R-962R4-1 COSMETICA (review #962-R4): se falliscono sia la chmod sia l'`unlink`, il file resta nella cartella di lavoro e finisce nell'immagine cifrata, mentre il messaggio dice «non leggibile» (caso estremo, cartella 0700 appena creata da Gas);
-  - R-962R4-2 COSMETICA: i facoltativi passano prima del ramo `.db`; un facoltativo `.db` futuro verrebbe copiato con `copyfile` invece che con l'API di backup di SQLite (proposta: commento o assert «mai .db» accanto a `FILE_FACOLTATIVI`).
+  - S470-3 BASSA: il ripristino accetta un'immagine con le sole regole, mentre la creazione la rifiuta. Chiusa dalla #477, al merge;
+  - S470-4 BASSA: «gas_regole.md non leggibile» finisce nel messaggio sotto «mancavano». Chiusa dalla #477, al merge.
+  - R-962R4-1 COSMETICA (review #962-R4): se falliscono sia la chmod sia l'`unlink`, il file resta nella cartella di lavoro e finisce nell'immagine cifrata, mentre il messaggio dice «non leggibile» (caso estremo, cartella 0700 appena creata da Gas); Chiusa dalla #477, al merge: il backup si ferma con un KO.
+  - R-962R4-2 COSMETICA: i facoltativi passano prima del ramo `.db`; un facoltativo `.db` futuro verrebbe copiato con `copyfile` invece che con l'API di backup di SQLite (proposta: commento o assert «mai .db» accanto a `FILE_FACOLTATIVI`). Chiusa dalla #477, al merge: commento e test.
+  - #477, review #982-R4 e #983-R4: R-982R4-1 e R-982R4-2 chiuse prima del commit. R-983R4-1 COSMETICA aperta (test): se a `_copia_facoltativo` si rimette `os.path.lexists(dest)` al posto di `_esiste_ancora`, la suite resta verde, e la riga di log «il backup si ferma» non ha un test. Fix proposto: fingere anche `os.lstat` nel test delle regole non tolte, e usare `caplog`.
   - Bot su abc750ad e su 4bbd30c8 (APPROVATO CON RISERVE): V-1 BASSA chiusa, la guida cita `gas_regole.md` nel ripristino sullo stesso Mac (4bbd30c8), nella risposta attesa e nella prova di apertura (R-975R4M-2). V-2 COSMETICA aperta: la docstring di `backup_cifrato_cmd` in `gas.py` («memoria, .env e cronologia») non cita le regole.
   - Bot sull'head finale 963815f9 (success, APPROVATO CON RISERVE): V-1 COSMETICA (descrizione della PR) superata col merge; V-2 COSMETICA = S470-4.
 - **Bot sull'head finale della #465** (review #963-R4-merge, R-963R4M-1; quello della #467 è nella voce sotto):

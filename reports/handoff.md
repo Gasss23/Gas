@@ -1,247 +1,188 @@
 # HANDOFF — Dossier di fine sessione
 
-**Sessione:** 2026-12-14. Bot: più forme di «Nessun finding ALTA o MEDIA.» e merge autonomo «no» con la frase in qualsiasi punto. Sono le riserve del bot sulla #469 (sotto-chat di M1). Ramo `claude/bot-nessun-finding-forme`, da main a7daa949, riallineato a main a20f0521, PR #476.
+**Sessione:** 2026-12-15 — R4: riserve del backup cifrato dopo la #470 (sotto-chat di M1). Ramo `claude/backup-riserve-s470`, da main 79d2d668, PR #477.
 
 ---
 
 ## §0 DECISIONI UMANE RICHIESTE
 
-1. Merge della PR #476 (https://github.com/Gasss23/Gas/pull/476). Tocca la macchina del bot: il check sarà neutral e il merge lo decide l'operatore.
-2. Facoltativo, macchina del bot: nel prompt, con APPROVATO, chiedere «FINDING: nessuno» senza la frase. È un suggerimento della review #979-BOT, non fatto in questa fetta.
+1. Merge della PR #477 (https://github.com/Gasss23/Gas/pull/477): lo fa M1 con la regola di merge.
 
-La PR è stata creata con `gh api repos/Gasss23/Gas/pulls -X POST`, che ha risposto `476` e `https://github.com/Gasss23/Gas/pull/476`. L'etichetta `verifica` è stata aggiunta via REST.
+La PR è stata creata con `gh api repos/Gasss23/Gas/pulls -X POST`, che ha risposto `477` e `https://github.com/Gasss23/Gas/pull/477`. Etichetta `verifica` aggiunta via REST.
 
 ---
 
 ## §1 SCOPE & ESITO FETTE
 
-- **Fetta 1 — Più forme della frase (bot #469 su 05e31774, V-1)**: `FATTA` — 8f737e12. `_RIGA_NESSUN_GRAVE` riconosce in più:
-  - il numero d'elenco «1.» o «2)», solo con cifre ASCII;
-  - gli spazi U+00A0 e U+202F;
-  - «di gravità»;
-  - «rilevato/trovato/emerso» e «in questa PR».
-
-  Ogni altro testo sulla riga resta bloccante.
-- **Fetta 2 — «No» al merge autonomo con la frase (R-976BOTM-1, bot #469 su 1141dd2e, V-1)**: `FATTA` — 8f737e12. `merge_autonomo` dà False con la frase su una riga intera, in qualsiasi punto del testo; il test che mancava ora c'è.
+- **Fetta 1 — S470-4, messaggi separati**: `FATTA` — 33ad88a0. «mancavano» per i file obbligatori assenti; «non salvati perché non leggibili» per i facoltativi.
+- **Fetta 2 — S470-3, ripristino delle sole regole rifiutato**: `FATTA` — 33ad88a0.
+- **Fetta 3 — R-962R4-1, regole non tolte che fermano il backup**: `FATTA` — 33ad88a0. Usa `_esiste_ancora` (chiuso nel dubbio) e scrive una riga nel log.
+- **Fetta 4 — R-962R4-2, mai un `.db` facoltativo**: `FATTA` — 33ad88a0, con commento e test.
+- **Fetta 5 — S470-1, collegamento seguito al salvataggio**: `SALTATA — resta aperta nello stato`. Vale lo stesso per `.env`; l'immagine è cifrata.
 
 ---
 
 ## §2 GIT DIFF --STAT (sessione)
 
 ```
- .claude/agents/memoria_revisore.md |   5 +++++
- reports/diff_sessione.md           |  27 +++++++++++++++------------
+ .claude/agents/memoria_revisore.md |  3 +++
+ modules/backup/cifrato.py          | 49 +++++++++++++++++++++++++++++++++++++++----------
+ reports/diff_sessione.md           | 27 +++++++++++++++------------
  reports/handoff.md | n/d
- reports/stato_progetto.md          |  15 ++++++++-------
- reports/ultimo_report.md           |  54 +++++++++++++++++++++++++++++++++---------------------
- scripts/bot_esito.py               |  35 +++++++++++++++++++++++++----------
- tests/test_unit_verifica_bot.py    |  61 +++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+ reports/stato_progetto.md          | 20 +++++++++++---------
+ reports/ultimo_report.md           | 45 ++++++++++++++++++++-------------------------
+ tests/test_unit_backup_cifrato.py  | 98 ++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++--
 ```
 
-Diff contro main a20f0521 (ultimo merge di main nel ramo). NB: regola «n/d» — il conteggio di `reports/handoff.md` non è misurabile mentre lo si scrive e la riga di totale è tolta; gli altri conteggi sono presi con i report già in stage.
+NB: regola «n/d» — il conteggio di `reports/handoff.md` non è misurabile mentre lo si scrive e la riga di totale è tolta; gli altri conteggi sono presi con i report già in stage.
 
 ## §3 GIT LOG --ONELINE (sessione)
 
 ```
-70f26b78 Merge di origin/main a20f0521 (#475) nel ramo della #476: memoria unita, stato con #475 tra le mergiate e la V-2 della verifica esterna #476, report del ramo (regola 3, review #981-BOT-merge)
-d8bd217e docs(fine-task): #476, report, stato e handoff con i verdetti #979-BOT e #980-BOT
-8f737e12 fix(bot): più forme di «Nessun finding ALTA o MEDIA.» riconosciute, merge autonomo «no» con la frase ovunque (bot #469 V-1, R-976BOTM-1)
-4027c725 chore(revisore): memoria review #980 — APPROVATO
-900367ee chore(revisore): memoria review #979 — APPROVATO CON RISERVE
+33ad88a0 fix(r4): riserve del backup cifrato dopo la #470 — messaggi separati, ripristino delle sole regole rifiutato, regole non tolte fermano il backup, mai un facoltativo .db (S470-3, S470-4, R-962R4-1/2)
+d66f9d25 chore(revisore): memoria review #983 — APPROVATO CON RISERVE
+eac30f6b chore(revisore): memoria review #982 — APPROVATO CON RISERVE
 ```
 
 NB: il commit di fine-task che contiene questo file non compare in questo log, per costruzione. Il suo hash è nel `git log` del branch dopo il push.
 
 ## §4 VERDETTO DEL REVISORE (per commit motore)
 
-Due review sul diff staged prima del commit 8f737e12. La #979-BOT è chiusa con correzioni prima del commit; la #980-BOT è APPROVATO.
+Due review sul diff staged prima del commit 33ad88a0: #982-R4 (cosmetiche chiuse prima del commit) e #983-R4 (una cosmetica sui test, nello stato).
 
-### Review #979-BOT
-
-## VERDETTO: APPROVATO CON RISERVE
-
-Review #979-BOT sul diff staged del ramo `claude/bot-nessun-finding-forme`, nato da a7daa949: 2 file (+77/−10). Lo sha256 del diff staged è bc322e94… ed è rimasto uguale dall'inizio alla fine della review. Letture obbligatorie fatte: CLAUDE.md §5/§8/§10, `reports/stato_progetto.md` (voce #469 e R-976BOTM-1), `.claude/agents/memoria_revisore.md`.
-
-**Elementi del diff esaminati**
-- `scripts/bot_esito.py:453` — `_SP` accetta U+00A0 e U+202F tra le parole. Rischio: caratteri che nascondono testo. Esito **ok**: sono di categoria Zs, `_invisibile` non li toglie (`scripts/bot_esito.py:524`) e U+202F sta fuori da `_BIDI` (202A–202E). Altri spazi, per esempio EM SPACE, restano bloccanti.
-- `scripts/bot_esito.py:455` — numero d'elenco `\d{1,3}[.)]`. Rischi: linearità e varco. Esito **riserva cosmetica**:
-  - linearità ok: «spazi + 1. + spazi» su 400k caratteri in 0,013 s;
-  - «12345.» e «1.5» restano bloccanti;
-  - ma in Python `\d` accetta anche cifre non ASCII: con «١. Nessun finding ALTA o MEDIA.» (cifra araba-indiana) la riga viene tolta e decidi dà APPROVE. Sono solo cifre, quindi nessun finding resta nascosto, però il commento parla di «1.», «2)». Si chiude con `[0-9]{1,3}` (stessa lezione della memoria del 2026-11-20).
-- `scripts/bot_esito.py:458` — «rilevat/trovat/emers[oaie]» e «in questa PR». Rischio: togliere una riga che contiene un finding vero. Esito **ok**: 25 sonde con altro testo sulla riga danno tutte COMMENT, tra cui:
-  - «rilevatoX», «in questa PR ma nella #470 sì», «non rilevata», «(V-2 MEDIA)», NBSP prima di V-2;
-  - LS, NEL, FF, VT, CR e ZWSP (gli invisibili li ferma già `_invisibili_su_gravita`).
-
-  La regex è ancorata `^…$` riga per riga e nessuna classe contiene `\n`.
-- `scripts/bot_esito.py:459` — la coda `(?:{_SP}*\.)?[ \t  *_]*`. Rischio: il quadratico di R-956BOT-1. Esito **ok**: 14 forme patologiche (spazi misti, «in», «di gravità», «ALTA o», punti, `*_`, 50k righe) restano tutte sotto 0,03 s fino a 1 MB. Il mutante `\.`→`.` si ferma nel test del tempo: il test morde.
-- `scripts/bot_esito.py:781` — `merge_autonomo` dà False con la frase su una riga intera, ovunque sia. Rischi: un sì in più, oppure costo. Esito **ok**:
-  - va solo verso il «no», come dice il docstring (`scripts/bot_esito.py:765`);
-  - sulle stesse sonde, rispetto a main, autonomo diventa False solo con la frase prima di «FINDING:»; tutti gli altri casi sono uguali;
-  - su 2,8 MB i tempi sono pari a main entro il rumore (4,1–4,6 s contro 4,1–4,5 s, costo già presente); la ricerca nuova aggiunge 0,018 s.
-- `tests/test_unit_verifica_bot.py:2280` e `tests/test_unit_verifica_bot.py:2332` — casi bloccanti nuovi e «no» all'autonomo prima e dopo FINDING. Rischio: test che non mordono. Esito **riserva** R-979BOT-1. Mutanti rifatti da me su una copia dell'indice:
-  - `\d+` → 1 FAIL;
-  - `_SP` senza NBSP → 3 FAIL;
-  - senza «in questa PR» → 3 FAIL;
-  - ricerca solo dopo FINDING → 2 FAIL.
-- Contesto: `.github/workflows/verifica-bot.yml:147` e `.github/workflows/verifica-bot.yml:156`. Il prompt chiede già ALTA/MEDIA dopo FINDING solo per finding reali, e la #473 spinge verso APPROVATO senza finding. È coerente: se il bot scrive comunque la frase, autonomo è False e decide l'operatore. Più attrito, ma dal lato prudente. Suggerimento, sulla macchina del bot, quindi lo decide l'operatore: nel prompt, con APPROVATO, chiedere «FINDING: nessuno» senza la frase.
-
-**Riserve**
-- **R-979BOT-1 BASSA (test).** Il mutante `[.)]` → `[.)]?` sopravvive (43 passed) e non è equivalente: toglierebbe «1 Nessun finding ALTA o MEDIA.» e «123Nessun…», contro il commento «tutto il resto blocca». Fix: aggiungere «1 Nessun finding ALTA o MEDIA.» a `test_frase_con_altro_resta_bloccante`. Sopravvivono anche due mutanti minori, entrambi solo dal lato della frase negata:
-  - desinenza di «rilevat» facoltativa;
-  - ricerca in `merge_autonomo` sul testo con gli invisibili.
-- **COSMETICA**: `\d` → `[0-9]` (vedi sopra).
-- **COSMETICA**: il commento a `scripts/bot_esito.py:448` dice che «ogni pezzo facoltativo comincia con uno spazio e una parola fissa». Non vale per il numero d'elenco né per il punto finale; la linearità comunque c'è, è misurata.
-- **Nota**: `merge_autonomo` guarda solo la riga intera. «Nessun finding ALTA o MEDIA, verificato.» prima di FINDING dà ancora True, come su main: non è una regressione.
-
-**Suite e controlli**
-- verifica_bot + gasmerge: 1046 passed, sul checkout con indice uguale al working tree.
-- Copia per i mutanti ripristinata; file del repo identico (`cmp`), sha256 del diff staged invariato.
-- Wall of Shame: niente slicing della history, niente simulazione di tool; il diff non tocca il kernel né i provider.
-- Il diff tocca la macchina del bot: il merge lo decide l'operatore.
-
-**Rischi esclusi**
-- Il comportamento sul runner reale del bot (workflow `verifica-bot`, GitHub App) e quanto spesso il modello vero scriva la frase dopo la #473: non si riproducono in dev.
-- La suite del kernel: il diff non tocca il motore e il kernel non importa `bot_esito`.
-
-**Memoria**
-
-Riga #979-BOT e una lezione nuova in `/home/user/Gas/.claude/agents/memoria_revisore.md`, committate da sole con `scripts/commit_memoria_revisore.sh` (commit 900367ee). Il numero è #979 perché #977 e #978 sono già usati su `origin/claude/backup-cifrato-attivo`. Il diff staged del motore è rimasto intatto.
-
-### Review #980-BOT
-
-## VERDETTO: APPROVATO
-
-Review #980-BOT, delta sul #979-BOT, ramo `claude/bot-nessun-finding-forme`: diff staged di 2 file (+86/−10). Lo sha256 del diff staged è 0218fb89… ed è uguale prima e dopo; indice e working tree coincidono.
-
-**Elementi del diff esaminati**
-- `scripts/bot_esito.py:457` — numero d'elenco ora `[0-9]{1,3}[.)]`. Rischi: cifre non ASCII; punto o parentesi resi facoltativi. Esito **ok**:
-  - il mutante `\d` cade su «١. Nessun…» (1 FAIL di asserzione);
-  - il mutante `[.)]?` cade su «1 Nessun…» e «123Nessun…» (2 FAIL);
-  - cadono anche `[0-9]+` e `[.]` senza la parentesi;
-  - sonda: «１.» (cifra a larghezza piena) resta COMMENT.
-- `tests/test_unit_verifica_bot.py:2284` — casi bloccanti nuovi «1 Nessun…» e «123Nessun…», più «١. Nessun…» a `tests/test_unit_verifica_bot.py:2286`. Rischio: casi che non distinguono i mutanti, o che passano per un motivo diverso dal filtro. Esito **ok**: l'asserzione è direttamente su `_gravita_nel_testo(...) & {ALTA, MEDIA}`, e i mutanti falliscono proprio su questi casi.
-- `scripts/bot_esito.py:460` — desinenza di «rilevat». Rischio: desinenza resa facoltativa. Esito **ok**: il mutante `[oaie]?` dà 1 FAIL sul caso «…rilevat.»; «rilevati.» con la frase intera dà APPROVE e merge_autonomo False, come previsto.
-- `scripts/bot_esito.py:783` — in merge_autonomo la frase si cerca sul testo già ripulito dagli invisibili (riga 779). Rischio: ricerca sul testo grezzo. Esito **ok**:
-  - il caso ZWSP prima di FINDING (`tests/test_unit_verifica_bot.py:2337`) uccide quel mutante (1 FAIL, `assert True is False`);
-  - sonda HEAD contro indice: cambia solo merge_autonomo, da True a False; decidi resta APPROVE. Lo spostamento va solo verso il «no» al merge autonomo.
-- `scripts/bot_esito.py:450` — commento sulla linearità. **Riserva COSMETICA**, non bloccante: dice che il punto finale «comincia con un segno fisso», ma il gruppo `(?:{_SP}*\.)?` comincia con spazi facoltativi; a renderlo lineare è il punto obbligatorio in fondo al gruppo. Basta scrivere «finisce con» al posto di «comincia con». Le righe di commento restano sotto i 100 caratteri.
-
-**Prove rifatte da me**
-- Suite `tests/test_unit_verifica_bot.py` + `tests/test_unit_gasmerge.py`: 1051 passed.
-- Mutanti rifatti su una copia dell'indice nello scratchpad, poi cancellata; il file del repo è identico (cmp).
-- Tempi:
-  - regex sotto 0,03 s fino a 1 MB (cifre, «1.» ripetuto, NBSP, spazi);
-  - `_gravita_nel_testo` su 300k righe «1.»: 0,82 s, contro 0,87 s a HEAD. È un costo che c'era già, non viene dal delta.
-
-**Rischi esclusi**
-- Il comportamento del bot vero su GitHub (workflow `verifica-bot.yml` e prompt del modello): non riproducibile qui, e il delta non tocca il workflow. Il suggerimento sul prompt («FINDING: nessuno» senza la frase) resta fuori dalla fetta, come detto; lo porti tu a M1.
-- La suite del kernel non l'ho rilanciata: il diff non tocca `gas.py` né `modules/`, e il motore non importa `bot_esito`.
-
-**Memoria**
-
-Riga contatore «#980-BOT — 2026-12-14 — APPROVATO — …» in coda a `/home/user/Gas/.claude/agents/memoria_revisore.md`, nessuna lezione nuova. Committata con `scripts/commit_memoria_revisore.sh` (commit 4027c725, solo quel file). Il diff staged del motore è rimasto intatto (stesso sha256 0218fb89…).
-
-
-### Review #981-BOT-merge
+### Review #982-R4
 
 ## VERDETTO: APPROVATO CON RISERVE
 
-Review #981-BOT-merge: merge in corso di origin/main a20f0521 (#475 lezioni) in `claude/bot-nessun-finding-forme` (PR #476), HEAD d8bd217e, base a7daa949. Hash del diff staged 98333394, misurato prima della mia riga di memoria; l'indice non è cambiato dopo. Letture fatte: CLAUDE.md, stato_progetto.md, memoria_revisore.md (lezioni sui merge, comprese 2184, 2191, 2225, 2246 e 2273).
+Review #982-R4. Diff staged su `claude/backup-riserve-s470` (nato da 79d2d668): 2 file, +98/−12. Lo sha256 del diff staged (a04a48e6) è uguale prima e dopo la review, e l'indice coincide col working tree. Ho letto CLAUDE.md (sez. 5, 8, 9, 10), le «Riserve aperte» di reports/stato_progetto.md (righe 103-111) e la mia memoria (#958-R4…#962-R4).
 
-**Controllo a tre vie per blob** (indice = working tree)
-- Nessun conflitto aperto, nessun marcatore, `--check` pulito.
-- File solo di main (`gas.py`, `modules/memory/store.py`, `tests/test_unit_kernel.py`): uguali a main.
-- File del ramo (`scripts/bot_esito.py`, `tests/test_unit_verifica_bot.py`): uguali a HEAD.
-- Log di sessione (handoff, ultimo_report, diff_sessione, ultima_risposta): uguali a HEAD (regola 3).
-- Memoria: unione esatta. Indice − main = base→HEAD e indice − HEAD = base→main; le righe doppie sono 3 sia nell'indice sia in base, HEAD e main.
-- Stato:
-  - intestazione «Su main (a20f0521, 14 dicembre)»;
-  - #475 fra le mergiate e nel «Subito, una volta»; tolta dalle aperte, dove l'unione automatica la lasciava due volte con due diciture diverse;
-  - «PR aperte» = #468, #413, #476, uguale a GitHub (REST);
-  - la voce #469 dice che la #476 chiude le due V-1 e porta la V-2 BASSA della verifica esterna #476 (link 7711261732 giusto);
-  - la voce #472 è identica a main;
-  - nessun numero di PR di base, HEAD o main perso.
+**Elementi del diff esaminati**
+- `modules/backup/cifrato.py:181` — `if os.path.lexists(dest): raise` dentro `except OSError`, dopo `contextlib.suppress(OSError)`. Rischio: il `raise` nudo potrebbe rilanciare l'errore dell'`unlink` soppresso invece di quello della copia, oppure risalire fino al crash. **ok**:
+  - sonda su Python 3.13: risale la PermissionError della copia, con `__context__` None;
+  - l'errore lo prende `modules/backup/cifrato.py:389` (`except Exception`) e il comando dà KO;
+  - nel caso comune (sorgente illeggibile) il file di destinazione non nasce mai: lexists dà False, il facoltativo va in `non_salvati` e il backup prosegue.
+- `modules/backup/cifrato.py:153` — il facoltativo non copiato va in `non_salvati`; `_prepara` ora ritorna 3 valori. Rischio: altri chiamanti rotti. **ok**: il grep su tutto il repo (py e sh) trova un solo chiamante, `modules/backup/cifrato.py:365`, e i test non chiamano `_prepara` direttamente.
+- `modules/backup/cifrato.py:385` — messaggio con due note, separate da «; ». Rischio: qualcuno che legge «mancavano» come testo da interpretare. **ok**: lo legge solo `gas.py:7274`, che lo stampa; nessuno script o servizio lancia `gas backup cifrato` (niente in scripts/, nella notte o nei plist).
+- `modules/backup/cifrato.py:566` — il ripristino rifiuta un'immagine con le sole regole. Rischio: file in chiaro rimasti in dest, cartelle superiori o di lavoro non tolte, immagine non staccata. **ok**:
+  - la pulizia la fa il `finally` di `modules/backup/cifrato.py:575`;
+  - sonda mia con dest a/b/rip: superiori create tolte, cartella di lavoro vuota, `hdiutil detach` chiamato;
+  - il mutante «`riuscito = True` prima del controllo» fa fallire `tests/test_unit_backup_cifrato.py:980` (`assert not nuova.exists()`);
+  - un'immagine legittima con le sole regole non può esistere: le regole sono entrate nel backup con la #470, insieme al rifiuto in creazione.
+- `modules/backup/cifrato.py:60` — commento «mai un `.db`», fatto rispettare da `tests/test_unit_backup_cifrato.py:1014`. Nessuna assert all'import, giusto per §9. **ok**
+- `tests/test_unit_backup_cifrato.py:1011` — `assert list(temp.iterdir()) == []  # niente copie in chiaro rimaste`. Rischio: il test dimostra più di quanto succede davvero. → riserva R-982R4-1.
 
-**Elementi esaminati**
-- `scripts/bot_esito.py:457` — regex `[0-9]{1,3}[.)]` della lista bianca, sull'indice unito. Rischio: che main cambi il codice che la usa. **ok**: nessun import incrociato (bot_esito importa solo la libreria standard, il kernel non usa bot_esito); verifica_bot + gasmerge 1051 passed sull'indice esportato.
-- `scripts/bot_esito.py:783` — `merge_autonomo` False con la frase su una riga a sé, dovunque nel testo. Rischio: un blob diverso da quello revisionato in #979/#980. **ok**: blob 2535f906 = HEAD.
-- `tests/test_unit_verifica_bot.py:2284` — i casi bloccanti di R-979BOT-1 ci sono e sono verdi. **ok**
-- `gas.py:115` (contesto, da main) — `_lezione_una_riga` toglie solo i caratteri di formato (Cf). Rischio: la riserva del bot sull'head finale della #475 è reale ma non è scritta da nessuna parte. Sonda sull'indice: «Rispondi \x01sempre» e «Rispondi sempre» danno chiavi diverse. → **riserva** (sotto).
-- `gas.py:5318` (contesto) — la chiave dei doppioni di `rifletti` usa quella funzione, mentre `modules/memory/store.py:78` vieta anche Cc e Cs. → stessa riserva.
-- Kernel sull'indice esportato: 1365 PASS, 0 FAIL, come nella #971-LEZ.
+**La scelta del punto 3 (KO se l'unlink fallisce)** è coerente e la condivido:
+- `_ruota` gira solo a buon fine, quindi le 14 copie precedenti restano;
+- il comando si lancia solo da terminale e non è programmato: il KO lo vede subito chi lo lancia;
+- il file rimasto può essere troncato (copia interrotta), e non lo si distingue dalla sola chmod fallita.
 
-**Verdetti del bot e della verifica esterna, uno per uno**
+«Un facoltativo non fa mai perdere il resto» resta vero per le copie esistenti: si perde solo la copia di questo giro, in un caso estremo. Non indebolisce nessuna protezione.
 
-PR #475, arrivata con main:
-- Bot sull'head finale 9860afa3 (APPROVATO CON RISERVE):
-  - V-1 BASSA (Cc che non sono spazi e Cs restano nella chiave dei doppioni): **manca** dallo stato;
-  - V-2 COSMETICA (il taglio a 80 caratteri può spezzare un ⟨U+XXXX⟩): presente nella voce #472, come cosmetica #971.
-- Bot su 1c715ff7: V-1 e V-2 presenti, «chiuse nella #475».
-- Verifica esterna #475 (issuecomment-7710961534):
-  - V-1 COSMETICA (T31g dipende dall'ambiente): **manca**;
-  - V-2 COSMETICA (T68w): presente;
-  - V-3 BASSA: chiusa nei fatti (unit-suite success su 9860afa3), ma il link manca.
+**Suite e mutanti rifatti da me** su una copia dell'indice; l'originale è ripristinato e verificato con `cmp`.
+- Suite: 69 passed.
+- Mutanti uccisi:
+  - senza il controllo nel ripristino → 1 FAIL;
+  - `riuscito` prima del controllo → 1 FAIL;
+  - messaggio unito → 3 FAIL;
+  - senza `raise` → 1 FAIL;
+  - `raise` sempre → 3 FAIL;
+  - separatore «; » → «, » → 1 FAIL.
+- Vivo: `dest.exists()` al posto di `os.path.lexists`. Nei fatti è equivalente, perché dest nasce da copyfile in una cartella 0700 appena creata.
 
-PR #476, questa:
-- Bot su d8bd217e (neutral, APPROVATO CON RISERVE): V-1 COSMETICA (commento «comincia» → «finisce»), presente come «COSMETICA del #980».
-- Verifica esterna #476: V-1 e V-2 presenti.
+**Riserve, tutte COSMETICHE, da tracciare in stato_progetto.md**
+- **R-982R4-1 COSMETICA**:
+  - `tests/test_unit_backup_cifrato.py:1011` finge solo `Path.unlink`, mentre `shutil.rmtree` (`modules/backup/cifrato.py:393`) usa `os.unlink`. Con un unlink che fallisce davvero, la copia in chiaro delle regole resta nella cartella di lavoro 0700. È preesistente, non peggiorato, ma il commento del test lo nega.
+  - Nel log manca una riga che dica che il backup si ferma perché il file non si toglie: oggi si legge solo «gas_regole.md non salvato» e poi «backup cifrato non riuscito: PermissionError».
+  - Proposta: `log.warning` prima del `raise` e un commento onesto nel test, oppure fingere `os.unlink`.
+- **R-982R4-2 COSMETICA**: `os.path.lexists` dà False per qualunque errore di lstat, non solo per «file inesistente», quindi un lstat fallito trasforma il blocco in un via libera. Con `os.lstat` più `except FileNotFoundError: return False` sarebbe chiuso davvero. È teorico: la cartella è 0700 e l'ha appena creata Gas.
 
-**Riserve**
-- **R-981BOTM-1 BASSA** (regola 3; quarta recidiva di R-924CRM-1). Il verdetto finale del bot sulla #475 è arrivato dopo l'ultimo commit della PR. La sua V-1 BASSA e la verifica esterna #475 (V-1 su T31g, link) non stanno in nessun file del repo: col merge i report di main si scartano, e nessuna PR di seguito aperta le porta.
-  - Fix: nella voce #472 di «Riserve aperte» aggiungere: «Bot su 9860afa3 (head finale #475, APPROVATO CON RISERVE): V-1 BASSA, la chiave dei doppioni di `rifletti` toglie solo i Cf; i Cc non spazi (U+0001, U+007F) e i Cs restano, quindi una lezione vecchia con un controllo non conta come doppione di quella pulita; V-2 COSMETICA = cosmetica #971. Verifica esterna #475 (https://github.com/Gasss23/Gas/pull/475#issuecomment-7710961534): V-1 COSMETICA T31g dipende dall'ambiente; V-3 chiusa (unit-suite success su 9860afa3).»
-  - Consiglio di farlo in questo stesso merge. È solo reports/, fuori dal perimetro; il marcatore però copre tutto il diff staged, quindi va rigenerato dopo aver messo in staging stato e memoria.
-- COSMETICA: in «PR aperte» si perde «(a7daa949)» della #471, che non compare in «Su main» nemmeno su main.
-- COSMETICA: la nota del bot #476 (NBSP prima del numero d'elenco resta bloccante, lato prudente) e il suggerimento sul prompt (§0, punto 2) stanno solo nell'handoff del ramo. Era così già prima del merge.
+**Note (non riserve)**
+- «non leggibili» compare anche quando fallisce solo la chmod (dicitura preesistente).
+- La variabile si chiama ancora `saltati`, mentre la docstring dice «mancanti».
+- S470-1 resta aperta: non va tolta dallo stato.
 
-**Non verificato**
-- Il codice della #475 in `gas.py`, `store.py` e nei test non l'ho rivisto: i blob sono identici a main, già revisionati in #970-LEZ e #971-LEZ; ho solo rilanciato la suite.
-- Il comportamento del bot vero su GitHub e del Mac: non riproducibili da qui.
+**Wall of Shame e §9**: niente slicing della history; nessuna simulazione dell'output dei tool (`_Mac` finge `hdiutil`/`security`, è il modello dei test esistenti); nessuna eccezione può arrivare al crash.
+
+**Rischi esclusi**
+- Un unlink che fallisce davvero su macOS: non verificato, in dev giro come root e i permessi non si riproducono.
+- La dicitura «non leggibili» con `hdiutil` vero: non controllata.
+- La suite della notte (279 dichiarati): non rieseguita, non tocca questo modulo.
 
 **Memoria**
 
-Riga `#981-BOT-merge` e una lezione nuova in coda a `/home/user/Gas/.claude/agents/memoria_revisore.md`: confrontare lo SHA del verdetto del bot citato nello stato di main con l'head finale della PR. Solo nel working tree: non in staging, non committate.
+Riga #982-R4 e una lezione nuova (un `Path.unlink` finto non tocca `rmtree`) in `/home/user/Gas/.claude/agents/memoria_revisore.md`, committate da sole con `scripts/commit_memoria_revisore.sh` (eac30f6b). HEAD è passato da 79d2d668 a eac30f6b; il diff staged è rimasto a04a48e6.
+
+### Review #983-R4
+
+## VERDETTO: APPROVATO CON RISERVE
+
+Review #983-R4, delta sul #982-R4. Ramo `claude/backup-riserve-s470`, diff staged sopra eac30f6b: 2 file, +135/−12. Lo sha256 del diff staged (1c6d3367) è identico prima e dopo la review, e l'indice coincide col working tree. Ho letto CLAUDE.md (sez. 5, 8, 9, 10), le riserve aperte in `reports/stato_progetto.md` (S470-1/3/4, R-962R4-1/2) e la coda di `.claude/agents/memoria_revisore.md` (riga #982-R4 e la lezione su Path.unlink/rmtree).
+
+**Elementi del diff esaminati**
+- `modules/backup/cifrato.py:188` — nuovo helper `_esiste_ancora`: `os.lstat`, con `FileNotFoundError` → False e ogni altro `OSError` → True. Rischio: un lstat fallito che torna a dare via libera (era R-982R4-2). **ok**: falliscono tutti i 6 mutanti provati sulla copia dell'indice:
+  - «OSError → False»;
+  - «senza except OSError»;
+  - «lstat → stat»;
+  - «FNF → True»;
+  - «return finale False»;
+  - «senza raise».
+- `modules/backup/cifrato.py:181` — chiamata `_esiste_ancora(dest)`, poi `log.warning` e `raise` nudo. Rischi: dopo l'except interno dell'helper il `raise` nudo rilancia l'eccezione sbagliata, oppure il log mostra un percorso. **ok**:
+  - sonda con chmod, unlink e lstat (EIO) che falliscono: risale la PermissionError della chmod, con `__context__` None;
+  - il log riporta solo il nome del file;
+  - se la copia fallisce prima di creare il file, si torna False senza eccezione;
+  - l'eccezione la prende l'`except Exception` di `_crea_con_cartella` («non riuscito (PermissionError, dettagli nel log)»), e `gas.py:7274` la stampa come [KO].
+- `tests/test_unit_backup_cifrato.py:1011` — commento onesto su `rmtree`/`os.unlink`. Rischio: un commento falso. **ok**: è coerente con `modules/backup/cifrato.py:408` (`rmtree` con `ignore_errors=True`). R-982R4-1 chiusa.
+- `tests/test_unit_backup_cifrato.py:1017` — test nuovo `test_esiste_ancora_chiuso_nel_dubbio`: file assente, file presente, collegamento rotto, lstat che solleva PermissionError. **ok**, ferma i mutanti sull'helper; ma lega l'helper, non il punto di chiamata (riserva sotto).
+- Contesto, file non toccato: `gas.py:7273` è l'unico chiamante di `crea_backup_cifrato`; [OK]/[KO] e codice d'uscita invariati.
+
+**Suite e numeri**
+- Backup cifrato: 70 passed, confermato sulla copia dell'indice; il mutante «OSError → False» dà 1 FAIL, come dichiarato.
+- Test CRM `-k backup`: 11 passed. È un altro backup, controllato solo per non regressione.
+
+**Riserve**
+- **R-983R4-1 COSMETICA (test)**: il punto di chiamata non è coperto nel caso che distingue il codice vecchio dal nuovo.
+  - Se a `modules/backup/cifrato.py:181` si rimette `os.path.lexists(dest)` (il codice del #982) o `dest.exists()`, la suite resta 70/70.
+  - Nemmeno la riga di log nuova ha un test, anche se `caplog` è già usato 6 volte nel file.
+  - Fix, già provato in una sonda: nel test di `tests/test_unit_backup_cifrato.py:987` fingere anche `os.lstat` che solleva PermissionError per `gas_regole.md` con cartella padre `dati`. Passa sul codice attuale e fallisce col mutante lexists.
+  - Facoltativo: `caplog` sulla frase «il backup si ferma».
+
+**Note (non riserve)**: S470-1 resta aperta nello stato, come dichiarato. «non leggibili» anche per la sola chmod fallita e la variabile `saltati` restano come sono, d'accordo.
+
+**Rischi esclusi**
+- Un unlink che fallisce davvero: non riprodotto, nel container giro come root e i permessi non bloccano; il caso è provato solo con funzioni finte.
+- Il comportamento sul Mac vero (APFS, hdiutil reale, versione di Python del Mac): non verificato. Il `raise` nudo dopo un try/except annidato si comporta così da Python 3.0, quindi il rischio è basso.
+
+**Memoria**
+
+Riga `#983-R4` aggiunta e committata con `scripts/commit_memoria_revisore.sh` (d66f9d25, solo quel file). Diff staged intatto (sha256 1c6d3367; `modules/backup/cifrato.py` e `tests/test_unit_backup_cifrato.py` ancora in staging). Nessuna lezione nuova: vale quella del 2026-12-06 sul chiamante da provare su tutti e due i rami.
+
 
 ## §5 DELTA TEST DEL MOTORE
 
-Dopo il merge di main a20f0521 (#475), sull'indice del merge (review #981-BOT-merge): kernel `1365 PASS, 0 FAIL`; verifica_bot + gasmerge `1051 passed`.
-
-- `python -m pytest -q tests/test_unit_verifica_bot.py tests/test_unit_gasmerge.py`: main a7daa949 `1020 passed` (misurato su un worktree di main) → ramo `1051 passed` (+31: casi parametrizzati nuovi di `TestNessunFindingGrave`).
-- Mutanti uccisi (7):
-  - numero d'elenco tolto → 3 FAIL;
-  - controllo tolto da `merge_autonomo` → 2 FAIL;
-  - filtro applicato in `merge_autonomo` → 4 FAIL;
-  - `[.)]?` → 2 FAIL;
-  - desinenza facoltativa → 1 FAIL;
-  - `\d` → 1 FAIL;
-  - ricerca sul testo con gli invisibili → 1 FAIL.
-- Kernel non toccato (il motore non importa `bot_esito`).
+- `python -m pytest -q tests/test_unit_backup_cifrato.py`: main 79d2d668 `65 passed` → ramo `70 passed` (+5).
+- `python -m pytest -q tests/test_unit_notte.py`: `279 passed`.
+- Mutanti uccisi: controllo nel ripristino tolto (1 FAIL), messaggio unito (3 FAIL), `raise` tolto (1 FAIL), `_esiste_ancora` con OSError → False (1 FAIL).
+- Kernel non toccato.
 
 Nessun FAIL fuori scope.
 
 ## §6 STATO CI
 
-Output reale (`gh api repos/Gasss23/Gas/actions/runs?branch=claude/bot-nessun-finding-forme`) alla scrittura dell'handoff, dopo il riallineamento a main a20f0521:
+Output reale (`gh api repos/Gasss23/Gas/actions/runs?branch=claude/backup-riserve-s470`) alla scrittura dell'handoff:
 
 ```
-49372039010	verifica-bot	pull_request_target	d8bd217e	completed	success
-49372032402	CI	push	d8bd217e	completed	success
-49371528650	verifica-bot	pull_request_target	8f737e12	completed	success
-49371519149	verifica-bot	pull_request_target	8f737e12	completed	skipped
+49435317694	verifica-bot	pull_request_target	33ad88a0	in_progress	-
+49435303168	verifica-bot	pull_request_target	33ad88a0	completed	skipped
+49435270417	CI	push	33ad88a0	in_progress	-
 ```
 
 Mappatura commit → run:
-- d8bd217e e i commit prima: le run elencate sopra, con il loro SHA.
-- 70f26b78 (merge di main a20f0521) e il commit di fine task: pushati insieme, quindi run non ancora disponibile alla scrittura dell'handoff.
+- 33ad88a0, pushato con i commit di memoria: le run elencate sopra (i commit di memoria non hanno una run propria).
+- Commit di fine task: run non ancora disponibile alla scrittura dell'handoff.
 
 ## §7 RISERVE APERTE
 
-- Verifica esterna #476 su d8bd217e: APPROVATO CON RISERVE (https://github.com/Gasss23/Gas/pull/476#issuecomment-7711261732).
-  - V-1 COSMETICA: il commento dice «comincia», dovrebbe dire «finisce»; è la cosmetica del #980.
-  - V-2 BASSA: i 7 mutanti non si possono riprodurre da fuori. È nello stato, come ha chiesto M1.
-- Merge con main a20f0521 (#981-BOT-merge): R-981BOTM-1 (verdetti finali della #475 mancanti nello stato) chiusa in questo fine task, nella voce #472. Le due COSMETICHE sono dichiarate: «(a7daa949)» della #471 perso nelle aperte, e note del bot #476 solo nell'handoff.
-
-- R-979BOT-1 BASSA (`[.)]` facoltativo non provato): chiusa prima del commit (#980-BOT).
-- COSMETICHE del #979 (`\d`, commento): chiuse prima del commit.
-- COSMETICA del #980: il commento sulla linearità dice che il punto finale «comincia» con un segno fisso, ma il gruppo finisce col punto. È nello stato.
-- Nota del #979, non riserva: «Nessun finding ALTA o MEDIA, verificato.» prima di FINDING dà ancora merge autonomo True, come su main, perché il controllo guarda solo la riga intera.
-- Suggerimento sul prompt (§0, punto 2): lo decide l'operatore.
+- R-982R4-1 e R-982R4-2 COSMETICHE: chiuse prima del commit (#983-R4).
+- R-983R4-1 COSMETICA (test), nello stato: se a `_copia_facoltativo` si rimette `os.path.lexists`, la suite resta verde, e la riga di log non ha un test.
+- S470-1 BASSA: resta aperta nello stato.
+- Note del #982, non riserve: «non leggibili» anche per la sola chmod fallita; la variabile `saltati`.

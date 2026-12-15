@@ -1,39 +1,34 @@
-# Ultimo report — Bot: più forme di «Nessun finding ALTA o MEDIA.» e merge autonomo «no» (14 dicembre 2026)
+# Ultimo report — R4: riserve del backup cifrato dopo la #470 (15 dicembre 2026)
 
-Sotto-chat di M1, ramo `claude/bot-nessun-finding-forme` da main a7daa949, PR #476. Compito (M1, 14-12): le due riserve BASSE del bot sulla #469, cioè la V-1 su 05e31774 (più forme della frase) e R-976BOTM-1 (test sul «no» al merge autonomo).
+Sotto-chat di M1, ramo `claude/backup-riserve-s470` da main 79d2d668, PR #477. Compito (M1, 15-12): «la prossima voce utile della tua area, senza decisioni dell'operatore». Ho scelto le riserve aperte del backup cifrato rimaste dopo la #470: S470-3, S470-4, R-962R4-1 e R-962R4-2.
 
 ## DECISIONI UMANE RICHIESTE
 
-1. Merge della PR #476. Tocca la macchina del bot (check neutral), quindi lo decide l'operatore.
-2. Facoltativo, per l'operatore (macchina del bot): nel prompt del bot, con APPROVATO, chiedere «FINDING: nessuno» senza la frase. È il suggerimento della review #979-BOT e non è in questa fetta.
+1. Merge della PR #477: lo fa M1 secondo la regola di merge.
 
 ## Esito per fetta
 
-1. **Più forme della frase**: FATTA (8f737e12). `_RIGA_NESSUN_GRAVE` ora accetta in più:
-   - il numero d'elenco «1.» o «2)», con cifre ASCII e col suo segno;
-   - gli spazi U+00A0 e U+202F;
-   - «di gravità»;
-   - in coda, facoltativi, «rilevato/trovato/emerso» e «in questa PR».
-
-   Ogni altro testo sulla riga resta bloccante. La regex resta lineare.
-2. **«No» al merge autonomo con la frase**: FATTA (8f737e12). `merge_autonomo` dà False se la frase sta su una riga intera, in qualsiasi punto del testo. Prima, se la frase stava prima di «FINDING:», dava True, già prima della #469. Il cambio va solo verso il «no».
+1. **S470-4, messaggi separati**: FATTA (33ad88a0). Esempio: «salvati … (mancavano: .env; non salvati perché non leggibili: gas_regole.md)».
+2. **S470-3, ripristino delle sole regole**: FATTA. Il ripristino rifiuta un'immagine con le sole regole fisse, come la creazione; i file già copiati si tolgono.
+3. **R-962R4-1, regole non tolte**: FATTA.
+   - Caso: copia o chmod delle regole fallite, e il file a metà non si riesce a togliere.
+   - Ora il backup si ferma con un KO e una riga nel log, invece di mettere nell'immagine regole tagliate a metà. Le copie precedenti restano.
+   - Il controllo è chiuso nel dubbio (`_esiste_ancora`).
+4. **R-962R4-2, mai un `.db` facoltativo**: FATTA, con un commento e un test.
+5. **S470-1, collegamento seguito al salvataggio**: NON fatta. Resta aperta nello stato, come per `.env`.
 
 ## Test
 
-- Test nuovi in `TestNessunFindingGrave`:
-  - forme che non contano;
-  - forme con altro testo che restano bloccanti;
-  - tempo lineare;
-  - «no» al merge autonomo con la frase prima e dopo «FINDING:», anche con un invisibile dentro;
-  - «sì» senza la frase.
-- verifica_bot + gasmerge: main a7daa949 1020 passed, ramo 1051 passed (+31: casi parametrizzati nuovi).
-- Mutanti uccisi (7): numero d'elenco tolto; `[.)]` facoltativo; `\d`; desinenza facoltativa; controllo tolto da `merge_autonomo`; filtro applicato in `merge_autonomo`; ricerca sul testo con gli invisibili.
+- Backup cifrato: main 79d2d668 65 passed → ramo 70 passed. Notte: 279 passed.
+- Mutanti uccisi:
+  - controllo nel ripristino tolto;
+  - messaggio unito;
+  - `raise` tolto;
+  - `_esiste_ancora` che dà via libera se `lstat` fallisce.
 - Review:
-  - #979-BOT: APPROVATO CON RISERVE. La BASSA R-979BOT-1 e due cosmetiche sono chiuse prima del commit.
-  - #980-BOT: APPROVATO, con una cosmetica sul commento, che è nello stato.
-
-- Merge di main a20f0521 (#475) il 14-12: conflitti in memoria, stato e log di sessione (regola 3). Review #981-BOT-merge: APPROVATO CON RISERVE. Kernel 1365 PASS, 0 FAIL; verifica_bot + gasmerge 1051 passed. La V-2 della verifica esterna #476 è nello stato (richiesta di M1). R-981BOTM-1, cioè i verdetti finali della #475 mancanti nello stato, è chiusa in questo fine task.
+  - #982-R4: APPROVATO CON RISERVE (R-982R4-1 e -2 chiuse prima del commit);
+  - #983-R4: APPROVATO CON RISERVE, con una COSMETICA sui test (R-983R4-1) che è nello stato.
 
 ## Anomalie
 
-- Nessuna. La lentezza di `merge_autonomo` su testi enormi (circa 3 s su 2,8 MB) c'era già su main e non nasce da questa fetta.
+- Nessuna. Un unlink che fallisce davvero non si riproduce nel container, perché lì si lavora come root: il caso è provato con funzioni finte.

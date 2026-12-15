@@ -1,15 +1,18 @@
-# Diff della sessione — Bot: più forme di «Nessun finding ALTA o MEDIA.» (14 dicembre 2026)
+# Diff della sessione — R4: riserve del backup cifrato dopo la #470 (15 dicembre 2026)
 
-> Si riscrive a ogni sessione; la storia completa sta in git. Ramo `claude/bot-nessun-finding-forme`, PR #476, rispetto a main a7daa949.
+> Si riscrive a ogni sessione; la storia completa sta in git. Ramo `claude/backup-riserve-s470`, PR #477, rispetto a main 79d2d668.
 
-- `scripts/bot_esito.py`:
-  - `_RIGA_NESSUN_GRAVE` accetta il numero d'elenco, gli spazi U+00A0 e U+202F, «di gravità», «rilevato/trovato/emerso» e «in questa PR»;
-  - `merge_autonomo` dice «no» se trova la frase su una riga intera, ovunque.
-
-  Perché: le due V-1 BASSE del bot sulla #469 (05e31774 e 1141dd2e, R-976BOTM-1).
-- `tests/test_unit_verifica_bot.py` — in `TestNessunFindingGrave`: forme nuove, casi bloccanti, tempo lineare, «no» al merge autonomo prima e dopo FINDING.
-- `reports/stato_progetto.md` — #476 tra le aperte; #471 tra le mergiate; #475 tra le aperte; voce #469 con le V-1 chiuse dalla #476 e la cosmetica del #980.
-- `.claude/agents/memoria_revisore.md` — righe delle review #979-BOT e #980-BOT.
+- `modules/backup/cifrato.py`:
+  - `_prepara` ritorna i facoltativi non salvati a parte, e il messaggio ha due note (S470-4);
+  - il ripristino rifiuta un'immagine con le sole regole (S470-3);
+  - `_copia_facoltativo` ferma il backup se il file a metà non si toglie (R-962R4-1), con il nuovo helper `_esiste_ancora`, chiuso nel dubbio;
+  - commento «mai un `.db`» accanto a `FILE_FACOLTATIVI` (R-962R4-2).
+- `tests/test_unit_backup_cifrato.py` — test aggiornati sul messaggio. Test nuovi:
+  - messaggi separati;
+  - ripristino delle sole regole rifiutato;
+  - regole non tolte che fermano il backup;
+  - facoltativi mai `.db`;
+  - `_esiste_ancora`.
+- `reports/stato_progetto.md` — #476 tra le mergiate, #477 tra le aperte, riserve S470-3/4 e R-962R4-1/2 «chiuse dalla #477, al merge», R-983R4-1 aperta.
+- `.claude/agents/memoria_revisore.md` — righe delle review #982-R4 e #983-R4.
 - `reports/ultimo_report.md`, `reports/handoff.md`, `reports/diff_sessione.md` — report di fine task.
-
-Riallineato a main a20f0521 (#475) il 14 dicembre: il diff di sessione è contro quella base.
