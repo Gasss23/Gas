@@ -127,7 +127,10 @@ class _FiltroRete(logging.Filter):
                 # scritto da più tempo tra quelli senza taciuti, così nessun conteggio si
                 # perde. Limite dichiarato: se tutti hanno dei taciuti si toglie il più
                 # vecchio e il suo conteggio si perde (il totale di `_rete_tornata` dice
-                # «almeno» apposta).
+                # «almeno» apposta). Effetto voluto (verifica esterna #479 V-2): al tetto
+                # restano gli avvisi con taciuti fino a `_rete_tornata`, e gli avvisi nuovi
+                # mai ripetuti si danno il cambio sui posti liberi, quindi due errori nuovi
+                # che si alternano si scrivono ogni volta (succede solo oltre 50 testi diversi).
                 candidati = [k for k, v in _avvisi_rete.items() if not v[1]] or list(_avvisi_rete)
                 del _avvisi_rete[min(candidati, key=lambda k: _avvisi_rete[k][0])]
             _avvisi_rete[testo] = [adesso, 0]

@@ -4,6 +4,7 @@ trascrizione in cima. Telegram, download e Groq sono finti: nessuna rete."""
 from __future__ import annotations
 
 import io
+import sys
 
 import pytest
 
@@ -610,6 +611,7 @@ def test_ctrl_c_durante_la_pausa_dopo_un_errore_chiude_la_coda(monkeypatch, tmp_
         raise KeyboardInterrupt
 
     monkeypatch.setattr(bot, "_tg_post", post)
+    monkeypatch.setattr(sys, "path", list(sys.path))  # bot #479 V-1: run_bot vi aggiunge la radice
     monkeypatch.setattr(bot, "avvisa_firme_scadute", lambda m: 0)
     monkeypatch.setattr(bot, "_raccogli_giri", lambda: None)
     monkeypatch.setattr(bot, "_chiudi_voce", lambda: chiusure.append(1))
@@ -719,6 +721,7 @@ def test_il_giro_del_bot_dice_quando_la_rete_torna(rete, caplog, monkeypatch, tm
             return io.BytesIO(b'{"ok": true, "result": []}')
         raise KeyboardInterrupt
     monkeypatch.setattr(bot.urllib.request, "urlopen", urlopen)
+    monkeypatch.setattr(sys, "path", list(sys.path))  # bot #479 V-1: run_bot vi aggiunge la radice
     monkeypatch.setattr(bot, "avvisa_firme_scadute", lambda m: 0)
     monkeypatch.setattr(bot, "invia_promemoria_crm", lambda k: None)
     monkeypatch.setattr(bot, "_raccogli_giri", lambda: None)
@@ -733,6 +736,14 @@ def test_il_giro_del_bot_dice_quando_la_rete_torna(rete, caplog, monkeypatch, tm
     tornata = [a for a in avvisi if "raggiungibile" in a]
     assert len(tornata) == 1 and "almeno 3" in tornata[0], avvisi
     assert bot._avvisi_rete == {}
+    assert bot._BOT_USERNAME == "gas"  # rimesso com'era dalla fixture di conftest a fine test
+
+
+def test_lo_username_del_giro_non_resta_al_test_dopo():
+    """Bot su 032a780e (#479) V-1: il test qui sopra ha fatto girare `run_bot` (username «gas»);
+    la fixture autouse di conftest lo rimette com'era, quindi qui non c'è più."""
+    assert bot._BOT_USERNAME != "gas"
+    assert not any(p.endswith("pytest-of-root") or "/pytest-" in p for p in sys.path[:1])
 
 
 def test_filtro_che_si_rompe_lascia_passare_l_avviso(rete, caplog, monkeypatch):
