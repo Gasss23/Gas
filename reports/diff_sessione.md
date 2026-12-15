@@ -1,20 +1,12 @@
-# Diff della sessione — R4: riserve del backup cifrato dopo la #470 (15 dicembre 2026)
+# Diff della sessione — 2026-12-14 e 15 — Backup cifrato R4 attivo e provato sul Mac; Mac aggiornato (PR #468)
 
-> Si riscrive a ogni sessione; la storia completa sta in git. Ramo `claude/backup-riserve-s470`, PR #477, rispetto a main 79d2d668.
+> Si riscrive a ogni sessione; la storia completa sta in git. Ramo `claude/backup-cifrato-attivo`; base = main d1297918 (unito nel ramo con ec5b1f3e e 9f173c7a).
 
-- `modules/backup/cifrato.py`:
-  - `_prepara` ritorna i facoltativi non salvati a parte, e il messaggio ha due note (S470-4);
-  - il ripristino rifiuta un'immagine con le sole regole (S470-3);
-  - `_copia_facoltativo` ferma il backup se il file a metà non si toglie (R-962R4-1), con il nuovo helper `_esiste_ancora`, chiuso nel dubbio;
-  - commento «mai un `.db`» accanto a `FILE_FACOLTATIVI` (R-962R4-2).
-- `tests/test_unit_backup_cifrato.py` — test aggiornati sul messaggio. Test nuovi:
-  - messaggi separati;
-  - ripristino delle sole regole rifiutato;
-  - regole non tolte che fermano il backup;
-  - facoltativi mai `.db`;
-  - `_esiste_ancora`.
-- `reports/stato_progetto.md` — #476 tra le mergiate, #477 tra le aperte, riserve S470-3/4 e R-962R4-1/2 «chiuse dalla #477, al merge», R-983R4-1 aperta.
-- `.claude/agents/memoria_revisore.md` — righe delle review #982-R4 e #983-R4.
-- `reports/ultimo_report.md`, `reports/handoff.md`, `reports/diff_sessione.md` — report di fine task.
-
-Riallineato a main 36049507 (#478) il 15 dicembre: il diff di sessione è contro quella base.
+| File | Cosa è cambiato | Perché |
+|---|---|---|
+| `reports/stato_progetto.md` | Backup cifrato, codice, servizi e bot Telegram in «Fatti sul Mac»; «Da fare sul Mac» ripulita da ciò che è fatto; voci F5, voce e firma corrette; #466, #474, #473, #470, #472, #469, #471, #475, #476, #478 e #477 tra le mergiate con le loro riserve; fatti del 15-12 (riavvio del Mac, pull a d1297918, bot in Terminal.app); «PR aperte» ricontrollata | CLAUDE.md §3; riserve del bot, di #971, #972, #975, #977, #978, #982 e #985-R4-merge (PR #468) |
+| `reports/roadmap.md` | R4: password, primo backup e ripristino col Portachiavi vero fatti; le regole fisse tra i file salvati (#470) | V-1 del bot su 1a81c9f5; R-977R4M-3 |
+| `reports/setup_backup_cifrato.md` | Limiti: prova obbligatoria e ripristino fatti dal vero l'11-12; in chiaro per pochi secondi anche le regole fisse | V-2 del bot su 1a81c9f5; R-977R4M-3 |
+| `reports/bacheca.md` | Notizie superate di #469 e #473 in «Chiuse»; notizia nuova: Mac a 3135c8a9, e il merge di main nei rami altrui lascia vecchio l'handoff | Bacheca comune tra le chat |
+| `.claude/agents/memoria_revisore.md` | Righe #971, #972, #975, #977, #978, #982 e #985-R4-merge, con le lezioni | Istituzione C |
+| `reports/ultimo_report.md`, `reports/handoff.md`, `reports/diff_sessione.md` | Report di fine task | `/fine-task` |
