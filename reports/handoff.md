@@ -1,256 +1,186 @@
 # HANDOFF — Dossier di fine sessione
 
-**Sessione:** 2026-12-15 — Bot: R-991BOT-1 e forma fissa delle citazioni (PR #485, sotto-chat di M1)
+**Sessione:** 2026-12-17 — Firme a voce (R8), prima fetta: «Procedi»/«Annulla» sui vocali Telegram per la lista bianca del cancello
 
 ---
 
 ## §0 DECISIONI UMANE RICHIESTE
 
-1. Merge della PR #485 (https://github.com/Gasss23/Gas/pull/485). Numero e URL vengono dall'API (`gh api repos/Gasss23/Gas/pulls`, POST di questo giro). La PR tocca la macchina del bot, quindi il check è neutral e il merge lo decide l'operatore, tramite M1 (CLAUDE.md §10).
+1. Merge della PR #489 (https://github.com/Gasss23/Gas/pull/489). Fetta di sicurezza: revisore APPROVATO CON RISERVE (riserve basse in §7), poi verifica esterna, bot e secondo passaggio di M1. Il merge lo fa M1 o lo decide l'operatore.
+2. (non urgente) Altre azioni nella lista bianca delle firme a voce (oggi solo `avvisa_operatore`).
+3. (non urgente) Firma a voce anche dal microfono del Mac, che non sa chi parla: oggi esclusa.
 
 ---
 
 ## §1 SCOPE & ESITO FETTE
 
-- **Fetta 1 — R-991BOT-1** (chiusura decisa da M1): `FATTA` (e18143b8). `merge_autonomo` dice no con un a capo nascosto seguito da testo, con un commento HTML o con un tag che va a capo, cercati sul testo grezzo.
-- **Fetta 2 — forma fissa delle citazioni nel prompt** (V-2 del bot sulla #480 su 88e455d3): `FATTA` (e18143b8). Un test controlla che nessuna riga del prompt sembri un titolo.
-- **Fetta 3 — test sull'uid dell'orfano del backup**: `DEFERITA` — `_togli_provvisorio_orfano` arriva con la #482, non ancora mergiata. Va in una PR dopo il suo merge.
-- **Fetta 4 — 4 BASSE del secondo passaggio di M1 sulla #482**: `DEFERITA` — stessa ragione e stessa PR della fetta 3.
+- **Fetta 1 — Firme a voce sui vocali Telegram**: `FATTA`
+  Lista bianca in `modules/gate/gate.py`; rilettura e «Procedi»/«Annulla» in `modules/telegram/bot.py`; design `reports/design_cancello.md` §4g; roadmap R8 a 🟡. Test con coda vera e round-trip T127 col kernel vero.
+- **Microfono del Mac**: `DEFERITA — non riconosce chi parla, decide l'operatore`
+- **Riga R8 «ElevenLabs a pagamento» (bot V-1 della #487)**: `DEFERITA — resta alla PR #487, per non creare conflitti sulla roadmap`
 
 ---
 
 ## §2 GIT DIFF --STAT (sessione)
 
 ```
- .claude/agents/memoria_revisore.md |   6 ++++++
- .github/workflows/verifica-bot.yml |   5 +++++
- reports/diff_sessione.md           |  22 ++++++++++++++++------
+ .claude/agents/memoria_revisore.md |   5 +++++
+ modules/gate/gate.py               |  25 +++++++++++++++++++++++++
+ modules/telegram/bot.py            | 248 ++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++----
+ reports/design_cancello.md         |  43 +++++++++++++++++++++++++++++++++++++++++++
+ reports/diff_sessione.md           |  27 +++++++++++----------------
  reports/handoff.md                 | n/d
- reports/stato_progetto.md          |  24 +++++++++++++++---------
- reports/ultimo_report.md           |  58 ++++++++++++++++++++++++++++++++++++++++++++++------------
- scripts/bot_esito.py               |  17 +++++++++++++++++
- tests/test_unit_verifica_bot.py    |  63 +++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+ reports/roadmap.md                 |   2 +-
+ reports/stato_progetto.md          |   3 +++
+ reports/ultimo_report.md           |  64 +++++++++++++++++++---------------------------------------------
+ tests/test_unit_kernel.py          |  88 ++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+ tests/test_unit_telegram_voce.py   | 283 ++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++-
 ```
 
-NB (regola «n/d»): il conteggio di `reports/handoff.md` non si può misurare mentre lo si scrive. Per questo la sua riga dice n/d e la riga di totale è tolta. Gli altri conteggi vengono da `git diff --cached --stat=400 d441e4d4` con i report in stage. La base è il merge-base con main dopo il riallineamento.
+NB: la riga di `reports/handoff.md` porta `n/d` (il suo conteggio non è misurabile mentre si scrive) e la riga di totale è tolta (regola «n/d», decisione dell'operatore del 2026-10-24).
 
 ## §3 GIT LOG --ONELINE (sessione)
 
 ```
-f1bd0f7b fix(bot): V-1 del bot sulla #485 — _A_CAPO_NASCOSTO cercata anche sul testo pulito (un tag spezzato da un invisibile diventa un <br> vero)
-ca4ec8b9 chore(revisore): memoria review #994 — APPROVATO
-7b2cc863 Merge di origin/main d441e4d4 (#484, solo documenti) nel ramo della #485: stato unito a mano (regola 3), log di sessione del ramo
-32681e82 docs(fine-task): #485, report, stato e handoff con i verdetti #992-BOT e #993-BOT
-e18143b8 fix(bot): R-991BOT-1 — merge autonomo «no» con un a capo nascosto (\r, VT, FF, NEL, U+2028/U+2029 seguiti da testo) o un tag HTML che va a capo; prompt: i finding passati si citano come «V-1 della verifica esterna #N», mai a inizio riga (falsi rossi #479 e #480)
-d402d48b chore(revisore): memoria review #993 — APPROVATO
-58a53cd5 chore(revisore): memoria review #992 — APPROVATO CON RISERVE
+23090cbf fix(voce): «Procedi»/«Annulla» fa cadere la domanda «sì» di annullo e merge a voce (V-1 bot #489)
+b5611920 chore(revisore): memoria review #997 — APPROVATO
+9b737609 docs(fine-task): report della sessione firme a voce (R8), PR #489
+8621cbe5 feat(voce): firme a voce sui vocali Telegram per la lista bianca del cancello (R8)
+09bbe6ec chore(revisore): memoria review #996 — APPROVATO CON RISERVE
+eab77b38 chore(revisore): memoria review #995 — APPROVATO CON RISERVE
 ```
 
-NB: il commit di fine-task che contiene questo file non compare in questo log, per costruzione. 32681e82 è il fine-task del primo giro. 7b2cc863 è il merge di origin/main d441e4d4 (#484, solo documenti): stato unito, log di sessione del ramo tenuti, nessun file del perimetro.
+NB: il commit di fine-task che contiene questo file non compare in questo log, per costruzione.
 
 ## §4 VERDETTO DEL REVISORE (per commit motore)
 
-Due commit toccano la macchina del bot:
-- e18143b8, coperto dalla review #992-BOT sul primo diff e dalla #993-BOT sul delta che chiude R-992BOT-1;
-- f1bd0f7b, coperto dalla review #994-BOT (V-1 del bot su 32681e82).
+Commit 8621cbe5 (motore: `modules/gate/gate.py`, `modules/telegram/bot.py`, test). Due verdetti integrali: #995 sul primo diff, #996 dopo la chiusura di R-995-1 nello stesso commit. Sotto, il verdetto #997 sul commit 23090cbf.
 
-Verdetti integrali, incollati:
-
-### Review #992-BOT
+Review #995:
 
 ## VERDETTO: APPROVATO CON RISERVE
 
-Review #992-BOT. Ramo `claude/bot-citazioni-r991`, diff staged sopra ffa92163: 3 file, +73/−0, sha256 7a028f7c. L'indice coincide con il working tree e l'hash era lo stesso prima e dopo la review. Letture fatte: CLAUDE.md (sez. 5, 8, 10), lo stato del progetto (#480) e la memoria, comprese le righe #990-BOT e #991-BOT che stanno sul ramo della #480.
+Ho revisionato il diff staged su `claude/voce-firme`, sopra 5c90f36a: 6 file, +630/−6, sha256 del diff staged 37114c9c. L'indice coincide con il working tree. Prima della review ho letto CLAUDE.md e la mia memoria. Di `reports/stato_progetto.md` ho letto solo le parti che servivano.
 
-**Elementi del diff esaminati**
+Prove eseguite:
+- `tests/test_unit_telegram_voce.py`: 122 passed.
+- Suite kernel: 1387 PASS, 0 FAIL. T127a/b/c passano: è un round-trip col kernel vero, senza simulare l'output dei tool.
+- Mutanti su una copia dell'indice:
+  - **Uccisi:** senza il controllo «richiesta nuova» e senza il controllo `mittente != chi`.
+  - **Restano vivi:** `tool_name == nome` all'offerta, `stato == "pending"` all'offerta e il secondo controllo `firmabile_a_voce` al «Procedi». Sono difese in più, quasi equivalenti: la riga è immutabile con hash e `resolve_approval` rifiuta le richieste non in attesa.
 
-1. `scripts/bot_esito.py:766` — la nuova `_A_CAPO_NASCOSTO`.
-   - Rischio: chiude R-991BOT-1 senza togliere il merge autonomo ai verdetti puliti veri? Esito: **ok**.
-   - Cache rifatta: 290 verdetti, di cui 3 APPROVATO puliti. La mia regex del #991 avrebbe tolto il merge autonomo alla #459 (2659f842, `<file>`). Con la nuova restano True tutti e 3 (#459, #468, #481).
-   - La nuova scatta su 2 verdetti su 290, entrambi APPROVATO CON RISERVE, che citano `<!--` (#409 35c67d25, #449 4bec7c2d). La vecchia scattava su 82 su 290.
-   - Sonde che danno merge False con `decidi` APPROVE: `<br>`, `</p>`, `\r`, `\r\r\n`, `<DIV x>`, `<details>`, `` `<br>` `` tra backtick, `0<p<1`. È il lato prudente.
-   - Sonde che restano True: CRLF, `\r` in fondo, `<h7>`, `<wbr>`, `<img>`, `&#13;`, `&#x2028;`, `\x1c`, `<branch>`/`<param>`/`<thr>`. Nessuna è un vettore: il testo pubblicato sta in un recinto ``` passato da `_mostra_invisibili` (contesto: `scripts/bot_esito.py:845`). Lì i tag si vedono come testo e VT, FF, NEL, U+2028 e U+2029 diventano `<U+XXXX>`. L'unico a capo che si vede davvero è il `\r` da solo: `_invisibile` lo esclude (`scripts/bot_esito.py:529`) e CommonMark lo tratta come fine riga. Tag e controlli sono quindi prudenza sul significato, come ha deciso M1.
-   - Tempo lineare: 80k caratteri in ≤0,016 s.
+Elementi del diff esaminati:
+- `modules/gate/gate.py:899`: lista bianca `FIRMABILI_A_VOCE = {"avvisa_operatore"}`. Rischio esaminato: un'azione delicata firmabile a voce. Esito ok. Il nome viene ricontrollato anche su `gate_classify` (`modules/gate/gate.py:902`), mai eccezioni, nel dubbio False. È giusto lasciare fuori write_file, richiedi_sviluppo, browser_scrape, in_sottofondo e ogni azione IRREVERSIBLE. Questo è coerente con il rifiuto di F1 del 26/11: richiedi_sviluppo resta ai bottoni.
+- `modules/telegram/bot.py:1292`: la firma a voce si offre solo se l'output è esattamente il testo fisso, l'evento ha `cancello == "in_attesa"` (lo mette il kernel, `gas.py:6809`) e l'insieme delle richieste nuove è proprio quell'id. Rischio esaminato (punto 2): testo di terzi che imita «Azione in attesa…» o richieste concorrenti dal sottofondo. Esito ok. Un id vecchio viene rifiutato (test dedicato e mutante ucciso). Due richieste nuove portano ai bottoni. Se le richieste in attesa non si leggono (None), l'insieme è vuoto e si va ai bottoni.
+- `modules/telegram/bot.py:1368`: al «Procedi» il mittente deve essere quello salvato, ammesso e non inoltrato (`_comandi_dal_mittente`). Poi si ricontrollano scadenza, impronta degli argomenti e lista bianca (`modules/telegram/bot.py:1374`). Rischio esaminato (punto 3): inoltri, altri membri di una chat di gruppo, firma di una richiesta diversa da quella riletta. Esito ok. La firma viene tolta (`prendi`) prima di ogni controllo, quindi un tentativo sbagliato la chiude.
+- `modules/telegram/bot.py:1310`: la rilettura a voce vale solo se `testo_da_dire` la dice tutta e uguale. Con 169 caratteri di frase fissa più al più 200 di testo si arriva a 369, sotto i 400 caratteri e le 3 frasi del limite. Rischio esaminato: il vocale dice meno di quanto si firma. Esito ok. Il testo viene dagli argomenti salvati: niente indirizzi web, niente a capo, niente caratteri invisibili.
+- `modules/telegram/bot.py:1034`: un messaggio scritto chiude la firma a voce. Esito: **riserva R-995-1**, sotto.
+- Contesto: `gas.py:4550`. `applica_firma` dichiara e implementa «mai eccezioni», quindi il percorso a voce è uguale al click (`modules/telegram/bot.py:1685`).
 
-2. `scripts/bot_esito.py:792` — il controllo sul testo grezzo prima di `_senza_invisibili`.
-   - Rischio: ordine sbagliato, perché la pulizia toglierebbe i Cc, Zl e Zp. Esito: **ok**.
-   - Mutante «controllo dopo la pulizia»: falliscono **5** test (VT, FF, NEL, U+2028, U+2029), non 6 come nella tua tabella. Rifatto anche su tutta la suite verifica_bot + gasmerge: sempre 5.
-   - Sono uccisi anche «senza `\b`», «senza commento», «senza `/`» e «senza `re.I`».
-   - Unico chiamante di `merge_autonomo`: `scripts/bot_esito.py:945`.
+Riserve:
+- **R-995-1 BASSA (documentazione e comportamento).** Il bot promette all'operatore che «qualunque altro messaggio chiude la firma a voce». Non è vero in due casi: foto, sticker e documenti escono prima della riga 1034 (ritorno anticipato per «niente testo né vocale»); un vocale la cui trascrizione fallisce esce prima di `_firma_a_voce`. La firma resta aperta al massimo 120 s, solo per lo stesso mittente e sulla stessa richiesta riletta, quindi il rischio è basso. Rimedio: correggere il testo (rilettura e §4g) oppure chiudere la firma anche in quei rami.
+- **R-995-2 BASSA (tracciabilità).** Punto 4: va bene `risolto_da="telegram_user"`, anche perché lo store lo impone per 'approved' (`modules/memory/store.py:1961`). Però nel DB e nel diario la firma a voce non si distingue da quella coi bottoni: la distingue solo `gas_debug.log`. Da tracciare in stato_progetto come limite dichiarato. Una colonna o un segno nel diario sarebbe una fetta a parte.
+- **COSMETICA.** Se dopo `resolve_approval` partisse un'eccezione, il `except` esterno restituirebbe False e il «Procedi» andrebbe al turno del modello. È un caso teorico: `applica_firma` e `_send_text` non sollevano. Restano anche senza test i tre mutanti vivi elencati sopra.
 
-3. `.github/workflows/verifica-bot.yml:166` — la regola nuova del prompt (righe 166-170).
-   - Rischio: conflitto con la #480 o con il parser. Esito: **ok**.
-   - Il prompt è più severo di `_RIGA_TITOLO` (`scripts/bot_esito.py:111`): «1. Verifica esterna» non è un titolo per il parser, ma il prompt lo vieta comunque.
-   - YAML valido; tutte le righe aggiunte sono ≤100 caratteri (conteggio in caratteri).
-   - La patch si applica pulita sopra la #480 (88e455d3) e lì passano 1135 test (1115 + 20).
+Punto 5 (fail-closed e §9): ok. Tutti i rami di errore portano a «solo bottoni» o a nessuna firma, con log. Lo stato sta solo in memoria: un riavvio chiude la firma. Niente slicing della history, `_get_window` non è toccato, il tetto delle 10 iterazioni non è toccato.
 
-4. `tests/test_unit_verifica_bot.py:2068` (`NASCOSTI_991`), `tests/test_unit_verifica_bot.py:2103` (segnaposto e CRLF), `tests/test_unit_verifica_bot.py:1189` (prompt).
-   - Rischio: test che non provano la causa. Esito: **ok**. Il caso con la controprova (stesso testo senza la riga dà merge True) isola davvero il controllo.
-   - Sull'indice esportato: 1071 passed; `test_unit_esecutore` 123 passed. Nessuna delle 8 fixture vere in `tests/dati_verifica_bot` fa scattare la regex.
+Rischio escluso: non ho verificato la trascrizione vera di Groq/Whisper. Per esempio non so se un vocale di silenzio o rumore possa diventare «Procedi.»: non si riproduce in sviluppo senza la rete e l'audio veri. La parola deve comunque essere l'unico contenuto del vocale, e la firma vale solo per un avviso diretto all'operatore stesso. Non ho provato il bot su Telegram vero né il thread della voce con ElevenLabs.
 
-5. `.github/workflows/verifica-bot.yml:169` e `tests/test_unit_verifica_bot.py:2066` — righe che possono attirare un falso rosso. Esito: **riserva** (R-992BOT-1 qui sotto).
+Memoria: ho aggiunto la riga #995 e una lezione nuova in `/home/user/Gas/.claude/agents/memoria_revisore.md`, committata da sola (eab77b38). Il diff staged è intatto: 6 file, +630/−6.
 
-**Riserve**
+Review #996:
 
-- **R-992BOT-1 (BASSA)**: due righe del diff, dopo alcuni segni, cominciano con «verifica esterna».
-  - Sono `"verifica esterna" (falsi rossi …` nel prompt e `# «VERIFICA ESTERNA», dopo un a capo …` nel commento del test.
-  - Il workflow parte con `pull_request_target`, quindi sulla PR di questa fetta il bot usa il prompt di **main**, senza la regola nuova.
-  - Se il bot cita quelle righe una per una, come ha fatto sulla #480 a 78ff7991 (righe «  - «- Verifica esterna #478 V-1…»», verificato nella cache), `_RIGA_TITOLO` le legge come titoli fuori formato. Risultato: COMMENT definitivo su quello SHA.
-  - Correzione provata in copia: ho riformattato le due righe in modo che «con "verifica esterna"» e «comincia con «VERIFICA ESTERNA»» stiano a metà riga. Dopo, il PROMPT non contiene più titoli, la riga più lunga è di 95 caratteri, il test del prompt passa (lavora sul testo con gli spazi uniti) e la suite dà 1071 passed.
-  - Facoltativo: un test con `assert not be._RIGA_TITOLO.search(PROMPT)`.
+## VERDETTO: APPROVATO CON RISERVE
 
-- **COSMETICHE**:
-  - La lista dei tag è fissata dai test solo per br, p, li e div: i mutanti che tolgono ul, `h[1-6]` o details sopravvivono. Basterebbe un parametro sull'intera lista.
-  - La tabella dei mutanti dice 6 per «dopo la pulizia», ma sono 5.
-  - Né la docstring di `merge_autonomo` né la frase «NO, ci sono riserve» di `componi_corpo` nominano la causa nuova. La frase imprecisa c'era già, come per R-976BOTM-1.
+Review #996: R-995-1 è chiusa. Ho rivisto il delta rispetto alla #995 sul diff staged di `claude/voce-firme`, sopra 5c90f36a: 6 file, +657/−6, sha256 del diff staged 48d29aff. L'indice coincide con il working tree.
 
-**Non verificato**
+**Elementi del diff esaminati:**
+- `modules/telegram/bot.py:1017`: nel ritorno anticipato «niente testo né vocale» la firma a voce si chiude, ma solo se la chat è ammessa. Rischi esaminati: una chat estranea che chiude la firma di un'altra, e un `chat_id` strano. Esito: ok.
+  - La condizione `chat_id in allowed` impedisce a chat estranee di chiudere la firma.
+  - Un `chat_id` non hashabile solleverebbe TypeError, preso dal `except` esterno di `_handle_update` (§9). È lo stesso comportamento della riga `chat_id not in allowed` che già c'era.
+  - Il vocale modificato passa da qui perché `vocale` è None per `edited_message`.
+- `modules/telegram/bot.py:1029`: a trascrizione fallita la firma si chiude prima del messaggio d'errore. Rischio esaminato: un vocale non capito che lascia la finestra aperta. Esito: ok.
+  - Una trascrizione vuota ("") non è None, quindi va a `_gestisci_parlato`, dove `_firma_a_voce` toglie comunque la firma.
+- `tests/test_unit_telegram_voce.py:1075`: test su foto e vocale modificato, più il test del vocale non trascritto subito sotto. Rischio esaminato: test che non pinzano davvero la modifica. Esito: ok.
+  - Mutante `togli→pass` sulla riga 1017: 2 test falliscono.
+  - Mutante `togli→pass` sulla riga 1029: 1 test fallisce.
+  - Suite `tests/test_unit_telegram_voce.py`: 125 passed.
 
-- La resa nel browser di U+2028, VT, FF e NEL non l'ho controllata: nel corpo pubblicato diventano comunque `<U+XXXX>`.
-- Non ho visto il comportamento del bot vero su questa PR: non si riproduce qui.
-- Non ho eseguito la suite intera del kernel: ho eseguito solo verifica_bot, gasmerge ed esecutore, perché il diff non tocca gas.py, brains/ o modules/.
-- Il test dell'orfano del backup (#482) è fuori da questo diff, come dichiarato.
+**Riserve rimaste dalla #995** (nessuna bloccante):
+- **R-995-2 BASSA**: con `risolto_da="telegram_user"` la firma a voce non si distingue nel DB da quella coi bottoni. La tracci tu in stato_progetto come limite dichiarato.
+- **COSMETICA**: un'eccezione dopo `resolve_approval` dentro `_firma_a_voce` manderebbe il «Procedi» al turno normale. È teorica, perché `applica_firma` e `_send_text` non sollevano.
+- **COSMETICA**: senza test restano i tre mutanti vivi della #995: `tool_name == nome` a `modules/telegram/bot.py:1297`, `stato == pending` all'offerta, e il secondo controllo `firmabile_a_voce` a `modules/telegram/bot.py:1374`. Le righe citate sono della #995 e il delta le sposta di qualche riga.
 
-**Note**
+**Rischi esclusi:**
+- Non ho rieseguito la suite kernel sul delta. Il delta tocca solo `_handle_update` e i test di telegram_voce, e T127 chiama `_gestisci_parlato` direttamente. Sul diff precedente la suite dava 1387 PASS e 0 FAIL.
+- Non ho verificato Groq/Whisper né il bot Telegram veri, perché non si riproducono in sviluppo.
 
-- La memoria è committata da `scripts/commit_memoria_revisore.sh`: commit 58a53cd5 sopra ffa92163, quindi HEAD si è spostato. Il diff staged è rimasto uguale (7a028f7c).
-- Ho aggiunto una lezione in memoria: cercare nel diff le righe che rispondono a `^\W*verifica esterna`.
-- Ricordati di scrivere in `reports/stato_progetto.md` la chiusura di R-991BOT-1, che oggi nello stato non c'è.
-- Il worktree `/tmp/claude-0/s/018909214455/scratchpad/wt480` è tuo e non l'ho toccato. I miei file temporanei sono in `/tmp/claude-0/s/018909214455/scratchpad/rev992`.
+**Memoria:** ho aggiunto la riga #996 a `/home/user/Gas/.claude/agents/memoria_revisore.md` e l'ho committata da sola (09bbe6ec). Il diff staged è intatto: 6 file, +657/−6.
 
----
-
-### Review #993-BOT
+Commit 23090cbf (correzione V-1/V-2 del bot sulla #489), review #997:
 
 ## VERDETTO: APPROVATO
 
-Review #993-BOT: controllo del delta rispetto alla #992-BOT. Ramo `claude/bot-citazioni-r991`, diff staged sopra 58a53cd5: 3 file, +81/−0, sha256 del diff staged c043e3b9. L'indice coincide col working tree (nessuna modifica fuori dallo staging). Prima della review ho letto CLAUDE.md (sez. 5, 8, 10), `reports/stato_progetto.md` e la mia memoria.
+Review #997. È il delta sulla #996 e chiude il finding V-1 (MEDIA) e il finding V-2 (BASSA) del bot sulla PR #489. Il diff è quello staged su `claude/voce-firme`, sopra 9b737609: 3 file, +31/−8, sha256 del diff staged 89f59887. L'indice coincide con il working tree e l'hash è rimasto uguale prima e dopo la review.
+
+Letture obbligatorie fatte: CLAUDE.md §5/§8/§9, `reports/stato_progetto.md` (voce #489 e riserve), `.claude/agents/memoria_revisore.md` (#995, #996 e le lezioni del 17-12).
 
 **Elementi del diff esaminati**
-- `.github/workflows/verifica-bot.yml:166` — nuova regola del prompt sulla forma delle citazioni. Rischio: che una riga del prompt sembri un titolo quando il bot la cita. Ho riletto il PROMPT così come lo produce lo YAML e l'ho passato a `_RIGA_TITOLO`: zero titoli. Esito: ok.
-- `.github/workflows/verifica-bot.yml:169` — la riga ora comincia con «parole "verifica esterna"…», quindi `^\W*VERIFICA ESTERNA\b` non risponde più. R-992BOT-1 è chiusa. Ho cercato `^.\W*verifica esterna` in tutto il diff, righe aggiunte e di contesto: nessun risultato. Esito: ok.
-- `.github/workflows/verifica-bot.yml:170` — «mai tag HTML come <br> o <p>». Rischio: `_A_CAPO_NASCOSTO` trova nel prompt «<br» e «<p», quindi un verdetto del bot che cita questa riga perde il merge autonomo. È il lato prudente: decide l'operatore, nessun merge sbagliato. In pratica non pesa, perché le PR sulla macchina del bot sono già `neutral`. Esito: ok (solo osservazione, non è una riserva).
-- `tests/test_unit_verifica_bot.py:1200` — `assert not be._RIGA_TITOLO.search(PROMPT)`. Rischio: un'asserzione che non uccide niente. Mutante «prompt con riga che comincia con "verifica esterna"» → 1 failed, quindi l'asserzione funziona. Esito: ok.
-- `tests/test_unit_verifica_bot.py:2069` — commento di `NASCOSTI_991` riformattato. Rischio: che una riga sembri ancora un titolo. Ora la riga comincia con «# parole del titolo», quindi non risponde. Esito: ok.
-- `tests/test_unit_verifica_bot.py:2089` — un caso per ciascun tag di `_A_CAPO_NASCOSTO`, con la controprova senza la riga (stesso verdetto, merge autonomo True). Rischio: lista dei tag senza test, cioè la mia cosmetica del #992. Mutanti rifatti da me (file ripristinati, `cmp` ok): senza ul → 1 failed, senza h[1-6] → 2 failed, senza details → 1 failed, senza th (thead resta) → 1 failed. Tutti uccisi. Esito: ok, la cosmetica del #992 sulla lista è chiusa.
-- `scripts/bot_esito.py:766` e `scripts/bot_esito.py:792` — invariati rispetto al #992 (controllo sul testo grezzo prima di `_senza_invisibili`). Li ho controllati di nuovo solo come contesto. Esito: ok.
+1. `modules/telegram/bot.py:1357` — `cassetta.CONFERME.togli(canale)` adesso sta subito dopo `parola_di_firma` e prima della scelta tra i due rami, quindi vale sia con la firma a voce aperta sia senza. Il vecchio `except: pass` è diventato un `log.warning` (§9). Rischio esaminato: che un «Procedi»/«Annulla» con risposta fissa lasci viva la domanda «sì» dell'annullo o del merge a voce. Esito: ok. `Conferme.togli` (`modules/sviluppo/cassetta.py:1037`) fa `pop` senza condizioni, quindi la domanda cade anche quando il vocale arriva da un mittente non ammesso. È lo stesso comportamento del ramo non fidato in `modules/telegram/bot.py:1430`.
+2. `modules/telegram/bot.py:1357` — ramo con ritorno False (parola riconosciuta, nessuna firma aperta, nessuna richiesta in coda). Rischio esaminato: un comportamento perso nel flusso che segue. Esito: ok. Prima la domanda la consumava `conferma_annullo` (`modules/sviluppo/cassetta.py:1061`), che con «procedi»/«annulla» non supera `e_si` (`modules/sviluppo/cassetta.py:1058`, regex «sì/confermo») e restituisce None. Adesso la domanda cade prima e `conferma_annullo` trova None. In tutti e due i casi segue `annulla_a_voce`, con lo stesso testo e lo stesso risultato. Il comportamento è identico.
+3. `tests/test_unit_telegram_voce.py:1092` — test nuovo: richiesta in coda, domanda di conferma aperta, vocale «Annulla.». Controlla la risposta fissa e che `CONFERME.in_attesa` sia falso, con pulizia nel `finally`. Rischio esaminato: un test che non uccide il mutante. Esito: ok, rieseguito da me. Col codice vero: 126 passed. Col mutante togli→pass: 1 failed, 125 passed (il test nuovo). Il file è stato ripristinato e l'hash staged è rimasto invariato.
+4. `modules/telegram/bot.py:1322` — testo «entro N minuti da questo messaggio» (V-2). Esito: ok.
+5. `reports/design_cancello.md:327` — §4g: la scadenza parte dal messaggio scritto della rilettura e il vocale arriva dopo. Esito: ok, coerente con il codice.
 
-**Prove eseguite da me** (sull'indice esportato in /tmp/claude-0/s/018909214455/scratchpad/idx993)
-- `test_unit_verifica_bot.py` + `test_unit_gasmerge.py`: 1101 passed, come hai dichiarato.
-- Righe aggiunte: nessuna supera i 100 caratteri e nessuna risponde a `_RIGA_TITOLO`.
-- Lo YAML si carica e non ci sono espressioni `${{ }}` nuove: nessuna nuova superficie di injection in `pull_request_target`.
+**Riserve**: solo una COSMETICA, non bloccante. La riga 328 di `reports/design_cancello.md` è lunga 149 caratteri, contro circa 90 delle righe vicine.
 
-**Wall of Shame e guardrail**: il diff non tocca il motore (gas.py, brains/, modules/). Niente slicing della history, niente simulazione dei tool, i provider non sono toccati. Il test di round-trip agentico (sez. 7) non serve.
+Nessun antipattern del Wall of Shame: niente slicing della cronologia, niente simulazione dei tool, nessun guardrail toccato (cap delle iterazioni, `_get_window`).
 
-**Rischi esclusi (non verificati)**
-- Comportamento reale del bot su questa PR non verificato: usa il prompt di main (`pull_request_target`) e potrebbe riscrivere a modo suo una citazione, mettendo all'inizio di una riga il testo citato nella docstring di `tests/test_unit_verifica_bot.py:1189` («- Verifica esterna #478 V-1: VERO»). Non si può riprodurre in dev. Il rischio residuo è un falso rosso, quindi la decisione va all'operatore, mai un merge sbagliato.
-- Suite del kernel non rieseguita: il diff non tocca il motore.
+**Cosa non ho verificato**
+- Suite del kernel non rieseguita: il delta tocca solo il bot Telegram (`_firma_a_voce`, un testo e un test) e T127 non passa da lì.
+- Trascrizione vera di Groq non provata: non si riproduce in dev, ed è già dichiarata nello stato.
+- Restano aperte da prima, senza cambiamenti: R-995-2 BASSA (nella coda la firma a voce è registrata come quella dei bottoni) e la cosmetica sull'eccezione dopo `resolve_approval`.
 
-**Note per il fine-task (non sono riserve nuove)**
-- Le cosmetiche del #992 (docstring di `merge_autonomo` e frase «NO, ci sono riserve» in `componi_corpo`, che non nominano la causa nuova) restano aperte. Come hai detto, vanno tracciate nello stato.
-- R-992BOT-1 e R-991BOT-1 vanno chiuse nello stato.
-- Correzione da riportare: il mutante «dopo la pulizia» dà 5 failed, non 6.
+**Memoria**: riga #997 aggiunta, più una lezione: lo stato che vale un solo turno va consumato prima che il gestore si divida nei rami. Committata da sola con `scripts/commit_memoria_revisore.sh` (b5611920). L'indice staged non è stato toccato.
 
-**Memoria**: aggiunte la riga contatore #993-BOT e una lezione (sondare il PROMPT reso da YAML contro OGNI rilevatore di bot_esito, non solo quello della fetta). Commit atomico d402d48b con `scripts/commit_memoria_revisore.sh`. Lo staging è intatto: 3 file, sha256 c043e3b9 uguale a prima.
-
-File rilevanti:
-- /home/user/Gas/.github/workflows/verifica-bot.yml
-- /home/user/Gas/tests/test_unit_verifica_bot.py
-- /home/user/Gas/scripts/bot_esito.py
-- /home/user/Gas/.claude/agents/memoria_revisore.md
-
----
-
-### Review #994-BOT
-
-## VERDETTO: APPROVATO
-
-Review #994-BOT. È un delta sulla PR #485, ramo `claude/bot-citazioni-r991`: 2 file staged, +4/−0. L'indice coincide col working tree e lo sha256 del diff staged è e4d92913, uguale prima e dopo la review. Prima di revisionare ho letto CLAUDE.md (sez. 5, 8, 9, 10), reports/stato_progetto.md e la mia memoria (fino al #993-BOT).
-
-**Elementi del diff esaminati**
-- `scripts/bot_esito.py:795` — Aggiunge un secondo `_A_CAPO_NASCOSTO.search` sul testo già passato da `_senza_invisibili`.
-  - Rischio esaminato: il nuovo controllo potrebbe creare falsi positivi o lasciare buchi.
-  - Ho confrontato HEAD e indice sugli stessi casi. Passano da merge True a False solo i tag e i commenti spezzati da un invisibile: «<b​r>», «<⁠p>», «</​p>», «<!​--», soft hyphen, selettore U+FE0F, bidi U+202E. Restano True «<​branch>», «<​file>» e «b + U+0301 + r» (Mn non viene tolto).
-  - Il primo controllo sul testo grezzo serve ancora: VT, FF, NEL, U+2028 e U+2029 sono tolti dalla pulizia e il secondo non li vedrebbe più.
-  - Esito: ok.
-- `tests/test_unit_verifica_bot.py:2085` e `tests/test_unit_verifica_bot.py:2086` — Due casi nuovi in `NASCOSTI_991`.
-  - Rischio esaminato: test che non distinguono il codice nuovo dal vecchio.
-  - Ho rifatto il mutante «senza secondo controllo» sull'indice esportato: 2 failed, proprio sull'asserzione di `tests/test_unit_verifica_bot.py:2100`. Poi ho ripristinato il file (cmp ok).
-  - Esito: ok.
-- Contesto: `scripts/bot_esito.py:792` (controllo sul grezzo, invariato) e `scripts/bot_esito.py:533` (`_senza_invisibili`, toglie Cf/Cn/Co/Cs/Zl/Zp e i Cc tranne \n\r\t). L'ordine grezzo → pulizia → pulito è corretto.
-
-**Prove**
-- verifica_bot + gasmerge sull'indice esportato: 1103 passed.
-- Il merge 7b2cc863 tocca solo reports/stato_progetto.md rispetto a 32681e82. Rispetto a main d441e4d4, il codice coincide con i 3 file approvati al #993.
-- Nessuna riga del diff risponde a `^\W*verifica esterna` (lezione R-992BOT-1). `git diff --check` è pulito.
-- Wall of Shame non toccato: niente history, niente tool simulati, nessun guardrail del motore coinvolto. La modifica va dal lato prudente: nel dubbio il merge lo decide l'operatore.
-
-**Note (non bloccanti)**
-- COSMETICA: il commento del blocco a `scripts/bot_esito.py:764` dice ancora «nel testo GREZZO», mentre ora il controllo gira anche sul testo pulito. Si può unire alla cosmetica già aperta sulla docstring di `merge_autonomo` (dal #992).
-- Osservazione su codice che c'era già prima (#992), dal lato prudente: sul testo grezzo un invisibile subito dopo un nome di tag fa da `\b`. Per esempio «<p​ath>» dà merge False già a HEAD. Non viene da questo delta.
-
-**Cosa NON ho verificato**
-- La unit-suite completa: ho lanciato solo verifica_bot + gasmerge, perché il delta tocca solo `bot_esito.py` e i suoi test.
-- Il comportamento del bot dal vivo sulla PR: gira col prompt di main tramite pull_request_target, non riproducibile qui.
-- La cache dei 290 verdetti reali del #992: qui non è disponibile. Il secondo controllo cambia l'esito solo se c'è un invisibile dentro il nome di un tag o di un commento, caso raro.
-
-**Memoria**
-- Ho aggiunto la riga #994-BOT e una lezione in /home/user/Gas/.claude/agents/memoria_revisore.md: un rilevatore di forme messo sul testo grezzo va ripetuto anche sul testo pulito.
-- Commit ca4ec8b9 con `scripts/commit_memoria_revisore.sh`. Ora HEAD è ca4ec8b9 e il diff staged (2 file, sha e4d92913) è intatto, pronto per `scripts/segna_review_ok.sh`.
-
-File rilevanti:
-- /home/user/Gas/scripts/bot_esito.py
-- /home/user/Gas/tests/test_unit_verifica_bot.py
-- /home/user/Gas/.claude/agents/memoria_revisore.md
+File: /home/user/Gas/modules/telegram/bot.py, /home/user/Gas/tests/test_unit_telegram_voce.py, /home/user/Gas/reports/design_cancello.md, /home/user/Gas/.claude/agents/memoria_revisore.md
 
 ## §5 DELTA TEST DEL MOTORE
 
-- `tests/test_unit_verifica_bot.py` + `tests/test_unit_gasmerge.py`: 1051 passed su main (ffa92163; d441e4d4 è solo documenti), poi 1103 passed sul ramo, cioè +52.
-- Uscita reale sull'head f1bd0f7b con i report in stage: `1103 passed in 35.64s`.
-- Kernel e motore non toccati: il diff riguarda solo `scripts/bot_esito.py`, il prompt del workflow e i loro test.
-- Mutanti uccisi:
-  - senza controllo: 13 al #992; con i casi per tag aggiunti al #993 sono 43 (V-2 della verifica esterna);
-  - controllo dopo la pulizia: 5;
-  - senza gli a capo strani: 7;
-  - `\r` qualsiasi: 2;
-  - senza commenti: 2;
-  - senza chiusure: 2;
-  - senza `\b`: 1;
-  - senza ul: 1; senza h[1-6]: 2; senza details: 1;
-  - prompt con una riga-titolo: 1;
-  - senza il secondo controllo, sul testo pulito: 2.
+- `tests/test_unit_kernel.py`: prima 1384 PASS (suite di main, senza T127), dopo 1387 PASS, 0 FAIL (T127a/b/c nuovi). Riepilogo reale della run sul diff staged della #995:
+
+```
+[PASS] T127a round-trip: a finestra contaminata l'avviso va alla firma e il bot lo rilegge per la firma a voce
+[PASS] T127b «Procedi» a voce: firmata dall'operatore ammesso, eseguita una volta con gli argomenti salvati, esito nella storia
+[PASS] T127c write_file alla firma: solo bottoni, «Procedi» a voce non firma
+=== RIEPILOGO: 1387 PASS, 0 FAIL ===
+```
+
+- `tests/test_unit_telegram_voce.py`: 126 passed sul diff finale (125 prima della correzione V-1 del bot; il test nuovo uccide il mutante togli→pass) (i test nuovi sono le firme a voce). `tests/test_unit_gate.py` invariato e verde (976 passed insieme a telegram_voce sul diff #995). `tests/test_unit_cassetta.py`, `test_unit_notte.py`, `test_unit_voice_server.py`: 755 passed.
+- Nessun FAIL fuori scope.
 
 ## §6 STATO CI
 
-Run del ramo alla scrittura, dall'API (`gh api repos/Gasss23/Gas/actions/runs?branch=claude/bot-citazioni-r991&per_page=4`; `gh run list` non è disponibile qui, solo REST):
+Run sul branch al momento della scrittura (`gh api repos/Gasss23/Gas/actions/runs?branch=claude/voce-firme`):
 
 ```
-completed	success	Bot: R-991BOT-1 (merge autonomo «no» con un a capo nascosto) e forma f	verifica-bot	claude/bot-citazioni-r991	pull_request_target	49625721796	32681e82
-completed	skipped	Bot: R-991BOT-1 (merge autonomo «no» con un a capo nascosto) e forma f	verifica-bot	claude/bot-citazioni-r991	pull_request_target	49625702986	32681e82
-in_progress	null	docs(fine-task): #485, report, stato e handoff con i verdetti #992-BO…	CI	claude/bot-citazioni-r991	push	49625696161	32681e82
-completed	skipped	Bot: R-991BOT-1 (merge autonomo «no» con un a capo nascosto) e forma f	verifica-bot	claude/bot-citazioni-r991	pull_request_target	49625356533	e18143b8
+50137544567 verifica-bot 9b737609 completed success
+50137539327 verifica-bot 9b737609 completed skipped
+50137533423 CI 9b737609 in_progress null
+50137252301 verifica-bot 8621cbe5 completed skipped
 ```
 
-Mappatura commit → run:
-- 58a53cd5, d402d48b: nessuna run su questi SHA. Sono stati pushati insieme a e18143b8.
-- e18143b8: CI 49625347615, fuori dall'elenco qui sopra, che mostra le ultime 4. Bot 49625356533 skipped: l'etichetta è stata messa dopo il fine-task.
-- 32681e82 (fine-task del primo giro): CI 49625696161, con `handoff-check` success e `unit-suite` in corso alla scrittura. Bot 49625721796: Bot neutral, APPROVATO CON RISERVE, con V-1 BASSA chiusa da f1bd0f7b (vedi §7).
-- 7b2cc863, ca4ec8b9, f1bd0f7b e il commit di fine-task: run non ancora disponibile alla scrittura dell'handoff (non ancora pushati).
+- 9b737609 (fine-task precedente): run CI 50137533423 in corso alla scrittura; verifica-bot run 50137544567, check `verifica-bot` failure «NON approvata» (V-1 MEDIA, chiusa in 23090cbf).
+- 8621cbe5: run CI 50137212410 (vista in corso alla scrittura precedente); verifica-bot saltato (etichetta non ancora messa).
+- 09bbe6ec, eab77b38, b5611920, 23090cbf: nessuna run su questo SHA (pushati insieme a una testa successiva).
+- Commit di fine-task: run non ancora disponibile alla scrittura dell'handoff.
 
 ## §7 RISERVE APERTE
 
-- COSMETICHE (#992-BOT, #994-BOT): la docstring di `merge_autonomo` e la frase «NO, ci sono riserve» di `componi_corpo` non nominano la causa nuova. Il commento del blocco di `_A_CAPO_NASCOSTO` dice ancora «nel testo GREZZO».
-- Verdetti su 32681e82:
-  - Bot, V-1 BASSA: tag spezzato da un invisibile. Chiusa da f1bd0f7b.
-  - Verifica esterna (commento 7746957854):
-    - V-1 MEDIA, conflitto con main: chiusa dal merge 7b2cc863;
-    - V-2 BASSA, numero del mutante: corretta nel §5;
-    - V-3 BASSA = rischio residuo qui sotto;
-    - V-4 COSMETICA = la prima voce.
-- Limite dichiarato, dal lato prudente: tolgono il merge autonomo
-  - un segnaposto che comincia con un nome di tag seguito da un confine («<main-x>»);
-  - la riga del prompt che cita «<br> o <p>», se il bot la ricopia.
-- Rischio residuo: su questa PR il bot usa il prompt di main e potrebbe citare a inizio riga un esempio dei test, con il falso rosso «verdetto ambiguo». Decide l'operatore, mai un merge sbagliato.
-- Fuori da questa PR, per dopo il merge della #482:
-  - il test sull'uid dell'orfano;
-  - le 4 BASSE di M1: SIGTERM tra `signal.signal` e `prima[sg]`; nessun avviso nel ripristino; test mancanti (provvisorio recente che resta, orfano link o di altro uid, unlink che fallisce, dev/ino cambiato); una riga di docstring lunga.
+- R-995-2 BASSA: la firma a voce è registrata nella coda come quella dei bottoni (`risolto_da = telegram_user`); la distingue solo `gas_debug.log`. Limite dichiarato in `reports/stato_progetto.md`.
+- COSMETICA #995/#996: un'eccezione dopo `resolve_approval` manderebbe il «Procedi» al turno normale (teorica).
+- COSMETICA #995/#996: tre controlli in più senza test (mutanti vivi): nome dello strumento e stato all'offerta, secondo `firmabile_a_voce` al «Procedi».
+- Non provato: trascrizione vera di Groq (rumore che diventa «Procedi.»), bot Telegram vero, voce ElevenLabs.
+- Bot #489 su 9b737609: V-1 MEDIA e V-2 BASSA chiuse in 23090cbf (review #997 APPROVATO).
+- Verifica esterna #489 (https://github.com/Gasss23/Gas/pull/489#issuecomment-7818089198, APPROVATO CON RISERVE): V-1 BASSA, domini nudi ed email passano il filtro degli indirizzi (dichiarato in `reports/design_cancello.md` §4g); V-2 BASSA, «Procedi»/«Annulla» con richieste in coda e nessuna firma a voce aperta riceve il rinvio ai bottoni e non va più al modello (voluto, anche per richieste fuori lista); V-3 = R-995-2; cosmetica = i tre mutanti vivi.
+- COSMETICA #997: riga lunga in `reports/design_cancello.md` §4g.
