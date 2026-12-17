@@ -1,12 +1,12 @@
-# Diff della sessione — 2026-12-15 — R6, riserve minori della memoria (ramo `claude/r6-riserve-minori`, PR #481)
+# Diff della sessione — 2026-12-17 — Prova M1 come compito lungo, R7 fetta 6 (ramo `claude/prova-m1-autonomia`)
 
-> Si riscrive a ogni sessione: la storia completa sta in git. Ramo da main `79d2d668`, riallineato a main `d1297918` (#478, #477).
+> Si riscrive a ogni sessione: la storia completa sta in git. Ramo da main `56ea462f` (dopo la #481).
 
 | File | Cosa è cambiato e perché |
 |---|---|
-| `gas.py` | `_tipi_diario_noti` e `tipi_noti` in `_riga_diario_pin`; `_ESITO_PIN` sul separatore del kernel (con [IN ATTESA]) e solo per le righe degli strumenti; `_senza_barre`; `_esito_diario(in_attesa=...)` dal cancello; `_contatto_id_diario` e `contatto_id` in `_diario_log_tool`/`_diario_log`; U+FFFC; nota «non è nella rubrica»; tipi dei moduli riservati; schema di ricorda. |
-| `modules/memory/store.py` | `upsert_contatto(non_fidato=True)`: segno sul canonico e sulla riga scritta. |
-| `tests/test_unit_kernel.py` | T126a-f nuovi; T70g, T125a con casi nuovi; T21a, T21b2, T22g, T115b2, T124k aggiornati. |
-| `.claude/agents/memoria_revisore.md` | Review #985-CN, #986-CN, #987-CN, #988-CN-merge, #989-CN, #990-CN. |
-| `reports/stato_progetto.md` | Riserve R6 chiuse e rimaste, ramo nuovo. |
+| `gas.py` | Attributo `turno_al_tetto_chiamate`: False a inizio `run_turn`, True nei tre punti in cui il turno si ferma per il tetto di chiamate al modello (§8). Serve al compito in sottofondo per sapere che il turno è finito per il tetto, non per un guasto. |
+| `modules/sottofondo/__init__.py` | `_esegui` gira i turni in un ciclo: dopo un turno al tetto con il piano avanzato, un turno nuovo dal primo passo da fare (`_da_continuare`, `_nota_continuazione`, `_continuazioni_max`, `GAS_SOTTOFONDO_CONTINUAZIONI`); ogni turno chiuso subito; avviso con «(in N turni)». Docstring del modulo. |
+| `tests/test_unit_sottofondo.py` | 18 test nuovi: kernel finto a più turni e round-trip della prova M1 col kernel vero. |
+| `tests/test_unit_kernel.py` | T127a/b: segnale True dopo 10 chiamate senza risposta, False al turno dopo. |
+| `reports/stato_progetto.md`, `reports/roadmap.md` | Fetta 6 di R7, cosa blocca ancora la prova M1, PR mergiate e aperte del 17-12, V-1 BASSA del bot sulla #481. |
 | `reports/ultimo_report.md`, `reports/handoff.md`, `reports/diff_sessione.md` | Report di fine fetta. |
