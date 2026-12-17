@@ -2,7 +2,7 @@
 
 ## DECISIONI UMANE RICHIESTE
 
-1. Merge della PR #483 (la #479 è già mergiata, e492bfbf). Il revisore ha dato APPROVATO (#988-LEZ, #989-LEZ-RETE, #990-LEZ-merge). Lo decide M1 secondo CLAUDE.md §10, guardando il verdetto del bot e della verifica esterna.
+1. Merge della PR #483 (la #479 è già mergiata, e492bfbf). Il revisore ha dato APPROVATO o APPROVATO CON RISERVE poi chiuse (#988-LEZ, #989-LEZ-RETE, #990-LEZ-merge, #991-LEZ, #992-LEZ, #993-LEZ-merge, #994-LEZ, #995-LEZ). Lo decide M1 secondo CLAUDE.md §10, guardando il verdetto del bot e della verifica esterna.
 
 ## Esito
 
@@ -12,7 +12,7 @@ Richiesta di M1: l'etichetta della riserva sul tetto, la V-2 della verifica este
 - **Bot su bef86f04 V-1 e su 26084e2e V-2 (#472): caratteri vuoti di altre categorie** — FATTA.
   - Rifiutati Cn e gli intervalli Default_Ignorable_Code_Point, più U+2800.
   - `_lezione_visibile` li mostra come codici.
-  - Limiti dichiarati: le emoji col selettore di variante sono rifiutate; NBSP e U+3000 sono accettati.
+  - Limiti dichiarati: le emoji con ZWJ, i keycap e i selettori dopo punteggiatura o simboli matematici sono rifiutati (le emoji come «⚠️» passano, vedi sotto); NBSP e U+3000 sono accettati.
 - **Bot su 26084e2e V-3 (#472): `strip()` prima del controllo, codici ordinati come stringhe** — FATTA. Ora il controllo si fa prima dello strip e i codici sono in ordine di valore.
 - **Bot su bef86f04 V-3 (#472): T68v spezzato dentro T68o** — FATTA. Ora sta in un blocco suo.
 - **Bot su eb3d8bb2 V-1 (#479): un avviso scaduto che ricompare perdeva i tentativi di prima nel totale** — FATTA. Ora `_filtra` li porta in `_avvisi_rete_persi` prima di ripartire da zero; test nuovo («almeno 7)»). Review #989-LEZ-RETE APPROVATO, kernel 1374/0, telegram_voce 86 passed. Cosmetica: il mutante «`elif` diventa `if`» sopravvive.
@@ -21,11 +21,13 @@ Richiesta di M1: l'etichetta della riserva sul tetto, la V-2 della verifica este
   - Verifica esterna V-1 MEDIA: le emoji come «⚠️» erano rifiutate, una regressione della #483. Ora un selettore di presentazione dopo un simbolo (So) si accetta; dopo una lettera no (R-991LEZ-1: sarebbe un bit nascosto per lettera).
   - Bot V-1 BASSA: caso U+FFF9 in T68t2. Bot V-2 COSMETICA: messaggio dell'errore del filtro.
   - Restano BASSE: «ok\t» ora rifiutata (dichiarata), Cn legato alla versione Unicode del Python.
+- **Riallineamento a main 56ea462f** (#481) — FATTA. Review #993-LEZ-merge APPROVATO, kernel 1392/0.
+- **Verdetti su 20fda423** — FATTA in 68f1a4a9 (review #994-LEZ con riserva sul test, #995-LEZ APPROVATO, kernel 1393/0). Bot V-1 BASSA: la riga di una lezione toglie anche Cn e i caratteri vuoti, compreso il selettore dell'emoji (doppioni giusti, nessun bit nascosto nel prompt). Bot V-2 COSMETICA: report e descrizione della PR allineati al codice.
 - **PR** — FATTA. È la #483: dopo il riallineamento la bozza è tolta, l'etichetta `verifica` messa e la verifica esterna lanciata (esiti a M1).
 
 ## Prove
 
-- Kernel: 1374 PASS, 0 FAIL (5 check nuovi in T68t2).
+- Kernel: 1374 PASS, 0 FAIL su cf48517b (5 check nuovi in T68t2); 1377 su 702218d7; 1393 sull'ultimo codice (68f1a4a9, con la #481 da main).
 - Notte + backup + telegram_voce: 434 passed.
 - Mutanti:
   - revisore #988: 9 su 10. Sopravvive «senza U+FFA0», coperto dall'intervallo ma non da un caso: cosmetica.
