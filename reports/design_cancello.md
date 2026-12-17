@@ -334,7 +334,10 @@ lista bianca in `modules/gate/gate.py`, `FIRMABILI_A_VOCE` / `firmabile_a_voce`)
   attesa, ha una risposta fissa (non va al modello, che non può firmare). Ogni «Procedi»/
   «Annulla» gestito qui fa cadere anche la domanda «sì» dell'annullo o del merge a voce.
   (V-1 del bot sulla #489).
-- **Limiti dichiarati**: nella coda la firma a voce è registrata come quella dei bottoni
+- **Limiti dichiarati**: il filtro degli indirizzi prende solo «http(s):», «www.» e «://»: un
+  dominio nudo o un'email nel testo dell'avviso passano, e la voce può pronunciarli diversi
+  dallo scritto (lo scritto arriva prima; l'avviso va solo all'operatore; verifica esterna
+  #489 V-1). Nella coda la firma a voce è registrata come quella dei bottoni
   (`risolto_da = telegram_user`, con l'id del mittente): la distingue solo il log
   («firma a voce: … approved»). La trascrizione passa da Groq e la rilettura da ElevenLabs,
   come ogni vocale.
