@@ -17,6 +17,10 @@ Richiesta di M1: l'etichetta della riserva sul tetto, la V-2 della verifica este
 - **Bot su bef86f04 V-3 (#472): T68v spezzato dentro T68o** — FATTA. Ora sta in un blocco suo.
 - **Bot su eb3d8bb2 V-1 (#479): un avviso scaduto che ricompare perdeva i tentativi di prima nel totale** — FATTA. Ora `_filtra` li porta in `_avvisi_rete_persi` prima di ripartire da zero; test nuovo («almeno 7)»). Review #989-LEZ-RETE APPROVATO, kernel 1374/0, telegram_voce 86 passed. Cosmetica: il mutante «`elif` diventa `if`» sopravvive.
 - **Riallineamento a main e492bfbf** (#479 mergiata il 17-12, #482, #486) — FATTA. Review #990-LEZ-merge APPROVATO, kernel 1374/0, backup + notte + telegram_voce 446 passed. Stato preso da main con la sola riga della #483 (richiesta di M1, che riallinea le altre PR).
+- **Verdetti su 1ebe418b** — FATTA in 702218d7 (review #991-LEZ con riserva, #992-LEZ APPROVATO, kernel 1377/0).
+  - Verifica esterna V-1 MEDIA: le emoji come «⚠️» erano rifiutate, una regressione della #483. Ora un selettore di presentazione dopo un simbolo (So) si accetta; dopo una lettera no (R-991LEZ-1: sarebbe un bit nascosto per lettera).
+  - Bot V-1 BASSA: caso U+FFF9 in T68t2. Bot V-2 COSMETICA: messaggio dell'errore del filtro.
+  - Restano BASSE: «ok\t» ora rifiutata (dichiarata), Cn legato alla versione Unicode del Python.
 - **PR** — FATTA. È la #483: dopo il riallineamento la bozza è tolta, l'etichetta `verifica` messa e la verifica esterna lanciata (esiti a M1).
 
 ## Prove
