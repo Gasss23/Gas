@@ -662,6 +662,20 @@ def test_rete_giu_un_avviso_e_poi_uno_ogni_intervallo(rete, caplog):
     assert len(avvisi) == 2 and "altre 59 volte" in avvisi[1], avvisi
 
 
+def test_un_avviso_scaduto_che_ricompare_tiene_i_tentativi_nel_totale(rete, caplog):
+    """Bot su eb3d8bb2 (#479) V-1: quando un avviso ricompare a intervallo scaduto riparte da
+    zero, ma i suoi tentativi di prima restano nel totale detto quando la rete torna."""
+    for _ in range(6):  # uno scritto e 5 taciuti
+        bot._tg_post(BASE, "getUpdates", {"offset": 0})
+    rete["ora"] = 1000.0 + bot.AVVISO_RETE_INTERVALLO_S
+    bot._tg_post(BASE, "getUpdates", {"offset": 0})
+    assert "altre 5 volte" in _avvisi(caplog)[-1], _avvisi(caplog)
+    bot._rete_tornata()
+    tornata = [m for m in _avvisi(caplog) if "raggiungibile" in m]
+    assert len(tornata) == 1 and "almeno 7)" in tornata[0], tornata
+    assert bot._avvisi_rete_persi == [0] and bot._avvisi_rete == {}
+
+
 def test_rete_tornata_lo_dice_una_volta_anche_col_registro_a_warning(rete, caplog):
     for _ in range(3):
         bot._tg_post(BASE, "getUpdates", {"offset": 0})
@@ -759,6 +773,11 @@ def test_filtro_che_si_rompe_lascia_passare_l_avviso(rete, caplog, monkeypatch):
     monkeypatch.setattr(bot, "_ora_rete", rotto)
     assert bot._tg_post(BASE, "getUpdates", {"offset": 0}) is None
     assert len(_avvisi(caplog)) == 1 and "getUpdates" in _avvisi(caplog)[0]
+    # verifica esterna #478 V-2: l'errore del filtro si scrive, una volta sola, sul registro figlio
+    assert bot._tg_post(BASE, "getUpdates", {"offset": 0}) is None
+    rotti = [r.getMessage() for r in caplog.records if r.name == "modules.telegram.bot.filtro_rete"]
+    assert len(rotti) == 1 and "RuntimeError: orologio rotto" in rotti[0], rotti
+    assert len(_avvisi(caplog)) == 2  # e gli avvisi passano tutti
 
 
 def test_al_tetto_si_dimentica_solo_l_avviso_piu_vecchio(rete, caplog):
@@ -780,7 +799,7 @@ def test_al_tetto_si_dimentica_solo_l_avviso_piu_vecchio(rete, caplog):
 
 
 def test_al_tetto_si_toglie_prima_uno_scaduto_senza_taciuti(rete, caplog):
-    """Verifica esterna #478 V-2: al tetto si toglie prima un avviso con l'intervallo scaduto
+    """Bot su 28c7129e (#478) V-2: al tetto si toglie prima un avviso con l'intervallo scaduto
     e senza taciuti (non tace più niente e non ha conteggi), anche se ce n'è uno più vecchio."""
     for i in range(bot.AVVISI_RETE_MAX):
         rete["errore"] = OSError(f"errore numero {i}")
