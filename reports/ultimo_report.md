@@ -2,7 +2,8 @@
 
 ## DECISIONI UMANE RICHIESTE
 
-1. Merge della PR #488 (https://github.com/Gasss23/Gas/pull/488), poi della PR #490 (https://github.com/Gasss23/Gas/pull/490), impilata sulla #488. Tutte e due con riserve: il merge lo decide l'operatore.
+1. Merge della PR #488 (https://github.com/Gasss23/Gas/pull/488, verde e pronta), poi della PR #490 (https://github.com/Gasss23/Gas/pull/490), riallineata sulla #488 riallineata a main 57bb9871. La #490 ha una MEDIA della sua verifica esterna (chiusa nella #491): decide l'operatore o si mergia insieme alla catena.
+4. Decisione 12 di `reports/stato_progetto.md` (`in_sottofondo` a testo senza firma a finestra pulita): applicata da M1, da confermare dall'operatore.
 2. Decisione 11 di `reports/stato_progetto.md` (fino a 31 chiamate al forte per compito invece di 11): M1 il 17-12 l'ha confermata e la scrive all'operatore.
 3. #488: il primo commento di verifica esterna (issuecomment-7817847220) contiene per errore il testo della verifica della #467; quello valido è issuecomment-7818019986. Toglierlo o lasciarlo: decide M1.
 
@@ -33,5 +34,6 @@ FATTA. Sessione della sotto-chat di M1 sulla prova M1 della roadmap («trova 10 
 
 ## Anomalie
 
+- Riallineamento: la #488 è stata riallineata a main 57bb9871 (#483, #487, #489; il blocco T127 della #488 è diventato T129) e poi mergiata in questo ramo (review #1004-R7-merge APPROVATO CON RISERVE, solo stato: verdetti di bot e verifica esterna sull'head 4940abc0 della #490 ora nello stato). Kernel 1404 PASS, 0 FAIL (main 57bb9871: 1396); sottofondo, telegram_voce e cancello 1233 passed.
 - La prima verifica esterna della #488 ha pubblicato sulla PR il testo di una verifica vecchia (#467), preso da un file rimasto nel mio scratchpad. File spostati via; verifica rifatta con un agente nuovo (commento valido issuecomment-7818019986).
 - #489 (altra chat) tocca anche la coda di `tests/test_unit_kernel.py`: conflitto probabile al secondo merge (bacheca).
