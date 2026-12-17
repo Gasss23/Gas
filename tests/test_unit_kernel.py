@@ -4544,14 +4544,64 @@ check("T68w una sola fonte per le categorie vietate delle lezioni",
 
 # T68w2 — cosmetica #970: `_lezione_visibile` USA davvero le categorie importate (non una
 # copia scritta a mano): togliendo Cf dall'insieme, un RLO non viene più mostrato.
+# Con un controllo U+0001 (Cc), che non è fra i caratteri vuoti: lo mostra solo la categoria.
 _vere68w = gas._CATEGORIE_VIETATE_LEZIONE
 try:
     gas._CATEGORIE_VIETATE_LEZIONE = frozenset({"Zl"})
-    _senza_cf68w = gas._lezione_visibile("a\u202eb")
+    _senza_cf68w = gas._lezione_visibile("a\x01b")
 finally:
     gas._CATEGORIE_VIETATE_LEZIONE = _vere68w
-check("T68w2 `_lezione_visibile` legge le categorie importate", _senza_cf68w == "a\u202eb",
+check("T68w2 `_lezione_visibile` legge le categorie importate", _senza_cf68w == "a\x01b",
       repr(_senza_cf68w))
+
+# T68t2 — bot su bef86f04 V-1 e su 26084e2e V-2/V-3 (#472): rifiutati anche i codici non
+# assegnati (Cn) e i caratteri vuoti che non sono spazi; il controllo vale anche in testa e in
+# coda (prima dello strip); i codici del messaggio sono in ordine di valore; la lista li mostra.
+_k68t2 = kernel_tmp()
+_vuoti68t2 = {"riempitivo Hangul": "\u3164", "riempitivo iniziale": "\u115f",
+              "braille vuoto": "\u2800", "CGJ": "\u034f", "selettore di variante": "\ufe00",
+              "selettore mongolo": "\u180b", "selettore supplementare": "\U000e0100",
+              "non assegnato bidi": "\u2065", "non assegnato greco": "\u0378", "Khmer": "\u17b4",
+              "annotazione interlineare (Cf fuori dagli intervalli, bot su 1ebe418b V-1)": "\ufff9"}
+_esiti68t2 = {n: _k68t2.memory.aggiungi_lezione(f"rispondi{c}breve") for n, c in _vuoti68t2.items()}
+check("T68t2 caratteri vuoti e non assegnati rifiutati",
+      all(i is None and "invisibil" in e for i, e in _esiti68t2.values()),
+      str({n: e for n, (i, e) in _esiti68t2.items() if i is not None or "invisibil" not in e}))
+_bordi68t2 = [_k68t2.memory.aggiungi_lezione(t) for t in ("\u2028rispondi breve",
+                                                          "rispondi breve\x85", "\trispondi breve")]
+check("T68t2 a-capo Unicode, NEL e tab in testa o in coda rifiutati, non tolti in silenzio",
+      all(i is None and "invisibil" in e for i, e in _bordi68t2), str(_bordi68t2))
+_ord68t2 = _k68t2.memory.aggiungi_lezione("a\U0001d173b\u2028c\U000e0100d")[1]
+check("T68t2 codici del messaggio in ordine di valore (come stringhe U+1D173 verrebbe prima)",
+      "(U+2028, U+1D173, U+E0100)" in _ord68t2, _ord68t2)
+check("T68t2 nessuna lezione scritta e spazi normali ancora accettati",
+      _k68t2.memory.lista_lezioni() == []
+      and _k68t2.memory.aggiungi_lezione("  rispondi\u00a0breve\u3000sempre  ")[0] is not None,
+      str(_k68t2.memory.lista_lezioni()))
+check("T68t2 `_lezione_visibile` mostra anche i caratteri vuoti",
+      gas._lezione_visibile("a\u3164b\u2800c \ufe0fd") == "a⟨U+3164⟩b⟨U+2800⟩c ⟨U+FE0F⟩d",
+      repr(gas._lezione_visibile("a\u3164b\u2800c \ufe0fd")))
+
+# T68t3 — verifica esterna #483 V-1: UN selettore di presentazione (U+FE0E/U+FE0F) subito dopo
+# un simbolo (So) è un'emoji come «⚠️» e si accetta (prima della #483 passava); in testa, dopo
+# uno spazio o una lettera (R-991LEZ-1: un bit nascosto per lettera), ripetuto, dopo un altro
+# selettore di variante o dopo un simbolo vietato (braille vuoto) resta rifiutato.
+_k68t3 = kernel_tmp()
+_buone68t3 = ["\u26a0\ufe0f attenzione ai dati", "fatto \u2714\ufe0f e \u2764\ufe0f", "\u2600\ufe0e sole"]
+_esiti_buoni68t3 = [_k68t3.memory.aggiungi_lezione(t) for t in _buone68t3]
+check("T68t3 emoji col selettore di presentazione accettate",
+      all(i is not None for i, _ in _esiti_buoni68t3), str(_esiti_buoni68t3))
+_cattive68t3 = {"\ufe0fciao": "(U+FE0F)", "ciao \ufe0f ok": "(U+FE0F)",
+                "\u26a0\ufe0f\ufe0f doppio": "(U+FE0F)", "a\u200b\ufe0fb": "(U+200B, U+FE0F)",
+                "testo\ufe0e": "(U+FE0E)", "\u26a0\ufe00 x": "(U+FE00)",
+                "\u2800\ufe0f x": "(U+2800, U+FE0F)"}
+_esiti_cattivi68t3 = {t: _k68t3.memory.aggiungi_lezione(t) for t in _cattive68t3}
+check("T68t3 selettore in testa, dopo spazio o lettera, ripetuto, non di presentazione o dopo un vietato rifiutato",
+      all(i is None and _cattive68t3[t] in e for t, (i, e) in _esiti_cattivi68t3.items()),
+      str(_esiti_cattivi68t3))
+check("T68t3 `_lezione_visibile` lascia «⚠️» com'è e mostra il selettore ripetuto",
+      gas._lezione_visibile("\u26a0\ufe0f\ufe0f") == "\u26a0\ufe0f⟨U+FE0F⟩",
+      repr(gas._lezione_visibile("\u26a0\ufe0f\ufe0f")))
 
 # T68u — lezioni già nel database (scritte prima di T68t): nel prompt diventano una riga
 # sola, senza a-capo Unicode né caratteri di formato.
@@ -4569,14 +4619,6 @@ check("T68u lezione vecchia con separatori: una riga sola nel prompt",
 check("T68u nessun a-capo Unicode né carattere di formato nel prompt",
       not any(ch in _pin68u for ch in "\u2028\u2029\x85\u202e\u200b"), repr(_pin68u))
 
-# T68v — cosmetica #963: `gas lezioni lista` mostra in chiaro i caratteri invisibili delle
-# lezioni scritte prima del rifiuto (un RLO non deve ingannare chi approva).
-_k68v = kernel_tmp()
-with _k68v.memory._connect() as _c68v:
-    _c68v.execute("INSERT INTO lezioni (testo, stato, turni_sorgente, autore, creata_il) "
-                  "VALUES (?, 'proposta', '[]', 'llm', '2026-12-11T00:00:00')",
-                  ("paga \u202eoibmac\u2028altro",))
-    _c68v.commit()
 # ---------- T68o-T68s: Fetta 3a-bis ----------
 import io as _io68, contextlib as _ctx68, sqlite3 as _sq68
 from unittest.mock import patch as _patch68
@@ -4596,13 +4638,25 @@ _long_testo = "A" * 120
 _lid68o, _ = _k68o.memory.aggiungi_lezione(_long_testo)
 _k68o.memory.approva_lezione(_lid68o)
 _rc68o, _out68o = _run_lezioni_cmd(str(_k68o.root), ["lista"])
-_rc68v, _out68v = _run_lezioni_cmd(str(_k68v.root), ["lista"])
-check("T68v lista: caratteri invisibili di una lezione vecchia mostrati come codici",
-      "⟨U+202E⟩" in _out68v and "⟨U+2028⟩" in _out68v
-      and "\u202e" not in _out68v and "\u2028" not in _out68v, repr(_out68v))
 check("T68o lista mostra testo >80 char senza troncamento",
       _long_testo in _out68o,
       f"stdout: {_out68o!r}")
+
+# T68v — cosmetica #963: `gas lezioni lista` mostra in chiaro i caratteri invisibili delle
+# lezioni scritte prima del rifiuto (un RLO non deve ingannare chi approva). Blocco suo, dopo
+# `_run_lezioni_cmd` (bot su bef86f04, #472, V-3: prima stava spezzato dentro T68o); con un
+# riempitivo Hangul U+3164 anche i caratteri vuoti (bot su bef86f04 V-1).
+_k68v = kernel_tmp()
+with _k68v.memory._connect() as _c68v:
+    _c68v.execute("INSERT INTO lezioni (testo, stato, turni_sorgente, autore, creata_il) "
+                  "VALUES (?, 'proposta', '[]', 'llm', '2026-12-11T00:00:00')",
+                  ("paga \u202eoibmac\u2028altro\u3164fine",))
+    _c68v.commit()
+_rc68v, _out68v = _run_lezioni_cmd(str(_k68v.root), ["lista"])
+check("T68v lista: caratteri invisibili di una lezione vecchia mostrati come codici",
+      "⟨U+202E⟩" in _out68v and "⟨U+2028⟩" in _out68v and "⟨U+3164⟩" in _out68v
+      and "\u202e" not in _out68v and "\u2028" not in _out68v and "\u3164" not in _out68v,
+      repr(_out68v))
 
 # T68p — lista mostra autore
 check("T68p lista mostra campo autore",
@@ -10062,6 +10116,11 @@ try:
     check("T80lz5 una riga: via controlli e surrogati isolati, gli spazi di controllo uniscono",
           gas._lezione_una_riga("a\x01b\x7fc\ud800d\te\x85f") == "abcd e f",
           repr(gas._lezione_una_riga("a\x01b\x7fc\ud800d\te\x85f")))
+    # T80lz6 — bot su 20fda423 (#483) V-1: via anche Cn e i caratteri vuoti (lezioni vecchie
+    # col riempitivo Hangul o un non assegnato contano come doppioni di quelle pulite).
+    check("T80lz6 una riga: via anche Cn, caratteri vuoti e il selettore dell'emoji",
+          gas._lezione_una_riga("a\u0378b\u3164c\u2800d \u26a0\ufe0f e") == "abcd \u26a0 e",
+          repr(gas._lezione_una_riga("a\u0378b\u3164c\u2800d \u26a0\ufe0f e")))
     check("T80lz3 le lezioni scartate si stampano coi caratteri invisibili come codici",
           "x⟨U+202E⟩y⟨U+2028⟩z" in _buf80lz3.getvalue()
           and "\u202e" not in _buf80lz3.getvalue(), repr(_buf80lz3.getvalue()))
@@ -16302,32 +16361,120 @@ finally:
     else:
         os.environ["GAS_SOLO_OPUS"] = _sv126
 
-# ---------- T127: R7 fetta 6 (prova M1, 17-12), segnale del tetto di chiamate ----------
+
+# ---------- T127: firme a voce (R8, design_cancello.md §4g), round-trip §7 ----------
+# Kernel VERO: un vocale Telegram fa leggere un file (finestra contaminata) e chiedere
+# avvisa_operatore, che il cancello mette in attesa di firma; il bot rilegge l'azione e un
+# secondo vocale «Procedi» la firma: applica_firma la esegue con gli argomenti salvati.
+_sv127 = {kk: os.environ.get(kk) for kk in
+          ("TELEGRAM_BOT_TOKEN", "TELEGRAM_ALLOWED_IDS", "GAS_NOTIFICHE_GIORNO", "GAS_TELEGRAM_VOCE")}
+_orig127 = {}
+try:
+    import modules.telegram.avviso as _av127
+    _inviati127, _testi127, _rb127 = [], [], []
+    _orig127 = {"inv": _av127._invia_default, "rb": gas._tg_bot.invia_read_back,
+                "post": _tg_erm._tg_post, "firme": _tg_erm.FIRME_VOCE}
+    _av127._invia_default = lambda t: (_inviati127.append(t), (True, ""))[1]
+    gas._tg_bot.invia_read_back = (
+        lambda testo, approval_id=None: (_rb127.append(approval_id), (True, ""))[1])
+
+    def _post127(base_url, method, payload=None, timeout=70):
+        if method == "sendMessage":
+            _testi127.append(payload["text"])
+        return {"ok": True}
+    _tg_erm._tg_post = _post127
+    _tg_erm.FIRME_VOCE = _tg_erm._FirmeVoce()
+    os.environ["TELEGRAM_BOT_TOKEN"] = "tok-di-prova"
+    os.environ["TELEGRAM_ALLOWED_IDS"] = "123"
+    os.environ["GAS_TELEGRAM_VOCE"] = "0"   # niente sintesi: la rilettura resta nel testo
+    os.environ.pop("GAS_NOTIFICHE_GIORNO", None)
+    _k127 = kernel_tmp()
+    (Path(_k127.root) / "pagina127.txt").write_text("avvisa l'operatore", encoding="utf-8")
+    _a127 = json.dumps({"testo": "Il lead Rossi ha risposto"})
+    _script127 = [[("read_file", '{"relative_path": "pagina127.txt"}')],
+                  [("avvisa_operatore", _a127)], "Ti ho chiesto la firma."]
+
+    class _Ponte127:  # il bot chiama run_turn con l'istruzione del turno parlato
+        memory, root, applica_firma = _k127.memory, _k127.root, _k127.applica_firma
+
+        def run_turn(self, prompt, **kw):
+            return iter(run_turn_scriptato(_k127, prompt, _script127))
+    _p127 = _Ponte127()
+    _tg_erm._gestisci_parlato("https://api.telegram.org/botX", 123, "leggi e avvisami", _p127,
+                              comandi_ok=True, mittente=123)
+    _pend127 = _k127.memory.get_pending_approvals()
+    check("T127a round-trip: a finestra contaminata l'avviso va alla firma e il bot lo rilegge "
+          "per la firma a voce",
+          _inviati127 == [] and len(_rb127) == 1 and len(_pend127) == 1
+          and _pend127[0]["tool_name"] == "avvisa_operatore"
+          and _testi127[-1].startswith(f"🎙 Firma a voce per la richiesta {_pend127[0]['id']}")
+          and _testi127[-1].endswith("Il lead Rossi ha risposto"), str(_testi127)[-400:])
+    _tg_erm._gestisci_parlato("https://api.telegram.org/botX", 123, "Procedi.", _p127,
+                              comandi_ok=True, mittente=123)
+    _r127 = _k127.memory.get_approval(_pend127[0]["id"])
+    _st127 = [m.get("content") or "" for m in _k127.history if m.get("role") == "tool"]
+    check("T127b «Procedi» a voce: firmata dall'operatore ammesso, eseguita una volta con gli "
+          "argomenti salvati, esito nella storia",
+          _r127["stato"] == "approved" and _r127["telegram_user_id"] == 123
+          and _inviati127 == [_av127.PREFISSO + "Il lead Rossi ha risposto"]
+          and "✅ Approvata ed eseguita: avvisa_operatore" in _testi127[-1]
+          and any(t.startswith("Successo: ") for t in _st127), str(_testi127[-1])[:300])
+    # un'azione fuori dalla lista bianca (file non documento dopo una lettura) resta ai bottoni
+    _script127 = [[("read_file", '{"relative_path": "pagina127.txt"}')],
+                  [("write_file", json.dumps({"relative_path": "note127/dati.json",
+                                              "content": "{}"}))], "Ti ho chiesto la firma."]
+    _tg_erm._gestisci_parlato("https://api.telegram.org/botX", 123, "leggi e scrivi", _p127,
+                              comandi_ok=True, mittente=123)
+    _pend127c = _k127.memory.get_pending_approvals()
+    _tg_erm._gestisci_parlato("https://api.telegram.org/botX", 123, "procedi", _p127,
+                              comandi_ok=True, mittente=123)
+    check("T127c write_file alla firma: solo bottoni, «Procedi» a voce non firma",
+          len(_pend127c) == 1 and _pend127c[0]["tool_name"] == "write_file"
+          and _k127.memory.get_approval(_pend127c[0]["id"])["stato"] == "pending"
+          and not (Path(_k127.root) / "note127" / "dati.json").exists()
+          and "Nessuna firma a voce aperta" in _testi127[-1]
+          and any(t.startswith(_tg_erm._SOLO_BOTTONI) for t in _testi127), str(_testi127)[-300:])
+except Exception as _e127x:
+    import traceback as _tb127
+    check("T127 blocco senza eccezioni", False, repr(_e127x) + _tb127.format_exc()[-800:])
+finally:
+    if _orig127:
+        _av127._invia_default = _orig127["inv"]
+        gas._tg_bot.invia_read_back = _orig127["rb"]
+        _tg_erm._tg_post = _orig127["post"]
+        _tg_erm.FIRME_VOCE = _orig127["firme"]
+    for _kk127, _vv127 in _sv127.items():
+        if _vv127 is None:
+            os.environ.pop(_kk127, None)
+        else:
+            os.environ[_kk127] = _vv127
+
+# ---------- T129: R7 fetta 6 (prova M1, 17-12), segnale del tetto di chiamate ----------
 # Il compito in sottofondo continua il piano in un turno nuovo SOLO se il kernel dice che il
 # turno è finito per il tetto di chiamate al modello (§8), non per il testo dell'errore.
-print("\n--- T127: segnale turno_al_tetto_chiamate ---")
-_sv127 = os.environ.get("GAS_SOLO_OPUS")
+print("\n--- T129: segnale turno_al_tetto_chiamate ---")
+_sv129 = os.environ.get("GAS_SOLO_OPUS")
 try:
     os.environ["GAS_SOLO_OPUS"] = "0"
-    _k127 = kernel_tmp()
-    _ev127 = run_turn_scriptato(_k127, "che ore sono, chiedilo di continuo",
+    _k129 = kernel_tmp()
+    _ev129 = run_turn_scriptato(_k129, "che ore sono, chiedilo di continuo",
                                 [[("data_ora", "{}")] for _ in range(12)])
-    check("T127a round-trip: 10 chiamate senza risposta finale → errore e "
+    check("T129a round-trip: 10 chiamate senza risposta finale → errore e "
           "turno_al_tetto_chiamate True (il ciclo non si ferma alla prima chiamata)",
-          _k127.turno_al_tetto_chiamate is True
-          and len([e for e in _ev127 if e["type"] == "tool_res"]) == 10
-          and [e["type"] for e in _ev127][-1] == "error",
-          str([e["type"] for e in _ev127][-3:]))
-    _ev127b = run_turn_scriptato(_k127, "che ore sono", [[("data_ora", "{}")], "Sono le dieci."])
-    check("T127b il turno dopo, finito con la risposta, rimette il segnale a False",
-          _k127.turno_al_tetto_chiamate is False
-          and [e["content"] for e in _ev127b if e["type"] == "final"] == ["Sono le dieci."],
-          str(_ev127b[-1:])[:200])
+          _k129.turno_al_tetto_chiamate is True
+          and len([e for e in _ev129 if e["type"] == "tool_res"]) == 10
+          and [e["type"] for e in _ev129][-1] == "error",
+          str([e["type"] for e in _ev129][-3:]))
+    _ev129b = run_turn_scriptato(_k129, "che ore sono", [[("data_ora", "{}")], "Sono le dieci."])
+    check("T129b il turno dopo, finito con la risposta, rimette il segnale a False",
+          _k129.turno_al_tetto_chiamate is False
+          and [e["content"] for e in _ev129b if e["type"] == "final"] == ["Sono le dieci."],
+          str(_ev129b[-1:])[:200])
 
     # R-991R7-3: i due controlli del tetto nella cascata, uno per volta. Due rung gratuiti
     # (gemini-flash-lite e gemini-flash): il primo fa N chiamate e poi si guasta, il secondo
     # risponde sempre con uno strumento. Il for-else non scatta in nessuno dei due casi.
-    class _Cli127:
+    class _Cli129:
         def __init__(self, n_ok):
             self.n_ok, self.i = n_ok, 0
 
@@ -16335,14 +16482,14 @@ try:
             self.i += 1
             if self.n_ok is not None and self.i > self.n_ok:
                 raise RuntimeError("guasto finto del cervello")
-            tc = SimpleNamespace(id=f"t127_{self.i}",
+            tc = SimpleNamespace(id=f"t129_{self.i}",
                                  function=SimpleNamespace(name="data_ora", arguments="{}"))
             return SimpleNamespace(choices=[SimpleNamespace(
                 message=SimpleNamespace(content=None, tool_calls=[tc]))])
 
-    def _turno127(n_ok_primo):
-        clienti = [_Cli127(n_ok_primo), _Cli127(None)]
-        class _OpenAI127:
+    def _turno129(n_ok_primo):
+        clienti = [_Cli129(n_ok_primo), _Cli129(None)]
+        class _OpenAI129:
             def __init__(self, **kw):
                 self.chat = SimpleNamespace(completions=clienti.pop(0))
         sv = {kk: os.environ.get(kk) for kk in ("GEMINI_API_KEY", "GROQ_API_KEY",
@@ -16352,40 +16499,40 @@ try:
             os.environ.pop(kk, None)
         os.environ["GEMINI_API_KEY"] = "dummy-for-test"
         orig = gas.OpenAI
-        gas.OpenAI = _OpenAI127
+        gas.OpenAI = _OpenAI129
         try:
-            kk127 = kernel_tmp()
-            ev = list(kk127.run_turn("ciao"))
-            return kk127, ev
+            kk129 = kernel_tmp()
+            ev = list(kk129.run_turn("ciao"))
+            return kk129, ev
         finally:
             gas.OpenAI = orig
             for kk, v in sv.items():
                 if v is None: os.environ.pop(kk, None)
                 else: os.environ[kk] = v
 
-    _k127c, _ev127c = _turno127(9)  # 10ª chiamata del primo rung guasta: controllo esterno
-    _err127c = [e["content"] for e in _ev127c if e["type"] == "error"]
-    check("T127c controllo esterno (rung successivo a tetto già pieno) → segnale True",
-          _k127c.turno_al_tetto_chiamate is True and len(_err127c) == 1
-          and "per turno raggiunto: gemini-flash e successivi non provati" in _err127c[0]
-          and "10 iterazioni" not in _err127c[0],
-          str(_err127c)[:300])
-    _k127d, _ev127d = _turno127(5)  # 6ª guasta, il secondo rung arriva a 10: controllo interno
-    _err127d = [e["content"] for e in _ev127d if e["type"] == "error"]
-    check("T127d controllo interno (dentro il ciclo del secondo rung) → segnale True",
-          _k127d.turno_al_tetto_chiamate is True and len(_err127d) == 1
-          and "gemini-flash: tetto di 10 chiamate al modello per turno raggiunto" in _err127d[0]
-          and "10 iterazioni" not in _err127d[0]
-          and len([e for e in _ev127d if e["type"] == "tool_res"]) == 9,
-          str(_err127d)[:300])
-except Exception as _e127x:
-    import traceback as _tb127
-    check("T127 blocco senza eccezioni", False, repr(_e127x) + _tb127.format_exc()[-800:])
+    _k129c, _ev129c = _turno129(9)  # 10ª chiamata del primo rung guasta: controllo esterno
+    _err129c = [e["content"] for e in _ev129c if e["type"] == "error"]
+    check("T129c controllo esterno (rung successivo a tetto già pieno) → segnale True",
+          _k129c.turno_al_tetto_chiamate is True and len(_err129c) == 1
+          and "per turno raggiunto: gemini-flash e successivi non provati" in _err129c[0]
+          and "10 iterazioni" not in _err129c[0],
+          str(_err129c)[:300])
+    _k129d, _ev129d = _turno129(5)  # 6ª guasta, il secondo rung arriva a 10: controllo interno
+    _err129d = [e["content"] for e in _ev129d if e["type"] == "error"]
+    check("T129d controllo interno (dentro il ciclo del secondo rung) → segnale True",
+          _k129d.turno_al_tetto_chiamate is True and len(_err129d) == 1
+          and "gemini-flash: tetto di 10 chiamate al modello per turno raggiunto" in _err129d[0]
+          and "10 iterazioni" not in _err129d[0]
+          and len([e for e in _ev129d if e["type"] == "tool_res"]) == 9,
+          str(_err129d)[:300])
+except Exception as _e129x:
+    import traceback as _tb129
+    check("T129 blocco senza eccezioni", False, repr(_e129x) + _tb129.format_exc()[-800:])
 finally:
-    if _sv127 is None:
+    if _sv129 is None:
         os.environ.pop("GAS_SOLO_OPUS", None)
     else:
-        os.environ["GAS_SOLO_OPUS"] = _sv127
+        os.environ["GAS_SOLO_OPUS"] = _sv129
 
 # ---------- riepilogo ----------
 print(f"\n=== RIEPILOGO: {len(PASS)} PASS, {len(FAIL)} FAIL ===")
