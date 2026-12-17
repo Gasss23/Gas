@@ -20,6 +20,13 @@ strumenti né storia). Il modello segna i passi con `segna_passo(passo, esito)`;
 riparte dal primo passo non segnato e l'avviso finale dice quali passi sono riusciti. Senza
 piano (spento con GAS_SOTTOFONDO_PIANO=0, forte assente, risposta senza passi) il compito va
 avanti come prima (§9). Piano: `reports/piano_r7_fetta5.md`.
+
+R7 fetta 6 (prova M1, 17 dic): un turno ha al più 10 chiamate al modello (CLAUDE.md §8). Se il
+turno le finisce a metà piano (segnale `turno_al_tetto_chiamate` del kernel) e ha segnato almeno
+un passo, il compito continua in un turno nuovo dal primo passo da fare (o per la sola
+risposta finale, se i passi sono tutti segnati), al più GAS_SOTTOFONDO_CONTINUAZIONI volte
+(default 2, tetto 5, 0 = come prima), sempre dentro la durata massima e il tetto del forte.
+Senza piano, senza avanzamento o per altri errori: «ko» come prima.
 """
 from __future__ import annotations
 
@@ -55,6 +62,10 @@ GIORNI_CONSERVAZIONE_DEFAULT = 7  # compiti finiti più vecchi: cancellati (GAS_
 # R7 fetta 1 (chat M3, 10 nov): ripresa dopo un crash
 RIPRESE_DEFAULT = 2   # riprese automatiche di un compito il cui processo è morto (GAS_SOTTOFONDO_RIPRESE)
 RIPRESE_TETTO = 5     # tetto duro, qualunque valore dica l'ambiente
+# R7 fetta 6 (prova M1, 17-12): turni in più quando un turno finisce le chiamate al modello
+# (CLAUDE.md §8, 10 per turno) a metà piano (GAS_SOTTOFONDO_CONTINUAZIONI; 0 = come prima)
+CONTINUAZIONI_DEFAULT = 2
+CONTINUAZIONI_TETTO = 5  # tetto duro, qualunque valore dica l'ambiente
 PASSI_MAX = 50        # nomi di strumenti tenuti come progressi
 LOCK = ".lock"
 TETTO_TIMER_S = 30 * 86400  # attesa massima del timer del tetto duro (R-852R7-3)
@@ -253,6 +264,11 @@ def _ripulisci(root: Path, avvisa: Optional[Callable[[str, Path], Any]]) -> None
 def _riprese_max() -> int:
     valore = _numero_env("GAS_SOTTOFONDO_RIPRESE", RIPRESE_DEFAULT)
     return int(min(RIPRESE_TETTO, max(0.0, valore)))
+
+
+def _continuazioni_max() -> int:
+    valore = _numero_env("GAS_SOTTOFONDO_CONTINUAZIONI", CONTINUAZIONI_DEFAULT)
+    return int(min(CONTINUAZIONI_TETTO, max(0.0, valore)))
 
 
 def _riprese(job: Dict[str, Any]) -> int:
@@ -782,6 +798,41 @@ def _nota_piano(piano: Piano, riprese: int) -> str:
             "riusciti e quali no.]")
 
 
+def _da_fare(piano: Piano) -> int:
+    return sum(1 for p in piano if p.get("esito") == "da_fare")
+
+
+def _da_continuare(kernel: Any, piano: Piano, da_fare_prima: int, continuazioni: int,
+                   risposta: str, errore: str) -> bool:
+    """R7 fetta 6: un turno nuovo solo se quello appena chiuso è finito SENZA risposta perché
+    ha usato tutte le chiamate al modello (segnale del kernel, non il testo dell'errore), c'è
+    un piano e il turno ne ha segnato almeno un passo (avanzamento: un turno che gira a vuoto
+    non si ripete). R-991R7-1: anche se il turno ha segnato l'ultimo passo proprio all'ultima
+    chiamata: il turno nuovo scrive solo la risposta finale (lo dice `_nota_piano`), e con
+    zero passi da fare un altro turno al tetto non avanza più. Al più `_continuazioni_max()`
+    volte. Mai eccezioni."""
+    try:
+        return (not risposta.strip() and bool(errore)
+                and getattr(kernel, "turno_al_tetto_chiamate", False) is True
+                and bool(piano) and _da_fare(piano) < da_fare_prima
+                and continuazioni < _continuazioni_max())
+    except Exception:
+        return False
+
+
+def _nota_continuazione(n: int, passi: List[Passo]) -> str:
+    # R-991R7-2: come nella ripresa, le azioni già alla firma non si chiedono di nuovo (il
+    # doppione del kernel le ferma solo con argomenti identici); solo NOMI di strumenti
+    in_firma = [nome for nome, esito in passi if esito == "in_firma"]
+    firma = (f" Queste azioni sono già in attesa della firma dell'operatore: {_elenco(in_firma)}. "
+             "Non chiederle di nuovo." if in_firma else "")
+    return (f"\n\n[Continuazione automatica {n}: il turno precedente di questo compito ha usato "
+            "tutte le chiamate al modello di un turno prima di finire. I risultati dei suoi "
+            "strumenti potrebbero non essere più nella conversazione: prima di rifare un passo "
+            f"controlla se il suo effetto c'è già (per esempio i contatti già in rubrica).{firma} "
+            "Metti nella stessa risposta le chiamate che non dipendono l'una dall'altra.]")
+
+
 def _riga_passi(piano: Piano) -> str:
     """Per l'avviso all'operatore: passi riusciti, non riusciti e non segnati (numero e prime
     parole), al massimo RIGA_PASSI_MAX caratteri. "" senza piano."""
@@ -1203,6 +1254,7 @@ def _esegui(root: Path, ident: str, kernel_factory: Callable[[], Any],
     turno = None
     riprese = _riprese(job) if job.get("riprese") else 0
     passi = _passi(root, ident)
+    continuazioni = 0  # R7 fetta 6: turni in più dopo il tetto di chiamate di un turno
     try:
         kernel = kernel_factory()
         noti = _strumenti_noti(kernel)
@@ -1211,18 +1263,44 @@ def _esegui(root: Path, ident: str, kernel_factory: Callable[[], Any],
         piano.extend(_prepara_piano(root, ident, kernel, job["compito"], passi))
         if piano:
             _collega_piano(kernel, root, ident, piano)
-        turno = kernel.run_turn(PREFISSO_TURNO + job["compito"] + _nota_ripresa(riprese, passi)
-                                + _nota_piano(piano, riprese), cervello="forte")
-        for ev in turno:
-            if ev.get("type") == "tool_res":
-                _segna_passo(root, ident, passi, ev, noti)
-                continue
-            if ev.get("type") == "final":
-                risposta = str(ev.get("content") or "")
+        prompt = (PREFISSO_TURNO + job["compito"] + _nota_ripresa(riprese, passi)
+                  + _nota_piano(piano, riprese))
+        while True:
+            da_fare_prima = _da_fare(piano)
+            risposta, errore = "", ""
+            turno = kernel.run_turn(prompt, cervello="forte")
+            for ev in turno:
+                if ev.get("type") == "tool_res":
+                    _segna_passo(root, ident, passi, ev, noti)
+                    continue
+                if ev.get("type") == "final":
+                    risposta = str(ev.get("content") or "")
+                    break
+                if ev.get("type") == "error":
+                    errore = str(ev.get("content") or "errore")
+                    break
+            close = getattr(turno, "close", None)  # R-695-3-M2: ogni turno chiuso subito
+            turno = None
+            if callable(close):
+                try:
+                    close()
+                except Exception:
+                    pass
+            # R7 fetta 6: il turno ha finito le chiamate al modello a metà piano ma il piano è
+            # andato avanti → un turno nuovo dal primo passo da fare, finché il compito è
+            # ancora aperto (non fermato dall'operatore, non chiuso dal tetto di tempo)
+            with esito_lock:
+                chiuso_da_altri = chiusura["fatta"]
+            attuale = _leggi(percorso) or {}
+            if (chiuso_da_altri or _fermato(root, ident) or attuale.get("stato") != "in_corso"
+                    or not _da_continuare(kernel, piano, da_fare_prima, continuazioni,
+                                          risposta, errore)):
                 break
-            if ev.get("type") == "error":
-                errore = str(ev.get("content") or "errore")
-                break
+            continuazioni += 1
+            logging.warning("sottofondo %s: tetto di chiamate del turno a metà piano, "
+                            "continuazione %d", ident, continuazioni)
+            prompt = (PREFISSO_TURNO + job["compito"] + _nota_continuazione(continuazioni, passi)
+                      + _nota_piano(piano, 1))
     except Exception as e:  # §9: mai crash, il compito finisce «ko»
         errore = f"eccezione {type(e).__name__}"
         logging.warning("sottofondo %s: %s", ident, e)
@@ -1275,6 +1353,8 @@ def _esegui(root: Path, ident: str, kernel_factory: Callable[[], Any],
     # R7 fetta 1: l'operatore sa che il compito si era interrotto ed è ripartito
     ripreso = (f" (ripreso {riprese} {'volta' if riprese == 1 else 'volte'} dopo "
                "un'interruzione)" if riprese else "")
+    # R7 fetta 6: il lavoro ha superato le chiamate al modello di un turno
+    ripreso += f" (in {continuazioni + 1} turni)" if continuazioni else ""
     # R7 fetta 5: con un piano, la riga dei passi subito dopo il titolo; la risposta si
     # accorcia quanto serve perché l'avviso resti nei AVVISO_MAX caratteri
     riga = _riga_passi(piano)
