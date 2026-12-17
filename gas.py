@@ -24,7 +24,7 @@ import uuid
 from datetime import datetime, timedelta, timezone
 from logging.handlers import RotatingFileHandler
 from pathlib import Path
-from typing import Any, Callable, Dict, Generator, List, Optional, Tuple
+from typing import AbstractSet, Any, Callable, Dict, Generator, List, Optional, Tuple
 from openai import OpenAI
 from modules.memory import MemoryStore, default_db_path, STATI_CHIUSI, STATI_CONTATTO, normalizza_chiave
 from modules.memory import now_iso_da
@@ -155,7 +155,7 @@ def _vero(v: Any) -> bool:
 
 
 CAMPO_PIN_MAX_CHARS = 200
-_INVISIBILE_PIN = re.compile("[\ufe00-\ufe0f\U000e0100-\U000e01ef\u115f\u1160\u3164\uffa0\u2800]")
+_INVISIBILE_PIN = re.compile("[\ufe00-\ufe0f\U000e0100-\U000e01ef\u115f\u1160\u3164\uffa0\u2800\ufffc]")
 # Secondo passaggio di M1 sulla #463: categorie Unicode tolte dai campi del pin (formato,
 # segni combinanti, uso privato, non assegnati). I segni combinanti si tolgono DOPO la
 # composizione NFC, così le lettere accentate restano.
@@ -1157,6 +1157,11 @@ _TIPI_DIARIO_KERNEL: frozenset = frozenset({"recap", "recap_non_fidato", "recap_
                                             "contatto_fidato", "merge_snapshot",
                                             "merge_evento"})
 _TIPO_TOOL_RISERVATO = "tool_nome_riservato"
+# R-930CN-2, R-957CN-1: tipi del diario scritti dal kernel o dai moduli fuori dalle tool
+# call; con i nomi degli strumenti formano l'elenco dei tipi che il pin mostra.
+_TIPI_DIARIO_ALTRI: frozenset = frozenset({"notte", "crm_conversione", "sospetto_duplicato_email",
+                                           "sospetto_duplicato_telefono",
+                                           _TIPO_TOOL_RISERVATO})
 # R-200-1: per la riflessione la fiducia è FAIL-CLOSED. Una finestra è "fidata" solo
 # se OGNI output di tool che contiene viene da questa allowlist (output prodotto dal
 # kernel, senza contenuti esterni). Qualsiasi altro tool — run_command (cat/grep su
@@ -1186,7 +1191,10 @@ _DIARIO_NON_FIDATO = "[NON FIDATO] "
 # la pulizia si fa in lettura). I dettagli restano nel diario e il modello li chiede con
 # `ricorda`, che contamina il turno. R-930CN-4: niente conteggi, che non servono nel pin
 # (run_command, read_file e ricorda sono rumore) e lascerebbero passare cifre.
-_ESITO_PIN = re.compile(r"\[(?:OK|KO)\]")
+# R-930CN-3, bot #447 V-1, #467 punto 4: l'esito è il tag subito dopo il PRIMO separatore
+# « | » scritto dal kernel (le barre negli argomenti e nel nome si scrivono «¦», vedi
+# `_senza_barre`); dopo il tag può seguire testo dell'output, che non conta.
+_ESITO_PIN = re.compile(r" \| (\[(?:OK|KO|IN ATTESA)\])")
 _TIPO_PIN = re.compile(r"[a-z][a-z0-9_]{0,39}")
 _DETTAGLI_PIN = "(dettagli con ricorda)"
 
@@ -1245,20 +1253,45 @@ def _chiave_diario(chiave: Any) -> str:
     return f"<{len(s)} caratteri>"
 
 
-def _riga_diario_pin(tipo: Any, descrizione: Any, con_file: bool = True) -> Tuple[str, str]:
+def _senza_barre(testo: str) -> str:
+    """Le barre «|» del testo scelto dal modello (argomenti, nome dello strumento) si
+    scrivono «¦» nel diario: così l'unico « | » di una riga è il separatore del kernel
+    prima dell'esito (R-930CN-3). Pura."""
+    return testo.replace("|", "\u00a6")
+
+
+def _riga_diario_pin(tipo: Any, descrizione: Any, con_file: bool = True,
+                     tipi_noti: Optional[AbstractSet[str]] = None) -> Tuple[str, str]:
     """(tipo, esito) di una riga del diario per il pin, senza testo libero (R6 C-pin).
-    L'esito è l'ULTIMO [OK]/[KO] della descrizione: il kernel lo scrive in coda, dopo gli
-    argomenti, ma per alcuni strumenti (`_esito_sintetico`) dopo il tag segue un pezzo
-    dell'output, che può contenere a sua volta [OK]/[KO] e falsare l'etichetta (R-930CN-3).
-    Al pin arrivano solo una delle due etichette e i campi del kernel di `_campi_kernel_pin`.
-    Un tipo che non è un identificativo diventa «azione». `con_file=False` per il pin
-    anonimo (vedi `_campi_kernel_pin`). Pura."""
+    L'esito è il tag [OK]/[KO]/[IN ATTESA] subito dopo il primo « | » seguito da un tag
+    (`_ESITO_PIN`; nelle righe col nome riservato si cerca dopo il separatore del nome,
+    perché gli argomenti possono cominciare con «[OK]»), solo per le
+    righe delle tool call: il kernel scrive «argomenti | esito», con le barre degli
+    argomenti trasformate (`_senza_barre`), e dopo il tag può seguire un pezzo
+    dell'output (`_esito_sintetico`), che quindi non conta più (R-930CN-3). Una riga
+    senza esito del kernel non prende etichette dal suo testo (bot #447 V-1). Righe
+    scritte prima delle barre trasformate: un « | [KO]» dentro gli argomenti può ancora
+    valere (limite dichiarato, solo l'etichetta). Al pin arrivano solo l'etichetta e i
+    campi del kernel di `_campi_kernel_pin`. Il tipo compare solo se è un identificativo
+    e, con `tipi_noti`, uno degli strumenti o dei tipi del kernel; altrimenti «azione»
+    (R-930CN-2, R-957CN-1). `con_file=False` per il pin anonimo. Pura."""
     t = str(tipo or "")
     d = str(descrizione or "")
-    esiti = _ESITO_PIN.findall(d)
+    # R-985CN-2: le righe dei moduli e del kernel fuori dalle tool call non hanno un
+    # esito del kernel: niente etichetta dal loro testo (chiavi, JSON del lead)
+    da_tool = t == _TIPO_TOOL_RISERVATO or t not in (_TIPI_DIARIO_KERNEL | _TIPI_DIARIO_ALTRI)
+    # secondo passaggio di M1 sulla #481: nelle righe col nome riservato («nome=… | args
+    # | esito») il primo separatore è quello del nome, e gli argomenti di uno strumento
+    # sconosciuto possono cominciare con una chiave «[OK]»: l'esito si cerca DOPO il nome
+    inizio = 0
+    if t == _TIPO_TOOL_RISERVATO:
+        k = d.find(" | ")
+        inizio = k + 3 if k >= 0 else len(d)
+    m = _ESITO_PIN.search(d, inizio) if da_tool else None
     campi = _campi_kernel_pin(t, d, con_file)
-    esito = (esiti[-1] + campi) if esiti else (campi.strip() or _DETTAGLI_PIN)
-    return (t if _TIPO_PIN.fullmatch(t) else "azione", esito)
+    esito = (m.group(1) + campi) if m else (campi.strip() or _DETTAGLI_PIN)
+    noto = tipi_noti is None or t in tipi_noti
+    return (t if (_TIPO_PIN.fullmatch(t) and noto) else "azione", esito)
 
 
 _RIEPILOGO_INPUT_ESTERNO = "[CONTIENE INPUT ESTERNO]"
@@ -2021,7 +2054,7 @@ class GasKernel:
             {"type": "function", "function": {"name": "cerca_testo", "description": "Cerca un testo LETTERALE (non espressioni regolari) in un file o nei file di testo di una cartella; restituisce percorso, numero di riga e riga. Nella ricerca su cartella i log del kernel (gas_debug.log e le sue rotazioni) sono saltati e dichiarati: per cercare dentro uno di essi indicalo in relative_path. Sola lettura.", "parameters": {"type": "object", "properties": {"testo": {"type": "string", "description": "testo esatto da cercare"}, "relative_path": {"type": "string", "description": "file o cartella relativi alla root di Gas (default '.')"}, "ignora_maiuscole": {"type": "boolean", "description": "true = non distingue maiuscole e minuscole (default false)"}}, "required": ["testo"]}}},
             {"type": "function", "function": {"name": "conta_file", "description": "Conta righe, parole e caratteri di un file di testo. Sola lettura.", "parameters": {"type": "object", "properties": {"relative_path": {"type": "string"}}, "required": ["relative_path"]}}},
             {"type": "function", "function": {"name": "data_ora", "description": "Restituisce data, ora e fuso orario attuali.", "parameters": {"type": "object", "properties": {}, "required": []}}},
-            {"type": "function", "function": {"name": "ricorda", "description": "Consulta la memoria di lungo periodo di Gas (SOLA LETTURA): il diario delle azioni passate, le schede dei lead/contatti e la knowledge base di nozioni apprese. Usalo per ricordare cosa è già successo con un lead, cosa hai già fatto in passato, o per cercare conoscenze deliberatamente acquisite. Non scrive nulla. Per la cultura generale non è obbligatorio: se non trova nulla, rispondi con le tue conoscenze.", "parameters": {"type": "object", "properties": {"query": {"type": "string", "description": "parole da cercare nel diario e nella knowledge base; la ricerca è per parole/radici e ordinata per pertinenza (opzionale)"}, "contatto": {"type": "string", "description": "chiave o nome di un lead, oppure «#<id>» come lo scrive il promemoria, per vederne scheda e storia (opzionale)"}, "n": {"type": "integer", "description": "numero massimo di eventi da restituire (default 10)"}, "fermi": {"type": "boolean", "description": "true = elenca i lead attivi fermi da più tempo (dal più vecchio aggiornamento), con i giorni passati (opzionale)"}}, "required": []}}},
+            {"type": "function", "function": {"name": "ricorda", "description": "Consulta la memoria di lungo periodo di Gas (SOLA LETTURA): il diario delle azioni passate, le schede dei lead/contatti e la knowledge base di nozioni apprese. Usalo per ricordare cosa è già successo con un lead, cosa hai già fatto in passato, o per cercare conoscenze deliberatamente acquisite. Non scrive nulla. Per la cultura generale non è obbligatorio: se non trova nulla, rispondi con le tue conoscenze.", "parameters": {"type": "object", "properties": {"query": {"type": "string", "description": "parole da cercare nel diario e nella knowledge base; la ricerca è per parole/radici e ordinata per pertinenza (opzionale)"}, "contatto": {"type": "string", "description": "chiave o nome di un lead, oppure «#<id>» come lo scrive il blocco MEMORIA, per vederne scheda e storia (opzionale)"}, "n": {"type": "integer", "description": "numero massimo di eventi da restituire (default 10)"}, "fermi": {"type": "boolean", "description": "true = elenca i lead attivi fermi da più tempo (dal più vecchio aggiornamento), con i giorni passati (opzionale)"}}, "required": []}}},
             {"type": "function", "function": {"name": "salva_contatto", "description": "Crea o aggiorna un lead/contatto nella rubrica di Gas (memoria persistente). Usalo per registrare un nuovo lead o aggiornarne nome/recapito/prossima azione/note. NON cambia lo stato del lead nel funnel: per quello usa imposta_stato_contatto.", "parameters": {"type": "object", "properties": {"chiave": {"type": "string", "description": "identificatore univoco del lead (email/handle/telefono normalizzato)"}, "nome": {"type": "string"}, "contatto": {"type": "string", "description": "recapito: email/telefono/handle"}, "prossima_azione": {"type": "string"}, "note": {"type": "string"}}, "required": ["chiave"]}}},
             {"type": "function", "function": {"name": "imposta_stato_contatto", "description": "Cambia lo STATO di un lead esistente nel funnel (nuovo, contattato, risposto, interessato, rifiutato, chiuso). Il lead deve già esistere: crealo prima con salva_contatto.", "parameters": {"type": "object", "properties": {"chiave": {"type": "string"}, "stato": {"type": "string", "description": "uno tra: nuovo, contattato, risposto, interessato, rifiutato, chiuso"}, "prossima_azione": {"type": "string"}}, "required": ["chiave", "stato"]}}},
             {"type": "function", "function": {"name": "richiedi_sviluppo", "description": "Passa alla squadra di sviluppo (Claude Code) una richiesta di modifica a Gas: nuove funzioni, correzioni, migliorie. Usalo solo quando l'operatore lo chiede esplicitamente. PRIMA chiarisci con lui cosa vuole: se la richiesta è vaga o ha più letture, fai domande e usa lo strumento solo quando è chiara. Scrivi un titolo breve e una descrizione completa: obiettivo, cosa deve succedere, esempi, cosa NON fare. Non mettere segreti (chiavi, password). Non tocca il codice: la squadra lavora con revisore, test e le firme dell'operatore.", "parameters": {"type": "object", "properties": {"titolo": {"type": "string", "description": "titolo breve (max 120 caratteri)"}, "descrizione": {"type": "string", "description": "richiesta completa e chiara (max 4000 caratteri)"}}, "required": ["titolo", "descrizione"]}}},
@@ -3351,20 +3384,22 @@ class GasKernel:
         snippet = s.replace("\n", " ")[:160]
         return f"[{'KO' if negativo else 'OK'}] {snippet}"
 
-    def _esito_diario(self, name: str, out: str) -> str:
+    def _esito_diario(self, name: str, out: str, in_attesa: bool = False) -> str:
         """Esito per il diario: specializzato per i tool che restituiscono dati
         non fidati (F-diario-eco). ricorda/read_file scrivono solo conteggi,
         mai testo dell'output. Gli altri tool delegano a _esito_sintetico."""
         s = (out or "").strip()
         negativo = s.startswith("Errore eseguendo") or s.startswith("Operazione negata")
+        if in_attesa:
+            # R-985CN-3: un'azione parcheggiata alla firma non è riuscita né fallita, per
+            # ogni strumento. Il segnale è del kernel (il cancello), mai il testo
+            # dell'output, che per read_file o run_command è di terzi (R-986CN-1)
+            return "[IN ATTESA] firma dell'operatore"
         if name == "ricorda":
             return "[KO]" if negativo else f"[OK] {getattr(self, '_ricorda_n', 0)} risultati restituiti"
         if name in ("salva_contatto", "imposta_stato_contatto", "unisci_contatti"):
             # R6 F-diario-args: l'output ripete chiave e stato (testo di terzi) → solo
             # l'esito; riuscito solo il «Successo» del kernel (memoria degradata = [KO]).
-            # V-1 bot #463 su daa4a976: un'azione parcheggiata alla firma non è fallita.
-            if s.startswith("Azione in attesa di approvazione umana"):
-                return "[IN ATTESA] firma dell'operatore"
             return "[OK]" if s.startswith("Successo") else "[KO]"
         if name in ("crm_consulta", "crm_modifica"):
             # 23-11: l'output ha nomi e cifre dei clienti → nel diario solo l'esito
@@ -3405,20 +3440,60 @@ class GasKernel:
         riservati al kernel (confronto casefold/strip), rimappati su un tipo neutro.
         Così nessuna tool call, nemmeno negata, può fingersi un recap del kernel."""
         n = str(nome or "")
-        return _TIPO_TOOL_RISERVATO if n.strip().casefold() in _TIPI_DIARIO_KERNEL else n
+        # bot #481 V-1: anche il nome «tool_nome_riservato» stesso è riservato, così ogni
+        # riga di quel tipo ha il prefisso «nome=… | » che `_riga_diario_pin` salta
+        riservati = _TIPI_DIARIO_KERNEL | _TIPI_DIARIO_ALTRI
+        return _TIPO_TOOL_RISERVATO if n.strip().casefold() in riservati else n
+
+    def _tipi_diario_noti(self) -> frozenset:
+        """Tipi del diario che il pin mostra (R-930CN-2, R-957CN-1): i nomi degli
+        strumenti offerti al modello e i tipi scritti dal kernel o dai moduli. Un nome
+        inventato dal modello, anche in forma di identificativo, diventa «azione». Mai
+        solleva: uno schema strano dà solo i tipi del kernel."""
+        nomi = set()
+        extra = [self.STRUMENTO_SOTTOFONDO, self.STRUMENTO_SEGNA_PASSO,
+                 self.STRUMENTO_MANUTENZIONE]  # R-985CN-1: offerti solo in alcuni turni
+        for s in list(getattr(self, "tools_schema", None) or []) + extra:
+            try:
+                nomi.add(str(s["function"]["name"]))
+            except Exception:
+                continue
+        return frozenset(nomi) | _TIPI_DIARIO_KERNEL | _TIPI_DIARIO_ALTRI
+
+    def _contatto_id_diario(self, nome: str, tool_args: Any, out: str) -> Optional[int]:
+        """Id del lead toccato da salva_contatto / imposta_stato_contatto riusciti, per la
+        riga del diario: così `ricorda(contatto=...)` ritrova salvataggi e cambi di stato
+        anche quando la chiave nel diario è solo la sua lunghezza (proposta di R-935CN,
+        «contatto_id nel diario»). Stessa coercizione della chiave dell'esecuzione. None
+        se non riuscito o in errore; mai solleva (§9)."""
+        if (nome not in ("salva_contatto", "imposta_stato_contatto")
+                or self.memory is None or not str(out or "").startswith("Successo")):
+            return None
+        try:
+            args = json.loads(tool_args) if isinstance(tool_args, str) else tool_args
+            chiave = str(args.get("chiave") or "").strip() if isinstance(args, dict) else ""
+            c = self.memory.get_contatto_per_chiave(chiave) if chiave else None
+            return int(c["id"]) if c else None
+        except Exception as e:
+            logging.warning("[DIARIO] id del lead non ricavato: %s", type(e).__name__)
+            return None
 
     def _diario_log_tool(self, nome: Any, descrizione: str,
-                         turno_id: Optional[str] = None) -> None:
+                         turno_id: Optional[str] = None,
+                         contatto_id: Optional[int] = None) -> None:
         """_diario_log per le TOOL CALL (fonte 'kernel'): applica _tipo_diario_tool e,
         se il nome è stato rimappato, lo conserva (sanitizzato) nella descrizione."""
         tipo = self._tipo_diario_tool(nome)
         if tipo == _TIPO_TOOL_RISERVATO:
-            descrizione = f"nome={_sanitize_memory_text(str(nome))[:40]!r} | {descrizione}"
-        self._diario_log(tipo, descrizione, fonte="kernel", turno_id=turno_id)
+            descrizione = (f"nome={_senza_barre(repr(_sanitize_memory_text(str(nome))[:40]))}"
+                           f" | {descrizione}")
+        self._diario_log(tipo, descrizione, fonte="kernel", turno_id=turno_id,
+                         contatto_id=contatto_id)
 
     def _diario_log(self, tipo: str, descrizione: str,
                     fonte: Optional[str] = None,
-                    turno_id: Optional[str] = None) -> None:
+                    turno_id: Optional[str] = None,
+                    contatto_id: Optional[int] = None) -> None:
         """Registra UN evento nel diario della memoria, in modo FAIL-SAFE (§9):
         la memoria che non scrive NON deve MAI interrompere il turno. La memoria
         assente/degradata o qualunque errore vengono solo loggati nella scatola
@@ -3427,7 +3502,8 @@ class GasKernel:
         if self.memory is None:
             return
         try:
-            self.memory.append_diario(tipo, descrizione, fonte=fonte, turno_id=turno_id)
+            self.memory.append_diario(tipo, descrizione, contatto_id=contatto_id,
+                                      fonte=fonte, turno_id=turno_id)
         except Exception as e:
             # append_diario è già blindato (ritorna None in degrado); questa è
             # solo una cintura ulteriore perché il loop non cada MAI per il diario.
@@ -4906,6 +4982,7 @@ class GasKernel:
             # con rumore denso le azioni vere poco più indietro emergono (R3).
             eventi = [e for e in self.memory.diario_recente(self.MEMORY_PIN_SCAN)
                       if e.get("tipo") not in self.DIARIO_NOISE_TIPI][:self.MEMORY_PIN_EVENTS]
+            tipi_noti = self._tipi_diario_noti()
             if eventi:
                 righe.append("## Ultime azioni")
                 righe_anon.append("## Ultime azioni")
@@ -4926,7 +5003,7 @@ class GasKernel:
                     else:  # R6 C-pin: solo tipo ed esito strutturato, mai argomenti
                         # V-1 bot #463: all'anonimo neppure il nome del file scritto
                         desc_anon = _riga_diario_pin(tipo, desc, con_file=False)[1]
-                        tipo, desc = _riga_diario_pin(tipo, desc)
+                        tipo, desc = _riga_diario_pin(tipo, desc, tipi_noti=tipi_noti)
                     righe.append(
                         f"- [{_campo_pin(tipo)}] "
                         f"{_campo_pin(desc)}"
@@ -5396,7 +5473,8 @@ class GasKernel:
         daa4a976); se l'id e la chiave «#N» sono due lead diversi lo si segnala (V-1 bot
         #463 su 87200ccf). Le note sono testo fisso, senza dati dei lead. Mai solleva
         oltre a ciò che solleva la memoria."""
-        def _segui(primo: Dict[str, Any], leggi: Callable[[int], Optional[Dict[str, Any]]]
+        def _segui(primo: Dict[str, Any], leggi: Callable[[int], Optional[Dict[str, Any]]],
+                   da_rubrica: bool = False
                    ) -> Tuple[Optional[Dict[str, Any]], Optional[str]]:
             c: Optional[Dict[str, Any]] = primo
             for _ in range(11):  # 10 salti seguiti, l'undicesimo giro controlla l'ultimo
@@ -5404,6 +5482,9 @@ class GasKernel:
                 if not isinstance(verso, int):
                     return c, None
                 c = leggi(verso)
+                if c is None and da_rubrica:  # bot #467 V-1: rubrica letta, id assente
+                    return None, (f"⚠ Lead #{n} fuso nel lead #{verso}, che non è nella "
+                                  "rubrica.")
                 if c is None:
                     return None, (f"⚠ Lead #{n} fuso nel lead #{verso}, che non riesco a "
                                   "leggere. Riprova tra poco.")
@@ -5432,7 +5513,7 @@ class GasKernel:
                           f"lead #{n} c'è. Riprova tra poco.")
         per_id = {x["id"]: x for x in letti_id if isinstance(x.get("id"), int)}
         if n in per_id:
-            c, nota = _segui(per_id[n], per_id.get)
+            c, nota = _segui(per_id[n], per_id.get, da_rubrica=True)
             if c is not None and esatto and esatto.get("id") != c.get("id"):
                 nota = (f"⚠ Esiste anche un lead con la chiave «#{n}»: qui c'è quello "
                         f"con id {n}.")
@@ -6694,7 +6775,8 @@ class GasKernel:
                                             _lead_nuovi += 1
                                 # Diario: per azioni al cancello solo nome+id (F-diario-eco/args, mai args).
                                 # Per tutti gli altri casi: riassunto args + esito.
-                                _esito_str = self._esito_diario(tc.function.name, out)
+                                _esito_str = self._esito_diario(tc.function.name, out,
+                                                                in_attesa=_cancello == "in_attesa")
                                 _turno_tool_n += 1
                                 if _esito_str.startswith("[KO]"):
                                     _turno_tool_ko += 1
@@ -6703,9 +6785,11 @@ class GasKernel:
                                     (_DIARIO_NON_FIDATO if _finestra_contaminata else "")
                                     + (f"{_gate_diario} | {_esito_str}"
                                        if _gate_diario is not None else
-                                       f"{self._riassumi_args(tc.function.name, tc.function.arguments)}"
+                                       f"{_senza_barre(self._riassumi_args(tc.function.name, tc.function.arguments))}"
                                        f" | {_esito_str}"),
                                     turno_id=_turno_id,
+                                    contatto_id=self._contatto_id_diario(
+                                        tc.function.name, tc.function.arguments, out),
                                 )
                                 self._add_to_history("tool", content=out, tool_call_id=tc.id, name=tc.function.name)
                                 # V-1 verifica esterna #222 (2° giro): le chiamate parallele nella

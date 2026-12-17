@@ -1,16 +1,12 @@
-# Diff della sessione — 2026-12-15 — Riserve minori di lezioni e rete (PR #479)
+# Diff della sessione — 2026-12-15 — R6, riserve minori della memoria (ramo `claude/r6-riserve-minori`, PR #481)
 
-> Si riscrive a ogni sessione; la storia completa sta in git.
+> Si riscrive a ogni sessione: la storia completa sta in git. Ramo da main `79d2d668`, riallineato a main `d1297918` (#478, #477).
 
-| File | Cosa è cambiato | Perché |
-|---|---|---|
-| `gas.py` | `_lezione_visibile` col tetto (taglio dopo i codici, tra un pezzo e l'altro); `_lezione_una_riga` toglie anche Cc che non sono spazi e Cs; scartate con tetto=80 | V-1 della verifica esterna #478, V-1 del bot su 9860afa3 |
-| `modules/telegram/bot.py` | Al tetto prima un avviso scaduto senza taciuti, poi il più vecchio coi tentativi nel totale (`_avvisi_rete_persi`, lista di un elemento: niente `global`, T78p); commento sui timeout del long-poll | V-2 della verifica esterna #478, V-1 della #479, V-4 della #474 |
-| `tests/conftest.py` | Fixture autouse: azzera `_avvisi_rete` e `_avvisi_rete_persi`, rimette `_BOT_USERNAME` | V-2 del bot su 35314194, V-1 del bot su 032a780e |
-| `tests/test_unit_telegram_voce.py` | Giro di `run_bot` vero; tetto (scaduto senza taciuti, errori alternati e totale esatto); `sys.path` copiato e controllato nei test di `run_bot`; test sullo username | V-1 dei bot su 35314194 e su 032a780e, V-2 della verifica esterna #478 |
-| `tests/test_unit_notte.py` | I due test che lanciano `run_bot` copiano `sys.path` | Cosmetica #983 |
-| `tests/test_unit_kernel.py` | T80lz4 aggiornato, T80lz5 nuovo, T31g secondo l'ambiente | V-1 della verifica esterna #478 e #475, V-1 del bot su 9860afa3 |
-| `reports/stato_progetto.md` | Chiusure e verdetti della #479 (unite ai testi di main dopo #477, #468 e #484; #484 tra le mergiate, #485 tra le aperte); #479 e #480 aperte | Istituzione A |
-| `reports/bacheca.md` | Falso rosso del bot su 032a780e | Bacheca comune |
-| `.claude/agents/memoria_revisore.md` | Review #982-LEZ-RETE, #983-LEZ-RETE, #985-LEZ-RETE-merge, #986-LEZ-RETE, #987-LEZ-RETE | Memoria del revisore |
-| `reports/ultimo_report.md`, `reports/handoff.md`, `reports/diff_sessione.md` | Report di fine task | `/fine-task` |
+| File | Cosa è cambiato e perché |
+|---|---|
+| `gas.py` | `_tipi_diario_noti` e `tipi_noti` in `_riga_diario_pin`; `_ESITO_PIN` sul separatore del kernel (con [IN ATTESA]) e solo per le righe degli strumenti; `_senza_barre`; `_esito_diario(in_attesa=...)` dal cancello; `_contatto_id_diario` e `contatto_id` in `_diario_log_tool`/`_diario_log`; U+FFFC; nota «non è nella rubrica»; tipi dei moduli riservati; schema di ricorda. |
+| `modules/memory/store.py` | `upsert_contatto(non_fidato=True)`: segno sul canonico e sulla riga scritta. |
+| `tests/test_unit_kernel.py` | T126a-f nuovi; T70g, T125a con casi nuovi; T21a, T21b2, T22g, T115b2, T124k aggiornati. |
+| `.claude/agents/memoria_revisore.md` | Review #985-CN, #986-CN, #987-CN, #988-CN-merge, #989-CN, #990-CN. |
+| `reports/stato_progetto.md` | Riserve R6 chiuse e rimaste, ramo nuovo. |
+| `reports/ultimo_report.md`, `reports/handoff.md`, `reports/diff_sessione.md` | Report di fine fetta. |

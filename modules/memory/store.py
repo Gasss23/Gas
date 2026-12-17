@@ -868,10 +868,13 @@ class MemoryStore:
                      prossima_azione, note, now, now),
                 )
                 if non_fidato:
+                    # il segno va sul canonico E sulla riga scritta: se la chiave è di una
+                    # lapide, il dato finisce lì (secondo passaggio di M1 sulla #467, 3)
                     c = self._risolvi_canonico(con, chiave_norm)
                     if c is not None:
-                        con.execute("UPDATE contatti SET non_fidato = 1 WHERE id = ?",
-                                    (int(c["id"]),))
+                        con.execute("UPDATE contatti SET non_fidato = 1 "
+                                    "WHERE id = ? OR chiave_norm = ?",
+                                    (int(c["id"]), chiave_norm))
                 con.commit()
                 row = con.execute(
                     "SELECT id FROM contatti WHERE chiave_norm = ?", (chiave_norm,)
