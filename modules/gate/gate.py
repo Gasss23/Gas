@@ -883,3 +883,28 @@ def gate_classify(tool_name: Any, args: Any) -> GateClass:
     except Exception:
         # Rule 1 catch-all: any unexpected error → DENY (fail-closed).
         return GateClass.DENY
+
+
+# Firme a voce (R8, roadmap «Firme a voce» del 19-10; design_cancello.md §4g): LISTA BIANCA
+# delle azioni che l'operatore può firmare anche con un vocale Telegram («Procedi» /
+# «Annulla») dopo che Gas gli ha riletto l'azione esatta. Solo azioni reversibili e non
+# delicate, arrivate alla firma SOLO perché il turno conteneva input esterno (UNCERTAIN):
+# mai IRREVERSIBLE (codice madre di livello 2, CRM dei clienti, manutenzione, invii verso
+# l'esterno), mai ciò che tocca la sicurezza o lo sviluppo (richiedi_sviluppo, write_file:
+# a finestra contaminata va alla firma solo per file delicati, browser_scrape: l'indirizzo
+# può portare fuori dati, in_sottofondo: il compito firmato lavorerebbe poi senza input
+# esterno nella finestra). avvisa_operatore manda un messaggio SOLO all'operatore, con il
+# testo che lui ha appena sentito. Una voce nuova qui la decide l'operatore. Nel dubbio
+# bottoni: tutto ciò che non è in lista si firma solo coi bottoni.
+FIRMABILI_A_VOCE: frozenset[str] = frozenset({"avvisa_operatore"})
+
+
+def firmabile_a_voce(tool_name: Any, args: Any) -> bool:
+    """True se la richiesta di firma (nome e argomenti SALVATI nella coda) si può firmare
+    anche a voce: nome nella lista bianca e cancello UNCERTAIN sugli stessi argomenti.
+    Mai eccezioni: nel dubbio False (solo bottoni)."""
+    try:
+        return (isinstance(tool_name, str) and tool_name in FIRMABILI_A_VOCE
+                and gate_classify(tool_name, args) == GateClass.UNCERTAIN)
+    except Exception:
+        return False
