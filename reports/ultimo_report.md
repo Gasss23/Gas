@@ -23,11 +23,12 @@ Richiesta di M1: l'etichetta della riserva sul tetto, la V-2 della verifica este
   - Restano BASSE: «ok\t» ora rifiutata (dichiarata), Cn legato alla versione Unicode del Python.
 - **Riallineamento a main 56ea462f** (#481) — FATTA. Review #993-LEZ-merge APPROVATO, kernel 1392/0.
 - **Verdetti su 20fda423** — FATTA in 68f1a4a9 (review #994-LEZ con riserva sul test, #995-LEZ APPROVATO, kernel 1393/0). Bot V-1 BASSA: la riga di una lezione toglie anche Cn e i caratteri vuoti, compreso il selettore dell'emoji (doppioni giusti, nessun bit nascosto nel prompt). Bot V-2 COSMETICA: report e descrizione della PR allineati al codice.
+- **Riallineamento a main 653de276** (#480) — FATTA. Review #996-LEZ-merge APPROVATO, kernel 1393/0, verifica_bot + telegram_voce + notte + backup 1435 passed. Terza verifica esterna su 1e24d3fd APPROVATO CON RISERVE: la MEDIA era solo il conflitto con main; BASSE dichiarate (U+1D159 ancora accettato, Cn e versione Unicode, un bit per simbolo nel DB).
 - **PR** — FATTA. È la #483: dopo il riallineamento la bozza è tolta, l'etichetta `verifica` messa e la verifica esterna lanciata (esiti a M1).
 
 ## Prove
 
-- Kernel: 1374 PASS, 0 FAIL su cf48517b (5 check nuovi in T68t2); 1377 su 702218d7; 1393 sull'ultimo codice (68f1a4a9, con la #481 da main).
+- Kernel: 1374 PASS, 0 FAIL su cf48517b (5 check nuovi in T68t2); 1377 su 702218d7; 1393 sull'ultimo codice (68f1a4a9, con la #481 da main) e sul merge con la #480.
 - Notte + backup + telegram_voce: 434 passed.
 - Mutanti:
   - revisore #988: 9 su 10. Sopravvive «senza U+FFA0», coperto dall'intervallo ma non da un caso: cosmetica.

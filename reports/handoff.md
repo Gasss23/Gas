@@ -1,6 +1,6 @@
 # HANDOFF — Dossier di fine sessione
 
-**Sessione:** 2026-12-15 — Lezioni: riserve della #472 (Cn e caratteri vuoti rifiutati e mostrati, controllo prima dello strip, codici in ordine di valore, T68v); errore del filtro di rete scritto una volta; etichetta della riserva sul tetto (PR #483, sotto-chat di M1). Ramo `claude/riserve-lezioni-472`. Nata impilata sulla #479; la #479 è mergiata il 17-12 (e492bfbf) e il ramo è riallineato a main: §2, §3 e §4 contengono solo questa fetta. In più il fix della V-1 BASSA del bot su eb3d8bb2 (#479) e, dopo il primo giro di verifiche su 1ebe418b, le emoji col selettore di presentazione dopo un simbolo di nuovo accettate (V-1 MEDIA della verifica esterna, R-991LEZ-1), il caso Cf U+FFF9 e il messaggio dell'errore del filtro (V-1 e V-2 del bot). Poi riallineata a main 56ea462f (#481) e, dopo il bot su 20fda423, la riga di una lezione toglie anche Cn e i caratteri vuoti.
+**Sessione:** 2026-12-15 — Lezioni: riserve della #472 (Cn e caratteri vuoti rifiutati e mostrati, controllo prima dello strip, codici in ordine di valore, T68v); errore del filtro di rete scritto una volta; etichetta della riserva sul tetto (PR #483, sotto-chat di M1). Ramo `claude/riserve-lezioni-472`. Nata impilata sulla #479; la #479 è mergiata il 17-12 (e492bfbf) e il ramo è riallineato a main: §2, §3 e §4 contengono solo questa fetta. In più il fix della V-1 BASSA del bot su eb3d8bb2 (#479) e, dopo il primo giro di verifiche su 1ebe418b, le emoji col selettore di presentazione dopo un simbolo di nuovo accettate (V-1 MEDIA della verifica esterna, R-991LEZ-1), il caso Cf U+FFF9 e il messaggio dell'errore del filtro (V-1 e V-2 del bot). Poi riallineata a main 56ea462f (#481), poi a 653de276 (#480), e dopo il bot su 20fda423, la riga di una lezione toglie anche Cn e i caratteri vuoti.
 
 ---
 
@@ -29,6 +29,7 @@ Scope dato da M1: l'etichetta della riserva sul tetto, la V-2 della verifica est
   - Bot V-1 BASSA: `_lezione_una_riga` non toglieva Cn né i caratteri vuoti, quindi una lezione vecchia con U+3164 non era doppione di quella pulita. Ora li toglie, compreso il selettore dell'emoji: nel prompt non resta il bit per simbolo (V-2 BASSA della seconda verifica esterna).
   - Bot V-2 COSMETICA (documenti vecchi dopo 702218d7): report, §7 e descrizione della PR allineati.
   - Seconda verifica esterna V-1 MEDIA (PR in conflitto con main): chiusa dal riallineamento a 56ea462f.
+- **Fetta 12 — Riallineamento a main 653de276** (#480, macchina del bot: file arrivati solo da main): `FATTA`, review #996-LEZ-merge, kernel 1393/0 sull'albero fuso. Chiude la V-1 MEDIA della terza verifica esterna (PR di nuovo in conflitto con main) e la cosmetica del bot su 1e24d3fd (§7 che si contraddiceva).
 - **Fetta 8 — Riallineamento a main e492bfbf** (#479 mergiata, #482, #486): `FATTA`, review #990-LEZ-merge. Stato: quello di main con la sola riga della #483 (richiesta di M1).
 
 ---
@@ -36,24 +37,26 @@ Scope dato da M1: l'etichetta della riserva sul tetto, la V-2 della verifica est
 ## §2 GIT DIFF --STAT (sessione)
 
 ```
- .claude/agents/memoria_revisore.md |  10 ++++++
- gas.py                             |  27 +++++++++++----
- modules/memory/store.py            |  66 +++++++++++++++++++++++++++++++-----
- modules/telegram/bot.py            |  24 +++++++++++--
- reports/diff_sessione.md           |  23 +++++++------
+ .claude/agents/memoria_revisore.md |  11 +++++
+ gas.py                             |  27 +++++++++---
+ modules/memory/store.py            |  66 ++++++++++++++++++++++++----
+ modules/telegram/bot.py            |  24 +++++++++--
+ reports/diff_sessione.md           |  34 ++++++---------
  reports/handoff.md                 | n/d
  reports/stato_progetto.md          |   2 +-
- reports/ultimo_report.md           |  49 ++++++++++++++++-----------
- tests/conftest.py                  |   2 ++
- tests/test_unit_kernel.py          |  87 +++++++++++++++++++++++++++++++++++++++--------
- tests/test_unit_telegram_voce.py   |  21 +++++++++++-
+ reports/ultimo_report.md           |  82 ++++++++++++++---------------------
+ tests/conftest.py                  |   2 +
+ tests/test_unit_kernel.py          |  87 +++++++++++++++++++++++++++++++------
+ tests/test_unit_telegram_voce.py   |  21 ++++++++-
 ```
 
-NB: regola «n/d» (decisione dell'operatore, 2026-10-24). La riga di `reports/handoff.md` dice `n/d` e manca la riga di totale. La base è 56ea462f, il merge-base con main dopo il secondo riallineamento.
+NB: regola «n/d» (decisione dell'operatore, 2026-10-24). La riga di `reports/handoff.md` dice `n/d` e manca la riga di totale. La base è 653de276, il merge-base con main dopo il terzo riallineamento.
 
 ## §3 GIT LOG --ONELINE (sessione)
 
 ```
+9f7ff754 Merge origin/main 653de276 (#480) nel ramo della #483: file del bot da main, stato di main con la sola riga della #483, memoria unita; report del ramo (review #996-LEZ-merge, kernel 1393/0)
+1e24d3fd docs(fine-task): report e handoff della PR #483 dopo il riallineamento a main 56ea462f e i verdetti su 20fda423 (review #993-#995)
 68f1a4a9 fix: la riga di una lezione toglie anche Cn e i caratteri vuoti, compreso il selettore dell'emoji (bot su 20fda423 V-1, #483)
 66220fe1 Merge origin/main 56ea462f (#481 R6) nel ramo della #483: codice fuso da solo, stato di main con la sola riga della #483, memoria unita; report del ramo (review #993-LEZ-merge, kernel 1392/0)
 20fda423 docs(fine-task): report e handoff della PR #483 dopo i verdetti su 1ebe418b (review #991 e #992)
@@ -314,6 +317,37 @@ Review #995-LEZ: R-994LEZ-1.
 
 Memoria: riga #995-LEZ aggiunta al working tree di `/home/user/Gas/.claude/agents/memoria_revisore.md`. Nel working tree ci sono +4 righe rispetto all'indice: #993, #994 con la sua lezione, e #995. NON sono salvate in git: vanno nel tuo commit di fine-task. L'indice non è stato toccato.
 
+### Review #996-LEZ-merge (APPROVATO, merge 9f7ff754 di main 653de276, sha256 68f3d260)
+
+## VERDETTO: APPROVATO
+
+Review #996-LEZ-merge: merge in corso di origin/main 653de276 (#480, bot di verifica) dentro claude/riserve-lezioni-472.
+- PR #483, HEAD 1e24d3fd, base 56ea462f.
+- Diff staged: 7 file, +309/−49. Lo sha256 è 68f3d260 (68f3d260b955012a4a3cd0397025c2cae72361453acb620fc103d0aa5067e7bf), uguale all'inizio e alla fine della review.
+- Il numero #996 è libero su origin/main.
+- Letture obbligatorie: CLAUDE.md in contesto; stato e memoria letti nell'indice.
+
+**Elementi esaminati**
+- `scripts/bot_esito.py:57` e `tests/test_unit_verifica_bot.py:20` — i file della #480, arrivati solo da main. Esito: **ok**.
+  - Identici a 653de276, come `.github/workflows/verifica-bot.yml`, `tests/dati_verifica_bot/verdetto_479_032a780e.txt` e `reports/bacheca.md`.
+- `gas.py:112`, `modules/memory/store.py:114`, `modules/telegram/bot.py:123`, `tests/conftest.py:57`, `tests/test_unit_kernel.py:10122` e `tests/test_unit_telegram_voce.py:665` — i file del solo ramo. Esito: **ok**. Identici a HEAD.
+- I report di sessione sono quelli di HEAD (regola 3). 0 voci non risolte e 0 marcatori.
+- `.claude/agents/memoria_revisore.md:1` — memoria. Esito: **ok**.
+  - L'indice è esattamente HEAD + main − base.
+  - Rispetto a main aggiunge le righe da #988 a #995 e le due lezioni. I caratteri U+2028 sono 3 su main e 3 nell'indice.
+- `reports/stato_progetto.md:1` — stato. Esito: **ok**. Rispetto a main cambia la sola riga della #483.
+
+**Risposta alla tua domanda: la #480 e la #483 non si toccano.**
+- `scripts/bot_esito.py` importa solo la libreria standard; `tests/test_unit_verifica_bot.py` importa solo `bot_esito` e `yaml`. Nessuno dei due carica gas.py, store.py o il bot Telegram.
+- La #480 non cambia `MACCHINA_BOT` (`scripts/bot_esito.py:57`), e nessun file della #483 vi rientra: il check del bot sulla #483 non diventa neutral.
+- La fixture autouse di `tests/conftest.py` vale anche per i test del bot di verifica, ma non fa niente se il modulo del bot Telegram non è caricato.
+
+**Rischi esplicitamente esclusi (non verificati)**
+- Le suite sull'indice (1435 passed) sono un dato tuo e il kernel è in corso da te: va salvato in git solo con 0 FAIL.
+- Il contenuto della #480 è stato revisionato nella sua PR (chat BOT).
+
+Memoria: riga #996-LEZ-merge aggiunta al working tree di `/home/user/Gas/.claude/agents/memoria_revisore.md` (+1/−0). NON è salvata in git (merge in corso): va nel tuo commit di fine-task. L'indice non è stato toccato.
+
 ## §5 DELTA TEST DEL MOTORE
 
 - `tests/test_unit_kernel.py`: T68t2 nuovo, con 5 check e i casi rinforzati; T68w2 con U+0001; T68v spostato.
@@ -328,6 +362,7 @@ Memoria: riga #995-LEZ aggiunta al working tree di `/home/user/Gas/.claude/agent
 - Su 702218d7 (emoji, U+FFF9, messaggio del filtro): `tests/test_unit_kernel.py` `=== RIEPILOGO: 1377 PASS, 0 FAIL ===` (1374 + 3 check di T68t3); `tests/test_unit_telegram_voce.py` `86 passed`; mutanti su `selettore_emoji_ammesso` e «Cf tolto»: 5 su 5 uccisi.
 - Sul merge 66220fe1 (main 56ea462f, #481): `tests/test_unit_kernel.py` `=== RIEPILOGO: 1392 PASS, 0 FAIL ===`.
 - Su 68f1a4a9 (riga della lezione senza Cn e vuoti, T80lz6 con U+0378): `=== RIEPILOGO: 1393 PASS, 0 FAIL ===`; mutanti «senza Cn» e «senza vuoti» eseguiti sul codice mutato: 2 su 2 uccisi (con U+2065, che sta anche tra i vuoti, «senza Cn» sopravviveva: R-994LEZ-1).
+- Sul merge 9f7ff754 (main 653de276, #480): `tests/test_unit_kernel.py` `=== RIEPILOGO: 1393 PASS, 0 FAIL ===`; verifica_bot + telegram_voce + notte + backup cifrato `1435 passed`.
 - La suite voce intera come in CI non è stata rilanciata per questa fetta. Il bot cambia solo nel ramo d'errore del filtro, provato da telegram_voce; la suite voce intera dava `612 passed` sulla #479.
 
 ## §6 STATO CI
@@ -335,12 +370,10 @@ Memoria: riga #995-LEZ aggiunta al working tree di `/home/user/Gas/.claude/agent
 Run del ramo al momento della scrittura (`gh api …/actions/runs?branch=claude/riserve-lezioni-472`):
 
 ```
+50127672967	verifica-bot	completed/success	1e24d3fd
+50127665431	CI	in_progress/null	1e24d3fd
 50124371328	verifica-bot	completed/success	20fda423
 50124365790	CI	completed/success	20fda423
-50121421679	verifica-bot	completed/cancelled	1ebe418b
-50121414385	verifica-bot	completed/success	1ebe418b
-50121399172	verifica-bot	completed/skipped	1ebe418b
-50121389988	CI	completed/success	1ebe418b
 ```
 
 Mappatura commit → run:
@@ -352,14 +385,15 @@ Mappatura commit → run:
 - `1ebe418b` (fine-task del riallineamento): CI 50121389988 success; workflow del bot 50121414385 success, check `verifica-bot` success (APPROVATO CON RISERVE: V-1 BASSA, V-2 COSMETICA, chiuse in 702218d7); le altre due run del bot sullo stesso SHA sono saltata e annullata (etichetta e bozza tolta).
 - `702218d7` (fix delle riserve su 1ebe418b): nessuna run propria, pushato con 20fda423.
 - `20fda423` (fine-task): CI 50124365790 success; check `verifica-bot` 50124371328 success (APPROVATO CON RISERVE: V-1 BASSA e V-2 COSMETICA, chiuse in 68f1a4a9 e in questo commit di documenti).
-- `66220fe1` (merge di main 56ea462f) e `68f1a4a9` (fix): nessuna run propria, pushati insieme al commit di fine-task.
+- `66220fe1` (merge di main 56ea462f) e `68f1a4a9` (fix): nessuna run propria, pushati con 1e24d3fd.
+- `1e24d3fd` (fine-task): CI 50127665431 in corso alla scrittura; check `verifica-bot` 50127672967 success (APPROVATO CON RISERVE, una COSMETICA: §7 che si contraddiceva, corretta qui).
+- `9f7ff754` (merge di main 653de276): nessuna run propria, pushato insieme al commit di fine-task.
 - Commit di fine-task (questo file): run non ancora disponibile alla scrittura dell'handoff.
 
 ## §7 RISERVE APERTE
 
 - #988-LEZ, cosmetiche:
   - il mutante «senza U+FFA0» sopravvive (coperto dall'intervallo, non da un caso);
-  - `_lezione_una_riga` non toglie i caratteri vuoti dalle lezioni vecchie;
   - Cn dipende dalla versione Unicode di Python.
 - Limiti dichiarati:
   - le emoji con ZWJ, i keycap («1️⃣») e i selettori dopo punteggiatura o simboli matematici («‼️», «↔️») sono rifiutati; l'errore li chiama «invisibili» anche se il simbolo si vede (cosmetica della seconda verifica esterna);
@@ -377,4 +411,11 @@ Mappatura commit → run:
 - Seconda verifica esterna su 20fda423 (https://github.com/Gasss23/Gas/pull/483#issuecomment-7816264907), APPROVATO CON RISERVE: V-1 MEDIA (PR in conflitto con main) chiusa dal riallineamento; V-2 BASSA (bit per simbolo So) tolto nel prompt, resta nel DB, dichiarato; V-3 BASSA (Cn e versione Unicode) come sopra; V-4 e V-5 COSMETICHE.
 - Bot su 20fda423: V-1 BASSA chiusa in 68f1a4a9; V-2 COSMETICA chiusa in questo commit (report e descrizione della PR).
 - #988-LEZ cosmetica «`_lezione_una_riga` non toglie i caratteri vuoti dalle lezioni vecchie»: chiusa in 68f1a4a9.
-- Nuova verifica esterna e nuovo giro del bot su questo push: esiti a M1.
+- Terza verifica esterna su 1e24d3fd (https://github.com/Gasss23/Gas/pull/483#issuecomment-7816694742), APPROVATO CON RISERVE:
+  - V-1 MEDIA (di nuovo in conflitto con main): chiusa dal riallineamento a 653de276;
+  - V-2 BASSA: U+1D159 (simbolo musicale «testa di nota nulla», So, che si vede vuoto) è ancora accettato. Il filtro va per categorie e intervalli e non è completo: limite dichiarato qui;
+  - V-3 e V-4 BASSE: Cn e versione Unicode; un bit per simbolo So nel DB (già sopra);
+  - V-5 COSMETICA: anche gli spazi sottili U+2009 e U+200A sono accettati, come NBSP e U+3000;
+  - V-6 COSMETICA: §6 senza la CI sul commit fissato.
+- Bot su 1e24d3fd: V-1 COSMETICA (§7 si contraddiceva) corretta qui.
+- Nuovo giro del bot su questo push: esito a M1.
