@@ -1,608 +1,256 @@
 # HANDOFF — Dossier di fine sessione
 
-**Sessione:** 2026-12-15 — Bot: riserve minori e falso rosso della #479 (PR #480, sotto-chat di M1)
+**Sessione:** 2026-12-15 — Bot: R-991BOT-1 e forma fissa delle citazioni (PR #485, sotto-chat di M1)
 
 ---
 
 ## §0 DECISIONI UMANE RICHIESTE
 
-1. Merge della PR #480 (https://github.com/Gasss23/Gas/pull/480). Numero e URL vengono dall'API (`gh api repos/Gasss23/Gas/pulls?state=open`). La PR tocca la macchina del bot, quindi il check `verifica-bot` è neutral e il merge lo decide l'operatore, tramite M1 (CLAUDE.md §10).
-2. R-991BOT-1 BASSA, preesistente, sulla regola di merge: una riga che non comincia con «VERIFICA ESTERNA» può nascondere un titolo dopo `<br>`, `</p>` o `\r`.
-   - Con un titolo APPROVATO e nessun finding oggi dà merge autonomo sì.
-   - Se e come chiuderla lo decide l'operatore. Proposta del revisore: in `merge_autonomo` «no» con `\r` seguito da testo o con un tag HTML nel testo.
-3. Restano aperte la lista bianca di `merge_autonomo` e i quadratici della #446 (fail-closed).
+1. Merge della PR #485 (https://github.com/Gasss23/Gas/pull/485). Numero e URL vengono dall'API (`gh api repos/Gasss23/Gas/pulls`, POST di questo giro). La PR tocca la macchina del bot, quindi il check è neutral e il merge lo decide l'operatore, tramite M1 (CLAUDE.md §10).
 
 ---
 
 ## §1 SCOPE & ESITO FETTE
 
-- **Fetta 1 — mutanti della regex rifattibili (verifica esterna #476, V-2)**: `FATTA` (d12956a4).
-- **Fetta 2 — grassetto e NBSP nel filtro «Nessun finding ALTA o MEDIA» (bot #476, V-1, R-984BOT-1)**: `FATTA` (d12956a4).
-- **Fetta 3 — prompt: «cerca di più» (verifica esterna #473, V-2) e come riconoscere il proprio check (#974-BOT, 1)**: `FATTA` (d12956a4).
-- **Fetta 4 — falso rosso della #479 su 032a780e** (`_RIGA_TITOLO` leggeva «- Verifica esterna #478 V-1 (…): VERO» come titolo): `FATTA` (a8002cb9).
-  - Lista bianca delle citazioni, con una guardia in testa su tutta la riga (parole di esito, `\r` seguito da testo, tag HTML).
-  - La gravità ALTA o MEDIA tiene la riga come titolo.
-  - `merge_autonomo` dice no con una citazione.
-  - Il verdetto vero della #479 è una fixture.
-- **Fetta 5 — R-991BOT-1 e la famiglia «titolo nascosto fuori dalle citazioni»**: `DEFERITA` — tocca la regola di merge, la decide l'operatore (§0).
+- **Fetta 1 — R-991BOT-1** (chiusura decisa da M1): `FATTA` (e18143b8). `merge_autonomo` dice no con un a capo nascosto seguito da testo, con un commento HTML o con un tag che va a capo, cercati sul testo grezzo.
+- **Fetta 2 — forma fissa delle citazioni nel prompt** (V-2 del bot sulla #480 su 88e455d3): `FATTA` (e18143b8). Un test controlla che nessuna riga del prompt sembri un titolo.
+- **Fetta 3 — test sull'uid dell'orfano del backup**: `DEFERITA` — `_togli_provvisorio_orfano` arriva con la #482, non ancora mergiata. Va in una PR dopo il suo merge.
+- **Fetta 4 — 4 BASSE del secondo passaggio di M1 sulla #482**: `DEFERITA` — stessa ragione e stessa PR della fetta 3.
 
 ---
 
 ## §2 GIT DIFF --STAT (sessione)
 
 ```
- .claude/agents/memoria_revisore.md                |  15 +++++++++
- .github/workflows/verifica-bot.yml                |   8 +++--
- reports/bacheca.md                                |   1 +
- reports/diff_sessione.md                          |  27 ++++++++++++----
- reports/handoff.md                                | n/d
- reports/stato_progetto.md                         |  34 +++++++++++++-------
- reports/ultimo_report.md                          |  57 ++++++++++++++++++++++++++-------
- scripts/bot_esito.py                              |  41 +++++++++++++++++++-----
- tests/dati_verifica_bot/verdetto_479_032a780e.txt |  33 +++++++++++++++++++
- tests/test_unit_verifica_bot.py                   | 246 +++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++----------------------
+ .claude/agents/memoria_revisore.md |   6 ++++++
+ .github/workflows/verifica-bot.yml |   5 +++++
+ reports/diff_sessione.md           |  22 ++++++++++++++++------
+ reports/handoff.md                 | n/d
+ reports/stato_progetto.md          |  24 +++++++++++++++---------
+ reports/ultimo_report.md           |  58 ++++++++++++++++++++++++++++++++++++++++++++++------------
+ scripts/bot_esito.py               |  17 +++++++++++++++++
+ tests/test_unit_verifica_bot.py    |  63 +++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
 ```
 
-NB (regola «n/d»): il conteggio di `reports/handoff.md` non si può misurare mentre lo si scrive. Per questo la sua riga dice n/d e la riga di totale è tolta. Gli altri conteggi vengono da `git diff --cached --stat=400 d441e4d4` con i report in stage. `reports/roadmap.md` e `reports/setup_backup_cifrato.md` non compaiono: col merge 5f10e274 il ramo li ha presi uguali a main.
+NB (regola «n/d»): il conteggio di `reports/handoff.md` non si può misurare mentre lo si scrive. Per questo la sua riga dice n/d e la riga di totale è tolta. Gli altri conteggi vengono da `git diff --cached --stat=400 d441e4d4` con i report in stage. La base è il merge-base con main dopo il riallineamento.
 
 ## §3 GIT LOG --ONELINE (sessione)
 
 ```
-1b134864 Merge di origin/main d441e4d4 (#484, solo documenti) nel ramo della #480: stato unito a mano (regola 3), log di sessione del ramo; verdetto del bot su 88e455d3 nello stato
-88e455d3 docs(fine-task): #480, falso rosso del bot su 78ff7991 e verdetti nuovi (verifica esterna #480 e #482) nello stato e nell'handoff
-78ff7991 docs(fine-task): #480, report, stato e handoff con il falso rosso della #479 e i verdetti #984-#991-BOT; bacheca col rimedio
-5f10e274 Merge di origin/main ffa92163 (#468, solo documenti) nel ramo delle riserve minori del bot (PR #480): stato e memoria del revisore uniti (regola 3), log di sessione del ramo
-a8002cb9 fix(bot): falso rosso della #479 — le citazioni «Verifica esterna #N V-n (…): VERO/FALSO/PARZIALE» non sono titoli; con una gravità ALTA/MEDIA, un \r o un tag HTML nella riga restano titoli, e con una citazione il merge autonomo dice no (R-986BOT-1, R-987BOT-1, R-988BOT-1, R-989BOT-1, R-990BOT-1)
-34c75a9f chore(revisore): memoria review #991 — APPROVATO CON RISERVE
-9e02e17c chore(revisore): memoria review #990 — APPROVATO CON RISERVE
-e8091c2b chore(revisore): memoria review #989 — APPROVATO CON RISERVE
-03d20d1b chore(revisore): memoria review #988 — APPROVATO CON RISERVE
-2f56d85c chore(revisore): memoria review #987 — BOCCIATO
-928104fe chore(revisore): memoria review #986 — BOCCIATO
-09743dde docs(fine-task): #480, report, stato e handoff con i verdetti #984-BOT e #985-BOT
-d12956a4 fix(bot): riserve minori — mutanti della regex rifattibili da chiunque, grassetto e NBSP nel prefisso, prompt «cerca di più» e come riconoscere il proprio check (verifica esterna #476 V-2, #473 V-2, R-984BOT-1/2)
-d2a3054f chore(revisore): memoria review #985 — APPROVATO CON RISERVE
-28bf1f57 chore(revisore): memoria review #984 — APPROVATO CON RISERVE
+f1bd0f7b fix(bot): V-1 del bot sulla #485 — _A_CAPO_NASCOSTO cercata anche sul testo pulito (un tag spezzato da un invisibile diventa un <br> vero)
+ca4ec8b9 chore(revisore): memoria review #994 — APPROVATO
+7b2cc863 Merge di origin/main d441e4d4 (#484, solo documenti) nel ramo della #485: stato unito a mano (regola 3), log di sessione del ramo
+32681e82 docs(fine-task): #485, report, stato e handoff con i verdetti #992-BOT e #993-BOT
+e18143b8 fix(bot): R-991BOT-1 — merge autonomo «no» con un a capo nascosto (\r, VT, FF, NEL, U+2028/U+2029 seguiti da testo) o un tag HTML che va a capo; prompt: i finding passati si citano come «V-1 della verifica esterna #N», mai a inizio riga (falsi rossi #479 e #480)
+d402d48b chore(revisore): memoria review #993 — APPROVATO
+58a53cd5 chore(revisore): memoria review #992 — APPROVATO CON RISERVE
 ```
 
-NB: il commit di fine-task che contiene questo file non compare in questo log, per costruzione. 09743dde è il fine-task del primo giro, 78ff7991 quello del secondo, 88e455d3 quello del terzo (falso rosso del bot e verdetti nuovi). 1b134864 è il merge di origin/main d441e4d4 (#484, solo documenti): stato unito, log del ramo, nessun file del perimetro. 5f10e274 è il merge di origin/main ffa92163 (#468, solo documenti): stato e memoria sono uniti (regola 3), i log di sessione sono quelli del ramo. Non tocca il perimetro.
+NB: il commit di fine-task che contiene questo file non compare in questo log, per costruzione. 32681e82 è il fine-task del primo giro. 7b2cc863 è il merge di origin/main d441e4d4 (#484, solo documenti): stato unito, log di sessione del ramo tenuti, nessun file del perimetro.
 
 ## §4 VERDETTO DEL REVISORE (per commit motore)
 
-Due commit sono nel perimetro (macchina del bot):
-- d12956a4, review #984-BOT e #985-BOT;
-- a8002cb9, review #986-BOT … #991-BOT. Le prime due bocciano; le successive chiudono via via i finding e l'ultima approva il diff committato.
+Due commit toccano la macchina del bot:
+- e18143b8, coperto dalla review #992-BOT sul primo diff e dalla #993-BOT sul delta che chiude R-992BOT-1;
+- f1bd0f7b, coperto dalla review #994-BOT (V-1 del bot su 32681e82).
 
-Verdetti integrali, incollati nell'ordine.
+Verdetti integrali, incollati:
 
-### Review #984-BOT
+### Review #992-BOT
 
 ## VERDETTO: APPROVATO CON RISERVE
 
-Review #984-BOT sul ramo `claude/bot-riserve-minori`, diff staged sopra 79d2d668: 3 file, +86/−41, sha256 cac071f7. L'indice coincide col working tree; l'hash è lo stesso prima e dopo il commit della memoria. Letture obbligatorie fatte: CLAUDE.md, reports/stato_progetto.md, .claude/agents/memoria_revisore.md.
+Review #992-BOT. Ramo `claude/bot-citazioni-r991`, diff staged sopra ffa92163: 3 file, +73/−0, sha256 7a028f7c. L'indice coincide con il working tree e l'hash era lo stesso prima e dopo la review. Letture fatte: CLAUDE.md (sez. 5, 8, 10), lo stato del progetto (#480) e la memoria, comprese le righe #990-BOT e #991-BOT che stanno sul ramo della #480.
 
 **Elementi del diff esaminati**
-- `tests/test_unit_verifica_bot.py:2305` — 9 mutanti costruiti dal pattern vivo. Rischio: mutanti che non cambiano niente o che nessuno prende. **ok**: la sonda conferma che tutti e 9 cambiano il pattern e cambiano l'esito su almeno una riga. L'asserzione «non cambia niente: va riscritto» protegge da un mutante che diventa nullo quando la regex cambia.
-- `tests/test_unit_verifica_bot.py:2271` — la riga bloccante «Nessun finding ALTA o MEDIA?». Rischio: riga inutile. **ok**: tolta su una copia, il mutante «punto qualsiasi» sopravvive (1 FAIL), quindi serve. Copia ripristinata, identica al repo.
-- `tests/test_unit_verifica_bot.py:2235` e `tests/test_unit_verifica_bot.py:2252` — le due costanti di modulo. Rischio: un caso perso nello spostamento. **ok**: sono le stesse 14 forme tolte e 17 bloccanti di prima, più la riga bloccante nuova.
-- `scripts/bot_esito.py:450` — commento sulla linearità. Rischio: commento ancora inesatto. **ok**, ora è esatto.
-- `scripts/bot_esito.py:451` — **riserva COSMETICA**: la riga è lunga 120 caratteri, e le righe sopra i 100 nel file passano da 5 a 6. È lo stesso tipo della V-2 COSMETICA del bot sulla #469.
-- `.github/workflows/verifica-bot.yml:160` — «ma prima di scriverlo cerca di più…». Rischio: invito a inventare finding, con meno merge autonomi. **ok**: è lo stesso principio che il bot legge già in `.claude/verifica_esterna.md:11` («Un verdetto senza finding è sospetto»); lo fissa l'asserzione a `tests/test_unit_verifica_bot.py:1406`.
-- `.github/workflows/verifica-bot.yml:150` — come il bot riconosce il proprio check. Rischio: affermazione falsa. **ok**, provata in modo indiretto via REST:
-  - sull'head d96eb83d della #476 il check `verifica-bot` dell'App `gas-verificatore` sta nella suite 133595009564, che ha 0 workflow run;
-  - i job `smista`, `verifica` ed `esito` stanno nella suite 133595028268, che è legata al workflow `verifica-bot`.
 
-  Nota COSMETICA: nel prompt «--json» e «name,workflow» sono spezzati su due righe. Anche un commit status ha il campo workflow vuoto, ma è innocuo: il ruleset accetta solo l'App.
-- Contesto `scripts/bot_esito.py:783` (`merge_autonomo`): dei mutanti dell'handoff #476 non coperti da questo test ne ho rifatti due: «controllo tolto» → 3 FAIL, «senza `_senza_invisibili`» → 2 FAIL. Il terzo («filtro applicato in `merge_autonomo`») non l'ho rifatto.
+1. `scripts/bot_esito.py:766` — la nuova `_A_CAPO_NASCOSTO`.
+   - Rischio: chiude R-991BOT-1 senza togliere il merge autonomo ai verdetti puliti veri? Esito: **ok**.
+   - Cache rifatta: 290 verdetti, di cui 3 APPROVATO puliti. La mia regex del #991 avrebbe tolto il merge autonomo alla #459 (2659f842, `<file>`). Con la nuova restano True tutti e 3 (#459, #468, #481).
+   - La nuova scatta su 2 verdetti su 290, entrambi APPROVATO CON RISERVE, che citano `<!--` (#409 35c67d25, #449 4bec7c2d). La vecchia scattava su 82 su 290.
+   - Sonde che danno merge False con `decidi` APPROVE: `<br>`, `</p>`, `\r`, `\r\r\n`, `<DIV x>`, `<details>`, `` `<br>` `` tra backtick, `0<p<1`. È il lato prudente.
+   - Sonde che restano True: CRLF, `\r` in fondo, `<h7>`, `<wbr>`, `<img>`, `&#13;`, `&#x2028;`, `\x1c`, `<branch>`/`<param>`/`<thr>`. Nessuna è un vettore: il testo pubblicato sta in un recinto ``` passato da `_mostra_invisibili` (contesto: `scripts/bot_esito.py:845`). Lì i tag si vedono come testo e VT, FF, NEL, U+2028 e U+2029 diventano `<U+XXXX>`. L'unico a capo che si vede davvero è il `\r` da solo: `_invisibile` lo esclude (`scripts/bot_esito.py:529`) e CommonMark lo tratta come fine riga. Tag e controlli sono quindi prudenza sul significato, come ha deciso M1.
+   - Tempo lineare: 80k caratteri in ≤0,016 s.
+
+2. `scripts/bot_esito.py:792` — il controllo sul testo grezzo prima di `_senza_invisibili`.
+   - Rischio: ordine sbagliato, perché la pulizia toglierebbe i Cc, Zl e Zp. Esito: **ok**.
+   - Mutante «controllo dopo la pulizia»: falliscono **5** test (VT, FF, NEL, U+2028, U+2029), non 6 come nella tua tabella. Rifatto anche su tutta la suite verifica_bot + gasmerge: sempre 5.
+   - Sono uccisi anche «senza `\b`», «senza commento», «senza `/`» e «senza `re.I`».
+   - Unico chiamante di `merge_autonomo`: `scripts/bot_esito.py:945`.
+
+3. `.github/workflows/verifica-bot.yml:166` — la regola nuova del prompt (righe 166-170).
+   - Rischio: conflitto con la #480 o con il parser. Esito: **ok**.
+   - Il prompt è più severo di `_RIGA_TITOLO` (`scripts/bot_esito.py:111`): «1. Verifica esterna» non è un titolo per il parser, ma il prompt lo vieta comunque.
+   - YAML valido; tutte le righe aggiunte sono ≤100 caratteri (conteggio in caratteri).
+   - La patch si applica pulita sopra la #480 (88e455d3) e lì passano 1135 test (1115 + 20).
+
+4. `tests/test_unit_verifica_bot.py:2068` (`NASCOSTI_991`), `tests/test_unit_verifica_bot.py:2103` (segnaposto e CRLF), `tests/test_unit_verifica_bot.py:1189` (prompt).
+   - Rischio: test che non provano la causa. Esito: **ok**. Il caso con la controprova (stesso testo senza la riga dà merge True) isola davvero il controllo.
+   - Sull'indice esportato: 1071 passed; `test_unit_esecutore` 123 passed. Nessuna delle 8 fixture vere in `tests/dati_verifica_bot` fa scattare la regex.
+
+5. `.github/workflows/verifica-bot.yml:169` e `tests/test_unit_verifica_bot.py:2066` — righe che possono attirare un falso rosso. Esito: **riserva** (R-992BOT-1 qui sotto).
 
 **Riserve**
-- **R-984BOT-1 BASSA (tracciamento).** Il bot ha un'ultima review sull'head FINALE della #476, d96eb83d (https://github.com/Gasss23/Gas/pull/476#pullrequestreview-6341556535), con una V-1 BASSA: «**1.** Nessun finding ALTA o MEDIA.», «1. **Nessun…**» e una riga che comincia con NBSP restano bloccanti. Confermato con una sonda: `_gravita_nel_testo` dà ALTA e MEDIA. È un falso rosso, quindi nel verso sicuro. Questa V-1 non è nella fetta, non è tra le voci che «restano fuori» e non è in `reports/stato_progetto.md` su main; è la stessa svista già scritta nella memoria il 24-11. Va registrata nello stato, oppure chiusa qui: ammettere `[*_]` dopo `[.)]` e `_SP` nel prefisso, con un caso nuovo e un mutante.
-- **R-984BOT-2 BASSA.** La docstring di `test_mutanti_della_regex_si_vedono` dice «i mutanti dichiarati nell'handoff, rifatti qui da chiunque», ma il test ne rifà 4 su 7 (numero d'elenco, `[.)]?`, desinenza, `\d`): i 3 su `merge_autonomo` restano non rifattibili da fuori. O si corregge la docstring, o nel report e nello stato si scrive che la V-2 della verifica esterna #476 è chiusa solo per la regex.
-- **COSMETICHE:** la riga lunga a `scripts/bot_esito.py:451`; il comando spezzato su due righe nel prompt.
 
-**Rischi esclusi**
-- Il comportamento reale del bot col nuovo prompt: serve un giro vero su una PR.
-- Il campo `workflow` di `gh pr checks` non l'ho visto direttamente, perché GraphQL dà 403 anche a me. Che sia vuoto lo deduco dalla suite senza workflow run (REST) e da come gh lo ricava (dal codice di gh, che qui non ho verificato).
-- Suite rilanciata: verifica_bot + gasmerge 1061 passed; YAML valido. Kernel non rilanciato: il motore non importa `bot_esito`.
-- origin/main è già a 36049507 (#478), che non tocca nessuno dei 3 file.
+- **R-992BOT-1 (BASSA)**: due righe del diff, dopo alcuni segni, cominciano con «verifica esterna».
+  - Sono `"verifica esterna" (falsi rossi …` nel prompt e `# «VERIFICA ESTERNA», dopo un a capo …` nel commento del test.
+  - Il workflow parte con `pull_request_target`, quindi sulla PR di questa fetta il bot usa il prompt di **main**, senza la regola nuova.
+  - Se il bot cita quelle righe una per una, come ha fatto sulla #480 a 78ff7991 (righe «  - «- Verifica esterna #478 V-1…»», verificato nella cache), `_RIGA_TITOLO` le legge come titoli fuori formato. Risultato: COMMENT definitivo su quello SHA.
+  - Correzione provata in copia: ho riformattato le due righe in modo che «con "verifica esterna"» e «comincia con «VERIFICA ESTERNA»» stiano a metà riga. Dopo, il PROMPT non contiene più titoli, la riga più lunga è di 95 caratteri, il test del prompt passa (lavora sul testo con gli spazi uniti) e la suite dà 1071 passed.
+  - Facoltativo: un test con `assert not be._RIGA_TITOLO.search(PROMPT)`.
 
-**Le voci che restano fuori (la tua domanda)**
-- **R-161-1:** è l'unica che vale una fetta. È l'unico caso in cui il check dà success con una MEDIA nascosta dentro la citazione di una riserva (`merge_autonomo` dice comunque no). Meglio una PR piccola a parte.
-- **Quadratici della #446:** da lasciare aperti. Sono fail-closed: il job può solo scadere senza pubblicare.
-- **Lista bianca di `merge_autonomo`:** cambia la regola di merge, quindi la decide l'operatore.
-- **Cosmetica 2 del #974:** innocua (`con_storico` tiene il NO). Al massimo una frase nel prompt.
+- **COSMETICHE**:
+  - La lista dei tag è fissata dai test solo per br, p, li e div: i mutanti che tolgono ul, `h[1-6]` o details sopravvivono. Basterebbe un parametro sull'intera lista.
+  - La tabella dei mutanti dice 6 per «dopo la pulizia», ma sono 5.
+  - Né la docstring di `merge_autonomo` né la frase «NO, ci sono riserve» di `componi_corpo` nominano la causa nuova. La frase imprecisa c'era già, come per R-976BOTM-1.
 
-Il merge lo decide l'operatore: la PR tocca la macchina del bot.
+**Non verificato**
 
-**Memoria**
+- La resa nel browser di U+2028, VT, FF e NEL non l'ho controllata: nel corpo pubblicato diventano comunque `<U+XXXX>`.
+- Non ho visto il comportamento del bot vero su questa PR: non si riproduce qui.
+- Non ho eseguito la suite intera del kernel: ho eseguito solo verifica_bot, gasmerge ed esecutore, perché il diff non tocca gas.py, brains/ o modules/.
+- Il test dell'orfano del backup (#482) è fuori da questo diff, come dichiarato.
 
-Riga #984-BOT e una lezione in `/home/user/Gas/.claude/agents/memoria_revisore.md`, committate da sole (0f79a56d). Il diff staged è rimasto intatto.
+**Note**
 
-### Review #985-BOT
-
-## VERDETTO: APPROVATO CON RISERVE
-
-Review #985-BOT, delta sul #984-BOT. Diff staged del ramo `claude/bot-riserve-minori`, sopra d1297918 e 28bf1f57: 3 file, +103/−44, sha256 405df102, uguale prima e dopo. L'indice coincide col working tree. Ho letto CLAUDE.md (§5, §10), le voci del bot in `reports/stato_progetto.md` e le lezioni pertinenti in `.claude/agents/memoria_revisore.md`.
-
-**Elementi esaminati**
-- `scripts/bot_esito.py:460` — nuovo prefisso `^[ \t  >*_•-]*(?:[0-9]{1,3}[.)][ \t  *_]*)?`. Rischio: quadratico. **ok**: la classe di testa e quella dopo il numero sono separate dalle cifre e da `[.)]`, che sono obbligatori, e nessuna delle due contiene `N`. Sonde fino a 160k caratteri (NBSP in testa, «1.» + classe, testa + numero + classe, righe ripetute, «Nessun» + coda): tutte sotto 0,007 s, crescita lineare.
-- `scripts/bot_esito.py:460` — rischio: togliere una riga con un finding vero. **ok**, restano bloccanti con ALTA/MEDIA nel risultato:
-  - «**1.** Nessun finding ALTA o MEDIA, ma V-2 MEDIA» (in `decidi` dà COMMENT);
-  - «1. **Nessun…**, tranne V-3 (MEDIA)»;
-  - «**1.** Nessun….** V-2 (MEDIA)»;
-  - «**12345.** Nessun…», «1.**5.** Nessun…», «1. 2. Nessun…»;
-  - « 1 Nessun…», con thin space e con ZWSP in testa.
-- `tests/test_unit_verifica_bot.py:2267`, `tests/test_unit_verifica_bot.py:2271` — «12345.» e «1 Nessun» sono in `_FORME_BLOCCANTI`. **ok**: confermato con una sonda, non vengono tolti.
-- `scripts/bot_esito.py:786` (contesto, `merge_autonomo`) — con le tre forme nuove `decidi` dà APPROVE e `merge_autonomo` dà False. **ok**: la regola dell'operatore resta rispettata.
-- `tests/test_unit_verifica_bot.py:2328` — docstring di `test_mutanti_della_regex_si_vedono` (R-984BOT-2). **ok**:
-  - «4 su 7» confrontato con l'handoff della #476 (`git show 79d2d668^2`): esatto;
-  - i 3 mutanti su `merge_autonomo` li ho rifatti su una copia dell'indice: controllo tolto 3 FAIL, filtro applicato 5 FAIL, invisibili 2 FAIL. Quindi la frase «li coprono i test del no» è vera.
-- `tests/test_unit_verifica_bot.py:2309` — mutanti nuovi «senza grassetto dopo il numero», «senza U+00A0 in testa», e «senza numero d'elenco» aggiornato. **ok**: muoiono tutti, il test passa.
-- `.github/workflows/verifica-bot.yml:152` — backtick nel PROMPT. Rischio: interpolazione da parte della shell. **ok**: `env.PROMPT` è usato solo come input `prompt:` dell'action (righe 230, 246, 262), nessun blocco `run:` lo interpola; YAML valido.
-- Cosmetiche del #984 chiuse: in `scripts/bot_esito.py` nessuna riga oltre i 100 caratteri; il comando `gh pr checks` sta su una riga sola.
-- Suite: verifica_bot 940 passed; verifica_bot + gasmerge 1066 passed. Il delta di +5 torna con le 3 forme e i 2 mutanti nuovi.
-
-**Riserve**
-- **R-985BOT-1 COSMETICA (test).** Ho generato in automatico i mutanti che tolgono un'opzione alla volta dalle classi. Restano vivi quelli sulle opzioni nuove: U+202F in testa; U+00A0, U+202F e `_` dopo il numero.
-  - Toglierle rende il filtro più stretto, cioè blocca di più: non nasconde finding.
-  - Però il commento a `scripts/bot_esito.py:451` dice U+202F «anche in testa» e nessun caso lo prova.
-  - Fix: aggiungere a `_FORME_TOLTE` « Nessun finding ALTA o MEDIA.», «1. Nessun…», «1. Nessun…» e «1._Nessun finding ALTA o MEDIA_». Le ho provate: vengono tolte e resta solo BASSA.
-- Nota di processo, non bloccante: lo stato non è nel diff. A fine task `reports/stato_progetto.md` deve registrare la chiusura di R-984BOT-1 e R-984BOT-2 e questa R-985BOT-1.
-
-**Rischi esclusi**
-- Il trattamento interno del prompt da parte di claude-code-action (SHA cab360f6): il sorgente dell'action non è nel repo. I backtick sono quasi certamente innocui, perché il prompt passa come input dell'action e non da una shell. La prova vera sarà il primo giro del bot dopo il merge, dato che gira il workflow di main.
-- Il comportamento del modello del bot davanti a «cerca di più»: non verificabile in dev.
-
-**Memoria**
-
-Riga `#985-BOT` in coda a `/home/user/Gas/.claude/agents/memoria_revisore.md`, committata con `scripts/commit_memoria_revisore.sh` (d2a3054f, solo quel file). Staged invariato (sha 405df102). Nessuna lezione nuova: vale quella del 2026-12-10 sui mutanti generati in automatico, un'opzione alla volta.
-
-Il ramo tocca la macchina del bot: il merge lo decide l'operatore.
+- La memoria è committata da `scripts/commit_memoria_revisore.sh`: commit 58a53cd5 sopra ffa92163, quindi HEAD si è spostato. Il diff staged è rimasto uguale (7a028f7c).
+- Ho aggiunto una lezione in memoria: cercare nel diff le righe che rispondono a `^\W*verifica esterna`.
+- Ricordati di scrivere in `reports/stato_progetto.md` la chiusura di R-991BOT-1, che oggi nello stato non c'è.
+- Il worktree `/tmp/claude-0/s/018909214455/scratchpad/wt480` è tuo e non l'ho toccato. I miei file temporanei sono in `/tmp/claude-0/s/018909214455/scratchpad/rev992`.
 
 ---
 
-### Review #986-BOT
+### Review #993-BOT
 
-## VERDETTO: BOCCIATO
+## VERDETTO: APPROVATO
 
-Review #986-BOT. Ho esaminato il diff staged nel worktree `/tmp/claude-0/s/018909214455/scratchpad/wt480`: ramo claude/bot-riserve-minori, PR #480, base 09743dde. Sono 3 file, +75/−2. Lo sha256 del diff staged comincia con 905a6ce8. L'indice coincide col working tree. Prima della review ho letto CLAUDE.md, reports/stato_progetto.md e la memoria del revisore, che contiene la lezione del 2026-11-05 e il precedente #672-M2.
+Review #993-BOT: controllo del delta rispetto alla #992-BOT. Ramo `claude/bot-citazioni-r991`, diff staged sopra 58a53cd5: 3 file, +81/−0, sha256 del diff staged c043e3b9. L'indice coincide col working tree (nessuna modifica fuori dallo staging). Prima della review ho letto CLAUDE.md (sez. 5, 8, 10), `reports/stato_progetto.md` e la mia memoria.
 
 **Elementi del diff esaminati**
+- `.github/workflows/verifica-bot.yml:166` — nuova regola del prompt sulla forma delle citazioni. Rischio: che una riga del prompt sembri un titolo quando il bot la cita. Ho riletto il PROMPT così come lo produce lo YAML e l'ho passato a `_RIGA_TITOLO`: zero titoli. Esito: ok.
+- `.github/workflows/verifica-bot.yml:169` — la riga ora comincia con «parole "verifica esterna"…», quindi `^\W*VERIFICA ESTERNA\b` non risponde più. R-992BOT-1 è chiusa. Ho cercato `^.\W*verifica esterna` in tutto il diff, righe aggiunte e di contesto: nessun risultato. Esito: ok.
+- `.github/workflows/verifica-bot.yml:170` — «mai tag HTML come <br> o <p>». Rischio: `_A_CAPO_NASCOSTO` trova nel prompt «<br» e «<p», quindi un verdetto del bot che cita questa riga perde il merge autonomo. È il lato prudente: decide l'operatore, nessun merge sbagliato. In pratica non pesa, perché le PR sulla macchina del bot sono già `neutral`. Esito: ok (solo osservazione, non è una riserva).
+- `tests/test_unit_verifica_bot.py:1200` — `assert not be._RIGA_TITOLO.search(PROMPT)`. Rischio: un'asserzione che non uccide niente. Mutante «prompt con riga che comincia con "verifica esterna"» → 1 failed, quindi l'asserzione funziona. Esito: ok.
+- `tests/test_unit_verifica_bot.py:2069` — commento di `NASCOSTI_991` riformattato. Rischio: che una riga sembri ancora un titolo. Ora la riga comincia con «# parole del titolo», quindi non risponde. Esito: ok.
+- `tests/test_unit_verifica_bot.py:2089` — un caso per ciascun tag di `_A_CAPO_NASCOSTO`, con la controprova senza la riga (stesso verdetto, merge autonomo True). Rischio: lista dei tag senza test, cioè la mia cosmetica del #992. Mutanti rifatti da me (file ripristinati, `cmp` ok): senza ul → 1 failed, senza h[1-6] → 2 failed, senza details → 1 failed, senza th (thead resta) → 1 failed. Tutti uccisi. Esito: ok, la cosmetica del #992 sulla lista è chiusa.
+- `scripts/bot_esito.py:766` e `scripts/bot_esito.py:792` — invariati rispetto al #992 (controllo sul testo grezzo prima di `_senza_invisibili`). Li ho controllati di nuovo solo come contesto. Esito: ok.
 
-1. `scripts/bot_esito.py:133` — la nuova `_CITAZIONE_FINDING_PASSATO`. Esenta le righe «verifica esterna #N / PR #N / su <sha>» seguite da un id di finding. Rischio esaminato: un varco per un secondo titolo con un esito diverso dal campo `verdetto`. Esito: **blocco**, dettagli in R-986BOT-1.
-2. `scripts/bot_esito.py:135` — il lookahead `(?![^\n]*\b(?:approvat|bocciat|respint|negat))`. Rischio esaminato: se la lista basta. Esito: **blocco**, non basta (vedi sotto).
-3. `scripts/bot_esito.py:697` — l'esenzione agganciata nel ciclo dei titoli di `_decidi_verdetto`. Rischio esaminato: cosa vedono gli altri controlli sulla riga esentata. Esito: **blocco**. Prima di «FINDING:» gravità ed etichette non si cercano (contesto: `scripts/bot_esito.py:485`, `_dopo_finding`), quindi la riga esentata non la legge più nessun controllo. Il sì passa anche per `merge_autonomo` (contesto: `scripts/bot_esito.py:772`).
-4. `tests/dati_verifica_bot/verdetto_479_032a780e.txt:5` — la fixture. Rischio esaminato: fixture ritoccata. Esito: **ok**. È identica byte per byte al verdetto della review 6356147693 sulla #479, scaricato via API. Con il codice di HEAD dà COMMENT «verdetto ambiguo», con quello dell'indice dà APPROVE: il falso rosso è riprodotto ed è chiuso.
-5. `tests/test_unit_verifica_bot.py:1713` — i 9 casi parametrizzati. Ho rifatto i mutanti dichiarati: esenzione tolta → 5 FAIL, lookahead tolto → 3 FAIL, **confermati**. Le radici `respint` e `negat`, tolte una alla volta, non fanno fallire nessun test (cosmetica).
-6. Suite verifica_bot + gasmerge: **1076 passed**, confermato su una copia dell'indice. Linearità: **ok**. Ho misurato 11 input avversari a n, 2n e 4n fino a 160k caratteri: crescita lineare, al massimo 0,005 s. Il prefisso esclude ❌.
+**Prove eseguite da me** (sull'indice esportato in /tmp/claude-0/s/018909214455/scratchpad/idx993)
+- `test_unit_verifica_bot.py` + `test_unit_gasmerge.py`: 1101 passed, come hai dichiarato.
+- Righe aggiunte: nessuna supera i 100 caratteri e nessuna risponde a `_RIGA_TITOLO`.
+- Lo YAML si carica e non ci sono espressioni `${{ }}` nuove: nessuna nuova superficie di injection in `pull_request_target`.
 
-**R-986BOT-1 ALTA, bloccante** (recidiva di R-672-1-M2 e della lezione del 2026-11-05: un'esenzione va scritta a lista bianca, mai a lista nera di parole di esito)
+**Wall of Shame e guardrail**: il diff non tocca il motore (gas.py, brains/, modules/). Niente slicing della history, niente simulazione dei tool, i provider non sono toccati. Il test di round-trip agentico (sez. 7) non serve.
 
-Ho preso un testo con titolo «VERIFICA ESTERNA #480 — APPROVATO», campo APPROVATO e `finding` [], e ho messo la riga nei CLAIM VERIFICATI. Queste 16 righe passano da COMMENT (HEAD) ad APPROVE (indice), **con merge_autonomo True**:
-- «Verifica esterna #480 V-1 boccia la PR»
-- «… respinge la PR»
-- «…: FALLITA»
-- «…: KO»
-- «…: FAILED»
-- «…: REJECTED»
-- «…: NOT APPROVED»
-- «…: ❌»
-- «… rigettata»
-- «…: disapprovata»
-- «…: la PR non passa»
-- «…: non mergiare»
-- «… — esito: NO»
-- «BOCCIАTO» con la A cirillica
-- «Verifica esterna su 3b92254 V-1: KO»
-- «Verifica esterna su 3b92254 V-1 FALLITA»
+**Rischi esclusi (non verificati)**
+- Comportamento reale del bot su questa PR non verificato: usa il prompt di main (`pull_request_target`) e potrebbe riscrivere a modo suo una citazione, mettendo all'inizio di una riga il testo citato nella docstring di `tests/test_unit_verifica_bot.py:1189` («- Verifica esterna #478 V-1: VERO»). Non si può riprodurre in dev. Il rischio residuo è un falso rosso, quindi la decisione va all'operatore, mai un merge sbagliato.
+- Suite del kernel non rieseguita: il diff non tocca il motore.
 
-Le ultime due riaprono la forma «su <sha>», che la #672-M2 aveva chiuso a lista bianca.
+**Note per il fine-task (non sono riserve nuove)**
+- Le cosmetiche del #992 (docstring di `merge_autonomo` e frase «NO, ci sono riserve» in `componi_corpo`, che non nominano la causa nuova) restano aperte. Come hai detto, vanno tracciate nello stato.
+- R-992BOT-1 e R-991BOT-1 vanno chiuse nello stato.
+- Correzione da riportare: il mutante «dopo la pulizia» dà 5 failed, non 6.
 
-Correzione provata in copia: dopo l'id serve una lista bianca sull'inizio della coda, cioè il formato del protocollo (`.claude/verifica_esterna.md:43`, «ciascuno VERO/FALSO + prova»). Il lookahead resta come seconda barriera.
-```
-r"^[ \t>*_•-]*verifica esterna\s+(?:(?:PR\s*)?#\d+|su\s+[0-9a-f]{7,40})\s+[VRF]-\d+"
-r"(?:\s*\([^()\n]*\))?\s*:\s*(?:VERO|FALSO|PARZIALE)\b"
-r"(?![^\n]*\b(?:approvat|bocciat|respint|negat))"
-```
-Risultati della correzione:
-- la fixture resta APPROVE;
-- 16 righe su 16 tornano COMMENT;
-- la regex resta lineare;
-- nella suite cambiano solo 2 casi del test, i due «chiusa» inventati (`tests/test_unit_verifica_bot.py:1716` e la riga «su 558e1d85 … chiusa nella #480»): vanno riscritti con «: VERO» oppure portati a False.
+**Memoria**: aggiunte la riga contatore #993-BOT e una lezione (sondare il PROMPT reso da YAML contro OGNI rilevatore di bot_esito, non solo quello della fetta). Commit atomico d402d48b con `scripts/commit_memoria_revisore.sh`. Lo staging è intatto: 3 file, sha256 c043e3b9 uguale a prima.
 
-Calibrazione: ho scaricato 281 verdetti del bot sulle PR 400-480. Le uniche righe di questa forma sono le 4 della #479, tutte «: VERO». PARZIALE compare nella #451.
-
-**Preesistenti, fuori dal diff (BASSA, per una fetta a parte; li decide l'operatore perché toccano la macchina del bot)**
-- Già a HEAD un `\r` (a capo per CommonMark, quindi una riga a sé nella review) fa passare un titolo finto dopo qualsiasi riga: «- nota\rVERIFICA ESTERNA #480 — FALLITA» → APPROVE. Anche con la correzione sopra, «…: VERO\rVERIFICA ESTERNA #480 — FALLITA» passa.
-- Già a HEAD «- V-1 (ALTA): non chiusa» prima di FINDING dà APPROVE con merge autonomo.
-
-**COSMETICHE**
-- Radici `respint` e `negat` senza test.
-- Riga di 101 caratteri a `tests/test_unit_verifica_bot.py:1726`.
-
-**Rischi esplicitamente esclusi**
-- Il giro vero del bot su GitHub con la regex nuova (workflow, check, titolo del merge autonomo) non è verificato: gira solo dopo il merge e non si riproduce qui. Ho provato `decidi` e `merge_autonomo` in locale.
-- Varianti in grassetto («**Verifica esterna #478 V-1**: VERO») non provate a fondo: con la lista bianca proposta tornerebbero rosse, dalla parte sicura. Se servono, il nome è `[*_]*` subito prima di `\s*:`, senza mettere un secondo `\s*` accanto al primo.
-
-**Memoria**: riga contatore `#986-BOT` più una lezione nuova (prima di approvare un'esenzione, chiedersi quali altri controlli leggono ancora la riga esentata), aggiunte in `/tmp/claude-0/s/018909214455/scratchpad/wt480/.claude/agents/memoria_revisore.md`. Committate nel worktree con lo script (CLAUDE_PROJECT_DIR puntato al worktree): commit 928104fe, solo quel file. Il diff staged è intatto (hash 905a6ce8). Non ho toccato `/home/user/Gas`.
-
-Copie e sonde, se vuoi rifarle: `/tmp/claude-0/s/018909214455/scratchpad/r986/` (`probe_var.py` per le varianti, `probe_tempo.py` per la linearità, `prop/` con la correzione applicata).
+File rilevanti:
+- /home/user/Gas/.github/workflows/verifica-bot.yml
+- /home/user/Gas/tests/test_unit_verifica_bot.py
+- /home/user/Gas/scripts/bot_esito.py
+- /home/user/Gas/.claude/agents/memoria_revisore.md
 
 ---
 
-### Review #987-BOT
+### Review #994-BOT
 
-## VERDETTO: BOCCIATO
+## VERDETTO: APPROVATO
 
-Review #987-BOT, delta sul #986-BOT. Ho esaminato il diff staged su `claude/bot-riserve-minori` sopra 928104fe: 3 file, +107/−3, sha256 del diff staged ed3e904e. Indice e working tree coincidono. Ho fatto le tre letture obbligatorie: CLAUDE.md, stato_progetto e memoria.
-
-**Motivo bloccante, R-987BOT-1 MEDIA.** È una regressione del gate verso il merge autonomo. Il buco c'era già nella correzione che ti ho proposto al #986: l'errore è mio, tu l'hai applicata alla lettera.
-- **Il buco:** la parentesi `[^()\n]*` e la coda libera dopo VERO/FALSO accettano gravità bloccanti. Questo va contro il precedente R-672-1, scritto nello stesso file: «: V-1 (ALTA)» deve restare un titolo.
-- **Perché pesa:** prima di FINDING nessun altro controllo legge queste gravità.
-- **Prova, fatta su copia di HEAD e su copia dell'indice.** Le righe sotto davano COMMENT a HEAD. Adesso danno APPROVE con `merge_autonomo` True:
-  - «- Verifica esterna #480 V-1 (ALTA): FALSO, ancora aperta»
-  - «… V-1 (MEDIA): VERO»
-  - «… su 3b92254 V-1 (ALTA): FALSO»
-  - «… V-1 (HIGH): FALSO»
-  - «…: FALSO, resta MEDIA»
-  - la coda libera fa lo stesso: «…: FALSO, KO, non mergiare», «…: VERO, ma da bocciare», «…VERO\rVERIFICA ESTERNA #480 — KO».
-
-**Correzione, provata su una copia.** Esito della prova:
-- le 5 righe con gravità tornano COMMENT;
-- la coda libera e il caso `\r` danno APPROVE senza merge autonomo;
-- la fixture #479 resta APPROVE;
-- la suite resta a 1095 passed;
-- nessun falso rosso su «alta», «bloccante», «in media» dentro le prove.
-```python
-# in _decidi_verdetto (scripts/bot_esito.py:700)
-        if _CITAZIONE_VERIFICA_PASSATA.match(riga) or (
-                _CITAZIONE_FINDING_PASSATO.match(riga)
-                and not _gravita_nel_testo("FINDING:\n" + riga) & set(GRAVITA_BLOCCANTI)):
-            continue
-# in merge_autonomo, subito dopo scripts/bot_esito.py:798
-    if any(_CITAZIONE_FINDING_PASSATO.match(r) for r in _RIGA_TITOLO.findall(testo)):
-        return False
-```
-Togliere il merge autonomo quando c'è una citazione costa quasi niente. Nei 281 verdetti scansionati al #986 questa forma compare solo nelle 4 righe della #479, che è un verdetto CON RISERVE.
-
-Test da aggiungere:
-- le 5 righe con gravità → COMMENT e merge False;
-- sulle righe True, oggi si guarda solo l'esito: aggiungere `merge_autonomo` False;
-- le righe della coda libera → APPROVE e merge False;
-- mutanti: togliere l'una o l'altra delle due aggiunte deve far fallire almeno un test.
+Review #994-BOT. È un delta sulla PR #485, ramo `claude/bot-citazioni-r991`: 2 file staged, +4/−0. L'indice coincide col working tree e lo sha256 del diff staged è e4d92913, uguale prima e dopo la review. Prima di revisionare ho letto CLAUDE.md (sez. 5, 8, 9, 10), reports/stato_progetto.md e la mia memoria (fino al #993-BOT).
 
 **Elementi del diff esaminati**
-1. scripts/bot_esito.py:137 — coda a lista bianca «(parentesi)? : VERO|FALSO|PARZIALE». Rischio: lista nera del #986. Le 16 righe avversarie tornano COMMENT con merge False. Mutante «coda tolta»: 17 FAIL. La parentesi però accetta qualsiasi contenuto, gravità comprese: **blocco** (R-987BOT-1).
-2. scripts/bot_esito.py:138 — lookahead sulle radici di esito, come seconda barriera. Mutante «lookahead tolto»: 2 FAIL. Le radici `approvat` e `bocciat` hanno mutanti vivi, perché i vecchi casi ora li ferma la lista bianca. `negat` prende anche «negativo» («VERO, il caso negativo è coperto» → COMMENT, falso rosso). Nessuna radice prende «bocciare». **Riserva, COSMETICA.**
-3. scripts/bot_esito.py:700 — esenzione nel ciclo dei titoli. Mutante «esenzione tolta»: 5 FAIL, come dichiarato. Regex lineare: misurata su n, 2n e 4n caratteri fino a 80k, al massimo 0,005 s. **Ok.**
-4. scripts/bot_esito.py:120 — contesto: il commento del precedente R-672-1. Lo cito come prova di R-987BOT-1.
-5. tests/test_unit_verifica_bot.py:1715 — `RIGHE_AVVERSARIE_986` e i casi nuovi per `respint` e `negat` (mutanti uccisi, 1 FAIL ciascuno). **Ok.** tests/test_unit_verifica_bot.py:1739 — il caso «chiusa nella #480» ora dà False. **Ok.**
-6. tests/test_unit_verifica_bot.py:1755 — il ramo True guarda solo `esito[0]` e mai `merge_autonomo`, per questo il buco non si vede nella suite. **Riserva:** coperta dai test chiesti sopra.
-7. tests/dati_verifica_bot/verdetto_479_032a780e.txt:5 — il testo della fixture è contenuto nel corpo della review 6356147693, riletta via API oggi. Con l'indice dà APPROVE. **Ok.** Le righe oltre i 100 caratteri sono solo nella fixture; nel codice Python tutte ≤100.
-
-Ho rifatto tutti i mutanti dichiarati e i numeri coincidono: 5, 2 e 17 FAIL; 1095 passed sulle suite verifica_bot e gasmerge.
-
-**Cosmetiche** (oltre al punto 2):
-- mutanti vivi su quattro punti:
-  - il `\b` dopo VERO/FALSO/PARZIALE (verso il largo: «VEROSIMILE»);
-  - i due punti «:» resi facoltativi (verso il largo);
-  - `[VRF]` → `V` (verso lo stretto: manca un caso R-/F- che deve passare);
-  - il `\b` del lookahead;
-- forme che non vengono esentate e danno quindi un falso rosso che ferma tutto: «**Verifica esterna #478 V-1**: VERO», «V-1 e V-2: VERO», parentesi annidate. È un limite da dichiarare.
-
-**Risposta alla tua domanda sui due preesistenti**
-- «V-1 (ALTA)» prima di FINDING: la parte che apre questo diff, cioè le righe esentate, va chiusa adesso: è R-987BOT-1. Il caso generale resta fuori: con altri prefissi, per esempio «- Bot #480 V-1 (ALTA): FALSO», dà già APPROVE con merge autonomo a HEAD. Chiuderlo toglierebbe il merge autonomo a ogni verdetto che cita gravità passate: è una scelta dell'operatore, da fare in una fetta a parte.
-- `\r`: resta fuori, in una fetta a parte. Con la seconda aggiunta, il caso combinato con una citazione perde comunque il merge autonomo.
-
-**Rischi esclusi, non verificati**
-- Non ho rilanciato il bot vero (il modello LLM) sull'head, quindi non so se oggi scrive gravità tra parentesi nelle citazioni.
-- La frequenza delle forme viene dalla scansione del #986 (281 verdetti, PR 400-480), non rifatta.
-- Il tasso di falsi rossi della prima aggiunta è misurato solo sulle mie sonde, non su verdetti veri.
-- Non ho eseguito CI né `check_verdetto.py`.
-
-**Memoria**
-- riga `#987-BOT` più una lezione: una lista bianca proposta va provata contro i NO già documentati dalla forma sorella e anche contro `merge_autonomo`;
-- commit 2f56d85c nel worktree `/tmp/claude-0/s/018909214455/scratchpad/wt480`;
-- il diff staged è intatto (sha256 sempre ed3e904e);
-- `/home/user/Gas` non toccato.
-
-File utili:
-- /tmp/claude-0/s/018909214455/scratchpad/r987/mutanti.py (20 mutanti)
-- /tmp/claude-0/s/018909214455/scratchpad/r987/sonda.py (confronto HEAD/indice)
-- /tmp/claude-0/s/018909214455/scratchpad/r987/fix/scripts/bot_esito.py (correzione provata)
-
----
-
-### Review #988-BOT
-
-## VERDETTO: APPROVATO CON RISERVE
-
-Review #988-BOT: controllo della sola parte nuova rispetto alla #987-BOT, sul ramo claude/bot-riserve-minori (PR #480). Il diff staged è sopra 2f56d85c, 3 file +154/−3. Lo sha256 del diff staged è 2317129e…, identico prima e dopo la review. Indice e working tree coincidono. Ho fatto le tre letture obbligatorie: CLAUDE.md §5, reports/stato_progetto.md (letto per parti) e la memoria del revisore.
-
-**R-987BOT-1 è chiusa come l'avevo proposta.**
-
-**Elementi del diff esaminati**
-- `scripts/bot_esito.py:703` — una citazione di finding passati non conta come titolo solo se `_gravita_nel_testo("FINDING:\n" + riga)` non trova ALTA o MEDIA.
-  - Rischio esaminato: una citazione che porta una gravità bloccante e viene lo stesso esentata.
-  - Prova: 42 righe avversarie. Gravità tra parentesi in ogni forma (Alta, alta, CRITICAL, grave, bloccante, ALTA-MEDIA, MEDIA-BASSA), «FALSO, ancora ALTA», «gravità alta», «[ALTA]», «{MEDIA}», «FALSO—ALTA», «FALSO,ALTA» danno tutte COMMENT. Caratteri invisibili attaccati alla gravità danno COMMENT («caratteri invisibili attaccati a una gravità»).
+- `scripts/bot_esito.py:795` — Aggiunge un secondo `_A_CAPO_NASCOSTO.search` sul testo già passato da `_senza_invisibili`.
+  - Rischio esaminato: il nuovo controllo potrebbe creare falsi positivi o lasciare buchi.
+  - Ho confrontato HEAD e indice sugli stessi casi. Passano da merge True a False solo i tag e i commenti spezzati da un invisibile: «<b​r>», «<⁠p>», «</​p>», «<!​--», soft hyphen, selettore U+FE0F, bidi U+202E. Restano True «<​branch>», «<​file>» e «b + U+0301 + r» (Mn non viene tolto).
+  - Il primo controllo sul testo grezzo serve ancora: VT, FF, NEL, U+2028 e U+2029 sono tolti dalla pulizia e il secondo non li vedrebbe più.
   - Esito: ok.
-- `scripts/bot_esito.py:807` — `merge_autonomo` dice False se una riga titolo è una citazione di finding passati.
-  - Rischio esaminato: una coda libera («: FALSO, KO, non mergiare») che apre il merge autonomo.
-  - Prova: tutte le 42 righe danno merge False. Il controllo scansiona tutto il testo, quindi vale anche dopo FINDING. Unico chiamante: `scripts/bot_esito.py:954`, il titolo del check.
+- `tests/test_unit_verifica_bot.py:2085` e `tests/test_unit_verifica_bot.py:2086` — Due casi nuovi in `NASCOSTI_991`.
+  - Rischio esaminato: test che non distinguono il codice nuovo dal vecchio.
+  - Ho rifatto il mutante «senza secondo controllo» sull'indice esportato: 2 failed, proprio sull'asserzione di `tests/test_unit_verifica_bot.py:2100`. Poi ho ripristinato il file (cmp ok).
   - Esito: ok.
-- `scripts/bot_esito.py:135` — commento R-987BOT-1: descrive esattamente il codice. Esito: ok.
-- `tests/test_unit_verifica_bot.py:1772` — prima verifica che la regex combaci, poi pretende COMMENT: così lega il test proprio al controllo della gravità. Esito: ok.
-- `tests/test_unit_verifica_bot.py:1788` — controprova v2: senza la citazione lo stesso verdetto ha merge True, quindi il False viene dalla citazione. Esito: ok. Contiene però la riga di R-988BOT-1 (riserva).
-- `tests/dati_verifica_bot/verdetto_479_032a780e.txt:1` — la fixture è ancora contenuta, identica, nel corpo della review 6356147693 (riscaricato via API). Dà APPROVE sia con LF sia con CRLF. Esito: ok.
-
-**Prove rifatte**
-- Suite verifica_bot + gasmerge: 1104 passed.
-- Mutanti, su una copia dell'indice in /tmp/claude-0/s/018909214455/scratchpad/mut988 (file ripristinato, cmp ok):
-
-| Mutante | Casi falliti |
-|---|---|
-| senza controllo della gravità | 5 |
-| senza «no» al merge | 8 |
-| qualsiasi gravità, BASSA compresa | 2 |
-| solo ALTA | 3 |
-| regex SHA del #329 al posto della nuova | 8 |
-| scansione solo dopo FINDING | 8 |
-| controllo solo sulla prima riga | 8 |
-
-  - Due mutanti sono equivalenti, quindi non contano: il prefisso «FINDING:\n» tolto (senza sezione FINDING `_gravita_nel_testo` legge tutto) e `.search` al posto di `.match` (la regex comincia con ^ senza re.M).
-- Linearità: 1000, 2000 e 4000 righe di citazione danno 0,17, 0,33 e 0,68 s. Una riga di 20k, 40k e 80k parole cresce in modo lineare.
-
-**Riserve (da tracciare in stato_progetto.md)**
-- **R-988BOT-1 BASSA.** La riga «- Verifica esterna #478 V-1: VERO\rVERIFICA ESTERNA #480 — KO» peggiora rispetto a HEAD.
-  - Su HEAD dà COMMENT; ora dà APPROVE con merge False (sonda su `git show HEAD:scripts/bot_esito.py`).
-  - Il test a `tests/test_unit_verifica_bot.py:1788` la fissa come comportamento atteso, senza dire che è un limite.
-  - Correzione provata in copia: nella regex della citazione il lookahead diventa `(?![^\n]*(?:\b(?:approvat|bocciat|respint|negat)|\r[^\n]))`. Cambia solo quella riga del test (1 failed / 1103 passed, la riga va spostata tra i casi COMMENT). La fixture resta APPROVE con LF e con CRLF, e la crescita resta lineare.
-  - In alternativa: lasciarla com'è, ma marcarla nel test come limite noto e tracciarla nello stato insieme al `\r` generico. Lì decide l'operatore.
-- **R-988BOT-2 BASSA (tracciamento).** Resta un falso rosso, prudente (fail-closed), come R-672-1.
-  - Caso: una citazione legittima di un finding passato ALTA o MEDIA, per esempio «- Verifica esterna #474 V-1 (MEDIA): VERO, chiusa dal fix», resta un titolo e dà «verdetto ambiguo».
-  - È una forma probabile ogni volta che una fetta chiude una MEDIA: va scritta nello stato, così il prossimo rosso si riconosce subito.
-
-**Cosmetiche**
-- Le lacune di vocabolario dell'esenzione sono le stesse di `_gravita_nel_testo` (stato, voce 5). Danno APPROVE con merge False: «resta bloccante», «finding grave aperto», «ALTAMENTE grave», lettere a tutta larghezza, cirillico, lettere spaziate. Non è un problema nuovo.
-- Nell'handoff, i mutanti che indichi con «1 FAIL» falliscono su 5 e su 8 casi parametrizzati, nel conteggio di pytest.
-- Le cosmetiche del #987 (radici approvat e bocciat, negat che prende «negativo», i `\b`, il «:» facoltativo) vanno bene come le tracci tu: con il «no» al merge su ogni citazione nessuna va chiusa ora.
-
-**Rischi esplicitamente esclusi**
-- Non ho fatto girare il workflow vero verifica-bot.yml su GitHub: resta non verificato.
-- Non ho verificato come GitHub mostra un `\r` isolato nel commento: l'ho supposto un a capo, secondo CommonMark.
-- Restano fuori, come deciso: il caso generale «V-1 (ALTA)» con altri prefissi prima di FINDING e il `\r` generico (righe che iniziano con una lettera).
-- Kernel e altre suite non rifatte: il diff non le tocca.
-
-**Memoria**
-- Riga #988-BOT e una lezione aggiunte a /tmp/claude-0/s/018909214455/scratchpad/wt480/.claude/agents/memoria_revisore.md.
-- Commit 03d20d1b («chore(revisore): memoria review #988 — APPROVATO CON RISERVE»), fatto dal worktree con `env -u CLAUDE_PROJECT_DIR` per non finire in /home/user/Gas.
-- Il diff staged è rimasto intatto (sha256 sempre 2317129e…). /home/user/Gas non è stato toccato.
-
----
-
-### Review #989-BOT
-
-## VERDETTO: APPROVATO CON RISERVE
-
-Review #989-BOT, controllo delle sole modifiche fatte dopo il #988-BOT. Ramo `claude/bot-riserve-minori` (PR #480), lavoro solo nel worktree /tmp/claude-0/s/018909214455/scratchpad/wt480; /home/user/Gas non l'ho toccato. Le modifiche in staging sono 3 file, +167/−3. Hash del diff in staging: 31af3be5 prima e dopo la review. Indice e working tree sono uguali. Ho letto CLAUDE.md §5, `reports/stato_progetto.md` e la mia memoria (lezioni del 15-12 comprese).
-
-**Elementi del diff esaminati**
-- `scripts/bot_esito.py:142`: la regola che riconosce una citazione di un finding passato ora rifiuta la riga se dopo VERO/FALSO/PARZIALE c'è un ritorno a capo (`\r`) seguito da testo (`|\r[^\n]`). Rischi esaminati:
-  - un titolo finto nascosto dopo il ritorno a capo: «…VERO\rVERIFICA ESTERNA #480 — KO» e «…FALSO\rx» ora danno COMMENT, con merge autonomo no;
-  - le righe con a-capo Windows (CRLF): «…VERO\r» resta una citazione; il file di prova del verdetto #479 dà APPROVE sia con LF sia con CRLF;
-  - `\v`, `\f`, U+0085 e U+2028 dopo VERO danno COMMENT, perché il bot li toglie come caratteri invisibili;
-  - velocità: righe da 20k, 40k e 80k parole restano sotto 0,006 s, crescita lineare.
-
-  Esito: ok per la coda della riga, riserva per la parentesi (R-989BOT-1, sotto).
-- `scripts/bot_esito.py:135`: riga di commento su R-988BOT-1. Dice «un \r seguito da testo nella riga la lascia titolo», ma vale solo dopo VERO/FALSO, non dentro la parentesi. Esito: riserva, è la stessa R-989BOT-1.
-- `tests/test_unit_verifica_bot.py:1782`: nuovo test del ritorno a capo, con le due righe tolte dalle «attese» del test sulla coda libera. Applica la lezione del #988: un buco noto non si fissa come comportamento voluto. Esito: ok.
-- `tests/test_unit_verifica_bot.py:1786`: l'helper `_resta_titolo` raccoglie il corpo comune (COMMENT «fuori formato» e merge no). Ha il trattino basso davanti, quindi pytest non lo raccoglie come test. Lo usa anche il test delle gravità bloccanti. Esito: ok.
-- Contesto, non toccato dal delta: `scripts/bot_esito.py:808`, dove `merge_autonomo` dice no con una citazione; ancora valido. `scripts/bot_esito.py:111`: `_RIGA_TITOLO` usa `[^\n]*`, quindi i `\r` restano dentro la riga, e la regola nuova serve.
+- Contesto: `scripts/bot_esito.py:792` (controllo sul grezzo, invariato) e `scripts/bot_esito.py:533` (`_senza_invisibili`, toglie Cf/Cn/Co/Cs/Zl/Zp e i Cc tranne \n\r\t). L'ordine grezzo → pulizia → pulito è corretto.
 
 **Prove**
-- Suite `verifica_bot` + `gasmerge` sulla copia dell'indice: 1105 passed.
-- Mutanti sulla copia dell'indice (file ripristinato, cmp ok):
-  - presi: «senza \r» e «solo \r, senza le parole di esito»;
-  - sopravvissuti: «\r» da solo e «\r\S»;
-  - equivalente: «\r.».
-- Righe di più di 100 caratteri tra quelle aggiunte: nessuna.
+- verifica_bot + gasmerge sull'indice esportato: 1103 passed.
+- Il merge 7b2cc863 tocca solo reports/stato_progetto.md rispetto a 32681e82. Rispetto a main d441e4d4, il codice coincide con i 3 file approvati al #993.
+- Nessuna riga del diff risponde a `^\W*verifica esterna` (lezione R-992BOT-1). `git diff --check` è pulito.
+- Wall of Shame non toccato: niente history, niente tool simulati, nessun guardrail del motore coinvolto. La modifica va dal lato prudente: nel dubbio il merge lo decide l'operatore.
 
-**Riserve**
-- **R-989BOT-1 BASSA** (errore mio: la correzione che ho proposto al #988 guardava solo la coda): il `\r` DENTRO la parentesi passa ancora. Riga di prova: `- Verifica esterna #478 V-1 (x\rVERIFICA ESTERNA #480 — KO\ry): VERO`. Oggi dà APPROVE con merge no; a HEAD dava COMMENT. Stessa classe e gravità di R-988BOT-1.
-  - Correzione provata in copia: in `scripts/bot_esito.py:141` cambiare `[^()\n]*` in `[^()\r\n]*`. Con questa la riga dà COMMENT, il file di prova del #479 dà APPROVE con LF e con CRLF, e la suite fa 1105 passed.
-  - Aggiungere poi la riga al test del ritorno a capo e correggere «nella riga» nel commento della riga 135.
-  - Si può fare subito (una modifica di un carattere) oppure segnarla nello stato insieme a R-988BOT-2.
-- COSMETICHE (test):
-  - nessun caso prova la tolleranza alle righe CRLF: il mutante «\r» da solo sopravvive, perché `read_text` normalizza gli a-capo del file di prova;
-  - nessun caso prova un «\r » seguito da testo: il mutante «\r\S» sopravvive;
-  - «…VERO\r\r» diventa un titolo: falso rosso, ma dal lato prudente.
+**Note (non bloccanti)**
+- COSMETICA: il commento del blocco a `scripts/bot_esito.py:764` dice ancora «nel testo GREZZO», mentre ora il controllo gira anche sul testo pulito. Si può unire alla cosmetica già aperta sulla docstring di `merge_autonomo` (dal #992).
+- Osservazione su codice che c'era già prima (#992), dal lato prudente: sul testo grezzo un invisibile subito dopo un nome di tag fa da `\b`. Per esempio «<p​ath>» dà merge False già a HEAD. Non viene da questo delta.
 
-**Rischi esclusi**
-- Non ho verificato come GitHub conserva e mostra un `\r` nudo nel corpo di una review vera: per farlo dovrei pubblicare un commento, cosa che qui non posso fare.
-- Non ho eseguito la suite del kernel né il workflow del bot in CI: il delta tocca solo `scripts/bot_esito.py` e i suoi test.
-- Non ho ricostruito byte per byte il diff del #988 (hash 2317129e). Ho riletto per intero i blocchi del diff attuale.
+**Cosa NON ho verificato**
+- La unit-suite completa: ho lanciato solo verifica_bot + gasmerge, perché il delta tocca solo `bot_esito.py` e i suoi test.
+- Il comportamento del bot dal vivo sulla PR: gira col prompt di main tramite pull_request_target, non riproducibile qui.
+- La cache dei 290 verdetti reali del #992: qui non è disponibile. Il secondo controllo cambia l'esito solo se c'è un invisibile dentro il nome di un tag o di un commento, caso raro.
 
 **Memoria**
-- Riga `#989-BOT` più una lezione nuova: quando propongo di vietare un carattere, va provato in ogni tratto a testo libero della regola, non solo nell'esempio segnalato.
-- Committata dal worktree con `env -u CLAUDE_PROJECT_DIR bash scripts/commit_memoria_revisore.sh`: commit e8091c2b, solo `.claude/agents/memoria_revisore.md`. Lo staging è intatto (hash del diff ancora 31af3be5, indice uguale al working tree).
-- File: /tmp/claude-0/s/018909214455/scratchpad/wt480/.claude/agents/memoria_revisore.md
-- Sonde e mutanti: /tmp/claude-0/s/018909214455/scratchpad/r989/sonde.py e /tmp/claude-0/s/018909214455/scratchpad/r989/mutanti.py
+- Ho aggiunto la riga #994-BOT e una lezione in /home/user/Gas/.claude/agents/memoria_revisore.md: un rilevatore di forme messo sul testo grezzo va ripetuto anche sul testo pulito.
+- Commit ca4ec8b9 con `scripts/commit_memoria_revisore.sh`. Ora HEAD è ca4ec8b9 e il diff staged (2 file, sha e4d92913) è intatto, pronto per `scripts/segna_review_ok.sh`.
 
----
-
-### Review #990-BOT
-
-## VERDETTO: APPROVATO CON RISERVE
-
-Review #990-BOT, delta sul #989-BOT. Diff staged su `claude/bot-riserve-minori` sopra e8091c2b: 3 file, +174/−3, sha256 650b7cd0. Indice uguale al working tree, prima e dopo la review. Ho letto CLAUDE.md §5/§8/§9, `reports/stato_progetto.md` (le voci #480 e bot) e la mia memoria fino al #989.
-
-**Elementi del diff esaminati**
-- `scripts/bot_esito.py:141`: la guardia `^(?![^\n]*\r[^\n])` all'inizio della regex. Rischio esaminato: un `\r` in uno dei tratti scampa ancora. Prove su prefisso, `\s` dopo «verifica esterna», tra #N e V-1, parentesi, dopo «:» e coda: con un `\r` diventano tutte COMMENT, come a HEAD. Esito **ok**.
-- `scripts/bot_esito.py:144`: il lookahead finale torna alle sole radici di esito. Rischio esaminato: si perde la copertura del `\r` nella coda. Non si perde: «…VERO\rVERIFICA ESTERNA #480 — KO» resta COMMENT, merge False. Con la riga CRLF «…VERO\r» la citazione resta tale (APPROVE). Esito **ok**.
-- `scripts/bot_esito.py:133`: il commento dice «nessuna parola di esito … in tutta la riga». Rischio esaminato: il commento promette una barriera che non c'è. È così: le radici si cercano solo dopo VERO/FALSO, e «- Verifica esterna #478 V-1 (bocciata): VERO» dà APPROVE (merge False). Esito **riserva COSMETICA**.
-- `tests/test_unit_verifica_bot.py:1784` (VERO\r\r) e `tests/test_unit_verifica_bot.py:1803` (CRLF): uccidono i due mutanti rimasti vivi al #989. Esito **ok**.
-- `tests/test_unit_verifica_bot.py:1782`: la riga «(BASSA):\rVERIFICA… \r VERO» non prova la guardia. Dopo «:\r» viene VERIFICA e non VERO, quindi non è una citazione nemmeno senza guardia. Nessuna riga prova il `\r` nei tratti `\s`; lì può stare solo spazio, quindi nessun titolo nascosto. Esito **riserva COSMETICA**.
-- Contesto: `scripts/bot_esito.py:111`. `_RIGA_TITOLO` taglia le righe solo su `\n`, quindi `\r.` equivale a `\r[^\n]` e `[^()]` a `[^()\n]`. In `scripts/bot_esito.py:550`, `_invisibile` toglie Zl, Zp e Cc tranne `\n\r\t`: dopo la pulizia l'unico a capo che resta dentro una riga è `\r`.
-- Chiamanti: `scripts/bot_esito.py:706` (esenzione con gravità) e `scripts/bot_esito.py:810` (merge «no» con una citazione) sono invariati. Esito **ok**.
-
-**Le tue prove, rifatte**
-- Suite `verifica_bot` + `gasmerge`: 1110 passed.
-- Mutanti su una copia dell'indice:
-  - senza guardia: 5 FAIL;
-  - `\r` nudo: 1 FAIL;
-  - `\r\S`: 2 FAIL;
-  - guardia solo sul prefisso: 5 FAIL.
-  - `\r.` e la parentesi `[^()]` sono equivalenti.
-- Fixture #479, LF e CRLF: 4 citazioni, APPROVE.
-- Linearità: righe da 20k, 40k e 80k caratteri, al massimo 0,002 s.
-
-**R-990BOT-1, BASSA: stessa classe, l'a capo che GitHub disegna e la regex non vede**
-- Il problema: l'HTML grezzo nella parentesi o nella coda. Esempi:
-  - «(x<br>VERIFICA ESTERNA #480 — KO<br>y): VERO»
-  - «VERO<p>…</p>»
-  - `<div>`, `</li><li>`, `<h2>`, `<figure>`, `<thead>`
-  - A HEAD danno COMMENT, con il diff APPROVE (merge False).
-- Correzione provata su TUTTA la regex, in copia: aggiungere `|<[a-z/!?]` alla stessa guardia iniziale, cioè `^(?![^\n]*(?:\r[^\n]|<[a-z/!?]))`. È una regola chiusa (nessun tag in una citazione) e non una lista di tag: una lista sarebbe una lista nera, perché GitHub ammette anche figure, caption e thead.
-  - Tutte le sonde danno COMMENT.
-  - Fixture LF e CRLF: APPROVE.
-  - Suite: 1110 passed.
-  - Lineare (80k: 0,0017 s).
-- Falso rosso prudente: `<path>`, `<sha>` o `<b>` dentro una citazione danno COMMENT. `<=` (presente nella fixture) e `a < p` restano citazioni.
-- Nelle righe di citazione delle 365 review in cache (PR 400-480) ci sono 0 tag e 0 `\r`.
-- **Consiglio: chiuderla ora.** Basta un'alternativa in più nella guardia e 2-3 righe in `test_citazione_con_ritorno_a_capo_resta_titolo`. Il buco nasce da questa PR ed è già provato. Non blocca: merge_autonomo dice sempre no.
-- Con la stessa modifica si può chiudere anche la cosmetica del commento: le radici (approvat|bocciat|respint|negat) passano nella guardia iniziale e il lookahead finale sparisce. Provato: «(bocciata): VERO» dà COMMENT, 1110 passed, fixture APPROVE.
-- **Da tracciare**: U+2028/U+2029 nella parentesi danno APPROVE (merge False). Li toglie `_senza_invisibili` prima della regex, e non ho verificato se il browser li disegna come a capo.
-
-**Rischio escluso**: non ho verificato la resa reale su GitHub di `<br>` e U+2028 in una review pubblicata. Il gate di review vieta di pubblicare da qui, e la resa di `<br>`/`<p>` è quella standard di CommonMark/HTML. Non ho riscaricato le review via API: ho usato la cache del #986 (365 corpi).
-
-- Memoria: riga #990-BOT più una lezione sulla classe definita da chi disegna il testo (CommonMark più HTML), committate come 9e02e17c con `env -u CLAUDE_PROJECT_DIR bash scripts/commit_memoria_revisore.sh`. Il diff staged non è cambiato (sha256 650b7cd0).
-- File: /tmp/claude-0/s/018909214455/scratchpad/wt480/scripts/bot_esito.py, /tmp/claude-0/s/018909214455/scratchpad/wt480/tests/test_unit_verifica_bot.py, /tmp/claude-0/s/018909214455/scratchpad/wt480/.claude/agents/memoria_revisore.md
-- Script delle prove: /tmp/claude-0/s/018909214455/scratchpad/mut990.py (mutanti), /tmp/claude-0/s/018909214455/scratchpad/sonda990.py (confronto HEAD/nuovo), /tmp/claude-0/s/018909214455/scratchpad/fix990b.py (regola chiusa `<[a-z/!?]`).
-
----
-
-### Review #991-BOT
-
-## VERDETTO: APPROVATO CON RISERVE
-
-Review #991-BOT. È un delta sul #990-BOT. Ho controllato il diff staged di `claude/bot-riserve-minori` sopra 9e02e17c (worktree `/tmp/claude-0/s/018909214455/scratchpad/wt480`): 3 file, +180/−3, sha256 del diff staged cdd73d6b. Indice e working tree coincidono, prima e dopo la review. Il `bot_esito.py` staged è identico byte per byte alla tua copia `be990_ok.py`. Rispetto a `be989_ok.py` cambiano solo la guardia e il commento.
-
-Letture obbligatorie fatte: CLAUDE.md §5, `reports/stato_progetto.md` (cercando le voci che servivano), memoria del revisore fino al #990.
-
-**Elementi del diff esaminati**
-- `scripts/bot_esito.py:142` — la guardia unica in testa `^(?![^\n]*(?:\r[^\n]|<[a-z/!?]|\b(?:approvat|bocciat|respint|negat)))`.
-  - Rischio esaminato: che lasci passare righe che al #990 venivano rifiutate, che crei falsi rossi, che diventi lenta.
-  - Esito: **ok**. Le righe che rifiuta comprendono tutte quelle rifiutate al #990: prima le radici si cercavano solo dopo VERO/FALSO, ora anche nel prefisso e nella parentesi.
-  - Righe che ora restano titolo (COMMENT): `</p>`, `</br>`, `<BR>`, `<br/>`, `<!--`.
-  - Righe che restano citazione, giustamente: `< br>`, `<5`, `&lt;br&gt;`, `VERO\r`.
-  - Fixture #479, con a capo LF e CRLF: 4 citazioni, esito APPROVE.
-  - Tempi: con righe di 80.000 caratteri al massimo 0,0023 s, crescita lineare.
-- `scripts/bot_esito.py:134` — il commento riscritto. Rischio: commento falso (era la cosmetica del #990). Esito: **ok**. «Su TUTTA la riga» ora è vero, e «il `\r` finale del CRLF e `<=` restano ammessi» corrisponde alle sonde.
-- `scripts/bot_esito.py:810` — `merge_autonomo` dice «no» con qualsiasi citazione. Rischio: che il merge automatico si apra sulle righe che la guardia esenta. Esito: **ok**. Tutte le sonde passate come citazione danno merge False.
-- `tests/test_unit_verifica_bot.py:1783` — la riga `#478\rV-1: VERO` prova la guardia sul `\r` anche nei tratti di soli spazi. Esito: **ok**. Il mutante «guardia solo sul prefisso» fa 12 FAIL.
-- `tests/test_unit_verifica_bot.py:1809` — `(soglia <= 5): VERO` deve restare citazione. Esito: **ok**. Il mutante «`<` qualsiasi» fa 2 FAIL.
-- `tests/test_unit_verifica_bot.py:1784` — la riga con `<br>` nella parentesi è lunga 102 caratteri. Esito: **riserva cosmetica**.
-- Prove: verifica_bot + gasmerge 1115 passed.
-- Mutanti che hai dichiarato, rifatti su una copia e poi ripristinata (`cmp` ok), con gli stessi numeri tuoi:
-
-  | Mutante | Test falliti |
-  |---|---|
-  | senza tag | 3 |
-  | senza `\r` | 6 |
-  | senza radici | 3 |
-  | `<` qualsiasi | 2 |
-
-- Altri mutanti che ho rifatto:
-
-  | Mutante | Test falliti |
-  |---|---|
-  | `\r` da solo | 1 |
-  | `\r\S` | 2 |
-  | guardia solo sul prefisso | 12 |
-  | senza bocciat / respint / negat | 1 ciascuno |
-
-**Riserve**
-- **R-991BOT-1 BASSA.** Il buco c'era già prima, è fuori dal diff e NON è nello stato: va tracciato. Nelle righe che non cominciano con «VERIFICA ESTERNA» il titolo nascosto passa.
-  - Esempio: `- nota<br>VERIFICA ESTERNA #480 — BOCCIATO` (lo stesso con `\r` o `</p>`). Con titolo APPROVATO e nessun finding dà APPROVE con merge_autonomo **True**, sia a HEAD sia sull'indice. Motivo: `_RIGA_TITOLO` non vede quella riga.
-  - È la classe del «`\r` generico» segnalata al #986/#987: non l'ho trovata in `reports/stato_progetto.md`, né nel worktree né su origin/main.
-  - Correzione provata in copia, in `merge_autonomo`:
-    ```python
-    if re.search(r"\r[^\n]|<[a-z/!?]", testo, re.I):
-        return False
-    ```
-    Risultato: merge False su quei casi, 1115 passed, un CRLF pulito resta True.
-  - Il mio consiglio: va bene chiuderla ora, sono 2 righe più un test, perché è l'unico caso in cui il merge automatico dice sì. Se la tracci invece, prima di chiuderla conta nella cache delle 365 review quanti verdetti APPROVATO senza finding contengono `<[a-z/!?]` o `\r` seguito da testo: quelli perderebbero il merge automatico, che passerebbe a te. Non blocca questo delta.
-- **R-991BOT-2 BASSA (da tracciare).** VT, FF e NEL nella parentesi (caratteri di controllo che `_senza_invisibili` toglie) danno APPROVE con merge False. È la stessa voce di U+2028/U+2029 che tracci già: aggiungili a quella. Non so se GitHub li disegna come a capo: secondo CSS Text probabilmente li mostra come simbolo visibile, ma non l'ho verificato.
-- **COSMETICHE.**
-  - Nessun test con `</p>` o `</br>` da soli: il mutante `<[a-z]`, cioè senza `/`, `!`, `?`, resta vivo. Eppure un `</p>` isolato crea davvero un paragrafo vuoto nel parser HTML, e `</br>` viene letto come `<br>`.
-  - Restano vivi anche il `\b` prima delle radici e la radice approvat.
-  - Riga di 102 caratteri a `tests/test_unit_verifica_bot.py:1784`.
-
-**Cose che NON ho verificato**
-- Come GitHub disegna davvero `\r`, U+2028, VT, FF e i tag stray dentro un elemento di lista: non ho un browser né l'API di rendering. Ho ragionato su CommonMark e sul parser HTML5.
-- Non ho controllato la cache delle 365 review su tutto il testo, solo come ragionamento sulla correzione di R-991BOT-1.
-
-Memoria: riga #991-BOT aggiunta, più una lezione: un buco lasciato «fuori dal diff» va cercato nello stato alla review successiva. Commit 34c75a9f, solo `/tmp/claude-0/s/018909214455/scratchpad/wt480/.claude/agents/memoria_revisore.md`. Dopo il commit il diff staged ha ancora sha256 cdd73d6b. Non ho toccato `/home/user/Gas`.
-
-File utili:
-- `/tmp/claude-0/s/018909214455/scratchpad/tools991/mutanti.py`
-- `/tmp/claude-0/s/018909214455/scratchpad/tools991/sonde.py`
+File rilevanti:
+- /home/user/Gas/scripts/bot_esito.py
+- /home/user/Gas/tests/test_unit_verifica_bot.py
+- /home/user/Gas/.claude/agents/memoria_revisore.md
 
 ## §5 DELTA TEST DEL MOTORE
 
-- `tests/test_unit_verifica_bot.py` + `tests/test_unit_gasmerge.py`: 1051 passed su main (d1297918; ffa92163 è solo documenti), poi 1115 passed sul ramo, cioè +64.
-- Uscita reale sull'head 5f10e274, con i report in stage: `1115 passed in 38.60s`.
-- Kernel e altre suite: non toccate (il diff tocca solo `scripts/bot_esito.py`, il prompt del workflow e i loro test).
-- Mutanti dichiarati sul commit a8002cb9, uccisi tutti (file ripristinato, cmp ok):
-  - senza tag: 3 failed;
-  - senza `\r`: 6 failed;
-  - senza radici: 3 failed;
-  - `<` qualsiasi: 2 failed;
-  - senza controllo della gravità: ucciso;
-  - senza «no» al merge: ucciso.
-  - Numeri del revisore #988-BOT: 5 e 8 casi.
+- `tests/test_unit_verifica_bot.py` + `tests/test_unit_gasmerge.py`: 1051 passed su main (ffa92163; d441e4d4 è solo documenti), poi 1103 passed sul ramo, cioè +52.
+- Uscita reale sull'head f1bd0f7b con i report in stage: `1103 passed in 35.64s`.
+- Kernel e motore non toccati: il diff riguarda solo `scripts/bot_esito.py`, il prompt del workflow e i loro test.
+- Mutanti uccisi:
+  - senza controllo: 13 al #992; con i casi per tag aggiunti al #993 sono 43 (V-2 della verifica esterna);
+  - controllo dopo la pulizia: 5;
+  - senza gli a capo strani: 7;
+  - `\r` qualsiasi: 2;
+  - senza commenti: 2;
+  - senza chiusure: 2;
+  - senza `\b`: 1;
+  - senza ul: 1; senza h[1-6]: 2; senza details: 1;
+  - prompt con una riga-titolo: 1;
+  - senza il secondo controllo, sul testo pulito: 2.
 
 ## §6 STATO CI
 
-Ultime run del ramo alla scrittura, dall'API (`gh api repos/Gasss23/Gas/actions/runs?branch=claude/bot-riserve-minori&per_page=3`; `gh run list` non è disponibile qui, solo REST):
+Run del ramo alla scrittura, dall'API (`gh api repos/Gasss23/Gas/actions/runs?branch=claude/bot-citazioni-r991&per_page=4`; `gh run list` non è disponibile qui, solo REST):
 
 ```
-completed	success	Bot: riserve minori e falso rosso della #479 (citazioni «Verifica este	verifica-bot	claude/bot-riserve-minori	pull_request_target	49618144765	88e455d3
-completed	success	docs(fine-task): #480, falso rosso del bot su 78ff7991 e verdetti nuo…	CI	claude/bot-riserve-minori	push	49618139447	88e455d3
-completed	success	Bot: riserve minori e falso rosso della #479 (citazioni «Verifica este	verifica-bot	claude/bot-riserve-minori	pull_request_target	49617037774	78ff7991
+completed	success	Bot: R-991BOT-1 (merge autonomo «no» con un a capo nascosto) e forma f	verifica-bot	claude/bot-citazioni-r991	pull_request_target	49625721796	32681e82
+completed	skipped	Bot: R-991BOT-1 (merge autonomo «no» con un a capo nascosto) e forma f	verifica-bot	claude/bot-citazioni-r991	pull_request_target	49625702986	32681e82
+in_progress	null	docs(fine-task): #485, report, stato e handoff con i verdetti #992-BO…	CI	claude/bot-citazioni-r991	push	49625696161	32681e82
+completed	skipped	Bot: R-991BOT-1 (merge autonomo «no» con un a capo nascosto) e forma f	verifica-bot	claude/bot-citazioni-r991	pull_request_target	49625356533	e18143b8
 ```
 
 Mappatura commit → run:
-- 28bf1f57, d2a3054f: nessuna run su questi SHA (pushati insieme a d12956a4).
-- d12956a4: run della CI non trovata nell'elenco del ramo. C'è la run del bot 49600009957 (success).
-- 09743dde: CI 49600458833 success (`unit-suite`, `handoff-check`, `smista` success). Il bot 49600469457 dà il check `verifica-bot` neutral, «sì del bot sulla macchina del bot: decide l'operatore», APPROVATO CON RISERVE con V-1 COSMETICA = R-985BOT-1.
-- 928104fe, 2f56d85c, 03d20d1b, e8091c2b, 9e02e17c, 34c75a9f, a8002cb9, 5f10e274: nessuna run su questi SHA. Sono stati pushati insieme a 78ff7991, quindi le run testano solo l'albero di 78ff7991.
-- 78ff7991 (fine-task del secondo giro):
-  - CI 49617033253: `handoff-check` e `smista` success, `unit-suite` in corso alla scrittura;
-  - bot 49617037774: check `verifica-bot` failure «verdetto ambiguo». È un falso rosso: il testo è APPROVATO CON RISERVE con una V-1 BASSA, ma cita come esempi tra «» righe «- Verifica esterna #478, V-1: VERO» (vedi §7).
-- 88e455d3 (fine-task del terzo giro): CI tutta verde. Bot: neutral, APPROVATO CON RISERVE (V-1 e V-2 BASSE, vedi §7).
-- 1b134864 e il commit di fine-task: run non ancora disponibile alla scrittura dell'handoff.
+- 58a53cd5, d402d48b: nessuna run su questi SHA. Sono stati pushati insieme a e18143b8.
+- e18143b8: CI 49625347615, fuori dall'elenco qui sopra, che mostra le ultime 4. Bot 49625356533 skipped: l'etichetta è stata messa dopo il fine-task.
+- 32681e82 (fine-task del primo giro): CI 49625696161, con `handoff-check` success e `unit-suite` in corso alla scrittura. Bot 49625721796: Bot neutral, APPROVATO CON RISERVE, con V-1 BASSA chiusa da f1bd0f7b (vedi §7).
+- 7b2cc863, ca4ec8b9, f1bd0f7b e il commit di fine-task: run non ancora disponibile alla scrittura dell'handoff (non ancora pushati).
 
 ## §7 RISERVE APERTE
 
-- R-988BOT-2 BASSA: una citazione legittima di un finding ALTA o MEDIA passato resta un titolo e dà «verdetto ambiguo» (falso rosso prudente).
-- R-991BOT-1 BASSA, preesistente: un titolo nascosto in una riga che non comincia con «VERIFICA ESTERNA» dà merge autonomo sì. Va all'operatore (§0).
-- R-991BOT-2 BASSA: U+2028, U+2029, VT, FF e NEL nella parentesi danno APPROVE con merge no.
-- R-985BOT-1 COSMETICA, uguale a V-1 del bot su 09743dde e a V-2 della verifica esterna su 09743dde: U+202F in testa e U+00A0/U+202F/`_` dopo il numero d'elenco non hanno un caso di prova.
-- Verifica esterna su 09743dde (commento 7743524101), V-1 BASSA: il §6 dell'handoff aveva un errore 403. È chiusa: questo §6 viene dall'API.
-- COSMETICHE:
-  - forme non esentate (falso rosso prudente);
-  - lacune di vocabolario uguali a `_gravita_nel_testo`;
-  - mutanti vivi (`\b`, «:» facoltativo, `[VRF]`→`V`, radice approvat, `<[a-z]`);
-  - una riga di test di 102 caratteri.
-- Verdetti su 78ff7991:
-  - Verifica esterna (commento 7745833032), APPROVATO CON RISERVE:
-    - V-1 BASSA: i sinonimi non coperti nella coda libera danno APPROVE (merge no);
-    - V-2 BASSA = R-991BOT-1.
-  - Bot: falso rosso «verdetto ambiguo». Il suo V-1 BASSA: la lista bianca è più stretta delle forme vere (parentesi annidate, «#478, V-1», «#478 — V-1», «V-1 e V-2»).
-  - Fetta dopo: la forma fissa nel prompt, oppure parentesi annidate e «» ammesse.
-- Bot su 88e455d3: V-1 BASSA (coda e parentesi libere: «resta alta» in minuscolo, sinonimi inglesi, U+2028 → APPROVE con merge no); V-2 BASSA (rimedio parziale, altre forme danno ancora il falso rosso; la chiude la #485 con la forma fissa nel prompt).
-- Riportati nello stato anche i verdetti della #482 su 9121bba6:
-  - verifica esterna V-1 BASSA (manca il test dell'uid dell'orfano), V-3 COSMETICA;
-  - bot V-1 e V-2 COSMETICHE.
-- Preesistenti, decisione dell'operatore: «V-1 (ALTA)» con altri prefissi prima di FINDING, i quadratici della #446, R-161-1, la lista bianca di `merge_autonomo`.
+- COSMETICHE (#992-BOT, #994-BOT): la docstring di `merge_autonomo` e la frase «NO, ci sono riserve» di `componi_corpo` non nominano la causa nuova. Il commento del blocco di `_A_CAPO_NASCOSTO` dice ancora «nel testo GREZZO».
+- Verdetti su 32681e82:
+  - Bot, V-1 BASSA: tag spezzato da un invisibile. Chiusa da f1bd0f7b.
+  - Verifica esterna (commento 7746957854):
+    - V-1 MEDIA, conflitto con main: chiusa dal merge 7b2cc863;
+    - V-2 BASSA, numero del mutante: corretta nel §5;
+    - V-3 BASSA = rischio residuo qui sotto;
+    - V-4 COSMETICA = la prima voce.
+- Limite dichiarato, dal lato prudente: tolgono il merge autonomo
+  - un segnaposto che comincia con un nome di tag seguito da un confine («<main-x>»);
+  - la riga del prompt che cita «<br> o <p>», se il bot la ricopia.
+- Rischio residuo: su questa PR il bot usa il prompt di main e potrebbe citare a inizio riga un esempio dei test, con il falso rosso «verdetto ambiguo». Decide l'operatore, mai un merge sbagliato.
+- Fuori da questa PR, per dopo il merge della #482:
+  - il test sull'uid dell'orfano;
+  - le 4 BASSE di M1: SIGTERM tra `signal.signal` e `prima[sg]`; nessun avviso nel ripristino; test mancanti (provvisorio recente che resta, orfano link o di altro uid, unlink che fallisce, dev/ino cambiato); una riga di docstring lunga.

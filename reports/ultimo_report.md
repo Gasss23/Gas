@@ -1,53 +1,54 @@
-# Ultimo report — Bot: riserve minori e falso rosso della #479 (15 dicembre 2026)
+# Ultimo report — Bot: R-991BOT-1 e forma fissa delle citazioni (15 dicembre 2026, PR #485)
 
-Sotto-chat di M1, ramo `claude/bot-riserve-minori`, PR #480. Compiti (M1, 15-12):
-1. le riserve minori aperte del bot;
-2. poi, su segnalazione della chat del riallineamento, il falso rosso del bot sulla #479, «con un test, nella #480 se si riesce».
+Sotto-chat di M1, ramo `claude/bot-citazioni-r991` da main ffa92163 (riallineato a d441e4d4), PR #485. Compito (M1, 15-12, dopo la #480): la forma fissa delle citazioni nel prompt, R-991BOT-1 (chiusura decisa da M1, dal lato prudente) e il test sull'uid dell'orfano del backup. Poi M1 ha aggiunto 4 BASSE del suo secondo passaggio sulla #482.
 
 ## DECISIONI UMANE RICHIESTE
 
-1. Merge della PR #480: tocca la macchina del bot (check neutral), quindi lo decide l'operatore.
-2. R-991BOT-1 BASSA, preesistente: una riga che non comincia con «VERIFICA ESTERNA» può nascondere un titolo dopo `<br>`, `</p>` o `\r`. Con un titolo APPROVATO e nessun finding, oggi dà merge autonomo sì.
-   - Tocca la regola di merge: se chiuderla, e come, lo decide l'operatore.
-   - Proposta del revisore: in `merge_autonomo` «no» se il testo contiene `\r` seguito da testo o un tag HTML.
-   - Stessa famiglia: «V-1 (ALTA)» con altri prefissi prima di FINDING.
-3. Restano aperte anche la lista bianca di `merge_autonomo` e i quadratici preesistenti della #446, che sono fail-closed. R-161-1 va in una PR piccola a parte.
+1. Merge della PR #485: tocca la macchina del bot (check neutral), quindi lo decide l'operatore.
 
 ## Esito per fetta
 
-1. **Mutanti della regex rifattibili da fuori (verifica esterna #476, V-2)**: FATTA (d12956a4).
-2. **Grassetto e NBSP nel filtro (bot #476, V-1, R-984BOT-1)**: FATTA (d12956a4).
-3. **«Cerca di più» nel prompt (verifica esterna #473, V-2) e come riconoscere il proprio check (#974-BOT, cosmetica 1)**: FATTA (d12956a4).
-4. **Falso rosso della #479 su 032a780e**: FATTA (a8002cb9).
-   - Il bot leggeva «- Verifica esterna #478 V-1 (…): VERO» come un titolo fuori formato e dava «verdetto ambiguo».
-   - Ora si esenta solo la forma a lista bianca: «verifica esterna #N» (o «PR #N», o «su <sha>»), un id di finding, una parentesi facoltativa, «: VERO», «: FALSO» o «: PARZIALE».
-   - Una guardia in testa su tutta la riga rifiuta le parole di esito, un `\r` seguito da testo e i tag HTML.
-   - Con una gravità ALTA o MEDIA nella riga, la citazione resta un titolo.
-   - Con una citazione, `merge_autonomo` dice sempre no.
-   - Il verdetto vero della #479 è diventato una fixture.
-5. **La V-2 della #476 (macchina del bot)**: FATTA (punto 1).
-6. **R-991BOT-1 e la regola di merge sui titoli nascosti fuori dalle citazioni**: DEFERITA. È una decisione dell'operatore (vedi sopra).
+1. **R-991BOT-1**: FATTA (e18143b8, più f1bd0f7b per la V-1 del bot). `merge_autonomo` dice no se il testo GREZZO contiene:
+   - `\r`, VT, FF, NEL, U+2028 o U+2029 seguiti da testo;
+   - un commento HTML;
+   - un tag che va a capo, aperto o chiuso.
+
+   Il sì del bot non cambia. I segnaposto come `<file>` restano ammessi: sui 290 verdetti veri delle PR 400-482, la regola sul solo `<lettera` avrebbe tolto il merge autonomo al verdetto pulito della #459.
+2. **Forma fissa delle citazioni nel prompt** (V-2 del bot sulla #480): FATTA (e18143b8).
+   - I finding passati si citano come "V-1 della verifica esterna #478", mai a inizio riga, nemmeno dopo segni o tra virgolette.
+   - Niente `<br>` o `<p>`.
+   - Un test controlla che nessuna riga del prompt sembri un titolo (R-992BOT-1).
+3. **Test sull'uid dell'orfano del backup**: DEFERITA. `_togli_provvisorio_orfano` arriva con la #482, non ancora mergiata. Andrà in una PR dopo il suo merge.
+4. **4 BASSE del secondo passaggio di M1 sulla #482**: DEFERITA. Stessa PR del punto 3, dopo il merge della #482:
+   - un SIGTERM tra `signal.signal` e `prima[sg]`;
+   - avviso nel ripristino;
+   - test mancanti;
+   - una riga di docstring lunga.
 
 ## Test
 
-- verifica_bot + gasmerge: 1051 passed su main (d1297918, uguale a ffa92163, solo documenti), 1115 passed sul ramo (+64).
+- verifica_bot + gasmerge: 1051 passed su main (ffa92163, e d441e4d4 è solo documenti), 1103 passed sul ramo (+52). YAML valido.
+- Mutanti uccisi:
+
+  | Mutante | Test falliti |
+  |---|---|
+  | senza controllo | 13 al #992, 43 con i casi per tag |
+  | controllo dopo la pulizia | 5 |
+  | senza gli a capo strani | 7 |
+  | `\r` qualsiasi | 2 |
+  | senza commenti | 2 |
+  | senza chiusure | 2 |
+  | senza `\b` | 1 |
+  | senza ul, senza h[1-6], senza details | 1, 2, 1 |
+  | prompt con una riga-titolo | 1 |
+  | senza il secondo controllo, sul testo pulito | 2 |
+
 - Review:
-  - #984-BOT e #985-BOT: APPROVATO CON RISERVE (primo commit).
-  - Falso rosso della #479:
-    - #986-BOT e #987-BOT: BOCCIATO (R-986BOT-1 ALTA, R-987BOT-1 MEDIA), chiuse;
-    - #988, #989, #990 e #991-BOT: APPROVATO CON RISERVE. R-988BOT-1, R-989BOT-1 e R-990BOT-1 sono chiuse; R-988BOT-2, R-991BOT-1 e R-991BOT-2 BASSE e le cosmetiche sono nello stato.
+  - #992-BOT: APPROVATO CON RISERVE. R-992BOT-1 BASSA è chiusa nel delta.
+  - #993-BOT: APPROVATO.
+  - #994-BOT: APPROVATO. È il delta sulla V-1 del bot su 32681e82: un tag spezzato da un invisibile; ora il controllo gira anche sul testo pulito.
 
 ## Anomalie
 
-- La correzione ha richiesto sei giri di review: ogni giro trovava un'altra forma della stessa classe, cioè un a capo che GitHub disegna e la regex non vede.
-  - Si è chiusa con una sola guardia su tutta la riga.
-  - Resta fail-safe sul merge: con una citazione il merge autonomo è sempre no.
-- Main si è mosso durante la fetta (#468, solo documenti, ffa92163). Il ramo è riallineato con 5f10e274:
-  - stato e memoria uniti;
-  - log di sessione del ramo tenuti.
-- Bot su 78ff7991: failure «verdetto ambiguo», un falso rosso della stessa famiglia della #479.
-  - Il verdetto vero è APPROVATO CON RISERVE con una V-1 BASSA: la lista bianca è più stretta delle forme che il bot scrive.
-  - Il bot però cita quelle forme come esempi tra «», e `_RIGA_TITOLO` le legge come titoli.
-  - Rimedio: un commit nuovo, questo fine-task, che porta nello stato anche i verdetti di 78ff7991 e quelli della #482 su 9121bba6.
-  - Le correzioni possibili, cioè la forma fissa nel prompt oppure parentesi annidate e «» ammesse, vanno in una fetta dopo.
-- Main si è mosso ancora con la #484 (solo documenti, d441e4d4): ramo riallineato con 1b134864, stato unito, log di sessione del ramo. Nello stato c'è anche il verdetto del bot su 88e455d3: neutral, APPROVATO CON RISERVE, con due BASSE. La V-2 la chiude la #485.
+- Main si è mosso con la #484 (solo documenti, d441e4d4) e la PR era in conflitto nei report (V-1 MEDIA della verifica esterna). L'ho riallineata con 7b2cc863: stato unito, log di sessione del ramo tenuti.
+- Un `cp` per i mutanti ha scritto per errore una copia di `scripts/bot_esito.py` in `/home/user/be992.bak`, fuori dal repo. L'ho tolta subito.

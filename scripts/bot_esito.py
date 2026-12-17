@@ -780,6 +780,19 @@ def _taglio_coda(dopo: str) -> int:
     return len(dopo)
 
 
+# R-991BOT-1 (review #991-BOT, decisione di M1 del 15-12, dal lato prudente): un titolo può
+# nascondersi in una riga che non comincia con «VERIFICA ESTERNA», dopo un a capo che la regex
+# delle righe non vede (`\r`, VT, FF, NEL, U+2028, U+2029 seguiti da testo) o dopo un tag HTML
+# che va a capo, aperto o chiuso («nota<br>VERIFICA ESTERNA #N — BOCCIATO»), o un commento
+# HTML. Con uno di questi nel testo GREZZO il merge lo decide l'operatore. Restano ammessi i
+# segnaposto come «<file>» o «<nome>» (frequenti nei verdetti), «<U+200B>» e i tag in riga («<b>»).
+_A_CAPO_NASCOSTO = re.compile(
+    r"[\r\v\f\x85\u2028\u2029][^\n]|<!--"
+    r"|</?(?:br|p|div|li|ul|ol|dl|dt|dd|h[1-6]|hr|pre|table|caption|thead|tbody|tfoot|tr|td|th"
+    r"|blockquote|details|summary|figure|figcaption|section|article|header|footer|nav|aside"
+    r"|main|address)\b", re.I)
+
+
 def merge_autonomo(evento: str, verdetto: dict | None, doc_only: bool) -> bool:
     """CLAUDE.md §10 (decisione dell'operatore del 2026-10-08): True solo se il sì del bot
     (APPROVE, già passato dallo storico G-2) viene da una PR di soli log di sessione oppure
@@ -799,7 +812,11 @@ def merge_autonomo(evento: str, verdetto: dict | None, doc_only: bool) -> bool:
     testo = verdetto.get("testo")
     if not isinstance(testo, str):
         return False
+    if _A_CAPO_NASCOSTO.search(testo):  # R-991BOT-1: sul testo grezzo, prima della pulizia
+        return False
     testo = _senza_invisibili(testo)
+    if _A_CAPO_NASCOSTO.search(testo):  # V-1 bot #485: un tag spezzato da un invisibile
+        return False
     # R-976BOTM-1: «Nessun finding ALTA o MEDIA.» non blocca il sì (`_gravita_nel_testo` la
     # toglie), ma è una gravità negata: il merge lo decide l'operatore, dovunque sia la riga
     # (anche prima di «FINDING:», dove `_GRAVITA_DOPO_FINDING` non guarda).
