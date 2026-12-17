@@ -41,3 +41,19 @@ def _crm_vero_isolato(monkeypatch, _radice_repo_finta):
     gas = _sys.modules.get("gas")
     if gas is not None and hasattr(gas, "_RADICE_REPO"):
         monkeypatch.setattr(gas, "_RADICE_REPO", _radice_repo_finta)
+
+
+@_pytest.fixture(autouse=True)
+def _avvisi_rete_del_bot_isolati(monkeypatch):
+    """Bot su 35314194 (#474) V-2: `_avvisi_rete` del bot Telegram è globale e prima lo
+    azzerava solo la fixture `rete`, quindi un test che lascia avvisi ricordati poteva tacere
+    quelli del test dopo (conta l'ordine). Ogni test parte con la tabella vuota. Bot su
+    032a780e (#479) V-1: anche lo username che `run_bot` scrive in `_BOT_USERNAME` torna com'era
+    a fine test."""
+    bot = _sys.modules.get("modules.telegram.bot")
+    if bot is not None and hasattr(bot, "_avvisi_rete"):
+        monkeypatch.setattr(bot, "_avvisi_rete", {})
+    if bot is not None and hasattr(bot, "_avvisi_rete_persi"):
+        monkeypatch.setattr(bot, "_avvisi_rete_persi", [0])
+    if bot is not None and hasattr(bot, "_BOT_USERNAME"):
+        monkeypatch.setattr(bot, "_BOT_USERNAME", bot._BOT_USERNAME)
