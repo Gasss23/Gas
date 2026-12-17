@@ -10116,6 +10116,11 @@ try:
     check("T80lz5 una riga: via controlli e surrogati isolati, gli spazi di controllo uniscono",
           gas._lezione_una_riga("a\x01b\x7fc\ud800d\te\x85f") == "abcd e f",
           repr(gas._lezione_una_riga("a\x01b\x7fc\ud800d\te\x85f")))
+    # T80lz6 — bot su 20fda423 (#483) V-1: via anche Cn e i caratteri vuoti (lezioni vecchie
+    # col riempitivo Hangul o un non assegnato contano come doppioni di quelle pulite).
+    check("T80lz6 una riga: via anche Cn, caratteri vuoti e il selettore dell'emoji",
+          gas._lezione_una_riga("a\u0378b\u3164c\u2800d \u26a0\ufe0f e") == "abcd \u26a0 e",
+          repr(gas._lezione_una_riga("a\u0378b\u3164c\u2800d \u26a0\ufe0f e")))
     check("T80lz3 le lezioni scartate si stampano coi caratteri invisibili come codici",
           "x⟨U+202E⟩y⟨U+2028⟩z" in _buf80lz3.getvalue()
           and "\u202e" not in _buf80lz3.getvalue(), repr(_buf80lz3.getvalue()))

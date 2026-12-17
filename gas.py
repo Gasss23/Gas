@@ -109,7 +109,7 @@ def _sanitize_memory_text(text: str) -> str:
     return re.sub(r'[\x00-\x08\x0b\x0c\x0e-\x1f\x7f\x80-\x9f]', '', text)
 
 
-_VIA_DALLA_RIGA_LEZIONE = frozenset({"Cf", "Cc", "Cs"})
+_VIA_DALLA_RIGA_LEZIONE = frozenset({"Cf", "Cc", "Cs", "Cn"})
 
 
 def _lezione_una_riga(testo: Any) -> str:
@@ -118,9 +118,14 @@ def _lezione_una_riga(testo: Any) -> str:
     #475 V-1) e i surrogati isolati (Cs); ogni separatore che Python considera spazio
     (a-capo Unicode U+2028/U+2029, NEL, VT, FF, tab, separatori di file) diventa uno spazio
     singolo. Vale anche per le lezioni scritte prima del rifiuto in `aggiungi_lezione`, così
-    una lezione vecchia con un controllo dentro conta come doppione di quella pulita."""
+    una lezione vecchia con un controllo dentro conta come doppione di quella pulita.
+    Bot su 20fda423 (#483) V-1: via anche i codici non assegnati (Cn) e i caratteri vuoti
+    che non sono spazi (gli stessi che `aggiungi_lezione` rifiuta), compreso il selettore
+    di un'emoji ammessa: «⚠️» e «⚠» sono la stessa lezione, e nel prompt non resta un bit
+    nascosto per simbolo."""
     t = "".join(ch for ch in str(testo)
-                if ch.isspace() or unicodedata.category(ch) not in _VIA_DALLA_RIGA_LEZIONE)
+                if ch.isspace() or (unicodedata.category(ch) not in _VIA_DALLA_RIGA_LEZIONE
+                                    and not _carattere_vuoto_lezione(ch)))
     return " ".join(t.split())
 
 
