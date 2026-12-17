@@ -1087,3 +1087,20 @@ def test_vocale_non_trascritto_chiude_la_firma_a_voce(fv):
     _dici(fv, k, RuntimeError("Groq giù"))
     _dici(fv, k, "procedi")
     assert _stato(fv, aid) == "pending" and "Nessuna firma a voce aperta" in fv["testi"][-1]
+
+
+def test_annulla_a_voce_con_firme_in_coda_chiude_la_domanda_di_conferma(fv):
+    """V-1 bot #489: con una richiesta in coda e nessuna firma a voce aperta, «Annulla» ha la
+    risposta fissa ma deve far cadere la domanda «sì» dell'annullo/merge a voce (decisione del
+    29/11: vale solo il turno successivo), così un «sì» dopo non conferma più niente."""
+    from modules.sviluppo import cassetta
+    canale = f"tg:{CHAT}"
+    fv["memory"].accoda_approvazione("avvisa_operatore", AVVISO)   # richiesta in coda
+    cassetta.CONFERME.metti(canale, 12, mittente=CHAT)              # «annulla richiesta 12»?
+    try:
+        k = KernelFirma(fv["memory"], chiamate=[])
+        _dici(fv, k, "Annulla.")
+        assert "Nessuna firma a voce aperta" in fv["testi"][-1]
+        assert not cassetta.CONFERME.in_attesa(canale)
+    finally:
+        cassetta.CONFERME.togli(canale)

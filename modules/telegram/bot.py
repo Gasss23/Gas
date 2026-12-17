@@ -1319,7 +1319,8 @@ def _offri_firma_a_voce(base_url: str, chat_id: int, kernel: Any, prima: Optiona
                 scritto = (
                     f"🎙 Firma a voce per la richiesta {aid}\n"
                     "Azione: mandarti un avviso su Telegram (avvisa_operatore).\n"
-                    f"Entro {FIRMA_VOCE_S // 60} minuti rispondi con un vocale che dice solo "
+                    f"Entro {FIRMA_VOCE_S // 60} minuti da questo messaggio rispondi con un "
+                    "vocale che dice solo "
                     "«Procedi» (lo mando) o «Annulla» (non lo mando). Qualunque altro messaggio "
                     "chiude la firma a voce; i bottoni della richiesta restano validi.\n\n"
                     "Testo dell'avviso (testo grezzo, può contenere testo di terzi):\n"
@@ -1353,6 +1354,13 @@ def _firma_a_voce(base_url: str, chat_id: int, trascritto: str, kernel: Any,
         parola = parola_di_firma(trascritto)
         if parola is None:
             return False
+        # V-1 bot #489: un «Procedi»/«Annulla» gestito qui non arriva a conferma_annullo, quindi
+        # la domanda «sì» dell'annullo o del merge a voce cade QUI, come per ogni messaggio nuovo
+        try:
+            from modules.sviluppo import cassetta
+            cassetta.CONFERME.togli(canale)
+        except Exception as e:  # §9
+            log.warning("firma a voce: domanda di conferma non tolta (%s)", type(e).__name__)
         memory = getattr(kernel, "memory", None)
         if attesa is None:
             # «Procedi» senza firma a voce aperta: con richieste in attesa non va al modello
@@ -1363,11 +1371,6 @@ def _firma_a_voce(base_url: str, chat_id: int, trascritto: str, kernel: Any,
                         "rilettura): usa i bottoni Approva / Rifiuta della richiesta.")
         else:
             aid, impronta, chi, scadenza = attesa
-            try:  # la domanda di conferma dell'annullo cade come per ogni messaggio nuovo
-                from modules.sviluppo import cassetta
-                cassetta.CONFERME.togli(canale)
-            except Exception:
-                pass
             from modules.gate.gate import firmabile_a_voce
             row = memory.get_approval(aid) if memory is not None else None
             if not comandi_ok or not _id_intero(mittente) or mittente != chi:

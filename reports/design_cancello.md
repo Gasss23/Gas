@@ -324,13 +324,16 @@ lista bianca in `modules/gate/gate.py`, `FIRMABILI_A_VOCE` / `firmabile_a_voce`)
   SALVATI nella coda (testo e, con la voce accesa, vocale con tutta la rilettura, il testo
   dell'avviso per ultimo). Il read-back coi bottoni (§4c) parte comunque, come sempre.
   Altrimenti una riga: «Questa firma si dà solo coi bottoni».
-- **Firma**: entro 2 minuti un vocale NUOVO dello stesso mittente che dice SOLO «Procedi»
+- **Firma**: entro 2 minuti (contati dal messaggio scritto della rilettura: il vocale della
+  rilettura arriva dopo, anche qualche decina di secondi; scaduti, restano i bottoni) un vocale NUOVO dello stesso mittente che dice SOLO «Procedi»
   (approva) o «Annulla» (rifiuta). Si ricontrollano impronta degli argomenti (uguale a quella
   riletta) e lista bianca, poi `resolve_approval` + `applica_firma` come per il click
   (stessa scadenza di 30 minuti, una sola volta). Qualunque altro messaggio della chat,
   scritto o a voce, chiude la firma a voce; i bottoni restano validi. Un riavvio del bot
   la chiude (stato solo in memoria). «Procedi» senza firma a voce aperta, con richieste in
-  attesa, ha una risposta fissa (non va al modello, che non può firmare).
+  attesa, ha una risposta fissa (non va al modello, che non può firmare). Ogni «Procedi»/
+  «Annulla» gestito qui fa cadere anche la domanda «sì» dell'annullo o del merge a voce.
+  (V-1 del bot sulla #489).
 - **Limiti dichiarati**: nella coda la firma a voce è registrata come quella dei bottoni
   (`risolto_da = telegram_user`, con l'id del mittente): la distingue solo il log
   («firma a voce: … approved»). La trascrizione passa da Groq e la rilettura da ElevenLabs,
