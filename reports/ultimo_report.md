@@ -1,23 +1,53 @@
-# Ultimo report — 2026-12-15 — R6, riserve minori della memoria (#463, #467)
+# Ultimo report — Bot: riserve minori e falso rosso della #479 (15 dicembre 2026)
 
-## Esito
+Sotto-chat di M1, ramo `claude/bot-riserve-minori`, PR #480. Compiti (M1, 15-12):
+1. le riserve minori aperte del bot;
+2. poi, su segnalazione della chat del riallineamento, il falso rosso del bot sulla #479, «con un test, nella #480 se si riesce».
 
-FATTA. Ramo `claude/r6-riserve-minori` da main `79d2d668`, riallineato a main `d1297918`; PR #481 (https://github.com/Gasss23/Gas/pull/481) con l'etichetta `verifica`. Richiesta di M1 del 15-12: le riserve minori ancora aperte della memoria R6, senza toccare la decisione 9.
+## DECISIONI UMANE RICHIESTE
 
-## Cosa ho fatto
+1. Merge della PR #480: tocca la macchina del bot (check neutral), quindi lo decide l'operatore.
+2. R-991BOT-1 BASSA, preesistente: una riga che non comincia con «VERIFICA ESTERNA» può nascondere un titolo dopo `<br>`, `</p>` o `\r`. Con un titolo APPROVATO e nessun finding, oggi dà merge autonomo sì.
+   - Tocca la regola di merge: se chiuderla, e come, lo decide l'operatore.
+   - Proposta del revisore: in `merge_autonomo` «no» se il testo contiene `\r` seguito da testo o un tag HTML.
+   - Stessa famiglia: «V-1 (ALTA)» con altri prefissi prima di FINDING.
+3. Restano aperte anche la lista bianca di `merge_autonomo` e i quadratici preesistenti della #446, che sono fail-closed. R-161-1 va in una PR piccola a parte.
 
-1. **Tipi del pin solo noti** (R-930CN-2, R-957CN-1): una riga del diario mostra il suo tipo solo se è uno strumento offerto al modello (anche quelli dei soli turni di sottofondo o a testo) o un tipo del kernel e dei moduli; un nome inventato diventa «azione». Uno strumento chiamato come un tipo dei moduli (notte, crm_conversione, sospetto_*) è riservato.
-2. **Esito solo dal kernel** (R-930CN-3, bot #447 V-1, #467 punto 4): l'etichetta è il tag subito dopo il separatore « | » del kernel, solo per le righe degli strumenti; [IN ATTESA] è riconosciuto. Le barre «|» negli argomenti si scrivono «¦» nel diario. Un'azione parcheggiata alla firma scrive [IN ATTESA] per ogni strumento, dal segnale del cancello e mai dal testo dell'output.
-3. **contatto_id nel diario dei lead**: le righe di salva_contatto e imposta_stato_contatto riusciti portano l'id del lead, così `ricorda(contatto=...)` ritrova la storia anche quando nel diario la chiave è solo la sua lunghezza.
-4. **Piccole**: U+FFFC fuori dal pin; segno «non fidato» anche sulla lapide scritta; nota giusta quando la rubrica è letta e il puntatore va verso un id assente; schema di ricorda con «blocco MEMORIA»; test dell'email oltre 80 caratteri e della catena di 11 lapidi.
-5. Test T126a-f (con round-trip §7), T70g, T125a; aggiornati T21a, T21b2, T22g, T115b2, T124k. Review #985-CN e #986-CN APPROVATO CON RISERVE (BASSE, chiuse nella stessa fetta), #987-CN APPROVATO. Kernel 1365 (base 79d2d668) → 1378 PASS, 0 FAIL (+13); dopo il merge di main con #478 e #477 (review #988-CN-merge): 1380 PASS (main 1367 + 13). CRM e notte 520 passed; backup e voce 152 passed.
+## Esito per fetta
 
-6. **Secondo passaggio di sicurezza di M1 sulla #481**: OK; corretta la MEDIA-BASSA (nelle righe col nome riservato un argomento «[OK]» falsava l'esito; test in T126a e round-trip in T126c; review #989-CN APPROVATO). Le due BASSE di M1 e la BASSA del bot su 50c3aa1c nello stato. Bot su 8cf5b9d6 V-1 BASSA: non riproducibile per il nome esatto, tenuta come irrigidimento (tutti i nomi «tool_nome_riservato» rimappati; review #990-CN). Kernel 1382 PASS.
+1. **Mutanti della regex rifattibili da fuori (verifica esterna #476, V-2)**: FATTA (d12956a4).
+2. **Grassetto e NBSP nel filtro (bot #476, V-1, R-984BOT-1)**: FATTA (d12956a4).
+3. **«Cerca di più» nel prompt (verifica esterna #473, V-2) e come riconoscere il proprio check (#974-BOT, cosmetica 1)**: FATTA (d12956a4).
+4. **Falso rosso della #479 su 032a780e**: FATTA (a8002cb9).
+   - Il bot leggeva «- Verifica esterna #478 V-1 (…): VERO» come un titolo fuori formato e dava «verdetto ambiguo».
+   - Ora si esenta solo la forma a lista bianca: «verifica esterna #N» (o «PR #N», o «su <sha>»), un id di finding, una parentesi facoltativa, «: VERO», «: FALSO» o «: PARZIALE».
+   - Una guardia in testa su tutta la riga rifiuta le parole di esito, un `\r` seguito da testo e i tag HTML.
+   - Con una gravità ALTA o MEDIA nella riga, la citazione resta un titolo.
+   - Con una citazione, `merge_autonomo` dice sempre no.
+   - Il verdetto vero della #479 è diventato una fixture.
+5. **La V-2 della #476 (macchina del bot)**: FATTA (punto 1).
+6. **R-991BOT-1 e la regola di merge sui titoli nascosti fuori dalle citazioni**: DEFERITA. È una decisione dell'operatore (vedi sopra).
 
-## Cosa deve fare M1 / l'operatore
+## Test
 
-1. M1: verifica esterna e merge della PR col sì dell'operatore (riserve chiuse; la decisione 9 resta all'operatore).
+- verifica_bot + gasmerge: 1051 passed su main (d1297918, uguale a ffa92163, solo documenti), 1115 passed sul ramo (+64).
+- Review:
+  - #984-BOT e #985-BOT: APPROVATO CON RISERVE (primo commit).
+  - Falso rosso della #479:
+    - #986-BOT e #987-BOT: BOCCIATO (R-986BOT-1 ALTA, R-987BOT-1 MEDIA), chiuse;
+    - #988, #989, #990 e #991-BOT: APPROVATO CON RISERVE. R-988BOT-1, R-989BOT-1 e R-990BOT-1 sono chiuse; R-988BOT-2, R-991BOT-1 e R-991BOT-2 BASSE e le cosmetiche sono nello stato.
 
 ## Anomalie
 
-- Restano BASSE dichiarate (stato, voce «R6 pin-campi»): R-934CN-2, R-932CN-3, Mn e Cn nel pin, `ricorda` senza filtro nel risultato, canonico risolto prima dell'UPDATE, doppione «Azione già in attesa…», righe «approvata id=N» senza contatto_id. Righe del diario vecchie: possono ancora dare un'etichetta da « | [KO]» negli argomenti (solo l'etichetta).
+- La correzione ha richiesto sei giri di review: ogni giro trovava un'altra forma della stessa classe, cioè un a capo che GitHub disegna e la regex non vede.
+  - Si è chiusa con una sola guardia su tutta la riga.
+  - Resta fail-safe sul merge: con una citazione il merge autonomo è sempre no.
+- Main si è mosso durante la fetta (#468, solo documenti, ffa92163). Il ramo è riallineato con 5f10e274:
+  - stato e memoria uniti;
+  - log di sessione del ramo tenuti.
+- Bot su 78ff7991: failure «verdetto ambiguo», un falso rosso della stessa famiglia della #479.
+  - Il verdetto vero è APPROVATO CON RISERVE con una V-1 BASSA: la lista bianca è più stretta delle forme che il bot scrive.
+  - Il bot però cita quelle forme come esempi tra «», e `_RIGA_TITOLO` le legge come titoli.
+  - Rimedio: un commit nuovo, questo fine-task, che porta nello stato anche i verdetti di 78ff7991 e quelli della #482 su 9121bba6.
+  - Le correzioni possibili, cioè la forma fissa nel prompt oppure parentesi annidate e «» ammesse, vanno in una fetta dopo.
+- Main si è mosso ancora con la #484 (solo documenti, d441e4d4): ramo riallineato con 1b134864, stato unito, log di sessione del ramo. Nello stato c'è anche il verdetto del bot su 88e455d3: neutral, APPROVATO CON RISERVE, con due BASSE. La V-2 la chiude la #485.

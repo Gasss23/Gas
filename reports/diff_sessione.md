@@ -1,12 +1,23 @@
-# Diff della sessione — 2026-12-15 — R6, riserve minori della memoria (ramo `claude/r6-riserve-minori`, PR #481)
+# Diff della sessione — Bot: riserve minori e falso rosso della #479 (PR #480)
 
-> Si riscrive a ogni sessione: la storia completa sta in git. Ramo da main `79d2d668`, riallineato a main `d1297918` (#478, #477).
+Questo file si riscrive a ogni sessione: la storia completa è in git. Base: origin/main d441e4d4 (riallineato con 5f10e274 e 1b134864).
 
-| File | Cosa è cambiato e perché |
-|---|---|
-| `gas.py` | `_tipi_diario_noti` e `tipi_noti` in `_riga_diario_pin`; `_ESITO_PIN` sul separatore del kernel (con [IN ATTESA]) e solo per le righe degli strumenti; `_senza_barre`; `_esito_diario(in_attesa=...)` dal cancello; `_contatto_id_diario` e `contatto_id` in `_diario_log_tool`/`_diario_log`; U+FFFC; nota «non è nella rubrica»; tipi dei moduli riservati; schema di ricorda. |
-| `modules/memory/store.py` | `upsert_contatto(non_fidato=True)`: segno sul canonico e sulla riga scritta. |
-| `tests/test_unit_kernel.py` | T126a-f nuovi; T70g, T125a con casi nuovi; T21a, T21b2, T22g, T115b2, T124k aggiornati. |
-| `.claude/agents/memoria_revisore.md` | Review #985-CN, #986-CN, #987-CN, #988-CN-merge, #989-CN, #990-CN. |
-| `reports/stato_progetto.md` | Riserve R6 chiuse e rimaste, ramo nuovo. |
-| `reports/ultimo_report.md`, `reports/handoff.md`, `reports/diff_sessione.md` | Report di fine fetta. |
+- `scripts/bot_esito.py`:
+  - prefisso di `_RIGA_NESSUN_GRAVE` con grassetto e NBSP (R-984BOT-1);
+  - `_CITAZIONE_FINDING_PASSATO`: lista bianca delle citazioni dei finding passati, con la guardia in testa per parole di esito, `\r` e tag HTML;
+  - esenzione nel ciclo dei titoli solo senza gravità ALTA o MEDIA;
+  - `merge_autonomo` «no» con una citazione.
+- `.github/workflows/verifica-bot.yml`: prompt del bot. Contiene «ma prima di scriverlo cerca di più» e come riconoscere il proprio check.
+- `tests/test_unit_verifica_bot.py`:
+  - costanti `_FORME_TOLTE` e `_FORME_BLOCCANTI`, e i mutanti della regex;
+  - test del falso rosso della #479;
+  - righe avversarie (#986), gravità bloccanti, coda libera, `\r` e tag HTML.
+- `tests/dati_verifica_bot/verdetto_479_032a780e.txt`: il verdetto vero del bot sulla #479, come fixture.
+- `.claude/agents/memoria_revisore.md`: righe e lezioni delle review #984-#991-BOT, unite col lato di main.
+- `reports/stato_progetto.md`:
+  - unito con main (#468);
+  - #480 aggiornata in «PR aperte», con #481 e #482;
+  - riserve della #480 (R-988BOT-2, R-991BOT-1, R-991BOT-2, cosmetiche, verifica esterna su 09743dde).
+- `reports/bacheca.md`: notizia del rimedio al falso rosso della #479.
+- `reports/roadmap.md`, `reports/setup_backup_cifrato.md`: arrivano da main (#468) col merge.
+- `reports/ultimo_report.md`, `reports/handoff.md`, `reports/diff_sessione.md`: log di sessione della #480.

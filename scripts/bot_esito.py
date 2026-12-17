@@ -124,6 +124,24 @@ _CITAZIONE_VERIFICA_PASSATA = re.compile(
     # finisce con «(?:\.\s*)?$» (niente due \s* di fila: rallentamento quadratico).
     r"^[ \t>*_•-]*verifica esterna\s+(?:precedente\s+)?su\s+[0-9a-f]{7,40}\s*[:—–-]\s*"
     r"(?:(?:[VRF]-\d+|e|,|;|\((?:BASS[AE]|COSMETIC(?:A|HE))\))\s*)+(?:\.\s*)?$", re.I)
+# Falso rosso #479 su 032a780e (15-12): nei CLAIM VERIFICATI il bot cita i finding di verifiche
+# passate per numero di PR, «- Verifica esterna #478 V-1 (taglio …): VERO dalla lettura».
+# Non è un titolo. Lista BIANCA (review #986-BOT, R-986BOT-1, come R-672-1): si esenta SOLO
+# la riga che, dopo i segni d'elenco, dice «verifica esterna #<N>» (o «PR #N», o «su <sha>»),
+# un id di finding, una parentesi facoltativa e poi «: VERO», «: FALSO» o «: PARZIALE», cioè
+# il formato dei CLAIM del protocollo («ciascuno VERO/FALSO + prova»). Ogni altra forma
+# («…: KO», «… boccia la PR», «…: FAILED») resta un titolo e dev'essere canonica.
+# Guardia in testa, su TUTTA la riga (R-988BOT-1, R-989BOT-1, R-990BOT-1): niente parole di
+# esito (approvat-, bocciat-, respint-, negat-), niente «\r» seguito da testo e niente tag HTML
+# («<br>», «<p>», «</li>»…), cioè niente a capo che GitHub disegna e la regex non vede (un
+# secondo titolo nascosto). Il «\r» finale del CRLF e «<=» restano ammessi.
+# R-987BOT-1 (review #987-BOT): la parentesi e la coda accettano qualsiasi testo, quindi
+# in `_decidi_verdetto` una citazione con una gravità bloccante («V-1 (ALTA): FALSO», «resta
+# MEDIA») resta un titolo (NO, come R-672-1), e `merge_autonomo` dice «no» con una citazione.
+_CITAZIONE_FINDING_PASSATO = re.compile(
+    r"^(?![^\n]*(?:\r[^\n]|<[a-z/!?]|\b(?:approvat|bocciat|respint|negat)))"
+    r"[ \t>*_•-]*verifica esterna\s+(?:(?:PR\s*)?#\d+|su\s+[0-9a-f]{7,40})\s+[VRF]-\d+"
+    r"(?:\s*\([^()\n]*\))?\s*:\s*(?:VERO|FALSO|PARZIALE)\b", re.I)
 _TITOLO_CANONICO = re.compile(
     r"VERIFICA ESTERNA(?:\s+(?:PR\s*)?#?\d+)?\s*[—–:-]\s*"
     r"(APPROVATO CON RISERVE|APPROVATO|BOCCIATO)\.?", re.I)
@@ -446,15 +464,18 @@ _CODA_NON_FINDING = re.compile(r"^[*_#> ]*(?:NON VERIFICATO|RACCOMANDAZIONE)[*_ 
 # - dopo: «rilevato/trovato/emerso» (anche al femminile e al plurale) e «in questa PR»,
 #   facoltativi, poi il punto finale facoltativo.
 # Tra le parole valgono anche lo spazio unificatore (U+00A0) e quello stretto (U+202F),
-# che non sono invisibili per `_invisibile`. Ogni pezzo facoltativo in mezzo comincia con
-# uno spazio e una parola fissa (il numero d'elenco e il punto finale con un segno fisso),
-# così la ricerca resta lineare (R-956BOT-1: «[ \t]*\.?[ \t*_]*»
-# senza punto era quadratica). Qualsiasi altra cosa sulla riga («…, ma V-5 è MEDIA»,
+# che non sono invisibili per `_invisibile`, anche in testa alla riga; il grassetto può
+# chiudersi subito dopo il numero d'elenco («**1.** Nessun…», «1. **Nessun…**»)
+# (R-984BOT-1).
+# Ogni pezzo facoltativo in mezzo comincia con uno spazio e una parola fissa; il numero
+# d'elenco finisce con «.» o «)» e il punto finale è obbligatorio dentro il suo gruppo (bot
+# #476 V-1): così la ricerca resta lineare (R-956BOT-1: «[ \t]*\.?[ \t*_]*» senza punto
+# era quadratica). Qualsiasi altra cosa sulla riga («…, ma V-5 è MEDIA»,
 # «tranne V-2») la lascia intera e letta con le regole di prima (nel dubbio blocca).
 # «NESSUN» tutto maiuscolo resta bloccante, come «NON» in _GRAVITA_NEGATA.
 _SP = "[ \t\u00a0\u202f]"
 _RIGA_NESSUN_GRAVE = re.compile(
-    rf"^[ \t>*_•-]*(?:[0-9]{{1,3}}[.)]{_SP}*)?[Nn]essun[ao]?"
+    rf"^[ \t\u00a0\u202f>*_•-]*(?:[0-9]{{1,3}}[.)][ \t\u00a0\u202f*_]*)?[Nn]essun[ao]?"
     rf"(?:{_SP}+(?:finding|riserva|riserve))?(?:{_SP}+di{_SP}+gravit[àa])?{_SP}+"
     rf"(?:ALTA|MEDIA)(?:{_SP}*(?:/|o|e|né){_SP}*(?:ALTA|MEDIA))?"
     rf"(?:{_SP}+(?:rilevat|trovat|emers)[oaie])?(?:{_SP}+in{_SP}+questa{_SP}+PR)?"
@@ -682,8 +703,10 @@ def _decidi_verdetto(verdetto: dict | None, head_analizzata: str, head_attuale: 
     testo = _senza_invisibili(testo)
     righe = []
     for riga in _RIGA_TITOLO.findall(testo):
-        if _CITAZIONE_VERIFICA_PASSATA.match(riga):
-            continue  # fix bot #329: citazione di una verifica passata per SHA
+        if _CITAZIONE_VERIFICA_PASSATA.match(riga) or (
+                _CITAZIONE_FINDING_PASSATO.match(riga)
+                and not _gravita_nel_testo("FINDING:\n" + riga) & set(GRAVITA_BLOCCANTI)):
+            continue  # fix bot #329 e #479: citazione di una verifica passata (R-987BOT-1)
         m = _TITOLO_CANONICO.fullmatch(riga.strip().strip("*_>`# ").strip())
         if not m:
             return "COMMENT", "riga del verdetto fuori dal formato del protocollo: verdetto ambiguo"
@@ -781,6 +804,10 @@ def merge_autonomo(evento: str, verdetto: dict | None, doc_only: bool) -> bool:
     # toglie), ma è una gravità negata: il merge lo decide l'operatore, dovunque sia la riga
     # (anche prima di «FINDING:», dove `_GRAVITA_DOPO_FINDING` non guarda).
     if _RIGA_NESSUN_GRAVE.search(testo) or _gravita_nel_testo(testo):
+        return False
+    # R-987BOT-1: una citazione di finding passati (fix #479) ha una coda libera dopo VERO o
+    # FALSO («: FALSO, KO, non mergiare»): il sì resta, il merge lo decide l'operatore.
+    if any(_CITAZIONE_FINDING_PASSATO.match(r) for r in _RIGA_TITOLO.findall(testo)):
         return False
     # Le etichette si cercano nella sezione FINDING così com'è (senza la riga FINDING: in tutto
     # il testo): R-925CN-1, un'etichetta dentro la parentesi di una riserva («R-12-3 (V-1)») conta.
