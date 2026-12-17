@@ -1,9 +1,8 @@
-# Report — 2026-12-15 — Lezioni, riserve della #472, e filtro di rete (PR #483, impilata sulla #479, sotto-chat di M1)
+# Report — 2026-12-15 — Lezioni, riserve della #472, e filtro di rete (PR #483, nata impilata sulla #479 e riallineata a main dopo il suo merge, sotto-chat di M1)
 
 ## DECISIONI UMANE RICHIESTE
 
-1. Merge della PR #479 (lo decide l'operatore; il merge lo fa M1).
-2. Merge della PR #483, ma solo dopo la #479. La #483 è in bozza: dopo il merge della #479 la riallineo a main, poi tolgo la bozza e metto l'etichetta `verifica`. Il revisore ha dato APPROVATO (#988-LEZ).
+1. Merge della PR #483 (la #479 è già mergiata, e492bfbf). Il revisore ha dato APPROVATO (#988-LEZ, #989-LEZ-RETE, #990-LEZ-merge). Lo decide M1 secondo CLAUDE.md §10, guardando il verdetto del bot e della verifica esterna.
 
 ## Esito
 
@@ -17,8 +16,8 @@ Richiesta di M1: l'etichetta della riserva sul tetto, la V-2 della verifica este
 - **Bot su 26084e2e V-3 (#472): `strip()` prima del controllo, codici ordinati come stringhe** — FATTA. Ora il controllo si fa prima dello strip e i codici sono in ordine di valore.
 - **Bot su bef86f04 V-3 (#472): T68v spezzato dentro T68o** — FATTA. Ora sta in un blocco suo.
 - **Bot su eb3d8bb2 V-1 (#479): un avviso scaduto che ricompare perdeva i tentativi di prima nel totale** — FATTA. Ora `_filtra` li porta in `_avvisi_rete_persi` prima di ripartire da zero; test nuovo («almeno 7)»). Review #989-LEZ-RETE APPROVATO, kernel 1374/0, telegram_voce 86 passed. Cosmetica: il mutante «`elif` diventa `if`» sopravvive.
-- **PR** — FATTA. È la #483, in bozza e impilata sulla #479, che non è ancora mergiata.
-  - DEFERITE all'allineamento con main, perché adesso guarderebbero anche tutta la #479: l'etichetta `verifica` e la verifica esterna.
+- **Riallineamento a main e492bfbf** (#479 mergiata il 17-12, #482, #486) — FATTA. Review #990-LEZ-merge APPROVATO, kernel 1374/0, backup + notte + telegram_voce 446 passed. Stato preso da main con la sola riga della #483 (richiesta di M1, che riallinea le altre PR).
+- **PR** — FATTA. È la #483: dopo il riallineamento la bozza è tolta, l'etichetta `verifica` messa e la verifica esterna lanciata (esiti a M1).
 
 ## Prove
 
