@@ -55,5 +55,7 @@ def _avvisi_rete_del_bot_isolati(monkeypatch):
         monkeypatch.setattr(bot, "_avvisi_rete", {})
     if bot is not None and hasattr(bot, "_avvisi_rete_persi"):
         monkeypatch.setattr(bot, "_avvisi_rete_persi", [0])
+    if bot is not None and hasattr(bot, "_filtro_rete_rotto_detto"):
+        monkeypatch.setattr(bot, "_filtro_rete_rotto_detto", [False])
     if bot is not None and hasattr(bot, "_BOT_USERNAME"):
         monkeypatch.setattr(bot, "_BOT_USERNAME", bot._BOT_USERNAME)

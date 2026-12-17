@@ -29,6 +29,8 @@ from openai import OpenAI
 from modules.memory import MemoryStore, default_db_path, STATI_CHIUSI, STATI_CONTATTO, normalizza_chiave
 from modules.memory import now_iso_da
 from modules.memory.store import CATEGORIE_VIETATE_LEZIONE as _CATEGORIE_VIETATE_LEZIONE
+from modules.memory.store import carattere_vuoto_lezione as _carattere_vuoto_lezione
+from modules.memory.store import selettore_emoji_ammesso as _selettore_emoji_ammesso
 from modules.memory import VectorStore, default_vectors_path, EMBED_MODEL_NAME
 from brains.model_ids import (
     MODEL_GEMINI_LITE, MODEL_GEMINI_FLASH, MODEL_GROQ, MODEL_OPENROUTER, MODEL_OLLAMA,
@@ -107,7 +109,7 @@ def _sanitize_memory_text(text: str) -> str:
     return re.sub(r'[\x00-\x08\x0b\x0c\x0e-\x1f\x7f\x80-\x9f]', '', text)
 
 
-_VIA_DALLA_RIGA_LEZIONE = frozenset({"Cf", "Cc", "Cs"})
+_VIA_DALLA_RIGA_LEZIONE = frozenset({"Cf", "Cc", "Cs", "Cn"})
 
 
 def _lezione_una_riga(testo: Any) -> str:
@@ -116,21 +118,32 @@ def _lezione_una_riga(testo: Any) -> str:
     #475 V-1) e i surrogati isolati (Cs); ogni separatore che Python considera spazio
     (a-capo Unicode U+2028/U+2029, NEL, VT, FF, tab, separatori di file) diventa uno spazio
     singolo. Vale anche per le lezioni scritte prima del rifiuto in `aggiungi_lezione`, così
-    una lezione vecchia con un controllo dentro conta come doppione di quella pulita."""
+    una lezione vecchia con un controllo dentro conta come doppione di quella pulita.
+    Bot su 20fda423 (#483) V-1: via anche i codici non assegnati (Cn) e i caratteri vuoti
+    che non sono spazi (gli stessi che `aggiungi_lezione` rifiuta), compreso il selettore
+    di un'emoji ammessa: «⚠️» e «⚠» sono la stessa lezione, e nel prompt non resta un bit
+    nascosto per simbolo."""
     t = "".join(ch for ch in str(testo)
-                if ch.isspace() or unicodedata.category(ch) not in _VIA_DALLA_RIGA_LEZIONE)
+                if ch.isspace() or (unicodedata.category(ch) not in _VIA_DALLA_RIGA_LEZIONE
+                                    and not _carattere_vuoto_lezione(ch)))
     return " ".join(t.split())
 
 
 def _lezione_visibile(testo: Any, tetto: Optional[int] = None) -> str:
     """Per `gas lezioni lista` (cosmetica #963): ogni carattere invisibile o di controllo
     (le stesse categorie che `aggiungi_lezione` rifiuta) si vede come ⟨U+XXXX⟩, così chi
-    approva una lezione scritta prima del rifiuto vede anche un RLO o un a-capo Unicode.
+    approva una lezione scritta prima del rifiuto vede anche un RLO o un a-capo Unicode, e
+    anche i caratteri vuoti che non sono spazi (riempitivi Hangul, U+034F, selettori di
+    variante, braille vuoto: bot su bef86f04 e 26084e2e, #472).
     Con `tetto` (verifica esterna #478 V-1) il testo VISIBILE resta entro `tetto` caratteri
     più «…»: si taglia DOPO l'espansione e solo tra un pezzo e l'altro, mai a metà di un
-    ⟨U+XXXX⟩ (cosmetica #971), e 80 caratteri invisibili non diventano 640."""
-    pezzi = (f"⟨U+{ord(ch):04X}⟩" if unicodedata.category(ch) in _CATEGORIE_VIETATE_LEZIONE
-             else ch for ch in str(testo))
+    ⟨U+XXXX⟩ (cosmetica #971), e 80 caratteri invisibili non diventano 640.
+    Un selettore di emoji ammesso (verifica esterna #483 V-1, «⚠️») resta com'è."""
+    s = str(testo)
+    pezzi = (f"⟨U+{ord(ch):04X}⟩" if (unicodedata.category(ch) in _CATEGORIE_VIETATE_LEZIONE
+                                      or _carattere_vuoto_lezione(ch))
+             and not _selettore_emoji_ammesso(ch, s[i - 1] if i else "")
+             else ch for i, ch in enumerate(s))
     if tetto is None:
         return "".join(pezzi)
     uscita: List[str] = []
