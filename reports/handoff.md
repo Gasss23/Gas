@@ -1,47 +1,55 @@
 # HANDOFF — Dossier di fine sessione
 
-**Sessione:** 2026-12-17 — Prova M1: R7 fetta 6 (#488) e `in_sottofondo` da Telegram (#490)
+**Sessione:** 2026-12-17 — Prova M1: #488, #490 e robustezza con comando prova-m1 (#491)
 
-Sotto-chat di M1, priorità dell'operatore del 17-12 «autonomia di lavoro»: far riuscire da sola la prova M1 della roadmap («trova 10 potenziali clienti di tipo X e salvali in rubrica con la fonte», zero domande) come compito lungo del direttore v2 (R7). Due fette: PR #488 (ramo `claude/prova-m1-autonomia`, da main `56ea462f`, riallineato a `5c90f36a`) e PR #490 (ramo `claude/sottofondo-da-telegram`, **impilato sulla #488**: questo dossier copre il diff della #490 rispetto a main, che contiene anche la #488 finché non è mergiata).
+Sotto-chat di M1, priorità dell'operatore del 17-12 «autonomia di lavoro»: far riuscire da sola la prova M1 della roadmap («trova 10 potenziali clienti di tipo X e salvali in rubrica con la fonte», zero domande). Tre fette impilate: PR #488 (ramo `claude/prova-m1-autonomia`), PR #490 (`claude/sottofondo-da-telegram`), PR #491 (`claude/prova-m1-robustezza`). Questo dossier copre il diff della #491 rispetto a main, che contiene anche #488 e #490 finché non sono mergiate.
 
 ## §0 DECISIONI UMANE RICHIESTE
 
-1. Merge della PR #488 (https://github.com/Gasss23/Gas/pull/488), poi della PR #490 (https://github.com/Gasss23/Gas/pull/490). Tutte e due con riserve: il merge lo decide l'operatore.
-2. Decisione 11 di `reports/stato_progetto.md` (fino a 31 chiamate al forte per compito invece di 11): confermata da M1 il 17-12, che la scrive all'operatore.
+1. Merge, in quest'ordine, della PR #488 (https://github.com/Gasss23/Gas/pull/488), della PR #490 (https://github.com/Gasss23/Gas/pull/490) e della PR #491 (https://github.com/Gasss23/Gas/pull/491). Tutte con riserve: il merge lo decide l'operatore.
+2. Lettura del web per la prova M1 (domanda passata a M1): dopo una pagina già letta, le letture successive (a) sempre alla firma, (b) libere solo verso una lista di siti scelti dall'operatore (consigliata), (c) sempre libere? Serve un servizio di ricerca web con chiave?
 3. #488: il primo commento di verifica esterna (issuecomment-7817847220) contiene per errore il testo della verifica della #467; quello valido è issuecomment-7818019986. Toglierlo o lasciarlo: decide M1.
 
 ## §1 SCOPE & ESITO FETTE
 
-- **Prova M1 in locale col forte finto**: `FATTA`. Script nello scratchpad (non nel repo), dati inventati, niente rete: col modello che salva un contatto per risposta il compito finiva le 10 chiamate di un turno con 7 contatti su 10 e chiudeva «non riuscito».
-- **#488, R7 fetta 6** (il compito continua oltre le 10 chiamate di un turno se il piano avanza): `FATTA`. Review #991-R7 (riserve chiuse nella fetta), #992-R7 APPROVATO, merge di main #993-R7-merge. CI verde; bot e verifica esterna APPROVATO CON RISERVE (riserve nello stato, voce «R7»).
-- **#490, `in_sottofondo` da Telegram e terminale**: `FATTA`. Offerto in ogni turno dell'operatore (voce, Telegram, terminale), mai nei turni effimeri, nel giro notturno né dentro il compito; negato prima del cancello dove non è offerto; flag azzerato a fine turno; a voce si leggono solo i compiti nati a voce.
-- **#490, riserve della #488**: `FATTA`. Continuazioni contate per il compito (`<id>.turni`: bot V-2, R-991R7-4); nota della continuazione con gli strumenti già usati (verifica esterna V-2).
-- **Review della #490**: #994-R7 APPROVATO CON RISERVE (MEDIA e BASSE chiuse nella fetta), #995-R7 APPROVATO CON RISERVE (R-995R7-1 BASSA, R-995R7-2 e R-995R7-3 COSMETICHE: nello stato).
-- **Strumento web per la prova M1**: `DEFERITA — accendere il browser sul server è una decisione dell'operatore (roadmap R6)`.
-- **Prova dal vero sul Mac**: `DEFERITA — dopo il merge di #488 e #490`.
-- **PR**: `FATTA` — #488 e #490, etichetta `verifica` su tutte e due.
+- **#488, R7 fetta 6** (continuazione oltre le 10 chiamate se il piano avanza): `FATTA`. CI verde; bot e verifica esterna APPROVATO CON RISERVE.
+- **#490, `in_sottofondo` da Telegram e terminale**: `FATTA`. CI verde; bot e verifica esterna APPROVATO CON RISERVE (chiuse nella #491, salvo le dichiarate).
+- **#491, varianti cattive della prova M1 col forte finto**: `FATTA`. Crash e ripresa, tetto del giorno, contatti doppi, file enorme reggono. Corretto il primo che rompeva lo «zero domande» (modello che chiude con una domanda): nota «lavori da solo» in ogni turno e turno di sollecito se restano passi prima dell'ultimo.
+- **#491, comando `python gas.py prova-m1 <file-fonti> [tipo]`**: `FATTA`. Cartella a parte, processo vero `gas.py sottofondo <id>` senza Telegram, Ctrl-C ferma anche il compito, consumo nel salvavita vero, esito stampato.
+- **#491, riserve della #490**: `FATTA` (`accoda(voce=False)`, commento del cancello, T105g2).
+- **Campi sporchi in rubrica**: `DEFERITA — modulo della memoria (R6), altra fetta; nello stato`.
+- **Strumento web**: `DEFERITA — decisione dell'operatore (§0 punto 2)`.
+- **Prova dal vero sul Mac**: `DEFERITA — dopo i merge, col comando prova-m1`.
+- **PR**: `FATTA` — #488, #490, #491, etichetta `verifica` su tutte.
 
 ## §2 GIT DIFF --STAT (sessione)
 
 ```
- .claude/agents/memoria_revisore.md |  16 +++++++++++++
- gas.py                             |  61 +++++++++++++++++++++++++++++++++++++-----------
- modules/sottofondo/__init__.py     | 162 +++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++---------------
+ .claude/agents/memoria_revisore.md |  25 +++++++++++
+ gas.py                             | 228 ++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++------
+ modules/gate/gate.py               |   5 ++-
+ modules/sottofondo/__init__.py     | 211 ++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++---------
  reports/bacheca.md                 |   1 +
- reports/diff_sessione.md           |  27 +++++++++-------------
+ reports/diff_sessione.md           |  29 ++++++-------
  reports/handoff.md                 | n/d
- reports/roadmap.md                 |   3 ++-
- reports/stato_progetto.md          |  24 +++++++++++--------
- reports/ultimo_report.md           |  67 ++++++++++++++++++++---------------------------------
- tests/test_unit_kernel.py          | 176 ++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++---------------
- tests/test_unit_sottofondo.py      | 453 +++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+ reports/prova_m1/fonti_esempio.csv |  13 ++++++
+ reports/roadmap.md                 |   3 +-
+ reports/stato_progetto.md          |  26 ++++++++----
+ reports/ultimo_report.md           |  63 ++++++++++------------------
+ tests/test_unit_kernel.py          | 195 ++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++--------
+ tests/test_unit_sottofondo.py      | 815 ++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++---
 ```
 
-NB: regola «n/d» — il conteggio di `reports/handoff.md` non è misurabile mentre lo si scrive; riga di totale tolta. Base: `5c90f36a` (main), punto di fork del ramo; il diff comprende anche la #488, su cui la #490 è impilata.
+NB: regola «n/d» — il conteggio di `reports/handoff.md` non è misurabile mentre lo si scrive; riga di totale tolta. Base: `5c90f36a` (main), punto di fork del ramo; il diff comprende #488 e #490, su cui la #491 è impilata.
 
 ## §3 GIT LOG --ONELINE (sessione)
 
 ```
+a5f947cd feat(sottofondo): prova M1 robusta — nessuna domanda senza risposta, comando prova-m1 per il Mac
+ed0fe32e chore(revisore): memoria review #1000 — APPROVATO CON RISERVE
+b8e5b32d chore(revisore): memoria review #999 — APPROVATO CON RISERVE
+750c58cc chore(revisore): memoria review #998 — APPROVATO CON RISERVE
+4940abc0 docs(fine-task): prova M1 — PR #490 impilata sulla #488, handoff con le review #991-R7…#995-R7, riserve di bot e verifica esterna della #488
 a2b41a73 feat(sottofondo): in_sottofondo anche da Telegram e terminale (prova M1), continuazioni contate per il compito
 1ee1dee6 chore(revisore): memoria review #995 — APPROVATO CON RISERVE
 a00e115f chore(revisore): memoria review #994 — APPROVATO CON RISERVE
@@ -54,7 +62,7 @@ d826ca92 chore(revisore): memoria review #993 — APPROVATO CON RISERVE
 98c60cb5 chore(revisore): memoria review #991 — APPROVATO CON RISERVE
 ```
 
-NB: qui ci sono tutti i commit dalla base, compresi quelli della #488 e dei report; manca solo il commit di fine-task che contiene questo file, per costruzione. Il merge porta in questo log solo i commit del ramo.
+NB: qui ci sono tutti i commit dalla base, compresi quelli di #488, #490 e dei report; manca solo il commit di fine-task che contiene questo file, per costruzione. Il merge porta in questo log solo i commit del ramo.
 
 ## §4 VERDETTO DEL REVISORE (per commit motore)
 
@@ -319,31 +327,231 @@ Review #995-R7, secondo giro sul diff STAGED del ramo `claude/sottofondo-da-tele
 
 **Memoria.** La riga contatore #995-R7 e due lezioni nuove sono in `/home/user/Gas/.claude/agents/memoria_revisore.md`, già committate da `scripts/commit_memoria_revisore.sh` (commit 1ee1dee6). L'indice è intatto: il diff staged ha ancora sha256 5b78dc18. Le prove sono in `/tmp/claude-0/s/503663808920/scratchpad/r995/`.
 
+### Review #998-R7 (primo giro sul diff del commit a5f947cd, prima delle correzioni)
+
+## VERDETTO: APPROVATO CON RISERVE
+
+Review #998-R7, 2026-12-17. Diff staged sul ramo `claude/prova-m1-robustezza`, impilato su 4940abc0 (#490). 4 file, +357/−13. Lo sha256 del diff staged è 753d83b9… e resta lo stesso prima e dopo la review; indice e working tree coincidono. Ho usato il numero #998 perché #996 e #997 sono già presi su altri rami remoti.
+
+Letture fatte: CLAUDE.md (sez. 5, 8, 9, 10), `reports/stato_progetto.md`, le lezioni della memoria (sottofondo, tetti, ambiente).
+
+**Prove eseguite**
+- Suite del sottofondo: 264 passed.
+- Sull'indice esportato:
+  - kernel: 1392 PASS, 0 FAIL;
+  - telegram_voce, notte e claude_cli: 441 passed;
+  - cassetta, gate, manutenzione, server, voce_ascolto e voice_server: 1816 passed, 17 skipped.
+- Mutanti: 6 uccisi su 10. Sopravvivono: costo senza sottrazione, conto vero non copiato, `con_fonte`→`contatti`, controllo delle firme tolto.
+- Sonde nello scratchpad: `/tmp/claude-0/s/503663808920/scratchpad/r996/sonda_tetto.py` e `/tmp/claude-0/s/503663808920/scratchpad/r996/sonda_risposta.py`.
+
+**Wall of Shame e guardrail: niente da segnalare**
+- Nessuno slicing della history: `piano[:-1]` taglia il piano, non la cronologia.
+- Nessuna simulazione dei tool: il forte finto esiste solo nei test.
+- Tetto di 10 iterazioni, `_get_window` e tetto di 8k non toccati.
+- Il §9 è rispettato nelle funzioni nuove.
+
+**Elementi esaminati**
+- `modules/sottofondo/__init__.py:859` — `_da_sollecitare`: un sollecito solo se resta da fare un passo prima dell'ultimo, dopo un sollecito serve un avanzamento, il tetto è lo stesso delle continuazioni. Rischi esaminati: giri a vuoto e costo. I mutanti `piano[:-1]`→`piano`, guardia tolta, tetto tolto e `sollecitato` sempre falso sono tutti uccisi. — ok
+- `modules/sottofondo/__init__.py:1381` — `sollecitato = sollecito`: si azzera solo dopo una continuazione al tetto, che richiede già un avanzamento, quindi un secondo sollecito senza avanzamento non può esserci. — ok
+- `modules/sottofondo/__init__.py:851` — `NOTA_AUTONOMIA` in ogni turno. Rischio esaminato: che spinga il modello ad agire. Il confine resta il cancello nel codice: le azioni verso l'esterno vanno alla firma. Il mutante «nota solo nel primo turno» è ucciso. — ok
+- `modules/sottofondo/__init__.py:876` — `_nota_sollecito` (contesto: `modules/sottofondo/__init__.py:1427`, il job salva solo la risposta dell'ultimo turno). — **riserva R-998R7-1 MEDIA**
+- `gas.py:6993` — `sf.esegui` eseguito in primo piano (contesto: `modules/sottofondo/__init__.py:1207`, `os._exit` di `_termina_processo`). — **riserva R-998R7-2 BASSA**
+- `gas.py:6982` e `gas.py:7002` — token tolto, poi `registra_uso_claude_cli` sul conto vero (contesto: `gas.py:1844`, `avvisa_tetto_claude_cli`). — **riserva R-998R7-3 BASSA**
+- `gas.py:7001` — `costo = max(0.0, usato_fine - usato_inizio)`: il codice è giusto, ma `tests/test_unit_sottofondo.py:2805` parte da un conto vero vuoto, quindi il mutante senza sottrazione (doppio conteggio del conto vero) sopravvive. — **riserva R-998R7-4 BASSA**
+- `gas.py:7008` — `con_fonte`. — **riserva R-998R7-5 BASSA**
+- `tests/test_unit_sottofondo.py:2692` — round-trip §7 col kernel vero: lettura della fonte, domanda, sollecito, 10 contatti, nessuna firma. — ok
+- `tests/test_unit_sottofondo.py:2732` — un sollecito senza avanzamento non si ripete. — ok
+
+**Riserve**
+1. **R-998R7-1 MEDIA (da chiudere in questa fetta, prima della PR).** Dopo un sollecito, la risposta del primo turno non arriva all'operatore. Il job, l'avviso e la lettura a voce tengono solo l'ultima risposta. Vale per TUTTI i compiti in sottofondo in cui il modello risponde senza segnare un passo intermedio.
+   - Sonda: primo turno «RIASSUNTO UTILE: 3 mail importanti…» con il passo 2 non segnato; secondo turno «Ho segnato i passi.». L'avviso finisce con «Ho segnato i passi.» e il riassunto è perso.
+   - Correzione minima: in `_nota_sollecito` scrivere che la risposta di prima non arriva all'operatore e che la risposta finale deve contenere tutto il risultato, con un test sulla frase.
+2. **R-998R7-2 BASSA.** Se il compito supera la durata massima, il tetto duro ferma tutto il processo della prova: SIGTERM al gruppo in primo piano, poi `os._exit`. I `finally` di `prova_m1` non girano, quindi:
+   - nessun esito stampato;
+   - il consumo resta solo nel conto della cartella temporanea e non entra nel conto vero.
+
+   Sonda con `setsid` e durata finta di 4 s: «Terminated», uscita 143, conto vero assente, 0.075 $ solo nel conto della prova. Inoltre, con il conto copiato, durante la prova il salvavita non vede il consumo del Gas vero: nel giorno si può arrivare fino a circa 2× il tetto. Correzione proposta: eseguire il compito in un processo figlio (`gas.py sottofondo <id>` con cwd uguale alla cartella) e fare l'unione del conto nel padre in ogni caso. In alternativa, dichiararlo.
+3. **R-998R7-3 BASSA.** `registra_uso_claude_cli(root_vero)` chiama `avvisa_tetto_claude_cli`, che scrive «avvisato» nel conto vero PRIMA dell'invio. Senza token l'invio fallisce, quindi l'avviso Telegram del salvavita di quel giorno si perde. Sonda: conto vero con `"avvisato": "2026-12-17"` e nel log «avviso su Telegram non partito (TELEGRAM_BOT_TOKEN mancante)». Correzione: salvare il token quando lo si toglie, rimetterlo nel `finally` prima di registrare sul conto vero, e stampare una riga se il tetto vero è raggiunto.
+4. **R-998R7-4 BASSA (test).** Quattro mutanti vivi in `prova_m1`. Servono tre casi:
+   - conto vero già non vuoto all'avvio, con la somma finale esatta (uccide «senza sottrazione» e «non copiato»);
+   - contatti senza «fonte» nelle note;
+   - una firma in attesa.
+5. **R-998R7-5 BASSA (misura).** «fonte» cercata come sottostringa nelle note:
+   - contatti inventati con «fonte: internet» contano;
+   - «fonti/x.csv» non contiene «fonte».
+
+   Proposta: contare solo i contatti la cui chiave o il cui nome compare nel testo del file copiato in `fonti/`.
+
+**Cosmetiche**
+- `gas.py:6955`: l'import di `modules.sottofondo` sta fuori dal try.
+- `gas.py:7028`: «?» dentro un URL dà un falso «non riuscita» (errore dal lato prudente).
+- `GAS_CWD` non viene forzato sulla cartella della prova (oggi non è impostata sul Mac, quindi non succede niente).
+- `NOTA_AUTONOMIA` manca nel prompt del piano (`modules/sottofondo/__init__.py:688`): il piano può contenere un passo «chiedi conferma».
+- `gas.py:8307`: `python gas.py prova-m1` senza file apre la chat.
+- La cartella temporanea della prova resta su disco, con la copia delle fonti e la rubrica: va detto nella guida.
+- Se la prova passa la mezzanotte, il costo viene sottostimato.
+
+**Risposte alle domande**
+- **(a) Togliere `TELEGRAM_BOT_TOKEN`: sì come meccanismo.**
+  - Il `.env` si carica una sola volta, prima dei comandi (`_carica_dotenv` in `main`), e gli invii leggono l'ambiente a ogni chiamata (`modules/telegram/bot.py:470`, `modules/telegram/avviso.py:98`).
+  - Condizione: il token va rimesso prima di toccare il conto vero (R-998R7-3).
+  - Se in futuro la prova passa a un processo figlio, toglierlo non basta: il figlio lo ricaricherebbe dal `.env`, che salta solo le variabili già presenti. Serve `TELEGRAM_BOT_TOKEN=""`.
+- **(b) Costo del sollecito: proporzionato.** Usa lo stesso tetto della decisione 11 (al più 1 + 2 turni da 10 chiamate) e non può girare a vuoto. Però usa quel margine più spesso di quanto l'operatore ha approvato (prima solo al tetto delle chiamate): va scritto accanto alla decisione 11 nello stato. Il prezzo vero è R-998R7-1, non le chiamate.
+- **(c) Campi sporchi in rubrica: in un'altra fetta** (modulo `modules/memory/`, area R6), ma da registrare subito nello stato come riserva.
+  - I contatti presi da un file sono già marcati `non_fidato` e gli avvisi rendono visibili gli invisibili.
+  - Proposta per quella fetta: rifiutare Cf/bidi nel nome, come le lezioni §5.4, e mettere un tetto alle note con un messaggio esplicito al modello, mai un taglio muto.
+
+**Non verificato**
+- Comportamento col forte vero (`claude -p`) e con Telegram vero sul Mac, e il costo reale di un sollecito: non riproducibili qui.
+- Comandi di escape del terminale dentro il testo del modello stampato dalla prova: non provati. È coerente con la chat da terminale, che stampa già il testo grezzo.
+
+Memoria aggiornata: riga contatore #998-R7 e tre lezioni in `/home/user/Gas/.claude/agents/memoria_revisore.md`, salvate nel commit 750c58cc. L'indice del diff sotto review è rimasto intatto (sha 753d83b9… invariato).
+
+Le riserve R-998R7-1…5 vanno scritte in `reports/stato_progetto.md`. Se chiudi R-998R7-1 nella fetta (consigliato), serve una ri-review del delta prima del commit, perché il marcatore dipende dallo sha del diff.
+
+### Review #999-R7 (secondo giro sul diff del commit a5f947cd)
+
+## VERDETTO: APPROVATO CON RISERVE
+
+Review #999-R7. Secondo giro della prova M1 robustezza. Diff staged sul ramo `claude/prova-m1-robustezza`: 6 file, +540/−21. HEAD era 750c58cc, ora è b8e5b32d dopo la registrazione della memoria. Lo sha256 del diff staged è 0beccb86, uguale prima e dopo la review. Indice = working tree.
+
+Letture obbligatorie fatte: CLAUDE.md (sezioni 1, 5, 8, 9, 10), reports/stato_progetto.md, coda di .claude/agents/memoria_revisore.md.
+
+**Prove sull'indice esportato**
+- Suite del sottofondo: 268 passed.
+- Suite del kernel: 1393 PASS, 0 FAIL, rc 0; T105g2 passa.
+- Suite del gate: 854 passed.
+- `python gas.py prova-m1` senza file stampa l'uso e esce con rc 2.
+
+**Elementi del diff esaminati**
+- `gas.py:6948` — `_esegui_compito_prova` lancia il figlio vero `gas.py sottofondo <id>`, in sessione propria (`gas.py:6958`) e con cwd = cartella. Rischio: il tetto duro del figlio ferma anche il comando (R-998R7-2). Sonda dal vero con `GAS_SOTTOFONDO_MAX_MIN=1` e un forte finto che resta appeso:
+  - il padre resta vivo e stampa «compito non riuscito (oltre la durata massima, fermato)», rc 1;
+  - il consumo finto di 0.5 entra nel conto vero (1.0 → 1.5);
+  - nessun processo residuo.
+  
+  Esito: ok, R-998R7-2 chiusa.
+- `gas.py:6954` — ambiente del figlio con `TELEGRAM_BOT_TOKEN=""` e `GAS_CWD` = cartella; il padre tiene il suo token. Rischio: il .env potrebbe riempire di nuovo il token. Controllato: `_carica_dotenv` salta le chiavi già presenti con `chiave in os.environ` (`gas.py:1127`), quindi la stringa vuota resta. La somma nel conto vero passa da `registra_uso_claude_cli`, che chiama l'avviso vero (`gas.py:1800`). Esito: ok, R-998R7-3 chiusa.
+- `gas.py:6960` — `proc.wait` senza gestione di KeyboardInterrupt. Esito: **riserva R-999R7-1** (sotto).
+- `gas.py:7030` e `gas.py:7042` — costo = fine − inizio, e contano solo i contatti presi dal file e con la fonte nelle note. Mutanti uccisi: costo senza sottrazione, conto vero non copiato, `_dal_file` sempre vero, `_con_fonte` sempre vero. Esito: ok, R-998R7-4 e R-998R7-5 chiuse.
+- `gas.py:7073` — i «?» dentro gli URL non contano come domanda. Mutante ucciso. Esito: ok.
+- `gas.py:8352` — comando `prova-m1` nel main, con l'uso e rc 2 se manca il file. Esito: ok.
+- `modules/sottofondo/__init__.py:860` e `modules/sottofondo/__init__.py:870` — `_da_sollecitare`. Rischio: giri a vuoto e costo. Il sollecito parte solo se resta da fare un passo prima dell'ultimo, mai due volte di fila senza avanzamento, e sta dentro il tetto delle continuazioni. Mutanti uccisi: ultimo passo incluso, ripetizione senza avanzamento, oltre il tetto, `sollecitato` mai aggiornato. Esito: ok. Il comportamento vale per TUTTI i compiti in sottofondo, non solo per la prova: va scritto nello stato.
+- `modules/sottofondo/__init__.py:877` — `_nota_sollecito` usa solo gli indici dei passi; nessun testo del modello va nel prompt (giusto: niente eco di testo letto in role user). Esito: **riserva R-999R7-2** (sotto).
+- `modules/sottofondo/__init__.py:1044` — `accoda(voce=False)` di default (bot #490 V-1). L'unico chiamante del kernel passa `voce` esplicito (`gas.py:6027`). Mutante ucciso da `tests/test_unit_sottofondo.py:2680`. Esito: ok.
+- `modules/sottofondo/__init__.py:1345` e `modules/sottofondo/__init__.py:1390` — `NOTA_AUTONOMIA` nel primo turno, nelle continuazioni e nei solleciti. Mutante ucciso. Il gate non cambia: le azioni verso l'esterno vanno comunque alla firma. Esito: ok.
+- `modules/gate/gate.py:73` — solo il commento di `in_sottofondo` aggiornato (bot #490 V-2); la classe resta UNCERTAIN. Esito: ok.
+- `tests/test_unit_kernel.py:13157` — T105g2 (verifica esterna #490 V-1), con una lettura vera che riesce: «testo letto da fuori» compare nell'output. `in_sottofondo` va alla firma, che viene revocata perché senza Telegram non si può avvisare. Nessun job, nessun processo. Esito: ok.
+- `tests/test_unit_sottofondo.py:2694` — round-trip §7 col kernel vero: sollecito con la frase di R-998R7-1, 10 contatti salvati, avviso finale. Esito: ok.
+- `tests/test_unit_sottofondo.py:2954` — figlio vero con un binario del forte inesistente: compito «ko», esito stampato. Esito: ok.
+
+**Mutanti:** 19 in tutto, 16 uccisi. Vivi:
+- M4: il `finally` di `prova_m1` trasformato in codice in sequenza; nessun test fa fallire `esegui_compito`.
+- M10: tolta la riga «ATTENZIONE … tetto» dopo la prova.
+- M16: equivalente (con un errore la risposta è già vuota).
+
+**Wall of Shame:** nessuno slicing della history. Nessuna simulazione dell'output dei tool: i test fingono solo il provider, i tool girano davvero. Tetto di 10 iterazioni, `_get_window` e cap di output non toccati.
+
+**Riserve**
+- **R-999R7-1 BASSA (consigliata prima del merge): un Ctrl-C durante la prova lascia il figlio orfano.**
+  - Cosa succede: Ctrl-C mentre aspetta il compito (`gas.py:6960`) solleva KeyboardInterrupt, che non è preso da `except Exception`. Il padre esce con un traceback.
+  - Perché il figlio sopravvive: è in una sessione propria (`gas.py:6958`), quindi il Ctrl-C del terminale non gli arriva. Continua fino al suo tetto duro e consuma il forte.
+  - Effetto sul conto: quel consumo va solo nel conto della cartella, mai nel conto vero, perché il `finally` ha già sommato prima.
+  - Prima del passaggio al figlio, Ctrl-C fermava tutto.
+  - Sonda: padre lanciato con setsid, SIGINT al suo gruppo → traceback; `gas.py sottofondo <id>` e il forte finto ancora vivi. Li ho fermati a mano.
+  - Correzione: in `_esegui_compito_prova`, `except BaseException`, poi killpg + wait, poi raise. In `prova_m1`, `except KeyboardInterrupt` dopo la somma → «STOP: prova interrotta», rc 2. Più un test con Popen finto la cui `wait` solleva KeyboardInterrupt.
+- **R-999R7-2 BASSA (residuo di R-998R7-1): la correzione sta solo nel prompt.**
+  - Se il turno di sollecito risponde solo coi passi segnati, il risultato del primo turno resta perso.
+  - La scelta di non rimettere la risposta di prima nel prompt è giusta.
+  - Non è discussa l'alternativa: conservarla nel job o nell'avviso, non nel prompt, così non diventa role user. Da dichiarare nello stato come rischio residuo.
+- **COSMETICHE**
+  - M4 e M10 vivi (mancano i test).
+  - `_dal_file` confronta per sottostringa: nomi o chiavi generici («Palestra», «info») contano come presi dal file.
+  - «fino a un'ora» è scritto fisso anche con `GAS_SOTTOFONDO_MAX_MIN` diverso.
+  - 6 righe aggiunte superano i 100 caratteri (`NOTA_AUTONOMIA` e test).
+  - `prova_m1` usa funzioni private di `sf`.
+
+**Rischi esplicitamente esclusi**
+- Comportamento del vero `claude -p` sul Mac: se Opus rispetta `NOTA_AUTONOMIA` e il sollecito non si riproduce qui, si vede solo con la prova vera.
+- Semantica di start_new_session e killpg su macOS: provata solo su Linux.
+- Quale modello usa il forte nel sottofondo con i dati di clienti nelle fonti: codice preesistente, fuori dal diff.
+- Prova a cavallo della mezzanotte: già dichiarata dall'agente, non provata.
+
+**Memoria:** riga #999-R7 e una lezione (start_new_session toglie il Ctrl-C al figlio) scritte in `/home/user/Gas/.claude/agents/memoria_revisore.md` e registrate con lo script (b8e5b32d). Il diff staged del motore resta intatto (sha256 0beccb86).
+
+### Review #1000-R7 (commit a5f947cd, delta dopo #999-R7)
+
+## VERDETTO: APPROVATO CON RISERVE
+
+Review #1000-R7, terzo giro della prova M1 sul ramo `claude/prova-m1-robustezza`. Ho controllato solo il delta rispetto al giro #999-R7. Il diff staged poggia su b8e5b32d: 6 file, +622/−21, sha256 08047a32, identico all'inizio e alla fine della review. Per i file del diff l'indice coincide con il working tree. Le uniche modifiche non in staging sono quelle di reports/, che non fanno parte del diff. Ho letto CLAUDE.md (sez. 5, 8, 9), reports/stato_progetto.md e la memoria del revisore.
+
+**Elementi del diff esaminati**
+- `gas.py:6959`: `_ferma()` manda SIGTERM al gruppo del figlio e lo aspetta al massimo 10 s, senza mai propagare eccezioni. Rischio esaminato: un figlio che sopravvive o resta orfano. Il figlio non installa gestori di segnali, quindi il SIGTERM lo termina subito. Sul percorso a testo `claude -p` parte con `subprocess.run` nello stesso gruppo (contesto: `brains/claude_cli.py:297`) e muore insieme al figlio. Esito: ok.
+- `gas.py:6973`: con `except BaseException` il figlio viene fermato e l'eccezione rilanciata. Rischio esaminato: un secondo Ctrl-C mentre `_ferma` aspetta. In quel caso il KeyboardInterrupt esce dal gestore e lo prende il chiamante, ma il SIGTERM è già partito. Esito: ok.
+- `gas.py:7031`: `prova_m1` intercetta KeyboardInterrupt, il `finally` somma il consumo e la funzione stampa «STOP» con rc 2. Ho fatto una sonda dal vero sulla copia dell'indice. Forte finto: al primo turno (il piano) risponde con costo 0.5 $, poi si blocca. Il padre girava con setsid e gli ho mandato SIGINT al gruppo. Risultato: figlio `gas.py sottofondo` e forte finto morti, rc 2, riga STOP stampata, conto vero passato da 1.0 a 1.5. Esito: ok, R-999R7-1 chiusa.
+- `gas.py:7045`: la riga «STOP: … consumo aggiunto al conto vero.» viene stampata sempre, anche dopo «ATTENZIONE: consumo della prova illeggibile, non aggiunto…» (`gas.py:7038`). Esito: riserva cosmetica, i messaggi si contraddicono nel caso raro.
+- `gas.py:7025`: la riga «Lavoro in corso» mostra i minuti presi da `_durata_max_s()`, che non scende sotto 60 s (`modules/sottofondo/__init__.py:143`). Quindi non può mai comparire «0 minuti». Esito: ok.
+- `tests/test_unit_sottofondo.py:2978`: Popen finto la cui prima `wait` alza KeyboardInterrupt; il test controlla il killpg e il rilancio. Esito: ok.
+- `tests/test_unit_sottofondo.py:3001`: col Ctrl-C il conto vero viene sommato e l'uscita è rc 2. Esito: ok, con una riserva cosmetica (sotto).
+- `tests/test_unit_sottofondo.py:2795`: `TELEGRAM_ALLOWED_IDS` viene tolto dall'ambiente. Senza quella variabile `invia_notifica` rinuncia prima della rete (contesto: `modules/telegram/bot.py:509`), quindi anche il test del tetto a `tests/test_unit_sottofondo.py:3021`, che fa scattare l'avviso, non manda niente. Esito: ok.
+- `modules/sottofondo/__init__.py:852`: `NOTA_AUTONOMIA` è stata solo spezzata su più righe, il testo non cambia. Nessuna riga aggiunta supera i 100 caratteri. Esito: ok.
+
+**Esiti**
+- Suite del sottofondo: 271 passed.
+- Suite del kernel sulla copia esportata: 1392 PASS, più un FAIL su T79a. È un falso: la copia non aveva file tracciati («0 file»). Ho rifatto il controllo dopo `git add` e i 134 file .py compilano senza warning. La suite completa del kernel non l'ho rilanciata con i file tracciati.
+- Mutanti sul delta: 8 in tutto. Uno ne è sopravvissuto e quel mutante è equivalente.
+  - Uccisi con un fallimento pulito: MA (tolto `except BaseException`), MB (tolto `raise`), ME (tolto `return 2`), MF (il vecchio M10), MG (tolto killpg), MH (`Exception` al posto di `BaseException`).
+  - MC (tolto `except KeyboardInterrupt` in `prova_m1`) è ucciso solo perché interrompe tutta la sessione pytest (rc 2, i test successivi non girano).
+  - MD (il vecchio M4, `finally` trasformato in sequenza) sul codice attuale sopravvive ed è equivalente. Con l'`except KeyboardInterrupt` il `finally` non serve più al Ctrl-C. Quindi la frase «il test uccide anche M4» è vera solo sul codice di prima.
+
+**Riserve**
+- R-1000R7-1 BASSA: SIGHUP (terminale chiuso) o SIGTERM al padre usano l'azione di default. Non c'è eccezione Python e il `finally` non gira. L'ho provato con `kill -HUP` al gruppo del padre:
+  - padre uscito con 129;
+  - `gas.py sottofondo` e il forte finto ancora vivi;
+  - conto vero rimasto a 1.0;
+  - nessuna riga di esito stampata.
+
+  Il figlio resta orfano fino al suo tetto (60 minuti di default) e consuma il forte fuori dal conto vero, al massimo un altro tetto nel giorno. Correzione proposta: in `prova_m1`, durante l'attesa, gestori temporanei di SIGHUP e SIGTERM che alzano KeyboardInterrupt (solo nel thread principale, ripristinati dopo), più un test. Consigliata, non blocca il commit. Va tracciata in stato_progetto.md.
+- COSMETICA: in `gas.py:7045` il messaggio STOP va reso condizionale (`costo` non None e registrazione riuscita).
+- COSMETICA: in `tests/test_unit_sottofondo.py:3012`, se la cattura del Ctrl-C regredisce, pytest si interrompe invece di fallire. Va avvolta la chiamata in `try/except KeyboardInterrupt` → `pytest.fail`.
+- COSMETICA: la frase del report «uccide M4» va corretta in «M4 è equivalente sul codice nuovo».
+- Su R-999R7-2 e sulle altre cosmetiche: nel working tree di `reports/stato_progetto.md` (riga 148) ci sono, ma reports/ non è in staging.
+
+Nessun antipattern del Wall of Shame: il delta non tocca la history, non affetta la cronologia e non simula output dei tool. Il cap delle 10 iterazioni, `_get_window` e i guardrail non sono toccati. `prova_m1` resta sotto `except Exception` con log in gas_debug.log (§9), e il KeyboardInterrupt è gestito di proposito.
+
+**Rischio escluso**: il comportamento sul Mac non l'ho verificato. Le sonde sono girate solo su Linux; non ho provato su macOS né il SIGINT dal Terminale né killpg con `start_new_session`. Non ho riesaminato R-999R7-2 (dichiarata dal chiamante) né il resto del diff già approvato in #999-R7.
+
+**Memoria**: ho aggiunto la riga contatore #1000-R7 e 2 lezioni (SIGHUP/SIGTERM che rendono orfano il figlio; test con KeyboardInterrupt che interrompe pytest invece di fallire). Commit ed0fe32e fatto con `scripts/commit_memoria_revisore.sh`; il diff staged è rimasto 08047a32. Il numero #1000 non è usato su nessun ramo remoto.
+
+File:
+- /home/user/Gas/gas.py
+- /home/user/Gas/tests/test_unit_sottofondo.py
+- /home/user/Gas/.claude/agents/memoria_revisore.md
+
 ## §5 DELTA TEST DEL MOTORE
 
 `python tests/test_unit_kernel.py` con `HF_HUB_OFFLINE=1` (nel container il modello di embedding non si scarica: T30e in SKIP):
 
 ```
-main 5c90f36a (= 56ea462f per gas.py e i test del kernel): === RIEPILOGO: 1384 PASS, 0 FAIL ===
-81c32738 (#488):                                         === RIEPILOGO: 1388 PASS, 0 FAIL ===
-a2b41a73 (#490):                                         === RIEPILOGO: 1392 PASS, 0 FAIL ===
+main 5c90f36a:        === RIEPILOGO: 1384 PASS, 0 FAIL ===
+81c32738 (#488):      === RIEPILOGO: 1388 PASS, 0 FAIL ===
+a2b41a73 (#490):      === RIEPILOGO: 1392 PASS, 0 FAIL ===
+a5f947cd (#491):      === RIEPILOGO: 1393 PASS, 0 FAIL ===
 ```
 
-+4 controlli nella #488 (T127a-d), +4 nella #490 (T105b1, T105b2, T105b2bis, T105b3; T105b riscritto). `pytest tests/test_unit_sottofondo.py`: 215 passed su main, 239 sulla #488, 252 sulla #490. Con notte, telegram_voce, voice_server, voice_contesto, server, gate e manutenzione: 1552 passed, 2 skipped. Il revisore #995-R7 sull'indice: voice_server, voice_contesto, notte e telegram_voce 615 passed; cassetta, voce_ascolto, gate e manutenzione 1550 passed. Nessun FAIL.
++4 (#488: T127a-d), +4 (#490: T105b1, T105b2, T105b2bis, T105b3), +1 (#491: T105g2). `pytest tests/test_unit_sottofondo.py`: 215 su main, 239 (#488), 252 (#490), 271 (#491). `tests/test_unit_gate.py`: 854 passed. Notte, telegram_voce, voice_server, voice_contesto, server, gate e manutenzione: 1552 passed, 2 skipped (prima delle ultime correzioni del comando prova-m1, che non toccano quelle suite). Nessun FAIL.
 
 ## §6 STATO CI
 
-- `71e2d7a7` (head della PR #488): CI run 50136177633 success (unit-suite, handoff-check); verifica-bot run 50136184364 success, APPROVATO CON RISERVE; verifica esterna APPROVATO CON RISERVE (issuecomment-7818019986).
-- `81c32738`, `2a2cdc16`, `98c60cb5`, `86e7231e`, `4804189b`: nessuna run su questi SHA (pushati insieme al commit di testa della #488).
-- `d826ca92`: CI run 50135816839 (handoff-check failure: l'handoff era quello della #485, arrivato col merge; superato su 71e2d7a7).
-- `a00e115f`, `1ee1dee6`: nessuna run su questi SHA (pushati con a2b41a73).
-- `a2b41a73` (primo push della PR #490): CI run 50152992691 e verifica-bot run 50153039364 in corso alla scrittura.
+- `71e2d7a7` (head della #488): CI run 50136177633 success; verifica-bot run 50136184364 success (APPROVATO CON RISERVE); verifica esterna APPROVATO CON RISERVE (issuecomment-7818019986).
+- `4940abc0` (head della #490): unit-suite, handoff-check e verifica-bot success (APPROVATO CON RISERVE); verifica esterna APPROVATO CON RISERVE (issuecomment-7820651717).
+- `a5f947cd` (primo push della #491) e i commit intermedi `750c58cc`, `b8e5b32d`, `ed0fe32e`: pushati insieme, una run sul commit di testa, in corso alla scrittura.
 - Commit di fine-task: run non ancora disponibile alla scrittura dell'handoff.
 
 ## §7 RISERVE APERTE
 
-- R-995R7-1 BASSA: un compito chiesto a voce che passa dalla firma nasce «scritto» (la firma non porta il canale): non si legge a voce, resta l'avviso Telegram (lato prudente).
-- R-995R7-2 COSMETICA: nel test di `da_leggere` il caso «alterato» non è provato davvero con `LETTI_MAX=2`.
-- R-995R7-3 COSMETICA: in T105b2bis la lettura di `pagina.txt` è negata (fuori da `GAS_CWD`); la finestra è contaminata solo dal nome dello strumento; il commento del test va corretto.
-- #488: bot V-1 BASSA (decisione 11, confermata da M1); verifica esterna V-1 BASSA (costo non provato col forte vero), V-2 BASSA (la continuazione può rifare passi con effetti: dichiarata, nota con gli strumenti già usati nella #490), V-3 COSMETICA (etichetta di T127a).
-- Limiti dichiarati nello stato (voce «R7»): costo per compito (decisione 11), la continuazione vede di solito solo il proprio prompt, un avviso «lead non fidati» per turno, provato solo col forte finto.
+- R-1000R7-1 BASSA: terminale chiuso o SIGTERM al comando durante la prova → il compito figlio resta vivo fino al suo tetto e il suo consumo non entra nel conto vero.
+- R-999R7-2 BASSA: se il turno di sollecito risponde male, il risultato del primo turno resta perso (non lo si rimette nel prompt: sarebbe testo del modello in role user).
+- R-995R7-1 BASSA: un compito chiesto a voce che passa dalla firma nasce «scritto» (non letto a voce).
+- #490 verifica esterna V-1: a finestra pulita `in_sottofondo` da testo parte senza firma (scelta della fetta assegnata da M1; a finestra contaminata va alla firma, T105g2); V-2 BASSA flag stale se il generatore non si chiude.
+- #488: bot V-1 BASSA (decisione 11, confermata da M1), verifica esterna V-1 BASSA (costo non provato col forte vero), V-2 BASSA (la continuazione può rifare passi con effetti), V-3 COSMETICA.
+- Cosmetiche #1000-R7, #999-R7, #995-R7 (nello stato). Campi sporchi in rubrica (R6, altra fetta).
