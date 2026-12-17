@@ -1,20 +1,46 @@
-# Ultimo report — 2026-12-15 — CRM: primi deal rebate nel CRM del Mac (decisione 27)
+# ULTIMO REPORT — 2026-12-15 — R4: riserve minori del backup cifrato (PR #482)
 
 ## DECISIONI UMANE RICHIESTE
 
-1. Merge della PR #484 (solo `reports/`): se il bot dà APPROVATO senza riserve la mergia l'agente; altrimenti decide l'operatore.
-2. Domanda aperta: il rebate del forex è uguale sui due tipi di conto? Se no, l'agente divide il deal in due.
-3. Quando ci sono: le cifre del deal CPA e di quello misto rebate + CPA, all'agente in chat.
+1. Merge della PR #482 (https://github.com/Gasss23/Gas/pull/482). Tocca `modules/backup/cifrato.py` e i suoi test, cioè il motore: decide l'operatore, tramite M1.
 
 ## Esito
 
-1. **Mac aggiornato** (dopo #466, #467 e gli altri merge): FATTA dall'operatore con l'aiuto dell'agente. Il primo `git pull` si era fermato per una modifica locale alla memoria del revisore, messa da parte con `git stash` (due volte, recuperabile); poi pull a d1297918 e riavvio di CRM, voce e bot Telegram. Il bot dava «409 Conflict» perché ne erano accesi due: spenti tutti e riacceso uno solo, ora risponde.
-2. **Deal rebate del primo broker**: FATTA. L'agente ha preparato il comando `deal-importa`, provato prima su un database di prova poi cancellato; l'operatore l'ha incollato sul Mac («Broker: 1 nuovi… Deal: 3 nuovi») e `deal-elenco` mostra i 3 deal. Cifre e nome del broker solo nel CRM del Mac, mai nel repo (decisione 27).
-3. **Stato del progetto** (PR #484): FATTA. Riga in «Fatti sul Mac» senza cifre; riga del CRM, «Da fare sul Mac» e prossimo passo 6 aggiornati.
-4. **Verdetto del bot sulla #484** (su 871cae61): APPROVATO CON RISERVE, nessuna ALTA o MEDIA. V-1 BASSA: in «Fatti sul Mac» mancavano il secondo stash della memoria del revisore e la causa del 409 (le azioni delle 18:13-18:20 erano attribuite a «qualcuno»: era l'operatore, su istruzione di questa chat). V-2 COSMETICA: la decisione 1 diceva «solo stato_progetto». Corrette tutte e due.
-5. **Secondo verdetto del bot sulla #484** (su 10c858f9): APPROVATO CON RISERVE, nessuna ALTA o MEDIA. V-1 BASSA: nello stato la #468 risultava ancora aperta (mergiata il 15-12, ffa92163) e mancava la #484 tra le aperte. Corretta: #468 in «Su main», «PR aperte» ricontrollata su GitHub (#479-#484, #413).
-6. **Deal CPA e deal misto rebate + CPA**: DEFERITA — sono ancora in trattativa (operatore, 15-12).
+Fetta chiesta da M1: «le riserve minori aperte della tua area», con ramo nuovo da main dopo il merge della #477.
+
+- **Fetta 1 — secondo passaggio di M1 sulla #477 (4 BASSE)**: FATTA.
+  1. Se la cartella di lavoro non si toglie del tutto, il log lo dice. Vale anche quando un segnale interrompe il `rmtree` (`try/finally` annidato).
+  2. Seguire i collegamenti al salvataggio è voluto (S470-1): lo dice un commento in `_prepara`. Un test prova tre cose: nell'immagine finisce un file vero 0600, il file dell'operatore resta 0644, il ripristino rimette un file.
+  3. «nessun file da salvare» cita le regole illeggibili.
+  4. Test nuovi:
+     - unlink e `rmtree` che falliscono insieme;
+     - ripristino di un'immagine che ha le sole regole come collegamento.
+- **Fetta 2 — S470-1**: FATTA. Comportamento documentato e test (vedi sopra).
+- **Fetta 3 — R-983R4-1**: FATTA. Il test delle regole non tolte finge anche `os.lstat` e controlla la riga di log con `caplog`.
+- **Fetta 4 — R-954R4-1 e R-954R4-2 (#462)**: FATTA. Nel caso «link» il bersaglio è 0700; un test lega la cartella di lavoro del backup a `gas-lavoro-<uid>`.
+- **Fetta 5 — secondo passaggio claude.ai sulla #462, 3 BASSE**: FATTA.
+  1. `_esci` guarda i gestori installati, non `prima`.
+  2. Una `gas-lavoro-<uid>` dell'utente con permessi larghi torna a 0700. Si apre con O_DIRECTORY|O_NOFOLLOW e si controllano dev/ino e uid con fstat, poi fchmod.
+  3. Il residuo dopo un segnale ora si vede nel log.
+- **Fetta 6 — bot #462 V-2 (provvisorio orfano)**: FATTA IN PARTE. Si toglie un orfano col mio PID se è un file vero, è mio e ha più di un'ora. La premessa del bot era vera solo in parte: il nome contiene data e ora al secondo.
+- **Fetta 7 — cosmetica #953 («gestito da chi ci chiama» senza test)**: FATTA (`test_segnale_non_tocca_il_gestore_di_chi_ci_chiama`).
+- **La V-2 della #476**: DEFERITA. È della macchina del bot e va nella #480, con le altre riserve del bot.
+- **Segnali sospesi durante la pulizia, verifica esterna #462 V-2 e V-3, R-955-2, cosmetiche #929, #932, #934, #954**: DEFERITE. Restano fuori scope, come concordato col revisore #985-R4; sono in `reports/stato_progetto.md`.
+
+## Review
+
+- #985-R4: APPROVATO CON RISERVE. R-985R4-1, R-985R4-2 e R-985R4-3 (BASSE) sono chiuse nel delta.
+- #986-R4: APPROVATO CON RISERVE, con 3 COSMETICHE aperte (R-986R4-1/2/3, nello stato).
+
+## Test
+
+- Backup cifrato: 70 passed sulla base (d1297918; ffa92163 e d441e4d4 cambiano solo documenti), 81 passed sul ramo.
+- Notte: 279 passed.
+- Kernel: 1367 PASS, 0 FAIL.
 
 ## Anomalie
 
-- Il bot Telegram era acceso due volte (HTTP 409): risolto spegnendoli tutti con `pkill -f "gas.py telegram"` e riaccendendone uno.
+- Main si è mosso durante la fetta: la #468, solo documenti, è stata mergiata come ffa92163.
+  - Il ramo è stato riallineato con un merge (00d827c5).
+  - L'unico conflitto era la memoria del revisore, unita (regola 3).
+- Poi main si è mosso con la #484 (solo documenti, d441e4d4) e la PR era in conflitto nei report. L'ho riallineata con f560ea84: stato unito, log di sessione del ramo tenuti. Nello stato ho portato anche i verdetti su 9121bba6 e le 4 BASSE del secondo passaggio di M1, che vanno nella PR dopo il merge.
