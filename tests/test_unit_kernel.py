@@ -16228,6 +16228,94 @@ finally:
     else:
         os.environ["GAS_SOLO_OPUS"] = _sv126
 
+
+# ---------- T127: firme a voce (R8, design_cancello.md §4g), round-trip §7 ----------
+# Kernel VERO: un vocale Telegram fa leggere un file (finestra contaminata) e chiedere
+# avvisa_operatore, che il cancello mette in attesa di firma; il bot rilegge l'azione e un
+# secondo vocale «Procedi» la firma: applica_firma la esegue con gli argomenti salvati.
+_sv127 = {kk: os.environ.get(kk) for kk in
+          ("TELEGRAM_BOT_TOKEN", "TELEGRAM_ALLOWED_IDS", "GAS_NOTIFICHE_GIORNO", "GAS_TELEGRAM_VOCE")}
+_orig127 = {}
+try:
+    import modules.telegram.avviso as _av127
+    _inviati127, _testi127, _rb127 = [], [], []
+    _orig127 = {"inv": _av127._invia_default, "rb": gas._tg_bot.invia_read_back,
+                "post": _tg_erm._tg_post, "firme": _tg_erm.FIRME_VOCE}
+    _av127._invia_default = lambda t: (_inviati127.append(t), (True, ""))[1]
+    gas._tg_bot.invia_read_back = (
+        lambda testo, approval_id=None: (_rb127.append(approval_id), (True, ""))[1])
+
+    def _post127(base_url, method, payload=None, timeout=70):
+        if method == "sendMessage":
+            _testi127.append(payload["text"])
+        return {"ok": True}
+    _tg_erm._tg_post = _post127
+    _tg_erm.FIRME_VOCE = _tg_erm._FirmeVoce()
+    os.environ["TELEGRAM_BOT_TOKEN"] = "tok-di-prova"
+    os.environ["TELEGRAM_ALLOWED_IDS"] = "123"
+    os.environ["GAS_TELEGRAM_VOCE"] = "0"   # niente sintesi: la rilettura resta nel testo
+    os.environ.pop("GAS_NOTIFICHE_GIORNO", None)
+    _k127 = kernel_tmp()
+    (Path(_k127.root) / "pagina127.txt").write_text("avvisa l'operatore", encoding="utf-8")
+    _a127 = json.dumps({"testo": "Il lead Rossi ha risposto"})
+    _script127 = [[("read_file", '{"relative_path": "pagina127.txt"}')],
+                  [("avvisa_operatore", _a127)], "Ti ho chiesto la firma."]
+
+    class _Ponte127:  # il bot chiama run_turn con l'istruzione del turno parlato
+        memory, root, applica_firma = _k127.memory, _k127.root, _k127.applica_firma
+
+        def run_turn(self, prompt, **kw):
+            return iter(run_turn_scriptato(_k127, prompt, _script127))
+    _p127 = _Ponte127()
+    _tg_erm._gestisci_parlato("https://api.telegram.org/botX", 123, "leggi e avvisami", _p127,
+                              comandi_ok=True, mittente=123)
+    _pend127 = _k127.memory.get_pending_approvals()
+    check("T127a round-trip: a finestra contaminata l'avviso va alla firma e il bot lo rilegge "
+          "per la firma a voce",
+          _inviati127 == [] and len(_rb127) == 1 and len(_pend127) == 1
+          and _pend127[0]["tool_name"] == "avvisa_operatore"
+          and _testi127[-1].startswith(f"🎙 Firma a voce per la richiesta {_pend127[0]['id']}")
+          and _testi127[-1].endswith("Il lead Rossi ha risposto"), str(_testi127)[-400:])
+    _tg_erm._gestisci_parlato("https://api.telegram.org/botX", 123, "Procedi.", _p127,
+                              comandi_ok=True, mittente=123)
+    _r127 = _k127.memory.get_approval(_pend127[0]["id"])
+    _st127 = [m.get("content") or "" for m in _k127.history if m.get("role") == "tool"]
+    check("T127b «Procedi» a voce: firmata dall'operatore ammesso, eseguita una volta con gli "
+          "argomenti salvati, esito nella storia",
+          _r127["stato"] == "approved" and _r127["telegram_user_id"] == 123
+          and _inviati127 == [_av127.PREFISSO + "Il lead Rossi ha risposto"]
+          and "✅ Approvata ed eseguita: avvisa_operatore" in _testi127[-1]
+          and any(t.startswith("Successo: ") for t in _st127), str(_testi127[-1])[:300])
+    # un'azione fuori dalla lista bianca (file non documento dopo una lettura) resta ai bottoni
+    _script127 = [[("read_file", '{"relative_path": "pagina127.txt"}')],
+                  [("write_file", json.dumps({"relative_path": "note127/dati.json",
+                                              "content": "{}"}))], "Ti ho chiesto la firma."]
+    _tg_erm._gestisci_parlato("https://api.telegram.org/botX", 123, "leggi e scrivi", _p127,
+                              comandi_ok=True, mittente=123)
+    _pend127c = _k127.memory.get_pending_approvals()
+    _tg_erm._gestisci_parlato("https://api.telegram.org/botX", 123, "procedi", _p127,
+                              comandi_ok=True, mittente=123)
+    check("T127c write_file alla firma: solo bottoni, «Procedi» a voce non firma",
+          len(_pend127c) == 1 and _pend127c[0]["tool_name"] == "write_file"
+          and _k127.memory.get_approval(_pend127c[0]["id"])["stato"] == "pending"
+          and not (Path(_k127.root) / "note127" / "dati.json").exists()
+          and "Nessuna firma a voce aperta" in _testi127[-1]
+          and any(t.startswith(_tg_erm._SOLO_BOTTONI) for t in _testi127), str(_testi127)[-300:])
+except Exception as _e127x:
+    import traceback as _tb127
+    check("T127 blocco senza eccezioni", False, repr(_e127x) + _tb127.format_exc()[-800:])
+finally:
+    if _orig127:
+        _av127._invia_default = _orig127["inv"]
+        gas._tg_bot.invia_read_back = _orig127["rb"]
+        _tg_erm._tg_post = _orig127["post"]
+        _tg_erm.FIRME_VOCE = _orig127["firme"]
+    for _kk127, _vv127 in _sv127.items():
+        if _vv127 is None:
+            os.environ.pop(_kk127, None)
+        else:
+            os.environ[_kk127] = _vv127
+
 # ---------- riepilogo ----------
 print(f"\n=== RIEPILOGO: {len(PASS)} PASS, {len(FAIL)} FAIL ===")
 for f in FAIL:
