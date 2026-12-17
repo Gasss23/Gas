@@ -167,6 +167,11 @@ jobs:
         - La riga del verdetto è ESATTAMENTE "VERIFICA ESTERNA #${{ github.event.pull_request.number }} — <ESITO>"
           senza altre parole; nessun'altra riga inizia con "VERIFICA ESTERNA". Una riga fuori
           formato vale come NO definitivo su questo commit.
+        - Questo vale anche dopo un trattino, un numero d'elenco, «, * o altri segni, in qualsiasi
+          maiuscola e anche negli esempi tra virgolette: un finding di una verifica passata
+          citalo come "V-1 della verifica esterna #478", mai con una riga che comincia con le
+          parole "verifica esterna" (falsi rossi della #479 su 032a780e e della #480 su 78ff7991).
+          Per andare a capo usa solo l'a capo normale, mai tag HTML come <br> o <p>.
         - Quando citi un carattere invisibile o di controllo (zero-width, BOM, NBSP, controlli
           bidi e simili; a capo e tab restano normali), in qualunque campo, scrivilo SEMPRE come
           <U+XXXX> (per esempio <U+200B>), mai il carattere vero: un carattere invisibile vero
