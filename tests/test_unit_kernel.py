@@ -2095,9 +2095,13 @@ try:
 finally:
     if _sv31g is None: os.environ.pop("GAS_VECTORS", None)
     else: os.environ["GAS_VECTORS"] = _sv31g
+# Verifica esterna #475 V-1: `available` vuole numpy e fastembed; dove mancano (ambiente
+# senza fastembed) il gate costruisce lo stesso il vector store, ma non disponibile.
+import modules.memory.vectors as _vec31g
+_attesa31g = _vec31g._np is not None and _vec31g._TextEmbedding is not None
 check("T31g gate env GAS_VECTORS=1 costruisce il vector store (lazy, no download)",
-      isinstance(k31g.vectors, VectorStore) and k31g.vectors.available is True,
-      f"vectors={type(k31g.vectors).__name__ if k31g.vectors else None}")
+      isinstance(k31g.vectors, VectorStore) and k31g.vectors.available is _attesa31g,
+      f"vectors={type(k31g.vectors).__name__ if k31g.vectors else None} attesa={_attesa31g}")
 
 # ---------- T32: comando CLI `gas reindex` ----------
 # Ricostruisce da zero l'indice vettoriale dal diario (cache derivata). Testato con
@@ -10021,16 +10025,37 @@ try:
     with _contextlib.redirect_stdout(_buf80lz3):
         gas._stampa_riflessione({"ok": True, "provider": "x", "recap": "r", "recap_tipo": "recap",
                                  "lezioni": [], "scartate": [("x\u202ey\u2028z", "motivo")]})
-    # T80lz4 — cosmetica #971: il taglio a 80 caratteri avviene PRIMA di rendere visibili i
-    # codici, così un ⟨U+XXXX⟩ non resta spezzato a metà.
+    # T80lz4 — cosmetica #971 e verifica esterna #478 V-1: le lezioni scartate si tagliano a 80
+    # caratteri VISIBILI dopo aver reso visibili i codici, solo tra un pezzo e l'altro: un
+    # ⟨U+XXXX⟩ non resta mai a metà e 80 caratteri invisibili non diventano 640.
     _buf80lz4 = io.StringIO()
     with _contextlib.redirect_stdout(_buf80lz4):
         gas._stampa_riflessione({"ok": True, "provider": "x", "recap": "r", "recap_tipo": "recap",
-                                 "lezioni": [], "scartate": [("a" * 79 + "\u202e" + "b" * 10, "m")]})
-    _riga80lz4 = [r for r in _buf80lz4.getvalue().splitlines() if "scartata" in r]
+                                 "lezioni": [], "scartate": [("a" * 79 + "\u202e" + "b" * 10, "m"),
+                                                             ("\u202e" * 80, "m")]})
+    _riga80lz4 = [r.split(" — ", 1)[-1] for r in _buf80lz4.getvalue().splitlines() if "scartata" in r]
     check("T80lz4 nessun codice ⟨U+XXXX⟩ spezzato nelle lezioni scartate",
-          len(_riga80lz4) == 1 and _riga80lz4[0].endswith("a" * 79 + "⟨U+202E⟩)"),
-          repr(_riga80lz4))
+          len(_riga80lz4) == 2 and _riga80lz4[0] == "a" * 79 + "…)"
+          and _riga80lz4[1] == "⟨U+202E⟩" * 10 + "…)", repr(_riga80lz4))
+    # T80lz5 — bot #475 V-1 (su 9860afa3): una lezione vecchia con controlli che non sono
+    # spazi (U+0001, U+007F) è doppione della stessa lezione scritta pulita.
+    _setup80({_FLASH80: json.dumps({"recap": "Obiettivo: prova.", "lezioni": [
+        "Chiedi sempre il budget prima del preventivo."]})})
+    _k80lz5 = _k80_con_storia()
+    with _k80lz5.memory._connect() as _c80lz5:
+        _c80lz5.execute("INSERT INTO lezioni (testo, stato, turni_sorgente, autore, creata_il, "
+                        "decisa_il) VALUES (?, 'approvata', '[]', 'umano', '2026-12-11T00:00:00', "
+                        "'2026-12-11T00:00:00')",
+                        ("Chiedi sempre\x01 il budget\x7f prima del preventivo.",))
+        _c80lz5.commit()
+    _e80lz5 = _k80lz5.rifletti()
+    check("T80lz5 lezione vecchia con U+0001 e U+007F: la stessa proposta pulita è un doppione",
+          _e80lz5.get("lezioni") == []
+          and any("già presente" in m for _, m in _e80lz5.get("scartate", [])),
+          str(_e80lz5.get("scartate")))
+    check("T80lz5 una riga: via controlli e surrogati isolati, gli spazi di controllo uniscono",
+          gas._lezione_una_riga("a\x01b\x7fc\ud800d\te\x85f") == "abcd e f",
+          repr(gas._lezione_una_riga("a\x01b\x7fc\ud800d\te\x85f")))
     check("T80lz3 le lezioni scartate si stampano coi caratteri invisibili come codici",
           "x⟨U+202E⟩y⟨U+2028⟩z" in _buf80lz3.getvalue()
           and "\u202e" not in _buf80lz3.getvalue(), repr(_buf80lz3.getvalue()))
