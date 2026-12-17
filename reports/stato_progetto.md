@@ -69,6 +69,7 @@ Elenco controllato su GitHub il 15-12 (`gh pr list --state open`): l'11-12 mergi
 - **#485** Bot: R-991BOT-1 (merge autonomo «no» con un a capo nascosto) e forma fissa delle citazioni nel prompt (`claude/bot-citazioni-r991`, sotto-chat di M1). Macchina del bot: il merge lo decide l'operatore. La parte del backup della stessa fetta (test sull'uid dell'orfano e 4 BASSE del secondo passaggio di M1 sulla #482) va in una PR dopo il merge della #482.
 - **#489** Firme a voce (R8): «Procedi»/«Annulla» sui vocali Telegram per la sola lista bianca del cancello (`avvisa_operatore`), tutto il resto ai bottoni (`claude/voce-firme`, sotto-chat di M1). Fetta di sicurezza: revisore #995 → #996 APPROVATO CON RISERVE, poi verifica esterna e secondo passaggio di M1.
 - **#487** Roadmap: «Fuori casa: voce via Telegram» già fatta (`claude/voce-telegram`, doc). Bot V-1 BASSA aperta: riga R8 «ElevenLabs a pagamento: non scelto» contraddice il codice.
+- **Ramo `claude/voce-token-sessione`** (sotto-chat di M1): R8 fetta 3, token di sessione a scadenza nel server voce (deciso da M1 su delega, 17-12, 12 ore; l'operatore può cambiarlo). Fetta di sicurezza.
 - **#413** (codex) sito TradeGasFX, solo documenti, ferma da novembre.
 
 ## Problemi dell'ambiente
