@@ -141,6 +141,10 @@ def _prepara(root: Path, cartella_tmp: Path) -> Tuple[List[str], List[str], List
     salvati, saltati, non_salvati = [], [], []
     for nome in FILE_SALVATI:
         src = root / nome
+        # S470-1 e secondo passaggio di M1 su #477: `is_file()` segue i collegamenti, ed è
+        # voluto. Gas legge `.env` e le regole fisse anche attraverso un collegamento (un
+        # file tenuto altrove), quindi il backup ne salva il contenuto, nell'immagine
+        # cifrata e come file vero. Il ripristino non rimette mai un collegamento.
         if not src.is_file():
             if nome not in FILE_FACOLTATIVI:
                 saltati.append(nome)
@@ -198,6 +202,39 @@ def _esiste_ancora(percorso: Path) -> bool:
     return True
 
 
+def _avvisa_se_resta(tmp_dir: Path) -> None:
+    """Secondo passaggio di M1 su #477, BASSA 1: `rmtree(ignore_errors=True)` non dice se
+    qualcosa è rimasto. Se la cartella di lavoro c'è ancora, possono esserci copie in chiaro:
+    si scrive nel log. Restano nella cartella privata 0700 e le toglie il giro dopo
+    (`_pulisci_temporanee_vecchie`, oltre TEMPORANEA_VECCHIA_S)."""
+    if _esiste_ancora(tmp_dir):
+        log.warning("backup cifrato: la cartella di lavoro %s non si è tolta del tutto: "
+                    "possono restare copie in chiaro fino al prossimo giro", tmp_dir.name)
+
+
+def _togli_provvisorio_orfano(provvisorio: Path) -> None:
+    """Bot #462 su b3e8235d, V-2: il nome del provvisorio ha data e ora al secondo e il PID.
+    Se è rimasto da un processo morto con lo stesso PID e lo stesso secondo (caso raro, per
+    esempio con l'orologio riportato indietro), `O_EXCL` farebbe fallire quel backup. Si
+    toglie solo se è un file vero (mai un collegamento), dell'utente e più vecchio di
+    PROVVISORIO_VECCHIO_S: un file recente o di altri resta, e la copia si ferma come
+    prima (O_EXCL). Nella pratica scatta di rado (cosmetica (c) della review #985-R4).
+    Mai eccezioni."""
+    try:
+        st = os.lstat(provvisorio)
+    except OSError:
+        return
+    if (stat.S_ISREG(st.st_mode) and st.st_uid == os.getuid()
+            and time.time() - st.st_mtime > PROVVISORIO_VECCHIO_S):
+        try:
+            provvisorio.unlink()
+            log.warning("backup cifrato: tolto un provvisorio orfano col mio PID (%s)",
+                        provvisorio.name)
+        except OSError as e:
+            log.warning("backup cifrato: provvisorio orfano non tolto (%s): %s",
+                        provvisorio.name, type(e).__name__)
+
+
 def _pulisci_provvisori(voci: List[Path]) -> None:
     """Bot #452 V-2: un provvisorio lasciato da un'interruzione brusca (kill -9, blackout)
     si toglie al giro dopo, ma solo se è di un altro processo e più vecchio di
@@ -251,8 +288,8 @@ def _ruota(dest_dir: Path, keep: int, nuova: Path) -> None:
 def _cartella_lavoro() -> Path:
     """#462 MEDIA (secondo passaggio): le cartelle di lavoro stanno in
     gettempdir()/gas-lavoro-<uid>, che deve essere una cartella vera (mai un
-    collegamento), dell'utente, senza permessi per gruppo e altri. Se non lo è solleva
-    OSError: chi chiama si ferma. Nella /tmp condivisa (bit sticky) nessun altro può
+    collegamento) e dell'utente: se non lo è solleva OSError e chi chiama si ferma. Se ha
+    permessi per gruppo o altri, si riporta a 0700 (secondo passaggio claude.ai su #462). Nella /tmp condivisa (bit sticky) nessun altro può
     spostarla o sostituirla dopo il controllo; sul Mac la cartella temporanea è già
     dell'utente."""
     uid = os.getuid()
@@ -262,9 +299,25 @@ def _cartella_lavoro() -> Path:
     except FileExistsError:
         pass
     st = os.lstat(base)
-    if (stat.S_ISLNK(st.st_mode) or not stat.S_ISDIR(st.st_mode) or st.st_uid != uid
-            or stat.S_IMODE(st.st_mode) & 0o077):
+    if stat.S_ISLNK(st.st_mode) or not stat.S_ISDIR(st.st_mode) or st.st_uid != uid:
         raise OSError(f"cartella di lavoro non sicura: {base}")
+    if stat.S_IMODE(st.st_mode) & 0o077:
+        # Secondo passaggio claude.ai su #462, BASSA 2: una cartella dell'utente con permessi
+        # più larghi bloccava il backup per sempre. Si riporta a 0700, ma sul descrittore
+        # aperto senza seguire collegamenti, e si ricontrolla: se nel frattempo è cambiata,
+        # ci si ferma come prima.
+        fd = os.open(base, os.O_RDONLY | getattr(os, "O_DIRECTORY", 0)
+                     | getattr(os, "O_NOFOLLOW", 0))
+        try:
+            st2 = os.fstat(fd)
+            if (not stat.S_ISDIR(st2.st_mode) or st2.st_uid != uid
+                    or (st2.st_dev, st2.st_ino) != (st.st_dev, st.st_ino)):
+                raise OSError(f"cartella di lavoro non sicura: {base}")
+            os.fchmod(fd, 0o700)
+        finally:
+            os.close(fd)
+        log.warning("backup cifrato: la cartella di lavoro aveva permessi larghi, "
+                    "riportata a 0700")
     return base
 
 
@@ -307,9 +360,12 @@ def _sigterm_come_eccezione() -> Iterator[None]:
 
     def _esci(signum, frame):  # noqa: ARG001
         # #462 BASSA 2: dal primo segnale gli altri si ignorano, così un secondo SIGTERM
-        # non interrompe i `finally` che tolgono le copie in chiaro.
-        for sg in list(prima):
-            signal.signal(sg, signal.SIG_IGN)
+        # non interrompe i `finally` che tolgono le copie in chiaro. Secondo passaggio
+        # claude.ai su #462, BASSA 1: si guarda il gestore installato, non `prima`, che
+        # può non essere ancora scritto se il segnale arriva durante la registrazione.
+        for sg in segnali:
+            if signal.getsignal(sg) is _esci:
+                signal.signal(sg, signal.SIG_IGN)
         raise SystemExit(128 + signum)
 
     # anche SIGHUP: chiudere la finestra del Terminale (cosmetica #951). Solo sopra il
@@ -380,7 +436,9 @@ def _crea_con_cartella(root: Path, esegui: Esegui, dest_dir: Path, pw: str,
         salvati, saltati, non_salvati = _prepara(Path(root), dati)
         # Verifica esterna #470 V-1: le sole regole fisse non bastano per un backup.
         if not any(n not in FILE_FACOLTATIVI for n in salvati):
-            return None, "nessun file da salvare (memoria, .env e cronologia assenti)"
+            nota = (f"; non salvati perché non leggibili: {', '.join(non_salvati)}"
+                    if non_salvati else "")
+            return None, f"nessun file da salvare (memoria, .env e cronologia assenti{nota})"
         immagine = tmp_dir / nome
         r = esegui(["hdiutil", "create", "-quiet", "-encryption", "AES-256", "-stdinpass",
                     "-srcfolder", str(dati), "-format", "UDZO", "-volname", "Gas backup",
@@ -389,6 +447,7 @@ def _crea_con_cartella(root: Path, esegui: Esegui, dest_dir: Path, pw: str,
             return None, f"hdiutil create non riuscito (codice {r.returncode})"
         dest_dir.mkdir(parents=True, exist_ok=True)
         provvisorio = dest_dir / f".{nome}.tmp-{os.getpid()}"
+        _togli_provvisorio_orfano(provvisorio)
         _copia_provvisorio(immagine, provvisorio)  # niente collegamenti seguiti
         try:
             finale = dest_dir / nome
@@ -405,7 +464,10 @@ def _crea_con_cartella(root: Path, esegui: Esegui, dest_dir: Path, pw: str,
         log.warning("backup cifrato non riuscito: %s", type(e).__name__)
         return None, f"backup cifrato non riuscito ({type(e).__name__}, dettagli nel log)"
     finally:
-        shutil.rmtree(tmp_dir, ignore_errors=True)  # niente copie in chiaro rimaste
+        try:
+            shutil.rmtree(tmp_dir, ignore_errors=True)  # niente copie in chiaro rimaste
+        finally:  # R-985R4-1: l'avviso anche se un segnale interrompe il rmtree
+            _avvisa_se_resta(tmp_dir)
 
 
 def _immagine_cifrata(immagine: Path, esegui: Esegui) -> bool:
