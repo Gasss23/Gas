@@ -1,4 +1,4 @@
-# Report — 2026-12-15 — Lezioni, riserve della #472, e filtro di rete (PR #483, nata impilata sulla #479 e riallineata a main dopo il suo merge, sotto-chat di M1)
+# Report — 2026-12-15 / 2026-12-17 — Lezioni, riserve della #472, e filtro di rete (PR #483, nata impilata sulla #479 e riallineata a main dopo il suo merge, sotto-chat di M1)
 
 ## DECISIONI UMANE RICHIESTE
 
@@ -24,12 +24,13 @@ Richiesta di M1: l'etichetta della riserva sul tetto, la V-2 della verifica este
 - **Riallineamento a main 56ea462f** (#481) — FATTA. Review #993-LEZ-merge APPROVATO, kernel 1392/0.
 - **Verdetti su 20fda423** — FATTA in 68f1a4a9 (review #994-LEZ con riserva sul test, #995-LEZ APPROVATO, kernel 1393/0). Bot V-1 BASSA: la riga di una lezione toglie anche Cn e i caratteri vuoti, compreso il selettore dell'emoji (doppioni giusti, nessun bit nascosto nel prompt). Bot V-2 COSMETICA: report e descrizione della PR allineati al codice.
 - **Riallineamento a main 653de276** (#480) — FATTA. Review #996-LEZ-merge APPROVATO, kernel 1393/0, verifica_bot + telegram_voce + notte + backup 1435 passed. Terza verifica esterna su 1e24d3fd APPROVATO CON RISERVE: la MEDIA era solo il conflitto con main; BASSE dichiarate (U+1D159 ancora accettato, Cn e versione Unicode, un bit per simbolo nel DB).
+- **Ultimo riallineamento a main 5c90f36a** (#485) — FATTA. Review #997-LEZ-merge APPROVATO, 1487 passed. Bot su 36e8d8c7: V-1 BASSA (il canale per simbolo So nel DB è di tre stati, circa 1,6 bit, non 1) e V-2 COSMETICA (numeri dei test e data del report) corretti nei documenti.
 - **PR** — FATTA. È la #483: dopo il riallineamento la bozza è tolta, l'etichetta `verifica` messa e la verifica esterna lanciata (esiti a M1).
 
 ## Prove
 
 - Kernel: 1374 PASS, 0 FAIL su cf48517b (5 check nuovi in T68t2); 1377 su 702218d7; 1393 sull'ultimo codice (68f1a4a9, con la #481 da main) e sul merge con la #480.
-- Notte + backup + telegram_voce: 434 passed.
+- Notte + backup + telegram_voce: 434 passed su cf48517b; 446 sul merge 5d7d31c9 (con la #482). Con anche i test del bot di verifica: 1435 sul merge 9f7ff754 (#480), 1487 sul merge f2c79a93 (#485).
 - Mutanti:
   - revisore #988: 9 su 10. Sopravvive «senza U+FFA0», coperto dall'intervallo ma non da un caso: cosmetica.
   - i miei: 6 su 6, dopo aver rinforzato T68t2 (U+0378 fuori dagli intervalli, ordine U+2028 prima di U+1D173).
