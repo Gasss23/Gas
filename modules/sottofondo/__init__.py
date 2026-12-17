@@ -874,14 +874,23 @@ def _da_sollecitare(piano: Piano, da_fare_prima: int, continuazioni: int, rispos
         return False
 
 
-def _nota_sollecito(n: int, piano: Piano) -> str:
+def _nota_sollecito(n: int, piano: Piano, passi: List[Passo]) -> str:
     resto = ", ".join(str(i) for i, p in enumerate(piano, 1) if p["esito"] == "da_fare")
+    # bot #491 V-1: come nella continuazione, gli strumenti già usati e le firme già chieste
+    # (solo nomi), così un passo con effetti non si rifà alla cieca
+    fatti = [nome for nome, esito in passi if esito == "fatto"]
+    in_firma = [nome for nome, esito in passi if esito == "in_firma"]
+    usati = (f" Finora in questo compito hai già usato questi strumenti: {_elenco(fatti)}; "
+             "prima di rifare un passo controlla se il suo effetto c'è già." if fatti else "")
+    firma = (f" Queste azioni sono già in attesa della firma dell'operatore: {_elenco(in_firma)}. "
+             "Non chiederle di nuovo." if in_firma else "")
     # R-998R7-1: all'operatore arriva solo la risposta dell'ultimo turno
     return (f"\n\n[Continuazione automatica {n}: la tua risposta di prima ha chiuso il turno, "
             f"ma i passi {resto} del piano risultano ancora da fare e nessuno risponde alle "
             "domande. Procedi da solo: falli, oppure segnali «fallito» e spiega perché nella "
-            "risposta finale. La tua risposta di prima NON arriva all'operatore: arriva solo "
-            "la risposta finale, che deve contenere tutto il risultato del compito.]")
+            f"risposta finale.{usati}{firma} La tua risposta di prima NON arriva "
+            "all'operatore: arriva solo la risposta finale, che deve contenere tutto il "
+            "risultato del compito.]")
 
 
 def _nota_continuazione(n: int, passi: List[Passo]) -> str:
@@ -1389,7 +1398,7 @@ def _esegui(root: Path, ident: str, kernel_factory: Callable[[], Any],
                             else "risposta con passi ancora da fare", continuazioni)
             prompt = (PREFISSO_TURNO + job["compito"] + NOTA_AUTONOMIA
                       + (_nota_continuazione(continuazioni, passi) if al_tetto
-                         else _nota_sollecito(continuazioni, piano))
+                         else _nota_sollecito(continuazioni, piano, passi))
                       + _nota_piano(piano, 1))
     except Exception as e:  # §9: mai crash, il compito finisce «ko»
         errore = f"eccezione {type(e).__name__}"

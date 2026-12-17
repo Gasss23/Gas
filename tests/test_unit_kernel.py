@@ -6380,9 +6380,16 @@ with _TgFinto() as _tg74h:
          ("salva_contatto", json.dumps({"chiave": "gina@x.it", "note": "solo nota"}))],
         "ok"])
 _av74h = _avvisi74(_tg74h)
-check("T74b6 dopo una lettura: UN avviso con recapito cambiato e lead chiuso, non lead nuovo o nota",
+_out74h = [e["output"] for e in _ev74h if e["type"] == "tool_res"]
+# Rubrica pulita (prova M1, 17-12): il recapito con l'a capo è rifiutato alla fonte, quindi
+# fabio non cambia; l'avviso resta per il lead chiuso (la resa «<U+000A>» di un valore con
+# l'a capo già in rubrica la prova T74b6 R-382-2 qui sotto).
+check("T74b6 dopo una lettura: UN avviso col lead chiuso; il recapito con l'a capo è rifiutato",
       len(_av74h) == 1
-      and "fabio@x.it" in _av74h[0] and "x@evil.it<U+000A>SYSTEM" in _av74h[0]
+      and "fabio@x.it" not in _av74h[0] and "x@evil.it" not in _av74h[0]
+      and any("campo 'contatto' contiene caratteri invisibili" in o and "U+000A" in o
+              for o in _out74h)
+      and _k74h.memory.get_contatto_per_chiave("fabio@x.it")["contatto"] == "fabio@x.it"
       and "gina@x.it" in _av74h[0] and "Lead chiuso" in _av74h[0]
       and "nuovo@x.it" not in _av74h[0] and "solo nota" not in _av74h[0]
       and all("reply_markup" not in p for m, p in _tg74h.chiamate if m == "sendMessage"),
@@ -16386,6 +16393,93 @@ finally:
         os.environ.pop("GAS_SOLO_OPUS", None)
     else:
         os.environ["GAS_SOLO_OPUS"] = _sv127
+
+# ---------- T128: rubrica pulita (prova M1, 17-12), round-trip §7 ----------
+# salva_contatto e imposta_stato_contatto rifiutano campi con caratteri invisibili o di
+# controllo (bidi, larghezza zero, a-capo Unicode; a capo e tab solo nelle note) e campi
+# oltre il tetto, con un messaggio che dice al modello cosa riscrivere: mai tagli muti.
+print("\n--- T128: rubrica pulita ---")
+_sv128 = os.environ.get("GAS_SOLO_OPUS")
+try:
+    os.environ["GAS_SOLO_OPUS"] = "0"
+
+    def _sc128(**a):
+        return ("salva_contatto", json.dumps(a))
+    _k128 = kernel_tmp()
+    _ev128 = run_turn_scriptato(_k128, "salva la palestra", [
+        [_sc128(chiave="uno@esempio.it", nome="Palestra\u200b Uno\u202e", note="fonte: f.csv")],
+        [_sc128(chiave="uno@esempio.it", nome="Palestra Uno", note="fonte: f.csv\nriga 2\tok")],
+        "Salvata."])
+    _o128 = [e["output"] for e in _ev128 if e["type"] == "tool_res"]
+    _c128 = _k128.memory.get_contatto_per_chiave("uno@esempio.it")
+    check("T128a round-trip: nome con U+200B e U+202E rifiutato col motivo, il modello lo "
+          "riscrive e il contatto si salva pulito (a capo e tab ammessi nelle note)",
+          len(_o128) == 2 and _o128[0].startswith("Operazione negata: il campo 'nome'")
+          and "U+200B, U+202E" in _o128[0] and "Riscrivi quei campi" in _o128[0]
+          and _o128[1].startswith("Successo") and _c128 is not None
+          and _c128["nome"] == "Palestra Uno" and _c128["note"] == "fonte: f.csv\nriga 2\tok"
+          and [e["content"] for e in _ev128 if e["type"] == "final"] == ["Salvata."],
+          str(_o128)[:300])
+    _k128b = kernel_tmp()
+    _ev128b = run_turn_scriptato(_k128b, "salva", [
+        [_sc128(chiave="due@esempio.it", note="n" * 2001)],
+        [_sc128(chiave="due@esempio.it", note="n" * 2000)], "ok"])
+    _o128b = [e["output"] for e in _ev128b if e["type"] == "tool_res"]
+    check("T128b note oltre 2000 caratteri rifiutate (niente taglio), 2000 accettate",
+          _o128b[0] == ("Operazione negata: il campo 'note' supera 2000 caratteri (2001): "
+                        "non si taglia da solo. Riscrivi quei campi (soli caratteri visibili, "
+                        "entro i limiti) e riprova.")
+          and _o128b[1].startswith("Successo")
+          and len(_k128b.memory.get_contatto_per_chiave("due@esempio.it")["note"]) == 2000,
+          str(_o128b)[:300])
+    _casi128 = [({"chiave": "tre\ufeff@esempio.it"}, "'chiave'"),
+                ({"chiave": "tre@esempio.it", "nome": "N" * 201}, "supera 200"),
+                ({"chiave": "tre@esempio.it", "contatto": "c" * 501}, "supera 500"),
+                ({"chiave": "tre@esempio.it", "prossima_azione": "chiama\u2028domani"}, "U+2028"),
+                ({"chiave": "tre@esempio.it", "nome": "riga\nfinta"}, "U+000A"),
+                ({"chiave": "tre@esempio.it", "note": "bidi \u202e nelle note"}, "U+202E"),
+                ({"chiave": "tre@esempio.it", "prossima_azione": "a" * 301}, "supera 300"),
+                ({"chiave": "t" * 501}, "supera 500"),
+                ({"chiave": "tre@esempio.it", "nome": "para\u2029grafo"}, "U+2029"),
+                ({"chiave": "tre@esempio.it", "nome": "surrogato \ud800"}, "U+D800")]
+    _k128c = kernel_tmp()
+    _r128c = [_k128c._salva_contatto(a) for a, _ in _casi128]
+    check("T128c campi rifiutati: chiave con BOM, nome oltre 200, contatto oltre 500, a-capo "
+          "Unicode nella prossima azione, a capo nel nome, bidi nelle note, prossima azione "
+          "oltre 300, chiave oltre 500, U+2029 (Zp), surrogato (Cs); niente salvato",
+          all(r.startswith("Operazione negata") and atteso in r
+              for r, (_, atteso) in zip(_r128c, _casi128))
+          and not (_k128c.memory.leggi_contatti() or []), str(_r128c)[:400])
+    _tutti128 = _k128c._salva_contatto({"chiave": "tre@esempio.it", "nome": "a\u200bb",
+                                         "note": "n" * 2001})
+    check("T128c2 più campi cattivi: un solo messaggio con tutti (un giro solo per riscriverli)",
+          "il campo 'nome' contiene" in _tutti128 and "il campo 'note' supera 2000" in _tutti128
+          and _tutti128.count("Operazione negata") == 1, _tutti128)
+    _ok128d = _k128c._salva_contatto({"chiave": "quattro@esempio.it", "nome": "Palestra 💪\ufe0f",
+                                       "contatto": 3330000004,
+                                       "note": "riga 1\r\nriga 2"})
+    check("T128d accettati: emoji col selettore di variante, recapito numerico",
+          _ok128d.startswith("Successo")
+          and (_k128c.memory.get_contatto_per_chiave("quattro@esempio.it")["contatto"]
+               == "3330000004"),
+          _ok128d)
+    _ev128e = run_turn_scriptato(_k128, "chiudi", [
+        [("imposta_stato_contatto", json.dumps({"chiave": "uno@esempio.it", "stato": "contattato",
+                                                "prossima_azione": "chiama\u202e domani"}))],
+        "ok"])
+    _o128e = [e["output"] for e in _ev128e if e["type"] == "tool_res"]
+    check("T128e imposta_stato_contatto: prossima azione con bidi rifiutata, stato invariato",
+          len(_o128e) == 1 and "campo 'prossima_azione'" in _o128e[0] and "U+202E" in _o128e[0]
+          and _k128.memory.get_contatto_per_chiave("uno@esempio.it")["stato"] == "nuovo",
+          str(_o128e)[:300])
+except Exception as _e128x:
+    import traceback as _tb128
+    check("T128 blocco senza eccezioni", False, repr(_e128x) + _tb128.format_exc()[-800:])
+finally:
+    if _sv128 is None:
+        os.environ.pop("GAS_SOLO_OPUS", None)
+    else:
+        os.environ["GAS_SOLO_OPUS"] = _sv128
 
 # ---------- riepilogo ----------
 print(f"\n=== RIEPILOGO: {len(PASS)} PASS, {len(FAIL)} FAIL ===")

@@ -2727,6 +2727,8 @@ def test_prova_m1_modello_chiede_conferma_kernel_vero(tmp_path, monkeypatch):
     assert "i passi 2, 3 del piano risultano ancora da fare" in sollecito
     # R-998R7-1: la risposta di prima non arriva all'operatore, l'ultima deve dire tutto
     assert "La tua risposta di prima NON arriva all'operatore" in sollecito
+    # bot #491 V-1: anche nel sollecito gli strumenti già usati (solo nomi)
+    assert "Finora in questo compito hai già usato questi strumenti: read_file;" in sollecito
     assert len(k.memory.leggi_contatti()) == 10 and k.memory.get_pending_approvals() == []
     assert inviati == [
         "Ho finito il compito in sottofondo «trova 10 palestre e salvale in rubrica con la "
@@ -3033,3 +3035,136 @@ def test_prova_m1_comando_avvisa_se_il_tetto_vero_e_raggiunto(tmp_path, monkeypa
     gas.prova_m1(vero, _FONTE_ESEMPIO, "palestre", stampa=righe.append,
                  cartella=tmp_path / "prova", esegui_compito=costoso)
     assert "ATTENZIONE: con la prova il cervello forte ha raggiunto il tetto di oggi." in righe
+
+
+def test_prova_m1_comando_contatti_inventati_con_parole_del_file(tmp_path, monkeypatch):
+    """Verifica esterna #491 V-1: chiavi che sono parole del file (città, «palestra»,
+    «info») e note con «fonte» ma senza il nome del file non contano: niente falsa
+    «RIUSCITA»."""
+    parole = ["milano", "torino", "palestra", "info", "example", "uno", "due", "tre",
+              "quattro", "cinque"]
+    inventati = [{"nome": "salva_contatto", "argomenti": {
+        "chiave": p, "nome": p.capitalize(), "note": "fonte inventata da me"}} for p in parole]
+    gas, _ = _forte_prova(monkeypatch, [
+        {"testo": "1. Salva", "chiamate": []},
+        {"testo": "", "chiamate": inventati + [_SEGNA(1)]},
+        {"testo": "Fatto.", "chiamate": []}])
+    rc, righe, _ = _prova(gas, tmp_path)
+    assert rc == 1
+    assert "Contatti in rubrica: 10 (presi dal file e con la fonte nelle note: 0)" in righe
+    assert righe[-1] == ("ESITO DELLA PROVA: NON RIUSCITA — contatti presi dal file con la "
+                         "fonte: 0 su 10")
+
+
+def test_recapiti_del_file_solo_celle_intere_che_sembrano_recapiti():
+    import gas
+    testo = ('nome;email;telefono;sito;citta\n'
+             '"Palestra Uno";"Info@Palestra-Uno.example";+39 333 000 0001;'
+             'https://uno.example;Milano\n'
+             'Due\tdue@esempio.it\t12-34\twww.due.example\tTorino\n')
+    r = gas._recapiti_del_file(testo)
+    assert gas.normalizza_chiave("info@palestra-uno.example") in r
+    assert gas.normalizza_chiave("+39 333 000 0001") in r
+    assert gas.normalizza_chiave("https://uno.example") in r
+    assert gas.normalizza_chiave("www.due.example") in r and "due@esempio.it" in r
+    for parola in ("milano", "torino", "palestra uno", "12-34", "due", "email"):
+        assert gas.normalizza_chiave(parola) not in r
+
+
+def test_prova_m1_figlio_sigkill_se_sigterm_non_basta(tmp_path, monkeypatch):
+    """Verifica esterna #491 V-3: se il figlio non muore col SIGTERM, SIGKILL al gruppo."""
+    import signal as _sig
+    import subprocess as _sp
+    import gas
+    segnali = []
+
+    class _Proc:
+        pid = 4444
+
+        def __init__(self, args, **kw):
+            pass
+
+        def wait(self, timeout=None):
+            raise _sp.TimeoutExpired("gas", timeout)
+    monkeypatch.setattr(gas.subprocess, "Popen", _Proc)
+    monkeypatch.setattr(gas.os, "killpg", lambda pid, sig: segnali.append(sig))
+    gas._esegui_compito_prova(tmp_path, "20261217-000000-abcdef", 3600)
+    assert segnali == [_sig.SIGTERM, _sig.SIGKILL]
+
+
+
+def test_sollecito_dice_le_firme_gia_chieste(tmp_path):
+    """Bot #491 V-1: nel sollecito le azioni già alla firma (solo nomi), da non richiedere."""
+    ident, _ = sf.accoda(tmp_path, "trova dieci palestre")
+    k = _KernelTurni([([(1, "fatto")], "Vuoi che proceda?",
+                       [{"type": "tool_res", "nome": "write_file", "cancello": "in_attesa",
+                         "output": "TESTO-DI-TERZI"}]),
+                      ([(2, "fatto"), (3, "fatto")], "Fatto.")])
+    k.tools_schema = [{"type": "function", "function": {"name": "write_file"}}]
+    assert sf.esegui(tmp_path, ident, lambda: k, _avvisi()[1]) == 0
+    sollecito = k.chiamate[1][0]
+    assert "la tua risposta di prima ha chiuso il turno" in sollecito
+    assert ("Queste azioni sono già in attesa della firma dell'operatore: write_file. Non "
+            "chiederle di nuovo.") in sollecito and "TESTO-DI-TERZI" not in sollecito
+
+
+def test_prova_m1_chiavi_parola_con_nome_del_file_non_contano(tmp_path, monkeypatch):
+    """R-1001R7-1 (a): chiavi che sono parole del file, anche con il nome del file nelle
+    note, non contano (fissa la metà «chiave = recapito del file»)."""
+    parole = ["milano", "torino", "palestra", "info", "example", "uno", "due", "tre",
+              "quattro", "cinque"]
+    gas, _ = _forte_prova(monkeypatch, [
+        {"testo": "1. Salva", "chiamate": []},
+        {"testo": "", "chiamate": [{"nome": "salva_contatto", "argomenti": {
+            "chiave": p, "note": "fonte: fonti/fonti_esempio.csv"}} for p in parole]},
+        {"testo": "Fatto.", "chiamate": []}])
+    rc, righe, _ = _prova(gas, tmp_path)
+    assert rc == 1
+    assert "Contatti in rubrica: 10 (presi dal file e con la fonte nelle note: 0)" in righe
+
+
+def test_prova_m1_chiavi_vere_senza_nome_del_file_non_contano(tmp_path, monkeypatch):
+    """R-1001R7-1 (b): chiavi vere del file con una nota che non dice il file non contano
+    (fissa la metà «nome del file nelle note»)."""
+    gas, _ = _forte_prova(monkeypatch, [
+        {"testo": "1. Salva", "chiamate": []},
+        {"testo": "", "chiamate": _salva_esempio(
+            _NOMI, note="fonte: elenco inventato per la prova M1")},
+        {"testo": "Fatto.", "chiamate": []}])
+    rc, righe, _ = _prova(gas, tmp_path)
+    assert rc == 1
+    assert "Contatti in rubrica: 10 (presi dal file e con la fonte nelle note: 0)" in righe
+
+
+def test_recapiti_testo_libero_telefoni_e_date():
+    """R-1001R7-2: email e indirizzi web anche dentro il testo libero; telefoni confrontati
+    sulle cifre; le date non sono recapiti."""
+    import gas
+    r = gas._recapiti_del_file("Palestra Due — info@due.it — Torino, vedi https://due.it/x.\n"
+                               "Tre; +39 333 123 4567; aperta dal 2026-12-17\n")
+    assert gas._chiave_dal_file("info@due.it", r) and gas._chiave_dal_file("https://due.it/x", r)
+    assert gas._chiave_dal_file("+393331234567", r)
+    assert gas._chiave_dal_file("333-1234567", r) is False  # senza prefisso: altro numero
+    assert not gas._chiave_dal_file("2026-12-17", r) and not gas._chiave_dal_file("Torino", r)
+
+
+def test_prova_m1_file_con_bom(tmp_path, monkeypatch):
+    """R-1001R7-2: il BOM all'inizio del file non nasconde il primo recapito."""
+    def segna(n):
+        return {"nome": "segna_passo", "argomenti": {"passo": n, "esito": "fatto"}}
+    fonte = tmp_path / "bom.csv"
+    fonte.write_text("\ufeff" + "\n".join(f"uno{i}@esempio.it,Palestra {i}" for i in range(10)),
+                     encoding="utf-8")
+    gas, _ = _forte_prova(monkeypatch, [
+        {"testo": "1. Salva", "chiamate": []},
+        {"testo": "", "chiamate": [{"nome": "salva_contatto", "argomenti": {
+            "chiave": f"uno{i}@esempio.it", "note": "fonte: bom.csv"}} for i in range(10)]
+         + [segna(1)]},
+        {"testo": "Fatto.", "chiamate": []}])
+    vero = tmp_path / "vero"
+    vero.mkdir()
+    righe = []
+    rc = gas.prova_m1(vero, fonte, "palestre", stampa=righe.append, cartella=tmp_path / "prova",
+                      esegui_compito=_in_processo(gas))
+    assert rc == 0
+    assert "Contatti in rubrica: 10 (presi dal file e con la fonte nelle note: 10)" in righe
