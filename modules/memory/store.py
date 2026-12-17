@@ -81,9 +81,12 @@ CATEGORIE_VIETATE_LEZIONE = frozenset({"Zl", "Zp", "Cc", "Cf", "Cs", "Cn"})
 # sembrano vuoti ma non sono spazi, di categorie che sopra non ci sono. Sono gli intervalli
 # Default_Ignorable_Code_Point di Unicode (riempitivi Hangul U+115F, U+1160, U+3164, U+FFA0;
 # U+034F; selettori di variante U+180B-U+180F, U+FE00-U+FE0F, U+E0100-U+E01EF dentro
-# U+E0000-U+E0FFF; Khmer U+17B4-U+17B5; ...) più il braille vuoto U+2800. Limite dichiarato:
-# così anche le emoji col selettore di variante (es. «⚠️») sono rifiutate, come quelle con
-# ZWJ. Restano accettati, perché si vedono come spazi: NBSP e gli altri spazi Zs (U+3000).
+# U+E0000-U+E0FFF; Khmer U+17B4-U+17B5; ...) più il braille vuoto U+2800. Eccezione
+# (verifica esterna #483 V-1): UN selettore di presentazione U+FE0E/U+FE0F subito dopo un
+# simbolo (categoria So), come in «⚠️», si accetta (`selettore_emoji_ammesso`). Limiti
+# dichiarati: le emoji con ZWJ restano rifiutate, e così i keycap («1️⃣») e i selettori dopo
+# punteggiatura o simboli matematici («‼️», «↔️»). Restano accettati, perché si vedono come spazi: NBSP e
+# gli altri spazi Zs (U+3000).
 INTERVALLI_VUOTI_LEZIONE: Tuple[Tuple[int, int], ...] = (
     (0x00AD, 0x00AD), (0x034F, 0x034F), (0x061C, 0x061C), (0x115F, 0x1160),
     (0x17B4, 0x17B5), (0x180B, 0x180F), (0x200B, 0x200F), (0x202A, 0x202E),
@@ -99,9 +102,23 @@ def carattere_vuoto_lezione(c: str) -> bool:
     return any(a <= o <= b for a, b in INTERVALLI_VUOTI_LEZIONE)
 
 
-def carattere_vietato_lezione(c: str) -> bool:
-    """Vero se il carattere non può stare in una lezione: categoria vietata o carattere vuoto."""
-    return unicodedata.category(c) in CATEGORIE_VIETATE_LEZIONE or carattere_vuoto_lezione(c)
+SELETTORI_EMOJI_LEZIONE = frozenset({"\ufe0e", "\ufe0f"})
+
+
+def selettore_emoji_ammesso(c: str, prima: str) -> bool:
+    """Verifica esterna #483 V-1: U+FE0E/U+FE0F subito dopo un simbolo visibile (categoria So,
+    non vietato) è la presentazione di un'emoji («⚠️», «❤️»): si accetta. Solo dopo un simbolo
+    (R-991LEZ-1): dopo una lettera ogni carattere potrebbe portare un bit nascosto all'operatore.
+    In testa, dopo uno spazio o una lettera, dopo un carattere vietato o ripetuto resta vietato."""
+    return (c in SELETTORI_EMOJI_LEZIONE and bool(prima)
+            and unicodedata.category(prima) == "So" and not carattere_vietato_lezione(prima))
+
+
+def carattere_vietato_lezione(c: str, prima: str = "") -> bool:
+    """Vero se il carattere non può stare in una lezione: categoria vietata o carattere vuoto,
+    salvo un selettore di emoji ammesso dopo `prima` (il carattere che lo precede)."""
+    return ((unicodedata.category(c) in CATEGORIE_VIETATE_LEZIONE or carattere_vuoto_lezione(c))
+            and not selettore_emoji_ammesso(c, prima))
 
 # --- Coda approvazioni (cancello, Fetta C3 — design_cancello.md §4a/§C3) ---
 # Stati di una richiesta di approvazione. Si esce da 'pending' UNA sola volta:
@@ -1706,7 +1723,8 @@ class MemoryStore:
         # Bot su 26084e2e V-3 (#472): il controllo si fa PRIMA dello strip(), così anche in
         # testa o in coda si rifiutano invece di sparire in silenzio, e i codici del messaggio
         # sono in ordine di valore (U+2028 prima di U+E0100), non di stringa.
-        invisibili = sorted({ord(c) for c in grezzo if carattere_vietato_lezione(c)})
+        invisibili = sorted({ord(c) for i, c in enumerate(grezzo)
+                             if carattere_vietato_lezione(c, grezzo[i - 1] if i else "")})
         if invisibili:
             codici = ", ".join(f"U+{o:04X}" for o in invisibili)
             return None, ("Il testo della lezione contiene caratteri invisibili o di controllo "

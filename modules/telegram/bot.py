@@ -120,7 +120,8 @@ class _FiltroRete(logging.Filter):
                 if not _filtro_rete_rotto_detto[0]:
                     _filtro_rete_rotto_detto[0] = True
                     _log_filtro_rete.warning("Filtro degli avvisi di rete in errore (%s: %s): "
-                                             "da qui gli avvisi passano senza filtro",
+                                             "questo avviso passa senza filtro, gli altri errori del filtro "
+                                             "non si scrivono più",
                                              type(e).__name__, e)
             except Exception:
                 pass

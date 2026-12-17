@@ -4558,9 +4558,10 @@ check("T68w2 `_lezione_visibile` legge le categorie importate", _senza_cf68w == 
 # coda (prima dello strip); i codici del messaggio sono in ordine di valore; la lista li mostra.
 _k68t2 = kernel_tmp()
 _vuoti68t2 = {"riempitivo Hangul": "\u3164", "riempitivo iniziale": "\u115f",
-              "braille vuoto": "\u2800", "CGJ": "\u034f", "selettore di variante": "\ufe0f",
+              "braille vuoto": "\u2800", "CGJ": "\u034f", "selettore di variante": "\ufe00",
               "selettore mongolo": "\u180b", "selettore supplementare": "\U000e0100",
-              "non assegnato bidi": "\u2065", "non assegnato greco": "\u0378", "Khmer": "\u17b4"}
+              "non assegnato bidi": "\u2065", "non assegnato greco": "\u0378", "Khmer": "\u17b4",
+              "annotazione interlineare (Cf fuori dagli intervalli, bot su 1ebe418b V-1)": "\ufff9"}
 _esiti68t2 = {n: _k68t2.memory.aggiungi_lezione(f"rispondi{c}breve") for n, c in _vuoti68t2.items()}
 check("T68t2 caratteri vuoti e non assegnati rifiutati",
       all(i is None and "invisibil" in e for i, e in _esiti68t2.values()),
@@ -4577,8 +4578,29 @@ check("T68t2 nessuna lezione scritta e spazi normali ancora accettati",
       and _k68t2.memory.aggiungi_lezione("  rispondi\u00a0breve\u3000sempre  ")[0] is not None,
       str(_k68t2.memory.lista_lezioni()))
 check("T68t2 `_lezione_visibile` mostra anche i caratteri vuoti",
-      gas._lezione_visibile("a\u3164b\u2800c\ufe0fd") == "a⟨U+3164⟩b⟨U+2800⟩c⟨U+FE0F⟩d",
-      repr(gas._lezione_visibile("a\u3164b\u2800c\ufe0fd")))
+      gas._lezione_visibile("a\u3164b\u2800c \ufe0fd") == "a⟨U+3164⟩b⟨U+2800⟩c ⟨U+FE0F⟩d",
+      repr(gas._lezione_visibile("a\u3164b\u2800c \ufe0fd")))
+
+# T68t3 — verifica esterna #483 V-1: UN selettore di presentazione (U+FE0E/U+FE0F) subito dopo
+# un simbolo (So) è un'emoji come «⚠️» e si accetta (prima della #483 passava); in testa, dopo
+# uno spazio o una lettera (R-991LEZ-1: un bit nascosto per lettera), ripetuto, dopo un altro
+# selettore di variante o dopo un simbolo vietato (braille vuoto) resta rifiutato.
+_k68t3 = kernel_tmp()
+_buone68t3 = ["\u26a0\ufe0f attenzione ai dati", "fatto \u2714\ufe0f e \u2764\ufe0f", "\u2600\ufe0e sole"]
+_esiti_buoni68t3 = [_k68t3.memory.aggiungi_lezione(t) for t in _buone68t3]
+check("T68t3 emoji col selettore di presentazione accettate",
+      all(i is not None for i, _ in _esiti_buoni68t3), str(_esiti_buoni68t3))
+_cattive68t3 = {"\ufe0fciao": "(U+FE0F)", "ciao \ufe0f ok": "(U+FE0F)",
+                "\u26a0\ufe0f\ufe0f doppio": "(U+FE0F)", "a\u200b\ufe0fb": "(U+200B, U+FE0F)",
+                "testo\ufe0e": "(U+FE0E)", "\u26a0\ufe00 x": "(U+FE00)",
+                "\u2800\ufe0f x": "(U+2800, U+FE0F)"}
+_esiti_cattivi68t3 = {t: _k68t3.memory.aggiungi_lezione(t) for t in _cattive68t3}
+check("T68t3 selettore in testa, dopo spazio o lettera, ripetuto, non di presentazione o dopo un vietato rifiutato",
+      all(i is None and _cattive68t3[t] in e for t, (i, e) in _esiti_cattivi68t3.items()),
+      str(_esiti_cattivi68t3))
+check("T68t3 `_lezione_visibile` lascia «⚠️» com'è e mostra il selettore ripetuto",
+      gas._lezione_visibile("\u26a0\ufe0f\ufe0f") == "\u26a0\ufe0f⟨U+FE0F⟩",
+      repr(gas._lezione_visibile("\u26a0\ufe0f\ufe0f")))
 
 # T68u — lezioni già nel database (scritte prima di T68t): nel prompt diventano una riga
 # sola, senza a-capo Unicode né caratteri di formato.

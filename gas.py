@@ -30,6 +30,7 @@ from modules.memory import MemoryStore, default_db_path, STATI_CHIUSI, STATI_CON
 from modules.memory import now_iso_da
 from modules.memory.store import CATEGORIE_VIETATE_LEZIONE as _CATEGORIE_VIETATE_LEZIONE
 from modules.memory.store import carattere_vuoto_lezione as _carattere_vuoto_lezione
+from modules.memory.store import selettore_emoji_ammesso as _selettore_emoji_ammesso
 from modules.memory import VectorStore, default_vectors_path, EMBED_MODEL_NAME
 from brains.model_ids import (
     MODEL_GEMINI_LITE, MODEL_GEMINI_FLASH, MODEL_GROQ, MODEL_OPENROUTER, MODEL_OLLAMA,
@@ -131,9 +132,13 @@ def _lezione_visibile(testo: Any, tetto: Optional[int] = None) -> str:
     variante, braille vuoto: bot su bef86f04 e 26084e2e, #472).
     Con `tetto` (verifica esterna #478 V-1) il testo VISIBILE resta entro `tetto` caratteri
     più «…»: si taglia DOPO l'espansione e solo tra un pezzo e l'altro, mai a metà di un
-    ⟨U+XXXX⟩ (cosmetica #971), e 80 caratteri invisibili non diventano 640."""
-    pezzi = (f"⟨U+{ord(ch):04X}⟩" if unicodedata.category(ch) in _CATEGORIE_VIETATE_LEZIONE
-             or _carattere_vuoto_lezione(ch) else ch for ch in str(testo))
+    ⟨U+XXXX⟩ (cosmetica #971), e 80 caratteri invisibili non diventano 640.
+    Un selettore di emoji ammesso (verifica esterna #483 V-1, «⚠️») resta com'è."""
+    s = str(testo)
+    pezzi = (f"⟨U+{ord(ch):04X}⟩" if (unicodedata.category(ch) in _CATEGORIE_VIETATE_LEZIONE
+                                      or _carattere_vuoto_lezione(ch))
+             and not _selettore_emoji_ammesso(ch, s[i - 1] if i else "")
+             else ch for i, ch in enumerate(s))
     if tetto is None:
         return "".join(pezzi)
     uscita: List[str] = []
