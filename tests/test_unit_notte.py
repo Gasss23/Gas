@@ -1309,6 +1309,7 @@ def test_bot_controlla_le_firme_scadute(monkeypatch, tmp_path):
     monkeypatch.setattr(_tg, "avvisa_firme_scadute", lambda m: chiamate.append(m) or 0)
     monkeypatch.setattr(gas, "GasKernel",
                         lambda root_dir=None: SimpleNamespace(memory="MEM"))
+    monkeypatch.setattr(sys, "path", list(sys.path))  # cosmetica #983: run_bot vi aggiunge la radice
     assert _tg.run_bot(str(tmp_path)) == 0
     assert chiamate == ["MEM"]
 
@@ -1570,6 +1571,7 @@ def test_run_bot_senza_username(monkeypatch, tmp_path):
     monkeypatch.setenv("TELEGRAM_BOT_TOKEN", "finto")
     monkeypatch.setenv("TELEGRAM_ALLOWED_IDS", "7")
     monkeypatch.setattr(_tg, "avvisa_firme_scadute", lambda m: 0)
+    monkeypatch.setattr(sys, "path", list(sys.path))  # cosmetica #983: run_bot vi aggiunge la radice
     assert _tg.run_bot(str(tmp_path)) == 0
     assert _tg._BOT_USERNAME is None
     assert _tg.comando_giro("/notte@QualsiasiBot") == ("notte", None)

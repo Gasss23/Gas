@@ -107,21 +107,41 @@ def _sanitize_memory_text(text: str) -> str:
     return re.sub(r'[\x00-\x08\x0b\x0c\x0e-\x1f\x7f\x80-\x9f]', '', text)
 
 
+_VIA_DALLA_RIGA_LEZIONE = frozenset({"Cf", "Cc", "Cs"})
+
+
 def _lezione_una_riga(testo: Any) -> str:
     """Una lezione nel prompt è UNA riga (roadmap §5.4): via i caratteri di formato (Cf:
-    bidi, larghezza zero) e ogni separatore che Python considera spazio (a-capo Unicode
-    U+2028/U+2029, NEL, VT, FF, tab, separatori di file) diventa uno spazio singolo. Vale
-    anche per le lezioni scritte prima del rifiuto in `aggiungi_lezione`."""
-    t = "".join(ch for ch in str(testo) if unicodedata.category(ch) != "Cf")
+    bidi, larghezza zero), i controlli che non sono spazi (Cc come U+0001 e U+007F, bot
+    #475 V-1) e i surrogati isolati (Cs); ogni separatore che Python considera spazio
+    (a-capo Unicode U+2028/U+2029, NEL, VT, FF, tab, separatori di file) diventa uno spazio
+    singolo. Vale anche per le lezioni scritte prima del rifiuto in `aggiungi_lezione`, così
+    una lezione vecchia con un controllo dentro conta come doppione di quella pulita."""
+    t = "".join(ch for ch in str(testo)
+                if ch.isspace() or unicodedata.category(ch) not in _VIA_DALLA_RIGA_LEZIONE)
     return " ".join(t.split())
 
 
-def _lezione_visibile(testo: Any) -> str:
+def _lezione_visibile(testo: Any, tetto: Optional[int] = None) -> str:
     """Per `gas lezioni lista` (cosmetica #963): ogni carattere invisibile o di controllo
     (le stesse categorie che `aggiungi_lezione` rifiuta) si vede come ⟨U+XXXX⟩, così chi
-    approva una lezione scritta prima del rifiuto vede anche un RLO o un a-capo Unicode."""
-    return "".join(f"⟨U+{ord(ch):04X}⟩" if unicodedata.category(ch) in _CATEGORIE_VIETATE_LEZIONE
-                   else ch for ch in str(testo))
+    approva una lezione scritta prima del rifiuto vede anche un RLO o un a-capo Unicode.
+    Con `tetto` (verifica esterna #478 V-1) il testo VISIBILE resta entro `tetto` caratteri
+    più «…»: si taglia DOPO l'espansione e solo tra un pezzo e l'altro, mai a metà di un
+    ⟨U+XXXX⟩ (cosmetica #971), e 80 caratteri invisibili non diventano 640."""
+    pezzi = (f"⟨U+{ord(ch):04X}⟩" if unicodedata.category(ch) in _CATEGORIE_VIETATE_LEZIONE
+             else ch for ch in str(testo))
+    if tetto is None:
+        return "".join(pezzi)
+    uscita: List[str] = []
+    lunghezza = 0
+    for pezzo in pezzi:
+        if lunghezza + len(pezzo) > tetto:
+            uscita.append("…")
+            break
+        uscita.append(pezzo)
+        lunghezza += len(pezzo)
+    return "".join(uscita)
 
 
 def _vero(v: Any) -> bool:
@@ -8039,8 +8059,10 @@ def _stampa_riflessione(esito: Dict[str, Any], dentro_clear: bool = False) -> No
     else:
         print("  Nessun nuovo apprendimento permanente.")
     for testo, motivo in esito.get("scartate") or []:
-        # bot #475 V-1; cosmetica #971: si taglia prima, così un ⟨U+XXXX⟩ non resta a metà
-        print(f"  (scartata: {motivo} — {_lezione_visibile(str(testo)[:80])})")
+        # bot #475 V-1; cosmetica #971 e verifica esterna #478 V-1: al massimo 80 caratteri
+        # visibili, tagliati tra un codice e l'altro (se lo scarto è per i caratteri
+        # invisibili, il motivo elenca già tutti i codici trovati)
+        print(f"  (scartata: {motivo} — {_lezione_visibile(testo, tetto=80)})")
 
 
 def _clear_con_riflessione(kernel: "GasKernel") -> None:
