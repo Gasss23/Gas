@@ -1,37 +1,37 @@
-# Ultimo report — 2026-12-17 — Prova M1 come compito lungo (R7 fetta 6)
+# Ultimo report — 2026-12-17 — Prova M1: R7 fetta 6 (#488) e `in_sottofondo` da Telegram (#490)
 
 ## DECISIONI UMANE RICHIESTE
 
-1. Merge della PR #488 (https://github.com/Gasss23/Gas/pull/488), dopo bot e verifica esterna.
-2. Decisione 11 di `reports/stato_progetto.md`: col default di 2 continuazioni un compito in sottofondo può costare fino a 31 chiamate al forte invece di 11 (dentro il tetto del giorno e la durata massima di un'ora). Applicata, da confermare; `GAS_SOTTOFONDO_CONTINUAZIONI=0` torna a prima.
+1. Merge della PR #488 (https://github.com/Gasss23/Gas/pull/488), poi della PR #490 (https://github.com/Gasss23/Gas/pull/490), impilata sulla #488. Tutte e due con riserve: il merge lo decide l'operatore.
+2. Decisione 11 di `reports/stato_progetto.md` (fino a 31 chiamate al forte per compito invece di 11): M1 il 17-12 l'ha confermata e la scrive all'operatore.
+3. #488: il primo commento di verifica esterna (issuecomment-7817847220) contiene per errore il testo della verifica della #467; quello valido è issuecomment-7818019986. Toglierlo o lasciarlo: decide M1.
 
 ## Esito
 
-FATTA. Ramo `claude/prova-m1-autonomia` da main `56ea462f` (dopo il merge della #481), riallineato a main `5c90f36a` (#480, #485); PR #488 con l'etichetta `verifica`. Compito di M1 del 17-12, priorità dell'operatore «autonomia di lavoro»: far riuscire da sola la prova M1 della roadmap («trova 10 potenziali clienti di tipo X e salvali in rubrica con la fonte», zero domande) come compito lungo del direttore v2 (R7); farla girare in locale con un cervello finto, trovare dove Gas si ferma e correggere il primo ostacolo vero.
+FATTA. Sessione della sotto-chat di M1 sulla prova M1 della roadmap («trova 10 potenziali clienti di tipo X e salvali in rubrica con la fonte», zero domande), priorità dell'operatore del 17-12 «autonomia di lavoro». Due fette: #488 (ramo `claude/prova-m1-autonomia`, da main `56ea462f`, riallineato a `5c90f36a`) e #490 (ramo `claude/sottofondo-da-telegram`, impilato sulla #488).
 
 ## Esito per fetta
 
-1. **Prova M1 in locale**: FATTA. Script nello scratchpad, non nel repo; dati inventati, niente rete. Percorso: richiesta a voce → `in_sottofondo` → piano del forte → turno con gli strumenti → avviso finale. Tre modi di lavorare del modello finto: chiamate raggruppate (6 chiamate, riuscita), medie (9 chiamate, riuscita), un contatto per risposta (al tetto: 7 contatti su 10, compito «non riuscito», passi 4 e 5 non segnati).
-2. **Primo ostacolo vero, R7 fetta 6**: FATTA. Il compito in sottofondo era UN turno, quindi al più 10 chiamate al modello (CLAUDE.md §8): al tetto chiudeva «ko» anche se piano e `segna_passo` dicevano a che punto era (la ripresa scatta solo se il processo muore). Ora il kernel segnala `turno_al_tetto_chiamate` (gas.py, tre punti del tetto); se un turno finisce le chiamate e ha segnato almeno un passo, il compito continua in un turno nuovo dal primo passo da fare, o per la sola risposta finale se i passi sono tutti segnati. Al più `GAS_SOTTOFONDO_CONTINUAZIONI` volte (default 2, tetto 5, 0 = come prima). Mai senza piano, senza avanzamento, per altri errori, se fermato dall'operatore o chiuso da altri. La nota della continuazione elenca le azioni già alla firma (solo nomi). Avviso finale con «(in N turni)». Il tetto §8 per turno non cambia.
-3. **Test**: FATTA. 24 nuovi in `tests/test_unit_sottofondo.py`, tra cui due round-trip della prova M1 col kernel vero e il forte finto (10 contatti con la fonte, zero firme, avviso «(in 2 turni)»); T127a-d in `tests/test_unit_kernel.py` (T127c e T127d provano da soli i due controlli del tetto). Controprove: con le continuazioni spente o con la vecchia condizione `0 <` i test relativi falliscono.
-4. **Review**: #991-R7 APPROVATO CON RISERVE (R-991R7-1 falso «non riuscito» se l'ultimo passo arriva alla decima chiamata, R-991R7-2 firme già chieste, R-991R7-3 test: chiuse nella fetta; R-991R7-4 COSMETICA dichiarata); #992-R7 APPROVATO; merge di main #993-R7-merge APPROVATO CON RISERVE (due COSMETICHE nei report, corrette o dichiarate).
-5. **Merge di origin/main `5c90f36a`** (#480, #485): FATTA. Conflitti solo nei report.
-6. **V-1 BASSA del bot sull'head de3bcdaf della #481**: FATTA, registrata nello stato (`ls | grep` resta nel diario come `ls ¦ grep`).
-7. **`in_sottofondo` anche da Telegram**: DEFERITA — è il secondo ostacolo, fetta successiva.
-8. **Strumento web per la prova M1**: DEFERITA — accendere il browser sul server è una decisione dell'operatore (roadmap R6).
-9. **Prova dal vero sul Mac col forte vero**: DEFERITA — si fa sul Mac dopo il merge.
+1. **Prova M1 in locale col forte finto**: FATTA. Script nello scratchpad, non nel repo; dati inventati, niente rete. Col modello che salva un contatto per risposta il compito finiva le 10 chiamate di un turno con 7 contatti su 10 e chiudeva «non riuscito».
+2. **#488, R7 fetta 6** (continuazione oltre le 10 chiamate di un turno se il piano avanza): FATTA. Review #991-R7, #992-R7, merge #993-R7-merge. CI verde, bot APPROVATO CON RISERVE (V-1 BASSA decisione 11, V-2 COSMETICA chiusa nella #490), verifica esterna APPROVATO CON RISERVE (V-2 BASSA chiusa in parte nella #490, le altre dichiarate).
+3. **#490, `in_sottofondo` da Telegram e terminale**: FATTA. Offerto in ogni turno dell'operatore (voce, Telegram, terminale), mai nei turni effimeri, nel giro notturno né dentro il compito; negato prima del cancello dove non è offerto; flag azzerato a fine turno. Il compito ricorda se è nato a voce: alla fine si leggono a voce solo quelli (i compiti scritti, con i dati dei contatti, restano solo nell'avviso Telegram). Descrizione dello strumento col limite delle 10 risposte.
+4. **#490, riserve della #488**: FATTA. Continuazioni contate per il compito anche dopo una ripresa (`<id>.turni`, V-2 del bot e R-991R7-4); la nota della continuazione dice gli strumenti già usati (V-2 della verifica esterna).
+5. **Review della #490**: #994-R7 APPROVATO CON RISERVE (R-994R7-1 MEDIA, R-994R7-2 e R-994R7-3 BASSE: chiuse nella fetta), #995-R7 APPROVATO CON RISERVE (R-995R7-1 BASSA, R-995R7-2 e R-995R7-3 COSMETICHE dei test: dichiarate nello stato).
+6. **Strumento web per la prova M1**: DEFERITA — accendere il browser sul server è una decisione dell'operatore (roadmap R6).
+7. **Prova dal vero sul Mac col forte vero e Telegram vero**: DEFERITA — dopo il merge di #488 e #490.
 
 ## Cosa blocca ancora la prova M1
 
-1. `in_sottofondo` è offerto solo nei turni a voce: scritta su Telegram la prova è un turno normale di 10 chiamate, senza piano né continuazione.
-2. Niente strumento web: le fonti sono file già nella cartella di Gas.
-3. Prova dal vero sul Mac col forte vero (`claude -p`): non fatta.
+1. Niente strumento web: le fonti sono file già nella cartella di Gas.
+2. Prova dal vero sul Mac (forte vero, Telegram vero): non fatta.
 
 ## Test
 
-- Kernel: 1388 PASS, 0 FAIL (main 56ea462f: 1384).
-- Sottofondo: 239 passed (main: 215). Primo giro, con notte, telegram_voce, voice_server, voice_contesto, server e gate: 1734 passed, 2 skipped. Dopo il merge: verifica_bot, gasmerge e sottofondo 1406 passed.
+- Kernel: 1392 PASS, 0 FAIL (main 5c90f36a: 1384; #488: 1388).
+- Sottofondo: 252 passed (main: 215; #488: 239).
+- Con notte, telegram_voce, voice_server, voice_contesto, server, gate e manutenzione: 1552 passed, 2 skipped. Il revisore #995-R7 sull'indice: voice_server, voice_contesto, notte e telegram_voce 615 passed; cassetta, voce_ascolto, gate e manutenzione 1550 passed.
 
 ## Anomalie
 
-- Main si è mosso due volte durante la fetta (#480, #485): riallineata col merge 4804189b.
+- La prima verifica esterna della #488 ha pubblicato sulla PR il testo di una verifica vecchia (#467), preso da un file rimasto nel mio scratchpad. File spostati via; verifica rifatta con un agente nuovo (commento valido issuecomment-7818019986).
+- #489 (altra chat) tocca anche la coda di `tests/test_unit_kernel.py`: conflitto probabile al secondo merge (bacheca).
