@@ -77,6 +77,7 @@ Elenco controllato su GitHub il 15-12 (`gh pr list --state open`): l'11-12 mergi
 
 ## Decisioni che spettano all'operatore
 
+- **Merge autonomo esteso (DECISA dall'operatore il 17-12, PR #492)**: anche con riserve solo BASSE/COSMETICHE, con verifica-bot success, CI verde, nessun conflitto e token non admin. Resta da allineare il codice (`gasmerge --auto`, titolo di `scripts/bot_esito.py`): fetta a parte.
 1. Accensione di F5 (piano Mani alla voce, §7): prima la regola «Restrict updates» su main con bypass solo per un attore dedicato (V-1 della revisione di sicurezza #435), poi la chiave pubblica (sotto) e il via dell'operatore.
 2. R-908MV-1: mettere la bacheca dentro `MACCHINA_BOT` (ogni PR di report diventerebbe neutral) oppure togliere la lettura della bacheca dal prompt dell'esecutore.
 3. Verifica esterna #415 V-1: «mergia N» vale anche da un vocale Telegram trascritto. Escludere i vocali o chiedere conferma scritta?
