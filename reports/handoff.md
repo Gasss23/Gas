@@ -1,12 +1,12 @@
 # HANDOFF — Dossier di fine sessione
 
-**Sessione:** 2026-12-17 — Prova M1: #488, #490 e robustezza con comando prova-m1 (#491)
+**Sessione:** 2026-12-17 — Prova M1: #488, #490, #491 e rubrica pulita (#494)
 
-Sotto-chat di M1, priorità dell'operatore del 17-12 «autonomia di lavoro»: far riuscire da sola la prova M1 della roadmap («trova 10 potenziali clienti di tipo X e salvali in rubrica con la fonte», zero domande). Tre fette impilate: PR #488 (ramo `claude/prova-m1-autonomia`), PR #490 (`claude/sottofondo-da-telegram`), PR #491 (`claude/prova-m1-robustezza`). Questo dossier copre il diff della #491 rispetto a main, che contiene anche #488 e #490 finché non sono mergiate.
+Sotto-chat di M1, priorità dell'operatore del 17-12 «autonomia di lavoro»: far riuscire da sola la prova M1 della roadmap («trova 10 potenziali clienti di tipo X e salvali in rubrica con la fonte», zero domande). Quattro fette impilate: PR #488 (ramo `claude/prova-m1-autonomia`), PR #490 (`claude/sottofondo-da-telegram`), PR #491 (`claude/prova-m1-robustezza`), PR #494 (`claude/rubrica-campi-puliti`). Questo dossier copre il diff della #494 rispetto a main (base 5c90f36a), che contiene anche #488, #490 e #491 finché non sono mergiate. Main nel frattempo è avanzata con la #483 (888fb5b3): la catena va riallineata.
 
 ## §0 DECISIONI UMANE RICHIESTE
 
-1. Merge, in quest'ordine, della PR #488 (https://github.com/Gasss23/Gas/pull/488), della PR #490 (https://github.com/Gasss23/Gas/pull/490) e della PR #491 (https://github.com/Gasss23/Gas/pull/491). Tutte con riserve: il merge lo decide l'operatore.
+1. Merge, in quest'ordine, della PR #488 (https://github.com/Gasss23/Gas/pull/488), della PR #490 (https://github.com/Gasss23/Gas/pull/490), della PR #491 (https://github.com/Gasss23/Gas/pull/491) e della PR #494 (https://github.com/Gasss23/Gas/pull/494), dopo il riallineamento con main (#483). Tutte con riserve: il merge lo decide l'operatore.
 2. Lettura del web per la prova M1 (domanda passata a M1): dopo una pagina già letta, le letture successive (a) sempre alla firma, (b) libere solo verso una lista di siti scelti dall'operatore (consigliata), (c) sempre libere? Serve un servizio di ricerca web con chiave?
 3. #488: il primo commento di verifica esterna (issuecomment-7817847220) contiene per errore il testo della verifica della #467; quello valido è issuecomment-7818019986. Toglierlo o lasciarlo: decide M1.
 
@@ -17,34 +17,39 @@ Sotto-chat di M1, priorità dell'operatore del 17-12 «autonomia di lavoro»: fa
 - **#491, varianti cattive della prova M1 col forte finto**: `FATTA`. Crash e ripresa, tetto del giorno, contatti doppi, file enorme reggono. Corretto il primo che rompeva lo «zero domande» (modello che chiude con una domanda): nota «lavori da solo» in ogni turno e turno di sollecito se restano passi prima dell'ultimo.
 - **#491, comando `python gas.py prova-m1 <file-fonti> [tipo]`**: `FATTA`. Cartella a parte, processo vero `gas.py sottofondo <id>` senza Telegram, Ctrl-C ferma anche il compito, consumo nel salvavita vero, esito stampato.
 - **#491, riserve della #490**: `FATTA` (`accoda(voce=False)`, commento del cancello, T105g2).
-- **Campi sporchi in rubrica**: `DEFERITA — modulo della memoria (R6), altra fetta; nello stato`.
+- **#494, rubrica pulita** (campi con invisibili o oltre i tetti rifiutati con messaggio al modello): `FATTA`. Review #1001-R7, #1002-R7.
+- **#494, verifica esterna e bot della #491** (prova-m1 conta solo i contatti presi dal file; SIGKILL di riserva; sollecito con strumenti e firme): `FATTA`.
 - **Strumento web**: `DEFERITA — decisione dell'operatore (§0 punto 2)`.
 - **Prova dal vero sul Mac**: `DEFERITA — dopo i merge, col comando prova-m1`.
-- **PR**: `FATTA` — #488, #490, #491, etichetta `verifica` su tutte.
+- **PR**: `FATTA` — #488, #490, #491, #494, etichetta `verifica` su tutte.
 
 ## §2 GIT DIFF --STAT (sessione)
 
 ```
- .claude/agents/memoria_revisore.md |  25 +++++++++++
- gas.py                             | 228 ++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++------
- modules/gate/gate.py               |   5 ++-
- modules/sottofondo/__init__.py     | 211 ++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++---------
+ .claude/agents/memoria_revisore.md |  30 ++++++++++++
+ gas.py                             | 330 ++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++------
+ modules/gate/gate.py               |   5 +-
+ modules/sottofondo/__init__.py     | 220 +++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++--------
  reports/bacheca.md                 |   1 +
- reports/diff_sessione.md           |  29 ++++++-------
+ reports/diff_sessione.md           |  29 +++++------
  reports/handoff.md                 | n/d
- reports/prova_m1/fonti_esempio.csv |  13 ++++++
+ reports/prova_m1/fonti_esempio.csv |  13 +++++
  reports/roadmap.md                 |   3 +-
- reports/stato_progetto.md          |  26 ++++++++----
- reports/ultimo_report.md           |  63 ++++++++++------------------
- tests/test_unit_kernel.py          | 195 ++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++--------
- tests/test_unit_sottofondo.py      | 815 ++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++---
+ reports/stato_progetto.md          |  28 +++++++----
+ reports/ultimo_report.md           |  65 +++++++++----------------
+ tests/test_unit_kernel.py          | 293 ++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++--------
+ tests/test_unit_sottofondo.py      | 950 +++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++--
 ```
 
-NB: regola «n/d» — il conteggio di `reports/handoff.md` non è misurabile mentre lo si scrive; riga di totale tolta. Base: `5c90f36a` (main), punto di fork del ramo; il diff comprende #488 e #490, su cui la #491 è impilata.
+NB: regola «n/d» — il conteggio di `reports/handoff.md` non è misurabile mentre lo si scrive; riga di totale tolta. Base: `5c90f36a` (main), punto di fork del ramo; il diff comprende #488, #490 e #491, su cui la #494 è impilata.
 
 ## §3 GIT LOG --ONELINE (sessione)
 
 ```
+8f7fb368 feat(memoria): rubrica pulita — salva_contatto rifiuta invisibili e campi oltre i tetti; prova-m1 conta solo i contatti presi dal file
+66ad1994 chore(revisore): memoria review #1002 — APPROVATO CON RISERVE
+d4b3e854 chore(revisore): memoria review #1001 — APPROVATO CON RISERVE
+a443e1ca docs(fine-task): prova M1 — PR #491 impilata sulla #490, handoff con le review #991-R7…#1000-R7
 a5f947cd feat(sottofondo): prova M1 robusta — nessuna domanda senza risposta, comando prova-m1 per il Mac
 ed0fe32e chore(revisore): memoria review #1000 — APPROVATO CON RISERVE
 b8e5b32d chore(revisore): memoria review #999 — APPROVATO CON RISERVE
@@ -62,7 +67,7 @@ d826ca92 chore(revisore): memoria review #993 — APPROVATO CON RISERVE
 98c60cb5 chore(revisore): memoria review #991 — APPROVATO CON RISERVE
 ```
 
-NB: qui ci sono tutti i commit dalla base, compresi quelli di #488, #490 e dei report; manca solo il commit di fine-task che contiene questo file, per costruzione. Il merge porta in questo log solo i commit del ramo.
+NB: qui ci sono tutti i commit dalla base, compresi quelli di #488, #490, #491 e dei report; manca solo il commit di fine-task che contiene questo file, per costruzione. Il merge porta in questo log solo i commit del ramo.
 
 ## §4 VERDETTO DEL REVISORE (per commit motore)
 
@@ -527,6 +532,111 @@ File:
 - /home/user/Gas/tests/test_unit_sottofondo.py
 - /home/user/Gas/.claude/agents/memoria_revisore.md
 
+### Review #1001-R7 (primo giro sul diff del commit 8f7fb368, prima delle correzioni)
+
+## VERDETTO: APPROVATO CON RISERVE
+
+Review #1001-R7. Ramo `claude/rubrica-campi-puliti`, diff staged sopra a443e1ca: 3 file, +228/−19, sha256 del diff staged 7d72208b…, uguale prima e dopo la review. Prima della review ho letto CLAUDE.md (sez. 5, 8, 9), `reports/stato_progetto.md` (righe del R7 con la fetta 6 e la #491, #472, R6 pin-campi) e `.claude/agents/memoria_revisore.md`.
+
+**Esiti verificati da me sull'indice esportato** (cartella a parte con `checkout-index`, poi `git init` e `git add -A`, ambiente vuoto con `env -i`):
+- kernel: 1398 PASS, 0 FAIL (compresi T128a-e e T74b6);
+- pytest di sottofondo, gate e notte: 1407 passed.
+
+**Elementi del diff esaminati**
+
+- `gas.py:5828` — `_campo_contatto_rifiutato` rifiuta i campi con caratteri delle categorie Zl, Zp, Cc, Cf e Cs, e quelli oltre il tetto. Ho provato questi casi: U+2029, NEL, U+00AD, tag U+E0041, surrogato isolato, ZWNJ, `\r\n` nelle note, nome e note entrambi cattivi, prossima_azione di 301 caratteri, chiave di 501. Tutti rifiutati con il codice del carattere e nessun testo grezzo nel messaggio. Un valore lista non rompe nulla. Il surrogato isolato prima arrivava fino a sqlite: ora è fermato prima. — **ok**
+- `gas.py:5839` — nelle note sono ammessi solo `\n` e `\t`, quindi un `\r` (righe CRLF) viene rifiutato. È prudente e il modello riceve U+000D, sa cosa riscrivere. — ok, cosmetica in R-1001R7-4
+- `gas.py:5825` — `_CATEGORIE_VIETATE_CONTATTO` è una copia identica di `CATEGORIE_VIETATE_LEZIONE`, che `gas.py:31` importa già. Rompe la fonte unica delle categorie voluta dalla #475. — **riserva** (R-1001R7-3)
+- `gas.py:5869` e `gas.py:5897` — il controllo è chiamato prima della scrittura in `_salva_contatto` (tutti e 5 i campi) e in `_imposta_stato_contatto` (chiave e prossima_azione). Una chiave fatta solo di U+200B supera la `strip` e viene poi rifiutata. — **ok**
+- `gas.py:6850` (contesto) — a turno contaminato `_marca_contatto_non_fidato` gira anche quando la scrittura è rifiutata. Così un lead esistente viene segnato «non fidato» senza essere cambiato. È il lato prudente e succedeva già con uno stato non valido. `_avvisa_lead_dopo_lettura` e `_lead_nuovi` reggono, come prova T74b6. — ok, nessuna riserva
+- `gas.py:2058` — la descrizione dello strumento riporta limiti e tetti uguali al codice. — **ok**
+- `gas.py:7111` e `gas.py:7114` (verifica esterna V-1) — il codice è giusto, ma i test non fissano le due metà della correzione. Ho provato due mutanti:
+  - `_dal_file` rimesso al vecchio confronto per sottostringa: **VIVO**, `-k prova_m1` dà 18 passed;
+  - `_con_fonte` rimesso a «"fonte" nelle note»: **VIVO**, 18 passed.
+
+  La sonda della verifica, `tests/test_unit_sottofondo.py:3038`, mette insieme chiavi-parola e note senza il nome del file, e ciascuno dei due difetti basta da solo a dare 0. Lo stesso vale per `tests/test_unit_sottofondo.py:2873`. — **riserva** (R-1001R7-1)
+- `gas.py:7161` — `_recapiti_del_file` ha funzionato sulla mia sonda, ma solo per file a tabella. Ho trovato quattro limiti:
+  - una riga di testo libero («Palestra Due — info@due.it — Torino») diventa una sola cella, quindi quel contatto non conta;
+  - il BOM all'inizio della prima cella resta (lettura `utf-8`, non `utf-8-sig`);
+  - «+393331234567» non corrisponde a «+39 333 123 4567»;
+  - una data come «2026-12-17» conta come recapito (6 o più cifre).
+
+  I primi tre danno una falsa NON RIUSCITA, cioè il lato prudente. Il file d'esempio ha una sola email per riga e non ne è toccato. — **riserva** (R-1001R7-2)
+- `gas.py:7010` (V-3) — il ciclo manda prima SIGTERM, poi SIGKILL, con `return` appena il processo è raccolto. I due mutanti «solo SIGTERM» e «senza return» sono uccisi, il secondo dal test del Ctrl-C che vuole `[4343]`. — **ok**
+- `tests/test_unit_kernel.py:6387` — T74b6 ora controlla il rifiuto alla fonte. La resa `<U+…>` dei valori già in rubrica resta coperta in parte dal test R-382-2 (taglio). — **ok**
+- `tests/test_unit_kernel.py:16442` — in T128c mancano tre cose: un caso di lunghezza per prossima_azione (300) e per la chiave (500), e Zp e Cs. Ho verificato con le sonde che vengono rifiutati, ma un mutante che li toglie sopravvive. — cosmetica (R-1001R7-4)
+
+**Riserve**
+- R-1001R7-1 BASSA: la chiusura di V-1 (MEDIA) non è fissata metà per metà. Servono due sonde separate, da aggiungere in questa fetta prima di dichiarare chiusa V-1 nello stato:
+  - (a) chiavi-parola come «milano» con le note che contengono `fonti_esempio.csv` → 0;
+  - (b) chiavi vere del file con la nota «fonte: elenco inventato per la prova M1» → 0.
+- R-1001R7-2 COSMETICA: il conteggio di `prova_m1` funziona solo con file a tabella (i quattro limiti sopra). Proposta:
+  - scrivere «file a tabella (CSV/TSV)» nell'uso del comando;
+  - leggere con `utf-8-sig`;
+  - in più, cercare con una regex email e indirizzi web dentro le celle, e confrontare i telefoni sulle sole cifre.
+- R-1001R7-3 COSMETICA: riusare `_CATEGORIE_VIETATE_LEZIONE` (o dargli un nome comune) invece della copia a `gas.py:5825`.
+- R-1001R7-4 COSMETICA:
+  - mancano i test di lunghezza per prossima_azione e chiave, e i casi Zp e Cs;
+  - il messaggio segnala un campo cattivo alla volta: un contatto con nome e note cattivi costa due giri dei 10;
+  - `\r` nelle note è rifiutato;
+  - il tipo restituito `-> set` a `gas.py:7161` andrebbe scritto `set[str]`.
+
+**ZWJ nel nome**: d'accordo, è accettabile per una rubrica di lead, purché sia scritto nello stato come limite dichiarato, come per le lezioni (#472). Dalle mie sonde, oltre alle emoji composte vengono rifiutati anche lo ZWNJ (persiano, scritture indiane) e il trattino morbido U+00AD, frequente nei testi copiati dal web. Il modello riceve il codice del carattere e può riscrivere: nessun dato si rovina, perché il campo è rifiutato e non tagliato. NBSP, U+3164 e U+2800 passano: sono gli stessi limiti delle lezioni.
+
+**Rischio escluso**: non ho verificato sul Mac col forte vero (`claude -p`) come reagisce un modello reale al rifiuto (riscrive o rinuncia), perché qui non si riproduce. Non ho lanciato le suite voce, web e telegram: secondo grep non chiamano `salva_contatto` né `imposta_stato_contatto`. I mutanti su T128 li ho valutati con le sonde e ragionando, senza rilanciare il kernel per ciascuno.
+
+**Memoria**: aggiunte in `/home/user/Gas/.claude/agents/memoria_revisore.md` la riga #1001-R7 e una lezione (una sonda che combina due difetti non fissa nessuna delle due correzioni). Salvate con `scripts/commit_memoria_revisore.sh` (d4b3e854). L'indice staged non è cambiato: sha256 7d72208b.
+
+### Review #1002-R7 (commit 8f7fb368, delta dopo #1001-R7)
+
+## VERDETTO: APPROVATO CON RISERVE
+
+Secondo giro, solo sul delta rispetto a #1001-R7. Ramo `claude/rubrica-campi-puliti`, base d4b3e854, 4 file, +362/−24. Lo sha256 del diff staged è 268baa03 sia prima sia dopo la review.
+
+Prima della review ho letto CLAUDE.md (sez. 1, 5, 8, 10), `reports/stato_progetto.md` e le lezioni recenti di `.claude/agents/memoria_revisore.md`.
+
+**Esiti, rifatti da me sull'indice esportato:**
+- kernel: 1399 PASS, 0 FAIL
+- sottofondo: 279 passed
+- notte + gate: 1133 passed (sono le uniche altre suite che usano `salva_contatto` o il sottofondo)
+
+**Elementi del diff esaminati:**
+- `tests/test_unit_sottofondo.py:3111` — sonda (a): le chiavi sono parole del file e le note contengono il nome del file. Rischio: chiusura di R-1001R7-1 solo a metà. Il mutante «`_dal_file` torna alla sottostringa» muore solo qui → **ok**.
+- `tests/test_unit_sottofondo.py:3126` — sonda (b): chiavi vere del file, ma la nota dice «fonte» senza il nome del file. Il mutante «`_con_fonte` accetta "fonte"» muore solo qui. Con `gas.py:7120` ogni metà ora è fissata da un test diverso. R-1001R7-1 **chiusa**.
+- `gas.py:7113` — il file si legge in `utf-8-sig`. Il mutante «utf-8» muore su `tests/test_unit_sottofondo.py:3151` (rc 1 invece di 0) → **ok**.
+- `gas.py:7173` e `gas.py:7190` — `_recapiti_del_file` cerca anche nel testo libero. I mutanti «niente findall» e «niente rstrip della punteggiatura» muoiono su `tests/test_unit_sottofondo.py:3139` → **ok**.
+  - Lo strip delle virgolette è un mutante vivo ma in pratica equivalente: email e siti tra virgolette li prende già la regex, i telefoni il confronto sulle cifre.
+  - Sonda sulla regex `gas.py:7158` (`_EMAIL_PROVA`): è quadratica su un token lungo senza separatori. 2k caratteri 0,01 s, 8k 0,11 s, 32k 1,7 s → **riserva R-1002R7-3**.
+- `gas.py:7163` e `gas.py:7195` — confronto dei telefoni sulle cifre e controllo delle date. I mutanti «senza tel:cifre» e «senza `_DATA_PROVA`» muoiono → **ok**.
+  - Sonda 1, date e orari: la cella «aperta dal 2026-12-17» diventa `tel:20261217` e «09:00-21:00» diventa `tel:09002100`. Le chiavi «20261217», «2026 12 17» e «0900-2100» contano come prese dal file. La docstring dice «mai una data» e il test prova solo la chiave a forma di data → **riserva R-1002R7-2**.
+  - Sonda 2, normalizzazioni: file «02 1234 5678» con chiave «+390212345678» dà False. File «https://www.x.example/» con chiave «https://www.x.example» dà False. Lo schema a `gas.py:2058` chiede proprio «telefono normalizzato» → **riserva R-1002R7-1**.
+- `gas.py:5843` — usa `_CATEGORIE_VIETATE_LEZIONE` importato a `gas.py:31` (contesto: `modules/memory/store.py:78`, Zl/Zp/Cc/Cf/Cs). Non c'è più nessuna copia. R-1001R7-3 **chiusa**.
+- `gas.py:5841` — `\r` ammesso nelle note. Il mutante «`\n\t`» muore su T128d (`tests/test_unit_kernel.py:16460`). Ho verificato che le note di Gas le legge solo il modello (via `ricorda`), non il terminale dell'operatore → **ok**.
+- `gas.py:5848` e `gas.py:5858` — tutti i campi sbagliati in un solo messaggio, che non ripete mai il valore (solo codici U+). Il mutante «break al primo campo» muore su T128c2 (`tests/test_unit_kernel.py:16455`). I casi U+D800 e U+2029 sono a `tests/test_unit_kernel.py:16444`, e i tetti 300 e 500 hanno ciascuno il suo caso. R-1001R7-4 **chiusa**.
+- `modules/sottofondo/__init__.py:877` — `_nota_sollecito` riporta solo nomi di strumenti già registrati (`_segna_passo` filtra con `noti` e `_NOME_STRUMENTO`), mai testo di terzi. Il chiamante a `modules/sottofondo/__init__.py:1401` passa i `passi` del compito.
+  - Mutanti uccisi: «senza firme» (su `tests/test_unit_sottofondo.py:3096`), «senza usati» (sul round-trip col kernel vero a `tests/test_unit_sottofondo.py:2731`), «chiamante passa []» (su tutti e due).
+  - Bot #491 V-1 **chiusa**.
+- `gas.py:8469` — il messaggio d'uso ora dice «CSV/TSV» → **ok**.
+
+Antipattern: nessuno slicing della storia (`strani[:8]` è una lista di codici, non messaggi) e nessuna simulazione di output dei tool fuori dai test. Il tetto di 10 iterazioni e `_get_window` non sono toccati.
+
+**Riserve (da tracciare in stato_progetto.md):**
+- **R-1002R7-1 (BASSA)** — Il controllo della prova confronta i recapiti nella forma esatta del file, ma lo schema di `salva_contatto` chiede al modello «telefono normalizzato».
+  - Effetto: se il modello aggiunge o toglie il +39, o scrive il sito con o senza barra finale o schema, la prova dice falsamente «NON RIUSCITA».
+  - Il test `tests/test_unit_sottofondo.py:3139` fissa «333-1234567» come comportamento voluto («altro numero»), cioè trasforma il limite in regola.
+  - Proposta: telefoni uguali quando una stringa di cifre finisce con l'altra e la più corta ne ha almeno 9 (oppure togliere il prefisso 39/0039); siti confrontati senza schema, senza «www.» e senza «/» finale.
+- **R-1002R7-2 (COSMETICA)** — `_cifre_telefono` considera telefono qualsiasi cella con almeno 6 cifre, quindi anche date e orari dentro il testo libero.
+  - Proposta: telefono solo se la cella contiene soltanto cifre, spazi e i caratteri `+()-./`. In alternativa, correggere la docstring.
+- **R-1002R7-3 (COSMETICA)** — `_EMAIL_PROVA` è quadratica sui token lunghi.
+  - Proposta: applicare `findall` solo alle righe che contengono «@», oppure dividere la riga in token e fare `fullmatch` su ciascuno.
+
+**Rischi esclusi (non verificati):**
+- Comportamento sul Mac con il file vero dell'operatore: un export UTF-16 di Excel letto in `utf-8-sig` darebbe zero recapiti. Qui non è riproducibile senza il file.
+- Suite crm, telegram_voce, voice_server e manutenzione non rilanciate sul delta: nessuna usa le funzioni toccate (verificato con grep).
+- Comportamento del modello vero al sollecito: si prova solo con il forte reale.
+
+**Memoria:** riga #1002-R7 e 2 lezioni aggiunte a `/home/user/Gas/.claude/agents/memoria_revisore.md`, salvate nel repo con `scripts/commit_memoria_revisore.sh` (commit 66ad1994, solo quel file). Il diff staged è rimasto intatto (sha 268baa03).
+
 ## §5 DELTA TEST DEL MOTORE
 
 `python tests/test_unit_kernel.py` con `HF_HUB_OFFLINE=1` (nel container il modello di embedding non si scarica: T30e in SKIP):
@@ -536,19 +646,22 @@ main 5c90f36a:        === RIEPILOGO: 1384 PASS, 0 FAIL ===
 81c32738 (#488):      === RIEPILOGO: 1388 PASS, 0 FAIL ===
 a2b41a73 (#490):      === RIEPILOGO: 1392 PASS, 0 FAIL ===
 a5f947cd (#491):      === RIEPILOGO: 1393 PASS, 0 FAIL ===
+8f7fb368 (#494):      === RIEPILOGO: 1399 PASS, 0 FAIL ===
 ```
 
-+4 (#488: T127a-d), +4 (#490: T105b1, T105b2, T105b2bis, T105b3), +1 (#491: T105g2). `pytest tests/test_unit_sottofondo.py`: 215 su main, 239 (#488), 252 (#490), 271 (#491). `tests/test_unit_gate.py`: 854 passed. Notte, telegram_voce, voice_server, voice_contesto, server, gate e manutenzione: 1552 passed, 2 skipped (prima delle ultime correzioni del comando prova-m1, che non toccano quelle suite). Nessun FAIL.
++4 (#488: T127a-d), +4 (#490: T105b1, T105b2, T105b2bis, T105b3), +1 (#491: T105g2), +6 (#494: T128a-e, T128c2; T74b6 aggiornato). `pytest tests/test_unit_sottofondo.py`: 215 su main, 239 (#488), 252 (#490), 271 (#491), 279 (#494). Crm, notte, telegram_voce, voice_server, gate e manutenzione sul primo giro della #494: 1759 passed. `tests/test_unit_gate.py`: 854 passed. Notte, telegram_voce, voice_server, voice_contesto, server, gate e manutenzione: 1552 passed, 2 skipped (prima delle ultime correzioni del comando prova-m1, che non toccano quelle suite). Nessun FAIL.
 
 ## §6 STATO CI
 
 - `71e2d7a7` (head della #488): CI run 50136177633 success; verifica-bot run 50136184364 success (APPROVATO CON RISERVE); verifica esterna APPROVATO CON RISERVE (issuecomment-7818019986).
 - `4940abc0` (head della #490): unit-suite, handoff-check e verifica-bot success (APPROVATO CON RISERVE); verifica esterna APPROVATO CON RISERVE (issuecomment-7820651717).
-- `a5f947cd` (primo push della #491) e i commit intermedi `750c58cc`, `b8e5b32d`, `ed0fe32e`: pushati insieme, una run sul commit di testa, in corso alla scrittura.
+- `a443e1ca` (head della #491): unit-suite, handoff-check e verifica-bot success (APPROVATO CON RISERVE); verifica esterna APPROVATO CON RISERVE (issuecomment-7821960153). `a5f947cd`, `750c58cc`, `b8e5b32d`, `ed0fe32e`: nessuna run su questi SHA (pushati col commit di testa).
+- `8f7fb368` (primo push della #494) e i commit intermedi `d4b3e854`, `66ad1994`: pushati insieme, una run sul commit di testa, in corso alla scrittura.
 - Commit di fine-task: run non ancora disponibile alla scrittura dell'handoff.
 
 ## §7 RISERVE APERTE
 
+- #494: R-1002R7-1 BASSA (la prova confronta i recapiti nella forma del file: telefono col prefisso aggiunto o tolto, sito con o senza schema o barra → falsa «NON RIUSCITA», lato prudente); R-1002R7-2 COSMETICA (date e orari con 6+ cifre nel testo libero contano come telefoni); R-1002R7-3 COSMETICA (regex delle email lenta su token molto lunghi); limite dichiarato: ZWJ, ZWNJ e U+00AD rifiutati nel nome.
 - R-1000R7-1 BASSA: terminale chiuso o SIGTERM al comando durante la prova → il compito figlio resta vivo fino al suo tetto e il suo consumo non entra nel conto vero.
 - R-999R7-2 BASSA: se il turno di sollecito risponde male, il risultato del primo turno resta perso (non lo si rimette nel prompt: sarebbe testo del modello in role user).
 - R-995R7-1 BASSA: un compito chiesto a voce che passa dalla firma nasce «scritto» (non letto a voce).
