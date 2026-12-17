@@ -1,8 +1,8 @@
-# Ultimo report — 2026-12-17 — CRM: deal forex sbagliato tolto dal CRM del Mac; main 57bb9871 unito nella #493
+# Ultimo report — 2026-12-17 — CRM: deal forex sbagliato tolto dal CRM del Mac; main 57bb9871 e 3004caf0 uniti nella #493
 
 ## DECISIONI UMANE RICHIESTE
 
-1. Merge della PR #493 (report, stato e memoria del revisore; nessun codice nuovo rispetto a main): se il bot dà APPROVATO senza riserve la mergia l'agente; altrimenti decide l'operatore.
+1. Merge della PR #493 (report, stato e memoria del revisore; nessun codice nuovo rispetto a main): col merge autonomo esteso (#492) la mergia l'agente se il bot resta con sole riserve basse o cosmetiche; il primo tentativo su 7024151b è stato bloccato dai permessi della sessione (poi concessi dall'operatore) e poi da GitHub (ramo indietro rispetto a main).
 2. Sul Mac: `git pull` in `~/Gas` e riavvio di server voce, ascolto e bot Telegram (il Mac è fermo a d1297918; da allora main ha cambiato `gas.py`, memoria, bot Telegram, cancello e backup cifrato). Comandi in «Da fare sul Mac» dello stato.
 3. Quando ci sono: le cifre del deal CPA e di quello misto rebate + CPA, all'agente in chat.
 
@@ -10,6 +10,7 @@
 
 1. **Deal forex sbagliato tolto**: FATTA e VERIFICATA. Comando una tantum preparato dall'agente (transazione e diario del CRM), provato prima su un database di prova poi cancellato; toglie solo quel deal, solo se spento e mai usato da un cliente. Verificato il 17-12 con `deal-elenco` incollato dall'operatore in chat: restano solo i 2 deal rebate (oro e forex). Chiude la V-1 BASSA del bot sulla #493 (prova mancante).
 2. **Merge di main 57bb9871 nel ramo** (la #493 era in conflitto dopo #487 e #489): FATTA, commit f98068e7. Conflitti solo nei log di sessione, tenuti dal ramo (regola 3 di `reports/lavoro_parallelo.md`). Review #1004-MERGE-CRM: APPROVATO CON RISERVE, tre BASSE (R-1004-1/2/3), tutte portate nello stato in questo commit. Test sull'albero unito: telegram_voce + CRM 368 passed, kernel 1396 PASS / 0 FAIL.
+2bis. **Merge di main 3004caf0** (#492, solo documenti): FATTA, aceb20cd, senza review (nessun file del perimetro). Il ruleset `main-lock` vuole il ramo aggiornato (`strict=true`): il merge su 7024151b era stato rifiutato. Bot su 7024151b: APPROVATO CON RISERVE, due COSMETICHE: V-1 (sottotitolo delle date) chiusa qui, V-2 (stato oltre le 100 righe) per la prossima pulizia.
 3. **Stato del progetto**: FATTA. #483, #485, #486, #487 e #489 tra le mergiate, «PR aperte» rifatta dall'API, verdetti finali del bot sulle PR arrivate con main; dalla review #1004: limiti della #483, riserve della #472 chiuse dalla #483, secondo passaggio di M1 e seconda verifica esterna della #489, R-991BOT-1 segnata chiusa dalla #485, pull del Mac tra le cose da fare.
 4. **Note del bot sulla #493 (su 667689d2)**: V-1 BASSA chiusa (punto 1); V-2 COSMETICA falsa: la regola «Fatti sul Mac dell'operatore» sta in CLAUDE.md riga 29, dentro il §3, quindi la citazione «CLAUDE.md §3» è giusta (lo conferma il revisore #1004); V-3 COSMETICA chiusa (riga «Ultimo aggiornamento» dello stato).
 5. **Comando «togli deal» nel CRM**: SALTATA — scelta dell'operatore («non c'è bisogno»).

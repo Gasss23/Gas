@@ -1,6 +1,6 @@
 # HANDOFF — Dossier di fine sessione
 
-**Sessione:** 2026-12-17 — CRM: deal forex sbagliato tolto dal CRM del Mac (decisione 27); main 57bb9871 unito nella PR #493 (chat CRM)
+**Sessione:** 2026-12-17 — CRM: deal forex sbagliato tolto dal CRM del Mac (decisione 27); main 57bb9871 e poi 3004caf0 (#492) uniti nella PR #493 (chat CRM)
 
 ---
 
@@ -16,6 +16,7 @@
 
 - **Fetta 1 — Deal forex sbagliato tolto**: `FATTA`. Comando una tantum (transazione e diario del CRM), provato su un database di prova poi cancellato; toglie solo quel deal, solo se spento e mai usato da un cliente. Verificato con `deal-elenco` incollato dall'operatore in chat il 17-12: restano 2 deal rebate. Chiude la V-1 BASSA del bot sulla #493.
 - **Fetta 2 — Merge di main 57bb9871** (la #493 era in conflitto dopo #487 e #489): `FATTA`, f98068e7, review #1004-MERGE-CRM APPROVATO CON RISERVE. Log di sessione tenuti dal ramo (regola 3).
+- **Fetta 2bis — Merge di main 3004caf0** (#492, solo documenti: CLAUDE.md §10, bacheca, stato): `FATTA`, aceb20cd, senza review (nessun file del perimetro). Serve perché il ruleset `main-lock` ha `strict=true`: il merge su 7024151b è stato rifiutato con «3 of 3 required status checks are expected» (ramo indietro). Il sottotitolo «Mergiate dal 10 al 17-12» chiude la V-1 COSMETICA del bot su 7024151b; la V-2 COSMETICA (stato oltre le 100 righe) resta per la prossima pulizia.
 - **Fetta 3 — Stato del progetto**: `FATTA`. Riserve R-1004-1/2/3 e cosmetiche della review #1004 portate nello stato.
 - **Fetta 4 — Note del bot sulla #493 su 667689d2**: `FATTA`. V-1 chiusa (fetta 1); V-2 COSMETICA falsa (la regola «Fatti sul Mac dell'operatore» è in CLAUDE.md riga 29, nel §3, conferma del revisore #1004); V-3 COSMETICA chiusa (riga «Ultimo aggiornamento»).
 - **Fetta 5 — Comando «togli deal» nel CRM**: `SALTATA` — scelta dell'operatore.
@@ -27,17 +28,19 @@
 
 ```
  .claude/agents/memoria_revisore.md |  2 ++
- reports/diff_sessione.md           | 18 +++++++----------
+ reports/diff_sessione.md           | 18 +++++++---------
  reports/handoff.md                 | n/d
- reports/stato_progetto.md          | 40 ++++++++++++++++++++++++++------------
- reports/ultimo_report.md           | 31 ++++++++++++-----------------
+ reports/stato_progetto.md          | 42 ++++++++++++++++++++++++++------------
+ reports/ultimo_report.md           | 32 ++++++++++++-----------------
 ```
 
-NB: regola «n/d»: il conteggio di `reports/handoff.md` non si può misurare mentre il file si sta scrivendo, quindi la sua riga dice `n/d` e la riga del totale è tolta. Base: `57bb98719171066e85d6fb4f4efe3742afaa9b44` (main, merge della #489), merge-base del ramo dopo f98068e7.
+NB: regola «n/d»: il conteggio di `reports/handoff.md` non si può misurare mentre il file si sta scrivendo, quindi la sua riga dice `n/d` e la riga del totale è tolta. Base: `3004caf0d7fde8666e12c2da3e3cb2fa0927a957` (main, merge della #492), merge-base del ramo dopo aceb20cd.
 
 ## §3 GIT LOG --ONELINE (sessione)
 
 ```
+aceb20cd Merge origin/main (3004caf0, #492) nel ramo della #493
+7024151b docs(fine-task): merge di main nella #493, riserve della review #1004 nello stato, pull del Mac da fare
 f98068e7 Merge origin/main (57bb9871) nel ramo della #493
 667689d2 docs(fine-task): report del deal forex sbagliato tolto dal CRM del Mac (PR #493, senza cifre)
 602b2ca1 docs(stato): deal forex sbagliato tolto dal CRM del Mac il 17-12 (comando una tantum; cifre solo nel CRM)
@@ -113,20 +116,21 @@ Nessuna modifica a gas.py/tests/ rispetto a main. Sull'albero unito (f98068e7, f
 Run sul ramo alla scrittura (`gh api repos/Gasss23/Gas/actions/runs?branch=claude/nifty-galileo-3k7kbm`):
 
 ```
+50184403255 verifica-bot 7024151b completed success pull_request_target
+50184400687 CI 7024151b completed success push
 50170539851 verifica-bot 602b2ca1 completed cancelled pull_request_target
 50170540108 verifica-bot 667689d2 completed success pull_request_target
-50170534138 CI 667689d2 completed success push
-50170437054 verifica-bot 602b2ca1 completed skipped pull_request_target
-50170403063 CI 602b2ca1 completed success push
 ```
 
 Mappatura commit → run:
-- `667689d2`: CI 50170534138 success; verifica-bot 50170540108 success (APPROVATO CON RISERVE: V-1 BASSA, V-2 e V-3 COSMETICHE, vedi §1 fetta 4).
-- `602b2ca1`: CI success; verifica-bot skipped (senza etichetta) e cancelled (superato).
-- `f98068e7` e il commit che contiene questo file: run non ancora disponibili alla scrittura dell'handoff (si pushano insieme).
+- `7024151b`: CI 50184400687 success (unit-suite e handoff-check success); verifica-bot 50184403255 success, verdetto APPROVATO CON RISERVE con due COSMETICHE (https://github.com/Gasss23/Gas/pull/493#pullrequestreview-6402201510): V-1 sottotitolo «dal 10 al 15-12» (chiusa in aceb20cd), V-2 stato oltre le 100 righe (aperta, prossima pulizia).
+- `667689d2`: CI success; verifica-bot success (APPROVATO CON RISERVE, vedi §1 fetta 4).
+- `602b2ca1`: verifica-bot cancelled (superato).
+- `aceb20cd` e il commit che contiene questo file: run non ancora disponibili alla scrittura dell'handoff (si pushano insieme).
 
 ## §7 RISERVE APERTE
 
 - R-1004-1, R-1004-2, R-1004-3 (BASSE): portate nello stato in questo commit (limiti della #483 in cima a «Riserve aperte»; pull del Mac in «Da fare sul Mac»; esiti del secondo passaggio di M1 e della seconda verifica esterna nella riga #489). La R-1004-2 resta aperta finché l'operatore non fa il pull sul Mac.
+- V-2 COSMETICA del bot su 7024151b: `reports/stato_progetto.md` oltre le 100 righe (241): spostare nello storico le PR mergiate e le riserve chiuse alla prossima pulizia.
 - Conflitto annunciato: la #493 e la #495 riscrivono la stessa riga #489 dello stato.
 - Restano quelle della #466 nello stato (voce «CRM #466»).
