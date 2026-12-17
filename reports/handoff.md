@@ -1,40 +1,38 @@
 # HANDOFF — Dossier di fine sessione
 
-**Sessione:** 2026-12-17 — Firme a voce (R8), prima fetta: «Procedi»/«Annulla» sui vocali Telegram per la lista bianca del cancello
+**Sessione:** 2026-12-17 — Firme a voce: riserve basse della #489 (mittente, ripiego, filtro del testo) e riga R8 di ElevenLabs
 
 ---
 
 ## §0 DECISIONI UMANE RICHIESTE
 
-1. Merge della PR #489 (https://github.com/Gasss23/Gas/pull/489). Fetta di sicurezza: revisore APPROVATO CON RISERVE (riserve basse in §7), poi verifica esterna, bot e secondo passaggio di M1. Il merge lo fa M1 o lo decide l'operatore.
-2. (non urgente) Altre azioni nella lista bianca delle firme a voce (oggi solo `avvisa_operatore`).
-3. (non urgente) Firma a voce anche dal microfono del Mac, che non sa chi parla: oggi esclusa.
+1. Merge della PR #495 (https://github.com/Gasss23/Gas/pull/495). Regola di M1 (PR #492): con bot success, CI verde e sole riserve basse o cosmetiche la mergia M1.
+2. (non urgente, invariate) Altre azioni nella lista bianca delle firme a voce; firma a voce dal microfono del Mac.
 
 ---
 
 ## §1 SCOPE & ESITO FETTE
 
-- **Fetta 1 — Firme a voce sui vocali Telegram**: `FATTA`
-  Lista bianca in `modules/gate/gate.py`; rilettura e «Procedi»/«Annulla» in `modules/telegram/bot.py`; design `reports/design_cancello.md` §4g; roadmap R8 a 🟡. Test con coda vera e round-trip T127 col kernel vero.
-- **Microfono del Mac**: `DEFERITA — non riconosce chi parla, decide l'operatore`
-- **Riga R8 «ElevenLabs a pagamento» (bot V-1 della #487)**: `DEFERITA — resta alla PR #487, per non creare conflitti sulla roadmap`
+- **Fetta 1 — Secondo passaggio di M1 sulla #489** (altro membro non chiude la firma; domanda «sì» lasciata a `conferma_annullo` senza firma né richieste): `FATTA`
+- **Fetta 2 — Bot #489 V-1 su d87f285c** (ripiego dopo `resolve_approval`): `FATTA`
+- **Fetta 3 — Verifica esterna #489 V-1/V-2** (domini, email, omoglifi), con R-998-1, R-998-2, R-999-1: `FATTA`
+- **Fetta 4 — Bot #487 V-1** (riga R8 di ElevenLabs): `FATTA`
+- **Fetta 5 — R-995-2** (segno «a voce» nel registro): `DEFERITA — limite dichiarato, fetta a parte`
 
 ---
 
 ## §2 GIT DIFF --STAT (sessione)
 
 ```
- .claude/agents/memoria_revisore.md |   5 +++++
- modules/gate/gate.py               |  25 +++++++++++++++++++++++++
- modules/telegram/bot.py            | 248 ++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++----
- reports/design_cancello.md         |  43 +++++++++++++++++++++++++++++++++++++++++++
- reports/diff_sessione.md           |  27 +++++++++++----------------
+ .claude/agents/memoria_revisore.md |  5 +++++
+ modules/telegram/bot.py            | 83 ++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++---------------------
+ reports/design_cancello.md         | 26 +++++++++++++++-----------
+ reports/diff_sessione.md           | 27 +++++++++++++++++----------
  reports/handoff.md                 | n/d
- reports/roadmap.md                 |   2 +-
- reports/stato_progetto.md          |   3 +++
- reports/ultimo_report.md           |  64 +++++++++++++++++++---------------------------------------------
- tests/test_unit_kernel.py          |  88 ++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
- tests/test_unit_telegram_voce.py   | 283 ++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++-
+ reports/roadmap.md                 |  4 ++--
+ reports/stato_progetto.md          |  5 ++---
+ reports/ultimo_report.md           | 35 +++++++++++++++++------------------
+ tests/test_unit_telegram_voce.py   | 84 +++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++---
 ```
 
 NB: la riga di `reports/handoff.md` porta `n/d` (il suo conteggio non è misurabile mentre si scrive) e la riga di totale è tolta (regola «n/d», decisione dell'operatore del 2026-10-24).
@@ -42,145 +40,150 @@ NB: la riga di `reports/handoff.md` porta `n/d` (il suo conteggio non è misurab
 ## §3 GIT LOG --ONELINE (sessione)
 
 ```
-23090cbf fix(voce): «Procedi»/«Annulla» fa cadere la domanda «sì» di annullo e merge a voce (V-1 bot #489)
-b5611920 chore(revisore): memoria review #997 — APPROVATO
-9b737609 docs(fine-task): report della sessione firme a voce (R8), PR #489
-8621cbe5 feat(voce): firme a voce sui vocali Telegram per la lista bianca del cancello (R8)
-09bbe6ec chore(revisore): memoria review #996 — APPROVATO CON RISERVE
-eab77b38 chore(revisore): memoria review #995 — APPROVATO CON RISERVE
+cf85bf1d fix(voce): riserve basse delle firme a voce (#489): firma chiusa solo dal suo mittente, esito di ripiego, filtro di domini e alfabeto
 ```
 
 NB: il commit di fine-task che contiene questo file non compare in questo log, per costruzione.
 
 ## §4 VERDETTO DEL REVISORE (per commit motore)
 
-Commit 8621cbe5 (motore: `modules/gate/gate.py`, `modules/telegram/bot.py`, test). Due verdetti integrali: #995 sul primo diff, #996 dopo la chiusura di R-995-1 nello stesso commit. Sotto, il verdetto #997 sul commit 23090cbf.
+Commit cf85bf1d (`modules/telegram/bot.py`, `tests/test_unit_telegram_voce.py`). Tre verdetti integrali sullo stesso commit, in ordine: #998-VOCE sul primo diff, #999-VOCE dopo R-998-1/R-998-2, #1000-VOCE dopo R-999-1.
 
-Review #995:
-
-## VERDETTO: APPROVATO CON RISERVE
-
-Ho revisionato il diff staged su `claude/voce-firme`, sopra 5c90f36a: 6 file, +630/−6, sha256 del diff staged 37114c9c. L'indice coincide con il working tree. Prima della review ho letto CLAUDE.md e la mia memoria. Di `reports/stato_progetto.md` ho letto solo le parti che servivano.
-
-Prove eseguite:
-- `tests/test_unit_telegram_voce.py`: 122 passed.
-- Suite kernel: 1387 PASS, 0 FAIL. T127a/b/c passano: è un round-trip col kernel vero, senza simulare l'output dei tool.
-- Mutanti su una copia dell'indice:
-  - **Uccisi:** senza il controllo «richiesta nuova» e senza il controllo `mittente != chi`.
-  - **Restano vivi:** `tool_name == nome` all'offerta, `stato == "pending"` all'offerta e il secondo controllo `firmabile_a_voce` al «Procedi». Sono difese in più, quasi equivalenti: la riga è immutabile con hash e `resolve_approval` rifiuta le richieste non in attesa.
-
-Elementi del diff esaminati:
-- `modules/gate/gate.py:899`: lista bianca `FIRMABILI_A_VOCE = {"avvisa_operatore"}`. Rischio esaminato: un'azione delicata firmabile a voce. Esito ok. Il nome viene ricontrollato anche su `gate_classify` (`modules/gate/gate.py:902`), mai eccezioni, nel dubbio False. È giusto lasciare fuori write_file, richiedi_sviluppo, browser_scrape, in_sottofondo e ogni azione IRREVERSIBLE. Questo è coerente con il rifiuto di F1 del 26/11: richiedi_sviluppo resta ai bottoni.
-- `modules/telegram/bot.py:1292`: la firma a voce si offre solo se l'output è esattamente il testo fisso, l'evento ha `cancello == "in_attesa"` (lo mette il kernel, `gas.py:6809`) e l'insieme delle richieste nuove è proprio quell'id. Rischio esaminato (punto 2): testo di terzi che imita «Azione in attesa…» o richieste concorrenti dal sottofondo. Esito ok. Un id vecchio viene rifiutato (test dedicato e mutante ucciso). Due richieste nuove portano ai bottoni. Se le richieste in attesa non si leggono (None), l'insieme è vuoto e si va ai bottoni.
-- `modules/telegram/bot.py:1368`: al «Procedi» il mittente deve essere quello salvato, ammesso e non inoltrato (`_comandi_dal_mittente`). Poi si ricontrollano scadenza, impronta degli argomenti e lista bianca (`modules/telegram/bot.py:1374`). Rischio esaminato (punto 3): inoltri, altri membri di una chat di gruppo, firma di una richiesta diversa da quella riletta. Esito ok. La firma viene tolta (`prendi`) prima di ogni controllo, quindi un tentativo sbagliato la chiude.
-- `modules/telegram/bot.py:1310`: la rilettura a voce vale solo se `testo_da_dire` la dice tutta e uguale. Con 169 caratteri di frase fissa più al più 200 di testo si arriva a 369, sotto i 400 caratteri e le 3 frasi del limite. Rischio esaminato: il vocale dice meno di quanto si firma. Esito ok. Il testo viene dagli argomenti salvati: niente indirizzi web, niente a capo, niente caratteri invisibili.
-- `modules/telegram/bot.py:1034`: un messaggio scritto chiude la firma a voce. Esito: **riserva R-995-1**, sotto.
-- Contesto: `gas.py:4550`. `applica_firma` dichiara e implementa «mai eccezioni», quindi il percorso a voce è uguale al click (`modules/telegram/bot.py:1685`).
-
-Riserve:
-- **R-995-1 BASSA (documentazione e comportamento).** Il bot promette all'operatore che «qualunque altro messaggio chiude la firma a voce». Non è vero in due casi: foto, sticker e documenti escono prima della riga 1034 (ritorno anticipato per «niente testo né vocale»); un vocale la cui trascrizione fallisce esce prima di `_firma_a_voce`. La firma resta aperta al massimo 120 s, solo per lo stesso mittente e sulla stessa richiesta riletta, quindi il rischio è basso. Rimedio: correggere il testo (rilettura e §4g) oppure chiudere la firma anche in quei rami.
-- **R-995-2 BASSA (tracciabilità).** Punto 4: va bene `risolto_da="telegram_user"`, anche perché lo store lo impone per 'approved' (`modules/memory/store.py:1961`). Però nel DB e nel diario la firma a voce non si distingue da quella coi bottoni: la distingue solo `gas_debug.log`. Da tracciare in stato_progetto come limite dichiarato. Una colonna o un segno nel diario sarebbe una fetta a parte.
-- **COSMETICA.** Se dopo `resolve_approval` partisse un'eccezione, il `except` esterno restituirebbe False e il «Procedi» andrebbe al turno del modello. È un caso teorico: `applica_firma` e `_send_text` non sollevano. Restano anche senza test i tre mutanti vivi elencati sopra.
-
-Punto 5 (fail-closed e §9): ok. Tutti i rami di errore portano a «solo bottoni» o a nessuna firma, con log. Lo stato sta solo in memoria: un riavvio chiude la firma. Niente slicing della history, `_get_window` non è toccato, il tetto delle 10 iterazioni non è toccato.
-
-Rischio escluso: non ho verificato la trascrizione vera di Groq/Whisper. Per esempio non so se un vocale di silenzio o rumore possa diventare «Procedi.»: non si riproduce in sviluppo senza la rete e l'audio veri. La parola deve comunque essere l'unico contenuto del vocale, e la firma vale solo per un avviso diretto all'operatore stesso. Non ho provato il bot su Telegram vero né il thread della voce con ElevenLabs.
-
-Memoria: ho aggiunto la riga #995 e una lezione nuova in `/home/user/Gas/.claude/agents/memoria_revisore.md`, committata da sola (eab77b38). Il diff staged è intatto: 6 file, +630/−6.
-
-Review #996:
+Review #998-VOCE:
 
 ## VERDETTO: APPROVATO CON RISERVE
 
-Review #996: R-995-1 è chiusa. Ho rivisto il delta rispetto alla #995 sul diff staged di `claude/voce-firme`, sopra 5c90f36a: 6 file, +657/−6, sha256 del diff staged 48d29aff. L'indice coincide con il working tree.
+Review #998-VOCE. Ho fatto le letture obbligatorie: CLAUDE.md (sez. 5, 8 e 10), le voci #489/voce-firme-basse di reports/stato_progetto.md e la memoria.
 
-**Elementi del diff esaminati:**
-- `modules/telegram/bot.py:1017`: nel ritorno anticipato «niente testo né vocale» la firma a voce si chiude, ma solo se la chat è ammessa. Rischi esaminati: una chat estranea che chiude la firma di un'altra, e un `chat_id` strano. Esito: ok.
-  - La condizione `chat_id in allowed` impedisce a chat estranee di chiudere la firma.
-  - Un `chat_id` non hashabile solleverebbe TypeError, preso dal `except` esterno di `_handle_update` (§9). È lo stesso comportamento della riga `chat_id not in allowed` che già c'era.
-  - Il vocale modificato passa da qui perché `vocale` è None per `edited_message`.
-- `modules/telegram/bot.py:1029`: a trascrizione fallita la firma si chiude prima del messaggio d'errore. Rischio esaminato: un vocale non capito che lascia la finestra aperta. Esito: ok.
-  - Una trascrizione vuota ("") non è None, quindi va a `_gestisci_parlato`, dove `_firma_a_voce` toglie comunque la firma.
-- `tests/test_unit_telegram_voce.py:1075`: test su foto e vocale modificato, più il test del vocale non trascritto subito sotto. Rischio esaminato: test che non pinzano davvero la modifica. Esito: ok.
-  - Mutante `togli→pass` sulla riga 1017: 2 test falliscono.
-  - Mutante `togli→pass` sulla riga 1029: 1 test fallisce.
-  - Suite `tests/test_unit_telegram_voce.py`: 125 passed.
+**Cosa ho esaminato**: il diff staged su `claude/voce-firme-basse` sopra 57bb9871. Sono 5 file, +132/−37, sha256 ece0f361; worktree e indice sono identici. `tests/test_unit_telegram_voce.py`: 135 passed. Ho eseguito 14 mutanti sul codice mutato, poi ho ripristinato il file e ricontrollato che sia identico all'originale.
 
-**Riserve rimaste dalla #995** (nessuna bloccante):
-- **R-995-2 BASSA**: con `risolto_da="telegram_user"` la firma a voce non si distingue nel DB da quella coi bottoni. La tracci tu in stato_progetto come limite dichiarato.
-- **COSMETICA**: un'eccezione dopo `resolve_approval` dentro `_firma_a_voce` manderebbe il «Procedi» al turno normale. È teorica, perché `applica_firma` e `_send_text` non sollevano.
-- **COSMETICA**: senza test restano i tre mutanti vivi della #995: `tool_name == nome` a `modules/telegram/bot.py:1297`, `stato == pending` all'offerta, e il secondo controllo `firmabile_a_voce` a `modules/telegram/bot.py:1374`. Le righe citate sono della #995 e il delta le sposta di qualche riga.
+**Elementi del diff esaminati**
+- `modules/telegram/bot.py:1251` — `prendi_di` toglie la firma solo se `voce[2] == mittente`; con un mittente diverso restituisce (None, True). Rischio: un altro membro blocca o forza una firma. Esito: ok.
+  - Forzare non può: il controllo `mittente != chi` resta. Bloccare non può più.
+  - Mutante «ignora il mittente»: ucciso.
+  - Un messaggio senza `from` (admin anonimo) non chiude la firma: va bene.
+  - Un forward dell'operatore ha lo stesso from.id, quindi chiude la firma e risponde `_COMANDO_SOLO_TUO`. È accettabile: chiudere va nel verso sicuro ed è coerente con «ogni altro messaggio tuo la chiude».
+- `modules/telegram/bot.py:1035` e `modules/telegram/bot.py:1048` — `togli_di` nei rami «non testo» e «vocale non capito». Rischio: rami senza test. Esito: riserva R-998-1, BASSA.
+  - I mutanti M3 e M4 (tornare a `togli` in questi due rami) restano VIVI: nessun test manda una foto o un vocale non trascritto da un altro membro.
+  - Il ramo testo (`modules/telegram/bot.py:1058`) invece è coperto: mutante ucciso dal test a `tests/test_unit_telegram_voce.py:935`.
+- `modules/telegram/bot.py:1400` — ritorno False prima di togliere CONFERME quando non c'è firma né richieste. Rischio: la domanda «sì» persa o consumata due volte. Esito: ok.
+  - Il mutante «senza ritorno» è ucciso dalla spia su `conferma_annullo` (`tests/test_unit_telegram_voce.py:1150`).
+  - Il mutante «senza `not di_altri`» è vivo ma quasi equivalente: con una firma aperta c'è anche una richiesta in coda.
+  - Un altro membro che dice «Procedi» fa ancora cadere la domanda «sì» dell'operatore (`modules/telegram/bot.py:1413` passa comunque da `CONFERME.togli`). Non è un difetto nuovo: è la regola già esistente di `_gestisci_parlato`, secondo cui un messaggio non fidato fa cadere la domanda.
+- `modules/telegram/bot.py:1446` — try/except dopo `resolve_approval`. Rischio: il turno del modello dopo una firma già registrata. Esito: ok.
+  - Mutante ucciso dal test a `tests/test_unit_telegram_voce.py:1134`.
+  - COSMETICA: se `risolta` è False e `componi_esito_firma` solleva, il ripiego dice «Firma a voce registrata», ed è falso. È teorico, perché in quel caso la funzione è una sola f-string.
+- `modules/telegram/bot.py:1226` e `modules/telegram/bot.py:1297` — filtro di domini, email e alfabeto. Rischio: la verifica esterna #489 V-1/V-2 chiusa solo in parte. Esito: riserva R-998-2, BASSA.
+  - Le mie sonde passano, cioè il testo risulta rileggibile a voce:
+    - `«vai su caffè.it/offerta»` e `«sito perché.com»`: la classe prima del punto è ASCII, quindi gli IDN passano.
+    - omoglifi con «LATIN» nel nome: `«Rossı»` (i senza punto), `«ɑvvisa»`, `«ꞵ»`, `«Ｒossi»` (a tutta larghezza), la combinante U+0363.
+  - Lo stato e il design §4g dicono «chiuse» e tolgono il limite dichiarato: è sovrastimato.
+  - Rimedio suggerito: classe Unicode prima del punto (es. `[^\W_]\.[^\W\d_]{2,}`); per l'alfabeto, limite a U+0000–U+017F più `_SEGNI_AMMESSI`, oppure NFKC uguale al testo. In alternativa si dichiara il limite.
+  - Impatto basso: l'avviso va solo all'operatore e lo scritto arriva prima della voce.
+  - Mutante «senza @»: vivo, perché l'email del test cade già nel ramo dominio. Va aggiunto un caso tipo `«scrivi a @rossi»`.
+  - L'italiano comune resta rileggibile: accenti, ’ “ ” « », €, «10.30», «S.p.A.», «20%». Falsi positivi prudenti, che vanno solo ai bottoni: «v.le Roma», «c.so Italia», «Dott.ssa», «fatto.Domani».
+- `modules/telegram/bot.py:1216` e `modules/telegram/bot.py:1365` — COSMETICA: il commento di sezione e il testo dell'offerta all'operatore dicono ancora «qualunque altro messaggio (della chat) chiude la firma». Ora vale solo per i messaggi dello stesso mittente.
+- `tests/test_unit_telegram_voce.py:1168` — COSMETICA: `mp.undo()` non sta in un finally; se `_dici` solleva, la spia resta. Va bene usare la fixture `monkeypatch`, e l'`import pytest as _pt` (riga 1164) è superfluo.
 
-**Rischi esclusi:**
-- Non ho rieseguito la suite kernel sul delta. Il delta tocca solo `_handle_update` e i test di telegram_voce, e T127 chiama `_gestisci_parlato` direttamente. Sul diff precedente la suite dava 1387 PASS e 0 FAIL.
-- Non ho verificato Groq/Whisper né il bot Telegram veri, perché non si riproducono in sviluppo.
+**Wall of Shame**: nessuno slicing della history e nessuna simulazione di output dei tool nel codice; i finti `KernelFirma` sono doppi di test. Il §9 è rispettato: ogni ramo nuovo resta dentro il try esterno con log.
 
-**Memoria:** ho aggiunto la riga #996 a `/home/user/Gas/.claude/agents/memoria_revisore.md` e l'ho committata da sola (09bbe6ec). Il diff staged è intatto: 6 file, +657/−6.
+**Rischio escluso**: non ho verificato la suite del kernel, che è in corso dal chiamante (sul diff #489 era 1387/0). Il diff tocca solo `bot.py` e il test della voce, ma l'esito va riportato nell'handoff. Non ho provato nemmeno la resa di ElevenLabs/Groq sugli omoglifi ammessi, perché in dev non c'è la rete verso i provider.
 
-Commit 23090cbf (correzione V-1/V-2 del bot sulla #489), review #997:
+**Riserve da tracciare in stato_progetto.md**
+- R-998-1 BASSA: test per altro mittente nei rami non-testo e vocale-non-capito (M3/M4).
+- R-998-2 BASSA: IDN e omoglifi latini passano il filtro; correggere oppure dichiarare il limite in design §4g e nello stato (oggi entrambi dicono «chiuse»).
+- COSMETICHE: testo del ripiego quando `risolta` è False; commento e testo dell'offerta (`modules/telegram/bot.py:1216`, `modules/telegram/bot.py:1365`); `mp.undo` non in un finally.
+
+**Memoria**: ho aggiunto in coda a `/home/user/Gas/.claude/agents/memoria_revisore.md` la riga `#998-VOCE` (#998 è libero su main, che arriva a #997) e una lezione sui filtri di alfabeto basati su «LATIN» nel nome Unicode e sugli IDN. La riga NON è salvata: l'hook del gate di review blocca i comandi che contengono «commit» finché il marcatore non corrisponde al diff staged. Va nel salvataggio di fine-task, come per #994-#997.
+
+Review #999-VOCE:
+
+## VERDETTO: APPROVATO CON RISERVE
+
+Review #999-VOCE, sul delta rispetto alla #998. Diff staged su `claude/voce-firme-basse` sopra 57bb9871: 5 file, +162/−40, sha256 cadd632b; worktree e indice sono uguali. `tests/test_unit_telegram_voce.py`: 146 passed. Ho eseguito 10 mutanti sul codice mutato, poi ho ripristinato il file e ricontrollato che coincide con l'indice.
+
+**Elementi del diff esaminati**
+- `modules/telegram/bot.py:1228` — la regex `_INDIRIZZO_RE` usa ora `[^\W_]\.[^\W\d_]{2,}`. Rischio: domini con l'accento (IDN) e falsi positivi sull'italiano. **Esito: ok.**
+  - Rifiutati, come deve: `caffè.it/offerta`, `perché.com`, `π.it`, `Rossi.ΑΒ`, `x_y.it`, `Ok.Ciao`.
+  - Restano rileggibili: `S.p.A.`, `10.30`, `pag.12`.
+  - Mutanti: «classe ASCII prima del punto» ucciso (2 test falliti), «senza @» ucciso. Vivo solo «TLD ASCII», quasi equivalente: un'estensione accentata dopo un carattere ASCII non è un dominio vero.
+- `modules/telegram/bot.py:1302` — l'alfabeto ammette solo ASCII, il range 0xC0–0xFF e `_SEGNI_AMMESSI`. Rischio: omoglifi latini. **Esito: ok.**
+  - Rifiutati: `Rossı`, `ɑvvisa`, `Ｒossi` (a tutta larghezza), la combinante U+0363.
+  - Restano ok: accenti, ’ “ ” « », €, °, ×.
+  - Mutanti uccisi: range esteso fino a 0x17F, range tolto, segni vuoti.
+- `modules/telegram/bot.py:1301` insieme a `modules/telegram/bot.py:1229` — il controllo `NFKC(testo) == testo`. **Esito: riserva R-999-1, BASSA.**
+  - È ridondante col range: il mutante «senza NFKC» sopravvive, 146/0.
+  - Il suo unico effetto è rifiutare «…» (U+2026), perché NFKC lo trasforma in «...». Ma «…» sta proprio in `_SEGNI_AMMESSI`: quella voce della lista è morta.
+  - Ne nasce una regressione nel verso prudente: «Aspetta… arrivo» ora va ai bottoni, prima del delta no.
+  - Rimedio, una delle due:
+    - togliere il controllo NFKC: il range lo copre già;
+    - oppure normalizzare escludendo i segni ammessi, e aggiungere un caso con «…» al test dell'italiano normale.
+- `modules/telegram/bot.py:1035` e `modules/telegram/bot.py:1048` — R-998-1. **Esito: ok, chiusa.** I mutanti `togli_di` → `togli` nel ramo «niente testo» e nel ramo «vocale non capito» ora sono uccisi (2 su 2), dal test parametrizzato nuovo di `tests/test_unit_telegram_voce.py`.
+- `modules/telegram/bot.py:1454` — il ripiego scrive «NON registrata» quando la firma non è risolta. **Esito: ok.** Il mutante «sempre registrata» è vivo ma il caso è teorico: con `risolta` False, `componi_esito_firma` è una sola f-string. Cosmetica, nessuna azione richiesta.
+- Le cosmetiche sono chiuse: il commento a `modules/telegram/bot.py:1216` e il testo dell'offerta a `modules/telegram/bot.py:1371` dicono ora «qualunque altro tuo messaggio»; la spia del test usa la fixture `monkeypatch`.
+
+**Wall of Shame**: nessuno slicing della history e nessuna simulazione di output dei tool. Il §9 è invariato: tutto resta dentro i try con log.
+
+**Rischio escluso**: non ho verificato la suite del kernel, che è in corso dal chiamante (sul diff #489 era 1387/0). Va riportata nell'handoff. Non ho provato nemmeno la resa reale di ElevenLabs e Groq sui testi ammessi, perché in dev non c'è la rete verso i provider.
+
+**Da tracciare in `reports/stato_progetto.md`**
+- R-999-1 BASSA: «…» rifiutato da NFKC nonostante sia nella lista dei segni ammessi.
+- Va corretta anche la voce dello stato (riga 100), che dà R-998-2 come chiusa senza residui.
+- Il design (`reports/design_cancello.md:323`) dice «segni comuni»: oggi «…» non passa, quindi o si corregge il codice o si corregge il testo.
+
+**Memoria**: in coda a `/home/user/Gas/.claude/agents/memoria_revisore.md`, sotto la `#998-VOCE` ancora non salvata, ho aggiunto la riga `#999-VOCE` e una lezione sulla normalizzazione NFKC che toglie dalla lista una voce come «…». Anche questa riga NON è salvata: va nel salvataggio di fine-task, perché l'hook del gate blocca i comandi di commit finché il marcatore non corrisponde al diff staged.
+
+Review #1000-VOCE:
 
 ## VERDETTO: APPROVATO
 
-Review #997. È il delta sulla #996 e chiude il finding V-1 (MEDIA) e il finding V-2 (BASSA) del bot sulla PR #489. Il diff è quello staged su `claude/voce-firme`, sopra 9b737609: 3 file, +31/−8, sha256 del diff staged 89f59887. L'indice coincide con il working tree e l'hash è rimasto uguale prima e dopo la review.
-
-Letture obbligatorie fatte: CLAUDE.md §5/§8/§9, `reports/stato_progetto.md` (voce #489 e riserve), `.claude/agents/memoria_revisore.md` (#995, #996 e le lezioni del 17-12).
+Review #1000-VOCE sul delta che chiude R-999-1: la riserva BASSA per cui «…» era rifiutato. Diff staged su `claude/voce-firme-basse` sopra 57bb9871: 5 file, +162/−40, sha256 1626e302. Worktree e indice sono uguali. `tests/test_unit_telegram_voce.py`: 147 passed.
 
 **Elementi del diff esaminati**
-1. `modules/telegram/bot.py:1357` — `cassetta.CONFERME.togli(canale)` adesso sta subito dopo `parola_di_firma` e prima della scelta tra i due rami, quindi vale sia con la firma a voce aperta sia senza. Il vecchio `except: pass` è diventato un `log.warning` (§9). Rischio esaminato: che un «Procedi»/«Annulla» con risposta fissa lasci viva la domanda «sì» dell'annullo o del merge a voce. Esito: ok. `Conferme.togli` (`modules/sviluppo/cassetta.py:1037`) fa `pop` senza condizioni, quindi la domanda cade anche quando il vocale arriva da un mittente non ammesso. È lo stesso comportamento del ramo non fidato in `modules/telegram/bot.py:1430`.
-2. `modules/telegram/bot.py:1357` — ramo con ritorno False (parola riconosciuta, nessuna firma aperta, nessuna richiesta in coda). Rischio esaminato: un comportamento perso nel flusso che segue. Esito: ok. Prima la domanda la consumava `conferma_annullo` (`modules/sviluppo/cassetta.py:1061`), che con «procedi»/«annulla» non supera `e_si` (`modules/sviluppo/cassetta.py:1058`, regex «sì/confermo») e restituisce None. Adesso la domanda cade prima e `conferma_annullo` trova None. In tutti e due i casi segue `annulla_a_voce`, con lo stesso testo e lo stesso risultato. Il comportamento è identico.
-3. `tests/test_unit_telegram_voce.py:1092` — test nuovo: richiesta in coda, domanda di conferma aperta, vocale «Annulla.». Controlla la risposta fissa e che `CONFERME.in_attesa` sia falso, con pulizia nel `finally`. Rischio esaminato: un test che non uccide il mutante. Esito: ok, rieseguito da me. Col codice vero: 126 passed. Col mutante togli→pass: 1 failed, 125 passed (il test nuovo). Il file è stato ripristinato e l'hash staged è rimasto invariato.
-4. `modules/telegram/bot.py:1322` — testo «entro N minuti da questo messaggio» (V-2). Esito: ok.
-5. `reports/design_cancello.md:327` — §4g: la scadenza parte dal messaggio scritto della rilettura e il vocale arriva dopo. Esito: ok, coerente con il codice.
+- `modules/telegram/bot.py:1301` — il controllo NFKC è stato tolto; al suo posto c'è un commento con R-999-1. Rischio esaminato: togliendolo si riaprono gli omoglifi o le lettere a tutta larghezza? Esito: **ok**. Il controllo sull'alfabeto alla riga successiva li ferma ancora tutti. Prova eseguita: Ｒossi, Rossı, la combinante U+0363, «e» con accento separato (U+0301) e caffè.it vengono ancora rifiutati, mentre «Aspetta… arrivo» ora passa.
+- `modules/telegram/bot.py:1302` insieme a `modules/telegram/bot.py:1229` — il controllo sull'alfabeto (ASCII, lettere accentate 0xC0–0xFF, segni ammessi) è invariato. Rischio esaminato: un test che tenga davvero «…» nella lista. Esito: **ok**. Il mutante che toglie «…» dai segni ammessi viene ucciso da `tests/test_unit_telegram_voce.py:1184`.
+- `tests/test_unit_telegram_voce.py:1184` — nuovo caso «Aspetta… arrivo» tra i testi italiani che restano rileggibili. Rischio esaminato: è un test che non distingue il codice vecchio dal nuovo? Esito: **ok**. Il mutante che rimette il controllo NFKC viene ucciso: 1 test fallito, 146 passati.
+- `reports/stato_progetto.md`: R-999-1 risulta chiusa e il motivo scritto («ridondante col range dei caratteri») è giusto.
 
-**Riserve**: solo una COSMETICA, non bloccante. La riga 328 di `reports/design_cancello.md` è lunga 149 caratteri, contro circa 90 delle righe vicine.
+Mutanti eseguiti sul codice mutato: 2 su 2 uccisi. Dopo ho ripristinato il file e ricontrollato che corrisponde all'indice.
 
-Nessun antipattern del Wall of Shame: niente slicing della cronologia, niente simulazione dei tool, nessun guardrail toccato (cap delle iterazioni, `_get_window`).
+**Wall of Shame**: nessuno slicing della history e nessuna simulazione di output dei tool. Il §9 è invariato: tutto resta dentro il try con log.
 
-**Cosa non ho verificato**
-- Suite del kernel non rieseguita: il delta tocca solo il bot Telegram (`_firma_a_voce`, un testo e un test) e T127 non passa da lì.
-- Trascrizione vera di Groq non provata: non si riproduce in dev, ed è già dichiarata nello stato.
-- Restano aperte da prima, senza cambiamenti: R-995-2 BASSA (nella coda la firma a voce è registrata come quella dei bottoni) e la cosmetica sull'eccezione dopo `resolve_approval`.
+**Rischio escluso**: non ho verificato la suite del kernel, che è in corso dal chiamante (sul diff #489 era 1387 PASS e 0 FAIL); va riportata nell'handoff. Non ho provato nemmeno la resa reale di ElevenLabs e Groq su «…», perché in dev non c'è rete verso i provider.
 
-**Memoria**: riga #997 aggiunta, più una lezione: lo stato che vale un solo turno va consumato prima che il gestore si divida nei rami. Committata da sola con `scripts/commit_memoria_revisore.sh` (b5611920). L'indice staged non è stato toccato.
+**Riserve**: nessuna nuova. Restano solo le cosmetiche già note dalla #999: il mutante «estensione del dominio solo ASCII», che è quasi equivalente, e la frase «NON registrata» senza test, caso teorico.
 
-File: /home/user/Gas/modules/telegram/bot.py, /home/user/Gas/tests/test_unit_telegram_voce.py, /home/user/Gas/reports/design_cancello.md, /home/user/Gas/.claude/agents/memoria_revisore.md
+**Memoria**: ho aggiunto la riga `#1000-VOCE` in coda a `/home/user/Gas/.claude/agents/memoria_revisore.md`, sotto le #998 e #999. Nessuna lezione nuova. Le tre righe NON sono ancora committate: l'hook del gate blocca i comandi di commit finché il marcatore non corrisponde al diff staged. Vanno nel salvataggio di fine-task.
 
 ## §5 DELTA TEST DEL MOTORE
 
-- `tests/test_unit_kernel.py`: prima 1384 PASS (suite di main, senza T127), dopo 1387 PASS, 0 FAIL (T127a/b/c nuovi). Riepilogo reale della run sul diff staged della #995:
+- `tests/test_unit_kernel.py`: 1396 PASS, 0 FAIL, eseguita sul primo diff della fetta (quello della #998; i delta successivi toccano solo `testo_avviso_dicibile`, i commenti e i test della voce). Righe reali:
 
 ```
+[PASS] T78p update gestiti uno alla volta: nessun gestore passato a thread, pool solo nell'invio e nella voce (che non tocca update, firme né turni)
 [PASS] T127a round-trip: a finestra contaminata l'avviso va alla firma e il bot lo rilegge per la firma a voce
 [PASS] T127b «Procedi» a voce: firmata dall'operatore ammesso, eseguita una volta con gli argomenti salvati, esito nella storia
 [PASS] T127c write_file alla firma: solo bottoni, «Procedi» a voce non firma
-=== RIEPILOGO: 1387 PASS, 0 FAIL ===
+=== RIEPILOGO: 1396 PASS, 0 FAIL ===
 ```
 
-- `tests/test_unit_telegram_voce.py`: 126 passed sul diff finale (125 prima della correzione V-1 del bot; il test nuovo uccide il mutante togli→pass) (i test nuovi sono le firme a voce). `tests/test_unit_gate.py` invariato e verde (976 passed insieme a telegram_voce sul diff #995). `tests/test_unit_cassetta.py`, `test_unit_notte.py`, `test_unit_voice_server.py`: 755 passed.
+- `tests/test_unit_telegram_voce.py`: 147 passed sul diff finale (prima della fetta 126).
 - Nessun FAIL fuori scope.
 
 ## §6 STATO CI
 
-Run sul branch al momento della scrittura (`gh api repos/Gasss23/Gas/actions/runs?branch=claude/voce-firme`):
+Run sul branch al momento della scrittura (`gh api repos/Gasss23/Gas/actions/runs?branch=claude/voce-firme-basse`):
 
 ```
-50137544567 verifica-bot 9b737609 completed success
-50137539327 verifica-bot 9b737609 completed skipped
-50137533423 CI 9b737609 in_progress null
-50137252301 verifica-bot 8621cbe5 completed skipped
+50176583422 verifica-bot cf85bf1d completed skipped
+50176575507 CI cf85bf1d in_progress null
 ```
 
-- 9b737609 (fine-task precedente): run CI 50137533423 in corso alla scrittura; verifica-bot run 50137544567, check `verifica-bot` failure «NON approvata» (V-1 MEDIA, chiusa in 23090cbf).
-- 8621cbe5: run CI 50137212410 (vista in corso alla scrittura precedente); verifica-bot saltato (etichetta non ancora messa).
-- 09bbe6ec, eab77b38, b5611920, 23090cbf: nessuna run su questo SHA (pushati insieme a una testa successiva).
+- cf85bf1d: run elencate sopra (pushato da solo, prima del fine-task).
 - Commit di fine-task: run non ancora disponibile alla scrittura dell'handoff.
 
 ## §7 RISERVE APERTE
 
-- R-995-2 BASSA: la firma a voce è registrata nella coda come quella dei bottoni (`risolto_da = telegram_user`); la distingue solo `gas_debug.log`. Limite dichiarato in `reports/stato_progetto.md`.
-- COSMETICA #995/#996: un'eccezione dopo `resolve_approval` manderebbe il «Procedi» al turno normale (teorica).
-- COSMETICA #995/#996: tre controlli in più senza test (mutanti vivi): nome dello strumento e stato all'offerta, secondo `firmabile_a_voce` al «Procedi».
-- Non provato: trascrizione vera di Groq (rumore che diventa «Procedi.»), bot Telegram vero, voce ElevenLabs.
-- Bot #489 su 9b737609: V-1 MEDIA e V-2 BASSA chiuse in 23090cbf (review #997 APPROVATO).
-- Verifica esterna #489 (https://github.com/Gasss23/Gas/pull/489#issuecomment-7818089198, APPROVATO CON RISERVE): V-1 BASSA, domini nudi ed email passano il filtro degli indirizzi (dichiarato in `reports/design_cancello.md` §4g); V-2 BASSA, «Procedi»/«Annulla» con richieste in coda e nessuna firma a voce aperta riceve il rinvio ai bottoni e non va più al modello (voluto, anche per richieste fuori lista); V-3 = R-995-2; cosmetica = i tre mutanti vivi.
-- COSMETICA #997: riga lunga in `reports/design_cancello.md` §4g.
+- R-995-2 BASSA (dalla #489): la firma a voce è registrata nella coda come quella dei bottoni; la distingue solo `gas_debug.log`. Limite dichiarato.
+- COSMETICHE #999/#1000: mutante «estensione del dominio solo ASCII» quasi equivalente; frase «NON registrata» del ripiego senza test (caso teorico).
+- COSMETICA #995/#996 (dalla #489): due controlli in più all'offerta e al «Procedi» senza test (mutanti vivi).

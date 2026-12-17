@@ -67,7 +67,7 @@ Elenco controllato su GitHub il 15-12 (`gh pr list --state open`): l'11-12 mergi
 
 - **#483** Lezioni e rete: riserve della #472 (Cn e caratteri vuoti rifiutati e mostrati, controllo prima dello strip, codici in ordine di valore, T68v in un blocco suo); V-2 della verifica esterna #478 (errore del filtro di rete scritto una volta); V-1 BASSA del bot su eb3d8bb2 della #479 (un avviso scaduto che ricompare tiene i tentativi nel totale); etichetta della riserva sul tetto (V-2 del bot su 28c7129e). Emoji col selettore dopo un simbolo di nuovo accettate (verifica esterna su 1ebe418b V-1 MEDIA, R-991LEZ-1), caso U+FFF9 e messaggio del filtro (bot su 1ebe418b); la riga di una lezione toglie anche Cn e i caratteri vuoti (bot su 20fda423 V-1). Review da #988-LEZ a #995-LEZ; riallineata a main e492bfbf dopo il merge della #479, poi a 56ea462f (#481) a 653de276 (#480) e a 5c90f36a (#485) (`claude/riserve-lezioni-472`, sotto-chat di M1).
 - **#485** Bot: R-991BOT-1 (merge autonomo «no» con un a capo nascosto) e forma fissa delle citazioni nel prompt (`claude/bot-citazioni-r991`, sotto-chat di M1). Macchina del bot: il merge lo decide l'operatore. La parte del backup della stessa fetta (test sull'uid dell'orfano e 4 BASSE del secondo passaggio di M1 sulla #482) va in una PR dopo il merge della #482.
-- **Ramo `claude/voce-firme-basse`** (sotto-chat di M1): riserve basse della #489 e riga R8 di ElevenLabs.
+- **#495** Firme a voce: riserve basse della #489 e riga R8 di ElevenLabs (`claude/voce-firme-basse`, sotto-chat di M1). Review #998 → #1000 APPROVATO.
 - **#413** (codex) sito TradeGasFX, solo documenti, ferma da novembre.
 
 ## Problemi dell'ambiente
