@@ -690,7 +690,8 @@ def _prompt_piano(compito: str) -> str:
             f"ciascuno di al massimo {PIANO_PASSO_MAX} caratteri, senza altro testo. Ogni passo "
             "è un'azione concreta che alla fine potrai dire fatta o fallita. Adesso non eseguire "
             "niente: gli strumenti arrivano nel turno dopo. Nei passi poche parole: niente dati "
-            "personali, password o testi copiati.]")
+            "personali, password o testi copiati. Nessun passo chiede conferme o scelte "
+            "all'operatore: il compito lavora da solo e nessuno risponde finché è aperto.]")
 
 
 def _estrai_piano(testo: Any) -> List[str]:
@@ -844,6 +845,43 @@ def _da_continuare(kernel: Any, piano: Piano, da_fare_prima: int, continuazioni:
                 and continuazioni < _continuazioni_max())
     except Exception:
         return False
+
+
+# Prova M1, varianti cattive (17-12): il compito lavora da solo; una domanda nella risposta
+# finale chiude il compito senza farlo (nessuno può rispondere finché è aperto).
+NOTA_AUTONOMIA = ("\n\n[Lavori da solo, in sottofondo: nessuno può rispondere a domande "
+                  "finché il compito è aperto. Non chiedere conferme né scelte: decidi tu, "
+                  "dentro le regole di sempre (le azioni verso l'esterno vanno da sole alla "
+                  "firma dell'operatore), e porta a termine il compito. Se manca qualcosa (un "
+                  "file, un dato), prova le alternative ragionevoli; se proprio non si può, "
+                  "segna il passo «fallito» e scrivi nella risposta finale cosa manca.]")
+
+
+def _da_sollecitare(piano: Piano, da_fare_prima: int, continuazioni: int, risposta: str,
+                    errore: str, sollecitato: bool) -> bool:
+    """Prova M1: il turno è finito con una risposta (spesso una domanda o una conferma
+    chiesta) ma il piano ha ancora da fare un passo PRIMA dell'ultimo → un turno di
+    sollecito, dentro lo stesso tetto delle continuazioni. L'ultimo passo da solo non basta:
+    spesso è la risposta stessa, che il modello non segna (niente turni pagati per niente).
+    Dopo un sollecito che non ha fatto avanzare il piano, mai un altro (niente giri a vuoto).
+    Senza piano: niente sollecito. Mai eccezioni."""
+    try:
+        return (bool(risposta.strip()) and not errore and bool(piano)
+                and any(p.get("esito") == "da_fare" for p in piano[:-1])
+                and (not sollecitato or _da_fare(piano) < da_fare_prima)
+                and continuazioni < _continuazioni_max())
+    except Exception:
+        return False
+
+
+def _nota_sollecito(n: int, piano: Piano) -> str:
+    resto = ", ".join(str(i) for i, p in enumerate(piano, 1) if p["esito"] == "da_fare")
+    # R-998R7-1: all'operatore arriva solo la risposta dell'ultimo turno
+    return (f"\n\n[Continuazione automatica {n}: la tua risposta di prima ha chiuso il turno, "
+            f"ma i passi {resto} del piano risultano ancora da fare e nessuno risponde alle "
+            "domande. Procedi da solo: falli, oppure segnali «fallito» e spiega perché nella "
+            "risposta finale. La tua risposta di prima NON arriva all'operatore: arriva solo "
+            "la risposta finale, che deve contenere tutto il risultato del compito.]")
 
 
 def _nota_continuazione(n: int, passi: List[Passo]) -> str:
@@ -1003,11 +1041,12 @@ def notifica_possibile(root: Path) -> Optional[str]:
 
 def accoda(root: Path, compito: Any,
            avvisa: Optional[Callable[[str, Path], Any]] = None,
-           voce: bool = True) -> Tuple[Optional[str], str]:
+           voce: bool = False) -> Tuple[Optional[str], str]:
     """Mette in coda un compito. Ritorna (id, "") oppure (None, motivo del rifiuto).
     R-994R7-1: `voce` dice se il compito è nato da un turno a voce: solo quelli si leggono
     a voce alla fine (`da_leggere`); quelli scritti (Telegram, terminale) no, perché il testo
-    scritto dall'operatore non va alla sintesi vocale né detto nella stanza (CLAUDE.md §2)."""
+    scritto dall'operatore non va alla sintesi vocale né detto nella stanza (CLAUDE.md §2).
+    Default dal lato prudente (bot #490 V-1): chi non lo dice ottiene un compito non letto."""
     if not isinstance(compito, str) or not compito.strip():
         return None, "Operazione negata: compito vuoto."
     compito = compito.strip()
@@ -1303,8 +1342,9 @@ def _esegui(root: Path, ident: str, kernel_factory: Callable[[], Any],
         piano.extend(_prepara_piano(root, ident, kernel, job["compito"], passi))
         if piano:
             _collega_piano(kernel, root, ident, piano)
-        prompt = (PREFISSO_TURNO + job["compito"] + _nota_ripresa(riprese, passi)
-                  + _nota_piano(piano, riprese))
+        prompt = (PREFISSO_TURNO + job["compito"] + NOTA_AUTONOMIA
+                  + _nota_ripresa(riprese, passi) + _nota_piano(piano, riprese))
+        sollecitato = False  # l'ultimo turno era un sollecito (prova M1)
         while True:
             da_fare_prima = _da_fare(piano)
             risposta, errore = "", ""
@@ -1332,15 +1372,24 @@ def _esegui(root: Path, ident: str, kernel_factory: Callable[[], Any],
             with esito_lock:
                 chiuso_da_altri = chiusura["fatta"]
             attuale = _leggi(percorso) or {}
-            if (chiuso_da_altri or _fermato(root, ident) or attuale.get("stato") != "in_corso"
-                    or not _da_continuare(kernel, piano, da_fare_prima, continuazioni,
-                                          risposta, errore)):
+            if chiuso_da_altri or _fermato(root, ident) or attuale.get("stato") != "in_corso":
+                break
+            al_tetto = _da_continuare(kernel, piano, da_fare_prima, continuazioni, risposta,
+                                      errore)
+            # Prova M1: risposta (spesso una domanda) con passi ancora da fare → sollecito
+            sollecito = not al_tetto and _da_sollecitare(piano, da_fare_prima, continuazioni,
+                                                         risposta, errore, sollecitato)
+            if not (al_tetto or sollecito):
                 break
             continuazioni += 1
+            sollecitato = sollecito
             _salva_continuazioni(root, ident, continuazioni)
-            logging.warning("sottofondo %s: tetto di chiamate del turno a metà piano, "
-                            "continuazione %d", ident, continuazioni)
-            prompt = (PREFISSO_TURNO + job["compito"] + _nota_continuazione(continuazioni, passi)
+            logging.warning("sottofondo %s: %s, continuazione %d", ident,
+                            "tetto di chiamate del turno a metà piano" if al_tetto
+                            else "risposta con passi ancora da fare", continuazioni)
+            prompt = (PREFISSO_TURNO + job["compito"] + NOTA_AUTONOMIA
+                      + (_nota_continuazione(continuazioni, passi) if al_tetto
+                         else _nota_sollecito(continuazioni, piano))
                       + _nota_piano(piano, 1))
     except Exception as e:  # §9: mai crash, il compito finisce «ko»
         errore = f"eccezione {type(e).__name__}"

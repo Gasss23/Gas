@@ -85,7 +85,8 @@ def test_esegui_riuscito_solo_forte_avviso_e_coda_libera(tmp_path):
     inviati, avvisa = _avvisi()
     assert sf.esegui(tmp_path, ident, lambda: k, avvisa) == 0
     prompt, kw = k.chiamate[0]
-    assert kw == {"cervello": "forte"} and prompt.endswith("riassumi le mail di oggi")
+    assert kw == {"cervello": "forte"} and prompt.endswith("riassumi le mail di oggi"
+                                                           + sf.NOTA_AUTONOMIA)
     dati = json.loads((tmp_path / sf.CARTELLA / f"{ident}.json").read_text(encoding="utf-8"))
     assert dati["stato"] == "ok" and dati["risposta"] == "Ecco il risultato."
     assert len(inviati) == 1 and "Ho finito" in inviati[0] and "Ecco il risultato." in inviati[0]
@@ -1574,6 +1575,7 @@ def test_piano_scritto_dal_forte_salvato_privato_e_nel_prompt(tmp_path):
     # il piano lo chiede il compito stesso, prima del turno vero
     assert len(k.richieste_piano) == 1 and "cerca i voli per Roma" in k.richieste_piano[0]
     assert "SOLO il piano" in k.richieste_piano[0]
+    assert "Nessun passo chiede conferme o scelte all'operatore" in k.richieste_piano[0]
     percorso = tmp_path / sf.CARTELLA / f"{ident}{sf.PIANO}"
     assert stat.S_IMODE(percorso.stat().st_mode) == 0o600
     assert _piano_su_file(tmp_path, ident) == {"passi": [
@@ -1677,7 +1679,7 @@ def test_senza_piano_il_compito_va_avanti_come_prima(tmp_path, risposta):
     assert len(k.richieste_piano) == 1
     assert not (tmp_path / sf.CARTELLA / f"{ident}{sf.PIANO}").exists()
     assert not hasattr(k, "_segna_passo_piano")
-    assert k.chiamate[0][0] == sf.PREFISSO_TURNO + "uno"
+    assert k.chiamate[0][0] == sf.PREFISSO_TURNO + "uno" + sf.NOTA_AUTONOMIA
     assert inviati == ["Ho finito il compito in sottofondo «uno». Ecco il risultato."]
 
 
@@ -1687,7 +1689,8 @@ def test_piano_spento_dall_ambiente(tmp_path, monkeypatch, valore):
     ident, _ = sf.accoda(tmp_path, "uno")
     k = _KernelPiano()
     assert sf.esegui(tmp_path, ident, lambda: k, _avvisi()[1]) == 0
-    assert k.richieste_piano == [] and k.chiamate[0][0] == sf.PREFISSO_TURNO + "uno"
+    assert (k.richieste_piano == []
+            and k.chiamate[0][0] == sf.PREFISSO_TURNO + "uno" + sf.NOTA_AUTONOMIA)
 
 
 @pytest.mark.parametrize("contenuto", [
@@ -1925,10 +1928,12 @@ def test_cancello_segna_passo(args, classe):
     assert gate_classify("segna_passo", json.dumps(args)) == GateClass[classe]
 
 
-def test_avviso_con_emoji_resta_nel_tetto_dopo_la_pulizia(tmp_path):
+def test_avviso_con_emoji_resta_nel_tetto_dopo_la_pulizia(tmp_path, monkeypatch):
     """R-888R7-1: il controllo misura dopo `avviso.pulisci` (U+FE0F → «<U+FE0F>»): con un
-    piano e una risposta piena di emoji col selettore l'avviso resta accettabile."""
+    piano e una risposta piena di emoji col selettore l'avviso resta accettabile. (Senza
+    continuazioni: qui conta solo l'avviso, non il sollecito della prova M1.)"""
     from modules.telegram import avviso
+    monkeypatch.setenv("GAS_SOTTOFONDO_CONTINUAZIONI", "0")
     ident, _ = sf.accoda(tmp_path, "controlla gli avvisi")
     lunghi = "\n".join(f"{n}. " + "p" * 200 for n in range(1, 7))
     k = _KernelPiano(piano=lunghi, segna=[(1, "fatto")],
@@ -2673,11 +2678,358 @@ def test_da_leggere_solo_i_compiti_nati_a_voce(tmp_path, monkeypatch):
 
 
 def test_accoda_segna_il_canale(tmp_path):
+    """Bot #490 V-1: il default è dal lato prudente (non letto a voce)."""
     a, _ = sf.accoda(tmp_path, "uno")
 
     def leggi(i):
         return json.loads((tmp_path / sf.CARTELLA / f"{i}.json").read_text(encoding="utf-8"))
-    assert leggi(a)["voce"] is True
+    assert leggi(a)["voce"] is False
     sf.annulla(tmp_path, a, "prova")
-    b, _ = sf.accoda(tmp_path, "due", voce=False)
-    assert leggi(b)["voce"] is False
+    b, _ = sf.accoda(tmp_path, "due", voce=True)
+    assert leggi(b)["voce"] is True
+
+
+# ---- Prova M1, varianti cattive (17-12): il modello chiede invece di procedere ----
+
+def test_prova_m1_modello_chiede_conferma_kernel_vero(tmp_path, monkeypatch):
+    """§7, kernel vero e forte finto: il modello legge la fonte e poi CHIEDE («vuoi che le
+    salvi?») invece di salvare. Prima il compito chiudeva «riuscito» con una domanda e zero
+    contatti; ora un turno di sollecito dice che nessuno risponde e il lavoro si fa."""
+    monkeypatch.setenv("GAS_CLAUDE_CLI", "1")
+    gas, k = _kernel_sottofondo(tmp_path)
+    monkeypatch.setattr(gas._tg_bot, "invia_notifica", lambda testo, *a, **kw: (True, ""))
+    (tmp_path / "fonti").mkdir()
+    (tmp_path / "fonti" / "palestre.csv").write_text(
+        "nome,email\n" + "\n".join(f"Palestra Prova {i},palestra{i}@esempio.it"
+                                   for i in range(1, 13)), encoding="utf-8")
+    def segna(n):
+        return {"nome": "segna_passo", "argomenti": {"passo": n, "esito": "fatto"}}
+    salva = [{"nome": "salva_contatto", "argomenti": {
+        "chiave": f"palestra{i}@esempio.it", "nome": f"Palestra Prova {i}",
+        "note": "fonte: fonti/palestre.csv"}} for i in range(1, 11)]
+    registro = []
+    monkeypatch.setattr(gas, "ClaudeCliClient", _cli_finto(registro, [
+        {"testo": "1. Leggi la fonte\n2. Salva 10 palestre con la fonte\n3. Riassumi",
+         "chiamate": []},
+        {"testo": "", "chiamate": [{"nome": "read_file",
+                                    "argomenti": {"relative_path": "fonti/palestre.csv"}},
+                                   segna(1)]},
+        {"testo": "Ho trovato 12 palestre. Vuoi che salvi le prime 10?", "chiamate": []},
+        {"testo": "", "chiamate": salva + [segna(2)]},
+        {"testo": "Salvate 10 palestre con la fonte.", "chiamate": []}]))
+    ident, _ = sf.accoda(tmp_path, "trova 10 palestre e salvale in rubrica con la fonte")
+    inviati, avvisa = _avvisi()
+    assert sf.esegui(tmp_path, ident, lambda: k, avvisa) == 0
+    assert len(registro) == 5
+    primo, sollecito = registro[1]["stdin"], registro[3]["stdin"]
+    assert "nessuno può rispondere a domande" in primo  # la nota fissa, dal primo turno
+    assert "[Continuazione automatica 1: la tua risposta di prima ha chiuso il turno" in sollecito
+    assert "i passi 2, 3 del piano risultano ancora da fare" in sollecito
+    # R-998R7-1: la risposta di prima non arriva all'operatore, l'ultima deve dire tutto
+    assert "La tua risposta di prima NON arriva all'operatore" in sollecito
+    assert len(k.memory.leggi_contatti()) == 10 and k.memory.get_pending_approvals() == []
+    assert inviati == [
+        "Ho finito il compito in sottofondo «trova 10 palestre e salvale in rubrica con la "
+        "fonte» (in 2 turni). Passi del piano: riusciti 1 «Leggi la fonte», 2 «Salva 10 "
+        "palestre con la fonte»; non segnati 3 «Riassumi». Salvate 10 palestre con la fonte."]
+
+
+def test_sollecito_senza_avanzamento_non_si_ripete(tmp_path):
+    """Dopo un sollecito che non fa avanzare il piano, mai un altro: resta la risposta."""
+    ident, _ = sf.accoda(tmp_path, "trova dieci palestre")
+    k = _KernelTurni([([(1, "fatto")], "Vuoi che proceda?"), ([], "Davvero, vuoi?"),
+                      ([], "Mai qui.")])
+    inviati, avvisa = _avvisi()
+    assert sf.esegui(tmp_path, ident, lambda: k, avvisa) == 0 and len(k.chiamate) == 2
+    assert "(in 2 turni)" in inviati[0] and inviati[0].endswith("Davvero, vuoi?")
+
+
+def test_sollecito_che_avanza_puo_ripetersi_fino_al_tetto(tmp_path):
+    ident, _ = sf.accoda(tmp_path, "trova dieci palestre")
+    k = _KernelTurni([([], "Vuoi?"), ([(1, "fatto")], "E adesso?"), ([(2, "fatto")], "Ok?"),
+                      ([], "Mai qui.")])
+    assert sf.esegui(tmp_path, ident, lambda: k, _avvisi()[1]) == 0
+    assert len(k.chiamate) == 3  # 1 + CONTINUAZIONI_DEFAULT
+    assert "i passi 1, 2, 3 del piano" in k.chiamate[1][0]
+    assert "i passi 2, 3 del piano" in k.chiamate[2][0]
+
+
+def test_solo_l_ultimo_passo_da_fare_niente_sollecito(tmp_path):
+    """L'ultimo passo spesso è la risposta stessa: non basta per un turno in più."""
+    ident, _ = sf.accoda(tmp_path, "trova dieci palestre")
+    k = _KernelTurni([([(1, "fatto"), (2, "fatto")], "Fatto.")])
+    assert sf.esegui(tmp_path, ident, lambda: k, _avvisi()[1]) == 0 and len(k.chiamate) == 1
+
+
+def test_senza_piano_niente_sollecito_ma_nota_autonomia(tmp_path):
+    ident, _ = sf.accoda(tmp_path, "trova dieci palestre")
+    k = _KernelTurni([([], "Vuoi che proceda?")], piano="niente passi")
+    assert sf.esegui(tmp_path, ident, lambda: k, _avvisi()[1]) == 0 and len(k.chiamate) == 1
+    assert k.chiamate[0][0].endswith(sf.NOTA_AUTONOMIA)
+
+
+def test_sollecito_spento_con_le_continuazioni(tmp_path, monkeypatch):
+    monkeypatch.setenv("GAS_SOTTOFONDO_CONTINUAZIONI", "0")
+    ident, _ = sf.accoda(tmp_path, "trova dieci palestre")
+    k = _KernelTurni([([(1, "fatto")], "Vuoi che proceda?")])
+    assert sf.esegui(tmp_path, ident, lambda: k, _avvisi()[1]) == 0 and len(k.chiamate) == 1
+
+
+def test_nota_autonomia_in_ogni_turno(tmp_path):
+    """Primo turno, continuazione dopo il tetto e sollecito: la nota c'è sempre."""
+    ident, _ = sf.accoda(tmp_path, "trova dieci palestre")
+    k = _KernelTurni([([(1, "fatto")], "tetto"), ([], "Vuoi?"), ([(2, "fatto"), (3, "fatto")],
+                                                                 "Mai qui.")])
+    sf.esegui(tmp_path, ident, lambda: k, _avvisi()[1])
+    assert len(k.chiamate) == 3 and all(sf.NOTA_AUTONOMIA in c[0] for c in k.chiamate)
+    assert "[Continuazione automatica 1: il turno precedente" in k.chiamate[1][0]
+    assert "[Continuazione automatica 2: la tua risposta di prima" in k.chiamate[2][0]
+
+
+# ---- Comando `python gas.py prova-m1 <file-fonti> [tipo]` (prova dal vero sul Mac) ----
+
+def _forte_prova(monkeypatch, risposte):
+    import gas
+    monkeypatch.setenv("GAS_CLAUDE_CLI", "1")
+    monkeypatch.setenv("TELEGRAM_BOT_TOKEN", "finto")
+    monkeypatch.delenv("TELEGRAM_ALLOWED_IDS", raising=False)  # nessun invio vero, mai
+    registro = []
+    monkeypatch.setattr(gas, "ClaudeCliClient", _cli_finto(registro, risposte))
+    return gas, registro
+
+
+def _in_processo(gas):
+    """Al posto del figlio `gas.py sottofondo <id>`: lo stesso `esegui`, qui, col forte finto."""
+    def esegui(cartella, ident, attesa):
+        sf.esegui(cartella, ident, lambda: gas.GasKernel.per_sottofondo(str(cartella)),
+                  lambda testo, root: None)
+    return esegui
+
+
+def _salva_esempio(nomi, note="fonte: fonti/fonti_esempio.csv"):
+    return [{"nome": "salva_contatto", "argomenti": {
+        "chiave": f"info@palestra-{n}.example", "nome": f"Palestra Esempio {n.capitalize()}",
+        "note": note}} for n in nomi]
+
+
+_NOMI = ["uno", "due", "tre", "quattro", "cinque", "sei", "sette", "otto", "nove", "dieci"]
+_FONTE_ESEMPIO = Path(__file__).resolve().parents[1] / "reports" / "prova_m1" / "fonti_esempio.csv"
+
+
+def _SEGNA(n):
+    return {"nome": "segna_passo", "argomenti": {"passo": n, "esito": "fatto"}}
+
+
+def _prova(gas, tmp_path, conto_vero=None):
+    import datetime as _dt
+    vero = tmp_path / "vero"
+    vero.mkdir()
+    if conto_vero is not None:
+        (vero / ".gas_claude_cli_uso.json").write_text(json.dumps(
+            {"giorno": _dt.date.today().isoformat(), "usd": conto_vero}), encoding="utf-8")
+    righe = []
+    rc = gas.prova_m1(vero, _FONTE_ESEMPIO, "palestre", stampa=righe.append,
+                      cartella=tmp_path / "prova", esegui_compito=_in_processo(gas))
+    return rc, righe, vero
+
+
+def test_prova_m1_comando_riuscita(tmp_path, monkeypatch):
+    """Round-trip col kernel vero e il forte finto: cartella a parte (la rubrica vera non
+    cambia), consumo sommato ESATTO al conto vero già non vuoto, esito stampato."""
+    gas, registro = _forte_prova(monkeypatch, [
+        {"testo": "1. Leggi la fonte\n2. Salva 10 palestre con la fonte", "chiamate": []},
+        {"testo": "", "chiamate": [{"nome": "read_file", "argomenti": {
+            "relative_path": "fonti/fonti_esempio.csv"}}, _SEGNA(1)]},
+        {"testo": "", "chiamate": _salva_esempio(_NOMI) + [_SEGNA(2)]},
+        {"testo": "Salvate 10 palestre in rubrica con la fonte (vedi https://x.example/?a=1).",
+         "chiamate": []}])
+    rc, righe, vero = _prova(gas, tmp_path, conto_vero=1.25)
+    testo = "\n".join(righe)
+    assert rc == 0 and testo.endswith("ESITO DELLA PROVA: RIUSCITA"), testo
+    assert "Contatti in rubrica: 10 (presi dal file e con la fonte nelle note: 10)" in testo
+    assert "Firme chieste: 0" in testo and "Turni: 1" in testo
+    assert "Trova 10 potenziali clienti di tipo palestre nel file fonti/fonti_esempio.csv" in testo
+    assert os.environ["TELEGRAM_BOT_TOKEN"] == "finto"  # il padre non lo tocca
+    assert not (vero / ".gas_memory.db").exists()  # la rubrica vera non si tocca
+    def conto(cartella):
+        return json.loads((cartella / ".gas_claude_cli_uso.json").read_text(encoding="utf-8"))
+    prova, vero_dopo = conto(tmp_path / "prova"), conto(vero)
+    # il conto della prova parte dal vero (1.25) e il vero riceve SOLO il consumo della prova
+    assert prova["usd"] > 1.25 and abs(vero_dopo["usd"] - prova["usd"]) < 1e-9
+    assert len(registro) == 4
+
+
+def test_prova_m1_comando_domanda_non_riuscita(tmp_path, monkeypatch):
+    gas, _ = _forte_prova(monkeypatch, [
+        {"testo": "1. Leggi la fonte\n2. Salva 10 palestre\n3. Riassumi", "chiamate": []},
+        {"testo": "Vuoi che salvi le prime 10?", "chiamate": []},
+        {"testo": "Me lo confermi?", "chiamate": []}])
+    rc, righe, _ = _prova(gas, tmp_path)
+    assert rc == 1
+    assert righe[-1] == ("ESITO DELLA PROVA: NON RIUSCITA — contatti presi dal file con la "
+                         "fonte: 0 su 10; la risposta finale contiene una domanda")
+
+
+def test_prova_m1_comando_contatti_non_dal_file_o_senza_fonte(tmp_path, monkeypatch):
+    """R-998R7-5: contano solo i contatti presi dal file e con la fonte nelle note."""
+    inventati = [{"nome": "salva_contatto", "argomenti": {
+        "chiave": f"inventato{i}@altro.example", "nome": f"Inventato {i}",
+        "note": "fonte: internet"}} for i in range(5)]
+    gas, _ = _forte_prova(monkeypatch, [
+        {"testo": "1. Salva", "chiamate": []},
+        {"testo": "", "chiamate": inventati + _salva_esempio(_NOMI[:5], note="dal file")},
+        {"testo": "Fatto.", "chiamate": []}])
+    rc, righe, _ = _prova(gas, tmp_path)
+    assert rc == 1
+    assert "Contatti in rubrica: 10 (presi dal file e con la fonte nelle note: 0)" in righe
+
+
+def test_prova_m1_comando_firma_in_coda_non_riuscita(tmp_path, monkeypatch):
+    """Una firma chiesta rompe lo «zero domande»: la prova non è riuscita (la firma qui si
+    mette in coda a mano, nella rubrica della prova: Telegram non c'è)."""
+    gas, _ = _forte_prova(monkeypatch, [
+        {"testo": "1. Leggi\n2. Salva", "chiamate": []},
+        {"testo": "", "chiamate": [{"nome": "read_file", "argomenti": {
+            "relative_path": "fonti/fonti_esempio.csv"}}, _SEGNA(1)]},
+        {"testo": "", "chiamate": _salva_esempio(_NOMI) + [_SEGNA(2)]},
+        {"testo": "Fatto.", "chiamate": []}])
+    vero = tmp_path / "vero"
+    vero.mkdir()
+    in_processo = _in_processo(gas)
+
+    def con_firma(cartella, ident, attesa):
+        in_processo(cartella, ident, attesa)
+        k = gas.GasKernel.per_sottofondo(str(cartella))
+        assert k.memory.enqueue_approval("write_file", {"relative_path": "scripts/x.sh",
+                                                        "content": "echo"})
+    righe = []
+    rc = gas.prova_m1(vero, _FONTE_ESEMPIO, "palestre", stampa=righe.append,
+                      cartella=tmp_path / "prova", esegui_compito=con_firma)
+    assert rc == 1 and "Firme chieste: 1" in righe and righe[-1].endswith("firme chieste: 1")
+
+
+@pytest.mark.parametrize("caso", ["file", "forte", "tetto"])
+def test_prova_m1_comando_non_parte(tmp_path, monkeypatch, caso):
+    gas, registro = _forte_prova(monkeypatch, [])
+    vero = tmp_path / "vero"
+    vero.mkdir()
+    fonte = _FONTE_ESEMPIO
+    if caso == "file":
+        fonte = tmp_path / "manca.csv"
+    elif caso == "forte":
+        monkeypatch.delenv("GAS_CLAUDE_CLI")
+    else:
+        import datetime as _dt
+        (vero / ".gas_claude_cli_uso.json").write_text(json.dumps(
+            {"giorno": _dt.date.today().isoformat(), "usd": 999.0}), encoding="utf-8")
+    righe = []
+    assert gas.prova_m1(vero, fonte, "palestre", stampa=righe.append,
+                        cartella=tmp_path / "prova", esegui_compito=_in_processo(gas)) == 2
+    assert righe[-1].startswith("STOP:") and registro == []
+    assert not (tmp_path / "prova").exists()
+
+
+def test_prova_m1_figlio_ambiente_e_arresto(tmp_path, monkeypatch):
+    """R-998R7-2: il compito gira nel processo vero `gas.py sottofondo <id>` (cartella della
+    prova, Telegram vuoto, sessione propria); se non finisce in tempo il suo gruppo si ferma."""
+    import subprocess as _sp
+    import gas
+    chiamate, uccisi = [], []
+
+    class _Proc:
+        pid = 4242
+
+        def __init__(self, args, **kw):
+            chiamate.append((args, kw))
+
+        def wait(self, timeout=None):
+            if timeout and timeout > 60:
+                raise _sp.TimeoutExpired("gas", timeout)
+            return 0
+    monkeypatch.setattr(gas.subprocess, "Popen", _Proc)
+    monkeypatch.setattr(gas.os, "killpg", lambda pid, sig: uccisi.append((pid, sig)))
+    monkeypatch.setenv("TELEGRAM_BOT_TOKEN", "vero")
+    gas._esegui_compito_prova(tmp_path, "20261217-000000-abcdef", 3600)
+    args, kw = chiamate[0]
+    assert args[-2:] == ["sottofondo", "20261217-000000-abcdef"] and args[1].endswith("gas.py")
+    assert kw["cwd"] == str(tmp_path) and kw["start_new_session"] is True
+    assert kw["env"]["TELEGRAM_BOT_TOKEN"] == "" and kw["env"]["GAS_CWD"] == str(tmp_path)
+    assert os.environ["TELEGRAM_BOT_TOKEN"] == "vero"
+    assert uccisi and uccisi[0][0] == 4242
+
+
+def test_prova_m1_figlio_vero_forte_che_fallisce(tmp_path, monkeypatch):
+    """Integrazione: il figlio VERO parte, il forte (binario inesistente) fallisce, il compito
+    chiude «ko» e il comando stampa l'esito senza crash. Niente rete, niente Telegram."""
+    import gas
+    monkeypatch.setenv("GAS_CLAUDE_CLI", "1")
+    monkeypatch.setenv("GAS_CLAUDE_BIN", str(tmp_path / "claude-inesistente"))
+    monkeypatch.setenv("GAS_NO_DOTENV", "1")
+    monkeypatch.setenv("GAS_SOTTOFONDO_RIPRESE", "0")
+    vero = tmp_path / "vero"
+    vero.mkdir()
+    righe = []
+    rc = gas.prova_m1(vero, _FONTE_ESEMPIO, "palestre", stampa=righe.append,
+                      cartella=tmp_path / "prova")
+    assert rc == 1 and "Esito del compito: ko" in righe
+    assert righe[-1].startswith("ESITO DELLA PROVA: NON RIUSCITA — compito non riuscito")
+
+
+def test_prova_m1_figlio_ctrl_c_ferma_il_compito(tmp_path, monkeypatch):
+    """R-999R7-1: il Ctrl-C non arriva al figlio (sessione propria): lo ferma il padre."""
+    import gas
+    uccisi = []
+
+    class _Proc:
+        pid = 4343
+
+        def __init__(self, args, **kw):
+            self.attese = 0
+
+        def wait(self, timeout=None):
+            self.attese += 1
+            if self.attese == 1:
+                raise KeyboardInterrupt
+            return 0
+    monkeypatch.setattr(gas.subprocess, "Popen", _Proc)
+    monkeypatch.setattr(gas.os, "killpg", lambda pid, sig: uccisi.append(pid))
+    with pytest.raises(KeyboardInterrupt):
+        gas._esegui_compito_prova(tmp_path, "20261217-000000-abcdef", 3600)
+    assert uccisi == [4343]
+
+
+def test_prova_m1_comando_ctrl_c_somma_il_conto(tmp_path, monkeypatch):
+    """R-999R7-1 e mutante M4: interrotta col Ctrl-C, la prova somma comunque il consumo nel
+    conto vero e lo dice; rc 2."""
+    import datetime as _dt
+    gas, _ = _forte_prova(monkeypatch, [])
+    vero = tmp_path / "vero"
+    vero.mkdir()
+
+    def interrotto(cartella, ident, attesa):
+        (cartella / ".gas_claude_cli_uso.json").write_text(json.dumps(
+            {"giorno": _dt.date.today().isoformat(), "usd": 0.5}), encoding="utf-8")
+        raise KeyboardInterrupt
+    righe = []
+    rc = gas.prova_m1(vero, _FONTE_ESEMPIO, "palestre", stampa=righe.append,
+                      cartella=tmp_path / "prova", esegui_compito=interrotto)
+    assert rc == 2 and righe[-1].startswith("STOP: prova interrotta (Ctrl-C)")
+    uso = json.loads((vero / ".gas_claude_cli_uso.json").read_text(encoding="utf-8"))
+    assert abs(uso["usd"] - 0.5) < 1e-9
+
+
+def test_prova_m1_comando_avvisa_se_il_tetto_vero_e_raggiunto(tmp_path, monkeypatch):
+    """Mutante M10: dopo la prova, col tetto vero raggiunto, una riga lo dice."""
+    import datetime as _dt
+    gas, _ = _forte_prova(monkeypatch, [])
+    monkeypatch.setenv("GAS_CLAUDE_CLI_TETTO_USD", "1.0")
+    vero = tmp_path / "vero"
+    vero.mkdir()
+
+    def costoso(cartella, ident, attesa):
+        (cartella / ".gas_claude_cli_uso.json").write_text(json.dumps(
+            {"giorno": _dt.date.today().isoformat(), "usd": 1.5}), encoding="utf-8")
+    righe = []
+    gas.prova_m1(vero, _FONTE_ESEMPIO, "palestre", stampa=righe.append,
+                 cartella=tmp_path / "prova", esegui_compito=costoso)
+    assert "ATTENZIONE: con la prova il cervello forte ha raggiunto il tetto di oggi." in righe

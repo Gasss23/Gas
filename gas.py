@@ -6940,6 +6940,168 @@ class GasKernel:
             self._turno_sottofondo = False
             self._testo_operatore_turno = None
 
+PROVA_M1_FONTE_MAX = 5 * 1024 * 1024  # byte del file delle fonti della prova
+PROVA_M1_MARGINE_S = 300  # attesa oltre la durata massima del compito, poi il figlio si ferma
+_URL_PROVA = re.compile(r"https?://\S+")
+
+
+def _esegui_compito_prova(cartella: Path, ident: str, attesa_s: float) -> None:
+    """La prova M1 gira nel processo VERO del compito in sottofondo (`gas.py sottofondo
+    <id>`, come dopo `in_sottofondo`), nella cartella della prova: il suo tetto di tempo duro
+    ferma il figlio, mai il comando che stampa l'esito (R-998R7-2). Telegram spento nel
+    figlio (TELEGRAM_BOT_TOKEN vuoto: il .env non lo riempie, salta le variabili presenti)."""
+    import signal
+    env = dict(os.environ, TELEGRAM_BOT_TOKEN="", GAS_CWD=str(cartella))
+    proc = subprocess.Popen([sys.executable, str(Path(__file__).resolve()), "sottofondo", ident],
+                            cwd=str(cartella), env=env, stdin=subprocess.DEVNULL,
+                            stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+                            start_new_session=True)
+    def _ferma() -> None:
+        try:
+            os.killpg(proc.pid, signal.SIGTERM)
+        except Exception as e:
+            logging.warning("prova-m1: arresto del compito non riuscito: %s", e)
+        try:
+            proc.wait(timeout=10)
+        except Exception:
+            pass
+    try:
+        proc.wait(timeout=attesa_s)
+    except subprocess.TimeoutExpired:
+        logging.warning("prova-m1: il compito non è finito in tempo, fermato")
+        _ferma()
+    except BaseException:
+        # R-999R7-1: il Ctrl-C del terminale non arriva al figlio (sessione propria): senza
+        # questo resterebbe vivo a consumare il forte, fuori dal conto vero
+        _ferma()
+        raise
+
+
+def prova_m1(root_vero: Path, fonte: Path, tipo: str = "aziende",
+             stampa: Callable[[str], Any] = print, cartella: Optional[Path] = None,
+             esegui_compito: Optional[Callable[[Path, str, float], Any]] = None) -> int:
+    """`python gas.py prova-m1 <file-fonti> [tipo]` (prova M1 della roadmap, 17-12): «trova
+    10 potenziali clienti di tipo X e salvali in rubrica con la fonte», zero domande, come
+    compito in sottofondo, col cervello forte vero. Gira in una cartella a parte (rubrica,
+    storia e coda nuove: quella vera non cambia), senza messaggi Telegram, e il consumo del
+    forte entra nel conto vero di oggi (salvavita). Stampa l'esito. 0 = riuscita, 1 = non
+    riuscita, 2 = non partita. `esegui_compito` serve ai test. Mai eccezioni (§9)."""
+    import tempfile
+    try:
+        from modules import sottofondo as sf
+        fonte = Path(fonte)
+        if not fonte.is_file():
+            stampa(f"STOP: il file delle fonti non esiste: {fonte}")
+            return 2
+        if fonte.stat().st_size > PROVA_M1_FONTE_MAX:
+            stampa(f"STOP: il file delle fonti supera {PROVA_M1_FONTE_MAX // (1024 * 1024)} MB.")
+            return 2
+        if not _rung_disponibile("claude-cli", "GAS_CLAUDE_CLI"):
+            stampa("STOP: il cervello forte è spento (GAS_CLAUDE_CLI nel .env).")
+            return 2
+        if tetto_claude_cli_superato(root_vero) is not None:
+            stampa("STOP: il cervello forte ha raggiunto il tetto di oggi (o il conto è "
+                   "illeggibile): riprova domani.")
+            return 2
+        tipo = " ".join(str(tipo or "").split())[:80] or "aziende"
+        cartella = Path(cartella or tempfile.mkdtemp(prefix="gas-prova-m1-"))
+        subprocess.run(["git", "init", "-q", str(cartella)], check=True, capture_output=True)
+        (cartella / "fonti").mkdir(exist_ok=True)
+        copia = cartella / "fonti" / fonte.name
+        shutil.copyfile(fonte, copia)
+        uso_vero = Path(root_vero) / CLAUDE_CLI_USO_FILENAME
+        if uso_vero.is_file():  # il tetto della prova parte dal consumo vero di oggi
+            shutil.copyfile(uso_vero, cartella / CLAUDE_CLI_USO_FILENAME)
+        usato_inizio = _leggi_uso_claude_cli(cartella) or 0.0
+        compito = (f"Trova 10 potenziali clienti di tipo {tipo} nel file fonti/{fonte.name} e "
+                   "salvali in rubrica, ognuno con la fonte nelle note.")
+        stampa(f"Prova M1 — cartella di prova: {cartella} (rubrica a parte: la tua non cambia; "
+               "la cartella resta su disco, cancellala quando vuoi)")
+        stampa(f"Compito: {compito}")
+        ident, rifiuto = sf.accoda(cartella, compito, voce=False)
+        if ident is None:
+            stampa(f"STOP: {rifiuto}")
+            return 2
+        stampa(f"Lavoro in corso (fino a {round(sf._durata_max_s() / 60)} minuti, senza "
+               "messaggi Telegram; Ctrl-C ferma la prova)…")
+        interrotta = False
+        try:
+            (esegui_compito or _esegui_compito_prova)(
+                cartella, ident, sf._durata_max_s() + PROVA_M1_MARGINE_S)
+        except KeyboardInterrupt:  # R-999R7-1: compito già fermato, il conto si somma lo stesso
+            interrotta = True
+        finally:
+            # R-998R7-2: il consumo entra nel conto vero in ogni caso (anche se il compito
+            # è stato fermato dal tetto di tempo)
+            usato_fine = _leggi_uso_claude_cli(cartella)
+            if usato_fine is None:
+                stampa("ATTENZIONE: consumo della prova illeggibile, non aggiunto al conto vero.")
+                costo = None
+            else:
+                costo = max(0.0, usato_fine - usato_inizio)
+                if costo > 0 and not registra_uso_claude_cli(Path(root_vero), costo):
+                    stampa("ATTENZIONE: consumo della prova non aggiunto al conto vero.")
+        if interrotta:
+            stampa("STOP: prova interrotta (Ctrl-C): compito fermato, consumo aggiunto al conto "
+                   "vero.")
+            return 2
+        job = sf._leggi(cartella / sf.CARTELLA / f"{ident}.json") or {}
+        piano = sf._leggi_piano(cartella, ident)
+        kernel = GasKernel.per_sottofondo(str(cartella))
+        contatti = kernel.memory.leggi_contatti() or []
+        # R-998R7-5: conta solo i contatti presi davvero dal file (chiave o nome nel testo
+        # delle fonti) con la fonte nelle note
+        testo_fonte = copia.read_text(encoding="utf-8", errors="replace").casefold()
+        nome_fonte = fonte.name.casefold()
+
+        def _dal_file(c: Dict[str, Any]) -> bool:
+            return any(str(c.get(campo) or "").strip().casefold() in testo_fonte
+                       for campo in ("chiave", "nome") if str(c.get(campo) or "").strip())
+
+        def _con_fonte(c: Dict[str, Any]) -> bool:
+            note = str(c.get("note") or "").casefold()
+            return "fonte" in note or nome_fonte in note
+
+        buoni = [c for c in contatti if _dal_file(c) and _con_fonte(c)]
+        firme = len(kernel.memory.get_pending_approvals() or [])
+        risposta = str(job.get("risposta") or "")
+        stampa(f"Esito del compito: {job.get('stato', '?')}")
+        stampa(f"Turni: {sf._leggi_continuazioni(cartella, ident) + 1}")
+        if piano:
+            stampa(sf._riga_passi(piano))
+        stampa(f"Contatti in rubrica: {len(contatti)} (presi dal file e con la fonte nelle "
+               f"note: {len(buoni)})")
+        stampa(f"Firme chieste: {firme}")
+        if risposta:
+            stampa(f"Risposta finale di Gas: {risposta}")
+        if costo is not None:
+            stampa(f"Costo: {costo:.4f} $ equivalenti, aggiunti al conto di oggi del forte.")
+            if tetto_claude_cli_superato(root_vero) is not None:
+                stampa("ATTENZIONE: con la prova il cervello forte ha raggiunto il tetto di oggi.")
+        motivi = []
+        if job.get("stato") != "ok":
+            motivi.append(f"compito non riuscito ({_breve_prova(job.get('errore'))})")
+        if len(buoni) < 10:
+            motivi.append(f"contatti presi dal file con la fonte: {len(buoni)} su 10")
+        if firme:
+            motivi.append(f"firme chieste: {firme}")
+        if "?" in _URL_PROVA.sub("", risposta):
+            motivi.append("la risposta finale contiene una domanda")
+        stampa("ESITO DELLA PROVA: " + ("RIUSCITA" if not motivi
+                                        else "NON RIUSCITA — " + "; ".join(motivi)))
+        return 0 if not motivi else 1
+    except Exception as e:  # §9
+        logging.warning("prova-m1: interrotta: %s", e)
+        stampa(f"STOP: prova interrotta da un errore interno ({type(e).__name__}): vedi "
+               "gas_debug.log.")
+        return 2
+
+
+def _breve_prova(testo: Any) -> str:
+    testo = " ".join(str(testo or "").split())
+    return testo if len(testo) <= 160 else testo[:159] + "…"
+
+
 def doctor(root_dir: Optional[str] = None) -> int:
     """Auto-diagnosi di Gas: check di integrità senza consumare token LLM
     (solo ping minimi ai provider). Ritorna 0 se tutto OK/WARN, 1 se FAIL."""
@@ -8202,6 +8364,11 @@ def main():
         _ok, _frase = sottofondo.riprendi_al_boot(Path.cwd())
         print(_frase)
         sys.exit(0 if _ok else 1)
+    if len(sys.argv) > 1 and sys.argv[1] == "prova-m1":  # prova M1 dal vero (17-12)
+        if len(sys.argv) < 3:
+            print("Uso: python gas.py prova-m1 <file-fonti> [tipo di clienti]")
+            sys.exit(2)
+        sys.exit(prova_m1(Path.cwd(), Path(sys.argv[2]), " ".join(sys.argv[3:]) or "aziende"))
     if len(sys.argv) > 2 and sys.argv[1] == "sottofondo":  # fetta 3: processo separato
         from modules import sottofondo
         _root = Path.cwd()

@@ -13142,6 +13142,25 @@ try:
         check("T105g voce con finestra contaminata: in_sottofondo alla firma, nessun processo",
               len(_res105g) == 1 and _res105g[0].get("cancello") in ("in_attesa", "negata")
               and len(_avviati105) == 3, str(_ev105g)[:300])
+        # g2) verifica esterna #490 V-1: a TESTO, un file letto nel turno (lettura vera, che
+        # riesce) contamina la finestra: in_sottofondo va alla firma o è negato, mai avviato
+        _k105g2 = kernel_tmp()
+        (Path(_k105g2.root) / "pagina.txt").write_text("testo letto da fuori", encoding="utf-8")
+        gas.ClaudeCliClient = _cli105([
+            {"testo": "", "chiamate": [{"nome": "read_file",
+                                        "argomenti": {"relative_path": "pagina.txt"}}]},
+            {"testo": "", "chiamate": [{"nome": "in_sottofondo", "argomenti": {"compito": "z"}}]},
+            {"testo": "In attesa.", "chiamate": []}])
+        _ev105g2 = list(_k105g2.run_turn("leggi pagina.txt e poi fallo in sottofondo",
+                                         cervello="forte"))
+        _res105g2 = [e for e in _ev105g2 if e["type"] == "tool_res"]
+        check("T105g2 testo con lettura vera nel turno: in_sottofondo alla firma, nessun processo",
+              len(_res105g2) == 2 and "testo letto da fuori" in _res105g2[0]["output"]
+              and _res105g2[1].get("cancello") in ("in_attesa", "negata")
+              and not _res105g2[1]["output"].startswith("Compito avviato")
+              and len(_avviati105) == 3
+              and not list((Path(_k105g2.root) / _sf105.CARTELLA).glob("2*.json")),
+              str(_ev105g2)[:400])
         check("T105e avvio fallito: diniego, coda libera",
               _out105e.startswith("Operazione negata") and _sf105.attivo(_k105e.root) is None,
               _out105e)
