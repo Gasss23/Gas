@@ -1,17 +1,21 @@
-# Ultimo report — 2026-12-17 — CRM: deal forex sbagliato tolto dal CRM del Mac
+# Ultimo report — 2026-12-17 — CRM: deal forex sbagliato tolto dal CRM del Mac; main 57bb9871 unito nella #493
 
 ## DECISIONI UMANE RICHIESTE
 
-1. Merge della PR #493 (solo `reports/`): se il bot dà APPROVATO senza riserve la mergia l'agente; altrimenti decide l'operatore.
-2. Quando ci sono: le cifre del deal CPA e di quello misto rebate + CPA, all'agente in chat.
+1. Merge della PR #493 (report, stato e memoria del revisore; nessun codice nuovo rispetto a main): se il bot dà APPROVATO senza riserve la mergia l'agente; altrimenti decide l'operatore.
+2. Sul Mac: `git pull` in `~/Gas` e riavvio di server voce, ascolto e bot Telegram (il Mac è fermo a d1297918; da allora main ha cambiato `gas.py`, memoria, bot Telegram, cancello e backup cifrato). Comandi in «Da fare sul Mac» dello stato.
+3. Quando ci sono: le cifre del deal CPA e di quello misto rebate + CPA, all'agente in chat.
 
 ## Esito
 
-1. **Deal forex sbagliato tolto**: FATTA. L'operatore non voleva più vederlo, neanche spento, e non voleva un comando nuovo nel CRM. L'agente ha preparato un comando una tantum (Python dalla cartella di Gas, con la transazione e il diario del CRM), provato prima su un database di prova poi cancellato. Il comando toglie solo quel deal, e solo se è spento e nessun cliente ci è mai stato sopra; altrimenti si ferma senza cambiare niente. Conferma dell'operatore in chat («perfect»), senza output incollato.
-2. **Stato del progetto** (PR #493): FATTA. Riga del CRM in «Fatti sul Mac», senza cifre.
-3. **Comando «togli deal» nel CRM**: SALTATA — scelta dell'operatore («non c'è bisogno»).
-4. **Deal CPA e deal misto rebate + CPA**: DEFERITA — in trattativa.
+1. **Deal forex sbagliato tolto**: FATTA e VERIFICATA. Comando una tantum preparato dall'agente (transazione e diario del CRM), provato prima su un database di prova poi cancellato; toglie solo quel deal, solo se spento e mai usato da un cliente. Verificato il 17-12 con `deal-elenco` incollato dall'operatore in chat: restano solo i 2 deal rebate (oro e forex). Chiude la V-1 BASSA del bot sulla #493 (prova mancante).
+2. **Merge di main 57bb9871 nel ramo** (la #493 era in conflitto dopo #487 e #489): FATTA, commit f98068e7. Conflitti solo nei log di sessione, tenuti dal ramo (regola 3 di `reports/lavoro_parallelo.md`). Review #1004-MERGE-CRM: APPROVATO CON RISERVE, tre BASSE (R-1004-1/2/3), tutte portate nello stato in questo commit. Test sull'albero unito: telegram_voce + CRM 368 passed, kernel 1396 PASS / 0 FAIL.
+3. **Stato del progetto**: FATTA. #483, #485, #486, #487 e #489 tra le mergiate, «PR aperte» rifatta dall'API, verdetti finali del bot sulle PR arrivate con main; dalla review #1004: limiti della #483, riserve della #472 chiuse dalla #483, secondo passaggio di M1 e seconda verifica esterna della #489, R-991BOT-1 segnata chiusa dalla #485, pull del Mac tra le cose da fare.
+4. **Note del bot sulla #493 (su 667689d2)**: V-1 BASSA chiusa (punto 1); V-2 COSMETICA falsa: la regola «Fatti sul Mac dell'operatore» sta in CLAUDE.md riga 29, dentro il §3, quindi la citazione «CLAUDE.md §3» è giusta (lo conferma il revisore #1004); V-3 COSMETICA chiusa (riga «Ultimo aggiornamento» dello stato).
+5. **Comando «togli deal» nel CRM**: SALTATA — scelta dell'operatore («non c'è bisogno»).
+6. **Deal CPA e deal misto rebate + CPA**: DEFERITA — in trattativa.
 
 ## Anomalie
 
-- Il container della sessione è stato sostituito durante il lavoro: niente perso, tutto era già su GitHub.
+- Nel container nuovo mancavano le dipendenze dei test (`openai`): installate con `pip install -r requirements.txt -r requirements-dev.txt`, poi tutto verde.
+- La #493 e la #495 riscrivono la stessa riga #489 dello stato: chi mergia per secondo avrà un conflitto (avviso del revisore #1004).
