@@ -90,6 +90,10 @@ _avvisi_rete: Dict[str, List[float]] = {}  # avviso → [ora dell'ultimo scritto
 # elemento e non un intero: niente «global» nel modulo del bot (T78p, R-730-2).
 _avvisi_rete_persi: List[int] = [0]
 _avvisi_rete_lock = threading.Lock()
+# Verifica esterna #478 V-2: se il filtro sbaglia lo si scrive UNA volta, su un registro
+# figlio (i filtri di `log` non valgono per i record dei figli: niente giro su se stesso).
+_log_filtro_rete = logging.getLogger(__name__ + ".filtro_rete")
+_filtro_rete_rotto_detto: List[bool] = [False]
 
 
 def _ora_rete() -> float:
@@ -111,7 +115,16 @@ class _FiltroRete(logging.Filter):
     def filter(self, record: logging.LogRecord) -> bool:
         try:  # §9 (cosmetica #967): se il filtro sbaglia, l'avviso passa com'è
             return self._filtra(record)
-        except Exception:
+        except Exception as e:
+            try:
+                if not _filtro_rete_rotto_detto[0]:
+                    _filtro_rete_rotto_detto[0] = True
+                    _log_filtro_rete.warning("Filtro degli avvisi di rete in errore (%s: %s): "
+                                             "questo avviso passa senza filtro, gli altri errori del filtro "
+                                             "non si scrivono più",
+                                             type(e).__name__, e)
+            except Exception:
+                pass
             return True
 
     def _filtra(self, record: logging.LogRecord) -> bool:
@@ -125,8 +138,13 @@ class _FiltroRete(logging.Filter):
                 voce[1] += 1
                 return False
             taciuti = int(voce[1]) if voce else 0
-            if voce is None and len(_avvisi_rete) >= AVVISI_RETE_MAX:
-                # Verifiche esterne #474 V-2, #478 V-2 e #479 V-1: si toglie UN avviso.
+            if voce is not None:
+                # Bot su eb3d8bb2 (#479) V-1: la voce scaduta riparte da zero e i suoi
+                # tentativi di prima (lo scritto più i taciuti) vanno nel totale di `_rete_tornata`.
+                _avvisi_rete_persi[0] += 1 + taciuti
+            elif len(_avvisi_rete) >= AVVISI_RETE_MAX:
+                # Verifica esterna #474 V-2, bot su 28c7129e (#478) V-2 e verifica esterna
+                # #479 V-1 (su 703db7fe): si toglie UN avviso.
                 # Prima uno con l'intervallo scaduto e senza taciuti: non tace più niente e
                 # non ha conteggi. Se non c'è, quello scritto da più tempo, e i suoi tentativi
                 # passano nel totale di `_rete_tornata`: si perde solo il suo «(altre N
