@@ -1,13 +1,20 @@
-# Diff della sessione — 2026-12-17 — Firme a voce (R8)
+# Diff della sessione — 2026-12-17 — Firme a voce: riserve basse della #489
 
-Ramo `claude/voce-firme`, base origin/main 5c90f36a. Si riscrive a ogni sessione; la storia completa sta in git.
+Ramo `claude/voce-firme-basse`, base origin/main 57bb9871. Si riscrive a ogni sessione; la storia completa sta in git.
 
-- `modules/gate/gate.py`: lista bianca `FIRMABILI_A_VOCE` (solo `avvisa_operatore`) e `firmabile_a_voce` (lista + cancello UNCERTAIN, mai eccezioni). Serve a tenere la politica nel cancello.
-- `modules/telegram/bot.py`: firme a voce. Contiene lo stato in memoria per chat, la rilettura dopo il turno di un vocale, «Procedi»/«Annulla» nel vocale dopo e la chiusura a ogni altro messaggio (anche foto o trascrizione fallita, R-995-1). Un «Procedi»/«Annulla» fa cadere anche la domanda «sì» di annullo/merge a voce (V-1 bot #489). `_turno_con_finale` raccoglie le azioni messe in attesa dal cancello.
-- `tests/test_unit_telegram_voce.py`: 20 funzioni di test nuove sulle firme a voce (più i casi parametrizzati), con la coda vera.
-- `tests/test_unit_kernel.py`: T127, round-trip col kernel vero (§7).
-- `reports/design_cancello.md`: nuova §4g «Firme a voce».
-- `reports/roadmap.md`: riga R8 «Firme a voce» da ⏳ a 🟡, con cosa è fatto e cosa resta da decidere.
-- `reports/stato_progetto.md`: PR #489 e #487 tra le aperte, riserve della #489.
+- `modules/telegram/bot.py`:
+  - la firma a voce la chiude solo il suo mittente (`prendi_di`/`togli_di`);
+  - risposta di ripiego dopo `resolve_approval`;
+  - «Procedi» senza firma né richieste in coda non tocca la domanda «sì»;
+  - filtro del testo letto a voce: domini, email, alfabeto.
+- `tests/test_unit_telegram_voce.py`: test nuovi su:
+  - altro membro (testo, foto, vocale non capito);
+  - esito illeggibile;
+  - spia su `conferma_annullo`;
+  - domini, email e omoglifi;
+  - casi italiani che restano rileggibili.
+- `reports/design_cancello.md`: §4g aggiornata.
+- `reports/roadmap.md`: R8, riga di ElevenLabs corretta e riga delle firme a voce.
+- `reports/stato_progetto.md`: #487 e #489 tolte dalle PR aperte, riserve della #489 aggiornate.
 - `reports/ultimo_report.md`, `reports/handoff.md`, `reports/diff_sessione.md`: report di fine task.
-- `.claude/agents/memoria_revisore.md`: righe #995, #996 e #997, nei commit del revisore.
+- `.claude/agents/memoria_revisore.md`: righe #998, #999 e #1000.
