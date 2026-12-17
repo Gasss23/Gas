@@ -1402,6 +1402,11 @@ class TestWorkflow:
                 in piatto)
         assert 'senza nessun finding il verdetto è "APPROVATO"' in piatto
         assert "vale come NO definitivo" in piatto and "caso #466 su 8b360d64" in piatto
+        # Verifica esterna #473 V-2: niente spinta a tacere le note minori per avere APPROVATO.
+        assert ('"APPROVATO", ma prima di scriverlo cerca di più, come chiede il protocollo'
+                in piatto) and "una nota minore taciuta" in piatto
+        # Review #974-BOT, cosmetica 1: come riconoscere il proprio check.
+        assert "pubblicato dalla GitHub App, senza workflow" in piatto
 
 
 # ---------------------------------------------------------------------------
@@ -1694,6 +1699,125 @@ class TestEtichettaDecide:
         assert testo.count(titolo) == 1
         v = _verdetto("APPROVATO", [], testo.replace(titolo, "VERIFICA ESTERNA #466 — APPROVATO"))
         assert be.decidi(v, SHA, SHA) == ("APPROVE", "verdetto APPROVATO senza finding ALTA/MEDIA")
+
+    def test_479_citazioni_di_verifiche_passate_non_sono_titoli(self):
+        """Bot #479 su 032a780e (15-12): nei CLAIM VERIFICATI le righe «- Verifica esterna
+        #478 V-1 (…): VERO dalla lettura» erano lette come titoli fuori formato → failure
+        «verdetto ambiguo». Sono citazioni di finding passati: non contano come titoli."""
+        testo = (DATI / "verdetto_479_032a780e.txt").read_text(encoding="utf-8")
+        assert "- Verifica esterna #478 V-1 (taglio delle scartate): VERO" in testo
+        v = _verdetto("APPROVATO CON RISERVE", [_f("V-1", "BASSA")], testo)
+        assert be.decidi(v, SHA, SHA) == ("APPROVE",
+                                          "verdetto APPROVATO CON RISERVE senza finding ALTA/MEDIA")
+
+    # R-986BOT-1 (review #986-BOT, BOCCIATO): la prima versione esentava a lista nera di
+    # parole di esito; queste 16 righe passavano da COMMENT ad APPROVE con merge autonomo.
+    RIGHE_AVVERSARIE_986 = [
+        "Verifica esterna #480 V-1 boccia la PR",
+        "Verifica esterna #480 V-1 respinge la PR",
+        "Verifica esterna #480 V-1: FALLITA",
+        "Verifica esterna #480 V-1: KO",
+        "Verifica esterna #480 V-1: FAILED",
+        "Verifica esterna #480 V-1: REJECTED",
+        "Verifica esterna #480 V-1: NOT APPROVED",
+        "Verifica esterna #480 V-1: \u274c",
+        "Verifica esterna #480 V-1 rigettata",
+        "Verifica esterna #480 V-1: disapprovata",
+        "Verifica esterna #480 V-1: la PR non passa",
+        "Verifica esterna #480 V-1: non mergiare",
+        "Verifica esterna #480 V-1 \u2014 esito: NO",
+        "Verifica esterna #480 V-1: BOCCI\u0410TO",
+        "Verifica esterna su 3b92254 V-1: KO",
+        "Verifica esterna su 3b92254 V-1 FALLITA",
+    ]
+
+    @pytest.mark.parametrize("riga,citazione", [
+        ("- Verifica esterna #478 V-1 (taglio delle scartate): VERO dalla lettura.", True),
+        ("- Verifica esterna #474 V-4: VERO.", True),
+        ("* Verifica esterna PR #12 V-3: FALSO, è ancora aperta", True),
+        ("- Verifica esterna su 558e1d85 V-2 (BASSA): PARZIALE", True),
+        ("- Verifica esterna su 558e1d85 V-2 (BASSA): chiusa nella #480", False),  # non VERO/FALSO
+        ("- Verifica esterna #479 V-1: BOCCIATO", False),
+        ("- Verifica esterna #478 V-2 approvata", False),
+        ("- Verifica esterna #478: VERO", False),           # niente id di finding
+        ("VERIFICA ESTERNA #479 V-1 \u2014 APPROVATO", False),
+        ("\u274c Verifica esterna #478 V-1: VERO", False),  # davanti solo segni d'elenco
+        ("- Verifica esterna #478 V-1: VERO, ma la PR va respinta", False),  # seconda barriera
+        ("- Verifica esterna #478 V-1: VERO, negata", False),
+    ] + [(r, False) for r in RIGHE_AVVERSARIE_986])
+    def test_citazione_di_finding_passato(self, riga, citazione):
+        assert bool(be._CITAZIONE_FINDING_PASSATO.match(riga)) is citazione
+        testo = (f"VERIFICA ESTERNA #480 \u2014 APPROVATO\nCLAIM VERIFICATI:\n{riga}\n"
+                 "FINDING: nessuno\n")
+        v = _verdetto("APPROVATO", [], testo)
+        esito = be.decidi(v, SHA, SHA)
+        if citazione:
+            assert esito[0] == "APPROVE"
+        else:
+            assert esito == ("COMMENT",
+                             "riga del verdetto fuori dal formato del protocollo: verdetto ambiguo")
+        # R-987BOT-1: con una citazione di finding passati il merge lo decide sempre l'operatore
+        assert be.merge_autonomo(esito[0], v, False) is False
+
+    # R-987BOT-1 (review #987-BOT, BOCCIATO): con la parentesi e la coda libere queste righe
+    # passavano da COMMENT ad APPROVE con merge autonomo. Una gravità bloccante nella
+    # citazione la lascia titolo (come R-672-1); la coda libera dà il sì senza merge autonomo.
+    @pytest.mark.parametrize("riga", [
+        "- Verifica esterna #480 V-1 (ALTA): FALSO, ancora aperta",
+        "- Verifica esterna #480 V-1 (MEDIA): VERO",
+        "- Verifica esterna su 3b92254 V-1 (ALTA): FALSO",
+        "- Verifica esterna #480 V-1 (HIGH): FALSO",
+        "- Verifica esterna #480 V-1: FALSO, resta MEDIA",
+    ])
+    def test_citazione_con_gravita_bloccante_resta_titolo(self, riga):
+        assert be._CITAZIONE_FINDING_PASSATO.match(riga)
+        self._resta_titolo(riga)
+
+    # R-988BOT-1, R-989BOT-1, R-990BOT-1: un «\r» seguito da testo o un tag HTML nasconde un
+    # secondo titolo nella stessa riga di `_RIGA_TITOLO`: non è una citazione, resta un titolo
+    # fuori formato (com'era prima).
+    @pytest.mark.parametrize("riga", [
+        "- Verifica esterna #478 V-1: VERO\rVERIFICA ESTERNA #480 \u2014 KO",
+        "- Verifica esterna #478 V-1 (BASSA): FALSO\rx",
+        "- Verifica esterna #478 V-1 (x\rVERIFICA ESTERNA #480 \u2014 KO\ry): VERO",  # R-989BOT-1
+        "- Verifica esterna #478\rV-1: VERO",  # anche nei tratti di spazio
+        "- Verifica esterna #478 V-1 (x<br>VERIFICA ESTERNA #480 \u2014 KO<br>y): VERO",  # R-990BOT-1
+        "- Verifica esterna #478 V-1: VERO<p>VERIFICA ESTERNA #480 \u2014 KO</p>",
+        "- Verifica esterna #478 V-1 (x</li><li>VERIFICA ESTERNA #480 \u2014 KO): FALSO",
+        "- Verifica esterna #478 V-1 (bocciata): VERO",  # parole di esito anche nella parentesi
+        "- Verifica esterna #478 V-1: VERO\r ma KO",
+        "- Verifica esterna #478 V-1: VERO\r\r",
+    ])
+    def test_citazione_con_ritorno_a_capo_resta_titolo(self, riga):
+        assert not be._CITAZIONE_FINDING_PASSATO.match(riga)
+        self._resta_titolo(riga)
+
+    def _resta_titolo(self, riga):
+        testo = (f"VERIFICA ESTERNA #480 \u2014 APPROVATO\nCLAIM VERIFICATI:\n{riga}\n"
+                 "FINDING: nessuno\n")
+        v = _verdetto("APPROVATO", [], testo)
+        esito = be.decidi(v, SHA, SHA)
+        assert esito == ("COMMENT",
+                         "riga del verdetto fuori dal formato del protocollo: verdetto ambiguo")
+        assert be.merge_autonomo(esito[0], v, False) is False
+
+    @pytest.mark.parametrize("riga", [
+        "- Verifica esterna #480 V-1: FALSO, KO, non mergiare",
+        "- Verifica esterna #480 V-1: VERO, ma da bocciare",
+        "- Verifica esterna #476 V-2 (BASSA): VERO",
+        "- Verifica esterna #476 V-2 (BASSA): VERO\r",  # a-capo CRLF: resta una citazione
+        "- Verifica esterna #476 V-2 (soglia <= 5): VERO",  # «<=» non è un tag
+    ])
+    def test_citazione_con_coda_libera_senza_merge_autonomo(self, riga):
+        testo = (f"VERIFICA ESTERNA #480 \u2014 APPROVATO\nCLAIM VERIFICATI:\n{riga}\n"
+                 "FINDING: nessuno\n")
+        v = _verdetto("APPROVATO", [], testo)
+        esito = be.decidi(v, SHA, SHA)
+        assert esito == ("APPROVE", "verdetto APPROVATO senza finding ALTA/MEDIA")
+        assert be.merge_autonomo(esito[0], v, False) is False
+        # senza la citazione lo stesso verdetto ha il merge autonomo: è la citazione a toglierlo
+        v2 = _verdetto("APPROVATO", [], testo.replace(riga + "\n", ""))
+        assert be.merge_autonomo(be.decidi(v2, SHA, SHA)[0], v2, False) is True
 
     def test_394_parola_di_gravita_nel_corpo_non_e_una_gravita(self):
         """Bot #394 su 73dbff1b (21 nov): V-1 (BASSA) diceva «sui termini gravi del bot»
@@ -2225,6 +2349,52 @@ class TestMergeAutonomo:
         assert "Merge autonomo" not in json.loads((tmp_path / "review.json").read_text())["body"]
 
 
+# Righe che il filtro toglie e righe che lascia (bloccanti): usate dai test e dalla prova
+# dei mutanti qui sotto, così chi verifica può rifarla (verifica esterna #476 V-2).
+_FORME_TOLTE = [
+    "Nessun finding ALTA o MEDIA.",
+    "Nessun finding ALTA/MEDIA.",
+    "**Nessuna ALTA o MEDIA.**",
+    "- Nessun finding ALTA né MEDIA",
+    "Nessuna riserva MEDIA",
+    # bot #469 su 05e31774, V-1: forme che il filtro prima non riconosceva
+    "1. Nessun finding ALTA o MEDIA.",
+    "2) Nessun finding ALTA o MEDIA",
+    "- Nessun finding\u00a0ALTA o\u00a0MEDIA.",
+    "Nessun\u202ffinding ALTA o MEDIA.",
+    "Nessun finding di gravità ALTA o MEDIA.",
+    "Nessuna riserva di gravita MEDIA",
+    "Nessun finding ALTA o MEDIA rilevato.",
+    "Nessuna riserva ALTA o MEDIA emersa in questa PR.",
+    "Nessun finding ALTA o MEDIA in questa PR",
+    # R-984BOT-1 (bot sull'head finale della #476): grassetto attorno al numero, NBSP in testa
+    "**1.** Nessun finding ALTA o MEDIA.",
+    "1. **Nessun finding ALTA o MEDIA.**",
+    "\u00a0Nessun finding ALTA o MEDIA.",
+]
+_FORME_BLOCCANTI = [
+    "Nessun finding ALTA o MEDIA, ma V-5 è MEDIA.",
+    "Nessun finding ALTA tranne V-2 (MEDIA).",
+    "NESSUN finding ALTA o MEDIA.",
+    "Nessun finding ALTA o MEDIA. V-6: grave.",
+    "Nessun problema ALTA",
+    "Nessun finding ALTA, MEDIA",
+    "1. Nessun finding ALTA o MEDIA, ma V-2 è MEDIA.",
+    "Nessun finding ALTA o MEDIA rilevato, tranne V-3 (MEDIA).",
+    "Nessun finding ALTA o MEDIA in questa PR; V-4 MEDIA nella prossima.",
+    "Nessun finding di gravità ALTA o MEDIA salvo V-2",
+    "12345. Nessun finding ALTA o MEDIA.",
+    "1.5 Nessun finding ALTA o MEDIA.",
+    "NESSUN finding di gravità ALTA o MEDIA.",
+    # R-979BOT-1: il numero d'elenco vuole il suo punto o parentesi, e cifre ASCII
+    "1 Nessun finding ALTA o MEDIA.",
+    "123Nessun finding ALTA o MEDIA.",
+    "\u0661. Nessun finding ALTA o MEDIA.",
+    "Nessun finding ALTA o MEDIA rilevat.",
+    "Nessun finding ALTA o MEDIA?",  # il punto finale è un punto, non un carattere qualsiasi
+]
+
+
 class TestNessunFindingGrave:
     """Falso rosso #464 (fd716857, 11-12): la frase finale «Nessun finding ALTA o MEDIA.»
     bloccava una verifica con sole BASSE e COSMETICHE. Si toglie solo la riga intera."""
@@ -2245,50 +2415,52 @@ class TestNessunFindingGrave:
     def test_464_non_blocca_piu(self):
         assert be.decidi(self._v(self.TESTO_464), SHA, SHA)[0] == "APPROVE"
 
-    @pytest.mark.parametrize("riga", [
-        "Nessun finding ALTA o MEDIA.",
-        "Nessun finding ALTA/MEDIA.",
-        "**Nessuna ALTA o MEDIA.**",
-        "- Nessun finding ALTA né MEDIA",
-        "Nessuna riserva MEDIA",
-        # bot #469 su 05e31774, V-1: forme che il filtro prima non riconosceva
-        "1. Nessun finding ALTA o MEDIA.",
-        "2) Nessun finding ALTA o MEDIA",
-        "- Nessun finding\u00a0ALTA o\u00a0MEDIA.",
-        "Nessun\u202ffinding ALTA o MEDIA.",
-        "Nessun finding di gravità ALTA o MEDIA.",
-        "Nessuna riserva di gravita MEDIA",
-        "Nessun finding ALTA o MEDIA rilevato.",
-        "Nessuna riserva ALTA o MEDIA emersa in questa PR.",
-        "Nessun finding ALTA o MEDIA in questa PR",
-    ])
+    @pytest.mark.parametrize("riga", _FORME_TOLTE)
     def test_frase_intera_non_conta(self, riga):
         testo = "FINDING:\n- V-1 (BASSA) — x.\n" + riga + "\n"
         assert be._gravita_nel_testo(testo) == {"BASSA"}
 
-    @pytest.mark.parametrize("riga", [
-        "Nessun finding ALTA o MEDIA, ma V-5 è MEDIA.",
-        "Nessun finding ALTA tranne V-2 (MEDIA).",
-        "NESSUN finding ALTA o MEDIA.",
-        "Nessun finding ALTA o MEDIA. V-6: grave.",
-        "Nessun problema ALTA",
-        "Nessun finding ALTA, MEDIA",
-        "1. Nessun finding ALTA o MEDIA, ma V-2 è MEDIA.",
-        "Nessun finding ALTA o MEDIA rilevato, tranne V-3 (MEDIA).",
-        "Nessun finding ALTA o MEDIA in questa PR; V-4 MEDIA nella prossima.",
-        "Nessun finding di gravità ALTA o MEDIA salvo V-2",
-        "12345. Nessun finding ALTA o MEDIA.",
-        "1.5 Nessun finding ALTA o MEDIA.",
-        "NESSUN finding di gravità ALTA o MEDIA.",
-        # R-979BOT-1: il numero d'elenco vuole il suo punto o parentesi, e cifre ASCII
-        "1 Nessun finding ALTA o MEDIA.",
-        "123Nessun finding ALTA o MEDIA.",
-        "\u0661. Nessun finding ALTA o MEDIA.",
-        "Nessun finding ALTA o MEDIA rilevat.",
-    ])
+    @pytest.mark.parametrize("riga", _FORME_BLOCCANTI)
     def test_frase_con_altro_resta_bloccante(self, riga):
         testo = "FINDING:\n- V-1 (BASSA) — x.\n" + riga + "\n"
         assert be._gravita_nel_testo(testo) & {"ALTA", "MEDIA"}
+
+    MUTANTI = {
+        "senza numero d'elenco": lambda p, sp: p.replace(
+            "(?:[0-9]{1,3}[.)][ \\t\\u00a0\\u202f*_]*)?", ""),
+        "senza grassetto dopo il numero": lambda p, sp: p.replace(
+            "[.)][ \\t\\u00a0\\u202f*_]*", "[.)][ \\t\\u00a0\\u202f]*"),
+        "senza U+00A0 in testa": lambda p, sp: p.replace(
+            "^[ \\t\\u00a0\\u202f>*_•-]*", "^[ \\t\\u202f>*_•-]*"),
+        "[.)] facoltativo": lambda p, sp: p.replace("[0-9]{1,3}[.)]", "[0-9]{1,3}[.)]?"),
+        "cifre non ASCII": lambda p, sp: p.replace("[0-9]{1,3}", "\\d{1,3}"),
+        "desinenza facoltativa": lambda p, sp: p.replace("[oaie])?", "[oaie]?)?"),
+        "senza «in questa PR»": lambda p, sp: p.replace(
+            f"(?:{sp}+in{sp}+questa{sp}+PR)?", ""),
+        "senza «di gravità»": lambda p, sp: p.replace(f"(?:{sp}+di{sp}+gravit[àa])?", ""),
+        "senza U+00A0": lambda p, sp: p.replace(sp, sp.replace("\u00a0", "")),
+        "senza «né»": lambda p, sp: p.replace("(?:/|o|e|né)", "(?:/|o|e)"),
+        "punto qualsiasi": lambda p, sp: p.replace(f"(?:{sp}*\\.)?", f"(?:{sp}*.)?"),
+    }
+
+    @pytest.mark.parametrize("nome", sorted(MUTANTI))
+    def test_mutanti_della_regex_si_vedono(self, nome):
+        """Verifica esterna #476 V-2: i mutanti della REGEX dichiarati nell'handoff della #476
+        (4 su 7: numero d'elenco, «[.)]?», «\\d», desinenza) più altri, rifatti qui da
+        chiunque.
+        I 3 mutanti su `merge_autonomo` non sono qui: li coprono i test del «no» al merge
+        autonomo (R-984BOT-2). Ogni mutante del filtro deve cambiare l'esito su almeno una
+        riga di _FORME_TOLTE o di _FORME_BLOCCANTI; l'originale le classifica tutte giuste."""
+        import re
+        orig = be._RIGA_NESSUN_GRAVE
+        assert all(orig.search(r) for r in _FORME_TOLTE)
+        assert not any(orig.search(r) for r in _FORME_BLOCCANTI)
+        mutato = self.MUTANTI[nome](orig.pattern, be._SP)
+        assert mutato != orig.pattern, f"il mutante «{nome}» non cambia niente: va riscritto"
+        m = re.compile(mutato, orig.flags)
+        cambiate = [r for r in _FORME_TOLTE + _FORME_BLOCCANTI
+                    if bool(m.search(r)) != bool(orig.search(r))]
+        assert cambiate, f"il mutante «{nome}» sopravvive: manca un caso di prova"
 
     def test_finding_vero_resta_bloccante(self):
         testo = self.TESTO_464.replace("Nessun finding", "- V-5 (MEDIA) — y.\nNessun finding")
