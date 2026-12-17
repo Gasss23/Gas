@@ -1,427 +1,256 @@
 # HANDOFF — Dossier di fine sessione
 
-**Sessione:** 2026-12-15 — R6, riserve minori della memoria (#463, #467)
+**Sessione:** 2026-12-15 — Bot: R-991BOT-1 e forma fissa delle citazioni (PR #485, sotto-chat di M1)
 
-Sotto-chat di M1. Ramo `claude/r6-riserve-minori` da main `79d2d668`. Richiesta di M1 del 15-12: le riserve minori ancora aperte della memoria R6 in «Riserve aperte», senza toccare la decisione 9.
+---
 
 ## §0 DECISIONI UMANE RICHIESTE
 
-1. Merge della PR #481 (https://github.com/Gasss23/Gas/pull/481) col sì dell'operatore, dopo bot e verifica esterna.
-2. Decisione 9 di `reports/stato_progetto.md` (scelta del pin applicata da M1 il 10-12): ancora da confermare dall'operatore; questa fetta non la tocca.
+1. Merge della PR #485 (https://github.com/Gasss23/Gas/pull/485). Numero e URL vengono dall'API (`gh api repos/Gasss23/Gas/pulls`, POST di questo giro). La PR tocca la macchina del bot, quindi il check è neutral e il merge lo decide l'operatore, tramite M1 (CLAUDE.md §10).
+
+---
 
 ## §1 SCOPE & ESITO FETTE
 
-- **Tipi del pin solo noti** (R-930CN-2, R-957CN-1, R-985CN-1): `FATTA`. `_tipi_diario_noti` (strumenti dello schema, del sottofondo, di segna_passo e manutenzione; tipi del kernel e dei moduli) e `tipi_noti` di `_riga_diario_pin`; tipi dei moduli riservati in `_tipo_diario_tool`.
-- **Esito solo dal kernel** (R-930CN-3, bot #447 V-1, #467 punto 4, R-985CN-2/3, R-986CN-1): `FATTA`. `_ESITO_PIN` sul separatore del kernel con [IN ATTESA], solo per le righe degli strumenti; `_senza_barre` sugli argomenti e sul nome riservato; [IN ATTESA] nel diario dal segnale del cancello (`_esito_diario(in_attesa=...)`).
-- **contatto_id nel diario dei lead**: `FATTA`. `_contatto_id_diario`; `contatto_id` in `_diario_log_tool`/`_diario_log`.
-- **Piccole** (U+FFFC; segno sulla lapide scritta, #467 punto 3; nota «non è nella rubrica»; schema di ricorda; R-935CN-1; test degli 11 salti): `FATTA`.
-- **Decisione 9 e riserve legate (R-932CN-3, Mn/Cn nel pin)**: `SALTATA — richiesta di M1: la decisione 9 aspetta l'operatore`.
-- **R-934CN-2, `ricorda` senza filtro, canonico prima dell'UPDATE, doppione «Azione già in attesa…», «approvata id=N» senza contatto_id**: `SALTATA — limiti dichiarati o cosmetiche preesistenti, nello stato`.
-- **Merge di origin/main `d1297918`** (#478, #477): `FATTA`. Codice unito in automatico; conflitti solo nei report. Review #988-CN-merge APPROVATO CON RISERVE (BASSE: conteggio dei test, #477 nella lista del pull, verdetto del bot sulla #477; chiuse in questo commit).
-- **Merge di origin/main `ffa92163`** (#468, solo documenti): `FATTA`. Conflitti solo nei report; nessun file del perimetro, revisore non richiesto.
-- **Secondo passaggio di sicurezza di M1 sulla #481**: OK. MEDIA-BASSA corretta (commit sopra 50c3aa1c, review #989-CN APPROVATO): nelle righe col nome riservato l'esito si cerca dopo il separatore del nome. Le due BASSE di M1 nello stato.
-- **Bot su 8cf5b9d6, V-1 BASSA** (strumento chiamato «tool_nome_riservato»): non riproducibile per il nome esatto (`_diario_log_tool` confronta il tipo restituito, review #990-CN); tenuta come irrigidimento: anche le varianti di maiuscole e spazi sono rimappate e col prefisso. Test round-trip in T126b. Review #990-CN APPROVATO CON RISERVE.
-- **PR**: `FATTA` — #481, etichetta `verifica`.
+- **Fetta 1 — R-991BOT-1** (chiusura decisa da M1): `FATTA` (e18143b8). `merge_autonomo` dice no con un a capo nascosto seguito da testo, con un commento HTML o con un tag che va a capo, cercati sul testo grezzo.
+- **Fetta 2 — forma fissa delle citazioni nel prompt** (V-2 del bot sulla #480 su 88e455d3): `FATTA` (e18143b8). Un test controlla che nessuna riga del prompt sembri un titolo.
+- **Fetta 3 — test sull'uid dell'orfano del backup**: `DEFERITA` — `_togli_provvisorio_orfano` arriva con la #482, non ancora mergiata. Va in una PR dopo il suo merge.
+- **Fetta 4 — 4 BASSE del secondo passaggio di M1 sulla #482**: `DEFERITA` — stessa ragione e stessa PR della fetta 3.
+
+---
 
 ## §2 GIT DIFF --STAT (sessione)
 
 ```
- .claude/agents/memoria_revisore.md |  12 +++
- gas.py                             | 142 +++++++++++++++++++++------
- modules/memory/store.py            |   7 +-
- reports/diff_sessione.md           |  20 ++--
+ .claude/agents/memoria_revisore.md |   6 ++++++
+ .github/workflows/verifica-bot.yml |   5 +++++
+ reports/diff_sessione.md           |  22 ++++++++++++++++------
  reports/handoff.md                 | n/d
- reports/stato_progetto.md          |  13 +--
- reports/ultimo_report.md           |  66 ++++---------
- tests/test_unit_kernel.py          | 194 +++++++++++++++++++++++++++++++++++--
+ reports/stato_progetto.md          |  24 +++++++++++++++---------
+ reports/ultimo_report.md           |  58 ++++++++++++++++++++++++++++++++++++++++++++++------------
+ scripts/bot_esito.py               |  17 +++++++++++++++++
+ tests/test_unit_verifica_bot.py    |  63 +++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
 ```
 
-NB: regola «n/d» — il conteggio di `reports/handoff.md` non è misurabile mentre lo si scrive; riga di totale tolta. Base: `ffa92163` (main).
+NB (regola «n/d»): il conteggio di `reports/handoff.md` non si può misurare mentre lo si scrive. Per questo la sua riga dice n/d e la riga di totale è tolta. Gli altri conteggi vengono da `git diff --cached --stat=400 d441e4d4` con i report in stage. La base è il merge-base con main dopo il riallineamento.
 
 ## §3 GIT LOG --ONELINE (sessione)
 
 ```
-8c59bf46 fix(memoria): R6 #481 — anche il nome «tool_nome_riservato» è riservato (irrigidimento, bot #481 V-1)
-ea513368 chore(revisore): memoria review #990 — APPROVATO CON RISERVE
-8cf5b9d6 docs(fine-task): R6 #481 — correzione del secondo passaggio di M1 (#989-CN), riserve basse nello stato
-d7a23002 fix(memoria): R6 #481 — nelle righe col nome riservato l'esito si cerca dopo il separatore del nome
-b6eddbb5 chore(revisore): memoria review #989 — APPROVATO
-50c3aa1c docs(fine-task): R6 #481 — merge di main con la #468, esiti di bot e verifica esterna su 3ee15e22, §3 completo
-6cda31c0 merge: origin/main ffa92163 (#468, solo documenti) in claude/r6-riserve-minori (PR #481)
-3ee15e22 docs(fine-task): R6 riserve minori — PR #481 nei report
-3a4f0186 docs(fine-task): R6 riserve minori — merge di main con #478 e #477 (#988-CN-merge), conteggi dei test corretti, #477 nella lista del pull
-b1c32849 chore(revisore): memoria review #988 — APPROVATO CON RISERVE
-f7e3ea56 merge: origin/main d1297918 (#478 #477) in claude/r6-riserve-minori
-0dbe229d docs(fine-task): R6 riserve minori della memoria — report, stato e dossier con le review #985-CN, #986-CN, #987-CN
-a864e186 fix(memoria): R6 R-986CN-1 — [IN ATTESA] nel diario solo dal segnale del cancello, mai dal testo dell'output
-407ffd9e chore(revisore): memoria review #987 — APPROVATO
-d8cadf58 fix(memoria): R6 riserve #985-CN — segna_passo e manutenzione tra i tipi noti, esito solo per le righe degli strumenti, [IN ATTESA] per ogni parcheggio
-e6736819 chore(revisore): memoria review #986 — APPROVATO CON RISERVE
-1e4036e8 fix(memoria): R6 riserve minori — tipi del pin solo noti, esito dal separatore del kernel, contatto_id nel diario dei lead
-87609acc chore(revisore): memoria review #985 — APPROVATO CON RISERVE
+f1bd0f7b fix(bot): V-1 del bot sulla #485 — _A_CAPO_NASCOSTO cercata anche sul testo pulito (un tag spezzato da un invisibile diventa un <br> vero)
+ca4ec8b9 chore(revisore): memoria review #994 — APPROVATO
+7b2cc863 Merge di origin/main d441e4d4 (#484, solo documenti) nel ramo della #485: stato unito a mano (regola 3), log di sessione del ramo
+32681e82 docs(fine-task): #485, report, stato e handoff con i verdetti #992-BOT e #993-BOT
+e18143b8 fix(bot): R-991BOT-1 — merge autonomo «no» con un a capo nascosto (\r, VT, FF, NEL, U+2028/U+2029 seguiti da testo) o un tag HTML che va a capo; prompt: i finding passati si citano come «V-1 della verifica esterna #N», mai a inizio riga (falsi rossi #479 e #480)
+d402d48b chore(revisore): memoria review #993 — APPROVATO
+58a53cd5 chore(revisore): memoria review #992 — APPROVATO CON RISERVE
 ```
 
-NB: qui ci sono tutti i commit del ramo dalla base, compresi quelli dei report; manca solo il commit di fine-task che contiene questo file, per costruzione. I merge portano in questo log solo i commit del ramo.
+NB: il commit di fine-task che contiene questo file non compare in questo log, per costruzione. 32681e82 è il fine-task del primo giro. 7b2cc863 è il merge di origin/main d441e4d4 (#484, solo documenti): stato unito, log di sessione del ramo tenuti, nessun file del perimetro.
 
 ## §4 VERDETTO DEL REVISORE (per commit motore)
 
-Sei verdetti integrali: #985-CN sul commit `1e4036e8`, #986-CN sul commit `d8cadf58`, #987-CN sul commit `a864e186`, #988-CN-merge sul merge di main, #989-CN sulla correzione del secondo passaggio di M1, #990-CN sull'irrigidimento del nome riservato.
+Due commit toccano la macchina del bot:
+- e18143b8, coperto dalla review #992-BOT sul primo diff e dalla #993-BOT sul delta che chiude R-992BOT-1;
+- f1bd0f7b, coperto dalla review #994-BOT (V-1 del bot su 32681e82).
 
-### Review #985-CN (commit 1e4036e8)
+Verdetti integrali, incollati:
 
-## VERDETTO: APPROVATO CON RISERVE
-
-Review **#985-CN**, ramo `claude/r6-riserve-minori` sopra main 79d2d668. Il diff staged tocca 3 file (+215/−30). Lo sha256 del diff staged è 1005e2e4, uguale prima e dopo la review; l'indice coincide col working tree.
-
-Prima della review ho letto CLAUDE.md (sez. 5, 8, 9), le riserve R6 in reports/stato_progetto.md (righe 140-141) e la memoria (#955-CN…#969-CN, lezioni sul pin del 10-12).
-
-**Prove sull'indice esportato**
-- Suite kernel: 1373 PASS, 0 FAIL, rc 0.
-- `pytest tests/test_unit_crm.py tests/test_unit_notte.py`: 520 passed.
-
-**Elementi del diff esaminati**
-1. `gas.py:3411` — `_tipi_diario_noti` mette insieme `tools_schema`, STRUMENTO_SOTTOFONDO, `_TIPI_DIARIO_KERNEL` e `_TIPI_DIARIO_ALTRI`. Rischio esaminato: un tipo reale che finisce nascosto. **Esito: riserva R-985CN-1.**
-   - Ho controllato tutte le scritture nel diario: kernel (recap*, apprendimento, turno_fine, tool call, firme), store (merge_snapshot, merge_evento, contatto_fidato, sospetto_duplicato_email/telefono), CRM (crm_conversione) e notte. Sono tutte coperte tranne due strumenti offerti al modello solo in alcuni turni: `segna_passo` (STRUMENTO_SEGNA_PASSO, nel sottofondo) e `manutenzione` (STRUMENTO_MANUTENZIONE, nei turni a testo).
-   - Sonda su un kernel vero: nel pin escono `[azione] [OK] passo 2 → fatto` e `[azione] [OK]`, mentre prima uscivano `[segna_passo] …` e `[manutenzione] [OK]`.
-   - Proprio il tipo che ha un campo del kernel previsto dalla decisione 9 perde il nome. Nessun test se ne accorge.
-2. `gas.py:4967` — `tipi_noti` passato a `_riga_diario_pin`. Anche la variante anonima usa lo stesso `tipo` già filtrato, quindi R-957CN-1 è chiusa su tutti e due i pin. Esito: ok.
-3. `gas.py:1177` e `gas.py:1258` — `_ESITO_PIN.search` prende il primo « | [OK|KO|IN ATTESA]». Rischio esaminato: l'etichetta presa dal testo. Esito per le righe delle tool call: ok, perché gli argomenti hanno «¦» e il primo tag è quello del kernel (T126a caso 3, T126c). **Esito per le righe dei moduli: riserva R-985CN-2** (vedi sotto).
-4. `gas.py:6748` — `_senza_barre` sul riassunto degli argomenti. Rischio esaminato: rompere `_FILE_PIN`, `_PASSO_PIN` e `_NOTTE_PIN`. Esito: ok.
-   - Sonda: `path='doc/ab.txt' | [OK]` dà `[OK] ab.txt`; segna_passo dà `passo 3 → fatto`; la notte scrive senza separatore.
-   - Con grep su gas.py, modules/ e scripts/ non ho trovato altri lettori del formato.
-5. `gas.py:3449` — `_senza_barre` sul nome riservato. Non cambia nulla: un nome è riservato solo se, in casefold, è un tipo del kernel, quindi non può contenere «|». Il mutante resta vivo ma è equivalente. Esito: ok.
-6. `gas.py:3424` e `gas.py:6751` — `_contatto_id_diario`. Rischi esaminati: eccezione nel loop, cambio del pin anonimo o della contaminazione. Esito: ok.
-   - Il codice è dentro try/except, con warning e ritorno None.
-   - Sonda: pin pieno e pin anonimo identici con e senza contatto_id, `_pin_non_fidato` uguale. Le righe dei lead erano già omesse all'anonimo (`_TOOL_DATI_LEAD`).
-   - Il nome del lead che `_fmt_evento_datato` aggiunge in `ricorda(query)` arriva solo al forte: ricorda sta in `_TOOL_DATI_LEAD` e in UNTRUSTED_INPUT_TOOLS.
-   - Tutti i finti dei test accettano `**kw`.
-7. `modules/memory/store.py:876` — segno «non fidato» sul canonico e sulla riga scritta, nella stessa transazione. Esito: ok.
-   - Le lapidi restano fuori da `leggi_contatti()` di default, quindi `gas fida-contatto` non le elenca.
-   - T126d uccide sia il mutante «solo canonico» sia quello «solo riga».
-8. `gas.py:5446` e `gas.py:5477` — `da_rubrica`. Se la rubrica è stata letta (con le lapidi) e il puntatore va verso un id assente, la risposta è «non è nella rubrica». Esito: ok.
-9. `gas.py:138` — U+FFFC aggiunto a `_INVISIBILE_PIN`. Esito: ok.
-10. `tests/test_unit_kernel.py:15843` — email di 84 caratteri. La parte locale è di 60 caratteri (≤64), quindi la regex la accetta e la respinge solo il tetto di 80 (lezione del 2026-12-10). Il mutante «tetto tolto» viene ucciso. Esito: ok.
-11. `tests/test_unit_kernel.py:16109` — T126f, round-trip §7 col forte: salva_contatto → imposta_stato_contatto → final. `ricorda` ritrova le due righe tramite contatto_id. Esito: ok.
-
-**Mutanti: 16 uccisi su 20**
-- Uccisi:
-  - esito con findall sull'ultimo tag;
-  - [IN ATTESA] tolto;
-  - separatore tolto;
-  - `_senza_barre` che restituisce il testo intatto;
-  - `_senza_barre` tolto dal punto di chiamata;
-  - tipi_noti tolto dal punto di chiamata;
-  - noto sempre vero;
-  - sospetto_duplicato/tool_nome_riservato tolti;
-  - contatto_id sempre None;
-  - contatto_id non passato;
-  - da_rubrica tolto;
-  - U+FFFC tolto;
-  - segno solo sul canonico;
-  - segno solo sulla riga;
-  - range(12) (vivo in #966-CN);
-  - tetto degli 80 caratteri tolto.
-- Vivi:
-  - `_senza_barre` sul nome riservato (equivalente);
-  - contatto_id anche quando l'esito è KO (innocuo);
-  - tipi del kernel tolti dall'elenco (manca un test: merge_* e contatto_fidato non compaiono mai nel pin);
-  - in_sottofondo tolto (manca un test).
-- Nota: il primo mutante findall che avevo scritto era rotto (IndexError, 19 FAIL). L'ho rifatto con un gruppo di cattura: 1 FAIL, ucciso da T126a.
-
-**Riserve**
-- **R-985CN-1 BASSA** (perdita di informazione, nessun impatto di sicurezza): in `_tipi_diario_noti` mancano `self.STRUMENTO_SEGNA_PASSO` e `self.STRUMENTO_MANUTENZIONE`. Consiglio di correggerla in questa stessa fetta: basta una riga nel giro e un caso in T126b con le righe `segna_passo` e `manutenzione` nel pin di un kernel vero. Poi va rivisto il delta.
-- **R-985CN-2 BASSA** (solo l'etichetta, mai testo): le righe scritte dai moduli non hanno un esito del kernel. Se il loro testo di terzi contiene « | [OK]» (chiavi in `sospetto_duplicato_*`, JSON del lead in `merge_snapshot`), prendono ancora l'etichetta.
-  - Sonda: con la chiave `'x | [OK] y'` il pin mostra `[sospetto_duplicato_email] [OK]`.
-  - Il docstring di `_riga_diario_pin` dice «una riga senza esito del kernel non prende etichette dal suo testo»: è più di quanto il codice garantisce.
-  - Proposta: applicare `_ESITO_PIN` solo ai tipi delle tool call (non a `_TIPI_DIARIO_KERNEL` e non a `_TIPI_DIARIO_ALTRI`, salvo tool_nome_riservato), più un caso in T126a.
-- **R-985CN-3 BASSA, preesistente e fuori dal diff, ma ora più visibile**: write_file e avvisa_operatore parcheggiati alla firma vanno nel diario come `pending id=N | [OK] Azione in attesa…`. Nel pin escono quindi come `[write_file] [OK]`, mentre per i lead lo stesso caso dà `[IN ATTESA]` (sonda su `_esito_diario`). Proposta: `_esito_diario` dia `[IN ATTESA]` per ogni «Azione in attesa di approvazione umana».
-- **COSMETICHE**
-  - `notte`, `crm_conversione` e `sospetto_*` non sono riservati: uno strumento inventato con quel nome compare col suo tipo, anche se solo come etichetta fissa e, al cancello, con `[KO]`.
-  - Il docstring dice «subito dopo il PRIMO separatore», ma nelle righe col nome riservato il tag sta dopo il secondo.
-  - Le righe «approvata id=N» (gas.py:4630) non portano il contatto_id.
-
-**Rischi esclusi, cioè cosa NON ho verificato**
-- Il comportamento su un `.gas_memory.db` reale del Mac, con righe vecchie (tipi non più esistenti che ora diventano «azione», « | [KO]» dentro argomenti scritti prima di `_senza_barre`): non ho accesso al DB dell'operatore. Il limite è dichiarato nel docstring.
-- Un processo in sottofondo vero che scrive `segna_passo`: R-985CN-1 è provata leggendo il codice dell'offerta e con `append_diario` diretto su un kernel vero, non con un compito reale.
-- Nessuna prova con un modello reale.
-
-**Memoria del revisore**: ho aggiunto la riga `#985-CN` e due lezioni, committate da sole con `scripts/commit_memoria_revisore.sh` (commit 87609acc, 1 file, +3). Lo staged non è stato toccato: dopo il commit lo sha del diff è ancora 1005e2e4.
-
-File rilevanti:
-- /home/user/Gas/gas.py
-- /home/user/Gas/modules/memory/store.py
-- /home/user/Gas/tests/test_unit_kernel.py
-- /home/user/Gas/.claude/agents/memoria_revisore.md
-- Output della suite: /tmp/claude-0/s/503663808920/scratchpad/cn126_kernel.txt
-- Mutanti: /tmp/claude-0/s/503663808920/scratchpad/probe126/
-
-### Review #986-CN (commit d8cadf58)
+### Review #992-BOT
 
 ## VERDETTO: APPROVATO CON RISERVE
 
-Review **#986-CN**. È il nuovo giro, con numero nuovo, su `claude/r6-riserve-minori` sopra 1e4036e8.
-- Il diff staged tocca 2 file (+42/−10); sha256 50cdb32c, uguale prima e dopo la review. L'indice coincide col working tree.
-- Ho controllato che 1e4036e8 sia proprio il diff di #985-CN: `git diff 87609acc 1e4036e8` dà di nuovo lo sha 1005e2e4.
-- Prima di questo giro ho riletto le lezioni di #985-CN e il mio verdetto #985-CN in memoria.
-
-**Prove sull'indice esportato**
-- Suite kernel: 1376 PASS, 0 FAIL, rc 0.
-- `pytest tests/test_unit_crm.py tests/test_unit_notte.py`: 520 passed.
+Review #992-BOT. Ramo `claude/bot-citazioni-r991`, diff staged sopra ffa92163: 3 file, +73/−0, sha256 7a028f7c. L'indice coincide con il working tree e l'hash era lo stesso prima e dopo la review. Letture fatte: CLAUDE.md (sez. 5, 8, 10), lo stato del progetto (#480) e la memoria, comprese le righe #990-BOT e #991-BOT che stanno sul ramo della #480.
 
 **Elementi del diff esaminati**
-1. `gas.py:3423` — `_tipi_diario_noti` ora comprende anche STRUMENTO_SEGNA_PASSO e STRUMENTO_MANUTENZIONE, oltre a STRUMENTO_SOTTOFONDO. Rischio esaminato: tipi reali nascosti. Esito: ok, **R-985CN-1 chiusa**.
-   - Sonda su un kernel vero: nel pin escono `[segna_passo] [OK] passo 2 → fatto`, `[manutenzione] [OK]` e `[in_sottofondo] [OK]`.
-2. `gas.py:1261` — `da_tool` cerca l'esito solo nelle righe delle tool call e in tool_nome_riservato. Rischio esaminato: righe che perdono un esito vero. Esito: ok, **R-985CN-2 chiusa**.
-   - Nessuno dei tipi del kernel e dei moduli (recap*, apprendimento, turno_fine, contatto_fidato, merge_*, notte, crm_conversione, sospetto_*) scrive un tag del kernel.
-   - Sonde: `sospetto_duplicato_email` con « | [OK]» nella chiave e `merge_snapshot` con « | [OK]» nel JSON danno entrambi «(dettagli con ricorda)».
-   - Una riga col nome riservato (`nome='recap' ¦ x | [KO] …`) dà `[KO]`.
-   - Il docstring a `gas.py:1247` ora dice il vero.
-3. `gas.py:3365` — `[IN ATTESA]` per ogni «Azione in attesa di approvazione umana». Rischio esaminato: output di terzi con quel prefisso. Esito: **R-985CN-3 chiusa** (write_file, avvisa_operatore e salva_contatto parcheggiati danno tutti `[IN ATTESA]`), ma con la **riserva R-986CN-1** qui sotto.
-4. `gas.py:3414` — vengono riservati anche notte, crm_conversione e sospetto_*. Rischio esaminato: rimappare una scrittura legittima. Esito: ok.
-   - Notte, CRM e store scrivono con `_diario_log` / `append_diario`, mai con `_diario_log_tool`.
-   - `" CRM_Conversione "` e `"Sospetto_Duplicato_Telefono"` diventano tool_nome_riservato.
-5. `tests/test_unit_kernel.py:16051` e `tests/test_unit_kernel.py:16064` — nuovi casi di T126b sul pin di un kernel vero, sul parcheggio e sui nomi riservati. Esito: ok, a parte un mutante vivo (vedi sotto).
 
-**Mutanti del delta: 7 uccisi su 8**
-- Uccisi:
-  - segna_passo tolto;
-  - manutenzione tolta;
-  - in_sottofondo tolto;
-  - tipi del kernel tolti (i due vivi di #985-CN ora muoiono);
-  - `da_tool` sempre vero;
-  - `[IN ATTESA]` solo per i lead;
-  - nomi riservati come prima.
-- **Vivo**: «`da_tool` senza la clausola `t == _TIPO_TOOL_RISERVATO`». Con quel mutante le righe col nome riservato perdono l'etichetta e nessun test se ne accorge.
+1. `scripts/bot_esito.py:766` — la nuova `_A_CAPO_NASCOSTO`.
+   - Rischio: chiude R-991BOT-1 senza togliere il merge autonomo ai verdetti puliti veri? Esito: **ok**.
+   - Cache rifatta: 290 verdetti, di cui 3 APPROVATO puliti. La mia regex del #991 avrebbe tolto il merge autonomo alla #459 (2659f842, `<file>`). Con la nuova restano True tutti e 3 (#459, #468, #481).
+   - La nuova scatta su 2 verdetti su 290, entrambi APPROVATO CON RISERVE, che citano `<!--` (#409 35c67d25, #449 4bec7c2d). La vecchia scattava su 82 su 290.
+   - Sonde che danno merge False con `decidi` APPROVE: `<br>`, `</p>`, `\r`, `\r\r\n`, `<DIV x>`, `<details>`, `` `<br>` `` tra backtick, `0<p<1`. È il lato prudente.
+   - Sonde che restano True: CRLF, `\r` in fondo, `<h7>`, `<wbr>`, `<img>`, `&#13;`, `&#x2028;`, `\x1c`, `<branch>`/`<param>`/`<thr>`. Nessuna è un vettore: il testo pubblicato sta in un recinto ``` passato da `_mostra_invisibili` (contesto: `scripts/bot_esito.py:845`). Lì i tag si vedono come testo e VT, FF, NEL, U+2028 e U+2029 diventano `<U+XXXX>`. L'unico a capo che si vede davvero è il `\r` da solo: `_invisibile` lo esclude (`scripts/bot_esito.py:529`) e CommonMark lo tratta come fine riga. Tag e controlli sono quindi prudenza sul significato, come ha deciso M1.
+   - Tempo lineare: 80k caratteri in ≤0,016 s.
+
+2. `scripts/bot_esito.py:792` — il controllo sul testo grezzo prima di `_senza_invisibili`.
+   - Rischio: ordine sbagliato, perché la pulizia toglierebbe i Cc, Zl e Zp. Esito: **ok**.
+   - Mutante «controllo dopo la pulizia»: falliscono **5** test (VT, FF, NEL, U+2028, U+2029), non 6 come nella tua tabella. Rifatto anche su tutta la suite verifica_bot + gasmerge: sempre 5.
+   - Sono uccisi anche «senza `\b`», «senza commento», «senza `/`» e «senza `re.I`».
+   - Unico chiamante di `merge_autonomo`: `scripts/bot_esito.py:945`.
+
+3. `.github/workflows/verifica-bot.yml:166` — la regola nuova del prompt (righe 166-170).
+   - Rischio: conflitto con la #480 o con il parser. Esito: **ok**.
+   - Il prompt è più severo di `_RIGA_TITOLO` (`scripts/bot_esito.py:111`): «1. Verifica esterna» non è un titolo per il parser, ma il prompt lo vieta comunque.
+   - YAML valido; tutte le righe aggiunte sono ≤100 caratteri (conteggio in caratteri).
+   - La patch si applica pulita sopra la #480 (88e455d3) e lì passano 1135 test (1115 + 20).
+
+4. `tests/test_unit_verifica_bot.py:2068` (`NASCOSTI_991`), `tests/test_unit_verifica_bot.py:2103` (segnaposto e CRLF), `tests/test_unit_verifica_bot.py:1189` (prompt).
+   - Rischio: test che non provano la causa. Esito: **ok**. Il caso con la controprova (stesso testo senza la riga dà merge True) isola davvero il controllo.
+   - Sull'indice esportato: 1071 passed; `test_unit_esecutore` 123 passed. Nessuna delle 8 fixture vere in `tests/dati_verifica_bot` fa scattare la regex.
+
+5. `.github/workflows/verifica-bot.yml:169` e `tests/test_unit_verifica_bot.py:2066` — righe che possono attirare un falso rosso. Esito: **riserva** (R-992BOT-1 qui sotto).
 
 **Riserve**
-- **R-986CN-1 BASSA** (etichetta nel diario, mai nel pin): il controllo sul prefisso «Azione in attesa di approvazione umana» prima valeva solo per i lead, che hanno output del kernel. Ora vale per tutti gli strumenti, compresi quelli il cui output è testo di terzi.
-  - Sonda: read_file di un file che inizia con quella frase scrive nel diario `[IN ATTESA] firma dell'operatore` invece di `[OK] N caratteri letti`.
-  - Un run_command eseguito con uno stdout così (out = stdout + stderr) scrive lo stesso al posto di `[OK] exit=… stdout=…`. Questo va contro R-c4b3-1 («mai dal testo dell'output, che è di terzi»).
-  - read_file e run_command sono tipi di rumore, quindi l'effetto arriva solo nel diario e in `ricorda`. Restano corretti il conteggio dei KO e l'esito delle firme (che per run_command usa la meta).
-  - Proposta: in run_turn usare il segnale del kernel (`_cancello == "in_attesa"`) per l'esito del diario, oppure escludere dal controllo read_file e run_command eseguito. Per run_command parcheggiato `[IN ATTESA]` è giusto e va tenuto.
-- **COSMETICA (test)**: aggiungere a T126a una riga `tool_nome_riservato` con esito, così il mutante vivo muore.
-- **COSMETICA (preesistente)**: il doppione «Azione già in attesa di approvazione umana…» resta `[OK]` per gli strumenti che non sono lead e `[KO]` per i lead.
-- Le righe «approvata id=N» senza contatto_id restano come sono, come deciso.
 
-**Rischi esclusi, cioè cosa NON ho verificato**
-- Un run_command eseguito davvero dentro bwrap con quello stdout: R-986CN-1 su run_command viene dalla lettura del codice (`gas.py`, `out = res.stdout + res.stderr`). Per read_file invece c'è una sonda vera.
-- Un compito in sottofondo reale che scrive `segna_passo`.
-- Il `.gas_memory.db` del Mac con righe vecchie.
-- Nessuna prova con un modello reale.
+- **R-992BOT-1 (BASSA)**: due righe del diff, dopo alcuni segni, cominciano con «verifica esterna».
+  - Sono `"verifica esterna" (falsi rossi …` nel prompt e `# «VERIFICA ESTERNA», dopo un a capo …` nel commento del test.
+  - Il workflow parte con `pull_request_target`, quindi sulla PR di questa fetta il bot usa il prompt di **main**, senza la regola nuova.
+  - Se il bot cita quelle righe una per una, come ha fatto sulla #480 a 78ff7991 (righe «  - «- Verifica esterna #478 V-1…»», verificato nella cache), `_RIGA_TITOLO` le legge come titoli fuori formato. Risultato: COMMENT definitivo su quello SHA.
+  - Correzione provata in copia: ho riformattato le due righe in modo che «con "verifica esterna"» e «comincia con «VERIFICA ESTERNA»» stiano a metà riga. Dopo, il PROMPT non contiene più titoli, la riga più lunga è di 95 caratteri, il test del prompt passa (lavora sul testo con gli spazi uniti) e la suite dà 1071 passed.
+  - Facoltativo: un test con `assert not be._RIGA_TITOLO.search(PROMPT)`.
 
-**Memoria del revisore**: ho aggiunto la riga `#986-CN` e una lezione, committate da sole con `scripts/commit_memoria_revisore.sh` (commit e6736819, 1 file, +2). Lo staged non è stato toccato: dopo il commit lo sha del diff è ancora 50cdb32c.
+- **COSMETICHE**:
+  - La lista dei tag è fissata dai test solo per br, p, li e div: i mutanti che tolgono ul, `h[1-6]` o details sopravvivono. Basterebbe un parametro sull'intera lista.
+  - La tabella dei mutanti dice 6 per «dopo la pulizia», ma sono 5.
+  - Né la docstring di `merge_autonomo` né la frase «NO, ci sono riserve» di `componi_corpo` nominano la causa nuova. La frase imprecisa c'era già, come per R-976BOTM-1.
 
-File rilevanti:
-- /home/user/Gas/gas.py
-- /home/user/Gas/tests/test_unit_kernel.py
-- /home/user/Gas/.claude/agents/memoria_revisore.md
-- Output della suite: /tmp/claude-0/s/503663808920/scratchpad/cn127_kernel.txt
-- Mutanti e sonde: /tmp/claude-0/s/503663808920/scratchpad/probe126/
+**Non verificato**
 
-### Review #987-CN (commit a864e186)
+- La resa nel browser di U+2028, VT, FF e NEL non l'ho controllata: nel corpo pubblicato diventano comunque `<U+XXXX>`.
+- Non ho visto il comportamento del bot vero su questa PR: non si riproduce qui.
+- Non ho eseguito la suite intera del kernel: ho eseguito solo verifica_bot, gasmerge ed esecutore, perché il diff non tocca gas.py, brains/ o modules/.
+- Il test dell'orfano del backup (#482) è fuori da questo diff, come dichiarato.
+
+**Note**
+
+- La memoria è committata da `scripts/commit_memoria_revisore.sh`: commit 58a53cd5 sopra ffa92163, quindi HEAD si è spostato. Il diff staged è rimasto uguale (7a028f7c).
+- Ho aggiunto una lezione in memoria: cercare nel diff le righe che rispondono a `^\W*verifica esterna`.
+- Ricordati di scrivere in `reports/stato_progetto.md` la chiusura di R-991BOT-1, che oggi nello stato non c'è.
+- Il worktree `/tmp/claude-0/s/018909214455/scratchpad/wt480` è tuo e non l'ho toccato. I miei file temporanei sono in `/tmp/claude-0/s/018909214455/scratchpad/rev992`.
+
+---
+
+### Review #993-BOT
 
 ## VERDETTO: APPROVATO
 
-Review **#987-CN**. Nuovo giro, con numero nuovo, su `claude/r6-riserve-minori` sopra d8cadf58.
-- Il diff staged tocca 2 file (+28/−12); sha256 7d74963d, uguale prima e dopo la review. L'indice coincide col working tree.
-- Ho controllato che d8cadf58 sia proprio il diff di #986-CN: `git diff e6736819 d8cadf58` dà di nuovo lo sha 50cdb32c.
-
-**Prove sull'indice esportato**
-- Suite kernel: 1378 PASS, 0 FAIL, rc 0.
-- `pytest tests/test_unit_crm.py tests/test_unit_notte.py`: 520 passed.
+Review #993-BOT: controllo del delta rispetto alla #992-BOT. Ramo `claude/bot-citazioni-r991`, diff staged sopra 58a53cd5: 3 file, +81/−0, sha256 del diff staged c043e3b9. L'indice coincide col working tree (nessuna modifica fuori dallo staging). Prima della review ho letto CLAUDE.md (sez. 5, 8, 10), `reports/stato_progetto.md` e la mia memoria.
 
 **Elementi del diff esaminati**
-1. `gas.py:3365` — `[IN ATTESA]` solo se arriva `in_attesa=True` (firma a `gas.py:3359`). Il testo dell'output non conta più. Rischio esaminato: un output di terzi che si spaccia per un parcheggio. Esito: ok, **R-986CN-1 chiusa**.
-   - Sonda: read_file di un file che inizia con «Azione in attesa di approvazione umana» dà `[OK] 76 caratteri letti` (nel giro #986-CN dava `[IN ATTESA] firma dell'operatore`).
-   - Il ramo dei lead ora guarda solo «Successo»: un lead parcheggiato viene deciso dallo stesso segnale, che arriva prima.
-2. `gas.py:6749` — in run_turn `in_attesa=_cancello == "in_attesa"`. Rischio esaminato: un segnale che non viene dal kernel. Esito: ok.
-   - `_cancello = "in_attesa"` si scrive in un solo punto, nel ramo del parcheggio. Lo decide l'uscita di `_parcheggia_e_notifica`, che è testo del kernel.
-   - `_cancello` è inizializzato a None prima di tutti i rami.
-   - Il percorso delle firme (`gas.py:4593`, `gas.py:4603`) non passa il segnale. È corretto: lì l'azione si esegue e non si parcheggia mai.
-3. `tests/test_unit_kernel.py:5174` — T70g, round-trip §7 vero: un run_command parcheggiato dal cancello scrive «| [IN ATTESA] firma dell'operatore» nel diario e non «| [OK]». Esito: ok.
-4. `tests/test_unit_kernel.py:16037` — T126a, riga col nome riservato con l'esito dopo il secondo separatore. Uccide il mutante rimasto vivo in #986-CN. Esito: ok.
-5. `tests/test_unit_kernel.py:16077` — T126b, read_file e run_command con la frase del parcheggio non danno `[IN ATTESA]`. Esito: ok.
+- `.github/workflows/verifica-bot.yml:166` — nuova regola del prompt sulla forma delle citazioni. Rischio: che una riga del prompt sembri un titolo quando il bot la cita. Ho riletto il PROMPT così come lo produce lo YAML e l'ho passato a `_RIGA_TITOLO`: zero titoli. Esito: ok.
+- `.github/workflows/verifica-bot.yml:169` — la riga ora comincia con «parole "verifica esterna"…», quindi `^\W*VERIFICA ESTERNA\b` non risponde più. R-992BOT-1 è chiusa. Ho cercato `^.\W*verifica esterna` in tutto il diff, righe aggiunte e di contesto: nessun risultato. Esito: ok.
+- `.github/workflows/verifica-bot.yml:170` — «mai tag HTML come <br> o <p>». Rischio: `_A_CAPO_NASCOSTO` trova nel prompt «<br» e «<p», quindi un verdetto del bot che cita questa riga perde il merge autonomo. È il lato prudente: decide l'operatore, nessun merge sbagliato. In pratica non pesa, perché le PR sulla macchina del bot sono già `neutral`. Esito: ok (solo osservazione, non è una riserva).
+- `tests/test_unit_verifica_bot.py:1200` — `assert not be._RIGA_TITOLO.search(PROMPT)`. Rischio: un'asserzione che non uccide niente. Mutante «prompt con riga che comincia con "verifica esterna"» → 1 failed, quindi l'asserzione funziona. Esito: ok.
+- `tests/test_unit_verifica_bot.py:2069` — commento di `NASCOSTI_991` riformattato. Rischio: che una riga sembri ancora un titolo. Ora la riga comincia con «# parole del titolo», quindi non risponde. Esito: ok.
+- `tests/test_unit_verifica_bot.py:2089` — un caso per ciascun tag di `_A_CAPO_NASCOSTO`, con la controprova senza la riga (stesso verdetto, merge autonomo True). Rischio: lista dei tag senza test, cioè la mia cosmetica del #992. Mutanti rifatti da me (file ripristinati, `cmp` ok): senza ul → 1 failed, senza h[1-6] → 2 failed, senza details → 1 failed, senza th (thead resta) → 1 failed. Tutti uccisi. Esito: ok, la cosmetica del #992 sulla lista è chiusa.
+- `scripts/bot_esito.py:766` e `scripts/bot_esito.py:792` — invariati rispetto al #992 (controllo sul testo grezzo prima di `_senza_invisibili`). Li ho controllati di nuovo solo come contesto. Esito: ok.
 
-**Mutanti del delta: 5 uccisi su 5**
-- segnale False al punto di chiamata: T70g;
-- segnale «qualunque cancello» (`_cancello is not None`): T77v, il run_command negato diventerebbe [IN ATTESA];
-- testo dell'output di nuovo valido: T126b;
-- `da_tool` senza la clausola del nome riservato: T126a;
-- ramo [IN ATTESA] tolto: T70g, T124k, T126b.
+**Prove eseguite da me** (sull'indice esportato in /tmp/claude-0/s/018909214455/scratchpad/idx993)
+- `test_unit_verifica_bot.py` + `test_unit_gasmerge.py`: 1101 passed, come hai dichiarato.
+- Righe aggiunte: nessuna supera i 100 caratteri e nessuna risponde a `_RIGA_TITOLO`.
+- Lo YAML si carica e non ci sono espressioni `${{ }}` nuove: nessuna nuova superficie di injection in `pull_request_target`.
 
-**Note, nessuna riserva**
-- Il doppione «Azione già in attesa…» resta com'era: preesistente e cosmetico, come deciso.
-- Per un lead parcheggiato non c'è un round-trip vero (T124k è un test unitario con `in_attesa=True`). Il percorso però è lo stesso del run_command coperto da T70g.
+**Wall of Shame e guardrail**: il diff non tocca il motore (gas.py, brains/, modules/). Niente slicing della history, niente simulazione dei tool, i provider non sono toccati. Il test di round-trip agentico (sez. 7) non serve.
 
-**Rischi esclusi, cioè cosa NON ho verificato**
-- Un run_command eseguito davvero dentro bwrap con quello stdout. L'esito normale l'ho provato con `_esito_diario` (T126b) e leggendo il codice, non con un'esecuzione reale.
-- Il `.gas_memory.db` del Mac con le righe vecchie: le righe «pending … | [OK] Azione in attesa…» già scritte restano `[OK]`, perché il diario è immutabile.
-- Nessuna prova con un modello reale.
+**Rischi esclusi (non verificati)**
+- Comportamento reale del bot su questa PR non verificato: usa il prompt di main (`pull_request_target`) e potrebbe riscrivere a modo suo una citazione, mettendo all'inizio di una riga il testo citato nella docstring di `tests/test_unit_verifica_bot.py:1189` («- Verifica esterna #478 V-1: VERO»). Non si può riprodurre in dev. Il rischio residuo è un falso rosso, quindi la decisione va all'operatore, mai un merge sbagliato.
+- Suite del kernel non rieseguita: il diff non tocca il motore.
 
-**Memoria del revisore**: ho aggiunto la riga `#987-CN` (nessuna lezione nuova), committata da sola con `scripts/commit_memoria_revisore.sh` (commit 407ffd9e, 1 file, +1). Lo staged non è stato toccato: dopo il commit lo sha del diff è ancora 7d74963d.
+**Note per il fine-task (non sono riserve nuove)**
+- Le cosmetiche del #992 (docstring di `merge_autonomo` e frase «NO, ci sono riserve» in `componi_corpo`, che non nominano la causa nuova) restano aperte. Come hai detto, vanno tracciate nello stato.
+- R-992BOT-1 e R-991BOT-1 vanno chiuse nello stato.
+- Correzione da riportare: il mutante «dopo la pulizia» dà 5 failed, non 6.
+
+**Memoria**: aggiunte la riga contatore #993-BOT e una lezione (sondare il PROMPT reso da YAML contro OGNI rilevatore di bot_esito, non solo quello della fetta). Commit atomico d402d48b con `scripts/commit_memoria_revisore.sh`. Lo staging è intatto: 3 file, sha256 c043e3b9 uguale a prima.
 
 File rilevanti:
-- /home/user/Gas/gas.py
-- /home/user/Gas/tests/test_unit_kernel.py
+- /home/user/Gas/.github/workflows/verifica-bot.yml
+- /home/user/Gas/tests/test_unit_verifica_bot.py
+- /home/user/Gas/scripts/bot_esito.py
 - /home/user/Gas/.claude/agents/memoria_revisore.md
-- Output della suite: /tmp/claude-0/s/503663808920/scratchpad/cn128_kernel.txt
-- Mutanti: /tmp/claude-0/s/503663808920/scratchpad/probe126/
 
-### Review #988-CN-merge (merge di origin/main d1297918)
+---
 
-## VERDETTO: APPROVATO CON RISERVE
+### Review #994-BOT
 
-Review #988-CN-merge: merge in corso di origin/main d1297918 (#478 e #477) nel ramo `claude/r6-riserve-minori`. HEAD 0dbe229d, base 79d2d668. Lo sha256 del diff staged è 29855c9a, lo stesso prima e dopo la riga di memoria.
+## VERDETTO: APPROVATO
+
+Review #994-BOT. È un delta sulla PR #485, ramo `claude/bot-citazioni-r991`: 2 file staged, +4/−0. L'indice coincide col working tree e lo sha256 del diff staged è e4d92913, uguale prima e dopo la review. Prima di revisionare ho letto CLAUDE.md (sez. 5, 8, 9, 10), reports/stato_progetto.md e la mia memoria (fino al #993-BOT).
 
 **Elementi del diff esaminati**
-- `gas.py:8033`: la riga di main (#478) taglia le lezioni scartate a 80 caratteri prima di espanderle. Rischio esaminato: un'interferenza col pin del ramo. Esito ok. `_lezione_visibile` (`gas.py:119`) usa `_CATEGORIE_VIETATE_LEZIONE`. `_INVISIBILE_PIN` del ramo (`gas.py:138`) è una costante diversa. Ho rifatto il merge a tre vie di gas.py con `git merge-file` ed è uguale byte per byte all'indice.
-- `gas.py:3359` e `gas.py:3418`: `_esito_diario` e `_tipi_diario_noti` del ramo sono arrivati intatti. Rischio esaminato: che main tocchi pin, diario o esito. Esito ok. Su gas.py main cambia solo il blocco di `_stampa_riflessione`.
-- `tests/test_unit_kernel.py:4549` (T68w2) e `tests/test_unit_kernel.py:10037` (T80lz4), di main, insieme a `tests/test_unit_kernel.py:16168` (T126f round-trip), del ramo. Rischio esaminato: test persi o duplicati nell'unione. Esito ok. Il merge-file a tre vie è uguale all'indice. Le etichette PASS dell'indice coincidono esattamente con main più (HEAD − base).
-- `reports/stato_progetto.md:44`: la #477 è tra le mergiate, tolta dalle aperte, e l'intestazione è aggiornata a d1297918. Esito ok. Lo stato è il merge-file a tre vie più le sole modifiche chieste. Esito riserva per `reports/stato_progetto.md:59` e `reports/stato_progetto.md:162`, vedi R-988CNM-2.
-- Altri file. modules/backup/cifrato.py, modules/telegram/bot.py e i test di backup e voce sono uguali a MAIN. modules/memory/store.py e i log di sessione sono uguali a HEAD. `ls-files -u` è vuoto, i marcatori sono 0 e `--check` è pulito. Il perimetro differisce da main solo in gas.py, modules/memory/store.py e tests/test_unit_kernel.py. La memoria è base + main + ramo, in quest'ordine, esatta.
+- `scripts/bot_esito.py:795` — Aggiunge un secondo `_A_CAPO_NASCOSTO.search` sul testo già passato da `_senza_invisibili`.
+  - Rischio esaminato: il nuovo controllo potrebbe creare falsi positivi o lasciare buchi.
+  - Ho confrontato HEAD e indice sugli stessi casi. Passano da merge True a False solo i tag e i commenti spezzati da un invisibile: «<b​r>», «<⁠p>», «</​p>», «<!​--», soft hyphen, selettore U+FE0F, bidi U+202E. Restano True «<​branch>», «<​file>» e «b + U+0301 + r» (Mn non viene tolto).
+  - Il primo controllo sul testo grezzo serve ancora: VT, FF, NEL, U+2028 e U+2029 sono tolti dalla pulizia e il secondo non li vedrebbe più.
+  - Esito: ok.
+- `tests/test_unit_verifica_bot.py:2085` e `tests/test_unit_verifica_bot.py:2086` — Due casi nuovi in `NASCOSTI_991`.
+  - Rischio esaminato: test che non distinguono il codice nuovo dal vecchio.
+  - Ho rifatto il mutante «senza secondo controllo» sull'indice esportato: 2 failed, proprio sull'asserzione di `tests/test_unit_verifica_bot.py:2100`. Poi ho ripristinato il file (cmp ok).
+  - Esito: ok.
+- Contesto: `scripts/bot_esito.py:792` (controllo sul grezzo, invariato) e `scripts/bot_esito.py:533` (`_senza_invisibili`, toglie Cf/Cn/Co/Cs/Zl/Zp e i Cc tranne \n\r\t). L'ordine grezzo → pulizia → pulito è corretto.
 
-**Suite rifatte da me su esportazioni con `git archive` e `checkout-index`**
-- Kernel: base 79d2d668 1365, main d1297918 1367, HEAD 1378, indice 1380 PASS, 0 FAIL, rc 0.
-- pytest backup + voce + CRM + notte sull'indice: 672 passed (152 + 520).
+**Prove**
+- verifica_bot + gasmerge sull'indice esportato: 1103 passed.
+- Il merge 7b2cc863 tocca solo reports/stato_progetto.md rispetto a 32681e82. Rispetto a main d441e4d4, il codice coincide con i 3 file approvati al #993.
+- Nessuna riga del diff risponde a `^\W*verifica esterna` (lezione R-992BOT-1). `git diff --check` è pulito.
+- Wall of Shame non toccato: niente history, niente tool simulati, nessun guardrail del motore coinvolto. La modifica va dal lato prudente: nel dubbio il merge lo decide l'operatore.
 
-**Riserve**
-- **R-988CNM-1 BASSA.** Il ramo aggiunge 13 controlli, non 25. Anche la premessa «main + 25» della richiesta è sbagliata. Il conto giusto è 1380 = main 1367 + 13 del ramo, cioè 1378 − 1365 sulla base esportata. La «base 1353» di `reports/ultimo_report.md:13` e `reports/handoff.md:259`, e il «+25 controlli» dell'handoff, vengono da `/tmp/claude-0/s/503663808920/scratchpad/kpr5.txt`. Quel file è dell'11-12, più vecchio della base 79d2d668 che è del 15-12. Va corretto nei log del ramo al fine-task del merge.
-- **R-988CNM-2 BASSA.** La #477 cambia modules/backup/cifrato.py, che gira sul Mac quando l'operatore lancia il backup. Manca nella lista del pull (`reports/stato_progetto.md:162`). Manca anche nella riga «il 15-12 anche #478» delle mergiate (`reports/stato_progetto.md:59`). Se l'operatore ha già fatto il pull dopo la #478, la lista attuale non gli dice di rifarlo.
-- **COSMETICA (recidiva R-924CRM-1).** Lo stato non cita il verdetto del bot sull'head finale della #477, c9c0c0ae (review 6356032029, APPROVATO CON RISERVE); cita solo 8ec5e8a7. Il contenuto è quasi tutto già nello stato: V-1 BASSA = R-983R4-1. Della V-2 COSMETICA mancano solo due punti: la variabile `saltati` non corrisponde alla docstring, e lo stato scrive «; Chiusa» con la maiuscola alla voce R-962R4-1. Sull'head finale non c'è una verifica esterna, c'è solo il commento 7719568995 su 8ec5e8a7.
+**Note (non bloccanti)**
+- COSMETICA: il commento del blocco a `scripts/bot_esito.py:764` dice ancora «nel testo GREZZO», mentre ora il controllo gira anche sul testo pulito. Si può unire alla cosmetica già aperta sulla docstring di `merge_autonomo` (dal #992).
+- Osservazione su codice che c'era già prima (#992), dal lato prudente: sul testo grezzo un invisibile subito dopo un nome di tag fa da `\b`. Per esempio «<p​ath>» dà merge False già a HEAD. Non viene da questo delta.
 
-**Rischi esclusi**
-- Non ho rifatto i mutanti, perché il codice è un'unione pulita senza righe nuove. Quelli del ramo sono nelle review #985, #986 e #987.
-- Il comportamento sul Mac (backup e bot dopo il pull) non è verificabile qui.
-- Non ho controllato la CI sull'head del merge, che non è ancora committato.
+**Cosa NON ho verificato**
+- La unit-suite completa: ho lanciato solo verifica_bot + gasmerge, perché il delta tocca solo `bot_esito.py` e i suoi test.
+- Il comportamento del bot dal vivo sulla PR: gira col prompt di main tramite pull_request_target, non riproducibile qui.
+- La cache dei 290 verdetti reali del #992: qui non è disponibile. Il secondo controllo cambia l'esito solo se c'è un invisibile dentro il nome di un tag o di un commento, caso raro.
 
 **Memoria**
-- Ho aggiunto in coda a `/home/user/Gas/.claude/agents/memoria_revisore.md` la riga #988-CN-merge e una lezione: il conto della base va rifatto sull'esportazione del commit base, mai preso da un output dello scratchpad più vecchio del commit.
-- La riga è solo nel working tree, NON in staging. Non ho lanciato `commit_memoria_revisore.sh` perché il merge è in corso. L'indice resta 29855c9a.
-
-### Review #989-CN (correzione del secondo passaggio di M1)
-
-## VERDETTO: APPROVATO
-
-Review **#989-CN**. Nuovo giro, con numero nuovo, su `claude/r6-riserve-minori` (PR #481) sopra 50c3aa1c.
-- Il diff staged tocca 2 file (+24/−2); sha256 bc71d4a8, uguale prima e dopo la review. L'indice coincide col working tree.
-- I due merge di main entrati dopo #987-CN (#988-CN-merge, già rivisto, e #468, solo documenti) non fanno parte di questo diff e non li ho rivisti di nuovo.
-
-**Prove sull'indice esportato**
-- Suite kernel: 1381 PASS, 0 FAIL, rc 0.
-
-**Elementi del diff esaminati**
-1. `gas.py:1267` e `gas.py:1270` — per `_TIPO_TOOL_RISERVATO` l'esito si cerca solo dopo il primo « | », cioè dopo il separatore del nome. Rischio esaminato: un tag scelto dal modello all'inizio degli argomenti. Esito: ok, **finding MEDIA-BASSA di M1 chiuso**.
-   - Sonda sulla stessa riga `nome='recap' | [OK]='x' | [KO] Operazione negata`, costruita con `_riassumi_args` e `_senza_barre` veri: su HEAD dà `[OK]` (il bug c'era davvero), sull'indice dà `[KO]`.
-   - Il nome riservato passa da `_senza_barre(repr(...))`, che toglie le barre. Gli argomenti passano anch'essi da `_senza_barre`. Quindi il primo « | » della riga è sempre quello del nome.
-2. Casi vicini, sondati sull'indice. Esito: ok.
-   - Parcheggio col nome riservato (`nome='recap' | pending id=3 | [IN ATTESA] …`) dà `[IN ATTESA]`.
-   - Riga senza separatore dà «(dettagli con ricorda)», perché si cerca da `len(d)`.
-   - Righe normali che cominciano con `[OK]='x' | [KO]` danno `[KO]`, uguale a HEAD: senza un « | » davanti, il tag iniziale non combacia.
-   - Le righe [NON FIDATO] restano omesse prima di arrivare a `_riga_diario_pin`.
-3. `gas.py:1247` — il docstring dice dove si cerca l'esito nelle righe col nome riservato e perché. Esito: ok.
-4. `tests/test_unit_kernel.py:16060` — caso nuovo in T126a, `nome='recap' | [OK]='x' | [KO] negato` → `[KO]`. Esito: ok.
-5. `tests/test_unit_kernel.py:16130` — T126c, round-trip §7 vero.
-   - Lo strumento «recap» con argomento `{"[OK]": "x"}` arriva al cancello e viene negato.
-   - Il diario ha una sola riga tool_nome_riservato, che contiene `[OK]=`.
-   - Il pin del turno dopo mostra `[tool_nome_riservato] [KO]` e non `[OK]`.
-   - Esito: ok.
-
-**Mutanti del delta: 3 uccisi su 3**
-- ricerca dall'inizio (`if False`): T126a, T126c;
-- ricerca da `k` senza `+3`, che ricadrebbe sul separatore del nome: T126a, T126c;
-- salto applicato a tutti i tipi: 19 FAIL (T21a, T65a, T114f…).
-- Non ho lanciato il mutante «k<0 → 0» perché è equivalente: senza « | » nessun tag può combaciare.
-
-**Note**: nessuna riserva. Questo caso mi era sfuggito in #985-CN e #986-CN. L'ha trovato il secondo passaggio di M1 e l'ho registrato come lezione.
-
-**Rischi esclusi, cioè cosa NON ho verificato**
-- Le righe tool_nome_riservato vecchie, scritte prima di `_senza_barre`, nel `.gas_memory.db` del Mac: se hanno un « | [OK]» dentro gli argomenti possono ancora valere. È il limite già dichiarato nel docstring, e non ho accesso a quel DB.
-- Nessuna prova con un modello reale.
-- I merge #988-CN-merge e #468 non li ho rivisti di nuovo: sono fuori da questo diff.
-
-**Memoria del revisore**: ho aggiunto la riga `#989-CN` e una lezione, committate da sole con `scripts/commit_memoria_revisore.sh` (commit b6eddbb5, 1 file, +2). Ho controllato le altre chat sui rami remoti: #989 non è usato altrove. Lo staged non è stato toccato: dopo il commit lo sha del diff è ancora bc71d4a8.
+- Ho aggiunto la riga #994-BOT e una lezione in /home/user/Gas/.claude/agents/memoria_revisore.md: un rilevatore di forme messo sul testo grezzo va ripetuto anche sul testo pulito.
+- Commit ca4ec8b9 con `scripts/commit_memoria_revisore.sh`. Ora HEAD è ca4ec8b9 e il diff staged (2 file, sha e4d92913) è intatto, pronto per `scripts/segna_review_ok.sh`.
 
 File rilevanti:
-- /home/user/Gas/gas.py
-- /home/user/Gas/tests/test_unit_kernel.py
+- /home/user/Gas/scripts/bot_esito.py
+- /home/user/Gas/tests/test_unit_verifica_bot.py
 - /home/user/Gas/.claude/agents/memoria_revisore.md
-- Output della suite: /tmp/claude-0/s/503663808920/scratchpad/cn129_kernel.txt
-- Mutanti: /tmp/claude-0/s/503663808920/scratchpad/probe126/
-
-### Review #990-CN (irrigidimento del nome riservato)
-
-## VERDETTO: APPROVATO CON RISERVE
-
-Review **#990-CN**. Nuovo giro, con numero nuovo, su `claude/r6-riserve-minori` (PR #481) sopra 8cf5b9d6.
-- Il diff staged tocca 2 file (+13/−1); sha256 436b62d0, uguale prima e dopo la review. L'indice coincide col working tree.
-
-In breve: la modifica è corretta e non fa danni, ma la regressione descritta dalla V-1 del bot **non si riproduce** su 8cf5b9d6. Va registrata come irrigidimento, non come chiusura di una regressione.
-
-**Prove sull'indice esportato**
-- Suite kernel: 1382 PASS, 0 FAIL, rc 0.
-
-**Elementi del diff esaminati**
-1. `gas.py:3425` — `riservati = _TIPI_DIARIO_KERNEL | _TIPI_DIARIO_ALTRI`, compreso il tipo riservato stesso. Rischio esaminato: righe di tipo tool_nome_riservato senza il prefisso «nome=… | », a cui `_riga_diario_pin` salterebbe il separatore del kernel. Esito: ok, con la riserva R-990CN-1 sotto.
-   - Sonda sull'indice: `"tool_nome_riservato"`, `" Tool_Nome_Riservato "` e `"TOOL_NOME_RISERVATO"` diventano tutti tool_nome_riservato e scrivono `nome='…' | a='b' | [KO] …`. Nel pin escono come `[KO]`.
-   - `_tipo_diario_tool` non ha altri chiamanti oltre a `_diario_log_tool`.
-2. `gas.py:3461` — `_diario_log_tool` (contesto, non toccato dal diff) aggiunge il prefisso quando il tipo **restituito** è `_TIPO_TOOL_RISERVATO`, non quando il nome sta nell'insieme. Rischio esaminato: che lo scenario della V-1 ci fosse davvero. Esito: non si riproduce.
-   - Già su HEAD il nome esatto restava «tool_nome_riservato» e quindi prendeva il prefisso.
-   - Sonda su HEAD (8cf5b9d6): `nome='tool_nome_riservato' | a='b' | [KO] Operazione negata` → `('tool_nome_riservato', '[KO]')`.
-   - Su HEAD le varianti come «TOOL_NOME_RISERVATO» venivano salvate col loro tipo, senza prefisso. Il salto del separatore però vale solo per il tipo esatto, quindi l'esito restava giusto (`[KO]`) e nel pin il tipo usciva come `[azione]`.
-3. `tests/test_unit_kernel.py:16119` — T126b, round-trip §7: lo strumento «tool_nome_riservato» viene negato, il diario ha una sola riga che comincia con «nome=», il pin mostra `[tool_nome_riservato] [KO]`. Esito: ok come guardia dell'invariante «ogni riga di quel tipo ha il prefisso».
-   - Il mutante «prefisso tolto per il nome esatto» viene ucciso.
-   - Il mutante «ritorno alla riga di prima» resta **VIVO**: il test passa anche sul codice vecchio.
-
-**Mutanti**
-- Ucciso: prefisso tolto per il nome esatto, da T126b.
-- Vivo: ritorno a `_TIPI_DIARIO_ALTRI - {_TIPO_TOOL_RISERVATO}`. È coerente col fatto che la V-1 non si riproduce.
-
-**Riserve**
-- **R-990CN-1 BASSA (documentazione)**: la V-1 del bot su 8cf5b9d6 è un falso positivo per il nome esatto.
-  - Nello stato, nell'handoff e nella risposta al bot va scritto come «non riproducibile su 8cf5b9d6 (`_diario_log_tool` confronta il tipo restituito); tenuto come irrigidimento: anche le varianti di maiuscole e spazi ora sono rimappate e col prefisso». Non va scritto «regressione chiusa».
-- **COSMETICA (test)**: aggiungere a T126b la variante `" TOOL_NOME_RISERVATO "` (tipo tool_nome_riservato e riga che comincia con «nome=»). È l'unico caso in cui la modifica cambia il comportamento, e ucciderebbe il mutante vivo.
-
-**Note**: prefisso «nome=» e tipo tool_nome_riservato sono nati nello stesso cambiamento (47df3c00, secondo `git log -S`). Quindi nel DB non dovrebbero esserci righe vecchie di quel tipo senza prefisso.
-
-**Rischi esclusi, cioè cosa NON ho verificato**
-- Il `.gas_memory.db` reale del Mac: righe tool_nome_riservato scritte da versioni intermedie con un altro formato del prefisso. Non ho accesso a quel DB; il caso peggiore è «(dettagli con ricorda)», cioè meno informazione e nessun rischio di sicurezza.
-- Il testo integrale della V-1 del bot: non l'ho letto alla fonte, ho lavorato sulla sintesi del coordinatore e sulle sonde su HEAD.
-- Nessuna prova con un modello reale.
-
-**Memoria del revisore**: ho aggiunto la riga `#990-CN` e una lezione, committate da sole con `scripts/commit_memoria_revisore.sh` (commit ea513368, 1 file, +2). #990 non è usato su nessun ramo remoto. Lo staged non è stato toccato: dopo il commit lo sha del diff è ancora 436b62d0.
-
-File rilevanti:
-- /home/user/Gas/gas.py
-- /home/user/Gas/tests/test_unit_kernel.py
-- /home/user/Gas/.claude/agents/memoria_revisore.md
-- Output della suite: /tmp/claude-0/s/503663808920/scratchpad/cn130_kernel.txt
-- Sonda HEAD contro indice: /tmp/claude-0/s/503663808920/scratchpad/probe126/p7.py
 
 ## §5 DELTA TEST DEL MOTORE
 
-`python tests/test_unit_kernel.py` con `HF_HUB_OFFLINE=1` (nel container il modello di embedding non si scarica: T30e in SKIP). Conteggi rifatti dal revisore #988-CN-merge su esportazioni dei commit:
-
-```
-base 79d2d668:        === RIEPILOGO: 1365 PASS, 0 FAIL ===
-a864e186 (ramo):      === RIEPILOGO: 1378 PASS, 0 FAIL ===
-main d1297918:        === RIEPILOGO: 1367 PASS, 0 FAIL ===
-dopo il merge:        === RIEPILOGO: 1380 PASS, 0 FAIL ===
-#989-CN:              === RIEPILOGO: 1381 PASS, 0 FAIL ===
-#990-CN:              === RIEPILOGO: 1382 PASS, 0 FAIL ===
-```
-
-+13 controlli del ramo (T126a-f, T70g, T125a; i passi intermedi 1373 e 1376 dichiarati prima partivano da un conteggio di base sbagliato, R-988CNM-1). `pytest tests/test_unit_crm.py tests/test_unit_notte.py`: 520 passed; backup e voce: 152 passed. Round-trip §7: T126c, T126f, T70g.
+- `tests/test_unit_verifica_bot.py` + `tests/test_unit_gasmerge.py`: 1051 passed su main (ffa92163; d441e4d4 è solo documenti), poi 1103 passed sul ramo, cioè +52.
+- Uscita reale sull'head f1bd0f7b con i report in stage: `1103 passed in 35.64s`.
+- Kernel e motore non toccati: il diff riguarda solo `scripts/bot_esito.py`, il prompt del workflow e i loro test.
+- Mutanti uccisi:
+  - senza controllo: 13 al #992; con i casi per tag aggiunti al #993 sono 43 (V-2 della verifica esterna);
+  - controllo dopo la pulizia: 5;
+  - senza gli a capo strani: 7;
+  - `\r` qualsiasi: 2;
+  - senza commenti: 2;
+  - senza chiusure: 2;
+  - senza `\b`: 1;
+  - senza ul: 1; senza h[1-6]: 2; senza details: 1;
+  - prompt con una riga-titolo: 1;
+  - senza il secondo controllo, sul testo pulito: 2.
 
 ## §6 STATO CI
 
-- `3ee15e22` (PR #481): unit-suite, handoff-check e verifica-bot success; bot **APPROVATO** senza finding, «merge autonomo consentito». Poi la #468 l'ha messa in conflitto (solo report): riallineata in questo commit.
-- Verifica esterna su `3ee15e22`: APPROVATO CON RISERVE (https://github.com/Gasss23/Gas/pull/481#issuecomment-7743871601): V-1 BASSA (§3 senza due commit dei report → corretto qui), V-2 BASSA (righe vecchie del diario, limite già dichiarato), V-3 COSMETICA (§6 scritto prima delle run → corretto qui).
-- `50c3aa1c`: unit-suite, handoff-check e verifica-bot success, nessun conflitto; bot APPROVATO CON RISERVE, V-1 BASSA (strumento tolto dallo schema → «azione»; nello stato).
-- `8cf5b9d6`: unit-suite, handoff-check e verifica-bot success; bot APPROVATO CON RISERVE: V-1 BASSA (nome «tool_nome_riservato», non riproducibile, irrigidimento in questo commit), V-2 COSMETICA (conteggio nella descrizione della PR → aggiornato).
-- Commit di fine-task: run non ancora disponibili alla scrittura.
+Run del ramo alla scrittura, dall'API (`gh api repos/Gasss23/Gas/actions/runs?branch=claude/bot-citazioni-r991&per_page=4`; `gh run list` non è disponibile qui, solo REST):
+
+```
+completed	success	Bot: R-991BOT-1 (merge autonomo «no» con un a capo nascosto) e forma f	verifica-bot	claude/bot-citazioni-r991	pull_request_target	49625721796	32681e82
+completed	skipped	Bot: R-991BOT-1 (merge autonomo «no» con un a capo nascosto) e forma f	verifica-bot	claude/bot-citazioni-r991	pull_request_target	49625702986	32681e82
+in_progress	null	docs(fine-task): #485, report, stato e handoff con i verdetti #992-BO…	CI	claude/bot-citazioni-r991	push	49625696161	32681e82
+completed	skipped	Bot: R-991BOT-1 (merge autonomo «no» con un a capo nascosto) e forma f	verifica-bot	claude/bot-citazioni-r991	pull_request_target	49625356533	e18143b8
+```
+
+Mappatura commit → run:
+- 58a53cd5, d402d48b: nessuna run su questi SHA. Sono stati pushati insieme a e18143b8.
+- e18143b8: CI 49625347615, fuori dall'elenco qui sopra, che mostra le ultime 4. Bot 49625356533 skipped: l'etichetta è stata messa dopo il fine-task.
+- 32681e82 (fine-task del primo giro): CI 49625696161, con `handoff-check` success e `unit-suite` in corso alla scrittura. Bot 49625721796: Bot neutral, APPROVATO CON RISERVE, con V-1 BASSA chiusa da f1bd0f7b (vedi §7).
+- 7b2cc863, ca4ec8b9, f1bd0f7b e il commit di fine-task: run non ancora disponibile alla scrittura dell'handoff (non ancora pushati).
 
 ## §7 RISERVE APERTE
 
-- BASSE dichiarate nello stato (voce «R6 pin-campi»): R-934CN-2; R-932CN-3 e Mn/Cn nel pin (legate alla decisione 9); `ricorda` mostra nome e note nel risultato dello strumento; canonico risolto prima dell'UPDATE nel cambio di stato; doppione «Azione già in attesa…»; righe «approvata id=N» senza contatto_id.
-- Limite: righe del diario scritte prima di questa fetta con « | [KO]» negli argomenti possono ancora dare quell'etichetta (solo l'etichetta, mai testo).
-- 👤 Decisione 9 da confermare dall'operatore (§0).
+- COSMETICHE (#992-BOT, #994-BOT): la docstring di `merge_autonomo` e la frase «NO, ci sono riserve» di `componi_corpo` non nominano la causa nuova. Il commento del blocco di `_A_CAPO_NASCOSTO` dice ancora «nel testo GREZZO».
+- Verdetti su 32681e82:
+  - Bot, V-1 BASSA: tag spezzato da un invisibile. Chiusa da f1bd0f7b.
+  - Verifica esterna (commento 7746957854):
+    - V-1 MEDIA, conflitto con main: chiusa dal merge 7b2cc863;
+    - V-2 BASSA, numero del mutante: corretta nel §5;
+    - V-3 BASSA = rischio residuo qui sotto;
+    - V-4 COSMETICA = la prima voce.
+- Limite dichiarato, dal lato prudente: tolgono il merge autonomo
+  - un segnaposto che comincia con un nome di tag seguito da un confine («<main-x>»);
+  - la riga del prompt che cita «<br> o <p>», se il bot la ricopia.
+- Rischio residuo: su questa PR il bot usa il prompt di main e potrebbe citare a inizio riga un esempio dei test, con il falso rosso «verdetto ambiguo». Decide l'operatore, mai un merge sbagliato.
+- Fuori da questa PR, per dopo il merge della #482:
+  - il test sull'uid dell'orfano;
+  - le 4 BASSE di M1: SIGTERM tra `signal.signal` e `prima[sg]`; nessun avviso nel ripristino; test mancanti (provvisorio recente che resta, orfano link o di altro uid, unlink che fallisce, dev/ino cambiato); una riga di docstring lunga.
