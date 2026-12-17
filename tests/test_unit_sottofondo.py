@@ -5,6 +5,7 @@ import json
 import os
 import stat
 import sys
+import time
 from pathlib import Path
 
 import pytest
@@ -2338,7 +2339,10 @@ def test_continuazione_non_richiede_le_firme_gia_chieste(tmp_path):
     assert "in attesa della firma" not in primo
     assert ("Queste azioni sono già in attesa della firma dell'operatore: write_file. Non "
             "chiederle di nuovo.") in secondo
-    assert "TESTO-DI-TERZI" not in secondo and "read_file" not in secondo
+    assert "TESTO-DI-TERZI" not in secondo
+    # verifica esterna #488 V-2: gli strumenti già usati, solo per nome
+    assert ("Finora in questo compito hai già usato questi strumenti: read_file." in secondo
+            and "read_file" not in primo)
 
 
 def test_timer_che_prende_la_chiusura_ferma_le_continuazioni(tmp_path, monkeypatch, _tetto):
@@ -2483,6 +2487,8 @@ def test_prova_m1_round_trip_kernel_vero_oltre_un_turno(tmp_path, monkeypatch):
     assert sf.esegui(tmp_path, ident, lambda: k, avvisa) == 0
     assert len(registro) == 1 + 10 + 2  # piano, primo turno al tetto, continuazione
     continua = registro[11]["stdin"]
+    assert "- in_sottofondo:" not in registro[1]["sistema"]  # mai un compito nel compito
+    assert k._sottofondo_offerto(False) is False  # nemmeno offerto (anche fuori dall'offerta)
     assert "[Continuazione automatica 1:" in continua and "Riparti dal passo 2" in continua
     assert "1. [fatto] Leggi la fonte" in continua
     assert k.turno_al_tetto_chiamate is False  # l'ultimo turno è finito con la risposta
@@ -2531,3 +2537,147 @@ def test_prova_m1_ultimo_passo_alla_decima_chiamata_kernel_vero(tmp_path, monkey
     assert len(k.memory.leggi_contatti()) == 10 and k.memory.get_pending_approvals() == []
     assert inviati[0].startswith("Ho finito il compito in sottofondo «trova 10 palestre e "
                                  "salvale in rubrica con la fonte» (in 2 turni).")
+
+
+def test_prova_m1_da_telegram_round_trip(tmp_path, monkeypatch):
+    """Prova M1 scritta su Telegram (turno a testo, 17-12): il forte avvia il compito in
+    sottofondo; il processo separato (qui chiamato direttamente) fa piano, contatti e avviso.
+    Kernel vero, forte finto, dati inventati, niente rete."""
+    import subprocess as _sp
+    import gas
+    monkeypatch.setenv("GAS_CLAUDE_CLI", "1")
+    _sp.run(["git", "init", "-q", str(tmp_path)], check=True, capture_output=True)
+    monkeypatch.setattr(gas._tg_bot, "invia_notifica", lambda testo, *a, **kw: (True, ""))
+    monkeypatch.setattr(sf, "notifica_possibile", lambda root: None)
+    avviati = []
+    monkeypatch.setattr(sf, "avvia", lambda root, ident, popen=None: avviati.append(ident))
+    (tmp_path / "fonti").mkdir()
+    (tmp_path / "fonti" / "palestre.csv").write_text(
+        "nome,email\n" + "\n".join(f"Palestra Prova {i},palestra{i}@esempio.it"
+                                   for i in range(1, 11)), encoding="utf-8")
+    compito = ("Trova 10 potenziali clienti di tipo palestre e salvali in rubrica con la "
+               "fonte (file in fonti/).")
+    registro = []
+    salva = [{"nome": "salva_contatto", "argomenti": {
+        "chiave": f"palestra{i}@esempio.it", "nome": f"Palestra Prova {i}",
+        "note": "fonte: fonti/palestre.csv"}} for i in range(1, 11)]
+    monkeypatch.setattr(gas, "ClaudeCliClient", _cli_finto(registro, [
+        # turno su Telegram
+        {"testo": "", "chiamate": [{"nome": "in_sottofondo", "argomenti": {"compito": compito}}]},
+        {"testo": "Ci lavoro in sottofondo e ti avviso su Telegram.", "chiamate": []},
+        # processo in sottofondo: piano, poi il turno
+        {"testo": "1. Leggi la fonte\n2. Salva 10 palestre con la fonte", "chiamate": []},
+        {"testo": "", "chiamate": [{"nome": "read_file",
+                                    "argomenti": {"relative_path": "fonti/palestre.csv"}},
+                                   {"nome": "segna_passo",
+                                    "argomenti": {"passo": 1, "esito": "fatto"}}]},
+        {"testo": "", "chiamate": salva + [
+            {"nome": "segna_passo", "argomenti": {"passo": 2, "esito": "fatto"}}]},
+        {"testo": "Salvate 10 palestre con la fonte.", "chiamate": []}]))
+    k_tg = gas.GasKernel(root_dir=str(tmp_path))
+    eventi = list(k_tg.run_turn("trova 10 potenziali clienti di tipo palestre e salvali in "
+                                "rubrica con la fonte"))
+    assert "- in_sottofondo:" in registro[0]["sistema"]
+    assert [e["content"] for e in eventi if e["type"] == "final"] == [
+        "Ci lavoro in sottofondo e ti avviso su Telegram."]
+    assert len(avviati) == 1
+    inviati, avvisa = _avvisi()
+    assert sf.esegui(tmp_path, avviati[0], lambda: gas.GasKernel.per_sottofondo(str(tmp_path)),
+                     avvisa) == 0
+    k = gas.GasKernel.per_sottofondo(str(tmp_path))
+    contatti = k.memory.leggi_contatti()
+    assert len(contatti) == 10
+    assert all("fonte: fonti/palestre.csv" in str(c.get("note") or "") for c in contatti)
+    assert k.memory.get_pending_approvals() == []
+    assert registro[3]["stdin"].count(sf.PREFISSO_TURNO + compito) == 1
+    # R-994R7-1: scritto su Telegram, alla fine non si legge a voce (dati dei contatti)
+    assert sf.da_leggere(tmp_path) == []
+    assert inviati == [
+        "Ho finito il compito in sottofondo «Trova 10 potenziali clienti di tipo palestre e "
+        "salvali in rubrica con la fonte…». Passi del piano: riusciti 1 «Leggi la fonte», "
+        "2 «Salva 10 palestre con la fonte». Salvate 10 palestre con la fonte."]
+
+
+# ---- Bot #488 V-2 / R-991R7-4: continuazioni contate per il compito, non per processo ----
+
+def test_continuazioni_salvate_su_file_privato(tmp_path):
+    ident, _ = sf.accoda(tmp_path, "trova dieci palestre")
+    k = _KernelTurni([([(1, "fatto")], "tetto"), ([(2, "fatto"), (3, "fatto")], "Fatto.")])
+    assert sf.esegui(tmp_path, ident, lambda: k, _avvisi()[1]) == 0
+    f = tmp_path / sf.CARTELLA / f"{ident}{sf.TURNI}"
+    assert json.loads(f.read_text(encoding="utf-8")) == {"continuazioni": 1}
+    assert stat.S_IMODE(f.stat().st_mode) == 0o600
+
+
+def test_ripresa_non_azzera_le_continuazioni(tmp_path):
+    """Dopo una ripresa (crash) le continuazioni già fatte contano: al tetto (default 2) il
+    compito ripreso non continua più. «(in N turni)» vale 1 + continuazioni del compito; le
+    riprese le dice «ripreso N volte»."""
+    ident, _ = sf.accoda(tmp_path, "trova dieci palestre")
+    c = tmp_path / sf.CARTELLA
+    job = json.loads((c / f"{ident}.json").read_text(encoding="utf-8"))
+    job["riprese"] = 1
+    (c / f"{ident}.json").write_text(json.dumps(job), encoding="utf-8")
+    (c / f"{ident}{sf.PIANO}").write_text(json.dumps({"passi": [
+        {"testo": "Uno", "esito": "fatto"}, {"testo": "Due", "esito": "da_fare"},
+        {"testo": "Tre", "esito": "da_fare"}]}), encoding="utf-8")
+    (c / f"{ident}{sf.TURNI}").write_text(json.dumps({"continuazioni": 2}), encoding="utf-8")
+    k = _KernelTurni([([(2, "fatto")], "tetto"), ([(3, "fatto")], "Mai qui.")],
+                     piano=AssertionError("il piano salvato non si riscrive"))
+    inviati, avvisa = _avvisi()
+    assert sf.esegui(tmp_path, ident, lambda: k, avvisa) == 1 and len(k.chiamate) == 1
+    assert inviati[0].startswith("Il compito in sottofondo «trova dieci palestre» (ripreso 1 "
+                                 "volta dopo un'interruzione) (in 3 turni) non è riuscito.")
+
+
+@pytest.mark.parametrize("contenuto", ['{"continuazioni": -1}', '{"continuazioni": true}',
+                                       '{"continuazioni": "1"}', '[]', "non json", '{}'])
+def test_continuazioni_alterate_valgono_finite(tmp_path, contenuto):
+    ident, _ = sf.accoda(tmp_path, "trova dieci palestre")
+    (tmp_path / sf.CARTELLA / f"{ident}{sf.TURNI}").write_text(contenuto, encoding="utf-8")
+    assert sf._leggi_continuazioni(tmp_path, ident) == sf.CONTINUAZIONI_TETTO
+    k = _KernelTurni([([(1, "fatto")], "tetto")])
+    assert sf.esegui(tmp_path, ident, lambda: k, _avvisi()[1]) == 1 and len(k.chiamate) == 1
+
+
+def test_continuazioni_assenti_valgono_zero(tmp_path):
+    (tmp_path / sf.CARTELLA).mkdir()
+    assert sf._leggi_continuazioni(tmp_path, "nessuno") == 0
+
+
+def test_pulizia_delle_continuazioni_vecchie(tmp_path, monkeypatch):
+    c = tmp_path / sf.CARTELLA
+    c.mkdir()
+    vecchio, attivo = c / f"vecchio{sf.TURNI}", c / f"attivo{sf.TURNI}"
+    for f in (vecchio, attivo):
+        f.write_text('{"continuazioni": 1}', encoding="utf-8")
+        os.utime(f, (1, 1))
+    (c / sf.ATTIVO).write_text(json.dumps({"id": "attivo", "pid": None}), encoding="utf-8")
+    sf._pulisci_vecchi(tmp_path)
+    assert not vecchio.exists() and attivo.exists()
+
+
+def test_da_leggere_solo_i_compiti_nati_a_voce(tmp_path, monkeypatch):
+    """R-994R7-1: a voce si leggono solo i compiti nati a voce; quelli scritti (Telegram,
+    terminale) hanno già l'avviso e il loro testo non va alla sintesi vocale. I compiti di
+    prima, senza il campo, nascevano tutti a voce."""
+    c = tmp_path / sf.CARTELLA
+    c.mkdir()
+    adesso = time.time()
+    for ident, extra in (("a-voce", {"voce": True}), ("scritto", {"voce": False}),
+                         ("vecchio", {}), ("alterato", {"voce": "sì"})):
+        (c / f"{ident}.json").write_text(json.dumps(dict(
+            {"id": ident, "compito": ident, "stato": "ok", "risposta": "r", "fine": adesso},
+            **extra)), encoding="utf-8")
+    assert sorted(j["id"] for j in sf.da_leggere(tmp_path)) == ["a-voce", "vecchio"]
+
+
+def test_accoda_segna_il_canale(tmp_path):
+    a, _ = sf.accoda(tmp_path, "uno")
+
+    def leggi(i):
+        return json.loads((tmp_path / sf.CARTELLA / f"{i}.json").read_text(encoding="utf-8"))
+    assert leggi(a)["voce"] is True
+    sf.annulla(tmp_path, a, "prova")
+    b, _ = sf.accoda(tmp_path, "due", voce=False)
+    assert leggi(b)["voce"] is False

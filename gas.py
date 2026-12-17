@@ -5152,16 +5152,20 @@ class GasKernel:
     # effort più basso del forte (`claude -p --effort`, documentato nell'aiuto della CLI).
     VOCE_FINESTRA_N: int = 6
     VOCE_EFFORT: str = "low"
-    # Fetta 3 (sì dell'operatore via M1, 6 nov): compito lungo in sottofondo, offerto SOLO nei
-    # turni parlati non effimeri (a testo/Telegram il turno può già durare quanto serve).
+    # Fetta 3 (sì dell'operatore via M1, 6 nov): compito lungo in sottofondo, offerto nei
+    # turni parlati non effimeri. Prova M1 (M1, 17-12): anche nei turni a testo
+    # dell'operatore (Telegram, terminale), dove il turno ha le stesse 10 chiamate (§8) e un
+    # compito con molti passaggi finiva al tetto; mai nei turni effimeri, nel giro notturno
+    # (kernel senza storia) né nel processo in sottofondo (`_sottofondo_offerto`).
     STRUMENTO_SOTTOFONDO: Dict[str, Any] = {"type": "function", "function": {
         "name": "in_sottofondo",
         "description": ("Avvia un compito LUNGO in sottofondo (ricerche, letture di pagine o "
                         "file grandi, più passaggi): continua in un processo separato col "
                         "cervello forte e alla fine l'operatore riceve un avviso su Telegram. "
-                        "Usalo solo quando il compito richiede più di qualche passaggio; poi "
-                        "rispondi in una frase che ci stai lavorando e che lo avviserai. Un "
-                        "compito alla volta."),
+                        "Usalo quando il compito richiede più di qualche passaggio: un turno "
+                        "normale ha al massimo 10 risposte del modello (per esempio trovare e "
+                        "salvare molti contatti va in sottofondo). Poi rispondi in una frase che "
+                        "ci stai lavorando e che lo avviserai. Un compito alla volta."),
         "parameters": {"type": "object", "properties": {
             "compito": {"type": "string", "description": (
                 "il compito completo e autonomo, con tutti i dettagli che servono (chi, "
@@ -5200,6 +5204,13 @@ class GasKernel:
             "azione": {"type": "string",
                        "enum": ["stato_gas", "log_voce", "aggiorna_gas", "riavvia_voce"]}},
             "required": ["azione"]}}}
+
+    def _sottofondo_offerto(self, effimero: bool) -> bool:
+        """in_sottofondo si offre nei turni dell'operatore: a voce (fetta 3) e a testo
+        (Telegram, terminale; prova M1 del 17-12). Mai nei turni effimeri, nel giro
+        notturno (kernel senza storia) né nel processo in sottofondo."""
+        return (not effimero and getattr(self, "carica_storia", True)
+                and not getattr(self, "nel_sottofondo", False))
 
     def _manutenzione_offerta(self, voce: bool, effimero: bool) -> bool:
         """Lo strumento manutenzione si offre solo nei turni a testo dell'operatore."""
@@ -5990,12 +6001,14 @@ class GasKernel:
 
     def _in_sottofondo(self, args: Dict[str, Any], firmata: bool = False) -> str:
         """Fetta 3: mette in coda il compito e avvia il processo separato. Solo nei turni
-        parlati (lo strumento è offerto solo lì) e solo col cervello forte disponibile.
-        Fail-safe §9: ogni errore è un diniego dichiarato."""
+        dell'operatore, a voce e a testo (lo strumento è offerto solo lì: prova M1, 17-12),
+        o con la firma, e solo col cervello forte disponibile. Fail-safe §9: ogni errore è
+        un diniego dichiarato."""
         # R-695-1-M2: con la firma dell'operatore (kernel del bot Telegram, dove il turno non è
         # a voce) il compito parte lo stesso; forte e tetto restano controllati.
-        if not firmata and not getattr(self, "_turno_voce", False):
-            return "Operazione negata: in_sottofondo esiste solo nei turni a voce."
+        if not firmata and not getattr(self, "_turno_sottofondo", False):
+            return ("Operazione negata: in_sottofondo esiste solo nei turni dell'operatore "
+                    "(voce, Telegram, terminale).")
         if not _rung_disponibile("claude-cli", "GAS_CLAUDE_CLI"):
             return ("Operazione negata: il cervello forte è spento (GAS_CLAUDE_CLI): niente "
                     "compiti in sottofondo. Dillo all'operatore.")
@@ -6010,7 +6023,9 @@ class GasKernel:
                 return (f"Operazione negata: non potrei avvisare l'operatore alla fine ({motivo}): "
                         "niente compito in sottofondo. Fallo adesso se è breve, oppure dillo "
                         "all'operatore.")
-            ident, rifiuto = sottofondo.accoda(self.root, args.get("compito"))
+            # R-994R7-1: letto a voce alla fine solo se nato da un turno a voce
+            ident, rifiuto = sottofondo.accoda(self.root, args.get("compito"),
+                                               voce=bool(getattr(self, "_turno_voce", False)))
             if ident is None:
                 return rifiuto
         except Exception as e:  # §9
@@ -6335,8 +6350,10 @@ class GasKernel:
         self._testo_operatore_turno = (None if getattr(self, "nel_sottofondo", False)
                                        else user_prompt)
         self._chiamata_opus = False
-        # Fetta 3: in_sottofondo vale solo nei turni parlati non effimeri
+        # Fetta 3: turno parlato non effimero (avvisi di richiedi_sviluppo)
         self._turno_voce = bool(voce and not effimero)
+        # Prova M1 (17-12): in_sottofondo nei turni dell'operatore, a voce e a testo
+        self._turno_sottofondo = self._sottofondo_offerto(effimero)
         if not getattr(self, "nel_sottofondo", False):
             # Bot #345 (head 46596b4) V-1: un compito in sottofondo il cui processo è morto
             # diventa «ko» con avviso alla prima interazione (controlla non solleva mai).
@@ -6379,7 +6396,7 @@ class GasKernel:
         # nuova) e niente si salva; nel finally torna la storia vera, intatta.
         _storia_vera: Optional[List[Dict[str, Any]]] = None
         _offerta: Dict[str, Any] = {"tools": self.tools_schema, "tool_choice": "auto"}
-        if voce and not effimero:  # fetta 3: a voce anche il compito in sottofondo
+        if self._turno_sottofondo:  # fetta 3 e prova M1: il compito in sottofondo
             _offerta = {"tools": self.tools_schema + [self.STRUMENTO_SOTTOFONDO],
                         "tool_choice": "auto"}
         if self._manutenzione_offerta(voce, effimero):  # terminale A: solo turni a testo
@@ -6699,7 +6716,13 @@ class GasKernel:
                                 _manutenzione_notte = (tc.function.name == "manutenzione"
                                                        and _gc == GateClass.IRREVERSIBLE
                                                        and _man_e_notte())
-                                if _manutenzione_fuori or _manutenzione_notte:
+                                # R-994R7-3: in_sottofondo non offerto (giro notturno, processo
+                                # in sottofondo, turno effimero) negato QUI, prima del cancello:
+                                # nemmeno una richiesta di firma (la firma lo farebbe partire)
+                                _sottofondo_fuori = (
+                                    tc.function.name == "in_sottofondo"
+                                    and not getattr(self, "_turno_sottofondo", False))
+                                if _manutenzione_fuori or _manutenzione_notte or _sottofondo_fuori:
                                     _gc = GateClass.DENY
                                 # Review #262: un nome "libero" che risolve (symlink) a un
                                 # file delicato va alla firma di livello 2 come il file vero.
@@ -6718,6 +6741,9 @@ class GasKernel:
                                         out = ("Operazione negata: la manutenzione si chiede solo "
                                                "a testo (Telegram o terminale), mai a voce né in "
                                                "sottofondo.")
+                                    if _sottofondo_fuori:
+                                        out = ("Operazione negata: in_sottofondo esiste solo nei "
+                                               "turni dell'operatore (voce, Telegram, terminale).")
                                     if _run_command_spento:  # V-3 bot #185: indica gli strumenti
                                         out = ("Operazione negata: Gas non ha comandi di sistema. "
                                                "Usa elenca_cartella, leggi_righe, cerca_testo, "
@@ -6910,6 +6936,8 @@ class GasKernel:
             self._invia_avvisi_file(self._file_delicati_turno)
             self._file_delicati_turno = []
             self._chiamata_opus = False
+            # R-994R7-2: finito il turno, in_sottofondo senza firma torna negato
+            self._turno_sottofondo = False
             self._testo_operatore_turno = None
 
 def doctor(root_dir: Optional[str] = None) -> int:

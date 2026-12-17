@@ -12980,7 +12980,8 @@ except Exception as _e104:
 
 # ---------- T105: compito in sottofondo (fetta 3, chat M2, 6 nov), round-trip §7 ----------
 # A voce il forte chiama in_sottofondo: il compito va in coda e parte il processo separato
-# (finto), poi la risposta finale. A testo lo strumento non è offerto e, chiesto, è negato.
+# (finto), poi la risposta finale. Prova M1 (17-12): lo stesso a testo (Telegram, terminale);
+# non offerto e negato nel giro notturno (kernel senza storia) e nei turni effimeri.
 try:
     import subprocess as _sp105
     from brains.claude_cli import ClaudeCliClient as _CCC105
@@ -13020,56 +13021,110 @@ try:
               and len(_res105) == 1 and _res105[0].startswith("Compito avviato in sottofondo")
               and len(_avviati105) == 1 and len(_job105) == 1
               and "COMPITO-105" in _job105[0].read_text(encoding="utf-8")
+              and json.loads(_job105[0].read_text(encoding="utf-8")).get("voce") is True
               and [e["content"] for e in _ev105 if e["type"] == "final"] == ["Ci lavoro, ti avviso su Telegram."]
               # R7 fetta 1 (M3): l'evento tool_res porta il nome dello strumento (progressi)
               and [e.get("nome") for e in _ev105 if e["type"] == "tool_res"] == ["in_sottofondo"],
               str(_ev105)[:300])
-        # b) a testo: non offerto; se chiesto lo stesso, negato e nessun avvio
+        # b) prova M1 (17-12): a testo (Telegram, terminale) offerto e avviato come a voce
         _reg105.clear()
         _k105b = kernel_tmp()
         gas.ClaudeCliClient = _cli105([
+            {"testo": "", "chiamate": [{"nome": "in_sottofondo", "argomenti": {
+                "compito": "COMPITO-105b trova 10 palestre e salvale in rubrica con la fonte"}}]},
+            {"testo": "Ci lavoro in sottofondo.", "chiamate": []}])
+        _ev105b = list(_k105b.run_turn("trova 10 palestre e salvale in rubrica", cervello="forte"))
+        _res105b = [e["output"] for e in _ev105b if e["type"] == "tool_res"]
+        _job105b = list((Path(_k105b.root) / _sf105.CARTELLA).glob("2*.json"))
+        check("T105b testo (round-trip): in_sottofondo offerto, compito in coda, processo avviato, "
+              "risposta finale",
+              "- in_sottofondo:" in _reg105[0]["sistema"] and "10 risposte" in _reg105[0]["sistema"]
+              and len(_res105b) == 1 and _res105b[0].startswith("Compito avviato in sottofondo")
+              and len(_avviati105) == 2 and len(_job105b) == 1
+              and "COMPITO-105b" in _job105b[0].read_text(encoding="utf-8")
+              # R-994R7-1: nato a testo, alla fine non si legge a voce
+              and json.loads(_job105b[0].read_text(encoding="utf-8")).get("voce") is False
+              and [e["content"] for e in _ev105b if e["type"] == "final"]
+              == ["Ci lavoro in sottofondo."],
+              str(_ev105b)[:300])
+        # b1) R-994R7-2: finito il turno, una chiamata senza firma fuori dal turno è negata
+        _out105b1 = _k105b.execute_tool_call("in_sottofondo", '{"compito": "x"}')
+        check("T105b1 dopo il turno a testo: in_sottofondo senza firma negato, nessun processo",
+              _k105b._turno_sottofondo is False and "solo nei turni dell'operatore" in _out105b1
+              and len(_avviati105) == 2, _out105b1)
+        # b2) giro notturno (kernel senza storia): non offerto; chiesto lo stesso, negato
+        _reg105.clear()
+        _tmp105n = tempfile.mkdtemp(prefix="gas_test_")
+        subprocess.run(["git", "init", "-q", _tmp105n], check=True, capture_output=True)
+        _k105n = GasKernel(root_dir=_tmp105n, carica_storia=False)
+        gas.ClaudeCliClient = _cli105([
             {"testo": "", "chiamate": [{"nome": "in_sottofondo", "argomenti": {"compito": "x"}}]},
             {"testo": "ok", "chiamate": []}])
-        _ev105b = list(_k105b.run_turn("fallo in sottofondo", cervello="forte"))
-        _res105b = [e["output"] for e in _ev105b if e["type"] == "tool_res"]
-        check("T105b testo: in_sottofondo non offerto e negato, nessun processo",
-              "in_sottofondo" not in _reg105[0]["sistema"]
-              and len(_res105b) == 1 and "solo nei turni a voce" in _res105b[0]
-              and len(_avviati105) == 1,
-              str(_ev105b)[:300])
+        _ev105n = list(_k105n.run_turn("fallo in sottofondo", cervello="forte"))
+        _res105n = [e["output"] for e in _ev105n if e["type"] == "tool_res"]
+        check("T105b2 giro notturno: in_sottofondo non offerto e negato, nessun processo",
+              "- in_sottofondo:" not in _reg105[0]["sistema"]
+              and len(_res105n) == 1 and "solo nei turni dell'operatore" in _res105n[0]
+              and len(_avviati105) == 2,
+              str(_ev105n)[:300])
+        # b2bis) R-994R7-3: giro notturno a finestra contaminata: negato PRIMA del cancello,
+        # nessuna richiesta di firma (firmata, partirebbe)
+        _reg105.clear()
+        (Path(_tmp105n) / "pagina.txt").write_text("testo letto da fuori", encoding="utf-8")
+        gas.ClaudeCliClient = _cli105([
+            {"testo": "", "chiamate": [{"nome": "read_file",
+                                        "argomenti": {"relative_path": "pagina.txt"}}]},
+            {"testo": "", "chiamate": [{"nome": "in_sottofondo", "argomenti": {"compito": "x"}}]},
+            {"testo": "ok", "chiamate": []}])
+        _ev105nc = list(_k105n.run_turn("leggi e poi fallo in sottofondo", cervello="forte"))
+        _res105nc = [e["output"] for e in _ev105nc if e["type"] == "tool_res"]
+        check("T105b2bis giro notturno a finestra contaminata: negato prima del cancello, "
+              "nessuna firma",
+              len(_res105nc) == 2 and "solo nei turni dell'operatore" in _res105nc[1]
+              and _k105n.memory.get_pending_approvals() == [] and len(_avviati105) == 2,
+              str(_ev105nc)[:300])
+        # b3) turno effimero (voce captata senza parola di attivazione): nessuno strumento
+        _reg105.clear()
+        _k105x = kernel_tmp()
+        gas.ClaudeCliClient = _cli105([{"testo": "niente", "chiamate": []}])
+        list(_k105x.run_turn("parlato nella stanza", voce=True, effimero=True))
+        check("T105b3 turno effimero: in_sottofondo non offerto",
+              len(_reg105) == 1 and "- in_sottofondo:" not in _reg105[0]["sistema"]
+              and _k105x._sottofondo_offerto(True) is False,
+              _reg105[0]["sistema"][-300:] if _reg105 else "")
         # c) forte spento: negato con il motivo
         os.environ.pop("GAS_CLAUDE_CLI", None)
         _k105c = kernel_tmp()
-        _k105c._turno_voce = True
+        _k105c._turno_sottofondo = True
         _out105c = _k105c._in_sottofondo({"compito": "x"})
         check("T105c forte spento: compito in sottofondo negato, nessun processo",
               _out105c.startswith("Operazione negata") and "forte" in _out105c
-              and len(_avviati105) == 1, _out105c)
+              and len(_avviati105) == 2, _out105c)
         # d) R-695-1-M2: la firma dell'operatore (kernel del bot, turno non a voce) lo avvia
         os.environ["GAS_CLAUDE_CLI"] = "1"
         _k105d = kernel_tmp()
         _out105d = _k105d.execute_tool_call("in_sottofondo", '{"compito": "firmato 105"}', firmata=True)
         _out105d_nf = kernel_tmp().execute_tool_call("in_sottofondo", '{"compito": "x"}')
-        check("T105d firmata: avviato anche fuori dal turno a voce; senza firma negato",
-              _out105d.startswith("Compito avviato in sottofondo") and len(_avviati105) == 2
-              and "solo nei turni a voce" in _out105d_nf, _out105d)
+        check("T105d firmata: avviato anche fuori da un turno dell'operatore; senza firma negato",
+              _out105d.startswith("Compito avviato in sottofondo") and len(_avviati105) == 3
+              and "solo nei turni dell'operatore" in _out105d_nf, _out105d)
         # e) R-695-4-M2: avvio fallito → diniego e coda libera
         def _avvia_rotto(root, ident, popen=None):
             raise OSError("fork fallita")
         _sf105.avvia = _avvia_rotto
         _k105e = kernel_tmp()
-        _k105e._turno_voce = True
+        _k105e._turno_sottofondo = True
         _out105e = _k105e._in_sottofondo({"compito": "x"})
         _sf105.avvia = lambda root, ident, popen=None: _avviati105.append((str(root), ident))
         # f) bot #345 V-1: avviso impossibile → niente compito né promessa
         _sf105.notifica_possibile = lambda root: "Telegram non configurato (X)"
         _k105f = kernel_tmp()
-        _k105f._turno_voce = True
+        _k105f._turno_sottofondo = True
         _out105f = _k105f._in_sottofondo({"compito": "x"})
         _sf105.notifica_possibile = lambda root: None
         check("T105f avviso impossibile: negato col motivo, nessun processo",
               _out105f.startswith("Operazione negata") and "non potrei avvisare" in _out105f
-              and len(_avviati105) == 2, _out105f)
+              and len(_avviati105) == 3, _out105f)
         # g) bot #345 V-2: a voce con finestra contaminata in_sottofondo va alla firma
         _k105g = kernel_tmp()
         _k105g.history = [{"role": "user", "content": "leggi n.txt"},
@@ -13086,7 +13141,7 @@ try:
         _res105g = [e for e in _ev105g if e["type"] == "tool_res"]
         check("T105g voce con finestra contaminata: in_sottofondo alla firma, nessun processo",
               len(_res105g) == 1 and _res105g[0].get("cancello") in ("in_attesa", "negata")
-              and len(_avviati105) == 2, str(_ev105g)[:300])
+              and len(_avviati105) == 3, str(_ev105g)[:300])
         check("T105e avvio fallito: diniego, coda libera",
               _out105e.startswith("Operazione negata") and _sf105.attivo(_k105e.root) is None,
               _out105e)
