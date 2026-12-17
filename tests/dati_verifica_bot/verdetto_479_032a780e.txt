@@ -1,0 +1,33 @@
+VERIFICA ESTERNA #479 — APPROVATO CON RISERVE
+Metodo: ho letto il codice in ./pr al commit 032a780e609c9ec3050b8e554658cdac6cd252e0 e il diff completo (gh pr diff 479, 10 file). Ho letto anche gh pr view (2 commit: 3dec2d3a fix, 032a780e fine-task), gh pr checks 479, gh run view 49597018927 e 49596604825. Per vincolo dell'ambiente non ho eseguito niente: niente test, mutanti o sonde.
+
+CLAIM VERIFICATI:
+- Verifica esterna #478 V-1 (taglio delle scartate): VERO dalla lettura. _lezione_visibile(testo, tetto) (gas.py:125) espande prima ogni carattere in un pezzo (il carattere stesso oppure ⟨U+XXXX⟩), poi accumula pezzi interi finché lunghezza + len(pezzo) <= tetto. Al primo pezzo che non entra aggiunge «…» e si ferma. La stampa (gas.py:7981) passa tetto=80 sul testo intero, non più str(testo)[:80].
+  - Traccia a mano del caso T80lz4 a+RLO: 79 «a» + 8 = 87 > 80, quindi esce "a"*79+"…".
+  - Traccia a mano del caso RLO×80: 10 codici (80 caratteri) entrano, l'undicesimo no, quindi "⟨U+202E⟩"*10+"…".
+  - Le attese del test coincidono. Le altre due chiamate (gas.py:7906, :7973, lista e approvazione) restano senza tetto, come prima.
+- Bot #475 V-1 (doppioni con Cc/Cs): VERO dalla lettura. _lezione_una_riga (gas.py:113) toglie Cf, Cc e Cs, ma tiene ogni carattere con isspace(): tab, VT, FF, NEL, FS-US diventano spazi con split/join. È usata come chiave dei doppioni in rifletti (gas.py:5338, :5343, :5361), su tutte e due le parti. T80lz5 prova "a\x01b\x7fc\ud800d\te\x85f" → "abcd e f" (traccia a mano coerente) e il doppione via rifletti. Limite: un controllo che SOSTITUISCE uno spazio («Rispondi\x01sempre») dà ancora una chiave diversa da «Rispondi sempre»; la sonda originale del bot («Rispondi \x01sempre») invece ora coincide.
+- Verifica esterna #478 V-2 (tetto degli avvisi): VERO dalla lettura. modules/telegram/bot.py:131 sceglie il più vecchio per v[0] tra le voci con v[1] == 0; se non ce ne sono, ripiega su tutte. Il nuovo test (tests/test_unit_telegram_voce.py:787) copre i due rami: toglie «errore numero 7», l'unico senza taciuti, e nel ripiego toglie «numero 0». Il limite dichiarato (si perde il conteggio quando tutti hanno taciuti) è scritto nel commento. Costo O(n) con n ≤ 50.
+- Verifica esterna #474 V-4: VERO. È solo un commento (bot.py:83-85) che la dichiara scelta voluta; il codice non cambia.
+- Bot #474 V-1 (giro del bot provato davvero): VERO dalla lettura. Il test chiama il vero run_bot. urlopen, sleep e i servizi collaterali sono sostituiti, e GasKernel è patchato su gas: run_bot fa `from gas import GasKernel` (bot.py:658) e gas è già in sys.modules, quindi prende il finto. Controlla 5 giri, un solo avviso URLError, una riga «raggiungibile» con «almeno 3», tabella vuota dopo _rete_tornata (bot.py:143-147). Lascia però globali sporchi: vedi V-1.
+- Bot #474 V-2 (fixture autouse): VERO. In tests/conftest.py la fixture usa monkeypatch.setattr su "modules.telegram.bot"; il nome nel modulo è giusto, perché il test importa `modules.telegram.bot as bot`. _filtra e _rete_tornata leggono il globale per nome, quindi il dict sostituito è quello usato. Il mutante «fixture tolta» sopravvive: lo dichiara la PR, è solo igiene.
+- Verifica esterna #475 V-1 (T31g): VERO dalla lettura. available = _db_available and _embedder_available (modules/memory/vectors.py:236). L'attesa ora segue _np/_TextEmbedding. Resta il caso dichiarato dal revisore: fastembed presente ma modello non scaricabile.
+- Handoff §2 (diff --stat): VERO. I conteggi per file coincidono con additions+deletions di gh pr view (gas.py 42, bot.py 14, conftest 10, kernel 41, voce 64, diff_sessione 15, stato 12, ultimo_report 53, memoria 1).
+- Handoff §3 e base: VERO. Fix 3dec2d3a + fine-task 032a780e sopra 36049507 (main 3604950).
+- Import: VERO. Optional e List sono già importati in gas.py:27.
+- CI sull'head 032a780e: smista pass, handoff-check pass, unit-suite ancora in corso (run 49597018927). handoff-check è in failure sul commit intermedio 3dec2d3a (run 49596604825), che precede il commit dell'handoff: non è un check dell'head.
+- Numeri di test dichiarati (kernel 1369/0, voce CI 610, notte 279, telegram_voce 83, mutanti 11/12): NON riprodotti (vedi sotto).
+
+FINDING:
+V-1 (BASSA) — Il nuovo test del giro (tests/test_unit_telegram_voce.py:700) fa girare il vero run_bot, che lascia due cose sporche e non rimesse a posto:
+  - il globale _BOT_USERNAME = "gas" (modules/telegram/bot.py:646);
+  - tmp_path.parent aggiunto a sys.path (bot.py:657).
+  La nuova fixture autouse di conftest azzera solo _avvisi_rete; _BOT_USERNAME lo azzera solo l'autouse di tests/test_unit_notte.py:32. È la stessa classe di dipendenza dall'ordine che la PR chiude per bot #474 V-2, spostata su un altro globale. Un test della voce, successivo, con un comando «/x@altro» verrebbe ignorato; oggi nessun test lo fa, quindi l'impatto è latente. Sonda: lettura del codice; non eseguita per vincolo dell'ambiente. Fix: nel test, o nella fixture di tests/conftest.py, monkeypatch.setattr(bot, "_BOT_USERNAME", None) e monkeypatch.setattr(sys, "path", list(sys.path)).
+
+NON VERIFICATO:
+- Esito di unit-suite sull'head 032a780e: ancora in corso.
+- I conteggi delle suite e i mutanti 11/12 del revisore: nessuna esecuzione permessa in questo ambiente. Tutti i comportamenti sopra sono verificati solo leggendo il codice e tracciando a mano.
+- T31g con fastembed installato ma modello non scaricabile.
+- Il bot vero sul Mac con la rete staccata.
+
+RACCOMANDAZIONE: aspettare che unit-suite finisca verde sull'head 032a780e prima del merge. Correggere V-1, ripristinando _BOT_USERNAME e sys.path nel test o nella fixture di conftest, nella prossima fetta che tocca i test della voce. Non serve un nuovo giro prima del merge.

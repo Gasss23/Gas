@@ -4,6 +4,7 @@ trascrizione in cima. Telegram, download e Groq sono finti: nessuna rete."""
 from __future__ import annotations
 
 import io
+import sys
 
 import pytest
 
@@ -610,6 +611,8 @@ def test_ctrl_c_durante_la_pausa_dopo_un_errore_chiude_la_coda(monkeypatch, tmp_
         raise KeyboardInterrupt
 
     monkeypatch.setattr(bot, "_tg_post", post)
+    sys_path_vero, prima = sys.path, list(sys.path)
+    monkeypatch.setattr(sys, "path", list(sys.path))  # bot #479 V-1: run_bot vi aggiunge la radice
     monkeypatch.setattr(bot, "avvisa_firme_scadute", lambda m: 0)
     monkeypatch.setattr(bot, "_raccogli_giri", lambda: None)
     monkeypatch.setattr(bot, "_chiudi_voce", lambda: chiusure.append(1))
@@ -617,6 +620,7 @@ def test_ctrl_c_durante_la_pausa_dopo_un_errore_chiude_la_coda(monkeypatch, tmp_
     monkeypatch.setattr(gas, "GasKernel", lambda root_dir=None: types.SimpleNamespace(memory=None))
     assert bot.run_bot(str(tmp_path)) == 0
     assert attese == [5] and chiusure == [1]
+    assert sys_path_vero == prima  # run_bot ha scritto sulla copia, non sul sys.path vero
 
 
 # ---------------------------------------------------------------------------
@@ -697,10 +701,54 @@ def test_tetto_degli_avvisi_ricordati(rete, caplog):
     assert len(bot._avvisi_rete) <= bot.AVVISI_RETE_MAX
 
 
-def test_il_giro_del_bot_dice_quando_la_rete_torna():
-    import inspect
-    sorgente = inspect.getsource(bot.run_bot)
-    assert '_tg_post(base_url, "getUpdates"' in sorgente and "_rete_tornata()" in sorgente
+def test_il_giro_del_bot_dice_quando_la_rete_torna(rete, caplog, monkeypatch, tmp_path):
+    """Bot su 35314194 (#474) V-1: prima il test guardava solo il sorgente di `run_bot`. Ora
+    gira il giro vero, con il vero `_tg_post` e il filtro: tre getUpdates a vuoto per rete
+    giù (un solo avviso), una risposta (una riga «di nuovo raggiungibile»), poi Ctrl-C."""
+    import types
+    import gas
+    monkeypatch.setenv("TELEGRAM_BOT_TOKEN", "finto")
+    monkeypatch.setenv("TELEGRAM_ALLOWED_IDS", str(CHAT))
+    giri = {"n": 0}
+
+    def urlopen(req, timeout=0):
+        metodo = req.full_url.rsplit("/", 1)[-1]
+        if metodo == "getMe":
+            return io.BytesIO(b'{"ok": true, "result": {"username": "gas"}}')
+        assert metodo == "getUpdates", metodo
+        giri["n"] += 1
+        if giri["n"] <= 3:
+            raise bot.urllib.error.URLError("rete giù")
+        if giri["n"] == 4:
+            return io.BytesIO(b'{"ok": true, "result": []}')
+        raise KeyboardInterrupt
+    monkeypatch.setattr(bot.urllib.request, "urlopen", urlopen)
+    sys_path_vero, prima = sys.path, list(sys.path)
+    monkeypatch.setattr(sys, "path", list(sys.path))  # bot #479 V-1: run_bot vi aggiunge la radice
+    monkeypatch.setattr(bot, "avvisa_firme_scadute", lambda m: 0)
+    monkeypatch.setattr(bot, "invia_promemoria_crm", lambda k: None)
+    monkeypatch.setattr(bot, "_raccogli_giri", lambda: None)
+    monkeypatch.setattr(bot, "_controlla_esiti_richieste", lambda r: None)
+    monkeypatch.setattr(bot, "_chiudi_voce", lambda: None)
+    monkeypatch.setattr(bot.time, "sleep", lambda s: None)
+    monkeypatch.setattr(gas, "GasKernel", lambda root_dir=None: types.SimpleNamespace(memory=None))
+    assert bot.run_bot(str(tmp_path)) == 0
+    avvisi = _avvisi(caplog)
+    assert giri["n"] == 5, giri
+    assert sum("URLError" in a for a in avvisi) == 1, avvisi
+    tornata = [a for a in avvisi if "raggiungibile" in a]
+    assert len(tornata) == 1 and "almeno 3" in tornata[0], avvisi
+    assert bot._avvisi_rete == {}
+    assert bot._BOT_USERNAME == "gas"  # rimesso com'era dalla fixture di conftest a fine test
+    assert sys_path_vero == prima  # run_bot ha scritto sulla copia, non sul sys.path vero
+
+
+def test_lo_username_del_giro_non_resta_al_test_dopo():
+    """Bot su 032a780e (#479) V-1: il test qui sopra ha fatto girare `run_bot` (username «gas»);
+    la fixture autouse di conftest lo rimette com'era, quindi qui non c'è più. Per `sys.path` il
+    controllo sta nei due test che lanciano `run_bot` (copia, `sys.path` vero intatto): qui
+    dipenderebbe dalle altre suite della stessa sessione (verifica esterna #479 V-4)."""
+    assert bot._BOT_USERNAME != "gas"
 
 
 def test_filtro_che_si_rompe_lascia_passare_l_avviso(rete, caplog, monkeypatch):
@@ -729,3 +777,49 @@ def test_al_tetto_si_dimentica_solo_l_avviso_piu_vecchio(rete, caplog):
     assert not any(k.endswith("errore numero 0") for k in chiavi)
     voce1 = [v for k, v in bot._avvisi_rete.items() if k.endswith("errore numero 1")]
     assert voce1 and voce1[0][1] == 1
+
+
+def test_al_tetto_si_toglie_prima_uno_scaduto_senza_taciuti(rete, caplog):
+    """Verifica esterna #478 V-2: al tetto si toglie prima un avviso con l'intervallo scaduto
+    e senza taciuti (non tace più niente e non ha conteggi), anche se ce n'è uno più vecchio."""
+    for i in range(bot.AVVISI_RETE_MAX):
+        rete["errore"] = OSError(f"errore numero {i}")
+        bot._tg_post(BASE, "getUpdates", {"offset": 0})
+        rete["ora"] += 1
+    for i in range(bot.AVVISI_RETE_MAX):
+        if i != 7:  # tutti tranne il 7 hanno un avviso taciuto
+            rete["errore"] = OSError(f"errore numero {i}")
+            bot._tg_post(BASE, "getUpdates", {"offset": 0})
+    rete["ora"] = 1000.0 + 7 + bot.AVVISO_RETE_INTERVALLO_S  # scaduti da 0 a 7, solo il 7 è senza taciuti
+    rete["errore"] = OSError("errore nuovo")
+    bot._tg_post(BASE, "getUpdates", {"offset": 0})
+    chiavi = list(bot._avvisi_rete)
+    assert not any(k.endswith("errore numero 7") for k in chiavi), chiavi
+    voce0 = [v for k, v in bot._avvisi_rete.items() if k.endswith("errore numero 0")]
+    assert voce0 and voce0[0][1] == 1  # il più vecchio tiene il suo conteggio
+    assert bot._avvisi_rete_persi == [1]  # il 7: un tentativo, scritto, nessun taciuto
+
+
+def test_al_tetto_due_errori_nuovi_alternati_si_scrivono_una_volta(rete, caplog):
+    """Verifica esterna #479 V-1 (su 703db7fe): con 50 avvisi tutti ripetuti, due errori nuovi
+    che si alternano 100 volte si scrivevano 200 volte. Ora si toglie il più vecchio in assoluto
+    e i suoi tentativi vanno nel totale: A e B si scrivono una volta e il totale resta esatto."""
+    for i in range(bot.AVVISI_RETE_MAX):
+        rete["errore"] = OSError(f"errore numero {i}")
+        bot._tg_post(BASE, "getUpdates", {"offset": 0})
+        rete["ora"] += 1
+    for i in range(bot.AVVISI_RETE_MAX):
+        rete["errore"] = OSError(f"errore numero {i}")
+        bot._tg_post(BASE, "getUpdates", {"offset": 0})
+    prima = len(_avvisi(caplog))
+    for _ in range(100):
+        for nome in ("A", "B"):
+            rete["errore"] = OSError(f"errore nuovo {nome}")
+            bot._tg_post(BASE, "getUpdates", {"offset": 0})
+    nuovi = _avvisi(caplog)[prima:]
+    assert len(nuovi) == 2, nuovi
+    assert len(bot._avvisi_rete) == bot.AVVISI_RETE_MAX
+    bot._rete_tornata()
+    tornata = [m for m in _avvisi(caplog) if "raggiungibile" in m]
+    assert len(tornata) == 1 and "almeno 300)" in tornata[0], tornata  # 50 + 50 + 200
+    assert bot._avvisi_rete == {} and bot._avvisi_rete_persi == [0]

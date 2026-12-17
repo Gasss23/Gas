@@ -2,6 +2,7 @@
 `hdiutil` sono finti e registrano argomenti e stdin, così si prova che la password non
 compare mai negli argomenti né nei messaggi."""
 import json
+import logging
 import os
 import shutil
 import signal
@@ -767,7 +768,7 @@ def test_pulizia_mai_fuori_dalla_cartella_di_lavoro(ambiente):
         assert (d / "importante.txt").read_text() == "mio", d
 
 
-@pytest.mark.parametrize("come", ["link", "file", "aperta", "altri"])
+@pytest.mark.parametrize("come", ["link", "file", "altri"])
 def test_cartella_di_lavoro_non_sicura_rifiutata(ambiente, monkeypatch, come):
     """#462 MEDIA: la cartella di lavoro deve essere una cartella vera, dell'utente, 0700:
     se no backup e ripristino si fermano, senza scrivere niente."""
@@ -775,7 +776,8 @@ def test_cartella_di_lavoro_non_sicura_rifiutata(ambiente, monkeypatch, come):
     mac = _Mac()
     finale, _ = cifrato.crea_backup_cifrato(root, esegui=mac)
     altrove = temp.parent / "altrove"
-    altrove.mkdir()
+    altrove.mkdir(mode=0o700)  # R-954R4-1: 0700, così a fermare il «link» è solo il controllo
+    os.chmod(altrove, 0o700)   # sul collegamento, non i permessi del bersaglio
     if come == "link":
         temp.rmdir()
         temp.symlink_to(altrove)
@@ -783,8 +785,6 @@ def test_cartella_di_lavoro_non_sicura_rifiutata(ambiente, monkeypatch, come):
         temp.rmdir()
         temp.write_text("")
         os.chmod(temp, 0o600)
-    elif come == "aperta":
-        os.chmod(temp, 0o755)
     else:
         vero = os.getuid()
         monkeypatch.setattr(cifrato.os, "getuid", lambda: vero + 1)
@@ -984,7 +984,7 @@ def test_ripristino_solo_regole_rifiutato(ambiente, tmp_path):
     assert out == nuova and "gas_regole.md" in msg and ".env" in msg
 
 
-def test_regole_non_tolte_fermano_il_backup(ambiente, monkeypatch):
+def test_regole_non_tolte_fermano_il_backup(ambiente, monkeypatch, caplog):
     """R-962R4-1: se la chmod delle regole fallisce e il file non si riesce nemmeno a
     togliere, non deve finire nell'immagine (sarebbe a metà o con permessi sbagliati): il
     backup si ferma con un KO, senza creare l'immagine."""
@@ -1001,10 +1001,21 @@ def test_regole_non_tolte_fermano_il_backup(ambiente, monkeypatch):
         if self.name == "gas_regole.md":
             raise PermissionError("unlink negato")
         return vero_unlink(self, *a, **kw)
+    vero_lstat = cifrato.os.lstat
+
+    def lstat(p, *a, **kw):
+        # R-983R4-1: anche il controllo dopo l'unlink fallisce (non «inesistente»): con
+        # `os.path.lexists` al posto di `_esiste_ancora` il backup andrebbe avanti.
+        if Path(p).name == "gas_regole.md" and Path(p).parent.name == "dati":
+            raise PermissionError("lstat negato")
+        return vero_lstat(p, *a, **kw)
     monkeypatch.setattr(cifrato.os, "chmod", chmod)
     monkeypatch.setattr(Path, "unlink", unlink)
+    monkeypatch.setattr(cifrato.os, "lstat", lstat)
     mac = _Mac()
-    finale, msg = cifrato.crea_backup_cifrato(root, esegui=mac)
+    with caplog.at_level(logging.WARNING, logger=cifrato.log.name):
+        finale, msg = cifrato.crea_backup_cifrato(root, esegui=mac)
+    assert "il backup si ferma" in caplog.text
     assert finale is None and msg.startswith("backup cifrato non riuscito (PermissionError")
     assert not any(c[0][:2] == ["hdiutil", "create"] for c in mac.chiamate)
     assert not dest.exists() or list(dest.iterdir()) == []
@@ -1038,3 +1049,222 @@ def test_facoltativi_mai_db():
     backup di SQLite, quindi non può essere facoltativo."""
     assert cifrato.FILE_FACOLTATIVI <= set(cifrato.FILE_SALVATI)
     assert not any(n.endswith(".db") for n in cifrato.FILE_FACOLTATIVI)
+
+
+def test_cartella_di_lavoro_troppo_aperta_riportata_a_0700(ambiente, caplog):
+    """Secondo passaggio claude.ai su #462, BASSA 2: una gas-lavoro-<uid> dell'utente con
+    permessi larghi bloccava il backup per sempre; ora si riporta a 0700 e si va avanti."""
+    root, dest, temp = ambiente
+    os.chmod(temp, 0o755)
+    with caplog.at_level(logging.WARNING, logger=cifrato.log.name):
+        finale, msg = cifrato.crea_backup_cifrato(root, esegui=_Mac())
+    assert finale is not None, msg
+    assert stat.S_IMODE(os.lstat(temp).st_mode) == 0o700
+    assert "riportata a 0700" in caplog.text
+
+
+def test_cartella_di_lavoro_del_backup_dentro_gas_lavoro(ambiente):
+    """R-954R4-2: la cartella con le copie in chiaro nasce dentro gas-lavoro-<uid>, mai
+    direttamente nella cartella temporanea di sistema (mutante «mkdtemp senza dir»)."""
+    root, dest, temp = ambiente
+    mac = _Mac()
+    finale, _ = cifrato.crea_backup_cifrato(root, esegui=mac)
+    assert finale is not None
+    sorgente = next(Path(c[0][c[0].index("-srcfolder") + 1]) for c in mac.chiamate
+                    if c[0][:2] == ["hdiutil", "create"])
+    assert sorgente.parent.parent == temp and sorgente.parent.name.startswith("gas-backup-")
+
+
+def test_avviso_se_la_cartella_di_lavoro_resta(ambiente, monkeypatch, caplog):
+    """Secondo passaggio di M1 su #477, BASSA 1: se la cartella di lavoro non si toglie, il
+    log lo dice."""
+    root, dest, temp = ambiente
+    monkeypatch.setattr(cifrato.shutil, "rmtree", lambda *a, **kw: None)
+    with caplog.at_level(logging.WARNING, logger=cifrato.log.name):
+        finale, _ = cifrato.crea_backup_cifrato(root, esegui=_Mac())
+    assert finale is not None
+    assert "non si è tolta del tutto" in caplog.text
+    assert any(p.name.startswith("gas-backup-") for p in temp.iterdir())
+
+
+def test_nessun_file_da_salvare_cita_le_regole_illeggibili(ambiente, monkeypatch):
+    """Secondo passaggio di M1 su #477, BASSA 3: con le sole regole presenti ma illeggibili
+    il messaggio «nessun file da salvare» le cita."""
+    root, dest, _ = ambiente
+    for nome in (".gas_memory.db", ".env", ".gas_history.json"):
+        (root / nome).unlink()
+    (root / "gas_regole.md").write_text("regole\n")
+    vera = cifrato.shutil.copyfile
+
+    def copia(src, dst, *a, **kw):
+        if Path(src).name == "gas_regole.md":
+            raise PermissionError("negato")
+        return vera(src, dst, *a, **kw)
+    monkeypatch.setattr(cifrato.shutil, "copyfile", copia)
+    assert cifrato.crea_backup_cifrato(root, esegui=_Mac()) == (
+        None, "nessun file da salvare (memoria, .env e cronologia assenti; "
+              "non salvati perché non leggibili: gas_regole.md)")
+
+
+class _MacGuardaSorgente(_Mac):
+    """Al `hdiutil create` guarda com'è davvero `gas_regole.md` nella cartella sorgente."""
+    modo = None
+
+    def __call__(self, cmd, input=None, **kw):
+        if list(cmd)[:2] == ["hdiutil", "create"]:
+            src = Path(cmd[list(cmd).index("-srcfolder") + 1]) / "gas_regole.md"
+            self.modo = os.lstat(src).st_mode
+        return super().__call__(cmd, input=input, **kw)
+
+
+def test_regole_tramite_collegamento_salvate_come_file(ambiente, tmp_path):
+    """S470-1 e secondo passaggio di M1 su #477, BASSA 2: `is_file()` segue i collegamenti,
+    ed è voluto (Gas legge le regole anche così): nell'immagine va il contenuto, come file
+    vero 0600, il file dell'operatore resta com'era, e il ripristino dà un file 0600, mai
+    un collegamento (R-985R4-3)."""
+    root, dest, _ = ambiente
+    fuori = tmp_path / "regole-altrove.md"
+    fuori.write_text("## Chi non contattare\n- Rossi\n")
+    os.chmod(fuori, 0o644)
+    (root / "gas_regole.md").symlink_to(fuori)
+    mac = _MacGuardaSorgente()
+    finale, msg = cifrato.crea_backup_cifrato(root, esegui=mac)
+    assert finale is not None and "gas_regole.md" in msg
+    assert stat.S_ISREG(mac.modo) and stat.S_IMODE(mac.modo) == 0o600
+    assert stat.S_IMODE(os.stat(fuori).st_mode) == 0o644
+    nuova = tmp_path / "rip-link"
+    out, _ = cifrato.ripristina_backup_cifrato(finale, nuova, esegui=mac)
+    assert out == nuova
+    assert not (nuova / "gas_regole.md").is_symlink()
+    assert (nuova / "gas_regole.md").read_text() == "## Chi non contattare\n- Rossi\n"
+    assert stat.S_IMODE(os.lstat(nuova / "gas_regole.md").st_mode) == 0o600
+
+
+def test_ripristino_sole_regole_come_collegamento_rifiutato(ambiente, tmp_path):
+    """Secondo passaggio di M1 su #477, BASSA 4: un'immagine con le sole regole, e per di più
+    come collegamento, si ferma al controllo dei collegamenti, prima di copiare qualcosa."""
+    root, dest, _ = ambiente
+    (root / "gas_regole.md").write_text("regole\n")
+    mac = _Mac()
+    finale, _ = cifrato.crea_backup_cifrato(root, esegui=mac)
+    contenuto = finale.read_bytes()
+    mac.dischi[contenuto] = {"gas_regole.md": b"regole\n"}
+    mac.collegamenti = {"gas_regole.md": str(tmp_path / "altro")}
+    nuova = tmp_path / "rip-solo-link"
+    out, msg = cifrato.ripristina_backup_cifrato(finale, nuova, esegui=mac)
+    assert out is None and "collegamenti (gas_regole.md)" in msg
+    assert not nuova.exists()
+
+
+def test_provvisorio_orfano_col_mio_pid_tolto(ambiente):
+    """Bot #462 su b3e8235d, V-2: un provvisorio vecchio col mio PID (processo morto, PID
+    riusato) non blocca più il backup: si toglie. Uno recente resta (O_EXCL)."""
+    root, dest, _ = ambiente
+    dest.mkdir(parents=True, exist_ok=True)
+    adesso = datetime(2026, 12, 15, 3)
+    orfano = dest / f".gas-20261215-030000.dmg.tmp-{os.getpid()}"
+    orfano.write_bytes(b"vecchio")
+    t = time.time() - cifrato.PROVVISORIO_VECCHIO_S - 60
+    os.utime(orfano, (t, t))
+    finale, msg = cifrato.crea_backup_cifrato(root, esegui=_Mac(), adesso=adesso)
+    assert finale is not None, msg
+    assert not orfano.exists()
+
+
+def test_segnale_durante_la_registrazione_ignora_gli_altri(monkeypatch):
+    """Secondo passaggio claude.ai su #462, BASSA 1: se il primo segnale arriva mentre i
+    gestori si stanno registrando (`prima` ancora vuoto), `_esci` mette comunque SIG_IGN."""
+    vecchio = signal.signal(signal.SIGTERM, signal.SIG_DFL)
+    vero = signal.signal
+
+    def registra(sg, gestore):
+        r = vero(sg, gestore)
+        if sg == signal.SIGTERM and callable(gestore) and gestore not in (
+                signal.SIG_IGN, signal.SIG_DFL):
+            signal.raise_signal(signal.SIGTERM)  # arriva prima che `prima` sia scritto
+        return r
+    monkeypatch.setattr(cifrato.signal, "signal", registra)
+    try:
+        with pytest.raises(SystemExit):
+            with cifrato._sigterm_come_eccezione():
+                pass
+        assert signal.getsignal(signal.SIGTERM) is signal.SIG_IGN
+    finally:
+        vero(signal.SIGTERM, vecchio)
+
+
+def test_unlink_e_rmtree_che_falliscono_insieme(ambiente, monkeypatch, caplog):
+    """R-985R4-2 (secondo passaggio di M1 su #477, BASSA 4): chmod e unlink delle regole
+    falliscono e anche il rmtree non toglie niente: backup KO, nel log sia «il backup si
+    ferma» sia «non si è tolta del tutto», e la copia in chiaro resta nella cartella di
+    lavoro privata (residuo dichiarato, tolto al giro dopo)."""
+    root, dest, temp = ambiente
+    (root / "gas_regole.md").write_text("regole\n")
+    vera_chmod, vero_unlink = cifrato.os.chmod, Path.unlink
+
+    def chmod(p, *a, **kw):
+        if Path(p).name == "gas_regole.md":
+            raise PermissionError("chmod negata")
+        return vera_chmod(p, *a, **kw)
+
+    def unlink(self, *a, **kw):
+        if self.name == "gas_regole.md":
+            raise PermissionError("unlink negato")
+        return vero_unlink(self, *a, **kw)
+    monkeypatch.setattr(cifrato.os, "chmod", chmod)
+    monkeypatch.setattr(Path, "unlink", unlink)
+    monkeypatch.setattr(cifrato.shutil, "rmtree", lambda *a, **kw: None)
+    with caplog.at_level(logging.WARNING, logger=cifrato.log.name):
+        finale, msg = cifrato.crea_backup_cifrato(root, esegui=_Mac())
+    assert finale is None and msg.startswith("backup cifrato non riuscito (PermissionError")
+    assert "il backup si ferma" in caplog.text and "non si è tolta del tutto" in caplog.text
+    assert list(temp.glob("gas-backup-*/dati/gas_regole.md"))
+
+
+def test_avviso_anche_se_un_segnale_interrompe_il_rmtree(ambiente, monkeypatch, caplog):
+    """R-985R4-1: un segnale (SystemExit) durante il rmtree non salta l'avviso."""
+    root, dest, temp = ambiente
+
+    def rmtree(*a, **kw):
+        raise SystemExit(143)
+    monkeypatch.setattr(cifrato.shutil, "rmtree", rmtree)
+    with caplog.at_level(logging.WARNING, logger=cifrato.log.name):
+        with pytest.raises(SystemExit):
+            cifrato.crea_backup_cifrato(root, esegui=_Mac())
+    assert "non si è tolta del tutto" in caplog.text
+
+
+def test_segnale_non_tocca_il_gestore_di_chi_ci_chiama():
+    """Cosmetica (a) della review #985-R4, e #953: se chi ci chiama gestisce SIGHUP con un
+    suo gestore, al SIGTERM `_esci` mette SIG_IGN solo sui gestori suoi: quello di SIGHUP
+    resta com'era."""
+    if not hasattr(signal, "SIGHUP"):
+        pytest.skip("niente SIGHUP")
+    def suo(signum, frame):  # noqa: ARG001
+        pass
+    vecchio_term = signal.signal(signal.SIGTERM, signal.SIG_DFL)
+    vecchio_hup = signal.signal(signal.SIGHUP, suo)
+    try:
+        with pytest.raises(SystemExit):
+            with cifrato._sigterm_come_eccezione():
+                signal.raise_signal(signal.SIGTERM)
+        assert signal.getsignal(signal.SIGHUP) is suo
+    finally:
+        signal.signal(signal.SIGTERM, vecchio_term)
+        signal.signal(signal.SIGHUP, vecchio_hup)
+
+
+def test_riparazione_si_ferma_se_la_cartella_cambia(ambiente, monkeypatch):
+    """Cosmetica (b) della review #985-R4: se tra lstat e apertura la cartella di lavoro
+    cambia (fstat dice un'altra cartella), non si ripara: il backup si ferma."""
+    root, dest, temp = ambiente
+    os.chmod(temp, 0o755)
+    vero = cifrato.os.fstat
+
+    def fstat(fd):
+        st = vero(fd)
+        return os.stat_result((st.st_mode, st.st_ino + 1) + tuple(st)[2:])
+    monkeypatch.setattr(cifrato.os, "fstat", fstat)
+    finale, msg = cifrato.crea_backup_cifrato(root, esegui=_Mac())
+    assert finale is None and "cartella di lavoro" in msg
+    assert stat.S_IMODE(os.lstat(temp).st_mode) == 0o755
