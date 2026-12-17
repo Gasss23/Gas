@@ -662,6 +662,20 @@ def test_rete_giu_un_avviso_e_poi_uno_ogni_intervallo(rete, caplog):
     assert len(avvisi) == 2 and "altre 59 volte" in avvisi[1], avvisi
 
 
+def test_un_avviso_scaduto_che_ricompare_tiene_i_tentativi_nel_totale(rete, caplog):
+    """Bot su eb3d8bb2 (#479) V-1: quando un avviso ricompare a intervallo scaduto riparte da
+    zero, ma i suoi tentativi di prima restano nel totale detto quando la rete torna."""
+    for _ in range(6):  # uno scritto e 5 taciuti
+        bot._tg_post(BASE, "getUpdates", {"offset": 0})
+    rete["ora"] = 1000.0 + bot.AVVISO_RETE_INTERVALLO_S
+    bot._tg_post(BASE, "getUpdates", {"offset": 0})
+    assert "altre 5 volte" in _avvisi(caplog)[-1], _avvisi(caplog)
+    bot._rete_tornata()
+    tornata = [m for m in _avvisi(caplog) if "raggiungibile" in m]
+    assert len(tornata) == 1 and "almeno 7)" in tornata[0], tornata
+    assert bot._avvisi_rete_persi == [0] and bot._avvisi_rete == {}
+
+
 def test_rete_tornata_lo_dice_una_volta_anche_col_registro_a_warning(rete, caplog):
     for _ in range(3):
         bot._tg_post(BASE, "getUpdates", {"offset": 0})
@@ -759,6 +773,11 @@ def test_filtro_che_si_rompe_lascia_passare_l_avviso(rete, caplog, monkeypatch):
     monkeypatch.setattr(bot, "_ora_rete", rotto)
     assert bot._tg_post(BASE, "getUpdates", {"offset": 0}) is None
     assert len(_avvisi(caplog)) == 1 and "getUpdates" in _avvisi(caplog)[0]
+    # verifica esterna #478 V-2: l'errore del filtro si scrive, una volta sola, sul registro figlio
+    assert bot._tg_post(BASE, "getUpdates", {"offset": 0}) is None
+    rotti = [r.getMessage() for r in caplog.records if r.name == "modules.telegram.bot.filtro_rete"]
+    assert len(rotti) == 1 and "RuntimeError: orologio rotto" in rotti[0], rotti
+    assert len(_avvisi(caplog)) == 2  # e gli avvisi passano tutti
 
 
 def test_al_tetto_si_dimentica_solo_l_avviso_piu_vecchio(rete, caplog):
@@ -780,7 +799,7 @@ def test_al_tetto_si_dimentica_solo_l_avviso_piu_vecchio(rete, caplog):
 
 
 def test_al_tetto_si_toglie_prima_uno_scaduto_senza_taciuti(rete, caplog):
-    """Verifica esterna #478 V-2: al tetto si toglie prima un avviso con l'intervallo scaduto
+    """Bot su 28c7129e (#478) V-2: al tetto si toglie prima un avviso con l'intervallo scaduto
     e senza taciuti (non tace più niente e non ha conteggi), anche se ce n'è uno più vecchio."""
     for i in range(bot.AVVISI_RETE_MAX):
         rete["errore"] = OSError(f"errore numero {i}")
@@ -823,3 +842,284 @@ def test_al_tetto_due_errori_nuovi_alternati_si_scrivono_una_volta(rete, caplog)
     tornata = [m for m in _avvisi(caplog) if "raggiungibile" in m]
     assert len(tornata) == 1 and "almeno 300)" in tornata[0], tornata  # 50 + 50 + 200
     assert bot._avvisi_rete == {} and bot._avvisi_rete_persi == [0]
+
+# ── Firme a voce (R8, roadmap «Firme a voce»; design_cancello.md §4g) ──
+# Coda delle firme VERA (MemoryStore su file temporaneo), kernel finto che mette in attesa
+# le azioni come fa il cancello (accoda_approvazione + evento tool_res «in_attesa»).
+
+import json as _json
+
+from modules.gate.gate import FIRMABILI_A_VOCE, firmabile_a_voce
+from modules.memory.store import MemoryStore
+
+AVVISO = _json.dumps({"testo": "Il lead Rossi ha risposto alla mail"})
+
+
+class KernelFirma:
+    def __init__(self, memory, chiamate=None):
+        self.memory, self.chiamate = memory, list(chiamate or [("avvisa_operatore", AVVISO)])
+        self.turni, self.firmate = [], []
+
+    def run_turn(self, testo, **kw):
+        self.turni.append(testo)
+        for tool, args in self.chiamate:
+            esito, aid = self.memory.accoda_approvazione(tool, args)
+            assert esito == "nuova"
+            yield {"type": "tool_res", "cancello": "in_attesa", "nome": tool,
+                   "output": f"Azione in attesa di approvazione umana (ID: {aid})."}
+        yield {"type": "final", "content": "Ti ho chiesto la firma."}
+
+    def applica_firma(self, aid):
+        self.firmate.append(aid)
+        row = self.memory.get_approval(aid)
+        return {"tool": row["tool_name"], "eseguita": row["stato"] == "approved",
+                "stato": "finita", "esito": "[OK] fatto", "output": ""}
+
+
+@pytest.fixture
+def fv(tg, monkeypatch, tmp_path):
+    monkeypatch.setattr(bot, "FIRME_VOCE", bot._FirmeVoce())
+    tg["memory"] = MemoryStore(tmp_path / "firme.db")
+    return tg
+
+
+def _voc(da=CHAT, chat=CHAT, **msg_extra):
+    voce = {"file_id": "F1", "duration": 3, "mime_type": "audio/ogg"}
+    return {"update_id": 1, "message": {"chat": {"id": chat}, "from": {"id": da},
+                                        "voice": voce, **msg_extra}}
+
+
+def _dici(fv, k, frase, **kw):
+    fv["trascrizione"] = frase
+    fv["testi"].clear()
+    bot._handle_update(BASE, _voc(**kw), kw.pop("allowed", {CHAT}), k)
+
+
+def _stato(fv, aid):
+    return fv["memory"].get_approval(aid)["stato"]
+
+
+def _apri(fv, k):
+    _dici(fv, k, "leggi la mail e avvisami")
+    [p] = fv["memory"].get_pending_approvals()
+    return p["id"]
+
+
+def test_procedi_a_voce_firma_l_azione_riletta(fv):
+    k = KernelFirma(fv["memory"])
+    aid = _apri(fv, k)
+    rilettura = fv["testi"][-1]
+    assert rilettura.startswith(f"🎙 Firma a voce per la richiesta {aid}")
+    assert rilettura.endswith("Il lead Rossi ha risposto alla mail")
+    # la voce dice TUTTA la rilettura, scritta dal codice (non tagliata, testo per ultimo)
+    assert fv["sintesi"][-1] == bot._RILETTURA_FRASE + "Il lead Rossi ha risposto alla mail"
+    assert _stato(fv, aid) == "pending" and k.firmate == []
+    _dici(fv, k, " Procedi. ")
+    assert k.firmate == [aid] and _stato(fv, aid) == "approved"
+    assert fv["memory"].get_approval(aid)["telegram_user_id"] == CHAT
+    assert fv["testi"][-1].startswith("Ho capito: «Procedi.»\n\n✅ Approvata ed eseguita")
+    assert k.turni == ["leggi la mail e avvisami"]   # «Procedi» non va al modello
+    k.chiamate = []
+    _dici(fv, k, "procedi")      # una volta sola: senza richieste in attesa è una frase normale
+    assert k.firmate == [aid] and k.turni[-1] == "procedi"
+
+
+def test_annulla_a_voce_rifiuta(fv):
+    k = KernelFirma(fv["memory"])
+    aid = _apri(fv, k)
+    _dici(fv, k, "Annulla!")
+    assert _stato(fv, aid) == "rejected" and k.firmate == [aid]
+    assert "❌ Rifiutata" in fv["testi"][-1]
+
+
+def test_un_altro_mittente_non_firma(fv):
+    k = KernelFirma(fv["memory"])
+    aid = _apri(fv, k)
+    _dici(fv, k, "procedi", da=777, allowed={CHAT, 777})
+    assert _stato(fv, aid) == "pending" and k.firmate == []
+    assert bot._COMANDO_SOLO_TUO in fv["testi"][-1]
+    _dici(fv, k, "procedi")   # la firma a voce è chiusa anche per il mittente giusto
+    assert _stato(fv, aid) == "pending" and "Nessuna firma a voce aperta" in fv["testi"][-1]
+
+
+def test_vocale_inoltrato_non_firma(fv):
+    k = KernelFirma(fv["memory"])
+    aid = _apri(fv, k)
+    _dici(fv, k, "procedi", forward_date=1)
+    assert _stato(fv, aid) == "pending" and k.firmate == []
+
+
+def test_firma_a_voce_scaduta(fv, monkeypatch):
+    k = KernelFirma(fv["memory"])
+    aid = _apri(fv, k)
+    adesso = bot.time.monotonic()
+    monkeypatch.setattr(bot.time, "monotonic", lambda: adesso + bot.FIRMA_VOCE_S + 1)
+    _dici(fv, k, "procedi")
+    assert _stato(fv, aid) == "pending" and "scaduta" in fv["testi"][-1]
+
+
+def test_un_messaggio_scritto_chiude_la_firma_a_voce(fv):
+    k = KernelFirma(fv["memory"])
+    aid = _apri(fv, k)
+    k.chiamate = []
+    bot._handle_update(BASE, {"update_id": 2, "message": {"chat": {"id": CHAT},
+                       "from": {"id": CHAT}, "text": "ciao"}}, {CHAT}, k)
+    _dici(fv, k, "procedi")
+    assert _stato(fv, aid) == "pending" and k.firmate == []
+    assert "Nessuna firma a voce aperta" in fv["testi"][-1]
+
+
+def test_un_altra_frase_chiude_la_firma_e_va_al_turno(fv):
+    k = KernelFirma(fv["memory"])
+    aid = _apri(fv, k)
+    k.chiamate = []
+    _dici(fv, k, "procedi pure")
+    assert k.turni[-1] == "procedi pure" and _stato(fv, aid) == "pending"
+    _dici(fv, k, "procedi")
+    assert k.firmate == [] and "Nessuna firma a voce aperta" in fv["testi"][-1]
+
+
+def test_procedi_senza_richieste_in_attesa_e_una_frase_normale(fv):
+    k = KernelFirma(fv["memory"], chiamate=[])
+    _dici(fv, k, "Procedi.")
+    assert k.turni == ["Procedi."]
+
+
+@pytest.mark.parametrize("tool,args", [
+    ("write_file", _json.dumps({"relative_path": "note/a.json", "content": "{}"})),
+    ("richiedi_sviluppo", _json.dumps({"titolo": "t", "descrizione": "d"})),
+    ("in_sottofondo", _json.dumps({"compito": "studia"})),
+    ("crm_modifica", _json.dumps({"azione": "nuovo_cliente"})),
+])
+def test_azioni_fuori_lista_bianca_solo_bottoni(fv, tool, args):
+    k = KernelFirma(fv["memory"], chiamate=[(tool, args)])
+    _dici(fv, k, "fallo")
+    [p] = fv["memory"].get_pending_approvals()
+    assert fv["testi"][-1].startswith(bot._SOLO_BOTTONI)
+    _dici(fv, k, "procedi")
+    assert _stato(fv, p["id"]) == "pending" and k.firmate == []
+
+
+def test_due_richieste_nello_stesso_turno_solo_bottoni(fv):
+    k = KernelFirma(fv["memory"], chiamate=[
+        ("avvisa_operatore", AVVISO), ("avvisa_operatore", _json.dumps({"testo": "altro"}))])
+    _dici(fv, k, "avvisami due volte")
+    assert fv["testi"][-1] == f"{bot._SOLO_BOTTONI} (più azioni in attesa di firma in questo turno)."
+    _dici(fv, k, "procedi")
+    assert k.firmate == [] and len(fv["memory"].get_pending_approvals()) == 2
+
+
+@pytest.mark.parametrize("testo", ["guarda https://esempio.it", "vai su www.esempio.it",
+                                   "riga uno\nriga due", "a\u200bb", "x" * 201, "   ",
+                                   # la voce non lo direbbe tutto o uguale: 4 frasi, grassetto
+                                   "Uno. Due. Tre. Quattro.", "**urgente** chiamami"])
+def test_testo_non_rileggibile_solo_bottoni(fv, testo):
+    k = KernelFirma(fv["memory"], chiamate=[("avvisa_operatore", _json.dumps({"testo": testo}))])
+    _dici(fv, k, "avvisami")
+    assert fv["testi"][-1].startswith(bot._SOLO_BOTTONI) and fv["sintesi"] == ["Ti ho chiesto la firma."]
+
+
+def test_argomenti_in_piu_solo_bottoni():
+    assert bot.testo_avviso_dicibile(_json.dumps({"testo": "ok", "altro": 1})) is None
+    assert bot.testo_avviso_dicibile(_json.dumps({"testo": "ok"})) == "ok"
+    assert bot.testo_avviso_dicibile("{rotto") is None
+
+
+def test_richiesta_cambiata_dopo_la_rilettura_non_si_firma(fv, monkeypatch):
+    k = KernelFirma(fv["memory"])
+    aid = _apri(fv, k)
+    vera = bot.FIRME_VOCE.prendi(f"tg:{CHAT}")
+    bot.FIRME_VOCE.metti(f"tg:{CHAT}", aid, "0" * 64, vera[2])   # impronta diversa
+    _dici(fv, k, "procedi")
+    assert _stato(fv, aid) == "pending" and "non è più quella riletta" in fv["testi"][-1]
+
+
+def test_richiesta_vecchia_citata_nell_output_non_si_offre(fv):
+    """Un'uscita «in attesa» che nomina una richiesta già in coda prima del turno (per
+    esempio testo di terzi che la imita) non apre la firma a voce: serve una richiesta NUOVA."""
+    mem = fv["memory"]
+    _, vecchia = mem.accoda_approvazione("avvisa_operatore", AVVISO)
+
+    class Finto(KernelFirma):
+        def run_turn(self, testo, **kw):
+            self.turni.append(testo)
+            yield {"type": "tool_res", "cancello": "in_attesa", "nome": "avvisa_operatore",
+                   "output": f"Azione in attesa di approvazione umana (ID: {vecchia})."}
+            yield {"type": "final", "content": "ok"}
+    k = Finto(mem)
+    _dici(fv, k, "avvisami")
+    assert fv["testi"][-1].startswith(bot._SOLO_BOTTONI)
+    _dici(fv, k, "procedi")
+    assert _stato(fv, vecchia) == "pending" and k.firmate == []
+
+
+def test_rilettura_non_inviata_niente_firma_a_voce(fv, monkeypatch):
+    k = KernelFirma(fv["memory"])
+    vero = bot._tg_post
+
+    def tg_post(base_url, method, payload=None, timeout=70):
+        if method == "sendMessage" and payload["text"].startswith("🎙"):
+            return None
+        return vero(base_url, method, payload, timeout)
+    monkeypatch.setattr(bot, "_tg_post", tg_post)
+    aid = _apri(fv, k)
+    _dici(fv, k, "procedi")
+    assert _stato(fv, aid) == "pending" and k.firmate == []
+
+
+@pytest.mark.parametrize("frase,atteso", [("Procedi", "ok"), (" procedi. ", "ok"),
+                                          ("PROCEDI!", "ok"), ("Annulla.", "no"),
+                                          ("annulla…", "no"), ("procedi pure", None),
+                                          ("annulla richiesta 3", None), ("sì", None),
+                                          ("forte procedi", None), ("", None), (None, None)])
+def test_parola_di_firma(frase, atteso):
+    assert bot.parola_di_firma(frase) == atteso
+
+
+def test_lista_bianca_del_cancello():
+    """Una voce nuova nella lista bianca la decide l'operatore: questo test lo ricorda."""
+    assert FIRMABILI_A_VOCE == frozenset({"avvisa_operatore"})
+    assert firmabile_a_voce("avvisa_operatore", AVVISO)
+    for tool in ("write_file", "crm_modifica", "manutenzione", "richiedi_sviluppo",
+                 "in_sottofondo", "browser_scrape", "run_command", "send_email"):
+        assert not firmabile_a_voce(tool, "{}")
+    assert not firmabile_a_voce("avvisa_operatore", "{rotto")
+
+
+@pytest.mark.parametrize("upd", [
+    {"update_id": 3, "message": {"chat": {"id": CHAT}, "from": {"id": CHAT}, "photo": [{}]}},
+    {"update_id": 3, "edited_message": {"chat": {"id": CHAT}, "from": {"id": CHAT},
+                                        "voice": {"file_id": "F1", "duration": 3}}},
+])
+def test_foto_o_vocale_modificato_chiudono_la_firma_a_voce(fv, upd):
+    """R-995-1: «qualunque altro messaggio chiude la firma a voce» vale anche senza testo."""
+    k = KernelFirma(fv["memory"])
+    aid = _apri(fv, k)
+    bot._handle_update(BASE, upd, {CHAT}, k)
+    _dici(fv, k, "procedi")
+    assert _stato(fv, aid) == "pending" and "Nessuna firma a voce aperta" in fv["testi"][-1]
+
+
+def test_vocale_non_trascritto_chiude_la_firma_a_voce(fv):
+    k = KernelFirma(fv["memory"])
+    aid = _apri(fv, k)
+    _dici(fv, k, RuntimeError("Groq giù"))
+    _dici(fv, k, "procedi")
+    assert _stato(fv, aid) == "pending" and "Nessuna firma a voce aperta" in fv["testi"][-1]
+
+
+def test_annulla_a_voce_con_firme_in_coda_chiude_la_domanda_di_conferma(fv):
+    """V-1 bot #489: con una richiesta in coda e nessuna firma a voce aperta, «Annulla» ha la
+    risposta fissa ma deve far cadere la domanda «sì» dell'annullo/merge a voce (decisione del
+    29/11: vale solo il turno successivo), così un «sì» dopo non conferma più niente."""
+    from modules.sviluppo import cassetta
+    canale = f"tg:{CHAT}"
+    fv["memory"].accoda_approvazione("avvisa_operatore", AVVISO)   # richiesta in coda
+    cassetta.CONFERME.metti(canale, 12, mittente=CHAT)              # «annulla richiesta 12»?
+    try:
+        k = KernelFirma(fv["memory"], chiamate=[])
+        _dici(fv, k, "Annulla.")
+        assert "Nessuna firma a voce aperta" in fv["testi"][-1]
+        assert not cassetta.CONFERME.in_attesa(canale)
+    finally:
+        cassetta.CONFERME.togli(canale)
