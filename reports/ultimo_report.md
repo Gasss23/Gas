@@ -1,22 +1,21 @@
-# Ultimo report — 2026-12-18 — buongiorno a voce senza doppioni (PR #521)
+# Ultimo report — 2026-12-18 — regole fisse nelle riscritture del CRM (PR #522)
 
 ## DECISIONI UMANE RICHIESTE
 
-1. Merge della PR #521 secondo CLAUDE.md §10 (la mergia M1). Tocca solo `modules/voice/buongiorno.py`, due righe di `modules/voice/server.py` (fuori da `do_POST`, che cambia la #509) e i test della voce.
-2. Dopo il merge, sul Mac: `git pull` in `~/Gas` e riavvio del server voce e dell'ascolto (`com.gas.voce.server`, `com.gas.ascolto`).
+1. Merge della PR #522 secondo CLAUDE.md §10 (la mergia M1). Tocca solo `modules/crm/scrittore.py`, `tests/test_unit_crm.py` e documenti; niente `gas.py`, `scripts/` né file della #518/#519.
+2. Dopo il merge, sul Mac: `git pull` in `~/Gas` e riavvio del CRM (`com.gas.crm`). Le regole hanno effetto solo quando `gas_regole.md` è scritto (oggi è il modello vuoto); `GAS_CRM_REGOLE=0` le spegne.
 
 ## Esito
 
-- **Niente doppioni** (bot #520 V-3): `FATTA` — i compiti che la stessa risposta dice uno per uno non si contano anche nel buongiorno; si tolgono solo quelli che il conto comprende (stessa finestra di tempo, R-1048-1).
-- **Cache del saluto azzerata a consegna fatta** (R-1047-1): `FATTA` — senza toccare `do_POST`.
-- **Test** (R-1047-2, R-1048-2, bot #520 V-2 in parte): `FATTA` — «niente da dire non scrive il segno», ramo «ko», sola parola di attivazione.
-- **Ramo MP3 unico senza test**: `DEFERITA — l'helper dei test legge solo risposte testuali`.
+- **Riserve della #521 nello stato** (richiesta di M1): `FATTA` — bot V-1/V-2 e verifica esterna V-1/V-2/V-3 dell'head mergiato, #521 tra le mergiate.
+- **Regole fisse nelle riscritture del CRM** (R6 della roadmap, scelta tra i punti di autonomia fuori dai file della #518/#519): `FATTA` — `sistema(radice)` mette le regole dopo quelle del copywriter, che restano sopra; interruttore `GAS_CRM_REGOLE`; §9.
+- **Segno fisso per «non contattare questo cliente»** (R-1050-1): `DEFERITA — direttiva di M1: le basse nuove vanno nello stato; limite scritto nella guida del CRM`.
 
-Review: #1048, #1049 APPROVATO CON RISERVE.
+Review: #1050 APPROVATO CON RISERVE (chiude R-939R6-3).
 
-Test: voice_server + cassetta + voice_contesto 571 passed sul primo commit, 572 passed sull'head 8296f193 (nessun FAIL).
+Test: suite CRM 242 passed (prima 241). Il kernel non è toccato.
 
-Riserve aperte (in `reports/stato_progetto.md`): R-1049-1 BASSA (finestra della sottrazione provata solo agli estremi), R-1049-2 e R-1048-3 COSMETICHE, R-1047-3/4 COSMETICHE dalla #520.
+Riserve aperte (in `reports/stato_progetto.md`): R-1050-1 BASSA, R-1050-2 COSMETICA.
 
 ## Anomalie
 
