@@ -1477,8 +1477,8 @@ def test_coda_e_ferma_dall_operatore(tg, monkeypatch, testo, atteso):
     chiamate = []
     monkeypatch.setattr(sottofondo, "elenco_coda",
                         lambda root: chiamate.append(("coda", root)) or "ELENCO CODA")
-    monkeypatch.setattr(sottofondo, "ferma",
-                        lambda root: chiamate.append(("ferma", root)) or (True, "FERMATO"))
+    monkeypatch.setattr(sottofondo, "ferma", lambda root, avvisa=None: chiamate.append(
+        ("ferma", root)) or (avvisa("x", root) is None and (True, "FERMATO")))
     k = Kernel("ok")
     msg = {"chat": {"id": CHAT}, "text": testo, "from": {"id": CHAT}}
     bot._handle_update(BASE, {"update_id": 11, "message": msg}, {CHAT}, k)
@@ -1494,7 +1494,8 @@ def test_coda_e_ferma_dall_operatore(tg, monkeypatch, testo, atteso):
 def test_ferma_non_dall_operatore_negato(tg, monkeypatch, chiave_upd, extra):
     from modules import sottofondo
     chiamate = []
-    monkeypatch.setattr(sottofondo, "ferma", lambda root: chiamate.append(root) or (True, "X"))
+    monkeypatch.setattr(sottofondo, "ferma",
+                        lambda root, avvisa=None: chiamate.append(root) or (True, "X"))
     k = Kernel("ok")
     msg = {"chat": {"id": CHAT}, "text": "/ferma", **extra}
     bot._handle_update(BASE, {"update_id": 12, chiave_upd: msg}, {CHAT}, k)

@@ -3312,6 +3312,7 @@ def dalla_fila(monkeypatch):
     """Nessun processo vero: gli avvii dalla fila si registrano."""
     avviati = []
     monkeypatch.setattr(sf, "_avvia_dalla_fila", lambda root, ident: avviati.append(ident))
+    monkeypatch.setattr(sf, "notifica_possibile", lambda root, in_piu=0: None)
     return avviati
 
 
@@ -3392,10 +3393,14 @@ def test_esegui_riuscito_avvia_il_prossimo_fallito_no(tmp_path, dalla_fila):
     inviati, avvisa = _avvisi()
     rotto = _Kernel(eventi=[{"type": "error", "content": "Pipeline esausta"}])
     assert sf.esegui(tmp_path, a, lambda: rotto, avvisa) == 1
-    # dopo un fallimento la fila aspetta la prima interazione
+    # R-1030-2: dopo un fallimento la fila va in pausa: un turno qualsiasi non la fa partire,
+    # un turno dell'operatore sì
     assert dalla_fila == [] and _job(tmp_path, b)["stato"] == sf.IN_ATTESA
+    assert sf._in_pausa(tmp_path)
     sf.controlla(tmp_path, avvisa)
-    assert dalla_fila == [b]
+    assert dalla_fila == []
+    sf.controlla(tmp_path, avvisa, operatore=True)
+    assert dalla_fila == [b] and not sf._in_pausa(tmp_path)
     # dopo un compito riuscito il prossimo parte da solo
     c, _ = sf.metti_in_fila(tmp_path, "terzo")
     assert sf.esegui(tmp_path, b, lambda: _Kernel(), avvisa) == 0
@@ -3481,3 +3486,115 @@ def test_contaminazione_legata_al_compito(tmp_path, campo, atteso):
     k = _Kernel()
     assert sf.esegui(tmp_path, ident, lambda: k, _avvisi()[1]) == 0
     assert getattr(k, "compito_contaminato", False) is atteso
+
+
+def test_notifiche_contano_i_compiti_promessi(tmp_path, monkeypatch):
+    """R-1030-1: le notifiche rimaste oggi devono bastare anche per i compiti già in corso e in
+    coda, ognuno col suo avviso promesso."""
+    from modules.telegram import avviso
+    monkeypatch.setattr(avviso, "_max_giorno", lambda: 5)
+    monkeypatch.setattr(avviso, "_manca_configurazione", lambda: None)
+    monkeypatch.setattr(avviso, "_uso_oggi", lambda percorso: 1)
+    assert sf.notifica_possibile(tmp_path) is None
+    assert sf.notifica_possibile(tmp_path, in_piu=3) is None
+    motivo = sf.notifica_possibile(tmp_path, in_piu=4)
+    assert motivo and "servono già" in motivo and "1 fatte, 4 promesse, tetto 5" in motivo
+
+
+def test_compiti_aperti(tmp_path, dalla_fila):
+    assert sf.compiti_aperti(tmp_path) == 0
+    sf.accoda(tmp_path, "in corso")
+    sf.metti_in_fila(tmp_path, "uno")
+    sf.metti_in_fila(tmp_path, "due")
+    assert sf.compiti_aperti(tmp_path) == 3
+
+
+def test_avvia_prossimo_chiede_pronto(tmp_path, dalla_fila):
+    """R-1030-2: col forte spento, il tetto del giorno o le notifiche finite la fila non parte."""
+    b, _ = sf.metti_in_fila(tmp_path, "in fila")
+    chiesti = []
+    assert sf.avvia_prossimo(tmp_path, pronto=lambda: chiesti.append(1) or "forte spento") is None
+    assert dalla_fila == [] and chiesti == [1] and _job(tmp_path, b)["stato"] == sf.IN_ATTESA
+    assert sf.avvia_prossimo(tmp_path, pronto=lambda: None) == b and dalla_fila == [b]
+
+
+def test_fila_vuota_niente_lock_ne_pronto(tmp_path, monkeypatch):
+    """R-1030-3: a ogni inizio turno, con la fila vuota, niente lock (bloccante) né controlli."""
+    (tmp_path / sf.CARTELLA).mkdir(mode=0o700)
+    monkeypatch.setattr(sf, "_lock_esclusivo", lambda c: (_ for _ in ()).throw(AssertionError))
+    assert sf.avvia_prossimo(tmp_path, pronto=lambda: 1 / 0) is None
+    sf.controlla(tmp_path, pronto=lambda: 1 / 0, operatore=True)
+
+
+def test_pausa_dopo_avvio_fallito_e_tolta_da_ferma(tmp_path, monkeypatch):
+    monkeypatch.setattr(sf, "notifica_possibile", lambda root, in_piu=0: None)
+    monkeypatch.setattr(sf, "_avvia_dalla_fila",
+                        lambda root, ident: (_ for _ in ()).throw(OSError("no")))
+    sf.metti_in_fila(tmp_path, "uno")
+    sf.metti_in_fila(tmp_path, "due")
+    assert sf.avvia_prossimo(tmp_path, _avvisi()[1]) is None and sf._in_pausa(tmp_path)
+    assert sf.avvia_prossimo(tmp_path) is None  # in pausa: niente secondo tentativo
+    sf.ferma(tmp_path, _avvisi()[1])
+    assert not sf._in_pausa(tmp_path) and sf.in_fila(tmp_path) == []
+
+
+def test_esegui_riuscito_ma_tetto_del_forte_niente_prossimo(tmp_path, dalla_fila):
+    class _KernelAlTetto(_Kernel):
+        def motivo_sottofondo_fermo(self):
+            return "tetto del cervello forte di oggi raggiunto"
+    a, _ = sf.accoda(tmp_path, "primo")
+    b, _ = sf.metti_in_fila(tmp_path, "secondo")
+    assert sf.esegui(tmp_path, a, lambda: _KernelAlTetto(), _avvisi()[1]) == 0
+    assert dalla_fila == [] and _job(tmp_path, b)["stato"] == sf.IN_ATTESA
+    assert not sf._in_pausa(tmp_path)  # non è un fallimento: riparte quando il tetto lo permette
+
+
+@pytest.mark.parametrize("kernel,atteso", [
+    (None, "NOTIFICHE"),
+    (type("K", (), {"motivo_sottofondo_fermo": lambda self: None})(), None),
+    (type("K", (), {"motivo_sottofondo_fermo": lambda self: 1 / 0})(), "controllo non riuscito"),
+])
+def test_motivo_dal_kernel(tmp_path, monkeypatch, kernel, atteso):
+    monkeypatch.setattr(sf, "notifica_possibile", lambda root, in_piu=0: "NOTIFICHE")
+    motivo = sf._motivo_dal_kernel(kernel, tmp_path)
+    assert motivo == atteso if atteso in (None, "NOTIFICHE") else atteso in motivo
+
+
+def _lavoratore_coda(root, log):
+    """R-1030-4: un processo che fa partire compiti dalla fila finché ce ne sono."""
+    def finto(r, ident):
+        with open(log, "a", encoding="utf-8") as f:
+            f.write(ident + "\n")
+        p = Path(r) / sf.CARTELLA / f"{ident}.json"
+        j = json.loads(p.read_text(encoding="utf-8"))
+        j["stato"] = "ok"
+        sf._scrivi_privato(p, j)
+        try:
+            (Path(r) / sf.CARTELLA / sf.ATTIVO).unlink()
+        except FileNotFoundError:
+            pass
+    sf._avvia_dalla_fila = finto
+    fine = time.time() + 15
+    while time.time() < fine and (sf.in_fila(Path(root))
+                                  or (Path(root) / sf.CARTELLA / sf.ATTIVO).exists()):
+        sf.avvia_prossimo(Path(root))
+
+
+@pytest.mark.skipif(sf.fcntl is None, reason="niente fcntl: niente lock")
+def test_piu_processi_ogni_compito_parte_una_volta(tmp_path, monkeypatch):
+    """R-1030-4: più processi che chiamano avvia_prossimo insieme (fine di un compito, inizio
+    turno, avvio): ogni compito in fila parte una volta sola (lock della coda)."""
+    import multiprocessing as mp
+    monkeypatch.setenv("GAS_SOTTOFONDO_CODA", "9")
+    for i in range(9):
+        sf.metti_in_fila(tmp_path, f"compito {i}")
+    log = tmp_path / "avvii.log"
+    ctx = mp.get_context("fork")
+    processi = [ctx.Process(target=_lavoratore_coda, args=(str(tmp_path), str(log)))
+                for _ in range(6)]
+    for p in processi:
+        p.start()
+    for p in processi:
+        p.join(30)
+    righe = log.read_text(encoding="utf-8").split()
+    assert len(righe) == 9 and len(set(righe)) == 9

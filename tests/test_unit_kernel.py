@@ -13464,7 +13464,8 @@ try:
     _controlli106 = []
     try:
         os.environ["GAS_CLAUDE_CLI"] = "1"
-        _sf106.controlla = lambda root, avvisa=None: _controlli106.append(str(root))
+        # coda (R-1030-2): controlla riceve anche pronto e operatore (finto con **kw)
+        _sf106.controlla = lambda root, avvisa=None, **kw: _controlli106.append(str(root))
         _d106 = tempfile.mkdtemp()
         _k106 = gas.GasKernel.per_sottofondo(_d106)
         gas.ClaudeCliClient = _cli106([
@@ -13492,7 +13493,7 @@ try:
               and "Manda un messaggio su Telegram all'operatore (solo a lui" in _reg106[-1]["sistema"]
               and "SEI UN COMPITO IN SOTTOFONDO" not in _reg106[-1]["sistema"],
               str(_controlli106))
-        def _rotto106(root, avvisa=None):
+        def _rotto106(root, avvisa=None, **kw):  # coda: anche pronto e operatore
             raise RuntimeError("x")
         _sf106.controlla = _rotto106
         gas.ClaudeCliClient = _cli106([{"testo": "ok106", "chiamate": []}])
@@ -17000,7 +17001,7 @@ try:
     os.environ["GAS_CLAUDE_CLI"] = "1"
     _avv131 = []
     _sf131.avvia = lambda root, ident, popen=None: _avv131.append(ident)
-    _sf131.notifica_possibile = lambda root: None
+    _sf131.notifica_possibile = lambda root, in_piu=0: None
     _k131 = kernel_tmp()
     _k131._turno_sottofondo = True  # turno dell'operatore a finestra pulita
     _o131a = _k131._in_sottofondo({"compito": "primo compito"})
@@ -17032,6 +17033,30 @@ try:
           "salvato nasce «non fidato»); senza il segno no",
           bool(_c131.get("non_fidato")) and _p131 and not _p131.get("non_fidato"),
           f"{_c131} | {_p131}"[:300])
+    # d) R-1030-2: la fila parte solo col forte acceso, sotto il tetto e con le notifiche;
+    # controlla riceve il controllo del kernel e «operatore» solo dai turni dell'operatore
+    _k131d = kernel_tmp()
+    _m131_ok = _k131d.motivo_sottofondo_fermo()
+    _k131d._tetto_claude_cli_superato = lambda: (2.0, 1.0)
+    _m131_tetto = _k131d.motivo_sottofondo_fermo()
+    os.environ.pop("GAS_CLAUDE_CLI", None)
+    _m131_spento = _k131d.motivo_sottofondo_fermo()
+    os.environ["GAS_CLAUDE_CLI"] = "1"
+    _controlli131 = []
+    _contr131 = _sf131.controlla
+    _sf131.controlla = lambda root, avvisa=None, pronto=None, operatore=False: \
+        _controlli131.append((pronto, operatore))
+    try:
+        run_turn_scriptato(kernel_tmp(), "ciao", ["ok"])
+    finally:
+        _sf131.controlla = _contr131
+    check("T131d motivo_sottofondo_fermo (forte, tetto, notifiche) e controlla col controllo "
+          "del kernel; turno non dell'operatore → niente «operatore»",
+          _m131_ok is None and "tetto" in str(_m131_tetto) and "spento" in str(_m131_spento)
+          and len(_controlli131) == 1 and callable(_controlli131[0][0])
+          and getattr(_controlli131[0][0], "__name__", "") == "motivo_sottofondo_fermo"
+          and _controlli131[0][1] is False,
+          f"{_m131_ok} | {_m131_tetto} | {_m131_spento} | {_controlli131}"[:300])
 except Exception as _e131x:
     import traceback as _tb131
     check("T131 blocco senza eccezioni", False, repr(_e131x) + _tb131.format_exc()[-800:])

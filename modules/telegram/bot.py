@@ -1156,7 +1156,8 @@ def _handle_update(base_url: str, upd: Dict[str, Any],
                 if coda == "coda":
                     risposta = sottofondo.elenco_coda(radice)
                 else:
-                    risposta = sottofondo.ferma(radice)[1]
+                    # R-1030-5: la risposta qui basta, niente secondo avviso nella stessa chat
+                    risposta = sottofondo.ferma(radice, lambda testo, root: None)[1]
                 _send_text(base_url, chat_id, risposta)
             return
 

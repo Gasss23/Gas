@@ -6241,7 +6241,11 @@ class GasKernel:
         try:
             from modules import sottofondo
             # Bot #345 V-1: niente promessa di avviso che non può partire
-            motivo = sottofondo.notifica_possibile(self.root)
+            # R-1030-1: le notifiche rimaste oggi devono bastare anche per i compiti già in corso
+            # e in coda (ognuno ha il suo avviso promesso)
+            aperti = sottofondo.compiti_aperti(self.root)
+            motivo = (sottofondo.notifica_possibile(self.root, in_piu=aperti) if aperti
+                      else sottofondo.notifica_possibile(self.root))
             if motivo:
                 return (f"Operazione negata: non potrei avvisare l'operatore alla fine ({motivo}): "
                         "niente compito in sottofondo. Fallo adesso se è breve, oppure dillo "
@@ -6273,6 +6277,19 @@ class GasKernel:
         return (f"Compito avviato in sottofondo ({ident}). Rispondi all'operatore in una "
                 "frase che ci stai lavorando e che lo avviserai su Telegram quando hai finito.")
 
+    def motivo_sottofondo_fermo(self) -> Optional[str]:
+        """Coda (R-1030-2): perché il prossimo compito in fila NON deve partire adesso (forte
+        spento, tetto del forte di oggi, notifiche), altrimenti None. Mai eccezioni."""
+        try:
+            if not _rung_disponibile("claude-cli", "GAS_CLAUDE_CLI"):
+                return "cervello forte spento (GAS_CLAUDE_CLI)"
+            if self._tetto_claude_cli_superato() is not None:
+                return "tetto del cervello forte di oggi raggiunto"
+            from modules import sottofondo
+            return sottofondo.notifica_possibile(self.root)
+        except Exception as e:  # §9: nel dubbio la fila aspetta
+            return f"controllo non riuscito ({type(e).__name__})"
+
     def _in_fila_sottofondo(self, sottofondo: Any, compito: Any, voce: bool,
                             contaminato: bool = True) -> str:
         """Coda (18-12): con un compito già in corso (o altri in fila) il nuovo aspetta in fila
@@ -6283,7 +6300,9 @@ class GasKernel:
                                                       contaminato=contaminato)
             if ident is None:
                 return rifiuto
-            if sottofondo.avvia_prossimo(self.root) == ident:
+            # R-1030-2: un compito nuovo dell'operatore toglie la pausa della fila
+            sottofondo.riprendi_coda(self.root)
+            if sottofondo.avvia_prossimo(self.root, pronto=self.motivo_sottofondo_fermo) == ident:
                 return (f"Compito avviato in sottofondo ({ident}). Rispondi all'operatore in "
                         "una frase che ci stai lavorando e che lo avviserai su Telegram quando "
                         "hai finito.")
@@ -6638,7 +6657,10 @@ class GasKernel:
             # diventa «ko» con avviso alla prima interazione (controlla non solleva mai).
             try:
                 from modules import sottofondo as _sottofondo
-                _sottofondo.controlla(self.root)
+                # Coda (R-1030-2): la fila parte solo col forte, il suo tetto e le notifiche a
+                # posto; un turno dell'operatore (non effimero) toglie la pausa dopo un fallimento
+                _sottofondo.controlla(self.root, pronto=self.motivo_sottofondo_fermo,
+                                      operatore=self._turno_dal_operatore and not effimero)
             except Exception as e:  # §9
                 logging.warning("sottofondo: controllo a inizio turno fallito: %s", e)
 
