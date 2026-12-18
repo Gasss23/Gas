@@ -1,25 +1,33 @@
-# Ultimo report — 2026-12-18 — Riserve basse della #504 nei client voce
+# Ultimo report — 2026-12-18 — /fida da Telegram e contaminazione per sessione
 
 ## DECISIONI UMANE RICHIESTE
 
-1. Merge della PR della fetta (ramo `claude/voce-sigterm-basse`) secondo CLAUDE.md §10: tocca i token di sessione, serve il secondo passaggio di M1.
-2. Dopo il merge, sul Mac: `git pull` in `~/Gas`, riavvio dell'ascolto (`launchctl kickstart -k gui/$(id -u)/com.gas.ascolto`) e della pagina «prova voci» se è aperta.
+1. Merge della PR #508 (ramo `claude/fida-da-telegram`) secondo CLAUDE.md §10: è una fetta di sicurezza (cancello, firma), serve il secondo passaggio di M1.
+2. Dopo il merge, sul Mac: `git pull` in `~/Gas` e riavvio del bot Telegram e del server voce (cambiano `gas.py` e `modules/telegram/bot.py`).
 
 ## Esito
 
-- **SIGHUP (bot su 818e1682 V-1)**: `FATTA` — pagina e ascolto lanciati da Terminale chiudono la sessione anche quando si chiude la finestra (SIGHUP come SIGTERM, solo sopra il gestore di serie: sotto `nohup` resta ignorato).
-- **Secondo segnale (verifica esterna #504 V-1, secondo passaggio di M1)**: `FATTA` — dopo il primo i gestori tornano di serie: un secondo SIGTERM chiude subito (senza atexit, scelta di chi lo manda) e i processi figli (afplay) non ereditano più «ignora».
-- **401 al lungo a modo vecchio appena scaduto (bot su e717655b V-2)**: `FATTA` — si ripete e il turno non si perde; resta un solo tentativo che conta a richiesta.
-- **Segnale durante l'apertura (bot su 6314090b V-1)**: `FATTA` — nel thread principale il segnale arrivato dentro la sezione col lock si alza dopo il rilascio, col token salvato (atexit lo chiude).
-- **Test end-to-end con tetto vero e pid file riletto (R-1022S-1/2)**: `FATTA`.
-- **Riserve della #504 nello stato e «~17 s» come stima non misurata (bot su e717655b e 6314090b)**: `FATTA`.
-- **Bot #503 V-1/V-2 (offset all'uscita, log senza tetto)**: `DEFERITA — toccano bot.py: dopo il merge della #503 (indicazione di M1)`.
-- **Segno consumato dalla token() di un altro filo, SIGINT non rimandato, kill -9**: `SALTATA — limiti dichiarati nel modulo`.
+- **Conferma da Telegram di un lead «non fidato» (R-1017-1, decisione di M1)**: `FATTA` — `/fida` elenca i lead non fidati, `/fida <chiave>` mette in coda la richiesta «fida_contatto» con la scheda del lead nella rilettura e i bottoni Approva/Rifiuta (va bene per M1). Alla firma il segno si toglie solo se il lead è ancora identico alla scheda. Il comando vale solo da un messaggio NUOVO dell'operatore; il modello non può chiederlo (negato prima del cancello). Il lead salvato da un inoltro resta «non fidato» senza eccezioni, come deciso da M1.
+- **Riserve (1)-(3) del secondo passaggio di M1 sulla #505**: `FATTA` — (1) contaminazione per SESSIONE (fino a /clear) per inoltri e messaggi di altri membri; (2) segno legato alla scrittura nella storia; (3) segno copiato sul riepilogo della compressione.
+- **Cambi di M1 del 18-12**: `FATTA` — un messaggio modificato dall'operatore contamina solo finché resta nella finestra (chiave `modificato_operatore`); alla prima contaminazione della sessione Gas avvisa una volta: «⚠ Da ora le azioni incerte vanno alla firma: nella conversazione c'è un messaggio inoltrato o di un altro membro della chat. /clear per ripulire.»
+- **Bot #505 V-1 (test della ricarica) e verifica esterna #505 V-2 (test della compressione)**: `FATTA` (T105g8, T72g2).
+- **Falso rosso di `scripts/bot_esito.py`**: `DEFERITA — fetta a parte dopo questa (indicazione di M1); tocca la macchina del bot, merge deciso dall'operatore`.
 
-Review: #1025-S APPROVATO CON RISERVE (R-1025S-1 BASSA, R-1025S-2 COSMETICA).
+Review: #1019 APPROVATO CON RISERVE (fida e contaminazione per sessione), #1020 APPROVATO CON RISERVE (merge di main con #505 e #504), #1021 APPROVATO CON RISERVE (cambi di M1; riserve R-1021-1..4 chiuse nel commit dopo), #1022 APPROVATO CON RISERVE (R-1022-1 BASSA: 4 uscite d'errore con l'avviso senza un test ciascuna; R-1022-2 COSMETICA) — verdetti integrali nell'handoff.
 
-Test: `tests/test_unit_voice_server.py` + `tests/test_unit_voce_ascolto.py` 749 passed, 0 failed.
+Test (dopo le correzioni #1022): kernel 1431 PASS, 0 FAIL; Telegram voce + notte + sottofondo + gate 1617 passed. Prima: Telegram voce + notte + sottofondo + gate + cassetta 1842 passed.
+
+## Riallineamento a main (18-12)
+
+- Merge di origin/main 1f654e1b (#505, #504) nel ramo, commit c0227dc2: review #1020 APPROVATO CON RISERVE (R-1020-1: stato senza la fetta, chiusa qui).
+- Merge di origin/main 70ce3b92 (#506, riserve basse del SIGTERM nei client voce), commit bd5e4647: unico conflitto la memoria del revisore (unione); client voce e loro test da main, codice del ramo invariato. Review #1023-merge APPROVATO CON RISERVE (R-1023m-1 BASSA, solo report: #506 tra le mergiate con le riserve di bot e verifica esterna, riga della #504 chiusa dalla #506, «Da fare sul Mac»; chiusa qui). Test: voice_server + voce_ascolto + telegram_voce 948 passed; kernel 1431 PASS e voice_server + voce_ascolto 749 passed (revisore).
+
+## Limiti dichiarati
+
+- Dopo un inoltro o un messaggio di un altro membro, fino a /clear vanno alla firma tutte le azioni incerte e ogni lead scritto nella sessione resta «non fidato» (R-1019-1, effetto voluto).
+- L'avviso arriva con la risposta finale o con l'errore del turno; si perde (e non si ripete) solo se un'eccezione esce dal kernel o dal bot.
+- Scheda troppo grande per Telegram → richiesta revocata; allora `gas fida-contatto` dal terminale.
 
 ## Anomalie
 
-- Il codice l'ha scritto un agente esecutore nel worktree; revisore, commit, report e PR fatti da questa sessione.
+- File vagante `/k_main.rc` alla radice del container (fuori dal repo), non tolto per prudenza.
