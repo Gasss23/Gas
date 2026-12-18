@@ -4295,7 +4295,36 @@ def test_r506bot_v1_apertura_con_scadenza_totale(monkeypatch, caplog):
         assert s.token() == ""
     assert time.monotonic() - t0 < 2 and not s._lock.locked()
     assert "apertura non riuscita (TimeoutError)" in caplog.text
-    assert s.da_riprovare("")                # come per la rete: si riprova subito
+    # bot #507 V-1: a differenza della rete giù, niente riapertura immediata (il server
+    # risponde ma apre lento): si aspetta RIPROVA_S, poi un'apertura sola
+    assert not s.da_riprovare("")
+    assert s._riprova_da == sv.RIPROVA_S and s._ultimo_codice == sv.CODICE_SCADUTA
+    assert s.token() == ""                   # dentro RIPROVA_S: nessuna nuova apertura
+
+
+def test_r507bot_v1_apertura_scaduta_non_moltiplica_le_aperture(monkeypatch):
+    """Bot #507 V-1: con un server che apre in più di APRI_TOTALE_S, tre turni di fila (401 al
+    Bearer vuoto e ripetizione) fanno UNA sola apertura, non sei; passato RIPROVA_S si riapre
+    una volta. Mutante: tornare a codice 0 per il TimeoutError → 2 aperture al primo turno."""
+    sv = _sessione_mod()
+    monkeypatch.setattr(sv, "APRI_TOTALE_S", 0.1)
+    ora = [0.0]
+    aperture = []
+
+    def lenta(lungo):
+        aperture.append(1)
+        time.sleep(0.5)
+        return 200, {"token": "a" * 64, "scade_tra_s": 3600}
+    s = sv.SessioneVoce("lungo", lenta, adesso=lambda: ora[0])
+    for _ in range(3):
+        usato = s.token()
+        assert usato == ""
+        if s.da_riprovare(usato):            # come fanno i client dopo un 401
+            s.token()
+        ora[0] += 1.0
+    assert len(aperture) == 1
+    ora[0] = sv.RIPROVA_S + 1
+    assert s.token() == "" and len(aperture) == 2
 
 
 @pytest.mark.skipif(not sys.platform.startswith("linux"),
