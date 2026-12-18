@@ -2228,3 +2228,306 @@ def test_limiti_del_passo_allineati():
     assert gate_classify("segna_passo", ultimo) == GateClass.SAFE
     assert gate_classify("segna_passo", oltre) == GateClass.DENY
     assert gas.GasKernel._riassumi_args("segna_passo", oltre) == "passo=? esito=fatto"
+
+
+# ---- R7 fetta 6 (prova M1, 17-12): il compito continua oltre le chiamate di un turno ----
+
+_ERRORE_TETTO = ("Pipeline esausta: nessun cervello ha risposto. claude-cli: 10 iterazioni "
+                 "senza risposta finale.")
+
+
+class _KernelTurni(_KernelPiano):
+    """Kernel finto a più turni: per ogni turno i passi da segnare e come finisce
+    («tetto» = chiamate al modello finite, segnale del kernel vero; «ko» = altro errore;
+    altrimenti la risposta finale). `durante` gira a metà turno (per fermare o chiudere)."""
+
+    def __init__(self, turni, piano="1. Uno\n2. Due\n3. Tre", durante=None, **kw):
+        super().__init__(piano=piano, **kw)
+        self.turni = list(turni)
+        self.durante = durante
+        self.chiusi = []          # turni chiusi (finally del generatore), in ordine
+        self.chiusi_all_avvio = []  # quanti turni erano già chiusi all'avvio di ciascuno
+
+    def run_turn(self, prompt, **kw):
+        self.chiamate.append((prompt, kw))
+        self.chiusi_all_avvio.append(len(self.chiusi))
+        n = len(self.chiamate)
+        segna, fine, *eventi = self.turni.pop(0)
+        self.turno_al_tetto_chiamate = False
+        try:
+            for passo, esito in segna:
+                self.esiti_segna.append(self._segna_passo_piano(passo, esito))
+            for ev in (eventi[0] if eventi else []):
+                yield ev
+            if self.durante:
+                self.durante()
+            if fine == "tetto":
+                self.turno_al_tetto_chiamate = True
+                yield {"type": "error", "content": _ERRORE_TETTO}
+            elif fine == "ko":
+                yield {"type": "error", "content": "Pipeline esausta: claude-cli: KO (timeout)."}
+            else:
+                yield {"type": "final", "content": fine}
+        finally:
+            self.chiusi.append(n)
+
+
+def test_continua_oltre_il_tetto_di_chiamate_dal_passo_giusto(tmp_path):
+    ident, _ = sf.accoda(tmp_path, "trova dieci palestre")
+    k = _KernelTurni([([(1, "fatto")], "tetto"), ([(2, "fatto"), (3, "fatto")], "Fatto tutto.")])
+    inviati, avvisa = _avvisi()
+    assert sf.esegui(tmp_path, ident, lambda: k, avvisa) == 0
+    assert len(k.chiamate) == 2 and len(k.richieste_piano) == 1  # il piano non si riscrive
+    primo, secondo = k.chiamate[0][0], k.chiamate[1][0]
+    assert "Continuazione automatica" not in primo and "Comincia dal passo 1." in primo
+    assert secondo.startswith(sf.PREFISSO_TURNO + "trova dieci palestre")
+    assert "[Continuazione automatica 1:" in secondo and "Riparti dal passo 2" in secondo
+    assert "1. [fatto] Uno\n2. [da fare] Due\n3. [da fare] Tre" in secondo
+    assert k.chiamate[1][1] == {"cervello": "forte"}
+    job = json.loads((tmp_path / sf.CARTELLA / f"{ident}.json").read_text(encoding="utf-8"))
+    assert job["stato"] == "ok" and job["risposta"] == "Fatto tutto."
+    assert inviati == ["Ho finito il compito in sottofondo «trova dieci palestre» (in 2 turni). "
+                       "Passi del piano: riusciti 1 «Uno», 2 «Due», 3 «Tre». Fatto tutto."]
+    assert not (tmp_path / sf.CARTELLA / sf.ATTIVO).exists()
+
+
+def test_ultimo_passo_segnato_all_ultima_chiamata_continua_per_la_risposta(tmp_path):
+    """R-991R7-1: il turno segna l'ultimo passo proprio alla decima chiamata: un turno nuovo
+    scrive la risposta finale (niente falso «non riuscito»)."""
+    ident, _ = sf.accoda(tmp_path, "trova dieci palestre")
+    k = _KernelTurni([([(1, "fatto"), (2, "fatto"), (3, "fatto")], "tetto"), ([], "Fatto.")])
+    inviati, avvisa = _avvisi()
+    assert sf.esegui(tmp_path, ident, lambda: k, avvisa) == 0 and len(k.chiamate) == 2
+    assert "Tutti i passi risultano già segnati" in k.chiamate[1][0]
+    assert inviati[0].startswith("Ho finito il compito in sottofondo «trova dieci palestre» "
+                                 "(in 2 turni).")
+
+
+def test_tutti_i_passi_segnati_e_ancora_al_tetto_si_ferma(tmp_path):
+    """Con zero passi da fare un altro turno al tetto non avanza: niente terzo turno."""
+    ident, _ = sf.accoda(tmp_path, "trova dieci palestre")
+    k = _KernelTurni([([(1, "fatto"), (2, "fatto"), (3, "fatto")], "tetto"), ([], "tetto"),
+                      ([], "Mai qui.")])
+    inviati, avvisa = _avvisi()
+    assert sf.esegui(tmp_path, ident, lambda: k, avvisa) == 1 and len(k.chiamate) == 2
+    assert "(in 2 turni) non è riuscito" in inviati[0]
+
+
+def test_ogni_turno_chiuso_prima_del_successivo(tmp_path):
+    """R-991R7-3: il turno al tetto si chiude (storia, turno_fine, avvisi) prima che parta
+    la continuazione."""
+    ident, _ = sf.accoda(tmp_path, "trova dieci palestre")
+    k = _KernelTurni([([(1, "fatto")], "tetto"), ([(2, "fatto"), (3, "fatto")], "Fatto.")])
+    assert sf.esegui(tmp_path, ident, lambda: k, _avvisi()[1]) == 0
+    assert k.chiusi_all_avvio == [0, 1] and k.chiusi == [1, 2]
+
+
+def test_continuazione_non_richiede_le_firme_gia_chieste(tmp_path):
+    """R-991R7-2: le azioni parcheggiate alla firma nel turno di prima sono nella nota della
+    continuazione (solo i nomi), come nella ripresa."""
+    ident, _ = sf.accoda(tmp_path, "trova dieci palestre")
+    k = _KernelTurni([([(1, "fatto")], "tetto",
+                       [{"type": "tool_res", "nome": "write_file", "cancello": "in_attesa",
+                         "output": "TESTO-DI-TERZI"},
+                        {"type": "tool_res", "nome": "read_file", "cancello": None}]),
+                      ([(2, "fatto"), (3, "fatto")], "Fatto.")])
+    k.tools_schema = [{"type": "function", "function": {"name": "write_file"}},
+                      {"type": "function", "function": {"name": "read_file"}}]
+    assert sf.esegui(tmp_path, ident, lambda: k, _avvisi()[1]) == 0
+    primo, secondo = k.chiamate[0][0], k.chiamate[1][0]
+    assert "in attesa della firma" not in primo
+    assert ("Queste azioni sono già in attesa della firma dell'operatore: write_file. Non "
+            "chiederle di nuovo.") in secondo
+    assert "TESTO-DI-TERZI" not in secondo and "read_file" not in secondo
+
+
+def test_timer_che_prende_la_chiusura_ferma_le_continuazioni(tmp_path, monkeypatch, _tetto):
+    """Il tetto di tempo scatta durante il turno: anche se la chiusura «ko» su file non
+    riesce, nessun turno nuovo parte."""
+    ident, _ = sf.accoda(tmp_path, "trova dieci palestre")
+
+    def _scade():
+        monkeypatch.setattr(sf, "annulla", lambda *a, **kw: False)  # scrittura del ko fallita
+        _tetto.fn()
+    k = _KernelTurni([([(1, "fatto")], "tetto"), ([(2, "fatto")], "Mai qui.")], durante=_scade)
+    assert sf.esegui(tmp_path, ident, lambda: k, _avvisi()[1]) == 1
+    assert len(k.chiamate) == 1 and _tetto.terminati == [1]
+
+
+def test_tetto_senza_avanzamento_non_continua(tmp_path):
+    """Un turno che finisce le chiamate senza segnare passi non si ripete (niente giri a vuoto)."""
+    ident, _ = sf.accoda(tmp_path, "trova dieci palestre")
+    k = _KernelTurni([([], "tetto")])
+    inviati, avvisa = _avvisi()
+    assert sf.esegui(tmp_path, ident, lambda: k, avvisa) == 1
+    assert len(k.chiamate) == 1
+    assert "non è riuscito" in inviati[0] and "10 iterazioni senza risposta finale" in inviati[0]
+    assert "turni)" not in inviati[0]
+
+
+def test_altro_errore_non_continua(tmp_path):
+    """Solo il tetto di chiamate (segnale del kernel) fa continuare: un guasto del forte no."""
+    ident, _ = sf.accoda(tmp_path, "trova dieci palestre")
+    k = _KernelTurni([([(1, "fatto")], "ko")])
+    inviati, avvisa = _avvisi()
+    assert sf.esegui(tmp_path, ident, lambda: k, avvisa) == 1
+    assert len(k.chiamate) == 1 and "KO (timeout)" in inviati[0]
+
+
+def test_errore_col_testo_del_tetto_senza_segnale_non_continua(tmp_path):
+    """Il testo dell'errore non basta: decide il segnale del kernel."""
+    ident, _ = sf.accoda(tmp_path, "trova dieci palestre")
+    k = _KernelTurni([([(1, "fatto")], "tetto")])
+    orig = k.run_turn
+
+    def _senza_segnale(prompt, **kw):
+        for ev in orig(prompt, **kw):
+            k.turno_al_tetto_chiamate = False
+            yield ev
+    k.run_turn = _senza_segnale
+    inviati, avvisa = _avvisi()
+    assert sf.esegui(tmp_path, ident, lambda: k, avvisa) == 1 and len(k.chiamate) == 1
+
+
+def test_senza_piano_non_continua(tmp_path):
+    ident, _ = sf.accoda(tmp_path, "trova dieci palestre")
+    k = _KernelTurni([([], "tetto")], piano="niente passi numerati")
+    inviati, avvisa = _avvisi()
+    assert sf.esegui(tmp_path, ident, lambda: k, avvisa) == 1 and len(k.chiamate) == 1
+
+
+def test_continuazioni_al_massimo_dal_tetto(tmp_path, monkeypatch):
+    monkeypatch.setenv("GAS_SOTTOFONDO_CONTINUAZIONI", "1")
+    ident, _ = sf.accoda(tmp_path, "trova dieci palestre")
+    k = _KernelTurni([([(1, "fatto")], "tetto"), ([(2, "fatto")], "tetto"),
+                      ([(3, "fatto")], "Mai qui.")])
+    inviati, avvisa = _avvisi()
+    assert sf.esegui(tmp_path, ident, lambda: k, avvisa) == 1
+    assert len(k.chiamate) == 2
+    assert inviati[0].startswith("Il compito in sottofondo «trova dieci palestre» (in 2 turni) "
+                                 "non è riuscito. Passi del piano: riusciti 1 «Uno», 2 «Due»; "
+                                 "non segnati 3 «Tre».")
+
+
+@pytest.mark.parametrize("valore,atteso", [("0", 0), ("1", 1), ("99", sf.CONTINUAZIONI_TETTO),
+                                           ("-3", 0), ("inf", sf.CONTINUAZIONI_DEFAULT),
+                                           ("nan", sf.CONTINUAZIONI_DEFAULT),
+                                           ("boh", sf.CONTINUAZIONI_DEFAULT),
+                                           ("", sf.CONTINUAZIONI_DEFAULT)])
+def test_continuazioni_dall_ambiente(monkeypatch, valore, atteso):
+    monkeypatch.setenv("GAS_SOTTOFONDO_CONTINUAZIONI", valore)
+    assert sf._continuazioni_max() == atteso
+
+
+def test_continuazioni_spente_come_prima(tmp_path, monkeypatch):
+    monkeypatch.setenv("GAS_SOTTOFONDO_CONTINUAZIONI", "0")
+    ident, _ = sf.accoda(tmp_path, "trova dieci palestre")
+    k = _KernelTurni([([(1, "fatto")], "tetto")])
+    inviati, avvisa = _avvisi()
+    assert sf.esegui(tmp_path, ident, lambda: k, avvisa) == 1 and len(k.chiamate) == 1
+
+
+def test_fermato_durante_il_turno_non_continua(tmp_path):
+    ident, _ = sf.accoda(tmp_path, "trova dieci palestre")
+    segno = tmp_path / sf.CARTELLA / f"{ident}.ferma"
+    k = _KernelTurni([([(1, "fatto")], "tetto")],
+                     durante=lambda: segno.write_text("{}", encoding="utf-8"))
+    inviati, avvisa = _avvisi()
+    assert sf.esegui(tmp_path, ident, lambda: k, avvisa) == 1 and len(k.chiamate) == 1
+
+
+def test_chiuso_da_altri_durante_il_turno_non_continua(tmp_path):
+    """Il compito chiuso «ko» da un altro processo (tetto di tempo, controllo) non riparte e
+    non riceve un secondo avviso."""
+    ident, _ = sf.accoda(tmp_path, "trova dieci palestre")
+    k = _KernelTurni([([(1, "fatto")], "tetto")],
+                     durante=lambda: sf.annulla(tmp_path, ident, "oltre la durata massima"))
+    inviati, avvisa = _avvisi()
+    assert sf.esegui(tmp_path, ident, lambda: k, avvisa) == 1
+    assert len(k.chiamate) == 1 and inviati == []
+
+
+def test_prova_m1_round_trip_kernel_vero_oltre_un_turno(tmp_path, monkeypatch):
+    """Prova M1 della roadmap («trova 10 potenziali clienti di tipo X e salvali in rubrica con
+    la fonte», zero domande) come compito lungo, col kernel vero e il forte finto (§7). Il
+    modello salva un contatto per risposta: il primo turno finisce le 10 chiamate con 9
+    contatti, il compito continua dal passo giusto e finisce. Dati inventati, niente rete."""
+    monkeypatch.setenv("GAS_CLAUDE_CLI", "1")
+    gas, k = _kernel_sottofondo(tmp_path)
+    notifiche = []
+    monkeypatch.setattr(gas._tg_bot, "invia_notifica",
+                        lambda testo, *a, **kw: (notifiche.append(testo) or (True, "")))
+    (tmp_path / "fonti").mkdir()
+    (tmp_path / "fonti" / "palestre.csv").write_text(
+        "nome,email\n" + "\n".join(f"Palestra Prova {i},palestra{i}@esempio.it"
+                                   for i in range(1, 13)), encoding="utf-8")
+
+    def _salva(i, *altre):
+        return {"testo": "", "chiamate": [{"nome": "salva_contatto", "argomenti": {
+            "chiave": f"palestra{i}@esempio.it", "nome": f"Palestra Prova {i}",
+            "contatto": f"palestra{i}@esempio.it", "note": "fonte: fonti/palestre.csv"}},
+            *altre]}
+    segna = lambda n: {"nome": "segna_passo", "argomenti": {"passo": n, "esito": "fatto"}}  # noqa: E731
+    registro = []
+    monkeypatch.setattr(gas, "ClaudeCliClient", _cli_finto(registro, [
+        {"testo": "1. Leggi la fonte\n2. Salva 10 palestre con la fonte", "chiamate": []},
+        {"testo": "", "chiamate": [{"nome": "read_file",
+                                    "argomenti": {"relative_path": "fonti/palestre.csv"}},
+                                   segna(1)]},
+        *[_salva(i) for i in range(1, 10)],
+        _salva(10, segna(2)),
+        {"testo": "Salvate 10 palestre in rubrica, ognuna con la fonte.", "chiamate": []}]))
+    ident, _ = sf.accoda(tmp_path, "trova 10 potenziali clienti di tipo palestre e salvali "
+                                   "in rubrica con la fonte")
+    inviati, avvisa = _avvisi()
+    assert sf.esegui(tmp_path, ident, lambda: k, avvisa) == 0
+    assert len(registro) == 1 + 10 + 2  # piano, primo turno al tetto, continuazione
+    continua = registro[11]["stdin"]
+    assert "[Continuazione automatica 1:" in continua and "Riparti dal passo 2" in continua
+    assert "1. [fatto] Leggi la fonte" in continua
+    assert k.turno_al_tetto_chiamate is False  # l'ultimo turno è finito con la risposta
+    contatti = k.memory.leggi_contatti()
+    assert len(contatti) == 10
+    assert all("fonte: fonti/palestre.csv" in str(c.get("note") or "") for c in contatti)
+    # zero domande: nessuna firma chiesta; solo l'avviso informativo dei lead «non fidati»
+    assert k.memory.get_pending_approvals() == []
+    assert notifiche and all("non fidati" in n for n in notifiche)
+    assert len([r for r in k.memory.diario_recente(60) if r["tipo"] == "salva_contatto"]) == 10
+    assert inviati == [
+        "Ho finito il compito in sottofondo «trova 10 potenziali clienti di tipo palestre e "
+        "salvali in rubrica con la fonte» (in 2 turni). Passi del piano: riusciti 1 «Leggi la "
+        "fonte», 2 «Salva 10 palestre con la fonte». Salvate 10 palestre in rubrica, ognuna "
+        "con la fonte."]
+
+
+def test_prova_m1_ultimo_passo_alla_decima_chiamata_kernel_vero(tmp_path, monkeypatch):
+    """R-991R7-1 col kernel vero (§7): i 10 contatti e l'ultimo passo arrivano alla decima
+    chiamata; il turno di continuazione scrive solo la risposta e il compito riesce."""
+    monkeypatch.setenv("GAS_CLAUDE_CLI", "1")
+    gas, k = _kernel_sottofondo(tmp_path)
+    monkeypatch.setattr(gas._tg_bot, "invia_notifica", lambda testo, *a, **kw: (True, ""))
+    (tmp_path / "fonti").mkdir()
+    (tmp_path / "fonti" / "palestre.csv").write_text(
+        "nome,email\n" + "\n".join(f"Palestra Prova {i},palestra{i}@esempio.it"
+                                   for i in range(1, 11)), encoding="utf-8")
+    salva = [{"nome": "salva_contatto", "argomenti": {
+        "chiave": f"palestra{i}@esempio.it", "nome": f"Palestra Prova {i}",
+        "note": "fonte: fonti/palestre.csv"}} for i in range(1, 11)]
+    segna = lambda n: {"nome": "segna_passo", "argomenti": {"passo": n, "esito": "fatto"}}  # noqa: E731
+    registro = []
+    monkeypatch.setattr(gas, "ClaudeCliClient", _cli_finto(registro, [
+        {"testo": "1. Leggi la fonte\n2. Salva 10 palestre con la fonte", "chiamate": []},
+        {"testo": "", "chiamate": [{"nome": "read_file",
+                                    "argomenti": {"relative_path": "fonti/palestre.csv"}},
+                                   segna(1)]},
+        *[{"testo": "", "chiamate": [s]} for s in salva[:8]],
+        {"testo": "", "chiamate": [salva[8], salva[9], segna(2)]},
+        {"testo": "Salvate 10 palestre con la fonte.", "chiamate": []}]))
+    ident, _ = sf.accoda(tmp_path, "trova 10 palestre e salvale in rubrica con la fonte")
+    inviati, avvisa = _avvisi()
+    assert sf.esegui(tmp_path, ident, lambda: k, avvisa) == 0
+    assert len(registro) == 1 + 10 + 1
+    assert "Tutti i passi risultano già segnati" in registro[11]["stdin"]
+    assert len(k.memory.leggi_contatti()) == 10 and k.memory.get_pending_approvals() == []
+    assert inviati[0].startswith("Ho finito il compito in sottofondo «trova 10 palestre e "
+                                 "salvale in rubrica con la fonte» (in 2 turni).")
