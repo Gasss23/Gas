@@ -1,6 +1,6 @@
 # HANDOFF — Dossier di fine sessione
 
-**Sessione:** 2026-12-18 — fonti di studio da indirizzo web (richiesta di M1: riserve della #523 nello stato, poi un punto di autonomia R9 fuori dai file della #518/#519; sotto-chat di M1)
+**Sessione:** 2026-12-18 — fonti di studio da indirizzo web, aggiornata con main dopo la #525 (richiesta di M1: riserve della #523 nello stato, poi un punto di autonomia R9 fuori dai file della #518/#519; sotto-chat di M1)
 
 ---
 
@@ -18,6 +18,7 @@
 - **R-1052-1 (media) e R-1052-2/3/4**: `FATTA` (secondo giro, review #1053).
 - **R-1053-1 COSMETICA**: `DEFERITA — cosmetica, nello stato`.
 - **Fetta 3 — riserva media del secondo passaggio di M1** (etichetta sui chunk web, avviso di pagina cambiata): `FATTA` (review #1055).
+- **Fetta 4 — merge di main (#525) nella #524** (richiesta di M1: merge e non rebase): `FATTA` (review #1056); stato fuso, descrizione della PR riscritta contro il falso rosso del bot, riserva «Titolo:» falsa tolta.
 - **R-1055-1..6**: `DEFERITA — basse e cosmetica, nello stato (la correzione vera di R-1055-1 è nell'intestazione di `gas.py`, dopo la #518/#519)`.
 
 ---
@@ -25,13 +26,13 @@
 ## §2 GIT DIFF --STAT (sessione)
 
 ```
- .claude/agents/memoria_revisore.md |   6 ++++++
+ .claude/agents/memoria_revisore.md |   8 ++++++++
  knowledge/sources.yaml             |   6 +++++-
- reports/diff_sessione.md           |  15 ++++++++-------
+ reports/diff_sessione.md           |  14 ++++++++------
  reports/handoff.md                 | n/d
  reports/roadmap.md                 |   2 +-
- reports/stato_progetto.md          |   8 +++++---
- reports/ultimo_report.md           |  27 +++++++++++++--------------
+ reports/stato_progetto.md          |  11 +++++++----
+ reports/ultimo_report.md           |  25 ++++++++++++++-----------
  tests/test_unit_ingest_fonti.py    | 190 ++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
  tools/ingest_knowledge.py          | 131 +++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++--------
 ```
@@ -41,6 +42,8 @@ NB: regola «n/d» — il conteggio di `reports/handoff.md` non è misurabile al
 ## §3 GIT LOG --ONELINE (sessione)
 
 ```
+c9719c42 Merge di main (#525) nella #524
+07b14a94 docs(fine-task): report della #524 dopo il secondo passaggio di M1
 fe490ae6 conoscenza: etichetta sui pezzi web e avviso di pagina cambiata
 a2b1bfd8 chore(revisore): memoria review #1055 — APPROVATO CON RISERVE
 f71fd26a docs(fine-task): report delle fonti di studio da indirizzo web, PR #524
@@ -50,7 +53,7 @@ fa863593 chore(revisore): memoria review #1053 — APPROVATO CON RISERVE
 fd3939f0 chore(revisore): memoria review #1052 — APPROVATO CON RISERVE
 ```
 
-NB: il commit di fine-task che contiene questo file non compare in questo log, per costruzione. I commit sono stati scritti sopra 7cc4dbf6 e poi ribasati su main dopo il merge della #523 (f61d1ff5): il diff di `tools/` e `tests/` non cambia (la #523 non li tocca); nella memoria del revisore il conflitto con la riga #1051 è risolto tenendo le due righe.
+NB: il commit di fine-task che contiene questo file non compare in questo log, per costruzione. La base è ora bb484f41 (main dopo la #525, entrata col merge c9719c42). I primi commit sono stati scritti sopra 7cc4dbf6 e poi ribasati su main dopo il merge della #523 (f61d1ff5): il diff di `tools/` e `tests/` non cambia (la #523 non li tocca); nella memoria del revisore il conflitto con la riga #1051 è risolto tenendo le due righe.
 
 ## §4 VERDETTO DEL REVISORE (per commit motore)
 
@@ -230,10 +233,35 @@ Le altre note basse di M1 vanno solo nello stato, come avevi previsto: prefiltro
 
 **Memoria**: aggiunte in `/tmp/claude-0/s/503663808920/scratchpad/wt524/.claude/agents/memoria_revisore.md` la riga contatore #1055 e una lezione (un'etichetta scritta dentro il testo indicizzato entra nella ricerca e consuma il tetto). Committata col solo quel file: a2b1bfd8, «chore(revisore): memoria review #1055 — APPROVATO CON RISERVE». Ho lanciato lo script con `env -u CLAUDE_PROJECT_DIR`, così non finisce in /home/user/Gas. Il diff staged è intatto e non committato.
 
+Commit c9719c42 — merge di main (#525), review #1056 (verdetto integrale):
+
+## VERDETTO: APPROVATO CON RISERVE
+
+Review #1056: il merge staged di origin/main bb484f41 dentro `claude/conoscenza-fonti-web` (HEAD 07b14a94). Ho lavorato nel worktree /tmp/claude-0/s/503663808920/scratchpad/wt524. Prima ho letto CLAUDE.md, lo stato del progetto e la mia memoria. Lo sha256 del diff staged è a9589a61 contro HEAD e 87a4cc15 contro MERGE_HEAD, uguale prima e dopo la review; il worktree coincide con l'indice, salvo la riga di memoria che ho aggiunto alla fine.
+
+**Elementi del diff esaminati**
+- `modules/crm/scrittore.py:213`: `ha_segno_non_contattare`, arrivata da main con la #525. Il rischio era che il merge portasse una versione diversa da quella approvata nella #1054. Il file è identico a MERGE_HEAD, e il diff f61d1ff5..bb484f41 di `modules/crm/scrittore.py` + `tests/test_unit_crm.py` ha lo stesso sha256 registrato nella #1054 (8dbdef5e, +48/−6). Il nostro lato non tocca il CRM dalla base comune: prendere main era la fusione giusta. **ok**
+- `tools/ingest_knowledge.py:225`: `_ha_corpo`. Il rischio era che la risoluzione alterasse il nostro lato. Il file è identico a HEAD, come `tests/test_unit_ingest_fonti.py`, `knowledge/sources.yaml`, `reports/roadmap.md` e `reports/diff_sessione.md`; main non tocca l'ingest dalla base comune. **ok**
+- `tests/test_unit_ingest_fonti.py:223` insieme a `modules/web/leggi.py:1616` (contesto): ho verificato se la riserva «Titolo:» tolta dallo stato fosse davvero falsa. Lo è: `_incornicia` mette sempre una riga vuota prima del corpo. L'ho provato col lettore vero: una pagina senza titolo il cui corpo è solo «Titolo: …» dà `_ha_corpo` True. Toglierla era giusto. **ok**
+- `reports/stato_progetto.md:105`: voce della #524 accorciata. Nessuna riserva aperta persa (R-1055-1..6, R-1053-1, verifica esterna V-2, bot V-2). I limiti «non verificato» stanno ancora nell'handoff (`reports/handoff.md:181`). Il «prezzo» dei falsi positivi della #525 è uscito dallo stato ma resta nella docstring (`modules/crm/scrittore.py:27`). **ok**
+- Gravità in minuscolo: l'ho provata con `bot_esito.decidi` su un verdetto finto con V-1 (BASSA). «R-1052-1 MEDIA» dà COMMENT (il falso rosso). «R-1052-1 (media)» e «riserva media chiusa» danno APPROVE. Nessun altro script legge MEDIA nei report, quindi nessun controllo viene indebolito. **ok**
+- Marcatori di conflitto e voci non fuse: `git grep --cached` sui marcatori non trova niente, `git ls-files -u` è vuoto, `git diff --cached --check` è pulito. **ok**
+- Memoria del revisore: è l'unione dei due lati, con le sole righe aggiunte (#1052, #1053, #1055 contro main, #1054 contro HEAD) e la parte comune della base intatta. **ok**, con la riserva R-1056-3.
+- Suite (il tuo comando): **286 passed** (42 ingest + 244 CRM), stessi conteggi della #1055 e della #1054.
+
+**Riserve**
+- **R-1056-1 (bassa)**: `reports/stato_progetto.md:252`, riga «Pull e riavvii». Dice ancora «Il CRM non cambia» e poi, nella stessa riga, chiede il riavvio del CRM dopo #522/#523/#525. La frase vecchia c'era su tutti e due i lati, ma questo merge ha toccato la riga: va tolta, perché l'operatore legge istruzioni che si contraddicono.
+- **R-1056-2 (cosmetica)**: `reports/handoff.md` e `reports/ultimo_report.md` non sono «dal nostro lato» alla lettera: hanno 2 righe ciascuno con la gravità in minuscolo. Sono innocue (le ho provate col classificatore del bot) e le rifai col fine-task, ma la dichiarazione era imprecisa.
+- **R-1056-3 (cosmetica)**: nella memoria la riga #1054 stava in coda dopo la #1055, cioè l'ultima riga non aveva il numero più alto e chi ricava il numero dalla coda lo duplicava. La chiude la riga #1056 che ho aggiunto in fondo.
+
+**Rischio escluso**: non ho girato la suite intera né `handoff-check`. Nessun file del motore cambia rispetto ai due lati già revisionati, e handoff, ultimo_report e diff_sessione li rifai col fine-task, quindi `handoff-check` adesso non si può valutare. Non ho verificato nemmeno come si comporta il bot vero sulla PR: l'ho provato solo con un verdetto finto.
+
+**Memoria**: ho aggiunto la riga #1056 e una lezione, sul merge e sul numero da ricavare col massimo invece che dalla coda, in /tmp/claude-0/s/503663808920/scratchpad/wt524/.claude/agents/memoria_revisore.md. Sono **NON committate e NON in staging**: lo stato del file è `MM`. Come mi hai chiesto, va aggiunta con `git add` e committata insieme ai report dopo il commit del merge. Non ho committato niente.
+
 ## §5 DELTA TEST DEL MOTORE
 
 - `gas.py` non toccato.
-- `tests/test_unit_ingest_fonti.py`: 17 → 42 passed (`42 passed in 0.46s` col terzo commit), rilanciata anche dal revisore (42 passed).
+- `tests/test_unit_ingest_fonti.py`: 17 → 42 passed (`42 passed in 0.46s` col terzo commit), rilanciata anche dal revisore (42 passed); dopo il merge di main ingest + CRM 286 passed (revisore #1056).
 - Nessun FAIL.
 
 ## §6 STATO CI
@@ -241,18 +269,17 @@ Le altre note basse di M1 vanno solo nello stato, come avevi previsto: prefiltro
 Run del branch `claude/conoscenza-fonti-web` alla scrittura (`gh api …/actions/runs?branch=claude/conoscenza-fonti-web`):
 
 ```
+50399423143 verifica-bot 07b14a94 completed success
+50399420341 CI 07b14a94 completed success
 50396513742 verifica-bot f71fd26a completed success
-50396499521 verifica-bot f71fd26a completed skipped
-50396496138 CI f71fd26a completed success
-50396354810 verifica-bot 2bc02a4d completed skipped
-50396350080 CI 2bc02a4d completed failure
 ```
 
 Mappatura commit→run:
-- f71fd26a (fine-task del primo giro): CI 50396496138 success (unit-suite e handoff-check); verifica-bot 50396513742 success.
-- 2bc02a4d: CI 50396350080 failure, solo `handoff-check` (passo «Run check_handoff»): a quella testa l'handoff era ancora quello della sessione prima, corretto dal commit di fine-task f71fd26a; unit-suite success.
-- 482c9021, fa863593, fd3939f0: nessuna run su questo SHA (pushati insieme a 2bc02a4d).
-- fe490ae6, a2b1bfd8 e il commit di fine-task di questo giro: run non ancora disponibile alla scrittura dell'handoff (si pushano insieme; la run testerà l'albero della testa).
+- 07b14a94 (fine-task del secondo giro): CI 50399420341 success (unit-suite e handoff-check). Il workflow verifica-bot 50399423143 è finito, ma il check `verifica-bot` che ha pubblicato è failure: falso rosso, perché il bot ha citato dalla descrizione della PR una riserva di gravità media già chiusa. Verdetto testuale: APPROVATO CON RISERVE, V-1 bassa e V-2 cosmetica, corrette in questo giro.
+- f71fd26a (fine-task del primo giro): CI 50396496138 success; verifica-bot 50396513742 success.
+- 2bc02a4d: CI 50396350080 failure, solo `handoff-check` (handoff della sessione prima, corretto da f71fd26a); unit-suite success.
+- fe490ae6, a2b1bfd8, 482c9021, fa863593, fd3939f0: nessuna run su questo SHA (pushati insieme alla testa del loro giro).
+- c9719c42 (merge di main) e il commit di fine-task di questo giro: run non ancora disponibile alla scrittura dell'handoff.
 
 ## §7 RISERVE APERTE
 
@@ -263,7 +290,8 @@ Mappatura commit→run:
 - R-1055-4 BASSA da dichiarare: l'avviso arriva con la versione nuova già attiva; non resta salvato; avvisi anche se cambiano `chunk_chars` o l'etichetta, e a ogni giro con pagine dinamiche.
 - R-1055-5 BASSA: una riga «[FONTE: …]» dentro la pagina si presenta come una fonte file (= bot V-1, nota di M1).
 - R-1055-6 COSMETICA: tipo di ritorno di `ingest_fonti`, righe lunghe, nome doppio nel riassunto.
-- Verifica esterna V-1 BASSA: un corpo che comincia con «Titolo:» può essere preso per intestazione (fallisce chiuso). Bot V-2 BASSA: un redirect verso un'altra pagina sostituisce i chunk (ora segnalato dall'avviso di pagina cambiata).
+- Verifica esterna su 07b14a94 V-2 bassa: un lettore iniettato che solleva non viene catturato (col lettore vero non succede). Bot V-2 bassa: un redirect verso un'altra pagina sostituisce i chunk (ora segnalato dall'avviso di pagina cambiata). La riserva «Titolo:» del primo giro era falsa (verifica esterna su 07b14a94 V-1, confermato dal revisore #1056).
+- R-1056-2/3 cosmetiche (dichiarazione «dal nostro lato» imprecisa per handoff e ultimo_report; ordine delle righe nella memoria).
 - Note basse di M1: prefiltro dello schema; sandbox di `run_command` senza rete non verificata.
 - Limiti dichiarati: contenuto della pagina che cambia dopo l'approvazione; redirect verso un altro host pubblico (`origine_uri` registra quello finale).
 - Non verificato: pagine vere di Internet, browser acceso (`GAS_WEB_BROWSER=1`).

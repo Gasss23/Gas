@@ -1,4 +1,4 @@
-# Ultimo report — 2026-12-18 — fonti di studio da indirizzo web (PR #524)
+# Ultimo report — 2026-12-18 — fonti di studio da indirizzo web (PR #524, aggiornata con main dopo la #525)
 
 ## DECISIONI UMANE RICHIESTE
 
@@ -19,6 +19,7 @@ Test: `tests/test_unit_ingest_fonti.py` 42 passed (prima 17). Il kernel non è t
 
 ## Anomalie
 
+- Merge di main (#525) nella #524 su richiesta di M1 (merge e non rebase): review #1056 APPROVATO CON RISERVE (R-1056-1 bassa, una frase dello stato che diceva «il CRM non cambia», corretta qui; R-1056-2/3 cosmetiche). Il bot sulla testa 07b14a94 ha dato failure per un falso rosso: ha citato dalla descrizione della PR «una» riserva di gravità media già chiusa (V-1 bassa: descrizione non aggiornata, ora riscritta; V-2 cosmetica: voce dello stato troppo lunga, ora accorciata). La verifica esterna su 07b14a94 (issuecomment-7854831975) è APPROVATO CON RISERVE: la riserva «Titolo:» dello stato era falsa ed è tolta; V-2 bassa, un lettore iniettato che solleva non viene catturato.
 - La verifica esterna sul primo head (f71fd26a) non ha potuto pubblicare il suo commento (il gate di review l'ha bloccata per file del motore non in stage nella cartella principale, falso positivo dichiarato del matcher): copia integrale pubblicata dall'agente principale (issuecomment-7854479281).
 
 - Nel rebase su main dopo il merge della #523 la memoria del revisore era in conflitto (righe #1051 e #1052 in coda allo stesso punto): risolto tenendo le due righe.
