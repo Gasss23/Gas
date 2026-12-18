@@ -1,13 +1,16 @@
-# Diff di sessione — 2026-12-18 — fonti di studio da indirizzo web (PR #524)
+# Diff di sessione — 2026-12-18 — tetto giornaliero di consumo della voce (PR #526)
 
-File toccati (`git diff --stat bb484f41..HEAD`, base = main dopo il merge della #525, entrata nel ramo con un merge):
+File toccati (`git diff --stat 1bec0e71..HEAD`, base = main dopo il merge della #524):
 
-- `tools/ingest_knowledge.py`: tipo di fonte `url` (`ingest_url_source`, `_senza_cornice`, `_ha_corpo`), logica comune in `_ingest_testo`, smistamento in `ingest_fonti`, radice del repo in `sys.path`, docstring con i limiti; `ETICHETTA_WEB` su ogni chunk url e avviso di pagina cambiata (per fonte e a fine ingest).
-- `tests/test_unit_ingest_fonti.py`: test delle fonti url (ingest, versioning, errori, cornice, pagina vuota, troncamento, smistamento, ImportError).
-- `knowledge/sources.yaml`: commento del campo `tipo` (url e suoi limiti).
-- `reports/roadmap.md`: R9, fonti da indirizzo web.
-- `.claude/agents/memoria_revisore.md`: righe #1052, #1053, #1055, #1056.
-- `reports/stato_progetto.md`: #523 e #525 tra le mergiate con le loro riserve, #524 tra le aperte (voce accorciata) con il secondo passaggio di M1 e le riserve di revisore, bot e verifica esterna.
+- `modules/voice/tetto.py` (nuovo): due conti al giorno (caratteri a ElevenLabs, trascrizioni a Groq) con tetti da variabile d'ambiente, spenti di default; lucchetto di file e scrittura atomica; si chiude col conto illeggibile.
+- `modules/voice/tts.py`, `modules/voice/stt.py`: rifiuto senza chiamata (429) a tetto raggiunto.
+- `modules/gate/gate.py`: `.gas_voce_uso` vietato in lettura e scrittura (livello 3).
+- `tests/conftest.py`: tetti spenti e conto finto in tutte le suite pytest.
+- `tests/test_unit_voice_tts.py`, `tests/test_unit_voice_stt.py`, `tests/test_unit_gate.py`: test del tetto e del divieto.
+- `.gitignore`: file del conto, temporanei e lucchetto.
+- `.claude/agents/memoria_revisore.md`: righe #1057, #1058.
+- `reports/roadmap.md`: R8, meccanismo del tetto fatto.
+- `reports/stato_progetto.md`: #524 tra le mergiate con le note del bot, ramo nuovo tra le aperte.
 - `reports/ultimo_report.md`, `reports/handoff.md`, `reports/diff_sessione.md`: report di fine task.
 
 Nota: questo file si riscrive a ogni sessione; la storia completa sta in git.
