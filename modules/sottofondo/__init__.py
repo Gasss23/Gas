@@ -1075,10 +1075,12 @@ def _pulisci_vecchi(root: Path) -> None:
                 # «in_corso» (scrittura fallita, crash) oltre il limite si cancella, se il
                 # posto in coda non è suo: contiene dati dell'operatore
                 aperto = job.get("stato") in ("in_coda", "in_corso")
-                # Compiti a orario: uno in attesa resta fino a un giorno dopo la sua ora (con
-                # l'orizzonte più lungo della conservazione sparirebbe prima di partire)
+                # Compiti a orario: uno in attesa non si cancella in silenzio (bot #518 V-1):
+                # resta fino a 30 giorni dopo la sua ora, e intanto, appena la coda riparte, il
+                # controllo del ritardo (decisione 15) lo chiude «ko» con un avviso
                 alle = _alle(job) if job.get("stato") == IN_ATTESA else None
-                if (alle is not None and time.time() - 86400 < alle
+                if (alle is not None
+                        and time.time() - ORIZZONTE_GIORNI_TETTO * 86400 < alle
                         <= time.time() + ORIZZONTE_GIORNI_TETTO * 86400):
                     continue
                 # Coda (18-12): anche un compito rimasto in fila oltre il limite (mai partito)
@@ -1586,7 +1588,8 @@ def _fila_valida(root: Path, fila: List[Dict[str, Any]],
     """Secondo passaggio di M1 sulla #513: prima di far partire un compito della fila si
     riapplicano i controlli di `metti_in_fila` (testo non vuoto entro COMPITO_MAX, al più
     CODA_TETTO in fila): i compiti fuori regola (file scritti da fuori o alterati) diventano
-    «ko» e non partono. `gia` = registro dei compiti eseguiti già letto da chi chiama;
+    «ko» e non partono; un compito a orario oltre RITARDO_MAX_ORE di ritardo pure (decisione
+    15, avviso «saltato»). `gia` = registro dei compiti eseguiti già letto da chi chiama;
     registro illeggibile → nessuno parte e nessuno si chiude. Da chiamare col lock della
     coda. Mai eccezioni."""
     buoni: List[Dict[str, Any]] = []
@@ -1611,8 +1614,7 @@ def _fila_valida(root: Path, fila: List[Dict[str, Any]],
             # Decisione 15 di M1 (18-12): un compito a orario che partirebbe con più di 6 ore
             # di ritardo (computer spento, coda in pausa) non parte: «ko» con un avviso
             ore = int((time.time() - _alle(job)) // 3600)
-            motivo = (f"«{_titolo(compito)}» saltato: ora passata da {ore} ore, rimettilo se "
-                      "serve")
+            motivo = f"saltato: ora passata da {ore} ore, rimettilo se serve"
         elif not a_orario and normali >= CODA_TETTO:
             motivo = "oltre il tetto della coda"
         elif a_orario and programmati >= A_ORARIO_TETTO:
@@ -1622,8 +1624,10 @@ def _fila_valida(root: Path, fila: List[Dict[str, Any]],
             programmati += a_orario
             normali += not a_orario
             continue
-        if chiusi is not None:
-            chiusi.append(motivo)  # bot #514 V-1: l'avviso lo manda chi chiama, fuori dal lock
+        if chiusi is not None:  # bot #514 V-1: l'avviso lo manda chi chiama, fuori dal lock
+            # R-1044-2: il titolo solo nell'avviso (gli avvisi lo portano già), mai nel log
+            chiusi.append(f"«{_titolo(compito)}» {motivo}" if motivo.startswith("saltato")
+                          else motivo)
         try:
             job.update(stato="ko", fine=time.time(), errore=motivo)
             _scrivi_compito(root, job)
@@ -1745,7 +1749,9 @@ def togli(root: Path, numero: Any, titoli: bool = True) -> str:
     """Decisione 15 di M1 (18-12): /togli <numero> toglie un solo compito in attesa (coda
     normale o a orario), col numero che mostra /coda: il compito diventa «ko» (`TOLTO`), senza
     avviso. Solo dall'operatore (lo controlla il bot). Col lock della coda; se la fila resta
-    vuota toglie anche la pausa. Con `titoli=False` (chat di gruppo) la risposta non dice il
+    vuota toglie anche la pausa. Limite (R-1044-3): il numero vale per la coda di adesso, non
+    per l'ultimo /coda visto: se intanto un compito è partito o ne è arrivato uno nuovo, i
+    numeri si spostano (anche quelli a orario); la risposta dice quale compito è stato tolto. Con `titoli=False` (chat di gruppo) la risposta non dice il
     titolo. Mai eccezioni."""
     try:
         if isinstance(numero, bool) or not isinstance(numero, int):
@@ -1770,8 +1776,11 @@ def togli(root: Path, numero: Any, titoli: bool = True) -> str:
         if vuota:
             riprendi_coda(root)
         logging.info("sottofondo %s: tolto dalla coda dall'operatore", job.get("id"))
-        return (f"Tolto dalla coda il compito {numero}: «{_titolo(job['compito'])}»." if titoli
-                else f"Tolto dalla coda il compito {numero}.")
+        if titoli:
+            return f"Tolto dalla coda il compito {numero}: «{_titolo(job['compito'])}»."
+        alle = _alle(job) if "alle" in job else None  # R-1044-3: nei gruppi almeno quale
+        return (f"Tolto dalla coda il compito {numero} (a orario, alle {ora_leggibile(alle)})."
+                if alle is not None else f"Tolto dalla coda il compito {numero} (in coda).")
     except Exception as e:  # §9
         logging.warning("sottofondo: compito non tolto dalla coda: %s", e)
         return "Compito non tolto dalla coda: vedi gas_debug.log."
@@ -1792,9 +1801,9 @@ def elenco_coda(root: Path, titoli: bool = True) -> str:
                          else f"Un compito in corso (da {minuti} min).")
         else:
             righe.append("Nessun compito in sottofondo in corso.")
-        fila = in_fila(root)
+        fila = _ordine_coda(root)  # R-1044-4: lo stesso ordine (e numeri) di /togli
         normali = [j for j in fila if "alle" not in j]
-        programmati = sorted((j for j in fila if "alle" in j), key=_ora_di_partenza)
+        programmati = [j for j in fila if "alle" in j]
         if normali:
             righe.append(f"In coda ({len(normali)} di {_coda_max()})" + (":" if titoli else "."))
             if titoli:
@@ -2268,6 +2277,7 @@ def da_leggere(root: Path) -> list:
                 continue
             job = _leggi(f)
             if (not job or job.get("stato") not in ("ok", "ko") or job.get("letto_a_voce")
+                    or job.get("errore") == TOLTO  # R-1044-1: tolto con /togli, niente voce
                     or not isinstance(job.get("id"), str) or f.stem != job["id"]
                     # R-994R7-1: si legge a voce solo un compito nato a voce (i compiti
                     # di prima del 17-12, senza il campo, nascevano tutti a voce)

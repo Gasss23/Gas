@@ -804,12 +804,13 @@ def comando_coda(text: Any) -> Optional[str]:
 # Decisione 15 di M1 (18-12): «/togli <numero>» toglie un solo compito in attesa, col numero di
 # /coda. Solo dall'operatore, messaggio nuovo; «/togli» senza numero o con un numero storto
 # risponde con l'uso.
-_COMANDO_TOGLI_RE = re.compile(r"/togli(?:@(\w+))?(?:[ \t]+(\S+))?", re.I)
+_COMANDO_TOGLI_RE = re.compile(r"/togli(?:@(\w+))?(?:[ \t]+(.*))?", re.I | re.S)
 
 
 def comando_togli(text: Any) -> Optional[Tuple[str, Optional[int]]]:
     """None se il testo non è /togli; altrimenti ("togli", numero) oppure ("togli", None) se il
-    numero manca o non è un intero da 1 a 99. Mai eccezioni."""
+    numero manca o non è un solo intero da 1 a 99 (R-1044-5: «/togli 2 3» risponde con l'uso,
+    non va al modello, che non ha uno strumento per togliere compiti). Mai eccezioni."""
     try:
         m = _COMANDO_TOGLI_RE.fullmatch(text.strip()) if isinstance(text, str) else None
         if not m:
@@ -818,7 +819,7 @@ def comando_togli(text: Any) -> Optional[Tuple[str, Optional[int]]]:
         if (destinatario and _BOT_USERNAME
                 and destinatario.casefold() != _BOT_USERNAME.casefold()):
             return None  # comando per un altro bot del gruppo
-        arg = m.group(2) or ""
+        arg = (m.group(2) or "").strip()
         return ("togli", int(arg)) if re.fullmatch(r"[1-9][0-9]?", arg) else ("togli", None)
     except Exception:
         return None

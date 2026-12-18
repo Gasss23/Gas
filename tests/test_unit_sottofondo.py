@@ -4157,17 +4157,23 @@ def test_a_orario_tetti_separati_nella_rivalida(tmp_path, dalla_fila, monkeypatc
 
 
 def test_a_orario_scaduto_e_vecchio_si_cancella(tmp_path, dalla_fila, monkeypatch):
-    """R-1041-3c: un compito a orario mai partito, con l'ora passata da più di un giorno e il
+    """R-1041-3c: un compito a orario mai partito, con l'ora passata da più di 30 giorni e il
     file vecchio, si cancella come gli altri (contiene dati dell'operatore)."""
     monkeypatch.setenv("GAS_SOTTOFONDO_GIORNI", "1")
     a, _ = sf.metti_in_fila(tmp_path, "scaduto", alle=_fra(3600))
-    job = _job(tmp_path, a)
-    job["alle"] = time.time() - 2 * 86400
-    sf._scrivi_compito(tmp_path, job)
-    vecchio = time.time() - 3 * 86400
-    os.utime(tmp_path / sf.CARTELLA / f"{a}.json", (vecchio, vecchio))
+    b, _ = sf.metti_in_fila(tmp_path, "bloccato da due giorni", alle=_fra(3600))
+    for ident, giorni in ((a, 31), (b, 2)):
+        job = _job(tmp_path, ident)
+        job["alle"] = time.time() - giorni * 86400
+        sf._scrivi_compito(tmp_path, job)
+    vecchio = time.time() - 40 * 86400
+    for ident in (a, b):
+        os.utime(tmp_path / sf.CARTELLA / f"{ident}.json", (vecchio, vecchio))
     sf._pulisci_vecchi(tmp_path)
     assert not (tmp_path / sf.CARTELLA / f"{a}.json").exists()
+    # bot #518 V-1: uno bloccato (coda in pausa) non sparisce in silenzio: lo chiuderà «ko» con
+    # un avviso il controllo del ritardo, appena la coda riparte
+    assert (tmp_path / sf.CARTELLA / f"{b}.json").exists()
 
 
 def test_notifiche_configurate(monkeypatch, tmp_path):
@@ -4198,8 +4204,8 @@ def test_a_orario_oltre_sei_ore_di_ritardo_non_parte(tmp_path, dalla_fila):
     inviati, avvisa = _avvisi()
     assert sf.avvia_prossimo(tmp_path, avvisa, pronto=_PRONTO) == b and dalla_fila == [b]
     assert _job(tmp_path, a)["stato"] == "ko"
-    assert _job(tmp_path, a)["errore"] == ("«rapporto del mattino» saltato: ora passata da 7 ore, "
-                                           "rimettilo se serve")
+    # R-1044-2: il titolo solo nell'avviso, non nell'errore (né nel log)
+    assert _job(tmp_path, a)["errore"] == "saltato: ora passata da 7 ore, rimettilo se serve"
     assert len(inviati) == 1 and "«rapporto del mattino» saltato: ora passata da 7 ore" in inviati[0]
 
 
@@ -4209,7 +4215,7 @@ def test_togli_un_solo_compito_col_numero_di_coda(tmp_path, dalla_fila):
     o1, _ = sf.metti_in_fila(tmp_path, "a orario", alle=_fra(3600))
     assert sf.togli(tmp_path, 3) == "Tolto dalla coda il compito 3: «a orario»."
     assert _job(tmp_path, o1)["stato"] == "ko" and _job(tmp_path, o1)["errore"] == sf.TOLTO
-    assert sf.togli(tmp_path, 1, titoli=False) == "Tolto dalla coda il compito 1."
+    assert sf.togli(tmp_path, 1, titoli=False) == "Tolto dalla coda il compito 1 (in coda)."
     assert [j["id"] for j in sf.in_fila(tmp_path)] == [n2]
     assert "non c'è il compito 5 (sono 1)" in sf.togli(tmp_path, 5)
     assert sf.togli(tmp_path, None).startswith("Uso: /togli")
@@ -4230,3 +4236,24 @@ def test_togli_usa_il_lock_della_coda(tmp_path, dalla_fila, monkeypatch):
     monkeypatch.setattr(sf, "_lock_esclusivo", lambda c: prese.append(c) or vero(c))
     sf.togli(tmp_path, 1)
     assert prese == [tmp_path / sf.CARTELLA]
+
+
+def test_togli_e_coda_stesso_ordine_coi_compiti_a_orario(tmp_path, dalla_fila):
+    """R-1044-4: due compiti a orario messi in fila fuori ordine: /coda li mostra per ora e
+    /togli usa gli stessi numeri; nei gruppi la risposta dice almeno l'ora (R-1044-3)."""
+    tardi, _ = sf.metti_in_fila(tmp_path, "più tardi", alle=_fra(7200))
+    presto, _ = sf.metti_in_fila(tmp_path, "più presto", alle=_fra(3600))
+    testo = sf.elenco_coda(tmp_path)
+    assert testo.index("«più presto»") < testo.index("«più tardi»")
+    ora = sf.ora_leggibile(_job(tmp_path, presto)["alle"])
+    assert sf.togli(tmp_path, 1, titoli=False) == f"Tolto dalla coda il compito 1 (a orario, alle {ora})."
+    assert _job(tmp_path, presto)["errore"] == sf.TOLTO
+    assert _job(tmp_path, tardi)["stato"] == sf.IN_ATTESA
+
+
+def test_compito_tolto_non_si_legge_a_voce(tmp_path, dalla_fila):
+    """R-1044-1: un compito nato a voce e tolto con /togli non viene detto «non riuscito»."""
+    sf.metti_in_fila(tmp_path, "a voce", voce=True)
+    assert sf.togli(tmp_path, 1).startswith("Tolto dalla coda")
+    assert sf.da_leggere(tmp_path) == []
+

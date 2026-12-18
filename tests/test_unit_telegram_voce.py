@@ -1528,13 +1528,15 @@ def test_coda_in_un_gruppo_senza_titoli(tg, monkeypatch, tipo):
 @pytest.mark.parametrize("testo,atteso", [("/togli 2", ("togli", 2)), ("  /TOGLI 12 ", ("togli", 12)),
                                           ("/togli", ("togli", None)), ("/togli zero", ("togli", None)),
                                           ("/togli 0", ("togli", None)), ("/togli 100", ("togli", None)),
-                                          ("/togli@GasBot 1", ("togli", 1))])
+                                          ("/togli@GasBot 1", ("togli", 1)),
+                                          ("/togli 1 2", ("togli", None)),  # R-1044-5
+                                          ("/togli 2 e 3", ("togli", None))])
 def test_comando_togli(monkeypatch, testo, atteso):
     monkeypatch.setattr(bot, "_BOT_USERNAME", "GasBot")
     assert bot.comando_togli(testo) == atteso
 
 
-@pytest.mark.parametrize("testo", ["/togli 1 2", "/togli@AltroBot 1", "togli 1", "/toglimi 1"])
+@pytest.mark.parametrize("testo", ["/togli@AltroBot 1", "togli 1", "/toglimi 1"])
 def test_comando_togli_non_e_togli(monkeypatch, testo):
     monkeypatch.setattr(bot, "_BOT_USERNAME", "GasBot")
     assert bot.comando_togli(testo) is None
