@@ -1001,11 +1001,19 @@ class VoiceHandler(BaseHTTPRequestHandler):
             # verifica esterna #496: mai far uscire una sessione VIVA di un altro client
             cls.sessioni, cls.aperture = sessioni, aperture
             log.warning("SESSIONE RIFIUTATA ip=%s motivo=sessioni_piene", self.client_address[0])
-            self._send_json(429, {"error": (f"Già {_SESSIONI_MAX} sessioni aperte: chiudine una "
+            # verifica esterna #498 V-3: col token lungo /voce/sessione/chiudi le chiude TUTTE
+            self._send_json(429, {"error": (f"Già {_SESSIONI_MAX} sessioni aperte: aspetta che "
+                                            "una scada, oppure chiudile tutte col token lungo "
                                             f"({_ENDPOINT_SESSIONE_CHIUDI}).")})
             return
-        while len(sessioni) >= _SESSIONI_MAX:  # escono solo scadute, la più vecchia prima
-            del sessioni[min(sessioni, key=sessioni.__getitem__)]
+        # escono solo scadute o chiuse (con vive < _SESSIONI_MAX ce n'è sempre una), per prima
+        # quella che si dimenticherebbe prima (bot #498 V-1: una chiusa vale −istante, quindi
+        # il minimo sul valore faceva uscire la chiusa più RECENTE, la più probabile da riusare).
+        # R-1012S-1: le vive in fondo comunque, anche se l'orologio è tornato indietro (una
+        # chiusa «nel futuro» si ricorderebbe più a lungo di una viva)
+        while len(sessioni) >= _SESSIONI_MAX:
+            del sessioni[min(sessioni, key=lambda k: (sessioni[k] > adesso,
+                                                      _ricordo_fino(sessioni[k])))]
         tok = secrets.token_hex(32)
         sessioni[tok] = adesso + durata
         cls.sessioni, cls.aperture = sessioni, aperture + [adesso]
