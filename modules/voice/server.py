@@ -840,8 +840,12 @@ class VoiceHandler(BaseHTTPRequestHandler):
         Fail-safe §9: un errore qui si logga e il turno prosegue."""
         try:
             ant = getattr(self, "_anticipo", None)
+            # bot #509 V-1: l'anticipo conta solo se è stato davvero il PRIMO audio (inviato
+            # subito, o preso dai pezzi come prima frase): con l'annuncio dei compiti finiti
+            # davanti (prefisso) il primo audio sentito è l'annuncio, non la frase anticipata
             usata = ant is not None and ant.t_frase is not None and (
-                getattr(self, "_frase_anticipata", None) is not None or ant.usata)
+                getattr(self, "_frase_anticipata", None) is not None
+                or getattr(self, "_anticipo_primo", False))
             prima: Optional[float] = self._prima_frase_s
             tts: Optional[float] = tempi.get("voce")
             if usata and self._t_cervello0 is not None:
@@ -852,6 +856,8 @@ class VoiceHandler(BaseHTTPRequestHandler):
             formato = self._formato()
             if formato not in _FORMATI_NOTI:
                 formato = "mp3" if self._wants_audio() else "json"
+            elif formato == _FORMATO_PEZZI_VOCE and not self._parlato:
+                formato = "json"  # R-1026S-2: a testo questo formato riceve solo JSON (V11)
             _log_tempi.info("%s", riga_tempi_voce(
                 {"stt": tempi.get("trascrizione"), "cervello_prima_frase": prima,
                  "cervello": tempi.get("cervello"), "tts_prima_frase": tts,
@@ -1159,6 +1165,7 @@ class VoiceHandler(BaseHTTPRequestHandler):
         self._risposta_lock = threading.Lock()
         self._risposta_stato = "attesa"
         self._frase_anticipata: Optional[str] = None
+        self._anticipo_primo = False  # bot #509 V-1: la prima frase dei pezzi era l'anticipo
         self._parlato = False
         if self.path in (_ENDPOINT_SESSIONE, _ENDPOINT_SESSIONE_CHIUDI):  # R8 fetta 3
             if not self._autorizza():
@@ -1708,6 +1715,8 @@ class VoiceHandler(BaseHTTPRequestHandler):
                              if self._anticipo is not None else None)
                     if audio is None:
                         audio = sintesi(frase, api_key, voice_id)
+                    elif i == 0:
+                        self._anticipo_primo = True
                     uscita["audio"] = base64.b64encode(audio).decode("ascii")
                     self._segna_primo_audio()
             except ElevenLabsTTSError as exc:

@@ -163,12 +163,50 @@ def test_anticipo_prima_frase_prima_della_fine_del_cervello(caplog):
     _senza_testi(righe[0])
 
 
+def test_anticipo_preso_dai_pezzi_con_lo_schermo(caplog):
+    """Bot #509 V-2 (R-1026S-1): formato audio+testo+pezzi, l'anticipo non parte subito ma
+    la risposta a pezzi lo prende come PRIMA frase: la riga dice anticipo=si e misura la
+    prima frase sull'anticipo."""
+    kernel = _K({"type": "final", "content": _RISPOSTA}, pensa=0.4,
+                anticipi=[("Hai tre lead caldi. D", False)])
+    status, corpo, righe = _turno(caplog, kernel, formato="audio+testo+pezzi")
+    assert status == 200
+    c = _campi(righe[0])
+    assert c["anticipo"] == "si"
+    assert _ms(c, "cervello") >= 400 and _ms(c, "cervello_prima_frase") < 200
+    _senza_testi(righe[0])
+
+
+def test_annuncio_dei_compiti_davanti_anticipo_non_primo(caplog, monkeypatch):
+    """Bot #509 V-1: con i compiti finiti da annunciare la risposta comincia con l'annuncio;
+    l'anticipo viene preso dai pezzi ma NON è il primo audio sentito: anticipo=no e la prima
+    frase vale come la risposta intera (niente numeri troppo ottimisti)."""
+    monkeypatch.setattr(VoiceHandler, "_compiti_finiti",
+                        lambda self: "Ho finito il compito di ieri.")
+    kernel = _K({"type": "final", "content": _RISPOSTA}, pensa=0.4,
+                anticipi=[("Hai tre lead caldi. D", False)])
+    status, corpo, righe = _turno(caplog, kernel, formato="audio+pezzi")
+    assert status == 200
+    c = _campi(righe[0])
+    assert c["anticipo"] == "no"
+    assert _ms(c, "cervello_prima_frase") >= 400
+    _senza_testi(righe[0])
+
+
 def test_turno_a_testo_senza_voce_fasi_assenti(caplog):
     status, corpo, righe = _turno(caplog, _K(_FINAL), audio=False)
     assert status == 200 and json.loads(corpo)["content"] == _RISPOSTA
     c = _campi(righe[0])
     assert c["stt"] == c["tts_prima_frase"] == c["primo_audio"] == "-"
     assert c["cervello"] != "-" and c["ingresso"] == "testo" and c["formato"] == "json"
+
+
+def test_richiesta_a_testo_col_formato_a_pezzi_scrive_json(caplog):
+    """R-1026S-2 (bot #509 V-3): a testo il formato audio+pezzi riceve solo JSON (V11): la
+    riga dice formato=json, non audio+pezzi."""
+    status, corpo, righe = _turno(caplog, _K(_FINAL), formato="audio+pezzi", audio=False)
+    assert status == 200
+    assert _campi(righe[0])["formato"] == "json"
 
 
 def test_errore_del_cervello_prima_frase_assente(caplog):
