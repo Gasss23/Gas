@@ -6372,8 +6372,13 @@ class GasKernel:
                  istruzione_turno: Optional[str] = None,
                  effimero: bool = False,
                  voce: bool = False,
-                 su_testo_voce: Optional[Callable[[str, bool], None]] = None
+                 su_testo_voce: Optional[Callable[[str, bool], None]] = None,
+                 mittente_operatore: bool = False
                  ) -> Generator[Dict[str, Any], None, None]:
+        # R-1006R7M-2 (M1, 18-12): `mittente_operatore` = il messaggio viene dall'operatore
+        # (terminale e voce di casa lo dicono sempre; su Telegram mittente ammesso e messaggio
+        # nuovo non inoltrato, lo stesso controllo dei comandi). Se False (default prudente,
+        # R-1010R7-2: un chiamante nuovo che non lo dice) in_sottofondo va sempre alla firma.
         # Voce rapida (chat M2, 11 nov): `su_testo_voce(testo, finito)` riceve in anticipo il
         # testo della risposta finale mentre il cervello forte (claude -p) la scrive, così il
         # server voce prepara la prima frase. Solo nei turni a voce e solo col forte; è un
@@ -6426,6 +6431,7 @@ class GasKernel:
         self._turno_voce = bool(voce and not effimero)
         # Prova M1 (17-12): in_sottofondo nei turni dell'operatore, a voce e a testo
         self._turno_sottofondo = self._sottofondo_offerto(effimero)
+        self._turno_dal_operatore = mittente_operatore is True
         if not getattr(self, "nel_sottofondo", False):
             # Bot #345 (head 46596b4) V-1: un compito in sottofondo il cui processo è morto
             # diventa «ko» con avviso alla prima interazione (controlla non solleva mai).
@@ -6796,6 +6802,13 @@ class GasKernel:
                                     and not getattr(self, "_turno_sottofondo", False))
                                 if _manutenzione_fuori or _manutenzione_notte or _sottofondo_fuori:
                                     _gc = GateClass.DENY
+                                # R-1006R7M-2 (M1, 18-12): a finestra pulita in_sottofondo parte
+                                # senza firma (decisione 12) SOLO se il messaggio è dell'operatore;
+                                # un altro membro della chat o un inoltro → firma
+                                if (tc.function.name == "in_sottofondo"
+                                        and _gc == GateClass.UNCERTAIN
+                                        and not getattr(self, "_turno_dal_operatore", False)):
+                                    _gc = GateClass.IRREVERSIBLE
                                 # Review #262: un nome "libero" che risolve (symlink) a un
                                 # file delicato va alla firma di livello 2 come il file vero.
                                 if (_gc == GateClass.UNCERTAIN and tc.function.name == "write_file"
@@ -7010,6 +7023,7 @@ class GasKernel:
             self._chiamata_opus = False
             # R-994R7-2: finito il turno, in_sottofondo senza firma torna negato
             self._turno_sottofondo = False
+            self._turno_dal_operatore = False
             self._testo_operatore_turno = None
 
 PROVA_M1_FONTE_MAX = 5 * 1024 * 1024  # byte del file delle fonti della prova
@@ -7052,6 +7066,38 @@ def _esegui_compito_prova(cartella: Path, ident: str, attesa_s: float) -> None:
         raise
 
 
+def _segnali_come_ctrl_c() -> Dict[int, Any]:
+    """R-1000R7-1: durante la prova SIGTERM e SIGHUP fanno come il Ctrl-C (KeyboardInterrupt),
+    così il figlio si ferma e il conto si somma. Restituisce i gestori di prima. Fuori dal
+    thread principale (signal non si può usare) non cambia niente. Mai eccezioni."""
+    import signal
+    vecchi: Dict[int, Any] = {}
+
+    def _come_ctrl_c(signum: int, frame: Any) -> None:
+        raise KeyboardInterrupt(f"segnale {signum}")
+    for nome in ("SIGTERM", "SIGHUP"):
+        segnale = getattr(signal, nome, None)
+        if segnale is None:
+            continue
+        try:
+            # review #1010: un segnale già ignorato (es. `nohup … prova-m1`) resta ignorato
+            if signal.getsignal(segnale) is signal.SIG_IGN:
+                continue
+            vecchi[segnale] = signal.signal(segnale, _come_ctrl_c)
+        except Exception as e:  # thread non principale o piattaforma senza il segnale
+            logging.warning("prova-m1: gestore di %s non installato: %s", nome, e)
+    return vecchi
+
+
+def _ripristina_segnali(vecchi: Dict[int, Any]) -> None:
+    import signal
+    for segnale, gestore in vecchi.items():
+        try:
+            signal.signal(segnale, gestore)
+        except Exception as e:
+            logging.warning("prova-m1: gestore del segnale %s non ripristinato: %s", segnale, e)
+
+
 def prova_m1(root_vero: Path, fonte: Path, tipo: str = "aziende",
              stampa: Callable[[str], Any] = print, cartella: Optional[Path] = None,
              esegui_compito: Optional[Callable[[Path, str, float], Any]] = None) -> int:
@@ -7088,6 +7134,7 @@ def prova_m1(root_vero: Path, fonte: Path, tipo: str = "aziende",
         if uso_vero.is_file():  # il tetto della prova parte dal consumo vero di oggi
             shutil.copyfile(uso_vero, cartella / CLAUDE_CLI_USO_FILENAME)
         usato_inizio = _leggi_uso_claude_cli(cartella) or 0.0
+        giorno_inizio = datetime.now().date()
         compito = (f"Trova 10 potenziali clienti di tipo {tipo} nel file fonti/{fonte.name} e "
                    "salvali in rubrica, ognuno con la fonte (il nome del file) nelle note.")
         stampa(f"Prova M1 — cartella di prova: {cartella} (rubrica a parte: la tua non cambia; "
@@ -7100,12 +7147,16 @@ def prova_m1(root_vero: Path, fonte: Path, tipo: str = "aziende",
         stampa(f"Lavoro in corso (fino a {round(sf._durata_max_s() / 60)} minuti, senza "
                "messaggi Telegram; Ctrl-C ferma la prova)…")
         interrotta = False
+        # R-1000R7-1: terminale chiuso (SIGHUP) o SIGTERM al comando come il Ctrl-C: il figlio
+        # (sessione sua) si ferma e il consumo entra nel conto vero. Gestori solo per la prova.
+        vecchi = _segnali_come_ctrl_c()
         try:
             (esegui_compito or _esegui_compito_prova)(
                 cartella, ident, sf._durata_max_s() + PROVA_M1_MARGINE_S)
         except KeyboardInterrupt:  # R-999R7-1: compito già fermato, il conto si somma lo stesso
             interrotta = True
         finally:
+            _ripristina_segnali(vecchi)
             # R-998R7-2: il consumo entra nel conto vero in ogni caso (anche se il compito
             # è stato fermato dal tetto di tempo)
             usato_fine = _leggi_uso_claude_cli(cartella)
@@ -7113,12 +7164,15 @@ def prova_m1(root_vero: Path, fonte: Path, tipo: str = "aziende",
                 stampa("ATTENZIONE: consumo della prova illeggibile, non aggiunto al conto vero.")
                 costo = None
             else:
-                costo = max(0.0, usato_fine - usato_inizio)
+                # verifica esterna #491 V-1: passata la mezzanotte il conto della cartella
+                # riparte da 0 col giorno nuovo: il consumo di oggi è tutto quello del file
+                costo = (max(0.0, usato_fine - usato_inizio)
+                         if datetime.now().date() == giorno_inizio else usato_fine)
                 if costo > 0 and not registra_uso_claude_cli(Path(root_vero), costo):
                     stampa("ATTENZIONE: consumo della prova non aggiunto al conto vero.")
         if interrotta:
-            stampa("STOP: prova interrotta (Ctrl-C): compito fermato, consumo aggiunto al conto "
-                   "vero.")
+            stampa("STOP: prova interrotta (Ctrl-C, terminale chiuso o SIGTERM): compito "
+                   "fermato, consumo aggiunto al conto vero.")
             return 2
         job = sf._leggi(cartella / sf.CARTELLA / f"{ident}.json") or {}
         piano = sf._leggi_piano(cartella, ident)
@@ -8530,7 +8584,8 @@ def main():
             if cervello == "uso":
                 print("\nUso: /forte <richiesta>\n")
                 continue
-            for event in kernel.run_turn(prompt, cervello=cervello):
+            # R-1006R7M-2: al terminale scrive l'operatore
+            for event in kernel.run_turn(prompt, cervello=cervello, mittente_operatore=True):
                 if event["type"] == "final":
                     print(f"\n{event['content']}\n")
                     if event.get("avviso_ripiego"):  # §8: ha risposto una riserva o Flash-lite

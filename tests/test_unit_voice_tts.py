@@ -40,8 +40,8 @@ class _MockKernel:
     def __init__(self, reply: str = "Ciao, sono Gas."):
         self._reply = reply
 
-    def run_turn(self, prompt: str) -> Generator[dict, None, None]:
-        yield {"type": "final", "content": self._reply}
+    def run_turn(self, prompt: str, **kw: Any) -> Generator[dict, None, None]:
+        yield {"type": "final", "content": self._reply}  # kw: mittente_operatore (R-1006R7M-2)
 
 
 def _make_server(kernel: Any, token: str) -> tuple[HTTPServer, int]:

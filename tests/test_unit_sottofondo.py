@@ -2581,7 +2581,7 @@ def test_prova_m1_da_telegram_round_trip(tmp_path, monkeypatch):
         {"testo": "Salvate 10 palestre con la fonte.", "chiamate": []}]))
     k_tg = gas.GasKernel(root_dir=str(tmp_path))
     eventi = list(k_tg.run_turn("trova 10 potenziali clienti di tipo palestre e salvali in "
-                                "rubrica con la fonte"))
+                                "rubrica con la fonte", mittente_operatore=True))
     assert "- in_sottofondo:" in registro[0]["sistema"]
     assert [e["content"] for e in eventi if e["type"] == "final"] == [
         "Ci lavoro in sottofondo e ti avviso su Telegram."]
@@ -3015,7 +3015,8 @@ def test_prova_m1_comando_ctrl_c_somma_il_conto(tmp_path, monkeypatch):
     righe = []
     rc = gas.prova_m1(vero, _FONTE_ESEMPIO, "palestre", stampa=righe.append,
                       cartella=tmp_path / "prova", esegui_compito=interrotto)
-    assert rc == 2 and righe[-1].startswith("STOP: prova interrotta (Ctrl-C)")
+    assert rc == 2 and righe[-1].startswith(
+        "STOP: prova interrotta (Ctrl-C, terminale chiuso o SIGTERM)")
     uso = json.loads((vero / ".gas_claude_cli_uso.json").read_text(encoding="utf-8"))
     assert abs(uso["usd"] - 0.5) < 1e-9
 
@@ -3182,6 +3183,102 @@ def test_recapiti_del_file_riga_di_ogni_recapito():
     assert gas._riga_dal_file("uno@x.it", r) == 1 and gas._riga_dal_file("due@x.it", r) == 2
     assert gas._riga_dal_file("393331112222", r) == 1  # stesso telefono: la prima riga
     assert gas._riga_dal_file("tre@x.it", r) is None and gas._riga_dal_file("Uno", r) is None
+    # review #1008: anche i recapiti scritti solo nel testo libero portano la loro riga
+    r2 = gas._recapiti_del_file("Elenco palestre\nvedi uno@y.it o https://uno.example/a\n"
+                                "poi due@y.it\n")
+    assert gas._riga_dal_file("uno@y.it", r2) == 1 and gas._riga_dal_file("due@y.it", r2) == 2
+    assert gas._riga_dal_file("https://uno.example/a", r2) == 1
+
+
+def test_prova_m1_costo_a_cavallo_della_mezzanotte(tmp_path, monkeypatch):
+    """Verifica esterna #491 V-1: se la prova passa la mezzanotte, il consumo del giorno
+    nuovo (conto della cartella ripartito da 0) entra tutto nel conto vero."""
+    import datetime as _dt
+    import gas
+    gas_, _ = _forte_prova(monkeypatch, [{"testo": "1. Salva", "chiamate": []}])
+    ieri = (_dt.date.today() - _dt.timedelta(days=1)).isoformat()
+    oggi = _dt.date.today().isoformat()
+    vero = tmp_path / "vero"
+    vero.mkdir()
+
+    class _Data(_dt.datetime):
+        giorno = _dt.date.today() - _dt.timedelta(days=1)
+
+        @classmethod
+        def now(cls, tz=None):
+            return _dt.datetime.combine(cls.giorno, _dt.time(23, 59))
+    monkeypatch.setattr(gas, "datetime", _Data)
+
+    def esegui(cartella, ident, attesa):
+        # ieri sera il conto della cartella era 0.5 (copiato dal vero); dopo mezzanotte il
+        # figlio spende 1.0: il file riparte dal giorno nuovo
+        _Data.giorno = _dt.date.today()
+        (cartella / ".gas_claude_cli_uso.json").write_text(
+            json.dumps({"giorno": oggi, "usd": 1.0}), encoding="utf-8")
+    (vero / ".gas_claude_cli_uso.json").write_text(json.dumps({"giorno": ieri, "usd": 0.5}),
+                                                   encoding="utf-8")
+    righe = []
+    gas_.prova_m1(vero, _FONTE_ESEMPIO, "palestre", stampa=righe.append,
+                  cartella=tmp_path / "prova", esegui_compito=esegui)
+    conto = json.loads((vero / ".gas_claude_cli_uso.json").read_text(encoding="utf-8"))
+    assert "Costo: 1.0000 $ equivalenti, aggiunti al conto di oggi del forte." in righe
+    assert conto["giorno"] == oggi and abs(conto["usd"] - 1.0) < 1e-9
+
+
+@pytest.mark.parametrize("nome", ["SIGTERM", "SIGHUP"])
+def test_prova_m1_sigterm_o_sighup_come_ctrl_c(tmp_path, monkeypatch, nome):
+    """R-1000R7-1: SIGTERM o terminale chiuso (SIGHUP) durante la prova fanno come il Ctrl-C:
+    il compito si ferma, il consumo entra nel conto vero, i gestori tornano quelli di prima."""
+    import signal as _sig
+    segnale = getattr(_sig, nome)
+    originale = _sig.getsignal(segnale)
+
+    def sentinella(signum, frame):  # review #1010: se il codice regredisce, niente kill
+        raise RuntimeError("gestore della prova non installato")
+    _sig.signal(segnale, sentinella)
+    prima = _sig.getsignal(segnale)
+    gas, _ = _forte_prova(monkeypatch, [{"testo": "1. Salva", "chiamate": []}])
+    vero = tmp_path / "vero"
+    vero.mkdir()
+
+    def esegui(cartella, ident, attesa):
+        import datetime as _dt
+        (cartella / ".gas_claude_cli_uso.json").write_text(json.dumps(
+            {"giorno": _dt.date.today().isoformat(), "usd": 0.5}), encoding="utf-8")
+        _sig.raise_signal(segnale)
+        raise AssertionError("il segnale doveva interrompere")
+    righe = []
+    try:
+        rc = gas.prova_m1(vero, _FONTE_ESEMPIO, "palestre", stampa=righe.append,
+                          cartella=tmp_path / "prova", esegui_compito=esegui)
+        dopo = _sig.getsignal(segnale)
+    finally:
+        _sig.signal(segnale, originale)
+    assert rc == 2 and righe[-1].startswith("STOP: prova interrotta (Ctrl-C, terminale chiuso")
+    conto = json.loads((vero / ".gas_claude_cli_uso.json").read_text(encoding="utf-8"))
+    assert abs(conto["usd"] - 0.5) < 1e-9
+    assert dopo is prima
+
+
+def test_prova_m1_segnale_ignorato_resta_ignorato(tmp_path, monkeypatch):
+    """Review #1010: con SIGHUP già ignorato (`nohup … prova-m1`) la prova non lo cambia."""
+    import signal as _sig
+    if not hasattr(_sig, "SIGHUP"):
+        pytest.skip("niente SIGHUP su questa piattaforma")
+    originale = _sig.getsignal(_sig.SIGHUP)
+    _sig.signal(_sig.SIGHUP, _sig.SIG_IGN)
+    visti = []
+    gas, _ = _forte_prova(monkeypatch, [{"testo": "1. Salva", "chiamate": []}])
+    vero = tmp_path / "vero"
+    vero.mkdir()
+    try:
+        gas.prova_m1(vero, _FONTE_ESEMPIO, "palestre", stampa=lambda r: None,
+                     cartella=tmp_path / "prova",
+                     esegui_compito=lambda c, i, a: visti.append(_sig.getsignal(_sig.SIGHUP)))
+        dopo = _sig.getsignal(_sig.SIGHUP)
+    finally:
+        _sig.signal(_sig.SIGHUP, originale)
+    assert visti == [_sig.SIG_IGN] and dopo is _sig.SIG_IGN
 
 
 def test_prova_m1_file_con_bom(tmp_path, monkeypatch):
