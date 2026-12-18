@@ -2870,3 +2870,140 @@ def test_nel_seguito_il_vocativo_resta():
                   turni=turni, intestazioni={"X-Gas-Seguito": "1"},
                   trascrizione="Jarvis, accendi la luce")
     assert turni and turni[0]["_prompt"].startswith("Jarvis, accendi la luce")
+
+
+# ── R8 fetta 3 (B1): token di sessione a scadenza (deciso da M1 su delega, 17-12) ──
+
+def _post_a(port: int, percorso: str, token: str, body: dict | None = None) -> tuple[int, dict]:
+    raw = json.dumps(body or {}).encode("utf-8")
+    req = urllib.request.Request(f"http://127.0.0.1:{port}{percorso}", data=raw, method="POST",
+                                 headers={"Content-Type": "application/json",
+                                          "Content-Length": str(len(raw)),
+                                          "Authorization": f"Bearer {token}"})
+    try:
+        with _SENZA_PROXY.open(req, timeout=5) as r:
+            return r.status, json.loads(r.read())
+    except urllib.error.HTTPError as e:
+        return e.code, json.loads(e.read())
+
+
+class TestR8TokenDiSessione:
+    TOKEN = "token_lungo_r8_fetta3"
+
+    def setup_method(self):
+        self.server, self.port = _make_server(_MockKernel(), self.TOKEN)
+        self.handler = self.server.RequestHandlerClass
+
+    def teardown_method(self):
+        self.server.shutdown()
+        self.server.server_close()
+
+    def _apri(self, token=None):
+        return _post_a(self.port, "/voce/sessione", token or self.TOKEN)
+
+    def test_sessione_aperta_col_token_lungo_vale_per_la_voce(self, monkeypatch, caplog):
+        monkeypatch.delenv("GAS_VOICE_SESSIONE_ORE", raising=False)
+        with caplog.at_level(logging.WARNING, logger="modules.voice.server"):
+            code, out = self._apri()
+        assert code == 200 and out["scade_tra_s"] == 12 * 3600 and len(out["token"]) == 64
+        assert _post(self.port, {"prompt": "ciao"},
+                     headers={"Authorization": f"Bearer {out['token']}"})[0] == 200
+        testo = " ".join(r.message for r in caplog.records)
+        assert "SESSIONE APERTA" in testo and out["token"] not in testo and self.TOKEN not in testo
+
+    def test_il_token_lungo_resta_valido_di_default(self, monkeypatch):
+        monkeypatch.delenv("GAS_VOICE_SOLO_SESSIONE", raising=False)
+        assert _post(self.port, {"prompt": "ciao"},
+                     headers={"Authorization": f"Bearer {self.TOKEN}"})[0] == 200
+
+    def test_una_sessione_non_apre_altre_sessioni(self):
+        _, out = self._apri()
+        code, err = self._apri(out["token"])
+        assert code == 403 and "token lungo" in err["error"]
+        assert len(self.handler.sessioni) == 1
+
+    def test_la_sessione_scade(self, monkeypatch):
+        import modules.voice.server as srv
+        _, out = self._apri()
+        adesso = time.monotonic()
+        monkeypatch.setattr(srv.time, "monotonic", lambda: adesso + 12 * 3600 + 1)
+        assert _post(self.port, {"prompt": "ciao"},
+                     headers={"Authorization": f"Bearer {out['token']}"})[0] == 401
+
+    def test_sessione_scaduta_non_blocca_l_ip(self, monkeypatch):
+        """R-998-1: un client col token di una sessione scaduta riceve «sessione scaduta» e i
+        tentativi non contano: la pagina e l'ascolto H24 (stesso 127.0.0.1) non si bloccano."""
+        import modules.voice.server as srv
+        monkeypatch.setenv("GAS_VOICE_MAX_FALLITI", "2")
+        _, out = self._apri()
+        adesso = time.monotonic()
+        monkeypatch.setattr(srv.time, "monotonic", lambda: adesso + 12 * 3600 + 1)
+        risposte = [_post(self.port, {"prompt": "x"},
+                          headers={"Authorization": f"Bearer {out['token']}"}) for _ in range(4)]
+        assert [c for c, _ in risposte] == [401] * 4 and "scaduta" in risposte[0][1]["error"]
+        assert _post(self.port, {"prompt": "x"},
+                     headers={"Authorization": f"Bearer {self.TOKEN}"})[0] == 200
+
+    def test_stato_della_richiesta_azzerato_a_ogni_controllo(self):
+        """Cosmetica #998: _check_auth azzera lungo/sessione/scaduta prima di decidere, così una
+        richiesta dopo un'altra sulla stessa istanza non eredita il token lungo."""
+        h = object.__new__(self.handler)
+        h._token_lungo, h._sessione, h._scaduta = True, "x", True
+        h.headers = {"Authorization": "Bearer " + "f" * 64}
+        h.client_address = ("127.0.0.1", 1)
+        assert h._check_auth() is False
+        assert (h._token_lungo, h._sessione, h._scaduta) == (False, None, False)
+
+    def test_durata_configurabile_e_col_tetto(self, monkeypatch):
+        monkeypatch.setenv("GAS_VOICE_SESSIONE_ORE", "2")
+        assert self._apri()[1]["scade_tra_s"] == 7200
+        monkeypatch.setenv("GAS_VOICE_SESSIONE_ORE", "9999")
+        assert self._apri()[1]["scade_tra_s"] == 168 * 3600
+        monkeypatch.setenv("GAS_VOICE_SESSIONE_ORE", "zero")
+        assert self._apri()[1]["scade_tra_s"] == 12 * 3600
+
+    def test_chiudi_una_sessione_o_tutte(self):
+        _, a = self._apri()
+        _, b = self._apri()
+        assert _post_a(self.port, "/voce/sessione/chiudi", a["token"]) == (200, {"chiuse": 1})
+        assert _post(self.port, {"prompt": "x"}, headers={"Authorization": f"Bearer {a['token']}"})[0] == 401
+        assert _post(self.port, {"prompt": "x"}, headers={"Authorization": f"Bearer {b['token']}"})[0] == 200
+        assert _post_a(self.port, "/voce/sessione/chiudi", self.TOKEN) == (200, {"chiuse": 1})
+        assert _post(self.port, {"prompt": "x"}, headers={"Authorization": f"Bearer {b['token']}"})[0] == 401
+
+    def test_solo_sessione_spegne_il_token_lungo_fuori_dalle_sessioni(self, monkeypatch):
+        monkeypatch.setenv("GAS_VOICE_SOLO_SESSIONE", "1")
+        monkeypatch.setenv("GAS_VOICE_MAX_FALLITI", "2")
+        lungo = [_post(self.port, {"prompt": "x"},
+                       headers={"Authorization": f"Bearer {self.TOKEN}"})[0] for _ in range(4)]
+        assert lungo == [401] * 4                       # non conta come tentativo: niente 429
+        code, out = self._apri()
+        assert code == 200
+        assert _post(self.port, {"prompt": "x"},
+                     headers={"Authorization": f"Bearer {out['token']}"})[0] == 200
+
+    def test_sessioni_ricordate_al_massimo(self, monkeypatch):
+        import modules.voice.server as srv
+        monkeypatch.setattr(srv, "_SESSIONI_MAX", 3)
+        primo = self._apri()[1]["token"]
+        for _ in range(3):
+            self._apri()
+        assert len(self.handler.sessioni) == 3 and primo not in self.handler.sessioni
+
+    def test_token_di_sessione_sbagliato_conta_per_il_blocco(self, monkeypatch):
+        monkeypatch.setenv("GAS_VOICE_MAX_FALLITI", "2")
+        self._apri()
+        finti = [_post(self.port, {"prompt": "x"},
+                       headers={"Authorization": "Bearer " + "0" * 64})[0] for _ in range(2)]
+        assert finti == [401, 429]
+
+    def test_sessione_vale_anche_per_la_conferma_get(self):
+        _, out = self._apri()
+        req = urllib.request.Request(f"http://127.0.0.1:{self.port}/voce/conferma",
+                                     headers={"Authorization": f"Bearer {out['token']}"})
+        try:
+            with _SENZA_PROXY.open(req, timeout=5) as r:
+                code = r.status
+        except urllib.error.HTTPError as e:
+            code = e.code
+        assert code != 401

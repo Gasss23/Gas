@@ -21,6 +21,13 @@ Endpoint: POST /voice
     503:   JSON {"error": "<msg>"}  — STT/TTS non disponibile (chiave assente)
     500:   JSON {"error": "<msg>"}  — errore pipeline o kernel
 
+Endpoint: POST /voce/sessione (R8 fetta 3, solo col token lungo)
+  200: JSON {"token": "<token di sessione>", "scade_tra_s": <secondi>}; il token di sessione
+       vale come Bearer per ogni richiesta fino alla scadenza (GAS_VOICE_SESSIONE_ORE).
+  403: col token di sessione (una sessione non si rinnova da sé).
+Endpoint: POST /voce/sessione/chiudi — chiude la sessione del Bearer (col token lungo: tutte).
+  200: JSON {"chiuse": <n>}
+
 Endpoint: GET /voce/conferma (V14, stesso Bearer)
   200: audio/mpeg di «Sì, signore?» con la voce attuale (ELEVENLABS_VOICE_ID), in cache per
        voce: un solo giro su ElevenLabs finché la voce non cambia. 503 senza chiave
@@ -39,6 +46,9 @@ Configurazione tramite variabili d'ambiente (da .env o export):
   GAS_VOICE_MAX_TESTO_ORA — richieste a TESTO al massimo nell'ultima ora (default 120), poi 429 (R8)
   GAS_VOICE_PORT      — porta TCP          (default: 8765)
   GAS_VOICE_TOKEN     — token bearer       OBBLIGATORIO: assente/vuoto → il server non parte
+  GAS_VOICE_SESSIONE_ORE — durata dei token di sessione in ore (default 12, al massimo 168)
+  GAS_VOICE_SOLO_SESSIONE — 1/true/on/yes/si/sì: il token lungo vale SOLO per aprire e chiudere
+                        sessioni (da accendere quando i client usano le sessioni; default spento)
   GROQ_API_KEY        — chiave Groq        OBBLIGATORIO per STT audio; assente → 503
   ELEVENLABS_API_KEY  — chiave ElevenLabs  OBBLIGATORIO per output audio; assente → 503
   ELEVENLABS_VOICE_ID — voice id           (default: JBFqnCBsd6RMkjVDRZzb, George premade)
@@ -82,6 +92,7 @@ import json
 import logging
 import os
 import re
+import secrets
 import unicodedata
 import subprocess
 import threading
@@ -650,6 +661,30 @@ def cervello_voce(prompt: str, parlato: bool) -> tuple[Optional[str], str]:
     return cervello, prompt
 
 
+# R8 fetta 3 (B1 di reports/proposta_voce_sicura.md; deciso da M1 su delega dell'operatore
+# il 17-12, l'operatore può cambiarlo): token di SESSIONE a scadenza. Il token lungo
+# (GAS_VOICE_TOKEN) apre una sessione con POST /voce/sessione e riceve un token breve, casuale,
+# valido GAS_VOICE_SESSIONE_ORE ore (default 12, al massimo 168) e solo nella memoria del
+# server: un riavvio li revoca tutti, POST /voce/sessione/chiudi ne chiude uno (o tutti, col
+# token lungo). Il token breve vale per ogni richiesta ma non apre altre sessioni: chi lo copia
+# lo usa al più fino alla scadenza. Il token lungo resta valido come oggi finché i client non
+# si aggiornano; con GAS_VOICE_SOLO_SESSIONE=1 vale solo per aprire e chiudere sessioni.
+_ENDPOINT_SESSIONE = "/voce/sessione"
+_ENDPOINT_SESSIONE_CHIUDI = "/voce/sessione/chiudi"
+_SESSIONE_ORE_DEFAULT = 12
+_SESSIONE_ORE_MAX = 168
+_SESSIONI_MAX = 32  # sessioni ricordate al massimo; piena → esce quella che scade per prima
+# R-998-1 (review del 17-12): una sessione scaduta si ricorda ancora per un giorno, così chi la
+# usa riceve «sessione scaduta» e il tentativo non conta per il blocco dell'IP (sul Mac tutti i
+# client arrivano da 127.0.0.1: un client col token vecchio bloccherebbe anche gli altri)
+_SESSIONE_RICORDO_S = 86400.0
+
+
+def _sessione_secondi() -> float:
+    return 3600.0 * min(_intero_env("GAS_VOICE_SESSIONE_ORE", _SESSIONE_ORE_DEFAULT),
+                        _SESSIONE_ORE_MAX)
+
+
 def _token_ok(received: str, expected: str) -> bool:
     """Confronto a tempo costante. False se uno dei due è vuoto."""
     if not received or not expected:
@@ -689,6 +724,11 @@ class VoiceHandler(BaseHTTPRequestHandler):
     falliti: Dict[str, List[float]] = {}
     bloccati: Dict[str, float] = {}
     turni_testo: List[float] = []  # R8 fetta 1 (C2): istanti delle richieste a testo
+    # R8 fetta 3 (B1): token di sessione → scadenza (monotonic), solo in memoria
+    sessioni: Dict[str, float] = {}
+    _token_lungo: bool = False  # la richiesta in corso usa GAS_VOICE_TOKEN (non una sessione)
+    _sessione: Optional[str] = None  # token di sessione della richiesta in corso
+    _scaduta: bool = False  # il Bearer è una sessione che c'era ma è scaduta (R-998-1)
 
     def log_message(self, fmt: str, *args: Any) -> None:
         log.info(fmt, *args)
@@ -801,10 +841,29 @@ class VoiceHandler(BaseHTTPRequestHandler):
         if len(parts) != 2 or parts[0].lower() != "bearer":
             log.warning("AUTH FAIL ip=%s motivo=header_mancante_o_malformato", self.client_address[0])
             return False
-        if not _token_ok(parts[1].strip(), self.token):
-            log.warning("AUTH FAIL ip=%s motivo=token_non_valido", self.client_address[0])
+        ricevuto = parts[1].strip()
+        self._token_lungo, self._sessione, self._scaduta = False, None, False
+        if _token_ok(ricevuto, self.token):
+            self._token_lungo = True
+            return True
+        # R8 fetta 3: un token di sessione non scaduto (confronto a tempo costante con TUTTE)
+        adesso = time.monotonic()
+        trovato, scaduta = None, False
+        for tok, scade in type(self).sessioni.items():
+            if _token_ok(ricevuto, tok):
+                if scade > adesso:
+                    trovato = tok
+                else:
+                    scaduta = True
+        if trovato is not None:
+            self._sessione = trovato
+            return True
+        if scaduta:
+            self._scaduta = True
+            log.warning("AUTH FAIL ip=%s motivo=sessione_scaduta", self.client_address[0])
             return False
-        return True
+        log.warning("AUTH FAIL ip=%s motivo=token_non_valido", self.client_address[0])
+        return False
 
     def _host_ammesso(self) -> bool:
         """R8 (R-731-1-M2, DNS rebinding): una pagina web su un dominio qualsiasi può far
@@ -855,7 +914,19 @@ class VoiceHandler(BaseHTTPRequestHandler):
             return False
         if self._check_auth():
             cls.bloccati, cls.falliti = bloccati, falliti
+            if (self._token_lungo and _env_acceso("GAS_VOICE_SOLO_SESSIONE")
+                    and self.path not in (_ENDPOINT_SESSIONE, _ENDPOINT_SESSIONE_CHIUDI)):
+                # R8 fetta 3: token giusto ma usato fuori posto: non è un tentativo, non conta
+                log.warning("AUTH TOKEN LUNGO FUORI SESSIONE ip=%s", ip)
+                self._send_json(401, {"error": ("Il token lungo serve solo ad aprire una "
+                                                f"sessione ({_ENDPOINT_SESSIONE}).")})
+                return False
             return True
+        if self._scaduta:
+            # R-998-1: token di una sessione scaduta (ancora ricordata): non è un tentativo
+            cls.bloccati, cls.falliti = bloccati, falliti
+            self._send_json(401, {"error": f"Sessione scaduta: riaprila ({_ENDPOINT_SESSIONE})."})
+            return False
         parti = self.headers.get("Authorization", "").split(" ", 1)
         if len(parti) != 2 or parti[0].lower() != "bearer" or not parti[1].strip():
             # bot #358 V-1: senza «Bearer <token>» non si sta provando un token, quindi non
@@ -884,6 +955,40 @@ class VoiceHandler(BaseHTTPRequestHandler):
         self._send_json(401, {"error": "Unauthorized"})
         return False
 
+    def _apri_sessione(self) -> None:
+        """R8 fetta 3: nuovo token di sessione, SOLO col token lungo (un token di sessione non
+        si rinnova da sé). Nel log solo IP e durata, mai il token."""
+        if not self._token_lungo:
+            self._send_json(403, {"error": "Una sessione si apre solo col token lungo."})
+            return
+        cls = type(self)
+        adesso = time.monotonic()
+        durata = _sessione_secondi()
+        sessioni = {k: v for k, v in cls.sessioni.items() if v + _SESSIONE_RICORDO_S > adesso}
+        while len(sessioni) >= _SESSIONI_MAX:
+            del sessioni[min(sessioni, key=sessioni.__getitem__)]
+        tok = secrets.token_hex(32)
+        sessioni[tok] = adesso + durata
+        cls.sessioni = sessioni
+        log.warning("SESSIONE APERTA ip=%s durata=%d s (attive %d)", self.client_address[0],
+                    int(durata), len(sessioni))
+        self._send_json(200, {"token": tok, "scade_tra_s": int(durata)})
+
+    def _chiudi_sessione(self) -> None:
+        """R8 fetta 3: col token di sessione chiude quella sessione; col token lungo le chiude
+        tutte (revoca). Nel log solo IP e quante, mai il token."""
+        cls = type(self)
+        if self._token_lungo:
+            adesso = time.monotonic()
+            chiuse = sum(1 for v in cls.sessioni.values() if v > adesso)  # solo le vive
+            cls.sessioni = {}
+        else:
+            sessioni = dict(cls.sessioni)
+            chiuse = 1 if sessioni.pop(self._sessione or "", None) is not None else 0
+            cls.sessioni = sessioni
+        log.warning("SESSIONE CHIUSA ip=%s chiuse=%d", self.client_address[0], chiuse)
+        self._send_json(200, {"chiuse": chiuse})
+
     def end_headers(self) -> None:
         """V15: un comando per il client (oggi solo «pausa») viaggia in X-Gas-Comando, in ogni
         formato di risposta (JSON, MP3, NDJSON)."""
@@ -906,6 +1011,24 @@ class VoiceHandler(BaseHTTPRequestHandler):
         self._risposta_stato = "attesa"
         self._frase_anticipata: Optional[str] = None
         self._parlato = False
+        if self.path in (_ENDPOINT_SESSIONE, _ENDPOINT_SESSIONE_CHIUDI):  # R8 fetta 3
+            if not self._autorizza():
+                return
+            try:
+                n = int(self.headers.get("Content-Length", 0) or 0)
+            except ValueError:
+                n = -1
+            if not 0 <= n <= 4096:
+                self._send_json(400, {"error": "Content-Length non valido"})
+                return
+            self._tempi = None
+            if n:
+                self.rfile.read(n)  # corpo ignorato (keep-alive pulito)
+            if self.path == _ENDPOINT_SESSIONE:
+                self._apri_sessione()
+            else:
+                self._chiudi_sessione()
+            return
         if self.path in ("/voci/prova", "/voci/aggiungi"):  # V8/V8b: prova o aggiunta di una voce
             if not self._autorizza():
                 return
