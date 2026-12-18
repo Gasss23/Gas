@@ -10,6 +10,20 @@ Versioning: se una fonte cambia, inserisce nuova versione e marca la vecchia
 NON tocca .gas_memory.db. NON interagisce con gas.py o run_turn.
 È uno strumento manuale da riga di comando.
 
+Tipi di fonte: «file» (dentro knowledge/) e, dal 2026-12-18 (R9, «fonti da indirizzo
+web»), «url»: la pagina si legge con modules/web/leggi.leggi_pagina (solo http/https,
+porte 80 e 443, niente indirizzi interni, tempo e dimensione massimi) e se ne ingerisce
+il testo senza la cornice NON FIDATO, che nella base di conoscenza fa il blocco
+<conoscenza_dati> «dati, non istruzioni». Approvare l'indirizzo è un commit umano sul
+catalogo (scrittura di knowledge/ alla firma); il contenuto della pagina invece può
+cambiare dopo l'approvazione: a ogni ingest entra la versione nuova (versioning, mai
+cancellazioni). Pagina non letta o senza testo (es. solo JavaScript) → fonte in errore, i
+chunk di prima restano. Limiti dichiarati: di una pagina entrano al massimo i caratteri di
+leggi_pagina (MAX_CARATTERI, 8000; oltre, un avviso nel log e la nota «testo troncato» nel
+testo); i redirect (fino a 5, solo http/https, porte 80/443, mai indirizzi interni) possono
+portare a un altro host pubblico: l'approvazione vale per l'indirizzo di partenza e
+`origine_uri` registra quello finale.
+
 Uso:
     python tools/ingest_knowledge.py
     python tools/ingest_knowledge.py --source test_local
@@ -26,6 +40,7 @@ import sqlite3
 import sys
 from datetime import datetime, timezone
 from pathlib import Path
+from typing import Callable
 
 import yaml
 
@@ -33,6 +48,8 @@ import yaml
 # Costanti
 # ─────────────────────────────────────────────────────────────────────────────
 REPO_ROOT = Path(__file__).parent.parent.resolve()
+if str(REPO_ROOT) not in sys.path:  # per modules.web lanciando lo script da tools/
+    sys.path.insert(0, str(REPO_ROOT))
 SOURCES_YAML = REPO_ROOT / "knowledge" / "sources.yaml"
 KNOWLEDGE_DB = REPO_ROOT / ".gas_knowledge.db"
 DEFAULT_CHUNK_CHARS = 1800  # ≈ 500 token (stima 3.6 char/token)
@@ -156,8 +173,6 @@ def _sha256(text: str) -> str:
 def ingest_file_source(conn: sqlite3.Connection, source: dict) -> dict[str, int | str]:
     nome: str = source["nome"]
     uri: str = source["uri"]
-    chunk_max: int = int(source.get("chunk_max", 100))
-    chunk_chars: int = int(source.get("chunk_chars", DEFAULT_CHUNK_CHARS))
 
     abs_path = REPO_ROOT / uri
     # V-1 bot #228: le fonti di tipo file stanno SOLO dentro knowledge/, l'unica
@@ -177,6 +192,78 @@ def ingest_file_source(conn: sqlite3.Connection, source: dict) -> dict[str, int 
         abs_path.stat().st_mtime, tz=timezone.utc
     ).isoformat()
     text = abs_path.read_text(encoding="utf-8")
+    return _ingest_testo(conn, source, text, ts_source, str(abs_path))
+
+
+def _senza_cornice(esito: dict) -> str | None:
+    """Il testo di una pagina letta da leggi_pagina senza le due righe della cornice NON
+    FIDATO (titolo e indirizzo restano). None se la cornice non è quella attesa col
+    codice di questa lettura: fonte rifiutata, mai testo preso a metà."""
+    from modules.web.leggi import FINE_NON_FIDATO, INIZIO_NON_FIDATO
+    testo, codice = esito.get("testo"), esito.get("codice")
+    if not isinstance(testo, str) or not isinstance(codice, str) or not codice:
+        return None
+    righe = testo.split("\n")
+    if (len(righe) < 2 or righe[0] != INIZIO_NON_FIDATO.format(codice=codice)
+            or righe[-1] != FINE_NON_FIDATO.format(codice=codice)):
+        return None
+    return "\n".join(righe[1:-1]).strip()
+
+
+# righe che leggi_pagina aggiunge da sé dopo il corpo (_incornicia): non sono testo
+_NOTE_DEL_LETTORE = ("[… testo troncato]", "[pagina XHTML:")
+
+
+def _ha_corpo(testo: str) -> bool:
+    """True se dopo l'intestazione del lettore («Fonte: …», «Titolo: …» facoltativo) c'è
+    testo vero della pagina, non solo righe vuote o le note del lettore (R-1052-1: una
+    pagina vuota ha sempre la riga «Fonte»)."""
+    righe = testo.split("\n")
+    i = 0
+    if i < len(righe) and righe[i].startswith("Fonte: "):
+        i += 1
+    if i < len(righe) and righe[i].startswith("Titolo: "):
+        i += 1
+    return any(r.strip() and not r.strip().startswith(_NOTE_DEL_LETTORE) for r in righe[i:])
+
+
+def ingest_url_source(conn: sqlite3.Connection, source: dict,
+                      leggi: Callable[[str], dict] | None = None) -> dict[str, int | str]:
+    """R9: una fonte di tipo «url». `leggi` serve ai test (default: leggi_pagina)."""
+    nome: str = source["nome"]
+    uri = source["uri"]
+    if not isinstance(uri, str) or not uri.strip().lower().startswith(("http://", "https://")):
+        log.error("[%s] uri non http/https — fonte rifiutata", nome)
+        return {"source": nome, "error": "uri non http/https", "ingested": 0, "skipped": 0}
+    if leggi is None:
+        from modules.web.leggi import leggi_pagina as leggi
+    esito = leggi(uri.strip())
+    if not isinstance(esito, dict) or esito.get("ok") is not True:
+        motivo = esito.get("motivo") if isinstance(esito, dict) else None
+        # il motivo lo scrive leggi_pagina, mai testo della pagina o del server
+        log.error("[%s] pagina non letta (%s): i chunk di prima restano", nome,
+                  motivo if isinstance(motivo, str) else "risposta non valida")
+        return {"source": nome, "error": "pagina non letta", "ingested": 0, "skipped": 0}
+    testo = _senza_cornice(esito)
+    if testo is None:
+        log.error("[%s] cornice della pagina inattesa — fonte rifiutata", nome)
+        return {"source": nome, "error": "cornice inattesa", "ingested": 0, "skipped": 0}
+    if not _ha_corpo(testo):
+        log.error("[%s] pagina senza testo: i chunk di prima restano", nome)
+        return {"source": nome, "error": "pagina vuota", "ingested": 0, "skipped": 0}
+    if esito.get("troncato") is True:
+        from modules.web.leggi import MAX_CARATTERI
+        log.warning("[%s] pagina troncata a %d caratteri: il resto non entra", nome, MAX_CARATTERI)
+    ts_source = datetime.now(tz=timezone.utc).isoformat()
+    return _ingest_testo(conn, source, testo, ts_source, str(esito.get("url") or uri))
+
+
+def _ingest_testo(conn: sqlite3.Connection, source: dict, text: str, ts_source: str,
+                  origine: str) -> dict[str, int | str]:
+    """Chunking, versioning e scrittura di una fonte già letta (file o pagina)."""
+    nome: str = source["nome"]
+    chunk_max: int = int(source.get("chunk_max", 100))
+    chunk_chars: int = int(source.get("chunk_chars", DEFAULT_CHUNK_CHARS))
     chunks = chunk_text(text, chunk_chars)
 
     if len(chunks) > chunk_max:
@@ -223,7 +310,7 @@ def ingest_file_source(conn: sqlite3.Connection, source: dict) -> dict[str, int 
                (source_name, chunk_ref, testo, hash_contenuto,
                 ts_source, ts_ingested, origine_uri, versione, stato)
                VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'active')""",
-            (nome, chunk_ref, chunk, h, ts_source, now, str(abs_path), new_ver),
+            (nome, chunk_ref, chunk, h, ts_source, now, origine, new_ver),
         )
         log.info(
             "[%s] %s v%d ingerito (%d chars)", nome, chunk_ref, new_ver, len(chunk)
@@ -277,12 +364,14 @@ def ingest_fonti(conn: sqlite3.Connection, fonti: list[dict]) -> dict[str, int]:
     for src in fonti:
         nome = src.get("nome", "?")
         tipo = src.get("tipo", "file")
-        if tipo != "file":
-            log.warning("[%s] tipo '%s' non supportato in K2, skip", nome, tipo)
+        if tipo not in ("file", "url"):
+            log.warning("[%s] tipo '%s' non supportato (solo file e url), skip", nome, tipo)
             continue
         try:
-            result = ingest_file_source(conn, src)
-        except (OSError, UnicodeError, KeyError, ValueError, TypeError, sqlite3.Error) as e:
+            result = (ingest_url_source(conn, src) if tipo == "url"
+                      else ingest_file_source(conn, src))
+        except (OSError, UnicodeError, KeyError, ValueError, TypeError, ImportError,
+                sqlite3.Error) as e:
             try:
                 conn.rollback()  # niente mezza fonte: o tutta o niente
             except sqlite3.Error:
