@@ -442,7 +442,6 @@ def test_trascrizione_non_caricata_l_operatore_lo_sa(tg, monkeypatch):
     assert k.turni == [] and "non posso trascrivere i vocali" in tg["testi"][-1]
 
 
-
 def test_eccezione_nel_turno_niente_voce(tg):
     """R-717-1: un'eccezione dopo un final rende il turno in errore: niente voce."""
     class Esplode:
@@ -1167,7 +1166,6 @@ def test_annulla_a_voce_con_firme_in_coda_chiude_la_domanda_di_conferma(fv):
         cassetta.CONFERME.togli(canale)
 
 
-
 def test_esito_illeggibile_dopo_la_firma_non_va_al_modello(fv):
     """V-1 bot #489 su d87f285c: se dopo resolve_approval qualcosa va in errore, il «Procedi»
     non va al turno del modello: risposta di ripiego, firma registrata una volta sola."""
@@ -1221,7 +1219,6 @@ def test_domini_email_e_altri_alfabeti_solo_bottoni(testo):
                                    "L’offerta “nuova” scade venerdì", "Aspetta… arrivo"])
 def test_testo_italiano_normale_resta_rileggibile(testo):
     assert bot.testo_avviso_dicibile(_json.dumps({"testo": testo})) == testo
-
 
 
 @pytest.mark.parametrize("upd", [
@@ -1294,7 +1291,6 @@ def test_accenti_occidentali_e_numeri_restano_rileggibili(testo):
     assert bot.testo_avviso_dicibile(_json.dumps({"testo": testo})) == testo
 
 
-
 @pytest.mark.parametrize("upd", [
     {"update_id": 5, "message": {"chat": {"id": CHAT}, "from": {"id": CHAT}, "forward_date": 1,
                                  "photo": [{}]}},
@@ -1320,3 +1316,56 @@ def test_firma_scaduta_di_un_altro_membro_non_blocca_la_nuova(fv, monkeypatch):
     monkeypatch.setattr(bot.time, "monotonic", lambda: adesso + bot.FIRMA_VOCE_S + 1)
     _dici(fv, k, "leggi la mail e avvisami")
     assert fv["testi"][-1].startswith("🎙 Firma a voce per la richiesta")
+
+
+# ── Riserve basse della #497 (bot, verifica esterna, revisore) ──
+
+@pytest.mark.parametrize("testo", ["apri localhost:8080 ora", "il server ::1 non va",
+                                   "host fe80::1 giù", "rete 2001:db8:0:1 ok",
+                                   "IP 127. 0. 0. 1 giù", "IP 127.0.1 giù",
+                                   "budget 1.000.000 ok"])
+def test_r497_host_porta_ipv6_e_ip_con_spazi_o_a_tre_numeri_solo_bottoni(testo):
+    assert bot.testo_avviso_dicibile(_json.dumps({"testo": testo})) is None
+
+
+@pytest.mark.parametrize("testo", ["Ci vediamo alle 10:30", "nota: domani", "costa 1.000 euro",
+                                   "Versione 2.0 pronta"])
+def test_r497_orari_due_punti_e_migliaia_restano_rileggibili(testo):
+    assert bot.testo_avviso_dicibile(_json.dumps({"testo": testo})) == testo
+
+
+@pytest.mark.parametrize("upd", [
+    {"update_id": 6, "message": {"chat": {"id": CHAT}, "from": {"id": CHAT}, "photo": [{}]}},
+    {"update_id": 6, "message": {"chat": {"id": CHAT}, "from": {"id": CHAT}, "forward_date": 1,
+                                 "photo": [{}]}},
+    {"update_id": 6, "message": {"chat": {"id": CHAT}, "from": {"id": CHAT}, "forward_date": 1,
+                                 "voice": {"file_id": "F1", "duration": 3}}},
+    {"update_id": 6, "message": {"chat": {"id": CHAT}, "from": {"id": CHAT},
+                                 "voice": {"file_id": "F1", "duration": 3}}},
+])
+def test_r497_foto_o_vocale_non_capito_fanno_cadere_la_domanda_si(fv, upd):
+    """Riserve della #497: come un messaggio scritto, anche una foto o un vocale non capito
+    (dell'operatore o inoltrato) fanno cadere la domanda «sì» dell'annullo/merge a voce."""
+    from modules.sviluppo import cassetta
+    canale = f"tg:{CHAT}"
+    cassetta.CONFERME.metti(canale, 12, mittente=CHAT)
+    try:
+        fv["trascrizione"] = RuntimeError("Groq giù")
+        bot._handle_update(BASE, upd, {CHAT}, KernelFirma(fv["memory"]))
+        assert not cassetta.CONFERME.in_attesa(canale)
+    finally:
+        cassetta.CONFERME.togli(canale)
+
+
+def test_r497_messaggio_modificato_senza_testo_non_tocca_la_domanda_si(fv):
+    """Un vecchio messaggio modificato non è un turno nuovo: la domanda resta."""
+    from modules.sviluppo import cassetta
+    canale = f"tg:{CHAT}"
+    cassetta.CONFERME.metti(canale, 12, mittente=CHAT)
+    try:
+        upd = {"update_id": 7, "edited_message": {"chat": {"id": CHAT}, "from": {"id": CHAT},
+                                                  "photo": [{}]}}
+        bot._handle_update(BASE, upd, {CHAT}, KernelFirma(fv["memory"]))
+        assert cassetta.CONFERME.in_attesa(canale)
+    finally:
+        cassetta.CONFERME.togli(canale)

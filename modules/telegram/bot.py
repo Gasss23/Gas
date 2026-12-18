@@ -1034,6 +1034,8 @@ def _handle_update(base_url: str, upd: Dict[str, Any],
             # sulla #495); i bottoni restano validi
             if chat_id in allowed and _comandi_dal_mittente(msg, allowed):
                 FIRME_VOCE.togli_di(f"tg:{chat_id}", (msg.get("from") or {}).get("id"))
+            if chat_id in allowed and upd.get("message"):
+                _togli_conferma(f"tg:{chat_id}")  # riserve della #497: la domanda «sì» cade
             return
 
         if chat_id not in allowed:
@@ -1049,6 +1051,7 @@ def _handle_update(base_url: str, upd: Dict[str, Any],
                 # non è inoltrato)
                 if _comandi_dal_mittente(msg, allowed):
                     FIRME_VOCE.togli_di(f"tg:{chat_id}", (msg.get("from") or {}).get("id"))
+                _togli_conferma(f"tg:{chat_id}")  # riserve della #497: anche questo è un turno
                 _send_text(base_url, chat_id, errore)
                 return
             _gestisci_parlato(base_url, chat_id, trascritto, kernel,
@@ -1203,6 +1206,17 @@ def _turno_con_finale(kernel: Any, chat_id: int, text: str,
     return testo, finale
 
 
+def _togli_conferma(canale: str) -> None:
+    """Riserve della #497: ogni messaggio nuovo nel canale (anche foto, sticker, un vocale non
+    capito o inoltrato) fa cadere la domanda «sì» dell'annullo o del merge a voce, come un
+    messaggio scritto (decisione del 29/11: vale solo il «sì» nel turno subito dopo). §9."""
+    try:
+        from modules.sviluppo import cassetta
+        cassetta.CONFERME.togli(canale)
+    except Exception as e:
+        log.warning("domanda di conferma non tolta (%s)", type(e).__name__)
+
+
 _COMANDO_SOLO_TUO = ("Questo comando vale solo da un messaggio tuo, scritto o detto da te: "
                      "non da un messaggio inoltrato né da un altro membro della chat.")
 
@@ -1228,9 +1242,9 @@ def _comandi_dal_mittente(msg: Dict[str, Any], allowed: set) -> bool:
 # (gate.firmabile_a_voce), Gas rilegge l'azione esatta (testo e voce, scritti dal codice dai
 # dati SALVATI nella coda, mai dal modello; la voce solo se la rilettura si dice per intero)
 # e accetta come firma un vocale nuovo dello stesso mittente che dice solo «Procedi»
-# (approva) o «Annulla» (rifiuta), entro FIRMA_VOCE_S. Qualunque altro messaggio dello stesso
-# mittente chiude la firma a voce (quelli di un altro membro della chat no); i bottoni
-# restano validi. Tutto il resto (sicurezza, codice madre, azioni irreversibili, più
+# (approva) o «Annulla» (rifiuta), entro FIRMA_VOCE_S. Qualunque altro messaggio NON inoltrato
+# dello stesso mittente chiude la firma a voce (quelli di un altro membro della chat e gli
+# inoltri, anche dell'operatore, no); i bottoni restano validi. Tutto il resto (sicurezza, codice madre, azioni irreversibili, più
 # richieste nello stesso turno, testo non adatto alla lettura) si firma solo coi bottoni.
 # Lo stato sta solo in memoria: un riavvio del bot la chiude (fail-closed).
 FIRMA_VOCE_S: int = 120
@@ -1242,7 +1256,14 @@ _ATTESA_RE = re.compile(r"Azione in attesa di approvazione umana \(ID: ([0-9a-f-
 # R-998-2: anche i domini con lettere accentate («caffè.it»): classe Unicode prima del punto.
 # Secondo passaggio di M1 sulla #495: anche «esempio_.it» (trattino basso prima del punto) e gli
 # indirizzi IP nudi (per esempio «127.0.0.1»).
-_INDIRIZZO_RE = re.compile(r"https?:|www\.|://|@|\w\.[^\W\d_]{2,}|\d{1,3}(?:\.\d{1,3}){3}",
+# Riserve della #497 (bot e verifica esterna): anche «host:porta» («localhost:8080»), IPv6
+# («::1», gruppi esadecimali con due punti), IP con spazi attorno ai punti e IP a tre numeri
+# (quindi anche «1.000.000»: ai bottoni, lato sicuro). Limiti dichiarati: «127.1», un IP
+# scritto come un solo numero, «esempio. it» ed «esempio .it» (spazio attorno al punto) e
+# «localhost : 8080» (spazi attorno ai due punti) passano, ma la voce li dice come sono scritti.
+_INDIRIZZO_RE = re.compile(r"https?:|www\.|://|@|\w\.[^\W\d_]{2,}"
+                           r"|\d{1,3}(?:\s*\.\s*\d{1,3}){2}"
+                           r"|[^\W\d_]:\d|::|[0-9a-f]{1,4}:[0-9a-f]{1,4}:",
                            re.IGNORECASE)
 _SEGNI_AMMESSI = frozenset("«»‘’“”…–—€°")
 # Bot e verifica esterna #495: fuori da ASCII solo le lettere accentate dell'italiano e delle
@@ -1403,7 +1424,8 @@ def _offri_firma_a_voce(base_url: str, chat_id: int, kernel: Any, prima: Optiona
                     f"Entro {FIRMA_VOCE_S // 60} minuti da questo messaggio rispondi con un "
                     "vocale che dice solo "
                     "«Procedi» (lo mando) o «Annulla» (non lo mando). Qualunque altro tuo "
-                    "messaggio chiude la firma a voce; i bottoni della richiesta restano validi.\n\n"
+                    "messaggio (non inoltrato) chiude la firma a voce; i bottoni della "
+                    "richiesta restano validi.\n\n"
                     "Testo dell'avviso (testo grezzo, può contenere testo di terzi):\n"
                     f"{testo}")
                 esito = _tg_post(base_url, "sendMessage", {
@@ -1424,8 +1446,9 @@ def _offri_firma_a_voce(base_url: str, chat_id: int, kernel: Any, prima: Optiona
 
 def _firma_a_voce(base_url: str, chat_id: int, trascritto: str, kernel: Any,
                   comandi_ok: bool, mittente: Any, eco: str) -> bool:
-    """Un vocale nuovo del mittente che ha aperto la firma a voce la chiude sempre (quello di un
-    altro membro della chat no: secondo passaggio di M1 sulla #489). Se dice solo
+    """Un vocale nuovo NON inoltrato del mittente che ha aperto la firma a voce la chiude sempre
+    (quello di un altro membro della chat no: secondo passaggio di M1 sulla #489; un inoltro,
+    anche dell'operatore, no: secondo passaggio di M1 sulla #495). Se dice solo
     «Procedi»/«Annulla» e c'era una firma a voce aperta per lo STESSO mittente ammesso, non
     scaduta, e la richiesta salvata è ancora quella riletta (stessa impronta, lista bianca),
     la registra come il click sul bottone (resolve_approval + applica_firma). True se il
@@ -1467,7 +1490,8 @@ def _firma_a_voce(base_url: str, chat_id: int, trascritto: str, kernel: Any,
             aid, impronta, chi, scadenza = attesa
             from modules.gate.gate import firmabile_a_voce
             row = memory.get_approval(aid) if memory is not None else None
-            if not comandi_ok or not _id_intero(mittente) or mittente != chi:
+            # (comandi_ok è vero qui: senza, attesa resta None — bot #497 V-3, ramo morto tolto)
+            if not _id_intero(mittente) or mittente != chi:
                 risposta = _COMANDO_SOLO_TUO
             elif time.monotonic() > scadenza:
                 risposta = (f"Firma a voce scaduta (vale {FIRMA_VOCE_S // 60} minuti): "
