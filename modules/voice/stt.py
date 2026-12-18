@@ -3,6 +3,10 @@ STT (Speech-to-Text) via Groq Whisper — FASE 3, Fetta 2.
 
 Funzione pubblica: transcribe_audio()
 Zero dipendenze esterne: usa esclusivamente stdlib (http.client, json, os, re).
+
+Velocità (R8, 18 dic): la connessione HTTPS verso Groq resta aperta tra un turno e l'altro
+e si riusa, una per thread, con lo stesso schema del TTS (modules/voice/tts.py).
+GAS_STT_KEEPALIVE=0 la spegne (ogni trascrizione torna ad aprire una connessione nuova).
 """
 from __future__ import annotations
 
@@ -11,6 +15,9 @@ import json
 import math
 import os
 import re
+import select
+import threading
+import time
 from typing import Any, Callable, List, Optional, Tuple
 
 _GROQ_HOST = "api.groq.com"
@@ -78,6 +85,102 @@ _PAROLE_DEI_SALUTI = _SALUTI_ALLUCINATI | frozenset((
     "ciao", "arrivederci", "buonanotte", "mille", "tante", "tutti", "tutte", "a", "voi", "e",
     "buona", "buon", "serata", "giornata", "notte", "per", "la", "l", "aver", "avete",
     "guardato", "seguito", "visione", "ascolto", "attenzione", "di", "cuore"))
+
+
+# Velocità (R8, 18 dic, roadmap «risposta più rapida»): ogni turno apriva una connessione
+# HTTPS nuova verso Groq (DNS + TCP + TLS, qualche centinaio di ms). Come nel TTS la
+# connessione si tiene aperta e si riusa, una per thread (il server voce lavora in un solo
+# thread, il bot Telegram in un thread suo). GAS_STT_KEEPALIVE=0 la spegne.
+_conn_locale = threading.local()
+# Errori che, su una connessione RIUSATA, vogliono dire «il server l'ha chiusa nel frattempo»:
+# si riprova UNA volta con una connessione nuova, solo se l'errore arriva mentre si INVIA.
+_CONN_CHIUSA = (http.client.RemoteDisconnected, http.client.CannotSendRequest,
+                http.client.ResponseNotReady, BrokenPipeError, ConnectionResetError,
+                ConnectionAbortedError)
+# Come nel TTS (R-765-2-M2): una connessione ferma da più di così si butta, perché una
+# connessione persa in silenzio (Mac sospeso, Wi-Fi cambiato) farebbe aspettare tutto il
+# timeout. Si guadagna quindi solo tra turni a meno di 20 s l'uno dall'altro.
+_KEEPALIVE_INATTIVA_MAX_S = 20.0
+
+
+def _keepalive_acceso() -> bool:
+    return os.environ.get("GAS_STT_KEEPALIVE", "").strip().lower() not in (
+        "0", "false", "no", "off")
+
+
+def _chiudi_conn_locale() -> None:
+    conn = getattr(_conn_locale, "conn", None)
+    _conn_locale.conn = None
+    if conn is not None:
+        try:
+            conn.close()
+        except Exception:  # §9: chiudere non deve mai rompere la trascrizione
+            pass
+
+
+def _conn_caduta(conn: http.client.HTTPSConnection) -> bool:
+    """True se la connessione ferma risulta chiusa dal server: a riposo il socket non deve
+    avere niente da leggere; se è leggibile (EOF, reset o dati inattesi) non va riusata.
+    Ogni errore del controllo conta come «caduta» (fail-safe: si apre una nuova). Senza
+    socket non c'è niente da controllare: la richiesta stessa aprirà la connessione."""
+    sock = conn.sock
+    if sock is None:
+        return False
+    try:
+        leggibili, _, _ = select.select([sock], [], [], 0)
+    except (OSError, ValueError, TypeError):
+        return True
+    return bool(leggibili)
+
+
+def _post_riusando(body: bytes, headers: dict) -> Tuple[int, bytes]:
+    """POST verso Groq su una connessione tenuta aperta (una per thread). Stessa regola di
+    sicurezza del TTS: si riprova UNA volta, con una connessione nuova, solo se quella
+    RIUSATA risulta chiusa mentre si INVIA la richiesta; dopo l'invio un errore non si
+    ripete mai (Groq potrebbe aver già trascritto e contato l'audio). Prima di riusarla si
+    guarda se il server l'ha già chiusa (socket leggibile a riposo). Rischio residuo
+    dichiarato: una chiusura che arriva proprio durante l'invio dà un errore invece di un
+    tentativo. Ogni errore chiude la connessione. Gli errori risalgono come oggi senza
+    riuso: quelli dell'invio così come sono, un HTTPException in risposta o lettura come
+    OSError «risposta rotta (...)», gli OSError (timeout, rete) così come sono."""
+    for tentativo in (1, 2):
+        conn = getattr(_conn_locale, "conn", None)
+        if conn is not None and (time.monotonic() - getattr(_conn_locale, "usata", 0.0)
+                                 > _KEEPALIVE_INATTIVA_MAX_S):
+            _chiudi_conn_locale()  # ferma da troppo, meglio una nuova
+            conn = None
+        if conn is not None and _conn_caduta(conn):
+            _chiudi_conn_locale()  # chiusa dal server mentre era ferma
+            conn = None
+        riusata = conn is not None
+        if conn is None:
+            conn = http.client.HTTPSConnection(_GROQ_HOST, timeout=_TIMEOUT)
+            _conn_locale.conn = conn
+        try:
+            conn.request("POST", _GROQ_PATH, body=body, headers=headers)
+        except _CONN_CHIUSA:
+            _chiudi_conn_locale()
+            if riusata and tentativo == 1:
+                continue  # la richiesta non è partita: un solo nuovo tentativo
+            raise
+        except BaseException:
+            _chiudi_conn_locale()
+            raise
+        try:
+            resp = conn.getresponse()
+            dati = resp.read()  # da qui in poi niente nuovo tentativo
+        except http.client.HTTPException as exc:  # audit 10 nov (B3), come senza riuso
+            _chiudi_conn_locale()
+            raise OSError(f"risposta rotta ({type(exc).__name__})") from exc
+        except BaseException:
+            _chiudi_conn_locale()
+            raise
+        if resp.will_close:
+            _chiudi_conn_locale()
+        else:
+            _conn_locale.usata = time.monotonic()
+        return resp.status, dati
+    raise OSError("connessione verso Groq non disponibile")  # non raggiunto
 
 
 class GroqSTTError(Exception):
@@ -317,40 +420,45 @@ def transcribe_audio(
     Non logga i byte audio né la chiave API.
     """
     body, multipart_ct = _build_multipart(audio_bytes, filename)
+    headers = {
+        "Authorization": f"Bearer {api_key}",
+        "Content-Type": multipart_ct,
+        "Content-Length": str(len(body)),
+    }
+
+    if _conn_factory is None and _keepalive_acceso():
+        stato, resp_body = _post_riusando(body, headers)
+        return _esito_groq(stato, resp_body)
 
     conn = _conn_factory() if _conn_factory is not None else http.client.HTTPSConnection(_GROQ_HOST, timeout=_TIMEOUT)
     try:
-        conn.request(
-            "POST",
-            _GROQ_PATH,
-            body=body,
-            headers={
-                "Authorization": f"Bearer {api_key}",
-                "Content-Type": multipart_ct,
-                "Content-Length": str(len(body)),
-            },
-        )
+        conn.request("POST", _GROQ_PATH, body=body, headers=headers)
         try:
             resp = conn.getresponse()
             resp_body = resp.read()
         except http.client.HTTPException as exc:  # audit 10 nov (B3): IncompleteRead,
             # BadStatusLine… come un errore di rete, così il chiamante risponde al client
             raise OSError(f"risposta rotta ({type(exc).__name__})") from exc
-        if resp.status == 200:
-            try:
-                data = json.loads(resp_body)
-            except json.JSONDecodeError:
-                raise GroqSTTError(resp.status, f"risposta Groq non JSON: {resp_body[:100].decode(errors='replace')}")
-            if not isinstance(data, dict):
-                raise GroqSTTError(resp.status, "risposta Groq non è un oggetto JSON")
-            testo = (data.get("text") or "").strip()
-            if testo and allucinazione(testo):
-                raise TrascrizioneAllucinata(testo, "frase tipica di Whisper sul silenzio")
-            motivo = _motivo_incerta(testo, data.get("segments")) if testo else None
-            if motivo:
-                raise TrascrizioneIncerta(testo, motivo)
-            return testo
-        msg = resp_body.decode(errors="replace")[:300]
-        raise GroqSTTError(resp.status, f"Groq {resp.status}: {msg}")
+        return _esito_groq(resp.status, resp_body)
     finally:
         conn.close()
+
+
+def _esito_groq(status: int, resp_body: bytes) -> str:
+    """Dalla risposta di Groq al testo trascritto, o all'errore (uguale con e senza riuso)."""
+    if status == 200:
+        try:
+            data = json.loads(resp_body)
+        except json.JSONDecodeError:
+            raise GroqSTTError(status, f"risposta Groq non JSON: {resp_body[:100].decode(errors='replace')}")
+        if not isinstance(data, dict):
+            raise GroqSTTError(status, "risposta Groq non è un oggetto JSON")
+        testo = (data.get("text") or "").strip()
+        if testo and allucinazione(testo):
+            raise TrascrizioneAllucinata(testo, "frase tipica di Whisper sul silenzio")
+        motivo = _motivo_incerta(testo, data.get("segments")) if testo else None
+        if motivo:
+            raise TrascrizioneIncerta(testo, motivo)
+        return testo
+    msg = resp_body.decode(errors="replace")[:300]
+    raise GroqSTTError(status, f"Groq {status}: {msg}")

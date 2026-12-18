@@ -1421,3 +1421,218 @@ def test_filtro2_varianti_dei_saluti(testo):
 def test_filtro2_le_richieste_passano(testo):
     from modules.voice.stt import allucinazione
     assert not allucinazione(testo), testo
+
+
+# ── R8 (18 dic): connessione HTTPS verso Groq tenuta aperta tra un turno e l'altro ──
+
+class _ConnGroq:
+    """HTTPSConnection finta: conta le richieste, può fallire alla prossima request,
+    risponde con stato e corpo scelti."""
+    create: list = []
+    stato = 200
+    corpo = b'{"text": "segna il contatto"}'
+
+    def __init__(self, host, timeout=None):
+        self.host, self.timeout, self.sock = host, timeout, None
+        self.richieste = 0
+        self.chiusa = False
+        self.fallisci = None      # eccezione da alzare alla prossima request
+        self.will_close = False
+        type(self).create.append(self)
+
+    def request(self, method, path, body=None, headers=None):
+        if self.fallisci is not None:
+            exc, self.fallisci = self.fallisci, None
+            raise exc
+        self.richieste += 1
+
+    def getresponse(self):
+        resp = MagicMock()
+        resp.status = type(self).stato
+        resp.read.return_value = type(self).corpo
+        resp.will_close = self.will_close
+        return resp
+
+    def close(self):
+        self.chiusa = True
+
+
+@pytest.fixture
+def conn_groq(monkeypatch):
+    import modules.voice.stt as stt_mod
+    _ConnGroq.create = []
+    _ConnGroq.stato = 200
+    _ConnGroq.corpo = b'{"text": "segna il contatto"}'
+    stt_mod._chiudi_conn_locale()
+    monkeypatch.delenv("GAS_STT_KEEPALIVE", raising=False)
+    monkeypatch.setattr(stt_mod.http.client, "HTTPSConnection", _ConnGroq)
+    yield stt_mod
+    stt_mod._chiudi_conn_locale()
+
+
+def _trascrivi() -> str:
+    return transcribe_audio(_fake_wav(), "audio.wav", "k")
+
+
+def test_stt_keepalive_riusa_la_connessione(conn_groq):
+    assert _trascrivi() == "segna il contatto"
+    assert _trascrivi() == "segna il contatto"
+    assert len(_ConnGroq.create) == 1 and _ConnGroq.create[0].richieste == 2
+    assert _ConnGroq.create[0].host == "api.groq.com" and not _ConnGroq.create[0].chiusa
+
+
+def test_stt_keepalive_riapre_una_volta_se_il_server_ha_chiuso(conn_groq):
+    _trascrivi()
+    _ConnGroq.create[0].fallisci = http.client.RemoteDisconnected("chiusa")
+    assert _trascrivi() == "segna il contatto"
+    assert len(_ConnGroq.create) == 2 and _ConnGroq.create[0].chiusa
+    assert _ConnGroq.create[1].richieste == 1
+
+
+def test_stt_keepalive_riapre_una_volta_sola(conn_groq, monkeypatch):
+    """Anche la connessione nuova cade all'invio: l'errore risale com'è, niente terzo
+    tentativo."""
+    _trascrivi()
+    _ConnGroq.create[0].fallisci = BrokenPipeError("chiusa")
+
+    class _Rotta(_ConnGroq):
+        def request(self, *a, **kw):
+            raise BrokenPipeError("giù anche questa")
+    monkeypatch.setattr(conn_groq.http.client, "HTTPSConnection", _Rotta)
+    with pytest.raises(BrokenPipeError, match="giù anche questa"):
+        _trascrivi()
+    assert len(_ConnGroq.create) == 2 and all(c.chiusa for c in _ConnGroq.create)
+
+
+def test_stt_keepalive_connessione_nuova_che_fallisce_non_riprova(conn_groq, monkeypatch):
+    class _Rotta(_ConnGroq):
+        def request(self, *a, **kw):
+            raise ConnectionResetError("giù")
+    monkeypatch.setattr(conn_groq.http.client, "HTTPSConnection", _Rotta)
+    with pytest.raises(ConnectionResetError):
+        _trascrivi()
+    assert len(_ConnGroq.create) == 1 and _ConnGroq.create[0].chiusa
+
+
+def test_stt_keepalive_errore_dopo_l_invio_non_riprova(conn_groq):
+    """Come nel TTS: se la connessione riusata si chiude DOPO l'invio la richiesta non si
+    ripete (Groq potrebbe averla già trascritta e contata); messaggio come oggi (B3)."""
+    _trascrivi()
+    conn = _ConnGroq.create[0]
+
+    def _chiusa_dopo_invio():
+        raise http.client.RemoteDisconnected("chiusa dopo l'invio")
+    conn.getresponse = _chiusa_dopo_invio
+    with pytest.raises(OSError, match=r"risposta rotta \(RemoteDisconnected\)"):
+        _trascrivi()
+    assert conn.richieste == 2 and len(_ConnGroq.create) == 1 and conn.chiusa
+
+
+def test_stt_keepalive_timeout_in_lettura_risale_com_e(conn_groq):
+    _trascrivi()
+    conn = _ConnGroq.create[0]
+    conn.getresponse = lambda: (_ for _ in ()).throw(TimeoutError("timed out"))
+    with pytest.raises(TimeoutError, match="timed out"):
+        _trascrivi()
+    assert conn.chiusa and len(_ConnGroq.create) == 1
+
+
+def test_stt_keepalive_spento(conn_groq, monkeypatch):
+    monkeypatch.setenv("GAS_STT_KEEPALIVE", "0")
+    _trascrivi()
+    _trascrivi()
+    assert len(_ConnGroq.create) == 2 and all(c.chiusa for c in _ConnGroq.create)
+
+
+def test_stt_keepalive_errore_http_con_chiusura_poi_connessione_nuova(conn_groq):
+    """Errore HTTP con «Connection: close»: stesso GroqSTTError di oggi, la connessione si
+    chiude e il turno dopo ne apre una nuova."""
+    _trascrivi()
+    _ConnGroq.stato, _ConnGroq.corpo = 429, b'{"error": "rate limit"}'
+    _ConnGroq.create[0].will_close = True
+    with pytest.raises(GroqSTTError) as e:
+        _trascrivi()
+    assert e.value.status == 429 and e.value.message == 'Groq 429: {"error": "rate limit"}'
+    assert _ConnGroq.create[0].chiusa
+    _ConnGroq.stato, _ConnGroq.corpo = 200, b'{"text": "di nuovo"}'
+    assert _trascrivi() == "di nuovo"
+    assert len(_ConnGroq.create) == 2
+
+
+def test_stt_keepalive_esiti_uguali_a_senza_riuso(conn_groq):
+    """Allucinazione e JSON rotto danno gli stessi errori della strada senza riuso."""
+    _ConnGroq.corpo = b'{"text": "Grazie."}'
+    with pytest.raises(TrascrizioneIncerta) as e:
+        _trascrivi()
+    assert type(e.value).__name__ == "TrascrizioneAllucinata"
+    _ConnGroq.corpo = b"non json"
+    with pytest.raises(GroqSTTError, match="risposta Groq non JSON: non json"):
+        _trascrivi()
+    assert len(_ConnGroq.create) == 1  # risposta 200 letta tutta: la connessione resta
+
+
+def test_stt_keepalive_ferma_da_troppo_si_butta(conn_groq, monkeypatch):
+    ora = [1000.0]
+    monkeypatch.setattr(conn_groq.time, "monotonic", lambda: ora[0])
+    _trascrivi()
+    ora[0] += 19
+    _trascrivi()
+    assert len(_ConnGroq.create) == 1
+    ora[0] += 21
+    _trascrivi()
+    assert len(_ConnGroq.create) == 2 and _ConnGroq.create[0].chiusa
+
+
+def test_stt_keepalive_connessione_chiusa_a_riposo_non_si_riusa(conn_groq):
+    import socket
+    a, b = socket.socketpair()
+    try:
+        _trascrivi()
+        prima = _ConnGroq.create[0]
+        prima.sock = a
+        b.close()  # il «server» chiude: a diventa leggibile (EOF)
+        _trascrivi()
+        assert len(_ConnGroq.create) == 2 and prima.chiusa and prima.richieste == 1
+    finally:
+        a.close()
+
+
+def test_stt_keepalive_una_connessione_per_thread(conn_groq):
+    _trascrivi()
+    t = threading.Thread(target=_trascrivi)
+    t.start()
+    t.join()
+    assert len(_ConnGroq.create) == 2
+
+
+def test_stt_keepalive_eccezione_qualsiasi_chiude(conn_groq):
+    _trascrivi()
+    _ConnGroq.create[0].fallisci = KeyboardInterrupt()
+    with pytest.raises(KeyboardInterrupt):
+        _trascrivi()
+    assert _ConnGroq.create[0].chiusa
+    _trascrivi()
+    assert len(_ConnGroq.create) == 2
+
+
+def test_stt_con_factory_nessun_riuso(conn_groq):
+    """Con _conn_factory (i test) nessun riuso, come oggi: la connessione si chiude sempre."""
+    fatte = []
+
+    def fab():
+        c = _ConnGroq("x")
+        fatte.append(c)
+        return c
+    transcribe_audio(_fake_wav(), "audio.wav", "k", _conn_factory=fab)
+    transcribe_audio(_fake_wav(), "audio.wav", "k", _conn_factory=fab)
+    assert len(fatte) == 2 and all(c.chiusa for c in fatte)
+    assert getattr(conn_groq._conn_locale, "conn", None) is None
+
+
+def test_stt_keepalive_nessun_dato_nei_log(conn_groq, caplog):
+    import logging
+    caplog.set_level(logging.DEBUG)
+    _trascrivi()
+    _ConnGroq.create[0].fallisci = http.client.RemoteDisconnected("chiusa")
+    _trascrivi()
+    assert "segna il contatto" not in caplog.text and "Bearer" not in caplog.text
