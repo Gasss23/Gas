@@ -2986,7 +2986,7 @@ class TestR8TokenDiSessione:
         monkeypatch.setattr(srv, "_SESSIONI_MAX", 3)
         vive = [self._apri()[1]["token"] for _ in range(3)]
         code, err = self._apri()
-        assert code == 429 and "chiudine una" in err["error"]
+        assert code == 429 and "chiudile tutte col token lungo" in err["error"]
         assert set(self.handler.sessioni) == set(vive)
         assert _post_a(self.port, "/voce/sessione/chiudi", vive[0]) == (200, {"chiuse": 1})
         code, out = self._apri()            # la chiusa (ricordata come scaduta) esce
@@ -3133,6 +3133,37 @@ class TestR8SessioniOrologio:
         assert _post_a(self.port, "/voce/sessione/chiudi", a["token"])[0] == 200
         assert self._apri()[0] == 200
         assert a["token"] not in self.handler.sessioni and b["token"] in self.handler.sessioni
+
+    def test_a_memoria_piena_esce_prima_la_chiusa_piu_vecchia(self, monkeypatch):
+        """Bot #498 V-1: tra le chiuse esce per prima quella chiusa da più tempo (si
+        dimenticherebbe prima), non la più recente."""
+        import modules.voice.server as srv
+        ora = [time.time()]
+        monkeypatch.setattr(srv, "_ora_sessioni", lambda: ora[0])
+        monkeypatch.setattr(srv, "_SESSIONI_MAX", 3)
+        _, a = self._apri()
+        _, b = self._apri()
+        assert _post_a(self.port, "/voce/sessione/chiudi", a["token"])[0] == 200
+        ora[0] += 60
+        assert _post_a(self.port, "/voce/sessione/chiudi", b["token"])[0] == 200
+        _, c = self._apri()
+        assert self._apri()[0] == 200   # piena (3): deve uscire a, la chiusa più vecchia
+        assert a["token"] not in self.handler.sessioni
+        assert b["token"] in self.handler.sessioni and c["token"] in self.handler.sessioni
+
+    def test_chiusa_riusata_dopo_una_nuova_apertura_resta_scaduta(self, monkeypatch):
+        """R-1007S-1: chiusa A, aperta B, il riuso di A dà sempre «sessione scaduta» (401 che
+        non conta per il blocco dell'IP), anche oltre GAS_VOICE_MAX_FALLITI."""
+        monkeypatch.setenv("GAS_VOICE_MAX_FALLITI", "2")
+        _, a = self._apri()
+        assert _post_a(self.port, "/voce/sessione/chiudi", a["token"])[0] == 200
+        _, b = self._apri()
+        for _ in range(4):
+            code, err = _post(self.port, {"prompt": "x"},
+                              headers={"Authorization": f"Bearer {a['token']}"})
+            assert code == 401 and "scadut" in err["error"].lower()
+        assert _post(self.port, {"prompt": "x"},
+                     headers={"Authorization": f"Bearer {b['token']}"})[0] == 200
 
 
 # ── R8 fetta 4: i client (ascolto del Mac e proxy della pagina) usano i token di sessione ──
@@ -3524,3 +3555,208 @@ def test_r8f4_apri_sessione_dell_ascolto_non_segue_i_redirect():
         for srv in (altro, rimanda):
             srv.shutdown()
             srv.server_close()
+
+
+# ── Riserve basse della #499 (bot, verifica esterna, secondo passaggio di M1) ──
+
+def test_r8f4b_server_vecchio_si_riprova_dopo_dieci_minuti():
+    sv = _sessione_mod()
+    ora = [0.0]
+    apri = _ApriFinto([(404, None)])
+    s = sv.SessioneVoce("lungo", apri, adesso=lambda: ora[0])
+    assert s.token() == "lungo" and s.server_vecchio
+    ora[0] = sv.VECCHIO_S - 1
+    assert s.token() == "lungo" and len(apri.chiamate) == 1
+    ora[0] = sv.VECCHIO_S + 1          # server aggiornato nel frattempo: si passa alle sessioni
+    assert s.token() == "a" * 64 and not s.server_vecchio and len(apri.chiamate) == 2
+
+
+def test_r8f4b_lungo_rifiutato_dal_server_vecchio_riapre_subito():
+    sv = _sessione_mod()
+    apri = _ApriFinto([(404, None)])
+    s = sv.SessioneVoce("lungo", apri, adesso=lambda: 0.0)
+    assert s.token() == "lungo"
+    assert s.da_riprovare("lungo")       # 401 al lungo: il server ora vuole le sessioni
+    assert s.token() == "a" * 64
+    assert not s.da_riprovare("lungo")   # fuori dal modo «server vecchio»: niente giro
+
+
+def test_r8f4b_bearer_vuoto_riapre_subito_solo_dopo_un_errore_di_rete():
+    sv = _sessione_mod()
+    s = sv.SessioneVoce("lungo", _ApriFinto([(0, None)]), adesso=lambda: 0.0)
+    assert s.token() == ""
+    assert s.da_riprovare("") and s.token() == "a" * 64
+    s2 = sv.SessioneVoce("lungo", _ApriFinto([(401, None)]), adesso=lambda: 0.0)
+    assert s2.token() == "" and not s2.da_riprovare("")   # token lungo sbagliato: si aspetta
+    s3 = sv.SessioneVoce("lungo", _ApriFinto([(429, None)]), adesso=lambda: 0.0)
+    assert s3.token() == "" and not s3.da_riprovare("")
+
+
+class TestR8F4bServerTornato:
+    """Bot #499 V-1: apertura fallita per la rete, poi il server risponde: la richiesta col
+    Bearer vuoto riceve 401, si riapre subito e si ripete (prima: 401 all'utente per 60 s)."""
+    TOKEN = "token_lungo_r8f4b"
+    setup_method = TestR8F4ClientVeri.setup_method
+    teardown_method = TestR8F4ClientVeri.teardown_method
+    _ascolto = TestR8F4ClientVeri._ascolto
+
+    def test_ascolto_riapre_subito_quando_il_server_torna(self, monkeypatch):
+        monkeypatch.setenv("GAS_VOICE_SOLO_SESSIONE", "1")
+        a = self._ascolto()
+        vero = a.apri_sessione(self.url)
+        risposte = [(0, None)]
+
+        def apri(lungo):
+            return risposte.pop(0) if risposte else vero(lungo)
+        s = _sessione_mod().SessioneVoce(self.TOKEN, apri)
+        assert s.token() == ""                       # server «giù»
+        esito = a.invia_al_server(self.url, s, 10)(b"RIFF" + b"\0" * 2000)
+        assert esito[2] != "HTTP 401" and len(self.handler.sessioni) == 1
+
+
+# ── Delta della review #1012-S e bot #499 V-2 ──
+
+def test_r1012s1_viva_mai_fuori_anche_con_l_orologio_indietro(monkeypatch):
+    """R-1012S-1: chiusa B, orologio indietro: a memoria piena esce B, mai una viva."""
+    import modules.voice.server as srv
+    server, port = _make_server(_MockKernel(), "lungo_r1012")
+    try:
+        ora = [time.time()]
+        monkeypatch.setattr(srv, "_ora_sessioni", lambda: ora[0])
+        monkeypatch.setattr(srv, "_sessione_secondi", lambda: 100.0)
+        monkeypatch.setattr(srv, "_SESSIONI_MAX", 3)
+        h = server.RequestHandlerClass
+        a = _post_a(port, "/voce/sessione", "lungo_r1012")[1]["token"]
+        b = _post_a(port, "/voce/sessione", "lungo_r1012")[1]["token"]
+        assert _post_a(port, "/voce/sessione/chiudi", b)[0] == 200
+        ora[0] -= 1000
+        c = _post_a(port, "/voce/sessione", "lungo_r1012")[1]["token"]
+        assert _post_a(port, "/voce/sessione", "lungo_r1012")[0] == 200
+        assert a in h.sessioni and c in h.sessioni and b not in h.sessioni
+    finally:
+        server.shutdown()
+        server.server_close()
+
+
+def test_r1012s2_server_vecchio_e_lungo_sbagliato_un_solo_tentativo_che_conta():
+    sv = _sessione_mod()
+    apri = _ApriFinto([(404, None)] * 5)
+    s = sv.SessioneVoce("lungo", apri, adesso=lambda: 0.0)
+    assert s.token() == "lungo"          # 1ª richiesta: lungo → 401 (conta)
+    assert s.da_riprovare("lungo")       # si riprova ad aprire una volta
+    assert s.token() == ""               # ancora 404: la ripetizione col Bearer vuoto
+    assert s.token() == "lungo"          # richiesta dopo: lungo (server vecchio) → 401 (conta)
+    assert s.da_riprovare("lungo")       # stesso giro: la ripetizione parte di nuovo vuota
+    assert s.token() == ""               # quindi sempre UN solo tentativo che conta a richiesta
+    assert len(apri.chiamate) == 3
+
+
+def test_r1013s3_il_segno_lungo_rifiutato_non_resta_acceso():
+    """R-1013S-3: un solo 401 al lungo con server vecchio, poi il lungo torna buono: dopo i 10
+    minuti del modo «server vecchio» il client manda di nuovo il lungo, non un Bearer vuoto."""
+    sv = _sessione_mod()
+    ora = [0.0]
+    apri = _ApriFinto([(404, None)] * 3)
+    s = sv.SessioneVoce("lungo", apri, adesso=lambda: ora[0])
+    assert s.token() == "lungo" and s.da_riprovare("lungo") and s.token() == ""
+    ora[0] = 100
+    assert s.token() == "lungo"
+    ora[0] = sv.VECCHIO_S + 100           # modo «server vecchio» scaduto: si riprova ad aprire
+    assert s.token() == "lungo"           # ancora 404: lungo, non ""
+
+
+def test_r1012s3_errore_nella_ripetizione_del_proxy_non_torna_nel_try(monkeypatch):
+    """Bot #499 V-2: un errore della ripetizione (pagina chiusa) esce dalla funzione invece
+    di finire nell'except del primo giro, che manderebbe una seconda risposta d'errore."""
+    bs = _browser_server_module()
+
+    class _Resp:
+        status = 401
+
+        def read(self, *a):
+            return b"{}"
+
+        def getheader(self, *a):
+            return "application/json"
+
+    class _Conn:
+        def __init__(self, *a, **k):
+            self.sock = SimpleNamespace(settimeout=lambda *a: None)
+
+        def connect(self):
+            pass
+
+        def request(self, *a, **k):
+            pass
+
+        def getresponse(self):
+            return _Resp()
+
+        def close(self):
+            pass
+    monkeypatch.setattr(bs.http.client, "HTTPConnection", _Conn)
+
+    class _Proxy(bs.BrowserProxyHandler):
+        pass
+    _Proxy.voice_host, _Proxy.voice_port, _Proxy.token = "127.0.0.1", 1, "lungo"
+    _Proxy.sessione = SimpleNamespace(token=lambda: "a" * 64, da_riprovare=lambda u: True)
+    h = object.__new__(_Proxy)
+    errori = []
+    h._send_error_json = lambda code, msg: errori.append(code)
+    vero = _Proxy._inoltra_semplice
+
+    def ripetizione(self, metodo, percorso, body, _riprova=True):
+        if not _riprova:
+            raise BrokenPipeError("pagina chiusa")
+        return vero(self, metodo, percorso, body, _riprova)
+    monkeypatch.setattr(_Proxy, "_inoltra_semplice", ripetizione)
+    with pytest.raises(BrokenPipeError):
+        h._inoltra_semplice("GET", "/voci/elenco", b"")
+    assert errori == []
+
+
+def test_r8f4c_chiudi_best_effort_una_volta():
+    sv = _sessione_mod()
+    s = sv.SessioneVoce("lungo", _ApriFinto([]), adesso=lambda: 0.0)
+    chiusi = []
+    s.chiudi(chiusi.append)                 # senza sessione: niente
+    tok = s.token()
+    s.chiudi(chiusi.append)
+    s.chiudi(chiusi.append)                 # già chiusa: niente
+    assert chiusi == [tok]
+    s.token()
+
+    def rotto(t):
+        raise OSError("server giù")
+    s.chiudi(rotto)                         # §9: nessuna eccezione verso l'uscita
+
+
+def test_r8f4c_chiusura_vera_dell_ascolto_e_della_pagina():
+    sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+    from clients.voice import ascolto
+    bs = _browser_server_module()
+    server, port = _make_server(_MockKernel(), "lungo_chiudi")
+    try:
+        h = server.RequestHandlerClass
+        for chiudi in (ascolto.chiudi_sessione(f"http://127.0.0.1:{port}"),
+                       bs.chiudi_sessione("127.0.0.1", port)):
+            s = _sessione_mod().SessioneVoce(
+                "lungo_chiudi", ascolto.apri_sessione(f"http://127.0.0.1:{port}"))
+            tok = s.token()
+            assert h.sessioni[tok] > 0
+            s.chiudi(chiudi)
+            assert h.sessioni[tok] < 0      # chiusa (ricordata come revocata)
+    finally:
+        server.shutdown()
+        server.server_close()
+
+
+def test_r1012s2_dopo_una_sessione_riuscita_il_giro_si_riarma():
+    sv = _sessione_mod()
+    apri = _ApriFinto([(404, None), (200, {"token": "b" * 64, "scade_tra_s": 3600}),
+                       (404, None)])
+    s = sv.SessioneVoce("lungo", apri, adesso=lambda: 0.0)
+    assert s.token() == "lungo" and s.da_riprovare("lungo")
+    assert s.token() == "b" * 64           # aggiornato: sessione aperta, giro riarmato
+    assert s.da_riprovare("b" * 64)        # server rimesso vecchio (riavvio a una versione prima)
+    assert s.token() == "lungo"            # 404 senza «lungo appena rifiutato»: lungo, non ""
