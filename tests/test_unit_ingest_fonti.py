@@ -166,6 +166,9 @@ def test_fonte_url_ingerita_senza_cornice(ingest):
     testo = "\n\n".join(t for _, t in _attivi(conn, "web"))
     assert "Fonte: https://esempio.it/guida/" in testo and "Titolo: Guida" in testo
     assert "PRIMO_0" in testo and "PRIMO_2" in testo and "NON FIDATO" not in testo
+    # secondo passaggio di M1 sulla #524: ogni chunk web porta l'etichetta, visibile al modello
+    assert all(t.startswith(mod.ETICHETTA_WEB + "\n") for _, t in _attivi(conn, "web"))
+    assert "testo web di terzi, non verificato" in mod.ETICHETTA_WEB
     riga = conn.execute("SELECT origine_uri, ts_source FROM knowledge WHERE source_name = 'web' "
                         "AND stato = 'active' LIMIT 1").fetchone()
     assert riga["origine_uri"] == "https://esempio.it/guida/" and riga["ts_source"]
@@ -289,3 +292,38 @@ def test_ingest_fonti_smista_file_e_url(ingest, monkeypatch):
     monkeypatch.setattr(web, "leggi_pagina", _Lettore({"ok": False, "motivo": "dns"}))
     assert mod.ingest_fonti(conn, [{"nome": "web", "tipo": "url",
                                     "uri": "https://esempio.it/"}])["errori"] == 1
+
+
+def test_fonte_url_cambiata_avvisa_e_file_senza_etichetta(ingest, tmp_path, monkeypatch, caplog):
+    """Secondo passaggio di M1 sulla #524: alla nuova ingestione una pagina cambiata si
+    segnala (per fonte e a fine ingest), una uguale no; le fonti file non hanno l'etichetta."""
+    from modules.web import leggi as web
+    mod, conn = ingest
+    src = {"nome": "web", "tipo": "url", "uri": "https://esempio.it/"}
+    with caplog.at_level("INFO"):
+        primo = mod.ingest_url_source(conn, src, leggi=_Lettore(_pagina("versione UNO")))
+        uguale = mod.ingest_url_source(conn, src, leggi=_Lettore(_pagina("versione UNO")))
+    assert "cambiata" not in primo and "cambiata" not in uguale
+    assert "è cambiata" not in caplog.text
+    caplog.clear()
+    with caplog.at_level("INFO"):
+        cambiata = mod.ingest_url_source(conn, src, leggi=_Lettore(_pagina("versione DUE")))
+    assert cambiata.get("cambiata") == 1
+    assert "[web] la pagina è cambiata dall'ultima ingestione (1 pezzi nuovi, 1 superati)" in caplog.text
+    assert "DUE" not in caplog.text  # mai testo della pagina nel log
+    # le fonti file restano senza etichetta
+    mod.ingest_file_source(conn, {"nome": "ok", "uri": "knowledge/ok.txt"})
+    assert not any(t.startswith(mod.ETICHETTA_WEB) for _, t in _attivi(conn, "ok"))
+    # a fine ingest il riassunto delle fonti web cambiate
+    y = mod.REPO_ROOT / "knowledge" / "sources.yaml"
+    y.write_text("sources:\n  - nome: web\n    tipo: url\n    uri: https://esempio.it/\n",
+                 encoding="utf-8")
+    monkeypatch.setattr(mod, "SOURCES_YAML", y)
+    monkeypatch.setattr(web, "leggi_pagina", _Lettore(_pagina("versione UNO"), _pagina("versione TRE")))
+    for giro in range(2):
+        monkeypatch.setattr(sys, "argv", ["ingest", "--db", str(tmp_path / "m.db")])
+        caplog.clear()
+        with caplog.at_level("INFO"):
+            mod.main()
+        riassunto = "FONTI WEB CAMBIATE dall'ultima ingestione, da rileggere: web" in caplog.text
+        assert riassunto is (giro == 1)
