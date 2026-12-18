@@ -29,6 +29,7 @@ import logging
 from concurrent.futures import ThreadPoolExecutor
 import os
 import re
+import signal
 import subprocess
 import sys
 import threading
@@ -631,8 +632,99 @@ def invia_promemoria_crm(kernel: Any) -> int:
 
 # ─────────────────────────────────────────── entry point ──
 
+# Servizio launchd (scripts/telegram/): un solo bot alla volta per cartella di Gas. Due bot
+# con la stessa chiave si rubano gli aggiornamenti (HTTP 409 su getUpdates, 15-12).
+LUCCHETTO_BOT = ".gas_telegram.lock"
+USCITA_GIA_ACCESO = 3  # codice d'uscita del secondo bot (1 = configurazione mancante)
+
+
+def _prendi_lucchetto_bot(root: Path) -> Any:
+    """Lucchetto esclusivo (flock, senza attesa) su <root>/.gas_telegram.lock: lo libera il
+    sistema anche se il processo muore. Ritorna il descrittore (da tenere aperto), False se
+    un altro bot lo tiene, None se il lucchetto non si può usare (niente fcntl, file system
+    senza flock, permessi): in quel caso il bot parte lo stesso (§9) con un avviso."""
+    try:
+        import fcntl
+    except ImportError:
+        return None
+    try:
+        fd = os.open(str(root / LUCCHETTO_BOT), os.O_RDWR | os.O_CREAT, 0o600)
+    except OSError as e:
+        log.warning("bot Telegram: lucchetto non apribile (%s), parto senza", type(e).__name__)
+        return None
+    try:
+        fcntl.flock(fd, fcntl.LOCK_EX | fcntl.LOCK_NB)
+    except BlockingIOError:
+        try:
+            altro = os.read(fd, 32).decode("ascii", "replace").strip()
+        except OSError:
+            altro = ""
+        os.close(fd)
+        pid = f" (processo {altro})" if altro.isdigit() else ""
+        print(f"✗ gas telegram: un altro bot di Gas è già acceso in questa cartella{pid}.")
+        print("  Due bot con la stessa chiave si rubano i messaggi: spegni l'altro prima.")
+        print("  Servizio: bash scripts/telegram/spegni.sh; a mano: Ctrl-C nella sua finestra.")
+        return False
+    except OSError as e:
+        os.close(fd)
+        log.warning("bot Telegram: lucchetto non disponibile (%s), parto senza", type(e).__name__)
+        return None
+    try:  # il numero del processo, per il messaggio del secondo bot
+        os.ftruncate(fd, 0)
+        os.write(fd, str(os.getpid()).encode("ascii"))
+    except OSError:
+        pass
+    return fd
+
+
+def _sigterm_come_ctrl_c() -> Optional[Tuple[Any]]:
+    """launchd (e systemd) fermano il bot col SIGTERM: diventa un Ctrl-C, così si esce dalle
+    stesse strade (coda della voce chiusa, messaggio, codice 0). Dal primo SIGTERM gli altri
+    si ignorano, per non interrompere l'uscita. Solo nel thread principale e solo sopra il
+    gestore di serie. Ritorna il gestore di prima (da rimettere) o None."""
+    try:
+        if (threading.current_thread() is not threading.main_thread()
+                or signal.getsignal(signal.SIGTERM) is not signal.SIG_DFL):
+            return None
+
+        def _esci(signum: int, frame: Any) -> None:  # noqa: ARG001
+            signal.signal(signal.SIGTERM, signal.SIG_IGN)
+            raise KeyboardInterrupt
+
+        return (signal.signal(signal.SIGTERM, _esci),)
+    except Exception as e:  # §9: senza gestore il SIGTERM ferma il bot come prima
+        log.warning("bot Telegram: gestore del SIGTERM non installato (%s)", type(e).__name__)
+        return None
+
+
 def run_bot(root_dir: Optional[str] = None) -> int:
-    """Loop principale del bridge bot. Blocca fino a KeyboardInterrupt (Ctrl-C).
+    """Bridge bot: un solo bot per cartella (lucchetto), SIGTERM come Ctrl-C, poi il giro.
+    Exit code: 0 = uscita pulita, 1 = configurazione mancante, 3 = un altro bot già acceso."""
+    root = Path(root_dir or os.getcwd()).resolve()
+    lucchetto = _prendi_lucchetto_bot(root)
+    if lucchetto is False:
+        return USCITA_GIA_ACCESO
+    prima = _sigterm_come_ctrl_c()
+    try:
+        return _giro_del_bot(str(root))
+    except KeyboardInterrupt:  # Ctrl-C o SIGTERM prima del giro (getMe, avvio del kernel)
+        print("\n✓ gas telegram: interruzione ricevuta, uscita.")
+        return 0
+    finally:
+        if prima is not None:
+            try:
+                signal.signal(signal.SIGTERM, prima[0])
+            except Exception:
+                pass
+        if isinstance(lucchetto, int):
+            try:
+                os.close(lucchetto)  # chiudere il descrittore libera il flock
+            except OSError:
+                pass
+
+
+def _giro_del_bot(root_dir: Optional[str] = None) -> int:
+    """Loop principale del bridge bot. Blocca fino a KeyboardInterrupt (Ctrl-C o SIGTERM).
     Exit code: 0 = uscita pulita, 1 = configurazione mancante."""
     global _BOT_USERNAME  # R-403-3
 
@@ -1585,7 +1677,7 @@ def _chiudi_voce() -> None:
     """All'uscita (Ctrl-C): le voci in coda si scartano, quella in corso finisce; così l'uscita
     non aspetta tutta la coda. La voce in corso può trattenere l'uscita fino a circa
     2×VOCE_TIMEOUT_S per sintesi e invio, più i 70 s di _send_text se deve mandare un avviso
-    (V-4 ve #359). Un SIGTERM (systemd) non passa di qui: le voci in coda si perdono, resta il testo."""
+    (V-4 ve #359). Anche il SIGTERM (launchd, systemd) passa di qui: run_bot lo fa diventare un Ctrl-C."""
     global _voce_in_coda
     coda, _voce_in_coda = _voce_in_coda, None
     if coda is not None:

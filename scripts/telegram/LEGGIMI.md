@@ -1,0 +1,32 @@
+# Bot Telegram di Gas come servizio (Mac)
+
+Il bot (`python gas.py telegram`) gira come servizio launchd dell'utente: parte da solo
+all'accesso e dopo ogni riavvio del Mac, senza tenere aperta una finestra di Terminal.app.
+
+- **Accendere** (dalla cartella di Gas, con il bot a mano già chiuso):
+  `bash scripts/telegram/installa.sh`
+- **Riavviare dopo un `git pull`** che tocca `gas.py` o `modules/`:
+  `launchctl kickstart -k gui/$(id -u)/com.gas.telegram`
+- **Spegnere** (non riparte più nemmeno al prossimo accesso):
+  `bash scripts/telegram/spegni.sh`
+- **Log**: `~/Library/Logs/gas-telegram.log` (avvio e uscita); gli errori del bot restano in
+  `gas_debug.log`.
+
+Come funziona:
+
+- La chiave del bot e la chat ammessa stanno solo nel `.env`: il plist non le contiene
+  (`gas.py` legge il `.env` da sé).
+- `caffeinate -s` tiene sveglio il Mac finché il bot gira (solo con l'alimentatore attaccato,
+  come prima a mano).
+- Se il bot cade con un errore, launchd lo riavvia, al massimo una volta ogni 30 secondi.
+  Un'uscita pulita (Ctrl-C o lo spegnimento di launchd) non lo riavvia.
+- Un solo bot per cartella: il lucchetto `.gas_telegram.lock` fa uscire un secondo bot con un
+  messaggio chiaro (codice 3), perché due bot sulla stessa chiave si rubano i messaggi
+  (HTTP 409). Se il servizio trova un bot acceso a mano, riprova ogni 30 secondi e prende il
+  posto appena quello si chiude.
+
+## Limiti da sapere
+
+- Il servizio va fermato con `bash scripts/telegram/spegni.sh` o riavviato con `launchctl kickstart -k`: un `pkill` o un `kill` al bot lo fa uscire in ordine (codice 0) e launchd NON lo riaccende fino al prossimo accesso o al prossimo `kickstart`.
+- Se accendi anche un bot a mano, quello del servizio esce ogni 30 s (codice 3, «già acceso») e scrive qualche riga nel log a ogni tentativo, finché il bot a mano resta acceso.
+
