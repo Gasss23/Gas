@@ -11,6 +11,7 @@ import ipaddress
 import json
 import logging
 import os
+import secrets
 import sys
 import threading
 import time
@@ -3003,3 +3004,394 @@ class TestR8TokenDiSessione:
         except urllib.error.HTTPError as e:
             code = e.code
         assert code != 401
+
+
+# ── R8 fetta 4: i client (ascolto del Mac e proxy della pagina) usano i token di sessione ──
+
+def _sessione_mod():
+    sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+    from clients.voice import sessione_voce
+    return sessione_voce
+
+
+class _ApriFinto:
+    def __init__(self, risposte):
+        self.risposte, self.chiamate = list(risposte), []
+
+    def __call__(self, lungo):
+        self.chiamate.append(lungo)
+        r = self.risposte.pop(0) if self.risposte else (200, {"token": "a" * 64, "scade_tra_s": 3600})
+        if isinstance(r, Exception):
+            raise r
+        return r
+
+
+def test_r8f4_sessione_si_apre_una_volta_e_si_riusa():
+    sv = _sessione_mod()
+    t = [1000.0]
+    apri = _ApriFinto([(200, {"token": "b" * 64, "scade_tra_s": 43200})])
+    s = sv.SessioneVoce("lungo", apri, adesso=lambda: t[0])
+    assert s.token() == "b" * 64 and s.token() == "b" * 64 and apri.chiamate == ["lungo"]
+    assert s.e_di_sessione("b" * 64) and not s.e_di_sessione("lungo") and not s.e_di_sessione("")
+
+
+def test_r8f4_sessione_si_rinnova_prima_della_scadenza():
+    sv = _sessione_mod()
+    t = [0.0]
+    apri = _ApriFinto([(200, {"token": "b" * 64, "scade_tra_s": 43200}),
+                       (200, {"token": "c" * 64, "scade_tra_s": 43200})])
+    s = sv.SessioneVoce("lungo", apri, adesso=lambda: t[0])
+    assert s.token() == "b" * 64
+    t[0] = 43200 - 601          # mancano più di 10 minuti: la stessa
+    assert s.token() == "b" * 64
+    t[0] = 43200 - 599          # meno di 10 minuti: rinnovata prima che scada
+    assert s.token() == "c" * 64 and len(apri.chiamate) == 2
+
+
+def test_r8f4_server_vecchio_usa_il_token_lungo():
+    sv = _sessione_mod()
+    apri = _ApriFinto([(404, None)])
+    s = sv.SessioneVoce("lungo", apri, adesso=lambda: 0.0)
+    assert s.token() == "lungo" and s.token() == "lungo" and s.server_vecchio
+    assert len(apri.chiamate) == 1
+
+
+@pytest.mark.parametrize("risposta", [(401, None), (429, None), (0, None), OSError("giù"),
+                                      (200, {"token": "corto", "scade_tra_s": 10}),
+                                      (200, {"token": "a" * 64, "scade_tra_s": True}),
+                                      (500, None)])
+def test_r8f4_apertura_fallita_bearer_vuoto_e_riprova_dopo_un_minuto(risposta):
+    """Mai il token lungo per le richieste normali se il server non è vecchio: Bearer vuoto
+    (401 che non conta per il blocco dell'IP) e nuova apertura dopo RIPROVA_S."""
+    sv = _sessione_mod()
+    t = [0.0]
+    apri = _ApriFinto([risposta])
+    s = sv.SessioneVoce("lungo", apri, adesso=lambda: t[0])
+    assert s.token() == "" and s.token() == "" and len(apri.chiamate) == 1
+    t[0] = sv.RIPROVA_S + 1
+    assert s.token() == "a" * 64 and len(apri.chiamate) == 2
+
+
+def test_r8f4_rinnovo_fallito_tiene_la_sessione_ancora_valida():
+    sv = _sessione_mod()
+    t = [0.0]
+    apri = _ApriFinto([(200, {"token": "b" * 64, "scade_tra_s": 3600}), (429, None),
+                       (429, None)])
+    s = sv.SessioneVoce("lungo", apri, adesso=lambda: t[0])
+    assert s.token() == "b" * 64
+    t[0] = 3600 - 100           # tempo di rinnovo, ma il server rifiuta: si usa ancora la vecchia
+    assert s.token() == "b" * 64
+    t[0] = 3601                 # scaduta, nuovo rinnovo rifiutato: Bearer vuoto
+    assert s.token() == "" and len(apri.chiamate) == 3
+
+
+def test_r8f4_scartata_riapre_subito():
+    sv = _sessione_mod()
+    apri = _ApriFinto([(200, {"token": "b" * 64, "scade_tra_s": 3600}),
+                       (200, {"token": "c" * 64, "scade_tra_s": 3600})])
+    s = sv.SessioneVoce("lungo", apri, adesso=lambda: 0.0)
+    assert s.token() == "b" * 64
+    s.scartata("x" * 64)        # un token che non è quello corrente non cambia niente
+    assert s.token() == "b" * 64
+    s.scartata("b" * 64)
+    assert s.token() == "c" * 64
+
+
+class TestR8F4ClientVeri:
+    """Server voce vero (GAS_VOICE_SOLO_SESSIONE=1) + funzioni vere dell'ascolto e del proxy."""
+    TOKEN = "token_lungo_r8f4"
+
+    def setup_method(self):
+        self.server, self.port = _make_server(_MockKernel(), self.TOKEN)
+        self.handler = self.server.RequestHandlerClass
+        self.url = f"http://127.0.0.1:{self.port}"
+
+    def teardown_method(self):
+        self.server.shutdown()
+        self.server.server_close()
+
+    def _ascolto(self):
+        sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+        from clients.voice import ascolto
+        return ascolto
+
+    def test_ascolto_usa_la_sessione_e_dopo_un_riavvio_la_riapre(self, monkeypatch):
+        monkeypatch.setenv("GAS_VOICE_SOLO_SESSIONE", "1")
+        a = self._ascolto()
+        sv = _sessione_mod()
+        apri_vero = a.apri_sessione(self.url)
+        chiamate = []
+
+        def apri(lungo):
+            chiamate.append(lungo)
+            return apri_vero(lungo)
+        s = sv.SessioneVoce(self.TOKEN, apri)
+        tok = s.token()
+        assert len(tok) == 64 and tok != self.TOKEN
+        # col solo token di sessione la richiesta passa (il lungo da solo darebbe 401)
+        req = urllib.request.Request(f"{self.url}/voice", data=b'{"prompt": "ciao"}', method="POST",
+                                     headers={"Authorization": f"Bearer {tok}",
+                                              "Content-Type": "application/json"})
+        with _SENZA_PROXY.open(req, timeout=5) as r:
+            assert r.status != 401
+        # «riavvio» del server: sessioni perse → 401 → la sessione si scarta e si riapre
+        self.handler.sessioni = {}
+        usato = a._bearer(s)
+        assert a._da_riprovare(s, usato, 401) and s.token() != usato and len(chiamate) == 2
+
+    def test_conferma_dell_ascolto_riprova_dopo_un_401(self, monkeypatch):
+        monkeypatch.setenv("GAS_VOICE_SOLO_SESSIONE", "1")
+        a = self._ascolto()
+        sv = _sessione_mod()
+        s = sv.SessioneVoce(self.TOKEN, a.apri_sessione(self.url))
+        s.token()
+        self.handler.sessioni = {}   # la sessione aperta non vale più
+        a.scarica_conferma(self.url, s)  # 401 → scartata → riaperta → seconda richiesta
+        assert len(self.handler.sessioni) == 1   # una sessione nuova aperta, viva
+
+    def test_ascolto_con_server_vecchio_usa_il_token_lungo(self, monkeypatch):
+        a = self._ascolto()
+        sv = _sessione_mod()
+
+        def vecchio(lungo):
+            return 404, None
+        s = sv.SessioneVoce(self.TOKEN, vecchio)
+        assert a._bearer(s) == self.TOKEN
+
+    def test_proxy_della_pagina_usa_la_sessione_e_riprova(self, monkeypatch):
+        monkeypatch.setenv("GAS_VOICE_SOLO_SESSIONE", "1")
+        bs = _browser_server_module()
+
+        class _Proxy(bs.BrowserProxyHandler):
+            pass
+        _Proxy.token = self.TOKEN
+        _Proxy.voice_host, _Proxy.voice_port, _Proxy.voice_timeout = "127.0.0.1", self.port, 30
+        _Proxy.sessione = bs.SessioneVoce(self.TOKEN, bs.apri_sessione("127.0.0.1", self.port))
+        proxy = HTTPServer(("127.0.0.1", 0), _Proxy)
+        threading.Thread(target=proxy.serve_forever, daemon=True).start()
+        try:
+            # 503 = autorizzata ma senza ElevenLabs per l'audio: conta che non sia 401
+            assert _post(proxy.server_address[1], {"prompt": "ciao"})[0] not in (401, 502)
+            primo = set(self.handler.sessioni)
+            self.handler.sessioni = {}   # riavvio del server voce
+            assert _post(proxy.server_address[1], {"prompt": "ciao"})[0] not in (401, 502)
+            assert len(self.handler.sessioni) == 1 and set(self.handler.sessioni) != primo
+        finally:
+            proxy.shutdown()
+            proxy.server_close()
+
+    def test_proxy_audio_lungo_dopo_un_riavvio_scarta_la_sessione(self, monkeypatch):
+        # R-1008S-1 nel proxy: 4 MB dopo un riavvio → connessione chiusa (o 401): la sessione
+        # morta si scarta, la richiesta dopo ne usa una nuova
+        monkeypatch.setenv("GAS_VOICE_SOLO_SESSIONE", "1")
+        bs = _browser_server_module()
+
+        class _Proxy(bs.BrowserProxyHandler):
+            pass
+        _Proxy.token = self.TOKEN
+        _Proxy.voice_host, _Proxy.voice_port, _Proxy.voice_timeout = "127.0.0.1", self.port, 30
+        _Proxy.sessione = bs.SessioneVoce(self.TOKEN, bs.apri_sessione("127.0.0.1", self.port))
+        vecchio = _Proxy.sessione.token()
+        self.handler.sessioni = {}   # riavvio del server voce
+        proxy = HTTPServer(("127.0.0.1", 0), _Proxy)
+        threading.Thread(target=proxy.serve_forever, daemon=True).start()
+        try:
+            conn = http.client.HTTPConnection("127.0.0.1", proxy.server_address[1], timeout=30)
+            conn.request("POST", "/voice", body=b"\0" * (4 * 1024 * 1024),
+                         headers={"Content-Type": "audio/wav"})
+            conn.getresponse().read()
+            conn.close()
+            assert _Proxy.sessione.token() != vecchio
+        finally:
+            proxy.shutdown()
+            proxy.server_close()
+
+    def test_proxy_senza_sessione_resta_come_prima(self):
+        bs = _browser_server_module()
+
+        class _Proxy(bs.BrowserProxyHandler):
+            pass
+        _Proxy.token = self.TOKEN
+        _Proxy.sessione = None
+        h = object.__new__(_Proxy)
+        assert h._bearer() == self.TOKEN and not h._da_riprovare(self.TOKEN, 401)
+
+    def test_ascolto_vero_riprova_una_volta_dopo_un_riavvio(self, monkeypatch):
+        # R-1008S-2: invia_al_server vero (non _da_riprovare a mano), corpo corto: 401 → riapre → ripete
+        monkeypatch.setenv("GAS_VOICE_SOLO_SESSIONE", "1")
+        a = self._ascolto()
+        apri = _ApriVero(a.apri_sessione(self.url))
+        s = _sessione_mod().SessioneVoce(self.TOKEN, apri)
+        s.token()
+        self.handler.sessioni = {}   # riavvio del server voce
+        esito = a.invia_al_server(self.url, s, 10)(b"RIFF" + b"\0" * 2000)
+        assert esito[2] != "HTTP 401" and len(apri.chiamate) == 2
+        assert len(self.handler.sessioni) == 1
+
+    def test_ascolto_audio_lungo_dopo_un_riavvio_scarta_la_sessione(self, monkeypatch):
+        # R-1008S-1: il server dà 401 prima di leggere il corpo; con 4 MB il client vede di
+        # solito la connessione chiusa invece del 401. In entrambi i casi la sessione morta
+        # si scarta: dopo, una sessione nuova è aperta.
+        monkeypatch.setenv("GAS_VOICE_SOLO_SESSIONE", "1")
+        a = self._ascolto()
+        apri = _ApriVero(a.apri_sessione(self.url))
+        s = _sessione_mod().SessioneVoce(self.TOKEN, apri)
+        vecchio = s.token()
+        self.handler.sessioni = {}
+        a.invia_al_server(self.url, s, 10)(b"RIFF" + b"\0" * (4 * 1024 * 1024))
+        assert s.token() != vecchio and len(apri.chiamate) == 2
+
+
+class _ApriVero:
+    def __init__(self, apri):
+        self.apri, self.chiamate = apri, []
+
+    def __call__(self, lungo):
+        self.chiamate.append(lungo)
+        return self.apri(lungo)
+
+
+def test_r8f4_interrotta_scarta_solo_la_sessione_e_solo_per_connessione_chiusa():
+    sv = _sessione_mod()
+    s = sv.SessioneVoce("lungo", _ApriFinto([]))
+    tok = s.token()
+    assert not s.interrotta(tok, TimeoutError())          # timeout: il turno può essere partito
+    assert not s.interrotta("lungo", ConnectionResetError())  # il token lungo non si scarta
+    assert s.interrotta(tok, urllib.error.URLError(BrokenPipeError()))
+    assert s._tok is None
+
+
+def test_r8f4_scartata_azzera_anche_l_attesa_dopo_un_rinnovo_fallito():
+    sv = _sessione_mod()
+    ora = [1000.0]
+    apri = _ApriFinto([(200, {"token": "b" * 64, "scade_tra_s": 1200}), (0, None)])
+    s = sv.SessioneVoce("lungo", apri, adesso=lambda: ora[0])
+    tok = s.token()
+    ora[0] += 700            # mancano 500 s < 600: rinnovo, che fallisce → resta la vecchia
+    assert s.token() == tok and len(apri.chiamate) == 2
+    s.scartata(tok)          # 401: si riapre SUBITO, non dopo il minuto d'attesa
+    assert s.token() == "a" * 64 and len(apri.chiamate) == 3
+
+
+class _Sempre401(BaseHTTPRequestHandler):
+    """Server voce finto: apre sessioni sempre nuove e risponde 401 a tutto il resto."""
+    colpi: List[str] = []
+
+    def log_message(self, *a):
+        pass
+
+    def _rispondi(self, codice, corpo=b"{}"):
+        self.send_response(codice)
+        self.send_header("Content-Type", "application/json")
+        self.send_header("Content-Length", str(len(corpo)))
+        self.end_headers()
+        self.wfile.write(corpo)
+
+    def do_POST(self):
+        n = int(self.headers.get("Content-Length", 0) or 0)
+        self.rfile.read(n)
+        if self.path == "/voce/sessione":
+            self._rispondi(200, json.dumps({"token": secrets.token_hex(32),
+                                            "scade_tra_s": 3600}).encode())
+            return
+        type(self).colpi.append(self.path)
+        self._rispondi(401)
+
+    def do_GET(self):
+        type(self).colpi.append(self.path)
+        self._rispondi(401)
+
+
+class TestR8F4UnSoloRiprova:
+    """R-1008S-2: un 401 che resta 401 si riprova UNA sola volta (niente giro senza fine)."""
+
+    def setup_method(self):
+        class _H(_Sempre401):
+            colpi: List[str] = []
+        self.h = _H
+        self.server = HTTPServer(("127.0.0.1", 0), _H)
+        threading.Thread(target=self.server.serve_forever, daemon=True).start()
+        self.port = self.server.server_address[1]
+        self.url = f"http://127.0.0.1:{self.port}"
+
+    def teardown_method(self):
+        self.server.shutdown()
+        self.server.server_close()
+
+    def _ascolto(self):
+        sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+        from clients.voice import ascolto
+        return ascolto
+
+    def test_ascolto_voice_e_conferma(self):
+        a = self._ascolto()
+        s = _sessione_mod().SessioneVoce("lungo", a.apri_sessione(self.url))
+        assert a.invia_al_server(self.url, s, 5)(b"RIFF")[2] == "HTTP 401"
+        assert a.scarica_conferma(self.url, s) is None
+        assert self.h.colpi == ["/voice", "/voice", "/voce/conferma", "/voce/conferma"]
+
+    def _proxy(self):
+        bs = _browser_server_module()
+
+        class _Proxy(bs.BrowserProxyHandler):
+            pass
+        _Proxy.token = "lungo"
+        _Proxy.voice_host, _Proxy.voice_port, _Proxy.voice_timeout = "127.0.0.1", self.port, 10
+        _Proxy.sessione = bs.SessioneVoce("lungo", bs.apri_sessione("127.0.0.1", self.port))
+        proxy = HTTPServer(("127.0.0.1", 0), _Proxy)
+        threading.Thread(target=proxy.serve_forever, daemon=True).start()
+        return proxy
+
+    def test_proxy_voice_e_inoltro_semplice(self):
+        proxy = self._proxy()
+        try:
+            assert _post(proxy.server_address[1], {"prompt": "ciao"})[0] == 401
+            req = urllib.request.Request(
+                f"http://127.0.0.1:{proxy.server_address[1]}/voci/elenco",
+                headers={"X-Gas-Pagina": "1"})
+            try:
+                with _SENZA_PROXY.open(req, timeout=5) as r:
+                    codice = r.status
+            except urllib.error.HTTPError as e:
+                codice = e.code
+            assert codice == 401
+            assert self.h.colpi == ["/voice", "/voice", "/voci/elenco", "/voci/elenco"]
+        finally:
+            proxy.shutdown()
+            proxy.server_close()
+
+
+class _Rimanda(BaseHTTPRequestHandler):
+    """Risponde a /voce/sessione con un redirect verso un altro server (che conta i colpi)."""
+    verso = ""
+
+    def log_message(self, *a):
+        pass
+
+    def do_POST(self):
+        self.send_response(302)   # urllib seguirebbe un 302 (come GET): l'opener non deve
+        self.send_header("Location", type(self).verso)
+        self.send_header("Content-Length", "0")
+        self.end_headers()
+
+
+def test_r8f4_apri_sessione_dell_ascolto_non_segue_i_redirect():
+    sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+    from clients.voice import ascolto
+
+    class _Altro(_Sempre401):
+        colpi: List[str] = []
+    altro = HTTPServer(("127.0.0.1", 0), _Altro)
+
+    class _R(_Rimanda):
+        verso = f"http://127.0.0.1:{altro.server_address[1]}/voce/sessione"
+    rimanda = HTTPServer(("127.0.0.1", 0), _R)
+    for srv in (altro, rimanda):
+        threading.Thread(target=srv.serve_forever, daemon=True).start()
+    try:
+        codice, corpo = ascolto.apri_sessione(f"http://127.0.0.1:{rimanda.server_address[1]}")("lungo")
+        assert codice == 302 and corpo is None and _Altro.colpi == []
+    finally:
+        for srv in (altro, rimanda):
+            srv.shutdown()
+            srv.server_close()

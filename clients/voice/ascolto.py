@@ -103,6 +103,11 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any, Callable, Dict, Iterable, Iterator, List, Optional, Sequence, Tuple, Union
 
+try:  # R8 fetta 4: token di sessione (stesso modulo per l'ascolto e la pagina)
+    from clients.voice.sessione_voce import PERCORSO_SESSIONE, SessioneVoce, corpo_json
+except ImportError:  # avviato come script: python clients/voice/ascolto.py
+    from sessione_voce import PERCORSO_SESSIONE, SessioneVoce, corpo_json  # type: ignore
+
 log = logging.getLogger("gas.ascolto")
 
 _HERE = Path(__file__).resolve().parent
@@ -1157,14 +1162,44 @@ def _comando(r: object) -> str:
     return valore if valore in COMANDI else ""
 
 
-def invia_al_server(url: str, token: str, timeout: float,
+def apri_sessione(url: str, timeout: float = 10.0) -> Callable[[str], Tuple[int, Optional[Dict[str, Any]]]]:
+    """R8 fetta 4: POST /voce/sessione col token lungo → (codice, JSON). Stesso opener (niente
+    proxy né redirect: il token lungo non va mai su un altro host). 0 = rete."""
+    def _apri(token_lungo: str) -> Tuple[int, Optional[Dict[str, Any]]]:
+        req = urllib.request.Request(f"{url}{PERCORSO_SESSIONE}", data=b"", method="POST",
+                                     headers={"Authorization": f"Bearer {token_lungo}",
+                                              "Content-Length": "0"})
+        try:
+            with _OPENER.open(req, timeout=timeout) as r:
+                return r.status, corpo_json(r.read(4096))
+        except urllib.error.HTTPError as e:
+            e.close()
+            return e.code, None
+        except Exception:
+            return 0, None
+    return _apri
+
+
+def _bearer(token: Union[str, SessioneVoce]) -> str:
+    return token.token() if isinstance(token, SessioneVoce) else token
+
+
+def _da_riprovare(token: Union[str, SessioneVoce], usato: str, codice: int) -> bool:
+    """R8 fetta 4: 401 col token di sessione → la sessione si scarta e si riprova UNA volta."""
+    if codice == 401 and isinstance(token, SessioneVoce) and token.e_di_sessione(usato):
+        token.scartata(usato)
+        return True
+    return False
+
+
+def invia_al_server(url: str, token: Union[str, SessioneVoce], timeout: float,
                     formato: Optional[str] = None, seguito: bool = False) -> Invia:
     """POST /voice col WAV. Con un formato (default quello a pezzi, fetta 39) la
     risposta può essere a righe JSON (le frasi in fila), JSON con un solo audio, oppure
-    audio/mpeg; senza formato solo audio/mpeg, come prima. Mai il token nei log."""
+    audio/mpeg; senza formato solo audio/mpeg, come prima. Mai il token nei log.
+    R8 fetta 4: `token` può essere una SessioneVoce (token di sessione, rinnovato da solo)."""
     formato = formato_richiesto() if formato is None else formato
     intestazioni = {
-        "Authorization": f"Bearer {token}",
         "Content-Type": "audio/wav",
         "Accept": "audio/mpeg",
     }
@@ -1174,16 +1209,24 @@ def invia_al_server(url: str, token: str, timeout: float,
         intestazioni["X-Gas-Seguito"] = "1"
 
     def _invia(wav: bytes) -> Esito:
-        req = urllib.request.Request(f"{url}/voice", data=wav, method="POST",
-                                     headers=intestazioni)
-        try:
-            r = _OPENER.open(req, timeout=timeout)
-        except urllib.error.HTTPError as e:
-            comando = _comando(e)
-            e.close()
-            return False, None, f"HTTP {e.code}", comando
-        except Exception as e:  # rete, timeout
-            return False, None, f"server voce non raggiungibile ({type(e).__name__})", ""
+        for tentativo in range(2):
+            usato = _bearer(token)
+            req = urllib.request.Request(f"{url}/voice", data=wav, method="POST",
+                                         headers={**intestazioni,
+                                                  "Authorization": f"Bearer {usato}"})
+            try:
+                r = _OPENER.open(req, timeout=timeout)
+                break
+            except urllib.error.HTTPError as e:
+                comando = _comando(e)
+                e.close()
+                if tentativo == 0 and _da_riprovare(token, usato, e.code):
+                    continue
+                return False, None, f"HTTP {e.code}", comando
+            except Exception as e:  # rete, timeout
+                if isinstance(token, SessioneVoce):
+                    token.interrotta(usato, e)  # R-1008S-1: 401 a un audio lungo = connessione chiusa
+                return False, None, f"server voce non raggiungibile ({type(e).__name__})", ""
         a_pezzi = False
         comando = _comando(r)
         try:
@@ -1253,13 +1296,15 @@ class RiproduzioneAfplay:
             shutil.rmtree(self._cartella, ignore_errors=True)
 
 
-def scarica_conferma(url: str, token: str,
-                     timeout: float = CONFERMA_TIMEOUT_S) -> Optional[bytes]:
+def scarica_conferma(url: str, token: Union[str, SessioneVoce],
+                     timeout: float = CONFERMA_TIMEOUT_S, _riprova: bool = True) -> Optional[bytes]:
     """Fetta 42: GET /voce/conferma → MP3 di «Sì, signore?», o None su QUALSIASI errore
     (HTTP 502/503, connessione chiusa dal server, timeout, tipo sbagliato, vuoto o troppo
-    grande). Nessun redirect (il Bearer resta sull'host), mai il token nei log."""
+    grande). Nessun redirect (il Bearer resta sull'host), mai il token nei log.
+    R8 fetta 4: con una SessioneVoce, un 401 scarta la sessione e si riprova una volta."""
+    usato = _bearer(token)
     req = urllib.request.Request(f"{url}{CONFERMA_PERCORSO}", method="GET", headers={
-        "Authorization": f"Bearer {token}", "Accept": "audio/mpeg"})
+        "Authorization": f"Bearer {usato}", "Accept": "audio/mpeg"})
     try:
         with _OPENER.open(req, timeout=timeout) as r:
             tipo = (r.headers.get("Content-Type") or "").split(";")[0].strip().lower()
@@ -1270,6 +1315,8 @@ def scarica_conferma(url: str, token: str,
             audio = r.read(CONFERMA_MAX_BYTE + 1)
     except urllib.error.HTTPError as e:
         e.close()
+        if _riprova and _da_riprovare(token, usato, e.code):
+            return scarica_conferma(url, token, timeout, _riprova=False)
         log.warning("conferma: HTTP %s dal server voce: bip", e.code)
         return None
     except Exception as e:  # rete, timeout, connessione chiusa a metà
@@ -1824,12 +1871,14 @@ def main() -> int:
                   type(e).__name__)
         return 1
     timeout = _numero("GAS_VOICE_TIMEOUT", 600, 5, 3600)
-    invia = invia_al_server(url, token, timeout)
-    invia_seguito = invia_al_server(url, token, timeout, seguito=True)
+    # R8 fetta 4: il token lungo serve solo ad aprire la sessione (POST /voce/sessione)
+    sessione = SessioneVoce(token, apri_sessione(url))
+    invia = invia_al_server(url, sessione, timeout)
+    invia_seguito = invia_al_server(url, sessione, timeout, seguito=True)
     conferma: Callable[[], Optional[bytes]] = lambda: None
     if conferma_attiva():
         try:
-            conferma = Conferma(lambda: scarica_conferma(url, token))
+            conferma = Conferma(lambda: scarica_conferma(url, sessione))
         except Exception as e:  # §9 (R-671-5): senza conferma resta il bip
             log.warning("conferma non avviata (%s): solo bip", type(e).__name__)
     log.info("ascolto pronto: parola «%s», server %s", descrivi_modello(chiesto, usato), url)
