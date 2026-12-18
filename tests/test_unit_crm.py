@@ -2367,7 +2367,13 @@ def test_scrittore_non_contattare(st: CRMStore, tmp_path: Path, monkeypatch: pyt
     prima = st.proposta(pid)["messaggio"]  # type: ignore[index]
     assert scrittore.SEGNO_NON_CONTATTARE == "NON_CONTATTARE"
     risposte = ("NON_CONTATTARE", "«NON_CONTATTARE»", "  non_contattare.\n",
-                "NON_CONTATTARE: Mario è nella lista di chi non contattare.")
+                "NON_CONTATTARE: Mario è nella lista di chi non contattare.",
+                # bot #523 V-1 e R-1051-1: spezzato, travestito o ricomposto dalla pulizia
+                "NON_\u200bCONTATTARE", "NON_\x07CONTATTARE", "ＮＯＮ＿ＣＯＮＴＡＴＴＡＲＥ",
+                "NON CONTATTARE", "NON\u2011CONTATTARE", "N\u00adON_CONTATTARE",
+                # ricomposto solo dopo pulisci (la riga STOP tolta dal mezzo): lo vede il
+                # secondo controllo
+                "NON_" + messaggi.RIGA_STOP + "CONTATTARE")
     for n, risposta in enumerate(risposte, start=1):
         with pytest.raises(ErroreCRM, match="regole fisse dicono di non scrivere a questo cliente"):
             scrittore.riscrivi(st, pid, chiedi=_ClaudeFinto(risposta, costo=0.01), root=conto)
@@ -2379,6 +2385,23 @@ def test_scrittore_non_contattare(st: CRMStore, tmp_path: Path, monkeypatch: pyt
     p = scrittore.riscrivi(st, pid, chiedi=_ClaudeFinto("Ciao Mario, ti va di sentirci? Ne parliamo?"),
                            root=conto)
     assert p["messaggio"].startswith("Ciao Mario, ti va di sentirci?")
+
+
+def test_segno_non_contattare_forma_a_sole_lettere() -> None:
+    """La forma a sole lettere vede il segno travestito e lascia passare i testi normali;
+    il controllo dopo `pulisci` vede il segno che la pulizia ricompone."""
+    from modules.crm import scrittore
+    vede = scrittore.ha_segno_non_contattare
+    for testo in ("NON_CONTATTARE", "non contattare", "NON_\u200bCONTATTARE", "NON_\x07CONTATTARE",
+                  "ＮＯＮ＿ＣＯＮＴＡＴＴＡＲＥ", "nòn contattàre", "N-O-N C-O-N-T-A-T-T-A-R-E"):
+        assert vede(testo), testo
+    for testo in ("Ciao Mario, ti va di sentirci? Ne parliamo?", "Non ti contatto più, promesso",
+                  "Contattare? Non serve.", "non contattarmi", ""):
+        assert not vede(testo), testo
+    # ricomposto: il grezzo col carattere di controllo, dopo la pulizia è il segno nudo
+    assert scrittore.pulisci("NON_\x07CONTATTARE") == "NON_CONTATTARE"
+    assert vede(scrittore.pulisci("NON_\x07CONTATTARE"))
+
 
 def test_tetto_degli_eventi_atomico(st: CRMStore) -> None:
     import threading
