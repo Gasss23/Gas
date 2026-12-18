@@ -1,28 +1,23 @@
-# Ultimo report — 2026-12-18 — Firme a voce: riserve basse della #497
+# Ultimo report — 2026-12-18 — Bot Telegram come servizio launchd sul Mac
 
 ## DECISIONI UMANE RICHIESTE
 
-1. Merge della PR della fetta (ramo `claude/voce-firme-basse3`) secondo CLAUDE.md §10.
-2. Dopo il merge, sul Mac: `git pull` in `~/Gas` e riavvio del bot Telegram.
+1. Merge della PR #503 secondo CLAUDE.md §10.
+2. Dopo il merge, sul Mac: chiudere il bot acceso a mano in Terminal.app (Ctrl-C), `git pull` in `~/Gas`, poi `bash scripts/telegram/installa.sh`. Da lì il bot riparte da solo a ogni accesso; per riavviarlo dopo un pull `launchctl kickstart -k gui/$(id -u)/com.gas.telegram`.
 
 ## Esito
 
-- **Filtro del testo detto (bot #497 V-2 su 3d1eefb4, verifica esterna #497 V-1/V-2, riserva IPv6 del #1001-VOCE)**: `FATTA` — ai bottoni anche «host:porta», IPv6, IP con spazi attorno ai punti e IP a tre numeri (quindi anche «1.000.000», lato sicuro). Limiti dichiarati nel commento e nel design §4g: «127.1», IP a un solo numero, «esempio. it», «esempio .it», «localhost : 8080» (la voce li dice come sono scritti).
-- **Domanda «sì» dell'annullo/merge a voce**: `FATTA` — anche una foto, uno sticker o un vocale non capito (dell'operatore, inoltrati o di un altro membro) la fanno cadere, come un messaggio scritto (decisione del 29/11). Un messaggio modificato senza testo no (R-1015V-1, dichiarata).
-- **Commenti, testo dell'offerta e docstring di `_firma_a_voce` (bot #497 V-1 su bdace514)**: `FATTA` — dicono che un inoltro, anche dell'operatore, non chiude la firma.
-- **Ramo morto `not comandi_ok` (bot #497 V-3)**: `FATTA`.
-- **Righe vuote nei test (bot #497 V-2 su bdace514)**: `FATTA`.
-- **Motivo «firma di un altro membro» dato prima della classificazione (bot #497 V-3, COSMETICA)**: `SALTATA — comportamento corretto (la firma resta aperta per chi l'ha chiesta), solo ordine del codice`.
-- **Righe lunghe del design §4g (bot #497 V-3 su 1064ba32, COSMETICA)**: `SALTATA — stile del documento, nessun effetto`.
+- **Plist `com.gas.telegram`**: `FATTA` — avvio con `caffeinate -s -w` e `exec` del python di `.venv` dalla cartella di Gas; RunAtLoad; KeepAlive solo dopo un'uscita anomala, al più ogni 30 s; `ExitTimeOut` 120 s; log in `~/Library/Logs/gas-telegram.log`. Il token NON è nel plist né negli argomenti: `gas.py` lo legge dal `.env`.
+- **`installa.sh`, `spegni.sh`, `LEGGIMI.md`**: `FATTA` — controlli del `.env` senza stampare segreti, lista bianca della cartella, stop se c'è un bot acceso a mano, bootout/bootstrap, controllo finale sul log.
+- **Un solo bot per cartella**: `FATTA` — lucchetto `flock` su `.gas_telegram.lock`; il secondo bot esce con codice 3 prima di toccare la rete; §9 se `flock` manca.
+- **SIGTERM come Ctrl-C**: `FATTA` — uscita in ordine (coda della voce chiusa, codice 0); i SIGTERM successivi si ignorano.
+- **CI e perimetro**: `FATTA` — il file di test nuovo nella suite voce della CI; `scripts/telegram/` nel perimetro di review.
+- **Prova sul Mac (launchctl vero, caffeinate, ExitTimeOut)**: `DEFERITA — si fa sul Mac dopo il merge`.
 
-Review: #1015-VOCE e #1016-VOCE APPROVATO CON RISERVE; resta R-1015V-1 BASSA.
+Review: #1018-TG, #1019-TG (delta: ExitTimeOut, test del secondo SIGTERM, limiti dichiarati), #1020-TG-merge (merge di main con la #502): tutte APPROVATO CON RISERVE, solo BASSE/COSMETICHE.
 
-Test: `tests/test_unit_telegram_voce.py` 179 passed, 0 failed.
-
-## Riallineamento a main (18-12)
-
-Merge di origin/main 37ed8587 (#499 e #501) nel ramo, commit f13ff5e1: nessun file di codice toccato da entrambi i lati; stato con la regola 3 (#499 e #501 tra le mergiate, una riga di riserve BASSE per #499+#501 e una per la #502 con secondo passaggio di M1, bot e verifica esterna #502; «Da fare sul Mac» aggiornato con `clients/voice/` e l'ordine dei riavvii). Review #1017-VOCE-merge APPROVATO CON RISERVE (R-1017VM-1/2 BASSE, R-1017VM-3 COSMETICA; la 2 è chiusa qui). Telegram voce + server voce: 488 passed, 0 failed (revisore).
+Test: Telegram servizio + voce 215 passed; notte 279 passed; kernel 1400 PASS (revisore).
 
 ## Anomalie
 
-Nessuna.
+- Il lavoro è stato scritto da un agente esecutore nel worktree; revisore, commit, report e PR fatti da questa sessione.

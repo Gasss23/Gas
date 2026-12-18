@@ -1,41 +1,44 @@
 # HANDOFF — Dossier di fine sessione
 
-**Sessione:** 2026-12-18 — Firme a voce: riserve basse della #497
+**Sessione:** 2026-12-18 — Bot Telegram come servizio launchd sul Mac
 
 ---
 
 ## §0 DECISIONI UMANE RICHIESTE
 
-1. Merge della PR #502 (https://github.com/Gasss23/Gas/pull/502) secondo CLAUDE.md §10.
-2. Dopo il merge, sul Mac: `git pull` in `~/Gas` e riavvio del bot Telegram.
+1. Merge della PR #503 (https://github.com/Gasss23/Gas/pull/503) secondo CLAUDE.md §10.
+2. Dopo il merge, sul Mac: chiudere il bot acceso a mano, `git pull` in `~/Gas`, `bash scripts/telegram/installa.sh`.
 
 ---
 
 ## §1 SCOPE & ESITO FETTE
 
-- **Fetta 1 — Filtro del testo detto: host:porta, IPv6, IP con spazi o a tre numeri (bot #497 V-2 su 3d1eefb4, verifica esterna #497 V-1/V-2)**: `FATTA` (limiti dichiarati)
-- **Fetta 2 — Foto o vocale non capito fanno cadere la domanda «sì»**: `FATTA`
-- **Fetta 3 — Commenti, offerta e docstring sugli inoltri (bot #497 V-1 su bdace514)**: `FATTA`
-- **Fetta 4 — Ramo morto `not comandi_ok` (bot #497 V-3)**: `FATTA`
-- **Fetta 5 — Righe vuote nei test (bot #497 V-2 su bdace514)**: `FATTA`
-- **Motivo «firma di un altro membro» prima della classificazione (COSMETICA)**: `SALTATA — comportamento corretto, solo ordine del codice`
-- **Righe lunghe del design §4g (COSMETICA)**: `SALTATA — stile del documento`
+- **Fetta 1 — Plist `com.gas.telegram` senza segreti**: `FATTA`
+- **Fetta 2 — `installa.sh`, `spegni.sh`, `LEGGIMI.md`**: `FATTA`
+- **Fetta 3 — Un solo bot per cartella (lucchetto)**: `FATTA`
+- **Fetta 4 — SIGTERM come Ctrl-C, ExitTimeOut 120 s**: `FATTA`
+- **Fetta 5 — CI e perimetro di review**: `FATTA`
+- **Prova sul Mac con launchctl vero**: `DEFERITA — dopo il merge, sul Mac`
 
 ---
 
 ## §2 GIT DIFF --STAT (sessione)
 
-BASE = 37ed8587 (merge-base con main dopo il merge di #499 e #501 nel ramo).
-
 ```
- .claude/agents/memoria_revisore.md |   4 ++++
- modules/telegram/bot.py            |  40 ++++++++++++++++++++++++++++++++--------
- reports/design_cancello.md         |   2 +-
- reports/diff_sessione.md           |  13 +++++--------
- reports/handoff.md                 | n/d
- reports/stato_progetto.md          |  13 +++++++------
- reports/ultimo_report.md           |  35 ++++++++++++++++-------------------
- tests/test_unit_telegram_voce.py   |  57 +++++++++++++++++++++++++++++++++++++++++++++++++++++----
+ .claude/agents/memoria_revisore.md      |   5 +++++
+ .claude/perimetro_review.txt            |   1 +
+ .github/workflows/ci.yml                |   3 ++-
+ .gitignore                              |   2 ++
+ modules/telegram/bot.py                 |  96 ++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++--
+ reports/diff_sessione.md                |  18 ++++++++++-------
+ reports/handoff.md                      | n/d
+ reports/stato_progetto.md               |  12 +++++------
+ reports/ultimo_report.md                |  29 +++++++++++----------------
+ scripts/telegram/LEGGIMI.md             |  32 ++++++++++++++++++++++++++++++
+ scripts/telegram/com.gas.telegram.plist |  50 ++++++++++++++++++++++++++++++++++++++++++++++
+ scripts/telegram/installa.sh            | 195 ++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+ scripts/telegram/spegni.sh              |  14 +++++++++++++
+ tests/test_unit_telegram_servizio.py    | 386 ++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
 ```
 
 NB: la riga di `reports/handoff.md` porta `n/d` (il suo conteggio non è misurabile mentre si scrive) e la riga di totale è tolta (regola «n/d», decisione dell'operatore del 2026-10-24).
@@ -43,130 +46,137 @@ NB: la riga di `reports/handoff.md` porta `n/d` (il suo conteggio non è misurab
 ## §3 GIT LOG --ONELINE (sessione)
 
 ```
-f13ff5e1 Merge origin/main (#501) in claude/voce-firme-basse3
-0d9d2b3c docs(fine-task): report della fetta riserve basse della #497, PR #502
-79c0cb75 fix(telegram): riserve basse della #497 nelle firme a voce
+ff516ce1 Merge origin/main (#502) in claude/telegram-launchd
+b63f1ac2 feat(telegram): bot Telegram come servizio launchd sul Mac
 ```
 
 NB: il commit di fine-task che contiene questo file non compare in questo log, per costruzione.
 
 ## §4 VERDETTO DEL REVISORE (per commit motore)
 
-Commit 79c0cb75 (`modules/telegram/bot.py`, `tests/test_unit_telegram_voce.py`): review #1015-VOCE sul primo diff, #1016-VOCE sul delta (solo commenti, documento e nome di un test).
+Commit b63f1ac2 (`modules/telegram/bot.py`, `scripts/telegram/`, `tests/test_unit_telegram_servizio.py`, `.github/workflows/ci.yml`, `.claude/perimetro_review.txt`): review #1018-TG sul primo diff, #1019-TG sul delta. Commit ff516ce1 (merge di origin/main 90134ecf, la #502; `modules/telegram/bot.py` toccato da entrambi i lati): review #1020-TG-merge.
 
-Review #1015-VOCE:
+Review #1018-TG:
 
 ## VERDETTO: APPROVATO CON RISERVE
 
-Review #1015-VOCE. Worktree /tmp/claude-0/-home-user-Gas/bbb95bff-21f7-5fb1-9612-e74ec6e464ca/scratchpad/wt497b, ramo claude/voce-firme-basse3 sopra 7a95201d. Diff staged di 4 file (+87/−13), sha256 del diff 470d915d. Prima di revisionare ho letto CLAUDE.md, lo stato del progetto (le parti sulla #497 e sul ramo) e la coda della mia memoria. Nel diff non c'è slicing della storia né output dei tool simulati, e nessun guardrail del motore viene toccato.
+Review #1018-TG, fatta nel worktree /tmp/claude-0/-home-user-Gas/bbb95bff-21f7-5fb1-9612-e74ec6e464ca/scratchpad/wttg (branch claude/telegram-launchd sopra 37ed8587). Diff staged: 10 file, +741/−4. Prima della review ho letto CLAUDE.md, reports/stato_progetto.md (le parti sul bot Telegram) e la coda di .claude/agents/memoria_revisore.md.
 
-**Elementi del diff esaminati**
-- `modules/telegram/bot.py:1254` — `_INDIRIZZO_RE` ora riconosce anche «host:porta», IPv6 e gli IP con spazi o a tre numeri. Rischi esaminati: testo detto diverso da quello scritto, e falsi positivi fastidiosi. L'ho provato con 15 testi:
-  - Vanno ai bottoni: orari coi secondi («dieci e trenta e quindici» scritto coi due punti), date coi punti, «Totale:5», «passi 1. 2. 3», IPv6 maiuscolo. Sono tutti casi in cui non serve la voce, quindi il lato è sicuro.
-  - Restano rileggibili: «nota: 1 cosa», «ore 9.30», «3:1», «12,50 euro», «Ore10:30».
-  - Passano ma la voce li dice come sono scritti: «127.1», «esempio .it», «localhost : 8080».
-  - Esito: ok.
-- `modules/telegram/bot.py:1038` — foto o sticker in un messaggio nuovo della chat ammessa fanno cadere la domanda «sì». La condizione `upd.get("message")` esclude i messaggi modificati, perché per un messaggio modificato `vocale` è None e si finisce in questo ramo. Esito: ok.
-- `modules/telegram/bot.py:1054` — anche un vocale non capito fa cadere la domanda «sì», che sia inoltrato o di un altro membro. Avviene dopo il controllo della chat ammessa. Esito: ok.
-- `modules/telegram/bot.py:1199` — `_togli_conferma`: import dentro try/except, eccezione loggata con `log.warning`, mai rilanciata (regola §9 di CLAUDE.md). Esito: ok.
-- `modules/telegram/bot.py:1484` — tolto il ramo morto `not comandi_ok`. È davvero morto: con `comandi_ok` falso, `attesa` resta None (righe 1448-1453). Anche `mittente != chi` è già garantito da `prendi_di`: è una cintura di sicurezza, giusto lasciarla. Esito: ok.
-- `tests/test_unit_telegram_voce.py:1309` — 4 casi di messaggio nuovo: foto, foto inoltrata, vocale inoltrato, vocale non capito, con Groq simulato giù. Esito: ok.
-- `tests/test_unit_telegram_voce.py:1323` — un messaggio modificato non tocca la domanda. Esito: ok, ma vedi R-1015V-3.
-- Contesto, non toccato dal diff: `modules/telegram/bot.py:1109` — il caso normale di `conferma_annullo` (testo nuovo del mittente ammesso) non cambia. I test esistenti sul «sì» passano.
+**Test eseguiti da me:**
+- tests/test_unit_telegram_servizio.py + tests/test_unit_telegram_voce.py: 197 passati.
+- tests/test_unit_notte.py: 279 passati.
+- tests/test_unit_kernel.py: 1400 PASS, 0 FAIL.
 
-**Mutanti**: 12 lanciati. Ne ho uccisi 11: le 4 modifiche di `_togli_conferma` (senza la condizione sul messaggio nuovo, ramo spento, chiamata tolta nel vocale non capito, corpo vuoto) e le 6 modifiche della regex (ogni alternativa tolta o allargata, IP a due numeri), più quello sul ramo tolto.
+I numeri tornano con quelli dichiarati dall'esecutore.
 
-Il dodicesimo (`mittente != chi` tolto) resta in vita ma è equivalente, non residuo: la condizione è già garantita a monte da `prendi_di`, quindi nessun test può distinguerlo. Il file è ripristinato e controllato con cmp. Suite Telegram voce: 179 passati, 0 falliti.
+**Mutanti miei su modules/telegram/bot.py:** 3 su 4 uccisi. Ognuno ripristinato dall'index: nessun mutante residuo (`git diff` del worktree vuoto).
+- uccisi: togliere il `return` del codice 3, togliere il gestore rimesso nel `finally`, flock disattivato;
+- vivo: `SIG_IGN` dopo il primo SIGTERM (vedi R-1018TG-1).
 
-**Riserve**
-- **R-1015V-1 BASSA**: c'è un'asimmetria sui messaggi modificati. Un messaggio di testo modificato fa cadere la domanda «sì» (ramo else esistente, `modules/telegram/bot.py:1116`), uno senza testo no. È innocua, perché il «sì» resta legato allo stesso mittente e vale 60 secondi, ma va dichiarata nello stato oppure allineata.
-- **R-1015V-2 BASSA**: due limiti non dichiarati, della stessa classe di quelli già dichiarati: «esempio .it» (spazio prima del punto) e «localhost : 8080» (spazi attorno ai due punti). La voce li dice come sono scritti. Vanno aggiunti alla lista dei limiti nel commento e in design §4g.
-- **R-1015V-3 COSMETICA**: il test di `tests/test_unit_telegram_voce.py:1323` si chiama «vocale_modificato» ma manda una foto modificata.
+**Elementi del diff esaminati:**
+- scripts/telegram/com.gas.telegram.plist:21 — `/bin/sh -c` con `caffeinate -s -w $$ & exec python gas.py telegram`. Rischio esaminato: iniezione nella shell. La stringa della shell è fissa: la cartella sta solo in WorkingDirectory e la home solo nei percorsi del log. Con `exec` python tiene il PID di `$$`, quindi riceve lui il SIGTERM di launchd e caffeinate esce col bot. Nessun token né chat_id nel plist. — ok
+- scripts/telegram/com.gas.telegram.plist:36 — KeepAlive SuccessfulExit=false, ThrottleInterval 30. Rischio esaminato: codice 3 (secondo bot) → nuovo tentativo ogni 30 s, come voluto; errori e getMe fallito (rete assente all'avvio) → riavvio. Ma un SIGTERM che non arriva da launchd ora dà codice 0 → R-1018TG-2. — riserva
+- scripts/telegram/installa.sh:29 e scripts/telegram/installa.sh:147 — lista bianca `^[A-Za-z0-9/._ -]+$` su cartella e home prima del `sed` con delimitatore `#`. Rischio esaminato: iniezione nel sed e nell'XML. `#`, `&`, `\`, `<`, `$` e il backtick sono esclusi; lo spazio è innocuo sia nel sed sia nell'XML. — ok
+- scripts/telegram/installa.sh:83 — `bot_a_mano` con `pgrep -f`, che esclude il PID del servizio e lo script stesso. — ok
+- scripts/telegram/installa.sh — segreti. `valore_env` mette il valore solo in variabili tolte subito con `unset`, mai stampato; `set -x` assente. — ok
+- scripts/telegram/installa.sh:154 — bootout, attesa che il servizio sparisca da `launchctl print`, poi bootstrap. Rischio esaminato: se il bot vecchio tiene ancora il lucchetto quando parte quello nuovo, il passo 5 vede «✗ gas telegram» e si ferma, anche se launchd riproverebbe da solo dopo 30 s. È un falso STOP, non un danno (BASSA, non numerata). — ok
+- modules/telegram/bot.py:651 — `os.open(O_CREAT, 0o600)` + `flock(LOCK_EX|LOCK_NB)`. Rischio esaminato: race tra due processi. Il flock è atomico. Il PID scritto dopo `ftruncate` può essere letto vuoto da un secondo processo: è gestito (niente PID nel messaggio). Il descrittore non passa ai sottoprocessi (in Python i descrittori non si ereditano di default), quindi `claude -p` e `run_command` non tengono il lucchetto. Su OSError o senza fcntl il bot parte lo stesso (§9). — ok
+- modules/telegram/bot.py:706 — il secondo bot esce con 3 prima di getMe. Il test a due processi veri lo prova; il mutante M1 è stato ucciso. — ok
+- modules/telegram/bot.py:691 — `_esci` mette `SIG_IGN` e poi solleva KeyboardInterrupt, solo nel thread principale e solo sopra il gestore di serie. Il gestore viene rimesso nel `finally`. Rischio esaminato: stato rotto a metà turno. La storia si salva in modo atomico (gas.py:2328, `os.replace` in `_save_history`), quindi resta l'ultimo stato buono. Il solo `except BaseException` nel kernel (gas.py:3655) chiude il descrittore e rilancia l'eccezione, non la ingoia. `_chiudi_voce` viene chiamata dalla strada del Ctrl-C. Riserva: il ramo `SIG_IGN` non ha test (mutante M3 vivo). — riserva
+- modules/telegram/bot.py:700 — `run_bot` resta compatibile coi chiamanti:
+  - gas.py:8195 chiama `run_bot()` senza argomento e la radice resta la cartella corrente (sotto launchd è WorkingDirectory);
+  - per T46/T47 (tests/test_unit_kernel.py:3085) il lucchetto viene preso prima del controllo della configurazione e il codice 1 resta;
+  - i test della notte passano;
+  - la radice data a `_giro_del_bot` è la stessa di prima (riga 769, invariata). — ok
+- .github/workflows/ci.yml:139 — aggiunto solo un file di test al passo della voce, senza `-k`, deselezioni o `continue-on-error`: non indebolisce nulla. .claude/perimetro_review.txt:40 — aggiunto `scripts/telegram/`, il perimetro diventa solo più stretto. — ok
 
-**Non verificato**
-- Come ElevenLabs legge davvero «localhost:8080», gli orari coi secondi e IPv6: niente audio reale in questo ambiente, quindi l'esito «la voce li dice come sono scritti» è dedotto, non ascoltato.
-- Il comportamento sul Mac col bot vero: non riproducibile qui.
+**Round-trip agentico, cap di 10 iterazioni, `_get_window`:** non toccati. Nessuno slicing della storia e nessuna simulazione dei tool nel diff.
 
-**Memoria**: aggiunte la riga contatore #1015-VOCE e una lezione sui mutanti equivalenti in `.claude/agents/memoria_revisore.md`, nel worktree. Il file è in stage, nessun commit mio. Ora l'indice ha 5 file (+89/−13), quindi lo SHA del diff per `segna_review_ok.sh` va ricalcolato sull'indice attuale.
+**Riserve (tutte BASSE, da tracciare in reports/stato_progetto.md):**
+- **R-1018TG-1**: il `SIG_IGN` dopo il primo SIGTERM (modules/telegram/bot.py:691) non ha test (mutante vivo). Serve un test con due SIGTERM di fila.
+- **R-1018TG-2**: un SIGTERM che non viene da launchd (per esempio un `pkill -f "gas.py telegram"` lanciato per errore sul servizio) ora esce con 0. KeepAlive allora NON riavvia il bot fino al prossimo accesso o `kickstart`. È documentato nel plist, ma va detto all'operatore o gestito diversamente, per esempio con un codice d'uscita a parte quando il SIGTERM non arriva da bootout.
+- **R-1018TG-3**: launchd manda il SIGKILL dopo ExitTimeOut, 20 s di serie. `_chiudi_voce` può aspettare la voce in corso fino a circa 2×VOCE_TIMEOUT_S + 70 s, quindi l'uscita «in ordine» può essere troncata. Il docstring di modules/telegram/bot.py:1676 lo dà per pulito. Va detto, oppure va impostato ExitTimeOut.
+- **R-1018TG-4**: se l'operatore accende un bot a mano dopo l'installazione, il servizio esce con 3 ogni 30 s e scrive 3 righe in ~/Library/Logs/gas-telegram.log ogni volta (circa 0,5 MB al giorno), senza tetto.
+
+**Rischi esclusi (non verificati):**
+- Comportamento sul Mac vero: launchctl, plutil e caffeinate sono finti nei test e non riproducibili su Linux. In particolare restano da provare sul Mac: se `launchctl print` sparisce prima che il processo vecchio esca, e il valore reale di ExitTimeOut.
+- La zona «firme a voce» (modules/telegram/bot.py ~1214-1560): non toccata dal diff, è nella PR #502.
+- Nessun indirizzo IP nel diff.
+
+**Memoria:** riga `#1018-TG` e una lezione nuova aggiunte in coda a .claude/agents/memoria_revisore.md del worktree e messe in stage (`git add`), senza commit come chiesto. Ora il diff staged è di 11 file.
 
 File rilevanti:
-- /tmp/claude-0/-home-user-Gas/bbb95bff-21f7-5fb1-9612-e74ec6e464ca/scratchpad/wt497b/modules/telegram/bot.py
-- /tmp/claude-0/-home-user-Gas/bbb95bff-21f7-5fb1-9612-e74ec6e464ca/scratchpad/wt497b/tests/test_unit_telegram_voce.py
-- /tmp/claude-0/-home-user-Gas/bbb95bff-21f7-5fb1-9612-e74ec6e464ca/scratchpad/wt497b/.claude/agents/memoria_revisore.md
+- /tmp/claude-0/-home-user-Gas/bbb95bff-21f7-5fb1-9612-e74ec6e464ca/scratchpad/wttg/modules/telegram/bot.py
+- /tmp/claude-0/-home-user-Gas/bbb95bff-21f7-5fb1-9612-e74ec6e464ca/scratchpad/wttg/scripts/telegram/installa.sh
+- /tmp/claude-0/-home-user-Gas/bbb95bff-21f7-5fb1-9612-e74ec6e464ca/scratchpad/wttg/scripts/telegram/com.gas.telegram.plist
+- /tmp/claude-0/-home-user-Gas/bbb95bff-21f7-5fb1-9612-e74ec6e464ca/scratchpad/wttg/.claude/agents/memoria_revisore.md
 
-Review #1016-VOCE (delta):
-
-## VERDETTO: APPROVATO CON RISERVE
-
-Rispetto alla #1015-VOCE cambiano solo commenti, documentazione e il nome di un test. La logica non cambia: ho riletto il diff staged nel worktree, non in /home/user/Gas. Telegram voce: 179 passati, rilanciati da me.
-
-- `modules/telegram/bot.py:1253`: il commento di `_INDIRIZZO_RE` ora dichiara come limiti anche «esempio .it» e «localhost : 8080» (con spazi). Ho controllato che il commento corrisponda alla regex alla riga 1254 e allo stesso testo nel design §4g (`reports/design_cancello.md`): corrisponde. Esito: ok, R-1015V-2 chiusa.
-- `tests/test_unit_telegram_voce.py:1323`: il test si chiama ora `test_r497_messaggio_modificato_senza_testo_non_tocca_la_domanda_si`. Ho controllato che il nome descriva quello che il test fa davvero (un `edited_message` con una foto): lo descrive. Assert e pulizia del `finally` non sono cambiati. Esito: ok, R-1015V-3 chiusa.
-- Contesto: `modules/telegram/bot.py:1199` (`_togli_conferma`) non è cambiata dalla #1015-VOCE. Resta fail-safe come chiede la regola §9: un errore viene loggato come warning e non fa crashare il bot.
-
-Riserva ancora aperta:
-- R-1015V-1 (BASSA): un messaggio di testo modificato fa cadere la domanda «sì», uno modificato senza testo no. È dichiarata in `reports/stato_progetto.md` alla riga 81, come innocua.
-
-Cosa non ho verificato: non ho rifatto i mutanti della #1015-VOCE, perché la logica non è cambiata; non ho provato il comportamento sul Telegram vero, che non si riproduce in sviluppo.
-
-Memoria: ho aggiunto la riga `#1016-VOCE` in fondo a `/tmp/claude-0/-home-user-Gas/bbb95bff-21f7-5fb1-9612-e74ec6e464ca/scratchpad/wt497b/.claude/agents/memoria_revisore.md` (nessuna lezione nuova) e l'ho messa in stage, senza commit. Lo stage ora conta 5 file, +90/−13. L'impronta del diff che cito nella riga (sha256 ed96f498) è stata calcolata prima di aggiungerla.
-
-Commit f13ff5e1 (merge di origin/main 37ed8587, #499 e #501): review #1017-VOCE-merge, verdetto integrale:
+Review #1019-TG (delta):
 
 ## VERDETTO: APPROVATO CON RISERVE
 
-Review #1017-VOCE-merge. Riguarda il merge di origin/main 37ed8587 (#501) in claude/voce-firme-basse3 (PR #502, HEAD 0d9d2b3c, base 7a95201d). Ho lavorato solo nel worktree /tmp/claude-0/-home-user-Gas/bbb95bff-21f7-5fb1-9612-e74ec6e464ca/scratchpad/wt497b. Prima di iniziare ho letto CLAUDE.md, lo stato e la memoria.
+Cosa ho controllato nel diff:
+- `scripts/telegram/com.gas.telegram.plist:42-45`: ExitTimeOut 120 con commento (R-1018TG-3). Il rischio era che launchd uccidesse con SIGKILL il bot mentre chiude la voce in corso. Il caso peggiore dichiarato in `modules/telegram/bot.py:1679` (docstring di `_chiudi_voce`) è 2×VOCE_TIMEOUT_S + 70 s, cioè 100 s, quindi 120 lascia margine. Esito: ok.
+- `tests/test_unit_telegram_servizio.py:362`: il test fa partire il gestore vero e controlla che, dopo il KeyboardInterrupt, il SIGTERM sia su SIG_IGN, poi rimette il gestore com'era (finally). Quindi il mutante M3 muore (R-1018TG-1 chiusa). Esito: ok.
+- `tests/test_unit_telegram_servizio.py:380`: legge il plist con plistlib (il segnaposto CARTELLA_GAS non dà fastidio) e lo lega a `bot.VOCE_TIMEOUT_S`. Esito: riserva BASSA R-1019TG-1: i 70 s di `_send_text` sono un numero scritto a mano nel test, non una costante letta dal codice. Se il timeout di `_send_text` cresce, il test non se ne accorge.
+- Contesto: in `modules/telegram/bot.py:691` c'è il SIG_IGN che il nuovo test copre. bot.py non è cambiato rispetto a #1018-TG.
+- `scripts/telegram/LEGGIMI.md:28-31` («Limiti da sapere»): R-1018TG-2 (pkill → codice 0 → resta spento fino al prossimo accesso o kickstart) e R-1018TG-4 (log senza tetto con un bot acceso a mano) sono descritte in modo giusto. Il falso STOP di installa.sh sta nella riga del ramo in reports/stato_progetto.md. Restano BASSE e aperte: vanno tenute in «Riserve aperte» quando la PR si mergia.
 
-**Controllo 1: quale lato vince per ogni file (verificato con `git diff --cached --quiet` file per file)**
-- Uguali a main (MERGE_HEAD): modules/voice/server.py, clients/voice/*, tests/test_unit_voice_server.py, reports/proposta_voce_sicura.md.
-- Uguali a HEAD: modules/telegram/bot.py, tests/test_unit_telegram_voce.py, reports/design_cancello.md, e anche handoff, ultimo_report e diff_sessione (regola 3 rispettata).
-- Nessun file di codice è toccato da entrambi i lati: dalla base 7a95201d, main ha cambiato solo voce, client e test del server; il ramo solo bot.py, i test Telegram e design_cancello. In comune ci sono solo reports/ e la memoria.
-- Memoria = la copia di main intera come prefisso (2430 righe), più le 3 righe del ramo (#1015, lezione, #1016). Non manca nessuna riga di nessuno dei due lati.
-- Nessun marcatore di conflitto rimasto. `git diff --cached --check` è pulito. L'unico IP aggiunto è 127.0.0.1.
+Test: tests/test_unit_telegram_servizio.py 36 passed, rilanciati da me nel worktree.
 
-**Elementi del diff esaminati**
-- modules/telegram/bot.py:1254 — `_INDIRIZZO_RE`, il filtro del testo detto della #502 — rischio: che il merge abbia rimesso la versione di main (quella della #497) — esito: ok, il file è identico a HEAD.
-- modules/telegram/bot.py:1335 — l'uso di `_INDIRIZZO_RE.search(testo)` in `_firma_a_voce` — rischio: che la risoluzione abbia mescolato i due lati — esito: ok, uguale a HEAD e coperto dai test che passano.
-- tests/test_unit_telegram_voce.py:1309 — test R-497: foto o vocale non capito fanno cadere la domanda «sì» — rischio: test perso nel merge — esito: ok, presente e verde.
-- tests/test_unit_telegram_voce.py:1323 — test di R-1015V-1 (messaggio modificato senza testo) — rischio: test perso o regredito — esito: ok, presente e verde.
-- modules/voice/server.py:1 (file intero) — server voce della #501 — rischio: che fosse rimasta la versione del ramo — esito: ok, identico a origin/main.
-- reports/stato_progetto.md:77 — nell'intestazione di «PR aperte», #499 (7a95201d) e #501 (37ed8587) sono tra le mergiate e la riga della #499 è stata tolta dalle aperte. Righe :111-:113: c'è la riga delle riserve BASSE di #499+#501, con tutte le voci che mi hai chiesto di controllare. C'è la riga BASSE della #502 (secondo passaggio di M1, bot #502 V-1, R-1015V-1 e le altre). La riga #497 dice «Chiuse dalla #502» — esito: ok.
+Cosa NON ho verificato: il comportamento vero di launchd sul Mac (ExitTimeOut rispettato per un LaunchAgent dell'utente, KeepAlive, caffeinate). Non si può riprodurre su Linux: il launchctl dei test è finto. Non ho rilanciato le suite kernel e notte, perché bot.py non è cambiato dal giro #1018-TG.
 
-**Test eseguiti**: tests/test_unit_telegram_voce.py + tests/test_unit_voice_server.py: 488 passati, 0 falliti (318 s).
+Wall of Shame: nessuno slicing della history e nessuna simulazione di tool nel delta. Il cap delle 10 iterazioni e `_get_window` non sono toccati.
 
-**Riserve (tutte BASSE o COSMETICHE)**
-- R-1017VM-1 BASSA: l'intestazione di «PR aperte» rimanda a «Su main», ma quell'elenco non contiene #498, #500, #499 né #501. L'incoerenza c'è già su main.
-- R-1017VM-2 BASSA: la riga «Pull e riavvii» (reports/stato_progetto.md:219) non cita #498, #499, #501, #502 né clients/voice/. I riavvii elencati (voce e ascolto più il bot) restano comunque quelli giusti. Anche questa viene da main.
-- R-1017VM-3 COSMETICA: la riga della #502 non mette le etichette V-1..V-3 del bot e V-1/V-2 della verifica esterna #502 su ogni finding. I contenuti però ci sono.
+Memoria: riga #1019-TG aggiunta in coda a /tmp/claude-0/-home-user-Gas/bbb95bff-21f7-5fb1-9612-e74ec6e464ca/scratchpad/wttg/.claude/agents/memoria_revisore.md e messa in stage (nessun commit, come chiesto). Ora lo stage è di 11 file, +781/−4.
 
-**Cosa non ho verificato**: il comportamento reale sul Mac (servizi voce, ascolto e bot), che qui non si può riprodurre. Non ho rieseguito la suite completa del motore, solo i due file che mi hai chiesto. Non ho controllato via API lo stato delle PR su GitHub né i testi integrali dei verdetti del bot e della verifica esterna: le etichette delle riserve le ho confrontate con il tuo elenco, non con la loro fonte.
+Review #1020-TG-merge:
 
-**Memoria**: ho aggiunto la riga `#1017-VOCE-merge — 2026-12-18 — APPROVATO CON RISERVE — …` in coda a /tmp/claude-0/-home-user-Gas/bbb95bff-21f7-5fb1-9612-e74ec6e464ca/scratchpad/wt497b/.claude/agents/memoria_revisore.md e l'ho messa in stage, senza commit come chiesto. Nessuna lezione nuova.
+## VERDETTO: APPROVATO CON RISERVE
+
+Ho fatto la review #1020-TG-merge, solo nel worktree /tmp/claude-0/-home-user-Gas/bbb95bff-21f7-5fb1-9612-e74ec6e464ca/scratchpad/wttg. È il merge in corso di origin/main 90134ecf (#502) in `claude/telegram-launchd` (HEAD b63f1ac2, base 37ed8587). Prima ho letto CLAUDE.md (sezione 5), lo stato del progetto (sezioni toccate) e la mia memoria.
+
+Elementi del diff esaminati:
+- `modules/telegram/bot.py:700` — `run_bot` del ramo: lucchetto, poi SIGTERM trattato come Ctrl-C, poi `_giro_del_bot`, e nel `finally` ripristino del gestore e chiusura del descrittore. Rischio esaminato: righe perse o doppie nell'unione automatica di git con le modifiche della #502. Ho confrontato le sole righe +/-: `git diff HEAD` sul file in stage è identico a 37ed8587→90134ecf (#502), e `git diff origin/main` è identico a 37ed8587→b63f1ac2 (il ramo). Nessun marcatore di conflitto, nessuna funzione definita due volte, il file si analizza senza errori. Esito: ok.
+- `modules/telegram/bot.py:1346` — `_INDIRIZZO_RE` della #502, usato in `_firma_a_voce` (`modules/telegram/bot.py:1427`). Rischio esaminato: il lato di main alterato dal merge. Esito: ok, il codice è identico a main.
+- `tests/test_unit_telegram_servizio.py:253` — `run_bot` col lucchetto già preso deve restituire 3; poi, a lucchetto libero, parte e restituisce 1 (`tests/test_unit_telegram_servizio.py:258`). Rischio esaminato: il test del ramo rotto dalla #502. Esito: ok, il file passa.
+- Altri file: `tests/test_unit_telegram_voce.py`, `reports/design_cancello.md`, handoff, ultimo_report e diff_sessione hanno diff zero rispetto a origin/main. La memoria è quella di main più le righe del ramo. Lo stato tiene la riga del ramo, mette la #502 tra le mergiate e segna la sua riga di riserve «mergiata il 18-12». Nel diff non ci sono IP diversi da 127.0.0.1. Nessuno slicing della history e nessuna simulazione di tool.
+
+Test:
+- `python tests/test_unit_kernel.py`: 1400 PASS, 0 FAIL, compresi T46, T47 e T77q su `run_bot`.
+- pytest su notte, Telegram servizio e Telegram voce: 494 passed.
+- Avviso: lanciato sotto pytest, test_unit_kernel.py dà 1 solo FAIL, T93a (percorso di gas_debug.log), seguito da un INTERNALERROR. Il file è uno script: chiama `sys.exit` a fine modulo, e T93a fallisce a causa del plugin di logging di pytest. Lanciato come script passa (1400/0). È un falso rosso, non una regressione del merge.
+
+Riserva:
+- COSMETICA R-1020TGM-1: in `reports/stato_progetto.md`, nella riga delle riserve della #497, c'è ancora «Chiuse dalla #502 (aperta)». Ora va scritto «mergiata».
+
+Cosa non ho verificato:
+- Il funzionamento come servizio launchd su un Mac vero: qui non si può riprodurre, è già dichiarato nella #1018-TG.
+- L'intestazione «Ultimo aggiornamento» dello stato e handoff, report e diff di sessione: non li ho voluti diversi da main, perché il ramo li riscrive al fine-task.
+
+Memoria: ho aggiunto in coda a `.claude/agents/memoria_revisore.md` la riga #1020-TG-merge e una lezione (test_unit_kernel.py va lanciato come script, non con pytest). Il file è in stage nel worktree, senza commit e senza aver lanciato commit_memoria_revisore.sh, come chiesto.
 
 ## §5 DELTA TEST DEL MOTORE
 
-- Nessuna modifica a `gas.py` né ai test del kernel; suite del kernel non rieseguita (il diff tocca solo il bot Telegram e i suoi test voce).
-- `tests/test_unit_telegram_voce.py`: 179 passed, 0 FAIL.
-- Dopo il merge di main 37ed8587: Telegram voce + server voce 488 passed, 0 FAIL (revisore #1017-VOCE-merge).
+- `tests/test_unit_kernel.py` (come script): 1400 PASS, 0 FAIL, compresi T46, T47 e T77q su `run_bot` (revisore #1018-TG e #1020-TG-merge).
+- `tests/test_unit_telegram_servizio.py` (nuovo, 36) + `tests/test_unit_telegram_voce.py`: 215 passed dopo il merge della #502; `tests/test_unit_notte.py`: 279 passed.
 
 ## §6 STATO CI
 
-Run sul branch al momento della scrittura (`gh api repos/Gasss23/Gas/actions/runs?branch=claude/voce-firme-basse3`):
+Run sul branch al momento della scrittura (`gh api repos/Gasss23/Gas/actions/runs?branch=claude/telegram-launchd`):
 
 ```
-50212234691 verifica-bot 0d9d2b3c completed success
-50212224623 verifica-bot 0d9d2b3c completed skipped
-50212221854 CI 0d9d2b3c completed success
-50212154112 verifica-bot 79c0cb75 completed skipped
+50227660132 verifica-bot ff516ce1 completed skipped
+50227655116 CI ff516ce1 in_progress null
 ```
 
-- 79c0cb75 e 0d9d2b3c: pushati insieme; run su 0d9d2b3c (testa di quel push).
-- f13ff5e1 (merge di main) e commit di fine-task: run non ancora disponibili alla scrittura dell'handoff.
+- b63f1ac2 e ff516ce1: pushati insieme; run (se presente sopra) sulla testa ff516ce1, nessuna run propria su b63f1ac2.
+- Commit di fine-task: run non ancora disponibile alla scrittura dell'handoff.
 
 ## §7 RISERVE APERTE
 
-- Riserve BASSE della #502 dal secondo passaggio di M1, dal bot (V-1..V-3 su 0d9d2b3c) e dalla verifica esterna #502 (V-1/V-2): tutte nella riga della #502 in `reports/stato_progetto.md` (filtro: «fe80:1», «x:y», spazi, «127.1», «evil . com»; orari coi secondi e date coi punti ai bottoni non dichiarati; foto di un altro membro che fa cadere il «sì»; cosmetiche).
-- R-1017VM-1 BASSA (da main): l'elenco «Su main» non ha #498, #499, #500, #501; R-1017VM-3 COSMETICA (etichette dei finding nella riga #502). R-1017VM-2 chiusa in questo fine-task.
-
-- R-1015V-1 BASSA: un messaggio di testo modificato fa cadere la domanda «sì», uno modificato senza testo no (innocuo: il «sì» resta legato al mittente e vale 60 s).
-- Limiti dichiarati del filtro: «127.1», IP a un solo numero, «esempio. it», «esempio .it», «localhost : 8080» (la voce li dice come sono scritti; non ascoltato davvero con ElevenLabs).
+- R-1018TG-2 BASSA: un `pkill`/`kill` al servizio lo fa uscire con 0 e launchd non lo riaccende fino al prossimo accesso o `kickstart` (dichiarato in `scripts/telegram/LEGGIMI.md`).
+- R-1018TG-4 BASSA: con un bot acceso a mano il servizio esce ogni 30 s (codice 3) e scrive nel log senza tetto (dichiarato).
+- Falso STOP possibile di `installa.sh` se il bot vecchio tiene ancora il lucchetto quando parte quello nuovo (launchd riprova da solo dopo 30 s).
+- R-1019TG-1 BASSA: nel test di ExitTimeOut i 70 s di `_send_text` sono scritti a mano.
+- Non verificato: launchctl, caffeinate, ExitTimeOut e `pgrep -f` veri su macOS.
