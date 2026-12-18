@@ -1542,10 +1542,11 @@ def _rung_disponibile(name: str, env: str) -> bool:
 # Whisper riceve anche l'audio dei seguiti, come tutta la voce (R-684-2-M2).
 CHIAVE_SEGUITO_VOCE = "seguito_voce"
 # Riserva 1 del secondo passaggio di M1 sulla #494 (18-12): il messaggio di un turno
-# dell'operatore che però NON viene dall'operatore (Telegram: altro membro della chat, inoltro,
-# messaggio modificato) porta questa chiave nella storia. Finché è nella finestra la finestra
-# è CONTAMINATA (come per un testo letto da fuori): in_sottofondo e le altre azioni incerte
-# vanno alla firma anche nei turni dopo, quando a scrivere «ok» è l'operatore. Non va ai provider.
+# dell'operatore che però NON viene dall'operatore (Telegram: altro membro della chat, inoltro)
+# porta questa chiave nella storia. Riserva 1 di M1 sulla #505: finché è nella storia salvata
+# la SESSIONE è contaminata (fino a /clear; il segno passa al riepilogo della compressione):
+# in_sottofondo e le altre azioni incerte vanno alla firma anche nei turni dopo, quando a
+# scrivere «ok» è l'operatore. Non va ai provider. Il messaggio modificato: CHIAVE_MODIFICATO.
 CHIAVE_NON_OPERATORE = "non_operatore"
 # M1 (18-12): un messaggio che l'operatore stesso MODIFICA (Telegram «edited_message») non è
 # un inoltro né un altro membro: contamina solo finché è nella finestra mobile (come nella
@@ -1587,9 +1588,9 @@ def _ha_modificato(messaggi: List[Dict[str, Any]]) -> bool:
 
 
 def _senza_segni_interni(messaggi: List[Dict[str, Any]]) -> List[Dict[str, Any]]:
-    """Copia dei messaggi senza le chiavi interne (`_SEGNI_INTERNI`: seguito a voce e
-    messaggio di un non operatore; i provider vedono solo i campi del formato chat). Nessun
-    messaggio tolto né tagliato."""
+    """Copia dei messaggi senza le chiavi interne (`_SEGNI_INTERNI`: seguito a voce, messaggio
+    di un non operatore, messaggio modificato dall'operatore; i provider vedono solo i campi
+    del formato chat). Nessun messaggio tolto né tagliato."""
     return [({k: v for k, v in m.items() if k not in _SEGNI_INTERNI}
              if any(k in m for k in _SEGNI_INTERNI) else m) for m in messaggi]
 
@@ -2958,7 +2959,9 @@ class GasKernel:
         V-1 bot #339 su 16dd4a5: anche un seguito a voce (parlato captato SENZA parola di
         attivazione: stanza, TV) è input non fidato, così le scritture dei turni dopo vanno
         alla firma e un riepilogo che lo contiene si dichiara INPUT ESTERNO. Lo stesso per il
-        messaggio di un non operatore (CHIAVE_NON_OPERATORE, riserva 1 di M1 sulla #494)."""
+        messaggio di un non operatore (CHIAVE_NON_OPERATORE, riserva 1 di M1 sulla #494) e
+        per quello modificato dall'operatore (CHIAVE_MODIFICATO, M1 18-12). Il controllo di
+        SESSIONE del non operatore (tutta la storia) sta nel loop di run_turn."""
         if _ha_seguito_voce(window) or _ha_non_operatore(window) or _ha_modificato(window):
             return True
         for m in window:
@@ -6520,8 +6523,9 @@ class GasKernel:
         # nuovo non inoltrato, lo stesso controllo dei comandi). Se non è True (default None
         # prudente, R-1010R7-2: un chiamante nuovo che non lo dice) in_sottofondo va alla firma.
         # Riserva 1 di M1 (#494): False ESPLICITO (il bot Telegram per un altro membro, un
-        # inoltro o un messaggio modificato) segna anche il messaggio nella storia, e la
-        # finestra resta contaminata nei turni dopo (CHIAVE_NON_OPERATORE).
+        # inoltro o un messaggio modificato) segna anche il messaggio nella storia: altro
+        # membro o inoltro → CHIAVE_NON_OPERATORE, sessione contaminata fino a /clear;
+        # modificato dall'operatore → CHIAVE_MODIFICATO, solo finché è nella finestra.
         # Voce rapida (chat M2, 11 nov): `su_testo_voce(testo, finito)` riceve in anticipo il
         # testo della risposta finale mentre il cervello forte (claude -p) la scrive, così il
         # server voce prepara la prima frase. Solo nei turni a voce e solo col forte; è un
@@ -6606,15 +6610,23 @@ class GasKernel:
             )
             self._diario_log("turno_fine", descr, fonte="kernel", turno_id=_turno_id)
 
+        def _con_avviso(ev: Dict[str, Any]) -> Dict[str, Any]:
+            # R-1021-1: l'avviso «sessione contaminata» va su ogni uscita del turno, errori
+            # compresi: il segno resta nella storia e nessun turno dopo lo ridarebbe
+            if getattr(self, "_avviso_sessione_contaminata", False):
+                ev["avviso_sessione"] = AVVISO_SESSIONE_CONTAMINATA
+            return ev
+
         def _errore_tetto_forte(t: Tuple[Optional[float], float]) -> Dict[str, Any]:
-            return {"type": "error", "content": messaggio_tetto_forte(t)}
+            return _con_avviso({"type": "error", "content": messaggio_tetto_forte(t)})
 
         def _errore_budget_meta_turno(sup: Tuple[float, float]) -> Dict[str, Any]:
-            return {"type": "error",
-                    "content": (f"Budget giornaliero esaurito a metà turno: "
-                                f"${sup[0]:.4f} spesi (limite ${sup[1]:.2f} USD). "
-                                "Il turno si è fermato prima della chiamata successiva. "
-                                "Riprova domani o aumenta GAS_DAILY_TOKEN_BUDGET.")}
+            return _con_avviso({"type": "error",
+                                "content": (f"Budget giornaliero esaurito a metà turno: "
+                                            f"${sup[0]:.4f} spesi (limite ${sup[1]:.2f} USD). "
+                                            "Il turno si è fermato prima della chiamata "
+                                            "successiva. Riprova domani o aumenta "
+                                            "GAS_DAILY_TOKEN_BUDGET.")})
 
         # V15: per il turno effimero si lavora su una COPIA della storia (stessi messaggi, lista
         # nuova) e niente si salva; nel finally torna la storia vera, intatta.
@@ -6659,7 +6671,8 @@ class GasKernel:
                 if self._turno_modificato:
                     self.history[-1][CHIAVE_MODIFICATO] = True
                 else:
-                    self._avviso_sessione_contaminata = not _ha_non_operatore(self.history)
+                    self._avviso_sessione_contaminata = (
+                        not effimero and not _ha_non_operatore(self.history))
                     self.history[-1][CHIAVE_NON_OPERATORE] = True
 
             from brains.router import classifica_compito
@@ -6725,10 +6738,10 @@ class GasKernel:
             _sup = self._budget_superato()
             if _sup is not None:
                 _turno_budget = True
-                yield {"type": "error",
-                       "content": (f"Budget giornaliero esaurito: ${_sup[0]:.4f} spesi "
-                                   f"(limite ${_sup[1]:.2f} USD). "
-                                   "Riprova domani o aumenta GAS_DAILY_TOKEN_BUDGET.")}
+                yield _con_avviso({"type": "error",
+                                   "content": (f"Budget giornaliero esaurito: ${_sup[0]:.4f} "
+                                               f"spesi (limite ${_sup[1]:.2f} USD). Riprova "
+                                               "domani o aumenta GAS_DAILY_TOKEN_BUDGET.")})
                 return
 
             # Cascata dei provider (punto unico, condiviso con la riflessione di fine
@@ -7114,9 +7127,8 @@ class GasKernel:
                                 _info_fin["avviso_ripiego"] = (
                                     "↪ risposta dal cervello forte: nella conversazione ci "
                                     "sono dati di clienti (mai ai modelli gratuiti)")
-                            if getattr(self, "_avviso_sessione_contaminata", False):
-                                _info_fin["avviso_sessione"] = AVVISO_SESSIONE_CONTAMINATA
-                            yield {"type": "final", "content": msg.content, **_info_fin}
+                            yield _con_avviso({"type": "final", "content": msg.content,
+                                               **_info_fin})
                             return
                         elif effimero:
                             # V-3 bot #339 su be60a21: nel turno effimero una risposta vuota
@@ -7171,19 +7183,20 @@ class GasKernel:
             logging.warning(f"Pipeline esausta: {_dettaglio}")
             if _solo_forte_lead:
                 # Blocco esteso dei nomi: mai ai gratuiti, motivo dichiarato all'operatore
-                yield {"type": "error",
+                yield _con_avviso({"type": "error",
                        "content": (("Rispondo solo con Claude Opus (scelta dell'operatore, "
                                     "GAS_SOLO_OPUS), che ora non è disponibile. "
                                     if _solo_opus_sempre() else
                                     "Questa richiesta contiene dati di clienti: rispondo solo "
                                     "col cervello forte, che ora non è disponibile. ")
-                                   + f"Dettagli: {_dettaglio}.")}
+                                   + f"Dettagli: {_dettaglio}.")})
                 return
             if _solo_forte_seguito:  # R-683-2-M2: l'operatore sa perché niente gratuiti
                 _dettaglio += ("; turno solo sul cervello forte perché nella conversazione "
                                "recente c'è un seguito a voce (dati della stanza: mai ai cervelli gratuiti)")
-            yield {"type": "error",
-                   "content": f"Pipeline esausta: nessun cervello ha risposto. {_dettaglio}."}
+            yield _con_avviso({"type": "error",
+                               "content": ("Pipeline esausta: nessun cervello ha risposto. "
+                                           f"{_dettaglio}.")})
         finally:
             if _storia_vera is not None:  # V15: il turno effimero non lascia traccia
                 self.history = _storia_vera
@@ -7199,6 +7212,7 @@ class GasKernel:
             self._turno_dal_operatore = False
             self._turno_non_operatore = False
             self._turno_modificato = False
+            self._avviso_sessione_contaminata = False  # R-1021-2
             self._testo_operatore_turno = None
 
 PROVA_M1_FONTE_MAX = 5 * 1024 * 1024  # byte del file delle fonti della prova

@@ -498,6 +498,33 @@ def test_avviso_di_sessione_contaminata_nel_testo(tg):
     assert tg["testi"] == ["Fatto.\n\n⚠ AVVISO /clear"]
 
 
+def test_avviso_di_sessione_contaminata_mai_a_voce(tg):
+    """R-1021-3: col vocale di un altro membro l'avviso va nel testo, mai nella sintesi."""
+    class KernelAvviso(Kernel):
+        def run_turn(self, testo, **kw):
+            self.turni.append((testo, kw))
+            yield {"type": "final", "content": "Sono le dieci.",
+                   "avviso_sessione": "⚠ AVVISO /clear"}
+    k = KernelAvviso()
+    upd = _vocale()
+    upd["message"]["from"] = {"id": 777}
+    bot._handle_update(BASE, upd, {CHAT}, k)
+    assert tg["testi"] == ["Ho capito: «che ore sono»\n\nSono le dieci.\n\n⚠ AVVISO /clear"]
+    assert tg["sintesi"] == ["Sono le dieci."]
+
+
+def test_avviso_di_sessione_contaminata_anche_col_turno_in_errore(tg):
+    """R-1021-1: il primo turno che contamina finisce in errore: l'avviso arriva lo stesso."""
+    class KernelErrore(Kernel):
+        def run_turn(self, testo, **kw):
+            self.turni.append((testo, kw))
+            yield {"type": "error", "content": "giù", "avviso_sessione": "⚠ AVVISO /clear"}
+    k = KernelErrore()
+    msg = {"chat": {"id": CHAT}, "text": "ciao", "from": {"id": 777}}
+    bot._handle_update(BASE, {"update_id": 9, "message": msg}, {CHAT}, k)
+    assert tg["testi"] == ["✗ giù\n\n⚠ AVVISO /clear"]
+
+
 @pytest.mark.parametrize("extra,atteso", [({"from": {"id": CHAT}}, True),
                                           ({"from": {"id": 777}}, False),
                                           ({"from": {"id": CHAT}, "forward_date": 1}, False)])

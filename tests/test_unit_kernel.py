@@ -13367,16 +13367,36 @@ try:
         # finestra: fuori dalla finestra in_sottofondo dell'operatore riparte senza firma
         _k105g9 = kernel_tmp()
         gas.ClaudeCliClient = _cli105([{"testo": "Ok.", "chiamate": []},
+                                       {"testo": "Ok.", "chiamate": []},
                                        {"testo": "Ok.", "chiamate": []}])
         _f1g9 = [e for e in _k105g9.run_turn("INOLTRO 1", cervello="forte",
                                              mittente_operatore=False) if e["type"] == "final"]
+        # R-1021-2: il turno dell'operatore subito dopo non ripete l'avviso
+        _fopg9 = [e for e in _k105g9.run_turn("OPERATORE", cervello="forte",
+                                              mittente_operatore=True) if e["type"] == "final"]
         _f2g9 = [e for e in _k105g9.run_turn("INOLTRO 2", cervello="forte",
                                              mittente_operatore=False) if e["type"] == "final"]
         check("T105g9 avviso «azioni incerte alla firma; /clear» solo al primo messaggio di un "
               "non operatore della sessione",
               len(_f1g9) == 1 and _f1g9[0].get("avviso_sessione") == gas.AVVISO_SESSIONE_CONTAMINATA
               and "/clear" in gas.AVVISO_SESSIONE_CONTAMINATA
-              and len(_f2g9) == 1 and not _f2g9[0].get("avviso_sessione"), str(_f1g9 + _f2g9)[:300])
+              and len(_fopg9) == 1 and not _fopg9[0].get("avviso_sessione")
+              and len(_f2g9) == 1 and not _f2g9[0].get("avviso_sessione"),
+              str(_f1g9 + _fopg9 + _f2g9)[:300])
+        # g11) R-1021-1: il primo turno che contamina finisce in errore (forte fermo) →
+        # l'avviso viaggia sull'evento di errore, non si perde
+        _k105g11 = kernel_tmp()
+
+        def _run_ko105(cmd, stdin, cwd, env, timeout):
+            raise RuntimeError("forte fermo (test)")
+        gas.ClaudeCliClient = (lambda timeout=None, **kw: _CCC105(
+            timeout=timeout, binario="claude", runner=_run_ko105, **kw))
+        _ev11 = list(_k105g11.run_turn("INOLTRO KO", cervello="forte", mittente_operatore=False))
+        _err11 = [e for e in _ev11 if e["type"] == "error"]
+        check("T105g11 primo turno contaminante finito in errore: l'avviso è sull'evento error",
+              len(_err11) == 1 and _err11[0].get("avviso_sessione") == gas.AVVISO_SESSIONE_CONTAMINATA
+              and not [e for e in _ev11 if e["type"] == "final"]
+              and gas._ha_non_operatore(_k105g11.history), str(_ev11)[:300])
         _k105g10 = kernel_tmp()
         gas.ClaudeCliClient = _cli105([{"testo": "Ok.", "chiamate": []}])
         _f1g10 = [e for e in _k105g10.run_turn("modificato dall'operatore", cervello="forte",

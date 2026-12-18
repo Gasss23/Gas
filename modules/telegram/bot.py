@@ -1193,8 +1193,10 @@ def _risposta_del_turno(kernel: Any, chat_id: int, text: str,
                         messaggio_modificato: bool = False) -> str:
     """Un turno di Gas e la risposta in testo (fail-safe §9). `mittente_operatore`: il
     messaggio è dell'operatore (R-1006R7M-2); per prudenza False se non detto. False vuol dire
-    anche «messaggio di un altro»: il kernel lo segna nella storia e la finestra resta
-    contaminata nei turni dopo (riserva 1 di M1 sulla #494)."""
+    anche «messaggio di un altro»: il kernel lo segna nella storia e la sessione resta
+    contaminata fino a /clear (riserva 1 di M1 sulla #494 e sulla #505).
+    `messaggio_modificato` (M1, 18-12): il messaggio è dell'operatore ma modificato; il segno
+    contamina solo finché resta nella finestra."""
     extra: Dict[str, Any] = {"mittente_operatore": mittente_operatore is True}
     if messaggio_modificato is True and mittente_operatore is not True:
         extra["messaggio_modificato"] = True  # M1 (18-12): contamina solo la finestra
@@ -1216,7 +1218,8 @@ def _turno_con_finale(kernel: Any, chat_id: int, text: str,
         kw: Dict[str, Any] = dict(extra)
         # R-1006R7M-2: dal bot il turno dice sempre se il messaggio è dell'operatore
         # (prudente: False se il chiamante non lo dice; False segna anche il messaggio come
-        # di un altro e contamina la finestra dei turni dopo, riserva 1 di M1 sulla #494)
+        # di un altro e contamina la sessione fino a /clear, riserve 1 di M1 su #494 e #505;
+        # con messaggio_modificato solo la finestra, M1 18-12)
         kw["mittente_operatore"] = kw.get("mittente_operatore") is True
         if cervello == "forte":
             kw["cervello"] = "forte"
@@ -1243,6 +1246,9 @@ def _turno_con_finale(kernel: Any, chat_id: int, text: str,
             elif etype == "error":
                 parts.append(f"✗ {event.get('content', 'errore sconosciuto')}")
                 errore = True
+                # R-1021-1: l'avviso della sessione contaminata anche se il turno è in errore
+                if event.get("avviso_sessione"):
+                    parts.append(str(event["avviso_sessione"]))
     except Exception as e:
         log.warning("run_turn fallita per chat %d: %s", chat_id, e)
         parts.append(f"✗ Errore interno: {str(e)[:120]}")
