@@ -4323,10 +4323,13 @@ def test_buongiorno_alla_prima_attivazione_poi_non_piu(tmp_path, monkeypatch):
     il segno si scrive dopo la consegna."""
     from modules.voice import buongiorno
     monkeypatch.setenv("GAS_VOCE_BUONGIORNO", "1")
-    _compito_finito(tmp_path, "20261218-080000-cccccc")
+    _compito_finito(tmp_path, "20261218-080000-cccccc")  # nato a voce: detto uno per uno
+    scritto = _compito_finito(tmp_path, "20261218-075900-cccccd")  # nato a testo: solo contato
+    scritto.write_text(scritto.read_text().replace('"stato"', '"voce": false, "stato"'))
     ct, righe, tts = _voce_a_pezzi("Ciao.", lambda frase, k, v: frase.encode(), root=tmp_path)
     frasi = [c.args[0] for c in tts.call_args_list]
     assert frasi[0] == "Buongiorno."
+    # bot #520 V-3: il compito detto uno per uno non entra anche nel conto
     assert frasi[1] == "Compiti in sottofondo nelle ultime 24 ore: 1 riuscito, 0 non riusciti."
     assert frasi[2].startswith("Ho finito il compito in sottofondo") and frasi[-1] == "Ciao."
     assert buongiorno.gia_detto(tmp_path)
@@ -4397,3 +4400,43 @@ def test_buongiorno_segno_non_scritto_niente_file_temporaneo(tmp_path, monkeypat
     monkeypatch.setattr(_os, "replace", lambda a, b: (_ for _ in ()).throw(OSError("no")))
     buongiorno.segna_detto(tmp_path)
     assert list(tmp_path.iterdir()) == []
+
+
+def test_buongiorno_niente_doppioni_e_niente_segno_senza_saluto(tmp_path, monkeypatch):
+    """Bot #520 V-3: un solo compito finito, detto uno per uno: il buongiorno non lo conta di
+    nuovo e, non avendo altro da dire, non parla; R-1047-2: senza saluto il segno del giorno
+    non si scrive (una firma che arriva dopo si annuncia alla prossima attivazione)."""
+    from modules.voice import buongiorno
+    monkeypatch.setenv("GAS_VOCE_BUONGIORNO", "1")
+    _compito_finito(tmp_path, "20261218-090000-ffffff")
+    ct, righe, tts = _voce_a_pezzi("Ciao.", lambda frase, k, v: frase.encode(), root=tmp_path)
+    frasi = [c.args[0] for c in tts.call_args_list]
+    assert frasi[0].startswith("Ho finito il compito in sottofondo") and "Buongiorno." not in frasi
+    assert not buongiorno.gia_detto(tmp_path)
+
+
+def test_buongiorno_azzerato_a_consegna_fatta(tmp_path, monkeypatch):
+    """R-1047-1: con due richieste sulla stessa istanza il saluto già detto non si ripete."""
+    from modules.voice.server import VoiceHandler
+    from modules.voice import buongiorno
+    monkeypatch.setenv("GAS_VOCE_BUONGIORNO", "1")
+    h = object.__new__(VoiceHandler)
+    h.kernel = type("K", (), {"root": tmp_path, "memory": _MemFinta(2)})()
+    assert h._compiti_finiti().startswith("Buongiorno. Hai 2 firme")
+    h._segna_finiti_letti()  # consegna fatta
+    assert buongiorno.gia_detto(tmp_path) and h._saluto is None
+    assert h._compiti_finiti() == ""
+
+
+def test_buongiorno_con_la_sola_parola_di_attivazione(tmp_path, monkeypatch):
+    """Bot #520 V-2: anche la sola parola di attivazione dice il buongiorno, poi «Dimmi.»."""
+    from modules.voice import buongiorno
+    monkeypatch.setenv("GAS_VOCE_BUONGIORNO", "1")
+    scritto = _compito_finito(tmp_path, "20261218-090100-gggggg")
+    scritto.write_text(scritto.read_text().replace('"stato"', '"voce": false, "stato"'))
+    ct, righe, tts = _voce_a_pezzi("non usato", lambda frase, k, v: frase.encode(),
+                                   root=tmp_path, trascrizione="Hey Jarvis")
+    frasi = [c.args[0] for c in tts.call_args_list]
+    assert frasi[0] == "Buongiorno." and frasi[-1] == "Dimmi."
+    assert buongiorno.gia_detto(tmp_path)
+

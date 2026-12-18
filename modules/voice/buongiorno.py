@@ -89,9 +89,12 @@ def _plurale(n: int, uno: str, tanti: str) -> str:
     return f"{n} {uno if n == 1 else tanti}"
 
 
-def frase(root: Any, memoria: Any = None) -> str:
+def frase(root: Any, memoria: Any = None, annunciati: Any = None) -> str:
     """La frase del buongiorno da dire prima della risposta, oppure "" (spento, già detto
-    oggi, niente da dire, errore). Solo frasi fisse e numeri. Mai eccezioni."""
+    oggi, niente da dire, errore). Solo frasi fisse e numeri. `annunciati` = i compiti finiti
+    che la stessa risposta dice uno per uno subito dopo (bot #520 V-3): non si contano due
+    volte. Un compito già letto a voce prima (per esempio la sera) resta nel conto delle 24
+    ore (limite dichiarato). Mai eccezioni."""
     try:
         if root is None or not acceso() or gia_detto(root):
             return ""
@@ -101,6 +104,12 @@ def frase(root: Any, memoria: Any = None) -> str:
             parti.append(f"Hai {_plurale(firme, 'firma', 'firme')} in attesa su Telegram.")
         dati = _compiti(root) or {}
         ok, ko = _intero(dati.get("ok")), _intero(dati.get("ko"))
+        for job in annunciati if isinstance(annunciati, list) else []:
+            esito = job.get("stato") if isinstance(job, dict) else None
+            if esito == "ok":
+                ok = max(0, ok - 1)
+            elif esito == "ko":
+                ko = max(0, ko - 1)
         fila, a_orario = _intero(dati.get("in_fila")), _intero(dati.get("a_orario"))
         if ok or ko:
             parti.append(f"Compiti in sottofondo nelle ultime {_ore()} ore: "

@@ -1438,7 +1438,9 @@ class VoiceHandler(BaseHTTPRequestHandler):
             # volta per richiesta (R-1046-1: mai a metà di una risposta già partita)
             if getattr(self, "_saluto", None) is None:
                 from modules.voice import buongiorno
-                self._saluto = buongiorno.frase(root, getattr(self.kernel, "memory", None))
+                # bot #520 V-3: i compiti detti uno per uno qui sotto non si contano due volte
+                self._saluto = buongiorno.frase(root, getattr(self.kernel, "memory", None),
+                                                annunciati=jobs)
             self._buongiorno = bool(self._saluto)
             return " ".join(([self._saluto] if self._saluto else []) + frasi).strip()
         except Exception as exc:
@@ -1452,6 +1454,9 @@ class VoiceHandler(BaseHTTPRequestHandler):
         self._finiti_jobs = None
         esiti_voce = getattr(self, "_esiti_voce", None)
         self._esiti_voce = None
+        # R-1047-1: la cache del saluto vale per una richiesta sola (con più richieste sulla
+        # stessa istanza il saluto già detto non si ripete); azzerata qui, a consegna fatta
+        self._saluto = None
         if getattr(self, "_buongiorno", False):  # buongiorno a voce: detto, non si ripete oggi
             self._buongiorno = False
             try:
