@@ -15,12 +15,20 @@
 
 Review: #1019 APPROVATO CON RISERVE (fida e contaminazione per sessione), #1020 APPROVATO CON RISERVE (merge di main con #505 e #504), #1021 APPROVATO CON RISERVE (cambi di M1; riserve R-1021-1..4 chiuse nel commit dopo), #1022 APPROVATO CON RISERVE (R-1022-1 BASSA: 4 uscite d'errore con l'avviso senza un test ciascuna; R-1022-2 COSMETICA) — verdetti integrali nell'handoff.
 
-Test (dopo le correzioni #1022): kernel 1431 PASS, 0 FAIL; Telegram voce + notte + sottofondo + gate 1617 passed. Prima: Telegram voce + notte + sottofondo + gate + cassetta 1842 passed.
+Test: kernel 1433 PASS, 0 FAIL dopo bb20ac0f (1431 dopo le correzioni #1022); Telegram voce + notte + sottofondo + gate 1617 passed. Prima: Telegram voce + notte + sottofondo + gate + cassetta 1842 passed.
 
 ## Riallineamento a main (18-12)
 
 - Merge di origin/main 1f654e1b (#505, #504) nel ramo, commit c0227dc2: review #1020 APPROVATO CON RISERVE (R-1020-1: stato senza la fetta, chiusa qui).
 - Merge di origin/main 70ce3b92 (#506, riserve basse del SIGTERM nei client voce), commit bd5e4647: unico conflitto la memoria del revisore (unione); client voce e loro test da main, codice del ramo invariato. Review #1023-merge APPROVATO CON RISERVE (R-1023m-1 BASSA, solo report: #506 tra le mergiate con le riserve di bot e verifica esterna, riga della #504 chiusa dalla #506, «Da fare sul Mac»; chiusa qui). Test: voice_server + voce_ascolto + telegram_voce 948 passed; kernel 1431 PASS e voice_server + voce_ascolto 749 passed (revisore).
+
+## Secondo passaggio di sicurezza di M1 sulla #508 (18-12)
+
+- (1) MEDIA, chiave del lead nel diario: `FATTA` (bb20ac0f) — per fida_contatto nel diario solo [OK]/[KO] e la chiave solo in forma di email o telefono, mai la scheda (T130g).
+- (2) BASSA, chiave e scheda nella storia: `FATTA` — l'esito firmato entra nella storia solo come notizia e presa d'atto del kernel; finestra pulita e lead confermato che resta fidato anche se il turno dopo lo tocca. Rifiuta, firma non riconosciuta e recupero tengono la loro notizia (T130h).
+- (3) BASSA, avviso perso senza final/error: verificato che i tetti finiscono in «Pipeline esausta» con l'avviso; resta l'eccezione (limite dichiarato). (4) BASSA e (5) COSMETICA: nello stato.
+- Review #1025 APPROVATO CON RISERVE (contaminare la finestra faceva tornare «non fidato» il lead appena confermato: cambiata strada), #1027 BOCCIATO (la notizia fissa copriva anche il Rifiuta: corretto), #1028 APPROVATO CON RISERVE (due cosmetiche).
+- Bot e verifica esterna su 64bd157a: APPROVATO CON RISERVE, nessuna alta o media; riserve nello stato (bot V-1: dopo il pull un /clear nella chat).
 
 ## Limiti dichiarati
 

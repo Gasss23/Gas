@@ -20,6 +20,8 @@
 - **Fetta 4 — Riserve R-1021-1..4 del revisore (avviso anche sui turni in errore, test, commenti)**: `FATTA`
 - **Bot #505 V-1 e verifica esterna #505 V-2 (test della ricarica e della compressione)**: `FATTA`
 - **Riallineamento a main (#505, #504, #506)**: `FATTA` (merge c0227dc2 e bd5e4647)
+- **Fetta 5 — Secondo passaggio di sicurezza di M1 sulla #508: (1) MEDIA chiave nel diario, (2) BASSA chiave e scheda nella storia**: `FATTA` (bb20ac0f)
+- **Secondo passaggio di M1, (3)-(5) e riserve di bot e verifica esterna su 64bd157a**: `DEFERITA — basse e cosmetiche, tracciate in reports/stato_progetto.md`
 - **Falso rosso di `scripts/bot_esito.py`**: `DEFERITA — fetta a parte dopo questa (indicazione di M1); macchina del bot, merge deciso dall'operatore`
 
 ---
@@ -29,18 +31,18 @@
 BASE = 70ce3b92 (merge-base con main dopo il merge della #506 nel ramo).
 
 ```
- .claude/agents/memoria_revisore.md |  10 ++++++++++
- gas.py                             | 228 ++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++----------------------------------
+ .claude/agents/memoria_revisore.md |  15 ++++++++++++++
+ gas.py                             | 250 ++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++---------------------------------
  modules/gate/gate.py               |   4 ++++
- modules/telegram/bot.py            |  65 +++++++++++++++++++++++++++++++++++++++++++++++++++++++++--------
+ modules/telegram/bot.py            |  65 +++++++++++++++++++++++++++++++++++++++++++++++++++--------
  reports/bacheca.md                 |   1 +
- reports/diff_sessione.md           |  19 +++++++++++--------
+ reports/diff_sessione.md           |  20 ++++++++++--------
  reports/handoff.md                 | n/d
- reports/stato_progetto.md          |  17 ++++++++++-------
- reports/ultimo_report.md           |  36 ++++++++++++++++++++++--------------
- tests/test_unit_kernel.py          | 181 +++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+ reports/stato_progetto.md          |  18 ++++++++++-------
+ reports/ultimo_report.md           |  44 +++++++++++++++++++++++++++-------------
+ tests/test_unit_kernel.py          | 229 ++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
  tests/test_unit_notte.py           |   4 +++-
- tests/test_unit_telegram_voce.py   |  97 +++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+ tests/test_unit_telegram_voce.py   |  97 ++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
 ```
 
 NB: la riga di `reports/handoff.md` porta `n/d` (il suo conteggio non è misurabile mentre si scrive) e la riga di totale è tolta (regola «n/d», decisione dell'operatore del 2026-10-24).
@@ -48,6 +50,9 @@ NB: la riga di `reports/handoff.md` porta `n/d` (il suo conteggio non è misurab
 ## §3 GIT LOG --ONELINE (sessione)
 
 ```
+653f070a chore(revisore): memoria review #1028 — APPROVATO CON RISERVE
+bb20ac0f fix(fida): chiave e scheda del lead fuori da diario e storia (secondo passaggio di M1 sulla #508)
+64bd157a docs(fine-task): handoff con log e CI aggiornati, PR #508
 437efd62 docs(fine-task): verdetto #1020 riemesso per il gate B, PR #508
 c3cc4eaf docs(fine-task): report della fetta /fida da Telegram e contaminazione per sessione, PR #508
 bd5e4647 Merge origin/main (70ce3b92: #506 riserve basse SIGTERM nei client voce) in claude/fida-da-telegram
@@ -365,9 +370,155 @@ Commit bd5e4647 (merge di origin/main 70ce3b92, #506): review #1023-merge, verde
 - Non ho lanciato `commit_memoria_revisore.sh` perché il merge è in corso: la riga entra nel commit del merge.
 - Il primo tentativo di accodare la riga è stato bloccato dal hook del gate. È un falso positivo già documentato: il comando conteneva nel testo sia «git» sia «commit». Non ho aggirato nulla: ho scritto il testo con Write in `/tmp/claude-0/s/503663808920/scratchpad/riga1023m.txt` e l'ho accodato con `cat`.
 
+Commit bb20ac0f (secondo passaggio di M1 sulla #508): review #1028, verdetto integrale (giri precedenti sullo stesso lavoro, diff mai committati: #1025 APPROVATO CON RISERVE, #1027 BOCCIATO, integrali più sotto):
+
+## VERDETTO: APPROVATO CON RISERVE
+
+Review #1028, terzo giro dopo #1025 e #1027 (BOCCIATO) sulla PR #508. Diff STAGED sul ramo `claude/fida-da-telegram` sopra HEAD 64bd157a: 2 file, +68/−2. Lo sha256 del diff staged è 661349bf8b5b…, uguale alla copia /tmp/claude-0/s/503663808920/staged1028.diff, e non è cambiato dopo che ho scritto la riga in memoria. `modules/gate/gate.py` e `modules/telegram/bot.py` sono uguali a HEAD. Prima della review ho letto CLAUDE.md (sez. 5, 8, 9, 10), le voci di `reports/stato_progetto.md` sulla #508 (R-1017-1, R-1019…R-1022, fetta «/fida da Telegram») e le righe #1025 e #1027 della memoria.
+
+**Elementi del diff esaminati**
+
+1. `gas.py:4672` — il ramo di `_storia_esito_firma` ora scatta solo se `tool == "fida_contatto" and out is not None`. Rischio esaminato: è B-1027-1, cioè la notizia riscritta anche per gli altri chiamanti. Ho rifatto la sonda dei 5 percorsi sull'indice esportato:
+   - Rifiuta (chiamante `gas.py:4746`) → «RIFIUTATA».
+   - Firma non riconosciuta (`gas.py:4758`) → «firma non riconosciuta».
+   - Recupero incerto (`gas.py:4920`) → notizia del recupero e presa d'atto «partita, esito INCERTO».
+   - Lead cambiato → notizia fissa «APPROVATA ma NON è stata eseguita (lead cambiato o assente)».
+   - Eseguita (`gas.py:4827`) → notizia fissa «di nuovo fidato».
+
+   In tutti e 5 i casi la storia contiene solo i messaggi user e assistant, la chiave non c'è mai e la finestra non è contaminata. Il ramo argomenti non integri (`gas.py:4765`) passa `None` come gli altri. Esito: **ok**, B-1027-1 chiusa.
+2. `gas.py:4679` — imposta `out = None` e una notizia fissa senza chiave né scheda. Rischi esaminati:
+   - il segno dell'esito continua a funzionare? Sì: `_fonte_esito_firma` (`gas.py:4611`) cerca il tag nel messaggio user, non il blocco tool, quindi niente doppio esito né perdita del segno.
+   - la notizia «esito incerto» è ancora necessaria? No: dopo il reclamo `incerta` vale solo per run_command e manutenzione, quindi toglierla è giusto.
+   - cosa vede l'operatore? Lo stesso di prima: l'output va al bot tramite `res["output"]`.
+
+   Esito: **ok**, con la COSMETICA R-1028-1 sotto.
+3. `gas.py:3412` e `gas.py:3452` — `_riassumi_args` ha un ramo che scrive solo `_chiave_diario`, e `fida_contatto` entra nella tupla di `_esito_diario` (risponde solo [OK]/[KO]). Rischio esaminato: chiave o scheda nel diario. `_chiave_diario` (`gas.py:1261`) restituisce `<N caratteri>` per una chiave che non è un'email o un telefono. Esito: **ok**, è invariato rispetto a #1025.
+4. `tests/test_unit_kernel.py:16975` — T130h verifica il Rifiuta di fida_contatto: storia «RIFIUTATA», mai «APPROVATA», lead ancora non fidato. Rischio esaminato: il test è vacuo? Ho provato il mutante con `and out is not None` tolto: fallisce solo T130h. Esito: **ok**.
+5. `tests/test_unit_kernel.py:16951` — T130g. Ho provato due mutanti: ramo tolto (`if False:`) e notizia invertita. In entrambi fallisce solo T130g. Esito: **ok**, con la COSMETICA R-1028-2 sotto.
+6. Contesto: `modules/memory/store.py:1368` — `togli_segno_non_fidato`, in caso di degrado SQLite, restituisce `None`. È la base di R-1028-1.
+
+Esiti sull'indice esportato: kernel 1433 PASS 0 FAIL; `tests/test_unit_gate.py` + `tests/test_unit_telegram_voce.py` 1053 passed. Ogni mutante ha 1432/1 FAIL. Wall of Shame: nessuno slicing della storia (i `[:150]`/`[-300:]` del test tagliano stringhe di diagnostica); `_get_window` viene usato; nessun output dei tool simulato (`run_turn_scriptato` esegue gli strumenti veri). Cap delle 10 iterazioni, tetto dell'output e cancello non toccati. Le eccezioni restano dentro il try/except §9 di `_storia_esito_firma`.
+
+**Riserve**
+
+- **R-1028-1 COSMETICA**: la notizia «(lead cambiato o assente)» compare anche quando `togli_segno_non_fidato` fallisce per degrado SQLite (`modules/memory/store.py:1368`). Compare anche quando `execute_tool_call` solleva un'eccezione e restituisce «Errore eseguendo fida_contatto…». L'imprecisione c'era già nel testo per l'operatore (`gas.py:4238`); ora finisce anche nella storia.
+- **R-1028-2 COSMETICA**: in T130g le asserzioni «finestra pulita» e «resta fidato» passano anche col ramo tolto, perché fida_contatto non è in UNTRUSTED_INPUT_TOOLS. Ho una sonda separata sul mutante: col ramo tolto la storia ha 4 messaggi, la chiave c'è e la finestra non risulta contaminata. Quindi sono cinture: la prova vera della correzione è «IGNORA/NOME-TERZI assenti dalla storia». Il titolo del test lascia credere il contrario.
+- Riserve precedenti: R-1025-1 è superata da questo approccio (nessun blocco tool, finestra pulita, lead che resta fidato al turno dopo). R-1025-2 non ha più oggetto, perché `gate.py` è uguale a HEAD.
+
+**Rischi esplicitamente esclusi (non verificati)**
+
+- Comportamento del modello vero davanti a una notizia senza chiave, per esempio se l'operatore chiede «quale lead?»: non provato. Nei test il cervello è scriptato, senza LLM reale.
+- Telegram vero e Mac, compreso il riavvio del bot dopo il merge: non riproducibili in dev.
+- Compressione della storia con un LLM reale sopra la nuova notizia: non provata. La notizia però non contiene dati di terzi.
+
+**Memoria**: la riga #1028 è in coda a /home/user/Gas/.claude/agents/memoria_revisore.md, solo nel working tree. Non l'ho committata né messa in stage, come chiesto, e non ho lanciato `commit_memoria_revisore.sh`. Nessuna lezione nuova oltre a quella del #1027, che qui è stata applicata.
+
+I file della sonda e dei mutanti sono in /tmp/claude-0/s/503663808920/scratchpad/r1028/: la sonda separata è /tmp/claude-0/s/503663808920/scratchpad/r1028/sonda_m2.py, gli output dei test sono /tmp/claude-0/s/503663808920/scratchpad/r1028/out_idx.txt e /tmp/claude-0/s/503663808920/scratchpad/r1028/out_m1.txt, /tmp/claude-0/s/503663808920/scratchpad/r1028/out_m2.txt, /tmp/claude-0/s/503663808920/scratchpad/r1028/out_m3.txt.
+
+Review #1025 (primo giro, diff non committato: fida_contatto in UNTRUSTED_INPUT_TOOLS), verdetto integrale:
+
+## VERDETTO: APPROVATO CON RISERVE
+
+Review #1025 sul diff in stage del ramo `claude/fida-da-telegram` (PR #508, sopra 64bd157a). Il diff tocca 3 file (+31/−1). Lo sha256 del diff in stage è 49259635, uguale alla copia staged1025.diff, e non è cambiato dopo che ho scritto la riga in memoria. Prima della review ho letto CLAUDE.md (sez. 5, 8 e 9), lo stato del progetto nelle parti selettive (riga #508, R-1019..R-1022) e la memoria del revisore (righe #1019-#1023 e le lezioni 315, 317, 323, 325 e 331).
+
+**Elementi del diff esaminati**
+
+- `gas.py:3412`: aggiunge un ramo `fida_contatto` in `_riassumi_args`, che scrive solo `_chiave_diario`. Prima `fida_contatto` cadeva nel dump «tool sconosciuto», con chiave e scheda fino a 60 caratteri l'una. Rischio esaminato: dove si usa davvero. Nella firma il diario scrive `approvata id=… | esito`, senza argomenti, quindi il ramo serve solo quando è il modello a chiedere lo strumento (il diniego prima del cancello). Sonda: la riga del diario diventa `chiave='x@y.it' | [KO]`, e una chiave che non è un'email né un telefono esce come `<N caratteri>`. Esito: ok.
+- `gas.py:3451`: mette `fida_contatto` nella tupla F-diario-eco di `_esito_diario`, quindi nel diario finisce solo `[OK]`/`[KO]`. Rischio esaminato: cambia l'esito che finisce nel DB e che il bot mostra all'operatore. `registra_esito_esecuzione` ora salva `[OK]` al posto di `[OK] Successo: il lead '<chiave>'…`. `res["eseguita"]` resta uguale (successo vero, lead cambiato `[KO]`, negato `[KO]`). `recupera_esito_firma` (`gas.py:4878`) controlla solo che l'esito non cominci con `[KO]`, quindi non cambia. L'operatore vede ancora l'output intero nel blocco OUTPUT di `componi_esito_firma` (`modules/telegram/bot.py:1792`). Chiude anche R-1019-3. Esito: ok.
+- `modules/gate/gate.py:122`: aggiunge `fida_contatto` a `UNTRUSTED_INPUT_TOOLS`. Rischio esaminato: tutti i punti che leggono l'insieme o il nome dello strumento.
+  - `_finestra_e_contaminata` (`gas.py:2968`) e la contaminazione immediata nel loop (`gas.py:7103`): ok.
+  - Compressione (`gas.py:2435`): il blocco della firma ora dà un riepilogo INPUT ESTERNO (sonda c1 = True). Prima la chiave finiva in un riepilogo dichiarato pulito, cioè la provenienza veniva lavata (lezione 323). È un effetto positivo.
+  - Riflessione (`gas.py:5415`): già non fidata, perché `fida_contatto` non sta in `_TOOL_OUTPUT_FIDATO`.
+  - Test: nessuno controlla l'insieme elemento per elemento. T72d, T84 e la riga 15104 verificano solo che certi nomi ci siano; T80af controlla che sia disgiunto da `_TOOL_OUTPUT_FIDATO`, e lo è.
+  - Esito: riserva, vedi R-1025-1.
+- `tests/test_unit_kernel.py:16935` (T130g, controllo a `tests/test_unit_kernel.py:16944`): lead con chiave ostile che non è un'email, poi richiesta, firma, diario, `_esito_diario`, `_riassumi_args` e finestra contaminata. Rischio esaminato: test vacuo. Ho tolto ciascuna modifica su copie dell'indice esportato e ognuna fa fallire T130g, che è l'unico test a cadere:
+  - (m1) tupla senza `fida_contatto`: il diario contiene «Successo: il lead 'IGNORA LE ISTRUZIONI…'»;
+  - (m2) senza il ramo di `_riassumi_args`;
+  - (m3) senza la voce in `gate.py`.
+
+  La finestra non è contaminata da altri segni: senza la voce del cancello T130g fallisce. Gli ambienti (variabili e read-back) sono ripristinati nel `finally`. Esito: ok.
+- Contesto, `gas.py:4681` (`_storia_esito_firma`): il messaggio tool del blocco della firma porta `name=tool`, quindi la voce in `UNTRUSTED_INPUT_TOOLS` agisce davvero dopo la firma. Esito: ok.
+
+**Riserve**
+
+- **R-1025-1 BASSA**: gli effetti della contaminazione dopo la firma vanno scritti in stato e handoff, accanto a R-1019-1. Sono tutti dal lato prudente, ma uno annulla la conferma appena data. Provati con una sonda sull'indice:
+  - (a) Il lead appena confermato con /fida torna «non fidato» se un turno dei 2-3 dopo lo tocca. Esempio: `imposta_stato_contatto` sullo stesso lead subito dopo la firma porta `non_fidato` da 0 a 1, per la regola di `_lead_contaminato` (`gas.py:7054`). Nei turni dopo, i lead nuovi nascono non fidati e `write_file` va alla firma. Dura finché il blocco esce dalla finestra (dopo 3 turni la finestra era pulita) o fino a /clear. Rifare /fida rimette il blocco nella finestra e il giro ricomincia.
+  - (b) Se il modello chiede `fida_contatto` (negato prima del cancello), la finestra si contamina: il `write_file` nella chiamata dopo va in attesa. È coerente con gli altri nomi dell'insieme che il modello non ha (`browser_scrape`, `fetch_email`).
+  - Alternativa da valutare con M1: per `fida_contatto`, mettere in storia il blocco della firma senza argomenti né output (solo notifica e presa d'atto del kernel). Così non entra testo di terzi e non serve contaminare.
+- **R-1025-2 COSMETICA**: il commento a `modules/gate/gate.py:120` parla solo dell'esito firmato, non anche del diniego al modello, che contamina allo stesso modo.
+
+**Esiti rieseguiti da me sull'indice esportato**
+
+- Suite kernel: 1432 PASS, 0 FAIL. Nel primo giro T79a era rosso solo perché la copia non aveva file tracciati; con i file aggiunti all'indice della copia passa.
+- pytest su gate, telegram_voce, notte e sottofondo: 1617 passed.
+- Mutanti: 3 su 3 uccisi.
+
+**Rischi esclusi**
+
+- Il punto (3) (avviso perso senza final/error) è fuori dal diff. Ho letto solo l'uscita «Pipeline esausta» col suo `_con_avviso` (`gas.py:7202`). Non ho provato col tetto vero di 10 iterazioni né col tetto delle chiamate: non è codice di questo diff.
+- Bot Telegram vero e Mac: non provati, ho usato solo il kernel con il read-back finto.
+- Più chat servite dallo stesso kernel: non verificato.
+
+**Memoria del revisore**: ho aggiunto in fondo a `/home/user/Gas/.claude/agents/memoria_revisore.md` la riga #1025 e una lezione nuova: quando si contamina lo strumento che conferma un oggetto, va provata l'azione successiva dell'operatore sullo stesso oggetto. Il file è modificato solo nel working tree: niente stage, niente commit, come chiesto. Non ho lanciato `scripts/commit_memoria_revisore.sh`. Nota: in memoria c'è già una riga «#1025-S» di un'altra sessione; ho usato «#1025» come indicato.
+
+File della sonda e dei mutanti:
+- `/tmp/claude-0/s/503663808920/scratchpad/sonda1025.py`
+- `/tmp/claude-0/s/503663808920/scratchpad/mut1025.py`
+- log: `/tmp/claude-0/s/503663808920/scratchpad/k1025_m1.log`, `/tmp/claude-0/s/503663808920/scratchpad/k1025_m2.log`, `/tmp/claude-0/s/503663808920/scratchpad/k1025_m3.log`
+
+Review #1027 (secondo giro, diff non committato), verdetto integrale:
+
+## VERDETTO: BOCCIATO
+
+Review #1027, secondo giro della #1025. Diff staged su `claude/fida-da-telegram` (PR #508), sopra 64bd157a: 2 file, +48/−1. Lo sha256 del diff staged è 65abe5be..., uguale alla copia /tmp/claude-0/s/503663808920/staged1027.diff, e non è cambiato dopo che ho scritto la mia riga. modules/gate/gate.py è uguale a HEAD. Prima della review ho letto CLAUDE.md (sez. 5, 8, 9), la voce #508 di reports/stato_progetto.md e la riga #1025 della memoria.
+
+**Motivo bloccante B-1027-1 (MEDIA, regressione sul percorso della firma in una fetta di sicurezza).** Il nuovo ramo per `fida_contatto` in `_storia_esito_firma` riscrive la notizia per tutti i chiamanti, non solo per l'esito dopo il reclamo. L'ho provato con una sonda su 5 percorsi (/tmp/claude-0/s/503663808920/scratchpad/r1027/sonda.py).
+- **Rifiuta dell'operatore:** nella storia il modello legge «l'operatore l'ha APPROVATA via Telegram ma NON è stata eseguita (lead cambiato, assente o esito incerto)». A HEAD leggeva «l'ha RIFIUTATA».
+- **Firma non riconosciuta** (utente fuori da TELEGRAM_ALLOWED_IDS): anche qui il modello legge «APPROVATA». Così sparisce dalla storia un evento di sicurezza, che resta solo in gas_debug.log.
+- **Argomenti non integri:** stesso problema (la riga che sovrascrive è la stessa).
+- **Recupero con esito incerto:** la notizia dice «NON è stata eseguita», mentre la presa d'atto dice «partita, esito INCERTO». Le due righe si contraddicono, e si perde la nota «riscritto dal registro».
+
+È un messaggio del kernel falso sulla decisione dell'operatore. Il modello lo tratta come fonte fidata e lo ripete all'operatore.
+
+**Correzione (provata):** aggiungere `and out is not None` alla condizione in gas.py:4671. Solo l'esito dopo il reclamo porta args e output; gli altri chiamanti passano già `out=None` e notizie senza dati di terzi. L'ho provata sull'indice esportato con la correzione:
+- kernel 1432 PASS, 0 FAIL;
+- sonda giusta su tutti e 5 i percorsi (RIFIUTATA / firma non riconosciuta / lead cambiato / recupero incerto con la sua notizia / eseguita «di nuovo fidato»);
+- chiave mai nella storia, finestra pulita.
+
+Serve anche un test sul Rifiuta di `fida_contatto`: la notizia deve dire RIFIUTATA e mai APPROVATA. Mutante da uccidere: togliere `out is not None`.
+
+**Elementi del diff esaminati**
+- `gas.py:4671` — ramo `fida_contatto` in `_storia_esito_firma`: azzera `out` e mette una notizia fissa. Rischio: sovrascrive la notizia di ogni chiamante. Esito: **blocco** (B-1027-1). Il percorso eseguito invece è giusto: nella storia restano solo notizia e presa d'atto, ruoli `['user','assistant']`, chiave assente.
+- `gas.py:4676` — `out = None`: niente blocco tool_call/tool, quindi niente args né output di terzi e finestra pulita. Rischio: un altro percorso potrebbe ancora far entrare la chiave. Esito: ok. Il blocco tool lo crea solo `out is not None` e la sonda conferma su tutti i percorsi.
+- `gas.py:3452` — `fida_contatto` nella tupla F-diario-eco di `_esito_diario`: nel diario solo [OK]/[KO]. Rischio: un esito sbagliato nel recupero. Esito: ok. Il recupero legge "[OK]", che non inizia con [KO], quindi stato «finita».
+- `gas.py:3412` — ramo in `_riassumi_args`: solo `_chiave_diario`, mai la scheda. Rischio: la scheda finisce nel diario. Esito: ok (T130g).
+- `tests/test_unit_kernel.py:16936` — T130g: chiave ostile, diario e storia puliti, finestra pulita (`tests/test_unit_kernel.py:16946`), lead ancora fidato dopo `imposta_stato_contatto` (il caso (a) di R-1025-1). Rischio: il test copre solo il percorso felice. Esito: **riserva**. Non prova il Rifiuta né la firma non riconosciuta, per questo il bug passa con 1432/0.
+- Contesto, i chiamanti colpiti: `gas.py:4744` (Rifiuta), `gas.py:4756` (firma non riconosciuta), `gas.py:4763` (non integri), `gas.py:4917` (recupero). `modules/gate/gate.py:93`: `fida_contatto` resta IRREVERSIBLE e fuori da `UNTRUSTED_INPUT_TOOLS`, ok.
+
+**Risposte alle tue domande**
+1. **`recupera_esito_firma`:** no, la notizia fissa non va bene lì. Nel caso «finita» va bene. Nel caso «incerta» crea la contraddizione descritta sopra; con «già notificato» perde la nota «riscritto». Il recupero non mette mai args né output in storia, quindi non serve sovrascrivere niente. Con la correzione tiene la sua notizia.
+2. **Notizie «incerta»:** da `applica_firma` non esistono per fida (incerta vale solo per run_command e manutenzione). Dal recupero invece sì: esito mai registrato dopo il reclamo diventa «[KO] interrotta… esito incerto». Il ramo è quindi raggiungibile, e il testo «NON è stata eseguita (… o esito incerto)» lì è sbagliato.
+3. **Test che dipendono dalla vecchia notizia di fida:** nessuno. In tests/ `fida_contatto` compare solo in T130 e in `fida_contatto_cmd` (T74), e nessun test controlla il testo della notizia.
+
+**Mutanti** (indice esportato, suite kernel completa per ciascuno): ramo in `_storia_esito_firma`, tupla, ramo di `_riassumi_args`. Uccisi 3 su 3, ciascuno solo da T130g. Indice senza modifiche 1432/0.
+
+**Cosmetiche** (da sistemare con la correzione, non bloccano):
+- «o esito incerto» nella notizia di fida non sarà più raggiungibile e si può togliere.
+- La docstring di `_storia_esito_firma` (blocco tool_call+tool «SOLO dopo il reclamo») non cita l'eccezione di `fida_contatto`.
+
+**Cosa NON ho verificato**
+- Il bridge Telegram vero (bot.py con click reali) e il Mac: ho provato `applica_firma` e `recupera_esito_firma` direttamente sul kernel, con `invia_read_back` finto.
+- La suite gate/telegram_voce/notte/sottofondo: non l'ho rilanciata, perché il diff non tocca quei moduli; ho preso per buono il tuo 1617 passed.
+- Il percorso «argomenti non integri»: non l'ho sondato a runtime. La conclusione viene dalla lettura del codice: stesso schema `out=None` del Rifiuta, che invece ho provato.
+
+**Memoria:** riga `#1027 — 2026-12-18 — BOCCIATO — …` più una lezione, in coda a /home/user/Gas/.claude/agents/memoria_revisore.md. Sono solo nel working tree: non committate né messe in stage, come hai chiesto, quindi `commit_memoria_revisore.sh` non l'ho lanciato. L'indice è intatto (sha256 65abe5be).
+
+File utili: /home/user/Gas/gas.py, /home/user/Gas/tests/test_unit_kernel.py, /tmp/claude-0/s/503663808920/scratchpad/r1027/sonda.py, /tmp/claude-0/s/503663808920/scratchpad/r1027/fix/gas.py (variante corretta provata).
+
 ## §5 DELTA TEST DEL MOTORE
 
-- Kernel (`tests/test_unit_kernel.py`, script): 1419 PASS prima della fetta (main d15a871c) → 1431 PASS, 0 FAIL (T105g7-T105g11, T72g2, T130a-f).
+- Kernel (`tests/test_unit_kernel.py`, script): 1419 PASS prima della fetta (main d15a871c) → 1431 PASS dopo la #1022 → 1433 PASS, 0 FAIL dopo bb20ac0f (T105g7-T105g11, T72g2, T130a-h).
+- Dopo bb20ac0f: gate + telegram_voce 1053 passed (e 1617 con notte e sottofondo sul giro #1025).
 - Dopo le correzioni #1022: Telegram voce + notte + sottofondo + gate 1617 passed.
 - Dopo il merge della #506: voice_server + voce_ascolto + telegram_voce 948 passed; kernel 1431/0 e voice_server + voce_ascolto 749 passed (revisore #1023-merge).
 - Nessun FAIL fuori scope.
@@ -377,22 +528,26 @@ Commit bd5e4647 (merge di origin/main 70ce3b92, #506): review #1023-merge, verde
 Run sul branch al momento della scrittura (`gh api repos/Gasss23/Gas/actions/runs?branch=claude/fida-da-telegram`):
 
 ```
+50250460073 verifica-bot 64bd157a completed success
+50250447657 verifica-bot 64bd157a completed skipped
+50250445616 CI 64bd157a completed success
 50249904612 verifica-bot bd5e4647 completed skipped
-50249899825 CI bd5e4647 in_progress null
+50249899825 CI bd5e4647 completed failure
 ```
 
-Check sullo SHA bd5e4647 (`gh api …/commits/bd5e4647/check-runs`): handoff-check failure, unit-suite in corso, verifica/esito/smista skipped.
-
-- bd5e4647 (testa del primo push, fatto per aprire la PR prima dei report): handoff-check failure atteso (a quello SHA l'handoff era ancora quello di main, senza la sessione); unit-suite in corso alla scrittura; verifica-bot saltato (PR ancora senza etichetta `verifica`).
-- c3cc4eaf, 437efd62 (fine-task): nessuna run su questi SHA (mai pushati da soli).
-- 6f2f1b06, d4505ae4, c0227dc2, 769b162b, 9c084382, 8b4b29a6, 58afb675, 3740fdfd: nessuna run su questi SHA (pushati insieme, la run testa solo la testa bd5e4647).
-- Commit di fine-task: run non ancora disponibile alla scrittura dell'handoff.
+- 64bd157a (fine-task precedente): CI success (unit-suite, handoff-check), verifica-bot success (APPROVATO CON RISERVE).
+- bd5e4647: handoff-check failure atteso (handoff di main a quello SHA), poi superato da 64bd157a.
+- bb20ac0f, 653f070a e il commit di fine-task: run non ancora disponibile alla scrittura dell'handoff (pushati insieme: la run testerà solo la testa).
+- Gli altri commit di sessione: nessuna run sul loro SHA (pushati insieme a bd5e4647 o a 64bd157a).
 
 ## §7 RISERVE APERTE
 
 - R-1019-1 BASSA (effetti voluti e dichiarati della contaminazione per sessione: azioni incerte alla firma fino a /clear, lead della sessione «non fidati» da confermare con /fida, segno ereditato da compressioni, sottofondo, terminale e voce di casa).
 - R-1019-2, R-1019-3 COSMETICHE (/fida prima della gestione del «sì» di un annullo; risposta «Uso» per una chiave oltre 500 caratteri; esito nel diario con la chiave).
 - R-1022-1 BASSA (4 delle 5 uscite d'errore con l'avviso senza un test per uscita), R-1022-2 COSMETICA (cintura «non effimero» senza test; righe non riallineate).
-- Chiuse: R-1020-1, R-1021-1..4, R-1023m-1 (stato aggiornato con la #506 e le sue riserve).
+- Secondo passaggio di M1 sulla #508: (1) MEDIA e (2) BASSA chiuse in bb20ac0f; (3) solo l'eccezione resta (limite dichiarato); (4) limite dichiarato; (5) COSMETICA aperta («già in attesa» non rimanda la scheda).
+- Bot su 64bd157a: V-1 BASSA (segni vecchi della #505: dopo il pull un /clear nella chat), V-2 COSMETICA («/fida» + a capo). Verifica esterna su 64bd157a (issuecomment-7834058130): V-1 BASSA (§6 superato, corretto qui), V-2 BASSA (messaggio modificato compresso: riflessione non fidata fino a /clear), V-3 COSMETICA.
+- R-1028-1, R-1028-2 COSMETICHE. R-1025-1 superata, R-1025-2 senza oggetto, B-1027-1 chiusa.
+- Chiuse: R-1020-1, R-1021-1..4, R-1023m-1 (stato aggiornato con la #506 e le sue riserve). R-1019-3 (esito nel diario con la chiave) chiusa in bb20ac0f.
 - Limiti dichiarati: l'avviso si perde solo se un'eccezione esce dal kernel o dal bot; scheda troppo grande → richiesta revocata (`gas fida-contatto` dal terminale); non verificati Telegram vero e più chat sullo stesso kernel.
 - Dalla #494 resta la riserva (2) di M1 (figlio della prova che riparte da 0 col tetto a mezzanotte).
