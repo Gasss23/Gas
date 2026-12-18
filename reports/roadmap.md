@@ -26,7 +26,7 @@ Le sigle tra parentesi (es. R-203-2) servono solo a ritrovare la voce nei file.
 | R4 | Protezioni di base: backup cifrato, repo chiuso agli estranei | ⏳ 👤 |
 | R5 | Server sempre acceso (Netcup) | ⏳ 👤 |
 | R6 | Le mani: web, mail, social, notifiche (missioni M1 e M2) | ⏳ |
-| R7 | Direttore v2: compiti lunghi che riprendono dopo un crash (M3) | 🔄 fette 1-5 fatte (nov-dic), fetta 6 in PR #488 e #490 (17 dic) |
+| R7 | Direttore v2: compiti lunghi che riprendono dopo un crash (M3) | 🔄 fette 1-5 fatte (nov-dic), fetta 6 mergiata (#488, 18 dic); `in_sottofondo` da testo e prova M1 nelle PR #490, #491, #494 |
 | R8 | Voce "Jarvis" sempre disponibile (M5) | 🔄 ascolto sul Mac col modello italiano; h24 🔒 R5 |
 | R9 | Imparare da solo | 🔄 riflessione automatica fatta |
 | R10 | Aggiustarsi e programmarsi da solo, dentro il recinto | 🔄 ponte e Mani alla voce F2-F4; F5 spento; resto 🔒 R5 |
