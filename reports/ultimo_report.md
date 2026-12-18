@@ -27,6 +27,7 @@ Sotto-chat di M1, ramo `claude/voce-sessione-basse`, PR #498.
 
 1. Merge di origin/main 6fe062ed (la #497) nel ramo, commit ba0ea30a: nessun file di codice toccato da entrambi i lati; report con la regola 3 (tolte da «PR aperte» #495 e #497, aggiunta la riga delle riserve basse della #497). Review #1009-S-merge APPROVATO CON RISERVE, una sola COSMETICA (R-1009SM-1, «Ultimo aggiornamento» e mergiate nello stato), chiusa in d594d2c2. Test voce server + Telegram voce: 434 passed, 0 failed.
 2. Merge di origin/main 0cae26ae (la #493 della chat CRM, solo documenti) nel ramo, commit c345217c: solo report e memoria, nessun file del perimetro di review (revisore non richiesto). Stato: #493 tra le mergiate, verdetti del bot portati dalla chat CRM tenuti, riga #498 e riserve #497/#496 del ramo.
+3. Merge di origin/main 254ad878 (la #500 della chat CRM, solo documenti) nel ramo, commit 33578050: solo `reports/stato_progetto.md` (#500 tra le mergiate, righe #498 e #499, riserve della #493 tenute); nessun file del perimetro di review.
 
 ## Anomalia
 

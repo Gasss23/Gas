@@ -23,16 +23,16 @@
 
 ## §2 GIT DIFF --STAT (sessione)
 
-BASE = 0cae26ae (merge-base con main dopo il merge della #493 nel ramo).
+BASE = 254ad878 (merge-base con main dopo il merge della #500 nel ramo).
 
 ```
  .claude/agents/memoria_revisore.md |   6 ++++++
  modules/voice/server.py            |  77 ++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++---------------
- reports/diff_sessione.md           |  24 +++++++++++++++++-------
+ reports/diff_sessione.md           |  23 +++++++++++++++++------
  reports/handoff.md                 | n/d
  reports/proposta_voce_sicura.md    |   3 ++-
- reports/stato_progetto.md          |  10 +++++-----
- reports/ultimo_report.md           |  40 ++++++++++++++++++++++++----------------
+ reports/stato_progetto.md          |   9 +++++----
+ reports/ultimo_report.md           |  34 +++++++++++++++++++++++++---------
  tests/test_unit_voice_server.py    | 149 +++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++----------
 ```
 
@@ -41,6 +41,8 @@ NB: la riga di `reports/handoff.md` porta `n/d` (il suo conteggio non è misurab
 ## §3 GIT LOG --ONELINE (sessione)
 
 ```
+33578050 Merge origin/main (#500) in claude/voce-sessione-basse
+797c7a59 docs(fine-task): handoff e report della #498 dopo i merge di main (#497, #493)
 c345217c Merge origin/main (#493) in claude/voce-sessione-basse
 d594d2c2 docs(fine-task): handoff della #498 dopo il merge di main (#497)
 ba0ea30a Merge origin/main (#497) in claude/voce-sessione-basse
@@ -51,7 +53,7 @@ fe4a9283 fix(voce): riserve basse della #496 nel server voce: scadenza su orolog
 b81e6070 chore(revisore): memoria review #1005 — APPROVATO CON RISERVE
 ```
 
-NB: il commit di fine-task che contiene questo file non compare in questo log, per costruzione. d594d2c2 conteneva solo `reports/stato_progetto.md` (handoff e report rimasti fuori per un comando bloccato dal gate): li porta questo commit di fine-task.
+NB: il commit di fine-task che contiene questo file non compare in questo log, per costruzione. d594d2c2 conteneva solo `reports/stato_progetto.md` (handoff e report rimasti fuori per un comando bloccato dal gate): li ha portati 797c7a59.
 
 ## §4 VERDETTO DEL REVISORE (per commit motore)
 
@@ -172,6 +174,8 @@ Review #1009-S-merge. È il merge in corso di origin/main 6fe062ed (la #497, fir
 
 Commit c345217c (merge di origin/main 0cae26ae, la #493, solo report e memoria): nessun file del perimetro di review, revisore non richiesto.
 
+Commit 33578050 (merge di origin/main 254ad878, la #500, solo `reports/stato_progetto.md`): nessun file del perimetro di review, revisore non richiesto.
+
 ## §5 DELTA TEST DEL MOTORE
 
 - Nessuna modifica a `gas.py` né ai test del kernel; la suite del kernel non è stata rieseguita (il diff tocca solo il server voce).
@@ -183,6 +187,8 @@ Commit c345217c (merge di origin/main 0cae26ae, la #493, solo report e memoria):
 Run sul branch al momento della scrittura (`gh api repos/Gasss23/Gas/actions/runs?branch=claude/voce-sessione-basse`):
 
 ```
+50202618773 verifica-bot 797c7a59 completed success
+50202615997 CI 797c7a59 completed success
 50199386737 verifica-bot d594d2c2 completed success
 50199383885 CI d594d2c2 completed success
 50196752941 verifica-bot cb16e8a2 completed success
@@ -194,7 +200,8 @@ Run sul branch al momento della scrittura (`gh api repos/Gasss23/Gas/actions/run
 
 - 0b5e280c: CI failure (handoff non ancora aggiornato, prima del fine-task); chiusa da cb16e8a2 (CI e verifica-bot success).
 - ba0ea30a e d594d2c2: pushati insieme, run su d594d2c2 (CI e verifica-bot success); nessuna run propria su ba0ea30a.
-- c345217c (merge della #493) e commit di fine-task: run non ancora disponibili alla scrittura dell'handoff.
+- c345217c e 797c7a59: pushati insieme, run su 797c7a59 (CI e verifica-bot success; bot APPROVATO CON RISERVE, solo BASSE).
+- 33578050 (merge della #500) e commit di fine-task: run non ancora disponibili alla scrittura dell'handoff.
 
 ## §7 RISERVE APERTE
 
