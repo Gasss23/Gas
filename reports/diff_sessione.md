@@ -1,20 +1,20 @@
-# Diff della sessione — 2026-12-17 — Firme a voce: riserve basse della #489
+# Diff della sessione — 2026-12-18 — Firme a voce: riserve basse dopo la #495
 
-Ramo `claude/voce-firme-basse`, base origin/main 57bb9871. Si riscrive a ogni sessione; la storia completa sta in git.
+Ramo `claude/voce-firme-basse2`, base origin/main 3cd44faf. Si riscrive a ogni sessione; la storia completa sta in git.
 
 - `modules/telegram/bot.py`:
-  - la firma a voce la chiude solo il suo mittente (`prendi_di`/`togli_di`);
-  - risposta di ripiego dopo `resolve_approval`;
-  - «Procedi» senza firma né richieste in coda non tocca la domanda «sì»;
-  - filtro del testo letto a voce: domini, email, alfabeto.
+  - la firma la chiude solo un messaggio non inoltrato del suo mittente;
+  - nuovo `_FirmeVoce.aperta`, che legge senza togliere;
+  - l'offerta non sovrascrive la firma di un altro membro;
+  - filtro del testo: IP, «esempio_.it», `_ACCENTATE_AMMESSE`;
+  - commenti allineati.
 - `tests/test_unit_telegram_voce.py`: test nuovi su:
-  - altro membro (testo, foto, vocale non capito);
-  - esito illeggibile;
-  - spia su `conferma_annullo`;
-  - domini, email e omoglifi;
-  - casi italiani che restano rileggibili.
+  - inoltri dell'operatore in tutti i rami;
+  - firma di B, aperta o scaduta;
+  - ripiego «NON registrata»;
+  - segni, lettere e IP;
+  - accenti e numeri che restano rileggibili.
 - `reports/design_cancello.md`: §4g aggiornata.
-- `reports/roadmap.md`: R8, riga di ElevenLabs corretta e riga delle firme a voce.
-- `reports/stato_progetto.md`: #487 e #489 tolte dalle PR aperte, riserve della #489 aggiornate.
+- `reports/stato_progetto.md`: riga della #497.
 - `reports/ultimo_report.md`, `reports/handoff.md`, `reports/diff_sessione.md`: report di fine task.
-- `.claude/agents/memoria_revisore.md`: righe #998, #999 e #1000.
+- `.claude/agents/memoria_revisore.md`: righe #1001-VOCE e #1002-VOCE (commit del revisore) e nota sulla riga #1001.
