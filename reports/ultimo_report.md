@@ -2,7 +2,7 @@
 
 ## DECISIONI UMANE RICHIESTE
 
-1. Merge della PR #526 secondo CLAUDE.md §10 (la mergia M1). Tocca il cancello (`modules/gate/gate.py`, solo un divieto in più): per il merge autonomo esteso serve il secondo passaggio leggero di M1, oppure il «mergia» dell'operatore.
+1. Merge della PR #526: decide l'operatore («mergia»). Il bot dà verifica-bot neutral perché la PR tocca `tests/test_unit_gate.py` (macchina del bot), con verdetto testuale APPROVATO CON RISERVE senza riserve medie o alte; secondo passaggio di M1 OK.
 2. Numeri del tetto da scegliere dall'operatore (spento di default): nel `.env` del Mac `GAS_VOCE_TTS_CARATTERI_GIORNO` (caratteri al giorno mandati a ElevenLabs) e `GAS_VOCE_STT_GIORNO` (trascrizioni al giorno a Groq). Dopo il merge: `git pull` in `~/Gas` e riavvio di server voce, ascolto e bot Telegram.
 
 ## Esito
@@ -10,11 +10,13 @@
 - **Riserve della #524 nello stato** (le due note cosmetiche del bot sull'head mergiato): `FATTA`.
 - **Tetto giornaliero di consumo della voce** (R8, scelto con M1): `FATTA` — `modules/voice/tetto.py`; `synthesize_speech` e `transcribe_audio` rifiutano senza chiamata (429) a tetto raggiunto, i chiamanti ripiegano sul solo testo; conto protetto dal cancello (livello 3); spento di default.
 - **R-1057-1 (media)** (le suite pytest consumavano il conto vero con il tetto esportato dal `.env`): `FATTA` — `tests/conftest.py` spegne i tetti e sposta il conto in una cartella finta.
+- **R-1058-1** (giorno salvato nel futuro che bloccava il conto): `FATTA` nel terzo giro, su richiesta del secondo passaggio di M1 (review #1059).
+- **Verifica esterna V-1** (`.gas_voce_uso` assente dai percorsi vietati di `gas.py`, segnata media): docstring corretta; sondata dal revisore #1059 a cancello saltato, il conto è negato da due controlli e manca solo il terzo strato (bassa, = R-1057-5, dopo la #518/#519).
 - **R-1057-5** (ascolto senza schermo, `gas.py` e T68s del kernel senza `.gas_voce_uso`) e il test di concorrenza: `DEFERITA — file della #518/#519 o basse, nello stato`.
 
-Review: #1057 e #1058 APPROVATO CON RISERVE (aperte R-1058-1 bassa, R-1057-2 e R-1057-5 basse, R-1058-2/3 cosmetiche, nello stato).
+Review: #1057, #1058 e #1059 APPROVATO CON RISERVE (aperte R-1059-1/2, R-1057-2 e R-1057-5 basse, R-1059-3 e R-1058-2/3 cosmetiche, nello stato).
 
-Test: TTS + STT + cancello + voce Telegram 1323 passed (prima 1307, contati su main).
+Test: TTS + STT + cancello + voce Telegram 1328 passed (prima 1307, contati su main).
 
 ## Anomalie
 

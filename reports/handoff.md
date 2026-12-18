@@ -6,7 +6,7 @@
 
 ## §0 DECISIONI UMANE RICHIESTE
 
-1. Merge della PR #526 (https://github.com/Gasss23/Gas/pull/526) secondo CLAUDE.md §10 (la mergia M1). Tocca il cancello (un divieto in più): secondo passaggio leggero di M1 o «mergia» dell'operatore.
+1. Merge della PR #526 (https://github.com/Gasss23/Gas/pull/526): decide l'operatore («mergia»): verifica-bot neutral perché la PR tocca `tests/test_unit_gate.py` (macchina del bot); verdetto testuale del bot APPROVATO CON RISERVE senza riserve medie o alte; secondo passaggio di M1 OK.
 2. Numeri del tetto da scegliere dall'operatore nel `.env` (`GAS_VOCE_TTS_CARATTERI_GIORNO`, `GAS_VOCE_STT_GIORNO`); dopo il merge pull e riavvio di server voce, ascolto e bot Telegram.
 
 ---
@@ -16,28 +16,30 @@
 - **Fetta 1 — note cosmetiche della #524 nello stato**: `FATTA`.
 - **Fetta 2 — tetto giornaliero di consumo della voce** (R8): `FATTA`. `modules/voice/tetto.py`, innesti in `tts.py` e `stt.py`, divieto nel cancello, `tests/conftest.py`.
 - **R-1057-1 (media)**: `FATTA` nel secondo giro (review #1058).
-- **R-1058-1, R-1057-2, R-1057-5, test di concorrenza, R-1058-2/3**: `DEFERITA — basse o cosmetiche, o file della #518/#519; nello stato`.
+- **R-1058-1**: `FATTA` nel terzo giro (review #1059), su richiesta del secondo passaggio di M1.
+- **Verifica esterna V-1** (secondo strato in `gas.py`): docstring corretta; sondata dal revisore #1059, gravità bassa (= R-1057-5).
+- **R-1059-1/2, R-1057-2, R-1057-5, test di concorrenza, R-1059-3, R-1058-2/3**: `DEFERITA — basse o cosmetiche, o file della #518/#519; nello stato`.
 
 ---
 
 ## §2 GIT DIFF --STAT (sessione)
 
 ```
- .claude/agents/memoria_revisore.md |   6 ++++++
+ .claude/agents/memoria_revisore.md |   9 +++++++++
  .gitignore                         |   4 ++++
  modules/gate/gate.py               |   2 ++
  modules/voice/stt.py               |   6 +++++-
- modules/voice/tetto.py             | 117 +++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+ modules/voice/tetto.py             | 122 +++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
  modules/voice/tts.py               |   6 +++++-
  reports/diff_sessione.md           |  19 +++++++++++--------
  reports/handoff.md                 | n/d
  reports/roadmap.md                 |   2 +-
  reports/stato_progetto.md          |   6 ++++--
- reports/ultimo_report.md           |  24 ++++++++++--------------
+ reports/ultimo_report.md           |  26 ++++++++++++--------------
  tests/conftest.py                  |  11 +++++++++++
  tests/test_unit_gate.py            |   3 +++
  tests/test_unit_voice_stt.py       |  26 ++++++++++++++++++++++++++
- tests/test_unit_voice_tts.py       |  83 +++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+ tests/test_unit_voice_tts.py       |  84 ++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
 ```
 
 NB: regola «n/d» — il conteggio di `reports/handoff.md` non è misurabile al momento della scrittura; riga di totale tolta.
@@ -45,6 +47,9 @@ NB: regola «n/d» — il conteggio di `reports/handoff.md` non è misurabile al
 ## §3 GIT LOG --ONELINE (sessione)
 
 ```
+1adc1c89 voce: il conto del tetto riparte a ogni giorno diverso da oggi
+c518b549 chore(revisore): memoria review #1059 — APPROVATO CON RISERVE
+ac54335d docs(fine-task): report del tetto giornaliero della voce, PR #526
 5fd3478c voce: tetto giornaliero di consumo per sintesi e trascrizione
 14d08d30 chore(revisore): memoria review #1058 — APPROVATO CON RISERVE
 cf2cd70a chore(revisore): memoria review #1057 — APPROVATO CON RISERVE
@@ -133,10 +138,65 @@ Sonde e copie usate:
 - `/tmp/claude-0/s/503663808920/scratchpad/sonde1058/conc.py`
 - `/tmp/claude-0/s/503663808920/scratchpad/staged1058.diff`
 
+Commit 1adc1c89 — terzo giro, review #1059 (verdetto integrale):
+
+## VERDETTO: APPROVATO CON RISERVE
+
+Review #1059: diff staged su `claude/voce-tetto-consumo` (head ac54335d, 2 file, +21/−15). Lo sha256 del diff è e8faad90 ed è uguale prima e dopo la review; worktree e indice coincidono. Ho fatto le tre letture obbligatorie (CLAUDE.md, la riga 101 di `reports/stato_progetto.md`, le righe #1057 e #1058 della mia memoria). Nessuno slicing della history e nessuna simulazione di tool: il diff non tocca il giro del modello. Le 1328 prove (tts, stt, gate, telegram_voce) passano anche sull'indice esportato.
+
+**Righe del diff esaminate**
+- `modules/voice/tetto.py:98`: ora c'è `if salvato != giorno:` e i conti ripartono da zero per ogni giorno diverso da oggi. Ho cercato un'eccezione con valori strani nel campo «giorno». Ho provato `[1]`, `{"a":1}`, NaN, `True` e `""` oltre ai 6 casi del test: nessuna eccezione, si riparte da zero e si conta. — **ok, R-1058-1 chiusa.**
+- `tests/test_unit_voice_tts.py:770`: il test è parametrizzato su passato, futuro, «9999-12-31», «OGGI», 7 e None. Ho controllato se protegge davvero la correzione con 3 mutanti su una copia dell'indice:
+  - «vecchio `<`»: ucciso (3 fallimenti: 2027-01-05, 9999-12-31, OGGI);
+  - «mai azzera»: ucciso;
+  - «azzera tenendo gli altri conti»: ucciso (il test controlla che `stt_richieste` sparisca).
+  — **ok.**
+- `modules/voice/tetto.py:91`: il giorno si legge dentro il lucchetto. Con il `!=` questa posizione diventa portante: è proprio l'argomento della docstring. Il mutante «giorno letto fuori dal lucchetto» resta **vivo** (22 prove passate). Il test tolto era l'unico che proteggeva R-1057-4. — **riserva R-1059-2.**
+- `modules/voice/tetto.py:27`: la docstring dice che «il secondo strato» non comprende il conto. In realtà manca il terzo strato (vedi la verifica qui sotto): la frase sbaglia per eccesso di prudenza. — **riserva R-1059-3 (cosmetica).**
+
+**Verifica esterna #526 V-1: il fatto regge, la conseguenza no**
+
+Ho fatto una sonda sul kernel vero, in una radice temporanea, chiamando `execute_tool_call` direttamente, cioè **saltando il cancello**.
+- `gas.py:2948`: `_SAFE_PATH_DENY_PREFIXES` non contiene `.gas_voce_uso`, e `_safe_path` restituisce il percorso. Questo è confermato.
+- Primo strato, il cancello. In `run_turn` c'è `gate_classify` prima di ogni esecuzione (`gas.py:7046`). Anche le azioni firmate ripassano dal cancello (`gas.py:4797`).
+- Secondo strato, già presente. `execute_tool_call` ricontrolla sul percorso risolto:
+  - in scrittura il livello 3 (`gas.py:6431`);
+  - in lettura `lettura_consentita` (`gas.py:3658`).
+
+  Entrambi usano le liste di `modules/gate/gate.py:349`, che comprendono il conto.
+- Esiti della sonda a cancello saltato:
+  - `write_file` su `.gas_voce_uso.json`, `.GAS_VOCE_USO.JSON`, `./sub/../.gas_voce_uso.json`, `.gas_voce_uso.json.lock` e un collegamento simbolico `innocuo.json`: «non si scrive mai» in tutti i casi. Il conto è rimasto invariato.
+  - `read_file` e `leggi_righe`, anche attraverso il collegamento simbolico: «non si può leggere».
+  - `cerca_testo` ed `elenca_cartella` sulla radice saltano il file.
+  - `run_command` è spento: l'elenco dei comandi ammessi è vuoto.
+  - Il cervello `claude -p` gira con `--tools ""` (`brains/claude_cli.py:572`), quindi non ha strumenti propri.
+- Non ho trovato nessuna strada del modello che scriva o legga il conto senza passare da almeno due controlli. Manca solo un **terzo** strato, `_SAFE_PATH_DENY_PREFIXES`.
+- **Gravità proposta: BASSA, non media.** È una questione di coerenza con gli altri conti, per esempio `.gas_notifiche_uso`, che sta in tutte e due le liste.
+- Rimandare la correzione ha senso: via REST risulta che #518 e #519 sono aperte e toccano `gas.py` e `tests/test_unit_kernel.py`. Quando si aggiunge la voce, va aggiunta anche alla lista del T68s (`tests/test_unit_kernel.py:4689`).
+
+**Riserve**
+- **R-1059-1 BASSA.** Il `!=` presume che i due processi che scrivono il conto (server voce e bot) vedano la stessa data. Se vedono date alterne, per esempio con fusi orari diversi, ogni chiamata azzera il conto. Sonda: 12 chiamate da 5 caratteri con tetto 10 → 60 consumati. Col vecchio `<` il tetto reggeva. Oggi nessun plist imposta TZ: probabilità bassa. Rimedio, a scelta di M1: scriverlo nella docstring, oppure considerare come stesso giorno un salvato uguale a «domani» e azzerare solo oltre domani.
+- **R-1059-2 BASSA.** Manca un test che leghi la lettura del giorno al lucchetto. Per esempio: un `flock` finto che registra la chiamata, e una data finta il cui `today()` controlla che il lucchetto sia già stato preso.
+- **R-1059-3 COSMETICA.** Correggere la docstring: il conto manca nel terzo strato, non nel secondo.
+- **Ancora aperte:**
+  - R-1058-2 COSMETICA: il file `tests/test_unit_voice_tts.py` finisce ancora con una riga vuota, e il diff tocca proprio la fine del file;
+  - R-1058-3 cosmetica, R-1057-2 bassa, R-1057-5 bassa e il test di concorrenza.
+- La riga 101 di `reports/stato_progetto.md` va aggiornata: R-1058-1 è chiusa, V-1 va segnata bassa, e vanno aggiunte le nuove riserve.
+
+**Rischi esclusi**
+- Non ho verificato il comportamento sul Mac: disco APFS che non distingue maiuscole e minuscole, fuso orario reale dei servizi launchd. Qui non si riproduce: ho provato solo su Linux con un fuso unico.
+- Non ho rifatto la prova di concorrenza a 6 processi. Nel lucchetto è cambiata solo la condizione; l'ultima prova è della #1058.
+- Non ho controllato gli strumenti IRREVERSIBILI (sempre alla firma) come `computer_use` e `browser_submit`, né il dev-agent di `richiedi_sviluppo`, che per costruzione scrive nel repo attraverso le PR.
+
+**Memoria**
+- La riga #1059 e due lezioni sono in `/home/user/Gas/.claude/agents/memoria_revisore.md`, committate da sole con `scripts/commit_memoria_revisore.sh` (commit c518b549).
+- Il diff staged non è stato committato ed è intatto (sha256 e8faad90).
+- Le sonde sono in `/tmp/claude-0/s/503663808920/scratchpad/r1059/` (`sonda_kernel.py`, `sonda_cerca.py`, `sonda_alterna.py`, `muta.py`).
+
 ## §5 DELTA TEST DEL MOTORE
 
 - `gas.py` non toccato; la suite del kernel (script) non usa il tetto.
-- TTS + STT + cancello + voce Telegram: 1307 (su main 1bec0e71, contati in un worktree temporaneo) → 1323 passed (`1323 passed in 33.50s` dopo il rebase).
+- TTS + STT + cancello + voce Telegram: 1307 (su main 1bec0e71, contati in un worktree temporaneo) → 1323 passed dopo il rebase → 1328 passed col terzo giro (`1328 passed in 30.18s`).
 - Con i tetti esportati e un conto «vero» finto (`GAS_VOCE_STT_GIORNO=1 GAS_VOCE_TTS_CARATTERI_GIORNO=5 GAS_VOCE_USO_FILE=…`) STT + TTS 253 passed e il file non si crea (prova di R-1057-1); il revisore ha rifatto la prova sulle suite voce della CI senza `GAS_VOCE_USO_FILE`: 2141 passed.
 - Nessun FAIL.
 
@@ -145,18 +205,25 @@ Sonde e copie usate:
 Run del branch `claude/voce-tetto-consumo` alla scrittura (`gh api …/actions/runs?branch=claude/voce-tetto-consumo`):
 
 ```
+50407505446 verifica-bot ac54335d completed success
+50407493227 verifica-bot ac54335d completed skipped
+50407489703 CI ac54335d in_progress null
 50407384732 verifica-bot 5fd3478c completed skipped
-50407379464 CI 5fd3478c in_progress null
 ```
 
 Mappatura commit→run:
-- 5fd3478c (head del push): run CI 50407379464, in corso alla scrittura dell'handoff; verifica-bot 50407384732 skipped (etichetta `verifica` non ancora messa).
-- 14d08d30, cf2cd70a: nessuna run su questo SHA (pushati insieme all'head; il loro albero è compreso in quello di 5fd3478c).
-- Commit di fine-task (questo handoff): run non ancora disponibile alla scrittura dell'handoff.
+- ac54335d (fine-task del primo giro): CI 50407489703 in corso alla scrittura; workflow verifica-bot 50407505446 finito, check `verifica-bot` neutral (la PR tocca `tests/test_unit_gate.py`, macchina del bot: decide l'operatore), verdetto testuale APPROVATO CON RISERVE senza riserve medie o alte.
+- 5fd3478c: verifica-bot 50407384732 skipped (etichetta non ancora messa); CI 50407379464 superata dal push successivo.
+- 14d08d30, cf2cd70a: nessuna run su questo SHA (pushati insieme a 5fd3478c).
+- 1adc1c89, c518b549 e il commit di fine-task di questo giro: run non ancora disponibile alla scrittura dell'handoff.
 
 ## §7 RISERVE APERTE
 
-- R-1058-1 BASSA: un giorno salvato nel futuro o non in formato data blocca il conto (voce chiusa) con un log «tetto di oggi raggiunto» falso; il file lo scrive solo il codice (Gas no, cancello).
+- R-1059-1 BASSA: se server voce e bot vedessero date diverse (fusi orari), ogni chiamata azzererebbe il conto.
+- R-1059-2 BASSA: manca un test che leghi la lettura del giorno al lucchetto.
+- R-1059-3 COSMETICA: la docstring dice «secondo strato», è il terzo.
+- Bot V-2 BASSA: `GAS_VOCE_USO_FILE` vale anche in produzione (fuori dalla radice il conto esce dalla protezione); V-3 COSMETICA: un avviso per ogni frase a tetto raggiunto.
+- Verifica esterna V-3 BASSA: `clients/voice/probe/probe_apis.py` (sonda a mano) chiama Groq ed ElevenLabs fuori dal tetto.
 - R-1057-2 BASSA: il bot dice «Trascrizione non riuscita (Groq)» e logga «Groq ha risposto 429»; il server non logga il motivo nel ramo STT (messaggi da sistemare dopo la #518/#519, che tocca `modules/telegram/bot.py`).
 - R-1057-5 BASSA: sull'ascolto senza schermo al tetto si sente mezza risposta o un bip; `.gas_voce_uso` manca in `_SAFE_PATH_DENY_PREFIXES` di `gas.py` e nel T68s del kernel (file della #518/#519).
 - Test di concorrenza mancante (mutante «senza flock» vivo; la concorrenza l'ha provata il revisore con 4-6 processi).
