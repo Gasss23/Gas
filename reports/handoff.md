@@ -1,24 +1,21 @@
 # HANDOFF — Dossier di fine sessione
 
-**Sessione:** 2026-12-18 — tono e «non contattare» nel CRM (richiesta di M1 dopo la #522: tono all'operatore, docstring, segno fisso; sotto-chat di M1)
+**Sessione:** 2026-12-18 — segno «non contattare» a sole lettere (fetta minima chiesta da M1 dopo la #523; sotto-chat di M1)
 
 ---
 
 ## §0 DECISIONI UMANE RICHIESTE
 
-1. Merge della PR #523 (https://github.com/Gasss23/Gas/pull/523) secondo CLAUDE.md §10 (la mergia M1).
+1. Merge della PR #525 (https://github.com/Gasss23/Gas/pull/525) secondo CLAUDE.md §10 (la mergia M1).
 2. Dopo il merge, sul Mac: `git pull` in `~/Gas` e riavvio del CRM (`com.gas.crm`).
-3. Da confermare dall'operatore: sul tono (tu o lei) vincono le sue regole fisse (scelta di M1).
 
 ---
 
 ## §1 SCOPE & ESITO FETTE
 
-- **Fetta 1 — tono all'operatore** (bot #522 V-2): `FATTA`.
-- **Fetta 2 — segno fisso «non contattare»** (R-1050-1, V-1 di bot e verifica esterna sulla #522): `FATTA`.
-- **Fetta 3 — docstring sulla minimizzazione** (verifica esterna #522 V-2): `FATTA`.
-- **Fetta 4 — riserve della #522 nello stato**: `FATTA`.
-- **R-1051-1** (controllo ripetuto dopo `pulisci`): `DEFERITA — direttiva di M1: le basse nuove vanno nello stato`.
+- **Fetta 1 — segno sulla forma a sole lettere, prima e dopo `pulisci`** (bot #523 V-1, R-1051-1): `FATTA`.
+- **Fetta 2 — commento sopra `INTESTAZIONE_REGOLE` e riga vuota** (parte di R-1051-2): `FATTA`.
+- **«decisione di M1» nella docstring** (resto di R-1051-2): `DEFERITA — cosmetica, nello stato`.
 
 ---
 
@@ -26,13 +23,12 @@
 
 ```
  .claude/agents/memoria_revisore.md |   2 ++
- modules/crm/scrittore.py           |  35 +++++++++++++++++++++++++----------
- reports/crm/guida.md               |   2 +-
- reports/diff_sessione.md           |  15 +++++++--------
+ modules/crm/scrittore.py           |  29 ++++++++++++++++++++++++-----
+ reports/diff_sessione.md           |  13 ++++++-------
  reports/handoff.md                 | n/d
- reports/stato_progetto.md          |   8 +++++---
- reports/ultimo_report.md           |  21 ++++++++++++---------
- tests/test_unit_crm.py             |  34 ++++++++++++++++++++++++++++++++--
+ reports/stato_progetto.md          |   1 +
+ reports/ultimo_report.md           |  21 +++++++++------------
+ tests/test_unit_crm.py             |  25 ++++++++++++++++++++++++-
 ```
 
 NB: regola «n/d» — il conteggio di `reports/handoff.md` non è misurabile al momento della scrittura; riga di totale tolta.
@@ -40,85 +36,79 @@ NB: regola «n/d» — il conteggio di `reports/handoff.md` non è misurabile al
 ## §3 GIT LOG --ONELINE (sessione)
 
 ```
-9c2c66a1 crm: sul tono vince l'operatore, segno fisso per chi non contattare
-bb82ef51 chore(revisore): memoria review #1051 — APPROVATO CON RISERVE
+5b673db7 crm: segno «non contattare» cercato sulla forma a sole lettere
+4a0f42dc chore(revisore): memoria review #1054 — APPROVATO CON RISERVE
 ```
 
-NB: il commit di fine-task che contiene questo file non compare in questo log, per costruzione. Il commit del codice è stato revisionato sopra 9ac63648 (head della #522) e poi ribasato su main dopo il merge della #522 (7cc4dbf6), senza cambiare il diff (sha256 del diff revisionato e970f65a).
+NB: il commit di fine-task che contiene questo file non compare in questo log, per costruzione.
 
 ## §4 VERDETTO DEL REVISORE (per commit motore)
 
-Commit 9c2c66a1 — review #1051 (verdetto integrale):
+Commit 5b673db7 — review #1054 (verdetto integrale):
 
 ## VERDETTO: APPROVATO CON RISERVE
 
-Review #1051. Diff staged su `claude/crm-regole-tono` sopra 9ac63648: 2 file, +57/−12. Lo sha256 del diff è e970f65a, uguale prima e dopo la review, e il worktree coincide con l'indice. Letture fatte prima della review: CLAUDE.md (sez. 1, 5, 8, 9, 10), le sezioni utili di reports/stato_progetto.md e le lezioni recenti della memoria (#1040-#1050, compresa la lezione della #1050 sul rifiuto del modello).
+Review #1054. Diff staged su `claude/crm-segno-lettere` (base f61d1ff5): 2 file, +48/−6. Lo sha256 del diff è 8dbdef5e, identico prima e dopo la review, e per i due file il worktree coincide con l'indice. Ho letto prima CLAUDE.md (sez. 5, 8, 9, 10), `reports/stato_progetto.md` (PR aperte e riserve) e la mia memoria.
+
+**Cosa ho rifatto io**
+- Ho esportato l'indice nello scratchpad e rilanciato la suite CRM: 244 passed.
+- Ho provato 10 mutanti sul codice esportato: 9 uccisi, 1 vivo (dettaglio sotto).
+- Ho sondato i falsi positivi e i motivi d'errore.
 
 **Elementi del diff esaminati**
-- `modules/crm/scrittore.py:299`: controlla `SEGNO_NON_CONTATTARE in str(grezzo or "").upper()` e alza ErroreCRM prima di `pulisci`. Rischi esaminati:
-  - ordine rispetto a conto e tentativi;
-  - `grezzo` None;
-  - falsi positivi.
-  
-  Esito: ok, con la riserva R-1051-1. Il controllo sta dopo il `finally` che registra il costo (`modules/crm/scrittore.py:296`) e dopo il tentativo segnato nella transazione del tetto (`modules/crm/scrittore.py:277`). Se `chiedi` solleva, il controllo non si raggiunge e `grezzo` non serve. Ho provato un messaggio vero con «non contattare» scritto con lo spazio: passa, quindi niente falso positivo (il segno ha il trattino basso).
-- `modules/crm/scrittore.py:95`: `INTESTAZIONE_REGOLE` dice che sul tono e sul registro vince l'operatore e che le regole inviolabili restano sopra. Chiede il segno con una f-string sulla costante di `modules/crm/scrittore.py:94`. Rischio esaminato: che il tono permesso all'operatore allenti le regole inviolabili. Esito: ok. «dando del tu» sta nel preambolo e non nella lista inviolabile; promesse, perdite, urgenza, domanda finale e firme restano protette.
-- `modules/crm/scrittore.py:150`: il segno arriva a Opus solo quando ci sono regole scritte, ma il controllo a `modules/crm/scrittore.py:299` vale sempre. Rischio esaminato: un segno senza regole. Esito: ok, si sbaglia dalla parte sicura (rifiuto). Il mutante «controllo solo con regole» viene ucciso dal test, che gira senza `gas_regole.md`.
-- `modules/crm/scrittore.py:11`: la docstring sulla minimizzazione ora dice «dalla scheda mai…», con l'eccezione delle regole scritte dall'operatore. Esito: ok. «così com'è» è approssimato: `leggi_regole_fisse` (`gas.py:685`) toglie i commenti e applica un tetto, ma i dati arrivano come scritti.
-- `tests/test_unit_crm.py:2357`: nuovo `test_scrittore_non_contattare`. Prova 4 forme del segno (`tests/test_unit_crm.py:2369`): messaggio invariato, tentativi pari a n, consumo pari a 0,01·n, nessun evento «proposta» (`tests/test_unit_crm.py:2377`), e un messaggio normale che passa. Rischio esaminato: un'asserzione vuota. Esito: ok, `test_scrittore_opus` vede lo stesso conto a 1 nel caso positivo.
-- `tests/test_unit_crm.py:2345`: asserzioni su tono e segno in `test_scrittore_regole_fisse`. Esito: ok, uccidono i mutanti «intestazione senza tono» e «intestazione senza segno».
-- Contesto: l'unico chiamante, `modules/crm/server.py:832`, è un'azione dell'operatore. `modules/crm/server.py:856` trasforma ErroreCRM in un 400 col motivo, quindi l'operatore vede «le regole fisse dicono di non scrivere a questo cliente». §9 resta rispettato.
+1. `modules/crm/scrittore.py:213` — `ha_segno_non_contattare` cerca `_SEGNO_LETTERE` nella forma a sole lettere di `_forme_confronto`. Rischi esaminati: falsi positivi, forme del segno, casefold. Esito: ok. I 9 testi standard di `messaggi._TESTI`, completi di riga STOP e nota, non scattano. Non scattano nemmeno «non esitare a contattarmi», «non essere contattato», «non contattarti», «nonché contattare», «non ti contattare». Scattano «Ciao Shannon, contattare…», «non contattare l'assistenza», «Vernon\nContattare», «anon contattare»: è il prezzo dichiarato nella docstring. Non vengono visti, e non serve: «N0N_», la O cirillica, «CONTATARE», «NON 1 CONTATTARE».
+2. `modules/crm/scrittore.py:317` — primo controllo, sul testo grezzo. Rischio esaminato: è ridondante? Esito: riserva cosmetica. Il mutante che lo toglie sopravvive su tutti i 259 test CRM, perché `pulisci` toglie solo caratteri, mai lettere del segno, e il secondo controllo prende tutto. Il primo controllo conta solo per il motivo mostrato. Sondato: con «NON_CONTATTARE: … non perdere tempo» il motivo diventerebbe «contiene «perder»»; con il segno più 900 caratteri diventerebbe «troppo lungo». L'esito non cambia: resta il testo di prima.
+3. `modules/crm/scrittore.py:320` — secondo controllo, sul testo pulito. Rischio esaminato: si raggiunge davvero? Esito: ok. È raggiungibile solo col caso `"NON_" + RIGA_STOP + "CONTATTARE"`: il primo controllo non lo vede, `pulisci` ricompone il segno, il secondo lo ferma. Le altre 10 forme le prende già il primo. Il mutante che toglie il secondo controllo è ucciso proprio da questo caso.
+4. `tests/test_unit_crm.py:2376` — il caso della riga STOP dentro `test_scrittore_non_contattare`. Esito: ok. È l'unico caso che uccide «secondo controllo tolto», «secondo controllo sul grezzo» e «secondo controllo prima di pulisci».
+5. `tests/test_unit_crm.py:2390` — test unitario di `ha_segno_non_contattare`. Esito: ok. Il negativo «non contattarmi» blocca un segno accorciato a «noncontatta»; i positivi coprono zero-width, carattere di controllo, larghezza piena, accenti e trattini. Ho anche verificato che prima del test nuovo e prima di `test_tetto_degli_eventi_atomico` ci siano due righe vuote (E302 chiuso) e che nessuna riga aggiunta superi i 99 caratteri.
+6. `modules/crm/scrittore.py:99` — commento R6 spostato sopra `INTESTAZIONE_REGOLE`. Esito: ok. Ora è coerente con la precedenza sul tono.
 
-**Prove eseguite**
-- Suite CRM: 243 passed, rilanciata da me.
-- 12 mutanti, in una copia del repo nello scratchpad: 10 uccisi. Erano: controllo tolto, `upper` tolto, `lower` al posto di `upper`, `startswith` dopo `strip`, uguaglianza esatta, controllo solo con regole, `return` al posto di `raise`, segno con lo spazio, intestazione senza segno, intestazione senza tono.
-- Due mutanti restano vivi:
-  - «controllo dentro il try prima del finally»: equivalente, perché `except ErroreCRM: raise` e il `finally` registrano comunque il costo;
-  - «controllo dopo pulisci»: cambia solo il messaggio d'errore quando la risposta contiene anche una parola vietata o è troppo lunga. Un test tipo «NON_CONTATTARE … perdite» lo ucciderebbe.
+Citazione di contesto: `modules/crm/messaggi.py:25` (`RIGA_STOP`, il testo che `_senza_coda` toglie dal mezzo).
+
+**Mutanti**
+- Uccisi (9): secondo controllo tolto; `[0]` al posto di `[1]`; segno senza casefold (diventa la stringa vuota, quindi scatta sempre); secondo controllo sul grezzo; riga di prima (vecchio controllo, senza il secondo); senza NFKC; segno col trattino basso; secondo controllo prima di `pulisci`; ricerca sulla forma con gli spazi.
+- Vivo (1): primo controllo tolto. È quasi equivalente: cambia solo il motivo (punto 2).
 
 **Riserve**
-- **R-1051-1 BASSA**: il controllo sul testo grezzo non vede il segno spezzato da un carattere di controllo che `pulisci` poi toglie (`modules/crm/scrittore.py:175`). Sondato: con la risposta «NON_\x07CONTATTARE» viene salvato come messaggio «NON_CONTATTARE». Quindi «il segno non diventa mai un messaggio» (`modules/crm/scrittore.py:23`, commento a `modules/crm/scrittore.py:299`) non è assoluto. È molto improbabile da Opus e l'operatore approva comunque ogni messaggio. Correzione suggerita: ripetere lo stesso controllo su `testo` dopo `pulisci`, oppure su una forma con sole lettere come fa `_forme_confronto`. Così si uccide anche il mutante «dopo pulisci».
-- **R-1051-2 COSMETICA**, tre punti:
-  - E302 a `tests/test_unit_crm.py:2383`: c'è una sola riga vuota prima di `test_tetto_degli_eventi_atomico`. La «1 dopo» di R-1050-2 si è spostata, non è chiusa; le 3 righe di prima invece sono sistemate (flake8).
-  - Il commento a `modules/crm/scrittore.py:92` («vengono DOPO e non scavalcano quelle qui sopra») ora contraddice la precedenza sul tono. Le due righe nuove lo staccano da `INTESTAZIONE_REGOLE`.
-  - «decisione di M1, 18-12» nella docstring attribuisce la scelta alla chat coordinatrice, non all'operatore. Va a favore delle regole dell'operatore, ma non è una sua decisione registrata.
+- R-1054-1 COSMETICA: nei falsi positivi l'operatore legge «le regole fisse dicono di non scrivere a questo cliente», che è falso. Vale anche senza regole scritte: prima, col segno esatto, il caso era quasi impossibile. Inoltre manca un test «segno + parola vietata» che uccida il mutante del primo controllo.
+- R-1054-2 COSMETICA: la docstring del test unitario attribuisce il caso `\x07` al controllo dopo `pulisci`, ma in `riscrivi` quel caso lo ferma già il primo controllo.
+- R-1051-2 è chiusa solo in parte (E302 e commento). Resta «decisione di M1» nella docstring del modulo, non toccata: nello stato non va segnata come chiusa del tutto.
 
-**Limite dichiarato (non è una riserva)**: le varianti «NON CONTATTARE» con lo spazio, con uno zero-width, o una frase di rifiuto in chiaro passano come messaggio (sondato). È la «rete affidata al modello» che la docstring dichiara.
+Coerenza col progetto: nessuno slicing della storia, nessuna simulazione di tool (`_ClaudeFinto` è il doppio di test già esistente). La funzione è pura e non solleva eccezioni: `testo or ""` dentro `_forme_confronto`, `str(grezzo or "")` nel chiamante. Nel dubbio la riscrittura si ferma e resta il testo di prima, cioè va dal lato sicuro. Nessun guardrail del kernel toccato.
 
-**Rischio escluso**: non ho verificato il comportamento reale di Opus con le regole vere, cioè se risponde davvero solo `NON_CONTATTARE` o una frase. Servirebbe una chiamata reale a `claude -p` con l'abbonamento, che non è disponibile in dev; ho sondato solo con risposte finte. Non ho lanciato suite fuori dal CRM: il diff tocca solo `modules/crm/scrittore.py` e `tests/test_unit_crm.py`, e nessun altro test usa lo scrittore.
+**Non verificato**: come risponde davvero Opus con regole vere, cioè se usa il segno o una frase di rifiuto, che passerebbe (limite dichiarato). Non si riproduce senza `claude -p` e l'abbonamento. Non ho controllato nemmeno la versione Unicode di NFKC sul Mac e sul VPS: per le forme provate qui non conta.
 
-**Coerenza col progetto**: niente slicing della history, nessuna simulazione di tool in produzione (`_ClaudeFinto` è un finto di test). Cap e guardrail intatti. Il diff non tocca gas.py, scripts/ né file della #518/#519. Regola dei modelli invariata: regole e dati vanno solo a Opus.
+Memoria: riga #1054 e una lezione committate con `scripts/commit_memoria_revisore.sh` (4a0f42dc, solo `.claude/agents/memoria_revisore.md`). Il diff staged non è committato ed è intatto (sha256 8dbdef5e). Nella memoria di questo ramo non ci sono le righe #1052 e #1053: ho usato il numero #1054 che mi hai dato.
 
-**Memoria**: riga #1051 e una lezione aggiunte in `/home/user/Gas/.claude/agents/memoria_revisore.md`, committate da sole con `scripts/commit_memoria_revisore.sh` (06832d5d). Il diff staged non è stato committato ed è intatto (sha256 e970f65a).
-
-File utili:
-- `/home/user/Gas/modules/crm/scrittore.py`
-- `/home/user/Gas/tests/test_unit_crm.py`
-- `/tmp/claude-0/s/503663808920/scratchpad/mut1051_run.py` (mutanti)
-- `/tmp/claude-0/s/503663808920/scratchpad/sonda1051.py` (sonde)
+File:
+- /home/user/Gas/modules/crm/scrittore.py
+- /home/user/Gas/tests/test_unit_crm.py
+- /home/user/Gas/.claude/agents/memoria_revisore.md
+- Script dei mutanti e delle sonde: /tmp/claude-0/s/503663808920/scratchpad/rev1054_tools/mutanti.py, /tmp/claude-0/s/503663808920/scratchpad/rev1054_tools/sonde.py
 
 ## §5 DELTA TEST DEL MOTORE
 
 - `gas.py` non toccato.
-- `tests/test_unit_crm.py`: 1 test nuovo (`test_scrittore_non_contattare`) e asserzioni nuove in `test_scrittore_regole_fisse`; suite CRM 243 passed (`243 passed in 59.02s`), rilanciata anche dal revisore (243 passed).
+- `tests/test_unit_crm.py`: 1 test nuovo (`test_segno_non_contattare_forma_a_sole_lettere`) e 7 forme nuove in `test_scrittore_non_contattare`; suite CRM 243 → 244 passed (`244 passed in 58.07s`), rilanciata anche dal revisore (244 passed).
 - Nessun FAIL.
 
 ## §6 STATO CI
 
-Run del branch `claude/crm-regole-tono` alla scrittura (`gh api …/actions/runs?branch=claude/crm-regole-tono`):
+Run del branch `claude/crm-segno-lettere` alla scrittura (`gh api …/actions/runs?branch=claude/crm-segno-lettere`):
 
 ```
-50393538690 verifica-bot 9c2c66a1 completed skipped
-50393528988 CI 9c2c66a1 in_progress null
+50398118530 verifica-bot 5b673db7 completed skipped
+50398112283 CI 5b673db7 in_progress null
 ```
 
 Mappatura commit→run:
-- 9c2c66a1 (head del push): run CI 50393528988, in corso alla scrittura dell'handoff; verifica-bot 50393538690 skipped (etichetta `verifica` non ancora messa).
-- bb82ef51: nessuna run su questo SHA (pushato insieme all'head; il suo albero è compreso in quello di 9c2c66a1).
+- 5b673db7 (head del push): run CI 50398112283, in corso alla scrittura dell'handoff; verifica-bot 50398118530 skipped (etichetta `verifica` non ancora messa).
+- 4a0f42dc: nessuna run su questo SHA (pushato insieme all'head; il suo albero è compreso in quello di 5b673db7).
 - Commit di fine-task (questo handoff): run non ancora disponibile alla scrittura dell'handoff.
 
 ## §7 RISERVE APERTE
 
-- R-1051-1 BASSA: il segno spezzato da un carattere di controllo (che `pulisci` toglie) non si vede sul testo grezzo e diventa messaggio «NON_CONTATTARE». Improbabile da Opus; il messaggio resta da approvare. Correzione: rifare il controllo dopo `pulisci`.
-- R-1051-2 COSMETICA: una riga vuota sola prima di `test_tetto_degli_eventi_atomico`; commento sopra `INTESTAZIONE_REGOLE` non aggiornato alla precedenza sul tono; «decisione di M1» nella docstring.
-- Limite dichiarato: «NON CONTATTARE» con lo spazio o una frase di rifiuto passano come messaggio (rete affidata a Opus).
-- Non verificato: Opus vero con regole vere.
+- R-1054-1 COSMETICA: in un falso positivo l'operatore legge «le regole fisse dicono di non scrivere a questo cliente», che è falso; manca un test «segno + parola vietata» per il primo controllo (mutante vivo: cambia solo il motivo).
+- R-1054-2 COSMETICA: la docstring del test attribuisce il caso del carattere di controllo al secondo controllo.
+- Resto di R-1051-2: «decisione di M1» nella docstring del modulo.
+- Ancora aperti dalla #523: bot V-2 COSMETICA (la guida dà il tono per deciso), verifica esterna V-2 BASSA (una frase di rifiuto senza segno passa: limite dichiarato).
