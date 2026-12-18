@@ -3,10 +3,10 @@
 File toccati (`git diff --stat 70ce3b92..HEAD`):
 
 - `clients/voice/sessione_voce.py`: sezione col telaio, eccezione in volo, `_SegnaliTrattenuti` in chiudi(), `_lungo_dato`, apertura con tetto totale (scaduta: codice -1, niente riapertura immediata, V-1 bot #507; tetto a 15 s sopra il connect dei client), nomi «segnali di uscita» (alias dei vecchi).
-- `clients/voice/ascolto.py`, `clients/voice/browser_server.py`: nomi nuovi, limite vero dell'apertura nel docstring.
+- `clients/voice/ascolto.py`, `clients/voice/browser_server.py`: nomi nuovi, limite vero dell'apertura nel docstring; timeout di lettura dopo il collegamento = apertura scaduta (CODICE_SCADUTA).
 - `tests/test_unit_voice_server.py`: test nuovi e fixture che ripristina i gestori.
 - `scripts/server/systemd/gas-telegram.service.in`, `tests/test_unit_server.py`: `TimeoutStopSec=120`, `SuccessExitStatus=3`.
-- `.claude/agents/memoria_revisore.md`: righe #1027-S, #1028-S e #1029-S.
+- `.claude/agents/memoria_revisore.md`: righe #1027-S, #1028-S, #1029-S e #1031-S.
 - `reports/bacheca.md`: riga sulla unit systemd.
 - `reports/stato_progetto.md`: riserve della #506, riga del ramo.
 - `reports/ultimo_report.md`, `reports/handoff.md`, `reports/diff_sessione.md`: report di fine task.

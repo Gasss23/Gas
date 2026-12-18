@@ -22,6 +22,7 @@
 - **Fetta 7 — Unit systemd del bot (bot #503 V-1)**: `FATTA`
 - **Fetta 8 — Apertura scaduta senza riapertura immediata (V-1 del bot #507, chiesta da M1 prima del merge)**: `FATTA`
 - **Fetta 9 — Tetto di apertura a 15 s, sopra il timeout del connect (V-1 della seconda passata del bot #507)**: `FATTA`
+- **Fetta 10 — Server lento ≠ rete giù negli apri dei client (V-1 MEDIA della terza passata del bot #507, confermata dalla verifica esterna)**: `FATTA`
 - **Bot #503 V-1/V-2 in bot.py**: `DEFERITA — dopo il merge della #503`
 
 ---
@@ -29,18 +30,18 @@
 ## §2 GIT DIFF --STAT (sessione)
 
 ```
- .claude/agents/memoria_revisore.md             |   6 ++++++
- clients/voice/ascolto.py                       |  14 +++++++++-----
- clients/voice/browser_server.py                |  14 +++++++++-----
- clients/voice/sessione_voce.py                 | 278 +++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++-------------------------------------------------------
+ .claude/agents/memoria_revisore.md             |   8 +++++++
+ clients/voice/ascolto.py                       |  24 ++++++++++++++------
+ clients/voice/browser_server.py                |  40 ++++++++++++++++++++++------------
+ clients/voice/sessione_voce.py                 | 284 ++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++----------------------------------------------
  reports/bacheca.md                             |   1 +
- reports/diff_sessione.md                       |  17 +++++++++--------
+ reports/diff_sessione.md                       |  17 ++++++++-------
  reports/handoff.md                             | n/d
  reports/stato_progetto.md                      |   5 +++--
- reports/ultimo_report.md                       |  28 +++++++++++++++-------------
- scripts/server/systemd/gas-telegram.service.in |   6 ++++++
+ reports/ultimo_report.md                       |  33 +++++++++++++++-------------
+ scripts/server/systemd/gas-telegram.service.in |   6 +++++
  tests/test_unit_server.py                      |   3 +++
- tests/test_unit_voice_server.py                | 329 ++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++-------------
+ tests/test_unit_voice_server.py                | 415 ++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++-----------
 ```
 
 NB: la riga di `reports/handoff.md` porta `n/d` (il suo conteggio non è misurabile mentre si scrive) e la riga di totale è tolta (regola «n/d», decisione dell'operatore del 2026-10-24).
@@ -48,6 +49,8 @@ NB: la riga di `reports/handoff.md` porta `n/d` (il suo conteggio non è misurab
 ## §3 GIT LOG --ONELINE (sessione)
 
 ```
+abf3ad5a fix(voce): server lento non è rete giù negli apri dei client (V-1 MEDIA bot #507, seconda passata)
+d7656d07 docs(fine-task): tetto di apertura a 15 s e riserve delle verifiche sulla #507
 e4241786 fix(voce): tetto di apertura a 15 s, sopra il timeout del connect (V-1 bot #507, seconda passata)
 045de1b9 docs(fine-task): correzione della V-1 del bot sulla #507 e riserve del secondo passaggio
 d5c5b0ab fix(voce): apertura scaduta senza riapertura immediata (V-1 bot #507)
@@ -150,32 +153,74 @@ Review #1029-S. Diff staged nel worktree /tmp/claude-0/-home-user-Gas/bbb95bff-2
 
 **Memoria**: ho aggiunto la riga #1029-S e una lezione in /tmp/claude-0/-home-user-Gas/bbb95bff-21f7-5fb1-9612-e74ec6e464ca/scratchpad/wtsig3/.claude/agents/memoria_revisore.md. Il file è modificato e non stageato. Non ho lanciato `scripts/commit_memoria_revisore.sh`, perché avrebbe committato sul ramo della PR e tu hai chiesto di non stageare: va committata nel flusso di fine-task. Ho rimesso a posto i file dopo i mutanti: lo staged è intatto e nel working tree resta modificata solo la memoria.
 
+Commit abf3ad5a (`clients/voice/ascolto.py`, `clients/voice/browser_server.py`, `clients/voice/sessione_voce.py`, `tests/test_unit_voice_server.py`): review #1031-S, verdetto integrale:
+
+## VERDETTO: APPROVATO CON RISERVE
+
+Review #1031-S (numero cambiato su indicazione del coordinatore, perché #1030-S è già usato su claude/voce-tempi). Ho letto CLAUDE.md, reports/stato_progetto.md e .claude/agents/memoria_revisore.md dal worktree. Diff staged sopra d7656d07: 4 file, +126/−20. Lo sha256 è 985996362d58…, identico alla copia d507v1c.diff. Nel worktree non ci sono modifiche fuori stage.
+
+**Elementi del diff esaminati**
+- `clients/voice/ascolto.py:1187` — fa: `except TimeoutError → CODICE_SCADUTA`, messo prima di `except Exception`. Rischio esaminato: che un timeout di collegamento finisca in -1 invece che in 0. Ho controllato il sorgente di `urllib.request.AbstractHTTPHandler.do_open` sulla Python in uso (3.13.18): solo `h.request(...)` (collegamento, TLS, invio) è avvolto in `URLError(err)`, mentre `h.getresponse()` no; anche `r.read()` sta fuori. Quindi un TimeoutError nudo vuol dire «collegati, ma senza risposta». L'affermazione del commento è vera. Esito: ok.
+- `clients/voice/browser_server.py:411` — fa: `request` e `getresponse`/`read` stanno in due try separati; TimeoutError nel secondo dà -1, ogni altro OSError/HTTPException dà 0, e il `finally` con `conn.close()` resta. Rischio esaminato: classificazione dei casi limite. Ho fatto una sonda con socket veri su entrambi i client:
+  - server muto, intestazioni a metà, corpo a metà → (-1, None);
+  - chiusura senza risposta (RemoteDisconnected), reset (SO_LINGER 0), risposta spazzatura (BadStatusLine/HTTPException) → (0, None);
+  - risposte 200 e 401 → invariate.
+  Il «chiude senza risposta → 0» è coerente: la chiusura è immediata, non ci sono 10 s di attesa, quindi non nasce la doppia apertura descritta dalla MEDIA. Esito: ok.
+- `clients/voice/sessione_voce.py:164` — fa: log dedicato «apertura scaduta» per CODICE_SCADUTA. Questo chiude R-1028S-1 e la V-3 COSMETICA del bot. `_ultimo_codice` resta -1, quindi `da_riprovare("")` non riapre subito. Esito: ok.
+- `clients/voice/sessione_voce.py:183` — il docstring di `da_riprovare` (non toccato dal diff) dice ancora solo «apertura scaduta oltre APRI_TOTALE_S» e non nomina il nuovo caso del timeout per operazione dei client. Esito: riserva R-1031S-1 COSMETICA.
+- `tests/test_unit_voice_server.py:4621` e `tests/test_unit_voice_server.py:4643` — server `_Muto` vero e porta chiusa, poi tre turni con l'apri vero dell'ascolto: risulta una sola connessione accettata e il log giusto. Mutanti, esportati dall'indice in copie nello scratchpad:
+  - A (ascolto: CODICE_SCADUTA→0): fallisce, 2 test rossi;
+  - B (pagina: CODICE_SCADUTA→0): fallisce, 1 test rosso.
+  Suite completa `tests/test_unit_voice_server.py` sul worktree: 343 passed. Esito: ok.
+- Contesto: `clients/voice/sessione_voce.py:131` — `_entro` resta il tetto totale (15 s) e la sua eccezione dà ancora -1. Non c'è regressione rispetto alla #1029-S. Esito: ok.
+
+**Riserve**
+- R-1031S-1 COSMETICA: va aggiornato il docstring di `da_riprovare` (`clients/voice/sessione_voce.py:183`).
+- R-1031S-2 BASSA (accettata, solo da tracciare): un server che crea la sessione e poi chiude il collegamento senza rispondere dà 0. Il client riapre subito e quella sessione resta orfana. È raro (crash del server a metà richiesta) e non ripete il problema del server lento.
+- La V-2 BASSA del bot (in atexit da Python 3.12 la POST di chiusura gira senza tetto oltre i 3 s per operazione) resta aperta come da direttiva: va scritta nello stato.
+
+**Rischi esplicitamente esclusi**
+- Non ho verificato il comportamento sul Mac, con la Python di launchd e un server reale lento in rete (il cambio di Python potrebbe spostare il confine di avvolgimento di urllib): l'ho controllato solo su 3.13 e in locale.
+- Non ho provato HTTPS/TLS sui client: in urllib l'handshake sta dentro `h.request`, quindi viene avvolto, ma non l'ho sondato.
+- Non ho rilanciato la suite del kernel: il diff non tocca gas.py, brains/ né modules/.
+- Antipattern del Wall of Shame: nessuno slicing della history e nessuna simulazione dei tool (il diff tocca solo i client voce e i test).
+
+**Memoria**: ho aggiunto in coda a `/tmp/claude-0/-home-user-Gas/bbb95bff-21f7-5fb1-9612-e74ec6e464ca/scratchpad/wtsig3/.claude/agents/memoria_revisore.md` la riga `#1031-S — 2026-12-18 — APPROVATO CON RISERVE — …` e una lezione: per dividere «rete giù» da «server lento» in urllib bisogna guardare il sorgente di do_open e provare con socket veri. Il file NON è in stage e NON è committato: non ho lanciato commit_memoria_revisore.sh perché il chiamante ha chiesto di non stageare.
+
+File utili:
+- sonda: /tmp/claude-0/-home-user-Gas/bbb95bff-21f7-5fb1-9612-e74ec6e464ca/scratchpad/sonda1031.py
+- copie dei mutanti: /tmp/claude-0/-home-user-Gas/bbb95bff-21f7-5fb1-9612-e74ec6e464ca/scratchpad/mut1031A e /tmp/claude-0/-home-user-Gas/bbb95bff-21f7-5fb1-9612-e74ec6e464ca/scratchpad/mut1031B
+
 ## §5 DELTA TEST DEL MOTORE
 
 - Nessuna modifica a `gas.py` né ai test del kernel; suite del kernel non rieseguita.
 - `tests/test_unit_voice_server.py` + `tests/test_unit_voce_ascolto.py`: 757 passed (esecutore); con `tests/test_unit_server.py` 789 passed, 2 skipped (revisore #1027-S).
 - Dopo d5c5b0ab: `tests/test_unit_voice_server.py` + `tests/test_unit_server.py` 372 passed, 2 skipped (questa sessione); voice_server + voce_ascolto 758 passed (revisore #1028-S). Mutante «codice 0 per il TimeoutError»: 2 test falliscono.
 - Dopo e4241786: voice_server + server + voce_ascolto 791 passed, 2 skipped (questa sessione). Mutante «tetto a 10»: il test nuovo fallisce.
+- Dopo abf3ad5a: voice_server 343 passed (revisore #1031-S); voce_ascolto + server: 450 passed, 2 skipped (questa sessione). Mutanti CODICE_SCADUTA→0 nell'ascolto (2 test rossi) e nella pagina (1 test rosso).
 
 ## §6 STATO CI
 
 Run sul branch al momento della scrittura (`gh api repos/Gasss23/Gas/actions/runs?branch=claude/voce-segnali-basse`):
 
 ```
+50252726672 verifica-bot d7656d07 completed success
+50252723762 CI d7656d07 completed success
 50250927934 verifica-bot 045de1b9 completed success
-50250925510 CI 045de1b9 in_progress null
-50249018214 verifica-bot f5f328e1 completed success
-50248993345 verifica-bot f5f328e1 completed skipped
+50250925510 CI 045de1b9 completed success
 ```
 
 - Run precedenti (b29521bf, f5f328e1, 045de1b9): vedi elenco sopra.
-- e4241786 e il nuovo commit di fine-task: run non ancora disponibili alla scrittura dell'handoff.
+- d7656d07: verifica-bot FAILURE (MEDIA V-1, corretta in abf3ad5a).
+- abf3ad5a e il nuovo commit di fine-task: run non ancora disponibili alla scrittura dell'handoff.
 
 ## §7 RISERVE APERTE
 
 - R-1027S-1 BASSA: durante la chiusura trattenuta il SIGTERM non ferma il processo; l'unica barriera è il tetto di 5 s (senza filo la POST gira senza tetto).
 - R-1027S-2, R-1027S-3 COSMETICHE: telaio trattenuto dopo un __enter__ interrotto; eccezione non Exception nel filo dell'apertura riportata come TimeoutError.
 - Limite dichiarato: un'apertura servita dal server dopo 10 s lascia una sessione aperta fino alla scadenza, ora al più una ogni RIPROVA_S (V-1 del bot #507 corretta in d5c5b0ab); tetto portato a 15 s in e4241786 così la rete giù resta «rete giù» (V-1 della seconda passata del bot).
+- Terza passata del bot su d7656d07 (failure) e verifica esterna su d7656d07: V-1 MEDIA (timeout di lettura dei client = rete giù, riapertura subito con un server lento) CORRETTA in abf3ad5a; V-2 BASSA (in atexit da Python 3.12 il filo di _entro non parte: POST di chiusura senza tetto oltre i 3 s per operazione; su 3.13 il filo parte, sonda della verifica esterna) APERTA, solo nello stato; V-3 COSMETICA (log «HTTP -1», R-1028S-1) CORRETTA.
+- R-1031S-1 COSMETICA: docstring di `da_riprovare` senza il caso del timeout dei client. R-1031S-2 BASSA: un server che crea la sessione e chiude senza rispondere dà 0, riapertura subito e una sessione orfana (raro).
 - R-1029S-1 BASSA: uscita sotto launchd fino a 20 s (15 di segnale rimandato + 5 di chiusura), pari all'ExitTimeOut di default: il SIGKILL può arrivare durante la chiusura. R-1029S-2 BASSA: il margine copre un solo tentativo di connect (nomi con più indirizzi o DNS lento tornano ad «apertura scaduta»).
 - Verifica esterna #507 (su f5f328e1): V-1 BASSA codice 3 della unit solo con la #503; V-2 BASSA tetto senza filo (= R-1027S-1); V-3 BASSA un test rosso alla base 70ce3b92 non nominato; V-4 COSMETICA R-1027S-2/3 confermate.
 - R-1028S-1 COSMETICA: log «apertura rifiutata (HTTP -1)» per un'apertura scaduta. R-1028S-2 BASSA preesistente: timeout del socket dentro `apri` dei client vale 0 (rete giù), riapertura subito.
