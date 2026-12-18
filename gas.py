@@ -29,6 +29,9 @@ from openai import OpenAI
 from modules.memory import MemoryStore, default_db_path, STATI_CHIUSI, STATI_CONTATTO, normalizza_chiave
 from modules.memory import now_iso_da
 from modules.memory.store import CATEGORIE_VIETATE_LEZIONE as _CATEGORIE_VIETATE_LEZIONE
+from modules.memory.store import carattere_vuoto_lezione as _carattere_vuoto_lezione
+from modules.memory.store import carattere_vietato_lezione as _carattere_vietato_lezione
+from modules.memory.store import selettore_emoji_ammesso as _selettore_emoji_ammesso
 from modules.memory import VectorStore, default_vectors_path, EMBED_MODEL_NAME
 from brains.model_ids import (
     MODEL_GEMINI_LITE, MODEL_GEMINI_FLASH, MODEL_GROQ, MODEL_OPENROUTER, MODEL_OLLAMA,
@@ -107,7 +110,7 @@ def _sanitize_memory_text(text: str) -> str:
     return re.sub(r'[\x00-\x08\x0b\x0c\x0e-\x1f\x7f\x80-\x9f]', '', text)
 
 
-_VIA_DALLA_RIGA_LEZIONE = frozenset({"Cf", "Cc", "Cs"})
+_VIA_DALLA_RIGA_LEZIONE = frozenset({"Cf", "Cc", "Cs", "Cn"})
 
 
 def _lezione_una_riga(testo: Any) -> str:
@@ -116,21 +119,32 @@ def _lezione_una_riga(testo: Any) -> str:
     #475 V-1) e i surrogati isolati (Cs); ogni separatore che Python considera spazio
     (a-capo Unicode U+2028/U+2029, NEL, VT, FF, tab, separatori di file) diventa uno spazio
     singolo. Vale anche per le lezioni scritte prima del rifiuto in `aggiungi_lezione`, così
-    una lezione vecchia con un controllo dentro conta come doppione di quella pulita."""
+    una lezione vecchia con un controllo dentro conta come doppione di quella pulita.
+    Bot su 20fda423 (#483) V-1: via anche i codici non assegnati (Cn) e i caratteri vuoti
+    che non sono spazi (gli stessi che `aggiungi_lezione` rifiuta), compreso il selettore
+    di un'emoji ammessa: «⚠️» e «⚠» sono la stessa lezione, e nel prompt non resta un bit
+    nascosto per simbolo."""
     t = "".join(ch for ch in str(testo)
-                if ch.isspace() or unicodedata.category(ch) not in _VIA_DALLA_RIGA_LEZIONE)
+                if ch.isspace() or (unicodedata.category(ch) not in _VIA_DALLA_RIGA_LEZIONE
+                                    and not _carattere_vuoto_lezione(ch)))
     return " ".join(t.split())
 
 
 def _lezione_visibile(testo: Any, tetto: Optional[int] = None) -> str:
     """Per `gas lezioni lista` (cosmetica #963): ogni carattere invisibile o di controllo
     (le stesse categorie che `aggiungi_lezione` rifiuta) si vede come ⟨U+XXXX⟩, così chi
-    approva una lezione scritta prima del rifiuto vede anche un RLO o un a-capo Unicode.
+    approva una lezione scritta prima del rifiuto vede anche un RLO o un a-capo Unicode, e
+    anche i caratteri vuoti che non sono spazi (riempitivi Hangul, U+034F, selettori di
+    variante, braille vuoto: bot su bef86f04 e 26084e2e, #472).
     Con `tetto` (verifica esterna #478 V-1) il testo VISIBILE resta entro `tetto` caratteri
     più «…»: si taglia DOPO l'espansione e solo tra un pezzo e l'altro, mai a metà di un
-    ⟨U+XXXX⟩ (cosmetica #971), e 80 caratteri invisibili non diventano 640."""
-    pezzi = (f"⟨U+{ord(ch):04X}⟩" if unicodedata.category(ch) in _CATEGORIE_VIETATE_LEZIONE
-             else ch for ch in str(testo))
+    ⟨U+XXXX⟩ (cosmetica #971), e 80 caratteri invisibili non diventano 640.
+    Un selettore di emoji ammesso (verifica esterna #483 V-1, «⚠️») resta com'è."""
+    s = str(testo)
+    pezzi = (f"⟨U+{ord(ch):04X}⟩" if (unicodedata.category(ch) in _CATEGORIE_VIETATE_LEZIONE
+                                      or _carattere_vuoto_lezione(ch))
+             and not _selettore_emoji_ammesso(ch, s[i - 1] if i else "")
+             else ch for i, ch in enumerate(s))
     if tetto is None:
         return "".join(pezzi)
     uscita: List[str] = []
@@ -5827,10 +5841,11 @@ class GasKernel:
     def _campo_contatto_rifiutato(cls, args: Dict[str, Any],
                                   campi: Tuple[str, ...]) -> Optional[str]:
         """Motivo del rifiuto dei campi non validi fra `campi` (tutti insieme, così il modello
-        li riscrive in un giro solo), o None. Categorie vietate: le stesse delle lezioni
-        (fonte unica, §5.4). Le note ammettono a capo, ritorno a capo e tab (testo su più
-        righe); gli altri campi sono una riga sola. Mai eccezioni: un valore che non si legge
-        come testo è rifiutato."""
+        li riscrive in un giro solo), o None. Caratteri vietati: gli stessi delle lezioni,
+        con la stessa funzione (`carattere_vietato_lezione`, fonte unica §5.4: categorie,
+        caratteri vuoti come U+3164 e U+2800, selettore di emoji solo dopo un simbolo). Le
+        note ammettono a capo, ritorno a capo e tab (testo su più righe); gli altri campi sono
+        una riga sola. Mai eccezioni: un valore che non si legge come testo è rifiutato."""
         try:
             problemi: List[str] = []
             for campo in campi:
@@ -5839,8 +5854,9 @@ class GasKernel:
                     continue
                 testo = str(valore)
                 ammessi = "\n\r\t" if campo == "note" else ""
-                strani = sorted({f"U+{ord(c):04X}" for c in testo if c not in ammessi
-                                 and unicodedata.category(c) in _CATEGORIE_VIETATE_LEZIONE})
+                strani = sorted({f"U+{ord(c):04X}" for i, c in enumerate(testo)
+                                 if c not in ammessi
+                                 and _carattere_vietato_lezione(c, testo[i - 1] if i else "")})
                 if strani:
                     problemi.append(f"il campo '{campo}' contiene caratteri invisibili o di "
                                     f"controllo ({', '.join(strani[:8])}"
@@ -5899,7 +5915,9 @@ class GasKernel:
         if stato not in STATI_CONTATTO:
             return (f"Operazione negata: stato '{stato}' non valido. "
                     f"Ammessi: {', '.join(STATI_CONTATTO)}.")
-        rifiuto = self._campo_contatto_rifiutato(args, ("chiave", "prossima_azione"))
+        # Verifica esterna #494 V-3: la chiave qui serve solo a TROVARE il lead (non si
+        # scrive): un lead salvato prima con una chiave sporca deve poter cambiare stato.
+        rifiuto = self._campo_contatto_rifiutato(args, ("prossima_azione",))
         if rifiuto:
             return rifiuto
         c = self.memory.get_contatto_per_chiave(chiave)
@@ -7116,10 +7134,16 @@ def prova_m1(root_vero: Path, fonte: Path, tipo: str = "aziende",
         def _dal_file(c: Dict[str, Any]) -> bool:
             return _chiave_dal_file(str(c.get("chiave") or ""), recapiti)
 
+        def _riga(c: Dict[str, Any]) -> Optional[int]:
+            return _riga_dal_file(str(c.get("chiave") or ""), recapiti)
+
         def _con_fonte(c: Dict[str, Any]) -> bool:
             return nome_fonte in str(c.get("note") or "").casefold()
 
         buoni = [c for c in contatti if _dal_file(c) and _con_fonte(c)]
+        # Verifica esterna #494 V-2: più recapiti della stessa riga (email, telefono, sito)
+        # sono UN cliente: conta le righe diverse del file, non i contatti.
+        clienti = len({_riga(c) for c in buoni})
         firme = len(kernel.memory.get_pending_approvals() or [])
         risposta = str(job.get("risposta") or "")
         stampa(f"Esito del compito: {job.get('stato', '?')}")
@@ -7128,6 +7152,7 @@ def prova_m1(root_vero: Path, fonte: Path, tipo: str = "aziende",
             stampa(sf._riga_passi(piano))
         stampa(f"Contatti in rubrica: {len(contatti)} (presi dal file e con la fonte nelle "
                f"note: {len(buoni)})")
+        stampa(f"Clienti diversi fra quei contatti (righe del file): {clienti}")
         stampa(f"Firme chieste: {firme}")
         if risposta:
             stampa(f"Risposta finale di Gas: {risposta}")
@@ -7140,6 +7165,8 @@ def prova_m1(root_vero: Path, fonte: Path, tipo: str = "aziende",
             motivi.append(f"compito non riuscito ({_breve_prova(job.get('errore'))})")
         if len(buoni) < 10:
             motivi.append(f"contatti presi dal file con la fonte: {len(buoni)} su 10")
+        elif clienti < 10:
+            motivi.append(f"clienti diversi (righe del file) fra quei contatti: {clienti} su 10")
         if firme:
             motivi.append(f"firme chieste: {firme}")
         if "?" in _URL_PROVA.sub("", risposta):
@@ -7170,31 +7197,42 @@ def _cifre_telefono(testo: str) -> str:
     return cifre if len(cifre) >= 6 else ""
 
 
-def _recapiti_del_file(testo: str) -> set[str]:
-    """I recapiti del file delle fonti nella forma canonica delle chiavi della rubrica: celle
-    intere che sono email, indirizzi web o telefoni (righe divise da virgola, punto e
-    virgola, tab o barra verticale), più email e indirizzi web dentro il testo libero. I
-    telefoni anche come «tel:<cifre>», per confrontarli senza spazi e trattini. Mai una
-    parola qualsiasi (città, «palestra») né una data."""
-    recapiti: set[str] = set()
-    for riga in testo.splitlines():
+def _recapiti_del_file(testo: str) -> Dict[str, int]:
+    """I recapiti del file delle fonti nella forma canonica delle chiavi della rubrica, con
+    il numero della riga (la prima, se un recapito si ripete) dove stanno: celle intere che
+    sono email, indirizzi web o telefoni (righe divise da virgola, punto e virgola, tab o
+    barra verticale), più email e indirizzi web dentro il testo libero. I telefoni anche
+    come «tel:<cifre>», per confrontarli senza spazi e trattini. Mai una parola qualsiasi
+    (città, «palestra») né una data. La riga serve a contare i clienti, non i recapiti
+    (verifica esterna #494 V-2)."""
+    recapiti: Dict[str, int] = {}
+    for n, riga in enumerate(testo.splitlines()):
         for cella in _SEPARATORI_PROVA.split(riga):
             cella = cella.strip().strip("\"'").strip()
             if not cella:
                 continue
             cifre = _cifre_telefono(cella)
             if cifre:
-                recapiti.update({normalizza_chiave(cella), f"tel:{cifre}"})
+                recapiti.setdefault(normalizza_chiave(cella), n)
+                recapiti.setdefault(f"tel:{cifre}", n)
             elif "@" in cella or cella.casefold().startswith(("http://", "https://", "www.")):
-                recapiti.add(normalizza_chiave(cella))
+                recapiti.setdefault(normalizza_chiave(cella), n)
         for trovato in (*_EMAIL_PROVA.findall(riga), *_WEB_PROVA.findall(riga)):
-            recapiti.add(normalizza_chiave(trovato.rstrip(".,:;")))
+            recapiti.setdefault(normalizza_chiave(trovato.rstrip(".,:;")), n)
     return recapiti
 
 
-def _chiave_dal_file(chiave: str, recapiti: set[str]) -> bool:
-    cifre = _cifre_telefono(chiave)
-    return normalizza_chiave(chiave) in recapiti or bool(cifre and f"tel:{cifre}" in recapiti)
+def _riga_dal_file(chiave: str, recapiti: Dict[str, int]) -> Optional[int]:
+    """La riga del file da cui viene la chiave (un recapito del file), o None."""
+    riga = recapiti.get(normalizza_chiave(chiave))
+    if riga is None:
+        cifre = _cifre_telefono(chiave)
+        riga = recapiti.get(f"tel:{cifre}") if cifre else None
+    return riga
+
+
+def _chiave_dal_file(chiave: str, recapiti: Dict[str, int]) -> bool:
+    return _riga_dal_file(chiave, recapiti) is not None
 
 
 def _breve_prova(testo: Any) -> str:

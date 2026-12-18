@@ -3148,6 +3148,42 @@ def test_recapiti_testo_libero_telefoni_e_date():
     assert not gas._chiave_dal_file("2026-12-17", r) and not gas._chiave_dal_file("Torino", r)
 
 
+def test_prova_m1_piu_recapiti_della_stessa_riga_contano_un_cliente(tmp_path, monkeypatch):
+    """Verifica esterna #494 V-2: email, telefono e sito della stessa riga sono UN cliente.
+    10 contatti presi da 4 righe non bastano: la prova non è riuscita."""
+    righe_file = [f"Palestra {i},p{i}@esempio.it,+39 333 000 000{i},https://p{i}.example"
+                  for i in range(4)]
+    fonte = tmp_path / "multi.csv"
+    fonte.write_text("nome,email,telefono,sito\n" + "\n".join(righe_file), encoding="utf-8")
+    chiavi = ([f"p{i}@esempio.it" for i in range(4)] + [f"+39333000000{i}" for i in range(4)]
+              + ["https://p0.example", "https://p1.example"])
+    gas, _ = _forte_prova(monkeypatch, [
+        {"testo": "1. Salva", "chiamate": []},
+        {"testo": "", "chiamate": [{"nome": "salva_contatto", "argomenti": {
+            "chiave": c, "note": "fonte: multi.csv"}} for c in chiavi] + [_SEGNA(1)]},
+        {"testo": "Fatto.", "chiamate": []}])
+    vero = tmp_path / "vero"
+    vero.mkdir()
+    righe = []
+    rc = gas.prova_m1(vero, fonte, "palestre", stampa=righe.append, cartella=tmp_path / "prova",
+                      esegui_compito=_in_processo(gas))
+    assert rc == 1
+    assert "Contatti in rubrica: 10 (presi dal file e con la fonte nelle note: 10)" in righe
+    assert "Clienti diversi fra quei contatti (righe del file): 4" in righe
+    assert righe[-1] == ("ESITO DELLA PROVA: NON RIUSCITA — clienti diversi (righe del file) "
+                         "fra quei contatti: 4 su 10")
+
+
+def test_recapiti_del_file_riga_di_ogni_recapito():
+    """Verifica esterna #494 V-2: ogni recapito porta la sua riga (la prima se si ripete)."""
+    import gas
+    r = gas._recapiti_del_file("nome;email;tel\nUno;uno@x.it;+39 333 111 2222\n"
+                               "Due;due@x.it;+39 333 111 2222\n")
+    assert gas._riga_dal_file("uno@x.it", r) == 1 and gas._riga_dal_file("due@x.it", r) == 2
+    assert gas._riga_dal_file("393331112222", r) == 1  # stesso telefono: la prima riga
+    assert gas._riga_dal_file("tre@x.it", r) is None and gas._riga_dal_file("Uno", r) is None
+
+
 def test_prova_m1_file_con_bom(tmp_path, monkeypatch):
     """R-1001R7-2: il BOM all'inizio del file non nasconde il primo recapito."""
     def segna(n):

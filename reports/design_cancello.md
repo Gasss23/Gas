@@ -299,6 +299,53 @@ ID approvazione: a3f8c2e1-...
 
 Non eseguire e informare — questo è il contratto. GAS non ha modo di "insistere": non può auto-approvare, non può re-inviare la richiesta automaticamente (per evitare Telegram spam). Se l'utente vuole sbloccare un'azione scaduta, deve iniziare un nuovo turno.
 
+### 4g. Firme a voce (R8, dal 2026-12-17)
+
+Roadmap «Firme a voce» (decisione dell'operatore del 19-10): Gas rilegge l'azione esatta e
+l'operatore risponde «Procedi» o «Annulla»; sicurezza, codice madre e azioni irreversibili
+solo coi bottoni. Nel codice (`modules/telegram/bot.py`, sezione «firme a voce»;
+lista bianca in `modules/gate/gate.py`, `FIRMABILI_A_VOCE` / `firmabile_a_voce`):
+
+- **Canale**: solo i vocali Telegram della chat ammessa, dal mittente ammesso (`from.id`,
+  niente inoltri), come i bottoni. Il microfono del Mac NO (non sa chi parla): resta da
+  decidere dall'operatore.
+- **Lista bianca** (nel dubbio bottoni): oggi solo `avvisa_operatore` (un messaggio solo
+  all'operatore, alla firma solo perché il turno conteneva input esterno). Fuori lista,
+  quindi solo bottoni: ogni azione IRREVERSIBLE (codice madre di livello 2, CRM dei
+  clienti, manutenzione, invii verso l'esterno), `write_file` (a finestra contaminata va
+  alla firma solo per file delicati), `richiedi_sviluppo`, `browser_scrape` (l'indirizzo
+  può portare fuori dati), `in_sottofondo` (il compito firmato lavorerebbe poi a finestra
+  pulita). Una voce nuova in lista la decide l'operatore.
+- **Quando si apre**: dopo il turno di un vocale che ha messo in attesa UNA sola azione,
+  NUOVA (non in coda prima del turno) e segnalata dal cancello del kernel, della lista
+  bianca, con testo rileggibile per intero (al più 200 caratteri, niente indirizzi web, domini
+  anche accentati o email, solo ASCII, lettere accentate di Latin-1 e pochi segni tipografici,
+  niente omoglifi, lettere a tutta larghezza o segni combinanti, niente a capo né caratteri
+  invisibili,
+  e la voce deve poterlo dire tutto e uguale: niente
+  formattazione, al più tre frasi). Il bot manda la rilettura scritta dal codice dai dati
+  SALVATI nella coda (testo e, con la voce accesa, vocale con tutta la rilettura, il testo
+  dell'avviso per ultimo). Il read-back coi bottoni (§4c) parte comunque, come sempre.
+  Altrimenti una riga: «Questa firma si dà solo coi bottoni».
+- **Firma**: entro 2 minuti (contati dal messaggio scritto della rilettura: il vocale della
+  rilettura arriva dopo, anche qualche decina di secondi; scaduti, restano i bottoni) un
+  vocale NUOVO dello stesso mittente che dice SOLO «Procedi»
+  (approva) o «Annulla» (rifiuta). Si ricontrollano impronta degli argomenti (uguale a quella
+  riletta) e lista bianca, poi `resolve_approval` + `applica_firma` come per il click
+  (stessa scadenza di 30 minuti, una sola volta; se dopo la firma l'esito non si legge,
+  risposta di ripiego e mai il turno del modello). Qualunque altro messaggio dello STESSO
+  mittente, scritto o a voce, chiude la firma a voce; quelli di un altro membro della chat
+  no (secondo passaggio di M1 sulla #489); i bottoni restano validi. Un riavvio del bot
+  la chiude (stato solo in memoria). «Procedi» senza firma a voce aperta, con richieste in
+  attesa, ha una risposta fissa (non va al modello, che non può firmare). Ogni «Procedi»/
+  «Annulla» gestito qui fa cadere anche la domanda «sì» dell'annullo o del merge a voce
+  (V-1 del bot sulla #489); senza firma né richieste è una frase normale e la domanda la
+  consuma `conferma_annullo` come ogni turno.
+- **Limiti dichiarati**: nella coda la firma a voce è registrata come quella dei bottoni
+  (`risolto_da = telegram_user`, con l'id del mittente): la distingue solo il log
+  («firma a voce: … approved»). La trascrizione passa da Groq e la rilettura da ElevenLabs,
+  come ogni vocale.
+
 ---
 
 ## 5. File e path intoccabili da GAS

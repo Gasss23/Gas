@@ -90,6 +90,10 @@ _avvisi_rete: Dict[str, List[float]] = {}  # avviso → [ora dell'ultimo scritto
 # elemento e non un intero: niente «global» nel modulo del bot (T78p, R-730-2).
 _avvisi_rete_persi: List[int] = [0]
 _avvisi_rete_lock = threading.Lock()
+# Verifica esterna #478 V-2: se il filtro sbaglia lo si scrive UNA volta, su un registro
+# figlio (i filtri di `log` non valgono per i record dei figli: niente giro su se stesso).
+_log_filtro_rete = logging.getLogger(__name__ + ".filtro_rete")
+_filtro_rete_rotto_detto: List[bool] = [False]
 
 
 def _ora_rete() -> float:
@@ -111,7 +115,16 @@ class _FiltroRete(logging.Filter):
     def filter(self, record: logging.LogRecord) -> bool:
         try:  # §9 (cosmetica #967): se il filtro sbaglia, l'avviso passa com'è
             return self._filtra(record)
-        except Exception:
+        except Exception as e:
+            try:
+                if not _filtro_rete_rotto_detto[0]:
+                    _filtro_rete_rotto_detto[0] = True
+                    _log_filtro_rete.warning("Filtro degli avvisi di rete in errore (%s: %s): "
+                                             "questo avviso passa senza filtro, gli altri errori del filtro "
+                                             "non si scrivono più",
+                                             type(e).__name__, e)
+            except Exception:
+                pass
             return True
 
     def _filtra(self, record: logging.LogRecord) -> bool:
@@ -125,8 +138,13 @@ class _FiltroRete(logging.Filter):
                 voce[1] += 1
                 return False
             taciuti = int(voce[1]) if voce else 0
-            if voce is None and len(_avvisi_rete) >= AVVISI_RETE_MAX:
-                # Verifiche esterne #474 V-2, #478 V-2 e #479 V-1: si toglie UN avviso.
+            if voce is not None:
+                # Bot su eb3d8bb2 (#479) V-1: la voce scaduta riparte da zero e i suoi
+                # tentativi di prima (lo scritto più i taciuti) vanno nel totale di `_rete_tornata`.
+                _avvisi_rete_persi[0] += 1 + taciuti
+            elif len(_avvisi_rete) >= AVVISI_RETE_MAX:
+                # Verifica esterna #474 V-2, bot su 28c7129e (#478) V-2 e verifica esterna
+                # #479 V-1 (su 703db7fe): si toglie UN avviso.
                 # Prima uno con l'intervallo scaduto e senza taciuti: non tace più niente e
                 # non ha conteggi. Se non c'è, quello scritto da più tempo, e i suoi tentativi
                 # passano nel totale di `_rete_tornata`: si perde solo il suo «(altre N
@@ -1011,6 +1029,10 @@ def _handle_update(base_url: str, upd: Dict[str, Any],
         # Voce via Telegram, fetta 1: solo i vocali nuovi (non quelli «modificati»).
         vocale = msg.get("voice") if upd.get("message") else None
         if not chat_id or not (text or vocale):
+            # R-995-1: anche foto, sticker, documenti o un vocale modificato della chat
+            # ammessa chiudono la firma a voce in attesa (i bottoni restano validi)
+            if chat_id in allowed:
+                FIRME_VOCE.togli_di(f"tg:{chat_id}", (msg.get("from") or {}).get("id"))
             return
 
         if chat_id not in allowed:
@@ -1022,12 +1044,18 @@ def _handle_update(base_url: str, upd: Dict[str, Any],
             _send_typing(base_url, chat_id)
             trascritto, errore = testo_da_vocale(base_url, vocale)
             if trascritto is None:
+                # R-995-1: un vocale non capito chiude la firma (se è di chi l'ha aperta)
+                FIRME_VOCE.togli_di(f"tg:{chat_id}", (msg.get("from") or {}).get("id"))
                 _send_text(base_url, chat_id, errore)
                 return
             _gestisci_parlato(base_url, chat_id, trascritto, kernel,
                               comandi_ok=_comandi_dal_mittente(msg, allowed),
                               mittente=(msg.get("from") or {}).get("id"))
             return
+
+        # Firme a voce (R8): anche un messaggio scritto (o modificato) chiude la firma a voce
+        # in attesa nella chat; i bottoni restano validi.
+        FIRME_VOCE.togli_di(f"tg:{chat_id}", (msg.get("from") or {}).get("id"))
 
         giro = comando_giro(text)
         if giro is not None:
@@ -1117,9 +1145,13 @@ def _risposta_del_turno(kernel: Any, chat_id: int, text: str,
 
 
 def _turno_con_finale(kernel: Any, chat_id: int, text: str,
-                      cervello: Optional[str], **extra: Any) -> Tuple[str, str]:
+                      cervello: Optional[str], firme: Optional[List[Tuple[str, str]]] = None,
+                      **extra: Any) -> Tuple[str, str]:
     """(risposta in testo, sola risposta finale di Gas). La seconda è quella che si può
-    dire a voce: senza i risultati degli strumenti e vuota se il turno è andato in errore."""
+    dire a voce: senza i risultati degli strumenti e vuota se il turno è andato in errore.
+    `firme` (firme a voce, R8): se data, riceve (strumento, esito) di ogni azione che il
+    CANCELLO del kernel ha messo in attesa di firma nel turno (segnale «cancello», mai il
+    testo dell'output da solo)."""
     parts: List[str] = []
     finali: List[str] = []
     errore = False
@@ -1138,6 +1170,8 @@ def _turno_con_finale(kernel: Any, chat_id: int, text: str,
                     parts.append(str(event["avviso_ripiego"]))
             elif etype == "tool_res":
                 out = (event.get("output") or "").strip()
+                if firme is not None and event.get("cancello") == "in_attesa":
+                    firme.append((str(event.get("nome") or ""), out))
                 if out:
                     # Tool result compatti: massimo 200 char per non spammare
                     short = out[:200].replace("\n", " ")
@@ -1173,13 +1207,272 @@ def _comandi_dal_mittente(msg: Dict[str, Any], allowed: set) -> bool:
         return False
 
 
+# ─────────────────────────────────── firme a voce (R8) ──
+# Roadmap «Firme a voce» (19-10), design_cancello.md §4g. Dopo un turno nato da un vocale
+# che ha messo in attesa di firma UNA sola azione della lista bianca del cancello
+# (gate.firmabile_a_voce), Gas rilegge l'azione esatta (testo e voce, scritti dal codice dai
+# dati SALVATI nella coda, mai dal modello; la voce solo se la rilettura si dice per intero)
+# e accetta come firma un vocale nuovo dello stesso mittente che dice solo «Procedi»
+# (approva) o «Annulla» (rifiuta), entro FIRMA_VOCE_S. Qualunque altro messaggio dello stesso
+# mittente chiude la firma a voce (quelli di un altro membro della chat no); i bottoni
+# restano validi. Tutto il resto (sicurezza, codice madre, azioni irreversibili, più
+# richieste nello stesso turno, testo non adatto alla lettura) si firma solo coi bottoni.
+# Lo stato sta solo in memoria: un riavvio del bot la chiude (fail-closed).
+FIRMA_VOCE_S: int = 120
+FIRMA_VOCE_MAX_CHAR: int = 200
+_PAROLA_FIRMA_RE = re.compile(r"\s*(procedi|annulla)\s*[.!…]*\s*", re.IGNORECASE)
+_ATTESA_RE = re.compile(r"Azione in attesa di approvazione umana \(ID: ([0-9a-f-]{36})\)\.")
+# Verifica esterna #489 V-1/V-2: anche domini nudi («esempio.it/x»), email e lettere di altri
+# alfabeti (una «а» cirillica) restano ai bottoni: la voce li direbbe diversi dallo scritto.
+# R-998-2: anche i domini con lettere accentate («caffè.it»): classe Unicode prima del punto.
+_INDIRIZZO_RE = re.compile(r"https?:|www\.|://|@|[^\W_]\.[^\W\d_]{2,}", re.IGNORECASE)
+_SEGNI_AMMESSI = frozenset("«»‘’“”…–—€°")
+
+
+class _FirmeVoce:
+    """Per canale («tg:<chat_id>») al più UNA firma a voce in attesa:
+    (id della richiesta, impronta degli argomenti, mittente, scadenza monotona)."""
+
+    def __init__(self) -> None:
+        self._lock = threading.Lock()
+        self._attese: Dict[str, Tuple[str, str, int, float]] = {}
+
+    def metti(self, canale: str, approval_id: str, impronta: str, mittente: int) -> None:
+        with self._lock:
+            self._attese[canale] = (approval_id, impronta, mittente,
+                                    time.monotonic() + FIRMA_VOCE_S)
+
+    def prendi(self, canale: str) -> Optional[Tuple[str, str, int, float]]:
+        """Toglie e restituisce la firma a voce in attesa (una sola lettura)."""
+        with self._lock:
+            return self._attese.pop(canale, None)
+
+    def togli(self, canale: str) -> None:
+        self.prendi(canale)
+
+    def prendi_di(self, canale: str,
+                  mittente: Any) -> Tuple[Optional[Tuple[str, str, int, float]], bool]:
+        """Secondo passaggio di M1 sulla #489: la firma a voce la chiude solo un messaggio del
+        mittente che l'ha aperta, mai un altro membro della chat. (firma, False) se era sua e
+        ora è tolta; (None, True) se è di un altro e resta; (None, False) se non c'era."""
+        with self._lock:
+            voce = self._attese.get(canale)
+            if voce is None:
+                return None, False
+            if voce[2] != mittente:
+                return None, True
+            return self._attese.pop(canale), False
+
+    def togli_di(self, canale: str, mittente: Any) -> None:
+        self.prendi_di(canale, mittente)
+
+
+FIRME_VOCE = _FirmeVoce()
+
+
+def parola_di_firma(trascritto: Any) -> Optional[str]:
+    """«ok» se il vocale dice SOLO «Procedi», «no» se dice solo «Annulla» (maiuscole, spazi e
+    punto finale ammessi), altrimenti None: «procedi pure» o «annulla tutto» non firmano."""
+    if not isinstance(trascritto, str):
+        return None
+    m = _PAROLA_FIRMA_RE.fullmatch(trascritto)
+    if not m:
+        return None
+    return "ok" if m.group(1).casefold() == "procedi" else "no"
+
+
+def testo_avviso_dicibile(args_json: Any) -> Optional[str]:
+    """Il testo di un avvisa_operatore SALVATO nella coda, se si può rileggere a voce per
+    intero: solo la chiave «testo», al più FIRMA_VOCE_MAX_CHAR caratteri, niente indirizzi
+    web, domini o email (si sentirebbero diversi), solo ASCII, lettere accentate di Latin-1 e
+    pochi segni tipografici,
+    niente a capo né caratteri invisibili o di controllo.
+    None in ogni altro caso (solo bottoni)."""
+    try:
+        args = json.loads(args_json) if isinstance(args_json, str) else None
+        if not isinstance(args, dict) or set(args) != {"testo"}:
+            return None
+        testo = args["testo"]
+        if (not isinstance(testo, str) or not testo.strip() or len(testo) > FIRMA_VOCE_MAX_CHAR
+                or _INDIRIZZO_RE.search(testo)
+                or rendi_visibili(testo, a_capo=False) != testo
+                # R-998-2: solo ASCII, lettere accentate di Latin-1 (àèéìòù…) e pochi segni;
+                # «ı», «ɑ», lettere a tutta larghezza e segni combinanti restano ai bottoni
+                # (R-999-1: niente controllo NFKC, che toglieva «…» dai segni ammessi)
+                or not all(c.isascii() or 0xC0 <= ord(c) <= 0xFF or c in _SEGNI_AMMESSI
+                           for c in testo)):
+            return None
+        return testo
+    except Exception:
+        return None
+
+
+def _richieste_in_attesa(kernel: Any) -> Optional[Set[str]]:
+    """Id delle richieste di firma in attesa adesso; None se non si possono leggere."""
+    try:
+        memory = getattr(kernel, "memory", None)
+        if memory is None:
+            return None
+        return {r["id"] for r in memory.get_pending_approvals()}
+    except Exception as e:  # §9
+        log.warning("firma a voce: richieste in attesa non lette (%s)", type(e).__name__)
+        return None
+
+
+_SOLO_BOTTONI = "🔘 Questa firma si dà solo coi bottoni Approva / Rifiuta"
+# Una sola frase prima del testo dell'avviso (niente punti): così con un avviso di al più
+# FIRMA_VOCE_MAX_CHAR caratteri la rilettura sta nelle frasi che la voce dice per intero.
+_RILETTURA_FRASE = ("Firma a voce: Gas vuole mandarti un avviso su Telegram, se va bene "
+                    "rispondi entro due minuti con un vocale che dice solo Procedi, se no "
+                    "Annulla; il testo dell'avviso è: ")
+
+
+def _offri_firma_a_voce(base_url: str, chat_id: int, kernel: Any, prima: Optional[Set[str]],
+                        firme: List[Tuple[str, str]], mittente: Any, voce: bool) -> None:
+    """Dopo il turno di un vocale con almeno un'azione al cancello: se è UNA sola, nuova
+    (non in attesa prima del turno), della lista bianca e rileggibile, manda la rilettura
+    (testo e, con la voce accesa, vocale con tutta la rilettura) e apre la firma a voce;
+    altrimenti una riga: solo bottoni. Fail-closed §9: un errore lascia solo i bottoni."""
+    try:
+        motivo = "più azioni in attesa di firma in questo turno"
+        if len(firme) == 1:
+            nome, out = firme[0]
+            m = _ATTESA_RE.fullmatch(out)
+            dopo = _richieste_in_attesa(kernel)
+            nuove = (dopo - prima) if (prima is not None and dopo is not None) else set()
+            row = None
+            if m and nuove == {m.group(1)} and _id_intero(mittente):
+                row = kernel.memory.get_approval(m.group(1))
+            from modules.gate.gate import firmabile_a_voce
+            testo = None
+            if (row is not None and row.get("stato") == "pending" and row.get("hash_ok")
+                    and row.get("tool_name") == nome
+                    and firmabile_a_voce(row["tool_name"], row["tool_args_json"])):
+                testo = testo_avviso_dicibile(row["tool_args_json"])
+                motivo = "testo dell'avviso non adatto alla lettura a voce"
+            elif row is not None:
+                motivo = "azione delicata"
+            else:
+                motivo = "richiesta non verificabile"
+            parlato = None
+            if row is not None and testo is not None:
+                # La voce passa da testo_da_dire (le prime frasi, senza formattazione): si
+                # firma a voce solo se la rilettura detta è TUTTA, uguale a quella scritta qui.
+                parlato = (_RILETTURA_FRASE + testo)
+                if testo_da_dire(parlato) != " ".join(parlato.split()):
+                    parlato = None
+            if row is not None and parlato is not None:
+                aid = row["id"]
+                scritto = (
+                    f"🎙 Firma a voce per la richiesta {aid}\n"
+                    "Azione: mandarti un avviso su Telegram (avvisa_operatore).\n"
+                    f"Entro {FIRMA_VOCE_S // 60} minuti da questo messaggio rispondi con un "
+                    "vocale che dice solo "
+                    "«Procedi» (lo mando) o «Annulla» (non lo mando). Qualunque altro tuo "
+                    "messaggio chiude la firma a voce; i bottoni della richiesta restano validi.\n\n"
+                    "Testo dell'avviso (testo grezzo, può contenere testo di terzi):\n"
+                    f"{testo}")
+                esito = _tg_post(base_url, "sendMessage", {
+                    "chat_id": chat_id, "text": scritto,
+                    "link_preview_options": {"is_disabled": True}})
+                if not (isinstance(esito, dict) and esito.get("ok")):
+                    log.warning("firma a voce: rilettura id=%s non inviata — solo bottoni", aid)
+                    return
+                FIRME_VOCE.metti(f"tg:{chat_id}", aid, row["tool_args_hash"], mittente)
+                log.warning("firma a voce: aperta per id=%s (user_id %d)", aid, mittente)
+                if voce:
+                    _consegna_voce(base_url, chat_id, parlato)
+                return
+        _send_text(base_url, chat_id, f"{_SOLO_BOTTONI} ({motivo}).")
+    except Exception as e:  # §9
+        log.warning("firma a voce: offerta non riuscita (%s) — solo bottoni", type(e).__name__)
+
+
+def _firma_a_voce(base_url: str, chat_id: int, trascritto: str, kernel: Any,
+                  comandi_ok: bool, mittente: Any, eco: str) -> bool:
+    """Un vocale nuovo del mittente che ha aperto la firma a voce la chiude sempre (quello di un
+    altro membro della chat no: secondo passaggio di M1 sulla #489). Se dice solo
+    «Procedi»/«Annulla» e c'era una firma a voce aperta per lo STESSO mittente ammesso, non
+    scaduta, e la richiesta salvata è ancora quella riletta (stessa impronta, lista bianca),
+    la registra come il click sul bottone (resolve_approval + applica_firma). True se il
+    vocale è stato gestito qui (niente turno). Fail-closed §9: nel dubbio nessuna firma."""
+    canale = f"tg:{chat_id}"
+    try:
+        attesa, di_altri = FIRME_VOCE.prendi_di(canale, mittente)
+        parola = parola_di_firma(trascritto)
+        if parola is None:
+            return False
+        memory = getattr(kernel, "memory", None)
+        if attesa is None and not di_altri and not _richieste_in_attesa(kernel):
+            # «Procedi» senza firma a voce aperta né richieste in attesa: frase normale, e la
+            # domanda «sì» dell'annullo/merge la consuma conferma_annullo come sempre (secondo
+            # passaggio di M1 sulla #489: qui non si tocca)
+            return False
+        # V-1 bot #489: un «Procedi»/«Annulla» gestito qui non arriva a conferma_annullo, quindi
+        # la domanda «sì» dell'annullo o del merge a voce cade QUI, come per ogni messaggio nuovo
+        try:
+            from modules.sviluppo import cassetta
+            cassetta.CONFERME.togli(canale)
+        except Exception as e:  # §9
+            log.warning("firma a voce: domanda di conferma non tolta (%s)", type(e).__name__)
+        if di_altri:
+            risposta = _COMANDO_SOLO_TUO  # la firma resta aperta per chi l'ha chiesta
+        elif attesa is None:
+            # «Procedi» senza firma a voce aperta, con richieste in attesa: non va al modello
+            # (che non può firmare)
+            risposta = ("Nessuna firma a voce aperta (vale 2 minuti, solo per l'ultima "
+                        "rilettura): usa i bottoni Approva / Rifiuta della richiesta.")
+        else:
+            aid, impronta, chi, scadenza = attesa
+            from modules.gate.gate import firmabile_a_voce
+            row = memory.get_approval(aid) if memory is not None else None
+            if not comandi_ok or not _id_intero(mittente) or mittente != chi:
+                risposta = _COMANDO_SOLO_TUO
+            elif time.monotonic() > scadenza:
+                risposta = (f"Firma a voce scaduta (vale {FIRMA_VOCE_S // 60} minuti): "
+                            "usa i bottoni della richiesta.")
+            elif (row is None or not row.get("hash_ok") or row.get("tool_args_hash") != impronta
+                  or not firmabile_a_voce(row.get("tool_name"), row.get("tool_args_json"))):
+                risposta = (f"Nessuna modifica per la richiesta {aid}: non è più quella "
+                            "riletta. Usa i bottoni.")
+            else:
+                stato = "approved" if parola == "ok" else "rejected"
+                try:
+                    risolta, motivo = memory.resolve_approval(
+                        aid, stato, telegram_user_id=mittente, risolto_da="telegram_user")
+                except Exception as e:
+                    log.warning("firma a voce: resolve_approval id=%s eccezione: %s", aid, e)
+                    risolta, motivo = False, "errore interno"
+                res = None
+                try:
+                    if risolta:
+                        log.warning("firma a voce: id=%s %s da user_id %d", aid, stato, mittente)
+                        res = kernel.applica_firma(aid)
+                    risposta = componi_esito_firma(parola, aid, risolta, motivo, res)
+                except Exception as e:  # V-1 bot #489 (d87f285c): firma già registrata, mai al modello
+                    log.warning("firma a voce: esito id=%s non letto (%s)", aid, type(e).__name__)
+                    risposta = (f"⚠️ Firma a voce {'registrata' if risolta else 'NON registrata'} "
+                                f"per la richiesta {aid}, ma l'esito non si legge: controlla "
+                                "prima di ripetere l'azione.")
+        _send_text(base_url, chat_id, f"{eco}\n\n{risposta}")
+        return True
+    except Exception as e:  # §9: nessuna firma, il vocale va al turno normale
+        log.warning("firma a voce: vocale non controllato (%s)", type(e).__name__)
+        return False
+
+
 def _gestisci_parlato(base_url: str, chat_id: int, trascritto: str, kernel: Any,
                       comandi_ok: bool = False, mittente: Any = None) -> None:
     """Il testo di un vocale va a Gas come il parlato della voce di casa: «forte …» detto
     all'inizio vale «/forte» (stessa regola del server voce, cervello_voce); i comandi
     (/clear, /notte) non valgono a voce. In cima alla risposta la trascrizione, così
-    l'operatore vede subito se Whisper ha sentito male. Le firme restano sui bottoni."""
+    l'operatore vede subito se Whisper ha sentito male. Le firme si danno coi bottoni; a
+    voce («Procedi»/«Annulla») solo per la lista bianca del cancello (firme a voce, R8)."""
     eco = f"Ho capito: «{trascritto}»"
+    # Firme a voce (R8): ogni vocale chiude la firma a voce in attesa; «Procedi»/«Annulla»
+    # la risolvono (solo dallo stesso mittente, entro FIRMA_VOCE_S) senza turno.
+    if _firma_a_voce(base_url, chat_id, trascritto, kernel, comandi_ok, mittente, eco):
+        return
     try:
         from modules.voice.server import _USO_FORTE_PARLATO, cervello_voce
     except Exception as e:  # R-711-4: §9, l'operatore lo sa invece di non ricevere nulla
@@ -1227,10 +1520,16 @@ def _gestisci_parlato(base_url: str, chat_id: int, trascritto: str, kernel: Any,
         except Exception as e:  # §9: senza istruzione il turno parte lo stesso
             log.warning("vocale: istruzione del turno parlato non caricata (%s)",
                         type(e).__name__)
-    risposta, finale = _turno_con_finale(kernel, chat_id, richiesta, cervello, **extra)
+    prima = _richieste_in_attesa(kernel)
+    firme: List[Tuple[str, str]] = []
+    risposta, finale = _turno_con_finale(kernel, chat_id, richiesta, cervello, firme=firme,
+                                         **extra)
     _send_text(base_url, chat_id, f"{eco}\n\n{risposta}")
     if finale and voce:
         _consegna_voce(base_url, chat_id, finale)
+    if firme:
+        _offri_firma_a_voce(base_url, chat_id, kernel, prima, firme,
+                            mittente if comandi_ok else None, voce)
 
 
 # Opzione (b), scelta dall'operatore il 9 nov 2026 (R-717-4): sintesi e invio della voce in
