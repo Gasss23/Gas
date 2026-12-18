@@ -17033,6 +17033,16 @@ try:
           "salvato nasce «non fidato»); senza il segno no",
           bool(_c131.get("non_fidato")) and _p131 and not _p131.get("non_fidato"),
           f"{_c131} | {_p131}"[:300])
+    # e) R-1031-3: il kernel conta gli avvisi già promessi (in corso + in fila) e un compito
+    # nuovo dell'operatore toglie la pausa della fila
+    _promessi131 = []
+    _sf131.notifica_possibile = lambda root, in_piu=0: _promessi131.append(in_piu) or None
+    _sf131._metti_in_pausa(_k131.root)
+    _o131e = _k131._in_sottofondo({"compito": "quinto compito"})
+    check("T131e avvisi promessi passati a notifica_possibile; un compito nuovo toglie la pausa",
+          _promessi131 and _promessi131[-1] == _sf131.compiti_aperti(_k131.root) - 1
+          and _promessi131[-1] >= 3 and not _sf131._in_pausa(_k131.root)
+          and _o131e.startswith("Compito messo in coda"), f"{_promessi131} | {_o131e}"[:300])
     # d) R-1030-2: la fila parte solo col forte acceso, sotto il tetto e con le notifiche;
     # controlla riceve il controllo del kernel e «operatore» solo dai turni dell'operatore
     _k131d = kernel_tmp()

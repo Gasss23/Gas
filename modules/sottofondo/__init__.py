@@ -39,9 +39,9 @@ suo tetto del giorno e le notifiche lo permettono (`pronto`, dal kernel). Dopo u
 la fila va in pausa (file `coda_in_pausa`) fino al primo turno dell'operatore o a un suo compito
 nuovo: un guasto non brucia tutta la coda in avvisi «non riuscito» (R-1030-2). All'accodamento
 le notifiche rimaste oggi devono bastare per tutti i compiti aperti (R-1030-1). Ogni compito ha
-i suoi tetti (durata dalla
-sua partenza, riprese, continuazioni) e il suo avviso. `ferma` ferma il compito in corso e
-svuota la fila; `elenco_coda` la descrive (comando /coda su Telegram).
+i suoi tetti (durata dalla sua partenza, riprese, continuazioni) e il suo avviso. `ferma` ferma
+il compito in corso e svuota la fila; `elenco_coda` la descrive (comando /coda su Telegram),
+pausa compresa. La pausa si scrive PRIMA di liberare il posto (R-1031-1).
 """
 from __future__ import annotations
 
@@ -269,9 +269,12 @@ def _ripulisci(root: Path, avvisa: Optional[Callable[[str, Path], Any]]) -> None
     # controllava insieme): qui non si chiude niente, altrimenti si annullerebbe la sua ripresa.
     if not oltre and job and _riprendi(root, ident, dati, avvisa) is not False:
         return
+    if (job and job.get("stato") in ("in_coda", "in_corso")
+            and motivo != "fermato dall'operatore"):
+        # R-1030-2: compito fallito → la fila aspetta l'operatore; R-1031-1: prima di
+        # liberare il posto, così nessun altro processo fa partire il prossimo nel frattempo
+        _metti_in_pausa(root)
     chiuso = annulla(root, ident, motivo)
-    if chiuso and motivo != "fermato dall'operatore":
-        _metti_in_pausa(root)  # R-1030-2: compito fallito → la fila aspetta l'operatore
     # R-697-3-M2: si toglie il posto solo se è ancora quello letto (o senza id)
     rilettura = _leggi(posto)
     if rilettura is not None and str(rilettura.get("id") or "") == ident:
@@ -464,7 +467,8 @@ def riprendi_al_boot(root: Path,
                      avvisa: Optional[Callable[[str, Path], Any]] = None,
                      rete: Optional[Callable[[], bool]] = None,
                      dormi: Callable[[float], Any] = time.sleep,
-                     forte: Optional[Callable[[], bool]] = None) -> Tuple[bool, str]:
+                     forte: Optional[Callable[[], bool]] = None,
+                     pronto: Optional[Callable[[], Optional[str]]] = None) -> Tuple[bool, str]:
     """R7 fetta 2: `gas.py sottofondo-riprendi`, lanciato all'avvio del computer (launchd oggi,
     systemd sul server). Fa lo stesso controllo dell'inizio turno (`controlla`): un compito il
     cui processo è morto col riavvio riparte subito, senza aspettare la prima interazione;
@@ -512,7 +516,9 @@ def riprendi_al_boot(root: Path,
             return False, (f"Rete non pronta: compito {ident} non toccato, riparte alla prima "
                            "interazione con Gas.")
         prima = _riprese(_leggi(percorso) or {}) if ident else 0
-        controlla(root, avvisa, pronto=lambda: notifica_possibile(root))
+        # Coda: `pronto` dal comando di avvio (interruttore del forte e notifiche, R-1031-2);
+        # senza, solo le notifiche (il programma del forte è già stato cercato qui sopra)
+        controlla(root, avvisa, pronto=pronto or (lambda: notifica_possibile(root)))
         dopo = str((_leggi(cartella / ATTIVO) or {}).get("id") or "")
         # Coda (18-12): controlla avvia il prossimo in fila quando il posto si libera
         partito = (f" Avviato il prossimo compito della coda ({dopo})."
@@ -528,7 +534,8 @@ def riprendi_al_boot(root: Path,
                 # primo turno ha ripreso il compito, la frase se ne attribuisce la ripresa
                 # (solo testo: il doppio avvio lo impedisce il lock di _riprendi)
                 return True, (f"Compito {ident} ripreso (ripresa {_riprese(job)} di "
-                              f"{_riprese_max()}). Per fermarlo: /ferma su Telegram o python gas.py sottofondo-ferma")
+                              f"{_riprese_max()}). Per fermarlo: /ferma su Telegram o "
+                              "python gas.py sottofondo-ferma")
             return True, f"Compito {ident} ancora in corso: niente da riprendere."
         if job.get("stato") == "ko":
             # Bot #398 V-3: un riavvio non partito è un errore del meccanismo (exit 1), non
@@ -1281,7 +1288,7 @@ def avvia_prossimo(root: Path, avvisa: Optional[Callable[[str, Path], Any]] = No
         if pronto is not None:
             motivo = pronto()
             if motivo:
-                logging.warning("sottofondo: coda ferma: %s", motivo)
+                logging.info("sottofondo: coda ferma: %s", motivo)  # R-1031-8: a ogni turno
                 return None
         fd = _lock_esclusivo(cartella)
         try:
@@ -1312,10 +1319,10 @@ def avvia_prossimo(root: Path, avvisa: Optional[Callable[[str, Path], Any]] = No
             _avvia_dalla_fila(root, ident)
         except Exception as e:  # come in_sottofondo: niente compito appeso né posto bloccato
             logging.warning("sottofondo %s: avvio dalla coda non riuscito: %s", ident, e)
+            _metti_in_pausa(root)  # R-1031-1: prima di liberare il posto
             if annulla(root, ident, f"avvio dalla coda non riuscito ({type(e).__name__})"):
                 _avvisa(root, f"Il compito in sottofondo «{_titolo(job.get('compito', ''))}» "
                               "della coda non è partito: avvio non riuscito.", ident, avvisa)
-            _metti_in_pausa(root)
             return None
         return ident
     except Exception as e:  # §9
@@ -1355,6 +1362,9 @@ def elenco_coda(root: Path) -> str:
         if fila:
             righe.append(f"In coda ({len(fila)} di {_coda_max()}):")
             righe += [f"{i}. «{_titolo(j['compito'])}»" for i, j in enumerate(fila, 1)]
+            if _in_pausa(root):  # R-1031-5
+                righe.append("La coda è in pausa dopo un compito non riuscito: riparte col tuo "
+                             "prossimo messaggio.")
         else:
             righe.append("Coda vuota.")
         if corrente is not None or fila:
@@ -1454,12 +1464,13 @@ def esegui(root: Path, ident: str, kernel_factory: Callable[[], Any],
             # va in pausa fino all'operatore: un guasto non brucia la coda in avvisi.
             avvia_prossimo(Path(root), avvisa,
                            pronto=lambda: _motivo_dal_kernel(usato.get("kernel"), Path(root)))
-        else:
-            _metti_in_pausa(Path(root))
+        # Un fallimento mette la fila in pausa DENTRO _esegui, prima di liberare il posto
+        # (R-1031-1); le altre uscite con 1 (fermato, posto di un altro, compito già fatto)
+        # non sono fallimenti della coda.
         return esito
     except Exception as e:
         logging.warning("sottofondo %s: interrotto: %s", ident, e)
-        _metti_in_pausa(Path(root))
+        _metti_in_pausa(Path(root))  # R-1031-1: prima di annulla, che libera il posto
         # R-696-2-M2: l'operatore, a cui è stato promesso un avviso, lo riceve anche qui;
         # R-706-2-M2: niente avviso se il compito risulta già chiuso da altri («ok» scritto
         # prima dell'eccezione, o «ko» già avvisato); un file illeggibile non prova niente
@@ -1582,6 +1593,7 @@ def _esegui(root: Path, ident: str, kernel_factory: Callable[[], Any],
     # massima, anche se resta appeso dentro una chiamata al modello o uno strumento.
     rimasti = _secondi_rimasti(job)
     if rimasti <= 0:
+        _metti_in_pausa(root)  # R-1031-1: prima di liberare il posto
         if annulla(root, ident, "oltre la durata massima"):
             _avvisa(root, _con_passi(f"Il compito in sottofondo «{_titolo(job['compito'])}» "
                                      "non è finito: oltre la durata massima.",
@@ -1611,11 +1623,11 @@ def _esegui(root: Path, ident: str, kernel_factory: Callable[[], Any],
                             type(e).__name__)
         try:
             logging.warning("sottofondo %s: durata massima raggiunta, compito fermato", ident)
+            _metti_in_pausa(root)  # R-1030-2; R-1031-1: prima di liberare il posto
             if annulla(root, ident, "oltre la durata massima, fermato"):
                 _avvisa(root, _con_passi(f"Il compito in sottofondo «{_titolo(job['compito'])}» "
                                          "non è finito: oltre la durata massima, fermato.",
                                          list(piano)), ident, avvisa)
-            _metti_in_pausa(root)  # R-1030-2
         finally:
             if sicurezza is not None:
                 try:
@@ -1737,6 +1749,8 @@ def _esegui(root: Path, ident: str, kernel_factory: Callable[[], Any],
     job.update(stato="ok" if ok else "ko", fine=time.time(),
                risposta=risposta if ok else "", errore="" if ok else (errore or "nessuna risposta"))
     _scrivi_privato(percorso, job)
+    if not ok:
+        _metti_in_pausa(root)  # R-1030-2; R-1031-1: prima di liberare il posto
     try:
         (cartella / ATTIVO).unlink()
     except FileNotFoundError:

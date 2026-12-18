@@ -8819,7 +8819,11 @@ def main():
         sys.exit(0 if _ok else 1)
     if len(sys.argv) > 1 and sys.argv[1] == "sottofondo-riprendi":  # R7 fetta 2: al boot
         from modules import sottofondo
-        _ok, _frase = sottofondo.riprendi_al_boot(Path.cwd())
+        # R-1031-2: la coda parte all'avvio solo col forte acceso e con le notifiche
+        _ok, _frase = sottofondo.riprendi_al_boot(Path.cwd(), pronto=lambda: (
+            None if _rung_disponibile("claude-cli", "GAS_CLAUDE_CLI")
+            else "cervello forte spento (GAS_CLAUDE_CLI)") or sottofondo.notifica_possibile(
+                Path.cwd()))
         print(_frase)
         sys.exit(0 if _ok else 1)
     if len(sys.argv) > 1 and sys.argv[1] == "prova-m1":  # prova M1 dal vero (17-12)

@@ -3519,11 +3519,14 @@ def test_avvia_prossimo_chiede_pronto(tmp_path, dalla_fila):
 
 
 def test_fila_vuota_niente_lock_ne_pronto(tmp_path, monkeypatch):
-    """R-1030-3: a ogni inizio turno, con la fila vuota, niente lock (bloccante) né controlli."""
+    """R-1030-3: a ogni inizio turno, con la fila vuota, niente lock (bloccante) né controlli.
+    R-1031-4: le chiamate si registrano (un'eccezione la inghiottirebbe il §9)."""
     (tmp_path / sf.CARTELLA).mkdir(mode=0o700)
-    monkeypatch.setattr(sf, "_lock_esclusivo", lambda c: (_ for _ in ()).throw(AssertionError))
-    assert sf.avvia_prossimo(tmp_path, pronto=lambda: 1 / 0) is None
-    sf.controlla(tmp_path, pronto=lambda: 1 / 0, operatore=True)
+    chiamate = []
+    monkeypatch.setattr(sf, "_lock_esclusivo", lambda c: chiamate.append("lock"))
+    assert sf.avvia_prossimo(tmp_path, pronto=lambda: chiamate.append("pronto")) is None
+    sf.controlla(tmp_path, pronto=lambda: chiamate.append("pronto"), operatore=True)
+    assert chiamate == []
 
 
 def test_pausa_dopo_avvio_fallito_e_tolta_da_ferma(tmp_path, monkeypatch):
@@ -3598,3 +3601,64 @@ def test_piu_processi_ogni_compito_parte_una_volta(tmp_path, monkeypatch):
         p.join(30)
     righe = log.read_text(encoding="utf-8").split()
     assert len(righe) == 9 and len(set(righe)) == 9
+
+
+def test_pausa_scritta_prima_di_liberare_il_posto(tmp_path, dalla_fila):
+    """R-1031-1: mentre parte l'avviso del fallimento (rete lenta) un altro processo che prova
+    a far partire la fila trova già la pausa: non parte niente."""
+    a, _ = sf.accoda(tmp_path, "primo")
+    sf.metti_in_fila(tmp_path, "secondo")
+    tentativi = []
+    avvisa = lambda testo, root: tentativi.append(sf.avvia_prossimo(Path(root)))  # noqa: E731
+    rotto = _Kernel(eventi=[{"type": "error", "content": "Pipeline esausta"}])
+    assert sf.esegui(tmp_path, a, lambda: rotto, avvisa) == 1
+    assert tentativi == [None] and dalla_fila == [] and sf._in_pausa(tmp_path)
+
+
+def test_eccezione_in_esegui_mette_in_pausa(tmp_path, dalla_fila, monkeypatch):
+    a, _ = sf.accoda(tmp_path, "primo")
+    sf.metti_in_fila(tmp_path, "secondo")
+    monkeypatch.setattr(sf, "_esegui", lambda *a, **k: 1 / 0)
+    assert sf.esegui(tmp_path, a, lambda: _Kernel(), _avvisi()[1]) == 1
+    assert sf._in_pausa(tmp_path) and dalla_fila == []
+
+
+def test_compito_morto_ripulito_mette_in_pausa(tmp_path, dalla_fila):
+    a, _ = sf.accoda(tmp_path, "primo")
+    (tmp_path / sf.CARTELLA / sf.ATTIVO).write_text(
+        json.dumps({"id": a, "pid": 2 ** 22 + 12345, "creato": time.time()}), encoding="utf-8")
+    b, _ = sf.metti_in_fila(tmp_path, "secondo")
+    inviati, avvisa = _avvisi()
+    sf.controlla(tmp_path, avvisa)  # riprese spente: «ko» con avviso, la fila in pausa
+    assert _job(tmp_path, a)["stato"] == "ko" and sf._in_pausa(tmp_path) and dalla_fila == []
+    sf.controlla(tmp_path, avvisa, operatore=True)
+    assert dalla_fila == [b]
+
+
+def test_tetto_duro_mette_in_pausa(tmp_path, dalla_fila, _tetto):
+    a, _ = sf.accoda(tmp_path, "lungo")
+    sf.metti_in_fila(tmp_path, "dopo")
+
+    class _Appeso:
+        def run_turn(self, prompt, **kw):
+            _tetto.fn()
+            yield {"type": "final", "content": "tardi"}
+    assert sf.esegui(tmp_path, a, lambda: _Appeso(), _avvisi()[1]) == 1
+    assert sf._in_pausa(tmp_path) and dalla_fila == []
+
+
+def test_riprendi_al_boot_chiede_pronto(tmp_path, dalla_fila):
+    """R-1031-2: all'avvio il comando passa il controllo dell'interruttore del forte."""
+    (tmp_path / "gas.py").write_text("", encoding="utf-8")
+    b, _ = sf.metti_in_fila(tmp_path, "in fila")
+    ok, _ = sf.riprendi_al_boot(tmp_path, rete=lambda: True, forte=lambda: True,
+                                pronto=lambda: "cervello forte spento (GAS_CLAUDE_CLI)")
+    assert dalla_fila == [] and _job(tmp_path, b)["stato"] == sf.IN_ATTESA
+
+
+def test_elenco_coda_dice_la_pausa(tmp_path, dalla_fila):
+    """R-1031-5: con la fila in pausa /coda lo dice."""
+    sf.metti_in_fila(tmp_path, "in fila")
+    assert "pausa" not in sf.elenco_coda(tmp_path)
+    sf._metti_in_pausa(tmp_path)
+    assert "La coda è in pausa dopo un compito non riuscito" in sf.elenco_coda(tmp_path)
