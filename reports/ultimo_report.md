@@ -9,9 +9,9 @@
 
 - **Riserve della #523 nello stato**: `FATTA` — bot V-1/V-2 e verifica esterna V-1/V-2/V-3 dell'head mergiato, #523 tra le mergiate.
 - **Fonti da indirizzo web nel catalogo della conoscenza** (R9, punto di autonomia scelto su richiesta di M1): `FATTA` — tipo `url`, lettura con `leggi_pagina`, cornice verificata, versioning di sempre; pagina non letta, vuota o con cornice inattesa → i chunk di prima restano.
-- **R-1052-1 MEDIA** (pagina vera senza testo che sostituiva i chunk buoni): `FATTA` — corretta prima del commit, con R-1052-2/3/4.
+- **R-1052-1 (media)** (pagina vera senza testo che sostituiva i chunk buoni): `FATTA` — corretta prima del commit, con R-1052-2/3/4.
 - **R-1053-1 COSMETICA** (testo dell'avviso di troncamento): `DEFERITA — cosmetica, nello stato`.
-- **MEDIA del secondo passaggio di sicurezza di M1** (pagina che cambia dopo l'approvazione senza revisione, chunk senza segno di testo non fidato): `FATTA` — etichetta «testo web di terzi, non verificato» come prima riga di ogni chunk url (l'intestazione [FONTE:] la scrive `gas.py`, fuori da questa fetta) e avviso nel log, per fonte e a fine ingest, quando una pagina è cambiata. Review #1055 APPROVATO CON RISERVE (R-1055-1..5 BASSE, R-1055-6 COSMETICA, nello stato).
+- **Riserva media del secondo passaggio di sicurezza di M1** (pagina che cambia dopo l'approvazione senza revisione, chunk senza segno di testo non fidato): `FATTA` — etichetta «testo web di terzi, non verificato» come prima riga di ogni chunk url (l'intestazione [FONTE:] la scrive `gas.py`, fuori da questa fetta) e avviso nel log, per fonte e a fine ingest, quando una pagina è cambiata. Review #1055 APPROVATO CON RISERVE (R-1055-1..5 BASSE, R-1055-6 COSMETICA, nello stato).
 
 Review: #1052, #1053 e #1055 APPROVATO CON RISERVE.
 

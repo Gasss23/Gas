@@ -15,9 +15,9 @@
 
 - **Fetta 1 — riserve della #523 nello stato**: `FATTA`.
 - **Fetta 2 — fonti `url` nel catalogo della conoscenza** (R9): `FATTA`. `tools/ingest_knowledge.py` + test.
-- **R-1052-1 MEDIA e R-1052-2/3/4**: `FATTA` (secondo giro, review #1053).
+- **R-1052-1 (media) e R-1052-2/3/4**: `FATTA` (secondo giro, review #1053).
 - **R-1053-1 COSMETICA**: `DEFERITA — cosmetica, nello stato`.
-- **Fetta 3 — MEDIA del secondo passaggio di M1** (etichetta sui chunk web, avviso di pagina cambiata): `FATTA` (review #1055).
+- **Fetta 3 — riserva media del secondo passaggio di M1** (etichetta sui chunk web, avviso di pagina cambiata): `FATTA` (review #1055).
 - **R-1055-1..6**: `DEFERITA — basse e cosmetica, nello stato (la correzione vera di R-1055-1 è nell'intestazione di `gas.py`, dopo la #518/#519)`.
 
 ---

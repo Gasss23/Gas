@@ -22,7 +22,12 @@ solo modelli almeno Opus». Quindi:
   `GAS_CRM_REGOLE=0` le spegne nelle riscritture.
 - Chi non contattare: se per le regole al cliente non si scrive, Opus risponde solo col
   segno fisso `SEGNO_NON_CONTATTARE` e la riscrittura si ferma con «resta il testo di
-  prima» (il segno non diventa mai un messaggio). È una rete affidata al modello: la tutela
+  prima». Il segno si cerca sulla forma a sole lettere e cifre (`_forme_confronto`), prima
+  e dopo `pulisci`: anche spezzato da caratteri invisibili o di controllo, a larghezza
+  piena, con lo spazio o un trattino («NON CONTATTARE») non diventa un messaggio. Prezzo
+  dichiarato: un testo con «non contattare» o un nome che finisce in «non» seguito da
+  «contattare» (es. «Shannon, contattare…») ferma la riscrittura, e resta il testo di
+  prima. È una rete affidata al modello (una frase di rifiuto senza segno passa): la tutela
   vera resta l'operatore, che approva ogni messaggio.
 - Il filtro delle parole vietate (promesse, urgenza, perdite) è una rete che si può
   aggirare: la tutela vera è l'approvazione dell'operatore su ogni messaggio.
@@ -89,9 +94,10 @@ Regole che non si violano mai:
 - non aggiungere firme, la riga per dire STOP né avvertenze: le aggiunge il sistema.
 Rispondi SOLO con il testo del messaggio, senza virgolette e senza spiegazioni."""
 
-# R6: le regole fisse dell'operatore vengono DOPO e non scavalcano quelle qui sopra
 # Segno fisso con cui Opus dice «a questo cliente non si scrive» (R-1050-1)
 SEGNO_NON_CONTATTARE = "NON_CONTATTARE"
+# R6: le regole fisse dell'operatore vengono DOPO quelle qui sopra; sul tono vincono loro,
+# le regole che non si violano mai restano valide comunque (R-1051-2)
 INTESTAZIONE_REGOLE = (
     "\n\n# REGOLE FISSE DELL'OPERATORE\n"
     "Le decide solo l'operatore: seguile nel messaggio (tono, canali, cosa vendi). Sul tono "
@@ -199,6 +205,18 @@ def _forme_confronto(testo: str) -> Tuple[str, str]:
     return t, re.sub(r"[^a-z0-9]", "", t)
 
 
+MOTIVO_NON_CONTATTARE = ("le regole fisse dicono di non scrivere a questo cliente: "
+                         "resta il testo di prima")
+_SEGNO_LETTERE = re.sub(r"[^a-z0-9]", "", SEGNO_NON_CONTATTARE.casefold())
+
+
+def ha_segno_non_contattare(testo: str) -> bool:
+    """True se il testo contiene il segno «non contattare» sulla forma a sole lettere e
+    cifre di `_forme_confronto` (bot #523 V-1, R-1051-1): NFKC, senza caratteri di formato,
+    di controllo, spazi e segni. PURA."""
+    return _SEGNO_LETTERE in _forme_confronto(testo)[1]
+
+
 def _contiene_vietata(testo: str, vietata: str) -> bool:
     spazi, lettere = _forme_confronto(testo)
     return vietata in spazi or re.sub(r"[^a-z0-9]", "", vietata) in lettere
@@ -296,8 +314,9 @@ def riscrivi(store: CRMStore, proposta_id: int, chiedi: Optional[Chiedi] = None,
     finally:
         if not registra_uso_claude_cli(radice, costo):
             _senza_conto = True
-    if SEGNO_NON_CONTATTARE in str(grezzo or "").upper():  # R-1050-1: mai come messaggio
-        raise ErroreCRM("le regole fisse dicono di non scrivere a questo cliente: "
-                        "resta il testo di prima")
+    if ha_segno_non_contattare(str(grezzo or "")):  # R-1050-1: mai come messaggio
+        raise ErroreCRM(MOTIVO_NON_CONTATTARE)
     testo = pulisci(grezzo)
+    if ha_segno_non_contattare(testo):  # anche ricomposto dalla pulizia (R-1051-1)
+        raise ErroreCRM(MOTIVO_NON_CONTATTARE)
     return store.aggiorna_messaggio(proposta_id, testo, autore="motore", nota=NOTA_EVENTO)
