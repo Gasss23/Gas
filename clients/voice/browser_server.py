@@ -41,10 +41,12 @@ from typing import Any, Dict, Optional, Tuple
 
 try:  # R8 fetta 4: token di sessione (stesso modulo per l'ascolto e la pagina)
     from clients.voice.sessione_voce import (PERCORSO_CHIUDI, PERCORSO_SESSIONE, SessioneVoce,
-                                             corpo_json, rimetti_sigterm, sigterm_come_ctrl_c)
+                                             corpo_json, rimetti_segnali_uscita,
+                                             segnali_uscita_come_ctrl_c)
 except ImportError:  # avviato come script: python clients/voice/browser_server.py
     from sessione_voce import (PERCORSO_CHIUDI, PERCORSO_SESSIONE,  # type: ignore
-                               SessioneVoce, corpo_json, rimetti_sigterm, sigterm_come_ctrl_c)
+                               SessioneVoce, corpo_json, rimetti_segnali_uscita,
+                               segnali_uscita_come_ctrl_c)
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s  %(levelname)s  %(message)s")
 log = logging.getLogger(__name__)
@@ -389,7 +391,9 @@ class BrowserProxyHandler(BaseHTTPRequestHandler):
 
 def apri_sessione(host: str, porta: int,
                   timeout: float = _CONNECT_TIMEOUT) -> "Any":
-    """R8 fetta 4: POST /voce/sessione col token lungo → (codice, JSON); 0 = rete."""
+    """R8 fetta 4: POST /voce/sessione col token lungo → (codice, JSON); 0 = rete. `timeout`
+    vale per ogni operazione del socket, non in tutto: la scadenza TOTALE dell'apertura la
+    mette SessioneVoce.token (APRI_TOTALE_S, bot #506 V-1)."""
     def _apri(token_lungo: str) -> Tuple[int, Optional[Dict[str, Any]]]:
         conn = http.client.HTTPConnection(host, porta, timeout=timeout)
         try:
@@ -493,7 +497,7 @@ def run_browser_server() -> int:
     # nell'ascolto)
     sigterm = None
     try:
-        sigterm = sigterm_come_ctrl_c()
+        sigterm = segnali_uscita_come_ctrl_c()
         print(f"✓ Gas browser client: http://127.0.0.1:{browser_port}/")
         print(f"  → proxy verso voice server: {voice_url} (attesa massima {timeout} s)")
         print("  Ctrl-C per uscire.")
@@ -505,7 +509,7 @@ def run_browser_server() -> int:
             pass
     finally:
         server.server_close()
-        rimetti_sigterm(sigterm)
+        rimetti_segnali_uscita(sigterm)
 
     return 0
 

@@ -3863,12 +3863,17 @@ def test_r504v2_modo_server_vecchio_scaduto_si_ripete_e_il_turno_non_si_perde():
     """Bot #504 su e717655b V-2 (era bot #501 V-2): il 401 al lungo arriva quando il modo
     «server vecchio» è appena scaduto. Ora si ripete UNA volta passando da un'apertura: se il
     server è stato aggiornato la ripetizione parte col token di sessione e il turno non si
-    perde; se l'apertura dà ancora 404 la ripetizione parte col Bearer vuoto (non conta)."""
+    perde; se l'apertura dà ancora 404 la ripetizione parte col Bearer vuoto (non conta).
+    M1 #506: la richiesta parte col lungo dato da token() poco prima della scadenza (il 401
+    arriva subito, prima della lettura del corpo); prima il test lo prendeva a 0 e il 401
+    arrivava 601 s dopo, caso che ora non si ripete più (vedi il test r506m1 qui sotto)."""
     sv = _sessione_mod()
     ora = [0.0]
     apri = _ApriFinto([(404, None), (200, {"token": "d" * 64, "scade_tra_s": 3600})])
     s = sv.SessioneVoce("lungo", apri, adesso=lambda: ora[0])
     assert s.token() == "lungo"
+    ora[0] = sv.VECCHIO_S - 1
+    assert s.token() == "lungo"           # la richiesta parte col lungo (ancora server vecchio)
     ora[0] = sv.VECCHIO_S + 1             # il modo «server vecchio» è scaduto
     assert s.da_riprovare("lungo")        # si ripete
     assert s.token() == "d" * 64          # la ripetizione porta la sessione: turno salvo
@@ -3879,6 +3884,8 @@ def test_r504v2_modo_server_vecchio_scaduto_si_ripete_e_il_turno_non_si_perde():
     ora[0] = 0.0
     s = sv.SessioneVoce("lungo", apri, adesso=lambda: ora[0])
     assert s.token() == "lungo"
+    ora[0] = sv.VECCHIO_S - 1
+    assert s.token() == "lungo"
     ora[0] = sv.VECCHIO_S + 1
     assert s.da_riprovare("lungo") and s.token() == ""   # ancora 404: Bearer vuoto
     assert not s.da_riprovare("")         # e quella non si ripete: un solo tentativo che conta
@@ -3887,10 +3894,38 @@ def test_r504v2_modo_server_vecchio_scaduto_si_ripete_e_il_turno_non_si_perde():
 
 
 def test_r504v2_il_lungo_mai_dato_da_token_non_si_ripete():
-    """Senza un lungo dato da token() (_vecchio_fino a zero) un 401 al lungo non si ripete."""
+    """Senza un lungo dato da token() un 401 al lungo non si ripete."""
     sv = _sessione_mod()
     s = sv.SessioneVoce("lungo", _ApriFinto([]), adesso=lambda: 0.0)
     assert not s.da_riprovare("lungo")
+
+
+def test_r506m1_dopo_una_riapertura_riuscita_il_401_al_lungo_molto_dopo_non_si_ripete():
+    """M1 sulla #506: prima `_vecchio_fino` restava diverso da zero dopo una riapertura
+    riuscita, e un 401 al lungo anche ore dopo si ripeteva ancora. Ora conta quando token()
+    ha dato il lungo l'ultima volta: entro VECCHIO_S la richiesta partita col lungo si ripete
+    (una volta), dopo no."""
+    sv = _sessione_mod()
+    ora = [0.0]
+    apri = _ApriFinto([(404, None), (200, {"token": "e" * 64, "scade_tra_s": 36000})])
+    s = sv.SessioneVoce("lungo", apri, adesso=lambda: ora[0])
+    assert s.token() == "lungo"
+    ora[0] = sv.VECCHIO_S - 1
+    assert s.token() == "lungo"           # una richiesta lunga parte col lungo
+    ora[0] = sv.VECCHIO_S + 1
+    assert s.token() == "e" * 64          # riapertura riuscita (server aggiornato)
+    ora[0] = sv.VECCHIO_S + 5             # il 401 della richiesta partita col lungo
+    assert s.da_riprovare("lungo")        # si ripete (una volta)
+    assert not s.da_riprovare("lungo")    # un altro 401 al lungo prima di un nuovo lungo: no
+    s2 = sv.SessioneVoce("lungo", _ApriFinto([(404, None),
+                                              (200, {"token": "f" * 64, "scade_tra_s": 36000})]),
+                         adesso=lambda: ora[0])
+    ora[0] = 0.0
+    assert s2.token() == "lungo"
+    ora[0] = sv.VECCHIO_S + 1
+    assert s2.token() == "f" * 64         # riaperta: il lungo non lo dà più nessuno
+    ora[0] = 3 * sv.VECCHIO_S             # molto dopo, un 401 al lungo (da dove?)
+    assert not s2.da_riprovare("lungo")   # prima: True (_vecchio_fino mai azzerato)
 
 
 # ── SIGTERM e SIGHUP → Ctrl-C nei client (launchd ferma l'ascolto col SIGTERM, la finestra
@@ -3902,8 +3937,31 @@ def _segnali_di_serie():
         signal.signal(getattr(signal, n), signal.SIG_DFL)
 
 
+def _salta_se_ignorato(nome):
+    """R-1025S-1: un figlio eredita il SIGHUP ignorato (pytest sotto nohup): il gestore non si
+    installerebbe e il test aspetterebbe un'uscita che non arriva."""
+    import signal
+    if signal.getsignal(getattr(signal, nome)) is signal.SIG_IGN:
+        pytest.skip(f"{nome} già ignorato in questo processo (nohup?)")
+
+
+@pytest.fixture
+def segnali_di_serie():
+    """R-1025S-1: i test sui segnali partono coi gestori di serie e alla fine rimettono quelli
+    che il processo di pytest aveva prima (non SIG_DFL). Se il SIGTERM o il SIGHUP è già
+    ignorato (pytest lanciato con nohup) il test si salta: i gestori non si installerebbero."""
+    import signal
+    prima = {s: signal.getsignal(s) for s in (signal.SIGTERM, signal.SIGHUP)}
+    if any(h is signal.SIG_IGN for h in prima.values()):
+        pytest.skip("SIGTERM o SIGHUP già ignorato in questo processo (nohup?)")
+    _segnali_di_serie()
+    yield
+    for s, h in prima.items():
+        signal.signal(s, h if h is not None else signal.SIG_DFL)
+
+
 @pytest.mark.parametrize("nome", ["SIGTERM", "SIGHUP"])
-def test_sigterm_come_ctrl_c_diventa_keyboardinterrupt_e_poi_di_serie(nome):
+def test_sigterm_come_ctrl_c_diventa_keyboardinterrupt_e_poi_di_serie(nome, segnali_di_serie):
     """Il primo segnale (SIGTERM o SIGHUP) diventa un Ctrl-C; poi tutti tornano SIG_DFL: un
     secondo chiude subito (niente SIG_IGN, che afplay erediterebbe)."""
     import signal
@@ -3969,7 +4027,7 @@ except KeyboardInterrupt:
             proc.wait()
 
 
-def test_sigterm_come_ctrl_c_rimette_il_gestore_se_non_arrivato():
+def test_sigterm_come_ctrl_c_rimette_il_gestore_se_non_arrivato(segnali_di_serie):
     import signal
     sv = _sessione_mod()
     installato = sv.sigterm_come_ctrl_c()
@@ -3984,7 +4042,8 @@ def test_sigterm_come_ctrl_c_rimette_il_gestore_se_non_arrivato():
         _segnali_di_serie()
 
 
-def test_sigterm_come_ctrl_c_non_tocca_un_altro_gestore_ne_un_altro_thread(caplog):
+def test_sigterm_come_ctrl_c_non_tocca_un_altro_gestore_ne_un_altro_thread(caplog,
+                                                                          segnali_di_serie):
     import signal
     sv = _sessione_mod()
     proprio = lambda *a: None  # noqa: E731
@@ -4006,11 +4065,12 @@ def test_sigterm_come_ctrl_c_non_tocca_un_altro_gestore_ne_un_altro_thread(caplo
         t.start()
         t.join()
     assert esiti == [None] and signal.getsignal(signal.SIGTERM) is signal.SIG_DFL
-    assert "SIGTERM" not in caplog.text      # fuori dal thread principale: nemmeno un avviso
+    assert "segnali di uscita" not in caplog.text   # fuori dal thread principale: nessun avviso
 
 
 def test_sigterm_come_ctrl_c_fail_safe(monkeypatch, caplog):
-    """§9: se il gestore non si installa (o non si rimette) resta un avviso, nessun crash."""
+    """§9: se il gestore non si installa (o non si rimette) resta un avviso, nessun crash.
+    (Nessun gestore vero cambia: signal.signal e getsignal sono finti.)"""
     import signal
     sv = _sessione_mod()
 
@@ -4021,11 +4081,15 @@ def test_sigterm_come_ctrl_c_fail_safe(monkeypatch, caplog):
         assert sv.sigterm_come_ctrl_c() is None
         monkeypatch.setattr(sv.signal, "getsignal", rotto)
         sv.rimetti_sigterm(({signal.SIGTERM: signal.SIG_DFL}, rotto))
-    assert "SIGTERM non installato" in caplog.text and "SIGTERM non rimesso" in caplog.text
+    assert "segnali di uscita non installato" in caplog.text
+    assert "segnali di uscita non rimesso" in caplog.text
+    # i nomi di prima (coprivano solo il SIGTERM) restano per chi li importa
+    assert sv.sigterm_come_ctrl_c is sv.segnali_uscita_come_ctrl_c
+    assert sv.rimetti_sigterm is sv.rimetti_segnali_uscita
 
 
 @pytest.mark.parametrize("nome", ["SIGTERM", "SIGHUP"])
-def test_r504_segnale_durante_l_apertura_aspetta_il_token_salvato(nome):
+def test_r504_segnale_durante_l_apertura_aspetta_il_token_salvato(nome, segnali_di_serie):
     """Bot #504 su 6314090b V-1: il segnale arriva mentre il server sta aprendo la sessione
     (dentro apri). Prima il KeyboardInterrupt usciva da apri: sessione aperta sul server ma
     token mai salvato, atexit non la chiudeva. Ora aspetta la fine di token(): il token è
@@ -4045,7 +4109,7 @@ def test_r504_segnale_durante_l_apertura_aspetta_il_token_salvato(nome):
         with pytest.raises(KeyboardInterrupt):
             s.token()
         assert s._tok == tok and not s._lock.locked()
-        assert sv._rimando == {"dentro": 0, "in_attesa": False}
+        assert sv._rimando == {"sezioni": [], "in_attesa": False}
         chiusi = []
         s.chiudi(chiusi.append)
         assert chiusi == [tok]
@@ -4067,9 +4131,203 @@ def test_r504_segnale_rimandato_solo_nel_thread_principale():
     t = threading.Thread(target=s.token)
     t.start()
     t.join()
-    assert visti == [{"dentro": 0, "in_attesa": False}] and s._tok == "f" * 64
-    s.token()                               # nel principale: dentro durante, zero dopo
-    assert sv._rimando == {"dentro": 0, "in_attesa": False}
+    assert visti == [{"sezioni": [], "in_attesa": False}] and s._tok == "f" * 64
+    s._tok = None
+    sezioni = []
+    s._apri = lambda lungo: (sezioni.append(len(sv._rimando["sezioni"])),
+                             (200, {"token": "f" * 64, "scade_tra_s": 3600}))[1]
+    s.token()                               # nel principale: segnata durante, tolta dopo
+    assert sezioni == [1] and sv._rimando == {"sezioni": [], "in_attesa": False}
+
+
+# ── Riserve basse della #506 (verifica esterna V-1, bot V-1, secondo passaggio di M1) ──
+
+def test_r506ve1_ctrl_c_vero_dentro_enter_non_fa_perdere_il_sigterm(segnali_di_serie,
+                                                                     monkeypatch):
+    """Verifica esterna #506 V-1: un Ctrl-C vero (SIGINT) arriva dentro __enter__ della
+    sezione, dopo il segno: __exit__ non gira. Prima il contatore restava a 1 e il SIGTERM
+    dopo veniva solo segnato, mai alzato (perso). Ora il segno del metodo già uscito non
+    conta più e il SIGTERM diventa subito un Ctrl-C."""
+    import signal
+    sv = _sessione_mod()
+
+    class _CtrlCDopoIlSegno(list):
+        def append(self, x):
+            super().append(x)
+            raise KeyboardInterrupt          # il Ctrl-C vero, appena dopo il segno
+    monkeypatch.setitem(sv._rimando, "sezioni", _CtrlCDopoIlSegno())
+    s = sv.SessioneVoce("lungo", _ApriFinto([]), adesso=lambda: 0.0)
+    installato = sv.segnali_uscita_come_ctrl_c()
+    try:
+        with pytest.raises(KeyboardInterrupt):
+            s.token()
+        assert not s._lock.locked() and len(sv._rimando["sezioni"]) == 1   # segno rimasto
+        with pytest.raises(KeyboardInterrupt):
+            signal.raise_signal(signal.SIGTERM)    # non si perde
+        assert list(sv._rimando["sezioni"]) == [] and not sv._rimando["in_attesa"]
+    finally:
+        sv.rimetti_segnali_uscita(installato)
+
+
+def test_r506m1_eccezione_gia_in_volo_all_uscita_della_sezione():
+    """M1 #506: il KeyboardInterrupt rimandato e un'eccezione già in volo all'uscita della
+    sezione. Un Ctrl-C vero o un SystemExit passano così come sono (l'uscita è già in corso);
+    un errore normale diventa la causa del KeyboardInterrupt, che vince (il segnale non va
+    perso: i gestori sono già di serie e un'«occasione dopo» può non arrivare)."""
+    sv = _sessione_mod()
+    with pytest.raises(KeyboardInterrupt) as e:
+        with sv._SegnaleRimandato():
+            sv._rimando["in_attesa"] = True
+            raise ValueError("guasto")
+    assert isinstance(e.value.__cause__, ValueError) and not sv._rimando["in_attesa"]
+    ctrl_c = KeyboardInterrupt()
+    with pytest.raises(KeyboardInterrupt) as e:
+        with sv._SegnaleRimandato():
+            sv._rimando["in_attesa"] = True
+            raise ctrl_c
+    assert e.value is ctrl_c and not sv._rimando["in_attesa"]
+    with pytest.raises(SystemExit):
+        with sv._SegnaleRimandato():
+            sv._rimando["in_attesa"] = True
+            raise SystemExit(0)
+    assert not sv._rimando["in_attesa"]
+    with pytest.raises(KeyboardInterrupt) as e:   # senza eccezioni: il Ctrl-C rimandato
+        with sv._SegnaleRimandato():
+            sv._rimando["in_attesa"] = True
+    assert e.value.__cause__ is None
+    assert sv._rimando == {"sezioni": [], "in_attesa": False}
+
+
+def test_r506m1_segnale_durante_la_chiusura_aspetta_la_post(segnali_di_serie):
+    """M1 #506: un SIGTERM durante chiudi() non salta più la POST di chiusura: aspetta che
+    finisca e poi fa quello che avrebbe fatto (qui il Ctrl-C del nostro gestore)."""
+    import signal
+    sv = _sessione_mod()
+    s = sv.SessioneVoce("lungo", _ApriFinto([]), adesso=lambda: 0.0)
+    tok = s.token()
+    chiusi = []
+
+    def chiudi_fn(t):
+        os.kill(os.getpid(), signal.SIGTERM)
+        time.sleep(0.3)
+        chiusi.append(t)
+    installato = sv.segnali_uscita_come_ctrl_c()
+    try:
+        with pytest.raises(KeyboardInterrupt):
+            s.chiudi(chiudi_fn)
+        assert chiusi == [tok]               # la POST è finita prima del Ctrl-C
+        assert signal.getsignal(signal.SIGTERM) is signal.SIG_DFL
+    finally:
+        sv.rimetti_segnali_uscita(installato)
+
+
+def test_r506m1_la_chiusura_ha_un_tetto_totale(monkeypatch, caplog):
+    """La chiusura non trattiene l'uscita oltre CHIUSURA_S, né con la POST piantata né col
+    lock tenuto da un altro filo."""
+    sv = _sessione_mod()
+    monkeypatch.setattr(sv, "CHIUSURA_S", 0.3)
+    s = sv.SessioneVoce("lungo", _ApriFinto([]), adesso=lambda: 0.0)
+    s.token()
+    t0 = time.monotonic()
+    with caplog.at_level(logging.WARNING):
+        s.chiudi(lambda t: time.sleep(5))
+        assert time.monotonic() - t0 < 2
+        s.token()
+        with s._lock:                        # un altro filo dentro un'apertura
+            t0 = time.monotonic()
+            s.chiudi(lambda t: None)
+            assert time.monotonic() - t0 < 2
+    assert "chiusura non riuscita (TimeoutError)" in caplog.text
+    assert "chiusura saltata" in caplog.text
+
+
+_CHIUSURA_SIGTERM = r"""
+import atexit, sys, time
+sys.path.insert(0, sys.argv[1])
+from clients.voice import sessione_voce as sv
+s = sv.SessioneVoce("lungo", lambda lungo: (200, {"token": "a" * 64, "scade_tra_s": 3600}))
+s.token()
+def chiudi_fn(tok):
+    print("POST INIZIO", flush=True)
+    time.sleep(1.0)
+    print("POST FATTA", flush=True)
+atexit.register(s.chiudi, chiudi_fn)
+print("ESCO", flush=True)
+"""
+
+
+def test_r506m1_sigterm_in_atexit_col_gestore_di_serie_aspetta_la_post():
+    """Il caso vero: il client esce (Ctrl-C, gestori già di serie) e il SIGTERM di launchd
+    arriva durante la POST di chiusura in atexit. Prima il processo moriva subito e la
+    sessione restava aperta; ora la POST finisce, poi il segnale chiude il processo."""
+    import signal
+    import subprocess
+    radice = Path(__file__).resolve().parents[1]
+    proc = subprocess.Popen([sys.executable, "-c", _CHIUSURA_SIGTERM, str(radice)],
+                            stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
+    try:
+        _aspetta_riga(proc, "POST INIZIO")
+        t0 = time.monotonic()
+        proc.send_signal(signal.SIGTERM)
+        resto = _resto(proc)
+        assert "POST FATTA" in resto, resto
+        assert proc.returncode == -signal.SIGTERM   # poi il segnale fa il suo lavoro
+        assert time.monotonic() - t0 < 5
+    finally:
+        if proc.poll() is None:
+            proc.kill()
+            proc.wait()
+
+
+def test_r506bot_v1_apertura_con_scadenza_totale(monkeypatch, caplog):
+    """Bot #506 V-1: il timeout delle connessioni vale per ogni operazione del socket, quindi
+    un'apertura poteva durare molto più di 10 s (col lock preso e il segnale rimandato). Ora
+    token() aspetta l'apertura al più APRI_TOTALE_S in tutto: oltre, come un errore di rete."""
+    sv = _sessione_mod()
+    monkeypatch.setattr(sv, "APRI_TOTALE_S", 0.3)
+
+    def lenta(lungo):
+        time.sleep(3)
+        return 200, {"token": "a" * 64, "scade_tra_s": 3600}
+    s = sv.SessioneVoce("lungo", lenta, adesso=lambda: 0.0)
+    t0 = time.monotonic()
+    with caplog.at_level(logging.WARNING):
+        assert s.token() == ""
+    assert time.monotonic() - t0 < 2 and not s._lock.locked()
+    assert "apertura non riuscita (TimeoutError)" in caplog.text
+    assert s.da_riprovare("")                # come per la rete: si riprova subito
+
+
+@pytest.mark.skipif(not sys.platform.startswith("linux"),
+                    reason="l'attesa di un lock si interrompe coi segnali solo su Linux")
+def test_r506bot_v1_il_segnale_non_aspetta_il_lock_di_un_altro_filo(segnali_di_serie):
+    """Bot #506 V-1: mentre il thread principale aspetta il lock tenuto da un altro filo (la
+    conferma che apre la sessione) il segnale non è rimandato: il Ctrl-C arriva subito, non
+    dopo l'apertura dell'altro filo (prima: sezione aperta prima del lock)."""
+    import signal
+    sv = _sessione_mod()
+    dentro, via = threading.Event(), threading.Event()
+
+    def apri(lungo):
+        dentro.set()
+        via.wait(5)
+        return 200, {"token": "a" * 64, "scade_tra_s": 3600}
+    s = sv.SessioneVoce("lungo", apri, adesso=lambda: 0.0)
+    altro = threading.Thread(target=s.token)
+    installato = sv.segnali_uscita_come_ctrl_c()
+    try:
+        altro.start()
+        assert dentro.wait(5)
+        threading.Timer(0.2, os.kill, (os.getpid(), signal.SIGTERM)).start()
+        t0 = time.monotonic()
+        with pytest.raises(KeyboardInterrupt):
+            s.token()
+        assert time.monotonic() - t0 < 2 and not via.is_set()
+        assert sv._rimando == {"sezioni": [], "in_attesa": False}
+    finally:
+        via.set()
+        altro.join(5)
+        sv.rimetti_segnali_uscita(installato)
 
 
 _ASCOLTO_SIGTERM = r"""
@@ -4182,6 +4440,7 @@ def test_sigterm_l_ascolto_esce_ordinato_e_chiude_la_sessione(tmp_path, nome):
     microfono e la sessione sul server voce vero, ben sotto i 20 s che launchd aspetta."""
     import signal
     import subprocess
+    _salta_se_ignorato(nome)
     radice = Path(__file__).resolve().parents[1]
     cartella = tmp_path / "bin"
     cartella.mkdir()
@@ -4245,6 +4504,7 @@ def test_sigterm_la_pagina_esce_ordinata_e_chiude_la_sessione(tmp_path, nome):
     import signal
     import socket
     import subprocess
+    _salta_se_ignorato(nome)
     radice = Path(__file__).resolve().parents[1]
     server, port = _make_server(_MockKernel(), "lungo_sigterm_pagina")
     with socket.socket() as libero:

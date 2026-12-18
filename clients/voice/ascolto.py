@@ -106,10 +106,12 @@ from typing import Any, Callable, Dict, Iterable, Iterator, List, Optional, Sequ
 
 try:  # R8 fetta 4: token di sessione (stesso modulo per l'ascolto e la pagina)
     from clients.voice.sessione_voce import (PERCORSO_CHIUDI, PERCORSO_SESSIONE, SessioneVoce,
-                                             corpo_json, rimetti_sigterm, sigterm_come_ctrl_c)
+                                             corpo_json, rimetti_segnali_uscita,
+                                             segnali_uscita_come_ctrl_c)
 except ImportError:  # avviato come script: python clients/voice/ascolto.py
     from sessione_voce import (PERCORSO_CHIUDI, PERCORSO_SESSIONE,  # type: ignore
-                               SessioneVoce, corpo_json, rimetti_sigterm, sigterm_come_ctrl_c)
+                               SessioneVoce, corpo_json, rimetti_segnali_uscita,
+                               segnali_uscita_come_ctrl_c)
 
 log = logging.getLogger("gas.ascolto")
 
@@ -1167,7 +1169,9 @@ def _comando(r: object) -> str:
 
 def apri_sessione(url: str, timeout: float = 10.0) -> Callable[[str], Tuple[int, Optional[Dict[str, Any]]]]:
     """R8 fetta 4: POST /voce/sessione col token lungo → (codice, JSON). Stesso opener (niente
-    proxy né redirect: il token lungo non va mai su un altro host). 0 = rete."""
+    proxy né redirect: il token lungo non va mai su un altro host). 0 = rete. `timeout` vale
+    per ogni operazione del socket (collegamento, invio, ogni lettura), non in tutto: la
+    scadenza TOTALE dell'apertura la mette SessioneVoce.token (APRI_TOTALE_S, bot #506 V-1)."""
     def _apri(token_lungo: str) -> Tuple[int, Optional[Dict[str, Any]]]:
         req = urllib.request.Request(f"{url}{PERCORSO_SESSIONE}", data=b"", method="POST",
                                      headers={"Authorization": f"Bearer {token_lungo}",
@@ -1891,7 +1895,7 @@ def main() -> int:
     # try: un segnale appena dopo l'installazione esce comunque dalla strada ordinata
     sigterm = None
     try:
-        sigterm = sigterm_come_ctrl_c()
+        sigterm = segnali_uscita_come_ctrl_c()
         invia = invia_al_server(url, sessione, timeout)
         invia_seguito = invia_al_server(url, sessione, timeout, seguito=True)
         conferma: Callable[[], Optional[bytes]] = lambda: None
@@ -1923,7 +1927,7 @@ def main() -> int:
     except KeyboardInterrupt:  # Ctrl-C, SIGTERM (launchd) o SIGHUP, anche fuori dal giro
         return 0
     finally:
-        rimetti_sigterm(sigterm)
+        rimetti_segnali_uscita(sigterm)
 
 
 if __name__ == "__main__":

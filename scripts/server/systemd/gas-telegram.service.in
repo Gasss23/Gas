@@ -16,6 +16,12 @@ WorkingDirectory=@CARTELLA@
 ExecStart=@CARTELLA@/.venv/bin/python gas.py telegram
 Restart=always
 RestartSec=30
+# Verifica esterna e bot #503 V-1: dopo il SIGTERM il bot può metterci fino a ~100 s a
+# chiudere la voce; il valore di serie (90 s) lo ucciderebbe a metà
+TimeoutStopSec=120
+# Codice 3 = un altro bot è già acceso: non è un crollo (niente allarme OnFailure); con
+# Restart=always si riprova comunque ogni 30 secondi
+SuccessExitStatus=3
 # Al riavvio del bot si ferma solo il bot: i compiti in sottofondo che ha lanciato
 # (staccati, start_new_session) continuano, come sul Mac con launchd.
 # Niente PrivateTmp qui (R-940R5-1): al riavvio systemd cancellerebbe la /tmp privata che i
