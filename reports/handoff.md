@@ -22,17 +22,19 @@
 
 ## §2 GIT DIFF --STAT (sessione)
 
+BASE = 255c177e (merge-base con main dopo il merge della #494 nel ramo).
+
 ```
- .claude/agents/memoria_revisore.md |   2 ++
- clients/voice/ascolto.py           |  69 +++++++++++++++++++++++++++++++++++++--------------------------------
- clients/voice/browser_server.py    |  14 ++++++++------
- clients/voice/sessione_voce.py     |  59 +++++++++++++++++++++++++++++++++++++++++++++++++++--------
- reports/diff_sessione.md           |  16 +++++++++-------
+ .claude/agents/memoria_revisore.md |    3 +
+ clients/voice/ascolto.py           |   69 +++++++++++---------
+ clients/voice/browser_server.py    |   14 ++--
+ clients/voice/sessione_voce.py     |   59 ++++++++++++++---
+ reports/diff_sessione.md           |   28 ++++----
  reports/handoff.md                 | n/d
- reports/lavoro_parallelo.md        |   1 +
- reports/stato_progetto.md          |   3 ++-
- reports/ultimo_report.md           |  27 ++++++++++-----------------
- tests/test_unit_voice_server.py    | 320 ++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+ reports/lavoro_parallelo.md        |    1 +
+ reports/stato_progetto.md          |    8 ++-
+ reports/ultimo_report.md           |   30 ++++-----
+ tests/test_unit_voice_server.py    |  320 ++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
 ```
 
 NB: la riga di `reports/handoff.md` porta `n/d` (il suo conteggio non è misurabile mentre si scrive) e la riga di totale è tolta (regola «n/d», decisione dell'operatore del 2026-10-24).
@@ -40,6 +42,8 @@ NB: la riga di `reports/handoff.md` porta `n/d` (il suo conteggio non è misurab
 ## §3 GIT LOG --ONELINE (sessione)
 
 ```
+0c5f4cb7 Merge origin/main (#494) in claude/voce-sigterm-client
+818e1682 docs(fine-task): report della fetta SIGTERM nei client voce, PR #504
 b491a5bc fix(voce): SIGTERM nei client voce chiude la sessione, riserve basse del bot #501
 ```
 
@@ -98,24 +102,63 @@ Non ho provato il comportamento con launchd vero sul Mac (ExitTimeOut di 20 s, S
 **Memoria**
 Ho aggiunto la riga #1022-S e una lezione in /tmp/claude-0/-home-user-Gas/bbb95bff-21f7-5fb1-9612-e74ec6e464ca/scratchpad/wtsig/.claude/agents/memoria_revisore.md. È in stage, nessun commit, come chiesto: per questo non ho lanciato `scripts/commit_memoria_revisore.sh`. Lo stage ora contiene anche questo file, quindi lo SHA del diff staged è cambiato: `segna_review_ok.sh` va lanciato dopo.
 
+Commit 0c5f4cb7 (merge di origin/main 255c177e, la #494; `tests/test_unit_voice_server.py` toccato da entrambi i lati): review #1023-S-merge, verdetto integrale:
+
+## VERDETTO: APPROVATO CON RISERVE
+
+Review #1023-S-merge. È il merge in corso di origin/main 255c177e (#494) in claude/voce-sigterm-client (PR #504, HEAD 818e1682, base 90134ecf). Ho lavorato solo nel worktree /tmp/claude-0/-home-user-Gas/bbb95bff-21f7-5fb1-9612-e74ec6e464ca/scratchpad/wtsig. Controllato con ls-remote: main è ancora a 255c177e.
+
+Elementi del diff esaminati:
+- `clients/voice/sessione_voce.py:188` — `sigterm_come_ctrl_c`. Trasforma il SIGTERM in un KeyboardInterrupt, solo nel thread principale e solo se c'è il gestore di serie (SIG_DFL); dopo il primo segnale imposta SIG_IGN. In caso di errore registra un warning e prosegue (fail-safe §9). Rischio esaminato: che il merge abbia alterato il client. Il file staged è identico a HEAD, come gli altri due file di clients/voice/. Esito: ok.
+- `tests/test_unit_voice_server.py:3877` — `test_sigterm_come_ctrl_c_diventa_keyboardinterrupt_e_poi_ignora`, uno dei test del ramo, insieme a `tests/test_unit_voice_server.py:3836` (il test R-1014S-1 con parametrize). Rischio esaminato: un'unione automatica sbagliata di git su un file toccato da entrambi i lati.
+  - Rispetto a origin/main, le righe +/- del file sono identiche riga per riga a quelle del ramo (90134ecf..HEAD): 10 funzioni `def`, 17 test contando il parametrize.
+  - Rispetto a HEAD, sono identiche a quelle della #494 (90134ecf..origin/main): solo `run_turn(..., **kw)` e `mittente_operatore: True`.
+  - Nessun test nuovo del ramo finge `run_turn` senza `**kw`, quindi nessuno diventa vacuo.
+  - Esito: ok.
+- `reports/stato_progetto.md:85` — riga del ramo «PR #504» presente, con R-1022S-1/2. La riga #499+#501 ha in coda «il ramo chiude». Le righe #502, #497 e #490/#491/#494 sono quelle di main. Esito: ok, salvo la riserva qui sotto.
+
+Gli altri file:
+- handoff, ultimo_report e diff_sessione sono uguali a HEAD (regola 3).
+- Tutti gli altri file di main sono uguali a origin/main: verificato file per file con `git diff --cached --quiet`.
+- La memoria è quella di main più le 2 righe del ramo (#1022-S e la sua lezione).
+- Negli IP aggiunti c'è solo 127.0.0.1.
+
+Test:
+- `tests/test_unit_voice_server.py`: 323 passati, 0 falliti (5 min 09 s).
+- `test_unit_telegram_voce`, `voice_stt`, `voice_tts` e `voce_ascolto` (i test della #494 che toccano la voce, più l'ascolto): 826 passati, 0 falliti.
+
+Riserve:
+- **R-1023SM-1, BASSA (già presente su main):** la parte «PR aperte» dello stato (righe 82-84, testo di main) dice ancora «aperte #494, #491, #490» e «La #494 è riallineata», anche dopo il merge della #494 (255c177e). La #504 manca dall'elenco controllato via API. Da riallineare nel report.
+
+Rischi esclusi:
+- `test_unit_kernel.py`, `test_unit_sottofondo.py` e `test_unit_notte.py` non li ho rieseguiti. Quei file e il codice che provano (gas.py, sottofondo, gate) sono uguali a origin/main e il ramo non li tocca.
+- Il comportamento con launchd vero sul Mac non è verificato: in questo ambiente non si può riprodurre.
+
+Memoria: la riga #1023-S-merge è in coda a /tmp/claude-0/-home-user-Gas/bbb95bff-21f7-5fb1-9612-e74ec6e464ca/scratchpad/wtsig/.claude/agents/memoria_revisore.md, già in stage. Non ho fatto commit (merge in corso): lo fa il chiamante.
+
 ## §5 DELTA TEST DEL MOTORE
 
 - Nessuna modifica a `gas.py` né ai test del kernel; suite del kernel non rieseguita (il diff tocca solo i client voce e i loro test).
-- `tests/test_unit_voice_server.py` + `tests/test_unit_voce_ascolto.py`: 741 passed, 0 FAIL (esecutore e revisore #1022-S).
+- `tests/test_unit_voice_server.py` + `tests/test_unit_voce_ascolto.py`: 741 passed, 0 FAIL (esecutore e revisore #1022-S; rifatto da me dopo il merge della #494: 741 passed).
+- Dopo il merge della #494: Telegram voce, stt, tts, ascolto 826 passed (revisore #1023-S-merge).
 
 ## §6 STATO CI
 
 Run sul branch al momento della scrittura (`gh api repos/Gasss23/Gas/actions/runs?branch=claude/voce-sigterm-client`):
 
 ```
-50231576509 verifica-bot b491a5bc completed skipped
-50231570266 CI b491a5bc in_progress null
+50231643270 verifica-bot 818e1682 completed success
+50231625614 verifica-bot 818e1682 completed skipped
+50231623771 CI 818e1682 completed success
 ```
 
-- b491a5bc: run (se presente sopra) del primo push del ramo.
-- Commit di fine-task: run non ancora disponibile alla scrittura dell'handoff.
+- b491a5bc e 818e1682: pushati insieme; run su 818e1682 (verifica-bot e handoff-check success; unit-suite vedi sopra).
+- 0c5f4cb7 (merge della #494) e commit di fine-task: run non ancora disponibili alla scrittura dell'handoff.
 
 ## §7 RISERVE APERTE
+
+- Su 818e1682 (tutte BASSE/COSMETICHE, per la PR dopo): bot V-1 (la pagina non gira sotto launchd: chiudere il Terminale manda un SIGHUP che salta atexit), verifica esterna V-1 e secondo passaggio di M1 (dopo il primo SIGTERM gli altri sono ignorati: se l'uscita si pianta serve SIGKILL; SIG_IGN ereditato dai processi lanciati dopo), M1 (il segno si consuma se token() la chiama un altro thread; piccola finestra prima del gestore in ascolto.py), verifica esterna V-3 (tempo dei test).
+- R-1023SM-1 chiusa qui (elenco delle PR aperte ricontrollato via API).
 
 - R-1022S-1 BASSA: `_aspetta_riga` nei test end-to-end usa una lettura bloccante: un figlio piantato fa restare appeso il test.
 - R-1022S-2 BASSA: piccole gare nei test (file del pid vuoto, porta presa e rilasciata, afplay finto orfano fino a 30 s).
