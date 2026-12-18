@@ -28,4 +28,6 @@ Merge di origin/main 1f654e1b nel ramo, commit 58578c87: `modules/telegram/bot.p
 
 ## Anomalie
 
+- Il commit 396c8951 è partito con l'handoff vecchio: il file col verdetto #1026-TG-merge era scritto da un comando bloccato dal gate di review (che non era partito). Handoff aggiornato nel commit dopo.
+
 - Il lavoro è stato scritto da un agente esecutore nel worktree; revisore, commit, report e PR fatti da questa sessione.

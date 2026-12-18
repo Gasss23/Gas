@@ -24,16 +24,18 @@
 
 ## §2 GIT DIFF --STAT (sessione)
 
+BASE = 1f654e1b (merge-base con main dopo il merge di #494, #505 e #504 nel ramo).
+
 ```
- .claude/agents/memoria_revisore.md      |   6 ++++++
+ .claude/agents/memoria_revisore.md      |   7 +++++++
  .claude/perimetro_review.txt            |   1 +
  .github/workflows/ci.yml                |   3 ++-
  .gitignore                              |   2 ++
  modules/telegram/bot.py                 | 100 +++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++--
  reports/diff_sessione.md                |  18 +++++++++-------
  reports/handoff.md                      | n/d
- reports/stato_progetto.md               |  12 +++++------
- reports/ultimo_report.md                |  29 +++++++++++++-------------
+ reports/stato_progetto.md               |  10 ++++-----
+ reports/ultimo_report.md                |  32 ++++++++++++++++------------
  scripts/telegram/LEGGIMI.md             |  35 +++++++++++++++++++++++++++++++
  scripts/telegram/com.gas.telegram.plist |  50 ++++++++++++++++++++++++++++++++++++++++++++
  scripts/telegram/installa.sh            | 198 +++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
@@ -46,13 +48,16 @@ NB: la riga di `reports/handoff.md` porta `n/d` (il suo conteggio non è misurab
 ## §3 GIT LOG --ONELINE (sessione)
 
 ```
+396c8951 docs(fine-task): handoff della #503 dopo il merge di main (#494, #505, #504)
+58578c87 Merge origin/main (#494, #505, #504) in claude/telegram-launchd
+909b49fd docs(fine-task): handoff della #503 dopo il delta su lucchetto e attesa
 3931bce3 fix(telegram): lucchetto nella cartella di Gas e attesa di 130 s dopo bootout
 9a6d2022 docs(fine-task): report del bot Telegram come servizio launchd, PR #503
 ff516ce1 Merge origin/main (#502) in claude/telegram-launchd
 b63f1ac2 feat(telegram): bot Telegram come servizio launchd sul Mac
 ```
 
-NB: il commit di fine-task che contiene questo file non compare in questo log, per costruzione.
+NB: il commit di fine-task che contiene questo file non compare in questo log, per costruzione. 396c8951 è partito con l'handoff vecchio (vedi le anomalie di `reports/ultimo_report.md`).
 
 ## §4 VERDETTO DEL REVISORE (per commit motore)
 
@@ -181,6 +186,33 @@ Rischio escluso: non ho verificato il comportamento reale su macOS (launchd, `la
 
 Memoria: ho aggiunto la riga contatore #1021-TG in coda a /tmp/claude-0/-home-user-Gas/bbb95bff-21f7-5fb1-9612-e74ec6e464ca/scratchpad/wttg/.claude/agents/memoria_revisore.md e l'ho messa in stage, senza commit come chiesto.
 
+Commit 58578c87 (merge di origin/main 1f654e1b; `modules/telegram/bot.py` toccato da entrambi i lati): review #1026-TG-merge, verdetto integrale:
+
+## VERDETTO: APPROVATO
+
+Review #1026-TG-merge. Ho controllato il merge in corso di origin/main 1f654e1b (#494, #505, #504) nel ramo claude/telegram-launchd (PR #503, HEAD 909b49fd), nel worktree /tmp/claude-0/-home-user-Gas/bbb95bff-21f7-5fb1-9612-e74ec6e464ca/scratchpad/wttg.
+
+**Elementi del diff esaminati**
+- `modules/telegram/bot.py:700` — `run_bot`: prende il lucchetto (cartella di Gas se non c'è root_dir), poi SIGTERM come Ctrl-C, poi `_giro_del_bot`. Rischio: che la fusione automatica di git abbia toccato questa parte o la abbia mescolata con #494/#505. Esito: ok. `git diff --cached origin/main -- modules/telegram/bot.py` è uguale al diff del solo ramo (`origin/main...HEAD`), cambiano solo indici e numeri di riga. `git diff --cached HEAD -- modules/telegram/bot.py` è uguale al diff del solo main (`HEAD...origin/main`): contiene solo `dal_operatore` in `_handle_update` (~1157) e `mittente_operatore` in `_risposta_del_turno`, `_turno_con_finale` e `_gestisci_parlato` (~1250-1279, 1679). Nessuna riga di main tocca `run_bot`, `_giro_del_bot` (`modules/telegram/bot.py:730`), lucchetto, SIGTERM o la creazione del kernel.
+- `modules/telegram/bot.py:1279` — `kernel.run_turn(text, **kw)` ora riceve sempre `mittente_operatore` (da #505). Rischio: che un kernel finto nei test del ramo non accetti la nuova parola chiave. Esito: ok. `run_turn` in `gas.py:6389` è quello di main e i test del ramo passano.
+- `tests/test_unit_telegram_servizio.py:389` — test V-1 della verifica esterna #503 (lucchetto nella cartella di Gas senza root_dir). Insieme a `tests/test_unit_telegram_servizio.py:322` (due processi: il secondo esce, il primo si ferma col SIGTERM). Rischio: che il merge ne cambi il comportamento. Esito: ok, il file è identico a HEAD e passa.
+
+**Altri controlli**
+- File di codice di main: gas.py, gate, sottofondo, server voce, clients/voice e i loro test sono uguali a origin/main. Fuori dai report e dalla memoria, l'index differisce da origin/main solo nei file del ramo.
+- File del ramo: scripts/telegram/, tests/test_unit_telegram_servizio.py, ci.yml, perimetro e .gitignore sono uguali a HEAD (diff vuoto).
+- `reports/stato_progetto.md`, regola 3: c'è la riga #503 del ramo. #504 e #505 stanno nell'elenco delle mergiate. La riga di riserve della #504 sostituisce la riga `claude/voce-sigterm-client`. Le righe di riserve di main sono tenute: le righe tolte rispetto a HEAD sono solo aggiornamenti di main. Nessun marcatore di conflitto rimasto.
+- Memoria: main più le righe del ramo #1018-TG, #1019-TG, #1020-TG-merge e #1021-TG, con le loro lezioni.
+- Indirizzi IP nelle righe aggiunte rispetto a main: solo 127.0.0.1 (loopback).
+
+**Test**
+- `python tests/test_unit_kernel.py`: 1419 PASS, 0 FAIL.
+- `pytest tests/test_unit_notte.py tests/test_unit_telegram_servizio.py tests/test_unit_telegram_voce.py`: 503 passed.
+- Solo i due file telegram: 224 passed, uguale al tuo conteggio.
+
+**Rischio escluso**: non ho provato il comportamento reale con launchd sul Mac né un SIGTERM al bot con #505 attiva in produzione, perché in questo ambiente non si riproduce. Non ho eseguito l'intera suite CI (unit-suite completa, handoff-check); i gate del §4 dell'handoff li controlla la CI.
+
+**Memoria**: ho aggiunto la riga `#1026-TG-merge — 2026-12-18 — APPROVATO — … — nessuna lezione nuova` in /tmp/claude-0/-home-user-Gas/bbb95bff-21f7-5fb1-9612-e74ec6e464ca/scratchpad/wttg/.claude/agents/memoria_revisore.md. È in stage; come richiesto non ho fatto commit e non ho lanciato commit_memoria_revisore.sh.
+
 ## §5 DELTA TEST DEL MOTORE
 
 - `tests/test_unit_kernel.py` (come script): 1400 PASS, 0 FAIL, compresi T46, T47 e T77q su `run_bot` (revisore #1018-TG e #1020-TG-merge).
@@ -192,15 +224,18 @@ Memoria: ho aggiunto la riga contatore #1021-TG in coda a /tmp/claude-0/-home-us
 Run sul branch al momento della scrittura (`gh api repos/Gasss23/Gas/actions/runs?branch=claude/telegram-launchd`):
 
 ```
-50227763427 verifica-bot 9a6d2022 completed success
-50227752433 verifica-bot 9a6d2022 completed skipped
-50227750076 CI 9a6d2022 in_progress null
+50241557819 verifica-bot 396c8951 in_progress null
+50241554582 CI 396c8951 in_progress null
+50228687689 verifica-bot 909b49fd completed success
 ```
 
-- 9a6d2022 (fine-task precedente): unit-suite e handoff-check (vedi sopra), verifica-bot neutral (tocca ci.yml).
-- 3931bce3 e commit di fine-task: run non ancora disponibili alla scrittura dell'handoff.
+- 909b49fd (fine-task precedente): unit-suite e handoff-check success, verifica-bot neutral (tocca ci.yml).
+- 58578c87 e 396c8951: pushati insieme; run (se presente sopra) su 396c8951.
+- Commit di fine-task: run non ancora disponibile alla scrittura dell'handoff.
 
 ## §7 RISERVE APERTE
+
+- Bot su 909b49fd (BASSE, per la PR dopo il merge, decisione di M1): V-1 un SIGTERM a metà di un update lo fa riconsegnare alla ripartenza (risposta doppia, un'azione può ripetersi: offset da confermare all'uscita); V-2 con getMe che fallisce a lungo il servizio riparte ogni 30 s e scrive nel log senza tetto.
 
 - Dal giro su 9a6d2022, chiuse in 3931bce3: verifica esterna V-1 (lucchetto e cartella corrente), V-2 e bot V-1 (attesa dopo bootout). Restano BASSE e dichiarate: lucchetto fail-open e per cartella (M1), `GAS_CLAUDE_BIN` scritto nel `.env` (M1), `pgrep` (verifica esterna V-3), R-1021TG-1 (attesa non numerica, messaggio fuorviante); COSMETICHE: R-1021TG-2, test lanciato come script senza output (M1).
 
