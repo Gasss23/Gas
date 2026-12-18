@@ -110,8 +110,36 @@ Review #1019. Diff staged in `/home/user/Gas`, ramo `claude/fida-da-telegram` so
 
 **Memoria**: ho aggiunto in coda a `/home/user/Gas/.claude/agents/memoria_revisore.md` la riga `#1019 — 2026-12-18 — APPROVATO CON RISERVE — …` e 2 lezioni. Il file è modificato ma non in staging. Come mi hai chiesto non ho lanciato `scripts/commit_memoria_revisore.sh`: lo committi tu. Il diff staged è invariato (sha256 3645cc6f…). Gli script delle sonde e dei mutanti sono in `/tmp/claude-0/s/503663808920/scratchpad/r1019/tools/`.
 
-Commit c0227dc2 (merge di origin/main 1f654e1b): review #1020, verdetto integrale:
+Commit c0227dc2 (merge di origin/main 1f654e1b): review #1020. Verdetto RIEMESSO dal revisore per il gate B (procedura F-verdetto-ritoccato: la base si è spostata a 70ce3b92 e le citazioni dei client voce non erano più file del diff; esito e riserva invariati), integrale:
 
+## VERDETTO: APPROVATO CON RISERVE
+
+Questa è la riemissione del verdetto #1020 per il gate B, con esito e riserve invariati. Il motivo: la base di sessione si è spostata a 70ce3b92 e le citazioni dei client voce non sono più file del diff di sessione. Le citazioni sono ora ancorate a HEAD c3cc4eaf, con le righe verificate in questa riemissione. Non è una review nuova e la memoria non è stata toccata.
+
+Review #1020 (originale). Ho controllato il merge c0227dc2 di origin/main 1f654e1b (dentro c'è la #504, «SIGTERM nei client voce», con la #505 già inclusa) nel ramo claude/fida-da-telegram (allora HEAD d4505ae4, base b67b314f). Diff staged del merge: 10 file, +591/−183, sha256 91da36ecf802…, uguale prima e dopo la review. Il working tree coincideva con l'indice. Prima della review ho letto CLAUDE.md (sez. 5, 8, 9 e 10), reports/stato_progetto.md e la memoria del revisore (lezioni #1010-#1012 sui kernel finti a firma fissa).
+
+**Elementi del diff esaminati** (riga a HEAD c3cc4eaf; tra parentesi la riga del verdetto originale, quando è cambiata)
+
+1. `gas.py:6516`: il parametro `mittente_operatore: Optional[bool] = None` della firma di `run_turn` (nel verdetto originale era la riga 6500 di gas.py; si è spostato coi commit successivi della fetta). Rischio: che i client voce della #504 rompano la firma o cambino chi decide il mittente. Esito: ok. Nei client il mittente non c'è e `run_turn` non viene chiamato. Il mittente lo decide il server voce, che passa `{"mittente_operatore": True}` (`modules/voice/server.py:1258`, file non toccato da nessuno dei due lati). Il merge non ha toccato gas.py: il blob era identico a quello del ramo.
+2. `gas.py:6582` e `gas.py:6676`: il segno `CHIAVE_NON_OPERATORE` (definito in `gas.py:1550`, arrivato con la #505) viene messo nella storia solo quando `mittente_operatore is False` è esplicito. Rischio: che il percorso voce, toccato dalla #504, finisca per contaminare la sessione o, al contrario, la scavalchi. Esito: ok. Con True dal server voce `_turno_non_operatore` resta False, quindi i turni a voce non portano il segno. La #504 non tocca né questo percorso né la firma. Verificato a HEAD in questa riemissione.
+3. `modules/telegram/bot.py:1184` e `modules/telegram/bot.py:1200`: il bot passa `mittente_operatore=dal_operatore` e lo riduce a un booleano con `is True` (False per un altro membro o per un inoltro: è il segno della #505). Rischio: perdere il mittente del bot nella fusione con main. Esito: ok. Il merge non ha toccato bot.py (blob identico al lato del ramo), come gate.py, tests/test_unit_kernel.py e tests/test_unit_telegram_voce.py.
+4. `tests/test_unit_voice_server.py:4192` (era 4001) e `tests/test_unit_voice_server.py:4249` (era 4059): i test SIGTERM dell'ascolto e della pagina avviano un server voce vero su 127.0.0.1 con `_MockKernel()`. Rischio: un kernel finto con `run_turn` a firma fissa, che il server romperebbe passando `mittente_operatore=True` (lezioni #1010-#1012). Esito: ok. `_MockKernel.run_turn` accetta `**kw` (`tests/test_unit_voice_server.py:47`). Accettano `**kw` anche gli altri `run_turn` sostituiti nel file (`tests/test_unit_voice_server.py:119` e `tests/test_unit_voice_server.py:268`). Nelle 320 righe nuove della #504 non c'erano altri `run_turn` né lambda.
+5. `clients/voice/sessione_voce.py:224` (era 188): `sigterm_come_ctrl_c` trasforma il SIGTERM in KeyboardInterrupt, solo nel thread principale e solo se c'è il gestore di serie; in caso di errore segue la regola §9 (warning e niente gestore). Rischio: che il client tocchi il percorso del mittente o della firma. Esito: ok, il client manda solo token e audio. A HEAD la funzione contiene anche le modifiche della #506 (SIGHUP, ritorno ai gestori di serie): sono state revisionate a parte (#1023-merge), non qui.
+6. `clients/voice/ascolto.py:1894` (era 1890), `clients/voice/ascolto.py:1923` (era 1920) e `clients/voice/browser_server.py:496` (era 492): il gestore viene installato prima del giro e rimesso nel `finally`, e l'ascolto intercetta il KeyboardInterrupt anche fuori dal giro. Rischio: interazione con la fetta /fida. Esito: ok, nessuna. È codice già revisionato sul suo ramo (#1022-S, #1023-S-merge, #1024-S-merge) e nell'indice del merge era identico byte per byte a origin/main.
+7. `.claude/agents/memoria_revisore.md` (fusione del conflitto). Rischio: righe perse o inventate. Esito: ok. Il file risulta 2488 righe della base + 3 del ramo + 4 di main = 2495. Nessuna riga persa o estranea, nessun marcatore di conflitto.
+
+**Fusione verificata sui blob** (verdetto originale): gas.py, gate.py, bot.py, il test del kernel e quello di telegram_voce identici al ramo; i tre client voce e il test del server voce identici a main. I due lati avevano toccato file diversi (a parte memoria e reports/).
+
+**Test rifatti sul merge** (verdetto originale): voice_server + telegram_voce 518 passed; kernel 1428 PASS, 0 FAIL. Wall of Shame: nessuno slicing della storia e nessun output di tool simulato. Il tetto di 10 iterazioni e `_get_window` non sono toccati.
+
+**Riserva** (invariata)
+- R-1020-1 (BASSA, procedura): lo stato preso da main non conteneva ancora R-1019-1 né la riga della fetta /fida. Toglieva la riga del ramo della #505 senza metterla tra le mergiate (il problema c'era già, vedi R-1024SM-1; mancava anche R-1017-1). Va scritto nel commit di fine-task, prima del push e dell'apertura della PR.
+
+**Cosa NON ho verificato**: il comportamento vero sul Mac (launchd che manda SIGTERM ad ascolto e pagina, afplay vero, microfono). Qui non si può riprodurre: i test usano un afplay finto e un server su 127.0.0.1. In questa riemissione non ho rifatto i test né rivisto il codice entrato dopo il merge c0227dc2 (9c084382, 58afb675, il merge della #506). Quel codice è coperto dalle review #1021, #1022 e #1023-merge. Ho solo riancorato le righe a HEAD e ricontrollato che dicano ancora quello che il verdetto afferma.
+
+Verdetto originale #1020, integrale, sostituito dalla riemissione qui sopra (in un blocco di codice perché non apra un secondo verdetto per il gate):
+
+```
 ## VERDETTO: APPROVATO CON RISERVE
 
 Review #1020. Ho controllato il merge in corso di origin/main 1f654e1b (dentro c'è la #504, «SIGTERM nei client voce», con la #505 già inclusa) nel ramo claude/fida-da-telegram (HEAD d4505ae4, base b67b314f). Diff staged: 10 file, +591/−183. Lo sha256 del diff staged è 91da36ecf802…, lo stesso prima e dopo la review. Il working tree coincide con l'indice. Prima della review ho letto CLAUDE.md (sez. 5, 8, 9 e 10), reports/stato_progetto.md e la memoria del revisore (lezioni #1010-#1012 sui kernel finti a firma fissa).
@@ -133,6 +161,7 @@ Review #1020. Ho controllato il merge in corso di origin/main 1f654e1b (dentro c
 **Cosa NON ho verificato**: il comportamento vero sul Mac (launchd che manda SIGTERM ad ascolto e pagina, afplay vero, microfono). Qui non si può riprodurre: i test usano un afplay finto e un server su 127.0.0.1. Le connessioni fallite verso cas-server.xethub.hf.co durante i test del kernel (download dei modelli bloccati dal proxy) non hanno toccato l'esito. Non ho riletto i report uniti da main (handoff, ultimo_report, diff_sessione, lavoro_parallelo) oltre allo stato: li riscrivi tu al fine-task.
 
 **Memoria**: ho aggiunto la riga `#1020 — 2026-12-18 — APPROVATO CON RISERVE — …` in coda a /home/user/Gas/.claude/agents/memoria_revisore.md, solo nel working tree e non in staging (diff staged ancora 91da36ec). Nessuna lezione nuova. Non ho lanciato `scripts/commit_memoria_revisore.sh`: durante un merge un commit parziale fallisce, e mi hai chiesto di lasciare il commit a te.
+```
 
 Commit 9c084382 (cambi di M1): review #1021, verdetto integrale:
 
