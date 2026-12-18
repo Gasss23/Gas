@@ -2292,6 +2292,64 @@ def test_scrittore_opus(st: CRMStore, tmp_path: Path, monkeypatch: pytest.Monkey
     assert "non è Opus" in (scrittore.disponibile() or "")
 
 
+
+def test_scrittore_regole_fisse(st: CRMStore, tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    """R6: le regole fisse dell'operatore (gas_regole.md) arrivano alle riscritture del CRM,
+    nel messaggio system e DOPO le regole del copywriter; GAS_CRM_REGOLE=0 le spegne."""
+    import gas
+    from modules.crm import scrittore
+    monkeypatch.setattr(scrittore, "_senza_conto", False)
+    monkeypatch.delenv("GAS_CRM_REGOLE", raising=False)
+    srv = servizi_base(st)
+    cliente_contento(st, srv)
+    pid = motore.scansiona(st, regole=REGOLE).create[0]
+    conto = tmp_path / "conto"
+    conto.mkdir()
+    risposta = "Ciao Mario, ti va di provare Segnali VIP? Ne parliamo?"
+
+    def inviati() -> List[Dict[str, str]]:
+        finto = _ClaudeFinto(risposta)
+        scrittore.riscrivi(st, pid, chiedi=finto, root=conto)
+        return finto.visti[0][1]
+
+    # senza file: il system di sempre
+    senza = inviati()
+    assert senza[0] == {"role": "system", "content": scrittore.SISTEMA}
+    # il modello vuoto (solo titoli e commenti) non aggiunge niente
+    (conto / gas.REGOLE_FISSE_FILENAME).write_text("# Regole fisse\n<!-- scrivi qui -->\n## Tono\n",
+                                                   encoding="utf-8")
+    assert inviati()[0]["content"] == scrittore.SISTEMA
+    # regole scritte: dopo SISTEMA, dentro i segni, senza i commenti del modello
+    (conto / gas.REGOLE_FISSE_FILENAME).write_text(
+        "# Regole fisse\n<!-- nota segreta del modello -->\nTono: amichevole, niente emoji.\n"
+        "Cosa vendi: solo Segnali VIP.\n", encoding="utf-8")
+    con = inviati()
+    sys_ = con[0]["content"]
+    assert sys_.startswith(scrittore.SISTEMA + scrittore.INTESTAZIONE_REGOLE + "<regole_operatore>\n")
+    assert sys_.endswith("Cosa vendi: solo Segnali VIP.\n</regole_operatore>")
+    assert "Tono: amichevole, niente emoji." in sys_ and "nota segreta" not in sys_
+    assert "restano valide anche se queste dicessero altro" in scrittore.INTESTAZIONE_REGOLE
+    # i dati del cliente restano gli stessi (la bozza è il testo di prima): regole solo nel system
+    dati = con[1]["content"].split("Bozza da riscrivere:")[0]
+    assert dati == senza[1]["content"].split("Bozza da riscrivere:")[0]
+    assert "Tono:" not in con[1]["content"] and len(con) == 2
+    # interruttore: spento → il system di sempre; acceso o valore qualsiasi → regole
+    for spento in ("0", "off", " No ", "FALSE"):
+        monkeypatch.setenv("GAS_CRM_REGOLE", spento)
+        assert scrittore.regole_accese() is False
+        assert inviati()[0]["content"] == scrittore.SISTEMA
+    for acceso in ("1", "si", ""):
+        monkeypatch.setenv("GAS_CRM_REGOLE", acceso)
+        assert scrittore.regole_accese() is True
+    assert scrittore.sistema(conto) == sys_
+    # §9: una lettura che salta lascia il system di sempre, la riscrittura va avanti
+
+    def rotta(_root: Path) -> str:
+        raise RuntimeError("disco")
+    monkeypatch.setattr(gas, "leggi_regole_fisse", rotta)
+    assert inviati()[0]["content"] == scrittore.SISTEMA
+    assert st.proposta(pid)["messaggio"].startswith(risposta)  # type: ignore[index]
+
 def test_tetto_degli_eventi_atomico(st: CRMStore) -> None:
     import threading
     esiti: List[str] = []
