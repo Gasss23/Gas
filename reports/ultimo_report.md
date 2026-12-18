@@ -19,6 +19,10 @@ Review: #1015-VOCE e #1016-VOCE APPROVATO CON RISERVE; resta R-1015V-1 BASSA.
 
 Test: `tests/test_unit_telegram_voce.py` 179 passed, 0 failed.
 
+## Riallineamento a main (18-12)
+
+Merge di origin/main 37ed8587 (#499 e #501) nel ramo, commit f13ff5e1: nessun file di codice toccato da entrambi i lati; stato con la regola 3 (#499 e #501 tra le mergiate, una riga di riserve BASSE per #499+#501 e una per la #502 con secondo passaggio di M1, bot e verifica esterna #502; «Da fare sul Mac» aggiornato con `clients/voice/` e l'ordine dei riavvii). Review #1017-VOCE-merge APPROVATO CON RISERVE (R-1017VM-1/2 BASSE, R-1017VM-3 COSMETICA; la 2 è chiusa qui). Telegram voce + server voce: 488 passed, 0 failed (revisore).
+
 ## Anomalie
 
 Nessuna.

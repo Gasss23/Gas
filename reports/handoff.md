@@ -25,15 +25,17 @@
 
 ## §2 GIT DIFF --STAT (sessione)
 
+BASE = 37ed8587 (merge-base con main dopo il merge di #499 e #501 nel ramo).
+
 ```
- .claude/agents/memoria_revisore.md |  3 +++
- modules/telegram/bot.py            | 40 ++++++++++++++++++++++++++++++++--------
- reports/design_cancello.md         |  2 +-
- reports/diff_sessione.md           | 16 ++++++----------
+ .claude/agents/memoria_revisore.md |   4 ++++
+ modules/telegram/bot.py            |  40 ++++++++++++++++++++++++++++++++--------
+ reports/design_cancello.md         |   2 +-
+ reports/diff_sessione.md           |  13 +++++--------
  reports/handoff.md                 | n/d
- reports/stato_progetto.md          |  1 +
- reports/ultimo_report.md           | 31 +++++++++++++------------------
- tests/test_unit_telegram_voce.py   | 57 +++++++++++++++++++++++++++++++++++++++++++++++++++++----
+ reports/stato_progetto.md          |  13 +++++++------
+ reports/ultimo_report.md           |  35 ++++++++++++++++-------------------
+ tests/test_unit_telegram_voce.py   |  57 +++++++++++++++++++++++++++++++++++++++++++++++++++++----
 ```
 
 NB: la riga di `reports/handoff.md` porta `n/d` (il suo conteggio non è misurabile mentre si scrive) e la riga di totale è tolta (regola «n/d», decisione dell'operatore del 2026-10-24).
@@ -41,6 +43,8 @@ NB: la riga di `reports/handoff.md` porta `n/d` (il suo conteggio non è misurab
 ## §3 GIT LOG --ONELINE (sessione)
 
 ```
+f13ff5e1 Merge origin/main (#501) in claude/voce-firme-basse3
+0d9d2b3c docs(fine-task): report della fetta riserve basse della #497, PR #502
 79c0cb75 fix(telegram): riserve basse della #497 nelle firme a voce
 ```
 
@@ -107,24 +111,62 @@ Cosa non ho verificato: non ho rifatto i mutanti della #1015-VOCE, perché la lo
 
 Memoria: ho aggiunto la riga `#1016-VOCE` in fondo a `/tmp/claude-0/-home-user-Gas/bbb95bff-21f7-5fb1-9612-e74ec6e464ca/scratchpad/wt497b/.claude/agents/memoria_revisore.md` (nessuna lezione nuova) e l'ho messa in stage, senza commit. Lo stage ora conta 5 file, +90/−13. L'impronta del diff che cito nella riga (sha256 ed96f498) è stata calcolata prima di aggiungerla.
 
+Commit f13ff5e1 (merge di origin/main 37ed8587, #499 e #501): review #1017-VOCE-merge, verdetto integrale:
+
+## VERDETTO: APPROVATO CON RISERVE
+
+Review #1017-VOCE-merge. Riguarda il merge di origin/main 37ed8587 (#501) in claude/voce-firme-basse3 (PR #502, HEAD 0d9d2b3c, base 7a95201d). Ho lavorato solo nel worktree /tmp/claude-0/-home-user-Gas/bbb95bff-21f7-5fb1-9612-e74ec6e464ca/scratchpad/wt497b. Prima di iniziare ho letto CLAUDE.md, lo stato e la memoria.
+
+**Controllo 1: quale lato vince per ogni file (verificato con `git diff --cached --quiet` file per file)**
+- Uguali a main (MERGE_HEAD): modules/voice/server.py, clients/voice/*, tests/test_unit_voice_server.py, reports/proposta_voce_sicura.md.
+- Uguali a HEAD: modules/telegram/bot.py, tests/test_unit_telegram_voce.py, reports/design_cancello.md, e anche handoff, ultimo_report e diff_sessione (regola 3 rispettata).
+- Nessun file di codice è toccato da entrambi i lati: dalla base 7a95201d, main ha cambiato solo voce, client e test del server; il ramo solo bot.py, i test Telegram e design_cancello. In comune ci sono solo reports/ e la memoria.
+- Memoria = la copia di main intera come prefisso (2430 righe), più le 3 righe del ramo (#1015, lezione, #1016). Non manca nessuna riga di nessuno dei due lati.
+- Nessun marcatore di conflitto rimasto. `git diff --cached --check` è pulito. L'unico IP aggiunto è 127.0.0.1.
+
+**Elementi del diff esaminati**
+- modules/telegram/bot.py:1254 — `_INDIRIZZO_RE`, il filtro del testo detto della #502 — rischio: che il merge abbia rimesso la versione di main (quella della #497) — esito: ok, il file è identico a HEAD.
+- modules/telegram/bot.py:1335 — l'uso di `_INDIRIZZO_RE.search(testo)` in `_firma_a_voce` — rischio: che la risoluzione abbia mescolato i due lati — esito: ok, uguale a HEAD e coperto dai test che passano.
+- tests/test_unit_telegram_voce.py:1309 — test R-497: foto o vocale non capito fanno cadere la domanda «sì» — rischio: test perso nel merge — esito: ok, presente e verde.
+- tests/test_unit_telegram_voce.py:1323 — test di R-1015V-1 (messaggio modificato senza testo) — rischio: test perso o regredito — esito: ok, presente e verde.
+- modules/voice/server.py:1 (file intero) — server voce della #501 — rischio: che fosse rimasta la versione del ramo — esito: ok, identico a origin/main.
+- reports/stato_progetto.md:77 — nell'intestazione di «PR aperte», #499 (7a95201d) e #501 (37ed8587) sono tra le mergiate e la riga della #499 è stata tolta dalle aperte. Righe :111-:113: c'è la riga delle riserve BASSE di #499+#501, con tutte le voci che mi hai chiesto di controllare. C'è la riga BASSE della #502 (secondo passaggio di M1, bot #502 V-1, R-1015V-1 e le altre). La riga #497 dice «Chiuse dalla #502» — esito: ok.
+
+**Test eseguiti**: tests/test_unit_telegram_voce.py + tests/test_unit_voice_server.py: 488 passati, 0 falliti (318 s).
+
+**Riserve (tutte BASSE o COSMETICHE)**
+- R-1017VM-1 BASSA: l'intestazione di «PR aperte» rimanda a «Su main», ma quell'elenco non contiene #498, #500, #499 né #501. L'incoerenza c'è già su main.
+- R-1017VM-2 BASSA: la riga «Pull e riavvii» (reports/stato_progetto.md:219) non cita #498, #499, #501, #502 né clients/voice/. I riavvii elencati (voce e ascolto più il bot) restano comunque quelli giusti. Anche questa viene da main.
+- R-1017VM-3 COSMETICA: la riga della #502 non mette le etichette V-1..V-3 del bot e V-1/V-2 della verifica esterna #502 su ogni finding. I contenuti però ci sono.
+
+**Cosa non ho verificato**: il comportamento reale sul Mac (servizi voce, ascolto e bot), che qui non si può riprodurre. Non ho rieseguito la suite completa del motore, solo i due file che mi hai chiesto. Non ho controllato via API lo stato delle PR su GitHub né i testi integrali dei verdetti del bot e della verifica esterna: le etichette delle riserve le ho confrontate con il tuo elenco, non con la loro fonte.
+
+**Memoria**: ho aggiunto la riga `#1017-VOCE-merge — 2026-12-18 — APPROVATO CON RISERVE — …` in coda a /tmp/claude-0/-home-user-Gas/bbb95bff-21f7-5fb1-9612-e74ec6e464ca/scratchpad/wt497b/.claude/agents/memoria_revisore.md e l'ho messa in stage, senza commit come chiesto. Nessuna lezione nuova.
+
 ## §5 DELTA TEST DEL MOTORE
 
 - Nessuna modifica a `gas.py` né ai test del kernel; suite del kernel non rieseguita (il diff tocca solo il bot Telegram e i suoi test voce).
 - `tests/test_unit_telegram_voce.py`: 179 passed, 0 FAIL.
+- Dopo il merge di main 37ed8587: Telegram voce + server voce 488 passed, 0 FAIL (revisore #1017-VOCE-merge).
 
 ## §6 STATO CI
 
 Run sul branch al momento della scrittura (`gh api repos/Gasss23/Gas/actions/runs?branch=claude/voce-firme-basse3`):
 
 ```
+50212234691 verifica-bot 0d9d2b3c completed success
+50212224623 verifica-bot 0d9d2b3c completed skipped
+50212221854 CI 0d9d2b3c completed success
 50212154112 verifica-bot 79c0cb75 completed skipped
-50212147797 CI 79c0cb75 in_progress null
 ```
 
-- 79c0cb75: run (se presente sopra) del primo push del ramo.
-- Commit di fine-task: run non ancora disponibile alla scrittura dell'handoff.
+- 79c0cb75 e 0d9d2b3c: pushati insieme; run su 0d9d2b3c (testa di quel push).
+- f13ff5e1 (merge di main) e commit di fine-task: run non ancora disponibili alla scrittura dell'handoff.
 
 ## §7 RISERVE APERTE
+
+- Riserve BASSE della #502 dal secondo passaggio di M1, dal bot (V-1..V-3 su 0d9d2b3c) e dalla verifica esterna #502 (V-1/V-2): tutte nella riga della #502 in `reports/stato_progetto.md` (filtro: «fe80:1», «x:y», spazi, «127.1», «evil . com»; orari coi secondi e date coi punti ai bottoni non dichiarati; foto di un altro membro che fa cadere il «sì»; cosmetiche).
+- R-1017VM-1 BASSA (da main): l'elenco «Su main» non ha #498, #499, #500, #501; R-1017VM-3 COSMETICA (etichette dei finding nella riga #502). R-1017VM-2 chiusa in questo fine-task.
 
 - R-1015V-1 BASSA: un messaggio di testo modificato fa cadere la domanda «sì», uno modificato senza testo no (innocuo: il «sì» resta legato al mittente e vale 60 s).
 - Limiti dichiarati del filtro: «127.1», IP a un solo numero, «esempio. it», «esempio .it», «localhost : 8080» (la voce li dice come sono scritti; non ascoltato davvero con ElevenLabs).
