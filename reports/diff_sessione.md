@@ -1,15 +1,18 @@
-# Diff della sessione — 2026-12-17 — Prova M1: #488, #490, #491 e #494
+# Diff della sessione — 2026-12-18 — Prova M1, catena intera nella #494
 
-> Si riscrive a ogni sessione: la storia completa sta in git. Ramo `claude/rubrica-campi-puliti` (PR #494) impilato su `claude/prova-m1-robustezza` (PR #491), a sua volta su `claude/sottofondo-da-telegram` (PR #490), a sua volta su `claude/prova-m1-autonomia` (PR #488); base main `5c90f36a`.
+> Si riscrive a ogni sessione: la storia completa sta in git. Ramo `claude/rubrica-campi-puliti` (PR #494), che contiene la #490 e la #491; base main `90134ecf`.
 
 | File | Cosa è cambiato e perché |
 |---|---|
-| `gas.py` | #488: segnale `turno_al_tetto_chiamate`. #490: `in_sottofondo` nei turni dell'operatore a voce e a testo, negato prima del cancello dove non è offerto, flag azzerato a fine turno. #491: comando `prova-m1` (`prova_m1`, `_esegui_compito_prova`) e dispatch nel main. #494: `_campo_contatto_rifiutato` in salva_contatto e imposta_stato_contatto; recapiti del file (`_recapiti_del_file`, `_cifre_telefono`, `_chiave_dal_file`) e SIGKILL di riserva nella prova. |
-| `modules/sottofondo/__init__.py` | #488: continuazioni oltre il tetto di chiamate. #490: `<id>.turni`, nota con gli strumenti già usati, campo `voce` e lettura a voce solo dei compiti nati a voce. #491: `NOTA_AUTONOMIA`, sollecito (`_da_sollecitare`, `_nota_sollecito`), piano senza passi di conferma, `accoda(voce=False)` di default. #494: il sollecito dice strumenti usati e firme già chieste. |
-| `modules/gate/gate.py` | #491: solo il commento di `in_sottofondo`. |
-| `tests/test_unit_sottofondo.py` | Test delle tre fette (continuazioni, Telegram, `.turni`, sollecito, comando prova-m1). |
-| `tests/test_unit_kernel.py` | T127a-d (#488), T105 riscritti e nuovi (#490), T105g2 (#491), T128 e T74b6 aggiornato (#494). |
-| `reports/prova_m1/fonti_esempio.csv` | 12 palestre inventate per la prova M1 (dominio `.example`). |
-| `.claude/agents/memoria_revisore.md` | Review #991-R7…#1002-R7. |
-| `reports/stato_progetto.md`, `reports/roadmap.md`, `reports/bacheca.md` | Fette, riserve, decisioni, «Da fare sul Mac» con il comando della prova, notizia per le altre chat. |
+| `gas.py` | #490: `in_sottofondo` nei turni dell'operatore a voce e a testo. #491: comando `prova-m1`. #494: campi della rubrica con `carattere_vietato_lezione` e tetti, prova che conta i clienti (righe del file), `run_turn(mittente_operatore=...)` e firma per `in_sottofondo` da chi non è l'operatore, costo della prova a mezzanotte, SIGTERM/SIGHUP come Ctrl-C. |
+| `modules/sottofondo/__init__.py` | #490: `<id>.turni`, campo `voce`. #491: `NOTA_AUTONOMIA`, sollecito, `accoda(voce=False)`. #494: sollecito con strumenti usati e firme chieste. |
+| `modules/telegram/bot.py` | #494: il turno a testo e quello a voce dicono al kernel se il messaggio è dell'operatore (stesso controllo dei comandi). |
+| `modules/voice/server.py` | #494: il turno del server voce dice `mittente_operatore=True`. |
+| `modules/gate/gate.py` | #491: commento di `in_sottofondo`. |
+| `tests/test_unit_kernel.py` | T105 (#490, #491, mittente), T128 (#494). |
+| `tests/test_unit_sottofondo.py` | Test di #490, #491, #494 (prova, recapiti, righe, mezzanotte, segnali). |
+| `tests/test_unit_telegram_voce.py`, `tests/test_unit_notte.py`, `tests/test_unit_voice_server.py`, `tests/test_unit_voice_stt.py`, `tests/test_unit_voice_tts.py` | Mittente del turno dal bot e dal server voce; kernel finti con `**kw`. |
+| `reports/prova_m1/fonti_esempio.csv` | #491: 12 palestre inventate per la prova sul Mac. |
+| `.claude/agents/memoria_revisore.md` | Review dalla #994 alla #1016. |
+| `reports/stato_progetto.md`, `reports/roadmap.md`, `reports/bacheca.md` | Catena della prova M1, riserve, decisioni 11 e 12, PR aperte e mergiate, «Da fare sul Mac». |
 | `reports/ultimo_report.md`, `reports/handoff.md`, `reports/diff_sessione.md` | Report di fine fetta. |
