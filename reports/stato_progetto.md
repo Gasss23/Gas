@@ -75,7 +75,7 @@ Elenco controllato su GitHub il 15-12 (`gh pr list --state open`): l'11-12 mergi
 - **#485** Bot: R-991BOT-1 (merge autonomo «no» con un a capo nascosto) e forma fissa delle citazioni nel prompt (`claude/bot-citazioni-r991`, sotto-chat di M1). Macchina del bot: il merge lo decide l'operatore. La parte del backup della stessa fetta (test sull'uid dell'orfano e 4 BASSE del secondo passaggio di M1 sulla #482) va in una PR dopo il merge della #482.
 - **#495** Firme a voce: riserve basse della #489 e riga R8 di ElevenLabs (`claude/voce-firme-basse`, sotto-chat di M1). Review #998 → #1000 APPROVATO.
 - **#490**, **#491**, **#494** (sotto-chat di M1, 17-12): seconda, terza e quarta fetta della prova M1, in catena (#490 sulla #488, #491 sulla #490, #494 sulla #491) (`in_sottofondo` da Telegram; robustezza e comando `prova-m1`; rubrica pulita). Da riallineare dopo la #488.
-- **Ramo `claude/voce-sessione-basse`** (sotto-chat di M1): riserve basse della #496 (mergiata il 18-12, 1ec9cf8e): scadenza su orologio, sessione chiusa ricordata come scaduta, sessioni vive mai fatte uscire, tetto alle aperture, test del secondo client, piano di rollout.
+- **#498** (`claude/voce-sessione-basse`, sotto-chat di M1; review #1005-S → #1007-S APPROVATO CON RISERVE, resta R-1007S-1 BASSA: manca il test che riusa una sessione chiusa dopo una nuova apertura; cosmetica: tra le chiuse esce per prima la più recente): riserve basse della #496 (mergiata il 18-12, 1ec9cf8e): scadenza su orologio, sessione chiusa ricordata come scaduta, sessioni vive mai fatte uscire, tetto alle aperture, test del secondo client, piano di rollout.
 - **#413** (codex) sito TradeGasFX, solo documenti, ferma da novembre.
 
 ## Problemi dell'ambiente

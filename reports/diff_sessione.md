@@ -1,15 +1,19 @@
-# Diff della sessione — 2026-12-17 — Server voce: token di sessione a scadenza (R8 fetta 3)
+# Diff della sessione — 2026-12-18 — Server voce: riserve basse dei token di sessione
 
-Ramo `claude/voce-token-sessione`, base origin/main 57bb9871. Si riscrive a ogni sessione; la storia completa sta in git.
+Ramo `claude/voce-sessione-basse`, base origin/main 1ec9cf8e. Si riscrive a ogni sessione; la storia completa sta in git.
 
-- `modules/voice/server.py`: token di sessione a scadenza.
-  - Rotte `/voce/sessione` e `/voce/sessione/chiudi`.
-  - Controllo del Bearer anche sulle sessioni, con confronto a tempo costante e scadenza monotona.
-  - `GAS_VOICE_SOLO_SESSIONE`; la sessione scaduta non blocca l'IP.
-  - Docstring con le variabili nuove.
-- `tests/test_unit_voice_server.py`: classe `TestR8TokenDiSessione`, 12 test.
-- `reports/proposta_voce_sicura.md`: stato della fetta 3, con la decisione di M1 su delega e il limite R-999S-2.
-- `reports/roadmap.md`: R8 «Server voce esposto in modo sicuro» passa da ⏳ a 🟡.
-- `reports/stato_progetto.md`: riga della #496 con le riserve.
+- `modules/voice/server.py`:
+  - orologio delle sessioni (`_ora_sessioni`);
+  - una sessione chiusa ha valore negativo e resta ricordata;
+  - con le sessioni vive piene la nuova riceve 429;
+  - tetto di 20 aperture all'ora, azzerato da «chiudi tutte»;
+  - stato della richiesta azzerato in testa a `_check_auth`;
+  - commenti aggiornati.
+- `tests/test_unit_voice_server.py`:
+  - test nuovi in `TestR8TokenDiSessione` e nella nuova classe `TestR8SessioniOrologio`;
+  - test della GET di conferma più stretto;
+  - test dell'azzeramento con un header malformato.
+- `reports/proposta_voce_sicura.md`: riserve della #496 chiuse, limite dichiarato e piano di passaggio (rollout).
+- `reports/stato_progetto.md`: riga della #498 e riserve della #496 aggiornate.
 - `reports/ultimo_report.md`, `reports/handoff.md`, `reports/diff_sessione.md`: report di fine task.
-- `.claude/agents/memoria_revisore.md`: righe #998 e #999-S (commit del revisore).
+- `.claude/agents/memoria_revisore.md`: righe #1005-S e #1007-S (commit del revisore).
