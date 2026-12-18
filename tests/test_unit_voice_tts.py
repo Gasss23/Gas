@@ -690,3 +690,15 @@ def test_keepalive_connessione_viva_a_riposo_si_riusa(conn_viva):
     finally:
         a.close()
         b.close()
+
+
+@pytest.mark.parametrize("errore", ["SSLEOFError", "SSLZeroReturnError"])
+def test_keepalive_riprova_su_errore_tls_della_connessione_riusata(conn_viva, errore):
+    """V-1 bot #511 (vale anche per il TTS): connessione TLS riusata chiusa dal server
+    durante l'invio → errore ssl → un solo nuovo tentativo su una connessione nuova."""
+    import ssl
+    synthesize_speech("Uno.", "k", "v")
+    _ConnViva.create[0].fallisci = getattr(ssl, errore)("chiusa")
+    assert synthesize_speech("Due.", "k", "v") == b"MP3"
+    assert len(_ConnViva.create) == 2 and _ConnViva.create[0].chiusa
+    assert _ConnViva.create[1].richieste == 1
