@@ -1324,29 +1324,41 @@ def _scrivi_compito(root: Path, job: Dict[str, Any], nome: Optional[str] = None)
     return firma is not None
 
 
-def _eseguiti(root: Path) -> set:
-    """R-1036-3: gli id dei compiti già partiti una volta. Mai eccezioni (illeggibile = vuoto)."""
+def _eseguiti(root: Path) -> Optional[set]:
+    """R-1036-3: gli id dei compiti già partiti una volta; vuoto se il registro non c'è ancora.
+    None se c'è ma non si legge (byte non UTF-8, disco rovinato, permessi): secondo passaggio
+    di M1 sulla #515 (2), allora nessun compito parte dalla coda e l'operatore è avvisato
+    (prima valeva «vuoto», o la coda si fermava per sempre senza avviso). Mai eccezioni."""
     try:
-        testo = (Path(root) / CARTELLA / ESEGUITI).read_text(encoding="utf-8")
-    except OSError:
+        testo = (Path(root) / CARTELLA / ESEGUITI).read_bytes().decode("utf-8")
+    except FileNotFoundError:
         return set()
+    except Exception as e:
+        logging.warning("sottofondo: registro dei compiti eseguiti illeggibile (%s): la coda "
+                        "non parte finché il file %s/%s non è sistemato o spostato",
+                        type(e).__name__, CARTELLA, ESEGUITI)
+        return None
     return {r.strip() for r in testo.splitlines() if r.strip()}
 
 
 def _segna_eseguito(root: Path, ident: str) -> None:
     """R-1036-3: l'id entra nel registro quando il compito parte (tenute le ultime
-    ESEGUITI_MAX righe, file 0600). Mai eccezioni."""
+    ESEGUITI_MAX righe, file 0600). Lavora sui byte (secondo passaggio di M1 sulla #515 (2)):
+    con un registro rovinato l'id si registra lo stesso e le righe rovinate restano com'erano,
+    così il registro resta illeggibile e la coda ferma finché non lo si sistema (nessuna
+    riparazione silenziosa che dimentichi gli id rovinati). Mai eccezioni."""
     try:
         percorso = Path(root) / CARTELLA / ESEGUITI
         try:
-            righe = percorso.read_text(encoding="utf-8").splitlines()
+            righe = percorso.read_bytes().splitlines()
         except FileNotFoundError:
             righe = []
-        righe = [r for r in righe if r.strip()][-(ESEGUITI_MAX - 1):] + [Path(ident).name]
+        righe = ([r for r in righe if r.strip()][-(ESEGUITI_MAX - 1):]
+                 + [Path(ident).name.encode("utf-8")])
         tmp = percorso.with_name(f".{ESEGUITI}.tmp.{os.getpid()}.{secrets.token_hex(3)}")
         fd = os.open(tmp, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
-        with os.fdopen(fd, "w", encoding="utf-8") as f:
-            f.write("\n".join(righe) + "\n")
+        with os.fdopen(fd, "wb") as f:
+            f.write(b"\n".join(righe) + b"\n")
         os.replace(tmp, percorso)
     except Exception as e:
         logging.warning("sottofondo %s: registro dei compiti eseguiti non scritto: %s", ident, e)
@@ -1428,13 +1440,19 @@ def _avvia_dalla_fila(root: Path, ident: str) -> None:
 
 
 def _fila_valida(root: Path, fila: List[Dict[str, Any]],
-                 chiusi: Optional[List[str]] = None) -> List[Dict[str, Any]]:
+                 chiusi: Optional[List[str]] = None,
+                 gia: Optional[set] = None) -> List[Dict[str, Any]]:
     """Secondo passaggio di M1 sulla #513: prima di far partire un compito della fila si
     riapplicano i controlli di `metti_in_fila` (testo non vuoto entro COMPITO_MAX, al più
     CODA_TETTO in fila): i compiti fuori regola (file scritti da fuori o alterati) diventano
-    «ko» e non partono. Da chiamare col lock della coda. Mai eccezioni."""
+    «ko» e non partono. `gia` = registro dei compiti eseguiti già letto da chi chiama;
+    registro illeggibile → nessuno parte e nessuno si chiude. Da chiamare col lock della
+    coda. Mai eccezioni."""
     buoni: List[Dict[str, Any]] = []
-    gia = _eseguiti(root) if fila else set()
+    if gia is None:
+        gia = _eseguiti(root) if fila else set()
+    if gia is None:  # secondo passaggio di M1 sulla #515 (2): nel dubbio la coda aspetta
+        return []
     for job in fila:
         compito = job.get("compito")
         motivo = ""
@@ -1482,10 +1500,19 @@ def avvia_prossimo(root: Path, avvisa: Optional[Callable[[str, Path], Any]] = No
             return None
         fd = _lock_esclusivo(cartella)
         chiusi: List[str] = []
+        registro_rotto = False
         try:
             if (cartella / ATTIVO).exists():
                 return None
-            fila = _fila_valida(root, in_fila(root), chiusi)
+            gia = _eseguiti(root)
+            if gia is None:
+                # Secondo passaggio di M1 sulla #515 (2): registro illeggibile → niente parte
+                # dalla coda, che va in pausa (un avviso per ogni turno dell'operatore che la
+                # rimette in moto, non uno a ogni turno) e l'operatore lo sa
+                registro_rotto = True
+                _metti_in_pausa(root)
+                return None
+            fila = _fila_valida(root, in_fila(root), chiusi, gia)
             if not fila:
                 return None
             job = fila[0]
@@ -1506,6 +1533,11 @@ def avvia_prossimo(root: Path, avvisa: Optional[Callable[[str, Path], Any]] = No
             _scrivi_compito(root, job)
         finally:
             _sblocca(fd)
+            if registro_rotto:
+                _avvisa(root, "La coda dei compiti in sottofondo è ferma: il registro dei "
+                              f"compiti già eseguiti ({CARTELLA}/{ESEGUITI}) non si legge "
+                              "(file rovinato). Nessun compito della coda parte finché non è "
+                              "sistemato; dettagli in gas_debug.log.", "coda", avvisa)
             if chiusi:  # bot #514 V-1: a ognuno era promesso un avviso; uno solo per tutti
                 _avvisa(root, f"{len(chiusi)} {'compito' if len(chiusi) == 1 else 'compiti'} "
                               f"in coda non {'parte' if len(chiusi) == 1 else 'partono'}: "

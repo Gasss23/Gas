@@ -3945,3 +3945,30 @@ def test_ripresa_negata_a_un_compito_manomesso(tmp_path, monkeypatch, _niente_ri
     f.write_text(json.dumps(j), encoding="utf-8")
     sf.controlla(tmp_path, _avvisi()[1])
     assert _niente_riprese_vere == [] and _job(tmp_path, ident)["stato"] == "ko"
+
+
+def test_registro_eseguiti_illeggibile_ferma_la_coda_e_avvisa(tmp_path, dalla_fila):
+    """Secondo passaggio di M1 sulla #515 (2): un registro con byte non UTF-8 (disco rovinato
+    o file alterato) non fa partire niente dalla coda, non chiude i compiti in fila, mette la
+    coda in pausa e avvisa l'operatore; prima la coda si fermava per sempre senza avviso."""
+    a, _ = sf.metti_in_fila(tmp_path, "aspetta il registro")
+    f = tmp_path / sf.CARTELLA / sf.ESEGUITI
+    f.write_bytes(b"vecchio1\n\xff\xfe rovinato\n")
+    assert sf._eseguiti(tmp_path) is None
+    inviati, avvisa = _avvisi()
+    assert sf.avvia_prossimo(tmp_path, avvisa, pronto=_PRONTO) is None
+    assert dalla_fila == [] and _job(tmp_path, a)["stato"] == sf.IN_ATTESA
+    assert sf._in_pausa(tmp_path) and len(inviati) == 1 and "registro" in inviati[0]
+    # in pausa: il turno dopo (non dell'operatore) non riprova e non riavvisa
+    assert sf.avvia_prossimo(tmp_path, avvisa, pronto=_PRONTO) is None and len(inviati) == 1
+    # _fila_valida da sola: registro illeggibile → nessuno parte, nessuno chiuso
+    assert sf._fila_valida(tmp_path, sf.in_fila(tmp_path)) == []
+    assert _job(tmp_path, a)["stato"] == sf.IN_ATTESA
+    # l'id di un compito partito si registra lo stesso, senza riparare in silenzio le righe
+    sf._segna_eseguito(tmp_path, "nuovo1")
+    assert f.read_bytes() == b"vecchio1\n\xff\xfe rovinato\nnuovo1\n"
+    assert sf._eseguiti(tmp_path) is None
+    # sistemato il file e tolta la pausa (turno dell'operatore), la coda riparte
+    f.write_bytes(b"vecchio1\nnuovo1\n")
+    sf.riprendi_coda(tmp_path)
+    assert sf.avvia_prossimo(tmp_path, avvisa, pronto=_PRONTO) == a and dalla_fila == [a]
