@@ -156,7 +156,8 @@ _DENY_PREFIXES: tuple[str, ...] = (
     ".git",
     ".gas_notte",   # R-220-4: stato del giro notturno (riepilogo, storie, lock, log)
     # Audit notturno (M1, 10 nov) / R7: coda dei compiti in sottofondo (compiti, esiti letti
-    # a voce, progressi .passi, segni .ferma, lock): scritta solo dal codice del kernel.
+    # a voce, progressi .passi, segni .ferma, lock; dal 18-12 anche la fila, la pausa e la
+    # chiave del segno «pulito»): scritta solo dal codice del kernel.
     ".gas_sottofondo",
 )
 

@@ -1789,6 +1789,21 @@ def _tetto_claude_cli_usd() -> float:
                       min_val=0.0, max_val=1_000.0)
 
 
+def _motivo_coda_avvio(root: Path) -> Optional[str]:
+    """All'avvio del computer (`gas.py sottofondo-riprendi`): perché la coda dei compiti in
+    sottofondo NON deve partire (forte spento, tetto del forte di oggi, notifiche), altrimenti
+    None. Come `GasKernel.motivo_sottofondo_fermo`, senza costruire un kernel. Mai eccezioni."""
+    try:
+        if not _rung_disponibile("claude-cli", "GAS_CLAUDE_CLI"):
+            return "cervello forte spento (GAS_CLAUDE_CLI)"
+        if tetto_claude_cli_superato(root) is not None:
+            return "tetto del cervello forte di oggi raggiunto"
+        from modules import sottofondo
+        return sottofondo.notifica_possibile(root)
+    except Exception as e:  # §9: nel dubbio la coda aspetta
+        return f"controllo non riuscito ({type(e).__name__})"
+
+
 def tetto_claude_cli_superato(root: Path) -> Optional[Tuple[Optional[float], float]]:
     """(usato, tetto) se il tetto giornaliero del cervello forte è raggiunto o il conto di
     `root` è illeggibile (usato=None), altrimenti None. Funzione di modulo: la usano il
@@ -7406,7 +7421,8 @@ def prova_m1(root_vero: Path, fonte: Path, tipo: str = "aziende",
         stampa(f"Prova M1 — cartella di prova: {cartella} (rubrica a parte: la tua non cambia; "
                "la cartella resta su disco, cancellala quando vuoi)")
         stampa(f"Compito: {compito}")
-        ident, rifiuto = sf.accoda(cartella, compito, voce=False)
+        # comando dell'operatore dal terminale: compito pulito (bot #513 V-2, default prudente)
+        ident, rifiuto = sf.accoda(cartella, compito, voce=False, contaminato=False)
         if ident is None:
             stampa(f"STOP: {rifiuto}")
             return 2
@@ -8819,11 +8835,10 @@ def main():
         sys.exit(0 if _ok else 1)
     if len(sys.argv) > 1 and sys.argv[1] == "sottofondo-riprendi":  # R7 fetta 2: al boot
         from modules import sottofondo
-        # R-1031-2: la coda parte all'avvio solo col forte acceso e con le notifiche
-        _ok, _frase = sottofondo.riprendi_al_boot(Path.cwd(), pronto=lambda: (
-            None if _rung_disponibile("claude-cli", "GAS_CLAUDE_CLI")
-            else "cervello forte spento (GAS_CLAUDE_CLI)") or sottofondo.notifica_possibile(
-                Path.cwd()))
+        # R-1031-2 e secondo passaggio di M1 sulla #513: la coda parte all'avvio solo col
+        # forte acceso, sotto il suo tetto di oggi e con le notifiche
+        _ok, _frase = sottofondo.riprendi_al_boot(Path.cwd(), pronto=lambda: _motivo_coda_avvio(
+            Path.cwd()))
         print(_frase)
         sys.exit(0 if _ok else 1)
     if len(sys.argv) > 1 and sys.argv[1] == "prova-m1":  # prova M1 dal vero (17-12)
