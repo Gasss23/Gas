@@ -468,6 +468,11 @@ class AnticipoVoce:
         self._filo: Optional[threading.Thread] = None
         self._audio: Optional[bytes] = None
         self._errore: Optional[BaseException] = None
+        # R8 fetta 1 (misura): istanti (monotonic) della prima frase scelta e della sua voce
+        # pronta, e se l'audio anticipato è andato davvero a voce (riga TEMPI VOCE)
+        self.t_frase: Optional[float] = None
+        self.t_audio: Optional[float] = None
+        self.usata = False
 
     def testo(self, t: str, finito: bool) -> None:
         with self._lock:
@@ -487,6 +492,7 @@ class AnticipoVoce:
                 self._frase = ""  # oltre il tetto della parte parlata: niente anticipo
                 return
             self._frase = frasi[0]
+            self.t_frase = time.monotonic()
             self._filo = threading.Thread(target=self._sintetizza, daemon=True,
                                           name="anticipo-voce")
             self._filo.start()
@@ -497,6 +503,7 @@ class AnticipoVoce:
         except BaseException as exc:  # §9: l'errore si dà a chi usa l'anticipo, mai qui
             self._errore = exc
             return
+        self.t_audio = time.monotonic()
         if self._pronto is not None and self._audio:
             try:
                 self._pronto(self._frase or "", self._audio)
@@ -516,6 +523,8 @@ class AnticipoVoce:
             if isinstance(self._errore, (ElevenLabsTTSError, OSError)):
                 raise self._errore
             raise OSError(f"anticipo voce fallito ({type(self._errore).__name__})")
+        if self._audio:
+            self.usata = True
         return self._audio
 
 
@@ -709,6 +718,46 @@ def _token_ok(received: str, expected: str) -> bool:
     return hmac.compare_digest(received.encode("utf-8"), expected.encode("utf-8"))
 
 
+# R8 «risposta più rapida», fetta 1 (misurare, M1 2026-12-18): UNA riga per turno nel
+# gas_debug.log (logger gas.voce.tempi) con i millisecondi per fase, per scoprire quale fase
+# pesa davvero. Solo numeri, nomi di fase e nomi di cervello/modello: mai testo dell'utente,
+# della risposta o token. «-» = fase assente (testo invece di audio, errore, niente voce).
+# La legge `python -m modules.voice.tempi` (mediana, 90° percentile, massimo).
+TEMPI_VOCE_PREFISSO = "TEMPI VOCE"
+FASI_TEMPI_VOCE = ("stt", "cervello_prima_frase", "cervello", "tts_prima_frase",
+                   "primo_audio", "totale")
+_FORMATI_NOTI = frozenset({"audio+testo", "audio+testo+pezzi", "audio+pezzi"})
+_NOME_NON_SICURO = re.compile(r"[^A-Za-z0-9._:/+-]")
+
+
+def _ms(secondi: Optional[float]) -> str:
+    if secondi is None or not isinstance(secondi, (int, float)) or secondi < 0:
+        return "-"
+    return str(int(round(secondi * 1000)))
+
+
+def _nome_sicuro(nome: Any, lunghezza: int = 60) -> str:
+    """Un nome (provider, modello, formato) adatto a una riga di log: niente spazi né
+    caratteri strani, lunghezza capata; «-» se manca."""
+    if not isinstance(nome, str) or not nome.strip():
+        return "-"
+    return _NOME_NON_SICURO.sub("_", nome.strip())[:lunghezza]
+
+
+def riga_tempi_voce(secondi: Dict[str, Optional[float]], formato: str, ingresso: str,
+                    esito: int, anticipo: bool = False, provider: Optional[str] = None,
+                    modello: Optional[str] = None) -> str:
+    """La riga TEMPI VOCE: fasi in FASI_TEMPI_VOCE (secondi → ms interi, «-» se assenti),
+    poi formato della risposta, ingresso (audio/testo), codice HTTP, se la prima voce è
+    venuta dall'anticipo, provider e modello. PURA."""
+    parti = [TEMPI_VOCE_PREFISSO]
+    parti += [f"{fase}={_ms(secondi.get(fase))}" for fase in FASI_TEMPI_VOCE]
+    parti += [f"formato={_nome_sicuro(formato)}", f"ingresso={_nome_sicuro(ingresso)}",
+              f"esito={int(esito)}", f"anticipo={'si' if anticipo else 'no'}",
+              f"provider={_nome_sicuro(provider)}", f"modello={_nome_sicuro(modello)}"]
+    return " ".join(parti)
+
+
 class VoiceHandler(BaseHTTPRequestHandler):
     """Handler HTTP per POST /voice. Kernel e token iniettati dal runner prima del bind."""
 
@@ -720,6 +769,13 @@ class VoiceHandler(BaseHTTPRequestHandler):
     _capito: Optional[str] = None  # V6: trascrizione della richiesta in corso (per istanza)
     _tempi: Optional[Dict[str, float]] = None  # V7: secondi per pezzo della richiesta in corso
     _t0: float = 0.0
+    # R8 fetta 1 (riga TEMPI VOCE): inizio del turno di Gas, secondi fino alla risposta
+    # pronta, istante del primo audio pronto, cervello che ha risposto (solo nomi)
+    _t_cervello0: Optional[float] = None
+    _prima_frase_s: Optional[float] = None
+    _t_primo_audio: Optional[float] = None
+    _provider: Optional[str] = None
+    _modello: Optional[str] = None
     _parlato: bool = False  # V11: la richiesta in corso è a voce (audio), non a testo
     turni_parlati: List[float] = []  # V4/V5: istanti delle chiamate a Groq (tetto orario)
     prove_voci: List[float] = []  # V8: istanti delle prove di voce ElevenLabs (tetto orario)
@@ -764,11 +820,46 @@ class VoiceHandler(BaseHTTPRequestHandler):
         Solo numeri."""
         if self._tempi is None or not self._tempi:
             return None
-        tempi = dict(self._tempi, server=round(time.monotonic() - self._t0, 2))
+        fine = time.monotonic()
+        tempi = dict(self._tempi, server=round(fine - self._t0, 2))
         self._tempi = None  # una sola volta per richiesta
         _log_tempi.info("tempi voce (%s): %s", code,
                         " ".join(f"{k}={v:.2f}s" for k, v in tempi.items()))
+        self._scrivi_tempi_voce(code, tempi, fine)
         return tempi
+
+    def _segna_primo_audio(self) -> None:
+        """R8 fetta 1: istante del PRIMO audio pronto della richiesta (una volta sola)."""
+        if self._t_primo_audio is None:
+            self._t_primo_audio = time.monotonic()
+
+    def _scrivi_tempi_voce(self, code: int, tempi: Dict[str, float], fine: float) -> None:
+        """R8 fetta 1: la riga TEMPI VOCE (riga_tempi_voce) nel gas_debug.log. La prima frase
+        è quella anticipata se la sua voce è andata davvero al client (inviata subito o
+        presa dalla risposta a pezzi); altrimenti la risposta intera, pronta a fine turno.
+        Fail-safe §9: un errore qui si logga e il turno prosegue."""
+        try:
+            ant = getattr(self, "_anticipo", None)
+            usata = ant is not None and ant.t_frase is not None and (
+                getattr(self, "_frase_anticipata", None) is not None or ant.usata)
+            prima: Optional[float] = self._prima_frase_s
+            tts: Optional[float] = tempi.get("voce")
+            if usata and self._t_cervello0 is not None:
+                prima = ant.t_frase - self._t_cervello0
+                tts = (ant.t_audio - ant.t_frase) if ant.t_audio is not None else None
+            primo = (self._t_primo_audio - self._t0
+                     if self._t_primo_audio is not None else None)
+            formato = self._formato()
+            if formato not in _FORMATI_NOTI:
+                formato = "mp3" if self._wants_audio() else "json"
+            _log_tempi.info("%s", riga_tempi_voce(
+                {"stt": tempi.get("trascrizione"), "cervello_prima_frase": prima,
+                 "cervello": tempi.get("cervello"), "tts_prima_frase": tts,
+                 "primo_audio": primo, "totale": fine - self._t0},
+                formato, "audio" if self._parlato else "testo", code, anticipo=usata,
+                provider=self._provider, modello=self._modello))
+        except Exception as exc:  # §9: la misura non rompe mai il turno
+            log.warning("riga TEMPI VOCE non scritta (%s)", type(exc).__name__)
 
     def _invia_anticipo(self, frase: str, audio: bytes) -> None:
         """Dal filo della sintesi anticipata: se il turno non ha ancora risposto, apre la
@@ -792,6 +883,7 @@ class VoiceHandler(BaseHTTPRequestHandler):
             self._risposta_stato = "anticipata"
             self._frase_anticipata = frase
             self._segna("prima_voce", self._t0)
+            self._segna_primo_audio()
 
     def _prendi_risposta(self) -> bool:
         """Il turno prende la risposta: da qui il filo della sintesi non manda più nulla.
@@ -1055,6 +1147,8 @@ class VoiceHandler(BaseHTTPRequestHandler):
         self._comando = None
         self._t0 = time.monotonic()
         self._tempi = {}
+        self._t_cervello0 = self._prima_frase_s = self._t_primo_audio = None
+        self._provider = self._modello = None
         self._capito = None  # V-3 bot #318: mai il «capito» di un'altra richiesta (keep-alive)
         self._finiti_jobs = None  # R-711-3-M2: mai i compiti di un'altra richiesta
         self._esiti_voce = None  # F3b: idem per gli esiti delle richieste di sviluppo
@@ -1272,6 +1366,7 @@ class VoiceHandler(BaseHTTPRequestHandler):
                     # strumento offerto, niente storia condivisa del parlato della stanza
                     kw["effimero"] = True
             t_cervello = time.monotonic()
+            self._t_cervello0 = t_cervello
             if is_audio:  # voce rapida (fetta 2): profilo del turno parlato nel kernel
                 kw["voce"] = True
                 chiave_tts = os.environ.get("ELEVENLABS_API_KEY", "").strip()
@@ -1294,6 +1389,10 @@ class VoiceHandler(BaseHTTPRequestHandler):
                         result_content = event.get("content", "")
                         strumento_negato = bool(event.get("strumento_negato"))
                         self._segna("cervello", t_cervello)
+                        # R8 fetta 1: risposta pronta; chi ha risposto (solo i nomi, §8)
+                        self._prima_frase_s = time.monotonic() - t_cervello
+                        self._provider = event.get("provider")
+                        self._modello = event.get("modello")
                         break
                     elif etype == "error":
                         self._segna("cervello", t_cervello)
@@ -1552,6 +1651,7 @@ class VoiceHandler(BaseHTTPRequestHandler):
                 parlato = " ".join(prima + ([parte_parlata(text)] if text.strip() else []))
                 out["audio"] = base64.b64encode(
                     sintesi(parlato, api_key, voice_id)).decode("ascii")
+                self._segna_primo_audio()
             except ElevenLabsTTSError as exc:
                 log.warning("ElevenLabs TTS error status=%s: %s", exc.status, exc.message)
                 out["errore_voce"] = f"Errore TTS ElevenLabs: {exc.message}"
@@ -1609,6 +1709,7 @@ class VoiceHandler(BaseHTTPRequestHandler):
                     if audio is None:
                         audio = sintesi(frase, api_key, voice_id)
                     uscita["audio"] = base64.b64encode(audio).decode("ascii")
+                    self._segna_primo_audio()
             except ElevenLabsTTSError as exc:
                 log.warning("ElevenLabs TTS error status=%s: %s", exc.status, exc.message)
                 errore = f"Errore TTS ElevenLabs: {exc.message}"
@@ -1650,6 +1751,7 @@ class VoiceHandler(BaseHTTPRequestHandler):
         try:
             audio = sintesi(text, api_key, voice_id)
             self._segna("voce", t)
+            self._segna_primo_audio()
         except ElevenLabsTTSError as exc:
             self._segna("voce", t)  # R-614-1-M2
             log.warning("ElevenLabs TTS error status=%s: %s", exc.status, exc.message)
