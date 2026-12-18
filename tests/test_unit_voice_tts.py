@@ -767,21 +767,22 @@ def test_synth_tetto_zero_o_vuoto_nessun_tetto(tmp_path, monkeypatch, valore):
     assert not conto.exists()
 
 
-def test_tetto_giorno_salvato_piu_nuovo_non_azzera(tmp_path, monkeypatch, caplog):
-    """R-1057-4: una chiamata col giorno vecchio (a cavallo della mezzanotte) non azzera i
-    conti del giorno nuovo; il tetto raggiunto lascia un avviso nel log."""
+@pytest.mark.parametrize("salvato", ["2026-12-17", "2027-01-05", "9999-12-31", "OGGI", 7, None])
+def test_tetto_giorno_salvato_diverso_azzera(tmp_path, monkeypatch, caplog, salvato):
+    """R-1058-1 (secondo passaggio di M1): un giorno salvato diverso da oggi, anche nel
+    futuro o non valido, azzera i conti: il conto non resta bloccato. Lo stesso giorno
+    invece conta, e il tetto raggiunto lascia un avviso nel log."""
     import json as _json
     from modules.voice import tetto
     conto = tmp_path / "uso.json"
     monkeypatch.setenv("GAS_VOCE_USO_FILE", str(conto))
     monkeypatch.setenv("GAS_VOCE_TTS_CARATTERI_GIORNO", "10")
-    conto.write_text(_json.dumps({"giorno": "2026-12-19", "tts_caratteri": 9}))
+    conto.write_text(_json.dumps({"giorno": salvato, "tts_caratteri": 9, "stt_richieste": 3}))
+    assert tetto.consuma(tetto.TTS, 5, oggi="2026-12-18")
+    assert _json.loads(conto.read_text()) == {"giorno": "2026-12-18", "tts_caratteri": 5}
     with caplog.at_level("WARNING"):
-        assert not tetto.consuma(tetto.TTS, 5, oggi="2026-12-18")
-    assert _json.loads(conto.read_text()) == {"giorno": "2026-12-19", "tts_caratteri": 9}
+        assert not tetto.consuma(tetto.TTS, 6, oggi="2026-12-18")
     assert "tetto di oggi raggiunto" in caplog.text
-    assert tetto.consuma(tetto.TTS, 1, oggi="2026-12-18")  # conta sul giorno salvato
+    assert tetto.consuma(tetto.TTS, 5, oggi="2026-12-18")
     assert _json.loads(conto.read_text())["tts_caratteri"] == 10
-    assert tetto.consuma(tetto.TTS, 5, oggi="2026-12-20")  # giorno nuovo vero: si riparte
-    assert _json.loads(conto.read_text()) == {"giorno": "2026-12-20", "tts_caratteri": 5}
 

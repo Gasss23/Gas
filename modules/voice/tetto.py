@@ -17,11 +17,16 @@ non è un intero non negativo o un file del conto illeggibile fermano la voce fi
 l'operatore non li sistema (avviso nel log, anche nei giorni dopo); chi chiama ripiega sul
 solo testo come per ogni errore di sintesi o di trascrizione. Mai eccezioni verso chi
 chiama (§9). Il tetto raggiunto lascia un avviso nel log (gas_debug.log è a WARNING).
-Il giorno si legge dentro il lucchetto e i conti si azzerano solo se il giorno salvato è
-più vecchio (le date ISO si confrontano come stringhe): una chiamata in ritardo a cavallo
-della mezzanotte non azzera i conti del giorno nuovo (R-1057-4).
+Il giorno si legge dentro il lucchetto (R-1057-4): due chiamate a cavallo della mezzanotte
+lo vedono in ordine, quindi i conti si azzerano a ogni giorno salvato diverso da oggi,
+anche nel futuro (orologio tornato indietro) o non valido (R-1058-1, secondo passaggio di
+M1): il conto non resta mai bloccato da un giorno che non arriva.
 
-Il file del conto è protetto dal cancello (livello 3): Gas non lo scrive.
+Il file del conto è protetto dal cancello (livello 3): nel giro del modello ogni chiamata
+passa da `gate_classify` prima di eseguire, e `read_file`, `write_file` e `run_command` sul
+conto sono negati. Il secondo strato, cioè i percorsi vietati degli strumenti del kernel
+(`_SAFE_PATH_DENY_PREFIXES` in gas.py), ancora non lo comprende: va aggiunto dopo la
+#518/#519, che tocca gas.py (verifica esterna #526 V-1).
 """
 from __future__ import annotations
 
@@ -90,8 +95,8 @@ def consuma(voce: str, quanto: int, oggi: Optional[str] = None) -> bool:
                 if not isinstance(dati, dict):
                     raise ValueError("il conto non è un oggetto")
             salvato = dati.get("giorno")
-            if not isinstance(salvato, str) or salvato < giorno:
-                dati = {"giorno": giorno}  # giorno nuovo: si riparte da zero
+            if salvato != giorno:  # giorno diverso, anche futuro o non valido: si riparte
+                dati = {"giorno": giorno}
             usato = dati.get(voce, 0)
             if isinstance(usato, bool) or not isinstance(usato, int) or usato < 0:
                 raise ValueError("conto non valido")
