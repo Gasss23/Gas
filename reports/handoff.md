@@ -1,12 +1,12 @@
 # HANDOFF — Dossier di fine sessione
 
-**Sessione:** 2026-12-18 — firma su tutto il compito in coda (secondo passaggio di M1 sulla #514; sotto-chat di M1)
+**Sessione:** 2026-12-18 — firma su tutto il compito in coda (secondo passaggio di M1 sulla #514; sotto-chat di M1); aggiornato dopo il secondo passaggio di M1 sulla #515 (punto 2: registro illeggibile)
 
 ---
 
 ## §0 DECISIONI UMANE RICHIESTE
 
-1. Merge della PR #515 (https://github.com/Gasss23/Gas/pull/515) secondo CLAUDE.md §10 (numero e URL da `gh api repos/Gasss23/Gas/pulls`, POST del 18-12). Fetta di sicurezza: serve il secondo passaggio di M1.
+1. Merge della PR #515 (https://github.com/Gasss23/Gas/pull/515) secondo CLAUDE.md §10 (numero e URL da `gh api repos/Gasss23/Gas/pulls`, POST del 18-12). Fetta di sicurezza: secondo passaggio di M1 fatto (nessuna alta; punto 2 chiuso in 59a77204, gli altri nello stato per decisione di M1); M1 la mergia quando bot e verifica esterna sulla testa nuova non hanno riserve medie.
 2. Dopo il merge, sul Mac: `git pull` in `~/Gas` e SUBITO il riavvio del bot Telegram e del server voce (un processo vecchio scrive compiti senza firma, che il codice nuovo rifiuta).
 
 ---
@@ -18,7 +18,8 @@
 - **Fetta 3 — (3) di M1: default prudenti senza `pronto`**: `FATTA`
 - **Fetta 4 — (4) di M1: `.gas_sottofondo` nella lista negata del kernel**: `FATTA`
 - **Fetta 5 — Bot #514 V-1 e V-3; riserve #1036 (file letto, registro dei compiti partiti, rifiuto se la firma è impossibile)**: `FATTA`
-- **R-1036-5, R-1037-1/2/3/4**: `DEFERITA — basse e cosmetiche, tracciate in reports/stato_progetto.md`
+- **Fetta 6 — (2) del secondo passaggio di M1 sulla #515: registro `eseguiti` illeggibile = coda ferma in pausa con avviso; `_segna_eseguito` sui byte** (= R-1037-1, V-2 della verifica esterna #515): `FATTA`
+- **(1), (3)-(7) di M1 sulla #515, bot #515 V-1/V-2/V-3, verifica esterna #515 V-1/V-3, R-1038-515-1/2, R-1036-5, R-1037-2/3/4**: `DEFERITA — basse e cosmetiche, per decisione di M1 solo nello stato (reports/stato_progetto.md)`
 
 ---
 
@@ -27,17 +28,17 @@
 BASE = 4dbcacca (main dopo il merge della #514; ramo impilato sulla #514 e riallineato con rebase).
 
 ```
- .claude/agents/memoria_revisore.md |   4 ++++
- gas.py                             |  28 +++++++++++++---------------
- modules/sottofondo/__init__.py     | 203 +++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++------------------------------------------------------------
- modules/telegram/bot.py            |   3 ++-
+ .claude/agents/memoria_revisore.md |   6 +
+ gas.py                             |  28 ++--
+ modules/sottofondo/__init__.py     | 237 +++++++++++++++++++++--------
+ modules/telegram/bot.py            |   3 +-
  reports/bacheca.md                 |   1 +
- reports/diff_sessione.md           |  19 +++++++++----------
+ reports/diff_sessione.md           |  19 ++-
  reports/handoff.md                 | n/d
- reports/stato_progetto.md          |  13 +++++++------
- reports/ultimo_report.md           |  32 ++++++++++++++++----------------
- tests/test_unit_sottofondo.py      | 268 ++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++--------------------------------------------------------------------------
- tests/test_unit_telegram_voce.py   |   7 ++++---
+ reports/stato_progetto.md          |  13 +-
+ reports/ultimo_report.md           |  34 +++--
+ tests/test_unit_sottofondo.py      | 295 +++++++++++++++++++++++++++----------
+ tests/test_unit_telegram_voce.py   |   7 +-
 ```
 
 NB: la riga di `reports/handoff.md` porta `n/d` (il suo conteggio non è misurabile mentre si scrive) e la riga di totale è tolta (regola «n/d», decisione dell'operatore del 2026-10-24).
@@ -45,6 +46,10 @@ NB: la riga di `reports/handoff.md` porta `n/d` (il suo conteggio non è misurab
 ## §3 GIT LOG --ONELINE (sessione)
 
 ```
+59a77204 sottofondo: registro dei compiti eseguiti illeggibile ferma la coda con avviso
+da717f42 chore(revisore): memoria review #1038 — APPROVATO CON RISERVE
+dbc3f84b chore(revisore): memoria review #1038 — APPROVATO CON RISERVE
+d3c916b4 docs(fine-task): report della firma su tutto il compito in coda, PR #515
 6e3fa608 chore(revisore): memoria review #1037 — APPROVATO CON RISERVE
 593a0cc5 fix(sottofondo): firma sul file letto, registro dei compiti già partiti
 e5162a5e chore(revisore): memoria review #1036 — APPROVATO CON RISERVE
@@ -54,6 +59,64 @@ db83099e fix(sottofondo): firma su tutto il compito, controllo unico, default pr
 NB: il commit di fine-task che contiene questo file non compare in questo log, per costruzione. I commit sono stati riapplicati sopra main 4dbcacca dopo il merge della #514 (gli SHA citati come HEAD nei verdetti, 98fd2e0c e cfb7f03e, sono quelli di prima del rebase; contenuto invariato).
 
 ## §4 VERDETTO DEL REVISORE (per commit motore)
+
+Commit 59a77204 (registro illeggibile, punto 2 di M1 sulla #515): review numerata #1038 dal revisore (qui #1038-515, perché il numero #1038 è anche della review della notte su un altro ramo), verdetto integrale:
+
+## VERDETTO: APPROVATO CON RISERVE
+
+Il punto (2) di M1 sulla #515 (= R-1037-1 e V-2 della verifica esterna #515) è chiuso. Restano una riserva BASSA e una COSMETICA. Nessuna delle due blocca il merge e, come ha deciso M1, vanno solo scritte in stato_progetto.md.
+
+**Cosa ho esaminato.** Il diff staged su `claude/sottofondo-coda-firma`, sopra d3c916b4: 2 file, +72/−13. L'impronta sha256 del diff inizia con 84eee195 ed è la stessa prima e dopo la review. Nel worktree questi file sono identici all'indice. Prima della review ho letto CLAUDE.md, stato_progetto.md (righe sulla #515) e la mia memoria (lezioni da #1032 a #1037).
+
+**Prove fatte**
+- Test: sottofondo 354 passati; telegram_voce + gate 1067 passati; kernel 1438 PASS e 0 FAIL.
+- Mutanti: ho provato 9 modifiche sbagliate apposta su una copia nello scratchpad e la suite le ha fermate tutte e 9:
+  - `except OSError` al posto di `except Exception`;
+  - registro illeggibile trattato come vuoto;
+  - pausa tolta;
+  - avviso tolto;
+  - ramo None tolto in avvia_prossimo;
+  - guardia di _fila_valida tolta;
+  - riparazione silenziosa in _segna_eseguito;
+  - file assente trattato come illeggibile;
+  - `errors="replace"` nella lettura.
+
+**Elementi del diff esaminati**
+1. `modules/sottofondo/__init__.py:1327` — `_eseguiti` restituisce `Optional[set]`: file assente = insieme vuoto, qualunque altra eccezione = None con log. Rischio esaminato: un registro mai creato non deve fermare la coda alla prima installazione; il mutante «file assente = illeggibile» fa fallire la suite. Byte non UTF-8, permessi ed errori di disco finiscono tutti in None. — ok
+2. `modules/sottofondo/__init__.py:1353` — `_segna_eseguito` lavora sui byte e conserva le righe rovinate. Rischio esaminato: una riparazione silenziosa farebbe dimenticare gli id rovinati; il test controlla i byte esatti del file. La scrittura resta tmp + os.replace con permessi 0600. — ok
+3. `modules/sottofondo/__init__.py:1452` — `_fila_valida` con registro illeggibile restituisce [] senza chiudere nessun compito. Rischio esaminato: compiti buoni chiusi «ko» per colpa di un file rovinato; non succede. — ok
+4. `modules/sottofondo/__init__.py:1507` — avvia_prossimo legge il registro sotto il lock; se è None mette la coda in pausa ed esce. Rischio esaminato: deadlock, perché _metti_in_pausa chiama in_fila e scrive il file della pausa sotto il lock; in_fila non prende il lock, quindi nessun deadlock. — ok
+5. `modules/sottofondo/__init__.py:1536` — l'avviso parte nel finally, dopo `_sblocca`, cioè fuori dal lock (coerente con V-1 della #514). Rischio esaminato: avvisi ripetuti; vedi R-1038-1. — riserva
+6. `tests/test_unit_sottofondo.py:3950` — il test nuovo copre: nessun avvio, nessuna chiusura, pausa, un solo avviso, nessun secondo avviso nei turni dopo, _fila_valida chiamata da sola, registrazione sui byte, ripartenza dopo la sistemazione del file. — ok
+
+Contesto (file non toccati): `gas.py:6675` chiama controlla a ogni turno, con `operatore` vero solo nei turni dell'operatore; `gas.py:1804` (motivo_coda_ferma) chiama `notifica_possibile` senza `in_piu`.
+
+**Finding**
+
+- **R-1038-1 BASSA** — L'avviso «coda ferma» riparte a ogni turno dell'operatore, perché `riprendi_coda` toglie la pausa e avvia_prossimo la rimette. Ogni avviso consuma il tetto giornaliero delle notifiche, che è condiviso e vale 5 di default (`modules/telegram/avviso.py:36`).
+  - Sonda col modulo avviso vero (invio finto), 8 turni dell'operatore con registro rovinato: 5 avvisi identici, poi il tetto del giorno è esaurito. Da lì `avvisa_operatore` del modello viene negato («tetto di 5 notifiche al giorno raggiunto»), e la cosa si ripete ogni giorno finché il file non viene sistemato. Dal 6° turno la pausa sparisce perché `pronto` ferma prima della lettura del registro.
+  - L'operatore viene comunque informato, quindi l'obiettivo di M1 è raggiunto, ma il costo sul tetto condiviso non è dichiarato.
+  - Correzione possibile in una fetta futura: un segno «già avvisato per il registro rovinato», tolto quando `_eseguiti` torna leggibile. Altrimenti va dichiarato nello stato e nell'handoff.
+  - Con lo stesso limite di 5: se anche la scrittura della pausa fallisce (disco in sola lettura), l'avviso parte a ogni turno, non solo a quelli dell'operatore.
+- **R-1038-2 COSMETICA** — Due imprecisioni:
+  - `modules/sottofondo/__init__.py:1596`: /coda dice «La coda è in pausa dopo un compito non riuscito: riparte col tuo prossimo messaggio». Col registro rovinato è falso, e dopo l'esaurimento del tetto la pausa sparisce e /coda non dice la causa.
+  - In `_fila_valida`, `gia=None` vuol dire sia «non passato» sia «illeggibile». Chi passa il None ottenuto da `_eseguiti` provoca una seconda lettura e un doppio log; l'esito ([]) è lo stesso. Oggi nessun chiamante lo fa.
+
+Wall of Shame: nessuna violazione. `[-(ESEGUITI_MAX - 1):]` taglia una lista del registro, non la cronologia della chat, ed era già presente. Nessun output dei tool simulato. Tutte le eccezioni restano intercettate e loggate (§9). gas.py non è toccato.
+
+**Rischi esclusi**
+- Un vero guasto del disco (EIO) e il registro con permessi 0000 non li ho riprodotti: ho simulato solo byte non UTF-8, e nella sandbox gira root, che ignora i permessi. Il ramo `except Exception` li copre per costruzione.
+- Una corruzione che produce UTF-8 valido ma id storpiati non è rilevabile da questa modifica: un compito così potrebbe ripartire. Resta la firma HMAC sull'id.
+- Due processi (bot e server voce) che passano insieme il controllo `_in_pausa` fuori dal lock possono mandare un avviso doppio: non l'ho sondato. È la stessa causa di R-1032-3 (nessun ricontrollo della pausa sotto il lock).
+- Il comportamento sul Mac non l'ho verificato.
+
+**Memoria del revisore.** Ho aggiunto la riga contatore #1038 e una lezione in `/home/user/Gas/.claude/agents/memoria_revisore.md`. Sono finite sul ramo con due commit fatti dallo script della memoria, che toccano solo quel file:
+- dbc3f84b: la prima versione della riga diceva per errore «non registrata in git»;
+- da717f42: correzione di quella frase.
+
+Il primo tentativo, nello stesso comando dell'aggiunta, era stato fermato dal gate di review; il secondo, lanciato da solo, è passato. L'indice è intatto (impronta ancora 84eee195), quindi il marcatore della review si può generare sul diff attuale. HEAD ora è da717f42, non più d3c916b4.
+
+---
 
 Commit db83099e (firma su tutto il compito; prima del rebase e221a575): review #1036, verdetto integrale:
 
@@ -209,27 +272,30 @@ File utili:
 - Kernel (`tests/test_unit_kernel.py`, script): 1438 PASS → 1438 PASS, 0 FAIL.
 - `tests/test_unit_sottofondo.py`: 343 → 353 passed (test della firma, delle manomissioni, del replay, della ripresa, del registro; i test che simulano stati scritti dal kernel passano da `_scrivi_compito`).
 - Dopo il rebase: sottofondo + Telegram voce + cancello + notte 1699 passed.
+- Correzione del registro (59a77204): `tests/test_unit_sottofondo.py` 353 → 354 passed; Telegram voce + notte + cancello 1346 passed; kernel 1438 PASS, 0 FAIL (rilanciato dal revisore).
 - Nessun FAIL fuori scope.
 
 ## §6 STATO CI
 
-Run sul branch al momento della scrittura (`gh api repos/Gasss23/Gas/actions/runs?branch=claude/sottofondo-coda-firma`):
+Check sulla testa precedente d3c916b4 (`gh api repos/Gasss23/Gas/commits/d3c916b4/check-runs`):
 
 ```
-50329672063 verifica-bot 6e3fa608 completed skipped
-50329629462 CI 6e3fa608 in_progress null
+verifica-bot completed success
+unit-suite completed success
+handoff-check completed success
 ```
 
-- Testa del primo push (fatto per aprire la PR): CI in corso alla scrittura; verifica-bot saltato (PR ancora senza etichetta `verifica`); handoff-check atteso rosso a quello SHA (handoff di main).
-- db83099e, e5162a5e, 593a0cc5: nessuna run su questi SHA (pushati insieme alla testa).
-- Commit di fine-task: run non ancora disponibile alla scrittura dell'handoff.
+- d3c916b4: bot APPROVATO CON RISERVE (pullrequestreview-6413440415), verifica esterna APPROVATO CON RISERVE (issuecomment-7845489427), CI verde.
+- 59a77204 e il commit di fine-task che contiene questo file: run non ancora disponibili alla scrittura dell'handoff.
 
 ## §7 RISERVE APERTE
 
 - R-1036-5 BASSA: compiti in volo all'aggiornamento (quelli senza firma non partono più e si chiudono con un avviso; un processo vecchio non riavviato scrive compiti senza firma): dopo il pull riavviare SUBITO bot e server voce.
-- R-1037-1 BASSA: un registro `eseguiti` con byte non UTF-8 blocca la fila finché non si toglie il file.
+- R-1038-515-1 BASSA: l'avviso «coda ferma» per registro illeggibile riparte a ogni messaggio dell'operatore e consuma il tetto giornaliero delle notifiche (5), finché il file non è sistemato o spostato.
+- R-1038-515-2 COSMETICA: /coda dice «in pausa dopo un compito non riuscito» anche per il registro illeggibile; `gia=None` ambiguo in `_fila_valida`.
+- Secondo passaggio di M1 sulla #515, punti (1), (3)-(7), e bot/verifica esterna #515: basse e cosmetiche, elencate in reports/stato_progetto.md.
 - R-1037-2 BASSA: il controllo dell'id in `_riprendi` senza test.
 - R-1037-3 BASSA: il registro chiude il replay solo dalla fila, non dalla ripresa (serve scrivere nella cartella negata al modello).
 - R-1037-4 COSMETICA: tipi e valore di ritorno non usato.
 - R-1036-6: `.gas_sottofondo` nella lista del kernel è difesa in profondità (la lettura era già negata dal cancello).
-- Chiuse: (1)-(4) di M1, bot #514 V-1 e V-3, R-1036-1/2/3/4/7.
+- Chiuse: (1)-(4) di M1 sulla #514, bot #514 V-1 e V-3, R-1036-1/2/3/4/7; punto (2) di M1 sulla #515 (= R-1037-1, V-2 della verifica esterna #515).
