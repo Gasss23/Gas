@@ -16989,6 +16989,59 @@ finally:
         os.environ["TELEGRAM_ALLOWED_IDS"] = _ids130
 
 # ---------- riepilogo ----------
+# ---------- T131: coda dei compiti in sottofondo (sotto-chat di M1, 18-12) ----------
+# Con un compito in corso il nuovo va in fila invece di essere rifiutato; la regola della
+# firma si valuta quando si accoda (con la firma il compito resta contaminato) e il segno
+# vale nel turno del compito (decisione di M1).
+print("\n--- T131: coda dei compiti in sottofondo ---")
+import modules.sottofondo as _sf131
+_salvati131 = (os.environ.get("GAS_CLAUDE_CLI"), _sf131.avvia, _sf131.notifica_possibile)
+try:
+    os.environ["GAS_CLAUDE_CLI"] = "1"
+    _avv131 = []
+    _sf131.avvia = lambda root, ident, popen=None: _avv131.append(ident)
+    _sf131.notifica_possibile = lambda root: None
+    _k131 = kernel_tmp()
+    _k131._turno_sottofondo = True  # turno dell'operatore a finestra pulita
+    _o131a = _k131._in_sottofondo({"compito": "primo compito"})
+    _o131b = _k131._in_sottofondo({"compito": "secondo compito"})
+    _o131c = _k131._in_sottofondo({"compito": "terzo compito"}, firmata=True)
+    _fila131 = _sf131.in_fila(_k131.root)
+    check("T131a con un compito in corso il nuovo va in fila (posizione detta), non rifiutato; "
+          "con la firma il compito in fila resta contaminato",
+          _o131a.startswith("Compito avviato") and len(_avv131) == 1
+          and _o131b.startswith("Compito messo in coda") and "posizione 1 della coda" in _o131b
+          and "posizione 2 della coda" in _o131c and len(_fila131) == 2
+          and _fila131[0]["contaminato"] is False and _fila131[1]["contaminato"] is True,
+          f"{_o131a} | {_o131b} | {_o131c}"[:400])
+    _sf131.annulla(_k131.root, _avv131[0], "fatto (test)")
+    _o131d = _k131._in_sottofondo({"compito": "quarto compito"})
+    check("T131b posto libero ma fila non vuota: il nuovo non scavalca, parte il primo in fila",
+          _avv131[1:] == [_fila131[0]["id"]] and _o131d.startswith("Compito messo in coda")
+          and "posizione 2 della coda" in _o131d, f"{_avv131} | {_o131d}"[:300])
+    _k131c = kernel_tmp()
+    _k131c.compito_contaminato = True
+    run_turn_scriptato(_k131c, "salva il contatto", [
+        [("salva_contatto", json.dumps({"chiave": "c131@esempio.it", "nome": "C131"}))], "ok"])
+    _k131p = kernel_tmp()
+    run_turn_scriptato(_k131p, "salva il contatto", [
+        [("salva_contatto", json.dumps({"chiave": "p131@esempio.it", "nome": "P131"}))], "ok"])
+    _c131 = _k131c.memory.get_contatto_per_chiave("c131@esempio.it") or {}
+    _p131 = _k131p.memory.get_contatto_per_chiave("p131@esempio.it") or {}
+    check("T131c compito contaminato: il turno tratta la finestra come contaminata (il lead "
+          "salvato nasce «non fidato»); senza il segno no",
+          bool(_c131.get("non_fidato")) and _p131 and not _p131.get("non_fidato"),
+          f"{_c131} | {_p131}"[:300])
+except Exception as _e131x:
+    import traceback as _tb131
+    check("T131 blocco senza eccezioni", False, repr(_e131x) + _tb131.format_exc()[-800:])
+finally:
+    _sf131.avvia, _sf131.notifica_possibile = _salvati131[1], _salvati131[2]
+    if _salvati131[0] is None:
+        os.environ.pop("GAS_CLAUDE_CLI", None)
+    else:
+        os.environ["GAS_CLAUDE_CLI"] = _salvati131[0]
+
 print(f"\n=== RIEPILOGO: {len(PASS)} PASS, {len(FAIL)} FAIL ===")
 for f in FAIL:
     print(f"  FAIL: {f}")

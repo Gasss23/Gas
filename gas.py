@@ -6247,10 +6247,20 @@ class GasKernel:
                         "niente compito in sottofondo. Fallo adesso se è breve, oppure dillo "
                         "all'operatore.")
             # R-994R7-1: letto a voce alla fine solo se nato da un turno a voce
-            ident, rifiuto = sottofondo.accoda(self.root, args.get("compito"),
-                                               voce=bool(getattr(self, "_turno_voce", False)))
+            voce = bool(getattr(self, "_turno_voce", False))
+            # Coda (M1, 18-12): la regola della firma si valuta quando il compito si accoda.
+            # Senza firma vuol dire messaggio dell'operatore a finestra pulita (il cancello
+            # manda alla firma ogni altro caso); con la firma il compito resta contaminato.
+            contaminato = bool(firmata)
+            ident, rifiuto = None, sottofondo.OCCUPATO
+            if not sottofondo.in_fila(self.root):  # coda (18-12): mai scavalcare la fila
+                ident, rifiuto = sottofondo.accoda(self.root, args.get("compito"), voce=voce,
+                                                   contaminato=contaminato)
             if ident is None:
-                return rifiuto
+                if rifiuto != sottofondo.OCCUPATO:
+                    return rifiuto
+                return self._in_fila_sottofondo(sottofondo, args.get("compito"), voce,
+                                                contaminato)
         except Exception as e:  # §9
             logging.warning("in_sottofondo: coda non scrivibile: %s", e)
             return "Operazione negata: compito in sottofondo non accodato."
@@ -6262,6 +6272,29 @@ class GasKernel:
             return "Operazione negata: avvio del compito in sottofondo non riuscito."
         return (f"Compito avviato in sottofondo ({ident}). Rispondi all'operatore in una "
                 "frase che ci stai lavorando e che lo avviserai su Telegram quando hai finito.")
+
+    def _in_fila_sottofondo(self, sottofondo: Any, compito: Any, voce: bool,
+                            contaminato: bool = True) -> str:
+        """Coda (18-12): con un compito già in corso (o altri in fila) il nuovo aspetta in fila
+        e parte da solo dopo quelli prima. Se intanto il posto si è liberato parte subito il
+        primo della fila (forse proprio questo). Mai eccezioni (§9)."""
+        try:
+            ident, rifiuto = sottofondo.metti_in_fila(self.root, compito, voce=voce,
+                                                      contaminato=contaminato)
+            if ident is None:
+                return rifiuto
+            if sottofondo.avvia_prossimo(self.root) == ident:
+                return (f"Compito avviato in sottofondo ({ident}). Rispondi all'operatore in "
+                        "una frase che ci stai lavorando e che lo avviserai su Telegram quando "
+                        "hai finito.")
+            fila = [str(j.get("id")) for j in sottofondo.in_fila(self.root)]
+            posto = f", posizione {fila.index(ident) + 1} della coda" if ident in fila else ""
+            return (f"Compito messo in coda in sottofondo ({ident}{posto}): parte da solo quando "
+                    "finiscono quelli prima. Rispondi all'operatore in una frase che è in coda "
+                    "e che lo avviserai su Telegram quando hai finito; con /coda vede la coda.")
+        except Exception as e:  # §9
+            logging.warning("in_sottofondo: coda non scrivibile: %s", e)
+            return "Operazione negata: compito in sottofondo non messo in coda."
 
     def execute_tool_call(self, name: str, args_str: Any, firmata: bool = False) -> str:
         """Esegue un tool. `firmata=True` SOLO da applica_firma (firma umana valida):
@@ -6854,9 +6887,13 @@ class GasKernel:
                         # contamina finché è nella storia salvata, non solo nella finestra
                         # mobile (10 messaggi): un turno lungo non lo fa «scadere»; si torna
                         # puliti con /clear (cronologia nuova)
+                        # Coda (M1, 18-12): un compito chiesto da una sessione contaminata (o
+                        # da un non operatore: passato dalla firma) resta contaminato quando
+                        # gira, anche dopo un /clear o in coda per ore
                         _finestra_contaminata = (self._finestra_e_contaminata(_window)
                                                  or _ha_non_operatore(self.history)
-                                                 or getattr(self, "_pin_non_fidato", False))
+                                                 or getattr(self, "_pin_non_fidato", False)
+                                                 or getattr(self, "compito_contaminato", False))
                         # R-810-1 (regola «dati dei clienti SOLO su Opus», scelta A): il blocco
                         # di memoria PIENO (nomi dei lead, lezioni e recap che li nominano) va
                         # solo a una chiamata Opus; il forte con un altro modello riceve quello

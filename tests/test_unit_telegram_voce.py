@@ -1466,3 +1466,43 @@ def test_r497_messaggio_modificato_senza_testo_non_tocca_la_domanda_si(fv):
         assert cassetta.CONFERME.in_attesa(canale)
     finally:
         cassetta.CONFERME.togli(canale)
+
+
+@pytest.mark.parametrize("testo,atteso", [("/coda", "coda"), ("  /CODA  ", "coda"),
+                                          ("/ferma", "ferma")])
+def test_coda_e_ferma_dall_operatore(tg, monkeypatch, testo, atteso):
+    """Coda dei compiti (M1, 18-12): /coda mostra la coda, /ferma ferma il compito in corso e
+    svuota la coda; risponde il codice, nessun turno del modello."""
+    from modules import sottofondo
+    chiamate = []
+    monkeypatch.setattr(sottofondo, "elenco_coda",
+                        lambda root: chiamate.append(("coda", root)) or "ELENCO CODA")
+    monkeypatch.setattr(sottofondo, "ferma",
+                        lambda root: chiamate.append(("ferma", root)) or (True, "FERMATO"))
+    k = Kernel("ok")
+    msg = {"chat": {"id": CHAT}, "text": testo, "from": {"id": CHAT}}
+    bot._handle_update(BASE, {"update_id": 11, "message": msg}, {CHAT}, k)
+    assert [c[0] for c in chiamate] == [atteso] and k.turni == []
+    assert tg["testi"] == ["ELENCO CODA" if atteso == "coda" else "FERMATO"]
+
+
+@pytest.mark.parametrize("chiave_upd,extra", [
+    ("message", {"from": {"id": 777}}),
+    ("message", {"from": {"id": CHAT}, "forward_origin": {"type": "user"}}),
+    ("message", {}),
+    ("edited_message", {"from": {"id": CHAT}})])
+def test_ferma_non_dall_operatore_negato(tg, monkeypatch, chiave_upd, extra):
+    from modules import sottofondo
+    chiamate = []
+    monkeypatch.setattr(sottofondo, "ferma", lambda root: chiamate.append(root) or (True, "X"))
+    k = Kernel("ok")
+    msg = {"chat": {"id": CHAT}, "text": "/ferma", **extra}
+    bot._handle_update(BASE, {"update_id": 12, chiave_upd: msg}, {CHAT}, k)
+    assert chiamate == [] and k.turni == [] and tg["testi"] == [bot._COMANDO_SOLO_TUO]
+
+
+@pytest.mark.parametrize("testo", ["/ferma tutto adesso", "/coda@AltroBot", "fermati"])
+def test_coda_solo_comando_nudo(testo, monkeypatch):
+    monkeypatch.setattr(bot, "_BOT_USERNAME", "GasBot")
+    assert bot.comando_coda(testo) is None
+    assert bot.comando_coda("/ferma@GasBot") == "ferma" and bot.comando_coda(None) is None

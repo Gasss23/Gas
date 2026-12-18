@@ -780,6 +780,27 @@ def comando_giro(text: Any) -> Optional[Tuple[str, Optional[str]]]:
         return None
 
 
+# Coda dei compiti in sottofondo (sotto-chat di M1, 18-12): «/coda» mostra il compito in corso e
+# quelli in fila, «/ferma» ferma quello in corso e svuota la fila. Solo il comando nudo (con
+# @bot facoltativo), solo dall'operatore, messaggio nuovo. Testo in più → turno normale.
+_COMANDO_CODA_RE = re.compile(r"/(coda|ferma)(?:@(\w+))?", re.I)
+
+
+def comando_coda(text: Any) -> Optional[str]:
+    """None se il testo non è /coda o /ferma; altrimenti "coda" o "ferma". Mai eccezioni."""
+    try:
+        m = _COMANDO_CODA_RE.fullmatch(text.strip()) if isinstance(text, str) else None
+        if not m:
+            return None
+        destinatario = m.group(2)
+        if (destinatario and _BOT_USERNAME
+                and destinatario.casefold() != _BOT_USERNAME.casefold()):
+            return None  # comando per un altro bot del gruppo
+        return m.group(1).lower()
+    except Exception:
+        return None
+
+
 # R-1017-1 (decisione di M1 del 18-12): «/fida» elenca i lead «non fidati», «/fida <chiave>»
 # manda la scheda di quel lead da firmare coi bottoni. Solo dall'operatore, messaggio nuovo.
 _COMANDO_FIDA_RE = re.compile(r"/fida(?:@(\w+))?(?:[ \t]+(.*))?", re.I | re.S)
@@ -1122,6 +1143,21 @@ def _handle_update(base_url: str, upd: Dict[str, Any],
                 _send_typing(base_url, chat_id)  # la riflessione può durare minuti
                 for messaggio in esegui_clear(kernel):
                     _send_text(base_url, chat_id, messaggio)
+            return
+
+        coda = comando_coda(text)
+        if coda is not None:
+            if not upd.get("message") or not _comandi_dal_mittente(msg, allowed):
+                # come /fida: solo un messaggio nuovo dell'operatore
+                _send_text(base_url, chat_id, _COMANDO_SOLO_TUO)
+            else:
+                from modules import sottofondo
+                radice = Path(getattr(kernel, "root", None) or os.getcwd()).resolve()
+                if coda == "coda":
+                    risposta = sottofondo.elenco_coda(radice)
+                else:
+                    risposta = sottofondo.ferma(radice)[1]
+                _send_text(base_url, chat_id, risposta)
             return
 
         fida = comando_fida(text)
