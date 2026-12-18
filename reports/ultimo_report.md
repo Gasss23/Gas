@@ -26,5 +26,6 @@ FATTA. Per decisione di M1 la catena #490 → #491 → #494 si mergia con la sol
 
 ## Anomalie
 
+- Check `verifica-bot` failure su 0b2315b3 per un falso rosso (verdetto con sole riserve basse; il parser del bot ha letto come gravità una parola maiuscola nel testo): nuovo commit di soli report (riserve del secondo passaggio di M1 e delle verifiche nello stato, notizia in bacheca) per un nuovo giro del bot.
 - Il revisore si è fermato una volta per il limite d'uso di 5 ore (reset 03:50 UTC); intanto main era avanzata e il merge è stato rifatto.
 - Il gate della review blocca i commit di un worktree se la cartella principale ha modifiche non in stage nel perimetro: per committare la #490 la patch della #494 è stata salvata in un file e rimessa (identica, controllata con sha256).

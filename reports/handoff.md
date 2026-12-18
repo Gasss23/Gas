@@ -26,22 +26,22 @@ Sotto-chat di M1, priorità dell'operatore del 17-12 «autonomia di lavoro»: fa
 ## §2 GIT DIFF --STAT (sessione)
 
 ```
- .claude/agents/memoria_revisore.md |   46 ++++++++++++++
- gas.py                             |  407 +++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++-----
+ .claude/agents/memoria_revisore.md |   46 +++++++++++++
+ gas.py                             |  407 ++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++-----
  modules/gate/gate.py               |    5 +-
- modules/sottofondo/__init__.py     |  148 +++++++++++++++++++++++++++++++++++++-------
- modules/telegram/bot.py            |   21 +++++--
+ modules/sottofondo/__init__.py     |  148 +++++++++++++++++++++++++++++++++++-------
+ modules/telegram/bot.py            |   21 ++++--
  modules/voice/server.py            |    3 +-
- reports/bacheca.md                 |    2 +
+ reports/bacheca.md                 |    3 +
  reports/diff_sessione.md           |   26 +++++---
  reports/handoff.md                 | n/d
  reports/prova_m1/fonti_esempio.csv |   13 ++++
  reports/roadmap.md                 |    4 +-
- reports/stato_progetto.md          |   35 ++++++-----
- reports/ultimo_report.md           |   32 +++++-----
- tests/test_unit_kernel.py          |  276 +++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++-------
+ reports/stato_progetto.md          |   35 +++++-----
+ reports/ultimo_report.md           |   33 +++++-----
+ tests/test_unit_kernel.py          |  276 ++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++------
  tests/test_unit_notte.py           |    5 +-
- tests/test_unit_sottofondo.py      |  782 +++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++--
+ tests/test_unit_sottofondo.py      |  782 ++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++--
  tests/test_unit_telegram_voce.py   |   43 ++++++++++++-
  tests/test_unit_voice_server.py    |   22 ++++---
  tests/test_unit_voice_stt.py       |   12 ++--
@@ -53,6 +53,7 @@ NB: regola «n/d»: il conteggio di `reports/handoff.md` non è misurabile mentr
 ## §3 GIT LOG --ONELINE (sessione)
 
 ```
+0b2315b3 docs(fine-task): prova M1, catena intera nella #494 riallineata a main 90134ecf — handoff con le review #994…#1016, stato e bacheca
 0d077769 chore(revisore): memoria review #1016 — APPROVATO CON RISERVE
 42c790b1 Merge origin/main (90134ecf, #502 firme a voce) in claude/rubrica-campi-puliti (#494)
 4b64aeab chore(revisore): memoria review #1015 — APPROVATO CON RISERVE
@@ -1215,11 +1216,13 @@ main 83df60eb (#488 mergiata):       === RIEPILOGO: 1400 PASS, 0 FAIL ===
 - `1eabb704` (head precedente della #494): verifica-bot failure (stessi tre finding della verifica esterna, chiusi nel merge 8bbf9ebf); verifica esterna APPROVATO CON RISERVE (issuecomment-7823128775).
 - `726ad52d` (head della #491, contenuta qui): verifica-bot failure definitivo (V-1 MEDIA falsa «RIUSCITA», chiusa nella #494); verifica esterna APPROVATO CON RISERVE (issuecomment-7825904871).
 - `2316ef00` (head della #490, contenuta qui): unit-suite, handoff-check e verifica-bot success; verifica esterna APPROVATO CON RISERVE (issuecomment-7826734831: V-1 MEDIA = decisione 12).
+- `0b2315b3` (fine-task precedente, primo push di questa catena nella #494): unit-suite, handoff-check, smista, verifica ed esito success; verifica-bot failure per un falso rosso (verdetto APPROVATO CON RISERVE con sole riserve basse; `scripts/bot_esito.py` ha letto come gravità una parola maiuscola nel corpo della V-2); verifica esterna APPROVATO CON RISERVE (issuecomment-7830603422); secondo passaggio di sicurezza di M1 OK.
 - Commit di questa sessione sulla #494 fino a 42c790b1: nessuna run su questi SHA (pushati insieme al commit di fine-task).
 - Commit di fine-task: run non ancora disponibile alla scrittura dell'handoff.
 
 ## §7 RISERVE APERTE
 
+- Secondo passaggio di M1 e verifica esterna su 0b2315b3 (tutte basse o cosmetiche, nello stato): messaggio di un non operatore che resta nella finestra di un turno successivo (bassa, prossima fetta con priorità); figlio della prova che riparte da 0 col tetto a mezzanotte (bassa); CR isolato ammesso nelle note (bassa); fonte della delega a M1 per la decisione 12 non scritta nel repo (bassa); test del kernel come script; parlato ambientale con parola di attivazione come operatore (limite noto).
 - #494: R-1002R7-1 BASSA (la prova confronta i recapiti nella forma del file: telefono col prefisso aggiunto o tolto, sito con o senza schema o barra → falsa «NON RIUSCITA», lato prudente); R-1002R7-2 COSMETICA (date e orari con 6+ cifre nel testo libero contano come telefoni); R-1002R7-3 COSMETICA (regex delle email lenta su token molto lunghi); limite dichiarato: ZWJ, ZWNJ e U+00AD rifiutati nel nome.
 - Patch del mittente (#1013-R7): COSMETICHE — il «Costo» stampato a cavallo della mezzanotte è solo quello del giorno nuovo; due letture dell'orologio; cintura `is True` in `_turno_con_finale` equivalente.
 - Merge (#1014, #1015, #1016): riserve dei report corrette al fine-task (vedi stato).
