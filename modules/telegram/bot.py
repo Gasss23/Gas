@@ -1231,7 +1231,7 @@ _ATTESA_RE = re.compile(r"Azione in attesa di approvazione umana \(ID: ([0-9a-f-
 # alfabeti (una «а» cirillica) restano ai bottoni: la voce li direbbe diversi dallo scritto.
 # R-998-2: anche i domini con lettere accentate («caffè.it»): classe Unicode prima del punto.
 # Secondo passaggio di M1 sulla #495: anche «esempio_.it» (trattino basso prima del punto) e gli
-# indirizzi IP nudi («10.0.0.1»).
+# indirizzi IP nudi (per esempio «127.0.0.1»).
 _INDIRIZZO_RE = re.compile(r"https?:|www\.|://|@|\w\.[^\W\d_]{2,}|\d{1,3}(?:\.\d{1,3}){3}",
                            re.IGNORECASE)
 _SEGNI_AMMESSI = frozenset("«»‘’“”…–—€°")

@@ -1246,7 +1246,7 @@ def test_ripiego_dice_non_registrata_se_la_firma_non_e_risolta(fv, monkeypatch):
 
 
 @pytest.mark.parametrize("testo", ["3×2 offerte", "metà ÷ due", "Ðaniel ok", "Øre", "Straße",
-                                   "server 10.0.0.1 giù", "vai su esempio_.it"])
+                                   "server 127.0.0.1 giù", "vai su esempio_.it"])
 def test_segni_e_lettere_fuori_lista_e_indirizzi_ip_solo_bottoni(testo):
     assert bot.testo_avviso_dicibile(_json.dumps({"testo": testo})) is None
 
