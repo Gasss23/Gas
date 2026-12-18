@@ -1,29 +1,31 @@
-# Ultimo report — 2026-12-18 — R8 fetta 4: i client del server voce usano i token di sessione
+# Ultimo report — 2026-12-18 — Voce: riserve basse di #498 e #499 sui token di sessione
 
 ## DECISIONI UMANE RICHIESTE
 
-1. Merge della PR della fetta (ramo `claude/voce-client-sessione`) secondo CLAUDE.md §10: è una fetta di sicurezza (token), serve il secondo passaggio di M1.
-2. Accensione (dopo il merge, sul Mac): aggiornare e riavviare PRIMA il server voce, POI l'ascolto e la pagina; solo dopo, se si vuole, `GAS_VOICE_SOLO_SESSIONE=1` (resta spento di default).
+1. Merge della PR della fetta (ramo `claude/voce-sessione-basse2`) secondo CLAUDE.md §10: fetta di sicurezza (token), serve il secondo passaggio di M1.
+2. Dopo il merge, sul Mac: `git pull` in `~/Gas` e riavvio del server voce, dell'ascolto e della pagina (in quest'ordine).
 
 ## Esito
 
-- **Modulo comune `clients/voice/sessione_voce.py` (`SessioneVoce`)**: `FATTA` — apre la sessione col token lungo (solo su POST /voce/sessione), la rinnova prima della scadenza, la scarta e la riapre su 401 ripetendo la richiesta UNA volta; server vecchio (404) → token lungo; altri errori → Bearer vuoto e nuova prova dopo 60 s.
-- **Ascolto del Mac (`clients/voice/ascolto.py`)**: `FATTA` — `/voice` e conferma col token di sessione, un solo retry su 401.
-- **Proxy della pagina (`clients/voice/browser_server.py`)**: `FATTA` — `/voice` e richieste brevi col token di sessione; il token si prende prima di collegarsi (il server voce a un thread si bloccava).
-- **R-1008S-1 (MEDIA, review #1008-S)**: `FATTA` — audio lungo dopo un riavvio del solo server voce: il server dà 401 prima di leggere il corpo e chiude, il client vedeva una connessione chiusa; ora la sessione si scarta anche così (richiesta non ripetuta).
-- **R-1008S-2 (BASSA)**: `FATTA` — test nuovi: retry vero di `invia_al_server`, audio da 4 MB (ascolto e proxy), server che dà sempre 401 (un solo retry), nessun redirect in `apri_sessione`, `scartata` che azzera l'attesa. 9 mutanti rifatti, tutti uccisi salvo uno equivalente.
-- **R-1008S-3 (BASSA)**: `FATTA` come dichiarazione — ordine di accensione nel piano (`reports/proposta_voce_sicura.md`).
-- **`GAS_VOICE_SOLO_SESSIONE` acceso di default**: `SALTATA — vietato da M1 per questa fetta`.
-- **Script in `scripts/voce/`**: `SALTATA — non serviva toccarli` (permesso di M1 registrato in `reports/lavoro_parallelo.md`).
+Server (`modules/voice/server.py`):
+- **Uscita dalla memoria piena (bot #498 V-1)**: `FATTA` — esce chi si dimenticherebbe prima (chiave `_ricordo_fino`), mai una viva anche con l'orologio indietro (R-1012S-1).
+- **Test R-1007S-1 (bot #498 V-3)**: `FATTA` — chiusa A, aperta B, il riuso di A resta «scaduta» oltre `GAS_VOICE_MAX_FALLITI`.
+- **R-999S-2 ridichiarata col terzo caso (bot #498 V-2)**: `FATTA` (proposta e stato).
+- **Testo del 429 «sessioni_piene» (verifica esterna #498 V-3)**: `FATTA`.
 
-Review: #1008-S e #1010-S, entrambe APPROVATO CON RISERVE; resta R-1010S-1 BASSA (un reset dopo l'avvio del turno scarta comunque una sessione valida: innocuo).
+Client (`clients/voice/`):
+- **«Server vecchio» non per sempre (secondo passaggio di M1 sulla #499)**: `FATTA` — dura 10 minuti, poi si riprova ad aprire; un 401 al lungo in quel modo riapre subito (chiude in pratica R-1008S-3); con server vecchio e lungo sbagliato resta UN tentativo che conta a richiesta (R-1012S-2, R-1013S-3).
+- **Bearer vuoto per 60 s (bot #499 V-1 su e0b1b3dc e su 43bde592)**: `FATTA` — dopo un'apertura fallita per la rete il primo 401 col Bearer vuoto riapre subito e ripete (non dopo 401/429 dell'apertura).
+- **Ripetizione del proxy dentro il try (bot #499 V-2)**: `FATTA` — fuori dal try, con test (R-1012S-3).
+- **Chiusura della sessione all'uscita (bot #499 V-2 su 43bde592)**: `FATTA` — `SessioneVoce.chiudi` best-effort con atexit; non con SIGTERM non gestito o kill.
+- **Limiti dichiarati**: `FATTA` — R-1010S-1, R-1011SM-1, lock durante l'apertura (R-1013S-1), filo vivo dopo chiudi (R-1013S-2), sonda `probe_client_4a.py` col token lungo.
+- **BASSE della #497 (bot.py)**: `DEFERITA — fetta a parte, per decisione di M1`.
+- **«chiudi»/«chiudi tutte» che segnano anche le scadute ricordate, aperture «nel futuro»** (secondo passaggio di M1 sulla #498): `SALTATA — trascurabili, restano dichiarate`.
 
-Test: `tests/test_unit_voice_server.py` + `tests/test_unit_voce_ascolto.py` 704 passed, 0 failed (679 su main).
+Review: #1012-S, #1013-S, #1014-S, tutte APPROVATO CON RISERVE; resta R-1014S-1 BASSA (nello stato).
 
-## Riallineamento a main (18-12)
-
-Merge di origin/main e18f85d8 (#497, #493, #500, #498) nel ramo, commit 15082402: `tests/test_unit_voice_server.py` = versione di main + test della fetta 4 (296 passed); report con la regola 3 (#498 tra le mergiate con le sue riserve basse, riga #499 del ramo). Review #1011-S-merge APPROVATO CON RISERVE: R-1011SM-1 BASSA (il tetto di 20 aperture all'ora della #498 può tenere la voce ferma fino a un'ora con un server voce in crash a ripetizione), scritta nello stato. Verdetti sull'head e0b1b3dc: bot e verifica esterna APPROVATO CON RISERVE (V-1 MEDIA della verifica esterna = il conflitto con main, chiuso da questo merge), secondo passaggio di M1 OK, solo BASSE (nello stato, per la fetta dopo).
+Test: `tests/test_unit_voice_server.py` + `tests/test_unit_voce_ascolto.py` 727 passed, 0 failed.
 
 ## Anomalie
 
-- Il gate di review controlla anche `/home/user/Gas` quando si committa da un worktree: per committare il riallineamento della #498 i file della fetta sono stati copiati da parte e rimessi identici (confronto del diff: identico), senza `git stash`.
+- Due esecuzioni complete dei test sono partite mentre modificavo i file e hanno dato errori di import transitori; rifatte sul codice finale: 727/0.
