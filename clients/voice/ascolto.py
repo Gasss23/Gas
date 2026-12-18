@@ -82,6 +82,7 @@ cade → nuovo tentativo dopo qualche secondo; nessuna eccezione esce dal ciclo.
 from __future__ import annotations
 
 import array
+import atexit
 import base64
 import io
 import json
@@ -104,9 +105,11 @@ from pathlib import Path
 from typing import Any, Callable, Dict, Iterable, Iterator, List, Optional, Sequence, Tuple, Union
 
 try:  # R8 fetta 4: token di sessione (stesso modulo per l'ascolto e la pagina)
-    from clients.voice.sessione_voce import PERCORSO_SESSIONE, SessioneVoce, corpo_json
+    from clients.voice.sessione_voce import (PERCORSO_CHIUDI, PERCORSO_SESSIONE, SessioneVoce,
+                                             corpo_json)
 except ImportError:  # avviato come script: python clients/voice/ascolto.py
-    from sessione_voce import PERCORSO_SESSIONE, SessioneVoce, corpo_json  # type: ignore
+    from sessione_voce import (PERCORSO_CHIUDI, PERCORSO_SESSIONE,  # type: ignore
+                               SessioneVoce, corpo_json)
 
 log = logging.getLogger("gas.ascolto")
 
@@ -1180,16 +1183,25 @@ def apri_sessione(url: str, timeout: float = 10.0) -> Callable[[str], Tuple[int,
     return _apri
 
 
+def chiudi_sessione(url: str, timeout: float = 3.0) -> Callable[[str], None]:
+    """Bot #499 V-2: POST /voce/sessione/chiudi col token di SESSIONE (chiude solo quella).
+    Stesso opener (niente proxy né redirect). Errori ignorati da SessioneVoce.chiudi."""
+    def _chiudi(token_sessione: str) -> None:
+        req = urllib.request.Request(f"{url}{PERCORSO_CHIUDI}", data=b"", method="POST",
+                                     headers={"Authorization": f"Bearer {token_sessione}",
+                                              "Content-Length": "0"})
+        with _OPENER.open(req, timeout=timeout) as r:
+            r.read(4096)
+    return _chiudi
+
+
 def _bearer(token: Union[str, SessioneVoce]) -> str:
     return token.token() if isinstance(token, SessioneVoce) else token
 
 
 def _da_riprovare(token: Union[str, SessioneVoce], usato: str, codice: int) -> bool:
-    """R8 fetta 4: 401 col token di sessione → la sessione si scarta e si riprova UNA volta."""
-    if codice == 401 and isinstance(token, SessioneVoce) and token.e_di_sessione(usato):
-        token.scartata(usato)
-        return True
-    return False
+    """R8 fetta 4: 401 da ripetere UNA volta con un Bearer nuovo (SessioneVoce.da_riprovare)."""
+    return codice == 401 and isinstance(token, SessioneVoce) and token.da_riprovare(usato)
 
 
 def invia_al_server(url: str, token: Union[str, SessioneVoce], timeout: float,
@@ -1873,6 +1885,7 @@ def main() -> int:
     timeout = _numero("GAS_VOICE_TIMEOUT", 600, 5, 3600)
     # R8 fetta 4: il token lungo serve solo ad aprire la sessione (POST /voce/sessione)
     sessione = SessioneVoce(token, apri_sessione(url))
+    atexit.register(sessione.chiudi, chiudi_sessione(url))  # bot #499 V-2, best-effort
     invia = invia_al_server(url, sessione, timeout)
     invia_seguito = invia_al_server(url, sessione, timeout, seguito=True)
     conferma: Callable[[], Optional[bytes]] = lambda: None
