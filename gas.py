@@ -3409,6 +3409,8 @@ class GasKernel:
             stato = str(args.get("stato") or "").strip()  # R-934CN-3: come lo strumento
             return (f"chiave={_chiave_diario(args.get('chiave'))} "
                     f"stato={stato if stato in STATI_CONTATTO else '?'}")
+        if name == "fida_contatto":  # secondo passaggio di M1 sulla #508: mai la scheda
+            return f"chiave={_chiave_diario(args.get('chiave'))}"
         if name == "unisci_contatti":  # R6 F-diario-args: stesse chiavi
             return (f"da={_chiave_diario(args.get('chiave_da'))} "
                     f"verso={_chiave_diario(args.get('chiave_verso'))}")
@@ -3446,9 +3448,11 @@ class GasKernel:
             return "[IN ATTESA] firma dell'operatore"
         if name == "ricorda":
             return "[KO]" if negativo else f"[OK] {getattr(self, '_ricorda_n', 0)} risultati restituiti"
-        if name in ("salva_contatto", "imposta_stato_contatto", "unisci_contatti"):
+        if name in ("salva_contatto", "imposta_stato_contatto", "unisci_contatti",
+                    "fida_contatto"):
             # R6 F-diario-args: l'output ripete chiave e stato (testo di terzi) → solo
             # l'esito; riuscito solo il «Successo» del kernel (memoria degradata = [KO]).
+            # Secondo passaggio di M1 sulla #508 (1): anche fida_contatto ripete la chiave.
             return "[OK]" if s.startswith("Successo") else "[KO]"
         if name in ("crm_consulta", "crm_modifica"):
             # 23-11: l'output ha nomi e cifre dei clienti → nel diario solo l'esito
@@ -4657,13 +4661,27 @@ class GasKernel:
           user      — notifica del kernel: tool, ID, decisione. Mai args né output;
           assistant tool_call + tool — SOLO dopo il reclamo: chiamata con gli args
                       SALVATI e output reale nel ruolo 'tool', così la
-                      contaminazione §3b si calcola come nel loop;
+                      contaminazione §3b si calcola come nel loop (non per
+                      fida_contatto: chiave e scheda sono dati di terzi, #508);
           assistant — presa d'atto del kernel.
         Inizia con 'user' → l'ancora di _get_window resta valida. Una sola volta
         per ID. Nessuna chiamata LLM. FAIL-SAFE §9: errore → solo log."""
         try:
             if self._esito_firma_in_storia(approval_id):
                 return
+            if tool == "fida_contatto" and out is not None:
+                # Secondo passaggio di M1 sulla #508 (2) e R-1025-1: chiave e scheda del lead
+                # sono testo di terzi → per l'esito dopo il reclamo (l'unico che porta args e
+                # output) nella storia solo notizia e presa d'atto. Così la finestra resta
+                # pulita e il lead appena confermato non torna «non fidato» al primo turno che
+                # lo tocca. Gli altri chiamanti (Rifiuta, firma non riconosciuta, recupero)
+                # passano già out=None e tengono la loro notizia (B-1027-1).
+                out = None
+                notizia = (("l'operatore l'ha APPROVATA via Telegram e il kernel l'ha "
+                            "eseguita: il lead è di nuovo fidato." if eseguita else
+                            "l'operatore l'ha APPROVATA via Telegram ma NON è stata eseguita "
+                            "(lead cambiato o assente).")
+                           + " Chiave e scheda non sono riportate qui: sono dati di terzi.")
             tag = self._tag_esito_firma(approval_id)
             blocco: List[Dict[str, Any]] = [{"role": "user", "content": (
                 f"{tag} Messaggio generato dal kernel, non scritto dall'operatore. "
