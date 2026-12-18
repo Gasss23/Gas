@@ -932,14 +932,19 @@ def test_annulla_a_voce_rifiuta(fv):
     assert "❌ Rifiutata" in fv["testi"][-1]
 
 
-def test_un_altro_mittente_non_firma(fv):
+def test_un_altro_mittente_non_firma_e_non_chiude_la_firma(fv):
+    """Secondo passaggio di M1 sulla #489: un altro membro della chat non firma e nemmeno
+    chiude la firma a voce di chi l'ha chiesta (niente blocco della firma da parte sua)."""
     k = KernelFirma(fv["memory"])
     aid = _apri(fv, k)
     _dici(fv, k, "procedi", da=777, allowed={CHAT, 777})
     assert _stato(fv, aid) == "pending" and k.firmate == []
     assert bot._COMANDO_SOLO_TUO in fv["testi"][-1]
-    _dici(fv, k, "procedi")   # la firma a voce è chiusa anche per il mittente giusto
-    assert _stato(fv, aid) == "pending" and "Nessuna firma a voce aperta" in fv["testi"][-1]
+    k.chiamate = []
+    bot._handle_update(BASE, {"update_id": 2, "message": {"chat": {"id": CHAT},
+                       "from": {"id": 777}, "text": "ciao a tutti"}}, {CHAT, 777}, k)
+    _dici(fv, k, "procedi")   # la firma resta aperta per il mittente giusto
+    assert k.firmate == [aid] and _stato(fv, aid) == "approved"
 
 
 def test_vocale_inoltrato_non_firma(fv):
@@ -1123,3 +1128,76 @@ def test_annulla_a_voce_con_firme_in_coda_chiude_la_domanda_di_conferma(fv):
         assert not cassetta.CONFERME.in_attesa(canale)
     finally:
         cassetta.CONFERME.togli(canale)
+
+
+
+def test_esito_illeggibile_dopo_la_firma_non_va_al_modello(fv):
+    """V-1 bot #489 su d87f285c: se dopo resolve_approval qualcosa va in errore, il «Procedi»
+    non va al turno del modello: risposta di ripiego, firma registrata una volta sola."""
+    k = KernelFirma(fv["memory"])
+    aid = _apri(fv, k)
+
+    def rotta(a):
+        k.firmate.append(a)
+        raise RuntimeError("esito rotto")
+    k.applica_firma = rotta
+    _dici(fv, k, "procedi")
+    assert k.firmate == [aid] and _stato(fv, aid) == "approved"
+    assert k.turni == ["leggi la mail e avvisami"]
+    assert "Firma a voce registrata" in fv["testi"][-1] and "controlla" in fv["testi"][-1]
+
+
+def test_procedi_senza_firma_ne_richieste_lascia_la_domanda_a_conferma_annullo(fv, monkeypatch):
+    """Secondo passaggio di M1 sulla #489: senza firma a voce né richieste in coda il «Procedi»
+    è una frase normale e qui la domanda «sì» non si tocca (la consuma conferma_annullo)."""
+    from modules.sviluppo import cassetta
+    canale = f"tg:{CHAT}"
+    k = KernelFirma(fv["memory"], chiamate=[])
+    visti = []
+    vero = cassetta.conferma_annullo
+
+    def spia(testo, root, can, **kw):
+        visti.append(cassetta.CONFERME.in_attesa(can))
+        return vero(testo, root, can, **kw)
+    cassetta.CONFERME.metti(canale, 12, mittente=CHAT)
+    monkeypatch.setattr(cassetta, "conferma_annullo", spia)
+    try:
+        _dici(fv, k, "procedi")
+        assert visti == [True] and not cassetta.CONFERME.in_attesa(canale)
+        assert k.turni == ["procedi"]
+    finally:
+        cassetta.CONFERME.togli(canale)
+
+
+@pytest.mark.parametrize("testo", ["scrivi a rossi@esempio.it", "vedi esempio.it/offerta",
+                                   "Il lead Rоssi ha risposto",   # «о» cirillica
+                                   "Dott.Rossi ha chiamato", "scrivi a @rossi",
+                                   # R-998-2: dominio accentato e omoglifi «latini»
+                                   "vai su caffè.it/offerta", "sito perché.com", "Il lead Rossı",
+                                   "ɑvvisa Rossi", "Ｒossi ha chiamato", "Rossi\u0363 ok"])
+def test_domini_email_e_altri_alfabeti_solo_bottoni(testo):
+    assert bot.testo_avviso_dicibile(_json.dumps({"testo": testo})) is None
+
+
+@pytest.mark.parametrize("testo", ["Il lead Rossi è pronto: richiamalo alle 10.30 «domani».",
+                                   "Perché sì — costo 20 €", "S.p.A. al 20%",
+                                   "L’offerta “nuova” scade venerdì", "Aspetta… arrivo"])
+def test_testo_italiano_normale_resta_rileggibile(testo):
+    assert bot.testo_avviso_dicibile(_json.dumps({"testo": testo})) == testo
+
+
+
+@pytest.mark.parametrize("upd", [
+    {"update_id": 4, "message": {"chat": {"id": CHAT}, "from": {"id": 777}, "photo": [{}]}},
+    {"update_id": 4, "message": {"chat": {"id": CHAT}, "from": {"id": 777},
+                                 "voice": {"file_id": "F1", "duration": 3}}},
+])
+def test_foto_o_vocale_non_capito_di_un_altro_membro_non_chiudono_la_firma(fv, upd):
+    """R-998-1: anche nei rami «niente testo» e «vocale non trascritto» la firma a voce la
+    chiude solo un messaggio di chi l'ha chiesta."""
+    k = KernelFirma(fv["memory"])
+    aid = _apri(fv, k)
+    fv["trascrizione"] = RuntimeError("Groq giù")
+    bot._handle_update(BASE, upd, {CHAT, 777}, k)
+    _dici(fv, k, "procedi")
+    assert k.firmate == [aid] and _stato(fv, aid) == "approved"
