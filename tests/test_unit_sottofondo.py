@@ -3301,3 +3301,364 @@ def test_prova_m1_file_con_bom(tmp_path, monkeypatch):
                       esegui_compito=_in_processo(gas))
     assert rc == 0
     assert "Contatti in rubrica: 10 (presi dal file e con la fonte nelle note: 10)" in righe
+
+
+# ---------------------------------------------------------------------------
+# Coda dei compiti (sotto-chat di M1, 18-12): compiti in fila dietro quello in corso
+# ---------------------------------------------------------------------------
+
+@pytest.fixture
+def dalla_fila(monkeypatch):
+    """Nessun processo vero: gli avvii dalla fila si registrano."""
+    avviati = []
+    monkeypatch.setattr(sf, "_avvia_dalla_fila", lambda root, ident: avviati.append(ident))
+    monkeypatch.setattr(sf, "notifica_possibile", lambda root, in_piu=0: None)
+    return avviati
+
+
+def _job(tmp_path, ident):
+    return json.loads((tmp_path / sf.CARTELLA / f"{ident}.json").read_text(encoding="utf-8"))
+
+
+def test_coda_metti_in_fila_ordine_e_file_privati(tmp_path, dalla_fila):
+    a, _ = sf.accoda(tmp_path, "primo")
+    b, mb = sf.metti_in_fila(tmp_path, "  secondo  ", voce=True, contaminato=True)
+    time.sleep(0.01)
+    c, mc = sf.metti_in_fila(tmp_path, "terzo")
+    assert a and b and c and mb == mc == ""
+    assert [j["id"] for j in sf.in_fila(tmp_path)] == [b, c]
+    jb = _job(tmp_path, b)
+    assert jb["stato"] == sf.IN_ATTESA and jb["compito"] == "secondo"
+    assert jb["voce"] is True and jb["contaminato"] is True
+    assert _job(tmp_path, c)["contaminato"] is False and _job(tmp_path, a)["contaminato"] is False
+    assert stat.S_IMODE((tmp_path / sf.CARTELLA / f"{b}.json").stat().st_mode) == 0o600
+    # il posto resta del primo: niente avvii dalla fila
+    assert sf.avvia_prossimo(tmp_path) is None and dalla_fila == []
+
+
+@pytest.mark.parametrize("compito", ["", "   ", None, 12, "x" * (sf.COMPITO_MAX + 1)])
+def test_coda_rifiuta_compiti_non_validi(tmp_path, compito):
+    ident, motivo = sf.metti_in_fila(tmp_path, compito)
+    assert ident is None and motivo.startswith("Operazione negata")
+
+
+def test_coda_piena_e_coda_spenta(tmp_path, monkeypatch):
+    monkeypatch.setenv("GAS_SOTTOFONDO_CODA", "2")
+    sf.accoda(tmp_path, "in corso")
+    assert sf.metti_in_fila(tmp_path, "uno")[0] and sf.metti_in_fila(tmp_path, "due")[0]
+    ident, motivo = sf.metti_in_fila(tmp_path, "tre")
+    assert ident is None and "piena" in motivo and "2 in attesa" in motivo
+    monkeypatch.setenv("GAS_SOTTOFONDO_CODA", "0")
+    assert sf.metti_in_fila(tmp_path, "quattro") == (None, sf.OCCUPATO)
+
+
+@pytest.mark.parametrize("valore,atteso", [("99", sf.CODA_TETTO), ("-3", 0), ("nan", 4),
+                                           ("abc", 4), ("inf", 4), ("", 4), ("3", 3)])
+def test_coda_massimo_dall_ambiente(monkeypatch, valore, atteso):
+    monkeypatch.setenv("GAS_SOTTOFONDO_CODA", valore)
+    assert sf._coda_max() == atteso
+
+
+def test_avvia_prossimo_prende_il_posto(tmp_path, dalla_fila):
+    a, _ = sf.accoda(tmp_path, "primo")
+    b, _ = sf.metti_in_fila(tmp_path, "secondo")
+    prima = _job(tmp_path, b)["creato"]
+    assert sf.avvia_prossimo(tmp_path) is None  # posto del primo
+    sf.annulla(tmp_path, a, "fatto")             # il posto si libera
+    time.sleep(0.01)
+    assert sf.avvia_prossimo(tmp_path) == b and dalla_fila == [b]
+    posto = json.loads((tmp_path / sf.CARTELLA / sf.ATTIVO).read_text(encoding="utf-8"))
+    jb = _job(tmp_path, b)
+    assert posto["id"] == b and posto["pid"] is None
+    # la durata massima conta dalla partenza, non dall'ingresso in fila
+    assert jb["stato"] == "in_coda" and jb["creato"] > prima and jb["in_fila_da"] == prima
+    assert sf.in_fila(tmp_path) == [] and sf.avvia_prossimo(tmp_path) is None
+    assert dalla_fila == [b]
+
+
+def test_avvio_dalla_fila_fallito_chiude_con_avviso(tmp_path, monkeypatch):
+    def _rotto(root, ident):
+        raise OSError("niente processi")
+    monkeypatch.setattr(sf, "_avvia_dalla_fila", _rotto)
+    b, _ = sf.metti_in_fila(tmp_path, "compito della coda")
+    inviati, avvisa = _avvisi()
+    assert sf.avvia_prossimo(tmp_path, avvisa) is None
+    assert _job(tmp_path, b)["stato"] == "ko" and not (tmp_path / sf.CARTELLA / sf.ATTIVO).exists()
+    assert len(inviati) == 1 and "della coda non è partito" in inviati[0]
+
+
+def test_esegui_riuscito_avvia_il_prossimo_fallito_no(tmp_path, dalla_fila):
+    a, _ = sf.accoda(tmp_path, "primo")
+    b, _ = sf.metti_in_fila(tmp_path, "secondo")
+    inviati, avvisa = _avvisi()
+    rotto = _Kernel(eventi=[{"type": "error", "content": "Pipeline esausta"}])
+    assert sf.esegui(tmp_path, a, lambda: rotto, avvisa) == 1
+    # R-1030-2: dopo un fallimento la fila va in pausa: un turno qualsiasi non la fa partire,
+    # un turno dell'operatore sì
+    assert dalla_fila == [] and _job(tmp_path, b)["stato"] == sf.IN_ATTESA
+    assert sf._in_pausa(tmp_path)
+    sf.controlla(tmp_path, avvisa)
+    assert dalla_fila == []
+    sf.controlla(tmp_path, avvisa, operatore=True)
+    assert dalla_fila == [b] and not sf._in_pausa(tmp_path)
+    # dopo un compito riuscito il prossimo parte da solo
+    c, _ = sf.metti_in_fila(tmp_path, "terzo")
+    assert sf.esegui(tmp_path, b, lambda: _Kernel(), avvisa) == 0
+    assert dalla_fila == [b, c]
+
+
+def test_controlla_a_coda_vuota_non_avvia_niente(tmp_path, dalla_fila):
+    sf.controlla(tmp_path)
+    (tmp_path / sf.CARTELLA).mkdir(mode=0o700)
+    sf.controlla(tmp_path)
+    assert dalla_fila == []
+
+
+def test_ferma_svuota_la_coda(tmp_path, dalla_fila, monkeypatch):
+    a, _ = sf.accoda(tmp_path, "in corso")
+    b, _ = sf.metti_in_fila(tmp_path, "secondo")
+    c, _ = sf.metti_in_fila(tmp_path, "terzo")
+    inviati, avvisa = _avvisi()
+    ok, frase = sf.ferma(tmp_path, avvisa)
+    assert ok and "Annullati anche 2 compiti in coda" in frase
+    for i in (b, c):
+        j = _job(tmp_path, i)
+        assert j["stato"] == "ko" and "annullato dall'operatore" in j["errore"]
+    assert _job(tmp_path, a)["stato"] == "ko" and sf.in_fila(tmp_path) == []
+    assert len(inviati) == 1 and "Annullati anche 2 compiti in coda" in inviati[0]
+    assert sf.avvia_prossimo(tmp_path) is None and dalla_fila == []
+
+
+def test_ferma_senza_compito_in_corso_svuota_lo_stesso(tmp_path, dalla_fila):
+    b, _ = sf.metti_in_fila(tmp_path, "rimasto in fila")
+    ok, frase = sf.ferma(tmp_path)
+    assert ok and frase == ("Nessun compito in sottofondo in corso. "
+                            "Annullati anche 1 compito in coda.")
+    assert _job(tmp_path, b)["stato"] == "ko"
+
+
+def test_elenco_coda(tmp_path, dalla_fila):
+    assert sf.elenco_coda(tmp_path) == "Nessun compito in sottofondo in corso.\nCoda vuota."
+    a, _ = sf.accoda(tmp_path, "cerca i prezzi dei voli")
+    sf.metti_in_fila(tmp_path, "riassumi le mail")
+    testo = sf.elenco_coda(tmp_path)
+    assert "In corso: «cerca i prezzi dei voli» (da 0 min)." in testo
+    assert "In coda (1 di 4):\n1. «riassumi le mail»" in testo and "/ferma" in testo
+
+
+def test_elenco_coda_non_solleva(tmp_path, monkeypatch):
+    monkeypatch.setattr(sf, "attivo", lambda root: 1 / 0)
+    assert "non leggibile" in sf.elenco_coda(tmp_path)
+
+
+def test_pulizia_dei_compiti_in_fila_vecchi(tmp_path, monkeypatch):
+    b, _ = sf.metti_in_fila(tmp_path, "mai partito")
+    f = tmp_path / sf.CARTELLA / f"{b}.json"
+    vecchio = time.time() - 8 * 86400
+    os.utime(f, (vecchio, vecchio))
+    sf._pulisci_vecchi(tmp_path)
+    assert not f.exists()
+
+
+def test_riprendi_al_boot_avvia_la_coda(tmp_path, dalla_fila, monkeypatch):
+    monkeypatch.setenv("GAS_SOTTOFONDO_ATTESA_RETE", "0")
+    (tmp_path / "gas.py").write_text("", encoding="utf-8")
+    b, _ = sf.metti_in_fila(tmp_path, "in fila")
+    ok, frase = sf.riprendi_al_boot(tmp_path, rete=lambda: False, dormi=lambda s: None,
+                                    forte=lambda: True)
+    assert not ok and "coda dei compiti parte alla prima interazione" in frase and dalla_fila == []
+    ok, frase = sf.riprendi_al_boot(tmp_path, rete=lambda: True, forte=lambda: False)
+    assert not ok and "Cervello forte non trovato" in frase and dalla_fila == []
+    ok, frase = sf.riprendi_al_boot(tmp_path, rete=lambda: True, forte=lambda: True)
+    assert ok and frase == f"Avviato il prossimo compito della coda ({b})." and dalla_fila == [b]
+
+
+@pytest.mark.parametrize("campo,atteso", [(True, True), (False, False), (None, True)])
+def test_contaminazione_legata_al_compito(tmp_path, campo, atteso):
+    """M1 (18-12): un compito chiesto da una sessione contaminata resta contaminato quando
+    gira; senza il campo (compito scritto prima) vale contaminato."""
+    ident, _ = sf.accoda(tmp_path, "compito", contaminato=bool(campo))
+    if campo is None:
+        f = tmp_path / sf.CARTELLA / f"{ident}.json"
+        j = json.loads(f.read_text(encoding="utf-8"))
+        del j["contaminato"]
+        f.write_text(json.dumps(j), encoding="utf-8")
+    k = _Kernel()
+    assert sf.esegui(tmp_path, ident, lambda: k, _avvisi()[1]) == 0
+    assert getattr(k, "compito_contaminato", False) is atteso
+
+
+def test_notifiche_contano_i_compiti_promessi(tmp_path, monkeypatch):
+    """R-1030-1: le notifiche rimaste oggi devono bastare anche per i compiti già in corso e in
+    coda, ognuno col suo avviso promesso."""
+    from modules.telegram import avviso
+    monkeypatch.setattr(avviso, "_max_giorno", lambda: 5)
+    monkeypatch.setattr(avviso, "_manca_configurazione", lambda: None)
+    monkeypatch.setattr(avviso, "_uso_oggi", lambda percorso: 1)
+    assert sf.notifica_possibile(tmp_path) is None
+    assert sf.notifica_possibile(tmp_path, in_piu=3) is None
+    motivo = sf.notifica_possibile(tmp_path, in_piu=4)
+    assert motivo and "servono già" in motivo and "1 fatte, 4 promesse, tetto 5" in motivo
+
+
+def test_compiti_aperti(tmp_path, dalla_fila):
+    assert sf.compiti_aperti(tmp_path) == 0
+    sf.accoda(tmp_path, "in corso")
+    sf.metti_in_fila(tmp_path, "uno")
+    sf.metti_in_fila(tmp_path, "due")
+    assert sf.compiti_aperti(tmp_path) == 3
+
+
+def test_avvia_prossimo_chiede_pronto(tmp_path, dalla_fila):
+    """R-1030-2: col forte spento, il tetto del giorno o le notifiche finite la fila non parte."""
+    b, _ = sf.metti_in_fila(tmp_path, "in fila")
+    chiesti = []
+    assert sf.avvia_prossimo(tmp_path, pronto=lambda: chiesti.append(1) or "forte spento") is None
+    assert dalla_fila == [] and chiesti == [1] and _job(tmp_path, b)["stato"] == sf.IN_ATTESA
+    assert sf.avvia_prossimo(tmp_path, pronto=lambda: None) == b and dalla_fila == [b]
+
+
+def test_fila_vuota_niente_lock_ne_pronto(tmp_path, monkeypatch):
+    """R-1030-3: a ogni inizio turno, con la fila vuota, niente lock (bloccante) né controlli.
+    R-1031-4: le chiamate si registrano (un'eccezione la inghiottirebbe il §9)."""
+    (tmp_path / sf.CARTELLA).mkdir(mode=0o700)
+    chiamate = []
+    monkeypatch.setattr(sf, "_lock_esclusivo", lambda c: chiamate.append("lock"))
+    assert sf.avvia_prossimo(tmp_path, pronto=lambda: chiamate.append("pronto")) is None
+    sf.controlla(tmp_path, pronto=lambda: chiamate.append("pronto"), operatore=True)
+    assert chiamate == []
+
+
+def test_pausa_dopo_avvio_fallito_e_tolta_da_ferma(tmp_path, monkeypatch):
+    monkeypatch.setattr(sf, "notifica_possibile", lambda root, in_piu=0: None)
+    monkeypatch.setattr(sf, "_avvia_dalla_fila",
+                        lambda root, ident: (_ for _ in ()).throw(OSError("no")))
+    sf.metti_in_fila(tmp_path, "uno")
+    sf.metti_in_fila(tmp_path, "due")
+    assert sf.avvia_prossimo(tmp_path, _avvisi()[1]) is None and sf._in_pausa(tmp_path)
+    assert sf.avvia_prossimo(tmp_path) is None  # in pausa: niente secondo tentativo
+    sf.ferma(tmp_path, _avvisi()[1])
+    assert not sf._in_pausa(tmp_path) and sf.in_fila(tmp_path) == []
+
+
+def test_esegui_riuscito_ma_tetto_del_forte_niente_prossimo(tmp_path, dalla_fila):
+    class _KernelAlTetto(_Kernel):
+        def motivo_sottofondo_fermo(self):
+            return "tetto del cervello forte di oggi raggiunto"
+    a, _ = sf.accoda(tmp_path, "primo")
+    b, _ = sf.metti_in_fila(tmp_path, "secondo")
+    assert sf.esegui(tmp_path, a, lambda: _KernelAlTetto(), _avvisi()[1]) == 0
+    assert dalla_fila == [] and _job(tmp_path, b)["stato"] == sf.IN_ATTESA
+    assert not sf._in_pausa(tmp_path)  # non è un fallimento: riparte quando il tetto lo permette
+
+
+@pytest.mark.parametrize("kernel,atteso", [
+    (None, "NOTIFICHE"),
+    (type("K", (), {"motivo_sottofondo_fermo": lambda self: None})(), None),
+    (type("K", (), {"motivo_sottofondo_fermo": lambda self: 1 / 0})(), "controllo non riuscito"),
+])
+def test_motivo_dal_kernel(tmp_path, monkeypatch, kernel, atteso):
+    monkeypatch.setattr(sf, "notifica_possibile", lambda root, in_piu=0: "NOTIFICHE")
+    motivo = sf._motivo_dal_kernel(kernel, tmp_path)
+    assert motivo == atteso if atteso in (None, "NOTIFICHE") else atteso in motivo
+
+
+def _lavoratore_coda(root, log):
+    """R-1030-4: un processo che fa partire compiti dalla fila finché ce ne sono."""
+    def finto(r, ident):
+        with open(log, "a", encoding="utf-8") as f:
+            f.write(ident + "\n")
+        p = Path(r) / sf.CARTELLA / f"{ident}.json"
+        j = json.loads(p.read_text(encoding="utf-8"))
+        j["stato"] = "ok"
+        sf._scrivi_privato(p, j)
+        try:
+            (Path(r) / sf.CARTELLA / sf.ATTIVO).unlink()
+        except FileNotFoundError:
+            pass
+    sf._avvia_dalla_fila = finto
+    fine = time.time() + 15
+    while time.time() < fine and (sf.in_fila(Path(root))
+                                  or (Path(root) / sf.CARTELLA / sf.ATTIVO).exists()):
+        sf.avvia_prossimo(Path(root))
+
+
+@pytest.mark.skipif(sf.fcntl is None, reason="niente fcntl: niente lock")
+def test_piu_processi_ogni_compito_parte_una_volta(tmp_path, monkeypatch):
+    """R-1030-4: più processi che chiamano avvia_prossimo insieme (fine di un compito, inizio
+    turno, avvio): ogni compito in fila parte una volta sola (lock della coda)."""
+    import multiprocessing as mp
+    monkeypatch.setenv("GAS_SOTTOFONDO_CODA", "9")
+    for i in range(9):
+        sf.metti_in_fila(tmp_path, f"compito {i}")
+    log = tmp_path / "avvii.log"
+    ctx = mp.get_context("fork")
+    processi = [ctx.Process(target=_lavoratore_coda, args=(str(tmp_path), str(log)))
+                for _ in range(6)]
+    for p in processi:
+        p.start()
+    for p in processi:
+        p.join(30)
+    righe = log.read_text(encoding="utf-8").split()
+    assert len(righe) == 9 and len(set(righe)) == 9
+
+
+def test_pausa_scritta_prima_di_liberare_il_posto(tmp_path, dalla_fila):
+    """R-1031-1: mentre parte l'avviso del fallimento (rete lenta) un altro processo che prova
+    a far partire la fila trova già la pausa: non parte niente."""
+    a, _ = sf.accoda(tmp_path, "primo")
+    sf.metti_in_fila(tmp_path, "secondo")
+    tentativi = []
+    avvisa = lambda testo, root: tentativi.append(sf.avvia_prossimo(Path(root)))  # noqa: E731
+    rotto = _Kernel(eventi=[{"type": "error", "content": "Pipeline esausta"}])
+    assert sf.esegui(tmp_path, a, lambda: rotto, avvisa) == 1
+    assert tentativi == [None] and dalla_fila == [] and sf._in_pausa(tmp_path)
+
+
+def test_eccezione_in_esegui_mette_in_pausa(tmp_path, dalla_fila, monkeypatch):
+    a, _ = sf.accoda(tmp_path, "primo")
+    sf.metti_in_fila(tmp_path, "secondo")
+    monkeypatch.setattr(sf, "_esegui", lambda *a, **k: 1 / 0)
+    assert sf.esegui(tmp_path, a, lambda: _Kernel(), _avvisi()[1]) == 1
+    assert sf._in_pausa(tmp_path) and dalla_fila == []
+
+
+def test_compito_morto_ripulito_mette_in_pausa(tmp_path, dalla_fila):
+    a, _ = sf.accoda(tmp_path, "primo")
+    (tmp_path / sf.CARTELLA / sf.ATTIVO).write_text(
+        json.dumps({"id": a, "pid": 2 ** 22 + 12345, "creato": time.time()}), encoding="utf-8")
+    b, _ = sf.metti_in_fila(tmp_path, "secondo")
+    inviati, avvisa = _avvisi()
+    sf.controlla(tmp_path, avvisa)  # riprese spente: «ko» con avviso, la fila in pausa
+    assert _job(tmp_path, a)["stato"] == "ko" and sf._in_pausa(tmp_path) and dalla_fila == []
+    sf.controlla(tmp_path, avvisa, operatore=True)
+    assert dalla_fila == [b]
+
+
+def test_tetto_duro_mette_in_pausa(tmp_path, dalla_fila, _tetto):
+    a, _ = sf.accoda(tmp_path, "lungo")
+    sf.metti_in_fila(tmp_path, "dopo")
+
+    class _Appeso:
+        def run_turn(self, prompt, **kw):
+            _tetto.fn()
+            yield {"type": "final", "content": "tardi"}
+    assert sf.esegui(tmp_path, a, lambda: _Appeso(), _avvisi()[1]) == 1
+    assert sf._in_pausa(tmp_path) and dalla_fila == []
+
+
+def test_riprendi_al_boot_chiede_pronto(tmp_path, dalla_fila):
+    """R-1031-2: all'avvio il comando passa il controllo dell'interruttore del forte."""
+    (tmp_path / "gas.py").write_text("", encoding="utf-8")
+    b, _ = sf.metti_in_fila(tmp_path, "in fila")
+    ok, _ = sf.riprendi_al_boot(tmp_path, rete=lambda: True, forte=lambda: True,
+                                pronto=lambda: "cervello forte spento (GAS_CLAUDE_CLI)")
+    assert dalla_fila == [] and _job(tmp_path, b)["stato"] == sf.IN_ATTESA
+
+
+def test_elenco_coda_dice_la_pausa(tmp_path, dalla_fila):
+    """R-1031-5: con la fila in pausa /coda lo dice."""
+    sf.metti_in_fila(tmp_path, "in fila")
+    assert "pausa" not in sf.elenco_coda(tmp_path)
+    sf._metti_in_pausa(tmp_path)
+    assert "La coda è in pausa dopo un compito non riuscito" in sf.elenco_coda(tmp_path)
