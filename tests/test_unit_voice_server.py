@@ -44,7 +44,8 @@ class _MockKernel:
         self._events = events or [{"type": "final", "content": "risposta di test"}]
         self._raise = raise_exc
 
-    def run_turn(self, prompt: str) -> Generator[dict, None, None]:
+    def run_turn(self, prompt: str, **kw: Any) -> Generator[dict, None, None]:
+        # R-1006R7M-2: il server passa sempre mittente_operatore=True
         if self._raise is not None:
             raise self._raise
         yield from self._events
@@ -114,7 +115,8 @@ class TestTV2NoAuth:
     def test_no_auth_kernel_not_invoked(self, monkeypatch):
         # Sostituiamo run_turn con un tracciante — non deve mai essere chiamato.
         called = []
-        self.kernel.run_turn = lambda p: called.append(p) or iter([])
+        # review #1012: accetta i kw (mittente_operatore), se no il test diventa vacuo
+        self.kernel.run_turn = lambda p, **kw: called.append(p) or iter([])
         _post(self.port, {"prompt": "ciao"}, headers={})
         assert called == [], "run_turn NON deve essere invocato su richiesta non autenticata"
 
@@ -263,9 +265,9 @@ class TestTV6KernelSingleInstance:
 
         original_run_turn = self.kernel.run_turn
 
-        def patched_run_turn(prompt: str):
+        def patched_run_turn(prompt: str, **kw):
             kernel_ids.append(id(self.kernel))
-            return original_run_turn(prompt)
+            return original_run_turn(prompt, **kw)
 
         self.kernel.run_turn = patched_run_turn
 
@@ -397,7 +399,9 @@ def test_forte_dalla_voce(monkeypatch):
         assert st == 400 and "Uso: /forte" in body["error"]
     finally:
         server.shutdown()
-    assert visti == [("analizza", {"cervello": "forte"}), ("ciao", {})]
+    # R-1006R7M-2: al server voce (col token) parla l'operatore
+    assert visti == [("analizza", {"cervello": "forte", "mittente_operatore": True}),
+                     ("ciao", {"mittente_operatore": True})]
 
 
 # ---------------------------------------------------------------------------
@@ -482,7 +486,7 @@ def test_v1_server_gas_voce_forte_e_uso(monkeypatch):
         assert st == 400 and "«forte <richiesta>»" in body["error"]
     finally:
         server.shutdown()
-    assert visti == [("ciao", {"cervello": "forte"})]
+    assert visti == [("ciao", {"cervello": "forte", "mittente_operatore": True})]
 
 
 def test_v1_server_forte_fermo_errore_dichiarato(monkeypatch):
@@ -501,7 +505,7 @@ def test_v1_server_forte_fermo_errore_dichiarato(monkeypatch):
     finally:
         server.shutdown()
     assert st == 500 and "Cervello forte fermo" in body["error"]
-    assert visti == [{"cervello": "forte"}]
+    assert visti == [{"cervello": "forte", "mittente_operatore": True}]
 
 
 def test_v1_run_server_carica_il_dotenv(monkeypatch, capsys):
@@ -2196,7 +2200,7 @@ class TestR8Limiti:
         monkeypatch.setenv("GAS_VOICE_MAX_FALLITI", "2")
         chiamate = []
         orig = self.kernel.run_turn
-        self.kernel.run_turn = lambda p: chiamate.append(p) or orig(p)
+        self.kernel.run_turn = lambda p, **kw: chiamate.append(p) or orig(p, **kw)
         stati = [self._con_host("evil.example:8765", "sbagliato") for _ in range(5)]
         assert stati == [403] * 5
         assert self._con_host("evil.example", self.TOKEN) == 403
@@ -2240,7 +2244,7 @@ class TestR8Limiti:
         monkeypatch.setenv("GAS_VOICE_MAX_TESTO_ORA", "2")
         chiamate = []
         orig = self.kernel.run_turn
-        self.kernel.run_turn = lambda p: chiamate.append(p) or orig(p)
+        self.kernel.run_turn = lambda p, **kw: chiamate.append(p) or orig(p, **kw)
         assert self._giusto()[0] == 200 and self._giusto()[0] == 200
         status, body = self._giusto()
         assert status == 429 and "GAS_VOICE_MAX_TESTO_ORA" in body["error"]

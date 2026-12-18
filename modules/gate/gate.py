@@ -70,8 +70,9 @@ GATE_ALLOWLIST: dict[str, GateClass] = {
     # Notifica all'operatore (R6, 2026-11-02): stessa regola, una pagina o una mail
     # lette nel turno non possono far partire un messaggio senza la firma.
     "avvisa_operatore":       GateClass.UNCERTAIN,
-    # Fetta 3 (2026-11-06): compito in sottofondo, offerto solo a voce; alla firma se la
-    # finestra contiene input esterno (anche un seguito a voce).
+    # Fetta 3 (2026-11-06): compito in sottofondo, offerto nei turni dell'operatore (a voce;
+    # dal 2026-12-17 anche a testo, prova M1); alla firma se la finestra contiene input
+    # esterno (anche un seguito a voce).
     "in_sottofondo":          GateClass.UNCERTAIN,
     # R7 fetta 5 (2026-11-29): segna un passo del piano del compito in sottofondo; scrive
     # solo lo stato del piano del compito in corso. Argomenti fissi (vedi gate_classify).

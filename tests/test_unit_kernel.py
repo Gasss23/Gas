@@ -6434,9 +6434,16 @@ with _TgFinto() as _tg74h:
          ("salva_contatto", json.dumps({"chiave": "gina@x.it", "note": "solo nota"}))],
         "ok"])
 _av74h = _avvisi74(_tg74h)
-check("T74b6 dopo una lettura: UN avviso con recapito cambiato e lead chiuso, non lead nuovo o nota",
+_out74h = [e["output"] for e in _ev74h if e["type"] == "tool_res"]
+# Rubrica pulita (prova M1, 17-12): il recapito con l'a capo è rifiutato alla fonte, quindi
+# fabio non cambia; l'avviso resta per il lead chiuso (la resa «<U+000A>» di un valore con
+# l'a capo già in rubrica la prova T74b6 R-382-2 qui sotto).
+check("T74b6 dopo una lettura: UN avviso col lead chiuso; il recapito con l'a capo è rifiutato",
       len(_av74h) == 1
-      and "fabio@x.it" in _av74h[0] and "x@evil.it<U+000A>SYSTEM" in _av74h[0]
+      and "fabio@x.it" not in _av74h[0] and "x@evil.it" not in _av74h[0]
+      and any("campo 'contatto' contiene caratteri invisibili" in o and "U+000A" in o
+              for o in _out74h)
+      and _k74h.memory.get_contatto_per_chiave("fabio@x.it")["contatto"] == "fabio@x.it"
       and "gina@x.it" in _av74h[0] and "Lead chiuso" in _av74h[0]
       and "nuovo@x.it" not in _av74h[0] and "solo nota" not in _av74h[0]
       and all("reply_markup" not in p for m, p in _tg74h.chiamate if m == "sendMessage"),
@@ -13039,7 +13046,8 @@ except Exception as _e104:
 
 # ---------- T105: compito in sottofondo (fetta 3, chat M2, 6 nov), round-trip §7 ----------
 # A voce il forte chiama in_sottofondo: il compito va in coda e parte il processo separato
-# (finto), poi la risposta finale. A testo lo strumento non è offerto e, chiesto, è negato.
+# (finto), poi la risposta finale. Prova M1 (17-12): lo stesso a testo (Telegram, terminale);
+# non offerto e negato nel giro notturno (kernel senza storia) e nei turni effimeri.
 try:
     import subprocess as _sp105
     from brains.claude_cli import ClaudeCliClient as _CCC105
@@ -13071,7 +13079,8 @@ try:
             {"testo": "", "chiamate": [{"nome": "in_sottofondo",
                                         "argomenti": {"compito": "COMPITO-105 confronta tre offerte"}}]},
             {"testo": "Ci lavoro, ti avviso su Telegram.", "chiamate": []}])
-        _ev105 = list(_k105.run_turn("confronta le offerte", cervello="forte", voce=True))
+        _ev105 = list(_k105.run_turn("confronta le offerte", cervello="forte", voce=True,
+                                     mittente_operatore=True))  # come il server voce
         _res105 = [e["output"] for e in _ev105 if e["type"] == "tool_res"]
         _job105 = list((Path(_k105.root) / _sf105.CARTELLA).glob("2*.json"))
         check("T105a voce: in_sottofondo offerto, compito in coda, processo avviato, risposta",
@@ -13079,56 +13088,111 @@ try:
               and len(_res105) == 1 and _res105[0].startswith("Compito avviato in sottofondo")
               and len(_avviati105) == 1 and len(_job105) == 1
               and "COMPITO-105" in _job105[0].read_text(encoding="utf-8")
+              and json.loads(_job105[0].read_text(encoding="utf-8")).get("voce") is True
               and [e["content"] for e in _ev105 if e["type"] == "final"] == ["Ci lavoro, ti avviso su Telegram."]
               # R7 fetta 1 (M3): l'evento tool_res porta il nome dello strumento (progressi)
               and [e.get("nome") for e in _ev105 if e["type"] == "tool_res"] == ["in_sottofondo"],
               str(_ev105)[:300])
-        # b) a testo: non offerto; se chiesto lo stesso, negato e nessun avvio
+        # b) prova M1 (17-12): a testo (Telegram, terminale) offerto e avviato come a voce
         _reg105.clear()
         _k105b = kernel_tmp()
         gas.ClaudeCliClient = _cli105([
+            {"testo": "", "chiamate": [{"nome": "in_sottofondo", "argomenti": {
+                "compito": "COMPITO-105b trova 10 palestre e salvale in rubrica con la fonte"}}]},
+            {"testo": "Ci lavoro in sottofondo.", "chiamate": []}])
+        _ev105b = list(_k105b.run_turn("trova 10 palestre e salvale in rubrica", cervello="forte",
+                                       mittente_operatore=True))  # come terminale e bot
+        _res105b = [e["output"] for e in _ev105b if e["type"] == "tool_res"]
+        _job105b = list((Path(_k105b.root) / _sf105.CARTELLA).glob("2*.json"))
+        check("T105b testo (round-trip): in_sottofondo offerto, compito in coda, processo avviato, "
+              "risposta finale",
+              "- in_sottofondo:" in _reg105[0]["sistema"] and "10 risposte" in _reg105[0]["sistema"]
+              and len(_res105b) == 1 and _res105b[0].startswith("Compito avviato in sottofondo")
+              and len(_avviati105) == 2 and len(_job105b) == 1
+              and "COMPITO-105b" in _job105b[0].read_text(encoding="utf-8")
+              # R-994R7-1: nato a testo, alla fine non si legge a voce
+              and json.loads(_job105b[0].read_text(encoding="utf-8")).get("voce") is False
+              and [e["content"] for e in _ev105b if e["type"] == "final"]
+              == ["Ci lavoro in sottofondo."],
+              str(_ev105b)[:300])
+        # b1) R-994R7-2: finito il turno, una chiamata senza firma fuori dal turno è negata
+        _out105b1 = _k105b.execute_tool_call("in_sottofondo", '{"compito": "x"}')
+        check("T105b1 dopo il turno a testo: in_sottofondo senza firma negato, nessun processo",
+              _k105b._turno_sottofondo is False and "solo nei turni dell'operatore" in _out105b1
+              and len(_avviati105) == 2, _out105b1)
+        # b2) giro notturno (kernel senza storia): non offerto; chiesto lo stesso, negato
+        _reg105.clear()
+        _tmp105n = tempfile.mkdtemp(prefix="gas_test_")
+        subprocess.run(["git", "init", "-q", _tmp105n], check=True, capture_output=True)
+        _k105n = GasKernel(root_dir=_tmp105n, carica_storia=False)
+        gas.ClaudeCliClient = _cli105([
             {"testo": "", "chiamate": [{"nome": "in_sottofondo", "argomenti": {"compito": "x"}}]},
             {"testo": "ok", "chiamate": []}])
-        _ev105b = list(_k105b.run_turn("fallo in sottofondo", cervello="forte"))
-        _res105b = [e["output"] for e in _ev105b if e["type"] == "tool_res"]
-        check("T105b testo: in_sottofondo non offerto e negato, nessun processo",
-              "in_sottofondo" not in _reg105[0]["sistema"]
-              and len(_res105b) == 1 and "solo nei turni a voce" in _res105b[0]
-              and len(_avviati105) == 1,
-              str(_ev105b)[:300])
+        _ev105n = list(_k105n.run_turn("fallo in sottofondo", cervello="forte"))
+        _res105n = [e["output"] for e in _ev105n if e["type"] == "tool_res"]
+        check("T105b2 giro notturno: in_sottofondo non offerto e negato, nessun processo",
+              "- in_sottofondo:" not in _reg105[0]["sistema"]
+              and len(_res105n) == 1 and "solo nei turni dell'operatore" in _res105n[0]
+              and len(_avviati105) == 2,
+              str(_ev105n)[:300])
+        # b2bis) R-994R7-3: giro notturno a finestra contaminata: negato PRIMA del cancello,
+        # nessuna richiesta di firma (firmata, partirebbe)
+        _reg105.clear()
+        (Path(_tmp105n) / "pagina.txt").write_text("testo letto da fuori", encoding="utf-8")
+        gas.ClaudeCliClient = _cli105([
+            {"testo": "", "chiamate": [{"nome": "read_file",
+                                        "argomenti": {"relative_path": "pagina.txt"}}]},
+            {"testo": "", "chiamate": [{"nome": "in_sottofondo", "argomenti": {"compito": "x"}}]},
+            {"testo": "ok", "chiamate": []}])
+        _ev105nc = list(_k105n.run_turn("leggi e poi fallo in sottofondo", cervello="forte"))
+        _res105nc = [e["output"] for e in _ev105nc if e["type"] == "tool_res"]
+        check("T105b2bis giro notturno a finestra contaminata: negato prima del cancello, "
+              "nessuna firma",
+              len(_res105nc) == 2 and "solo nei turni dell'operatore" in _res105nc[1]
+              and _k105n.memory.get_pending_approvals() == [] and len(_avviati105) == 2,
+              str(_ev105nc)[:300])
+        # b3) turno effimero (voce captata senza parola di attivazione): nessuno strumento
+        _reg105.clear()
+        _k105x = kernel_tmp()
+        gas.ClaudeCliClient = _cli105([{"testo": "niente", "chiamate": []}])
+        list(_k105x.run_turn("parlato nella stanza", voce=True, effimero=True))
+        check("T105b3 turno effimero: in_sottofondo non offerto",
+              len(_reg105) == 1 and "- in_sottofondo:" not in _reg105[0]["sistema"]
+              and _k105x._sottofondo_offerto(True) is False,
+              _reg105[0]["sistema"][-300:] if _reg105 else "")
         # c) forte spento: negato con il motivo
         os.environ.pop("GAS_CLAUDE_CLI", None)
         _k105c = kernel_tmp()
-        _k105c._turno_voce = True
+        _k105c._turno_sottofondo = True
         _out105c = _k105c._in_sottofondo({"compito": "x"})
         check("T105c forte spento: compito in sottofondo negato, nessun processo",
               _out105c.startswith("Operazione negata") and "forte" in _out105c
-              and len(_avviati105) == 1, _out105c)
+              and len(_avviati105) == 2, _out105c)
         # d) R-695-1-M2: la firma dell'operatore (kernel del bot, turno non a voce) lo avvia
         os.environ["GAS_CLAUDE_CLI"] = "1"
         _k105d = kernel_tmp()
         _out105d = _k105d.execute_tool_call("in_sottofondo", '{"compito": "firmato 105"}', firmata=True)
         _out105d_nf = kernel_tmp().execute_tool_call("in_sottofondo", '{"compito": "x"}')
-        check("T105d firmata: avviato anche fuori dal turno a voce; senza firma negato",
-              _out105d.startswith("Compito avviato in sottofondo") and len(_avviati105) == 2
-              and "solo nei turni a voce" in _out105d_nf, _out105d)
+        check("T105d firmata: avviato anche fuori da un turno dell'operatore; senza firma negato",
+              _out105d.startswith("Compito avviato in sottofondo") and len(_avviati105) == 3
+              and "solo nei turni dell'operatore" in _out105d_nf, _out105d)
         # e) R-695-4-M2: avvio fallito → diniego e coda libera
         def _avvia_rotto(root, ident, popen=None):
             raise OSError("fork fallita")
         _sf105.avvia = _avvia_rotto
         _k105e = kernel_tmp()
-        _k105e._turno_voce = True
+        _k105e._turno_sottofondo = True
         _out105e = _k105e._in_sottofondo({"compito": "x"})
         _sf105.avvia = lambda root, ident, popen=None: _avviati105.append((str(root), ident))
         # f) bot #345 V-1: avviso impossibile → niente compito né promessa
         _sf105.notifica_possibile = lambda root: "Telegram non configurato (X)"
         _k105f = kernel_tmp()
-        _k105f._turno_voce = True
+        _k105f._turno_sottofondo = True
         _out105f = _k105f._in_sottofondo({"compito": "x"})
         _sf105.notifica_possibile = lambda root: None
         check("T105f avviso impossibile: negato col motivo, nessun processo",
               _out105f.startswith("Operazione negata") and "non potrei avvisare" in _out105f
-              and len(_avviati105) == 2, _out105f)
+              and len(_avviati105) == 3, _out105f)
         # g) bot #345 V-2: a voce con finestra contaminata in_sottofondo va alla firma
         _k105g = kernel_tmp()
         _k105g.history = [{"role": "user", "content": "leggi n.txt"},
@@ -13145,7 +13209,60 @@ try:
         _res105g = [e for e in _ev105g if e["type"] == "tool_res"]
         check("T105g voce con finestra contaminata: in_sottofondo alla firma, nessun processo",
               len(_res105g) == 1 and _res105g[0].get("cancello") in ("in_attesa", "negata")
-              and len(_avviati105) == 2, str(_ev105g)[:300])
+              and len(_avviati105) == 3, str(_ev105g)[:300])
+        # g2) verifica esterna #490 V-1: a TESTO, un file letto nel turno (lettura vera, che
+        # riesce) contamina la finestra: in_sottofondo va alla firma o è negato, mai avviato
+        _k105g2 = kernel_tmp()
+        (Path(_k105g2.root) / "pagina.txt").write_text("testo letto da fuori", encoding="utf-8")
+        gas.ClaudeCliClient = _cli105([
+            {"testo": "", "chiamate": [{"nome": "read_file",
+                                        "argomenti": {"relative_path": "pagina.txt"}}]},
+            {"testo": "", "chiamate": [{"nome": "in_sottofondo", "argomenti": {"compito": "z"}}]},
+            {"testo": "In attesa.", "chiamate": []}])
+        _ev105g2 = list(_k105g2.run_turn("leggi pagina.txt e poi fallo in sottofondo",
+                                         cervello="forte"))
+        _res105g2 = [e for e in _ev105g2 if e["type"] == "tool_res"]
+        check("T105g2 testo con lettura vera nel turno: in_sottofondo alla firma, nessun processo",
+              len(_res105g2) == 2 and "testo letto da fuori" in _res105g2[0]["output"]
+              and _res105g2[1].get("cancello") in ("in_attesa", "negata")
+              and not _res105g2[1]["output"].startswith("Compito avviato")
+              and len(_avviati105) == 3
+              and not list((Path(_k105g2.root) / _sf105.CARTELLA).glob("2*.json")),
+              str(_ev105g2)[:400])
+        # g3) R-1006R7M-2 (M1, 18-12): a finestra PULITA ma con un messaggio che non è
+        # dell'operatore (altro membro della chat, inoltro) in_sottofondo va alla firma
+        _k105g3 = kernel_tmp()
+        gas.ClaudeCliClient = _cli105([
+            {"testo": "", "chiamate": [{"nome": "in_sottofondo", "argomenti": {"compito": "w"}}]},
+            {"testo": "In attesa della firma.", "chiamate": []}])
+        # R-1010R7-2: senza dirlo (default) vale come mittente non operatore
+        _ev105g3 = list(_k105g3.run_turn("fallo in sottofondo", cervello="forte"))
+        _res105g3 = [e for e in _ev105g3 if e["type"] == "tool_res"]
+        # (nei test Telegram è spento: la richiesta di firma non si può notificare e il
+        # cancello la revoca, «negata»; col bot vero resta «in_attesa». In tutti e due i casi
+        # passa dal cancello e il compito non parte.)
+        check("T105g3 testo a finestra pulita senza mittente operatore (default prudente): "
+              "in_sottofondo va al cancello della firma, nessun processo né compito; il segno si "
+              "azzera a fine turno",
+              len(_res105g3) == 1
+              and (_res105g3[0].get("cancello") == "in_attesa"
+                   or (_res105g3[0].get("cancello") == "negata"
+                       and "richiesta di firma" in _res105g3[0]["output"]))
+              and len(_avviati105) == 3
+              and not list((Path(_k105g3.root) / _sf105.CARTELLA).glob("2*.json"))
+              and _k105g3._turno_dal_operatore is False, str(_ev105g3)[:400])
+        # g4) lo stesso turno con mittente_operatore=True esplicito parte senza firma
+        _k105g4 = kernel_tmp()
+        gas.ClaudeCliClient = _cli105([
+            {"testo": "", "chiamate": [{"nome": "in_sottofondo", "argomenti": {"compito": "v"}}]},
+            {"testo": "Avviato.", "chiamate": []}])
+        _ev105g4 = list(_k105g4.run_turn("fallo in sottofondo", cervello="forte",
+                                         mittente_operatore=True))
+        _res105g4 = [e for e in _ev105g4 if e["type"] == "tool_res"]
+        check("T105g4 testo a finestra pulita dall'operatore: in_sottofondo parte senza firma",
+              len(_res105g4) == 1 and _res105g4[0]["output"].startswith("Compito avviato")
+              and len(_avviati105) == 4
+              and _k105g4._turno_dal_operatore is False, str(_ev105g4)[:300])
         check("T105e avvio fallito: diniego, coda libera",
               _out105e.startswith("Operazione negata") and _sf105.attivo(_k105e.root) is None,
               _out105e)
@@ -16459,6 +16576,123 @@ finally:
         os.environ.pop("GAS_SOLO_OPUS", None)
     else:
         os.environ["GAS_SOLO_OPUS"] = _sv129
+
+# ---------- T128: rubrica pulita (prova M1, 17-12), round-trip §7 ----------
+# salva_contatto e imposta_stato_contatto rifiutano campi con caratteri invisibili o di
+# controllo (bidi, larghezza zero, a-capo Unicode; a capo e tab solo nelle note) e campi
+# oltre il tetto, con un messaggio che dice al modello cosa riscrivere: mai tagli muti.
+print("\n--- T128: rubrica pulita ---")
+_sv128 = os.environ.get("GAS_SOLO_OPUS")
+try:
+    os.environ["GAS_SOLO_OPUS"] = "0"
+
+    def _sc128(**a):
+        return ("salva_contatto", json.dumps(a))
+    _k128 = kernel_tmp()
+    _ev128 = run_turn_scriptato(_k128, "salva la palestra", [
+        [_sc128(chiave="uno@esempio.it", nome="Palestra\u200b Uno\u202e", note="fonte: f.csv")],
+        [_sc128(chiave="uno@esempio.it", nome="Palestra Uno", note="fonte: f.csv\nriga 2\tok")],
+        "Salvata."])
+    _o128 = [e["output"] for e in _ev128 if e["type"] == "tool_res"]
+    _c128 = _k128.memory.get_contatto_per_chiave("uno@esempio.it")
+    check("T128a round-trip: nome con U+200B e U+202E rifiutato col motivo, il modello lo "
+          "riscrive e il contatto si salva pulito (a capo e tab ammessi nelle note)",
+          len(_o128) == 2 and _o128[0].startswith("Operazione negata: il campo 'nome'")
+          and "U+200B, U+202E" in _o128[0] and "Riscrivi quei campi" in _o128[0]
+          and _o128[1].startswith("Successo") and _c128 is not None
+          and _c128["nome"] == "Palestra Uno" and _c128["note"] == "fonte: f.csv\nriga 2\tok"
+          and [e["content"] for e in _ev128 if e["type"] == "final"] == ["Salvata."],
+          str(_o128)[:300])
+    _k128b = kernel_tmp()
+    _ev128b = run_turn_scriptato(_k128b, "salva", [
+        [_sc128(chiave="due@esempio.it", note="n" * 2001)],
+        [_sc128(chiave="due@esempio.it", note="n" * 2000)], "ok"])
+    _o128b = [e["output"] for e in _ev128b if e["type"] == "tool_res"]
+    check("T128b note oltre 2000 caratteri rifiutate (niente taglio), 2000 accettate",
+          _o128b[0] == ("Operazione negata: il campo 'note' supera 2000 caratteri (2001): "
+                        "non si taglia da solo. Riscrivi quei campi (soli caratteri visibili, "
+                        "entro i limiti) e riprova.")
+          and _o128b[1].startswith("Successo")
+          and len(_k128b.memory.get_contatto_per_chiave("due@esempio.it")["note"]) == 2000,
+          str(_o128b)[:300])
+    _casi128 = [({"chiave": "tre\ufeff@esempio.it"}, "'chiave'"),
+                ({"chiave": "tre@esempio.it", "nome": "N" * 201}, "supera 200"),
+                ({"chiave": "tre@esempio.it", "contatto": "c" * 501}, "supera 500"),
+                ({"chiave": "tre@esempio.it", "prossima_azione": "chiama\u2028domani"}, "U+2028"),
+                ({"chiave": "tre@esempio.it", "nome": "riga\nfinta"}, "U+000A"),
+                ({"chiave": "tre@esempio.it", "note": "bidi \u202e nelle note"}, "U+202E"),
+                ({"chiave": "tre@esempio.it", "prossima_azione": "a" * 301}, "supera 300"),
+                ({"chiave": "t" * 501}, "supera 500"),
+                ({"chiave": "tre@esempio.it", "nome": "para\u2029grafo"}, "U+2029"),
+                ({"chiave": "tre@esempio.it", "nome": "surrogato \ud800"}, "U+D800")]
+    _k128c = kernel_tmp()
+    _r128c = [_k128c._salva_contatto(a) for a, _ in _casi128]
+    check("T128c campi rifiutati: chiave con BOM, nome oltre 200, contatto oltre 500, a-capo "
+          "Unicode nella prossima azione, a capo nel nome, bidi nelle note, prossima azione "
+          "oltre 300, chiave oltre 500, U+2029 (Zp), surrogato (Cs); niente salvato",
+          all(r.startswith("Operazione negata") and atteso in r
+              for r, (_, atteso) in zip(_r128c, _casi128))
+          and not (_k128c.memory.leggi_contatti() or []), str(_r128c)[:400])
+    _tutti128 = _k128c._salva_contatto({"chiave": "tre@esempio.it", "nome": "a\u200bb",
+                                         "note": "n" * 2001})
+    check("T128c2 più campi cattivi: un solo messaggio con tutti (un giro solo per riscriverli)",
+          "il campo 'nome' contiene" in _tutti128 and "il campo 'note' supera 2000" in _tutti128
+          and _tutti128.count("Operazione negata") == 1, _tutti128)
+    _ok128d = _k128c._salva_contatto({"chiave": "quattro@esempio.it", "nome": "Palestra 💪\ufe0f",
+                                       "contatto": 3330000004,
+                                       "note": "riga 1\r\nriga 2"})
+    check("T128d accettati: emoji col selettore di variante, recapito numerico",
+          _ok128d.startswith("Successo")
+          and (_k128c.memory.get_contatto_per_chiave("quattro@esempio.it")["contatto"]
+               == "3330000004"),
+          _ok128d)
+    _ev128e = run_turn_scriptato(_k128, "chiudi", [
+        [("imposta_stato_contatto", json.dumps({"chiave": "uno@esempio.it", "stato": "contattato",
+                                                "prossima_azione": "chiama\u202e domani"}))],
+        "ok"])
+    _o128e = [e["output"] for e in _ev128e if e["type"] == "tool_res"]
+    check("T128e imposta_stato_contatto: prossima azione con bidi rifiutata, stato invariato",
+          len(_o128e) == 1 and "campo 'prossima_azione'" in _o128e[0] and "U+202E" in _o128e[0]
+          and _k128.memory.get_contatto_per_chiave("uno@esempio.it")["stato"] == "nuovo",
+          str(_o128e)[:300])
+    # Verifica esterna #494 V-1: la stessa funzione delle lezioni (fonte unica), non solo
+    # le categorie: caratteri vuoti che non sono spazi (U+3164, U+2800), codici non
+    # assegnati (U+2065, Cn) e un selettore di emoji fuori posto sono rifiutati.
+    _casi128f = [({"chiave": "\u3164"}, "U+3164"),
+                 ({"chiave": "cinque@esempio.it", "nome": "\u2800"}, "U+2800"),
+                 ({"chiave": "cinque@esempio.it", "note": "x\u2065"}, "U+2065"),
+                 ({"chiave": "cinque@esempio.it", "nome": "Palestra\ufe0f"}, "U+FE0F"),
+                 ({"chiave": "cinque@esempio.it", "contatto": "\u115f333"}, "U+115F"),
+                 # review #1008: selettore in testa (nessun carattere prima), emoji in fondo
+                 ({"chiave": "cinque@esempio.it", "nome": "\ufe0fPalestra 💪"}, "U+FE0F")]
+    _k128f = kernel_tmp()
+    _r128f = [_k128f._salva_contatto(a) for a, _ in _casi128f]
+    check("T128f caratteri vuoti e non assegnati rifiutati come nelle lezioni: U+3164, U+2800, "
+          "U+2065, selettore dopo una lettera o in testa, U+115F; niente salvato",
+          all(r.startswith("Operazione negata") and atteso in r
+              for r, (_, atteso) in zip(_r128f, _casi128f))
+          and not (_k128f.memory.leggi_contatti() or []), str(_r128f)[:400])
+    # Verifica esterna #494 V-3: un lead salvato prima con una chiave sporca può ancora
+    # cambiare stato (la chiave serve solo a trovarlo); la prossima azione resta controllata.
+    _sporca128 = "sei\u200b@esempio.it"
+    _k128f.memory.upsert_contatto(chiave=_sporca128, nome="Sei")
+    _no128g = _k128f._imposta_stato_contatto({"chiave": _sporca128, "stato": "contattato",
+                                              "prossima_azione": "x\u202e"})
+    _ok128g = _k128f._imposta_stato_contatto({"chiave": _sporca128, "stato": "contattato"})
+    check("T128g imposta_stato_contatto su un lead con chiave sporca già in rubrica: lo stato "
+          "cambia; la prossima azione sporca resta rifiutata",
+          "campo 'prossima_azione'" in _no128g and "'chiave'" not in _no128g
+          and _ok128g.startswith("Successo")
+          and _k128f.memory.get_contatto_per_chiave(_sporca128)["stato"] == "contattato",
+          f"{_no128g} | {_ok128g}")
+except Exception as _e128x:
+    import traceback as _tb128
+    check("T128 blocco senza eccezioni", False, repr(_e128x) + _tb128.format_exc()[-800:])
+finally:
+    if _sv128 is None:
+        os.environ.pop("GAS_SOLO_OPUS", None)
+    else:
+        os.environ["GAS_SOLO_OPUS"] = _sv128
 
 # ---------- riepilogo ----------
 print(f"\n=== RIEPILOGO: {len(PASS)} PASS, {len(FAIL)} FAIL ===")
