@@ -4274,3 +4274,126 @@ def test_sigterm_la_pagina_esce_ordinata_e_chiude_la_sessione(tmp_path, nome):
             proc.wait()
         server.shutdown()
         server.server_close()
+
+
+# ---- Buongiorno a voce (sotto-chat di M1, 18-12) ----
+
+class _MemFinta:
+    def __init__(self, in_attesa=2, rotta=False):
+        self.in_attesa, self.rotta = in_attesa, rotta
+
+    def conta_approvazioni(self):
+        if self.rotta:
+            raise RuntimeError("db bloccato")
+        return {"in_attesa": self.in_attesa}
+
+
+def test_buongiorno_frase_solo_numeri(tmp_path, monkeypatch):
+    """Firme e compiti in sottofondo come numeri e frasi fisse: mai il titolo né la risposta."""
+    from modules.voice import buongiorno
+    monkeypatch.setenv("GAS_VOCE_BUONGIORNO", "1")
+    _compito_finito(tmp_path, "20261218-080000-aaaaaa", risposta="RISPOSTA SEGRETA")
+    _compito_finito(tmp_path, "20261218-080001-bbbbbb", stato="ko")
+    frase = buongiorno.frase(tmp_path, _MemFinta(2))
+    assert frase == ("Buongiorno. Hai 2 firme in attesa su Telegram. Compiti in sottofondo "
+                     "nelle ultime 24 ore: 1 riuscito, 1 non riuscito.")
+    assert "offerte" not in frase and "SEGRETA" not in frase
+    assert buongiorno.frase(tmp_path, _MemFinta(1)).startswith("Buongiorno. Hai 1 firma in")
+    # memoria rotta: le firme si saltano, il resto resta
+    assert buongiorno.frase(tmp_path, _MemFinta(rotta=True)).startswith(
+        "Buongiorno. Compiti in sottofondo")
+
+
+def test_buongiorno_spento_gia_detto_o_niente_da_dire(tmp_path, monkeypatch):
+    from modules.voice import buongiorno
+    monkeypatch.setenv("GAS_VOCE_BUONGIORNO", "1")
+    assert buongiorno.frase(tmp_path, _MemFinta(0)) == ""  # niente da dire: nessuna frase
+    assert buongiorno.frase(None, _MemFinta(3)) == ""
+    assert buongiorno.frase(tmp_path, _MemFinta(3)) != ""
+    buongiorno.segna_detto(tmp_path)
+    assert buongiorno.gia_detto(tmp_path) and buongiorno.frase(tmp_path, _MemFinta(3)) == ""
+    (tmp_path / buongiorno.STATO).write_text("2000-01-01\n", encoding="utf-8")  # ieri o prima
+    assert buongiorno.frase(tmp_path, _MemFinta(3)) != ""
+    monkeypatch.setenv("GAS_VOCE_BUONGIORNO", "0")
+    assert buongiorno.frase(tmp_path, _MemFinta(3)) == ""
+
+
+def test_buongiorno_alla_prima_attivazione_poi_non_piu(tmp_path, monkeypatch):
+    """A voce: prima della risposta (e dei compiti finiti) il buongiorno, una volta al giorno;
+    il segno si scrive dopo la consegna."""
+    from modules.voice import buongiorno
+    monkeypatch.setenv("GAS_VOCE_BUONGIORNO", "1")
+    _compito_finito(tmp_path, "20261218-080000-cccccc")
+    ct, righe, tts = _voce_a_pezzi("Ciao.", lambda frase, k, v: frase.encode(), root=tmp_path)
+    frasi = [c.args[0] for c in tts.call_args_list]
+    assert frasi[0] == "Buongiorno."
+    assert frasi[1] == "Compiti in sottofondo nelle ultime 24 ore: 1 riuscito, 0 non riusciti."
+    assert frasi[2].startswith("Ho finito il compito in sottofondo") and frasi[-1] == "Ciao."
+    assert buongiorno.gia_detto(tmp_path)
+    ct, righe, tts = _voce_a_pezzi("Ciao.", lambda frase, k, v: frase.encode(), root=tmp_path)
+    assert [c.args[0] for c in tts.call_args_list] == ["Ciao."]
+
+
+def test_buongiorno_non_segnato_se_la_voce_fallisce(tmp_path, monkeypatch):
+    """Senza schermo, sintesi fallita: il buongiorno non risulta detto (si ridice dopo)."""
+    from modules.voice import buongiorno
+    from modules.voice.tts import ElevenLabsTTSError
+    monkeypatch.setenv("GAS_VOCE_BUONGIORNO", "1")
+    _compito_finito(tmp_path, "20261218-080000-dddddd")
+
+    def _rotta(frase, k, v):
+        raise ElevenLabsTTSError(500, "giù")
+    _voce_a_pezzi("Ciao.", _rotta, formato="audio+pezzi", root=tmp_path)
+    assert not buongiorno.gia_detto(tmp_path)
+
+
+def test_buongiorno_nel_seguito_no(tmp_path, monkeypatch):
+    from modules.voice import buongiorno
+    monkeypatch.setenv("GAS_VOCE_BUONGIORNO", "1")
+    _compito_finito(tmp_path, "20261218-080000-eeeeee")
+    ct, righe, tts = _voce_a_pezzi("Ciao.", lambda frase, k, v: frase.encode(), root=tmp_path,
+                                   intestazioni={"X-Gas-Seguito": "1"})
+    assert "Buongiorno" not in " ".join(c.args[0] for c in tts.call_args_list)
+    assert not buongiorno.gia_detto(tmp_path)
+
+
+def test_buongiorno_calcolato_una_volta_per_richiesta(tmp_path, monkeypatch):
+    """R-1046-1: il saluto si calcola alla prima chiamata della richiesta e si riusa: una firma
+    creata dal turno stesso non fa uscire il saluto dopo, a metà di una risposta già partita."""
+    from modules.voice.server import VoiceHandler
+    monkeypatch.setenv("GAS_VOCE_BUONGIORNO", "1")
+    mem = _MemFinta(0)
+    h = object.__new__(VoiceHandler)
+    h.kernel = type("K", (), {"root": tmp_path, "memory": mem})()
+    assert h._compiti_finiti() == ""  # prima del turno: niente da dire
+    mem.in_attesa = 1  # il turno ha chiesto una firma
+    assert h._compiti_finiti() == ""  # stessa richiesta: il saluto non arriva a metà
+    h2 = object.__new__(VoiceHandler)
+    h2.kernel = h.kernel
+    assert h2._compiti_finiti().startswith("Buongiorno. Hai 1 firma")  # richiesta dopo
+
+
+def test_buongiorno_coda_in_corso_pausa_e_a_orario(tmp_path, monkeypatch):
+    """R-1046-2/3: in corso, in coda, a orario (a parte, come nel mattino) e coda ferma."""
+    import modules.sottofondo as sf
+    from modules.voice import buongiorno
+    monkeypatch.setenv("GAS_VOCE_BUONGIORNO", "1")
+    ident, _ = sf.accoda(tmp_path, "uno in corso")
+    sf.metti_in_fila(tmp_path, "in fila")
+    assert buongiorno.frase(tmp_path) == "Buongiorno. Uno è in corso. In coda: 1."
+    sf._metti_in_pausa(tmp_path)
+    assert buongiorno.frase(tmp_path).endswith("In coda: 1. La coda è ferma: con /coda vedi perché.")
+    monkeypatch.setattr(sf, "resoconto", lambda root, ore=24: {
+        "ok": 0, "ko": 0, "in_corso": False, "in_fila": 0, "a_orario": 2, "in_pausa": False})
+    assert buongiorno.frase(tmp_path) == "Buongiorno. A orario: 2."
+    monkeypatch.setattr(sf, "resoconto", lambda root, ore=24: {"non_letto": True})
+    assert buongiorno.frase(tmp_path) == ""
+
+
+def test_buongiorno_segno_non_scritto_niente_file_temporaneo(tmp_path, monkeypatch):
+    """R-1046-4: se il segno non si scrive, nessun file temporaneo resta in giro."""
+    from modules.voice import buongiorno
+    import os as _os
+    monkeypatch.setattr(_os, "replace", lambda a, b: (_ for _ in ()).throw(OSError("no")))
+    buongiorno.segna_detto(tmp_path)
+    assert list(tmp_path.iterdir()) == []

@@ -13,6 +13,9 @@ _os.environ["GAS_NO_DOTENV"] = "1"
 # Le suite provano la cascata dei cervelli, quindi lo spengono; il caso acceso lo provano
 # i test che lo accendono da sé (kernel T119).
 _os.environ["GAS_SOLO_OPUS"] = "0"
+# Buongiorno a voce (18-12): acceso di default, cambierebbe le frasi attese dalle suite della
+# voce; lo accendono da sé i test che lo provano.
+_os.environ["GAS_VOCE_BUONGIORNO"] = "0"
 
 
 # R-809-2: il kernel legge i clienti del CRM anche dalla cartella del repo

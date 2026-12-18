@@ -1434,7 +1434,13 @@ class VoiceHandler(BaseHTTPRequestHandler):
             self._esiti_voce = esiti_voce or None
             frasi = [frase.strip()] if frase.strip() else []
             frasi += [x["frase"] for x in esiti_voce]
-            return " ".join(frasi).strip()
+            # Buongiorno a voce (M1, 18-12): prima di tutto, una volta al giorno; calcolato una
+            # volta per richiesta (R-1046-1: mai a metà di una risposta già partita)
+            if getattr(self, "_saluto", None) is None:
+                from modules.voice import buongiorno
+                self._saluto = buongiorno.frase(root, getattr(self.kernel, "memory", None))
+            self._buongiorno = bool(self._saluto)
+            return " ".join(([self._saluto] if self._saluto else []) + frasi).strip()
         except Exception as exc:
             log.warning("compiti finiti non letti a voce: %s", exc)
             return ""
@@ -1446,6 +1452,13 @@ class VoiceHandler(BaseHTTPRequestHandler):
         self._finiti_jobs = None
         esiti_voce = getattr(self, "_esiti_voce", None)
         self._esiti_voce = None
+        if getattr(self, "_buongiorno", False):  # buongiorno a voce: detto, non si ripete oggi
+            self._buongiorno = False
+            try:
+                from modules.voice import buongiorno
+                buongiorno.segna_detto(getattr(self.kernel, "root", None))
+            except Exception as exc:  # §9
+                log.warning("segno del buongiorno non scritto: %s", exc)
         if jobs:
             try:
                 from modules import sottofondo
