@@ -6335,6 +6335,10 @@ class GasKernel:
         _turno_fine_scritto = False
         _turno_classe = "semplice"  # aggiornato da classifica_compito (vedi sotto)
         _turno_budget = False  # V-2 bot #191: turno fermato dal budget giornaliero
+        # R7 fetta 6 (prova M1, 17-12): True se il turno finisce senza risposta perché ha usato
+        # tutte le chiamate al modello (§8); il compito in sottofondo lo legge per continuare
+        # il piano in un turno nuovo invece di chiudersi «non riuscito»
+        self.turno_al_tetto_chiamate = False
         _avvisi_lead: List[str] = []  # V-1 bot #225: un solo avviso Telegram a fine turno
         _lead_nuovi = 0  # V-1 bot #225 (2° giro): lead creati dopo una lettura
         self._file_delicati_turno = []  # R-223-2: file nuovi delicati, avviso a fine turno
@@ -6515,6 +6519,7 @@ class GasKernel:
                 if _tetto_turno:
                     break
                 if _chiamate_turno >= self.MAX_CHIAMATE_TURNO:
+                    self.turno_al_tetto_chiamate = True  # R7 fetta 6
                     _motivi.append(f"tetto di {self.MAX_CHIAMATE_TURNO} chiamate al modello "
                                    f"per turno raggiunto: {name} e successivi non provati")
                     break
@@ -6616,6 +6621,7 @@ class GasKernel:
                         # controlla il giro esterno), quindi qui il rung è già «tentato».
                         if _chiamate_turno >= self.MAX_CHIAMATE_TURNO:
                             _tetto_turno = True
+                            self.turno_al_tetto_chiamate = True  # R7 fetta 6
                             logging.warning(f"tetto di {self.MAX_CHIAMATE_TURNO} chiamate per "
                                             f"turno raggiunto su {name}: turno fermato")
                             _motivi.append(f"{name}: tetto di {self.MAX_CHIAMATE_TURNO} "
@@ -6854,6 +6860,7 @@ class GasKernel:
                             _motivi.append(f"{name}: risposta vuota")
                             break  # risposta vuota inattesa
                     else:
+                        self.turno_al_tetto_chiamate = True  # R7 fetta 6
                         _motivi.append(f"{name}: 10 iterazioni senza risposta finale")
                 except Exception as e:
                     # Testo e attributi dell'errore letti senza mai sollevare: un __str__ o

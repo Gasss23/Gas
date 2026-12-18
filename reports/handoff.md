@@ -1,189 +1,299 @@
 # HANDOFF — Dossier di fine sessione
 
-**Sessione:** 2026-12-17 — Firme a voce: riserve basse della #489 (mittente, ripiego, filtro del testo) e riga R8 di ElevenLabs
+**Sessione:** 2026-12-17 — Prova M1 come compito lungo, R7 fetta 6 (PR #488), riallineata a main 57bb9871
 
----
+Sotto-chat di M1. Ramo `claude/prova-m1-autonomia` da main `56ea462f`, riallineato a `5c90f36a` (#480, #485) e poi a `57bb9871` (#483, #487, #489). Compito di M1 del 17-12 (priorità dell'operatore «autonomia di lavoro»): far girare in locale la prova M1 della roadmap («trova 10 potenziali clienti di tipo X e salvali in rubrica con la fonte», zero domande), trovare dove Gas si ferma e correggere il primo ostacolo vero. Le fette successive (#490, #491, #494) sono in catena su questa e si riallineano dopo.
 
 ## §0 DECISIONI UMANE RICHIESTE
 
-1. Merge della PR #495 (https://github.com/Gasss23/Gas/pull/495). Regola di M1 (PR #492): con bot success, CI verde e sole riserve basse o cosmetiche la mergia M1.
-2. (non urgente, invariate) Altre azioni nella lista bianca delle firme a voce; firma a voce dal microfono del Mac.
-
----
+1. Merge della PR #488 (https://github.com/Gasss23/Gas/pull/488) dopo bot e verifica esterna sul nuovo head (regola di CLAUDE.md §10).
+2. Decisione 11 di `reports/stato_progetto.md` (fino a 31 chiamate al forte per compito invece di 11): confermata da M1 il 17-12.
 
 ## §1 SCOPE & ESITO FETTE
 
-- **Fetta 1 — Secondo passaggio di M1 sulla #489** (altro membro non chiude la firma; domanda «sì» lasciata a `conferma_annullo` senza firma né richieste): `FATTA`
-- **Fetta 2 — Bot #489 V-1 su d87f285c** (ripiego dopo `resolve_approval`): `FATTA`
-- **Fetta 3 — Verifica esterna #489 V-1/V-2** (domini, email, omoglifi), con R-998-1, R-998-2, R-999-1: `FATTA`
-- **Fetta 4 — Bot #487 V-1** (riga R8 di ElevenLabs): `FATTA`
-- **Fetta 5 — R-995-2** (segno «a voce» nel registro): `DEFERITA — limite dichiarato, fetta a parte`
-
----
+- **Prova M1 in locale col forte finto**: `FATTA`. Col modello che salva un contatto per risposta il compito finiva le 10 chiamate di un turno con 7 contatti su 10 e chiudeva «non riuscito».
+- **R7 fetta 6** (il compito continua oltre le 10 chiamate di un turno se il piano avanza): `FATTA`. Review #991-R7 (riserve chiuse nella fetta), #992-R7 APPROVATO.
+- **Merge di origin/main `5c90f36a`** (#480, #485): `FATTA`. Review #993-R7-merge.
+- **Merge di origin/main `57bb9871`** (#483, #487, #489): `FATTA`. Conflitti nella coda di `tests/test_unit_kernel.py` (main ha il suo T127: il mio blocco è diventato T129), nella memoria del revisore e nei report. Review #1003-R7-merge APPROVATO CON RISERVE (solo stato: riserve di #487 e #483 riportate in «Riserve aperte»).
+- **`in_sottofondo` da Telegram, robustezza, rubrica pulita**: `DEFERITA — nelle PR #490, #491, #494, in catena, da riallineare dopo questa`.
+- **PR**: `FATTA` — #488, etichetta `verifica`.
 
 ## §2 GIT DIFF --STAT (sessione)
 
 ```
- .claude/agents/memoria_revisore.md |  5 +++++
- modules/telegram/bot.py            | 83 ++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++---------------------
- reports/design_cancello.md         | 26 +++++++++++++++-----------
- reports/diff_sessione.md           | 27 +++++++++++++++++----------
+ .claude/agents/memoria_revisore.md |  11 +++++++++++
+ gas.py                             |   7 +++++++
+ modules/sottofondo/__init__.py     | 102 +++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++-----------
+ reports/diff_sessione.md           |  23 ++++++++++++-----------
  reports/handoff.md                 | n/d
- reports/roadmap.md                 |  4 ++--
- reports/stato_progetto.md          |  5 ++---
- reports/ultimo_report.md           | 35 +++++++++++++++++------------------
- tests/test_unit_telegram_voce.py   | 84 +++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++---
+ reports/roadmap.md                 |   3 ++-
+ reports/stato_progetto.md          |  34 +++++++++++++++++++++-------------
+ reports/ultimo_report.md           |  48 +++++++++++++++++++++++++++++-------------------
+ tests/test_unit_kernel.py          |  85 +++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+ tests/test_unit_sottofondo.py      | 303 +++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
 ```
 
-NB: la riga di `reports/handoff.md` porta `n/d` (il suo conteggio non è misurabile mentre si scrive) e la riga di totale è tolta (regola «n/d», decisione dell'operatore del 2026-10-24).
+NB: regola «n/d» — il conteggio di `reports/handoff.md` non è misurabile mentre lo si scrive; riga di totale tolta. Base: `57bb9871` (main dopo #483, #487, #489, punto di fork attuale del ramo).
 
 ## §3 GIT LOG --ONELINE (sessione)
 
 ```
-cf85bf1d fix(voce): riserve basse delle firme a voce (#489): firma chiusa solo dal suo mittente, esito di ripiego, filtro di domini e alfabeto
+f6d9bc1a chore(revisore): memoria review #1003 — APPROVATO CON RISERVE
+a9751ded merge: origin/main 57bb9871 (#483 #487 #489) in claude/prova-m1-autonomia
+71e2d7a7 docs(fine-task): R7 fetta 6 — PR #488, handoff con le review #991-R7, #992-R7, #993-R7-merge
+d826ca92 chore(revisore): memoria review #993 — APPROVATO CON RISERVE
+4804189b merge: origin/main 5c90f36a (#480 #485) in claude/prova-m1-autonomia
+2a2cdc16 docs(fine-task): R7 fetta 6 — stato, roadmap e report della prova M1
+81c32738 feat(sottofondo): R7 fetta 6 — il compito lungo continua oltre le 10 chiamate di un turno se il piano avanza (prova M1)
+86e7231e chore(revisore): memoria review #992 — APPROVATO
+98c60cb5 chore(revisore): memoria review #991 — APPROVATO CON RISERVE
 ```
 
-NB: il commit di fine-task che contiene questo file non compare in questo log, per costruzione.
+NB: qui ci sono tutti i commit del ramo dalla base, compresi quelli dei report; manca solo il commit di fine-task che contiene questo file, per costruzione. I merge portano in questo log solo i commit del ramo.
 
 ## §4 VERDETTO DEL REVISORE (per commit motore)
 
-Commit cf85bf1d (`modules/telegram/bot.py`, `tests/test_unit_telegram_voce.py`). Tre verdetti integrali sullo stesso commit, in ordine: #998-VOCE sul primo diff, #999-VOCE dopo R-998-1/R-998-2, #1000-VOCE dopo R-999-1.
-
-Review #998-VOCE:
+### Review #991-R7 (primo giro sul diff del commit 81c32738, prima delle correzioni)
 
 ## VERDETTO: APPROVATO CON RISERVE
 
-Review #998-VOCE. Ho fatto le letture obbligatorie: CLAUDE.md (sez. 5, 8 e 10), le voci #489/voce-firme-basse di reports/stato_progetto.md e la memoria.
+Review #991-R7. Diff staged su `claude/prova-m1-autonomia`, base 56ea462f: 4 file, +317/−11, sha256 del diff staged d0ff11b6, identico prima e dopo la review. Per i 4 file l'indice coincide con il working tree; `reports/` è modificato ma non staged, fuori dal perimetro.
 
-**Cosa ho esaminato**: il diff staged su `claude/voce-firme-basse` sopra 57bb9871. Sono 5 file, +132/−37, sha256 ece0f361; worktree e indice sono identici. `tests/test_unit_telegram_voce.py`: 135 passed. Ho eseguito 14 mutanti sul codice mutato, poi ho ripristinato il file e ricontrollato che sia identico all'originale.
-
-**Elementi del diff esaminati**
-- `modules/telegram/bot.py:1251` — `prendi_di` toglie la firma solo se `voce[2] == mittente`; con un mittente diverso restituisce (None, True). Rischio: un altro membro blocca o forza una firma. Esito: ok.
-  - Forzare non può: il controllo `mittente != chi` resta. Bloccare non può più.
-  - Mutante «ignora il mittente»: ucciso.
-  - Un messaggio senza `from` (admin anonimo) non chiude la firma: va bene.
-  - Un forward dell'operatore ha lo stesso from.id, quindi chiude la firma e risponde `_COMANDO_SOLO_TUO`. È accettabile: chiudere va nel verso sicuro ed è coerente con «ogni altro messaggio tuo la chiude».
-- `modules/telegram/bot.py:1035` e `modules/telegram/bot.py:1048` — `togli_di` nei rami «non testo» e «vocale non capito». Rischio: rami senza test. Esito: riserva R-998-1, BASSA.
-  - I mutanti M3 e M4 (tornare a `togli` in questi due rami) restano VIVI: nessun test manda una foto o un vocale non trascritto da un altro membro.
-  - Il ramo testo (`modules/telegram/bot.py:1058`) invece è coperto: mutante ucciso dal test a `tests/test_unit_telegram_voce.py:935`.
-- `modules/telegram/bot.py:1400` — ritorno False prima di togliere CONFERME quando non c'è firma né richieste. Rischio: la domanda «sì» persa o consumata due volte. Esito: ok.
-  - Il mutante «senza ritorno» è ucciso dalla spia su `conferma_annullo` (`tests/test_unit_telegram_voce.py:1150`).
-  - Il mutante «senza `not di_altri`» è vivo ma quasi equivalente: con una firma aperta c'è anche una richiesta in coda.
-  - Un altro membro che dice «Procedi» fa ancora cadere la domanda «sì» dell'operatore (`modules/telegram/bot.py:1413` passa comunque da `CONFERME.togli`). Non è un difetto nuovo: è la regola già esistente di `_gestisci_parlato`, secondo cui un messaggio non fidato fa cadere la domanda.
-- `modules/telegram/bot.py:1446` — try/except dopo `resolve_approval`. Rischio: il turno del modello dopo una firma già registrata. Esito: ok.
-  - Mutante ucciso dal test a `tests/test_unit_telegram_voce.py:1134`.
-  - COSMETICA: se `risolta` è False e `componi_esito_firma` solleva, il ripiego dice «Firma a voce registrata», ed è falso. È teorico, perché in quel caso la funzione è una sola f-string.
-- `modules/telegram/bot.py:1226` e `modules/telegram/bot.py:1297` — filtro di domini, email e alfabeto. Rischio: la verifica esterna #489 V-1/V-2 chiusa solo in parte. Esito: riserva R-998-2, BASSA.
-  - Le mie sonde passano, cioè il testo risulta rileggibile a voce:
-    - `«vai su caffè.it/offerta»` e `«sito perché.com»`: la classe prima del punto è ASCII, quindi gli IDN passano.
-    - omoglifi con «LATIN» nel nome: `«Rossı»` (i senza punto), `«ɑvvisa»`, `«ꞵ»`, `«Ｒossi»` (a tutta larghezza), la combinante U+0363.
-  - Lo stato e il design §4g dicono «chiuse» e tolgono il limite dichiarato: è sovrastimato.
-  - Rimedio suggerito: classe Unicode prima del punto (es. `[^\W_]\.[^\W\d_]{2,}`); per l'alfabeto, limite a U+0000–U+017F più `_SEGNI_AMMESSI`, oppure NFKC uguale al testo. In alternativa si dichiara il limite.
-  - Impatto basso: l'avviso va solo all'operatore e lo scritto arriva prima della voce.
-  - Mutante «senza @»: vivo, perché l'email del test cade già nel ramo dominio. Va aggiunto un caso tipo `«scrivi a @rossi»`.
-  - L'italiano comune resta rileggibile: accenti, ’ “ ” « », €, «10.30», «S.p.A.», «20%». Falsi positivi prudenti, che vanno solo ai bottoni: «v.le Roma», «c.so Italia», «Dott.ssa», «fatto.Domani».
-- `modules/telegram/bot.py:1216` e `modules/telegram/bot.py:1365` — COSMETICA: il commento di sezione e il testo dell'offerta all'operatore dicono ancora «qualunque altro messaggio (della chat) chiude la firma». Ora vale solo per i messaggi dello stesso mittente.
-- `tests/test_unit_telegram_voce.py:1168` — COSMETICA: `mp.undo()` non sta in un finally; se `_dici` solleva, la spia resta. Va bene usare la fixture `monkeypatch`, e l'`import pytest as _pt` (riga 1164) è superfluo.
-
-**Wall of Shame**: nessuno slicing della history e nessuna simulazione di output dei tool nel codice; i finti `KernelFirma` sono doppi di test. Il §9 è rispettato: ogni ramo nuovo resta dentro il try esterno con log.
-
-**Rischio escluso**: non ho verificato la suite del kernel, che è in corso dal chiamante (sul diff #489 era 1387/0). Il diff tocca solo `bot.py` e il test della voce, ma l'esito va riportato nell'handoff. Non ho provato nemmeno la resa di ElevenLabs/Groq sugli omoglifi ammessi, perché in dev non c'è la rete verso i provider.
-
-**Riserve da tracciare in stato_progetto.md**
-- R-998-1 BASSA: test per altro mittente nei rami non-testo e vocale-non-capito (M3/M4).
-- R-998-2 BASSA: IDN e omoglifi latini passano il filtro; correggere oppure dichiarare il limite in design §4g e nello stato (oggi entrambi dicono «chiuse»).
-- COSMETICHE: testo del ripiego quando `risolta` è False; commento e testo dell'offerta (`modules/telegram/bot.py:1216`, `modules/telegram/bot.py:1365`); `mp.undo` non in un finally.
-
-**Memoria**: ho aggiunto in coda a `/home/user/Gas/.claude/agents/memoria_revisore.md` la riga `#998-VOCE` (#998 è libero su main, che arriva a #997) e una lezione sui filtri di alfabeto basati su «LATIN» nel nome Unicode e sugli IDN. La riga NON è salvata: l'hook del gate di review blocca i comandi che contengono «commit» finché il marcatore non corrisponde al diff staged. Va nel salvataggio di fine-task, come per #994-#997.
-
-Review #999-VOCE:
-
-## VERDETTO: APPROVATO CON RISERVE
-
-Review #999-VOCE, sul delta rispetto alla #998. Diff staged su `claude/voce-firme-basse` sopra 57bb9871: 5 file, +162/−40, sha256 cadd632b; worktree e indice sono uguali. `tests/test_unit_telegram_voce.py`: 146 passed. Ho eseguito 10 mutanti sul codice mutato, poi ho ripristinato il file e ricontrollato che coincide con l'indice.
+**Letture obbligatorie fatte**: CLAUDE.md (§5, §7, §8, §9), reports/stato_progetto.md, memoria del revisore (lezioni R7 e sottofondo, tetti, «testo del modello che diventa role user»).
 
 **Elementi del diff esaminati**
-- `modules/telegram/bot.py:1228` — la regex `_INDIRIZZO_RE` usa ora `[^\W_]\.[^\W\d_]{2,}`. Rischio: domini con l'accento (IDN) e falsi positivi sull'italiano. **Esito: ok.**
-  - Rifiutati, come deve: `caffè.it/offerta`, `perché.com`, `π.it`, `Rossi.ΑΒ`, `x_y.it`, `Ok.Ciao`.
-  - Restano rileggibili: `S.p.A.`, `10.30`, `pag.12`.
-  - Mutanti: «classe ASCII prima del punto» ucciso (2 test falliti), «senza @» ucciso. Vivo solo «TLD ASCII», quasi equivalente: un'estensione accentata dopo un carattere ASCII non è un dominio vero.
-- `modules/telegram/bot.py:1302` — l'alfabeto ammette solo ASCII, il range 0xC0–0xFF e `_SEGNI_AMMESSI`. Rischio: omoglifi latini. **Esito: ok.**
-  - Rifiutati: `Rossı`, `ɑvvisa`, `Ｒossi` (a tutta larghezza), la combinante U+0363.
-  - Restano ok: accenti, ’ “ ” « », €, °, ×.
-  - Mutanti uccisi: range esteso fino a 0x17F, range tolto, segni vuoti.
-- `modules/telegram/bot.py:1301` insieme a `modules/telegram/bot.py:1229` — il controllo `NFKC(testo) == testo`. **Esito: riserva R-999-1, BASSA.**
-  - È ridondante col range: il mutante «senza NFKC» sopravvive, 146/0.
-  - Il suo unico effetto è rifiutare «…» (U+2026), perché NFKC lo trasforma in «...». Ma «…» sta proprio in `_SEGNI_AMMESSI`: quella voce della lista è morta.
-  - Ne nasce una regressione nel verso prudente: «Aspetta… arrivo» ora va ai bottoni, prima del delta no.
-  - Rimedio, una delle due:
-    - togliere il controllo NFKC: il range lo copre già;
-    - oppure normalizzare escludendo i segni ammessi, e aggiungere un caso con «…» al test dell'italiano normale.
-- `modules/telegram/bot.py:1035` e `modules/telegram/bot.py:1048` — R-998-1. **Esito: ok, chiusa.** I mutanti `togli_di` → `togli` nel ramo «niente testo» e nel ramo «vocale non capito» ora sono uccisi (2 su 2), dal test parametrizzato nuovo di `tests/test_unit_telegram_voce.py`.
-- `modules/telegram/bot.py:1454` — il ripiego scrive «NON registrata» quando la firma non è risolta. **Esito: ok.** Il mutante «sempre registrata» è vivo ma il caso è teorico: con `risolta` False, `componi_esito_firma` è una sola f-string. Cosmetica, nessuna azione richiesta.
-- Le cosmetiche sono chiuse: il commento a `modules/telegram/bot.py:1216` e il testo dell'offerta a `modules/telegram/bot.py:1371` dicono ora «qualunque altro tuo messaggio»; la spia del test usa la fixture `monkeypatch`.
+- `gas.py:6328` — azzera il segnale a inizio `run_turn`, prima di qualunque yield o return. Rischio esaminato: un segnale rimasto dal turno precedente. Esito **ok**: il mutante «senza azzeramento» muore (T127b e test M1).
+- `gas.py:6850` — il segnale nel for-else «10 iterazioni senza risposta finale». Rischio: il ciclo §8 cambiato. Esito **ok**: `for _ in range(10)` e `MAX_CHIAMATE_TURNO` restano intatti. Un for-else completo vuol dire sempre ≥10 chiamate, quindi un segnale True implica nessuna risposta finale.
+- `gas.py:6509` e `gas.py:6611` — il segnale nei due controlli del tetto. Esito **ok, con riserva cosmetica sui test**. Il sottofondo usa la cascata «forte», che ha un solo rung (`gas.py:1572`), quindi lì questi due punti non si raggiungono. I mutanti che li tolgono sopravvivono: T127a passa con uno qualsiasi dei due punti, perché nella cascata gratuita il for-else e il controllo esterno del rung dopo si coprono a vicenda.
+- `modules/sottofondo/__init__.py:804` — `_da_continuare`. Rischio: un ciclo infinito che aggira §8. Esito **ok**: il numero dei passi da fare deve scendere strettamente (e un passo non torna mai «da fare»), il tetto duro è 5, non solleva mai eccezioni.
+- `modules/sottofondo/__init__.py:813` — la clausola `0 < _da_fare(piano)`. Esito **riserva R-991R7-1** (sotto).
+- `modules/sottofondo/__init__.py:1259` — il ciclo dei turni. Rischi esaminati:
+  - continuazione dopo `.ferma`, dopo il timer o con il compito chiuso da altri: esclusa, i controlli sono alla `modules/sottofondo/__init__.py:1283`;
+  - `risposta` ed `errore` portati da un turno all'altro: azzerati a ogni turno;
+  - turno non chiuso: ogni turno viene chiuso prima del successivo;
+  - eccezioni: finiscono in «ko» (§9).
+  
+  Esito **ok**.
+- `modules/sottofondo/__init__.py:1293` — il prompt della continuazione. Rischio: testo letto da fuori o del modello che entra in un messaggio role user. Esito **ok**: il prompt contiene compito, nota fissa e piano scritto prima del turno; `segna_passo` cambia solo l'esito. Una sonda mostra che al forte arriva solo il proprio prompt (1171 caratteri), quindi il limite che dichiari è giusto. Il canale non è nuovo: è lo stesso della ripresa (fetta 1).
+- `tests/test_unit_sottofondo.py:2378` — round-trip §7 col kernel vero e il forte finto. Esito **ok**: 10 contatti con la fonte, nessuna firma, avviso «(in 2 turni)». Uccide il mutante del for-else.
+- `tests/test_unit_kernel.py:16241` — T127a/b. Esito **ok**, con la riserva cosmetica già detta per `gas.py:6509` e `gas.py:6611`.
 
-**Wall of Shame**: nessuno slicing della history e nessuna simulazione di output dei tool. Il §9 è invariato: tutto resta dentro i try con log.
+**Esecuzione sull'indice esportato**: sottofondo 233 passed; kernel 1386 PASS 0 FAIL; notte, telegram_voce e voice_server 613 passed.
 
-**Rischio escluso**: non ho verificato la suite del kernel, che è in corso dal chiamante (sul diff #489 era 1387/0). Va riportata nell'handoff. Non ho provato nemmeno la resa reale di ElevenLabs e Groq sui testi ammessi, perché in dev non c'è la rete verso i provider.
+**Mutanti (18)**
+- Uccisi: for-else, azzeramento, avanzamento, `.ferma`, stato, `<=` al posto di `<`, azzeramento nel ciclo, `_nota_piano(…, 0)`, segnale, «(in N turni)».
+- Vivi e accettabili: controllo esterno e controllo interno (irraggiungibili nel sottofondo); `not risposta`, `bool(errore)` e `bool(piano)`, equivalenti.
+- Vivi ma da coprire: il flag del timer, il `close` dentro il ciclo e la clausola `0 <`.
 
-**Da tracciare in `reports/stato_progetto.md`**
-- R-999-1 BASSA: «…» rifiutato da NFKC nonostante sia nella lista dei segni ammessi.
-- Va corretta anche la voce dello stato (riga 100), che dà R-998-2 come chiusa senza residui.
-- Il design (`reports/design_cancello.md:323`) dice «segni comuni»: oggi «…» non passa, quindi o si corregge il codice o si corregge il testo.
+**Riserve**
+- **R-991R7-1 BASSA, da correggere prima del commit.** La clausola `0 < _da_fare(piano)` in `modules/sottofondo/__init__.py:813` esclude un caso: il turno segna l'ultimo passo proprio alla decima chiamata. Sonda col kernel vero: 10 contatti salvati, passi 1 e 2 «riusciti», ma rc 1 e avviso «non è riuscito … 10 iterazioni senza risposta finale». È un falso «non riuscito» proprio sulla prova M1, e il prompt invita a segnare i passi nella stessa risposta degli strumenti.
+  - Correzione: `_da_fare(piano) < da_fare_prima`. Basta per la fine: con 0 passi da fare un turno al tetto non avanza, quindi al più un turno in più. `_nota_piano` dice già «scrivi la risposta finale».
+  - Aggiungere un test con l'ultimo passo segnato alla decima chiamata.
+- **R-991R7-2 BASSA.** La continuazione non riporta le azioni già in attesa di firma (la parte «Non chiederle di nuovo» di `_nota_ripresa`). Il doppione di `gas.py:4391` le copre solo se gli argomenti sono identici: con argomenti diversi parte una seconda richiesta di firma. Proposta: aggiungere alla nota della continuazione l'elenco `in_firma` preso da `passi`.
+- **R-991R7-3 COSMETICA (test).** Restano vivi i mutanti:
+  - controllo esterno e controllo interno, cioè i due punti `gas.py:6509` e `gas.py:6611` (servono test punto per punto);
+  - il flag del timer `chiuso_da_altri`;
+  - il `close` dentro il ciclo. Questo NON è equivalente: `close = getattr(turno, "close")` tiene vivo il generatore, quindi il finally del primo turno (storia, turno_fine, avviso lead) slitterebbe dopo il secondo.
+- **R-991R7-4 COSMETICA.** «(in N turni)» (`modules/sottofondo/__init__.py:1348`) conta solo i turni del processo attuale; dopo una ripresa i turni di prima non entrano. Viene dal contatore non salvato.
 
-**Memoria**: in coda a `/home/user/Gas/.claude/agents/memoria_revisore.md`, sotto la `#998-VOCE` ancora non salvata, ho aggiunto la riga `#999-VOCE` e una lezione sulla normalizzazione NFKC che toglie dalla lista una voce come «…». Anche questa riga NON è salvata: va nel salvataggio di fine-task, perché l'hook del gate blocca i comandi di commit finché il marcatore non corrisponde al diff staged.
+**Sui limiti che vuoi dichiarare**: sono corretti tutti e quattro. Aggiungi R-991R7-1 se non la correggi, e R-991R7-2. Il default di 2 continuazioni porta il costo da 11 a fino a 31 chiamate al forte per compito (1 per il piano più 3 turni da 10): va presentato all'operatore come scelta da confermare. §8 resta rispettato, perché il tetto per turno non cambia.
 
-Review #1000-VOCE:
+**Rischi esclusi**
+- Comportamento con il `claude -p` vero e sul Mac non verificato: qui si prova solo col forte finto.
+- Non ho misurato i tempi reali della durata massima con 3 turni.
+- Non ho rifatto la verifica dei 1734 test complessivi con la suite gate e la suite server: ho rifatto kernel, sottofondo, notte, telegram_voce e voice_server.
+
+**Memoria**: riga `#991-R7` e tre lezioni aggiunte in `/home/user/Gas/.claude/agents/memoria_revisore.md`, committate da `scripts/commit_memoria_revisore.sh`. Il commit 98c60cb5 è ora l'HEAD del ramo, quindi la base del tuo commit non è più 56ea462f; il diff staged è intatto (sha256 d0ff11b6). Se correggi R-991R7-1 il diff cambia e serve un nuovo giro del revisore prima di `segna_review_ok.sh`.
+
+### Review #992-R7 (commit 81c32738)
 
 ## VERDETTO: APPROVATO
 
-Review #1000-VOCE sul delta che chiude R-999-1: la riserva BASSA per cui «…» era rifiutato. Diff staged su `claude/voce-firme-basse` sopra 57bb9871: 5 file, +162/−40, sha256 1626e302. Worktree e indice sono uguali. `tests/test_unit_telegram_voce.py`: 147 passed.
+Review #992-R7. È il secondo giro della R7 fetta 6 (prova M1). Il diff staged è su `claude/prova-m1-autonomia`: 4 file, +486/−11. Lo sha256 del diff staged è a0a68425 e non è cambiato tra l'inizio e la fine della review. Sui 4 file l'indice coincide con il working tree. Ho esportato l'indice in una cartella di prova e lì ho lanciato le suite e i mutanti.
+
+Letture fatte prima della review: CLAUDE.md (sezioni 5, 8 e 10), `reports/stato_progetto.md` (sezioni R7, PR aperte, decisione 11, riserve R7) e la memoria del revisore (lezioni del 17-12 comprese).
 
 **Elementi del diff esaminati**
-- `modules/telegram/bot.py:1301` — il controllo NFKC è stato tolto; al suo posto c'è un commento con R-999-1. Rischio esaminato: togliendolo si riaprono gli omoglifi o le lettere a tutta larghezza? Esito: **ok**. Il controllo sull'alfabeto alla riga successiva li ferma ancora tutti. Prova eseguita: Ｒossi, Rossı, la combinante U+0363, «e» con accento separato (U+0301) e caffè.it vengono ancora rifiutati, mentre «Aspetta… arrivo» ora passa.
-- `modules/telegram/bot.py:1302` insieme a `modules/telegram/bot.py:1229` — il controllo sull'alfabeto (ASCII, lettere accentate 0xC0–0xFF, segni ammessi) è invariato. Rischio esaminato: un test che tenga davvero «…» nella lista. Esito: **ok**. Il mutante che toglie «…» dai segni ammessi viene ucciso da `tests/test_unit_telegram_voce.py:1184`.
-- `tests/test_unit_telegram_voce.py:1184` — nuovo caso «Aspetta… arrivo» tra i testi italiani che restano rileggibili. Rischio esaminato: è un test che non distingue il codice vecchio dal nuovo? Esito: **ok**. Il mutante che rimette il controllo NFKC viene ucciso: 1 test fallito, 146 passati.
-- `reports/stato_progetto.md`: R-999-1 risulta chiusa e il motivo scritto («ridondante col range dei caratteri») è giusto.
 
-Mutanti eseguiti sul codice mutato: 2 su 2 uccisi. Dopo ho ripristinato il file e ricontrollato che corrisponde all'indice.
+1. `modules/sottofondo/__init__.py:817` — la condizione `_da_fare(piano) < da_fare_prima` ora è senza `0 <` (R-991R7-1).
+   - Rischio: che la continuazione non finisca mai, oppure che si perda la risposta finale.
+   - Il numero dei passi da fare non può crescere: `segna_passo` accetta solo «fatto» o «fallito» (`modules/sottofondo/__init__.py:753`). Quindi l'avanzamento stretto, insieme al tetto di `_continuazioni_max()` (al più 5), garantisce che il ciclo finisca.
+   - Se i passi da fare erano già zero, un altro turno al tetto si ferma.
+   - Mutante con `0 <` rimesso: falliscono esattamente i 3 test dichiarati (`tests/test_unit_sottofondo.py:2294`, `tests/test_unit_sottofondo.py:2306`, `tests/test_unit_sottofondo.py:2503`).
+   - Mutante con `<=`: falliscono 2 test (quello senza avanzamento e quello «tutti segnati»).
+   - Esito: ok.
+2. `modules/sottofondo/__init__.py:823` — `_nota_continuazione` elenca le azioni ferme alla firma (R-991R7-2).
+   - Rischio: che testo dei tool o di terzi finisca nel prompt.
+   - Prende solo i nomi da `passi`. Quei nomi sono validati da `_segna_passo` (`modules/sottofondo/__init__.py:575`): solo strumenti registrati che rispettano `_NOME_STRUMENTO`.
+   - Il test `tests/test_unit_sottofondo.py:2325` verifica che «TESTO-DI-TERZI» e il nome di un tool già eseguito non compaiano.
+   - Il mutante con la firma tolta viene ucciso.
+   - Esito: ok.
+3. `modules/sottofondo/__init__.py:1282` — `close()` di ogni turno dentro il ciclo.
+   - Rischio: che il finally del turno (storia, fine del turno, avvisi) scatti dopo il turno seguente.
+   - Il mutante senza `close()` viene ucciso da `tests/test_unit_sottofondo.py:2316`.
+   - Esito: ok.
+4. `modules/sottofondo/__init__.py:1292` — il flag `chiuso_da_altri` del timer.
+   - Rischio: che parta un altro turno quando la scrittura del «ko» è fallita.
+   - Il mutante senza flag viene ucciso da `tests/test_unit_sottofondo.py:2344`.
+   - Esito: ok.
+5. `gas.py:6509`, `gas.py:6611`, `gas.py:6850` — i tre punti in cui il kernel segnala il tetto di chiamate.
+   - Ho tolto il segnale a un punto per volta, sulla suite intera del kernel.
+   - Senza segnale al controllo esterno (`gas.py:6509`): 1387 PASS 1 FAIL (T127c, `tests/test_unit_kernel.py:16292`).
+   - Senza segnale al controllo interno (`gas.py:6611`): 1387 PASS 1 FAIL (T127d, `tests/test_unit_kernel.py:16299`).
+   - Senza segnale al for-else (`gas.py:6850`): la suite del kernel resta verde, 1388 PASS. T127a (`tests/test_unit_kernel.py:16241`) passa lo stesso, perché `run_turn_scriptato` ha due rung gemini e il segnale lo dà il controllo esterno del secondo.
+   - Lo stesso mutante del for-else viene però ucciso nella suite del sottofondo: falliscono i due round-trip col kernel vero (`tests/test_unit_sottofondo.py:2450`, `tests/test_unit_sottofondo.py:2503`), dove la cascata «forte» ha un solo rung. Questa suite gira in CI (`.github/workflows/ci.yml:256`).
+   - Il ciclo da 10 iterazioni (§8) e `MAX_CHIAMATE_TURNO` non sono toccati.
+   - Esito: ok.
+6. `modules/sottofondo/__init__.py:1303` — la nota di ripresa con `riprese=1`. Il mutante con 0 viene ucciso da 2 test. Esito: ok.
 
-**Wall of Shame**: nessuno slicing della history e nessuna simulazione di output dei tool. Il §9 è invariato: tutto resta dentro il try con log.
+**Wall of Shame**
+- Nel diff non c'è slicing della history. Gli slicing aggiunti stanno solo in stringhe di diagnostica dei test e in una lista di chiamate finte.
+- Il codice di produzione non simula l'output di nessun tool. Nei due round-trip §7 col kernel vero gli strumenti `read_file`, `salva_contatto` e `segna_passo` vengono eseguiti davvero.
+- §9: `_da_continuare` non solleva mai eccezioni. Il ciclo resta dentro il try/except esterno: in caso di errore il compito finisce «ko», mai in crash.
 
-**Rischio escluso**: non ho verificato la suite del kernel, che è in corso dal chiamante (sul diff #489 era 1387 PASS e 0 FAIL); va riportata nell'handoff. Non ho provato nemmeno la resa reale di ElevenLabs e Groq su «…», perché in dev non c'è rete verso i provider.
+**Esiti sull'indice esportato**
+- Sottofondo: 239 passed (+24, il conto torna).
+- Kernel: 1388 PASS 0 FAIL, rc 0.
+- Mutanti: 9, tutti uccisi da almeno una delle suite che girano in CI.
 
-**Riserve**: nessuna nuova. Restano solo le cosmetiche già note dalla #999: il mutante «estensione del dominio solo ASCII», che è quasi equivalente, e la frase «NON registrata» senza test, caso teorico.
+**Nota, non è una riserva:** l'etichetta di T127a può far pensare che il test copra il for-else, ma nella suite del kernel non lo copre. Il for-else è coperto solo dalla suite del sottofondo. Ritoccare il commento è facoltativo.
 
-**Memoria**: ho aggiunto la riga `#1000-VOCE` in coda a `/home/user/Gas/.claude/agents/memoria_revisore.md`, sotto le #998 e #999. Nessuna lezione nuova. Le tre righe NON sono ancora committate: l'hook del gate blocca i comandi di commit finché il marcatore non corrisponde al diff staged. Vanno nel salvataggio di fine-task.
+**Riserve ancora aperte dal giro precedente:** R-991R7-4 (COSMETICA). È dichiarata nello stato insieme al conto delle continuazioni non salvato e al costo (fino a 31 chiamate al forte per compito), presentato come decisione 11 da confermare dall'operatore.
+
+**Rischi esclusi, non verificati:**
+- Il comportamento col forte vero (`claude -p`) sul Mac: qui non si può riprodurre, i test usano un forte finto.
+- La gara tra il controllo del flag e l'avvio del turno seguente quando il timer scatta proprio in quell'istante. L'arresto del processo da parte del timer la copre, ma non l'ho provata.
+- Le suite notte, telegram_voce e voice_server non le ho rilanciate: la modifica a `gas.py` è identica a quella del giro #991, dove erano verdi (613 passed).
+
+Memoria aggiornata con la riga `#992-R7` e una lezione (`run_turn_scriptato` ha due rung gemini, quindi non prova il for-else). Commit atomico 86e7231e fatto con `scripts/commit_memoria_revisore.sh`. Il diff staged non è cambiato (sha256 a0a68425).
+
+File rilevanti:
+- /home/user/Gas/modules/sottofondo/__init__.py
+- /home/user/Gas/gas.py
+- /home/user/Gas/tests/test_unit_sottofondo.py
+- /home/user/Gas/tests/test_unit_kernel.py
+- /home/user/Gas/.claude/agents/memoria_revisore.md
+- Copie dei mutanti e output delle suite: /tmp/claude-0/s/503663808920/scratchpad/r992
+
+### Review #993-R7-merge (merge di origin/main 5c90f36a, commit 4804189b)
+
+## VERDETTO: APPROVATO CON RISERVE
+
+Merge in corso di origin/main 5c90f36a (#480, #485) nel ramo `claude/prova-m1-autonomia`. HEAD è **2a2cdc16** e non «5b…» come scritto nella richiesta: correggilo in handoff e report. La base è 56ea462f. Lo sha256 del diff staged è a5e71447…, 8 file, ed è rimasto uguale prima e dopo la review. L'indice coincide con il working tree, tranne la memoria (vedi sotto).
+
+**Il merge non perde nulla**
+- Ho confrontato i blob dell'indice con quelli dei due lati, file per file:
+  - File cambiati solo da main: l'indice è identico a main. Sono `scripts/bot_esito.py`, `.github/workflows/verifica-bot.yml`, `tests/test_unit_verifica_bot.py`, `tests/dati_verifica_bot/verdetto_479_032a780e.txt`, `reports/bacheca.md` e `reports/handoff.md`.
+  - File cambiati solo dal ramo: l'indice è identico a HEAD. Sono `gas.py`, `modules/sottofondo/__init__.py`, `tests/test_unit_kernel.py`, `tests/test_unit_sottofondo.py` e `reports/roadmap.md`.
+  - `reports/ultimo_report.md` e `reports/diff_sessione.md` sono quelli di HEAD (regola 3).
+- `.claude/agents/memoria_revisore.md` coincide esattamente con l'unione a tre vie (merge-file base + main + ramo, 0 differenze).
+- `reports/stato_progetto.md`, rispetto alla merge-file, cambia solo nelle zone in conflitto e nelle due righe che hai indicato.
+- Nessun marcatore di conflitto, `git diff --cached --check` pulito, `ls-files -u` vuoto.
+- Test sull'indice esportato:
+  - `tests/test_unit_verifica_bot.py`, `tests/test_unit_gasmerge.py` e `tests/test_unit_sottofondo.py`: 1406 passed.
+  - `tests/test_unit_kernel.py`: 1388 PASS, 0 FAIL, rc 0.
+
+**Elementi del diff esaminati**
+- `scripts/bot_esito.py:815` — la doppia guardia `_A_CAPO_NASCOSTO` in `merge_autonomo` (testo grezzo, poi testo pulito). Rischio esaminato: che l'unione perda la correzione della V-1 del bot sulla #485. Il blob è identico a main dad8717a e i controlli sono alle righe 815 e 818. Esito: ok.
+- `scripts/bot_esito.py:789` — la regex `_A_CAPO_NASCOSTO` (\r, VT, FF, NEL, U+2028/2029, commenti e tag di blocco). Rischio esaminato: una versione intermedia della #480 rimasta al posto di quella finale della #485. È la versione di 5c90f36a. Esito: ok.
+- `tests/test_unit_verifica_bot.py:2219` — `test_titolo_nascosto_toglie_il_merge_autonomo`, con la controprova del merge autonomo True senza la riga. Rischio esaminato: test della #485 persi. Il blob è identico a main e la suite passa. Esito: ok.
+- `.github/workflows/verifica-bot.yml:170` — nel prompt del bot, la forma fissa «V-1 della verifica esterna #N» e niente `<br>`/`<p>`. Rischio esaminato: che il prompt del ramo (fermo alla base) sovrascriva quello di main. Il ramo non tocca il file. Esito: ok.
+- `reports/stato_progetto.md:167` — la voce delle riserve della #485, passata da «(aperta)» a «(mergiata il 17-12, 5c90f36a)». Ci sono ancora le COSMETICHE (docstring e commento «nel testo GREZZO»), il limite dichiarato e il rischio residuo. Esito: ok.
+- `reports/stato_progetto.md:158` — il rinvio della #485 (test sull'uid dell'orfano e 4 BASSE del secondo passaggio di M1). La riga tolta dalle «PR aperte» lo citava. Rischio esaminato: riserva persa. È ancora tracciato in questa voce delle riserve della #482, e `reports/stato_progetto.md:157` ha la V-1 della verifica esterna sull'uid. Le riserve della #480 sono in `reports/stato_progetto.md:159`. Esito: ok, la tua verifica è confermata.
+- Contesto: `gas.py:6850` (il segnale nel for-else) e `modules/sottofondo/__init__.py:817` (avanzamento stretto) sono uguali a HEAD 2a2cdc16, quindi il codice approvato al #992-R7 è intatto. Esito: ok.
+
+**Riserve (entrambe COSMETICHE)**
+1. R-993R7M-1 — `reports/stato_progetto.md:68` dice «ricontrollato via API … (aperte: la PR della fetta R7-6, #487, #483, #413)». Via API REST sono aperte solo #487, #483 e #413. Dal ramo non esiste nessuna PR, e il ramo non è ancora su origin (`ls-remote` vuoto). Nel fine-task, dopo averla aperta, scrivi il numero della PR.
+2. R-993R7M-2 — La riga #481 del ramo, che rimandava alla voce «R6 pin-campi», è stata sostituita da quella di main (`reports/stato_progetto.md:51`), che ha solo un rimando generico. Nessuna perdita: la voce esiste in `reports/stato_progetto.md:181`.
+
+**Note di processo**
+- `reports/handoff.md` è ancora quello della #485: riscrivilo prima del push, altrimenti `handoff-check` lo valuta su un dossier che non è di questo ramo.
+- Memoria del revisore: ho aggiunto in coda a `/home/user/Gas/.claude/agents/memoria_revisore.md` la riga `#993-R7-merge` e 2 lezioni, **non in staging**.
+  - `scripts/commit_memoria_revisore.sh` è fallito in modo sicuro: git rifiuta il commit parziale durante un merge. Ha scritto un warning in `gas_debug.log` ed è uscito con 0. L'indice non è cambiato (sha a5e71447 confermato).
+  - Dopo il commit del merge, rilancia lo script per committare la riga. In alternativa la porta il fine-task.
+  - Il marcatore `.review_ok` va rigenerato sul diff staged attuale, che è invariato.
+- Il hook del gate blocca ogni comando Bash che contiene, nel testo, la parola del commit di git, anche dentro un heredoc. È la causa del mio primo tentativo bloccato, che non ha modificato nulla.
+
+**Rischio escluso**
+- Non ho rifatto i mutanti né le sonde sul codice del bot: il codice è identico byte per byte a quello già rivisto in #984–#994-BOT su main.
+- Non ho verificato il comportamento del bot vero su GitHub con il prompt nuovo. Per esempio, non so se citerà ancora a inizio riga e darà il falso rosso della #485: non è riproducibile in locale e sta già nel rischio residuo della #485.
+- Non ho controllato «Da fare sul Mac»: il merge non cambia codice che gira sul Mac (`gas.py` e `modules/` sono uguali a HEAD).
+
+### Review #1003-R7-merge (merge di origin/main 57bb9871, commit a9751ded)
+
+## VERDETTO: APPROVATO CON RISERVE
+
+Review #1003-R7-merge (chat R7): merge in corso di origin/main 57bb9871 (#483, #487, #489) in `claude/prova-m1-autonomia` (PR #488, HEAD 71e2d7a7, base 5c90f36a). Diff in staging: 11 file, +947/−89, sha256 3c89ab7a. Lo sha è lo stesso prima e dopo la review e l'indice coincide col working tree. Ho fatto le tre letture obbligatorie: CLAUDE.md §5, lo stato del progetto e la memoria del revisore.
+
+**Il merge del codice non perde nulla.**
+
+Elementi del diff che ho esaminato:
+- `tests/test_unit_kernel.py:16291` — il blocco T127 di main (firme a voce). Rischio esaminato: che fosse tagliato o mescolato col blocco del ramo. Ho ricostruito il file atteso come «main intero + blocco R7 di HEAD (righe 16231-16315) con 127→129, prima del riepilogo» ed è identico all'indice byte per byte. Il `finally` di main con `_orig127`/`_sv127` dict è intatto (`tests/test_unit_kernel.py:16366`). — ok
+- `tests/test_unit_kernel.py:16378` — il blocco T129, cioè il segnale `turno_al_tetto_chiamate` della R7 fetta 6. Rischio esaminato: che la sostituzione cieca 127→129 avesse cambiato qualche numero. Ho controllato le occorrenze: sono tutte nomi o etichette (`_k127`, `_Cli127`, `t127_`, `T127a-d`…), nessun valore numerico. Nel file non c'è nessun T128 o T129 di altri. Il `finally` è a `tests/test_unit_kernel.py:16457`. Il blocco è completo con a-d. — ok
+- `gas.py:112` e `gas.py:6341` — `gas.py` è uscito da un'unione automatica. Rischio esaminato: un'interazione tra le due parti. `git merge-file` base+main+ramo è pulito e uguale all'indice. Main tocca solo le lezioni in testa al file (import di `store.py` a `gas.py:32`, Cn a `gas.py:112`, caratteri vuoti a `gas.py:128`). Il ramo tocca solo il segnale (`gas.py:6341`, `gas.py:6522`, `gas.py:6624`, `gas.py:6863`). Non c'è contatto. Non ho trovato slicing della history nelle righe aggiunte. — ok
+- File toccati solo da main (gate.py, store.py, bot.py, conftest, test della voce, design_cancello): identici a main. File toccati solo dal ramo (sottofondo e il suo test): identici a HEAD. La roadmap viene da un merge-file pulito uguale all'indice. `ultimo_report`, `diff_sessione` e `handoff` sono uguali a HEAD (regola 3). — ok
+- `.claude/agents/memoria_revisore.md:2381` — la memoria contiene esattamente main più le 9 righe del ramo (#991-R7…#993-R7-merge), e i caratteri U+2028 sono 3 prima e 3 dopo. — ok
+- `reports/stato_progetto.md:73` — l'elenco «PR aperte» corrisponde all'API REST che ho rieseguito: aperte #494, #493, #492, #491, #490, #488 e #413. La #483 (888fb5b3), la #487 (be051c92) e la #489 (57bb9871) risultano mergiate con questi SHA. La riga della #489 tra le riserve (`reports/stato_progetto.md:107`) contiene anche le decisioni del §0 del suo handoff. — ok
+
+**Esecuzioni sull'indice esportato:**
+- Kernel: **1400 PASS, 0 FAIL**, rc 0.
+- **Kernel su main 57bb9871: 1396 PASS, 0 FAIL, rc 0** (è il numero che ti serve per l'handoff).
+- I nomi dei check coincidono tra le due esecuzioni. L'unica differenza sono T129a-d, quindi tutti i check di main girano anche sull'indice.
+- sottofondo + telegram_voce + gate: 1220 passed, come avevi detto tu.
+- Tutte le altre suite pytest passano, con due eccezioni dovute all'ambiente:
+  - web_browser: 34 falliscono perché qui non c'è `bwrap`. Nessuno dei due lati ha toccato quei file.
+  - cassetta: 2 falliscono solo nella copia esportata, che non è un repo git. Nel repo vero passano tutti (227 passed).
+
+**Riserve** (riguardano solo lo stato, non il codice; da sistemare nel fine-task):
+- **R-1003R7M-1 BASSA** (regola 3 di `reports/lavoro_parallelo.md`). Sulla #487 c'era una «Bot V-1 BASSA aperta»: la riga R8 «ElevenLabs a pagamento: non scelto» contraddice il codice, ed è ancora a `reports/roadmap.md:252`. Su main questo finding stava solo nella riga «PR aperte» della #487, e nel merge è sparito dallo stato. Anche l'handoff della #489 lo rimandava alla #487, che è stata mergiata senza correggerlo, quindi oggi non lo segue nessuno. Rimedio: aggiungere in «Riserve aperte» una riga «#487 (mergiata il 17-12, be051c92), riserve: …».
+- **R-1003R7M-2 BASSA.** La riga della #483 tra le mergiate (`reports/stato_progetto.md:54`) dice «riserve in «Riserve aperte»», ma lì non c'è nessuna voce #483, e non c'era nemmeno su main. La tua frase «le riserve di #483 sono già nello stato di main» vale per la #489, non per la #483. Le BASSE dichiarate nel report della #483 (su 888fb5b3) non sono tracciate da nessuna parte:
+  - U+1D159 ancora accettato;
+  - Cn che dipende dalla versione Unicode di Python;
+  - circa 1,6 bit nascosti per ogni simbolo So nel DB;
+  - «ok\t» ora rifiutata.
+  Rimedio: aggiungere la riga «#483 (mergiata il 17-12, 888fb5b3), riserve: …».
+- **COSMETICHE:**
+  - L'introduzione di «PR aperte» (`reports/stato_progetto.md:71`) è ancora ferma a «ricontrollato via API … alle 19:30 UTC (aperte: #487, #483, #413 …)» e contraddice l'elenco subito sotto.
+  - L'intestazione dice «22:45 UTC», ma alle 22:43 UTC (dal mio `date`) il file era già in staging.
+  - «#490, #491, #494 impilate sulla #488»: in realtà è una catena, #490 sulla #488, #491 sulla #490, #494 sulla #491.
+
+**Rischi esclusi** (non li ho verificati, con il motivo):
+- Le suite web_browser non sono verificate qui perché manca `bwrap`. Non sono toccate dal merge e la CI le lancia.
+- La CI e il comportamento sul Mac non li ho verificati: non sono riproducibili qui.
+- Non ho rivisto la semantica di sicurezza della #489: l'hanno già fatto le review #995-#997, la verifica esterna e il bot. Qui ho controllato solo la sua integrazione col ramo.
+
+**Note per te:**
+1. I rami impilati portano ancora il blocco R7 col nome «T127»: #490 a `tests/test_unit_kernel.py:16286` del suo ramo, #491 a 16305, #494 a 16312, e la #494 ha anche un T128 «rubrica pulita». Quando li riallinei avranno lo stesso conflitto col T127 di main: va presa la versione T129 della #488, e il T128 resta.
+2. Contatore: ho scritto la riga `#1003-R7-merge` (con una lezione) in coda alla memoria, ma solo nel working tree. Il numero è #1003 perché i rami impilati usano già fino a #1002-R7. Lo script di salvataggio è uscito con rc 0 e ha scritto in `gas_debug.log` il warning «cannot do a partial commit during a merge», come mi aspettavo. L'indice è rimasto intatto (sha 3c89ab7a).
+   - Chiudi il merge con questo indice, poi aggiungi la memoria nel salvataggio di fine-task.
+   - Se la aggiungi prima, il diff staged cambia e il marcatore della review non vale più.
+3. Per errore ho creato il file `/k_main.rc` fuori dal repo: una variabile vuota in un sottoprocesso, contenuto «main rc=1», innocuo. Il controllo di sicurezza mi ha impedito di cancellarlo: se vuoi, toglilo tu.
+
+File rilevanti:
+- /home/user/Gas/reports/stato_progetto.md
+- /home/user/Gas/tests/test_unit_kernel.py
+- /home/user/Gas/.claude/agents/memoria_revisore.md
+- log del kernel: /tmp/claude-0/s/503663808920/scratchpad/k_idx.log e /tmp/claude-0/s/503663808920/scratchpad/k_main.log
 
 ## §5 DELTA TEST DEL MOTORE
 
-- `tests/test_unit_kernel.py`: 1396 PASS, 0 FAIL, eseguita sul primo diff della fetta (quello della #998; i delta successivi toccano solo `testo_avviso_dicibile`, i commenti e i test della voce). Righe reali:
+`python tests/test_unit_kernel.py` con `HF_HUB_OFFLINE=1` (nel container il modello di embedding non si scarica: T30e in SKIP):
 
 ```
-[PASS] T78p update gestiti uno alla volta: nessun gestore passato a thread, pool solo nell'invio e nella voce (che non tocca update, firme né turni)
-[PASS] T127a round-trip: a finestra contaminata l'avviso va alla firma e il bot lo rilegge per la firma a voce
-[PASS] T127b «Procedi» a voce: firmata dall'operatore ammesso, eseguita una volta con gli argomenti salvati, esito nella storia
-[PASS] T127c write_file alla firma: solo bottoni, «Procedi» a voce non firma
-=== RIEPILOGO: 1396 PASS, 0 FAIL ===
+main 57bb9871:        === RIEPILOGO: 1396 PASS, 0 FAIL ===
+a9751ded (ramo):      === RIEPILOGO: 1400 PASS, 0 FAIL ===
 ```
 
-- `tests/test_unit_telegram_voce.py`: 147 passed sul diff finale (prima della fetta 126).
-- Nessun FAIL fuori scope.
++4 controlli (T129a-d, ex T127a-d). Conteggio di main rifatto dal revisore #1003-R7-merge. `pytest tests/test_unit_sottofondo.py tests/test_unit_telegram_voce.py tests/test_unit_gate.py`: 1220 passed sul merge (sottofondo: main 215, ramo 239). Nessun FAIL.
 
 ## §6 STATO CI
 
-Run sul branch al momento della scrittura (`gh api repos/Gasss23/Gas/actions/runs?branch=claude/voce-firme-basse`):
-
-```
-50176583422 verifica-bot cf85bf1d completed skipped
-50176575507 CI cf85bf1d in_progress null
-```
-
-- cf85bf1d: run elencate sopra (pushato da solo, prima del fine-task).
+- `71e2d7a7` (head prima del riallineamento): CI run 50136177633 success; verifica-bot APPROVATO CON RISERVE; verifica esterna APPROVATO CON RISERVE (issuecomment-7818019986).
+- `a9751ded`, `f6d9bc1a`: nessuna run su questi SHA (pushati col commit di fine-task).
 - Commit di fine-task: run non ancora disponibile alla scrittura dell'handoff.
 
 ## §7 RISERVE APERTE
 
-- R-995-2 BASSA (dalla #489): la firma a voce è registrata nella coda come quella dei bottoni; la distingue solo `gas_debug.log`. Limite dichiarato.
-- COSMETICHE #999/#1000: mutante «estensione del dominio solo ASCII» quasi equivalente; frase «NON registrata» del ripiego senza test (caso teorico).
-- COSMETICA #995/#996 (dalla #489): due controlli in più all'offerta e al «Procedi» senza test (mutanti vivi).
+- #488: bot V-1 BASSA (decisione 11, confermata da M1), V-2 COSMETICA (contatore dopo una ripresa: chiusa nella #490); verifica esterna V-1 BASSA (costo non provato col forte vero), V-2 BASSA (la continuazione può rifare passi con effetti: nota con gli strumenti usati nella #490), V-3 COSMETICA (etichetta del test del segnale), V-4 (= R-991R7-4, chiusa nella #490).
+- R-991R7-4 COSMETICA (chiusa nella #490); limiti dichiarati nello stato (voce «R7»).
+- #1003-R7-merge: R-1003R7M-1 e R-1003R7M-2 BASSE (riserve di #487 e #483 portate nello stato in questo commit).

@@ -16375,6 +16375,91 @@ finally:
         else:
             os.environ[_kk127] = _vv127
 
+# ---------- T129: R7 fetta 6 (prova M1, 17-12), segnale del tetto di chiamate ----------
+# Il compito in sottofondo continua il piano in un turno nuovo SOLO se il kernel dice che il
+# turno è finito per il tetto di chiamate al modello (§8), non per il testo dell'errore.
+print("\n--- T129: segnale turno_al_tetto_chiamate ---")
+_sv129 = os.environ.get("GAS_SOLO_OPUS")
+try:
+    os.environ["GAS_SOLO_OPUS"] = "0"
+    _k129 = kernel_tmp()
+    _ev129 = run_turn_scriptato(_k129, "che ore sono, chiedilo di continuo",
+                                [[("data_ora", "{}")] for _ in range(12)])
+    check("T129a round-trip: 10 chiamate senza risposta finale → errore e "
+          "turno_al_tetto_chiamate True (il ciclo non si ferma alla prima chiamata)",
+          _k129.turno_al_tetto_chiamate is True
+          and len([e for e in _ev129 if e["type"] == "tool_res"]) == 10
+          and [e["type"] for e in _ev129][-1] == "error",
+          str([e["type"] for e in _ev129][-3:]))
+    _ev129b = run_turn_scriptato(_k129, "che ore sono", [[("data_ora", "{}")], "Sono le dieci."])
+    check("T129b il turno dopo, finito con la risposta, rimette il segnale a False",
+          _k129.turno_al_tetto_chiamate is False
+          and [e["content"] for e in _ev129b if e["type"] == "final"] == ["Sono le dieci."],
+          str(_ev129b[-1:])[:200])
+
+    # R-991R7-3: i due controlli del tetto nella cascata, uno per volta. Due rung gratuiti
+    # (gemini-flash-lite e gemini-flash): il primo fa N chiamate e poi si guasta, il secondo
+    # risponde sempre con uno strumento. Il for-else non scatta in nessuno dei due casi.
+    class _Cli129:
+        def __init__(self, n_ok):
+            self.n_ok, self.i = n_ok, 0
+
+        def create(self, **kw):
+            self.i += 1
+            if self.n_ok is not None and self.i > self.n_ok:
+                raise RuntimeError("guasto finto del cervello")
+            tc = SimpleNamespace(id=f"t129_{self.i}",
+                                 function=SimpleNamespace(name="data_ora", arguments="{}"))
+            return SimpleNamespace(choices=[SimpleNamespace(
+                message=SimpleNamespace(content=None, tool_calls=[tc]))])
+
+    def _turno129(n_ok_primo):
+        clienti = [_Cli129(n_ok_primo), _Cli129(None)]
+        class _OpenAI129:
+            def __init__(self, **kw):
+                self.chat = SimpleNamespace(completions=clienti.pop(0))
+        sv = {kk: os.environ.get(kk) for kk in ("GEMINI_API_KEY", "GROQ_API_KEY",
+                                                "OPENROUTER_API_KEY", "GAS_OLLAMA_URL",
+                                                "GAS_CLAUDE_CLI")}
+        for kk in sv:
+            os.environ.pop(kk, None)
+        os.environ["GEMINI_API_KEY"] = "dummy-for-test"
+        orig = gas.OpenAI
+        gas.OpenAI = _OpenAI129
+        try:
+            kk129 = kernel_tmp()
+            ev = list(kk129.run_turn("ciao"))
+            return kk129, ev
+        finally:
+            gas.OpenAI = orig
+            for kk, v in sv.items():
+                if v is None: os.environ.pop(kk, None)
+                else: os.environ[kk] = v
+
+    _k129c, _ev129c = _turno129(9)  # 10ª chiamata del primo rung guasta: controllo esterno
+    _err129c = [e["content"] for e in _ev129c if e["type"] == "error"]
+    check("T129c controllo esterno (rung successivo a tetto già pieno) → segnale True",
+          _k129c.turno_al_tetto_chiamate is True and len(_err129c) == 1
+          and "per turno raggiunto: gemini-flash e successivi non provati" in _err129c[0]
+          and "10 iterazioni" not in _err129c[0],
+          str(_err129c)[:300])
+    _k129d, _ev129d = _turno129(5)  # 6ª guasta, il secondo rung arriva a 10: controllo interno
+    _err129d = [e["content"] for e in _ev129d if e["type"] == "error"]
+    check("T129d controllo interno (dentro il ciclo del secondo rung) → segnale True",
+          _k129d.turno_al_tetto_chiamate is True and len(_err129d) == 1
+          and "gemini-flash: tetto di 10 chiamate al modello per turno raggiunto" in _err129d[0]
+          and "10 iterazioni" not in _err129d[0]
+          and len([e for e in _ev129d if e["type"] == "tool_res"]) == 9,
+          str(_err129d)[:300])
+except Exception as _e129x:
+    import traceback as _tb129
+    check("T129 blocco senza eccezioni", False, repr(_e129x) + _tb129.format_exc()[-800:])
+finally:
+    if _sv129 is None:
+        os.environ.pop("GAS_SOLO_OPUS", None)
+    else:
+        os.environ["GAS_SOLO_OPUS"] = _sv129
+
 # ---------- riepilogo ----------
 print(f"\n=== RIEPILOGO: {len(PASS)} PASS, {len(FAIL)} FAIL ===")
 for f in FAIL:
