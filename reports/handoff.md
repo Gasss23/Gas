@@ -1,21 +1,24 @@
 # HANDOFF — Dossier di fine sessione
 
-**Sessione:** 2026-12-18 — regole fisse nelle riscritture del CRM (richiesta di M1: riserve della #521 nello stato, poi un punto di autonomia della roadmap fuori dai file della #518/#519; sotto-chat di M1)
+**Sessione:** 2026-12-18 — tono e «non contattare» nel CRM (richiesta di M1 dopo la #522: tono all'operatore, docstring, segno fisso; sotto-chat di M1)
 
 ---
 
 ## §0 DECISIONI UMANE RICHIESTE
 
-1. Merge della PR #522 (https://github.com/Gasss23/Gas/pull/522) secondo CLAUDE.md §10 (la mergia M1).
+1. Merge della PR #523 (https://github.com/Gasss23/Gas/pull/523) secondo CLAUDE.md §10 (la mergia M1).
 2. Dopo il merge, sul Mac: `git pull` in `~/Gas` e riavvio del CRM (`com.gas.crm`).
+3. Da confermare dall'operatore: sul tono (tu o lei) vincono le sue regole fisse (scelta di M1).
 
 ---
 
 ## §1 SCOPE & ESITO FETTE
 
-- **Fetta 1 — riserve della #521 nello stato**: `FATTA`. Bot (pullrequestreview-6418037064) V-1/V-2 e verifica esterna (issuecomment-7853333524) V-1/V-2/V-3, #521 tra le mergiate (0f45bf60).
-- **Fetta 2 — regole fisse nelle riscritture del CRM** (R6): `FATTA`. `sistema(radice)` in `modules/crm/scrittore.py`, `GAS_CRM_REGOLE=0` le spegne; test `test_scrittore_regole_fisse`.
-- **R-1050-1** (segno fisso per un rifiuto di Opus): `DEFERITA — direttiva di M1: le basse nuove vanno nello stato; limite scritto nella guida del CRM`.
+- **Fetta 1 — tono all'operatore** (bot #522 V-2): `FATTA`.
+- **Fetta 2 — segno fisso «non contattare»** (R-1050-1, V-1 di bot e verifica esterna sulla #522): `FATTA`.
+- **Fetta 3 — docstring sulla minimizzazione** (verifica esterna #522 V-2): `FATTA`.
+- **Fetta 4 — riserve della #522 nello stato**: `FATTA`.
+- **R-1051-1** (controllo ripetuto dopo `pulisci`): `DEFERITA — direttiva di M1: le basse nuove vanno nello stato`.
 
 ---
 
@@ -23,14 +26,13 @@
 
 ```
  .claude/agents/memoria_revisore.md |   2 ++
- modules/crm/scrittore.py           |  40 ++++++++++++++++++++++++++++++++++++++--
- reports/crm/guida.md               |   3 ++-
- reports/diff_sessione.md           |  15 ++++++++-------
+ modules/crm/scrittore.py           |  35 +++++++++++++++++++++++++----------
+ reports/crm/guida.md               |   2 +-
+ reports/diff_sessione.md           |  15 +++++++--------
  reports/handoff.md                 | n/d
- reports/roadmap.md                 |   2 +-
- reports/stato_progetto.md          |   9 +++++----
- reports/ultimo_report.md           |  19 +++++++++----------
- tests/test_unit_crm.py             |  58 ++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+ reports/stato_progetto.md          |   8 +++++---
+ reports/ultimo_report.md           |  21 ++++++++++++---------
+ tests/test_unit_crm.py             |  34 ++++++++++++++++++++++++++++++++--
 ```
 
 NB: regola «n/d» — il conteggio di `reports/handoff.md` non è misurabile al momento della scrittura; riga di totale tolta.
@@ -38,97 +40,85 @@ NB: regola «n/d» — il conteggio di `reports/handoff.md` non è misurabile al
 ## §3 GIT LOG --ONELINE (sessione)
 
 ```
-85961195 crm: regole fisse dell'operatore anche nelle riscritture con Opus
-5c92b39d chore(revisore): memoria review #1050 — APPROVATO CON RISERVE
+9c2c66a1 crm: sul tono vince l'operatore, segno fisso per chi non contattare
+bb82ef51 chore(revisore): memoria review #1051 — APPROVATO CON RISERVE
 ```
 
-NB: il commit di fine-task che contiene questo file non compare in questo log, per costruzione.
+NB: il commit di fine-task che contiene questo file non compare in questo log, per costruzione. Il commit del codice è stato revisionato sopra 9ac63648 (head della #522) e poi ribasato su main dopo il merge della #522 (7cc4dbf6), senza cambiare il diff (sha256 del diff revisionato e970f65a).
 
 ## §4 VERDETTO DEL REVISORE (per commit motore)
 
-Commit 85961195 — review #1050 (verdetto integrale):
+Commit 9c2c66a1 — review #1051 (verdetto integrale):
 
 ## VERDETTO: APPROVATO CON RISERVE
 
-Review #1050 sul diff staged del ramo `claude/autonomia-dopo-521` (base 0f45bf60): 2 file, +96/−2. Lo sha256 del diff staged è 2b67e613, uguale prima e dopo la review; per i file del perimetro indice e working tree coincidono. Prima della review ho letto CLAUDE.md, `reports/stato_progetto.md` (sezioni R6, CRM e riserve, in modo mirato) e `.claude/agents/memoria_revisore.md` (intestazione e le lezioni su R6, CRM, mutanti e import pigro: il file è di 1,8 MB e non l'ho letto tutto).
+Review #1051. Diff staged su `claude/crm-regole-tono` sopra 9ac63648: 2 file, +57/−12. Lo sha256 del diff è e970f65a, uguale prima e dopo la review, e il worktree coincide con l'indice. Letture fatte prima della review: CLAUDE.md (sez. 1, 5, 8, 9, 10), le sezioni utili di reports/stato_progetto.md e le lezioni recenti della memoria (#1040-#1050, compresa la lezione della #1050 sul rifiuto del modello).
 
 **Elementi del diff esaminati**
-- `modules/crm/scrittore.py:124` — `sistema(radice)` mette prima `SISTEMA`, poi `INTESTAZIONE_REGOLE`, poi `<regole_operatore>…</regole_operatore>`. Le regole le legge `gas.leggi_regole_fisse`, importata al momento della chiamata.
-  - Rischi esaminati: precedenza, §9, dati nel log.
-  - Esito: ok. Il try copre import e lettura, e il log scrive solo il tipo dell'errore. Una lettura che salta, un file assente o un file con solo titoli lasciano il solo `SISTEMA`.
-- `modules/crm/scrittore.py:86` — `INTESTAZIONE_REGOLE` è propria del CRM e diversa da quella del kernel: dice che le «regole che non si violano mai» del copywriter restano sopra.
-  - Esito: ok. È coerente con «robustezza prima di potenza»: il filtro `pulisci` resta comunque nel codice.
-- `modules/crm/scrittore.py:118` — `regole_accese()` con strip e lower. Spengono solo 0, false, off, no; vuoto o valori ignoti lasciano le regole accese.
-  - Esito: ok. Il default acceso è dichiarato.
-- `modules/crm/scrittore.py:269` — `riscrivi` usa `sistema(radice)`, cioè la stessa cartella del conto del forte.
-  - Rischio esaminato (regola dei modelli): le regole possono contenere dati di persone.
-  - Esito: ok. L'unico chiamante di produzione, `modules/crm/server.py:832`, chiama senza `chiedi`, quindi passa sempre da `disponibile()`, che vuole Opus. La chiamata sta dopo `segna_evento_entro_tetto` e non solleva mai.
-- `tests/test_unit_crm.py:2296` — `test_scrittore_regole_fisse`. Ho fatto 17 mutanti sull'indice esportato e ne sono stati uccisi 16:
-  - regole prima di `SISTEMA` (`tests/test_unit_crm.py:2328`);
-  - interruttore tolto, oppure `regole_accese` sempre vera (`tests/test_unit_crm.py:2337`);
-  - try tolto e `except OSError` al posto di `Exception` (`tests/test_unit_crm.py:2347`);
-  - intestazione del kernel al posto di quella del CRM; `if not regole` tolto; `sistema(ROOT)` al posto di `sistema(radice)`; il vecchio `SISTEMA` diretto;
-  - `_SPENTO` senza "0" o senza "no", oppure con ""; senza strip; senza lower; senza i segni `<regole_operatore>`; frase sulla precedenza tolta.
-  - L'unico vivo: il log con `str(e)` invece del tipo, che oggi non si raggiunge.
-  - Esito: ok.
-- `tests/test_unit_crm.py:2334` — i dati del cliente nel messaggio user restano identici con e senza regole, e i messaggi restano 2.
-  - Esito: ok. Le regole stanno solo nel system.
+- `modules/crm/scrittore.py:299`: controlla `SEGNO_NON_CONTATTARE in str(grezzo or "").upper()` e alza ErroreCRM prima di `pulisci`. Rischi esaminati:
+  - ordine rispetto a conto e tentativi;
+  - `grezzo` None;
+  - falsi positivi.
+  
+  Esito: ok, con la riserva R-1051-1. Il controllo sta dopo il `finally` che registra il costo (`modules/crm/scrittore.py:296`) e dopo il tentativo segnato nella transazione del tetto (`modules/crm/scrittore.py:277`). Se `chiedi` solleva, il controllo non si raggiunge e `grezzo` non serve. Ho provato un messaggio vero con «non contattare» scritto con lo spazio: passa, quindi niente falso positivo (il segno ha il trattino basso).
+- `modules/crm/scrittore.py:95`: `INTESTAZIONE_REGOLE` dice che sul tono e sul registro vince l'operatore e che le regole inviolabili restano sopra. Chiede il segno con una f-string sulla costante di `modules/crm/scrittore.py:94`. Rischio esaminato: che il tono permesso all'operatore allenti le regole inviolabili. Esito: ok. «dando del tu» sta nel preambolo e non nella lista inviolabile; promesse, perdite, urgenza, domanda finale e firme restano protette.
+- `modules/crm/scrittore.py:150`: il segno arriva a Opus solo quando ci sono regole scritte, ma il controllo a `modules/crm/scrittore.py:299` vale sempre. Rischio esaminato: un segno senza regole. Esito: ok, si sbaglia dalla parte sicura (rifiuto). Il mutante «controllo solo con regole» viene ucciso dal test, che gira senza `gas_regole.md`.
+- `modules/crm/scrittore.py:11`: la docstring sulla minimizzazione ora dice «dalla scheda mai…», con l'eccezione delle regole scritte dall'operatore. Esito: ok. «così com'è» è approssimato: `leggi_regole_fisse` (`gas.py:685`) toglie i commenti e applica un tetto, ma i dati arrivano come scritti.
+- `tests/test_unit_crm.py:2357`: nuovo `test_scrittore_non_contattare`. Prova 4 forme del segno (`tests/test_unit_crm.py:2369`): messaggio invariato, tentativi pari a n, consumo pari a 0,01·n, nessun evento «proposta» (`tests/test_unit_crm.py:2377`), e un messaggio normale che passa. Rischio esaminato: un'asserzione vuota. Esito: ok, `test_scrittore_opus` vede lo stesso conto a 1 nel caso positivo.
+- `tests/test_unit_crm.py:2345`: asserzioni su tono e segno in `test_scrittore_regole_fisse`. Esito: ok, uccidono i mutanti «intestazione senza tono» e «intestazione senza segno».
+- Contesto: l'unico chiamante, `modules/crm/server.py:832`, è un'azione dell'operatore. `modules/crm/server.py:856` trasforma ErroreCRM in un 400 col motivo, quindi l'operatore vede «le regole fisse dicono di non scrivere a questo cliente». §9 resta rispettato.
 
-Test: suite CRM rilanciata, 242 passed.
+**Prove eseguite**
+- Suite CRM: 243 passed, rilanciata da me.
+- 12 mutanti, in una copia del repo nello scratchpad: 10 uccisi. Erano: controllo tolto, `upper` tolto, `lower` al posto di `upper`, `startswith` dopo `strip`, uguaglianza esatta, controllo solo con regole, `return` al posto di `raise`, segno con lo spazio, intestazione senza segno, intestazione senza tono.
+- Due mutanti restano vivi:
+  - «controllo dentro il try prima del finally»: equivalente, perché `except ErroreCRM: raise` e il `finally` registrano comunque il costo;
+  - «controllo dopo pulisci»: cambia solo il messaggio d'errore quando la risposta contiene anche una parola vietata o è troppo lunga. Un test tipo «NON_CONTATTARE … perdite» lo ucciderebbe.
 
 **Riserve**
-- **R-1050-1 BASSA**: la regola «chi non contattare» arriva al copywriter, ma l'intestazione non dice a Opus cosa fare se il cliente è nella lista.
-  - Sonda: con regole «Chi non contattare: Mario Rossi…» e una risposta di rifiuto («Non scrivo questo messaggio: Mario è nella lista…»), il testo passa `pulisci` e viene salvato come messaggio al cliente. Gli vengono aggiunte la nota sul rischio e la riga STOP, il testo standard viene sostituito, lo stato resta `da_approvare`.
-  - Mitigazione: l'operatore approva ogni messaggio e l'invio su WhatsApp è manuale.
-  - Correzione consigliata: chiedere a Opus un segno fisso, che il codice traduce in `ErroreCRM` («resta il testo di prima»); oppure dichiarare il limite in docstring e guida.
-- **R-1050-2 COSMETICA**:
-  - `reports/crm/guida.md` dice ancora «mai telefono, email, cognome» e lascia implicito che quello che si scrive nelle regole va a Opus. Ho verificato con una sonda: cognome e telefono scritti in `gas_regole.md` arrivano a Opus nel system. È consentito dalla regola dei modelli ed è dichiarato in docstring, ma va detto in chiaro anche nella guida.
-  - In `tests/test_unit_crm.py` ci sono 3 righe vuote prima del test nuovo e 1 sola dopo (in CI non c'è lint).
-  - Il mutante del log con `str(e)` resta vivo.
-  - Nella docstring di `scrittore.py`, il «(tono, canali, cosa vendi)» si può leggere come riferito alle regole del copywriter.
-  - Le modifiche alla guida sono due righe (una cambiata e una nuova nella tabella), non una.
+- **R-1051-1 BASSA**: il controllo sul testo grezzo non vede il segno spezzato da un carattere di controllo che `pulisci` poi toglie (`modules/crm/scrittore.py:175`). Sondato: con la risposta «NON_\x07CONTATTARE» viene salvato come messaggio «NON_CONTATTARE». Quindi «il segno non diventa mai un messaggio» (`modules/crm/scrittore.py:23`, commento a `modules/crm/scrittore.py:299`) non è assoluto. È molto improbabile da Opus e l'operatore approva comunque ogni messaggio. Correzione suggerita: ripetere lo stesso controllo su `testo` dopo `pulisci`, oppure su una forma con sole lettere come fa `_forme_confronto`. Così si uccide anche il mutante «dopo pulisci».
+- **R-1051-2 COSMETICA**, tre punti:
+  - E302 a `tests/test_unit_crm.py:2383`: c'è una sola riga vuota prima di `test_tetto_degli_eventi_atomico`. La «1 dopo» di R-1050-2 si è spostata, non è chiusa; le 3 righe di prima invece sono sistemate (flake8).
+  - Il commento a `modules/crm/scrittore.py:92` («vengono DOPO e non scavalcano quelle qui sopra») ora contraddice la precedenza sul tono. Le due righe nuove lo staccano da `INTESTAZIONE_REGOLE`.
+  - «decisione di M1, 18-12» nella docstring attribuisce la scelta alla chat coordinatrice, non all'operatore. Va a favore delle regole dell'operatore, ma non è una sua decisione registrata.
 
-Nota: la fetta chiude R-939R6-3 (BASSA, review #939-R6, «regole assenti nel CRM scrittore»). Va scritto nell'handoff e nello stato.
+**Limite dichiarato (non è una riserva)**: le varianti «NON CONTATTARE» con lo spazio, con uno zero-width, o una frase di rifiuto in chiaro passano come messaggio (sondato). È la «rete affidata al modello» che la docstring dichiara.
 
-**Rischi esplicitamente esclusi**
-- Comportamento reale di Opus con regole vere: non verificato, in dev non c'è l'abbonamento per `claude -p`. Non so quindi se rispetta davvero la precedenza `SISTEMA` > regole, né cosa sceglie tra «dando del tu» e un eventuale «dai del lei». Ho provato solo il testo inviato.
-- Cartelle diverse: il kernel legge `gas_regole.md` dalla cartella da cui è avviato (`gas.py:1979`), il CRM dalla cartella del repo (`modules/crm/scrittore.py:55`). Se Gas venisse avviato fuori da `~/Gas` le due letture divergerebbero. Non l'ho verificato sul Mac né sul server; è la stessa scelta già fatta per il conto.
-- Suite del kernel non rilanciata: il diff non tocca `gas.py`.
+**Rischio escluso**: non ho verificato il comportamento reale di Opus con le regole vere, cioè se risponde davvero solo `NON_CONTATTARE` o una frase. Servirebbe una chiamata reale a `claude -p` con l'abbonamento, che non è disponibile in dev; ho sondato solo con risposte finte. Non ho lanciato suite fuori dal CRM: il diff tocca solo `modules/crm/scrittore.py` e `tests/test_unit_crm.py`, e nessun altro test usa lo scrittore.
 
-**Memoria del revisore**
-- Ho aggiunto la riga contatore #1050 e una lezione nuova: con regole che possono dire «non farlo» dentro un prompt che genera testo, va sondata la risposta di rifiuto del modello.
-- È committata da sola con `scripts/commit_memoria_revisore.sh` (5c92b39d, rc 0). Il diff staged non è stato committato ed è intatto (sha256 2b67e613).
+**Coerenza col progetto**: niente slicing della history, nessuna simulazione di tool in produzione (`_ClaudeFinto` è un finto di test). Cap e guardrail intatti. Il diff non tocca gas.py, scripts/ né file della #518/#519. Regola dei modelli invariata: regole e dati vanno solo a Opus.
 
-File rilevanti:
-- /home/user/Gas/modules/crm/scrittore.py
-- /home/user/Gas/tests/test_unit_crm.py
-- /home/user/Gas/reports/crm/guida.md
-- /home/user/Gas/.claude/agents/memoria_revisore.md
-- Script dei mutanti: /tmp/claude-0/s/503663808920/scratchpad/mut1050/run.py
-- Sonda del rifiuto: /tmp/claude-0/s/503663808920/scratchpad/mut1050/test_sonda1050.py
+**Memoria**: riga #1051 e una lezione aggiunte in `/home/user/Gas/.claude/agents/memoria_revisore.md`, committate da sole con `scripts/commit_memoria_revisore.sh` (06832d5d). Il diff staged non è stato committato ed è intatto (sha256 e970f65a).
+
+File utili:
+- `/home/user/Gas/modules/crm/scrittore.py`
+- `/home/user/Gas/tests/test_unit_crm.py`
+- `/tmp/claude-0/s/503663808920/scratchpad/mut1051_run.py` (mutanti)
+- `/tmp/claude-0/s/503663808920/scratchpad/sonda1051.py` (sonde)
 
 ## §5 DELTA TEST DEL MOTORE
 
 - `gas.py` non toccato.
-- `tests/test_unit_crm.py`: 1 test nuovo (`test_scrittore_regole_fisse`); suite CRM 242 passed (`242 passed in 58.01s`), rilanciata anche dal revisore (242 passed).
+- `tests/test_unit_crm.py`: 1 test nuovo (`test_scrittore_non_contattare`) e asserzioni nuove in `test_scrittore_regole_fisse`; suite CRM 243 passed (`243 passed in 59.02s`), rilanciata anche dal revisore (243 passed).
 - Nessun FAIL.
 
 ## §6 STATO CI
 
-Run del branch `claude/autonomia-dopo-521` alla scrittura (`gh api …/actions/runs?branch=claude/autonomia-dopo-521`):
+Run del branch `claude/crm-regole-tono` alla scrittura (`gh api …/actions/runs?branch=claude/crm-regole-tono`):
 
 ```
-50391188507 verifica-bot 85961195 completed skipped
-50391146572 CI 85961195 in_progress null
+50393538690 verifica-bot 9c2c66a1 completed skipped
+50393528988 CI 9c2c66a1 in_progress null
 ```
 
 Mappatura commit→run:
-- 85961195 (head del push): run CI 50391146572, in corso alla scrittura dell'handoff; verifica-bot 50391188507 skipped (etichetta `verifica` non ancora messa).
-- 5c92b39d: nessuna run su questo SHA (pushato insieme all'head; il suo albero è compreso in quello di 85961195).
+- 9c2c66a1 (head del push): run CI 50393528988, in corso alla scrittura dell'handoff; verifica-bot 50393538690 skipped (etichetta `verifica` non ancora messa).
+- bb82ef51: nessuna run su questo SHA (pushato insieme all'head; il suo albero è compreso in quello di 9c2c66a1).
 - Commit di fine-task (questo handoff): run non ancora disponibile alla scrittura dell'handoff.
 
 ## §7 RISERVE APERTE
 
-- R-1050-1 BASSA: con una regola «chi non contattare», a Opus non si dice cosa fare; un suo rifiuto passa il filtro e prende il posto della bozza (sempre da approvare). Correzione possibile: un segno fisso tradotto in «resta il testo di prima». Limite scritto in `reports/crm/guida.md`.
-- R-1050-2 COSMETICA: righe vuote attorno al test nuovo; mutante del log con il testo dell'errore vivo ma irraggiungibile; «(tono, canali, cosa vendi)» ambiguo nella docstring. La guida è stata chiarita su cosa va a Opus.
-- Non verificato: Opus vero con regole vere (precedenza, «tu» contro un eventuale «lei»).
+- R-1051-1 BASSA: il segno spezzato da un carattere di controllo (che `pulisci` toglie) non si vede sul testo grezzo e diventa messaggio «NON_CONTATTARE». Improbabile da Opus; il messaggio resta da approvare. Correzione: rifare il controllo dopo `pulisci`.
+- R-1051-2 COSMETICA: una riga vuota sola prima di `test_tetto_degli_eventi_atomico`; commento sopra `INTESTAZIONE_REGOLE` non aggiornato alla precedenza sul tono; «decisione di M1» nella docstring.
+- Limite dichiarato: «NON CONTATTARE» con lo spazio o una frase di rifiuto passano come messaggio (rete affidata a Opus).
+- Non verificato: Opus vero con regole vere.
