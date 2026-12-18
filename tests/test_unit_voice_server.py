@@ -4282,7 +4282,8 @@ def test_r506m1_sigterm_in_atexit_col_gestore_di_serie_aspetta_la_post():
 def test_r506bot_v1_apertura_con_scadenza_totale(monkeypatch, caplog):
     """Bot #506 V-1: il timeout delle connessioni vale per ogni operazione del socket, quindi
     un'apertura poteva durare molto più di 10 s (col lock preso e il segnale rimandato). Ora
-    token() aspetta l'apertura al più APRI_TOTALE_S in tutto: oltre, come un errore di rete."""
+    token() aspetta l'apertura al più APRI_TOTALE_S in tutto: oltre, apertura scaduta (bot #507
+    V-1: niente riapertura immediata, a differenza di un errore di rete)."""
     sv = _sessione_mod()
     monkeypatch.setattr(sv, "APRI_TOTALE_S", 0.3)
 
@@ -4300,6 +4301,19 @@ def test_r506bot_v1_apertura_con_scadenza_totale(monkeypatch, caplog):
     assert not s.da_riprovare("")
     assert s._riprova_da == sv.RIPROVA_S and s._ultimo_codice == sv.CODICE_SCADUTA
     assert s.token() == ""                   # dentro RIPROVA_S: nessuna nuova apertura
+
+
+def test_r507bot_v1_tetto_apertura_oltre_il_timeout_dei_client():
+    """Bot #507 V-1 (seconda verifica): con un server irraggiungibile senza rifiuto il connect
+    deve scadere PRIMA del tetto totale (codice 0, rete giù, riapertura subito al ritorno):
+    APRI_TOTALE_S più largo del timeout per operazione dei client, e sotto i 20 s di launchd."""
+    import inspect
+    sv = _sessione_mod()
+    from clients.voice import ascolto, browser_server
+    per_op = [browser_server._CONNECT_TIMEOUT,
+              inspect.signature(ascolto.apri_sessione).parameters["timeout"].default]
+    assert all(sv.APRI_TOTALE_S >= p + 2 for p in per_op)
+    assert sv.APRI_TOTALE_S < 20
 
 
 def test_r507bot_v1_apertura_scaduta_non_moltiplica_le_aperture(monkeypatch):

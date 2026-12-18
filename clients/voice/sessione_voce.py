@@ -61,7 +61,11 @@ PERCORSO_CHIUDI = "/voce/sessione/chiudi"
 MARGINE_S = 600.0  # si rinnova quando mancano meno di 10 minuti (o metà durata, se più corta)
 RIPROVA_S = 60.0  # dopo un'apertura fallita non si riprova prima di un minuto
 VECCHIO_S = 600.0  # con un server vecchio (404) si riprova ad aprire ogni 10 minuti
-APRI_TOTALE_S = 10.0  # bot #506 V-1: scadenza TOTALE di un'apertura (non per operazione)
+# bot #506 V-1: scadenza TOTALE di un'apertura (non per operazione). Bot #507 V-1 (seconda
+# verifica): più larga del timeout per operazione dei client (10 s), così un server
+# irraggiungibile senza rifiuto fa scadere prima il connect (codice 0, rete giù: si riapre
+# subito quando torna) e non questo tetto; sotto i 20 s con cui launchd aspetta un client
+APRI_TOTALE_S = 15.0
 CODICE_SCADUTA = -1  # bot #507 V-1: codice interno di un'apertura oltre APRI_TOTALE_S
 CHIUSURA_S = 5.0  # M1 #506: la chiusura all'uscita (lock + POST) dura al più tanto
 _TOKEN_RE = re.compile(r"[0-9a-f]{64}")
