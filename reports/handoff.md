@@ -1,22 +1,26 @@
 # HANDOFF — Dossier di fine sessione
 
-**Sessione:** 2026-12-17 — Server voce: token di sessione a scadenza (R8 fetta 3, parte server)
+**Sessione:** 2026-12-18 — R8 fetta 4: i client del server voce usano i token di sessione
 
 ---
 
 ## §0 DECISIONI UMANE RICHIESTE
 
-1. Merge della PR #496 (https://github.com/Gasss23/Gas/pull/496). Fetta di sicurezza: revisore APPROVATO CON RISERVE (§7), poi verifica esterna, bot e secondo passaggio di M1.
-2. Secondo passaggio di M1 OK (17-12); M1 la mergia con la regola nuova (PR #492). Decisione presa da M1 su delega dell'operatore il 17-12: token di sessione B1, 12 ore. L'operatore può cambiarla.
-3. Restano all'operatore: connessione cifrata (TLS o tunnel).
+1. Merge della PR #499 (https://github.com/Gasss23/Gas/pull/499) secondo CLAUDE.md §10. Fetta di sicurezza (token): serve il secondo passaggio OK di M1.
+2. Dopo il merge, sul Mac: aggiornare e riavviare PRIMA il server voce, POI l'ascolto e la pagina (R-1008S-3); `GAS_VOICE_SOLO_SESSIONE=1` solo dopo, resta spento di default.
 
 ---
 
 ## §1 SCOPE & ESITO FETTE
 
-- **Fetta 3 (B1) parte server — token di sessione a scadenza**: `FATTA`
-- **Client che usano le sessioni (pagina, ascolto H24)**: `DEFERITA — clients/voice/ascolto.py e scripts/voce/ vietati a questa chat; fetta da assegnare`
-- **Limite di richieste**: `SALTATA — già fatto nella fetta 1 (PR #358, 9-11)`
+- **Fetta 1 — Modulo comune `SessioneVoce`**: `FATTA`
+- **Fetta 2 — Ascolto del Mac col token di sessione**: `FATTA`
+- **Fetta 3 — Proxy della pagina col token di sessione**: `FATTA`
+- **Fetta 4 — R-1008S-1 (MEDIA): audio lungo dopo un riavvio, connessione chiusa invece di 401**: `FATTA` (sessione scartata, richiesta non ripetuta)
+- **Fetta 5 — R-1008S-2: test e mutanti vivi**: `FATTA`
+- **Fetta 6 — R-1008S-3: ordine di accensione**: `FATTA` (dichiarato nel piano)
+- **`GAS_VOICE_SOLO_SESSIONE` acceso di default**: `SALTATA — vietato da M1`
+- **Script in `scripts/voce/`**: `SALTATA — non serviva toccarli`
 
 ---
 
@@ -24,123 +28,135 @@
 
 ```
  .claude/agents/memoria_revisore.md |   4 ++++
- modules/voice/server.py            | 129 ++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++---
- reports/diff_sessione.md           |  25 +++++++++++++------------
+ clients/voice/ascolto.py           |  89 ++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++-------------------
+ clients/voice/browser_server.py    |  64 ++++++++++++++++++++++++++++++++++++++++++++++++++++++-----
+ clients/voice/sessione_voce.py     | 128 +++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+ reports/diff_sessione.md           |  25 ++++++++++++-----------
  reports/handoff.md                 | n/d
- reports/proposta_voce_sicura.md    |   3 ++-
+ reports/lavoro_parallelo.md        |   4 ++++
+ reports/proposta_voce_sicura.md    |   1 +
  reports/roadmap.md                 |   2 +-
- reports/stato_progetto.md          |   5 ++++-
- reports/ultimo_report.md           |  48 +++++++++++++++++++-----------------------------
- tests/test_unit_voice_server.py    | 137 +++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+ reports/stato_progetto.md          |   1 +
+ reports/ultimo_report.md           |  35 +++++++++++++++-----------------
+ tests/test_unit_voice_server.py    | 392 +++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
 ```
 
-NB: la riga di `reports/handoff.md` porta `n/d` (il suo conteggio non è misurabile mentre si scrive) e la riga di totale è tolta (regola «n/d», decisione dell'operatore del 2026-10-24). Base: merge-base con main dopo il merge di main nel ramo (83df60eb).
+NB: la riga di `reports/handoff.md` porta `n/d` (il suo conteggio non è misurabile mentre si scrive) e la riga di totale è tolta (regola «n/d», decisione dell'operatore del 2026-10-24).
 
 ## §3 GIT LOG --ONELINE (sessione)
 
 ```
-170b3f1d docs(stato): riga e riserve della #496 perse nel merge di main (bot #496 V-1 su 15f2759b)
-15f2759b Merge remote-tracking branch 'origin/main' into tmp-496
-05a03a25 docs(fine-task): report della fetta token di sessione del server voce, PR #496
-2ee76791 feat(voce): token di sessione a scadenza nel server voce (R8 fetta 3, B1)
-759d0834 chore(revisore): memoria review #999 — APPROVATO CON RISERVE
-58d94c2a chore(revisore): memoria review #998 — APPROVATO CON RISERVE
+01cd3827 feat(voce): R8 fetta 4, ascolto del Mac e proxy della pagina usano i token di sessione
+9d3484ba chore(revisore): memoria review #1010 — APPROVATO CON RISERVE
+5c17fb05 chore(revisore): memoria review #1008 — APPROVATO CON RISERVE
+c39dfb58 chore(revisore): memoria review #1008 — APPROVATO CON RISERVE
 ```
 
-NB: il commit di fine-task che contiene questo file non compare in questo log, per costruzione. 15f2759b è il merge di main nel ramo (fatto da M1); 170b3f1d rimette in `reports/stato_progetto.md` la riga e le riserve della #496 perse in quel merge (bot #496 V-1 su 15f2759b, solo documenti, fuori dal perimetro di review).
+NB: il commit di fine-task che contiene questo file non compare in questo log, per costruzione.
 
 ## §4 VERDETTO DEL REVISORE (per commit motore)
 
-Commit 2ee76791 (`modules/voice/server.py`, `tests/test_unit_voice_server.py`). Due verdetti integrali sullo stesso commit: #998 sul primo diff, #999-S dopo la correzione di R-998-1.
+Commit 01cd3827 (`clients/voice/`, `tests/test_unit_voice_server.py`): review #1008-S sul primo diff, poi #1010-S sul delta che chiude R-1008S-1/2/3.
 
-Review #998:
-
-## VERDETTO: APPROVATO CON RISERVE
-
-Review #998. Riguarda il diff staged di `claude/voce-token-sessione`, base 57bb9871: 5 file, +225/−6. Lo sha256 del diff staged è 719f7b23 e l'indice coincide con il working tree. Prima della review ho letto CLAUDE.md, lo stato del progetto (la riga del ramo) e la mia memoria.
-
-**Elementi del diff esaminati**
-- `modules/voice/server.py:944` — `_apri_sessione` risponde 403 se la richiesta non arriva col token lungo. Rischio esaminato (punto 1): un token di sessione rubato che si rinnova o diventa permanente. Esito **ok**: la scadenza viene fissata all'apertura e nessuna strada la allunga. Con un token di sessione `_chiudi_sessione` toglie solo la propria. Il mutante «`if False`» viene ucciso da `tests/test_unit_voice_server.py:2915`.
-- `modules/voice/server.py:848` — confronto a tempo costante con TUTTE le sessioni, più `scade > adesso` (monotonic) a ogni richiesta. Esito **ok**: il mutante «scadenza ignorata» viene ucciso. `_token_ok` codifica in utf-8 prima di `compare_digest`, quindi un header non ASCII non fa sollevare un'eccezione.
-- `modules/voice/server.py:905` — con `GAS_VOICE_SOLO_SESSIONE` acceso, il token lungo usato fuori dalle due rotte riceve 401 senza toccare `falliti`. Rischio esaminato (punto 2): il percorso del blocco degli IP. Esito **ok**: il controllo dell'IP bloccato (429) resta prima dell'autenticazione. Un token di sessione sbagliato conta come tentativo (`tests/test_unit_voice_server.py:2965`, `[401, 429]`). I mutanti «SOLO_SESSIONE spento» e «il 401 conta» vengono uccisi da `tests/test_unit_voice_server.py:2946`.
-- `modules/voice/server.py:951` — memoria limitata (punto 6): al massimo 32 sessioni, le scadute vengono tolte all'apertura e, a lista piena, esce quella che scade per prima. Il tetto di 168 ore sta in `_sessione_secondi`. Esito **ok**: i mutanti «niente tetto», «max al posto di min» e «niente tetto alle ore» vengono uccisi.
-- `modules/voice/server.py:840` — reset per richiesta di `_token_lungo`/`_sessione` (punto 3). Esito **riserva cosmetica**: il mutante che toglie il reset SOPRAVVIVE (56 passed). Oggi è equivalente: nel server non c'è `protocol_version`, quindi resta HTTP/1.0, una richiesta per connessione e per istanza. Se un giorno si passa al keep-alive HTTP/1.1, per esempio dietro il proxy della pagina che porta più client sulla stessa connessione da 127.0.0.1, senza il reset un token di sessione potrebbe aprire una sessione nuova. Manca un test che fissi il reset.
-- Punto 4, dict di classe condiviso tra server. `_apri_sessione` e `_chiudi_sessione` costruiscono sempre una copia e la riassegnano su `cls`. L'ho provato: una sessione aperta sul server A dà 401 sul server B, e `VoiceHandler.sessioni` resta `{}`. Esito **ok**.
-- Punto 5, log. Le righe «SESSIONE APERTA/CHIUSA», «AUTH TOKEN LUNGO FUORI SESSIONE» e «AUTH FAIL» riportano solo IP e numeri. `_send_json` non scrive il corpo nel log e il test della prima sessione controlla che nessuno dei due token compaia. Esito **ok**.
-- Punto 7, coerenza. `reports/proposta_voce_sicura.md:45`, `reports/roadmap.md:252` e la riga in `reports/stato_progetto.md:72` dicono che la decisione è di M1 su delega, 12 ore, modificabile dall'operatore, coi client non toccati. Corrisponde al codice. Esito **ok**.
-
-**Riserve**
-- **R-998-1 BASSA**, da chiudere prima della fetta dei client. Un token di sessione SCADUTO, o perso con un riavvio, conta come tentativo sbagliato. L'ho provato con `GAS_VOICE_MAX_FALLITI=2`: tre richieste col token scaduto danno `[401, 429, 429]`. Sul Mac tutti i client arrivano da 127.0.0.1: un client che ritenta 10 volte col token scaduto blocca per 15 minuti anche la pagina e l'ascolto H24. Oggi non ha effetto perché nessun client usa le sessioni. I rimedi possibili: il client riapre la sessione al primo 401, oppure il server non conta i token che ha in memoria ma sono scaduti.
-- **COSMETICA (test)**: il mutante del reset descritto sopra (`modules/voice/server.py:840`).
-- **COSMETICA**: con il token lungo, «chiuse» conta anche le sessioni già scadute ma non ancora tolte.
-
-**Prove fatte**
-- Suite voice_server più telegram_voce sull'indice: 386 passed.
-- Mutanti su una copia esportata dall'indice: 8 uccisi su 9, il nono è il mutante del reset descritto sopra.
-
-**Rischio escluso**: non ho verificato il comportamento sul Mac (pagina, proxy, ascolto H24) né dietro un tunnel o TLS. I client non sono toccati da questa fetta e qui non si può riprodurre l'ambiente. Non ho fatto girare nemmeno la suite del kernel, perché il diff non tocca `gas.py`.
-
-**Memoria**: ho aggiunto la riga `#998` e una lezione (cosa fa il tetto ai tentativi col token scaduto) in `/home/user/Gas/.claude/agents/memoria_revisore.md`. La riga è già committata da sola (58d94c2a) e l'indice del diff sotto review è rimasto intatto.
-
-Review #999-S:
+Review #1008-S:
 
 ## VERDETTO: APPROVATO CON RISERVE
 
-Review #999-S, il delta sulla #998. Diff staged di `claude/voce-token-sessione` sopra 57bb9871: 5 file, +267/−5, sha256 c2d3359a, indice uguale al working tree e sha uguale prima e dopo la review. La #998 di questo ramo è già nella memoria (commit 58d94c2a). Sul main aggiornato non c'è nessun #998 né #999, quindi il numero #999-S è libero.
+Review #1008-S. Ho rivisto il diff staged su `claude/voce-client-sessione` sopra 1ec9cf8e: 8 file, +426/−26, sha256 del diff staged 4eefb3f6. Il worktree coincide con l'indice. Ho letto CLAUDE.md (sezioni 5, 8, 9), `reports/stato_progetto.md` (riga del ramo e riserve della #496) e la memoria del revisore.
 
 **Elementi del diff esaminati**
-- `modules/voice/server.py:857` — `_check_auth` riconosce un token che corrisponde a una sessione già scaduta (`scaduta = True`). Il confronto resta a tempo costante su tutte le sessioni. Rischio esaminato: che una sessione scaduta torni valida. Esito **ok**: «scaduta vale come valida» e «ritorna True» sono uccisi.
-- `modules/voice/server.py:845` — azzera insieme `_token_lungo`, `_sessione` e `_scaduta`. Esito **ok**: la cosmetica della #998 è chiusa, perché il mutante «niente reset» ora viene ucciso da `tests/test_unit_voice_server.py:2943`. Lo è anche il mutante che toglie il solo reset di `_scaduta`.
-- `modules/voice/server.py:925` — una sessione scaduta riceve 401 «Sessione scaduta» e il tentativo non conta. Il controllo dell'IP già bloccato (429) viene prima di questo punto. Rischio esaminato: che il ramo «non conta» diventi un modo per indovinare token senza essere bloccati. Esito **ok**: il ramo scatta solo se il token coincide con uno di 256 bit davvero emesso, quindi dice qualcosa solo a chi quel token lo aveva già. I mutanti «ramo spento» e «scaduta mai riconosciuta» sono uccisi da `tests/test_unit_voice_server.py:2929`.
-- `modules/voice/server.py:967` — all'apertura di una sessione si tolgono solo le sessioni scadute da più di un giorno (`v + _SESSIONE_RICORDO_S > adesso`). Esito **riserva**, vedi R-999S-1. La memoria resta limitata dal tetto di 32: a tetto pieno escono per prime le scadute, perché hanno la scadenza più vicina.
-- «chiuse» col token lungo ora conta solo le sessioni vive. Esito **ok**, ma senza test (mutante vivo).
+- `clients/voice/sessione_voce.py:59`: `token()` prende il lock, rinnova con margine min(600 s, durata/2), con 404 passa al token lungo e con altri errori dà Bearer "" e riprova dopo 60 s. Rischi esaminati: token lungo che esce dal suo uso, raffiche di aperture, eccezioni. Esito **ok**:
+  - le eccezioni di `apri` vengono intercettate e nel log finiscono solo codici e durata;
+  - con il token lungo sbagliato si fa al massimo 1 apertura al minuto per client, e il Bearer vuoto non conta per il blocco dell'IP (`modules/voice/server.py:930`);
+  - due 401 nello stesso momento (conferma e invio) aprono una sola sessione, perché `scartata` confronta col token corrente (`clients/voice/sessione_voce.py:97`).
+- `clients/voice/sessione_voce.py:90`: il 404 manda al token lungo e la scelta resta fissa per tutta la vita del processo. Esito **riserva BASSA (R-1008S-3)**: se il client parte mentre gira ancora il server vecchio, resta sul token lungo fino al riavvio. Con `GAS_VOICE_SOLO_SESSIONE=1` avrebbe poi 401 senza recupero, perché il token lungo non è "di sessione" e non scatta il retry. Va scritto nel piano di accensione: riavviare i client dopo il server.
+- `clients/voice/ascolto.py:1165`: `apri_sessione` usa `_OPENER`, senza proxy né redirect (`clients/voice/ascolto.py:1085`), quindi il token lungo resta sull'host di `GAS_VOICE_URL`. Esito **ok** nel codice, ma nessun test lo protegge: il mutante con `urlopen` sopravvive.
+- `clients/voice/ascolto.py:1212`: ciclo di 2 tentativi su `/voice`, con retry solo su HTTPError 401 col token di sessione. Due turni non possono partire: il server manda 401 solo da `_autorizza`, prima di leggere il corpo e prima del turno (`modules/voice/server.py:1052`). Esito **riserva MEDIA (R-1008S-1), provata**:
+  - il server rifiuta prima di leggere il corpo e chiude la connessione (HTTP/1.0);
+  - con un WAV grande il client riceve un RST, cioè ConnectionReset/URLError, invece del 401;
+  - su Linux: corpo da 700 KB e da 1 MB → «server voce non raggiungibile», nessuna `scartata`, nessuna riapertura (2 esecuzioni su 2); fino a 500 KB il 401 arriva e il retry funziona. A 16 kHz mono int16 vuol dire circa 16-22 s di audio (il massimo è 30 s). Sul Mac la soglia non è misurata e con buffer più piccoli può essere più bassa;
+  - conseguenze dopo un riavvio del solo server voce: la sessione morta resta finché una richiesta corta non la sistema (la conferma è in cache e non aiuta); ogni richiesta lunga conta come `token_non_valido` per il blocco dell'IP (10 in 10 minuti → 127.0.0.1 bloccato 15 minuti, sessioni comprese); l'errore detto all'utente è sbagliato;
+  - due correzioni possibili, a scelta dell'agente: (a) lato client, con ConnectionReset/BrokenPipe e un token di sessione chiamare `scartata(usato)` senza ripetere la richiesta; (b) lato server, svuotare il corpo (entro `_MAX_CORPO_BYTE`) prima del 401 su `/voice`.
+  - Lo stesso schema c'è nel proxy (`clients/voice/browser_server.py:218`): lì `conn.request` dà OSError e quindi 502, senza `scartata`. Non l'ho misurato.
+- `clients/voice/browser_server.py:218`: il token si prende prima di `connect`, così si evita l'auto-blocco col server voce a un thread. Esito **ok**. Thread-safety: il lock resta tenuto durante l'apertura (fino a 10 s) e un rinnovo mentre un altro turno occupa il server aspetta il timeout. Il token valido però resta in uso, perché `_riprova_da` restituisce `_tok` se è ancora valido. È lento ma non si blocca. Quando il server la serve più tardi, resta solo una sessione orfana, che il tetto di 32 assorbe.
+- `clients/voice/browser_server.py:336`: `_inoltra_semplice` riprova una volta su 401, ed è sicuro anche per `/voci/aggiungi` perché il 401 viene prima di ogni effetto. Esito **ok**, ma il ramo non è testato (mutante vivo).
+- `tests/test_unit_voice_server.py:3003` e seguenti: 17 test, tutti passano. Il test dell'ascolto «dopo un riavvio» chiama `_da_riprovare` a mano invece di `invia_al_server`. Esito **riserva BASSA (R-1008S-2)**: 15 mutanti, 8 uccisi e 7 vivi:
+  - «niente retry su /voice» nell'ascolto;
+  - «un solo tentativo» nell'ascolto;
+  - retry ricorsivo senza tetto in `scarica_conferma`;
+  - retry ricorsivo senza tetto in `_proxy_voice`;
+  - niente retry in `_inoltra_semplice`;
+  - opener con redirect in `apri_sessione`;
+  - `scartata` che non azzera `_riprova_da`.
 
-**Riserve**
-- **R-999S-1 BASSA (test)**: sopravvive il mutante `v > adesso` alla riga `modules/voice/server.py:967`, cioè la potatura senza il giorno di ricordo. Quel mutante riapre R-998-1 proprio nel caso reale: due client sullo stesso 127.0.0.1. L'ho provato con una sonda: l'ascolto H24 apre una sessione, la sessione scade, la pagina ne riapre una, H24 ritenta col token vecchio. Il codice risponde `[401, 401, 401]`, il mutante `[401, 429, 429]`. Il test della riga 2929 non riapre nessuna sessione, quindi non lo vede. Basta aggiungere al test una riapertura prima dei tentativi.
-- **R-999S-2 BASSA (limite da scrivere nella proposta)**: tre casi dimenticano anche le sessioni scadute, e dopo i token vecchi tornano a contare per il blocco dell'IP:
-  - «chiudi tutte» col token lungo;
-  - il riavvio del server;
-  - l'uscita dal tetto delle 32 sessioni.
+  Il tetto di UN retry è giusto nel codice, ma nessun test lo blocca: senza tetto, un 401 persistente farebbe un ciclo con una apertura per giro. Serve un test di `invia_al_server` con un corpo vero (anche sopra i 500 KB, insieme alla correzione di R-1008S-1) e uno con un server che dà sempre 401.
 
-  Il client deve quindi comunque riaprire la sessione al primo 401.
-- **COSMETICHE**:
-  - «attive %d» nel log di apertura conta anche le scadute ancora ricordate;
-  - mancano i test su «chiuse solo vive» (mutante `len` vivo) e sul giorno di ricordo (mutante «ricordo infinito» vivo, innocuo grazie al tetto di 32).
+**Gli altri punti che mi avevi chiesto**
+- (1) Il token lungo resta sull'host configurato e non finisce nei log: ok.
+- (5) Un'apertura fallita non rompe mai l'ascolto H24 (§9: `token()` e le due `apri` intercettano tutto): ok.
+- (6) Le stringhe sono ancora accettate (`_bearer` con isinstance) e i chiamanti esistenti non cambiano: ok.
+- Suite `tests/test_unit_voice_server.py` e `tests/test_unit_voce_ascolto.py`: **696 passati, 0 falliti** (eseguite da me).
 
-**Prove fatte**
-- Suite completa `tests/test_unit_voice_server.py` sull'indice esportato: 261 passed.
-- Mutanti: 6 uccisi su 9. I 3 vivi sono quelli elencati sopra.
+**Rischi esclusi (non verificati)**
+- Soglia del RST sul Mac (macOS, buffer di loopback diversi): non riproducibile qui.
+- Comportamento reale di launchd al riavvio del solo server.
+- I file sotto `reports/` del diff: sono solo documenti, non li ho rivisti nel merito.
+- Il secondo passaggio di sicurezza resta dovuto: è una fetta di sicurezza.
 
-**Rischio escluso**: non ho rieseguito `test_unit_telegram_voce.py` sul delta, perché il delta tocca solo il server voce. Non ho verificato il comportamento sul Mac (proxy della pagina, ascolto H24): i client non sono toccati e qui non si può riprodurre l'ambiente.
+---
 
-**Memoria**: ho aggiunto la riga `#999-S` e una lezione in `/home/user/Gas/.claude/agents/memoria_revisore.md` («uno stato ricordato per non punire va provato col secondo client che nel frattempo fa la potatura»). Il commit è 759d0834, da solo, e l'indice sotto review è rimasto intatto. Una correzione: nella riga di memoria il punto «sessione scaduta riconosciuta» è citato come `modules/voice/server.py:855`; la riga esatta di `scaduta = True` è la 857.
+Memoria: ho aggiunto la riga #1008-S e una lezione (provare il retry su 401 con un corpo grande contro il server vero) in `/home/user/Gas/.claude/agents/memoria_revisore.md`. L'ho committata da sola con `scripts/commit_memoria_revisore.sh`, commit c39dfb58 e 5c17fb05 (il secondo corregge solo il testo della riga). Lo script ha messo i commit sul ramo corrente, ma l'indice staged è intatto (8 file, sha256 4eefb3f6). Nota: le righe #1005-S e #1007-S che citi non sono in questo file; ho usato #1008-S come mi hai chiesto.
+
+Con la MEDIA aperta e una fetta di sicurezza, il merge chiede il «mergia» dell'operatore, a meno che R-1008S-1 non venga chiusa prima con una nuova review. Lo script dei mutanti è in `/tmp/claude-0/-home-user-Gas/bbb95bff-21f7-5fb1-9612-e74ec6e464ca/scratchpad/mut.sh`, la prova del RST in `/tmp/claude-0/-home-user-Gas/bbb95bff-21f7-5fb1-9612-e74ec6e464ca/scratchpad/prova_rst.py`.
+
+Review #1010-S (delta):
+
+## VERDETTO: APPROVATO CON RISERVE
+
+Review #1010-S. È un delta su #1008-S e riguarda il diff staged di `claude/voce-client-sessione`: 8 file, +655/−26, sha256 del diff `7cc02af9`.
+
+**Cosa ho guardato nel diff**
+- `clients/voice/sessione_voce.py:97` — `interrotta` scarta la sessione solo se valgono due condizioni insieme: c'è la prova di una connessione chiusa (`connessione_interrotta`, a `clients/voice/sessione_voce.py:116`) e il token usato è quello di sessione, non il lungo. La richiesta non viene ripetuta. Il rischio era che scartasse la sessione anche su un timeout o su un errore senza prova. Il test a `tests/test_unit_voice_server.py` verifica `TimeoutError` → no e token lungo → no. Ho fatto un mutante (accetta qualsiasi `OSError`) e il test l'ha ucciso. Esito: ok. `ConnectionRefusedError` non è nella tupla, quindi con il server spento la sessione non si scarta.
+- `clients/voice/ascolto.py:1228` — `interrotta` sta solo nel ramo `except Exception` dell'apertura; la lettura della risposta è fuori da quel try. Il rischio era un turno doppio. Esito: ok, nessun retry dopo un reset. Il retry su 401 vale solo per `tentativo == 0` (`clients/voice/ascolto.py:1212`).
+- `clients/voice/browser_server.py:268` — `interrotta` nel ramo `OSError` del proxy. Il rischio era un timeout scambiato per un reset. `except TimeoutError` (`clients/voice/browser_server.py:256`) viene prima, quindi un timeout non arriva mai lì. Esito: ok.
+- Riserva R-1010S-1 (BASSA) su `clients/voice/browser_server.py:268` e `clients/voice/ascolto.py:1228`. Un `RemoteDisconnected` (che è sottoclasse di `ConnectionResetError`) o un reset durante la lettura della risposta del proxy, dopo che il turno è partito (per esempio un crash del server voce), scarta comunque una sessione valida. Non fa danni: la sessione si riapre alla richiesta dopo e il server ne tiene al massimo 32, scartando quella più vecchia (`modules/voice/server.py:676`). Basta una riga nel docstring o nelle riserve di `stato_progetto.md`.
+- `tests/test_unit_voice_server.py` — test da 4 MB (ascolto e proxy). Ho controllato se possono fallire a caso. Sia con reset sia con 401 più retry si finisce con 2 aperture e un token nuovo. 4 MB è sotto il tetto di 10 MB del server (`modules/voice/server.py:120`), quindi il retry con una sessione valida non incappa in un 413 che darebbe una terza apertura. Ho lanciato 15 volte i 7 test interessati: 15/15 verdi.
+
+**Altri controlli**
+- Suite completa `test_unit_voice_server` + `test_unit_voce_ascolto`: 704 passati, 0 falliti.
+- Indirizzi: 25 occorrenze nel diff, tutte `127.0.0.1`; nessun IP fuori dal loopback.
+- Nessuno slicing della storia e nessuna simulazione di output dei tool.
+- R-1008S-3 è scritta nel piano di accensione di `reports/proposta_voce_sicura.md` (riga 46).
+
+**R-1008S-1 e R-1008S-2 sono chiuse.**
+
+**Cosa non ho verificato**
+- Su macOS non ho misurato la soglia oltre cui il client vede un reset invece del 401 (in dev non si riproduce). Il codice gestisce comunque tutti e due i casi.
+- Non ho rifatto i tuoi 9 mutanti: ne ho eseguito uno mio, ucciso.
+
+**Stato del repo**
+- Worktree uguale all'indice: il mutante è stato ripristinato con `git checkout`, `git diff` è vuoto.
+- La riga #1010-S e una lezione sono in `/home/user/Gas/.claude/agents/memoria_revisore.md`, committate da `scripts/commit_memoria_revisore.sh` (commit `9d3484ba`). HEAD adesso è `9d3484ba` (prima `1ec9cf8e`); l'indice non è cambiato.
 
 ## §5 DELTA TEST DEL MOTORE
 
-- Nessuna modifica a `gas.py`; la suite del kernel non è stata rieseguita (il diff tocca solo il server voce).
-- `tests/test_unit_voice_server.py`: 261 passed sul diff finale (rieseguita dal revisore #999-S), con 12 test nuovi della classe `TestR8TokenDiSessione`. Sul primo diff, `test_unit_voice_server.py` + `test_unit_telegram_voce.py`: 386 passed.
-- Nessun FAIL.
+- Nessuna modifica a `gas.py` né ai test del kernel; la suite del kernel non è stata rieseguita (il diff tocca solo i client voce e i loro test).
+- `tests/test_unit_voice_server.py` + `tests/test_unit_voce_ascolto.py`: 704 passed sul diff finale (679 su main), 0 FAIL (eseguite dal revisore #1010-S; i test della fetta 25/25 anche da me, più 3 ripetizioni dei test da 4 MB).
 
 ## §6 STATO CI
 
-Run sul branch al momento della scrittura (`gh api repos/Gasss23/Gas/actions/runs?branch=claude/voce-token-sessione`):
+Run sul branch al momento della scrittura (`gh api repos/Gasss23/Gas/actions/runs?branch=claude/voce-client-sessione`):
 
 ```
-50189499245 verifica-bot 15f2759b completed success
-50189495257 CI 15f2759b in_progress null
-50180983906 verifica-bot 05a03a25 completed success
-50180973342 verifica-bot 05a03a25 completed skipped
-50180969088 CI 05a03a25 completed success
-50180858179 verifica-bot 2ee76791 completed skipped
+50200946697 verifica-bot 01cd3827 completed skipped
+50200942189 CI 01cd3827 in_progress null
 ```
 
-- 05a03a25 (fine-task precedente): CI e verifica-bot success (controllati via API il 17-12).
-- 15f2759b (merge di main, M1): verifica-bot failure «NON approvata» per V-1 MEDIA (riga della #496 persa in stato_progetto), chiusa in 170b3f1d.
-- 2ee76791, 58d94c2a, 759d0834: nessuna run propria (pushati insieme a una testa successiva).
-- 170b3f1d e commit di fine-task: run non ancora disponibile alla scrittura dell'handoff.
+- c39dfb58, 5c17fb05, 9d3484ba, 01cd3827: pushati insieme; nessuna run propria sui commit intermedi (una run per push, testa solo la testa).
+- Commit di fine-task: run non ancora disponibile alla scrittura dell'handoff.
 
 ## §7 RISERVE APERTE
 
-- R-999S-1 BASSA: manca il test con un secondo client che riapre una sessione prima dei tentativi col token scaduto (mutante della potatura senza il giorno di ricordo vivo).
-- R-999S-2 BASSA: riavvio, «chiudi tutte» e uscita dal tetto delle 32 dimenticano le sessioni scadute; i client devono riaprire la sessione al primo 401 (scritto nella proposta).
-- COSMETICHE #999-S: «attive» nel log conta anche le scadute ricordate; mancano i test su «chiuse solo vive» e sul giorno di ricordo.
+- R-1010S-1 BASSA: un reset durante la lettura della risposta (turno già partito, per esempio crash del server voce) scarta comunque una sessione valida; innocuo, si riapre alla richiesta dopo.
+- R-1008S-3 BASSA (dichiarata): un client avviato col server vecchio resta sul token lungo fino al suo riavvio; con `GAS_VOICE_SOLO_SESSIONE=1` avrebbe 401 senza recupero. Rimedio: ordine di accensione.
+- Non misurato: soglia del reset sul Mac.
