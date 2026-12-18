@@ -1,15 +1,11 @@
-# Diff di sessione — 2026-12-18 — R8 fetta 4 (client con token di sessione)
+# Diff di sessione — 2026-12-18 — Firme a voce: riserve basse della #497
 
-File toccati (`git diff --stat 1ec9cf8e..HEAD`):
+File toccati (`git diff --stat 7a95201d..HEAD`):
 
-- `clients/voice/sessione_voce.py` (nuovo): `SessioneVoce`, apertura/rinnovo/scarto della sessione, `connessione_interrotta`.
-- `clients/voice/ascolto.py`: `apri_sessione`, retry su 401 in `invia_al_server` e `scarica_conferma`, scarto su connessione chiusa; `main` usa la sessione.
-- `clients/voice/browser_server.py`: stessa logica nel proxy della pagina (`_proxy_voice`, `_inoltra_semplice`), `apri_sessione`.
-- `tests/test_unit_voice_server.py`: test unitari e contro il server vero (fetta 4, R-1008S-1/2).
-- `.claude/agents/memoria_revisore.md`: righe #1008-S e #1010-S con le lezioni.
-- `reports/lavoro_parallelo.md`: permesso di fetta di M1 su `clients/voice/` e `scripts/voce/`.
-- `reports/proposta_voce_sicura.md`: fetta 4 fatta, ordine di accensione.
-- `reports/roadmap.md`: riga R8 aggiornata.
+- `modules/telegram/bot.py`: `_INDIRIZZO_RE` più largo (host:porta, IPv6, IP con spazi o a tre numeri) e limiti nel commento; `_togli_conferma` per foto/vocale non capito; commenti, offerta e docstring sugli inoltri; ramo morto tolto.
+- `tests/test_unit_telegram_voce.py`: test del filtro, della domanda «sì» che cade, del messaggio modificato; righe vuote.
+- `reports/design_cancello.md`: §4g con i casi nuovi e i limiti.
+- `.claude/agents/memoria_revisore.md`: righe #1015-VOCE e #1016-VOCE.
 - `reports/stato_progetto.md`: riga del ramo con review e riserve.
 - `reports/ultimo_report.md`, `reports/handoff.md`, `reports/diff_sessione.md`: report di fine task.
 
