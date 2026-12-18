@@ -43,11 +43,12 @@ i suoi tetti (durata dalla sua partenza, riprese, continuazioni) e il suo avviso
 il compito in corso e svuota la fila; `elenco_coda` la descrive (comando /coda su Telegram),
 pausa compresa. La pausa si scrive PRIMA di liberare il posto (R-1031-1).
 
-Integrità (secondo passaggio di M1 sulla #513): un compito parte «pulito» solo se porta il segno
-`pulito` (HMAC-SHA256 di id e compito con la chiave locale `.chiave`, 0600, scritta dal kernel);
-ogni altro file (scritto da fuori, alterato, senza segno, chiave assente) vale contaminato.
-`avvia_prossimo` rivalida il compito (testo e tetto della coda) prima di farlo partire. La
-cartella `.gas_sottofondo` è negata agli strumenti del modello (`modules/gate/gate.py`).
+Integrità (secondi passaggi di M1 sulla #513 e sulla #514): ogni file di compito porta la `firma`
+del kernel (HMAC-SHA256, chiave locale `.chiave` 0600, sui campi id, compito, voce, contaminato,
+stato e creato), rifatta a ogni scrittura (`_scrivi_compito`). Un compito senza firma valida
+(scritto da fuori, alterato, rimesso in fila a mano dopo la fine, chiave assente) NON parte:
+diventa «ko». Pulito = firmato e `contaminato` False. `avvia_prossimo` rivalida anche testo e
+tetto della coda. La cartella `.gas_sottofondo` è negata agli strumenti del modello.
 """
 from __future__ import annotations
 
@@ -525,9 +526,9 @@ def riprendi_al_boot(root: Path,
             return False, (f"Rete non pronta: compito {ident} non toccato, riparte alla prima "
                            "interazione con Gas.")
         prima = _riprese(_leggi(percorso) or {}) if ident else 0
-        # Coda: `pronto` dal comando di avvio (interruttore del forte e notifiche, R-1031-2);
-        # senza, solo le notifiche (il programma del forte è già stato cercato qui sopra)
-        controlla(root, avvisa, pronto=pronto or (lambda: notifica_possibile(root)))
+        # Coda: `pronto` dal comando di avvio (forte, tetto, notifiche, R-1031-2); senza, la
+        # coda non parte (secondo passaggio di M1 sulla #514, punto 3)
+        controlla(root, avvisa, pronto=pronto)
         dopo = str((_leggi(cartella / ATTIVO) or {}).get("id") or "")
         # Coda (18-12): controlla avvia il prossimo in fila quando il posto si libera
         partito = (f" Avviato il prossimo compito della coda ({dopo})."
@@ -597,11 +598,13 @@ def _riprendi(root: Path, ident: str, letto: Dict[str, Any],
                 # bot #364 V-2: il tetto di tempo vale dalla PRIMA creazione del compito, anche
                 # se il figlio di una ripresa muore prima di rimettere quella data nel posto
                 or _nel_futuro(job) or time.time() - _creato(job) > _durata_max_s()
-                or not isinstance(job.get("compito"), str)):
+                or not isinstance(job.get("compito"), str)
+                # secondo passaggio di M1 sulla #514: si riprende solo un compito firmato
+                or not compito_firmato(root, job)):
             return False
         job.update(stato="in_coda", riprese=_riprese(job) + 1, ripreso=time.time())
         job.pop("pid", None)
-        _scrivi_privato(percorso, job)
+        _scrivi_compito(root, job)
         # pid None: il nuovo processo ha 120 s per presentarsi; «creato» qui è adesso (il posto
         # appena preso non scade), poi _esegui rimette la creazione originale (tetto totale).
         _scrivi_privato(cartella / ATTIVO, {"id": ident, "pid": None, "creato": time.time()})
@@ -1166,10 +1169,8 @@ def accoda(root: Path, compito: Any,
             tmp.unlink()
         except FileNotFoundError:
             pass
-    _scrivi_privato(cartella / f"{ident}.json",
-                    {"id": ident, "compito": compito, "stato": "in_coda", "creato": adesso,
-                     "voce": bool(voce),
-                     **_campi_contaminazione(root, ident, compito, bool(contaminato))})
+    _scrivi_compito(root, {"id": ident, "compito": compito, "stato": "in_coda", "creato": adesso,
+                           "voce": bool(voce), "contaminato": bool(contaminato)})
     return ident, ""
 
 
@@ -1263,34 +1264,49 @@ def _chiave(root: Path, crea: bool = False) -> Optional[bytes]:
     return _leggi_chiave(percorso)
 
 
-def _segno_pulito(root: Path, ident: str, compito: str, crea: bool = False) -> Optional[str]:
+CAMPI_FIRMATI = ("id", "compito", "voce", "contaminato", "stato", "creato")
+
+
+def _firma(root: Path, job: Dict[str, Any], crea: bool = False) -> Optional[str]:
+    """HMAC-SHA256 dei campi firmati del compito (JSON canonico) con la chiave locale; None
+    senza chiave. Secondo passaggio di M1 sulla #514 (1): anche voce, stato e creato, così un
+    compito finito rimesso in fila a mano non ha più una firma valida."""
     chiave = _chiave(root, crea=crea)
     if chiave is None:
         return None
-    return hmac.new(chiave, f"{ident}\x00{compito}".encode("utf-8"), hashlib.sha256).hexdigest()
+    campi = {k: job.get(k) for k in CAMPI_FIRMATI}
+    testo = json.dumps(campi, sort_keys=True, ensure_ascii=False, separators=(",", ":"))
+    return hmac.new(chiave, testo.encode("utf-8"), hashlib.sha256).hexdigest()
 
 
-def compito_pulito(root: Path, job: Dict[str, Any]) -> bool:
-    """Secondo passaggio di M1 sulla #513: True solo per un compito scritto dal kernel come
-    pulito (campo `contaminato` False e segno HMAC valido su id e compito). Ogni altro caso
-    (file scritto da fuori, alterato, senza segno, chiave assente) è contaminato. Mai eccezioni."""
+def compito_firmato(root: Path, job: Dict[str, Any]) -> bool:
+    """True se il compito porta la firma valida del kernel sui campi di adesso. Mai eccezioni."""
     try:
-        if job.get("contaminato") is not False or not isinstance(job.get("pulito"), str):
+        if not isinstance(job.get("firma"), str):
             return False
-        atteso = _segno_pulito(root, str(job.get("id") or ""), str(job.get("compito") or ""))
-        return atteso is not None and hmac.compare_digest(job["pulito"], atteso)
+        atteso = _firma(root, job)
+        return atteso is not None and hmac.compare_digest(job["firma"], atteso)
     except Exception:
         return False
 
 
-def _campi_contaminazione(root: Path, ident: str, compito: str,
-                          contaminato: bool) -> Dict[str, Any]:
-    """I campi che `accoda` e `metti_in_fila` scrivono: il segno solo per un compito pulito
-    (senza chiave scrivibile il compito resta contaminato, lato prudente)."""
-    if contaminato:
-        return {"contaminato": True}
-    segno = _segno_pulito(root, ident, compito, crea=True)
-    return {"contaminato": segno is None, **({"pulito": segno} if segno else {})}
+def compito_pulito(root: Path, job: Dict[str, Any]) -> bool:
+    """Secondo passaggio di M1 sulla #513: pulito solo se firmato dal kernel e scritto pulito
+    (`contaminato` False). Ogni altro caso è contaminato (o non parte). Mai eccezioni."""
+    return job.get("contaminato") is False and compito_firmato(root, job)
+
+
+def _scrivi_compito(root: Path, job: Dict[str, Any]) -> None:
+    """Punto unico di scrittura di un file di compito: rifà la firma sui campi di adesso (senza
+    chiave scrivibile niente firma: il compito poi non parte, lato prudente). Le eccezioni di
+    scrittura passano a chi chiama, come `_scrivi_privato`."""
+    firma = _firma(root, job, crea=True)
+    if firma is None:
+        job.pop("firma", None)
+    else:
+        job["firma"] = firma
+    job.pop("pulito", None)  # segno della versione di prima (solo id e compito)
+    _scrivi_privato(Path(root) / CARTELLA / f"{Path(str(job.get('id') or '')).name}.json", job)
 
 
 def compiti_aperti(root: Path) -> int:
@@ -1350,10 +1366,9 @@ def metti_in_fila(root: Path, compito: Any, voce: bool = False,
                               f"({len(fila)} in attesa dietro quello in corso). Dillo "
                               "all'operatore: potrà aggiungerne quando la coda si svuota.")
             ident = time.strftime("%Y%m%d-%H%M%S") + "-" + secrets.token_hex(3)
-            _scrivi_privato(cartella / f"{ident}.json",
-                            {"id": ident, "compito": compito, "stato": IN_ATTESA,
-                             "creato": time.time(), "voce": bool(voce),
-                             **_campi_contaminazione(root, ident, compito, bool(contaminato))})
+            _scrivi_compito(root, {"id": ident, "compito": compito, "stato": IN_ATTESA,
+                                   "creato": time.time(), "voce": bool(voce),
+                                   "contaminato": bool(contaminato)})
         finally:
             _sblocca(fd)
         return ident, ""
@@ -1367,7 +1382,8 @@ def _avvia_dalla_fila(root: Path, ident: str) -> None:
     avvia(root, ident)
 
 
-def _fila_valida(root: Path, fila: List[Dict[str, Any]]) -> List[Dict[str, Any]]:
+def _fila_valida(root: Path, fila: List[Dict[str, Any]],
+                 chiusi: Optional[List[str]] = None) -> List[Dict[str, Any]]:
     """Secondo passaggio di M1 sulla #513: prima di far partire un compito della fila si
     riapplicano i controlli di `metti_in_fila` (testo non vuoto entro COMPITO_MAX, al più
     CODA_TETTO in fila): i compiti fuori regola (file scritti da fuori o alterati) diventano
@@ -1376,16 +1392,20 @@ def _fila_valida(root: Path, fila: List[Dict[str, Any]]) -> List[Dict[str, Any]]
     for job in fila:
         compito = job.get("compito")
         motivo = ""
-        if not isinstance(compito, str) or not compito.strip() or len(compito) > COMPITO_MAX:
+        if not compito_firmato(root, job):
+            motivo = "compito in coda non firmato dal kernel"
+        elif not isinstance(compito, str) or not compito.strip() or len(compito) > COMPITO_MAX:
             motivo = "compito in coda non valido"
         elif len(buoni) >= CODA_TETTO:
             motivo = "oltre il tetto della coda"
         if not motivo:
             buoni.append(job)
             continue
+        if chiusi is not None:
+            chiusi.append(motivo)  # bot #514 V-1: l'avviso lo manda chi chiama, fuori dal lock
         try:
             job.update(stato="ko", fine=time.time(), errore=motivo)
-            _scrivi_privato(Path(root) / CARTELLA / f"{Path(str(job['id'])).name}.json", job)
+            _scrivi_compito(root, job)
             logging.warning("sottofondo %s: %s, non parte", job.get("id"), motivo)
         except Exception as e:
             logging.warning("sottofondo: compito non valido non chiuso: %s", e)
@@ -1396,26 +1416,28 @@ def avvia_prossimo(root: Path, avvisa: Optional[Callable[[str, Path], Any]] = No
                    pronto: Optional[Callable[[], Optional[str]]] = None) -> Optional[str]:
     """Coda (18-12): se il posto è libero, il compito più vecchio in fila lo prende (in modo
     atomico, come `accoda`) e parte; la sua durata massima conta da adesso. Ritorna l'id
-    avviato, oppure None (posto occupato, fila vuota o in pausa, `pronto` che dà un motivo,
-    errore). `pronto` (dal kernel: forte acceso, tetto del giorno, notifiche) si chiede solo
-    con un compito pronto a partire. Avvio fallito → compito «ko» con avviso, il posto si
-    libera e la fila va in pausa. Mai eccezioni."""
+    avviato, oppure None (posto occupato, fila vuota o in pausa, `pronto` assente o che dà un
+    motivo, errore). `pronto` (dal kernel: forte acceso, tetto del giorno, notifiche) si
+    chiede solo con un compito pronto a partire; senza `pronto` niente parte. Avvio fallito →
+    compito «ko» con avviso, il posto si libera e la fila va in pausa. Mai eccezioni."""
     try:
         cartella = Path(root) / CARTELLA
         if not cartella.is_dir() or (cartella / ATTIVO).exists() or _in_pausa(root):
             return None
         if not in_fila(root):  # R-1030-3: a fila vuota niente lock (bloccante)
             return None
-        if pronto is not None:
-            motivo = pronto()
-            if motivo:
-                logging.info("sottofondo: coda ferma: %s", motivo)  # R-1031-8: a ogni turno
-                return None
+        # Secondo passaggio di M1 sulla #514 (3): senza il controllo del chiamante (forte,
+        # tetto, notifiche) la coda non parte: il default è il lato prudente
+        motivo = pronto() if pronto is not None else "nessun controllo del chiamante"
+        if motivo:
+            logging.info("sottofondo: coda ferma: %s", motivo)  # R-1031-8: a ogni turno
+            return None
         fd = _lock_esclusivo(cartella)
+        chiusi: List[str] = []
         try:
             if (cartella / ATTIVO).exists():
                 return None
-            fila = _fila_valida(root, in_fila(root))
+            fila = _fila_valida(root, in_fila(root), chiusi)
             if not fila:
                 return None
             job = fila[0]
@@ -1433,9 +1455,13 @@ def avvia_prossimo(root: Path, avvisa: Optional[Callable[[str, Path], Any]] = No
                 except FileNotFoundError:
                     pass
             job.update(stato="in_coda", creato=adesso, in_fila_da=job.get("creato"))
-            _scrivi_privato(cartella / f"{ident}.json", job)
+            _scrivi_compito(root, job)
         finally:
             _sblocca(fd)
+            if chiusi:  # bot #514 V-1: a ognuno era promesso un avviso; uno solo per tutti
+                _avvisa(root, f"{len(chiusi)} {'compito' if len(chiusi) == 1 else 'compiti'} "
+                              f"in coda non {'parte' if len(chiusi) == 1 else 'partono'}: "
+                              f"{', '.join(sorted(set(chiusi)))}.", "coda", avvisa)
         try:
             _avvia_dalla_fila(root, ident)
         except Exception as e:  # come in_sottofondo: niente compito appeso né posto bloccato
@@ -1459,7 +1485,7 @@ def _svuota_fila(root: Path) -> int:
         try:
             job.update(stato="ko", fine=time.time(),
                        errore="annullato dall'operatore (coda svuotata)")
-            _scrivi_privato(Path(root) / CARTELLA / f"{Path(str(job['id'])).name}.json", job)
+            _scrivi_compito(root, job)
             n += 1
         except Exception as e:
             logging.warning("sottofondo: compito in coda non annullato: %s", e)
@@ -1514,7 +1540,7 @@ def annulla(root: Path, ident: str, motivo: str) -> bool:
             # poi fallisce (disco pieno): l'avviso all'operatore deve partire lo stesso
             chiuso = True
             job.update(stato="ko", fine=time.time(), errore=motivo)
-            _scrivi_privato(percorso, job)
+            _scrivi_compito(root, job)
         dati = _leggi(cartella / ATTIVO)
         if dati and dati.get("id") == ident:
             (cartella / ATTIVO).unlink()
@@ -1682,10 +1708,10 @@ def _secondi_rimasti(job: Dict[str, Any]) -> float:
 def _motivo_dal_kernel(kernel: Any, root: Path) -> Optional[str]:
     """R-1030-2: perché il prossimo compito non dovrebbe partire, chiesto al kernel del compito
     appena finito (`motivo_sottofondo_fermo`: forte, tetto, notifiche); senza kernel o senza il
-    metodo solo le notifiche. Nel dubbio un motivo (la fila aspetta). Mai eccezioni."""
+    metodo la fila aspetta (secondo passaggio di M1 sulla #514, punto 3). Mai eccezioni."""
     try:
         controllo = getattr(kernel, "motivo_sottofondo_fermo", None)
-        return controllo() if callable(controllo) else notifica_possibile(root)
+        return controllo() if callable(controllo) else "controllo del kernel assente"
     except Exception as e:
         return f"controllo non riuscito ({type(e).__name__})"
 
@@ -1704,9 +1730,17 @@ def _esegui(root: Path, ident: str, kernel_factory: Callable[[], Any],
         logging.warning("sottofondo %s: posto non suo, compito non eseguito", ident)
         annulla(root, ident, "posto in coda perso")
         return 1
+    if not compito_firmato(root, job):
+        # Secondo passaggio di M1 sulla #514 (1): un compito senza la firma del kernel (scritto
+        # da fuori, alterato, rimesso in fila a mano) non parte
+        logging.warning("sottofondo %s: compito senza firma valida, non eseguito", ident)
+        if annulla(root, ident, "compito non firmato dal kernel"):
+            _avvisa(root, "Un compito in sottofondo non è partito: il suo file non porta la firma "
+                          "di Gas (scritto da fuori o alterato).", ident, avvisa)
+        return 1
     _scrivi_privato(cartella / ATTIVO, {"id": ident, "pid": os.getpid(), "creato": job.get("creato")})
     job.update(stato="in_corso", pid=os.getpid(), inizio=time.time())
-    _scrivi_privato(percorso, job)
+    _scrivi_compito(root, job)
     if _fermato(root, ident):
         # R-743-1: fermato dall'operatore mentre questo processo partiva (dopo la ripresa):
         # si chiude senza eseguire; l'avviso «fermato» è già partito da ferma()
@@ -1873,7 +1907,7 @@ def _esegui(root: Path, ident: str, kernel_factory: Callable[[], Any],
         return 1
     job.update(stato="ok" if ok else "ko", fine=time.time(),
                risposta=risposta if ok else "", errore="" if ok else (errore or "nessuna risposta"))
-    _scrivi_privato(percorso, job)
+    _scrivi_compito(root, job)
     if not ok:
         _metti_in_pausa(root)  # R-1030-2; R-1031-1: prima di liberare il posto
     try:

@@ -1789,14 +1789,16 @@ def _tetto_claude_cli_usd() -> float:
                       min_val=0.0, max_val=1_000.0)
 
 
-def _motivo_coda_avvio(root: Path) -> Optional[str]:
-    """All'avvio del computer (`gas.py sottofondo-riprendi`): perché la coda dei compiti in
-    sottofondo NON deve partire (forte spento, tetto del forte di oggi, notifiche), altrimenti
-    None. Come `GasKernel.motivo_sottofondo_fermo`, senza costruire un kernel. Mai eccezioni."""
+def motivo_coda_ferma(root: Path, tetto: Optional[Callable[[], Any]] = None) -> Optional[str]:
+    """Punto unico (secondo passaggio di M1 sulla #514, punto 2): perché la coda dei compiti in
+    sottofondo NON deve far partire un compito adesso (forte spento, tetto del forte di oggi,
+    notifiche), altrimenti None. Lo usano il kernel (`motivo_sottofondo_fermo`, col suo
+    controllo del tetto) e l'avvio del computer (`gas.py sottofondo-riprendi`). Mai eccezioni."""
     try:
         if not _rung_disponibile("claude-cli", "GAS_CLAUDE_CLI"):
             return "cervello forte spento (GAS_CLAUDE_CLI)"
-        if tetto_claude_cli_superato(root) is not None:
+        superato = tetto() if tetto is not None else tetto_claude_cli_superato(root)
+        if superato is not None:
             return "tetto del cervello forte di oggi raggiunto"
         from modules import sottofondo
         return sottofondo.notifica_possibile(root)
@@ -2953,6 +2955,9 @@ class GasKernel:
         # dipendono da questi file, il modello non deve leggerli né riscriverli
         ".gas_richieste_esiti", ".gas_richieste_comandi", ".gas_richieste_letti_voce",
         ".gas_notifiche_uso",  # il conto del tetto delle notifiche all'operatore (R6)
+        # secondo passaggio di M1 sulla #514 (4): la coda dei compiti in sottofondo (compiti,
+        # firma, chiave), come in `modules/gate/gate.py`
+        ".gas_sottofondo",
         "gas_history",  # undotted: LLM hallucination variants
     )
 
@@ -6295,15 +6300,8 @@ class GasKernel:
     def motivo_sottofondo_fermo(self) -> Optional[str]:
         """Coda (R-1030-2): perché il prossimo compito in fila NON deve partire adesso (forte
         spento, tetto del forte di oggi, notifiche), altrimenti None. Mai eccezioni."""
-        try:
-            if not _rung_disponibile("claude-cli", "GAS_CLAUDE_CLI"):
-                return "cervello forte spento (GAS_CLAUDE_CLI)"
-            if self._tetto_claude_cli_superato() is not None:
-                return "tetto del cervello forte di oggi raggiunto"
-            from modules import sottofondo
-            return sottofondo.notifica_possibile(self.root)
-        except Exception as e:  # §9: nel dubbio la fila aspetta
-            return f"controllo non riuscito ({type(e).__name__})"
+        # secondo passaggio di M1 sulla #514 (2): un solo controllo, col tetto del kernel
+        return motivo_coda_ferma(self.root, tetto=self._tetto_claude_cli_superato)
 
     def _in_fila_sottofondo(self, sottofondo: Any, compito: Any, voce: bool,
                             contaminato: bool = True) -> str:
@@ -8837,7 +8835,7 @@ def main():
         from modules import sottofondo
         # R-1031-2 e secondo passaggio di M1 sulla #513: la coda parte all'avvio solo col
         # forte acceso, sotto il suo tetto di oggi e con le notifiche
-        _ok, _frase = sottofondo.riprendi_al_boot(Path.cwd(), pronto=lambda: _motivo_coda_avvio(
+        _ok, _frase = sottofondo.riprendi_al_boot(Path.cwd(), pronto=lambda: motivo_coda_ferma(
             Path.cwd()))
         print(_frase)
         sys.exit(0 if _ok else 1)

@@ -1156,7 +1156,8 @@ def _handle_update(base_url: str, upd: Dict[str, Any],
                 if coda == "coda":
                     # Secondo passaggio di M1 sulla #513: in un gruppo i titoli dei compiti
                     # li vedrebbero tutti i membri: lì solo i numeri
-                    privata = (msg.get("chat") or {}).get("type") in (None, "private")
+                    # bot #514 V-3: titoli solo con «private» detto da Telegram (lato prudente)
+                    privata = (msg.get("chat") or {}).get("type") == "private"
                     risposta = sottofondo.elenco_coda(radice, titoli=privata)
                 else:
                     # R-1030-5: la risposta qui basta, niente secondo avviso nella stessa chat
