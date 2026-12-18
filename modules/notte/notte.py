@@ -168,7 +168,6 @@ _NOME_RE = re.compile(r"[a-z0-9_-]{1,40}")
 # è uno di questi simboli fissi; un valore sconosciuto conta come fallito (fail-closed).
 ESITI_MATTINO = {"ok": "✅ fatto", "ko": "❌ fallito", "saltato": "⏸ saltato"}
 SOTTOFONDO_ORE = 24             # finestra della sezione «Compiti in sottofondo» (18-12)
-SOTTOFONDO_TITOLO_MAX = 200     # oltre (o su più righe): titolo non mostrato (difesa)
 _TIPO_ERRORE_RE = re.compile(r"[A-Za-z_][A-Za-z0-9_]{0,60}")  # nome del tipo d'eccezione
 _NEGATA = "Operazione negata"
 _IN_ATTESA = "Azione in attesa di approvazione umana"  # gas.py _parcheggia_e_notifica
@@ -524,7 +523,7 @@ def componi_messaggio_telegram(inizio: str, esiti: List[Dict[str, Any]],
     `lezioni_in_attesa` = TUTTE le lezioni ancora da decidere (anche di giri o clear
     precedenti, R-345-3); None se non contate → solo quelle proposte stanotte.
     `sottofondo` = dati di `modules.sottofondo.resoconto`: sezione dei compiti in sottofondo
-    delle ultime 24 ore (`righe_sottofondo`; coi soli conteggi, senza titoli)."""
+    delle ultime 24 ore (`righe_sottofondo`, solo numeri, uguale nei due formati)."""
     ok = sum(1 for e in esiti if e.get("esito") == "ok")
     saltati = list(saltati or [])
     righe = [f"Gas — giro notturno del {inizio}",
@@ -540,7 +539,7 @@ def componi_messaggio_telegram(inizio: str, esiti: List[Dict[str, Any]],
                     if lezioni else [])
     riga_avvisi = ["", f"Avvisi: {len(avvisi)} (dettagli nel riepilogo)"] if avvisi else []
     fine = ["", f"Risposte e dettagli (testo NON verificato): {NOTTE_DIR}/{RIEPILOGO}"]
-    sezione = righe_sottofondo(sottofondo, titoli=not solo_conteggi)
+    sezione = righe_sottofondo(sottofondo)
     riga_sottofondo = [""] + sezione if sezione else []
     if solo_conteggi:
         return "\n".join(righe + riga_sottofondo + riga_avvisi + riga_lezioni + fine)
@@ -563,24 +562,12 @@ def componi_messaggio_telegram(inizio: str, esiti: List[Dict[str, Any]],
     return "\n".join(righe + riga_sottofondo + riga_avvisi + riga_lezioni + fine)
 
 
-def _titolo_sottofondo(v: Dict[str, Any]) -> Optional[str]:
-    """Il titolo dato dal modulo sottofondo (solo compiti puliti, già pulito) se è un testo
-    di una riga entro SOTTOFONDO_TITOLO_MAX; ogni altro valore → None (fail-closed)."""
-    t = v.get("titolo")
-    if (not isinstance(t, str) or not t.strip() or len(t) > SOTTOFONDO_TITOLO_MAX
-            or any(c in t for c in "\n\r\t")):
-        return None
-    return t
-
-
-def righe_sottofondo(dati: Optional[Dict[str, Any]], titoli: bool = True) -> List[str]:
+def righe_sottofondo(dati: Optional[Dict[str, Any]]) -> List[str]:
     """Sezione «Compiti in sottofondo» del messaggio del mattino (18-12, richiesta di M1),
-    a LISTA BIANCA come il resto: frasi fisse, conteggi interi, esito come simbolo fisso
-    (ESITI_MATTINO; un esito che non è ok/ko non si elenca), titolo solo se il modulo
-    sottofondo lo dà (compito pulito, scritto da una sessione senza testo esterno: parole
-    dell'operatore) e passa `_titolo_sottofondo`, sennò «compito N (titolo non mostrato)».
-    Mai la risposta né l'errore. Con `titoli` False solo i numeri. Niente da dire (nessun
-    compito finito, in corso o in coda) o dati non dict → []."""
+    a LISTA BIANCA come il resto: frasi fisse e soli conteggi interi del kernel, MAI titoli
+    (il titolo è testo scritto dal modello: review #1038), risposte o errori; i titoli li
+    danno /coda e gli avvisi del sottofondo. Niente da dire (nessun compito finito, in corso o
+    in coda) o dati non dict → []."""
     if not isinstance(dati, dict):
         return []
     if dati.get("non_letto") is True:
@@ -589,24 +576,14 @@ def righe_sottofondo(dati: Optional[Dict[str, Any]], titoli: bool = True) -> Lis
     in_corso = dati.get("in_corso") is True
     if not (ok or ko or fila or in_corso):
         return []
-    righe = [f"Compiti in sottofondo, ultime {SOTTOFONDO_ORE} ore: "
-             f"riusciti {ok} · non riusciti {ko}"]
-    voci = dati.get("voci") if titoli else None
-    if isinstance(voci, list):
-        voci = [v for v in voci if isinstance(v, dict) and v.get("esito") in ("ok", "ko")]
-        if len(voci) < ok + ko and voci:
-            righe.append(f"… e altri {ok + ko - len(voci)} prima")
-        for i, v in enumerate(voci, 1):
-            titolo = _titolo_sottofondo(v)
-            nome = f"«{titolo}»" if titolo else f"compito {i} (titolo non mostrato)"
-            righe.append(f"{ESITI_MATTINO[v['esito']]}: {nome}")
-    adesso = (f"Adesso: {'1 in corso' if in_corso else 'nessuno in corso'} · in coda: {fila}")
+    adesso = f"Adesso: {'1 in corso' if in_corso else 'nessuno in corso'} · in coda: {fila}"
     if fila and dati.get("in_pausa") is True:
         adesso += (" — coda in pausa dopo un compito non riuscito: riparte col tuo prossimo "
                    "messaggio")
-    righe.append(adesso)
+    righe = [f"Compiti in sottofondo, ultime {SOTTOFONDO_ORE} ore: "
+             f"riusciti {ok} · non riusciti {ko}", adesso]
     if in_corso or fila:
-        righe.append("Per vederli o fermarli: /coda e /ferma")
+        righe.append("Per vederli: /coda")  # R-1038-3: /ferma non toccabile ogni mattina
     return righe
 
 

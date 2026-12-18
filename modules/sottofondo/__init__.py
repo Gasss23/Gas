@@ -2095,42 +2095,26 @@ def segna_letti(root: Path, jobs: list) -> None:
 
 
 RESOCONTO_ORE = 24          # finestra del resoconto della notte
-RESOCONTO_VOCI_MAX = 10     # compiti finiti elencati uno per uno (gli altri solo contati)
-
-
-def _titolo_mostrabile(root: Path, job: Dict[str, Any]) -> Optional[str]:
-    """Il titolo per il resoconto della notte, SOLO per un compito pulito (`compito_pulito`:
-    scritto dal kernel da una sessione senza testo esterno, quindi parole dell'operatore):
-    80 caratteri, invisibili resi visibili come negli avvisi. Contaminato, o titolo che resta
-    vuoto dopo la pulizia → None (la notte scrive una frase fissa). Mai eccezioni."""
-    try:
-        if not compito_pulito(root, job):
-            return None
-        from modules.telegram.avviso import pulisci
-        return pulisci(_titolo(job["compito"])) or None
-    except Exception:
-        return None
 
 
 def resoconto(root: Path, ore: float = RESOCONTO_ORE) -> Optional[Dict[str, Any]]:
     """Resoconto dei compiti in sottofondo per il messaggio della notte (18-12, richiesta di
-    M1): compiti finiti (ok/ko) nelle ultime `ore`, i più recenti RESOCONTO_VOCI_MAX uno per
-    uno (esito e titolo mostrabile, dal più vecchio), quanti in corso e in coda, se la coda è
-    in pausa. Solo dati: le frasi le scrive la notte, a lista bianca. Mai la risposta né
-    l'errore. None se la cartella non esiste (funzione mai usata); {"non_letto": True} se
-    non si legge, così la notte non lo confonde con «nessun compito». Mai eccezioni (§9)."""
+    M1): quanti compiti sono finiti bene e male nelle ultime `ore`, quanti in corso e in coda,
+    se la coda è in pausa. SOLO numeri: mai titolo, risposta o errore (il messaggio del mattino
+    è a lista bianca, decisione dell'operatore del 2026-12-10; i titoli li danno /coda e gli
+    avvisi). None se la cartella non esiste (funzione mai usata); {"non_letto": True} se non si
+    legge, così la notte non lo confonde con «nessun compito». Mai eccezioni (§9)."""
     try:
         cartella = Path(root) / CARTELLA
         if not cartella.is_dir():
             return None
         limite = time.time() - float(ore) * 3600
-        finiti: List[Tuple[float, str, Dict[str, Any]]] = []
+        conti = {"ok": 0, "ko": 0}
         for f in cartella.glob("*.json"):
             if f.name == ATTIVO:
                 continue
             job = _leggi(f)
-            if (not job or job.get("stato") not in ("ok", "ko")
-                    or not isinstance(job.get("compito"), str)
+            if (not job or job.get("stato") not in conti
                     or str(job.get("id") or "") != f.stem):
                 continue
             try:
@@ -2138,16 +2122,9 @@ def resoconto(root: Path, ore: float = RESOCONTO_ORE) -> Optional[Dict[str, Any]
             except (TypeError, ValueError, OverflowError):
                 continue
             if math.isfinite(fine) and fine >= limite:
-                finiti.append((fine, f.stem, job))
-        finiti.sort(key=lambda x: (x[0], x[1]))
-        mostrati = finiti[-RESOCONTO_VOCI_MAX:]
-        fila = in_fila(root)
-        return {"ok": sum(1 for _, _, j in finiti if j["stato"] == "ok"),
-                "ko": sum(1 for _, _, j in finiti if j["stato"] == "ko"),
-                "voci": [{"esito": j["stato"], "titolo": _titolo_mostrabile(root, j)}
-                         for _, _, j in mostrati],
-                "in_corso": attivo(root) is not None,
-                "in_fila": len(fila),
+                conti[job["stato"]] += 1
+        fila = len(in_fila(root))
+        return {**conti, "in_corso": attivo(root) is not None, "in_fila": fila,
                 "in_pausa": bool(fila) and _in_pausa(root)}
     except Exception as e:
         logging.warning("sottofondo: resoconto per la notte non riuscito: %s", type(e).__name__)
