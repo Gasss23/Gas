@@ -2373,7 +2373,8 @@ def test_handle_update_forte_da_telegram(monkeypatch):
 
     _tg._handle_update("http://finto", upd("/forte analizza i lead"), {7}, _K())
     _tg._handle_update("http://finto", upd("ciao"), {7}, _K())
-    assert visti == [("analizza i lead", {"cervello": "forte"}), ("ciao", {})]
+    assert visti == [("analizza i lead", {"cervello": "forte", "mittente_operatore": False}),
+                     ("ciao", {"mittente_operatore": False})]  # R-1006R7M-2: senza `from`
     for t in ("/forte", "/forte:x"):
         _tg._handle_update("http://finto", upd(t), {7}, _K())
         assert len(visti) == 2 and "Uso: /forte" in inviati[-1]
@@ -2479,7 +2480,7 @@ def test_handle_update_forte_con_destinatario(monkeypatch):
 
     _tg._handle_update("http://finto", upd("/forte@GasBot analizza i lead"), {7}, _K())
     _tg._handle_update("http://finto", upd("/forte@AltroBot analizza"), {7}, _K())
-    assert visti == [("analizza i lead", {"cervello": "forte"})]
+    assert visti == [("analizza i lead", {"cervello": "forte", "mittente_operatore": False})]
     _tg._handle_update("http://finto", upd("/forte@GasBot"), {7}, _K())
     assert len(visti) == 1 and "Uso: /forte" in inviati[-1]
     # V-1 bot #297: senza il nome di Gas la forma con «@» non apre turni a pagamento
