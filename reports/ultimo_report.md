@@ -1,26 +1,24 @@
-# Ultimo report — 2026-12-18 — SIGTERM nei client voce e riserve basse del bot #501
+# Ultimo report — 2026-12-18 — Riserve basse della #504 nei client voce
 
 ## DECISIONI UMANE RICHIESTE
 
-1. Merge della PR della fetta (ramo `claude/voce-sigterm-client`) secondo CLAUDE.md §10: tocca i token di sessione, serve il secondo passaggio di M1.
+1. Merge della PR della fetta (ramo `claude/voce-sigterm-basse`) secondo CLAUDE.md §10: tocca i token di sessione, serve il secondo passaggio di M1.
 2. Dopo il merge, sul Mac: `git pull` in `~/Gas`, riavvio dell'ascolto (`launchctl kickstart -k gui/$(id -u)/com.gas.ascolto`) e della pagina «prova voci» se è aperta.
 
 ## Esito
 
-- **SIGTERM nei client voce**: `FATTA` — l'ascolto del Mac e la pagina trasformano il SIGTERM di launchd in un Ctrl-C (solo thread principale, solo sopra il gestore di serie, poi SIG_IGN), così passano da atexit e chiudono la sessione sul server. Caso peggiore ~17 s, sotto i 20 di launchd. Il `kill -9` resta non coperto.
-- **Bot #501 V-1**: `FATTA` — test di un errore nella ripetizione di `_proxy_voice`.
-- **Bot #501 V-2, R-1014S-1, cosmetica di M1 sul 429**: `FATTA` — il segno «lungo rifiutato» vale solo per la `token()` subito dopo e solo col modo «server vecchio» ancora valido. Limite dichiarato: se un altro filo chiama `token()` per primo, la ripetizione parte col lungo (un tentativo in più che conta).
-- **Bot #503 V-1 (offset confermato all'uscita) e V-2 (log senza tetto)**: `DEFERITA — toccano modules/telegram/bot.py, in modifica nella #503: PR dopo il suo merge (indicazione di M1)`.
+- **SIGHUP (bot su 818e1682 V-1)**: `FATTA` — pagina e ascolto lanciati da Terminale chiudono la sessione anche quando si chiude la finestra (SIGHUP come SIGTERM, solo sopra il gestore di serie: sotto `nohup` resta ignorato).
+- **Secondo segnale (verifica esterna #504 V-1, secondo passaggio di M1)**: `FATTA` — dopo il primo i gestori tornano di serie: un secondo SIGTERM chiude subito (senza atexit, scelta di chi lo manda) e i processi figli (afplay) non ereditano più «ignora».
+- **401 al lungo a modo vecchio appena scaduto (bot su e717655b V-2)**: `FATTA` — si ripete e il turno non si perde; resta un solo tentativo che conta a richiesta.
+- **Segnale durante l'apertura (bot su 6314090b V-1)**: `FATTA` — nel thread principale il segnale arrivato dentro la sezione col lock si alza dopo il rilascio, col token salvato (atexit lo chiude).
+- **Test end-to-end con tetto vero e pid file riletto (R-1022S-1/2)**: `FATTA`.
+- **Riserve della #504 nello stato e «~17 s» come stima non misurata (bot su e717655b e 6314090b)**: `FATTA`.
+- **Bot #503 V-1/V-2 (offset all'uscita, log senza tetto)**: `DEFERITA — toccano bot.py: dopo il merge della #503 (indicazione di M1)`.
+- **Segno consumato dalla token() di un altro filo, SIGINT non rimandato, kill -9**: `SALTATA — limiti dichiarati nel modulo`.
 
-Review: #1022-S APPROVATO CON RISERVE (R-1022S-1, R-1022S-2 BASSE, nei test).
+Review: #1025-S APPROVATO CON RISERVE (R-1025S-1 BASSA, R-1025S-2 COSMETICA).
 
-Test: `tests/test_unit_voice_server.py` + `tests/test_unit_voce_ascolto.py` 741 passed, 0 failed.
-
-## Riallineamento a main (18-12)
-
-Merge di origin/main 255c177e (#494, catena della prova M1) nel ramo, commit 0c5f4cb7: `tests/test_unit_voice_server.py` unito da git (aree diverse), conflitti solo nei report (regola 3). Review #1023-S-merge APPROVATO CON RISERVE (R-1023SM-1 BASSA: «PR aperte» dello stato non aggiornata dopo la #494, chiusa qui con l'elenco ricontrollato via API). Test: voice_server + voce_ascolto 741 passed; Telegram voce, stt, tts, ascolto 826 passed (revisore). Verdetti sull'head 818e1682: bot success e verifica esterna APPROVATO CON RISERVE (solo BASSE), secondo passaggio di M1 OK.
-
-Secondo merge di main, d15a871c (#505), commit a48b4e5a: nessun file di codice in comune, conflitti solo nei report. Review #1024-S-merge APPROVATO CON RISERVE (R-1024SM-1 COSMETICA). Kernel 1419 PASS, Telegram voce 187 passed (revisore).
+Test: `tests/test_unit_voice_server.py` + `tests/test_unit_voce_ascolto.py` 749 passed, 0 failed.
 
 ## Anomalie
 
