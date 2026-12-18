@@ -22,6 +22,10 @@ Test: Telegram servizio + voce 215 passed; notte 279 passed; kernel 1400 PASS (r
 
 Bot NEUTRAL (tocca ci.yml: merge dell'operatore), APPROVATO CON RISERVE; verifica esterna APPROVATO CON RISERVE (tutte BASSE); secondo passaggio di M1 OK. Delta 3931bce3: lucchetto nella cartella di Gas anche se il bot si lancia da un'altra cartella (verifica esterna V-1), attesa fino a 130 s dopo bootout (V-2, bot V-1), limiti dichiarati nel LEGGIMI (lucchetto per cartella e fail-open, pgrep, GAS_CLAUDE_BIN nel .env). Review #1021-TG APPROVATO CON RISERVE (R-1021TG-1 BASSA, R-1021TG-2 COSMETICA). Test servizio 37 passed.
 
+## Riallineamento a main (18-12, dopo #494, #505, #504)
+
+Merge di origin/main 1f654e1b nel ramo, commit 58578c87: `modules/telegram/bot.py` unito da git (main: solo `dal_operatore`/`mittente_operatore`, nessuna riga del ramo toccata), conflitti solo nei report (regola 3). Review #1026-TG-merge APPROVATO. Kernel 1419 PASS; notte + Telegram servizio + voce 503 passed (revisore).
+
 ## Anomalie
 
 - Il lavoro è stato scritto da un agente esecutore nel worktree; revisore, commit, report e PR fatti da questa sessione.
