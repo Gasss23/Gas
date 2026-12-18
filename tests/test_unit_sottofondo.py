@@ -2859,6 +2859,12 @@ def test_prova_m1_comando_riuscita(tmp_path, monkeypatch):
     # il conto della prova parte dal vero (1.25) e il vero riceve SOLO il consumo della prova
     assert prova["usd"] > 1.25 and abs(vero_dopo["usd"] - prova["usd"]) < 1e-9
     assert len(registro) == 4
+    # R-1034-2: il compito della prova (comando dell'operatore dal terminale) è pulito, col
+    # segno del kernel (default prudente di accoda: contaminato)
+    compiti = [json.loads(f.read_text(encoding="utf-8"))
+               for f in (tmp_path / "prova" / sf.CARTELLA).glob("*.json") if f.name != sf.ATTIVO]
+    assert len(compiti) == 1 and compiti[0]["contaminato"] is False
+    assert sf.compito_pulito(tmp_path / "prova", compiti[0])
 
 
 def test_prova_m1_comando_domanda_non_riuscita(tmp_path, monkeypatch):
@@ -3713,7 +3719,7 @@ def test_chiave_privata_e_stabile(tmp_path):
     assert c.read_bytes() == prima
 
 
-def test_avvia_prossimo_rivalida_la_fila(tmp_path, dalla_fila, monkeypatch):
+def test_avvia_prossimo_rivalida_la_fila(tmp_path, dalla_fila):
     """Un file in fila scritto da fuori con un compito troppo lungo, o oltre il tetto della
     coda, non parte: diventa «ko»."""
     c = tmp_path / sf.CARTELLA
@@ -3774,3 +3780,48 @@ def test_turno_dell_operatore_che_scopre_un_fallimento_non_fa_partire_la_fila(tm
     assert sf._in_pausa(tmp_path) and dalla_fila == []
     sf.controlla(tmp_path, _avvisi()[1], operatore=True)
     assert dalla_fila == [b]
+
+
+@pytest.mark.parametrize("contenuto", [b"", b"corta"])
+def test_chiave_rovinata_contaminato_e_detto_nel_log(tmp_path, caplog, contenuto):
+    """R-1034-1: una chiave vuota o corta non firma niente (compito contaminato) e lo dice nel
+    log, invece di tacere per sempre."""
+    (tmp_path / sf.CARTELLA).mkdir(mode=0o700)
+    (tmp_path / sf.CARTELLA / sf.CHIAVE).write_bytes(contenuto)
+    ident, _ = sf.accoda(tmp_path, "compito", contaminato=False)
+    j = _job(tmp_path, ident)
+    assert j["contaminato"] is True and "pulito" not in j and not sf.compito_pulito(tmp_path, j)
+    assert "chiave del segno rovinata" in caplog.text
+
+
+def test_chiave_scritta_in_modo_atomico(tmp_path, monkeypatch):
+    """R-1034-1: un errore a metà scrittura non lascia una chiave vuota: niente file finale,
+    e il tentativo dopo la scrive giusta."""
+    vero = sf.os.write
+
+    def _rotta(fd, dati):
+        raise OSError("disco pieno")
+    monkeypatch.setattr(sf.os, "write", _rotta)
+    assert sf._chiave(tmp_path, crea=True) is None
+    assert not (tmp_path / sf.CARTELLA / sf.CHIAVE).exists()
+    assert not list((tmp_path / sf.CARTELLA).glob(".chiave.tmp.*"))
+    monkeypatch.setattr(sf.os, "write", vero)
+    assert len(sf._chiave(tmp_path, crea=True)) == 32
+
+
+def test_motivo_coda_avvio(tmp_path, monkeypatch):
+    """R-1034-2: all'avvio del computer la coda parte solo col forte acceso, sotto il suo tetto
+    di oggi e con le notifiche (`gas._motivo_coda_avvio`)."""
+    import gas
+    monkeypatch.setattr(sf, "notifica_possibile", lambda root, in_piu=0: None)
+    monkeypatch.delenv("GAS_CLAUDE_CLI", raising=False)
+    assert "spento" in gas._motivo_coda_avvio(tmp_path)
+    monkeypatch.setenv("GAS_CLAUDE_CLI", "1")
+    monkeypatch.setattr(gas, "tetto_claude_cli_superato", lambda root: (9.0, 5.75))
+    assert "tetto" in gas._motivo_coda_avvio(tmp_path)
+    monkeypatch.setattr(gas, "tetto_claude_cli_superato", lambda root: None)
+    assert gas._motivo_coda_avvio(tmp_path) is None
+    monkeypatch.setattr(sf, "notifica_possibile", lambda root, in_piu=0: "NOTIFICHE FINITE")
+    assert gas._motivo_coda_avvio(tmp_path) == "NOTIFICHE FINITE"
+    monkeypatch.setattr(gas, "tetto_claude_cli_superato", lambda root: 1 / 0)
+    assert "controllo non riuscito" in gas._motivo_coda_avvio(tmp_path)

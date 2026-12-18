@@ -1211,35 +1211,56 @@ def in_fila(root: Path) -> List[Dict[str, Any]]:
     return fila
 
 
-def _chiave(root: Path, crea: bool = False) -> Optional[bytes]:
-    """Il segreto locale del segno «pulito» (32 byte, file 0600 nella cartella della coda);
-    con `crea` lo scrive se manca (in modo esclusivo). None se non leggibile. Mai eccezioni."""
-    percorso = Path(root) / CARTELLA / CHIAVE
+def _leggi_chiave(percorso: Path) -> Optional[bytes]:
+    """La chiave se è lunga 32 byte; una chiave rovinata (vuota, corta) lo dice nel log:
+    da lì ogni compito gira contaminato (R-1034-1). None se assente. Mai eccezioni."""
     try:
         dati = percorso.read_bytes()
-        return dati if len(dati) == 32 else None
     except FileNotFoundError:
-        if not crea:
-            return None
-    except OSError:
         return None
+    except OSError as e:
+        logging.warning("sottofondo: chiave del segno illeggibile: %s", e)
+        return None
+    if len(dati) != 32:
+        logging.warning("sottofondo: chiave del segno rovinata (%d byte): i compiti girano "
+                        "contaminati; togli %s per rigenerarla", len(dati), percorso)
+        return None
+    return dati
+
+
+def _chiave(root: Path, crea: bool = False) -> Optional[bytes]:
+    """Il segreto locale del segno «pulito» (32 byte, file 0600 nella cartella della coda);
+    con `crea` lo scrive se manca: file temporaneo già pieno + `os.link`, come il posto della
+    coda, così un crash o il disco pieno non lasciano mai una chiave vuota o corta (R-1034-1).
+    None se non leggibile. Mai eccezioni."""
+    percorso = Path(root) / CARTELLA / CHIAVE
+    if percorso.exists() or not crea:
+        return _leggi_chiave(percorso)
+    tmp: Optional[Path] = None
     try:
-        _cartella(root)
-        fd = os.open(percorso, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
+        cartella = _cartella(root)
+        tmp = cartella / f".chiave.tmp.{os.getpid()}.{secrets.token_hex(3)}"
+        fd = os.open(tmp, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
         try:
-            os.write(fd, secrets.token_bytes(32))
+            dati = secrets.token_bytes(32)
+            if os.write(fd, dati) != len(dati):
+                raise OSError("scrittura incompleta")
+            os.fsync(fd)
         finally:
             os.close(fd)
+        os.link(tmp, percorso)
     except FileExistsError:
-        pass  # scritta da un altro processo nello stesso istante: si rilegge
+        pass  # scritta da un altro processo nello stesso istante: si rilegge la sua
     except OSError as e:
         logging.warning("sottofondo: chiave del segno non scritta: %s", e)
         return None
-    try:
-        dati = percorso.read_bytes()
-        return dati if len(dati) == 32 else None
-    except OSError:
-        return None
+    finally:
+        if tmp is not None:
+            try:
+                tmp.unlink()
+            except OSError:
+                pass
+    return _leggi_chiave(percorso)
 
 
 def _segno_pulito(root: Path, ident: str, compito: str, crea: bool = False) -> Optional[str]:

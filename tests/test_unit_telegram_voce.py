@@ -1509,13 +1509,14 @@ def test_coda_solo_comando_nudo(testo, monkeypatch):
     assert bot.comando_coda("/ferma@GasBot") == "ferma" and bot.comando_coda(None) is None
 
 
-def test_coda_in_un_gruppo_senza_titoli(tg, monkeypatch):
+@pytest.mark.parametrize("tipo", ["group", "supergroup", "channel"])
+def test_coda_in_un_gruppo_senza_titoli(tg, monkeypatch, tipo):
     """Secondo passaggio di M1 sulla #513: in un gruppo /coda dà solo i numeri (i titoli dei
     compiti li vedrebbero tutti i membri)."""
     from modules import sottofondo
     monkeypatch.setattr(sottofondo, "elenco_coda",
                         lambda root, titoli=True: "TITOLI" if titoli else "SOLO NUMERI")
     k = Kernel("ok")
-    msg = {"chat": {"id": CHAT, "type": "group"}, "text": "/coda", "from": {"id": CHAT}}
+    msg = {"chat": {"id": CHAT, "type": tipo}, "text": "/coda", "from": {"id": CHAT}}
     bot._handle_update(BASE, {"update_id": 13, "message": msg}, {CHAT}, k)
     assert tg["testi"] == ["SOLO NUMERI"] and k.turni == []
