@@ -1,0 +1,190 @@
+"""R8 fetta 4 (reports/proposta_voce_sicura.md, B1 lato client): i client del server voce usano
+il token di SESSIONE invece del token lungo.
+
+Il client tiene il token lungo (GAS_VOICE_TOKEN) e lo manda SOLO a POST /voce/sessione per
+aprire una sessione; tutte le altre richieste portano il token di sessione. La sessione si
+rinnova da sola prima della scadenza; se il server risponde 401 a una richiesta col token di
+sessione (server riavviato, sessione chiusa o scaduta) il client la scarta, ne apre una nuova e
+ripete la richiesta UNA volta. Il token lungo si usa per le richieste normali solo se il
+server è vecchio (POST /voce/sessione → 404), e per VECCHIO_S: poi si riprova ad aprire. In
+ogni altro errore di apertura (rete, 401, 429) la richiesta parte con un Bearer vuoto: il
+server risponde 401 e, senza token, il tentativo non conta per il blocco dell'IP; la
+riapertura si riprova dopo RIPROVA_S, o subito se l'apertura era fallita per la rete e il
+server ora risponde (vedi da_riprovare).
+
+Limiti (riserve della #499): un reset della connessione dopo l'avvio del turno scarta
+comunque una sessione valida (R-1010S-1); ogni riapertura consuma una delle 20 aperture
+all'ora del server, condivise tra ascolto e pagina, quindi un server voce in crash a
+ripetizione può tenere la voce ferma fino a un'ora (R-1011SM-1); il lock resta preso
+durante un'apertura (al più il timeout dell'apertura), gli altri thread aspettano, anche
+chiudi all'uscita (R-1013S-1: l'uscita può aspettare qualche secondo in più); un filo
+ancora vivo dopo chiudi può riaprire una sessione che resta aperta (R-1013S-2).
+All'uscita la sessione si chiude (chiudi, registrata con atexit dai client): un SIGTERM
+non gestito (launchd) o un kill non passano da atexit, e la sessione resta viva fino alla
+scadenza.
+
+Solo libreria standard; nessun token nei log. Thread-safe (l'ascolto scarica la conferma in
+un filo a parte)."""
+from __future__ import annotations
+
+import json
+import logging
+import re
+import threading
+import time
+from typing import Any, Callable, Dict, Optional, Tuple
+
+log = logging.getLogger(__name__)
+
+PERCORSO_SESSIONE = "/voce/sessione"
+PERCORSO_CHIUDI = "/voce/sessione/chiudi"
+MARGINE_S = 600.0  # si rinnova quando mancano meno di 10 minuti (o metà durata, se più corta)
+RIPROVA_S = 60.0  # dopo un'apertura fallita non si riprova prima di un minuto
+VECCHIO_S = 600.0  # con un server vecchio (404) si riprova ad aprire ogni 10 minuti
+_TOKEN_RE = re.compile(r"[0-9a-f]{64}")
+
+# apri(token_lungo) -> (codice HTTP, corpo JSON decodificato o None); 0 = errore di rete
+Apri = Callable[[str], Tuple[int, Optional[Dict[str, Any]]]]
+
+
+class SessioneVoce:
+    def __init__(self, token_lungo: str, apri: Apri,
+                 adesso: Callable[[], float] = time.time) -> None:
+        self._lungo = token_lungo
+        self._apri = apri
+        self._adesso = adesso
+        self._lock = threading.Lock()
+        self._tok: Optional[str] = None
+        self._scade = 0.0
+        self._durata = 0.0
+        self._riprova_da = 0.0
+        self._ultimo_codice = 0
+        self._vecchio_fino = 0.0
+        self._lungo_rifiutato = False  # R-1012S-2: un solo giro «lungo rifiutato → riapri»
+
+    @property
+    def server_vecchio(self) -> bool:
+        return self._adesso() < self._vecchio_fino
+
+    def e_di_sessione(self, token: str) -> bool:
+        """True se `token` è un token di sessione (va scartato su 401), non il lungo."""
+        return bool(token) and token != self._lungo
+
+    def _valido(self, adesso: float) -> bool:
+        return self._tok is not None and adesso < self._scade
+
+    def token(self) -> str:
+        """Il Bearer da usare adesso: token di sessione (aperto o rinnovato se serve), il token
+        lungo solo con un server vecchio, altrimenti "" (vedi il docstring del modulo)."""
+        with self._lock:
+            adesso = self._adesso()
+            if adesso < self._vecchio_fino:
+                return self._lungo
+            margine = min(MARGINE_S, self._durata / 2)
+            if self._tok is not None and adesso < self._scade - margine:
+                return self._tok
+            if adesso < self._riprova_da:
+                return self._tok if self._valido(adesso) else ""
+            try:
+                codice, dati = self._apri(self._lungo)
+            except Exception as e:  # §9: mai un'eccezione verso il client
+                log.warning("sessione voce: apertura non riuscita (%s)", type(e).__name__)
+                codice, dati = 0, None
+            if codice == 200 and isinstance(dati, dict):
+                tok, durata = dati.get("token"), dati.get("scade_tra_s")
+                if (isinstance(tok, str) and _TOKEN_RE.fullmatch(tok)
+                        and isinstance(durata, int) and not isinstance(durata, bool)
+                        and durata > 0):
+                    self._tok, self._durata = tok, float(durata)
+                    self._lungo_rifiutato = False
+                    self._scade = adesso + durata
+                    log.info("sessione voce aperta (scade tra %d s)", durata)
+                    return tok
+                log.warning("sessione voce: risposta di apertura non valida")
+            elif codice == 404:
+                # secondo passaggio di M1 sulla #499: non per sempre, si riprova tra VECCHIO_S
+                # (un client partito col server vecchio passa alle sessioni da solo, R-1008S-3)
+                self._vecchio_fino = adesso + VECCHIO_S
+                log.warning("sessione voce: il server non ha %s (server vecchio): uso il token "
+                            "lungo per %d s", PERCORSO_SESSIONE, int(VECCHIO_S))
+                # R-1012S-2: il server vecchio ha appena rifiutato il lungo (token sbagliato):
+                # la ripetizione parte col Bearer vuoto, che non conta per il blocco dell'IP.
+                # R-1013S-3: il segno vale solo per questa ripetizione, poi si spegne (se
+                # restasse acceso, ogni 10 minuti una richiesta col lungo buono partirebbe vuota)
+                if self._lungo_rifiutato:
+                    self._lungo_rifiutato = False
+                    return ""
+                return self._lungo
+            else:
+                log.warning("sessione voce: apertura rifiutata (HTTP %s): riprovo tra %d s",
+                            codice, int(RIPROVA_S))
+            self._riprova_da = adesso + RIPROVA_S
+            self._ultimo_codice = codice
+            return self._tok if self._valido(adesso) else ""
+
+    def da_riprovare(self, usato: str) -> bool:
+        """Una richiesta col Bearer `usato` ha avuto 401: True se conviene ripeterla UNA volta
+        con un Bearer nuovo.
+        - token di sessione: la sessione non vale più (riavvio, chiusa, scaduta) → si scarta;
+        - token lungo da «server vecchio»: il server ora rifiuta il lungo, quindi è stato
+          aggiornato (GAS_VOICE_SOLO_SESSIONE=1) → si riprova subito ad aprire una sessione;
+        - Bearer vuoto dopo un'apertura fallita per la RETE (server giù): il server risponde
+          di nuovo → si riprova subito ad aprire (bot #499 V-1: niente 60 s di 401). Dopo un
+          rifiuto dell'apertura (401 token lungo sbagliato, 429) no: si aspetta RIPROVA_S."""
+        with self._lock:
+            if usato and usato == self._tok:
+                self._tok, self._scade, self._riprova_da = None, 0.0, 0.0
+                return True
+            if usato and usato == self._lungo and self._vecchio_fino and not self._lungo_rifiutato:
+                self._vecchio_fino, self._lungo_rifiutato = 0.0, True
+                return True
+            if not usato and self._riprova_da and self._ultimo_codice == 0:
+                self._riprova_da = 0.0
+                return True
+            return False
+
+    def chiudi(self, chiudi_fn: Callable[[str], Any]) -> None:
+        """Bot #499 V-2: all'uscita del client la sessione si chiude (POST /voce/sessione/chiudi
+        col token di sessione), così non occupa per 12 ore un posto e un'apertura condivisi.
+        Best-effort: ogni errore si ignora, l'uscita non si blocca."""
+        with self._lock:
+            tok, self._tok, self._scade = self._tok, None, 0.0
+        if tok is None:
+            return
+        try:
+            chiudi_fn(tok)
+        except Exception as e:  # §9
+            log.warning("sessione voce: chiusura non riuscita (%s)", type(e).__name__)
+
+    def interrotta(self, token: str, errore: BaseException) -> bool:
+        """R-1008S-1: il server manda il 401 PRIMA di leggere il corpo e chiude; con un corpo
+        grande (audio lungo) il client riceve una connessione interrotta invece del 401. Se la
+        richiesta portava il token di sessione, la sessione si scarta come per un 401 (la
+        prossima richiesta ne apre una nuova); la richiesta NON si ripete (nessuna prova che il
+        turno non sia partito). True se l'ha scartata."""
+        if connessione_interrotta(errore) and self.e_di_sessione(token):
+            self.scartata(token)
+            return True
+        return False
+
+    def scartata(self, token: str) -> None:
+        """La richiesta col token di sessione `token` ha avuto 401: la sessione non vale più
+        (server riavviato, chiusa, scaduta). La prossima token() ne apre una nuova subito."""
+        with self._lock:
+            if token and token == self._tok:
+                self._tok, self._scade, self._riprova_da = None, 0.0, 0.0
+
+
+def connessione_interrotta(errore: BaseException) -> bool:
+    """True per una connessione chiusa dall'altra parte mentre si mandava la richiesta
+    (anche dentro un URLError di urllib)."""
+    causa = getattr(errore, "reason", errore)
+    return isinstance(causa, (ConnectionResetError, BrokenPipeError, ConnectionAbortedError))
+
+
+def corpo_json(grezzo: bytes) -> Optional[Dict[str, Any]]:
+    try:
+        dati = json.loads(grezzo or b"null")
+    except (ValueError, UnicodeDecodeError):
+        return None
+    return dati if isinstance(dati, dict) else None

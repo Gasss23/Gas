@@ -26,6 +26,7 @@ Variabili d'ambiente (lette da .env nella root Gas se presenti):
 """
 from __future__ import annotations
 
+import atexit
 import http.client
 import json
 import logging
@@ -36,7 +37,14 @@ import threading
 import urllib.parse
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
-from typing import Optional
+from typing import Any, Dict, Optional, Tuple
+
+try:  # R8 fetta 4: token di sessione (stesso modulo per l'ascolto e la pagina)
+    from clients.voice.sessione_voce import (PERCORSO_CHIUDI, PERCORSO_SESSIONE, SessioneVoce,
+                                             corpo_json)
+except ImportError:  # avviato come script: python clients/voice/browser_server.py
+    from sessione_voce import (PERCORSO_CHIUDI, PERCORSO_SESSIONE,  # type: ignore
+                               SessioneVoce, corpo_json)
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s  %(levelname)s  %(message)s")
 log = logging.getLogger(__name__)
@@ -93,6 +101,9 @@ class BrowserProxyHandler(BaseHTTPRequestHandler):
     """Serve browser_client.html (GET /) e fa da proxy verso il voice server (POST /voice)."""
 
     token: str = ""
+    # R8 fetta 4: con una sessione le richieste portano il token di sessione; il token lungo
+    # va solo a POST /voce/sessione (e alle richieste normali solo con un server vecchio)
+    sessione: Optional[SessioneVoce] = None
     voice_host: str = "127.0.0.1"
     voice_port: int = 8765
     # V2: il forte (`claude -p`) può metterci minuti; prima era 90 s. Non chiamarlo
@@ -190,10 +201,22 @@ class BrowserProxyHandler(BaseHTTPRequestHandler):
         body = self.rfile.read(length) if length > 0 else b""
         self._proxy_voice(body)
 
-    def _proxy_voice(self, body: bytes) -> None:
+    def _bearer(self) -> str:
+        return self.sessione.token() if self.sessione is not None else self.token
+
+    def _da_riprovare(self, usato: str, stato: int) -> bool:
+        """R8 fetta 4: 401 da ripetere una volta con un Bearer nuovo (SessioneVoce.da_riprovare)."""
+        s = self.sessione
+        return stato == 401 and s is not None and s.da_riprovare(usato)
+
+    def _proxy_voice(self, body: bytes, _riprova: bool = True) -> None:
         content_type = self.headers.get("Content-Type", "application/json")
         accept = self.headers.get("Accept", "audio/mpeg")
         formato = self.headers.get("X-Gas-Formato", "")  # V3: «audio+testo»
+        # R8 fetta 4: il token si prende PRIMA di collegarsi: un'apertura della sessione apre
+        # un'altra connessione, e il server voce (a un thread) servirebbe solo la prima
+        usato = self._bearer()
+        ripeti = False
         conn = http.client.HTTPConnection(self.voice_host, self.voice_port,
                                           timeout=_CONNECT_TIMEOUT)
         try:
@@ -211,7 +234,7 @@ class BrowserProxyHandler(BaseHTTPRequestHandler):
                 "/voice",
                 body=body,
                 headers={
-                    "Authorization": f"Bearer {self.token}",
+                    "Authorization": f"Bearer {usato}",
                     "Content-Type": content_type,
                     "Content-Length": str(len(body)),
                     "Accept": accept,
@@ -220,12 +243,16 @@ class BrowserProxyHandler(BaseHTTPRequestHandler):
             )
             verso_voce = conn.sock  # V7b: getresponse() lo stacca da conn se la risposta chiude
             resp = conn.getresponse()
-            if resp.getheader("Content-Type", "").startswith("application/x-ndjson"):
+            if _riprova and self._da_riprovare(usato, resp.status):
+                resp.read()  # 401 prima del turno: nessun lavoro partito, si ripete
+                ripeti = True  # bot #499 V-2: la ripetizione parte FUORI da questo try
+            elif resp.getheader("Content-Type", "").startswith("application/x-ndjson"):
                 self._inoltra_a_pezzi(resp, verso_voce)  # V7b: riga per riga, appena arriva
                 return
-            resp_body = resp.read()
-            resp_ct = resp.getheader("Content-Type", "application/octet-stream")
-            resp_status = resp.status
+            else:
+                resp_body = resp.read()
+                resp_ct = resp.getheader("Content-Type", "application/octet-stream")
+                resp_status = resp.status
         except TimeoutError:
             # V2: scaduto il tempo, Gas può star ancora lavorando: dirlo, non «non raggiungibile»
             # R-571-2-M2: il tetto conta anche l'attesa in coda dietro un'altra richiesta
@@ -237,6 +264,8 @@ class BrowserProxyHandler(BaseHTTPRequestHandler):
                                        "seconda. Guarda il terminale del server voce.")
             return
         except (ConnectionRefusedError, OSError) as exc:
+            if self.sessione is not None:
+                self.sessione.interrotta(usato, exc)  # R-1008S-1: 401 a un audio lungo
             self._send_error_json(502, f"Voice server non raggiungibile: {exc}")
             return
         except http.client.HTTPException as exc:
@@ -246,6 +275,9 @@ class BrowserProxyHandler(BaseHTTPRequestHandler):
             return
         finally:
             conn.close()
+        if ripeti:
+            self._proxy_voice(body, _riprova=False)
+            return
 
         self.send_response(resp_status)
         self.send_header("Content-Type", resp_ct)
@@ -306,26 +338,32 @@ class BrowserProxyHandler(BaseHTTPRequestHandler):
             except OSError:
                 return  # pagina chiusa: il finally di _inoltra_a_pezzi chiude anche il server voce
 
-    def _inoltra_semplice(self, metodo: str, percorso: str, body: bytes) -> None:
+    def _inoltra_semplice(self, metodo: str, percorso: str, body: bytes,
+                          _riprova: bool = True) -> None:
         """V8: inoltra una richiesta breve (elenco voci, prova di una voce) al server voce
         col token, e rimanda la risposta così com'è."""
         conn = http.client.HTTPConnection(self.voice_host, self.voice_port, timeout=_CONNECT_TIMEOUT)
+        usato = self._bearer()
         try:
             conn.connect()
             conn.sock.settimeout(120)   # una sintesi o l'elenco: mai minuti
             conn.request(metodo, percorso, body=body if metodo == "POST" else None, headers={
-                "Authorization": f"Bearer {self.token}",
+                "Authorization": f"Bearer {usato}",
                 **({"Content-Type": "application/json", "Content-Length": str(len(body))}
                    if metodo == "POST" else {})})
             resp = conn.getresponse()
             corpo = resp.read()
             tipo = resp.getheader("Content-Type", "application/octet-stream")
             stato = resp.status
+            ripeti = _riprova and self._da_riprovare(usato, stato)
         except (OSError, http.client.HTTPException) as exc:
             self._send_error_json(502, f"Voice server non raggiungibile: {type(exc).__name__}")
             return
         finally:
             conn.close()
+        if ripeti:  # bot #499 V-2: fuori dal try, un errore della ripetizione non torna qui
+            self._inoltra_semplice(metodo, percorso, body, _riprova=False)
+            return
         self.send_response(stato)
         self.send_header("Content-Type", tipo)
         self.send_header("Content-Length", str(len(corpo)))
@@ -347,6 +385,39 @@ class BrowserProxyHandler(BaseHTTPRequestHandler):
         self.send_header("Content-Length", str(len(body)))
         self.end_headers()
         self.wfile.write(body)
+
+
+def apri_sessione(host: str, porta: int,
+                  timeout: float = _CONNECT_TIMEOUT) -> "Any":
+    """R8 fetta 4: POST /voce/sessione col token lungo → (codice, JSON); 0 = rete."""
+    def _apri(token_lungo: str) -> Tuple[int, Optional[Dict[str, Any]]]:
+        conn = http.client.HTTPConnection(host, porta, timeout=timeout)
+        try:
+            conn.request("POST", PERCORSO_SESSIONE, body=b"",
+                         headers={"Authorization": f"Bearer {token_lungo}",
+                                  "Content-Length": "0"})
+            resp = conn.getresponse()
+            return resp.status, corpo_json(resp.read(4096))
+        except (OSError, http.client.HTTPException):
+            return 0, None
+        finally:
+            conn.close()
+    return _apri
+
+
+def chiudi_sessione(host: str, porta: int, timeout: float = 3.0) -> "Any":
+    """Bot #499 V-2: POST /voce/sessione/chiudi col token di SESSIONE (chiude solo quella).
+    Errori ignorati da SessioneVoce.chiudi."""
+    def _chiudi(token_sessione: str) -> None:
+        conn = http.client.HTTPConnection(host, porta, timeout=timeout)
+        try:
+            conn.request("POST", PERCORSO_CHIUDI, body=b"",
+                         headers={"Authorization": f"Bearer {token_sessione}",
+                                  "Content-Length": "0"})
+            conn.getresponse().read(4096)
+        finally:
+            conn.close()
+    return _chiudi
 
 
 def run_browser_server() -> int:
@@ -401,6 +472,9 @@ def run_browser_server() -> int:
         return 1
 
     BrowserProxyHandler.token = token
+    BrowserProxyHandler.sessione = SessioneVoce(token, apri_sessione(voice_host, voice_port))
+    atexit.register(BrowserProxyHandler.sessione.chiudi,       # bot #499 V-2, best-effort
+                    chiudi_sessione(voice_host, voice_port))
     BrowserProxyHandler.voice_host = voice_host
     BrowserProxyHandler.voice_port = voice_port
     BrowserProxyHandler.voice_timeout = timeout

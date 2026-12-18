@@ -673,11 +673,28 @@ _ENDPOINT_SESSIONE = "/voce/sessione"
 _ENDPOINT_SESSIONE_CHIUDI = "/voce/sessione/chiudi"
 _SESSIONE_ORE_DEFAULT = 12
 _SESSIONE_ORE_MAX = 168
-_SESSIONI_MAX = 32  # sessioni ricordate al massimo; piena → esce quella che scade per prima
+_SESSIONI_MAX = 32  # sessioni ricordate al massimo; con tutte vive la nuova si rifiuta (429)
 # R-998-1 (review del 17-12): una sessione scaduta si ricorda ancora per un giorno, così chi la
 # usa riceve «sessione scaduta» e il tentativo non conta per il blocco dell'IP (sul Mac tutti i
 # client arrivano da 127.0.0.1: un client col token vecchio bloccherebbe anche gli altri)
 _SESSIONE_RICORDO_S = 86400.0
+# Riserve della #496 (bot, verifica esterna, secondo passaggio di M1): al più
+# _APERTURE_ORA sessioni nuove all'ora (oltre: 429, non conta per il blocco dell'IP); con
+# _SESSIONI_MAX sessioni VIVE la nuova si rifiuta invece di far uscire una viva.
+_APERTURE_ORA = 20
+
+
+def _ricordo_fino(valore: float) -> float:
+    """Fino a quando si ricorda una sessione: dalla scadenza, o dalla chiusura per una chiusa
+    (valore negativo), più il giorno di ricordo."""
+    return abs(valore) + _SESSIONE_RICORDO_S
+
+
+def _ora_sessioni() -> float:
+    """Orologio delle sessioni: tempo di orologio (time.time), non monotonic. Bot #496 V-1: su
+    macOS il monotonic non avanza mentre il Mac dorme, e «12 ore» sarebbero 12 ore di Mac
+    sveglio. Un orologio spostato all'indietro allunga la sessione di quanto è stato spostato."""
+    return time.time()
 
 
 def _sessione_secondi() -> float:
@@ -724,8 +741,11 @@ class VoiceHandler(BaseHTTPRequestHandler):
     falliti: Dict[str, List[float]] = {}
     bloccati: Dict[str, float] = {}
     turni_testo: List[float] = []  # R8 fetta 1 (C2): istanti delle richieste a testo
-    # R8 fetta 3 (B1): token di sessione → scadenza (monotonic), solo in memoria
+    # R8 fetta 3 (B1): token di sessione → scadenza (orologio, _ora_sessioni), solo in
+    # memoria; una sessione CHIUSA ha valore negativo (−istante della chiusura): mai viva,
+    # nemmeno con l'orologio spostato all'indietro (R-1005S-1)
     sessioni: Dict[str, float] = {}
+    aperture: List[float] = []  # istanti (orologio) delle ultime sessioni aperte, tetto orario
     _token_lungo: bool = False  # la richiesta in corso usa GAS_VOICE_TOKEN (non una sessione)
     _sessione: Optional[str] = None  # token di sessione della richiesta in corso
     _scaduta: bool = False  # il Bearer è una sessione che c'era ma è scaduta (R-998-1)
@@ -836,18 +856,19 @@ class VoiceHandler(BaseHTTPRequestHandler):
 
     def _check_auth(self) -> bool:
         """Verifica il token bearer. Logga ogni fallimento con IP; MAI il token ricevuto."""
+        # bot #496 V-4: lo stato della richiesta si azzera PRIMA di ogni uscita
+        self._token_lungo, self._sessione, self._scaduta = False, None, False
         hdr = self.headers.get("Authorization", "")
         parts = hdr.split(" ", 1)
         if len(parts) != 2 or parts[0].lower() != "bearer":
             log.warning("AUTH FAIL ip=%s motivo=header_mancante_o_malformato", self.client_address[0])
             return False
         ricevuto = parts[1].strip()
-        self._token_lungo, self._sessione, self._scaduta = False, None, False
         if _token_ok(ricevuto, self.token):
             self._token_lungo = True
             return True
         # R8 fetta 3: un token di sessione non scaduto (confronto a tempo costante con TUTTE)
-        adesso = time.monotonic()
+        adesso = _ora_sessioni()
         trovato, scaduta = None, False
         for tok, scade in type(self).sessioni.items():
             if _token_ok(ricevuto, tok):
@@ -962,30 +983,64 @@ class VoiceHandler(BaseHTTPRequestHandler):
             self._send_json(403, {"error": "Una sessione si apre solo col token lungo."})
             return
         cls = type(self)
-        adesso = time.monotonic()
+        adesso = _ora_sessioni()
         durata = _sessione_secondi()
-        sessioni = {k: v for k, v in cls.sessioni.items() if v + _SESSIONE_RICORDO_S > adesso}
+        # secondo passaggio di M1 sulla #496: tetto alle aperture (una raffica col token lungo
+        # non riempie la memoria né fa girare le sessioni); 429 che non conta per il blocco
+        # R-1005S-2: con l'orologio spostato all'indietro un'apertura «nel futuro» non conta
+        aperture = [t for t in cls.aperture if 0.0 <= adesso - t < 3600.0]
+        if len(aperture) >= _APERTURE_ORA:
+            cls.aperture = aperture
+            log.warning("SESSIONE RIFIUTATA ip=%s motivo=troppe_aperture", self.client_address[0])
+            self._send_json(429, {"error": (f"Troppe sessioni aperte nell'ultima ora "
+                                            f"({_APERTURE_ORA}): riprova più tardi.")})
+            return
+        sessioni = {k: v for k, v in cls.sessioni.items() if _ricordo_fino(v) > adesso}
+        vive = sum(1 for v in sessioni.values() if v > adesso)
+        if vive >= _SESSIONI_MAX:
+            # verifica esterna #496: mai far uscire una sessione VIVA di un altro client
+            cls.sessioni, cls.aperture = sessioni, aperture
+            log.warning("SESSIONE RIFIUTATA ip=%s motivo=sessioni_piene", self.client_address[0])
+            # verifica esterna #498 V-3: col token lungo /voce/sessione/chiudi le chiude TUTTE
+            self._send_json(429, {"error": (f"Già {_SESSIONI_MAX} sessioni aperte: aspetta che "
+                                            "una scada, oppure chiudile tutte col token lungo "
+                                            f"({_ENDPOINT_SESSIONE_CHIUDI}).")})
+            return
+        # escono solo scadute o chiuse (con vive < _SESSIONI_MAX ce n'è sempre una), per prima
+        # quella che si dimenticherebbe prima (bot #498 V-1: una chiusa vale −istante, quindi
+        # il minimo sul valore faceva uscire la chiusa più RECENTE, la più probabile da riusare).
+        # R-1012S-1: le vive in fondo comunque, anche se l'orologio è tornato indietro (una
+        # chiusa «nel futuro» si ricorderebbe più a lungo di una viva)
         while len(sessioni) >= _SESSIONI_MAX:
-            del sessioni[min(sessioni, key=sessioni.__getitem__)]
+            del sessioni[min(sessioni, key=lambda k: (sessioni[k] > adesso,
+                                                      _ricordo_fino(sessioni[k])))]
         tok = secrets.token_hex(32)
         sessioni[tok] = adesso + durata
-        cls.sessioni = sessioni
+        cls.sessioni, cls.aperture = sessioni, aperture + [adesso]
         log.warning("SESSIONE APERTA ip=%s durata=%d s (attive %d)", self.client_address[0],
-                    int(durata), len(sessioni))
+                    int(durata), vive + 1)
         self._send_json(200, {"token": tok, "scade_tra_s": int(durata)})
 
     def _chiudi_sessione(self) -> None:
         """R8 fetta 3: col token di sessione chiude quella sessione; col token lungo le chiude
         tutte (revoca). Nel log solo IP e quante, mai il token."""
         cls = type(self)
+        adesso = _ora_sessioni()
+        # bot #496 V-1 (91e76beb): una sessione chiusa resta ricordata come SCADUTA per il giorno
+        # di ricordo, così chi la riusa riceve «sessione scaduta» e non fa bloccare l'IP
+        sessioni = dict(cls.sessioni)
         if self._token_lungo:
-            adesso = time.monotonic()
-            chiuse = sum(1 for v in cls.sessioni.values() if v > adesso)  # solo le vive
-            cls.sessioni = {}
+            vive = [k for k, v in sessioni.items() if v > adesso]
         else:
-            sessioni = dict(cls.sessioni)
-            chiuse = 1 if sessioni.pop(self._sessione or "", None) is not None else 0
-            cls.sessioni = sessioni
+            vive = [k for k in (self._sessione,) if k and sessioni.get(k, 0) > adesso]
+        for k in vive:
+            sessioni[k] = -adesso  # R-1005S-1: chiusa per sempre, non «scade adesso»
+        chiuse = len(vive)
+        cls.sessioni = sessioni
+        if self._token_lungo:
+            # R-1005S-3: «chiudi tutte» (revoca col token lungo) azzera anche il tetto alle
+            # aperture, così dopo una revoca i client possono riaprire subito
+            cls.aperture = []
         log.warning("SESSIONE CHIUSA ip=%s chiuse=%d", self.client_address[0], chiuse)
         self._send_json(200, {"chiuse": chiuse})
 
