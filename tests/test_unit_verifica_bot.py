@@ -2050,6 +2050,38 @@ class TestEtichettaDecide:
         finding = [_f("V-1", "COSMETICA" if "COSMETICA" in riga else "BASSA")]
         assert _esito_riga(riga, finding) == "APPROVE", riga
 
+    def test_494_gravita_di_una_verifica_vecchia_nel_corpo(self, wf):
+        """Falso rosso della #494 su 0b2315b3 (18-12): nel corpo della V-2 (BASSA) il bot
+        ricordava la gravità di una verifica vecchia in maiuscolo («l'aveva lasciata MEDIA»).
+        Il classificatore resta prudente (decisione di M1: niente allentamento); il prompt
+        chiede la gravità delle altre verifiche solo tra «» e fuori da parentesi, e scritta
+        così passa in ogni contesto (R-1024BOT-1: nuda o tra parentesi può bloccare)."""
+        piatto = " ".join(wf["jobs"]["verifica"]["env"]["PROMPT"].split())
+        assert ("La gravità di un finding di un'altra verifica o di un'altra PR, anche solo "
+                "ricordata, scrivila solo tra «» e fuori da parentesi") in piatto
+        assert "mai nuda né tra parentesi" in piatto
+        assert "falso rosso della #494 su 0b2315b3" in piatto
+        riga = ("V-2 (BASSA) — La decisione 12 è registrata come «decisa da M1 su delega». "
+                "Nel repo non c'è la fonte della delega, e la verifica esterna della #490 su "
+                "ef046378 l'aveva lasciata {g} in attesa della sua conferma.")
+        finding = [_f("V-1", "BASSA"), _f("V-2", "BASSA")]
+        assert _esito_riga(riga.format(g="MEDIA"), finding) == "COMMENT"  # la #494 vera
+        assert _esito_riga(riga.format(g="«MEDIA»"), finding) == "APPROVE"
+        assert _esito_riga(riga.format(g="«media»"), finding) == "APPROVE"
+        uno = [_f("V-1", "BASSA")]
+        for forma in ("la V-2 della verifica esterna #490 era di gravità «media».",
+                      "la V-2 della verifica esterna #490 — «media» — è chiusa.",
+                      "x.\nV-2 della verifica esterna #490 l'aveva lasciata «media»."):
+            assert _esito_riga("V-1 (BASSA) — " + forma, uno) == "APPROVE", forma
+        # fuori da «» la stessa gravità può bloccare: per questo il prompt dice «solo tra «»»
+        for forma in ("la verifica della #490 la dava (media).",
+                      "la verifica della #490 era di gravità media."):
+            assert _esito_riga("V-1 (BASSA) — " + forma, uno) == "COMMENT", forma
+        # R-992BOT-1: il bot cita il prompt di main; citare la regola nuova non deve bloccare
+        regola = piatto[piatto.index("La gravità di un finding di un'altra verifica"):]
+        regola = regola[:regola.index("come detto più sotto.") + len("come detto più sotto.")]
+        assert _esito_riga("V-1 (BASSA) — il prompt dice: " + regola, uno) == "APPROVE"
+
     @pytest.mark.parametrize("coda", [
         # V-1 bot #424 su 56ef6481: nella coda l'etichetta non decide, regole di prima
         "RACCOMANDAZIONE:\nV-1 (BASSA) — grave: bypass",

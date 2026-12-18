@@ -146,6 +146,12 @@ jobs:
           sezione FINDING del testo scrivi la gravità tra parentesi: "V-1 (MEDIA) — ...".
           Dopo la riga "FINDING:" usa le parole ALTA e MEDIA (maiuscole) SOLO per la gravità
           di un finding reale: chi legge il testo le tratta come finding bloccanti.
+          La gravità di un finding di un'altra verifica o di un'altra PR, anche solo
+          ricordata, scrivila solo tra «» e fuori da parentesi (per esempio: la verifica
+          della #490 l'aveva lasciata «media»), mai nuda né tra parentesi: anche nel testo
+          di un finding basso una parola di gravità fuori da «» può bloccare (falso rosso
+          della #494 su 0b2315b3). Le riserve già registrate (id tipo R-203-1) si citano
+          invece come detto più sotto.
         - Mentre lavori, il tuo stesso lavoro (i job "verifica" ed "esito", da cui nasce il check
           "verifica-bot") risulta in corso: è normale, non è una riserva. Il tuo "verifica-bot" è
           quello pubblicato dalla GitHub App, senza workflow: nell'uscita di
