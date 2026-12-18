@@ -26,18 +26,20 @@
 
 ## §2 GIT DIFF --STAT (sessione)
 
+BASE = e18f85d8 (merge-base con main dopo il merge di #497, #493, #500 e #498 nel ramo).
+
 ```
- .claude/agents/memoria_revisore.md |   4 ++++
+ .claude/agents/memoria_revisore.md |   5 +++++
  clients/voice/ascolto.py           |  89 ++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++-------------------
  clients/voice/browser_server.py    |  64 ++++++++++++++++++++++++++++++++++++++++++++++++++++++-----
  clients/voice/sessione_voce.py     | 128 +++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
- reports/diff_sessione.md           |  25 ++++++++++++-----------
+ reports/diff_sessione.md           |  29 ++++++++++++---------------
  reports/handoff.md                 | n/d
  reports/lavoro_parallelo.md        |   4 ++++
  reports/proposta_voce_sicura.md    |   1 +
  reports/roadmap.md                 |   2 +-
- reports/stato_progetto.md          |   1 +
- reports/ultimo_report.md           |  35 +++++++++++++++-----------------
+ reports/stato_progetto.md          |   8 ++++----
+ reports/ultimo_report.md           |  39 ++++++++++++++++--------------------
  tests/test_unit_voice_server.py    | 392 +++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
 ```
 
@@ -46,6 +48,8 @@ NB: la riga di `reports/handoff.md` porta `n/d` (il suo conteggio non è misurab
 ## §3 GIT LOG --ONELINE (sessione)
 
 ```
+15082402 Merge origin/main (#497, #493, #500, #498) in claude/voce-client-sessione
+e0b1b3dc docs(fine-task): report della R8 fetta 4, client voce con token di sessione, PR #499
 01cd3827 feat(voce): R8 fetta 4, ascolto del Mac e proxy della pagina usano i token di sessione
 9d3484ba chore(revisore): memoria review #1010 — APPROVATO CON RISERVE
 5c17fb05 chore(revisore): memoria review #1008 — APPROVATO CON RISERVE
@@ -138,9 +142,49 @@ Review #1010-S. È un delta su #1008-S e riguarda il diff staged di `claude/voce
 - Worktree uguale all'indice: il mutante è stato ripristinato con `git checkout`, `git diff` è vuoto.
 - La riga #1010-S e una lezione sono in `/home/user/Gas/.claude/agents/memoria_revisore.md`, committate da `scripts/commit_memoria_revisore.sh` (commit `9d3484ba`). HEAD adesso è `9d3484ba` (prima `1ec9cf8e`); l'indice non è cambiato.
 
+Commit 15082402 (merge di origin/main e18f85d8 nel ramo): review #1011-S-merge, verdetto integrale:
+
+## VERDETTO: APPROVATO CON RISERVE
+
+Review #1011-S-merge. Merge in corso di origin/main e18f85d8 (contiene #497, #493/#500 e #498) nel ramo claude/voce-client-sessione (PR #499, HEAD e0b1b3dc, base 1ec9cf8e). Ho fatto le tre letture obbligatorie: CLAUDE.md sez. 5, lo stato del progetto (dal diff dei report) e la mia memoria (ultime voci, fino a #1010-S).
+
+**Controlli meccanici**
+- `git diff --cached origin/main` è vuoto (0 righe) per questi file: modules/telegram/bot.py, modules/voice/server.py, tests/test_unit_telegram_voce.py, reports/design_cancello.md.
+- `git diff --cached HEAD -- clients/` è vuoto: tutti i clients/voice/* sono uguali a HEAD.
+- Indice e cartella di lavoro coincidono: nessuna modifica fuori dallo stage.
+- `git diff --cached origin/main -- tests/test_unit_voice_server.py` ha solo due pezzi: `import secrets` e la coda «R8 fetta 4». Ho confrontato la coda (da «# ── R8 fetta 4» alla fine) con quella di HEAD: identica.
+
+**Elementi del diff esaminati**
+1. `tests/test_unit_voice_server.py:14` — `import secrets`, l'unica aggiunta del ramo in testa al file. Rischio esaminato: import doppio o in conflitto con la versione di main. Esito: ok, serve ai test della fetta 4 e non c'era già.
+2. `tests/test_unit_voice_server.py:3229` — `TestR8F4ClientVeri`: usa `_make_server`, che crea una sottoclasse `_Handler` nuova a ogni test. Rischio esaminato: col tetto di 20 aperture all'ora della #498, lo stato di classe (`aperture`, `sessioni`) potrebbe trascinarsi tra un test e l'altro. Esito: ok. Il server non modifica mai la lista sul posto: la riassegna sulla sottoclasse (`cls.aperture = aperture + [adesso]`). Così `VoiceHandler.aperture` resta vuota e ogni test riparte da zero. Nessun test apre più di 3 sessioni per server, quindi il tetto di 20 è lontano.
+3. `tests/test_unit_voice_server.py:3267` (e anche 3277, 3305, 3324, 3355, 3369) — `self.handler.sessioni = {}` per simulare un riavvio del server. Rischio esaminato: con la #498 una sessione chiusa vale −istante e una sconosciuta va al blocco dell'IP; azzerare il dizionario lascia intatto il contatore delle aperture. Esito: ok. Il token sparito dà 401 «non autorizzato», come dopo un vero riavvio, e il client scarta la sessione e la riapre. Il contatore delle aperture che resta (al massimo 3) non arriva al tetto. Non è un riavvio fedele al 100% (un riavvio vero azzera anche `aperture`), ma qui non cambia l'esito.
+4. `tests/test_unit_voice_server.py:3188` — test parametrizzato: un'apertura rifiutata con 429 porta a Bearer vuoto e a un nuovo tentativo dopo un minuto. Rischio esaminato: i due nuovi 429 della #498 (`modules/voice/server.py:992` troppe aperture, `modules/voice/server.py:1000` sessioni vive piene). Esito: ok. L'ho provato contro il server vero con una sonda: 21 aperture fanno uscire il 429 «troppe_aperture», e poi `SessioneVoce.token()` restituisce `''` con `server_vecchio=False`.
+5. `clients/voice/sessione_voce.py:86` — solo il 404 segna il server come vecchio (si torna al token lungo). Ogni altro codice va al ramo «apertura rifiutata» (`clients/voice/sessione_voce.py:92`). Rischio esaminato: che un 429 della #498 venga preso per «server vecchio» e il token lungo torni a girare. Esito: ok, la sonda lo conferma.
+6. `clients/voice/ascolto.py:1188` — `_da_riprovare`: riprova solo dopo un 401 dato al token di sessione. Rischio esaminato: con la #498 una sessione chiusa o scaduta risponde 401 «sessione scaduta» (che non conta per il blocco dell'IP), e il client deve scartarla e riaprirla. Esito: ok, il comportamento è quello atteso.
+
+**Report (regola 3 di reports/lavoro_parallelo.md)**: ok.
+- stato_progetto: la #498 è uscita da «PR aperte» ed è tra le mergiate (e18f85d8). La riga lunga della #499 del ramo ha preso il posto di quella corta di main. C'è la riga delle riserve BASSE della #498 (da bot e verifica esterna) e l'intestazione è aggiornata.
+- proposta_voce_sicura: c'è la riga della fetta 3 e il piano di rollout di main, più la riga della fetta 4 del ramo.
+- memoria: `git diff --cached HEAD` mostra solo aggiunte delle righe di main (fino a #1009-S-merge). Le righe del ramo #1008-S/#1010-S sono in coda, nessuna riga tolta.
+
+**Test eseguiti da me**: tests/test_unit_voice_server.py + tests/test_unit_voce_ascolto.py + tests/test_unit_telegram_voce.py: 877 passed, 0 failed. Server solo su 127.0.0.1.
+
+**Riserve**
+- R-1011SM-1 BASSA: in stato_progetto, la riga della #499 descrive R-1010S-1 come «innocuo, si riapre alla richiesta dopo». Con la #498 però ogni scarto, riapertura o rinnovo consuma una delle 20 aperture all'ora, che l'ascolto del Mac e la pagina si dividono. Oltre il tetto il client manda Bearer vuoto per 60 secondi: resta innocuo, ma un server voce che va in crash a ripetizione può tenere la voce ferma fino a un'ora. Va scritto nella riga o nel piano di accensione.
+
+**Wall of Shame**: nessuno slicing della history, nessuna simulazione di output dei tool. Non c'è codice del kernel nel diff.
+
+**Rischi esclusi (non verificati)**
+- Comportamento sul Mac (buffer dei socket e sonno di macOS con l'orologio `time.time`): non riproducibile in questo ambiente Linux.
+- Non ho rifatto la review di merito di bot.py e server.py: sono identici a origin/main e già revisionati nelle loro PR (#497, #498).
+- Non ho fatto prove con mutanti in questo giro: il diff di codice nuovo rispetto alle due parti è vuoto. Nessun mutante creato o lasciato. La sonda sta solo nello scratchpad: /tmp/claude-0/-home-user-Gas/bbb95bff-21f7-5fb1-9612-e74ec6e464ca/scratchpad/sonda.py
+
+**Memoria**: ho aggiunto la riga `#1011-S-merge — 2026-12-18 — APPROVATO CON RISERVE — …` in coda a /home/user/Gas/.claude/agents/memoria_revisore.md e l'ho messa in stage (`git add`). Non ho fatto nessun commit: la riga va nel commit del merge.
+
 ## §5 DELTA TEST DEL MOTORE
 
 - Nessuna modifica a `gas.py` né ai test del kernel; la suite del kernel non è stata rieseguita (il diff tocca solo i client voce e i loro test).
+- Dopo il merge di main e18f85d8: `tests/test_unit_voice_server.py` 296 passed (io); voce server + ascolto + Telegram voce 877 passed, 0 failed (revisore #1011-S-merge).
 - `tests/test_unit_voice_server.py` + `tests/test_unit_voce_ascolto.py`: 704 passed sul diff finale (679 su main), 0 FAIL (eseguite dal revisore #1010-S; i test della fetta 25/25 anche da me, più 3 ripetizioni dei test da 4 MB).
 
 ## §6 STATO CI
@@ -148,14 +192,20 @@ Review #1010-S. È un delta su #1008-S e riguarda il diff staged di `claude/voce
 Run sul branch al momento della scrittura (`gh api repos/Gasss23/Gas/actions/runs?branch=claude/voce-client-sessione`):
 
 ```
+50201019847 verifica-bot e0b1b3dc completed success
+50201008053 verifica-bot e0b1b3dc completed skipped
+50201005672 CI e0b1b3dc completed success
 50200946697 verifica-bot 01cd3827 completed skipped
-50200942189 CI 01cd3827 in_progress null
 ```
 
-- c39dfb58, 5c17fb05, 9d3484ba, 01cd3827: pushati insieme; nessuna run propria sui commit intermedi (una run per push, testa solo la testa).
-- Commit di fine-task: run non ancora disponibile alla scrittura dell'handoff.
+- c39dfb58, 5c17fb05, 9d3484ba, 01cd3827: pushati insieme; run su 01cd3827 (testa di quel push).
+- e0b1b3dc (fine-task): unit-suite, handoff-check e verifica-bot success.
+- 15082402 (merge di main) e commit di fine-task: run non ancora disponibili alla scrittura dell'handoff.
 
 ## §7 RISERVE APERTE
+
+- R-1011SM-1 BASSA (merge di main): con il tetto di 20 aperture all'ora della #498 (condiviso tra ascolto e pagina) un server voce in crash a ripetizione può tenere la voce ferma fino a un'ora.
+- Sull'head e0b1b3dc, tutte BASSE o COSMETICHE (fetta dopo): bot V-1 Bearer vuoto per 60 s dopo un'apertura fallita anche col server tornato; bot V-2 ripetizione ricorsiva del proxy dentro il try esterno; bot V-3 COSMETICA `probe_client_4a.py` col token lungo; verifica esterna V-2 (R-1008S-3 solo documentata), V-3 (= R-1010S-1), V-4 (lock fino a 10 s durante l'apertura); secondo passaggio di M1: un solo 404 manda per sempre al token lungo, `interrotta()` su qualsiasi reset. La V-1 MEDIA della verifica esterna (conflitto con main) è chiusa dal merge 15082402.
 
 - R-1010S-1 BASSA: un reset durante la lettura della risposta (turno già partito, per esempio crash del server voce) scarta comunque una sessione valida; innocuo, si riapre alla richiesta dopo.
 - R-1008S-3 BASSA (dichiarata): un client avviato col server vecchio resta sul token lungo fino al suo riavvio; con `GAS_VOICE_SOLO_SESSIONE=1` avrebbe 401 senza recupero. Rimedio: ordine di accensione.

@@ -20,6 +20,10 @@ Review: #1008-S e #1010-S, entrambe APPROVATO CON RISERVE; resta R-1010S-1 BASSA
 
 Test: `tests/test_unit_voice_server.py` + `tests/test_unit_voce_ascolto.py` 704 passed, 0 failed (679 su main).
 
+## Riallineamento a main (18-12)
+
+Merge di origin/main e18f85d8 (#497, #493, #500, #498) nel ramo, commit 15082402: `tests/test_unit_voice_server.py` = versione di main + test della fetta 4 (296 passed); report con la regola 3 (#498 tra le mergiate con le sue riserve basse, riga #499 del ramo). Review #1011-S-merge APPROVATO CON RISERVE: R-1011SM-1 BASSA (il tetto di 20 aperture all'ora della #498 può tenere la voce ferma fino a un'ora con un server voce in crash a ripetizione), scritta nello stato. Verdetti sull'head e0b1b3dc: bot e verifica esterna APPROVATO CON RISERVE (V-1 MEDIA della verifica esterna = il conflitto con main, chiuso da questo merge), secondo passaggio di M1 OK, solo BASSE (nello stato, per la fetta dopo).
+
 ## Anomalie
 
 - Il gate di review controlla anche `/home/user/Gas` quando si committa da un worktree: per committare il riallineamento della #498 i file della fetta sono stati copiati da parte e rimessi identici (confronto del diff: identico), senza `git stash`.
