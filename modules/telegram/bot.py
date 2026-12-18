@@ -1154,6 +1154,10 @@ def _handle_update(base_url: str, upd: Dict[str, Any],
                               comandi_ok=_comandi_dal_mittente(msg, allowed),
                               mittente=(msg.get("from") or {}).get("id"))
             return
+        # R-1006R7M-2 (M1, 18-12): come i comandi, in_sottofondo parte senza firma solo da un
+        # messaggio dell'operatore (mittente ammesso, non inoltrato)
+        # (review #1010: e solo da un messaggio nuovo, come /notte e /compito)
+        dal_operatore = bool(upd.get("message")) and _comandi_dal_mittente(msg, allowed)
 
         # Firme a voce (R8): anche un messaggio scritto (o modificato) del mittente che ha
         # aperto la firma a voce la chiude, non quello di un altro membro né un inoltro; i
@@ -1236,16 +1240,21 @@ def _handle_update(base_url: str, upd: Dict[str, Any],
             return
 
         _send_typing(base_url, chat_id)
-        _send_text(base_url, chat_id, _risposta_del_turno(kernel, chat_id, text, cervello))
+        _send_text(base_url, chat_id, _risposta_del_turno(kernel, chat_id, text, cervello,
+                                                          mittente_operatore=dal_operatore))
 
     except Exception as e:
         log.warning("_handle_update fallita: %s", e)
 
 
 def _risposta_del_turno(kernel: Any, chat_id: int, text: str,
-                        cervello: Optional[str]) -> str:
-    """Un turno di Gas e la risposta in testo (fail-safe §9)."""
-    return _turno_con_finale(kernel, chat_id, text, cervello)[0]
+                        cervello: Optional[str], mittente_operatore: bool = False) -> str:
+    """Un turno di Gas e la risposta in testo (fail-safe §9). `mittente_operatore`: il
+    messaggio è dell'operatore (R-1006R7M-2); per prudenza False se non detto. False vuol dire
+    anche «messaggio di un altro»: il kernel lo segna nella storia e la finestra resta
+    contaminata nei turni dopo (riserva 1 di M1 sulla #494)."""
+    return _turno_con_finale(kernel, chat_id, text, cervello,
+                             mittente_operatore=mittente_operatore is True)[0]
 
 
 def _turno_con_finale(kernel: Any, chat_id: int, text: str,
@@ -1261,6 +1270,10 @@ def _turno_con_finale(kernel: Any, chat_id: int, text: str,
     errore = False
     try:
         kw: Dict[str, Any] = dict(extra)
+        # R-1006R7M-2: dal bot il turno dice sempre se il messaggio è dell'operatore
+        # (prudente: False se il chiamante non lo dice; False segna anche il messaggio come
+        # di un altro e contamina la finestra dei turni dopo, riserva 1 di M1 sulla #494)
+        kw["mittente_operatore"] = kw.get("mittente_operatore") is True
         if cervello == "forte":
             kw["cervello"] = "forte"
         turno = kernel.run_turn(text, **kw)
@@ -1662,7 +1675,8 @@ def _gestisci_parlato(base_url: str, chat_id: int, trascritto: str, kernel: Any,
         _send_text(base_url, chat_id, f"{eco}\n\n{_USO_FORTE_PARLATO}")
         return
     voce = _voce_accesa()
-    extra: Dict[str, Any] = {}
+    # R-1006R7M-2: un vocale inoltrato o di un altro membro non avvia compiti senza firma
+    extra: Dict[str, Any] = {"mittente_operatore": comandi_ok is True}
     if voce:
         # V-1 bot #355: come la voce di casa (turno parlato con schermo): prima una o due
         # frasi da dire, i dettagli dopo una riga vuota (restano solo nel testo).

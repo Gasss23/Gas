@@ -512,13 +512,13 @@ class TestVoiceHandlerRouting:
             with patch.dict(os.environ, {"GROQ_API_KEY": "fake-key"}):
                 os.environ.pop("GAS_VOCE_FORTE", None)
                 status, _ = _post_raw(self.port, wav, hdrs)
-        assert status == 200 and set(self.kernel.kw) == {"istruzione_turno", "voce"} and self.kernel.kw["voce"] is True  # voce rapida
+        assert status == 200 and set(self.kernel.kw) == {"istruzione_turno", "voce", "mittente_operatore"} and self.kernel.kw["voce"] is True  # voce rapida
         assert self.kernel.kw["istruzione_turno"].startswith(ISTRUZIONE_VOCE + " Adesso è ")  # V13
         body = json.dumps({"prompt": "ciao"}).encode()
         with patch.dict(os.environ, {}):
             os.environ.pop("GAS_VOCE_FORTE", None)
             status, _ = _post_raw(self.port, body, {**_AUTH, "Content-Type": "application/json"})
-        assert status == 200 and self.kernel.kw == {}
+        assert status == 200 and self.kernel.kw == {"mittente_operatore": True}
 
     def test_v4_con_schermo_istruzione_riassunto_e_dettaglio(self):
         """V4 (V-1 bot #311): con la pagina del browser (X-Gas-Formato: audio+testo) il turno
@@ -532,7 +532,7 @@ class TestVoiceHandlerRouting:
                 os.environ.pop("GAS_VOCE_FORTE", None)
                 os.environ.pop("ELEVENLABS_API_KEY", None)
                 status, _ = _post_raw(self.port, wav, hdrs)
-        assert status == 200 and set(self.kernel.kw) == {"istruzione_turno", "voce"}
+        assert status == 200 and set(self.kernel.kw) == {"istruzione_turno", "voce", "mittente_operatore"}
         assert self.kernel.kw["istruzione_turno"].startswith(ISTRUZIONE_VOCE_SCHERMO + " Adesso è ")  # V13
         assert "riga vuota" in ISTRUZIONE_VOCE_SCHERMO
 
@@ -1002,21 +1002,21 @@ class TestVoiceHandlerRouting:
         body = json.dumps({"prompt": "ciao"}).encode()
         status, resp = _post_raw(self.port, body, {**_AUTH, "Content-Type": "application/json",
                                                   "X-Gas-Seguito": "1"})
-        assert status == 200 and "fine" not in resp and self.kernel.kw == {}
+        assert status == 200 and "fine" not in resp and self.kernel.kw == {"mittente_operatore": True}
 
     def test_v15_pausa_solo_dal_parlato(self):
         """V15: a TESTO «pausa» è una richiesta normale (il comando vale solo per la voce)."""
         self.kernel.kw = "NESSUN TURNO"
         body = json.dumps({"prompt": "pausa"}).encode()
         status, resp = _post_raw(self.port, body, {**_AUTH, "Content-Type": "application/json"})
-        assert status == 200 and "pausa" not in resp and self.kernel.kw == {}
+        assert status == 200 and "pausa" not in resp and self.kernel.kw == {"mittente_operatore": True}
 
     def test_v13_attivazione_solo_dal_parlato(self):
         """V13: a TESTO «Hey Jarvis» resta una richiesta normale (il filtro vale per il parlato)."""
         self.kernel.kw = "NESSUN TURNO"
         body = json.dumps({"prompt": "Hey Jarvis"}).encode()
         status, resp = _post_raw(self.port, body, {**_AUTH, "Content-Type": "application/json"})
-        assert status == 200 and "attivazione" not in resp and self.kernel.kw == {}
+        assert status == 200 and "attivazione" not in resp and self.kernel.kw == {"mittente_operatore": True}
 
     def test_v6_capito_azzerato_a_ogni_richiesta(self):
         """V-3 bot #318: anche riusando lo stesso oggetto handler (come farebbe un

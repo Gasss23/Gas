@@ -232,7 +232,7 @@ def test_i_messaggi_di_testo_restano_come_prima(tg):
     k = Kernel("ok")
     bot._handle_update(BASE, {"update_id": 2, "message": {"chat": {"id": CHAT}, "text": "ciao"}},
                        {CHAT}, k)
-    assert k.turni == [("ciao", {})] and tg["testi"] == ["ok"]
+    assert k.turni == [("ciao", {"mittente_operatore": False})] and tg["testi"] == ["ok"]
     assert tg["scaricati"] == [] and tg["trascritti"] == []
 
 
@@ -453,6 +453,42 @@ def test_eccezione_nel_turno_niente_voce(tg):
     assert tg["sintesi"] == [] and tg["vocali_inviati"] == []
 
 
+@pytest.mark.parametrize("extra,atteso", [
+    ({"from": {"id": CHAT}}, True),                                  # l'operatore
+    ({"from": {"id": 777}}, False),                                  # un altro membro
+    ({"from": {"id": CHAT}, "forward_origin": {"type": "user"}}, False),  # inoltro
+    ({}, False)])                                                    # senza mittente
+def test_testo_dice_al_kernel_se_il_messaggio_e_dell_operatore(tg, extra, atteso):
+    """R-1006R7M-2 (M1, 18-12): come per i comandi, il turno a testo dice al kernel se il
+    messaggio è dell'operatore; solo allora in_sottofondo parte senza firma."""
+    k = Kernel("ok")
+    msg = {"chat": {"id": CHAT}, "text": "trova dieci palestre", **extra}
+    bot._handle_update(BASE, {"update_id": 3, "message": msg}, {CHAT}, k)
+    assert k.turni == [("trova dieci palestre", {"mittente_operatore": atteso})]
+
+
+def test_testo_modificato_dall_operatore_non_vale_come_operatore(tg):
+    """Review #1010: come /notte e /compito, un messaggio MODIFICATO non avvia compiti senza
+    firma anche se è dell'operatore."""
+    k = Kernel("ok")
+    msg = {"chat": {"id": CHAT}, "text": "trova dieci palestre", "from": {"id": CHAT}}
+    bot._handle_update(BASE, {"update_id": 4, "edited_message": msg}, {CHAT}, k)
+    assert k.turni == [("trova dieci palestre", {"mittente_operatore": False})]
+
+
+@pytest.mark.parametrize("extra,atteso", [({"from": {"id": CHAT}}, True),
+                                          ({"from": {"id": 777}}, False),
+                                          ({"from": {"id": CHAT}, "forward_date": 1}, False)])
+def test_vocale_dice_al_kernel_se_il_messaggio_e_dell_operatore(tg, monkeypatch, extra, atteso):
+    """R-1006R7M-2: anche un vocale inoltrato o di un altro membro non vale come operatore."""
+    monkeypatch.setenv("GAS_TELEGRAM_VOCE", "0")
+    k = Kernel("ok")
+    upd = _vocale()
+    upd["message"].update(extra)
+    bot._handle_update(BASE, upd, {CHAT}, k)
+    assert k.turni == [("che ore sono", {"mittente_operatore": atteso})]
+
+
 def test_invio_del_vocale_con_ok_false_avviso_breve(tg):
     """R-717-2: Telegram risponde 200 con ok:false → avviso, come per un errore di rete."""
     tg["esito_invio"] = {"ok": False, "description": "Bad Request"}
@@ -467,7 +503,7 @@ def test_voce_spenta_niente_istruzione_parlata(tg, monkeypatch):
     monkeypatch.setenv("GAS_TELEGRAM_VOCE", "0")
     k = Kernel()
     bot._handle_update(BASE, _vocale(), {CHAT}, k)
-    assert k.turni == [("che ore sono", {})]
+    assert k.turni == [("che ore sono", {"mittente_operatore": False})]
 
 
 def test_istruzione_non_caricata_il_turno_parte_lo_stesso(tg, monkeypatch):
@@ -482,7 +518,8 @@ def test_istruzione_non_caricata_il_turno_parte_lo_stesso(tg, monkeypatch):
     monkeypatch.setattr(builtins, "__import__", finto)
     k = Kernel("ok")
     bot._handle_update(BASE, _vocale(), {CHAT}, k)
-    assert k.turni == [("che ore sono", {})] and tg["testi"][0].endswith("ok")
+    assert k.turni == [("che ore sono", {"mittente_operatore": False})]
+    assert tg["testi"][0].endswith("ok")
 
 
 def test_a_voce_niente_formattazione_e_niente_indirizzi(tg):

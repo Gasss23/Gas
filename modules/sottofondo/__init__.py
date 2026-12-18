@@ -1,6 +1,7 @@
 """Fetta 3 (chat M2, 6 nov 2026, sì dell'operatore via M1): compiti lunghi in sottofondo.
 
-A voce il modello chiama lo strumento `in_sottofondo(compito)`: il kernel mette il compito in
+A voce (e dal 17 dic anche a testo, Telegram e terminale: prova M1) il modello chiama lo
+strumento `in_sottofondo(compito)`: il kernel mette il compito in
 coda (`.gas_sottofondo/<id>.json`, permessi 0600, mai negli argomenti visibili con `ps`) e lo
 avvia in un PROCESSO SEPARATO (`gas.py sottofondo <id>`) col suo GasKernel: niente thread nel
 server voce (un solo kernel, stato condiviso senza lock in memoria). La storia resta una sola:
@@ -25,7 +26,8 @@ R7 fetta 6 (prova M1, 17 dic): un turno ha al più 10 chiamate al modello (CLAUD
 turno le finisce a metà piano (segnale `turno_al_tetto_chiamate` del kernel) e ha segnato almeno
 un passo, il compito continua in un turno nuovo dal primo passo da fare (o per la sola
 risposta finale, se i passi sono tutti segnati), al più GAS_SOTTOFONDO_CONTINUAZIONI volte
-(default 2, tetto 5, 0 = come prima), sempre dentro la durata massima e il tetto del forte.
+(default 2, tetto 5, 0 = come prima), contate per il compito anche dopo una ripresa
+(`<id>.turni`), sempre dentro la durata massima e il tetto del forte.
 Senza piano, senza avanzamento o per altri errori: «ko» come prima.
 """
 from __future__ import annotations
@@ -56,7 +58,7 @@ CARTELLA = ".gas_sottofondo"
 ATTIVO = "attivo.json"
 COMPITO_MAX = 2000          # caratteri del compito
 RISPOSTA_AVVISO_MAX = 700   # caratteri della risposta dentro l'avviso Telegram
-PREFISSO_TURNO = "Compito in sottofondo (avviato a voce): "
+PREFISSO_TURNO = "Compito in sottofondo (avviato dall'operatore): "  # voce o testo (prova M1)
 DURATA_MAX_S_DEFAULT = 3600  # oltre: compito considerato bloccato (GAS_SOTTOFONDO_MAX_MIN)
 GIORNI_CONSERVAZIONE_DEFAULT = 7  # compiti finiti più vecchi: cancellati (GAS_SOTTOFONDO_GIORNI)
 # R7 fetta 1 (chat M3, 10 nov): ripresa dopo un crash
@@ -76,6 +78,7 @@ HOST_RETE = (("api.anthropic.com", 443), ("generativelanguage.googleapis.com", 4
 _NOME_STRUMENTO = re.compile(r"^[a-z][a-z0-9_]{0,39}$")
 # R7 fetta 5: piano a passi scritto dal cervello forte prima del compito
 PIANO = ".piano"            # suffisso del file del piano, accanto al compito
+TURNI = ".turni"            # continuazioni già fatte (R7 fetta 6, bot #488 V-2)
 PIANO_PASSI_MAX = 6         # passi del piano
 PIANO_PASSO_MAX = 150       # caratteri di un passo
 PIANO_LETTURA_MAX = 4000    # caratteri della risposta del forte letti per il piano
@@ -269,6 +272,29 @@ def _riprese_max() -> int:
 def _continuazioni_max() -> int:
     valore = _numero_env("GAS_SOTTOFONDO_CONTINUAZIONI", CONTINUAZIONI_DEFAULT)
     return int(min(CONTINUAZIONI_TETTO, max(0.0, valore)))
+
+
+def _leggi_continuazioni(root: Path, ident: str) -> int:
+    """Bot #488 V-2 / R-991R7-4: le continuazioni già fatte dal compito, anche da un processo
+    di prima (ripresa dopo un crash), così il tetto vale per il compito e non per processo.
+    File assente → 0; file alterato o illeggibile → «continuazioni finite». Mai eccezioni."""
+    try:
+        dati = json.loads((Path(root) / CARTELLA / f"{Path(ident).name}{TURNI}")
+                          .read_text(encoding="utf-8"))
+    except FileNotFoundError:
+        return 0
+    except Exception:
+        return CONTINUAZIONI_TETTO
+    n = dati.get("continuazioni") if isinstance(dati, dict) else None
+    return n if isinstance(n, int) and not isinstance(n, bool) and n >= 0 else CONTINUAZIONI_TETTO
+
+
+def _salva_continuazioni(root: Path, ident: str, n: int) -> None:
+    """File a parte (come `.passi`): non tocca mai lo stato del compito. Mai eccezioni."""
+    try:
+        _scrivi_privato(Path(root) / CARTELLA / f"{Path(ident).name}{TURNI}", {"continuazioni": n})
+    except Exception as e:
+        logging.warning("sottofondo %s: continuazioni non salvate: %s", ident, e)
 
 
 def _riprese(job: Dict[str, Any]) -> int:
@@ -664,7 +690,8 @@ def _prompt_piano(compito: str) -> str:
             f"ciascuno di al massimo {PIANO_PASSO_MAX} caratteri, senza altro testo. Ogni passo "
             "è un'azione concreta che alla fine potrai dire fatta o fallita. Adesso non eseguire "
             "niente: gli strumenti arrivano nel turno dopo. Nei passi poche parole: niente dati "
-            "personali, password o testi copiati.]")
+            "personali, password o testi copiati. Nessun passo chiede conferme o scelte "
+            "all'operatore: il compito lavora da solo e nessuno risponde finché è aperto.]")
 
 
 def _estrai_piano(testo: Any) -> List[str]:
@@ -820,17 +847,69 @@ def _da_continuare(kernel: Any, piano: Piano, da_fare_prima: int, continuazioni:
         return False
 
 
+# Prova M1, varianti cattive (17-12): il compito lavora da solo; una domanda nella risposta
+# finale chiude il compito senza farlo (nessuno può rispondere finché è aperto).
+NOTA_AUTONOMIA = ("\n\n[Lavori da solo, in sottofondo: nessuno può rispondere a domande "
+                  "finché il compito è aperto. Non chiedere conferme né scelte: decidi tu, "
+                  "dentro le regole di sempre (le azioni verso l'esterno vanno da sole alla "
+                  "firma dell'operatore), e porta a termine il compito. Se manca qualcosa (un "
+                  "file, un dato), prova le alternative ragionevoli; se proprio non si può, "
+                  "segna il passo «fallito» e scrivi nella risposta finale cosa manca.]")
+
+
+def _da_sollecitare(piano: Piano, da_fare_prima: int, continuazioni: int, risposta: str,
+                    errore: str, sollecitato: bool) -> bool:
+    """Prova M1: il turno è finito con una risposta (spesso una domanda o una conferma
+    chiesta) ma il piano ha ancora da fare un passo PRIMA dell'ultimo → un turno di
+    sollecito, dentro lo stesso tetto delle continuazioni. L'ultimo passo da solo non basta:
+    spesso è la risposta stessa, che il modello non segna (niente turni pagati per niente).
+    Dopo un sollecito che non ha fatto avanzare il piano, mai un altro (niente giri a vuoto).
+    Senza piano: niente sollecito. Mai eccezioni."""
+    try:
+        return (bool(risposta.strip()) and not errore and bool(piano)
+                and any(p.get("esito") == "da_fare" for p in piano[:-1])
+                and (not sollecitato or _da_fare(piano) < da_fare_prima)
+                and continuazioni < _continuazioni_max())
+    except Exception:
+        return False
+
+
+def _nota_sollecito(n: int, piano: Piano, passi: List[Passo]) -> str:
+    resto = ", ".join(str(i) for i, p in enumerate(piano, 1) if p["esito"] == "da_fare")
+    # bot #491 V-1: come nella continuazione, gli strumenti già usati e le firme già chieste
+    # (solo nomi), così un passo con effetti non si rifà alla cieca
+    fatti = [nome for nome, esito in passi if esito == "fatto"]
+    in_firma = [nome for nome, esito in passi if esito == "in_firma"]
+    usati = (f" Finora in questo compito hai già usato questi strumenti: {_elenco(fatti)}; "
+             "prima di rifare un passo controlla se il suo effetto c'è già." if fatti else "")
+    firma = (f" Queste azioni sono già in attesa della firma dell'operatore: {_elenco(in_firma)}. "
+             "Non chiederle di nuovo." if in_firma else "")
+    # R-998R7-1: all'operatore arriva solo la risposta dell'ultimo turno
+    return (f"\n\n[Continuazione automatica {n}: la tua risposta di prima ha chiuso il turno, "
+            f"ma i passi {resto} del piano risultano ancora da fare e nessuno risponde alle "
+            "domande. Procedi da solo: falli, oppure segnali «fallito» e spiega perché nella "
+            f"risposta finale.{usati}{firma} La tua risposta di prima NON arriva "
+            "all'operatore: arriva solo la risposta finale, che deve contenere tutto il "
+            "risultato del compito.]")
+
+
 def _nota_continuazione(n: int, passi: List[Passo]) -> str:
     # R-991R7-2: come nella ripresa, le azioni già alla firma non si chiedono di nuovo (il
-    # doppione del kernel le ferma solo con argomenti identici); solo NOMI di strumenti
+    # doppione del kernel le ferma solo con argomenti identici); verifica esterna #488 V-2:
+    # anche gli strumenti già usati, così un passo con effetti non si rifà alla cieca. Solo
+    # NOMI di strumenti, mai argomenti o risultati
+    fatti = [nome for nome, esito in passi if esito == "fatto"]
     in_firma = [nome for nome, esito in passi if esito == "in_firma"]
+    usati = (f" Finora in questo compito hai già usato questi strumenti: {_elenco(fatti)}."
+             if fatti else "")
     firma = (f" Queste azioni sono già in attesa della firma dell'operatore: {_elenco(in_firma)}. "
              "Non chiederle di nuovo." if in_firma else "")
     return (f"\n\n[Continuazione automatica {n}: il turno precedente di questo compito ha usato "
             "tutte le chiamate al modello di un turno prima di finire. I risultati dei suoi "
-            "strumenti potrebbero non essere più nella conversazione: prima di rifare un passo "
-            f"controlla se il suo effetto c'è già (per esempio i contatti già in rubrica).{firma} "
-            "Metti nella stessa risposta le chiamate che non dipendono l'una dall'altra.]")
+            f"strumenti potrebbero non essere più nella conversazione.{usati} Prima di rifare un "
+            "passo controlla se il suo effetto c'è già (per esempio i contatti già in rubrica)."
+            f"{firma} Metti nella stessa risposta le chiamate che non dipendono l'una "
+            "dall'altra.]")
 
 
 def _riga_passi(piano: Piano) -> str:
@@ -913,8 +992,9 @@ def _pulisci_vecchi(root: Path) -> None:
                 if not (job.get("stato") in ("ok", "ko")
                         or aperto and str(posto.get("id") or "") != f.stem):
                     continue
-            elif f.suffix in (".passi", ".ferma", PIANO):
-                # R7 fetta 1: progressi di un compito non più in corso (fetta 5: e il piano)
+            elif f.suffix in (".passi", ".ferma", PIANO, TURNI):
+                # R7 fetta 1: progressi di un compito non più in corso (fetta 5: e il piano;
+                # fetta 6: e le continuazioni)
                 if str(posto.get("id") or "") == f.stem:
                     continue
             elif not (f.name.startswith(".posto.") or ".tmp." in f.name):
@@ -969,8 +1049,13 @@ def notifica_possibile(root: Path) -> Optional[str]:
 
 
 def accoda(root: Path, compito: Any,
-           avvisa: Optional[Callable[[str, Path], Any]] = None) -> Tuple[Optional[str], str]:
-    """Mette in coda un compito. Ritorna (id, "") oppure (None, motivo del rifiuto)."""
+           avvisa: Optional[Callable[[str, Path], Any]] = None,
+           voce: bool = False) -> Tuple[Optional[str], str]:
+    """Mette in coda un compito. Ritorna (id, "") oppure (None, motivo del rifiuto).
+    R-994R7-1: `voce` dice se il compito è nato da un turno a voce: solo quelli si leggono
+    a voce alla fine (`da_leggere`); quelli scritti (Telegram, terminale) no, perché il testo
+    scritto dall'operatore non va alla sintesi vocale né detto nella stanza (CLAUDE.md §2).
+    Default dal lato prudente (bot #490 V-1): chi non lo dice ottiene un compito non letto."""
     if not isinstance(compito, str) or not compito.strip():
         return None, "Operazione negata: compito vuoto."
     compito = compito.strip()
@@ -999,7 +1084,8 @@ def accoda(root: Path, compito: Any,
         except FileNotFoundError:
             pass
     _scrivi_privato(cartella / f"{ident}.json",
-                    {"id": ident, "compito": compito, "stato": "in_coda", "creato": adesso})
+                    {"id": ident, "compito": compito, "stato": "in_coda", "creato": adesso,
+                     "voce": bool(voce)})
     return ident, ""
 
 
@@ -1254,7 +1340,9 @@ def _esegui(root: Path, ident: str, kernel_factory: Callable[[], Any],
     turno = None
     riprese = _riprese(job) if job.get("riprese") else 0
     passi = _passi(root, ident)
-    continuazioni = 0  # R7 fetta 6: turni in più dopo il tetto di chiamate di un turno
+    # R7 fetta 6: turni in più dopo il tetto di chiamate di un turno, contati per il compito
+    # (anche quelli di un processo di prima: bot #488 V-2)
+    continuazioni = _leggi_continuazioni(root, ident)
     try:
         kernel = kernel_factory()
         noti = _strumenti_noti(kernel)
@@ -1263,8 +1351,9 @@ def _esegui(root: Path, ident: str, kernel_factory: Callable[[], Any],
         piano.extend(_prepara_piano(root, ident, kernel, job["compito"], passi))
         if piano:
             _collega_piano(kernel, root, ident, piano)
-        prompt = (PREFISSO_TURNO + job["compito"] + _nota_ripresa(riprese, passi)
-                  + _nota_piano(piano, riprese))
+        prompt = (PREFISSO_TURNO + job["compito"] + NOTA_AUTONOMIA
+                  + _nota_ripresa(riprese, passi) + _nota_piano(piano, riprese))
+        sollecitato = False  # l'ultimo turno era un sollecito (prova M1)
         while True:
             da_fare_prima = _da_fare(piano)
             risposta, errore = "", ""
@@ -1292,14 +1381,24 @@ def _esegui(root: Path, ident: str, kernel_factory: Callable[[], Any],
             with esito_lock:
                 chiuso_da_altri = chiusura["fatta"]
             attuale = _leggi(percorso) or {}
-            if (chiuso_da_altri or _fermato(root, ident) or attuale.get("stato") != "in_corso"
-                    or not _da_continuare(kernel, piano, da_fare_prima, continuazioni,
-                                          risposta, errore)):
+            if chiuso_da_altri or _fermato(root, ident) or attuale.get("stato") != "in_corso":
+                break
+            al_tetto = _da_continuare(kernel, piano, da_fare_prima, continuazioni, risposta,
+                                      errore)
+            # Prova M1: risposta (spesso una domanda) con passi ancora da fare → sollecito
+            sollecito = not al_tetto and _da_sollecitare(piano, da_fare_prima, continuazioni,
+                                                         risposta, errore, sollecitato)
+            if not (al_tetto or sollecito):
                 break
             continuazioni += 1
-            logging.warning("sottofondo %s: tetto di chiamate del turno a metà piano, "
-                            "continuazione %d", ident, continuazioni)
-            prompt = (PREFISSO_TURNO + job["compito"] + _nota_continuazione(continuazioni, passi)
+            sollecitato = sollecito
+            _salva_continuazioni(root, ident, continuazioni)
+            logging.warning("sottofondo %s: %s, continuazione %d", ident,
+                            "tetto di chiamate del turno a metà piano" if al_tetto
+                            else "risposta con passi ancora da fare", continuazioni)
+            prompt = (PREFISSO_TURNO + job["compito"] + NOTA_AUTONOMIA
+                      + (_nota_continuazione(continuazioni, passi) if al_tetto
+                         else _nota_sollecito(continuazioni, piano, passi))
                       + _nota_piano(piano, 1))
     except Exception as e:  # §9: mai crash, il compito finisce «ko»
         errore = f"eccezione {type(e).__name__}"
@@ -1398,7 +1497,10 @@ def da_leggere(root: Path) -> list:
                 continue
             job = _leggi(f)
             if (not job or job.get("stato") not in ("ok", "ko") or job.get("letto_a_voce")
-                    or not isinstance(job.get("id"), str) or f.stem != job["id"]):
+                    or not isinstance(job.get("id"), str) or f.stem != job["id"]
+                    # R-994R7-1: si legge a voce solo un compito nato a voce (i compiti
+                    # di prima del 17-12, senza il campo, nascevano tutti a voce)
+                    or job.get("voce", True) is not True):
                 continue
             try:
                 fine = float(job.get("fine") or 0)

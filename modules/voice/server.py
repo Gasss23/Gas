@@ -1254,7 +1254,8 @@ class VoiceHandler(BaseHTTPRequestHandler):
         try:
             result_content: Optional[str] = None
             strumento_negato = False  # V15: turno effimero che chiedeva uno strumento
-            kw: Dict[str, Any] = {}
+            # R-1006R7M-2: al server voce (col token) parla l'operatore
+            kw: Dict[str, Any] = {"mittente_operatore": True}
             if cervello == "forte":
                 kw["cervello"] = "forte"
             if is_audio:  # V3/V4: risposte a voce corte, col dettaglio a schermo se c'è
