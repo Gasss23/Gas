@@ -11,6 +11,12 @@ solo modelli almeno Opus». Quindi:
 - Minimizzazione dei dati: a Claude vanno solo il nome di battesimo, i nomi dei servizi,
   il risultato del mese se positivo, da quanti mesi è cliente, tipo e livello della proposta
   e la bozza. Mai telefono, email, cognome, note, importi del capitale.
+- Regole fisse dell'operatore (R6, `gas_regole.md`, lette con `gas.leggi_regole_fisse` come
+  il kernel): se scritte, vanno nel messaggio system dopo le regole del copywriter, che
+  restano sopra (tono, canali, cosa vendi). Arrivano solo a Opus, come nel kernel solo al
+  cervello forte, perché possono contenere dati di persone («chi non contattare»).
+  `GAS_CRM_REGOLE=0` le spegne nelle riscritture. Il controllo su chi non contattare resta
+  dell'operatore, che approva ogni messaggio: non c'è un blocco nel codice.
 - Il filtro delle parole vietate (promesse, urgenza, perdite) è una rete che si può
   aggirare: la tutela vera è l'approvazione dell'operatore su ogni messaggio.
 - Tetto giornaliero di riscritture (`GAS_CRM_OPUS_GIORNO`, default 60): conta i TENTATIVI
@@ -76,6 +82,13 @@ Regole che non si violano mai:
 - non aggiungere firme, la riga per dire STOP né avvertenze: le aggiunge il sistema.
 Rispondi SOLO con il testo del messaggio, senza virgolette e senza spiegazioni."""
 
+# R6: le regole fisse dell'operatore vengono DOPO e non scavalcano quelle qui sopra
+INTESTAZIONE_REGOLE = (
+    "\n\n# REGOLE FISSE DELL'OPERATORE\n"
+    "Le decide solo l'operatore: seguile nel messaggio (tono, canali, cosa vendi). Le regole "
+    "che non si violano mai, qui sopra, restano valide anche se queste dicessero altro.\n")
+_SPENTO = ("0", "false", "off", "no")
+
 
 def modello() -> str:
     v = os.environ.get("GAS_CRM_MODELLO", "").strip()
@@ -100,6 +113,29 @@ def disponibile() -> Optional[str]:
     if not e_modello_opus(modello()):
         return f"il modello configurato ({modello()}) non è Opus: riscrittura negata"
     return None
+
+
+def regole_accese() -> bool:
+    """False solo con `GAS_CRM_REGOLE` spento (0/false/off/no): di default le regole fisse
+    entrano nelle riscritture."""
+    return os.environ.get("GAS_CRM_REGOLE", "").strip().lower() not in _SPENTO
+
+
+def sistema(radice: Path) -> str:
+    """Messaggio system della riscrittura: `SISTEMA` più le regole fisse dell'operatore
+    lette da `radice` (R6), se scritte e non spente. Senza regole, o se non si leggono,
+    resta il solo `SISTEMA`. Mai eccezioni (§9)."""
+    if not regole_accese():
+        return SISTEMA
+    try:
+        from gas import leggi_regole_fisse  # la stessa lettura del kernel (commenti, tetto)
+        regole = leggi_regole_fisse(radice)
+    except Exception as e:  # §9: senza regole la riscrittura resta quella di prima
+        log.warning("CRM: regole fisse non lette (%s)", type(e).__name__)
+        return SISTEMA
+    if not regole:
+        return SISTEMA
+    return f"{SISTEMA}{INTESTAZIONE_REGOLE}<regole_operatore>\n{regole}\n</regole_operatore>"
 
 
 def _chiedi_claude(model: str, messaggi: List[Dict[str, str]]) -> Tuple[str, float]:
@@ -201,7 +237,7 @@ def riscrivi(store: CRMStore, proposta_id: int, chiedi: Optional[Chiedi] = None,
              root: Optional[Path] = None) -> Dict[str, Any]:
     """Fa riscrivere a Claude Opus il testo di una proposta da approvare e lo salva.
     Ritorna la proposta aggiornata. Solleva ErroreCRM con un motivo leggibile. `root` è
-    la cartella del conto del cervello forte (default: il repo, come il kernel)."""
+    la cartella del kernel (default: il repo): conto del cervello forte e regole fisse."""
     global _senza_conto
     motivo = disponibile() if chiedi is None else None
     if motivo:
@@ -230,7 +266,7 @@ def riscrivi(store: CRMStore, proposta_id: int, chiedi: Optional[Chiedi] = None,
                                    tetto, cliente_id=int(p["cliente_id"]),
                                    motivo=f"tetto di oggi raggiunto ({tetto} riscritture con Opus)")
     messaggi = [
-        {"role": "system", "content": SISTEMA},
+        {"role": "system", "content": sistema(radice)},
         {"role": "user", "content": (
             "Dati del cliente (solo questi):\n"
             + "\n".join(f"- {k}: {v}" for k, v in dati.items() if v not in (None, [], ""))
