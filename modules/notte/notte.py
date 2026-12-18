@@ -167,6 +167,8 @@ _NOME_RE = re.compile(r"[a-z0-9_-]{1,40}")
 # Lista bianca del messaggio del mattino (decisione dell'operatore del 2026-12-10): l'esito
 # è uno di questi simboli fissi; un valore sconosciuto conta come fallito (fail-closed).
 ESITI_MATTINO = {"ok": "✅ fatto", "ko": "❌ fallito", "saltato": "⏸ saltato"}
+SOTTOFONDO_ORE = 24             # finestra della sezione «Compiti in sottofondo» (18-12)
+SOTTOFONDO_TITOLO_MAX = 200     # oltre (o su più righe): titolo non mostrato (difesa)
 _TIPO_ERRORE_RE = re.compile(r"[A-Za-z_][A-Za-z0-9_]{0,60}")  # nome del tipo d'eccezione
 _NEGATA = "Operazione negata"
 _IN_ATTESA = "Azione in attesa di approvazione umana"  # gas.py _parcheggia_e_notifica
@@ -510,7 +512,8 @@ def componi_messaggio_telegram(inizio: str, esiti: List[Dict[str, Any]],
                                avvisi: List[str], solo_conteggi: bool = False,
                                lezioni_in_attesa: Optional[int] = None,
                                stato: Optional[Dict[str, Any]] = None,
-                               saltati: Optional[List[Any]] = None) -> str:
+                               saltati: Optional[List[Any]] = None,
+                               sottofondo: Optional[Dict[str, Any]] = None) -> str:
     """Riepilogo breve del giro per Telegram, a LISTA BIANCA (decisione dell'operatore del
     2026-12-10): frasi fisse, nome del compito solo se passa `_NOME_RE` (sennò «voce N»),
     esito come simbolo fisso (ESITI_MATTINO), conteggi e numeri del kernel. Mai la risposta,
@@ -519,7 +522,9 @@ def componi_messaggio_telegram(inizio: str, esiti: List[Dict[str, Any]],
     catalogo che il giro non ha eseguito (tetto di tempo, pausa «da non ritentare», crash
     ripetuti): una riga «⏸ saltato» ciascuno (R-944R7-1).
     `lezioni_in_attesa` = TUTTE le lezioni ancora da decidere (anche di giri o clear
-    precedenti, R-345-3); None se non contate → solo quelle proposte stanotte."""
+    precedenti, R-345-3); None se non contate → solo quelle proposte stanotte.
+    `sottofondo` = dati di `modules.sottofondo.resoconto`: sezione dei compiti in sottofondo
+    delle ultime 24 ore (`righe_sottofondo`; coi soli conteggi, senza titoli)."""
     ok = sum(1 for e in esiti if e.get("esito") == "ok")
     saltati = list(saltati or [])
     righe = [f"Gas — giro notturno del {inizio}",
@@ -535,8 +540,10 @@ def componi_messaggio_telegram(inizio: str, esiti: List[Dict[str, Any]],
                     if lezioni else [])
     riga_avvisi = ["", f"Avvisi: {len(avvisi)} (dettagli nel riepilogo)"] if avvisi else []
     fine = ["", f"Risposte e dettagli (testo NON verificato): {NOTTE_DIR}/{RIEPILOGO}"]
+    sezione = righe_sottofondo(sottofondo, titoli=not solo_conteggi)
+    riga_sottofondo = [""] + sezione if sezione else []
     if solo_conteggi:
-        return "\n".join(righe + riga_avvisi + riga_lezioni + fine)
+        return "\n".join(righe + riga_sottofondo + riga_avvisi + riga_lezioni + fine)
     for i, e in enumerate(esiti, 1):
         parti = _parti_conteggi(e)
         if _conteggio(e.get("in_attesa")):
@@ -553,7 +560,65 @@ def componi_messaggio_telegram(inizio: str, esiti: List[Dict[str, Any]],
         righe.append(f"{_simbolo(e)} {_nome_voce(e.get('nome'), i)} ({', '.join(parti)})")
     for j, nome in enumerate(saltati, len(esiti) + 1):
         righe.append(f"{ESITI_MATTINO['saltato']} {_nome_voce(nome, j)}")
-    return "\n".join(righe + riga_avvisi + riga_lezioni + fine)
+    return "\n".join(righe + riga_sottofondo + riga_avvisi + riga_lezioni + fine)
+
+
+def _titolo_sottofondo(v: Dict[str, Any]) -> Optional[str]:
+    """Il titolo dato dal modulo sottofondo (solo compiti puliti, già pulito) se è un testo
+    di una riga entro SOTTOFONDO_TITOLO_MAX; ogni altro valore → None (fail-closed)."""
+    t = v.get("titolo")
+    if (not isinstance(t, str) or not t.strip() or len(t) > SOTTOFONDO_TITOLO_MAX
+            or any(c in t for c in "\n\r\t")):
+        return None
+    return t
+
+
+def righe_sottofondo(dati: Optional[Dict[str, Any]], titoli: bool = True) -> List[str]:
+    """Sezione «Compiti in sottofondo» del messaggio del mattino (18-12, richiesta di M1),
+    a LISTA BIANCA come il resto: frasi fisse, conteggi interi, esito come simbolo fisso
+    (ESITI_MATTINO; un esito che non è ok/ko non si elenca), titolo solo se il modulo
+    sottofondo lo dà (compito pulito, scritto da una sessione senza testo esterno: parole
+    dell'operatore) e passa `_titolo_sottofondo`, sennò «compito N (titolo non mostrato)».
+    Mai la risposta né l'errore. Con `titoli` False solo i numeri. Niente da dire (nessun
+    compito finito, in corso o in coda) o dati non dict → []."""
+    if not isinstance(dati, dict):
+        return []
+    if dati.get("non_letto") is True:
+        return ["Compiti in sottofondo: non letti (dettagli in gas_debug.log)"]
+    ok, ko, fila = (max(0, _intero(dati.get(k)) or 0) for k in ("ok", "ko", "in_fila"))
+    in_corso = dati.get("in_corso") is True
+    if not (ok or ko or fila or in_corso):
+        return []
+    righe = [f"Compiti in sottofondo, ultime {SOTTOFONDO_ORE} ore: "
+             f"riusciti {ok} · non riusciti {ko}"]
+    voci = dati.get("voci") if titoli else None
+    if isinstance(voci, list):
+        voci = [v for v in voci if isinstance(v, dict) and v.get("esito") in ("ok", "ko")]
+        if len(voci) < ok + ko and voci:
+            righe.append(f"… e altri {ok + ko - len(voci)} prima")
+        for i, v in enumerate(voci, 1):
+            titolo = _titolo_sottofondo(v)
+            nome = f"«{titolo}»" if titolo else f"compito {i} (titolo non mostrato)"
+            righe.append(f"{ESITI_MATTINO[v['esito']]}: {nome}")
+    adesso = (f"Adesso: {'1 in corso' if in_corso else 'nessuno in corso'} · in coda: {fila}")
+    if fila and dati.get("in_pausa") is True:
+        adesso += (" — coda in pausa dopo un compito non riuscito: riparte col tuo prossimo "
+                   "messaggio")
+    righe.append(adesso)
+    if in_corso or fila:
+        righe.append("Per vederli o fermarli: /coda e /ferma")
+    return righe
+
+
+def _resoconto_sottofondo(root: Path) -> Dict[str, Any]:
+    """Dati dei compiti in sottofondo per il mattino (`modules.sottofondo.resoconto`).
+    Cartella assente → {} (nessuna sezione); errore → {"non_letto": True}. Mai eccezioni."""
+    try:
+        from modules.sottofondo import resoconto
+        return resoconto(root, ore=SOTTOFONDO_ORE) or {}
+    except Exception as e:
+        logging.warning("notte: compiti in sottofondo non letti: %s", type(e).__name__)
+        return {"non_letto": True}
 
 
 def _giorni_fa(ts: Any, adesso: datetime) -> Optional[float]:
@@ -829,7 +894,8 @@ def _notifica_telegram(inizio: str, esiti: List[Dict[str, Any]], avvisi: List[st
                        stato: Optional[Dict[str, Any]] = None,
                        compito_fermato: Optional[str] = None,
                        riepilogo: bool = False,
-                       saltati: Optional[List[Any]] = None) -> None:
+                       saltati: Optional[List[Any]] = None,
+                       sottofondo: Optional[Dict[str, Any]] = None) -> None:
     """Compone e invia il riepilogo del mattino. Mai eccezioni: anche un errore nel
     comporre il messaggio è solo loggato e non cambia l'esito del giro (R-238-2).
     `interrotto` = nome del tipo d'eccezione se il giro si è fermato prima della
@@ -862,12 +928,14 @@ def _notifica_telegram(inizio: str, esiti: List[Dict[str, Any]], avvisi: List[st
         else:
             testo = componi_messaggio_telegram(inizio, esiti, avvisi,
                                                lezioni_in_attesa=lezioni_in_attesa,
-                                               stato=stato, saltati=saltati)
+                                               stato=stato, saltati=saltati,
+                                               sottofondo=sottofondo)
         if interrotto is None and lunghezza_telegram(testo) > TELEGRAM_MAX_CHARS:
             # V-1 verifica esterna #169: meglio i soli conteggi che nessun messaggio.
             testo = componi_messaggio_telegram(inizio, esiti, avvisi, solo_conteggi=True,
                                                lezioni_in_attesa=lezioni_in_attesa,
-                                               stato=stato, saltati=saltati)
+                                               stato=stato, saltati=saltati,
+                                               sottofondo=sottofondo)
         inviato, motivo = invia_notifica(testo)
     except Exception as e:
         logging.warning("notte: riepilogo Telegram non inviato: %s", type(e).__name__)
@@ -1454,7 +1522,7 @@ def esegui_notte(root_dir: Optional[str] = None, catalogo: Optional[Path] = None
         eseguiti = {e.get("nome") for e in esiti}
         saltati_nomi = [c["nome"] for c in da_mostrare if c["nome"] not in eseguiti]
         da_notificare = (inizio, esiti, avvisi, None, _lezioni_in_attesa(kernel), stato,
-                         None, False, saltati_nomi)
+                         None, False, saltati_nomi, _resoconto_sottofondo(root))
         if saltati_r7:  # R-406-1: un salto per crash ripetuti è un ko, anche se era l'unico
             return 1
         if not compiti:

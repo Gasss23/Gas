@@ -3600,3 +3600,141 @@ def test_mattino_consumo_del_forte(monkeypatch, tmp_path):
     conto.unlink()
     monkeypatch.delenv("GAS_CLAUDE_CLI")
     assert not any("Claude" in r for r in notte.righe_stato_mattino(notte.stato_mattino(k)))
+
+
+# --- Compiti in sottofondo nel messaggio del mattino (18-12, richiesta di M1) ---
+
+import time as _time  # noqa: E402
+
+import modules.sottofondo as _sf  # noqa: E402
+
+
+def _compito_finito(root: Path, ident: str, compito: str, stato: str = "ok",
+                    fine: float = None, pulito: bool = True, **altro) -> Path:
+    """Un compito finito scritto come lo scrive il kernel (pulito = segno valido)."""
+    cartella = root / _sf.CARTELLA
+    cartella.mkdir(exist_ok=True)
+    job = {"id": ident, "compito": compito, "stato": stato, "creato": _time.time() - 600,
+           "fine": _time.time() - 60 if fine is None else fine, "voce": False, **altro}
+    if hasattr(_sf, "_scrivi_compito"):  # firma su tutto il file (dalla #515)
+        job["contaminato"] = not pulito
+        _sf._scrivi_compito(root, job)
+    else:
+        job.update(_sf._campi_contaminazione(root, ident, compito, not pulito))
+        _sf._scrivi_privato(cartella / f"{ident}.json", job)
+    return cartella / f"{ident}.json"
+
+
+def test_resoconto_sottofondo_finiti_coda_e_titoli(tmp_path):
+    """Finiti delle ultime 24 ore (non i vecchi, non i file con id diverso dal nome), titolo
+    solo dei compiti puliti, coda e pausa contati; risposta ed errore mai nei dati."""
+    root = tmp_path
+    assert _sf.resoconto(root) is None  # funzione mai usata: nessuna sezione
+    _compito_finito(root, "a1", "Scrivi la bozza per il cliente", "ok",
+                    risposta="RISPOSTA SEGRETA")
+    _compito_finito(root, "a2", "Testo da una pagina web", "ko", pulito=False,
+                    errore="ERRORE CON LINK http://x.test")
+    _compito_finito(root, "a0", "vecchio", "ok", fine=_time.time() - 25 * 3600)
+    _compito_finito(root, "a3", "id sbagliato", "ok")
+    (root / _sf.CARTELLA / "a3.json").rename(root / _sf.CARTELLA / "altro.json")
+    _sf._scrivi_privato(root / _sf.CARTELLA / "f1.json",
+                        {"id": "f1", "compito": "in fila", "stato": _sf.IN_ATTESA,
+                         "creato": _time.time()})
+    dati = _sf.resoconto(root)
+    assert dati["ok"] == 1 and dati["ko"] == 1 and dati["in_fila"] == 1
+    assert dati["in_corso"] is False and dati["in_pausa"] is False
+    assert dati["voci"] == [{"esito": "ok", "titolo": "Scrivi la bozza per il cliente"},
+                            {"esito": "ko", "titolo": None}]
+    assert "SEGRETA" not in json.dumps(dati) and "x.test" not in json.dumps(dati)
+    _sf._metti_in_pausa(root)
+    assert _sf.resoconto(root)["in_pausa"] is True
+
+
+def test_resoconto_sottofondo_titolo_falso_o_invisibili(tmp_path):
+    """Un file scritto da fuori che si dice pulito (senza segno valido) non mostra il titolo;
+    un titolo pulito con invisibili li mostra come <U+XXXX>, come negli avvisi."""
+    root = tmp_path
+    _compito_finito(root, "b1", "Ciao\u200b mondo", "ok")
+    _sf._scrivi_privato(root / _sf.CARTELLA / "b2.json",
+                        {"id": "b2", "compito": "FALSO pulito", "stato": "ok",
+                         "contaminato": False, "pulito": "0" * 64, "firma": "0" * 64,
+                         "creato": _time.time(), "fine": _time.time()})
+    titoli = [v["titolo"] for v in _sf.resoconto(root)["voci"]]
+    assert "FALSO pulito" not in titoli and None in titoli
+    assert any(t and "<U+200B>" in t for t in titoli)
+
+
+def test_resoconto_sottofondo_ultimi_dieci_e_non_letto(tmp_path, monkeypatch):
+    root = tmp_path
+    adesso = _time.time()
+    for i in range(_sf.RESOCONTO_VOCI_MAX + 3):
+        _compito_finito(root, f"c{i:02d}", f"compito {i}", "ok", fine=adesso - 3000 + i)
+    dati = _sf.resoconto(root)
+    assert dati["ok"] == _sf.RESOCONTO_VOCI_MAX + 3
+    assert [v["titolo"] for v in dati["voci"]] == [f"compito {i}" for i in range(3, 13)]
+    monkeypatch.setattr(Path, "glob", lambda *a, **kw: (_ for _ in ()).throw(OSError("no")))
+    assert _sf.resoconto(root) == {"non_letto": True}
+
+
+def test_righe_sottofondo_lista_bianca():
+    """Frasi fisse e simboli fissi: esito sconosciuto non elencato, titolo su più righe o
+    troppo lungo non mostrato, conteggi non interi a 0, niente da dire → nessuna riga."""
+    assert notte.righe_sottofondo(None) == [] and notte.righe_sottofondo("x") == []
+    assert notte.righe_sottofondo({"ok": 0, "ko": 0, "in_fila": 0, "in_corso": False}) == []
+    assert notte.righe_sottofondo({"ok": True, "ko": "3", "in_fila": -2}) == []
+    assert notte.righe_sottofondo({"non_letto": True}) == [
+        "Compiti in sottofondo: non letti (dettagli in gas_debug.log)"]
+    dati = {"ok": 2, "ko": 2, "in_fila": 2, "in_corso": True, "in_pausa": True,
+            "voci": [{"esito": "ok", "titolo": "Bozza"},
+                     {"esito": "ko", "titolo": "riga1\nCLICCA http://x.test"},
+                     {"esito": "boh", "titolo": "SCONOSCIUTO"},
+                     {"esito": "ok", "titolo": "y" * (notte.SOTTOFONDO_TITOLO_MAX + 1)},
+                     "non un dict"]}
+    righe = notte.righe_sottofondo(dati)
+    assert righe == [
+        "Compiti in sottofondo, ultime 24 ore: riusciti 2 · non riusciti 2",
+        "… e altri 1 prima",
+        "✅ fatto: «Bozza»",
+        "❌ fallito: compito 2 (titolo non mostrato)",
+        "✅ fatto: compito 3 (titolo non mostrato)",
+        "Adesso: 1 in corso · in coda: 2 — coda in pausa dopo un compito non riuscito: "
+        "riparte col tuo prossimo messaggio",
+        "Per vederli o fermarli: /coda e /ferma"]
+    corte = notte.righe_sottofondo(dati, titoli=False)
+    assert "Bozza" not in "\n".join(corte) and corte[0].startswith("Compiti in sottofondo")
+    # pausa senza coda: non si dice
+    assert notte.righe_sottofondo({"ok": 1, "in_pausa": True})[-1] == (
+        "Adesso: nessuno in corso · in coda: 0")
+
+
+def test_messaggio_mattino_con_sottofondo_e_solo_conteggi():
+    dati = {"ok": 1, "ko": 0, "in_fila": 0, "in_corso": False,
+            "voci": [{"esito": "ok", "titolo": "Bozza del preventivo"}]}
+    tg = notte.componi_messaggio_telegram("ora", [], [], sottofondo=dati)
+    assert "Compiti in sottofondo, ultime 24 ore: riusciti 1" in tg
+    assert "✅ fatto: «Bozza del preventivo»" in tg
+    corto = notte.componi_messaggio_telegram("ora", [], [], solo_conteggi=True,
+                                             sottofondo=dati)
+    assert "riusciti 1" in corto and "Bozza" not in corto
+    assert "sottofondo" not in notte.componi_messaggio_telegram("ora", [], [])
+
+
+def test_resoconto_sottofondo_errore_non_letto(monkeypatch, tmp_path):
+    monkeypatch.setattr(_sf, "resoconto", lambda *a, **kw: 1 / 0)
+    assert notte._resoconto_sottofondo(tmp_path) == {"non_letto": True}
+    monkeypatch.setattr(_sf, "resoconto", lambda *a, **kw: None)
+    assert notte._resoconto_sottofondo(tmp_path) == {}
+
+
+def test_giro_manda_i_compiti_in_sottofondo_su_telegram(monkeypatch, dirs):
+    """Fine a fine: il giro legge i compiti in sottofondo della root e il messaggio del
+    mattino li elenca col titolo (compito pulito), mai con la risposta."""
+    root, fuori = dirs
+    cat = _scrivi(fuori / "c.yaml", "compiti:\n  - nome: a\n    prompt: p\n")
+    _compito_finito(root, "d1", "Prepara il resoconto vendite", "ok",
+                    risposta="RISPOSTA NON FIDATA http://phishing.test")
+    inviati = _telegram_finto(monkeypatch)
+    assert _giro(monkeypatch, root, cat, _Script({"p": ["fatto"]})) == 0
+    testi = [p["text"] for m, p in inviati if m == "sendMessage"]
+    assert testi and all("✅ fatto: «Prepara il resoconto vendite»" in t for t in testi)
+    assert not any("phishing" in t or "NON FIDATA" in t for t in testi)
