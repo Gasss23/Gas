@@ -16,6 +16,7 @@ import math
 import os
 import re
 import select
+import ssl
 import threading
 import time
 from typing import Any, Callable, List, Optional, Tuple
@@ -96,7 +97,10 @@ _conn_locale = threading.local()
 # si riprova UNA volta con una connessione nuova, solo se l'errore arriva mentre si INVIA.
 _CONN_CHIUSA = (http.client.RemoteDisconnected, http.client.CannotSendRequest,
                 http.client.ResponseNotReady, BrokenPipeError, ConnectionResetError,
-                ConnectionAbortedError)
+                ConnectionAbortedError,
+                # V-1 bot #511: una connessione TLS riusata chiusa dal server durante l'invio
+                # dà questi (non sono ConnectionError); la richiesta non è arrivata intera
+                ssl.SSLEOFError, ssl.SSLZeroReturnError)
 # Come nel TTS (R-765-2-M2): una connessione ferma da più di così si butta, perché una
 # connessione persa in silenzio (Mac sospeso, Wi-Fi cambiato) farebbe aspettare tutto il
 # timeout. Si guadagna quindi solo tra turni a meno di 20 s l'uno dall'altro.

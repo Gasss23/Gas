@@ -1636,3 +1636,16 @@ def test_stt_keepalive_nessun_dato_nei_log(conn_groq, caplog):
     _ConnGroq.create[0].fallisci = http.client.RemoteDisconnected("chiusa")
     _trascrivi()
     assert "segna il contatto" not in caplog.text and "Bearer" not in caplog.text
+
+
+@pytest.mark.parametrize("errore", ["SSLEOFError", "SSLZeroReturnError"])
+def test_stt_keepalive_riapre_su_errore_tls_della_connessione_riusata(conn_groq, errore):
+    """V-1 bot #511: una connessione TLS riusata chiusa dal server durante l'invio dà un
+    errore ssl (non un ConnectionError): si riapre una volta, come per le altre chiusure.
+    Mutante: togliere gli errori ssl dalla tupla → l'errore risale e il turno fallisce."""
+    import ssl
+    _trascrivi()
+    _ConnGroq.create[0].fallisci = getattr(ssl, errore)("chiusa")
+    assert _trascrivi() == "segna il contatto"
+    assert len(_ConnGroq.create) == 2 and _ConnGroq.create[0].chiusa
+    assert _ConnGroq.create[1].richieste == 1
