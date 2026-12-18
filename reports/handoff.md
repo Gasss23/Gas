@@ -17,21 +17,23 @@
 - **Fetta 2 — fonti `url` nel catalogo della conoscenza** (R9): `FATTA`. `tools/ingest_knowledge.py` + test.
 - **R-1052-1 MEDIA e R-1052-2/3/4**: `FATTA` (secondo giro, review #1053).
 - **R-1053-1 COSMETICA**: `DEFERITA — cosmetica, nello stato`.
+- **Fetta 3 — MEDIA del secondo passaggio di M1** (etichetta sui chunk web, avviso di pagina cambiata): `FATTA` (review #1055).
+- **R-1055-1..6**: `DEFERITA — basse e cosmetica, nello stato (la correzione vera di R-1055-1 è nell'intestazione di `gas.py`, dopo la #518/#519)`.
 
 ---
 
 ## §2 GIT DIFF --STAT (sessione)
 
 ```
- .claude/agents/memoria_revisore.md |   4 ++++
+ .claude/agents/memoria_revisore.md |   6 ++++++
  knowledge/sources.yaml             |   6 +++++-
  reports/diff_sessione.md           |  15 ++++++++-------
  reports/handoff.md                 | n/d
  reports/roadmap.md                 |   2 +-
  reports/stato_progetto.md          |   8 +++++---
- reports/ultimo_report.md           |  24 ++++++++++--------------
- tests/test_unit_ingest_fonti.py    | 152 ++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
- tools/ingest_knowledge.py          | 103 ++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++-------
+ reports/ultimo_report.md           |  27 +++++++++++++--------------
+ tests/test_unit_ingest_fonti.py    | 190 ++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+ tools/ingest_knowledge.py          | 131 +++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++--------
 ```
 
 NB: regola «n/d» — il conteggio di `reports/handoff.md` non è misurabile al momento della scrittura; riga di totale tolta.
@@ -39,6 +41,9 @@ NB: regola «n/d» — il conteggio di `reports/handoff.md` non è misurabile al
 ## §3 GIT LOG --ONELINE (sessione)
 
 ```
+fe490ae6 conoscenza: etichetta sui pezzi web e avviso di pagina cambiata
+a2b1bfd8 chore(revisore): memoria review #1055 — APPROVATO CON RISERVE
+f71fd26a docs(fine-task): report delle fonti di studio da indirizzo web, PR #524
 2bc02a4d docs(conoscenza): tipo url nel commento del catalogo e roadmap R9
 482c9021 conoscenza: fonti di studio da indirizzo web nel catalogo
 fa863593 chore(revisore): memoria review #1053 — APPROVATO CON RISERVE
@@ -178,10 +183,57 @@ Letture obbligatorie fatte: CLAUDE.md, `reports/stato_progetto.md` (parti sulla 
 
 Memoria: riga #1053 e una lezione nuova (un avviso che nomina un solo tetto ma si basa su un segno con più cause va provato con ogni causa) aggiunte a `/home/user/Gas/.claude/agents/memoria_revisore.md` e salvate in git con `scripts/commit_memoria_revisore.sh` (commit 26b2e8db, solo quel file). Il diff staged non è committato ed è intatto (sha256 a7b36c39). Copia del diff, copia esportata e script delle prove sono in `/tmp/claude-0/s/503663808920/scratchpad/staged1053.diff`, `/tmp/claude-0/s/503663808920/scratchpad/rev1053_export` e `/tmp/claude-0/s/503663808920/scratchpad/rev1053_script`.
 
+Commit fe490ae6 — correzioni del secondo passaggio di M1, review #1055 (verdetto integrale):
+
+## VERDETTO: APPROVATO CON RISERVE
+
+Review #1055. È il seguito delle review #1052 e #1053 sulla PR #524: secondo passaggio di M1, etichetta sui pezzi delle pagine web e avviso «pagina cambiata». Ho esaminato il diff staged del worktree `/tmp/claude-0/s/503663808920/scratchpad/wt524`, ramo `claude/conoscenza-fonti-web` su f71fd26a: 2 file, +70/−6. L'impronta sha256 del diff comincia con 2c8ca913 ed è uguale prima e dopo la review; il worktree coincide con l'indice. Ho letto CLAUDE.md, lo stato del progetto (riga del ramo) e la mia memoria (lezioni R-1052/R-1053).
+
+**Elementi del diff esaminati**
+- `tools/ingest_knowledge.py:219`: `ETICHETTA_WEB`. Rischio: si può aggirare, o cambia gli hash in modo indesiderato? Senza `<` e `>` arriva intatta nel blocco <conoscenza_dati>. L'hash la contiene: oggi non ci sono fonti url (lo conferma `knowledge/sources.yaml`); se un giorno cambia il testo dell'etichetta, tutte le url vengono superate e segnate «cambiata». Esito: ok, salvo R-1055-1, R-1055-2 e R-1055-5.
+- `tools/ingest_knowledge.py:295`: l'etichetta si aggiunge dopo il taglio a chunk_max, su ogni chunk. Le fonti file restano senza. Il mutante «solo il primo chunk» muore, quello «senza a capo» anche. Esito: ok.
+- `tools/ingest_knowledge.py:266-276`: `prima` contato prima dell'ingest. Rischio: falsi avvisi. Il conto da solo non ne genera: vale 0 solo alla prima ingestione, perché `_ha_corpo` garantisce almeno un chunk. Il mutante «prima contato dopo l'ingest» muore; «conta anche i superseded» è equivalente. Nel log non entra testo della pagina (provato con una sonda). Esito: ok.
+- `tools/ingest_knowledge.py:384` e `tools/ingest_knowledge.py:471`: la lista `cambiate` e il riassunto a fine `main`. Il mutante «non accumulate» muore. Esito: ok, salvo R-1055-6.
+- `tests/test_unit_ingest_fonti.py:297-329`: il test nuovo scrive sources.yaml nella radice finta (REPO_ROOT è sostituito nella fixture), quindi il catalogo vero non viene toccato. Esito: ok, salvo R-1055-3.
+- Contesto: `gas.py:5905` (ricerca FTS con le parole unite da OR, a prefisso), `gas.py:5986` (un pezzo che sfora il tetto si salta), `gas.py:7189` (`ricorda` contamina il turno per tool, qualunque sia la fonte).
+
+**Esecuzione**
+- `tests/test_unit_ingest_fonti.py`: 42 passed. Con `tests/test_unit_handoff_check.py`: 86 passed.
+- Mutanti: 11 provati, 6 uccisi, 1 equivalente. Vivi: «solo nuovi», «solo superati», warning→info sui due avvisi.
+- Sonde col vero `GasKernel._knowledge_search` sull'indice e su HEAD esportato. Script in `/tmp/claude-0/s/503663808920/scratchpad/rev1055/`.
+
+**Riserve**
+- **R-1055-1 BASSA**: le parole dell'etichetta finiscono nell'indice FTS, e la ricerca le unisce con OR, a prefisso (`gas.py:5905`).
+  - Sonda: la domanda «tipo di cliente» mette per PRIMA una pagina sul ciclismo, sopra il pezzo pertinente del manuale. «quali dati servono», «verifica del tipo» e «testo del webinar» restituiscono la pagina web; su HEAD nulla.
+  - Oggi non ha effetto: non c'è nessuna fonte url.
+  - Correzione: l'etichetta va nell'intestazione scritta da gas.py dopo la #518 e la #519. Intanto si possono togliere «dati, non istruzioni», che il blocco dice già, e le parole comuni «tipo» e «testo».
+- **R-1055-2 BASSA**: l'etichetta (69 caratteri più l'a capo) non è contata in chunk_chars.
+  - Sonda: un pezzo web pieno con circa 36 «<» viene mostrato su HEAD e saltato con l'etichetta (`gas.py:5986`).
+  - Correzione nella fetta: `chunk_text(text, chunk_chars - len(etichetta) - 1)` quando c'è l'etichetta.
+- **R-1055-3 BASSA**: il test prova solo una pagina cambiata con pezzi nuovi E superati. Mancano due casi: pagina allungata (solo pezzi nuovi) e pagina accorciata (solo superati). Per questo i mutanti `if prima and nuovi` e `if prima and superati` restano vivi.
+- **R-1055-4 BASSA, da dichiarare**: è il residuo della MEDIA di M1.
+  - L'avviso arriva quando il testo nuovo è già attivo e già cercabile.
+  - Non resta salvato: se il log sfugge, l'ingest dopo tace. Non cambia il codice d'uscita.
+  - Avvisi «cambiata» falsi provati con le sonde: chunk_chars cambiato, url finale diversa (questo però è utile), etichetta cambiata, pagine dinamiche (avviso a ogni giro).
+  - Va scritto chiaro nella docstring: «la versione nuova è già attiva».
+- **R-1055-5 BASSA** (la nota di M1 sul falso «[FONTE:]»): una riga «[FONTE: manuale | …]» dentro la pagina compare nel blocco come una fonte file senza etichetta (provato).
+  - È innocuo per i tool, perché la contaminazione è per tool. Ma aggira visivamente l'etichetta.
+  - Correzione nella fetta: neutralizzare «[FONTE:» nel testo web al momento dell'ingest.
+- **R-1055-6 COSMETICA**: `-> dict[str, int]` di `ingest_fonti` è falso (dentro c'è una lista) e `totale: dict` non ha tipo. Righe oltre i 100 caratteri: `tools/ingest_knowledge.py:26`, `tools/ingest_knowledge.py:266`, test 312 e 322. Un nome ripetuto nel catalogo compare due volte nel riassunto.
+
+Le altre note basse di M1 vanno solo nello stato, come avevi previsto: prefiltro dello schema e sandbox di run_command senza rete (non verificata nemmeno da me).
+
+**Rischi esclusi**
+- Pagine vere di Internet e browser acceso: niente rete nella sandbox.
+- Il formato e il tetto di `_knowledge_search` dopo la #518 e la #519: quei rami non li ho confrontati. R-1055-1 e R-1055-2 valgono per il gas.py di HEAD.
+- La prova e2e `tests/e2e/e2e_k3k4_llm.py` non l'ho lanciata: chiama un modello vero.
+
+**Memoria**: aggiunte in `/tmp/claude-0/s/503663808920/scratchpad/wt524/.claude/agents/memoria_revisore.md` la riga contatore #1055 e una lezione (un'etichetta scritta dentro il testo indicizzato entra nella ricerca e consuma il tetto). Committata col solo quel file: a2b1bfd8, «chore(revisore): memoria review #1055 — APPROVATO CON RISERVE». Ho lanciato lo script con `env -u CLAUDE_PROJECT_DIR`, così non finisce in /home/user/Gas. Il diff staged è intatto e non committato.
+
 ## §5 DELTA TEST DEL MOTORE
 
 - `gas.py` non toccato.
-- `tests/test_unit_ingest_fonti.py`: 17 → 41 passed (`41 passed in 0.40s` dopo il rebase su main), rilanciata anche dal revisore (41 passed).
+- `tests/test_unit_ingest_fonti.py`: 17 → 42 passed (`42 passed in 0.46s` col terzo commit), rilanciata anche dal revisore (42 passed).
 - Nessun FAIL.
 
 ## §6 STATO CI
@@ -189,17 +241,29 @@ Memoria: riga #1053 e una lezione nuova (un avviso che nomina un solo tetto ma s
 Run del branch `claude/conoscenza-fonti-web` alla scrittura (`gh api …/actions/runs?branch=claude/conoscenza-fonti-web`):
 
 ```
+50396513742 verifica-bot f71fd26a completed success
+50396499521 verifica-bot f71fd26a completed skipped
+50396496138 CI f71fd26a completed success
 50396354810 verifica-bot 2bc02a4d completed skipped
-50396350080 CI 2bc02a4d in_progress null
+50396350080 CI 2bc02a4d completed failure
 ```
 
 Mappatura commit→run:
-- 2bc02a4d (head del push): run CI 50396350080, in corso alla scrittura dell'handoff; verifica-bot 50396354810 skipped (etichetta `verifica` non ancora messa).
-- 482c9021, fa863593, fd3939f0: nessuna run su questo SHA (pushati insieme all'head; il loro albero è compreso in quello di 2bc02a4d).
-- Commit di fine-task (questo handoff): run non ancora disponibile alla scrittura dell'handoff.
+- f71fd26a (fine-task del primo giro): CI 50396496138 success (unit-suite e handoff-check); verifica-bot 50396513742 success.
+- 2bc02a4d: CI 50396350080 failure, solo `handoff-check` (passo «Run check_handoff»): a quella testa l'handoff era ancora quello della sessione prima, corretto dal commit di fine-task f71fd26a; unit-suite success.
+- 482c9021, fa863593, fd3939f0: nessuna run su questo SHA (pushati insieme a 2bc02a4d).
+- fe490ae6, a2b1bfd8 e il commit di fine-task di questo giro: run non ancora disponibile alla scrittura dell'handoff (si pushano insieme; la run testerà l'albero della testa).
 
 ## §7 RISERVE APERTE
 
 - R-1053-1 COSMETICA: l'avviso dice sempre «troncata a 8000 caratteri», anche quando il taglio viene dai 2 MB scaricati o dal tetto del browser.
+- R-1055-1 BASSA: le parole dell'etichetta entrano nell'indice di ricerca (ricerca a OR e a prefisso): una pagina web può salire sopra un pezzo pertinente. Correzione vera nell'intestazione di `gas.py` dopo la #518/#519.
+- R-1055-2 BASSA: l'etichetta non conta in `chunk_chars`.
+- R-1055-3 BASSA: test della pagina solo allungata o solo accorciata.
+- R-1055-4 BASSA da dichiarare: l'avviso arriva con la versione nuova già attiva; non resta salvato; avvisi anche se cambiano `chunk_chars` o l'etichetta, e a ogni giro con pagine dinamiche.
+- R-1055-5 BASSA: una riga «[FONTE: …]» dentro la pagina si presenta come una fonte file (= bot V-1, nota di M1).
+- R-1055-6 COSMETICA: tipo di ritorno di `ingest_fonti`, righe lunghe, nome doppio nel riassunto.
+- Verifica esterna V-1 BASSA: un corpo che comincia con «Titolo:» può essere preso per intestazione (fallisce chiuso). Bot V-2 BASSA: un redirect verso un'altra pagina sostituisce i chunk (ora segnalato dall'avviso di pagina cambiata).
+- Note basse di M1: prefiltro dello schema; sandbox di `run_command` senza rete non verificata.
 - Limiti dichiarati: contenuto della pagina che cambia dopo l'approvazione; redirect verso un altro host pubblico (`origine_uri` registra quello finale).
 - Non verificato: pagine vere di Internet, browser acceso (`GAS_WEB_BROWSER=1`).
