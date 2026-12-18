@@ -1,31 +1,28 @@
-# Ultimo report — 2026-12-18 — Voce: riserve basse di #498 e #499 sui token di sessione
+# Ultimo report — 2026-12-18 — Firme a voce: riserve basse della #497
 
 ## DECISIONI UMANE RICHIESTE
 
-1. Merge della PR della fetta (ramo `claude/voce-sessione-basse2`) secondo CLAUDE.md §10: fetta di sicurezza (token), serve il secondo passaggio di M1.
-2. Dopo il merge, sul Mac: `git pull` in `~/Gas` e riavvio del server voce, dell'ascolto e della pagina (in quest'ordine).
+1. Merge della PR della fetta (ramo `claude/voce-firme-basse3`) secondo CLAUDE.md §10.
+2. Dopo il merge, sul Mac: `git pull` in `~/Gas` e riavvio del bot Telegram.
 
 ## Esito
 
-Server (`modules/voice/server.py`):
-- **Uscita dalla memoria piena (bot #498 V-1)**: `FATTA` — esce chi si dimenticherebbe prima (chiave `_ricordo_fino`), mai una viva anche con l'orologio indietro (R-1012S-1).
-- **Test R-1007S-1 (bot #498 V-3)**: `FATTA` — chiusa A, aperta B, il riuso di A resta «scaduta» oltre `GAS_VOICE_MAX_FALLITI`.
-- **R-999S-2 ridichiarata col terzo caso (bot #498 V-2)**: `FATTA` (proposta e stato).
-- **Testo del 429 «sessioni_piene» (verifica esterna #498 V-3)**: `FATTA`.
+- **Filtro del testo detto (bot #497 V-2 su 3d1eefb4, verifica esterna #497 V-1/V-2, riserva IPv6 del #1001-VOCE)**: `FATTA` — ai bottoni anche «host:porta», IPv6, IP con spazi attorno ai punti e IP a tre numeri (quindi anche «1.000.000», lato sicuro). Limiti dichiarati nel commento e nel design §4g: «127.1», IP a un solo numero, «esempio. it», «esempio .it», «localhost : 8080» (la voce li dice come sono scritti).
+- **Domanda «sì» dell'annullo/merge a voce**: `FATTA` — anche una foto, uno sticker o un vocale non capito (dell'operatore, inoltrati o di un altro membro) la fanno cadere, come un messaggio scritto (decisione del 29/11). Un messaggio modificato senza testo no (R-1015V-1, dichiarata).
+- **Commenti, testo dell'offerta e docstring di `_firma_a_voce` (bot #497 V-1 su bdace514)**: `FATTA` — dicono che un inoltro, anche dell'operatore, non chiude la firma.
+- **Ramo morto `not comandi_ok` (bot #497 V-3)**: `FATTA`.
+- **Righe vuote nei test (bot #497 V-2 su bdace514)**: `FATTA`.
+- **Motivo «firma di un altro membro» dato prima della classificazione (bot #497 V-3, COSMETICA)**: `SALTATA — comportamento corretto (la firma resta aperta per chi l'ha chiesta), solo ordine del codice`.
+- **Righe lunghe del design §4g (bot #497 V-3 su 1064ba32, COSMETICA)**: `SALTATA — stile del documento, nessun effetto`.
 
-Client (`clients/voice/`):
-- **«Server vecchio» non per sempre (secondo passaggio di M1 sulla #499)**: `FATTA` — dura 10 minuti, poi si riprova ad aprire; un 401 al lungo in quel modo riapre subito (chiude in pratica R-1008S-3); con server vecchio e lungo sbagliato resta UN tentativo che conta a richiesta (R-1012S-2, R-1013S-3).
-- **Bearer vuoto per 60 s (bot #499 V-1 su e0b1b3dc e su 43bde592)**: `FATTA` — dopo un'apertura fallita per la rete il primo 401 col Bearer vuoto riapre subito e ripete (non dopo 401/429 dell'apertura).
-- **Ripetizione del proxy dentro il try (bot #499 V-2)**: `FATTA` — fuori dal try, con test (R-1012S-3).
-- **Chiusura della sessione all'uscita (bot #499 V-2 su 43bde592)**: `FATTA` — `SessioneVoce.chiudi` best-effort con atexit; non con SIGTERM non gestito o kill.
-- **Limiti dichiarati**: `FATTA` — R-1010S-1, R-1011SM-1, lock durante l'apertura (R-1013S-1), filo vivo dopo chiudi (R-1013S-2), sonda `probe_client_4a.py` col token lungo.
-- **BASSE della #497 (bot.py)**: `DEFERITA — fetta a parte, per decisione di M1`.
-- **«chiudi»/«chiudi tutte» che segnano anche le scadute ricordate, aperture «nel futuro»** (secondo passaggio di M1 sulla #498): `SALTATA — trascurabili, restano dichiarate`.
+Review: #1015-VOCE e #1016-VOCE APPROVATO CON RISERVE; resta R-1015V-1 BASSA.
 
-Review: #1012-S, #1013-S, #1014-S, tutte APPROVATO CON RISERVE; resta R-1014S-1 BASSA (nello stato).
+Test: `tests/test_unit_telegram_voce.py` 179 passed, 0 failed.
 
-Test: `tests/test_unit_voice_server.py` + `tests/test_unit_voce_ascolto.py` 727 passed, 0 failed.
+## Riallineamento a main (18-12)
+
+Merge di origin/main 37ed8587 (#499 e #501) nel ramo, commit f13ff5e1: nessun file di codice toccato da entrambi i lati; stato con la regola 3 (#499 e #501 tra le mergiate, una riga di riserve BASSE per #499+#501 e una per la #502 con secondo passaggio di M1, bot e verifica esterna #502; «Da fare sul Mac» aggiornato con `clients/voice/` e l'ordine dei riavvii). Review #1017-VOCE-merge APPROVATO CON RISERVE (R-1017VM-1/2 BASSE, R-1017VM-3 COSMETICA; la 2 è chiusa qui). Telegram voce + server voce: 488 passed, 0 failed (revisore).
 
 ## Anomalie
 
-- Due esecuzioni complete dei test sono partite mentre modificavo i file e hanno dato errori di import transitori; rifatte sul codice finale: 727/0.
+Nessuna.

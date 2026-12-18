@@ -319,7 +319,7 @@ lista bianca in `modules/gate/gate.py`, `FIRMABILI_A_VOCE` / `firmabile_a_voce`)
 - **Quando si apre**: dopo il turno di un vocale che ha messo in attesa UNA sola azione,
   NUOVA (non in coda prima del turno) e segnalata dal cancello del kernel, della lista
   bianca, con testo rileggibile per intero (al più 200 caratteri; niente indirizzi web,
-  domini anche accentati, indirizzi IP o email; solo ASCII, lettere accentate dell'italiano e
+  domini anche accentati, indirizzi IP (anche con spazi attorno ai punti o a tre numeri), «host:porta», IPv6 o email — limiti dichiarati: «127.1», un IP scritto come un solo numero, «esempio. it», «esempio .it» e «localhost : 8080» (con spazi) passano, ma la voce li dice come sono scritti; solo ASCII, lettere accentate dell'italiano e
   lingue vicine e pochi segni tipografici, quindi niente omoglifi, ×, ÷, Ð, lettere a tutta
   larghezza o segni combinanti; niente a capo né caratteri invisibili; la voce deve poterlo
   dire tutto e uguale: niente formattazione, al più tre frasi). Se nel canale c'è già una
