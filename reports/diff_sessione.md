@@ -1,14 +1,13 @@
-# Diff di sessione — 2026-12-18 — firma su tutto il compito in coda
+# Diff di sessione — 2026-12-18 — compiti in sottofondo nel messaggio del mattino (PR #516)
 
-File toccati (`git diff --stat 4dbcacca..HEAD`, base = main dopo il merge della #514):
+File toccati (`git diff --stat e5734853..HEAD`, base = main dopo il merge della #515; il ramo è stato riallineato con rebase):
 
-- `modules/sottofondo/__init__.py`: firma HMAC su id, compito, voce, contaminato, stato e creato rifatta a ogni scrittura (`_scrivi_compito`, sul file letto), compiti non firmati o con id diverso dal file che non partono né si riprendono, registro `eseguiti`, default prudenti senza `pronto`, rifiuto immediato se la coda non può firmare, un avviso per i compiti in coda chiusi; registro `eseguiti` illeggibile = coda ferma in pausa con avviso, `_segna_eseguito` sui byte (punto 2 di M1 sulla #515).
-- `gas.py`: controllo unico `motivo_coda_ferma` (kernel e avvio del computer), `.gas_sottofondo` in `_SAFE_PATH_DENY_PREFIXES`.
-- `modules/telegram/bot.py`: titoli di /coda solo con chat privata detta da Telegram.
-- `tests/test_unit_sottofondo.py`, `tests/test_unit_telegram_voce.py`: test della firma, delle manomissioni, del replay, della ripresa, del registro, del controllo unico; i test che simulano stati scritti dal kernel passano da `_scrivi_compito`.
-- `.claude/agents/memoria_revisore.md`: righe #1036, #1037, #1038 (review della correzione del registro).
-- `reports/stato_progetto.md`: #514 tra le mergiate, ramo nuovo, riserve, «Da fare sul Mac», prossimi passi.
-- `reports/bacheca.md`: riga sulla firma.
+- `modules/sottofondo/__init__.py`: `resoconto(root, ore)`, conteggi dei compiti finiti nelle ultime 24 ore, in corso, in coda e pausa, per il messaggio della notte (solo numeri, mai titoli).
+- `modules/notte/notte.py`: sezione «Compiti in sottofondo» a lista bianca nel messaggio Telegram del mattino (`righe_sottofondo`, `_resoconto_sottofondo`, parametro `sottofondo` passato da `esegui_notte`).
+- `tests/test_unit_notte.py`: 7 test della sezione e del resoconto.
+- `.claude/agents/memoria_revisore.md`: righe #1038 e #1039.
+- `reports/stato_progetto.md`: #515 tra le mergiate, PR #516 tra le aperte, decisione facoltativa sui titoli, riserve nuove della #515 (bot e verifica esterna su c165af82) e della #516, passi sul Mac.
+- `reports/bacheca.md`: riga sul decimo argomento di `_notifica_telegram`.
 - `reports/ultimo_report.md`, `reports/handoff.md`, `reports/diff_sessione.md`: report di fine task.
 
 Nota: questo file si riscrive a ogni sessione; la storia completa sta in git.

@@ -2092,3 +2092,40 @@ def segna_letti(root: Path, jobs: list) -> None:
                 _scrivi_privato(percorso, attuale)
         except Exception as e:
             logging.warning("sottofondo: segno di lettura non scritto: %s", e)
+
+
+RESOCONTO_ORE = 24          # finestra del resoconto della notte
+
+
+def resoconto(root: Path, ore: float = RESOCONTO_ORE) -> Optional[Dict[str, Any]]:
+    """Resoconto dei compiti in sottofondo per il messaggio della notte (18-12, richiesta di
+    M1): quanti compiti sono finiti bene e male nelle ultime `ore`, quanti in corso e in coda,
+    se la coda è in pausa. SOLO numeri: mai titolo, risposta o errore (il messaggio del mattino
+    è a lista bianca, decisione dell'operatore del 2026-12-10; i titoli li danno /coda e gli
+    avvisi). None se la cartella non esiste (funzione mai usata); {"non_letto": True} se non si
+    legge, così la notte non lo confonde con «nessun compito». Mai eccezioni (§9)."""
+    try:
+        cartella = Path(root) / CARTELLA
+        if not cartella.is_dir():
+            return None
+        limite = time.time() - float(ore) * 3600
+        conti = {"ok": 0, "ko": 0}
+        for f in cartella.glob("*.json"):
+            if f.name == ATTIVO:
+                continue
+            job = _leggi(f)
+            if (not job or job.get("stato") not in conti
+                    or str(job.get("id") or "") != f.stem):
+                continue
+            try:
+                fine = float(job.get("fine"))
+            except (TypeError, ValueError, OverflowError):
+                continue
+            if math.isfinite(fine) and fine >= limite:
+                conti[job["stato"]] += 1
+        fila = len(in_fila(root))
+        return {**conti, "in_corso": attivo(root) is not None, "in_fila": fila,
+                "in_pausa": bool(fila) and _in_pausa(root)}
+    except Exception as e:
+        logging.warning("sottofondo: resoconto per la notte non riuscito: %s", type(e).__name__)
+        return {"non_letto": True}
