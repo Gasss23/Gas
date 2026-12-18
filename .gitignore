@@ -80,3 +80,4 @@ deal*.json
 
 # R6 regole fisse: le scrive l'operatore, possono contenere dati di persone
 gas_regole.md
+.gas_voce_buongiorno
