@@ -4084,9 +4084,11 @@ def test_a_orario_in_coda_con_l_ora(tmp_path, dalla_fila):
     sf.metti_in_fila(tmp_path, "subito dopo")
     testo = sf.elenco_coda(tmp_path)
     assert "In coda (1 di 4):" in testo and "1. «subito dopo»" in testo
-    assert f"A orario (1 di 5):\n1. alle {sf.ora_leggibile(alle)}: «rapporto vendite»" in testo
+    # numeri continui fra le due sezioni (li usa /togli, decisione 15 di M1)
+    assert f"A orario (1 di 5):\n2. alle {sf.ora_leggibile(alle)}: «rapporto vendite»" in testo
+    assert "Per togliere un compito: /togli <numero>" in testo
     gruppo = sf.elenco_coda(tmp_path, titoli=False)
-    assert f"1. alle {sf.ora_leggibile(alle)}" in gruppo and "rapporto" not in gruppo
+    assert f"2. alle {sf.ora_leggibile(alle)}" in gruppo and "rapporto" not in gruppo
     assert time.strftime("%H:%M del %d-%m", time.localtime(alle)) == sf.ora_leggibile(alle)
 
 
@@ -4179,3 +4181,52 @@ def test_notifiche_configurate(monkeypatch, tmp_path):
     assert "non configurato" in sf.notifica_possibile(tmp_path)
     monkeypatch.setattr(avviso, "_manca_configurazione", lambda: None)
     assert sf.notifiche_configurate(tmp_path) is None
+
+
+
+# --- Decisione 15 di M1 (18-12): ritardo massimo dei compiti a orario e /togli ---
+
+def test_a_orario_oltre_sei_ore_di_ritardo_non_parte(tmp_path, dalla_fila):
+    """Un compito a orario che partirebbe con più di 6 ore di ritardo diventa «ko» con un
+    avviso «saltato: ora passata da N ore, rimettilo se serve»; con meno di 6 ore parte."""
+    a, _ = sf.metti_in_fila(tmp_path, "rapporto del mattino", alle=_fra(600))
+    b, _ = sf.metti_in_fila(tmp_path, "solo un po' in ritardo", alle=_fra(700))
+    for ident, ritardo in ((a, 7 * 3600 + 60), (b, 5 * 3600)):
+        job = _job(tmp_path, ident)
+        job.update(alle=time.time() - ritardo, creato=time.time() - ritardo - 60)
+        sf._scrivi_compito(tmp_path, job)
+    inviati, avvisa = _avvisi()
+    assert sf.avvia_prossimo(tmp_path, avvisa, pronto=_PRONTO) == b and dalla_fila == [b]
+    assert _job(tmp_path, a)["stato"] == "ko"
+    assert _job(tmp_path, a)["errore"] == ("«rapporto del mattino» saltato: ora passata da 7 ore, "
+                                           "rimettilo se serve")
+    assert len(inviati) == 1 and "«rapporto del mattino» saltato: ora passata da 7 ore" in inviati[0]
+
+
+def test_togli_un_solo_compito_col_numero_di_coda(tmp_path, dalla_fila):
+    n1, _ = sf.metti_in_fila(tmp_path, "primo normale")
+    n2, _ = sf.metti_in_fila(tmp_path, "secondo normale")
+    o1, _ = sf.metti_in_fila(tmp_path, "a orario", alle=_fra(3600))
+    assert sf.togli(tmp_path, 3) == "Tolto dalla coda il compito 3: «a orario»."
+    assert _job(tmp_path, o1)["stato"] == "ko" and _job(tmp_path, o1)["errore"] == sf.TOLTO
+    assert sf.togli(tmp_path, 1, titoli=False) == "Tolto dalla coda il compito 1."
+    assert [j["id"] for j in sf.in_fila(tmp_path)] == [n2]
+    assert "non c'è il compito 5 (sono 1)" in sf.togli(tmp_path, 5)
+    assert sf.togli(tmp_path, None).startswith("Uso: /togli")
+    assert sf.togli(tmp_path, True).startswith("Uso: /togli")
+    sf._metti_in_pausa(tmp_path)
+    assert sf.togli(tmp_path, 1) == "Tolto dalla coda il compito 1: «secondo normale»."
+    assert not sf._in_pausa(tmp_path)  # fila vuota: anche la pausa va via
+    assert sf.togli(tmp_path, 1) == "Coda vuota: niente da togliere."
+    # un compito tolto non conta come «non riuscito» nel resoconto della notte
+    assert sf.resoconto(tmp_path)["ko"] == 0
+    assert sf.togli(tmp_path / "altrove", 1) == "Coda vuota: niente da togliere."
+
+
+def test_togli_usa_il_lock_della_coda(tmp_path, dalla_fila, monkeypatch):
+    sf.metti_in_fila(tmp_path, "x")
+    prese = []
+    vero = sf._lock_esclusivo
+    monkeypatch.setattr(sf, "_lock_esclusivo", lambda c: prese.append(c) or vero(c))
+    sf.togli(tmp_path, 1)
+    assert prese == [tmp_path / sf.CARTELLA]

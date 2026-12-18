@@ -119,6 +119,8 @@ A_ORARIO_TETTO = 10         # tetto duro, qualunque valore dica l'ambiente
 ORIZZONTE_GIORNI_DEFAULT = 7  # orario al più fra tanti giorni (GAS_SOTTOFONDO_ORIZZONTE_GIORNI)
 ORIZZONTE_GIORNI_TETTO = 30
 A_ORARIO_ANTICIPO_S = 60    # un orario fra meno di un minuto (o passato) è rifiutato
+RITARDO_MAX_ORE = 6         # decisione 15 (M1, 18-12): oltre, il compito a orario non parte
+TOLTO = "tolto dall'operatore (/togli)"  # errore di un compito tolto con /togli
 PAUSA = "coda_in_pausa"     # dopo un compito fallito la fila aspetta l'operatore (R-1030-2)
 CHIAVE = ".chiave"          # segreto locale del segno «pulito» (0600; secondo passaggio M1 #513)
 ESEGUITI = "eseguiti"       # id dei compiti già partiti, uno per riga (R-1036-3: niente replay)
@@ -1605,6 +1607,12 @@ def _fila_valida(root: Path, fila: List[Dict[str, Any]],
             motivo = "compito in coda non valido"
         elif a_orario and _alle(job) is None:
             motivo = "orario del compito non valido"
+        elif a_orario and _alle(job) < time.time() - RITARDO_MAX_ORE * 3600:
+            # Decisione 15 di M1 (18-12): un compito a orario che partirebbe con più di 6 ore
+            # di ritardo (computer spento, coda in pausa) non parte: «ko» con un avviso
+            ore = int((time.time() - _alle(job)) // 3600)
+            motivo = (f"«{_titolo(compito)}» saltato: ora passata da {ore} ore, rimettilo se "
+                      "serve")
         elif not a_orario and normali >= CODA_TETTO:
             motivo = "oltre il tetto della coda"
         elif a_orario and programmati >= A_ORARIO_TETTO:
@@ -1725,6 +1733,50 @@ def _svuota_fila(root: Path) -> int:
     return n
 
 
+def _ordine_coda(root: Path) -> List[Dict[str, Any]]:
+    """I compiti in attesa nell'ordine e coi numeri di /coda: prima la coda normale, poi i
+    compiti a orario per ora di partenza (numerazione continua, la usa /togli)."""
+    fila = in_fila(root)
+    return ([j for j in fila if "alle" not in j]
+            + sorted((j for j in fila if "alle" in j), key=_ora_di_partenza))
+
+
+def togli(root: Path, numero: Any, titoli: bool = True) -> str:
+    """Decisione 15 di M1 (18-12): /togli <numero> toglie un solo compito in attesa (coda
+    normale o a orario), col numero che mostra /coda: il compito diventa «ko» (`TOLTO`), senza
+    avviso. Solo dall'operatore (lo controlla il bot). Col lock della coda; se la fila resta
+    vuota toglie anche la pausa. Con `titoli=False` (chat di gruppo) la risposta non dice il
+    titolo. Mai eccezioni."""
+    try:
+        if isinstance(numero, bool) or not isinstance(numero, int):
+            return "Uso: /togli <numero>, col numero del compito che vedi in /coda."
+        cartella = Path(root) / CARTELLA
+        if not cartella.is_dir():
+            return "Coda vuota: niente da togliere."
+        fd = _lock_esclusivo(cartella)  # lo stesso di metti_in_fila, avvia_prossimo e ferma
+        try:
+            ordine = _ordine_coda(root)
+            if not ordine:
+                return "Coda vuota: niente da togliere."
+            if not 1 <= numero <= len(ordine):
+                return (f"Nella coda non c'è il compito {numero} (sono {len(ordine)}): "
+                        "guarda i numeri con /coda.")
+            job = ordine[numero - 1]
+            job.update(stato="ko", fine=time.time(), errore=TOLTO)
+            _scrivi_compito(root, job)
+            vuota = len(ordine) == 1
+        finally:
+            _sblocca(fd)
+        if vuota:
+            riprendi_coda(root)
+        logging.info("sottofondo %s: tolto dalla coda dall'operatore", job.get("id"))
+        return (f"Tolto dalla coda il compito {numero}: «{_titolo(job['compito'])}»." if titoli
+                else f"Tolto dalla coda il compito {numero}.")
+    except Exception as e:  # §9
+        logging.warning("sottofondo: compito non tolto dalla coda: %s", e)
+        return "Compito non tolto dalla coda: vedi gas_debug.log."
+
+
 def elenco_coda(root: Path, titoli: bool = True) -> str:
     """Coda (18-12): il compito in corso e quelli in fila, per l'operatore (/coda su Telegram).
     Solo titoli e minuti, mai la risposta né il piano; con `titoli=False` (chat di gruppo,
@@ -1750,7 +1802,7 @@ def elenco_coda(root: Path, titoli: bool = True) -> str:
         if programmati:  # compiti a orario (M1, 18-12: /coda mostra l'ora)
             righe.append(f"A orario ({len(programmati)} di {_a_orario_max()})"
                          + (":" if titoli else "."))
-            for i, j in enumerate(programmati, 1):
+            for i, j in enumerate(programmati, len(normali) + 1):  # numeri continui (/togli)
                 alle = _alle(j)
                 quando = f"alle {ora_leggibile(alle)}" if alle is not None else "orario non valido"
                 righe.append(f"{i}. {quando}: «{_titolo(j['compito'])}»" if titoli
@@ -1764,6 +1816,8 @@ def elenco_coda(root: Path, titoli: bool = True) -> str:
         else:
             righe.append("Coda vuota.")
         if corrente is not None or fila:
+            if fila:
+                righe.append("Per togliere un compito: /togli <numero>")
             righe.append("Per fermare il compito in corso e svuotare la coda: /ferma")
         return "\n".join(righe)
     except Exception as e:  # §9
@@ -2282,8 +2336,8 @@ def resoconto(root: Path, ore: float = RESOCONTO_ORE) -> Optional[Dict[str, Any]
                 continue
             job = _leggi(f)
             if (not job or job.get("stato") not in conti
-                    or str(job.get("id") or "") != f.stem):
-                continue
+                    or str(job.get("id") or "") != f.stem or job.get("errore") == TOLTO):
+                continue  # un compito tolto con /togli non è «non riuscito»
             try:
                 fine = float(job.get("fine"))
             except (TypeError, ValueError, OverflowError):

@@ -801,6 +801,29 @@ def comando_coda(text: Any) -> Optional[str]:
         return None
 
 
+# Decisione 15 di M1 (18-12): «/togli <numero>» toglie un solo compito in attesa, col numero di
+# /coda. Solo dall'operatore, messaggio nuovo; «/togli» senza numero o con un numero storto
+# risponde con l'uso.
+_COMANDO_TOGLI_RE = re.compile(r"/togli(?:@(\w+))?(?:[ \t]+(\S+))?", re.I)
+
+
+def comando_togli(text: Any) -> Optional[Tuple[str, Optional[int]]]:
+    """None se il testo non è /togli; altrimenti ("togli", numero) oppure ("togli", None) se il
+    numero manca o non è un intero da 1 a 99. Mai eccezioni."""
+    try:
+        m = _COMANDO_TOGLI_RE.fullmatch(text.strip()) if isinstance(text, str) else None
+        if not m:
+            return None
+        destinatario = m.group(1)
+        if (destinatario and _BOT_USERNAME
+                and destinatario.casefold() != _BOT_USERNAME.casefold()):
+            return None  # comando per un altro bot del gruppo
+        arg = m.group(2) or ""
+        return ("togli", int(arg)) if re.fullmatch(r"[1-9][0-9]?", arg) else ("togli", None)
+    except Exception:
+        return None
+
+
 # R-1017-1 (decisione di M1 del 18-12): «/fida» elenca i lead «non fidati», «/fida <chiave>»
 # manda la scheda di quel lead da firmare coi bottoni. Solo dall'operatore, messaggio nuovo.
 _COMANDO_FIDA_RE = re.compile(r"/fida(?:@(\w+))?(?:[ \t]+(.*))?", re.I | re.S)
@@ -1163,6 +1186,18 @@ def _handle_update(base_url: str, upd: Dict[str, Any],
                     # R-1030-5: la risposta qui basta, niente secondo avviso nella stessa chat
                     risposta = sottofondo.ferma(radice, lambda testo, root: None)[1]
                 _send_text(base_url, chat_id, risposta)
+            return
+
+        togli = comando_togli(text)
+        if togli is not None:
+            if not upd.get("message") or not _comandi_dal_mittente(msg, allowed):
+                # come /coda e /ferma: solo un messaggio nuovo dell'operatore
+                _send_text(base_url, chat_id, _COMANDO_SOLO_TUO)
+            else:
+                from modules import sottofondo
+                radice = Path(getattr(kernel, "root", None) or os.getcwd()).resolve()
+                privata = (msg.get("chat") or {}).get("type") == "private"  # come /coda
+                _send_text(base_url, chat_id, sottofondo.togli(radice, togli[1], titoli=privata))
             return
 
         fida = comando_fida(text)
