@@ -21,5 +21,6 @@ Sotto-chat di M1, ramo `claude/voce-firme-basse2`, PR #497.
 
 ## Anomalie
 
+- La #497 era in conflitto con main (#488): merge di origin/main nel ramo (3860c17b), conflitti solo nei report, review #1004-VOCE-merge APPROVATO.
 - Nella memoria del revisore, la riga #1001-VOCE diceva «NON salvata» ma era già committata (86ff6563): l'ho annotata.
 - Il gate IP di `fine_task_finale.sh` ha fermato il primo push: un esempio di IP nel commento e nel test (sostituito con 127.0.0.1, review #1003-VOCE) e un esempio a quattro numeri nel verdetto #1001-VOCE, che il revisore ha riemesso scrivendolo a parole.

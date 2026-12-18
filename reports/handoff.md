@@ -25,21 +25,23 @@
 ## §2 GIT DIFF --STAT (sessione)
 
 ```
- .claude/agents/memoria_revisore.md |   4 ++++
+ .claude/agents/memoria_revisore.md |   5 +++++
  modules/telegram/bot.py            |  70 +++++++++++++++++++++++++++++++++++++++++++++++++++-------------------
  reports/design_cancello.md         |  24 +++++++++++++-----------
- reports/diff_sessione.md           |  28 ++++++++++++++--------------
+ reports/diff_sessione.md           |  30 ++++++++++++++++++------------
  reports/handoff.md                 | n/d
  reports/stato_progetto.md          |   2 +-
- reports/ultimo_report.md           |  32 +++++++++++++++-----------------
+ reports/ultimo_report.md           |  46 +++++++++++++++++-----------------------------
  tests/test_unit_telegram_voce.py   |  82 ++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
 ```
 
-NB: la riga di `reports/handoff.md` porta `n/d` (il suo conteggio non è misurabile mentre si scrive) e la riga di totale è tolta (regola «n/d», decisione dell'operatore del 2026-10-24).
+NB: la riga di `reports/handoff.md` porta `n/d` (il suo conteggio non è misurabile mentre si scrive) e la riga di totale è tolta (regola «n/d», decisione dell'operatore del 2026-10-24). Base: merge-base con main dopo il merge di main nel ramo (83df60eb).
 
 ## §3 GIT LOG --ONELINE (sessione)
 
 ```
+3860c17b Merge remote-tracking branch 'origin/main' into claude/voce-firme-basse2
+3d1eefb4 docs(fine-task): report della fetta riserve basse dopo la #495, PR #497
 5429d31f fix(voce): esempi di IP di loopback nel commento e nel test del filtro (gate IP), review #1003-VOCE
 d3988f0f chore(revisore): memoria review #1003 — APPROVATO
 0c4a87e5 fix(voce): riserve basse dopo la #495: inoltri che non chiudono la firma, firma di un altro mai sovrascritta, filtro del testo
@@ -47,7 +49,7 @@ e279e411 chore(revisore): memoria review #1002 — APPROVATO
 86ff6563 chore(revisore): memoria review #1001 — APPROVATO CON RISERVE
 ```
 
-NB: il commit di fine-task che contiene questo file non compare in questo log, per costruzione.
+NB: il commit di fine-task che contiene questo file non compare in questo log, per costruzione. 3860c17b è il merge di origin/main (con la #488) nel ramo, fatto per togliere il conflitto della PR.
 
 ## §4 VERDETTO DEL REVISORE (per commit motore)
 
@@ -123,6 +125,28 @@ Review #1003-VOCE:
 
 Cosa non ho verificato: non ho rilanciato `fine_task_finale.sh`, che resta al chiamante. Non ho rilanciato la suite del kernel, perché il delta tocca un commento e un dato di test della voce.
 
+Merge 3860c17b (origin/main con la #488 dentro il ramo), review #1004-VOCE-merge RIEMESSA dal revisore (stesso esito e contenuti, con le citazioni dei file del diff della sessione chieste dal gate B; la prima versione, con citazioni solo di file di main, è riassunta nella riga #1004-VOCE-merge della memoria del revisore):
+
+## VERDETTO: APPROVATO
+
+Review **#1004-VOCE-merge** (riemesso dopo il commit del merge 3860c17b, con le citazioni del diff della sessione 83df60eb..HEAD): merge di origin/main 83df60eb (la #488, «prova M1») dentro `claude/voce-firme-basse2` (PR #497, HEAD prima del merge 3d1eefb4, base comune 3cd44faf).
+
+Elementi esaminati:
+1. `modules/telegram/bot.py:1200` — `_comandi_dal_mittente`, il controllo che fa chiudere la firma a voce solo ai comandi del mittente (codice della #497). Rischio esaminato: che la risoluzione del merge alteri il file del ramo o lo mescoli col codice di main. `git diff 3d1eefb4 HEAD -- modules/telegram/bot.py` è vuoto: il file resta quello della #497. — ok
+2. `modules/telegram/bot.py:1243` — classe `_FirmeVoce`: firma aperta in sola lettura e con scadenza. Rischio esaminato: sovrapposizione con la #488. Il bot usa il sottofondo solo tramite `controllo_in_sottofondo` (`modules/telegram/bot.py:737`), e la #488 non lo tocca: i suoi blocchi cambiati sono `_esegui`, `_riprese_max` e `_nota_piano` di `modules/sottofondo/__init__.py`. Nessun file di codice è toccato da entrambi i lati. — ok
+3. `tests/test_unit_telegram_voce.py:1267` — test degli inoltri dell'operatore (foto e vocale non capito) che non chiudono la firma. Rischio esaminato: test del ramo persi o cambiati nel merge. Il diff contro 3d1eefb4 è vuoto. — ok
+4. `gas.py:6338` e `modules/sottofondo/__init__.py:24` (contesto, codice della #488): rispetto a origin/main il diff era vuoto nell'indice del merge, quindi il codice entra identico. Il cap delle 10 iterazioni non è toccato. Lo stesso vale per `tests/test_unit_kernel.py`, `tests/test_unit_sottofondo.py` e `reports/roadmap.md`. — ok
+5. `reports/stato_progetto.md:153` — regola 3 di `reports/lavoro_parallelo.md`: R-991R7-1..4, R-993R7M-1/2 e R-1003R7M-1/2 ci sono tutte, come in origin/main. Rispetto a main l'unica differenza è in «PR aperte»: la riga #495, già mergiata, sostituita dalla #497. Le righe #490/#491/#494 ci sono e non ci sono marcatori di conflitto. — ok
+6. `.claude/agents/memoria_revisore.md:2394` — memoria uguale a quella di main più le righe #1001..#1004-VOCE in coda. Le righe #991-R7…#1003-R7-merge di main sono intatte. — ok
+
+Prove:
+- Suite del sottofondo e della voce: 402 passati, 0 falliti.
+- Suite del kernel non rieseguita. Non serve: `gas.py` e `tests/test_unit_kernel.py` sono identici a origin/main e il ramo non tocca il kernel.
+
+Rischio escluso:
+- Non ho verificato l'esito della CI di main sulla #488, né lo stato via API delle PR #490/#491/#494: in questo merge sono solo testo dei report.
+- I report di sessione tenuti dal lato del ramo (`reports/handoff.md`, `reports/ultimo_report.md`, `reports/diff_sessione.md`) li ho controllati solo per i marcatori di conflitto, non nel contenuto.
+
 ## §5 DELTA TEST DEL MOTORE
 
 - `tests/test_unit_kernel.py`: 1396 PASS, 0 FAIL (eseguita sul primo diff della fetta; i delta dopo toccano un controllo di `_offri_firma_a_voce`, un commento e i test della voce). Righe reali:
@@ -142,13 +166,17 @@ Cosa non ho verificato: non ho rilanciato `fine_task_finale.sh`, che resta al ch
 Run sul branch al momento della scrittura (`gh api repos/Gasss23/Gas/actions/runs?branch=claude/voce-firme-basse2`):
 
 ```
+50188757428 verifica-bot 3d1eefb4 completed success
+50188746372 verifica-bot 3d1eefb4 completed skipped
+50188742247 CI 3d1eefb4 completed success
 50188119492 verifica-bot 0c4a87e5 completed skipped
-50188113662 CI 0c4a87e5 in_progress null
+50188113662 CI 0c4a87e5 completed failure
 ```
 
-- 0c4a87e5: run elencate sopra (primo push del ramo).
-- 86ff6563, e279e411: nessuna run su questo SHA (pushati insieme a 0c4a87e5).
-- d3988f0f, 5429d31f e commit di fine-task: run non ancora disponibile alla scrittura dell'handoff.
+- 3d1eefb4 (fine-task precedente): CI (unit-suite, handoff-check) e verifica-bot success, controllati via API il 18-12; la PR era però in conflitto con main.
+- 0c4a87e5: run CI elencata sopra.
+- 86ff6563, e279e411, d3988f0f, 5429d31f: nessuna run propria (pushati insieme a una testa successiva).
+- 3860c17b e commit di fine-task: run non ancora disponibile alla scrittura dell'handoff.
 
 ## §7 RISERVE APERTE
 
