@@ -20,6 +20,8 @@ Test: `tests/test_unit_voice_server.py` + `tests/test_unit_voce_ascolto.py` 741 
 
 Merge di origin/main 255c177e (#494, catena della prova M1) nel ramo, commit 0c5f4cb7: `tests/test_unit_voice_server.py` unito da git (aree diverse), conflitti solo nei report (regola 3). Review #1023-S-merge APPROVATO CON RISERVE (R-1023SM-1 BASSA: «PR aperte» dello stato non aggiornata dopo la #494, chiusa qui con l'elenco ricontrollato via API). Test: voice_server + voce_ascolto 741 passed; Telegram voce, stt, tts, ascolto 826 passed (revisore). Verdetti sull'head 818e1682: bot success e verifica esterna APPROVATO CON RISERVE (solo BASSE), secondo passaggio di M1 OK.
 
+Secondo merge di main, d15a871c (#505), commit a48b4e5a: nessun file di codice in comune, conflitti solo nei report. Review #1024-S-merge APPROVATO CON RISERVE (R-1024SM-1 COSMETICA). Kernel 1419 PASS, Telegram voce 187 passed (revisore).
+
 ## Anomalie
 
 - Il codice l'ha scritto un agente esecutore nel worktree; revisore, commit, report e PR fatti da questa sessione.

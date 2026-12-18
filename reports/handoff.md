@@ -22,19 +22,19 @@
 
 ## §2 GIT DIFF --STAT (sessione)
 
-BASE = 255c177e (merge-base con main dopo il merge della #494 nel ramo).
+BASE = d15a871c (merge-base con main dopo il merge della #505 nel ramo).
 
 ```
- .claude/agents/memoria_revisore.md |    3 +
- clients/voice/ascolto.py           |   69 +++++++++++---------
- clients/voice/browser_server.py    |   14 ++--
- clients/voice/sessione_voce.py     |   59 ++++++++++++++---
- reports/diff_sessione.md           |   28 ++++----
+ .claude/agents/memoria_revisore.md |   4 ++++
+ clients/voice/ascolto.py           |  69 +++++++++++++++++++++++++++++++++++++--------------------------------
+ clients/voice/browser_server.py    |  14 ++++++++------
+ clients/voice/sessione_voce.py     |  59 +++++++++++++++++++++++++++++++++++++++++++++++++++--------
+ reports/diff_sessione.md           |  22 ++++++++++++----------
  reports/handoff.md                 | n/d
- reports/lavoro_parallelo.md        |    1 +
- reports/stato_progetto.md          |    8 ++-
- reports/ultimo_report.md           |   30 ++++-----
- tests/test_unit_voice_server.py    |  320 ++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+ reports/lavoro_parallelo.md        |   1 +
+ reports/stato_progetto.md          |   7 ++++---
+ reports/ultimo_report.md           |  28 ++++++++++++++--------------
+ tests/test_unit_voice_server.py    | 320 ++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
 ```
 
 NB: la riga di `reports/handoff.md` porta `n/d` (il suo conteggio non è misurabile mentre si scrive) e la riga di totale è tolta (regola «n/d», decisione dell'operatore del 2026-10-24).
@@ -42,6 +42,8 @@ NB: la riga di `reports/handoff.md` porta `n/d` (il suo conteggio non è misurab
 ## §3 GIT LOG --ONELINE (sessione)
 
 ```
+a48b4e5a Merge origin/main (#505) in claude/voce-sigterm-client
+e717655b docs(fine-task): handoff della #504 dopo il merge di main (#494)
 0c5f4cb7 Merge origin/main (#494) in claude/voce-sigterm-client
 818e1682 docs(fine-task): report della fetta SIGTERM nei client voce, PR #504
 b491a5bc fix(voce): SIGTERM nei client voce chiude la sessione, riserve basse del bot #501
@@ -136,6 +138,31 @@ Rischi esclusi:
 
 Memoria: la riga #1023-S-merge è in coda a /tmp/claude-0/-home-user-Gas/bbb95bff-21f7-5fb1-9612-e74ec6e464ca/scratchpad/wtsig/.claude/agents/memoria_revisore.md, già in stage. Non ho fatto commit (merge in corso): lo fa il chiamante.
 
+Commit a48b4e5a (merge di origin/main d15a871c, la #505): review #1024-S-merge, verdetto integrale:
+
+## VERDETTO: APPROVATO CON RISERVE
+
+Review #1024-S-merge: merge in corso di origin/main d15a871c (la #505) nel ramo claude/voce-sigterm-client (PR #504, HEAD e717655b). Ho lavorato solo nel worktree /tmp/claude-0/-home-user-Gas/bbb95bff-21f7-5fb1-9612-e74ec6e464ca/scratchpad/wtsig.
+
+Elementi esaminati:
+- `clients/voice/sessione_voce.py:188`: `sigterm_come_ctrl_c`, la parte SIGTERM del ramo. Rischio controllato: che il merge l'abbia toccata o persa. Il file staged è uguale a HEAD, come anche `clients/voice/ascolto.py` e `clients/voice/browser_server.py`. Esito: ok.
+- `tests/test_unit_voice_server.py:3771`: `test_r501v1_errore_nella_ripetizione_di_proxy_voice_non_torna_nel_try`, il test del ramo per il punto V-1 del bot sulla #501. Rischio controllato: che la risoluzione del conflitto lo perda o lo mescoli col codice di main. Il file staged è uguale a HEAD (lo è anche `tests/test_unit_voice_server.py:3877`, il test del SIGTERM). Esito: ok.
+- `gas.py`, `modules/telegram/bot.py`, `tests/test_unit_kernel.py` e `reports/bacheca.md` staged sono uguali a origin/main. Esito: ok.
+- Nessun file di codice è stato toccato da entrambi i lati: in comune ci sono solo la memoria del revisore e quattro file di reports/ (handoff, ultimo_report, diff_sessione, stato_progetto). Esito: ok.
+- `reports/stato_progetto.md:83`: delle 8 righe che main aggiunge allo stato ne mancano solo 2, ed è voluto. La frase «PR aperte» è riscritta e finisce con «poi mergiata #505 (d15a871c)»; la riga «Ramo finestra-non-operatore, PR da aprire» è tolta perché la #505 è mergiata. Le righe #503 e PR #504 sono tenute (`reports/stato_progetto.md:84`, `reports/stato_progetto.md:85`). Esito: ok.
+- Memoria: è quella di main più le righe del ramo (#1022-S con la sua lezione, #1023-S-merge). Esito: ok.
+
+Test:
+- `python tests/test_unit_kernel.py` lanciato come script: 1419 PASS, 0 FAIL.
+- `tests/test_unit_telegram_voce.py`: 187 passed.
+
+Riserva:
+- R-1024SM-1, COSMETICA: la frase a `reports/stato_progetto.md:83` ripete «#502 (90134ecf)», già presente nell'elenco della stessa frase. Inoltre la #505 non ha una voce in «Su main» né righe di riserve proprie nello stato. Sul punto «righe di riserve della #505 di main tenute»: nello stato di main non ci sono righe di riserve della #505, quindi non c'era niente da tenere. La R-1017-1 BASSA (la riserva aperta della #505) manca già nello stato di main: il problema viene da main, non da questo merge.
+
+Cosa non ho verificato: i test di voice_server/voce_ascolto non li ho rieseguiti. Quei file sono byte-identici a HEAD, già revisionato nelle #1022-S e #1023-S-merge, e il codice di main non li tocca. Non ho controllato via API lo stato reale delle PR: mi sono fidato del testo della frase. Nessun IP fuori da 127.0.0.1.
+
+Ho aggiunto la riga #1024-S-merge in `/tmp/claude-0/-home-user-Gas/bbb95bff-21f7-5fb1-9612-e74ec6e464ca/scratchpad/wtsig/.claude/agents/memoria_revisore.md` e l'ho messa in stage. Nessun commit, perché il merge è in corso; nessuna lezione nuova.
+
 ## §5 DELTA TEST DEL MOTORE
 
 - Nessuna modifica a `gas.py` né ai test del kernel; suite del kernel non rieseguita (il diff tocca solo i client voce e i loro test).
@@ -147,17 +174,18 @@ Memoria: la riga #1023-S-merge è in coda a /tmp/claude-0/-home-user-Gas/bbb95bf
 Run sul branch al momento della scrittura (`gh api repos/Gasss23/Gas/actions/runs?branch=claude/voce-sigterm-client`):
 
 ```
+50233723636 verifica-bot e717655b completed success
+50233721416 CI e717655b completed success
 50231643270 verifica-bot 818e1682 completed success
-50231625614 verifica-bot 818e1682 completed skipped
-50231623771 CI 818e1682 completed success
 ```
 
-- b491a5bc e 818e1682: pushati insieme; run su 818e1682 (verifica-bot e handoff-check success; unit-suite vedi sopra).
-- 0c5f4cb7 (merge della #494) e commit di fine-task: run non ancora disponibili alla scrittura dell'handoff.
+- e717655b (fine-task precedente): unit-suite, handoff-check e verifica-bot success.
+- a48b4e5a (merge della #505) e commit di fine-task: run non ancora disponibili alla scrittura dell'handoff.
 
 ## §7 RISERVE APERTE
 
 - Su 818e1682 (tutte BASSE/COSMETICHE, per la PR dopo): bot V-1 (la pagina non gira sotto launchd: chiudere il Terminale manda un SIGHUP che salta atexit), verifica esterna V-1 e secondo passaggio di M1 (dopo il primo SIGTERM gli altri sono ignorati: se l'uscita si pianta serve SIGKILL; SIG_IGN ereditato dai processi lanciati dopo), M1 (il segno si consuma se token() la chiama un altro thread; piccola finestra prima del gestore in ascolto.py), verifica esterna V-3 (tempo dei test).
+- Su e717655b, bot (BASSE, per la PR dopo): le riserve di 818e1682 stanno nel §7 e non nello stato; un 401 al lungo a modo vecchio appena scaduto non si ripete (turno perso, finestra di millisecondi); COSMETICA, «~17 s» è una stima non misurata. R-1024SM-1 COSMETICA (frase dello stato ripetuta).
 - R-1023SM-1 chiusa qui (elenco delle PR aperte ricontrollato via API).
 
 - R-1022S-1 BASSA: `_aspetta_riga` nei test end-to-end usa una lettura bloccante: un figlio piantato fa restare appeso il test.
