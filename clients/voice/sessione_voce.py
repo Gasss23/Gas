@@ -18,10 +18,13 @@ all'ora del server, condivise tra ascolto e pagina, quindi un server voce in cra
 ripetizione può tenere la voce ferma fino a un'ora (R-1011SM-1); il lock resta preso
 durante un'apertura (al più il timeout dell'apertura), gli altri thread aspettano, anche
 chiudi all'uscita (R-1013S-1: l'uscita può aspettare qualche secondo in più); un filo
-ancora vivo dopo chiudi può riaprire una sessione che resta aperta (R-1013S-2).
-All'uscita la sessione si chiude (chiudi, registrata con atexit dai client): un SIGTERM
-non gestito (launchd) o un kill non passano da atexit, e la sessione resta viva fino alla
-scadenza.
+ancora vivo dopo chiudi può riaprire una sessione che resta aperta (R-1013S-2); il segno
+«lungo appena rifiutato» si spegne alla prima token() dopo da_riprovare: se è quella di un
+altro filo (la conferma) e non della ripetizione, la ripetizione col server vecchio parte
+col lungo (un tentativo in più che conta per il blocco dell'IP).
+All'uscita la sessione si chiude (chiudi, registrata con atexit dai client). Il SIGTERM con
+cui launchd ferma i client diventa un Ctrl-C (sigterm_come_ctrl_c), quindi passa da atexit;
+un kill -9 invece no, e la sessione resta viva fino alla scadenza.
 
 Solo libreria standard; nessun token nei log. Thread-safe (l'ascolto scarica la conferma in
 un filo a parte)."""
@@ -30,6 +33,7 @@ from __future__ import annotations
 import json
 import logging
 import re
+import signal
 import threading
 import time
 from typing import Any, Callable, Dict, Optional, Tuple
@@ -78,6 +82,11 @@ class SessioneVoce:
         lungo solo con un server vecchio, altrimenti "" (vedi il docstring del modulo)."""
         with self._lock:
             adesso = self._adesso()
+            # R-1014S-1 e bot #501 V-2: il segno «lungo appena rifiutato» vale solo per QUESTA
+            # chiamata (la ripetizione dopo da_riprovare): si spegne qualunque strada prenda
+            # (sessione in cache, apertura rifiutata, rete, 429, risposta non valida), e conta
+            # solo se l'apertura risponde ancora 404
+            rifiutato, self._lungo_rifiutato = self._lungo_rifiutato, False
             if adesso < self._vecchio_fino:
                 return self._lungo
             margine = min(MARGINE_S, self._durata / 2)
@@ -96,7 +105,6 @@ class SessioneVoce:
                         and isinstance(durata, int) and not isinstance(durata, bool)
                         and durata > 0):
                     self._tok, self._durata = tok, float(durata)
-                    self._lungo_rifiutato = False
                     self._scade = adesso + durata
                     log.info("sessione voce aperta (scade tra %d s)", durata)
                     return tok
@@ -111,8 +119,7 @@ class SessioneVoce:
                 # la ripetizione parte col Bearer vuoto, che non conta per il blocco dell'IP.
                 # R-1013S-3: il segno vale solo per questa ripetizione, poi si spegne (se
                 # restasse acceso, ogni 10 minuti una richiesta col lungo buono partirebbe vuota)
-                if self._lungo_rifiutato:
-                    self._lungo_rifiutato = False
+                if rifiutato:
                     return ""
                 return self._lungo
             else:
@@ -135,7 +142,10 @@ class SessioneVoce:
             if usato and usato == self._tok:
                 self._tok, self._scade, self._riprova_da = None, 0.0, 0.0
                 return True
-            if usato and usato == self._lungo and self._vecchio_fino and not self._lungo_rifiutato:
+            # bot #501 V-2: solo col modo «server vecchio» ancora valido; scaduto, la prossima
+            # richiesta riapre da sé (ripetere qui manderebbe il lungo una seconda volta)
+            if (usato and usato == self._lungo and self._adesso() < self._vecchio_fino
+                    and not self._lungo_rifiutato):
                 self._vecchio_fino, self._lungo_rifiutato = 0.0, True
                 return True
             if not usato and self._riprova_da and self._ultimo_codice == 0:
@@ -173,6 +183,39 @@ class SessioneVoce:
         with self._lock:
             if token and token == self._tok:
                 self._tok, self._scade, self._riprova_da = None, 0.0, 0.0
+
+
+def sigterm_come_ctrl_c() -> Optional[Tuple[Any, Any]]:
+    """launchd ferma i client col SIGTERM, che di serie non passa da atexit (la sessione
+    resterebbe aperta 12 ore). Qui il SIGTERM diventa un Ctrl-C (KeyboardInterrupt): il client
+    esce dalla stessa strada del Ctrl-C e atexit chiude la sessione. Dal primo SIGTERM gli altri
+    si ignorano, per non interrompere l'uscita. Solo nel thread principale e solo sopra il
+    gestore di serie. Ritorna (gestore di prima, gestore nuovo) per rimetti_sigterm, o None."""
+    try:
+        if (threading.current_thread() is not threading.main_thread()
+                or signal.getsignal(signal.SIGTERM) is not signal.SIG_DFL):
+            return None
+
+        def _esci(signum: int, frame: Any) -> None:  # noqa: ARG001
+            signal.signal(signal.SIGTERM, signal.SIG_IGN)
+            raise KeyboardInterrupt
+
+        return signal.signal(signal.SIGTERM, _esci), _esci
+    except Exception as e:  # §9: senza gestore il SIGTERM ferma il client come prima
+        log.warning("gestore del SIGTERM non installato (%s)", type(e).__name__)
+        return None
+
+
+def rimetti_sigterm(installato: Optional[Tuple[Any, Any]]) -> None:
+    """Rimette il gestore di prima, ma solo se il SIGTERM non è ancora arrivato: dopo il
+    primo SIGTERM resta «ignora» fino alla fine dell'uscita (atexit compreso)."""
+    if installato is None:
+        return
+    try:
+        if signal.getsignal(signal.SIGTERM) is installato[1]:
+            signal.signal(signal.SIGTERM, installato[0])
+    except Exception as e:  # §9
+        log.warning("gestore del SIGTERM non rimesso (%s)", type(e).__name__)
 
 
 def connessione_interrotta(errore: BaseException) -> bool:
