@@ -48,6 +48,8 @@ NB: la riga di `reports/handoff.md` porta `n/d` (il suo conteggio non è misurab
 ## §3 GIT LOG --ONELINE (sessione)
 
 ```
+437efd62 docs(fine-task): verdetto #1020 riemesso per il gate B, PR #508
+c3cc4eaf docs(fine-task): report della fetta /fida da Telegram e contaminazione per sessione, PR #508
 bd5e4647 Merge origin/main (70ce3b92: #506 riserve basse SIGTERM nei client voce) in claude/fida-da-telegram
 3740fdfd chore(revisore): memoria review #1022 — APPROVATO CON RISERVE
 58afb675 fix(contaminazione): avviso della sessione anche sui turni in errore, riserve #1021
@@ -379,7 +381,10 @@ Run sul branch al momento della scrittura (`gh api repos/Gasss23/Gas/actions/run
 50249899825 CI bd5e4647 in_progress null
 ```
 
-- bd5e4647 (testa del primo push, merge della #506): CI in corso alla scrittura; verifica-bot saltato (PR ancora senza etichetta `verifica`).
+Check sullo SHA bd5e4647 (`gh api …/commits/bd5e4647/check-runs`): handoff-check failure, unit-suite in corso, verifica/esito/smista skipped.
+
+- bd5e4647 (testa del primo push, fatto per aprire la PR prima dei report): handoff-check failure atteso (a quello SHA l'handoff era ancora quello di main, senza la sessione); unit-suite in corso alla scrittura; verifica-bot saltato (PR ancora senza etichetta `verifica`).
+- c3cc4eaf, 437efd62 (fine-task): nessuna run su questi SHA (mai pushati da soli).
 - 6f2f1b06, d4505ae4, c0227dc2, 769b162b, 9c084382, 8b4b29a6, 58afb675, 3740fdfd: nessuna run su questi SHA (pushati insieme, la run testa solo la testa bd5e4647).
 - Commit di fine-task: run non ancora disponibile alla scrittura dell'handoff.
 
