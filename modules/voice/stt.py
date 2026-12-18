@@ -418,11 +418,15 @@ def transcribe_audio(
     """Trascrive audio via Groq Whisper. Ritorna il testo trascritto.
 
     Raises:
-        GroqSTTError:        se Groq risponde con status != 200
+        GroqSTTError:        se Groq risponde con status != 200, o (status 429, senza
+                             chiamata) col tetto giornaliero delle trascrizioni raggiunto (R8)
         TrascrizioneIncerta: V6, testo probabilmente sbagliato (vedi _motivo_incerta)
         OSError:             in caso di errore di rete/timeout
     Non logga i byte audio né la chiave API.
     """
+    from modules.voice import tetto  # R8: tetto giornaliero delle trascrizioni, spento di default
+    if not tetto.consuma(tetto.STT, 1):
+        raise GroqSTTError(429, tetto.MOTIVO_STT)
     body, multipart_ct = _build_multipart(audio_bytes, filename)
     headers = {
         "Authorization": f"Bearer {api_key}",
