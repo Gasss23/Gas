@@ -23,14 +23,16 @@
 
 ## §2 GIT DIFF --STAT (sessione)
 
+BASE = 0cae26ae (merge-base con main dopo il merge della #493 nel ramo).
+
 ```
- .claude/agents/memoria_revisore.md |   4 ++++
+ .claude/agents/memoria_revisore.md |   6 ++++++
  modules/voice/server.py            |  77 ++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++---------------
- reports/diff_sessione.md           |  28 ++++++++++++++++------------
+ reports/diff_sessione.md           |  24 +++++++++++++++++-------
  reports/handoff.md                 | n/d
  reports/proposta_voce_sicura.md    |   3 ++-
- reports/stato_progetto.md          |   4 ++--
- reports/ultimo_report.md           |  32 ++++++++++++++------------------
+ reports/stato_progetto.md          |  10 +++++-----
+ reports/ultimo_report.md           |  40 ++++++++++++++++++++++++----------------
  tests/test_unit_voice_server.py    | 149 +++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++----------
 ```
 
@@ -39,13 +41,17 @@ NB: la riga di `reports/handoff.md` porta `n/d` (il suo conteggio non è misurab
 ## §3 GIT LOG --ONELINE (sessione)
 
 ```
+c345217c Merge origin/main (#493) in claude/voce-sessione-basse
+d594d2c2 docs(fine-task): handoff della #498 dopo il merge di main (#497)
+ba0ea30a Merge origin/main (#497) in claude/voce-sessione-basse
+cb16e8a2 docs(fine-task): report della fetta riserve basse dei token di sessione, PR #498
 0b5e280c fix(voce): revoca che non rivive con l'orologio indietro, finestra delle aperture, «chiudi tutte» azzera il tetto (R-1005S-1/2/3)
 c41b6ecf chore(revisore): memoria review #1007 — APPROVATO CON RISERVE
 fe4a9283 fix(voce): riserve basse della #496 nel server voce: scadenza su orologio, sessione chiusa ricordata, sessioni vive mai fatte uscire, tetto alle aperture
 b81e6070 chore(revisore): memoria review #1005 — APPROVATO CON RISERVE
 ```
 
-NB: il commit di fine-task che contiene questo file non compare in questo log, per costruzione.
+NB: il commit di fine-task che contiene questo file non compare in questo log, per costruzione. d594d2c2 conteneva solo `reports/stato_progetto.md` (handoff e report rimasti fuori per un comando bloccato dal gate): li porta questo commit di fine-task.
 
 ## §4 VERDETTO DEL REVISORE (per commit motore)
 
@@ -126,9 +132,50 @@ Wall of Shame e guardrail: il delta non tocca kernel, provider, history, `_get_w
 
 Il verdetto #1005-S è stato consegnato prima di questo: questo è il verdetto del delta.
 
+Commit ba0ea30a (merge di origin/main 6fe062ed, la #497, nel ramo): review #1009-S-merge, verdetto integrale:
+
+## VERDETTO: APPROVATO CON RISERVE
+
+Review #1009-S-merge. È il merge in corso di origin/main 6fe062ed (la #497, firme a voce) nel ramo `claude/voce-sessione-basse` (PR #498, HEAD cb16e8a2, base 1ec9cf8e). Ho lavorato solo nel worktree wt498 e non ho toccato /home/user/Gas. Ho letto CLAUDE.md, le sezioni rilevanti di reports/stato_progetto.md e la coda della memoria.
+
+**Elementi esaminati**
+- `modules/voice/server.py:979` — `_apri_sessione` (tetto di aperture, 429 quando le sessioni vive sono piene), portato dal ramo. Rischio: che il merge abbia perso o mescolato codice della #498. Lo staged contro HEAD dà diff vuoto, il file è identico al ramo — **ok**.
+- `modules/voice/server.py:688` — `_ricordo_fino` (fino a quando si ricorda una sessione scaduta o chiusa). Rischio: che vada in conflitto con la #497, che usa lo stesso modulo. La #497 non tocca server.py. Le uniche cose che bot.py importa dal server (`_USO_FORTE_PARLATO`, `cervello_voce`, `istruzione_turno_voce`, `parte_parlata`, vedi `modules/telegram/bot.py:1509` e `modules/telegram/bot.py:1607`, citazioni di contesto) la #498 non le tocca — **ok**.
+- `tests/test_unit_voice_server.py:2961` — `test_chiudi_una_sessione_o_tutte`, portato dal ramo. Lo staged contro HEAD dà diff vuoto, e i test passano dopo il merge — **ok**.
+- `modules/telegram/bot.py:1460`, `tests/test_unit_telegram_voce.py` e `reports/design_cancello.md` — portati da main. Lo staged contro 6fe062ed dà diff vuoto per tutti e tre — **ok**.
+- Nessun file di codice è toccato da entrambi i lati: dal merge-base 1ec9cf8e il ramo tocca server.py e il suo test, main tocca bot.py e il suo test. I file in comune sono solo report e memoria — **ok**.
+- `reports/stato_progetto.md:107` — regola 3 di lavoro_parallelo, verificata per singola riga:
+  - in «PR aperte» tolte le righe #495 e #497;
+  - tenuta la riga #498;
+  - tenuta la riga riserve della #496 del ramo, più aggiornata; dice «mergiata», quindi R-1006VM-1 è chiusa;
+  - aggiunta la riga di riserve BASSE della #497, che corrisponde a quanto registrato in memoria (#1001–#1006-VOCE): IPv6 e forme senza «:», commenti «non inoltrato», righe vuote nei test.
+  - handoff, ultimo_report e diff_sessione sono quelli del ramo: nessuna differenza contro HEAD.
+  - Nessun marcatore di conflitto, `git diff --cached --check` pulito — **ok, con una riserva cosmetica (sotto)**.
+- `.claude/agents/memoria_revisore.md` — rispetto a main aggiunge solo #1006-VOCE-merge, #1005-S e #1007-S (con le loro due lezioni). Rispetto a HEAD aggiunge solo #1001..#1004-VOCE e #1006-VOCE-merge. Nessuna riga duplicata — **ok**.
+- Test: `tests/test_unit_voice_server.py` e `tests/test_unit_telegram_voce.py` danno **434 passed, 0 failed** (305 s) — **ok**.
+- Nel testo nuovo non ci sono IP che non siano di loopback: la riga della #497 descrive le forme a parole, e l'unico IP è 127.0.0.1, già presente nella riga della #496.
+
+**Riserve**
+- **R-1009SM-1, COSMETICA**: in `reports/stato_progetto.md` la riga «Ultimo aggiornamento» è ferma al 17-12, e #496/#497 non sono nell'elenco delle mergiate in testa a «PR aperte». Le loro righe di riserve dicono comunque «mergiata il 18-12». Si può sistemare nel fine-task della #498.
+
+**Cosa non ho verificato**
+- La suite completa (kernel, CRM, bot e il resto): ho eseguito solo i due file di test dei moduli toccati dal merge. Il resto non cambia rispetto alle due teste, già verificate.
+- Il testo esatto delle riserve della #497 rispetto ai commenti del bot e della verifica esterna su GitHub: l'ho confrontato solo con la memoria del revisore, non con l'API.
+- Il comportamento sul Mac del server voce: non è riproducibile qui.
+
+**Memoria e stato del worktree**
+- Ho aggiunto la riga contatore #1009-S-merge in coda a `/tmp/claude-0/-home-user-Gas/bbb95bff-21f7-5fb1-9612-e74ec6e464ca/scratchpad/wt498/.claude/agents/memoria_revisore.md` e l'ho messa in staging, così entra nel commit del merge.
+- Non ho eseguito `commit_memoria_revisore.sh`: durante un merge il `commit -o` non è possibile.
+- L'hash del diff staged citato nella riga (c4980ab7) è stato calcolato prima di aggiungere la riga di memoria.
+- Nessun mutante nel worktree, nessun commit fatto.
+- Nessuna lezione nuova.
+
+Commit c345217c (merge di origin/main 0cae26ae, la #493, solo report e memoria): nessun file del perimetro di review, revisore non richiesto.
+
 ## §5 DELTA TEST DEL MOTORE
 
 - Nessuna modifica a `gas.py` né ai test del kernel; la suite del kernel non è stata rieseguita (il diff tocca solo il server voce).
+- Dopo il merge della #497 (review #1009-S-merge): `tests/test_unit_voice_server.py` + `tests/test_unit_telegram_voce.py` 434 passed, 0 FAIL.
 - `tests/test_unit_voice_server.py`: 271 passed sul diff finale (263 su main), 0 FAIL.
 
 ## §6 STATO CI
@@ -136,15 +183,22 @@ Il verdetto #1005-S è stato consegnato prima di questo: questo è il verdetto d
 Run sul branch al momento della scrittura (`gh api repos/Gasss23/Gas/actions/runs?branch=claude/voce-sessione-basse`):
 
 ```
+50199386737 verifica-bot d594d2c2 completed success
+50199383885 CI d594d2c2 completed success
+50196752941 verifica-bot cb16e8a2 completed success
+50196734765 verifica-bot cb16e8a2 completed skipped
+50196731684 CI cb16e8a2 completed success
 50196652413 verifica-bot 0b5e280c completed skipped
-50196642878 CI 0b5e280c in_progress null
+50196642878 CI 0b5e280c completed failure
 ```
 
-- 0b5e280c: run elencate sopra (primo push del ramo).
-- b81e6070, fe4a9283, c41b6ecf: nessuna run propria (pushati insieme a 0b5e280c).
-- Commit di fine-task: run non ancora disponibile alla scrittura dell'handoff.
+- 0b5e280c: CI failure (handoff non ancora aggiornato, prima del fine-task); chiusa da cb16e8a2 (CI e verifica-bot success).
+- ba0ea30a e d594d2c2: pushati insieme, run su d594d2c2 (CI e verifica-bot success); nessuna run propria su ba0ea30a.
+- c345217c (merge della #493) e commit di fine-task: run non ancora disponibili alla scrittura dell'handoff.
 
 ## §7 RISERVE APERTE
+
+- R-1009SM-1 COSMETICA (merge della #497): «Ultimo aggiornamento» e mergiate in stato_progetto non aggiornati; chiusa in questo commit di fine-task.
 
 - R-1007S-1 BASSA: manca il test che riusa una sessione chiusa dopo una nuova apertura (mutante «senza abs» vivo).
 - COSMETICA #1007-S: a memoria piena, tra le chiuse esce per prima quella chiusa più di recente.

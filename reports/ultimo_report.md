@@ -22,3 +22,12 @@ Sotto-chat di M1, ramo `claude/voce-sessione-basse`, PR #498.
 ## Anomalie
 
 - Per committare il merge della #497 in una worktree separata, il gate di review (che guarda `/home/user/Gas`) ha richiesto di committare prima questo ramo. Ho committato il diff della #1005-S con le sue riserve, poi le ho chiuse nel delta della #1007-S.
+
+## Riallineamenti a main (18-12)
+
+1. Merge di origin/main 6fe062ed (la #497) nel ramo, commit ba0ea30a: nessun file di codice toccato da entrambi i lati; report con la regola 3 (tolte da «PR aperte» #495 e #497, aggiunta la riga delle riserve basse della #497). Review #1009-S-merge APPROVATO CON RISERVE, una sola COSMETICA (R-1009SM-1, «Ultimo aggiornamento» e mergiate nello stato), chiusa in d594d2c2. Test voce server + Telegram voce: 434 passed, 0 failed.
+2. Merge di origin/main 0cae26ae (la #493 della chat CRM, solo documenti) nel ramo, commit c345217c: solo report e memoria, nessun file del perimetro di review (revisore non richiesto). Stato: #493 tra le mergiate, verdetti del bot portati dalla chat CRM tenuti, riga #498 e riserve #497/#496 del ramo.
+
+## Anomalia
+
+- Il commit d594d2c2 («handoff della #498 dopo il merge di main») conteneva solo `reports/stato_progetto.md`: il comando che metteva in stage handoff e report era stato bloccato dal gate di review, e il commit successivo è partito senza. Handoff e report aggiornati arrivano in questo commit di fine-task.
