@@ -1,13 +1,13 @@
 # HANDOFF — Dossier di fine sessione
 
-**Sessione:** 2026-12-18 — Prova M1: `in_sottofondo` da Telegram e terminale (#490), riallineata a main 83df60eb dopo il merge della #488
+**Sessione:** 2026-12-18 — Prova M1: `in_sottofondo` da Telegram e terminale (#490), riallineata a main 1ec9cf8e (#488 e #496 mergiate)
 
-Sotto-chat di M1, priorità dell'operatore del 17-12 «autonomia di lavoro»: far riuscire da sola la prova M1 della roadmap («trova 10 potenziali clienti di tipo X e salvali in rubrica con la fonte», zero domande). PR #490 (ramo `claude/sottofondo-da-telegram`), seconda fetta della catena #488 → #490 → #491 → #494. La #488 è mergiata (83df60eb, 18-12): questo dossier copre il diff della sola #490 rispetto a main 83df60eb. Questo giro: merge della #488 riallineata da M1 a main 3cd44faf (porta #492 e #495), poi merge di main 83df60eb (nessuna modifica di contenuto).
+Sotto-chat di M1, priorità dell'operatore del 17-12 «autonomia di lavoro»: far riuscire da sola la prova M1 della roadmap («trova 10 potenziali clienti di tipo X e salvali in rubrica con la fonte», zero domande). PR #490 (ramo `claude/sottofondo-da-telegram`), seconda fetta della catena #488 → #490 → #491 → #494. La #488 (83df60eb) e la #496 (1ec9cf8e) sono mergiate: questo dossier copre il diff della sola #490 rispetto a main 1ec9cf8e. Giri di riallineamento: merge della #488 riallineata da M1 a main 3cd44faf (porta #492 e #495), merge di main 83df60eb (nessuna modifica di contenuto), merge di main 1ec9cf8e (porta la #496, server voce; review #1009-R7-merge).
 
 ## §0 DECISIONI UMANE RICHIESTE
 
-1. Merge della PR #490 (https://github.com/Gasss23/Gas/pull/490), dopo CI, bot e verifica esterna sull'head nuovo. Secondo la regola di CLAUDE.md §10 (merge autonomo con riserve solo BASSE/COSMETICHE): la V-2 MEDIA della verifica esterna su ef046378 è la decisione 12, decisa da M1 su delega il 17-12; la V-1 MEDIA (conflitto con main) è chiusa da questo riallineamento.
-2. Decisione 12 (`in_sottofondo` a testo senza firma a finestra pulita): decisa da M1 su delega, 17-12; l'operatore può cambiarla. Limite R-1006R7M-2 (chat ammesse con più persone o messaggi inoltrati) nel testo della decisione.
+1. Merge della PR #490 (https://github.com/Gasss23/Gas/pull/490) dopo CI e bot sull'head nuovo. M1 il 18-12: la MEDIA della verifica esterna (V-1 su 70157977) è la decisione 12, confermata da M1 su delega, quindi non blocca; il merge lo fa M1.
+2. Decisione 12 (`in_sottofondo` a testo senza firma a finestra pulita): decisa da M1 su delega, 17-12; l'operatore può cambiarla. Il limite R-1006R7M-2 (chat ammesse con più persone o messaggi inoltrati) si chiude nella #494 (solo da un messaggio dell'operatore).
 
 ## §1 SCOPE & ESITO FETTE
 
@@ -16,6 +16,7 @@ Sotto-chat di M1, priorità dell'operatore del 17-12 «autonomia di lavoro»: fa
 - **Riallineamento a main 57bb9871** (attraverso la #488): `FATTA` (sessione precedente), review #1004-R7-merge.
 - **Riallineamento a main 3cd44faf e poi 83df60eb** (#492, #495, #488 mergiata): `FATTA`. Merge della #488 riallineata da M1 (83d16430), review #1006-R7-merge APPROVATO CON RISERVE (codice tutto da main; conflitti solo nei report). Poi merge di main 83df60eb senza modifiche di contenuto.
 - **Stato**: `FATTA`. #488, #492 e #495 tra le mergiate; PR aperte ricontrollate via API (#497 aggiunta); decisione 12 «decisa da M1 su delega»; verdetti di bot e verifica esterna su ef046378 e del bot #488 su 83d16430 nelle riserve R7 (R-1006R7M-1).
+- **Riallineamento a main 1ec9cf8e** (#496, server voce): `FATTA`, merge dbafa1f3, review #1009-R7-merge APPROVATO CON RISERVE (codice tutto da main; conflitti solo nello stato, nessuna riga della #496 persa). Nello stato: #496 tra le mergiate, il verdetto del bot sull'head finale della #496 (R-1009R7M-1), i verdetti su 70157977 (R-1009R7M-2), la #496 in «Da fare sul Mac».
 - **Verifica esterna sull'head nuovo**: `DEFERITA — si lancia dopo il push di questo commit`.
 - **Strumento web per la prova M1**: `DEFERITA — accendere il browser sul server è una decisione dell'operatore (roadmap R6)`.
 - **Prova dal vero sul Mac**: `DEFERITA — dopo il merge della catena`.
@@ -23,24 +24,27 @@ Sotto-chat di M1, priorità dell'operatore del 17-12 «autonomia di lavoro»: fa
 ## §2 GIT DIFF --STAT (sessione)
 
 ```
- .claude/agents/memoria_revisore.md |  12 ++++++++++
- gas.py                             |  54 ++++++++++++++++++++++++++++++++++-----------
- modules/sottofondo/__init__.py     |  72 ++++++++++++++++++++++++++++++++++++++++++++++++------------
+ .claude/agents/memoria_revisore.md |  13 +++++++++++++
+ gas.py                             |  54 ++++++++++++++++++++++++++++++++++++++++-------------
+ modules/sottofondo/__init__.py     |  72 ++++++++++++++++++++++++++++++++++++++++++++++++++++++++--------------
  reports/bacheca.md                 |   1 +
- reports/diff_sessione.md           |  17 +++++++--------
+ reports/diff_sessione.md           |  24 +++++++++++-------------
  reports/handoff.md                 | n/d
  reports/roadmap.md                 |   4 ++--
- reports/stato_progetto.md          |  25 +++++++++++----------
- reports/ultimo_report.md           |  38 +++++++++++++-------------------
- tests/test_unit_kernel.py          |  91 +++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++---------------
- tests/test_unit_sottofondo.py      | 152 ++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++-
+ reports/stato_progetto.md          |  32 +++++++++++++++++---------------
+ reports/ultimo_report.md           |  35 ++++++++++++++++------------------
+ tests/test_unit_kernel.py          |  91 +++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++------------------
+ tests/test_unit_sottofondo.py      | 152 +++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++-
 ```
 
-NB: regola «n/d»: il conteggio di `reports/handoff.md` non è misurabile mentre lo si scrive, e la riga di totale è tolta. Base: `git merge-base origin/main HEAD` = 83df60eb.
+NB: regola «n/d»: il conteggio di `reports/handoff.md` non è misurabile mentre lo si scrive, e la riga di totale è tolta. Base: `git merge-base origin/main HEAD` = 1ec9cf8e.
 
 ## §3 GIT LOG --ONELINE (sessione)
 
 ```
+4630f835 chore(revisore): memoria review #1009 — APPROVATO CON RISERVE
+dbafa1f3 Merge origin/main (1ec9cf8e, #496 server voce) in claude/sottofondo-da-telegram (#490)
+70157977 docs(fine-task): #490 riallineata a main 83df60eb dopo il merge della #488 — handoff con #1006-R7-merge, decisione 12 decisa da M1, verdetti sull'head nello stato
 47ef1b65 Merge origin/main (83df60eb, #488 mergiata) in claude/sottofondo-da-telegram (#490)
 e47e9439 chore(revisore): memoria review #1006 — APPROVATO CON RISERVE
 4af3831d Merge origin/claude/prova-m1-autonomia (#488 riallineata a main 3cd44faf: #492, #495) in claude/sottofondo-da-telegram (#490)
@@ -261,6 +265,56 @@ Ho esaminato il merge in corso di `origin/claude/prova-m1-autonomia` (83d16430) 
 - Ho scritto in coda a /home/user/Gas/.claude/agents/memoria_revisore.md la riga `#1005-R7-merge` e due lezioni (3 righe, solo nel working tree, NON in staging). #1005 è libero su tutti i rami remoti; #1000-#1004 sono già usati da #491, #494, #497 e dal CRM. La salvi tu dopo il merge con `bash scripts/commit_memoria_revisore.sh`.
 - Se correggi lo stato per R-1005R7M-1, R-1005R7M-2 o le cosmetiche, il diff staged cambia hash (ora ffb6c42f…). Il marcatore va rigenerato su quel diff secondo il gate.
 
+### Review #1009-R7-merge (merge di origin/main 1ec9cf8e in questo ramo, commit dbafa1f3)
+
+Nota fuori dal verdetto: il primo testo di questa review (stesso esito e stesse riserve) aveva una sola citazione `path:riga` di file del diff di sessione e il gate B (`scripts/check_verdetto.py`) lo ha rifiutato; su richiesta il revisore lo ha RIEMESSO con le citazioni del codice della #490 (righe dell'HEAD 4630f835). Qui sotto il verdetto riemesso, incollato com'è; il primo resta nella trascrizione della sessione.
+
+## VERDETTO: APPROVATO CON RISERVE
+
+Riemetto la review #1009-R7-merge con lo stesso esito, le stesse riserve e lo stesso contenuto. Aggiungo solo le citazioni del codice della #490, che è nel diff di sessione (worktree rispetto a origin/main 1ec9cf8e), con le righe dell'HEAD attuale 4630f835. Le citazioni di `modules/voice/server.py` e di `reports/` restano come contesto e le ho controllate a quello stesso HEAD. Non ho modificato nessun file e non ho toccato la memoria.
+
+Il lavoro rivisto è il merge di origin/main 1ec9cf8e (#496, token di sessione del server voce) in `claude/sottofondo-da-telegram` (PR #490, HEAD di allora 70157977, base 83df60eb). Il diff staged era di 6 file, +275/−9, con sha256 5840b8b7: uguale prima e dopo la review, e nessuna voce era rimasta da risolvere.
+
+**Elementi esaminati**
+1. `gas.py:6367`: `run_turn` mette `_turno_voce = bool(voce and not effimero)` a partire dal parametro `voce` della firma (`gas.py:6315`). Rischio esaminato: la #496 cambia chi arriva a `run_turn` con `voce=True`. Esito ok. Il server voce passa ancora `kw["voce"] = True` per l'audio (`modules/voice/server.py:1220`, contesto, riga non toccata dalla #496). Un client entrato con un token di sessione segue la stessa strada di chi usa il token lungo. Le due rotte nuove di sessione rispondono prima del kernel (`modules/voice/server.py:1014`, contesto), quindi non aprono un turno e non toccano `_turno_voce`.
+2. `gas.py:6041`: `in_sottofondo` chiama `sottofondo.accoda(..., voce=bool(getattr(self, "_turno_voce", False)))`. Rischio esaminato: un compito nato a voce dal server voce dopo il merge. Esito ok: il flag arriva intatto dal punto 1. La strada della firma resta il limite già noto, R-995R7-1, che non cambia con la #496.
+3. `modules/sottofondo/__init__.py:1004` e `modules/sottofondo/__init__.py:1040`: `accoda` scrive il campo `"voce"` nel compito. Rischio esaminato: un conflitto con la #496. Esito ok: il file è identico a HEAD e main non lo tocca.
+4. `modules/sottofondo/__init__.py:1445`: `da_leggere` salta i compiti con `voce` diverso da True. Lo usa il server voce in `_compiti_finiti` (`modules/voice/server.py:1366`, contesto), che la #496 non tocca. Rischio esaminato: il filtro della #490 perso o aggirato nel server dopo il merge. Esito ok. `tests/test_unit_sottofondo.py:2660` (`test_da_leggere_solo_i_compiti_nati_a_voce`) è nei 513 passed sull'indice esportato. Resta valida la cosmetica R-995R7-2 sul tetto LETTI_MAX, già tracciata.
+5. Il server voce, il suo test e `reports/proposta_voce_sicura.md` (toccati solo da main) sono identici a main byte per byte. Handoff, ultimo_report, diff_sessione, bacheca, `gas.py` e sottofondo sono uguali a HEAD. Roadmap e memoria sono un `git merge-file` pulito uguale all'indice; la memoria torna anche come multiinsieme esatto, con U+2028 a 3. Esito ok.
+6. Le righe della #496 nello stato, controllate come richiesto. Esito ok: le 4 righe che main aggiunge sono tutte nell'indice.
+   - La voce d'intestazione è intatta.
+   - La riga «PR aperte» è diventata la riga delle mergiate (`reports/stato_progetto.md:60`). Si perdono solo il nome del ramo, la data del secondo passaggio e il grassetto.
+   - Le riserve (`reports/stato_progetto.md:110`) sono identiche a main, salvo «(aperta)» → «(mergiata il 18-12, 1ec9cf8e)».
+   - «PR aperte» (`reports/stato_progetto.md:77`) coincide con l'API: #497, #494, #493, #491, #490, #413.
+   - Gli SHA e le ore di merge di #492, #495, #488 e #496 sono verificati via API.
+7. Wall of Shame: nelle righe aggiunte a `modules/` e `tests/` non c'è slicing della storia né uso di history. Esito ok.
+
+Test sull'indice esportato:
+- kernel: 1404 PASS, 0 FAIL, rc 0
+- `test_unit_voice_server` + `test_unit_sottofondo`: 513 passed
+
+**Riserve**
+- **R-1009R7M-1 BASSA** (lezioni del 2026-12-12 e del 2026-12-14, ricaduta). Il verdetto del bot sull'head finale della #496 (91e76beb, 00:15Z, APPROVATO CON RISERVE) è arrivato dopo l'ultimo commit della PR e non è né su main né nell'indice. Contiene:
+  - V-1 BASSA: chiudere una sola sessione cancella il token (`modules/voice/server.py:987`, contesto). È un quarto caso di R-999S-2 che non è scritto.
+  - V-4 COSMETICA: `_check_auth` azzera lo stato solo dopo il controllo dell'header (`modules/voice/server.py:845`, contesto).
+
+  Le due voci vanno aggiunte alla riga delle riserve della #496.
+- **R-1009R7M-2 BASSA** (lezioni #1004 e #1006, ricaduta). Al fine-task vanno messi nello stato i verdetti arrivati su 70157977:
+  - Bot: V-1 = R-995R7-1; V-2 COSMETICA, la descrizione della PR è ferma alla #488.
+  - Verifica esterna (issuecomment-7825580065):
+    - **V-1 MEDIA**: la decisione 12 va confermata dall'operatore prima del merge. Con questa MEDIA aperta il merge autonomo esteso non vale: serve il «mergia» dell'operatore.
+    - V-2: chiusa, la unit-suite è success dalle 00:27Z.
+    - V-3 COSMETICA: `modules/gate/gate.py:73`, contesto.
+- **COSMETICA**: la scelta delle 12 ore della #496, delegata a M1, sta solo nella riga delle mergiate, non tra le «Decisioni» come la 12. Il buco c'è già su main.
+- **COSMETICA**: «Da fare sul Mac» non nomina la #496. Il pull e il riavvio del server voce non sono urgenti, perché con i client di oggi non cambia niente. Il riepilogo finale deve comunque dire `git pull`.
+
+**Rischi esclusi**
+- Il comportamento reale sul Mac (server voce coi client veri, proxy della pagina, sospensione con `time.monotonic`): non si può riprodurre qui.
+- I mutanti della #496: non li ho rifatti, perché il codice è byte per byte quello revisionato in #998 e #999-S.
+- Le suite gate, telegram_voce e notte: non rilanciate, perché quei file sono identici a HEAD o a main e nessuno dei due lati li tocca.
+
+Il testo sopra sostituisce quello di prima, che il gate B aveva rifiutato. La riga della memoria resta quella già salvata: `#1009-R7-merge`, commit 4630f835.
+
 ## §5 DELTA TEST DEL MOTORE
 
 `python tests/test_unit_kernel.py` con `HF_HUB_OFFLINE=1` (nel container il modello di embedding non si scarica: T30e in SKIP):
@@ -270,18 +324,21 @@ main 57bb9871:                       === RIEPILOGO: 1396 PASS, 0 FAIL ===
 #488 a2f52889:                       === RIEPILOGO: 1400 PASS, 0 FAIL ===
 #490 7ec8ec4c (su 57bb9871):         === RIEPILOGO: 1404 PASS, 0 FAIL ===
 #490 indice del merge 4af3831d:      === RIEPILOGO: 1404 PASS, 0 FAIL ===
+#490 indice del merge dbafa1f3:      === RIEPILOGO: 1404 PASS, 0 FAIL ===
 ```
 
-La #495 non tocca il kernel: stessi 1404 controlli. +4 nella #490 rispetto alla #488 (T105b1, T105b2, T105b2bis, T105b3; T105b riscritto). `pytest tests/test_unit_sottofondo.py tests/test_unit_telegram_voce.py tests/test_unit_gate.py` sul merge: 1253 passed (+20 test di telegram_voce dalla #495). Il revisore #1006 sull'indice esportato: kernel 1404 PASS, le stesse suite 1253 passed, voice_server/stt/tts/contesto/prova_voci e notte 806 passed. Nessun FAIL.
+La #495 non tocca il kernel: stessi 1404 controlli. +4 nella #490 rispetto alla #488 (T105b1, T105b2, T105b2bis, T105b3; T105b riscritto). `pytest tests/test_unit_sottofondo.py tests/test_unit_telegram_voce.py tests/test_unit_gate.py` sul merge: 1253 passed (+20 test di telegram_voce dalla #495). Il revisore #1006 sull'indice esportato: kernel 1404 PASS, le stesse suite 1253 passed, voice_server/stt/tts/contesto/prova_voci e notte 806 passed. Nessun FAIL. Sul merge dbafa1f3 (main 1ec9cf8e, #496): kernel 1404 PASS; `pytest tests/test_unit_voice_server.py tests/test_unit_sottofondo.py` 513 passed (revisore #1009 sull'indice: gli stessi numeri).
 
 ## §6 STATO CI
 
-- `ef046378` (head precedente della #490): unit-suite, handoff-check e verifica-bot success (bot APPROVATO CON RISERVE: V-1 BASSA, V-2 BASSA, V-3 COSMETICA); verifica esterna APPROVATO CON RISERVE (issuecomment-7824778790).
-- `4af3831d`, `e47e9439`, `47ef1b65`: nessuna run su questi SHA (pushati insieme al commit di fine-task).
+- `70157977` (head precedente della #490): unit-suite, handoff-check e verifica-bot success (bot APPROVATO CON RISERVE: V-1 = R-995R7-1, V-2 COSMETICA descrizione della PR, corretta); verifica esterna APPROVATO CON RISERVE (issuecomment-7825580065: V-1 MEDIA = decisione 12, confermata da M1).
+- `dbafa1f3`, `4630f835`: nessuna run su questi SHA (pushati insieme al commit di fine-task).
 - Commit di fine-task: run non ancora disponibile alla scrittura dell'handoff.
 
 ## §7 RISERVE APERTE
 
+- #1009-R7-merge: R-1009R7M-1 BASSA (bot sull'head finale 91e76beb della #496 assente dallo stato: V-1 BASSA chiudere una sola sessione cancella il token, V-4 COSMETICA): aggiunto nella riga della #496. R-1009R7M-2 BASSA (verdetti su 70157977 della #490 assenti): aggiunti nella riga R7. Cosmetiche: 12 ore della #496 solo tra le mergiate; #496 in «Da fare sul Mac» (aggiunta).
+- #490, verifica esterna su 70157977: V-1 MEDIA = decisione 12 (confermata da M1 su delega il 18-12; limite R-1006R7M-2 chiuso nella #494); V-2 BASSA superata (unit-suite success); V-3 COSMETICA commento di `modules/gate/gate.py:73` (corretto nella #491); V-4 COSMETICA.
 - #1006-R7-merge: R-1006R7M-1 BASSA (verdetti del bot su ef046378 e del bot #488 su 83d16430 mancanti nello stato): chiusa in questo commit. R-1006R7M-2 BASSA (il turno a testo del bot non guarda il mittente: in una chat ammessa con più persone, o con un messaggio inoltrato, un altro può avviare `in_sottofondo` senza firma a finestra pulita): scritta nella decisione 12. Cosmetiche: #497 tra le aperte (aggiunta), V-4 della verifica esterna superata (CI verde su ef046378).
 - #490, verifica esterna su ef046378: V-1 MEDIA chiusa da questo riallineamento; V-2 MEDIA = decisione 12 (decisa da M1 su delega); V-3 BASSA chiusa nella #491; V-4 BASSA superata; V-5 COSMETICA = R-995R7-2/3.
 - #490, bot su ef046378: V-1 BASSA = R-995R7-1; V-2 BASSA chiusa nella #491 (default `voce=False`); V-3 COSMETICA «(in N turni)» con un file `.turni` alterato.
