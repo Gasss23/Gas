@@ -17,6 +17,8 @@ Review: #1038 e #1039 APPROVATO CON RISERVE (aperte solo cosmetiche, nello stato
 
 Test: notte + sottofondo + Telegram voce 841 passed; con la #515 sotto, 853 passed (prova del revisore).
 
+Riallineamento: dopo il merge della #515 il ramo è stato rifatto con rebase sopra main e5734853 (conflitti solo in report, bacheca e memoria del revisore, uniti; codice invariato): notte + sottofondo + Telegram voce + cancello 1707 passed. Nello stato la #515 passa tra le mergiate.
+
 ## Anomalie
 
 - Il revisore della #1038 ha applicato per errore il diff su una copia di lavoro della #515 e lo ha tolto subito; controllato: la copia era identica alla patch salvata prima.

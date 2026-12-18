@@ -1,6 +1,6 @@
 # HANDOFF — Dossier di fine sessione
 
-**Sessione:** 2026-12-18 — compiti in sottofondo nel messaggio del mattino della notte (richiesta di M1; sotto-chat di M1)
+**Sessione:** 2026-12-18 — compiti in sottofondo nel messaggio del mattino della notte (richiesta di M1; sotto-chat di M1); ramo riallineato con rebase su main e5734853 dopo il merge della #515
 
 ---
 
@@ -24,18 +24,18 @@
 
 ## §2 GIT DIFF --STAT (sessione)
 
-BASE = 4dbcacca (main dopo il merge della #514).
+BASE = e5734853 (main dopo il merge della #515; il ramo partiva da 4dbcacca ed è stato riallineato con rebase).
 
 ```
  .claude/agents/memoria_revisore.md |   5 +++++
- modules/notte/notte.py             |  61 +++++++++++++++++++++++++++++++++++++++++++++++++++++--------
- modules/sottofondo/__init__.py     |  37 +++++++++++++++++++++++++++++++++++++
+ modules/notte/notte.py             |  61 ++++++++++++++++++++++++++++++++++++++++++++++-------
+ modules/sottofondo/__init__.py     |  37 ++++++++++++++++++++++++++++++++
  reports/bacheca.md                 |   1 +
- reports/diff_sessione.md           |  18 ++++++++----------
+ reports/diff_sessione.md           |  17 ++++++++-------
  reports/handoff.md                 | n/d
- reports/stato_progetto.md          |   4 ++++
- reports/ultimo_report.md           |  32 ++++++++++++--------------------
- tests/test_unit_notte.py           | 119 +++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+ reports/stato_progetto.md          |  10 ++++++---
+ reports/ultimo_report.md           |  34 +++++++++++-------------------
+ tests/test_unit_notte.py           | 119 +++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
 ```
 
 NB: la riga di `reports/handoff.md` porta `n/d` (il suo conteggio non è misurabile mentre si scrive) e la riga di totale è tolta (regola «n/d», decisione dell'operatore del 2026-10-24).
@@ -43,17 +43,20 @@ NB: la riga di `reports/handoff.md` porta `n/d` (il suo conteggio non è misurab
 ## §3 GIT LOG --ONELINE (sessione)
 
 ```
-47a297fb chore(revisore): memoria review #1039 — APPROVATO CON RISERVE
-b661e765 notte: compiti in sottofondo nel mattino solo coi numeri, mai titoli
-4a70eb88 chore(revisore): memoria review #1038 — APPROVATO CON RISERVE
-6043a56d notte: compiti in sottofondo nel messaggio del mattino (prima versione)
+52cc37fb docs(fine-task): report dei compiti in sottofondo nel messaggio del mattino, PR #516
+735753a8 chore(revisore): memoria review #1039 — APPROVATO CON RISERVE
+73174688 notte: compiti in sottofondo nel mattino solo coi numeri, mai titoli
+15ae0b1d chore(revisore): memoria review #1038 — APPROVATO CON RISERVE
+a0449a20 notte: compiti in sottofondo nel messaggio del mattino (prima versione)
 ```
 
-NB: il commit di fine-task che contiene questo file non compare in questo log, per costruzione.
+NB: il commit di fine-task che contiene questo file non compare in questo log, per costruzione. Prima del rebase gli stessi commit erano 6043a56d (= a0449a20), 4a70eb88 (= 15ae0b1d), b661e765 (= 73174688), 47a297fb (= 735753a8) e 6ebb1150 (= 52cc37fb, report riscritti al riallineamento): i verdetti qui sotto citano quegli SHA.
 
 ## §4 VERDETTO DEL REVISORE (per commit motore)
 
-Commit 6043a56d (prima versione, con i titoli): review #1038. Il verdetto originale citava righe valide a 6043a56d che dopo b661e765 non esistono più (il gate B controlla ogni citazione a HEAD): qui sotto la RIEMISSIONE delle sole citazioni fatta dal revisore (stesso esito, stessi finding, regola F-verdetto-ritoccato); il verdetto originale integrale è nel §8, fuori dal §4 perché le sue citazioni non sono verificabili a HEAD.
+Nota sul riallineamento: i verdetti sono stati dati prima del rebase su e5734853 (SHA vecchi nel §3). Le righe citate di `modules/notte/notte.py` e `tests/test_unit_notte.py` valgono ancora (la #515 non ha toccato quei file); in `modules/sottofondo/__init__.py` la #515 ha aggiunto codice prima della funzione nuova, che ora sta 115 righe più in basso (`resoconto` alla riga 2100 invece di 1985): le citazioni di quel file vanno lette sul commit di prima del rebase (735753a8 = 47a297fb). Il codice delle due fette non è cambiato col rebase (conflitti solo nei report, nella bacheca e nella memoria del revisore, uniti).
+
+Commit 6043a56d (= a0449a20, prima versione, con i titoli): review #1038. Il verdetto originale citava righe valide a 6043a56d che dopo b661e765 non esistono più (il gate B controlla ogni citazione a HEAD): qui sotto la RIEMISSIONE delle sole citazioni fatta dal revisore (stesso esito, stessi finding, regola F-verdetto-ritoccato); il verdetto originale integrale è nel §8, fuori dal §4 perché le sue citazioni non sono verificabili a HEAD.
 
 ## VERDETTO: APPROVATO CON RISERVE
 
@@ -117,7 +120,7 @@ Letture obbligatorie fatte: CLAUDE.md, reports/stato_progetto.md (Grep mirato), 
 
 ---
 
-Commit b661e765 (solo numeri, riserve #1038): review #1039, verdetto integrale:
+Commit b661e765 (= 73174688, solo numeri, riserve #1038): review #1039, verdetto integrale:
 
 ## VERDETTO: APPROVATO CON RISERVE
 
@@ -175,23 +178,18 @@ Coerenza col progetto: nessuno slicing della history, nessun output di tool simu
 
 - `tests/test_unit_notte.py`: 7 test nuovi della sezione e del resoconto (funzioni di test 181 → 188); notte + sottofondo + Telegram voce 841 passed a HEAD.
 - Con la #515 (c165af82) sotto: 853 passed (prova del revisore #1039).
+- Dopo il rebase su main e5734853 (#515 mergiata): notte + sottofondo + Telegram voce + cancello 1707 passed.
 - Kernel (`tests/test_unit_kernel.py`): non rilanciato, `gas.py` non è toccato e nessun test del kernel usa le funzioni cambiate.
 - Nessun FAIL.
 
 ## §6 STATO CI
 
-`gh run list -b claude/notte-resoconto-sottofondo -L 3` alla scrittura:
+Run sul ramo prima del rebase (`gh run list -b claude/notte-resoconto-sottofondo`):
 
-```
-completed	skipped	notte: compiti in sottofondo nel messaggio del mattino (solo numeri)	verifica-bot	claude/notte-resoconto-sottofondo	pull_request_target	50340846500	10s	2026-12-18T16:41:36Z
-in_progress		chore(revisore): memoria review #1039 — APPROVATO CON RISERVE	CI	claude/notte-resoconto-sottofondo	push	50340801846	3m14s	2026-12-18T16:41:22Z
-completed	failure	chore(revisore): memoria review #1038 — APPROVATO CON RISERVE	CI	claude/notte-resoconto-sottofondo	push	50333166224	13m20s	2026-12-18T16:01:39Z
-```
-
-- 4a70eb88 (testa del primo push): run 50333166224, unit-suite success, handoff-check failure (handoff non ancora scritto, atteso).
-- 47a297fb (testa del secondo push): run 50340801846 in corso alla scrittura; verifica-bot saltato (PR senza etichetta `verifica` a quel momento).
-- 6043a56d, b661e765: nessuna run su questi SHA (pushati insieme alle teste).
-- Commit di fine-task: run non ancora disponibile alla scrittura dell'handoff.
+- 4a70eb88: run 50333166224, unit-suite success, handoff-check failure (handoff non ancora scritto, atteso).
+- 47a297fb: run 50340801846 (testa del secondo push).
+- 6ebb1150: run del push del fine-task, superata dal rebase.
+- Dopo il rebase (a0449a20, 15ae0b1d, 73174688, 735753a8, 52cc37fb e il commit di fine-task che contiene questo file): run non ancora disponibile alla scrittura dell'handoff; i commit intermedi non avranno una run propria (pushati insieme alla testa).
 
 ## §7 RISERVE APERTE
 
