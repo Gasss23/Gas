@@ -1480,7 +1480,7 @@ def test_coda_e_ferma_dall_operatore(tg, monkeypatch, testo, atteso):
     monkeypatch.setattr(sottofondo, "ferma", lambda root, avvisa=None: chiamate.append(
         ("ferma", root)) or (avvisa("x", root) is None and (True, "FERMATO")))
     k = Kernel("ok")
-    msg = {"chat": {"id": CHAT}, "text": testo, "from": {"id": CHAT}}
+    msg = {"chat": {"id": CHAT, "type": "private"}, "text": testo, "from": {"id": CHAT}}
     bot._handle_update(BASE, {"update_id": 11, "message": msg}, {CHAT}, k)
     assert [c[0] for c in chiamate] == [atteso] and k.turni == []
     assert tg["testi"] == ["ELENCO CODA" if atteso == "coda" else "FERMATO"]
@@ -1509,7 +1509,7 @@ def test_coda_solo_comando_nudo(testo, monkeypatch):
     assert bot.comando_coda("/ferma@GasBot") == "ferma" and bot.comando_coda(None) is None
 
 
-@pytest.mark.parametrize("tipo", ["group", "supergroup", "channel"])
+@pytest.mark.parametrize("tipo", ["group", "supergroup", "channel", None])
 def test_coda_in_un_gruppo_senza_titoli(tg, monkeypatch, tipo):
     """Secondo passaggio di M1 sulla #513: in un gruppo /coda dà solo i numeri (i titoli dei
     compiti li vedrebbero tutti i membri)."""
@@ -1517,6 +1517,7 @@ def test_coda_in_un_gruppo_senza_titoli(tg, monkeypatch, tipo):
     monkeypatch.setattr(sottofondo, "elenco_coda",
                         lambda root, titoli=True: "TITOLI" if titoli else "SOLO NUMERI")
     k = Kernel("ok")
-    msg = {"chat": {"id": CHAT, "type": tipo}, "text": "/coda", "from": {"id": CHAT}}
+    chat = {"id": CHAT} if tipo is None else {"id": CHAT, "type": tipo}  # None: bot #514 V-3
+    msg = {"chat": chat, "text": "/coda", "from": {"id": CHAT}}
     bot._handle_update(BASE, {"update_id": 13, "message": msg}, {CHAT}, k)
     assert tg["testi"] == ["SOLO NUMERI"] and k.turni == []

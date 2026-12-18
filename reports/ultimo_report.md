@@ -1,31 +1,33 @@
-# Ultimo report — 2026-12-18 — integrità della coda dei compiti (secondo passaggio di M1 sulla #513)
+# Ultimo report — 2026-12-18 — firma su tutto il compito in coda (secondo passaggio di M1 sulla #514), con il punto 2 del secondo passaggio di M1 sulla #515
 
 ## DECISIONI UMANE RICHIESTE
 
-1. Merge della PR #514 (ramo `claude/sottofondo-coda-integrita`) secondo CLAUDE.md §10: fetta di sicurezza (segno di integrità, contaminazione), serve il secondo passaggio di M1.
-2. Dopo il merge, sul Mac: `git pull` in `~/Gas`, riavvio del bot Telegram e del server voce (cambiano `gas.py`, `modules/sottofondo/`, `modules/telegram/bot.py`, `modules/gate/gate.py`).
+1. Merge della PR #515 (ramo `claude/sottofondo-coda-firma`) secondo CLAUDE.md §10: secondo passaggio di M1 fatto (nessuna alta); M1 la mergia quando bot e verifica esterna sulla testa nuova non hanno riserve medie.
+2. Dopo il merge, sul Mac: `git pull` in `~/Gas` e SUBITO il riavvio del bot Telegram e del server voce (un processo vecchio ancora acceso scrive compiti senza firma, che il codice nuovo rifiuta; vedi «Limiti»).
 
 ## Esito
 
-- **(1) di M1, integrità del file di coda (priorità)**: `FATTA` — un compito parte «pulito» solo se porta il segno del kernel (HMAC-SHA256 di id e compito con una chiave locale di 32 byte, file 0600 scritto in modo atomico); ogni altro file (scritto da fuori, alterato, senza segno, chiave assente o rovinata) vale contaminato. Prima di far partire un compito della fila si rivalidano testo e tetto della coda: i compiti fuori regola diventano «ko». La cartella della coda era già negata agli strumenti del modello (ora il commento lo dice anche per fila, pausa e chiave).
-- **(2) di M1, tetto del forte all'avvio (priorità)**: `FATTA` — all'avvio del computer la coda parte solo col forte acceso, sotto il suo tetto di oggi e con le notifiche.
-- **(3) di M1, /coda in un gruppo**: `FATTA` — in un gruppo, supergruppo o canale solo i numeri, niente titoli.
-- **(4) di M1, finestra senza pausa**: `FATTA` — anche quando la ripresa di un compito non parte la fila va in pausa prima che il posto si liberi.
-- **Bot #513 V-1 e V-2**: `FATTA` — la pausa vecchia si toglie prima di ripulire (un fallimento scoperto nello stesso turno dell'operatore rimette la pausa); `contaminato` vale True di default (la prova M1 dal terminale passa False).
-- **(5) di M1, `compiti_aperti` fuori dal lock (cosmetica)**: `DEFERITA — limite dichiarato nello stato`.
+- **(1) di M1, la firma copre voce, stato e creato**: `FATTA` — ogni file di compito porta la firma del kernel sui campi id, compito, voce, contaminato, stato e creato, rifatta a ogni scrittura da un punto unico; un compito senza firma valida (scritto da fuori, alterato, con un id diverso dal suo file) NON parte: diventa «ko» con un avviso. In più un registro dei compiti già partiti: una copia intera di un compito già eseguito, rimessa in fila, non riparte.
+- **(2) di M1, un solo controllo**: `FATTA` — `motivo_coda_ferma` (forte acceso, tetto di oggi, notifiche) usato dal kernel e dall'avvio del computer.
+- **(3) di M1, default prudenti**: `FATTA` — senza il controllo del chiamante la coda non parte.
+- **(4) di M1**: `FATTA` — `.gas_sottofondo` anche nella lista negata del kernel (difesa in profondità: la lettura era già negata dal cancello).
+- **Bot #514 V-1 e V-3**: `FATTA` — un avviso solo per i compiti in coda chiusi perché non validi; titoli di /coda solo con chat privata detta da Telegram.
+- **Riserve del revisore (#1036)**: `FATTA` — scrittura sempre sul file letto (un id manomesso non fa riscrivere il compito di un altro), test della ripresa, rifiuto immediato se la firma è impossibile.
 
-Review: #1034 e #1035 APPROVATO CON RISERVE (aperte solo basse e cosmetiche, nello stato).
+- **Punto (2) del secondo passaggio di M1 sulla #515**: `FATTA` — un registro dei compiti già partiti illeggibile (byte non UTF-8, disco rovinato, permessi) non fa partire niente dalla coda, che va in pausa, e l'operatore riceve un avviso; la registrazione lavora sui byte e non ripara il file in silenzio. Gli altri punti di M1 (basse e cosmetiche) sono nello stato, per sua decisione.
 
-Test: kernel 1438 PASS, 0 FAIL; sottofondo + Telegram voce + cancello + notte 1688 passed (dopo il riallineamento su main con la #513).
+Review: #1036, #1037 e #1038-515 APPROVATO CON RISERVE (aperte solo basse e cosmetiche, nello stato).
 
-Riallineamento: ramo impilato sulla #513, rifatto sopra main 564619cf dopo il suo merge.
+Test: kernel 1438 PASS, 0 FAIL; sottofondo + Telegram voce + cancello + notte 1699 passed (dopo il riallineamento su main con la #514); dopo la correzione del registro sottofondo 354 passed, Telegram voce + notte + cancello 1346 passed.
+
+Riallineamento: ramo impilato sulla #514, rifatto sopra main 4dbcacca dopo il suo merge.
 
 ## Limiti dichiarati
 
-- La cartella della coda era già negata agli strumenti del modello: tolto un doppione nella lista, nessuna protezione nuova (R-1034-3).
-- La chiave sta nella stessa cartella e con lo stesso utente: chi scrive nella cartella della coda come l'operatore può anche firmare. Un compito pulito già finito, rimesso in attesa a mano, ripartirebbe pulito (il segno copre id e compito, non lo stato). L'integrità protegge da file estranei o alterati che non leggono la chiave (R-1034-4).
-- Una chiave rovinata non si rigenera da sola: lo dice il log, e va tolta a mano.
+- Compiti in volo al momento dell'aggiornamento: quelli senza firma (scritti dal codice di prima) non partono più e si chiudono con un avviso; per questo dopo il `git pull` vanno riavviati subito bot e server voce (R-1036-5).
+- Il registro dei compiti già partiti chiude il replay dalla fila, non dalla ripresa (R-1037-3); un registro illeggibile ferma la coda con un avviso a ogni messaggio dell'operatore, che consuma il tetto giornaliero delle notifiche finché il file non è sistemato (R-1038-515-1).
+- Chi scrive nella cartella della coda con lo stesso utente dell'operatore può leggere la chiave e firmare (R-1034-4): la firma protegge da file estranei o alterati.
 
 ## Anomalie
 
-- Il commento della verifica esterna della #513 l'ha pubblicato l'agente principale come copia dichiarata: l'hook del gate aveva bloccato l'agente di verifica per le modifiche locali di questa fetta.
+- Nessuna.
