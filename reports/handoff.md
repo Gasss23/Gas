@@ -1,51 +1,58 @@
 # HANDOFF — Dossier di fine sessione
 
-**Sessione:** 2026-12-18 — compiti a orario («domani alle 8 fai X»; prossimo passo di autonomia approvato da M1; sotto-chat di M1)
+**Sessione:** 2026-12-18 — /togli e ritardo massimo dei compiti a orario (decisione 15 di M1), impilata sulla #518 (compiti a orario); sotto-chat di M1
 
 ---
 
 ## §0 DECISIONI UMANE RICHIESTE
 
-1. Merge della PR #518 (https://github.com/Gasss23/Gas/pull/518) secondo CLAUDE.md §10 (numero e URL dalla risposta di `gh api repos/Gasss23/Gas/pulls`, POST del 18-12). Tocca la firma del compito in coda: serve il secondo passaggio di M1.
-2. Dopo il merge, sul Mac: `git pull` in `~/Gas`, SUBITO il riavvio di bot Telegram e server voce, poi `launchctl list | grep com.gas.sottofondo`: installare (se non c'è) o ricaricare il servizio della coda col giro ogni 15 minuti, come nel commento del plist.
-3. Da decidere (M1 o operatore): tetto al ritardo di un compito a orario e rimozione di un solo compito (decisione 15 in reports/stato_progetto.md).
+1. Merge della PR #519 (https://github.com/Gasss23/Gas/pull/519) secondo CLAUDE.md §10 (numero e URL dalla risposta di `gh api repos/Gasss23/Gas/pulls`, POST del 18-12). Contiene la #518 (https://github.com/Gasss23/Gas/pull/518, neutral perché tocca `scripts/`: serve il «mergia» dell'operatore): mergiare prima la #518, poi la #519 (o la sola #519 al suo posto).
+2. Dopo il merge, sul Mac: `git pull` in `~/Gas`, SUBITO il riavvio di bot Telegram e server voce, e i passi della #518 per il servizio `com.gas.sottofondo` se non già fatti.
 
 ---
 
 ## §1 SCOPE & ESITO FETTE
 
-- **Fetta 1 — compiti a orario: «alle» in `in_sottofondo`, ora firmata, contaminazione all'accodamento, tetto e orizzonte, /coda con l'ora, conteggio nel mattino**: `FATTA`
-- **Fetta 2 — partenza senza messaggi: giro ogni 15 minuti del servizio launchd della coda**: `FATTA`
-- **Fetta 3 — riserve #1041 (notifiche all'accodamento, test, dichiarazioni) e #1042 (falso rosso notturno, tetto del forte per oggi, valore degli avvisi promessi, cosmetiche)**: `FATTA`
-- **R-1041-5/6/7/8/9, R-1042-5, R-1043-1/2**: `DEFERITA — basse e cosmetiche o decisioni (decisione 15, server, Mac), nello stato`
+- **Fetta 1 — ritardo massimo di 6 ore dei compiti a orario (decisione 15a)**: `FATTA`
+- **Fetta 2 — /togli <numero> (decisione 15b)**: `FATTA`
+- **Fetta 3 — bot #518 V-1 (pulizia silenziosa dei compiti a orario bloccati) e riserve della review #1044**: `FATTA`
+- **Compiti a orario (#518, commit inclusi in questa PR)**: `FATTA` nella #518, qui solo per impilamento
+- **R-1045-1/2/3/4, riserve del secondo passaggio di M1 e di bot e verifica esterna sulla #518**: `DEFERITA — basse e cosmetiche, nello stato`
 
 ---
 
 ## §2 GIT DIFF --STAT (sessione)
 
-BASE = 87a7faab (main dopo il merge della #517; il ramo nasceva sulla #517 ed è stato riallineato con rebase).
+BASE = 87a7faab (main dopo il merge della #517). Il diff contiene anche i commit della #518, su cui questa PR è impilata.
 
 ```
- .claude/agents/memoria_revisore.md          |  11 +++++++++++
+ .claude/agents/memoria_revisore.md          |  16 ++++++++++++++++
  gas.py                                      |  84 ++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++----------
  modules/notte/notte.py                      |  11 +++++++----
- modules/sottofondo/__init__.py              | 208 ++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++------------------------------
- reports/bacheca.md                          |   1 +
- reports/diff_sessione.md                    |  17 ++++++++++-------
+ modules/sottofondo/__init__.py              | 284 +++++++++++++++++++++++++++++++++++++++++++++++------------
+ modules/telegram/bot.py                     |  36 ++++++++++++++++++++++++++++++++++++
+ reports/bacheca.md                          |   2 ++
+ reports/diff_sessione.md                    |  16 +++++++++-------
  reports/handoff.md                          | n/d
- reports/stato_progetto.md                   |  10 +++++++---
+ reports/stato_progetto.md                   |  13 ++++++++++---
  reports/ultimo_report.md                    |  23 ++++++++++-------------
  scripts/sottofondo/com.gas.sottofondo.plist |  15 ++++++++++++++-
- tests/test_unit_kernel.py                   | 127 +++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+ tests/test_unit_kernel.py                   | 127 ++++++++++++++++++++++++++++++++++++++
  tests/test_unit_notte.py                    |  22 ++++++++++++++++++++--
- tests/test_unit_sottofondo.py               | 183 +++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+ tests/test_unit_sottofondo.py               | 261 ++++++++++++++++++++++++++++++++++++++++++++++++++++++
+ tests/test_unit_telegram_voce.py            |  47 +++++++++++++++++++++++++++++++++++++++++++++++
 ```
 
-NB: la riga di `reports/handoff.md` porta `n/d` (il suo conteggio non è misurabile mentre si scrive) e la riga di totale è tolta (regola «n/d», decisione dell'operatore del 2026-10-24).
+NB: la riga di `reports/handoff.md` porta `n/d` (il suo conteggio non è misurabile mentre si scrive) e la riga di totale è tolta (regola «n/d», decisione dell'operatore del 2026-10-24); le barre delle righe lunghe sono accorciate, i numeri sono quelli di `git diff --cached --stat`.
 
 ## §3 GIT LOG --ONELINE (sessione)
 
 ```
+007b62a4 sottofondo: /togli e ritardo, riserve della review e pulizia dei compiti a orario bloccati
+cce2b9ab chore(revisore): memoria review #1045 — APPROVATO CON RISERVE
+14400220 sottofondo: /togli e ritardo massimo dei compiti a orario (decisione 15)
+fe95c084 chore(revisore): memoria review #1044 — APPROVATO CON RISERVE
+66241072 docs(fine-task): report dei compiti a orario, PR #518
 1ef3ac0d sottofondo: compiti a orario, tetto del forte per oggi e test senza falso rosso notturno
 2e349096 chore(revisore): memoria review #1043 — APPROVATO CON RISERVE
 7cdb1d7d sottofondo: compiti a orario, notifiche all'accodamento e test mancanti
@@ -54,11 +61,11 @@ NB: la riga di `reports/handoff.md` porta `n/d` (il suo conteggio non è misurab
 18f45b41 chore(revisore): memoria review #1041 — APPROVATO CON RISERVE
 ```
 
-NB: il commit di fine-task che contiene questo file non compare in questo log, per costruzione. Prima del rebase su 87a7faab (merge della #517, senza conflitti) i commit erano 5ea9c5bf (= 0a2ae941), ec01bc94 (= 7cdb1d7d), 3° commit di codice (= 1ef3ac0d) e le memorie 71253538, bf99d140, c7453d92: i verdetti citano quegli SHA. Le righe citate valgono al commit revisionato: i due commit di correzione hanno spostato di qualche riga il codice di `gas.py` e di `modules/sottofondo/__init__.py`.
+NB: il commit di fine-task che contiene questo file non compare in questo log, per costruzione. I commit fino a 66241072 sono quelli della #518 (i verdetti #1041-#1043 citano gli SHA di prima del suo riallineamento: 5ea9c5bf = 0a2ae941, ec01bc94 = 7cdb1d7d). Le righe citate valgono al commit revisionato: i commit dopo hanno spostato di qualche riga il codice di `modules/sottofondo/__init__.py`.
 
 ## §4 VERDETTO DEL REVISORE (per commit motore)
 
-Commit 0a2ae941 (= 5ea9c5bf, compiti a orario): review #1041, verdetto integrale:
+Commit 0a2ae941 (compiti a orario, #518): review #1041, verdetto integrale:
 
 ## VERDETTO: APPROVATO CON RISERVE
 
@@ -140,7 +147,7 @@ Sonde e mutanti (scratchpad):
 
 ---
 
-Commit 7cdb1d7d (= ec01bc94, riserve #1041): review #1042, verdetto integrale:
+Commit 7cdb1d7d (riserve #1041, #518): review #1042, verdetto integrale:
 
 ## VERDETTO: APPROVATO CON RISERVE
 
@@ -189,7 +196,7 @@ Review #1042. Diff STAGED su `claude/sottofondo-a-orario`: 6 file, +117/−10. L
 
 ---
 
-Commit 1ef3ac0d (riserve #1042): review #1043, verdetto integrale:
+Commit 1ef3ac0d (riserve #1042, #518): review #1043, verdetto integrale:
 
 ## VERDETTO: APPROVATO CON RISERVE
 
@@ -231,29 +238,132 @@ Review #1043. Diff staged su `claude/sottofondo-a-orario`, preso su ec01bc94: 5 
 
 **Memoria:** riga #1043 e due lezioni aggiunte in `/home/user/Gas/.claude/agents/memoria_revisore.md`, committate con `scripts/commit_memoria_revisore.sh` (c7453d92). Il diff staged è rimasto intatto (stesso sha256), ma ora HEAD è c7453d92 e non più ec01bc94.
 
+---
+
+Commit 14400220 (/togli e ritardo, decisione 15): review #1044, verdetto integrale:
+
+## VERDETTO: APPROVATO CON RISERVE
+
+Review #1044. Diff staged su `claude/sottofondo-togli`, sopra 66241072: 4 file, +190/−5. Lo sha256 del diff è 67a3b812, uguale prima e dopo la review, e worktree e indice coincidono. Ho letto CLAUDE.md (sez. 1, 5, 8, 9, 10), `reports/stato_progetto.md` (riserve R-1041/1042/1043 e decisione 15, che nello stato è ancora «Da decidere») e la memoria. I test li ho rilanciati su una copia dell'indice esportata in una cartella nuova (`/tmp/claude-0/s/503663808920/scratchpad/rev1044_idx`), senza toccare gli altri worktree:
+- notte + cancello + sottofondo + telegram_voce: **1742 passed**;
+- kernel: **1445 PASS, 0 FAIL**.
+
+Le due decisioni di M1 sono rispettate. Il cap delle 10 iterazioni e `_get_window` non sono toccati. Non c'è slicing della history né simulazione di tool. Ogni nuova funzione è in un try §9 con log.
+
+### Elementi del diff esaminati
+- `modules/sottofondo/__init__.py:1610` — compito a orario con l'ora passata da più di `RITARDO_MAX_ORE` → «ko» con il motivo «saltato…». È dentro `_fila_valida`, quindi sotto il lock: è l'unico punto da cui parte un compito a orario (le riprese di un compito già partito restano fuori, ed è giusto). Viene dopo il controllo «orario non valido», quindi `_alle` non è mai None. Coda in pausa o `pronto` con un motivo → il compito si chiude solo quando la coda ripartirebbe, che è quello che dice la decisione. L'avviso è quello unico fuori dal lock. — ok
+- `modules/sottofondo/__init__.py:1630` — `logging.warning` col motivo, che ora contiene il titolo. — riserva (R-1044-2)
+- `modules/sottofondo/__init__.py:1744` — `togli`. Prende lo stesso lock di metti_in_fila, avvia_prossimo e ferma. Legge `in_fila`, che garantisce id = nome del file, quindi scrive sul file giusto. Rifirma solo un «ko», che non torna mai avviabile. Un bool non vale come numero (mutante ucciso). Numeri −1, 10^30 e 1.0 danno risposte corrette (sonda). Con fila vuota toglie la pausa; con altri compiti la pausa resta (sonda). — ok
+- `modules/sottofondo/__init__.py:1736` — `_ordine_coda` ripete l'ordine di `elenco_coda` (`modules/sottofondo/__init__.py:1805`, numerazione continua). — riserva (R-1044-4)
+- `modules/sottofondo/__init__.py:2339` — il resoconto del mattino esclude i compiti tolti. Il segno TOLTO conta solo su file firmati, quindi non si falsifica da fuori. — ok, ma vedi R-1044-1
+- `modules/telegram/bot.py:1191` — ramo /togli: solo da un messaggio nuovo dell'operatore (`_comandi_dal_mittente`), titoli solo con chat «private», `return` prima del turno del modello (mutante ucciso). È nella stessa posizione di /coda. — ok
+- `modules/telegram/bot.py:807` — la regex accetta un solo argomento `\S+`. — riserva (R-1044-5)
+- `tests/test_unit_sottofondo.py:4206` e `tests/test_unit_telegram_voce.py:1560` — coprono la numerazione fra le due sezioni, la pausa, il resoconto, il gruppo e i casi non dall'operatore (inoltro, altro membro, messaggio modificato). — ok, con mutanti vivi (R-1044-6)
+
+Contesto, file non toccati dal diff:
+- `modules/voice/server.py:1422` chiama `da_leggere`;
+- `modules/sottofondo/__init__.py:2300` è `frase_finiti`;
+- `modules/sottofondo/__init__.py:503` è la docstring di `riprendi_al_boot`.
+
+### Finding
+1. **R-1044-1 BASSA** — Un compito nato a voce e tolto con /togli viene poi detto a voce come «Il compito in sottofondo «…» non è riuscito.». Il percorso è `da_leggere` + `frase_finiti`, chiamati dal server voce; l'ho provato con una sonda. Contraddice il «senza avviso» della docstring e l'esclusione dal resoconto fatta nella stessa fetta. Correzione: escludere TOLTO anche in `da_leggere`.
+2. **R-1044-2 BASSA** — Il motivo «saltato» col titolo finisce in `logging.warning`. Quindi va in gas_debug.log e su stderr, perché la console scrive da WARNING in su. Nel giro launchd ogni 15 minuti (il caso tipico: Mac rimasto spento) stderr è `~/Library/Logs/gas_sottofondo.log`; l'ho provato con una sonda. Va contro «mai il testo del compito» nel log di launchd e contro la regola dei test del kernel (T132e: nel diario mai il testo del compito). Correzione: titolo solo nell'avviso; nel log e in `errore` bastano l'id e «saltato: ora passata da N ore».
+3. **R-1044-3 BASSA** — I numeri scalano più di quanto dice il limite dichiarato.
+   - La numerazione è continua, quindi quando parte un compito normale scalano anche i compiti a orario.
+   - Anche un compito nuovo arrivato fra /coda e /togli sposta i numeri. Sonda: /coda mostra «2. a orario B», arriva un compito normale C, `/togli 2` toglie C.
+   - Nei gruppi la risposta non dice nemmeno quale compito ha tolto.
+   Va dichiarato in modo preciso. Possibile correzione: nella risposta del gruppo dire almeno «in coda» oppure «alle HH:MM».
+4. **R-1044-4 BASSA** — L'ordine che /togli deve rispettare è definito due volte (`elenco_coda` e `_ordine_coda`). Nessun test ha due compiti a orario messi in fila fuori ordine: il mutante «`_ordine_coda` senza ordinare per ora» è vivo (601/0). Oggi i due ordini coincidono (sonda), ma se divergono si toglie il compito sbagliato. È la stessa lacuna di R-1041-9. Correzione: `elenco_coda` usa `_ordine_coda`, più un test.
+5. **R-1044-5 BASSA** — «/togli 2 3» o «/togli 2 e 3» vanno al modello come turno normale. Il modello non ha uno strumento per togliere compiti e potrebbe dire di averlo fatto. Meglio rispondere con l'uso per qualunque testo dopo /togli.
+6. **R-1044-6 COSMETICA** — Note minori:
+   - mutanti vivi: «vuota» sempre vera (la pausa sparirebbe anche con altri compiti), lock preso e lasciato subito, `<=` sul confine delle 6 ore, `togli` senza `fine`;
+   - il `logging.info` di `togli` va perso, perché il logger radice è a WARNING;
+   - tre righe vuote prima delle nuove sezioni nei due file di test, e cinque righe di test fra 101 e 105 caratteri;
+   - la docstring di `_fila_valida` non nomina il ritardo;
+   - /ferma conta i suoi annullati tra i «non riusciti» del mattino, /togli no;
+   - la decisione 15 in `reports/stato_progetto.md` è ancora «Da decidere»: va registrato il testo di M1 del 18-12.
+
+### Rischi esplicitamente esclusi
+- Comportamento vero sul Mac (bot Telegram e launchd reali, log di launchd effettivo, chat di gruppo vera con `_BOT_USERNAME` letto da Telegram): non riproducibile qui. Per il log ho provato solo che il WARNING va al console handler, quindi su stderr.
+- Non ho verificato il comportamento con `fcntl` assente (lock None): è lo stesso schema degli altri punti che prendono il lock.
+- La domanda «sì» di un annullo a voce non viene consumata da /togli. Vale già per /coda e /ferma, è fuori dal diff e non l'ho valutata.
+
+### Memoria
+Riga #1044 e due lezioni aggiunte in coda a `/home/user/Gas/.claude/agents/memoria_revisore.md`, committate con `scripts/commit_memoria_revisore.sh` (commit fe95c084 su `claude/sottofondo-togli`: HEAD ora è fe95c084, non più 66241072). Il diff staged è intatto (sha256 67a3b812). Sonde e mutanti sono in `/tmp/claude-0/s/503663808920/scratchpad/rev1044_sonde`.
+
+---
+
+Commit 007b62a4 (riserve #1044, bot #518 V-1): review #1045, verdetto integrale:
+
+## VERDETTO: APPROVATO CON RISERVE
+
+Review #1045. Il diff staged sul ramo `claude/sottofondo-togli` (base 14400220, 4 file, +67/−27) ha sha256 e4c7a6d7…, uguale prima e dopo la review. Cartella di lavoro uguale all'indice. Prima della review ho letto CLAUDE.md (sez. 1, 5, 8, 9, 10), `reports/stato_progetto.md` (righe 1-172, intestazione, PR aperte, decisione 15) e la memoria del revisore. I diff li ho applicati solo su una copia dell'indice esportata nella scratchpad, nessun altro worktree.
+
+**Elementi del diff esaminati**
+- `modules/sottofondo/__init__.py:1629`: il titolo va solo nella voce di `chiusi`. L'errore e il `logging.warning` portano solo «saltato: ora passata da N ore…» (riga 1616 e seguenti). Rischio esaminato: il titolo che finisce comunque nel log per un'altra strada. Né `_avvisa` (`modules/sottofondo/__init__.py:1876`) né `modules/telegram/avviso.py:179` (contesto) loggano il testo dell'avviso. Il titolo si calcola solo dopo che il compito è stato controllato come testo valido. Esito: ok, R-1044-2 chiusa.
+- `modules/sottofondo/__init__.py:2280`: `da_leggere` esclude `errore == TOLTO`. Rischio esaminato: un altro lettore di «ko» che dice ancora «non riuscito». Ho ricontrollato tutti i lettori: il resoconto lo escludeva già (`modules/sottofondo/__init__.py:2349`), `togli` non manda avvisi, la ripresa al boot non riguarda i compiti in attesa. Esito: ok, R-1044-1 chiusa.
+- `modules/sottofondo/__init__.py:1804`: `elenco_coda` usa `_ordine_coda`. Rischio esaminato: un ordine diverso fra /coda e /togli. Il sort è stabile, l'uscita è uguale a prima e la fonte ora è unica. Il test `tests/test_unit_sottofondo.py:4241` mette i due compiti a orario fuori ordine. Esito: ok, R-1044-4 chiusa.
+- `modules/sottofondo/__init__.py:1781`: nei gruppi la risposta dice «(in coda)» oppure «(a orario, alle …)». Rischio esaminato: esporre qualcosa in più nel gruppo. L'ora la mostrava già /coda nel gruppo. Esito: ok, salvo R-1045-3.
+- `modules/sottofondo/__init__.py:1082`: un compito a orario in attesa resta fino a 30 giorni dopo la sua ora. Rischio esaminato: che il compito non venga mai chiuso. In `controlla`, `avvia_prossimo` gira prima di `_pulisci_vecchi`, quindi alla ripartenza il controllo del ritardo lo chiude «ko» con avviso. Il test `tests/test_unit_sottofondo.py:4159` prova i due casi: 31 giorni → cancellato, 2 giorni → resta. Esito: ok, salvo R-1045-1. La V-1 del bot sulla #518 è chiusa.
+- `modules/telegram/bot.py:807` e `modules/telegram/bot.py:822`: la regex del comando con `(.*)` e `re.S`, più lo `strip` dell'argomento. Rischio esaminato: un messaggio di un non operatore che ora prende un'altra strada. Il ramo del bot (`modules/telegram/bot.py:1194`) risponde `_COMANDO_SOLO_TUO` invece di passare al modello: è più stretto di prima. Esito: ok, R-1044-5 chiusa, salvo R-1045-2.
+
+**Test sulla copia dell'indice esportata**
+- sottofondo + telegram_voce + notte + gate: 1745 passed.
+- kernel: 1445 PASS, 0 FAIL.
+
+**Mutanti**
+- Uccisi 8 su 9:
+  - esclusione di TOLTO tolta da `da_leggere`;
+  - `_ordine_coda` senza ordinamento;
+  - `elenco_coda` di nuovo con `in_fila`;
+  - pulizia a 1 giorno;
+  - pulizia senza il limite basso;
+  - avviso senza il titolo;
+  - gruppo che risponde sempre «(in coda)»;
+  - regex di nuovo con `\S+`.
+- Vivo: `re.S` tolto (vedi R-1045-2).
+
+**Finding**
+1. **R-1045-1 BASSA, da dichiarare nello stato (nessuna modifica al codice richiesta).** Dopo 30 giorni dalla sua ora un compito a orario fermo si cancella ancora in silenzio. Succede se la coda resta in pausa o col registro illeggibile per un mese, oppure col Mac spento per più di 30 giorni e la coda in pausa. Per la coda normale resta aperta R-1030-6 (cancellazione in silenzio dopo `GAS_SOTTOFONDO_GIORNI`).
+2. **R-1045-2 COSMETICA.** «/togli» seguito da un a capo o da uno spazio non separabile («/togli\n2», «/togli<NBSP>2») va ancora al modello: la promessa «qualunque testo risponde con l'uso» non è piena. Nessun test su più righe: il mutante «`re.S` tolto» sopravvive.
+3. **R-1045-3 COSMETICA.**
+   - La docstring di `togli` elenca come cause dei numeri che si spostano «partito» e «nuovo», ma non la chiusura in rivalida tra /coda e /togli.
+   - Nei gruppi «(in coda)» non dice quale compito, fra più compiti normali, è stato tolto.
+   - Un file manomesso con un'ora fuori scala viene già segnato «ko», ma la risposta dice «Compito non tolto dalla coda». L'ho provato: `time.localtime` va in overflow nella risposta, che si costruisce dopo la scrittura dentro lo stesso try.
+4. **R-1045-4 COSMETICA.**
+   - Due righe aggiunte superano i 100 caratteri: `modules/sottofondo/__init__.py:1754` (154) e `tests/test_unit_sottofondo.py:4249` (106), proprio nella correzione che toccava R-1044-6.
+   - Riga vuota in più a fine di `tests/test_unit_sottofondo.py`.
+   - La docstring di `_pulisci_vecchi` non nomina l'eccezione dei compiti a orario.
+   - `ORIZZONTE_GIORNI_TETTO` è riusata con un altro significato: conservazione dopo l'ora, non più orizzonte in avanti.
+
+Restano da R-1044-6 le parti non toccate: `logging.info` di `togli` perso (radice a WARNING), /ferma contato tra i «non riusciti» del mattino, decisione 15 ancora «Da decidere» nello stato (riga 125, da aggiornare).
+
+**Rischi esclusi (non verificati)**
+- Comportamento vero sul Mac: Telegram reale, launchd ogni 15 minuti, coda in pausa per giorni. Non riproducibile qui: ho usato solo test e prove con l'orologio vero.
+- Corse fra /togli e una partenza concorrente: il lock è invariato rispetto alla #1044, dove l'avevo verificato. Nessuno stress test multiprocesso nuovo.
+
+**Memoria:** riga #1045 e una lezione nuova aggiunte in `/home/user/Gas/.claude/agents/memoria_revisore.md`, committate con `scripts/commit_memoria_revisore.sh` (cce2b9ab). L'indice staged è rimasto intatto, stesso sha256. Attenzione: HEAD ora è cce2b9ab, non più 14400220.
+
 ## §5 DELTA TEST DEL MOTORE
 
-- Kernel (`tests/test_unit_kernel.py`, script): 1438 → 1445 PASS, 0 FAIL (T132a-g nuovi, con round-trip agentico T132f).
-- `tests/test_unit_sottofondo.py`: 13 test nuovi dei compiti a orario (firma, limiti, partenza e ordine, ora rovinata, /coda, avvisi promessi, pulizia, timer, filtro dentro il lock, tetti separati, scaduto, notifiche, plist).
-- `tests/test_unit_notte.py`: conteggio `a_orario`, righe del mattino, pausa con soli compiti a orario.
-- notte + sottofondo + Telegram voce + cancello: 1708 → 1722 passed; con la suite degli hook 1932 passed (primo commit).
-- Mutanti miei: 10 su 11 fermati sul primo commit, poi il test dell'ordine rafforzato (11 su 11 con quello equivalente segnalato dal revisore come non equivalente, coperto nel secondo commit).
+- Kernel (`tests/test_unit_kernel.py`, script): 1438 → 1445 PASS, 0 FAIL (T132a-g della #518; questa fetta non tocca `gas.py`, rilanciato a ogni commit).
+- `tests/test_unit_sottofondo.py`: test dei compiti a orario (#518) e 6 nuovi di questa fetta (ritardo, /togli, lock, ordine, voce, pulizia aggiornata).
+- `tests/test_unit_telegram_voce.py`: comando /togli (riconoscimento, solo dall'operatore, gruppi).
+- sottofondo + Telegram voce + notte + cancello: 1722 (testa della #518) → 1745 passed.
 - Nessun FAIL.
 
 ## §6 STATO CI
 
-- 18f45b41 … 1ef3ac0d: pushati insieme per aprire la PR; run del push non ancora disponibile alla scrittura dell'handoff; i commit intermedi non avranno una run propria.
+- Testa della #518 (66241072): unit-suite success, handoff-check success, verifica-bot neutral (macchina del bot, decide l'operatore).
+- fe95c084, 14400220, cce2b9ab, 007b62a4: pushati insieme per aprire la PR; run del push non ancora disponibile alla scrittura dell'handoff; i commit intermedi non avranno una run propria.
 - Commit di fine-task che contiene questo file: run non ancora disponibile alla scrittura dell'handoff.
-- verifica-bot: parte con l'etichetta `verifica`, messa dopo questo commit.
+- verifica-bot: parte con l'etichetta `verifica`, messa dopo questo commit; toccando `scripts/` (dalla #518) darà neutral.
 
 ## §7 RISERVE APERTE
 
-- R-1041-5 BASSA: nessun tetto al ritardo; non si toglie un solo compito a orario (decisione 15).
-- R-1041-6 BASSA: sul server il servizio systemd è solo all'avvio (da fare all'acquisto, con attenzione a `RemainAfterExit`).
-- R-1041-7 BASSA: `com.gas.sottofondo` da verificare o installare sul Mac (senza, un compito a orario parte solo al primo messaggio dopo la sua ora).
-- R-1041-8 BASSA: dopo il pull riavviare SUBITO bot e server voce (un processo vecchio chiude i compiti a orario come «non firmato»).
-- R-1041-9 COSMETICA: orizzonte fisso nella descrizione dello strumento, ritardo fino a 15 minuti non detto, log che non ruota, /coda non ordinata per ora (mutante vivo), mutanti equivalenti.
-- R-1042-5 COSMETICA: mutanti vivi minori.
-- R-1043-1 COSMETICA: due righe oltre i 100 caratteri.
-- R-1043-2 COSMETICA: mezzanotte esatta non provata; `_o132g4` assente dal dettaglio di T132g.
-- Chiuse: R-1041-1/2/3/4, R-1042-1/2/3/4.
+- R-1045-1 BASSA: dopo 30 giorni dalla sua ora un compito a orario fermo si cancella ancora in silenzio.
+- R-1045-2/3/4 COSMETICHE: «/togli» con a capo, docstring e risposte di `togli`, righe lunghe.
+- Secondo passaggio di M1 sulla #518: (2) BASSA conservazione fino a 30 giorni, (3) BASSA tetto del forte di un altro giorno non controllato all'accodamento, (4)/(5) COSMETICHE.
+- Bot #518 V-2 COSMETICA: frasi «all'avvio» nel giro ogni 15 minuti.
+- Dalla #518: R-1041-6/7/8/9, R-1042-5, R-1043-1/2 (vedi l'handoff della #518 e lo stato).
+- Chiuse qui: decisione 15 (a, b), bot #518 V-1, R-1044-1/2/3/4/5, (1) del secondo passaggio di M1 sulla #518.
