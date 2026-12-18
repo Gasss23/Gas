@@ -1,13 +1,13 @@
 # HANDOFF — Dossier di fine sessione
 
-**Sessione:** 2026-12-17 — CRM: deal forex sbagliato tolto dal CRM del Mac (decisione 27); main 57bb9871, 3004caf0 (#492) e 3cd44faf (#495) uniti nella PR #493 (chat CRM)
+**Sessione:** 2026-12-17 — CRM: deal forex sbagliato tolto dal CRM del Mac (decisione 27); main 57bb9871, 3004caf0 (#492), 3cd44faf (#495) e 1ec9cf8e (#488, #496) uniti nella PR #493 (chat CRM)
 
 ---
 
 ## §0 DECISIONI UMANE RICHIESTE
 
 1. Merge della PR #493 (https://github.com/Gasss23/Gas/pull/493): report, stato e memoria del revisore, nessun codice nuovo rispetto a main. Col merge autonomo esteso (CLAUDE.md §10, decisione del 17-12) la mergia l'agente se il bot dà success con sole riserve BASSE o COSMETICHE, CI verde, nessun conflitto e token non admin; con una MEDIA o ALTA decide l'operatore. Non è una fetta di sicurezza (solo documenti).
-2. Sul Mac (anche per la #495, bot Telegram): `git pull` in `~/Gas`, riavvio di server voce e ascolto (`launchctl kickstart -k`), bot Telegram spento e riacceso (uno solo). R-1004-2, dettagli in «Da fare sul Mac» dello stato.
+2. Sul Mac (anche per #495 bot Telegram, #488 compito in sottofondo, #496 server voce): `git pull` in `~/Gas`, riavvio di server voce e ascolto (`launchctl kickstart -k`), bot Telegram spento e riacceso (uno solo). R-1004-2, dettagli in «Da fare sul Mac» dello stato.
 3. Le cifre del deal CPA e di quello misto rebate + CPA, all'agente in chat, quando ci sono.
 
 ---
@@ -18,6 +18,7 @@
 - **Fetta 2 — Merge di main 57bb9871** (la #493 era in conflitto dopo #487 e #489): `FATTA`, f98068e7, review #1004-MERGE-CRM APPROVATO CON RISERVE. Log di sessione tenuti dal ramo (regola 3).
 - **Fetta 2bis — Merge di main 3004caf0** (#492, solo documenti: CLAUDE.md §10, bacheca, stato): `FATTA`, aceb20cd, senza review (nessun file del perimetro). Serve perché il ruleset `main-lock` ha `strict=true`: il merge su 7024151b è stato rifiutato con «3 of 3 required status checks are expected» (ramo indietro). Il sottotitolo «Mergiate dal 10 al 17-12» chiude la V-1 COSMETICA del bot su 7024151b; la V-2 COSMETICA (stato oltre le 100 righe) resta per la prossima pulizia.
 - **Fetta 2ter — Merge di main 3cd44faf** (#495, firme a voce: porta `modules/telegram/bot.py` e i suoi test, identici a main): `FATTA`, 53c8d429, review #1005-MERGE-CRM APPROVATO CON RISERVE. Conflitti: log di sessione dal ramo, memoria del revisore in unione, stato con «PR aperte» dall'API e verdetto finale del bot sulla #495. Riserve R-1005-1/2 nello stato; §0 qui allineato alla regola estesa (V-1 BASSA del bot su 0296d288).
+- **Fetta 2quater — Merge di main 1ec9cf8e** (#488 compito in sottofondo, #496 token di sessione del server voce; file del perimetro identici a main): `FATTA`, 6fa44344, review #1008-MERGE-CRM APPROVATO CON RISERVE (R-1008-1 BASSA, riportata nello stato). Chiude la V-1 MEDIA (PR in conflitto con main) e la V-2 BASSA (#488 tra le aperte) del bot su c25db95e. Prima, in c25db95e: IP d'esempio della review #1005 sostituito con «<IP-redatto>» (gate IP).
 - **Fetta 3 — Stato del progetto**: `FATTA`. Riserve R-1004-1/2/3 e cosmetiche della review #1004 portate nello stato.
 - **Fetta 4 — Note del bot sulla #493 su 667689d2**: `FATTA`. V-1 chiusa (fetta 1); V-2 COSMETICA falsa (la regola «Fatti sul Mac dell'operatore» è in CLAUDE.md riga 29, nel §3, conferma del revisore #1004); V-3 COSMETICA chiusa (riga «Ultimo aggiornamento»).
 - **Fetta 5 — Comando «togli deal» nel CRM**: `SALTATA` — scelta dell'operatore.
@@ -28,18 +29,21 @@
 ## §2 GIT DIFF --STAT (sessione)
 
 ```
- .claude/agents/memoria_revisore.md |  4 ++++
- reports/diff_sessione.md           | 25 +++++++----------------
+ .claude/agents/memoria_revisore.md |  6 +++++
+ reports/diff_sessione.md           | 20 +++++---------
  reports/handoff.md                 | n/d
- reports/stato_progetto.md          | 42 +++++++++++++++++++++++++++-----------
- reports/ultimo_report.md           | 32 +++++++++++++----------------
+ reports/stato_progetto.md          | 55 +++++++++++++++++++++++---------------
+ reports/ultimo_report.md           | 34 +++++++++++------------
 ```
 
-NB: regola «n/d»: il conteggio di `reports/handoff.md` non si può misurare mentre il file si sta scrivendo, quindi la sua riga dice `n/d` e la riga del totale è tolta. Base: `3cd44faf2c3da8d164f31add42194602001d82a5` (main, merge della #495), merge-base del ramo dopo 53c8d429.
+NB: regola «n/d»: il conteggio di `reports/handoff.md` non si può misurare mentre il file si sta scrivendo, quindi la sua riga dice `n/d` e la riga del totale è tolta. Base: `1ec9cf8e0cf96d0b47cb698704cb58e3b2fcb7ea` (main, merge della #496), merge-base del ramo dopo 6fa44344.
 
 ## §3 GIT LOG --ONELINE (sessione)
 
 ```
+6fa44344 Merge origin/main (1ec9cf8e, #488 e #496) nel ramo della #493
+c25db95e docs(fine-task): IP d'esempio della sonda #1005 sostituito con <IP-redatto> (gate IP)
+ee90aa80 docs(fine-task): #493 riallineata a main 3cd44faf (#495), riserve R-1005 nello stato, §0 alla regola estesa
 53c8d429 Merge origin/main (3cd44faf, #495) nel ramo della #493
 0296d288 docs(fine-task): #493 riallineata a main 3004caf0 (#492), run su 7024151b nell'handoff
 aceb20cd Merge origin/main (3004caf0, #492) nel ramo della #493
@@ -53,7 +57,7 @@ NB: il commit di fine-task che contiene questo file non compare in questo log, p
 
 ## §4 VERDETTO DEL REVISORE (per commit motore)
 
-Nessun diff motore della sessione rispetto a main. Il merge f98068e7 portava file del perimetro da main (bot Telegram, cancello, test) e ha avuto la review qui sotto, incollata integrale. Le righe di `reports/stato_progetto.md` citate nella #1004 sono quelle di f98068e7: i commit dopo le spostano di poche righe. Il merge 53c8d429 (#495, `modules/telegram/bot.py` e test) ha la sua review, #1005, incollata integrale dopo la prima.
+Nessun diff motore della sessione rispetto a main. Il merge f98068e7 portava file del perimetro da main (bot Telegram, cancello, test) e ha avuto la review qui sotto, incollata integrale. Le righe di `reports/stato_progetto.md` citate nella #1004 sono quelle di f98068e7: i commit dopo le spostano di poche righe. Il merge 53c8d429 (#495, `modules/telegram/bot.py` e test) ha la sua review, #1005, incollata integrale dopo la prima; il merge 6fa44344 (#488 e #496: gas.py, sottofondo, server voce, test) ha la #1008, incollata per terza.
 
 ### Review #1004-MERGE-CRM (APPROVATO CON RISERVE, merge f98068e7 di main 57bb9871, sha256 cfc60472)
 
@@ -155,30 +159,85 @@ Letture fatte prima di iniziare: CLAUDE.md (sez. 5, 8, 10), lo stato (sezioni to
 
 Riga contatore scritta con Edit in `/home/user/Gas/.claude/agents/memoria_revisore.md`, NON in stage, con una lezione nuova (leggere anche i giri del bot e della verifica esterna prima dell'head finale). Nient'altro modificato, nessun commit: il diff staged resta b4845522. Prima di `segna_review_ok.sh` devi mettere in stage la memoria.
 
+### Review #1008-MERGE-CRM (APPROVATO CON RISERVE, merge 6fa44344 di main 1ec9cf8e, sha256 d952f9f3)
+
+## VERDETTO: APPROVATO CON RISERVE
+
+Review **#1008-MERGE-CRM** (chat CRM). Il merge di origin/main 1ec9cf8e (#488, #496) in `claude/nifty-galileo-3k7kbm` è ancora in corso: PR #493, HEAD c25db95e, merge-base 3cd44faf. Il numero #1008 è il primo libero: #1006 e #1007 sono già usati come `-R7-merge` su `claude/prova-m1-robustezza`. Prima delle review ho letto CLAUDE.md (§5, §8, §10), lo stato dall'indice e la memoria. Diff staged: sha256 d952f9f3, uguale prima e dopo la mia riga.
+
+**Controlli chiesti**
+- **(a) File del perimetro: ok.**
+  - I 6 file del perimetro hanno nell'indice lo stesso blob di origin/main. Lo stesso vale per `reports/roadmap.md` e `reports/proposta_voce_sicura.md`.
+  - Il ramo non li tocca: HEAD = base su tutti.
+  - L'albero dell'indice differisce da main solo nei 5 file del ramo: memoria, stato, handoff, ultimo_report, diff_sessione.
+- **(b) Memoria: ok.**
+  - L'indice coincide con un `git merge-file` pulito.
+  - Indice − main = le 4 righe #1004/#1005 del ramo; indice − HEAD = le 15 righe #998–#1003-R7-merge di main.
+  - 0 marcatori di conflitto; U+2028 3 e 3; doppioni 3 e 3, invariati.
+- **(c) Stato: ok, con le riserve sotto.**
+  - Ogni riga che main ha aggiunto è stata assorbita o sostituita:
+    - i doppioni #483, #485, #486, #487, #489 «17-12» sono già presenti nella forma del ramo;
+    - la riga #496 passa da «aperta» a «mergiata» con il testo delle riserve identico;
+    - per #487, «Chiusa dalla #495» è vero: la riga R8 della roadmap è già corretta a 3cd44faf;
+    - per #483, il rimando alla riga R-1004-1 trova la voce.
+  - L'informazione «client non toccati» della riga aperta #496 di main resta in `reports/roadmap.md:253`.
+  - «PR aperte» = 6 secondo l'API: #490, #491, #493, #494, #497, #413. #490, #491 e #494 risultano davvero `dirty`.
+  - I verdetti finali del bot sono riportati fedelmente: #488 su 83d16430 (review 6402405438) V-1 e V-2 BASSE; #496 su 91e76beb (review 6402570327) V-1 e V-2 BASSE, V-3 e V-4 COSMETICHE.
+  - Privacy (decisione 27): nessuna cifra né nome del broker nelle righe aggiunte.
+- **(d) Indirizzi IP:** nessun IP letterale in questo verdetto né nella riga di memoria.
+- **Test:** sull'albero unito voice_server + sottofondo = 500 passed. CI di main su 1ec9cf8e: unit-suite e handoff-check success.
+
+**Elementi del diff esaminati**
+1. `gas.py:6341` — il segnale `turno_al_tetto_chiamate` si azzera a inizio `run_turn`. Rischio esaminato: §8 indebolito. Il ciclo `for _ in range(10)` è intatto (`gas.py:6550`), `MAX_CHIAMATE_TURNO = 10` (`gas.py:2749`), e il diff non contiene slicing `[-N:]`. Esito: **ok**.
+2. `modules/sottofondo/__init__.py:817` — la continuazione parte solo con avanzamento stretto (`_da_fare(piano) < da_fare_prima`). Rischio esaminato: ciclo senza fine. Il blob è identico a main, già rivisto in #992-R7. Esito: **ok**.
+3. `modules/voice/server.py:987` — `_chiudi_sessione` fa `pop`. È la V-1 BASSA del bot sull'head finale della #496, riportata nello stato. Esito: **ok**.
+4. `modules/voice/server.py:893` e `modules/voice/server.py:683` — la docstring di `_autorizza` cita ancora solo 403/429/401 «token sbagliato», e `_sessione_secondi` taglia oltre 168 ore senza `log.warning`. È la V-2 COSMETICA del bot #496 su 15f2759b, ancora vera nel codice e assente dallo stato. Esito: **riserva** (R-1008-1).
+5. `tests/test_unit_kernel.py:16388` — l'etichetta di T129a fa pensare al for-else di `gas.py:6863`, che nella suite del kernel non è coperto (lo copre solo il round-trip del sottofondo). È la V-3 COSMETICA del bot #488 su a2f52889, ripetuta due volte dalla verifica esterna e presente nel §7 dell'handoff 83df60eb. Non è nello stato. Esito: **riserva** (R-1008-1).
+
+**Riserve**
+- **R-1008-1 BASSA** (recidiva della lezione 2026-12-18 e della regola 3 di `reports/lavoro_parallelo.md`): le COSMETICHE dei giri prima dell'head finale non sono nello stato. Sono:
+  - bot #488 su a2f52889: V-2 (descrizione della PR con T127 invece di T129) e V-3 (etichetta di T129a);
+  - bot #496 su 15f2759b: V-2 (docstring di `_autorizza` e tetto delle 168 ore senza avviso).
+
+  Il §7 della #488 era già stato scartato su main dal merge della #496 (15f2759b), quindi non lo mostrava né main né il ramo.
+- **COSMETICHE**:
+  - Date di merge: l'API dà #488 mergiata il 2026-12-18 alle 00:07:30Z e #496 alle 00:33:13Z. Nello stato c'è «#496 (mergiata il 17-12, 1ec9cf8e)», e il sottotitolo «Mergiate dal 10 al 17-12» non le copre.
+  - L'intestazione perde 3 voci di storia di main («#488 riallineata a main 3cd44faf…», «…57bb9871…», «prova M1 in locale…»). La storia resta in git.
+  - La riga #493 di «PR aperte» cita solo il bot su 0296d288. Manca quello sull'head attuale c25db95e (review 6402558411, failure): V-1 MEDIA (conflitto con main) e V-2 BASSA (#488 ancora tra le aperte) sono chiuse da questo merge. V-3 COSMETICA (stato oltre 100 righe) resta: ora sono 247. Va scritto nell'handoff del fine-task, perché il bot sul nuovo head lo veda.
+
+**Rischi esclusi (non verificati)**
+- Comportamento sul Mac dopo `git pull` e i riavvii di voce, ascolto e bot con il codice di #488 e #496, compreso `time.monotonic()` in sospensione: non riproducibile qui.
+- Suite del kernel non rilanciata da me. Il codice è identico a main 1ec9cf8e, che ha unit-suite success; il chiamante dichiara 1400/0.
+- telegram_voce e CRM non rilanciati: file identici a main e non toccati dal merge.
+
+**Memoria**: aggiunte con Edit in coda a `/home/user/Gas/.claude/agents/memoria_revisore.md` la riga `#1008-MERGE-CRM — 2026-12-18 — APPROVATO CON RISERVE — …` e una lezione: il §7 di una PR arrivata può essere già stato scartato da un merge precedente su main, quindi va letto con `git show <merge di quella PR>:reports/handoff.md` per ogni PR arrivata. La riga è lasciata **fuori dallo stage**, il diff staged è ancora d952f9f3, nessun commit.
+
 ## §5 DELTA TEST DEL MOTORE
 
-Nessuna modifica a gas.py/tests/ rispetto a main. Sull'albero unito f98068e7 (main 57bb9871): `pytest tests/test_unit_telegram_voce.py tests/test_unit_crm.py` 368 passed; `HF_HUB_OFFLINE=1 python tests/test_unit_kernel.py` 1396 PASS, 0 FAIL. Sull'albero unito 53c8d429 (main 3cd44faf, con la #495): `pytest tests/test_unit_telegram_voce.py tests/test_unit_crm.py` 388 passed (rilanciati anche dal revisore #1005); kernel non rilanciato, la #495 non tocca gas.py e la unit-suite di main su 3cd44faf è success.
+Nessuna modifica a gas.py/tests/ rispetto a main. Sull'albero unito f98068e7 (main 57bb9871): voce Telegram + CRM 368 passed; kernel 1396 PASS, 0 FAIL. Sull'albero unito 53c8d429 (main 3cd44faf): voce Telegram + CRM 388 passed. Sull'albero unito 6fa44344 (main 1ec9cf8e, con #488 e #496): `pytest tests/test_unit_sottofondo.py tests/test_unit_voice_server.py tests/test_unit_telegram_voce.py tests/test_unit_crm.py` 888 passed; `HF_HUB_OFFLINE=1 python tests/test_unit_kernel.py` 1400 PASS, 0 FAIL (il revisore #1008 ha rilanciato server voce + sottofondo: 500 passed).
 
 ## §6 STATO CI
 
 Run sul ramo alla scrittura (`gh api repos/Gasss23/Gas/actions/runs?branch=claude/nifty-galileo-3k7kbm`):
 
 ```
+50190056839 verifica-bot c25db95e completed success pull_request_target
+50190054204 CI c25db95e completed success push
 50186699866 verifica-bot 0296d288 completed success pull_request_target
 50186697176 CI 0296d288 completed success push
-50184403255 verifica-bot 7024151b completed success pull_request_target
-50184400687 CI 7024151b completed success push
 ```
 
 Mappatura commit → run:
-- `0296d288`: CI success (unit-suite e handoff-check); verifica-bot success, APPROVATO CON RISERVE (https://github.com/Gasss23/Gas/pull/493#pullrequestreview-6402350482): V-1 BASSA (§0 con la regola di merge vecchia, corretto qui), V-2 COSMETICA (stato oltre le 100 righe, aperta). Merge non possibile: nel frattempo la #495 era entrata in main e `main-lock` vuole il ramo aggiornato.
-- `7024151b`: CI success; verifica-bot success, APPROVATO CON RISERVE (https://github.com/Gasss23/Gas/pull/493#pullrequestreview-6402201510): V-1 COSMETICA chiusa in aceb20cd, V-2 COSMETICA come sopra. Merge rifiutato da GitHub («3 of 3 required status checks are expected»: ramo indietro, `strict=true`).
-- `53c8d429` e il commit che contiene questo file: run non ancora disponibili alla scrittura dell'handoff (si pushano insieme).
+- `c25db95e`: CI success (unit-suite e handoff-check); verifica-bot failure (https://github.com/Gasss23/Gas/pull/493#pullrequestreview-6402558411): V-1 MEDIA, PR in conflitto con main dopo la #488 (chiusa dal merge 6fa44344); V-2 BASSA, #488 tra le aperte (chiusa, stato rifatto dall'API); V-3 COSMETICA, stato oltre le 100 righe (aperta).
+- `0296d288`: CI success; verifica-bot success, APPROVATO CON RISERVE (https://github.com/Gasss23/Gas/pull/493#pullrequestreview-6402350482): V-1 BASSA chiusa in ee90aa80 (§0 alla regola estesa), V-2 COSMETICA aperta (stato lungo).
+- `7024151b`: CI success; verifica-bot success, APPROVATO CON RISERVE (https://github.com/Gasss23/Gas/pull/493#pullrequestreview-6402201510); merge rifiutato da GitHub perché il ramo era indietro (`main-lock` con `strict=true`).
+- `6fa44344` e il commit che contiene questo file: run non ancora disponibili alla scrittura dell'handoff (si pushano insieme).
 
 ## §7 RISERVE APERTE
 
 - R-1004-1, R-1004-2, R-1004-3 (BASSE): portate nello stato in questo commit (limiti della #483 in cima a «Riserve aperte»; pull del Mac in «Da fare sul Mac»; esiti del secondo passaggio di M1 e della seconda verifica esterna nella riga #489). La R-1004-2 resta aperta finché l'operatore non fa il pull sul Mac.
+- R-1008-1 BASSA: cosmetiche dei giri prima dell'head finale di #488 e #496, ora nello stato (righe #496 di «Riserve aperte»).
 - R-1005-1 BASSA: riserve del primo giro sulla #495 (× e ÷, Ð/ð/Þ/þ, IP, «NON registrata» senza test) ancora aperte su main, nello stato nella riga #489; le lavora la #497.
 - R-1005-2 BASSA: verdetto del bot su 0296d288 ora nello stato (riga #493 di «PR aperte»); il §0 qui è allineato.
-- V-2 COSMETICA del bot su 7024151b e su 0296d288: `reports/stato_progetto.md` oltre le 100 righe (241): spostare nello storico le PR mergiate e le riserve chiuse alla prossima pulizia.
+- V-2 COSMETICA del bot su 7024151b e su 0296d288 (V-3 su c25db95e, ora 247 righe): `reports/stato_progetto.md` oltre le 100 righe (241): spostare nello storico le PR mergiate e le riserve chiuse alla prossima pulizia.
 - Restano quelle della #466 nello stato (voce «CRM #466»).
