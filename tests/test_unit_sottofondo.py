@@ -3972,3 +3972,27 @@ def test_registro_eseguiti_illeggibile_ferma_la_coda_e_avvisa(tmp_path, dalla_fi
     f.write_bytes(b"vecchio1\nnuovo1\n")
     sf.riprendi_coda(tmp_path)
     assert sf.avvia_prossimo(tmp_path, avvisa, pronto=_PRONTO) == a and dalla_fila == [a]
+
+
+def test_registro_illeggibile_rifiuta_subito_e_pausa_con_la_causa(tmp_path, dalla_fila):
+    """Bot #515 V-1: col registro illeggibile `metti_in_fila` rifiuta subito (non promette una
+    partenza che non arriverà). Bot e verifica esterna #516 V-1 e R-1038-515-2: la pausa
+    porta la sua causa, e /coda dice quella vera."""
+    a, _ = sf.metti_in_fila(tmp_path, "prima del guasto")
+    sf._metti_in_pausa(tmp_path)
+    assert "compito non riuscito" in sf.elenco_coda(tmp_path)  # pausa senza causa: fallimento
+    f = tmp_path / sf.CARTELLA / sf.ESEGUITI
+    f.write_bytes(b"\xff\xfe rovinato\n")
+    prima = sorted(p.name for p in (tmp_path / sf.CARTELLA).iterdir())
+    assert sf.metti_in_fila(tmp_path, "dopo il guasto") == (None, sf.REGISTRO_ILLEGGIBILE)
+    assert sorted(p.name for p in (tmp_path / sf.CARTELLA).iterdir()) == prima
+    sf.riprendi_coda(tmp_path)
+    inviati, avvisa = _avvisi()
+    assert sf.avvia_prossimo(tmp_path, avvisa, pronto=_PRONTO) is None
+    assert json.loads((tmp_path / sf.CARTELLA / sf.PAUSA).read_text())["motivo"] == "registro"
+    assert sf._pausa_per_registro(tmp_path)
+    testo = sf.elenco_coda(tmp_path)
+    assert "registro dei compiti già eseguiti" in testo and "non riuscito" not in testo
+    assert "spostato" in inviati[0] and "basta un tuo messaggio" in inviati[0]
+    assert _job(tmp_path, a)["stato"] == sf.IN_ATTESA
+

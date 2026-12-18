@@ -577,8 +577,10 @@ def righe_sottofondo(dati: Optional[Dict[str, Any]]) -> List[str]:
     if not (ok or ko or fila or in_corso):
         return []
     adesso = f"Adesso: {'1 in corso' if in_corso else 'nessuno in corso'} · in coda: {fila}"
-    if fila and dati.get("in_pausa") is True:
-        adesso += (" — coda in pausa dopo un compito non riuscito: riparte col tuo prossimo "
+    if fila and dati.get("in_pausa") is True:  # bot e verifica esterna #516 V-1: causa vera
+        adesso += (" — coda ferma: il registro dei compiti già eseguiti non si legge (vedi "
+                   "l'avviso di Gas)" if dati.get("pausa_registro") is True else
+                   " — coda in pausa dopo un compito non riuscito: riparte col tuo prossimo "
                    "messaggio")
     righe = [f"Compiti in sottofondo, ultime {SOTTOFONDO_ORE} ore: "
              f"riusciti {ok} · non riusciti {ko}", adesso]

@@ -3625,23 +3625,33 @@ def _compito(root: Path, ident: str, stato: str = "ok", fine: Optional[float] = 
 
 
 def test_resoconto_sottofondo_solo_numeri(tmp_path):
-    """Finiti delle ultime 24 ore (non i vecchi, non i file con id diverso dal nome, non una
-    «fine» illeggibile), coda e pausa contate; nei dati mai titolo, risposta o errore."""
+    """Finiti delle ultime 24 ore (non i vecchi, non una «fine» nel futuro, non i file con id
+    diverso dal nome, non una «fine» illeggibile), in coda solo i compiti firmati dal kernel,
+    pausa e sua causa; nei dati mai titolo, risposta o errore."""
     root = tmp_path
     assert _sf.resoconto(root) is None  # funzione mai usata: nessuna sezione
     _compito(root, "a1", "ok", risposta="RISPOSTA SEGRETA")
     _compito(root, "a2", "ko", errore="ERRORE CON LINK http://x.test")
     _compito(root, "a3", "ok")
     _compito(root, "a0", "ok", fine=_time.time() - 25 * 3600)
+    _compito(root, "a8", "ok", fine=_time.time() + 3600)  # bot e ve #516 V-2: nel futuro
     _compito(root, "a4", "ok", fine=float("nan"))
+    _compito(root, "a9", "ok", fine=float("inf"))
     _compito(root, "a5", "ok", fine="ieri")
     _compito(root, "a6", "boh")
     (_compito(root, "a7", "ok")).rename(root / _sf.CARTELLA / "altro.json")
-    _compito(root, "f1", _sf.IN_ATTESA)
+    _compito(root, "f0", _sf.IN_ATTESA)  # bot #516 V-3: senza firma non parte, non conta
+    assert _sf.resoconto(root)["in_fila"] == 0
+    f1, _ = _sf.metti_in_fila(root, "in fila firmato")
+    assert f1
     dati = _sf.resoconto(root)
-    assert dati == {"ok": 2, "ko": 1, "in_corso": False, "in_fila": 1, "in_pausa": False}
+    assert dati == {"ok": 2, "ko": 1, "in_corso": False, "in_fila": 1, "in_pausa": False,
+                    "pausa_registro": False}
     _sf._metti_in_pausa(root)
     assert _sf.resoconto(root)["in_pausa"] is True
+    assert _sf.resoconto(root)["pausa_registro"] is False
+    _sf._metti_in_pausa(root, _sf.PAUSA_REGISTRO)
+    assert _sf.resoconto(root)["pausa_registro"] is True
     testo = json.dumps(_sf.resoconto(root))
     assert "titolo" not in testo and "SEGRETA" not in testo and "x.test" not in testo
 
@@ -3663,11 +3673,17 @@ def test_righe_sottofondo_lista_bianca():
     dati = {"ok": 2, "ko": 1, "in_fila": 2, "in_corso": True, "in_pausa": True,
             "voci": [{"esito": "ok", "titolo": "CLICCA http://x.test"}],
             "titolo": "@qualcuno /ferma"}
-    assert notte.righe_sottofondo(dati) == [
+    righe_attese = [
         "Compiti in sottofondo, ultime 24 ore: riusciti 2 · non riusciti 1",
         "Adesso: 1 in corso · in coda: 2 — coda in pausa dopo un compito non riuscito: "
         "riparte col tuo prossimo messaggio",
         "Per vederli: /coda"]
+    assert notte.righe_sottofondo(dati) == righe_attese
+    # bot e verifica esterna #516 V-1: pausa per il registro illeggibile, frase vera
+    assert notte.righe_sottofondo({**dati, "pausa_registro": True})[1] == (
+        "Adesso: 1 in corso · in coda: 2 — coda ferma: il registro dei compiti già eseguiti "
+        "non si legge (vedi l'avviso di Gas)")
+    assert notte.righe_sottofondo({**dati, "pausa_registro": "sì"})[1] == righe_attese[1]
     # pausa senza coda: non si dice; niente in corso né in coda: niente /coda
     assert notte.righe_sottofondo({"ok": 1, "in_pausa": True}) == [
         "Compiti in sottofondo, ultime 24 ore: riusciti 1 · non riusciti 0",
