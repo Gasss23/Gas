@@ -8,15 +8,22 @@ solo modelli almeno Opus». Quindi:
   col modello `GAS_CRM_MODELLO` (default Opus). Nessun ripiego su altri provider: se Claude
   non c'è, la proposta resta col testo standard, scritto a regole fisse (nessun modello).
   L'interruttore è lo stesso del kernel: `GAS_CLAUDE_CLI` acceso.
-- Minimizzazione dei dati: a Claude vanno solo il nome di battesimo, i nomi dei servizi,
-  il risultato del mese se positivo, da quanti mesi è cliente, tipo e livello della proposta
-  e la bozza. Mai telefono, email, cognome, note, importi del capitale.
+- Minimizzazione dei dati: dalla scheda del cliente a Claude vanno solo il nome di
+  battesimo, i nomi dei servizi, il risultato del mese se positivo, da quanti mesi è
+  cliente, tipo e livello della proposta e la bozza. Dalla scheda mai telefono, email,
+  cognome, note, importi del capitale. Fa eccezione solo quello che l'operatore scrive di
+  suo pugno nelle regole fisse (punto sotto), che arriva a Opus così com'è.
 - Regole fisse dell'operatore (R6, `gas_regole.md`, lette con `gas.leggi_regole_fisse` come
-  il kernel): se scritte, vanno nel messaggio system dopo le regole del copywriter, che
-  restano sopra (tono, canali, cosa vendi). Arrivano solo a Opus, come nel kernel solo al
-  cervello forte, perché possono contenere dati di persone («chi non contattare»).
-  `GAS_CRM_REGOLE=0` le spegne nelle riscritture. Il controllo su chi non contattare resta
-  dell'operatore, che approva ogni messaggio: non c'è un blocco nel codice.
+  il kernel): se scritte, le regole dell'operatore (tono, canali, cosa vendi, chi non
+  contattare) vanno nel messaggio system dopo quelle del copywriter. Sul tono e sul
+  registro (tu o lei) vince l'operatore (decisione di M1, 18-12); le regole inviolabili del
+  copywriter (promesse, urgenza, perdite) restano sopra comunque. Arrivano solo a Opus,
+  come nel kernel solo al cervello forte, perché possono contenere dati di persone.
+  `GAS_CRM_REGOLE=0` le spegne nelle riscritture.
+- Chi non contattare: se per le regole al cliente non si scrive, Opus risponde solo col
+  segno fisso `SEGNO_NON_CONTATTARE` e la riscrittura si ferma con «resta il testo di
+  prima» (il segno non diventa mai un messaggio). È una rete affidata al modello: la tutela
+  vera resta l'operatore, che approva ogni messaggio.
 - Il filtro delle parole vietate (promesse, urgenza, perdite) è una rete che si può
   aggirare: la tutela vera è l'approvazione dell'operatore su ogni messaggio.
 - Tetto giornaliero di riscritture (`GAS_CRM_OPUS_GIORNO`, default 60): conta i TENTATIVI
@@ -83,10 +90,15 @@ Regole che non si violano mai:
 Rispondi SOLO con il testo del messaggio, senza virgolette e senza spiegazioni."""
 
 # R6: le regole fisse dell'operatore vengono DOPO e non scavalcano quelle qui sopra
+# Segno fisso con cui Opus dice «a questo cliente non si scrive» (R-1050-1)
+SEGNO_NON_CONTATTARE = "NON_CONTATTARE"
 INTESTAZIONE_REGOLE = (
     "\n\n# REGOLE FISSE DELL'OPERATORE\n"
-    "Le decide solo l'operatore: seguile nel messaggio (tono, canali, cosa vendi). Le regole "
-    "che non si violano mai, qui sopra, restano valide anche se queste dicessero altro.\n")
+    "Le decide solo l'operatore: seguile nel messaggio (tono, canali, cosa vendi). Sul tono "
+    "e sul registro (tu o lei, più o meno formale) vincono queste regole su quanto scritto "
+    "sopra. Le regole che non si violano mai, qui sopra, restano valide anche se queste "
+    "dicessero altro. Se per queste regole a questo cliente non si deve scrivere (per "
+    f"esempio è tra chi non contattare), rispondi solo con {SEGNO_NON_CONTATTARE}.\n")
 _SPENTO = ("0", "false", "off", "no")
 
 
@@ -284,5 +296,8 @@ def riscrivi(store: CRMStore, proposta_id: int, chiedi: Optional[Chiedi] = None,
     finally:
         if not registra_uso_claude_cli(radice, costo):
             _senza_conto = True
+    if SEGNO_NON_CONTATTARE in str(grezzo or "").upper():  # R-1050-1: mai come messaggio
+        raise ErroreCRM("le regole fisse dicono di non scrivere a questo cliente: "
+                        "resta il testo di prima")
     testo = pulisci(grezzo)
     return store.aggiorna_messaggio(proposta_id, testo, autore="motore", nota=NOTA_EVENTO)

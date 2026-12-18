@@ -2292,7 +2292,6 @@ def test_scrittore_opus(st: CRMStore, tmp_path: Path, monkeypatch: pytest.Monkey
     assert "non è Opus" in (scrittore.disponibile() or "")
 
 
-
 def test_scrittore_regole_fisse(st: CRMStore, tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     """R6: le regole fisse dell'operatore (gas_regole.md) arrivano alle riscritture del CRM,
     nel messaggio system e DOPO le regole del copywriter; GAS_CRM_REGOLE=0 le spegne."""
@@ -2342,13 +2341,44 @@ def test_scrittore_regole_fisse(st: CRMStore, tmp_path: Path, monkeypatch: pytes
         monkeypatch.setenv("GAS_CRM_REGOLE", acceso)
         assert scrittore.regole_accese() is True
     assert scrittore.sistema(conto) == sys_
-    # §9: una lettura che salta lascia il system di sempre, la riscrittura va avanti
+    # sul tono vince l'operatore (decisione di M1): detto a Opus, dopo SISTEMA
+    assert "Sul tono e sul registro (tu o lei" in scrittore.INTESTAZIONE_REGOLE
+    assert "vincono queste regole su quanto scritto sopra" in scrittore.INTESTAZIONE_REGOLE
+    assert f"rispondi solo con {scrittore.SEGNO_NON_CONTATTARE}." in scrittore.INTESTAZIONE_REGOLE
 
+    # §9: una lettura che salta lascia il system di sempre, la riscrittura va avanti
     def rotta(_root: Path) -> str:
         raise RuntimeError("disco")
     monkeypatch.setattr(gas, "leggi_regole_fisse", rotta)
     assert inviati()[0]["content"] == scrittore.SISTEMA
     assert st.proposta(pid)["messaggio"].startswith(risposta)  # type: ignore[index]
+
+
+def test_scrittore_non_contattare(st: CRMStore, tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    """R-1050-1: il segno fisso di Opus «non contattare» ferma la riscrittura (resta il testo
+    di prima), conta come tentativo e come consumo, e non diventa mai un messaggio."""
+    from modules.crm import scrittore
+    monkeypatch.setattr(scrittore, "_senza_conto", False)
+    srv = servizi_base(st)
+    cliente_contento(st, srv)
+    pid = motore.scansiona(st, regole=REGOLE).create[0]
+    conto = tmp_path / "conto"
+    conto.mkdir()
+    prima = st.proposta(pid)["messaggio"]  # type: ignore[index]
+    assert scrittore.SEGNO_NON_CONTATTARE == "NON_CONTATTARE"
+    risposte = ("NON_CONTATTARE", "«NON_CONTATTARE»", "  non_contattare.\n",
+                "NON_CONTATTARE: Mario è nella lista di chi non contattare.")
+    for n, risposta in enumerate(risposte, start=1):
+        with pytest.raises(ErroreCRM, match="regole fisse dicono di non scrivere a questo cliente"):
+            scrittore.riscrivi(st, pid, chiedi=_ClaudeFinto(risposta, costo=0.01), root=conto)
+        assert st.proposta(pid)["messaggio"] == prima  # type: ignore[index]
+        assert st.conta_eventi_del_giorno(scrittore.TIPO_TENTATIVO, scrittore.NOTA_TENTATIVO) == n
+        assert _uso_forte(conto) == pytest.approx(0.01 * n)
+    assert st.conta_eventi_del_giorno("proposta", scrittore.NOTA_EVENTO) == 0
+    # un messaggio normale passa ancora
+    p = scrittore.riscrivi(st, pid, chiedi=_ClaudeFinto("Ciao Mario, ti va di sentirci? Ne parliamo?"),
+                           root=conto)
+    assert p["messaggio"].startswith("Ciao Mario, ti va di sentirci?")
 
 def test_tetto_degli_eventi_atomico(st: CRMStore) -> None:
     import threading
