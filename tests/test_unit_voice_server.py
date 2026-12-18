@@ -4577,3 +4577,89 @@ def test_sigterm_la_pagina_esce_ordinata_e_chiude_la_sessione(tmp_path, nome):
             proc.wait()
         server.shutdown()
         server.server_close()
+
+
+# ── Bot #507 V-1 MEDIA (seconda passata su d7656d07): server lento ≠ rete giù ──
+
+class _Muto:
+    """Socket in ascolto che accetta e non risponde mai (server lento)."""
+
+    def __init__(self) -> None:
+        import socket
+        self.sock = socket.socket()
+        self.sock.bind(("127.0.0.1", 0))
+        self.sock.listen(8)
+        self.port = self.sock.getsockname()[1]
+        self.presi: list = []
+        self._via = False
+        threading.Thread(target=self._accetta, daemon=True).start()
+
+    def _accetta(self) -> None:
+        while not self._via:
+            try:
+                c, _ = self.sock.accept()
+            except OSError:
+                return
+            self.presi.append(c)
+
+    def chiudi(self) -> None:
+        self._via = True
+        for c in self.presi:
+            c.close()
+        self.sock.close()
+
+
+def _porta_chiusa() -> int:
+    import socket
+    s = socket.socket()
+    s.bind(("127.0.0.1", 0))
+    porta = s.getsockname()[1]
+    s.close()
+    return porta
+
+
+def test_r507bot2_v1_apri_dei_client_server_lento_e_rete_giu():
+    """Collegati ma senza risposta → CODICE_SCADUTA; collegamento rifiutato → 0. Per i due
+    client (ascolto: urllib; pagina: http.client). Mutante: TimeoutError trattato come gli
+    altri errori → 0 → questo test fallisce."""
+    sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+    from clients.voice import ascolto, browser_server
+    sv = _sessione_mod()
+    muto = _Muto()
+    try:
+        t0 = time.monotonic()
+        assert ascolto.apri_sessione(f"http://127.0.0.1:{muto.port}", timeout=0.3)("lungo") \
+            == (sv.CODICE_SCADUTA, None)
+        assert browser_server.apri_sessione("127.0.0.1", muto.port, timeout=0.3)("lungo") \
+            == (sv.CODICE_SCADUTA, None)
+        assert time.monotonic() - t0 < 5
+    finally:
+        muto.chiudi()
+    chiusa = _porta_chiusa()
+    assert ascolto.apri_sessione(f"http://127.0.0.1:{chiusa}", timeout=0.3)("lungo") == (0, None)
+    assert browser_server.apri_sessione("127.0.0.1", chiusa, timeout=0.3)("lungo") == (0, None)
+
+
+def test_r507bot2_v1_server_lento_una_sola_apertura_per_riprova(caplog):
+    """Con un server che si collega e non risponde, tre turni (401 al Bearer vuoto e
+    ripetizione, come nei client) fanno UNA sola apertura, e il log dice «apertura scaduta»
+    (R-1028S-1), non «HTTP -1»."""
+    sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+    from clients.voice import ascolto
+    sv = _sessione_mod()
+    muto = _Muto()
+    ora = [0.0]
+    try:
+        apri = _ApriVero(ascolto.apri_sessione(f"http://127.0.0.1:{muto.port}", timeout=0.3))
+        s = sv.SessioneVoce("lungo", apri, adesso=lambda: ora[0])
+        with caplog.at_level(logging.WARNING):
+            for _ in range(3):
+                usato = s.token()
+                assert usato == ""
+                if s.da_riprovare(usato):
+                    s.token()
+                ora[0] += 1.0
+        assert len(muto.presi) == 1
+        assert "apertura scaduta" in caplog.text and "HTTP -1" not in caplog.text
+    finally:
+        muto.chiudi()

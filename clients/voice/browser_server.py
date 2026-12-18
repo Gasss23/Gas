@@ -40,12 +40,12 @@ from pathlib import Path
 from typing import Any, Dict, Optional, Tuple
 
 try:  # R8 fetta 4: token di sessione (stesso modulo per l'ascolto e la pagina)
-    from clients.voice.sessione_voce import (PERCORSO_CHIUDI, PERCORSO_SESSIONE, SessioneVoce,
-                                             corpo_json, rimetti_segnali_uscita,
+    from clients.voice.sessione_voce import (CODICE_SCADUTA, PERCORSO_CHIUDI,
+                                             PERCORSO_SESSIONE, SessioneVoce, corpo_json, rimetti_segnali_uscita,
                                              segnali_uscita_come_ctrl_c)
 except ImportError:  # avviato come script: python clients/voice/browser_server.py
-    from sessione_voce import (PERCORSO_CHIUDI, PERCORSO_SESSIONE,  # type: ignore
-                               SessioneVoce, corpo_json, rimetti_segnali_uscita,
+    from sessione_voce import (CODICE_SCADUTA, PERCORSO_CHIUDI,  # type: ignore
+                               PERCORSO_SESSIONE, SessioneVoce, corpo_json, rimetti_segnali_uscita,
                                segnali_uscita_come_ctrl_c)
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s  %(levelname)s  %(message)s")
@@ -391,19 +391,27 @@ class BrowserProxyHandler(BaseHTTPRequestHandler):
 
 def apri_sessione(host: str, porta: int,
                   timeout: float = _CONNECT_TIMEOUT) -> "Any":
-    """R8 fetta 4: POST /voce/sessione col token lungo → (codice, JSON); 0 = rete. `timeout`
+    """R8 fetta 4: POST /voce/sessione col token lungo → (codice, JSON); 0 = rete (collegamento
+    o invio non riusciti); CODICE_SCADUTA = collegato ma senza risposta entro `timeout` (bot
+    #507 V-1 MEDIA: un server lento non è «rete giù», niente riapertura subito). `timeout`
     vale per ogni operazione del socket, non in tutto: la scadenza TOTALE dell'apertura la
     mette SessioneVoce.token (APRI_TOTALE_S, bot #506 V-1)."""
     def _apri(token_lungo: str) -> Tuple[int, Optional[Dict[str, Any]]]:
         conn = http.client.HTTPConnection(host, porta, timeout=timeout)
         try:
-            conn.request("POST", PERCORSO_SESSIONE, body=b"",
-                         headers={"Authorization": f"Bearer {token_lungo}",
-                                  "Content-Length": "0"})
-            resp = conn.getresponse()
-            return resp.status, corpo_json(resp.read(4096))
-        except (OSError, http.client.HTTPException):
-            return 0, None
+            try:
+                conn.request("POST", PERCORSO_SESSIONE, body=b"",
+                             headers={"Authorization": f"Bearer {token_lungo}",
+                                      "Content-Length": "0"})
+            except (OSError, http.client.HTTPException):
+                return 0, None
+            try:
+                resp = conn.getresponse()
+                return resp.status, corpo_json(resp.read(4096))
+            except TimeoutError:  # collegato, ma nessuna risposta entro `timeout`
+                return CODICE_SCADUTA, None
+            except (OSError, http.client.HTTPException):
+                return 0, None
         finally:
             conn.close()
     return _apri

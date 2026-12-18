@@ -27,7 +27,10 @@ operazione del socket): oltre, la richiesta parte col Bearer vuoto e la prossima
 aspetta RIPROVA_S (bot #507 V-1: a differenza della rete giù, il 401 non la fa ripartire
 subito); se il server risponde dopo, quella sessione resta aperta sul server fino alla
 scadenza (una sola per RIPROVA_S: occupa un posto e una delle aperture dell'ora). Con un
-server che apre sempre oltre APRI_TOTALE_S la voce non va (Bearer vuoto, 401).
+server che apre sempre oltre APRI_TOTALE_S la voce non va (Bearer vuoto, 401). Lo stesso
+vale (bot #507 V-1 MEDIA, seconda passata) quando i client si collegano ma il server non
+risponde entro il loro timeout per operazione: apri dà CODICE_SCADUTA, non 0 (rete giù);
+0 resta al collegamento non riuscito, che al ritorno del server riapre subito.
 All'uscita la sessione si chiude (chiudi, registrata con atexit dai client). Il SIGTERM con
 cui launchd ferma i client, e il SIGHUP della finestra del Terminale chiusa, diventano un
 Ctrl-C (segnali_uscita_come_ctrl_c), quindi passano da atexit; un secondo segnale, o un
@@ -66,7 +69,7 @@ VECCHIO_S = 600.0  # con un server vecchio (404) si riprova ad aprire ogni 10 mi
 # irraggiungibile senza rifiuto fa scadere prima il connect (codice 0, rete giù: si riapre
 # subito quando torna) e non questo tetto; sotto i 20 s con cui launchd aspetta un client
 APRI_TOTALE_S = 15.0
-CODICE_SCADUTA = -1  # bot #507 V-1: codice interno di un'apertura oltre APRI_TOTALE_S
+CODICE_SCADUTA = -1  # bot #507 V-1: apertura oltre APRI_TOTALE_S, o collegati senza risposta
 CHIUSURA_S = 5.0  # M1 #506: la chiusura all'uscita (lock + POST) dura al più tanto
 _TOKEN_RE = re.compile(r"[0-9a-f]{64}")
 
@@ -128,7 +131,7 @@ class SessioneVoce:
                 codice, dati = _entro(self._apri, self._lungo, APRI_TOTALE_S)
             except Exception as e:  # §9: mai un'eccezione verso il client
                 log.warning("sessione voce: apertura non riuscita (%s)", type(e).__name__)
-                # bot #507 V-1: un'apertura scaduta (TimeoutError) NON vale come la rete giù
+                # bot #507 V-1: un'apertura scaduta (TimeoutError del tetto) NON vale come la rete giù
                 # (codice 0): il server risponde ma apre lento, quindi da_riprovare("") non
                 # riapre subito e si aspetta RIPROVA_S (prima: fino a due sessioni orfane e due
                 # aperture dell'ora consumate a ogni turno, voce ferma dopo una decina di turni)
@@ -158,6 +161,9 @@ class SessioneVoce:
                     return ""
                 self._lungo_dato = adesso
                 return self._lungo
+            elif codice == CODICE_SCADUTA:  # R-1028S-1: messaggio dedicato, non «HTTP -1»
+                log.warning("sessione voce: apertura scaduta (il server non risponde): riprovo "
+                            "tra %d s", int(RIPROVA_S))
             else:
                 log.warning("sessione voce: apertura rifiutata (HTTP %s): riprovo tra %d s",
                             codice, int(RIPROVA_S))
