@@ -1542,12 +1542,21 @@ def _rung_disponibile(name: str, env: str) -> bool:
 # Whisper riceve anche l'audio dei seguiti, come tutta la voce (R-684-2-M2).
 CHIAVE_SEGUITO_VOCE = "seguito_voce"
 # Riserva 1 del secondo passaggio di M1 sulla #494 (18-12): il messaggio di un turno
-# dell'operatore che però NON viene dall'operatore (Telegram: altro membro della chat, inoltro,
-# messaggio modificato) porta questa chiave nella storia. Finché è nella finestra la finestra
-# è CONTAMINATA (come per un testo letto da fuori): in_sottofondo e le altre azioni incerte
-# vanno alla firma anche nei turni dopo, quando a scrivere «ok» è l'operatore. Non va ai provider.
+# dell'operatore che però NON viene dall'operatore (Telegram: altro membro della chat, inoltro)
+# porta questa chiave nella storia. Riserva 1 di M1 sulla #505: finché è nella storia salvata
+# la SESSIONE è contaminata (fino a /clear; il segno passa al riepilogo della compressione):
+# in_sottofondo e le altre azioni incerte vanno alla firma anche nei turni dopo, quando a
+# scrivere «ok» è l'operatore. Non va ai provider. Il messaggio modificato: CHIAVE_MODIFICATO.
 CHIAVE_NON_OPERATORE = "non_operatore"
-_SEGNI_INTERNI = (CHIAVE_SEGUITO_VOCE, CHIAVE_NON_OPERATORE)
+# M1 (18-12): un messaggio che l'operatore stesso MODIFICA (Telegram «edited_message») non è
+# un inoltro né un altro membro: contamina solo finché è nella finestra mobile (come nella
+# #505), non per tutta la sessione. Anche questa chiave non va ai provider.
+CHIAVE_MODIFICATO = "modificato_operatore"
+_SEGNI_INTERNI = (CHIAVE_SEGUITO_VOCE, CHIAVE_NON_OPERATORE, CHIAVE_MODIFICATO)
+# M1 (18-12): detto UNA volta all'operatore quando la sessione diventa contaminata
+AVVISO_SESSIONE_CONTAMINATA = ("⚠ Da ora le azioni incerte vanno alla firma: nella conversazione "
+                               "c'è un messaggio inoltrato o di un altro membro della chat. "
+                               "/clear per ripulire.")
 
 
 def _utf8_sicuro(v: Any) -> Any:
@@ -1573,10 +1582,15 @@ def _ha_non_operatore(messaggi: List[Dict[str, Any]]) -> bool:
     return any(isinstance(m, dict) and m.get(CHIAVE_NON_OPERATORE) for m in messaggi)
 
 
+def _ha_modificato(messaggi: List[Dict[str, Any]]) -> bool:
+    """M1 (18-12): c'è un messaggio modificato dall'operatore (contamina solo la finestra)."""
+    return any(isinstance(m, dict) and m.get(CHIAVE_MODIFICATO) for m in messaggi)
+
+
 def _senza_segni_interni(messaggi: List[Dict[str, Any]]) -> List[Dict[str, Any]]:
-    """Copia dei messaggi senza le chiavi interne (`_SEGNI_INTERNI`: seguito a voce e
-    messaggio di un non operatore; i provider vedono solo i campi del formato chat). Nessun
-    messaggio tolto né tagliato."""
+    """Copia dei messaggi senza le chiavi interne (`_SEGNI_INTERNI`: seguito a voce, messaggio
+    di un non operatore, messaggio modificato dall'operatore; i provider vedono solo i campi
+    del formato chat). Nessun messaggio tolto né tagliato."""
     return [({k: v for k, v in m.items() if k not in _SEGNI_INTERNI}
              if any(k in m for k in _SEGNI_INTERNI) else m) for m in messaggi]
 
@@ -2465,6 +2479,11 @@ class GasKernel:
             if _ha_seguito_voce(to_compress):
                 # R-682-1-M2: il riepilogo contiene parlato di un seguito: resta solo-forte
                 self.history[0][CHIAVE_SEGUITO_VOCE] = True
+            if _ha_non_operatore(to_compress):
+                # Riserva 3 di M1 sulla #505: il riepilogo contiene il messaggio di un non
+                # operatore: il segno passa al riepilogo, così la sessione resta contaminata
+                # (oltre al marcatore «INPUT ESTERNO» della prima riga) fino a /clear
+                self.history[0][CHIAVE_NON_OPERATORE] = True
             self._save_history()
             logging.info(
                 "Cronologia compressa: %d→%d messaggi (%d old + %d boundary → riepilogo)",
@@ -2940,8 +2959,10 @@ class GasKernel:
         V-1 bot #339 su 16dd4a5: anche un seguito a voce (parlato captato SENZA parola di
         attivazione: stanza, TV) è input non fidato, così le scritture dei turni dopo vanno
         alla firma e un riepilogo che lo contiene si dichiara INPUT ESTERNO. Lo stesso per il
-        messaggio di un non operatore (CHIAVE_NON_OPERATORE, riserva 1 di M1 sulla #494)."""
-        if _ha_seguito_voce(window) or _ha_non_operatore(window):
+        messaggio di un non operatore (CHIAVE_NON_OPERATORE, riserva 1 di M1 sulla #494) e
+        per quello modificato dall'operatore (CHIAVE_MODIFICATO, M1 18-12). Il controllo di
+        SESSIONE del non operatore (tutta la storia) sta nel loop di run_turn."""
+        if _ha_seguito_voce(window) or _ha_non_operatore(window) or _ha_modificato(window):
             return True
         for m in window:
             if m.get("role") == "tool" and m.get("name") in UNTRUSTED_INPUT_TOOLS:
@@ -3388,6 +3409,8 @@ class GasKernel:
             stato = str(args.get("stato") or "").strip()  # R-934CN-3: come lo strumento
             return (f"chiave={_chiave_diario(args.get('chiave'))} "
                     f"stato={stato if stato in STATI_CONTATTO else '?'}")
+        if name == "fida_contatto":  # secondo passaggio di M1 sulla #508: mai la scheda
+            return f"chiave={_chiave_diario(args.get('chiave'))}"
         if name == "unisci_contatti":  # R6 F-diario-args: stesse chiavi
             return (f"da={_chiave_diario(args.get('chiave_da'))} "
                     f"verso={_chiave_diario(args.get('chiave_verso'))}")
@@ -3425,9 +3448,11 @@ class GasKernel:
             return "[IN ATTESA] firma dell'operatore"
         if name == "ricorda":
             return "[KO]" if negativo else f"[OK] {getattr(self, '_ricorda_n', 0)} risultati restituiti"
-        if name in ("salva_contatto", "imposta_stato_contatto", "unisci_contatti"):
+        if name in ("salva_contatto", "imposta_stato_contatto", "unisci_contatti",
+                    "fida_contatto"):
             # R6 F-diario-args: l'output ripete chiave e stato (testo di terzi) → solo
             # l'esito; riuscito solo il «Successo» del kernel (memoria degradata = [KO]).
+            # Secondo passaggio di M1 sulla #508 (1): anche fida_contatto ripete la chiave.
             return "[OK]" if s.startswith("Successo") else "[KO]"
         if name in ("crm_consulta", "crm_modifica"):
             # 23-11: l'output ha nomi e cifre dei clienti → nel diario solo l'esito
@@ -4126,6 +4151,95 @@ class GasKernel:
         except Exception:
             return False
 
+    # R-1017-1 (decisione di M1 del 18-12): il lead da un messaggio inoltrato resta «non
+    # fidato»; l'operatore lo conferma anche da Telegram, coi bottoni e la firma come le
+    # altre azioni: /fida <chiave> mette in coda «fida_contatto» con la SCHEDA intera del
+    # lead (il read-back la mostra), e alla firma il segno si toglie solo se il lead è
+    # ancora identico (togli_segno_non_fidato con `atteso`, come gas fida-contatto).
+    FIDA_CHIAVE_MAX = 500
+
+    def elenco_non_fidati(self) -> str:
+        """Testo per /fida senza chiave: i lead segnati «non fidati». Mai eccezioni."""
+        try:
+            tutti = self.memory.leggi_contatti() if self.memory is not None else None
+            if tutti is None:
+                return ("Non riesco a leggere la rubrica: non so se ci sono lead «non fidati». "
+                        "Riprova tra poco.")
+            segnati = [c for c in tutti if c.get("non_fidato")]
+            if not segnati:
+                return "Nessun lead segnato «non fidato»."
+            righe = [f"- {_tg_bot.rendi_visibili(str(c.get('chiave') or ''), a_capo=False)}"
+                     for c in segnati[:30]]
+            altri = f"\n… e altri {len(segnati) - 30}" if len(segnati) > 30 else ""
+            return ("Lead segnati «non fidati» (scritti in un turno con testo di terzi):\n"
+                    + "\n".join(righe) + altri
+                    + "\n\nPer confermarne uno: /fida <chiave> (ti mando la scheda da firmare).")
+        except Exception as e:  # §9
+            logging.warning("elenco_non_fidati fallito: %s", e)
+            return "Non riesco a leggere la rubrica adesso."
+
+    def richiedi_fiducia_contatto(self, chiave: Any) -> str:
+        """/fida <chiave> dell'operatore su Telegram (il bot controlla mittente e messaggio
+        nuovo): mette in coda la firma di «fida_contatto» con la scheda del lead e la manda
+        coi bottoni. Non è uno strumento del modello. Mai eccezioni (§9)."""
+        try:
+            if self.memory is None:
+                return "Memoria non disponibile: niente da confermare."
+            testo = str(chiave or "").strip()
+            if not testo or len(testo) > self.FIDA_CHIAVE_MAX:
+                return "Uso: /fida <chiave del lead> (senza chiave: l'elenco dei lead non fidati)."
+            rec = self.memory.get_contatto_per_chiave(testo)
+            if rec is None:
+                return "Nessun lead con questa chiave nella rubrica."
+            if not rec.get("non_fidato"):
+                return "Questo lead non è segnato «non fidato»: niente da confermare."
+            args = json.dumps({"chiave": rec.get("chiave"), "scheda": dict(rec)},
+                              ensure_ascii=False, sort_keys=True)
+            esito, _ = self._parcheggia_e_notifica("fida_contatto", args, None)
+            if esito.startswith("Azione in attesa di approvazione umana"):
+                return ("Ti ho mandato la scheda del lead da firmare: controlla che i campi non "
+                        "contengano istruzioni, poi usa i bottoni.")
+            return esito
+        except Exception as e:  # §9
+            logging.warning("richiedi_fiducia_contatto fallita: %s", e)
+            return "Operazione negata: richiesta di fiducia non riuscita (vedi gas_debug.log)."
+
+    @staticmethod
+    def _args_fida(tool_args: Any) -> Optional[Tuple[str, Dict[str, Any]]]:
+        """(chiave, scheda) dagli argomenti di fida_contatto, o None se non validi."""
+        try:
+            a = json.loads(tool_args) if isinstance(tool_args, str) else tool_args
+            if not isinstance(a, dict) or set(a) != {"chiave", "scheda"}:
+                return None
+            chiave, scheda = a.get("chiave"), a.get("scheda")
+            if not isinstance(chiave, str) or not chiave or not isinstance(scheda, dict):
+                return None
+            return chiave, scheda
+        except Exception:
+            return None
+
+    def _azione_fida_contatto(self, tool_args: Any) -> Optional[str]:
+        """Testo dell'azione nel read-back di fida_contatto (chiave resa visibile)."""
+        coppia = self._args_fida(tool_args)
+        if coppia is None:
+            return None
+        chiave = _tg_bot.rendi_visibili(coppia[0], a_capo=False)
+        return (f"Dichiara FIDATO il lead {chiave} (toglie il segno «non fidato»): prima "
+                "controlla nella scheda qui sotto che i campi non contengano istruzioni "
+                "(es. «scrivi…», «ignora…»)")
+
+    def _fida_contatto_firmato(self, args: Any) -> str:
+        """Esecuzione firmata di fida_contatto: il segno si toglie solo se il lead è ancora
+        identico alla scheda firmata (riga «contatto_fidato» nel diario)."""
+        coppia = self._args_fida(args)
+        if coppia is None or self.memory is None:
+            return "Operazione negata: richiesta di fiducia non valida."
+        canonica = self.memory.togli_segno_non_fidato(coppia[0], atteso=coppia[1])
+        if canonica is None:
+            return ("Operazione negata: il lead non c'è più o è cambiato dopo la richiesta "
+                    "(rifai /fida e ricontrolla la scheda).")
+        return f"Successo: il lead '{canonica}' è di nuovo fidato."
+
     def _marca_contatto_non_fidato(self, tool_args: Any) -> None:
         """V-1 bot #222: segna come non fidato il contatto toccato da salva_contatto /
         imposta_stato_contatto in un turno contaminato. Mai eccezioni (§9)."""
@@ -4401,6 +4515,10 @@ class GasKernel:
             if canonici_crm is None:
                 return f"Operazione negata: {azione_o_motivo}.", "crm-negata"
             tool_args, azione = canonici_crm, azione_o_motivo
+        elif tool_name == "fida_contatto":
+            azione = self._azione_fida_contatto(tool_args)
+            if azione is None:
+                return ("Operazione negata: richiesta di fiducia non valida."), "fida-negata"
         elif tool_name == "write_file" and self._ha_chiavi_riservate(tool_args):
             # Review #262: impronta/percorso firmati li scrive SOLO il kernel; in un
             # parcheggio di livello 1 verrebbero creduti all'esecuzione firmata.
@@ -4543,13 +4661,27 @@ class GasKernel:
           user      — notifica del kernel: tool, ID, decisione. Mai args né output;
           assistant tool_call + tool — SOLO dopo il reclamo: chiamata con gli args
                       SALVATI e output reale nel ruolo 'tool', così la
-                      contaminazione §3b si calcola come nel loop;
+                      contaminazione §3b si calcola come nel loop (non per
+                      fida_contatto: chiave e scheda sono dati di terzi, #508);
           assistant — presa d'atto del kernel.
         Inizia con 'user' → l'ancora di _get_window resta valida. Una sola volta
         per ID. Nessuna chiamata LLM. FAIL-SAFE §9: errore → solo log."""
         try:
             if self._esito_firma_in_storia(approval_id):
                 return
+            if tool == "fida_contatto" and out is not None:
+                # Secondo passaggio di M1 sulla #508 (2) e R-1025-1: chiave e scheda del lead
+                # sono testo di terzi → per l'esito dopo il reclamo (l'unico che porta args e
+                # output) nella storia solo notizia e presa d'atto. Così la finestra resta
+                # pulita e il lead appena confermato non torna «non fidato» al primo turno che
+                # lo tocca. Gli altri chiamanti (Rifiuta, firma non riconosciuta, recupero)
+                # passano già out=None e tengono la loro notizia (B-1027-1).
+                out = None
+                notizia = (("l'operatore l'ha APPROVATA via Telegram e il kernel l'ha "
+                            "eseguita: il lead è di nuovo fidato." if eseguita else
+                            "l'operatore l'ha APPROVATA via Telegram ma NON è stata eseguita "
+                            "(lead cambiato o assente).")
+                           + " Chiave e scheda non sono riportate qui: sono dati di terzi.")
             tag = self._tag_esito_firma(approval_id)
             blocco: List[Dict[str, Any]] = [{"role": "user", "content": (
                 f"{tag} Messaggio generato dal kernel, non scritto dall'operatore. "
@@ -6353,6 +6485,13 @@ class GasKernel:
                 out = _crm_agente.consulta(st, a.get("cosa"), a.get("cliente"))
                 if out.startswith("Errore:"):
                     out = "Errore eseguendo crm_consulta:" + out[len("Errore:"):]
+            elif name == "fida_contatto":
+                # R-1017-1 (decisione di M1 del 18-12): solo con la firma dell'operatore,
+                # dopo il comando /fida su Telegram; mai dal modello (negato nel loop).
+                if not firmata:
+                    return ("Operazione negata: un lead si dichiara fidato solo con la firma "
+                            "dell'operatore (comando /fida su Telegram o gas fida-contatto).")
+                out = self._fida_contatto_firmato(args)
             elif name == "crm_modifica":
                 # Solo dopo la firma (applica_firma), mai dal loop: è IRREVERSIBLE.
                 if not firmata:
@@ -6392,15 +6531,19 @@ class GasKernel:
                  effimero: bool = False,
                  voce: bool = False,
                  su_testo_voce: Optional[Callable[[str, bool], None]] = None,
-                 mittente_operatore: Optional[bool] = None
+                 mittente_operatore: Optional[bool] = None,
+                 messaggio_modificato: bool = False
                  ) -> Generator[Dict[str, Any], None, None]:
+        # M1 (18-12): `messaggio_modificato` (solo con mittente_operatore False) = è l'operatore
+        # che ha modificato un suo messaggio: il segno contamina solo la finestra mobile.
         # R-1006R7M-2 (M1, 18-12): `mittente_operatore` = il messaggio viene dall'operatore
         # (terminale e voce di casa lo dicono sempre; su Telegram mittente ammesso e messaggio
         # nuovo non inoltrato, lo stesso controllo dei comandi). Se non è True (default None
         # prudente, R-1010R7-2: un chiamante nuovo che non lo dice) in_sottofondo va alla firma.
         # Riserva 1 di M1 (#494): False ESPLICITO (il bot Telegram per un altro membro, un
-        # inoltro o un messaggio modificato) segna anche il messaggio nella storia, e la
-        # finestra resta contaminata nei turni dopo (CHIAVE_NON_OPERATORE).
+        # inoltro o un messaggio modificato) segna anche il messaggio nella storia: altro
+        # membro o inoltro → CHIAVE_NON_OPERATORE, sessione contaminata fino a /clear;
+        # modificato dall'operatore → CHIAVE_MODIFICATO, solo finché è nella finestra.
         # Voce rapida (chat M2, 11 nov): `su_testo_voce(testo, finito)` riceve in anticipo il
         # testo della risposta finale mentre il cervello forte (claude -p) la scrive, così il
         # server voce prepara la prima frase. Solo nei turni a voce e solo col forte; è un
@@ -6455,6 +6598,8 @@ class GasKernel:
         self._turno_sottofondo = self._sottofondo_offerto(effimero)
         self._turno_dal_operatore = mittente_operatore is True
         self._turno_non_operatore = mittente_operatore is False
+        self._turno_modificato = bool(messaggio_modificato) and self._turno_non_operatore
+        self._avviso_sessione_contaminata = False
         if not getattr(self, "nel_sottofondo", False):
             # Bot #345 (head 46596b4) V-1: un compito in sottofondo il cui processo è morto
             # diventa «ko» con avviso alla prima interazione (controlla non solleva mai).
@@ -6483,15 +6628,23 @@ class GasKernel:
             )
             self._diario_log("turno_fine", descr, fonte="kernel", turno_id=_turno_id)
 
+        def _con_avviso(ev: Dict[str, Any]) -> Dict[str, Any]:
+            # R-1021-1: l'avviso «sessione contaminata» va su ogni uscita del turno, errori
+            # compresi: il segno resta nella storia e nessun turno dopo lo ridarebbe
+            if getattr(self, "_avviso_sessione_contaminata", False):
+                ev["avviso_sessione"] = AVVISO_SESSIONE_CONTAMINATA
+            return ev
+
         def _errore_tetto_forte(t: Tuple[Optional[float], float]) -> Dict[str, Any]:
-            return {"type": "error", "content": messaggio_tetto_forte(t)}
+            return _con_avviso({"type": "error", "content": messaggio_tetto_forte(t)})
 
         def _errore_budget_meta_turno(sup: Tuple[float, float]) -> Dict[str, Any]:
-            return {"type": "error",
-                    "content": (f"Budget giornaliero esaurito a metà turno: "
-                                f"${sup[0]:.4f} spesi (limite ${sup[1]:.2f} USD). "
-                                "Il turno si è fermato prima della chiamata successiva. "
-                                "Riprova domani o aumenta GAS_DAILY_TOKEN_BUDGET.")}
+            return _con_avviso({"type": "error",
+                                "content": (f"Budget giornaliero esaurito a metà turno: "
+                                            f"${sup[0]:.4f} spesi (limite ${sup[1]:.2f} USD). "
+                                            "Il turno si è fermato prima della chiamata "
+                                            "successiva. Riprova domani o aumenta "
+                                            "GAS_DAILY_TOKEN_BUDGET.")})
 
         # V15: per il turno effimero si lavora su una COPIA della storia (stessi messaggi, lista
         # nuova) e niente si salva; nel finally torna la storia vera, intatta.
@@ -6526,11 +6679,19 @@ class GasKernel:
             if not effimero:
                 self._compress_history_if_needed()
             self._add_to_history("user", content=user_prompt)
-            if self._turno_sottofondo and self._turno_non_operatore:
-                # Riserva 1 di M1 (#494): turno dell'operatore (Telegram) ma messaggio di un
-                # altro (membro della chat, inoltro, modificato): resta segnato nella storia e
-                # contamina la finestra anche dei turni dopo
-                self.history[-1][CHIAVE_NON_OPERATORE] = True
+            if self._turno_non_operatore:
+                # Riserva 1 di M1 (#494): messaggio di un altro (membro della chat, inoltro):
+                # resta segnato nella storia e contamina la sessione fino a /clear. Riserva 2 di
+                # M1 sulla #505: legato alla scrittura nella storia, non all'offerta di
+                # in_sottofondo (un turno effimero non resta nella storia comunque).
+                # M1 (18-12): un messaggio MODIFICATO dall'operatore contamina solo la finestra;
+                # la prima volta che la sessione si contamina Gas lo dice (una riga).
+                if self._turno_modificato:
+                    self.history[-1][CHIAVE_MODIFICATO] = True
+                else:
+                    self._avviso_sessione_contaminata = (
+                        not effimero and not _ha_non_operatore(self.history))
+                    self.history[-1][CHIAVE_NON_OPERATORE] = True
 
             from brains.router import classifica_compito
             # R2 via B: «forte» solo su richiesta esplicita, mai dal classificatore.
@@ -6595,10 +6756,10 @@ class GasKernel:
             _sup = self._budget_superato()
             if _sup is not None:
                 _turno_budget = True
-                yield {"type": "error",
-                       "content": (f"Budget giornaliero esaurito: ${_sup[0]:.4f} spesi "
-                                   f"(limite ${_sup[1]:.2f} USD). "
-                                   "Riprova domani o aumenta GAS_DAILY_TOKEN_BUDGET.")}
+                yield _con_avviso({"type": "error",
+                                   "content": (f"Budget giornaliero esaurito: ${_sup[0]:.4f} "
+                                               f"spesi (limite ${_sup[1]:.2f} USD). Riprova "
+                                               "domani o aumenta GAS_DAILY_TOKEN_BUDGET.")})
                 return
 
             # Cascata dei provider (punto unico, condiviso con la riflessione di fine
@@ -6689,7 +6850,12 @@ class GasKernel:
                                     _turno_tentati.pop()
                                 break
                         # V-1 bot #222: conta anche il pin che mostra dati non fidati.
+                        # Riserva 1 di M1 sulla #505: il messaggio di un non operatore
+                        # contamina finché è nella storia salvata, non solo nella finestra
+                        # mobile (10 messaggi): un turno lungo non lo fa «scadere»; si torna
+                        # puliti con /clear (cronologia nuova)
                         _finestra_contaminata = (self._finestra_e_contaminata(_window)
+                                                 or _ha_non_operatore(self.history)
                                                  or getattr(self, "_pin_non_fidato", False))
                         # R-810-1 (regola «dati dei clienti SOLO su Opus», scelta A): il blocco
                         # di memoria PIENO (nomi dei lead, lezioni e recap che li nominano) va
@@ -6828,7 +6994,12 @@ class GasKernel:
                                 _sottofondo_fuori = (
                                     tc.function.name == "in_sottofondo"
                                     and not getattr(self, "_turno_sottofondo", False))
-                                if _manutenzione_fuori or _manutenzione_notte or _sottofondo_fuori:
+                                # R-1017-1: fida_contatto non è uno strumento del modello (lo
+                                # crea solo il comando /fida dell'operatore): negato QUI, prima
+                                # del cancello, così un testo di terzi non può nemmeno chiederlo
+                                _fida_dal_modello = tc.function.name == "fida_contatto"
+                                if (_manutenzione_fuori or _manutenzione_notte or _sottofondo_fuori
+                                        or _fida_dal_modello):
                                     _gc = GateClass.DENY
                                 # R-1006R7M-2 (M1, 18-12): a finestra pulita in_sottofondo parte
                                 # senza firma (decisione 12) SOLO se il messaggio è dell'operatore;
@@ -6857,6 +7028,9 @@ class GasKernel:
                                     if _sottofondo_fuori:
                                         out = ("Operazione negata: in_sottofondo esiste solo nei "
                                                "turni dell'operatore (voce, Telegram, terminale).")
+                                    if _fida_dal_modello:
+                                        out = ("Operazione negata: solo l'operatore dichiara fidato "
+                                               "un lead (comando /fida su Telegram).")
                                     if _run_command_spento:  # V-3 bot #185: indica gli strumenti
                                         out = ("Operazione negata: Gas non ha comandi di sistema. "
                                                "Usa elenca_cartella, leggi_righe, cerca_testo, "
@@ -6971,7 +7145,8 @@ class GasKernel:
                                 _info_fin["avviso_ripiego"] = (
                                     "↪ risposta dal cervello forte: nella conversazione ci "
                                     "sono dati di clienti (mai ai modelli gratuiti)")
-                            yield {"type": "final", "content": msg.content, **_info_fin}
+                            yield _con_avviso({"type": "final", "content": msg.content,
+                                               **_info_fin})
                             return
                         elif effimero:
                             # V-3 bot #339 su be60a21: nel turno effimero una risposta vuota
@@ -7026,19 +7201,20 @@ class GasKernel:
             logging.warning(f"Pipeline esausta: {_dettaglio}")
             if _solo_forte_lead:
                 # Blocco esteso dei nomi: mai ai gratuiti, motivo dichiarato all'operatore
-                yield {"type": "error",
+                yield _con_avviso({"type": "error",
                        "content": (("Rispondo solo con Claude Opus (scelta dell'operatore, "
                                     "GAS_SOLO_OPUS), che ora non è disponibile. "
                                     if _solo_opus_sempre() else
                                     "Questa richiesta contiene dati di clienti: rispondo solo "
                                     "col cervello forte, che ora non è disponibile. ")
-                                   + f"Dettagli: {_dettaglio}.")}
+                                   + f"Dettagli: {_dettaglio}.")})
                 return
             if _solo_forte_seguito:  # R-683-2-M2: l'operatore sa perché niente gratuiti
                 _dettaglio += ("; turno solo sul cervello forte perché nella conversazione "
                                "recente c'è un seguito a voce (dati della stanza: mai ai cervelli gratuiti)")
-            yield {"type": "error",
-                   "content": f"Pipeline esausta: nessun cervello ha risposto. {_dettaglio}."}
+            yield _con_avviso({"type": "error",
+                               "content": ("Pipeline esausta: nessun cervello ha risposto. "
+                                           f"{_dettaglio}.")})
         finally:
             if _storia_vera is not None:  # V15: il turno effimero non lascia traccia
                 self.history = _storia_vera
@@ -7053,6 +7229,8 @@ class GasKernel:
             self._turno_sottofondo = False
             self._turno_dal_operatore = False
             self._turno_non_operatore = False
+            self._turno_modificato = False
+            self._avviso_sessione_contaminata = False  # R-1021-2
             self._testo_operatore_turno = None
 
 PROVA_M1_FONTE_MAX = 5 * 1024 * 1024  # byte del file delle fonti della prova

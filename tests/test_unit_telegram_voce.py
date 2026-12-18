@@ -473,7 +473,56 @@ def test_testo_modificato_dall_operatore_non_vale_come_operatore(tg):
     k = Kernel("ok")
     msg = {"chat": {"id": CHAT}, "text": "trova dieci palestre", "from": {"id": CHAT}}
     bot._handle_update(BASE, {"update_id": 4, "edited_message": msg}, {CHAT}, k)
+    # M1 (18-12): è l'operatore che ha modificato il suo messaggio: segno solo-finestra
+    assert k.turni == [("trova dieci palestre",
+                        {"mittente_operatore": False, "messaggio_modificato": True})]
+
+
+def test_testo_modificato_da_un_altro_non_e_dell_operatore(tg):
+    """Un messaggio modificato da un altro membro resta «non operatore» (contamina la sessione)."""
+    k = Kernel("ok")
+    msg = {"chat": {"id": CHAT}, "text": "trova dieci palestre", "from": {"id": 777}}
+    bot._handle_update(BASE, {"update_id": 7, "edited_message": msg}, {CHAT}, k)
     assert k.turni == [("trova dieci palestre", {"mittente_operatore": False})]
+
+
+def test_avviso_di_sessione_contaminata_nel_testo(tg):
+    """M1 (18-12): l'avviso della sessione contaminata arriva nel testo della risposta."""
+    class KernelAvviso(Kernel):
+        def run_turn(self, testo, **kw):
+            self.turni.append((testo, kw))
+            yield {"type": "final", "content": "Fatto.", "avviso_sessione": "⚠ AVVISO /clear"}
+    k = KernelAvviso()
+    msg = {"chat": {"id": CHAT}, "text": "ciao", "from": {"id": 777}}
+    bot._handle_update(BASE, {"update_id": 8, "message": msg}, {CHAT}, k)
+    assert tg["testi"] == ["Fatto.\n\n⚠ AVVISO /clear"]
+
+
+def test_avviso_di_sessione_contaminata_mai_a_voce(tg):
+    """R-1021-3: col vocale di un altro membro l'avviso va nel testo, mai nella sintesi."""
+    class KernelAvviso(Kernel):
+        def run_turn(self, testo, **kw):
+            self.turni.append((testo, kw))
+            yield {"type": "final", "content": "Sono le dieci.",
+                   "avviso_sessione": "⚠ AVVISO /clear"}
+    k = KernelAvviso()
+    upd = _vocale()
+    upd["message"]["from"] = {"id": 777}
+    bot._handle_update(BASE, upd, {CHAT}, k)
+    assert tg["testi"] == ["Ho capito: «che ore sono»\n\nSono le dieci.\n\n⚠ AVVISO /clear"]
+    assert tg["sintesi"] == ["Sono le dieci."]
+
+
+def test_avviso_di_sessione_contaminata_anche_col_turno_in_errore(tg):
+    """R-1021-1: il primo turno che contamina finisce in errore: l'avviso arriva lo stesso."""
+    class KernelErrore(Kernel):
+        def run_turn(self, testo, **kw):
+            self.turni.append((testo, kw))
+            yield {"type": "error", "content": "giù", "avviso_sessione": "⚠ AVVISO /clear"}
+    k = KernelErrore()
+    msg = {"chat": {"id": CHAT}, "text": "ciao", "from": {"id": 777}}
+    bot._handle_update(BASE, {"update_id": 9, "message": msg}, {CHAT}, k)
+    assert tg["testi"] == ["✗ giù\n\n⚠ AVVISO /clear"]
 
 
 @pytest.mark.parametrize("extra,atteso", [({"from": {"id": CHAT}}, True),
@@ -487,6 +536,54 @@ def test_vocale_dice_al_kernel_se_il_messaggio_e_dell_operatore(tg, monkeypatch,
     upd["message"].update(extra)
     bot._handle_update(BASE, upd, {CHAT}, k)
     assert k.turni == [("che ore sono", {"mittente_operatore": atteso})]
+
+
+class KernelFida(Kernel):
+    """R-1017-1: kernel finto con i due metodi che usa /fida."""
+    def __init__(self):
+        super().__init__("ok")
+        self.fida = []
+
+    def elenco_non_fidati(self):
+        self.fida.append(("elenco", None))
+        return "ELENCO"
+
+    def richiedi_fiducia_contatto(self, chiave):
+        self.fida.append(("chiave", chiave))
+        return "SCHEDA INVIATA"
+
+
+@pytest.mark.parametrize("testo,atteso,risposta", [
+    ("/fida", [("elenco", None)], "ELENCO"),
+    ("/fida lead@esempio.it", [("chiave", "lead@esempio.it")], "SCHEDA INVIATA"),
+    ("  /FIDA   lead@esempio.it  ", [("chiave", "lead@esempio.it")], "SCHEDA INVIATA")])
+def test_fida_dall_operatore(tg, testo, atteso, risposta):
+    """R-1017-1 (M1, 18-12): /fida dell'operatore elenca i lead non fidati o manda la scheda
+    da firmare; nessun turno del modello."""
+    k = KernelFida()
+    msg = {"chat": {"id": CHAT}, "text": testo, "from": {"id": CHAT}}
+    bot._handle_update(BASE, {"update_id": 5, "message": msg}, {CHAT}, k)
+    assert k.fida == atteso and k.turni == [] and tg["testi"] == [risposta]
+
+
+@pytest.mark.parametrize("chiave_upd,extra", [
+    ("message", {"from": {"id": 777}}),                                   # altro membro
+    ("message", {"from": {"id": CHAT}, "forward_origin": {"type": "user"}}),  # inoltro
+    ("message", {}),                                                      # senza mittente
+    ("edited_message", {"from": {"id": CHAT}})])                          # modificato
+def test_fida_non_dall_operatore_negato(tg, chiave_upd, extra):
+    """/fida vale solo da un messaggio nuovo dell'operatore, come annulla e merge."""
+    k = KernelFida()
+    msg = {"chat": {"id": CHAT}, "text": "/fida lead@esempio.it", **extra}
+    bot._handle_update(BASE, {"update_id": 6, chiave_upd: msg}, {CHAT}, k)
+    assert k.fida == [] and k.turni == [] and tg["testi"] == [bot._COMANDO_SOLO_TUO]
+
+
+def test_fida_per_un_altro_bot_non_e_un_comando(tg, monkeypatch):
+    monkeypatch.setattr(bot, "_BOT_USERNAME", "GasBot")
+    assert bot.comando_fida("/fida@AltroBot x") is None
+    assert bot.comando_fida("/fida@gasbot x") == ("chiave", "x")
+    assert bot.comando_fida("/fidati") is None and bot.comando_fida(None) is None
 
 
 def test_invio_del_vocale_con_ok_false_avviso_breve(tg):

@@ -2233,7 +2233,9 @@ def test_clear_da_telegram_con_la_riflessione_vera(monkeypatch, dirs):
     k = gas.GasKernel(root_dir=str(root))
 
     def upd(testo):
-        return {"update_id": 1, "message": {"chat": {"id": 7}, "text": testo}}
+        # l'operatore nella sua chat privata (from.id = chat): senza `from` il messaggio
+        # sarebbe di un non operatore e la sessione diventerebbe contaminata (M1, 18-12)
+        return {"update_id": 1, "message": {"chat": {"id": 7}, "from": {"id": 7}, "text": testo}}
 
     _tg._handle_update("http://finto", upd("quanto fa 6*7"), {7}, k)
     # §8 (operatore 2026-11-10): Flash-lite si dichiara nel testo Telegram
