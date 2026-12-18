@@ -18,6 +18,10 @@ Review: #1018-TG, #1019-TG (delta: ExitTimeOut, test del secondo SIGTERM, limiti
 
 Test: Telegram servizio + voce 215 passed; notte 279 passed; kernel 1400 PASS (revisore).
 
+## Dopo bot, verifica esterna e secondo passaggio di M1 (head 9a6d2022)
+
+Bot NEUTRAL (tocca ci.yml: merge dell'operatore), APPROVATO CON RISERVE; verifica esterna APPROVATO CON RISERVE (tutte BASSE); secondo passaggio di M1 OK. Delta 3931bce3: lucchetto nella cartella di Gas anche se il bot si lancia da un'altra cartella (verifica esterna V-1), attesa fino a 130 s dopo bootout (V-2, bot V-1), limiti dichiarati nel LEGGIMI (lucchetto per cartella e fail-open, pgrep, GAS_CLAUDE_BIN nel .env). Review #1021-TG APPROVATO CON RISERVE (R-1021TG-1 BASSA, R-1021TG-2 COSMETICA). Test servizio 37 passed.
+
 ## Anomalie
 
 - Il lavoro è stato scritto da un agente esecutore nel worktree; revisore, commit, report e PR fatti da questa sessione.

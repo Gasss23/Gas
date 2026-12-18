@@ -25,20 +25,20 @@
 ## §2 GIT DIFF --STAT (sessione)
 
 ```
- .claude/agents/memoria_revisore.md      |   5 +++++
+ .claude/agents/memoria_revisore.md      |   6 ++++++
  .claude/perimetro_review.txt            |   1 +
  .github/workflows/ci.yml                |   3 ++-
  .gitignore                              |   2 ++
- modules/telegram/bot.py                 |  96 ++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++--
- reports/diff_sessione.md                |  18 ++++++++++-------
+ modules/telegram/bot.py                 | 100 +++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++--
+ reports/diff_sessione.md                |  18 +++++++++-------
  reports/handoff.md                      | n/d
  reports/stato_progetto.md               |  12 +++++------
- reports/ultimo_report.md                |  29 +++++++++++----------------
- scripts/telegram/LEGGIMI.md             |  32 ++++++++++++++++++++++++++++++
- scripts/telegram/com.gas.telegram.plist |  50 ++++++++++++++++++++++++++++++++++++++++++++++
- scripts/telegram/installa.sh            | 195 ++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+ reports/ultimo_report.md                |  29 +++++++++++++-------------
+ scripts/telegram/LEGGIMI.md             |  35 +++++++++++++++++++++++++++++++
+ scripts/telegram/com.gas.telegram.plist |  50 ++++++++++++++++++++++++++++++++++++++++++++
+ scripts/telegram/installa.sh            | 198 +++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
  scripts/telegram/spegni.sh              |  14 +++++++++++++
- tests/test_unit_telegram_servizio.py    | 386 ++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+ tests/test_unit_telegram_servizio.py    | 404 ++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
 ```
 
 NB: la riga di `reports/handoff.md` porta `n/d` (il suo conteggio non è misurabile mentre si scrive) e la riga di totale è tolta (regola «n/d», decisione dell'operatore del 2026-10-24).
@@ -46,6 +46,8 @@ NB: la riga di `reports/handoff.md` porta `n/d` (il suo conteggio non è misurab
 ## §3 GIT LOG --ONELINE (sessione)
 
 ```
+3931bce3 fix(telegram): lucchetto nella cartella di Gas e attesa di 130 s dopo bootout
+9a6d2022 docs(fine-task): report del bot Telegram come servizio launchd, PR #503
 ff516ce1 Merge origin/main (#502) in claude/telegram-launchd
 b63f1ac2 feat(telegram): bot Telegram come servizio launchd sul Mac
 ```
@@ -156,9 +158,33 @@ Cosa non ho verificato:
 
 Memoria: ho aggiunto in coda a `.claude/agents/memoria_revisore.md` la riga #1020-TG-merge e una lezione (test_unit_kernel.py va lanciato come script, non con pytest). Il file è in stage nel worktree, senza commit e senza aver lanciato commit_memoria_revisore.sh, come chiesto.
 
+Commit 3931bce3 (delta dopo bot, verifica esterna e secondo passaggio di M1 su 9a6d2022): review #1021-TG, verdetto integrale:
+
+## VERDETTO: APPROVATO CON RISERVE
+
+Review #1021-TG: delta sulla PR #503 (branch claude/telegram-launchd, head 9a6d2022). Ho esaminato le modifiche in stage (5 file, +31/−3) nel worktree /tmp/claude-0/-home-user-Gas/bbb95bff-21f7-5fb1-9612-e74ec6e464ca/scratchpad/wttg. /home/user/Gas non è stato toccato.
+
+Elementi del diff esaminati:
+- `modules/telegram/bot.py:707` — senza `root_dir` il lucchetto va in `Path(__file__).resolve().parents[2]`. Rischio esaminato: che quella non sia la radice del repo. Esito: ok. Ho eseguito il comando e risponde proprio la radice del worktree: modules/telegram/bot.py → telegram → modules → repo. Con `root_dir` dato si usa quella cartella, e `root` passato a `_giro_del_bot` resta invariato. Il file `.gas_telegram.lock` è in `.gitignore` (riga 84).
+- `scripts/telegram/installa.sh:158-159` — l'attesa dopo il bootout dura fino a 130 s e si regola con `GAS_TELEGRAM_ATTESA_BOOTOUT`. Rischio esaminato: iniezione tramite la variabile. Esito: ok. Il valore è tra virgolette in `seq 1 "$ATTESA_BOOTOUT"`. Con `'x;id'`, `seq` dà errore (rc=1) e non esegue nulla. Con `set -e` un errore dentro la lista del `for` non interrompe lo script: il ciclo resta vuoto, ANDATO resta «no» e lo script si ferma. Quindi si ferma in sicurezza, ma con un messaggio sbagliato (vedi la riserva 1).
+- `tests/test_unit_telegram_servizio.py:389-404` — il test della radice del lucchetto. Ho rifatto io la prova col mutante (`radice_lucchetto = root`): il test fallisce, quindi il mutante è ucciso. Poi ho rimesso il file originale e lo stage non è cambiato. Il test usa un lucchetto finto, quindi non scrive nel repo vero.
+- Contesto, `gas.py:8196` — l'unico chiamante senza root è `run_bot()`. Gli altri chiamanti con root usano tutti cartelle temporanee e non scrivono nel repo vero: `tests/test_unit_notte.py:1313` e `tests/test_unit_notte.py:1575` (`tmp_path`), `tests/test_unit_kernel.py:3085` e `tests/test_unit_kernel.py:3096` (`kernel_tmp().root`), `tests/test_unit_kernel.py:8211` (`mkdtemp`), `tests/test_unit_telegram_voce.py:620` e `tests/test_unit_telegram_voce.py:748` (`tmp_path`).
+- `scripts/telegram/LEGGIMI.md:32-34`: i limiti dichiarati corrispondono al codice. Il lucchetto vale per una sola cartella; se `flock` non si può usare il bot parte lo stesso e lo scrive nel log; c'è il limite di `pgrep`; `GAS_CLAUDE_BIN` viene aggiunto al `.env`.
+
+Test: `tests/test_unit_telegram_servizio.py` 37 passed. Nessun antipattern della sezione 5 di CLAUDE.md: niente history né tool toccati. Nessun IP nel diff.
+
+Riserve:
+1. BASSA R-1021TG-1: se `GAS_TELEGRAM_ATTESA_BOOTOUT` non è un numero, lo script si ferma col messaggio «il servizio vecchio non si spegne», che è fuorviante. Basta un controllo `case` sul formato numerico con un messaggio chiaro.
+2. COSMETICA R-1021TG-2: senza `root_dir`, il lucchetto sta nella cartella di Gas mentre `.env` e la configurazione si leggono dalla cartella corrente. Le due radici possono essere diverse. Non è un problema pratico: il plist usa WorkingDirectory e `gasclaude` fa `cd ~/Gas`.
+
+Rischio escluso: non ho verificato il comportamento reale su macOS (launchd, `launchctl print` dopo il bootout, i 130 s con una voce in chiusura), perché qui non si può riprodurre. Non ho rilanciato le suite notte, kernel e voce: il delta non cambia la radice per i chiamanti con root.
+
+Memoria: ho aggiunto la riga contatore #1021-TG in coda a /tmp/claude-0/-home-user-Gas/bbb95bff-21f7-5fb1-9612-e74ec6e464ca/scratchpad/wttg/.claude/agents/memoria_revisore.md e l'ho messa in stage, senza commit come chiesto.
+
 ## §5 DELTA TEST DEL MOTORE
 
 - `tests/test_unit_kernel.py` (come script): 1400 PASS, 0 FAIL, compresi T46, T47 e T77q su `run_bot` (revisore #1018-TG e #1020-TG-merge).
+- Dopo il delta 3931bce3: `tests/test_unit_telegram_servizio.py` 37 passed.
 - `tests/test_unit_telegram_servizio.py` (nuovo, 36) + `tests/test_unit_telegram_voce.py`: 215 passed dopo il merge della #502; `tests/test_unit_notte.py`: 279 passed.
 
 ## §6 STATO CI
@@ -166,14 +192,17 @@ Memoria: ho aggiunto in coda a `.claude/agents/memoria_revisore.md` la riga #102
 Run sul branch al momento della scrittura (`gh api repos/Gasss23/Gas/actions/runs?branch=claude/telegram-launchd`):
 
 ```
-50227660132 verifica-bot ff516ce1 completed skipped
-50227655116 CI ff516ce1 in_progress null
+50227763427 verifica-bot 9a6d2022 completed success
+50227752433 verifica-bot 9a6d2022 completed skipped
+50227750076 CI 9a6d2022 in_progress null
 ```
 
-- b63f1ac2 e ff516ce1: pushati insieme; run (se presente sopra) sulla testa ff516ce1, nessuna run propria su b63f1ac2.
-- Commit di fine-task: run non ancora disponibile alla scrittura dell'handoff.
+- 9a6d2022 (fine-task precedente): unit-suite e handoff-check (vedi sopra), verifica-bot neutral (tocca ci.yml).
+- 3931bce3 e commit di fine-task: run non ancora disponibili alla scrittura dell'handoff.
 
 ## §7 RISERVE APERTE
+
+- Dal giro su 9a6d2022, chiuse in 3931bce3: verifica esterna V-1 (lucchetto e cartella corrente), V-2 e bot V-1 (attesa dopo bootout). Restano BASSE e dichiarate: lucchetto fail-open e per cartella (M1), `GAS_CLAUDE_BIN` scritto nel `.env` (M1), `pgrep` (verifica esterna V-3), R-1021TG-1 (attesa non numerica, messaggio fuorviante); COSMETICHE: R-1021TG-2, test lanciato come script senza output (M1).
 
 - R-1018TG-2 BASSA: un `pkill`/`kill` al servizio lo fa uscire con 0 e launchd non lo riaccende fino al prossimo accesso o `kickstart` (dichiarato in `scripts/telegram/LEGGIMI.md`).
 - R-1018TG-4 BASSA: con un bot acceso a mano il servizio esce ogni 30 s (codice 3) e scrive nel log senza tetto (dichiarato).
