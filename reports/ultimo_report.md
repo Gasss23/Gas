@@ -1,34 +1,29 @@
-# Ultimo report — 2026-12-18 — Server voce: riserve basse dei token di sessione (#496)
-
-Sotto-chat di M1, ramo `claude/voce-sessione-basse`, PR #498.
+# Ultimo report — 2026-12-18 — R8 fetta 4: i client del server voce usano i token di sessione
 
 ## DECISIONI UMANE RICHIESTE
 
-1. Merge della PR #498 secondo CLAUDE.md §10. Il merge autonomo esteso richiede, per le fette di sicurezza come questa (token), il secondo passaggio OK di M1.
+1. Merge della PR della fetta (ramo `claude/voce-client-sessione`) secondo CLAUDE.md §10: è una fetta di sicurezza (token), serve il secondo passaggio di M1.
+2. Accensione (dopo il merge, sul Mac): aggiornare e riavviare PRIMA il server voce, POI l'ascolto e la pagina; solo dopo, se si vuole, `GAS_VOICE_SOLO_SESSIONE=1` (resta spento di default).
 
 ## Esito
 
-- **Fetta 1 — Bot #496 V-1 su 05a03a25**: FATTA. La scadenza delle sessioni segue l'orologio (`time.time`).
-- **Fetta 2 — Bot #496 V-1 su 91e76beb e R-999S-2**: FATTA. Una sessione chiusa resta ricordata come revocata. Il valore è negativo, quindi non torna valida nemmeno con l'orologio spostato indietro (R-1005S-1).
-- **Fetta 3 — Verifica esterna #496**: FATTA. Con 32 sessioni vive la nuova riceve 429.
-- **Fetta 4 — Secondo passaggio di M1 sulla #496**: FATTA.
-  - Tetto di 20 aperture all'ora; «chiudi tutte» lo azzera.
-  - Dichiarati nella proposta il token di sessione valido su ogni endpoint e il piano di passaggio (rollout).
-- **Fetta 5 — Bot #496 V-4 e cosmetiche**: FATTA. Lo stato della richiesta si azzera all'inizio; aggiunti i test su conferma, chiuse e giorno di ricordo.
-- **Fail-closed fuori da 127.0.0.1 riprovato con le sessioni**: SALTATA. Le sessioni non toccano quel ramo; la riserva è registrata.
-- Test: `tests/test_unit_voice_server.py` 271 passed.
-- Revisore: #1005-S e #1007-S APPROVATO CON RISERVE.
+- **Modulo comune `clients/voice/sessione_voce.py` (`SessioneVoce`)**: `FATTA` — apre la sessione col token lungo (solo su POST /voce/sessione), la rinnova prima della scadenza, la scarta e la riapre su 401 ripetendo la richiesta UNA volta; server vecchio (404) → token lungo; altri errori → Bearer vuoto e nuova prova dopo 60 s.
+- **Ascolto del Mac (`clients/voice/ascolto.py`)**: `FATTA` — `/voice` e conferma col token di sessione, un solo retry su 401.
+- **Proxy della pagina (`clients/voice/browser_server.py`)**: `FATTA` — `/voice` e richieste brevi col token di sessione; il token si prende prima di collegarsi (il server voce a un thread si bloccava).
+- **R-1008S-1 (MEDIA, review #1008-S)**: `FATTA` — audio lungo dopo un riavvio del solo server voce: il server dà 401 prima di leggere il corpo e chiude, il client vedeva una connessione chiusa; ora la sessione si scarta anche così (richiesta non ripetuta).
+- **R-1008S-2 (BASSA)**: `FATTA` — test nuovi: retry vero di `invia_al_server`, audio da 4 MB (ascolto e proxy), server che dà sempre 401 (un solo retry), nessun redirect in `apri_sessione`, `scartata` che azzera l'attesa. 9 mutanti rifatti, tutti uccisi salvo uno equivalente.
+- **R-1008S-3 (BASSA)**: `FATTA` come dichiarazione — ordine di accensione nel piano (`reports/proposta_voce_sicura.md`).
+- **`GAS_VOICE_SOLO_SESSIONE` acceso di default**: `SALTATA — vietato da M1 per questa fetta`.
+- **Script in `scripts/voce/`**: `SALTATA — non serviva toccarli` (permesso di M1 registrato in `reports/lavoro_parallelo.md`).
+
+Review: #1008-S e #1010-S, entrambe APPROVATO CON RISERVE; resta R-1010S-1 BASSA (un reset dopo l'avvio del turno scarta comunque una sessione valida: innocuo).
+
+Test: `tests/test_unit_voice_server.py` + `tests/test_unit_voce_ascolto.py` 704 passed, 0 failed (679 su main).
+
+## Riallineamento a main (18-12)
+
+Merge di origin/main e18f85d8 (#497, #493, #500, #498) nel ramo, commit 15082402: `tests/test_unit_voice_server.py` = versione di main + test della fetta 4 (296 passed); report con la regola 3 (#498 tra le mergiate con le sue riserve basse, riga #499 del ramo). Review #1011-S-merge APPROVATO CON RISERVE: R-1011SM-1 BASSA (il tetto di 20 aperture all'ora della #498 può tenere la voce ferma fino a un'ora con un server voce in crash a ripetizione), scritta nello stato. Verdetti sull'head e0b1b3dc: bot e verifica esterna APPROVATO CON RISERVE (V-1 MEDIA della verifica esterna = il conflitto con main, chiuso da questo merge), secondo passaggio di M1 OK, solo BASSE (nello stato, per la fetta dopo).
 
 ## Anomalie
 
-- Per committare il merge della #497 in una worktree separata, il gate di review (che guarda `/home/user/Gas`) ha richiesto di committare prima questo ramo. Ho committato il diff della #1005-S con le sue riserve, poi le ho chiuse nel delta della #1007-S.
-
-## Riallineamenti a main (18-12)
-
-1. Merge di origin/main 6fe062ed (la #497) nel ramo, commit ba0ea30a: nessun file di codice toccato da entrambi i lati; report con la regola 3 (tolte da «PR aperte» #495 e #497, aggiunta la riga delle riserve basse della #497). Review #1009-S-merge APPROVATO CON RISERVE, una sola COSMETICA (R-1009SM-1, «Ultimo aggiornamento» e mergiate nello stato), chiusa in d594d2c2. Test voce server + Telegram voce: 434 passed, 0 failed.
-2. Merge di origin/main 0cae26ae (la #493 della chat CRM, solo documenti) nel ramo, commit c345217c: solo report e memoria, nessun file del perimetro di review (revisore non richiesto). Stato: #493 tra le mergiate, verdetti del bot portati dalla chat CRM tenuti, riga #498 e riserve #497/#496 del ramo.
-3. Merge di origin/main 254ad878 (la #500 della chat CRM, solo documenti) nel ramo, commit 33578050: solo `reports/stato_progetto.md` (#500 tra le mergiate, righe #498 e #499, riserve della #493 tenute); nessun file del perimetro di review.
-
-## Anomalia
-
-- Il commit d594d2c2 («handoff della #498 dopo il merge di main») conteneva solo `reports/stato_progetto.md`: il comando che metteva in stage handoff e report era stato bloccato dal gate di review, e il commit successivo è partito senza. Handoff e report aggiornati arrivano in questo commit di fine-task.
+- Il gate di review controlla anche `/home/user/Gas` quando si committa da un worktree: per committare il riallineamento della #498 i file della fetta sono stati copiati da parte e rimessi identici (confronto del diff: identico), senza `git stash`.

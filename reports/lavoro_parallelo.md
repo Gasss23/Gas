@@ -27,6 +27,10 @@ Se alla chat Voce serve una modifica nella zona del Motore (per esempio un aggan
 4. **Numeri delle review**: possono sovrapporsi tra le due chat. Nei report si scrive sempre «review #N (chat Motore)» o «review #N (chat Voce)».
 5. Tutte le altre regole di `CLAUDE.md` valgono per entrambe: revisore prima di ogni commit nel perimetro, verifica esterna a fine fetta, merge solo con l'ok dell'operatore o con un APPROVATO pulito del bot, risposte brevi.
 
+## Permessi di fetta (assegnati dal coordinatore M1)
+
+- **2026-12-18 — sotto-chat voce di M1, R8 fetta 4 (client che usano i token di sessione)**: M1 autorizza a toccare `clients/voice/` (ascolto del Mac, proxy della pagina) e `scripts/voce/` per questa fetta, finora esclusi per questa sotto-chat. `GAS_VOICE_SOLO_SESSIONE` resta spento di default: lo accende l'operatore dopo la prova sul Mac. Il permesso vale solo per questa fetta.
+
 ## Compito della chat Mani (assegnato dall'operatore il 2026-10-21)
 
 Roadmap **R6, primo pezzo: «leggere il web»**, costruito come modulo a sé, senza agganciarlo a Gas.

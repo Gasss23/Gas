@@ -1,19 +1,16 @@
-# Diff della sessione — 2026-12-18 — Server voce: riserve basse dei token di sessione
+# Diff di sessione — 2026-12-18 — R8 fetta 4 (client con token di sessione)
 
-Ramo `claude/voce-sessione-basse`, base origin/main 1ec9cf8e. Si riscrive a ogni sessione; la storia completa sta in git.
+File toccati (`git diff --stat 1ec9cf8e..HEAD`):
 
-- `modules/voice/server.py`:
-  - orologio delle sessioni (`_ora_sessioni`);
-  - una sessione chiusa ha valore negativo e resta ricordata;
-  - con le sessioni vive piene la nuova riceve 429;
-  - tetto di 20 aperture all'ora, azzerato da «chiudi tutte»;
-  - stato della richiesta azzerato in testa a `_check_auth`;
-  - commenti aggiornati.
-- `tests/test_unit_voice_server.py`:
-  - test nuovi in `TestR8TokenDiSessione` e nella nuova classe `TestR8SessioniOrologio`;
-  - test della GET di conferma più stretto;
-  - test dell'azzeramento con un header malformato.
-- `reports/proposta_voce_sicura.md`: riserve della #496 chiuse, limite dichiarato e piano di passaggio (rollout).
-- `reports/stato_progetto.md`: riga della #498 e riserve della #496 aggiornate.
+- `clients/voice/sessione_voce.py` (nuovo): `SessioneVoce`, apertura/rinnovo/scarto della sessione, `connessione_interrotta`.
+- `clients/voice/ascolto.py`: `apri_sessione`, retry su 401 in `invia_al_server` e `scarica_conferma`, scarto su connessione chiusa; `main` usa la sessione.
+- `clients/voice/browser_server.py`: stessa logica nel proxy della pagina (`_proxy_voice`, `_inoltra_semplice`), `apri_sessione`.
+- `tests/test_unit_voice_server.py`: test unitari e contro il server vero (fetta 4, R-1008S-1/2).
+- `.claude/agents/memoria_revisore.md`: righe #1008-S e #1010-S con le lezioni.
+- `reports/lavoro_parallelo.md`: permesso di fetta di M1 su `clients/voice/` e `scripts/voce/`.
+- `reports/proposta_voce_sicura.md`: fetta 4 fatta, ordine di accensione.
+- `reports/roadmap.md`: riga R8 aggiornata.
+- `reports/stato_progetto.md`: riga del ramo con review e riserve.
 - `reports/ultimo_report.md`, `reports/handoff.md`, `reports/diff_sessione.md`: report di fine task.
-- `.claude/agents/memoria_revisore.md`: righe #1005-S e #1007-S (commit del revisore).
+
+Nota: questo file si riscrive a ogni sessione; la storia completa sta in git.
