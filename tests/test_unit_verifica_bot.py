@@ -2054,12 +2054,15 @@ class TestEtichettaDecide:
         """Falso rosso della #494 su 0b2315b3 (18-12): nel corpo della V-2 (BASSA) il bot
         ricordava la gravità di una verifica vecchia in maiuscolo («l'aveva lasciata MEDIA»).
         Il classificatore resta prudente (decisione di M1: niente allentamento); il prompt
-        chiede la gravità delle altre verifiche solo tra «» e fuori da parentesi, e scritta
-        così passa in ogni contesto (R-1024BOT-1: nuda o tra parentesi può bloccare)."""
+        chiede la gravità delle altre verifiche tra «», una parola sola in minuscolo, a metà
+        frase e fuori da parentesi: scritta così passa (R-1024BOT-1: nuda o tra parentesi può
+        bloccare; R-1026BOT-1: una citazione che apre la riga non è esente)."""
         piatto = " ".join(wf["jobs"]["verifica"]["env"]["PROMPT"].split())
         assert ("La gravità di un finding di un'altra verifica o di un'altra PR, anche solo "
-                "ricordata, scrivila solo tra «» e fuori da parentesi") in piatto
-        assert "mai nuda né tra parentesi" in piatto
+                "ricordata, scrivila tra «», con una parola sola in minuscolo, a metà frase e "
+                "fuori da parentesi") in piatto
+        assert "Mai nuda, mai tra parentesi, mai a inizio riga" in piatto
+        assert "per esempio: la verifica della #490 l'aveva lasciata «media»." in piatto
         assert "falso rosso della #494 su 0b2315b3" in piatto
         riga = ("V-2 (BASSA) — La decisione 12 è registrata come «decisa da M1 su delega». "
                 "Nel repo non c'è la fonte della delega, e la verifica esterna della #490 su "
@@ -2075,7 +2078,8 @@ class TestEtichettaDecide:
             assert _esito_riga("V-1 (BASSA) — " + forma, uno) == "APPROVE", forma
         # fuori da «» la stessa gravità può bloccare: per questo il prompt dice «solo tra «»»
         for forma in ("la verifica della #490 la dava (media).",
-                      "la verifica della #490 era di gravità media."):
+                      "la verifica della #490 era di gravità media.",
+                      "x.\n«MEDIA» era la gravità della verifica della #490."):
             assert _esito_riga("V-1 (BASSA) — " + forma, uno) == "COMMENT", forma
         # R-992BOT-1: il bot cita il prompt di main; citare la regola nuova non deve bloccare
         regola = piatto[piatto.index("La gravità di un finding di un'altra verifica"):]
