@@ -1,15 +1,14 @@
-# Diff di sessione — 2026-12-18 — integrità della coda dei compiti
+# Diff di sessione — 2026-12-18 — firma su tutto il compito in coda
 
-File toccati (`git diff --stat 564619cf..HEAD`, base = main dopo il merge della #513):
+File toccati (`git diff --stat 4dbcacca..HEAD`, base = main dopo il merge della #514):
 
-- `modules/sottofondo/__init__.py`: segno «pulito» (HMAC con chiave locale scritta in modo atomico, `compito_pulito`), `contaminato` predefinito True, rivalida della fila in `avvia_prossimo` (`_fila_valida`), pausa quando la ripresa non parte, pausa vecchia tolta prima di ripulire, /coda senza titoli (`elenco_coda(titoli=False)`).
-- `gas.py`: `_motivo_coda_avvio` (forte, tetto, notifiche) per `sottofondo-riprendi`; la prova M1 passa `contaminato=False`.
-- `modules/telegram/bot.py`: /coda in un gruppo, supergruppo o canale senza titoli.
-- `modules/gate/gate.py`: tolto un doppione di `.gas_sottofondo` nella lista negata (la voce c'era già), commento aggiornato.
-- `tests/test_unit_sottofondo.py`, `tests/test_unit_telegram_voce.py`: test dell'integrità, della rivalida, della chiave, dell'avvio e di /coda nei gruppi.
-- `.claude/agents/memoria_revisore.md`: righe #1034, #1035.
-- `reports/stato_progetto.md`: #513 tra le mergiate, ramo nuovo, riserve, «Da fare sul Mac», prossimi passi.
-- `reports/bacheca.md`: riga sull'integrità.
+- `modules/sottofondo/__init__.py`: firma HMAC su id, compito, voce, contaminato, stato e creato rifatta a ogni scrittura (`_scrivi_compito`, sul file letto), compiti non firmati o con id diverso dal file che non partono né si riprendono, registro `eseguiti`, default prudenti senza `pronto`, rifiuto immediato se la coda non può firmare, un avviso per i compiti in coda chiusi.
+- `gas.py`: controllo unico `motivo_coda_ferma` (kernel e avvio del computer), `.gas_sottofondo` in `_SAFE_PATH_DENY_PREFIXES`.
+- `modules/telegram/bot.py`: titoli di /coda solo con chat privata detta da Telegram.
+- `tests/test_unit_sottofondo.py`, `tests/test_unit_telegram_voce.py`: test della firma, delle manomissioni, del replay, della ripresa, del registro, del controllo unico; i test che simulano stati scritti dal kernel passano da `_scrivi_compito`.
+- `.claude/agents/memoria_revisore.md`: righe #1036, #1037.
+- `reports/stato_progetto.md`: #514 tra le mergiate, ramo nuovo, riserve, «Da fare sul Mac», prossimi passi.
+- `reports/bacheca.md`: riga sulla firma.
 - `reports/ultimo_report.md`, `reports/handoff.md`, `reports/diff_sessione.md`: report di fine task.
 
 Nota: questo file si riscrive a ogni sessione; la storia completa sta in git.

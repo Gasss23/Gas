@@ -1,44 +1,43 @@
 # HANDOFF — Dossier di fine sessione
 
-**Sessione:** 2026-12-18 — integrità della coda dei compiti (secondo passaggio di M1 sulla #513; sotto-chat di M1)
+**Sessione:** 2026-12-18 — firma su tutto il compito in coda (secondo passaggio di M1 sulla #514; sotto-chat di M1)
 
 ---
 
 ## §0 DECISIONI UMANE RICHIESTE
 
-1. Merge della PR #514 (https://github.com/Gasss23/Gas/pull/514) secondo CLAUDE.md §10 (numero e URL da `gh api repos/Gasss23/Gas/pulls`, POST del 18-12). Fetta di sicurezza: serve il secondo passaggio di M1.
-2. Dopo il merge, sul Mac: `git pull` in `~/Gas`, riavvio del bot Telegram e del server voce (vedi «Pull e riavvii» in `reports/stato_progetto.md`).
+1. Merge della PR #515 (https://github.com/Gasss23/Gas/pull/515) secondo CLAUDE.md §10 (numero e URL da `gh api repos/Gasss23/Gas/pulls`, POST del 18-12). Fetta di sicurezza: serve il secondo passaggio di M1.
+2. Dopo il merge, sul Mac: `git pull` in `~/Gas` e SUBITO il riavvio del bot Telegram e del server voce (un processo vecchio scrive compiti senza firma, che il codice nuovo rifiuta).
 
 ---
 
 ## §1 SCOPE & ESITO FETTE
 
-- **Fetta 1 — (1) di M1: integrità del file di coda (segno «pulito» firmato, rivalida all'avvio della fila)**: `FATTA`
-- **Fetta 2 — (2) di M1: tetto del forte all'avvio del computer**: `FATTA`
-- **Fetta 3 — (3) /coda nei gruppi senza titoli, (4) pausa quando la ripresa non parte**: `FATTA`
-- **Fetta 4 — Bot #513 V-1 (ordine pausa/ripresa) e V-2 (default prudente)**: `FATTA`
-- **Fetta 5 — Riserve #1034 (chiave atomica, test, doppione)**: `FATTA`
-- **(5) di M1 (`compiti_aperti` fuori dal lock), R-1034-4, R-1035-1/2**: `DEFERITA — limiti e riserve basse/cosmetiche, tracciati in reports/stato_progetto.md`
+- **Fetta 1 — (1) di M1: firma su voce, stato e creato (firma su tutto il compito, compiti non firmati che non partono)**: `FATTA`
+- **Fetta 2 — (2) di M1: controllo unico della coda**: `FATTA`
+- **Fetta 3 — (3) di M1: default prudenti senza `pronto`**: `FATTA`
+- **Fetta 4 — (4) di M1: `.gas_sottofondo` nella lista negata del kernel**: `FATTA`
+- **Fetta 5 — Bot #514 V-1 e V-3; riserve #1036 (file letto, registro dei compiti partiti, rifiuto se la firma è impossibile)**: `FATTA`
+- **R-1036-5, R-1037-1/2/3/4**: `DEFERITA — basse e cosmetiche, tracciate in reports/stato_progetto.md`
 
 ---
 
 ## §2 GIT DIFF --STAT (sessione)
 
-BASE = 564619cf (main dopo il merge della #513; ramo impilato sulla #513 e riallineato con rebase).
+BASE = 4dbcacca (main dopo il merge della #514; ramo impilato sulla #514 e riallineato con rebase).
 
 ```
- .claude/agents/memoria_revisore.md |   5 +++++
- gas.py                             |  27 +++++++++++++++++++++------
- modules/gate/gate.py               |   3 ++-
- modules/sottofondo/__init__.py     | 157 +++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++----------------
- modules/telegram/bot.py            |   5 ++++-
+ .claude/agents/memoria_revisore.md |   4 ++++
+ gas.py                             |  28 +++++++++++++---------------
+ modules/sottofondo/__init__.py     | 203 +++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++------------------------------------------------------------
+ modules/telegram/bot.py            |   3 ++-
  reports/bacheca.md                 |   1 +
- reports/diff_sessione.md           |  21 ++++++++++-----------
+ reports/diff_sessione.md           |  19 +++++++++----------
  reports/handoff.md                 | n/d
  reports/stato_progetto.md          |  13 +++++++------
- reports/ultimo_report.md           |  34 ++++++++++++++++------------------
- tests/test_unit_sottofondo.py      | 167 +++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++--
- tests/test_unit_telegram_voce.py   |  17 +++++++++++++++--
+ reports/ultimo_report.md           |  32 ++++++++++++++++----------------
+ tests/test_unit_sottofondo.py      | 268 ++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++--------------------------------------------------------------------------
+ tests/test_unit_telegram_voce.py   |   7 ++++---
 ```
 
 NB: la riga di `reports/handoff.md` porta `n/d` (il suo conteggio non è misurabile mentre si scrive) e la riga di totale è tolta (regola «n/d», decisione dell'operatore del 2026-10-24).
@@ -46,186 +45,191 @@ NB: la riga di `reports/handoff.md` porta `n/d` (il suo conteggio non è misurab
 ## §3 GIT LOG --ONELINE (sessione)
 
 ```
-7a7d9fcd chore(revisore): memoria review #1035 — APPROVATO CON RISERVE
-96fe620c fix(sottofondo): chiave del segno scritta in modo atomico, test dell'avvio
-813d6473 chore(revisore): memoria review #1034 — APPROVATO CON RISERVE
-e2855232 fix(sottofondo): integrità della coda, segno «pulito» firmato e rivalida all'avvio
+6e3fa608 chore(revisore): memoria review #1037 — APPROVATO CON RISERVE
+593a0cc5 fix(sottofondo): firma sul file letto, registro dei compiti già partiti
+e5162a5e chore(revisore): memoria review #1036 — APPROVATO CON RISERVE
+db83099e fix(sottofondo): firma su tutto il compito, controllo unico, default prudenti
 ```
 
-NB: il commit di fine-task che contiene questo file non compare in questo log, per costruzione. I commit sono stati riapplicati sopra main 564619cf dopo il merge della #513 (gli SHA citati come HEAD nei verdetti, 9610aa37 e 4ca2383c, sono quelli di prima del rebase; contenuto invariato).
+NB: il commit di fine-task che contiene questo file non compare in questo log, per costruzione. I commit sono stati riapplicati sopra main 4dbcacca dopo il merge della #514 (gli SHA citati come HEAD nei verdetti, 98fd2e0c e cfb7f03e, sono quelli di prima del rebase; contenuto invariato).
 
 ## §4 VERDETTO DEL REVISORE (per commit motore)
 
-Commit e2855232 (integrità della coda; prima del rebase aedf029c): review #1034, verdetto integrale:
+Commit db83099e (firma su tutto il compito; prima del rebase e221a575): review #1036, verdetto integrale:
 
 ## VERDETTO: APPROVATO CON RISERVE
 
-Review #1034. Diff in stage su `claude/sottofondo-coda-integrita` sopra 9610aa37: 6 file, +276/−27. Lo sha256 del diff è 7d1a4a18…, uguale alla copia staged1034.diff, prima e dopo la mia riga di memoria. Il worktree coincide con l'indice. Ho letto CLAUDE.md (sez. 5, 8, 9), la memoria (#1030-#1032 e relative lezioni) e lo stato della #513.
+Review #1036. Ho letto CLAUDE.md (sezioni 5, 8 e 9), la memoria del revisore (righe da #1030 a #1035 e le lezioni) e lo stato, solo le parti sulla coda. Il diff è quello staged su `claude/sottofondo-coda-firma`, sopra 98fd2e0c: 5 file, +232/−143. Lo sha256 è 495725d9, uguale alla copia staged1036.diff, sia prima sia dopo la riga di memoria; worktree uguale all'indice. Niente slicing della storia, niente output di strumenti simulati, cap delle 10 iterazioni e `_get_window` non toccati.
 
-Prove fatte sull'indice esportato:
-- suite del kernel: 1438 PASS, 0 FAIL;
-- sottofondo + telegram_voce + gate: 1403 passed;
-- 17 mutanti: 12 uccisi, 5 vivi (sono quelli citati nelle riserve qui sotto);
-- 5 sonde.
-
-### Elementi del diff esaminati
-
-- `modules/sottofondo/__init__.py:1252` — `compito_pulito`: un compito è pulito solo se ha `contaminato` False e un HMAC valido; il confronto usa `compare_digest`.
-  - Rischio: un compito parte «pulito» senza essere stato scritto dal kernel.
-  - Esito: **ok**. Il file del compito lo scrivono solo `accoda` e `metti_in_fila`, tramite `_campi_contaminazione` (`modules/sottofondo/__init__.py:1265`). `_riprendi`, `avvia_prossimo` ed `_esegui` modificano solo con `job.update`, quindi il segno resta. `claude -p` gira con `--tools ""`.
-  - Casi sondati: segno non ascii, `contaminato` uguale a 0, "false" o None → tutti False.
-  - Mutanti uccisi: «HMAC ignorato», «campo contaminato ignorato», «controllo vecchio» al posto di `modules/sottofondo/__init__.py:1752`.
-- `modules/sottofondo/__init__.py:1214` — `_chiave`: chiave di 32 byte, file 0600 creato con O_EXCL.
-  - Rischio: chiave rovinata.
-  - Esito: **riserva R-1034-1**. Se `.chiave` resta vuota o corta, la riga `modules/sottofondo/__init__.py:1220` restituisce None per sempre, senza log e senza riparazione. Succede con disco pieno durante `os.write`, con un kill tra l'O_EXCL (`modules/sottofondo/__init__.py:1228`) e la scrittura, o alla prima creazione fatta da due processi insieme.
-  - Effetto (sonda): ogni compito pulito dell'operatore gira contaminato. Il guasto è dal lato prudente, ma è permanente e invisibile in gas_debug.log.
-  - Il mutante «accetta qualsiasi lunghezza» resta vivo.
-- `modules/sottofondo/__init__.py:1349` — `_fila_valida`, chiamata col lock (`modules/sottofondo/__init__.py:1397`).
-  - Rischio: chiude per errore compiti buoni.
-  - Esito: **ok**. Il kernel salva il compito già ripulito e lungo al massimo COMPITO_MAX. Il tetto usa CODA_TETTO (`modules/sottofondo/__init__.py:1360`), non `_coda_max()`.
-  - Sonda: 9 compiti del kernel con `GAS_SOTTOFONDO_CODA` a 9, poi abbassato a 2, uno lungo esattamente 2000 caratteri → 0 chiusi, 8 in fila, il primo pulito.
-  - Mutanti uccisi: COMPITO_MAX tolto, CODA_TETTO tolto, `_fila_valida` tolta, tetto uguale a `_coda_max`.
-- `modules/sottofondo/__init__.py:1134` — `contaminato` vale True di default.
-  - Rischio: cambia il comportamento dei chiamanti veri o rende vuoti dei test.
-  - Esito: **ok**. Il kernel passa sempre il valore esplicito (`gas.py:6276`, `gas.py:6314`) e prova-m1 passa False (`gas.py:7425`). Il `_Kernel` finto dei test ignora il segno. T131a controlla ancora `contaminato is False` e passa, perché il kernel firma. Il mutante «default False» è ucciso.
-- `modules/gate/gate.py:146` — `.gas_sottofondo` aggiunto a `_DENY_PREFIXES`.
-  - Rischio: il modello legge la chiave per altre strade.
-  - Esito: **riserva R-1034-3 (COSMETICA)**. La voce c'era già in `modules/gate/gate.py:163` e in `_LIVELLO3_PREFISSI` (`modules/gate/gate.py:349`), che è la lista usata per la lettura (`_LETTURA_NEGATA`). Il cancello dà gli stessi esiti a HEAD e sull'indice su 9 casi: read_file, leggi_righe, elenca_cartella, cerca_testo, conta_file, `cat`/`xxd` via run_command, write_file.
-  - Sul kernel vero, cerca_testo ed elenca_cartella dalla radice saltano la cartella; il browser accetta solo http/https.
-  - La chiave è protetta da barriere che esistevano già. La riga nuova è un doppione che non cambia nulla: report e handoff non devono presentarla come protezione nuova.
-- `gas.py:1792` — `_motivo_coda_avvio`, passato come `pronto` in `gas.py:8840`.
-  - Rischio: all'avvio del computer parte un compito col tetto del forte superato.
-  - Esito: **funziona, ma riserva R-1034-2**. Sonda su `gas.main()` con `sottofondo-riprendi`: tetto superato → nessun avvio; senza tetto → avvio. Conto illeggibile → fermo; notifiche esaurite → fermo; eccezione → «controllo non riuscito».
-  - Nessun test però: i mutanti «tetto tolto» (`gas.py:1799`), «restituisce sempre None» e «prova_m1 senza contaminato=False» restano vivi (kernel 1438/0, pytest 549 passed). È una recidiva di R-1032-2.
-- `modules/telegram/bot.py:1159` — /coda in un gruppo mostra solo i numeri.
-  - Rischio: i titoli finiscono in un supergruppo.
-  - Esito: **ok**. Il codice ammette solo `private` o tipo assente, non esclude «group» e basta. /ferma risponde senza titolo. Il mutante «sempre privata» è ucciso.
-  - Lacuna di test, R-1034-5 (COSMETICA): il mutante `!= "group"` resta vivo, perché il test (`tests/test_unit_telegram_voce.py:1512`) prova solo «group».
-- `modules/sottofondo/__init__.py:627` (R-1032-1, pausa prima di annulla in `_riprendi`) e `modules/sottofondo/__init__.py:1087` (riprendi_coda prima di `_ripulisci`): **ok**. I mutanti sono uccisi da `tests/test_unit_sottofondo.py:3736` e dal test sull'ordine di controlla. Togliere la pausa mentre un compito è in corso è coerente con «il messaggio dell'operatore fa ripartire la coda».
-
-### Riserve
-1. **R-1034-1 BASSA**: chiave vuota o corta → tutti i compiti puliti girano contaminati per sempre, in silenzio. Correzione: scrivere la chiave in un file temporaneo e poi `os.link` (come già si fa per il posto della coda) e mettere un `logging.warning` quando la lunghezza è sbagliata. Aggiungere un test sulla chiave di lunghezza errata.
-2. **R-1034-2 BASSA**: `_motivo_coda_avvio` e `contaminato=False` di prova_m1 sono senza test (3 mutanti vivi).
-3. **R-1034-3 COSMETICA**: doppione in `_DENY_PREFIXES`; va scritto che non aggiunge protezione.
-4. **R-1034-4 BASSA, limite da dichiarare in stato e handoff**:
-   - la chiave sta nella stessa cartella, con lo stesso utente: chi scrive in `.gas_sottofondo` con l'utente dell'operatore può leggere `.chiave` e firmare (sonda: compito falsificato → pulito);
-   - replay: un compito pulito già «ok», rimesso in attesa a mano, riparte pulito (il segno copre id e compito, non lo stato).
-
-   Oggi gli unici scrittori sono il codice del kernel. L'integrità protegge da file estranei o alterati che non leggono la chiave, non da un avversario con lo stesso utente.
-5. **R-1034-5 COSMETICA**: mutante «supergruppo» vivo; parametro `monkeypatch` inutilizzato in `tests/test_unit_sottofondo.py:3716`.
-6. Punto (5) di M1 (COSMETICA, `compiti_aperti` fuori dal lock) non toccato: da dichiarare come previsto.
-
-### Cosa NON ho verificato
-- Comportamento sul Mac: launchd con `sottofondo-riprendi`, forte vero, `/coda` in un gruppo o supergruppo Telegram vero. Non riproducibile qui.
-- Gara reale fra due processi alla prima creazione della chiave: solo ragionata, non messa sotto stress.
-- `_fila_valida` contro file planted con `creato` vecchio che spingono un compito buono oltre il tetto: richiede accesso in scrittura alla cartella, cioè lo stesso avversario di R-1034-4.
-
-Memoria: ho aggiunto in coda a `/home/user/Gas/.claude/agents/memoria_revisore.md` la riga #1034 e 2 lezioni (chiave scritta in modo non atomico; doppione nella denylist venduto come protezione). È solo nel working tree: niente stage, niente commit, come chiesto. Il diff in stage è rimasto invariato (sha256 7d1a4a18…). File di prova in `/tmp/claude-0/s/503663808920/scratchpad/r1034/sonde/`.
-
-Commit 96fe620c (riserve #1034; prima del rebase f1d70646): review #1035, verdetto integrale:
-
-## VERDETTO: APPROVATO CON RISERVE
-
-Review #1035: secondo giro della #1034 sul ramo `claude/sottofondo-coda-integrita` (HEAD 4ca2383c). Il diff in stage tocca 4 file (+95/−24). Lo sha256 del diff in stage è 929af631, uguale alla copia `staged1035.diff`, sia prima sia dopo che ho scritto la mia riga. La copia di lavoro è uguale all'indice, salvo la riga di memoria.
-
-Letture fatte: CLAUDE.md (sezioni 5, 8 e 9), `reports/stato_progetto.md` (con grep sul sottofondo), coda di `.claude/agents/memoria_revisore.md`. Il diff non contiene slicing della history né output di tool simulati. Non tocca il tetto di 10 iterazioni, il tetto degli 8k in uscita né `_get_window`.
+Ho rifatto i test sull'indice esportato: kernel 1438 PASS, 0 FAIL; sottofondo + telegram_voce 561 passed.
 
 **Elementi del diff esaminati**
 
-1. `modules/sottofondo/__init__.py:1231` — `_chiave` scrive la chiave in un file temporaneo (`.chiave.tmp.<pid>.<hex>`, O_EXCL, 0600). Controlla che la scrittura sia completa, fa `os.fsync` e poi `os.link(tmp, percorso)` (`modules/sottofondo/__init__.py:1251`). Il `finally` toglie il temporaneo.
-   - Rischio esaminato: chiave vuota o corta dopo un errore a metà, temporanei che restano, corsa fra più processi alla prima creazione.
-   - Esito: **ok**.
-   - Sonda: 30 giri × 12 processi che partono insieme su una cartella vuota. Risultato: 0 None, 0 giri con chiavi diverse, 0 temporanei rimasti.
-   - Con `os.link` che fallisce (EPERM): None, riga nel log, cartella vuota, e il giro dopo scrive una chiave di 32 byte con modo 0600.
-   - Un `.chiave.tmp.*` lasciato da un crash lo toglie `_pulisci_vecchi`: contiene ".tmp." (`modules/sottofondo/__init__.py:1064`). `.chiave` invece non viene mai cancellata.
-   - Mutanti uccisi: scrittura diretta sul file finale (9 test falliti), unlink del temporaneo tolto (`test_chiave_scritta_in_modo_atomico`).
+- `modules/sottofondo/__init__.py:1299` — `_scrivi_compito`, il punto unico che firma i file dei compiti.
+  - Rischio: una scrittura del file del compito che non passa da qui.
+  - Esito: ok. Ho cercato tutte le scritture: le righe 1162 e 1447 scrivono il posto, la 1741 il file ATTIVO, le 329, 404, 686, 805 e 1324 altri file. Resta solo `segna_letti` (`modules/sottofondo/__init__.py:2011`), che cambia `letto_a_voce`: il campo non è firmato, quindi è giusto così.
+  - Mutanti uccisi, ognuno sostituendo `_scrivi_privato`: scrittura in_corso, scrittura di `avvia_prossimo`, scrittura finale.
 
-2. `modules/sottofondo/__init__.py:1214` — `_leggi_chiave`: con lunghezza diversa da 32 (`modules/sottofondo/__init__.py:1224`) scrive un warning e restituisce None. Un errore OSError diverso da «file assente» finisce anch'esso nel log.
-   - Rischio esaminato: chiave rovinata che tace per sempre.
-   - Esito: **ok**.
-   - Mutanti uccisi: «lunghezza qualsiasi» e «log tolto», da `tests/test_unit_sottofondo.py:3786` (casi vuota e corta; il compito risulta contaminato e senza segno).
+- `modules/sottofondo/__init__.py:1309` — il file da scrivere si ricava da `job["id"]`, non dal file letto.
+  - Esito: riserva R-1036-1.
 
-3. `modules/sottofondo/__init__.py:1237` — `if percorso.exists() or not crea:` sta fuori dal `try`.
-   - Rischio esaminato: il contratto «Mai eccezioni» del docstring.
-   - Esito: **riserva COSMETICA** (R-1035-1, sotto).
-   - Sonda: se `Path.stat` solleva PermissionError, `_chiave` solleva sia con `crea=False` sia con `crea=True`. Su Python 3.13, `Path.exists` ignora solo ENOENT, ENOTDIR, EBADF ed ELOOP. A HEAD tutto stava nel `try`.
+- `modules/sottofondo/__init__.py:1267` — `CAMPI_FIRMATI`.
+  - Rischio: un campo che conta resta fuori dalla firma.
+  - Esito: ok per stato, voce, creato e contaminato (mutanti «campo tolto» uccisi uno per uno). Su id: riserva R-1036-2.
 
-4. `modules/sottofondo/__init__.py:1252` — ramo `except FileExistsError: pass` e poi rilettura della chiave dell'altro processo.
-   - Rischio esaminato: la corsa alla prima creazione, che è proprio uno degli scenari di R-1034-1.
-   - Esito: **riserva BASSA** (R-1035-2, sotto).
-   - La sonda (`Path.exists` finto False su file presente) dà la stessa chiave e nessun temporaneo. Però il mutante `return None` sopravvive alla suite (555/0).
+- `modules/sottofondo/__init__.py:1395`, `modules/sottofondo/__init__.py:1408`, `modules/sottofondo/__init__.py:1543` — chiusura dei compiti non firmati.
+  - Rischio: un percorso che rifirma un file manomesso e lo rende avviabile.
+  - Esito: ok. Si rifirma solo dopo il controllo della firma (`modules/sottofondo/__init__.py:603`, `modules/sottofondo/__init__.py:1733`, `_fila_valida`) oppure con stato «ko». Non esiste un passaggio da ko a un compito avviabile: si avvia solo da `in_fila`, cioè `in_attesa` (`modules/sottofondo/__init__.py:1209`), o da `_riprendi`, solo in_coda o in_corso.
 
-5. `tests/test_unit_sottofondo.py:3812` — `test_motivo_coda_avvio` prova i casi spento, tetto, ok, notifiche finite ed eccezione. Il monkeypatch su `gas.tetto_claude_cli_superato` e su `sf.notifica_possibile` funziona davvero, perché `gas._motivo_coda_avvio` usa il nome globale del modulo e fa `from modules import sottofondo` a ogni chiamata.
-   - Rischio esaminato: test vuoto per un patch sul nome sbagliato.
-   - Esito: **ok**. Mutanti uccisi: «tetto tolto» e «sempre None».
+- `modules/sottofondo/__init__.py:1431` — `pronto` ora è obbligatorio.
+  - Rischio: i chiamanti veri si fermano.
+  - Esito: ok. Il kernel lo passa (`gas.py:6318`, `gas.py:6675`), l'avvio del computer anche (`gas.py:8838`). Il figlio lo passa con `GasKernel.per_sottofondo`, che ha il metodo (`gas.py:6168`). La ripresa al boot del compito attivo non dipende da `pronto`.
+  - Mutanti uccisi: default aperto, default del boot, `_motivo_dal_kernel` sulle sole notifiche.
 
-6. `tests/test_unit_sottofondo.py:2862` — nella prova M1, assert che il compito sia `contaminato is False` e che `compito_pulito` dia True.
-   - Esito: **ok**. Il mutante «default in prova_m1» (`gas.py:7425` senza `contaminato=False`) viene ucciso.
+- `gas.py:1792` e `gas.py:6304` — `motivo_coda_ferma`, il controllo unico.
+  - Rischio: comportamento diverso dalle due copie di prima.
+  - Esito: ok. Frasi identiche, eccezioni gestite (§9). «Tetto del kernel sostituito da quello del modulo» e «tetto ignorato» sono uccisi da T131d.
 
-7. `tests/test_unit_telegram_voce.py:1512` — il test di /coda gira con group, supergroup e channel.
-   - Esito: **ok**. Il mutante «`!= "group"`» su `modules/telegram/bot.py:1159` viene ucciso da supergroup e da channel. In `tests/test_unit_sottofondo.py:3722` è stato tolto il parametro inutilizzato.
+- `modules/sottofondo/__init__.py:1461` — bot V-1, un solo avviso nel `finally`, dopo `_sblocca`.
+  - Esito: ok. L'avviso parte anche quando la fila risulta vuota, e il testo porta solo i motivi, mai i testi dei compiti. Il mutante «senza avviso» è ucciso. «Fuori dal lock» l'ho verificato leggendo il codice, non con un mutante.
 
-8. `modules/gate/gate.py:159` — tolta la voce doppia `.gas_sottofondo`; resta una sola voce, col commento aggiornato.
-   - Rischio esaminato: indebolimento della denylist.
-   - Esito: **ok**. Confronto AST con HEAD: l'insieme è uguale, le voci passano da 23 a 22 (era un doppione). La lettura resta governata da `modules/gate/gate.py:347`, che non cambia. Test del cancello: 854 passed.
+- `modules/telegram/bot.py:1160` — bot V-3, solo `"private"`.
+  - Esito: ok, il mutante `in (None, "private")` è ucciso.
 
-**Test rifatti sull'indice esportato**
-- sottofondo + telegram_voce: 555 passed
-- gate: 854 passed
-- kernel (`tests/test_unit_kernel.py`): 1438 PASS, 0 FAIL
-
-**Mutanti sopravvissuti, equivalenti o non provabili**
-- «exists ignorato»: stesso esito passando per FileExistsError, cambia solo il costo.
-- fsync tolto e controllo della scrittura corta tolto: difese non provabili con un test unitario.
+- `tests/test_unit_sottofondo.py:3702`, `tests/test_unit_sottofondo.py:3727`, `tests/test_unit_sottofondo.py:3758`, `tests/test_unit_sottofondo.py:3490` — test nuovi e convertiti.
+  - Rischio: test diventati vacui.
+  - Esito: ok. Ogni manomissione uccide il suo mutante. I test convertiti a `_scrivi_compito` restano vivi: tolto il controllo della durata in `_riprendi`, fallisce `test_ripresa_negata_oltre_la_durata_dalla_prima_creazione`; tolto quello di `rimasti` in `_esegui`, fallisce `test_tetto_gia_superato_alla_partenza`. Senza la firma passerebbero per il motivo sbagliato.
 
 **Riserve**
-- **R-1035-1 COSMETICA**: `percorso.exists()` fuori dal `try` in `modules/sottofondo/__init__.py:1237` va contro il «Mai eccezioni» del docstring. Tutti i chiamanti sono protetti: `compito_pulito` ha `except Exception`, `metti_in_fila` ha il §9, e il kernel avvolge `accoda` in un try (`gas.py:6276`). Inoltre la cartella è appena stata scritta da `accoda` e da `metti_in_fila`. Quindi in pratica non succede. Correzione possibile: `os.path.exists(percorso)` oppure il controllo dentro il `try`.
-- **R-1035-2 BASSA**: il ramo FileExistsError non ha test. Basta un test con `Path.exists` finto False su chiave già presente, che controlli stessa chiave e nessun temporaneo.
-- **Da scrivere nello stato e nell'handoff**:
-  - R-1034-4 BASSA come limite: lo stesso utente può leggere la chiave e firmare; un compito «ok» rimesso in attesa può ripartire.
-  - Punto 5 di M1: `compiti_aperti` sta fuori dal lock.
-  - R-1034-3 va descritta come «protezione già esistente, tolto un doppione», non come una protezione nuova.
+
+- **R-1036-1 (BASSA, regressione rispetto a HEAD, fix di una riga, da chiudere preferibilmente qui).** `_scrivi_compito` scrive su `<job["id"]>.json` (`modules/sottofondo/__init__.py:1309`). Invece `annulla` (`modules/sottofondo/__init__.py:1536`), `_esegui` (`modules/sottofondo/__init__.py:1722`) e `_riprendi` (`modules/sottofondo/__init__.py:581`) leggono il file per nome. Solo `in_fila` controlla che l'id coincida col nome del file.
+  - Sonda: nel file del compito A metto come id quello del compito B, in fila. `esegui(A)` lo rifiuta, ma `annulla` scrive «ko» e firma nel file di **B**: il compito vero di B è distrutto, e A resta «in_coda». A HEAD lo stesso file manomesso era innocuo.
+  - Correzione: passare a `_scrivi_compito` il percorso letto, oppure richiedere `job.get("id") == ident` in `_esegui`, `annulla` e `_riprendi`.
+
+- **R-1036-2 (BASSA, recidiva di R-1032-2 e R-1034-2).** Le modifiche a `_riprendi` non hanno test: «firma tolta» (`modules/sottofondo/__init__.py:603`) e «scrittura con `_scrivi_privato`» (`modules/sottofondo/__init__.py:607`) sopravvivono, 561/0.
+  - Il secondo mutante rompe OGNI ripresa di un compito in_corso. Sonda: il figlio rifiuta il compito ripreso come «non firmato», ed è proprio il rischio «firma rotta, compito vero che non parte». Il codice di oggi è giusto (provato fino al figlio), ma non c'è nessun test a guardia.
+  - Sopravvive anche «id fuori da `CAMPI_FIRMATI`».
+
+- **R-1036-3 (BASSA, da dichiarare).** La firma copre lo stato ma non ha un elemento monouso.
+  - Sonda: salvo la copia del file quando il compito è in_attesa; il compito finisce («ok»); riscrivo la copia; `avvia_prossimo` lo fa ripartire, ed è pulito.
+  - Per farlo serve leggere il file 0600: è la stessa capacità di R-1034-4. Ma la docstring (`modules/sottofondo/__init__.py:49`) e quella di `_firma` («rimesso in fila a mano dopo la fine») promettono più di così: correggere il testo, oppure tenere un registro degli id già eseguiti.
+
+- **R-1036-4 (BASSA).** Con la chiave rovinata o non scrivibile, `accoda` e `metti_in_fila` rispondono che è andato tutto bene, poi il compito viene rifiutato con l'avviso «scritto da fuori o alterato», che è falso (sonda). Il log di `modules/sottofondo/__init__.py:1226` dice ancora «i compiti girano contaminati»: oggi non girano affatto. Prima giravano contaminati: la fetta è passata a «fermo», ed è una scelta da dichiarare.
+  - Correzione: con la firma impossibile, rifiutare subito in `accoda` e `metti_in_fila` con un messaggio chiaro. Aggiornare il log, la docstring di `_chiave` e il nome del test `tests/test_unit_sottofondo.py:3830`.
+
+- **R-1036-5 (BASSA, da dichiarare nello stato e nell'handoff, più «Da fare sul Mac»).** Compiti in volo al momento dell'aggiornamento (sonde con il modulo di HEAD):
+  - quelli in fila si chiudono tutti «ko» con un avviso;
+  - uno in_coda viene rifiutato con l'avviso «scritto da fuori»;
+  - uno in_corso col processo morto non viene ripreso e si chiude «interrotto»;
+  - un processo vecchio non riavviato (bot Telegram, server voce, terminale aperto) scrive compiti senza firma, e il figlio nuovo li rifiuta TUTTI;
+  - un figlio vecchio che finisce riscrive il compito successivo senza rifirmarlo, e quel compito viene rifiutato.
+  - Quindi: `git pull`, poi riavvio immediato dei servizi.
+
+- **R-1036-6 (COSMETICA).** `.gas_sottofondo` in `gas.py:2960` è difesa in profondità. La lettura era già negata dal cancello a HEAD (sonda su 4 percorsi: «questo file non si può leggere»); ora cambia solo il messaggio. Il mutante «voce tolta» sopravvive, 1438/0. Non va presentata come protezione nuova (lezione #1034).
+
+- **R-1036-7 (COSMETICA).** Il rifiuto in `_esegui` di un compito non firmato non mette in pausa la fila: coerente, perché non è un guasto del cervello forte (sonda: il compito successivo parte al turno dopo). Ma il commento delle uscite che non sono fallimenti (`modules/sottofondo/__init__.py:1618`) non lo elenca.
+
+**Rischi esplicitamente esclusi**
+
+- Mac non verificato: servizi launchd, riavvio vero di bot e server voce, Telegram vero, `claude -p` vero. Non riproducibili qui.
+- Stress concorrente del lock non rifatto: la logica del lock non cambia, solo l'avviso dopo `_sblocca`. Il mutante che avevo costruito per «avviso dentro il lock» era sbagliato (toglieva `_sblocca` e bloccava tutto) e il suo esito l'ho scartato.
+- Compiti con surrogati spaiati: `_firma` solleva come già `_scrivi_privato` a HEAD (preesistente), non approfondito.
+
+È una fetta di sicurezza: per il merge serve il secondo passaggio.
+
+Memoria: ho aggiunto la riga #1036 e una lezione in coda a /home/user/Gas/.claude/agents/memoria_revisore.md, solo nel working tree: niente stage, niente commit, come chiesto. Sonde e mutanti sono in /tmp/claude-0/s/503663808920/scratchpad/sonde1036/.
+
+Commit 593a0cc5 (riserve #1036; prima del rebase cb300ac9): review #1037, verdetto integrale:
+
+## VERDETTO: APPROVATO CON RISERVE
+
+Review #1037, secondo giro della #1036. Ho controllato il diff staged su `claude/sottofondo-coda-firma` sopra cfb7f03e: 2 file, +141/−27. Lo sha256 del diff è c2df8f78, uguale alla copia `/tmp/claude-0/s/503663808920/staged1037.diff` sia prima sia dopo la mia riga di memoria; worktree e indice coincidono. Prima della review ho fatto le letture obbligatorie: CLAUDE.md sezioni 5, 8 e 9, `reports/stato_progetto.md` letto in modo mirato (sottofondo, #514) e la memoria del revisore fino alla #1036.
+
+**Elementi del diff esaminati**
+
+1. `modules/sottofondo/__init__.py:1322`: `_scrivi_compito` ricava il file da `nome` quando c'è. Rischio esaminato: restano chiamanti senza `nome` che scrivono sull'id letto dentro il file? Restano `_fila_valida`, `avvia_prossimo` e `_svuota_fila`, ma ricevono i compiti solo da `in_fila`, che scarta i file il cui id non coincide col nome del file (`modules/sottofondo/__init__.py:1218`). Esito: ok. Due mutanti uccisi: «nome ignorato» e «annulla senza nome».
+2. `modules/sottofondo/__init__.py:1781`: `_esegui` rifiuta un compito il cui id non è quello del file, prima che parta. Rischio esaminato: una copia firmata di B messa nel file di A parte? No. Il mutante che toglie il controllo dell'id lo uccide `tests/test_unit_sottofondo.py:3885`, e il test controlla davvero che B resti intatto e che A finisca «ko». Esito: ok.
+3. `modules/sottofondo/__init__.py:1443`: `_fila_valida` chiude «ko» un compito in fila il cui id è già nel registro, con il motivo «compito già eseguito». Rischio esaminato: falsi positivi su compiti veri. Non ce ne sono: un id entra nel registro solo in `_esegui`, quando il compito passa a in_corso, e gli id sono unici (orario più 3 byte casuali). Esito: ok. Il test `tests/test_unit_sottofondo.py:3903` uccide tre mutanti: registro ignorato, registro non scritto, registro scritto altrove.
+4. `modules/sottofondo/__init__.py:1336`: `_segna_eseguito` scrive in un file temporaneo 0600 e poi fa `os.replace`, tiene 2000 righe e non solleva mai eccezioni. Rischio esaminato: la pulizia periodica cancella il registro o lascia temporanei in giro? `_pulisci_vecchi` toglie i file `.tmp.` (`modules/sottofondo/__init__.py:1074`) e non tocca `eseguiti`, che non ha suffisso `.json`. Esito: ok. Il test `tests/test_unit_sottofondo.py:3918` uccide i mutanti «senza tetto» e «permessi 0644». L'aggiunta al registro è fatta dopo la scrittura firmata, in `modules/sottofondo/__init__.py:1792`: esito ok.
+5. `modules/sottofondo/__init__.py:1164` e `modules/sottofondo/__init__.py:1404`: con la chiave rovinata, `accoda` e `metti_in_fila` rispondono subito `NON_FIRMABILE`, prima di prendere il posto o il lock. Rischio esaminato: il kernel scambia il rifiuto per «occupato» e prova a mettere in fila? No: `gas.py:6284` restituisce ogni rifiuto diverso da `OCCUPATO`, e la chiamata sta sotto un try. Esito: ok. Entrambi i mutanti sono uccisi da `tests/test_unit_sottofondo.py:3830`.
+6. `tests/test_unit_sottofondo.py:3928` e `tests/test_unit_sottofondo.py:3938`: con questi test i due mutanti della R-1036-2 rimasti vivi nella #1036 ora muoiono («firma tolta in `_riprendi`» e «scrittura senza firma»). Esito: ok.
+7. `modules/sottofondo/__init__.py:1331`: riserva R-1037-1, vedi sotto.
+8. `modules/sottofondo/__init__.py:609`: riserva R-1037-2, vedi sotto.
+
+**Verifiche rifatte**
+
+- Indice esportato in `/tmp/claude-0/s/503663808920/scratchpad/r1037/src`.
+- Test sottofondo + telegram_voce: 566 passed.
+- Test del kernel (`tests/test_unit_kernel.py`): 1438 PASS, 0 FAIL.
+- Mutanti: 14 provati, 12 uccisi, 2 vivi. I vivi sono «controllo dell'id in `_riprendi` tolto» e «`_riprendi` senza nome». Il secondo è equivalente finché c'è il controllo dell'id.
+- Sonde in `/tmp/claude-0/s/503663808920/scratchpad/r1037/sonda.py`.
+- Antipattern (sezione 5): nessuno slicing della history, nessuna simulazione dell'output dei tool.
+- Guardrail (sezioni 8 e 9): cap delle 10 iterazioni, `_get_window` e fallback dei provider non sono toccati.
+
+**Riserve**
+
+- **R-1037-1, BASSA**: `_eseguiti` intercetta solo `OSError` (`modules/sottofondo/__init__.py:1331`). Se il file del registro contiene byte che non sono UTF-8, solleva `UnicodeDecodeError`, contro il «Mai eccezioni» del suo docstring.
+  - Sonda: `avvia_prossimo` restituisce None a ogni turno e la fila non parte più. Il log dice solo «avvio del prossimo compito non riuscito: 'utf-8' codec…».
+  - `_segna_eseguito` legge il file prima di riscriverlo, fallisce allo stesso modo e quindi non lo ripara mai.
+  - Nessun crash e lato prudente, ma il blocco è permanente finché qualcuno non toglie il file a mano.
+  - Correzione: `except (OSError, ValueError)` in `_eseguiti`, e in `_segna_eseguito` trattare un file illeggibile come vuoto, scrivendolo nel log.
+- **R-1037-2, BASSA**: il controllo dell'id in `_riprendi` (`modules/sottofondo/__init__.py:609`) non ha un test: il mutante che lo toglie resta vivo, 566/0.
+  - Sonda con la copia di B nel file di A, A in_corso e processo morto. Col controllo: A «ko» e B intatto. Senza: all'operatore arriva «lo riprendo» e subito dopo il figlio rifiuta il compito.
+  - La sonda 3 si può trasformare direttamente in test.
+- **R-1037-3, BASSA, da dichiarare nello stato e nell'handoff**: il registro chiude il replay solo per la fila, non per la ripresa.
+  - Sonda: si salva la copia firmata della versione in_corso e il posto con un pid morto, li si rimette a posto dopo che il compito è finito «ok», e `controlla` riprende il compito (stato in_coda, figlio avviato).
+  - Il limite è la durata massima contata da «creato»: 60 minuti di default, fino a 30 giorni con `GAS_SOTTOFONDO_MAX_MIN`. Il campo `riprese` non è firmato, quindi si può azzerare.
+  - Il docstring di `_firma` (`modules/sottofondo/__init__.py:1283`) dice che il registro protegge contro «la copia intera» e non precisa «dalla fila».
+  - Dopo 2000 partenze, una copia vecchia della versione in_attesa esce dal registro e può ripartire dalla fila.
+  - Per sfruttarlo serve poter scrivere in `.gas_sottofondo`, cartella negata agli strumenti del modello: è difesa in profondità, come per la R-1036-6.
+  - Chiusura futura possibile: un registro dei compiti chiusi (ok/ko) controllato anche in `_riprendi`.
+- **R-1037-4, COSMETICA**:
+  - `_eseguiti -> set` invece di `Set[str]` (sezione 4 di CLAUDE.md).
+  - `[-(ESEGUITI_MAX - 1):]` con il valore 1 terrebbe tutte le righe; la costante però non viene dall'ambiente, quindi non si raggiunge.
+  - Il valore restituito da `_scrivi_compito` non lo usa nessuno.
+  - Nella sonda 3 l'avviso riporta il titolo di B per il posto di A (effetto della manomissione).
+- R-1036-5 (compiti in volo durante l'aggiornamento, servizi da riavviare subito dopo il pull) e R-1036-6 (difesa in profondità, nessuna protezione nuova): restano da scrivere nello stato e nell'handoff, come annunciato.
 
 **Rischi esclusi**
-- Filesystem del Mac reale (APFS, `os.link` e fsync su disco vero) non verificato: qui c'è solo il filesystem Linux del sandbox.
-- Il percorso con permessi negati è provato solo con `Path.stat` finto: siamo root nel sandbox, quindi chmod non nega niente.
-- `reports/` non rivisto: questo diff non lo tocca.
 
-**Memoria**
-- Riga `#1035` aggiunta in coda a `/home/user/Gas/.claude/agents/memoria_revisore.md`, con una lezione nuova (Path.exists fuori dal try in una funzione «Mai eccezioni»; ramo FileExistsError da provare con un test).
-- Solo nella copia di lavoro: non in stage, non committata, come chiesto. Per lo stesso motivo non ho lanciato `scripts/commit_memoria_revisore.sh`.
-- Il diff in stage non è cambiato (sha256 929af631 prima e dopo).
+- Non ho rifatto i test di `tests/test_unit_gate.py`: il diff non tocca il cancello, quindi riporto l'esito del chiamante (1420 passed sui tre file).
+- Comportamento sul Mac e sulla VPS con bot e server voce non riavviati: non riproducibile qui (è la R-1036-5).
+- Corse fra più processi su `_segna_eseguito`: analizzate a lettura e non provate con una sonda. Il compito in corso è sempre uno solo e la scrittura con `os.replace` è atomica; il caso peggiore è perdere una riga del registro.
+
+**Memoria**: ho aggiunto in coda a `/home/user/Gas/.claude/agents/memoria_revisore.md` la riga #1037 e una lezione (registro letto in UTF-8 in una funzione «Mai eccezioni»; registro monouso chiuso su un solo percorso d'avvio). È solo nel working tree: non messa in stage, non committata, e `commit_memoria_revisore.sh` non l'ho lanciato, come mi hai chiesto. Lo staged non è cambiato, sha256 c2df8f78.
 
 File utili:
-- `/tmp/claude-0/s/503663808920/scratchpad/mut1035/run.py` (mutanti)
-- `/tmp/claude-0/s/503663808920/scratchpad/sonda1035/s.py` (sonda)
-- `/tmp/claude-0/s/503663808920/scratchpad/kernel1035.log` (suite kernel)
+- `/home/user/Gas/modules/sottofondo/__init__.py`
+- `/home/user/Gas/tests/test_unit_sottofondo.py`
+- `/tmp/claude-0/s/503663808920/scratchpad/r1037/mut.py`
+- `/tmp/claude-0/s/503663808920/scratchpad/r1037/sonda.py`
 
 ## §5 DELTA TEST DEL MOTORE
 
-- Kernel (`tests/test_unit_kernel.py`, script): 1438 PASS → 1438 PASS, 0 FAIL (nessun test nuovo nel kernel; i test nuovi sono nel modulo e nel bot).
-- `tests/test_unit_sottofondo.py`: 328 → 343 passed.
-- Dopo il rebase: sottofondo + Telegram voce + cancello + notte 1688 passed.
+- Kernel (`tests/test_unit_kernel.py`, script): 1438 PASS → 1438 PASS, 0 FAIL.
+- `tests/test_unit_sottofondo.py`: 343 → 353 passed (test della firma, delle manomissioni, del replay, della ripresa, del registro; i test che simulano stati scritti dal kernel passano da `_scrivi_compito`).
+- Dopo il rebase: sottofondo + Telegram voce + cancello + notte 1699 passed.
 - Nessun FAIL fuori scope.
 
 ## §6 STATO CI
 
-Run sul branch al momento della scrittura (`gh api repos/Gasss23/Gas/actions/runs?branch=claude/sottofondo-coda-integrita`):
+Run sul branch al momento della scrittura (`gh api repos/Gasss23/Gas/actions/runs?branch=claude/sottofondo-coda-firma`):
 
 ```
-50320403346 verifica-bot 7a7d9fcd completed skipped
-50320366506 CI 7a7d9fcd in_progress null
+50329672063 verifica-bot 6e3fa608 completed skipped
+50329629462 CI 6e3fa608 in_progress null
 ```
 
 - Testa del primo push (fatto per aprire la PR): CI in corso alla scrittura; verifica-bot saltato (PR ancora senza etichetta `verifica`); handoff-check atteso rosso a quello SHA (handoff di main).
-- e2855232, 813d6473, 96fe620c: nessuna run su questi SHA (pushati insieme alla testa).
+- db83099e, e5162a5e, 593a0cc5: nessuna run su questi SHA (pushati insieme alla testa).
 - Commit di fine-task: run non ancora disponibile alla scrittura dell'handoff.
 
 ## §7 RISERVE APERTE
 
-- R-1034-4 BASSA (limite): lo stesso utente può leggere la chiave e firmare; un compito pulito già finito, rimesso in attesa a mano, ripartirebbe pulito. L'integrità protegge da file estranei o alterati, non da un avversario con lo stesso utente.
-- Una chiave rovinata non si rigenera da sola (lo dice il log, va tolta a mano).
-- R-1035-1 COSMETICA (`Path.exists` fuori dal try in `_chiave`), R-1035-2 BASSA (ramo della chiave creata insieme da due processi senza test).
-- (5) di M1 COSMETICA: `compiti_aperti` letto fuori dal lock.
-- R-1034-3: la cartella della coda era già negata al modello; tolto un doppione, nessuna protezione nuova.
-- Chiuse: (1)-(4) di M1, bot #513 V-1 e V-2, R-1034-1, R-1034-2, R-1034-5.
+- R-1036-5 BASSA: compiti in volo all'aggiornamento (quelli senza firma non partono più e si chiudono con un avviso; un processo vecchio non riavviato scrive compiti senza firma): dopo il pull riavviare SUBITO bot e server voce.
+- R-1037-1 BASSA: un registro `eseguiti` con byte non UTF-8 blocca la fila finché non si toglie il file.
+- R-1037-2 BASSA: il controllo dell'id in `_riprendi` senza test.
+- R-1037-3 BASSA: il registro chiude il replay solo dalla fila, non dalla ripresa (serve scrivere nella cartella negata al modello).
+- R-1037-4 COSMETICA: tipi e valore di ritorno non usato.
+- R-1036-6: `.gas_sottofondo` nella lista del kernel è difesa in profondità (la lettura era già negata dal cancello).
+- Chiuse: (1)-(4) di M1, bot #514 V-1 e V-3, R-1036-1/2/3/4/7.
