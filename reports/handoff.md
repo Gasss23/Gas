@@ -7,7 +7,7 @@
 ## §0 DECISIONI UMANE RICHIESTE
 
 1. Merge della PR #507 (https://github.com/Gasss23/Gas/pull/507) secondo CLAUDE.md §10. Tocca i token di sessione: serve il secondo passaggio OK di M1.
-2. Dopo il merge, sul Mac: `git pull` in `~/Gas`, riavvio dell'ascolto e della pagina «prova voci» se è aperta.
+2. Dopo il merge, sul Mac: `git pull` in `~/Gas`, riavvio dell'ascolto e della pagina «prova voci» se è aperta. Sul server (quando c'è): reinstallare la unit del bot (V-2 del bot #507).
 
 ---
 
@@ -20,6 +20,7 @@
 - **Fetta 5 — Apertura con tetto totale, lock prima della sezione (bot #506 V-1)**: `FATTA`
 - **Fetta 6 — Nomi/log, test SIGHUP, condizione ridondante (bot #506 V-2, R-1025S-1/2)**: `FATTA`
 - **Fetta 7 — Unit systemd del bot (bot #503 V-1)**: `FATTA`
+- **Fetta 8 — Apertura scaduta senza riapertura immediata (V-1 del bot #507, chiesta da M1 prima del merge)**: `FATTA`
 - **Bot #503 V-1/V-2 in bot.py**: `DEFERITA — dopo il merge della #503`
 
 ---
@@ -27,18 +28,18 @@
 ## §2 GIT DIFF --STAT (sessione)
 
 ```
- .claude/agents/memoria_revisore.md             |   2 ++
+ .claude/agents/memoria_revisore.md             |   4 ++++
  clients/voice/ascolto.py                       |  14 +++++++++-----
  clients/voice/browser_server.py                |  14 +++++++++-----
- clients/voice/sessione_voce.py                 | 261 ++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++-----------------------------------------------------
+ clients/voice/sessione_voce.py                 | 274 +++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++-------------------------------------------------------
  reports/bacheca.md                             |   1 +
  reports/diff_sessione.md                       |  17 +++++++++--------
  reports/handoff.md                             | n/d
  reports/stato_progetto.md                      |   5 +++--
- reports/ultimo_report.md                       |  26 +++++++++++++-------------
+ reports/ultimo_report.md                       |  27 ++++++++++++++-------------
  scripts/server/systemd/gas-telegram.service.in |   6 ++++++
  tests/test_unit_server.py                      |   3 +++
- tests/test_unit_voice_server.py                | 286 +++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++-------------
+ tests/test_unit_voice_server.py                | 315 ++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++-------------
 ```
 
 NB: la riga di `reports/handoff.md` porta `n/d` (il suo conteggio non è misurabile mentre si scrive) e la riga di totale è tolta (regola «n/d», decisione dell'operatore del 2026-10-24).
@@ -46,6 +47,8 @@ NB: la riga di `reports/handoff.md` porta `n/d` (il suo conteggio non è misurab
 ## §3 GIT LOG --ONELINE (sessione)
 
 ```
+d5c5b0ab fix(voce): apertura scaduta senza riapertura immediata (V-1 bot #507)
+f5f328e1 docs(fine-task): report delle riserve basse della #506 e unit systemd del bot, PR #507
 b29521bf fix(voce): riserve basse della #506 nei client voce e unit systemd del bot
 ```
 
@@ -92,26 +95,63 @@ Review #1027-S. Ho lavorato solo nel worktree `/tmp/claude-0/-home-user-Gas/bbb9
 
 **Memoria del revisore.** Ho aggiunto la riga #1027-S più una lezione in `/tmp/claude-0/-home-user-Gas/bbb95bff-21f7-5fb1-9612-e74ec6e464ca/scratchpad/wtsig3/.claude/agents/memoria_revisore.md`. Il file è in stage e non è committato, come richiesto.
 
+Commit d5c5b0ab (`clients/voice/sessione_voce.py`, `tests/test_unit_voice_server.py`): review #1028-S, verdetto integrale:
+
+## VERDETTO: APPROVATO CON RISERVE
+
+**Review #1028-S.** Diff staged nel worktree della PR #507: 2 file, +44/−6. È la correzione della V-1 del bot (#507), segnalata come BASSA.
+
+**Cosa ho controllato nel diff**
+- `clients/voice/sessione_voce.py:131` — se l'apertura supera il tetto di 10 s (`TimeoutError`), ora il codice salvato è `CODICE_SCADUTA` (-1); gli altri errori restano a 0, cioè «rete giù». Rischio esaminato: altri punti che leggono `_ultimo_codice`. C'è un solo lettore, `clients/voice/sessione_voce.py:194` (`self._ultimo_codice == 0`), quindi con -1 la funzione `da_riprovare("")` risponde False e si aspetta `RIPROVA_S` (60 s). Prima il client riapriva subito: fino a 2 sessioni orfane e 2 aperture dell'ora per ogni turno. Esito: ok.
+- `clients/voice/sessione_voce.py:65` — nuova costante `CODICE_SCADUTA = -1`. Rischio esaminato: che -1 venga scambiato per un codice HTTP vero. Nessun ramo controlla -1: finisce nel ramo else, che imposta `_riprova_da` e salva il codice in `_ultimo_codice` (`clients/voice/sessione_voce.py:160-161`). Esito: ok.
+- `clients/voice/sessione_voce.py:157-159` — il messaggio di log del ramo else per un'apertura scaduta ora dice «apertura rifiutata (HTTP -1): riprovo tra 60 s» (prima diceva «HTTP 0»). Lo precede comunque «apertura non riuscita (TimeoutError)». Esito: riserva COSMETICA **R-1028S-1**.
+- `clients/voice/sessione_voce.py:26-30` e `clients/voice/sessione_voce.py:172-173` — le docstring del modulo e di `da_riprovare` ora spiegano il nuovo comportamento e il limite che resta: al massimo una sessione orfana ogni `RIPROVA_S`; con un server che apre sempre oltre i 10 s la voce non funziona (401). Corrispondono al codice. Esito: ok.
+- `tests/test_unit_voice_server.py:4298-4302` — il test esistente ora pretende che `da_riprovare("")` risponda False, che `_ultimo_codice` valga -1 e che non parta una nuova apertura dentro `RIPROVA_S`. Esito: ok.
+- `tests/test_unit_voice_server.py:4305-4327` — test nuovo: con un'apertura lenta, tre turni di fila (401 e ripetizione come nei client) fanno una sola apertura, e passato `RIPROVA_S` se ne fa un'altra sola. I thread lenti restano in background solo 0,5 s e sono daemon. Esito: ok.
+
+**Controlli sul contesto (file non toccati)**
+- `clients/voice/ascolto.py:1185` e `clients/voice/browser_server.py:405` — le due funzioni `apri` dei client intercettano già ogni `OSError`, compreso il timeout del socket, e restituiscono 0. Quindi un `TimeoutError` arriva a `token()` solo dal tetto totale di `_entro`, oppure dal caso già tracciato R-1027S-3. Non ci sono falsi positivi che scambiano la rete giù per un'apertura scaduta.
+
+**Cosa ho eseguito**
+- Mutante (tornare a `codice = 0`): falliscono 2 test, `test_r506bot_v1_apertura_con_scadenza_totale` e `test_r507bot_v1_apertura_scaduta_non_moltiplica_le_aperture`. Poi ho rimesso il file com'era nell'index: il diff staged è identico, nessuna modifica fuori dall'index.
+- Test di sessione (`-k "r506 or r507 or sessione or r50"`): 48 passed.
+- Suite completa `tests/test_unit_voice_server.py` + `tests/test_unit_voce_ascolto.py`: 758 passed.
+
+**Riserve**
+- **R-1028S-1, COSMETICA**: il messaggio di log «apertura rifiutata (HTTP -1)» per un'apertura scaduta è fuorviante. Meglio un messaggio dedicato, oppure lasciarlo com'è vista la riga che lo precede.
+- **R-1028S-2, BASSA, problema che c'era già (non introdotto da questa PR)**: se il server tace oltre il timeout del socket dentro `apri`, il codice è 0 come per la rete giù. Quindi il client riapre subito e può restare una sessione orfana sul server. È lo stesso tipo di problema della V-1 ma passa da un'altra strada. La PR non lo peggiora: va solo tracciato.
+
+**Cosa NON ho verificato**: comportamento sul Mac con launchd e con un server voce davvero lento (non riproducibile qui); l'ordine con cui server e client scadono durante una sessione orfana reale. Ho controllato solo 127.0.0.1.
+
+**Memoria**: ho aggiunto in coda a `/tmp/claude-0/-home-user-Gas/bbb95bff-21f7-5fb1-9612-e74ec6e464ca/scratchpad/wtsig3/.claude/agents/memoria_revisore.md` la riga contatore `#1028-S` e una lezione nuova: un codice usato come segnale («0 = rete giù») deve ricevere il valore giusto da ogni strada d'errore. Il file non è staged e non è committato: non ho lanciato `commit_memoria_revisore.sh`, come mi avevi chiesto.
+
 ## §5 DELTA TEST DEL MOTORE
 
 - Nessuna modifica a `gas.py` né ai test del kernel; suite del kernel non rieseguita.
 - `tests/test_unit_voice_server.py` + `tests/test_unit_voce_ascolto.py`: 757 passed (esecutore); con `tests/test_unit_server.py` 789 passed, 2 skipped (revisore #1027-S).
+- Dopo d5c5b0ab: `tests/test_unit_voice_server.py` + `tests/test_unit_server.py` 372 passed, 2 skipped (questa sessione); voice_server + voce_ascolto 758 passed (revisore #1028-S). Mutante «codice 0 per il TimeoutError»: 2 test falliscono.
 
 ## §6 STATO CI
 
 Run sul branch al momento della scrittura (`gh api repos/Gasss23/Gas/actions/runs?branch=claude/voce-segnali-basse`):
 
 ```
+50249018214 verifica-bot f5f328e1 completed success
+50248993345 verifica-bot f5f328e1 completed skipped
+50248990803 CI f5f328e1 completed success
 50248926167 verifica-bot b29521bf completed skipped
 50248922302 CI b29521bf in_progress null
 ```
 
 - b29521bf: run (se presente sopra) del primo push del ramo.
-- Commit di fine-task: run non ancora disponibile alla scrittura dell'handoff.
+- f5f328e1 (fine-task precedente): CI success, verifica-bot success (verdetto testuale APPROVATO CON RISERVE, check neutral sulla PR).
+- d5c5b0ab e il nuovo commit di fine-task: run non ancora disponibili alla scrittura dell'handoff.
 
 ## §7 RISERVE APERTE
 
 - R-1027S-1 BASSA: durante la chiusura trattenuta il SIGTERM non ferma il processo; l'unica barriera è il tetto di 5 s (senza filo la POST gira senza tetto).
 - R-1027S-2, R-1027S-3 COSMETICHE: telaio trattenuto dopo un __enter__ interrotto; eccezione non Exception nel filo dell'apertura riportata come TimeoutError.
-- Limite nuovo dichiarato: un'apertura servita dal server dopo 10 s lascia una sessione aperta fino alla scadenza.
+- Limite dichiarato: un'apertura servita dal server dopo 10 s lascia una sessione aperta fino alla scadenza, ora al più una ogni RIPROVA_S (V-1 del bot #507 corretta in d5c5b0ab).
+- R-1028S-1 COSMETICA: log «apertura rifiutata (HTTP -1)» per un'apertura scaduta. R-1028S-2 BASSA preesistente: timeout del socket dentro `apri` dei client vale 0 (rete giù), riapertura subito.
+- Secondo passaggio M1 OK, riserve: BASSE (secondo segnale in chiudi() aspetta fino a 5 s, non «subito»; fili daemon delle aperture scadute; raise_signal con SIG_DFL salta gli altri atexit), COSMETICHE (docstring del modulo lungo; codice 3 della unit esiste solo con la #503).
 - Non verificato: macOS (attesa di un lock e segnali), launchd, Python diverso da 3.13 in atexit, unit su una VPS vera.
