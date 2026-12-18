@@ -120,6 +120,10 @@ ESEGUITI = "eseguiti"       # id dei compiti già partiti, uno per riga (R-1036-
 ESEGUITI_MAX = 2000         # righe tenute
 NON_FIRMABILE = ("Operazione negata: la coda dei compiti non può firmare il compito (chiave "
                  "rovinata o non scrivibile, vedi gas_debug.log). Dillo all'operatore.")
+REGISTRO_ILLEGGIBILE = ("Operazione negata: la coda dei compiti in sottofondo è ferma, il "
+                        "registro dei compiti già eseguiti non si legge (vedi gas_debug.log). "
+                        "Dillo all'operatore: il compito NON è stato messo in coda.")
+PAUSA_REGISTRO = "registro"  # motivo della pausa: registro dei compiti eseguiti illeggibile
 OCCUPATO = ("Operazione negata: c'è già un compito in sottofondo. Di' all'operatore "
             "che ne stai già facendo uno e che lo avviserai quando hai finito.")
 _RIGA_PASSO = re.compile(r"^ {0,3}(\d{1,2})[.)]\s+(\S.*)$")
@@ -1372,17 +1376,26 @@ def compiti_aperti(root: Path) -> int:
         return CODA_TETTO + 1
 
 
-def _metti_in_pausa(root: Path) -> None:
-    """R-1030-2: dopo un compito fallito la fila aspetta l'operatore. Mai eccezioni."""
+def _metti_in_pausa(root: Path, motivo: str = "compito") -> None:
+    """R-1030-2: dopo un compito fallito la fila aspetta l'operatore. `motivo` = PAUSA_REGISTRO
+    se la pausa viene dal registro dei compiti eseguiti illeggibile (bot e verifica esterna
+    sulla #516 V-1: le frasi di /coda e del mattino dicono la causa vera). Mai eccezioni."""
     try:
         if in_fila(root):
-            _scrivi_privato(Path(root) / CARTELLA / PAUSA, {"dal": time.time()})
+            _scrivi_privato(Path(root) / CARTELLA / PAUSA, {"dal": time.time(), "motivo": motivo})
     except Exception as e:
         logging.warning("sottofondo: coda non messa in pausa: %s", e)
 
 
 def _in_pausa(root: Path) -> bool:
     return (Path(root) / CARTELLA / PAUSA).exists()
+
+
+def _pausa_per_registro(root: Path) -> bool:
+    """True se la pausa c'è ed è stata messa per il registro illeggibile; una pausa senza
+    motivo (scritta prima del 18-12) o con un altro motivo vale «compito fallito»."""
+    dati = _leggi(Path(root) / CARTELLA / PAUSA)
+    return bool(dati) and dati.get("motivo") == PAUSA_REGISTRO
 
 
 def riprendi_coda(root: Path) -> None:
@@ -1415,6 +1428,10 @@ def metti_in_fila(root: Path, compito: Any, voce: bool = False,
         cartella = _cartella(root)
         if _chiave(root, crea=True) is None:  # R-1036-4
             return None, NON_FIRMABILE
+        if _eseguiti(root) is None:
+            # Bot #515 V-1: con il registro illeggibile la coda non parte: meglio dirlo subito
+            # che accettare un compito e promettere che partirà da solo
+            return None, REGISTRO_ILLEGGIBILE
         fd = _lock_esclusivo(cartella)  # lo stesso di avvia_prossimo e ferma
         try:
             fila = in_fila(root)
@@ -1483,7 +1500,8 @@ def avvia_prossimo(root: Path, avvisa: Optional[Callable[[str, Path], Any]] = No
     """Coda (18-12): se il posto è libero, il compito più vecchio in fila lo prende (in modo
     atomico, come `accoda`) e parte; la sua durata massima conta da adesso. Ritorna l'id
     avviato, oppure None (posto occupato, fila vuota o in pausa, `pronto` assente o che dà un
-    motivo, errore). `pronto` (dal kernel: forte acceso, tetto del giorno, notifiche) si
+    motivo, registro dei compiti eseguiti illeggibile, che mette la coda in pausa con un
+    avviso, errore). `pronto` (dal kernel: forte acceso, tetto del giorno, notifiche) si
     chiede solo con un compito pronto a partire; senza `pronto` niente parte. Avvio fallito →
     compito «ko» con avviso, il posto si libera e la fila va in pausa. Mai eccezioni."""
     try:
@@ -1510,7 +1528,7 @@ def avvia_prossimo(root: Path, avvisa: Optional[Callable[[str, Path], Any]] = No
                 # dalla coda, che va in pausa (un avviso per ogni turno dell'operatore che la
                 # rimette in moto, non uno a ogni turno) e l'operatore lo sa
                 registro_rotto = True
-                _metti_in_pausa(root)
+                _metti_in_pausa(root, PAUSA_REGISTRO)
                 return None
             fila = _fila_valida(root, in_fila(root), chiusi, gia)
             if not fila:
@@ -1537,7 +1555,9 @@ def avvia_prossimo(root: Path, avvisa: Optional[Callable[[str, Path], Any]] = No
                 _avvisa(root, "La coda dei compiti in sottofondo è ferma: il registro dei "
                               f"compiti già eseguiti ({CARTELLA}/{ESEGUITI}) non si legge "
                               "(file rovinato). Nessun compito della coda parte finché non è "
-                              "sistemato; dettagli in gas_debug.log.", "coda", avvisa)
+                              "sistemato o spostato (spostandolo si perde la memoria dei compiti "
+                              "già eseguiti); poi basta un tuo messaggio. Dettagli in "
+                              "gas_debug.log.", "coda", avvisa)
             if chiusi:  # bot #514 V-1: a ognuno era promesso un avviso; uno solo per tutti
                 _avvisa(root, f"{len(chiusi)} {'compito' if len(chiusi) == 1 else 'compiti'} "
                               f"in coda non {'parte' if len(chiusi) == 1 else 'partono'}: "
@@ -1592,8 +1612,10 @@ def elenco_coda(root: Path, titoli: bool = True) -> str:
             righe.append(f"In coda ({len(fila)} di {_coda_max()})" + (":" if titoli else "."))
             if titoli:
                 righe += [f"{i}. «{_titolo(j['compito'])}»" for i, j in enumerate(fila, 1)]
-            if _in_pausa(root):  # R-1031-5
-                righe.append("La coda è in pausa dopo un compito non riuscito: riparte col tuo "
+            if _in_pausa(root):  # R-1031-5; R-1038-515-2: la causa vera
+                righe.append("La coda è ferma: il registro dei compiti già eseguiti non si legge "
+                             "(vedi l'avviso di Gas)." if _pausa_per_registro(root) else
+                             "La coda è in pausa dopo un compito non riuscito: riparte col tuo "
                              "prossimo messaggio.")
         else:
             righe.append("Coda vuota.")
@@ -2099,8 +2121,9 @@ RESOCONTO_ORE = 24          # finestra del resoconto della notte
 
 def resoconto(root: Path, ore: float = RESOCONTO_ORE) -> Optional[Dict[str, Any]]:
     """Resoconto dei compiti in sottofondo per il messaggio della notte (18-12, richiesta di
-    M1): quanti compiti sono finiti bene e male nelle ultime `ore`, quanti in corso e in coda,
-    se la coda è in pausa. SOLO numeri: mai titolo, risposta o errore (il messaggio del mattino
+    M1): quanti compiti sono finiti bene e male nelle ultime `ore` (mai una «fine» nel futuro),
+    uno in corso o no, quanti in coda con la firma del kernel, se la coda è in pausa e se la
+    pausa viene dal registro dei compiti eseguiti illeggibile. SOLO numeri: mai titolo, risposta o errore (il messaggio del mattino
     è a lista bianca, decisione dell'operatore del 2026-12-10; i titoli li danno /coda e gli
     avvisi). None se la cartella non esiste (funzione mai usata); {"non_letto": True} se non si
     legge, così la notte non lo confonde con «nessun compito». Mai eccezioni (§9)."""
@@ -2121,11 +2144,15 @@ def resoconto(root: Path, ore: float = RESOCONTO_ORE) -> Optional[Dict[str, Any]
                 fine = float(job.get("fine"))
             except (TypeError, ValueError, OverflowError):
                 continue
-            if math.isfinite(fine) and fine >= limite:
+            # Bot e verifica esterna #516 V-2: una «fine» nel futuro (orologio indietro, file
+            # ritoccato) non conta, con lo stesso margine di `_nel_futuro`
+            if math.isfinite(fine) and limite <= fine <= time.time() + 120:
                 conti[job["stato"]] += 1
-        fila = len(in_fila(root))
+        # Bot #516 V-3: in coda solo i compiti con la firma del kernel (gli altri non partono)
+        fila = sum(1 for j in in_fila(root) if compito_firmato(root, j))
         return {**conti, "in_corso": attivo(root) is not None, "in_fila": fila,
-                "in_pausa": bool(fila) and _in_pausa(root)}
+                "in_pausa": bool(fila) and _in_pausa(root),
+                "pausa_registro": bool(fila) and _pausa_per_registro(root)}
     except Exception as e:
         logging.warning("sottofondo: resoconto per la notte non riuscito: %s", type(e).__name__)
         return {"non_letto": True}

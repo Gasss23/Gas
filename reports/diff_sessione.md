@@ -1,13 +1,12 @@
-# Diff di sessione — 2026-12-18 — compiti in sottofondo nel messaggio del mattino (PR #516)
+# Diff di sessione — 2026-12-18 — frasi e conti veri nel resoconto del mattino e in /coda (PR #517)
 
-File toccati (`git diff --stat e5734853..HEAD`, base = main dopo il merge della #515; il ramo è stato riallineato con rebase):
+File toccati (`git diff --stat 57f1bfec..HEAD`, base = main dopo il merge della #516):
 
-- `modules/sottofondo/__init__.py`: `resoconto(root, ore)`, conteggi dei compiti finiti nelle ultime 24 ore, in corso, in coda e pausa, per il messaggio della notte (solo numeri, mai titoli).
-- `modules/notte/notte.py`: sezione «Compiti in sottofondo» a lista bianca nel messaggio Telegram del mattino (`righe_sottofondo`, `_resoconto_sottofondo`, parametro `sottofondo` passato da `esegui_notte`).
-- `tests/test_unit_notte.py`: 7 test della sezione e del resoconto.
-- `.claude/agents/memoria_revisore.md`: righe #1038 e #1039.
-- `reports/stato_progetto.md`: #515 tra le mergiate, PR #516 tra le aperte, decisione facoltativa sui titoli, riserve nuove della #515 (bot e verifica esterna su c165af82) e della #516, passi sul Mac.
-- `reports/bacheca.md`: riga sul decimo argomento di `_notifica_telegram`.
+- `modules/sottofondo/__init__.py`: motivo nel file della pausa (`_metti_in_pausa(root, motivo)`, `_pausa_per_registro`), frase vera in /coda, rifiuto `REGISTRO_ILLEGGIBILE` in `metti_in_fila`, avviso del registro con il modo di ripartire, `resoconto` senza «fine» nel futuro e con in coda solo i compiti firmati, `pausa_registro`.
+- `modules/notte/notte.py`: frase fissa della pausa scelta dalla causa (`pausa_registro`).
+- `tests/test_unit_sottofondo.py`, `tests/test_unit_notte.py`: test del rifiuto, della causa della pausa, del tetto sul futuro e del conteggio dei firmati.
+- `.claude/agents/memoria_revisore.md`: riga #1040.
+- `reports/stato_progetto.md`: #516 tra le mergiate, #517 tra le aperte, riserve chiuse e nuove, passi sul Mac.
 - `reports/ultimo_report.md`, `reports/handoff.md`, `reports/diff_sessione.md`: report di fine task.
 
 Nota: questo file si riscrive a ogni sessione; la storia completa sta in git.
