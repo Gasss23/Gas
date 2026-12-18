@@ -1201,3 +1201,85 @@ def test_foto_o_vocale_non_capito_di_un_altro_membro_non_chiudono_la_firma(fv, u
     bot._handle_update(BASE, upd, {CHAT, 777}, k)
     _dici(fv, k, "procedi")
     assert k.firmate == [aid] and _stato(fv, aid) == "approved"
+
+
+# ── Riserve basse dopo la #495 (secondo passaggio di M1, bot su 8161a4cd, verifica esterna) ──
+
+def test_inoltro_dell_operatore_non_chiude_la_firma(fv):
+    """Secondo passaggio di M1 sulla #495: un vocale o un testo inoltrati dall'operatore stesso
+    non chiudono la sua firma a voce, che resta aperta e si firma dopo."""
+    k = KernelFirma(fv["memory"])
+    aid = _apri(fv, k)
+    k.chiamate = []
+    _dici(fv, k, "procedi", forward_date=1)
+    assert bot._COMANDO_SOLO_TUO in fv["testi"][-1] and _stato(fv, aid) == "pending"
+    bot._handle_update(BASE, {"update_id": 2, "message": {"chat": {"id": CHAT},
+                       "from": {"id": CHAT}, "forward_date": 1, "text": "inoltrato"}}, {CHAT}, k)
+    _dici(fv, k, "procedi")
+    assert k.firmate == [aid] and _stato(fv, aid) == "approved"
+
+
+def test_la_firma_di_un_altro_membro_non_si_sovrascrive(fv):
+    """Bot #495 su 8161a4cd V-2: il turno a voce di B non sovrascrive la firma aperta da A."""
+    k = KernelFirma(fv["memory"])
+    aid_a = _apri(fv, k)
+    k.chiamate = [("avvisa_operatore", _json.dumps({"testo": "Avviso di B"}))]
+    _dici(fv, k, "avvisami anche tu", da=777, allowed={CHAT, 777})
+    assert "firma a voce aperta di un altro membro" in fv["testi"][-1]
+    k.chiamate = []
+    _dici(fv, k, "procedi")
+    assert k.firmate == [aid_a] and _stato(fv, aid_a) == "approved"
+
+
+def test_ripiego_dice_non_registrata_se_la_firma_non_e_risolta(fv, monkeypatch):
+    """Cosmetica #999/#1000 e verifica esterna #495 V-4: se resolve_approval non risolve e
+    l'esito si rompe, il ripiego dice «NON registrata»."""
+    k = KernelFirma(fv["memory"])
+    aid = _apri(fv, k)
+    monkeypatch.setattr(fv["memory"], "resolve_approval",
+                        lambda *a, **kw: (False, "già risolta"))
+    monkeypatch.setattr(bot, "componi_esito_firma",
+                        lambda *a, **kw: (_ for _ in ()).throw(RuntimeError("rotto")))
+    _dici(fv, k, "procedi")
+    assert "NON registrata" in fv["testi"][-1] and k.firmate == []
+    assert _stato(fv, aid) == "pending"
+
+
+@pytest.mark.parametrize("testo", ["3×2 offerte", "metà ÷ due", "Ðaniel ok", "Øre", "Straße",
+                                   "server 127.0.0.1 giù", "vai su esempio_.it"])
+def test_segni_e_lettere_fuori_lista_e_indirizzi_ip_solo_bottoni(testo):
+    assert bot.testo_avviso_dicibile(_json.dumps({"testo": testo})) is None
+
+
+@pytest.mark.parametrize("testo", ["Ciao Niccolò, ci vediamo alle 10.30", "Çà va, señor",
+                                   "Versione 2.0 pronta"])
+def test_accenti_occidentali_e_numeri_restano_rileggibili(testo):
+    assert bot.testo_avviso_dicibile(_json.dumps({"testo": testo})) == testo
+
+
+
+@pytest.mark.parametrize("upd", [
+    {"update_id": 5, "message": {"chat": {"id": CHAT}, "from": {"id": CHAT}, "forward_date": 1,
+                                 "photo": [{}]}},
+    {"update_id": 5, "message": {"chat": {"id": CHAT}, "from": {"id": CHAT}, "forward_date": 1,
+                                 "voice": {"file_id": "F1", "duration": 3}}},
+])
+def test_inoltro_dell_operatore_senza_testo_o_non_capito_non_chiude_la_firma(fv, upd):
+    """R-1001-1: anche una foto inoltrata o un vocale inoltrato non trascritto lasciano aperta
+    la firma a voce dell'operatore."""
+    k = KernelFirma(fv["memory"])
+    aid = _apri(fv, k)
+    fv["trascrizione"] = RuntimeError("Groq giù")
+    bot._handle_update(BASE, upd, {CHAT}, k)
+    _dici(fv, k, "procedi")
+    assert k.firmate == [aid] and _stato(fv, aid) == "approved"
+
+
+def test_firma_scaduta_di_un_altro_membro_non_blocca_la_nuova(fv, monkeypatch):
+    """R-1001-1: la firma a voce di B, scaduta, non impedisce ad A di aprire la sua."""
+    k = KernelFirma(fv["memory"])
+    bot.FIRME_VOCE.metti(f"tg:{CHAT}", "0" * 36, "0" * 64, 777)
+    adesso = bot.time.monotonic()
+    monkeypatch.setattr(bot.time, "monotonic", lambda: adesso + bot.FIRMA_VOCE_S + 1)
+    _dici(fv, k, "leggi la mail e avvisami")
+    assert fv["testi"][-1].startswith("🎙 Firma a voce per la richiesta")

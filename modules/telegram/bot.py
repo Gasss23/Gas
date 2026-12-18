@@ -1029,9 +1029,10 @@ def _handle_update(base_url: str, upd: Dict[str, Any],
         # Voce via Telegram, fetta 1: solo i vocali nuovi (non quelli «modificati»).
         vocale = msg.get("voice") if upd.get("message") else None
         if not chat_id or not (text or vocale):
-            # R-995-1: anche foto, sticker, documenti o un vocale modificato della chat
-            # ammessa chiudono la firma a voce in attesa (i bottoni restano validi)
-            if chat_id in allowed:
+            # R-995-1: anche foto, sticker, documenti o un vocale modificato del mittente che
+            # ha aperto la firma a voce la chiudono (non inoltrati: secondo passaggio di M1
+            # sulla #495); i bottoni restano validi
+            if chat_id in allowed and _comandi_dal_mittente(msg, allowed):
                 FIRME_VOCE.togli_di(f"tg:{chat_id}", (msg.get("from") or {}).get("id"))
             return
 
@@ -1044,8 +1045,10 @@ def _handle_update(base_url: str, upd: Dict[str, Any],
             _send_typing(base_url, chat_id)
             trascritto, errore = testo_da_vocale(base_url, vocale)
             if trascritto is None:
-                # R-995-1: un vocale non capito chiude la firma (se è di chi l'ha aperta)
-                FIRME_VOCE.togli_di(f"tg:{chat_id}", (msg.get("from") or {}).get("id"))
+                # R-995-1: un vocale non capito chiude la firma (se è di chi l'ha aperta e
+                # non è inoltrato)
+                if _comandi_dal_mittente(msg, allowed):
+                    FIRME_VOCE.togli_di(f"tg:{chat_id}", (msg.get("from") or {}).get("id"))
                 _send_text(base_url, chat_id, errore)
                 return
             _gestisci_parlato(base_url, chat_id, trascritto, kernel,
@@ -1053,9 +1056,11 @@ def _handle_update(base_url: str, upd: Dict[str, Any],
                               mittente=(msg.get("from") or {}).get("id"))
             return
 
-        # Firme a voce (R8): anche un messaggio scritto (o modificato) chiude la firma a voce
-        # in attesa nella chat; i bottoni restano validi.
-        FIRME_VOCE.togli_di(f"tg:{chat_id}", (msg.get("from") or {}).get("id"))
+        # Firme a voce (R8): anche un messaggio scritto (o modificato) del mittente che ha
+        # aperto la firma a voce la chiude, non quello di un altro membro né un inoltro; i
+        # bottoni restano validi.
+        if _comandi_dal_mittente(msg, allowed):
+            FIRME_VOCE.togli_di(f"tg:{chat_id}", (msg.get("from") or {}).get("id"))
 
         giro = comando_giro(text)
         if giro is not None:
@@ -1225,8 +1230,14 @@ _ATTESA_RE = re.compile(r"Azione in attesa di approvazione umana \(ID: ([0-9a-f-
 # Verifica esterna #489 V-1/V-2: anche domini nudi («esempio.it/x»), email e lettere di altri
 # alfabeti (una «а» cirillica) restano ai bottoni: la voce li direbbe diversi dallo scritto.
 # R-998-2: anche i domini con lettere accentate («caffè.it»): classe Unicode prima del punto.
-_INDIRIZZO_RE = re.compile(r"https?:|www\.|://|@|[^\W_]\.[^\W\d_]{2,}", re.IGNORECASE)
+# Secondo passaggio di M1 sulla #495: anche «esempio_.it» (trattino basso prima del punto) e gli
+# indirizzi IP nudi (per esempio «127.0.0.1»).
+_INDIRIZZO_RE = re.compile(r"https?:|www\.|://|@|\w\.[^\W\d_]{2,}|\d{1,3}(?:\.\d{1,3}){3}",
+                           re.IGNORECASE)
 _SEGNI_AMMESSI = frozenset("«»‘’“”…–—€°")
+# Bot e verifica esterna #495: fuori da ASCII solo le lettere accentate dell'italiano e delle
+# lingue occidentali vicine; niente ×, ÷, Ð, ð, Þ, þ, Ø, ß e simili.
+_ACCENTATE_AMMESSE = frozenset("àáâäèéêëìíîïòóôöùúûüçñÀÁÂÄÈÉÊËÌÍÎÏÒÓÔÖÙÚÛÜÇÑ")
 
 
 class _FirmeVoce:
@@ -1266,6 +1277,12 @@ class _FirmeVoce:
     def togli_di(self, canale: str, mittente: Any) -> None:
         self.prendi_di(canale, mittente)
 
+    def aperta(self, canale: str) -> Optional[int]:
+        """Il mittente della firma a voce aperta (non scaduta) nel canale, senza toglierla."""
+        with self._lock:
+            voce = self._attese.get(canale)
+        return voce[2] if voce is not None and voce[3] >= time.monotonic() else None
+
 
 FIRME_VOCE = _FirmeVoce()
 
@@ -1284,9 +1301,9 @@ def parola_di_firma(trascritto: Any) -> Optional[str]:
 def testo_avviso_dicibile(args_json: Any) -> Optional[str]:
     """Il testo di un avvisa_operatore SALVATO nella coda, se si può rileggere a voce per
     intero: solo la chiave «testo», al più FIRMA_VOCE_MAX_CHAR caratteri, niente indirizzi
-    web, domini o email (si sentirebbero diversi), solo ASCII, lettere accentate di Latin-1 e
-    pochi segni tipografici,
-    niente a capo né caratteri invisibili o di controllo.
+    web, domini, indirizzi IP o email (si sentirebbero diversi), solo ASCII, lettere accentate
+    dell'italiano e lingue vicine e pochi segni tipografici, niente a capo né caratteri
+    invisibili o di controllo.
     None in ogni altro caso (solo bottoni)."""
     try:
         args = json.loads(args_json) if isinstance(args_json, str) else None
@@ -1296,10 +1313,10 @@ def testo_avviso_dicibile(args_json: Any) -> Optional[str]:
         if (not isinstance(testo, str) or not testo.strip() or len(testo) > FIRMA_VOCE_MAX_CHAR
                 or _INDIRIZZO_RE.search(testo)
                 or rendi_visibili(testo, a_capo=False) != testo
-                # R-998-2: solo ASCII, lettere accentate di Latin-1 (àèéìòù…) e pochi segni;
-                # «ı», «ɑ», lettere a tutta larghezza e segni combinanti restano ai bottoni
+                # R-998-2: solo ASCII, lettere accentate ammesse e pochi segni; «ı», «ɑ»,
+                # lettere a tutta larghezza e segni combinanti restano ai bottoni
                 # (R-999-1: niente controllo NFKC, che toglieva «…» dai segni ammessi)
-                or not all(c.isascii() or 0xC0 <= ord(c) <= 0xFF or c in _SEGNI_AMMESSI
+                or not all(c.isascii() or c in _ACCENTATE_AMMESSE or c in _SEGNI_AMMESSI
                            for c in testo)):
             return None
         return testo
@@ -1341,6 +1358,13 @@ def _offri_firma_a_voce(base_url: str, chat_id: int, kernel: Any, prima: Optiona
             dopo = _richieste_in_attesa(kernel)
             nuove = (dopo - prima) if (prima is not None and dopo is not None) else set()
             row = None
+            altro = FIRME_VOCE.aperta(f"tg:{chat_id}")
+            if altro is not None and _id_intero(mittente) and altro != mittente:
+                # Bot #495 su 8161a4cd V-2: mai sovrascrivere in silenzio la firma a voce
+                # aperta da un altro membro della chat
+                _send_text(base_url, chat_id, f"{_SOLO_BOTTONI} (c'è già una firma a voce "
+                                              "aperta di un altro membro della chat).")
+                return
             if m and nuove == {m.group(1)} and _id_intero(mittente):
                 row = kernel.memory.get_approval(m.group(1))
             from modules.gate.gate import firmabile_a_voce
@@ -1398,7 +1422,12 @@ def _firma_a_voce(base_url: str, chat_id: int, trascritto: str, kernel: Any,
     vocale è stato gestito qui (niente turno). Fail-closed §9: nel dubbio nessuna firma."""
     canale = f"tg:{chat_id}"
     try:
-        attesa, di_altri = FIRME_VOCE.prendi_di(canale, mittente)
+        if comandi_ok:
+            attesa, di_altri = FIRME_VOCE.prendi_di(canale, mittente)
+        else:
+            # secondo passaggio di M1 sulla #495: un vocale inoltrato (anche dell'operatore) o
+            # di un mittente non ammesso non chiude la firma a voce: la guarda soltanto
+            attesa, di_altri = None, FIRME_VOCE.aperta(canale) is not None
         parola = parola_di_firma(trascritto)
         if parola is None:
             return False
@@ -1416,7 +1445,9 @@ def _firma_a_voce(base_url: str, chat_id: int, trascritto: str, kernel: Any,
         except Exception as e:  # §9
             log.warning("firma a voce: domanda di conferma non tolta (%s)", type(e).__name__)
         if di_altri:
-            risposta = _COMANDO_SOLO_TUO  # la firma resta aperta per chi l'ha chiesta
+            # la firma resta aperta per chi l'ha chiesta; la domanda «sì» invece cade, come
+            # per ogni messaggio nuovo nel canale (stessa regola di conferma_annullo)
+            risposta = _COMANDO_SOLO_TUO
         elif attesa is None:
             # «Procedi» senza firma a voce aperta, con richieste in attesa: non va al modello
             # (che non può firmare)
@@ -1469,8 +1500,9 @@ def _gestisci_parlato(base_url: str, chat_id: int, trascritto: str, kernel: Any,
     l'operatore vede subito se Whisper ha sentito male. Le firme si danno coi bottoni; a
     voce («Procedi»/«Annulla») solo per la lista bianca del cancello (firme a voce, R8)."""
     eco = f"Ho capito: «{trascritto}»"
-    # Firme a voce (R8): ogni vocale chiude la firma a voce in attesa; «Procedi»/«Annulla»
-    # la risolvono (solo dallo stesso mittente, entro FIRMA_VOCE_S) senza turno.
+    # Firme a voce (R8): ogni vocale del mittente che ha aperto la firma a voce la chiude;
+    # «Procedi»/«Annulla» la risolvono (solo dallo stesso mittente, entro FIRMA_VOCE_S)
+    # senza turno.
     if _firma_a_voce(base_url, chat_id, trascritto, kernel, comandi_ok, mittente, eco):
         return
     try:
