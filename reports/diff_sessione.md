@@ -1,12 +1,14 @@
-# Diff della sessione — 2026-12-18 — Finestra contaminata dai messaggi di un non operatore
+# Diff di sessione — 2026-12-18 — SIGTERM nei client voce
 
-> Si riscrive a ogni sessione: la storia completa sta in git. Ramo `claude/finestra-non-operatore`, base main `255c177e` (#494 mergiata).
+File toccati (`git diff --stat 90134ecf..HEAD`):
 
-| File | Cosa è cambiato e perché |
-|---|---|
-| `gas.py` | `CHIAVE_NON_OPERATORE` e `_ha_non_operatore`; `_finestra_e_contaminata`, `_senza_segni_interni` e la riflessione lo vedono; `run_turn(mittente_operatore: Optional[bool] = None)` segna il messaggio con False esplicito nei turni dell'operatore; note della rubrica senza CR isolato. |
-| `modules/telegram/bot.py` | Solo commenti e docstring (False segna anche il messaggio). |
-| `tests/test_unit_kernel.py` | T105g5, T105g6, T80v2, T128h. |
-| `.claude/agents/memoria_revisore.md` | Review #1017 e #1018. |
-| `reports/stato_progetto.md`, `reports/bacheca.md` | #494 tra le mergiate, fetta nuova, R-1017-1, decisione 12 con la fonte, prossime fette chieste da M1. |
-| `reports/ultimo_report.md`, `reports/handoff.md`, `reports/diff_sessione.md` | Report di fine fetta. |
+- `clients/voice/sessione_voce.py`: `sigterm_come_ctrl_c`, `rimetti_sigterm`; segno «lungo rifiutato» per una sola `token()`; `da_riprovare` col modo vecchio valido.
+- `clients/voice/ascolto.py`: gestore del SIGTERM in `main()`, uscita 0 su KeyboardInterrupt.
+- `clients/voice/browser_server.py`: gestore del SIGTERM in `run_browser_server()`.
+- `tests/test_unit_voice_server.py`: 17 test (gestore, end-to-end con SIGTERM vero, ripetizione di `_proxy_voice`, rami del segno).
+- `.claude/agents/memoria_revisore.md`: riga #1022-S.
+- `reports/lavoro_parallelo.md`: permesso di fetta di M1 su `clients/voice/`.
+- `reports/stato_progetto.md`: riga del ramo, riserve chiuse e aperte.
+- `reports/ultimo_report.md`, `reports/handoff.md`, `reports/diff_sessione.md`: report di fine task.
+
+Nota: questo file si riscrive a ogni sessione; la storia completa sta in git.
