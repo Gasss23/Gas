@@ -1,13 +1,11 @@
-# Diff di sessione — 2026-12-18 — fonti di studio da indirizzo web (PR #524)
+# Diff di sessione — 2026-12-18 — fonti web della conoscenza rifinite (PR #527)
 
-File toccati (`git diff --stat bb484f41..HEAD`, base = main dopo il merge della #525, entrata nel ramo con un merge):
+File toccati (`git diff --stat 1bec0e71..HEAD`, base = main dopo il merge della #524):
 
-- `tools/ingest_knowledge.py`: tipo di fonte `url` (`ingest_url_source`, `_senza_cornice`, `_ha_corpo`), logica comune in `_ingest_testo`, smistamento in `ingest_fonti`, radice del repo in `sys.path`, docstring con i limiti; `ETICHETTA_WEB` su ogni chunk url e avviso di pagina cambiata (per fonte e a fine ingest).
-- `tests/test_unit_ingest_fonti.py`: test delle fonti url (ingest, versioning, errori, cornice, pagina vuota, troncamento, smistamento, ImportError).
-- `knowledge/sources.yaml`: commento del campo `tipo` (url e suoi limiti).
-- `reports/roadmap.md`: R9, fonti da indirizzo web.
-- `.claude/agents/memoria_revisore.md`: righe #1052, #1053, #1055, #1056.
-- `reports/stato_progetto.md`: #523 e #525 tra le mergiate con le loro riserve, #524 tra le aperte (voce accorciata) con il secondo passaggio di M1 e le riserve di revisore, bot e verifica esterna.
+- `tools/ingest_knowledge.py`: etichetta dentro il tetto dei pezzi (con pavimento), finte intestazioni neutralizzate su ogni pezzo dopo il taglio, lettore che solleva gestito, note del lettore solo in fondo e intere, origine ripulita, avviso di troncamento coi due tetti, docstring coi limiti.
+- `tests/test_unit_ingest_fonti.py`: 9 test nuovi (tetto, finte intestazioni anche dopo il taglio, lettore che solleva, note, origine, pagina allungata o accorciata, pavimento) e due ritocchi.
+- `.claude/agents/memoria_revisore.md`: righe #1060, #1061.
+- `reports/stato_progetto.md`: voce del ramo nelle riserve aperte.
 - `reports/ultimo_report.md`, `reports/handoff.md`, `reports/diff_sessione.md`: report di fine task.
 
 Nota: questo file si riscrive a ogni sessione; la storia completa sta in git.
