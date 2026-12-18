@@ -1154,7 +1154,9 @@ def _handle_update(base_url: str, upd: Dict[str, Any],
 def _risposta_del_turno(kernel: Any, chat_id: int, text: str,
                         cervello: Optional[str], mittente_operatore: bool = False) -> str:
     """Un turno di Gas e la risposta in testo (fail-safe §9). `mittente_operatore`: il
-    messaggio è dell'operatore (R-1006R7M-2); per prudenza False se non detto."""
+    messaggio è dell'operatore (R-1006R7M-2); per prudenza False se non detto. False vuol dire
+    anche «messaggio di un altro»: il kernel lo segna nella storia e la finestra resta
+    contaminata nei turni dopo (riserva 1 di M1 sulla #494)."""
     return _turno_con_finale(kernel, chat_id, text, cervello,
                              mittente_operatore=mittente_operatore is True)[0]
 
@@ -1173,7 +1175,8 @@ def _turno_con_finale(kernel: Any, chat_id: int, text: str,
     try:
         kw: Dict[str, Any] = dict(extra)
         # R-1006R7M-2: dal bot il turno dice sempre se il messaggio è dell'operatore
-        # (prudente: False se il chiamante non lo dice)
+        # (prudente: False se il chiamante non lo dice; False segna anche il messaggio come
+        # di un altro e contamina la finestra dei turni dopo, riserva 1 di M1 sulla #494)
         kw["mittente_operatore"] = kw.get("mittente_operatore") is True
         if cervello == "forte":
             kw["cervello"] = "forte"

@@ -1541,6 +1541,13 @@ def _rung_disponibile(name: str, env: str) -> bool:
 # provider. Eccezione ACCETTATA dall'operatore (V-2 bot #339, 6 nov): la trascrizione Groq
 # Whisper riceve anche l'audio dei seguiti, come tutta la voce (R-684-2-M2).
 CHIAVE_SEGUITO_VOCE = "seguito_voce"
+# Riserva 1 del secondo passaggio di M1 sulla #494 (18-12): il messaggio di un turno
+# dell'operatore che però NON viene dall'operatore (Telegram: altro membro della chat, inoltro,
+# messaggio modificato) porta questa chiave nella storia. Finché è nella finestra la finestra
+# è CONTAMINATA (come per un testo letto da fuori): in_sottofondo e le altre azioni incerte
+# vanno alla firma anche nei turni dopo, quando a scrivere «ok» è l'operatore. Non va ai provider.
+CHIAVE_NON_OPERATORE = "non_operatore"
+_SEGNI_INTERNI = (CHIAVE_SEGUITO_VOCE, CHIAVE_NON_OPERATORE)
 
 
 def _utf8_sicuro(v: Any) -> Any:
@@ -1561,11 +1568,17 @@ def _ha_seguito_voce(messaggi: List[Dict[str, Any]]) -> bool:
     return any(isinstance(m, dict) and m.get(CHIAVE_SEGUITO_VOCE) for m in messaggi)
 
 
+def _ha_non_operatore(messaggi: List[Dict[str, Any]]) -> bool:
+    """Riserva 1 di M1 (#494): c'è un messaggio che non viene dall'operatore."""
+    return any(isinstance(m, dict) and m.get(CHIAVE_NON_OPERATORE) for m in messaggi)
+
+
 def _senza_segni_interni(messaggi: List[Dict[str, Any]]) -> List[Dict[str, Any]]:
-    """Copia dei messaggi senza la chiave interna del seguito (i provider vedono solo i campi
-    del formato chat). Nessun messaggio tolto né tagliato."""
-    return [({k: v for k, v in m.items() if k != CHIAVE_SEGUITO_VOCE}
-             if CHIAVE_SEGUITO_VOCE in m else m) for m in messaggi]
+    """Copia dei messaggi senza le chiavi interne (`_SEGNI_INTERNI`: seguito a voce e
+    messaggio di un non operatore; i provider vedono solo i campi del formato chat). Nessun
+    messaggio tolto né tagliato."""
+    return [({k: v for k, v in m.items() if k not in _SEGNI_INTERNI}
+             if any(k in m for k in _SEGNI_INTERNI) else m) for m in messaggi]
 
 
 def _cascata_provider(compito: str) -> List[Tuple[str, str, Optional[str], str]]:
@@ -2926,8 +2939,9 @@ class GasKernel:
         Puro (no side-effect), riutilizzabile nei test diretti (R-c2-3).
         V-1 bot #339 su 16dd4a5: anche un seguito a voce (parlato captato SENZA parola di
         attivazione: stanza, TV) è input non fidato, così le scritture dei turni dopo vanno
-        alla firma e un riepilogo che lo contiene si dichiara INPUT ESTERNO."""
-        if _ha_seguito_voce(window):
+        alla firma e un riepilogo che lo contiene si dichiara INPUT ESTERNO. Lo stesso per il
+        messaggio di un non operatore (CHIAVE_NON_OPERATORE, riserva 1 di M1 sulla #494)."""
+        if _ha_seguito_voce(window) or _ha_non_operatore(window):
             return True
         for m in window:
             if m.get("role") == "tool" and m.get("name") in UNTRUSTED_INPUT_TOOLS:
@@ -5284,7 +5298,8 @@ class GasKernel:
                 (m.get("role") == "tool" and m.get("name") not in _TOOL_OUTPUT_FIDATO)
                 or (m.get("role") == "user"
                     and str(m.get("content") or "").startswith(_RIEPILOGO_COMPRESSIONE_PREFIX))
-                for m in self.history) or _ha_seguito_voce(self.history)  # V-1 bot e44c4b0
+                for m in self.history) or _ha_seguito_voce(self.history) or (  # V-1 bot e44c4b0
+                _ha_non_operatore(self.history))  # riserva 1 di M1 (#494)
             # R-371-2: anche un pin non fidato visto in questa sessione, o mostrato
             # adesso, rende la riflessione non fidata (il recap non viene reiniettato).
             # V-2 bot #453: il pin si valuta sempre, anche a finestra già contaminata, così
@@ -5844,8 +5859,9 @@ class GasKernel:
         li riscrive in un giro solo), o None. Caratteri vietati: gli stessi delle lezioni,
         con la stessa funzione (`carattere_vietato_lezione`, fonte unica §5.4: categorie,
         caratteri vuoti come U+3164 e U+2800, selettore di emoji solo dopo un simbolo). Le
-        note ammettono a capo, ritorno a capo e tab (testo su più righe); gli altri campi sono
-        una riga sola. Mai eccezioni: un valore che non si legge come testo è rifiutato."""
+        note ammettono a capo, tab e il ritorno a capo solo prima di un a capo (CRLF; da solo
+        copre il testo in un terminale, verifica esterna #494 V-1); gli altri campi sono una
+        riga sola. Mai eccezioni: un valore che non si legge come testo è rifiutato."""
         try:
             problemi: List[str] = []
             for campo in campi:
@@ -5854,9 +5870,12 @@ class GasKernel:
                     continue
                 testo = str(valore)
                 ammessi = "\n\r\t" if campo == "note" else ""
+                # Verifica esterna #494 V-1: un ritorno a capo DA SOLO (senza a capo dopo) in
+                # un terminale fa coprire il testo prima con quello dopo: ammesso solo in CRLF
                 strani = sorted({f"U+{ord(c):04X}" for i, c in enumerate(testo)
-                                 if c not in ammessi
-                                 and _carattere_vietato_lezione(c, testo[i - 1] if i else "")})
+                                 if (c not in ammessi
+                                     and _carattere_vietato_lezione(c, testo[i - 1] if i else ""))
+                                 or (c == "\r" and testo[i + 1:i + 2] != "\n")})
                 if strani:
                     problemi.append(f"il campo '{campo}' contiene caratteri invisibili o di "
                                     f"controllo ({', '.join(strani[:8])}"
@@ -6373,12 +6392,15 @@ class GasKernel:
                  effimero: bool = False,
                  voce: bool = False,
                  su_testo_voce: Optional[Callable[[str, bool], None]] = None,
-                 mittente_operatore: bool = False
+                 mittente_operatore: Optional[bool] = None
                  ) -> Generator[Dict[str, Any], None, None]:
         # R-1006R7M-2 (M1, 18-12): `mittente_operatore` = il messaggio viene dall'operatore
         # (terminale e voce di casa lo dicono sempre; su Telegram mittente ammesso e messaggio
-        # nuovo non inoltrato, lo stesso controllo dei comandi). Se False (default prudente,
-        # R-1010R7-2: un chiamante nuovo che non lo dice) in_sottofondo va sempre alla firma.
+        # nuovo non inoltrato, lo stesso controllo dei comandi). Se non è True (default None
+        # prudente, R-1010R7-2: un chiamante nuovo che non lo dice) in_sottofondo va alla firma.
+        # Riserva 1 di M1 (#494): False ESPLICITO (il bot Telegram per un altro membro, un
+        # inoltro o un messaggio modificato) segna anche il messaggio nella storia, e la
+        # finestra resta contaminata nei turni dopo (CHIAVE_NON_OPERATORE).
         # Voce rapida (chat M2, 11 nov): `su_testo_voce(testo, finito)` riceve in anticipo il
         # testo della risposta finale mentre il cervello forte (claude -p) la scrive, così il
         # server voce prepara la prima frase. Solo nei turni a voce e solo col forte; è un
@@ -6432,6 +6454,7 @@ class GasKernel:
         # Prova M1 (17-12): in_sottofondo nei turni dell'operatore, a voce e a testo
         self._turno_sottofondo = self._sottofondo_offerto(effimero)
         self._turno_dal_operatore = mittente_operatore is True
+        self._turno_non_operatore = mittente_operatore is False
         if not getattr(self, "nel_sottofondo", False):
             # Bot #345 (head 46596b4) V-1: un compito in sottofondo il cui processo è morto
             # diventa «ko» con avviso alla prima interazione (controlla non solleva mai).
@@ -6503,6 +6526,11 @@ class GasKernel:
             if not effimero:
                 self._compress_history_if_needed()
             self._add_to_history("user", content=user_prompt)
+            if self._turno_sottofondo and self._turno_non_operatore:
+                # Riserva 1 di M1 (#494): turno dell'operatore (Telegram) ma messaggio di un
+                # altro (membro della chat, inoltro, modificato): resta segnato nella storia e
+                # contamina la finestra anche dei turni dopo
+                self.history[-1][CHIAVE_NON_OPERATORE] = True
 
             from brains.router import classifica_compito
             # R2 via B: «forte» solo su richiesta esplicita, mai dal classificatore.
@@ -7024,6 +7052,7 @@ class GasKernel:
             # R-994R7-2: finito il turno, in_sottofondo senza firma torna negato
             self._turno_sottofondo = False
             self._turno_dal_operatore = False
+            self._turno_non_operatore = False
             self._testo_operatore_turno = None
 
 PROVA_M1_FONTE_MAX = 5 * 1024 * 1024  # byte del file delle fonti della prova
