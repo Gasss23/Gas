@@ -43,6 +43,7 @@ NB: la riga di `reports/handoff.md` porta `n/d` (il suo conteggio non è misurab
 ## §3 GIT LOG --ONELINE (sessione)
 
 ```
+c546e773 docs(fine-task): handoff della #516 dopo il riallineamento su main e5734853
 52cc37fb docs(fine-task): report dei compiti in sottofondo nel messaggio del mattino, PR #516
 735753a8 chore(revisore): memoria review #1039 — APPROVATO CON RISERVE
 73174688 notte: compiti in sottofondo nel mattino solo coi numeri, mai titoli
@@ -176,7 +177,7 @@ Coerenza col progetto: nessuno slicing della history, nessun output di tool simu
 
 ## §5 DELTA TEST DEL MOTORE
 
-- `tests/test_unit_notte.py`: 7 test nuovi della sezione e del resoconto (funzioni di test 181 → 188); notte + sottofondo + Telegram voce 841 passed a HEAD.
+- `tests/test_unit_notte.py`: 7 test nuovi della sezione e del resoconto (funzioni di test 181 → 188; 279 → 286 passed, contati dalla verifica esterna #516); notte + sottofondo + Telegram voce 841 passed prima del rebase (sottofondo di main 4dbcacca).
 - Con la #515 (c165af82) sotto: 853 passed (prova del revisore #1039).
 - Dopo il rebase su main e5734853 (#515 mergiata): notte + sottofondo + Telegram voce + cancello 1707 passed.
 - Kernel (`tests/test_unit_kernel.py`): non rilanciato, `gas.py` non è toccato e nessun test del kernel usa le funzioni cambiate.
@@ -184,12 +185,21 @@ Coerenza col progetto: nessuno slicing della history, nessun output di tool simu
 
 ## §6 STATO CI
 
-Run sul ramo prima del rebase (`gh run list -b claude/notte-resoconto-sottofondo`):
+Check sulla testa c546e773 (`gh api repos/Gasss23/Gas/commits/c546e773/check-runs`), alla scrittura:
 
-- 4a70eb88: run 50333166224, unit-suite success, handoff-check failure (handoff non ancora scritto, atteso).
-- 47a297fb: run 50340801846 (testa del secondo push).
-- 6ebb1150: run del push del fine-task, superata dal rebase.
-- Dopo il rebase (a0449a20, 15ae0b1d, 73174688, 735753a8, 52cc37fb e il commit di fine-task che contiene questo file): run non ancora disponibile alla scrittura dell'handoff; i commit intermedi non avranno una run propria (pushati insieme alla testa).
+```
+verifica-bot completed failure NON approvata (check verifica-bot: failure, definitivo su questo SHA)
+esito completed success null
+verifica completed success null
+smista completed success null
+unit-suite in_progress null null
+handoff-check completed success null
+```
+
+- c546e773: verifica-bot failure per falso rosso (verdetto del bot APPROVATO CON RISERVE con una BASSA e una COSMETICA; il classificatore ha letto come gravità la parola media, scritta in maiuscolo dal bot nel corpo della V-2, vedi §7); handoff-check success; unit-suite in corso.
+- Prima del rebase: 4a70eb88 run 50333166224 (unit-suite success, handoff-check failure atteso, handoff non ancora scritto); 47a297fb run 50340801846; 6ebb1150 superata dal rebase.
+- a0449a20, 15ae0b1d, 73174688, 735753a8, 52cc37fb: nessuna run propria (pushati insieme alla testa c546e773, che li contiene).
+- Commit di fine-task che contiene questo file (testa nuova per un nuovo giro del bot): run non ancora disponibile alla scrittura dell'handoff.
 
 ## §7 RISERVE APERTE
 
@@ -197,7 +207,9 @@ Run sul ramo prima del rebase (`gh run list -b claude/notte-resoconto-sottofondo
 - R-1039-2 COSMETICA: pulizia del test (righe vuote, import a metà file, `bot` doppio di `_tg`).
 - R-1039-3 COSMETICA: la docstring del modulo notte non nomina i conteggi del sottofondo tra quelli ammessi.
 - Decisione facoltativa dell'operatore: titoli dei compiti puliti (decisione 14 nello stato).
-- Chiuse: R-1038-1 (titoli tolti), R-1038-2, R-1038-3, R-1038-4.
+- Verifica esterna #516 su c546e773 (issuecomment-7847243788): V-1 BASSA frase «coda in pausa dopo un compito non riuscito» falsa con il registro illeggibile; V-2 BASSA «fine» nel futuro lontano contata; V-3 COSMETICA numero #1038 doppio; V-4 COSMETICA numeri dei test (corretti nel §5).
+- Bot su c546e773 (pullrequestreview-6414437788): APPROVATO CON RISERVE, V-1 BASSA (= V-1 della verifica esterna), V-2 COSMETICA (numero #1038 doppio); check failure per falso rosso del classificatore, rimedio testa nuova.
+- Chiuse: R-1038-1 (titoli tolti), R-1038-2, R-1038-3, R-1038-4 (nello stato chiamate R-1038-516-n).
 - Nello stato anche le riserve nuove della #515 (bot e verifica esterna su c165af82), scritte qui per non far ripartire i controlli della #515.
 
 ## §8 VERDETTO ORIGINALE DELLA REVIEW #1038 (citazioni valide al commit 6043a56d)
