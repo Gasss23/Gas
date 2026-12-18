@@ -25,3 +25,4 @@ Sotto-chat di M1, ramo `claude/voce-token-sessione`, PR #496.
 
 - Il numero di review #998 l'ha usato anche la chat della #495 (#998-VOCE). Per distinguerla, la seconda review di questo ramo è #999-S.
 - Riserve aperte: R-999S-1 e R-999S-2 BASSE, più tre cosmetiche, in `reports/stato_progetto.md`.
+- Il merge di main nel ramo (15f2759b, con la #488) aveva perso la riga e le riserve della #496 in `reports/stato_progetto.md` (bot #496 V-1 MEDIA su 15f2759b): rimesse in 170b3f1d, con anche le riserve di bot, verifica esterna e secondo passaggio di M1.

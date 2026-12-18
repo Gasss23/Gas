@@ -7,7 +7,7 @@
 ## §0 DECISIONI UMANE RICHIESTE
 
 1. Merge della PR #496 (https://github.com/Gasss23/Gas/pull/496). Fetta di sicurezza: revisore APPROVATO CON RISERVE (§7), poi verifica esterna, bot e secondo passaggio di M1.
-2. Decisione presa da M1 su delega dell'operatore il 17-12: token di sessione B1, 12 ore. L'operatore può cambiarla.
+2. Secondo passaggio di M1 OK (17-12); M1 la mergia con la regola nuova (PR #492). Decisione presa da M1 su delega dell'operatore il 17-12: token di sessione B1, 12 ore. L'operatore può cambiarla.
 3. Restano all'operatore: connessione cifrata (TLS o tunnel).
 
 ---
@@ -25,26 +25,29 @@
 ```
  .claude/agents/memoria_revisore.md |   4 ++++
  modules/voice/server.py            | 129 ++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++---
- reports/diff_sessione.md           |  22 ++++++++++++----------
+ reports/diff_sessione.md           |  25 +++++++++++++------------
  reports/handoff.md                 | n/d
  reports/proposta_voce_sicura.md    |   3 ++-
  reports/roadmap.md                 |   2 +-
- reports/stato_progetto.md          |   1 +
- reports/ultimo_report.md           |  35 +++++++++++++++++------------------
+ reports/stato_progetto.md          |   5 ++++-
+ reports/ultimo_report.md           |  48 +++++++++++++++++++-----------------------------
  tests/test_unit_voice_server.py    | 137 +++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
 ```
 
-NB: la riga di `reports/handoff.md` porta `n/d` (il suo conteggio non è misurabile mentre si scrive) e la riga di totale è tolta (regola «n/d», decisione dell'operatore del 2026-10-24).
+NB: la riga di `reports/handoff.md` porta `n/d` (il suo conteggio non è misurabile mentre si scrive) e la riga di totale è tolta (regola «n/d», decisione dell'operatore del 2026-10-24). Base: merge-base con main dopo il merge di main nel ramo (83df60eb).
 
 ## §3 GIT LOG --ONELINE (sessione)
 
 ```
+170b3f1d docs(stato): riga e riserve della #496 perse nel merge di main (bot #496 V-1 su 15f2759b)
+15f2759b Merge remote-tracking branch 'origin/main' into tmp-496
+05a03a25 docs(fine-task): report della fetta token di sessione del server voce, PR #496
 2ee76791 feat(voce): token di sessione a scadenza nel server voce (R8 fetta 3, B1)
 759d0834 chore(revisore): memoria review #999 — APPROVATO CON RISERVE
 58d94c2a chore(revisore): memoria review #998 — APPROVATO CON RISERVE
 ```
 
-NB: il commit di fine-task che contiene questo file non compare in questo log, per costruzione.
+NB: il commit di fine-task che contiene questo file non compare in questo log, per costruzione. 15f2759b è il merge di main nel ramo (fatto da M1); 170b3f1d rimette in `reports/stato_progetto.md` la riga e le riserve della #496 perse in quel merge (bot #496 V-1 su 15f2759b, solo documenti, fuori dal perimetro di review).
 
 ## §4 VERDETTO DEL REVISORE (per commit motore)
 
@@ -123,13 +126,18 @@ Review #999-S, il delta sulla #998. Diff staged di `claude/voce-token-sessione` 
 Run sul branch al momento della scrittura (`gh api repos/Gasss23/Gas/actions/runs?branch=claude/voce-token-sessione`):
 
 ```
+50189499245 verifica-bot 15f2759b completed success
+50189495257 CI 15f2759b in_progress null
+50180983906 verifica-bot 05a03a25 completed success
+50180973342 verifica-bot 05a03a25 completed skipped
+50180969088 CI 05a03a25 completed success
 50180858179 verifica-bot 2ee76791 completed skipped
-50180852369 CI 2ee76791 in_progress null
 ```
 
-- 2ee76791: run elencate sopra (pushato prima del fine-task).
-- 58d94c2a, 759d0834: nessuna run su questo SHA (pushati insieme a 2ee76791).
-- Commit di fine-task: run non ancora disponibile alla scrittura dell'handoff.
+- 05a03a25 (fine-task precedente): CI e verifica-bot success (controllati via API il 17-12).
+- 15f2759b (merge di main, M1): verifica-bot failure «NON approvata» per V-1 MEDIA (riga della #496 persa in stato_progetto), chiusa in 170b3f1d.
+- 2ee76791, 58d94c2a, 759d0834: nessuna run propria (pushati insieme a una testa successiva).
+- 170b3f1d e commit di fine-task: run non ancora disponibile alla scrittura dell'handoff.
 
 ## §7 RISERVE APERTE
 
