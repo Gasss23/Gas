@@ -2465,6 +2465,11 @@ class GasKernel:
             if _ha_seguito_voce(to_compress):
                 # R-682-1-M2: il riepilogo contiene parlato di un seguito: resta solo-forte
                 self.history[0][CHIAVE_SEGUITO_VOCE] = True
+            if _ha_non_operatore(to_compress):
+                # Riserva 3 di M1 sulla #505: il riepilogo contiene il messaggio di un non
+                # operatore: il segno passa al riepilogo, così la sessione resta contaminata
+                # (oltre al marcatore «INPUT ESTERNO» della prima riga) fino a /clear
+                self.history[0][CHIAVE_NON_OPERATORE] = True
             self._save_history()
             logging.info(
                 "Cronologia compressa: %d→%d messaggi (%d old + %d boundary → riepilogo)",
@@ -4126,6 +4131,95 @@ class GasKernel:
         except Exception:
             return False
 
+    # R-1017-1 (decisione di M1 del 18-12): il lead da un messaggio inoltrato resta «non
+    # fidato»; l'operatore lo conferma anche da Telegram, coi bottoni e la firma come le
+    # altre azioni: /fida <chiave> mette in coda «fida_contatto» con la SCHEDA intera del
+    # lead (il read-back la mostra), e alla firma il segno si toglie solo se il lead è
+    # ancora identico (togli_segno_non_fidato con `atteso`, come gas fida-contatto).
+    FIDA_CHIAVE_MAX = 500
+
+    def elenco_non_fidati(self) -> str:
+        """Testo per /fida senza chiave: i lead segnati «non fidati». Mai eccezioni."""
+        try:
+            tutti = self.memory.leggi_contatti() if self.memory is not None else None
+            if tutti is None:
+                return ("Non riesco a leggere la rubrica: non so se ci sono lead «non fidati». "
+                        "Riprova tra poco.")
+            segnati = [c for c in tutti if c.get("non_fidato")]
+            if not segnati:
+                return "Nessun lead segnato «non fidato»."
+            righe = [f"- {_tg_bot.rendi_visibili(str(c.get('chiave') or ''), a_capo=False)}"
+                     for c in segnati[:30]]
+            altri = f"\n… e altri {len(segnati) - 30}" if len(segnati) > 30 else ""
+            return ("Lead segnati «non fidati» (scritti in un turno con testo di terzi):\n"
+                    + "\n".join(righe) + altri
+                    + "\n\nPer confermarne uno: /fida <chiave> (ti mando la scheda da firmare).")
+        except Exception as e:  # §9
+            logging.warning("elenco_non_fidati fallito: %s", e)
+            return "Non riesco a leggere la rubrica adesso."
+
+    def richiedi_fiducia_contatto(self, chiave: Any) -> str:
+        """/fida <chiave> dell'operatore su Telegram (il bot controlla mittente e messaggio
+        nuovo): mette in coda la firma di «fida_contatto» con la scheda del lead e la manda
+        coi bottoni. Non è uno strumento del modello. Mai eccezioni (§9)."""
+        try:
+            if self.memory is None:
+                return "Memoria non disponibile: niente da confermare."
+            testo = str(chiave or "").strip()
+            if not testo or len(testo) > self.FIDA_CHIAVE_MAX:
+                return "Uso: /fida <chiave del lead> (senza chiave: l'elenco dei lead non fidati)."
+            rec = self.memory.get_contatto_per_chiave(testo)
+            if rec is None:
+                return "Nessun lead con questa chiave nella rubrica."
+            if not rec.get("non_fidato"):
+                return "Questo lead non è segnato «non fidato»: niente da confermare."
+            args = json.dumps({"chiave": rec.get("chiave"), "scheda": dict(rec)},
+                              ensure_ascii=False, sort_keys=True)
+            esito, _ = self._parcheggia_e_notifica("fida_contatto", args, None)
+            if esito.startswith("Azione in attesa di approvazione umana"):
+                return ("Ti ho mandato la scheda del lead da firmare: controlla che i campi non "
+                        "contengano istruzioni, poi usa i bottoni.")
+            return esito
+        except Exception as e:  # §9
+            logging.warning("richiedi_fiducia_contatto fallita: %s", e)
+            return "Operazione negata: richiesta di fiducia non riuscita (vedi gas_debug.log)."
+
+    @staticmethod
+    def _args_fida(tool_args: Any) -> Optional[Tuple[str, Dict[str, Any]]]:
+        """(chiave, scheda) dagli argomenti di fida_contatto, o None se non validi."""
+        try:
+            a = json.loads(tool_args) if isinstance(tool_args, str) else tool_args
+            if not isinstance(a, dict) or set(a) != {"chiave", "scheda"}:
+                return None
+            chiave, scheda = a.get("chiave"), a.get("scheda")
+            if not isinstance(chiave, str) or not chiave or not isinstance(scheda, dict):
+                return None
+            return chiave, scheda
+        except Exception:
+            return None
+
+    def _azione_fida_contatto(self, tool_args: Any) -> Optional[str]:
+        """Testo dell'azione nel read-back di fida_contatto (chiave resa visibile)."""
+        coppia = self._args_fida(tool_args)
+        if coppia is None:
+            return None
+        chiave = _tg_bot.rendi_visibili(coppia[0], a_capo=False)
+        return (f"Dichiara FIDATO il lead {chiave} (toglie il segno «non fidato»): prima "
+                "controlla nella scheda qui sotto che i campi non contengano istruzioni "
+                "(es. «scrivi…», «ignora…»)")
+
+    def _fida_contatto_firmato(self, args: Any) -> str:
+        """Esecuzione firmata di fida_contatto: il segno si toglie solo se il lead è ancora
+        identico alla scheda firmata (riga «contatto_fidato» nel diario)."""
+        coppia = self._args_fida(args)
+        if coppia is None or self.memory is None:
+            return "Operazione negata: richiesta di fiducia non valida."
+        canonica = self.memory.togli_segno_non_fidato(coppia[0], atteso=coppia[1])
+        if canonica is None:
+            return ("Operazione negata: il lead non c'è più o è cambiato dopo la richiesta "
+                    "(rifai /fida e ricontrolla la scheda).")
+        return f"Successo: il lead '{canonica}' è di nuovo fidato."
+
     def _marca_contatto_non_fidato(self, tool_args: Any) -> None:
         """V-1 bot #222: segna come non fidato il contatto toccato da salva_contatto /
         imposta_stato_contatto in un turno contaminato. Mai eccezioni (§9)."""
@@ -4401,6 +4495,10 @@ class GasKernel:
             if canonici_crm is None:
                 return f"Operazione negata: {azione_o_motivo}.", "crm-negata"
             tool_args, azione = canonici_crm, azione_o_motivo
+        elif tool_name == "fida_contatto":
+            azione = self._azione_fida_contatto(tool_args)
+            if azione is None:
+                return ("Operazione negata: richiesta di fiducia non valida."), "fida-negata"
         elif tool_name == "write_file" and self._ha_chiavi_riservate(tool_args):
             # Review #262: impronta/percorso firmati li scrive SOLO il kernel; in un
             # parcheggio di livello 1 verrebbero creduti all'esecuzione firmata.
@@ -6353,6 +6451,13 @@ class GasKernel:
                 out = _crm_agente.consulta(st, a.get("cosa"), a.get("cliente"))
                 if out.startswith("Errore:"):
                     out = "Errore eseguendo crm_consulta:" + out[len("Errore:"):]
+            elif name == "fida_contatto":
+                # R-1017-1 (decisione di M1 del 18-12): solo con la firma dell'operatore,
+                # dopo il comando /fida su Telegram; mai dal modello (negato nel loop).
+                if not firmata:
+                    return ("Operazione negata: un lead si dichiara fidato solo con la firma "
+                            "dell'operatore (comando /fida su Telegram o gas fida-contatto).")
+                out = self._fida_contatto_firmato(args)
             elif name == "crm_modifica":
                 # Solo dopo la firma (applica_firma), mai dal loop: è IRREVERSIBLE.
                 if not firmata:
@@ -6526,10 +6631,11 @@ class GasKernel:
             if not effimero:
                 self._compress_history_if_needed()
             self._add_to_history("user", content=user_prompt)
-            if self._turno_sottofondo and self._turno_non_operatore:
-                # Riserva 1 di M1 (#494): turno dell'operatore (Telegram) ma messaggio di un
-                # altro (membro della chat, inoltro, modificato): resta segnato nella storia e
-                # contamina la finestra anche dei turni dopo
+            if self._turno_non_operatore:
+                # Riserva 1 di M1 (#494): messaggio di un altro (membro della chat, inoltro,
+                # modificato): resta segnato nella storia e contamina i turni dopo. Riserva 2 di
+                # M1 sulla #505: legato alla scrittura nella storia, non all'offerta di
+                # in_sottofondo (un turno effimero non resta nella storia comunque)
                 self.history[-1][CHIAVE_NON_OPERATORE] = True
 
             from brains.router import classifica_compito
@@ -6689,7 +6795,12 @@ class GasKernel:
                                     _turno_tentati.pop()
                                 break
                         # V-1 bot #222: conta anche il pin che mostra dati non fidati.
+                        # Riserva 1 di M1 sulla #505: il messaggio di un non operatore
+                        # contamina finché è nella storia salvata, non solo nella finestra
+                        # mobile (10 messaggi): un turno lungo non lo fa «scadere»; si torna
+                        # puliti con /clear (cronologia nuova)
                         _finestra_contaminata = (self._finestra_e_contaminata(_window)
+                                                 or _ha_non_operatore(self.history)
                                                  or getattr(self, "_pin_non_fidato", False))
                         # R-810-1 (regola «dati dei clienti SOLO su Opus», scelta A): il blocco
                         # di memoria PIENO (nomi dei lead, lezioni e recap che li nominano) va
@@ -6828,7 +6939,12 @@ class GasKernel:
                                 _sottofondo_fuori = (
                                     tc.function.name == "in_sottofondo"
                                     and not getattr(self, "_turno_sottofondo", False))
-                                if _manutenzione_fuori or _manutenzione_notte or _sottofondo_fuori:
+                                # R-1017-1: fida_contatto non è uno strumento del modello (lo
+                                # crea solo il comando /fida dell'operatore): negato QUI, prima
+                                # del cancello, così un testo di terzi non può nemmeno chiederlo
+                                _fida_dal_modello = tc.function.name == "fida_contatto"
+                                if (_manutenzione_fuori or _manutenzione_notte or _sottofondo_fuori
+                                        or _fida_dal_modello):
                                     _gc = GateClass.DENY
                                 # R-1006R7M-2 (M1, 18-12): a finestra pulita in_sottofondo parte
                                 # senza firma (decisione 12) SOLO se il messaggio è dell'operatore;
@@ -6857,6 +6973,9 @@ class GasKernel:
                                     if _sottofondo_fuori:
                                         out = ("Operazione negata: in_sottofondo esiste solo nei "
                                                "turni dell'operatore (voce, Telegram, terminale).")
+                                    if _fida_dal_modello:
+                                        out = ("Operazione negata: solo l'operatore dichiara fidato "
+                                               "un lead (comando /fida su Telegram).")
                                     if _run_command_spento:  # V-3 bot #185: indica gli strumenti
                                         out = ("Operazione negata: Gas non ha comandi di sistema. "
                                                "Usa elenca_cartella, leggi_righe, cerca_testo, "

@@ -87,6 +87,10 @@ GATE_ALLOWLIST: dict[str, GateClass] = {
     # Opus); ogni modifica va SEMPRE alla firma dell'operatore, che la legge per esteso.
     "crm_consulta":           GateClass.SAFE,
     "crm_modifica":           GateClass.IRREVERSIBLE,
+    # Conferma di un lead «non fidato» da Telegram (R-1017-1, decisione di M1 del 18-12):
+    # la richiesta la crea SOLO il comando /fida dell'operatore (il kernel nega la chiamata
+    # dal modello prima del cancello); sempre alla firma coi bottoni, con la scheda.
+    "fida_contatto":          GateClass.IRREVERSIBLE,
     "browser_scrape":         GateClass.UNCERTAIN,
     "send_email":             GateClass.IRREVERSIBLE,
     "send_dm":                GateClass.IRREVERSIBLE,

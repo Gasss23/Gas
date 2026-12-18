@@ -780,6 +780,28 @@ def comando_giro(text: Any) -> Optional[Tuple[str, Optional[str]]]:
         return None
 
 
+# R-1017-1 (decisione di M1 del 18-12): «/fida» elenca i lead «non fidati», «/fida <chiave>»
+# manda la scheda di quel lead da firmare coi bottoni. Solo dall'operatore, messaggio nuovo.
+_COMANDO_FIDA_RE = re.compile(r"/fida(?:@(\w+))?(?:[ \t]+(.*))?", re.I | re.S)
+
+
+def comando_fida(text: Any) -> Optional[Tuple[str, Optional[str]]]:
+    """None se il testo non è /fida; altrimenti ('elenco', None) o ('chiave', chiave).
+    Mai eccezioni."""
+    try:
+        m = _COMANDO_FIDA_RE.fullmatch(text.strip()) if isinstance(text, str) else None
+        if not m:
+            return None
+        destinatario = m.group(1)
+        if (destinatario and _BOT_USERNAME
+                and destinatario.casefold() != _BOT_USERNAME.casefold()):
+            return None  # comando per un altro bot del gruppo
+        chiave = (m.group(2) or "").strip()
+        return ("chiave", chiave) if chiave else ("elenco", None)
+    except Exception:
+        return None
+
+
 _GAS_PY: Path = Path(__file__).resolve().parents[2] / "gas.py"
 # R-392-2: l'uscita del giro lanciato dal bot va qui (come launchd.log per il timer).
 LOG_GIRO_TELEGRAM = "telegram_giro.log"
@@ -1098,6 +1120,18 @@ def _handle_update(base_url: str, upd: Dict[str, Any],
                 _send_typing(base_url, chat_id)  # la riflessione può durare minuti
                 for messaggio in esegui_clear(kernel):
                     _send_text(base_url, chat_id, messaggio)
+            return
+
+        fida = comando_fida(text)
+        if fida is not None:
+            if not upd.get("message") or not _comandi_dal_mittente(msg, allowed):
+                # come annulla e merge: solo un messaggio nuovo dell'operatore, mai un inoltro,
+                # un altro membro della chat o un vecchio messaggio modificato
+                _send_text(base_url, chat_id, _COMANDO_SOLO_TUO)
+            elif fida[0] == "elenco":
+                _send_text(base_url, chat_id, kernel.elenco_non_fidati())
+            else:
+                _send_text(base_url, chat_id, kernel.richiedi_fiducia_contatto(fida[1]))
             return
 
         # Mani alla voce F3: «annulla richiesta N» (al posto della firma a voce, decisione

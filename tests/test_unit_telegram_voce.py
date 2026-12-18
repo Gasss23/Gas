@@ -489,6 +489,54 @@ def test_vocale_dice_al_kernel_se_il_messaggio_e_dell_operatore(tg, monkeypatch,
     assert k.turni == [("che ore sono", {"mittente_operatore": atteso})]
 
 
+class KernelFida(Kernel):
+    """R-1017-1: kernel finto con i due metodi che usa /fida."""
+    def __init__(self):
+        super().__init__("ok")
+        self.fida = []
+
+    def elenco_non_fidati(self):
+        self.fida.append(("elenco", None))
+        return "ELENCO"
+
+    def richiedi_fiducia_contatto(self, chiave):
+        self.fida.append(("chiave", chiave))
+        return "SCHEDA INVIATA"
+
+
+@pytest.mark.parametrize("testo,atteso,risposta", [
+    ("/fida", [("elenco", None)], "ELENCO"),
+    ("/fida lead@esempio.it", [("chiave", "lead@esempio.it")], "SCHEDA INVIATA"),
+    ("  /FIDA   lead@esempio.it  ", [("chiave", "lead@esempio.it")], "SCHEDA INVIATA")])
+def test_fida_dall_operatore(tg, testo, atteso, risposta):
+    """R-1017-1 (M1, 18-12): /fida dell'operatore elenca i lead non fidati o manda la scheda
+    da firmare; nessun turno del modello."""
+    k = KernelFida()
+    msg = {"chat": {"id": CHAT}, "text": testo, "from": {"id": CHAT}}
+    bot._handle_update(BASE, {"update_id": 5, "message": msg}, {CHAT}, k)
+    assert k.fida == atteso and k.turni == [] and tg["testi"] == [risposta]
+
+
+@pytest.mark.parametrize("chiave_upd,extra", [
+    ("message", {"from": {"id": 777}}),                                   # altro membro
+    ("message", {"from": {"id": CHAT}, "forward_origin": {"type": "user"}}),  # inoltro
+    ("message", {}),                                                      # senza mittente
+    ("edited_message", {"from": {"id": CHAT}})])                          # modificato
+def test_fida_non_dall_operatore_negato(tg, chiave_upd, extra):
+    """/fida vale solo da un messaggio nuovo dell'operatore, come annulla e merge."""
+    k = KernelFida()
+    msg = {"chat": {"id": CHAT}, "text": "/fida lead@esempio.it", **extra}
+    bot._handle_update(BASE, {"update_id": 6, chiave_upd: msg}, {CHAT}, k)
+    assert k.fida == [] and k.turni == [] and tg["testi"] == [bot._COMANDO_SOLO_TUO]
+
+
+def test_fida_per_un_altro_bot_non_e_un_comando(tg, monkeypatch):
+    monkeypatch.setattr(bot, "_BOT_USERNAME", "GasBot")
+    assert bot.comando_fida("/fida@AltroBot x") is None
+    assert bot.comando_fida("/fida@gasbot x") == ("chiave", "x")
+    assert bot.comando_fida("/fidati") is None and bot.comando_fida(None) is None
+
+
 def test_invio_del_vocale_con_ok_false_avviso_breve(tg):
     """R-717-2: Telegram risponde 200 con ok:false → avviso, come per un errore di rete."""
     tg["esito_invio"] = {"ok": False, "description": "Bad Request"}
