@@ -4091,7 +4091,7 @@ def test_a_orario_in_coda_con_l_ora(tmp_path, dalla_fila):
 
 
 def test_a_orario_avvisi_promessi_solo_di_oggi(tmp_path, dalla_fila):
-    sf.metti_in_fila(tmp_path, "domani", alle=sf._fine_di_oggi() + 3600)
+    sf.metti_in_fila(tmp_path, "domani", alle=sf.fine_di_oggi() + 3600)
     assert sf.compiti_aperti(tmp_path) == 0
     sf.metti_in_fila(tmp_path, "normale")
     assert sf.compiti_aperti(tmp_path) == 1

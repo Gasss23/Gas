@@ -17131,17 +17131,28 @@ try:
     _sf132.notifiche_configurate = lambda root: "Telegram non configurato (test)"
     _o132g = _k132._in_sottofondo({"compito": "x", "alle": _txt132})
     _sf132.notifiche_configurate = lambda root: None
-    _oggi132 = []
-    _sf132.notifica_possibile = lambda root, in_piu=0: _oggi132.append(in_piu) or "tetto (test)"
-    _o132g2 = _k132._in_sottofondo({"compito": "x", "alle": (datetime.now() + timedelta(
-        minutes=5)).strftime("%Y-%m-%d %H:%M")})
-    _sf132.notifica_possibile = lambda root, in_piu=0: None
-    _vicino132 = (datetime.now() + timedelta(minutes=5)).date() == datetime.now().date()
+    _oggi132, _o132g2, _o132g3 = [], "", ""
+    # R-1042-1: «oggi» deciso prima della chiamata; fra le 23:55 e mezzanotte (fra 5 minuti è
+    # già domani) la parte «oggi» si salta, così il controllo non dipende dall'ora del giro
+    _fra5 = datetime.now() + timedelta(minutes=5)
+    _vicino132 = _fra5.timestamp() < _sf132.fine_di_oggi() - 30
+    if _vicino132:
+        _sf132.notifica_possibile = lambda root, in_piu=0: _oggi132.append(in_piu) or "tetto (test)"
+        _o132g2 = _k132._in_sottofondo({"compito": "x", "alle": _fra5.strftime("%Y-%m-%d %H:%M")})
+        _sf132.notifica_possibile = lambda root, in_piu=0: None
+        _k132._tetto_claude_cli_superato = lambda: (2.0, 1.0)  # R-1042-2: tetto del forte
+        _o132g3 = _k132._in_sottofondo({"compito": "x", "alle": _fra5.strftime("%Y-%m-%d %H:%M")})
+        _o132g4 = _k132._in_sottofondo({"compito": "domani anche col tetto", "alle": _txt132})
+        del _k132._tetto_claude_cli_superato
     check("T132g compito a orario con le notifiche spente o non configurate: rifiutato; per "
-          "oggi conta anche il tetto delle notifiche di oggi",
-          "non configurato" in _o132g and len(_sf132.in_fila(_k132.root)) == 2
-          and (not _vicino132 or ("tetto (test)" in _o132g2 and len(_oggi132) == 1)),
-          f"{_o132g} | {_o132g2} | {_oggi132}"[:300])
+          "oggi contano le notifiche di oggi (con gli avvisi promessi) e il tetto del forte, "
+          "per domani no",
+          "non configurato" in _o132g
+          and (not _vicino132 or ("tetto (test)" in _o132g2 and _oggi132 == [1]
+                                  and "tetto di oggi" in _o132g3
+                                  and _o132g4.startswith("Compito messo in coda per le")))
+          and len(_sf132.in_fila(_k132.root)) == (3 if _vicino132 else 2),
+          f"{_o132g} | {_o132g2} | {_o132g3} | {_oggi132}"[:400])
     _diario132 = _k132._riassumi_args("in_sottofondo", {"compito": "abc", "alle": _txt132})
     check("T132e nel diario solo la lunghezza e «a orario», mai il testo né l'ora",
           _diario132 == "compito=3 caratteri a orario", _diario132)

@@ -494,7 +494,8 @@ def riprendi_al_boot(root: Path,
                      forte: Optional[Callable[[], bool]] = None,
                      pronto: Optional[Callable[[], Optional[str]]] = None) -> Tuple[bool, str]:
     """R7 fetta 2: `gas.py sottofondo-riprendi`, lanciato all'avvio del computer e, per i compiti
-    a orario, ogni 15 minuti (launchd oggi; systemd sul server, per ora solo all'avvio). Fa lo stesso controllo dell'inizio turno (`controlla`): un compito il
+    a orario, ogni 15 minuti (launchd oggi; systemd sul server, per ora solo all'avvio).
+    Fa lo stesso controllo dell'inizio turno (`controlla`): un compito il
     cui processo è morto col riavvio riparte subito, senza aspettare la prima interazione;
     riprese finite, oltre la durata o fermato → «ko» con avviso, come sempre. Nella frase per il
     terminale (e per il log di launchd) solo l'id e lo stato, mai il testo del compito.
@@ -1286,7 +1287,8 @@ def ora_leggibile(ts: float) -> str:
     return time.strftime("%H:%M del %d-%m", time.localtime(ts))
 
 
-def _fine_di_oggi() -> float:
+def fine_di_oggi() -> float:
+    """La prossima mezzanotte, ora locale (secondi epoch)."""
     t = time.localtime()
     return time.mktime((t.tm_year, t.tm_mon, t.tm_mday + 1, 0, 0, 0, 0, 0, -1))
 
@@ -1463,7 +1465,7 @@ def compiti_aperti(root: Path) -> int:
     compiti a orario solo quelli di oggi: gli altri useranno le notifiche del loro giorno, che
     si controllano alla partenza)."""
     try:
-        oggi = _fine_di_oggi()
+        oggi = fine_di_oggi()
         fila = [j for j in in_fila(root)
                 if "alle" not in j or (_alle(j) if _alle(j) is not None else 0.0) < oggi]
         return (1 if attivo(root) is not None else 0) + len(fila)

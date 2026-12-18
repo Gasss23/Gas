@@ -6268,9 +6268,10 @@ class GasKernel:
         """Fetta 3: mette in coda il compito e avvia il processo separato. Solo nei turni
         dell'operatore, a voce e a testo (lo strumento è offerto solo lì: prova M1, 17-12),
         o con la firma, e solo col cervello forte disponibile. Compiti a orario (M1, 18-12):
-        con «alle» il compito va in coda con l'ora firmata e parte da solo a quell'ora (tetto
-        del forte e notifiche si controllano alla partenza, non oggi); la firma si valuta
-        adesso, come per ogni compito messo in coda. Fail-safe §9: ogni errore è un diniego
+        con «alle» il compito va in coda con l'ora firmata e parte da solo a quell'ora; per un
+        compito di oggi tetto del forte e notifiche di oggi si controllano subito, per un altro
+        giorno solo che le notifiche siano accese e configurate (il resto alla partenza); la
+        firma si valuta adesso, come per ogni compito messo in coda. Fail-safe §9: ogni errore è un diniego
         dichiarato."""
         # R-695-1-M2: con la firma dell'operatore (kernel del bot Telegram, dove il turno non è
         # a voce) il compito parte lo stesso; forte e tetto restano controllati.
@@ -6288,7 +6289,14 @@ class GasKernel:
                 from modules import sottofondo
                 # R-1041-1: niente promessa di un avviso che non potrà mai partire; per un
                 # compito di oggi anche le notifiche rimaste oggi, come per gli altri
-                if alle < sottofondo._fine_di_oggi():
+                oggi = alle < sottofondo.fine_di_oggi()
+                # R-1042-2: per un compito di oggi anche il tetto del forte di oggi (dura fino a
+                # mezzanotte: il compito non partirebbe alla sua ora)
+                if oggi and self._tetto_claude_cli_superato() is not None:
+                    return ("Operazione negata: il cervello forte ha raggiunto il tetto di oggi: "
+                            "un compito a orario per oggi non partirebbe. Dillo all'operatore "
+                            "(per domani si può).")
+                if oggi:
                     aperti = sottofondo.compiti_aperti(self.root)
                     motivo = (sottofondo.notifica_possibile(self.root, in_piu=aperti) if aperti
                               else sottofondo.notifica_possibile(self.root))
