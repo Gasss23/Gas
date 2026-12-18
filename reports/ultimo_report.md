@@ -1,25 +1,21 @@
-# Ultimo report — 2026-12-18 — tono e «non contattare» nel CRM (PR #523)
+# Ultimo report — 2026-12-18 — fonti di studio da indirizzo web (PR #524)
 
 ## DECISIONI UMANE RICHIESTE
 
-1. Merge della PR #523 secondo CLAUDE.md §10 (la mergia M1). Tocca solo `modules/crm/scrittore.py`, `tests/test_unit_crm.py` e documenti.
-2. Dopo il merge, sul Mac: `git pull` in `~/Gas` e riavvio del CRM (`com.gas.crm`).
-3. Da confermare dall'operatore quando può: sul tono (tu o lei) vincono le sue regole fisse. È una scelta di M1, registrata nello stato ma non come decisione dell'operatore.
+1. Merge della PR #524 secondo CLAUDE.md §10 (la mergia M1). Tocca solo `tools/ingest_knowledge.py`, `tests/test_unit_ingest_fonti.py` e documenti; niente `gas.py`, `scripts/` né file della #518/#519.
+2. Le fonti vere le sceglie l'operatore: un commit su `knowledge/sources.yaml` (tipo `url`), poi sul Mac `python tools/ingest_knowledge.py`. Dopo il merge sul Mac basta `git pull`.
 
 ## Esito
 
-- **Tono all'operatore** (bot #522 V-2): `FATTA` — `INTESTAZIONE_REGOLE` lo dice a Opus; le regole inviolabili restano sopra.
-- **Segno fisso «non contattare»** (R-1050-1): `FATTA` — `NON_CONTATTARE` nella risposta → «resta il testo di prima», tentativo e consumo contati.
-- **Docstring sulla minimizzazione** (verifica esterna #522 V-2): `FATTA`.
-- **Riserve della #522 nello stato**: `FATTA`.
-- **R-1051-1** (controllo ripetuto dopo `pulisci`): `DEFERITA — direttiva di M1: le basse nuove vanno nello stato`.
+- **Riserve della #523 nello stato**: `FATTA` — bot V-1/V-2 e verifica esterna V-1/V-2/V-3 dell'head mergiato, #523 tra le mergiate.
+- **Fonti da indirizzo web nel catalogo della conoscenza** (R9, punto di autonomia scelto su richiesta di M1): `FATTA` — tipo `url`, lettura con `leggi_pagina`, cornice verificata, versioning di sempre; pagina non letta, vuota o con cornice inattesa → i chunk di prima restano.
+- **R-1052-1 MEDIA** (pagina vera senza testo che sostituiva i chunk buoni): `FATTA` — corretta prima del commit, con R-1052-2/3/4.
+- **R-1053-1 COSMETICA** (testo dell'avviso di troncamento): `DEFERITA — cosmetica, nello stato`.
 
-Review: #1051 APPROVATO CON RISERVE.
+Review: #1052 e #1053 APPROVATO CON RISERVE.
 
-Test: suite CRM 243 passed (prima 242). Il kernel non è toccato.
-
-Riserve aperte (in `reports/stato_progetto.md`): R-1051-1 BASSA, R-1051-2 COSMETICA.
+Test: `tests/test_unit_ingest_fonti.py` 41 passed (prima 17). Il kernel non è toccato.
 
 ## Anomalie
 
-- Nessuna.
+- Nel rebase su main dopo il merge della #523 la memoria del revisore era in conflitto (righe #1051 e #1052 in coda allo stesso punto): risolto tenendo le due righe.

@@ -1,38 +1,37 @@
 # HANDOFF — Dossier di fine sessione
 
-**Sessione:** 2026-12-18 — tono e «non contattare» nel CRM (richiesta di M1 dopo la #522: tono all'operatore, docstring, segno fisso; sotto-chat di M1)
+**Sessione:** 2026-12-18 — fonti di studio da indirizzo web (richiesta di M1: riserve della #523 nello stato, poi un punto di autonomia R9 fuori dai file della #518/#519; sotto-chat di M1)
 
 ---
 
 ## §0 DECISIONI UMANE RICHIESTE
 
-1. Merge della PR #523 (https://github.com/Gasss23/Gas/pull/523) secondo CLAUDE.md §10 (la mergia M1).
-2. Dopo il merge, sul Mac: `git pull` in `~/Gas` e riavvio del CRM (`com.gas.crm`).
-3. Da confermare dall'operatore: sul tono (tu o lei) vincono le sue regole fisse (scelta di M1).
+1. Merge della PR #524 (https://github.com/Gasss23/Gas/pull/524) secondo CLAUDE.md §10 (la mergia M1).
+2. Fonti vere da scegliere dall'operatore (commit su `knowledge/sources.yaml`), poi ingest sul Mac.
 
 ---
 
 ## §1 SCOPE & ESITO FETTE
 
-- **Fetta 1 — tono all'operatore** (bot #522 V-2): `FATTA`.
-- **Fetta 2 — segno fisso «non contattare»** (R-1050-1, V-1 di bot e verifica esterna sulla #522): `FATTA`.
-- **Fetta 3 — docstring sulla minimizzazione** (verifica esterna #522 V-2): `FATTA`.
-- **Fetta 4 — riserve della #522 nello stato**: `FATTA`.
-- **R-1051-1** (controllo ripetuto dopo `pulisci`): `DEFERITA — direttiva di M1: le basse nuove vanno nello stato`.
+- **Fetta 1 — riserve della #523 nello stato**: `FATTA`.
+- **Fetta 2 — fonti `url` nel catalogo della conoscenza** (R9): `FATTA`. `tools/ingest_knowledge.py` + test.
+- **R-1052-1 MEDIA e R-1052-2/3/4**: `FATTA` (secondo giro, review #1053).
+- **R-1053-1 COSMETICA**: `DEFERITA — cosmetica, nello stato`.
 
 ---
 
 ## §2 GIT DIFF --STAT (sessione)
 
 ```
- .claude/agents/memoria_revisore.md |   2 ++
- modules/crm/scrittore.py           |  35 +++++++++++++++++++++++++----------
- reports/crm/guida.md               |   2 +-
- reports/diff_sessione.md           |  15 +++++++--------
+ .claude/agents/memoria_revisore.md |   4 ++++
+ knowledge/sources.yaml             |   6 +++++-
+ reports/diff_sessione.md           |  15 ++++++++-------
  reports/handoff.md                 | n/d
+ reports/roadmap.md                 |   2 +-
  reports/stato_progetto.md          |   8 +++++---
- reports/ultimo_report.md           |  21 ++++++++++++---------
- tests/test_unit_crm.py             |  34 ++++++++++++++++++++++++++++++++--
+ reports/ultimo_report.md           |  24 ++++++++++--------------
+ tests/test_unit_ingest_fonti.py    | 152 ++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+ tools/ingest_knowledge.py          | 103 ++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++-------
 ```
 
 NB: regola «n/d» — il conteggio di `reports/handoff.md` non è misurabile al momento della scrittura; riga di totale tolta.
@@ -40,85 +39,167 @@ NB: regola «n/d» — il conteggio di `reports/handoff.md` non è misurabile al
 ## §3 GIT LOG --ONELINE (sessione)
 
 ```
-9c2c66a1 crm: sul tono vince l'operatore, segno fisso per chi non contattare
-bb82ef51 chore(revisore): memoria review #1051 — APPROVATO CON RISERVE
+2bc02a4d docs(conoscenza): tipo url nel commento del catalogo e roadmap R9
+482c9021 conoscenza: fonti di studio da indirizzo web nel catalogo
+fa863593 chore(revisore): memoria review #1053 — APPROVATO CON RISERVE
+fd3939f0 chore(revisore): memoria review #1052 — APPROVATO CON RISERVE
 ```
 
-NB: il commit di fine-task che contiene questo file non compare in questo log, per costruzione. Il commit del codice è stato revisionato sopra 9ac63648 (head della #522) e poi ribasato su main dopo il merge della #522 (7cc4dbf6), senza cambiare il diff (sha256 del diff revisionato e970f65a).
+NB: il commit di fine-task che contiene questo file non compare in questo log, per costruzione. I commit sono stati scritti sopra 7cc4dbf6 e poi ribasati su main dopo il merge della #523 (f61d1ff5): il diff di `tools/` e `tests/` non cambia (la #523 non li tocca); nella memoria del revisore il conflitto con la riga #1051 è risolto tenendo le due righe.
 
 ## §4 VERDETTO DEL REVISORE (per commit motore)
 
-Commit 9c2c66a1 — review #1051 (verdetto integrale):
+Commit 482c9021 — primo giro, review #1052 (verdetto integrale; le citazioni di riga si riferiscono al diff di quel giro):
 
 ## VERDETTO: APPROVATO CON RISERVE
 
-Review #1051. Diff staged su `claude/crm-regole-tono` sopra 9ac63648: 2 file, +57/−12. Lo sha256 del diff è e970f65a, uguale prima e dopo la review, e il worktree coincide con l'indice. Letture fatte prima della review: CLAUDE.md (sez. 1, 5, 8, 9, 10), le sezioni utili di reports/stato_progetto.md e le lezioni recenti della memoria (#1040-#1050, compresa la lezione della #1050 sul rifiuto del modello).
+Review #1052. Diff staged su `claude/conoscenza-fonti-web` (base 7cc4dbf6): 2 file, +169/−7. Lo sha256 del diff (8915a067…) è lo stesso prima e dopo la review; per tools/ e tests/ worktree e indice coincidono. Non ho committato il diff. La memoria è committata a parte (a9d312ea, `scripts/commit_memoria_revisore.sh`).
+
+Letture obbligatorie fatte: CLAUDE.md (sezioni 1, 4, 5, 8, 9, 10), le sezioni pertinenti di reports/stato_progetto.md e le lezioni pertinenti di .claude/agents/memoria_revisore.md (ingest/FTS, testo non fidato, URL e redirect, test d'integrazione di leggi_pagina).
 
 **Elementi del diff esaminati**
-- `modules/crm/scrittore.py:299`: controlla `SEGNO_NON_CONTATTARE in str(grezzo or "").upper()` e alza ErroreCRM prima di `pulisci`. Rischi esaminati:
-  - ordine rispetto a conto e tentativi;
-  - `grezzo` None;
-  - falsi positivi.
-  
-  Esito: ok, con la riserva R-1051-1. Il controllo sta dopo il `finally` che registra il costo (`modules/crm/scrittore.py:296`) e dopo il tentativo segnato nella transazione del tetto (`modules/crm/scrittore.py:277`). Se `chiedi` solleva, il controllo non si raggiunge e `grezzo` non serve. Ho provato un messaggio vero con «non contattare» scritto con lo spazio: passa, quindi niente falso positivo (il segno ha il trattino basso).
-- `modules/crm/scrittore.py:95`: `INTESTAZIONE_REGOLE` dice che sul tono e sul registro vince l'operatore e che le regole inviolabili restano sopra. Chiede il segno con una f-string sulla costante di `modules/crm/scrittore.py:94`. Rischio esaminato: che il tono permesso all'operatore allenti le regole inviolabili. Esito: ok. «dando del tu» sta nel preambolo e non nella lista inviolabile; promesse, perdite, urgenza, domanda finale e firme restano protette.
-- `modules/crm/scrittore.py:150`: il segno arriva a Opus solo quando ci sono regole scritte, ma il controllo a `modules/crm/scrittore.py:299` vale sempre. Rischio esaminato: un segno senza regole. Esito: ok, si sbaglia dalla parte sicura (rifiuto). Il mutante «controllo solo con regole» viene ucciso dal test, che gira senza `gas_regole.md`.
-- `modules/crm/scrittore.py:11`: la docstring sulla minimizzazione ora dice «dalla scheda mai…», con l'eccezione delle regole scritte dall'operatore. Esito: ok. «così com'è» è approssimato: `leggi_regole_fisse` (`gas.py:685`) toglie i commenti e applica un tetto, ma i dati arrivano come scritti.
-- `tests/test_unit_crm.py:2357`: nuovo `test_scrittore_non_contattare`. Prova 4 forme del segno (`tests/test_unit_crm.py:2369`): messaggio invariato, tentativi pari a n, consumo pari a 0,01·n, nessun evento «proposta» (`tests/test_unit_crm.py:2377`), e un messaggio normale che passa. Rischio esaminato: un'asserzione vuota. Esito: ok, `test_scrittore_opus` vede lo stesso conto a 1 nel caso positivo.
-- `tests/test_unit_crm.py:2345`: asserzioni su tono e segno in `test_scrittore_regole_fisse`. Esito: ok, uccidono i mutanti «intestazione senza tono» e «intestazione senza segno».
-- Contesto: l'unico chiamante, `modules/crm/server.py:832`, è un'azione dell'operatore. `modules/crm/server.py:856` trasforma ErroreCRM in un 400 col motivo, quindi l'operatore vede «le regole fisse dicono di non scrivere a questo cliente». §9 resta rispettato.
 
-**Prove eseguite**
-- Suite CRM: 243 passed, rilanciata da me.
-- 12 mutanti, in una copia del repo nello scratchpad: 10 uccisi. Erano: controllo tolto, `upper` tolto, `lower` al posto di `upper`, `startswith` dopo `strip`, uguaglianza esatta, controllo solo con regole, `return` al posto di `raise`, segno con lo spazio, intestazione senza segno, intestazione senza tono.
-- Due mutanti restano vivi:
-  - «controllo dentro il try prima del finally»: equivalente, perché `except ErroreCRM: raise` e il `finally` registrano comunque il costo;
-  - «controllo dopo pulisci»: cambia solo il messaggio d'errore quando la risposta contiene anche una parola vietata o è troppo lunga. Un test tipo «NON_CONTATTARE … perdite» lo ucciderebbe.
+- `tools/ingest_knowledge.py:193`: `_senza_cornice` accetta la pagina solo se prima e ultima riga sono la cornice costruita col `codice` di quella lettura.
+  - Rischio esaminato: una pagina che falsifica la cornice.
+  - Il codice è `secrets.token_hex(6)` e viene generato dopo il download (`modules/web/leggi.py:1609`, contesto), quindi la pagina non può indovinarlo. Marcatori con un altro codice restano dentro come dati. Il codice vuoto è rifiutato (`tools/ingest_knowledge.py:199`). Il browser senza schermo usa la stessa `_incornicia`.
+  - Esito: ok (con la riserva sui test, R-1052-2).
+- `tools/ingest_knowledge.py:229`: ramo «pagina vuota». Esito: **riserva MEDIA (R-1052-1)**.
+  - `_incornicia` scrive sempre la riga `Fonte: <url>` (`modules/web/leggi.py:1613`, contesto), quindi con corpo vuoto il testo non è mai vuoto.
+  - Sonda col lettore vero contro un server locale: prima una pagina buona (5 chunk), poi una pagina solo JavaScript col browser spento (il default). Risultato: ingest «riuscito», i 5 chunk buoni passano a superseded e resta un solo chunk `Fonte: http://esempio.it/js`, senza errore e con exit 0.
+  - Il test `tests/test_unit_ingest_fonti.py:203` lo nasconde: alla riga 206 toglie a mano la riga Fonte, cioè prova un input che `leggi_pagina` non può produrre.
+  - Contraddice la docstring e la descrizione della fetta («testo vuoto: i chunk di prima restano»).
+- `tools/ingest_knowledge.py:236`: `_ingest_testo` raccoglie la logica comune alle fonti file e url.
+  - Rischio esaminato: un cambio di comportamento per le fonti file.
+  - Prova differenziale HEAD contro indice sullo stesso file: troncamento a `chunk_max`, skip per hash, superseded per fonte accorciata, `origine_uri` = percorso assoluto, errori con `chunk_max` non valido e file mancante. Esiti e righe del DB identici.
+  - Unica differenza: `int(chunk_max)` ora si valuta dopo il controllo del percorso; il conteggio degli errori resta lo stesso.
+  - Esito: ok.
+- `tools/ingest_knowledge.py:213`, `tools/ingest_knowledge.py:219` e `tools/ingest_knowledge.py:222`: controllo dello schema, `ok is not True`, log del motivo.
+  - Rischio esaminato: testo della pagina nei log, indirizzi interni.
+  - Il motivo è sempre una stringa fissa di leggi.py (codice HTTP numerico, nome del tipo di eccezione).
+  - Sonda col lettore vero e log a DEBUG: nessuna parola della pagina (titolo, corpo, script) compare nei log.
+  - `https://127.0.0.1/`, `https://[::1]/`, `http://localhost:8443/` e `http://user:pw@…` sono rifiutati. `sys.path` funziona anche lanciando lo script fuori dal repo.
+  - Esito: ok.
+- `tools/ingest_knowledge.py:348`: `ImportError` aggiunto all'except di `ingest_fonti`. Esito: ok, con nota cosmetica (R-1052-4).
+
+**Test e mutanti**
+
+- `tests/test_unit_ingest_fonti.py`: 35 passed; con `tests/test_unit_handoff_check.py`: 79 passed.
+- 10 mutanti sull'indice esportato, 6 uccisi: controllo dello schema, `ok` trattato come vero/falso, controllo del vuoto, origine = uri del catalogo, strip dell'uri, cornice tenuta.
+- 4 vivi: «solo riga iniziale», «solo riga finale», «codice vuoto ammesso», «ImportError tolto».
+
+**Sicurezza: serve un secondo passaggio?**
+
+Secondo me no, non un passaggio dedicato in claude.ai. La fetta non tocca cancello, firma, token, sandbox o segreti, e il kernel tratta già la conoscenza come non fidata:
+- `ricorda` è in `UNTRUSTED_INPUT_TOOLS` (`modules/gate/gate.py:114`, contesto), quindi contamina il turno;
+- `ricorda` è anche in `_TOOL_DATI_LEAD`, quindi solo cervello forte;
+- ogni `<` e `>` del chunk viene escapato (`gas.py:5984`, contesto);
+- le fonti sono filtrate per «attiva» nel catalogo, che si modifica solo con la firma.
+
+Basta la verifica esterna ordinaria (tools/ è nel perimetro). Limite da tenere presente: se in futuro la conoscenza venisse iniettata da sola (pin o system prompt) o `ricorda` uscisse dai tool non fidati, le fonti url diventerebbero un'iniezione di istruzioni persistente.
 
 **Riserve**
-- **R-1051-1 BASSA**: il controllo sul testo grezzo non vede il segno spezzato da un carattere di controllo che `pulisci` poi toglie (`modules/crm/scrittore.py:175`). Sondato: con la risposta «NON_\x07CONTATTARE» viene salvato come messaggio «NON_CONTATTARE». Quindi «il segno non diventa mai un messaggio» (`modules/crm/scrittore.py:23`, commento a `modules/crm/scrittore.py:299`) non è assoluto. È molto improbabile da Opus e l'operatore approva comunque ogni messaggio. Correzione suggerita: ripetere lo stesso controllo su `testo` dopo `pulisci`, oppure su una forma con sole lettere come fa `_forme_confronto`. Così si uccide anche il mutante «dopo pulisci».
-- **R-1051-2 COSMETICA**, tre punti:
-  - E302 a `tests/test_unit_crm.py:2383`: c'è una sola riga vuota prima di `test_tetto_degli_eventi_atomico`. La «1 dopo» di R-1050-2 si è spostata, non è chiusa; le 3 righe di prima invece sono sistemate (flake8).
-  - Il commento a `modules/crm/scrittore.py:92` («vengono DOPO e non scavalcano quelle qui sopra») ora contraddice la precedenza sul tono. Le due righe nuove lo staccano da `INTESTAZIONE_REGOLE`.
-  - «decisione di M1, 18-12» nella docstring attribuisce la scelta alla chat coordinatrice, non all'operatore. Va a favore delle regole dell'operatore, ma non è una sua decisione registrata.
 
-**Limite dichiarato (non è una riserva)**: le varianti «NON CONTATTARE» con lo spazio, con uno zero-width, o una frase di rifiuto in chiaro passano come messaggio (sondato). È la «rete affidata al modello» che la docstring dichiara.
+- **R-1052-1 MEDIA**: la pagina vuota vera non va in errore e sostituisce i chunk buoni (dettagli sopra). Correzione proposta: decidere il vuoto sul solo corpo, cioè le righe dopo l'intestazione Fonte/Titolo e la riga vuota, escluse le note «[… testo troncato]» / «[pagina XHTML …]». Test con `_pagina("")` e `_pagina("", titolo="X")` veri, senza toccare il testo a mano.
+- **R-1052-2 BASSA**: tutti i casi di «cornice inattesa» cadono già sulla prima riga, quindi i controlli sull'ultima riga e sul codice vuoto non sono provati. Mancano casi con prima riga giusta e ultima sbagliata, con prima sbagliata e ultima giusta, e con marcatori costruiti con `codice=""`.
+- **R-1052-3 BASSA**: due limiti non dichiarati.
+  - Una fonte url dà al massimo 8000 caratteri (`MAX_CARATTERI` di leggi.py): il resto si perde senza log su `troncato`, e la nota «[… testo troncato]» finisce nella conoscenza.
+  - I redirect sono seguiti fino a 5 verso qualunque host pubblico: l'approvazione vale per l'indirizzo di partenza, non per l'host finale (`origine_uri` lo registra).
+  - Vanno scritti nella docstring e nel commento di sources.yaml; facoltativo un warning quando la pagina è troncata.
+- **R-1052-4 COSMETICA**: `ImportError` senza test (mutante vivo). Meglio `sys.path.append` di `insert(0)`; oggi nessun conflitto con i nomi della radice (gas.py, brains, clients, knowledge, modules, reports, scripts, tests, tools).
 
-**Rischio escluso**: non ho verificato il comportamento reale di Opus con le regole vere, cioè se risponde davvero solo `NON_CONTATTARE` o una frase. Servirebbe una chiamata reale a `claude -p` con l'abbonamento, che non è disponibile in dev; ho sondato solo con risposte finte. Non ho lanciato suite fuori dal CRM: il diff tocca solo `modules/crm/scrittore.py` e `tests/test_unit_crm.py`, e nessun altro test usa lo scrittore.
+**Rischi non verificati**
 
-**Coerenza col progetto**: niente slicing della history, nessuna simulazione di tool in produzione (`_ClaudeFinto` è un finto di test). Cap e guardrail intatti. Il diff non tocca gas.py, scripts/ né file della #518/#519. Regola dei modelli invariata: regole e dati vanno solo a Opus.
+- Lettura su rete vera (DNS, TLS, siti reali) e browser senza schermo acceso (`GAS_WEB_BROWSER=1`): non verificati, l'ambiente di review non ha la rete libera e il browser non è installato. Ho usato il lettore vero con DNS finto verso un server locale.
+- Lancio dell'ingest da parte di Gas dentro la sandbox (`run_command`): non verificato, il diff non tocca gate né sandbox e `.gas_knowledge*` è già al livello 3.
+- Il commento in knowledge/sources.yaml non è staged e non l'ho revisionato.
 
-**Memoria**: riga #1051 e una lezione aggiunte in `/home/user/Gas/.claude/agents/memoria_revisore.md`, committate da sole con `scripts/commit_memoria_revisore.sh` (06832d5d). Il diff staged non è stato committato ed è intatto (sha256 e970f65a).
+Memoria: /home/user/Gas/.claude/agents/memoria_revisore.md (riga #1052 più una lezione sul «vuoto dopo la cornice», commit a9d312ea). Sonde in /tmp/claude-0/s/503663808920/scratchpad/r1052/.
 
-File utili:
-- `/home/user/Gas/modules/crm/scrittore.py`
-- `/home/user/Gas/tests/test_unit_crm.py`
-- `/tmp/claude-0/s/503663808920/scratchpad/mut1051_run.py` (mutanti)
-- `/tmp/claude-0/s/503663808920/scratchpad/sonda1051.py` (sonde)
+Commit 482c9021 — secondo giro, review #1053 sul diff committato (verdetto integrale):
+
+## VERDETTO: APPROVATO CON RISERVE
+
+Review #1053: secondo giro della #1052, sul diff staged di `claude/conoscenza-fonti-web`. Base main 7cc4dbf6, HEAD a9d312ea. Il diff tocca 2 file, +248/−7. Lo sha256 del diff è a7b36c39 ed era uguale prima e dopo la review. Per `tools/` e `tests/` il worktree coincide con l'indice. `knowledge/sources.yaml` e `reports/roadmap.md` sono modificati ma non staged, quindi fuori dalla review.
+
+Letture obbligatorie fatte: CLAUDE.md, `reports/stato_progetto.md` (parti sulla conoscenza e su R9), `.claude/agents/memoria_revisore.md` (tutta la coda dalla #1035 alla #1052).
+
+**Elementi del diff esaminati**
+
+- `tools/ingest_knowledge.py:217` — `_ha_corpo` salta «Fonte: …» e il «Titolo: …» facoltativo, poi ignora le righe vuote e le note del lettore.
+  - Rischio: che una pagina vuota vera passi il controllo (era R-1052-1).
+  - Prova col lettore vero (`leggi_pagina` con DNS finto su IP pubblico, connettore verso un server locale, browser spento), partendo ogni volta da 7 chunk buoni:
+    - pagina solo JavaScript con titolo → «pagina vuota», i 7 chunk restano;
+    - la stessa senza titolo → stesso esito;
+    - pagina stile create-react-app con `<noscript>` → stesso esito.
+  - Esito: **ok**.
+- `tools/ingest_knowledge.py:214` — `_NOTE_DEL_LETTORE` copia a mano il testo delle note di `_incornicia`.
+  - Rischio: se il lettore cambia quel testo, il controllo smette di riconoscerle senza che nessuno se ne accorga.
+  - Il caso parametrizzato di `tests/test_unit_ingest_fonti.py:206` costruisce la pagina con il vero `_incornicia(..., True, True)`, quindi un cambio di testo fa fallire il test. Mutanti «nota XHTML tolta», «nota troncato tolta» e «note confrontate con ==» uccisi.
+  - Esito: **ok**.
+- `tools/ingest_knowledge.py:251` — `ingest_url_source` usa `_ha_corpo` al posto di `if not testo`.
+  - Mutanti uccisi: il ritorno a `if not testo`, controllo della «Fonte» tolto, controllo del «Titolo» tolto, controllo spostato dopo l'avviso di troncamento.
+  - Esito: **ok**.
+- `tools/ingest_knowledge.py:208` e `tests/test_unit_ingest_fonti.py:223` — la cornice è controllata su tutte e due le righe (era R-1052-2).
+  - Mutanti uccisi: «controllo solo della riga iniziale», «solo della riga finale», «codice vuoto ammesso».
+  - Esito: **ok**.
+- `tools/ingest_knowledge.py:256` — avviso nel log quando la pagina è troncata (era R-1052-3).
+  - Prova: nel log nessun testo della pagina (cercati i segni SEGRETO_JS, BUONO_, PAROLA_LUNGA, «enable JavaScript»). Il mutante «avviso tolto» viene ucciso dal test di `tests/test_unit_ingest_fonti.py:240`.
+  - Il messaggio però è impreciso: è la riserva R-1053-1.
+  - Esito: **riserva COSMETICA**.
+- `tools/ingest_knowledge.py:373` — `ImportError` aggiunto all'except di `ingest_fonti` (era R-1052-4).
+  - Test di `tests/test_unit_ingest_fonti.py:254` presente; il mutante «ImportError tolto» viene ucciso.
+  - Esito: **ok**.
+- `tools/ingest_knowledge.py:52` — `sys.path.insert(0)`.
+  - Rischio: che la radice del repo copra moduli della libreria standard.
+  - Confrontata la radice con `sys.stdlib_module_names`: nessun nome in comune. Il motivo dato (un pacchetto `modules` installato altrove avrebbe la precedenza) regge.
+  - Esito: **ok**.
+- Affermazioni della docstring (`tools/ingest_knowledge.py:22` e righe vicine) controllate su `modules/web/leggi.py:77` e `modules/web/leggi.py:89`: al massimo 5 redirect, solo porte 80 e 443, solo http/https, controllo degli indirizzi interni a ogni salto.
+  - Esito: **ok**.
+
+**Test e mutanti**
+- `tests/test_unit_ingest_fonti.py`: 41 passed, sia nel repo sia sulla copia esportata dell'indice. `tests/test_unit_handoff_check.py`: 44 passed.
+- Suite del kernel non lanciata: `gas.py` non è toccato e nessun file del motore importa `tools/ingest_knowledge.py`.
+- Mutanti: 14 uccisi su 18. I 4 vivi sono equivalenti:
+  - `r.strip()` sostituito da `r`: `_pulisci` compatta gli spazi e toglie i caratteri invisibili, quindi sull'input vero non cambia nulla;
+  - `len(righe) < 2`: le righe di inizio e di fine non possono coincidere;
+  - `troncato is True`: il lettore restituisce sempre un bool;
+  - «Titolo» saltato anche prima di «Fonte»: il lettore non produce mai quest'ordine.
+
+**Riserve**
+- **R-1053-1 COSMETICA**: l'avviso di `tools/ingest_knowledge.py:256` dice sempre «pagina troncata a 8000 caratteri». Il segno `troncato` però scatta anche quando il download viene tagliato a 2 MB (MAX_BYTE, `modules/web/leggi.py:74`) o quando l'uscita del browser supera il suo tetto.
+  - Prova: 2,2 MB di markup con 180 caratteri di testo producono lo stesso avviso «8000 caratteri».
+  - Anche la docstring (riga 22, «oltre, un avviso») e il commento non staged di `knowledge/sources.yaml` lo legano solo agli 8000 caratteri.
+  - Correzione suggerita: «pagina troncata dal lettore (oltre 8000 caratteri o 2 MB scaricati): il resto non entra».
+
+**Rischi esplicitamente esclusi (non verificati)**
+- Percorso col browser acceso (`GAS_WEB_BROWSER=1`, `modules/web/browser.py`): qui non ci sono Chromium né bwrap funzionante. Dal codice usa lo stesso `_incornicia`, quindi `_ha_corpo` vale anche lì, ma non l'ho eseguito.
+- Comportamento sul Mac e sulla VPS con pagine vere di Internet: non riproducibile in sviluppo.
+- Il commento di `knowledge/sources.yaml` l'ho solo letto: è fuori dal perimetro e non è staged.
+
+Memoria: riga #1053 e una lezione nuova (un avviso che nomina un solo tetto ma si basa su un segno con più cause va provato con ogni causa) aggiunte a `/home/user/Gas/.claude/agents/memoria_revisore.md` e salvate in git con `scripts/commit_memoria_revisore.sh` (commit 26b2e8db, solo quel file). Il diff staged non è committato ed è intatto (sha256 a7b36c39). Copia del diff, copia esportata e script delle prove sono in `/tmp/claude-0/s/503663808920/scratchpad/staged1053.diff`, `/tmp/claude-0/s/503663808920/scratchpad/rev1053_export` e `/tmp/claude-0/s/503663808920/scratchpad/rev1053_script`.
 
 ## §5 DELTA TEST DEL MOTORE
 
 - `gas.py` non toccato.
-- `tests/test_unit_crm.py`: 1 test nuovo (`test_scrittore_non_contattare`) e asserzioni nuove in `test_scrittore_regole_fisse`; suite CRM 243 passed (`243 passed in 59.02s`), rilanciata anche dal revisore (243 passed).
+- `tests/test_unit_ingest_fonti.py`: 17 → 41 passed (`41 passed in 0.40s` dopo il rebase su main), rilanciata anche dal revisore (41 passed).
 - Nessun FAIL.
 
 ## §6 STATO CI
 
-Run del branch `claude/crm-regole-tono` alla scrittura (`gh api …/actions/runs?branch=claude/crm-regole-tono`):
+Run del branch `claude/conoscenza-fonti-web` alla scrittura (`gh api …/actions/runs?branch=claude/conoscenza-fonti-web`):
 
 ```
-50393538690 verifica-bot 9c2c66a1 completed skipped
-50393528988 CI 9c2c66a1 in_progress null
+50396354810 verifica-bot 2bc02a4d completed skipped
+50396350080 CI 2bc02a4d in_progress null
 ```
 
 Mappatura commit→run:
-- 9c2c66a1 (head del push): run CI 50393528988, in corso alla scrittura dell'handoff; verifica-bot 50393538690 skipped (etichetta `verifica` non ancora messa).
-- bb82ef51: nessuna run su questo SHA (pushato insieme all'head; il suo albero è compreso in quello di 9c2c66a1).
+- 2bc02a4d (head del push): run CI 50396350080, in corso alla scrittura dell'handoff; verifica-bot 50396354810 skipped (etichetta `verifica` non ancora messa).
+- 482c9021, fa863593, fd3939f0: nessuna run su questo SHA (pushati insieme all'head; il loro albero è compreso in quello di 2bc02a4d).
 - Commit di fine-task (questo handoff): run non ancora disponibile alla scrittura dell'handoff.
 
 ## §7 RISERVE APERTE
 
-- R-1051-1 BASSA: il segno spezzato da un carattere di controllo (che `pulisci` toglie) non si vede sul testo grezzo e diventa messaggio «NON_CONTATTARE». Improbabile da Opus; il messaggio resta da approvare. Correzione: rifare il controllo dopo `pulisci`.
-- R-1051-2 COSMETICA: una riga vuota sola prima di `test_tetto_degli_eventi_atomico`; commento sopra `INTESTAZIONE_REGOLE` non aggiornato alla precedenza sul tono; «decisione di M1» nella docstring.
-- Limite dichiarato: «NON CONTATTARE» con lo spazio o una frase di rifiuto passano come messaggio (rete affidata a Opus).
-- Non verificato: Opus vero con regole vere.
+- R-1053-1 COSMETICA: l'avviso dice sempre «troncata a 8000 caratteri», anche quando il taglio viene dai 2 MB scaricati o dal tetto del browser.
+- Limiti dichiarati: contenuto della pagina che cambia dopo l'approvazione; redirect verso un altro host pubblico (`origine_uri` registra quello finale).
+- Non verificato: pagine vere di Internet, browser acceso (`GAS_WEB_BROWSER=1`).
