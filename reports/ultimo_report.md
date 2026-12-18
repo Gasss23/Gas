@@ -10,6 +10,7 @@
 
 1. **PR #493 mergiata** (0cae26ae, 18-12) dall'agente col merge autonomo esteso (CLAUDE.md §10): verifica-bot success su f7eaadf1 con APPROVATO CON RISERVE (una BASSA e due COSMETICHE), CI verde, nessun conflitto, token non admin. Prima del merge, quattro riallineamenti a main (#483-#489, #492, #495, #488 e #496, #497) con le review #1004, #1005, #1008 e #1010 del revisore.
 2. **Stato del progetto**: FATTA. #493 tra le mergiate; i verdetti del bot sulla #493 (su 0296d288, c25db95e, dedc796e e sull'head finale f7eaadf1) nelle «Riserve aperte»; «PR aperte» dall'API (#490, #491, #494, #498, #499, #413).
+3bis. **Falso rosso del bot sulla #500 su 1777ddac**: verdetto testuale APPROVATO CON RISERVE (V-1 BASSA, ora di «PR aperte» nel futuro; V-2 COSMETICA, stato lungo), ma il check è failure perché una gravità citata in maiuscolo nel testo della V-2 è stata letta come finding (caso già in bacheca). Rimedio: un commit nuovo che corregge la V-1 e accorcia la riga della #493 alle sole riserve aperte.
 3. **Deal CPA e deal misto rebate + CPA**: DEFERITA — in trattativa.
 
 ## Anomalie
