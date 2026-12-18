@@ -1547,7 +1547,15 @@ CHIAVE_SEGUITO_VOCE = "seguito_voce"
 # è CONTAMINATA (come per un testo letto da fuori): in_sottofondo e le altre azioni incerte
 # vanno alla firma anche nei turni dopo, quando a scrivere «ok» è l'operatore. Non va ai provider.
 CHIAVE_NON_OPERATORE = "non_operatore"
-_SEGNI_INTERNI = (CHIAVE_SEGUITO_VOCE, CHIAVE_NON_OPERATORE)
+# M1 (18-12): un messaggio che l'operatore stesso MODIFICA (Telegram «edited_message») non è
+# un inoltro né un altro membro: contamina solo finché è nella finestra mobile (come nella
+# #505), non per tutta la sessione. Anche questa chiave non va ai provider.
+CHIAVE_MODIFICATO = "modificato_operatore"
+_SEGNI_INTERNI = (CHIAVE_SEGUITO_VOCE, CHIAVE_NON_OPERATORE, CHIAVE_MODIFICATO)
+# M1 (18-12): detto UNA volta all'operatore quando la sessione diventa contaminata
+AVVISO_SESSIONE_CONTAMINATA = ("⚠ Da ora le azioni incerte vanno alla firma: nella conversazione "
+                               "c'è un messaggio inoltrato o di un altro membro della chat. "
+                               "/clear per ripulire.")
 
 
 def _utf8_sicuro(v: Any) -> Any:
@@ -1571,6 +1579,11 @@ def _ha_seguito_voce(messaggi: List[Dict[str, Any]]) -> bool:
 def _ha_non_operatore(messaggi: List[Dict[str, Any]]) -> bool:
     """Riserva 1 di M1 (#494): c'è un messaggio che non viene dall'operatore."""
     return any(isinstance(m, dict) and m.get(CHIAVE_NON_OPERATORE) for m in messaggi)
+
+
+def _ha_modificato(messaggi: List[Dict[str, Any]]) -> bool:
+    """M1 (18-12): c'è un messaggio modificato dall'operatore (contamina solo la finestra)."""
+    return any(isinstance(m, dict) and m.get(CHIAVE_MODIFICATO) for m in messaggi)
 
 
 def _senza_segni_interni(messaggi: List[Dict[str, Any]]) -> List[Dict[str, Any]]:
@@ -2946,7 +2959,7 @@ class GasKernel:
         attivazione: stanza, TV) è input non fidato, così le scritture dei turni dopo vanno
         alla firma e un riepilogo che lo contiene si dichiara INPUT ESTERNO. Lo stesso per il
         messaggio di un non operatore (CHIAVE_NON_OPERATORE, riserva 1 di M1 sulla #494)."""
-        if _ha_seguito_voce(window) or _ha_non_operatore(window):
+        if _ha_seguito_voce(window) or _ha_non_operatore(window) or _ha_modificato(window):
             return True
         for m in window:
             if m.get("role") == "tool" and m.get("name") in UNTRUSTED_INPUT_TOOLS:
@@ -6497,8 +6510,11 @@ class GasKernel:
                  effimero: bool = False,
                  voce: bool = False,
                  su_testo_voce: Optional[Callable[[str, bool], None]] = None,
-                 mittente_operatore: Optional[bool] = None
+                 mittente_operatore: Optional[bool] = None,
+                 messaggio_modificato: bool = False
                  ) -> Generator[Dict[str, Any], None, None]:
+        # M1 (18-12): `messaggio_modificato` (solo con mittente_operatore False) = è l'operatore
+        # che ha modificato un suo messaggio: il segno contamina solo la finestra mobile.
         # R-1006R7M-2 (M1, 18-12): `mittente_operatore` = il messaggio viene dall'operatore
         # (terminale e voce di casa lo dicono sempre; su Telegram mittente ammesso e messaggio
         # nuovo non inoltrato, lo stesso controllo dei comandi). Se non è True (default None
@@ -6560,6 +6576,8 @@ class GasKernel:
         self._turno_sottofondo = self._sottofondo_offerto(effimero)
         self._turno_dal_operatore = mittente_operatore is True
         self._turno_non_operatore = mittente_operatore is False
+        self._turno_modificato = bool(messaggio_modificato) and self._turno_non_operatore
+        self._avviso_sessione_contaminata = False
         if not getattr(self, "nel_sottofondo", False):
             # Bot #345 (head 46596b4) V-1: un compito in sottofondo il cui processo è morto
             # diventa «ko» con avviso alla prima interazione (controlla non solleva mai).
@@ -6632,11 +6650,17 @@ class GasKernel:
                 self._compress_history_if_needed()
             self._add_to_history("user", content=user_prompt)
             if self._turno_non_operatore:
-                # Riserva 1 di M1 (#494): messaggio di un altro (membro della chat, inoltro,
-                # modificato): resta segnato nella storia e contamina i turni dopo. Riserva 2 di
+                # Riserva 1 di M1 (#494): messaggio di un altro (membro della chat, inoltro):
+                # resta segnato nella storia e contamina la sessione fino a /clear. Riserva 2 di
                 # M1 sulla #505: legato alla scrittura nella storia, non all'offerta di
-                # in_sottofondo (un turno effimero non resta nella storia comunque)
-                self.history[-1][CHIAVE_NON_OPERATORE] = True
+                # in_sottofondo (un turno effimero non resta nella storia comunque).
+                # M1 (18-12): un messaggio MODIFICATO dall'operatore contamina solo la finestra;
+                # la prima volta che la sessione si contamina Gas lo dice (una riga).
+                if self._turno_modificato:
+                    self.history[-1][CHIAVE_MODIFICATO] = True
+                else:
+                    self._avviso_sessione_contaminata = not _ha_non_operatore(self.history)
+                    self.history[-1][CHIAVE_NON_OPERATORE] = True
 
             from brains.router import classifica_compito
             # R2 via B: «forte» solo su richiesta esplicita, mai dal classificatore.
@@ -7090,6 +7114,8 @@ class GasKernel:
                                 _info_fin["avviso_ripiego"] = (
                                     "↪ risposta dal cervello forte: nella conversazione ci "
                                     "sono dati di clienti (mai ai modelli gratuiti)")
+                            if getattr(self, "_avviso_sessione_contaminata", False):
+                                _info_fin["avviso_sessione"] = AVVISO_SESSIONE_CONTAMINATA
                             yield {"type": "final", "content": msg.content, **_info_fin}
                             return
                         elif effimero:
@@ -7172,6 +7198,7 @@ class GasKernel:
             self._turno_sottofondo = False
             self._turno_dal_operatore = False
             self._turno_non_operatore = False
+            self._turno_modificato = False
             self._testo_operatore_turno = None
 
 PROVA_M1_FONTE_MAX = 5 * 1024 * 1024  # byte del file delle fonti della prova

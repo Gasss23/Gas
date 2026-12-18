@@ -1084,6 +1084,8 @@ def _handle_update(base_url: str, upd: Dict[str, Any],
         # messaggio dell'operatore (mittente ammesso, non inoltrato)
         # (review #1010: e solo da un messaggio nuovo, come /notte e /compito)
         dal_operatore = bool(upd.get("message")) and _comandi_dal_mittente(msg, allowed)
+        # M1 (18-12): un messaggio MODIFICATO dall'operatore stesso contamina solo la finestra
+        modificato_dall_operatore = (not upd.get("message")) and _comandi_dal_mittente(msg, allowed)
 
         # Firme a voce (R8): anche un messaggio scritto (o modificato) del mittente che ha
         # aperto la firma a voce la chiude, non quello di un altro membro né un inoltro; i
@@ -1178,21 +1180,25 @@ def _handle_update(base_url: str, upd: Dict[str, Any],
             return
 
         _send_typing(base_url, chat_id)
-        _send_text(base_url, chat_id, _risposta_del_turno(kernel, chat_id, text, cervello,
-                                                          mittente_operatore=dal_operatore))
+        _send_text(base_url, chat_id, _risposta_del_turno(
+            kernel, chat_id, text, cervello, mittente_operatore=dal_operatore,
+            messaggio_modificato=modificato_dall_operatore))
 
     except Exception as e:
         log.warning("_handle_update fallita: %s", e)
 
 
 def _risposta_del_turno(kernel: Any, chat_id: int, text: str,
-                        cervello: Optional[str], mittente_operatore: bool = False) -> str:
+                        cervello: Optional[str], mittente_operatore: bool = False,
+                        messaggio_modificato: bool = False) -> str:
     """Un turno di Gas e la risposta in testo (fail-safe §9). `mittente_operatore`: il
     messaggio è dell'operatore (R-1006R7M-2); per prudenza False se non detto. False vuol dire
     anche «messaggio di un altro»: il kernel lo segna nella storia e la finestra resta
     contaminata nei turni dopo (riserva 1 di M1 sulla #494)."""
-    return _turno_con_finale(kernel, chat_id, text, cervello,
-                             mittente_operatore=mittente_operatore is True)[0]
+    extra: Dict[str, Any] = {"mittente_operatore": mittente_operatore is True}
+    if messaggio_modificato is True and mittente_operatore is not True:
+        extra["messaggio_modificato"] = True  # M1 (18-12): contamina solo la finestra
+    return _turno_con_finale(kernel, chat_id, text, cervello, **extra)[0]
 
 
 def _turno_con_finale(kernel: Any, chat_id: int, text: str,
@@ -1223,6 +1229,9 @@ def _turno_con_finale(kernel: Any, chat_id: int, text: str,
                 # §8 (audit B4, bot #366 V-1): riserva o versione leggera → riga nel testo, mai a voce
                 if event.get("avviso_ripiego"):
                     parts.append(str(event["avviso_ripiego"]))
+                # M1 (18-12): la sessione è appena diventata contaminata (solo testo, mai a voce)
+                if event.get("avviso_sessione"):
+                    parts.append(str(event["avviso_sessione"]))
             elif etype == "tool_res":
                 out = (event.get("output") or "").strip()
                 if firme is not None and event.get("cancello") == "in_attesa":

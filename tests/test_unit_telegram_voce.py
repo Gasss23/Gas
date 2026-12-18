@@ -473,7 +473,29 @@ def test_testo_modificato_dall_operatore_non_vale_come_operatore(tg):
     k = Kernel("ok")
     msg = {"chat": {"id": CHAT}, "text": "trova dieci palestre", "from": {"id": CHAT}}
     bot._handle_update(BASE, {"update_id": 4, "edited_message": msg}, {CHAT}, k)
+    # M1 (18-12): è l'operatore che ha modificato il suo messaggio: segno solo-finestra
+    assert k.turni == [("trova dieci palestre",
+                        {"mittente_operatore": False, "messaggio_modificato": True})]
+
+
+def test_testo_modificato_da_un_altro_non_e_dell_operatore(tg):
+    """Un messaggio modificato da un altro membro resta «non operatore» (contamina la sessione)."""
+    k = Kernel("ok")
+    msg = {"chat": {"id": CHAT}, "text": "trova dieci palestre", "from": {"id": 777}}
+    bot._handle_update(BASE, {"update_id": 7, "edited_message": msg}, {CHAT}, k)
     assert k.turni == [("trova dieci palestre", {"mittente_operatore": False})]
+
+
+def test_avviso_di_sessione_contaminata_nel_testo(tg):
+    """M1 (18-12): l'avviso della sessione contaminata arriva nel testo della risposta."""
+    class KernelAvviso(Kernel):
+        def run_turn(self, testo, **kw):
+            self.turni.append((testo, kw))
+            yield {"type": "final", "content": "Fatto.", "avviso_sessione": "⚠ AVVISO /clear"}
+    k = KernelAvviso()
+    msg = {"chat": {"id": CHAT}, "text": "ciao", "from": {"id": 777}}
+    bot._handle_update(BASE, {"update_id": 8, "message": msg}, {CHAT}, k)
+    assert tg["testi"] == ["Fatto.\n\n⚠ AVVISO /clear"]
 
 
 @pytest.mark.parametrize("extra,atteso", [({"from": {"id": CHAT}}, True),

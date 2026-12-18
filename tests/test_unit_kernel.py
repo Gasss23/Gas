@@ -13362,6 +13362,47 @@ try:
               any(m.get(gas.CHIAVE_NON_OPERATORE) and "INOLTRATO-105g5" in str(m.get("content"))
                   for m in _k105g8b.history)
               and gas._ha_non_operatore(_k105g8b.history), str(_k105g8b.history[:2])[:300])
+        # g9) M1 (18-12): avviso UNA volta quando la sessione diventa contaminata (inoltro o
+        # altro membro); un messaggio modificato dall'operatore non avvisa e contamina solo la
+        # finestra: fuori dalla finestra in_sottofondo dell'operatore riparte senza firma
+        _k105g9 = kernel_tmp()
+        gas.ClaudeCliClient = _cli105([{"testo": "Ok.", "chiamate": []},
+                                       {"testo": "Ok.", "chiamate": []}])
+        _f1g9 = [e for e in _k105g9.run_turn("INOLTRO 1", cervello="forte",
+                                             mittente_operatore=False) if e["type"] == "final"]
+        _f2g9 = [e for e in _k105g9.run_turn("INOLTRO 2", cervello="forte",
+                                             mittente_operatore=False) if e["type"] == "final"]
+        check("T105g9 avviso «azioni incerte alla firma; /clear» solo al primo messaggio di un "
+              "non operatore della sessione",
+              len(_f1g9) == 1 and _f1g9[0].get("avviso_sessione") == gas.AVVISO_SESSIONE_CONTAMINATA
+              and "/clear" in gas.AVVISO_SESSIONE_CONTAMINATA
+              and len(_f2g9) == 1 and not _f2g9[0].get("avviso_sessione"), str(_f1g9 + _f2g9)[:300])
+        _k105g10 = kernel_tmp()
+        gas.ClaudeCliClient = _cli105([{"testo": "Ok.", "chiamate": []}])
+        _f1g10 = [e for e in _k105g10.run_turn("modificato dall'operatore", cervello="forte",
+                                               mittente_operatore=False, messaggio_modificato=True)
+                  if e["type"] == "final"]
+        _segn10 = [m for m in _k105g10.history if m.get("role") == "user"]
+        _cont10 = GasKernel._finestra_e_contaminata(_k105g10._get_window(10))
+        _k105g10.history = _k105g10.history + [
+            {"role": r, "content": f"m105g10 {i}"} for i in range(12) for r in ("user", "assistant")]
+        _fuori10 = not gas._ha_modificato(_k105g10._get_window(10))
+        gas.ClaudeCliClient = _cli105([
+            {"testo": "", "chiamate": [{"nome": "in_sottofondo", "argomenti": {"compito": "s"}}]},
+            {"testo": "Avviato.", "chiamate": []}])
+        _ev10 = list(_k105g10.run_turn("fallo in sottofondo", cervello="forte",
+                                       mittente_operatore=True))
+        _res10 = [e for e in _ev10 if e["type"] == "tool_res"]
+        check("T105g10 messaggio modificato dall'operatore: segno solo-finestra, niente avviso; "
+              "uscito dalla finestra, in_sottofondo dell'operatore parte senza firma",
+              len(_f1g10) == 1 and not _f1g10[0].get("avviso_sessione")
+              and _segn10 and _segn10[0].get(gas.CHIAVE_MODIFICATO)
+              and not _segn10[0].get(gas.CHIAVE_NON_OPERATORE) and _cont10 and _fuori10
+              and len(_res10) == 1 and _res10[0]["output"].startswith("Compito avviato")
+              and len(_avviati105) == 5
+              and gas._senza_segni_interni([{"role": "user", "content": "x",
+                                             gas.CHIAVE_MODIFICATO: True}])
+              == [{"role": "user", "content": "x"}], str(_ev10)[:300])
         check("T105e avvio fallito: diniego, coda libera",
               _out105e.startswith("Operazione negata") and _sf105.attivo(_k105e.root) is None,
               _out105e)
