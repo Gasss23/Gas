@@ -4440,3 +4440,21 @@ def test_buongiorno_con_la_sola_parola_di_attivazione(tmp_path, monkeypatch):
     assert frasi[0] == "Buongiorno." and frasi[-1] == "Dimmi."
     assert buongiorno.gia_detto(tmp_path)
 
+
+def test_buongiorno_sottrae_solo_i_compiti_del_conto(tmp_path, monkeypatch):
+    """R-1048-1/2: si tolgono dal conto solo i compiti che il conto comprende (fine nelle
+    ultime 24 ore, non nel futuro), e un «ko» annunciato toglie un non riuscito."""
+    import time as _t
+    from modules.voice import buongiorno
+    monkeypatch.setenv("GAS_VOCE_BUONGIORNO", "1")
+    _compito_finito(tmp_path, "20261218-100000-hhhhhh")  # ok, nel conto
+    _compito_finito(tmp_path, "20261218-100001-iiiiii", stato="ko")  # ko, nel conto
+    vecchio = {"stato": "ok", "fine": _t.time() - 30 * 3600}  # fuori dal conto
+    futuro = {"stato": "ok", "fine": _t.time() + 3600}  # orologio indietro: fuori dal conto
+    frase = buongiorno.frase(tmp_path, annunciati=[vecchio, futuro])
+    assert frase.endswith("1 riuscito, 1 non riuscito.")
+    frase = buongiorno.frase(tmp_path, annunciati=[{"stato": "ko", "fine": _t.time() - 10}])
+    assert frase.endswith("1 riuscito, 0 non riusciti.")
+    assert buongiorno.frase(tmp_path, annunciati=[{"stato": "ok"}, "x", None]).endswith(
+        "1 riuscito, 1 non riuscito.")
+

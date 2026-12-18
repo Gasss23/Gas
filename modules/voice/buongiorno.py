@@ -104,8 +104,17 @@ def frase(root: Any, memoria: Any = None, annunciati: Any = None) -> str:
             parti.append(f"Hai {_plurale(firme, 'firma', 'firme')} in attesa su Telegram.")
         dati = _compiti(root) or {}
         ok, ko = _intero(dati.get("ok")), _intero(dati.get("ko"))
+        adesso, ore = time.time(), _ore()
         for job in annunciati if isinstance(annunciati, list) else []:
             esito = job.get("stato") if isinstance(job, dict) else None
+            # R-1048-1: si toglie solo un compito che il conto comprende (stessa finestra di
+            # `resoconto`: fine nelle ultime ore e non oltre 120 s nel futuro)
+            try:
+                fine = float(job.get("fine"))
+            except (TypeError, ValueError, OverflowError, AttributeError):
+                continue
+            if not (adesso - ore * 3600 <= fine <= adesso + 120):
+                continue
             if esito == "ok":
                 ok = max(0, ok - 1)
             elif esito == "ko":
