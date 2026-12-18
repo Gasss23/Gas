@@ -3076,3 +3076,59 @@ def test_r8_stato_azzerato_anche_con_header_malformato():
     h.client_address = ("127.0.0.1", 1)
     assert h._check_auth() is False
     assert (h._token_lungo, h._sessione, h._scaduta) == (False, None, False)
+
+
+class TestR8SessioniOrologio:
+    """Review #1005-S: revoca che non rivive, finestra delle aperture e «chiudi tutte»."""
+    TOKEN = "token_lungo_r1005"
+
+    def setup_method(self):
+        self.server, self.port = _make_server(_MockKernel(), self.TOKEN)
+        self.handler = self.server.RequestHandlerClass
+
+    def teardown_method(self):
+        self.server.shutdown()
+        self.server.server_close()
+
+    def _apri(self):
+        return _post_a(self.port, "/voce/sessione", self.TOKEN)
+
+    def test_revoca_non_rivive_con_l_orologio_indietro(self, monkeypatch):
+        """R-1005S-1: chiusa una sessione (una o tutte), con l'orologio spostato indietro il
+        token resta revocato."""
+        import modules.voice.server as srv
+        _, a = self._apri()
+        _, b = self._apri()
+        assert _post_a(self.port, "/voce/sessione/chiudi", a["token"])[0] == 200
+        assert _post_a(self.port, "/voce/sessione/chiudi", self.TOKEN)[0] == 200
+        adesso = time.time()
+        monkeypatch.setattr(srv, "_ora_sessioni", lambda: adesso - 5)
+        for tok in (a["token"], b["token"]):
+            assert _post(self.port, {"prompt": "x"},
+                         headers={"Authorization": f"Bearer {tok}"})[0] == 401
+
+    def test_aperture_nel_futuro_non_contano(self, monkeypatch):
+        """R-1005S-2: con l'orologio indietro di un giorno le aperture «future» non bloccano."""
+        import modules.voice.server as srv
+        monkeypatch.setattr(srv, "_APERTURE_ORA", 2)
+        assert [self._apri()[0] for _ in range(2)] == [200, 200]
+        adesso = time.time()
+        monkeypatch.setattr(srv, "_ora_sessioni", lambda: adesso - 86400)
+        assert self._apri()[0] == 200
+
+    def test_chiudi_tutte_azzera_il_tetto_alle_aperture(self, monkeypatch):
+        """R-1005S-3: dopo una revoca col token lungo i client possono riaprire subito."""
+        import modules.voice.server as srv
+        monkeypatch.setattr(srv, "_APERTURE_ORA", 2)
+        assert [self._apri()[0] for _ in range(3)] == [200, 200, 429]
+        assert _post_a(self.port, "/voce/sessione/chiudi", self.TOKEN) == (200, {"chiuse": 2})
+        assert self._apri()[0] == 200
+
+    def test_le_chiuse_escono_per_prime_a_memoria_piena(self, monkeypatch):
+        import modules.voice.server as srv
+        monkeypatch.setattr(srv, "_SESSIONI_MAX", 2)
+        _, a = self._apri()
+        _, b = self._apri()
+        assert _post_a(self.port, "/voce/sessione/chiudi", a["token"])[0] == 200
+        assert self._apri()[0] == 200
+        assert a["token"] not in self.handler.sessioni and b["token"] in self.handler.sessioni
