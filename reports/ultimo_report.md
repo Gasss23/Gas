@@ -1,24 +1,24 @@
-# Ultimo report — 2026-12-18 — Riserve basse della #504 nei client voce
+# Ultimo report — 2026-12-18 — Riserve basse della #506 nei client voce e unit systemd del bot
 
 ## DECISIONI UMANE RICHIESTE
 
-1. Merge della PR della fetta (ramo `claude/voce-sigterm-basse`) secondo CLAUDE.md §10: tocca i token di sessione, serve il secondo passaggio di M1.
-2. Dopo il merge, sul Mac: `git pull` in `~/Gas`, riavvio dell'ascolto (`launchctl kickstart -k gui/$(id -u)/com.gas.ascolto`) e della pagina «prova voci» se è aperta.
+1. Merge della PR della fetta (ramo `claude/voce-segnali-basse`) secondo CLAUDE.md §10: tocca i token di sessione, serve il secondo passaggio di M1.
+2. Dopo il merge, sul Mac: `git pull` in `~/Gas`, riavvio dell'ascolto e della pagina «prova voci» se è aperta. Sul server (quando c'è): reinstallare la unit del bot.
 
 ## Esito
 
-- **SIGHUP (bot su 818e1682 V-1)**: `FATTA` — pagina e ascolto lanciati da Terminale chiudono la sessione anche quando si chiude la finestra (SIGHUP come SIGTERM, solo sopra il gestore di serie: sotto `nohup` resta ignorato).
-- **Secondo segnale (verifica esterna #504 V-1, secondo passaggio di M1)**: `FATTA` — dopo il primo i gestori tornano di serie: un secondo SIGTERM chiude subito (senza atexit, scelta di chi lo manda) e i processi figli (afplay) non ereditano più «ignora».
-- **401 al lungo a modo vecchio appena scaduto (bot su e717655b V-2)**: `FATTA` — si ripete e il turno non si perde; resta un solo tentativo che conta a richiesta.
-- **Segnale durante l'apertura (bot su 6314090b V-1)**: `FATTA` — nel thread principale il segnale arrivato dentro la sezione col lock si alza dopo il rilascio, col token salvato (atexit lo chiude).
-- **Test end-to-end con tetto vero e pid file riletto (R-1022S-1/2)**: `FATTA`.
-- **Riserve della #504 nello stato e «~17 s» come stima non misurata (bot su e717655b e 6314090b)**: `FATTA`.
-- **Bot #503 V-1/V-2 (offset all'uscita, log senza tetto)**: `DEFERITA — toccano bot.py: dopo il merge della #503 (indicazione di M1)`.
-- **Segno consumato dalla token() di un altro filo, SIGINT non rimandato, kill -9**: `SALTATA — limiti dichiarati nel modulo`.
+- **Sezione che rimanda il segnale a prova di Ctrl-C (verifica esterna #506 V-1)**: `FATTA` — senza contatore: ogni sezione segna il telaio del suo metodo e conta solo finché è sulla pila del thread principale.
+- **Eccezione già in volo (M1)**: `FATTA` — Ctrl-C vero e SystemExit passano; un errore normale diventa la causa del KeyboardInterrupt.
+- **SIGTERM durante chiudi() (M1)**: `FATTA` — segnali trattenuti e riconsegnati dopo la POST di chiusura, tetto di 5 s.
+- **Scadenza della ripetizione del lungo (M1)**: `FATTA` — si ripete solo entro VECCHIO_S da quando token() l'ha dato, una volta.
+- **Attesa del segnale durante l'apertura (bot #506 V-1)**: `FATTA` — apertura con tetto totale di 10 s, lock preso prima della sezione; nuovo limite dichiarato: un'apertura servita dopo 10 s lascia una sessione aperta fino alla scadenza.
+- **Nomi e log «segnali di uscita», test SIGHUP che ripristinano i gestori, condizione ridondante (bot #506 V-2, R-1025S-1/2)**: `FATTA`.
+- **Unit systemd del bot sul server (bot #503 V-1, assegnata da M1)**: `FATTA` — `TimeoutStopSec=120`, `SuccessExitStatus=3`; riga in bacheca.
+- **Bot #503 V-1/V-2 in `modules/telegram/bot.py` (offset all'uscita, log senza tetto)**: `DEFERITA — dopo il merge della #503`.
 
-Review: #1025-S APPROVATO CON RISERVE (R-1025S-1 BASSA, R-1025S-2 COSMETICA).
+Review: #1027-S APPROVATO CON RISERVE (R-1027S-1 BASSA, R-1027S-2/3 COSMETICHE). Il revisore nota che la complessità aggiunta è alta per riserve basse, ma coperta da test e senza rischi peggiori.
 
-Test: `tests/test_unit_voice_server.py` + `tests/test_unit_voce_ascolto.py` 749 passed, 0 failed.
+Test: voice_server + voce_ascolto 757 passed; con il server 789 passed, 2 skipped (revisore).
 
 ## Anomalie
 

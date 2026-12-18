@@ -1,13 +1,14 @@
-# Diff di sessione — 2026-12-18 — Riserve basse della #504 nei client voce
+# Diff di sessione — 2026-12-18 — Riserve basse della #506 e unit systemd del bot
 
-File toccati (`git diff --stat 1f654e1b..HEAD`):
+File toccati (`git diff --stat 70ce3b92..HEAD`):
 
-- `clients/voice/sessione_voce.py`: SIGHUP e SIGTERM (`SEGNALI_USCITA`), gestori di serie dopo il primo segnale, `da_riprovare` a modo vecchio scaduto, `_SegnaleRimandato` attorno al lock.
-- `clients/voice/ascolto.py`: gestore installato dentro il try.
-- `clients/voice/browser_server.py`: gestore dentro il try, stampa finale protetta da OSError.
-- `tests/test_unit_voice_server.py`: test aggiornati e nuovi (segnali, rimando, 401 a modo scaduto), lettore con tetto, pid file riletto.
-- `.claude/agents/memoria_revisore.md`: riga #1025-S.
-- `reports/stato_progetto.md`: riserve della #504, riga del ramo.
+- `clients/voice/sessione_voce.py`: sezione col telaio, eccezione in volo, `_SegnaliTrattenuti` in chiudi(), `_lungo_dato`, apertura con tetto totale, nomi «segnali di uscita» (alias dei vecchi).
+- `clients/voice/ascolto.py`, `clients/voice/browser_server.py`: nomi nuovi, limite vero dell'apertura nel docstring.
+- `tests/test_unit_voice_server.py`: test nuovi e fixture che ripristina i gestori.
+- `scripts/server/systemd/gas-telegram.service.in`, `tests/test_unit_server.py`: `TimeoutStopSec=120`, `SuccessExitStatus=3`.
+- `.claude/agents/memoria_revisore.md`: riga #1027-S.
+- `reports/bacheca.md`: riga sulla unit systemd.
+- `reports/stato_progetto.md`: riserve della #506, riga del ramo.
 - `reports/ultimo_report.md`, `reports/handoff.md`, `reports/diff_sessione.md`: report di fine task.
 
 Nota: questo file si riscrive a ogni sessione; la storia completa sta in git.

@@ -1,41 +1,44 @@
 # HANDOFF — Dossier di fine sessione
 
-**Sessione:** 2026-12-18 — Riserve basse della #504 nei client voce
+**Sessione:** 2026-12-18 — Riserve basse della #506 nei client voce e unit systemd del bot
 
 ---
 
 ## §0 DECISIONI UMANE RICHIESTE
 
-1. Merge della PR #506 (https://github.com/Gasss23/Gas/pull/506) secondo CLAUDE.md §10. Tocca i token di sessione: serve il secondo passaggio OK di M1.
+1. Merge della PR #507 (https://github.com/Gasss23/Gas/pull/507) secondo CLAUDE.md §10. Tocca i token di sessione: serve il secondo passaggio OK di M1.
 2. Dopo il merge, sul Mac: `git pull` in `~/Gas`, riavvio dell'ascolto e della pagina «prova voci» se è aperta.
 
 ---
 
 ## §1 SCOPE & ESITO FETTE
 
-- **Fetta 1 — SIGHUP come SIGTERM (bot su 818e1682 V-1)**: `FATTA`
-- **Fetta 2 — Secondo segnale di serie (verifica esterna #504 V-1, M1)**: `FATTA`
-- **Fetta 3 — 401 al lungo a modo vecchio appena scaduto (bot su e717655b V-2)**: `FATTA`
-- **Fetta 4 — Segnale rimandato durante l'apertura (bot su 6314090b V-1)**: `FATTA`
-- **Fetta 5 — Test con tetto vero, pid file riletto (R-1022S-1/2)**: `FATTA`
-- **Fetta 6 — Riserve della #504 nello stato, «~17 s» come stima**: `FATTA`
-- **Bot #503 V-1/V-2**: `DEFERITA — toccano bot.py: dopo il merge della #503`
-- **Segno consumato da un altro filo, SIGINT, kill -9**: `SALTATA — limiti dichiarati`
+- **Fetta 1 — Sezione a prova di Ctrl-C (verifica esterna #506 V-1)**: `FATTA`
+- **Fetta 2 — Eccezione già in volo (M1)**: `FATTA`
+- **Fetta 3 — SIGTERM durante chiudi() (M1)**: `FATTA`
+- **Fetta 4 — Scadenza della ripetizione del lungo (M1)**: `FATTA`
+- **Fetta 5 — Apertura con tetto totale, lock prima della sezione (bot #506 V-1)**: `FATTA`
+- **Fetta 6 — Nomi/log, test SIGHUP, condizione ridondante (bot #506 V-2, R-1025S-1/2)**: `FATTA`
+- **Fetta 7 — Unit systemd del bot (bot #503 V-1)**: `FATTA`
+- **Bot #503 V-1/V-2 in bot.py**: `DEFERITA — dopo il merge della #503`
 
 ---
 
 ## §2 GIT DIFF --STAT (sessione)
 
 ```
- .claude/agents/memoria_revisore.md |   2 ++
- clients/voice/ascolto.py           |   9 ++++++---
- clients/voice/browser_server.py    |  12 +++++++++---
- clients/voice/sessione_voce.py     | 111 +++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++--------------------------
- reports/diff_sessione.md           |  17 ++++++++---------
- reports/handoff.md                 | n/d
- reports/stato_progetto.md          |   7 ++++---
- reports/ultimo_report.md           |  26 ++++++++++++--------------
- tests/test_unit_voice_server.py    | 264 +++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++-------------------------------------
+ .claude/agents/memoria_revisore.md             |   2 ++
+ clients/voice/ascolto.py                       |  14 +++++++++-----
+ clients/voice/browser_server.py                |  14 +++++++++-----
+ clients/voice/sessione_voce.py                 | 261 ++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++-----------------------------------------------------
+ reports/bacheca.md                             |   1 +
+ reports/diff_sessione.md                       |  17 +++++++++--------
+ reports/handoff.md                             | n/d
+ reports/stato_progetto.md                      |   5 +++--
+ reports/ultimo_report.md                       |  26 +++++++++++++-------------
+ scripts/server/systemd/gas-telegram.service.in |   6 ++++++
+ tests/test_unit_server.py                      |   3 +++
+ tests/test_unit_voice_server.py                | 286 +++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++-------------
 ```
 
 NB: la riga di `reports/handoff.md` porta `n/d` (il suo conteggio non è misurabile mentre si scrive) e la riga di totale è tolta (regola «n/d», decisione dell'operatore del 2026-10-24).
@@ -43,70 +46,72 @@ NB: la riga di `reports/handoff.md` porta `n/d` (il suo conteggio non è misurab
 ## §3 GIT LOG --ONELINE (sessione)
 
 ```
-c83403bb fix(voce): SIGHUP, secondo segnale di serie, 401 a modo vecchio scaduto, segnale rimandato durante l'apertura
+b29521bf fix(voce): riserve basse della #506 nei client voce e unit systemd del bot
 ```
 
 NB: il commit di fine-task che contiene questo file non compare in questo log, per costruzione.
 
 ## §4 VERDETTO DEL REVISORE (per commit motore)
 
-Commit c83403bb (`clients/voice/`, `tests/test_unit_voice_server.py`): review #1025-S, verdetto integrale:
+Commit b29521bf (`clients/voice/`, `tests/`, `scripts/server/systemd/gas-telegram.service.in`): review #1027-S, verdetto integrale:
 
 ## VERDETTO: APPROVATO CON RISERVE
 
-Review #1025-S. Ho esaminato il diff staged nel worktree wtsig2 (branch claude/voce-sigterm-basse sopra 1f654e1b): 5 file, +331/−72, sha256 del diff prima della mia riga di memoria 161a83de. Non ho trovato nulla che blocchi il commit.
+Review #1027-S. Ho lavorato solo nel worktree `/tmp/claude-0/-home-user-Gas/bbb95bff-21f7-5fb1-9612-e74ec6e464ca/scratchpad/wtsig3`. Diff staged: 8 file, +512/−78. Nel diff non c'è niente del Wall of Shame (niente slicing della history, nessuna simulazione dei tool) e nessun IP diverso da 127.0.0.1.
 
 **Cosa ho controllato nel diff**
-- `clients/voice/sessione_voce.py:87` — `token()` usa `with _SegnaleRimandato(), self._lock:` (lo stesso schema è alle righe 145, 167 e 190). Rischio: che il segnale venga alzato mentre il lock è ancora preso. In un `with A, B` Python entra in A e poi in B, ed esce prima da B e poi da A. Quindi il lock si rilascia prima, e solo dopo `_SegnaleRimandato.__exit__` alza il KeyboardInterrupt. Anche un segnale che arriva tra l'acquire e il corpo trova `dentro > 0` e viene rimandato. Esito: ok.
-- `clients/voice/sessione_voce.py:215` — `__exit__`. Rischio: che il segnale si perda. Se il segnale arriva tra `dentro -= 1` e il controllo, il gestore vede `dentro == 0` e alza subito, a lock già libero. Se arriva prima, `in_attesa` è vero e l'alza `__exit__` alla riga 221. In nessun caso il segnale va perso. I gestori Python girano solo nel thread principale e la sezione conta solo lì, quindi il segnale non viene mai rimandato né alzato in un altro thread. Il test di `tests/test_unit_voice_server.py:4058` lo copre. Esito: ok.
-- `clients/voice/sessione_voce.py:245` — dopo il primo segnale `_esci` rimette SIG_DFL su tutti i segnali installati. Rischio: lasciare la sessione o dei file peggio di prima. Un secondo segnale ora chiude subito senza atexit, cioè la sessione resta viva fino alla scadenza. È lo stesso esito che prima dava il SIGKILL di launchd dopo 20 s, solo anticipato. I client voce non hanno file di stato che atexit debba sistemare. Esito: ok.
-- `clients/voice/sessione_voce.py:154` — nuova condizione di `da_riprovare` («`_vecchio_fino` diverso da zero»). Rischio: che il lungo conti due volte per il blocco dell'IP, o che nascano giri. Il segno si accende solo azzerando `_vecchio_fino`; solo `token()` lo riaccende, e spegne il segno all'inizio. Quindi un secondo `da_riprovare("lungo")` è sempre False e non ci sono giri. La ripetizione passa da un'apertura. Con 404 e segno acceso dà il Bearer vuoto, che non conta. Con un 401 all'apertura arriva `_riprova_da` e poi `da_riprovare("")` resta False. Il conteggio per richiesta è quello già accettato per il modo «server vecchio» ancora valido; l'apertura che prima sarebbe toccata alla richiesta dopo ora parte nello stesso turno. Esito: ok.
-- `clients/voice/ascolto.py:1894` e `clients/voice/browser_server.py:496` — il gestore ora si installa dentro il try. `clients/voice/browser_server.py:504` cattura l'OSError del print quando il Terminale è già chiuso. Rischio: una finestra scoperta. Prima del try nessuna sessione è aperta (`token()` la apre solo quando serve), e `rimetti_sigterm(None)` non fa nulla. `ThreadingHTTPServer` usa thread daemon, quindi non blocca `_shutdown` prima di atexit. Esito: ok.
-- `tests/test_unit_voice_server.py:4110` (`_lettore`) e `tests/test_unit_voice_server.py:4164` (`_numero_nel_file`) — rischio: test instabili con processi veri. La coda ha un tetto vero e il pid file vuoto viene riletto. Ho rilanciato 3 volte gli 11 test sui segnali: sempre verdi, circa 3,9 s ciascuno. Esito: ok.
-- `tests/test_unit_voice_server.py:3906` e `tests/test_unit_voice_server.py:4028` — questi test assumono che nel processo di pytest il SIGHUP abbia il gestore di serie, e nei finally lo rimettono a SIG_DFL invece che al valore di prima. Esito: riserva BASSA.
+- `clients/voice/sessione_voce.py:104` — ora token() prende prima il lock e poi apre la sezione che rimanda il segnale. Rischio esaminato: un segnale che arriva tra l'acquire e `__enter__`. In quel caso il KeyboardInterrupt parte subito, ma lo stato non è ancora stato toccato e il lock lo rilascia il `with`. Il mutante che rimette l'ordine di prima viene ucciso dal test che gira solo su Linux. — ok
+- `clients/voice/sessione_voce.py:121` e `clients/voice/sessione_voce.py:237` — `_entro` esegue l'apertura in un filo daemon e lo aspetta al più `APRI_TOTALE_S`. Rischi esaminati:
+  - fili orfani che salvano il token dopo il timeout: non succede, il filo scrive solo nella lista locale `esito`, quindi nessuna gara con il lock;
+  - fili che non partono in atexit: su Python 3.13 partono (provato con un atexit vero). — ok, con la riserva R-1027S-3 qui sotto
+- `clients/voice/sessione_voce.py:276` e `clients/voice/sessione_voce.py:398` — la sezione segna il telaio (frame) del metodo, e il gestore controlla se quel telaio è ancora sulla pila. Rischio esaminato: un id riciclato tra telai diversi. Non può succedere, perché i telai segnati restano vivi nella lista. Il costo (proporzionale alla profondità della pila) si paga solo quando arriva un segnale. — ok, con la cosmetica R-1027S-2
+- `clients/voice/sessione_voce.py:323` — gestione dell'eccezione già in volo: il Ctrl-C vero e SystemExit passano, un errore normale diventa la causa del KeyboardInterrupt (`raise ... from`). Il test `tests/test_unit_voice_server.py:4172` copre tutti e quattro i casi. — ok
+- `clients/voice/sessione_voce.py:183` — il permesso `_lungo_dato` si consuma alla ripetizione, quindi un solo tentativo che conta per richiesta e nessun giro. La modifica al test r504v2 è motivata: il 401 arriva prima della lettura del corpo, quindi un lungo dato 601 s prima non è un caso reale. Il nuovo test `tests/test_unit_voice_server.py:3903` uccide sia il mutante «senza scadenza» sia quello «senza consumo». — ok
+- `clients/voice/sessione_voce.py:327` e `clients/voice/sessione_voce.py:368` — `_SegnaliTrattenuti` intorno a chiudi(), poi i segnali vengono riconsegnati con `raise_signal`. In atexit col gestore di serie il processo muore col segnale dopo la POST, ed è quello che avrebbe fatto comunque. Col nostro gestore, `raise_signal` controlla i segnali in sospeso e il KeyboardInterrupt esce. — riserva R-1027S-1
+- `scripts/server/systemd/gas-telegram.service.in:21` (`TimeoutStopSec=120`) e `scripts/server/systemd/gas-telegram.service.in:24` (`SuccessExitStatus=3`) — sono coerenti con `Restart=always` e `KillMode=process`. Finché la #503 non è su main, il codice 3 non arriva e la riga non fa nulla. Il test è a `tests/test_unit_server.py:108`. — ok
 
-**Prove che ho fatto io**
-- Suite intera `tests/test_unit_voice_server.py` + `tests/test_unit_voce_ascolto.py`: 749 passati, 0 falliti (5 min 49 s).
-- Ho provato 5 mutanti miei.
-  - Uccisi: senza il raise in `__exit__`, SIG_IGN al posto di SIG_DFL, sezione attiva in ogni thread, gestore che non rimanda mai.
-  - Equivalente: senza `and not self._lungo_rifiutato` alla riga 154, la condizione resta già impedita da `_vecchio_fino` azzerato. Non è un buco nei test.
-  - Nessun mutante residuo vero. Il file originale è ripristinato.
+**Suite e mutanti**
+- voice_server + voce_ascolto + server: 789 passed, 2 skipped.
+- Mutanti miei: 9.
+  - 7 uccisi. Tra questi M8 (acquire senza tetto): il test si appende, quindi lo conto ucciso.
+  - 1 equivalente: `bool(sezioni)` è uguale a `bool(vive)` dopo `sezioni[:] = vive`.
+  - 1 equivalente non eseguito: SIG_IGN trattenuto e poi riconsegnato resta ignorato.
+- Nessun mutante resta vivo. Il file è ripristinato dall'index e l'index è intatto.
 
 **Riserve**
-- **R-1025S-1 (BASSA)**: i test di `tests/test_unit_voice_server.py:3906` assumono il SIGHUP di serie nel processo di pytest. Lanciati sotto nohup, il primo assert fallisce. Inoltre i finally (`_segnali_di_serie`) rimettono SIG_DFL invece del gestore di prima. Correzione: saltare il test se il SIGHUP è già ignorato e salvare/ripristinare il gestore originale.
-- **R-1025S-2 (COSMETICA)**: `and not self._lungo_rifiutato` in `clients/voice/sessione_voce.py:154` è ridondante. Si può togliere o lasciare con un commento che dice che la barriera vera è `_vecchio_fino` azzerato.
+- **R-1027S-1, BASSA.** Durante `_SegnaliTrattenuti` il SIGTERM non ferma il processo. L'ho visto con M8: il `timeout` esterno non riusciva a uccidere pytest e ho dovuto usare SIGKILL. L'unica barriera è il tetto `CHIUSURA_S`, e se il filo non parte (RuntimeError) la POST gira inline senza tetto: restano solo i timeout per singola operazione del socket. Va dichiarato tra i limiti.
+- **R-1027S-2, COSMETICA.** Il telaio lasciato da un `__enter__` interrotto resta referenziato in `_rimando["sezioni"]`, con dentro self e il token, finché non arriva un segnale o un'uscita di sezione con `in_attesa`.
+- **R-1027S-3, COSMETICA.** In `_entro`, un'eccezione che non deriva da Exception lanciata dentro fn (nel filo) viene riportata come TimeoutError.
 
-Restano i limiti già dichiarati: il Ctrl-C vero (SIGINT) non viene rimandato, e un'apertura col lock preso fino a 10 s fa aspettare il segnale per quel tempo.
+**Proporzione.** La complessità aggiunta è alta per delle riserve BASSE, ma è coperta da test mirati e non indebolisce i guardrail. Non vedo rischi peggiori di quelli che chiude.
 
-**Cosa non ho verificato**
-- Il comportamento con launchd vero e con la chiusura reale della finestra del Terminale sul Mac: non si riproduce qui.
-- La gara «segno consumato dalla token() di un altro filo»: dichiarata nel modulo, non riprovata.
-- La suite del kernel: codice separato dal diff.
+**Non verificato**
+- launchd vero e macOS, dove l'attesa di un lock non si interrompe coi segnali: non riproducibile qui.
+- Il comportamento su Python 3.12 o 3.14 in atexit: provato solo su 3.13.
+- La unit systemd su una VPS vera.
 
-Solo indirizzi 127.0.0.1.
-
-**Memoria**: ho aggiunto in coda a `/tmp/claude-0/-home-user-Gas/bbb95bff-21f7-5fb1-9612-e74ec6e464ca/scratchpad/wtsig2/.claude/agents/memoria_revisore.md` la riga `#1025-S — 2026-12-18 — APPROVATO CON RISERVE — …` e una lezione (il rimando del segnale va fuori dal lock; una condizione ridondante in una guardia anti-giro può non essere l'unica barriera). Il file è in stage e non committato, come chiesto. Non ho toccato `/home/user/Gas`.
+**Memoria del revisore.** Ho aggiunto la riga #1027-S più una lezione in `/tmp/claude-0/-home-user-Gas/bbb95bff-21f7-5fb1-9612-e74ec6e464ca/scratchpad/wtsig3/.claude/agents/memoria_revisore.md`. Il file è in stage e non è committato, come richiesto.
 
 ## §5 DELTA TEST DEL MOTORE
 
-- Nessuna modifica a `gas.py` né ai test del kernel; suite del kernel non rieseguita (il diff tocca solo i client voce e i loro test).
-- `tests/test_unit_voice_server.py` + `tests/test_unit_voce_ascolto.py`: 749 passed, 0 FAIL (esecutore e revisore #1025-S).
+- Nessuna modifica a `gas.py` né ai test del kernel; suite del kernel non rieseguita.
+- `tests/test_unit_voice_server.py` + `tests/test_unit_voce_ascolto.py`: 757 passed (esecutore); con `tests/test_unit_server.py` 789 passed, 2 skipped (revisore #1027-S).
 
 ## §6 STATO CI
 
-Run sul branch al momento della scrittura (`gh api repos/Gasss23/Gas/actions/runs?branch=claude/voce-sigterm-basse`):
+Run sul branch al momento della scrittura (`gh api repos/Gasss23/Gas/actions/runs?branch=claude/voce-segnali-basse`):
 
 ```
-50241752571 verifica-bot c83403bb completed skipped
-50241748560 CI c83403bb in_progress null
+50248926167 verifica-bot b29521bf completed skipped
+50248922302 CI b29521bf in_progress null
 ```
 
-- c83403bb: run (se presente sopra) del primo push del ramo.
+- b29521bf: run (se presente sopra) del primo push del ramo.
 - Commit di fine-task: run non ancora disponibile alla scrittura dell'handoff.
 
 ## §7 RISERVE APERTE
 
-- R-1025S-1 BASSA: i test sui segnali assumono il SIGHUP di serie nel processo di pytest e nei finally rimettono SIG_DFL invece del gestore di prima.
-- R-1025S-2 COSMETICA: condizione ridondante in `da_riprovare`.
-- Limiti dichiarati: segno consumato dalla token() di un altro filo, SIGINT non rimandato, kill -9, apertura col lock fino a 10 s che fa aspettare il segnale.
-- Non verificato: launchd vero e chiusura reale della finestra del Terminale sul Mac.
+- R-1027S-1 BASSA: durante la chiusura trattenuta il SIGTERM non ferma il processo; l'unica barriera è il tetto di 5 s (senza filo la POST gira senza tetto).
+- R-1027S-2, R-1027S-3 COSMETICHE: telaio trattenuto dopo un __enter__ interrotto; eccezione non Exception nel filo dell'apertura riportata come TimeoutError.
+- Limite nuovo dichiarato: un'apertura servita dal server dopo 10 s lascia una sessione aperta fino alla scadenza.
+- Non verificato: macOS (attesa di un lock e segnali), launchd, Python diverso da 3.13 in atexit, unit su una VPS vera.
