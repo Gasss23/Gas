@@ -1,14 +1,11 @@
-# Diff di sessione — 2026-12-18 — Voce: riserve basse di #498 e #499
+# Diff di sessione — 2026-12-18 — Firme a voce: riserve basse della #497
 
 File toccati (`git diff --stat 7a95201d..HEAD`):
 
-- `modules/voice/server.py`: uscita dalla memoria piena con chiave (viva, `_ricordo_fino`); testo del 429 «sessioni_piene».
-- `clients/voice/sessione_voce.py`: `da_riprovare`, «server vecchio» per 10 minuti, segno «lungo rifiutato», `chiudi`, limiti nel docstring.
-- `clients/voice/ascolto.py`: `_da_riprovare` via `da_riprovare`, `chiudi_sessione`, atexit.
-- `clients/voice/browser_server.py`: idem, ripetizioni fuori dal try, `chiudi_sessione`, atexit.
-- `tests/test_unit_voice_server.py`: test del server (uscita, R-1007S-1, orologio indietro) e dei client (vecchio, Bearer vuoto, ripetizione del proxy, chiusura).
-- `.claude/agents/memoria_revisore.md`: righe #1012-S, #1013-S, #1014-S.
-- `reports/proposta_voce_sicura.md`: R-999S-2 col terzo caso, riserve della #499 chiuse, sonda.
+- `modules/telegram/bot.py`: `_INDIRIZZO_RE` più largo (host:porta, IPv6, IP con spazi o a tre numeri) e limiti nel commento; `_togli_conferma` per foto/vocale non capito; commenti, offerta e docstring sugli inoltri; ramo morto tolto.
+- `tests/test_unit_telegram_voce.py`: test del filtro, della domanda «sì» che cade, del messaggio modificato; righe vuote.
+- `reports/design_cancello.md`: §4g con i casi nuovi e i limiti.
+- `.claude/agents/memoria_revisore.md`: righe #1015-VOCE e #1016-VOCE.
 - `reports/stato_progetto.md`: riga del ramo con review e riserve.
 - `reports/ultimo_report.md`, `reports/handoff.md`, `reports/diff_sessione.md`: report di fine task.
 
