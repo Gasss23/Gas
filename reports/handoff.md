@@ -7,7 +7,7 @@
 ## §0 DECISIONI UMANE RICHIESTE
 
 1. Merge della PR #497 (https://github.com/Gasss23/Gas/pull/497) secondo CLAUDE.md §10. Il merge autonomo esteso (PR #492) richiede, per le fette di sicurezza, il secondo passaggio OK di M1 su questa PR.
-2. PR #496 (token di sessione del server voce): secondo passaggio di M1 OK; la mergia M1 con la regola nuova.
+2. PR #496 (token di sessione del server voce): mergiata il 18-12 (1ec9cf8e).
 
 ---
 
@@ -28,18 +28,21 @@
  .claude/agents/memoria_revisore.md |   5 +++++
  modules/telegram/bot.py            |  70 +++++++++++++++++++++++++++++++++++++++++++++++++++-------------------
  reports/design_cancello.md         |  24 +++++++++++++-----------
- reports/diff_sessione.md           |  30 ++++++++++++++++++------------
+ reports/diff_sessione.md           |  29 +++++++++++++++++------------
  reports/handoff.md                 | n/d
- reports/stato_progetto.md          |   2 +-
- reports/ultimo_report.md           |  46 +++++++++++++++++-----------------------------
+ reports/stato_progetto.md          |   5 ++---
+ reports/ultimo_report.md           |  35 +++++++++++++++++------------------
  tests/test_unit_telegram_voce.py   |  82 ++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
 ```
 
-NB: la riga di `reports/handoff.md` porta `n/d` (il suo conteggio non è misurabile mentre si scrive) e la riga di totale è tolta (regola «n/d», decisione dell'operatore del 2026-10-24). Base: merge-base con main dopo il merge di main nel ramo (83df60eb).
+NB: la riga di `reports/handoff.md` porta `n/d` (il suo conteggio non è misurabile mentre si scrive) e la riga di totale è tolta (regola «n/d», decisione dell'operatore del 2026-10-24). Base: merge-base con main dopo il secondo merge di main nel ramo (1ec9cf8e).
 
 ## §3 GIT LOG --ONELINE (sessione)
 
 ```
+63b92c69 docs(fine-task): handoff della #497 dopo il secondo merge di main (#496)
+8f7f7219 Merge remote-tracking branch 'origin/main' into claude/voce-firme-basse2
+1064ba32 docs(fine-task): handoff della #497 dopo il merge di main (#488)
 3860c17b Merge remote-tracking branch 'origin/main' into claude/voce-firme-basse2
 3d1eefb4 docs(fine-task): report della fetta riserve basse dopo la #495, PR #497
 5429d31f fix(voce): esempi di IP di loopback nel commento e nel test del filtro (gate IP), review #1003-VOCE
@@ -49,7 +52,7 @@ e279e411 chore(revisore): memoria review #1002 — APPROVATO
 86ff6563 chore(revisore): memoria review #1001 — APPROVATO CON RISERVE
 ```
 
-NB: il commit di fine-task che contiene questo file non compare in questo log, per costruzione. 3860c17b è il merge di origin/main (con la #488) nel ramo, fatto per togliere il conflitto della PR.
+NB: il commit di fine-task che contiene questo file non compare in questo log, per costruzione. 3860c17b e 8f7f7219 sono i due merge di origin/main nel ramo (con la #488 e con la #496); 63b92c69 è un primo commit di fine-task partito con l'handoff non ancora aggiornato (errore dello script, corretto qui).
 
 ## §4 VERDETTO DEL REVISORE (per commit motore)
 
@@ -147,6 +150,31 @@ Rischio escluso:
 - Non ho verificato l'esito della CI di main sulla #488, né lo stato via API delle PR #490/#491/#494: in questo merge sono solo testo dei report.
 - I report di sessione tenuti dal lato del ramo (`reports/handoff.md`, `reports/ultimo_report.md`, `reports/diff_sessione.md`) li ho controllati solo per i marcatori di conflitto, non nel contenuto.
 
+Merge 8f7f7219 (origin/main con la #496 dentro il ramo), review #1006-VOCE-merge:
+
+## VERDETTO: APPROVATO CON RISERVE
+
+Review **#1006-VOCE-merge**. Riguarda il merge non ancora committato di origin/main 1ec9cf8e (porta la #496, token di sessione del server voce) nel ramo `claude/voce-firme-basse2` (PR #497, HEAD 1064ba32, base 83df60eb). Il diff staged tocca 6 file (+273/−6); lo sha256 di `git diff --cached` è 5f2f0302, uguale prima e dopo la scrittura della memoria. Worktree e indice coincidono. Nell'indice non ci sono marcatori di conflitto.
+
+Elementi esaminati:
+- `modules/telegram/bot.py:1509`: importa `_USO_FORTE_PARLATO` e `cervello_voce` da `modules.voice.server`, cioè proprio il file cambiato dalla #496. Rischio esaminato: un'interfaccia rotta dal merge. Ho confrontato server.py tra 83df60eb e origin/main: le uniche righe tolte sono le 3 dentro `_check_auth` (il controllo del token). Il resto sono solo aggiunte, e nessuna tocca i nomi importati. Inoltre bot.py è identico a HEAD (`git diff --cached HEAD` vuoto). Esito: ok.
+- `modules/telegram/bot.py:1607`: importa `parte_parlata` dal server voce. Stessa verifica, nessun cambiamento lato main. Esito: ok.
+- `tests/test_unit_telegram_voce.py:96`: importa `ISTRUZIONE_VOCE_SCHERMO` dal server, nome non toccato dalla #496. Il file di test è identico a HEAD. Esito: ok.
+- Codice di main: `modules/voice/server.py`, `tests/test_unit_voice_server.py`, `reports/roadmap.md` e `reports/proposta_voce_sicura.md` sono identici a origin/main (`git diff --cached origin/main` vuoto). Esito: ok.
+- `reports/stato_progetto.md:107` e regola 3 di `reports/lavoro_parallelo.md:23`. La riga con le riserve della #496 (R-999S-1/2, bot V-1) arriva da main ed è conservata. Rispetto a main cambia solo «PR aperte»: escono #495 e #496, entra #497. Esito: **riserva COSMETICA R-1006VM-1**. La #496 esce da «PR aperte» ma non viene aggiunta tra le mergiate (1ec9cf8e). Inoltre la sua riga di riserve dice ancora «(aperta)». Basta correggere in «(mergiata il 18-12, 1ec9cf8e)» e aggiungere la #496 all'elenco delle mergiate. Per la #495 manca già la riga tra le mergiate anche su main: è un problema che esisteva prima, segnalato ma non attribuito a questo merge.
+- `.claude/agents/memoria_revisore.md`: contiene HEAD più le righe #998 e #999-S di main con le loro due lezioni. Le righe #1001..#1004-VOCE del ramo sono conservate. Esito: ok.
+
+Test: `tests/test_unit_voice_server.py` + `tests/test_unit_telegram_voce.py` dalla worktree, 424 passati e 0 falliti (circa 5 minuti).
+
+Rischi esclusi:
+- Non ho lanciato la suite completa (kernel, sottofondo): il merge non tocca né gas.py né modules/sottofondo, che restano identici a HEAD.
+- Non ho controllato i client del server voce (app, Mac) contro il nuovo token di sessione: per dichiarazione della #496 i client non sono toccati e vanno aggiornati con una fetta a parte. Il bot Telegram non chiama il server via HTTP, importa solo funzioni.
+- Non ho controllato la bacheca né lo stato delle PR via API.
+
+Wall of Shame: il merge non contiene né slicing della storia né simulazione dei tool.
+
+Memoria: ho aggiunto la riga `#1006-VOCE-merge` in coda a /tmp/claude-0/-home-user-Gas/bbb95bff-21f7-5fb1-9612-e74ec6e464ca/scratchpad/wt497/.claude/agents/memoria_revisore.md, solo nel file sul disco: non è nell'indice e non è committata, come richiesto. Il diff staged è rimasto invariato (5f2f0302). Va aggiunta con `git add` prima del commit del merge. Il #1006 è libero sia nella memoria della worktree sia in /home/user/Gas sia su origin/main.
+
 ## §5 DELTA TEST DEL MOTORE
 
 - `tests/test_unit_kernel.py`: 1396 PASS, 0 FAIL (eseguita sul primo diff della fetta; i delta dopo toccano un controllo di `_offri_firma_a_voce`, un commento e i test della voce). Righe reali:
@@ -166,20 +194,19 @@ Rischio escluso:
 Run sul branch al momento della scrittura (`gh api repos/Gasss23/Gas/actions/runs?branch=claude/voce-firme-basse2`):
 
 ```
-50188757428 verifica-bot 3d1eefb4 completed success
-50188746372 verifica-bot 3d1eefb4 completed skipped
-50188742247 CI 3d1eefb4 completed success
-50188119492 verifica-bot 0c4a87e5 completed skipped
-50188113662 CI 0c4a87e5 completed failure
+50195186794 verifica-bot 63b92c69 in_progress null
+50195181141 CI 63b92c69 in_progress null
+50191501292 verifica-bot 1064ba32 completed success
+50191497937 CI 1064ba32 completed success
 ```
 
-- 3d1eefb4 (fine-task precedente): CI (unit-suite, handoff-check) e verifica-bot success, controllati via API il 18-12; la PR era però in conflitto con main.
-- 0c4a87e5: run CI elencata sopra.
-- 86ff6563, e279e411, d3988f0f, 5429d31f: nessuna run propria (pushati insieme a una testa successiva).
-- 3860c17b e commit di fine-task: run non ancora disponibile alla scrittura dell'handoff.
+- 1064ba32 (fine-task precedente): CI (unit-suite, handoff-check) e verifica-bot success, controllati via API il 18-12; poi la PR è tornata in conflitto col merge della #496.
+- 8f7f7219: nessuna run propria (pushato insieme a 63b92c69).
+- 63b92c69 e commit di fine-task: run elencate sopra se presenti, altrimenti run non ancora disponibile alla scrittura dell'handoff.
 
 ## §7 RISERVE APERTE
 
 - BASSA teorica #1001-VOCE: IPv6 nudi passano il filtro del testo letto a voce.
+- COSMETICA #1006-VOCE-merge (R-1006VM-1): stato della #496 «aperta» dopo il merge, corretto nel ramo.
 - COSMETICHE #1002-VOCE: mutante M6 («!= mittente») quasi equivalente; il controllo `_id_intero` del messaggio «di un altro membro» senza test; tre righe vuote prima di un `parametrize`.
 - R-995-2 BASSA (dalla #489): la firma a voce nel registro è uguale a quella coi bottoni.
