@@ -4355,3 +4355,45 @@ def test_buongiorno_nel_seguito_no(tmp_path, monkeypatch):
                                    intestazioni={"X-Gas-Seguito": "1"})
     assert "Buongiorno" not in " ".join(c.args[0] for c in tts.call_args_list)
     assert not buongiorno.gia_detto(tmp_path)
+
+
+def test_buongiorno_calcolato_una_volta_per_richiesta(tmp_path, monkeypatch):
+    """R-1046-1: il saluto si calcola alla prima chiamata della richiesta e si riusa: una firma
+    creata dal turno stesso non fa uscire il saluto dopo, a metà di una risposta già partita."""
+    from modules.voice.server import VoiceHandler
+    monkeypatch.setenv("GAS_VOCE_BUONGIORNO", "1")
+    mem = _MemFinta(0)
+    h = object.__new__(VoiceHandler)
+    h.kernel = type("K", (), {"root": tmp_path, "memory": mem})()
+    assert h._compiti_finiti() == ""  # prima del turno: niente da dire
+    mem.in_attesa = 1  # il turno ha chiesto una firma
+    assert h._compiti_finiti() == ""  # stessa richiesta: il saluto non arriva a metà
+    h2 = object.__new__(VoiceHandler)
+    h2.kernel = h.kernel
+    assert h2._compiti_finiti().startswith("Buongiorno. Hai 1 firma")  # richiesta dopo
+
+
+def test_buongiorno_coda_in_corso_pausa_e_a_orario(tmp_path, monkeypatch):
+    """R-1046-2/3: in corso, in coda, a orario (a parte, come nel mattino) e coda ferma."""
+    import modules.sottofondo as sf
+    from modules.voice import buongiorno
+    monkeypatch.setenv("GAS_VOCE_BUONGIORNO", "1")
+    ident, _ = sf.accoda(tmp_path, "uno in corso")
+    sf.metti_in_fila(tmp_path, "in fila")
+    assert buongiorno.frase(tmp_path) == "Buongiorno. Uno è in corso. In coda: 1."
+    sf._metti_in_pausa(tmp_path)
+    assert buongiorno.frase(tmp_path).endswith("In coda: 1. La coda è ferma: con /coda vedi perché.")
+    monkeypatch.setattr(sf, "resoconto", lambda root, ore=24: {
+        "ok": 0, "ko": 0, "in_corso": False, "in_fila": 0, "a_orario": 2, "in_pausa": False})
+    assert buongiorno.frase(tmp_path) == "Buongiorno. A orario: 2."
+    monkeypatch.setattr(sf, "resoconto", lambda root, ore=24: {"non_letto": True})
+    assert buongiorno.frase(tmp_path) == ""
+
+
+def test_buongiorno_segno_non_scritto_niente_file_temporaneo(tmp_path, monkeypatch):
+    """R-1046-4: se il segno non si scrive, nessun file temporaneo resta in giro."""
+    from modules.voice import buongiorno
+    import os as _os
+    monkeypatch.setattr(_os, "replace", lambda a, b: (_ for _ in ()).throw(OSError("no")))
+    buongiorno.segna_detto(tmp_path)
+    assert list(tmp_path.iterdir()) == []

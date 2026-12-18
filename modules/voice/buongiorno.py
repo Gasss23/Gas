@@ -9,6 +9,13 @@ dell'operatore del 2026-12-10): mai titoli, risposte o testo di terzi. Niente da
 nessuna frase. Detto una volta al giorno: il segno si scrive solo dopo la consegna riuscita
 (come i compiti finiti letti a voce). Interruttore: GAS_VOCE_BUONGIORNO=0 lo spegne.
 
+Limiti dichiarati (review #1046): il «giorno» è la data locale, quindi la prima attivazione
+dopo mezzanotte (anche falsa, con la stanza vuota) consuma il saluto, come per i compiti finiti
+«consegnato» non vuol dire «ascoltato»; se il segno non si scrive il saluto si ripete a ogni
+attivazione. Il server lo calcola una volta per richiesta: dove la prima chiamata arriva dopo il
+turno (formati senza voce rapida), i conti comprendono anche quello che il turno ha appena
+creato (una firma, un compito).
+
 Fail-safe §9: ogni errore dà "" e la risposta parte com'è.
 """
 
@@ -59,6 +66,14 @@ def _firme_in_attesa(memoria: Any) -> Optional[int]:
         return None
 
 
+def _ore() -> int:
+    try:
+        from modules import sottofondo
+        return int(sottofondo.RESOCONTO_ORE)
+    except Exception:
+        return 24
+
+
 def _compiti(root: Any) -> Optional[dict]:
     """Conteggi dei compiti in sottofondo (modules.sottofondo.resoconto); None se niente."""
     try:
@@ -86,15 +101,19 @@ def frase(root: Any, memoria: Any = None) -> str:
             parti.append(f"Hai {_plurale(firme, 'firma', 'firme')} in attesa su Telegram.")
         dati = _compiti(root) or {}
         ok, ko = _intero(dati.get("ok")), _intero(dati.get("ko"))
-        fila = _intero(dati.get("in_fila")) + _intero(dati.get("a_orario"))
+        fila, a_orario = _intero(dati.get("in_fila")), _intero(dati.get("a_orario"))
         if ok or ko:
-            parti.append("Compiti in sottofondo nelle ultime 24 ore: "
+            parti.append(f"Compiti in sottofondo nelle ultime {_ore()} ore: "
                          f"{_plurale(ok, 'riuscito', 'riusciti')}, "
                          f"{_plurale(ko, 'non riuscito', 'non riusciti')}.")
         if dati.get("in_corso") is True:
             parti.append("Uno è in corso.")
         if fila:
             parti.append(f"In coda: {fila}.")
+        if a_orario:  # compiti a orario (dopo la #518): a parte, come nel messaggio del mattino
+            parti.append(f"A orario: {a_orario}.")
+        if (fila or a_orario) and dati.get("in_pausa") is True:  # R-1046-3
+            parti.append("La coda è ferma: con /coda vedi perché.")
         return ("Buongiorno. " + " ".join(parti)) if parti else ""
     except Exception as e:  # §9
         log.warning("buongiorno: frase non composta: %s", type(e).__name__)
@@ -104,10 +123,16 @@ def frase(root: Any, memoria: Any = None) -> str:
 def segna_detto(root: Any) -> None:
     """Il buongiorno di oggi è stato consegnato: non si ripete fino a domani. Scrittura
     atomica; mai eccezioni."""
+    tmp = None
     try:
         percorso = Path(root) / STATO
-        tmp = percorso.with_name(f".{STATO}.tmp.{os.getpid()}")
+        tmp = percorso.with_name(f"{STATO}.tmp.{os.getpid()}")  # R-1046-4: un solo punto
         tmp.write_text(_oggi() + "\n", encoding="utf-8")
         os.replace(tmp, percorso)
     except Exception as e:
         log.warning("buongiorno: segno di oggi non scritto: %s", type(e).__name__)
+        try:
+            if tmp is not None:
+                tmp.unlink()
+        except Exception:
+            pass
