@@ -3859,36 +3859,114 @@ def test_r1014s1_il_segno_si_spegne_con_una_sessione_valida_in_cache():
     assert s.token() == "lungo" and len(apri.chiamate) == 2
 
 
-def test_r501v2_modo_server_vecchio_scaduto_niente_segno_ne_ripetizione():
-    """Bot #501 V-2: il 401 al lungo arriva quando il modo «server vecchio» è già scaduto:
-    niente ripetizione (la prossima richiesta riapre da sé) e il segno resta spento."""
+def test_r504v2_modo_server_vecchio_scaduto_si_ripete_e_il_turno_non_si_perde():
+    """Bot #504 su e717655b V-2 (era bot #501 V-2): il 401 al lungo arriva quando il modo
+    «server vecchio» è appena scaduto. Ora si ripete UNA volta passando da un'apertura: se il
+    server è stato aggiornato la ripetizione parte col token di sessione e il turno non si
+    perde; se l'apertura dà ancora 404 la ripetizione parte col Bearer vuoto (non conta)."""
     sv = _sessione_mod()
     ora = [0.0]
-    apri = _ApriFinto([(404, None), (404, None)])
+    apri = _ApriFinto([(404, None), (200, {"token": "d" * 64, "scade_tra_s": 3600})])
     s = sv.SessioneVoce("lungo", apri, adesso=lambda: ora[0])
     assert s.token() == "lungo"
     ora[0] = sv.VECCHIO_S + 1             # il modo «server vecchio» è scaduto
-    assert not s.da_riprovare("lungo") and not s._lungo_rifiutato
-    assert s.token() == "lungo" and len(apri.chiamate) == 2   # ancora 404: lungo, non ""
+    assert s.da_riprovare("lungo")        # si ripete
+    assert s.token() == "d" * 64          # la ripetizione porta la sessione: turno salvo
+    assert len(apri.chiamate) == 2
+    assert not s.da_riprovare("lungo")    # il lungo non è più quello dato da token(): no
+
+    apri = _ApriFinto([(404, None), (404, None), (404, None)])
+    ora[0] = 0.0
+    s = sv.SessioneVoce("lungo", apri, adesso=lambda: ora[0])
+    assert s.token() == "lungo"
+    ora[0] = sv.VECCHIO_S + 1
+    assert s.da_riprovare("lungo") and s.token() == ""   # ancora 404: Bearer vuoto
+    assert not s.da_riprovare("")         # e quella non si ripete: un solo tentativo che conta
+    ora[0] += 1
+    assert s.token() == "lungo" and len(apri.chiamate) == 2   # dopo: lungo, non ""
 
 
-# ── SIGTERM → Ctrl-C nei client (launchd ferma l'ascolto col SIGTERM) ──
+def test_r504v2_il_lungo_mai_dato_da_token_non_si_ripete():
+    """Senza un lungo dato da token() (_vecchio_fino a zero) un 401 al lungo non si ripete."""
+    sv = _sessione_mod()
+    s = sv.SessioneVoce("lungo", _ApriFinto([]), adesso=lambda: 0.0)
+    assert not s.da_riprovare("lungo")
 
-def test_sigterm_come_ctrl_c_diventa_keyboardinterrupt_e_poi_ignora():
+
+# ── SIGTERM e SIGHUP → Ctrl-C nei client (launchd ferma l'ascolto col SIGTERM, la finestra
+#    del Terminale chiusa manda il SIGHUP) ──
+
+def _segnali_di_serie():
+    import signal
+    for n in ("SIGTERM", "SIGHUP"):
+        signal.signal(getattr(signal, n), signal.SIG_DFL)
+
+
+@pytest.mark.parametrize("nome", ["SIGTERM", "SIGHUP"])
+def test_sigterm_come_ctrl_c_diventa_keyboardinterrupt_e_poi_di_serie(nome):
+    """Il primo segnale (SIGTERM o SIGHUP) diventa un Ctrl-C; poi tutti tornano SIG_DFL: un
+    secondo chiude subito (niente SIG_IGN, che afplay erediterebbe)."""
     import signal
     sv = _sessione_mod()
+    segnale = getattr(signal, nome)
     assert signal.getsignal(signal.SIGTERM) is signal.SIG_DFL
+    assert signal.getsignal(signal.SIGHUP) is signal.SIG_DFL
     installato = sv.sigterm_come_ctrl_c()
     try:
-        assert installato is not None and installato[0] is signal.SIG_DFL
+        assert installato is not None
+        assert installato[0] == {signal.SIGTERM: signal.SIG_DFL, signal.SIGHUP: signal.SIG_DFL}
+        assert signal.getsignal(signal.SIGHUP) is installato[1]
         with pytest.raises(KeyboardInterrupt):
-            signal.raise_signal(signal.SIGTERM)
-        assert signal.getsignal(signal.SIGTERM) is signal.SIG_IGN   # i successivi si ignorano
-        signal.raise_signal(signal.SIGTERM)                          # nessun effetto
-        sv.rimetti_sigterm(installato)       # già arrivato: resta «ignora» fino all'uscita
-        assert signal.getsignal(signal.SIGTERM) is signal.SIG_IGN
+            signal.raise_signal(segnale)
+        for s in (signal.SIGTERM, signal.SIGHUP):
+            assert signal.getsignal(s) is signal.SIG_DFL     # i successivi chiudono subito
+        sv.rimetti_sigterm(installato)       # già arrivato: restano quelli di serie
+        assert signal.getsignal(signal.SIGTERM) is signal.SIG_DFL
     finally:
-        signal.signal(signal.SIGTERM, signal.SIG_DFL)
+        _segnali_di_serie()
+
+
+def test_sigterm_come_ctrl_c_secondo_segnale_chiude_subito_senza_atexit(tmp_path):
+    """Un processo vero: il primo SIGTERM diventa un Ctrl-C, un secondo mandato durante
+    l'uscita (atexit piantato) chiude subito, con -SIGTERM; e il figlio lanciato dopo il primo
+    non eredita un «ignora»."""
+    import signal
+    import subprocess
+    radice = Path(__file__).resolve().parents[1]
+    codice = r"""
+import atexit, os, signal, subprocess, sys, time
+sys.path.insert(0, sys.argv[1])
+from clients.voice import sessione_voce as sv
+sv.sigterm_come_ctrl_c()
+def piantato():
+    print("ATEXIT", flush=True)
+    time.sleep(30)
+atexit.register(piantato)
+try:
+    print("PRONTO", flush=True)
+    time.sleep(30)
+except KeyboardInterrupt:
+    figlio = subprocess.run([sys.executable, "-c",
+        "import signal; print({signal.SIG_DFL: 'DFL', signal.SIG_IGN: 'IGN'}"
+        ".get(signal.getsignal(signal.SIGTERM), 'ALTRO'))"], capture_output=True, text=True)
+    print("FIGLIO", figlio.stdout.strip(), flush=True)
+"""
+    proc = subprocess.Popen([sys.executable, "-c", codice, str(radice)],
+                            stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
+    try:
+        _aspetta_riga(proc, "PRONTO")
+        proc.send_signal(signal.SIGTERM)
+        riga, _ = _aspetta_riga(proc, "FIGLIO")
+        assert riga.split()[1] == "DFL", riga          # nessun SIG_IGN ereditato
+        _aspetta_riga(proc, "ATEXIT")
+        t0 = time.monotonic()
+        proc.send_signal(signal.SIGTERM)
+        proc.wait(timeout=10)
+        assert proc.returncode == -signal.SIGTERM and time.monotonic() - t0 < 5
+    finally:
+        if proc.poll() is None:
+            proc.kill()
+            proc.wait()
 
 
 def test_sigterm_come_ctrl_c_rimette_il_gestore_se_non_arrivato():
@@ -3897,11 +3975,13 @@ def test_sigterm_come_ctrl_c_rimette_il_gestore_se_non_arrivato():
     installato = sv.sigterm_come_ctrl_c()
     try:
         assert signal.getsignal(signal.SIGTERM) is installato[1]
+        assert signal.getsignal(signal.SIGHUP) is installato[1]
         sv.rimetti_sigterm(installato)
         assert signal.getsignal(signal.SIGTERM) is signal.SIG_DFL
+        assert signal.getsignal(signal.SIGHUP) is signal.SIG_DFL
         sv.rimetti_sigterm(None)             # niente da rimettere: niente errori
     finally:
-        signal.signal(signal.SIGTERM, signal.SIG_DFL)
+        _segnali_di_serie()
 
 
 def test_sigterm_come_ctrl_c_non_tocca_un_altro_gestore_ne_un_altro_thread(caplog):
@@ -3909,10 +3989,17 @@ def test_sigterm_come_ctrl_c_non_tocca_un_altro_gestore_ne_un_altro_thread(caplo
     sv = _sessione_mod()
     proprio = lambda *a: None  # noqa: E731
     signal.signal(signal.SIGTERM, proprio)
+    signal.signal(signal.SIGHUP, signal.SIG_IGN)        # come sotto nohup
     try:
         assert sv.sigterm_come_ctrl_c() is None and signal.getsignal(signal.SIGTERM) is proprio
+        assert signal.getsignal(signal.SIGHUP) is signal.SIG_IGN
+        signal.signal(signal.SIGTERM, signal.SIG_DFL)   # solo il SIGHUP è di un altro
+        installato = sv.sigterm_come_ctrl_c()
+        assert list(installato[0]) == [signal.SIGTERM]
+        assert signal.getsignal(signal.SIGHUP) is signal.SIG_IGN
+        sv.rimetti_sigterm(installato)
     finally:
-        signal.signal(signal.SIGTERM, signal.SIG_DFL)
+        _segnali_di_serie()
     esiti = []
     with caplog.at_level(logging.WARNING):
         t = threading.Thread(target=lambda: esiti.append(sv.sigterm_come_ctrl_c()))
@@ -3933,8 +4020,56 @@ def test_sigterm_come_ctrl_c_fail_safe(monkeypatch, caplog):
     with caplog.at_level(logging.WARNING):
         assert sv.sigterm_come_ctrl_c() is None
         monkeypatch.setattr(sv.signal, "getsignal", rotto)
-        sv.rimetti_sigterm((signal.SIG_DFL, rotto))
+        sv.rimetti_sigterm(({signal.SIGTERM: signal.SIG_DFL}, rotto))
     assert "SIGTERM non installato" in caplog.text and "SIGTERM non rimesso" in caplog.text
+
+
+@pytest.mark.parametrize("nome", ["SIGTERM", "SIGHUP"])
+def test_r504_segnale_durante_l_apertura_aspetta_il_token_salvato(nome):
+    """Bot #504 su 6314090b V-1: il segnale arriva mentre il server sta aprendo la sessione
+    (dentro apri). Prima il KeyboardInterrupt usciva da apri: sessione aperta sul server ma
+    token mai salvato, atexit non la chiudeva. Ora aspetta la fine di token(): il token è
+    salvato, il lock libero, e chiudi() la chiude."""
+    import signal
+    sv = _sessione_mod()
+    segnale = getattr(signal, nome)
+    tok = "e" * 64
+
+    def apri(lungo):
+        os.kill(os.getpid(), segnale)        # a metà dell'apertura
+        time.sleep(0.05)                     # il gestore Python gira qui dentro
+        return 200, {"token": tok, "scade_tra_s": 3600}
+    s = sv.SessioneVoce("lungo", apri)
+    installato = sv.sigterm_come_ctrl_c()
+    try:
+        with pytest.raises(KeyboardInterrupt):
+            s.token()
+        assert s._tok == tok and not s._lock.locked()
+        assert sv._rimando == {"dentro": 0, "in_attesa": False}
+        chiusi = []
+        s.chiudi(chiusi.append)
+        assert chiusi == [tok]
+        assert signal.getsignal(signal.SIGTERM) is signal.SIG_DFL
+    finally:
+        sv.rimetti_sigterm(installato)
+        _segnali_di_serie()
+
+
+def test_r504_segnale_rimandato_solo_nel_thread_principale():
+    """In un altro thread (la conferma) la sezione non rimanda niente: lo stato non cambia."""
+    sv = _sessione_mod()
+    visti = []
+
+    def apri(lungo):
+        visti.append(dict(sv._rimando))
+        return 200, {"token": "f" * 64, "scade_tra_s": 3600}
+    s = sv.SessioneVoce("lungo", apri)
+    t = threading.Thread(target=s.token)
+    t.start()
+    t.join()
+    assert visti == [{"dentro": 0, "in_attesa": False}] and s._tok == "f" * 64
+    s.token()                               # nel principale: dentro durante, zero dopo
+    assert sv._rimando == {"dentro": 0, "in_attesa": False}
 
 
 _ASCOLTO_SIGTERM = r"""
@@ -3972,23 +4107,79 @@ sys.exit(codice)
 """
 
 
+def _lettore(proc):
+    """R-1022S-1: un filo legge le righe del figlio in una coda, così l'attesa ha un tetto
+    vero (con readline bloccante un figlio piantato lasciava il test appeso)."""
+    import queue
+    if getattr(proc, "_coda_righe", None) is None:
+        proc._coda_righe = queue.Queue()
+
+        def leggi():
+            for riga in proc.stdout:
+                proc._coda_righe.put(riga)
+            proc._coda_righe.put(None)
+        proc._filo_righe = threading.Thread(target=leggi, daemon=True)
+        proc._filo_righe.start()
+    return proc._coda_righe
+
+
 def _aspetta_riga(proc, inizio, tetto=20.0):
+    import queue
+    coda = _lettore(proc)
     fine = time.monotonic() + tetto
     righe = []
-    while time.monotonic() < fine:
-        riga = proc.stdout.readline()
-        if not riga:
+    while True:
+        resta = fine - time.monotonic()
+        if resta <= 0:
+            break
+        try:
+            riga = coda.get(timeout=resta)
+        except queue.Empty:
+            break
+        if riga is None:
             break
         righe.append(riga)
         if riga.startswith(inizio):
             return riga, righe
-    raise AssertionError(f"riga {inizio!r} non arrivata: {righe!r}")
+    raise AssertionError(f"riga {inizio!r} non arrivata in {tetto} s: {righe!r}")
 
 
-def test_sigterm_l_ascolto_esce_ordinato_e_chiude_la_sessione(tmp_path):
-    """launchd ferma com.gas.ascolto col SIGTERM: l'ascolto esce col codice 0, ferma la frase
-    che suona (afplay finto), chiude il microfono e la sessione sul server voce vero, ben
-    sotto i 20 s che launchd aspetta prima del kill."""
+def _resto(proc, tetto=20.0):
+    """Aspetta l'uscita del figlio (al più `tetto` s) e ritorna le righe non ancora lette."""
+    import queue
+    coda = _lettore(proc)
+    proc.wait(timeout=tetto)
+    proc._filo_righe.join(tetto)
+    righe = []
+    while True:
+        try:
+            riga = coda.get_nowait()
+        except queue.Empty:
+            break
+        if riga is not None:
+            righe.append(riga)
+    return "".join(righe)
+
+
+def _numero_nel_file(percorso, tetto=10.0):
+    """R-1022S-2: il pid file può esistere ancora vuoto: si rilegge finché c'è un numero."""
+    fine = time.monotonic() + tetto
+    while time.monotonic() < fine:
+        try:
+            testo = percorso.read_text().strip()
+        except OSError:
+            testo = ""
+        if testo.isdigit():
+            return int(testo)
+        time.sleep(0.05)
+    raise AssertionError(f"nessun numero in {percorso}")
+
+
+@pytest.mark.parametrize("nome", ["SIGTERM", "SIGHUP"])
+def test_sigterm_l_ascolto_esce_ordinato_e_chiude_la_sessione(tmp_path, nome):
+    """launchd ferma com.gas.ascolto col SIGTERM (a mano, la finestra chiusa manda il
+    SIGHUP): l'ascolto esce col codice 0, ferma la frase che suona (afplay finto), chiude il
+    microfono e la sessione sul server voce vero, ben sotto i 20 s che launchd aspetta."""
     import signal
     import subprocess
     radice = Path(__file__).resolve().parents[1]
@@ -4010,13 +4201,10 @@ def test_sigterm_l_ascolto_esce_ordinato_e_chiude_la_sessione(tmp_path):
         tok = riga.split()[1]
         h = server.RequestHandlerClass
         assert h.sessioni[tok] > 0
-        fine = time.monotonic() + 10
-        while not pid_file.exists() and time.monotonic() < fine:
-            time.sleep(0.05)
-        pid_afplay = int(pid_file.read_text().strip())
+        pid_afplay = _numero_nel_file(pid_file)
         t0 = time.monotonic()
-        proc.send_signal(signal.SIGTERM)
-        resto = proc.communicate(timeout=20)[0]
+        proc.send_signal(getattr(signal, nome))
+        resto = _resto(proc)
         durata = time.monotonic() - t0
         assert proc.returncode == 0, resto
         assert "MICROFONO CHIUSO" in resto and "USCITA 0" in resto
@@ -4049,9 +4237,11 @@ sys.exit(codice)
 """
 
 
-def test_sigterm_la_pagina_esce_ordinata_e_chiude_la_sessione(tmp_path):
-    """Lo stesso per il proxy della pagina (run_browser_server): SIGTERM → uscita ordinata,
-    codice 0, sessione chiusa sul server voce vero."""
+@pytest.mark.parametrize("nome", ["SIGTERM", "SIGHUP"])
+def test_sigterm_la_pagina_esce_ordinata_e_chiude_la_sessione(tmp_path, nome):
+    """Lo stesso per il proxy della pagina (run_browser_server): SIGTERM, o il SIGHUP della
+    finestra del Terminale chiusa (la pagina «prova voci» si lancia a mano) → uscita
+    ordinata, codice 0, sessione chiusa sul server voce vero."""
     import signal
     import socket
     import subprocess
@@ -4072,8 +4262,8 @@ def test_sigterm_la_pagina_esce_ordinata_e_chiude_la_sessione(tmp_path):
         assert h.sessioni[tok] > 0
         _aspetta_riga(proc, "  Ctrl-C per uscire")      # in serve_forever
         t0 = time.monotonic()
-        proc.send_signal(signal.SIGTERM)
-        resto = proc.communicate(timeout=20)[0]
+        proc.send_signal(getattr(signal, nome))
+        resto = _resto(proc)
         assert proc.returncode == 0, resto
         assert "Browser server interrotto" in resto and "USCITA 0" in resto
         assert h.sessioni[tok] < 0
