@@ -3764,3 +3764,323 @@ def test_r1012s2_dopo_una_sessione_riuscita_il_giro_si_riarma():
     assert s.token() == "b" * 64           # aggiornato: sessione aperta, giro riarmato
     assert s.da_riprovare("b" * 64)        # server rimesso vecchio (riavvio a una versione prima)
     assert s.token() == "lungo"            # 404 senza «lungo appena rifiutato»: lungo, non ""
+
+
+# ── Fetta SIGTERM dei client voce (sotto-chat di M1): bot #501 V-1 e V-2, R-1014S-1 ──
+
+def test_r501v1_errore_nella_ripetizione_di_proxy_voice_non_torna_nel_try(monkeypatch):
+    """Bot #501 V-1: come per `_inoltra_semplice`, un errore della ripetizione di
+    `_proxy_voice` (pagina chiusa) esce dalla funzione: nessuna seconda risposta d'errore."""
+    bs = _browser_server_module()
+
+    class _Resp:
+        status = 401
+
+        def read(self, *a):
+            return b"{}"
+
+        def getheader(self, *a):
+            return "application/json"
+
+    class _Conn:
+        def __init__(self, *a, **k):
+            self.sock = SimpleNamespace(settimeout=lambda *a: None)
+
+        def connect(self):
+            pass
+
+        def request(self, *a, **k):
+            pass
+
+        def getresponse(self):
+            return _Resp()
+
+        def close(self):
+            pass
+    monkeypatch.setattr(bs.http.client, "HTTPConnection", _Conn)
+
+    class _Proxy(bs.BrowserProxyHandler):
+        pass
+    _Proxy.voice_host, _Proxy.voice_port, _Proxy.token = "127.0.0.1", 1, "lungo"
+    _Proxy.voice_timeout = 5
+    _Proxy.sessione = SimpleNamespace(token=lambda: "a" * 64, da_riprovare=lambda u: True,
+                                      interrotta=lambda u, e: False)
+    h = object.__new__(_Proxy)
+    h.headers = {}
+    errori = []
+    h._send_error_json = lambda code, msg: errori.append(code)
+    vero = _Proxy._proxy_voice
+    giri = []
+
+    def ripetizione(self, body, _riprova=True):
+        giri.append(_riprova)
+        if not _riprova:
+            raise BrokenPipeError("pagina chiusa")
+        return vero(self, body, _riprova)
+    monkeypatch.setattr(_Proxy, "_proxy_voice", ripetizione)
+    with pytest.raises(BrokenPipeError):
+        h._proxy_voice(b"{}")
+    assert giri == [True, False] and errori == []
+
+
+def _vecchio_e_rifiutato(sv, apri, ora):
+    """Server vecchio (404), poi 401 al lungo: il segno «lungo appena rifiutato» è acceso."""
+    s = sv.SessioneVoce("lungo", apri, adesso=lambda: ora[0])
+    assert s.token() == "lungo" and s.da_riprovare("lungo")
+    return s
+
+
+@pytest.mark.parametrize("dopo", [(0, None), (401, None), (429, None),
+                                  (200, {"token": "corto", "scade_tra_s": 3600}),
+                                  OSError("rete")])
+def test_r1014s1_il_segno_si_spegne_se_l_apertura_non_da_ne_200_ne_404(dopo):
+    """R-1014S-1 (e COSMETICA di M1 sul 429): dopo «lungo rifiutato» l'apertura non dà né un
+    200 valido né un 404: il segno si spegne. Prima restava acceso, e la prima richiesta col
+    server vecchio, anche minuti dopo, partiva col Bearer vuoto invece che col lungo."""
+    sv = _sessione_mod()
+    ora = [0.0]
+    apri = _ApriFinto([(404, None), dopo, (404, None)])
+    s = _vecchio_e_rifiutato(sv, apri, ora)
+    assert s.token() == ""                # la ripetizione: apertura fallita, Bearer vuoto
+    ora[0] = sv.RIPROVA_S + 1             # più tardi il server risponde ancora 404
+    assert s.token() == "lungo" and len(apri.chiamate) == 3
+
+
+def test_r1014s1_il_segno_si_spegne_con_una_sessione_valida_in_cache():
+    """R-1014S-1: dopo «lungo rifiutato» token() dà una sessione già valida (aperta intanto da
+    un altro filo): il segno si spegne, il 404 dopo la sua scadenza dà di nuovo il lungo."""
+    sv = _sessione_mod()
+    ora = [0.0]
+    apri = _ApriFinto([(404, None), (404, None)])
+    s = _vecchio_e_rifiutato(sv, apri, ora)
+    s._tok, s._scade, s._durata = "c" * 64, 3600.0, 3600.0   # aperta da un altro filo
+    assert s.token() == "c" * 64 and len(apri.chiamate) == 1
+    ora[0] = 4000.0                       # scaduta: si riapre, il server è ancora vecchio
+    assert s.token() == "lungo" and len(apri.chiamate) == 2
+
+
+def test_r501v2_modo_server_vecchio_scaduto_niente_segno_ne_ripetizione():
+    """Bot #501 V-2: il 401 al lungo arriva quando il modo «server vecchio» è già scaduto:
+    niente ripetizione (la prossima richiesta riapre da sé) e il segno resta spento."""
+    sv = _sessione_mod()
+    ora = [0.0]
+    apri = _ApriFinto([(404, None), (404, None)])
+    s = sv.SessioneVoce("lungo", apri, adesso=lambda: ora[0])
+    assert s.token() == "lungo"
+    ora[0] = sv.VECCHIO_S + 1             # il modo «server vecchio» è scaduto
+    assert not s.da_riprovare("lungo") and not s._lungo_rifiutato
+    assert s.token() == "lungo" and len(apri.chiamate) == 2   # ancora 404: lungo, non ""
+
+
+# ── SIGTERM → Ctrl-C nei client (launchd ferma l'ascolto col SIGTERM) ──
+
+def test_sigterm_come_ctrl_c_diventa_keyboardinterrupt_e_poi_ignora():
+    import signal
+    sv = _sessione_mod()
+    assert signal.getsignal(signal.SIGTERM) is signal.SIG_DFL
+    installato = sv.sigterm_come_ctrl_c()
+    try:
+        assert installato is not None and installato[0] is signal.SIG_DFL
+        with pytest.raises(KeyboardInterrupt):
+            signal.raise_signal(signal.SIGTERM)
+        assert signal.getsignal(signal.SIGTERM) is signal.SIG_IGN   # i successivi si ignorano
+        signal.raise_signal(signal.SIGTERM)                          # nessun effetto
+        sv.rimetti_sigterm(installato)       # già arrivato: resta «ignora» fino all'uscita
+        assert signal.getsignal(signal.SIGTERM) is signal.SIG_IGN
+    finally:
+        signal.signal(signal.SIGTERM, signal.SIG_DFL)
+
+
+def test_sigterm_come_ctrl_c_rimette_il_gestore_se_non_arrivato():
+    import signal
+    sv = _sessione_mod()
+    installato = sv.sigterm_come_ctrl_c()
+    try:
+        assert signal.getsignal(signal.SIGTERM) is installato[1]
+        sv.rimetti_sigterm(installato)
+        assert signal.getsignal(signal.SIGTERM) is signal.SIG_DFL
+        sv.rimetti_sigterm(None)             # niente da rimettere: niente errori
+    finally:
+        signal.signal(signal.SIGTERM, signal.SIG_DFL)
+
+
+def test_sigterm_come_ctrl_c_non_tocca_un_altro_gestore_ne_un_altro_thread(caplog):
+    import signal
+    sv = _sessione_mod()
+    proprio = lambda *a: None  # noqa: E731
+    signal.signal(signal.SIGTERM, proprio)
+    try:
+        assert sv.sigterm_come_ctrl_c() is None and signal.getsignal(signal.SIGTERM) is proprio
+    finally:
+        signal.signal(signal.SIGTERM, signal.SIG_DFL)
+    esiti = []
+    with caplog.at_level(logging.WARNING):
+        t = threading.Thread(target=lambda: esiti.append(sv.sigterm_come_ctrl_c()))
+        t.start()
+        t.join()
+    assert esiti == [None] and signal.getsignal(signal.SIGTERM) is signal.SIG_DFL
+    assert "SIGTERM" not in caplog.text      # fuori dal thread principale: nemmeno un avviso
+
+
+def test_sigterm_come_ctrl_c_fail_safe(monkeypatch, caplog):
+    """§9: se il gestore non si installa (o non si rimette) resta un avviso, nessun crash."""
+    import signal
+    sv = _sessione_mod()
+
+    def rotto(*a):
+        raise ValueError("niente segnali qui")
+    monkeypatch.setattr(sv.signal, "signal", rotto)
+    with caplog.at_level(logging.WARNING):
+        assert sv.sigterm_come_ctrl_c() is None
+        monkeypatch.setattr(sv.signal, "getsignal", rotto)
+        sv.rimetti_sigterm((signal.SIG_DFL, rotto))
+    assert "SIGTERM non installato" in caplog.text and "SIGTERM non rimesso" in caplog.text
+
+
+_ASCOLTO_SIGTERM = r"""
+import os, sys, time
+sys.path.insert(0, sys.argv[1])
+from pathlib import Path
+from clients.voice import ascolto as a
+a._GAS_ROOT = Path(sys.argv[2])
+a.rilevatore_openwakeword = lambda m, **k: (lambda b: 0.0, lambda: None)
+sessioni = []
+vero_invia = a.invia_al_server
+def invia_al_server(url, sessione, timeout, seguito=False):
+    sessioni.append(sessione)
+    return vero_invia(url, sessione, timeout, seguito=seguito)
+a.invia_al_server = invia_al_server
+class Mic:
+    def blocchi(self):
+        while True:
+            time.sleep(0.08)          # come il microfono vero: un blocco ogni 80 ms
+            yield [10] * a.BLOCCO
+    def svuota(self):
+        pass
+    def chiudi(self):
+        print("MICROFONO CHIUSO", flush=True)
+a.Microfono = Mic
+class AscoltoFinto(a.Ascolto):
+    def gira(self):
+        print("SESSIONE", sessioni[0].token(), flush=True)
+        # Gas sta parlando (afplay finto) quando arriva il SIGTERM
+        self._ascolta_mentre_suona(a.riproduci_afplay(b"mp3"))
+a.Ascolto = AscoltoFinto
+codice = a.main()
+print("USCITA", codice, flush=True)
+sys.exit(codice)
+"""
+
+
+def _aspetta_riga(proc, inizio, tetto=20.0):
+    fine = time.monotonic() + tetto
+    righe = []
+    while time.monotonic() < fine:
+        riga = proc.stdout.readline()
+        if not riga:
+            break
+        righe.append(riga)
+        if riga.startswith(inizio):
+            return riga, righe
+    raise AssertionError(f"riga {inizio!r} non arrivata: {righe!r}")
+
+
+def test_sigterm_l_ascolto_esce_ordinato_e_chiude_la_sessione(tmp_path):
+    """launchd ferma com.gas.ascolto col SIGTERM: l'ascolto esce col codice 0, ferma la frase
+    che suona (afplay finto), chiude il microfono e la sessione sul server voce vero, ben
+    sotto i 20 s che launchd aspetta prima del kill."""
+    import signal
+    import subprocess
+    radice = Path(__file__).resolve().parents[1]
+    cartella = tmp_path / "bin"
+    cartella.mkdir()
+    pid_file = tmp_path / "afplay.pid"
+    afplay = cartella / "afplay"
+    afplay.write_text(f"#!/bin/sh\necho $$ > {pid_file}\nexec sleep 30\n")
+    afplay.chmod(0o755)
+    server, port = _make_server(_MockKernel(), "lungo_sigterm")
+    env = {k: v for k, v in os.environ.items() if not k.startswith("GAS_")}
+    env.update(GAS_VOICE_TOKEN="lungo_sigterm", GAS_VOICE_URL=f"http://127.0.0.1:{port}",
+               GAS_ASCOLTO_CONFERMA="0", GAS_NO_DOTENV="1",
+               PATH=f"{cartella}{os.pathsep}{os.environ.get('PATH', '')}")
+    proc = subprocess.Popen([sys.executable, "-c", _ASCOLTO_SIGTERM, str(radice), str(tmp_path)],
+                            stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, env=env)
+    try:
+        riga, _ = _aspetta_riga(proc, "SESSIONE")
+        tok = riga.split()[1]
+        h = server.RequestHandlerClass
+        assert h.sessioni[tok] > 0
+        fine = time.monotonic() + 10
+        while not pid_file.exists() and time.monotonic() < fine:
+            time.sleep(0.05)
+        pid_afplay = int(pid_file.read_text().strip())
+        t0 = time.monotonic()
+        proc.send_signal(signal.SIGTERM)
+        resto = proc.communicate(timeout=20)[0]
+        durata = time.monotonic() - t0
+        assert proc.returncode == 0, resto
+        assert "MICROFONO CHIUSO" in resto and "USCITA 0" in resto
+        assert h.sessioni[tok] < 0            # chiusa da atexit (ricordata come revocata)
+        assert durata < 10, durata
+        with pytest.raises(ProcessLookupError):
+            os.kill(pid_afplay, 0)            # la frase non resta accesa
+    finally:
+        if proc.poll() is None:
+            proc.kill()
+            proc.wait()
+        server.shutdown()
+        server.server_close()
+
+
+_PAGINA_SIGTERM = r"""
+import sys
+sys.path.insert(0, sys.argv[1])
+from pathlib import Path
+from clients.voice import browser_server as bs
+bs._GAS_ROOT = Path(sys.argv[2])
+class Sessione(bs.SessioneVoce):
+    def __init__(self, *a, **k):
+        super().__init__(*a, **k)
+        print("SESSIONE", self.token(), flush=True)
+bs.SessioneVoce = Sessione
+codice = bs.run_browser_server()
+print("USCITA", codice, flush=True)
+sys.exit(codice)
+"""
+
+
+def test_sigterm_la_pagina_esce_ordinata_e_chiude_la_sessione(tmp_path):
+    """Lo stesso per il proxy della pagina (run_browser_server): SIGTERM → uscita ordinata,
+    codice 0, sessione chiusa sul server voce vero."""
+    import signal
+    import socket
+    import subprocess
+    radice = Path(__file__).resolve().parents[1]
+    server, port = _make_server(_MockKernel(), "lungo_sigterm_pagina")
+    with socket.socket() as libero:
+        libero.bind(("127.0.0.1", 0))
+        porta_pagina = libero.getsockname()[1]
+    env = {k: v for k, v in os.environ.items() if not k.startswith("GAS_")}
+    env.update(GAS_VOICE_TOKEN="lungo_sigterm_pagina", GAS_VOICE_URL=f"http://127.0.0.1:{port}",
+               GAS_BROWSER_PORT=str(porta_pagina), GAS_NO_DOTENV="1", PYTHONUNBUFFERED="1")
+    proc = subprocess.Popen([sys.executable, "-c", _PAGINA_SIGTERM, str(radice), str(tmp_path)],
+                            stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, env=env)
+    try:
+        riga, _ = _aspetta_riga(proc, "SESSIONE")
+        tok = riga.split()[1]
+        h = server.RequestHandlerClass
+        assert h.sessioni[tok] > 0
+        _aspetta_riga(proc, "  Ctrl-C per uscire")      # in serve_forever
+        t0 = time.monotonic()
+        proc.send_signal(signal.SIGTERM)
+        resto = proc.communicate(timeout=20)[0]
+        assert proc.returncode == 0, resto
+        assert "Browser server interrotto" in resto and "USCITA 0" in resto
+        assert h.sessioni[tok] < 0
+        assert time.monotonic() - t0 < 10
+    finally:
+        if proc.poll() is None:
+            proc.kill()
+            proc.wait()
+        server.shutdown()
+        server.server_close()

@@ -30,6 +30,7 @@ Se alla chat Voce serve una modifica nella zona del Motore (per esempio un aggan
 ## Permessi di fetta (assegnati dal coordinatore M1)
 
 - **2026-12-18 — sotto-chat voce di M1, R8 fetta 4 (client che usano i token di sessione)**: M1 autorizza a toccare `clients/voice/` (ascolto del Mac, proxy della pagina) e `scripts/voce/` per questa fetta, finora esclusi per questa sotto-chat. `GAS_VOICE_SOLO_SESSIONE` resta spento di default: lo accende l'operatore dopo la prova sul Mac. Il permesso vale solo per questa fetta.
+- **2026-12-18 — sotto-chat di M1, fetta SIGTERM dei client voce (ramo `claude/voce-sigterm-client`)**: M1 assegna questa fetta su `clients/voice/` (`sessione_voce.py`, `ascolto.py`, `browser_server.py`) e sui test della voce: SIGTERM → uscita ordinata con chiusura della sessione, riserve bot #501 V-1 e V-2, R-1014S-1. Fuori: `modules/telegram/` e `scripts/` (altre PR), compreso il plist `scripts/voce/`. Il permesso vale solo per questa fetta.
 
 ## Compito della chat Mani (assegnato dall'operatore il 2026-10-21)
 

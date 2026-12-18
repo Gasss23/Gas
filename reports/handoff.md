@@ -1,164 +1,194 @@
 # HANDOFF — Dossier di fine sessione
 
-**Sessione:** 2026-12-18 — Il messaggio di un non operatore contamina la finestra anche nei turni dopo (riserva 1 di M1 sulla #494); CR isolato rifiutato nelle note
+**Sessione:** 2026-12-18 — SIGTERM nei client voce e riserve basse del bot #501
 
-Sotto-chat di M1, dopo il merge della #494 (255c177e, con #490 e #491). Ramo `claude/finestra-non-operatore`, nato dalla testa della #494 e riallineato a main 255c177e (nessuna modifica di contenuto). Fetta di sicurezza (cancello e firma): secondo passaggio di M1.
+---
 
 ## §0 DECISIONI UMANE RICHIESTE
 
-1. Merge della PR di questa fetta (numero e link nella descrizione della PR e nel messaggio a M1) dopo CI, bot, verifica esterna e secondo passaggio di M1.
-2. R-1017-1, deciso da M1 il 18-12: il lead salvato da un messaggio inoltrato, di un altro membro o modificato resta «non fidato» (niente eccezione); la conferma anche da Telegram coi bottoni e la firma è la prossima fetta.
+1. Merge della PR #504 (https://github.com/Gasss23/Gas/pull/504) secondo CLAUDE.md §10. Tocca i token di sessione: serve il secondo passaggio OK di M1.
+2. Dopo il merge, sul Mac: `git pull` in `~/Gas`, riavvio dell'ascolto e della pagina «prova voci» se è aperta.
+
+---
 
 ## §1 SCOPE & ESITO FETTE
 
-- **Riserva 1 del secondo passaggio di M1 sulla #494** (un messaggio di un non operatore arrivato in un turno prima resta nella finestra, e un «ok» dell'operatore poteva far partire `in_sottofondo` senza firma): `FATTA`. `run_turn(mittente_operatore: Optional[bool] = None)`; un False esplicito (il bot per un altro membro, un inoltro o un messaggio modificato) segna il messaggio nella storia (`CHIAVE_NON_OPERATORE`), che contamina la finestra finché c'è: `in_sottofondo` e le azioni incerte vanno alla firma anche nei turni dopo. Il segno non va ai provider, rende «INPUT ESTERNO» il riepilogo di compressione e non fidata la riflessione. None (chiamanti che non lo dicono: notte, sottofondo, turno effimero) non segna. Chiude anche la V-2 del bot #494 su d2e0d539.
-- **Verifica esterna #494 V-1 / bot #494 V-1** (CR da solo nelle note della rubrica): `FATTA`, ammesso solo prima di un a capo.
-- **Bot #494 V-3 / verifica esterna #494 V-2** (fonte della delega per la decisione 12): `FATTA`, testo di M1 nello stato (decisione 12).
-- **Conferma da Telegram dei lead non fidati coi bottoni** (richiesta di M1 su R-1017-1): `DEFERITA — prossima fetta, nello stato`.
-- **Falso rosso di `scripts/bot_esito.py`** (richiesta di M1): `DEFERITA — fetta a parte, macchina del bot`.
+- **Fetta 1 — SIGTERM nei client voce (sessione chiusa anche con launchd)**: `FATTA`
+- **Fetta 2 — Bot #501 V-1: test della ripetizione di `_proxy_voice`**: `FATTA`
+- **Fetta 3 — Bot #501 V-2, R-1014S-1, cosmetica di M1: segno «lungo rifiutato»**: `FATTA`
+- **Bot #503 V-1/V-2 (offset all'uscita, log senza tetto)**: `DEFERITA — toccano bot.py, in modifica nella #503: PR dopo il suo merge`
+
+---
 
 ## §2 GIT DIFF --STAT (sessione)
 
+BASE = d15a871c (merge-base con main dopo il merge della #505 nel ramo).
+
 ```
- .claude/agents/memoria_revisore.md |    5 ++
- gas.py                             |   57 +++++++++++++----
- modules/telegram/bot.py            |    7 +-
- reports/bacheca.md                 |    1 +
- reports/diff_sessione.md           |   20 ++----
+ .claude/agents/memoria_revisore.md |   4 ++++
+ clients/voice/ascolto.py           |  69 +++++++++++++++++++++++++++++++++++++--------------------------------
+ clients/voice/browser_server.py    |  14 ++++++++------
+ clients/voice/sessione_voce.py     |  59 +++++++++++++++++++++++++++++++++++++++++++++++++++--------
+ reports/diff_sessione.md           |  22 ++++++++++++----------
  reports/handoff.md                 | n/d
- reports/stato_progetto.md          |   15 +++--
- reports/ultimo_report.md           |   28 ++++----
- tests/test_unit_kernel.py          |   65 +++++++++++++++++++
+ reports/lavoro_parallelo.md        |   1 +
+ reports/stato_progetto.md          |   7 ++++---
+ reports/ultimo_report.md           |  28 ++++++++++++++--------------
+ tests/test_unit_voice_server.py    | 320 ++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
 ```
 
-NB: regola «n/d»: il conteggio di `reports/handoff.md` non è misurabile mentre lo si scrive, e la riga di totale è tolta. Base: `git merge-base origin/main HEAD` = 255c177e.
+NB: la riga di `reports/handoff.md` porta `n/d` (il suo conteggio non è misurabile mentre si scrive) e la riga di totale è tolta (regola «n/d», decisione dell'operatore del 2026-10-24).
 
 ## §3 GIT LOG --ONELINE (sessione)
 
 ```
-5e00087b Merge origin/main (255c177e, #494 mergiata) in claude/finestra-non-operatore
-dbbc98aa chore(revisore): memoria review #1018 — APPROVATO CON RISERVE
-d9ed3b74 feat(cancello): il messaggio di un non operatore contamina la finestra anche nei turni dopo (riserva 1 di M1 sulla #494); CR isolato rifiutato nelle note
+a48b4e5a Merge origin/main (#505) in claude/voce-sigterm-client
+e717655b docs(fine-task): handoff della #504 dopo il merge di main (#494)
+0c5f4cb7 Merge origin/main (#494) in claude/voce-sigterm-client
+818e1682 docs(fine-task): report della fetta SIGTERM nei client voce, PR #504
+b491a5bc fix(voce): SIGTERM nei client voce chiude la sessione, riserve basse del bot #501
 ```
 
 NB: il commit di fine-task che contiene questo file non compare in questo log, per costruzione.
 
 ## §4 VERDETTO DEL REVISORE (per commit motore)
 
-### Review #1017 (primo giro sul diff del commit d9ed3b74, prima delle correzioni)
+Commit b491a5bc (`clients/voice/`, `tests/test_unit_voice_server.py`): review #1022-S, verdetto integrale:
 
 ## VERDETTO: APPROVATO CON RISERVE
 
-Review #1017. Diff staged su `claude/finestra-non-operatore` (base d2e0d539), 2 file, +84/−9, sha256 del diff e3acd70f (lo stesso prima e dopo la review). Ho letto CLAUDE.md (sezioni 5, 8 e 9), lo stato (righe 1-12, 80-92, la riga 110 decisione 12 e la riga 117) e le lezioni della memoria su segni, contaminazione e test vacui.
+Review #1022-S. Fatta nel worktree /tmp/claude-0/-home-user-Gas/bbb95bff-21f7-5fb1-9612-e74ec6e464ca/scratchpad/wtsig (branch claude/voce-sigterm-client, partito da 90134ecf). Ho letto il diff staged di 6 file (+419/−47); lo sha256 del diff prima della riga in memoria inizia con 8f19438b. Letture obbligatorie fatte: CLAUDE.md §5, le sezioni voce di stato_progetto.md, la coda della memoria.
 
 **Elementi del diff esaminati**
-- `gas.py:6526`: segna il messaggio dell'utente (`history[-1]`) solo con False esplicito e in un turno dell'operatore. Ho cercato modi in cui il segno si perde. `_add_to_history` (gas.py:2659) non salva, quindi tra l'aggiunta e il segno non c'è nessuna scrittura e l'hash di base dell'unione resta coerente. La mia sonda conferma: il segno è su disco, sopravvive alla ricarica in un kernel nuovo (la finestra resta contaminata, `in_sottofondo` va alla firma) e sopravvive all'unione tra due processi (bot, poi terminale). Esito: ok.
-- `gas.py:2942`: `_finestra_e_contaminata` ora vede anche il nuovo segno. Ho controllato la compressione: `gas.py:2420` usa la stessa funzione, quindi il riepilogo esce marcato INPUT ESTERNO, nella storia compressa non resta nessun segno e la finestra col solo riepilogo è contaminata (sonda). `_get_window` e `_cap_window_chars` restituiscono gli stessi dict (`gas.py:2727`). Il segno esce dalla finestra come ogni altra contaminazione, e insieme a lui sparisce anche il testo. La risposta del turno A non può restare senza il suo messaggio user, perché la finestra parte sempre da un user. Esito: ok.
-- `gas.py:1576`: `_senza_segni_interni` toglie tutte e due le chiavi. Il payload si costruisce in un solo punto, `gas.py:6699`, che vale per tutti i provider della cascata. Nella sonda, con un client OpenAI-compatibile finto (json.dumps dei messages), la chiave non arriva mai al gratuito. Riepilogo (gas.py:2459) e trascrizione della riflessione (gas.py:5154) sono testo, senza chiavi. Esito: ok.
-- `gas.py:6454`: i tre stati. Con None, `_turno_dal_operatore` resta `is True`, cioè False come col vecchio default, e non mette nessun segno (sonda P7). Solo un False esplicito segna. Esito: ok, None non apre varchi.
-- `gas.py:5299`: la riflessione su tutta la storia. Esito: riserva, il mutante resta VIVO (vedi R-1017-2).
-- `gas.py:5875`: un `\r` non seguito da `\n` è rifiutato. Lo slicing `testo[i+1:i+2]` non va in IndexError in fondo alla stringa. `\r\r\n` è rifiutato (il primo `\r`), il CRLF passa. Il mutante che toglie la clausola è ucciso da T128h (`tests/test_unit_kernel.py:16720`). Esito: ok.
-- `tests/test_unit_kernel.py:13280` (T105g5): uccide i mutanti «segno tolto» e «contaminata senza segno». Esito: ok.
-- `tests/test_unit_kernel.py:13295` (T105g6): la parte sullo stdin è vacua (vedi R-1017-3). La chiamata diretta a `_senza_segni_interni` invece uccide il mutante «tupla senza la chiave nuova». Esito: riserva cosmetica.
+- clients/voice/sessione_voce.py:199 — `_esci` mette SIGTERM a SIG_IGN e alza KeyboardInterrupt. Rischio: un secondo SIGTERM che interrompe l'uscita o atexit. Esito: ok. Il gestore si installa solo nel thread principale e solo sopra SIG_DFL (clients/voice/sessione_voce.py:188). Se l'installazione fallisce, scrive un warning e il client si comporta come prima (§9).
+- clients/voice/sessione_voce.py:215 — `rimetti_sigterm` rimette il gestore di prima solo se c'è ancora `_esci`. Rischio: rimettere SIG_DFL durante atexit dopo il primo SIGTERM. Esito: ok (il mutante «if True» viene ucciso).
+- clients/voice/ascolto.py:1890 — gestore installato dopo `atexit.register`; `except KeyboardInterrupt` esterno a clients/voice/ascolto.py:1920, `finally rimetti_sigterm` a clients/voice/ascolto.py:1923. Rischio: KeyboardInterrupt ingoiato o ascolto lasciato rotto. Esito: ok.
+  - L'`except Exception` del giro non lo prende.
+  - L'unico `except BaseException` (clients/voice/ascolto.py:1286, RiproduzioneAfplay) pulisce e rilancia.
+  - `mic.chiudi()` resta nel finally (clients/voice/ascolto.py:1917).
+  - Il filo della conferma è daemon (clients/voice/ascolto.py:1370), quindi non blocca `threading._shutdown` prima di atexit.
+  - Il lock di SessioneVoce si libera col `with`; l'except Exception di `token()` non intercetta KeyboardInterrupt.
+  - Il test end-to-end dimostra che afplay viene fermato.
+- clients/voice/browser_server.py:492 — gestore installato prima delle print e di `serve_forever`, tutto dentro il try; restore a clients/voice/browser_server.py:502. Rischio: un SIGTERM tra la print e `serve_forever` non viene preso. Esito: ok. I fili delle richieste non c'entrano, perché il segnale arriva solo al thread principale.
+- clients/voice/sessione_voce.py:89 — il segno si spegne in testa a ogni `token()`. Conta solo nel ramo 404 (clients/voice/sessione_voce.py:122). Il lungo si riprova solo se il modo «server vecchio» è ancora valido (clients/voice/sessione_voce.py:147). Rischio: il token lungo contato due volte per il blocco dell'IP. Esito: ok, nessun ramo nuovo lo manda due volte.
+  - Dopo `da_riprovare` il modo vecchio è azzerato, quindi la ripetizione apre (404 → "") e non rimanda il lungo.
+  - Il modo vecchio scaduto non ripete più.
+  - Resta solo la gara col filo della conferma, dichiarata nel docstring (righe 21-24 dello stesso file).
+  - R-1014S-1, bot #501 V-2 e la cosmetica del 429 sono chiusi.
+- tests/test_unit_voice_server.py:4048 (e il test dell'ascolto prima): end-to-end in processo figlio con SIGTERM vero, server su 127.0.0.1, `proc.kill()` nel finally, afplay finto con `exec sleep 30`. Rischio: test instabili o processi lasciati in giro. Esito: riserva BASSA (sotto). A fine suite non restava nessun «sleep 30».
 
-**Contesto verificato a HEAD (file non toccati)**
-- `modules/telegram/bot.py:1177` forza sempre un bool. `modules/telegram/bot.py:1064` dà False per gli altri membri, gli inoltri e i messaggi modificati.
-- Gli unici altri chiamanti di `run_turn`: server voce e terminale passano True; sottofondo, notte e il turno effimero non lo passano, quindi None, nessun segno.
-- `brains/claude_cli.py:155` (`_trascrizione`) legge solo role, content, tool_calls, tool_call_id e name.
+**Riserve (tutte BASSE)**
+- R-1022S-1: `_aspetta_riga` (tests/test_unit_voice_server.py:3971) usa `readline` bloccante. Se il figlio si pianta senza scrivere, il tetto di 20 s non scatta e il test resta appeso invece di andare rosso.
+- R-1022S-2: piccole gare nei test.
+  - Il pid_file viene letto appena esiste (tests/test_unit_voice_server.py:4012). Può essere ancora vuoto: `int('')` dà ValueError, gara rarissima.
+  - La porta della pagina viene presa con bind-e-rilascia.
+  - Se il test fallisce prima del SIGTERM, l'afplay finto resta orfano fino a 30 s.
 
-**Mutanti** (suite kernel completa su un indice esportato)
-- 4 uccisi: segno tolto (T105g5), contaminata senza il segno (T105g5 e T105g6), tupla senza la chiave (T105g6), clausola `\r` tolta (T128h).
-- 1 vivo: la riflessione senza `_ha_non_operatore(self.history)`, 1418/0.
-- 2 equivalenti, sono cinture:
-  - la guardia `self._turno_sottofondo and` a `gas.py:6526`: nessun chiamante passa False nei turni effimeri, di notte o in sottofondo;
-  - l'azzeramento nel finally a `gas.py:7052`: il valore si riassegna a ogni turno (`gas.py:6454`) e si legge solo dopo.
-- Suite intatta: 1418 PASS, 0 FAIL, rieseguita da me.
-
-**Riserve**
-- **R-1017-1 BASSA**, effetti non dichiarati, provati con una sonda su HEAD e sul diff. Il segno contamina tutte le decisioni del cancello, non solo `in_sottofondo`:
-  - (a) un lead salvato da un messaggio inoltro, di un altro membro o modificato diventa «non fidato» nel DB in modo persistente (`gas.py:4127`), con avviso. Sonda: su HEAD d2e0d539 `non_fidato=0`, col diff `=1`. Resta così anche dopo /clear, finché l'operatore non lo conferma dal terminale. Probabilmente è il flusso CRM normale («inoltro il messaggio del cliente, salvalo»);
-  - (b) un messaggio modificato dall'operatore stesso contamina finché resta nella finestra (falso positivo, lato sicuro);
-  - (c) il processo in sottofondo ricarica la storia condivisa (`gas.py:6013`) e se ha in finestra un messaggio segnato manda alla firma le sue azioni incerte;
-  - (d) la riflessione resta non fidata fino a /clear.
-  Tutto va verso il lato sicuro ed è coerente col rischio di iniezione da testo di terzi, ma va scritto nello stato e nell'handoff. Il punto (a) va detto all'operatore, perché cambia l'uso del CRM.
-- **R-1017-2 BASSA**: manca un test della riflessione con un messaggio segnato fuori dalla finestra ma ancora nella storia (`esito["contaminata"]` deve essere True). Oggi il mutante è vivo.
-- **R-1017-3 COSMETICA**: in `tests/test_unit_kernel.py:13295` la parte sullo stdin non prova niente: lo stdin del forte non porterebbe la chiave nemmeno senza la pulizia. Va sostituita con un finto OpenAI-compatibile come in T103h, oppure va tolta la frase «non arriva al modello» dal nome del test.
-- **R-1017-4 COSMETICA**, docstring superate:
-  - `_senza_segni_interni`: dice «la chiave del seguito»;
-  - `_finestra_e_contaminata`: non nomina il nuovo segno;
-  - `_campo_contatto_rifiutato`: dice «note ammettono ritorno a capo»;
-  - `_risposta_del_turno` nel bot: dice «False per prudenza», ma ora False segna anche il messaggio.
-
-**Risposte alle domande**
-1. Il segno non si perde: salvataggio e ricarica, unione tra processi, compressione e finestra sono tutti provati. Ai provider non arriva, né ai gratuiti né nel riepilogo.
-2. Solo forte (`gas.py:6535`) e riflessione rimandata (`gas.py:5281`) proteggono la privacy del parlato della stanza: è la scelta A dell'operatore. Qui il rischio è l'iniezione, e la contaminazione è la leva giusta. Con `GAS_SOLO_OPUS` acceso (default) va comunque tutto a Opus. Con `GAS_SOLO_OPUS=0` un inoltro col nome di un cliente va ai gratuiti come il testo scritto dall'operatore: è un comportamento di prima e vale per tutto il testo, non è di questo diff.
-3. None non apre varchi rispetto a prima.
-4. Al bot non serve altro, passa sempre True o False.
-
-**Rischi esclusi (non verificati)**
-- Non ho provato con Telegram vero né con le forme reali degli update modificati o inoltrati, e non ho provato con `claude -p` o Groq veri: in sviluppo non si riproducono.
-- Le suite telegram, notte, sottofondo e gate non le ho rieseguite: mi fido delle 1605 passate dichiarate.
-- Non ho provato le scritture davvero concorrenti tra bot e server voce, solo l'unione in sequenza.
-- Il testo esatto della riserva (1) del secondo passaggio di M1 non l'ho trovato nel repo: ho giudicato sulla descrizione del chiamante.
-- È una fetta di sicurezza: serve il secondo passaggio prima del merge autonomo esteso.
-
-**Memoria**
-- In /home/user/Gas/.claude/agents/memoria_revisore.md ho aggiunto in coda la riga #1017 e 2 lezioni: lo stdin del forte non prova l'assenza di chiavi; un segno nuovo eredita tutti gli effetti di `_finestra_e_contaminata`.
-- La memoria NON è in staging e NON ho lanciato `scripts/commit_memoria_revisore.sh`, come mi hai chiesto: la committi tu.
-- La sonda è in /tmp/claude-0/s/503663808920/scratchpad/probe/sonda1017.py.
-
-### Review #1018 (commit d9ed3b74, delta dopo #1017)
-
-## VERDETTO: APPROVATO CON RISERVE
-
-Review #1018: secondo giro, solo sulle differenze rispetto alla #1017. Ramo `claude/finestra-non-operatore` sopra d2e0d539. Il diff staged è di 3 file, +113/−16. Lo sha256 è 2ca62c0f, uguale a quello della copia in /tmp/claude-0/s/503663808920/staged1018.diff, ed è rimasto uguale dopo la mia riga di memoria. Letture obbligatorie fatte: CLAUDE.md (sezioni 5, 8, 9), reports/stato_progetto.md (intestazione e parti sulla #494) e le lezioni recenti in memoria (le due del 18-12 sulla #1017 comprese).
-
-**Cosa cambia rispetto a e3acd70f.** L'ho confrontato con l'indice della #1017 esportato in /tmp/claude-0/s/503663808920/scratchpad/rev1017:
-- gas.py cambia solo nelle docstring: l'albero del codice senza docstring è identico.
-- bot.py rispetto a HEAD cambia solo in commenti e docstring: albero del codice senza docstring identico, quindi niente cambia nel comportamento.
-- Nei test c'è T80v2 nuovo e T105g6 riscritto.
-
-**Elementi del diff esaminati**
-- `gas.py:5302` — la riflessione considera contaminata la storia se in cronologia c'è un messaggio di un non operatore (`_ha_non_operatore(self.history)`). Rischio: il mutante «clausola tolta» era vivo nella #1017. Ho rifatto il mutante sull'indice esportato: 1418 PASS, 1 FAIL, ucciso solo da T80v2. Il dettaglio del fallimento dice `contaminata: False`, `recap_tipo: 'recap'`. **ok**, R-1017-2 chiusa.
-- `tests/test_unit_kernel.py:9515` — T80v2: il messaggio del non operatore è il più vecchio della cronologia, fuori dalla finestra di riflessione. Il controllo `_fuori80n` lo verifica e vale True nel log. Il testo non comincia col prefisso del riepilogo, quindi a contaminare è solo il segno. Rischio: test vacuo. **ok**.
-- `tests/test_unit_kernel.py:13310` — T105g6 senza la parte sullo stdin del forte, ora col nome «si toglie prima dei provider». Rischio: nome più largo della prova. Il mutante «tupla `_SEGNI_INTERNI` senza la chiave» è ucciso da T105g6. Il mutante «payload senza `_senza_segni_interni`» su `gas.py:6702` è ucciso da T103h, il test del segno del seguito a voce (`tests/test_unit_kernel.py:12855`). Ho cercato con grep le chiamate ai provider: tutte quelle di run_turn usano il payload costruito a `gas.py:6702`; la riflessione manda una trascrizione in testo; la compressione non chiama nessun modello. Quindi l'affermazione regge. **ok**, R-1017-3 chiusa.
-- `gas.py:1576`, `gas.py:2942`, `gas.py:5862` — docstring di `_senza_segni_interni` (tutte e due le chiavi), di `_finestra_e_contaminata` (nomina il segno nuovo) e di `_campo_contatto_rifiutato` (il ritorno a capo vale solo prima di un a capo, coerente con la clausola `\r`). Rischio: docstring che non corrispondono al codice. **ok**, R-1017-4 chiusa.
-- `modules/telegram/bot.py:1157` e `modules/telegram/bot.py:1178` — solo docstring e commento. Il segno nella storia c'è solo nei turni che offrono in_sottofondo: per il kernel del bot, con turno normale e storia caricata, vuol dire sempre. **ok**.
-
-**Test (sull'indice esportato, con HF_HUB_OFFLINE=1)**
-- Suite del kernel: 1419 PASS, 0 FAIL.
-- tests/test_unit_telegram_voce.py + tests/test_unit_notte.py: 466 passed.
-- Mutanti: 3 eseguiti, 3 uccisi (riflessione, tupla, payload).
-
-**Riserve**
-1. R-1017-1 BASSA, ancora aperta: gli effetti a-d (lead «non fidato» da un inoltro, messaggio modificato dall'operatore, processo in sottofondo che ricarica la storia, riflessione non fidata fino a /clear). Nel reports/stato_progetto.md del working tree non c'è ancora (grep «R-1017-» = 0). Va scritta in stato e handoff prima del fine-task e portata a M1, come avete detto. Per CLAUDE.md la riserva va tracciata nello stato perché il commit sia consentito.
+**Verifiche fatte**
+- voice_server + voce_ascolto: 741 passed.
+- 7 mutanti miei, tutti uccisi:
+  - SIG_IGN tolto;
+  - restore incondizionato;
+  - `da_riprovare` col vecchio controllo `self._vecchio_fino`;
+  - segno non spento in testa a `token()`;
+  - gestore non installato in ascolto;
+  - gestore non installato nella pagina;
+  - controllo su SIG_DFL tolto.
+- Nessun mutante resta vivo. I file sono stati rimessi come prima: nessuna modifica unstaged.
+- I chiamanti dei main (test voce_ascolto) restano verdi.
+- Nessun IP diverso da 127.0.0.1. Nessun antipattern del Wall of Shame: niente slicing della cronologia, niente tool simulati.
 
 **Rischio escluso**
-- Non ho rifatto le sonde a-d della #1017 (ricarica da disco, unione tra processi, flusso del CRM su HEAD e sul diff): il codice che le riguarda non è cambiato, l'albero senza docstring è identico. Non verificato neanche il comportamento col Telegram vero e col forte vero sul Mac: non si riproduce qui.
+Non ho provato il comportamento con launchd vero sul Mac (ExitTimeOut di 20 s, SIGTERM anche al gruppo di processi). Non è riproducibile qui. Non ho misurato il caso peggiore dichiarato di circa 17 s (lock di un'apertura fino a 10 s, più la chiusura): i test end-to-end restano sotto i 10 s solo senza un'apertura in corso.
 
 **Memoria**
-- Ho aggiunto in coda a /home/user/Gas/.claude/agents/memoria_revisore.md la riga `#1018 — 2026-12-18 — APPROVATO CON RISERVE — …` e una lezione nuova: un test che prova solo l'helper di pulizia non prova che il payload ci passi, bisogna mutare il punto in cui si costruisce il payload.
-- Il file non è in staging e non ho lanciato lo script di commit della memoria, come mi avete chiesto: la committate voi con le righe della #1017. Lo stato del working tree resta: memoria modificata, indice = 3 file, sha256 2ca62c0f.
+Ho aggiunto la riga #1022-S e una lezione in /tmp/claude-0/-home-user-Gas/bbb95bff-21f7-5fb1-9612-e74ec6e464ca/scratchpad/wtsig/.claude/agents/memoria_revisore.md. È in stage, nessun commit, come chiesto: per questo non ho lanciato `scripts/commit_memoria_revisore.sh`. Lo stage ora contiene anche questo file, quindi lo SHA del diff staged è cambiato: `segna_review_ok.sh` va lanciato dopo.
 
-Indice e mutanti esportati: /tmp/claude-0/s/503663808920/scratchpad/idx1018, /tmp/claude-0/s/503663808920/scratchpad/mut1018, /tmp/claude-0/s/503663808920/scratchpad/mut1018m2, /tmp/claude-0/s/503663808920/scratchpad/mut1018m3. Log: /tmp/claude-0/s/503663808920/scratchpad/k1018_idx.log, /tmp/claude-0/s/503663808920/scratchpad/k1018_mut.log, /tmp/claude-0/s/503663808920/scratchpad/k1018_m2.log, /tmp/claude-0/s/503663808920/scratchpad/k1018_m3.log, /tmp/claude-0/s/503663808920/scratchpad/tg1018.log.
+Commit 0c5f4cb7 (merge di origin/main 255c177e, la #494; `tests/test_unit_voice_server.py` toccato da entrambi i lati): review #1023-S-merge, verdetto integrale:
+
+## VERDETTO: APPROVATO CON RISERVE
+
+Review #1023-S-merge. È il merge in corso di origin/main 255c177e (#494) in claude/voce-sigterm-client (PR #504, HEAD 818e1682, base 90134ecf). Ho lavorato solo nel worktree /tmp/claude-0/-home-user-Gas/bbb95bff-21f7-5fb1-9612-e74ec6e464ca/scratchpad/wtsig. Controllato con ls-remote: main è ancora a 255c177e.
+
+Elementi del diff esaminati:
+- `clients/voice/sessione_voce.py:188` — `sigterm_come_ctrl_c`. Trasforma il SIGTERM in un KeyboardInterrupt, solo nel thread principale e solo se c'è il gestore di serie (SIG_DFL); dopo il primo segnale imposta SIG_IGN. In caso di errore registra un warning e prosegue (fail-safe §9). Rischio esaminato: che il merge abbia alterato il client. Il file staged è identico a HEAD, come gli altri due file di clients/voice/. Esito: ok.
+- `tests/test_unit_voice_server.py:3877` — `test_sigterm_come_ctrl_c_diventa_keyboardinterrupt_e_poi_ignora`, uno dei test del ramo, insieme a `tests/test_unit_voice_server.py:3836` (il test R-1014S-1 con parametrize). Rischio esaminato: un'unione automatica sbagliata di git su un file toccato da entrambi i lati.
+  - Rispetto a origin/main, le righe +/- del file sono identiche riga per riga a quelle del ramo (90134ecf..HEAD): 10 funzioni `def`, 17 test contando il parametrize.
+  - Rispetto a HEAD, sono identiche a quelle della #494 (90134ecf..origin/main): solo `run_turn(..., **kw)` e `mittente_operatore: True`.
+  - Nessun test nuovo del ramo finge `run_turn` senza `**kw`, quindi nessuno diventa vacuo.
+  - Esito: ok.
+- `reports/stato_progetto.md:85` — riga del ramo «PR #504» presente, con R-1022S-1/2. La riga #499+#501 ha in coda «il ramo chiude». Le righe #502, #497 e #490/#491/#494 sono quelle di main. Esito: ok, salvo la riserva qui sotto.
+
+Gli altri file:
+- handoff, ultimo_report e diff_sessione sono uguali a HEAD (regola 3).
+- Tutti gli altri file di main sono uguali a origin/main: verificato file per file con `git diff --cached --quiet`.
+- La memoria è quella di main più le 2 righe del ramo (#1022-S e la sua lezione).
+- Negli IP aggiunti c'è solo 127.0.0.1.
+
+Test:
+- `tests/test_unit_voice_server.py`: 323 passati, 0 falliti (5 min 09 s).
+- `test_unit_telegram_voce`, `voice_stt`, `voice_tts` e `voce_ascolto` (i test della #494 che toccano la voce, più l'ascolto): 826 passati, 0 falliti.
+
+Riserve:
+- **R-1023SM-1, BASSA (già presente su main):** la parte «PR aperte» dello stato (righe 82-84, testo di main) dice ancora «aperte #494, #491, #490» e «La #494 è riallineata», anche dopo il merge della #494 (255c177e). La #504 manca dall'elenco controllato via API. Da riallineare nel report.
+
+Rischi esclusi:
+- `test_unit_kernel.py`, `test_unit_sottofondo.py` e `test_unit_notte.py` non li ho rieseguiti. Quei file e il codice che provano (gas.py, sottofondo, gate) sono uguali a origin/main e il ramo non li tocca.
+- Il comportamento con launchd vero sul Mac non è verificato: in questo ambiente non si può riprodurre.
+
+Memoria: la riga #1023-S-merge è in coda a /tmp/claude-0/-home-user-Gas/bbb95bff-21f7-5fb1-9612-e74ec6e464ca/scratchpad/wtsig/.claude/agents/memoria_revisore.md, già in stage. Non ho fatto commit (merge in corso): lo fa il chiamante.
+
+Commit a48b4e5a (merge di origin/main d15a871c, la #505): review #1024-S-merge, verdetto integrale:
+
+## VERDETTO: APPROVATO CON RISERVE
+
+Review #1024-S-merge: merge in corso di origin/main d15a871c (la #505) nel ramo claude/voce-sigterm-client (PR #504, HEAD e717655b). Ho lavorato solo nel worktree /tmp/claude-0/-home-user-Gas/bbb95bff-21f7-5fb1-9612-e74ec6e464ca/scratchpad/wtsig.
+
+Elementi esaminati:
+- `clients/voice/sessione_voce.py:188`: `sigterm_come_ctrl_c`, la parte SIGTERM del ramo. Rischio controllato: che il merge l'abbia toccata o persa. Il file staged è uguale a HEAD, come anche `clients/voice/ascolto.py` e `clients/voice/browser_server.py`. Esito: ok.
+- `tests/test_unit_voice_server.py:3771`: `test_r501v1_errore_nella_ripetizione_di_proxy_voice_non_torna_nel_try`, il test del ramo per il punto V-1 del bot sulla #501. Rischio controllato: che la risoluzione del conflitto lo perda o lo mescoli col codice di main. Il file staged è uguale a HEAD (lo è anche `tests/test_unit_voice_server.py:3877`, il test del SIGTERM). Esito: ok.
+- `gas.py`, `modules/telegram/bot.py`, `tests/test_unit_kernel.py` e `reports/bacheca.md` staged sono uguali a origin/main. Esito: ok.
+- Nessun file di codice è stato toccato da entrambi i lati: in comune ci sono solo la memoria del revisore e quattro file di reports/ (handoff, ultimo_report, diff_sessione, stato_progetto). Esito: ok.
+- `reports/stato_progetto.md:83`: delle 8 righe che main aggiunge allo stato ne mancano solo 2, ed è voluto. La frase «PR aperte» è riscritta e finisce con «poi mergiata #505 (d15a871c)»; la riga «Ramo finestra-non-operatore, PR da aprire» è tolta perché la #505 è mergiata. Le righe #503 e PR #504 sono tenute (`reports/stato_progetto.md:84`, `reports/stato_progetto.md:85`). Esito: ok.
+- Memoria: è quella di main più le righe del ramo (#1022-S con la sua lezione, #1023-S-merge). Esito: ok.
+
+Test:
+- `python tests/test_unit_kernel.py` lanciato come script: 1419 PASS, 0 FAIL.
+- `tests/test_unit_telegram_voce.py`: 187 passed.
+
+Riserva:
+- R-1024SM-1, COSMETICA: la frase a `reports/stato_progetto.md:83` ripete «#502 (90134ecf)», già presente nell'elenco della stessa frase. Inoltre la #505 non ha una voce in «Su main» né righe di riserve proprie nello stato. Sul punto «righe di riserve della #505 di main tenute»: nello stato di main non ci sono righe di riserve della #505, quindi non c'era niente da tenere. La R-1017-1 BASSA (la riserva aperta della #505) manca già nello stato di main: il problema viene da main, non da questo merge.
+
+Cosa non ho verificato: i test di voice_server/voce_ascolto non li ho rieseguiti. Quei file sono byte-identici a HEAD, già revisionato nelle #1022-S e #1023-S-merge, e il codice di main non li tocca. Non ho controllato via API lo stato reale delle PR: mi sono fidato del testo della frase. Nessun IP fuori da 127.0.0.1.
+
+Ho aggiunto la riga #1024-S-merge in `/tmp/claude-0/-home-user-Gas/bbb95bff-21f7-5fb1-9612-e74ec6e464ca/scratchpad/wtsig/.claude/agents/memoria_revisore.md` e l'ho messa in stage. Nessun commit, perché il merge è in corso; nessuna lezione nuova.
 
 ## §5 DELTA TEST DEL MOTORE
 
-`PYTHONPATH=. python3 tests/test_unit_kernel.py` con `HF_HUB_OFFLINE=1` (nel container il modello di embedding non si scarica: T30e in SKIP):
-
-```
-main 255c177e (#494 mergiata):       === RIEPILOGO: 1415 PASS, 0 FAIL ===
-d9ed3b74 (questa fetta):             === RIEPILOGO: 1419 PASS, 0 FAIL ===
-```
-
-+4: T105g5, T105g6, T80v2, T128h. Un primo tentativo col default False segnava anche i turni del kernel dei test che modellano il terminale senza parametro (25 FAIL): da qui i tre stati di `mittente_operatore`. `pytest tests/test_unit_sottofondo.py tests/test_unit_telegram_voce.py tests/test_unit_notte.py tests/test_unit_gate.py`: 1605 passed (primo giro); telegram_voce + notte 466 passed dopo il delta. Nessun FAIL.
+- Nessuna modifica a `gas.py` né ai test del kernel; suite del kernel non rieseguita (il diff tocca solo i client voce e i loro test).
+- `tests/test_unit_voice_server.py` + `tests/test_unit_voce_ascolto.py`: 741 passed, 0 FAIL (esecutore e revisore #1022-S; rifatto da me dopo il merge della #494: 741 passed).
+- Dopo il merge della #494: Telegram voce, stt, tts, ascolto 826 passed (revisore #1023-S-merge).
 
 ## §6 STATO CI
 
-- `d9ed3b74`, `dbbc98aa`, `5e00087b`: nessuna run su questi SHA (pushati insieme al commit di fine-task).
-- Commit di fine-task: run non ancora disponibile alla scrittura dell'handoff.
+Run sul branch al momento della scrittura (`gh api repos/Gasss23/Gas/actions/runs?branch=claude/voce-sigterm-client`):
+
+```
+50233723636 verifica-bot e717655b completed success
+50233721416 CI e717655b completed success
+50231643270 verifica-bot 818e1682 completed success
+```
+
+- e717655b (fine-task precedente): unit-suite, handoff-check e verifica-bot success.
+- a48b4e5a (merge della #505) e commit di fine-task: run non ancora disponibili alla scrittura dell'handoff.
 
 ## §7 RISERVE APERTE
 
-- R-1017-1 BASSA (effetti verso il lato sicuro, nello stato): (a) lead «non fidato» da un messaggio inoltrato, di un altro membro o modificato, anche dopo /clear, finché l'operatore non lo conferma (decisione di M1: resta così; conferma da Telegram nella prossima fetta); (b) un messaggio modificato dall'operatore contamina finché resta nella finestra; (c) il processo in sottofondo che ricarica la storia con un messaggio segnato manda alla firma le sue azioni incerte; (d) riflessione non fidata fino a /clear.
-- Dalla #494: riserva (2) del secondo passaggio di M1 (figlio della prova che riparte da 0 col tetto a mezzanotte, bassa); limite dichiarato della decisione 12 (testo di terzi incollato dall'operatore nel suo messaggio).
+- Su 818e1682 (tutte BASSE/COSMETICHE, per la PR dopo): bot V-1 (la pagina non gira sotto launchd: chiudere il Terminale manda un SIGHUP che salta atexit), verifica esterna V-1 e secondo passaggio di M1 (dopo il primo SIGTERM gli altri sono ignorati: se l'uscita si pianta serve SIGKILL; SIG_IGN ereditato dai processi lanciati dopo), M1 (il segno si consuma se token() la chiama un altro thread; piccola finestra prima del gestore in ascolto.py), verifica esterna V-3 (tempo dei test).
+- Su e717655b, bot (BASSE, per la PR dopo): le riserve di 818e1682 stanno nel §7 e non nello stato; un 401 al lungo a modo vecchio appena scaduto non si ripete (turno perso, finestra di millisecondi); COSMETICA, «~17 s» è una stima non misurata. R-1024SM-1 COSMETICA (frase dello stato ripetuta).
+- R-1023SM-1 chiusa qui (elenco delle PR aperte ricontrollato via API).
+
+- R-1022S-1 BASSA: `_aspetta_riga` nei test end-to-end usa una lettura bloccante: un figlio piantato fa restare appeso il test.
+- R-1022S-2 BASSA: piccole gare nei test (file del pid vuoto, porta presa e rilasciata, afplay finto orfano fino a 30 s).
+- Limite dichiarato: con un altro filo che chiama `token()` per primo, la ripetizione col lungo conta un tentativo in più; il `kill -9` non chiude la sessione.
+- Non verificato: launchd vero sul Mac e il tempo reale di chiusura.

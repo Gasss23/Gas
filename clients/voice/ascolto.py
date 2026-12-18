@@ -106,10 +106,10 @@ from typing import Any, Callable, Dict, Iterable, Iterator, List, Optional, Sequ
 
 try:  # R8 fetta 4: token di sessione (stesso modulo per l'ascolto e la pagina)
     from clients.voice.sessione_voce import (PERCORSO_CHIUDI, PERCORSO_SESSIONE, SessioneVoce,
-                                             corpo_json)
+                                             corpo_json, rimetti_sigterm, sigterm_come_ctrl_c)
 except ImportError:  # avviato come script: python clients/voice/ascolto.py
     from sessione_voce import (PERCORSO_CHIUDI, PERCORSO_SESSIONE,  # type: ignore
-                               SessioneVoce, corpo_json)
+                               SessioneVoce, corpo_json, rimetti_sigterm, sigterm_come_ctrl_c)
 
 log = logging.getLogger("gas.ascolto")
 
@@ -1886,36 +1886,41 @@ def main() -> int:
     # R8 fetta 4: il token lungo serve solo ad aprire la sessione (POST /voce/sessione)
     sessione = SessioneVoce(token, apri_sessione(url))
     atexit.register(sessione.chiudi, chiudi_sessione(url))  # bot #499 V-2, best-effort
-    invia = invia_al_server(url, sessione, timeout)
-    invia_seguito = invia_al_server(url, sessione, timeout, seguito=True)
-    conferma: Callable[[], Optional[bytes]] = lambda: None
-    if conferma_attiva():
-        try:
-            conferma = Conferma(lambda: scarica_conferma(url, sessione))
-        except Exception as e:  # §9 (R-671-5): senza conferma resta il bip
-            log.warning("conferma non avviata (%s): solo bip", type(e).__name__)
-    log.info("ascolto pronto: parola «%s», server %s", descrivi_modello(chiesto, usato), url)
-    log.info("verifica della voce: %s", verifica.descrivi())
-    regolazioni = _regolazioni(verifica, modello)
-    _scrivi_regolazioni(regolazioni, verifica)
-    while True:
-        mic = None
-        try:
-            mic = Microfono()
-            Ascolto(mic.blocchi(), punteggio, invia, riproduci_afplay, bip_di_sistema,
-                    svuota=mic.svuota, azzera_rilevatore=azzera,
-                    coda_eco_s=CODA_ECO_S, subito_s=SUBITO_S,
-                    invia_seguito=invia_seguito, conferma=conferma,
-                    **regolazioni).gira()
-        except KeyboardInterrupt:
-            return 0
-        except Exception as e:  # §9: microfono staccato o simili → si riprova
-            log.warning("microfono non disponibile (%s): riprovo tra %d s",
-                        type(e).__name__, int(RIPROVA_MICROFONO_S))
-        finally:
-            if mic is not None:
-                mic.chiudi()
-        time.sleep(RIPROVA_MICROFONO_S)
+    # launchd ferma l'ascolto col SIGTERM: diventa un Ctrl-C, così atexit chiude la sessione
+    sigterm = sigterm_come_ctrl_c()
+    try:
+        invia = invia_al_server(url, sessione, timeout)
+        invia_seguito = invia_al_server(url, sessione, timeout, seguito=True)
+        conferma: Callable[[], Optional[bytes]] = lambda: None
+        if conferma_attiva():
+            try:
+                conferma = Conferma(lambda: scarica_conferma(url, sessione))
+            except Exception as e:  # §9 (R-671-5): senza conferma resta il bip
+                log.warning("conferma non avviata (%s): solo bip", type(e).__name__)
+        log.info("ascolto pronto: parola «%s», server %s", descrivi_modello(chiesto, usato), url)
+        log.info("verifica della voce: %s", verifica.descrivi())
+        regolazioni = _regolazioni(verifica, modello)
+        _scrivi_regolazioni(regolazioni, verifica)
+        while True:
+            mic = None
+            try:
+                mic = Microfono()
+                Ascolto(mic.blocchi(), punteggio, invia, riproduci_afplay, bip_di_sistema,
+                        svuota=mic.svuota, azzera_rilevatore=azzera,
+                        coda_eco_s=CODA_ECO_S, subito_s=SUBITO_S,
+                        invia_seguito=invia_seguito, conferma=conferma,
+                        **regolazioni).gira()
+            except Exception as e:  # §9: microfono staccato o simili → si riprova
+                log.warning("microfono non disponibile (%s): riprovo tra %d s",
+                            type(e).__name__, int(RIPROVA_MICROFONO_S))
+            finally:
+                if mic is not None:
+                    mic.chiudi()
+            time.sleep(RIPROVA_MICROFONO_S)
+    except KeyboardInterrupt:  # Ctrl-C o SIGTERM (launchd), anche fuori dal giro
+        return 0
+    finally:
+        rimetti_sigterm(sigterm)
 
 
 if __name__ == "__main__":

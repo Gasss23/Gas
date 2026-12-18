@@ -41,10 +41,10 @@ from typing import Any, Dict, Optional, Tuple
 
 try:  # R8 fetta 4: token di sessione (stesso modulo per l'ascolto e la pagina)
     from clients.voice.sessione_voce import (PERCORSO_CHIUDI, PERCORSO_SESSIONE, SessioneVoce,
-                                             corpo_json)
+                                             corpo_json, rimetti_sigterm, sigterm_come_ctrl_c)
 except ImportError:  # avviato come script: python clients/voice/browser_server.py
     from sessione_voce import (PERCORSO_CHIUDI, PERCORSO_SESSIONE,  # type: ignore
-                               SessioneVoce, corpo_json)
+                               SessioneVoce, corpo_json, rimetti_sigterm, sigterm_come_ctrl_c)
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s  %(levelname)s  %(message)s")
 log = logging.getLogger(__name__)
@@ -488,16 +488,18 @@ def run_browser_server() -> int:
     # V-1 bot #308: a thread, così mentre il forte lavora (fino a GAS_VOICE_TIMEOUT) la
     # pagina si ricarica lo stesso; il server voce dietro resta a un turno alla volta.
     server = ThreadingHTTPServer(("127.0.0.1", browser_port), BrowserProxyHandler)
-    print(f"✓ Gas browser client: http://127.0.0.1:{browser_port}/")
-    print(f"  → proxy verso voice server: {voice_url} (attesa massima {timeout} s)")
-    print("  Ctrl-C per uscire.")
-
+    # un SIGTERM (launchd, kill) diventa un Ctrl-C: si esce di qui e atexit chiude la sessione
+    sigterm = sigterm_come_ctrl_c()
     try:
+        print(f"✓ Gas browser client: http://127.0.0.1:{browser_port}/")
+        print(f"  → proxy verso voice server: {voice_url} (attesa massima {timeout} s)")
+        print("  Ctrl-C per uscire.")
         server.serve_forever()
     except KeyboardInterrupt:
         print("\n✓ Browser server interrotto.")
     finally:
         server.server_close()
+        rimetti_sigterm(sigterm)
 
     return 0
 
