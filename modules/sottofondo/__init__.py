@@ -493,8 +493,8 @@ def riprendi_al_boot(root: Path,
                      dormi: Callable[[float], Any] = time.sleep,
                      forte: Optional[Callable[[], bool]] = None,
                      pronto: Optional[Callable[[], Optional[str]]] = None) -> Tuple[bool, str]:
-    """R7 fetta 2: `gas.py sottofondo-riprendi`, lanciato all'avvio del computer (launchd oggi,
-    systemd sul server). Fa lo stesso controllo dell'inizio turno (`controlla`): un compito il
+    """R7 fetta 2: `gas.py sottofondo-riprendi`, lanciato all'avvio del computer e, per i compiti
+    a orario, ogni 15 minuti (launchd oggi; systemd sul server, per ora solo all'avvio). Fa lo stesso controllo dell'inizio turno (`controlla`): un compito il
     cui processo è morto col riavvio riparte subito, senza aspettare la prima interazione;
     riprese finite, oltre la durata o fermato → «ko» con avviso, come sempre. Nella frase per il
     terminale (e per il log di launchd) solo l'id e lo stato, mai il testo del compito.
@@ -1130,11 +1130,10 @@ def controlla(root: Path, avvisa: Optional[Callable[[str, Path], Any]] = None,
         logging.warning("sottofondo: controllo non riuscito: %s", e)
 
 
-def notifica_possibile(root: Path, in_piu: int = 0) -> Optional[str]:
-    """Bot #345 V-1: motivo per cui l'avviso finale NON potrebbe partire (Telegram non
-    configurato, notifiche spente, tetto del giorno già raggiunto), altrimenti None.
-    R-1030-1: `in_piu` = avvisi già promessi ad altri compiti (in corso e in fila): anche quelli
-    devono stare nel tetto del giorno, insieme al nuovo."""
+def notifiche_configurate(root: Path) -> Optional[str]:
+    """Motivo per cui un avviso NON potrà mai partire, qualunque giorno (notifiche spente,
+    Telegram non configurato), altrimenti None. Review #1041 R-1041-1: un compito a orario per
+    un altro giorno si controlla almeno così quando si accoda. Mai eccezioni."""
     try:
         from modules.telegram import avviso
         if avviso._max_giorno() <= 0:
@@ -1142,6 +1141,21 @@ def notifica_possibile(root: Path, in_piu: int = 0) -> Optional[str]:
         manca = avviso._manca_configurazione()
         if manca:
             return f"Telegram non configurato ({manca})"
+    except Exception as e:  # §9: nel dubbio niente promessa
+        return f"controllo delle notifiche non riuscito ({type(e).__name__})"
+    return None
+
+
+def notifica_possibile(root: Path, in_piu: int = 0) -> Optional[str]:
+    """Bot #345 V-1: motivo per cui l'avviso finale NON potrebbe partire (Telegram non
+    configurato, notifiche spente, tetto del giorno già raggiunto), altrimenti None.
+    R-1030-1: `in_piu` = avvisi già promessi ad altri compiti (in corso e in fila): anche quelli
+    devono stare nel tetto del giorno, insieme al nuovo."""
+    try:
+        from modules.telegram import avviso
+        motivo = notifiche_configurate(root)
+        if motivo:
+            return motivo
         fatte = avviso._uso_oggi(Path(root) / avviso.USO_FILENAME)
         if fatte is None:
             return "conto delle notifiche illeggibile"

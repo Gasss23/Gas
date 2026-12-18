@@ -4128,3 +4128,54 @@ def test_a_orario_timer_launchd_ogni_15_minuti():
     assert dati["RunAtLoad"] is True and dati["StartInterval"] == 900
     assert "gas.py sottofondo-riprendi" in dati["ProgramArguments"][-1]
     assert "KeepAlive" not in dati and dati["AbandonProcessGroup"] is True
+
+
+def test_a_orario_dentro_il_lock_parte_solo_un_pronto(tmp_path, dalla_fila):
+    """R-1041-2: l'unico compito pronto (fuori dal lock) è manomesso e la rivalida lo chiude:
+    il compito a orario fra un'ora NON parte in anticipo."""
+    a, _ = sf.metti_in_fila(tmp_path, "fra un'ora", alle=_fra(3600))
+    sf._scrivi_privato(tmp_path / sf.CARTELLA / "m1.json",
+                       {"id": "m1", "compito": "manomesso", "stato": sf.IN_ATTESA,
+                        "creato": time.time(), "contaminato": False})
+    assert sf.fila_pronta(tmp_path)
+    assert sf.avvia_prossimo(tmp_path, pronto=_PRONTO) is None and dalla_fila == []
+    assert _job(tmp_path, "m1")["stato"] == "ko" and _job(tmp_path, a)["stato"] == sf.IN_ATTESA
+
+
+def test_a_orario_tetti_separati_nella_rivalida(tmp_path, dalla_fila, monkeypatch):
+    """R-1041-3b: 4 compiti normali e 10 a orario sono tutti nei tetti: la rivalida non ne
+    chiude nessuno (un tetto unico li chiuderebbe)."""
+    monkeypatch.setenv("GAS_SOTTOFONDO_A_ORARIO", "10")
+    for i in range(4):
+        assert sf.metti_in_fila(tmp_path, f"n{i}")[0]
+    for i in range(10):
+        assert sf.metti_in_fila(tmp_path, f"o{i}", alle=_fra(3600 + i))[0]
+    assert len(sf._fila_valida(tmp_path, sf.in_fila(tmp_path))) == 14
+    assert all(j["stato"] == sf.IN_ATTESA for j in sf.in_fila(tmp_path))
+
+
+def test_a_orario_scaduto_e_vecchio_si_cancella(tmp_path, dalla_fila, monkeypatch):
+    """R-1041-3c: un compito a orario mai partito, con l'ora passata da più di un giorno e il
+    file vecchio, si cancella come gli altri (contiene dati dell'operatore)."""
+    monkeypatch.setenv("GAS_SOTTOFONDO_GIORNI", "1")
+    a, _ = sf.metti_in_fila(tmp_path, "scaduto", alle=_fra(3600))
+    job = _job(tmp_path, a)
+    job["alle"] = time.time() - 2 * 86400
+    sf._scrivi_compito(tmp_path, job)
+    vecchio = time.time() - 3 * 86400
+    os.utime(tmp_path / sf.CARTELLA / f"{a}.json", (vecchio, vecchio))
+    sf._pulisci_vecchi(tmp_path)
+    assert not (tmp_path / sf.CARTELLA / f"{a}.json").exists()
+
+
+def test_notifiche_configurate(monkeypatch, tmp_path):
+    """R-1041-1: le cause che valgono ogni giorno (spente, Telegram non configurato)."""
+    from modules.telegram import avviso
+    monkeypatch.setattr(avviso, "_max_giorno", lambda: 0)
+    assert "spente" in sf.notifiche_configurate(tmp_path)
+    monkeypatch.setattr(avviso, "_max_giorno", lambda: 5)
+    monkeypatch.setattr(avviso, "_manca_configurazione", lambda: "TELEGRAM_BOT_TOKEN mancante")
+    assert "non configurato" in sf.notifiche_configurate(tmp_path)
+    assert "non configurato" in sf.notifica_possibile(tmp_path)
+    monkeypatch.setattr(avviso, "_manca_configurazione", lambda: None)
+    assert sf.notifiche_configurate(tmp_path) is None

@@ -6286,6 +6286,17 @@ class GasKernel:
         if alle is not None:
             try:
                 from modules import sottofondo
+                # R-1041-1: niente promessa di un avviso che non potrà mai partire; per un
+                # compito di oggi anche le notifiche rimaste oggi, come per gli altri
+                if alle < sottofondo._fine_di_oggi():
+                    aperti = sottofondo.compiti_aperti(self.root)
+                    motivo = (sottofondo.notifica_possibile(self.root, in_piu=aperti) if aperti
+                              else sottofondo.notifica_possibile(self.root))
+                else:
+                    motivo = sottofondo.notifiche_configurate(self.root)
+                if motivo:
+                    return (f"Operazione negata: non potrei avvisare l'operatore alla fine "
+                            f"({motivo}): niente compito a orario. Dillo all'operatore.")
                 return self._in_fila_sottofondo(sottofondo, args.get("compito"),
                                                 bool(getattr(self, "_turno_voce", False)),
                                                 bool(firmata), alle=alle)

@@ -17085,12 +17085,14 @@ print("\n--- T132: compiti a orario ---")
 import modules.sottofondo as _sf132
 from datetime import timedelta
 from gas import _orario_sottofondo
-_salvati132 = (os.environ.get("GAS_CLAUDE_CLI"), _sf132.avvia, _sf132.notifica_possibile)
+_salvati132 = (os.environ.get("GAS_CLAUDE_CLI"), _sf132.avvia, _sf132.notifica_possibile,
+               _sf132.notifiche_configurate)
 try:
     os.environ["GAS_CLAUDE_CLI"] = "1"
     _avv132 = []
     _sf132.avvia = lambda root, ident, popen=None: _avv132.append(ident)
     _sf132.notifica_possibile = lambda root, in_piu=0: None
+    _sf132.notifiche_configurate = lambda root: None
     _k132 = kernel_tmp()
     _k132._turno_sottofondo = True
     _domani132 = (datetime.now() + timedelta(days=1)).replace(second=0, microsecond=0)
@@ -17125,6 +17127,21 @@ try:
           and _orario_sottofondo("  ") == (None, "") and _orario_sottofondo(None) == (None, "")
           and _orario_sottofondo(8)[0] is None and "non valido" in _orario_sottofondo(8)[1],
           str(_sint132))
+    # g) R-1041-1: notifiche che non potranno mai partire → niente compito a orario
+    _sf132.notifiche_configurate = lambda root: "Telegram non configurato (test)"
+    _o132g = _k132._in_sottofondo({"compito": "x", "alle": _txt132})
+    _sf132.notifiche_configurate = lambda root: None
+    _oggi132 = []
+    _sf132.notifica_possibile = lambda root, in_piu=0: _oggi132.append(in_piu) or "tetto (test)"
+    _o132g2 = _k132._in_sottofondo({"compito": "x", "alle": (datetime.now() + timedelta(
+        minutes=5)).strftime("%Y-%m-%d %H:%M")})
+    _sf132.notifica_possibile = lambda root, in_piu=0: None
+    _vicino132 = (datetime.now() + timedelta(minutes=5)).date() == datetime.now().date()
+    check("T132g compito a orario con le notifiche spente o non configurate: rifiutato; per "
+          "oggi conta anche il tetto delle notifiche di oggi",
+          "non configurato" in _o132g and len(_sf132.in_fila(_k132.root)) == 2
+          and (not _vicino132 or ("tetto (test)" in _o132g2 and len(_oggi132) == 1)),
+          f"{_o132g} | {_o132g2} | {_oggi132}"[:300])
     _diario132 = _k132._riassumi_args("in_sottofondo", {"compito": "abc", "alle": _txt132})
     check("T132e nel diario solo la lunghezza e «a orario», mai il testo né l'ora",
           _diario132 == "compito=3 caratteri a orario", _diario132)
@@ -17170,6 +17187,7 @@ except Exception as _e132x:
     check("T132 blocco senza eccezioni", False, repr(_e132x) + _tb132.format_exc()[-800:])
 finally:
     _sf132.avvia, _sf132.notifica_possibile = _salvati132[1], _salvati132[2]
+    _sf132.notifiche_configurate = _salvati132[3]
     if _salvati132[0] is None:
         os.environ.pop("GAS_CLAUDE_CLI", None)
     else:

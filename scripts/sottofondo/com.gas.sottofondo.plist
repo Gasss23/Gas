@@ -11,8 +11,12 @@
      il giro di notte. Senza, il compito non viene toccato e riparte alla prima interazione.
      Compiti a orario (M1, 18-12): lo stesso comando gira anche ogni 15 minuti
      (StartInterval 900), così un compito messo in coda per un'ora precisa («domani alle 8»)
-     parte da solo anche se nessuno scrive a Gas. Senza compiti pronti il giro non aspetta
-     la rete né il cervello forte e finisce subito.
+     parte da solo anche se nessuno scrive a Gas (con un ritardo fino a 15 minuti). Senza
+     compiti pronti il giro non aspetta la rete né il cervello forte e finisce subito.
+     Il giro fa tutto il controllo d'inizio turno (review #1041 R-1041-4): un compito col
+     processo morto riparte entro 15 minuti (con avviso, dentro le riprese massime) e un
+     compito in fila fermato dal tetto del forte o delle notifiche riparte da solo quando il
+     tetto si libera (dopo mezzanotte). Il log cresce di una riga a giro (non ruota).
      Niente KeepAlive: non resta acceso. AbandonProcessGroup: il compito ripreso non viene
      chiuso da launchd quando il comando finisce.
      Installazione: sostituisci TUO_UTENTE col tuo nome utente del Mac, poi

@@ -3744,3 +3744,12 @@ def test_giro_manda_i_compiti_in_sottofondo_su_telegram(monkeypatch, dirs):
     assert testi and all("Compiti in sottofondo, ultime 24 ore: riusciti 1 · non riusciti 1"
                          in t for t in testi)
     assert not any("phishing" in t or "NON FIDATA" in t or "titolo d1" in t for t in testi)
+
+
+def test_resoconto_pausa_con_soli_compiti_a_orario(tmp_path):
+    """R-1041-3a: con in attesa solo compiti a orario la pausa si dice lo stesso."""
+    assert _sf.metti_in_fila(tmp_path, "a orario", alle=_time.time() + 3600)[0]
+    _sf._metti_in_pausa(tmp_path)
+    dati = _sf.resoconto(tmp_path)
+    assert dati["in_fila"] == 0 and dati["a_orario"] == 1 and dati["in_pausa"] is True
+    assert "coda in pausa" in notte.righe_sottofondo(dati)[1]
