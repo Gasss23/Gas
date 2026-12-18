@@ -1,20 +1,22 @@
-# Ultimo report — 2026-12-18 — buongiorno a voce (PR #520)
+# Ultimo report — 2026-12-18 — buongiorno a voce senza doppioni (PR #521)
 
 ## DECISIONI UMANE RICHIESTE
 
-1. Merge della PR #520 secondo CLAUDE.md §10 (la mergia M1). Non tocca `scripts/` né i file della #518/#519; tocca `modules/voice/server.py` come la #509 aperta, ma in punti diversi (innesto minimo).
-2. Dopo il merge, sul Mac: `git pull` in `~/Gas` e riavvio del server voce (e dell'ascolto). Il buongiorno è acceso di default; per spegnerlo `GAS_VOCE_BUONGIORNO=0` nel `.env`.
+1. Merge della PR #521 secondo CLAUDE.md §10 (la mergia M1). Tocca solo `modules/voice/buongiorno.py`, due righe di `modules/voice/server.py` (fuori da `do_POST`, che cambia la #509) e i test della voce.
+2. Dopo il merge, sul Mac: `git pull` in `~/Gas` e riavvio del server voce e dell'ascolto (`com.gas.voce.server`, `com.gas.ascolto`).
 
 ## Esito
 
-- **Buongiorno a voce**: `FATTA` — alla prima attivazione vocale del giorno, prima della risposta, Gas dice da solo firme in attesa su Telegram e compiti in sottofondo delle ultime 24 ore (riusciti, non riusciti, in corso, in coda, a orario, coda ferma); solo numeri e frasi fisse; detto una volta al giorno, segnato solo dopo la consegna; mai nel seguito.
-- **Interruttore** (richiesta di M1): `FATTA` — `GAS_VOCE_BUONGIORNO=0`.
-- **Riga in bacheca per la chat voce** (richiesta di M1): `FATTA`.
-- **Riserve della review #1046**: `FATTA` (saluto calcolato una volta per richiesta, test di coda e in corso, coda ferma, compiti a orario a parte, file temporaneo, limiti dichiarati).
+- **Niente doppioni** (bot #520 V-3): `FATTA` — i compiti che la stessa risposta dice uno per uno non si contano anche nel buongiorno; si tolgono solo quelli che il conto comprende (stessa finestra di tempo, R-1048-1).
+- **Cache del saluto azzerata a consegna fatta** (R-1047-1): `FATTA` — senza toccare `do_POST`.
+- **Test** (R-1047-2, R-1048-2, bot #520 V-2 in parte): `FATTA` — «niente da dire non scrive il segno», ramo «ko», sola parola di attivazione.
+- **Ramo MP3 unico senza test**: `DEFERITA — l'helper dei test legge solo risposte testuali`.
 
-Review: #1046, #1047 APPROVATO CON RISERVE.
+Review: #1048, #1049 APPROVATO CON RISERVE.
 
-Test: suite della voce 1264 passed sul primo commit; voice_server + cassetta 566 passed dopo le correzioni.
+Test: voice_server + cassetta + voice_contesto 571 passed sul primo commit, 572 passed sull'head 8296f193 (nessun FAIL).
+
+Riserve aperte (in `reports/stato_progetto.md`): R-1049-1 BASSA (finestra della sottrazione provata solo agli estremi), R-1049-2 e R-1048-3 COSMETICHE, R-1047-3/4 COSMETICHE dalla #520.
 
 ## Anomalie
 
