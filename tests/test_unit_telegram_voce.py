@@ -1475,8 +1475,8 @@ def test_coda_e_ferma_dall_operatore(tg, monkeypatch, testo, atteso):
     svuota la coda; risponde il codice, nessun turno del modello."""
     from modules import sottofondo
     chiamate = []
-    monkeypatch.setattr(sottofondo, "elenco_coda",
-                        lambda root: chiamate.append(("coda", root)) or "ELENCO CODA")
+    monkeypatch.setattr(sottofondo, "elenco_coda", lambda root, titoli=True: chiamate.append(
+        ("coda", root)) or ("ELENCO CODA" if titoli else "SENZA TITOLI"))
     monkeypatch.setattr(sottofondo, "ferma", lambda root, avvisa=None: chiamate.append(
         ("ferma", root)) or (avvisa("x", root) is None and (True, "FERMATO")))
     k = Kernel("ok")
@@ -1507,3 +1507,15 @@ def test_coda_solo_comando_nudo(testo, monkeypatch):
     monkeypatch.setattr(bot, "_BOT_USERNAME", "GasBot")
     assert bot.comando_coda(testo) is None
     assert bot.comando_coda("/ferma@GasBot") == "ferma" and bot.comando_coda(None) is None
+
+
+def test_coda_in_un_gruppo_senza_titoli(tg, monkeypatch):
+    """Secondo passaggio di M1 sulla #513: in un gruppo /coda dà solo i numeri (i titoli dei
+    compiti li vedrebbero tutti i membri)."""
+    from modules import sottofondo
+    monkeypatch.setattr(sottofondo, "elenco_coda",
+                        lambda root, titoli=True: "TITOLI" if titoli else "SOLO NUMERI")
+    k = Kernel("ok")
+    msg = {"chat": {"id": CHAT, "type": "group"}, "text": "/coda", "from": {"id": CHAT}}
+    bot._handle_update(BASE, {"update_id": 13, "message": msg}, {CHAT}, k)
+    assert tg["testi"] == ["SOLO NUMERI"] and k.turni == []

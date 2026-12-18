@@ -1154,7 +1154,10 @@ def _handle_update(base_url: str, upd: Dict[str, Any],
                 from modules import sottofondo
                 radice = Path(getattr(kernel, "root", None) or os.getcwd()).resolve()
                 if coda == "coda":
-                    risposta = sottofondo.elenco_coda(radice)
+                    # Secondo passaggio di M1 sulla #513: in un gruppo i titoli dei compiti
+                    # li vedrebbero tutti i membri: lì solo i numeri
+                    privata = (msg.get("chat") or {}).get("type") in (None, "private")
+                    risposta = sottofondo.elenco_coda(radice, titoli=privata)
                 else:
                     # R-1030-5: la risposta qui basta, niente secondo avviso nella stessa chat
                     risposta = sottofondo.ferma(radice, lambda testo, root: None)[1]

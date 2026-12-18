@@ -141,6 +141,9 @@ _DENY_PREFIXES: tuple[str, ...] = (
     # già dati, esiti già detti a voce)
     ".gas_richieste_esiti", ".gas_richieste_comandi", ".gas_richieste_letti_voce",
     ".gas_notifiche_uso",  # il conto del tetto delle notifiche all'operatore (R6)
+    # Secondo passaggio di M1 sulla #513: la coda dei compiti in sottofondo (compiti
+    # dell'operatore, chiave del segno «pulito», pausa): mai letta né scritta dal modello
+    ".gas_sottofondo",
     ".env",
     "gas.py",
     "brains",
