@@ -17077,6 +17077,104 @@ finally:
     else:
         os.environ["GAS_CLAUDE_CLI"] = _salvati131[0]
 
+# ---------- T132: compiti a orario (sotto-chat di M1, 18-12) ----------
+# «Domani alle 8 fai X»: con «alle» il compito va in coda con l'ora firmata e parte da solo a
+# quell'ora; la firma si valuta quando si accoda (con la firma resta contaminato), come per
+# ogni compito in coda; un compito a orario non ancora arrivato non fa aspettare quelli nuovi.
+print("\n--- T132: compiti a orario ---")
+import modules.sottofondo as _sf132
+from datetime import timedelta
+from gas import _orario_sottofondo
+_salvati132 = (os.environ.get("GAS_CLAUDE_CLI"), _sf132.avvia, _sf132.notifica_possibile)
+try:
+    os.environ["GAS_CLAUDE_CLI"] = "1"
+    _avv132 = []
+    _sf132.avvia = lambda root, ident, popen=None: _avv132.append(ident)
+    _sf132.notifica_possibile = lambda root, in_piu=0: None
+    _k132 = kernel_tmp()
+    _k132._turno_sottofondo = True
+    _domani132 = (datetime.now() + timedelta(days=1)).replace(second=0, microsecond=0)
+    _txt132 = _domani132.strftime("%Y-%m-%d %H:%M")
+    _o132a = _k132._in_sottofondo({"compito": "rapporto vendite", "alle": _txt132})
+    _o132a2 = _k132._in_sottofondo({"compito": "altro a orario", "alle": _txt132}, firmata=True)
+    _fila132 = _sf132.in_fila(_k132.root)
+    check("T132a con «alle» il compito va in coda con l'ora firmata anche col posto libero "
+          "(nessun avvio adesso); con la firma resta contaminato; la risposta dice l'ora",
+          _o132a.startswith("Compito messo in coda per le") and not _avv132
+          and len(_fila132) == 2 and _fila132[0]["alle"] == _domani132.timestamp()
+          and _fila132[0]["contaminato"] is False and _fila132[1]["contaminato"] is True
+          and all(_sf132.compito_firmato(_k132.root, j) for j in _fila132)
+          and _sf132.ora_leggibile(_domani132.timestamp()) in _o132a,
+          f"{_o132a} | {_o132a2} | {_fila132}"[:400])
+    _o132b = _k132._in_sottofondo({"compito": "subito"})
+    check("T132b un compito a orario non ancora arrivato non fa aspettare un compito nuovo: "
+          "parte subito",
+          _o132b.startswith("Compito avviato") and len(_avv132) == 1, f"{_o132b} | {_avv132}")
+    _o132c = _k132._in_sottofondo({"compito": "x", "alle": "domani alle 8"})
+    _o132d = _k132._in_sottofondo({"compito": "x", "alle": (datetime.now() - timedelta(
+        hours=1)).strftime("%Y-%m-%d %H:%M")})
+    _o132e = _k132._in_sottofondo({"compito": "x", "alle": (datetime.now() + timedelta(
+        days=8)).strftime("%Y-%m-%d %H:%M")})
+    check("T132c orario illeggibile, passato o oltre i 7 giorni: rifiuto detto al modello, "
+          "niente in coda",
+          "orario non valido" in _o132c and "già passato" in _o132d and "7 giorni" in _o132e
+          and len(_sf132.in_fila(_k132.root)) == 2, f"{_o132c} | {_o132d} | {_o132e}"[:400])
+    _sint132 = _orario_sottofondo("2026-12-19T08:00")
+    check("T132d parser: forma con la T accettata, vuoto = nessun orario, numero rifiutato",
+          _sint132[0] == datetime(2026, 12, 19, 8, 0).timestamp() and _sint132[1] == ""
+          and _orario_sottofondo("  ") == (None, "") and _orario_sottofondo(None) == (None, "")
+          and _orario_sottofondo(8)[0] is None and "non valido" in _orario_sottofondo(8)[1],
+          str(_sint132))
+    _diario132 = _k132._riassumi_args("in_sottofondo", {"compito": "abc", "alle": _txt132})
+    check("T132e nel diario solo la lunghezza e «a orario», mai il testo né l'ora",
+          _diario132 == "compito=3 caratteri a orario", _diario132)
+    # f) §7: round-trip agentico, il turno non si ferma dopo la chiamata con «alle»
+    import subprocess as _sp132
+    _reg132 = []
+    _CCC132 = gas.ClaudeCliClient
+
+    def _cli132(risposte):
+        it = iter(risposte)
+
+        def _run(cmd, stdin, cwd, env, timeout):
+            f = cmd[cmd.index("--system-prompt-file") + 1]
+            _reg132.append(Path(f).read_text(encoding="utf-8"))
+            return _sp132.CompletedProcess(cmd, 0, stdout=json.dumps({
+                "type": "result", "subtype": "success", "is_error": False,
+                "structured_output": next(it),
+                "usage": {"input_tokens": 10, "output_tokens": 3}}), stderr="")
+        return lambda timeout=None, **kw: _CCC132(timeout=timeout, binario="claude",
+                                                  runner=_run, **kw)
+    try:
+        gas.ClaudeCliClient = _cli132([
+            {"testo": "", "chiamate": [{"nome": "in_sottofondo", "argomenti": {
+                "compito": "COMPITO-132 rapporto vendite", "alle": _txt132}}]},
+            {"testo": "Lo faccio domani a quell'ora e ti avviso.", "chiamate": []}])
+        _k132f = kernel_tmp()
+        _ev132 = list(_k132f.run_turn("domani a quest'ora fammi il rapporto", cervello="forte",
+                                      mittente_operatore=True))
+    finally:
+        gas.ClaudeCliClient = _CCC132
+    _res132 = [e["output"] for e in _ev132 if e["type"] == "tool_res"]
+    _fila132f = _sf132.in_fila(_k132f.root)
+    check("T132f round-trip: in_sottofondo con «alle» mette il compito a orario in coda e il "
+          "turno continua fino alla risposta finale; lo strumento spiega «alle» al modello",
+          len(_res132) == 1 and _res132[0].startswith("Compito messo in coda per le")
+          and [e["content"] for e in _ev132 if e["type"] == "final"]
+          == ["Lo faccio domani a quell'ora e ti avviso."]
+          and len(_fila132f) == 1 and _fila132f[0].get("alle") == _domani132.timestamp()
+          and "COMPITO-132" in _fila132f[0]["compito"] and _reg132 and "«alle»" in _reg132[0]
+          and not _avv132[1:], f"{_res132} | {_ev132}"[:400])
+except Exception as _e132x:
+    import traceback as _tb132
+    check("T132 blocco senza eccezioni", False, repr(_e132x) + _tb132.format_exc()[-800:])
+finally:
+    _sf132.avvia, _sf132.notifica_possibile = _salvati132[1], _salvati132[2]
+    if _salvati132[0] is None:
+        os.environ.pop("GAS_CLAUDE_CLI", None)
+    else:
+        os.environ["GAS_CLAUDE_CLI"] = _salvati132[0]
+
 print(f"\n=== RIEPILOGO: {len(PASS)} PASS, {len(FAIL)} FAIL ===")
 for f in FAIL:
     print(f"  FAIL: {f}")

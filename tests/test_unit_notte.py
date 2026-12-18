@@ -3645,8 +3645,10 @@ def test_resoconto_sottofondo_solo_numeri(tmp_path):
     f1, _ = _sf.metti_in_fila(root, "in fila firmato")
     assert f1
     dati = _sf.resoconto(root)
-    assert dati == {"ok": 2, "ko": 1, "in_corso": False, "in_fila": 1, "in_pausa": False,
-                    "pausa_registro": False}
+    assert dati == {"ok": 2, "ko": 1, "in_corso": False, "in_fila": 1, "a_orario": 0,
+                    "in_pausa": False, "pausa_registro": False}
+    assert _sf.metti_in_fila(root, "a orario firmato", alle=_time.time() + 3600)[0]
+    assert _sf.resoconto(root)["a_orario"] == 1 and _sf.resoconto(root)["in_fila"] == 1
     _sf._metti_in_pausa(root)
     assert _sf.resoconto(root)["in_pausa"] is True
     assert _sf.resoconto(root)["pausa_registro"] is False
@@ -3679,6 +3681,13 @@ def test_righe_sottofondo_lista_bianca():
         "riparte col tuo prossimo messaggio",
         "Per vederli: /coda"]
     assert notte.righe_sottofondo(dati) == righe_attese
+    # compiti a orario (M1, 18-12): solo il numero, l'ora la dà /coda
+    assert notte.righe_sottofondo({"a_orario": 2}) == [
+        "Compiti in sottofondo, ultime 24 ore: riusciti 0 · non riusciti 0",
+        "Adesso: nessuno in corso · in coda: 0 · a orario: 2", "Per vederli: /coda"]
+    assert notte.righe_sottofondo({"a_orario": 1, "in_pausa": True})[1] == (
+        "Adesso: nessuno in corso · in coda: 0 · a orario: 1 — coda in pausa dopo un compito "
+        "non riuscito: riparte col tuo prossimo messaggio")
     # bot e verifica esterna #516 V-1: pausa per il registro illeggibile, frase vera
     assert notte.righe_sottofondo({**dati, "pausa_registro": True})[1] == (
         "Adesso: 1 in corso · in coda: 2 — coda ferma: il registro dei compiti già eseguiti "

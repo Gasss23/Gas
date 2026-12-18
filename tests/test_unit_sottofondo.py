@@ -3996,3 +3996,135 @@ def test_registro_illeggibile_rifiuta_subito_e_pausa_con_la_causa(tmp_path, dall
     assert "spostato" in inviati[0] and "basta un tuo messaggio" in inviati[0]
     assert _job(tmp_path, a)["stato"] == sf.IN_ATTESA
 
+
+
+# --- Compiti a orario (M1, 18-12) ---
+
+def _fra(secondi):
+    return time.time() + secondi
+
+
+def test_a_orario_ora_firmata_e_compatibile(tmp_path, dalla_fila):
+    """L'ora entra nella firma: aggiunta, tolta o cambiata a mano la rompe; un compito firmato
+    senza ora (scritto prima di questa fetta) resta valido."""
+    a, m = sf.metti_in_fila(tmp_path, "rapporto", alle=_fra(3600))
+    assert a and m == ""
+    job = _job(tmp_path, a)
+    assert isinstance(job["alle"], float) and sf.compito_firmato(tmp_path, job)
+    assert not sf.compito_firmato(tmp_path, {**job, "alle": job["alle"] + 60})
+    senza = dict(job)
+    del senza["alle"]
+    assert not sf.compito_firmato(tmp_path, senza)
+    vecchio = {"id": "v1", "compito": "vecchio", "stato": sf.IN_ATTESA, "creato": time.time(),
+               "voce": False, "contaminato": False}
+    sf._scrivi_compito(tmp_path, vecchio)
+    assert "alle" not in _job(tmp_path, "v1") and sf.compito_firmato(tmp_path, _job(tmp_path, "v1"))
+    assert not sf.compito_firmato(tmp_path, {**_job(tmp_path, "v1"), "alle": _fra(60)})
+
+
+def test_a_orario_limiti_e_tetti_separati(tmp_path, dalla_fila, monkeypatch):
+    monkeypatch.setenv("GAS_SOTTOFONDO_A_ORARIO", "2")
+    monkeypatch.setenv("GAS_SOTTOFONDO_CODA", "1")
+    for alle in (_fra(-10), _fra(30)):
+        assert "già passato" in sf.metti_in_fila(tmp_path, "x", alle=alle)[1]
+    assert "7 giorni" in sf.metti_in_fila(tmp_path, "x", alle=_fra(8 * 86400))[1]
+    for brutto in (float("nan"), float("inf"), True, "domani"):
+        assert sf.metti_in_fila(tmp_path, "x", alle=brutto) == (
+            None, "Operazione negata: orario del compito non valido.")
+    assert sf.metti_in_fila(tmp_path, "a1", alle=_fra(3600))[0]
+    assert sf.metti_in_fila(tmp_path, "a2", alle=_fra(7200))[0]
+    piena = sf.metti_in_fila(tmp_path, "a3", alle=_fra(7200))
+    assert piena[0] is None and "già 2 compiti a orario" in piena[1]
+    # la coda normale ha il suo tetto: i compiti a orario non la riempiono, né viceversa
+    assert sf.metti_in_fila(tmp_path, "n1")[0]
+    assert "coda dei compiti in sottofondo è piena" in sf.metti_in_fila(tmp_path, "n2")[1]
+    monkeypatch.setenv("GAS_SOTTOFONDO_ORIZZONTE_GIORNI", "1")
+    monkeypatch.setenv("GAS_SOTTOFONDO_A_ORARIO", "5")
+    assert "1 giorni" in sf.metti_in_fila(tmp_path, "x", alle=_fra(2 * 86400))[1]
+    monkeypatch.setenv("GAS_SOTTOFONDO_ORIZZONTE_GIORNI", "99")
+    assert "30 giorni" in sf.metti_in_fila(tmp_path, "x", alle=_fra(31 * 86400))[1]
+    monkeypatch.setenv("GAS_SOTTOFONDO_A_ORARIO", "0")
+    assert "spenti" in sf.metti_in_fila(tmp_path, "x", alle=_fra(3600))[1]
+
+
+def test_a_orario_parte_alla_sua_ora_e_in_ordine(tmp_path, dalla_fila):
+    """Prima della sua ora il compito aspetta (nessun avvio, nessun lock); arrivata l'ora
+    parte; tra i pronti parte prima chi ha l'ora o la messa in fila più vecchia."""
+    a, _ = sf.metti_in_fila(tmp_path, "più tardi", alle=_fra(600))
+    assert not sf.fila_pronta(tmp_path)
+    assert sf.avvia_prossimo(tmp_path, pronto=_PRONTO) is None and dalla_fila == []
+    n, _ = sf.metti_in_fila(tmp_path, "normale")
+    assert sf.fila_pronta(tmp_path)
+    adesso = time.time()
+    job = _job(tmp_path, a)  # messo in fila per primo, ma la sua ora arriva dopo quella di n
+    job.update(creato=adesso - 30, alle=adesso - 5)  # l'ora è arrivata (scritta dal kernel)
+    sf._scrivi_compito(tmp_path, job)
+    jn = _job(tmp_path, n)
+    jn["creato"] = adesso - 20
+    sf._scrivi_compito(tmp_path, jn)
+    assert sf.avvia_prossimo(tmp_path, pronto=_PRONTO) == n  # n è in fila da prima dell'ora di a
+    sf.annulla(tmp_path, n, "fatto (test)")
+    assert sf.avvia_prossimo(tmp_path, pronto=_PRONTO) == a and dalla_fila == [n, a]
+    assert _job(tmp_path, a)["stato"] == "in_coda" and sf.compito_firmato(tmp_path, _job(tmp_path, a))
+
+
+def test_a_orario_ora_rovinata_non_parte(tmp_path, dalla_fila):
+    a, _ = sf.metti_in_fila(tmp_path, "rovinato", alle=_fra(600))
+    job = _job(tmp_path, a)
+    job["alle"] = "domani"
+    sf._scrivi_compito(tmp_path, job)  # firmato, ma l'ora non è un numero
+    assert not sf.fila_pronta(tmp_path)
+    assert sf._fila_valida(tmp_path, sf.in_fila(tmp_path)) == []
+    assert _job(tmp_path, a)["errore"] == "orario del compito non valido"
+
+
+def test_a_orario_in_coda_con_l_ora(tmp_path, dalla_fila):
+    alle = _fra(3600)
+    sf.metti_in_fila(tmp_path, "rapporto vendite", alle=alle)
+    sf.metti_in_fila(tmp_path, "subito dopo")
+    testo = sf.elenco_coda(tmp_path)
+    assert "In coda (1 di 4):" in testo and "1. «subito dopo»" in testo
+    assert f"A orario (1 di 5):\n1. alle {sf.ora_leggibile(alle)}: «rapporto vendite»" in testo
+    gruppo = sf.elenco_coda(tmp_path, titoli=False)
+    assert f"1. alle {sf.ora_leggibile(alle)}" in gruppo and "rapporto" not in gruppo
+    assert time.strftime("%H:%M del %d-%m", time.localtime(alle)) == sf.ora_leggibile(alle)
+
+
+def test_a_orario_avvisi_promessi_solo_di_oggi(tmp_path, dalla_fila):
+    sf.metti_in_fila(tmp_path, "domani", alle=sf._fine_di_oggi() + 3600)
+    assert sf.compiti_aperti(tmp_path) == 0
+    sf.metti_in_fila(tmp_path, "normale")
+    assert sf.compiti_aperti(tmp_path) == 1
+
+
+def test_a_orario_non_cancellato_prima_della_sua_ora(tmp_path, dalla_fila, monkeypatch):
+    monkeypatch.setenv("GAS_SOTTOFONDO_GIORNI", "1")
+    a, _ = sf.metti_in_fila(tmp_path, "fra sei giorni", alle=_fra(6 * 86400))
+    n, _ = sf.metti_in_fila(tmp_path, "vecchio normale")
+    vecchio = time.time() - 3 * 86400
+    for ident in (a, n):
+        os.utime(tmp_path / sf.CARTELLA / f"{ident}.json", (vecchio, vecchio))
+    sf._pulisci_vecchi(tmp_path)
+    assert (tmp_path / sf.CARTELLA / f"{a}.json").exists()
+    assert not (tmp_path / sf.CARTELLA / f"{n}.json").exists()
+
+
+def test_a_orario_giro_del_timer_senza_pronti_non_aspetta(tmp_path, dalla_fila):
+    """Il giro ogni 15 minuti (launchd) con soli compiti a orario non ancora arrivati non
+    aspetta la rete né cerca il cervello forte."""
+    sf.metti_in_fila(tmp_path, "più tardi", alle=_fra(600))
+    chiamate = []
+    ok, frase = sf.riprendi_al_boot(tmp_path, rete=lambda: chiamate.append("rete") or False,
+                                    forte=lambda: chiamate.append("forte") or False,
+                                    dormi=lambda s: chiamate.append("dormi"), pronto=_PRONTO)
+    assert ok and chiamate == [] and dalla_fila == []
+
+
+def test_a_orario_timer_launchd_ogni_15_minuti():
+    """Il servizio della coda sul Mac gira all'accesso e ogni 15 minuti (compiti a orario)."""
+    import plistlib
+    percorso = Path(__file__).resolve().parents[1] / "scripts/sottofondo/com.gas.sottofondo.plist"
+    dati = plistlib.loads(percorso.read_bytes())
+    assert dati["RunAtLoad"] is True and dati["StartInterval"] == 900
+    assert "gas.py sottofondo-riprendi" in dati["ProgramArguments"][-1]
+    assert "KeepAlive" not in dati and dati["AbandonProcessGroup"] is True
