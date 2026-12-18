@@ -112,6 +112,8 @@ In `/home/user/Gas/.claude/agents/memoria_revisore.md` ho aggiunto la riga `#100
 
 ### Review #1005-MERGE-CRM (APPROVATO CON RISERVE, merge 53c8d429 di main 3cd44faf, sha256 b4845522)
 
+(Unica modifica al testo del revisore: l'IP d'esempio della sua sonda è sostituito con «<IP-redatto>», come chiede il gate IP di `scripts/fine_task_finale.sh`; idem nella sua riga di memoria.)
+
 ## VERDETTO: APPROVATO CON RISERVE
 
 Review #1005-MERGE-CRM. Oggetto: merge in corso (non committato) di origin/main 3cd44faf (#495) in `claude/nifty-galileo-3k7kbm` (PR #493). HEAD 0296d288, merge-base 3004caf0, 6 file +174/−45. Lo sha256 del diff staged che ho esaminato è b4845522 e non è cambiato durante la review.
@@ -119,7 +121,7 @@ Review #1005-MERGE-CRM. Oggetto: merge in corso (non committato) di origin/main 
 Letture fatte prima di iniziare: CLAUDE.md (sez. 5, 8, 10), lo stato (sezioni toccate) e le lezioni della mia memoria sui merge (R-924CRM-1, 1909/1911, 1947, 2191, 2237, 2246).
 
 **Elementi del diff esaminati**
-- `modules/telegram/bot.py:1302`: filtro dell'alfabeto del testo letto a voce (ASCII + 0xC0-0xFF + segni ammessi). Rischio esaminato: che il blob nell'indice sia diverso da main, o che una riserva del primo giro sulla #495 sia ancora aperta. Esito: **ok** sul merge, perché il blob e176cb5a è uguale a main e al worktree e il ramo non ha mai toccato il file (base→HEAD = solo 4 report + memoria). **Riserva** sul tracciamento: la sonda conferma che «3×2 offerte», «Ðaniel ok», «þing» e «10.0.0.1 ok» passano ancora (vedi R-1005-1).
+- `modules/telegram/bot.py:1302`: filtro dell'alfabeto del testo letto a voce (ASCII + 0xC0-0xFF + segni ammessi). Rischio esaminato: che il blob nell'indice sia diverso da main, o che una riserva del primo giro sulla #495 sia ancora aperta. Esito: **ok** sul merge, perché il blob e176cb5a è uguale a main e al worktree e il ramo non ha mai toccato il file (base→HEAD = solo 4 report + memoria). **Riserva** sul tracciamento: la sonda conferma che «3×2 offerte», «Ðaniel ok», «þing» e «<IP-redatto> ok» passano ancora (vedi R-1005-1).
 - `modules/telegram/bot.py:1253`: `prendi_di`, la firma chiusa solo dal suo mittente (V-2 del bot sull'head della #495). Rischio esaminato: che lo stato descriva un comportamento diverso dal codice arrivato. Esito: **ok**. La V-2 dice che una firma aperta da A può essere sovrascritta in silenzio da B; lo stato la riporta come «in lavorazione nella #497», e il body della #497 lo conferma.
 - `tests/test_unit_telegram_voce.py:935` e `tests/test_unit_telegram_voce.py:1195`: test sul mittente diverso che non firma e non chiude la firma. Rischio esaminato: blob diverso da main o test rotti nell'albero unito. Esito: **ok**. Il blob cad8496d è uguale a main; voce + CRM danno 388 passed, rilanciati da me (uguale al dato del chiamante).
 - `tests/test_unit_telegram_voce.py:1134`: test sul ripiego dopo `resolve_approval`. Rischio esaminato: che la chiusura della V-3 del bot #489 su 56856e21, scritta nello stato, non sia vera. Esito: **ok**.
