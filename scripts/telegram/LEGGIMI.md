@@ -29,4 +29,7 @@ Come funziona:
 
 - Il servizio va fermato con `bash scripts/telegram/spegni.sh` o riavviato con `launchctl kickstart -k`: un `pkill` o un `kill` al bot lo fa uscire in ordine (codice 0) e launchd NON lo riaccende fino al prossimo accesso o al prossimo `kickstart`.
 - Se accendi anche un bot a mano, quello del servizio esce ogni 30 s (codice 3, «già acceso») e scrive qualche riga nel log a ogni tentativo, finché il bot a mano resta acceso.
+- Il lucchetto «un solo bot» vale per UNA cartella di Gas: due copie di Gas in cartelle diverse con la stessa chiave del bot girerebbero insieme. Se il lucchetto non si può usare (file system senza `flock`, permessi), il bot parte lo stesso e lo scrive nel log.
+- `installa.sh` cerca un bot acceso a mano con `pgrep -f 'gas\.py telegram'`: può fermarsi per un altro processo con quella scritta, e non vede un bot lanciato in un altro modo.
+- Se nel `.env` manca `GAS_CLAUDE_BIN` e `claude` si trova, `installa.sh` lo aggiunge in fondo al `.env` (come l'installazione della voce): sotto launchd il PATH non trova `claude`.
 

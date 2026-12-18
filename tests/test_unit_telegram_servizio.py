@@ -384,3 +384,21 @@ def test_r1018tg3_exit_timeout_copre_la_chiusura_della_voce():
         dati = plistlib.load(f)
     assert dati["ExitTimeOut"] >= 2 * bot.VOCE_TIMEOUT_S + 70
 
+
+
+def test_v1_ve503_senza_cartella_il_lucchetto_sta_nella_cartella_di_gas(monkeypatch, tmp_path):
+    """Verifica esterna #503 V-1: `gas.py telegram` lanciato da un'altra cartella prende il
+    lucchetto nella cartella di Gas (dove sta gas.py), non in quella corrente."""
+    from modules.telegram import bot
+    viste = []
+
+    def finto(radice):
+        viste.append(radice)
+        return False
+    monkeypatch.setattr(bot, "_prendi_lucchetto_bot", finto)
+    monkeypatch.chdir(tmp_path)
+    assert bot.run_bot() == bot.USCITA_GIA_ACCESO
+    assert viste == [REPO]
+    viste.clear()
+    assert bot.run_bot(str(tmp_path)) == bot.USCITA_GIA_ACCESO   # cartella data: quella
+    assert viste == [tmp_path.resolve()]

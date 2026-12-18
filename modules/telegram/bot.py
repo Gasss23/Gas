@@ -701,7 +701,11 @@ def run_bot(root_dir: Optional[str] = None) -> int:
     """Bridge bot: un solo bot per cartella (lucchetto), SIGTERM come Ctrl-C, poi il giro.
     Exit code: 0 = uscita pulita, 1 = configurazione mancante, 3 = un altro bot già acceso."""
     root = Path(root_dir or os.getcwd()).resolve()
-    lucchetto = _prendi_lucchetto_bot(root)
+    # verifica esterna #503 V-1: senza cartella data, il lucchetto sta nella cartella di Gas
+    # (quella di gas.py, dove sta anche il .env), non in quella da cui si lancia il comando:
+    # così un bot lanciato a mano da un'altra cartella trova lo stesso lucchetto del servizio
+    radice_lucchetto = root if root_dir else Path(__file__).resolve().parents[2]
+    lucchetto = _prendi_lucchetto_bot(radice_lucchetto)
     if lucchetto is False:
         return USCITA_GIA_ACCESO
     prima = _sigterm_come_ctrl_c()
