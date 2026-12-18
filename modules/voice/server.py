@@ -678,6 +678,17 @@ _SESSIONI_MAX = 32  # sessioni ricordate al massimo; piena → esce quella che s
 # usa riceve «sessione scaduta» e il tentativo non conta per il blocco dell'IP (sul Mac tutti i
 # client arrivano da 127.0.0.1: un client col token vecchio bloccherebbe anche gli altri)
 _SESSIONE_RICORDO_S = 86400.0
+# Riserve della #496 (bot, verifica esterna, secondo passaggio di M1): al più
+# _APERTURE_ORA sessioni nuove all'ora (oltre: 429, non conta per il blocco dell'IP); con
+# _SESSIONI_MAX sessioni VIVE la nuova si rifiuta invece di far uscire una viva.
+_APERTURE_ORA = 20
+
+
+def _ora_sessioni() -> float:
+    """Orologio delle sessioni: tempo di orologio (time.time), non monotonic. Bot #496 V-1: su
+    macOS il monotonic non avanza mentre il Mac dorme, e «12 ore» sarebbero 12 ore di Mac
+    sveglio. Un orologio spostato all'indietro allunga la sessione di quanto è stato spostato."""
+    return time.time()
 
 
 def _sessione_secondi() -> float:
@@ -726,6 +737,7 @@ class VoiceHandler(BaseHTTPRequestHandler):
     turni_testo: List[float] = []  # R8 fetta 1 (C2): istanti delle richieste a testo
     # R8 fetta 3 (B1): token di sessione → scadenza (monotonic), solo in memoria
     sessioni: Dict[str, float] = {}
+    aperture: List[float] = []  # istanti (orologio) delle ultime sessioni aperte, tetto orario
     _token_lungo: bool = False  # la richiesta in corso usa GAS_VOICE_TOKEN (non una sessione)
     _sessione: Optional[str] = None  # token di sessione della richiesta in corso
     _scaduta: bool = False  # il Bearer è una sessione che c'era ma è scaduta (R-998-1)
@@ -836,18 +848,19 @@ class VoiceHandler(BaseHTTPRequestHandler):
 
     def _check_auth(self) -> bool:
         """Verifica il token bearer. Logga ogni fallimento con IP; MAI il token ricevuto."""
+        # bot #496 V-4: lo stato della richiesta si azzera PRIMA di ogni uscita
+        self._token_lungo, self._sessione, self._scaduta = False, None, False
         hdr = self.headers.get("Authorization", "")
         parts = hdr.split(" ", 1)
         if len(parts) != 2 or parts[0].lower() != "bearer":
             log.warning("AUTH FAIL ip=%s motivo=header_mancante_o_malformato", self.client_address[0])
             return False
         ricevuto = parts[1].strip()
-        self._token_lungo, self._sessione, self._scaduta = False, None, False
         if _token_ok(ricevuto, self.token):
             self._token_lungo = True
             return True
         # R8 fetta 3: un token di sessione non scaduto (confronto a tempo costante con TUTTE)
-        adesso = time.monotonic()
+        adesso = _ora_sessioni()
         trovato, scaduta = None, False
         for tok, scade in type(self).sessioni.items():
             if _token_ok(ricevuto, tok):
@@ -962,30 +975,51 @@ class VoiceHandler(BaseHTTPRequestHandler):
             self._send_json(403, {"error": "Una sessione si apre solo col token lungo."})
             return
         cls = type(self)
-        adesso = time.monotonic()
+        adesso = _ora_sessioni()
         durata = _sessione_secondi()
+        # secondo passaggio di M1 sulla #496: tetto alle aperture (una raffica col token lungo
+        # non riempie la memoria né fa girare le sessioni); 429 che non conta per il blocco
+        aperture = [t for t in cls.aperture if adesso - t < 3600.0]
+        if len(aperture) >= _APERTURE_ORA:
+            cls.aperture = aperture
+            log.warning("SESSIONE RIFIUTATA ip=%s motivo=troppe_aperture", self.client_address[0])
+            self._send_json(429, {"error": (f"Troppe sessioni aperte nell'ultima ora "
+                                            f"({_APERTURE_ORA}): riprova più tardi.")})
+            return
         sessioni = {k: v for k, v in cls.sessioni.items() if v + _SESSIONE_RICORDO_S > adesso}
-        while len(sessioni) >= _SESSIONI_MAX:
+        vive = sum(1 for v in sessioni.values() if v > adesso)
+        if vive >= _SESSIONI_MAX:
+            # verifica esterna #496: mai far uscire una sessione VIVA di un altro client
+            cls.sessioni, cls.aperture = sessioni, aperture
+            log.warning("SESSIONE RIFIUTATA ip=%s motivo=sessioni_piene", self.client_address[0])
+            self._send_json(429, {"error": (f"Già {_SESSIONI_MAX} sessioni aperte: chiudine una "
+                                            f"({_ENDPOINT_SESSIONE_CHIUDI}).")})
+            return
+        while len(sessioni) >= _SESSIONI_MAX:  # escono solo scadute, la più vecchia prima
             del sessioni[min(sessioni, key=sessioni.__getitem__)]
         tok = secrets.token_hex(32)
         sessioni[tok] = adesso + durata
-        cls.sessioni = sessioni
+        cls.sessioni, cls.aperture = sessioni, aperture + [adesso]
         log.warning("SESSIONE APERTA ip=%s durata=%d s (attive %d)", self.client_address[0],
-                    int(durata), len(sessioni))
+                    int(durata), vive + 1)
         self._send_json(200, {"token": tok, "scade_tra_s": int(durata)})
 
     def _chiudi_sessione(self) -> None:
         """R8 fetta 3: col token di sessione chiude quella sessione; col token lungo le chiude
         tutte (revoca). Nel log solo IP e quante, mai il token."""
         cls = type(self)
+        adesso = _ora_sessioni()
+        # bot #496 V-1 (91e76beb): una sessione chiusa resta ricordata come SCADUTA per il giorno
+        # di ricordo, così chi la riusa riceve «sessione scaduta» e non fa bloccare l'IP
+        sessioni = dict(cls.sessioni)
         if self._token_lungo:
-            adesso = time.monotonic()
-            chiuse = sum(1 for v in cls.sessioni.values() if v > adesso)  # solo le vive
-            cls.sessioni = {}
+            vive = [k for k, v in sessioni.items() if v > adesso]
         else:
-            sessioni = dict(cls.sessioni)
-            chiuse = 1 if sessioni.pop(self._sessione or "", None) is not None else 0
-            cls.sessioni = sessioni
+            vive = [k for k in (self._sessione,) if k and sessioni.get(k, 0) > adesso]
+        for k in vive:
+            sessioni[k] = adesso
+        chiuse = len(vive)
+        cls.sessioni = sessioni
         log.warning("SESSIONE CHIUSA ip=%s chiuse=%d", self.client_address[0], chiuse)
         self._send_json(200, {"chiuse": chiuse})
 

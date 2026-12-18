@@ -2921,8 +2921,8 @@ class TestR8TokenDiSessione:
     def test_la_sessione_scade(self, monkeypatch):
         import modules.voice.server as srv
         _, out = self._apri()
-        adesso = time.monotonic()
-        monkeypatch.setattr(srv.time, "monotonic", lambda: adesso + 12 * 3600 + 1)
+        adesso = time.time()
+        monkeypatch.setattr(srv, "_ora_sessioni", lambda: adesso + 12 * 3600 + 1)
         assert _post(self.port, {"prompt": "ciao"},
                      headers={"Authorization": f"Bearer {out['token']}"})[0] == 401
 
@@ -2932,8 +2932,8 @@ class TestR8TokenDiSessione:
         import modules.voice.server as srv
         monkeypatch.setenv("GAS_VOICE_MAX_FALLITI", "2")
         _, out = self._apri()
-        adesso = time.monotonic()
-        monkeypatch.setattr(srv.time, "monotonic", lambda: adesso + 12 * 3600 + 1)
+        adesso = time.time()
+        monkeypatch.setattr(srv, "_ora_sessioni", lambda: adesso + 12 * 3600 + 1)
         risposte = [_post(self.port, {"prompt": "x"},
                           headers={"Authorization": f"Bearer {out['token']}"}) for _ in range(4)]
         assert [c for c, _ in risposte] == [401] * 4 and "scaduta" in risposte[0][1]["error"]
@@ -2978,13 +2978,74 @@ class TestR8TokenDiSessione:
         assert _post(self.port, {"prompt": "x"},
                      headers={"Authorization": f"Bearer {out['token']}"})[0] == 200
 
-    def test_sessioni_ricordate_al_massimo(self, monkeypatch):
+    def test_con_le_sessioni_vive_piene_la_nuova_si_rifiuta(self, monkeypatch):
+        """Verifica esterna #496: con _SESSIONI_MAX sessioni VIVE la nuova riceve 429 e nessuna
+        sessione viva esce; una scaduta invece può uscire per far posto."""
         import modules.voice.server as srv
         monkeypatch.setattr(srv, "_SESSIONI_MAX", 3)
-        primo = self._apri()[1]["token"]
-        for _ in range(3):
-            self._apri()
-        assert len(self.handler.sessioni) == 3 and primo not in self.handler.sessioni
+        vive = [self._apri()[1]["token"] for _ in range(3)]
+        code, err = self._apri()
+        assert code == 429 and "chiudine una" in err["error"]
+        assert set(self.handler.sessioni) == set(vive)
+        assert _post_a(self.port, "/voce/sessione/chiudi", vive[0]) == (200, {"chiuse": 1})
+        code, out = self._apri()            # la chiusa (ricordata come scaduta) esce
+        assert code == 200 and vive[0] not in self.handler.sessioni
+
+    def test_tetto_alle_aperture_per_ora(self, monkeypatch):
+        """Secondo passaggio di M1 sulla #496: al più _APERTURE_ORA sessioni nuove all'ora; il
+        rifiuto non conta per il blocco dell'IP."""
+        import modules.voice.server as srv
+        monkeypatch.setattr(srv, "_APERTURE_ORA", 2)
+        monkeypatch.setenv("GAS_VOICE_MAX_FALLITI", "2")
+        assert [self._apri()[0] for _ in range(4)] == [200, 200, 429, 429]
+        assert _post(self.port, {"prompt": "x"},
+                     headers={"Authorization": f"Bearer {self.TOKEN}"})[0] == 200
+        adesso = time.time()
+        monkeypatch.setattr(srv, "_ora_sessioni", lambda: adesso + 3601)
+        assert self._apri()[0] == 200       # la finestra scorre
+
+    def test_secondo_client_che_riapre_non_fa_contare_il_token_scaduto(self, monkeypatch):
+        """R-999S-1: l'ascolto H24 apre una sessione, scade; la pagina ne riapre una (potatura);
+        H24 ritenta col token vecchio: «sessione scaduta», mai il blocco dell'IP."""
+        import modules.voice.server as srv
+        monkeypatch.setenv("GAS_VOICE_MAX_FALLITI", "2")
+        _, h24 = self._apri()
+        adesso = time.time()
+        monkeypatch.setattr(srv, "_ora_sessioni", lambda: adesso + 12 * 3600 + 1)
+        assert self._apri()[0] == 200       # la pagina riapre: potatura
+        codici = [_post(self.port, {"prompt": "x"},
+                        headers={"Authorization": f"Bearer {h24['token']}"})[0] for _ in range(3)]
+        assert codici == [401, 401, 401]
+
+    def test_sessione_chiusa_resta_ricordata_come_scaduta(self, monkeypatch):
+        """Bot #496 V-1 (91e76beb): chiusa una sessione (una o tutte), chi la riusa riceve
+        «sessione scaduta» e non fa bloccare l'IP; «chiuse» conta solo le vive."""
+        monkeypatch.setenv("GAS_VOICE_MAX_FALLITI", "2")
+        _, a = self._apri()
+        _, b = self._apri()
+        assert _post_a(self.port, "/voce/sessione/chiudi", a["token"]) == (200, {"chiuse": 1})
+        assert _post_a(self.port, "/voce/sessione/chiudi", self.TOKEN) == (200, {"chiuse": 1})
+        for tok in (a["token"], b["token"]):
+            risposte = [_post(self.port, {"prompt": "x"},
+                              headers={"Authorization": f"Bearer {tok}"}) for _ in range(3)]
+            assert [c for c, _ in risposte] == [401] * 3 and "scaduta" in risposte[0][1]["error"]
+
+    def test_giorno_di_ricordo_poi_la_sessione_si_dimentica(self, monkeypatch):
+        import modules.voice.server as srv
+        _, a = self._apri()
+        adesso = time.time()
+        monkeypatch.setattr(srv, "_ora_sessioni", lambda: adesso + 12 * 3600 + 86400 + 2)
+        self._apri()
+        assert a["token"] not in self.handler.sessioni
+
+    def test_scadenza_su_orologio_non_monotonic(self, monkeypatch):
+        """Bot #496 V-1 (05a03a25): la scadenza segue l'orologio (il Mac che dorme conta)."""
+        import modules.voice.server as srv
+        _, a = self._apri()
+        adesso = time.time()
+        monkeypatch.setattr(srv.time, "time", lambda: adesso + 12 * 3600 + 1)
+        assert _post(self.port, {"prompt": "x"},
+                     headers={"Authorization": f"Bearer {a['token']}"})[0] == 401
 
     def test_token_di_sessione_sbagliato_conta_per_il_blocco(self, monkeypatch):
         monkeypatch.setenv("GAS_VOICE_MAX_FALLITI", "2")
@@ -3002,4 +3063,16 @@ class TestR8TokenDiSessione:
                 code = r.status
         except urllib.error.HTTPError as e:
             code = e.code
-        assert code != 401
+        assert code in (200, 503)   # 503 senza chiave ElevenLabs: autorizzata comunque
+
+
+def test_r8_stato_azzerato_anche_con_header_malformato():
+    """Bot #496 V-4: _check_auth azzera lo stato anche quando esce per un header malformato."""
+    class _H(VoiceHandler):
+        pass
+    h = object.__new__(_H)
+    h._token_lungo, h._sessione, h._scaduta = True, "x", True
+    h.headers = {"Authorization": "Basic abc"}
+    h.client_address = ("127.0.0.1", 1)
+    assert h._check_auth() is False
+    assert (h._token_lungo, h._sessione, h._scaduta) == (False, None, False)
