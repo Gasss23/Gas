@@ -1,25 +1,20 @@
-# Ultimo report — 2026-12-18 — Riserve basse della #504 nei client voce
+# Ultimo report — 2026-12-18 — falso rosso del bot: gravità di altre verifiche solo tra «» nel prompt
 
 ## DECISIONI UMANE RICHIESTE
 
-1. Merge della PR della fetta (ramo `claude/voce-sigterm-basse`) secondo CLAUDE.md §10: tocca i token di sessione, serve il secondo passaggio di M1.
-2. Dopo il merge, sul Mac: `git pull` in `~/Gas`, riavvio dell'ascolto (`launchctl kickstart -k gui/$(id -u)/com.gas.ascolto`) e della pagina «prova voci» se è aperta.
+1. Merge della PR #510 (ramo `claude/bot-gravita-maiuscola`): tocca la macchina del bot (`.github/workflows/verifica-bot.yml`, `tests/test_unit_verifica_bot.py`), quindi il check `verifica-bot` è neutral e il merge lo decide l'operatore (CLAUDE.md §10).
 
 ## Esito
 
-- **SIGHUP (bot su 818e1682 V-1)**: `FATTA` — pagina e ascolto lanciati da Terminale chiudono la sessione anche quando si chiude la finestra (SIGHUP come SIGTERM, solo sopra il gestore di serie: sotto `nohup` resta ignorato).
-- **Secondo segnale (verifica esterna #504 V-1, secondo passaggio di M1)**: `FATTA` — dopo il primo i gestori tornano di serie: un secondo SIGTERM chiude subito (senza atexit, scelta di chi lo manda) e i processi figli (afplay) non ereditano più «ignora».
-- **401 al lungo a modo vecchio appena scaduto (bot su e717655b V-2)**: `FATTA` — si ripete e il turno non si perde; resta un solo tentativo che conta a richiesta.
-- **Segnale durante l'apertura (bot su 6314090b V-1)**: `FATTA` — nel thread principale il segnale arrivato dentro la sezione col lock si alza dopo il rilascio, col token salvato (atexit lo chiude).
-- **Test end-to-end con tetto vero e pid file riletto (R-1022S-1/2)**: `FATTA`.
-- **Riserve della #504 nello stato e «~17 s» come stima non misurata (bot su e717655b e 6314090b)**: `FATTA`.
-- **Bot #503 V-1/V-2 (offset all'uscita, log senza tetto)**: `DEFERITA — toccano bot.py: dopo il merge della #503 (indicazione di M1)`.
-- **Segno consumato dalla token() di un altro filo, SIGINT non rimandato, kill -9**: `SALTATA — limiti dichiarati nel modulo`.
+- **Falso rosso della #494 su 0b2315b3 (richiesta di M1)**: `FATTA` — causa: nel corpo della V-2 (BASSA) il bot scriveva in maiuscolo la gravità di una verifica vecchia; il classificatore, prudente per progetto, l'ha letta come gravità del finding. Decisione di M1 (opzione A): solo il prompt, niente allentamento del classificatore (`scripts/bot_esito.py` invariato). Il prompt chiede ora la gravità di altre verifiche o PR tra «», una parola sola in minuscolo, a metà frase e fuori da parentesi (esempio: la verifica della #490 l'aveva lasciata «media»); mai nuda, tra parentesi o a inizio riga.
+- **Test**: `FATTA` — `test_494_gravita_di_una_verifica_vecchia_nel_corpo` fissa la regola, prova che la riga vera della #494 resta bloccante, che le forme prescritte passano e quelle vietate bloccano, e che il bot può citare la regola senza falso rosso (R-992BOT-1).
+- **Allentare il classificatore (opzione B)**: `SALTATA — esclusa da M1`.
 
-Review: #1025-S APPROVATO CON RISERVE (R-1025S-1 BASSA, R-1025S-2 COSMETICA).
+Review: #1024-BOT, #1026-BOT, #1029-BOT APPROVATO CON RISERVE (R-1024BOT-1 e R-1026BOT-1 BASSE chiuse; aperte solo cosmetiche R-1029BOT-1..3, nello stato).
 
-Test: `tests/test_unit_voice_server.py` + `tests/test_unit_voce_ascolto.py` 749 passed, 0 failed.
+Test: `tests/test_unit_verifica_bot.py` 1042 passed.
 
-## Anomalie
+## Limiti
 
-- Il codice l'ha scritto un agente esecutore nel worktree; revisore, commit, report e PR fatti da questa sessione.
+- La regola vale dal merge: il bot legge il prompt da main. Che il modello la segua si vedrà solo sui giri veri.
+- Il bot che cita righe di test con la gravità maiuscola tra virgolette dritte su una riga a sé resta bloccante (caso preesistente).
