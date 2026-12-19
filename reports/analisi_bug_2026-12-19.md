@@ -14,6 +14,7 @@
 - **C-5 BASSA** `modules/crm/server.py`: un POST «chunked» lasciava il corpo da leggere come richiesta successiva. Ora risponde 411 e chiude la connessione.
 - Non corretta, COSMETICA: l'import CSV numera le righe in due modi diversi negli errori (righe del file da 2, righe di dati da 1).
 - Riserve del revisore su queste correzioni (review #1068-CRM e #1069-CRM, tutte BASSE): R-1068CRM-1 nei testi dove il numero non sta accanto al nome del servizio (cross_sell livelli 2-3, referral) va ancora il profitto del servizio migliore, che può superare il risultato netto del cliente (serve un numero per segnaposto in `modules/crm/messaggi.py`, fetta a parte); R-1069CRM-1 nessun test sulla guardia «niente numero senza profitto del mese» dell'aumento; R-1069CRM-2 con `GAS_CRM_SOGLIA_EURO=0` il motivo della scansione automatica dice «scelta dell'operatore» (preesistente).
+- Bot sulla #533 su f60ba629: in più una BASSA sul test del 411 (manca il caso con Transfer-Encoding e Content-Length insieme; messaggio «serve Content-Length» fuorviante in quel caso).
 - Verdetto finale del bot sulla #533 (APPROVATO CON RISERVE): in più una BASSA (il cross_sell livello 3, che non nomina servizi, ora è neutro quando il profitto viene da una posizione in pausa: stessa fetta di R-1068CRM-1) e una COSMETICA (due orologi nel guardiano).
 
 ## Zona Motore (gas.py, brains/, modules/gate, modules/telegram, modules/memory)
