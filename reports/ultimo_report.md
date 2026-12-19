@@ -39,6 +39,9 @@
   - V-2 (cosmetica): riassunti allineati (6 opzioni, 9 decisioni, utente separato in roadmap e nella descrizione della PR).
 - **Bot su 0c592a8d** (success, APPROVATO CON RISERVE): tre note minori per la fetta 2 (passaggio della copia all'utente separato senza un terzo permesso `sudo`, chi prepara il venv di prova, una riga del §6 dell'handoff, chiarita qui). Registrate nello stato, nessun altro giro sul documento solo per quelle (regola di M1 sulle riserve basse).
 - **Merge di main** (dopo la #533, 443b7bb2): merge a7e656b0, niente rebase. I file del CRM arrivano solo da main, identici. Review #1070 APPROVATO CON RISERVE: R-1070-1 bassa (passo sul Mac per la #533, aggiunto nello stato), R-1070-2 cosmetica (ereditata da main).
+- **Bot su 2c332d09** (success, APPROVATO CON RISERVE): `FATTA`.
+  - V-1 bassa: «Nient'altro» nella regola `sudo` contraddiceva il passaggio della copia; ora il §2 elenca tre strade da scegliere nella fetta 2 e dice chi prepara il venv di prova.
+  - V-2 bassa: il diff lo scrive Gas dentro la gabbia come file della copia; il collegamento a `~/Gas` si toglie dopo la copia.
 - **Fette 2-7**: `DEFERITA — aspettano le decisioni dell'operatore`.
 
 Revisore: non richiesto per il ramo (nessun file del perimetro di review); review #1070 sul merge di main, che portava file del CRM.

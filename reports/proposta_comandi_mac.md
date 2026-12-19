@@ -65,15 +65,25 @@ già raccomandato il 9/11: prima si prova la gabbia sui test.
 - **Dove stanno i file, con l'utente separato.** L'utente separato non deve dipendere dalla home
   dell'operatore. Per questo:
   - la copia di lavoro sta fuori dalla home, per esempio in `/Users/Shared/gas-prove/<id>`, e
-    appartiene all'utente separato; il kernel la crea e poi gliela passa;
-  - il Python usato nei test è un venv suo, nella stessa cartella condivisa, rifatto dal venv di Gas
-    (con le stesse versioni) e in sola lettura per lui; il venv dell'operatore `~/Gas/.venv` non si
-    tocca;
+    l'utente separato ci deve poter scrivere;
+  - il Python usato nei test è un venv di prova nella stessa cartella condivisa, con le stesse
+    versioni del venv di Gas e in sola lettura per l'utente separato; il venv dell'operatore
+    `~/Gas/.venv` non si tocca. Il venv di prova lo prepara l'operatore (o Gas con la firma) fuori
+    dalla gabbia, perché serve la rete, e va rifatto quando cambiano i requisiti;
   - la home dell'operatore resta chiusa per lui: lo garantiscono sia i permessi sia il profilo
     Seatbelt.
-- **La regola `sudo` stretta** permette all'utente di Gas di lanciare come utente separato SOLO due
-  cose: `sandbox-exec` col profilo fisso, e il comando che uccide tutti i processi di quell'utente
-  (per i tetti e per lo STOP). Nient'altro. I passi esatti si scrivono e si provano nella fetta 2.
+- **La regola `sudo` stretta** permette all'utente di Gas di lanciare come utente separato solo
+  poche cose fisse:
+  - `sandbox-exec` col profilo fisso;
+  - il comando che uccide tutti i processi di quell'utente (per i tetti e per lo STOP);
+  - il passaggio della copia all'utente separato. Cambiare il proprietario di una cartella chiede
+    l'amministratore, e l'utente separato non può copiare da solo `~/Gas`, che gli è vietata. Le
+    strade possibili sono tre, e la scelta si fa e si prova nella fetta 2:
+    - un terzo permesso fisso;
+    - un gruppo condiviso con permessi dichiarati;
+    - un pacchetto del repo (`git bundle`) lasciato nella cartella condivisa e clonato dall'utente
+      separato dentro la gabbia.
+  Tutto il resto è vietato. I passi esatti si scrivono e si provano nella fetta 2.
 - **Sempre vietati, anche in lettura**:
   - la cartella vera `~/Gas`, venv compreso; lì stanno `.env`, `.gas_memory.db`, `.gas_history.json`
     e i file di stato del cancello;
@@ -160,6 +170,10 @@ Per questo l'utente separato è un requisito della fetta 3, non un'aggiunta faco
    - cosa ha cambiato, in parole semplici;
    - quali test passano o falliscono;
    - il diff vero, allegato o in un file della copia.
+
+   Il diff lo scrive Gas dentro la gabbia, come file della copia, e il kernel legge solo quel file.
+   Così non deve lanciare git su un repo di un altro utente: git recente lo rifiuta senza
+   un'impostazione apposta. Dopo la copia il collegamento al repo d'origine (`~/Gas`) si toglie.
 5. **Firma**: solo col sì dell'operatore il diff diventa una PR, e passa dalla catena di sempre
    (revisore, CI, bot, verifica esterna). Il codice vero del Mac cambia solo col merge e il
    `git pull`, come oggi. Come arriva alla PR lo decide l'operatore (decisione 6).
