@@ -1,15 +1,14 @@
-# Ultimo report — 2026-12-19 — #533 mergiata, verdetto finale del bot nello stato (chat CRM, solo documenti)
+# Ultimo report — 2026-12-19 — tolti cognome e profili di un collaboratore dal piano editoriale; pull e CRM riavviato sul Mac (chat CRM, solo documenti)
 
 ## DECISIONI UMANE RICHIESTE
 
-1. **Chi corregge i bug delle altre zone** (`reports/analisi_bug_2026-12-19.md`): 1 ALTA e 3 MEDIE del Motore, 2 MEDIE della voce, 2 MEDIE della macchina di controllo. Li assegnano M1 o l'operatore; il messaggio diretto della chat CRM a M1 non è partito (sessione collegata al Mac, non raggiungibile da qui).
-2. **Dati di un collaboratore nel repo pubblico** (`reports/funnel/piano_editoriale_luca.md` e `.pdf`): da confermare se è voluto.
-3. Sul Mac: `git pull` in `~/Gas` e riavvio del CRM per la #533 («Da fare sul Mac» dello stato).
+1. **Repo privato o no** (operatore): i dati tolti oggi restano nella storia di git del repo pubblico. Solo un repo privato (lo può fare solo l'operatore: il token dell'agente non amministra il repo) o una riscrittura della storia li toglie del tutto. Contro del privato: le regole del ramo `main` e i minuti di Actions dipendono dal piano GitHub, da verificare prima.
+2. **Chi corregge i bug delle altre zone** (`reports/analisi_bug_2026-12-19.md`): li assegnano M1 o l'operatore; il messaggio diretto della chat CRM a M1 non è partito.
 
 ## Esito
 
-- **#533 segnata tra le mergiate** (443b7bb2, merge autonomo esteso: bot success con sole BASSE e COSMETICHE, CI verde, token non admin, nessun conflitto): `FATTA` — riga in «Su main» con #531 e #532, titolo fino a 443b7bb2, riserve e verdetto finale del bot in «Riserve aperte», voce «Pull per la #533» in «Da fare sul Mac».
-- **V-2 del bot sulla #533 su f60ba629 nelle riserve** (V-1 BASSA del bot sulla #535: mancava il test del 411 con Transfer-Encoding e Content-Length insieme): `FATTA`.
-- **Elenco dei bug aggiornato** (`reports/analisi_bug_2026-12-19.md`): `FATTA` — sezione del CRM col numero della PR e le note del bot.
+- **Cognome, profilo Instagram e profilo della community del collaboratore tolti** da `reports/funnel/piano_editoriale_luca.md`, `piano_editoriale_luca_per_luca.md`, dal PDF (rigenerato dal `.md` ripulito, 13 pagine, titolo senza cognome) e da `reports/stato_storico.md`: `FATTA`. Controllo: nessuna occorrenza nel testo dei file né nel testo e nei metadati del PDF.
+- **Pull e riavvio del CRM sul Mac** (task della #533): `FATTA` dalla chat CRM collegata al Mac via Remote Control — `git pull --ff-only` 5b013e6f→f002cb19, `com.gas.crm` riavviato (running), database 0600. Registrato in «Fatti sul Mac»; tolta la voce da «Da fare sul Mac».
+- **Elenco dei bug**: nota 9 aggiornata.
 
 Review: nessun file del perimetro toccato, revisore non richiesto.
