@@ -20,8 +20,8 @@
 
 - **Fetta 1 — proposta scritta, senza codice** (richiesta di M1 per la priorità dell'operatore del 19-12): `FATTA`. Contenuto di `reports/proposta_comandi_mac.md`:
   - com'è oggi;
-  - 5 opzioni di gabbia a confronto;
-  - raccomandazione: Seatbelt, copia di lavoro, nessuna rete, sonda fail-closed;
+  - 6 opzioni di gabbia a confronto (A-F, compresa la strada B);
+  - raccomandazione: Seatbelt più un utente macOS separato, copia di lavoro fuori dalla home, nessuna rete, sonda fail-closed;
   - tetti;
   - chiave di arresto;
   - cosa resta a firma;
@@ -34,6 +34,9 @@
   - V-1: citati lo strumento `manutenzione` (scelta del 9/11) e la strada B; decisione 7 riformulata come conferma di quella scelta.
   - V-2: dichiarata la fuga dal gruppo di processi e corretta la frase sulla fork bomb (il tetto di CPU non la ferma); l'utente macOS separato diventa requisito della fetta che offre i comandi.
   - V-3 (bassa): decisione sulla notte collegata a «di notte solo proposte» e a «mai di notte» della manutenzione.
+- **Correzioni dal bot su bc6f251b** (success, APPROVATO CON RISERVE): `FATTA`.
+  - V-1 (bassa): copia di lavoro e venv di prova fuori dalla home, di proprietà dell'utente separato; la regola `sudo` copre anche l'uccisione dei suoi processi.
+  - V-2 (cosmetica): riassunti allineati (6 opzioni, 9 decisioni, utente separato in roadmap e nella descrizione della PR).
 - **Fette 2-7**: `DEFERITA — aspettano le decisioni dell'operatore`.
 
 Revisore: non richiesto (nessun file del perimetro di review).

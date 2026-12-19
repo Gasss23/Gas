@@ -59,11 +59,23 @@ già raccomandato il 9/11: prima si prova la gabbia sui test.
 ### Profilo della gabbia (A)
 
 - **Si parte da «tutto vietato»** e si apre solo il necessario:
-  - **lettura**: la copia di lavoro, il Python del venv di Gas (`~/Gas/.venv`, in sola lettura) e le
+  - **lettura**: la copia di lavoro, il Python del venv di prova (in sola lettura, vedi sotto) e le
     librerie di sistema che servono a Python e a git;
   - **scrittura**: SOLO la copia di lavoro e una cartella temporanea sua.
+- **Dove stanno i file, con l'utente separato.** L'utente separato non deve dipendere dalla home
+  dell'operatore. Per questo:
+  - la copia di lavoro sta fuori dalla home, per esempio in `/Users/Shared/gas-prove/<id>`, e
+    appartiene all'utente separato; il kernel la crea e poi gliela passa;
+  - il Python usato nei test è un venv suo, nella stessa cartella condivisa, rifatto dal venv di Gas
+    (con le stesse versioni) e in sola lettura per lui; il venv dell'operatore `~/Gas/.venv` non si
+    tocca;
+  - la home dell'operatore resta chiusa per lui: lo garantiscono sia i permessi sia il profilo
+    Seatbelt.
+- **La regola `sudo` stretta** permette all'utente di Gas di lanciare come utente separato SOLO due
+  cose: `sandbox-exec` col profilo fisso, e il comando che uccide tutti i processi di quell'utente
+  (per i tetti e per lo STOP). Nient'altro. I passi esatti si scrivono e si provano nella fetta 2.
 - **Sempre vietati, anche in lettura**:
-  - la cartella vera `~/Gas`, salvo il venv; lì stanno `.env`, `.gas_memory.db`, `.gas_history.json`
+  - la cartella vera `~/Gas`, venv compreso; lì stanno `.env`, `.gas_memory.db`, `.gas_history.json`
     e i file di stato del cancello;
   - `~/.config/gas`, con la chiave della firma e il token dell'agente;
   - `~/.ssh` e il Portachiavi (`~/Library/Keychains`);
@@ -116,7 +128,9 @@ Per questo l'utente separato è un requisito della fetta 3, non un'aggiunta faco
 ## 4. La chiave di arresto
 
 1. **File STOP**: se esiste `~/Gas/STOP`, nessun comando parte e vengono uccisi entro un secondo
-   tutti i processi dell'utente separato (anche quelli usciti dal gruppo). L'operatore lo crea con un comando:
+   tutti i processi dell'utente separato, anche quelli usciti dal gruppo. Gas lo fa con la seconda
+   cosa permessa dalla regola `sudo` del §2: senza quella regola un processo di un altro utente non
+   si può uccidere. L'operatore lo crea con un comando:
    ```
    touch ~/Gas/STOP
    ```
@@ -132,14 +146,15 @@ Per questo l'utente separato è un requisito della fetta 3, non un'aggiunta faco
 
 ## 5. Come Gas prova le sue modifiche
 
-1. **Copia pulita**: il kernel (non il modello) fa una copia locale del repo:
+1. **Copia pulita**: il kernel (non il modello) fa una copia locale del repo nella cartella
+   condivisa del §2, poi la passa all'utente separato:
    ```
-   git clone ~/Gas ~/Gas-prove/<id>
+   git clone ~/Gas /Users/Shared/gas-prove/<id>
    ```
    - niente rete, niente `.env` (non è nel repo), nessuna scrittura nella cartella vera;
    - una cartella per compito; si cancella dopo 7 giorni o dopo la firma.
 2. **Modifiche solo nella copia**: `write_file` e i comandi possono scrivere solo lì.
-3. **Prova nella gabbia**: Gas lancia i test con il Python del venv, legge l'esito, corregge e
+3. **Prova nella gabbia**: Gas lancia i test con il Python del venv di prova, legge l'esito, corregge e
    riprova, sempre dentro i tetti.
 4. **Esito all'operatore** (Telegram, e a voce una frase corta):
    - cosa ha cambiato, in parole semplici;
@@ -176,7 +191,7 @@ giorno. Fuori dalla copia di notte resta tutto vietato, come oggi.
 |---|---|---|
 | 1 | Questa proposta | — |
 | 2 | Profilo Seatbelt e sonda all'avvio, doctor che dice OK o KO. Nessun comando offerto al modello. Prova sul Mac con l'operatore, che crea anche l'utente separato (passi scritti nella fetta: servono i permessi da amministratore). | basso |
-| 3 | Copia di prova, `run_command` nella gabbia e come utente separato, con una lista minima: Python del venv con pytest; `git status`, `diff` e `log` nella copia. Più tetti e chiave di arresto. Requisito: niente processi fuori controllo (fuga dal gruppo e fork bomb chiuse dall'utente separato, §3). | **alto**: fetta di sicurezza, con revisore, verifica esterna e secondo passaggio |
+| 3 | Copia di prova, `run_command` nella gabbia e come utente separato, con una lista minima: Python del venv di prova con pytest; `git status`, `diff` e `log` nella copia. Più tetti e chiave di arresto. Requisito: niente processi fuori controllo (fuga dal gruppo e fork bomb chiuse dall'utente separato, §3). | **alto**: fetta di sicurezza, con revisore, verifica esterna e secondo passaggio |
 | 4 | `write_file` confinato alla copia, diff ed esito all'operatore, firma | medio |
 | 5 | Dal diff firmato alla PR (secondo la decisione 6) | medio |
 | 6 | Se servono: azioni nuove dentro `manutenzione`, alle sue regole del 9/11 (per esempio servizi di Gas accesi, spazio disco), invece di comandi di sistema liberi | basso |
