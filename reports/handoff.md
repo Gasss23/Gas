@@ -17,6 +17,7 @@
 
 - **Decisione 29 registrata** (`reports/crm/decisioni.md`): `FATTA`.
 - **Proposta di flusso e testi di upsell** (`reports/crm/proposta_whatsapp_upsell.md`, domanda 3): `FATTA`, da rivedere; niente costruito.
+- **Note del bot sulla #537 su 4051f511 corrette** (V-1, V-2 BASSE; V-3 COSMETICA): `FATTA`.
 - **Stato dopo la #536** (mergiata, 6d068b82) e V-1 BASSA del bot nelle riserve e nella nota 9: `FATTA`.
 
 ---
@@ -25,13 +26,13 @@
 
 ```
  reports/analisi_bug_2026-12-19.md       |  2 +-
- reports/crm/decisioni.md                |  4 +++
+ reports/crm/decisioni.md                |  8 +++--
  reports/crm/domande.md                  |  1 +
  reports/crm/proposta_whatsapp_upsell.md | 60 +++++++++++++++++++++++++++++++++
  reports/diff_sessione.md                | 14 ++++----
  reports/handoff.md                      | n/d
- reports/stato_progetto.md               |  8 +++--
- reports/ultimo_report.md                | 15 +++++----
+ reports/stato_progetto.md               |  9 +++--
+ reports/ultimo_report.md                | 16 +++++----
 ```
 
 NB: regola «n/d» — il conteggio di `reports/handoff.md` non è misurabile al momento della scrittura; riga di totale tolta. Base: 6d068b82 (main dopo il merge della #536).
@@ -39,6 +40,8 @@ NB: regola «n/d» — il conteggio di `reports/handoff.md` non è misurabile al
 ## §3 GIT LOG --ONELINE (sessione)
 
 ```
+ca805ca8 CRM: correzioni dalle note del bot sulla #537 (testi riscritti o corretti per intero nella lista, conteggio dei profili, regole nuove, rimandi)
+4051f511 fine-task: handoff della sessione (decisione 29, proposta WhatsApp/upsell)
 80b43454 report di fine task: decisione 29 e proposta WhatsApp/upsell
 6fecab31 CRM: decisione 29 (WhatsApp in autonomia con la lista da approvare) e proposta di flusso e testi di upsell da rivedere; stato dopo la #536
 ```
@@ -55,9 +58,13 @@ Nessuna modifica a gas.py/tests/.
 
 ## §6 STATO CI
 
-Nessun run sui commit di questa sessione alla scrittura: il branch è ripartito da main 6d068b82 e i commit non sono ancora pushati. Ultimo run noto: PR #536 su 2d9c41bd — unit-suite success, handoff-check success, verifica-bot success (APPROVATO CON RISERVE, V-1 BASSA).
+Run del branch `claude/nifty-galileo-3k7kbm` (PR #537) alla scrittura:
+
+- 4051f511 (primo push della PR #537): handoff-check success, verifica-bot success (APPROVATO CON RISERVE: V-1 e V-2 BASSE, V-3 COSMETICA, corrette in ca805ca8), unit-suite in corso alla scrittura.
+- ca805ca8 e commit di fine-task (questo handoff): run non ancora disponibili alla scrittura.
 
 ## §7 RISERVE APERTE
 
 - Bot sulla #536 su 2d9c41bd: V-1 BASSA (profili di altri due collaboratori ancora nel repo) — registrata nello stato e nella nota 9; domanda all'operatore.
+- Bot sulla #537 su 4051f511: V-1 BASSA (riscrittura con Opus e correzione a mano non dette nella proposta), V-2 BASSA (conteggio dei profili), V-3 COSMETICA (regole nuove date per vigenti, rimandi) — corrette in ca805ca8.
 - Restano quelle già nello stato (R-1068CRM-1, R-1069CRM-1/2, V-1 BASSA e V-3 COSMETICA del bot sulla #533, V-2 COSMETICA della #493: stato oltre le 100 righe).
