@@ -729,12 +729,29 @@ def _avviso_finito(percorso: Optional[Path], chiave: str) -> int:
         return 0
 
 
+def _e_4xx(codice: Any) -> bool:
+    return isinstance(codice, int) and not isinstance(codice, bool) and 400 <= codice < 500
+
+
 class _TaciGetMe(logging.Filter):
-    """Tace l'avviso di _tg_post su getMe quando la stessa caduta è già scritta da poco."""
+    """Tace l'avviso di _tg_post su getMe quando la stessa caduta è già scritta da poco
+    (`taci`). Bot #529 V-1 (decisione di M1): un HTTP 4xx (chiave revocata, 401/404) non si
+    tace MAI, perché non è la stessa caduta di rete: passa sempre e si segna in `visto_4xx`."""
+
+    def __init__(self, taci: bool) -> None:
+        super().__init__()
+        self.taci = taci
+        self.visto_4xx = False
 
     def filter(self, record: logging.LogRecord) -> bool:
         args = record.args if isinstance(record.args, tuple) else ()
-        return not (args and args[0] == "getMe")
+        if not (args and args[0] == "getMe"):
+            return True
+        if (isinstance(record.msg, str) and record.msg.startswith("Telegram %s HTTP")
+                and len(args) > 1 and _e_4xx(args[1])):
+            self.visto_4xx = True
+            return True
+        return not self.taci
 
 
 def _prendi_lucchetto_bot(root: Path) -> Any:
@@ -901,15 +918,20 @@ def _giro_del_bot(root_dir: Optional[str] = None, avvisi: Optional[Path] = None)
 
     # ── Verifica connessione ────────────────────────────────
     # bot #503 V-2: se la stessa caduta è già scritta da poco, anche l'avviso di _tg_post tace
-    taci = _TaciGetMe() if _avviso_tacito(avvisi, AVVISO_GETME) else None
-    if taci is not None:
-        log.addFilter(taci)
+    # bot #529 V-1: il filtro c'è sempre (per vedere un 4xx), tace solo con `taci` acceso
+    filtro = _TaciGetMe(_avviso_tacito(avvisi, AVVISO_GETME))
+    log.addFilter(filtro)
     try:
         me = _tg_post(base_url, "getMe")
     finally:
-        if taci is not None:
-            log.removeFilter(taci)
+        log.removeFilter(filtro)
     if not me or not me.get("ok"):
+        # un 4xx (anche come JSON ok=false con error_code) si scrive sempre e non entra nel conto
+        codice = me.get("error_code") if isinstance(me, dict) else None
+        if filtro.visto_4xx or _e_4xx(codice):
+            print("✗ gas telegram: l'API Telegram rifiuta il bot (HTTP 4xx).")
+            print("  Verifica TELEGRAM_BOT_TOKEN: la chiave potrebbe essere sbagliata o revocata.")
+            return 1
         taciuti = _avviso_da_scrivere(avvisi, AVVISO_GETME)
         if taciuti is None:
             return 1

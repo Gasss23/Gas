@@ -652,3 +652,37 @@ def test_v1_bot503_offset_gia_confermato_da_telegram_nessuna_conferma(monkeypatc
     assert bot._giro_del_bot(str(tmp_path)) == 0
     assert [p["offset"] for m, p, _ in chiamate if m == "getUpdates"] == [0, 6, 6]
     assert _conferme(chiamate) == []
+
+
+@pytest.mark.parametrize("modo", ["http", "json"])
+def test_v1_bot529_un_4xx_di_getme_non_si_tace_mai(monkeypatch, tmp_path, capsys, caplog, modo):
+    """Bot #529 V-1 (decisione di M1): dopo un avviso di rete giù entro l'ora, una chiave
+    revocata (HTTP 401, o JSON ok=false con error_code 401) si scrive SUBITO, nel log e a
+    schermo, e non entra nel conto della caduta di rete. Mutante: tacere anche i 4xx."""
+    avvisi = tmp_path / bot.AVVISI_BOT
+    risposta = {"me": None, "quattro": False}
+
+    def post(base_url, method, payload=None, timeout=70):
+        if method == "getMe":
+            if risposta["quattro"]:
+                if modo == "http":
+                    bot.log.warning("Telegram %s HTTP %d: %s", "getMe", 401, "Unauthorized")
+                    return None
+                return {"ok": False, "error_code": 401, "description": "Unauthorized"}
+            bot.log.warning("Telegram %s URLError: %s", "getMe", "rete giù")
+            return None
+        raise KeyboardInterrupt
+    _giro_finto(monkeypatch, post)
+    monkeypatch.setattr(bot, "_su_terminale", lambda: False)
+    with caplog.at_level("WARNING", logger=bot.log.name):
+        assert bot._giro_del_bot(str(tmp_path), avvisi) == 1      # rete giù: scritto
+        capsys.readouterr()
+        risposta["quattro"] = True
+        for _ in range(2):                                         # entro l'ora: 401 sempre
+            assert bot._giro_del_bot(str(tmp_path), avvisi) == 1
+            assert "rifiuta il bot" in capsys.readouterr().out
+        if modo == "http":
+            assert caplog.text.count("getMe HTTP 401") == 2
+    conto = bot._leggi_avvisi(avvisi)[bot.AVVISO_GETME]
+    assert conto[1] == 0                      # i 401 non contano come la caduta di rete
+    assert not any(isinstance(f, bot._TaciGetMe) for f in bot.log.filters)
