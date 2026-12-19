@@ -27,7 +27,7 @@
 BASE = e1388d9b (merge-base con main dopo il merge del 19-12, «Mergia tutte» dell'operatore).
 
 ```
- .claude/agents/memoria_revisore.md      |   9 ++++++++
+ .claude/agents/memoria_revisore.md      |  10 +++++++++
  .claude/perimetro_review.txt            |   1 +
  .github/workflows/ci.yml                |   3 ++-
  .gitignore                              |   2 ++
@@ -35,10 +35,10 @@ BASE = e1388d9b (merge-base con main dopo il merge del 19-12, «Mergia tutte» d
  reports/diff_sessione.md                |  19 +++++++++++------
  reports/handoff.md                      | n/d
  reports/stato_progetto.md               |  10 ++++-----
- reports/ultimo_report.md                |  38 +++++++++++++++++++++-------------
+ reports/ultimo_report.md                |  39 +++++++++++++++++++++-------------
  scripts/telegram/LEGGIMI.md             |  35 +++++++++++++++++++++++++++++++
  scripts/telegram/com.gas.telegram.plist |  50 ++++++++++++++++++++++++++++++++++++++++++++
- scripts/telegram/installa.sh            | 198 +++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+ scripts/telegram/installa.sh            | 199 +++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
  scripts/telegram/spegni.sh              |  14 +++++++++++++
  tests/test_unit_telegram_servizio.py    | 404 ++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
 ```
@@ -48,6 +48,8 @@ NB: la riga di `reports/handoff.md` porta `n/d` (il suo conteggio non è misurab
 ## §3 GIT LOG --ONELINE (sessione)
 
 ```
+b6ac2f61 docs(telegram): spegnere il bot del Mac prima di quello del server, commento dell'attesa (bot #503 V-1/V-2)
+b6ba1699 docs(fine-task): #503 riallineata a main e1388d9b
 86c07a2c Merge origin/main e1388d9b in claude/telegram-launchd (#503)
 a2c83712 docs(fine-task): handoff della #503 aggiornato davvero dopo il merge di main
 396c8951 docs(fine-task): handoff della #503 dopo il merge di main (#494, #505, #504)
@@ -247,6 +249,23 @@ Ho letto CLAUDE.md (sezione 5), reports/stato_progetto.md e .claude/agents/memor
 
 **Memoria**: ho aggiunto la riga contatore #1035-S-merge e una lezione in coda a /tmp/claude-0/-home-user-Gas/bbb95bff-21f7-5fb1-9612-e74ec6e464ca/scratchpad/wttg/.claude/agents/memoria_revisore.md. Il file non è in staging (stato `MM`). **Non ho lanciato scripts/commit_memoria_revisore.sh**: durante un merge in corso, `git commit -o` committerebbe il merge a metà. Va messo in staging con il commit di merge, oppure committato subito dopo.
 
+Commit b6ac2f61 (`scripts/telegram/LEGGIMI.md`, `scripts/telegram/installa.sh`): review #1036-S, verdetto integrale:
+
+## VERDETTO: APPROVATO CON RISERVE
+
+Review #1036-S. Ho letto, nel worktree, CLAUDE.md, reports/stato_progetto.md e .claude/agents/memoria_revisore.md. Diff staged: 2 file, +3/−2. Cambiano solo documentazione e un commento, nessun comportamento. Non c'è codice del motore, quindi niente slicing della history, niente simulazione di tool e nessun guardrail toccato.
+
+Elementi esaminati:
+- `scripts/telegram/LEGGIMI.md:32` — aggiunge l'avviso: prima di accendere il bot sul server R5 bisogna spegnere quello del Mac con `spegni.sh`, altrimenti Telegram risponde 409. Ho controllato che i riferimenti siano veri: `scripts/server/systemd/gas-telegram.service.in` e `scripts/telegram/spegni.sh` esistono. Esito: ok, chiude la V-1 del bot. Resta una riserva cosmetica (R-1036S-1, sotto).
+- `scripts/telegram/installa.sh:157` — il commento ora dice «1300 giri da 0,1 s: almeno 130 s, un po' di più per il tempo di launchctl print». Ho controllato che corrisponda al codice: il default `ATTESA_BOOTOUT` 1300 è in `scripts/telegram/installa.sh:159` e il `sleep 0.1` del ciclo è in `scripts/telegram/installa.sh:162`. Esito: ok, chiude la V-2 del bot.
+
+Riserve:
+- R-1036S-1 COSMETICA: (a) manca il caso opposto: se si riaccende il bot del Mac mentre quello del server è acceso, il 409 si ripete. (b) «senza avvisarti» vale per Telegram, ma il 409 viene comunque scritto in gas_debug.log. Si può mettere nel prossimo giro, non blocca.
+
+Cosa non ho verificato: non ho rilanciato `tests/test_unit_telegram_servizio.py` (37 passed lo dichiari tu) perché il diff non tocca codice eseguibile. Non ho verificato il comportamento reale del 409 tra Mac e server: il server R5 non è ancora stato comprato.
+
+Memoria: ho aggiunto la riga `#1036-S` in coda a `/tmp/claude-0/-home-user-Gas/bbb95bff-21f7-5fb1-9612-e74ec6e464ca/scratchpad/wttg/.claude/agents/memoria_revisore.md`. Non l'ho messa in staging e non l'ho committata, come hai chiesto. Nessuna lezione nuova.
+
 ## §5 DELTA TEST DEL MOTORE
 
 - `tests/test_unit_kernel.py` (come script): 1400 PASS, 0 FAIL, compresi T46, T47 e T77q su `run_bot` (revisore #1018-TG e #1020-TG-merge).
@@ -260,15 +279,18 @@ Ho letto CLAUDE.md (sezione 5), reports/stato_progetto.md e .claude/agents/memor
 Run sul branch al momento della scrittura (`gh api repos/Gasss23/Gas/actions/runs?branch=claude/telegram-launchd`):
 
 ```
+50416525525 verifica-bot b6ba1699 completed success
+50416523335 CI b6ba1699 in_progress null
 50241636494 verifica-bot a2c83712 completed success
-50241634132 CI a2c83712 completed success
-50241557819 verifica-bot 396c8951 completed cancelled
 ```
 
 - a2c83712 (fine-task precedente): CI verde, verifica-bot neutral (tocca ci.yml).
-- 86c07a2c e il commit di fine-task: run non ancora disponibili alla scrittura dell'handoff.
+- b6ba1699: verifica-bot FAILURE per «riga del verdetto fuori dal formato» (il testo del verdetto è APPROVATO CON RISERVE senza ALTA/MEDIA); le sue riserve V-1/V-2 sono corrette in b6ac2f61.
+- b6ac2f61 e il commit di fine-task: run non ancora disponibili alla scrittura dell'handoff.
 
 ## §7 RISERVE APERTE
+
+- Bot su b6ba1699: V-1 BASSA (Mac e server sulla stessa chiave del bot, 409 senza avviso) e V-2 COSMETICA (commento dell'attesa) corrette in b6ac2f61. R-1036S-1 COSMETICA: manca il caso opposto (bot del Mac riacceso col server acceso) e il 409 finisce comunque in gas_debug.log.
 
 - R-1035Sm-1 COSMETICA (due righe «Ultimo aggiornamento» ed elenco vecchio delle PR aperte nello stato dopo il merge): corretta nel commit di fine-task.
 

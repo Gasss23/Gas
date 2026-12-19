@@ -7,7 +7,8 @@
 
 ## Esito
 
-- **Riallineamento a main e1388d9b (19-12, «Mergia tutte» dell'operatore)**: `FATTO` — merge 86c07a2c, conflitti solo in report, memoria e .gitignore; review #1035-S-merge APPROVATO CON RISERVE (R-1035Sm-1 COSMETICA, corretta). Test telegram* 250 passed; telegram* + sottofondo + crm 849 passed (revisore).
+- **Riallineamento a main e1388d9b (19-12, «Mergia tutte» dell'operatore)**: `FATTO` — merge 86c07a2c, conflitti solo in report, memoria e .gitignore; review #1035-S-merge APPROVATO CON RISERVE (R-1035Sm-1 COSMETICA, corretta).
+- **Riserve del bot su b6ba1699 (failure per formato del verdetto)**: `FATTE` — LEGGIMI: spegnere il bot del Mac prima di quello del server; commento dell'attesa di installa.sh (b6ac2f61, review #1036-S, R-1036S-1 COSMETICA). Test telegram* 250 passed; telegram* + sottofondo + crm 849 passed (revisore).
 
 - **Plist `com.gas.telegram`**: `FATTA` — avvio con `caffeinate -s -w` e `exec` del python di `.venv` dalla cartella di Gas; RunAtLoad; KeepAlive solo dopo un'uscita anomala, al più ogni 30 s; `ExitTimeOut` 120 s; log in `~/Library/Logs/gas-telegram.log`. Il token NON è nel plist né negli argomenti: `gas.py` lo legge dal `.env`.
 - **`installa.sh`, `spegni.sh`, `LEGGIMI.md`**: `FATTA` — controlli del `.env` senza stampare segreti, lista bianca della cartella, stop se c'è un bot acceso a mano, bootout/bootstrap, controllo finale sul log.
