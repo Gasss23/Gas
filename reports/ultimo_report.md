@@ -8,6 +8,7 @@
 ## Aggiornamento del 19-12
 
 - **«Mergia tutte» dell'operatore** (via M1): la PR è aggiornata con main dopo la #527 con un merge (niente rebase né force-push). Il codice si è unito senza conflitti (main ha toccato voce, CRM e ingest; questa PR sottofondo, notte, bot e `gas.py`); conflitti solo nei report, nella bacheca e nella memoria del revisore. Review #1062 APPROVATO CON RISERVE (R-1062-1 bassa: stato preso da main vecchio, sistemato nel fine-task; R-1062-2 e R-1062-3 cosmetiche). Test sul codice unito: kernel 1445 PASS, 0 FAIL; sottofondo, notte, voce Telegram, CRM, ingest, cancello 2040 passed; voce (server, contesto) 345 passed (revisore).
+- Secondo aggiornamento con main dopo il merge della #503 (merge a4926571): `modules/telegram/bot.py` unito in automatico, zone diverse; review #1063 APPROVATO CON RISERVE (R-1063-1 cosmetica: righe doppie su #499/#501/#504 nello stato, portate da main; R-1063-2 bassa: #503 tra le aperte, sistemata qui; R-1063-3 cosmetica, sistemata). Test: kernel 1445 PASS, 0 FAIL; voce Telegram, servizio Telegram, sottofondo, notte 928 passed.
 - Il merge lo fa M1 con la CI verde.
 
 ## Esito
