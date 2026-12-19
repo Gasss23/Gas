@@ -572,19 +572,22 @@ def righe_sottofondo(dati: Optional[Dict[str, Any]]) -> List[str]:
         return []
     if dati.get("non_letto") is True:
         return ["Compiti in sottofondo: non letti (dettagli in gas_debug.log)"]
-    ok, ko, fila = (max(0, _intero(dati.get(k)) or 0) for k in ("ok", "ko", "in_fila"))
+    ok, ko, fila, a_orario = (max(0, _intero(dati.get(k)) or 0)
+                              for k in ("ok", "ko", "in_fila", "a_orario"))
     in_corso = dati.get("in_corso") is True
-    if not (ok or ko or fila or in_corso):
+    if not (ok or ko or fila or a_orario or in_corso):
         return []
     adesso = f"Adesso: {'1 in corso' if in_corso else 'nessuno in corso'} · in coda: {fila}"
-    if fila and dati.get("in_pausa") is True:  # bot e verifica esterna #516 V-1: causa vera
+    if a_orario:  # compiti a orario (M1, 18-12): solo il numero, l'ora la dà /coda
+        adesso += f" · a orario: {a_orario}"
+    if (fila or a_orario) and dati.get("in_pausa") is True:  # bot e verifica esterna #516 V-1: causa vera
         adesso += (" — coda ferma: il registro dei compiti già eseguiti non si legge (vedi "
                    "l'avviso di Gas)" if dati.get("pausa_registro") is True else
                    " — coda in pausa dopo un compito non riuscito: riparte col tuo prossimo "
                    "messaggio")
     righe = [f"Compiti in sottofondo, ultime {SOTTOFONDO_ORE} ore: "
              f"riusciti {ok} · non riusciti {ko}", adesso]
-    if in_corso or fila:
+    if in_corso or fila or a_orario:
         righe.append("Per vederli: /coda")  # R-1038-3: /ferma non toccabile ogni mattina
     return righe
 

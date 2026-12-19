@@ -114,6 +114,13 @@ _STATI_PIANO = ("da_fare",) + ESITI_PASSO
 IN_ATTESA = "in_attesa"     # compito in fila dietro quello in corso (coda, 18-12)
 CODA_MAX_DEFAULT = 4        # compiti in fila oltre quello in corso (GAS_SOTTOFONDO_CODA)
 CODA_TETTO = 9              # tetto duro, qualunque valore dica l'ambiente
+A_ORARIO_MAX_DEFAULT = 5    # compiti a orario in attesa (GAS_SOTTOFONDO_A_ORARIO; M1, 18-12)
+A_ORARIO_TETTO = 10         # tetto duro, qualunque valore dica l'ambiente
+ORIZZONTE_GIORNI_DEFAULT = 7  # orario al più fra tanti giorni (GAS_SOTTOFONDO_ORIZZONTE_GIORNI)
+ORIZZONTE_GIORNI_TETTO = 30
+A_ORARIO_ANTICIPO_S = 60    # un orario fra meno di un minuto (o passato) è rifiutato
+RITARDO_MAX_ORE = 6         # decisione 15 (M1, 18-12): oltre, il compito a orario non parte
+TOLTO = "tolto dall'operatore (/togli)"  # errore di un compito tolto con /togli
 PAUSA = "coda_in_pausa"     # dopo un compito fallito la fila aspetta l'operatore (R-1030-2)
 CHIAVE = ".chiave"          # segreto locale del segno «pulito» (0600; secondo passaggio M1 #513)
 ESEGUITI = "eseguiti"       # id dei compiti già partiti, uno per riga (R-1036-3: niente replay)
@@ -488,8 +495,9 @@ def riprendi_al_boot(root: Path,
                      dormi: Callable[[float], Any] = time.sleep,
                      forte: Optional[Callable[[], bool]] = None,
                      pronto: Optional[Callable[[], Optional[str]]] = None) -> Tuple[bool, str]:
-    """R7 fetta 2: `gas.py sottofondo-riprendi`, lanciato all'avvio del computer (launchd oggi,
-    systemd sul server). Fa lo stesso controllo dell'inizio turno (`controlla`): un compito il
+    """R7 fetta 2: `gas.py sottofondo-riprendi`, lanciato all'avvio del computer e, per i compiti
+    a orario, ogni 15 minuti (launchd oggi; systemd sul server, per ora solo all'avvio).
+    Fa lo stesso controllo dell'inizio turno (`controlla`): un compito il
     cui processo è morto col riavvio riparte subito, senza aspettare la prima interazione;
     riprese finite, oltre la durata o fermato → «ko» con avviso, come sempre. Nella frase per il
     terminale (e per il log di launchd) solo l'id e lo stato, mai il testo del compito.
@@ -511,7 +519,8 @@ def riprendi_al_boot(root: Path,
         # ancora aperto (uno già finito si chiude da sé, anche senza rete)
         aperto = bool(ident) and (_leggi(percorso) or {}).get("stato") in ("in_coda", "in_corso")
         # Coda (18-12): anche un compito in fila partirebbe adesso (posto libero): stesse attese
-        fila = not aperto and bool(in_fila(root))
+        # compiti a orario: solo un compito pronto adesso fa aspettare rete e forte
+        fila = not aperto and any(_pronto_ora(j, time.time()) for j in in_fila(root))
         if (aperto or fila) and not (forte or _forte_trovabile)():
             if not aperto:
                 logging.warning("sottofondo: cervello forte non trovato all'avvio, coda rimandata")
@@ -1066,6 +1075,14 @@ def _pulisci_vecchi(root: Path) -> None:
                 # «in_corso» (scrittura fallita, crash) oltre il limite si cancella, se il
                 # posto in coda non è suo: contiene dati dell'operatore
                 aperto = job.get("stato") in ("in_coda", "in_corso")
+                # Compiti a orario: uno in attesa non si cancella in silenzio (bot #518 V-1):
+                # resta fino a 30 giorni dopo la sua ora, e intanto, appena la coda riparte, il
+                # controllo del ritardo (decisione 15) lo chiude «ko» con un avviso
+                alle = _alle(job) if job.get("stato") == IN_ATTESA else None
+                if (alle is not None
+                        and time.time() - ORIZZONTE_GIORNI_TETTO * 86400 < alle
+                        <= time.time() + ORIZZONTE_GIORNI_TETTO * 86400):
+                    continue
                 # Coda (18-12): anche un compito rimasto in fila oltre il limite (mai partito)
                 if not (job.get("stato") in ("ok", "ko", IN_ATTESA)
                         or aperto and str(posto.get("id") or "") != f.stem):
@@ -1118,11 +1135,10 @@ def controlla(root: Path, avvisa: Optional[Callable[[str, Path], Any]] = None,
         logging.warning("sottofondo: controllo non riuscito: %s", e)
 
 
-def notifica_possibile(root: Path, in_piu: int = 0) -> Optional[str]:
-    """Bot #345 V-1: motivo per cui l'avviso finale NON potrebbe partire (Telegram non
-    configurato, notifiche spente, tetto del giorno già raggiunto), altrimenti None.
-    R-1030-1: `in_piu` = avvisi già promessi ad altri compiti (in corso e in fila): anche quelli
-    devono stare nel tetto del giorno, insieme al nuovo."""
+def notifiche_configurate(root: Path) -> Optional[str]:
+    """Motivo per cui un avviso NON potrà mai partire, qualunque giorno (notifiche spente,
+    Telegram non configurato), altrimenti None. Review #1041 R-1041-1: un compito a orario per
+    un altro giorno si controlla almeno così quando si accoda. Mai eccezioni."""
     try:
         from modules.telegram import avviso
         if avviso._max_giorno() <= 0:
@@ -1130,6 +1146,21 @@ def notifica_possibile(root: Path, in_piu: int = 0) -> Optional[str]:
         manca = avviso._manca_configurazione()
         if manca:
             return f"Telegram non configurato ({manca})"
+    except Exception as e:  # §9: nel dubbio niente promessa
+        return f"controllo delle notifiche non riuscito ({type(e).__name__})"
+    return None
+
+
+def notifica_possibile(root: Path, in_piu: int = 0) -> Optional[str]:
+    """Bot #345 V-1: motivo per cui l'avviso finale NON potrebbe partire (Telegram non
+    configurato, notifiche spente, tetto del giorno già raggiunto), altrimenti None.
+    R-1030-1: `in_piu` = avvisi già promessi ad altri compiti (in corso e in fila): anche quelli
+    devono stare nel tetto del giorno, insieme al nuovo."""
+    try:
+        from modules.telegram import avviso
+        motivo = notifiche_configurate(root)
+        if motivo:
+            return motivo
         fatte = avviso._uso_oggi(Path(root) / avviso.USO_FILENAME)
         if fatte is None:
             return "conto delle notifiche illeggibile"
@@ -1206,6 +1237,66 @@ def _coda_max() -> int:
     return int(min(CODA_TETTO, max(0.0, valore)))
 
 
+def _a_orario_max() -> int:
+    valore = _numero_env("GAS_SOTTOFONDO_A_ORARIO", A_ORARIO_MAX_DEFAULT)
+    return int(min(A_ORARIO_TETTO, max(0.0, valore)))
+
+
+def _orizzonte_giorni() -> int:
+    valore = _numero_env("GAS_SOTTOFONDO_ORIZZONTE_GIORNI", ORIZZONTE_GIORNI_DEFAULT)
+    return int(min(ORIZZONTE_GIORNI_TETTO, max(0.0, valore)))
+
+
+def _alle(job: Dict[str, Any]) -> Optional[float]:
+    """L'ora di partenza di un compito a orario (secondi epoch), None se manca o non è un
+    numero finito."""
+    v = job.get("alle")
+    if isinstance(v, bool) or not isinstance(v, (int, float)):
+        return None
+    try:
+        v = float(v)
+    except (OverflowError, ValueError):
+        return None
+    return v if math.isfinite(v) else None
+
+
+def _pronto_ora(job: Dict[str, Any], adesso: float) -> bool:
+    """Un compito in fila può partire adesso: senza ora, o con l'ora già arrivata (un'ora
+    illeggibile non parte mai: la chiude `_fila_valida`)."""
+    if "alle" not in job:
+        return True
+    alle = _alle(job)
+    return alle is not None and alle <= adesso
+
+
+def fila_pronta(root: Path) -> bool:
+    """True se in fila c'è almeno un compito che potrebbe partire adesso (i compiti a orario
+    non ancora arrivati non contano: un compito nuovo non deve aspettare loro). Mai eccezioni."""
+    try:
+        adesso = time.time()
+        return any(_pronto_ora(j, adesso) for j in in_fila(root))
+    except Exception:  # §9: nel dubbio la fila c'è, e il compito nuovo ci si mette in coda
+        return True
+
+
+def _ora_di_partenza(job: Dict[str, Any]) -> float:
+    """Ordine di partenza della fila: l'ora per un compito a orario, sennò quando è stato
+    messo in fila."""
+    alle = _alle(job) if "alle" in job else None
+    return alle if alle is not None else _creato(job)
+
+
+def ora_leggibile(ts: float) -> str:
+    """«08:00 del 19-12» nell'ora locale del computer di Gas."""
+    return time.strftime("%H:%M del %d-%m", time.localtime(ts))
+
+
+def fine_di_oggi() -> float:
+    """La prossima mezzanotte, ora locale (secondi epoch)."""
+    t = time.localtime()
+    return time.mktime((t.tm_year, t.tm_mon, t.tm_mday + 1, 0, 0, 0, 0, 0, -1))
+
+
 def in_fila(root: Path) -> List[Dict[str, Any]]:
     """Coda (18-12): i compiti in fila (stato «in_attesa»), dal più vecchio. Un file che non è
     un compito valido (illeggibile, id diverso dal nome, compito non testo) non conta. Mai
@@ -1279,6 +1370,10 @@ def _chiave(root: Path, crea: bool = False) -> Optional[bytes]:
 
 
 CAMPI_FIRMATI = ("id", "compito", "voce", "contaminato", "stato", "creato")
+# Compiti a orario (M1, 18-12: «l'ora firmata insieme al compito»): l'ora entra nella firma
+# quando c'è, così i compiti firmati prima (senza ora) restano validi e un'ora aggiunta, tolta
+# o cambiata a mano rompe la firma.
+CAMPI_FIRMATI_SE_PRESENTI = ("alle",)
 
 
 def _firma(root: Path, job: Dict[str, Any], crea: bool = False) -> Optional[str]:
@@ -1290,6 +1385,7 @@ def _firma(root: Path, job: Dict[str, Any], crea: bool = False) -> Optional[str]
     if chiave is None:
         return None
     campi = {k: job.get(k) for k in CAMPI_FIRMATI}
+    campi.update({k: job[k] for k in CAMPI_FIRMATI_SE_PRESENTI if k in job})
     testo = json.dumps(campi, sort_keys=True, ensure_ascii=False, separators=(",", ":"))
     return hmac.new(chiave, testo.encode("utf-8"), hashlib.sha256).hexdigest()
 
@@ -1369,9 +1465,14 @@ def _segna_eseguito(root: Path, ident: str) -> None:
 
 
 def compiti_aperti(root: Path) -> int:
-    """R-1030-1: compiti a cui è già promesso un avviso: quello in corso e quelli in fila."""
+    """R-1030-1: compiti a cui è già promesso un avviso: quello in corso e quelli in fila (dei
+    compiti a orario solo quelli di oggi: gli altri useranno le notifiche del loro giorno, che
+    si controllano alla partenza)."""
     try:
-        return (1 if attivo(root) is not None else 0) + len(in_fila(root))
+        oggi = fine_di_oggi()
+        fila = [j for j in in_fila(root)
+                if "alle" not in j or (_alle(j) if _alle(j) is not None else 0.0) < oggi]
+        return (1 if attivo(root) is not None else 0) + len(fila)
     except Exception:  # §9: nel dubbio il massimo, così nessuna promessa in più
         return CODA_TETTO + 1
 
@@ -1410,20 +1511,38 @@ def riprendi_coda(root: Path) -> None:
 
 
 def metti_in_fila(root: Path, compito: Any, voce: bool = False,
-                  contaminato: bool = True) -> Tuple[Optional[str], str]:
+                  contaminato: bool = True,
+                  alle: Optional[float] = None) -> Tuple[Optional[str], str]:
     """Coda (18-12): con un compito già in corso il nuovo aspetta in fila (al più
     GAS_SOTTOFONDO_CODA) e parte da solo quando il posto si libera (`avvia_prossimo`). Stessi
     controlli e stesso file privato di `accoda`; `voce` e `contaminato` come in `accoda`
     (decisione di M1: la regola della firma si valuta quando si accoda). Ritorna (id, "")
-    oppure (None, motivo). Mai eccezioni."""
+    oppure (None, motivo). Compiti a orario (M1, 18-12): con `alle` (secondi epoch) il compito
+    parte da solo non prima di quell'ora, firmata insieme al compito; al più
+    GAS_SOTTOFONDO_A_ORARIO in attesa (tetto A_ORARIO_TETTO, a parte dalla coda normale) e al
+    più GAS_SOTTOFONDO_ORIZZONTE_GIORNI da adesso. Mai eccezioni."""
     try:
         if not isinstance(compito, str) or not compito.strip():
             return None, "Operazione negata: compito vuoto."
         compito = compito.strip()
         if len(compito) > COMPITO_MAX:
             return None, f"Operazione negata: compito troppo lungo (max {COMPITO_MAX} caratteri)."
-        massimo = _coda_max()
+        if alle is not None:
+            alle = _alle({"alle": alle})
+            adesso = time.time()
+            if alle is None:
+                return None, "Operazione negata: orario del compito non valido."
+            if alle < adesso + A_ORARIO_ANTICIPO_S:
+                return None, ("Operazione negata: l'orario è già passato o è fra meno di un "
+                              "minuto. Per farlo adesso chiama in_sottofondo senza «alle».")
+            if alle > adesso + _orizzonte_giorni() * 86400:
+                return None, (f"Operazione negata: un compito a orario può partire al più fra "
+                              f"{_orizzonte_giorni()} giorni. Dillo all'operatore.")
+        massimo = _a_orario_max() if alle is not None else _coda_max()
         if massimo <= 0:
+            if alle is not None:
+                return None, ("Operazione negata: i compiti a orario sono spenti "
+                              "(GAS_SOTTOFONDO_A_ORARIO=0). Dillo all'operatore.")
             return None, OCCUPATO  # coda spenta (GAS_SOTTOFONDO_CODA=0): come prima
         cartella = _cartella(root)
         if _chiave(root, crea=True) is None:  # R-1036-4
@@ -1434,15 +1553,22 @@ def metti_in_fila(root: Path, compito: Any, voce: bool = False,
             return None, REGISTRO_ILLEGGIBILE
         fd = _lock_esclusivo(cartella)  # lo stesso di avvia_prossimo e ferma
         try:
-            fila = in_fila(root)
+            # La coda normale e i compiti a orario hanno tetti separati
+            fila = [j for j in in_fila(root) if ("alle" in j) == (alle is not None)]
             if len(fila) >= massimo:
+                if alle is not None:
+                    return None, (f"Operazione negata: ci sono già {len(fila)} compiti a orario "
+                                  f"in attesa (al più {massimo}). Dillo all'operatore: con "
+                                  "/coda li vede.")
                 return None, (f"Operazione negata: la coda dei compiti in sottofondo è piena "
                               f"({len(fila)} in attesa dietro quello in corso). Dillo "
                               "all'operatore: potrà aggiungerne quando la coda si svuota.")
             ident = time.strftime("%Y%m%d-%H%M%S") + "-" + secrets.token_hex(3)
-            _scrivi_compito(root, {"id": ident, "compito": compito, "stato": IN_ATTESA,
-                                   "creato": time.time(), "voce": bool(voce),
-                                   "contaminato": bool(contaminato)})
+            job = {"id": ident, "compito": compito, "stato": IN_ATTESA, "creato": time.time(),
+                   "voce": bool(voce), "contaminato": bool(contaminato)}
+            if alle is not None:
+                job["alle"] = alle
+            _scrivi_compito(root, job)
         finally:
             _sblocca(fd)
         return ident, ""
@@ -1462,7 +1588,8 @@ def _fila_valida(root: Path, fila: List[Dict[str, Any]],
     """Secondo passaggio di M1 sulla #513: prima di far partire un compito della fila si
     riapplicano i controlli di `metti_in_fila` (testo non vuoto entro COMPITO_MAX, al più
     CODA_TETTO in fila): i compiti fuori regola (file scritti da fuori o alterati) diventano
-    «ko» e non partono. `gia` = registro dei compiti eseguiti già letto da chi chiama;
+    «ko» e non partono; un compito a orario oltre RITARDO_MAX_ORE di ritardo pure (decisione
+    15, avviso «saltato»). `gia` = registro dei compiti eseguiti già letto da chi chiama;
     registro illeggibile → nessuno parte e nessuno si chiude. Da chiamare col lock della
     coda. Mai eccezioni."""
     buoni: List[Dict[str, Any]] = []
@@ -1470,8 +1597,10 @@ def _fila_valida(root: Path, fila: List[Dict[str, Any]],
         gia = _eseguiti(root) if fila else set()
     if gia is None:  # secondo passaggio di M1 sulla #515 (2): nel dubbio la coda aspetta
         return []
+    normali = programmati = 0
     for job in fila:
         compito = job.get("compito")
+        a_orario = "alle" in job
         motivo = ""
         if not compito_firmato(root, job):
             motivo = "compito in coda non firmato dal kernel"
@@ -1479,13 +1608,26 @@ def _fila_valida(root: Path, fila: List[Dict[str, Any]],
             motivo = "compito già eseguito"
         elif not isinstance(compito, str) or not compito.strip() or len(compito) > COMPITO_MAX:
             motivo = "compito in coda non valido"
-        elif len(buoni) >= CODA_TETTO:
+        elif a_orario and _alle(job) is None:
+            motivo = "orario del compito non valido"
+        elif a_orario and _alle(job) < time.time() - RITARDO_MAX_ORE * 3600:
+            # Decisione 15 di M1 (18-12): un compito a orario che partirebbe con più di 6 ore
+            # di ritardo (computer spento, coda in pausa) non parte: «ko» con un avviso
+            ore = int((time.time() - _alle(job)) // 3600)
+            motivo = f"saltato: ora passata da {ore} ore, rimettilo se serve"
+        elif not a_orario and normali >= CODA_TETTO:
             motivo = "oltre il tetto della coda"
+        elif a_orario and programmati >= A_ORARIO_TETTO:
+            motivo = "oltre il tetto dei compiti a orario"
         if not motivo:
             buoni.append(job)
+            programmati += a_orario
+            normali += not a_orario
             continue
-        if chiusi is not None:
-            chiusi.append(motivo)  # bot #514 V-1: l'avviso lo manda chi chiama, fuori dal lock
+        if chiusi is not None:  # bot #514 V-1: l'avviso lo manda chi chiama, fuori dal lock
+            # R-1044-2: il titolo solo nell'avviso (gli avvisi lo portano già), mai nel log
+            chiusi.append(f"«{_titolo(compito)}» {motivo}" if motivo.startswith("saltato")
+                          else motivo)
         try:
             job.update(stato="ko", fine=time.time(), errore=motivo)
             _scrivi_compito(root, job)
@@ -1508,7 +1650,8 @@ def avvia_prossimo(root: Path, avvisa: Optional[Callable[[str, Path], Any]] = No
         cartella = Path(root) / CARTELLA
         if not cartella.is_dir() or (cartella / ATTIVO).exists() or _in_pausa(root):
             return None
-        if not in_fila(root):  # R-1030-3: a fila vuota niente lock (bloccante)
+        # R-1030-3: a fila vuota niente lock (bloccante); compiti a orario: solo se uno è pronto
+        if not any(_pronto_ora(j, time.time()) for j in in_fila(root)):
             return None
         # Secondo passaggio di M1 sulla #514 (3): senza il controllo del chiamante (forte,
         # tetto, notifiche) la coda non parte: il default è il lato prudente
@@ -1530,10 +1673,12 @@ def avvia_prossimo(root: Path, avvisa: Optional[Callable[[str, Path], Any]] = No
                 registro_rotto = True
                 _metti_in_pausa(root, PAUSA_REGISTRO)
                 return None
-            fila = _fila_valida(root, in_fila(root), chiusi, gia)
+            adesso = time.time()
+            fila = [j for j in _fila_valida(root, in_fila(root), chiusi, gia)
+                    if _pronto_ora(j, adesso)]
             if not fila:
                 return None
-            job = fila[0]
+            job = min(fila, key=lambda j: (_ora_di_partenza(j), str(j.get("id"))))
             ident = str(job["id"])
             adesso = time.time()
             tmp = cartella / f".posto.{os.getpid()}.{secrets.token_hex(3)}"
@@ -1592,6 +1737,55 @@ def _svuota_fila(root: Path) -> int:
     return n
 
 
+def _ordine_coda(root: Path) -> List[Dict[str, Any]]:
+    """I compiti in attesa nell'ordine e coi numeri di /coda: prima la coda normale, poi i
+    compiti a orario per ora di partenza (numerazione continua, la usa /togli)."""
+    fila = in_fila(root)
+    return ([j for j in fila if "alle" not in j]
+            + sorted((j for j in fila if "alle" in j), key=_ora_di_partenza))
+
+
+def togli(root: Path, numero: Any, titoli: bool = True) -> str:
+    """Decisione 15 di M1 (18-12): /togli <numero> toglie un solo compito in attesa (coda
+    normale o a orario), col numero che mostra /coda: il compito diventa «ko» (`TOLTO`), senza
+    avviso. Solo dall'operatore (lo controlla il bot). Col lock della coda; se la fila resta
+    vuota toglie anche la pausa. Limite (R-1044-3): il numero vale per la coda di adesso, non
+    per l'ultimo /coda visto: se intanto un compito è partito o ne è arrivato uno nuovo, i
+    numeri si spostano (anche quelli a orario); la risposta dice quale compito è stato tolto. Con `titoli=False` (chat di gruppo) la risposta non dice il
+    titolo. Mai eccezioni."""
+    try:
+        if isinstance(numero, bool) or not isinstance(numero, int):
+            return "Uso: /togli <numero>, col numero del compito che vedi in /coda."
+        cartella = Path(root) / CARTELLA
+        if not cartella.is_dir():
+            return "Coda vuota: niente da togliere."
+        fd = _lock_esclusivo(cartella)  # lo stesso di metti_in_fila, avvia_prossimo e ferma
+        try:
+            ordine = _ordine_coda(root)
+            if not ordine:
+                return "Coda vuota: niente da togliere."
+            if not 1 <= numero <= len(ordine):
+                return (f"Nella coda non c'è il compito {numero} (sono {len(ordine)}): "
+                        "guarda i numeri con /coda.")
+            job = ordine[numero - 1]
+            job.update(stato="ko", fine=time.time(), errore=TOLTO)
+            _scrivi_compito(root, job)
+            vuota = len(ordine) == 1
+        finally:
+            _sblocca(fd)
+        if vuota:
+            riprendi_coda(root)
+        logging.info("sottofondo %s: tolto dalla coda dall'operatore", job.get("id"))
+        if titoli:
+            return f"Tolto dalla coda il compito {numero}: «{_titolo(job['compito'])}»."
+        alle = _alle(job) if "alle" in job else None  # R-1044-3: nei gruppi almeno quale
+        return (f"Tolto dalla coda il compito {numero} (a orario, alle {ora_leggibile(alle)})."
+                if alle is not None else f"Tolto dalla coda il compito {numero} (in coda).")
+    except Exception as e:  # §9
+        logging.warning("sottofondo: compito non tolto dalla coda: %s", e)
+        return "Compito non tolto dalla coda: vedi gas_debug.log."
+
+
 def elenco_coda(root: Path, titoli: bool = True) -> str:
     """Coda (18-12): il compito in corso e quelli in fila, per l'operatore (/coda su Telegram).
     Solo titoli e minuti, mai la risposta né il piano; con `titoli=False` (chat di gruppo,
@@ -1607,11 +1801,22 @@ def elenco_coda(root: Path, titoli: bool = True) -> str:
                          else f"Un compito in corso (da {minuti} min).")
         else:
             righe.append("Nessun compito in sottofondo in corso.")
-        fila = in_fila(root)
-        if fila:
-            righe.append(f"In coda ({len(fila)} di {_coda_max()})" + (":" if titoli else "."))
+        fila = _ordine_coda(root)  # R-1044-4: lo stesso ordine (e numeri) di /togli
+        normali = [j for j in fila if "alle" not in j]
+        programmati = [j for j in fila if "alle" in j]
+        if normali:
+            righe.append(f"In coda ({len(normali)} di {_coda_max()})" + (":" if titoli else "."))
             if titoli:
-                righe += [f"{i}. «{_titolo(j['compito'])}»" for i, j in enumerate(fila, 1)]
+                righe += [f"{i}. «{_titolo(j['compito'])}»" for i, j in enumerate(normali, 1)]
+        if programmati:  # compiti a orario (M1, 18-12: /coda mostra l'ora)
+            righe.append(f"A orario ({len(programmati)} di {_a_orario_max()})"
+                         + (":" if titoli else "."))
+            for i, j in enumerate(programmati, len(normali) + 1):  # numeri continui (/togli)
+                alle = _alle(j)
+                quando = f"alle {ora_leggibile(alle)}" if alle is not None else "orario non valido"
+                righe.append(f"{i}. {quando}: «{_titolo(j['compito'])}»" if titoli
+                             else f"{i}. {quando}")
+        if fila:
             if _in_pausa(root):  # R-1031-5; R-1038-515-2: la causa vera
                 righe.append("La coda è ferma: il registro dei compiti già eseguiti non si legge "
                              "(vedi l'avviso di Gas)." if _pausa_per_registro(root) else
@@ -1620,6 +1825,8 @@ def elenco_coda(root: Path, titoli: bool = True) -> str:
         else:
             righe.append("Coda vuota.")
         if corrente is not None or fila:
+            if fila:
+                righe.append("Per togliere un compito: /togli <numero>")
             righe.append("Per fermare il compito in corso e svuotare la coda: /ferma")
         return "\n".join(righe)
     except Exception as e:  # §9
@@ -2070,6 +2277,7 @@ def da_leggere(root: Path) -> list:
                 continue
             job = _leggi(f)
             if (not job or job.get("stato") not in ("ok", "ko") or job.get("letto_a_voce")
+                    or job.get("errore") == TOLTO  # R-1044-1: tolto con /togli, niente voce
                     or not isinstance(job.get("id"), str) or f.stem != job["id"]
                     # R-994R7-1: si legge a voce solo un compito nato a voce (i compiti
                     # di prima del 17-12, senza il campo, nascevano tutti a voce)
@@ -2122,8 +2330,8 @@ RESOCONTO_ORE = 24          # finestra del resoconto della notte
 def resoconto(root: Path, ore: float = RESOCONTO_ORE) -> Optional[Dict[str, Any]]:
     """Resoconto dei compiti in sottofondo per il messaggio della notte (18-12, richiesta di
     M1): quanti compiti sono finiti bene e male nelle ultime `ore` (mai una «fine» nel futuro),
-    uno in corso o no, quanti in coda con la firma del kernel, se la coda è in pausa e se la
-    pausa viene dal registro dei compiti eseguiti illeggibile. SOLO numeri: mai titolo, risposta o errore (il messaggio del mattino
+    uno in corso o no, quanti in coda e quanti a orario con la firma del kernel, se la coda è
+    in pausa e se la pausa viene dal registro dei compiti eseguiti illeggibile. SOLO numeri: mai titolo, risposta o errore (il messaggio del mattino
     è a lista bianca, decisione dell'operatore del 2026-12-10; i titoli li danno /coda e gli
     avvisi). None se la cartella non esiste (funzione mai usata); {"non_letto": True} se non si
     legge, così la notte non lo confonde con «nessun compito». Mai eccezioni (§9)."""
@@ -2138,8 +2346,8 @@ def resoconto(root: Path, ore: float = RESOCONTO_ORE) -> Optional[Dict[str, Any]
                 continue
             job = _leggi(f)
             if (not job or job.get("stato") not in conti
-                    or str(job.get("id") or "") != f.stem):
-                continue
+                    or str(job.get("id") or "") != f.stem or job.get("errore") == TOLTO):
+                continue  # un compito tolto con /togli non è «non riuscito»
             try:
                 fine = float(job.get("fine"))
             except (TypeError, ValueError, OverflowError):
@@ -2148,11 +2356,15 @@ def resoconto(root: Path, ore: float = RESOCONTO_ORE) -> Optional[Dict[str, Any]
             # ritoccato) non conta, con lo stesso margine di `_nel_futuro`
             if math.isfinite(fine) and limite <= fine <= time.time() + 120:
                 conti[job["stato"]] += 1
-        # Bot #516 V-3: in coda solo i compiti con la firma del kernel (gli altri non partono)
-        fila = sum(1 for j in in_fila(root) if compito_firmato(root, j))
+        # Bot #516 V-3: in coda solo i compiti con la firma del kernel (gli altri non partono);
+        # i compiti a orario a parte (M1, 18-12)
+        firmati = [j for j in in_fila(root) if compito_firmato(root, j)]
+        fila = sum(1 for j in firmati if "alle" not in j)
+        a_orario = len(firmati) - fila
         return {**conti, "in_corso": attivo(root) is not None, "in_fila": fila,
-                "in_pausa": bool(fila) and _in_pausa(root),
-                "pausa_registro": bool(fila) and _pausa_per_registro(root)}
+                "a_orario": a_orario,
+                "in_pausa": bool(firmati) and _in_pausa(root),
+                "pausa_registro": bool(firmati) and _pausa_per_registro(root)}
     except Exception as e:
         logging.warning("sottofondo: resoconto per la notte non riuscito: %s", type(e).__name__)
         return {"non_letto": True}
