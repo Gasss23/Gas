@@ -106,6 +106,7 @@
 
 ## PR aperte
 
+- **#533** (`claude/nifty-galileo-3k7kbm`, chat CRM, 19-12): correzioni del CRM dall'analisi interna dei bug (profitto citato solo per il servizio nominato, `posizione --capitale` tutto o niente, copia giornaliera sull'orologio vero, DB 0600, POST chunked → 411) ed elenco degli altri bug per zona in `reports/analisi_bug_2026-12-19.md`. Review #1068-CRM e #1069-CRM APPROVATO CON RISERVE: R-1068CRM-1 BASSA (cross_sell livelli 2-3 e referral citano il profitto del servizio migliore, che può superare il netto del cliente: un numero per segnaposto in `messaggi.py`, fetta a parte), R-1069CRM-1 BASSA (nessun test sulla guardia dell'aumento senza profitto del mese), R-1069CRM-2 BASSA preesistente (con `GAS_CRM_SOGLIA_EURO=0` il motivo automatico dice «scelta dell'operatore»); COSMETICA dell'analisi: import CSV numera le righe in due modi. Dopo il merge: `git pull` e riavvio del CRM.
 - **#413** (codex) sito TradeGasFX, solo documenti, ferma da novembre.
 
 ## Problemi dell'ambiente
@@ -304,7 +305,7 @@ Tutte BASSE o COSMETICHE salvo dove è scritto. Il testo completo è nell'archiv
 4. R2: ritarare la stima settimanale del salvavita (`GAS_CLAUDE_CLI_TETTO_USD`) sui dati veri (#442, mergiata il 10-12).
 5. R5, server sempre acceso (operatore): lo script è pronto (`reports/guida_server_netcup.md`); manca l'acquisto. Senza server niente notti vere né voce h24.
 6. CRM (chat CRM): #466 mergiata, deal rebate del primo broker inseriti il 15-12; poi il deal CPA e quello misto rebate + CPA (in trattativa) con `deal-importa`; dopo, i messaggi al momento giusto (decisione 28).
-7. Analisi interna dei bug del 19-12 (chat CRM, `reports/analisi_bug_2026-12-19.md`): CRM corretto in questo ramo; le voci delle altre zone (1 ALTA e 3 MEDIE del Motore, 2 MEDIE della voce, 2 MEDIE della macchina di controllo) da assegnare (M1 o l'operatore).
+7. Analisi interna dei bug del 19-12 (chat CRM, `reports/analisi_bug_2026-12-19.md`): CRM corretto nella PR #533; le voci delle altre zone (1 ALTA e 3 MEDIE del Motore, 2 MEDIE della voce, 2 MEDIE della macchina di controllo) da assegnare (M1 o l'operatore).
 
 ## Istituzioni e regole
 
