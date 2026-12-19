@@ -83,3 +83,7 @@ gas_regole.md
 # Bot Telegram: lucchetto «un solo bot per cartella» (scripts/telegram/, runtime)
 .gas_telegram.lock
 .gas_voce_buongiorno*
+# R8: conto del tetto giornaliero della voce (modules/voice/tetto.py)
+.gas_voce_uso.json
+.gas_voce_uso.json.*.tmp
+.gas_voce_uso.json.lock
