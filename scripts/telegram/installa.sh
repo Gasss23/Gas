@@ -154,7 +154,8 @@ DOMINIO="gui/$(id -u)"
 launchctl bootout "$DOMINIO/$SERVIZIO" 2>/dev/null || true
 ANDATO=no
 # verifica esterna #503 V-2 (anche bot V-1): con una voce in chiusura l'uscita in ordine può
-# durare fino all'ExitTimeOut del plist (120 s), quindi si aspetta fino a 130 s
+# durare fino all'ExitTimeOut del plist (120 s), quindi si aspetta 1300 giri da 0,1 s: almeno
+# 130 s, un po' di più per il tempo di launchctl print (bot #503 V-2)
 ATTESA_BOOTOUT="${GAS_TELEGRAM_ATTESA_BOOTOUT:-1300}"
 for _ in $(seq 1 "$ATTESA_BOOTOUT"); do
   if ! launchctl print "$DOMINIO/$SERVIZIO" >/dev/null 2>&1; then ANDATO=si; break; fi
