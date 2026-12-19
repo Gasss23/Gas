@@ -1,11 +1,12 @@
 # HANDOFF — Dossier di fine sessione
 
-**Sessione:** 2026-12-18 — tetto giornaliero di consumo della voce (richiesta di M1: note della #524 nello stato, poi un punto di autonomia della roadmap fuori dai file della #518/#519; R8 scelto con M1)
+**Sessione:** 2026-12-19 (aggiornamento con main per il «Mergia tutte») e 2026-12-18 — tetto giornaliero di consumo della voce (richiesta di M1: note della #524 nello stato, poi un punto di autonomia della roadmap fuori dai file della #518/#519; R8 scelto con M1)
 
 ---
 
 ## §0 DECISIONI UMANE RICHIESTE
 
+0. 19-12: l'operatore ha detto «Mergia tutte»; la PR è aggiornata con main (merge 9ccba0e1, review #1064) e la mergia M1 con la CI verde.
 1. Merge della PR #526 (https://github.com/Gasss23/Gas/pull/526): decide l'operatore («mergia»): verifica-bot neutral perché la PR tocca `tests/test_unit_gate.py` (macchina del bot); verdetto testuale del bot APPROVATO CON RISERVE senza riserve medie o alte; secondo passaggio di M1 OK.
 2. Numeri del tetto da scegliere dall'operatore nel `.env` (`GAS_VOCE_TTS_CARATTERI_GIORNO`, `GAS_VOCE_STT_GIORNO`); dopo il merge pull e riavvio di server voce, ascolto e bot Telegram.
 
@@ -18,6 +19,7 @@
 - **R-1057-1 (media)**: `FATTA` nel secondo giro (review #1058).
 - **R-1058-1**: `FATTA` nel terzo giro (review #1059), su richiesta del secondo passaggio di M1.
 - **Verifica esterna V-1** (secondo strato in `gas.py`): docstring corretta; sondata dal revisore #1059, gravità bassa (= R-1057-5).
+- **Fetta 3 — merge di main (#503, #518, #519) nella PR (19-12, «Mergia tutte»)**: `FATTA` (review #1064); R-1064-1 sistemata nello stato, R-1064-2 cosmetica.
 - **R-1059-1/2, R-1057-2, R-1057-5, test di concorrenza, R-1059-3, R-1058-2/3**: `DEFERITA — basse o cosmetiche, o file della #518/#519; nello stato`.
 
 ---
@@ -25,21 +27,21 @@
 ## §2 GIT DIFF --STAT (sessione)
 
 ```
- .claude/agents/memoria_revisore.md |   9 +++++++++
- .gitignore                         |   4 ++++
+ .claude/agents/memoria_revisore.md |  11 +++++++
+ .gitignore                         |   4 +++
  modules/gate/gate.py               |   2 ++
- modules/voice/stt.py               |   6 +++++-
- modules/voice/tetto.py             | 122 +++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
- modules/voice/tts.py               |   6 +++++-
- reports/diff_sessione.md           |  19 +++++++++++--------
+ modules/voice/stt.py               |   6 +++-
+ modules/voice/tetto.py             | 122 ++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+ modules/voice/tts.py               |   6 +++-
+ reports/diff_sessione.md           |  22 +++++++------
  reports/handoff.md                 | n/d
  reports/roadmap.md                 |   2 +-
- reports/stato_progetto.md          |   6 ++++--
- reports/ultimo_report.md           |  26 ++++++++++++--------------
- tests/conftest.py                  |  11 +++++++++++
- tests/test_unit_gate.py            |   3 +++
- tests/test_unit_voice_stt.py       |  26 ++++++++++++++++++++++++++
- tests/test_unit_voice_tts.py       |  84 ++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+ reports/stato_progetto.md          |  10 +++---
+ reports/ultimo_report.md           |  26 ++++++++--------
+ tests/conftest.py                  |  11 +++++++
+ tests/test_unit_gate.py            |   3 ++
+ tests/test_unit_voice_stt.py       |  26 ++++++++++++++++
+ tests/test_unit_voice_tts.py       |  84 ++++++++++++++++++++++++++++++++++++++++++++++++++
 ```
 
 NB: regola «n/d» — il conteggio di `reports/handoff.md` non è misurabile al momento della scrittura; riga di totale tolta.
@@ -47,6 +49,8 @@ NB: regola «n/d» — il conteggio di `reports/handoff.md` non è misurabile al
 ## §3 GIT LOG --ONELINE (sessione)
 
 ```
+9ccba0e1 Merge di main (#518, #519, #503) nella #526
+540fe1bf docs(fine-task): report della #526 dopo il terzo giro
 1adc1c89 voce: il conto del tetto riparte a ogni giorno diverso da oggi
 c518b549 chore(revisore): memoria review #1059 — APPROVATO CON RISERVE
 ac54335d docs(fine-task): report del tetto giornaliero della voce, PR #526
@@ -55,7 +59,7 @@ ac54335d docs(fine-task): report del tetto giornaliero della voce, PR #526
 cf2cd70a chore(revisore): memoria review #1057 — APPROVATO CON RISERVE
 ```
 
-NB: il commit di fine-task che contiene questo file non compare in questo log, per costruzione. I commit sono stati scritti sopra bb484f41 e ribasati (ramo mai pushato prima) su main dopo il merge della #524 (1bec0e71): il diff del motore non cambia (la #524 tocca `tools/` e i suoi test); nella memoria del revisore il conflitto in coda è risolto tenendo le righe dei due lati.
+NB: il commit di fine-task che contiene questo file non compare in questo log, per costruzione. La base è ora 621226cd (main dopo la #519, entrata col merge 9ccba0e1). I primi commit sono stati scritti sopra bb484f41 e ribasati (ramo mai pushato prima) su main dopo il merge della #524 (1bec0e71): il diff del motore non cambia (la #524 tocca `tools/` e i suoi test); nella memoria del revisore il conflitto in coda è risolto tenendo le righe dei due lati.
 
 ## §4 VERDETTO DEL REVISORE (per commit motore)
 
@@ -193,7 +197,64 @@ Ho fatto una sonda sul kernel vero, in una radice temporanea, chiamando `execute
 - Il diff staged non è stato committato ed è intatto (sha256 e8faad90).
 - Le sonde sono in `/tmp/claude-0/s/503663808920/scratchpad/r1059/` (`sonda_kernel.py`, `sonda_cerca.py`, `sonda_alterna.py`, `muta.py`).
 
+Commit 9ccba0e1 — merge di main (#503, #518, #519), review #1064 (verdetto integrale):
+
+## VERDETTO: APPROVATO CON RISERVE
+
+Review #1064. Ho rivisto il merge staged di origin/main 621226cd (che porta #503, #518 e #519) dentro `claude/voce-tetto-consumo` 540fe1bf (PR #526). La base comune è 1bec0e71. L'impronta sha256 del diff staged contro HEAD è 079288c8: era uguale a inizio e a fine review. Il worktree coincide con l'indice. main e il ramo remoto non si sono mossi durante la review (ls-remote: 621226cd e 540fe1bf).
+
+Ho letto prima CLAUDE.md, `reports/stato_progetto.md` (solo le parti che servivano) e la memoria del revisore. Dalla memoria ho applicato le lezioni sui merge: confronto di ogni file col genitore giusto, impronta dei diff già approvati, catena dell'intestazione, doppioni con `uniq -d`, riga corta di main contro riga dettagliata del ramo.
+
+**Elementi del diff esaminati**
+- `.gitignore:84` — main aggiunge `.gas_telegram.lock`, il ramo aggiunge `.gas_voce_uso.json` e le sue due varianti (`.gitignore:87`). Rischio: righe perse nell'unione. Esito **ok**: l'indice è identico a `git merge-file` dei tre lati e ci sono tutte le righe dei due lati.
+- `modules/telegram/bot.py:690` — il gestore SIGTERM della #503 solleva KeyboardInterrupt. Rischio: il codice del ramo lo inghiotte a metà conto, sotto il lucchetto. Esito **ok**: `modules/voice/tetto.py:112` è `except BaseException` con `raise`, e `modules/voice/tetto.py:119` prende solo `Exception`. L'interruzione passa, il lucchetto si libera con il `with`.
+- `tests/test_unit_telegram_servizio.py:330` — il test nuovo di main lancia `gas.py telegram` in un sottoprocesso, con l'ambiente ereditato. Rischio: senza isolamento il conto vero si consuma. Esito **ok**: la fixture autouse di `tests/conftest.py:37` toglie i tetti e punta `GAS_VOCE_USO_FILE` a una cartella finta. Il sottoprocesso eredita quella.
+- Contesto, `modules/gate/gate.py:144` e `modules/gate/gate.py:349` — main non tocca `gate.py`, quindi resta la versione del ramo. Ho sondato il cancello sull'indice esportato: `.gas_voce_uso.json`, `.lock`, il nome in maiuscolo e `./x/../` danno DENY al livello 3; `.gas_telegram.lock` dà DENY. Esito **ok**.
+- `reports/stato_progetto.md:104` e `reports/stato_progetto.md:107` — righe #526 e #519 dello stato. Esito **riserva**, vedi R-1064-2.
+
+**File del motore**
+- Nessun file del motore è toccato da tutti e due i lati.
+- Ogni file del solo main è uguale a MERGE_HEAD: `gas.py`, sottofondo, notte, `bot.py`, `scripts/telegram/`, `ci.yml`, perimetro, test.
+- Ogni file del solo ramo è uguale a HEAD: `tetto.py`, `tts.py`, `stt.py`, `gate.py`, `conftest.py`, test di tts, stt e gate.
+- Il codice del ramo corrisponde a quello approvato: 14d08d30..5fd3478c ha impronta 696c4cd8 (review #1058), c518b549..1adc1c89 ha e8faad90 (review #1059). I commit di soli report non toccano il motore.
+- Main non aggiunge nuovi chiamanti di `synthesize_speech` o `transcribe_audio`.
+
+**Memoria, marcatori, stato**
+- Memoria: unione esatta, 2559 + 9 + 35 = 2603 righe, nessuna riga persa, numero più alto #1063.
+- Nessun marcatore di conflitto.
+- Stato: una sola riga «Ultimo aggiornamento», 52 voci (la nuova, quella del ramo e le 50 di main), nessuna voce persa.
+- Le righe dello stato che mancano rispetto ai due lati sono tutte sostituzioni volute.
+- Il paragrafo «Elenco controllato…» l'aveva già tolto main, in b6ba1699.
+- La riga corta della #526 portata da main non contiene fatti che manchino in quella dettagliata.
+
+**Test**, sull'indice esportato, coi tetti esportati (TTS=5, STT=1) e senza `GAS_VOCE_USO_FILE`, cioè il caso del Mac:
+- kernel: 1445 PASS, 0 FAIL;
+- servizio, sottofondo, tts, stt, gate, telegram_voce, notte, ingest_fonti: 2094 passed;
+- passo voce della CI, con voice_server, voice_contesto, prova_voci e telegram_servizio: 926 passed;
+- nessun file `.gas_voce_uso*` creato nella radice.
+
+Ho controllato anche il tuo file dei test (`/tmp/claude-0/s/503663808920/scratchpad/test526.txt`): kernel 1445/0 e 1756 passed, lanciati dopo l'ultimo aggiornamento dell'indice.
+
+**Riserve**
+- **R-1064-1 BASSA**:
+  - tra le PR aperte dello stato mancano #507, #509 e #528, aperte secondo l'API e assenti da tutti e due i lati;
+  - R-1057-2 e R-1057-5 sono ancora scritte «dopo la #518/#519», ma la #518/#519 ora è su main: si possono fare.
+  
+  Da sistemare nel fine-task.
+- **R-1064-2 COSMETICA**:
+  - `reports/stato_progetto.md:107`: la #519, segnata mergiata, dice ancora «Da mergiare dopo la #518 (o al suo posto)»;
+  - `reports/stato_progetto.md:104`: la riga #526 chiude con «secondo passaggio leggero di M1 o «mergia» dell'operatore», cose già avvenute; e «riavvio del bot» non nomina il kickstart del servizio launchd;
+  - nell'intestazione la voce 18-12 del ramo sta tra la nuova del 19-12 e quelle del 19-12 di main;
+  - i doppioni #499/#501 e #504 nelle righe 145-147 vengono da main (= R-1063-1, non ancora corretta);
+  - `.gas_voce_buongiorno*` ora sta sotto il commento del lucchetto Telegram (lo ha portato main).
+
+**Rischio escluso**: non ho verificato il comportamento sul Mac, cioè il servizio launchd vero, il `.env` reale e il fuso orario di server voce e bot (R-1059-1). Non si riproduce qui. Non ho rifatto la review del codice di main (#503, #518, #519): è già passato dalle review #1035-S-merge, #1036-S, #1045, #1062 e #1063. Qui ho controllato solo che sia arrivato identico e come interagisce col ramo.
+
+**Memoria**: ho aggiunto in coda a `/home/user/Gas/.claude/agents/memoria_revisore.md` la riga contatore #1064 e una lezione nuova, sulle riserve rimandate a «dopo la #N» che il merge rende eseguibili. Non ho committato e non ho lanciato `commit_memoria_revisore.sh`, perché il merge è in corso. Il file ora differisce dall'indice di 2 righe: va rifatto `git add .claude/agents/memoria_revisore.md` prima di chiudere il merge. Poi va ricalcolato il marcatore con `segna_review_ok.sh`, perché l'impronta del diff staged cambia.
+
 ## §5 DELTA TEST DEL MOTORE
+
+- Dopo il merge di main (19-12): kernel `=== RIEPILOGO: 1445 PASS, 0 FAIL ===`; sintesi + trascrizione + cancello + voce Telegram + servizio Telegram + sottofondo `1756 passed in 48.75s`; il revisore #1064 ha rifatto le suite coi tetti esportati e senza `GAS_VOCE_USO_FILE` (2094 + 926 passed, nessun file del conto creato).
 
 - `gas.py` non toccato; la suite del kernel (script) non usa il tetto.
 - TTS + STT + cancello + voce Telegram: 1307 (su main 1bec0e71, contati in un worktree temporaneo) → 1323 passed dopo il rebase → 1328 passed col terzo giro (`1328 passed in 30.18s`).
@@ -205,19 +266,19 @@ Ho fatto una sonda sul kernel vero, in una radice temporanea, chiamando `execute
 Run del branch `claude/voce-tetto-consumo` alla scrittura (`gh api …/actions/runs?branch=claude/voce-tetto-consumo`):
 
 ```
+50408926280 verifica-bot 540fe1bf completed success
+50408924138 CI 540fe1bf completed success
 50407505446 verifica-bot ac54335d completed success
-50407493227 verifica-bot ac54335d completed skipped
-50407489703 CI ac54335d in_progress null
-50407384732 verifica-bot 5fd3478c completed skipped
 ```
 
 Mappatura commit→run:
-- ac54335d (fine-task del primo giro): CI 50407489703 in corso alla scrittura; workflow verifica-bot 50407505446 finito, check `verifica-bot` neutral (la PR tocca `tests/test_unit_gate.py`, macchina del bot: decide l'operatore), verdetto testuale APPROVATO CON RISERVE senza riserve medie o alte.
-- 5fd3478c: verifica-bot 50407384732 skipped (etichetta non ancora messa); CI 50407379464 superata dal push successivo.
-- 14d08d30, cf2cd70a: nessuna run su questo SHA (pushati insieme a 5fd3478c).
-- 1adc1c89, c518b549 e il commit di fine-task di questo giro: run non ancora disponibile alla scrittura dell'handoff.
+- 540fe1bf (fine-task del terzo giro, 18-12): CI success (unit-suite, handoff-check); check `verifica-bot` neutral (la PR tocca `tests/test_unit_gate.py`, macchina del bot).
+- 9ccba0e1 (merge di main) e il commit di fine-task di questo giro: run non ancora disponibile alla scrittura dell'handoff.
+- Commit precedenti: testati sulle teste dei loro giri (vedi la storia degli handoff).
 
 ## §7 RISERVE APERTE
+
+- R-1064-2 COSMETICA: intestazione dello stato (ordine delle voci), doppioni #499/#501/#504 portati da main (= R-1063-1), commento di `.gitignore` sopra `.gas_voce_buongiorno*`.
 
 - R-1059-1 BASSA: se server voce e bot vedessero date diverse (fusi orari), ogni chiamata azzererebbe il conto.
 - R-1059-2 BASSA: manca un test che leghi la lettura del giorno al lucchetto.

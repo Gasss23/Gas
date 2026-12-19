@@ -1,9 +1,14 @@
-# Ultimo report — 2026-12-18 — tetto giornaliero di consumo della voce (PR #526)
+# Ultimo report — 2026-12-19 — tetto giornaliero di consumo della voce (PR #526), aggiornata con main
 
 ## DECISIONI UMANE RICHIESTE
 
-1. Merge della PR #526: decide l'operatore («mergia»). Il bot dà verifica-bot neutral perché la PR tocca `tests/test_unit_gate.py` (macchina del bot), con verdetto testuale APPROVATO CON RISERVE senza riserve medie o alte; secondo passaggio di M1 OK.
+1. Merge della PR #526: l'operatore ha detto «Mergia tutte» il 19-12; la mergia M1 con la CI verde. Il bot dà verifica-bot neutral perché la PR tocca `tests/test_unit_gate.py` (macchina del bot), con verdetto testuale APPROVATO CON RISERVE senza riserve medie o alte; secondo passaggio di M1 OK.
 2. Numeri del tetto da scegliere dall'operatore (spento di default): nel `.env` del Mac `GAS_VOCE_TTS_CARATTERI_GIORNO` (caratteri al giorno mandati a ElevenLabs) e `GAS_VOCE_STT_GIORNO` (trascrizioni al giorno a Groq). Dopo il merge: `git pull` in `~/Gas` e riavvio di server voce, ascolto e bot Telegram.
+
+## Aggiornamento del 19-12
+
+- **«Mergia tutte» dell'operatore** (via M1): la PR è aggiornata con main dopo il merge della #519 (che contiene la #518) e della #503, con un merge (niente rebase né force-push). Codice unito senza conflitti; conflitti solo nei report e nella memoria del revisore. Review #1064 APPROVATO CON RISERVE (R-1064-1 bassa: PR aperte mancanti nello stato e riserve «dopo la #518/#519» ora eseguibili, sistemate qui; R-1064-2 cosmetica). Test sul codice unito: kernel 1445 PASS, 0 FAIL; sintesi, trascrizione, cancello, voce Telegram, servizio Telegram, sottofondo 1756 passed.
+- Il merge lo fa M1 con la CI verde.
 
 ## Esito
 
