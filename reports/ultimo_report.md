@@ -2,7 +2,7 @@
 
 ## DECISIONI UMANE RICHIESTE
 
-1. Le 8 scelte del §8 di `reports/proposta_comandi_mac.md`:
+1. Le 9 scelte del §8 di `reports/proposta_comandi_mac.md`:
    1. gabbia;
    2. dove lavora Gas;
    3. rete;
@@ -10,7 +10,8 @@
    5. nomi della chiave di arresto;
    6. come il diff diventa PR;
    7. comandi fuori dalla copia;
-   8. se vale anche di notte.
+   8. se vale anche di notte;
+   9. quando fare la strada B (`claude -p` nella copia).
 
    Ognuna ha una raccomandazione. Prima della fetta 2 servono anche `sw_vers`, `uname -m` e `which sandbox-exec` lanciati sul Mac.
 2. Merge della PR #534: solo documenti (`reports/`), quindi segue la regola di merge di CLAUDE.md §10. La mergia M1.
@@ -29,7 +30,11 @@
   - decisioni dell'operatore.
 - Letti prima: CLAUDE.md, `reports/roadmap.md` (R7, R10 e Mani alla voce F5), `reports/mani_voce_piano.md`, `reports/recinto_autonomia.md` e il codice di `run_command` in `gas.py` (allowlist vuota, bwrap, ambiente ripulito).
 - `reports/stato_progetto.md`: riga della PR #534 e decisione 16. `reports/roadmap.md`: voce in R10.
-- **Fette 2-6**: `DEFERITA — aspettano le decisioni dell'operatore`.
+- **Correzioni dal bot su ee509cf5** (failure per due riserve medie del documento): `FATTA`.
+  - V-1: citati lo strumento `manutenzione` (scelta del 9/11) e la strada B; decisione 7 riformulata come conferma di quella scelta.
+  - V-2: dichiarata la fuga dal gruppo di processi e corretta la frase sulla fork bomb (il tetto di CPU non la ferma); l'utente macOS separato diventa requisito della fetta che offre i comandi.
+  - V-3 (bassa): decisione sulla notte collegata a «di notte solo proposte» e a «mai di notte» della manutenzione.
+- **Fette 2-7**: `DEFERITA — aspettano le decisioni dell'operatore`.
 
 Revisore: non richiesto (nessun file del perimetro di review).
 
