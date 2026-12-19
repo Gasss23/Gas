@@ -8,7 +8,7 @@ File toccati (`git diff --stat 5b013e6f..HEAD`, base = main dopo il merge della 
 - `modules/crm/store.py`: chmod 0600 del database dopo l'init.
 - `tests/test_unit_crm.py`: 8 test nuovi (profitto per servizio, scelta a mano col mese in perdita, CLI, permessi, chunked, copia giornaliera con orologio avanti e indietro), un'asserzione in più nel test dell'aumento, `ultimo_backup` su `time.time()` in un test esistente.
 - `reports/analisi_bug_2026-12-19.md` (nuovo): elenco dei bug per zona con gravità, prova e correzione proposta.
-- `reports/bacheca.md`, `reports/stato_progetto.md`: notizia per le altre chat, PR #533 e riserve, voce in «Prossimi passi».
+- `reports/bacheca.md`, `reports/stato_progetto.md`: notizia per le altre chat, PR #533 con le riserve e il verdetto della verifica esterna, voce in «Prossimi passi»; merge di main con la #532 di M1 (solo stato).
 - `.claude/agents/memoria_revisore.md`: righe delle review #1068-CRM e #1069-CRM.
 - `reports/ultimo_report.md`, `reports/handoff.md`, `reports/diff_sessione.md`: report di fine task.
 

@@ -11,6 +11,7 @@
 - **Correzioni del CRM** (PR #533): `FATTA` — profitto citato solo per il servizio nominato (MEDIA), `posizione --capitale` tutto o niente, copia giornaliera sull'orologio vero, database 0600, POST chunked rifiutato con 411. 8 test nuovi e uno rinforzato; `tests/test_unit_crm.py` 253 passed.
 
 Review: #1068-CRM e #1069-CRM, APPROVATO CON RISERVE (solo BASSE: R-1068CRM-1, R-1069CRM-1, R-1069CRM-2), verdetti integrali nell'handoff §4.
+Verifica esterna su f60ba629: APPROVATO CON RISERVE, nessuna ALTA o MEDIA (V-1 e V-2 BASSE = R-1069CRM-1 e R-1068CRM-1, V-3 COSMETICA). Merge di main con la #532 di M1 (solo stato, nessun conflitto).
 
 ## Anomalie
 

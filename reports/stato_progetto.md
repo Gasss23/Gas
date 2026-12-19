@@ -1,7 +1,7 @@
 # STATO PROGETTO GAS
 
 > Fotografia viva dello stato, aggiornata a fine di ogni task. Sotto le 100 righe (CLAUDE.md §11): qui solo ciò che è vivo.
-> Ultimo aggiornamento: **2026-12-19** (M1 collegata al Mac: pull a 5942deaf, riavvii, bot Telegram e sottofondo installati come servizi, /clear fatto); prima: **2026-12-19** (chat CRM: fatti sul Mac del 19-12 pomeriggio sul codice e1388d9b).
+> Ultimo aggiornamento: **2026-12-19** (M1 collegata al Mac: pull a 5942deaf, riavvii, bot Telegram e sottofondo installati come servizi, /clear fatto); poi chat CRM: analisi interna dei bug e PR #533; prima: **2026-12-19** (chat CRM: fatti sul Mac del 19-12 pomeriggio sul codice e1388d9b).
 > Roadmap: `reports/roadmap.md`. Storico, finding chiusi e riserve vecchie per esteso: `reports/stato_storico.md`. Notizie tra le chat: `reports/bacheca.md`.
 > Regola di scrittura: una riga per voce, al massimo 2-3 righe di schermo; il dettaglio va nell'handoff della PR e, quando invecchia, nello storico.
 
@@ -106,7 +106,7 @@
 
 ## PR aperte
 
-- **#533** (`claude/nifty-galileo-3k7kbm`, chat CRM, 19-12): correzioni del CRM dall'analisi interna dei bug (profitto citato solo per il servizio nominato, `posizione --capitale` tutto o niente, copia giornaliera sull'orologio vero, DB 0600, POST chunked → 411) ed elenco degli altri bug per zona in `reports/analisi_bug_2026-12-19.md`. Review #1068-CRM e #1069-CRM APPROVATO CON RISERVE: R-1068CRM-1 BASSA (cross_sell livelli 2-3 e referral citano il profitto del servizio migliore, che può superare il netto del cliente: un numero per segnaposto in `messaggi.py`, fetta a parte), R-1069CRM-1 BASSA (nessun test sulla guardia dell'aumento senza profitto del mese), R-1069CRM-2 BASSA preesistente (con `GAS_CRM_SOGLIA_EURO=0` il motivo automatico dice «scelta dell'operatore»); COSMETICA dell'analisi: import CSV numera le righe in due modi. Dopo il merge: `git pull` e riavvio del CRM.
+- **#533** (`claude/nifty-galileo-3k7kbm`, chat CRM, 19-12): correzioni del CRM dall'analisi interna dei bug (profitto citato solo per il servizio nominato, `posizione --capitale` tutto o niente, copia giornaliera sull'orologio vero, DB 0600, POST chunked → 411) ed elenco degli altri bug per zona in `reports/analisi_bug_2026-12-19.md`. Review #1068-CRM e #1069-CRM APPROVATO CON RISERVE: R-1068CRM-1 BASSA (cross_sell livelli 2-3 e referral citano il profitto del servizio migliore, che può superare il netto del cliente: un numero per segnaposto in `messaggi.py`, fetta a parte), R-1069CRM-1 BASSA (nessun test sulla guardia dell'aumento senza profitto del mese), R-1069CRM-2 BASSA preesistente (con `GAS_CRM_SOGLIA_EURO=0` il motivo automatico dice «scelta dell'operatore»); COSMETICA dell'analisi: import CSV numera le righe in due modi. Verifica esterna su f60ba629 (issuecomment-7872121338, APPROVATO CON RISERVE): V-1 BASSA = R-1069CRM-1, V-2 BASSA = R-1068CRM-1, V-3 COSMETICA (il guardiano usa due orologi, monotonic e `time.time()`: nessun bug). Dopo il merge: `git pull` e riavvio del CRM.
 - **#413** (codex) sito TradeGasFX, solo documenti, ferma da novembre.
 
 ## Problemi dell'ambiente
