@@ -1,12 +1,12 @@
 # HANDOFF — Dossier di fine sessione
 
-**Sessione:** 2026-12-18 — falso rosso del bot: gravità di altre verifiche solo tra «» nel prompt (sotto-chat di M1)
+**Sessione:** 2026-12-18, aggiornata con main il 2026-12-19 per il «Mergia tutte» — falso rosso del bot: gravità di altre verifiche solo tra «» nel prompt (sotto-chat di M1)
 
 ---
 
 ## §0 DECISIONI UMANE RICHIESTE
 
-1. Merge della PR #510 (https://github.com/Gasss23/Gas/pull/510) secondo CLAUDE.md §10 (numero e URL da `gh api repos/Gasss23/Gas/pulls`, POST del 18-12). Tocca la macchina del bot: check `verifica-bot` neutral, il merge lo decide l'operatore.
+1. Merge della PR #510 (https://github.com/Gasss23/Gas/pull/510) secondo CLAUDE.md §10 (numero e URL da `gh api repos/Gasss23/Gas/pulls`, POST del 18-12). Tocca la macchina del bot: check `verifica-bot` neutral, il merge lo decide l'operatore. 19-12: l'operatore ha detto «Mergia tutte»; la PR è aggiornata con main (merge 809d23a9, review #1067-BOT-merge) e la mergia M1 con la CI verde.
 
 ---
 
@@ -15,22 +15,23 @@
 - **Fetta 1 — Falso rosso della #494: regola nel prompt del bot (opzione A, decisione di M1)**: `FATTA`
 - **Fetta 2 — Test della regola e delle forme che passano o bloccano**: `FATTA`
 - **Allentare il classificatore (opzione B)**: `SALTATA — esclusa da M1`
+- **Fetta 3 — merge di main (dopo la #526) nella PR (19-12, «Mergia tutte», ordine di M1)**: `FATTA` (review #1067-BOT-merge); R-1067BOTm-1 cosmetica sistemata nello stato.
 
 ---
 
 ## §2 GIT DIFF --STAT (sessione)
 
-BASE = 70ce3b92 (merge-base con main).
+BASE = 4207fd6c (merge-base con main: main dopo la #526, entrata nel ramo col merge 809d23a9; prima 70ce3b92).
 
 ```
- .claude/agents/memoria_revisore.md |   6 ++++++
- .github/workflows/verifica-bot.yml |   6 ++++++
+ .claude/agents/memoria_revisore.md |   8 ++++++
+ .github/workflows/verifica-bot.yml |   6 ++++
  reports/bacheca.md                 |   1 +
- reports/diff_sessione.md           |  15 +++++++--------
+ reports/diff_sessione.md           |  22 ++++++--------
  reports/handoff.md                 | n/d
- reports/stato_progetto.md          |   3 ++-
- reports/ultimo_report.md           |  25 ++++++++++---------------
- tests/test_unit_verifica_bot.py    |  36 ++++++++++++++++++++++++++++++++++++
+ reports/stato_progetto.md          |  11 +++----
+ reports/ultimo_report.md           |  31 ++++++++------------
+ tests/test_unit_verifica_bot.py    |  36 +++++++++++++++++++++++
 ```
 
 NB: la riga di `reports/handoff.md` porta `n/d` (il suo conteggio non è misurabile mentre si scrive) e la riga di totale è tolta (regola «n/d», decisione dell'operatore del 2026-10-24).
@@ -38,6 +39,8 @@ NB: la riga di `reports/handoff.md` porta `n/d` (il suo conteggio non è misurab
 ## §3 GIT LOG --ONELINE (sessione)
 
 ```
+809d23a9 Merge di main (dopo la #526) nella #510
+ad8cd47d docs(fine-task): report della fetta falso rosso del bot, PR #510
 608de609 chore(revisore): memoria review #1029 — APPROVATO CON RISERVE
 8bb4b398 fix(bot): regola della gravità di altre verifiche, una parola minuscola tra «», mai a inizio riga
 736e01ab chore(revisore): memoria review #1026 — APPROVATO CON RISERVE
@@ -225,9 +228,46 @@ Review #1029-BOT, terzo giro dopo la #1024-BOT e la #1026-BOT. Diff staged sul r
 - In coda a /tmp/claude-0/s/503663808920/scratchpad/wtbot/.claude/agents/memoria_revisore.md ho aggiunto la riga «#1029-BOT — 2026-12-18 — APPROVATO CON RISERVE — …» e una lezione nuova: il test «il bot cita la regola» va fatto anche riga per riga sul prompt reso, non solo sul testo appiattito.
 - Il file è modificato solo nel working tree. Come mi hai chiesto non è in stage e non è committato, e non ho lanciato `scripts/commit_memoria_revisore.sh`. L'indice è intatto: il diff staged ha ancora lo sha256 che comincia con 8dfe1975.
 
+Merge 809d23a9 — merge di main 4207fd6c (dopo la #526), review #1067-BOT-merge (verdetto integrale).
+
+Nota dell'agente, fuori dal verdetto: il merge è stato committato col marcatore dell'indice revisionato (5499074b contro HEAD), senza la riga della memoria; quella riga è entrata nel commit di fine-task insieme ai report. R-1067BOTm-1 è sistemata nello stato in quel commit (la riga #510 citata sotto ha cambiato contenuto, non numero).
+
+## VERDETTO: APPROVATO CON RISERVE
+
+Review del merge staged di origin/main 4207fd6c (main dopo la #526) dentro `claude/bot-gravita-maiuscola` ad8cd47d (PR #510), base 70ce3b92, nel worktree /tmp/claude-0/s/503663808920/scratchpad/wtbot. Prima della riga di memoria ho misurato lo sha256 del diff staged: 5499074b contro HEAD, 63433791 contro MERGE_HEAD. Lo sha contro HEAD è uguale anche dopo. Worktree = indice, `ls-files -u` vuoto, nessun marcatore di conflitto.
+
+Letture fatte: CLAUDE.md (§5, §8, §10), reports/stato_progetto.md (letto per sezioni), .claude/agents/memoria_revisore.md (lezioni sui merge, righe -BOT, coda del file).
+
+**Elementi del diff esaminati**
+- `.github/workflows/verifica-bot.yml:149` — regola nuova del prompt (righe 149-154): la gravità di altre verifiche va scritta tra «», una parola in minuscolo, non a inizio riga. Rischio: incoerenza col classificatore di main o col modo in cui main vede il workflow. Main non tocca dalla base né questo file né `scripts/bot_esito.py`. Il blob staged è uguale a HEAD. La forma chiesta è proprio quella che `_CITAZIONE_BREVE` esenta (`scripts/bot_esito.py:175`, contesto). `MACCHINA_BOT` (`scripts/bot_esito.py:57`, contesto) contiene `.github/`, quindi il check resta neutral e il merge lo decide l'operatore. YAML valido (lo carica il test). — **ok**
+- `tests/test_unit_verifica_bot.py:2053` — test della #494: controlla il testo del prompt, il caso vero dà COMMENT, le forme tra «» danno APPROVE, quelle fuori da «» danno COMMENT (`tests/test_unit_verifica_bot.py:2080`), e citare la regola non blocca (`tests/test_unit_verifica_bot.py:2085`). Rischio: test che passa anche senza la correzione. Prova di mutazione sull'albero dell'indice: col prompt di main il test fallisce; col prompt del ramo la suite del bot dà 1042 passati. Suite bot + handoff nel worktree: 1086 passati. — **ok**
+- `reports/stato_progetto.md:106` e `reports/stato_progetto.md:143` — riga #510 e riserve della #526 (mergiata). Rischio: fatti non veri o riserve perse. Controllati via API: #526 merged, commit 4207fd6c, head acf06eac. La review 6420768910 su acf06eac ha la V-1 BASSA sulla mezzanotte. La review 6420387247 su d9126b21 (#519) ha la V-2 BASSA su `_in_pausa`. #510 e #528 aperte. issuecomment-7834737823 ha V-1 e V-2 BASSE. — **riserva cosmetica** (sotto)
+
+**Provenienza dei file (controllo a tre vie su 50 file)**
+- I 42 file toccati solo da main (gas.py, modules/, clients/voice, ci.yml, perimetro, scripts/telegram, test) sono uguali a MERGE_HEAD.
+- verifica-bot.yml e test_unit_verifica_bot.py sono uguali a HEAD.
+- handoff, ultimo_report e diff_sessione sono uguali a HEAD.
+- Memoria e bacheca sono un'unione esatta: nessuna riga persa da uno dei due lati, nessuna riga inventata.
+- I 5 avvisi «new blank line at EOF» di `--check` stanno tutti in file presi così come sono da main: non li introduce il merge.
+
+**Riserve**
+- R-1067BOTm-1 (COSMETICA): la riga #510 dello stato non cita il verdetto del bot sull'head ad8cd47d (pullrequestreview-6407072836, neutral, APPROVATO CON RISERVE, V-1/V-2/V-3 COSMETICHE, uguali a R-1029BOT-1/3/2). Non cita nemmeno la V-3 COSMETICA della verifica esterna (uguale a R-1029BOT-3/1). Non ci sono riserve nuove: manca solo la fonte. Si sistema aggiungendo l'id al fine-task.
+- Processo: dopo il push serve un nuovo giro del bot sulla nuova head (etichetta `verifica`). Il check resterà neutral: decide l'operatore (il suo «Mergia tutte» è già registrato).
+
+**Rischi esclusi (cosa NON ho verificato)**
+- Suite completa sull'albero unito non lanciata. Motivo: tutti i file di codice sono identici byte per byte a main (già revisionato sulle sue PR), salvo i due file del bot, che main non tocca.
+- Se il bot vero segue la regola nuova non si può provare qui: serve un giro reale dopo il merge (è la V-1 della verifica esterna).
+- Contenuto di handoff, ultimo_report e diff_sessione non revisionato: li riscrivi tu nel fine-task.
+
+**Memoria**
+Riga scritta con Edit in /tmp/claude-0/s/503663808920/scratchpad/wtbot/.claude/agents/memoria_revisore.md: `#1067-BOT-merge — 2026-12-19 — APPROVATO CON RISERVE — …`, più una lezione datata (cercare anche il verdetto del bot sull'head della PR che si aggiorna). Il file è modificato ma non in staging (stato MM): va aggiunto all'indice prima del commit, e il marcatore va rifatto con `bash scripts/segna_review_ok.sh` sul diff finale. Come chiesto, non ho committato e non ho lanciato commit_memoria_revisore.sh.
+
+Effetto collaterale innocuo: per la prova di mutazione ho fatto `git write-tree`, che scrive un oggetto albero nel database di git ma non tocca ref né indice. La copia usata per la prova sta in /tmp/claude-0/s/503663808920/scratchpad/mut1067.
+
 ## §5 DELTA TEST DEL MOTORE
 
 - Nessuna modifica a `gas.py` né ai test del kernel.
+- Dopo il merge di main (19-12, 809d23a9): `tests/test_unit_verifica_bot.py` + `tests/test_unit_handoff_check.py` `1086 passed in 20.01s`; prova di mutazione del revisore #1067-BOT-merge (col prompt di main il test della #494 fallisce).
 - `tests/test_unit_verifica_bot.py`: 1041 → 1042 passed (test nuovo `test_494_gravita_di_una_verifica_vecchia_nel_corpo`), 0 FAIL.
 
 ## §6 STATO CI
@@ -235,16 +275,21 @@ Review #1029-BOT, terzo giro dopo la #1024-BOT e la #1026-BOT. Diff staged sul r
 Run sul branch al momento della scrittura (`gh api repos/Gasss23/Gas/actions/runs?branch=claude/bot-gravita-maiuscola`):
 
 ```
+50255478903 verifica-bot ad8cd47d completed success
+50255465074 verifica-bot ad8cd47d completed skipped
+50255461804 CI ad8cd47d completed success
 50255335875 verifica-bot 608de609 completed skipped
-50255328713 CI 608de609 in_progress null
 ```
 
-- 608de609 (testa del primo push, fatto per aprire la PR): CI in corso alla scrittura; verifica-bot saltato (PR ancora senza etichetta `verifica`); handoff-check atteso rosso a quello SHA (handoff di main).
+- ad8cd47d (fine-task del 18-12): CI success (unit-suite, handoff-check); check `verifica-bot` neutral (macchina del bot), verdetto APPROVATO CON RISERVE con sole cosmetiche.
+- 608de609 (primo push): CI di quel giro; verifica-bot saltato (PR ancora senza etichetta).
 - a45f30be, 736e01ab, 8bb4b398: nessuna run su questi SHA (pushati insieme a 608de609).
-- Commit di fine-task: run non ancora disponibile alla scrittura dell'handoff.
+- 809d23a9 (merge di main) e il commit di fine-task di questo giro: run non ancora disponibile alla scrittura dell'handoff.
 
 ## §7 RISERVE APERTE
 
+- Bot sull'head ad8cd47d (pullrequestreview-6407072836, neutral, APPROVATO CON RISERVE): V-1/V-2/V-3 COSMETICHE = R-1029BOT-1/3/2. Verifica esterna (issuecomment-7834737823): V-1 BASSA (solo un'istruzione al modello, si vedrà sui giri veri), V-2 BASSA (una gravità tra «» passa ovunque fuori da parentesi anche se riferita a un finding aperto: compromesso dichiarato), V-3 COSMETICA = R-1029BOT-3/1.
+- R-1067BOTm-1 COSMETICA: sistemata nello stato in questo commit.
 - R-1029BOT-1 COSMETICA: il test «il bot cita la regola» lavora solo sul testo appiattito, non sulle righe del prompt reso.
 - R-1029BOT-2 COSMETICA: commento superato nel test.
 - R-1029BOT-3 COSMETICA: «a metà frase» contro l'esempio a fine frase; «scritta così» poco chiaro.
