@@ -51,6 +51,9 @@
   - V-3: tabella dei tetti sui processi dell'utente separato.
   - V-4: frasi dei report allineate.
 - **Merge di main** (dopo la #535, f002cb19): merge caa3c75d, solo report.
+- **Bot su a05a7f23** (failure per una riserva media del disegno): `FATTA`.
+  - V-1 (media): un clone locale crea collegamenti fisici (hardlink) agli oggetti di `~/Gas`; dopo il passaggio all'utente separato il codice nella gabbia potrebbe riscrivere il repo vero. Ora c'è `git clone --no-local` e la regola 5 del §5 (la copia non condivide mai file con `~/Gas`, prova nella fetta 2).
+  - V-2 (bassa): la cartella madre è dell'operatore e non è scrivibile dall'utente separato (regola 6).
 - **Fette 2-7**: `DEFERITA — aspettano le decisioni dell'operatore`.
 
 Revisore: non richiesto per il ramo (nessun file del perimetro di review); review #1070 sul merge di main, che portava file del CRM.

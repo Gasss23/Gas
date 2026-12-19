@@ -159,8 +159,11 @@ Per questo l'utente separato è un requisito della fetta 3, non un'aggiunta faco
 1. **Copia pulita**: il kernel (non il modello) fa una copia locale del repo nella cartella
    condivisa del §2, poi la passa all'utente separato:
    ```
-   git clone ~/Gas /Users/Shared/gas-prove/<id>
+   git clone --no-local ~/Gas /Users/Shared/gas-prove/<id>
    ```
+   `--no-local` copia gli oggetti invece di collegarli: un clone normale da un percorso locale crea
+   collegamenti fisici (hardlink) ai file di `~/Gas/.git`, e cambiando il proprietario della copia
+   l'utente separato potrebbe riscrivere il repo vero (regola 5 qui sotto).
    - niente rete, niente `.env` (non è nel repo), nessuna scrittura nella cartella vera;
    - una cartella per compito; si cancella dopo 7 giorni o dopo la firma. La cancella l'utente
      separato dentro la gabbia (è roba sua), non il kernel come operatore.
@@ -204,6 +207,12 @@ Quindi:
    - alla firma il kernel salva l'impronta (sha256) dei byte esatti del diff mostrato all'operatore;
    - quando nasce la PR o la richiesta, si usa solo un diff con quella stessa impronta;
    - «quali test passano» è un'indicazione: conta solo la CI della PR, come per ogni PR.
+5. **La copia non condivide mai file con `~/Gas`.** Niente collegamenti fisici (hardlink): il clone
+   si fa con `--no-local`, oppure col pacchetto `git bundle`. Nella fetta 2 si prova sul Mac che
+   nessun file della copia ha più di un collegamento.
+6. **La cartella madre** (`/Users/Shared/gas-prove`) è dell'operatore e l'utente separato non ci
+   può scrivere. Il kernel crea e clona lì la copia, poi la passa all'utente separato. Così tra la
+   creazione e il clone nessuno può sostituirla con un collegamento.
 
 ## 6. Cosa resta sempre a firma (bottoni Telegram, mai a voce)
 
@@ -232,7 +241,7 @@ giorno. Fuori dalla copia di notte resta tutto vietato, come oggi.
 |---|---|---|
 | 1 | Questa proposta | — |
 | 2 | Profilo Seatbelt e sonda all'avvio, doctor che dice OK o KO. Nessun comando offerto al modello. Prova sul Mac con l'operatore, che crea anche l'utente separato (passi scritti nella fetta: servono i permessi da amministratore). | basso |
-| 3 | Copia di prova, `run_command` nella gabbia e come utente separato, con una lista minima: Python del venv di prova con pytest; `git status`, `diff` e `log` nella copia. Più tetti e chiave di arresto. Requisiti: niente processi fuori controllo (fuga dal gruppo e fork bomb chiuse dall'utente separato, §3) e le regole tra Gas e la copia (§5, punti 1-3). | **alto**: fetta di sicurezza, con revisore, verifica esterna e secondo passaggio |
+| 3 | Copia di prova, `run_command` nella gabbia e come utente separato, con una lista minima: Python del venv di prova con pytest; `git status`, `diff` e `log` nella copia. Più tetti e chiave di arresto. Requisiti: niente processi fuori controllo (fuga dal gruppo e fork bomb chiuse dall'utente separato, §3) e le regole tra Gas e la copia (§5, punti 1-3, 5 e 6). | **alto**: fetta di sicurezza, con revisore, verifica esterna e secondo passaggio |
 | 4 | `write_file` confinato alla copia, diff ed esito all'operatore, firma con l'impronta del diff (§5, punto 4) | **alto**: tocca il confine fra gabbia e kernel |
 | 5 | Dal diff firmato alla PR (secondo la decisione 6), solo con l'impronta firmata | medio |
 | 6 | Se servono: azioni nuove dentro `manutenzione`, alle sue regole del 9/11 (per esempio servizi di Gas accesi, spazio disco), invece di comandi di sistema liberi | basso |
