@@ -1,46 +1,45 @@
 # HANDOFF — Dossier di fine sessione
 
-**Sessione:** 2026-12-19 — #533 mergiata, verdetto finale del bot nello stato (chat CRM, solo documenti)
+**Sessione:** 2026-12-19 sera — tolti cognome e profili di un collaboratore dal piano editoriale; pull e CRM riavviato sul Mac (chat CRM, solo documenti)
 
 ---
 
 ## §0 DECISIONI UMANE RICHIESTE
 
-1. **Chi corregge i bug delle altre zone** elencati in `reports/analisi_bug_2026-12-19.md` (1 ALTA e 3 MEDIE del Motore, 2 MEDIE della voce, 2 MEDIE della macchina di controllo): li assegnano M1 o l'operatore. Il messaggio diretto della chat CRM a M1 non è partito (sessione collegata al Mac, non raggiungibile da questa).
-2. **Dati di un collaboratore nel repo pubblico** (`reports/funnel/piano_editoriale_luca.md` e `.pdf`): da confermare se è voluto.
-3. Sul Mac (operatore): `git pull` in `~/Gas` e riavvio del CRM per la #533. Merge di questa PR secondo CLAUDE.md §10 (solo documenti).
+1. **Repo privato o no** (operatore): i dati tolti restano nella storia di git del repo pubblico; solo un repo privato (azione dell'operatore: il token dell'agente non amministra il repo, G-3) o una riscrittura della storia li toglie del tutto. Prima di renderlo privato: verificare che regole del ramo `main` e minuti di Actions restino disponibili col piano GitHub in uso.
+2. **Chi corregge i bug delle altre zone** (`reports/analisi_bug_2026-12-19.md`): M1 o l'operatore. Il messaggio diretto della chat CRM a M1 non è partito.
+3. Merge di questa PR secondo CLAUDE.md §10 (solo documenti).
 
 ---
 
 ## §1 SCOPE & ESITO FETTE
 
-- **#533 segnata tra le mergiate nello stato** (443b7bb2; con #531 e #532 che mancavano dall'elenco): `FATTA`.
-- **Verdetto finale del bot sulla #533 nelle riserve** (R-924CRM-1) e nell'elenco dei bug: `FATTA`.
-- **«Pull per la #533» in «Da fare sul Mac»**: `FATTA`.
-- **V-2 del bot sulla #533 su f60ba629 nelle riserve** (V-1 BASSA del bot sulla #535): `FATTA`.
+- **Dati del collaboratore tolti** dai due piani editoriali `.md`, dal `.pdf` (rigenerato) e da `stato_storico.md` (richiesta dell'operatore: «togliamo il tag»): `FATTA`.
+- **Pull e riavvio del CRM sul Mac** (task della #533, fatto via Remote Control): `FATTA`, registrato in «Fatti sul Mac».
 
 ---
 
 ## §2 GIT DIFF --STAT (sessione)
 
 ```
- reports/analisi_bug_2026-12-19.md |  4 +++-
- reports/diff_sessione.md          | 14 ++++----------
- reports/handoff.md                | n/d
- reports/stato_progetto.md         | 14 +++++++++-----
- reports/ultimo_report.md | 19 ++++++++-----------
+ reports/analisi_bug_2026-12-19.md                |   2 +-
+ reports/diff_sessione.md                         |  11 +++++++----
+ reports/funnel/piano_editoriale_luca.md          |  12 ++++++------
+ reports/funnel/piano_editoriale_luca.pdf         | Bin 273961 -> 277966 bytes
+ reports/funnel/piano_editoriale_luca_per_luca.md |  12 ++++++------
+ reports/handoff.md                               | n/d
+ reports/stato_progetto.md                        |   2 +-
+ reports/stato_storico.md                         |   2 +-
+ reports/ultimo_report.md                         |  13 ++++++-------
 ```
 
-NB: regola «n/d» — il conteggio di `reports/handoff.md` non è misurabile al momento della scrittura; riga di totale tolta. Base: 443b7bb2 (main dopo il merge della #533).
+NB: regola «n/d» — il conteggio di `reports/handoff.md` non è misurabile al momento della scrittura; riga di totale tolta. Base: f002cb19 (main dopo il merge della #535).
 
 ## §3 GIT LOG --ONELINE (sessione)
 
 ```
-c2989b97 report di fine task: V-2 del bot sulla #533 registrata
-ddbdd4e7 stato: V-2 del bot sulla #533 su f60ba629 nelle riserve (bot #535 V-1)
-9dea6f08 fine-task: handoff della sessione (#533 mergiata)
-b9cbc6bd report di fine task: #533 mergiata
-c4e9e4c4 stato: #533 mergiata, verdetto finale del bot nelle riserve, pull del CRM da fare sul Mac
+f323cd3b report di fine task: dati del collaboratore tolti, fatti sul Mac
+62baf645 doc: tolti cognome e profili social di un collaboratore dal piano editoriale; fatti sul Mac del 19-12 sera
 ```
 
 NB: il commit di fine-task che contiene questo file non compare in questo log, per costruzione.
@@ -55,19 +54,8 @@ Nessuna modifica a gas.py/tests/.
 
 ## §6 STATO CI
 
-Run del branch `claude/nifty-galileo-3k7kbm` alla scrittura (`gh api …/actions/runs?head_sha=<sha>`):
-
-```
-50523516503 verifica-bot 9dea6f08 completed cancelled
-50523515851 verifica-bot 9dea6f08 completed success
-50523499979 CI 9dea6f08 in_progress null
-```
-
-Mappatura commit→run:
-- 9dea6f08 (primo push della PR #535): CI 50523499979 in corso alla scrittura (handoff-check success); verifica-bot 50523515851 success (APPROVATO CON RISERVE, V-1 BASSA registrata in ddbdd4e7); 50523516503 annullato, sostituito dal run sullo stesso head.
-- ddbdd4e7, c2989b97 e commit di fine-task (questo handoff): run non ancora disponibili alla scrittura dell'handoff.
+Nessun run sui commit di questa sessione alla scrittura: il branch è stato ripartito da main f002cb19 e questi commit non sono ancora stati pushati. I run arrivano col push di `fine_task_finale.sh` e con l'etichetta `verifica` sulla PR.
 
 ## §7 RISERVE APERTE
 
-- Bot sulla #535 su 9dea6f08 (APPROVATO CON RISERVE): V-1 BASSA (mancava nello stato la V-2 del bot sulla #533 su f60ba629: test del 411 senza il caso Transfer-Encoding + Content-Length, messaggio fuorviante) — registrata nel commit successivo.
-- Nessuna nuova di questa sessione. Verdetto finale del bot sulla #533 (su 626fd0e8, APPROVATO CON RISERVE) registrato nello stato: V-1 BASSA (cross_sell livello 3 neutro quando il profitto viene da una posizione in pausa), V-2 BASSA = R-1069CRM-1, V-3 COSMETICA (due orologi nel guardiano). Restano R-1068CRM-1, R-1069CRM-1/2 e quelle già nello stato (tra cui la V-2 COSMETICA della #493: stato oltre le 100 righe).
+- Nessuna nuova di questa sessione. Restano quelle nello stato (tra cui R-1068CRM-1, R-1069CRM-1/2, V-1 BASSA e V-3 COSMETICA del bot sulla #533, V-2 COSMETICA della #493: stato oltre le 100 righe).

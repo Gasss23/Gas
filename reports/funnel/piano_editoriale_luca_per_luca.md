@@ -1,4 +1,4 @@
-# Piano editoriale social — Luca Bisignano (@im.lucabisignano)
+# Piano editoriale social — Luca
 
 *Dicembre 2026. Basato sull'analisi dei reel di @yassine_remida e @theandreilefter e del profilo di Luca (dati del 1° dicembre 2026).*
 
@@ -35,30 +35,30 @@ Il punto di partenza giusto sono i numeri di Yassine e Andrei (vedi §12): quant
 **Stato visto il 1° dicembre 2026**: 17 post, 16 follower, 53 seguiti. L'account è giovane ma non è vuoto: 6 post su 17 si possono tenere (vedi sotto).
 
 **Bio attuale**:
-> 🏆 Founder & CEO @sniper_trading_room\
+> 🏆 Founder & CEO @(profilo della sua community)\
 > 💹 Trader | Digital Creator\
 > 🌍 Lifestyle | Business | Freedom\
 > Link: invito diretto al suo canale Telegram
 
 **Cosa funziona già**:
 
-- Username (@im.lucabisignano) pulito e personale.
+- Username personale (nome e cognome) pulito.
 - Link Telegram in bio (già pronto il canale).
 - 6 post su 17 si possono tenere (lifestyle, psicologia del trading, motivazione): non è un profilo da costruire da zero.
 
 **Cosa manca o va cambiato**:
 
 1. **Account professionale** (tipo Creator): serve per avere le statistiche.
-2. **Nome del profilo con una parola chiave**: «Luca Bisignano» non è cercabile. Aggiungere es. «Luca Bisignano | Trading semplice» o «Luca Bisignano Trader».
+2. **Nome del profilo con una parola chiave**: «Nome Cognome» da solo non è cercabile. Aggiungere es. «Nome Cognome | Trading semplice» o «Nome Cognome Trader».
 3. **Bio** da riscrivere in tre righe chiare con CTA e disclaimer:
    > 💹 Trader italiano — ti racconto il trading vero\
-   > Founder @sniper_trading_room\
+   > Founder @(profilo della sua community)\
    > 👇 Entra gratis nella community · 18+ · il trading comporta rischi
 
 4. **Link in bio**: sostituire il link Telegram diretto con il link community (quello che porta a qualificarsi), e usare il link Telegram solo nei DM.
 5. **Tre reel fissati in cima**: (a) chi sono e perché seguirmi; (b) come funziona la community; (c) il reel migliore del format in corso. Ancora da fare.
 6. **Storie in evidenza**: «Inizia qui», «Chi sono», «Domande», «Come funziona», «Attento alle truffe». Ancora da fare.
-7. **Stesso nome ovunque**: @im.lucabisignano su TikTok, YouTube e Facebook.
+7. **Stesso nome ovunque**: lo stesso username su TikTok, YouTube e Facebook.
 8. **Scorta di partenza**: 6 post già utilizzabili. Prima di nuovi reel, aggiungere i 3 reel «fondativi» che mancano: chi è Luca, com'è la community, storia del perché ha iniziato.
 
 **Post da tenere (6 su 17)**:
