@@ -304,6 +304,7 @@ Tutte BASSE o COSMETICHE salvo dove è scritto. Il testo completo è nell'archiv
 4. R2: ritarare la stima settimanale del salvavita (`GAS_CLAUDE_CLI_TETTO_USD`) sui dati veri (#442, mergiata il 10-12).
 5. R5, server sempre acceso (operatore): lo script è pronto (`reports/guida_server_netcup.md`); manca l'acquisto. Senza server niente notti vere né voce h24.
 6. CRM (chat CRM): #466 mergiata, deal rebate del primo broker inseriti il 15-12; poi il deal CPA e quello misto rebate + CPA (in trattativa) con `deal-importa`; dopo, i messaggi al momento giusto (decisione 28).
+7. Analisi interna dei bug del 19-12 (chat CRM, `reports/analisi_bug_2026-12-19.md`): CRM corretto in questo ramo; le voci delle altre zone (1 ALTA e 3 MEDIE del Motore, 2 MEDIE della voce, 2 MEDIE della macchina di controllo) da assegnare (M1 o l'operatore).
 
 ## Istituzioni e regole
 
