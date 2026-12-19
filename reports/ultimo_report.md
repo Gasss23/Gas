@@ -1,4 +1,4 @@
-# Ultimo report — 2026-12-19 — falso rosso del bot: gravità di altre verifiche solo tra «» nel prompt (PR #510), aggiornata con main
+# Ultimo report — 2026-12-19 — falso rosso del bot: gravità di altre verifiche solo tra «» nel prompt (PR #510), aggiornata con main (dopo la #526 e dopo la #528)
 
 ## DECISIONI UMANE RICHIESTE
 
@@ -6,6 +6,7 @@
 
 ## Aggiornamento del 19-12
 
+- **Secondo merge di main** (dopo il merge della #528, 807090e7; M1: «la #510 è di nuovo in conflitto»): merge fee991b0, niente rebase né force-push. La #528 tocca solo report, memoria del revisore e bacheca: nessun file del perimetro di review nel merge, revisore non richiesto. Nello stato preso il lato main (riscritto dalla chat CRM, che aveva già registrato i verdetti finali del bot su #519 e #526: tolto il mio doppione sulla #519), con sopra la riga #510 aggiornata, la #528 tra le mergiate e le PR aperte ricontrollate via API (#529, #510, #413).
 - **Merge di main** (dopo il merge della #526, 4207fd6c; ordine di M1: #519, #526, poi #510): merge 809d23a9, niente rebase né force-push. Codice unito senza conflitti (main non tocca dalla base né il workflow del bot né il suo test né `scripts/bot_esito.py`); conflitti solo in report, memoria del revisore e bacheca (unione). Review #1067-BOT-merge APPROVATO CON RISERVE: il revisore ha rifatto la prova di mutazione (col prompt di main il test fallisce, col prompt del ramo passa); R-1067BOTm-1 cosmetica (fonti del bot e della verifica esterna nella riga #510 dello stato), sistemata. Test: suite del bot + handoff 1086 passed.
 - Nello stato, con questo merge: #526 tra le mergiate (riserve tra le aperte, con la V-1 bassa del bot su acf06eac: test del tetto sensibili alla mezzanotte), passo sul Mac per la #526, V-2 bassa del bot sull'head mergiato della #519 (`riprendi_al_boot` non guarda la pausa).
 

@@ -1,12 +1,12 @@
 # HANDOFF — Dossier di fine sessione
 
-**Sessione:** 2026-12-18, aggiornata con main il 2026-12-19 per il «Mergia tutte» — falso rosso del bot: gravità di altre verifiche solo tra «» nel prompt (sotto-chat di M1)
+**Sessione:** 2026-12-18, aggiornata con main il 2026-12-19 (dopo la #526 e dopo la #528) per il «Mergia tutte» — falso rosso del bot: gravità di altre verifiche solo tra «» nel prompt (sotto-chat di M1)
 
 ---
 
 ## §0 DECISIONI UMANE RICHIESTE
 
-1. Merge della PR #510 (https://github.com/Gasss23/Gas/pull/510) secondo CLAUDE.md §10 (numero e URL da `gh api repos/Gasss23/Gas/pulls`, POST del 18-12). Tocca la macchina del bot: check `verifica-bot` neutral, il merge lo decide l'operatore. 19-12: l'operatore ha detto «Mergia tutte»; la PR è aggiornata con main (merge 809d23a9, review #1067-BOT-merge) e la mergia M1 con la CI verde.
+1. Merge della PR #510 (https://github.com/Gasss23/Gas/pull/510) secondo CLAUDE.md §10 (numero e URL da `gh api repos/Gasss23/Gas/pulls`, POST del 18-12). Tocca la macchina del bot: check `verifica-bot` neutral, il merge lo decide l'operatore. 19-12: l'operatore ha detto «Mergia tutte»; la PR è aggiornata con main (merge 809d23a9, review #1067-BOT-merge; poi merge fee991b0 dopo la #528, solo report) e la mergia M1 con la CI verde.
 
 ---
 
@@ -16,22 +16,23 @@
 - **Fetta 2 — Test della regola e delle forme che passano o bloccano**: `FATTA`
 - **Allentare il classificatore (opzione B)**: `SALTATA — esclusa da M1`
 - **Fetta 3 — merge di main (dopo la #526) nella PR (19-12, «Mergia tutte», ordine di M1)**: `FATTA` (review #1067-BOT-merge); R-1067BOTm-1 cosmetica sistemata nello stato.
+- **Fetta 4 — merge di main (dopo la #528) nella PR (19-12, M1)**: `FATTA`; solo report, memoria e bacheca: revisore non richiesto (nessun file del perimetro nel merge).
 
 ---
 
 ## §2 GIT DIFF --STAT (sessione)
 
-BASE = 4207fd6c (merge-base con main: main dopo la #526, entrata nel ramo col merge 809d23a9; prima 70ce3b92).
+BASE = 807090e7 (merge-base con main: main dopo la #528, entrata nel ramo col merge fee991b0; prima 4207fd6c, dopo la #526, col merge 809d23a9; prima ancora 70ce3b92).
 
 ```
- .claude/agents/memoria_revisore.md |   8 ++++++
- .github/workflows/verifica-bot.yml |   6 ++++
+ .claude/agents/memoria_revisore.md |   8 +++++++
+ .github/workflows/verifica-bot.yml |   6 ++++++
  reports/bacheca.md                 |   1 +
- reports/diff_sessione.md           |  22 ++++++--------
+ reports/diff_sessione.md           |  15 ++++++++-----
  reports/handoff.md                 | n/d
- reports/stato_progetto.md          |  11 +++----
- reports/ultimo_report.md           |  31 ++++++++------------
- tests/test_unit_verifica_bot.py    |  36 +++++++++++++++++++++++
+ reports/stato_progetto.md          |   7 +++---
+ reports/ultimo_report.md           |  31 +++++++++++++++------------
+ tests/test_unit_verifica_bot.py    |  36 +++++++++++++++++++++++++++++++
 ```
 
 NB: la riga di `reports/handoff.md` porta `n/d` (il suo conteggio non è misurabile mentre si scrive) e la riga di totale è tolta (regola «n/d», decisione dell'operatore del 2026-10-24).
@@ -39,6 +40,8 @@ NB: la riga di `reports/handoff.md` porta `n/d` (il suo conteggio non è misurab
 ## §3 GIT LOG --ONELINE (sessione)
 
 ```
+fee991b0 Merge di main (dopo la #528) nella #510
+35352a11 docs(fine-task): report della #510 dopo il merge di main
 809d23a9 Merge di main (dopo la #526) nella #510
 ad8cd47d docs(fine-task): report della fetta falso rosso del bot, PR #510
 608de609 chore(revisore): memoria review #1029 — APPROVATO CON RISERVE
@@ -264,6 +267,9 @@ Riga scritta con Edit in /tmp/claude-0/s/503663808920/scratchpad/wtbot/.claude/a
 
 Effetto collaterale innocuo: per la prova di mutazione ho fatto `git write-tree`, che scrive un oggetto albero nel database di git ma non tocca ref né indice. La copia usata per la prova sta in /tmp/claude-0/s/503663808920/scratchpad/mut1067.
 
+
+Merge fee991b0 — merge di main 807090e7 (dopo la #528): nessun file del perimetro di review (solo `reports/`, memoria del revisore e bacheca), revisore non richiesto.
+
 ## §5 DELTA TEST DEL MOTORE
 
 - Nessuna modifica a `gas.py` né ai test del kernel.
@@ -275,16 +281,16 @@ Effetto collaterale innocuo: per la prova di mutazione ho fatto `git write-tree`
 Run sul branch al momento della scrittura (`gh api repos/Gasss23/Gas/actions/runs?branch=claude/bot-gravita-maiuscola`):
 
 ```
+50429444662 verifica-bot 35352a11 completed success
+50429441483 CI 35352a11 completed success
 50255478903 verifica-bot ad8cd47d completed success
-50255465074 verifica-bot ad8cd47d completed skipped
-50255461804 CI ad8cd47d completed success
-50255335875 verifica-bot 608de609 completed skipped
 ```
 
-- ad8cd47d (fine-task del 18-12): CI success (unit-suite, handoff-check); check `verifica-bot` neutral (macchina del bot), verdetto APPROVATO CON RISERVE con sole cosmetiche.
-- 608de609 (primo push): CI di quel giro; verifica-bot saltato (PR ancora senza etichetta).
-- a45f30be, 736e01ab, 8bb4b398: nessuna run su questi SHA (pushati insieme a 608de609).
-- 809d23a9 (merge di main) e il commit di fine-task di questo giro: run non ancora disponibile alla scrittura dell'handoff.
+- 35352a11 (fine-task dopo il primo merge di main): CI success (unit-suite, handoff-check); check `verifica-bot` neutral (macchina del bot), verdetto APPROVATO CON RISERVE con sole cosmetiche già note.
+- 809d23a9 (primo merge di main): nessuna run su questo SHA (pushato insieme a 35352a11, testato nell'albero di 35352a11).
+- ad8cd47d (fine-task del 18-12): CI success.
+- 608de609, a45f30be, 736e01ab, 8bb4b398: testati sulle teste dei loro giri (vedi la storia degli handoff).
+- fee991b0 (secondo merge di main) e il commit di fine-task di questo giro: run non ancora disponibile alla scrittura dell'handoff.
 
 ## §7 RISERVE APERTE
 
