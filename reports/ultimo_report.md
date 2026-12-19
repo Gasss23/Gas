@@ -1,36 +1,28 @@
-# Ultimo report — 2026-12-18 — Bot Telegram come servizio launchd sul Mac
+# Ultimo report — 2026-12-19 — /togli e ritardo massimo dei compiti a orario (decisione 15, PR #519), aggiornata con main
 
 ## DECISIONI UMANE RICHIESTE
 
-1. Merge della PR #503 secondo CLAUDE.md §10.
-2. Dopo il merge, sul Mac: chiudere il bot acceso a mano in Terminal.app (Ctrl-C), `git pull` in `~/Gas`, poi `bash scripts/telegram/installa.sh`. Da lì il bot riparte da solo a ogni accesso; per riavviarlo dopo un pull `launchctl kickstart -k gui/$(id -u)/com.gas.telegram`.
+1. Merge della PR #519: «Mergia tutte» dell'operatore del 19-12, la mergia M1 con la CI verde (la PR è aggiornata con main). È impilata sulla #518 (compiti a orario, neutral perché tocca `scripts/`: serve il «mergia» dell'operatore): va mergiata dopo la #518, poi riallineata.
+2. Dopo il merge, sul Mac: `git pull` in `~/Gas` e riavvio di bot Telegram e server voce (cambiano `modules/sottofondo/` e `modules/telegram/bot.py`).
+
+## Aggiornamento del 19-12
+
+- **«Mergia tutte» dell'operatore** (via M1): la PR è aggiornata con main dopo la #527 con un merge (niente rebase né force-push). Il codice si è unito senza conflitti (main ha toccato voce, CRM e ingest; questa PR sottofondo, notte, bot e `gas.py`); conflitti solo nei report, nella bacheca e nella memoria del revisore. Review #1062 APPROVATO CON RISERVE (R-1062-1 bassa: stato preso da main vecchio, sistemato nel fine-task; R-1062-2 e R-1062-3 cosmetiche). Test sul codice unito: kernel 1445 PASS, 0 FAIL; sottofondo, notte, voce Telegram, CRM, ingest, cancello 2040 passed; voce (server, contesto) 345 passed (revisore).
+- Secondo aggiornamento con main dopo il merge della #503 (merge a4926571): `modules/telegram/bot.py` unito in automatico, zone diverse; review #1063 APPROVATO CON RISERVE (R-1063-1 cosmetica: righe doppie su #499/#501/#504 nello stato, portate da main; R-1063-2 bassa: #503 tra le aperte, sistemata qui; R-1063-3 cosmetica, sistemata). Test: kernel 1445 PASS, 0 FAIL; voce Telegram, servizio Telegram, sottofondo, notte 928 passed.
+- Il merge lo fa M1 con la CI verde.
 
 ## Esito
 
-- **Riallineamento a main e1388d9b (19-12, «Mergia tutte» dell'operatore)**: `FATTO` — merge 86c07a2c, conflitti solo in report, memoria e .gitignore; review #1035-S-merge APPROVATO CON RISERVE (R-1035Sm-1 COSMETICA, corretta).
-- **Riserve del bot su b6ba1699 (failure per formato del verdetto)**: `FATTE` — LEGGIMI: spegnere il bot del Mac prima di quello del server; commento dell'attesa di installa.sh (b6ac2f61, review #1036-S, R-1036S-1 COSMETICA). Test telegram* 250 passed; telegram* + sottofondo + crm 849 passed (revisore).
+- **Ritardo massimo dei compiti a orario** (decisione 15a di M1): `FATTA` — un compito a orario che partirebbe con più di 6 ore di ritardo diventa «ko» con un avviso ««titolo» saltato: ora passata da N ore, rimettilo se serve».
+- **/togli <numero>** (decisione 15b di M1): `FATTA` — toglie un solo compito in attesa (coda o a orario) col numero di /coda (numeri continui fra le due sezioni), solo da un messaggio nuovo dell'operatore; nei gruppi la risposta dice se era in coda o a che ora; un compito tolto non conta come «non riuscito» e non si legge a voce.
+- **Bot #518 V-1** (pulizia silenziosa di un compito a orario bloccato): `FATTA` — resta fino a 30 giorni dopo la sua ora; lo chiude il controllo del ritardo, con avviso.
+- **Riserve della review #1044**: `FATTA` (R-1044-1/2/3/4/5, docstring).
+- **Riserve del secondo passaggio di M1 sulla #518 e di bot e verifica esterna sulla #518**: `DEFERITA — basse e cosmetiche, nello stato`.
 
-- **Plist `com.gas.telegram`**: `FATTA` — avvio con `caffeinate -s -w` e `exec` del python di `.venv` dalla cartella di Gas; RunAtLoad; KeepAlive solo dopo un'uscita anomala, al più ogni 30 s; `ExitTimeOut` 120 s; log in `~/Library/Logs/gas-telegram.log`. Il token NON è nel plist né negli argomenti: `gas.py` lo legge dal `.env`.
-- **`installa.sh`, `spegni.sh`, `LEGGIMI.md`**: `FATTA` — controlli del `.env` senza stampare segreti, lista bianca della cartella, stop se c'è un bot acceso a mano, bootout/bootstrap, controllo finale sul log.
-- **Un solo bot per cartella**: `FATTA` — lucchetto `flock` su `.gas_telegram.lock`; il secondo bot esce con codice 3 prima di toccare la rete; §9 se `flock` manca.
-- **SIGTERM come Ctrl-C**: `FATTA` — uscita in ordine (coda della voce chiusa, codice 0); i SIGTERM successivi si ignorano.
-- **CI e perimetro**: `FATTA` — il file di test nuovo nella suite voce della CI; `scripts/telegram/` nel perimetro di review.
-- **Prova sul Mac (launchctl vero, caffeinate, ExitTimeOut)**: `DEFERITA — si fa sul Mac dopo il merge`.
+Review: #1044, #1045 APPROVATO CON RISERVE.
 
-Review: #1018-TG, #1019-TG (delta: ExitTimeOut, test del secondo SIGTERM, limiti dichiarati), #1020-TG-merge (merge di main con la #502): tutte APPROVATO CON RISERVE, solo BASSE/COSMETICHE.
-
-Test: Telegram servizio + voce 215 passed; notte 279 passed; kernel 1400 PASS (revisore).
-
-## Dopo bot, verifica esterna e secondo passaggio di M1 (head 9a6d2022)
-
-Bot NEUTRAL (tocca ci.yml: merge dell'operatore), APPROVATO CON RISERVE; verifica esterna APPROVATO CON RISERVE (tutte BASSE); secondo passaggio di M1 OK. Delta 3931bce3: lucchetto nella cartella di Gas anche se il bot si lancia da un'altra cartella (verifica esterna V-1), attesa fino a 130 s dopo bootout (V-2, bot V-1), limiti dichiarati nel LEGGIMI (lucchetto per cartella e fail-open, pgrep, GAS_CLAUDE_BIN nel .env). Review #1021-TG APPROVATO CON RISERVE (R-1021TG-1 BASSA, R-1021TG-2 COSMETICA). Test servizio 37 passed.
-
-## Riallineamento a main (18-12, dopo #494, #505, #504)
-
-Merge di origin/main 1f654e1b nel ramo, commit 58578c87: `modules/telegram/bot.py` unito da git (main: solo `dal_operatore`/`mittente_operatore`, nessuna riga del ramo toccata), conflitti solo nei report (regola 3). Review #1026-TG-merge APPROVATO. Kernel 1419 PASS; notte + Telegram servizio + voce 503 passed (revisore).
+Test: sottofondo + Telegram voce + notte + cancello 1745 passed; kernel 1445 PASS, 0 FAIL.
 
 ## Anomalie
 
-- Il commit 396c8951 è partito con l'handoff vecchio: il file col verdetto #1026-TG-merge era scritto da un comando bloccato dal gate di review (che non era partito). Handoff aggiornato nel commit dopo.
-
-- Il lavoro è stato scritto da un agente esecutore nel worktree; revisore, commit, report e PR fatti da questa sessione.
+- Nessuna.
