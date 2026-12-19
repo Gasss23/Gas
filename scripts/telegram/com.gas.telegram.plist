@@ -1,0 +1,50 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<!-- Bot Telegram di Gas sul Mac (launchd). NON modificare a mano la copia in
+     ~/Library/LaunchAgents: la scrive scripts/telegram/installa.sh (CARTELLA_GAS sostituita).
+     Avvia `python gas.py telegram` dalla cartella di Gas col python di .venv. La chiave del bot
+     NON sta qui: gas.py la legge dal .env (_carica_dotenv).
+     Il processo principale è python (exec), così il SIGTERM di launchd arriva al bot e lui
+     esce in ordine; `caffeinate -s -w <pid del bot>` tiene sveglio il Mac (con l'alimentatore)
+     finché il bot gira, poi esce da solo.
+     KeepAlive: riavvio solo dopo un'uscita anomala (codice diverso da 0), al massimo una volta
+     ogni 30 s (ThrottleInterval). Uscita pulita (codice 0, per esempio Ctrl-C o SIGTERM): resta
+     spento. Un secondo bot (lucchetto occupato, codice 3) riprova ogni 30 s, una riga di log. -->
+<plist version="1.0">
+<dict>
+  <key>Label</key>
+  <string>com.gas.telegram</string>
+  <key>ProgramArguments</key>
+  <array>
+    <string>/bin/sh</string>
+    <string>-c</string>
+    <string>/usr/bin/caffeinate -s -w $$ &amp; exec ./.venv/bin/python gas.py telegram</string>
+  </array>
+  <key>WorkingDirectory</key>
+  <string>CARTELLA_GAS</string>
+  <key>EnvironmentVariables</key>
+  <dict>
+    <key>PATH</key>
+    <string>/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin</string>
+    <key>PYTHONUNBUFFERED</key>
+    <string>1</string>
+  </dict>
+  <key>RunAtLoad</key>
+  <true/>
+  <key>KeepAlive</key>
+  <dict>
+    <key>SuccessfulExit</key>
+    <false/>
+  </dict>
+  <key>ThrottleInterval</key>
+  <integer>30</integer>
+  <!-- R-1018TG-3: dopo il SIGTERM la chiusura della voce in corso può durare fino a circa
+       2×15 s + 70 s; launchd di serie manda il SIGKILL dopo 20 s -->
+  <key>ExitTimeOut</key>
+  <integer>120</integer>
+  <key>StandardOutPath</key>
+  <string>HOME_UTENTE/Library/Logs/gas-telegram.log</string>
+  <key>StandardErrorPath</key>
+  <string>HOME_UTENTE/Library/Logs/gas-telegram.log</string>
+</dict>
+</plist>
