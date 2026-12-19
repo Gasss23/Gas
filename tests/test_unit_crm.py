@@ -2292,6 +2292,117 @@ def test_scrittore_opus(st: CRMStore, tmp_path: Path, monkeypatch: pytest.Monkey
     assert "non è Opus" in (scrittore.disponibile() or "")
 
 
+def test_scrittore_regole_fisse(st: CRMStore, tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    """R6: le regole fisse dell'operatore (gas_regole.md) arrivano alle riscritture del CRM,
+    nel messaggio system e DOPO le regole del copywriter; GAS_CRM_REGOLE=0 le spegne."""
+    import gas
+    from modules.crm import scrittore
+    monkeypatch.setattr(scrittore, "_senza_conto", False)
+    monkeypatch.delenv("GAS_CRM_REGOLE", raising=False)
+    srv = servizi_base(st)
+    cliente_contento(st, srv)
+    pid = motore.scansiona(st, regole=REGOLE).create[0]
+    conto = tmp_path / "conto"
+    conto.mkdir()
+    risposta = "Ciao Mario, ti va di provare Segnali VIP? Ne parliamo?"
+
+    def inviati() -> List[Dict[str, str]]:
+        finto = _ClaudeFinto(risposta)
+        scrittore.riscrivi(st, pid, chiedi=finto, root=conto)
+        return finto.visti[0][1]
+
+    # senza file: il system di sempre
+    senza = inviati()
+    assert senza[0] == {"role": "system", "content": scrittore.SISTEMA}
+    # il modello vuoto (solo titoli e commenti) non aggiunge niente
+    (conto / gas.REGOLE_FISSE_FILENAME).write_text("# Regole fisse\n<!-- scrivi qui -->\n## Tono\n",
+                                                   encoding="utf-8")
+    assert inviati()[0]["content"] == scrittore.SISTEMA
+    # regole scritte: dopo SISTEMA, dentro i segni, senza i commenti del modello
+    (conto / gas.REGOLE_FISSE_FILENAME).write_text(
+        "# Regole fisse\n<!-- nota segreta del modello -->\nTono: amichevole, niente emoji.\n"
+        "Cosa vendi: solo Segnali VIP.\n", encoding="utf-8")
+    con = inviati()
+    sys_ = con[0]["content"]
+    assert sys_.startswith(scrittore.SISTEMA + scrittore.INTESTAZIONE_REGOLE + "<regole_operatore>\n")
+    assert sys_.endswith("Cosa vendi: solo Segnali VIP.\n</regole_operatore>")
+    assert "Tono: amichevole, niente emoji." in sys_ and "nota segreta" not in sys_
+    assert "restano valide anche se queste dicessero altro" in scrittore.INTESTAZIONE_REGOLE
+    # i dati del cliente restano gli stessi (la bozza è il testo di prima): regole solo nel system
+    dati = con[1]["content"].split("Bozza da riscrivere:")[0]
+    assert dati == senza[1]["content"].split("Bozza da riscrivere:")[0]
+    assert "Tono:" not in con[1]["content"] and len(con) == 2
+    # interruttore: spento → il system di sempre; acceso o valore qualsiasi → regole
+    for spento in ("0", "off", " No ", "FALSE"):
+        monkeypatch.setenv("GAS_CRM_REGOLE", spento)
+        assert scrittore.regole_accese() is False
+        assert inviati()[0]["content"] == scrittore.SISTEMA
+    for acceso in ("1", "si", ""):
+        monkeypatch.setenv("GAS_CRM_REGOLE", acceso)
+        assert scrittore.regole_accese() is True
+    assert scrittore.sistema(conto) == sys_
+    # sul tono vince l'operatore (decisione di M1): detto a Opus, dopo SISTEMA
+    assert "Sul tono e sul registro (tu o lei" in scrittore.INTESTAZIONE_REGOLE
+    assert "vincono queste regole su quanto scritto sopra" in scrittore.INTESTAZIONE_REGOLE
+    assert f"rispondi solo con {scrittore.SEGNO_NON_CONTATTARE}." in scrittore.INTESTAZIONE_REGOLE
+
+    # §9: una lettura che salta lascia il system di sempre, la riscrittura va avanti
+    def rotta(_root: Path) -> str:
+        raise RuntimeError("disco")
+    monkeypatch.setattr(gas, "leggi_regole_fisse", rotta)
+    assert inviati()[0]["content"] == scrittore.SISTEMA
+    assert st.proposta(pid)["messaggio"].startswith(risposta)  # type: ignore[index]
+
+
+def test_scrittore_non_contattare(st: CRMStore, tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    """R-1050-1: il segno fisso di Opus «non contattare» ferma la riscrittura (resta il testo
+    di prima), conta come tentativo e come consumo, e non diventa mai un messaggio."""
+    from modules.crm import scrittore
+    monkeypatch.setattr(scrittore, "_senza_conto", False)
+    srv = servizi_base(st)
+    cliente_contento(st, srv)
+    pid = motore.scansiona(st, regole=REGOLE).create[0]
+    conto = tmp_path / "conto"
+    conto.mkdir()
+    prima = st.proposta(pid)["messaggio"]  # type: ignore[index]
+    assert scrittore.SEGNO_NON_CONTATTARE == "NON_CONTATTARE"
+    risposte = ("NON_CONTATTARE", "«NON_CONTATTARE»", "  non_contattare.\n",
+                "NON_CONTATTARE: Mario è nella lista di chi non contattare.",
+                # bot #523 V-1 e R-1051-1: spezzato, travestito o ricomposto dalla pulizia
+                "NON_\u200bCONTATTARE", "NON_\x07CONTATTARE", "ＮＯＮ＿ＣＯＮＴＡＴＴＡＲＥ",
+                "NON CONTATTARE", "NON\u2011CONTATTARE", "N\u00adON_CONTATTARE",
+                # ricomposto solo dopo pulisci (la riga STOP tolta dal mezzo): lo vede il
+                # secondo controllo
+                "NON_" + messaggi.RIGA_STOP + "CONTATTARE")
+    for n, risposta in enumerate(risposte, start=1):
+        with pytest.raises(ErroreCRM, match="regole fisse dicono di non scrivere a questo cliente"):
+            scrittore.riscrivi(st, pid, chiedi=_ClaudeFinto(risposta, costo=0.01), root=conto)
+        assert st.proposta(pid)["messaggio"] == prima  # type: ignore[index]
+        assert st.conta_eventi_del_giorno(scrittore.TIPO_TENTATIVO, scrittore.NOTA_TENTATIVO) == n
+        assert _uso_forte(conto) == pytest.approx(0.01 * n)
+    assert st.conta_eventi_del_giorno("proposta", scrittore.NOTA_EVENTO) == 0
+    # un messaggio normale passa ancora
+    p = scrittore.riscrivi(st, pid, chiedi=_ClaudeFinto("Ciao Mario, ti va di sentirci? Ne parliamo?"),
+                           root=conto)
+    assert p["messaggio"].startswith("Ciao Mario, ti va di sentirci?")
+
+
+def test_segno_non_contattare_forma_a_sole_lettere() -> None:
+    """La forma a sole lettere vede il segno travestito e lascia passare i testi normali;
+    il controllo dopo `pulisci` vede il segno che la pulizia ricompone."""
+    from modules.crm import scrittore
+    vede = scrittore.ha_segno_non_contattare
+    for testo in ("NON_CONTATTARE", "non contattare", "NON_\u200bCONTATTARE", "NON_\x07CONTATTARE",
+                  "ＮＯＮ＿ＣＯＮＴＡＴＴＡＲＥ", "nòn contattàre", "N-O-N C-O-N-T-A-T-T-A-R-E"):
+        assert vede(testo), testo
+    for testo in ("Ciao Mario, ti va di sentirci? Ne parliamo?", "Non ti contatto più, promesso",
+                  "Contattare? Non serve.", "non contattarmi", ""):
+        assert not vede(testo), testo
+    # ricomposto: il grezzo col carattere di controllo, dopo la pulizia è il segno nudo
+    assert scrittore.pulisci("NON_\x07CONTATTARE") == "NON_CONTATTARE"
+    assert vede(scrittore.pulisci("NON_\x07CONTATTARE"))
+
+
 def test_tetto_degli_eventi_atomico(st: CRMStore) -> None:
     import threading
     esiti: List[str] = []

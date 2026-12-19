@@ -87,6 +87,10 @@ GATE_ALLOWLIST: dict[str, GateClass] = {
     # Opus); ogni modifica va SEMPRE alla firma dell'operatore, che la legge per esteso.
     "crm_consulta":           GateClass.SAFE,
     "crm_modifica":           GateClass.IRREVERSIBLE,
+    # Conferma di un lead «non fidato» da Telegram (R-1017-1, decisione di M1 del 18-12):
+    # la richiesta la crea SOLO il comando /fida dell'operatore (il kernel nega la chiamata
+    # dal modello prima del cancello); sempre alla firma coi bottoni, con la scheda.
+    "fida_contatto":          GateClass.IRREVERSIBLE,
     "browser_scrape":         GateClass.UNCERTAIN,
     "send_email":             GateClass.IRREVERSIBLE,
     "send_dm":                GateClass.IRREVERSIBLE,
@@ -137,6 +141,7 @@ _DENY_PREFIXES: tuple[str, ...] = (
     # già dati, esiti già detti a voce)
     ".gas_richieste_esiti", ".gas_richieste_comandi", ".gas_richieste_letti_voce",
     ".gas_notifiche_uso",  # il conto del tetto delle notifiche all'operatore (R6)
+    ".gas_voce_uso",  # R8: il conto del tetto giornaliero della voce (modules/voice/tetto.py)
     ".env",
     "gas.py",
     "brains",
@@ -152,7 +157,8 @@ _DENY_PREFIXES: tuple[str, ...] = (
     ".git",
     ".gas_notte",   # R-220-4: stato del giro notturno (riepilogo, storie, lock, log)
     # Audit notturno (M1, 10 nov) / R7: coda dei compiti in sottofondo (compiti, esiti letti
-    # a voce, progressi .passi, segni .ferma, lock): scritta solo dal codice del kernel.
+    # a voce, progressi .passi, segni .ferma, lock; dal 18-12 anche la fila, la pausa e la
+    # chiave del segno «pulito»): scritta solo dal codice del kernel.
     ".gas_sottofondo",
 )
 
@@ -340,6 +346,7 @@ _LIVELLO3_PREFISSI: tuple[str, ...] = (
     ".gas_claude_cli_uso", ".gas_richieste_uso", ".gas_notifiche_uso", ".gas_notte",
     ".gas_richieste_esiti", ".gas_richieste_comandi", ".gas_richieste_letti_voce",  # #435 V-3
     ".gas_sottofondo",  # audit notturno 10 nov: compiti in sottofondo, mai scrivibili da Gas
+    ".gas_voce_uso",  # R8: il conto del tetto giornaliero della voce
     "gate_config", "venv", ".venv",
 )
 # Il cancello: "modules/gate" come prefisso (copre anche modules/gate.py e simili).

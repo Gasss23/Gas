@@ -11,6 +11,7 @@ import json
 import logging
 import os
 import select
+import ssl
 import threading
 import time
 from typing import Callable, Optional
@@ -79,7 +80,10 @@ _conn_locale = threading.local()
 # (timeout di inattività di ElevenLabs): si riprova UNA volta con una connessione nuova.
 _CONN_CHIUSA = (http.client.RemoteDisconnected, http.client.CannotSendRequest,
                 http.client.ResponseNotReady, BrokenPipeError, ConnectionResetError,
-                ConnectionAbortedError)
+                ConnectionAbortedError,
+                # V-1 bot #511: una connessione TLS riusata chiusa dal server durante l'invio
+                # dà questi (non sono ConnectionError); la richiesta non è arrivata intera
+                ssl.SSLEOFError, ssl.SSLZeroReturnError)
 
 
 # R-765-2-M2: una connessione ferma da più di così (il bot Telegram sintetizza a minuti di
@@ -203,11 +207,15 @@ def synthesize_speech(
     `timeout` (secondi): V15, la conferma «Sì, signore?» ne usa uno corto.
 
     Raises:
-        ElevenLabsTTSError: se ElevenLabs risponde con status != 200
+        ElevenLabsTTSError: se ElevenLabs risponde con status != 200, o (status 429, senza
+                            chiamata) col tetto giornaliero della voce raggiunto (R8)
         OSError:            in caso di errore di rete/timeout
     Non logga la chiave API né i byte audio.
     """
     text = _cap_text(text)
+    from modules.voice import tetto  # R8: tetto giornaliero dei caratteri, spento di default
+    if not tetto.consuma(tetto.TTS, len(text)):
+        raise ElevenLabsTTSError(429, tetto.MOTIVO_TTS)
     path = _ELEVENLABS_PATH_TMPL.format(voice_id=voice_id)
     body = json.dumps(
         {

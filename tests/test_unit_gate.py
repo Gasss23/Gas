@@ -387,6 +387,8 @@ def test_read_file_venv_e_gas_notte_deny():
     assert gate_classify("read_file", {"relative_path": ".gas_notte/ultimo_giro.md"}) == GateClass.DENY
     # audit notturno 10 nov: i compiti in sottofondo contengono dati dell'operatore
     assert gate_classify("read_file", {"relative_path": ".gas_sottofondo/x.json"}) == GateClass.DENY
+    # R8: il conto del tetto della voce, né letto né scritto da Gas
+    assert gate_classify("read_file", {"relative_path": ".gas_voce_uso.json"}) == GateClass.DENY
 
 
 @pytest.mark.parametrize("path", [
@@ -472,6 +474,7 @@ from modules.gate.gate import livello_scrittura, LIVELLO_LIBERO, LIVELLO_FIRMA, 
     ".gas_claude_cli_uso.json", ".gas_claude_cli_uso.json.123.tmp",  # V-1 bot #258
     ".gas_richieste_uso.json", ".gas_richieste_uso.json.123.tmp",  # V-1 bot #307
     ".gas_notifiche_uso.json", ".gas_notifiche_uso.json.123.tmp",  # avvisa_operatore (R6)
+    ".gas_voce_uso.json", ".gas_voce_uso.json.lock", ".gas_voce_uso.json.ab12.tmp",  # R8
     ".venv/lib/x.pth",
     "modules/gate/gate.py", "modules/gate/__init__.py", "modules/gate/nuovo.md",
     "modules/gate", "Modules/GATE/gate.py", "modules/./gate/gate.py",

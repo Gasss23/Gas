@@ -690,3 +690,99 @@ def test_keepalive_connessione_viva_a_riposo_si_riusa(conn_viva):
     finally:
         a.close()
         b.close()
+
+
+@pytest.mark.parametrize("errore", ["SSLEOFError", "SSLZeroReturnError"])
+def test_keepalive_riprova_su_errore_tls_della_connessione_riusata(conn_viva, errore):
+    """V-1 bot #511 (vale anche per il TTS): connessione TLS riusata chiusa dal server
+    durante l'invio → errore ssl → un solo nuovo tentativo su una connessione nuova."""
+    import ssl
+    synthesize_speech("Uno.", "k", "v")
+    _ConnViva.create[0].fallisci = getattr(ssl, errore)("chiusa")
+    assert synthesize_speech("Due.", "k", "v") == b"MP3"
+    assert len(_ConnViva.create) == 2 and _ConnViva.create[0].chiusa
+    assert _ConnViva.create[1].richieste == 1
+
+
+# ── R8: tetto giornaliero dei caratteri mandati a ElevenLabs (modules/voice/tetto.py) ──
+
+def test_synth_tetto_giornaliero_dei_caratteri(tmp_path, monkeypatch):
+    """Spento di default; acceso, conta i caratteri PRIMA della chiamata e a tetto
+    raggiunto rifiuta senza chiamare ElevenLabs (status 429, il chiamante ripiega sul
+    testo). Il giorno nuovo riparte da zero."""
+    import json as _json
+    from modules.voice import tetto
+    conto = tmp_path / "uso.json"
+    monkeypatch.setenv("GAS_VOCE_USO_FILE", str(conto))
+    monkeypatch.delenv("GAS_VOCE_TTS_CARATTERI_GIORNO", raising=False)
+    fake = _FakeConn(200, _FAKE_MP3)
+    assert synthesize_speech("ciao " * 50, "k", "v", _conn_factory=lambda: fake) == _FAKE_MP3
+    assert not conto.exists()  # senza tetto il file non si tocca
+    monkeypatch.setenv("GAS_VOCE_TTS_CARATTERI_GIORNO", "10")
+    fake = _FakeConn(200, _FAKE_MP3)
+    assert synthesize_speech("ciao ciao", "k", "v", _conn_factory=lambda: fake) == _FAKE_MP3
+    assert _json.loads(conto.read_text())["tts_caratteri"] == 9
+    with pytest.raises(ElevenLabsTTSError) as e:
+        synthesize_speech("ok", "k", "v", _conn_factory=lambda: fake)
+    assert e.value.status == 429 and "tetto giornaliero della voce" in e.value.message
+    assert len(fake.requested) == 1  # la seconda volta ElevenLabs non è stato chiamato
+    assert synthesize_speech("x", "k", "v", _conn_factory=lambda: fake) == _FAKE_MP3  # 10 su 10
+    # giorno nuovo: si riparte
+    conto.write_text(_json.dumps({"giorno": "2000-01-01", "tts_caratteri": 10}))
+    assert synthesize_speech("ok", "k", "v", _conn_factory=lambda: fake) == _FAKE_MP3
+    assert _json.loads(conto.read_text())["tts_caratteri"] == 2
+    assert tetto.consuma(tetto.TTS, 8) and not tetto.consuma(tetto.TTS, 1)
+
+
+@pytest.mark.parametrize("valore,contenuto", [
+    ("abc", None), ("-1", None), ("10", "rovinato"), ("10", "[1, 2]"),
+    ("10", '{"giorno": "OGGI", "tts_caratteri": "tanti"}'),
+    ("10", '{"giorno": "OGGI", "tts_caratteri": true}'),
+    ("10", '{"giorno": "OGGI", "tts_caratteri": -3}'),
+])
+def test_synth_tetto_illeggibile_si_chiude(tmp_path, monkeypatch, valore, contenuto):
+    """Col tetto acceso, una variabile che non è un intero non negativo o un conto
+    illeggibile fermano la voce (si chiude), senza eccezioni diverse da quella solita."""
+    from datetime import date
+    conto = tmp_path / "uso.json"
+    if contenuto is not None:
+        conto.write_text(contenuto.replace("OGGI", date.today().isoformat()))
+    monkeypatch.setenv("GAS_VOCE_USO_FILE", str(conto))
+    monkeypatch.setenv("GAS_VOCE_TTS_CARATTERI_GIORNO", valore)
+    fake = _FakeConn(200, _FAKE_MP3)
+    with pytest.raises(ElevenLabsTTSError) as e:
+        synthesize_speech("ciao", "k", "v", _conn_factory=lambda: fake)
+    assert e.value.status == 429 and fake.requested == []
+
+
+@pytest.mark.parametrize("valore", ["", "0", " 0 "])
+def test_synth_tetto_zero_o_vuoto_nessun_tetto(tmp_path, monkeypatch, valore):
+    """0 o vuoto = nessun tetto: nessun rifiuto e il file del conto non si crea."""
+    conto = tmp_path / "uso.json"
+    monkeypatch.setenv("GAS_VOCE_USO_FILE", str(conto))
+    monkeypatch.setenv("GAS_VOCE_TTS_CARATTERI_GIORNO", valore)
+    fake = _FakeConn(200, _FAKE_MP3)
+    for _ in range(3):
+        assert synthesize_speech("ciao " * 300, "k", "v", _conn_factory=lambda: fake) == _FAKE_MP3
+    assert not conto.exists()
+
+
+@pytest.mark.parametrize("salvato", ["2026-12-17", "2027-01-05", "9999-12-31", "OGGI", 7, None])
+def test_tetto_giorno_salvato_diverso_azzera(tmp_path, monkeypatch, caplog, salvato):
+    """R-1058-1 (secondo passaggio di M1): un giorno salvato diverso da oggi, anche nel
+    futuro o non valido, azzera i conti: il conto non resta bloccato. Lo stesso giorno
+    invece conta, e il tetto raggiunto lascia un avviso nel log."""
+    import json as _json
+    from modules.voice import tetto
+    conto = tmp_path / "uso.json"
+    monkeypatch.setenv("GAS_VOCE_USO_FILE", str(conto))
+    monkeypatch.setenv("GAS_VOCE_TTS_CARATTERI_GIORNO", "10")
+    conto.write_text(_json.dumps({"giorno": salvato, "tts_caratteri": 9, "stt_richieste": 3}))
+    assert tetto.consuma(tetto.TTS, 5, oggi="2026-12-18")
+    assert _json.loads(conto.read_text()) == {"giorno": "2026-12-18", "tts_caratteri": 5}
+    with caplog.at_level("WARNING"):
+        assert not tetto.consuma(tetto.TTS, 6, oggi="2026-12-18")
+    assert "tetto di oggi raggiunto" in caplog.text
+    assert tetto.consuma(tetto.TTS, 5, oggi="2026-12-18")
+    assert _json.loads(conto.read_text())["tts_caratteri"] == 10
+

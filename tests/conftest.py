@@ -13,6 +13,9 @@ _os.environ["GAS_NO_DOTENV"] = "1"
 # Le suite provano la cascata dei cervelli, quindi lo spengono; il caso acceso lo provano
 # i test che lo accendono da sé (kernel T119).
 _os.environ["GAS_SOLO_OPUS"] = "0"
+# Buongiorno a voce (18-12): acceso di default, cambierebbe le frasi attese dalle suite della
+# voce; lo accendono da sé i test che lo provano.
+_os.environ["GAS_VOCE_BUONGIORNO"] = "0"
 
 
 # R-809-2: il kernel legge i clienti del CRM anche dalla cartella del repo
@@ -28,6 +31,17 @@ import pytest as _pytest
 @_pytest.fixture(scope="session")
 def _radice_repo_finta(tmp_path_factory):
     return tmp_path_factory.mktemp("repo_finto_crm")
+
+
+@_pytest.fixture(autouse=True)
+def _tetto_voce_isolato(monkeypatch, _radice_repo_finta):
+    # R8, R-1057-1: il ~/.zshrc dell'operatore esporta il .env in ogni terminale; con un
+    # tetto della voce lì dentro le suite consumerebbero il conto VERO di ~/Gas (condiviso col
+    # server voce e col bot) e darebbero falsi rossi. Tetti spenti e conto in una cartella
+    # finta: i test che provano il tetto lo accendono da sé, col loro file.
+    monkeypatch.delenv("GAS_VOCE_TTS_CARATTERI_GIORNO", raising=False)
+    monkeypatch.delenv("GAS_VOCE_STT_GIORNO", raising=False)
+    monkeypatch.setenv("GAS_VOCE_USO_FILE", str(_radice_repo_finta / ".gas_voce_uso.json"))
 
 
 @_pytest.fixture(autouse=True)

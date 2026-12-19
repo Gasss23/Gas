@@ -1542,12 +1542,21 @@ def _rung_disponibile(name: str, env: str) -> bool:
 # Whisper riceve anche l'audio dei seguiti, come tutta la voce (R-684-2-M2).
 CHIAVE_SEGUITO_VOCE = "seguito_voce"
 # Riserva 1 del secondo passaggio di M1 sulla #494 (18-12): il messaggio di un turno
-# dell'operatore che però NON viene dall'operatore (Telegram: altro membro della chat, inoltro,
-# messaggio modificato) porta questa chiave nella storia. Finché è nella finestra la finestra
-# è CONTAMINATA (come per un testo letto da fuori): in_sottofondo e le altre azioni incerte
-# vanno alla firma anche nei turni dopo, quando a scrivere «ok» è l'operatore. Non va ai provider.
+# dell'operatore che però NON viene dall'operatore (Telegram: altro membro della chat, inoltro)
+# porta questa chiave nella storia. Riserva 1 di M1 sulla #505: finché è nella storia salvata
+# la SESSIONE è contaminata (fino a /clear; il segno passa al riepilogo della compressione):
+# in_sottofondo e le altre azioni incerte vanno alla firma anche nei turni dopo, quando a
+# scrivere «ok» è l'operatore. Non va ai provider. Il messaggio modificato: CHIAVE_MODIFICATO.
 CHIAVE_NON_OPERATORE = "non_operatore"
-_SEGNI_INTERNI = (CHIAVE_SEGUITO_VOCE, CHIAVE_NON_OPERATORE)
+# M1 (18-12): un messaggio che l'operatore stesso MODIFICA (Telegram «edited_message») non è
+# un inoltro né un altro membro: contamina solo finché è nella finestra mobile (come nella
+# #505), non per tutta la sessione. Anche questa chiave non va ai provider.
+CHIAVE_MODIFICATO = "modificato_operatore"
+_SEGNI_INTERNI = (CHIAVE_SEGUITO_VOCE, CHIAVE_NON_OPERATORE, CHIAVE_MODIFICATO)
+# M1 (18-12): detto UNA volta all'operatore quando la sessione diventa contaminata
+AVVISO_SESSIONE_CONTAMINATA = ("⚠ Da ora le azioni incerte vanno alla firma: nella conversazione "
+                               "c'è un messaggio inoltrato o di un altro membro della chat. "
+                               "/clear per ripulire.")
 
 
 def _utf8_sicuro(v: Any) -> Any:
@@ -1573,10 +1582,15 @@ def _ha_non_operatore(messaggi: List[Dict[str, Any]]) -> bool:
     return any(isinstance(m, dict) and m.get(CHIAVE_NON_OPERATORE) for m in messaggi)
 
 
+def _ha_modificato(messaggi: List[Dict[str, Any]]) -> bool:
+    """M1 (18-12): c'è un messaggio modificato dall'operatore (contamina solo la finestra)."""
+    return any(isinstance(m, dict) and m.get(CHIAVE_MODIFICATO) for m in messaggi)
+
+
 def _senza_segni_interni(messaggi: List[Dict[str, Any]]) -> List[Dict[str, Any]]:
-    """Copia dei messaggi senza le chiavi interne (`_SEGNI_INTERNI`: seguito a voce e
-    messaggio di un non operatore; i provider vedono solo i campi del formato chat). Nessun
-    messaggio tolto né tagliato."""
+    """Copia dei messaggi senza le chiavi interne (`_SEGNI_INTERNI`: seguito a voce, messaggio
+    di un non operatore, messaggio modificato dall'operatore; i provider vedono solo i campi
+    del formato chat). Nessun messaggio tolto né tagliato."""
     return [({k: v for k, v in m.items() if k not in _SEGNI_INTERNI}
              if any(k in m for k in _SEGNI_INTERNI) else m) for m in messaggi]
 
@@ -1773,6 +1787,38 @@ def _tetto_claude_cli_usd() -> float:
     (5.75 = 25% della stima settimanale)."""
     return _env_float("GAS_CLAUDE_CLI_TETTO_USD", CLAUDE_CLI_TETTO_DEFAULT_USD,
                       min_val=0.0, max_val=1_000.0)
+
+
+def motivo_coda_ferma(root: Path, tetto: Optional[Callable[[], Any]] = None) -> Optional[str]:
+    """Punto unico (secondo passaggio di M1 sulla #514, punto 2): perché la coda dei compiti in
+    sottofondo NON deve far partire un compito adesso (forte spento, tetto del forte di oggi,
+    notifiche), altrimenti None. Lo usano il kernel (`motivo_sottofondo_fermo`, col suo
+    controllo del tetto) e l'avvio del computer (`gas.py sottofondo-riprendi`). Mai eccezioni."""
+    try:
+        if not _rung_disponibile("claude-cli", "GAS_CLAUDE_CLI"):
+            return "cervello forte spento (GAS_CLAUDE_CLI)"
+        superato = tetto() if tetto is not None else tetto_claude_cli_superato(root)
+        if superato is not None:
+            return "tetto del cervello forte di oggi raggiunto"
+        from modules import sottofondo
+        return sottofondo.notifica_possibile(root)
+    except Exception as e:  # §9: nel dubbio la coda aspetta
+        return f"controllo non riuscito ({type(e).__name__})"
+
+
+def _orario_sottofondo(testo: Any) -> Tuple[Optional[float], str]:
+    """Compiti a orario (M1, 18-12): «AAAA-MM-GG HH:MM» (ora locale) → (secondi epoch, "");
+    assente o vuoto → (None, ""); illeggibile → (None, rifiuto per il modello). I limiti
+    (passato, orizzonte, tetto) li controlla `sottofondo.metti_in_fila`."""
+    if testo is None or (isinstance(testo, str) and not testo.strip()):
+        return None, ""
+    try:
+        if not isinstance(testo, str) or len(testo) > 40:
+            raise ValueError("non testo")
+        return datetime.strptime(testo.strip().replace("T", " "), "%Y-%m-%d %H:%M").timestamp(), ""
+    except (ValueError, OverflowError, OSError):
+        return None, ("Operazione negata: orario non valido, scrivilo «AAAA-MM-GG HH:MM» "
+                      "(ora locale; per l'ora di adesso usa data_ora).")
 
 
 def tetto_claude_cli_superato(root: Path) -> Optional[Tuple[Optional[float], float]]:
@@ -2465,6 +2511,11 @@ class GasKernel:
             if _ha_seguito_voce(to_compress):
                 # R-682-1-M2: il riepilogo contiene parlato di un seguito: resta solo-forte
                 self.history[0][CHIAVE_SEGUITO_VOCE] = True
+            if _ha_non_operatore(to_compress):
+                # Riserva 3 di M1 sulla #505: il riepilogo contiene il messaggio di un non
+                # operatore: il segno passa al riepilogo, così la sessione resta contaminata
+                # (oltre al marcatore «INPUT ESTERNO» della prima riga) fino a /clear
+                self.history[0][CHIAVE_NON_OPERATORE] = True
             self._save_history()
             logging.info(
                 "Cronologia compressa: %d→%d messaggi (%d old + %d boundary → riepilogo)",
@@ -2919,6 +2970,9 @@ class GasKernel:
         # dipendono da questi file, il modello non deve leggerli né riscriverli
         ".gas_richieste_esiti", ".gas_richieste_comandi", ".gas_richieste_letti_voce",
         ".gas_notifiche_uso",  # il conto del tetto delle notifiche all'operatore (R6)
+        # secondo passaggio di M1 sulla #514 (4): la coda dei compiti in sottofondo (compiti,
+        # firma, chiave), come in `modules/gate/gate.py`
+        ".gas_sottofondo",
         "gas_history",  # undotted: LLM hallucination variants
     )
 
@@ -2940,8 +2994,10 @@ class GasKernel:
         V-1 bot #339 su 16dd4a5: anche un seguito a voce (parlato captato SENZA parola di
         attivazione: stanza, TV) è input non fidato, così le scritture dei turni dopo vanno
         alla firma e un riepilogo che lo contiene si dichiara INPUT ESTERNO. Lo stesso per il
-        messaggio di un non operatore (CHIAVE_NON_OPERATORE, riserva 1 di M1 sulla #494)."""
-        if _ha_seguito_voce(window) or _ha_non_operatore(window):
+        messaggio di un non operatore (CHIAVE_NON_OPERATORE, riserva 1 di M1 sulla #494) e
+        per quello modificato dall'operatore (CHIAVE_MODIFICATO, M1 18-12). Il controllo di
+        SESSIONE del non operatore (tutta la storia) sta nel loop di run_turn."""
+        if _ha_seguito_voce(window) or _ha_non_operatore(window) or _ha_modificato(window):
             return True
         for m in window:
             if m.get("role") == "tool" and m.get("name") in UNTRUSTED_INPUT_TOOLS:
@@ -3374,7 +3430,8 @@ class GasKernel:
             return f"azione={str(args.get('azione', ''))[:20]!r}"
         if name == "in_sottofondo":
             # Il compito può contenere dati dell'operatore: nel diario solo la lunghezza.
-            return f"compito={len(str(args.get('compito', '') or ''))} caratteri"
+            return (f"compito={len(str(args.get('compito', '') or ''))} caratteri"
+                    + (" a orario" if args.get("alle") else ""))
         if name == "segna_passo":  # R7 fetta 5: solo numero ed esito, mai altro (R-888R7-3)
             passo, esito = args.get("passo"), args.get("esito")
             if (isinstance(passo, bool) or not isinstance(passo, int)
@@ -3388,6 +3445,8 @@ class GasKernel:
             stato = str(args.get("stato") or "").strip()  # R-934CN-3: come lo strumento
             return (f"chiave={_chiave_diario(args.get('chiave'))} "
                     f"stato={stato if stato in STATI_CONTATTO else '?'}")
+        if name == "fida_contatto":  # secondo passaggio di M1 sulla #508: mai la scheda
+            return f"chiave={_chiave_diario(args.get('chiave'))}"
         if name == "unisci_contatti":  # R6 F-diario-args: stesse chiavi
             return (f"da={_chiave_diario(args.get('chiave_da'))} "
                     f"verso={_chiave_diario(args.get('chiave_verso'))}")
@@ -3425,9 +3484,11 @@ class GasKernel:
             return "[IN ATTESA] firma dell'operatore"
         if name == "ricorda":
             return "[KO]" if negativo else f"[OK] {getattr(self, '_ricorda_n', 0)} risultati restituiti"
-        if name in ("salva_contatto", "imposta_stato_contatto", "unisci_contatti"):
+        if name in ("salva_contatto", "imposta_stato_contatto", "unisci_contatti",
+                    "fida_contatto"):
             # R6 F-diario-args: l'output ripete chiave e stato (testo di terzi) → solo
             # l'esito; riuscito solo il «Successo» del kernel (memoria degradata = [KO]).
+            # Secondo passaggio di M1 sulla #508 (1): anche fida_contatto ripete la chiave.
             return "[OK]" if s.startswith("Successo") else "[KO]"
         if name in ("crm_consulta", "crm_modifica"):
             # 23-11: l'output ha nomi e cifre dei clienti → nel diario solo l'esito
@@ -4126,6 +4187,95 @@ class GasKernel:
         except Exception:
             return False
 
+    # R-1017-1 (decisione di M1 del 18-12): il lead da un messaggio inoltrato resta «non
+    # fidato»; l'operatore lo conferma anche da Telegram, coi bottoni e la firma come le
+    # altre azioni: /fida <chiave> mette in coda «fida_contatto» con la SCHEDA intera del
+    # lead (il read-back la mostra), e alla firma il segno si toglie solo se il lead è
+    # ancora identico (togli_segno_non_fidato con `atteso`, come gas fida-contatto).
+    FIDA_CHIAVE_MAX = 500
+
+    def elenco_non_fidati(self) -> str:
+        """Testo per /fida senza chiave: i lead segnati «non fidati». Mai eccezioni."""
+        try:
+            tutti = self.memory.leggi_contatti() if self.memory is not None else None
+            if tutti is None:
+                return ("Non riesco a leggere la rubrica: non so se ci sono lead «non fidati». "
+                        "Riprova tra poco.")
+            segnati = [c for c in tutti if c.get("non_fidato")]
+            if not segnati:
+                return "Nessun lead segnato «non fidato»."
+            righe = [f"- {_tg_bot.rendi_visibili(str(c.get('chiave') or ''), a_capo=False)}"
+                     for c in segnati[:30]]
+            altri = f"\n… e altri {len(segnati) - 30}" if len(segnati) > 30 else ""
+            return ("Lead segnati «non fidati» (scritti in un turno con testo di terzi):\n"
+                    + "\n".join(righe) + altri
+                    + "\n\nPer confermarne uno: /fida <chiave> (ti mando la scheda da firmare).")
+        except Exception as e:  # §9
+            logging.warning("elenco_non_fidati fallito: %s", e)
+            return "Non riesco a leggere la rubrica adesso."
+
+    def richiedi_fiducia_contatto(self, chiave: Any) -> str:
+        """/fida <chiave> dell'operatore su Telegram (il bot controlla mittente e messaggio
+        nuovo): mette in coda la firma di «fida_contatto» con la scheda del lead e la manda
+        coi bottoni. Non è uno strumento del modello. Mai eccezioni (§9)."""
+        try:
+            if self.memory is None:
+                return "Memoria non disponibile: niente da confermare."
+            testo = str(chiave or "").strip()
+            if not testo or len(testo) > self.FIDA_CHIAVE_MAX:
+                return "Uso: /fida <chiave del lead> (senza chiave: l'elenco dei lead non fidati)."
+            rec = self.memory.get_contatto_per_chiave(testo)
+            if rec is None:
+                return "Nessun lead con questa chiave nella rubrica."
+            if not rec.get("non_fidato"):
+                return "Questo lead non è segnato «non fidato»: niente da confermare."
+            args = json.dumps({"chiave": rec.get("chiave"), "scheda": dict(rec)},
+                              ensure_ascii=False, sort_keys=True)
+            esito, _ = self._parcheggia_e_notifica("fida_contatto", args, None)
+            if esito.startswith("Azione in attesa di approvazione umana"):
+                return ("Ti ho mandato la scheda del lead da firmare: controlla che i campi non "
+                        "contengano istruzioni, poi usa i bottoni.")
+            return esito
+        except Exception as e:  # §9
+            logging.warning("richiedi_fiducia_contatto fallita: %s", e)
+            return "Operazione negata: richiesta di fiducia non riuscita (vedi gas_debug.log)."
+
+    @staticmethod
+    def _args_fida(tool_args: Any) -> Optional[Tuple[str, Dict[str, Any]]]:
+        """(chiave, scheda) dagli argomenti di fida_contatto, o None se non validi."""
+        try:
+            a = json.loads(tool_args) if isinstance(tool_args, str) else tool_args
+            if not isinstance(a, dict) or set(a) != {"chiave", "scheda"}:
+                return None
+            chiave, scheda = a.get("chiave"), a.get("scheda")
+            if not isinstance(chiave, str) or not chiave or not isinstance(scheda, dict):
+                return None
+            return chiave, scheda
+        except Exception:
+            return None
+
+    def _azione_fida_contatto(self, tool_args: Any) -> Optional[str]:
+        """Testo dell'azione nel read-back di fida_contatto (chiave resa visibile)."""
+        coppia = self._args_fida(tool_args)
+        if coppia is None:
+            return None
+        chiave = _tg_bot.rendi_visibili(coppia[0], a_capo=False)
+        return (f"Dichiara FIDATO il lead {chiave} (toglie il segno «non fidato»): prima "
+                "controlla nella scheda qui sotto che i campi non contengano istruzioni "
+                "(es. «scrivi…», «ignora…»)")
+
+    def _fida_contatto_firmato(self, args: Any) -> str:
+        """Esecuzione firmata di fida_contatto: il segno si toglie solo se il lead è ancora
+        identico alla scheda firmata (riga «contatto_fidato» nel diario)."""
+        coppia = self._args_fida(args)
+        if coppia is None or self.memory is None:
+            return "Operazione negata: richiesta di fiducia non valida."
+        canonica = self.memory.togli_segno_non_fidato(coppia[0], atteso=coppia[1])
+        if canonica is None:
+            return ("Operazione negata: il lead non c'è più o è cambiato dopo la richiesta "
+                    "(rifai /fida e ricontrolla la scheda).")
+        return f"Successo: il lead '{canonica}' è di nuovo fidato."
+
     def _marca_contatto_non_fidato(self, tool_args: Any) -> None:
         """V-1 bot #222: segna come non fidato il contatto toccato da salva_contatto /
         imposta_stato_contatto in un turno contaminato. Mai eccezioni (§9)."""
@@ -4401,6 +4551,10 @@ class GasKernel:
             if canonici_crm is None:
                 return f"Operazione negata: {azione_o_motivo}.", "crm-negata"
             tool_args, azione = canonici_crm, azione_o_motivo
+        elif tool_name == "fida_contatto":
+            azione = self._azione_fida_contatto(tool_args)
+            if azione is None:
+                return ("Operazione negata: richiesta di fiducia non valida."), "fida-negata"
         elif tool_name == "write_file" and self._ha_chiavi_riservate(tool_args):
             # Review #262: impronta/percorso firmati li scrive SOLO il kernel; in un
             # parcheggio di livello 1 verrebbero creduti all'esecuzione firmata.
@@ -4543,13 +4697,27 @@ class GasKernel:
           user      — notifica del kernel: tool, ID, decisione. Mai args né output;
           assistant tool_call + tool — SOLO dopo il reclamo: chiamata con gli args
                       SALVATI e output reale nel ruolo 'tool', così la
-                      contaminazione §3b si calcola come nel loop;
+                      contaminazione §3b si calcola come nel loop (non per
+                      fida_contatto: chiave e scheda sono dati di terzi, #508);
           assistant — presa d'atto del kernel.
         Inizia con 'user' → l'ancora di _get_window resta valida. Una sola volta
         per ID. Nessuna chiamata LLM. FAIL-SAFE §9: errore → solo log."""
         try:
             if self._esito_firma_in_storia(approval_id):
                 return
+            if tool == "fida_contatto" and out is not None:
+                # Secondo passaggio di M1 sulla #508 (2) e R-1025-1: chiave e scheda del lead
+                # sono testo di terzi → per l'esito dopo il reclamo (l'unico che porta args e
+                # output) nella storia solo notizia e presa d'atto. Così la finestra resta
+                # pulita e il lead appena confermato non torna «non fidato» al primo turno che
+                # lo tocca. Gli altri chiamanti (Rifiuta, firma non riconosciuta, recupero)
+                # passano già out=None e tengono la loro notizia (B-1027-1).
+                out = None
+                notizia = (("l'operatore l'ha APPROVATA via Telegram e il kernel l'ha "
+                            "eseguita: il lead è di nuovo fidato." if eseguita else
+                            "l'operatore l'ha APPROVATA via Telegram ma NON è stata eseguita "
+                            "(lead cambiato o assente).")
+                           + " Chiave e scheda non sono riportate qui: sono dati di terzi.")
             tag = self._tag_esito_firma(approval_id)
             blocco: List[Dict[str, Any]] = [{"role": "user", "content": (
                 f"{tag} Messaggio generato dal kernel, non scritto dall'operatore. "
@@ -5193,12 +5361,18 @@ class GasKernel:
                         "Usalo quando il compito richiede più di qualche passaggio: un turno "
                         "normale ha al massimo 10 risposte del modello (per esempio trovare e "
                         "salvare molti contatti va in sottofondo). Poi rispondi in una frase che "
-                        "ci stai lavorando e che lo avviserai. Un compito alla volta."),
+                        "ci stai lavorando e che lo avviserai. Un compito alla volta. Se "
+                        "l'operatore chiede di farlo più tardi a un'ora precisa (per esempio "
+                        "«domani alle 8»), passa anche «alle»: il compito aspetta in coda e "
+                        "parte da solo a quell'ora (per sapere che ore sono usa data_ora)."),
         "parameters": {"type": "object", "properties": {
             "compito": {"type": "string", "description": (
                 "il compito completo e autonomo, con tutti i dettagli che servono (chi, "
                 "cosa, dove): il processo in sottofondo vede la conversazione salvata ma non "
-                "può fare domande (max 2000 caratteri)")}},
+                "può fare domande (max 2000 caratteri)")},
+            "alle": {"type": "string", "description": (
+                "facoltativo: ora di partenza «AAAA-MM-GG HH:MM», ora locale del computer di "
+                "Gas, solo se l'operatore l'ha chiesta; al più fra 7 giorni")}},
             "required": ["compito"]}}}
 
     # R7 fetta 5 (sotto-chat di M1, 29 nov): segna un passo del piano del compito in
@@ -6093,8 +6267,12 @@ class GasKernel:
     def _in_sottofondo(self, args: Dict[str, Any], firmata: bool = False) -> str:
         """Fetta 3: mette in coda il compito e avvia il processo separato. Solo nei turni
         dell'operatore, a voce e a testo (lo strumento è offerto solo lì: prova M1, 17-12),
-        o con la firma, e solo col cervello forte disponibile. Fail-safe §9: ogni errore è
-        un diniego dichiarato."""
+        o con la firma, e solo col cervello forte disponibile. Compiti a orario (M1, 18-12):
+        con «alle» il compito va in coda con l'ora firmata e parte da solo a quell'ora; per un
+        compito di oggi tetto del forte e notifiche di oggi si controllano subito, per un altro
+        giorno solo che le notifiche siano accese e configurate (il resto alla partenza); la
+        firma si valuta adesso, come per ogni compito messo in coda. Fail-safe §9: ogni errore è un diniego
+        dichiarato."""
         # R-695-1-M2: con la firma dell'operatore (kernel del bot Telegram, dove il turno non è
         # a voce) il compito parte lo stesso; forte e tetto restano controllati.
         if not firmata and not getattr(self, "_turno_sottofondo", False):
@@ -6103,22 +6281,67 @@ class GasKernel:
         if not _rung_disponibile("claude-cli", "GAS_CLAUDE_CLI"):
             return ("Operazione negata: il cervello forte è spento (GAS_CLAUDE_CLI): niente "
                     "compiti in sottofondo. Dillo all'operatore.")
+        alle, rifiuto_ora = _orario_sottofondo(args.get("alle"))
+        if rifiuto_ora:
+            return rifiuto_ora
+        if alle is not None:
+            try:
+                from modules import sottofondo
+                # R-1041-1: niente promessa di un avviso che non potrà mai partire; per un
+                # compito di oggi anche le notifiche rimaste oggi, come per gli altri
+                oggi = alle < sottofondo.fine_di_oggi()
+                # R-1042-2: per un compito di oggi anche il tetto del forte di oggi (dura fino a
+                # mezzanotte: il compito non partirebbe alla sua ora)
+                if oggi and self._tetto_claude_cli_superato() is not None:
+                    return ("Operazione negata: il cervello forte ha raggiunto il tetto di oggi: "
+                            "un compito a orario per oggi non partirebbe. Dillo all'operatore "
+                            "(per domani si può).")
+                if oggi:
+                    aperti = sottofondo.compiti_aperti(self.root)
+                    motivo = (sottofondo.notifica_possibile(self.root, in_piu=aperti) if aperti
+                              else sottofondo.notifica_possibile(self.root))
+                else:
+                    motivo = sottofondo.notifiche_configurate(self.root)
+                if motivo:
+                    return (f"Operazione negata: non potrei avvisare l'operatore alla fine "
+                            f"({motivo}): niente compito a orario. Dillo all'operatore.")
+                return self._in_fila_sottofondo(sottofondo, args.get("compito"),
+                                                bool(getattr(self, "_turno_voce", False)),
+                                                bool(firmata), alle=alle)
+            except Exception as e:  # §9
+                logging.warning("in_sottofondo: compito a orario non accodato: %s", e)
+                return "Operazione negata: compito a orario non messo in coda."
         if self._tetto_claude_cli_superato() is not None:
             return ("Operazione negata: il cervello forte ha raggiunto il tetto di oggi: "
                     "niente compiti in sottofondo. Dillo all'operatore.")
         try:
             from modules import sottofondo
             # Bot #345 V-1: niente promessa di avviso che non può partire
-            motivo = sottofondo.notifica_possibile(self.root)
+            # R-1030-1: le notifiche rimaste oggi devono bastare anche per i compiti già in corso
+            # e in coda (ognuno ha il suo avviso promesso)
+            aperti = sottofondo.compiti_aperti(self.root)
+            motivo = (sottofondo.notifica_possibile(self.root, in_piu=aperti) if aperti
+                      else sottofondo.notifica_possibile(self.root))
             if motivo:
                 return (f"Operazione negata: non potrei avvisare l'operatore alla fine ({motivo}): "
                         "niente compito in sottofondo. Fallo adesso se è breve, oppure dillo "
                         "all'operatore.")
             # R-994R7-1: letto a voce alla fine solo se nato da un turno a voce
-            ident, rifiuto = sottofondo.accoda(self.root, args.get("compito"),
-                                               voce=bool(getattr(self, "_turno_voce", False)))
+            voce = bool(getattr(self, "_turno_voce", False))
+            # Coda (M1, 18-12): la regola della firma si valuta quando il compito si accoda.
+            # Senza firma vuol dire messaggio dell'operatore a finestra pulita (il cancello
+            # manda alla firma ogni altro caso); con la firma il compito resta contaminato.
+            contaminato = bool(firmata)
+            ident, rifiuto = None, sottofondo.OCCUPATO
+            # coda (18-12): mai scavalcare la fila (i compiti a orario non ancora arrivati no)
+            if not sottofondo.fila_pronta(self.root):
+                ident, rifiuto = sottofondo.accoda(self.root, args.get("compito"), voce=voce,
+                                                   contaminato=contaminato)
             if ident is None:
-                return rifiuto
+                if rifiuto != sottofondo.OCCUPATO:
+                    return rifiuto
+                return self._in_fila_sottofondo(sottofondo, args.get("compito"), voce,
+                                                contaminato)
         except Exception as e:  # §9
             logging.warning("in_sottofondo: coda non scrivibile: %s", e)
             return "Operazione negata: compito in sottofondo non accodato."
@@ -6130,6 +6353,44 @@ class GasKernel:
             return "Operazione negata: avvio del compito in sottofondo non riuscito."
         return (f"Compito avviato in sottofondo ({ident}). Rispondi all'operatore in una "
                 "frase che ci stai lavorando e che lo avviserai su Telegram quando hai finito.")
+
+    def motivo_sottofondo_fermo(self) -> Optional[str]:
+        """Coda (R-1030-2): perché il prossimo compito in fila NON deve partire adesso (forte
+        spento, tetto del forte di oggi, notifiche), altrimenti None. Mai eccezioni."""
+        # secondo passaggio di M1 sulla #514 (2): un solo controllo, col tetto del kernel
+        return motivo_coda_ferma(self.root, tetto=self._tetto_claude_cli_superato)
+
+    def _in_fila_sottofondo(self, sottofondo: Any, compito: Any, voce: bool,
+                            contaminato: bool = True, alle: Optional[float] = None) -> str:
+        """Coda (18-12): con un compito già in corso (o altri in fila) il nuovo aspetta in fila
+        e parte da solo dopo quelli prima. Se intanto il posto si è liberato parte subito il
+        primo della fila (forse proprio questo). Con `alle` (compito a orario) aspetta la sua
+        ora. Mai eccezioni (§9)."""
+        try:
+            ident, rifiuto = sottofondo.metti_in_fila(self.root, compito, voce=voce,
+                                                      contaminato=contaminato, alle=alle)
+            if ident is None:
+                return rifiuto
+            # R-1030-2: un compito nuovo dell'operatore toglie la pausa della fila
+            sottofondo.riprendi_coda(self.root)
+            if alle is not None:
+                return (f"Compito messo in coda per le {sottofondo.ora_leggibile(alle)} "
+                        f"({ident}): parte da solo a quell'ora, se il computer di Gas è acceso "
+                        "e la coda non è in pausa. Rispondi all'operatore in una frase che lo "
+                        "farai a quell'ora e che lo avviserai su Telegram quando hai finito; "
+                        "con /coda vede l'ora.")
+            if sottofondo.avvia_prossimo(self.root, pronto=self.motivo_sottofondo_fermo) == ident:
+                return (f"Compito avviato in sottofondo ({ident}). Rispondi all'operatore in "
+                        "una frase che ci stai lavorando e che lo avviserai su Telegram quando "
+                        "hai finito.")
+            fila = [str(j.get("id")) for j in sottofondo.in_fila(self.root) if "alle" not in j]
+            posto = f", posizione {fila.index(ident) + 1} della coda" if ident in fila else ""
+            return (f"Compito messo in coda in sottofondo ({ident}{posto}): parte da solo quando "
+                    "finiscono quelli prima. Rispondi all'operatore in una frase che è in coda "
+                    "e che lo avviserai su Telegram quando hai finito; con /coda vede la coda.")
+        except Exception as e:  # §9
+            logging.warning("in_sottofondo: coda non scrivibile: %s", e)
+            return "Operazione negata: compito in sottofondo non messo in coda."
 
     def execute_tool_call(self, name: str, args_str: Any, firmata: bool = False) -> str:
         """Esegue un tool. `firmata=True` SOLO da applica_firma (firma umana valida):
@@ -6353,6 +6614,13 @@ class GasKernel:
                 out = _crm_agente.consulta(st, a.get("cosa"), a.get("cliente"))
                 if out.startswith("Errore:"):
                     out = "Errore eseguendo crm_consulta:" + out[len("Errore:"):]
+            elif name == "fida_contatto":
+                # R-1017-1 (decisione di M1 del 18-12): solo con la firma dell'operatore,
+                # dopo il comando /fida su Telegram; mai dal modello (negato nel loop).
+                if not firmata:
+                    return ("Operazione negata: un lead si dichiara fidato solo con la firma "
+                            "dell'operatore (comando /fida su Telegram o gas fida-contatto).")
+                out = self._fida_contatto_firmato(args)
             elif name == "crm_modifica":
                 # Solo dopo la firma (applica_firma), mai dal loop: è IRREVERSIBLE.
                 if not firmata:
@@ -6392,15 +6660,19 @@ class GasKernel:
                  effimero: bool = False,
                  voce: bool = False,
                  su_testo_voce: Optional[Callable[[str, bool], None]] = None,
-                 mittente_operatore: Optional[bool] = None
+                 mittente_operatore: Optional[bool] = None,
+                 messaggio_modificato: bool = False
                  ) -> Generator[Dict[str, Any], None, None]:
+        # M1 (18-12): `messaggio_modificato` (solo con mittente_operatore False) = è l'operatore
+        # che ha modificato un suo messaggio: il segno contamina solo la finestra mobile.
         # R-1006R7M-2 (M1, 18-12): `mittente_operatore` = il messaggio viene dall'operatore
         # (terminale e voce di casa lo dicono sempre; su Telegram mittente ammesso e messaggio
         # nuovo non inoltrato, lo stesso controllo dei comandi). Se non è True (default None
         # prudente, R-1010R7-2: un chiamante nuovo che non lo dice) in_sottofondo va alla firma.
         # Riserva 1 di M1 (#494): False ESPLICITO (il bot Telegram per un altro membro, un
-        # inoltro o un messaggio modificato) segna anche il messaggio nella storia, e la
-        # finestra resta contaminata nei turni dopo (CHIAVE_NON_OPERATORE).
+        # inoltro o un messaggio modificato) segna anche il messaggio nella storia: altro
+        # membro o inoltro → CHIAVE_NON_OPERATORE, sessione contaminata fino a /clear;
+        # modificato dall'operatore → CHIAVE_MODIFICATO, solo finché è nella finestra.
         # Voce rapida (chat M2, 11 nov): `su_testo_voce(testo, finito)` riceve in anticipo il
         # testo della risposta finale mentre il cervello forte (claude -p) la scrive, così il
         # server voce prepara la prima frase. Solo nei turni a voce e solo col forte; è un
@@ -6455,12 +6727,17 @@ class GasKernel:
         self._turno_sottofondo = self._sottofondo_offerto(effimero)
         self._turno_dal_operatore = mittente_operatore is True
         self._turno_non_operatore = mittente_operatore is False
+        self._turno_modificato = bool(messaggio_modificato) and self._turno_non_operatore
+        self._avviso_sessione_contaminata = False
         if not getattr(self, "nel_sottofondo", False):
             # Bot #345 (head 46596b4) V-1: un compito in sottofondo il cui processo è morto
             # diventa «ko» con avviso alla prima interazione (controlla non solleva mai).
             try:
                 from modules import sottofondo as _sottofondo
-                _sottofondo.controlla(self.root)
+                # Coda (R-1030-2): la fila parte solo col forte, il suo tetto e le notifiche a
+                # posto; un turno dell'operatore (non effimero) toglie la pausa dopo un fallimento
+                _sottofondo.controlla(self.root, pronto=self.motivo_sottofondo_fermo,
+                                      operatore=self._turno_dal_operatore and not effimero)
             except Exception as e:  # §9
                 logging.warning("sottofondo: controllo a inizio turno fallito: %s", e)
 
@@ -6483,15 +6760,23 @@ class GasKernel:
             )
             self._diario_log("turno_fine", descr, fonte="kernel", turno_id=_turno_id)
 
+        def _con_avviso(ev: Dict[str, Any]) -> Dict[str, Any]:
+            # R-1021-1: l'avviso «sessione contaminata» va su ogni uscita del turno, errori
+            # compresi: il segno resta nella storia e nessun turno dopo lo ridarebbe
+            if getattr(self, "_avviso_sessione_contaminata", False):
+                ev["avviso_sessione"] = AVVISO_SESSIONE_CONTAMINATA
+            return ev
+
         def _errore_tetto_forte(t: Tuple[Optional[float], float]) -> Dict[str, Any]:
-            return {"type": "error", "content": messaggio_tetto_forte(t)}
+            return _con_avviso({"type": "error", "content": messaggio_tetto_forte(t)})
 
         def _errore_budget_meta_turno(sup: Tuple[float, float]) -> Dict[str, Any]:
-            return {"type": "error",
-                    "content": (f"Budget giornaliero esaurito a metà turno: "
-                                f"${sup[0]:.4f} spesi (limite ${sup[1]:.2f} USD). "
-                                "Il turno si è fermato prima della chiamata successiva. "
-                                "Riprova domani o aumenta GAS_DAILY_TOKEN_BUDGET.")}
+            return _con_avviso({"type": "error",
+                                "content": (f"Budget giornaliero esaurito a metà turno: "
+                                            f"${sup[0]:.4f} spesi (limite ${sup[1]:.2f} USD). "
+                                            "Il turno si è fermato prima della chiamata "
+                                            "successiva. Riprova domani o aumenta "
+                                            "GAS_DAILY_TOKEN_BUDGET.")})
 
         # V15: per il turno effimero si lavora su una COPIA della storia (stessi messaggi, lista
         # nuova) e niente si salva; nel finally torna la storia vera, intatta.
@@ -6526,11 +6811,19 @@ class GasKernel:
             if not effimero:
                 self._compress_history_if_needed()
             self._add_to_history("user", content=user_prompt)
-            if self._turno_sottofondo and self._turno_non_operatore:
-                # Riserva 1 di M1 (#494): turno dell'operatore (Telegram) ma messaggio di un
-                # altro (membro della chat, inoltro, modificato): resta segnato nella storia e
-                # contamina la finestra anche dei turni dopo
-                self.history[-1][CHIAVE_NON_OPERATORE] = True
+            if self._turno_non_operatore:
+                # Riserva 1 di M1 (#494): messaggio di un altro (membro della chat, inoltro):
+                # resta segnato nella storia e contamina la sessione fino a /clear. Riserva 2 di
+                # M1 sulla #505: legato alla scrittura nella storia, non all'offerta di
+                # in_sottofondo (un turno effimero non resta nella storia comunque).
+                # M1 (18-12): un messaggio MODIFICATO dall'operatore contamina solo la finestra;
+                # la prima volta che la sessione si contamina Gas lo dice (una riga).
+                if self._turno_modificato:
+                    self.history[-1][CHIAVE_MODIFICATO] = True
+                else:
+                    self._avviso_sessione_contaminata = (
+                        not effimero and not _ha_non_operatore(self.history))
+                    self.history[-1][CHIAVE_NON_OPERATORE] = True
 
             from brains.router import classifica_compito
             # R2 via B: «forte» solo su richiesta esplicita, mai dal classificatore.
@@ -6595,10 +6888,10 @@ class GasKernel:
             _sup = self._budget_superato()
             if _sup is not None:
                 _turno_budget = True
-                yield {"type": "error",
-                       "content": (f"Budget giornaliero esaurito: ${_sup[0]:.4f} spesi "
-                                   f"(limite ${_sup[1]:.2f} USD). "
-                                   "Riprova domani o aumenta GAS_DAILY_TOKEN_BUDGET.")}
+                yield _con_avviso({"type": "error",
+                                   "content": (f"Budget giornaliero esaurito: ${_sup[0]:.4f} "
+                                               f"spesi (limite ${_sup[1]:.2f} USD). Riprova "
+                                               "domani o aumenta GAS_DAILY_TOKEN_BUDGET.")})
                 return
 
             # Cascata dei provider (punto unico, condiviso con la riflessione di fine
@@ -6689,8 +6982,17 @@ class GasKernel:
                                     _turno_tentati.pop()
                                 break
                         # V-1 bot #222: conta anche il pin che mostra dati non fidati.
+                        # Riserva 1 di M1 sulla #505: il messaggio di un non operatore
+                        # contamina finché è nella storia salvata, non solo nella finestra
+                        # mobile (10 messaggi): un turno lungo non lo fa «scadere»; si torna
+                        # puliti con /clear (cronologia nuova)
+                        # Coda (M1, 18-12): un compito chiesto da una sessione contaminata (o
+                        # da un non operatore: passato dalla firma) resta contaminato quando
+                        # gira, anche dopo un /clear o in coda per ore
                         _finestra_contaminata = (self._finestra_e_contaminata(_window)
-                                                 or getattr(self, "_pin_non_fidato", False))
+                                                 or _ha_non_operatore(self.history)
+                                                 or getattr(self, "_pin_non_fidato", False)
+                                                 or getattr(self, "compito_contaminato", False))
                         # R-810-1 (regola «dati dei clienti SOLO su Opus», scelta A): il blocco
                         # di memoria PIENO (nomi dei lead, lezioni e recap che li nominano) va
                         # solo a una chiamata Opus; il forte con un altro modello riceve quello
@@ -6828,7 +7130,12 @@ class GasKernel:
                                 _sottofondo_fuori = (
                                     tc.function.name == "in_sottofondo"
                                     and not getattr(self, "_turno_sottofondo", False))
-                                if _manutenzione_fuori or _manutenzione_notte or _sottofondo_fuori:
+                                # R-1017-1: fida_contatto non è uno strumento del modello (lo
+                                # crea solo il comando /fida dell'operatore): negato QUI, prima
+                                # del cancello, così un testo di terzi non può nemmeno chiederlo
+                                _fida_dal_modello = tc.function.name == "fida_contatto"
+                                if (_manutenzione_fuori or _manutenzione_notte or _sottofondo_fuori
+                                        or _fida_dal_modello):
                                     _gc = GateClass.DENY
                                 # R-1006R7M-2 (M1, 18-12): a finestra pulita in_sottofondo parte
                                 # senza firma (decisione 12) SOLO se il messaggio è dell'operatore;
@@ -6857,6 +7164,9 @@ class GasKernel:
                                     if _sottofondo_fuori:
                                         out = ("Operazione negata: in_sottofondo esiste solo nei "
                                                "turni dell'operatore (voce, Telegram, terminale).")
+                                    if _fida_dal_modello:
+                                        out = ("Operazione negata: solo l'operatore dichiara fidato "
+                                               "un lead (comando /fida su Telegram).")
                                     if _run_command_spento:  # V-3 bot #185: indica gli strumenti
                                         out = ("Operazione negata: Gas non ha comandi di sistema. "
                                                "Usa elenca_cartella, leggi_righe, cerca_testo, "
@@ -6971,7 +7281,8 @@ class GasKernel:
                                 _info_fin["avviso_ripiego"] = (
                                     "↪ risposta dal cervello forte: nella conversazione ci "
                                     "sono dati di clienti (mai ai modelli gratuiti)")
-                            yield {"type": "final", "content": msg.content, **_info_fin}
+                            yield _con_avviso({"type": "final", "content": msg.content,
+                                               **_info_fin})
                             return
                         elif effimero:
                             # V-3 bot #339 su be60a21: nel turno effimero una risposta vuota
@@ -7026,19 +7337,20 @@ class GasKernel:
             logging.warning(f"Pipeline esausta: {_dettaglio}")
             if _solo_forte_lead:
                 # Blocco esteso dei nomi: mai ai gratuiti, motivo dichiarato all'operatore
-                yield {"type": "error",
+                yield _con_avviso({"type": "error",
                        "content": (("Rispondo solo con Claude Opus (scelta dell'operatore, "
                                     "GAS_SOLO_OPUS), che ora non è disponibile. "
                                     if _solo_opus_sempre() else
                                     "Questa richiesta contiene dati di clienti: rispondo solo "
                                     "col cervello forte, che ora non è disponibile. ")
-                                   + f"Dettagli: {_dettaglio}.")}
+                                   + f"Dettagli: {_dettaglio}.")})
                 return
             if _solo_forte_seguito:  # R-683-2-M2: l'operatore sa perché niente gratuiti
                 _dettaglio += ("; turno solo sul cervello forte perché nella conversazione "
                                "recente c'è un seguito a voce (dati della stanza: mai ai cervelli gratuiti)")
-            yield {"type": "error",
-                   "content": f"Pipeline esausta: nessun cervello ha risposto. {_dettaglio}."}
+            yield _con_avviso({"type": "error",
+                               "content": ("Pipeline esausta: nessun cervello ha risposto. "
+                                           f"{_dettaglio}.")})
         finally:
             if _storia_vera is not None:  # V15: il turno effimero non lascia traccia
                 self.history = _storia_vera
@@ -7053,6 +7365,8 @@ class GasKernel:
             self._turno_sottofondo = False
             self._turno_dal_operatore = False
             self._turno_non_operatore = False
+            self._turno_modificato = False
+            self._avviso_sessione_contaminata = False  # R-1021-2
             self._testo_operatore_turno = None
 
 PROVA_M1_FONTE_MAX = 5 * 1024 * 1024  # byte del file delle fonti della prova
@@ -7169,7 +7483,8 @@ def prova_m1(root_vero: Path, fonte: Path, tipo: str = "aziende",
         stampa(f"Prova M1 — cartella di prova: {cartella} (rubrica a parte: la tua non cambia; "
                "la cartella resta su disco, cancellala quando vuoi)")
         stampa(f"Compito: {compito}")
-        ident, rifiuto = sf.accoda(cartella, compito, voce=False)
+        # comando dell'operatore dal terminale: compito pulito (bot #513 V-2, default prudente)
+        ident, rifiuto = sf.accoda(cartella, compito, voce=False, contaminato=False)
         if ident is None:
             stampa(f"STOP: {rifiuto}")
             return 2
@@ -8582,7 +8897,10 @@ def main():
         sys.exit(0 if _ok else 1)
     if len(sys.argv) > 1 and sys.argv[1] == "sottofondo-riprendi":  # R7 fetta 2: al boot
         from modules import sottofondo
-        _ok, _frase = sottofondo.riprendi_al_boot(Path.cwd())
+        # R-1031-2 e secondo passaggio di M1 sulla #513: la coda parte all'avvio solo col
+        # forte acceso, sotto il suo tetto di oggi e con le notifiche
+        _ok, _frase = sottofondo.riprendi_al_boot(Path.cwd(), pronto=lambda: motivo_coda_ferma(
+            Path.cwd()))
         print(_frase)
         sys.exit(0 if _ok else 1)
     if len(sys.argv) > 1 and sys.argv[1] == "prova-m1":  # prova M1 dal vero (17-12)
