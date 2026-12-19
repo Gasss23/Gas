@@ -7,6 +7,8 @@
 
 ## Esito
 
+- **Riallineamento a main ff2cf804 (19-12, «Mergia tutte» dell'operatore, dopo #503 e #507)**: `FATTO` — merge 33d9a850, conflitti in report, memoria e ci.yml (tenuti entrambi i file di test); server.py fuso da solo col buongiorno della #520, controllato dal revisore; review #1039-S-merge APPROVATO CON RISERVE (R-1039Sm-1 BASSA; R-1039Sm-2/3 corrette). Test 605 passed. Nello stato: riserve della #507 (frasi «10 s» corrette, riga #504 doppia tolta) e di #511/#512.
+
 - **Riga `TEMPI VOCE` per ogni turno parlato nel server voce**: `FATTA` — ms di trascrizione, cervello fino alla prima frase, cervello intero, sintesi della prima frase, primo audio pronto, totale; formato (lista bianca), ingresso, esito, anticipo, provider e modello (nomi ripuliti). Niente testi né token; fail-safe §9; nessuna chiamata di rete in più. La vecchia riga «tempi voce (…)» resta (la leggono manutenzione e i client).
 - **Riepilogo `python -m modules.voice.tempi [log] [--ultimi N]`**: `FATTO` — mediana, 90° percentile e massimo per fase dal `gas_debug.log` e dalle rotazioni.
 - **Correzioni delle riserve (bot #509 V-1/V-2, R-1026S-1/2)**: `FATTE` — l'anticipo conta solo se è il primo audio sentito (con l'annuncio dei compiti finiti davanti no), test del ramo anticipo preso dai pezzi, formato json per le richieste a testo (82aae700).

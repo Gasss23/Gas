@@ -22,15 +22,17 @@
 
 ## §2 GIT DIFF --STAT (sessione)
 
+BASE = ff2cf804 (merge-base con main dopo il merge del 19-12).
+
 ```
- .claude/agents/memoria_revisore.md |   3 +++
+ .claude/agents/memoria_revisore.md |   5 +++++
  .github/workflows/ci.yml           |   2 +-
  modules/voice/server.py            | 113 ++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++-
  modules/voice/tempi.py             | 137 +++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
- reports/diff_sessione.md           |  16 ++++++++--------
+ reports/diff_sessione.md           |  18 ++++++++----------
  reports/handoff.md                 | n/d
- reports/stato_progetto.md          |   2 ++
- reports/ultimo_report.md           |  23 ++++++++++-------------
+ reports/stato_progetto.md          |  10 ++++++----
+ reports/ultimo_report.md           |  29 +++++++++++------------------
  tests/test_unit_voice_tempi.py     | 301 +++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
 ```
 
@@ -39,6 +41,8 @@ NB: la riga di `reports/handoff.md` porta `n/d` (il suo conteggio non è misurab
 ## §3 GIT LOG --ONELINE (sessione)
 
 ```
+33d9a850 Merge origin/main ff2cf804 in claude/voce-tempi (#509)
+806914f9 docs(fine-task): correzioni delle riserve sulla #509
 82aae700 fix(voce): anticipo contato solo se è il primo audio, formato json a testo (bot #509 V-1/V-2, R-1026S-1/2)
 9354b60a docs(fine-task): report della fetta 1 dei tempi della voce
 0d54739b feat(voce): tempi per fase di ogni turno parlato e riepilogo (R8 risposta più rapida, fetta 1)
@@ -114,25 +118,68 @@ Cosa NON ho verificato:
 
 Memoria: aggiunta la riga `#1030-S` in coda a /tmp/claude-0/-home-user-Gas/bbb95bff-21f7-5fb1-9612-e74ec6e464ca/scratchpad/wttempi/.claude/agents/memoria_revisore.md. Non è stageata né committata, come richiesto (lo script commit_memoria_revisore.sh non è stato lanciato). Nessuna lezione nuova.
 
+Merge 33d9a850 (origin/main ff2cf804): review #1039-S-merge, verdetto integrale:
+
+## VERDETTO: APPROVATO CON RISERVE
+
+Review #1039-S-merge (2026-12-19): merge staged di origin/main ff2cf804 nel ramo claude/voce-tempi (PR #509). Il punto di partenza comune è 70ce3b92. Worktree: /tmp/claude-0/-home-user-Gas/bbb95bff-21f7-5fb1-9612-e74ec6e464ca/scratchpad/wttempi. Prima della review ho letto CLAUDE.md, reports/stato_progetto.md e .claude/agents/memoria_revisore.md dal worktree.
+
+**Controlli sulla fusione (fatti da me)**
+- modules/voice/server.py e modules/voice/stt.py: ho rifatto la fusione a tre vie con `git merge-file`. Il risultato è identico al file staged e non ci sono conflitti.
+- File cambiati da un solo lato: quelli del solo main sono uguali a MERGE_HEAD, quelli del solo ramo sono uguali a HEAD.
+- handoff, ultimo_report e diff_sessione sono uguali a HEAD (regola 3).
+- memoria_revisore e stato_progetto sono l'unione dei due lati: ogni riga aggiunta da ciascun lato è presente.
+- Il worktree coincide con l'indice. Nessun marcatore di conflitto.
+- Suite voce_server, voce_tempi, voce_stt e telegram_servizio (il tuo lancio, letto in ../tmerge509.txt): **605 passed** in 359 s.
+
+**Elementi esaminati**
+1. `modules/voice/server.py:1545` — il saluto del buongiorno (#520) viene calcolato e messo in cache DENTRO `_compiti_finiti` e aggiunto davanti alle frasi dei compiti. Rischio: che il saluto non conti come prefisso. Esito **ok**: fa parte della stringa `finiti`, che è il prefisso ovunque.
+2. `modules/voice/server.py:1385` — `subito = ... and not self._compiti_finiti()`. Rischio: anticipo spedito subito mentre il primo audio è il saluto. Esito **ok**: con il saluto `_compiti_finiti` non è vuoto, quindi non parte nessun invio anticipato e `_frase_anticipata` resta None. La cache `_saluto` fa sì che la seconda chiamata (`modules/voice/server.py:1452`) dia lo stesso prefisso.
+3. `modules/voice/server.py:1706` — togliere la frase anticipata alla posizione `n_prefisso`. Rischio: `n_prefisso` sbagliato con il saluto. Esito **ok**: `prima = _dividi_frasi(prefisso)` contiene anche le frasi del saluto (`modules/voice/server.py:1662`), quindi `n_prefisso` le conta. Anche il segno «detto» (`segna_detto`, in `_segna_finiti_letti`) scatta dopo l'ultima frase del prefisso (`modules/voice/server.py:1752`).
+4. `modules/voice/server.py:1736` — `_anticipo_primo = True` solo se `i == 0` e la frase viene dall'anticipo. Rischio: anticipo contato come primo audio quando il primo audio è il saluto. Esito **ok**: con il prefisso la frase 0 è il saluto, l'anticipo viene preso con `i>0`, `_anticipo_primo` resta False. Quindi `_scrivi_tempi_voce` (`modules/voice/server.py:843`) scrive anticipo=no e prende la prima frase dalla risposta intera. `_segna_primo_audio` segna il primo audio inviato, cioè il saluto: è giusto, è quello che si sente.
+5. `modules/voice/server.py:747` (`riga_tempi_voce`) — rischio: testo dentro la riga TEMPI VOCE. Esito **ok**: la riga contiene solo numeri e nomi ripuliti; il saluto non ci entra.
+6. `tests/test_unit_voice_tempi.py:180` — test dell'annuncio davanti alla risposta, con `_compiti_finiti` finto. Copre anche il caso del saluto, perché il saluto vive dentro quella funzione. Il buongiorno è spento in `tests/conftest.py:18`, quindi i test dei tempi non lo vedono. Esito **ok**.
+7. `modules/voice/stt.py:140` — `_post_riusando`, la connessione riusata (keep-alive) arrivata da main. Rischio: che cambi la misura della trascrizione. Esito **ok**: la chiamata è sincrona e il server misura tutta la chiamata (`_segna("trascrizione", t)`, `modules/voice/server.py:1823`). Il riuso rende la misura più bassa ma non la falsa, e nessun thread lavora fuori dalla misura.
+8. `.github/workflows/ci.yml:139` — il passo della suite voce. Esito **ok**: c'è l'unione esatta dei due lati (test_unit_voice_tempi.py e test_unit_telegram_servizio.py). Restano `set -o pipefail` e `if: always()`, nessun test tolto, nessun `paths-ignore`.
+
+**Riserve**
+- R-1039Sm-1 BASSA: `buongiorno.frase` (legge la memoria per le firme e il file dei compiti) gira dopo `t_cervello` (`modules/voice/server.py:1376`) e prima di `run_turn`. I suoi millisecondi finiscono nelle fasi «cervello» e «cervello_prima_frase» della riga TEMPI VOCE. Errore piccolo, nella misura e non nel comportamento.
+- R-1039Sm-2 BASSA: la #507 è mergiata in main (presente nel log di MERGE_HEAD) ma `reports/stato_progetto.md:100` la elenca ancora tra le «PR aperte».
+- R-1039Sm-3 COSMETICA: «Ultimo aggiornamento» (`reports/stato_progetto.md:4`) è quella di main e non parla del riallineamento della #509.
+
+**Rischi esclusi**
+- Non ho verificato l'ascolto reale sul Mac con il buongiorno acceso e ElevenLabs vero (ordine reale saluto / anticipo): non si riproduce in dev, ho solo ragionato sul codice e sui test con i servizi finti.
+- Non ho rilanciato la suite del kernel completa né i test di main fuori dalla voce (crm, gate, notte, conoscenza): sono file presi tali e quali da MERGE_HEAD, revisionati nelle loro PR.
+
+**Memoria**
+- Ho aggiunto la riga contatore #1039-S-merge e una lezione in coda a /tmp/claude-0/-home-user-Gas/bbb95bff-21f7-5fb1-9612-e74ec6e464ca/scratchpad/wttempi/.claude/agents/memoria_revisore.md. Lezione: quando main aggiunge testo detto prima della risposta, controllare se entra nella funzione che produce il prefisso.
+- Il file NON è staged, come hai chiesto.
+- NON ho lanciato `scripts/commit_memoria_revisore.sh`, che il mio protocollo chiede dopo ogni review. Con un merge in corso il suo `git commit -o` avrebbe chiuso il merge. Va aggiunto e committato con il commit di merge.
+
 ## §5 DELTA TEST DEL MOTORE
 
 - Nessuna modifica a `gas.py`; suite del kernel non rieseguita.
 - `tests/test_unit_voice_tempi.py` nuovo: 12 passed. voice_server + voice_tempi + voice_stt + manutenzione: 575 passed (esecutore). voice_server 331 passed (revisore).
 - Dopo 82aae700: voice_tempi 15 passed; voice_server + voice_tempi 346 passed (revisore #1030-S). Mutanti: tornare a `ant.usata` e togliere il flag `_anticipo_primo` fanno fallire un test ciascuno; togliere il ramo json fa fallire il suo.
 
+- Dopo il merge 33d9a850: voice_server + voice_tempi + voice_stt + telegram_servizio 605 passed (questa sessione, riletto dal revisore #1039-S-merge).
+
 ## §6 STATO CI
 
 Run sul ramo alla scrittura (`gh api repos/Gasss23/Gas/actions/runs?branch=claude/voce-tempi`):
 
 ```
+50254486068 verifica-bot 806914f9 completed success
+50254483086 CI 806914f9 completed success
 50252496019 verifica-bot 9354b60a completed success
-50252493527 verifica-bot 9354b60a completed skipped
-50252459738 CI 9354b60a completed success
 ```
 
-- 82aae700 e il nuovo commit di fine-task: run non ancora disponibili alla scrittura dell'handoff.
+- 806914f9 (fine-task precedente): CI verde, verifica-bot neutral (tocca ci.yml).
+- 33d9a850 e il commit di fine-task: run non ancora disponibili alla scrittura dell'handoff.
 
 ## §7 RISERVE APERTE
+
+- R-1039Sm-1 BASSA: il tempo del saluto del buongiorno (#520) finisce nelle fasi «cervello» e «cervello_prima_frase» della riga TEMPI VOCE. R-1039Sm-2 BASSA e R-1039Sm-3 COSMETICA sullo stato: corrette nel commit di fine-task.
 
 - R-1026S-1 e R-1026S-2: CHIUSE in 82aae700 (con bot #509 V-1/V-2/V-3 e verifica esterna V-1/V-3).
 - Verifica esterna #509 V-2 BASSA: i `final` del kernel a `gas.py:6798` e `gas.py:6983` non passano da `_info_ripiego`: in quei turni provider e modello valgono «-».
