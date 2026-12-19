@@ -1,28 +1,31 @@
-# Ultimo report — 2026-12-19 — /togli e ritardo massimo dei compiti a orario (decisione 15, PR #519), aggiornata con main
+# Ultimo report — 2026-12-18 — Riserve basse della #506 nei client voce e unit systemd del bot
 
 ## DECISIONI UMANE RICHIESTE
 
-1. Merge della PR #519: «Mergia tutte» dell'operatore del 19-12, la mergia M1 con la CI verde (la PR è aggiornata con main). È impilata sulla #518 (compiti a orario, neutral perché tocca `scripts/`: serve il «mergia» dell'operatore): va mergiata dopo la #518, poi riallineata.
-2. Dopo il merge, sul Mac: `git pull` in `~/Gas` e riavvio di bot Telegram e server voce (cambiano `modules/sottofondo/` e `modules/telegram/bot.py`).
-
-## Aggiornamento del 19-12
-
-- **«Mergia tutte» dell'operatore** (via M1): la PR è aggiornata con main dopo la #527 con un merge (niente rebase né force-push). Il codice si è unito senza conflitti (main ha toccato voce, CRM e ingest; questa PR sottofondo, notte, bot e `gas.py`); conflitti solo nei report, nella bacheca e nella memoria del revisore. Review #1062 APPROVATO CON RISERVE (R-1062-1 bassa: stato preso da main vecchio, sistemato nel fine-task; R-1062-2 e R-1062-3 cosmetiche). Test sul codice unito: kernel 1445 PASS, 0 FAIL; sottofondo, notte, voce Telegram, CRM, ingest, cancello 2040 passed; voce (server, contesto) 345 passed (revisore).
-- Secondo aggiornamento con main dopo il merge della #503 (merge a4926571): `modules/telegram/bot.py` unito in automatico, zone diverse; review #1063 APPROVATO CON RISERVE (R-1063-1 cosmetica: righe doppie su #499/#501/#504 nello stato, portate da main; R-1063-2 bassa: #503 tra le aperte, sistemata qui; R-1063-3 cosmetica, sistemata). Test: kernel 1445 PASS, 0 FAIL; voce Telegram, servizio Telegram, sottofondo, notte 928 passed.
-- Il merge lo fa M1 con la CI verde.
+1. Merge della PR della fetta (ramo `claude/voce-segnali-basse`) secondo CLAUDE.md §10: tocca i token di sessione, serve il secondo passaggio di M1.
+2. Dopo il merge, sul Mac: `git pull` in `~/Gas`, riavvio dell'ascolto e della pagina «prova voci» se è aperta. Sul server (quando c'è): reinstallare la unit del bot.
 
 ## Esito
 
-- **Ritardo massimo dei compiti a orario** (decisione 15a di M1): `FATTA` — un compito a orario che partirebbe con più di 6 ore di ritardo diventa «ko» con un avviso ««titolo» saltato: ora passata da N ore, rimettilo se serve».
-- **/togli <numero>** (decisione 15b di M1): `FATTA` — toglie un solo compito in attesa (coda o a orario) col numero di /coda (numeri continui fra le due sezioni), solo da un messaggio nuovo dell'operatore; nei gruppi la risposta dice se era in coda o a che ora; un compito tolto non conta come «non riuscito» e non si legge a voce.
-- **Bot #518 V-1** (pulizia silenziosa di un compito a orario bloccato): `FATTA` — resta fino a 30 giorni dopo la sua ora; lo chiude il controllo del ritardo, con avviso.
-- **Riserve della review #1044**: `FATTA` (R-1044-1/2/3/4/5, docstring).
-- **Riserve del secondo passaggio di M1 sulla #518 e di bot e verifica esterna sulla #518**: `DEFERITA — basse e cosmetiche, nello stato`.
+- **Riallineamento a main 61c650b3 (19-12, «Mergia tutte» dell'operatore, dopo il merge della #503)**: `FATTO` — merge 0aaa6c04, conflitti in report, memoria, bacheca e test (aggiunte in coda da entrambi i lati, tenute tutte); review #1037-S-merge APPROVATO CON RISERVE (R-1037Sm-1 COSMETICA, corretta). Test voice_server + voce_ascolto + server 805 passed, 2 skipped. Riga in bacheca sul falso rosso di formato del bot (#503).
+- **Secondo riallineamento a main 621226cd (dopo la #519)**: `FATTO` — merge 446dd95e, conflitti solo nei report; review #1038-S-merge APPROVATO CON RISERVE (R-1038Sm-1 BASSA e R-1038Sm-2 COSMETICA sullo stato, corrette). Test telegram_voce + telegram_servizio + server 300 passed, 2 skipped.
 
-Review: #1044, #1045 APPROVATO CON RISERVE.
+- **Sezione che rimanda il segnale a prova di Ctrl-C (verifica esterna #506 V-1)**: `FATTA` — senza contatore: ogni sezione segna il telaio del suo metodo e conta solo finché è sulla pila del thread principale.
+- **Eccezione già in volo (M1)**: `FATTA` — Ctrl-C vero e SystemExit passano; un errore normale diventa la causa del KeyboardInterrupt.
+- **SIGTERM durante chiudi() (M1)**: `FATTA` — segnali trattenuti e riconsegnati dopo la POST di chiusura, tetto di 5 s.
+- **Scadenza della ripetizione del lungo (M1)**: `FATTA` — si ripete solo entro VECCHIO_S da quando token() l'ha dato, una volta.
+- **Attesa del segnale durante l'apertura (bot #506 V-1)**: `FATTA` — apertura con tetto totale di 10 s, lock preso prima della sezione; nuovo limite dichiarato: un'apertura servita dopo 10 s lascia una sessione aperta fino alla scadenza.
+- **Nomi e log «segnali di uscita», test SIGHUP che ripristinano i gestori, condizione ridondante (bot #506 V-2, R-1025S-1/2)**: `FATTA`.
+- **Unit systemd del bot sul server (bot #503 V-1, assegnata da M1)**: `FATTA` — `TimeoutStopSec=120`, `SuccessExitStatus=3`; riga in bacheca.
+- **Apertura scaduta senza riapertura immediata (V-1 del bot #507, chiesta da M1 prima del merge)**: `FATTA` — codice interno -1, si aspetta RIPROVA_S invece di riaprire subito (d5c5b0ab).
+- **Tetto di apertura a 15 s (V-1 della seconda passata del bot #507)**: `FATTA` — il connect dei client (10 s) scade prima del tetto, così la rete giù riapre subito (e4241786).
+- **Server lento ≠ rete giù negli apri dei client (V-1 MEDIA del bot su d7656d07, check failure)**: `FATTA` — un timeout di lettura dopo il collegamento dà «apertura scaduta», lo 0 resta al collegamento fallito; log dedicato (abf3ad5a).
+- **Bot #503 V-1/V-2 in `modules/telegram/bot.py` (offset all'uscita, log senza tetto)**: `DEFERITA — dopo il merge della #503`.
 
-Test: sottofondo + Telegram voce + notte + cancello 1745 passed; kernel 1445 PASS, 0 FAIL.
+Review: #1027-S APPROVATO CON RISERVE (R-1027S-1 BASSA, R-1027S-2/3 COSMETICHE); #1028-S APPROVATO CON RISERVE sulla correzione della V-1 (R-1028S-1 COSMETICA, R-1028S-2 BASSA preesistente); #1029-S APPROVATO CON RISERVE sul tetto a 15 s (R-1029S-1/2 BASSE); #1031-S APPROVATO CON RISERVE sulla correzione della MEDIA (R-1031S-1 COSMETICA, R-1031S-2 BASSA). Il revisore nota che la complessità aggiunta è alta per riserve basse, ma coperta da test e senza rischi peggiori.
+
+Test: voice_server + voce_ascolto 757 passed; con il server 789 passed, 2 skipped (revisore). Dopo la correzione della V-1: voice_server + server 372 passed, 2 skipped. Dopo il tetto a 15 s: voice_server + server + voce_ascolto 791 passed, 2 skipped.
 
 ## Anomalie
 
-- Nessuna.
+- Il codice l'ha scritto un agente esecutore nel worktree; revisore, commit, report e PR fatti da questa sessione.

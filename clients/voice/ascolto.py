@@ -105,11 +105,13 @@ from pathlib import Path
 from typing import Any, Callable, Dict, Iterable, Iterator, List, Optional, Sequence, Tuple, Union
 
 try:  # R8 fetta 4: token di sessione (stesso modulo per l'ascolto e la pagina)
-    from clients.voice.sessione_voce import (PERCORSO_CHIUDI, PERCORSO_SESSIONE, SessioneVoce,
-                                             corpo_json, rimetti_sigterm, sigterm_come_ctrl_c)
+    from clients.voice.sessione_voce import (CODICE_SCADUTA, PERCORSO_CHIUDI,
+                                             PERCORSO_SESSIONE, SessioneVoce, corpo_json, rimetti_segnali_uscita,
+                                             segnali_uscita_come_ctrl_c)
 except ImportError:  # avviato come script: python clients/voice/ascolto.py
-    from sessione_voce import (PERCORSO_CHIUDI, PERCORSO_SESSIONE,  # type: ignore
-                               SessioneVoce, corpo_json, rimetti_sigterm, sigterm_come_ctrl_c)
+    from sessione_voce import (CODICE_SCADUTA, PERCORSO_CHIUDI,  # type: ignore
+                               PERCORSO_SESSIONE, SessioneVoce, corpo_json, rimetti_segnali_uscita,
+                               segnali_uscita_come_ctrl_c)
 
 log = logging.getLogger("gas.ascolto")
 
@@ -1167,7 +1169,11 @@ def _comando(r: object) -> str:
 
 def apri_sessione(url: str, timeout: float = 10.0) -> Callable[[str], Tuple[int, Optional[Dict[str, Any]]]]:
     """R8 fetta 4: POST /voce/sessione col token lungo → (codice, JSON). Stesso opener (niente
-    proxy né redirect: il token lungo non va mai su un altro host). 0 = rete."""
+    proxy né redirect: il token lungo non va mai su un altro host). 0 = rete (collegamento
+    non riuscito); CODICE_SCADUTA = collegato ma il server non risponde entro `timeout`
+    (bot #507 V-1 MEDIA: un server lento non è «rete giù», niente riapertura subito). `timeout` vale
+    per ogni operazione del socket (collegamento, invio, ogni lettura), non in tutto: la
+    scadenza TOTALE dell'apertura la mette SessioneVoce.token (APRI_TOTALE_S, bot #506 V-1)."""
     def _apri(token_lungo: str) -> Tuple[int, Optional[Dict[str, Any]]]:
         req = urllib.request.Request(f"{url}{PERCORSO_SESSIONE}", data=b"", method="POST",
                                      headers={"Authorization": f"Bearer {token_lungo}",
@@ -1178,6 +1184,10 @@ def apri_sessione(url: str, timeout: float = 10.0) -> Callable[[str], Tuple[int,
         except urllib.error.HTTPError as e:
             e.close()
             return e.code, None
+        except TimeoutError:
+            # urllib avvolge in URLError ogni errore del collegamento e dell'invio: un
+            # TimeoutError nudo viene dall'attesa della risposta, a collegamento riuscito
+            return CODICE_SCADUTA, None
         except Exception:
             return 0, None
     return _apri
@@ -1891,7 +1901,7 @@ def main() -> int:
     # try: un segnale appena dopo l'installazione esce comunque dalla strada ordinata
     sigterm = None
     try:
-        sigterm = sigterm_come_ctrl_c()
+        sigterm = segnali_uscita_come_ctrl_c()
         invia = invia_al_server(url, sessione, timeout)
         invia_seguito = invia_al_server(url, sessione, timeout, seguito=True)
         conferma: Callable[[], Optional[bytes]] = lambda: None
@@ -1923,7 +1933,7 @@ def main() -> int:
     except KeyboardInterrupt:  # Ctrl-C, SIGTERM (launchd) o SIGHUP, anche fuori dal giro
         return 0
     finally:
-        rimetti_sigterm(sigterm)
+        rimetti_segnali_uscita(sigterm)
 
 
 if __name__ == "__main__":

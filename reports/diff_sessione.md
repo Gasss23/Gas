@@ -1,16 +1,17 @@
-# Diff di sessione — 2026-12-18 — /togli e ritardo massimo dei compiti a orario (PR #519, contiene la #518)
+# Diff di sessione — 2026-12-18 — Riserve basse della #506 e unit systemd del bot
 
-File toccati (`git diff --stat 61c650b3..HEAD`, base = main dopo il merge della #503, entrata nel ramo col merge a4926571 dopo quello della #527, deb23a58; il diff contiene anche i commit della #518):
+File toccati (`git diff --stat 70ce3b92..HEAD`):
 
-- `modules/sottofondo/__init__.py`: compiti a orario (#518); ritardo massimo di 6 ore in `_fila_valida` (ko con avviso «saltato», titolo solo nell'avviso), `togli` e `_ordine_coda` (numeri continui di /coda), `TOLTO` escluso dal resoconto e dalla lettura a voce, pulizia che non cancella un compito a orario in attesa prima di 30 giorni dalla sua ora.
-- `modules/telegram/bot.py`: comando /togli (`comando_togli`), solo da un messaggio nuovo dell'operatore.
-- `gas.py`, `modules/notte/notte.py`, `scripts/sottofondo/com.gas.sottofondo.plist`, `tests/test_unit_kernel.py`, `tests/test_unit_notte.py`: compiti a orario (#518).
-- `tests/test_unit_sottofondo.py`, `tests/test_unit_telegram_voce.py`: test dei compiti a orario, del ritardo, di /togli.
-- `.claude/agents/memoria_revisore.md`: righe #1041-#1045.
-- `reports/stato_progetto.md`: #519 tra le aperte, decisione 15 decisa da M1, riserve (secondo passaggio di M1, bot e verifica esterna sulla #518, review #1044/#1045), passi sul Mac.
-- `reports/bacheca.md`: righe sui compiti a orario e su /togli.
+- `clients/voice/sessione_voce.py`: sezione col telaio, eccezione in volo, `_SegnaliTrattenuti` in chiudi(), `_lungo_dato`, apertura con tetto totale (scaduta: codice -1, niente riapertura immediata, V-1 bot #507; tetto a 15 s sopra il connect dei client), nomi «segnali di uscita» (alias dei vecchi).
+- `clients/voice/ascolto.py`, `clients/voice/browser_server.py`: nomi nuovi, limite vero dell'apertura nel docstring; timeout di lettura dopo il collegamento = apertura scaduta (CODICE_SCADUTA).
+- `tests/test_unit_voice_server.py`: test nuovi e fixture che ripristina i gestori.
+- `scripts/server/systemd/gas-telegram.service.in`, `tests/test_unit_server.py`: `TimeoutStopSec=120`, `SuccessExitStatus=3`.
+- `.claude/agents/memoria_revisore.md`: righe #1027-S, #1028-S, #1029-S e #1031-S.
+- `reports/bacheca.md`: riga sulla unit systemd.
+- `reports/stato_progetto.md`: riserve della #506, riga del ramo.
 - `reports/ultimo_report.md`, `reports/handoff.md`, `reports/diff_sessione.md`: report di fine task.
 
-- Merge di main (#520-#527) nel ramo (deb23a58, review #1062) e poi della #503 (a4926571, review #1063): conflitti solo in report, bacheca e memoria del revisore.
-
 Nota: questo file si riscrive a ogni sessione; la storia completa sta in git.
+
+Aggiornamento 19-12: merge di origin/main 61c650b3 (0aaa6c04); test in coda uniti in `tests/test_unit_voice_server.py`; bacheca: falso rosso di formato del bot sulla #503; stato ripulito.
+Secondo merge di origin/main 621226cd (446dd95e, dopo la #519); stato: #518/#519 tolte dalle aperte.
