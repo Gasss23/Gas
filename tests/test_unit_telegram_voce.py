@@ -1521,3 +1521,50 @@ def test_coda_in_un_gruppo_senza_titoli(tg, monkeypatch, tipo):
     msg = {"chat": chat, "text": "/coda", "from": {"id": CHAT}}
     bot._handle_update(BASE, {"update_id": 13, "message": msg}, {CHAT}, k)
     assert tg["testi"] == ["SOLO NUMERI"] and k.turni == []
+
+
+
+# Decisione 15 di M1 (18-12): /togli <numero>, solo dall'operatore
+@pytest.mark.parametrize("testo,atteso", [("/togli 2", ("togli", 2)), ("  /TOGLI 12 ", ("togli", 12)),
+                                          ("/togli", ("togli", None)), ("/togli zero", ("togli", None)),
+                                          ("/togli 0", ("togli", None)), ("/togli 100", ("togli", None)),
+                                          ("/togli@GasBot 1", ("togli", 1)),
+                                          ("/togli 1 2", ("togli", None)),  # R-1044-5
+                                          ("/togli 2 e 3", ("togli", None))])
+def test_comando_togli(monkeypatch, testo, atteso):
+    monkeypatch.setattr(bot, "_BOT_USERNAME", "GasBot")
+    assert bot.comando_togli(testo) == atteso
+
+
+@pytest.mark.parametrize("testo", ["/togli@AltroBot 1", "togli 1", "/toglimi 1"])
+def test_comando_togli_non_e_togli(monkeypatch, testo):
+    monkeypatch.setattr(bot, "_BOT_USERNAME", "GasBot")
+    assert bot.comando_togli(testo) is None
+
+
+@pytest.mark.parametrize("tipo,titoli", [("private", True), ("group", False), (None, False)])
+def test_togli_dall_operatore(tg, monkeypatch, tipo, titoli):
+    from modules import sottofondo
+    chiamate = []
+    monkeypatch.setattr(sottofondo, "togli", lambda root, numero, titoli=True: chiamate.append(
+        (numero, titoli)) or "TOLTO")
+    k = Kernel("ok")
+    chat = {"id": CHAT} if tipo is None else {"id": CHAT, "type": tipo}
+    msg = {"chat": chat, "text": "/togli 3", "from": {"id": CHAT}}
+    bot._handle_update(BASE, {"update_id": 21, "message": msg}, {CHAT}, k)
+    assert chiamate == [(3, titoli)] and k.turni == [] and tg["testi"] == ["TOLTO"]
+
+
+@pytest.mark.parametrize("chiave_upd,extra", [
+    ("message", {"from": {"id": 777}}),
+    ("message", {"from": {"id": CHAT}, "forward_origin": {"type": "user"}}),
+    ("edited_message", {"from": {"id": CHAT}})])
+def test_togli_non_dall_operatore_negato(tg, monkeypatch, chiave_upd, extra):
+    from modules import sottofondo
+    chiamate = []
+    monkeypatch.setattr(sottofondo, "togli",
+                        lambda root, numero, titoli=True: chiamate.append(numero) or "X")
+    k = Kernel("ok")
+    msg = {"chat": {"id": CHAT}, "text": "/togli 1", **extra}
+    bot._handle_update(BASE, {"update_id": 22, chiave_upd: msg}, {CHAT}, k)
+    assert chiamate == [] and k.turni == [] and tg["testi"] == [bot._COMANDO_SOLO_TUO]

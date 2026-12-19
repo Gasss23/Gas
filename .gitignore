@@ -80,6 +80,8 @@ deal*.json
 
 # R6 regole fisse: le scrive l'operatore, possono contenere dati di persone
 gas_regole.md
+# Bot Telegram: lucchetto «un solo bot per cartella» (scripts/telegram/, runtime)
+.gas_telegram.lock
 .gas_voce_buongiorno*
 # R8: conto del tetto giornaliero della voce (modules/voice/tetto.py)
 .gas_voce_uso.json
