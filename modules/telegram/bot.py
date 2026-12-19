@@ -637,6 +637,105 @@ def invia_promemoria_crm(kernel: Any) -> int:
 LUCCHETTO_BOT = ".gas_telegram.lock"
 USCITA_GIA_ACCESO = 3  # codice d'uscita del secondo bot (1 = configurazione mancante)
 
+# Bot #503 V-2 (anche R-1018TG-4): il servizio riparte ogni 30 s se getMe fallisce o se un
+# bot a mano tiene il lucchetto, e ogni volta è un processo nuovo. Per non riempire il log
+# (gas-telegram.log non ruota) lo stesso avviso si scrive la prima volta, poi al massimo una
+# volta ogni AVVISO_RIPETUTO_INTERVALLO_S col numero di quelli taciuti. Il conto sta in un
+# file piccolo accanto al lucchetto. Lanciato a mano (terminale) il bot scrive sempre tutto.
+AVVISI_BOT = ".gas_telegram.avvisi.json"
+AVVISO_RIPETUTO_INTERVALLO_S = 3600
+AVVISO_GIA_ACCESO = "gia_acceso"
+AVVISO_GETME = "getMe"
+
+# Bot #503 V-1: tetto (secondi) della getUpdates che all'uscita conferma a Telegram gli update
+# già presi. urllib lo applica alla connessione e a ogni lettura: al peggio circa il doppio.
+CONFERMA_OFFSET_TIMEOUT_S = 5
+
+
+def _su_terminale() -> bool:
+    try:
+        return sys.stdout.isatty()
+    except Exception:
+        return False
+
+
+def _leggi_avvisi(percorso: Path) -> Dict[str, List[float]]:
+    try:
+        dati = json.loads(percorso.read_text(encoding="utf-8"))
+    except FileNotFoundError:
+        return {}
+    except Exception:  # file rovinato: si riparte da zero
+        return {}
+    if not isinstance(dati, dict):
+        return {}
+    return {k: v for k, v in dati.items() if isinstance(k, str) and isinstance(v, list)
+            and len(v) == 2 and all(isinstance(x, (int, float)) for x in v)}
+
+
+def _scrivi_avvisi(percorso: Path, dati: Dict[str, List[float]]) -> None:
+    provvisorio = percorso.with_name(percorso.name + ".tmp")
+    provvisorio.write_text(json.dumps(dati), encoding="utf-8")
+    os.replace(provvisorio, percorso)
+
+
+def _avviso_tacito(percorso: Optional[Path], chiave: str) -> bool:
+    """Vero se lo stesso avviso è già stato scritto meno di un intervallo fa (servizio)."""
+    if percorso is None or _su_terminale():
+        return False
+    try:
+        voce = _leggi_avvisi(percorso).get(chiave)
+        return voce is not None and 0 <= time.time() - voce[0] < AVVISO_RIPETUTO_INTERVALLO_S
+    except Exception:  # §9: nel dubbio si scrive
+        return False
+
+
+def _avviso_da_scrivere(percorso: Optional[Path], chiave: str) -> Optional[int]:
+    """Conta un'altra volta l'avviso `chiave`. None = da tacere (già scritto da poco);
+    altrimenti quante volte è stato taciuto dall'ultima riga scritta (0 = prima volta).
+    Fail-safe §9: senza file (o a terminale) si scrive sempre, come prima."""
+    if percorso is None or _su_terminale():
+        return 0
+    try:
+        dati = _leggi_avvisi(percorso)
+        voce = dati.get(chiave)
+        adesso = time.time()
+        # orologio tornato indietro (differenza negativa): l'intervallo si considera finito
+        if voce is not None and 0 <= adesso - voce[0] < AVVISO_RIPETUTO_INTERVALLO_S:
+            voce[1] += 1
+            _scrivi_avvisi(percorso, dati)
+            return None
+        taciuti = int(voce[1]) if voce is not None else 0
+        dati[chiave] = [adesso, 0]
+        _scrivi_avvisi(percorso, dati)
+        return taciuti
+    except Exception as e:
+        log.warning("bot Telegram: conto degli avvisi ripetuti non disponibile (%s)",
+                    type(e).__name__)
+        return 0
+
+
+def _avviso_finito(percorso: Optional[Path], chiave: str) -> int:
+    """Il problema è passato: toglie il conto e ritorna quante volte era successo (0 se mai)."""
+    if percorso is None:
+        return 0
+    try:
+        dati = _leggi_avvisi(percorso)
+        voce = dati.pop(chiave, None)
+        if voce is None:
+            return 0
+        _scrivi_avvisi(percorso, dati)
+        return 1 + int(voce[1])
+    except Exception:  # §9
+        return 0
+
+
+class _TaciGetMe(logging.Filter):
+    """Tace l'avviso di _tg_post su getMe quando la stessa caduta è già scritta da poco."""
+
+    def filter(self, record: logging.LogRecord) -> bool:
+        args = record.args if isinstance(record.args, tuple) else ()
+        return not (args and args[0] == "getMe")
+
 
 def _prendi_lucchetto_bot(root: Path) -> Any:
     """Lucchetto esclusivo (flock, senza attesa) su <root>/.gas_telegram.lock: lo libera il
@@ -660,10 +759,15 @@ def _prendi_lucchetto_bot(root: Path) -> Any:
         except OSError:
             altro = ""
         os.close(fd)
+        taciuti = _avviso_da_scrivere(root / AVVISI_BOT, AVVISO_GIA_ACCESO)
+        if taciuti is None:  # bot #503 V-2: già scritto da poco, si esce in silenzio
+            return False
         pid = f" (processo {altro})" if altro.isdigit() else ""
         print(f"✗ gas telegram: un altro bot di Gas è già acceso in questa cartella{pid}.")
         print("  Due bot con la stessa chiave si rubano i messaggi: spegni l'altro prima.")
         print("  Servizio: bash scripts/telegram/spegni.sh; a mano: Ctrl-C nella sua finestra.")
+        if taciuti:
+            print(f"  (stesso avviso altre {taciuti} volte, taciute; il prossimo tra un'ora)")
         return False
     except OSError as e:
         os.close(fd)
@@ -705,12 +809,17 @@ def run_bot(root_dir: Optional[str] = None) -> int:
     # (quella di gas.py, dove sta anche il .env), non in quella da cui si lancia il comando:
     # così un bot lanciato a mano da un'altra cartella trova lo stesso lucchetto del servizio
     radice_lucchetto = root if root_dir else Path(__file__).resolve().parents[2]
-    lucchetto = _prendi_lucchetto_bot(radice_lucchetto)
+    avvisi = radice_lucchetto / AVVISI_BOT
+    lucchetto = _prendi_lucchetto_bot(radice_lucchetto)  # il conto sta accanto: AVVISI_BOT
     if lucchetto is False:
         return USCITA_GIA_ACCESO
+    rifiutati = _avviso_finito(avvisi, AVVISO_GIA_ACCESO)
+    if rifiutati:
+        print(f"✓ gas telegram: lucchetto di nuovo libero (avvii rifiutati dall'ultimo avviso: "
+              f"{rifiutati}).")
     prima = _sigterm_come_ctrl_c()
     try:
-        return _giro_del_bot(str(root))
+        return _giro_del_bot(str(root), avvisi)
     except KeyboardInterrupt:  # Ctrl-C o SIGTERM prima del giro (getMe, avvio del kernel)
         print("\n✓ gas telegram: interruzione ricevuta, uscita.")
         return 0
@@ -727,9 +836,43 @@ def run_bot(root_dir: Optional[str] = None) -> int:
                 pass
 
 
-def _giro_del_bot(root_dir: Optional[str] = None) -> int:
+def _conferma_offset(base_url: str, offset: int, confermato: int,
+                     in_corso: Optional[int]) -> None:
+    """Bot #503 V-1: all'uscita in ordine conferma a Telegram gli update già presi in carico.
+    Telegram li toglie solo con la getUpdates successiva che porta un offset più alto: senza
+    questa, alla ripartenza riconsegnerebbe l'update interrotto a metà (risposta doppia,
+    azione ripetuta). Scelta di sicurezza: un update interrotto NON si ripete; si scrive nel
+    log il suo numero (mai il testo). Chiamata breve (timeout 0, limit 1, tetto
+    CONFERMA_OFFSET_TIMEOUT_S); fail-safe §9: un errore si scrive e l'uscita prosegue."""
+    try:
+        if in_corso is not None:
+            log.warning("bot Telegram: update %d interrotto a metà dall'uscita: non si ripete "
+                        "alla ripartenza (azione da controllare)", in_corso)
+        if offset <= confermato:  # niente preso dopo l'ultima getUpdates riuscita
+            return
+        resp = _tg_post(base_url, "getUpdates", {"offset": offset, "timeout": 0, "limit": 1},
+                        timeout=CONFERMA_OFFSET_TIMEOUT_S)
+        if not resp or not resp.get("ok"):
+            log.warning("bot Telegram: conferma degli update all'uscita non riuscita: alla "
+                        "ripartenza può tornare l'update %d", offset - 1)
+    except (Exception, KeyboardInterrupt) as e:  # anche un secondo Ctrl-C: si esce comunque
+        log.warning("bot Telegram: conferma degli update all'uscita interrotta (%s)",
+                    type(e).__name__)
+
+
+def _esci_in_ordine(base_url: str, offset: int, confermato: int,
+                    in_corso: Optional[int]) -> int:
+    """Uscita del giro per Ctrl-C o SIGTERM: coda della voce scartata, update confermati."""
+    _chiudi_voce()
+    _conferma_offset(base_url, offset, confermato, in_corso)
+    print("\n✓ gas telegram: interruzione ricevuta, uscita.")
+    return 0
+
+
+def _giro_del_bot(root_dir: Optional[str] = None, avvisi: Optional[Path] = None) -> int:
     """Loop principale del bridge bot. Blocca fino a KeyboardInterrupt (Ctrl-C o SIGTERM).
-    Exit code: 0 = uscita pulita, 1 = configurazione mancante."""
+    Exit code: 0 = uscita pulita, 1 = configurazione mancante.
+    `avvisi`: file del conto degli avvisi ripetuti (run_bot); None = si scrive sempre tutto."""
     global _BOT_USERNAME  # R-403-3
 
     # ── Configurazione ──────────────────────────────────────
@@ -757,11 +900,28 @@ def _giro_del_bot(root_dir: Optional[str] = None) -> int:
     base_url = f"{_TELEGRAM_API}{token}"
 
     # ── Verifica connessione ────────────────────────────────
-    me = _tg_post(base_url, "getMe")
+    # bot #503 V-2: se la stessa caduta è già scritta da poco, anche l'avviso di _tg_post tace
+    taci = _TaciGetMe() if _avviso_tacito(avvisi, AVVISO_GETME) else None
+    if taci is not None:
+        log.addFilter(taci)
+    try:
+        me = _tg_post(base_url, "getMe")
+    finally:
+        if taci is not None:
+            log.removeFilter(taci)
     if not me or not me.get("ok"):
+        taciuti = _avviso_da_scrivere(avvisi, AVVISO_GETME)
+        if taciuti is None:
+            return 1
         print("✗ gas telegram: impossibile connettersi all'API Telegram.")
         print("  Verifica TELEGRAM_BOT_TOKEN e la connessione di rete.")
+        if taciuti:
+            print(f"  (stesso errore altre {taciuti} volte, taciute; il prossimo tra un'ora)")
         return 1
+    falliti = _avviso_finito(avvisi, AVVISO_GETME)
+    if falliti:
+        log.warning("Telegram getMe di nuovo raggiungibile (avvii falliti dall'ultimo avviso "
+                    "scritto: %d)", falliti)
     username = (me.get("result") or {}).get("username")
     # R-403-2: senza username (None) i comandi con «@…» si accettano come prima.
     _BOT_USERNAME = username if isinstance(username, str) and username else None
@@ -781,6 +941,10 @@ def _giro_del_bot(root_dir: Optional[str] = None) -> int:
 
     # ── Long-polling loop ───────────────────────────────────
     offset = 0
+    # bot #503 V-1: offset dell'ultima getUpdates riuscita (Telegram ha tolto gli update
+    # prima di quello) e update in gestione in questo momento, per l'uscita in ordine
+    confermato = 0
+    in_corso: Optional[int] = None
     ultimo_controllo_scadute = float("-inf")  # R-381-2: primo controllo subito
     while True:
         try:
@@ -800,25 +964,27 @@ def _giro_del_bot(root_dir: Optional[str] = None) -> int:
             if resp is None or not resp.get("ok"):
                 time.sleep(5)
                 continue
+            confermato = offset
             _rete_tornata()
 
             updates: List[Dict[str, Any]] = resp.get("result", [])
             for upd in updates:
-                offset = max(offset, int(upd.get("update_id", 0)) + 1)
+                # l'update conta come preso in carico PRIMA di gestirlo: l'offset avanza qui
+                uid = int(upd.get("update_id", 0))
+                offset = max(offset, uid + 1)
+                in_corso = uid
                 _handle_update(base_url, upd, allowed, kernel)
+                in_corso = None
 
         except KeyboardInterrupt:
-            _chiudi_voce()
-            print("\n✓ gas telegram: interruzione ricevuta, uscita.")
-            return 0
+            return _esci_in_ordine(base_url, offset, confermato, in_corso)
         except Exception as e:
+            in_corso = None  # l'update finito in errore non si ripete (come prima)
             log.warning("Errore nel loop di polling: %s — riprendo tra 5s", e)
             try:
                 time.sleep(5)
             except KeyboardInterrupt:  # R-725-2: anche qui la coda della voce si scarta
-                _chiudi_voce()
-                print("\n✓ gas telegram: interruzione ricevuta, uscita.")
-                return 0
+                return _esci_in_ordine(base_url, offset, confermato, in_corso)
 
 
 # ─────────────────────── richieste di sviluppo (mani alla voce F3) ──

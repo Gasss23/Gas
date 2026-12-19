@@ -402,3 +402,253 @@ def test_v1_ve503_senza_cartella_il_lucchetto_sta_nella_cartella_di_gas(monkeypa
     viste.clear()
     assert bot.run_bot(str(tmp_path)) == bot.USCITA_GIA_ACCESO   # cartella data: quella
     assert viste == [tmp_path.resolve()]
+
+
+# ────────────────── bot #503 V-1: conferma dell'offset all'uscita in ordine ──
+
+def _giro_finto(monkeypatch, post, gestisci=None):
+    """Prepara _giro_del_bot con trasporto, kernel e lavori del minuto finti."""
+    import gas
+    monkeypatch.setenv("TELEGRAM_BOT_TOKEN", "finto")
+    monkeypatch.setenv("TELEGRAM_ALLOWED_IDS", "4242")
+    monkeypatch.setattr(bot, "_tg_post", post)
+    monkeypatch.setattr(sys, "path", list(sys.path))
+    monkeypatch.setattr(bot, "avvisa_firme_scadute", lambda m: 0)
+    monkeypatch.setattr(bot, "invia_promemoria_crm", lambda k: None)
+    monkeypatch.setattr(bot, "_raccogli_giri", lambda: None)
+    monkeypatch.setattr(bot, "_controlla_esiti_richieste", lambda r: None)
+    monkeypatch.setattr(bot, "_chiudi_voce", lambda: None)
+    monkeypatch.setattr(bot.time, "sleep", lambda s: None)
+    monkeypatch.setattr(gas, "GasKernel", lambda root_dir=None: types.SimpleNamespace(memory=None))
+    if gestisci is not None:
+        monkeypatch.setattr(bot, "_handle_update", gestisci)
+
+
+def _post_con_lotti(lotti, chiamate, conferma=lambda: {"ok": True, "result": []}):
+    """getMe riuscito; le getUpdates lunghe danno i lotti in fila, poi Ctrl-C; quella di
+    conferma (timeout 0) risponde con `conferma()`."""
+    coda = list(lotti)
+
+    def post(base_url, method, payload=None, timeout=70):
+        chiamate.append((method, dict(payload or {}), timeout))
+        if method == "getMe":
+            return {"ok": True, "result": {"username": "gas"}}
+        if (payload or {}).get("timeout") == 0:
+            return conferma()
+        if coda:
+            lotto = coda.pop(0)
+            if isinstance(lotto, BaseException):
+                raise lotto
+            return {"ok": True, "result": [{"update_id": u} for u in lotto]}
+        raise KeyboardInterrupt
+    return post
+
+
+def _conferme(chiamate):
+    return [(p, t) for m, p, t in chiamate if m == "getUpdates" and p.get("timeout") == 0]
+
+
+def test_v1_bot503_ctrl_c_a_meta_update_conferma_l_offset(monkeypatch, tmp_path, caplog):
+    chiamate, gestiti = [], []
+
+    def gestisci(base_url, upd, allowed, kernel):
+        gestiti.append(upd["update_id"])
+        if upd["update_id"] == 41:
+            raise KeyboardInterrupt  # SIGTERM o Ctrl-C mentre Gas risponde al 41
+    _giro_finto(monkeypatch, _post_con_lotti([[40, 41, 42]], chiamate), gestisci)
+    with caplog.at_level("WARNING", logger=bot.log.name):
+        assert bot._giro_del_bot(str(tmp_path)) == 0
+    assert gestiti == [40, 41]  # il 42 non è stato preso: tornerà, ed è giusto
+    conferme = _conferme(chiamate)
+    assert conferme == [({"offset": 42, "timeout": 0, "limit": 1}, bot.CONFERMA_OFFSET_TIMEOUT_S)]
+    assert bot.CONFERMA_OFFSET_TIMEOUT_S <= 10
+    assert "update 41 interrotto" in caplog.text
+
+
+def test_v1_bot503_conferma_fallita_l_uscita_prosegue(monkeypatch, tmp_path, caplog):
+    chiamate = []
+
+    def gestisci(base_url, upd, allowed, kernel):
+        raise KeyboardInterrupt
+    _giro_finto(monkeypatch, _post_con_lotti([[7]], chiamate, conferma=lambda: None), gestisci)
+    with caplog.at_level("WARNING", logger=bot.log.name):
+        assert bot._giro_del_bot(str(tmp_path)) == 0
+    assert [p["offset"] for p, _ in _conferme(chiamate)] == [8]
+    assert "conferma degli update all'uscita non riuscita" in caplog.text
+
+
+@pytest.mark.parametrize("errore", [KeyboardInterrupt, RuntimeError])
+def test_v1_bot503_conferma_che_si_rompe_l_uscita_prosegue(monkeypatch, tmp_path, errore):
+    """Anche un secondo Ctrl-C durante la conferma (o un errore del trasporto) non ferma
+    l'uscita in ordine."""
+    chiamate = []
+
+    def rotta():
+        raise errore("giù")
+
+    def gestisci(base_url, upd, allowed, kernel):
+        raise KeyboardInterrupt
+    _giro_finto(monkeypatch, _post_con_lotti([[7]], chiamate, conferma=rotta), gestisci)
+    assert bot._giro_del_bot(str(tmp_path)) == 0
+    assert len(_conferme(chiamate)) == 1
+
+
+def test_v1_bot503_nessun_update_preso_nessuna_conferma(monkeypatch, tmp_path):
+    chiamate = []
+    _giro_finto(monkeypatch, _post_con_lotti([[]], chiamate), lambda *a: None)
+    assert bot._giro_del_bot(str(tmp_path)) == 0
+    assert _conferme(chiamate) == []
+    assert [m for m, _, _ in chiamate].count("getUpdates") == 2
+
+
+def test_v1_bot503_ctrl_c_nel_long_poll_dopo_gli_update_conferma_senza_avviso(
+        monkeypatch, tmp_path, caplog):
+    chiamate, gestiti = [], []
+    _giro_finto(monkeypatch, _post_con_lotti([[5, 6]], chiamate),
+                lambda b, u, a, k: gestiti.append(u["update_id"]))
+    with caplog.at_level("WARNING", logger=bot.log.name):
+        assert bot._giro_del_bot(str(tmp_path)) == 0
+    assert gestiti == [5, 6]
+    assert [p["offset"] for p, _ in _conferme(chiamate)] == [7]
+    assert "interrotto" not in caplog.text
+
+
+def test_v1_bot503_ctrl_c_nella_pausa_dopo_un_errore_conferma(monkeypatch, tmp_path, caplog):
+    """R-725-2: Ctrl-C nella pausa di 5 s dopo un errore del giro; l'update finito in errore
+    non risulta «interrotto» e l'offset si conferma lo stesso."""
+    chiamate = []
+
+    def gestisci(base_url, upd, allowed, kernel):
+        raise RuntimeError("guasto")
+
+    def pausa(s):
+        raise KeyboardInterrupt
+    _giro_finto(monkeypatch, _post_con_lotti([[9]], chiamate), gestisci)
+    monkeypatch.setattr(bot.time, "sleep", pausa)
+    with caplog.at_level("WARNING", logger=bot.log.name):
+        assert bot._giro_del_bot(str(tmp_path)) == 0
+    assert [p["offset"] for p, _ in _conferme(chiamate)] == [10]
+    assert "interrotto" not in caplog.text
+
+
+def test_v1_bot503_exit_timeout_copre_voce_e_conferma():
+    """Tetto dell'uscita: voce in chiusura (2×VOCE_TIMEOUT_S + 70 s) più la conferma (al
+    peggio connessione + lettura, 2×CONFERMA_OFFSET_TIMEOUT_S) dentro i 120 s del plist."""
+    assert _plist()["ExitTimeOut"] >= (2 * bot.VOCE_TIMEOUT_S + 70
+                                       + 2 * bot.CONFERMA_OFFSET_TIMEOUT_S)
+
+
+# ─────────────────────── bot #503 V-2: tetto delle righe ripetute nel log ──
+
+def test_v2_bot503_getme_che_fallisce_si_scrive_una_volta_all_ora(
+        monkeypatch, tmp_path, capsys, caplog):
+    avvisi = tmp_path / bot.AVVISI_BOT
+    risposta = {"me": None}
+
+    def post(base_url, method, payload=None, timeout=70):
+        if method == "getMe":
+            if risposta["me"] is None:
+                bot.log.warning("Telegram %s URLError: %s", "getMe", "rete giù")
+            return risposta["me"]
+        raise KeyboardInterrupt
+    _giro_finto(monkeypatch, post)
+    monkeypatch.setattr(bot, "_su_terminale", lambda: False)
+    with caplog.at_level("WARNING", logger=bot.log.name):
+        assert bot._giro_del_bot(str(tmp_path), avvisi) == 1
+        primo = capsys.readouterr().out
+        assert "impossibile connettersi" in primo and "taciute" not in primo
+        assert caplog.text.count("getMe URLError") == 1
+        for _ in range(3):  # tre riavvii del servizio entro l'ora: silenzio
+            assert bot._giro_del_bot(str(tmp_path), avvisi) == 1
+        assert capsys.readouterr().out == ""
+        assert caplog.text.count("getMe URLError") == 1
+        # passata l'ora: si riscrive, col numero di quelle taciute
+        dati = bot._leggi_avvisi(avvisi)
+        dati[bot.AVVISO_GETME][0] -= bot.AVVISO_RIPETUTO_INTERVALLO_S + 1
+        bot._scrivi_avvisi(avvisi, dati)
+        assert bot._giro_del_bot(str(tmp_path), avvisi) == 1
+        assert "altre 3 volte, taciute" in capsys.readouterr().out
+        assert caplog.text.count("getMe URLError") == 2
+        # torna la rete: una riga e il conto riparte da zero
+        risposta["me"] = {"ok": True, "result": {"username": "gas"}}
+        assert bot._giro_del_bot(str(tmp_path), avvisi) == 0
+        assert "getMe di nuovo raggiungibile" in caplog.text
+    assert bot.AVVISO_GETME not in bot._leggi_avvisi(avvisi)
+    assert bot.log.filters and not any(isinstance(f, bot._TaciGetMe) for f in bot.log.filters)
+
+
+def test_v2_bot503_gia_acceso_una_volta_all_ora_e_poi_il_riassunto(monkeypatch, tmp_path, capsys):
+    fcntl = pytest.importorskip("fcntl")
+    monkeypatch.setenv("TELEGRAM_BOT_TOKEN", "finto")
+    monkeypatch.setenv("TELEGRAM_ALLOWED_IDS", "4242")
+    monkeypatch.setattr(bot, "_tg_post", lambda *a, **k: None)
+    monkeypatch.setattr(bot, "_su_terminale", lambda: False)
+    fd = os.open(str(tmp_path / bot.LUCCHETTO_BOT), os.O_RDWR | os.O_CREAT, 0o600)
+    try:
+        fcntl.flock(fd, fcntl.LOCK_EX | fcntl.LOCK_NB)  # il bot acceso a mano
+        assert bot.run_bot(str(tmp_path)) == 3
+        assert "già acceso" in capsys.readouterr().out
+        for _ in range(4):  # il servizio riprova ogni 30 s: niente righe
+            assert bot.run_bot(str(tmp_path)) == 3
+        assert capsys.readouterr().out == ""
+    finally:
+        os.close(fd)
+    assert bot.run_bot(str(tmp_path)) == 1  # lucchetto libero, getMe finto fallito
+    out = capsys.readouterr().out
+    assert "lucchetto di nuovo libero (avvii rifiutati dall'ultimo avviso: 5)" in out
+    assert bot.AVVISO_GIA_ACCESO not in bot._leggi_avvisi(tmp_path / bot.AVVISI_BOT)
+
+
+def test_v2_bot503_a_terminale_si_scrive_sempre(monkeypatch, tmp_path, capsys):
+    """Lanciato a mano (terminale) il bot scrive ogni volta e non tocca il conto."""
+    monkeypatch.setenv("TELEGRAM_BOT_TOKEN", "finto")
+    monkeypatch.setenv("TELEGRAM_ALLOWED_IDS", "4242")
+    monkeypatch.setattr(bot, "_tg_post", lambda *a, **k: None)
+    monkeypatch.setattr(bot, "_su_terminale", lambda: True)
+    avvisi = tmp_path / bot.AVVISI_BOT
+    for _ in range(3):
+        assert bot._giro_del_bot(str(tmp_path), avvisi) == 1
+        assert "impossibile connettersi" in capsys.readouterr().out
+    assert not avvisi.exists()
+
+
+@pytest.mark.parametrize("contenuto", ["non json{", "[1, 2]", '{"getMe": "x"}'])
+def test_v2_bot503_file_del_conto_rovinato_si_scrive(monkeypatch, tmp_path, capsys, contenuto):
+    monkeypatch.setenv("TELEGRAM_BOT_TOKEN", "finto")
+    monkeypatch.setenv("TELEGRAM_ALLOWED_IDS", "4242")
+    monkeypatch.setattr(bot, "_tg_post", lambda *a, **k: None)
+    monkeypatch.setattr(bot, "_su_terminale", lambda: False)
+    avvisi = tmp_path / bot.AVVISI_BOT
+    avvisi.write_text(contenuto, encoding="utf-8")
+    assert bot._giro_del_bot(str(tmp_path), avvisi) == 1
+    assert "impossibile connettersi" in capsys.readouterr().out
+
+
+def test_v2_bot503_conto_non_scrivibile_si_scrive_tutto(monkeypatch, tmp_path, capsys):
+    """§9: se il file del conto non si può scrivere, il bot scrive tutto come prima."""
+    monkeypatch.setenv("TELEGRAM_BOT_TOKEN", "finto")
+    monkeypatch.setenv("TELEGRAM_ALLOWED_IDS", "4242")
+    monkeypatch.setattr(bot, "_tg_post", lambda *a, **k: None)
+    monkeypatch.setattr(bot, "_su_terminale", lambda: False)
+    avvisi = tmp_path / "manca" / bot.AVVISI_BOT
+    for _ in range(2):
+        assert bot._giro_del_bot(str(tmp_path), avvisi) == 1
+        assert "impossibile connettersi" in capsys.readouterr().out
+
+
+def test_v2_bot503_installa_azzera_il_conto(mac):
+    conto = mac.gas / bot.AVVISI_BOT
+    conto.write_text('{"getMe": [9999999999, 3]}', encoding="utf-8")
+    r = _lancia(mac)
+    assert r.returncode == 0, r.stdout + r.stderr
+    assert not conto.exists()
+
+
+def test_v1_bot503_offset_gia_confermato_da_telegram_nessuna_conferma(monkeypatch, tmp_path):
+    """Dopo l'update 5 la getUpdates successiva (offset 6) è riuscita: Telegram l'ha già tolto,
+    quindi un Ctrl-C nel long-poll seguente non manda una seconda conferma."""
+    chiamate = []
+    _giro_finto(monkeypatch, _post_con_lotti([[5], []], chiamate), lambda *a: None)
+    assert bot._giro_del_bot(str(tmp_path)) == 0
+    assert [p["offset"] for m, p, _ in chiamate if m == "getUpdates"] == [0, 6, 6]
+    assert _conferme(chiamate) == []
