@@ -41,24 +41,26 @@
   - V-2: riassunti allineati, compresa la descrizione della PR.
 - **Bot su 0c592a8d** (success, APPROVATO CON RISERVE, tre note minori per la fetta 2): registrate nello stato.
 - **Merge di main dopo la #533** (a7e656b0, review #1070): `FATTA`; R-1070-1 bassa sistemata nello stato.
-- **Correzioni dal bot su 2c332d09** (success, due note basse): `FATTA`. V-1: regola `sudo` con le tre strade per passare la copia, venv di prova preparato fuori dalla gabbia. V-2: diff scritto dentro la gabbia, collegamento a `~/Gas` tolto.
+- **Correzioni dal bot su 2c332d09** (success, due note basse): `FATTA`. V-1: regola `sudo` con le tre strade per passare la copia, venv di prova preparato fuori dalla gabbia. V-2: diff prodotto dentro la gabbia (poi, con 0d302253, ricevuto come uscita di un comando), collegamento a `~/Gas` tolto.
 - **Correzioni dal bot su 8337558e** (failure per V-1, riserva media del disegno): `FATTA`. V-1: «Regole di sicurezza tra Gas e la copia» nel §5 (il kernel non apre né scrive file della copia, id casuale, creazione in un colpo solo), requisito delle fette 3-5. V-2 (bassa): impronta del diff salvata alla firma, test validi solo in CI.
+- **Correzioni dal bot su 0d302253** (success, tre note basse e una cosmetica): `FATTA`. Clone preparato prima del passaggio, pulizia della copia fatta dall'utente separato, tetti sui suoi processi, frasi dei report allineate.
+- **Merge di main dopo la #535** (caa3c75d): `FATTA`, solo report, revisore non richiesto.
 - **Fette 2-7** (sonda e profilo Seatbelt con utente separato, `run_command` nella gabbia, scrittura nella copia, diff alla PR, azioni nuove in `manutenzione`, strada B): `DEFERITA — aspettano le decisioni dell'operatore`.
 
 ---
 
 ## §2 GIT DIFF --STAT (sessione)
 
-BASE = 443b7bb2 (merge-base con main: main dopo la #533, entrata nel ramo col merge a7e656b0; prima e7a257f8).
+BASE = f002cb19 (merge-base con main: main dopo la #535, entrata nel ramo col merge caa3c75d; prima 443b7bb2, col merge a7e656b0, e e7a257f8).
 
 ```
  .claude/agents/memoria_revisore.md |   1 +
- reports/diff_sessione.md           |  21 +++++++++------------
+ reports/diff_sessione.md           |  12 ++++++++----
  reports/handoff.md                 | n/d
- reports/proposta_comandi_mac.md    | 272 ++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+ reports/proposta_comandi_mac.md    | 275 +++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
  reports/roadmap.md                 |   1 +
- reports/stato_progetto.md          |   9 +++++++--
- reports/ultimo_report.md           |  52 ++++++++++++++++++++++++++++++++++++++++++++--------
+ reports/stato_progetto.md          |   5 ++++-
+ reports/ultimo_report.md           |  61 +++++++++++++++++++++++++++++++++++++++++++++++++++++--------
 ```
 
 NB: la riga di `reports/handoff.md` porta `n/d` (il suo conteggio non è misurabile mentre si scrive) e la riga di totale è tolta (regola «n/d», decisione dell'operatore del 2026-10-24).
@@ -66,6 +68,8 @@ NB: la riga di `reports/handoff.md` porta `n/d` (il suo conteggio non è misurab
 ## §3 GIT LOG --ONELINE (sessione)
 
 ```
+caa3c75d Merge di main (dopo la #535) nella #534
+0d302253 docs(proposta): regole di sicurezza tra Gas e la copia (bot su 8337558e), report della #534
 8337558e docs(proposta): regola sudo e diff con l'utente separato (bot su 2c332d09), report della #534
 2c332d09 docs(fine-task): report della #534 dopo il merge di main con la #533
 a7e656b0 Merge di main (dopo la #533) nella #534
@@ -127,22 +131,24 @@ Nessuna modifica a gas.py/tests/.
 Run sul branch al momento della scrittura (`gh api repos/Gasss23/Gas/actions/runs?branch=claude/mac-comandi-gabbia`):
 
 ```
+50525118503 verifica-bot 0d302253 completed success
+50525116419 CI 0d302253 in_progress null
 50524634435 verifica-bot 8337558e completed success
-50524632099 CI 8337558e in_progress null
-50524269969 verifica-bot 2c332d09 completed success
 ```
 
 NB: «verifica-bot … success» in questo elenco è l'esito della run del workflow; il check `verifica-bot` che conta per il merge lo pubblica la App del bot e può essere diverso (su 8337558e e su ee509cf5 la run era success e il check failure).
 
-- 8337558e: check `verifica-bot` failure per V-1 (riserva media del disegno), corretta in questo commit; CI in corso alla scrittura.
-- 2c332d09: check `verifica-bot` success (V-1 e V-2 basse, corrette in 8337558e). a7e656b0 (merge di main): nessuna run (albero di 2c332d09).
+- 0d302253: check `verifica-bot` success (APPROVATO CON RISERVE, note basse corrette in questo commit); CI in corso alla scrittura.
+- 8337558e: check failure per V-1 (riserva media del disegno), corretta in 0d302253.
+- 2c332d09: check success. a7e656b0 (merge di main): nessuna run (albero di 2c332d09).
 - 0c592a8d: CI success; check success. bc6f251b: check success. 53d15f5b: nessuna run (albero di bc6f251b).
 - ee509cf5: check failure per V-1 e V-2 del documento, corrette in 53d15f5b. 24442480: verifica-bot saltato e poi annullato.
-- Commit di fine-task di questo giro: run non ancora disponibile alla scrittura dell'handoff.
+- caa3c75d (merge di main dopo la #535) e il commit di fine-task di questo giro: run non ancora disponibile alla scrittura dell'handoff.
 
 ## §7 RISERVE APERTE
 
 - Nessuna riserva di revisione (nessun diff motore).
+- Bot su 0d302253 (success): V-1, V-2 e V-3 basse, V-4 cosmetica, corrette in questo commit.
 - Bot su 8337558e (failure): V-1 (riserva media del disegno: collegamenti simbolici fra la copia e il kernel) e V-2 (bassa: impronta del diff alla firma), corrette in questo commit.
 - Bot su 2c332d09 (success): V-1 bassa («Nient'altro» nella regola `sudo`) e V-2 bassa (git su un repo di un altro proprietario): corrette in questo commit; la scelta della strada per la copia resta alla fetta 2.
 - Bot su 0c592a8d (success): V-1 bassa (passaggio della copia all'utente separato senza un terzo permesso `sudo`), V-2 bassa (chi prepara il venv di prova e quando), V-3 cosmetica (§6 dell'handoff: chiarita qui). V-1 e V-2 vanno chiuse nel disegno della fetta 2; nello stato.

@@ -114,9 +114,9 @@ Seatbelt non limita le risorse. I tetti li mette il codice di Gas.
 
 | Tetto | Proposta | Come |
 |---|---|---|
-| Tempo per comando | 60 s di base, 15 minuti per i test (la suite del kernel ne chiede alcuni) | orologio del kernel, poi uccisione del gruppo |
+| Tempo per comando | 60 s di base, 15 minuti per i test (la suite del kernel ne chiede alcuni) | orologio del kernel, poi uccisione di tutti i processi dell'utente separato |
 | CPU per comando | uguale al tempo | limite del sistema (`RLIMIT_CPU`) |
-| Memoria per comando | 2 GB in tutto il gruppo | misura ogni mezzo secondo e uccisione: su macOS i limiti di memoria del sistema non sono affidabili |
+| Memoria per comando | 2 GB in tutti i processi dell'utente separato | misura ogni mezzo secondo e uccisione: su macOS i limiti di memoria del sistema non sono affidabili |
 | Processi per comando | 64 | limite del sistema per l'utente separato (`RLIMIT_NPROC`), più la misura |
 | File scritti | 100 MB a file, 2 GB per la copia | limite del sistema (`RLIMIT_FSIZE`) e controllo della cartella |
 | Uscita al modello | 20 000 caratteri; il resto in un file tenuto dal kernel fuori dalla copia | taglio nel kernel |
@@ -162,7 +162,8 @@ Per questo l'utente separato è un requisito della fetta 3, non un'aggiunta faco
    git clone ~/Gas /Users/Shared/gas-prove/<id>
    ```
    - niente rete, niente `.env` (non è nel repo), nessuna scrittura nella cartella vera;
-   - una cartella per compito; si cancella dopo 7 giorni o dopo la firma.
+   - una cartella per compito; si cancella dopo 7 giorni o dopo la firma. La cancella l'utente
+     separato dentro la gabbia (è roba sua), non il kernel come operatore.
 2. **Modifiche solo nella copia**: `write_file` e i comandi possono scrivere solo lì.
 3. **Prova nella gabbia**: Gas lancia i test con il Python del venv di prova, legge l'esito, corregge e
    riprova, sempre dentro i tetti.
@@ -192,10 +193,12 @@ Quindi:
    testo sull'uscita del comando, col suo tetto. Se in qualche caso il kernel dovesse aprire un file
    della copia, solo senza seguire i collegamenti (`O_NOFOLLOW`) e dopo aver controllato tipo e
    proprietario del file.
-2. **Il kernel non scrive mai nella copia.** L'uscita oltre il tetto la salva in una cartella sua,
+2. **Il kernel non scrive mai nella copia dopo il passaggio all'utente separato.** Il clone (o il
+   pacchetto `git bundle`) lo prepara prima, in una cartella creata come al punto 3. L'uscita oltre il
+   tetto la salva in una cartella sua,
    fuori dalla copia e fuori da `/Users/Shared`.
-3. **Cartelle non prevedibili.** L'id della copia è casuale e la cartella si crea in un colpo solo,
-   così nessuno può prepararla prima.
+3. **Cartelle e file non prevedibili.** L'id della copia (e dell'eventuale pacchetto) è casuale e si
+   crea in un colpo solo, senza sovrascrivere niente che esista già, così nessuno può prepararlo prima.
 4. **Diff ed esiti dei test sono dichiarazioni, non fatti.** Li produce codice che il modello
    controlla. Per questo:
    - alla firma il kernel salva l'impronta (sha256) dei byte esatti del diff mostrato all'operatore;

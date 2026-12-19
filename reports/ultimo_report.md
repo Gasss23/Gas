@@ -41,10 +41,16 @@
 - **Merge di main** (dopo la #533, 443b7bb2): merge a7e656b0, niente rebase. I file del CRM arrivano solo da main, identici. Review #1070 APPROVATO CON RISERVE: R-1070-1 bassa (passo sul Mac per la #533, aggiunto nello stato), R-1070-2 cosmetica (ereditata da main).
 - **Bot su 2c332d09** (success, APPROVATO CON RISERVE): `FATTA`.
   - V-1 bassa: «Nient'altro» nella regola `sudo` contraddiceva il passaggio della copia; ora il §2 elenca tre strade da scegliere nella fetta 2 e dice chi prepara il venv di prova.
-  - V-2 bassa: il diff lo scrive Gas dentro la gabbia come file della copia; il collegamento a `~/Gas` si toglie dopo la copia.
+  - V-2 bassa: il diff lo produce `git diff` dentro la gabbia (poi, con 0d302253, arriva al kernel come uscita del comando, senza aprire file della copia); il collegamento a `~/Gas` si toglie dopo la copia.
 - **Bot su 8337558e** (failure per una riserva media del disegno): `FATTA`.
   - V-1 (media): il kernel gira come operatore; se aprisse un file della copia seguendo un collegamento simbolico creato nella gabbia, leggerebbe segreti o sovrascriverebbe `gas.py`. Ora il §5 ha le «Regole di sicurezza tra Gas e la copia»: il kernel non apre e non scrive mai file della copia (il diff arriva come uscita di un comando della gabbia), cartelle con id casuale create in un colpo solo. È un requisito delle fette 3-5, e la fetta 4 passa a rischio alto.
   - V-2 (bassa): diff ed esiti sono dichiarazioni; alla firma si salva l'impronta del diff, e la PR nasce solo con quella; i test contano solo nella CI.
+- **Bot su 0d302253** (success, APPROVATO CON RISERVE, tre note basse e una cosmetica): `FATTA`, corrette nel documento insieme al merge di main.
+  - V-1: il clone lo prepara il kernel prima del passaggio, con id casuale e senza sovrascrivere.
+  - V-2: la copia la cancella l'utente separato dentro la gabbia.
+  - V-3: tabella dei tetti sui processi dell'utente separato.
+  - V-4: frasi dei report allineate.
+- **Merge di main** (dopo la #535, f002cb19): merge caa3c75d, solo report.
 - **Fette 2-7**: `DEFERITA — aspettano le decisioni dell'operatore`.
 
 Revisore: non richiesto per il ramo (nessun file del perimetro di review); review #1070 sul merge di main, che portava file del CRM.
