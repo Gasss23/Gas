@@ -5,7 +5,7 @@
 ## 1. Il flusso proposto
 
 1. **Chi scrivere.** Ogni giorno, dopo l'aggiornamento dei profitti, il CRM sceglie i clienti «caldi» (decisione 28: subito dopo un risultato positivo). Restano fuori: chi ha scritto STOP, chi è appena entrato (decisione 9), chi ha ricevuto una proposta da poco, chi è in perdita (decisione 3).
-2. **La lista su Telegram.** Gas manda all'operatore UN messaggio: numero, nome, proposta (servizio nuovo, aumento o presentazione) e il testo. Oggi i testi nascono in tre modi: modelli fissi del CRM (`modules/crm/messaggi.py`), riscrittura con Claude Opus a richiesta (`modules/crm/scrittore.py`) e correzione a mano dell'operatore. Per i testi riscritti o corretti il filtro delle parole vietate è una rete che si può aggirare e la tutela vera è l'approvazione del messaggio (lo dice `scrittore.py`): quindi nella lista i testi dai modelli fissi possono comparire solo con l'inizio (i modelli si approvano una volta, al punto 3 della sezione 4), mentre quelli riscritti o corretti compaiono **per intero e segnati** («riscritto» / «corretto»). Un «sì» alla lista vale solo per testi che l'operatore ha visto per intero o come modello approvato. Telegram vede i nomi dei clienti, come già accettato con la decisione 18.
+2. **La lista su Telegram.** Gas manda all'operatore UN messaggio: numero, nome, proposta (servizio nuovo, aumento o presentazione) e il testo. Oggi i testi nascono in tre modi: modelli fissi del CRM (`modules/crm/messaggi.py`), riscrittura con Claude Opus a richiesta (`modules/crm/scrittore.py`) e correzione a mano dell'operatore. Per i testi riscritti o corretti il filtro delle parole vietate è una rete che si può aggirare e la tutela vera è l'approvazione del messaggio (lo dice `scrittore.py`): quindi nella lista i testi dai modelli fissi possono comparire solo con l'inizio (i modelli si approvano una volta, al punto 1 della sezione 4: vale anche per i modelli già in `messaggi.py`; finché un modello non è approvato, il suo testo compare per intero), mentre quelli riscritti o corretti compaiono **per intero e segnati** («riscritto» / «corretto»). Un «sì» alla lista vale solo per testi che l'operatore ha visto per intero o come modello approvato. Telegram vede i nomi dei clienti, come già accettato con la decisione 18.
 3. **La risposta dell'operatore.** «sì» = tutti; «sì tranne 2, 5»; «no». Una sola risposta per tutta la lista. Se non arriva una risposta non parte niente.
 4. **L'invio.** Dipende dal canale (sezione 2).
 5. **Dopo.** Il CRM segna chi ha ricevuto il messaggio e chi ha risposto; chi scrive STOP non riceve più nulla.
@@ -32,18 +32,18 @@
 4. **Reciprocità**: prima si offre qualcosa (un riepilogo preparato per lui), poi si chiede.
 5. **Richiesta piccola**: non «vuoi comprare?» ma «te lo mando?» o «5 minuti?». Un sì piccolo è facile da dare.
 6. **Libertà di scelta**: «decidi tu, con calma». Toglie la sensazione di pressione, che fa dire no.
-7. **Riprova sociale, solo se vera**: «molti dei clienti che seguo…» si può dire SOLO se il CRM lo conferma con i numeri; altrimenti la frase si toglie.
+7. **Riprova sociale, solo se provata**: una frase come «diversi clienti che seguo hanno già affiancato un secondo servizio» si aggiunge SOLO quando il CRM la prova con un suo dato (quanti clienti hanno davvero due servizi attivi, dalle posizioni registrate) e solo sopra una soglia da decidere; senza quel dato resta fuori. Le richieste spontanee dei clienti il CRM non le registra, quindi frasi come «mi chiedono…» non si usano.
 
-**Vietato.** Già in vigore (`messaggi.py` e decisione 3): promettere guadagni, urgenza o scarsità finte («ultimi posti», «solo oggi»), messaggi legati alle perdite; restano sempre la nota sul rischio e la riga STOP, aggiunte in automatico. Regole nuove proposte qui, da approvare: niente leva sulla paura, niente confronti con i numeri di altri clienti. Prima di usarli: controllo dell'esperto di promozione finanziaria (la stessa regola 9 del piano editoriale).
+**Vietato.** Già in vigore: promettere guadagni, urgenza o scarsità finte («ultimi posti», «solo oggi») (`messaggi.py` e filtro di `scrittore.py`), messaggi legati alle perdite (decisione 3 e filtro di `scrittore.py`); in automatico restano sempre la riga STOP e la nota sul rischio, se configurata (`GAS_CRM_NOTA_RISCHIO`; nei testi neutri senza numeri non c'è). Regole nuove proposte qui, da approvare: niente leva sulla paura, niente confronti con i numeri di altri clienti. Prima di usarli: controllo dell'esperto di promozione finanziaria (la stessa regola 9 del piano editoriale).
 
 ### Tre testi da rivedere
 
 Segnaposto come nel CRM: {nome}, {periodo} («a novembre» / «questo mese»), {risultato} («hai chiuso a +1.234 €»), {profitto}, {servizio_attuale}, {servizio_nuovo}.
 
 **Testo 1 — primo messaggio (coerenza + reciprocità)**
-> Ciao {nome}! 👋 {periodo} con {servizio_attuale} {risultato}: una bella soddisfazione, e il merito è anche tuo che hai deciso di partire. Molti di quelli che seguo, dopo un periodo così, mi chiedono come affiancare un secondo servizio per non dipendere da uno solo. Se ti va ti preparo un riepilogo di {servizio_nuovo} (come lavora, capitale di partenza, rischi): lo leggi con calma e decidi tu. Te lo mando qui?
+> Ciao {nome}! 👋 {periodo} con {servizio_attuale} {risultato}: una bella soddisfazione, e il merito è anche tuo che hai deciso di partire. Dopo un periodo così è il momento giusto per pensare a un secondo servizio, così non dipendi da uno solo. Se ti va ti preparo un riepilogo di {servizio_nuovo} (come lavora, capitale di partenza, rischi): lo leggi con calma e decidi tu. Te lo mando qui?
 
-(La frase «Molti di quelli che seguo…» solo se vera; altrimenti si toglie.)
+(La frase di riprova sociale della leva 7 si aggiunge solo col dato del CRM che la prova.)
 
 **Testo 2 — secondo messaggio (riepilogo già pronto + due strade)**
 > Ciao {nome}, ho guardato i tuoi numeri: {periodo} {risultato} 💪 Ti ho preparato due righe su come {servizio_nuovo} si affiancherebbe a quello che hai già, solo per avere il quadro, senza impegno. Preferisci che te le mandi qui o ne parliamo 5 minuti al telefono?
@@ -55,6 +55,6 @@ Segnaposto come nel CRM: {nome}, {periodo} («a novembre» / «questo mese»), {
 
 ## 4. Da decidere insieme
 
-1. I tre testi: cosa cambiare, cosa togliere. Una volta approvati diventano modelli fissi del CRM.
+1. I tre testi nuovi e i modelli già in `messaggi.py`: cosa cambiare, cosa togliere. Una volta approvati sono i modelli fissi del CRM; prima, nella lista compaiono per intero.
 2. Partire con la A (link pronti) dentro il flusso nuovo: sì o no.
 3. La verifica della politica di WhatsApp per la B: la apre l'operatore, oppure si apre a questa chat l'accesso alla pagina ufficiale.
