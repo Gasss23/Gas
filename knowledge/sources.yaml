@@ -4,7 +4,11 @@
 #
 # Campi per ogni entry:
 #   nome       : slug stabile (usato come source_name nel DB)
-#   tipo       : file | url  (v1: solo "file" supportato da ingest_knowledge.py)
+#   tipo       : file | url  (url dal 2026-12-18: pagina letta con leggi_pagina, solo
+#                http/https, porte 80 e 443, al massimo 8000 caratteri di testo e 2 MB
+#                scaricati; il contenuto può
+#                cambiare dopo l'approvazione e un redirect può portare a un altro host
+#                pubblico: l'approvazione vale per l'indirizzo scritto qui)
 #   uri        : path relativo al repo (per tipo=file) o URL (per tipo=url)
 #                VINCOLO (2026-10-20): per tipo=file l'uri deve stare DENTRO knowledge/,
 #                l'unica cartella protetta dalla firma; fuori Gas potrebbe riscrivere la fonte.

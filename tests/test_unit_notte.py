@@ -2233,7 +2233,9 @@ def test_clear_da_telegram_con_la_riflessione_vera(monkeypatch, dirs):
     k = gas.GasKernel(root_dir=str(root))
 
     def upd(testo):
-        return {"update_id": 1, "message": {"chat": {"id": 7}, "text": testo}}
+        # l'operatore nella sua chat privata (from.id = chat): senza `from` il messaggio
+        # sarebbe di un non operatore e la sessione diventerebbe contaminata (M1, 18-12)
+        return {"update_id": 1, "message": {"chat": {"id": 7}, "from": {"id": 7}, "text": testo}}
 
     _tg._handle_update("http://finto", upd("quanto fa 6*7"), {7}, k)
     # §8 (operatore 2026-11-10): Flash-lite si dichiara nel testo Telegram
@@ -3598,3 +3600,156 @@ def test_mattino_consumo_del_forte(monkeypatch, tmp_path):
     conto.unlink()
     monkeypatch.delenv("GAS_CLAUDE_CLI")
     assert not any("Claude" in r for r in notte.righe_stato_mattino(notte.stato_mattino(k)))
+
+
+
+# --- Compiti in sottofondo nel messaggio del mattino (18-12, richiesta di M1) ---
+
+import time as _time  # noqa: E402
+from typing import Optional  # noqa: E402
+
+import modules.sottofondo as _sf  # noqa: E402
+
+
+def _compito(root: Path, ident: str, stato: str = "ok", fine: Optional[float] = None,
+             **altro) -> Path:
+    """Un file di compito in `.gas_sottofondo` (il resoconto conta, non controlla la firma)."""
+    cartella = root / _sf.CARTELLA
+    cartella.mkdir(exist_ok=True)
+    job = {"id": ident, "compito": f"titolo {ident}", "stato": stato,
+           "creato": _time.time() - 600, **altro}
+    if stato in ("ok", "ko"):
+        job["fine"] = _time.time() - 60 if fine is None else fine
+    _sf._scrivi_privato(cartella / f"{ident}.json", job)
+    return cartella / f"{ident}.json"
+
+
+def test_resoconto_sottofondo_solo_numeri(tmp_path):
+    """Finiti delle ultime 24 ore (non i vecchi, non una «fine» nel futuro, non i file con id
+    diverso dal nome, non una «fine» illeggibile), in coda solo i compiti firmati dal kernel,
+    pausa e sua causa; nei dati mai titolo, risposta o errore."""
+    root = tmp_path
+    assert _sf.resoconto(root) is None  # funzione mai usata: nessuna sezione
+    _compito(root, "a1", "ok", risposta="RISPOSTA SEGRETA")
+    _compito(root, "a2", "ko", errore="ERRORE CON LINK http://x.test")
+    _compito(root, "a3", "ok")
+    _compito(root, "a0", "ok", fine=_time.time() - 25 * 3600)
+    _compito(root, "a8", "ok", fine=_time.time() + 3600)  # bot e ve #516 V-2: nel futuro
+    _compito(root, "a4", "ok", fine=float("nan"))
+    _compito(root, "a9", "ok", fine=float("inf"))
+    _compito(root, "a5", "ok", fine="ieri")
+    _compito(root, "a6", "boh")
+    (_compito(root, "a7", "ok")).rename(root / _sf.CARTELLA / "altro.json")
+    _compito(root, "f0", _sf.IN_ATTESA)  # bot #516 V-3: senza firma non parte, non conta
+    assert _sf.resoconto(root)["in_fila"] == 0
+    f1, _ = _sf.metti_in_fila(root, "in fila firmato")
+    assert f1
+    dati = _sf.resoconto(root)
+    assert dati == {"ok": 2, "ko": 1, "in_corso": False, "in_fila": 1, "a_orario": 0,
+                    "in_pausa": False, "pausa_registro": False}
+    assert _sf.metti_in_fila(root, "a orario firmato", alle=_time.time() + 3600)[0]
+    assert _sf.resoconto(root)["a_orario"] == 1 and _sf.resoconto(root)["in_fila"] == 1
+    _sf._metti_in_pausa(root)
+    assert _sf.resoconto(root)["in_pausa"] is True
+    assert _sf.resoconto(root)["pausa_registro"] is False
+    _sf._metti_in_pausa(root, _sf.PAUSA_REGISTRO)
+    assert _sf.resoconto(root)["pausa_registro"] is True
+    testo = json.dumps(_sf.resoconto(root))
+    assert "titolo" not in testo and "SEGRETA" not in testo and "x.test" not in testo
+
+
+def test_resoconto_sottofondo_non_letto(tmp_path, monkeypatch):
+    _compito(tmp_path, "b1", "ok")
+    monkeypatch.setattr(Path, "glob", lambda *a, **kw: (_ for _ in ()).throw(OSError("no")))
+    assert _sf.resoconto(tmp_path) == {"non_letto": True}
+
+
+def test_righe_sottofondo_lista_bianca():
+    """Frasi fisse e soli numeri: conteggi non interi a 0, campi estranei (titoli, testi)
+    ignorati, niente da dire → nessuna riga, /ferma mai toccabile nel messaggio."""
+    assert notte.righe_sottofondo(None) == [] and notte.righe_sottofondo("x") == []
+    assert notte.righe_sottofondo({"ok": 0, "ko": 0, "in_fila": 0, "in_corso": False}) == []
+    assert notte.righe_sottofondo({"ok": True, "ko": "3", "in_fila": -2}) == []
+    assert notte.righe_sottofondo({"non_letto": True}) == [
+        "Compiti in sottofondo: non letti (dettagli in gas_debug.log)"]
+    dati = {"ok": 2, "ko": 1, "in_fila": 2, "in_corso": True, "in_pausa": True,
+            "voci": [{"esito": "ok", "titolo": "CLICCA http://x.test"}],
+            "titolo": "@qualcuno /ferma"}
+    righe_attese = [
+        "Compiti in sottofondo, ultime 24 ore: riusciti 2 · non riusciti 1",
+        "Adesso: 1 in corso · in coda: 2 — coda in pausa dopo un compito non riuscito: "
+        "riparte col tuo prossimo messaggio",
+        "Per vederli: /coda"]
+    assert notte.righe_sottofondo(dati) == righe_attese
+    # compiti a orario (M1, 18-12): solo il numero, l'ora la dà /coda
+    assert notte.righe_sottofondo({"a_orario": 2}) == [
+        "Compiti in sottofondo, ultime 24 ore: riusciti 0 · non riusciti 0",
+        "Adesso: nessuno in corso · in coda: 0 · a orario: 2", "Per vederli: /coda"]
+    assert notte.righe_sottofondo({"a_orario": 1, "in_pausa": True})[1] == (
+        "Adesso: nessuno in corso · in coda: 0 · a orario: 1 — coda in pausa dopo un compito "
+        "non riuscito: riparte col tuo prossimo messaggio")
+    # bot e verifica esterna #516 V-1: pausa per il registro illeggibile, frase vera
+    assert notte.righe_sottofondo({**dati, "pausa_registro": True})[1] == (
+        "Adesso: 1 in corso · in coda: 2 — coda ferma: il registro dei compiti già eseguiti "
+        "non si legge (vedi l'avviso di Gas)")
+    assert notte.righe_sottofondo({**dati, "pausa_registro": "sì"})[1] == righe_attese[1]
+    # pausa senza coda: non si dice; niente in corso né in coda: niente /coda
+    assert notte.righe_sottofondo({"ok": 1, "in_pausa": True}) == [
+        "Compiti in sottofondo, ultime 24 ore: riusciti 1 · non riusciti 0",
+        "Adesso: nessuno in corso · in coda: 0"]
+
+
+def test_messaggio_mattino_con_sottofondo():
+    dati = {"ok": 1, "ko": 0, "in_fila": 0, "in_corso": False}
+    tg = notte.componi_messaggio_telegram("ora", [], [], sottofondo=dati)
+    assert "Compiti in sottofondo, ultime 24 ore: riusciti 1" in tg
+    corto = notte.componi_messaggio_telegram("ora", [], [], solo_conteggi=True,
+                                             sottofondo=dati)
+    assert "Compiti in sottofondo, ultime 24 ore: riusciti 1" in corto
+    assert "sottofondo" not in notte.componi_messaggio_telegram("ora", [], [])
+
+
+def test_ripiego_soli_conteggi_tiene_il_sottofondo(monkeypatch):
+    """R-1038-2: messaggio oltre il limite di Telegram → versione coi soli conteggi, che
+    tiene la sezione dei compiti in sottofondo."""
+    import modules.telegram.bot as bot
+    inviati = []
+    monkeypatch.setattr(bot, "invia_notifica", lambda t: (inviati.append(t), (True, ""))[1])
+    esiti = [{"nome": f"compito-{i:03d}-" + "x" * 28, "esito": "ok", "tool": 1, "durata": 1}
+             for i in range(150)]
+    lungo = notte.componi_messaggio_telegram("ora", esiti, [])
+    assert bot.lunghezza_telegram(lungo) > bot.TELEGRAM_MAX_CHARS
+    notte._notifica_telegram("ora", esiti, [], sottofondo={"ok": 0, "ko": 2, "in_fila": 1})
+    assert len(inviati) == 1 and "compito-000" not in inviati[0]
+    assert "Compiti in sottofondo, ultime 24 ore: riusciti 0 · non riusciti 2" in inviati[0]
+
+
+def test_resoconto_sottofondo_errore_non_letto(monkeypatch, tmp_path):
+    monkeypatch.setattr(_sf, "resoconto", lambda *a, **kw: 1 / 0)
+    assert notte._resoconto_sottofondo(tmp_path) == {"non_letto": True}
+    monkeypatch.setattr(_sf, "resoconto", lambda *a, **kw: None)
+    assert notte._resoconto_sottofondo(tmp_path) == {}
+
+
+def test_giro_manda_i_compiti_in_sottofondo_su_telegram(monkeypatch, dirs):
+    """Fine a fine: il giro legge i compiti in sottofondo della root e il messaggio del
+    mattino li conta, mai col titolo né con la risposta."""
+    root, fuori = dirs
+    cat = _scrivi(fuori / "c.yaml", "compiti:\n  - nome: a\n    prompt: p\n")
+    _compito(root, "d1", "ok", risposta="RISPOSTA NON FIDATA http://phishing.test")
+    _compito(root, "d2", "ko")
+    inviati = _telegram_finto(monkeypatch)
+    assert _giro(monkeypatch, root, cat, _Script({"p": ["fatto"]})) == 0
+    testi = [p["text"] for m, p in inviati if m == "sendMessage"]
+    assert testi and all("Compiti in sottofondo, ultime 24 ore: riusciti 1 · non riusciti 1"
+                         in t for t in testi)
+    assert not any("phishing" in t or "NON FIDATA" in t or "titolo d1" in t for t in testi)
+
+
+def test_resoconto_pausa_con_soli_compiti_a_orario(tmp_path):
+    """R-1041-3a: con in attesa solo compiti a orario la pausa si dice lo stesso."""
+    assert _sf.metti_in_fila(tmp_path, "a orario", alle=_time.time() + 3600)[0]
+    _sf._metti_in_pausa(tmp_path)
+    dati = _sf.resoconto(tmp_path)
+    assert dati["in_fila"] == 0 and dati["a_orario"] == 1 and dati["in_pausa"] is True
+    assert "coda in pausa" in notte.righe_sottofondo(dati)[1]

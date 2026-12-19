@@ -8,9 +8,27 @@ solo modelli almeno Opus». Quindi:
   col modello `GAS_CRM_MODELLO` (default Opus). Nessun ripiego su altri provider: se Claude
   non c'è, la proposta resta col testo standard, scritto a regole fisse (nessun modello).
   L'interruttore è lo stesso del kernel: `GAS_CLAUDE_CLI` acceso.
-- Minimizzazione dei dati: a Claude vanno solo il nome di battesimo, i nomi dei servizi,
-  il risultato del mese se positivo, da quanti mesi è cliente, tipo e livello della proposta
-  e la bozza. Mai telefono, email, cognome, note, importi del capitale.
+- Minimizzazione dei dati: dalla scheda del cliente a Claude vanno solo il nome di
+  battesimo, i nomi dei servizi, il risultato del mese se positivo, da quanti mesi è
+  cliente, tipo e livello della proposta e la bozza. Dalla scheda mai telefono, email,
+  cognome, note, importi del capitale. Fa eccezione solo quello che l'operatore scrive di
+  suo pugno nelle regole fisse (punto sotto), che arriva a Opus così com'è.
+- Regole fisse dell'operatore (R6, `gas_regole.md`, lette con `gas.leggi_regole_fisse` come
+  il kernel): se scritte, le regole dell'operatore (tono, canali, cosa vendi, chi non
+  contattare) vanno nel messaggio system dopo quelle del copywriter. Sul tono e sul
+  registro (tu o lei) vince l'operatore (decisione di M1, 18-12); le regole inviolabili del
+  copywriter (promesse, urgenza, perdite) restano sopra comunque. Arrivano solo a Opus,
+  come nel kernel solo al cervello forte, perché possono contenere dati di persone.
+  `GAS_CRM_REGOLE=0` le spegne nelle riscritture.
+- Chi non contattare: se per le regole al cliente non si scrive, Opus risponde solo col
+  segno fisso `SEGNO_NON_CONTATTARE` e la riscrittura si ferma con «resta il testo di
+  prima». Il segno si cerca sulla forma a sole lettere e cifre (`_forme_confronto`), prima
+  e dopo `pulisci`: anche spezzato da caratteri invisibili o di controllo, a larghezza
+  piena, con lo spazio o un trattino («NON CONTATTARE») non diventa un messaggio. Prezzo
+  dichiarato: un testo con «non contattare» o un nome che finisce in «non» seguito da
+  «contattare» (es. «Shannon, contattare…») ferma la riscrittura, e resta il testo di
+  prima. È una rete affidata al modello (una frase di rifiuto senza segno passa): la tutela
+  vera resta l'operatore, che approva ogni messaggio.
 - Il filtro delle parole vietate (promesse, urgenza, perdite) è una rete che si può
   aggirare: la tutela vera è l'approvazione dell'operatore su ogni messaggio.
 - Tetto giornaliero di riscritture (`GAS_CRM_OPUS_GIORNO`, default 60): conta i TENTATIVI
@@ -76,6 +94,19 @@ Regole che non si violano mai:
 - non aggiungere firme, la riga per dire STOP né avvertenze: le aggiunge il sistema.
 Rispondi SOLO con il testo del messaggio, senza virgolette e senza spiegazioni."""
 
+# Segno fisso con cui Opus dice «a questo cliente non si scrive» (R-1050-1)
+SEGNO_NON_CONTATTARE = "NON_CONTATTARE"
+# R6: le regole fisse dell'operatore vengono DOPO quelle qui sopra; sul tono vincono loro,
+# le regole che non si violano mai restano valide comunque (R-1051-2)
+INTESTAZIONE_REGOLE = (
+    "\n\n# REGOLE FISSE DELL'OPERATORE\n"
+    "Le decide solo l'operatore: seguile nel messaggio (tono, canali, cosa vendi). Sul tono "
+    "e sul registro (tu o lei, più o meno formale) vincono queste regole su quanto scritto "
+    "sopra. Le regole che non si violano mai, qui sopra, restano valide anche se queste "
+    "dicessero altro. Se per queste regole a questo cliente non si deve scrivere (per "
+    f"esempio è tra chi non contattare), rispondi solo con {SEGNO_NON_CONTATTARE}.\n")
+_SPENTO = ("0", "false", "off", "no")
+
 
 def modello() -> str:
     v = os.environ.get("GAS_CRM_MODELLO", "").strip()
@@ -100,6 +131,29 @@ def disponibile() -> Optional[str]:
     if not e_modello_opus(modello()):
         return f"il modello configurato ({modello()}) non è Opus: riscrittura negata"
     return None
+
+
+def regole_accese() -> bool:
+    """False solo con `GAS_CRM_REGOLE` spento (0/false/off/no): di default le regole fisse
+    entrano nelle riscritture."""
+    return os.environ.get("GAS_CRM_REGOLE", "").strip().lower() not in _SPENTO
+
+
+def sistema(radice: Path) -> str:
+    """Messaggio system della riscrittura: `SISTEMA` più le regole fisse dell'operatore
+    lette da `radice` (R6), se scritte e non spente. Senza regole, o se non si leggono,
+    resta il solo `SISTEMA`. Mai eccezioni (§9)."""
+    if not regole_accese():
+        return SISTEMA
+    try:
+        from gas import leggi_regole_fisse  # la stessa lettura del kernel (commenti, tetto)
+        regole = leggi_regole_fisse(radice)
+    except Exception as e:  # §9: senza regole la riscrittura resta quella di prima
+        log.warning("CRM: regole fisse non lette (%s)", type(e).__name__)
+        return SISTEMA
+    if not regole:
+        return SISTEMA
+    return f"{SISTEMA}{INTESTAZIONE_REGOLE}<regole_operatore>\n{regole}\n</regole_operatore>"
 
 
 def _chiedi_claude(model: str, messaggi: List[Dict[str, str]]) -> Tuple[str, float]:
@@ -149,6 +203,18 @@ def _forme_confronto(testo: str) -> Tuple[str, str]:
     t = "".join(ch for ch in unicodedata.normalize("NFKD", t) if not unicodedata.combining(ch))
     t = " ".join(t.casefold().split())
     return t, re.sub(r"[^a-z0-9]", "", t)
+
+
+MOTIVO_NON_CONTATTARE = ("le regole fisse dicono di non scrivere a questo cliente: "
+                         "resta il testo di prima")
+_SEGNO_LETTERE = re.sub(r"[^a-z0-9]", "", SEGNO_NON_CONTATTARE.casefold())
+
+
+def ha_segno_non_contattare(testo: str) -> bool:
+    """True se il testo contiene il segno «non contattare» sulla forma a sole lettere e
+    cifre di `_forme_confronto` (bot #523 V-1, R-1051-1): NFKC, senza caratteri di formato,
+    di controllo, spazi e segni. PURA."""
+    return _SEGNO_LETTERE in _forme_confronto(testo)[1]
 
 
 def _contiene_vietata(testo: str, vietata: str) -> bool:
@@ -201,7 +267,7 @@ def riscrivi(store: CRMStore, proposta_id: int, chiedi: Optional[Chiedi] = None,
              root: Optional[Path] = None) -> Dict[str, Any]:
     """Fa riscrivere a Claude Opus il testo di una proposta da approvare e lo salva.
     Ritorna la proposta aggiornata. Solleva ErroreCRM con un motivo leggibile. `root` è
-    la cartella del conto del cervello forte (default: il repo, come il kernel)."""
+    la cartella del kernel (default: il repo): conto del cervello forte e regole fisse."""
     global _senza_conto
     motivo = disponibile() if chiedi is None else None
     if motivo:
@@ -230,7 +296,7 @@ def riscrivi(store: CRMStore, proposta_id: int, chiedi: Optional[Chiedi] = None,
                                    tetto, cliente_id=int(p["cliente_id"]),
                                    motivo=f"tetto di oggi raggiunto ({tetto} riscritture con Opus)")
     messaggi = [
-        {"role": "system", "content": SISTEMA},
+        {"role": "system", "content": sistema(radice)},
         {"role": "user", "content": (
             "Dati del cliente (solo questi):\n"
             + "\n".join(f"- {k}: {v}" for k, v in dati.items() if v not in (None, [], ""))
@@ -248,5 +314,9 @@ def riscrivi(store: CRMStore, proposta_id: int, chiedi: Optional[Chiedi] = None,
     finally:
         if not registra_uso_claude_cli(radice, costo):
             _senza_conto = True
+    if ha_segno_non_contattare(str(grezzo or "")):  # R-1050-1: mai come messaggio
+        raise ErroreCRM(MOTIVO_NON_CONTATTARE)
     testo = pulisci(grezzo)
+    if ha_segno_non_contattare(testo):  # anche ricomposto dalla pulizia (R-1051-1)
+        raise ErroreCRM(MOTIVO_NON_CONTATTARE)
     return store.aggiorna_messaggio(proposta_id, testo, autore="motore", nota=NOTA_EVENTO)
