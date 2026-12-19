@@ -21,20 +21,20 @@
 
 ## §2 GIT DIFF --STAT (sessione)
 
-BASE = daaad1a9 (merge-base con main dopo il merge della #509 nel ramo).
+BASE = 4207fd6c (merge-base con main dopo il merge della #526 nel ramo).
 
 ```
- .claude/agents/memoria_revisore.md      |   5 +++++
+ .claude/agents/memoria_revisore.md      |  10 ++++++--
  .gitignore                              |   3 +++
- modules/telegram/bot.py                 | 212 ++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++------------
- reports/diff_sessione.md                |  17 +++++++----------
+ modules/telegram/bot.py                 | 212 +++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++---------
+ reports/diff_sessione.md                |  22 ++++++----------
  reports/handoff.md                      | n/d
- reports/stato_progetto.md               |   5 +++--
- reports/ultimo_report.md                |  22 ++++++++++------------
+ reports/stato_progetto.md               |   7 ++++--
+ reports/ultimo_report.md                |  33 +++++++++---------------
  scripts/telegram/LEGGIMI.md             |   3 ++-
- scripts/telegram/com.gas.telegram.plist |   6 ++++--
+ scripts/telegram/com.gas.telegram.plist |   6 +++--
  scripts/telegram/installa.sh            |   3 +++
- tests/test_unit_telegram_servizio.py    | 284 ++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+ tests/test_unit_telegram_servizio.py    | 284 ++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
 ```
 
 NB: la riga di `reports/handoff.md` porta `n/d` (il suo conteggio non è misurabile mentre si scrive) e la riga di totale è tolta (regola «n/d», decisione dell'operatore del 2026-10-24).
@@ -42,6 +42,8 @@ NB: la riga di `reports/handoff.md` porta `n/d` (il suo conteggio non è misurab
 ## §3 GIT LOG --ONELINE (sessione)
 
 ```
+2cf8120b Merge origin/main 4207fd6c (#526) in claude/telegram-offset-uscita (#529)
+e6ac3405 docs(fine-task): 4xx di getMe e riserve di bot e verifica esterna sulla #529
 70561850 fix(telegram): un 4xx di getMe non si tace mai (bot #529 V-1)
 b1b5662a docs(fine-task): report del bot Telegram con offset all'uscita e avvisi con tetto
 4b38973a Merge origin/main (#509) in claude/telegram-offset-uscita
@@ -133,6 +135,29 @@ Nessuna violazione del Wall of Shame: niente slicing della history, niente simul
 
 **Memoria**: in /tmp/claude-0/-home-user-Gas/bbb95bff-21f7-5fb1-9612-e74ec6e464ca/scratchpad/wtoff/.claude/agents/memoria_revisore.md ho aggiunto la riga contatore #1042-S e una lezione (429 transitorio; formato esatto del log da coprire con un test sul messaggio vero). Il file è modificato ma non stageato. Non ho lanciato commit_memoria_revisore.sh perché mi hai chiesto di non stageare: va committata col fine-task.
 
+Merge 2cf8120b (origin/main 4207fd6c, #526): review #1043-S-merge, verdetto integrale:
+
+## VERDETTO: APPROVATO CON RISERVE
+
+Review #1043-S-merge: merge staged di origin/main 4207fd6c (#526) dentro claude/telegram-offset-uscita, HEAD e6ac3405 (PR #529). Hash sha256 del diff staged: 50049a99. Prima di aggiungere la mia riga di memoria il worktree era uguale all'indice.
+
+Elementi esaminati:
+- `modules/telegram/bot.py:266` — `testo_da_vocale` importa `transcribe_audio` di stt, che dopo la #526 lancia `GroqSTTError(429)` quando il tetto è raggiunto. Rischio: eccezione non gestita. Esito: ok. Il 429 finisce nel ramo `except GroqSTTError` alle righe 290-292 e non c'è crash (vale §9). Il messaggio generico «Trascrizione non riuscita (Groq)» è già tracciato come R-1057-2, non è una novità di questo merge.
+- `modules/telegram/bot.py:2101` — risposta vocale con `synthesize_speech`, che ora può lanciare `ElevenLabsTTSError(429)` per il tetto. Rischio: crash dopo che il testo è già stato inviato. Esito: ok. L'`except Exception` manda l'avviso breve e ritorna.
+- `modules/telegram/bot.py:650` e `tests/test_unit_telegram_servizio.py:451` (V-1 del bot sulla #503: conferma dell'offset all'uscita e relativi test). Rischio: file del ramo alterati dal merge. Esito: ok. `git diff HEAD` su modules/telegram, sul test e su scripts/telegram dà 0 righe.
+- `tests/conftest.py:36` — nuovo autouse `_tetto_voce_isolato` (toglie i tetti, conto in una cartella finta). Rischio: interferenza con i test del ramo. Esito: ok. Il file di test del ramo non usa né `GAS_VOCE` né il conto della voce.
+- `.gitignore:85` — righe del ramo `.gas_telegram.avvisi.json*` presenti, più in coda le tre righe di main `.gas_voce_uso.json*`. Esito: ok, ci sono entrambe le parti.
+- File del solo main (`modules/voice/tetto.py`, stt.py, tts.py, `modules/gate/gate.py`, conftest, test voce e gate, roadmap): tutti uguali a MERGE_HEAD (verificato con `git diff --quiet MERGE_HEAD`).
+- Memoria del revisore: unione per righe. Base 2610 righe, +5 dal ramo, +15 da main = 2630 nell'indice, nessuna riga persa.
+- Stato: una sola riga «Ultimo aggiornamento», #526 segnata come mergiata, #507/#509/#518-#519 in «Su main». Nessun marcatore di conflitto.
+
+Riserve:
+- R-1043Sm-1 COSMETICA: riga vuota a fine `tests/test_unit_voice_tts.py`, segnalata da `git diff --check`. Arriva da main ed è uguale a MERGE_HEAD, quindi va sistemata su main e non qui.
+
+Rischio escluso: non ho rilanciato le suite. Mi fido dei vostri 314 passed (telegram_servizio + voice_stt + voice_tts) perché i file dei due lati non si sovrappongono. Comportamento sul Mac con il tetto acceso non verificato: qui non è riproducibile.
+
+Memoria: riga #1043-S-merge aggiunta in coda a /tmp/claude-0/-home-user-Gas/bbb95bff-21f7-5fb1-9612-e74ec6e464ca/scratchpad/wtoff/.claude/agents/memoria_revisore.md, solo nel worktree: non è nell'indice e non è committata (stato `MM`). Devi aggiungerla tu col merge.
+
 ## §5 DELTA TEST DEL MOTORE
 
 - `tests/test_unit_kernel.py` (come script): 1445 PASS, 0 FAIL (esecutore; gas.py non toccato, il file chiama run_bot).
@@ -141,18 +166,21 @@ Nessuna violazione del Wall of Shame: niente slicing della history, niente simul
 
 - Dopo 70561850: telegram_servizio 56 passed; telegram_voce + notte 518 passed (questa sessione). Mutante «tacere i 4xx»: 2 test falliscono.
 
+- Dopo il merge 2cf8120b: telegram_servizio + voice_stt + voice_tts 314 passed (questa sessione).
+
 ## §6 STATO CI
 
 Run sul ramo alla scrittura (`gh api repos/Gasss23/Gas/actions/runs?branch=claude/telegram-offset-uscita`):
 
 ```
-50426482146 verifica-bot b1b5662a completed cancelled
+50427336690 verifica-bot e6ac3405 completed success
+50427334326 CI e6ac3405 completed success
 50426481827 verifica-bot b1b5662a completed success
-50426449678 CI b1b5662a in_progress null
 ```
 
 - b1b5662a: verifica-bot neutral (APPROVATO CON RISERVE, decide l'operatore).
-- 70561850 e il commit di fine-task: run non ancora disponibili alla scrittura dell'handoff.
+- e6ac3405: CI verde, verifica-bot neutral (APPROVATO CON RISERVE, solo BASSE già nello stato).
+- 2cf8120b e il commit di fine-task: run non ancora disponibili alla scrittura dell'handoff.
 
 ## §7 RISERVE APERTE
 
