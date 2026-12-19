@@ -16,6 +16,17 @@
 - Quello che resta valido anche sul Mac: niente shell (niente pipe, redirezioni, `$(…)`), argomenti
   solo dentro la cartella di Gas, ambiente del processo ripulito dalle variabili con KEY, TOKEN,
   SECRET, PASSWORD, tetto di 60 secondi, modalità di prova a secco (`GAS_SHELL_MODE=dry_run`).
+- **Per il Mac c'è già lo strumento `manutenzione`** (`modules/manutenzione/__init__.py`, da
+  `reports/proposta_terminale_A.md`, scelta dell'operatore del 9/11): poche azioni con nome, senza
+  argomenti liberi.
+  - `stato_gas` (doctor) e `log_voce` sono libere, in sola lettura.
+  - `aggiorna_gas` (pull e installazione) e `riavvia_voce` (server voce e ascolto) vanno sempre alla
+    firma coi bottoni, mai a voce, mai di notte (23-7).
+  Questa proposta **non la cambia**: i comandi nella gabbia servono a provare il codice in una copia,
+  non a gestire il Mac.
+- **La strada B** di `reports/proposta_terminale_autonomia.md` (9/11, rimandata): Gas avvia
+  `claude -p` con la sua shell in una copia del repo, per i lavori di sviluppo. È un'alternativa per
+  la parte «programmarsi»; vedi il §2.
 - Garanzie che oggi dipendono dal fatto che `run_command` è spento, e che vanno **rifatte** se si
   riapre con un interprete come Python (`reports/mani_voce_piano.md` §7, passo 1bis):
   - il modello non può leggere la chiave privata della firma (`~/.config/gas/comandi_ed25519`);
@@ -35,11 +46,15 @@ diventa la gabbia del sistema operativo**, non la lista.
 | **C. Macchina virtuale Linux leggera** (Lima/Colima, OrbStack, oppure `container` di Apple sui Mac con chip Apple e macOS recente) | I comandi girano in un Linux dentro il Mac. | Riusa il recinto bwrap già scritto e provato. Isolamento più forte. Tetti di CPU e memoria della macchina. | Da installare (un'installazione = firma). 1-2 GB di memoria e qualche GB di disco. Più lenta ad avviarsi. I test girano su Linux, non su macOS: quello che dipende dal Mac (launchd, audio) non si prova. |
 | **D. Docker Desktop** | Come C, con i container. | Strumento noto. | Il più pesante; licenza a pagamento per le aziende grandi. |
 | **E. Sul server Netcup** (R5) | I comandi girano sul server, dove bwrap c'è. | Recinto già pronto. Il Mac resta pulito. | Il server non è ancora acceso. Sul Mac non cambia niente. |
+| **F. Strada B: `claude -p` con la sua shell in una copia** (proposta del 9/11) | Gas dà il lavoro di sviluppo a Claude Code, che lavora in una copia su un ramo nuovo. | Molto più bravo a programmare del giro di Gas. | Claude Code ha una shell vera e ha bisogno di rete verso Anthropic: la gabbia senza rete non basta. Servirebbe un filtro della rete, per esempio il proxy filtrante che Gas ha già per il web (`modules/web/proxy.py`). Le regole d'uso dell'abbonamento vanno riverificate sulla pagina ufficiale (CLAUDE.md §2). |
 
-**Raccomandazione: A (Seatbelt) subito, con i tetti del §3 e la copia di lavoro del §5. B come
-rinforzo quando l'operatore ha 10 minuti da amministratore. C solo se un giorno Apple toglie
-Seatbelt o serve più isolamento.** A è l'unica che non chiede installazioni, ed è lo stesso tipo di
-gabbia che usano gli agenti a riga di comando sul Mac.
+**Raccomandazione: A (Seatbelt) insieme a B (utente separato), con i tetti del §3 e la copia di
+lavoro del §5.** A è l'unica che non chiede installazioni, ed è lo stesso tipo di gabbia che usano
+gli agenti a riga di comando sul Mac. B serve davvero, non solo come rinforzo: senza un utente
+separato un processo può uscire dal gruppo e sfuggire ai tetti e allo STOP (§3). Quindi l'utente
+separato va creato **prima** della fetta che offre i comandi al modello.
+C solo se un giorno Apple toglie Seatbelt o serve più isolamento. F dopo, con una proposta sua, come
+già raccomandato il 9/11: prima si prova la gabbia sui test.
 
 ### Profilo della gabbia (A)
 
@@ -64,15 +79,23 @@ gabbia che usano gli agenti a riga di comando sul Mac.
 
 ## 3. I tetti
 
-Seatbelt non limita le risorse. I tetti li mette il codice di Gas, che lancia ogni comando in un
-**gruppo di processi suo** e lo uccide tutto insieme (figli e nipoti compresi) quando sfora.
+Seatbelt non limita le risorse. I tetti li mette il codice di Gas.
+
+- **Senza utente separato** Gas lancia ogni comando in un gruppo di processi suo e lo uccide tutto
+  insieme quando sfora. Ma un processo nella gabbia (per esempio Python) può uscire dal gruppo con
+  `setsid` e sfuggire così a misura, uccisione e STOP, restando vivo dopo la fine del comando, sempre
+  dentro Seatbelt ma senza tetti. Si può ridurre, cercando dopo ogni comando e allo STOP i processi
+  rimasti con la cartella di lavoro nella copia, ma non chiudere.
+- **Con l'utente separato** (opzione B) il problema si chiude: tutti i processi di quell'utente si
+  contano e si uccidono insieme, ovunque siano finiti, e il limite di processi del sistema
+  (`RLIMIT_NPROC`) vale per quell'utente.
 
 | Tetto | Proposta | Come |
 |---|---|---|
 | Tempo per comando | 60 s di base, 15 minuti per i test (la suite del kernel ne chiede alcuni) | orologio del kernel, poi uccisione del gruppo |
 | CPU per comando | uguale al tempo | limite del sistema (`RLIMIT_CPU`) |
 | Memoria per comando | 2 GB in tutto il gruppo | misura ogni mezzo secondo e uccisione: su macOS i limiti di memoria del sistema non sono affidabili |
-| Processi per comando | 64 nel gruppo | misura e uccisione; con l'utente separato (B) anche il limite del sistema |
+| Processi per comando | 64 | limite del sistema per l'utente separato (`RLIMIT_NPROC`), più la misura |
 | File scritti | 100 MB a file, 2 GB per la copia | limite del sistema (`RLIMIT_FSIZE`) e controllo della cartella |
 | Uscita al modello | 20 000 caratteri; il resto in un file della copia | taglio nel kernel |
 | Comandi per turno | 5 (dentro il tetto di 10 giri di `run_turn`) | contatore del turno |
@@ -83,13 +106,17 @@ Seatbelt non limita le risorse. I tetti li mette il codice di Gas, che lancia og
 Gas manda «mi sono fermato: il comando X dà sempre l'errore Y». Restano i salvavita che ci sono già:
 il tetto del forte (25% del limite settimanale al giorno), le 10 chiamate per turno e l'ora per compito.
 
-Rischio residuo dichiarato: una «fork bomb» molto veloce può superare i 64 processi tra due misure.
-La ferma il tetto di CPU, e del tutto l'utente separato (B).
+Rischi residui dichiarati:
+- una «fork bomb» (un processo che si copia all'infinito) **non la ferma il tetto di CPU**, che vale
+  per un processo alla volta: tanti processi piccoli ne consumano poca ciascuno. La ferma il limite di
+  processi dell'utente separato; senza utente separato resta solo la misura, che può arrivare tardi;
+- senza utente separato, la fuga dal gruppo descritta sopra.
+Per questo l'utente separato è un requisito della fetta 3, non un'aggiunta facoltativa.
 
 ## 4. La chiave di arresto
 
-1. **File STOP**: se esiste `~/Gas/STOP`, nessun comando parte e quello in corso viene ucciso entro un
-   secondo. L'operatore lo crea con un comando:
+1. **File STOP**: se esiste `~/Gas/STOP`, nessun comando parte e vengono uccisi entro un secondo
+   tutti i processi dell'utente separato (anche quelli usciti dal gruppo). L'operatore lo crea con un comando:
    ```
    touch ~/Gas/STOP
    ```
@@ -138,21 +165,27 @@ La ferma il tetto di CPU, e del tutto l'utente separato (B).
 Libero, senza firma (principio dell'autonomia del 19-10: interno e reversibile): tutto quello che
 succede dentro la copia di prova, dentro i tetti.
 
+**La notte.** Oggi valgono due regole: «di notte solo proposte» (R10 della roadmap) e «mai di notte»
+per le azioni di `manutenzione` che cambiano Gas (scelta del 9/11). Il lavoro nella copia non le
+contraddice: non tocca Gas vero né `main` e produce solo una proposta (il diff), che si firma di
+giorno. Fuori dalla copia di notte resta tutto vietato, come oggi.
+
 ## 7. Come costruirla (dopo le decisioni)
 
 | # | Fetta | Rischio |
 |---|---|---|
 | 1 | Questa proposta | — |
-| 2 | Profilo Seatbelt e sonda all'avvio, doctor che dice OK o KO. Nessun comando offerto al modello. Prova sul Mac con l'operatore. | basso |
-| 3 | Copia di prova, `run_command` nella gabbia con una lista minima: Python del venv con pytest; `git status`, `diff` e `log` nella copia. Più tetti e chiave di arresto. | **alto**: fetta di sicurezza, con revisore, verifica esterna e secondo passaggio |
+| 2 | Profilo Seatbelt e sonda all'avvio, doctor che dice OK o KO. Nessun comando offerto al modello. Prova sul Mac con l'operatore, che crea anche l'utente separato (passi scritti nella fetta: servono i permessi da amministratore). | basso |
+| 3 | Copia di prova, `run_command` nella gabbia e come utente separato, con una lista minima: Python del venv con pytest; `git status`, `diff` e `log` nella copia. Più tetti e chiave di arresto. Requisito: niente processi fuori controllo (fuga dal gruppo e fork bomb chiuse dall'utente separato, §3). | **alto**: fetta di sicurezza, con revisore, verifica esterna e secondo passaggio |
 | 4 | `write_file` confinato alla copia, diff ed esito all'operatore, firma | medio |
 | 5 | Dal diff firmato alla PR (secondo la decisione 6) | medio |
-| 6 | Se servono: strumenti fissi in Python per lo stato del Mac (servizi di Gas accesi, spazio disco, ultime righe dei log), invece di comandi di sistema liberi | basso |
+| 6 | Se servono: azioni nuove dentro `manutenzione`, alle sue regole del 9/11 (per esempio servizi di Gas accesi, spazio disco), invece di comandi di sistema liberi | basso |
+| 7 | Strada B (`claude -p` nella copia, con la rete filtrata), con una proposta sua, dopo qualche settimana di gabbia senza problemi | medio |
 
 ## 8. Decisioni che spettano all'operatore
 
-1. **Gabbia**: Seatbelt (raccomandato), oppure macchina virtuale Linux. Poi più avanti l'utente
-   separato come rinforzo: sì o no?
+1. **Gabbia**: Seatbelt più un utente macOS separato (raccomandato: l'utente separato serve a
+   chiudere la fuga dei processi dai tetti, §3), oppure macchina virtuale Linux.
 2. **Dove lavora Gas**: solo in una copia (raccomandato), oppure anche nella cartella vera `~/Gas`.
 3. **Rete nella gabbia**:
    - nessuna (raccomandato per partire);
@@ -164,11 +197,15 @@ succede dentro la copia di prova, dentro i tetti.
    - la patch va nella richiesta di sviluppo (issue del repo privato) e la PR la apre l'esecutore o M1
      (raccomandato: nessun permesso nuovo a Gas);
    - oppure Gas spinge un ramo suo con un token dedicato, che oggi non esiste.
-7. **Comandi fuori dalla copia** (stato dei servizi, riavvio di un servizio di Gas):
-   - strumenti fissi in Python (raccomandato);
-   - il riavvio dei servizi di Gas libero o a firma?
-8. **Quando**: anche di notte e nei compiti in sottofondo, dentro i tetti (raccomandato), oppure solo
-   con l'operatore sveglio.
+7. **Comandi fuori dalla copia**: oggi c'è `manutenzione`, con la scelta del 9/11 (stato e log
+   liberi; aggiornamento e riavvio della voce a firma, mai a voce, mai di notte). Raccomandazione:
+   confermarla così com'è; le azioni nuove (servizi accesi, spazio disco) si aggiungono lì, alle
+   stesse regole. Se l'operatore vuole i riavvii liberi, è una modifica di quella scelta.
+8. **Quando**: anche di notte e nei compiti in sottofondo, ma solo nella copia e dentro i tetti
+   (raccomandato: è preparare proposte, coerente con «di notte solo proposte», vedi la fine del §6),
+   oppure solo con l'operatore sveglio. Fuori dalla copia di notte resta tutto vietato.
+9. **Strada B** (`claude -p` nella copia): dopo la gabbia, con una proposta sua (raccomandato, come
+   il 9/11), oppure subito.
 
 **Da verificare sul Mac prima della fetta 2** (l'operatore lancia e incolla l'output):
 ```
