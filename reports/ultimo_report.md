@@ -7,6 +7,8 @@
 
 ## Esito
 
+- **Riallineamento a main e1388d9b (19-12, «Mergia tutte» dell'operatore)**: `FATTO` — merge 86c07a2c, conflitti solo in report, memoria e .gitignore; review #1035-S-merge APPROVATO CON RISERVE (R-1035Sm-1 COSMETICA, corretta). Test telegram* 250 passed; telegram* + sottofondo + crm 849 passed (revisore).
+
 - **Plist `com.gas.telegram`**: `FATTA` — avvio con `caffeinate -s -w` e `exec` del python di `.venv` dalla cartella di Gas; RunAtLoad; KeepAlive solo dopo un'uscita anomala, al più ogni 30 s; `ExitTimeOut` 120 s; log in `~/Library/Logs/gas-telegram.log`. Il token NON è nel plist né negli argomenti: `gas.py` lo legge dal `.env`.
 - **`installa.sh`, `spegni.sh`, `LEGGIMI.md`**: `FATTA` — controlli del `.env` senza stampare segreti, lista bianca della cartella, stop se c'è un bot acceso a mano, bootout/bootstrap, controllo finale sul log.
 - **Un solo bot per cartella**: `FATTA` — lucchetto `flock` su `.gas_telegram.lock`; il secondo bot esce con codice 3 prima di toccare la rete; §9 se `flock` manca.

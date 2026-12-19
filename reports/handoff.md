@@ -24,18 +24,18 @@
 
 ## §2 GIT DIFF --STAT (sessione)
 
-BASE = 1f654e1b (merge-base con main dopo il merge di #494, #505 e #504 nel ramo).
+BASE = e1388d9b (merge-base con main dopo il merge del 19-12, «Mergia tutte» dell'operatore).
 
 ```
- .claude/agents/memoria_revisore.md      |   7 +++++++
+ .claude/agents/memoria_revisore.md      |   9 ++++++++
  .claude/perimetro_review.txt            |   1 +
  .github/workflows/ci.yml                |   3 ++-
  .gitignore                              |   2 ++
  modules/telegram/bot.py                 | 100 +++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++--
- reports/diff_sessione.md                |  18 +++++++++-------
+ reports/diff_sessione.md                |  19 +++++++++++------
  reports/handoff.md                      | n/d
  reports/stato_progetto.md               |  10 ++++-----
- reports/ultimo_report.md                |  32 ++++++++++++++++------------
+ reports/ultimo_report.md                |  38 +++++++++++++++++++++-------------
  scripts/telegram/LEGGIMI.md             |  35 +++++++++++++++++++++++++++++++
  scripts/telegram/com.gas.telegram.plist |  50 ++++++++++++++++++++++++++++++++++++++++++++
  scripts/telegram/installa.sh            | 198 +++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
@@ -48,6 +48,8 @@ NB: la riga di `reports/handoff.md` porta `n/d` (il suo conteggio non è misurab
 ## §3 GIT LOG --ONELINE (sessione)
 
 ```
+86c07a2c Merge origin/main e1388d9b in claude/telegram-launchd (#503)
+a2c83712 docs(fine-task): handoff della #503 aggiornato davvero dopo il merge di main
 396c8951 docs(fine-task): handoff della #503 dopo il merge di main (#494, #505, #504)
 58578c87 Merge origin/main (#494, #505, #504) in claude/telegram-launchd
 909b49fd docs(fine-task): handoff della #503 dopo il delta su lucchetto e attesa
@@ -213,27 +215,62 @@ Review #1026-TG-merge. Ho controllato il merge in corso di origin/main 1f654e1b 
 
 **Memoria**: ho aggiunto la riga `#1026-TG-merge — 2026-12-18 — APPROVATO — … — nessuna lezione nuova` in /tmp/claude-0/-home-user-Gas/bbb95bff-21f7-5fb1-9612-e74ec6e464ca/scratchpad/wttg/.claude/agents/memoria_revisore.md. È in stage; come richiesto non ho fatto commit e non ho lanciato commit_memoria_revisore.sh.
 
+Merge 86c07a2c (origin/main e1388d9b): review #1035-S-merge, verdetto integrale:
+
+## VERDETTO: APPROVATO CON RISERVE
+
+Review #1035-S-merge. Oggetto: il merge di origin/main e1388d9b dentro claude/telegram-launchd a2c83712 (PR #503, base comune 1f654e1b), messo in staging ma non ancora committato. Worktree: /tmp/claude-0/-home-user-Gas/bbb95bff-21f7-5fb1-9612-e74ec6e464ca/scratchpad/wttg.
+
+Ho letto CLAUDE.md (sezione 5), reports/stato_progetto.md e .claude/agents/memoria_revisore.md dal worktree.
+
+**Controlli meccanici sul merge**
+- Ogni file toccato solo da main è identico a MERGE_HEAD (`git diff --cached --quiet MERGE_HEAD`).
+- Ogni file toccato solo dal ramo è identico a HEAD: perimetro, ci.yml, scripts/telegram/*, tests/test_unit_telegram_servizio.py.
+- Su modules/telegram/bot.py le modifiche dei due lati compaiono identiche nel risultato fuso: confrontate base→main contro HEAD→indice, e base→ramo contro MERGE_HEAD→indice; differiscono solo le righe `index` dei diff.
+- Nessun marcatore di conflitto nei file in staging.
+- `git diff --cached --check` segnala solo righe vuote in fondo a 3 file di test di main: vengono già così da main, quindi non le ha introdotte il merge.
+
+**Elementi esaminati**
+- modules/telegram/bot.py:730 — `_giro_del_bot`, avvolto da `run_bot` (lucchetto e SIGTERM che diventa Ctrl-C). Rischio: che main abbia toccato le stesse funzioni, le uscite o i segnali. Main non tocca né `run_bot`, né `_giro_del_bot`, né `_chiudi_voce`, né i segnali. — ok
+- modules/telegram/bot.py:1244 e modules/telegram/bot.py:1264 — i nuovi comandi `/coda` e `/fida` di main dentro `_handle_update` (modules/telegram/bot.py:1153). Rischio: che una cattura troppo larga ingoi l'interruzione (KeyboardInterrupt) prodotta dal SIGTERM. C'è solo `except Exception`, quindi il SIGTERM esce come un Ctrl-C. Nel diff di main su gas.py, sottofondo e crm non compaiono nuove catture di `BaseException`, né `except:` nudi, né gestori di segnali. — ok
+- modules/sottofondo/__init__.py:1190 — contesto, file non toccato dal ramo. `avvia` lancia i compiti con `start_new_session=True`, quindi il gestore del SIGTERM del bot non passa al processo figlio. modules/sottofondo/__init__.py:1757: `killpg` viene chiamato solo nel processo del compito, che è capo del proprio gruppo. Rischio: che un `/ferma` dal bot, o la chiusura del compito, colpisca il bot servito da launchd. — ok
+- .github/workflows/ci.yml:139 — il file è uguale al ramo e lancia ancora tests/test_unit_telegram_servizio.py. — ok
+- .gitignore:84 e .gitignore:85 — `.gas_telegram.lock` (dal ramo) e `.gas_voce_buongiorno*` (da main) ci sono entrambi. Tutte le righe aggiunte dai due lati a .gitignore e a memoria_revisore.md sono presenti. I numeri di review doppi nella memoria (1016-1018, 1025/1032/1038) c'erano già su ciascun lato. — ok
+- reports/stato_progetto.md:4 e reports/stato_progetto.md:5 — dopo l'unione ci sono due righe «Ultimo aggiornamento». Inoltre il paragrafo di reports/stato_progetto.md:98, venuto dal ramo, dice ancora «aperte #503, #504, #505, #413». — riserva R-1035Sm-1 COSMETICA (file fuori dal perimetro): tenere una sola riga di aggiornamento e togliere o aggiornare l'elenco vecchio delle PR aperte.
+
+**Test**: telegram* + sottofondo + crm, **849 passed**. `py_compile` di bot.py e gas.py OK.
+
+**Rischi esclusi**
+- Il comportamento sul Mac con launchd vero (bootout, SIGKILL al gruppo dopo ExitTimeOut, compiti in sottofondo che sopravvivono allo spegnimento del bot) non è verificato, perché non si riproduce qui. Le riserve già aperte R-1018TG e R-1021TG restano invariate.
+- Non ho ri-revisionato il codice di main (gas.py, voce, crm, notte, ingest): era già passato con le sue PR. Ho controllato solo che sia uguale a MERGE_HEAD.
+- Non ho lanciato la suite completa: girano solo le suite dei file a rischio di interazione.
+
+**Memoria**: ho aggiunto la riga contatore #1035-S-merge e una lezione in coda a /tmp/claude-0/-home-user-Gas/bbb95bff-21f7-5fb1-9612-e74ec6e464ca/scratchpad/wttg/.claude/agents/memoria_revisore.md. Il file non è in staging (stato `MM`). **Non ho lanciato scripts/commit_memoria_revisore.sh**: durante un merge in corso, `git commit -o` committerebbe il merge a metà. Va messo in staging con il commit di merge, oppure committato subito dopo.
+
 ## §5 DELTA TEST DEL MOTORE
 
 - `tests/test_unit_kernel.py` (come script): 1400 PASS, 0 FAIL, compresi T46, T47 e T77q su `run_bot` (revisore #1018-TG e #1020-TG-merge).
 - Dopo il delta 3931bce3: `tests/test_unit_telegram_servizio.py` 37 passed.
 - `tests/test_unit_telegram_servizio.py` (nuovo, 36) + `tests/test_unit_telegram_voce.py`: 215 passed dopo il merge della #502; `tests/test_unit_notte.py`: 279 passed.
 
+- Dopo il merge 86c07a2c: test_unit_telegram* 250 passed (questa sessione); telegram* + sottofondo + crm 849 passed (revisore #1035-S-merge).
+
 ## §6 STATO CI
 
 Run sul branch al momento della scrittura (`gh api repos/Gasss23/Gas/actions/runs?branch=claude/telegram-launchd`):
 
 ```
-50241557819 verifica-bot 396c8951 in_progress null
-50241554582 CI 396c8951 in_progress null
-50228687689 verifica-bot 909b49fd completed success
+50241636494 verifica-bot a2c83712 completed success
+50241634132 CI a2c83712 completed success
+50241557819 verifica-bot 396c8951 completed cancelled
 ```
 
-- 909b49fd (fine-task precedente): unit-suite e handoff-check success, verifica-bot neutral (tocca ci.yml).
-- 58578c87 e 396c8951: pushati insieme; run (se presente sopra) su 396c8951.
-- Commit di fine-task: run non ancora disponibile alla scrittura dell'handoff.
+- a2c83712 (fine-task precedente): CI verde, verifica-bot neutral (tocca ci.yml).
+- 86c07a2c e il commit di fine-task: run non ancora disponibili alla scrittura dell'handoff.
 
 ## §7 RISERVE APERTE
+
+- R-1035Sm-1 COSMETICA (due righe «Ultimo aggiornamento» ed elenco vecchio delle PR aperte nello stato dopo il merge): corretta nel commit di fine-task.
 
 - Bot su 909b49fd (BASSE, per la PR dopo il merge, decisione di M1): V-1 un SIGTERM a metà di un update lo fa riconsegnare alla ripartenza (risposta doppia, un'azione può ripetersi: offset da confermare all'uscita); V-2 con getMe che fallisce a lungo il servizio riparte ogni 30 s e scrive nel log senza tetto.
 

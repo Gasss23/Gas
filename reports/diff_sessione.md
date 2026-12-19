@@ -14,3 +14,5 @@ File toccati (`git diff --stat 90134ecf..HEAD`):
 - `reports/ultimo_report.md`, `reports/handoff.md`, `reports/diff_sessione.md`: report di fine task.
 
 Nota: questo file si riscrive a ogni sessione; la storia completa sta in git.
+
+Aggiornamento 19-12: merge di origin/main e1388d9b (86c07a2c); `.gitignore` con `.gas_telegram.lock` e `.gas_voce_buongiorno*`; stato ripulito (una riga di aggiornamento, elenco vecchio tolto).
