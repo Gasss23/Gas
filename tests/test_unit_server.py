@@ -103,6 +103,9 @@ def test_unita_direttive_chiave(tmp_path: Path) -> None:
                  "ExecStart=/home/gas/Gas/.venv/bin/python gas.py telegram",
                  "Restart=always", "OnFailure=gas-allarme@%n.service", "MemoryMax=4G",
                  "StartLimitIntervalSec=0", "KillMode=process",
+                 # #503 V-1: tempo per chiudere la voce dopo il SIGTERM; codice 3 = un altro
+                 # bot già acceso, non è un crollo (niente allarme)
+                 "TimeoutStopSec=120", "SuccessExitStatus=3",
                  "WantedBy=multi-user.target"):
         assert riga in tg.splitlines(), f"manca «{riga}» nel servizio Telegram"
     notte = (tmp_path / "gas-notte.service").read_text().splitlines()
