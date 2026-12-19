@@ -8,6 +8,7 @@
 
 - **Fatti sul Mac del 19-12 pomeriggio nello stato** (CLAUDE.md §3 «Fatti sul Mac»): `FATTA` — riavvii di server voce (`com.gas.voce.server`), ascolto e CRM senza errori sul codice e1388d9b; bot Telegram trovato spento, primo riavvio fallito per `Connection reset by peer` (rete), secondo riuscito; `/clear` e `/coda` hanno risposto.
 - **«Pull e riavvii» e riga «Sul Mac il codice è a…» aggiornate**: `FATTA` — riavvii del pomeriggio da rifare dopo il pull; nell'elenco di cosa porta il pull anche #529 e #530.
+- **#529 segnata tra le mergiate** (V-1 BASSA del bot sulla PR #531): `FATTA` — riga in «Su main» con 5942deaf, tolta da «PR aperte», riserve e verdetto finale del bot su 36e2811a portati in «Riserve aperte»; titolo «Su main» fino a 5942deaf.
 
 Review: nessun file del perimetro toccato, revisore non richiesto.
 
