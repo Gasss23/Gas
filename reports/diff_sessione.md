@@ -1,11 +1,8 @@
-# Diff di sessione — 2026-12-18 — fonti web della conoscenza rifinite (PR #527)
+# Diff di sessione — 2026-12-19 — Mac portato a e1388d9b: fatti sul Mac e riavvii che restano (chat CRM)
 
-File toccati (`git diff --stat 1bec0e71..HEAD`, base = main dopo il merge della #524):
+File toccati (`git diff --stat e1388d9b..HEAD`, base = main dopo il merge della #527):
 
-- `tools/ingest_knowledge.py`: etichetta dentro il tetto dei pezzi (con pavimento), finte intestazioni neutralizzate su ogni pezzo dopo il taglio, lettore che solleva gestito, note del lettore solo in fondo e intere, origine ripulita, avviso di troncamento coi due tetti, docstring coi limiti.
-- `tests/test_unit_ingest_fonti.py`: 9 test nuovi (tetto, finte intestazioni anche dopo il taglio, lettore che solleva, note, origine, pagina allungata o accorciata, pavimento) e due ritocchi.
-- `.claude/agents/memoria_revisore.md`: righe #1060, #1061.
-- `reports/stato_progetto.md`: voce del ramo nelle riserve aperte.
+- `reports/stato_progetto.md`: intestazione; riga «Sul Mac il codice è a…» portata a e1388d9b; «PR aperte» ricontrollate via API il 19-12; verdetto finale del bot sulla #500 (V-1 BASSA, V-2 COSMETICA) nella riga della #493; «Pull e riavvii» riscritta corta (restano solo i riavvii, in ordine); in «Fatti sul Mac» la riga del 19-12 (pull, terza stash, ascolto, etichetta sbagliata del server voce, bot Telegram) e la stash nuova nella riga di Git.
 - `reports/ultimo_report.md`, `reports/handoff.md`, `reports/diff_sessione.md`: report di fine task.
 
 Nota: questo file si riscrive a ogni sessione; la storia completa sta in git.
