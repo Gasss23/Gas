@@ -283,10 +283,12 @@ def cmd_cliente(a: argparse.Namespace) -> int:
 
 def cmd_posizione(a: argparse.Namespace) -> int:
     st = _store(a.demo)
-    pid = st.apri_posizione(a.cliente, _servizio_da_codice(st, a.servizio), data=a.data)
-    if a.capitale:
-        st.registra_movimento(pid, "deposito", parse_importo(a.capitale), data=a.data,
-                              nota="capitale iniziale")
+    # analisi del 19-12: importo letto PRIMA e deposito nella stessa transazione dell'apertura
+    # (come la dashboard, V-3 bot #381): un capitale scritto male non lascia più la posizione
+    # aperta senza soldi
+    cents = parse_importo(a.capitale) if a.capitale else None
+    pid = st.apri_posizione(a.cliente, _servizio_da_codice(st, a.servizio), data=a.data,
+                            capitale_iniziale_cents=cents)
     print(f"Posizione #{pid} aperta.")
     return 0
 

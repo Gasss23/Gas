@@ -257,9 +257,19 @@ def valuta_cliente(d: analisi.Dati, cliente_id: int, regole: Regole,
     # servizio che gli rende di più nel mese di riferimento (citato nel messaggio)
     attuale = max(attive, key=lambda p: (p.profitto_per_mese.get(rif_mese, 0), -p.id), default=None)
     nome_attuale = str(d.servizi[attuale.servizio_id]["nome"]) if attuale else None
-    profitto_msg = attuale.profitto_per_mese.get(rif_mese, 0) if attuale else rif_profitto
-    if profitto_msg <= 0:
-        profitto_msg = rif_profitto
+    # analisi del 19-12: accanto al NOME di un servizio si cita solo il profitto di QUEL servizio
+    # nel mese di riferimento; prima finiva lì il profitto di un'altra posizione (anche in pausa
+    # o chiusa) e il messaggio diceva il falso sui soldi del cliente. ≤ 0 → testo neutro; e
+    # neutro anche quando non c'è un profitto da citare (scelta a mano, R-1068CRM-4).
+    if rif_profitto <= 0:
+        profitto_attuale = 0
+    elif attuale is not None:
+        profitto_attuale = max(attuale.profitto_per_mese.get(rif_mese, 0), 0)
+    else:
+        profitto_attuale = rif_profitto
+    # referral: nessun servizio nominato; prima il profitto del servizio migliore, se è zero
+    # quello di tutto il mese (un numero per segnaposto è una fetta a parte, R-1068CRM-1)
+    profitto_msg = profitto_attuale if profitto_attuale > 0 else rif_profitto
     if rif_profitto > 0:
         base_motivo = (f"{mese_label}: +{formatta_euro_tondo(rif_profitto)} di profitto"
                        + ("" if manuale else f" (soglia {formatta_euro_tondo(regole.soglia_cents)})")
@@ -332,7 +342,7 @@ def valuta_cliente(d: analisi.Dati, cliente_id: int, regole: Regole,
             tipo="cross_sell", livello=livello, motivo=motivo, valore_stimato_cents=stima,
             servizio_id=int(s["id"]),
             messaggio=componi("cross_sell", livello, str(cliente["nome"]), mese_label,
-                              profitto_msg, servizio_nuovo=str(s["nome"]),
+                              profitto_attuale, servizio_nuovo=str(s["nome"]),
                               servizio_attuale=nome_attuale, mese_in_corso=in_corso),
         )
 
@@ -361,7 +371,7 @@ def valuta_cliente(d: analisi.Dati, cliente_id: int, regole: Regole,
             tipo="aumento_capitale", livello=livello, motivo=motivo, valore_stimato_cents=stima,
             servizio_id=p.servizio_id, posizione_id=p.id,
             messaggio=componi("aumento_capitale", livello, str(cliente["nome"]), mese_label,
-                              p.profitto_per_mese.get(rif_mese, 0) or profitto_msg,
+                              max(p.profitto_per_mese.get(rif_mese, 0), 0) if rif_profitto > 0 else 0,
                               servizio_attuale=str(s["nome"]), aumento_cents=delta,
                               mese_in_corso=in_corso),
         )

@@ -1,8 +1,15 @@
-# Diff di sessione — 2026-12-19 — fatti sul Mac del pomeriggio: riavvii fatti, bot Telegram riacceso (chat CRM)
+# Diff di sessione — 2026-12-19 — analisi interna dei bug e correzioni del CRM (chat CRM, PR #533)
 
-File toccati (`git diff --stat 5942deaf..HEAD`, base = main dopo il merge della #529):
+File toccati (`git diff --stat 5b013e6f..HEAD`, base = main dopo il merge della #531):
 
-- `reports/stato_progetto.md`: intestazione; riga «Sul Mac il codice è a…» (riavvii fatti sul codice e1388d9b); «Pull e riavvii» (anche #529 e #530 nel pull, riavvii del pomeriggio da rifare dopo il pull); in «Fatti sul Mac» la riga del 19-12 pomeriggio (riavvii, bot spento, `Connection reset by peer` al primo avvio, `/clear` e `/coda` riusciti) e la frase «esito da confermare» tolta dalla riga del mattino; la #529 spostata da «PR aperte» a «Su main» (5942deaf) e le sue riserve, col verdetto finale del bot, in «Riserve aperte» (V-1 BASSA del bot sulla PR #531); titolo «Su main» fino a 5942deaf; poi le tre COSMETICHE del bot su 96d5d01b (punteggiatura dell'elenco, riga della #529 in «Riserve aperte» accorciata).
+- `modules/crm/motore.py`: accanto al nome di un servizio si cita solo il profitto di quel servizio nel mese di riferimento; profitto zero, o nessun profitto da citare, → testo neutro (cross_sell e aumento). Prima finiva lì il profitto di un'altra posizione, anche in pausa.
+- `modules/crm/__main__.py`: `posizione --capitale` legge l'importo prima e deposita nella stessa transazione dell'apertura.
+- `modules/crm/server.py`: copia giornaliera decisa su `time.time()` (orologio indietro → copia subito); `_leggi_json` risponde 411 a un corpo chunked senza segnarlo come letto, così la connessione si chiude.
+- `modules/crm/store.py`: chmod 0600 del database dopo l'init.
+- `tests/test_unit_crm.py`: 8 test nuovi (profitto per servizio, scelta a mano col mese in perdita, CLI, permessi, chunked, copia giornaliera con orologio avanti e indietro), un'asserzione in più nel test dell'aumento, `ultimo_backup` su `time.time()` in un test esistente.
+- `reports/analisi_bug_2026-12-19.md` (nuovo): elenco dei bug per zona con gravità, prova e correzione proposta.
+- `reports/bacheca.md`, `reports/stato_progetto.md`: notizia per le altre chat, PR #533 con le riserve e il verdetto della verifica esterna, voce in «Prossimi passi»; merge di main con la #532 di M1 (solo stato).
+- `.claude/agents/memoria_revisore.md`: righe delle review #1068-CRM e #1069-CRM.
 - `reports/ultimo_report.md`, `reports/handoff.md`, `reports/diff_sessione.md`: report di fine task.
 
 Nota: questo file si riscrive a ogni sessione; la storia completa sta in git.

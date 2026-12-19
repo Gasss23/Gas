@@ -419,6 +419,7 @@ def test_dopo_un_no_al_servizio_propone_aumento_di_capitale(st: CRMStore, orolog
     assert p is not None and p["tipo"] == "aumento_capitale" and p["posizione_id"] == pid
     assert p["livello"] == 2  # un no negli ultimi 90 giorni → più diretto
     assert "10.000 €" in p["messaggio"] and "Copy Oro" in p["messaggio"]
+    assert "+1.500 €" in p["messaggio"]  # R-1068CRM-2: il profitto del servizio, non il testo neutro
     # 50% di 20.000 € = 10.000 € × 3,83% × 25% = 95,75 €
     assert p["valore_stimato_cents"] == 9_575
     assert "ha detto no" in p["motivo"]
@@ -3997,7 +3998,7 @@ def test_guardiano_ogni_cambio_rimanda_dall_ultimo(tmp_path: Path, monkeypatch: 
     monkeypatch.setattr(server, "BACKUP_OGNI_S", 3600.0)
     monkeypatch.setattr(server, "_copia_giornaliera", lambda _s: None)
     stato = server.Stato(st, TOKEN, regole=REGOLE, scan_minuti=60)
-    stato.ultimo_backup = time.monotonic()  # niente copia all'avvio, che farebbe un giro spurio
+    stato.ultimo_backup = time.time()  # niente copia all'avvio, che farebbe un giro spurio
     g = threading.Thread(target=server._guardiano, args=(stato,), daemon=True)
     g.start()
     try:
@@ -4546,3 +4547,132 @@ def test_riserve_verifica_esterna_466_seconda(st: CRMStore) -> None:
         parse_importo("9" * 30)
     with pytest.raises(ErroreCRM, match="mancante"):
         parse_importo("  ")
+
+
+# ------------------------------------------- analisi del 19-12: correzioni del CRM
+
+
+def _due_copy(st: CRMStore) -> Tuple[int, int, int, int, int]:
+    """Cliente con Copy A e Copy B (10.000 € ciascuna dal 1° gennaio), commissione pagata su A."""
+    a = st.aggiungi_servizio("copy-a", "Copy A", "percentuale_profitto", commissione_bp=2500)
+    b = st.aggiungi_servizio("copy-b", "Copy B", "percentuale_profitto", commissione_bp=2500)
+    cid = st.aggiungi_cliente("Mario Rossi", telefono="+390000000091", consenso_marketing=True)
+    pa = st.apri_posizione(cid, a, data="2026-01-01", capitale_iniziale_cents=1_000_000)
+    pb = st.apri_posizione(cid, b, data="2026-01-01", capitale_iniziale_cents=1_000_000)
+    return a, b, cid, pa, pb
+
+
+def test_aumento_non_cita_il_profitto_di_un_altro_servizio(st: CRMStore) -> None:
+    """Analisi del 19-12 (MEDIA): A rende nei mesi chiusi, a giugno guadagna solo B. La proposta
+    di aumento su A non deve dire «con Copy A questo mese sei già a +1.500 €»."""
+    a, _b, _cid, pa, pb = _due_copy(st)
+    for giorno in ("2026-03-20", "2026-04-20", "2026-05-20"):
+        st.registra_movimento(pa, "profitto", 30_000, data=giorno)
+    st.registra_movimento(pa, "commissione", 7_500, data="2026-05-25")
+    st.registra_movimento(pb, "profitto", 150_000, data="2026-06-10")
+    esito = motore.scansiona(st, regole=REGOLE)
+    p = st.proposta(esito.create[0])
+    assert p is not None and p["tipo"] == "aumento_capitale" and p["servizio_id"] == a
+    assert "1.500" not in p["messaggio"]  # il profitto di B non finisce sotto il nome di A
+    assert "Copy A" in p["messaggio"] and "I risultati passati" not in p["messaggio"]  # testo neutro
+    assert "1.500 €" in p["motivo"]  # all'operatore il profitto del mese resta detto
+
+
+def test_cross_sell_non_cita_il_profitto_di_un_servizio_in_pausa(st: CRMStore) -> None:
+    """Analisi del 19-12 (MEDIA): il profitto di maggio è di B, poi messa in pausa. Il cross_sell
+    non deve dire «a maggio con Copy A hai chiuso a +1.500 €»."""
+    st.aggiungi_servizio("sala", "Sala Segnali", "fisso_mensile", commissione_fissa_cents=9_900)
+    _a, _b, _cid, pa, pb = _due_copy(st)
+    st.registra_movimento(pa, "commissione", 7_500, data="2026-05-25")
+    st.registra_movimento(pb, "profitto", 150_000, data="2026-05-20")
+    st.cambia_stato_posizione(pb, "in_pausa", data="2026-06-01")
+    esito = motore.scansiona(st, regole=REGOLE)
+    p = st.proposta(esito.create[0])
+    assert p is not None and p["tipo"] == "cross_sell"
+    assert "1.500" not in p["messaggio"] and "Copy A" in p["messaggio"]
+
+
+def test_cross_sell_cita_il_profitto_del_servizio_nominato(st: CRMStore) -> None:
+    """Il caso giusto resta com'era: il profitto è proprio del servizio nominato."""
+    srv = servizi_base(st)
+    cliente_contento(st, srv)
+    p = st.proposta(motore.scansiona(st, regole=REGOLE).create[0])
+    assert p is not None and p["tipo"] == "cross_sell"
+    assert "con Copy Oro hai chiuso a +1.500 €" in p["messaggio"]
+
+
+def test_cli_posizione_capitale_sbagliato_non_apre_la_posizione(
+        tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    """Analisi del 19-12: un capitale scritto male non lascia la posizione aperta senza soldi."""
+    from modules.crm import __main__ as cli
+    db = tmp_path / "crm.db"
+    s = CRMStore(db)
+    srv = servizi_base(s)
+    cid = s.aggiungi_cliente("Anna", telefono="+390000000092")
+    monkeypatch.setenv("GAS_CRM_DB", str(db))
+    assert cli.main(["posizione", "--cliente", str(cid), "--servizio", "oro",
+                     "--capitale", "10.000,5x"]) == 1
+    assert s.posizioni(cid) == []
+    assert cli.main(["posizione", "--cliente", str(cid), "--servizio", "oro",
+                     "--capitale", "10.000"]) == 0
+    assert [m["importo_cents"] for m in s.movimenti(cid)] == [1_000_000]
+    assert [p["servizio_id"] for p in s.posizioni(cid)] == [srv["oro"]]
+
+
+def test_db_del_crm_leggibile_solo_dal_proprietario(tmp_path: Path) -> None:
+    db = tmp_path / "crm.db"
+    CRMStore(db)
+    assert (db.stat().st_mode & 0o777) == 0o600
+    db.chmod(0o644)  # un DB già creato prima della correzione si sistema al primo avvio
+    CRMStore(db)
+    assert (db.stat().st_mode & 0o777) == 0o600
+
+
+def test_corpo_chunked_rifiutato_e_connessione_chiusa(avviato) -> None:
+    """Analisi del 19-12: un POST «chunked» non lascia il corpo da leggere come richiesta dopo."""
+    _, c, _ = avviato
+    nascosta = f"GET /api/sessione HTTP/1.1\r\nHost: 127.0.0.1:{c.porta}\r\n\r\n"
+    corpo = f"{len(nascosta):x}\r\n{nascosta}\r\n0\r\n\r\n".encode()
+    testa = (f"POST /api/login HTTP/1.1\r\nHost: 127.0.0.1:{c.porta}\r\nX-Gas-CRM: 1\r\n"
+             "Content-Type: application/json\r\nTransfer-Encoding: chunked\r\n\r\n").encode()
+    risposta = _risposte_su_un_socket(c.porta, testa + corpo)
+    assert _codici(risposta) == [b"411"]
+    assert b"Connection: close" in risposta
+
+
+@pytest.mark.parametrize("scarto", [-(24 * 3600.0) - 5, 3600.0])
+def test_copia_giornaliera_sull_orologio_vero(tmp_path: Path, monkeypatch: pytest.MonkeyPatch,
+                                              scarto: float) -> None:
+    """Analisi del 19-12: la copia si decide su time.time(), non sul monotonic che si ferma
+    quando il Mac dorme. Ultima copia «ieri» sull'orologio vero → copia subito; ultima copia
+    «nel futuro» (orologio tornato indietro, R-1068CRM-3) → copia subito anche lei."""
+    st = CRMStore(tmp_path / "crm.db")
+    copie: List[int] = []
+    monkeypatch.setattr(server, "_copia_giornaliera", lambda _s: copie.append(1))
+    monkeypatch.setattr(server, "SCHEDA_PRIMA_S", 3600.0)
+    stato = server.Stato(st, TOKEN, regole=REGOLE, scan_minuti=60)
+    stato.ultimo_backup = time.time() + scarto
+    g = threading.Thread(target=server._guardiano, args=(stato,), daemon=True)
+    g.start()
+    try:
+        limite = time.monotonic() + 5
+        while not copie and time.monotonic() < limite:
+            time.sleep(0.05)
+    finally:
+        stato.stop.set()
+        g.join(timeout=10)
+    assert copie and stato.ultimo_backup > time.time() - 60
+
+
+def test_scelta_a_mano_con_mese_in_perdita_testo_neutro(st: CRMStore) -> None:
+    """R-1068CRM-4: scelta a mano, mese del cliente in perdita (A +500, B -600): niente numeri
+    nel messaggio, come dice il motivo («nessun profitto recente da citare»)."""
+    st.aggiungi_servizio("sala", "Sala Segnali", "fisso_mensile", commissione_fissa_cents=9_900)
+    _a, _b, cid, pa, pb = _due_copy(st)
+    st.registra_movimento(pa, "profitto", 50_000, data="2026-06-10")
+    st.registra_movimento(pb, "perdita", 60_000, data="2026-06-12")
+    d = analisi.costruisci(st.fotografia(), st.oggi())  # type: ignore[arg-type]
+    dec = motore.valuta_cliente(d, cid, REGOLE, manuale=True)
+    assert dec.azione is not None, dec.esclusione
+    assert "500" not in dec.azione.messaggio and "Copy A" in dec.azione.messaggio
+    assert "mese in corso in perdita" in dec.azione.motivo
