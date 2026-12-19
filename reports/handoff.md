@@ -51,6 +51,7 @@ NB: la riga di `reports/handoff.md` porta `n/d` (il suo conteggio non è misurab
 ## §3 GIT LOG --ONELINE (sessione)
 
 ```
+7642bfe5 docs(fine-task): #507 riallineata a main 621226cd (dopo la #519)
 446dd95e Merge origin/main 621226cd in claude/voce-segnali-basse (#507)
 d2a67fa4 docs(fine-task): #507 riallineata a main 61c650b3, falso rosso del bot in bacheca
 0aaa6c04 Merge origin/main 61c650b3 in claude/voce-segnali-basse (#507)
@@ -243,36 +244,32 @@ Review #1037-S-merge: merge di origin/main 61c650b3 nel ramo claude/voce-segnali
 **Memoria**
 Ho aggiunto in coda a /tmp/claude-0/-home-user-Gas/bbb95bff-21f7-5fb1-9612-e74ec6e464ca/scratchpad/wtsig3/.claude/agents/memoria_revisore.md la riga contatore «#1037-S-merge — 2026-12-19 — APPROVATO CON RISERVE — …». Il file non è in staging (stato MM). Non ho lanciato commit_memoria_revisore.sh, perché col merge in corso committerebbe il merge a metà (lezione del #1035-S-merge). Nessuna lezione nuova.
 
-Merge 446dd95e (origin/main 621226cd, dopo la #519): review #1038-S-merge, verdetto integrale:
+Merge 446dd95e (origin/main 621226cd, dopo la #519): review #1038-S-merge, verdetto integrale (riemesso dal revisore con le citazioni dei file del ramo, dopo il rifiuto del gate B sulla prima stesura, che citava solo codice arrivato da main):
 
 ## VERDETTO: APPROVATO CON RISERVE
 
-Review #1038-S-merge: merge in corso (staged) di origin/main 621226cd dentro claude/voce-segnali-basse (PR #507). Base del merge: 61c650b3. Prima della review ho letto CLAUDE.md, lo stato del progetto e la mia memoria.
+Review #1038-S-merge, riemessa dopo il rifiuto del gate B. L'esito resta lo stesso. Oggetto: secondo riallineamento della PR #507, cioè il merge di origin/main 621226cd (#519, che contiene la #518) in claude/voce-segnali-basse. Il merge è il commit 446dd95e, base 61c650b3. Ho controllato anche HEAD 7642bfe5, che è il commit dei report.
 
-**Cosa ho controllato nel diff**
-- `modules/telegram/bot.py:906` — `comando_togli` di main (/togli). Rischio: che il merge l'abbia alterato o che tocchi file del ramo. Esito: ok. Il file nell'indice è identico a quello di main (MERGE_HEAD) e il ramo non l'aveva mai cambiato (HEAD = base). Lo stesso confronto (indice = MERGE_HEAD, HEAD = base) vale per gli altri 8 file di codice e test di main: `gas.py`, notte, sottofondo, il plist del sottofondo e 4 test. Il codice è quindi quello già revisionato con la #519.
-- `modules/sottofondo/__init__.py:1748` — `togli()` di main. Rischio: che il ramo e main si sovrappongano. Esito: ok. Main, dalla base in poi, non tocca nessun file del ramo: clients/voice/*, `scripts/server/systemd/gas-telegram.service.in`, `tests/test_unit_server.py`, `tests/test_unit_voice_server.py`.
-- `scripts/server/systemd/gas-telegram.service.in:21` e `scripts/server/systemd/gas-telegram.service.in:24` (contesto, file del ramo) — le righe `TimeoutStopSec=120` e `SuccessExitStatus=3` ci sono ancora. Esito: ok.
-- Report e memoria. Esito: ok, salvo le riserve sotto.
-  - handoff, ultimo_report e diff_sessione sono quelli del ramo (indice = HEAD).
-  - Nell'indice e nel worktree non resta nessun marcatore di conflitto.
-  - La bacheca aggiunge solo le due righe «Dopo il merge» di #518/#519.
-  - La memoria è un'unione dei due lati.
-  - Nello stato non vedo righe perse.
+**Cosa ho controllato**
+- `clients/voice/sessione_voce.py:43` — gestione di SIGTERM e SIGHUP durante `chiudi()`, che aspettano al più CHIUSURA_S prima di uscire. Rischio: che il merge abbia toccato o perso la logica di chiusura del ramo. Esito: ok. Il file è identico tra il genitore del ramo (446dd95e^1) e HEAD, e main dalla base 61c650b3 non lo tocca.
+- `scripts/server/systemd/gas-telegram.service.in:21` e `scripts/server/systemd/gas-telegram.service.in:24` — `TimeoutStopSec=120` e `SuccessExitStatus=3` della unit del bot sul server. Rischio: che il merge le cancelli (la bacheca chiedeva di tenerle). Esito: ok. Ci sono ancora, e il file è intatto rispetto al genitore del ramo.
+- `tests/test_unit_server.py:108` — il test che controlla quelle due righe nella unit. Rischio: test perso o cambiato. Esito: ok, il file è intatto.
+- `tests/test_unit_voice_server.py:2966` — `test_chiudi_una_sessione_o_tutte`. Rischio: che il merge perda le aggiunte del ramo fatte con la #1037-S-merge. Esito: ok. Il file è identico al genitore del ramo, e main dalla base non lo tocca.
+- `clients/voice/ascolto.py` e `clients/voice/browser_server.py` non hanno diff tra 446dd95e^1 e HEAD. Esito: ok.
+- Contesto (file del merge fuori dal diff di sessione): `modules/telegram/bot.py:906` (`comando_togli`) e `modules/sottofondo/__init__.py:1748` (`togli`) sono identici a MERGE_HEAD. Lo stesso vale per gli altri file di codice e test di main (gas.py, notte, sottofondo, plist, 4 test), che il ramo non aveva toccato: sono la head della #519 già revisionata.
+- handoff, ultimo_report e diff_sessione erano quelli del ramo al momento del merge. Non resta nessun marcatore di conflitto. Nella bacheca entrano solo le due righe «Dopo il merge» di #518 e #519. La memoria è l'unione dei due lati.
 
 **Riserve**
-- R-1038Sm-1 BASSA: nella sezione «PR aperte» `reports/stato_progetto.md:105-106` elenca ancora #518 e #519 come aperte. Sono mergiate in 621226cd («Merge pull request #519»). Le righe vengono da main.
-- R-1038Sm-2 COSMETICA: la riga «Ultimo aggiornamento» (`reports/stato_progetto.md:4`) è quella di main («PR #519 … aggiornata con main …»). Non dice che la #519 è mergiata né che la #507 è stata riallineata a 621226cd.
-- Le tre righe #504 (`reports/stato_progetto.md:144`, `:146`, `:148`) erano già in HEAD: il merge non le ha introdotte, quindi non sono una riserva nuova.
+- **R-1038Sm-1 BASSA**: `reports/stato_progetto.md:105-106` elenca ancora #518 e #519 come aperte, ma sono mergiate in 621226cd. Le righe vengono da main.
+- **R-1038Sm-2 COSMETICA**: la riga «Ultimo aggiornamento» in `reports/stato_progetto.md:4` è quella di main. Non dice né il merge della #519 né il riallineamento della #507. Non ho ricontrollato se il commit dei report 7642bfe5 l'abbia già corretta.
+- Le tre righe sulla #504 in `reports/stato_progetto.md:144`, `reports/stato_progetto.md:146` e `reports/stato_progetto.md:148` erano già in HEAD prima del merge. Il merge non le ha introdotte.
 
 **Cosa non ho verificato**
-- Non ho rilanciato i test. Mi fido dei tuoi (300 passed, 2 skipped). Il codice di main è byte per byte la head della #519 già revisionata, quindi la sua suite non cambia.
-- Non ho verificato il comportamento sul Mac o sul server: non è riproducibile qui.
+- Non ho rilanciato i test. Mi baso sui tuoi: 300 passed, 2 skipped. Il codice del ramo è identico byte per byte a prima del merge, e quello di main è la head della #519.
+- Non ho controllato il comportamento della unit systemd sul server e del bot sul Mac: non si può riprodurre qui.
+- Del commit dei report 7642bfe5 ho controllato solo che non tocchi i file di codice del ramo, non il suo testo.
 
-**Memoria**
-- Ho aggiunto in coda a /tmp/claude-0/-home-user-Gas/bbb95bff-21f7-5fb1-9612-e74ec6e464ca/scratchpad/wtsig3/.claude/agents/memoria_revisore.md la riga #1038-S-merge e una lezione: confrontare le «PR aperte» con `git log MERGE_HEAD`.
-- Il file non è in staging e non l'ho committato, perché il merge è in corso.
-- Un mio Bash con un heredoc è stato bloccato dall'hook del gate review: ho riscritto la memoria con Edit. Sul diff staged non è cambiato nulla.
+La riga #1038-S-merge è già in memoria nel worktree: non l'ho committata e non ho toccato altri file.
 
 ## §5 DELTA TEST DEL MOTORE
 
