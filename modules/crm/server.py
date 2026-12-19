@@ -140,7 +140,7 @@ class Stato:
         self.scan_richiesta = threading.Event()
         self.ultimo_avviso = 0.0
         self.scan_lock = threading.Lock()
-        self.ultimo_backup = 0.0  # monotonic: il guardiano fa una copia all'avvio e ogni giorno
+        self.ultimo_backup = 0.0  # time.time(): il guardiano fa una copia all'avvio e ogni giorno
         self.scheda_thread: Optional[threading.Thread] = None  # decisione 22, R-864-3
         self.esito_scheda = ""
         self.scheda_riprova = False  # R-865-4: riprova già armata per l'esito «non riuscita»
@@ -420,8 +420,13 @@ def _guardiano(stato: Stato) -> None:
                 pass
             con = None
         adesso = time.monotonic()
-        if not stato.demo and (stato.ultimo_backup == 0.0 or adesso - stato.ultimo_backup >= BACKUP_OGNI_S):
-            stato.ultimo_backup = adesso
+        # analisi del 19-12: la copia giornaliera va sull'orologio VERO, perché il monotonic si
+        # ferma quando il Mac dorme (una notte di sonno spostava la copia di un giorno);
+        # orologio tornato indietro → copia subito
+        ora = time.time()
+        if not stato.demo and (stato.ultimo_backup == 0.0
+                               or not 0 <= ora - stato.ultimo_backup < BACKUP_OGNI_S):
+            stato.ultimo_backup = ora
             # decisione dell'operatore 2026-11-19: copia locale e copia CIFRATA fuori dal Mac
             _copia_giornaliera(stato)
             # R-864-4: una volta al giorno si ricontrolla anche la scheda (cambio del mese)
@@ -572,6 +577,12 @@ class CRMHandler(BaseHTTPRequestHandler):
         return None
 
     def _leggi_json(self) -> Optional[Dict[str, Any]]:
+        if self.headers.get("Transfer-Encoding"):
+            # analisi del 19-12: un corpo «chunked» non si legge; senza segnare il corpo come
+            # letto la risposta chiude la connessione (R-803-2), così il corpo non diventa la
+            # richiesta successiva
+            self._errore(411, "serve Content-Length")
+            return None
         try:
             lun = int(self.headers.get("Content-Length") or "0")
         except ValueError:
