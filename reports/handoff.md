@@ -16,22 +16,22 @@
 - **V-1 bot #503 — offset confermato all'uscita**: `FATTA`
 - **V-2 bot #503 e R-1018TG-4 — avvisi ripetuti con tetto**: `FATTA`
 - **V-1 bot #529 — un 4xx di getMe non si tace mai (70561850)**: `FATTA`
-- **Riallineamenti a main (#509, #526, #528, #510)**: `FATTI` (il merge 9e26b1fb della #528 porta solo report, memoria e bacheca: nessun codice, quindi nessuna review)
+- **Riallineamenti a main (#509, #526, #528, #510, #530)**: `FATTI` (il merge 9e26b1fb della #528 porta solo report, memoria e bacheca: nessun codice, quindi nessuna review)
 
 ---
 
 ## §2 GIT DIFF --STAT (sessione)
 
-BASE = 375349cf (merge-base con main dopo il merge della #510 nel ramo).
+BASE = 6022b6da (merge-base con main dopo il merge della #530 nel ramo).
 
 ```
- .claude/agents/memoria_revisore.md      |   7 +++++++
+ .claude/agents/memoria_revisore.md      |   9 +++++++++
  .gitignore                              |   3 +++
  modules/telegram/bot.py                 | 212 ++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++------------
- reports/diff_sessione.md                |  17 +++++++----------
+ reports/diff_sessione.md                |  13 +++++++------
  reports/handoff.md                      | n/d
- reports/stato_progetto.md               |  15 +++++++++++----
- reports/ultimo_report.md                |  31 +++++++++++++++----------------
+ reports/stato_progetto.md               |   9 ++++-----
+ reports/ultimo_report.md                |  22 +++++++++++++++-------
  scripts/telegram/LEGGIMI.md             |   3 ++-
  scripts/telegram/com.gas.telegram.plist |   6 ++++--
  scripts/telegram/installa.sh            |   3 +++
@@ -43,6 +43,8 @@ NB: la riga di `reports/handoff.md` porta `n/d` (il suo conteggio non è misurab
 ## §3 GIT LOG --ONELINE (sessione)
 
 ```
+91765355 Merge origin/main 6022b6da (#530) in claude/telegram-offset-uscita (#529)
+c1e3a49d docs(fine-task): #529 riallineata a main 375349cf (dopo la #510)
 d131dd80 Merge origin/main 375349cf (#510) in claude/telegram-offset-uscita (#529)
 f4c2e20e docs(fine-task): #529 riallineata a main 807090e7 (dopo la #528)
 9e26b1fb Merge origin/main 807090e7 (#528) in claude/telegram-offset-uscita (#529)
@@ -188,6 +190,28 @@ Cosa non ho verificato:
 
 Memoria: ho aggiunto la riga #1044-S-merge in coda a /tmp/claude-0/-home-user-Gas/bbb95bff-21f7-5fb1-9612-e74ec6e464ca/scratchpad/wtoff/.claude/agents/memoria_revisore.md. Non l'ho messa in staging e non ho lanciato lo script di commit, perché sono nel tuo worktree con un merge in corso.
 
+Merge 91765355 (origin/main 6022b6da, #530): review #1046-S-merge, verdetto integrale:
+
+## VERDETTO: APPROVATO CON RISERVE
+
+Review #1046-S-merge. Merge in staging di origin/main 6022b6da (#530) dentro claude/telegram-offset-uscita (PR #529), nel worktree /tmp/claude-0/-home-user-Gas/bbb95bff-21f7-5fb1-9612-e74ec6e464ca/scratchpad/wtoff.
+
+**Cosa ho controllato**
+- `modules/telegram/bot.py:856` — `_conferma_offset`: all'uscita conferma a Telegram gli update già presi, con limit 1 e tetto di tempo. Gli errori, anche un secondo Ctrl-C, finiscono nel log e l'uscita va avanti. Rischio esaminato: che il merge abbia toccato il file. Esito: ok, non ci sono differenze in staging rispetto a HEAD. Lo stesso vale per `modules/telegram/bot.py:880` (`_esci_in_ordine`).
+- `tests/test_unit_telegram_servizio.py:451` — test di Ctrl-C a metà di un update: verifica che la conferma porti offset 42 e che il log dica «update 41 interrotto». Rischio esaminato: test alterato o rotto dal merge. Esito: ok, file intatto; ho rilanciato la suite e passa.
+- `modules/voice/tempi.py:1` e `tests/test_unit_voice_tempi.py:1` — sono uguali a MERGE_HEAD. Esito: ok.
+- `scripts/telegram/*` e `.gitignore` non hanno differenze in staging. Nessun marcatore di conflitto.
+- Test rilanciati da me: voice_tempi + telegram_servizio, 73 passati.
+- `reports/stato_progetto.md:107` — la riga della #529 contiene tutti gli identificativi delle sue riserve che c'erano in HEAD (R-1040S-1..3, R-1041Sm-1, R-1042S-1/2, R-1044SM-1). Ci sono anche tutti gli R-1040..1044 delle altre sezioni. Nessuna riga doppia, una sola «Ultimo aggiornamento».
+
+**Riserve (entrambe BASSE)**
+1. R-1046Sm-1 BASSA: la #510, mergiata in 375349cf, è ancora in «PR aperte» (`reports/stato_progetto.md:108`), e la frase di testa (`reports/stato_progetto.md:106`) la dà ancora per aperta. L'errore viene da main, ma è esattamente il tipo di incoerenza che la V-1 del bot chiedeva di chiudere. Va tolta dalle aperte e aggiunta in «Su main».
+2. R-1046Sm-2 BASSA: la riga di main `claude/voce-tempi-anticipo` (la #530) è stata tolta dalle aperte, ma la #530 non è entrata in «Su main», che si ferma ancora a 4207fd6c. Con quella riga sono uscite dallo stato anche le sue riserve R-1045S-1 e R-1045S-2 (COSMETICHE), che ora stanno solo nella memoria del revisore. Vanno riportate in «Su main» o in «Riserve aperte».
+
+**Cosa NON ho verificato**: lo stato delle PR via API (non l'ho interrogato: per i merge mi sono basato su `git log MERGE_HEAD`). Non ho lanciato la CI completa, solo le due suite toccate.
+
+**Memoria**: ho aggiunto in fondo a `.claude/agents/memoria_revisore.md` del worktree la riga #1046-S-merge e una lezione. Non è in staging. Il commit con `scripts/commit_memoria_revisore.sh` è stato bloccato dalla modalità automatica, perché avrebbe committato durante il merge in corso. Va quindi committata insieme al merge.
+
 ## §5 DELTA TEST DEL MOTORE
 
 - `tests/test_unit_kernel.py` (come script): 1445 PASS, 0 FAIL (esecutore; gas.py non toccato, il file chiama run_bot).
@@ -200,21 +224,24 @@ Memoria: ho aggiunto la riga #1044-S-merge in coda a /tmp/claude-0/-home-user-Ga
 
 - Dopo il merge d131dd80: verifica_bot + telegram_servizio 1098 passed (questa sessione).
 
+- Dopo il merge 91765355: voice_tempi + telegram_servizio 73 passed (questa sessione e revisore #1046-S-merge).
+
 ## §6 STATO CI
 
 Run sul ramo alla scrittura (`gh api repos/Gasss23/Gas/actions/runs?branch=claude/telegram-offset-uscita`):
 
 ```
+50432912671 verifica-bot c1e3a49d completed success
+50432910609 CI c1e3a49d completed success
 50431303736 verifica-bot f4c2e20e completed success
-50431302101 CI f4c2e20e completed success
-50429062529 verifica-bot 2e516063 completed success
 ```
 
 - b1b5662a: verifica-bot neutral (APPROVATO CON RISERVE, decide l'operatore).
 - e6ac3405: CI verde, verifica-bot neutral (APPROVATO CON RISERVE, solo BASSE già nello stato).
 - 2e516063: CI verde, verifica-bot neutral (APPROVATO CON RISERVE: V-1 BASSA e V-2 COSMETICA, nello stato).
 - f4c2e20e: CI verde, verifica-bot neutral (riserve V-1..V-3 BASSE e V-4 COSMETICA: corrette o nello stato).
-- d131dd80 e il commit di fine-task: run non ancora disponibili alla scrittura dell'handoff.
+- c1e3a49d: CI verde, verifica-bot neutral (V-1 BASSA sullo stato: corretta nel merge 91765355).
+- 91765355 e il commit di fine-task: run non ancora disponibili alla scrittura dell'handoff.
 
 ## §7 RISERVE APERTE
 
