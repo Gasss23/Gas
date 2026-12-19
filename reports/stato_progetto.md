@@ -1,7 +1,7 @@
 # STATO PROGETTO GAS
 
 > Fotografia viva dello stato, aggiornata a fine di ogni task. Sotto le 100 righe (CLAUDE.md §11): qui solo ciò che è vivo.
-> Ultimo aggiornamento: **2026-12-19** (M1 collegata al Mac: pull a 5942deaf, riavvii, bot Telegram e sottofondo installati come servizi, /clear fatto); prima: **2026-12-19** (chat CRM: fatti sul Mac del 19-12 pomeriggio sul codice e1388d9b).
+> Ultimo aggiornamento: **2026-12-19** (sotto-chat di M1: proposta «comandi sul Mac in una gabbia», ramo `claude/mac-comandi-gabbia`, solo documento); prima: **2026-12-19** (M1 collegata al Mac: pull a 5942deaf, riavvii, bot Telegram e sottofondo installati come servizi, /clear fatto); prima: **2026-12-19** (chat CRM: fatti sul Mac del 19-12 pomeriggio sul codice e1388d9b).
 > Roadmap: `reports/roadmap.md`. Storico, finding chiusi e riserve vecchie per esteso: `reports/stato_storico.md`. Notizie tra le chat: `reports/bacheca.md`.
 > Regola di scrittura: una riga per voce, al massimo 2-3 righe di schermo; il dettaglio va nell'handoff della PR e, quando invecchia, nello storico.
 
@@ -106,6 +106,7 @@
 
 ## PR aperte
 
+- **`claude/mac-comandi-gabbia`** (sotto-chat di M1, 19-12, priorità dell'operatore del 19-12): proposta scritta, senza codice, `reports/proposta_comandi_mac.md`. Gas esegue comandi sul Mac in una gabbia Seatbelt (`sandbox-exec`), lavora in una copia del repo, rete chiusa, tetti per comando, per turno e al giorno, chiave di arresto (file STOP, `/ferma`, `/blocca`), diff a firma prima della PR. Le 8 scelte dell'operatore sono nel §8 del documento (decisione 16 qui sotto).
 - **#413** (codex) sito TradeGasFX, solo documenti, ferma da novembre.
 
 ## Problemi dell'ambiente
@@ -135,6 +136,7 @@
 13. Le altre aperte (allarme sul telefono, voce da scegliere, lezioni #4-#6, GDPR…): `reports/roadmap.md` §6.
 15. Compiti a orario (#518, R-1041-5): **DECISA da M1 il 18-12, applicata nella #519**. Testo di M1 (messaggio a questa sotto-chat): «(a) un compito a orario partito con più di 6 ore di ritardo non parte: va chiuso «ko» con un avviso «saltato: ora passata da N ore, rimettilo se serve»; (b) aggiungi /togli <numero> per togliere un solo compito, dalla coda o a orario, solo dall'operatore. Mettile nella prossima fetta, non nella #518, e registra la decisione nello stato.» L'operatore può cambiarla.
 14. Titoli dei compiti in sottofondo nel messaggio del mattino (#516, review #1038 R-1038-1): oggi solo numeri, per la regola della lista bianca del 10-12 (il titolo lo scrive il modello). Mostrare i titoli dei compiti puliti sarebbe un'eccezione a quella regola: decide l'operatore (M1 ha confermato i soli numeri il 18-12).
+16. **Comandi sul Mac in una gabbia** (priorità dell'operatore del 19-12, proposta in `reports/proposta_comandi_mac.md` §8). Raccomandazioni: gabbia Seatbelt, poi un utente separato come rinforzo; lavoro solo in una copia; nessuna rete; tetti del §3; `/blocca` e `/sblocca`, «fermati» a voce valido anche dalla stanza; patch nella richiesta di sviluppo e PR aperta dall'esecutore o da M1; stato del Mac con strumenti fissi; anche di notte, dentro i tetti. Prima della fetta 2: `sw_vers`, `uname -m` e `which sandbox-exec` sul Mac.
 
 ## Riserve aperte (sintesi)
 
