@@ -299,3 +299,30 @@ def test_riga_del_server_si_rilegge_col_riepilogo():
     turni = tv.leggi_turni([f"2026-12-18 10:00:00,000 - INFO - {riga}\n"])
     assert len(turni) == 1 and turni[0]["totale"] == "1000"
     assert tv.FASI == FASI_TEMPI_VOCE
+
+
+def test_riepilogo_divide_la_prima_frase_per_anticipo():
+    """Bot #509 V-2: senza anticipo «cervello_prima_frase» è il cervello intero; il riepilogo
+    ripete le fasi della prima frase divise per anticipo sì/no, così non si mescolano.
+    Mutante: dividere senza filtrare per anticipo → le mediane coincidono e il test fallisce."""
+    con = [_riga_log("100", 5000, prima="800").replace("anticipo=no", "anticipo=si")
+           for _ in range(3)]
+    senza = [_riga_log("100", 5000, prima="3000") for _ in range(2)]
+    turni = tv.leggi_turni(con + senza)
+    divisi = tv.per_anticipo(turni)
+    assert len(divisi["si"]) == 3 and len(divisi["no"]) == 2
+    stat_si = tv.statistiche(divisi["si"], tv.FASI_PRIMA_FRASE)
+    stat_no = tv.statistiche(divisi["no"], tv.FASI_PRIMA_FRASE)
+    assert stat_si["cervello_prima_frase"]["mediana"] == 800
+    assert stat_no["cervello_prima_frase"]["mediana"] == 3000
+    testo = tv.riepilogo(turni)
+    assert "prima frase divisa per anticipo:" in testo
+    assert "con anticipo (3 turni)" in testo and "senza anticipo (2 turni)" in testo
+    blocco = testo.split("prima frase divisa per anticipo:")[1]
+    assert "  cervello_prima_frase" in blocco and "stt" not in blocco
+
+
+def test_riepilogo_senza_campo_anticipo_non_divide():
+    """Righe senza il campo `anticipo`: nessuna sezione divisa (niente righe vuote inutili)."""
+    righe = [_riga_log("100", 1000).replace(" anticipo=no", "") for _ in range(2)]
+    assert "divisa per anticipo" not in tv.riepilogo(tv.leggi_turni(righe))
