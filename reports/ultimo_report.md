@@ -1,23 +1,26 @@
-# Ultimo report — 2026-12-19 — Mac portato a e1388d9b: fatti sul Mac e riavvii; main unito dopo #503, #519, #507, #509 e #526 (chat CRM, PR #528)
+# Ultimo report — 2026-12-19 — falso rosso del bot: gravità di altre verifiche solo tra «» nel prompt (PR #510), aggiornata con main (dopo la #526 e dopo la #528)
 
 ## DECISIONI UMANE RICHIESTE
 
-1. Nessuna decisione nuova. Sul Mac (operatore): i passi di «Pull e riavvii» in «Da fare sul Mac» di `reports/stato_progetto.md`. I riavvii di server voce (`com.gas.voce.server`), ascolto e CRM sul codice e1388d9b sono di questa chat; il pull successivo porta #503, #519, #507, #509 e #526 di altre chat, coi loro passi (servizio Telegram, servizio della coda).
+1. Merge della PR #510 (ramo `claude/bot-gravita-maiuscola`): tocca la macchina del bot (`.github/workflows/verifica-bot.yml`, `tests/test_unit_verifica_bot.py`), quindi il check `verifica-bot` è neutral e il merge lo decide l'operatore (CLAUDE.md §10). Il 19-12 l'operatore ha detto «Mergia tutte»: la mergia M1 con la CI verde.
+
+## Aggiornamento del 19-12
+
+- **Secondo merge di main** (dopo il merge della #528, 807090e7; M1: «la #510 è di nuovo in conflitto»): merge fee991b0, niente rebase né force-push. La #528 tocca solo report, memoria del revisore e bacheca: nessun file del perimetro di review nel merge, revisore non richiesto. Nello stato preso il lato main (riscritto dalla chat CRM, che aveva già registrato i verdetti finali del bot su #519 e #526: tolto il mio doppione sulla #519), con sopra la riga #510 aggiornata, la #528 tra le mergiate e le PR aperte ricontrollate via API (#529, #510, #413).
+- **Merge di main** (dopo il merge della #526, 4207fd6c; ordine di M1: #519, #526, poi #510): merge 809d23a9, niente rebase né force-push. Codice unito senza conflitti (main non tocca dalla base né il workflow del bot né il suo test né `scripts/bot_esito.py`); conflitti solo in report, memoria del revisore e bacheca (unione). Review #1067-BOT-merge APPROVATO CON RISERVE: il revisore ha rifatto la prova di mutazione (col prompt di main il test fallisce, col prompt del ramo passa); R-1067BOTm-1 cosmetica (fonti del bot e della verifica esterna nella riga #510 dello stato), sistemata. Test: suite del bot + handoff 1086 passed.
+- Nello stato, con questo merge: #526 tra le mergiate (riserve tra le aperte, con la V-1 bassa del bot su acf06eac: test del tetto sensibili alla mezzanotte), passo sul Mac per la #526, V-2 bassa del bot sull'head mergiato della #519 (`riprendi_al_boot` non guarda la pausa).
 
 ## Esito
 
-- **Fatti sul Mac del 19-12 nello stato** (CLAUDE.md §3 «Fatti sul Mac»): `FATTA` — pull a e1388d9b con la terza stash della memoria del revisore, ascolto riavviato, bot Telegram acceso a mano dopo il pull, etichetta sbagliata data dall'agente per il server voce (`com.gas.voce` invece di `com.gas.voce.server`) e comando corretto.
-- **Riga «Pull e riavvii» riscritta**: `FATTA` — un solo pull, poi SUBITO server voce e bot Telegram come servizio (#515, R-1041-8, #503; R-1066CRM-1), poi ascolto, pagina e CRM, servizio della coda (#518), `/clear` e `/coda` (R-1064CRM-4); #509 e #526 già coperti (R-1067-3).
-- **Verdetti finali del bot nelle riserve** (regola R-924CRM-1): `FATTA` — #500 (V-1 BASSA chiusa: «cinque» merge nella riga della #493), #503 su adf232b4, #519 su d9126b21, #507 su ae6da342, #509 su 6dccdb92, #526 su acf06eac; più le riserve dei §7 scartati di #503, #519 e #526 (R-1062CRM-1, R-1064CRM-2, R-1067-1, R-1067-2); nella riga della #506 il tetto «15 s dalla #507» (bot #507 V-1).
-- **«PR aperte» e «Su main» allineate via API**: `FATTA` — #511, #512, #524, #527, #503, #518, #519, #507, #509 e #526 in «Su main»; #522, #523 e #525 portate da «PR aperte» a «Riserve aperte»; aperte #529, #528, #510, #413.
-- **Quattro merge di main nel ramo** (ruleset strict): `FATTA` — 3fb32b40 (61c650b3, #503; review #1062-CRM), 060e6e7e (621226cd, #519 con #518; review #1064-CRM), a6d630f9 (ff2cf804, #507; review #1066-CRM), 16f7779c (4207fd6c, #509 e #526; review #1067), tutte APPROVATO CON RISERVE; tolte le copie vecchie reintrodotte dai merge (#504 due volte, #499/#501) e rimessa la riga di #511/#512; intestazione dello stato senza doppioni.
-- **Riavvii sul Mac**: `NON FATTA — li fa l'operatore`.
+- **Falso rosso della #494 su 0b2315b3 (richiesta di M1)**: `FATTA` — causa: nel corpo della V-2 (BASSA) il bot scriveva in maiuscolo la gravità di una verifica vecchia; il classificatore, prudente per progetto, l'ha letta come gravità del finding. Decisione di M1 (opzione A): solo il prompt, niente allentamento del classificatore (`scripts/bot_esito.py` invariato). Il prompt chiede ora la gravità di altre verifiche o PR tra «», una parola sola in minuscolo, a metà frase e fuori da parentesi (esempio: la verifica della #490 l'aveva lasciata «media»); mai nuda, tra parentesi o a inizio riga.
+- **Test**: `FATTA` — `test_494_gravita_di_una_verifica_vecchia_nel_corpo` fissa la regola, prova che la riga vera della #494 resta bloccante, che le forme prescritte passano e quelle vietate bloccano, e che il bot può citare la regola senza falso rosso (R-992BOT-1).
+- **Allentare il classificatore (opzione B)**: `SALTATA — esclusa da M1`.
 
-Review: #1062-CRM, #1064-CRM, #1066-CRM (numeri usati in parallelo anche da #519 e #526, quindi rinominati) e #1067, tutte APPROVATO CON RISERVE, solo BASSE e COSMETICHE, chiuse nei commit dopo ogni merge (solo reports/ e memoria del revisore). Bot sulla #528: d5f3a58b, e165eb9d, f5ebfbd9, 80dca120 e 44019933 APPROVATO CON RISERVE, sole BASSE e COSMETICHE, tutte chiuse nei commit successivi (su 44019933: V-1 conflitto con main, chiuso dal merge 16f7779c; V-2 intestazione senza la #507, corretta).
+Review: #1024-BOT, #1026-BOT, #1029-BOT APPROVATO CON RISERVE (R-1024BOT-1 e R-1026BOT-1 BASSE chiuse; aperte solo cosmetiche R-1029BOT-1..3, nello stato).
 
-## Anomalie
+Test: `tests/test_unit_verifica_bot.py` 1042 passed.
 
-- L'agente aveva dato all'operatore un'etichetta launchd sbagliata per il server voce (`com.gas.voce`). Quella giusta è nella lista `SERVIZI` di `scripts/voce/installa.sh` ed era già scritta nello stato: va presa da lì.
-- Il merge della #503 su main ha rimesso due righe vecchie nello stato e ne ha tolta una ancora aperta (#511/#512): sistemato qui e scritto in bacheca.
-- Numeri di review in collisione con altre chat (#1062, #1064, #1066): le nostre sono diventate -CRM; scritto in bacheca.
-- Su main sono entrate PR di altre chat ogni 20-30 minuti (#503, #519, #507, #509, #526): ogni volta la #528 è stata riallineata (ruleset strict) con una review nuova.
+## Limiti
+
+- La regola vale dal merge: il bot legge il prompt da main. Che il modello la segua si vedrà solo sui giri veri.
+- Il bot che cita righe di test con la gravità maiuscola tra virgolette dritte su una riga a sé resta bloccante (caso preesistente).
