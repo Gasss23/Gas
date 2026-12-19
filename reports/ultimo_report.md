@@ -1,9 +1,14 @@
-# Ultimo report — 2026-12-18 — /togli e ritardo massimo dei compiti a orario (decisione 15, PR #519)
+# Ultimo report — 2026-12-19 — /togli e ritardo massimo dei compiti a orario (decisione 15, PR #519), aggiornata con main
 
 ## DECISIONI UMANE RICHIESTE
 
-1. Merge della PR #519 secondo CLAUDE.md §10 (la mergia M1). È impilata sulla #518 (compiti a orario, neutral perché tocca `scripts/`: serve il «mergia» dell'operatore): va mergiata dopo la #518, poi riallineata.
+1. Merge della PR #519: «Mergia tutte» dell'operatore del 19-12, la mergia M1 con la CI verde (la PR è aggiornata con main). È impilata sulla #518 (compiti a orario, neutral perché tocca `scripts/`: serve il «mergia» dell'operatore): va mergiata dopo la #518, poi riallineata.
 2. Dopo il merge, sul Mac: `git pull` in `~/Gas` e riavvio di bot Telegram e server voce (cambiano `modules/sottofondo/` e `modules/telegram/bot.py`).
+
+## Aggiornamento del 19-12
+
+- **«Mergia tutte» dell'operatore** (via M1): la PR è aggiornata con main dopo la #527 con un merge (niente rebase né force-push). Il codice si è unito senza conflitti (main ha toccato voce, CRM e ingest; questa PR sottofondo, notte, bot e `gas.py`); conflitti solo nei report, nella bacheca e nella memoria del revisore. Review #1062 APPROVATO CON RISERVE (R-1062-1 bassa: stato preso da main vecchio, sistemato nel fine-task; R-1062-2 e R-1062-3 cosmetiche). Test sul codice unito: kernel 1445 PASS, 0 FAIL; sottofondo, notte, voce Telegram, CRM, ingest, cancello 2040 passed; voce (server, contesto) 345 passed (revisore).
+- Il merge lo fa M1 con la CI verde.
 
 ## Esito
 

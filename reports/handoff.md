@@ -1,11 +1,12 @@
 # HANDOFF — Dossier di fine sessione
 
-**Sessione:** 2026-12-18 — /togli e ritardo massimo dei compiti a orario (decisione 15 di M1), impilata sulla #518 (compiti a orario); sotto-chat di M1
+**Sessione:** 2026-12-19 (aggiornamento con main per il «Mergia tutte») e 2026-12-18 — /togli e ritardo massimo dei compiti a orario (decisione 15 di M1), impilata sulla #518 (compiti a orario); sotto-chat di M1
 
 ---
 
 ## §0 DECISIONI UMANE RICHIESTE
 
+0. 19-12: l'operatore ha detto «Mergia tutte»; la PR è aggiornata con main (merge deb23a58, review #1062) e la mergia M1 con la CI verde.
 1. Merge della PR #519 (https://github.com/Gasss23/Gas/pull/519) secondo CLAUDE.md §10 (numero e URL dalla risposta di `gh api repos/Gasss23/Gas/pulls`, POST del 18-12). Contiene la #518 (https://github.com/Gasss23/Gas/pull/518, neutral perché tocca `scripts/`: serve il «mergia» dell'operatore): mergiare prima la #518, poi la #519 (o la sola #519 al suo posto).
 2. Dopo il merge, sul Mac: `git pull` in `~/Gas`, SUBITO il riavvio di bot Telegram e server voce, e i passi della #518 per il servizio `com.gas.sottofondo` se non già fatti.
 
@@ -17,30 +18,32 @@
 - **Fetta 2 — /togli <numero> (decisione 15b)**: `FATTA`
 - **Fetta 3 — bot #518 V-1 (pulizia silenziosa dei compiti a orario bloccati) e riserve della review #1044**: `FATTA`
 - **Compiti a orario (#518, commit inclusi in questa PR)**: `FATTA` nella #518, qui solo per impilamento
+- **Fetta 4 — merge di main (#520-#527) nella PR (19-12, «Mergia tutte»)**: `FATTA` (review #1062).
+- **R-1062-1** (stato vecchio preso da main): `FATTA` in questo fine-task. **R-1062-2/3**: `DEFERITA — cosmetiche, nello stato`.
 - **R-1045-1/2/3/4, riserve del secondo passaggio di M1 e di bot e verifica esterna sulla #518**: `DEFERITA — basse e cosmetiche, nello stato`
 
 ---
 
 ## §2 GIT DIFF --STAT (sessione)
 
-BASE = 87a7faab (main dopo il merge della #517). Il diff contiene anche i commit della #518, su cui questa PR è impilata.
+BASE = e1388d9b (main dopo il merge della #527, entrata col merge deb23a58). Il diff contiene anche i commit della #518, su cui questa PR è impilata.
 
 ```
- .claude/agents/memoria_revisore.md          |  16 ++++++++++++++++
- gas.py                                      |  84 ++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++----------
- modules/notte/notte.py                      |  11 +++++++----
- modules/sottofondo/__init__.py              | 284 +++++++++++++++++++++++++++++++++++++++++++++++------------
- modules/telegram/bot.py                     |  36 ++++++++++++++++++++++++++++++++++++
+ .claude/agents/memoria_revisore.md          |  19 ++++++++++++++
+ gas.py                                      |  84 +++++++++++++++++++++++++++++++++++++++++++++++++++++--------
+ modules/notte/notte.py                      |  11 +++++---
+ modules/sottofondo/__init__.py              | 284 ++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++--------------------------
+ modules/telegram/bot.py                     |  36 ++++++++++++++++++++++++++
  reports/bacheca.md                          |   2 ++
- reports/diff_sessione.md                    |  16 +++++++++-------
+ reports/diff_sessione.md                    |  17 ++++++++-----
  reports/handoff.md                          | n/d
- reports/stato_progetto.md                   |  13 ++++++++++---
- reports/ultimo_report.md                    |  23 ++++++++++-------------
- scripts/sottofondo/com.gas.sottofondo.plist |  15 ++++++++++++++-
- tests/test_unit_kernel.py                   | 127 ++++++++++++++++++++++++++++++++++++++
- tests/test_unit_notte.py                    |  22 ++++++++++++++++++++--
- tests/test_unit_sottofondo.py               | 261 ++++++++++++++++++++++++++++++++++++++++++++++++++++++
- tests/test_unit_telegram_voce.py            |  47 +++++++++++++++++++++++++++++++++++++++++++++++
+ reports/stato_progetto.md                   |  20 ++++++++++-----
+ reports/ultimo_report.md                    |  28 +++++++++++----------
+ scripts/sottofondo/com.gas.sottofondo.plist |  15 ++++++++++-
+ tests/test_unit_kernel.py                   | 127 ++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+ tests/test_unit_notte.py                    |  22 ++++++++++++++--
+ tests/test_unit_sottofondo.py               | 261 ++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+ tests/test_unit_telegram_voce.py            |  47 ++++++++++++++++++++++++++++++++++
 ```
 
 NB: la riga di `reports/handoff.md` porta `n/d` (il suo conteggio non è misurabile mentre si scrive) e la riga di totale è tolta (regola «n/d», decisione dell'operatore del 2026-10-24); le barre delle righe lunghe sono accorciate, i numeri sono quelli di `git diff --cached --stat`.
@@ -48,6 +51,8 @@ NB: la riga di `reports/handoff.md` porta `n/d` (il suo conteggio non è misurab
 ## §3 GIT LOG --ONELINE (sessione)
 
 ```
+deb23a58 Merge di main (#520-#527) nella #519
+0784b7bc docs(fine-task): report di /togli e del ritardo massimo dei compiti a orario, PR #519
 007b62a4 sottofondo: /togli e ritardo, riserve della review e pulizia dei compiti a orario bloccati
 cce2b9ab chore(revisore): memoria review #1045 — APPROVATO CON RISERVE
 14400220 sottofondo: /togli e ritardo massimo dei compiti a orario (decisione 15)
@@ -344,7 +349,67 @@ Restano da R-1044-6 le parti non toccate: `logging.info` di `togli` perso (radic
 
 **Memoria:** riga #1045 e una lezione nuova aggiunte in `/home/user/Gas/.claude/agents/memoria_revisore.md`, committate con `scripts/commit_memoria_revisore.sh` (cce2b9ab). L'indice staged è rimasto intatto, stesso sha256. Attenzione: HEAD ora è cce2b9ab, non più 14400220.
 
+Commit deb23a58 — merge di main (#520-#527), review #1062 (verdetto integrale):
+
+## VERDETTO: APPROVATO CON RISERVE
+
+Review #1062: merge staged di origin/main e1388d9b (main dopo la #527) dentro `claude/sottofondo-togli` 0784b7bc (PR #519, che contiene la #518).
+
+Prima della review ho letto CLAUDE.md, `reports/stato_progetto.md` e la memoria (le lezioni sui merge alle righe 2246, 2273, 2501, 2575). Ho controllato via API: main e il ramo sono fermi a e1388d9b e 0784b7bc; #518 e #519 sono aperte; #524 (1bec0e71) e #527 (e1388d9b) sono mergiate; #526 è aperta.
+
+**Motore: l'unione è giusta**
+- Nessun file del motore è stato toccato da tutti e due i lati.
+- I file arrivati da main sono uguali, byte per byte, a quelli di e1388d9b: `modules/voice/`, `modules/crm/scrittore.py`, `tools/ingest_knowledge.py`, `tests/conftest.py`, i test di crm, ingest e voice_server.
+- I file del ramo sono uguali a HEAD: `gas.py`, `modules/sottofondo/`, `modules/notte/notte.py`, `modules/telegram/bot.py`, il plist, i 4 test.
+- Il codice del ramo è proprio il diff approvato nella review #1045: sha256 e4c7a6d7 di `git diff cce2b9ab 007b62a4`. Il commit 0784b7bc tocca solo `reports/`.
+- Nessun marcatore di conflitto (`git grep` sull'indice). Tutti i file Python compilano.
+- Le due righe vuote in fondo segnalate da `--check` arrivano da main, non dal merge.
+
+**Elementi esaminati**
+- `modules/voice/buongiorno.py:81` — legge `sottofondo.resoconto()` — rischio: la #518/#519 ne cambia le chiavi (`in_fila` senza i compiti a orario, `a_orario` nuova, `in_pausa` su tutti i compiti firmati, `ko` senza i compiti tolti con /togli) — ok. Prova sull'indice esportato:
+  - con un compito a orario: «Buongiorno. A orario: 1.»;
+  - più uno in coda: «Buongiorno. In coda: 1. A orario: 1.»;
+  - dopo /togli: il compito non è contato e non è da leggere a voce.
+- `modules/voice/buongiorno.py:131` — riga «A orario: N», scritta su main prima della #518 (lì era codice morto) — rischio: senso diverso da quello della notte, oppure conto doppio con la coda — ok. Ora i due conti sono separati, come nella notte (`modules/sottofondo/__init__.py:2365`, contesto).
+- `modules/voice/server.py:1443` — passa al buongiorno, come `annunciati`, i compiti di `da_leggere` — rischio: togliere dal conto un compito tolto con /togli che il conto non comprende — ok. Quel compito è escluso in tutti e due i punti (`modules/sottofondo/__init__.py:2280` e `modules/sottofondo/__init__.py:2349`, contesto). Prova: un ko annunciato dà frase vuota; senza annunciati la frase dice «1 non riuscito».
+- `tests/test_unit_voice_server.py:4390` — test di «A orario» con un `resoconto` finto — rischio: dopo il merge nessun test prova i due lati insieme — riserva R-1062-3.
+- `reports/stato_progetto.md:4`, `reports/stato_progetto.md:103`, `reports/stato_progetto.md:105`, `reports/stato_progetto.md:252` — riserve R-1062-1 e R-1062-2.
+
+**Report: nessuna riga persa, salvo l'intestazione**
+- Memoria: 2538 + 16 + 28 = 2582 righe. #1062 non è usato su nessun ramo remoto.
+- Bacheca: 71 + 2 + 1 righe.
+- Stato: ogni #N e ogni R-xxx dei due lati c'è ancora, sezione per sezione.
+- La riga «Pull e riavvii» è quella di main con in coda le frasi del ramo: verificato parola per parola.
+
+**Test**
+- Suite della voce (server e contesto) sull'indice esportato: 345 passed.
+- Dal tuo log: kernel 1445 PASS e 0 FAIL, pytest 2040 passed.
+
+**Riserve**
+- **R-1062-1 BASSA.** Lo stato preso da main è vecchio:
+  - la #524 (1bec0e71) è ancora tra le PR aperte (riga 105);
+  - la #527 (e1388d9b) è segnata «PR aperta» (riga 252); è proprio la V-1 BASSA del bot sulla #527, che resta aperta;
+  - mancano i finding del bot sulla #527 (pullrequestreview-6419741769, V-1..V-4), della verifica esterna sulla #527 (issuecomment-7856441490, V-1..V-6) e del bot sulla #524 su 54b1a305 (pullrequestreview-6419070721, V-1 e V-2 cosmetiche);
+  - la #526 aperta non è elencata.
+  
+  Da sistemare nel fine-task. La #524 e la #527 toccano solo `tools/` e `knowledge/`: basta il pull, nessun riavvio.
+- **R-1062-2 COSMETICA.** L'intestazione (riga 4) ha perso due voci del ramo: «PR #519, /togli e ritardo massimo… decisione 15» e «#517 mergiata…; PR #518, compiti a orario». Inoltre la riga della #518 tra le PR aperte (riga 103), presa dal ramo, dice ancora «serve il secondo passaggio di M1», che è già fatto con esito OK. La riga corta di main diceva invece «serve il mergia dell'operatore»: va aggiornata col «Mergia tutte».
+- **R-1062-3 COSMETICA.** Manca un test che porti un compito a orario vero e uno tolto con /togli fino a `buongiorno.frase`. La sonda dice che funziona; un test lo fisserebbe.
+
+**Cosa non ho verificato**
+- I servizi sul Mac (pull e riavvii): da qui non sono raggiungibili.
+- La suite del kernel e le altre suite non le ho rilanciate io: mi fido del tuo log, che è solo la coda dell'uscita.
+- Non ho rifatto la review del contenuto delle PR #520-#527: già rivisto nelle review #1046-#1061, e i file sono uguali a main.
+- Le citazioni `file:riga` vecchie dello stato (es. `gas.py:7959`) erano già nella base, quindi non vengono da questo merge.
+
+**Memoria**
+Ho aggiunto in coda a `/home/user/Gas/.claude/agents/memoria_revisore.md` la riga #1062 e 2 lezioni (3 righe). Non è committata e non è nell'indice. Se la metti nell'indice prima di `segna_review_ok.sh`, l'hash del diff cambia: lancia lo script sull'indice di adesso, oppure includila sapendolo.
+
+Lo script della sonda è in `/tmp/claude-0/s/503663808920/scratchpad/rev1062_sonde/sonda_bg.py`; la copia esportata dell'indice l'ho cancellata.
+
 ## §5 DELTA TEST DEL MOTORE
+
+- Dopo il merge di main (19-12), sul codice unito: suite del kernel `=== RIEPILOGO: 1445 PASS, 0 FAIL ===`; sottofondo + notte + voce Telegram + CRM + ingest + cancello `2040 passed in 80.53s`; voce server + contesto 345 passed (revisore #1062).
 
 - Kernel (`tests/test_unit_kernel.py`, script): 1438 → 1445 PASS, 0 FAIL (T132a-g della #518; questa fetta non tocca `gas.py`, rilanciato a ogni commit).
 - `tests/test_unit_sottofondo.py`: test dei compiti a orario (#518) e 6 nuovi di questa fetta (ritardo, /togli, lock, ordine, voce, pulizia aggiornata).
@@ -354,12 +419,23 @@ Restano da R-1044-6 le parti non toccate: `logging.info` di `togli` perso (radic
 
 ## §6 STATO CI
 
-- Testa della #518 (66241072): unit-suite success, handoff-check success, verifica-bot neutral (macchina del bot, decide l'operatore).
-- fe95c084, 14400220, cce2b9ab, 007b62a4: pushati insieme per aprire la PR; run del push non ancora disponibile alla scrittura dell'handoff; i commit intermedi non avranno una run propria.
-- Commit di fine-task che contiene questo file: run non ancora disponibile alla scrittura dell'handoff.
-- verifica-bot: parte con l'etichetta `verifica`, messa dopo questo commit; toccando `scripts/` (dalla #518) darà neutral.
+Run del branch `claude/sottofondo-togli` alla scrittura (`gh api …/actions/runs?branch=claude/sottofondo-togli`):
+
+```
+50368351240 verifica-bot 007b62a4 completed success
+50368351144 verifica-bot 0784b7bc completed cancelled
+50368347625 CI 0784b7bc completed success
+```
+
+Mappatura commit→run:
+- 0784b7bc (fine-task del 18-12): CI 50368347625 success; check `verifica-bot` neutral (la PR tocca `scripts/`, macchina del bot: decide l'operatore, che il 19-12 ha detto «Mergia tutte»).
+- 007b62a4: workflow verifica-bot 50368351240 success.
+- Commit precedenti della #518/#519: testati sulle teste dei loro giri (vedi gli handoff della #518 e della #519 nella storia).
+- deb23a58 (merge di main) e il commit di fine-task di questo giro: run non ancora disponibile alla scrittura dell'handoff.
 
 ## §7 RISERVE APERTE
+
+- R-1062-2 COSMETICA: intestazione dello stato e riga della #518 (sistemate in questo fine-task); R-1062-3 COSMETICA: manca un test che porti un compito a orario vero e uno tolto con /togli fino a `buongiorno.frase` (la sonda del revisore dice che funziona).
 
 - R-1045-1 BASSA: dopo 30 giorni dalla sua ora un compito a orario fermo si cancella ancora in silenzio.
 - R-1045-2/3/4 COSMETICHE: «/togli» con a capo, docstring e risposte di `togli`, righe lunghe.
