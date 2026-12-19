@@ -82,3 +82,4 @@ deal*.json
 gas_regole.md
 # Bot Telegram: lucchetto «un solo bot per cartella» (scripts/telegram/, runtime)
 .gas_telegram.lock
+.gas_voce_buongiorno*

@@ -488,15 +488,21 @@ def run_browser_server() -> int:
     # V-1 bot #308: a thread, così mentre il forte lavora (fino a GAS_VOICE_TIMEOUT) la
     # pagina si ricarica lo stesso; il server voce dietro resta a un turno alla volta.
     server = ThreadingHTTPServer(("127.0.0.1", browser_port), BrowserProxyHandler)
-    # un SIGTERM (launchd, kill) diventa un Ctrl-C: si esce di qui e atexit chiude la sessione
-    sigterm = sigterm_come_ctrl_c()
+    # un SIGTERM (launchd, kill) o il SIGHUP della finestra del Terminale chiusa diventano un
+    # Ctrl-C: si esce di qui e atexit chiude la sessione (installato dentro il try, come
+    # nell'ascolto)
+    sigterm = None
     try:
+        sigterm = sigterm_come_ctrl_c()
         print(f"✓ Gas browser client: http://127.0.0.1:{browser_port}/")
         print(f"  → proxy verso voice server: {voice_url} (attesa massima {timeout} s)")
         print("  Ctrl-C per uscire.")
         server.serve_forever()
     except KeyboardInterrupt:
-        print("\n✓ Browser server interrotto.")
+        try:
+            print("\n✓ Browser server interrotto.")
+        except OSError:  # §9: col SIGHUP il Terminale può essere già chiuso
+            pass
     finally:
         server.server_close()
         rimetti_sigterm(sigterm)

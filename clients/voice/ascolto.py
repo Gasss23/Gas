@@ -1886,9 +1886,12 @@ def main() -> int:
     # R8 fetta 4: il token lungo serve solo ad aprire la sessione (POST /voce/sessione)
     sessione = SessioneVoce(token, apri_sessione(url))
     atexit.register(sessione.chiudi, chiudi_sessione(url))  # bot #499 V-2, best-effort
-    # launchd ferma l'ascolto col SIGTERM: diventa un Ctrl-C, così atexit chiude la sessione
-    sigterm = sigterm_come_ctrl_c()
+    # launchd ferma l'ascolto col SIGTERM (e la finestra del Terminale chiusa col SIGHUP, se
+    # lanciato a mano): diventa un Ctrl-C, così atexit chiude la sessione. Installato dentro il
+    # try: un segnale appena dopo l'installazione esce comunque dalla strada ordinata
+    sigterm = None
     try:
+        sigterm = sigterm_come_ctrl_c()
         invia = invia_al_server(url, sessione, timeout)
         invia_seguito = invia_al_server(url, sessione, timeout, seguito=True)
         conferma: Callable[[], Optional[bytes]] = lambda: None
@@ -1917,7 +1920,7 @@ def main() -> int:
                 if mic is not None:
                     mic.chiudi()
             time.sleep(RIPROVA_MICROFONO_S)
-    except KeyboardInterrupt:  # Ctrl-C o SIGTERM (launchd), anche fuori dal giro
+    except KeyboardInterrupt:  # Ctrl-C, SIGTERM (launchd) o SIGHUP, anche fuori dal giro
         return 0
     finally:
         rimetti_sigterm(sigterm)

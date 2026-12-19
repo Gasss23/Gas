@@ -23,8 +23,12 @@ ancora vivo dopo chiudi può riaprire una sessione che resta aperta (R-1013S-2);
 altro filo (la conferma) e non della ripetizione, la ripetizione col server vecchio parte
 col lungo (un tentativo in più che conta per il blocco dell'IP).
 All'uscita la sessione si chiude (chiudi, registrata con atexit dai client). Il SIGTERM con
-cui launchd ferma i client diventa un Ctrl-C (sigterm_come_ctrl_c), quindi passa da atexit;
-un kill -9 invece no, e la sessione resta viva fino alla scadenza.
+cui launchd ferma i client, e il SIGHUP della finestra del Terminale chiusa, diventano un
+Ctrl-C (sigterm_come_ctrl_c), quindi passano da atexit; un secondo segnale, o un kill -9,
+invece no, e la sessione resta viva fino alla scadenza. Nel thread principale il segnale
+che arriva dentro token(), da_riprovare(), scartata() o chiudi() aspetta la fine del metodo
+(lock rilasciato, token salvato), così atexit trova la sessione e la chiude; il Ctrl-C vero
+(SIGINT) resta quello di Python e non aspetta.
 
 Solo libreria standard; nessun token nei log. Thread-safe (l'ascolto scarica la conferma in
 un filo a parte)."""
@@ -80,7 +84,7 @@ class SessioneVoce:
     def token(self) -> str:
         """Il Bearer da usare adesso: token di sessione (aperto o rinnovato se serve), il token
         lungo solo con un server vecchio, altrimenti "" (vedi il docstring del modulo)."""
-        with self._lock:
+        with _SegnaleRimandato(), self._lock:
             adesso = self._adesso()
             # R-1014S-1 e bot #501 V-2: il segno «lungo appena rifiutato» vale solo per QUESTA
             # chiamata (la ripetizione dopo da_riprovare): si spegne qualunque strada prenda
@@ -138,13 +142,16 @@ class SessioneVoce:
         - Bearer vuoto dopo un'apertura fallita per la RETE (server giù): il server risponde
           di nuovo → si riprova subito ad aprire (bot #499 V-1: niente 60 s di 401). Dopo un
           rifiuto dell'apertura (401 token lungo sbagliato, 429) no: si aspetta RIPROVA_S."""
-        with self._lock:
+        with _SegnaleRimandato(), self._lock:
             if usato and usato == self._tok:
                 self._tok, self._scade, self._riprova_da = None, 0.0, 0.0
                 return True
-            # bot #501 V-2: solo col modo «server vecchio» ancora valido; scaduto, la prossima
-            # richiesta riapre da sé (ripetere qui manderebbe il lungo una seconda volta)
-            if (usato and usato == self._lungo and self._adesso() < self._vecchio_fino
+            # bot #501 V-2 (bot #504 su e717655b): anche col modo «server vecchio» appena
+            # scaduto (_vecchio_fino diverso da zero = il lungo l'ha dato token()) si ripete,
+            # così il turno non si perde. La ripetizione passa da un'apertura: un 404 col segno
+            # acceso dà il Bearer vuoto (non conta per il blocco), quindi resta UN solo
+            # tentativo che conta a richiesta; il segno si spegne in testa a ogni token()
+            if (usato and usato == self._lungo and self._vecchio_fino
                     and not self._lungo_rifiutato):
                 self._vecchio_fino, self._lungo_rifiutato = 0.0, True
                 return True
@@ -157,7 +164,7 @@ class SessioneVoce:
         """Bot #499 V-2: all'uscita del client la sessione si chiude (POST /voce/sessione/chiudi
         col token di sessione), così non occupa per 12 ore un posto e un'apertura condivisi.
         Best-effort: ogni errore si ignora, l'uscita non si blocca."""
-        with self._lock:
+        with _SegnaleRimandato(), self._lock:
             tok, self._tok, self._scade = self._tok, None, 0.0
         if tok is None:
             return
@@ -180,42 +187,94 @@ class SessioneVoce:
     def scartata(self, token: str) -> None:
         """La richiesta col token di sessione `token` ha avuto 401: la sessione non vale più
         (server riavviato, chiusa, scaduta). La prossima token() ne apre una nuova subito."""
-        with self._lock:
+        with _SegnaleRimandato(), self._lock:
             if token and token == self._tok:
                 self._tok, self._scade, self._riprova_da = None, 0.0, 0.0
 
 
+# segnali che fermano un client e devono passare da atexit: SIGTERM (launchd, kill) e SIGHUP
+# (finestra del Terminale chiusa, quando la pagina o l'ascolto si lanciano a mano)
+SEGNALI_USCITA = tuple(getattr(signal, n) for n in ("SIGTERM", "SIGHUP") if hasattr(signal, n))
+
+# bot #504 su 6314090b V-1: un segnale che arriva mentre il thread principale è dentro un
+# metodo di SessioneVoce (tra l'acquire del lock e il salvataggio del token) aspetta la fine
+# del metodo. Solo il thread principale tocca questo stato (i gestori girano lì).
+_rimando = {"dentro": 0, "in_attesa": False}
+
+
+class _SegnaleRimandato:
+    """Sezione in cui il gestore di sigterm_come_ctrl_c non alza KeyboardInterrupt: segna il
+    segnale e lo alza all'uscita dalla sezione (dopo il rilascio del lock). Negli altri thread
+    non fa niente."""
+
+    def __enter__(self) -> None:
+        self._mio = threading.current_thread() is threading.main_thread()
+        if self._mio:
+            _rimando["dentro"] += 1
+
+    def __exit__(self, *errore: Any) -> None:
+        if not self._mio:
+            return
+        _rimando["dentro"] -= 1
+        if _rimando["dentro"] <= 0 and _rimando["in_attesa"]:
+            _rimando["dentro"], _rimando["in_attesa"] = 0, False
+            raise KeyboardInterrupt
+
+
 def sigterm_come_ctrl_c() -> Optional[Tuple[Any, Any]]:
-    """launchd ferma i client col SIGTERM, che di serie non passa da atexit (la sessione
-    resterebbe aperta 12 ore). Qui il SIGTERM diventa un Ctrl-C (KeyboardInterrupt): il client
-    esce dalla stessa strada del Ctrl-C e atexit chiude la sessione. Dal primo SIGTERM gli altri
-    si ignorano, per non interrompere l'uscita. Solo nel thread principale e solo sopra il
-    gestore di serie. Ritorna (gestore di prima, gestore nuovo) per rimetti_sigterm, o None."""
+    """launchd ferma i client col SIGTERM, e la finestra del Terminale chiusa manda il SIGHUP:
+    di serie nessuno dei due passa da atexit (la sessione resterebbe aperta 12 ore). Qui
+    diventano un Ctrl-C (KeyboardInterrupt): il client esce dalla stessa strada del Ctrl-C e
+    atexit chiude la sessione. Dal primo segnale tutti tornano al gestore di serie (SIG_DFL):
+    un secondo SIGTERM chiude subito, senza atexit (scelta esplicita di chi lo manda, e niente
+    «ignora» ereditato dai processi lanciati dopo, come afplay). Se il primo arriva dentro un
+    metodo di SessioneVoce aspetta la fine del metodo (_SegnaleRimandato). Solo nel thread
+    principale e solo per i segnali col gestore di serie (un SIGHUP ignorato da nohup resta
+    ignorato). Ritorna ({segnale: gestore di prima}, gestore nuovo) per rimetti_sigterm, o
+    None se non ha installato niente."""
     try:
-        if (threading.current_thread() is not threading.main_thread()
-                or signal.getsignal(signal.SIGTERM) is not signal.SIG_DFL):
+        if threading.current_thread() is not threading.main_thread():
+            return None
+        segnali = [s for s in SEGNALI_USCITA if signal.getsignal(s) is signal.SIG_DFL]
+        if not segnali:
             return None
 
         def _esci(signum: int, frame: Any) -> None:  # noqa: ARG001
-            signal.signal(signal.SIGTERM, signal.SIG_IGN)
+            for s in segnali:
+                try:
+                    signal.signal(s, signal.SIG_DFL)
+                except Exception:  # noqa: BLE001 §9: l'uscita va avanti lo stesso
+                    pass
+            if _rimando["dentro"] > 0:
+                _rimando["in_attesa"] = True   # lo alza _SegnaleRimandato all'uscita
+                return
             raise KeyboardInterrupt
 
-        return signal.signal(signal.SIGTERM, _esci), _esci
-    except Exception as e:  # §9: senza gestore il SIGTERM ferma il client come prima
+        prima: Dict[int, Any] = {}
+        try:
+            for s in segnali:
+                prima[s] = signal.signal(s, _esci)
+        except Exception:
+            rimetti_sigterm((prima, _esci))
+            raise
+        return prima, _esci
+    except Exception as e:  # §9: senza gestore il segnale ferma il client come prima
         log.warning("gestore del SIGTERM non installato (%s)", type(e).__name__)
         return None
 
 
 def rimetti_sigterm(installato: Optional[Tuple[Any, Any]]) -> None:
-    """Rimette il gestore di prima, ma solo se il SIGTERM non è ancora arrivato: dopo il
-    primo SIGTERM resta «ignora» fino alla fine dell'uscita (atexit compreso)."""
+    """Rimette i gestori di prima, ma solo dove c'è ancora il nostro: dopo il primo segnale
+    restano quelli di serie fino alla fine dell'uscita (atexit compreso)."""
     if installato is None:
         return
-    try:
-        if signal.getsignal(signal.SIGTERM) is installato[1]:
-            signal.signal(signal.SIGTERM, installato[0])
-    except Exception as e:  # §9
-        log.warning("gestore del SIGTERM non rimesso (%s)", type(e).__name__)
+    prima, nostro = installato
+    for s, vecchio in prima.items():
+        try:
+            if signal.getsignal(s) is nostro:
+                signal.signal(s, vecchio)
+        except Exception as e:  # §9
+            log.warning("gestore del SIGTERM non rimesso (%s)", type(e).__name__)
 
 
 def connessione_interrotta(errore: BaseException) -> bool:
