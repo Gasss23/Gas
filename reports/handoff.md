@@ -1,45 +1,46 @@
 # HANDOFF — Dossier di fine sessione
 
-**Sessione:** 2026-12-19 sera — tolti cognome e profili di un collaboratore dal piano editoriale; pull e CRM riavviato sul Mac (chat CRM, solo documenti)
+**Sessione:** 2026-12-19 sera — decisione 29 (WhatsApp in autonomia) e proposta di flusso e testi di upsell; stato dopo la #536 (chat CRM, solo documenti)
 
 ---
 
 ## §0 DECISIONI UMANE RICHIESTE
 
-1. **Repo privato o no** (operatore): i dati tolti restano nella storia di git del repo pubblico; solo un repo privato (azione dell'operatore: il token dell'agente non amministra il repo, G-3) o una riscrittura della storia li toglie del tutto. Prima di renderlo privato: verificare che regole del ramo `main` e minuti di Actions restino disponibili col piano GitHub in uso.
-2. **Chi corregge i bug delle altre zone** (`reports/analisi_bug_2026-12-19.md`): M1 o l'operatore. Il messaggio diretto della chat CRM a M1 non è partito.
-3. Merge di questa PR secondo CLAUDE.md §10 (solo documenti).
+1. **Rivedere `reports/crm/proposta_whatsapp_upsell.md`** (operatore, insieme alla chat CRM): tre testi di upsell, partenza con i link pronti dentro il flusso nuovo, chi verifica la politica di WhatsApp Business per l'API.
+2. **Blocco da verificare per l'invio automatico ufficiale**: una guida di terzi mette «investment and trading» tra le attività escluse dall'API di WhatsApp Business; la pagina ufficiale (business.whatsapp.com/policy) non è raggiungibile dalla rete di questa sessione.
+3. **Profili di altri due collaboratori** ancora nel repo pubblico (V-1 BASSA del bot sulla #536): toglierli o no.
+4. Restano: repo privato o no; chi corregge i bug delle altre zone (`reports/analisi_bug_2026-12-19.md`).
 
 ---
 
 ## §1 SCOPE & ESITO FETTE
 
-- **Dati del collaboratore tolti** dai due piani editoriali `.md`, dal `.pdf` (rigenerato) e da `stato_storico.md` (richiesta dell'operatore: «togliamo il tag»): `FATTA`.
-- **Pull e riavvio del CRM sul Mac** (task della #533, fatto via Remote Control): `FATTA`, registrato in «Fatti sul Mac».
+- **Decisione 29 registrata** (`reports/crm/decisioni.md`): `FATTA`.
+- **Proposta di flusso e testi di upsell** (`reports/crm/proposta_whatsapp_upsell.md`, domanda 3): `FATTA`, da rivedere; niente costruito.
+- **Stato dopo la #536** (mergiata, 6d068b82) e V-1 BASSA del bot nelle riserve e nella nota 9: `FATTA`.
 
 ---
 
 ## §2 GIT DIFF --STAT (sessione)
 
 ```
- reports/analisi_bug_2026-12-19.md                |   2 +-
- reports/diff_sessione.md                         |  11 +++++++----
- reports/funnel/piano_editoriale_luca.md          |  12 ++++++------
- reports/funnel/piano_editoriale_luca.pdf         | Bin 273961 -> 277966 bytes
- reports/funnel/piano_editoriale_luca_per_luca.md |  12 ++++++------
- reports/handoff.md                               | n/d
- reports/stato_progetto.md                        |   2 +-
- reports/stato_storico.md                         |   2 +-
- reports/ultimo_report.md                         |  13 ++++++-------
+ reports/analisi_bug_2026-12-19.md       |  2 +-
+ reports/crm/decisioni.md                |  4 +++
+ reports/crm/domande.md                  |  1 +
+ reports/crm/proposta_whatsapp_upsell.md | 60 +++++++++++++++++++++++++++++++++
+ reports/diff_sessione.md                | 14 ++++----
+ reports/handoff.md                      | n/d
+ reports/stato_progetto.md               |  8 +++--
+ reports/ultimo_report.md                | 15 +++++----
 ```
 
-NB: regola «n/d» — il conteggio di `reports/handoff.md` non è misurabile al momento della scrittura; riga di totale tolta. Base: f002cb19 (main dopo il merge della #535).
+NB: regola «n/d» — il conteggio di `reports/handoff.md` non è misurabile al momento della scrittura; riga di totale tolta. Base: 6d068b82 (main dopo il merge della #536).
 
 ## §3 GIT LOG --ONELINE (sessione)
 
 ```
-f323cd3b report di fine task: dati del collaboratore tolti, fatti sul Mac
-62baf645 doc: tolti cognome e profili social di un collaboratore dal piano editoriale; fatti sul Mac del 19-12 sera
+80b43454 report di fine task: decisione 29 e proposta WhatsApp/upsell
+6fecab31 CRM: decisione 29 (WhatsApp in autonomia con la lista da approvare) e proposta di flusso e testi di upsell da rivedere; stato dopo la #536
 ```
 
 NB: il commit di fine-task che contiene questo file non compare in questo log, per costruzione.
@@ -54,8 +55,9 @@ Nessuna modifica a gas.py/tests/.
 
 ## §6 STATO CI
 
-Nessun run sui commit di questa sessione alla scrittura: il branch è stato ripartito da main f002cb19 e questi commit non sono ancora stati pushati. I run arrivano col push di `fine_task_finale.sh` e con l'etichetta `verifica` sulla PR.
+Nessun run sui commit di questa sessione alla scrittura: il branch è ripartito da main 6d068b82 e i commit non sono ancora pushati. Ultimo run noto: PR #536 su 2d9c41bd — unit-suite success, handoff-check success, verifica-bot success (APPROVATO CON RISERVE, V-1 BASSA).
 
 ## §7 RISERVE APERTE
 
-- Nessuna nuova di questa sessione. Restano quelle nello stato (tra cui R-1068CRM-1, R-1069CRM-1/2, V-1 BASSA e V-3 COSMETICA del bot sulla #533, V-2 COSMETICA della #493: stato oltre le 100 righe).
+- Bot sulla #536 su 2d9c41bd: V-1 BASSA (profili di altri due collaboratori ancora nel repo) — registrata nello stato e nella nota 9; domanda all'operatore.
+- Restano quelle già nello stato (R-1068CRM-1, R-1069CRM-1/2, V-1 BASSA e V-3 COSMETICA del bot sulla #533, V-2 COSMETICA della #493: stato oltre le 100 righe).
