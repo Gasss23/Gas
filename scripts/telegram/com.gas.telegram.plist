@@ -9,7 +9,8 @@
      finché il bot gira, poi esce da solo.
      KeepAlive: riavvio solo dopo un'uscita anomala (codice diverso da 0), al massimo una volta
      ogni 30 s (ThrottleInterval). Uscita pulita (codice 0, per esempio Ctrl-C o SIGTERM): resta
-     spento. Un secondo bot (lucchetto occupato, codice 3) riprova ogni 30 s, una riga di log. -->
+     spento. Un secondo bot (lucchetto occupato, codice 3) riprova ogni 30 s; il suo avviso
+     si scrive al più una volta all'ora (bot #503 V-2). -->
 <plist version="1.0">
 <dict>
   <key>Label</key>
@@ -39,7 +40,8 @@
   <key>ThrottleInterval</key>
   <integer>30</integer>
   <!-- R-1018TG-3: dopo il SIGTERM la chiusura della voce in corso può durare fino a circa
-       2×15 s + 70 s; launchd di serie manda il SIGKILL dopo 20 s -->
+       2×15 s + 70 s, più al massimo circa 10 s per confermare a Telegram gli update già
+       presi (bot #503 V-1); launchd di serie manda il SIGKILL dopo 20 s -->
   <key>ExitTimeOut</key>
   <integer>120</integer>
   <key>StandardOutPath</key>

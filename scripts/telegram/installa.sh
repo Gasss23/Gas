@@ -162,6 +162,9 @@ for _ in $(seq 1 "$ATTESA_BOOTOUT"); do
   sleep 0.1
 done
 [ "$ANDATO" = si ] || stop "il servizio vecchio non si spegne (launchctl bootout): aspetta qualche secondo e rilancia."
+# bot #503 V-2: il conto degli avvisi ripetuti riparte da zero, così il primo avvio dopo
+# l'installazione scrive sempre il suo errore (il passo 5 lo cerca nel log)
+rm -f "$GAS/.gas_telegram.avvisi.json"
 INIZIO_LOG="$(wc -c < "$LOG" | tr -d ' ')"
 CARICATO=no
 for tentativo in 1 2 3; do
