@@ -141,6 +141,7 @@ _DENY_PREFIXES: tuple[str, ...] = (
     # già dati, esiti già detti a voce)
     ".gas_richieste_esiti", ".gas_richieste_comandi", ".gas_richieste_letti_voce",
     ".gas_notifiche_uso",  # il conto del tetto delle notifiche all'operatore (R6)
+    ".gas_voce_uso",  # R8: il conto del tetto giornaliero della voce (modules/voice/tetto.py)
     ".env",
     "gas.py",
     "brains",
@@ -345,6 +346,7 @@ _LIVELLO3_PREFISSI: tuple[str, ...] = (
     ".gas_claude_cli_uso", ".gas_richieste_uso", ".gas_notifiche_uso", ".gas_notte",
     ".gas_richieste_esiti", ".gas_richieste_comandi", ".gas_richieste_letti_voce",  # #435 V-3
     ".gas_sottofondo",  # audit notturno 10 nov: compiti in sottofondo, mai scrivibili da Gas
+    ".gas_voce_uso",  # R8: il conto del tetto giornaliero della voce
     "gate_config", "venv", ".venv",
 )
 # Il cancello: "modules/gate" come prefisso (copre anche modules/gate.py e simili).
