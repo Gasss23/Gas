@@ -29,6 +29,7 @@ import logging
 from concurrent.futures import ThreadPoolExecutor
 import os
 import re
+import signal
 import subprocess
 import sys
 import threading
@@ -631,8 +632,103 @@ def invia_promemoria_crm(kernel: Any) -> int:
 
 # ─────────────────────────────────────────── entry point ──
 
+# Servizio launchd (scripts/telegram/): un solo bot alla volta per cartella di Gas. Due bot
+# con la stessa chiave si rubano gli aggiornamenti (HTTP 409 su getUpdates, 15-12).
+LUCCHETTO_BOT = ".gas_telegram.lock"
+USCITA_GIA_ACCESO = 3  # codice d'uscita del secondo bot (1 = configurazione mancante)
+
+
+def _prendi_lucchetto_bot(root: Path) -> Any:
+    """Lucchetto esclusivo (flock, senza attesa) su <root>/.gas_telegram.lock: lo libera il
+    sistema anche se il processo muore. Ritorna il descrittore (da tenere aperto), False se
+    un altro bot lo tiene, None se il lucchetto non si può usare (niente fcntl, file system
+    senza flock, permessi): in quel caso il bot parte lo stesso (§9) con un avviso."""
+    try:
+        import fcntl
+    except ImportError:
+        return None
+    try:
+        fd = os.open(str(root / LUCCHETTO_BOT), os.O_RDWR | os.O_CREAT, 0o600)
+    except OSError as e:
+        log.warning("bot Telegram: lucchetto non apribile (%s), parto senza", type(e).__name__)
+        return None
+    try:
+        fcntl.flock(fd, fcntl.LOCK_EX | fcntl.LOCK_NB)
+    except BlockingIOError:
+        try:
+            altro = os.read(fd, 32).decode("ascii", "replace").strip()
+        except OSError:
+            altro = ""
+        os.close(fd)
+        pid = f" (processo {altro})" if altro.isdigit() else ""
+        print(f"✗ gas telegram: un altro bot di Gas è già acceso in questa cartella{pid}.")
+        print("  Due bot con la stessa chiave si rubano i messaggi: spegni l'altro prima.")
+        print("  Servizio: bash scripts/telegram/spegni.sh; a mano: Ctrl-C nella sua finestra.")
+        return False
+    except OSError as e:
+        os.close(fd)
+        log.warning("bot Telegram: lucchetto non disponibile (%s), parto senza", type(e).__name__)
+        return None
+    try:  # il numero del processo, per il messaggio del secondo bot
+        os.ftruncate(fd, 0)
+        os.write(fd, str(os.getpid()).encode("ascii"))
+    except OSError:
+        pass
+    return fd
+
+
+def _sigterm_come_ctrl_c() -> Optional[Tuple[Any]]:
+    """launchd (e systemd) fermano il bot col SIGTERM: diventa un Ctrl-C, così si esce dalle
+    stesse strade (coda della voce chiusa, messaggio, codice 0). Dal primo SIGTERM gli altri
+    si ignorano, per non interrompere l'uscita. Solo nel thread principale e solo sopra il
+    gestore di serie. Ritorna il gestore di prima (da rimettere) o None."""
+    try:
+        if (threading.current_thread() is not threading.main_thread()
+                or signal.getsignal(signal.SIGTERM) is not signal.SIG_DFL):
+            return None
+
+        def _esci(signum: int, frame: Any) -> None:  # noqa: ARG001
+            signal.signal(signal.SIGTERM, signal.SIG_IGN)
+            raise KeyboardInterrupt
+
+        return (signal.signal(signal.SIGTERM, _esci),)
+    except Exception as e:  # §9: senza gestore il SIGTERM ferma il bot come prima
+        log.warning("bot Telegram: gestore del SIGTERM non installato (%s)", type(e).__name__)
+        return None
+
+
 def run_bot(root_dir: Optional[str] = None) -> int:
-    """Loop principale del bridge bot. Blocca fino a KeyboardInterrupt (Ctrl-C).
+    """Bridge bot: un solo bot per cartella (lucchetto), SIGTERM come Ctrl-C, poi il giro.
+    Exit code: 0 = uscita pulita, 1 = configurazione mancante, 3 = un altro bot già acceso."""
+    root = Path(root_dir or os.getcwd()).resolve()
+    # verifica esterna #503 V-1: senza cartella data, il lucchetto sta nella cartella di Gas
+    # (quella di gas.py, dove sta anche il .env), non in quella da cui si lancia il comando:
+    # così un bot lanciato a mano da un'altra cartella trova lo stesso lucchetto del servizio
+    radice_lucchetto = root if root_dir else Path(__file__).resolve().parents[2]
+    lucchetto = _prendi_lucchetto_bot(radice_lucchetto)
+    if lucchetto is False:
+        return USCITA_GIA_ACCESO
+    prima = _sigterm_come_ctrl_c()
+    try:
+        return _giro_del_bot(str(root))
+    except KeyboardInterrupt:  # Ctrl-C o SIGTERM prima del giro (getMe, avvio del kernel)
+        print("\n✓ gas telegram: interruzione ricevuta, uscita.")
+        return 0
+    finally:
+        if prima is not None:
+            try:
+                signal.signal(signal.SIGTERM, prima[0])
+            except Exception:
+                pass
+        if isinstance(lucchetto, int):
+            try:
+                os.close(lucchetto)  # chiudere il descrittore libera il flock
+            except OSError:
+                pass
+
+
+def _giro_del_bot(root_dir: Optional[str] = None) -> int:
+    """Loop principale del bridge bot. Blocca fino a KeyboardInterrupt (Ctrl-C o SIGTERM).
     Exit code: 0 = uscita pulita, 1 = configurazione mancante."""
     global _BOT_USERNAME  # R-403-3
 
@@ -776,6 +872,49 @@ def comando_giro(text: Any) -> Optional[Tuple[str, Optional[str]]]:
         if not _NOME_COMPITO_RE.fullmatch(arg):
             return ("errore", "Nome del compito non valido: solo a-z 0-9 _ -, max 40.")
         return ("compito", arg)
+    except Exception:
+        return None
+
+
+# Coda dei compiti in sottofondo (sotto-chat di M1, 18-12): «/coda» mostra il compito in corso e
+# quelli in fila, «/ferma» ferma quello in corso e svuota la fila. Solo il comando nudo (con
+# @bot facoltativo), solo dall'operatore, messaggio nuovo. Testo in più → turno normale.
+_COMANDO_CODA_RE = re.compile(r"/(coda|ferma)(?:@(\w+))?", re.I)
+
+
+def comando_coda(text: Any) -> Optional[str]:
+    """None se il testo non è /coda o /ferma; altrimenti "coda" o "ferma". Mai eccezioni."""
+    try:
+        m = _COMANDO_CODA_RE.fullmatch(text.strip()) if isinstance(text, str) else None
+        if not m:
+            return None
+        destinatario = m.group(2)
+        if (destinatario and _BOT_USERNAME
+                and destinatario.casefold() != _BOT_USERNAME.casefold()):
+            return None  # comando per un altro bot del gruppo
+        return m.group(1).lower()
+    except Exception:
+        return None
+
+
+# R-1017-1 (decisione di M1 del 18-12): «/fida» elenca i lead «non fidati», «/fida <chiave>»
+# manda la scheda di quel lead da firmare coi bottoni. Solo dall'operatore, messaggio nuovo.
+_COMANDO_FIDA_RE = re.compile(r"/fida(?:@(\w+))?(?:[ \t]+(.*))?", re.I | re.S)
+
+
+def comando_fida(text: Any) -> Optional[Tuple[str, Optional[str]]]:
+    """None se il testo non è /fida; altrimenti ('elenco', None) o ('chiave', chiave).
+    Mai eccezioni."""
+    try:
+        m = _COMANDO_FIDA_RE.fullmatch(text.strip()) if isinstance(text, str) else None
+        if not m:
+            return None
+        destinatario = m.group(1)
+        if (destinatario and _BOT_USERNAME
+                and destinatario.casefold() != _BOT_USERNAME.casefold()):
+            return None  # comando per un altro bot del gruppo
+        chiave = (m.group(2) or "").strip()
+        return ("chiave", chiave) if chiave else ("elenco", None)
     except Exception:
         return None
 
@@ -1062,6 +1201,8 @@ def _handle_update(base_url: str, upd: Dict[str, Any],
         # messaggio dell'operatore (mittente ammesso, non inoltrato)
         # (review #1010: e solo da un messaggio nuovo, come /notte e /compito)
         dal_operatore = bool(upd.get("message")) and _comandi_dal_mittente(msg, allowed)
+        # M1 (18-12): un messaggio MODIFICATO dall'operatore stesso contamina solo la finestra
+        modificato_dall_operatore = (not upd.get("message")) and _comandi_dal_mittente(msg, allowed)
 
         # Firme a voce (R8): anche un messaggio scritto (o modificato) del mittente che ha
         # aperto la firma a voce la chiude, non quello di un altro membro né un inoltro; i
@@ -1098,6 +1239,38 @@ def _handle_update(base_url: str, upd: Dict[str, Any],
                 _send_typing(base_url, chat_id)  # la riflessione può durare minuti
                 for messaggio in esegui_clear(kernel):
                     _send_text(base_url, chat_id, messaggio)
+            return
+
+        coda = comando_coda(text)
+        if coda is not None:
+            if not upd.get("message") or not _comandi_dal_mittente(msg, allowed):
+                # come /fida: solo un messaggio nuovo dell'operatore
+                _send_text(base_url, chat_id, _COMANDO_SOLO_TUO)
+            else:
+                from modules import sottofondo
+                radice = Path(getattr(kernel, "root", None) or os.getcwd()).resolve()
+                if coda == "coda":
+                    # Secondo passaggio di M1 sulla #513: in un gruppo i titoli dei compiti
+                    # li vedrebbero tutti i membri: lì solo i numeri
+                    # bot #514 V-3: titoli solo con «private» detto da Telegram (lato prudente)
+                    privata = (msg.get("chat") or {}).get("type") == "private"
+                    risposta = sottofondo.elenco_coda(radice, titoli=privata)
+                else:
+                    # R-1030-5: la risposta qui basta, niente secondo avviso nella stessa chat
+                    risposta = sottofondo.ferma(radice, lambda testo, root: None)[1]
+                _send_text(base_url, chat_id, risposta)
+            return
+
+        fida = comando_fida(text)
+        if fida is not None:
+            if not upd.get("message") or not _comandi_dal_mittente(msg, allowed):
+                # come annulla e merge: solo un messaggio nuovo dell'operatore, mai un inoltro,
+                # un altro membro della chat o un vecchio messaggio modificato
+                _send_text(base_url, chat_id, _COMANDO_SOLO_TUO)
+            elif fida[0] == "elenco":
+                _send_text(base_url, chat_id, kernel.elenco_non_fidati())
+            else:
+                _send_text(base_url, chat_id, kernel.richiedi_fiducia_contatto(fida[1]))
             return
 
         # Mani alla voce F3: «annulla richiesta N» (al posto della firma a voce, decisione
@@ -1144,21 +1317,27 @@ def _handle_update(base_url: str, upd: Dict[str, Any],
             return
 
         _send_typing(base_url, chat_id)
-        _send_text(base_url, chat_id, _risposta_del_turno(kernel, chat_id, text, cervello,
-                                                          mittente_operatore=dal_operatore))
+        _send_text(base_url, chat_id, _risposta_del_turno(
+            kernel, chat_id, text, cervello, mittente_operatore=dal_operatore,
+            messaggio_modificato=modificato_dall_operatore))
 
     except Exception as e:
         log.warning("_handle_update fallita: %s", e)
 
 
 def _risposta_del_turno(kernel: Any, chat_id: int, text: str,
-                        cervello: Optional[str], mittente_operatore: bool = False) -> str:
+                        cervello: Optional[str], mittente_operatore: bool = False,
+                        messaggio_modificato: bool = False) -> str:
     """Un turno di Gas e la risposta in testo (fail-safe §9). `mittente_operatore`: il
     messaggio è dell'operatore (R-1006R7M-2); per prudenza False se non detto. False vuol dire
-    anche «messaggio di un altro»: il kernel lo segna nella storia e la finestra resta
-    contaminata nei turni dopo (riserva 1 di M1 sulla #494)."""
-    return _turno_con_finale(kernel, chat_id, text, cervello,
-                             mittente_operatore=mittente_operatore is True)[0]
+    anche «messaggio di un altro»: il kernel lo segna nella storia e la sessione resta
+    contaminata fino a /clear (riserva 1 di M1 sulla #494 e sulla #505).
+    `messaggio_modificato` (M1, 18-12): il messaggio è dell'operatore ma modificato; il segno
+    contamina solo finché resta nella finestra."""
+    extra: Dict[str, Any] = {"mittente_operatore": mittente_operatore is True}
+    if messaggio_modificato is True and mittente_operatore is not True:
+        extra["messaggio_modificato"] = True  # M1 (18-12): contamina solo la finestra
+    return _turno_con_finale(kernel, chat_id, text, cervello, **extra)[0]
 
 
 def _turno_con_finale(kernel: Any, chat_id: int, text: str,
@@ -1176,7 +1355,8 @@ def _turno_con_finale(kernel: Any, chat_id: int, text: str,
         kw: Dict[str, Any] = dict(extra)
         # R-1006R7M-2: dal bot il turno dice sempre se il messaggio è dell'operatore
         # (prudente: False se il chiamante non lo dice; False segna anche il messaggio come
-        # di un altro e contamina la finestra dei turni dopo, riserva 1 di M1 sulla #494)
+        # di un altro e contamina la sessione fino a /clear, riserve 1 di M1 su #494 e #505;
+        # con messaggio_modificato solo la finestra, M1 18-12)
         kw["mittente_operatore"] = kw.get("mittente_operatore") is True
         if cervello == "forte":
             kw["cervello"] = "forte"
@@ -1189,6 +1369,9 @@ def _turno_con_finale(kernel: Any, chat_id: int, text: str,
                 # §8 (audit B4, bot #366 V-1): riserva o versione leggera → riga nel testo, mai a voce
                 if event.get("avviso_ripiego"):
                     parts.append(str(event["avviso_ripiego"]))
+                # M1 (18-12): la sessione è appena diventata contaminata (solo testo, mai a voce)
+                if event.get("avviso_sessione"):
+                    parts.append(str(event["avviso_sessione"]))
             elif etype == "tool_res":
                 out = (event.get("output") or "").strip()
                 if firme is not None and event.get("cancello") == "in_attesa":
@@ -1200,6 +1383,9 @@ def _turno_con_finale(kernel: Any, chat_id: int, text: str,
             elif etype == "error":
                 parts.append(f"✗ {event.get('content', 'errore sconosciuto')}")
                 errore = True
+                # R-1021-1: l'avviso della sessione contaminata anche se il turno è in errore
+                if event.get("avviso_sessione"):
+                    parts.append(str(event["avviso_sessione"]))
     except Exception as e:
         log.warning("run_turn fallita per chat %d: %s", chat_id, e)
         parts.append(f"✗ Errore interno: {str(e)[:120]}")
@@ -1623,7 +1809,7 @@ def _chiudi_voce() -> None:
     """All'uscita (Ctrl-C): le voci in coda si scartano, quella in corso finisce; così l'uscita
     non aspetta tutta la coda. La voce in corso può trattenere l'uscita fino a circa
     2×VOCE_TIMEOUT_S per sintesi e invio, più i 70 s di _send_text se deve mandare un avviso
-    (V-4 ve #359). Un SIGTERM (systemd) non passa di qui: le voci in coda si perdono, resta il testo."""
+    (V-4 ve #359). Anche il SIGTERM (launchd, systemd) passa di qui: run_bot lo fa diventare un Ctrl-C."""
     global _voce_in_coda
     coda, _voce_in_coda = _voce_in_coda, None
     if coda is not None:
