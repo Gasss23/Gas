@@ -1,0 +1,60 @@
+# Proposta — invio WhatsApp in autonomia e messaggio di upsell (da rivedere insieme)
+
+> 19 dicembre 2026, chat CRM, dopo la decisione 29 (`decisioni.md`). È una PROPOSTA: niente è costruito. Nessun dato di clienti in questo file.
+
+## 1. Il flusso proposto
+
+1. **Chi scrivere.** Ogni giorno, dopo l'aggiornamento dei profitti, il CRM sceglie i clienti «caldi» (decisione 28: subito dopo un risultato positivo). Restano fuori: chi ha scritto STOP, chi è appena entrato (decisione 9), chi ha ricevuto una proposta da poco, chi è in perdita (decisione 3).
+2. **La lista su Telegram.** Gas manda all'operatore UN messaggio: numero, nome, proposta (servizio nuovo, aumento o presentazione) e l'inizio del testo. I testi li compone il CRM con modelli fissi, senza modelli di linguaggio, come oggi (`modules/crm/messaggi.py`). Telegram vede i nomi dei clienti, come già accettato con la decisione 18.
+3. **La risposta dell'operatore.** «sì» = tutti; «sì tranne 2, 5»; «no». Una sola risposta per tutta la lista. Se non arriva una risposta non parte niente.
+4. **L'invio.** Dipende dal canale (sezione 2).
+5. **Dopo.** Il CRM segna chi ha ricevuto il messaggio e chi ha risposto; chi scrive STOP non riceve più nulla.
+
+## 2. Il canale: cosa si può fare davvero
+
+| Canale | Autonomo? | Note |
+|---|---|---|
+| **A. Link pronti** (`wa.me` con il testo già scritto, esiste già) | Quasi: un tocco per cliente | Funziona da subito, nessun costo, nessun rischio per il numero. Dopo il «sì» Gas manda i link in fila; l'operatore apre ciascun link e preme invio. |
+| **B. API ufficiale di WhatsApp Business** (Cloud API di Meta) | Sì, del tutto | Servono: account Meta Business verificato, un numero collegato all'API, **modelli di messaggio approvati da Meta** per i messaggi che partono da noi (categoria marketing, **a pagamento per ogni messaggio**, prezzo per paese) e il **consenso** del cliente a ricevere messaggi. Chi blocca i messaggi marketing non li riceve. |
+| **C. Programma che comanda WhatsApp Web** | Sì | **Sconsigliato**: va contro i termini di WhatsApp; rischio di blocco del numero, con dentro tutti i clienti. Non lo costruisco. |
+
+**Blocco da verificare PRIMA di tutto, per la B.** La politica di WhatsApp Business vieta l'uso della piattaforma per alcuni beni e servizi regolamentati, a discrezione di Meta, e ammette i «settori regolamentati» solo in alcuni paesi. Una guida di terzi (respond.io) mette **«investment and trading»** tra le attività escluse del tutto dall'API. La pagina ufficiale (business.whatsapp.com/policy) da questa sessione non si apre (sito non consentito dalla rete), quindi non è verificato. Se la regola vale, la B non si può fare con il numero di un'attività di trading.
+
+**Raccomandazione.** Partire con la **A dentro il flusso nuovo** (lista su Telegram + sì/no + link in fila): metà del lavoro dell'operatore sparisce subito e nulla rischia il numero. Nel frattempo si verifica la politica; se la B è permessa, si aggiunge e i link diventano invii automatici senza cambiare il resto.
+
+## 3. Il messaggio di upsell (servizio in più)
+
+### Leve usate (oneste)
+
+1. **Momento giusto**: subito dopo un risultato positivo, quando il cliente è contento (decisione 28).
+2. **Personale e concreto**: il suo nome e il suo risultato vero, niente frasi da volantino.
+3. **Coerenza**: si riconosce che la sua scelta di partire è stata buona; il servizio nuovo è presentato come il passo successivo della stessa scelta, non come un acquisto nuovo.
+4. **Reciprocità**: prima si offre qualcosa (un riepilogo preparato per lui), poi si chiede.
+5. **Richiesta piccola**: non «vuoi comprare?» ma «te lo mando?» o «5 minuti?». Un sì piccolo è facile da dare.
+6. **Libertà di scelta**: «decidi tu, con calma». Toglie la sensazione di pressione, che fa dire no.
+7. **Riprova sociale, solo se vera**: «molti dei clienti che seguo…» si può dire SOLO se il CRM lo conferma con i numeri; altrimenti la frase si toglie.
+
+**Vietato** (regole già in `messaggi.py` e nella decisione 3): promettere guadagni, urgenza o scarsità finte («ultimi posti», «solo oggi»), far leva su paura o perdite, confronti con i numeri di altri clienti. Restano sempre la nota sul rischio e la riga STOP, aggiunte in automatico. Prima di usarli: controllo dell'esperto di promozione finanziaria (la stessa regola 9 del piano editoriale).
+
+### Tre testi da rivedere
+
+Segnaposto come nel CRM: {nome}, {periodo} («a novembre» / «questo mese»), {risultato} («hai chiuso a +1.234 €»), {profitto}, {servizio_attuale}, {servizio_nuovo}.
+
+**Testo 1 — primo messaggio (coerenza + reciprocità)**
+> Ciao {nome}! 👋 {periodo} con {servizio_attuale} {risultato}: una bella soddisfazione, e il merito è anche tuo che hai deciso di partire. Molti di quelli che seguo, dopo un periodo così, mi chiedono come affiancare un secondo servizio per non dipendere da uno solo. Se ti va ti preparo un riepilogo di {servizio_nuovo} (come lavora, capitale di partenza, rischi): lo leggi con calma e decidi tu. Te lo mando qui?
+
+(La frase «Molti di quelli che seguo…» solo se vera; altrimenti si toglie.)
+
+**Testo 2 — secondo messaggio (riepilogo già pronto + due strade)**
+> Ciao {nome}, ho guardato i tuoi numeri: {periodo} {risultato} 💪 Ti ho preparato due righe su come {servizio_nuovo} si affiancherebbe a quello che hai già, solo per avere il quadro, senza impegno. Preferisci che te le mandi qui o ne parliamo 5 minuti al telefono?
+
+**Testo 3 — terzo messaggio (diretto e personale)**
+> {nome}, te lo dico da chi segue il tuo conto ogni giorno: {servizio_attuale} sta lavorando bene per te ({profitto} {periodo}). Credo che {servizio_nuovo} possa completarlo, ma prima voglio capire se fa per te. 10 minuti questa settimana? Scegli tu giorno e ora.
+
+**Come capire quale funziona**: il CRM può segnare per ogni testo quante risposte e quanti «sì» arrivano; dopo qualche settimana si tiene il migliore. Da costruire insieme alla lista.
+
+## 4. Da decidere insieme
+
+1. I tre testi: cosa cambiare, cosa togliere.
+2. Partire con la A (link pronti) dentro il flusso nuovo: sì o no.
+3. La verifica della politica di WhatsApp per la B: la apre l'operatore, oppure si apre a questa chat l'accesso alla pagina ufficiale.
