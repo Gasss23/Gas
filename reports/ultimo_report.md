@@ -1,24 +1,21 @@
-# Ultimo report — 2026-12-18 — Voce più rapida, fetta 1: tempi per fase
+# Ultimo report — 2026-12-19 — Bot Telegram: offset confermato all'uscita e avvisi con tetto
 
 ## DECISIONI UMANE RICHIESTE
 
-1. Merge della PR (ramo `claude/voce-tempi`): tocca `.github/workflows/ci.yml` (solo il nome del file di test nuovo), quindi il check del bot sarà neutral e il merge lo decide l'operatore.
-2. Dopo il merge, sul Mac: `git pull` in `~/Gas` e riavvio del server voce. Dopo qualche giorno d'uso: `python3 -m modules.voice.tempi --ultimi 50` e output all'agente (riga in «Da fare sul Mac»).
+1. Merge della PR del ramo `claude/telegram-offset-uscita` secondo CLAUDE.md §10 (tocca `scripts/telegram/`: se il bot dà neutral decide l'operatore).
+2. Dopo il merge, sul Mac: `git pull` in `~/Gas` e riavvio del servizio del bot con `launchctl kickstart -k gui/$(id -u)/com.gas.telegram`.
 
 ## Esito
 
-- **Riallineamento a main ff2cf804 (19-12, «Mergia tutte» dell'operatore, dopo #503 e #507)**: `FATTO` — merge 33d9a850, conflitti in report, memoria e ci.yml (tenuti entrambi i file di test); server.py fuso da solo col buongiorno della #520, controllato dal revisore; review #1039-S-merge APPROVATO CON RISERVE (R-1039Sm-1 BASSA; R-1039Sm-2/3 corrette). Test 605 passed. Nello stato: riserve della #507 (frasi «10 s» corrette, riga #504 doppia tolta) e di #511/#512.
+- **V-1 del bot sulla #503 (update interrotto riconsegnato alla ripartenza)**: `FATTA` — all'uscita ordinata il bot conferma a Telegram l'offset dell'ultimo update preso in carico (getUpdates timeout 0, tetto 5 s, fail-safe); un update interrotto a metà non si ripete e il log ne scrive solo il numero; gli update non presi tornano.
+- **V-2 del bot sulla #503 e R-1018TG-4 (log senza tetto)**: `FATTA` — «già acceso» e getMe fallito scritti la prima volta e poi al più una volta l'ora, con il conteggio dei taciuti, in un piccolo file accanto al lucchetto; riga di ritorno alla normalità; su terminale si scrive tutto.
+- **Riallineamento a main (#509)**: `FATTO` — merge 4b38973a, conflitti solo in memoria e stato.
 
-- **Riga `TEMPI VOCE` per ogni turno parlato nel server voce**: `FATTA` — ms di trascrizione, cervello fino alla prima frase, cervello intero, sintesi della prima frase, primo audio pronto, totale; formato (lista bianca), ingresso, esito, anticipo, provider e modello (nomi ripuliti). Niente testi né token; fail-safe §9; nessuna chiamata di rete in più. La vecchia riga «tempi voce (…)» resta (la leggono manutenzione e i client).
-- **Riepilogo `python -m modules.voice.tempi [log] [--ultimi N]`**: `FATTO` — mediana, 90° percentile e massimo per fase dal `gas_debug.log` e dalle rotazioni.
-- **Correzioni delle riserve (bot #509 V-1/V-2, R-1026S-1/2)**: `FATTE` — l'anticipo conta solo se è il primo audio sentito (con l'annuncio dei compiti finiti davanti no), test del ramo anticipo preso dai pezzi, formato json per le richieste a testo (82aae700).
-- **Fetta 2 (attaccare la fase più lenta)**: `DA FARE — dopo i numeri veri dal Mac`.
+Review: #1040-S APPROVATO CON RISERVE (R-1040S-1/2/3 BASSE); #1041-S-merge APPROVATO CON RISERVE (R-1041Sm-1 BASSA, corretta).
 
-Review: APPROVATO CON RISERVE (R-1026S-1 BASSA, R-1026S-2 COSMETICA; il revisore ha numerato la review #1026-S, numero già usato per la #503 su un altro ramo). #1030-S APPROVATO CON RISERVE sulle correzioni: R-1026S-1/2 chiuse; resta la V-2 BASSA della verifica esterna (provider e modello «-» su due strade del kernel).
-
-Test: voice_server + voice_tempi + voice_stt + manutenzione 575 passed (esecutore); voice_tempi 12 passed e voice_server 331 passed (revisore). 5 mutanti dell'esecutore presi; 1 mutante del revisore sopravviveva (R-1026S-1), ora ucciso. Dopo le correzioni: voice_server + voice_tempi 346 passed.
+Test: telegram_servizio + telegram_voce 285 passed, notte 279 passed, tests/test_unit_kernel.py 1445 PASS (esecutore); telegram_servizio 54 passed (revisore); dopo il merge telegram_servizio + voice_tempi + telegram_voce 300 passed (questa sessione). 8 mutanti presi (esecutore).
 
 ## Anomalie
 
 - Il codice l'ha scritto un agente esecutore nel worktree; revisore, commit, report e PR fatti da questa sessione.
-- `primo_audio` è «audio pronto nel server» (o inviato, con l'anticipo), non «arrivato al client»: la rete verso il telefono non è misurata.
+- Non provati: Telegram vero (che getUpdates con timeout 0 confermi davvero l'offset), launchd e systemd veri.
