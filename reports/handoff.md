@@ -15,6 +15,7 @@
 
 - **Fatti sul Mac del 19-12 pomeriggio nello stato** (riavvii di server voce, ascolto e CRM sul codice e1388d9b; bot Telegram spento, primo riavvio con `Connection reset by peer`, secondo riuscito; `/clear` e `/coda` riusciti): `FATTA`.
 - **«Pull e riavvii» e riga «Sul Mac il codice è a…» aggiornate** (anche #529 e #530 nel pull; riavvii del pomeriggio da rifare dopo il pull): `FATTA`.
+- **#529 segnata tra le mergiate** (V-1 BASSA del bot sulla PR #531 su 328976c5): `FATTA` — «Su main» con 5942deaf, riga tolta da «PR aperte», riserve e verdetto finale del bot su 36e2811a in «Riserve aperte».
 
 ---
 
@@ -23,8 +24,8 @@
 ```
  reports/diff_sessione.md  | 10 +++-------
  reports/handoff.md        | n/d
- reports/stato_progetto.md |  9 +++++----
- reports/ultimo_report.md  | 22 ++++++----------------
+ reports/stato_progetto.md | 14 +++++++-------
+ reports/ultimo_report.md  | 23 ++++++-----------------
 ```
 
 NB: regola «n/d» — il conteggio di `reports/handoff.md` non è misurabile al momento della scrittura; riga di totale tolta. Base: 5942deaf (main dopo il merge della #529).
@@ -32,6 +33,8 @@ NB: regola «n/d» — il conteggio di `reports/handoff.md` non è misurabile al
 ## §3 GIT LOG --ONELINE (sessione)
 
 ```
+b6c26ce5 stato: #529 segnata tra le mergiate, riserve in «Riserve aperte» (bot #531 V-1)
+328976c5 fine-task: handoff della sessione (fatti sul Mac del 19-12 pomeriggio)
 631eefba stato: fatti sul Mac del 19-12 pomeriggio, riavvii fatti e bot Telegram riacceso
 ```
 
@@ -50,13 +53,16 @@ Nessuna modifica a gas.py/tests/.
 Run del branch `claude/nifty-galileo-3k7kbm` alla scrittura (`gh api …/actions/runs?head_sha=<sha>`):
 
 ```
-50510128968 CI 631eefba in_progress null
+50510213384 verifica-bot 328976c5 completed success
+50510212464 verifica-bot 328976c5 completed cancelled
+50510208811 CI 328976c5 completed success
 ```
 
 Mappatura commit→run:
-- 631eefba (head del push): run CI 50510128968, in corso alla scrittura dell'handoff; verifica-bot non ancora partito (PR da aprire, con l'etichetta `verifica`).
-- Commit di fine-task (questo handoff): run non ancora disponibile alla scrittura dell'handoff.
+- 328976c5 (head precedente della PR #531): CI 50510208811 success; verifica-bot 50510213384 success (APPROVATO CON RISERVE, una V-1 BASSA corretta in b6c26ce5); 50510212464 annullato perché sostituito dal run successivo sullo stesso head.
+- b6c26ce5 e commit di fine-task (questo handoff): run non ancora disponibili alla scrittura dell'handoff.
 
 ## §7 RISERVE APERTE
 
+- Bot sulla PR #531 su 328976c5 (APPROVATO CON RISERVE): V-1 BASSA (#529 non segnata come mergiata) corretta in questo commit.
 - Nessuna nuova. Restano quelle registrate nello stato (tra cui la V-2 COSMETICA della #493: stato oltre le 100 righe, pulizia verso `reports/stato_storico.md` da fare).
