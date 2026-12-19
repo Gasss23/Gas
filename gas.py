@@ -1806,6 +1806,21 @@ def motivo_coda_ferma(root: Path, tetto: Optional[Callable[[], Any]] = None) -> 
         return f"controllo non riuscito ({type(e).__name__})"
 
 
+def _orario_sottofondo(testo: Any) -> Tuple[Optional[float], str]:
+    """Compiti a orario (M1, 18-12): «AAAA-MM-GG HH:MM» (ora locale) → (secondi epoch, "");
+    assente o vuoto → (None, ""); illeggibile → (None, rifiuto per il modello). I limiti
+    (passato, orizzonte, tetto) li controlla `sottofondo.metti_in_fila`."""
+    if testo is None or (isinstance(testo, str) and not testo.strip()):
+        return None, ""
+    try:
+        if not isinstance(testo, str) or len(testo) > 40:
+            raise ValueError("non testo")
+        return datetime.strptime(testo.strip().replace("T", " "), "%Y-%m-%d %H:%M").timestamp(), ""
+    except (ValueError, OverflowError, OSError):
+        return None, ("Operazione negata: orario non valido, scrivilo «AAAA-MM-GG HH:MM» "
+                      "(ora locale; per l'ora di adesso usa data_ora).")
+
+
 def tetto_claude_cli_superato(root: Path) -> Optional[Tuple[Optional[float], float]]:
     """(usato, tetto) se il tetto giornaliero del cervello forte è raggiunto o il conto di
     `root` è illeggibile (usato=None), altrimenti None. Funzione di modulo: la usano il
@@ -3415,7 +3430,8 @@ class GasKernel:
             return f"azione={str(args.get('azione', ''))[:20]!r}"
         if name == "in_sottofondo":
             # Il compito può contenere dati dell'operatore: nel diario solo la lunghezza.
-            return f"compito={len(str(args.get('compito', '') or ''))} caratteri"
+            return (f"compito={len(str(args.get('compito', '') or ''))} caratteri"
+                    + (" a orario" if args.get("alle") else ""))
         if name == "segna_passo":  # R7 fetta 5: solo numero ed esito, mai altro (R-888R7-3)
             passo, esito = args.get("passo"), args.get("esito")
             if (isinstance(passo, bool) or not isinstance(passo, int)
@@ -5345,12 +5361,18 @@ class GasKernel:
                         "Usalo quando il compito richiede più di qualche passaggio: un turno "
                         "normale ha al massimo 10 risposte del modello (per esempio trovare e "
                         "salvare molti contatti va in sottofondo). Poi rispondi in una frase che "
-                        "ci stai lavorando e che lo avviserai. Un compito alla volta."),
+                        "ci stai lavorando e che lo avviserai. Un compito alla volta. Se "
+                        "l'operatore chiede di farlo più tardi a un'ora precisa (per esempio "
+                        "«domani alle 8»), passa anche «alle»: il compito aspetta in coda e "
+                        "parte da solo a quell'ora (per sapere che ore sono usa data_ora)."),
         "parameters": {"type": "object", "properties": {
             "compito": {"type": "string", "description": (
                 "il compito completo e autonomo, con tutti i dettagli che servono (chi, "
                 "cosa, dove): il processo in sottofondo vede la conversazione salvata ma non "
-                "può fare domande (max 2000 caratteri)")}},
+                "può fare domande (max 2000 caratteri)")},
+            "alle": {"type": "string", "description": (
+                "facoltativo: ora di partenza «AAAA-MM-GG HH:MM», ora locale del computer di "
+                "Gas, solo se l'operatore l'ha chiesta; al più fra 7 giorni")}},
             "required": ["compito"]}}}
 
     # R7 fetta 5 (sotto-chat di M1, 29 nov): segna un passo del piano del compito in
@@ -6245,8 +6267,12 @@ class GasKernel:
     def _in_sottofondo(self, args: Dict[str, Any], firmata: bool = False) -> str:
         """Fetta 3: mette in coda il compito e avvia il processo separato. Solo nei turni
         dell'operatore, a voce e a testo (lo strumento è offerto solo lì: prova M1, 17-12),
-        o con la firma, e solo col cervello forte disponibile. Fail-safe §9: ogni errore è
-        un diniego dichiarato."""
+        o con la firma, e solo col cervello forte disponibile. Compiti a orario (M1, 18-12):
+        con «alle» il compito va in coda con l'ora firmata e parte da solo a quell'ora; per un
+        compito di oggi tetto del forte e notifiche di oggi si controllano subito, per un altro
+        giorno solo che le notifiche siano accese e configurate (il resto alla partenza); la
+        firma si valuta adesso, come per ogni compito messo in coda. Fail-safe §9: ogni errore è un diniego
+        dichiarato."""
         # R-695-1-M2: con la firma dell'operatore (kernel del bot Telegram, dove il turno non è
         # a voce) il compito parte lo stesso; forte e tetto restano controllati.
         if not firmata and not getattr(self, "_turno_sottofondo", False):
@@ -6255,6 +6281,36 @@ class GasKernel:
         if not _rung_disponibile("claude-cli", "GAS_CLAUDE_CLI"):
             return ("Operazione negata: il cervello forte è spento (GAS_CLAUDE_CLI): niente "
                     "compiti in sottofondo. Dillo all'operatore.")
+        alle, rifiuto_ora = _orario_sottofondo(args.get("alle"))
+        if rifiuto_ora:
+            return rifiuto_ora
+        if alle is not None:
+            try:
+                from modules import sottofondo
+                # R-1041-1: niente promessa di un avviso che non potrà mai partire; per un
+                # compito di oggi anche le notifiche rimaste oggi, come per gli altri
+                oggi = alle < sottofondo.fine_di_oggi()
+                # R-1042-2: per un compito di oggi anche il tetto del forte di oggi (dura fino a
+                # mezzanotte: il compito non partirebbe alla sua ora)
+                if oggi and self._tetto_claude_cli_superato() is not None:
+                    return ("Operazione negata: il cervello forte ha raggiunto il tetto di oggi: "
+                            "un compito a orario per oggi non partirebbe. Dillo all'operatore "
+                            "(per domani si può).")
+                if oggi:
+                    aperti = sottofondo.compiti_aperti(self.root)
+                    motivo = (sottofondo.notifica_possibile(self.root, in_piu=aperti) if aperti
+                              else sottofondo.notifica_possibile(self.root))
+                else:
+                    motivo = sottofondo.notifiche_configurate(self.root)
+                if motivo:
+                    return (f"Operazione negata: non potrei avvisare l'operatore alla fine "
+                            f"({motivo}): niente compito a orario. Dillo all'operatore.")
+                return self._in_fila_sottofondo(sottofondo, args.get("compito"),
+                                                bool(getattr(self, "_turno_voce", False)),
+                                                bool(firmata), alle=alle)
+            except Exception as e:  # §9
+                logging.warning("in_sottofondo: compito a orario non accodato: %s", e)
+                return "Operazione negata: compito a orario non messo in coda."
         if self._tetto_claude_cli_superato() is not None:
             return ("Operazione negata: il cervello forte ha raggiunto il tetto di oggi: "
                     "niente compiti in sottofondo. Dillo all'operatore.")
@@ -6277,7 +6333,8 @@ class GasKernel:
             # manda alla firma ogni altro caso); con la firma il compito resta contaminato.
             contaminato = bool(firmata)
             ident, rifiuto = None, sottofondo.OCCUPATO
-            if not sottofondo.in_fila(self.root):  # coda (18-12): mai scavalcare la fila
+            # coda (18-12): mai scavalcare la fila (i compiti a orario non ancora arrivati no)
+            if not sottofondo.fila_pronta(self.root):
                 ident, rifiuto = sottofondo.accoda(self.root, args.get("compito"), voce=voce,
                                                    contaminato=contaminato)
             if ident is None:
@@ -6304,22 +6361,29 @@ class GasKernel:
         return motivo_coda_ferma(self.root, tetto=self._tetto_claude_cli_superato)
 
     def _in_fila_sottofondo(self, sottofondo: Any, compito: Any, voce: bool,
-                            contaminato: bool = True) -> str:
+                            contaminato: bool = True, alle: Optional[float] = None) -> str:
         """Coda (18-12): con un compito già in corso (o altri in fila) il nuovo aspetta in fila
         e parte da solo dopo quelli prima. Se intanto il posto si è liberato parte subito il
-        primo della fila (forse proprio questo). Mai eccezioni (§9)."""
+        primo della fila (forse proprio questo). Con `alle` (compito a orario) aspetta la sua
+        ora. Mai eccezioni (§9)."""
         try:
             ident, rifiuto = sottofondo.metti_in_fila(self.root, compito, voce=voce,
-                                                      contaminato=contaminato)
+                                                      contaminato=contaminato, alle=alle)
             if ident is None:
                 return rifiuto
             # R-1030-2: un compito nuovo dell'operatore toglie la pausa della fila
             sottofondo.riprendi_coda(self.root)
+            if alle is not None:
+                return (f"Compito messo in coda per le {sottofondo.ora_leggibile(alle)} "
+                        f"({ident}): parte da solo a quell'ora, se il computer di Gas è acceso "
+                        "e la coda non è in pausa. Rispondi all'operatore in una frase che lo "
+                        "farai a quell'ora e che lo avviserai su Telegram quando hai finito; "
+                        "con /coda vede l'ora.")
             if sottofondo.avvia_prossimo(self.root, pronto=self.motivo_sottofondo_fermo) == ident:
                 return (f"Compito avviato in sottofondo ({ident}). Rispondi all'operatore in "
                         "una frase che ci stai lavorando e che lo avviserai su Telegram quando "
                         "hai finito.")
-            fila = [str(j.get("id")) for j in sottofondo.in_fila(self.root)]
+            fila = [str(j.get("id")) for j in sottofondo.in_fila(self.root) if "alle" not in j]
             posto = f", posizione {fila.index(ident) + 1} della coda" if ident in fila else ""
             return (f"Compito messo in coda in sottofondo ({ident}{posto}): parte da solo quando "
                     "finiscono quelli prima. Rispondi all'operatore in una frase che è in coda "

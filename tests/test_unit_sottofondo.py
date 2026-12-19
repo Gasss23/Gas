@@ -3996,3 +3996,264 @@ def test_registro_illeggibile_rifiuta_subito_e_pausa_con_la_causa(tmp_path, dall
     assert "spostato" in inviati[0] and "basta un tuo messaggio" in inviati[0]
     assert _job(tmp_path, a)["stato"] == sf.IN_ATTESA
 
+
+
+# --- Compiti a orario (M1, 18-12) ---
+
+def _fra(secondi):
+    return time.time() + secondi
+
+
+def test_a_orario_ora_firmata_e_compatibile(tmp_path, dalla_fila):
+    """L'ora entra nella firma: aggiunta, tolta o cambiata a mano la rompe; un compito firmato
+    senza ora (scritto prima di questa fetta) resta valido."""
+    a, m = sf.metti_in_fila(tmp_path, "rapporto", alle=_fra(3600))
+    assert a and m == ""
+    job = _job(tmp_path, a)
+    assert isinstance(job["alle"], float) and sf.compito_firmato(tmp_path, job)
+    assert not sf.compito_firmato(tmp_path, {**job, "alle": job["alle"] + 60})
+    senza = dict(job)
+    del senza["alle"]
+    assert not sf.compito_firmato(tmp_path, senza)
+    vecchio = {"id": "v1", "compito": "vecchio", "stato": sf.IN_ATTESA, "creato": time.time(),
+               "voce": False, "contaminato": False}
+    sf._scrivi_compito(tmp_path, vecchio)
+    assert "alle" not in _job(tmp_path, "v1") and sf.compito_firmato(tmp_path, _job(tmp_path, "v1"))
+    assert not sf.compito_firmato(tmp_path, {**_job(tmp_path, "v1"), "alle": _fra(60)})
+
+
+def test_a_orario_limiti_e_tetti_separati(tmp_path, dalla_fila, monkeypatch):
+    monkeypatch.setenv("GAS_SOTTOFONDO_A_ORARIO", "2")
+    monkeypatch.setenv("GAS_SOTTOFONDO_CODA", "1")
+    for alle in (_fra(-10), _fra(30)):
+        assert "già passato" in sf.metti_in_fila(tmp_path, "x", alle=alle)[1]
+    assert "7 giorni" in sf.metti_in_fila(tmp_path, "x", alle=_fra(8 * 86400))[1]
+    for brutto in (float("nan"), float("inf"), True, "domani"):
+        assert sf.metti_in_fila(tmp_path, "x", alle=brutto) == (
+            None, "Operazione negata: orario del compito non valido.")
+    assert sf.metti_in_fila(tmp_path, "a1", alle=_fra(3600))[0]
+    assert sf.metti_in_fila(tmp_path, "a2", alle=_fra(7200))[0]
+    piena = sf.metti_in_fila(tmp_path, "a3", alle=_fra(7200))
+    assert piena[0] is None and "già 2 compiti a orario" in piena[1]
+    # la coda normale ha il suo tetto: i compiti a orario non la riempiono, né viceversa
+    assert sf.metti_in_fila(tmp_path, "n1")[0]
+    assert "coda dei compiti in sottofondo è piena" in sf.metti_in_fila(tmp_path, "n2")[1]
+    monkeypatch.setenv("GAS_SOTTOFONDO_ORIZZONTE_GIORNI", "1")
+    monkeypatch.setenv("GAS_SOTTOFONDO_A_ORARIO", "5")
+    assert "1 giorni" in sf.metti_in_fila(tmp_path, "x", alle=_fra(2 * 86400))[1]
+    monkeypatch.setenv("GAS_SOTTOFONDO_ORIZZONTE_GIORNI", "99")
+    assert "30 giorni" in sf.metti_in_fila(tmp_path, "x", alle=_fra(31 * 86400))[1]
+    monkeypatch.setenv("GAS_SOTTOFONDO_A_ORARIO", "0")
+    assert "spenti" in sf.metti_in_fila(tmp_path, "x", alle=_fra(3600))[1]
+
+
+def test_a_orario_parte_alla_sua_ora_e_in_ordine(tmp_path, dalla_fila):
+    """Prima della sua ora il compito aspetta (nessun avvio, nessun lock); arrivata l'ora
+    parte; tra i pronti parte prima chi ha l'ora o la messa in fila più vecchia."""
+    a, _ = sf.metti_in_fila(tmp_path, "più tardi", alle=_fra(600))
+    assert not sf.fila_pronta(tmp_path)
+    assert sf.avvia_prossimo(tmp_path, pronto=_PRONTO) is None and dalla_fila == []
+    n, _ = sf.metti_in_fila(tmp_path, "normale")
+    assert sf.fila_pronta(tmp_path)
+    adesso = time.time()
+    job = _job(tmp_path, a)  # messo in fila per primo, ma la sua ora arriva dopo quella di n
+    job.update(creato=adesso - 30, alle=adesso - 5)  # l'ora è arrivata (scritta dal kernel)
+    sf._scrivi_compito(tmp_path, job)
+    jn = _job(tmp_path, n)
+    jn["creato"] = adesso - 20
+    sf._scrivi_compito(tmp_path, jn)
+    assert sf.avvia_prossimo(tmp_path, pronto=_PRONTO) == n  # n è in fila da prima dell'ora di a
+    sf.annulla(tmp_path, n, "fatto (test)")
+    assert sf.avvia_prossimo(tmp_path, pronto=_PRONTO) == a and dalla_fila == [n, a]
+    assert _job(tmp_path, a)["stato"] == "in_coda" and sf.compito_firmato(tmp_path, _job(tmp_path, a))
+
+
+def test_a_orario_ora_rovinata_non_parte(tmp_path, dalla_fila):
+    a, _ = sf.metti_in_fila(tmp_path, "rovinato", alle=_fra(600))
+    job = _job(tmp_path, a)
+    job["alle"] = "domani"
+    sf._scrivi_compito(tmp_path, job)  # firmato, ma l'ora non è un numero
+    assert not sf.fila_pronta(tmp_path)
+    assert sf._fila_valida(tmp_path, sf.in_fila(tmp_path)) == []
+    assert _job(tmp_path, a)["errore"] == "orario del compito non valido"
+
+
+def test_a_orario_in_coda_con_l_ora(tmp_path, dalla_fila):
+    alle = _fra(3600)
+    sf.metti_in_fila(tmp_path, "rapporto vendite", alle=alle)
+    sf.metti_in_fila(tmp_path, "subito dopo")
+    testo = sf.elenco_coda(tmp_path)
+    assert "In coda (1 di 4):" in testo and "1. «subito dopo»" in testo
+    # numeri continui fra le due sezioni (li usa /togli, decisione 15 di M1)
+    assert f"A orario (1 di 5):\n2. alle {sf.ora_leggibile(alle)}: «rapporto vendite»" in testo
+    assert "Per togliere un compito: /togli <numero>" in testo
+    gruppo = sf.elenco_coda(tmp_path, titoli=False)
+    assert f"2. alle {sf.ora_leggibile(alle)}" in gruppo and "rapporto" not in gruppo
+    assert time.strftime("%H:%M del %d-%m", time.localtime(alle)) == sf.ora_leggibile(alle)
+
+
+def test_a_orario_avvisi_promessi_solo_di_oggi(tmp_path, dalla_fila):
+    sf.metti_in_fila(tmp_path, "domani", alle=sf.fine_di_oggi() + 3600)
+    assert sf.compiti_aperti(tmp_path) == 0
+    sf.metti_in_fila(tmp_path, "normale")
+    assert sf.compiti_aperti(tmp_path) == 1
+
+
+def test_a_orario_non_cancellato_prima_della_sua_ora(tmp_path, dalla_fila, monkeypatch):
+    monkeypatch.setenv("GAS_SOTTOFONDO_GIORNI", "1")
+    a, _ = sf.metti_in_fila(tmp_path, "fra sei giorni", alle=_fra(6 * 86400))
+    n, _ = sf.metti_in_fila(tmp_path, "vecchio normale")
+    vecchio = time.time() - 3 * 86400
+    for ident in (a, n):
+        os.utime(tmp_path / sf.CARTELLA / f"{ident}.json", (vecchio, vecchio))
+    sf._pulisci_vecchi(tmp_path)
+    assert (tmp_path / sf.CARTELLA / f"{a}.json").exists()
+    assert not (tmp_path / sf.CARTELLA / f"{n}.json").exists()
+
+
+def test_a_orario_giro_del_timer_senza_pronti_non_aspetta(tmp_path, dalla_fila):
+    """Il giro ogni 15 minuti (launchd) con soli compiti a orario non ancora arrivati non
+    aspetta la rete né cerca il cervello forte."""
+    sf.metti_in_fila(tmp_path, "più tardi", alle=_fra(600))
+    chiamate = []
+    ok, frase = sf.riprendi_al_boot(tmp_path, rete=lambda: chiamate.append("rete") or False,
+                                    forte=lambda: chiamate.append("forte") or False,
+                                    dormi=lambda s: chiamate.append("dormi"), pronto=_PRONTO)
+    assert ok and chiamate == [] and dalla_fila == []
+
+
+def test_a_orario_timer_launchd_ogni_15_minuti():
+    """Il servizio della coda sul Mac gira all'accesso e ogni 15 minuti (compiti a orario)."""
+    import plistlib
+    percorso = Path(__file__).resolve().parents[1] / "scripts/sottofondo/com.gas.sottofondo.plist"
+    dati = plistlib.loads(percorso.read_bytes())
+    assert dati["RunAtLoad"] is True and dati["StartInterval"] == 900
+    assert "gas.py sottofondo-riprendi" in dati["ProgramArguments"][-1]
+    assert "KeepAlive" not in dati and dati["AbandonProcessGroup"] is True
+
+
+def test_a_orario_dentro_il_lock_parte_solo_un_pronto(tmp_path, dalla_fila):
+    """R-1041-2: l'unico compito pronto (fuori dal lock) è manomesso e la rivalida lo chiude:
+    il compito a orario fra un'ora NON parte in anticipo."""
+    a, _ = sf.metti_in_fila(tmp_path, "fra un'ora", alle=_fra(3600))
+    sf._scrivi_privato(tmp_path / sf.CARTELLA / "m1.json",
+                       {"id": "m1", "compito": "manomesso", "stato": sf.IN_ATTESA,
+                        "creato": time.time(), "contaminato": False})
+    assert sf.fila_pronta(tmp_path)
+    assert sf.avvia_prossimo(tmp_path, pronto=_PRONTO) is None and dalla_fila == []
+    assert _job(tmp_path, "m1")["stato"] == "ko" and _job(tmp_path, a)["stato"] == sf.IN_ATTESA
+
+
+def test_a_orario_tetti_separati_nella_rivalida(tmp_path, dalla_fila, monkeypatch):
+    """R-1041-3b: 4 compiti normali e 10 a orario sono tutti nei tetti: la rivalida non ne
+    chiude nessuno (un tetto unico li chiuderebbe)."""
+    monkeypatch.setenv("GAS_SOTTOFONDO_A_ORARIO", "10")
+    for i in range(4):
+        assert sf.metti_in_fila(tmp_path, f"n{i}")[0]
+    for i in range(10):
+        assert sf.metti_in_fila(tmp_path, f"o{i}", alle=_fra(3600 + i))[0]
+    assert len(sf._fila_valida(tmp_path, sf.in_fila(tmp_path))) == 14
+    assert all(j["stato"] == sf.IN_ATTESA for j in sf.in_fila(tmp_path))
+
+
+def test_a_orario_scaduto_e_vecchio_si_cancella(tmp_path, dalla_fila, monkeypatch):
+    """R-1041-3c: un compito a orario mai partito, con l'ora passata da più di 30 giorni e il
+    file vecchio, si cancella come gli altri (contiene dati dell'operatore)."""
+    monkeypatch.setenv("GAS_SOTTOFONDO_GIORNI", "1")
+    a, _ = sf.metti_in_fila(tmp_path, "scaduto", alle=_fra(3600))
+    b, _ = sf.metti_in_fila(tmp_path, "bloccato da due giorni", alle=_fra(3600))
+    for ident, giorni in ((a, 31), (b, 2)):
+        job = _job(tmp_path, ident)
+        job["alle"] = time.time() - giorni * 86400
+        sf._scrivi_compito(tmp_path, job)
+    vecchio = time.time() - 40 * 86400
+    for ident in (a, b):
+        os.utime(tmp_path / sf.CARTELLA / f"{ident}.json", (vecchio, vecchio))
+    sf._pulisci_vecchi(tmp_path)
+    assert not (tmp_path / sf.CARTELLA / f"{a}.json").exists()
+    # bot #518 V-1: uno bloccato (coda in pausa) non sparisce in silenzio: lo chiuderà «ko» con
+    # un avviso il controllo del ritardo, appena la coda riparte
+    assert (tmp_path / sf.CARTELLA / f"{b}.json").exists()
+
+
+def test_notifiche_configurate(monkeypatch, tmp_path):
+    """R-1041-1: le cause che valgono ogni giorno (spente, Telegram non configurato)."""
+    from modules.telegram import avviso
+    monkeypatch.setattr(avviso, "_max_giorno", lambda: 0)
+    assert "spente" in sf.notifiche_configurate(tmp_path)
+    monkeypatch.setattr(avviso, "_max_giorno", lambda: 5)
+    monkeypatch.setattr(avviso, "_manca_configurazione", lambda: "TELEGRAM_BOT_TOKEN mancante")
+    assert "non configurato" in sf.notifiche_configurate(tmp_path)
+    assert "non configurato" in sf.notifica_possibile(tmp_path)
+    monkeypatch.setattr(avviso, "_manca_configurazione", lambda: None)
+    assert sf.notifiche_configurate(tmp_path) is None
+
+
+
+# --- Decisione 15 di M1 (18-12): ritardo massimo dei compiti a orario e /togli ---
+
+def test_a_orario_oltre_sei_ore_di_ritardo_non_parte(tmp_path, dalla_fila):
+    """Un compito a orario che partirebbe con più di 6 ore di ritardo diventa «ko» con un
+    avviso «saltato: ora passata da N ore, rimettilo se serve»; con meno di 6 ore parte."""
+    a, _ = sf.metti_in_fila(tmp_path, "rapporto del mattino", alle=_fra(600))
+    b, _ = sf.metti_in_fila(tmp_path, "solo un po' in ritardo", alle=_fra(700))
+    for ident, ritardo in ((a, 7 * 3600 + 60), (b, 5 * 3600)):
+        job = _job(tmp_path, ident)
+        job.update(alle=time.time() - ritardo, creato=time.time() - ritardo - 60)
+        sf._scrivi_compito(tmp_path, job)
+    inviati, avvisa = _avvisi()
+    assert sf.avvia_prossimo(tmp_path, avvisa, pronto=_PRONTO) == b and dalla_fila == [b]
+    assert _job(tmp_path, a)["stato"] == "ko"
+    # R-1044-2: il titolo solo nell'avviso, non nell'errore (né nel log)
+    assert _job(tmp_path, a)["errore"] == "saltato: ora passata da 7 ore, rimettilo se serve"
+    assert len(inviati) == 1 and "«rapporto del mattino» saltato: ora passata da 7 ore" in inviati[0]
+
+
+def test_togli_un_solo_compito_col_numero_di_coda(tmp_path, dalla_fila):
+    n1, _ = sf.metti_in_fila(tmp_path, "primo normale")
+    n2, _ = sf.metti_in_fila(tmp_path, "secondo normale")
+    o1, _ = sf.metti_in_fila(tmp_path, "a orario", alle=_fra(3600))
+    assert sf.togli(tmp_path, 3) == "Tolto dalla coda il compito 3: «a orario»."
+    assert _job(tmp_path, o1)["stato"] == "ko" and _job(tmp_path, o1)["errore"] == sf.TOLTO
+    assert sf.togli(tmp_path, 1, titoli=False) == "Tolto dalla coda il compito 1 (in coda)."
+    assert [j["id"] for j in sf.in_fila(tmp_path)] == [n2]
+    assert "non c'è il compito 5 (sono 1)" in sf.togli(tmp_path, 5)
+    assert sf.togli(tmp_path, None).startswith("Uso: /togli")
+    assert sf.togli(tmp_path, True).startswith("Uso: /togli")
+    sf._metti_in_pausa(tmp_path)
+    assert sf.togli(tmp_path, 1) == "Tolto dalla coda il compito 1: «secondo normale»."
+    assert not sf._in_pausa(tmp_path)  # fila vuota: anche la pausa va via
+    assert sf.togli(tmp_path, 1) == "Coda vuota: niente da togliere."
+    # un compito tolto non conta come «non riuscito» nel resoconto della notte
+    assert sf.resoconto(tmp_path)["ko"] == 0
+    assert sf.togli(tmp_path / "altrove", 1) == "Coda vuota: niente da togliere."
+
+
+def test_togli_usa_il_lock_della_coda(tmp_path, dalla_fila, monkeypatch):
+    sf.metti_in_fila(tmp_path, "x")
+    prese = []
+    vero = sf._lock_esclusivo
+    monkeypatch.setattr(sf, "_lock_esclusivo", lambda c: prese.append(c) or vero(c))
+    sf.togli(tmp_path, 1)
+    assert prese == [tmp_path / sf.CARTELLA]
+
+
+def test_togli_e_coda_stesso_ordine_coi_compiti_a_orario(tmp_path, dalla_fila):
+    """R-1044-4: due compiti a orario messi in fila fuori ordine: /coda li mostra per ora e
+    /togli usa gli stessi numeri; nei gruppi la risposta dice almeno l'ora (R-1044-3)."""
+    tardi, _ = sf.metti_in_fila(tmp_path, "più tardi", alle=_fra(7200))
+    presto, _ = sf.metti_in_fila(tmp_path, "più presto", alle=_fra(3600))
+    testo = sf.elenco_coda(tmp_path)
+    assert testo.index("«più presto»") < testo.index("«più tardi»")
+    ora = sf.ora_leggibile(_job(tmp_path, presto)["alle"])
+    assert sf.togli(tmp_path, 1, titoli=False) == f"Tolto dalla coda il compito 1 (a orario, alle {ora})."
+    assert _job(tmp_path, presto)["errore"] == sf.TOLTO
+    assert _job(tmp_path, tardi)["stato"] == sf.IN_ATTESA
+
+
+def test_compito_tolto_non_si_legge_a_voce(tmp_path, dalla_fila):
+    """R-1044-1: un compito nato a voce e tolto con /togli non viene detto «non riuscito»."""
+    sf.metti_in_fila(tmp_path, "a voce", voce=True)
+    assert sf.togli(tmp_path, 1).startswith("Tolto dalla coda")
+    assert sf.da_leggere(tmp_path) == []
+
