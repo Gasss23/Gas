@@ -620,6 +620,14 @@ class CRMStore:
             self.available = True
         except (sqlite3.Error, OSError) as e:
             log.warning("CRM: init fallita su %s (%s) — degrado", self.db_path, e)
+            return
+        # analisi del 19-12: il database con i dati dei clienti e le cifre dei deal leggibile solo
+        # dal proprietario, come le copie (V-4 #386); il giornale di SQLite prende gli stessi
+        # permessi del file
+        try:
+            os.chmod(self.db_path, 0o600)
+        except OSError as e:
+            log.warning("CRM: permessi 600 non messi su %s: %s", self.db_path, e)
 
     @staticmethod
     def _migra(con: sqlite3.Connection) -> None:
