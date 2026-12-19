@@ -9,6 +9,7 @@
 ## Esito
 
 - **#533 segnata tra le mergiate** (443b7bb2, merge autonomo esteso: bot success con sole BASSE e COSMETICHE, CI verde, token non admin, nessun conflitto): `FATTA` — riga in «Su main» con #531 e #532, titolo fino a 443b7bb2, riserve e verdetto finale del bot in «Riserve aperte», voce «Pull per la #533» in «Da fare sul Mac».
+- **V-2 del bot sulla #533 su f60ba629 nelle riserve** (V-1 BASSA del bot sulla #535: mancava il test del 411 con Transfer-Encoding e Content-Length insieme): `FATTA`.
 - **Elenco dei bug aggiornato** (`reports/analisi_bug_2026-12-19.md`): `FATTA` — sezione del CRM col numero della PR e le note del bot.
 
 Review: nessun file del perimetro toccato, revisore non richiesto.
