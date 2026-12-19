@@ -12,3 +12,5 @@ File toccati (`git diff --stat 70ce3b92..HEAD`):
 - `reports/ultimo_report.md`, `reports/handoff.md`, `reports/diff_sessione.md`: report di fine task.
 
 Nota: questo file si riscrive a ogni sessione; la storia completa sta in git.
+
+Aggiornamento 19-12: merge di origin/main 61c650b3 (0aaa6c04); test in coda uniti in `tests/test_unit_voice_server.py`; bacheca: falso rosso di formato del bot sulla #503; stato ripulito.

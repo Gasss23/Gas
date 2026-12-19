@@ -29,16 +29,18 @@
 
 ## §2 GIT DIFF --STAT (sessione)
 
+BASE = 61c650b3 (merge-base con main dopo il merge del 19-12).
+
 ```
- .claude/agents/memoria_revisore.md             |   8 +++++++
+ .claude/agents/memoria_revisore.md             |   9 ++++++++
  clients/voice/ascolto.py                       |  24 ++++++++++++++------
  clients/voice/browser_server.py                |  40 ++++++++++++++++++++++------------
  clients/voice/sessione_voce.py                 | 284 ++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++----------------------------------------------
- reports/bacheca.md                             |   1 +
- reports/diff_sessione.md                       |  17 ++++++++-------
+ reports/bacheca.md                             |   2 ++
+ reports/diff_sessione.md                       |  22 +++++++++----------
  reports/handoff.md                             | n/d
- reports/stato_progetto.md                      |   5 +++--
- reports/ultimo_report.md                       |  33 +++++++++++++++-------------
+ reports/stato_progetto.md                      |   8 +++----
+ reports/ultimo_report.md                       |  42 +++++++++++++++--------------------
  scripts/server/systemd/gas-telegram.service.in |   6 +++++
  tests/test_unit_server.py                      |   3 +++
  tests/test_unit_voice_server.py                | 415 ++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++-----------
@@ -49,6 +51,8 @@ NB: la riga di `reports/handoff.md` porta `n/d` (il suo conteggio non è misurab
 ## §3 GIT LOG --ONELINE (sessione)
 
 ```
+0aaa6c04 Merge origin/main 61c650b3 in claude/voce-segnali-basse (#507)
+ce2e63e0 docs(fine-task): correzione della MEDIA del bot sulla #507 (server lento)
 abf3ad5a fix(voce): server lento non è rete giù negli apri dei client (V-1 MEDIA bot #507, seconda passata)
 d7656d07 docs(fine-task): tetto di apertura a 15 s e riserve delle verifiche sulla #507
 e4241786 fix(voce): tetto di apertura a 15 s, sopra il timeout del connect (V-1 bot #507, seconda passata)
@@ -191,6 +195,52 @@ File utili:
 - sonda: /tmp/claude-0/-home-user-Gas/bbb95bff-21f7-5fb1-9612-e74ec6e464ca/scratchpad/sonda1031.py
 - copie dei mutanti: /tmp/claude-0/-home-user-Gas/bbb95bff-21f7-5fb1-9612-e74ec6e464ca/scratchpad/mut1031A e /tmp/claude-0/-home-user-Gas/bbb95bff-21f7-5fb1-9612-e74ec6e464ca/scratchpad/mut1031B
 
+Merge 0aaa6c04 (origin/main 61c650b3): review #1037-S-merge, verdetto integrale:
+
+## VERDETTO: APPROVATO CON RISERVE
+
+Review #1037-S-merge: merge di origin/main 61c650b3 nel ramo claude/voce-segnali-basse ce2e63e0 (PR #507), ancora in staging. Prima della review ho letto CLAUDE.md, reports/stato_progetto.md e .claude/agents/memoria_revisore.md nel worktree.
+
+**Cosa ho controllato**
+- **Provenienza dei file:** tutti i file toccati solo da main sono identici a MERGE_HEAD. I file toccati solo dal ramo sono identici a HEAD e main non li tocca: clients/voice/sessione_voce.py, ascolto.py, browser_server.py, scripts/server/systemd/gas-telegram.service.in, tests/test_unit_server.py. handoff, ultimo_report e diff_sessione sono quelli del ramo, come vuole la regola 3. Nel codice e nei report non è rimasto nessun marcatore di conflitto.
+- **Contatti tra ramo e main:** main non tocca clients/voice. Il suo innesto del buongiorno in modules/voice/server.py aggiunge solo testo davanti alle frasi e non cambia il formato delle risposte che leggono i client del ramo.
+
+**Elementi del diff esaminati**
+- `tests/test_unit_voice_server.py:3940` — `_salta_se_ignorato` e la fixture `segnali_di_serie` (riga 3949), arrivate dal ramo, convivono col blocco di main da `class _MemFinta` (`tests/test_unit_voice_server.py:4670`) in coda.
+  - Rischio: test persi nell'unione, nomi duplicati, stato globale condiviso.
+  - Ho confrontato riga per riga le tre versioni: l'unione è esatta. Tutte le righe aggiunte dai due lati ci sono, 4849 = 4665 + 4460 − 4276, e nessuna `def`/`class` è duplicata.
+  - Il buongiorno è spento per tutti i test (`tests/conftest.py:18`, `GAS_VOCE_BUONGIORNO=0`) e i test di main lo accendono da soli con monkeypatch. La fixture dei segnali ripristina il gestore. Non c'è stato condiviso fra i due blocchi.
+  - Esito: ok.
+- `scripts/server/systemd/gas-telegram.service.in:21` (`TimeoutStopSec=120`) e `scripts/server/systemd/gas-telegram.service.in:24` (`SuccessExitStatus=3`).
+  - Rischio: incoerenza con run_bot della #503.
+  - `modules/telegram/bot.py:638` definisce `USCITA_GIA_ACCESO = 3`, che run_bot restituisce quando il lucchetto è già preso (`modules/telegram/bot.py:710`). `gas.py:8853` lo passa a `sys.exit`, quindi il codice 3 arriva davvero a systemd.
+  - 120 s è lo stesso valore di `ExitTimeOut` del plist launchd (`scripts/telegram/com.gas.telegram.plist:43`) e copre il minimo provato dal test di main (2×15 + 70 = 100 s).
+  - Il lucchetto sta nella cartella di gas.py, la stessa di `WorkingDirectory` della unit.
+  - Esito: ok.
+- `modules/voice/server.py:1437` (contesto, arriva da main con la #520).
+  - Rischio: un cambio di protocollo che i client del ramo non gestiscono.
+  - È solo il saluto messo davanti alle frasi, con le eccezioni intercettate e loggate.
+  - Esito: ok.
+- `reports/stato_progetto.md:4` — la riga «Ultimo aggiornamento».
+  - Esito: riserva R-1037Sm-1, sotto.
+- Report in unione: nessuna informazione persa. Ho controllato riga per riga con uno script: dalla bacheca e dalla memoria non manca nessuna riga di nessuno dei due lati. Dallo stato mancano solo due righe, ed è voluto: l'elenco vecchio delle PR aperte del ramo e la riga «PR aperte» della #503, che è mergiata.
+
+**Prove eseguite (da me, nel worktree)**
+- 42 test mirati di test_unit_voice_server, filtro buongiorno, sigterm, r504, r506, r507, segnale: tutti passati.
+- tests/test_unit_server.py + tests/test_unit_telegram_servizio.py: 69 passati, 2 saltati.
+- Il giro completo in background (scratchpad/tmerge507.txt) era intorno all'8% quando ho chiuso: l'esito completo non l'ho visto.
+
+**Riserve**
+- **R-1037Sm-1 COSMETICA:** la riga 4 di `reports/stato_progetto.md` è quella di main («#503 riallineata a main e1388d9b… aspetta CI e il merge di M1»). È superata: la #503 è mergiata e la riga non dice del merge di main nella #507. Va riscritta. Sotto «## PR aperte» c'è anche una riga vuota doppia.
+
+**Cosa NON ho verificato**
+- La suite completa del merge: il giro in background era ancora in corso. Prima del commit va controllato che sia verde in scratchpad/tmerge507.txt.
+- Il comportamento reale di systemd sul server (SIGTERM, 120 s, codice 3 senza allarme `OnFailure`): non si riproduce in questo ambiente, ho verificato solo il testo della unit e il codice.
+- Il codice di main non l'ho rivisto: è già passato dal revisore con le sue PR.
+
+**Memoria**
+Ho aggiunto in coda a /tmp/claude-0/-home-user-Gas/bbb95bff-21f7-5fb1-9612-e74ec6e464ca/scratchpad/wtsig3/.claude/agents/memoria_revisore.md la riga contatore «#1037-S-merge — 2026-12-19 — APPROVATO CON RISERVE — …». Il file non è in staging (stato MM). Non ho lanciato commit_memoria_revisore.sh, perché col merge in corso committerebbe il merge a metà (lezione del #1035-S-merge). Nessuna lezione nuova.
+
 ## §5 DELTA TEST DEL MOTORE
 
 - Nessuna modifica a `gas.py` né ai test del kernel; suite del kernel non rieseguita.
@@ -199,22 +249,25 @@ File utili:
 - Dopo e4241786: voice_server + server + voce_ascolto 791 passed, 2 skipped (questa sessione). Mutante «tetto a 10»: il test nuovo fallisce.
 - Dopo abf3ad5a: voice_server 343 passed (revisore #1031-S); voce_ascolto + server: 450 passed, 2 skipped (questa sessione). Mutanti CODICE_SCADUTA→0 nell'ascolto (2 test rossi) e nella pagina (1 test rosso).
 
+- Dopo il merge 0aaa6c04: voice_server + voce_ascolto + server 805 passed, 2 skipped (questa sessione); 42 test mirati + server + telegram_servizio (69 passed, 2 skipped) (revisore #1037-S-merge).
+
 ## §6 STATO CI
 
 Run sul branch al momento della scrittura (`gh api repos/Gasss23/Gas/actions/runs?branch=claude/voce-segnali-basse`):
 
 ```
+50255206437 verifica-bot ce2e63e0 completed success
+50255203121 CI ce2e63e0 completed success
 50252726672 verifica-bot d7656d07 completed success
-50252723762 CI d7656d07 completed success
-50250927934 verifica-bot 045de1b9 completed success
-50250925510 CI 045de1b9 completed success
 ```
 
-- Run precedenti (b29521bf, f5f328e1, 045de1b9): vedi elenco sopra.
-- d7656d07: verifica-bot FAILURE (MEDIA V-1, corretta in abf3ad5a).
-- abf3ad5a e il nuovo commit di fine-task: run non ancora disponibili alla scrittura dell'handoff.
+- ce2e63e0 (fine-task precedente): CI verde, verifica-bot neutral (APPROVATO CON RISERVE senza ALTA/MEDIA).
+- 0aaa6c04 e il commit di fine-task: run non ancora disponibili alla scrittura dell'handoff.
 
 ## §7 RISERVE APERTE
+
+- R-1037Sm-1 COSMETICA (riga «Ultimo aggiornamento» superata e riga vuota doppia nello stato dopo il merge): corretta nel commit di fine-task.
+- Bot e verifica esterna su ce2e63e0: solo BASSE e COSMETICHE (vedi `reports/stato_progetto.md`, riga del ramo).
 
 - R-1027S-1 BASSA: durante la chiusura trattenuta il SIGTERM non ferma il processo; l'unica barriera è il tetto di 5 s (senza filo la POST gira senza tetto).
 - R-1027S-2, R-1027S-3 COSMETICHE: telaio trattenuto dopo un __enter__ interrotto; eccezione non Exception nel filo dell'apertura riportata come TimeoutError.
