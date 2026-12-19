@@ -19,7 +19,7 @@
 4. **WhatsApp Business**: l'operatore ce l'ha. → invio a scaglioni per non farsi bloccare; l'invio automatico vero richiede l'API di WhatsApp Business (vedi domande).
 5. **File dedicati dentro Gas, un minimo separati**: documenti del progetto in `reports/crm/`, dati dei clienti in un file solo del CRM (`.gas_memory_crm.db`), non più dentro la memoria di Gas.
 6. *(Servizi e commissioni: domanda riformulata, vedi `domande.md`.)*
-7. **Invio da solo, ma all'inizio con controllo e autorizzazione dell'operatore** per ogni messaggio. → resta il click «Approva»; la modalità automatica si accende dopo, quando l'operatore lo decide.
+7. **Invio da solo, ma all'inizio con controllo e autorizzazione dell'operatore** per ogni messaggio *(dal 19-12 l'approvazione è sulla lista intera: vedi 29)*. → resta il click «Approva»; la modalità automatica si accende dopo, quando l'operatore lo decide.
 8. **Le chat devono sapere dei problemi del progetto** (lacuna segnalata: il blocco della CI l'operatore l'ha saputo da un'altra chat). → vedi domande e `reports/stato_progetto.md`.
 9. **Massima riservatezza**: i dati dei clienti non devono MAI finire ai modelli gratuiti; i lavori sui clienti solo con modelli almeno Opus. Attenzione a non scrivere a un cliente appena entrato. → Gas riconosce i clienti del CRM e manda quei messaggi solo al cervello forte (R-803-4 chiusa); i testi per i clienti li scrive Claude Opus; anzianità minima prima della prima proposta.
 
@@ -37,7 +37,7 @@
 ## 21 novembre 2026 — «pronto all'uso» e risposte alle domande 2 e 3
 
 15. **«Online» voleva dire «pronto all'uso»**: il CRM si usa sul Mac, dal browser del Mac; non va pubblicato su internet. → nessuna modifica; per aprirlo dal telefono la strada gratuita e privata resta Tailscale, da decidere.
-16. **WhatsApp Business: l'operatore non sa come avere l'accesso API.** → per ora i messaggi li scrive il CRM e li manda l'operatore a mano, dopo averli approvati (com'era già deciso). L'accesso API di Meta si prepara solo quando si vorrà l'invio automatico, con una guida passo passo.
+16. **WhatsApp Business: l'operatore non sa come avere l'accesso API.** *(Obiettivo superato dalla 29.)* → per ora i messaggi li scrive il CRM e li manda l'operatore a mano, dopo averli approvati (com'era già deciso). L'accesso API di Meta si prepara solo quando si vorrà l'invio automatico, con una guida passo passo.
 17. **Bacheca comune tra le chat: sì** («sarebbe veramente utile»). → `reports/bacheca.md`, con la regola in CLAUDE.md §3: ogni chat la legge all'avvio e ci scrive le notizie che toccano anche le altre.
 
 ## 23 novembre 2026 — usare il CRM parlando con Gas

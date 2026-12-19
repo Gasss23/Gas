@@ -5,7 +5,7 @@
 ## 1. Il flusso proposto
 
 1. **Chi scrivere.** Ogni giorno, dopo l'aggiornamento dei profitti, il CRM sceglie i clienti «caldi» (decisione 28: subito dopo un risultato positivo). Restano fuori: chi ha scritto STOP, chi è appena entrato (decisione 9), chi ha ricevuto una proposta da poco, chi è in perdita (decisione 3).
-2. **La lista su Telegram.** Gas manda all'operatore UN messaggio: numero, nome, proposta (servizio nuovo, aumento o presentazione) e l'inizio del testo. I testi li compone il CRM con modelli fissi, senza modelli di linguaggio, come oggi (`modules/crm/messaggi.py`). Telegram vede i nomi dei clienti, come già accettato con la decisione 18.
+2. **La lista su Telegram.** Gas manda all'operatore UN messaggio: numero, nome, proposta (servizio nuovo, aumento o presentazione) e il testo. Oggi i testi nascono in tre modi: modelli fissi del CRM (`modules/crm/messaggi.py`), riscrittura con Claude Opus a richiesta (`modules/crm/scrittore.py`) e correzione a mano dell'operatore. Per i testi riscritti o corretti il filtro delle parole vietate è una rete che si può aggirare e la tutela vera è l'approvazione del messaggio (lo dice `scrittore.py`): quindi nella lista i testi dai modelli fissi possono comparire solo con l'inizio (i modelli si approvano una volta, al punto 3 della sezione 4), mentre quelli riscritti o corretti compaiono **per intero e segnati** («riscritto» / «corretto»). Un «sì» alla lista vale solo per testi che l'operatore ha visto per intero o come modello approvato. Telegram vede i nomi dei clienti, come già accettato con la decisione 18.
 3. **La risposta dell'operatore.** «sì» = tutti; «sì tranne 2, 5»; «no». Una sola risposta per tutta la lista. Se non arriva una risposta non parte niente.
 4. **L'invio.** Dipende dal canale (sezione 2).
 5. **Dopo.** Il CRM segna chi ha ricevuto il messaggio e chi ha risposto; chi scrive STOP non riceve più nulla.
@@ -34,7 +34,7 @@
 6. **Libertà di scelta**: «decidi tu, con calma». Toglie la sensazione di pressione, che fa dire no.
 7. **Riprova sociale, solo se vera**: «molti dei clienti che seguo…» si può dire SOLO se il CRM lo conferma con i numeri; altrimenti la frase si toglie.
 
-**Vietato** (regole già in `messaggi.py` e nella decisione 3): promettere guadagni, urgenza o scarsità finte («ultimi posti», «solo oggi»), far leva su paura o perdite, confronti con i numeri di altri clienti. Restano sempre la nota sul rischio e la riga STOP, aggiunte in automatico. Prima di usarli: controllo dell'esperto di promozione finanziaria (la stessa regola 9 del piano editoriale).
+**Vietato.** Già in vigore (`messaggi.py` e decisione 3): promettere guadagni, urgenza o scarsità finte («ultimi posti», «solo oggi»), messaggi legati alle perdite; restano sempre la nota sul rischio e la riga STOP, aggiunte in automatico. Regole nuove proposte qui, da approvare: niente leva sulla paura, niente confronti con i numeri di altri clienti. Prima di usarli: controllo dell'esperto di promozione finanziaria (la stessa regola 9 del piano editoriale).
 
 ### Tre testi da rivedere
 
@@ -55,6 +55,6 @@ Segnaposto come nel CRM: {nome}, {periodo} («a novembre» / «questo mese»), {
 
 ## 4. Da decidere insieme
 
-1. I tre testi: cosa cambiare, cosa togliere.
+1. I tre testi: cosa cambiare, cosa togliere. Una volta approvati diventano modelli fissi del CRM.
 2. Partire con la A (link pronti) dentro il flusso nuovo: sì o no.
 3. La verifica della politica di WhatsApp per la B: la apre l'operatore, oppure si apre a questa chat l'accesso alla pagina ufficiale.
