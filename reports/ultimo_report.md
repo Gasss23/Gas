@@ -8,6 +8,7 @@
 ## Esito
 
 - **Riallineamento a main 61c650b3 (19-12, «Mergia tutte» dell'operatore, dopo il merge della #503)**: `FATTO` — merge 0aaa6c04, conflitti in report, memoria, bacheca e test (aggiunte in coda da entrambi i lati, tenute tutte); review #1037-S-merge APPROVATO CON RISERVE (R-1037Sm-1 COSMETICA, corretta). Test voice_server + voce_ascolto + server 805 passed, 2 skipped. Riga in bacheca sul falso rosso di formato del bot (#503).
+- **Secondo riallineamento a main 621226cd (dopo la #519)**: `FATTO` — merge 446dd95e, conflitti solo nei report; review #1038-S-merge APPROVATO CON RISERVE (R-1038Sm-1 BASSA e R-1038Sm-2 COSMETICA sullo stato, corrette). Test telegram_voce + telegram_servizio + server 300 passed, 2 skipped.
 
 - **Sezione che rimanda il segnale a prova di Ctrl-C (verifica esterna #506 V-1)**: `FATTA` — senza contatore: ogni sezione segna il telaio del suo metodo e conta solo finché è sulla pila del thread principale.
 - **Eccezione già in volo (M1)**: `FATTA` — Ctrl-C vero e SystemExit passano; un errore normale diventa la causa del KeyboardInterrupt.

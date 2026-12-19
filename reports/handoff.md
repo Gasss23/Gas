@@ -29,21 +29,21 @@
 
 ## §2 GIT DIFF --STAT (sessione)
 
-BASE = 61c650b3 (merge-base con main dopo il merge del 19-12).
+BASE = 621226cd (merge-base con main dopo il secondo merge del 19-12, dopo la #519).
 
 ```
- .claude/agents/memoria_revisore.md             |   9 ++++++++
- clients/voice/ascolto.py                       |  24 ++++++++++++++------
- clients/voice/browser_server.py                |  40 ++++++++++++++++++++++------------
- clients/voice/sessione_voce.py                 | 284 ++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++----------------------------------------------
+ .claude/agents/memoria_revisore.md             |  11 +++++++
+ clients/voice/ascolto.py                       |  24 ++++++++++----
+ clients/voice/browser_server.py                |  40 +++++++++++++++--------
+ clients/voice/sessione_voce.py                 | 284 ++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++-------------------------------
  reports/bacheca.md                             |   2 ++
- reports/diff_sessione.md                       |  22 +++++++++----------
+ reports/diff_sessione.md                       |  23 ++++++-------
  reports/handoff.md                             | n/d
- reports/stato_progetto.md                      |   8 +++----
- reports/ultimo_report.md                       |  42 +++++++++++++++--------------------
- scripts/server/systemd/gas-telegram.service.in |   6 +++++
- tests/test_unit_server.py                      |   3 +++
- tests/test_unit_voice_server.py                | 415 ++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++-----------
+ reports/stato_progetto.md                      |   8 ++---
+ reports/ultimo_report.md                       |  37 +++++++++++----------
+ scripts/server/systemd/gas-telegram.service.in |   6 ++++
+ tests/test_unit_server.py                      |   3 ++
+ tests/test_unit_voice_server.py                | 415 +++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++--------
 ```
 
 NB: la riga di `reports/handoff.md` porta `n/d` (il suo conteggio non è misurabile mentre si scrive) e la riga di totale è tolta (regola «n/d», decisione dell'operatore del 2026-10-24).
@@ -51,6 +51,8 @@ NB: la riga di `reports/handoff.md` porta `n/d` (il suo conteggio non è misurab
 ## §3 GIT LOG --ONELINE (sessione)
 
 ```
+446dd95e Merge origin/main 621226cd in claude/voce-segnali-basse (#507)
+d2a67fa4 docs(fine-task): #507 riallineata a main 61c650b3, falso rosso del bot in bacheca
 0aaa6c04 Merge origin/main 61c650b3 in claude/voce-segnali-basse (#507)
 ce2e63e0 docs(fine-task): correzione della MEDIA del bot sulla #507 (server lento)
 abf3ad5a fix(voce): server lento non è rete giù negli apri dei client (V-1 MEDIA bot #507, seconda passata)
@@ -241,6 +243,37 @@ Review #1037-S-merge: merge di origin/main 61c650b3 nel ramo claude/voce-segnali
 **Memoria**
 Ho aggiunto in coda a /tmp/claude-0/-home-user-Gas/bbb95bff-21f7-5fb1-9612-e74ec6e464ca/scratchpad/wtsig3/.claude/agents/memoria_revisore.md la riga contatore «#1037-S-merge — 2026-12-19 — APPROVATO CON RISERVE — …». Il file non è in staging (stato MM). Non ho lanciato commit_memoria_revisore.sh, perché col merge in corso committerebbe il merge a metà (lezione del #1035-S-merge). Nessuna lezione nuova.
 
+Merge 446dd95e (origin/main 621226cd, dopo la #519): review #1038-S-merge, verdetto integrale:
+
+## VERDETTO: APPROVATO CON RISERVE
+
+Review #1038-S-merge: merge in corso (staged) di origin/main 621226cd dentro claude/voce-segnali-basse (PR #507). Base del merge: 61c650b3. Prima della review ho letto CLAUDE.md, lo stato del progetto e la mia memoria.
+
+**Cosa ho controllato nel diff**
+- `modules/telegram/bot.py:906` — `comando_togli` di main (/togli). Rischio: che il merge l'abbia alterato o che tocchi file del ramo. Esito: ok. Il file nell'indice è identico a quello di main (MERGE_HEAD) e il ramo non l'aveva mai cambiato (HEAD = base). Lo stesso confronto (indice = MERGE_HEAD, HEAD = base) vale per gli altri 8 file di codice e test di main: `gas.py`, notte, sottofondo, il plist del sottofondo e 4 test. Il codice è quindi quello già revisionato con la #519.
+- `modules/sottofondo/__init__.py:1748` — `togli()` di main. Rischio: che il ramo e main si sovrappongano. Esito: ok. Main, dalla base in poi, non tocca nessun file del ramo: clients/voice/*, `scripts/server/systemd/gas-telegram.service.in`, `tests/test_unit_server.py`, `tests/test_unit_voice_server.py`.
+- `scripts/server/systemd/gas-telegram.service.in:21` e `scripts/server/systemd/gas-telegram.service.in:24` (contesto, file del ramo) — le righe `TimeoutStopSec=120` e `SuccessExitStatus=3` ci sono ancora. Esito: ok.
+- Report e memoria. Esito: ok, salvo le riserve sotto.
+  - handoff, ultimo_report e diff_sessione sono quelli del ramo (indice = HEAD).
+  - Nell'indice e nel worktree non resta nessun marcatore di conflitto.
+  - La bacheca aggiunge solo le due righe «Dopo il merge» di #518/#519.
+  - La memoria è un'unione dei due lati.
+  - Nello stato non vedo righe perse.
+
+**Riserve**
+- R-1038Sm-1 BASSA: nella sezione «PR aperte» `reports/stato_progetto.md:105-106` elenca ancora #518 e #519 come aperte. Sono mergiate in 621226cd («Merge pull request #519»). Le righe vengono da main.
+- R-1038Sm-2 COSMETICA: la riga «Ultimo aggiornamento» (`reports/stato_progetto.md:4`) è quella di main («PR #519 … aggiornata con main …»). Non dice che la #519 è mergiata né che la #507 è stata riallineata a 621226cd.
+- Le tre righe #504 (`reports/stato_progetto.md:144`, `:146`, `:148`) erano già in HEAD: il merge non le ha introdotte, quindi non sono una riserva nuova.
+
+**Cosa non ho verificato**
+- Non ho rilanciato i test. Mi fido dei tuoi (300 passed, 2 skipped). Il codice di main è byte per byte la head della #519 già revisionata, quindi la sua suite non cambia.
+- Non ho verificato il comportamento sul Mac o sul server: non è riproducibile qui.
+
+**Memoria**
+- Ho aggiunto in coda a /tmp/claude-0/-home-user-Gas/bbb95bff-21f7-5fb1-9612-e74ec6e464ca/scratchpad/wtsig3/.claude/agents/memoria_revisore.md la riga #1038-S-merge e una lezione: confrontare le «PR aperte» con `git log MERGE_HEAD`.
+- Il file non è in staging e non l'ho committato, perché il merge è in corso.
+- Un mio Bash con un heredoc è stato bloccato dall'hook del gate review: ho riscritto la memoria con Edit. Sul diff staged non è cambiato nulla.
+
 ## §5 DELTA TEST DEL MOTORE
 
 - Nessuna modifica a `gas.py` né ai test del kernel; suite del kernel non rieseguita.
@@ -251,18 +284,21 @@ Ho aggiunto in coda a /tmp/claude-0/-home-user-Gas/bbb95bff-21f7-5fb1-9612-e74ec
 
 - Dopo il merge 0aaa6c04: voice_server + voce_ascolto + server 805 passed, 2 skipped (questa sessione); 42 test mirati + server + telegram_servizio (69 passed, 2 skipped) (revisore #1037-S-merge).
 
+- Dopo il merge 446dd95e: telegram_voce + telegram_servizio + server 300 passed, 2 skipped (questa sessione); main non tocca i file del ramo (revisore #1038-S-merge).
+
 ## §6 STATO CI
 
 Run sul branch al momento della scrittura (`gh api repos/Gasss23/Gas/actions/runs?branch=claude/voce-segnali-basse`):
 
 ```
+50419902974 verifica-bot d2a67fa4 completed success
+50419899094 CI d2a67fa4 completed success
 50255206437 verifica-bot ce2e63e0 completed success
-50255203121 CI ce2e63e0 completed success
-50252726672 verifica-bot d7656d07 completed success
 ```
 
 - ce2e63e0 (fine-task precedente): CI verde, verifica-bot neutral (APPROVATO CON RISERVE senza ALTA/MEDIA).
-- 0aaa6c04 e il commit di fine-task: run non ancora disponibili alla scrittura dell'handoff.
+- d2a67fa4: CI verde, verifica-bot neutral (APPROVATO CON RISERVE, solo COSMETICHE: descrizione della PR aggiornata via API, §7 corretto qui).
+- 446dd95e e il commit di fine-task: run non ancora disponibili alla scrittura dell'handoff.
 
 ## §7 RISERVE APERTE
 
@@ -271,11 +307,11 @@ Run sul branch al momento della scrittura (`gh api repos/Gasss23/Gas/actions/run
 
 - R-1027S-1 BASSA: durante la chiusura trattenuta il SIGTERM non ferma il processo; l'unica barriera è il tetto di 5 s (senza filo la POST gira senza tetto).
 - R-1027S-2, R-1027S-3 COSMETICHE: telaio trattenuto dopo un __enter__ interrotto; eccezione non Exception nel filo dell'apertura riportata come TimeoutError.
-- Limite dichiarato: un'apertura servita dal server dopo 10 s lascia una sessione aperta fino alla scadenza, ora al più una ogni RIPROVA_S (V-1 del bot #507 corretta in d5c5b0ab); tetto portato a 15 s in e4241786 così la rete giù resta «rete giù» (V-1 della seconda passata del bot).
+- Limite dichiarato: un'apertura servita dal server dopo APRI_TOTALE_S (15 s, e4241786) lascia una sessione aperta fino alla scadenza, ora al più una ogni RIPROVA_S (V-1 del bot #507 corretta in d5c5b0ab); tetto portato a 15 s in e4241786 così la rete giù resta «rete giù» (V-1 della seconda passata del bot).
 - Terza passata del bot su d7656d07 (failure) e verifica esterna su d7656d07: V-1 MEDIA (timeout di lettura dei client = rete giù, riapertura subito con un server lento) CORRETTA in abf3ad5a; V-2 BASSA (in atexit da Python 3.12 il filo di _entro non parte: POST di chiusura senza tetto oltre i 3 s per operazione; su 3.13 il filo parte, sonda della verifica esterna) APERTA, solo nello stato; V-3 COSMETICA (log «HTTP -1», R-1028S-1) CORRETTA.
 - R-1031S-1 COSMETICA: docstring di `da_riprovare` senza il caso del timeout dei client. R-1031S-2 BASSA: un server che crea la sessione e chiude senza rispondere dà 0, riapertura subito e una sessione orfana (raro).
 - R-1029S-1 BASSA: uscita sotto launchd fino a 20 s (15 di segnale rimandato + 5 di chiusura), pari all'ExitTimeOut di default: il SIGKILL può arrivare durante la chiusura. R-1029S-2 BASSA: il margine copre un solo tentativo di connect (nomi con più indirizzi o DNS lento tornano ad «apertura scaduta»).
 - Verifica esterna #507 (su f5f328e1): V-1 BASSA codice 3 della unit solo con la #503; V-2 BASSA tetto senza filo (= R-1027S-1); V-3 BASSA un test rosso alla base 70ce3b92 non nominato; V-4 COSMETICA R-1027S-2/3 confermate.
-- R-1028S-1 COSMETICA: log «apertura rifiutata (HTTP -1)» per un'apertura scaduta. R-1028S-2 BASSA preesistente: timeout del socket dentro `apri` dei client vale 0 (rete giù), riapertura subito.
+- R-1028S-1 COSMETICA: log «apertura rifiutata (HTTP -1)» per un'apertura scaduta. R-1028S-2 BASSA preesistente (CHIUSA in abf3ad5a): timeout del socket dentro `apri` dei client vale 0 (rete giù), riapertura subito.
 - Secondo passaggio M1 OK, riserve: BASSE (secondo segnale in chiudi() aspetta fino a 5 s, non «subito»; fili daemon delle aperture scadute; raise_signal con SIG_DFL salta gli altri atexit), COSMETICHE (docstring del modulo lungo; codice 3 della unit esiste solo con la #503).
 - Non verificato: macOS (attesa di un lock e segnali), launchd, Python diverso da 3.13 in atexit, unit su una VPS vera.
