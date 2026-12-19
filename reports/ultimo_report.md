@@ -1,31 +1,24 @@
-# Ultimo report — 2026-12-18 — Riserve basse della #506 nei client voce e unit systemd del bot
+# Ultimo report — 2026-12-18 — Voce più rapida, fetta 1: tempi per fase
 
 ## DECISIONI UMANE RICHIESTE
 
-1. Merge della PR della fetta (ramo `claude/voce-segnali-basse`) secondo CLAUDE.md §10: tocca i token di sessione, serve il secondo passaggio di M1.
-2. Dopo il merge, sul Mac: `git pull` in `~/Gas`, riavvio dell'ascolto e della pagina «prova voci» se è aperta. Sul server (quando c'è): reinstallare la unit del bot.
+1. Merge della PR (ramo `claude/voce-tempi`): tocca `.github/workflows/ci.yml` (solo il nome del file di test nuovo), quindi il check del bot sarà neutral e il merge lo decide l'operatore.
+2. Dopo il merge, sul Mac: `git pull` in `~/Gas` e riavvio del server voce. Dopo qualche giorno d'uso: `python3 -m modules.voice.tempi --ultimi 50` e output all'agente (riga in «Da fare sul Mac»).
 
 ## Esito
 
-- **Riallineamento a main 61c650b3 (19-12, «Mergia tutte» dell'operatore, dopo il merge della #503)**: `FATTO` — merge 0aaa6c04, conflitti in report, memoria, bacheca e test (aggiunte in coda da entrambi i lati, tenute tutte); review #1037-S-merge APPROVATO CON RISERVE (R-1037Sm-1 COSMETICA, corretta). Test voice_server + voce_ascolto + server 805 passed, 2 skipped. Riga in bacheca sul falso rosso di formato del bot (#503).
-- **Secondo riallineamento a main 621226cd (dopo la #519)**: `FATTO` — merge 446dd95e, conflitti solo nei report; review #1038-S-merge APPROVATO CON RISERVE (R-1038Sm-1 BASSA e R-1038Sm-2 COSMETICA sullo stato, corrette). Test telegram_voce + telegram_servizio + server 300 passed, 2 skipped.
+- **Riallineamento a main ff2cf804 (19-12, «Mergia tutte» dell'operatore, dopo #503 e #507)**: `FATTO` — merge 33d9a850, conflitti in report, memoria e ci.yml (tenuti entrambi i file di test); server.py fuso da solo col buongiorno della #520, controllato dal revisore; review #1039-S-merge APPROVATO CON RISERVE (R-1039Sm-1 BASSA; R-1039Sm-2/3 corrette). Test 605 passed. Nello stato: riserve della #507 (frasi «10 s» corrette, riga #504 doppia tolta) e di #511/#512.
 
-- **Sezione che rimanda il segnale a prova di Ctrl-C (verifica esterna #506 V-1)**: `FATTA` — senza contatore: ogni sezione segna il telaio del suo metodo e conta solo finché è sulla pila del thread principale.
-- **Eccezione già in volo (M1)**: `FATTA` — Ctrl-C vero e SystemExit passano; un errore normale diventa la causa del KeyboardInterrupt.
-- **SIGTERM durante chiudi() (M1)**: `FATTA` — segnali trattenuti e riconsegnati dopo la POST di chiusura, tetto di 5 s.
-- **Scadenza della ripetizione del lungo (M1)**: `FATTA` — si ripete solo entro VECCHIO_S da quando token() l'ha dato, una volta.
-- **Attesa del segnale durante l'apertura (bot #506 V-1)**: `FATTA` — apertura con tetto totale di 10 s, lock preso prima della sezione; nuovo limite dichiarato: un'apertura servita dopo 10 s lascia una sessione aperta fino alla scadenza.
-- **Nomi e log «segnali di uscita», test SIGHUP che ripristinano i gestori, condizione ridondante (bot #506 V-2, R-1025S-1/2)**: `FATTA`.
-- **Unit systemd del bot sul server (bot #503 V-1, assegnata da M1)**: `FATTA` — `TimeoutStopSec=120`, `SuccessExitStatus=3`; riga in bacheca.
-- **Apertura scaduta senza riapertura immediata (V-1 del bot #507, chiesta da M1 prima del merge)**: `FATTA` — codice interno -1, si aspetta RIPROVA_S invece di riaprire subito (d5c5b0ab).
-- **Tetto di apertura a 15 s (V-1 della seconda passata del bot #507)**: `FATTA` — il connect dei client (10 s) scade prima del tetto, così la rete giù riapre subito (e4241786).
-- **Server lento ≠ rete giù negli apri dei client (V-1 MEDIA del bot su d7656d07, check failure)**: `FATTA` — un timeout di lettura dopo il collegamento dà «apertura scaduta», lo 0 resta al collegamento fallito; log dedicato (abf3ad5a).
-- **Bot #503 V-1/V-2 in `modules/telegram/bot.py` (offset all'uscita, log senza tetto)**: `DEFERITA — dopo il merge della #503`.
+- **Riga `TEMPI VOCE` per ogni turno parlato nel server voce**: `FATTA` — ms di trascrizione, cervello fino alla prima frase, cervello intero, sintesi della prima frase, primo audio pronto, totale; formato (lista bianca), ingresso, esito, anticipo, provider e modello (nomi ripuliti). Niente testi né token; fail-safe §9; nessuna chiamata di rete in più. La vecchia riga «tempi voce (…)» resta (la leggono manutenzione e i client).
+- **Riepilogo `python -m modules.voice.tempi [log] [--ultimi N]`**: `FATTO` — mediana, 90° percentile e massimo per fase dal `gas_debug.log` e dalle rotazioni.
+- **Correzioni delle riserve (bot #509 V-1/V-2, R-1026S-1/2)**: `FATTE` — l'anticipo conta solo se è il primo audio sentito (con l'annuncio dei compiti finiti davanti no), test del ramo anticipo preso dai pezzi, formato json per le richieste a testo (82aae700).
+- **Fetta 2 (attaccare la fase più lenta)**: `DA FARE — dopo i numeri veri dal Mac`.
 
-Review: #1027-S APPROVATO CON RISERVE (R-1027S-1 BASSA, R-1027S-2/3 COSMETICHE); #1028-S APPROVATO CON RISERVE sulla correzione della V-1 (R-1028S-1 COSMETICA, R-1028S-2 BASSA preesistente); #1029-S APPROVATO CON RISERVE sul tetto a 15 s (R-1029S-1/2 BASSE); #1031-S APPROVATO CON RISERVE sulla correzione della MEDIA (R-1031S-1 COSMETICA, R-1031S-2 BASSA). Il revisore nota che la complessità aggiunta è alta per riserve basse, ma coperta da test e senza rischi peggiori.
+Review: APPROVATO CON RISERVE (R-1026S-1 BASSA, R-1026S-2 COSMETICA; il revisore ha numerato la review #1026-S, numero già usato per la #503 su un altro ramo). #1030-S APPROVATO CON RISERVE sulle correzioni: R-1026S-1/2 chiuse; resta la V-2 BASSA della verifica esterna (provider e modello «-» su due strade del kernel).
 
-Test: voice_server + voce_ascolto 757 passed; con il server 789 passed, 2 skipped (revisore). Dopo la correzione della V-1: voice_server + server 372 passed, 2 skipped. Dopo il tetto a 15 s: voice_server + server + voce_ascolto 791 passed, 2 skipped.
+Test: voice_server + voice_tempi + voice_stt + manutenzione 575 passed (esecutore); voice_tempi 12 passed e voice_server 331 passed (revisore). 5 mutanti dell'esecutore presi; 1 mutante del revisore sopravviveva (R-1026S-1), ora ucciso. Dopo le correzioni: voice_server + voice_tempi 346 passed.
 
 ## Anomalie
 
 - Il codice l'ha scritto un agente esecutore nel worktree; revisore, commit, report e PR fatti da questa sessione.
+- `primo_audio` è «audio pronto nel server» (o inviato, con l'anticipo), non «arrivato al client»: la rete verso il telefono non è misurata.
