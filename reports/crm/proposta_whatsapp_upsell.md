@@ -28,25 +28,25 @@
 
 1. **Momento giusto**: subito dopo un risultato positivo, quando il cliente è contento (decisione 28).
 2. **Personale e concreto**: il suo nome e il suo risultato vero, niente frasi da volantino.
-3. **Coerenza**: si riconosce che la sua scelta di partire è stata buona; il servizio nuovo è presentato come il passo successivo della stessa scelta, non come un acquisto nuovo.
+3. **Coerenza**: si riconosce che la sua scelta di partire è stata buona, e da lì si propone di conoscere un altro servizio. Il servizio nuovo resta un servizio distinto, con costi, commissioni e rischi propri, detti chiaramente nel riepilogo.
 4. **Reciprocità**: prima si offre qualcosa (un riepilogo preparato per lui), poi si chiede.
 5. **Richiesta piccola**: non «vuoi comprare?» ma «te lo mando?» o «5 minuti?». Un sì piccolo è facile da dare.
 6. **Libertà di scelta**: «decidi tu, con calma». Toglie la sensazione di pressione, che fa dire no.
 7. **Riprova sociale, solo se provata**: una frase come «diversi clienti che seguo hanno già affiancato un secondo servizio» si aggiunge SOLO quando il CRM la prova con un suo dato (quanti clienti hanno davvero due servizi attivi, dalle posizioni registrate) e solo sopra una soglia da decidere; senza quel dato resta fuori. Le richieste spontanee dei clienti il CRM non le registra, quindi frasi come «mi chiedono…» non si usano.
 
-**Vietato.** Già in vigore: promettere guadagni, urgenza o scarsità finte («ultimi posti», «solo oggi») (`messaggi.py` e filtro di `scrittore.py`), messaggi legati alle perdite (decisione 3 e filtro di `scrittore.py`); in automatico restano sempre la riga STOP e la nota sul rischio, se configurata (`GAS_CRM_NOTA_RISCHIO`; nei testi neutri senza numeri non c'è). Regole nuove proposte qui, da approvare: niente leva sulla paura, niente confronti con i numeri di altri clienti. Prima di usarli: controllo dell'esperto di promozione finanziaria (la stessa regola 9 del piano editoriale).
+**Vietato.** Già in vigore: promettere guadagni, urgenza o scarsità finte («ultimi posti», «solo oggi») (`messaggi.py` e filtro di `scrittore.py`), messaggi legati alle perdite (decisione 3 e filtro di `scrittore.py`); in automatico restano sempre la riga STOP e la nota sul rischio, salvo che l'operatore la spenga impostando `GAS_CRM_NOTA_RISCHIO` vuota (nei testi neutri senza numeri non c'è). Regole nuove proposte qui, da approvare: niente leva sulla paura, niente confronti con i numeri di altri clienti. Prima di usarli: controllo dell'esperto di promozione finanziaria (la stessa regola 9 del piano editoriale).
 
 ### Tre testi da rivedere
 
 Segnaposto come nel CRM: {nome}, {periodo} («a novembre» / «questo mese»), {risultato} («hai chiuso a +1.234 €»), {profitto}, {servizio_attuale}, {servizio_nuovo}.
 
 **Testo 1 — primo messaggio (coerenza + reciprocità)**
-> Ciao {nome}! 👋 {periodo} con {servizio_attuale} {risultato}: una bella soddisfazione, e il merito è anche tuo che hai deciso di partire. Dopo un periodo così è un buon momento per conoscere anche un secondo servizio. Se ti va ti preparo un riepilogo di {servizio_nuovo} (come lavora, capitale di partenza, rischi): lo leggi con calma e decidi tu. Te lo mando qui?
+> Ciao {nome}! 👋 {periodo} con {servizio_attuale} {risultato}: una bella soddisfazione, e il merito è anche tuo che hai deciso di partire. Dopo un periodo così è un buon momento per conoscere anche un secondo servizio. Se ti va ti preparo un riepilogo di {servizio_nuovo} (come lavora, capitale di partenza, costi e rischi): lo leggi con calma e decidi tu. Te lo mando qui?
 
 (La frase di riprova sociale della leva 7 si aggiunge solo col dato del CRM che la prova.)
 
 **Testo 2 — secondo messaggio (riepilogo già pronto + due strade)**
-> Ciao {nome}, ho guardato i tuoi numeri: {periodo} {risultato} 💪 Ti ho preparato due righe su come {servizio_nuovo} si affiancherebbe a quello che hai già, solo per avere il quadro, senza impegno. Preferisci che te le mandi qui o ne parliamo 5 minuti al telefono?
+> Ciao {nome}, ho guardato i tuoi numeri: {periodo} {risultato} 💪 Ti ho preparato due righe su come {servizio_nuovo} si affiancherebbe a quello che hai già, con costi e rischi, solo per avere il quadro, senza impegno. Preferisci che te le mandi qui o ne parliamo 5 minuti al telefono?
 
 **Testo 3 — terzo messaggio (diretto e personale)**
 > {nome}, te lo dico da chi segue il tuo conto ogni giorno: {servizio_attuale} sta lavorando bene per te ({profitto} {periodo}). Credo che {servizio_nuovo} possa completarlo, ma prima voglio capire se fa per te. 10 minuti questa settimana? Scegli tu giorno e ora.
