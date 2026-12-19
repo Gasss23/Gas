@@ -1,6 +1,6 @@
 # Diff di sessione — 2026-12-19 — Bot Telegram: offset all'uscita e avvisi con tetto
 
-File toccati (`git diff --stat 4207fd6c..HEAD`):
+File toccati (`git diff --stat 807090e7..HEAD`):
 
 - `modules/telegram/bot.py`: `confermato`/`in_corso` in `_giro_del_bot`, `_esci_in_ordine`, `_conferma_offset` (CONFERMA_OFFSET_TIMEOUT_S = 5), file degli avvisi `.gas_telegram.avvisi.json` con tetto orario, filtro `_TaciGetMe` (un 4xx non si tace mai, `_e_4xx`).
 - `tests/test_unit_telegram_servizio.py`: 16 test nuovi (con il 4xx di getMe).

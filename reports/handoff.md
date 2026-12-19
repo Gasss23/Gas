@@ -15,26 +15,28 @@
 
 - **V-1 bot #503 — offset confermato all'uscita**: `FATTA`
 - **V-2 bot #503 e R-1018TG-4 — avvisi ripetuti con tetto**: `FATTA`
+- **V-1 bot #529 — un 4xx di getMe non si tace mai (70561850)**: `FATTA`
+- **Riallineamenti a main (#509, #526, #528)**: `FATTI` (il merge 9e26b1fb della #528 porta solo report, memoria e bacheca: nessun codice, quindi nessuna review)
 - **Riallineamento a main (#509)**: `FATTO`
 
 ---
 
 ## §2 GIT DIFF --STAT (sessione)
 
-BASE = 4207fd6c (merge-base con main dopo il merge della #526 nel ramo).
+BASE = 807090e7 (merge-base con main dopo il merge della #528 nel ramo).
 
 ```
- .claude/agents/memoria_revisore.md      |  10 ++++++--
+ .claude/agents/memoria_revisore.md      |   8 ++++++++
  .gitignore                              |   3 +++
- modules/telegram/bot.py                 | 212 +++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++---------
- reports/diff_sessione.md                |  22 ++++++----------
+ modules/telegram/bot.py                 | 212 ++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++------------
+ reports/diff_sessione.md                |  12 +++++++-----
  reports/handoff.md                      | n/d
- reports/stato_progetto.md               |   7 ++++--
- reports/ultimo_report.md                |  33 +++++++++---------------
+ reports/stato_progetto.md               |  11 ++++++++++-
+ reports/ultimo_report.md                |  27 ++++++++++++++-------------
  scripts/telegram/LEGGIMI.md             |   3 ++-
- scripts/telegram/com.gas.telegram.plist |   6 +++--
+ scripts/telegram/com.gas.telegram.plist |   6 ++++--
  scripts/telegram/installa.sh            |   3 +++
- tests/test_unit_telegram_servizio.py    | 284 ++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+ tests/test_unit_telegram_servizio.py    | 284 ++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
 ```
 
 NB: la riga di `reports/handoff.md` porta `n/d` (il suo conteggio non è misurabile mentre si scrive) e la riga di totale è tolta (regola «n/d», decisione dell'operatore del 2026-10-24).
@@ -42,6 +44,8 @@ NB: la riga di `reports/handoff.md` porta `n/d` (il suo conteggio non è misurab
 ## §3 GIT LOG --ONELINE (sessione)
 
 ```
+9e26b1fb Merge origin/main 807090e7 (#528) in claude/telegram-offset-uscita (#529)
+2e516063 docs(fine-task): #529 riallineata a main 4207fd6c (dopo la #526)
 2cf8120b Merge origin/main 4207fd6c (#526) in claude/telegram-offset-uscita (#529)
 e6ac3405 docs(fine-task): 4xx di getMe e riserve di bot e verifica esterna sulla #529
 70561850 fix(telegram): un 4xx di getMe non si tace mai (bot #529 V-1)
@@ -173,14 +177,15 @@ Memoria: riga #1043-S-merge aggiunta in coda a /tmp/claude-0/-home-user-Gas/bbb9
 Run sul ramo alla scrittura (`gh api repos/Gasss23/Gas/actions/runs?branch=claude/telegram-offset-uscita`):
 
 ```
+50429062529 verifica-bot 2e516063 completed success
+50429060632 CI 2e516063 completed success
 50427336690 verifica-bot e6ac3405 completed success
-50427334326 CI e6ac3405 completed success
-50426481827 verifica-bot b1b5662a completed success
 ```
 
 - b1b5662a: verifica-bot neutral (APPROVATO CON RISERVE, decide l'operatore).
 - e6ac3405: CI verde, verifica-bot neutral (APPROVATO CON RISERVE, solo BASSE già nello stato).
-- 2cf8120b e il commit di fine-task: run non ancora disponibili alla scrittura dell'handoff.
+- 2e516063: CI verde, verifica-bot neutral (APPROVATO CON RISERVE: V-1 BASSA e V-2 COSMETICA, nello stato).
+- 9e26b1fb e il commit di fine-task: run non ancora disponibili alla scrittura dell'handoff.
 
 ## §7 RISERVE APERTE
 
