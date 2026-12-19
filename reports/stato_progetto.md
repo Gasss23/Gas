@@ -106,7 +106,7 @@
 
 ## PR aperte
 
-- **`claude/mac-comandi-gabbia`** (sotto-chat di M1, 19-12, priorità dell'operatore del 19-12): proposta scritta, senza codice, `reports/proposta_comandi_mac.md`. Gas esegue comandi sul Mac in una gabbia Seatbelt (`sandbox-exec`), lavora in una copia del repo, rete chiusa, tetti per comando, per turno e al giorno, chiave di arresto (file STOP, `/ferma`, `/blocca`), diff a firma prima della PR. Le 8 scelte dell'operatore sono nel §8 del documento (decisione 16 qui sotto).
+- **#534** (`claude/mac-comandi-gabbia`, sotto-chat di M1, 19-12, priorità dell'operatore del 19-12): proposta scritta, senza codice, `reports/proposta_comandi_mac.md`. Gas esegue comandi sul Mac in una gabbia Seatbelt (`sandbox-exec`), lavora in una copia del repo, rete chiusa, tetti per comando, per turno e al giorno, chiave di arresto (file STOP, `/ferma`, `/blocca`), diff a firma prima della PR. Le 8 scelte dell'operatore sono nel §8 del documento (decisione 16 qui sotto).
 - **#413** (codex) sito TradeGasFX, solo documenti, ferma da novembre.
 
 ## Problemi dell'ambiente

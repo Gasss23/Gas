@@ -1,18 +1,38 @@
-# Ultimo report — 2026-12-19 — fatti sul Mac del pomeriggio: riavvii fatti, bot Telegram riacceso (chat CRM)
+# Ultimo report — 2026-12-19 — proposta: comandi sul Mac in una gabbia (PR #534)
 
 ## DECISIONI UMANE RICHIESTE
 
-1. Nessuna. Sul Mac restano il pull del codice di main dopo e1388d9b e i passi di «Pull e riavvii» in «Da fare sul Mac» di `reports/stato_progetto.md` (servizio Telegram della #503, servizio della coda della #518: passi delle altre chat).
+1. Le 8 scelte del §8 di `reports/proposta_comandi_mac.md`:
+   1. gabbia;
+   2. dove lavora Gas;
+   3. rete;
+   4. numeri dei tetti;
+   5. nomi della chiave di arresto;
+   6. come il diff diventa PR;
+   7. comandi fuori dalla copia;
+   8. se vale anche di notte.
+
+   Ognuna ha una raccomandazione. Prima della fetta 2 servono anche `sw_vers`, `uname -m` e `which sandbox-exec` lanciati sul Mac.
+2. Merge della PR #534: solo documenti (`reports/`), quindi segue la regola di merge di CLAUDE.md §10. La mergia M1.
 
 ## Esito
 
-- **Fatti sul Mac del 19-12 pomeriggio nello stato** (CLAUDE.md §3 «Fatti sul Mac»): `FATTA` — riavvii di server voce (`com.gas.voce.server`), ascolto e CRM senza errori sul codice e1388d9b; bot Telegram trovato spento, primo riavvio fallito per `Connection reset by peer` (rete), secondo riuscito; `/clear` e `/coda` hanno risposto.
-- **«Pull e riavvii» e riga «Sul Mac il codice è a…» aggiornate**: `FATTA` — riavvii del pomeriggio da rifare dopo il pull; nell'elenco di cosa porta il pull anche #529 e #530.
-- **#529 segnata tra le mergiate** (V-1 BASSA del bot sulla PR #531): `FATTA` — riga in «Su main» con 5942deaf, tolta da «PR aperte», riserve e verdetto finale del bot su 36e2811a portati in «Riserve aperte»; titolo «Su main» fino a 5942deaf.
-- **Tre note COSMETICHE del bot sulla PR #531 su 96d5d01b**: `FATTA` — punteggiatura dell'elenco delle mergiate, riga della #529 in «Riserve aperte» accorciata (senza frasi da PR aperta), rimando dell'handoff a b6c26ce5.
+- **Fetta 1 — proposta scritta, senza codice** (richiesta di M1 per la priorità dell'operatore del 19-12): `FATTA`. Contenuto di `reports/proposta_comandi_mac.md`:
+  - com'è oggi;
+  - 5 opzioni di gabbia a confronto;
+  - raccomandazione: Seatbelt, copia di lavoro, nessuna rete, sonda fail-closed;
+  - tetti;
+  - chiave di arresto;
+  - cosa resta a firma;
+  - come Gas prova le modifiche;
+  - fette successive;
+  - decisioni dell'operatore.
+- Letti prima: CLAUDE.md, `reports/roadmap.md` (R7, R10 e Mani alla voce F5), `reports/mani_voce_piano.md`, `reports/recinto_autonomia.md` e il codice di `run_command` in `gas.py` (allowlist vuota, bwrap, ambiente ripulito).
+- `reports/stato_progetto.md`: riga della PR #534 e decisione 16. `reports/roadmap.md`: voce in R10.
+- **Fette 2-6**: `DEFERITA — aspettano le decisioni dell'operatore`.
 
-Review: nessun file del perimetro toccato, revisore non richiesto.
+Revisore: non richiesto (nessun file del perimetro di review).
 
 ## Anomalie
 
-- Il bot Telegram acceso a mano la notte si era spento senza che nessuno lo vedesse; al riavvio la prima connessione a Telegram è caduta per la rete. Col servizio della #503 ripartirebbe da solo dopo un'uscita con errore.
+- Nessuna.
