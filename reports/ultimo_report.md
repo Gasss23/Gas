@@ -1,32 +1,23 @@
-# Ultimo report — 2026-12-19 — tetto giornaliero di consumo della voce (PR #526), aggiornata con main (dopo la #519, la #507 e la #509)
+# Ultimo report — 2026-12-19 — Mac portato a e1388d9b: fatti sul Mac e riavvii; main unito dopo #503, #519, #507, #509 e #526 (chat CRM, PR #528)
 
 ## DECISIONI UMANE RICHIESTE
 
-1. Merge della PR #526: l'operatore ha detto «Mergia tutte» il 19-12; la mergia M1 con la CI verde (ramo aggiornato con main daaad1a9, dopo la #509). Il bot dà verifica-bot neutral perché la PR tocca `tests/test_unit_gate.py` (macchina del bot), con verdetto testuale APPROVATO CON RISERVE senza riserve medie o alte; secondo passaggio di M1 OK.
-2. Numeri del tetto da scegliere dall'operatore (spento di default): nel `.env` del Mac `GAS_VOCE_TTS_CARATTERI_GIORNO` (caratteri al giorno mandati a ElevenLabs) e `GAS_VOCE_STT_GIORNO` (trascrizioni al giorno a Groq). Dopo il merge: `git pull` in `~/Gas` e riavvio di server voce, ascolto e bot Telegram.
-
-## Aggiornamento del 19-12
-
-- **Terzo merge di main** (dopo il merge della #509, daaad1a9; M1: «Prima del verde, rifai il merge della #526 con main se serve»): merge 8e01b3c1, niente rebase né force-push. Codice unito senza conflitti (la #509 tocca `modules/voice/server.py`, il nuovo `modules/voice/tempi.py`, il suo test e `ci.yml`, nessun file del ramo); conflitti solo in stato e memoria del revisore. Review #1066 APPROVATO CON RISERVE: il revisore ha provato il tetto pieno con la nuova riga TEMPI VOCE (risposta col solo testo, nessun crash, niente testo dell'operatore nel log); R-1066-1 bassa (i turni rifiutati dal tetto abbassano le statistiche di `python -m modules.voice.tempi`) e R-1066-2 bassa (manca il test combinato), nello stato. Test sul codice unito: kernel 1445 PASS, 0 FAIL; server voce, contesto, sintesi, trascrizione, tempi, voce Telegram, cancello 1718 passed.
-- Bot su 018e2227: APPROVATO CON RISERVE, neutral, una sola V-1 cosmetica (docstring di `tetto.py`, = R-1059-3 e R-1057-5), nello stato.
-- **Secondo merge di main** (dopo il merge della #507, ff2cf804; M1: «Prima del verde, rifai il merge della #526 con main se serve»): merge 44e5e921, niente rebase né force-push. Codice unito senza conflitti (la #507 tocca `clients/voice/`, la unit systemd del bot e i loro test, nessun file del ramo); conflitti solo in stato e memoria del revisore (unione). Review #1065 APPROVATO CON RISERVE: R-1065-1 bassa (la #507 ancora data per aperta nello stato, senza il passo sul Mac per ascolto e pagina) e R-1065-2 cosmetica (riga doppia della #504 portata da main, riga della #526 senza questo aggiornamento): sistemate nello stato. Test sul codice unito: kernel 1445 PASS, 0 FAIL; server voce, contesto, sintesi, trascrizione, ascolto, server, cancello 1922 passed, 2 skipped.
-- Riserve del bot sulla head precedente b1265bec (neutral, APPROVATO CON RISERVE, solo basse e una cosmetica) registrate nello stato; la V-4 cosmetica (descrizione della PR ferma a 1323 test) resta: M1 ha detto di non toccare la descrizione.
-- **«Mergia tutte» dell'operatore** (via M1): la PR è aggiornata con main dopo il merge della #519 (che contiene la #518) e della #503, con un merge (niente rebase né force-push). Codice unito senza conflitti; conflitti solo nei report e nella memoria del revisore. Review #1064 APPROVATO CON RISERVE (R-1064-1 bassa: PR aperte mancanti nello stato e riserve «dopo la #518/#519» ora eseguibili, sistemate qui; R-1064-2 cosmetica). Test sul codice unito: kernel 1445 PASS, 0 FAIL; sintesi, trascrizione, cancello, voce Telegram, servizio Telegram, sottofondo 1756 passed.
-- Il merge lo fa M1 con la CI verde.
+1. Nessuna decisione nuova. Sul Mac (operatore): i passi di «Pull e riavvii» in «Da fare sul Mac» di `reports/stato_progetto.md`. I riavvii di server voce (`com.gas.voce.server`), ascolto e CRM sul codice e1388d9b sono di questa chat; il pull successivo porta #503, #519, #507, #509 e #526 di altre chat, coi loro passi (servizio Telegram, servizio della coda).
 
 ## Esito
 
-- **Riserve della #524 nello stato** (le due note cosmetiche del bot sull'head mergiato): `FATTA`.
-- **Tetto giornaliero di consumo della voce** (R8, scelto con M1): `FATTA` — `modules/voice/tetto.py`; `synthesize_speech` e `transcribe_audio` rifiutano senza chiamata (429) a tetto raggiunto, i chiamanti ripiegano sul solo testo; conto protetto dal cancello (livello 3); spento di default.
-- **R-1057-1 (media)** (le suite pytest consumavano il conto vero con il tetto esportato dal `.env`): `FATTA` — `tests/conftest.py` spegne i tetti e sposta il conto in una cartella finta.
-- **R-1058-1** (giorno salvato nel futuro che bloccava il conto): `FATTA` nel terzo giro, su richiesta del secondo passaggio di M1 (review #1059).
-- **Verifica esterna V-1** (`.gas_voce_uso` assente dai percorsi vietati di `gas.py`, segnata media): docstring corretta; sondata dal revisore #1059 a cancello saltato, il conto è negato da due controlli e manca solo il terzo strato (bassa, = R-1057-5, dopo la #518/#519).
-- **R-1057-5** (ascolto senza schermo, `gas.py` e T68s del kernel senza `.gas_voce_uso`) e il test di concorrenza: `DEFERITA — file della #518/#519 o basse, nello stato`.
+- **Fatti sul Mac del 19-12 nello stato** (CLAUDE.md §3 «Fatti sul Mac»): `FATTA` — pull a e1388d9b con la terza stash della memoria del revisore, ascolto riavviato, bot Telegram acceso a mano dopo il pull, etichetta sbagliata data dall'agente per il server voce (`com.gas.voce` invece di `com.gas.voce.server`) e comando corretto.
+- **Riga «Pull e riavvii» riscritta**: `FATTA` — un solo pull, poi SUBITO server voce e bot Telegram come servizio (#515, R-1041-8, #503; R-1066CRM-1), poi ascolto, pagina e CRM, servizio della coda (#518), `/clear` e `/coda` (R-1064CRM-4); #509 e #526 già coperti (R-1067-3).
+- **Verdetti finali del bot nelle riserve** (regola R-924CRM-1): `FATTA` — #500 (V-1 BASSA chiusa: «cinque» merge nella riga della #493), #503 su adf232b4, #519 su d9126b21, #507 su ae6da342, #509 su 6dccdb92, #526 su acf06eac; più le riserve dei §7 scartati di #503, #519 e #526 (R-1062CRM-1, R-1064CRM-2, R-1067-1, R-1067-2); nella riga della #506 il tetto «15 s dalla #507» (bot #507 V-1).
+- **«PR aperte» e «Su main» allineate via API**: `FATTA` — #511, #512, #524, #527, #503, #518, #519, #507, #509 e #526 in «Su main»; #522, #523 e #525 portate da «PR aperte» a «Riserve aperte»; aperte #529, #528, #510, #413.
+- **Quattro merge di main nel ramo** (ruleset strict): `FATTA` — 3fb32b40 (61c650b3, #503; review #1062-CRM), 060e6e7e (621226cd, #519 con #518; review #1064-CRM), a6d630f9 (ff2cf804, #507; review #1066-CRM), 16f7779c (4207fd6c, #509 e #526; review #1067), tutte APPROVATO CON RISERVE; tolte le copie vecchie reintrodotte dai merge (#504 due volte, #499/#501) e rimessa la riga di #511/#512; intestazione dello stato senza doppioni.
+- **Riavvii sul Mac**: `NON FATTA — li fa l'operatore`.
 
-Review: #1057, #1058 e #1059 APPROVATO CON RISERVE (aperte R-1059-1/2, R-1057-2 e R-1057-5 basse, R-1059-3 e R-1058-2/3 cosmetiche, nello stato).
-
-Test: TTS + STT + cancello + voce Telegram 1328 passed (prima 1307, contati su main).
+Review: #1062-CRM, #1064-CRM, #1066-CRM (numeri usati in parallelo anche da #519 e #526, quindi rinominati) e #1067, tutte APPROVATO CON RISERVE, solo BASSE e COSMETICHE, chiuse nei commit dopo ogni merge (solo reports/ e memoria del revisore). Bot sulla #528: d5f3a58b, e165eb9d, f5ebfbd9, 80dca120 e 44019933 APPROVATO CON RISERVE, sole BASSE e COSMETICHE, tutte chiuse nei commit successivi (su 44019933: V-1 conflitto con main, chiuso dal merge 16f7779c; V-2 intestazione senza la #507, corretta).
 
 ## Anomalie
 
-- Nel rebase su main dopo il merge della #524 la memoria del revisore era in conflitto (righe in coda allo stesso punto): risolto tenendo le righe dei due lati.
+- L'agente aveva dato all'operatore un'etichetta launchd sbagliata per il server voce (`com.gas.voce`). Quella giusta è nella lista `SERVIZI` di `scripts/voce/installa.sh` ed era già scritta nello stato: va presa da lì.
+- Il merge della #503 su main ha rimesso due righe vecchie nello stato e ne ha tolta una ancora aperta (#511/#512): sistemato qui e scritto in bacheca.
+- Numeri di review in collisione con altre chat (#1062, #1064, #1066): le nostre sono diventate -CRM; scritto in bacheca.
+- Su main sono entrate PR di altre chat ogni 20-30 minuti (#503, #519, #507, #509, #526): ogni volta la #528 è stata riallineata (ruleset strict) con una review nuova.
