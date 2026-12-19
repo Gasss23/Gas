@@ -24,17 +24,17 @@
 BASE = daaad1a9 (merge-base con main dopo il merge della #509 nel ramo).
 
 ```
- .claude/agents/memoria_revisore.md      |   3 +++
+ .claude/agents/memoria_revisore.md      |   5 +++++
  .gitignore                              |   3 +++
- modules/telegram/bot.py                 | 190 ++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++------------
+ modules/telegram/bot.py                 | 212 ++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++------------
  reports/diff_sessione.md                |  17 +++++++----------
  reports/handoff.md                      | n/d
  reports/stato_progetto.md               |   5 +++--
- reports/ultimo_report.md                |  21 +++++++++------------
+ reports/ultimo_report.md                |  22 ++++++++++------------
  scripts/telegram/LEGGIMI.md             |   3 ++-
  scripts/telegram/com.gas.telegram.plist |   6 ++++--
  scripts/telegram/installa.sh            |   3 +++
- tests/test_unit_telegram_servizio.py    | 250 ++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+ tests/test_unit_telegram_servizio.py    | 284 ++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
 ```
 
 NB: la riga di `reports/handoff.md` porta `n/d` (il suo conteggio non è misurabile mentre si scrive) e la riga di totale è tolta (regola «n/d», decisione dell'operatore del 2026-10-24).
@@ -42,6 +42,8 @@ NB: la riga di `reports/handoff.md` porta `n/d` (il suo conteggio non è misurab
 ## §3 GIT LOG --ONELINE (sessione)
 
 ```
+70561850 fix(telegram): un 4xx di getMe non si tace mai (bot #529 V-1)
+b1b5662a docs(fine-task): report del bot Telegram con offset all'uscita e avvisi con tetto
 4b38973a Merge origin/main (#509) in claude/telegram-offset-uscita
 1ffd1c1c chore(revisore): memoria #1040-S
 e9814957 fix(telegram): offset confermato all'uscita, avvisi ripetuti con tetto (bot #503 V-1/V-2)
@@ -108,17 +110,54 @@ Cosa non ho verificato: la suite completa (unit e voice con Playwright) non l'ho
 
 Memoria: ho aggiunto la riga #1041-S-merge in coda a `/tmp/claude-0/-home-user-Gas/bbb95bff-21f7-5fb1-9612-e74ec6e464ca/scratchpad/wtoff/.claude/agents/memoria_revisore.md`. Non l'ho messa in staging e non ho lanciato `commit_memoria_revisore.sh`, come mi avevi chiesto: entra nel commit del merge o in quello di fine-task.
 
+Commit 70561850 (`modules/telegram/bot.py`, `tests/test_unit_telegram_servizio.py`): review #1042-S, verdetto integrale:
+
+## VERDETTO: APPROVATO CON RISERVE
+
+Review #1042-S. Diff staged della PR #529 nel worktree /tmp/claude-0/-home-user-Gas/bbb95bff-21f7-5fb1-9612-e74ec6e464ca/scratchpad/wtoff. Toccati 2 file: modules/telegram/bot.py e tests/test_unit_telegram_servizio.py. Prima della review ho letto CLAUDE.md, reports/stato_progetto.md (sezione PR aperte) e la mia memoria. Ho rilanciato la suite di tests/test_unit_telegram_servizio.py: 56 passed.
+
+**Elementi esaminati**
+- `modules/telegram/bot.py:732` — `_e_4xx`: accetta solo un int tra 400 e 499, esclude i bool. Rischio: un codice di tipo strano preso per 4xx. Esito: ok.
+- `modules/telegram/bot.py:747` — `_TaciGetMe.filter`: lascia passare tutto ciò che non riguarda getMe. Sul messaggio «Telegram %s HTTP» con args[1] 4xx imposta `visto_4xx` e lascia passare; il resto lo tace solo se `taci` è acceso. Il formato coincide con quello di `_tg_post` in `modules/telegram/bot.py:191` (`"Telegram %s HTTP %d: %s", method, e.code, e.reason`, quindi args[1] è un int). Rischio: 5xx o errori di rete esclusi per sbaglio dal conto. I 5xx non passano `_e_4xx`; URLError (`modules/telegram/bot.py:194`) ed «errore» (`modules/telegram/bot.py:197`) non cominciano con «Telegram %s HTTP». Restano quindi tutti nel conto orario. Esito: ok.
+- `modules/telegram/bot.py:922` — il filtro si aggiunge sempre e si toglie in `finally`. Rischio: un filtro rimasto attaccato al logger. Il test lo verifica sui `log.filters`. A getMe non gira nessun altro thread. Esito: ok.
+- `modules/telegram/bot.py:929` — ramo 4xx: un 4xx arriva da `visto_4xx` o da JSON `error_code`. Stampa il messaggio dedicato e ritorna 1 prima di `_avviso_da_scrivere`, quindi il conto della caduta di rete non si tocca. Quando poi getMe torna ok, `_avviso_finito` chiude regolarmente il conto della caduta. Nota: Telegram manda il 401 come HTTPError, quindi il caso JSON ok=false è difensivo. Esito: ok, ma vedi R-1042S-2.
+- `tests/test_unit_telegram_servizio.py:657` — test parametrizzato http/json. Prima una caduta di rete scritta, poi due 401 entro l'ora: i 401 si vedono a schermo e nel log, `conto[1] == 0` e nessun filtro residuo. Rischio: un test che non distingue. Il test emette il messaggio con lo stesso letterale di `_tg_post`, non lo chiama davvero: se si cambia quel testo il filtro si rompe senza che il test se ne accorga. Esito: riserva (rientra nella lezione in memoria).
+
+**Riserve (tutte BASSE)**
+- R-1042S-1 BASSA: `scripts/telegram/LEGGIMI.md:31` dice che anche l'avviso di getMe si scrive al massimo una volta all'ora, senza l'eccezione dei 4xx. Sotto launchd, che riprova ogni 30 s, una chiave revocata ora scrive due righe a stdout più il warning ogni 30 s. È voluto da M1, ma va dichiarato nel LEGGIMI, per esempio: «un rifiuto della chiave (HTTP 4xx) si scrive sempre».
+- R-1042S-2 BASSA: anche il 429 (troppe richieste, limite transitorio) è un 4xx. Non si tace mai e produce il messaggio «chiave sbagliata o revocata», che è fuorviante. Valutare se escludere il 429 da `_e_4xx` (resterebbe nel conto orario) o rendere il messaggio neutro.
+
+**Rischio escluso**: non ho verificato il comportamento reale sotto launchd sul Mac (stdout e stderr nel file di log del servizio, ritmo effettivo dei tentativi), perché qui non è riproducibile. Non ho rilanciato telegram_voce e notte (518 passed dichiarati dall'agente): il diff tocca solo il percorso di getMe. Non ho rifatto il mutante «tacere i 4xx».
+
+Nessuna violazione del Wall of Shame: niente slicing della history, niente simulazione di tool. Il test usa un `_tg_post` finto ma reale nel processo, è un doppio di test e non un output di tool inventato. Il percorso resta fail-safe (§9) e il cap a 10 iterazioni non è toccato.
+
+**Memoria**: in /tmp/claude-0/-home-user-Gas/bbb95bff-21f7-5fb1-9612-e74ec6e464ca/scratchpad/wtoff/.claude/agents/memoria_revisore.md ho aggiunto la riga contatore #1042-S e una lezione (429 transitorio; formato esatto del log da coprire con un test sul messaggio vero). Il file è modificato ma non stageato. Non ho lanciato commit_memoria_revisore.sh perché mi hai chiesto di non stageare: va committata col fine-task.
+
 ## §5 DELTA TEST DEL MOTORE
 
 - `tests/test_unit_kernel.py` (come script): 1445 PASS, 0 FAIL (esecutore; gas.py non toccato, il file chiama run_bot).
-- `tests/test_unit_telegram_servizio.py` + `tests/test_unit_telegram_voce.py`: 285 passed (esecutore); `tests/test_unit_notte.py`: 279 passed (esecutore); `tests/test_unit_telegram_servizio.py`: 54 passed (revisore #1040-S).
+- `tests/test_unit_telegram_servizio.py` + `tests/test_unit_telegram_voce.py`: 285 passed (esecutore); `tests/test_unit_notte.py`: 279 passed (esecutore; la verifica esterna ne conta 287 alla testa b1b5662a); `tests/test_unit_telegram_servizio.py`: 54 passed (revisore #1040-S).
 - Dopo il merge 4b38973a: telegram_servizio + voice_tempi + telegram_voce 300 passed (questa sessione).
+
+- Dopo 70561850: telegram_servizio 56 passed; telegram_voce + notte 518 passed (questa sessione). Mutante «tacere i 4xx»: 2 test falliscono.
 
 ## §6 STATO CI
 
-Nessuna run sul ramo alla scrittura dell'handoff (primo push con il commit di fine-task).
+Run sul ramo alla scrittura (`gh api repos/Gasss23/Gas/actions/runs?branch=claude/telegram-offset-uscita`):
+
+```
+50426482146 verifica-bot b1b5662a completed cancelled
+50426481827 verifica-bot b1b5662a completed success
+50426449678 CI b1b5662a in_progress null
+```
+
+- b1b5662a: verifica-bot neutral (APPROVATO CON RISERVE, decide l'operatore).
+- 70561850 e il commit di fine-task: run non ancora disponibili alla scrittura dell'handoff.
 
 ## §7 RISERVE APERTE
+
+- Bot #529 V-1 BASSA (4xx di getMe taciuto): corretta in 70561850. R-1042S-1 BASSA (LEGGIMI senza l'eccezione dei 4xx), R-1042S-2 BASSA (429 transitorio trattato come chiave revocata).
+- Bot #529 V-2 BASSA, V-3/V-4 COSMETICHE; verifica esterna #529 V-1/V-2/V-3 BASSE, V-4 COSMETICA: dettagli in `reports/stato_progetto.md`, riga del ramo.
 
 - R-1040S-1 BASSA: lanciato a mano in un terminale, il bot tocca comunque il file degli avvisi quando il problema finisce.
 - R-1040S-2 BASSA: file .tmp a nome fisso; due scritture insieme possono perdere un conteggio (mai i messaggi).

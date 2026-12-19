@@ -9,6 +9,7 @@
 
 - **V-1 del bot sulla #503 (update interrotto riconsegnato alla ripartenza)**: `FATTA` — all'uscita ordinata il bot conferma a Telegram l'offset dell'ultimo update preso in carico (getUpdates timeout 0, tetto 5 s, fail-safe); un update interrotto a metà non si ripete e il log ne scrive solo il numero; gli update non presi tornano.
 - **V-2 del bot sulla #503 e R-1018TG-4 (log senza tetto)**: `FATTA` — «già acceso» e getMe fallito scritti la prima volta e poi al più una volta l'ora, con il conteggio dei taciuti, in un piccolo file accanto al lucchetto; riga di ritorno alla normalità; su terminale si scrive tutto.
+- **V-1 del bot sulla #529 (un 4xx di getMe taciuto un'ora)**: `FATTA` — per decisione di M1 un rifiuto 4xx (chiave revocata) si scrive sempre e non entra nel conto della caduta di rete (70561850, review #1042-S, R-1042S-1/2 BASSE). Le altre riserve di bot e verifica esterna sono nello stato.
 - **Riallineamento a main (#509)**: `FATTO` — merge 4b38973a, conflitti solo in memoria e stato.
 
 Review: #1040-S APPROVATO CON RISERVE (R-1040S-1/2/3 BASSE); #1041-S-merge APPROVATO CON RISERVE (R-1041Sm-1 BASSA, corretta).
