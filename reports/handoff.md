@@ -31,16 +31,19 @@
  reports/bacheca.md                 |   1 +
  reports/diff_sessione.md           |  13 +++-
  reports/handoff.md                 | n/d
- reports/stato_progetto.md          |   2 +
- reports/ultimo_report.md           |  15 ++---
+ reports/stato_progetto.md          |   4 +-
+ reports/ultimo_report.md           |  16 ++--
  tests/test_unit_crm.py             | 132 ++++++++++++++++++++++++++++++++++++-
 ```
 
-NB: regola «n/d» — il conteggio di `reports/handoff.md` non è misurabile al momento della scrittura; riga di totale tolta. Base: 5b013e6f (main dopo il merge della #531).
+NB: regola «n/d» — il conteggio di `reports/handoff.md` non è misurabile al momento della scrittura; riga di totale tolta. Base: e7a257f8 (main dopo il merge della #532, unito nel ramo in 91735b7b; prima la base era 5b013e6f).
 
 ## §3 GIT LOG --ONELINE (sessione)
 
 ```
+dc8e62f7 stato: verifica esterna della #533 e intestazione dopo il merge della #532
+91735b7b Merge remote-tracking branch 'origin/main' into claude/nifty-galileo-3k7kbm
+f60ba629 fine-task: handoff della sessione (analisi interna dei bug, correzioni del CRM)
 2717cd46 report di fine task: analisi interna dei bug e correzioni del CRM
 121aa878 stato: PR #533 tra le aperte, riserve delle review #1068-CRM e #1069-CRM
 0b7f29c6 analisi interna dei bug del 19-12: elenco per zona, bacheca e stato
@@ -187,13 +190,17 @@ Letture fatte prima della review: CLAUDE.md (sez. 5, 8, 9), reports/stato_proget
 Run del branch `claude/nifty-galileo-3k7kbm` alla scrittura (`gh api …/actions/runs?head_sha=<sha>`):
 
 ```
+50521278140 verifica-bot f60ba629 in_progress null
+50521262227 verifica-bot f60ba629 completed skipped
+50521260190 CI f60ba629 in_progress null
 50521119999 verifica-bot 0b7f29c6 completed skipped
 50521095012 CI 0b7f29c6 in_progress null
 ```
 
 Mappatura commit→run:
-- 0b7f29c6 (primo push della PR #533): CI 50521095012 in corso alla scrittura; verifica-bot saltato (etichetta `verifica` non ancora messa: si mette dopo il push di fine-task).
-- 121aa878, 2717cd46 e commit di fine-task (questo handoff): run non ancora disponibili alla scrittura dell'handoff.
+- 0b7f29c6 (primo push della PR #533): CI 50521095012; verifica-bot saltato (etichetta non ancora messa).
+- f60ba629 (fine-task precedente): CI 50521260190 in corso (handoff-check success); verifica-bot 50521278140 in corso dopo l'etichetta `verifica`, 50521262227 saltato (partito prima dell'etichetta).
+- 91735b7b (merge di main), dc8e62f7 e commit di fine-task (questo handoff): run non ancora disponibili alla scrittura dell'handoff.
 
 ## §7 RISERVE APERTE
 
@@ -201,5 +208,6 @@ Mappatura commit→run:
 - R-1069CRM-1 BASSA: nessun test sulla guardia `if rif_profitto > 0 else 0` dell'aumento.
 - R-1069CRM-2 BASSA (preesistente): con `GAS_CRM_SOGLIA_EURO=0` il motivo della scansione automatica dice «scelta dell'operatore, nessun profitto recente da citare».
 - COSMETICA (dall'analisi): l'import CSV numera le righe in due modi negli errori.
+- Verifica esterna su f60ba629 (https://github.com/Gasss23/Gas/pull/533#issuecomment-7872121338, APPROVATO CON RISERVE, nessuna ALTA o MEDIA): V-1 BASSA = R-1069CRM-1, V-2 BASSA = R-1068CRM-1, V-3 COSMETICA (il guardiano usa due orologi, monotonic e `time.time()`: nessun bug).
 - Chiuse in questa PR: R-1068CRM-2, R-1068CRM-3, R-1068CRM-4 e la COSMETICA (`capsys` non usato), corrette prima del commit e verificate dalla review #1069-CRM.
 - Restano quelle registrate nello stato (tra cui la V-2 COSMETICA della #493: stato oltre le 100 righe).
