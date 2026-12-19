@@ -1,18 +1,17 @@
-# Ultimo report — 2026-12-19 — fatti sul Mac del pomeriggio: riavvii fatti, bot Telegram riacceso (chat CRM)
+# Ultimo report — 2026-12-19 — analisi interna dei bug e correzioni del CRM (chat CRM, PR #533)
 
 ## DECISIONI UMANE RICHIESTE
 
-1. Nessuna. Sul Mac restano il pull del codice di main dopo e1388d9b e i passi di «Pull e riavvii» in «Da fare sul Mac» di `reports/stato_progetto.md` (servizio Telegram della #503, servizio della coda della #518: passi delle altre chat).
+1. **Chi corregge i bug delle altre zone** (`reports/analisi_bug_2026-12-19.md`): 1 ALTA e 3 MEDIE del Motore (risposte Telegram lunghe che si perdono; file `.pkl` dell'ascolto scrivibile senza firma, fetta di sicurezza; /clear annullato da un altro kernel; ID dei modelli letti prima del `.env`), 2 MEDIE della voce, 2 MEDIE della macchina di controllo (`scrivi_rep.sh` che committa tutto l'indice; memoria del revisore troppo grande). La chat CRM non tocca le zone delle altre chat (`reports/lavoro_parallelo.md`): le assegna M1 o l'operatore.
+2. **Dati di un collaboratore nel repo pubblico**: `reports/funnel/piano_editoriale_luca.md` e `.pdf` hanno nome, cognome e profilo Instagram di un collaboratore. Da confermare se è voluto.
 
 ## Esito
 
-- **Fatti sul Mac del 19-12 pomeriggio nello stato** (CLAUDE.md §3 «Fatti sul Mac»): `FATTA` — riavvii di server voce (`com.gas.voce.server`), ascolto e CRM senza errori sul codice e1388d9b; bot Telegram trovato spento, primo riavvio fallito per `Connection reset by peer` (rete), secondo riuscito; `/clear` e `/coda` hanno risposto.
-- **«Pull e riavvii» e riga «Sul Mac il codice è a…» aggiornate**: `FATTA` — riavvii del pomeriggio da rifare dopo il pull; nell'elenco di cosa porta il pull anche #529 e #530.
-- **#529 segnata tra le mergiate** (V-1 BASSA del bot sulla PR #531): `FATTA` — riga in «Su main» con 5942deaf, tolta da «PR aperte», riserve e verdetto finale del bot su 36e2811a portati in «Riserve aperte»; titolo «Su main» fino a 5942deaf.
-- **Tre note COSMETICHE del bot sulla PR #531 su 96d5d01b**: `FATTA` — punteggiatura dell'elenco delle mergiate, riga della #529 in «Riserve aperte» accorciata (senza frasi da PR aperta), rimando dell'handoff a b6c26ce5.
+- **Analisi interna dei bug su tutto il repo**: `FATTA` — sei revisori in parallelo, uno per zona, in sola lettura; i bug MEDI e ALTI ricontrollati sul codice. Elenco per zona in `reports/analisi_bug_2026-12-19.md`, riga in `reports/bacheca.md`, voce in «Prossimi passi» dello stato.
+- **Correzioni del CRM** (PR #533): `FATTA` — profitto citato solo per il servizio nominato (MEDIA), `posizione --capitale` tutto o niente, copia giornaliera sull'orologio vero, database 0600, POST chunked rifiutato con 411. 8 test nuovi e uno rinforzato; `tests/test_unit_crm.py` 253 passed.
 
-Review: nessun file del perimetro toccato, revisore non richiesto.
+Review: #1068-CRM e #1069-CRM, APPROVATO CON RISERVE (solo BASSE: R-1068CRM-1, R-1069CRM-1, R-1069CRM-2), verdetti integrali nell'handoff §4.
 
 ## Anomalie
 
-- Il bot Telegram acceso a mano la notte si era spento senza che nessuno lo vedesse; al riavvio la prima connessione a Telegram è caduta per la rete. Col servizio della #503 ripartirebbe da solo dopo un'uscita con errore.
+- In `tests/test_unit_kernel.py` T93a (posizione di `gas_debug.log` accanto a `gas.py`) fallisce in questo container anche senza le modifiche di questa PR (provato con git stash): dipende dall'ambiente. La CI su main è verde.
