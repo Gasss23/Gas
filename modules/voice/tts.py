@@ -207,11 +207,15 @@ def synthesize_speech(
     `timeout` (secondi): V15, la conferma «Sì, signore?» ne usa uno corto.
 
     Raises:
-        ElevenLabsTTSError: se ElevenLabs risponde con status != 200
+        ElevenLabsTTSError: se ElevenLabs risponde con status != 200, o (status 429, senza
+                            chiamata) col tetto giornaliero della voce raggiunto (R8)
         OSError:            in caso di errore di rete/timeout
     Non logga la chiave API né i byte audio.
     """
     text = _cap_text(text)
+    from modules.voice import tetto  # R8: tetto giornaliero dei caratteri, spento di default
+    if not tetto.consuma(tetto.TTS, len(text)):
+        raise ElevenLabsTTSError(429, tetto.MOTIVO_TTS)
     path = _ELEVENLABS_PATH_TMPL.format(voice_id=voice_id)
     body = json.dumps(
         {

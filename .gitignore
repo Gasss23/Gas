@@ -86,3 +86,7 @@ gas_regole.md
 .gas_telegram.avvisi.json
 .gas_telegram.avvisi.json.tmp
 .gas_voce_buongiorno*
+# R8: conto del tetto giornaliero della voce (modules/voice/tetto.py)
+.gas_voce_uso.json
+.gas_voce_uso.json.*.tmp
+.gas_voce_uso.json.lock

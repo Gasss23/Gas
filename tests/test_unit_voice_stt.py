@@ -1649,3 +1649,29 @@ def test_stt_keepalive_riapre_su_errore_tls_della_connessione_riusata(conn_groq,
     assert _trascrivi() == "segna il contatto"
     assert len(_ConnGroq.create) == 2 and _ConnGroq.create[0].chiusa
     assert _ConnGroq.create[1].richieste == 1
+
+
+# ── R8: tetto giornaliero delle trascrizioni (modules/voice/tetto.py) ──
+
+def test_trascrizioni_tetto_giornaliero(tmp_path, monkeypatch):
+    """Spento di default; acceso, a tetto raggiunto la trascrizione si rifiuta senza
+    chiamare Groq (status 429). I due conti (voce e trascrizioni) sono separati."""
+    import json as _json
+    conto = tmp_path / "uso.json"
+    monkeypatch.setenv("GAS_VOCE_USO_FILE", str(conto))
+    monkeypatch.delenv("GAS_VOCE_STT_GIORNO", raising=False)
+    conn = _FakeConn(200, '{"text": "ciao mondo"}')
+    assert transcribe_audio(_fake_wav(), "a.wav", "k", _conn_factory=_factory(conn)) == "ciao mondo"
+    assert not conto.exists()
+    monkeypatch.setenv("GAS_VOCE_STT_GIORNO", "2")
+    monkeypatch.setenv("GAS_VOCE_TTS_CARATTERI_GIORNO", "100")
+    for _ in range(2):
+        conn = _FakeConn(200, '{"text": "ciao mondo"}')
+        assert transcribe_audio(_fake_wav(), "a.wav", "k", _conn_factory=_factory(conn)) == "ciao mondo"
+    conn = _FakeConn(200, '{"text": "ciao mondo"}')
+    with pytest.raises(GroqSTTError) as e:
+        transcribe_audio(_fake_wav(), "a.wav", "k", _conn_factory=_factory(conn))
+    assert e.value.status == 429 and "tetto giornaliero delle trascrizioni" in e.value.message
+    assert conn.last_kwargs == {}  # Groq non chiamato
+    dati = _json.loads(conto.read_text())
+    assert dati["stt_richieste"] == 2 and "tts_caratteri" not in dati
