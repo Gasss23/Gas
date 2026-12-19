@@ -119,7 +119,7 @@ Seatbelt non limita le risorse. I tetti li mette il codice di Gas.
 | Memoria per comando | 2 GB in tutto il gruppo | misura ogni mezzo secondo e uccisione: su macOS i limiti di memoria del sistema non sono affidabili |
 | Processi per comando | 64 | limite del sistema per l'utente separato (`RLIMIT_NPROC`), più la misura |
 | File scritti | 100 MB a file, 2 GB per la copia | limite del sistema (`RLIMIT_FSIZE`) e controllo della cartella |
-| Uscita al modello | 20 000 caratteri; il resto in un file della copia | taglio nel kernel |
+| Uscita al modello | 20 000 caratteri; il resto in un file tenuto dal kernel fuori dalla copia | taglio nel kernel |
 | Comandi per turno | 5 (dentro il tetto di 10 giri di `run_turn`) | contatore del turno |
 | Comandi per compito | 30, dentro l'ora massima del compito in sottofondo | contatore del compito |
 | Al giorno | 200 comandi o 2 ore di CPU in tutto | conto in un file protetto dal cancello (livello 3), come il tetto della voce |
@@ -169,14 +169,38 @@ Per questo l'utente separato è un requisito della fetta 3, non un'aggiunta faco
 4. **Esito all'operatore** (Telegram, e a voce una frase corta):
    - cosa ha cambiato, in parole semplici;
    - quali test passano o falliscono;
-   - il diff vero, allegato o in un file della copia.
+   - il diff vero, allegato al messaggio.
 
-   Il diff lo scrive Gas dentro la gabbia, come file della copia, e il kernel legge solo quel file.
-   Così non deve lanciare git su un repo di un altro utente: git recente lo rifiuta senza
-   un'impostazione apposta. Dopo la copia il collegamento al repo d'origine (`~/Gas`) si toglie.
+   Il diff lo produce `git diff` dentro la gabbia, e il kernel lo riceve come uscita di quel comando,
+   senza aprire file della copia (regole qui sotto). Così il kernel non lancia git su un repo di un
+   altro utente: git recente lo rifiuta senza un'impostazione apposta. Dopo la copia il collegamento al repo d'origine (`~/Gas`) si toglie.
 5. **Firma**: solo col sì dell'operatore il diff diventa una PR, e passa dalla catena di sempre
    (revisore, CI, bot, verifica esterna). Il codice vero del Mac cambia solo col merge e il
    `git pull`, come oggi. Come arriva alla PR lo decide l'operatore (decisione 6).
+
+### Regole di sicurezza tra Gas e la copia (requisiti delle fette 3, 4 e 5)
+
+La copia è in mano al codice che gira nella gabbia, cioè, in pratica, al modello. Il kernel invece
+gira come operatore, fuori dalla gabbia, e vede tutto. Il pericolo è un collegamento simbolico creato
+dentro la copia: per crearlo non serve poter leggere il file a cui punta. Se il kernel lo seguisse:
+- un «diff» che punta a `~/Gas/.env`, alla chiave della firma o al token dell'agente verrebbe letto
+  dal kernel e mandato all'operatore o al modello;
+- un file di uscita che punta a `~/Gas/gas.py` verrebbe sovrascritto dal kernel.
+Quindi:
+1. **Il kernel non apre mai come operatore un percorso dentro la copia.** Tutto quello che va letto
+   dalla copia (diff, esiti) lo legge l'utente separato dentro la gabbia, e il kernel riceve solo il
+   testo sull'uscita del comando, col suo tetto. Se in qualche caso il kernel dovesse aprire un file
+   della copia, solo senza seguire i collegamenti (`O_NOFOLLOW`) e dopo aver controllato tipo e
+   proprietario del file.
+2. **Il kernel non scrive mai nella copia.** L'uscita oltre il tetto la salva in una cartella sua,
+   fuori dalla copia e fuori da `/Users/Shared`.
+3. **Cartelle non prevedibili.** L'id della copia è casuale e la cartella si crea in un colpo solo,
+   così nessuno può prepararla prima.
+4. **Diff ed esiti dei test sono dichiarazioni, non fatti.** Li produce codice che il modello
+   controlla. Per questo:
+   - alla firma il kernel salva l'impronta (sha256) dei byte esatti del diff mostrato all'operatore;
+   - quando nasce la PR o la richiesta, si usa solo un diff con quella stessa impronta;
+   - «quali test passano» è un'indicazione: conta solo la CI della PR, come per ogni PR.
 
 ## 6. Cosa resta sempre a firma (bottoni Telegram, mai a voce)
 
@@ -205,9 +229,9 @@ giorno. Fuori dalla copia di notte resta tutto vietato, come oggi.
 |---|---|---|
 | 1 | Questa proposta | — |
 | 2 | Profilo Seatbelt e sonda all'avvio, doctor che dice OK o KO. Nessun comando offerto al modello. Prova sul Mac con l'operatore, che crea anche l'utente separato (passi scritti nella fetta: servono i permessi da amministratore). | basso |
-| 3 | Copia di prova, `run_command` nella gabbia e come utente separato, con una lista minima: Python del venv di prova con pytest; `git status`, `diff` e `log` nella copia. Più tetti e chiave di arresto. Requisito: niente processi fuori controllo (fuga dal gruppo e fork bomb chiuse dall'utente separato, §3). | **alto**: fetta di sicurezza, con revisore, verifica esterna e secondo passaggio |
-| 4 | `write_file` confinato alla copia, diff ed esito all'operatore, firma | medio |
-| 5 | Dal diff firmato alla PR (secondo la decisione 6) | medio |
+| 3 | Copia di prova, `run_command` nella gabbia e come utente separato, con una lista minima: Python del venv di prova con pytest; `git status`, `diff` e `log` nella copia. Più tetti e chiave di arresto. Requisiti: niente processi fuori controllo (fuga dal gruppo e fork bomb chiuse dall'utente separato, §3) e le regole tra Gas e la copia (§5, punti 1-3). | **alto**: fetta di sicurezza, con revisore, verifica esterna e secondo passaggio |
+| 4 | `write_file` confinato alla copia, diff ed esito all'operatore, firma con l'impronta del diff (§5, punto 4) | **alto**: tocca il confine fra gabbia e kernel |
+| 5 | Dal diff firmato alla PR (secondo la decisione 6), solo con l'impronta firmata | medio |
 | 6 | Se servono: azioni nuove dentro `manutenzione`, alle sue regole del 9/11 (per esempio servizi di Gas accesi, spazio disco), invece di comandi di sistema liberi | basso |
 | 7 | Strada B (`claude -p` nella copia, con la rete filtrata), con una proposta sua, dopo qualche settimana di gabbia senza problemi | medio |
 

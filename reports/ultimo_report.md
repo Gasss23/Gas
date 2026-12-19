@@ -42,6 +42,9 @@
 - **Bot su 2c332d09** (success, APPROVATO CON RISERVE): `FATTA`.
   - V-1 bassa: «Nient'altro» nella regola `sudo` contraddiceva il passaggio della copia; ora il §2 elenca tre strade da scegliere nella fetta 2 e dice chi prepara il venv di prova.
   - V-2 bassa: il diff lo scrive Gas dentro la gabbia come file della copia; il collegamento a `~/Gas` si toglie dopo la copia.
+- **Bot su 8337558e** (failure per una riserva media del disegno): `FATTA`.
+  - V-1 (media): il kernel gira come operatore; se aprisse un file della copia seguendo un collegamento simbolico creato nella gabbia, leggerebbe segreti o sovrascriverebbe `gas.py`. Ora il §5 ha le «Regole di sicurezza tra Gas e la copia»: il kernel non apre e non scrive mai file della copia (il diff arriva come uscita di un comando della gabbia), cartelle con id casuale create in un colpo solo. È un requisito delle fette 3-5, e la fetta 4 passa a rischio alto.
+  - V-2 (bassa): diff ed esiti sono dichiarazioni; alla firma si salva l'impronta del diff, e la PR nasce solo con quella; i test contano solo nella CI.
 - **Fette 2-7**: `DEFERITA — aspettano le decisioni dell'operatore`.
 
 Revisore: non richiesto per il ramo (nessun file del perimetro di review); review #1070 sul merge di main, che portava file del CRM.
