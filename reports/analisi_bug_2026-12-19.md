@@ -48,7 +48,7 @@
 6. BASSA `.github/workflows/verifica-bot.yml`: nessun controllo sui collegamenti simbolici della PR materializzata in `./pr` prima della lettura del bot.
 7. BASSA `scripts/notte/`: unico servizio launchd fuori da `.claude/perimetro_review.txt`.
 8. COSMETICHE: `git add .gas_history.json` in `fine-task.md` non fa nulla (file in `.gitignore`); il messaggio di stato dell'hook SessionEnd dice ancora «Auto-commit».
-9. **Per l'operatore**: `reports/funnel/piano_editoriale_luca.md` e `.pdf` mettono nel repo PUBBLICO nome, cognome e profilo Instagram di un collaboratore, con la sua strategia. Da confermare se è voluto. **Aggiornamento 19-12 sera** (operatore: «togliamo il tag»): cognome, profilo Instagram e profilo della community tolti dai due `.md`, dal `.pdf` (rifatto) e da `stato_storico.md`. Restano nella storia di git: solo un repo privato o una riscrittura della storia li toglie del tutto (decisione dell'operatore).
+9. **Per l'operatore**: `reports/funnel/piano_editoriale_luca.md` e `.pdf` mettono nel repo PUBBLICO nome, cognome e profilo Instagram di un collaboratore, con la sua strategia. Da confermare se è voluto. **Aggiornamento 19-12 sera** (operatore: «togliamo il tag»): cognome, profilo Instagram e profilo della community tolti dai due `.md`, dal `.pdf` (rifatto) e da `stato_storico.md`. Restano nella storia di git: solo un repo privato o una riscrittura della storia li toglie del tutto (decisione dell'operatore). Restano invece nel repo i profili Instagram di altri due collaboratori (due piani editoriali, il PDF e `stato_storico.md`: V-1 BASSA del bot sulla #536, conteggio corretto dalla V-2 del bot sulla #537): da chiedere all'operatore se toglierli allo stesso modo.
 
 ## Aree controllate senza problemi (in breve)
 

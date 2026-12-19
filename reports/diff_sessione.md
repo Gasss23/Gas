@@ -1,12 +1,12 @@
-# Diff di sessione — 2026-12-19 sera — dati del collaboratore tolti, fatti sul Mac (chat CRM)
+# Diff di sessione — 2026-12-19 sera — decisione 29 e proposta WhatsApp/upsell (chat CRM)
 
-File toccati (`git diff --stat f002cb19..HEAD`, base = main dopo il merge della #535):
+File toccati (`git diff --stat 6d068b82..HEAD`, base = main dopo il merge della #536):
 
-- `reports/funnel/piano_editoriale_luca.md`, `piano_editoriale_luca_per_luca.md`: cognome e profili social sostituiti con formule neutre («Nome Cognome», «profilo della sua community», «lo stesso username»).
-- `reports/funnel/piano_editoriale_luca.pdf`: rigenerato dal `.md` per Luca ripulito (Chromium), senza cognome né profili.
-- `reports/stato_storico.md`: cognome tolto da una riga.
-- `reports/stato_progetto.md`: riga in «Fatti sul Mac» (pull, CRM riavviato, sessione limitata ai dispositivi fidati); tolta «Pull per la #533» da «Da fare sul Mac».
-- `reports/analisi_bug_2026-12-19.md`: nota 9 aggiornata.
+- `reports/crm/decisioni.md`: decisione 29 (WhatsApp in autonomia con la lista da approvare) e rimandi nelle voci 7 e 16.
+- `reports/crm/proposta_whatsapp_upsell.md` (nuovo): flusso proposto, canali possibili (link pronti, API ufficiale, automazione non ufficiale sconsigliata), blocco da verificare sulla politica di WhatsApp, leve oneste e tre testi di upsell; dopo il bot sulla #537, testi riscritti da Opus o corretti a mano per intero nella lista e regole nuove distinte da quelle vigenti.
+- `reports/crm/domande.md`: domanda 3.
+- `reports/stato_progetto.md`: intestazione, #535 e #536 in «Su main», V-1 della #536 (conteggio corretto) e note del bot sulla #537 nelle riserve, voce 8 dei prossimi passi.
+- `reports/analisi_bug_2026-12-19.md`: nota 9 (profili di altri collaboratori ancora nel repo).
 - `reports/ultimo_report.md`, `reports/handoff.md`, `reports/diff_sessione.md`: report di fine task.
 
 Nota: questo file si riscrive a ogni sessione; la storia completa sta in git.
