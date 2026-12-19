@@ -9,6 +9,11 @@ Questo comando legge le ultime N righe (anche dai file ruotati gas_debug.log.1/.
 stampa per ogni fase mediana, 90° percentile e massimo, in millisecondi. Solo libreria
 standard, sola lettura, nessuna chiamata di rete.
 
+Senza frase anticipata «cervello_prima_frase» coincide con il cervello intero (la prima
+frase è pronta solo a fine turno): per questo, sotto la tabella, le fasi della prima frase
+sono ripetute divise per anticipo sì/no, così le due situazioni non si mescolano (bot #509
+V-2).
+
 Uso (dalla cartella di Gas):
     python -m modules.voice.tempi                     # gas_debug.log, ultimi 50 turni
     python -m modules.voice.tempi percorso/del.log --ultimi 100
@@ -29,6 +34,8 @@ from typing import Dict, Iterable, List, Optional, Sequence
 # importare il server (e le sue dipendenze) solo per leggere un file.
 FASI: tuple = ("stt", "cervello_prima_frase", "cervello", "tts_prima_frase",
                "primo_audio", "totale")
+# fasi che cambiano significato con o senza la frase anticipata (bot #509 V-2)
+FASI_PRIMA_FRASE: tuple = ("cervello_prima_frase", "tts_prima_frase", "primo_audio")
 ULTIMI_DEFAULT = 50
 LOG_DEFAULT = Path(__file__).resolve().parents[2] / "gas_debug.log"
 # Solo le righe INFO del formato di gas.py («data - INFO - TEMPI VOCE …»): un testo
@@ -73,10 +80,11 @@ def percentile(valori: Sequence[int], p: float) -> int:
     return ordinati[k - 1]
 
 
-def statistiche(turni: Sequence[Dict[str, str]]) -> Dict[str, Dict[str, float]]:
+def statistiche(turni: Sequence[Dict[str, str]],
+                fasi: Sequence[str] = FASI) -> Dict[str, Dict[str, float]]:
     """Per fase: n (turni con la fase), mediana, p90, massimo. Fasi senza valori: n=0."""
     out: Dict[str, Dict[str, float]] = {}
-    for fase in FASI:
+    for fase in fasi:
         valori = [int(t[fase]) for t in turni if _VALORE_MS.match(t.get(fase, "-"))]
         if not valori:
             out[fase] = {"n": 0}
@@ -86,6 +94,25 @@ def statistiche(turni: Sequence[Dict[str, str]]) -> Dict[str, Dict[str, float]]:
     return out
 
 
+def _righe_tabella(stat: Dict[str, Dict[str, float]], rientro: str = "") -> List[str]:
+    """Una riga per fase; il nome rientrato si mangia lo spazio della sua colonna, così le
+    colonne dei numeri restano allineate con la tabella principale."""
+    larghezza = 22 - len(rientro)
+    righe = []
+    for fase, s in stat.items():
+        if not s["n"]:
+            righe.append(f"{rientro}{fase:<{larghezza}}{0:>6}{'-':>10}{'-':>9}{'-':>9}")
+            continue
+        righe.append(f"{rientro}{fase:<{larghezza}}{int(s['n']):>6}{round(s['mediana']):>10}"
+                     f"{int(s['p90']):>9}{int(s['max']):>9}")
+    return righe
+
+
+def per_anticipo(turni: Sequence[Dict[str, str]]) -> Dict[str, List[Dict[str, str]]]:
+    """I turni divisi per il campo `anticipo` («si» / «no»); gli altri valori si scartano."""
+    return {chiave: [t for t in turni if t.get("anticipo") == chiave] for chiave in ("si", "no")}
+
+
 def riepilogo(turni: Sequence[Dict[str, str]], origine: str = "") -> str:
     """Il testo da stampare."""
     if not turni:
@@ -93,12 +120,16 @@ def riepilogo(turni: Sequence[Dict[str, str]], origine: str = "") -> str:
     righe = [f"Ultimi {len(turni)} turni{' (' + origine + ')' if origine else ''}, "
              "tempi in millisecondi:",
              f"{'fase':<22}{'turni':>6}{'mediana':>10}{'p90':>9}{'max':>9}"]
-    for fase, s in statistiche(turni).items():
-        if not s["n"]:
-            righe.append(f"{fase:<22}{0:>6}{'-':>10}{'-':>9}{'-':>9}")
-            continue
-        righe.append(f"{fase:<22}{int(s['n']):>6}{round(s['mediana']):>10}"
-                     f"{int(s['p90']):>9}{int(s['max']):>9}")
+    righe.extend(_righe_tabella(statistiche(turni)))
+    # bot #509 V-2: la prima frase divisa per anticipo, solo se c'è almeno un turno col campo
+    divisi = per_anticipo(turni)
+    if divisi["si"] or divisi["no"]:
+        righe.append("prima frase divisa per anticipo:")
+        for chiave, nome in (("si", "con anticipo"), ("no", "senza anticipo")):
+            righe.append(f"{nome} ({len(divisi[chiave])} turni)")
+            if divisi[chiave]:
+                righe.extend(_righe_tabella(statistiche(divisi[chiave], FASI_PRIMA_FRASE),
+                                            rientro="  "))
     for campo in ("formato", "provider", "anticipo"):
         conta = Counter(t.get(campo, "-") for t in turni)
         righe.append(f"{campo}: " + ", ".join(f"{k}={v}" for k, v in conta.most_common()))
