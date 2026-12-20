@@ -13555,6 +13555,11 @@ try:
               and not gas.chiede_il_via([{"role": "assistant", "content": "Vado?"},
                                          {"role": "user", "content": "x"}])
               and not gas.chiede_il_via([{"role": "assistant", "content": "Fatto."}])
+              # R-1047S-1: «Vado?» solo nel dettaglio a schermo (dopo la riga vuota) non conta
+              and not gas.chiede_il_via([{"role": "assistant",
+                                          "content": "Ti leggo i risultati?\n\nDettaglio. Vado?"}])
+              and gas.chiede_il_via([{"role": "assistant",
+                                      "content": "Passo 1, passo 2. Vado?\n\nDettaglio."}])
               and not gas.chiede_il_via(None))
     finally:
         gas.ClaudeCliClient, _sfv1.avvia, _sfv1.notifica_possibile = _origv1, _avviav1, _notifv1

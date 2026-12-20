@@ -1615,7 +1615,10 @@ def chiede_il_via(storia: Any) -> bool:
                 return False
             testo = m.get("content")
             if isinstance(testo, str) and testo.strip():
-                return bool(_DOMANDA_VIA.search(testo))
+                # R-1047S-1: conta solo la parte detta a voce (prima della riga vuota): un
+                # «Vado?» nel dettaglio a schermo non è stato chiesto all'operatore
+                detta = re.split(r"\n[ \t]*\n", testo, maxsplit=1)[0]
+                return bool(_DOMANDA_VIA.search(detta))
             return False
         return False
     except Exception:
