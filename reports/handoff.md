@@ -1,59 +1,47 @@
 # HANDOFF — Dossier di fine sessione
 
-**Sessione:** 2026-12-20 — politica di WhatsApp verificata, decisioni 30-31, profili di altri collaboratori tolti, bug assegnati a M1 (chat CRM, solo documenti)
+**Sessione:** 2026-12-20 — decisioni 32-34 e guida per l'invio automatico con l'API di Meta (chat CRM, solo documenti)
 
 ---
 
 ## §0 DECISIONI UMANE RICHIESTE
 
-1. **Proposta WhatsApp, sezione 4 di `reports/crm/proposta_whatsapp_upsell.md`** (operatore): testi, link pronti, nomi su Telegram, quando preparare l'accesso API e come raccogliere il consenso dei clienti.
-2. **Messaggio a M1 per i bug delle altre zone** (`reports/analisi_bug_2026-12-19.md`): assegnati a M1 dall'operatore; la chat CRM non può scriverle, lo incolla l'operatore.
-3. Merge di questa PR secondo CLAUDE.md §10 (solo documenti).
+1. **Numero per l'invio automatico** (passo 0 di `reports/crm/guida_whatsapp_api.md`): numero nuovo (consigliato) o lo stesso di oggi tramite un partner di Meta.
+2. **I tre testi** di upsell (`reports/crm/proposta_whatsapp_upsell.md`, sezione 3).
+3. **Messaggio a M1** sui bug delle altre zone: la piattaforma rifiuta i messaggi da questa sessione (collegata al Mac); assegnazione già in bacheca su main.
+4. Merge di questa PR secondo CLAUDE.md §10 (solo documenti).
 
 ---
 
 ## §1 SCOPE & ESITO FETTE
 
-- **Politica di WhatsApp Business verificata** sulla pagina ufficiale e decisioni 30-31: `FATTA`.
-- **Profili di altri due collaboratori tolti** (md, PDF rifatto, storico): `FATTA`.
-- **Repo privato valutato**: non gratis, resta pubblico (condizione dell'operatore): `FATTA`.
-- **Bug delle altre zone assegnati a M1** (stato, analisi, bacheca): `FATTA`.
-- **Note BASSE del bot sulla #539 su b55e9d5e corrette** (V-1, V-2, V-3): `FATTA`.
-- **Note BASSE del bot sulla #538 corrette**: `FATTA`.
+- **Decisioni 32-34** (bottoni su Telegram, nomi nella lista, API di Meta subito): `FATTA`.
+- **Guida passo passo per l'API di Meta**, dalle pagine ufficiali: `FATTA`.
+- **Note del bot sulla #539** nello stato: `FATTA`.
+- **Messaggio diretto a M1**: `NON FATTA` (rifiuto della piattaforma, «elevated_session_untrusted_device»).
 
 ---
 
 ## §2 GIT DIFF --STAT (sessione)
 
 ```
- reports/analisi_bug_2026-12-19.md                |   2 +-
- reports/bacheca.md                               |   1 +
- reports/crm/decisioni.md                         |   5 ++
- reports/crm/domande.md                           |   2 +-
- reports/crm/proposta_whatsapp_upsell.md          |  12 ++---
- reports/diff_sessione.md                         |  12 +++--
- reports/funnel/piano_editoriale_luca.md          |   8 +--
- reports/funnel/piano_editoriale_luca.pdf         | Bin 277966 -> 276425 bytes
- reports/funnel/piano_editoriale_luca_per_luca.md |  10 ++--
- reports/handoff.md                               | n/d
- reports/stato_progetto.md                        |  10 ++--
- reports/stato_storico.md                         |   2 +-
- reports/ultimo_report.md                         |  19 +++++---
+ reports/crm/decisioni.md                |  3 +++
+ reports/crm/domande.md                  |  2 +-
+ reports/crm/guida_whatsapp_api.md       | 46 +++++++++++++++++++++++++++++++++
+ reports/crm/proposta_whatsapp_upsell.md |  6 ++---
+ reports/diff_sessione.md                | 12 ++++-----
+ reports/handoff.md                      | n/d
+ reports/stato_progetto.md               |  9 ++++---
+ reports/ultimo_report.md                | 19 ++++++--------
 ```
 
-NB: regola «n/d» — il conteggio di `reports/handoff.md` non è misurabile al momento della scrittura; riga di totale tolta. Base: c8c6c9fc (main con la #540 dell'altra chat, unita al ramo; i miei commit partono da 97e64615, main dopo la #538).
+NB: regola «n/d» — il conteggio di `reports/handoff.md` non è misurabile al momento della scrittura; riga di totale tolta. Base: a92a932a (main dopo il merge della #539).
 
 ## §3 GIT LOG --ONELINE (sessione)
 
 ```
-3f072ebe stato e report: zona grigia della politica di WhatsApp nello stato, note del bot sulla #539 registrate
-61f173a0 fine-task: handoff corretto (riga doppia, SHA) dopo il bot sulla #539
-a8518783 stato: note del bot sulla #539 su 45c9de4f
-45c9de4f fine-task: handoff aggiornato dopo le note del bot sulla #539
-a0db1c85 CRM: correzioni dalle note del bot sulla #539 (link a scaglioni, decisione 30 nel flusso, hashtag di un collaboratore tolto)
-b55e9d5e fine-task: handoff della sessione (politica di WhatsApp, profili tolti, bug a M1)
-4b486f12 report di fine task: politica di WhatsApp verificata, profili tolti, bug a M1
-e9eb544d CRM: politica di WhatsApp verificata, decisioni 30-31; tolti i profili di altri due collaboratori; bug delle altre zone assegnati a M1
+7cb996a0 report di fine task: decisioni 32-34 e guida per l'API di Meta
+7f7a0d3a CRM: decisioni 32-34 (bottoni su Telegram, nomi nella lista, invio automatico con l'API di Meta) e guida passo passo; note del bot sulla #539 nello stato
 ```
 
 NB: il commit di fine-task che contiene questo file non compare in questo log, per costruzione.
@@ -68,18 +56,9 @@ Nessuna modifica a gas.py/tests/.
 
 ## §6 STATO CI
 
-Run del branch `claude/nifty-galileo-3k7kbm` (PR #539) alla scrittura:
-
-- b55e9d5e (primo push della PR #539): handoff-check success, verifica-bot success (APPROVATO CON RISERVE: V-1, V-2, V-3 BASSE, corrette nel commit successivo), unit-suite in corso alla scrittura.
-- 45c9de4f: handoff-check success, verifica-bot success (APPROVATO CON RISERVE: V-1 BASSA, riga doppia di `handoff.md` nel §2; V-2 COSMETICA, SHA mancante: corrette nei commit successivi), unit-suite in corso alla scrittura.
-- 61f173a0: handoff-check success, verifica-bot success (APPROVATO CON RISERVE: V-1 BASSA, zona grigia della politica non detta nello stato; V-2 COSMETICA, giro su 45c9de4f non nel report: corrette nel commit successivo), unit-suite success; PR rimasta indietro rispetto a main per la #540 dell'altra chat, main unito al ramo.
-- Commit successivi e di fine-task (questo handoff): run non ancora disponibili alla scrittura.
+Nessun run sui commit di questa sessione alla scrittura: il branch è ripartito da main a92a932a e i commit non sono ancora pushati. Ultimo run noto: PR #539 su e89145e2 — unit-suite success, handoff-check success, verifica-bot success (APPROVATO CON RISERVE: V-1 BASSA, V-2 e V-3 COSMETICHE).
 
 ## §7 RISERVE APERTE
 
-- Bot sulla #538 su 39765039: V-1 BASSA («link in fila» nella tabella e nella raccomandazione), V-2 BASSA (domanda 3 non aggiornata) — corrette in e9eb544d.
-- V-1 BASSA della #536 (profili di altri collaboratori) — chiusa in e9eb544d.
-- Bot sulla #539 su b55e9d5e: V-1 BASSA (raccomandazione col «link in fila»), V-2 BASSA (sezione 1 punto 4 contro la decisione 30), V-3 BASSA (hashtag col cognome di un collaboratore) — corrette in a0db1c85.
-- Bot sulla #539 su 45c9de4f: V-1 BASSA (riga doppia di `handoff.md` nel §2), V-2 COSMETICA (SHA mancante) — corrette in a8518783 e 61f173a0.
-- Bot sulla #539 su 61f173a0: V-1 BASSA (zona grigia della politica non nello stato), V-2 COSMETICA (giro su 45c9de4f non nel report) — corrette nel commit successivo.
+- Bot sulla #539 su e89145e2: V-1 BASSA (§7 dell'handoff di allora: note della #538 corrette in e9eb544d e a0db1c85) — registrata nello stato, l'handoff è stato sostituito; V-2 COSMETICA (data dell'intestazione dello stato) e V-3 COSMETICA (#540 in «Su main») — corrette in questa sessione.
 - Restano quelle nello stato (R-1068CRM-1, R-1069CRM-1/2, V-1 BASSA e V-3 COSMETICA del bot sulla #533, V-2 COSMETICA della #493: stato oltre le 100 righe).
