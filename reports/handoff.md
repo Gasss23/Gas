@@ -1,24 +1,17 @@
 # HANDOFF — Dossier di fine sessione
 
-**Sessione:** 2026-12-19 — proposta: comandi sul Mac in una gabbia, prove nella copia e chiave di arresto (sotto-chat di M1, priorità dell'operatore del 19-12)
+**Sessione:** 2026-12-19/20 — proposta: comandi sul Mac in una gabbia, prove nella copia e chiave di arresto (sotto-chat di M1, priorità dell'operatore del 19-12)
 
 ---
 
 ## §0 DECISIONI UMANE RICHIESTE
 
 1. Merge della PR #534 (https://github.com/Gasss23/Gas/pull/534), numero e URL dalla risposta di `gh api repos/Gasss23/Gas/pulls -X POST`. Solo documenti, quindi vale la regola di merge di CLAUDE.md §10; la mergia M1.
-2. Le 9 scelte del §8 di `reports/proposta_comandi_mac.md`, ognuna con una raccomandazione:
-   1. gabbia;
-   2. copia di lavoro;
-   3. rete;
-   4. numeri dei tetti;
-   5. nomi della chiave di arresto;
-   6. come il diff diventa PR;
-   7. comandi fuori dalla copia;
-   8. se vale anche di notte;
-   9. quando fare la strada B (`claude -p` nella copia).
-
-   Prima della fetta 2 servono `sw_vers`, `uname -m` e `which sandbox-exec` lanciati sul Mac.
+2. Le 9 scelte del §8 sono DECISE dall'operatore il 20-12 (chat M1). Restano quattro punti aperti per M1, nel §8 della proposta:
+   1. installazioni dentro la copia;
+   2. salvavita al 20% per tutto Gas o solo qui;
+   3. protezione contro gli errori;
+   4. «solo PR» coi permessi di GitHub (fork di un account di Gas o «Restrict updates»).
 
 ---
 
@@ -46,22 +39,25 @@
 - **Correzioni dal bot su 0d302253** (success, tre note basse e una cosmetica): `FATTA`. Clone preparato prima del passaggio, pulizia della copia fatta dall'utente separato, tetti sui suoi processi, frasi dei report allineate.
 - **Merge di main dopo la #535** (caa3c75d): `FATTA`, solo report, revisore non richiesto.
 - **Correzioni dal bot su a05a7f23** (failure per V-1, riserva media del disegno): `FATTA`. V-1: `git clone --no-local` e regola 5 (nessun collegamento fisico con `~/Gas`). V-2 (bassa): regola 6 (cartella madre non scrivibile dall'utente separato).
+- **20-12, merge di main dopo #536-#540** (b3169e0b): `FATTA`, solo report, revisore non richiesto.
+- **20-12, decisioni dell'operatore sul §8** (chat M1, via M1): `FATTA`. Ci sono il §8 «DECISE» con conseguenze e punti aperti, il nuovo ordine delle fette e i dati del Mac verificati da M1; tolta la richiesta all'operatore di lanciare i comandi.
+- **Note del bot su f71dceea** (success, due basse e una cosmetica): restano per la fetta 2.
 - **Fette 2-7** (sonda e profilo Seatbelt con utente separato, `run_command` nella gabbia, scrittura nella copia, diff alla PR, azioni nuove in `manutenzione`, strada B): `DEFERITA — aspettano le decisioni dell'operatore`.
 
 ---
 
 ## §2 GIT DIFF --STAT (sessione)
 
-BASE = f002cb19 (merge-base con main: main dopo la #535, entrata nel ramo col merge caa3c75d; prima 443b7bb2, col merge a7e656b0, e e7a257f8).
+BASE = a92a932a (merge-base con main: main dopo #536-#540, entrata nel ramo col merge b3169e0b; prima f002cb19, 443b7bb2 ed e7a257f8).
 
 ```
  .claude/agents/memoria_revisore.md |   1 +
- reports/diff_sessione.md           |  12 ++++++++----
+ reports/diff_sessione.md           |  16 +++++++++-------
  reports/handoff.md                 | n/d
- reports/proposta_comandi_mac.md    | 284 ++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
- reports/roadmap.md                 |   1 +
- reports/stato_progetto.md          |   5 ++++-
- reports/ultimo_report.md           |  64 ++++++++++++++++++++++++++++++++++++++++++++++++++++++++--------
+ reports/proposta_comandi_mac.md    | 319 +++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+ reports/roadmap.md                 |   3 ++-
+ reports/stato_progetto.md          |   4 +++-
+ reports/ultimo_report.md           |  64 ++++++++++++++++++++++++++++++++++++++++++++++++++++------------
 ```
 
 NB: la riga di `reports/handoff.md` porta `n/d` (il suo conteggio non è misurabile mentre si scrive) e la riga di totale è tolta (regola «n/d», decisione dell'operatore del 2026-10-24).
@@ -69,6 +65,8 @@ NB: la riga di `reports/handoff.md` porta `n/d` (il suo conteggio non è misurab
 ## §3 GIT LOG --ONELINE (sessione)
 
 ```
+b3169e0b Merge di main (dopo #536-#540) nella #534 e decisioni dell'operatore sul §8
+f71dceea docs(proposta): clone senza collegamenti fisici e cartella madre protetta (bot su a05a7f23)
 a05a7f23 docs(proposta): note del bot su 0d302253 e report della #534 dopo il merge della #535
 caa3c75d Merge di main (dopo la #535) nella #534
 0d302253 docs(proposta): regole di sicurezza tra Gas e la copia (bot su 8337558e), report della #534
@@ -133,19 +131,17 @@ Nessuna modifica a gas.py/tests/.
 Run sul branch al momento della scrittura (`gh api repos/Gasss23/Gas/actions/runs?branch=claude/mac-comandi-gabbia`):
 
 ```
+50526764902 verifica-bot f71dceea completed success
+50526763021 CI f71dceea completed success
 50526366676 verifica-bot a05a7f23 completed success
-50526364298 CI a05a7f23 in_progress null
-50525118503 verifica-bot 0d302253 completed success
 ```
 
 NB: «verifica-bot … success» in questo elenco è l'esito della run del workflow; il check `verifica-bot` che conta per il merge lo pubblica la App del bot e può essere diverso (su a05a7f23, 8337558e ed ee509cf5 la run era success e il check failure).
 
-- a05a7f23: check `verifica-bot` failure per V-1 (riserva media del disegno), corretta in questo commit; CI in corso alla scrittura.
-- caa3c75d (merge di main dopo la #535): nessuna run (albero di a05a7f23).
-- 0d302253: check success (note basse corrette in a05a7f23). 8337558e: check failure, corretto in 0d302253.
-- 2c332d09, 0c592a8d, bc6f251b: check success. a7e656b0 e 53d15f5b: nessuna run (alberi delle teste successive).
-- ee509cf5: check failure, corretto in 53d15f5b. 24442480: verifica-bot saltato e poi annullato.
-- Commit di fine-task di questo giro: run non ancora disponibile alla scrittura dell'handoff.
+- f71dceea: CI success (unit-suite, handoff-check), check `verifica-bot` success (APPROVATO CON RISERVE, due basse e una cosmetica).
+- a05a7f23: check failure per V-1 (riserva media del disegno), corretta in f71dceea. caa3c75d: nessuna run (albero di a05a7f23).
+- Teste precedenti: vedi la storia degli handoff della PR.
+- b3169e0b (merge di main con le decisioni) e il commit di fine-task di questo giro: run non ancora disponibile alla scrittura dell'handoff.
 
 ## §7 RISERVE APERTE
 

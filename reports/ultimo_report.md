@@ -1,20 +1,13 @@
-# Ultimo report — 2026-12-19 — proposta: comandi sul Mac in una gabbia (PR #534)
+# Ultimo report — 2026-12-20 — proposta: comandi sul Mac in una gabbia (PR #534), con le decisioni dell'operatore
 
 ## DECISIONI UMANE RICHIESTE
 
-1. Le 9 scelte del §8 di `reports/proposta_comandi_mac.md`:
-   1. gabbia;
-   2. dove lavora Gas;
-   3. rete;
-   4. numeri dei tetti;
-   5. nomi della chiave di arresto;
-   6. come il diff diventa PR;
-   7. comandi fuori dalla copia;
-   8. se vale anche di notte;
-   9. quando fare la strada B (`claude -p` nella copia).
-
-   Ognuna ha una raccomandazione. Prima della fetta 2 servono anche `sw_vers`, `uname -m` e `which sandbox-exec` lanciati sul Mac.
-2. Merge della PR #534: solo documenti (`reports/`), quindi segue la regola di merge di CLAUDE.md §10. La mergia M1.
+1. Merge della PR #534: solo documenti (`reports/`), quindi segue la regola di merge di CLAUDE.md §10. La mergia M1.
+2. Le 9 scelte del §8 sono DECISE dall'operatore il 20-12 (chat M1). Restano quattro punti aperti per M1, scritti nel §8 della proposta:
+   1. installazioni dentro la copia: libere o a firma;
+   2. salvavita al 20% per tutto Gas o solo per questo lavoro;
+   3. protezione contro gli errori (limite di processi, tetto di memoria alto);
+   4. «solo PR» coi permessi di GitHub: serve un fork di un account di Gas o la regola «Restrict updates».
 
 ## Esito
 
@@ -54,7 +47,10 @@
 - **Bot su a05a7f23** (failure per una riserva media del disegno): `FATTA`.
   - V-1 (media): un clone locale crea collegamenti fisici (hardlink) agli oggetti di `~/Gas`; dopo il passaggio all'utente separato il codice nella gabbia potrebbe riscrivere il repo vero. Ora c'è `git clone --no-local` e la regola 5 del §5 (la copia non condivide mai file con `~/Gas`, prova nella fetta 2).
   - V-2 (bassa): la cartella madre è dell'operatore e non è scrivibile dall'utente separato (regola 6).
-- **Fette 2-7**: `DEFERITA — aspettano le decisioni dell'operatore`.
+- **20-12, merge di main** (dopo #536-#540, a92a932a): merge b3169e0b, solo report, revisore non richiesto.
+- **20-12, decisioni dell'operatore sul §8** (chat M1, riportate da M1): `FATTA`, scritte nel §8 «DECISE» con le conseguenze sul disegno e i punti aperti. Tolta la richiesta all'operatore di lanciare `sw_vers`, `uname -m` e `which sandbox-exec`: i dati li ha verificati M1 (macOS 27.2.1, arm64, `/usr/bin/sandbox-exec`). Nuovo ordine delle fette: 2 gabbia, 3 strada B, 4 diff ed esito, 5 token e PR. Stato (decisione 16) e roadmap (V2, R10) allineati.
+- **Note del bot su f71dceea** (success, due basse e una cosmetica: chi toglie la cartella vuota, chi misura i 2 GB, una frase vecchia in `diff_sessione`): restano per la fetta 2; i 2 GB spariscono con la decisione 4.
+- **Fette 2-7**: `DEFERITA — la fetta 2 parte dopo il merge della #534 (M1)`.
 
 Revisore: non richiesto per il ramo (nessun file del perimetro di review); review #1070 sul merge di main, che portava file del CRM.
 
