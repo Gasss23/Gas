@@ -17,6 +17,7 @@
 
 - **Decisioni 32-34** (bottoni su Telegram, nomi nella lista, API di Meta subito): `FATTA`.
 - **Guida passo passo per l'API di Meta**, dalle pagine ufficiali: `FATTA`.
+- **Note del bot sulla #541 su 8800a59d corrette** (V-1 MEDIA, V-2 e V-3 BASSE, V-4 COSMETICA): `FATTA`.
 - **Note del bot sulla #539** nello stato: `FATTA`.
 - **Messaggio diretto a M1**: `NON FATTA` (rifiuto della piattaforma, «elevated_session_untrusted_device»).
 
@@ -25,14 +26,14 @@
 ## §2 GIT DIFF --STAT (sessione)
 
 ```
- reports/crm/decisioni.md                |  3 +++
+ reports/crm/decisioni.md                |  3 ++
  reports/crm/domande.md                  |  2 +-
- reports/crm/guida_whatsapp_api.md       | 46 +++++++++++++++++++++++++++++++++
- reports/crm/proposta_whatsapp_upsell.md |  6 ++---
- reports/diff_sessione.md                | 12 ++++-----
+ reports/crm/guida_whatsapp_api.md       | 46 +++++++++++++++++++++++
+ reports/crm/proposta_whatsapp_upsell.md | 14 +++----
+ reports/diff_sessione.md                | 12 +++---
  reports/handoff.md                      | n/d
- reports/stato_progetto.md               |  9 ++++---
- reports/ultimo_report.md                | 19 ++++++--------
+ reports/stato_progetto.md               | 10 +++--
+ reports/ultimo_report.md                | 20 +++++-----
 ```
 
 NB: regola «n/d» — il conteggio di `reports/handoff.md` non è misurabile al momento della scrittura; riga di totale tolta. Base: a92a932a (main dopo il merge della #539).
@@ -40,6 +41,8 @@ NB: regola «n/d» — il conteggio di `reports/handoff.md` non è misurabile al
 ## §3 GIT LOG --ONELINE (sessione)
 
 ```
+a34a78a5 CRM: correzioni dal bot sulla #541 (niente cifre su Telegram: in lista solo messaggi da modelli approvati; proposta allineata a bottoni e API; prezzi da ricontrollare)
+8800a59d fine-task: handoff della sessione (decisioni 32-34, guida per l'API di Meta)
 7cb996a0 report di fine task: decisioni 32-34 e guida per l'API di Meta
 7f7a0d3a CRM: decisioni 32-34 (bottoni su Telegram, nomi nella lista, invio automatico con l'API di Meta) e guida passo passo; note del bot sulla #539 nello stato
 ```
@@ -56,9 +59,13 @@ Nessuna modifica a gas.py/tests/.
 
 ## §6 STATO CI
 
-Nessun run sui commit di questa sessione alla scrittura: il branch è ripartito da main a92a932a e i commit non sono ancora pushati. Ultimo run noto: PR #539 su e89145e2 — unit-suite success, handoff-check success, verifica-bot success (APPROVATO CON RISERVE: V-1 BASSA, V-2 e V-3 COSMETICHE).
+Run del branch `claude/nifty-galileo-3k7kbm` (PR #541) alla scrittura:
+
+- 8800a59d (primo push della PR #541): handoff-check success; verifica-bot failure (verdetto APPROVATO CON RISERVE con V-1 MEDIA, quindi NON approvata; corretta in a34a78a5); unit-suite in corso alla scrittura.
+- a34a78a5 e commit di fine-task (questo handoff): run non ancora disponibili alla scrittura.
 
 ## §7 RISERVE APERTE
 
 - Bot sulla #539 su e89145e2: V-1 BASSA (§7 dell'handoff di allora: note della #538 corrette in e9eb544d e a0db1c85) — registrata nello stato, l'handoff è stato sostituito; V-2 COSMETICA (data dell'intestazione dello stato) e V-3 COSMETICA (#540 in «Su main») — corrette in questa sessione.
+- Bot sulla #541 su 8800a59d: V-1 MEDIA (lista su Telegram «niente cifre» contro la regola dei testi per intero), V-2 BASSA (proposta non allineata a bottoni, API e verifica facoltativa), V-3 BASSA (servizio gratuito: pagine di Meta discordanti), V-4 COSMETICA (titolo della voce 8) — corrette in a34a78a5.
 - Restano quelle nello stato (R-1068CRM-1, R-1069CRM-1/2, V-1 BASSA e V-3 COSMETICA del bot sulla #533, V-2 COSMETICA della #493: stato oltre le 100 righe).
