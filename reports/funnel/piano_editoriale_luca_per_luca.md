@@ -1,6 +1,6 @@
-# Piano editoriale social — Luca Bisignano (@im.lucabisignano)
+# Piano editoriale social — Luca
 
-*Dicembre 2026. Basato sull'analisi dei reel di @yassine_remida e @theandreilefter e del profilo di Luca (dati del 1° dicembre 2026).*
+*Dicembre 2026. Basato sull'analisi dei reel di Yassine e Andrei e del profilo di Luca (dati del 1° dicembre 2026).*
 
 ## 0. In una riga
 
@@ -35,30 +35,30 @@ Il punto di partenza giusto sono i numeri di Yassine e Andrei (vedi §12): quant
 **Stato visto il 1° dicembre 2026**: 17 post, 16 follower, 53 seguiti. L'account è giovane ma non è vuoto: 6 post su 17 si possono tenere (vedi sotto).
 
 **Bio attuale**:
-> 🏆 Founder & CEO @sniper_trading_room\
+> 🏆 Founder & CEO @(profilo della sua community)\
 > 💹 Trader | Digital Creator\
 > 🌍 Lifestyle | Business | Freedom\
 > Link: invito diretto al suo canale Telegram
 
 **Cosa funziona già**:
 
-- Username (@im.lucabisignano) pulito e personale.
+- Username personale (nome e cognome) pulito.
 - Link Telegram in bio (già pronto il canale).
 - 6 post su 17 si possono tenere (lifestyle, psicologia del trading, motivazione): non è un profilo da costruire da zero.
 
 **Cosa manca o va cambiato**:
 
 1. **Account professionale** (tipo Creator): serve per avere le statistiche.
-2. **Nome del profilo con una parola chiave**: «Luca Bisignano» non è cercabile. Aggiungere es. «Luca Bisignano | Trading semplice» o «Luca Bisignano Trader».
+2. **Nome del profilo con una parola chiave**: «Nome Cognome» da solo non è cercabile. Aggiungere es. «Nome Cognome | Trading semplice» o «Nome Cognome Trader».
 3. **Bio** da riscrivere in tre righe chiare con CTA e disclaimer:
    > 💹 Trader italiano — ti racconto il trading vero\
-   > Founder @sniper_trading_room\
+   > Founder @(profilo della sua community)\
    > 👇 Entra gratis nella community · 18+ · il trading comporta rischi
 
 4. **Link in bio**: sostituire il link Telegram diretto con il link community (quello che porta a qualificarsi), e usare il link Telegram solo nei DM.
 5. **Tre reel fissati in cima**: (a) chi sono e perché seguirmi; (b) come funziona la community; (c) il reel migliore del format in corso. Ancora da fare.
 6. **Storie in evidenza**: «Inizia qui», «Chi sono», «Domande», «Come funziona», «Attento alle truffe». Ancora da fare.
-7. **Stesso nome ovunque**: @im.lucabisignano su TikTok, YouTube e Facebook.
+7. **Stesso nome ovunque**: lo stesso username su TikTok, YouTube e Facebook.
 8. **Scorta di partenza**: 6 post già utilizzabili. Prima di nuovi reel, aggiungere i 3 reel «fondativi» che mancano: chi è Luca, com'è la community, storia del perché ha iniziato.
 
 **Post da tenere (6 su 17)**:
@@ -90,7 +90,7 @@ Le frasi buone dei post archiviati («CAUSE I CAN'T BE YOUR SUPERMAN», «It's n
 
 Dati raccolti il 1° dicembre 2026 da reel pubblicati su Instagram. Per i contatti reali generati da ciascun reel, chiedere a Yassine e Andrei (§12, punto 1): le visualizzazioni non dicono quanti contatti arrivano.
 
-| Cosa si osserva | Format A — spunto da @yassine_remida | Format B — spunto da @theandreilefter |
+| Cosa si osserva | Format A — spunto da Yassine | Format B — spunto da Andrei |
 |---|---|---|
 | Durata media | 30–60 s | 15–30 s |
 | Tipo di ripresa | Parlato in camera, Yassine in primo piano, interazione reale con uno sconosciuto (spazio pubblico) | Solo testo su video lifestyle, niente voce, persona spesso di spalle o di profilo |
@@ -100,7 +100,7 @@ Dati raccolti il 1° dicembre 2026 da reel pubblicati su Instagram. Per i contat
 | Ambientazione e abbigliamento | Luoghi pubblici di ogni giorno (spiaggia, negozio, barbiere), abbigliamento casual curato | Auto, yacht, ambienti di lusso o di città, niente posa frontale fissa |
 | Tono | Curioso, spontaneo, competente ma non arrogante; le reazioni dell'altra persona sono il cuore del video | Aspirazionale, motivazionale, leggermente provocatorio; non parla direttamente, suggerisce |
 | Invito finale | «Seguire il mio portafoglio di investimenti» — ⚠ DA NON COPIARE (§10 regola 1: promessa implicita di rendimento) | Parola chiave nei commenti («DM mi "travel"»); cosa risponde in DM non è stato visto |
-| Didascalia | Breve (1–2 righe) + hashtag settore (#tradingforex #investimento #remida #italia) | Breve + hashtag lifestyle (#wifimoney #digitalnomad #locationfreedom) |
+| Didascalia | Breve (1–2 righe) + hashtag settore (#tradingforex #investimento #italia) | Breve + hashtag lifestyle (#wifimoney #digitalnomad #locationfreedom) |
 | Frequenza | 35 reel in tutto, i primi già nel 2024: in media meno di 1 a settimana; il ritmo recente va chiesto a Yassine | 95 reel in tutto; il ritmo recente va chiesto ad Andrei |
 | Cosa fa commentare | Dubbio sul risultato (vero o truffa?), confronto con l'Aviator (un gioco d'azzardo), curiosità sull'altra persona | Provocazione («facile a parole»), curiosità sul lifestyle, chi scrive la parola chiave per il DM |
 | Da copiare | Formato «persona reale + trade in diretta», con la reazione della persona come cuore del video; l'obiezione «è una truffa» usata come gancio (reel 3), ma con la risposta di Luca e non con l'esito del trade (vedi sotto le idee 3 e 8); sottotitoli su ogni parola | Invito con parola chiave nei commenti (il reel da 655K usa «DM mi "travel"»), testo breve su immagini di vita quotidiana, musica riconoscibile come aggancio |
@@ -295,7 +295,7 @@ Dati visivi raccolti via browser. Visualizzazioni, like e date sono quelli mostr
 
 ---
 
-### @yassine_remida — Format A (47.100 follower, 35 reel totali)
+### Yassine — Format A (47.100 follower, 35 reel totali)
 
 ---
 **Reel 1 — 953.000 visualizzazioni** *(il più visto)*
@@ -368,7 +368,7 @@ Dati visivi raccolti via browser. Visualizzazioni, like e date sono quelli mostr
 
 ---
 
-### @theandreilefter — Format B (36.500 follower, 95 reel totali)
+### Andrei — Format B (36.500 follower, 95 reel totali)
 
 ---
 **Reel 1 — 655.000 visualizzazioni** *(il più visto)*

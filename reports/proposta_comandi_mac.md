@@ -3,7 +3,9 @@
 > Richiesta dell'operatore del 19-12 (via M1): Gas deve eseguire comandi sul Mac in autonomia e provare
 > da solo le proprie modifiche, con una «chiave di sicurezza» contro errori e cicli infiniti.
 > All'operatore restano solo le decisioni importanti.
-> Questa è la **fetta 1: solo proposta scritta, nessun codice**. Le scelte in fondo (§8) le fa l'operatore.
+> Questa è la **fetta 1: solo proposta scritta, nessun codice**.
+> **Le scelte del §8 sono DECISE dall'operatore il 20-12 e prevalgono sul testo dei §2-§7**, scritto prima
+> delle decisioni: dove dicono cose diverse (rete, tetti, PR, strada B), vale il §8.
 > Sotto-chat di M1, ramo `claude/mac-comandi-gabbia`.
 
 ## 1. Com'è oggi (verificato nel codice il 19-12)
@@ -90,7 +92,7 @@ già raccomandato il 9/11: prima si prova la gabbia sui test.
   - `~/.config/gas`, con la chiave della firma e il token dell'agente;
   - `~/.ssh` e il Portachiavi (`~/Library/Keychains`);
   - il resto della home dell'operatore.
-- **Rete**: nessuna, nemmeno verso Internet. Su 127.0.0.1 vedi la decisione 3: servirebbe a molti test
+- **Rete** (SUPERATO dalla decisione 3 del §8: rete filtrata): nessuna, nemmeno verso Internet. Su 127.0.0.1 vedi la decisione 3: servirebbe a molti test
   del server voce, ma lì ascoltano anche il server voce vero e il CRM. Oggi sono protetti da token che
   la gabbia non può leggere, ma è comunque una porta in più.
 - **Sonda all'avvio**, come quella di bwrap:
@@ -100,6 +102,9 @@ già raccomandato il 9/11: prima si prova la gabbia sui test.
   Così un macOS nuovo che rompe Seatbelt spegne i comandi invece di lasciarli scoperti.
 
 ## 3. I tetti
+
+> SUPERATO in gran parte dalla decisione 4 del §8: niente tetti per comando, turno o compito; restano il
+> tetto dei token al giorno e l'arresto dopo un'ora senza output. Il ragionamento sull'utente separato vale ancora.
 
 Seatbelt non limita le risorse. I tetti li mette il codice di Gas.
 
@@ -178,7 +183,7 @@ Per questo l'utente separato è un requisito della fetta 3, non un'aggiunta faco
    Il diff lo produce `git diff` dentro la gabbia, e il kernel lo riceve come uscita di quel comando,
    senza aprire file della copia (regole qui sotto). Così il kernel non lancia git su un repo di un
    altro utente: git recente lo rifiuta senza un'impostazione apposta. Dopo la copia il collegamento al repo d'origine (`~/Gas`) si toglie.
-5. **Firma**: solo col sì dell'operatore il diff diventa una PR, e passa dalla catena di sempre
+5. **Firma** (SUPERATO dalla decisione 6 del §8: la PR la apre Gas col suo token, il controllo dell'operatore è il merge): solo col sì dell'operatore il diff diventa una PR, e passa dalla catena di sempre
    (revisore, CI, bot, verifica esterna). Il codice vero del Mac cambia solo col merge e il
    `git pull`, come oggi. Come arriva alla PR lo decide l'operatore (decisione 6).
 
@@ -218,7 +223,7 @@ Quindi:
 
 - Tutto ciò che esce dalla copia: scrivere nella cartella vera `~/Gas`, toccare servizi (`launchctl`)
   o file di sistema, cancellare fuori dalla copia.
-- La rete: `git push` e `git fetch`, download, chiamate a siti.
+- La rete fuori dall'elenco dei siti permessi (decisione 3 del §8); il `git push` su `main` resta impossibile (lucchetto). Spingere un ramo di Gas e aprire la PR col suo token è la decisione 6.
 - Installazioni: `pip install`, `brew`, dipendenze nuove.
 - Segreti: `.env`, `~/.config/gas`, Portachiavi. Il modello non li legge mai, nemmeno con la firma
   (come oggi).
@@ -235,50 +240,80 @@ per le azioni di `manutenzione` che cambiano Gas (scelta del 9/11). Il lavoro ne
 contraddice: non tocca Gas vero né `main` e produce solo una proposta (il diff), che si firma di
 giorno. Fuori dalla copia di notte resta tutto vietato, come oggi.
 
-## 7. Come costruirla (dopo le decisioni)
+## 7. Come costruirla (ordine dopo le decisioni del 20-12)
 
 | # | Fetta | Rischio |
 |---|---|---|
 | 1 | Questa proposta | — |
-| 2 | Profilo Seatbelt e sonda all'avvio, doctor che dice OK o KO. Nessun comando offerto al modello. Prova sul Mac con l'operatore, che crea anche l'utente separato (passi scritti nella fetta: servono i permessi da amministratore). | basso |
-| 3 | Copia di prova, `run_command` nella gabbia e come utente separato, con una lista minima: Python del venv di prova con pytest; `git status`, `diff` e `log` nella copia. Più tetti e chiave di arresto. Requisiti: niente processi fuori controllo (fuga dal gruppo e fork bomb chiuse dall'utente separato, §3) e le regole tra Gas e la copia (§5, punti 1-3, 5 e 6). | **alto**: fetta di sicurezza, con revisore, verifica esterna e secondo passaggio |
-| 4 | `write_file` confinato alla copia, diff ed esito all'operatore, firma con l'impronta del diff (§5, punto 4) | **alto**: tocca il confine fra gabbia e kernel |
-| 5 | Dal diff firmato alla PR (secondo la decisione 6), solo con l'impronta firmata | medio |
-| 6 | Se servono: azioni nuove dentro `manutenzione`, alle sue regole del 9/11 (per esempio servizi di Gas accesi, spazio disco), invece di comandi di sistema liberi | basso |
-| 7 | Strada B (`claude -p` nella copia, con la rete filtrata), con una proposta sua, dopo qualche settimana di gabbia senza problemi | medio |
+| 2 | La gabbia: profilo Seatbelt, utente separato (passi esatti per M1, che li esegue sul Mac via Remote Control), sonda all'avvio con doctor OK o KO, proxy con l'elenco dei siti permessi. Nessun comando offerto al modello. | **alto**: fetta di sicurezza |
+| 3 | Strada B: Gas avvia `claude -p` nella copia, dentro la gabbia, con l'arresto dopo un'ora senza output, `/blocca` e il tetto dei token. Requisiti: regole tra Gas e la copia (§5). | **alto**: fetta di sicurezza (revisore, verifica esterna, secondo passaggio di M1) |
+| 4 | Diff ed esito all'operatore, test nella gabbia come indicazione e CI come prova (§5, regola 4) | **alto**: fetta di sicurezza |
+| 5 | Token di Gas e apertura della PR, con una delle due strade del §8 per «niente merge» | **alto**: tocca i permessi su GitHub |
+| 6 | `run_command` di Gas nella gabbia, se serve ancora dopo la strada B | medio |
+| 7 | Salvavita del forte al 20% (se vale per tutto Gas, da confermare) e azioni nuove in `manutenzione` alle sue regole del 9/11 | basso |
 
-## 8. Decisioni che spettano all'operatore
+## 8. Decisioni dell'operatore — DECISE (20-12)
 
-1. **Gabbia**: Seatbelt più un utente macOS separato (raccomandato: l'utente separato serve a
-   chiudere la fuga dei processi dai tetti, §3), oppure macchina virtuale Linux.
-2. **Dove lavora Gas**: solo in una copia (raccomandato), oppure anche nella cartella vera `~/Gas`.
-3. **Rete nella gabbia**:
-   - nessuna (raccomandato per partire);
-   - solo locale 127.0.0.1, che fa girare più test ma apre una porta verso server voce e CRM.
-4. **Numeri dei tetti**: vanno bene quelli del §3, o altri?
-5. **Chiave di arresto**: nomi `/blocca` e `/sblocca`; «fermati» a voce valido anche dalla stanza
-   (raccomandato).
-6. **Dal diff alla PR**:
-   - la patch va nella richiesta di sviluppo (issue del repo privato) e la PR la apre l'esecutore o M1
-     (raccomandato: nessun permesso nuovo a Gas);
-   - oppure Gas spinge un ramo suo con un token dedicato, che oggi non esiste.
-7. **Comandi fuori dalla copia**: oggi c'è `manutenzione`, con la scelta del 9/11 (stato e log
-   liberi; aggiornamento e riavvio della voce a firma, mai a voce, mai di notte). Raccomandazione:
-   confermarla così com'è; le azioni nuove (servizi accesi, spazio disco) si aggiungono lì, alle
-   stesse regole. Se l'operatore vuole i riavvii liberi, è una modifica di quella scelta.
-8. **Quando**: anche di notte e nei compiti in sottofondo, ma solo nella copia e dentro i tetti
-   (raccomandato: è preparare proposte, coerente con «di notte solo proposte», vedi la fine del §6),
-   oppure solo con l'operatore sveglio. Fuori dalla copia di notte resta tutto vietato.
-9. **Strada B** (`claude -p` nella copia): dopo la gabbia, con una proposta sua (raccomandato, come
-   il 9/11), oppure subito.
+Fonte: chat M1 del 20-12, riportate da M1 a questa sotto-chat. Prevalgono sul resto del documento.
 
-**Da verificare sul Mac prima della fetta 2** (l'operatore lancia e incolla l'output):
-```
-sw_vers
-```
-```
-uname -m
-```
-```
-which sandbox-exec
-```
+1. **Gabbia**: Seatbelt più utente macOS separato, adesso; quando arriverà il server (R5) si passa lì.
+2. **Dove lavora Gas**: solo nella copia.
+3. **Rete**: sì, ma filtrata: solo GitHub, registri dei pacchetti e documentazione; il resto bloccato.
+4. **Tetti**: nessun tetto per comando né per turno. Unico tetto: al giorno i token al massimo il 20%
+   del limite settimanale. Una sola protezione tecnica: un comando fermo più di un'ora senza output
+   viene fermato e segnalato.
+5. **Chiave di arresto**: `/blocca` e `/sblocca`, più «fermati» a voce.
+6. **Dal diff alla PR**: Gas ha un suo token GitHub dedicato che può solo aprire PR (niente merge,
+   niente admin); `main` resta col lucchetto e i controlli. Scelta di M1 su delega dell'operatore
+   («secondo te qual è il più efficiente e sicuro»).
+7. **`manutenzione`** resta com'è (aggiornare e riavviare a firma).
+8. **Di notte** lavora forte, solo nella copia.
+9. **Strada B** (`claude -p` nella copia): subito.
+
+### Cosa cambia nel disegno e cosa resta da chiudere nelle fette
+
+- **Rete filtrata (3).** Seatbelt filtra per indirizzo e porta, non per nome del sito. Quindi:
+  - dentro la gabbia la rete è permessa solo verso una porta locale, quella di un proxy che lascia
+    passare solo l'elenco dei siti (GitHub, registri dei pacchetti, documentazione e, per la strada B,
+    il servizio di Claude);
+  - Gas ha già un proxy filtrante per il web (`modules/web/proxy.py`), da riusare;
+  - le altre porte locali (server voce, CRM) restano chiuse;
+  - l'elenco dei siti lo scrive la fetta 2 e lo conferma l'operatore.
+- **Installazioni nella copia.** Con la rete verso i registri, scaricare pacchetti nel venv di prova
+  diventa possibile. Fuori dalla copia restano a firma (§6). Dentro la copia non è deciso: punto
+  aperto per M1.
+- **Tetti (4).** Spariscono i tetti per comando, turno e compito e i 200 comandi al giorno del §3.
+  Restano:
+  - il tetto dei token. Oggi il salvavita del forte è al 25% (#442): va portato al 20% in una fetta
+    del motore; da confermare con M1 se vale per tutto Gas o solo per questo lavoro;
+  - l'arresto dopo un'ora senza output.
+
+  Punto aperto: un errore (un processo che si moltiplica, memoria che cresce) può bloccare il Mac
+  prima dell'ora. Raccomandazione: tenere il limite di processi dell'utente separato e un tetto di
+  memoria alto (per esempio metà della RAM) come protezione contro gli errori, non come tetto di
+  lavoro. Decide l'operatore.
+- **PR col token di Gas (6).** I permessi di GitHub non sanno dire «apri PR ma non mergiare». Per
+  aprire una PR serve un ramo sul repo, quindi il permesso di scrivere, e chi può scrivere può anche
+  mergiare una PR coi controlli verdi. È il limite già scritto per F5 (revisione di sicurezza #435
+  V-1). Due strade per «niente merge» davvero:
+  - (a) un account GitHub di Gas separato, con un suo fork: il token scrive solo sul fork e apre PR
+    verso `Gasss23/Gas`, che è pubblico, senza permessi sul repo principale. Da verificare come girano
+    CI e bot sulle PR da fork;
+  - (b) la regola «Restrict updates» su `main` con bypass solo per chi mergia, la stessa decisione 1
+    dello stato per F5.
+
+  La fetta 5 sceglie e prova. Finché non c'è, il token di Gas non si crea.
+- **Strada B subito (9).** Claude Code ha una shell vera e programma meglio del giro di Gas: per lo
+  sviluppo può prendere il posto di `run_command`. Gira dentro la stessa gabbia, come utente
+  separato, con la rete filtrata che lascia passare anche il servizio di Claude. Punti da chiudere:
+  - le credenziali di Claude per l'utente separato: quelle dell'operatore stanno nella sua home e nel
+    Portachiavi, che la gabbia vieta;
+  - le regole d'uso dell'abbonamento, da riverificare sulla pagina ufficiale (CLAUDE.md §2).
+- **Firma prima della PR (§5, punto 5).** Con la decisione 6 la PR la apre Gas; il controllo
+  dell'operatore resta il merge, con la regola di CLAUDE.md §10. Resta la regola 4 del §5: i test
+  nella gabbia sono un'indicazione, conta la CI.
+- **Notte (8).** Coerente con il §6: solo nella copia, mai fuori.
+
+### Dati del Mac (verificati da M1 via Remote Control il 20-12)
+
+macOS 27.2.1, processore Apple (arm64), `/usr/bin/sandbox-exec` presente.
