@@ -115,7 +115,7 @@
 ## PR aperte
 
 - **#413** (codex) sito TradeGasFX, solo documenti, ferma da novembre.
-- **ramo `claude/voce-v1-progetto`** (sotto-chat di M1, 20-12, PR da aprire): V1 fetta 1, a voce domande → piano → «Vado?» → `in_sottofondo` solo col sì dell'operatore (controllato dal codice); «a che punto sei?» a voce dallo stato vero (passi e percentuale, anche in /coda).
+- **ramo `claude/voce-v1-progetto`** (sotto-chat di M1, 20-12, PR da aprire): V1 fetta 1, a voce domande → piano → «Vado?» → `in_sottofondo` solo col sì dell'operatore (controllato dal codice); «a che punto sei?» a voce dallo stato vero (passi e percentuale, anche in /coda). Review #1047-S APPROVATO CON RISERVE: R-1047S-1 BASSA («Vado?» cercato anche nel dettaglio a schermo) CORRETTA in ec45ac28 (review #1048-S); R-1047S-2 BASSA (il «Vado?» non scade e resta su disco; le risposte fisse fuori dalla storia, come «a che punto sei?», non lo chiudono: un «ok» ore dopo vale come via), R-1047S-3 BASSA (anche i vocali Telegram ricevono l'istruzione del «Vado?», ma lì il codice non controlla il sì: cambio di comportamento su Telegram non provato), R-1047S-4 BASSA (nel seguito «come va il lavoro» detto dalla TV fa dire il titolo del compito in corso); R-1048S-1 BASSA (righe vuote iniziali: «Vado?» detto ma non riconosciuto, il sì viene negato), R-1048S-2 BASSA (senza schermo si dice tutto, anche dopo la riga vuota: «Vado?» detto lì non apre il via; direzione sicura). Domande per l'operatore: (1) un «sì» nel seguito, senza «Hey Jarvis», deve poter avviare il compito? (cambio di sicurezza: oggi nel seguito nessuno strumento, R-675-1-M2); (2) va bene che a voce anche i compiti a orario passino dal «Vado?»?
 
 ## Problemi dell'ambiente
 

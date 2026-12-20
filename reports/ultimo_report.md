@@ -1,19 +1,26 @@
-# Ultimo report — 2026-12-20 — politica di WhatsApp verificata, decisioni 30-31, profili di altri collaboratori tolti, bug assegnati a M1 (chat CRM, solo documenti)
+# Ultimo report — 2026-12-20 — V1 fetta 1: dalla conversazione a voce al compito in coda
 
 ## DECISIONI UMANE RICHIESTE
 
-1. **Proposta WhatsApp, sezione 4 di `reports/crm/proposta_whatsapp_upsell.md`**: i tre testi, partire coi link pronti (sì/no), nomi dei clienti su Telegram (sì/no), quando preparare l'accesso API e come raccogliere il consenso dei clienti.
-2. **Messaggio a M1 per i bug delle altre zone**: la chat CRM non può scriverle (sessione collegata al Mac); lo incolla l'operatore.
+1. Un «sì» detto nel seguito (subito dopo «Vado?», senza ripetere «Hey Jarvis») deve poter avviare il compito? Oggi no: nel seguito Gas non ha strumenti (scelta di sicurezza R-675-1-M2) e risponde di ridirlo con «Hey Jarvis, vai». Cambiarlo è un cambio di sicurezza.
+2. Va bene che a voce anche i compiti a orario («domani alle 8 fai X») passino dal «Vado?»?
+3. Merge della PR del ramo `claude/voce-v1-progetto` secondo CLAUDE.md §10 (tocca il kernel e il server voce).
+4. Dopo il merge, sul Mac: `git pull` in `~/Gas`, riavvio del server voce e del bot Telegram.
 
 ## Esito
 
-- **Politica di WhatsApp Business verificata** sulla pagina ufficiale (aggiornata il 23-09-2026): trading e copy trading non vietati; vietati cripto e opzioni binarie; servono consenso dei clienti, modelli approvati da Meta, costo per messaggio; zona grigia sulla voce «real currency». In `proposta_whatsapp_upsell.md` sezione 2 e decisione 31: `FATTA`. Accesso ai siti ufficiali aperto all'ambiente cloud col sì dell'operatore.
-- **Decisione 30** («solo quelli che servono»): `FATTA`.
-- **Profili di Yassine e Andrei tolti** dai due piani editoriali, dal PDF (rifatto, controllato col testo estratto) e dallo storico: `FATTA`.
-- **Repo privato**: non gratis (più di 7.400 minuti di Actions in 30 giorni contro 2.000-3.000 inclusi), quindi resta pubblico come da condizione dell'operatore: registrato nello stato.
-- **Bug delle altre zone assegnati a M1** (operatore): stato, analisi dei bug e bacheca: `FATTA`.
-- **Note del bot sulla #539 su 45c9de4f e 61f173a0 corrette** (riga doppia nell'handoff, SHA mancante, zona grigia della politica scritta anche nello stato, questa riga): `FATTA`.
-- **Note BASSE del bot sulla #539 su b55e9d5e corrette** (raccomandazione coi link a scaglioni, punto 4 della sezione 1 allineato alla decisione 30, hashtag col cognome di un collaboratore tolto dai piani e dal PDF): `FATTA`.
-- **Note BASSE del bot sulla #538 corrette** (scaglioni nella tabella e nella raccomandazione; domanda 3 aggiornata): `FATTA`.
+- **Conversazione guidata a voce (domande → piano breve → «Vado?»)**: `FATTA` — istruzione `_PROGETTO_VOCE` nel turno parlato.
+- **Solo un sì vero dell'operatore avvia il compito**: `FATTA` — in gas.py `e_si_al_via` e `chiede_il_via`; a voce, senza firma, `in_sottofondo` senza via risponde `VIA_VOCE_MANCANTE`; il via vale per un solo compito; cancello e firme invariati (con finestra contaminata si va ancora alla firma); «Vado?» contato solo nella parte detta (R-1047S-1, ec45ac28).
+- **«A che punto sei?»**: `FATTA` — risposta dal codice (passi fatti, percentuale, coda, ultimo finito; mai il testo dei passi); `/coda` mostra i passi.
+- **Avviso a fine lavoro**: `C'ERA GIÀ` — Telegram subito, a voce alla prossima attivazione.
+- **Sì nel seguito**: risposta fissa, nessun avvio (vedi decisione 1).
+- **Riga «Priorità dell'operatore V1-V5» nello stato (bot #540 V-2)**: `FATTA`.
 
-Review: nessun file del perimetro toccato, revisore non richiesto.
+Review: #1047-S APPROVATO CON RISERVE (R-1047S-1 corretta; R-1047S-2/3/4 BASSE); #1048-S APPROVATO CON RISERVE (R-1048S-1/2 BASSE, direzione sicura).
+
+Test: tests/test_unit_kernel.py 1450 PASS (round-trip §7 a più turni T105V1a–e); test_unit_voice_server 357 passed, 11 skipped (esecutore) / 368 passed (revisore); sottofondo + telegram_voce + voice_stt 803 passed. 7 mutanti presi (esecutore) + 1 (R-1047S-1).
+
+## Anomalie
+
+- Il codice l'ha scritto un agente esecutore (fermato una volta dal limite settimanale e ripreso); revisore, commit, report e PR fatti da questa sessione.
+- Non provato col microfono vero sul Mac.
