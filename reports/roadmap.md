@@ -1,6 +1,6 @@
 # GAS — ROADMAP COMPLETA
 
-> Aggiornata il 19 ottobre 2026; **riallineata a `main` il 6 dicembre 2026** (commit `94f01b8`, PR fino alla #443: R2, R3, R7, R8, R10, R11, capitoli 0, 3 e 5). Lo stato del giorno è in `reports/stato_progetto.md`.
+> Aggiornata il 19 ottobre 2026; **priorità V1-V5 aggiunte il 20 dicembre 2026** (decisione dell'operatore, §0); **riallineata a `main` il 6 dicembre 2026** (commit `94f01b8`, PR fino alla #443: R2, R3, R7, R8, R10, R11, capitoli 0, 3 e 5). Lo stato del giorno è in `reports/stato_progetto.md`.
 > Base: la roadmap completa dell'11 ottobre (`main` al commit `ea4a368`), più gli avanzamenti fino al 19 ottobre (`main` al commit `2536ffd`, PR #219) e le decisioni prese dall'operatore il 19 ottobre in chat vocale.
 > È la fonte unica della roadmap (regola di `CLAUDE.md` del 19 ottobre): la copia nel progetto claude.ai va tolta.
 
@@ -14,6 +14,15 @@ Le sigle tra parentesi (es. R-203-2) servono solo a ritrovare la voce nei file.
 **Dove vogliamo arrivare.** Gas fa da solo lavori complessi, giorno e notte, e chiede la tua firma solo per le azioni delicate. Gli parli a voce da ovunque.
 
 **Dove siamo.** Il motore è solido: memoria, voce in locale, cancello con firma su Telegram, giro notturno, lezioni, riflessione automatica, controlli automatici sul codice. Gas legge, cerca e conta con strumenti suoi (niente più comandi di sistema). Dal novembre ragiona solo con Claude Opus («Sempre Opus»), porta avanti compiti lunghi in sottofondo con un piano a passi (R7), ascolta «Hey Jarvis» con accento italiano, usa il CRM dei clienti e passa richieste di sviluppo a voce (Mani alla voce). Però non ha ancora mani verso il mondo (niente web, niente mail) e gira solo se il Mac è acceso.
+
+**Priorità dell'operatore (20 dicembre 2026, PREVALE sull'ordine sotto per il lavoro dei prossimi giorni).** Gas deve diventare un assistente a 360 gradi come Jarvis, Friday ed EDITH: si parla a voce di cosa fare e come, poi Gas (o l'agente di sviluppo) porta avanti tutto il progetto da solo e si fa sentire solo a lavoro finito o per un controllo; all'operatore restano le decisioni importanti. Prima si finisce bene la parte voce + conversazione verso gli obiettivi, poi il resto. Fonte: chat M1 del 20-12, dopo due video di riferimento (abilità delle IA di Iron Man/Spider-Man, trama esclusa). Ordine:
+1. **V1 — Dalla conversazione al progetto (voce).** Si discute a voce dell'obiettivo; Gas fa domande finché è chiaro, poi ripete in breve cosa farà e come (piano a passi), chiede «vado?» e al sì lo mette in coda come compito lungo (R7). Rientra in R8 + R7.
+2. **V2 — Esecuzione autonoma con chiave di sicurezza.** Gas esegue comandi e prova da solo le proprie modifiche in una gabbia (tetti di tempo, memoria, processi, comandi per turno; arresto con file STOP e /ferma; firma solo per cose gravi: cancello, segreti, push, installazioni, azioni verso l'esterno). Proposta in corso (chat autonomia, 19-12). Rientra in R10 + R12.
+3. **V3 — Ci sentiamo a fine lavoro.** Resoconto a voce o su Telegram a progetto finito, controlli intermedi solo se servono, avanzamento in percentuale su richiesta («a che punto sei?»).
+4. **V4 — Protocolli a voce.** Una parola chiave fa partire una serie di azioni preparate («protocollo X»).
+5. **V5 — Avvisi proattivi.** Gas scrive lui quando succede qualcosa che conta (servizio giù, soldi spesi, cliente che guadagna).
+6. Poi: personalità più curata, analisi dati sui clienti, server sempre acceso (R5) per averlo ovunque.
+Lezione dai video, vale per tutte: azioni gravi solo con conferma, limiti sicuri di partenza, solo l'operatore può comandare Gas.
 
 **Le rocce grosse, in ordine.**
 
