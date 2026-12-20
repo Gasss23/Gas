@@ -1,6 +1,6 @@
 # Piano editoriale social — Luca
 
-*Dicembre 2026. Basato sull'analisi dei reel di @yassine_remida e @theandreilefter e del profilo di Luca (dati del 1° dicembre 2026).*
+*Dicembre 2026. Basato sull'analisi dei reel di Yassine e Andrei e del profilo di Luca (dati del 1° dicembre 2026).*
 
 ## 0. In una riga
 
@@ -90,7 +90,7 @@ Le frasi buone dei post archiviati («CAUSE I CAN'T BE YOUR SUPERMAN», «It's n
 
 Dati raccolti il 1° dicembre 2026 da reel pubblicati su Instagram. Per i contatti reali generati da ciascun reel, chiedere a Yassine e Andrei (§12, punto 1): le visualizzazioni non dicono quanti contatti arrivano.
 
-| Cosa si osserva | Format A — spunto da @yassine_remida | Format B — spunto da @theandreilefter |
+| Cosa si osserva | Format A — spunto da Yassine | Format B — spunto da Andrei |
 |---|---|---|
 | Durata media | 30–60 s | 15–30 s |
 | Tipo di ripresa | Parlato in camera, Yassine in primo piano, interazione reale con uno sconosciuto (spazio pubblico) | Solo testo su video lifestyle, niente voce, persona spesso di spalle o di profilo |
@@ -295,7 +295,7 @@ Dati visivi raccolti via browser. Visualizzazioni, like e date sono quelli mostr
 
 ---
 
-### @yassine_remida — Format A (47.100 follower, 35 reel totali)
+### Yassine — Format A (47.100 follower, 35 reel totali)
 
 ---
 **Reel 1 — 953.000 visualizzazioni** *(il più visto)*
@@ -368,7 +368,7 @@ Dati visivi raccolti via browser. Visualizzazioni, like e date sono quelli mostr
 
 ---
 
-### @theandreilefter — Format B (36.500 follower, 95 reel totali)
+### Andrei — Format B (36.500 follower, 95 reel totali)
 
 ---
 **Reel 1 — 655.000 visualizzazioni** *(il più visto)*
