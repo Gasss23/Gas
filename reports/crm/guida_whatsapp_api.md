@@ -29,7 +29,7 @@
 ## Limiti e costi
 
 - **Limite**: senza verifica dell'attività, al massimo **250 clienti diversi** in 24 ore fuori dalle conversazioni aperte da loro. Basta per partire; si alza verificando l'attività.
-- **Costo**: si paga ogni messaggio consegnato; l'Italia ha una tariffa sua per i messaggi marketing, da leggere sul listino di Meta (la cifra non era nelle pagine lette). Le risposte entro 24 ore da un messaggio del cliente sono gratuite fino a 1.000 al mese per numero.
+- **Costo**: si paga ogni messaggio consegnato; l'Italia ha una tariffa sua per i messaggi marketing, da leggere sul listino di Meta (la cifra non era nelle pagine lette). Per le risposte entro 24 ore da un messaggio del cliente la pagina dei prezzi per sviluppatori (letta il 20-12) dice: «a free tier of 1,000 service messages per month» per ogni numero, dal 1° ottobre 2026; la pagina commerciale di WhatsApp dice invece che i messaggi di servizio non si pagano. Le due pagine non coincidono: da ricontrollare sul listino prima di partire.
 - **Modelli**: fino a 250 per account senza verifica.
 
 ## Fonti ufficiali (lette il 20-12)

@@ -10,6 +10,7 @@
 
 - **Decisioni 32-34 registrate**: approvazione a bottoni su Telegram («Va bene», «Non va bene», «Modifica»), nomi dei clienti nella lista (rischi spiegati), invio automatico con l'API di Meta da preparare subito: `FATTA`.
 - **Guida passo passo** `reports/crm/guida_whatsapp_api.md` dalle pagine ufficiali di Meta lette il 20-12 (numero, account, token, modelli, consenso, limiti, costi): `FATTA`.
+- **Note del bot sulla #541 su 8800a59d corrette** (V-1 MEDIA: niente cifre su Telegram, in lista solo messaggi da modelli approvati, gli altri nella scheda del CRM; V-2, V-3 BASSE; V-4 COSMETICA): `FATTA`.
 - **Note del bot sulla #539**: V-2 e V-3 COSMETICHE corrette (data dell'intestazione, #540 in «Su main»), V-1 BASSA registrata nello stato: `FATTA`.
 - **Messaggio diretto a M1**: `NON FATTA` — rifiutato dalla piattaforma (sessione collegata a un computer: non può scrivere alle altre sessioni).
 
