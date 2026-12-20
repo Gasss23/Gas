@@ -56,6 +56,6 @@ Segnaposto come nel CRM: {nome}, {periodo} («a novembre» / «questo mese»), {
 ## 4. Da decidere insieme
 
 1. I tre testi nuovi e i modelli già in `messaggi.py`: cosa cambiare, cosa togliere. Una volta approvati sono i modelli fissi del CRM; prima, nella lista compaiono per intero.
-2. Partire con la A (link pronti) dentro il flusso nuovo: sì o no.
-3. Nomi dei clienti su Telegram nella lista: sì o no. *Quanti messaggi al giorno: risposto il 20-12, «solo quelli che servono» (decisione 30); la pausa degli scaglioni la sceglie l'agente.*
-4. ~~Verifica della politica di WhatsApp per la B~~: fatta il 20-12 (sezione 2). Resta da decidere QUANDO preparare l'accesso API e come raccogliere il consenso dei clienti.
+2. ~~Partire con la A~~: superato il 20-12, l'operatore vuole subito l'invio automatico con l'API di Meta (decisione 34, guida in `guida_whatsapp_api.md`). L'approvazione è a bottoni su Telegram: «Va bene», «Non va bene», «Modifica» (decisione 32).
+3. ~~Nomi su Telegram~~: sì (decisione 33), solo nome e proposta. *Quanti messaggi al giorno: «solo quelli che servono» (decisione 30); la pausa degli scaglioni la sceglie l'agente.*
+4. ~~Verifica della politica di WhatsApp per la B~~: fatta il 20-12 (sezione 2). Restano: il numero da usare (passo 0 della guida) e il testo per chiedere il consenso ai clienti.
