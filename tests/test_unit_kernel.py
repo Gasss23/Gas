@@ -13105,11 +13105,14 @@ try:
         _sf105.avvia = lambda root, ident, popen=None: _avviati105.append((str(root), ident))
         _sf105.notifica_possibile = lambda root: None  # Telegram «pronto» nei test
         _k105 = kernel_tmp()
+        # V1 (20-12): a voce in_sottofondo parte solo col sì al «Vado?» della risposta prima
+        _k105.history = [{"role": "user", "content": "confronta le offerte"},
+                         {"role": "assistant", "content": "Cerco tre offerte e le confronto. Vado?"}]
         gas.ClaudeCliClient = _cli105([
             {"testo": "", "chiamate": [{"nome": "in_sottofondo",
                                         "argomenti": {"compito": "COMPITO-105 confronta tre offerte"}}]},
             {"testo": "Ci lavoro, ti avviso su Telegram.", "chiamate": []}])
-        _ev105 = list(_k105.run_turn("confronta le offerte", cervello="forte", voce=True,
+        _ev105 = list(_k105.run_turn("sì, vai", cervello="forte", voce=True,
                                      mittente_operatore=True))  # come il server voce
         _res105 = [e["output"] for e in _ev105 if e["type"] == "tool_res"]
         _job105 = list((Path(_k105.root) / _sf105.CARTELLA).glob("2*.json"))
@@ -13435,6 +13438,132 @@ try:
             os.environ["GAS_CLAUDE_CLI"] = _saved105
 except Exception as _e105:
     check("T105 blocco senza eccezioni", False, repr(_e105))
+
+# ---------- T105V1: dalla conversazione al progetto a voce (V1, sotto-chat di M1, 20-12) ----------
+# Round-trip agentico §7 a più turni col forte finto: (1) obiettivo vago → domanda, nessuna
+# in_sottofondo; (2) risposta → piano + «Vado?»; il modello che prova in_sottofondo PRIMA del sì
+# è negato dal codice e il turno arriva lo stesso alla risposta; (3) «sì, vai» → UNA sola
+# in_sottofondo col piano (la seconda nello stesso turno negata); (4) «a che punto sei?» →
+# sottofondo.avanzamento dice compito, minuti e passi del piano. Più: «sì, ma…» non è un sì,
+# il sì senza «Vado?» prima non basta, a testo nessun cambio.
+try:
+    import subprocess as _spv1
+    from brains.claude_cli import ClaudeCliClient as _CCCv1
+    import modules.sottofondo as _sfv1
+    _regv1 = []
+
+    def _cliv1(risposte):
+        it = iter(risposte)
+
+        def _run(cmd, stdin, cwd, env, timeout):
+            _regv1.append(stdin)
+            return _spv1.CompletedProcess(cmd, 0, stdout=json.dumps({
+                "type": "result", "subtype": "success", "is_error": False,
+                "structured_output": next(it),
+                "usage": {"input_tokens": 10, "output_tokens": 3}}), stderr="")
+        return lambda timeout=None, **kw: _CCCv1(timeout=timeout, binario="claude", runner=_run, **kw)
+
+    _savedv1 = os.environ.get("GAS_CLAUDE_CLI")
+    _origv1, _avviav1, _notifv1 = gas.ClaudeCliClient, _sfv1.avvia, _sfv1.notifica_possibile
+    _avviativ1 = []
+    _sottofondov1 = lambda ev: [e for e in ev if e["type"] == "tool_res"
+                                and e.get("nome") == "in_sottofondo"]  # noqa: E731
+    try:
+        os.environ["GAS_CLAUDE_CLI"] = "1"
+        _sfv1.avvia = lambda root, ident, popen=None: _avviativ1.append(ident)
+        _sfv1.notifica_possibile = lambda root, in_piu=0: None
+        _kv1 = kernel_tmp()
+        _jobsv1 = lambda: list((Path(_kv1.root) / _sfv1.CARTELLA).glob("2*.json"))  # noqa: E731
+        # turno 1: obiettivo vago → una domanda
+        gas.ClaudeCliClient = _cliv1([{"testo": "Per quale città cerco i fornitori?", "chiamate": []}])
+        _ev1 = list(_kv1.run_turn("voglio trovare nuovi fornitori", cervello="forte", voce=True,
+                                  mittente_operatore=True))
+        # turno 2: risposta → il modello prova SUBITO in_sottofondo (negato), poi piano + Vado?
+        gas.ClaudeCliClient = _cliv1([
+            {"testo": "", "chiamate": [{"nome": "in_sottofondo", "argomenti": {"compito": "PRESTO"}}]},
+            {"testo": "Cerco dieci fornitori a Torino, li confronto e ti do i tre migliori. Vado?",
+             "chiamate": []}])
+        _ev2 = list(_kv1.run_turn("a Torino", cervello="forte", voce=True, mittente_operatore=True))
+        _neg2 = _sottofondov1(_ev2)
+        check("T105V1a voce: domanda e piano senza sì → in_sottofondo negato dal codice, niente in "
+              "coda né processo, il turno finisce col piano e «Vado?»",
+              not _sottofondov1(_ev1) and len(_neg2) == 1
+              and _neg2[0]["output"] == gas.VIA_VOCE_MANCANTE
+              and not _avviativ1 and not _jobsv1()
+              and [e["content"] for e in _ev2 if e["type"] == "final"][-1].endswith("Vado?"),
+              str(_ev2)[:300])
+        # turno 3: «sì, vai» (detto dall'operatore) → una sola in_sottofondo col piano
+        _pianov1 = "Trova 10 fornitori a Torino; 1. cerca; 2. confronta; 3. scegli i tre migliori"
+        gas.ClaudeCliClient = _cliv1([
+            {"testo": "", "chiamate": [
+                {"nome": "in_sottofondo", "argomenti": {"compito": _pianov1}},
+                {"nome": "in_sottofondo", "argomenti": {"compito": "DOPPIO"}}]},
+            {"testo": "Parto, ti avviso quando ho finito.", "chiamate": []}])
+        _ev3 = list(_kv1.run_turn("Sì, vai", cervello="forte", voce=True, mittente_operatore=True))
+        _res3 = _sottofondov1(_ev3)
+        check("T105V1b voce: al sì una sola in_sottofondo col piano concordato (la seconda negata)",
+              len(_res3) == 2 and _res3[0]["output"].startswith("Compito avviato")
+              and _res3[1]["output"] == gas.VIA_VOCE_MANCANTE
+              and len(_avviativ1) == 1 and len(_jobsv1()) == 1
+              and json.loads(_jobsv1()[0].read_text(encoding="utf-8"))["compito"] == _pianov1,
+              str(_ev3)[:300])
+        # turno 4: «a che punto sei?» → stato vero dal codice (piano scritto dal processo)
+        _idv1 = _avviativ1[0]
+        (Path(_kv1.root) / _sfv1.CARTELLA / f"{_idv1}{_sfv1.PIANO}").write_text(json.dumps(
+            {"passi": [{"testo": "cerca", "esito": "fatto"}, {"testo": "confronta", "esito": "da_fare"},
+                       {"testo": "scegli", "esito": "da_fare"}, {"testo": "riassumi", "esito": "da_fare"}]}),
+            encoding="utf-8")
+        # il processo finto non scrive il pid: il posto resta «in corso» (appena accodato)
+        _avv1 = _sfv1.avanzamento(Path(_kv1.root))
+        _codav1 = _sfv1.elenco_coda(Path(_kv1.root))
+        check("T105V1c «a che punto sei?»: compito in corso, 1 passo su 4, 25 per cento (anche /coda)",
+              _avv1.startswith("Sto lavorando a «Trova 10 fornitori a Torino")
+              and "passi fatti 1 su 4, circa il 25 per cento" in _avv1
+              and "passi fatti 1 su 4 (25%)" in _codav1 and "cerca" not in _avv1.split("»", 1)[1],
+              _avv1 + " | " + _codav1)
+        # d) «sì, ma…» non è un sì; il sì senza «Vado?» prima non basta; a testo niente cambio
+        _kd = kernel_tmp()
+        _kd.history = [{"role": "user", "content": "x"}, {"role": "assistant", "content": "Piano. Vado?"}]
+        gas.ClaudeCliClient = _cliv1([
+            {"testo": "", "chiamate": [{"nome": "in_sottofondo", "argomenti": {"compito": "d"}}]},
+            {"testo": "Cambio il passo 2. Vado?", "chiamate": []}])
+        _evd = list(_kd.run_turn("sì ma cambia il passo 2", cervello="forte", voce=True,
+                                 mittente_operatore=True))
+        _ke = kernel_tmp()
+        _ke.history = [{"role": "user", "content": "x"}, {"role": "assistant", "content": "Fatto."}]
+        gas.ClaudeCliClient = _cliv1([
+            {"testo": "", "chiamate": [{"nome": "in_sottofondo", "argomenti": {"compito": "e"}}]},
+            {"testo": "ok", "chiamate": []}])
+        _eve = list(_ke.run_turn("sì", cervello="forte", voce=True, mittente_operatore=True))
+        _kt = kernel_tmp()
+        gas.ClaudeCliClient = _cliv1([
+            {"testo": "", "chiamate": [{"nome": "in_sottofondo", "argomenti": {"compito": "t"}}]},
+            {"testo": "ok", "chiamate": []}])
+        _evt = list(_kt.run_turn("fallo in sottofondo", cervello="forte", mittente_operatore=True))
+        check("T105V1d «sì, ma…» e sì senza «Vado?» negati a voce; a testo in_sottofondo invariato",
+              [e["output"] for e in _sottofondov1(_evd)] == [gas.VIA_VOCE_MANCANTE]
+              and [e["output"] for e in _sottofondov1(_eve)] == [gas.VIA_VOCE_MANCANTE]
+              and _sottofondov1(_evt)[0]["output"].startswith("Compito avviato")
+              and len(_avviativ1) == 2,
+              str(_evd)[:200] + str(_eve)[:200])
+        check("T105V1e riconoscimento del sì e del «Vado?» (lista bianca, frase intera)",
+              all(gas.e_si_al_via(t) for t in ("sì", "Gas, vai", "ok procedi", "va bene, vai pure",
+                                               "Sì.", "d’accordo, parti"))
+              and not any(gas.e_si_al_via(t) for t in ("no", "sì ma cambia", "grazie", "dai",
+                                                       "non vai", "", None, "sì " * 7))
+              and gas.chiede_il_via([{"role": "assistant", "content": "A, B. Vado?"}])
+              and not gas.chiede_il_via([{"role": "assistant", "content": "Vado?"},
+                                         {"role": "user", "content": "x"}])
+              and not gas.chiede_il_via([{"role": "assistant", "content": "Fatto."}])
+              and not gas.chiede_il_via(None))
+    finally:
+        gas.ClaudeCliClient, _sfv1.avvia, _sfv1.notifica_possibile = _origv1, _avviav1, _notifv1
+        if _savedv1 is None:
+            os.environ.pop("GAS_CLAUDE_CLI", None)
+        else:
+            os.environ["GAS_CLAUDE_CLI"] = _savedv1
+except Exception as _ev1x:
+    check("T105V1 blocco senza eccezioni", False, repr(_ev1x))
 
 # ---------- T106: riserve BASSE del sottofondo (chat M2, 7 nov), round-trip §7 ----------
 # a) il kernel del processo in sottofondo non offre avvisa_operatore e, chiesto, lo nega

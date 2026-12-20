@@ -1577,6 +1577,51 @@ def _ha_seguito_voce(messaggi: List[Dict[str, Any]]) -> bool:
     return any(isinstance(m, dict) and m.get(CHIAVE_SEGUITO_VOCE) for m in messaggi)
 
 
+# V1 «dalla conversazione al progetto» (sotto-chat di M1, 20-12): a voce il compito in
+# sottofondo parte solo col sì dell'operatore al «Vado?» di Gas. Il sì lo riconosce il codice
+# (lista bianca di parole, frase intera), mai il modello: «sì, ma cambia il passo 2» NON è un sì.
+_DOMANDA_VIA = re.compile(r"\bvado\s*\?", re.IGNORECASE)
+_PAROLE_SI = frozenset({"sì", "si", "vai", "ok", "okay", "procedi", "fallo", "certo", "parti",
+                        "avanti", "confermo", "perfetto", "esatto", "d'accordo", "daccordo"})
+_PAROLE_CONTORNO = frozenset({"gas", "jarvis", "ehi", "hey", "ok", "dai", "pure", "va", "bene",
+                              "allora", "sì", "si", "grazie", "benissimo", "ottimo"})
+_PAROLE_SI_MAX = 6
+VIA_VOCE_MANCANTE = ("Operazione negata: a voce il compito in sottofondo parte solo dopo il "
+                     "sì dell'operatore al tuo «Vado?». Adesso NON è partito niente: ripeti in "
+                     "breve il piano a passi (al massimo 4) e chiudi con «Vado?».")
+
+
+def e_si_al_via(testo: Any) -> bool:
+    """V1: vero se il messaggio è SOLO un sì (es. «sì», «Gas, vai», «ok procedi», «va bene,
+    vai pure»): parole tutte in lista bianca, almeno una di assenso, al più 6. Mai eccezioni."""
+    try:
+        parole = re.findall(r"[a-zàèéìòù']+", str(testo or "").lower().replace("’", "'"))
+        if not parole or len(parole) > _PAROLE_SI_MAX:
+            return False
+        return (all(p in _PAROLE_SI or p in _PAROLE_CONTORNO for p in parole)
+                and (any(p in _PAROLE_SI for p in parole) or "bene" in parole))
+    except Exception:
+        return False
+
+
+def chiede_il_via(storia: Any) -> bool:
+    """V1: vero se l'ultimo messaggio della storia è una risposta di Gas che chiede «Vado?»
+    (nessun messaggio dell'operatore dopo). Mai eccezioni."""
+    try:
+        for m in reversed(storia or []):
+            if not isinstance(m, dict) or m.get("role") == "tool":
+                continue
+            if m.get("role") != "assistant":
+                return False
+            testo = m.get("content")
+            if isinstance(testo, str) and testo.strip():
+                return bool(_DOMANDA_VIA.search(testo))
+            return False
+        return False
+    except Exception:
+        return False
+
+
 def _ha_non_operatore(messaggi: List[Dict[str, Any]]) -> bool:
     """Riserva 1 di M1 (#494): c'è un messaggio che non viene dall'operatore."""
     return any(isinstance(m, dict) and m.get(CHIAVE_NON_OPERATORE) for m in messaggi)
@@ -6278,6 +6323,12 @@ class GasKernel:
         if not firmata and not getattr(self, "_turno_sottofondo", False):
             return ("Operazione negata: in_sottofondo esiste solo nei turni dell'operatore "
                     "(voce, Telegram, terminale).")
+        if not firmata and getattr(self, "_turno_voce", False):
+            # V1 (sotto-chat di M1, 20-12): a voce prima il piano e il «Vado?», poi il sì
+            # dell'operatore in un suo turno; un compito per ogni sì
+            if not getattr(self, "_via_voce", False):
+                return VIA_VOCE_MANCANTE
+            self._via_voce = False
         if not _rung_disponibile("claude-cli", "GAS_CLAUDE_CLI"):
             return ("Operazione negata: il cervello forte è spento (GAS_CLAUDE_CLI): niente "
                     "compiti in sottofondo. Dillo all'operatore.")
@@ -6725,6 +6776,10 @@ class GasKernel:
         self._turno_voce = bool(voce and not effimero)
         # Prova M1 (17-12): in_sottofondo nei turni dell'operatore, a voce e a testo
         self._turno_sottofondo = self._sottofondo_offerto(effimero)
+        # V1 (sotto-chat di M1, 20-12): a voce in_sottofondo solo se QUESTO messaggio
+        # dell'operatore è un sì al «Vado?» dell'ultima risposta di Gas (lo decide il codice)
+        self._via_voce = bool(self._turno_voce and self._turno_sottofondo
+                              and e_si_al_via(user_prompt) and chiede_il_via(self.history))
         self._turno_dal_operatore = mittente_operatore is True
         self._turno_non_operatore = mittente_operatore is False
         self._turno_modificato = bool(messaggio_modificato) and self._turno_non_operatore

@@ -1231,9 +1231,9 @@ def test_v7b_frasi_parlate_ricompongono_la_parte_parlata():
 
 def _voce_a_pezzi(kernel_testo, sintesi, formato="audio+testo+pezzi", chiave="k", turni=None,
                   trascrizione="Gas, dimmi", prompt_testo=None, root=None, intestazioni=None,
-                  tts=None, anticipi=None):
+                  tts=None, anticipi=None, storia=None):
     """Server voce vero con kernel e servizi finti; ritorna (content-type, righe, mock della
-    sintesi).
+    sintesi). `storia`: la cronologia del kernel finto (V1, il «Vado?» di Gas).
     `turni` (lista) riceve i kw di ogni run_turn (V10: quale istruzione arriva).
     `tts`: un mock della sintesi da riusare fra più richieste (stessa chiave di cache).
     Con `prompt_testo` la richiesta è a testo (JSON), non a voce (V11)."""
@@ -1255,6 +1255,8 @@ def _voce_a_pezzi(kernel_testo, sintesi, formato="audio+testo+pezzi", chiave="k"
     _H.kernel = _K()
     if root is not None:  # fetta 3.2: cartella dei compiti in sottofondo
         _H.kernel.root = root
+    if storia is not None:  # V1 (20-12)
+        _H.kernel.history = storia
     _H.token = "tok"
     srv = HTTPServer(("127.0.0.1", 0), _H)
     threading.Thread(target=srv.serve_forever, daemon=True).start()
@@ -4847,3 +4849,108 @@ def test_buongiorno_sottrae_solo_i_compiti_del_conto(tmp_path, monkeypatch):
     assert buongiorno.frase(tmp_path, annunciati=[{"stato": "ok"}, "x", None]).endswith(
         "1 riuscito, 1 non riuscito.")
 
+
+
+# ---- V1 «dalla conversazione al progetto» (sotto-chat di M1, 20-12) ----
+
+def _compito_in_corso(root, ident="20261220-100000-v1v1v1", passi=None):
+    """Un compito in sottofondo appena partito (pid non ancora scritto: «in corso») con piano."""
+    import time as _t
+    c = root / ".gas_sottofondo"
+    c.mkdir(exist_ok=True)
+    adesso = _t.time()
+    (c / f"{ident}.json").write_text(json.dumps({
+        "id": ident, "compito": "trova dieci fornitori a Torino", "stato": "in_corso",
+        "creato": adesso - 5}))
+    (c / "attivo.json").write_text(json.dumps({"id": ident, "creato": adesso - 5}))
+    if passi is not None:
+        (c / f"{ident}.piano").write_text(json.dumps({"passi": [
+            {"testo": f"passo {i}", "esito": e} for i, e in enumerate(passi, 1)]}))
+
+
+def test_v1_istruzione_voce_guida_il_progetto():
+    """V1: entrambe le istruzioni del turno parlato chiedono domande, piano breve e «Vado?», e
+    in_sottofondo solo dopo il sì (le regole V13 restano)."""
+    from modules.voice.server import ISTRUZIONE_VOCE, ISTRUZIONE_VOCE_SCHERMO
+    for istr in (ISTRUZIONE_VOCE, ISTRUZIONE_VOCE_SCHERMO):
+        assert "«Vado?»" in istr and "in_sottofondo SOLO quando" in istr
+        assert "UNA domanda alla volta" in istr and "mai nello stesso turno del piano" in istr
+
+
+@pytest.mark.parametrize("testo,chiede", [
+    ("A che punto sei?", True), ("Jarvis, a che punto sei col compito?", True),
+    ("e allora, a che punto siamo arrivati con la ricerca?", True), ("Come va il lavoro?", True),
+    ("A che punto è la partita?", False), ("Che ore sono?", False),
+    ("a che punto sei " + "parola " * 8, False)])
+def test_v1_chiede_avanzamento(testo, chiede):
+    from modules.voice.server import chiede_avanzamento
+    assert chiede_avanzamento(testo) is chiede
+
+
+def test_v1_a_che_punto_sei_dallo_stato_vero_senza_cervello(tmp_path):
+    """V1/V3: «a che punto sei?» lo risponde il codice dallo stato del compito (passi del piano
+    e percentuale), senza turno del cervello."""
+    _compito_in_corso(tmp_path, passi=["fatto", "fatto", "fatto", "da_fare"])
+    turni = []
+    ct, righe, tts = _voce_a_pezzi("NON DEVE ARRIVARE", lambda frase, k, v: frase.encode(),
+                                   trascrizione="Hey Jarvis, a che punto sei?", root=tmp_path,
+                                   turni=turni)
+    detto = " ".join(c.args[0] for c in tts.call_args_list)
+    assert turni == []
+    assert "Sto lavorando a «trova dieci fornitori a Torino»" in detto
+    assert "passi fatti 3 su 4, circa il 75 per cento" in detto
+    assert "NON DEVE ARRIVARE" not in detto
+    assert any(r.get("avanzamento") is True for r in righe)
+
+
+def test_v1_a_che_punto_sei_senza_compiti_dice_i_finiti_una_volta(tmp_path):
+    """Senza compito in corso: i compiti finiti si dicono prima (una volta sola, non ripetuti
+    come «l'ultimo») e poi «non sto lavorando…»; segnati letti."""
+    f = _compito_finito(tmp_path, "20261220-090000-aaaaaa")
+    ct, righe, tts = _voce_a_pezzi("x", lambda frase, k, v: frase.encode(),
+                                   trascrizione="A che punto sei?", root=tmp_path)
+    detto = " ".join(c.args[0] for c in tts.call_args_list)
+    assert detto.startswith("Ho finito il compito in sottofondo «confronta tre offerte»")
+    assert "Non sto lavorando a nessun compito in sottofondo." in detto
+    assert "L'ultimo" not in detto and _letto(f)
+
+
+def test_v1_a_che_punto_sei_errore_non_rompe(tmp_path, monkeypatch):
+    """§9: lo stato illeggibile dà una frase dichiarata, mai un crash né il cervello."""
+    import modules.sottofondo as sf
+
+    def _rotto(root, annunciati=None):
+        raise RuntimeError("x")
+    monkeypatch.setattr(sf, "avanzamento", _rotto)
+    turni = []
+    ct, righe, tts = _voce_a_pezzi("x", lambda frase, k, v: frase.encode(),
+                                   trascrizione="A che punto sei?", root=tmp_path, turni=turni)
+    detto = " ".join(c.args[0] for c in tts.call_args_list)
+    assert turni == [] and "Non riesco a leggere lo stato dei compiti" in detto
+
+
+def test_v1_si_nel_seguito_dopo_vado_dice_come_partire(tmp_path):
+    """V1: nel seguito (niente strumenti, scelta A dell'operatore) il «sì» al «Vado?» non avvia
+    niente e non sparisce come frammento: risposta fissa con la parola di attivazione."""
+    from modules.voice.server import RISPOSTA_VIA_SEGUITO
+    storia = [{"role": "user", "content": "x"},
+              {"role": "assistant", "content": "Cerco, confronto e scelgo. Vado?"}]
+    turni = []
+    ct, righe, tts = _voce_a_pezzi("x", lambda frase, k, v: frase.encode(), trascrizione="Sì.",
+                                   root=tmp_path, intestazioni={"X-Gas-Seguito": "1"},
+                                   storia=storia, turni=turni)
+    assert turni == []
+    assert " ".join(c.args[0] for c in tts.call_args_list) == RISPOSTA_VIA_SEGUITO
+
+
+def test_v1_si_nel_seguito_senza_vado_va_al_turno_effimero(tmp_path):
+    """Senza «Vado?» nell'ultima risposta il «sì» del seguito segue la strada di sempre (turno
+    effimero, nessuno strumento), niente risposta fissa del via."""
+    storia = [{"role": "user", "content": "x"}, {"role": "assistant", "content": "Fatto."}]
+    turni = []
+    ct, righe, tts = _voce_a_pezzi("x", lambda frase, k, v: frase.encode(), trascrizione="Sì.",
+                                   root=tmp_path, intestazioni={"X-Gas-Seguito": "1"},
+                                   storia=storia, turni=turni)
+    assert len(turni) == 1 and turni[0].get("effimero") is True
+    from modules.voice.server import RISPOSTA_VIA_SEGUITO
+    assert RISPOSTA_VIA_SEGUITO not in " ".join(c.args[0] for c in tts.call_args_list)

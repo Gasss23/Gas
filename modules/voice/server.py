@@ -190,6 +190,28 @@ COMANDO_FINE = "fine"
 # V15 (V-1 bot #339, sì di M1): nel seguito il forte ha chiesto uno strumento (che non c'è):
 # invece di chiudere in silenzio Gas dice come ottenere l'azione.
 RISPOSTA_SERVE_ATTIVAZIONE = "Per farlo ripetimelo dicendo prima Hey Jarvis."
+# V1 (sotto-chat di M1, 20-12): nel seguito il sì al «Vado?» di Gas non avvia niente (turno
+# effimero, nessuno strumento: scelta A dell'operatore, R-675-1-M2): invece del turno effimero,
+# che non può avviare niente, risposta fissa che dice come farlo partire.
+RISPOSTA_VIA_SEGUITO = ("Per farlo partire dimmi «Hey Jarvis, vai»: senza la parola di "
+                        "attivazione non avvio lavori.")
+# V1/V3 (sotto-chat di M1, 20-12): «a che punto sei?» lo risponde il codice dallo stato dei
+# compiti in sottofondo (sottofondo.avanzamento), senza turno del cervello: niente stato
+# inventato. Solo la domanda intera (al più qualche parola dopo: «… col compito»).
+_CHIEDE_AVANZAMENTO = re.compile(
+    r"^[^\w]*(?:(?:e|allora|quindi|ok|senti|dimmi)\W+)*"
+    r"(?:a\s+che\s+punto\s+(?:sei|siamo|stai)(?:\s+arrivat[oa])?"
+    r"|come\s+(?:va|procede|sta\s+andando)\s+(?:il|col|con\s+il)\s+(?:compito|lavoro|progetto))"
+    r"(?:\s+[\w'’]+){0,6}[^\w]*$", re.IGNORECASE)
+
+
+def chiede_avanzamento(prompt: str) -> bool:
+    """V1/V3: vero se la frase (senza la parola di attivazione) chiede a che punto sono i
+    compiti in sottofondo. Mai eccezioni."""
+    try:
+        return bool(_CHIEDE_AVANZAMENTO.match(togli_parola_in_testa(str(prompt or ""))))
+    except Exception:
+        return False
 # R-675-3-M2: anche le varianti senza parentesi o in minuscolo («NON_PER_ME», «non per me»),
 # ma solo se la risposta è SOLO il segno: «Non per me è un problema, …» resta una risposta.
 # V-2 ve #339: il segno esatto con le parentesi vale anche se il modello aggiunge altro dopo
@@ -317,6 +339,19 @@ _CONTESTO_VOCE = (
     # C1, voce rapida (ordine dell'operatore via M1, 6 nov): niente risposte fuori tema
     "Rispondi solo all'ultima cosa che l'operatore ha detto: il resto della conversazione è "
     "contesto, non argomenti da riprendere né domande ancora da sistemare.")
+# V1 «dalla conversazione al progetto» (priorità dell'operatore del 20-12, roadmap §0): un
+# obiettivo o un lavoro lungo detto a voce diventa un compito in sottofondo solo dopo domande,
+# piano breve e «Vado?». Il sì lo controlla anche il kernel (gas.e_si_al_via/chiede_il_via):
+# senza, in_sottofondo è negato. «A che punto sei?» lo risponde il codice (_avanzamento).
+_PROGETTO_VOCE = (
+    "Eccezione per gli obiettivi e i lavori lunghi (più passaggi, da fare in sottofondo con "
+    "in_sottofondo): se manca qualcosa di importante fai UNA domanda alla volta finché "
+    "l'obiettivo è chiaro; poi ripeti il piano in breve, al massimo 4 passi in due frasi, e "
+    "termina con «Vado?». Chiama in_sottofondo SOLO quando l'ultimo messaggio dell'operatore è "
+    "un sì a quel «Vado?», mai nello stesso turno del piano, e scrivi nel compito l'obiettivo e "
+    "i passi concordati. Se l'operatore cambia qualcosa, ripeti il piano e richiedi «Vado?». "
+    "Non dire mai che un lavoro è partito se in_sottofondo non ha risposto «Compito avviato» "
+    "o «Compito messo in coda».")
 # V3: istruzione per i soli turni PARLATI (gas.py `run_turn(istruzione_turno=...)`: vale per
 # quel turno, nel messaggio system, fuori dalla cronologia). Il testo scritto resta com'è.
 # V13 (chat M2, prova di Jarvis sul Mac del 5 nov, decisione dell'operatore): risposte a
@@ -331,7 +366,7 @@ ISTRUZIONE_VOCE = (
     "Non chiudere con domande né con offerte («vuoi che…?», «sì o no?»): fai una domanda "
     "solo se senza la risposta non puoi fare quello che ti è stato chiesto. Se il risultato è lungo, "
     "riassumilo in una frase."
-    + " " + _CONTESTO_VOCE)
+    + " " + _CONTESTO_VOCE + " " + _PROGETTO_VOCE)
 # V4 (V-1 bot #311): con la pagina del browser c'è uno schermo: prima le frasi da dire,
 # poi, dopo una riga vuota, il dettaglio da leggere (non viene detto a voce).
 ISTRUZIONE_VOCE_SCHERMO = (
@@ -343,7 +378,7 @@ ISTRUZIONE_VOCE_SCHERMO = (
     "solo se senza la risposta non puoi fare quello che ti è stato chiesto. Se servono "
     "dettagli (dati, elenchi, analisi, testo lungo), scrivili DOPO una riga vuota: quella "
     "parte non viene letta a voce, l'operatore la legge a schermo."
-    + " " + _CONTESTO_VOCE)
+    + " " + _CONTESTO_VOCE + " " + _PROGETTO_VOCE)
 _PARAGRAFO = re.compile(r"\n[ \t]*\n")
 
 # V13 (chat M2): data e ora LOCALI della macchina che fa girare il server (il Mac) scritte
@@ -1258,6 +1293,13 @@ class VoiceHandler(BaseHTTPRequestHandler):
                 if confermato is not None:
                     self._rispondi_senza_turno(confermato, "annulla")
                     return
+                if self._via_nel_seguito(prompt):  # V1: il sì al «Vado?» senza attivazione
+                    self._rispondi_senza_turno(RISPOSTA_VIA_SEGUITO, "via")
+                    return
+            if chiede_avanzamento(prompt):  # V1/V3: «a che punto sei?» dallo stato vero
+                finiti = "" if self._seguito() else self._compiti_finiti()
+                self._rispondi_senza_turno(self._avanzamento(), "avanzamento", prefisso=finiti)
+                return
             if self._seguito() and seguito_da_scartare(prompt):
                 # filtro più severo (10 nov): frammento della stanza → chiude, nessun turno
                 log.info("seguito scartato senza cervello: frammento")
@@ -1514,6 +1556,30 @@ class VoiceHandler(BaseHTTPRequestHandler):
         except Exception as exc:
             log.warning("conferma dell'annullo non riuscita: %s", exc)
             return None
+
+    def _via_nel_seguito(self, prompt: str) -> bool:
+        """V1: nel seguito l'operatore dice solo «sì» e l'ultima risposta di Gas chiedeva
+        «Vado?». Fail-safe §9: False."""
+        try:
+            from gas import chiede_il_via, e_si_al_via
+            return e_si_al_via(prompt) and chiede_il_via(getattr(self.kernel, "history", None))
+        except Exception as exc:
+            log.warning("controllo del via nel seguito non riuscito: %s", type(exc).__name__)
+            return False
+
+    def _avanzamento(self) -> str:
+        """V1/V3: la risposta a «a che punto sei?» dallo stato dei compiti in sottofondo (i
+        compiti finiti già detti in questa risposta non si ripetono). Fail-safe §9."""
+        try:
+            from modules import sottofondo
+            root = getattr(self.kernel, "root", None)
+            if root is None:
+                return "Non riesco a leggere lo stato dei compiti: guarda /coda su Telegram."
+            log.info("avanzamento dei compiti: risposta fissa, senza cervello")
+            return sottofondo.avanzamento(root, annunciati=getattr(self, "_finiti_jobs", None))
+        except Exception as exc:
+            log.warning("avanzamento dei compiti non letto: %s", type(exc).__name__)
+            return "Non riesco a leggere lo stato dei compiti: guarda /coda su Telegram."
 
     def _compiti_finiti(self) -> str:
         """Fetta 3.2 (chat M2, 7 nov): la frase sui compiti in sottofondo finiti e non ancora

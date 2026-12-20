@@ -1797,8 +1797,12 @@ def elenco_coda(root: Path, titoli: bool = True) -> str:
         job = _leggi(Path(root) / CARTELLA / f"{Path(ident).name}.json") if ident else None
         if corrente is not None and job and isinstance(job.get("compito"), str):
             minuti = max(0, int((time.time() - _creato(job)) // 60))
-            righe.append(f"In corso: «{_titolo(job['compito'])}» (da {minuti} min)." if titoli
-                         else f"Un compito in corso (da {minuti} min).")
+            # V3 (sotto-chat di M1, 20-12): passi del piano fatti, solo numeri
+            prog = _progresso(root, ident)
+            passi = (f", passi fatti {prog[0]} su {prog[2]} ({round(100 * prog[0] / prog[2])}%)"
+                     if prog else "")
+            righe.append(f"In corso: «{_titolo(job['compito'])}» (da {minuti} min{passi})."
+                         if titoli else f"Un compito in corso (da {minuti} min{passi}).")
         else:
             righe.append("Nessun compito in sottofondo in corso.")
         fila = _ordine_coda(root)  # R-1044-4: lo stesso ordine (e numeri) di /togli
@@ -1832,6 +1836,89 @@ def elenco_coda(root: Path, titoli: bool = True) -> str:
     except Exception as e:  # §9
         logging.warning("sottofondo: elenco della coda non riuscito: %s", e)
         return "Coda dei compiti non leggibile: vedi gas_debug.log."
+
+
+def _progresso(root: Path, ident: str) -> Optional[Tuple[int, int, int]]:
+    """V1/V3 (sotto-chat di M1, 20-12): (passi fatti, passi falliti, passi in tutto) del piano
+    del compito, None senza un piano valido. Solo numeri, mai il testo dei passi. Mai eccezioni."""
+    try:
+        piano = _leggi_piano(root, ident)
+        if not piano:
+            return None
+        return (sum(1 for p in piano if p["esito"] == "fatto"),
+                sum(1 for p in piano if p["esito"] == "fallito"), len(piano))
+    except Exception:
+        return None
+
+
+def avanzamento(root: Path, annunciati: Optional[list] = None) -> str:
+    """V1/V3 (sotto-chat di M1, 20-12): la risposta parlata a «a che punto sei?»: il compito in
+    corso con minuti e passi del piano (fatti su totale e percentuale), quanti in coda e a
+    orario; senza compito in corso, l'ultimo finito nelle ultime 24 ore (se non è tra gli
+    `annunciati` della stessa risposta). Titoli come /coda, mai risposta, errore o testo dei
+    passi. Mai eccezioni (§9)."""
+    try:
+        frasi: List[str] = []
+        corrente = attivo(root)
+        ident = str((corrente or {}).get("id") or "")
+        job = _leggi(Path(root) / CARTELLA / f"{Path(ident).name}.json") if ident else None
+        if corrente is not None and job and isinstance(job.get("compito"), str):
+            minuti = max(0, int((time.time() - _creato(job)) // 60))
+            frase = f"Sto lavorando a «{_breve(job['compito'], 80)}» da {minuti} minuti"
+            prog = _progresso(root, ident)
+            if prog is None:
+                frase += ": il piano a passi non c'è ancora, quindi niente percentuale."
+            else:
+                fatti, falliti, tutti = prog
+                frase += (f": passi fatti {fatti} su {tutti}, circa il "
+                          f"{round(100 * fatti / tutti)} per cento"
+                          + (f", {falliti} non riuscit{'o' if falliti == 1 else 'i'}"
+                             if falliti else "") + ".")
+            frasi.append(frase)
+        else:
+            frasi.append("Non sto lavorando a nessun compito in sottofondo.")
+            gia = {str(j.get("id")) for j in (annunciati or []) if isinstance(j, dict)}
+            ultimo = None
+            limite = time.time() - 24 * 3600
+            cartella = Path(root) / CARTELLA
+            for f in (cartella.glob("*.json") if cartella.is_dir() else []):
+                if f.name == ATTIVO:
+                    continue
+                fatto = _leggi(f)
+                if (not fatto or fatto.get("stato") not in ("ok", "ko")
+                        or fatto.get("errore") == TOLTO or str(fatto.get("id") or "") != f.stem
+                        or not isinstance(fatto.get("compito"), str) or f.stem in gia):
+                    continue
+                try:
+                    fine = float(fatto.get("fine"))
+                except (TypeError, ValueError, OverflowError):
+                    continue
+                if math.isfinite(fine) and limite <= fine <= time.time() + 120 and (
+                        ultimo is None or fine > ultimo[0]):
+                    ultimo = (fine, fatto)
+            if ultimo is not None:
+                fine, fatto = ultimo
+                ora = time.strftime("%H:%M", time.localtime(fine))
+                titolo = _breve(fatto["compito"], 80)
+                frasi.append(f"L'ultimo, «{titolo}», è finito alle {ora}; l'esito è su Telegram."
+                             if fatto["stato"] == "ok" else
+                             f"L'ultimo, «{titolo}», non è riuscito (alle {ora}).")
+        fila = in_fila(root)
+        normali = sum(1 for j in fila if "alle" not in j)
+        programmati = sorted((j for j in fila if "alle" in j), key=_ora_di_partenza)
+        if normali:
+            frasi.append("Dopo ne ho uno in coda." if normali == 1
+                         else f"Dopo ne ho {normali} in coda.")
+        if programmati:
+            alle = _alle(programmati[0])
+            quando = f", il primo alle {ora_leggibile(alle)}" if alle is not None else ""
+            frasi.append(f"A orario: {len(programmati)}{quando}.")
+        if fila and _in_pausa(root):
+            frasi.append("La coda è in pausa: guarda /coda su Telegram.")
+        return " ".join(frasi)
+    except Exception as e:  # §9
+        logging.warning("sottofondo: avanzamento non riuscito: %s", type(e).__name__)
+        return "Non riesco a leggere lo stato dei compiti: guarda /coda su Telegram."
 
 
 def annulla(root: Path, ident: str, motivo: str) -> bool:

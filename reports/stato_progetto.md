@@ -2,6 +2,7 @@
 
 > Fotografia viva dello stato, aggiornata a fine di ogni task. Sotto le 100 righe (CLAUDE.md §11): qui solo ciò che è vivo.
 > Ultimo aggiornamento: **2026-12-19** (M1 collegata al Mac: pull a 5942deaf, riavvii, bot Telegram e sottofondo installati come servizi, /clear fatto); poi chat CRM: analisi interna dei bug, #533 (443b7bb2) #536 (6d068b82, dati di un collaboratore tolti dal piano editoriale) e #537 (bcf8d670) mergiate, pull e riavvio del CRM fatti via Remote Control, decisione 29 e proposta WhatsApp/upsell da rivedere; prima: **2026-12-19** (chat CRM: fatti sul Mac del 19-12 pomeriggio sul codice e1388d9b).
+> **Priorità dell'operatore V1-V5 in `reports/roadmap.md` §0 (20-12)**: voce → progetto, esecuzione autonoma con chiave, resoconto a fine lavoro, protocolli a voce, avvisi proattivi.
 > Roadmap: `reports/roadmap.md`. Storico, finding chiusi e riserve vecchie per esteso: `reports/stato_storico.md`. Notizie tra le chat: `reports/bacheca.md`.
 > Regola di scrittura: una riga per voce, al massimo 2-3 righe di schermo; il dettaglio va nell'handoff della PR e, quando invecchia, nello storico.
 
@@ -114,6 +115,7 @@
 ## PR aperte
 
 - **#413** (codex) sito TradeGasFX, solo documenti, ferma da novembre.
+- **ramo `claude/voce-v1-progetto`** (sotto-chat di M1, 20-12, PR da aprire): V1 fetta 1, a voce domande → piano → «Vado?» → `in_sottofondo` solo col sì dell'operatore (controllato dal codice); «a che punto sei?» a voce dallo stato vero (passi e percentuale, anche in /coda).
 
 ## Problemi dell'ambiente
 
