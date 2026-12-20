@@ -138,7 +138,7 @@ Rischi residui dichiarati:
   per un processo alla volta: tanti processi piccoli ne consumano poca ciascuno. La ferma il limite di
   processi dell'utente separato; senza utente separato resta solo la misura, che può arrivare tardi;
 - senza utente separato, la fuga dal gruppo descritta sopra.
-Per questo l'utente separato è un requisito della fetta 3, non un'aggiunta facoltativa.
+Per questo l'utente separato è un requisito della gabbia (fetta 2 del §7), non un'aggiunta facoltativa.
 
 ## 4. La chiave di arresto
 
@@ -187,7 +187,7 @@ Per questo l'utente separato è un requisito della fetta 3, non un'aggiunta faco
    (revisore, CI, bot, verifica esterna). Il codice vero del Mac cambia solo col merge e il
    `git pull`, come oggi. Come arriva alla PR lo decide l'operatore (decisione 6).
 
-### Regole di sicurezza tra Gas e la copia (requisiti delle fette 3, 4 e 5)
+### Regole di sicurezza tra Gas e la copia (requisiti delle fette 2-5 del §7)
 
 La copia è in mano al codice che gira nella gabbia, cioè, in pratica, al modello. Il kernel invece
 gira come operatore, fuori dalla gabbia, e vede tutto. Il pericolo è un collegamento simbolico creato
@@ -209,8 +209,10 @@ Quindi:
    crea in un colpo solo, senza sovrascrivere niente che esista già, così nessuno può prepararlo prima.
 4. **Diff ed esiti dei test sono dichiarazioni, non fatti.** Li produce codice che il modello
    controlla. Per questo:
-   - alla firma il kernel salva l'impronta (sha256) dei byte esatti del diff mostrato all'operatore;
-   - quando nasce la PR o la richiesta, si usa solo un diff con quella stessa impronta;
+   - il kernel salva l'impronta (sha256) dei byte esatti del diff mostrato all'operatore (con la
+     decisione 6 non c'è più una firma prima della PR: l'impronta si salva quando Gas manda l'esito);
+   - quando nasce la PR, si usa solo un diff con quella stessa impronta, così la PR è esattamente
+     quello che l'operatore ha visto;
    - «quali test passano» è un'indicazione: conta solo la CI della PR, come per ogni PR.
 5. **La copia non condivide mai file con `~/Gas`.** Niente collegamenti fisici (hardlink): il clone
    si fa con `--no-local`, oppure col pacchetto `git bundle`. Nella fetta 2 si prova sul Mac che
@@ -308,10 +310,21 @@ Fonte: chat M1 del 20-12, riportate da M1 a questa sotto-chat. Prevalgono sul re
   separato, con la rete filtrata che lascia passare anche il servizio di Claude. Punti da chiudere:
   - le credenziali di Claude per l'utente separato: quelle dell'operatore stanno nella sua home e nel
     Portachiavi, che la gabbia vieta;
+  - **rischio residuo dichiarato**: con `claude -p` e la sua shell il token di Claude sta dentro la
+    gabbia, leggibile dal codice che ci gira (anche da pacchetti scaricati dai registri) e inviabile
+    ai siti permessi, a cominciare dal servizio di Claude stesso. È un'eccezione al §6 («segreti: il
+    modello non li legge mai»). Requisito della fetta 3: un token dedicato solo a questo uso,
+    revocabile e ruotato, mai quello dell'operatore;
   - le regole d'uso dell'abbonamento, da riverificare sulla pagina ufficiale (CLAUDE.md §2).
-- **Firma prima della PR (§5, punto 5).** Con la decisione 6 la PR la apre Gas; il controllo
-  dell'operatore resta il merge, con la regola di CLAUDE.md §10. Resta la regola 4 del §5: i test
-  nella gabbia sono un'indicazione, conta la CI.
+- **Firma prima della PR (§5, punto 5) e merge.** Con la decisione 6 la PR la apre Gas, senza firma
+  prima. Il controllo dell'operatore deve restare il merge, ma oggi CLAUDE.md §10 fa mergiare da solo
+  all'agente di sviluppo le PR col verdetto pulito del bot (e dal 17-12 anche con sole note basse):
+  una PR scritta da Gas con la strada B (shell vera e rete) arriverebbe su `main` senza nessuna
+  persona nel giro. Quindi, **regola proposta, da confermare dall'operatore**: le PR aperte da Gas
+  restano sempre fuori dal merge autonomo e vanno al «mergia» dell'operatore. Si impone nel codice
+  della fetta 5 (autore o etichetta riconoscibile, letti da `gasmerge` e dal titolo del bot) e va
+  scritta anche in CLAUDE.md §10. Resta la regola 4 del §5: l'impronta del diff mostrato
+  all'operatore, e i test nella gabbia come indicazione (conta la CI).
 - **Notte (8).** Coerente con il §6: solo nella copia, mai fuori.
 
 ### Dati del Mac (verificati da M1 via Remote Control il 20-12)

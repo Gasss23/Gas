@@ -11,7 +11,8 @@
    1. installazioni dentro la copia;
    2. salvavita al 20% per tutto Gas o solo qui;
    3. protezione contro gli errori;
-   4. «solo PR» coi permessi di GitHub (fork di un account di Gas o «Restrict updates»).
+   4. «solo PR» coi permessi di GitHub (fork di un account di Gas o «Restrict updates»);
+   5. PR aperte da Gas fuori dal merge autonomo, sempre al «mergia» dell'operatore (regola proposta).
 
 ---
 
@@ -27,7 +28,7 @@
 - **Stato e roadmap**: `FATTA` (riga della PR #534, decisione 16, voce in R10).
 - **Correzioni dal bot su ee509cf5** (failure per due riserve medie del documento e una bassa): `FATTA` in 53d15f5b. Correzioni:
   - V-1: `manutenzione` e strada B citate, decisione 7 come conferma della scelta del 9/11;
-  - V-2: fuga dal gruppo di processi dichiarata, frase sulla fork bomb corretta, utente separato requisito della fetta 3;
+  - V-2: fuga dal gruppo di processi dichiarata, frase sulla fork bomb corretta, utente separato requisito della gabbia;
   - V-3: notte collegata alle regole già scritte.
 - **Correzioni dal bot su bc6f251b** (success, APPROVATO CON RISERVE, una bassa e una cosmetica): `FATTA`. Correzioni:
   - V-1: copia e venv di prova fuori dalla home e dell'utente separato, regola `sudo` anche per l'uccisione dei processi;
@@ -42,7 +43,8 @@
 - **20-12, merge di main dopo #536-#540** (b3169e0b): `FATTA`, solo report, revisore non richiesto.
 - **20-12, decisioni dell'operatore sul §8** (chat M1, via M1): `FATTA`. Ci sono il §8 «DECISE» con conseguenze e punti aperti, il nuovo ordine delle fette e i dati del Mac verificati da M1; tolta la richiesta all'operatore di lanciare i comandi.
 - **Note del bot su f71dceea** (success, due basse e una cosmetica): restano per la fetta 2.
-- **Fette 2-7** (sonda e profilo Seatbelt con utente separato, `run_command` nella gabbia, scrittura nella copia, diff alla PR, azioni nuove in `manutenzione`, strada B): `DEFERITA — aspettano le decisioni dell'operatore`.
+- **Correzioni dal bot su 092ae737** (failure per V-1, riserva media): `FATTA`. V-1: regola proposta «PR di Gas sempre al mergia dell'operatore» e impronta del diff senza firma; V-2: rischio residuo del token di Claude nella gabbia; V-3/V-4: riassunti e numeri delle fette allineati.
+- **Fette 2-7** (nuovo ordine del §7: gabbia, strada B, diff ed esito, token e PR, `run_command`, salvavita e `manutenzione`): `DEFERITA — la fetta 2 parte dopo il merge della #534 (M1)`.
 
 ---
 
@@ -54,10 +56,10 @@ BASE = a92a932a (merge-base con main: main dopo #536-#540, entrata nel ramo col 
  .claude/agents/memoria_revisore.md |   1 +
  reports/diff_sessione.md           |  16 +++++++++-------
  reports/handoff.md                 | n/d
- reports/proposta_comandi_mac.md    | 319 +++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+ reports/proposta_comandi_mac.md    | 332 ++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
  reports/roadmap.md                 |   3 ++-
  reports/stato_progetto.md          |   4 +++-
- reports/ultimo_report.md           |  64 ++++++++++++++++++++++++++++++++++++++++++++++++++++------------
+ reports/ultimo_report.md           |  69 +++++++++++++++++++++++++++++++++++++++++++++++++++++++++------------
 ```
 
 NB: la riga di `reports/handoff.md` porta `n/d` (il suo conteggio non è misurabile mentre si scrive) e la riga di totale è tolta (regola «n/d», decisione dell'operatore del 2026-10-24).
@@ -65,6 +67,7 @@ NB: la riga di `reports/handoff.md` porta `n/d` (il suo conteggio non è misurab
 ## §3 GIT LOG --ONELINE (sessione)
 
 ```
+092ae737 docs(fine-task): report della #534 con le decisioni dell'operatore sul §8
 b3169e0b Merge di main (dopo #536-#540) nella #534 e decisioni dell'operatore sul §8
 f71dceea docs(proposta): clone senza collegamenti fisici e cartella madre protetta (bot su a05a7f23)
 a05a7f23 docs(proposta): note del bot su 0d302253 e report della #534 dopo il merge della #535
@@ -131,21 +134,24 @@ Nessuna modifica a gas.py/tests/.
 Run sul branch al momento della scrittura (`gh api repos/Gasss23/Gas/actions/runs?branch=claude/mac-comandi-gabbia`):
 
 ```
+50662797445 CI 092ae737 in_progress null
+50662797519 verifica-bot 092ae737 completed success
 50526764902 verifica-bot f71dceea completed success
-50526763021 CI f71dceea completed success
-50526366676 verifica-bot a05a7f23 completed success
 ```
 
-NB: «verifica-bot … success» in questo elenco è l'esito della run del workflow; il check `verifica-bot` che conta per il merge lo pubblica la App del bot e può essere diverso (su a05a7f23, 8337558e ed ee509cf5 la run era success e il check failure).
+NB: «verifica-bot … success» in questo elenco è l'esito della run del workflow; il check `verifica-bot` che conta per il merge lo pubblica la App del bot e può essere diverso (su 092ae737, a05a7f23, 8337558e ed ee509cf5 la run era success e il check failure).
 
-- f71dceea: CI success (unit-suite, handoff-check), check `verifica-bot` success (APPROVATO CON RISERVE, due basse e una cosmetica).
-- a05a7f23: check failure per V-1 (riserva media del disegno), corretta in f71dceea. caa3c75d: nessuna run (albero di a05a7f23).
+- 092ae737 (fine-task con le decisioni): check `verifica-bot` failure per V-1 (riserva media), corretta in questo commit; CI alla scrittura come nell'elenco.
+- b3169e0b (merge di main con le decisioni): nessuna run (albero di 092ae737).
+- f71dceea: CI success, check `verifica-bot` success.
 - Teste precedenti: vedi la storia degli handoff della PR.
-- b3169e0b (merge di main con le decisioni) e il commit di fine-task di questo giro: run non ancora disponibile alla scrittura dell'handoff.
+- Commit di fine-task di questo giro: run non ancora disponibile alla scrittura dell'handoff.
 
 ## §7 RISERVE APERTE
 
 - Nessuna riserva di revisione (nessun diff motore).
+- Bot su 092ae737 (failure): V-1 (riserva media: PR di Gas e merge autonomo), V-2 (bassa: token di Claude nella gabbia), V-3 (bassa: riassunti), V-4 (cosmetica: numeri delle fette), corrette in questo commit.
+- Bot su f71dceea (success): due basse e una cosmetica, per la fetta 2.
 - Bot su a05a7f23 (failure): V-1 (riserva media del disegno: hardlink del clone locale) e V-2 (bassa: cartella madre), corrette in questo commit.
 - Bot su 0d302253 (success): V-1, V-2 e V-3 basse, V-4 cosmetica, corrette in questo commit.
 - Bot su 8337558e (failure): V-1 (riserva media del disegno: collegamenti simbolici fra la copia e il kernel) e V-2 (bassa: impronta del diff alla firma), corrette in questo commit.
@@ -156,5 +162,5 @@ NB: «verifica-bot … success» in questo elenco è l'esito della run del workf
 - Bot su ee509cf5 (failure): V-1 e V-2 (riserve medie del documento), V-3 (bassa), tutte corrette in 53d15f5b; nota preesistente sulla lunghezza dello stato (riserva della #493, già registrata).
 - Limiti dichiarati nella proposta:
   - Seatbelt è deprecato da Apple e va provato sul Mac vero;
-  - senza utente separato un processo può uscire dal gruppo e una fork bomb non si ferma in tempo: per questo l'utente separato è requisito della fetta 3;
-  - la rete locale 127.0.0.1 nella gabbia è una scelta dell'operatore (decisione 3).
+  - senza utente separato un processo può uscire dal gruppo e una fork bomb non si ferma in tempo: per questo l'utente separato è requisito della gabbia (fetta 2);
+  - la rete: decisa il 20-12 come rete filtrata (decisione 3 del §8); le porte locali di server voce e CRM restano chiuse.

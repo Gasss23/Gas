@@ -7,7 +7,8 @@
    1. installazioni dentro la copia: libere o a firma;
    2. salvavita al 20% per tutto Gas o solo per questo lavoro;
    3. protezione contro gli errori (limite di processi, tetto di memoria alto);
-   4. «solo PR» coi permessi di GitHub: serve un fork di un account di Gas o la regola «Restrict updates».
+   4. «solo PR» coi permessi di GitHub: serve un fork di un account di Gas o la regola «Restrict updates»;
+   5. le PR aperte da Gas fuori dal merge autonomo di CLAUDE.md §10, sempre al «mergia» dell'operatore (regola proposta, da confermare).
 
 ## Esito
 
@@ -50,6 +51,10 @@
 - **20-12, merge di main** (dopo #536-#540, a92a932a): merge b3169e0b, solo report, revisore non richiesto.
 - **20-12, decisioni dell'operatore sul §8** (chat M1, riportate da M1): `FATTA`, scritte nel §8 «DECISE» con le conseguenze sul disegno e i punti aperti. Tolta la richiesta all'operatore di lanciare `sw_vers`, `uname -m` e `which sandbox-exec`: i dati li ha verificati M1 (macOS 27.2.1, arm64, `/usr/bin/sandbox-exec`). Nuovo ordine delle fette: 2 gabbia, 3 strada B, 4 diff ed esito, 5 token e PR. Stato (decisione 16) e roadmap (V2, R10) allineati.
 - **Note del bot su f71dceea** (success, due basse e una cosmetica: chi toglie la cartella vuota, chi misura i 2 GB, una frase vecchia in `diff_sessione`): restano per la fetta 2; i 2 GB spariscono con la decisione 4.
+- **Bot su 092ae737** (failure per una riserva media): `FATTA`.
+  - V-1 (media): con le decisioni nuove una PR di Gas poteva entrare in main col merge autonomo; ora c'è la regola proposta «PR di Gas sempre al mergia dell'operatore», da imporre nella fetta 5 e da confermare; impronta del diff riformulata senza la firma.
+  - V-2 (bassa): rischio residuo del token di Claude dentro la gabbia e requisito di un token dedicato e revocabile (fetta 3).
+  - V-3 e V-4: riassunti e numeri delle fette allineati (roadmap, stato, descrizione della PR, handoff).
 - **Fette 2-7**: `DEFERITA — la fetta 2 parte dopo il merge della #534 (M1)`.
 
 Revisore: non richiesto per il ramo (nessun file del perimetro di review); review #1070 sul merge di main, che portava file del CRM.
