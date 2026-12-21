@@ -7835,6 +7835,22 @@ def doctor(root_dir: Optional[str] = None) -> int:
               + (" (run_command bloccato)" if sb_mode == "os_strict"
                  else " (fallback sandbox applicativa)"))
 
+    # 6b. Gabbia dei comandi sul Mac (fetta 2a, reports/proposta_comandi_mac.md): sonda VERA
+    # (modules/gabbia.sonda), solo su macOS. Mai FAIL: run_command non è offerto al modello,
+    # quindi una gabbia assente o incompleta è un avviso con il motivo.
+    try:
+        from modules.gabbia import sonda as _sonda_gabbia
+        ok_gabbia, det_gabbia = _sonda_gabbia(root)
+    except Exception as e:  # §9: il doctor non cade per la gabbia
+        ok_gabbia, det_gabbia = False, f"sonda non eseguita: {type(e).__name__}"
+    if sys.platform != "darwin":
+        check("Gabbia Mac", "Seatbelt + utente separato", "OK", "non usata: non è macOS")
+    elif ok_gabbia:
+        check("Gabbia Mac", "Seatbelt + utente separato", "OK", det_gabbia)
+    else:
+        check("Gabbia Mac", "Seatbelt + utente separato", "WARN",
+              f"{det_gabbia} — installazione: scripts/gabbia/LEGGIMI.md")
+
     # 7. Manutenzione snapshot (TASK C) — SOLO REPORT, nessuna azione distruttiva.
     # Un `git gc` è IRREVERSIBILE (potrebbe spazzare gli oggetti degli snapshot
     # rimossi da policy): resta OPT-IN manuale, MAI automatico (§10). Qui si
