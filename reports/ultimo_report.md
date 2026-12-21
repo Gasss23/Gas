@@ -1,11 +1,12 @@
-# Ultimo report — 2026-12-20 — V1 fetta 1: dalla conversazione a voce al compito in coda
+# Ultimo report — 2026-12-21 — V1 fetta 1: dalla conversazione a voce al compito in coda (PR #542)
 
 ## DECISIONI UMANE RICHIESTE
 
 1. Un «sì» detto nel seguito (subito dopo «Vado?», senza ripetere «Hey Jarvis») deve poter avviare il compito? Oggi no: nel seguito Gas non ha strumenti (scelta di sicurezza R-675-1-M2) e risponde di ridirlo con «Hey Jarvis, vai». Cambiarlo è un cambio di sicurezza.
-2. Va bene che a voce anche i compiti a orario («domani alle 8 fai X») passino dal «Vado?»?
-3. Merge della PR del ramo `claude/voce-v1-progetto` secondo CLAUDE.md §10 (tocca il kernel e il server voce).
-4. Dopo il merge, sul Mac: `git pull` in `~/Gas`, riavvio del server voce e del bot Telegram.
+2. Merge della PR #542 secondo CLAUDE.md §10 (tocca il kernel e il server voce, e il consenso al via).
+3. Dopo il merge, sul Mac: `git pull` in `~/Gas`, riavvio del server voce e del bot Telegram.
+
+Decisione presa (M1 su delega dell'operatore, 21-12): a voce anche i compiti a orario passano dal «Vado?» (già così nel codice).
 
 ## Esito
 
@@ -15,10 +16,12 @@
 - **Avviso a fine lavoro**: `C'ERA GIÀ` — Telegram subito, a voce alla prossima attivazione.
 - **Sì nel seguito**: risposta fissa, nessun avvio (vedi decisione 1).
 - **Riga «Priorità dell'operatore V1-V5» nello stato (bot #540 V-2)**: `FATTA`.
+- **Bot #542 su 1d047e8d, V-1 MEDIA (piano cambiato nel seguito perso)**: `NON RIPRODOTTA` nella forma descritta — il seguito rivolto a Gas entra nella storia (`registra_seguito`) e con un seguito in finestra in_sottofondo va alla firma (T105V1f). Il residuo (seguito con risposta ma non salvato) `CHIUSO`: `annulla_via()` (T105V1h, due test del server) — commit bfd6f0e6.
+- **Bot #542 V-2 BASSA («Vado?» scritto a testo apriva il via)**: `FATTA` — conta solo la risposta detta a voce (`CHIAVE_DETTO_A_VOCE`, T105V1g).
 
-Review: #1047-S APPROVATO CON RISERVE (R-1047S-1 corretta; R-1047S-2/3/4 BASSE); #1048-S APPROVATO CON RISERVE (R-1048S-1/2 BASSE, direzione sicura).
+Review: #1047-S APPROVATO CON RISERVE (R-1047S-1 corretta; R-1047S-2/3/4 BASSE); #1048-S APPROVATO CON RISERVE (R-1048S-1/2 BASSE, direzione sicura); #1049-S e #1050-S APPROVATO CON RISERVE (R-1049S-1/2, R-1050S-1/2 tutte corrette); #1051-S APPROVATO.
 
-Test: tests/test_unit_kernel.py 1450 PASS (round-trip §7 a più turni T105V1a–e); test_unit_voice_server 357 passed, 11 skipped (esecutore) / 368 passed (revisore); sottofondo + telegram_voce + voice_stt 803 passed. 7 mutanti presi (esecutore) + 1 (R-1047S-1).
+Test: tests/test_unit_kernel.py 1453 PASS dopo bfd6f0e6 (round-trip §7 a più turni T105V1a–h); voice_server + telegram_voce 601 passed dopo bfd6f0e6; prima: test_unit_voice_server 357 passed, 11 skipped (esecutore) / 368 passed (revisore); sottofondo + telegram_voce + voice_stt 803 passed. 7 mutanti presi (esecutore) + 1 (R-1047S-1).
 
 ## Anomalie
 

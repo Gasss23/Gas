@@ -1,15 +1,16 @@
 # HANDOFF — Dossier di fine sessione
 
-**Sessione:** 2026-12-20 — V1 fetta 1: dalla conversazione a voce al compito in coda
+**Sessione:** 2026-12-20/21 — V1 fetta 1: dalla conversazione a voce al compito in coda (PR #542), con le correzioni del bot su 1d047e8d
 
 ---
 
 ## §0 DECISIONI UMANE RICHIESTE
 
 1. Un «sì» nel seguito (senza «Hey Jarvis») deve poter avviare il compito? Oggi no (nel seguito nessuno strumento, R-675-1-M2): cambio di sicurezza.
-2. A voce anche i compiti a orario passano dal «Vado?»: va bene?
-3. Merge della PR del ramo `claude/voce-v1-progetto` secondo CLAUDE.md §10.
-4. Dopo il merge, sul Mac: `git pull` in `~/Gas`, riavvio del server voce e del bot Telegram.
+2. Merge della PR #542 secondo CLAUDE.md §10 (M1, con secondo passaggio se lo ritiene fetta di sicurezza: tocca il consenso al via).
+3. Dopo il merge, sul Mac: `git pull` in `~/Gas`, riavvio del server voce e del bot Telegram.
+
+Decisione presa (M1 su delega dell'operatore, 21-12): a voce anche i compiti a orario passano dal «Vado?» (già così nel codice).
 
 ---
 
@@ -20,25 +21,27 @@
 - **«A che punto sei?» e passi in /coda**: `FATTA`
 - **Avviso a fine lavoro**: `C'ERA GIÀ`
 - **Riga priorità V1-V5 nello stato (bot #540 V-2)**: `FATTA`
+- **Bot #542 V-1 MEDIA (piano cambiato nel seguito)**: `NON RIPRODOTTA` nella forma descritta (il seguito entra nella storia, T105V1f); residuo `CHIUSO` con `annulla_via`
+- **Bot #542 V-2 BASSA («Vado?» scritto a testo)**: `FATTA` (`CHIAVE_DETTO_A_VOCE`)
 
 ---
 
 ## §2 GIT DIFF --STAT (sessione)
 
-BASE = a92a932a (main alla creazione del ramo).
+BASE = 475129d0 (main dopo il merge di main nel ramo, 1d047e8d).
 
 ```
- .claude/agents/memoria_revisore.md |   4 ++++
- gas.py                             |  58 ++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+ .claude/agents/memoria_revisore.md |  11 +++++++++++
+ gas.py                             |  81 ++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++-
  modules/sottofondo/__init__.py     |  91 +++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++--
- modules/voice/server.py            |  70 ++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++--
- reports/diff_sessione.md           |  16 +++++++++-------
+ modules/voice/server.py            |  92 +++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++---
+ reports/diff_sessione.md           |  14 +++++++++-----
  reports/handoff.md                 | n/d
  reports/roadmap.md                 |   2 +-
  reports/stato_progetto.md          |   2 ++
- reports/ultimo_report.md           |  31 +++++++++++++++++++------------
- tests/test_unit_kernel.py          | 136 +++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++-
- tests/test_unit_voice_server.py    | 111 +++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++--
+ reports/ultimo_report.md           |  33 ++++++++++++++++++++++-----------
+ tests/test_unit_kernel.py          | 213 ++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++-
+ tests/test_unit_voice_server.py    | 160 +++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++---
 ```
 
 NB: la riga di `reports/handoff.md` porta `n/d` (il suo conteggio non è misurabile mentre si scrive) e la riga di totale è tolta (regola «n/d», decisione dell'operatore del 2026-10-24).
@@ -46,6 +49,12 @@ NB: la riga di `reports/handoff.md` porta `n/d` (il suo conteggio non è misurab
 ## §3 GIT LOG --ONELINE (sessione)
 
 ```
+bfd6f0e6 fix(voce): V1 — solo un «Vado?» detto a voce apre il via; seguito non salvato annulla il via (bot #542 V-1/V-2)
+b5bbd460 chore(revisore): memoria review #1051 — APPROVATO
+49886727 chore(revisore): memoria review #1050 — APPROVATO CON RISERVE
+5d7bbb74 chore(revisore): memoria review #1049 — APPROVATO CON RISERVE
+acb811f5 docs(stato): #542 decisione compiti a orario col «Vado?», riserve del bot e della verifica esterna
+c0df3e28 docs(fine-task): report della V1 fetta 1
 ec45ac28 fix(voce): «Vado?» contato solo nella parte detta a voce (R-1047S-1)
 423c7f55 feat(voce): V1 fetta 1, dalla conversazione a voce al compito in coda
 ```
@@ -113,16 +122,119 @@ Cosa non ho verificato: non ho rilanciato la suite completa da 1450 PASS, né il
 
 Memoria: ho aggiunto la riga contatore #1048-S e una lezione in coda a `/tmp/claude-0/-home-user-Gas/bbb95bff-21f7-5fb1-9612-e74ec6e464ca/scratchpad/wtv1/.claude/agents/memoria_revisore.md`. Non l'ho messa in stage e non ho lanciato `scripts/commit_memoria_revisore.sh`, come mi hai chiesto: il commit della memoria resta a te. Il diff è in `/tmp/claude-0/-home-user-Gas/bbb95bff-21f7-5fb1-9612-e74ec6e464ca/scratchpad/dv1b.diff`.
 
+Commit bfd6f0e6 (`gas.py`, `modules/voice/server.py`, test): review #1049-S → #1050-S → #1051-S sullo stesso diff cresciuto.
+
+Review #1049-S (T105V1f (prima versione, solo test)), verdetto integrale:
+
+## VERDETTO: APPROVATO CON RISERVE
+
+Diff revisionato: tutto lo staged di `claude/voce-v1-progetto` nel worktree wtv1. È identico a /tmp/claude-0/-home-user-Gas/bbb95bff-21f7-5fb1-9612-e74ec6e464ca/scratchpad/d1049.diff (sha256 21d328f8…). File toccati: gas.py (+17/−2), tests/test_unit_kernel.py (+65), tests/test_unit_voice_server.py (+4), reports/stato_progetto.md. Prima di cominciare ho letto CLAUDE.md §5, lo stato del progetto e la memoria del revisore. Nel diff non c'è slicing della storia né simulazione dell'output dei tool.
+
+**Elementi esaminati**
+- `gas.py:1558` — nuova chiave `CHIAVE_DETTO_A_VOCE`, aggiunta ai segni interni (`_SEGNI_INTERNI`) che vengono tolti prima di mandare i messaggi ai provider. Rischio esaminato: la chiave arriva ai provider in formato chat e una richiesta finisce in 400. Il payload principale passa da `_senza_segni_interni` (gas.py:7071) e la riflessione manda solo una trascrizione testuale. Esito: ok nel codice, ma il test non lo prova (vedi R-1049S-1).
+- `gas.py:1622` — `chiede_il_via` vuole il segno sull'ultimo messaggio assistant non-tool. Rischio esaminato: comportamento quando il segno manca. È fail-closed in tutti i casi che ho controllato:
+  - il riepilogo di compressione (gas.py:2564) è senza segno, quindi via negato;
+  - un messaggio con `tool_calls` (gas.py:7170) non ha segno, quindi via negato;
+  - una risposta finale vuota non viene aggiunta, quindi via negato;
+  - le storie già su disco, senza segno, perdono il via una volta sola.
+  
+  I messaggi recenti conservati dopo la compressione mantengono i loro dict, segno compreso. Esito: ok.
+- `gas.py:7337` — segno messo sulla risposta finale solo se `_turno_voce` vale true. `_turno_voce` si ricalcola a ogni turno (gas.py:6779: voce e non effimero), quindi i turni a testo e i vocali Telegram restano senza segno, coerente con R-1047S-3. L'unico altro punto che aggiunge un assistant finale nella storia è il blocco del kernel dopo la firma (gas.py:4790): è senza segno, quindi fail-closed. Esito: ok.
+- `gas.py:2777` — `registra_seguito` mette il segno sulla risposta del seguito. Ho verificato la tua lettura: il server registra ogni seguito rivolto a Gas (`modules/voice/server.py:1485`), dopo la chiusura del generatore. Il V-1 MEDIA del bot, nella forma descritta, non si riproduce: dopo il seguito l'ultimo «Vado?» è quello del piano cambiato e, con un seguito in finestra, `in_sottofondo` passa dalla firma (T105V1f lo conferma). Se `registra_seguito` fallisce prima dell'append, resta il «Vado?» vecchio (stesso caso di R-1049S-2). Esito: ok, con la riserva R-1049S-2.
+- `tests/test_unit_kernel.py:13593` (T105V1f) e `tests/test_unit_kernel.py:13610` (T105V1g). Mutanti provati sul kernel:
+  1. tolto il controllo del segno in `chiede_il_via`: preso (fallisce T105V1e/g);
+  2. tolto il segno in `registra_seguito`: preso (T105V1f);
+  3. tolto il segno nella risposta finale: preso (T105V1b e il blocco T105V1);
+  4. seguito non registrato: preso (T103g/h, T105V1f);
+  5. tolta la chiave da `_SEGNI_INTERNI`: **sopravvive**.
+  
+  Esito: riserva R-1049S-1.
+- `tests/test_unit_voice_server.py:4939` — la fixture del seguito porta il segno, così il test resta significativo. Esito: ok.
+
+**Riserve (tutte BASSE)**
+- **R-1049S-1 BASSA**: l'asserzione di T105V1g «il segno non va ai provider» non prova niente. Il fake di claude-cli registra lo stdin (tests/test_unit_kernel.py:13460), che contiene solo il testo, quindi il mutante 5 passa. La pulizia conta per i provider gratuiti in formato chat (dict grezzi), dove una chiave sconosciuta può dare un 400. Rimedio: verificare l'assenza della chiave nei `messages` passati a un client in formato chat finto, come già fa T103h per la chiave del seguito.
+- **R-1049S-2 BASSA** (variante residua del V-1 del bot): un seguito che cambia il piano ma non viene registrato lascia in storia il «Vado?» vecchio, con il segno. Succede in due casi:
+  - il modello chiede uno strumento e il server risponde «Per farlo ripetimelo dicendo prima Hey Jarvis.» (`modules/voice/server.py:1470`, ritorna prima di `registra_seguito`);
+  - il seguito viene giudicato «non per me».
+  
+  Se poi l'operatore dice un «Hey Jarvis, vai» corto, parte il piano vecchio. Non passa dalla firma, perché senza seguito registrato in finestra la firma non scatta. Serve un errore del modello oppure un sì corto subito dopo l'invito a ripetere. Una ripetizione lunga («fai Milano e vai») non è un sì per `e_si_al_via`, quindi è sicura.
+
+**Test**
+- Kernel: 1452 PASS, 0 FAIL, lanciato da solo. In una prima run ho visto 1450/1 (T113f) e in un'altra 1437/15 (tutti T105*): girava in parallelo con un'altra esecuzione della suite (pgrep l'ha confermato) e le due condividono stato. Non dipende dal diff.
+- `pytest tests/test_unit_voice_server.py tests/test_unit_telegram_voce.py`: 599 passed.
+
+**Non verificato**
+- Comportamento reale sul Mac (server voce, seguito con TV, Telegram che firma): non riproducibile qui.
+- Rifiuto concreto di Groq/OpenRouter per una chiave extra: non ho fatto chiamate di rete.
+
+Memoria aggiornata e committata nel worktree: riga #1049-S più 2 lezioni (commit 5d7bbb74), in /tmp/claude-0/-home-user-Gas/bbb95bff-21f7-5fb1-9612-e74ec6e464ca/scratchpad/wtv1/.claude/agents/memoria_revisore.md.
+
+
+Review #1050-S (T105V1f/g/h, CHIAVE_DETTO_A_VOCE, annulla_via), verdetto integrale:
+
+## VERDETTO: APPROVATO CON RISERVE
+
+Ho revisionato l'intero diff staged del worktree wtv1 (branch `claude/voce-v1-progetto`, HEAD 5d7bbb74): è identico a /tmp/claude-0/-home-user-Gas/bbb95bff-21f7-5fb1-9612-e74ec6e464ca/scratchpad/d1050.diff (sha256 435a33c8…, 5 file, +152/−15) e contiene anche le parti già approvate nella #1049-S. Prima della review ho letto CLAUDE.md §5, lo stato del progetto e la memoria del revisore. Nel diff non c'è slicing della storia né simulazione dell'output dei tool.
+
+**Elementi esaminati**
+- `gas.py:2777` — `annulla_via()` mette `_via_annullato` a True. Rischio esaminato: un'eccezione nel server. È una semplice assegnazione, e in più il chiamante la avvolge in try/except con log.warning (§9). Esito: ok.
+- `gas.py:6803` — anche `_via_voce` richiede che il flag sia spento, letto con getattr e default False. Rischio esaminato: un «Hey Jarvis, vai» che avvia il piano vecchio dopo un seguito non salvato. Il caso è chiuso: il mutante che ignora il flag fa fallire T105V1h. Esito: ok.
+- `gas.py:7348` e `gas.py:2801` — il flag torna False quando c'è una nuova risposta finale a voce (quella che riceve il segno) e dentro `registra_seguito`. Rischio esaminato: un reset mancante. Il mutante sul reset della risposta finale viene preso da T105V1h. Il mutante sul reset in `registra_seguito` invece SOPRAVVIVE. È la direzione sicura: il sì viene negato e il modello rifà il piano. Esito: riserva R-1050S-1.
+- `modules/voice/server.py:1473` — sul ramo serve_attivazione del seguito (`strumento_negato`) il server chiama `annulla_via` con try/except §9. Il mutante che non lo chiama viene preso da `test_v1_seguito_che_chiede_strumento_annulla_il_via` (`tests/test_unit_voice_server.py:4940`). Esito: ok.
+- `modules/voice/server.py:1574` — anche `_via_nel_seguito` rispetta il flag. Il mutante che lo ignora viene preso dallo stesso test (seconda parte: niente RISPOSTA_VIA_SEGUITO). Esito: ok.
+- R-1049S-1: ora T105V1g verifica `_senza_segni_interni` direttamente (`tests/test_unit_kernel.py:13610`). Il mutante che toglie la chiave dai segni interni (`_SEGNI_INTERNI`), che nella #1049 sopravviveva, adesso fa fallire T105V1g. Esito: ok, riserva chiusa.
+- La scelta «un seguito "non per me" non annulla il via» la condivido. Quel parlato era della stanza, quindi il piano detto all'operatore resta valido. Se un cambio di piano viene scambiato per «non per me», Gas non risponde e l'operatore se ne accorge. Il flag vive solo in memoria e un riavvio lo dimentica: è dichiarato nel docstring ed è accettabile come BASSA, perché serve un riavvio proprio tra il seguito e il sì.
+
+**Riserve (tutte BASSE)**
+- **R-1050S-1 BASSA**: il reset del flag in `registra_seguito` (`gas.py:2801`) non è coperto da nessun test, perché il mutante passa. Rimedio: in T105V1h, dopo `annulla_via()`, chiamare `registra_seguito(…, "… Vado?")` e verificare che `chiede_il_via` sia vero e il flag spento.
+- **R-1050S-2 BASSA**: se `registra_seguito` fallisce prima di scrivere nella storia (ritorna False o il server prende un'eccezione, `modules/voice/server.py:1485`), il via non viene annullato. Il seguito ha avuto risposta ma non sta nella storia, quindi resta valido il «Vado?» vecchio: è lo stesso scenario di R-1049S-2, ma sul ramo d'errore. Rimedio semplice: chiamare `annulla_via()` anche quando la registrazione non riesce.
+
+**Test (lanciati uno alla volta, mai in parallelo)**
+- Kernel: 1453 PASS, 0 FAIL.
+- `pytest tests/test_unit_voice_server.py tests/test_unit_telegram_voce.py`: 600 passed.
+- Mutanti: 7 provati, 6 presi, 1 sopravvissuto (il reset in `registra_seguito`, vedi R-1050S-1).
+
+**Non verificato**
+- Comportamento reale sul Mac (server voce, seguito con la TV, riavvio del servizio tra seguito e sì): non riproducibile qui.
+- Concorrenza tra il thread del server che scrive il flag e un turno in corso: non l'ho analizzata. Se scatta, al peggio nega il via, cioè la direzione sicura.
+
+Ho aggiornato e committato la memoria del revisore nel worktree: riga #1050-S più una lezione, commit 49886727, file /tmp/claude-0/-home-user-Gas/bbb95bff-21f7-5fb1-9612-e74ec6e464ca/scratchpad/wtv1/.claude/agents/memoria_revisore.md.
+
+
+Review #1051-S (commit bfd6f0e6 (diff finale)), verdetto integrale:
+
+## VERDETTO: APPROVATO
+
+Ho revisionato l'intero diff staged del worktree wtv1 (branch `claude/voce-v1-progetto`, HEAD 49886727). È identico a /tmp/claude-0/-home-user-Gas/bbb95bff-21f7-5fb1-9612-e74ec6e464ca/scratchpad/d1051.diff (sha256 a5158c19…, 5 file, +181/−16). Comprende tutto quello già approvato nelle #1049-S e #1050-S. Prima ho letto CLAUDE.md §5, lo stato e la memoria del revisore. Nel diff non ci sono slicing della storia né simulazione dei tool.
+
+**Elementi esaminati**
+- `modules/voice/server.py:1497` — `salvato = bool(registra(prompt, result_content))` dentro try/except §9; un'eccezione lascia `salvato` a False. Rischio esaminato: un seguito che ha avuto risposta ma non è entrato nella storia senza che il via venga annullato. Esito: ok.
+- `modules/voice/server.py:1502` — se il seguito non è salvato, il server chiama `annulla_via()` (anche questa in try/except con log.warning, §9). Questo copre tre casi: registra ritorna False, registra solleva un'eccezione, il kernel non ha registra_seguito. Mutante «if False» (con la riga di commento come contesto, per colpire proprio questa riga): preso da `test_v1_seguito_non_salvato_annulla_il_via` (`tests/test_unit_voice_server.py:4964`). Mutante «salvato = True fisso»: preso dallo stesso test. Esito: ok.
+- `tests/test_unit_kernel.py:13632` (T105V1h) — dopo `annulla_via`, un `registra_seguito` con un nuovo «Vado?» deve spegnere il flag e riaprire il via. Il mutante senza il reset in `registra_seguito` (`gas.py:2801`), che nella #1050 sopravviveva, adesso è preso. Esito: ok, R-1050S-1 chiusa.
+- Nota non bloccante, direzione sicura: se `registra_seguito` ritorna False solo perché il salvataggio su disco è fallito, la storia in memoria è già aggiornata ma il via resta annullato. In quel caso il sì viene negato e il modello rifà il piano fino alla prossima risposta a voce. Non apre mai un via senza consenso.
+
+**Test (lanciati in sequenza, niente in parallelo)**
+- Kernel: 1453 PASS, 0 FAIL.
+- `pytest tests/test_unit_voice_server.py tests/test_unit_telegram_voce.py`: 601 passed.
+- Mutanti: i 3 richiesti sono tutti presi. Un primo tentativo del mutante del server era finito per errore sulla riga del warning interno (`if not salvato:` più indentato) e quindi «sopravviveva». L'ho rifatto con il contesto e il diff del mutante conferma che è stata cambiata la riga 1502.
+
+**Non verificato**
+- Il comportamento reale sul Mac (server voce, disco che fallisce durante un seguito): non riproducibile qui.
+- Il ramo «registra solleva un'eccezione» non ha un test dedicato. Passa però dallo stesso `if not salvato`, che il test del kernel finto senza registra_seguito copre.
+
+La memoria del revisore è aggiornata e committata nel worktree: riga #1051-S più 1 lezione, commit b5bbd460. Il file è /tmp/claude-0/-home-user-Gas/bbb95bff-21f7-5fb1-9612-e74ec6e464ca/scratchpad/wtv1/.claude/agents/memoria_revisore.md.
+
+
 ## §5 DELTA TEST DEL MOTORE
 
-- `tests/test_unit_kernel.py` (come script): 1450 PASS, 0 FAIL (esecutore, revisore #1047-S e questa sessione dopo ec45ac28), con il round-trip §7 a più turni T105V1a–e.
-- `tests/test_unit_voice_server.py`: 357 passed, 11 skipped (esecutore); 368 passed (revisore #1047-S).
-- `tests/test_unit_sottofondo.py` + `tests/test_unit_telegram_voce.py` + `tests/test_unit_voice_stt.py`: 803 passed (esecutore).
-- Mutanti: 7 dell'esecutore presi; mutante di R-1047S-1 preso.
+- `tests/test_unit_kernel.py` (come script, in sequenza): 1453 PASS, 0 FAIL dopo bfd6f0e6 (prima 1450): nuovi T105V1f, T105V1g, T105V1h.
+- `tests/test_unit_voice_server.py` + `tests/test_unit_telegram_voce.py`: 601 passed (due test nuovi del server: seguito che chiede uno strumento, seguito non salvato).
+- Prima di bfd6f0e6: `test_unit_sottofondo` + `test_unit_telegram_voce` + `test_unit_voice_stt` 803 passed (esecutore).
+- Mutanti (revisore): #1049-S 4 presi su 5, #1050-S 6 su 7, #1051-S i 3 richiesti tutti presi (i sopravvissuti di prima ora coperti).
 
 ## §6 STATO CI
 
-Nessuna run sul ramo alla scrittura dell'handoff (primo push con il commit di fine-task).
+Su 1d047e8d: unit-suite e handoff-check verdi; verifica-bot failure (V-1 MEDIA, V-2 BASSA), affrontati in bfd6f0e6. Su bfd6f0e6 la CI riparte con il push di fine-task.
 
 ## §7 RISERVE APERTE
 
@@ -132,3 +244,6 @@ Nessuna run sul ramo alla scrittura dell'handoff (primo push con il commit di fi
 - R-1048S-1 BASSA: righe vuote iniziali → «Vado?» detto ma non riconosciuto (sì negato).
 - R-1048S-2 BASSA: senza schermo si dice tutto; un «Vado?» dopo la riga vuota non apre il via (direzione sicura).
 - Non verificato: microfono e Groq veri sul Mac.
+- Bot #542 su acb811f5 V-1 BASSA: «Vado?» cercato in tutta la parte detta, non solo come ultima domanda.
+- Bot #542 su c0df3e28: V-1 BASSA (via consumato prima dei controlli su forte, orario e tetto), V-2 BASSA (complementi liberi in «come va il lavoro»); verifica esterna V-2 BASSA (`_via_voce` senza `_turno_dal_operatore`).
+- `_via_annullato` vive solo in memoria: un riavvio tra il seguito e il sì lo dimentica (BASSA, dichiarata nel docstring).
