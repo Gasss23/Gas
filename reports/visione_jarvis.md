@@ -29,7 +29,7 @@ La versione autorevole delle priorità resta `reports/roadmap.md` §0. Questo fi
 7. Gestisce il business e una flotta di agenti: coordina il lavoro e non lo fa tutto da sola.
 8. Esegue comandi in autonomia: non chiede all'operatore di incollare comandi.
 9. Sicurezza (lezioni dai film):
-   - Karen: di default c'è un comando che uccide tutto subito → per noi il tasto di emergenza (/blocca e «fermati» a voce).
+   - Karen: le modalità pericolose (come l'«Instant Kill») sono spente di default e le sblocca solo il proprietario → per noi i poteri forti spenti di default, più un tasto di emergenza: oggi /ferma e il file STOP; in arrivo /blocca, /sblocca e «fermati» a voce (decisione 5 del 20-12, proposta #534 §8).
    - EDITH: il colpo partito per errore e il furto del controllo → le azioni gravi solo con conferma esplicita, limiti sicuri di partenza, e SOLO l'operatore può comandare Gas.
    - Ultron: niente autonomia senza gabbia, limiti e controllo umano sulle decisioni importanti.
 10. Ovunque: nell'armatura, negli occhiali, al telefono → per noi Mac oggi, telefono (Telegram e voce), poi server h24 (VPS).
@@ -37,7 +37,7 @@ La versione autorevole delle priorità resta `reports/roadmap.md` §0. Questo fi
 ## Come si traduce nella roadmap (ordine V1–V5, roadmap §0)
 
 - V1 Conversazione → progetto: a voce si discute un obiettivo, Gas ne fa un piano e chiede «Vado?» (abilità 1, 7).
-- V2 Esecuzione autonoma con la chiave di sicurezza: gabbia, copia di lavoro, tetto ai token del 20% del limite settimanale al giorno, /blocca (abilità 8, 9).
+- V2 Esecuzione autonoma con la chiave di sicurezza: gabbia, copia di lavoro, tetto ai token dei lavori autonomi di massimo il 20% del limite settimanale al giorno (decisione 4 dell'operatore del 20-12, proposta #534 §8; oggi nel codice c'è il salvavita del 25%, R2 #442, da allineare nella fetta 2), arresto con /ferma e file STOP, più /blocca e «fermati» a voce in arrivo (abilità 8, 9).
 - V3 Report a fine lavoro, con l'avanzamento su richiesta (abilità 2).
 - V4 Protocolli a voce (abilità 6).
 - V5 Avvisi proattivi (abilità 3; rientra in R6).
