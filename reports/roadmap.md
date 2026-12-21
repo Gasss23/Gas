@@ -20,7 +20,7 @@ Le sigle tra parentesi (es. R-203-2) servono solo a ritrovare la voce nei file.
 2. **V2 — Esecuzione autonoma con chiave di sicurezza.** Gas esegue comandi e prova da solo le proprie modifiche in una gabbia (tetti di tempo, memoria, processi, comandi per turno; arresto con file STOP e /ferma; firma solo per cose gravi: cancello, segreti, push, installazioni, azioni verso l'esterno). Proposta in corso (chat autonomia, 19-12). Rientra in R10 + R12.
 3. **V3 — Ci sentiamo a fine lavoro.** Resoconto a voce o su Telegram a progetto finito, controlli intermedi solo se servono, avanzamento in percentuale su richiesta («a che punto sei?»).
 4. **V4 — Protocolli a voce.** Una parola chiave fa partire una serie di azioni preparate («protocollo X»).
-5. **V5 — Avvisi proattivi.** Gas scrive lui quando succede qualcosa che conta (servizio giù, soldi spesi, cliente che guadagna).
+5. **V5 — Avvisi proattivi.** Gas scrive lui quando succede qualcosa che conta (servizio giù, soldi spesi, cliente che guadagna). Rientra in R6. Spirito e abilità da raggiungere: `reports/visione_jarvis.md`.
 6. Poi: personalità più curata, analisi dati sui clienti, server sempre acceso (R5) per averlo ovunque.
 Lezione dai video, vale per tutte: azioni gravi solo con conferma, limiti sicuri di partenza, solo l'operatore può comandare Gas.
 

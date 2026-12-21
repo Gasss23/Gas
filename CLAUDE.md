@@ -2,6 +2,7 @@
 
 ## 1. PROJECT CONTEXT & VISION
 Gas non è un tool di coding, ma un agente AI personale autonomo destinato a girare su VPS (partner strategico di business). L'obiettivo finale è un Jarvis attivo h24 focalizzato su autonomia, interfaccia vocale e marketing. La robustezza (zero crash) conta più della potenza.
+- **Visione (OBBLIGATORIO leggerla, dal 2026-12-21)**: come deve essere Gas (Jarvis/Friday/EDITH, assistenza a 360°, l'operatore decide solo le cose importanti, comandi eseguiti da Gas e dall'agente con tasto di emergenza) sta in `reports/visione_jarvis.md`. Da leggere a inizio di ogni lavoro su voce, autonomia o assistenza.
 
 ## 2. ARCHITECTURE & TECH STACK
 - Language: Python 3.11+ gestito in ambiente virtuale (venv).
