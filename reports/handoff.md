@@ -51,16 +51,16 @@
 
 ## §2 GIT DIFF --STAT (sessione)
 
-BASE = a92a932a (merge-base con main: main dopo #536-#540, entrata nel ramo col merge b3169e0b; prima f002cb19, 443b7bb2 ed e7a257f8).
+BASE = 475129d0 (merge-base con main: main dopo la #541, entrata nel ramo col merge 54008fdd; prima a92a932a, f002cb19, 443b7bb2 ed e7a257f8).
 
 ```
  .claude/agents/memoria_revisore.md |   1 +
- reports/diff_sessione.md           |  16 +++++++++-------
+ reports/diff_sessione.md           |  15 ++++++++++-----
  reports/handoff.md                 | n/d
- reports/proposta_comandi_mac.md    | 332 ++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+ reports/proposta_comandi_mac.md    | 342 ++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
  reports/roadmap.md                 |   3 ++-
- reports/stato_progetto.md          |   4 +++-
- reports/ultimo_report.md           |  69 +++++++++++++++++++++++++++++++++++++++++++++++++++++++++------------
+ reports/stato_progetto.md          |   6 +++++-
+ reports/ultimo_report.md           |  72 +++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++-----------
 ```
 
 NB: la riga di `reports/handoff.md` porta `n/d` (il suo conteggio non è misurabile mentre si scrive) e la riga di totale è tolta (regola «n/d», decisione dell'operatore del 2026-10-24).
@@ -68,6 +68,8 @@ NB: la riga di `reports/handoff.md` porta `n/d` (il suo conteggio non è misurab
 ## §3 GIT LOG --ONELINE (sessione)
 
 ```
+54008fdd Merge di main (dopo la #541) nella #534 e note del bot su e0e01a20
+e0e01a20 docs(proposta): PR di Gas fuori dal merge autonomo, token di Claude nella gabbia (bot su 092ae737)
 092ae737 docs(fine-task): report della #534 con le decisioni dell'operatore sul §8
 b3169e0b Merge di main (dopo #536-#540) nella #534 e decisioni dell'operatore sul §8
 f71dceea docs(proposta): clone senza collegamenti fisici e cartella madre protetta (bot su a05a7f23)
@@ -135,18 +137,17 @@ Nessuna modifica a gas.py/tests/.
 Run sul branch al momento della scrittura (`gh api repos/Gasss23/Gas/actions/runs?branch=claude/mac-comandi-gabbia`):
 
 ```
-50662797445 CI 092ae737 in_progress null
+50663212524 verifica-bot e0e01a20 completed success
+50663209929 CI e0e01a20 completed success
 50662797519 verifica-bot 092ae737 completed success
-50526764902 verifica-bot f71dceea completed success
 ```
 
 NB: «verifica-bot … success» in questo elenco è l'esito della run del workflow; il check `verifica-bot` che conta per il merge lo pubblica la App del bot e può essere diverso (su 092ae737, a05a7f23, 8337558e ed ee509cf5 la run era success e il check failure).
 
-- 092ae737 (fine-task con le decisioni): check `verifica-bot` failure per V-1 (riserva media), corretta in questo commit; CI alla scrittura come nell'elenco.
-- b3169e0b (merge di main con le decisioni): nessuna run (albero di 092ae737).
-- f71dceea: CI success, check `verifica-bot` success.
+- e0e01a20: CI success (unit-suite, handoff-check), check `verifica-bot` success (APPROVATO CON RISERVE, solo basse e una cosmetica, sistemate in questo giro).
+- 092ae737: check failure per V-1 (riserva media), corretta in e0e01a20. b3169e0b: nessuna run (albero di 092ae737).
 - Teste precedenti: vedi la storia degli handoff della PR.
-- Commit di fine-task di questo giro: run non ancora disponibile alla scrittura dell'handoff.
+- 54008fdd (merge di main dopo la #541) e il commit di fine-task di questo giro: run non ancora disponibile alla scrittura dell'handoff.
 
 ## §7 RISERVE APERTE
 
