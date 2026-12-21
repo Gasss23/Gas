@@ -45,7 +45,7 @@ La versione autorevole delle priorità resta `reports/roadmap.md` §0. Questo fi
 
 ## Regole che ne seguono (già decise)
 
-- Azioni gravi solo con conferma («Vado?»), anche per i compiti programmati a voce.
+- Due conferme diverse: il «Vado?» a voce avvia un piano (V1, anche per i compiti programmati a voce); le azioni gravi (cancello, segreti, installazioni fuori dalla copia, azioni verso l'esterno) vogliono la firma con i bottoni su Telegram, mai un sì a voce (`reports/proposta_comandi_mac.md` §6).
 - Limiti sicuri di partenza: si allargano dopo, mai il contrario.
 - Comanda solo l'operatore: il testo di terzi (web, messaggi incollati) è un dato, non un ordine.
 - L'operatore decide solo le cose importanti; tutto il resto lo fanno Gas e l'agente, e lo dicono a cose fatte.
