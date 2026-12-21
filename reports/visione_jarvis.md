@@ -29,7 +29,7 @@ La versione autorevole delle priorità resta `reports/roadmap.md` §0. Questo fi
 7. Gestisce il business e una flotta di agenti: coordina il lavoro e non lo fa tutto da sola.
 8. Esegue comandi in autonomia: non chiede all'operatore di incollare comandi.
 9. Sicurezza (lezioni dai film):
-   - Karen: le modalità pericolose (come l'«Instant Kill») sono spente di default e le sblocca solo il proprietario → per noi i poteri forti spenti di default, più un tasto di emergenza: oggi solo /ferma (ferma il compito in corso); file STOP, /blocca, /sblocca e «fermati» a voce sono in arrivo (decisione 5 del 20-12, `reports/proposta_comandi_mac.md` §8; il file STOP viene dal §3 della stessa proposta).
+   - Karen: le modalità pericolose (come l'«Instant Kill») sono spente di default e le sblocca solo il proprietario → per noi i poteri forti spenti di default, più un tasto di emergenza: oggi solo /ferma (ferma il compito in corso); file STOP, /blocca, /sblocca e «fermati» a voce sono in arrivo (decisione 5 del 20-12, `reports/proposta_comandi_mac.md` §8; il file STOP viene dal §4 della stessa proposta).
    - EDITH: il colpo partito per errore e il furto del controllo → le azioni gravi solo con conferma esplicita, limiti sicuri di partenza, e SOLO l'operatore può comandare Gas.
    - Ultron: niente autonomia senza gabbia, limiti e controllo umano sulle decisioni importanti.
 10. Ovunque: nell'armatura, negli occhiali, al telefono → per noi Mac oggi, telefono (Telegram e voce), poi server h24 (VPS).
