@@ -1,7 +1,7 @@
 # STATO PROGETTO GAS
 
 > Fotografia viva dello stato, aggiornata a fine di ogni task. Sotto le 100 righe (CLAUDE.md §11): qui solo ciò che è vivo.
-> Ultimo aggiornamento: **2026-12-20** (chat CRM: #539 mergiata, politica di WhatsApp verificata, decisioni 30-34, invio automatico con l'API di Meta in preparazione); prima: **2026-12-19** (M1 collegata al Mac: pull a 5942deaf, riavvii, bot Telegram e sottofondo installati come servizi, /clear fatto); poi chat CRM: analisi interna dei bug, #533 (443b7bb2) #536 (6d068b82, dati di un collaboratore tolti dal piano editoriale) e #537 (bcf8d670) mergiate, pull e riavvio del CRM fatti via Remote Control, decisione 29 e proposta WhatsApp/upsell da rivedere; prima: **2026-12-19** (chat CRM: fatti sul Mac del 19-12 pomeriggio sul codice e1388d9b).
+> Ultimo aggiornamento: **2026-12-21** (sotto-chat di M1: PR #534 aggiornata con main dopo la #541, note basse del bot sistemate, requisiti nel §8 della proposta); prima: **2026-12-20** (chat CRM: #539 mergiata, politica di WhatsApp verificata, decisioni 30-34, invio automatico con l'API di Meta in preparazione); prima: **2026-12-19** (M1 collegata al Mac: pull a 5942deaf, riavvii, bot Telegram e sottofondo installati come servizi, /clear fatto); poi chat CRM: analisi interna dei bug, #533 (443b7bb2) #536 (6d068b82, dati di un collaboratore tolti dal piano editoriale) e #537 (bcf8d670) mergiate, pull e riavvio del CRM fatti via Remote Control, decisione 29 e proposta WhatsApp/upsell da rivedere; prima: **2026-12-19** (chat CRM: fatti sul Mac del 19-12 pomeriggio sul codice e1388d9b).
 > Roadmap: `reports/roadmap.md`. Storico, finding chiusi e riserve vecchie per esteso: `reports/stato_storico.md`. Notizie tra le chat: `reports/bacheca.md`.
 > Regola di scrittura: una riga per voce, al massimo 2-3 righe di schermo; il dettaglio va nell'handoff della PR e, quando invecchia, nello storico.
 
@@ -101,6 +101,7 @@
   - #538 (97e64615, 19-12) CRM: proposta WhatsApp con l'invio a scaglioni (decisione 4) e rimandi corretti (solo documenti);
   - #540 (c8c6c9fc, 20-12) Roadmap: priorità dell'operatore del 20-12 (voce → progetto → autonomia, V1-V5), da un'altra chat (solo documenti);
   - #539 (a92a932a, 20-12) CRM: politica di WhatsApp verificata, decisioni 30-31, profili di altri due collaboratori tolti, bug delle altre zone assegnati a M1 (solo documenti);
+  - #541 (475129d0, 20-12) CRM: decisioni 32-34 e guida per l'invio automatico con l'API di Meta (solo documenti);
   Sul Mac il codice è a 5942deaf (pull fatto da M1 il 19-12 ~16:40 UTC, main con #503–#530): server voce, ascolto e CRM riavviati, bot Telegram (`com.gas.telegram`) e sottofondo (`com.gas.sottofondo`) installati come servizi, /clear fatto; vedi «Fatti sul Mac».
 - **Cervello**: «Sempre Opus» acceso di default (`GAS_SOLO_OPUS`, PR #397): ciò che l'operatore scrive o dice va solo a Claude Opus con `claude -p` (R2 via B, acceso sul Mac dal 27-10); col forte fermo Gas si ferma e lo dice. La cascata gratuita vale solo con `GAS_SOLO_OPUS=0`.
 - **R7 Direttore v2**: fette 1-5 fatte; fetta 6 nella PR #488 (mergiata il 18-12, 83df60eb): se un turno del compito in sottofondo finisce le 10 chiamate al modello a metà piano e ha segnato almeno un passo, il compito continua in un turno nuovo dal primo passo da fare (al più `GAS_SOTTOFONDO_CONTINUAZIONI`, default 2, tetto 5); nella #490, impilata, `in_sottofondo` anche da Telegram e terminale. Ripresa dopo un crash (#364) e al boot (#398), stato dei lavori ricorrenti del giro di notte (#399), tetti di tempo duri del sottofondo (#402) e del giro di notte (#408, #427), piano a passi scritto dal forte con `segna_passo` (#426, #431).
@@ -115,6 +116,8 @@
 
 ## PR aperte
 
+- **#534** (`claude/mac-comandi-gabbia`, sotto-chat di M1, 19-21 dicembre): proposta scritta, senza codice, `reports/proposta_comandi_mac.md`; decisioni dell'operatore del 20-12 nel §8 (decisione 16 qui sotto). Verdetto del bot APPROVATO CON RISERVE, solo basse; la cronologia dei giri del bot è nell'handoff. Requisiti per le fette nel §8: modalità «solo elenco» del proxy con tetti suoi (V-1 del bot su e0e01a20), push e PR di notte col tetto di R10 (V-3). Note basse per la fetta 2 (bot su f71dceea): chi toglie la cartella vuota della copia. Merge: M1 (merge autonomo esteso).
+- **#542, #543**: aperte su GitHub (verificato via API il 21-12), di altre chat; dettagli nei loro rami.
 - **#413** (codex) sito TradeGasFX, solo documenti, ferma da novembre.
 
 ## Problemi dell'ambiente
@@ -144,6 +147,7 @@
 13. Le altre aperte (allarme sul telefono, voce da scegliere, lezioni #4-#6, GDPR…): `reports/roadmap.md` §6.
 15. Compiti a orario (#518, R-1041-5): **DECISA da M1 il 18-12, applicata nella #519**. Testo di M1 (messaggio a questa sotto-chat): «(a) un compito a orario partito con più di 6 ore di ritardo non parte: va chiuso «ko» con un avviso «saltato: ora passata da N ore, rimettilo se serve»; (b) aggiungi /togli <numero> per togliere un solo compito, dalla coda o a orario, solo dall'operatore. Mettile nella prossima fetta, non nella #518, e registra la decisione nello stato.» L'operatore può cambiarla.
 14. Titoli dei compiti in sottofondo nel messaggio del mattino (#516, review #1038 R-1038-1): oggi solo numeri, per la regola della lista bianca del 10-12 (il titolo lo scrive il modello). Mostrare i titoli dei compiti puliti sarebbe un'eccezione a quella regola: decide l'operatore (M1 ha confermato i soli numeri il 18-12).
+16. **Comandi sul Mac in una gabbia — DECISA dall'operatore il 20-12** (chat M1, riportata da M1; dettagli e conseguenze in `reports/proposta_comandi_mac.md` §8): (1) Seatbelt più utente macOS separato adesso, poi il server (R5); (2) solo nella copia; (3) rete filtrata: solo GitHub, registri dei pacchetti e documentazione; (4) nessun tetto per comando né per turno, unico tetto i token al giorno al 20% del limite settimanale, più l'arresto di un comando fermo da un'ora senza output; (5) `/blocca` e `/sblocca`, «fermati» a voce; (6) token GitHub di Gas che può solo aprire PR, `main` col lucchetto (scelta di M1 su delega); (7) `manutenzione` com'è; (8) di notte lavora forte, solo nella copia; (9) strada B (`claude -p` nella copia) subito. Punti aperti per M1 (nel §8): installazioni dentro la copia; salvavita al 20% per tutto Gas o solo qui; protezione contro gli errori (limite di processi e tetto di memoria alto); «solo PR» non si ottiene coi soli permessi di GitHub: serve un fork di un account di Gas o la regola «Restrict updates»; le PR aperte da Gas fuori dal merge autonomo di CLAUDE.md §10, sempre al «mergia» dell'operatore (regola proposta, da confermare). Dati del Mac verificati da M1 il 20-12: macOS 27.2.1, arm64, `/usr/bin/sandbox-exec` presente.
 
 ## Riserve aperte (sintesi)
 
