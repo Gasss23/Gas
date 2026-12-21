@@ -18,10 +18,13 @@ Decisione presa (M1 su delega dell'operatore, 21-12): a voce anche i compiti a o
 - **Riga «Priorità dell'operatore V1-V5» nello stato (bot #540 V-2)**: `FATTA`.
 - **Bot #542 su 1d047e8d, V-1 MEDIA (piano cambiato nel seguito perso)**: `NON RIPRODOTTA` nella forma descritta — il seguito rivolto a Gas entra nella storia (`registra_seguito`) e con un seguito in finestra in_sottofondo va alla firma (T105V1f). Il residuo (seguito con risposta ma non salvato) `CHIUSO`: `annulla_via()` (T105V1h, due test del server) — commit bfd6f0e6.
 - **Bot #542 V-2 BASSA («Vado?» scritto a testo apriva il via)**: `FATTA` — conta solo la risposta detta a voce (`CHIAVE_DETTO_A_VOCE`, T105V1g).
+- **Bot #542 su 8de18abb, V-1 MEDIA («a che punto sei?» nel seguito saltava il filtro della stanza)**: `FATTA` — risposta dal codice solo con la parola di attivazione (8f3a12e0, test del server).
+- **Bot #542 su 8de18abb, V-2 BASSA («ok grazie», «bene» valevano come sì)**: `FATTA` — niente «grazie», «bene» solo in «va bene».
+- **Conflitti con main**: `FATTA` — merge di main (solo reports e memoria del revisore).
 
-Review: #1047-S APPROVATO CON RISERVE (R-1047S-1 corretta; R-1047S-2/3/4 BASSE); #1048-S APPROVATO CON RISERVE (R-1048S-1/2 BASSE, direzione sicura); #1049-S e #1050-S APPROVATO CON RISERVE (R-1049S-1/2, R-1050S-1/2 tutte corrette); #1051-S APPROVATO.
+Review: #1047-S APPROVATO CON RISERVE (R-1047S-1 corretta; R-1047S-2/3/4 BASSE); #1048-S APPROVATO CON RISERVE (R-1048S-1/2 BASSE, direzione sicura); #1049-S e #1050-S APPROVATO CON RISERVE (R-1049S-1/2, R-1050S-1/2 tutte corrette); #1051-S APPROVATO; #1052-S APPROVATO CON RISERVE (R-1052S-1/2 BASSE, nello stato).
 
-Test: tests/test_unit_kernel.py 1453 PASS dopo bfd6f0e6 (round-trip §7 a più turni T105V1a–h); voice_server + telegram_voce 601 passed dopo bfd6f0e6; prima: test_unit_voice_server 357 passed, 11 skipped (esecutore) / 368 passed (revisore); sottofondo + telegram_voce + voice_stt 803 passed. 7 mutanti presi (esecutore) + 1 (R-1047S-1).
+Test: tests/test_unit_kernel.py 1453 PASS dopo bfd6f0e6 (round-trip §7 a più turni T105V1a–h); voice_server + telegram_voce 602 passed dopo 8f3a12e0; prima: test_unit_voice_server 357 passed, 11 skipped (esecutore) / 368 passed (revisore); sottofondo + telegram_voce + voice_stt 803 passed. 7 mutanti presi (esecutore) + 1 (R-1047S-1).
 
 ## Anomalie
 
