@@ -1468,6 +1468,14 @@ class VoiceHandler(BaseHTTPRequestHandler):
             return
 
         if is_audio and self._seguito() and strumento_negato:
+            # R-1049S-2: il seguito chiedeva di fare qualcosa (forse un piano cambiato) e non entra
+            # nella storia: il «Vado?» di prima non vale più
+            annulla = getattr(self.kernel, "annulla_via", None)
+            if callable(annulla):
+                try:
+                    annulla()
+                except Exception as exc:  # §9
+                    log.warning("annulla_via eccezione: %s", type(exc).__name__)
             self._rispondi_senza_turno(RISPOSTA_SERVE_ATTIVAZIONE, "serve_attivazione")
             return
 
@@ -1483,12 +1491,23 @@ class VoiceHandler(BaseHTTPRequestHandler):
             # Gas entra nella storia vera (il turno effimero non l'ha scritta), così il
             # seguito dopo lo ricorda. Il generatore è già chiuso: storia vera ripristinata.
             registra = getattr(self.kernel, "registra_seguito", None)
+            salvato = False
             if callable(registra):
                 try:
-                    if not registra(prompt, result_content):
+                    salvato = bool(registra(prompt, result_content))
+                    if not salvato:
                         log.warning("seguito rivolto a Gas non salvato nella storia")
                 except Exception as exc:  # §9: la risposta parte lo stesso
                     log.warning("registra_seguito eccezione: %s", exc)
+            if not salvato:
+                # R-1050S-2: seguito con risposta ma forse non nella storia: il «Vado?» di prima
+                # non vale più (come R-1049S-2)
+                annulla = getattr(self.kernel, "annulla_via", None)
+                if callable(annulla):
+                    try:
+                        annulla()
+                    except Exception as exc:  # §9
+                        log.warning("annulla_via eccezione: %s", type(exc).__name__)
 
         # Fetta 3.2: compiti in sottofondo finiti, solo nei turni a voce di attivazione
         finiti = self._compiti_finiti() if (is_audio and not self._seguito()) else ""
@@ -1562,7 +1581,8 @@ class VoiceHandler(BaseHTTPRequestHandler):
         «Vado?». Fail-safe §9: False."""
         try:
             from gas import chiede_il_via, e_si_al_via
-            return e_si_al_via(prompt) and chiede_il_via(getattr(self.kernel, "history", None))
+            return (e_si_al_via(prompt) and chiede_il_via(getattr(self.kernel, "history", None))
+                    and not getattr(self.kernel, "_via_annullato", False))
         except Exception as exc:
             log.warning("controllo del via nel seguito non riuscito: %s", type(exc).__name__)
             return False

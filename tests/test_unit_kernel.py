@@ -13107,7 +13107,8 @@ try:
         _k105 = kernel_tmp()
         # V1 (20-12): a voce in_sottofondo parte solo col sì al «Vado?» della risposta prima
         _k105.history = [{"role": "user", "content": "confronta le offerte"},
-                         {"role": "assistant", "content": "Cerco tre offerte e le confronto. Vado?"}]
+                         {"role": "assistant", "content": "Cerco tre offerte e le confronto. Vado?",
+                          gas.CHIAVE_DETTO_A_VOCE: True}]
         gas.ClaudeCliClient = _cli105([
             {"testo": "", "chiamate": [{"nome": "in_sottofondo",
                                         "argomenti": {"compito": "COMPITO-105 confronta tre offerte"}}]},
@@ -13523,7 +13524,8 @@ try:
               _avv1 + " | " + _codav1)
         # d) «sì, ma…» non è un sì; il sì senza «Vado?» prima non basta; a testo niente cambio
         _kd = kernel_tmp()
-        _kd.history = [{"role": "user", "content": "x"}, {"role": "assistant", "content": "Piano. Vado?"}]
+        _kd.history = [{"role": "user", "content": "x"}, {"role": "assistant", "content": "Piano. Vado?",
+                                                         gas.CHIAVE_DETTO_A_VOCE: True}]
         gas.ClaudeCliClient = _cliv1([
             {"testo": "", "chiamate": [{"nome": "in_sottofondo", "argomenti": {"compito": "d"}}]},
             {"testo": "Cambio il passo 2. Vado?", "chiamate": []}])
@@ -13551,16 +13553,91 @@ try:
                                                "Sì.", "d’accordo, parti"))
               and not any(gas.e_si_al_via(t) for t in ("no", "sì ma cambia", "grazie", "dai",
                                                        "non vai", "", None, "sì " * 7))
-              and gas.chiede_il_via([{"role": "assistant", "content": "A, B. Vado?"}])
-              and not gas.chiede_il_via([{"role": "assistant", "content": "Vado?"},
+              and gas.chiede_il_via([{"role": "assistant", "content": "A, B. Vado?", gas.CHIAVE_DETTO_A_VOCE: True}])
+              # V-2 bot #542: un «Vado?» scritto in un turno a testo (senza il segno) non conta
+              and not gas.chiede_il_via([{"role": "assistant", "content": "A, B. Vado?"}])
+              and not gas.chiede_il_via([{"role": "assistant", "content": "Vado?", gas.CHIAVE_DETTO_A_VOCE: True},
                                          {"role": "user", "content": "x"}])
               and not gas.chiede_il_via([{"role": "assistant", "content": "Fatto."}])
               # R-1047S-1: «Vado?» solo nel dettaglio a schermo (dopo la riga vuota) non conta
-              and not gas.chiede_il_via([{"role": "assistant",
+              and not gas.chiede_il_via([{"role": "assistant", gas.CHIAVE_DETTO_A_VOCE: True,
                                           "content": "Ti leggo i risultati?\n\nDettaglio. Vado?"}])
-              and gas.chiede_il_via([{"role": "assistant",
+              and gas.chiede_il_via([{"role": "assistant", gas.CHIAVE_DETTO_A_VOCE: True,
                                       "content": "Passo 1, passo 2. Vado?\n\nDettaglio."}])
               and not gas.chiede_il_via(None))
+        # f) V-1 bot #542 su 1d047e8d: un turno di seguito (senza «Hey Jarvis») tra il «Vado?»
+        # e il sì. Il seguito rivolto a Gas entra nella storia (registra_seguito, chiamato dal
+        # server): il modello vede il piano cambiato nel seguito, il via vale per quel «Vado?»
+        # e, con un seguito in finestra (dati della stanza), in_sottofondo passa comunque dalla
+        # firma su Telegram col testo del compito (qui il token manca: firma negata, niente in
+        # coda). Un seguito che non richiede «Vado?» chiude il via vecchio.
+        _kf = kernel_tmp()
+        _kf.history = [{"role": "user", "content": "trova fornitori"},
+                       {"role": "assistant", "content": "Cerco fornitori a Torino. Vado?",
+                        gas.CHIAVE_DETTO_A_VOCE: True}]
+        _kf.registra_seguito("no, fai Milano", "Cerco fornitori a Milano. Vado?")
+        _viaf = gas.chiede_il_via(_kf.history)
+        _regv1.clear()
+        gas.ClaudeCliClient = _cliv1([
+            {"testo": "", "chiamate": [{"nome": "in_sottofondo",
+                                        "argomenti": {"compito": "Fornitori a Milano"}}]},
+            {"testo": "Parto.", "chiamate": []}])
+        _evf = list(_kf.run_turn("vai", cervello="forte", voce=True, mittente_operatore=True))
+        _vistof = " ".join(str(s) for s in _regv1)
+        _resf = _sottofondov1(_evf)
+        _kg = kernel_tmp()
+        _kg.history = [{"role": "user", "content": "trova fornitori"},
+                       {"role": "assistant", "content": "Cerco fornitori a Torino. Vado?",
+                        gas.CHIAVE_DETTO_A_VOCE: True}]
+        _kg.registra_seguito("aspetta, ci penso", "Va bene, aspetto.")
+        check("T105V1f seguito tra «Vado?» e sì: il modello vede il piano cambiato, in_sottofondo "
+              "passa dalla firma (niente in coda senza), un seguito senza «Vado?» chiude il via",
+              _viaf and len(_resf) == 1 and _resf[0].get("cancello") == "negata"
+              and _resf[0]["output"] != gas.VIA_VOCE_MANCANTE
+              and "Milano" in _vistof and len(_avviativ1) == 2
+              and not gas.chiede_il_via(_kg.history),
+              str(_evf)[:300])
+        # g) V-2 bot #542: un «Vado?» scritto in un turno a testo non apre il via a un sì
+        # vocale dopo; lo stesso «Vado?» detto in un turno a voce porta il segno
+        _kh = kernel_tmp()
+        gas.ClaudeCliClient = _cliv1([{"testo": "Cerco fornitori. Vado?", "chiamate": []}])
+        list(_kh.run_turn("trova fornitori", cervello="forte", mittente_operatore=True))
+        _testo_segnato = bool(_kh.history[-1].get(gas.CHIAVE_DETTO_A_VOCE))
+        gas.ClaudeCliClient = _cliv1([
+            {"testo": "", "chiamate": [{"nome": "in_sottofondo", "argomenti": {"compito": "h"}}]},
+            {"testo": "ok", "chiamate": []}])
+        _evh = list(_kh.run_turn("sì", cervello="forte", voce=True, mittente_operatore=True))
+        check("T105V1g «Vado?» scritto a testo: nessun segno, il sì a voce dopo è negato; a voce "
+              "la risposta ha il segno (T105V1a/b) e il segno non va ai provider",
+              not _testo_segnato
+              and [e["output"] for e in _sottofondov1(_evh)] == [gas.VIA_VOCE_MANCANTE]
+              and _kv1.history and any(m.get(gas.CHIAVE_DETTO_A_VOCE) for m in _kv1.history)
+              # R-1049S-1: la chiave viene tolta prima dei provider (anche in formato chat)
+              and gas._senza_segni_interni([{"role": "assistant", "content": "a",
+                                             gas.CHIAVE_DETTO_A_VOCE: True}])
+              == [{"role": "assistant", "content": "a"}],
+              str(_evh)[:200])
+        # h) R-1049S-2: un seguito con risposta ma non scritto nella storia (serve «Hey
+        # Jarvis») annulla il via del «Vado?» vecchio; una risposta nuova a voce lo riapre
+        _ki = kernel_tmp()
+        _ki.history = [{"role": "user", "content": "trova fornitori"},
+                       {"role": "assistant", "content": "Cerco a Torino. Vado?",
+                        gas.CHIAVE_DETTO_A_VOCE: True}]
+        _ki.annulla_via()
+        gas.ClaudeCliClient = _cliv1([
+            {"testo": "", "chiamate": [{"nome": "in_sottofondo", "argomenti": {"compito": "i"}}]},
+            {"testo": "Prima dimmi la città. Cerco a Milano. Vado?", "chiamate": []}])
+        _evi = list(_ki.run_turn("vai", cervello="forte", voce=True, mittente_operatore=True))
+        _riaperto = (not getattr(_ki, "_via_annullato", True)) and gas.chiede_il_via(_ki.history)
+        # R-1050S-1: anche un seguito salvato con un «Vado?» nuovo riapre il via
+        _ki.annulla_via()
+        _ki.registra_seguito("fai Genova", "Cerco a Genova. Vado?")
+        _riaperto = _riaperto and not _ki._via_annullato and gas.chiede_il_via(_ki.history)
+        check("T105V1h via annullato dopo un seguito non salvato: il sì è negato; la risposta "
+              "nuova a voce col «Vado?» lo riapre",
+              [e["output"] for e in _sottofondov1(_evi)] == [gas.VIA_VOCE_MANCANTE]
+              and _riaperto and len(_avviativ1) == 2,
+              str(_evi)[:200])
     finally:
         gas.ClaudeCliClient, _sfv1.avvia, _sfv1.notifica_possibile = _origv1, _avviav1, _notifv1
         if _savedv1 is None:

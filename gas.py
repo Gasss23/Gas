@@ -1552,7 +1552,12 @@ CHIAVE_NON_OPERATORE = "non_operatore"
 # un inoltro né un altro membro: contamina solo finché è nella finestra mobile (come nella
 # #505), non per tutta la sessione. Anche questa chiave non va ai provider.
 CHIAVE_MODIFICATO = "modificato_operatore"
-_SEGNI_INTERNI = (CHIAVE_SEGUITO_VOCE, CHIAVE_NON_OPERATORE, CHIAVE_MODIFICATO)
+# V-2 bot #542 (V1): la risposta di Gas data in un turno a voce (attivazione o seguito) porta
+# questa chiave: solo un «Vado?» DETTO a voce apre il via; uno scritto in un turno a testo no.
+# Non va ai provider.
+CHIAVE_DETTO_A_VOCE = "detto_a_voce"
+_SEGNI_INTERNI = (CHIAVE_SEGUITO_VOCE, CHIAVE_NON_OPERATORE, CHIAVE_MODIFICATO,
+                  CHIAVE_DETTO_A_VOCE)
 # M1 (18-12): detto UNA volta all'operatore quando la sessione diventa contaminata
 AVVISO_SESSIONE_CONTAMINATA = ("⚠ Da ora le azioni incerte vanno alla firma: nella conversazione "
                                "c'è un messaggio inoltrato o di un altro membro della chat. "
@@ -1605,13 +1610,16 @@ def e_si_al_via(testo: Any) -> bool:
 
 
 def chiede_il_via(storia: Any) -> bool:
-    """V1: vero se l'ultimo messaggio della storia è una risposta di Gas che chiede «Vado?»
-    (nessun messaggio dell'operatore dopo). Mai eccezioni."""
+    """V1: vero se l'ultimo messaggio della storia è una risposta di Gas DETTA a voce
+    (`CHIAVE_DETTO_A_VOCE`) che chiede «Vado?» (nessun messaggio dell'operatore dopo). Mai
+    eccezioni."""
     try:
         for m in reversed(storia or []):
             if not isinstance(m, dict) or m.get("role") == "tool":
                 continue
             if m.get("role") != "assistant":
+                return False
+            if not m.get(CHIAVE_DETTO_A_VOCE):  # V-2 bot #542: solo un «Vado?» detto a voce
                 return False
             testo = m.get("content")
             if isinstance(testo, str) and testo.strip():
@@ -2766,6 +2774,13 @@ class GasKernel:
         if name: entry["name"] = name
         self.history.append(entry)
 
+    def annulla_via(self) -> None:
+        """R-1049S-2 (V1): un seguito a cui Gas ha risposto senza scriverlo nella storia (per
+        esempio «ripetimelo dicendo prima Hey Jarvis») può aver cambiato il piano: il «Vado?»
+        rimasto nella storia non vale più finché Gas non dà una risposta nuova a voce. Solo in
+        memoria (un riavvio lo dimentica). Mai eccezioni."""
+        self._via_annullato = True
+
     def registra_seguito(self, domanda: str, risposta: str) -> bool:
         """V15 punto 1 (sì dell'operatore via M1, 6 nov; V-1 (a) bot #339): un turno di
         seguito (effimero) che il chiamante ha giudicato RIVOLTO a Gas entra nella storia vera
@@ -2782,6 +2797,8 @@ class GasKernel:
             # R-682-1-M2: segnati, così i turni che li hanno in finestra vanno solo al forte
             self.history[-2][CHIAVE_SEGUITO_VOCE] = True
             self.history[-1][CHIAVE_SEGUITO_VOCE] = True
+            self.history[-1][CHIAVE_DETTO_A_VOCE] = True  # V1: il seguito è sempre a voce
+            self._via_annullato = False  # R-1049S-2: una risposta nuova, il via la segue
             return self._save_history(fine_turno=True)
         except Exception as e:
             logging.warning("registra_seguito: storia non aggiornata: %s", e)
@@ -6782,7 +6799,8 @@ class GasKernel:
         # V1 (sotto-chat di M1, 20-12): a voce in_sottofondo solo se QUESTO messaggio
         # dell'operatore è un sì al «Vado?» dell'ultima risposta di Gas (lo decide il codice)
         self._via_voce = bool(self._turno_voce and self._turno_sottofondo
-                              and e_si_al_via(user_prompt) and chiede_il_via(self.history))
+                              and e_si_al_via(user_prompt) and chiede_il_via(self.history)
+                              and not getattr(self, "_via_annullato", False))
         self._turno_dal_operatore = mittente_operatore is True
         self._turno_non_operatore = mittente_operatore is False
         self._turno_modificato = bool(messaggio_modificato) and self._turno_non_operatore
@@ -7325,6 +7343,9 @@ class GasKernel:
                             # continua il loop per ottenere la risposta finale
                         elif msg.content:
                             self._add_to_history("assistant", content=msg.content)
+                            if getattr(self, "_turno_voce", False):  # V-2 bot #542
+                                self.history[-1][CHIAVE_DETTO_A_VOCE] = True
+                                self._via_annullato = False  # R-1049S-2
                             _salva()
                             _turno_provider = name  # Fetta B: provider che ha prodotto la risposta
                             _turno_final = True

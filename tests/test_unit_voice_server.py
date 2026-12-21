@@ -1231,7 +1231,8 @@ def test_v7b_frasi_parlate_ricompongono_la_parte_parlata():
 
 def _voce_a_pezzi(kernel_testo, sintesi, formato="audio+testo+pezzi", chiave="k", turni=None,
                   trascrizione="Gas, dimmi", prompt_testo=None, root=None, intestazioni=None,
-                  tts=None, anticipi=None, storia=None):
+                  tts=None, anticipi=None, storia=None, finale_extra=None, kernel_out=None,
+                  via_annullato=False):
     """Server voce vero con kernel e servizi finti; ritorna (content-type, righe, mock della
     sintesi). `storia`: la cronologia del kernel finto (V1, il «Vado?» di Gas).
     `turni` (lista) riceve i kw di ogni run_turn (V10: quale istruzione arriva).
@@ -1248,11 +1249,18 @@ def _voce_a_pezzi(kernel_testo, sintesi, formato="audio+testo+pezzi", chiave="k"
             if anticipi is not None and kw.get("su_testo_voce"):
                 for t, finito in anticipi:  # voce rapida: testo in anticipo dal forte
                     kw["su_testo_voce"](t, finito)
-            yield {"type": "final", "content": kernel_testo}
+            yield {"type": "final", "content": kernel_testo, **(finale_extra or {})}
+
+        def annulla_via(self):  # R-1049S-2
+            self._via_annullato = True
 
     class _H(VoiceHandler):
         pass
     _H.kernel = _K()
+    if via_annullato:  # R-1049S-2
+        _H.kernel._via_annullato = True
+    if kernel_out is not None:
+        kernel_out.append(_H.kernel)
     if root is not None:  # fetta 3.2: cartella dei compiti in sottofondo
         _H.kernel.root = root
     if storia is not None:  # V1 (20-12)
@@ -4929,12 +4937,51 @@ def test_v1_a_che_punto_sei_errore_non_rompe(tmp_path, monkeypatch):
     assert turni == [] and "Non riesco a leggere lo stato dei compiti" in detto
 
 
+def test_v1_seguito_che_chiede_strumento_annulla_il_via(tmp_path):
+    """R-1049S-2: un seguito che chiedeva uno strumento (risposta «ripetimelo con Hey Jarvis»,
+    niente storia) annulla il via del «Vado?» di prima; poi un «sì» nel seguito non riceve più
+    la risposta del via ma va per la strada di sempre."""
+    from gas import CHIAVE_DETTO_A_VOCE
+    from modules.voice.server import RISPOSTA_SERVE_ATTIVAZIONE, RISPOSTA_VIA_SEGUITO
+    storia = [{"role": "user", "content": "x"},
+              {"role": "assistant", "content": "Cerco a Torino. Vado?", CHIAVE_DETTO_A_VOCE: True}]
+    kernel = []
+    ct, righe, tts = _voce_a_pezzi("Faccio Milano.", lambda frase, k, v: frase.encode(),
+                                   trascrizione="no, fai Milano e parti", root=tmp_path,
+                                   intestazioni={"X-Gas-Seguito": "1"}, storia=storia,
+                                   finale_extra={"strumento_negato": True}, kernel_out=kernel)
+    assert " ".join(c.args[0] for c in tts.call_args_list) == RISPOSTA_SERVE_ATTIVAZIONE
+    assert kernel[0]._via_annullato is True
+    turni = []
+    ct, righe, tts = _voce_a_pezzi("Dimmi pure.", lambda frase, k, v: frase.encode(),
+                                   trascrizione="Sì.", root=tmp_path,
+                                   intestazioni={"X-Gas-Seguito": "1"}, storia=storia,
+                                   turni=turni, via_annullato=True)
+    assert len(turni) == 1
+    assert RISPOSTA_VIA_SEGUITO not in " ".join(c.args[0] for c in tts.call_args_list)
+
+
+def test_v1_seguito_non_salvato_annulla_il_via(tmp_path):
+    """R-1050S-2: un seguito rivolto a Gas con risposta che non entra nella storia (qui il
+    kernel finto non sa registrarlo) annulla il via del «Vado?» di prima."""
+    from gas import CHIAVE_DETTO_A_VOCE
+    storia = [{"role": "user", "content": "x"},
+              {"role": "assistant", "content": "Cerco a Torino. Vado?", CHIAVE_DETTO_A_VOCE: True}]
+    kernel = []
+    _voce_a_pezzi("Va bene, Milano.", lambda frase, k, v: frase.encode(),
+                  trascrizione="meglio Milano", root=tmp_path,
+                  intestazioni={"X-Gas-Seguito": "1"}, storia=storia, kernel_out=kernel)
+    assert getattr(kernel[0], "_via_annullato", False) is True
+
+
 def test_v1_si_nel_seguito_dopo_vado_dice_come_partire(tmp_path):
     """V1: nel seguito (niente strumenti, scelta A dell'operatore) il «sì» al «Vado?» non avvia
     niente e non sparisce come frammento: risposta fissa con la parola di attivazione."""
     from modules.voice.server import RISPOSTA_VIA_SEGUITO
+    from gas import CHIAVE_DETTO_A_VOCE
     storia = [{"role": "user", "content": "x"},
-              {"role": "assistant", "content": "Cerco, confronto e scelgo. Vado?"}]
+              {"role": "assistant", "content": "Cerco, confronto e scelgo. Vado?",
+               CHIAVE_DETTO_A_VOCE: True}]
     turni = []
     ct, righe, tts = _voce_a_pezzi("x", lambda frase, k, v: frase.encode(), trascrizione="Sì.",
                                    root=tmp_path, intestazioni={"X-Gas-Seguito": "1"},
