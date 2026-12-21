@@ -36,7 +36,7 @@ La versione autorevole delle priorità resta `reports/roadmap.md` §0. Questo fi
 
 ## Come si traduce nella roadmap (ordine V1–V5, roadmap §0)
 
-- V1 Conversazione → progetto: a voce si discute un obiettivo, Gas ne fa un piano e chiede «Vado?» (abilità 1, 7).
+- V1 Conversazione → progetto: a voce si discute un obiettivo, Gas ne fa un piano e chiede «Vado?» (abilità 1; dell'abilità 7 solo la parte di piano).
 - V2 Esecuzione autonoma con la chiave di sicurezza: gabbia, copia di lavoro, tetto ai token di massimo il 20% del limite settimanale al giorno (decisione 4 dell'operatore del 20-12, scritta nella proposta #534 §8, non ancora mergiata; resta da decidere se vale per tutto Gas o solo per i lavori autonomi; oggi nel codice c'è il salvavita del 25%, R2 #442), arresto oggi con /ferma, poi file STOP, /blocca e «fermati» a voce (abilità 8, 9).
 - V3 Report a fine lavoro, con l'avanzamento su richiesta (abilità 2).
 - V4 Protocolli a voce (abilità 6).
