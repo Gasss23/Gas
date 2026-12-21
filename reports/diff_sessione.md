@@ -1,15 +1,19 @@
-# Diff di sessione — 2026-12-19/20 — proposta: comandi sul Mac in una gabbia (PR #534)
+# Diff di sessione — 2026-12-21 — gabbia dei comandi sul Mac, fetta 2a (PR #544)
 
-File toccati (`git diff --stat 475129d0..HEAD`, base = main dopo la #541, entrata nel ramo col merge 54008fdd; prima a92a932a, f002cb19, 443b7bb2 e e7a257f8):
+File toccati (`git diff --stat bb472038..HEAD`):
 
-- `reports/proposta_comandi_mac.md` (nuovo): proposta della fetta 1. Contiene opzioni della gabbia, raccomandazione, tetti, chiave di arresto, cosa resta a firma, prove nella copia, fette e decisioni; corretta dopo i verdetti del bot (manutenzione, fuga dei processi, notte; poi copia e venv con l'utente separato, regola `sudo`, diff scritto dentro la gabbia; infine regole di sicurezza tra Gas e la copia, impronta del diff alla firma, clone senza collegamenti fisici e cartella madre protetta).
-- `reports/stato_progetto.md`: riga della PR #534 tra le aperte, decisione 16, intestazione; dopo il merge di main: #533, #535 e #536-#540 tra le mergiate, passo sul Mac per la #533, decisione 16 DECISA il 20-12.
-- `reports/roadmap.md`: voce «Comandi sul Mac in una gabbia» in R10 e priorità V2, con le decisioni del 20-12.
+- `modules/gabbia/__init__.py` (nuovo): argv della gabbia, copia con id casuale passata al gruppo, sonda vera fail-closed.
+- `scripts/gabbia/gabbia.sb` (nuovo): profilo Seatbelt. Parte da «tutto vietato», non legge `/Users` né le chiavi, scrive solo nella copia, rete chiusa.
+- `scripts/gabbia/installa.sh` (nuovo): gruppo, utente separato, cartella madre, profilo di root, regola sudo controllata.
+- `scripts/gabbia/LEGGIMI.md` (nuovo): passi per M1 sul Mac, cosa prova la sonda, come togliere tutto.
+- `gas.py`: riga «Gabbia Mac» nel doctor.
+- `tests/test_unit_gabbia.py` (nuovo): test della gabbia con sudo, utenti e sandbox-exec finti.
+- `.github/workflows/ci.yml`: passo della suite nuova.
+- `.claude/perimetro_review.txt`: `scripts/gabbia/` nel perimetro.
+- `.gitignore`: file civetta della sonda.
+- `.claude/agents/memoria_revisore.md`: righe #1071, #1072, #1073.
+- `reports/proposta_comandi_mac.md`: gruppo condiviso, fetta 2 divisa in 2a e 2b, requisito del token GitHub solo nel kernel, frasi corrette.
+- `reports/stato_progetto.md`, `reports/roadmap.md`: PR #544, passi sul Mac.
 - `reports/ultimo_report.md`, `reports/handoff.md`, `reports/diff_sessione.md`: report di fine task.
-
-- Merge di main (dopo la #533) nel ramo (a7e656b0, review #1070): file del CRM solo da main, conflitti solo nei report.
-- Merge di main (dopo la #535) nel ramo (caa3c75d): solo report.
-- Merge di main (dopo #536-#540) nel ramo (b3169e0b), con le decisioni dell'operatore sul §8 della proposta e l'allineamento di stato e roadmap.
-- Merge di main (dopo la #541) nel ramo (54008fdd), solo report, con le note del bot su e0e01a20.
 
 Nota: questo file si riscrive a ogni sessione; la storia completa sta in git.
