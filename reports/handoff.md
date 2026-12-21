@@ -50,6 +50,7 @@ NB: la riga di `reports/handoff.md` porta `n/d` (il suo conteggio non è misurab
 ## §3 GIT LOG --ONELINE (sessione)
 
 ```
+dc01825f docs(fine-task): report della fetta 2a della gabbia (PR #544)
 a7fafba8 gabbia: fetta 2a dei comandi sul Mac (profilo Seatbelt, sonda, installatore)
 ```
 
@@ -59,7 +60,7 @@ NB: il commit di fine-task che contiene questo file non compare in questo log, p
 
 Commit a7fafba8: review #1071 sul primo diff, #1072 e #1073 sui giri di correzione (verdetti integrali, nell'ordine). Le citazioni di riga si riferiscono al diff di ciascun giro.
 
-Review #1071 (primo giro):
+Review #1071 (primo giro). Verdetto RIEMESSO dal revisore su richiesta: il gate IP di `scripts/fine_task_finale.sh` rifiutava l'indirizzo pubblico citato nella R-1071-3. L'unica differenza dalla prima emissione è quell'indirizzo, sostituito con «<IP-redatto>»; esito e riserve sono uguali.
 
 ## VERDETTO: APPROVATO CON RISERVE
 
@@ -81,7 +82,7 @@ Ho fatto le letture obbligatorie: CLAUDE.md (§5, §8, §9, §10), `reports/stat
 **Riserve da correggere**
 1. **R-1071-1 MEDIA**: in `argv_gabbia` rifiutare un `argv[0]` che non inizia con «/» (o che inizia con «-»), con un test su `-p`, `-f` e `-D`. Correggere anche LEGGIMI, installatore e proposta: col `*` la regola sudo vincola solo l'utente di destinazione, non il profilo; la barriera vera è l'argv costruito dal kernel. Oggi il difetto è latente: solo la sonda chiama la funzione, con argv fissi.
 2. **R-1071-2 MEDIA**: chiamare sudo come `sudo -n -k` (ignora il biglietto in cache). In `utente()` e nella sonda rifiutare root, uid 0 e il proprio uid. Nell'installatore rifiutare un account esistente che non sia l'account di servizio nascosto. Il flusso del LEGGIMI (doctor subito dopo `sudo bash installa.sh`, nello stesso terminale) rende anche vacua la prova «regola sudo valida».
-3. **R-1071-3 BASSA**, da chiudere al più tardi nella 2b, che apre la porta del proxy: aggiungere controlli positivi (`cat` di un file nella copia, `curl` che parte davvero); contare come diniego solo un returncode > 0; provare la rete con un ascoltatore su 127.0.0.1 aperto dalla sonda, invece che con https verso 1.1.1.1.
+3. **R-1071-3 BASSA**, da chiudere al più tardi nella 2b, che apre la porta del proxy: aggiungere controlli positivi (`cat` di un file nella copia, `curl` che parte davvero); contare come diniego solo un returncode > 0; provare la rete con un ascoltatore su 127.0.0.1 aperto dalla sonda, invece che con https verso <IP-redatto>.
 4. R-1071-4, -5, -6, -7: tutte BASSE, come descritte sopra.
 
 Consigliato: chiudere R-1071-1 e R-1071-2 in questa PR, sono poche righe. Con due MEDIA aperte, e trattandosi di una fetta di sicurezza, il merge resta al «mergia» dell'operatore (CLAUDE.md §10).
@@ -199,8 +200,9 @@ Run sul branch al momento della scrittura (`gh api repos/Gasss23/Gas/actions/run
 50709319144 CI a7fafba8 in_progress null
 ```
 
-- a7fafba8 (fetta 2a, primo push, PR aperta senza etichetta): run della CI come nell'elenco; verifica-bot parte con l'etichetta `verifica`.
-- Commit di fine-task: run non ancora disponibile alla scrittura dell'handoff.
+- a7fafba8 (fetta 2a, primo push, PR aperta prima del fine-task): handoff-check failure, atteso perché l'handoff di sessione non c'era ancora; il resto come nell'elenco.
+- dc01825f (primo commit di fine-task, non pushato: fermato dal gate IP): nessuna run su questo SHA.
+- Commit di fine-task di questo giro: run non ancora disponibile alla scrittura dell'handoff.
 
 ## §7 RISERVE APERTE
 
