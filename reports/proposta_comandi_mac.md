@@ -280,7 +280,13 @@ Fonte: chat M1 del 20-12, riportate da M1 a questa sotto-chat. Prevalgono sul re
     il servizio di Claude);
   - Gas ha già un proxy filtrante per il web (`modules/web/proxy.py`), da riusare;
   - le altre porte locali (server voce, CRM) restano chiuse;
-  - l'elenco dei siti lo scrive la fetta 2 e lo conferma l'operatore.
+  - l'elenco dei siti lo scrive la fetta 2 e lo conferma l'operatore;
+  - **requisito della fetta 2**: il proxy di oggi non ha un elenco di siti (lascia passare qualunque
+    sito pubblico) e ha tetti pensati per il browser (richieste, byte, 60 secondi di vita). Serve una
+    modalità «solo elenco» con tetti suoi, adatti a sessioni lunghe di `claude -p` e `pip`, e una
+    prova che un sito fuori elenco viene rifiutato;
+  - **limite dichiarato**: il proxy filtra le destinazioni, non i dati. Verso i siti permessi,
+    GitHub compreso, l'uscita di dati resta possibile.
 - **Installazioni nella copia.** Con la rete verso i registri, scaricare pacchetti nel venv di prova
   diventa possibile. Fuori dalla copia restano a firma (§6). Dentro la copia non è deciso: punto
   aperto per M1.
@@ -325,7 +331,11 @@ Fonte: chat M1 del 20-12, riportate da M1 a questa sotto-chat. Prevalgono sul re
   della fetta 5 (autore o etichetta riconoscibile, letti da `gasmerge` e dal titolo del bot) e va
   scritta anche in CLAUDE.md §10. Resta la regola 4 del §5: l'impronta del diff mostrato
   all'operatore, e i test nella gabbia come indicazione (conta la CI).
-- **Notte (8).** Coerente con il §6: solo nella copia, mai fuori.
+- **Notte (8).** Il lavoro resta solo nella copia. Con la decisione 6 però spingere un ramo e aprire
+  una PR è un'azione fuori dalla copia. **Requisito della fetta 5**: di notte Gas può spingere il suo
+  ramo e aprire PR, al massimo 10 a notte come in R10 («di notte solo proposte»); il merge non è mai
+  di notte e resta all'operatore (regola delle PR di Gas qui sopra). Il tetto va confermato
+  dall'operatore.
 
 ### Dati del Mac (verificati da M1 via Remote Control il 20-12)
 

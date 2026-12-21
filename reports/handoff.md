@@ -7,7 +7,7 @@
 ## §0 DECISIONI UMANE RICHIESTE
 
 1. Merge della PR #534 (https://github.com/Gasss23/Gas/pull/534), numero e URL dalla risposta di `gh api repos/Gasss23/Gas/pulls -X POST`. Solo documenti, quindi vale la regola di merge di CLAUDE.md §10; la mergia M1.
-2. Le 9 scelte del §8 sono DECISE dall'operatore il 20-12 (chat M1). Restano quattro punti aperti per M1, nel §8 della proposta:
+2. Le 9 scelte del §8 sono DECISE dall'operatore il 20-12 (chat M1). Restano cinque punti aperti per M1, nel §8 della proposta:
    1. installazioni dentro la copia;
    2. salvavita al 20% per tutto Gas o solo qui;
    3. protezione contro gli errori;
@@ -44,6 +44,7 @@
 - **20-12, decisioni dell'operatore sul §8** (chat M1, via M1): `FATTA`. Ci sono il §8 «DECISE» con conseguenze e punti aperti, il nuovo ordine delle fette e i dati del Mac verificati da M1; tolta la richiesta all'operatore di lanciare i comandi.
 - **Note del bot su f71dceea** (success, due basse e una cosmetica): restano per la fetta 2.
 - **Correzioni dal bot su 092ae737** (failure per V-1, riserva media): `FATTA`. V-1: regola proposta «PR di Gas sempre al mergia dell'operatore» e impronta del diff senza firma; V-2: rischio residuo del token di Claude nella gabbia; V-3/V-4: riassunti e numeri delle fette allineati.
+- **21-12, merge di main dopo la #541 e note del bot su e0e01a20** (success, solo basse): `FATTA`. V-1 e V-3 come requisiti nel §8 (proxy «solo elenco», PR di notte), V-2 e V-5 riassunti allineati, V-4 riga #534 dello stato accorciata.
 - **Fette 2-7** (nuovo ordine del §7: gabbia, strada B, diff ed esito, token e PR, `run_command`, salvavita e `manutenzione`): `DEFERITA — la fetta 2 parte dopo il merge della #534 (M1)`.
 
 ---
@@ -150,6 +151,7 @@ NB: «verifica-bot … success» in questo elenco è l'esito della run del workf
 ## §7 RISERVE APERTE
 
 - Nessuna riserva di revisione (nessun diff motore).
+- Bot su e0e01a20 (success): V-1..V-4 basse e V-5 cosmetica; V-1 e V-3 sono requisiti nel §8, le altre corrette in questo commit.
 - Bot su 092ae737 (failure): V-1 (riserva media: PR di Gas e merge autonomo), V-2 (bassa: token di Claude nella gabbia), V-3 (bassa: riassunti), V-4 (cosmetica: numeri delle fette), corrette in questo commit.
 - Bot su f71dceea (success): due basse e una cosmetica, per la fetta 2.
 - Bot su a05a7f23 (failure): V-1 (riserva media del disegno: hardlink del clone locale) e V-2 (bassa: cartella madre), corrette in questo commit.

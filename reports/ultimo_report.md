@@ -3,7 +3,7 @@
 ## DECISIONI UMANE RICHIESTE
 
 1. Merge della PR #534: solo documenti (`reports/`), quindi segue la regola di merge di CLAUDE.md §10. La mergia M1.
-2. Le 9 scelte del §8 sono DECISE dall'operatore il 20-12 (chat M1). Restano quattro punti aperti per M1, scritti nel §8 della proposta:
+2. Le 9 scelte del §8 sono DECISE dall'operatore il 20-12 (chat M1). Restano cinque punti aperti per M1, scritti nel §8 della proposta:
    1. installazioni dentro la copia: libere o a firma;
    2. salvavita al 20% per tutto Gas o solo per questo lavoro;
    3. protezione contro gli errori (limite di processi, tetto di memoria alto);
@@ -15,7 +15,7 @@
 - **Fetta 1 — proposta scritta, senza codice** (richiesta di M1 per la priorità dell'operatore del 19-12): `FATTA`. Contenuto di `reports/proposta_comandi_mac.md`:
   - com'è oggi;
   - 6 opzioni di gabbia a confronto (A-F, compresa la strada B);
-  - raccomandazione: Seatbelt più un utente macOS separato, copia di lavoro fuori dalla home, nessuna rete, sonda fail-closed;
+  - raccomandazione: Seatbelt più un utente macOS separato, copia di lavoro fuori dalla home, sonda fail-closed (la rete, che era chiusa, è diventata filtrata con la decisione 3 del 20-12);
   - tetti;
   - chiave di arresto;
   - cosa resta a firma;
@@ -55,6 +55,10 @@
   - V-1 (media): con le decisioni nuove una PR di Gas poteva entrare in main col merge autonomo; ora c'è la regola proposta «PR di Gas sempre al mergia dell'operatore», da imporre nella fetta 5 e da confermare; impronta del diff riformulata senza la firma.
   - V-2 (bassa): rischio residuo del token di Claude dentro la gabbia e requisito di un token dedicato e revocabile (fetta 3).
   - V-3 e V-4: riassunti e numeri delle fette allineati (roadmap, stato, descrizione della PR, handoff).
+- **21-12, merge di main** (dopo la #541, 475129d0), solo report, e note del bot su e0e01a20 (success, solo basse), come chiesto da M1: `FATTA`.
+  - V-1 e V-3 diventano requisiti nel §8: proxy «solo elenco» con tetti suoi, fetta 2; push e PR di notte al massimo 10, fetta 5.
+  - V-2 e V-5: riassunti allineati.
+  - V-4: riga #534 dello stato accorciata.
 - **Fette 2-7**: `DEFERITA — la fetta 2 parte dopo il merge della #534 (M1)`.
 
 Revisore: non richiesto per il ramo (nessun file del perimetro di review); review #1070 sul merge di main, che portava file del CRM.
