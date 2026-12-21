@@ -31,6 +31,12 @@ Test:
 - Kernel: 1445 PASS, 0 FAIL.
 - dotenv + manutenzione + handoff_check: 114 passed.
 
+## Verdetti dopo la PR
+
+- Bot su bd46f09a: neutral (tocca la macchina del bot), APPROVATO CON RISERVE. V-1 bassa: il doctor da `stato_gas` lancia la sonda, che ha bisogno di un tempo massimo. V-2 bassa: `TMPDIR`. V-3 cosmetica: LEGGIMI.
+- Verifica esterna (issuecomment-7899041952): APPROVATO CON RISERVE. V-1 bassa: prova del collegamento fisico senza controllo positivo di `ln`. V-2 bassa: residuo del `*` sudo. V-3 cosmetica: LEGGIMI.
+- Tutte nello stato, da chiudere prima della fetta 3.
+
 ## Anomalie
 
 - Da questa sessione non riesco a scrivere a M1: è collegata al Mac e il sistema blocca i messaggi. Gli aggiornamenti passano dall'operatore.

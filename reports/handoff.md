@@ -37,8 +37,8 @@ BASE = bb472038 (merge-base con main).
  reports/handoff.md                 | n/d
  reports/proposta_comandi_mac.md    |  36 ++++++++++++++++++----------
  reports/roadmap.md                 |   2 +-
- reports/stato_progetto.md          |   4 +++-
- reports/ultimo_report.md           |  84 ++++++++++++++++++++--------------------------------------------
+ reports/stato_progetto.md          |   9 ++++++-
+ reports/ultimo_report.md           |  90 +++++++++++++++++++++++++--------------------------------------------
  scripts/gabbia/LEGGIMI.md          |  75 +++++++++++++++++++++++++++++++++++++++++++++++++++++++++
  scripts/gabbia/gabbia.sb           |  48 +++++++++++++++++++++++++++++++++++++
  scripts/gabbia/installa.sh         | 130 +++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
@@ -50,6 +50,7 @@ NB: la riga di `reports/handoff.md` porta `n/d` (il suo conteggio non è misurab
 ## §3 GIT LOG --ONELINE (sessione)
 
 ```
+bd46f09a docs(fine-task): verdetto #1071 riemesso con l'indirizzo oscurato (gate IP), report della #544
 dc01825f docs(fine-task): report della fetta 2a della gabbia (PR #544)
 a7fafba8 gabbia: fetta 2a dei comandi sul Mac (profilo Seatbelt, sonda, installatore)
 ```
@@ -196,13 +197,14 @@ Memoria: ho scritto con Edit la riga **#1073** in coda a `/home/user/Gas/.claude
 Run sul branch al momento della scrittura (`gh api repos/Gasss23/Gas/actions/runs?branch=claude/mac-gabbia-fetta2`):
 
 ```
-50709324093 verifica-bot a7fafba8 completed skipped
-50709319144 CI a7fafba8 in_progress null
+50709760402 verifica-bot bd46f09a completed success
+50709751017 verifica-bot bd46f09a completed skipped
+50709749127 CI bd46f09a in_progress null
 ```
 
-- a7fafba8 (fetta 2a, primo push, PR aperta prima del fine-task): handoff-check failure, atteso perché l'handoff di sessione non c'era ancora; il resto come nell'elenco.
-- dc01825f (primo commit di fine-task, non pushato: fermato dal gate IP): nessuna run su questo SHA.
-- Commit di fine-task di questo giro: run non ancora disponibile alla scrittura dell'handoff.
+- bd46f09a (fine-task col verdetto #1071 riemesso): handoff-check success; check `verifica-bot` neutral (tocca `ci.yml`), APPROVATO CON RISERVE; unit-suite come nell'elenco.
+- a7fafba8: handoff-check failure, atteso (handoff di sessione assente). dc01825f: nessuna run (non pushato).
+- Commit di questo giro (solo report): run non ancora disponibile alla scrittura dell'handoff.
 
 ## §7 RISERVE APERTE
 
@@ -210,6 +212,8 @@ Run sul branch al momento della scrittura (`gh api repos/Gasss23/Gas/actions/run
 - R-1073-2 BASSA: `(subpath "/System/Volumes/Data/Volumes")` nel profilo, dopo `grep -n Volumes /usr/share/firmlinks` sul Mac.
 - R-1072-3, resto, BASSA: appartenenza di `_gasprove` al gruppo `staff`, da verificare sul Mac con `dsmemberutil checkmembership -U _gasprove -G staff`. La sonda prova comunque i collegamenti fisici.
 - R-1073-3 COSMETICA: il `cat` del collegamento non controlla l'uscita quando il segno manca.
+- Bot su bd46f09a (neutral, APPROVATO CON RISERVE): V-1 BASSA, il doctor lanciato da `stato_gas` (azione di sola lettura del modello) fa partire la sonda vera, che ha bisogno di un tempo massimo complessivo sotto i 120 s di `TIMEOUT_DOCTOR`; V-2 BASSA, `TMPDIR` dentro la gabbia; V-3 COSMETICA, LEGGIMI senza la rimozione di `/Library/Application Support/Gas`.
+- Verifica esterna (issuecomment-7899041952, APPROVATO CON RISERVE): V-1 BASSA, la prova del collegamento fisico non ha un controllo positivo di `ln`, e il profilo non ha regole contro i collegamenti (da vedere con la sonda sul Mac); V-2 BASSA, residuo del `*` della regola sudo; V-3 COSMETICA, LEGGIMI non elenca tutte le prove.
 - Limiti dichiarati:
   - col `*` la regola sudo fissa l'utente, non il profilo: la barriera è `argv_gabbia`;
   - `kill -9 -1` uccide tutti i processi dell'utente separato, quindi la sonda non va lanciata mentre gira un lavoro vero (vincolo della fetta 3);
