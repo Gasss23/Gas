@@ -1588,8 +1588,9 @@ def _ha_seguito_voce(messaggi: List[Dict[str, Any]]) -> bool:
 _DOMANDA_VIA = re.compile(r"\bvado\s*\?", re.IGNORECASE)
 _PAROLE_SI = frozenset({"sì", "si", "vai", "ok", "okay", "procedi", "fallo", "certo", "parti",
                         "avanti", "confermo", "perfetto", "esatto", "d'accordo", "daccordo"})
+# V-2 bot #542 su 8de18abb: niente «grazie» (presa d'atto, non assenso: «ok grazie»)
 _PAROLE_CONTORNO = frozenset({"gas", "jarvis", "ehi", "hey", "ok", "dai", "pure", "va", "bene",
-                              "allora", "sì", "si", "grazie", "benissimo", "ottimo"})
+                              "allora", "sì", "si", "benissimo", "ottimo"})
 _PAROLE_SI_MAX = 6
 VIA_VOCE_MANCANTE = ("Operazione negata: a voce il compito in sottofondo parte solo dopo il "
                      "sì dell'operatore al tuo «Vado?». Adesso NON è partito niente: ripeti in "
@@ -1598,13 +1599,15 @@ VIA_VOCE_MANCANTE = ("Operazione negata: a voce il compito in sottofondo parte s
 
 def e_si_al_via(testo: Any) -> bool:
     """V1: vero se il messaggio è SOLO un sì (es. «sì», «Gas, vai», «ok procedi», «va bene,
-    vai pure»): parole tutte in lista bianca, almeno una di assenso, al più 6. Mai eccezioni."""
+    vai pure»): parole tutte in lista bianca, almeno una di assenso (o «va bene»), al più 6;
+    «grazie» o «bene» da solo non sono un sì. Mai eccezioni."""
     try:
         parole = re.findall(r"[a-zàèéìòù']+", str(testo or "").lower().replace("’", "'"))
         if not parole or len(parole) > _PAROLE_SI_MAX:
             return False
         return (all(p in _PAROLE_SI or p in _PAROLE_CONTORNO for p in parole)
-                and (any(p in _PAROLE_SI for p in parole) or "bene" in parole))
+                and (any(p in _PAROLE_SI for p in parole)
+                     or ("va" in parole and "bene" in parole)))  # «bene» da solo no
     except Exception:
         return False
 

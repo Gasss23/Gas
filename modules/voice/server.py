@@ -1296,8 +1296,11 @@ class VoiceHandler(BaseHTTPRequestHandler):
                 if self._via_nel_seguito(prompt):  # V1: il sì al «Vado?» senza attivazione
                     self._rispondi_senza_turno(RISPOSTA_VIA_SEGUITO, "via")
                     return
-            if chiede_avanzamento(prompt):  # V1/V3: «a che punto sei?» dallo stato vero
-                finiti = "" if self._seguito() else self._compiti_finiti()
+            # V1/V3: «a che punto sei?» dallo stato vero. V-1 bot #542 su 8de18abb: solo con la
+            # parola di attivazione; nel seguito la frase passa dal filtro del parlato della
+            # stanza come tutte (R-675-1-M2), mai lo stato dei compiti a chi parla nella stanza
+            if not self._seguito() and chiede_avanzamento(prompt):
+                finiti = self._compiti_finiti()  # prima: segna i finiti già detti
                 self._rispondi_senza_turno(self._avanzamento(), "avanzamento", prefisso=finiti)
                 return
             if self._seguito() and seguito_da_scartare(prompt):

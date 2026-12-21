@@ -4911,6 +4911,21 @@ def test_v1_a_che_punto_sei_dallo_stato_vero_senza_cervello(tmp_path):
     assert any(r.get("avanzamento") is True for r in righe)
 
 
+def test_v1_a_che_punto_sei_nel_seguito_passa_dal_filtro(tmp_path):
+    """V-1 bot #542 su 8de18abb: nel seguito «a che punto siamo arrivati con la cena?» non
+    riceve lo stato dei compiti dal codice: va al turno (effimero, col filtro della stanza)."""
+    _compito_in_corso(tmp_path, passi=["fatto", "da_fare"])
+    turni = []
+    ct, righe, tts = _voce_a_pezzi("Non per me.", lambda frase, k, v: frase.encode(),
+                                   trascrizione="a che punto siamo arrivati con la cena?",
+                                   root=tmp_path, turni=turni,
+                                   intestazioni={"X-Gas-Seguito": "1"})
+    detto = " ".join(c.args[0] for c in tts.call_args_list)
+    assert len(turni) == 1
+    assert "Sto lavorando" not in detto and "trova dieci fornitori" not in detto
+    assert not any(r.get("avanzamento") is True for r in righe)
+
+
 def test_v1_a_che_punto_sei_senza_compiti_dice_i_finiti_una_volta(tmp_path):
     """Senza compito in corso: i compiti finiti si dicono prima (una volta sola, non ripetuti
     come «l'ultimo») e poi «non sto lavorando…»; segnati letti."""

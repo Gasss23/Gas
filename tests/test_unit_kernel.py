@@ -13552,7 +13552,11 @@ try:
               all(gas.e_si_al_via(t) for t in ("sì", "Gas, vai", "ok procedi", "va bene, vai pure",
                                                "Sì.", "d’accordo, parti"))
               and not any(gas.e_si_al_via(t) for t in ("no", "sì ma cambia", "grazie", "dai",
-                                                       "non vai", "", None, "sì " * 7))
+                                                       "non vai", "", None, "sì " * 7,
+                                                       # V-2 bot #542 su 8de18abb
+                                                       "ok grazie", "perfetto, grazie", "bene",
+                                                       "allora va bene grazie", "ottimo"))
+              and gas.e_si_al_via("va bene") and gas.e_si_al_via("allora va bene")
               and gas.chiede_il_via([{"role": "assistant", "content": "A, B. Vado?", gas.CHIAVE_DETTO_A_VOCE: True}])
               # V-2 bot #542: un «Vado?» scritto in un turno a testo (senza il segno) non conta
               and not gas.chiede_il_via([{"role": "assistant", "content": "A, B. Vado?"}])
