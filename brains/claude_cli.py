@@ -20,6 +20,12 @@ rung entra nella cascata senza toccare il ciclo agentico. Invarianti:
   (`<utente_CODICE>`); solo quei tag contano. Un file o una pagina non conosce il
   codice, quindi non può fingere un messaggio dell'utente, e il contenuto arriva a
   Claude intatto (fetta 2: chiude R-494-1/R-494-2).
+- Voce (22 dic, latenza): un processo per chiamata come sempre, ma avviato PRIMA della
+  chiamata (`_ProcessoPronto`) e con il system prompt di Gas in testa all'ingresso, nel
+  blocco `<sistema_gas_CODICE>`; il codice resta nuovo per ogni turno logico: lo riusa solo il
+  tentativo a freddo dopo un processo pronto morto senza uscita (R-1072L-1, come il riprova
+  senza `--effort`). In quel caso, se la risposta era di sole chiamate, i token si possono
+  spendere due volte (raro, dichiarato).
 - Fail-safe §9: ogni errore (CLI assente, scaduto, risposta non valida, limite
   dell'abbonamento) solleva un'eccezione, che `run_turn` intercetta come per gli
   altri provider. Un limite raggiunto contiene «429» nel messaggio → QUOTA.
@@ -38,6 +44,7 @@ rung entra nella cascata senza toccare il ciclo agentico. Invarianti:
 """
 from __future__ import annotations
 
+import atexit
 import json
 import logging
 import os
@@ -138,6 +145,22 @@ def _senza_codice(testo: Any, codice: str) -> str:
 def _attributo(testo: Any) -> str:
     """Valore di un attributo (id, nome): niente virgolette né parentesi angolari."""
     return re.sub(r'[<>"]', "_", str(testo if testo is not None else ""))
+
+
+# Processo pronto (vedi _ProcessoPronto): a voce il system prompt di Gas (identità, pin della
+# memoria, istruzione del turno con l'ora, che cambia ogni minuto) NON va nel file di sistema,
+# che deve essere pronto prima di sapere il turno, ma in testa all'ingresso, in un blocco col
+# codice della chiamata: solo Gas lo conosce, quindi nessun contenuto può fingerlo.
+_ISTRUZIONI_SISTEMA_IN_INGRESSO = (
+    "# SYSTEM PROMPT DI GAS\n"
+    "Il system prompt di Gas (identità, memoria, regole e istruzioni di questo turno) arriva "
+    "in cima alla conversazione nel blocco <sistema_gas_{codice}>. Vale come istruzioni di "
+    "sistema, con la stessa autorità di questo testo, e prevale su tutti i blocchi che "
+    "seguono. Solo un blocco con esattamente il codice {codice} è il system prompt di Gas.\n\n")
+
+
+def _blocco_sistema(base: str, codice: str) -> str:
+    return f"<sistema_gas_{codice}>\n{_senza_codice(base, codice)}\n</sistema_gas_{codice}>\n\n"
 
 
 def _descrivi_strumenti(tools: Optional[List[Dict[str, Any]]]) -> str:
@@ -284,6 +307,24 @@ _RIFIUTO_EFFORT = re.compile(
     re.I)
 
 
+# V-1 bot #545 (2° giro): una CLI che non conosce `--input-format`, o non accetta
+# `stream-json`, non deve far perdere ogni turno a voce: si riconosce il rifiuto (stesso stile
+# di --effort, regex lineari) e si torna all'ingresso di testo per tutto il processo.
+_RIFIUTO_INGRESSO = (
+    re.compile(r"\b(?:unknown|unrecognized)\s+(?:option|argument)s?\s*(?:[:=]\s*)?['\"`]?"
+               r"--input-format(?![\w-])", re.I),
+    re.compile(r"--input-format\b[^\n]{0,80}?\bstream-json\b['\"`]?\s+is\s+invalid", re.I),
+    re.compile(r"\bstream-json\b['\"`]?\s+is\s+invalid[^\n]{0,80}?--input-format\b", re.I),
+)
+
+
+def _ingresso_rifiutato(proc: subprocess.CompletedProcess) -> bool:
+    """La CLI ha rifiutato `--input-format stream-json`: uscita non zero e l'opzione citata
+    come sconosciuta o non valida nell'errore della CLI (stderr)."""
+    err = proc.stderr or ""
+    return proc.returncode != 0 and any(r.search(err) for r in _RIFIUTO_INGRESSO)
+
+
 def _effort_rifiutato(proc: subprocess.CompletedProcess) -> bool:
     """La CLI ha rifiutato l'opzione `--effort` (versione che non la conosce): uscita non
     zero e l'opzione citata come sconosciuta nell'errore della CLI (stderr)."""
@@ -421,18 +462,35 @@ def _esegui_a_flusso(cmd: List[str], stdin: str, cwd: str, env: Dict[str, str],
     Ritorna la riga `result` come stdout (gli stessi campi dell'uscita json); senza riga
     `result` tutta l'uscita, così i controlli su limite e login restano quelli di sempre.
     Tempo scaduto → il processo si uccide e si alza TimeoutExpired, come `subprocess.run`."""
+    return _leggi_flusso(_avvia_processo(cmd, cwd, env), cmd, stdin, timeout, su_riga)
+
+
+def _avvia_processo(cmd: List[str], cwd: str, env: Dict[str, str]) -> subprocess.Popen:
     # R-773-1-M2: gruppo di processi suo, così al timeout muoiono anche eventuali nipoti che
     # terrebbero aperto lo stdout (la lettura aspetterebbe loro, oltre il timeout)
-    proc = subprocess.Popen(cmd, stdin=subprocess.PIPE, stdout=subprocess.PIPE,
+    return subprocess.Popen(cmd, stdin=subprocess.PIPE, stdout=subprocess.PIPE,
                             stderr=subprocess.PIPE, text=True, encoding="utf-8",
                             errors="replace", cwd=cwd, env=env, start_new_session=True)
+
+
+def _uccidi_gruppo(proc: Any) -> None:
+    try:
+        os.killpg(proc.pid, signal.SIGKILL)
+    except (OSError, AttributeError, TypeError):
+        try:
+            proc.kill()
+        except OSError:
+            pass
+
+
+def _leggi_flusso(proc: Any, cmd: List[str], stdin: str, timeout: float,
+                  su_riga: Callable[[str], None]) -> subprocess.CompletedProcess:
+    """Scrive `stdin` a un processo già avviato (anche pre-avviato, vedi _ProcessoPronto), lo
+    chiude e legge l'uscita riga per riga. Il tempo massimo parte da qui."""
     scaduto = threading.Event()
 
     def uccidi_tutti() -> None:
-        try:
-            os.killpg(proc.pid, signal.SIGKILL)
-        except OSError:
-            proc.kill()
+        _uccidi_gruppo(proc)
 
     def uccidi() -> None:
         scaduto.set()
@@ -486,6 +544,113 @@ def _esegui_a_flusso(cmd: List[str], stdin: str, cwd: str, env: Dict[str, str],
                                        stderr="".join(errori))
 
 
+# ── Processo pronto (latenza voce, 22 dic: «troppi secondi» a voce) ──
+# Ogni chiamata a voce lanciava un `claude -p` nuovo: avvio di node e di Claude Code, login,
+# preparazione della connessione. Misure nel cloud (22-12, Opus): con la CLI nuda e un prompt
+# corto primo testo 1,83 s a freddo e 1,10 s col processo avviato prima; con questo client e un
+# prompt come quello di Gas 1,9–2,2 s a freddo e 1,55–1,8 s pronto (V-4 bot #545: due prove
+# diverse). Sul Mac l'avvio pesa di più. Con `-p` e stdin
+# di testo la CLI aspetta l'ingresso solo ~3 s («no stdin data received in 3s»), quindi il
+# processo pronto usa `--input-format stream-json` (cli-reference): aspetta la riga del
+# messaggio senza limite. Si manda UNA sola riga e si chiude stdin: il processo fa un turno ed
+# esce, come prima. Invarianti intatte: stesso comando (niente strumenti di Claude, niente
+# impostazioni, niente sessione salvata), stessa lista di variabili, cartella vuota sua, e il
+# codice dei ruoli è nuovo per ogni processo pronto (lo riusa solo il tentativo a freddo se quel
+# processo muore senza uscita, R-1072L-1). A voce il system prompt di
+# Gas va in testa all'ingresso (`_blocco_sistema`, blocco col codice), perché cambia a ogni
+# turno (pin della memoria, ora nell'istruzione del turno). Il processo si prepara alla fine di
+# una chiamata a voce riuscita; la chiamata dopo lo usa solo se file di sistema (quindi
+# strumenti), modello e comando sono IDENTICI, altrimenti lo butta e ne avvia uno a freddo. Uno solo alla volta, buttato
+# dopo GAS_CLAUDE_PRONTO_SEC secondi senza uso e all'uscita. GAS_CLAUDE_PRONTO=0 spegne tutto:
+# pre-avvio, ingresso stream-json e system prompt nell'ingresso (la voce torna com'era).
+_PRONTO_SEC_DEFAULT = 600.0
+
+
+class _ProcessoPronto:
+    def __init__(self, proc: Any, cartella: str, file_sistema: str, codice: str,
+                 sistema: str, cmd: List[str]) -> None:
+        self.proc = proc
+        self.cartella = cartella
+        self.file_sistema = file_sistema
+        self.codice = codice
+        self.sistema = sistema
+        self.cmd = cmd
+        self.timer: Optional[threading.Timer] = None
+
+    def vivo(self) -> bool:
+        try:
+            return self.proc.poll() is None
+        except Exception:  # noqa: BLE001 — un processo strano conta come morto
+            return False
+
+    def butta(self) -> None:
+        """Uccide il processo (mai usato: nessun token speso) e cancella la sua cartella."""
+        if self.timer is not None:
+            self.timer.cancel()
+        try:
+            if self.vivo():
+                _uccidi_gruppo(self.proc)
+            self.proc.wait(timeout=5)
+        except Exception:  # noqa: BLE001
+            pass
+        for flusso in (getattr(self.proc, n, None) for n in ("stdin", "stdout", "stderr")):
+            try:
+                if flusso is not None:
+                    flusso.close()
+            except Exception:  # noqa: BLE001
+                pass
+        self.pulisci()
+
+    def pulisci(self) -> None:
+        shutil.rmtree(self.cartella, ignore_errors=True)
+
+
+_pronto: Optional[_ProcessoPronto] = None
+_pronto_lock = threading.Lock()
+
+
+def _sostituisci_pronto(nuovo: Optional[_ProcessoPronto]) -> Optional[_ProcessoPronto]:
+    """Mette `nuovo` come processo pronto e restituisce il vecchio (da buttare o usare)."""
+    global _pronto
+    with _pronto_lock:
+        vecchio, _pronto = _pronto, nuovo
+    return vecchio
+
+
+def _butta_se_ancora(p: _ProcessoPronto) -> None:
+    """Scadenza: butta `p` solo se è ancora lui il processo pronto."""
+    global _pronto
+    with _pronto_lock:
+        if _pronto is not p:
+            return
+        _pronto = None
+    p.butta()
+
+
+def butta_pronto() -> None:
+    """Butta il processo pronto, se c'è (all'uscita del programma e nei test)."""
+    p = _sostituisci_pronto(None)
+    if p is not None:
+        p.butta()
+
+
+atexit.register(butta_pronto)
+
+
+def _secondi_pronto() -> float:
+    try:
+        v = float(os.environ.get("GAS_CLAUDE_PRONTO_SEC", _PRONTO_SEC_DEFAULT))
+    except ValueError:
+        return _PRONTO_SEC_DEFAULT
+    return v if v == v and 0 < v <= 86_400 else _PRONTO_SEC_DEFAULT
+
+
+def _messaggio_stream(testo: str) -> str:
+    """La riga di stdin per `--input-format stream-json`: un messaggio utente, testo intero."""
+    return json.dumps({"type": "user", "message": {"role": "user", "content": testo}},
+                      ensure_ascii=False) + "\n"
+
+
 # Tempi interni del forte (M1, 11 nov: sul Mac il cervello a voce fa 6,5–7,7 s contro i
 # 2,4–2,9 s misurati nel cloud). Una riga INFO per processo in gas_debug.log, solo numeri:
 # avvio → prima riga, → primo testo, → fine, più i tempi che la CLI dichiara nella riga
@@ -500,11 +665,13 @@ _TEMPO_CLI_MAX_MS = 3_600_000  # un valore assurdo non si scrive
 
 
 def _log_tempi_cli(t0: float, prima: Optional[float], primo_testo: Optional[float],
-                   proc: Any) -> None:
+                   proc: Any, pronto: Optional[bool] = None) -> None:
     """§9: mai un errore da qui (è solo un registro)."""
     try:
         fine = time.monotonic()
         parti = [f"tutto={fine - t0:.2f}s"]
+        if pronto is not None:
+            parti.append("pronto=" + ("si" if pronto else "no"))
         if prima is not None:
             parti.append(f"prima_riga={prima - t0:.2f}s")
         if primo_testo is not None:
@@ -544,13 +711,16 @@ class ClaudeCliClient:
     # Voce rapida (fetta 2): una CLI che non conosce `--effort` (versione vecchia sul Mac) non
     # deve spegnere la voce: al primo rifiuto dell'opzione si riprova senza e non la si passa più.
     _effort_non_supportato: bool = False
+    # V-1 bot #545 (2° giro): la CLI ha rifiutato `--input-format stream-json` (vedi
+    # _ingresso_rifiutato): da lì la voce usa l'ingresso di testo, senza processo pronto.
+    _ingresso_non_supportato: bool = False
 
     def __init__(self, timeout: float = 300, binario: Optional[str] = None,
                  runner: Optional[Callable[..., subprocess.CompletedProcess]] = None,
                  effort: Optional[str] = None,
                  su_testo: Optional[Callable[[str, bool], None]] = None,
-                 runner_flusso: Optional[Callable[..., subprocess.CompletedProcess]] = None
-                 ) -> None:
+                 runner_flusso: Optional[Callable[..., subprocess.CompletedProcess]] = None,
+                 pronto: Optional[bool] = None) -> None:
         self.timeout = timeout
         self.effort = effort
         self.binario = binario or os.environ.get("GAS_CLAUDE_BIN") or shutil.which("claude") or "claude"
@@ -559,13 +729,26 @@ class ClaudeCliClient:
         # arriva (anticipo, vedi _TestoInArrivo); None = uscita json di sempre
         self.su_testo = su_testo
         self._runner_flusso = runner_flusso or _esegui_a_flusso
+        # Processo pronto (vedi _ProcessoPronto): solo a voce e col lanciatore vero; None =
+        # acceso salvo GAS_CLAUDE_PRONTO=0. Con un runner finto (test) resta spento.
+        # V-1 bot #545: GAS_CLAUDE_PRONTO=0 riporta la voce com'era prima (ingresso di testo,
+        # system prompt di Gas nel file di sistema), non spegne solo il pre-avvio
+        self.ingresso_voce = (su_testo is not None
+                              and not ClaudeCliClient._ingresso_non_supportato
+                              and os.environ.get("GAS_CLAUDE_PRONTO", "1").strip() != "0")
+        if pronto is None:
+            pronto = runner_flusso is None
+        self.pronto = bool(pronto) and self.ingresso_voce
+        self._testo_visto = False  # l'ultima chiamata a voce ha già dato del testo in anticipo
         self.chat = SimpleNamespace(completions=_Completions(self))
 
     def comando(self, model: str, file_sistema: str) -> List[str]:
         # Il system prompt (col pin dei lead) va in un file della cartella temporanea,
         # non negli argomenti visibili con `ps` (R-492-3). Niente server MCP né skill
         # dell'utente (R-492-1): `--tools ""` spegne solo gli strumenti integrati.
-        uscita = (["--output-format", "stream-json", "--verbose", "--include-partial-messages"]
+        # A voce l'ingresso è `stream-json` (una riga, vedi _ProcessoPronto), a freddo o pronto.
+        uscita = ((["--input-format", "stream-json"] if self.ingresso_voce else [])
+                  + ["--output-format", "stream-json", "--verbose", "--include-partial-messages"]
                   if self.su_testo is not None else ["--output-format", "json"])
         return [self.binario, "-p"] + uscita + [
                 "--json-schema", json.dumps(SCHEMA_RISPOSTA),
@@ -577,27 +760,68 @@ class ClaudeCliClient:
 
     def _chiedi(self, model: str, messages: List[Dict[str, Any]],
                 tools: Optional[List[Dict[str, Any]]]) -> SimpleNamespace:
-        sistema = "\n\n".join(str(m.get("content") or "") for m in messages
-                              if m.get("role") == "system")
-        codice = _nuovo_codice()
-        sistema += _ISTRUZIONI_FORMATO.format(codice=codice) + _descrivi_strumenti(tools)
+        base = "\n\n".join(str(m.get("content") or "") for m in messages
+                           if m.get("role") == "system")
+        strumenti = _descrivi_strumenti(tools)
+        pronto = self._prendi_pronto(model, strumenti)
+        codice = pronto.codice if pronto is not None else _nuovo_codice()
+        sistema = self._sistema(base, codice, strumenti)
+        try:
+            return self._chiedi_con(model, messages, sistema, codice, pronto, base, strumenti)
+        finally:
+            if pronto is not None:
+                # R-1071L-1: anche se la chiamata si rompe prima di usarlo, il processo pronto
+                # non resta in attesa su stdin: si uccide (se vivo) e si cancella la cartella
+                pronto.butta()
+
+    def _chiedi_con(self, model: str, messages: List[Dict[str, Any]], sistema: str,
+                    codice: str, pronto: Optional[_ProcessoPronto], base: str,
+                    strumenti: str) -> SimpleNamespace:
         with tempfile.TemporaryDirectory(prefix="gas_claude_cli_") as vuota:
             file_sistema = os.path.join(vuota, "sistema.txt")
             with open(file_sistema, "w", encoding="utf-8") as f:
                 f.write(sistema)
             stdin = _trascrizione(messages, codice)
+            if self.ingresso_voce:  # a voce il system prompt di Gas sta nell'ingresso
+                stdin = _blocco_sistema(base, codice) + stdin
             # Stima minima del consumo quando la CLI non dice nulla (tempo scaduto, uscita
             # non JSON): solo l'ingresso, ≈4 caratteri per token. Mancano il prompt
             # interno di Claude Code, la cache e l'uscita già fatta (V-2 bot #258).
             stima_minima = _costo_equivalente({}, (len(sistema) + len(stdin)) // 4, 0, model)
             try:
-                cmd = self.comando(model, file_sistema)
-                proc = self._esegui_cmd(cmd, stdin, vuota)
-                if "--effort" in cmd and _effort_rifiutato(proc):
-                    ClaudeCliClient._effort_non_supportato = True
-                    logging.warning("claude-cli: --effort non supportato da questa versione: "
-                                    "riprovo senza (aggiorna Claude Code per la voce rapida)")
-                    proc = self._esegui_cmd(self.comando(model, file_sistema), stdin, vuota)
+                cmd = pronto.cmd if pronto is not None else self.comando(model, file_sistema)
+                proc = self._esegui_cmd(cmd, stdin, vuota, pronto)
+                if (pronto is not None and not self._testo_visto
+                        and not _e_risultato(proc.stdout or "")):
+                    # R-1071L-2: il processo pronto è finito senza riga `result` né testo
+                    # (morto dopo il controllo, ucciso dal sistema): UN nuovo tentativo a
+                    # freddo, così il turno a voce non va perso. V-3 bot #545: un errore che la
+                    # CLI chiude con una riga `result` (login, limite) NON si riprova: varrebbe
+                    # anche a freddo, ed esce come per ogni chiamata (§9)
+                    logging.warning("claude-cli: processo pronto senza risposta (codice %s): "
+                                    "riprovo a freddo", proc.returncode)
+                    cmd = self.comando(model, file_sistema)
+                    proc = self._esegui_cmd(cmd, stdin, vuota)
+                for _ in range(2):  # al più un ripiego per opzione
+                    if "--effort" in cmd and _effort_rifiutato(proc):
+                        ClaudeCliClient._effort_non_supportato = True
+                        logging.warning("claude-cli: --effort non supportato da questa versione: "
+                                        "riprovo senza (aggiorna Claude Code per la voce rapida)")
+                    elif "--input-format" in cmd and _ingresso_rifiutato(proc):
+                        ClaudeCliClient._ingresso_non_supportato = True
+                        self.ingresso_voce = self.pronto = False
+                        logging.warning("claude-cli: --input-format stream-json non supportato da "
+                                        "questa versione: riprovo con l'ingresso di testo, senza "
+                                        "processo pronto (aggiorna Claude Code)")
+                        # la voce torna com'era: system prompt di Gas nel file, stdin di testo
+                        sistema = self._sistema(base, codice, strumenti)
+                        with open(file_sistema, "w", encoding="utf-8") as f:
+                            f.write(sistema)
+                        stdin = _trascrizione(messages, codice)
+                    else:
+                        break
+                    cmd = self.comando(model, file_sistema)
+                    proc = self._esegui_cmd(cmd, stdin, vuota)
             except FileNotFoundError as e:
                 raise RuntimeError("claude-cli: comando `claude` non trovato (metti il percorso "
                                    "completo in GAS_CLAUDE_BIN nel .env)") from e
@@ -624,7 +848,7 @@ class ClaudeCliClient:
         # R-497-1: QUALSIASI errore dopo una risposta JSON porta il costo di quella
         # risposta (chiamate o argomenti non validi su una risposta pagata compresi).
         try:
-            return self._risposta(dati, proc, model)
+            risposta = self._risposta(dati, proc, model)
         except RuntimeError as err:
             if not hasattr(err, "costo_equivalente_usd"):
                 err.costo_equivalente_usd = _costo_dati(dati, model)
@@ -632,8 +856,71 @@ class ClaudeCliClient:
         except Exception as e:
             raise _con_costo(RuntimeError("claude-cli: risposta non valida"),
                              _costo_dati(dati, model)) from e
+        self._prepara_pronto(model, strumenti)
+        return risposta
 
-    def _esegui_cmd(self, cmd: List[str], stdin: str, cwd: str) -> subprocess.CompletedProcess:
+    def _sistema(self, base: str, codice: str, strumenti: str) -> str:
+        """Il testo del file di sistema. A voce senza il system prompt di Gas (va
+        nell'ingresso, `_blocco_sistema`): così è uguale per ogni turno e il processo pronto
+        può nascere prima del turno."""
+        if self.ingresso_voce:
+            return (_ISTRUZIONI_SISTEMA_IN_INGRESSO.format(codice=codice)
+                    + _ISTRUZIONI_FORMATO.format(codice=codice).lstrip() + strumenti)
+        return base + _ISTRUZIONI_FORMATO.format(codice=codice) + strumenti
+
+    def _prendi_pronto(self, model: str, strumenti: str) -> Optional[_ProcessoPronto]:
+        """Il processo pronto, se va bene per QUESTA chiamata (stesso file di sistema col suo
+        codice, quindi stessi strumenti, stesso comando, ancora vivo); altrimenti lo butta e
+        dà None (avvio a freddo)."""
+        if not self.pronto:
+            return None
+        p = _sostituisci_pronto(None)  # preso: nessun altro lo può usare (codice monouso)
+        if p is None:
+            return None
+        if p.timer is not None:
+            p.timer.cancel()
+        try:
+            uguale = (p.sistema == self._sistema("", p.codice, strumenti)
+                      and p.cmd == self.comando(model, p.file_sistema) and p.vivo())
+        except Exception:  # noqa: BLE001 — §9: nel dubbio si parte a freddo
+            uguale = False
+        if not uguale:
+            _log_tempi.info("claude-cli: processo pronto non adatto (strumenti, comando o "
+                            "processo cambiati): avvio a freddo")
+            p.butta()
+            return None
+        return p
+
+    def _prepara_pronto(self, model: str, strumenti: str) -> None:
+        """Avvia il processo per la PROSSIMA chiamata (resta in attesa della riga su stdin).
+        §9: un errore qui non tocca mai la risposta già data."""
+        if not self.pronto:
+            return
+        cartella = None
+        try:
+            cartella = tempfile.mkdtemp(prefix="gas_claude_cli_pronto_")
+            codice = _nuovo_codice()
+            sistema = self._sistema("", codice, strumenti)
+            file_sistema = os.path.join(cartella, "sistema.txt")
+            with open(file_sistema, "w", encoding="utf-8") as f:
+                f.write(sistema)
+            cmd = self.comando(model, file_sistema)
+            p = _ProcessoPronto(_avvia_processo(cmd, cartella, _ambiente_pulito()), cartella,
+                                file_sistema, codice, sistema, cmd)
+        except Exception as exc:  # noqa: BLE001
+            logging.warning("claude-cli: processo pronto non avviato (%s)", type(exc).__name__)
+            if cartella:
+                shutil.rmtree(cartella, ignore_errors=True)
+            return
+        p.timer = threading.Timer(_secondi_pronto(), _butta_se_ancora, args=(p,))
+        p.timer.daemon = True
+        p.timer.start()
+        vecchio = _sostituisci_pronto(p)
+        if vecchio is not None:
+            vecchio.butta()
+
+    def _esegui_cmd(self, cmd: List[str], stdin: str, cwd: str,
+                    pronto: Optional[_ProcessoPronto] = None) -> subprocess.CompletedProcess:
         t0 = time.monotonic()
         if self.su_testo is None:
             proc = self._runner(cmd, stdin, cwd, _ambiente_pulito(), self.timeout)
@@ -653,9 +940,15 @@ class ClaudeCliClient:
             if not prima:
                 prima.append(time.monotonic())
             lettore.riga(linea)
-        proc = self._runner_flusso(cmd, stdin, cwd, _ambiente_pulito(), self.timeout, su_riga)
+        riga = _messaggio_stream(stdin) if self.ingresso_voce else stdin
+        if pronto is not None:
+            proc = _leggi_flusso(pronto.proc, cmd, riga, self.timeout, su_riga)
+        else:
+            proc = self._runner_flusso(cmd, riga, cwd, _ambiente_pulito(), self.timeout, su_riga)
+        self._testo_visto = bool(primo_testo)
         _log_tempi_cli(t0, prima[0] if prima else None,
-                       primo_testo[0] if primo_testo else None, proc)
+                       primo_testo[0] if primo_testo else None, proc,
+                       pronto is not None if self.pronto else None)
         return proc
 
     def _risposta(self, dati: Dict[str, Any], proc: subprocess.CompletedProcess,
