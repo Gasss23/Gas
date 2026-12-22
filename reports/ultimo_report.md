@@ -13,7 +13,14 @@
    - una copia di file con `@property` e `@mario_rossi` resta giusta.
 4. Test: `tests/test_unit_claude_cli.py` 89 passed (12 nuovi); con `test_unit_crm.py` 342 passed; kernel 1445 PASS, 0 FAIL.
 5. Revisore: #1080-L APPROVATO CON RISERVE (R-1080L-1 MEDIA: il modello poteva ricopiare la «＠», chiusa); #1083-L APPROVATO.
+6. Secondo passaggio di M1 (APPROVATO CON RISERVE, solo BASSE e COSMETICHE), richieste fatte:
+   - S-2: rimergiato main, che ora contiene la #545. Tenuti tutti e due i gruppi di test e aggiunti 3 test della strada voce, con «@» nel messaggio di sistema e in un risultato di strumento: `_blocco_sistema`, a freddo, col processo pronto, nella ripresa a freddo;
+   - S-1: dichiarato come limite nella docstring di `_di_nuovo_chiocciola` che ogni «＠» in uscita torna «@», anche quella già presente nel dato;
+   - S-3: aggiunti i casi a capo, tab, 。、？, virgolette e NBSP;
+   - S-4: versioni della CLI misurate (2.1.354, 2.1.355) accanto a `_RIFERIMENTO_CLI`;
+   - riscritta la frase del file di sistema, che conteneva «@» dopo «, senza nessuna «@».
+   Test: `tests/test_unit_claude_cli.py` 129 passed; kernel 1445 PASS, 0 FAIL. Revisore #1086-L: due note su un test, corrette.
 
 ## Decisione dell'operatore
 
-È una fetta di sicurezza: il merge lo decide l'operatore, dopo il secondo passaggio indipendente nella chat claude.ai (CLAUDE.md §3-E). Se la #545 arriva su main prima, il conflitto testuale è piccolo.
+È una fetta di sicurezza. Il secondo passaggio l'ha fatto M1 (APPROVATO CON RISERVE, solo BASSE e COSMETICHE): ha detto che la mergia lui quando è verde.
