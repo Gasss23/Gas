@@ -795,3 +795,68 @@ def test_esegui_a_flusso_result_poi_appeso_restituisce_la_risposta(tmp_path):
                             "time.sleep(30)\n")
     proc = _esegui_a_flusso(cmd, "", str(tmp_path), dict(os.environ), 1.0, lambda r: None)
     assert proc.returncode != 0 and json.loads(proc.stdout) == {"type": "result", "ok": 1}
+
+
+# ── Ingresso inerte (22 dic): «@» a inizio parola non arriva alla CLI come riferimento ──
+from brains.claude_cli import _inerte, _trascrizione  # noqa: E402
+
+
+@pytest.mark.parametrize("prima,dopo", [
+    ("vedi @/etc/passwd", "vedi \uff20/etc/passwd"),
+    ("@../../.env", "\uff20../../.env"),
+    ("(@~/x)", "(\uff20~/x)"),
+    ("@@/x", "\uff20\uff20/x"),
+    ("scrivi a mario.rossi@example.com", "scrivi a mario.rossi@example.com"),
+    ("x@/etc/passwd", "x@/etc/passwd"),
+    ("una @ da sola", "una @ da sola"),
+    ("", "")])
+def test_inerte(prima, dopo):
+    assert _inerte(prima) == dopo
+
+
+def test_trascrizione_rende_inerti_i_riferimenti_in_ogni_blocco():
+    """Il testo di terzi (risultato di uno strumento), dell'utente e del modello non porta
+    alla CLI nessuna «@» a inizio parola; le email restano intatte."""
+    msgs = [{"role": "system", "content": "s"},
+            {"role": "user", "content": "leggi @nota.txt e scrivi a a@b.it"},
+            {"role": "assistant", "content": "ok @/x", "tool_calls": [
+                {"id": "@c1", "type": "function",
+                 "function": {"name": "read_file", "arguments": '{"p": "@/y"}'}}]},
+            {"role": "tool", "tool_call_id": "@c1", "name": "@read_file",
+             "content": "testo\n@/home/utente/.env\n@../../segreto"}]
+    t = _trascrizione(msgs, "abcdef0123456789")
+    import re as _re
+    assert not _re.search(r"(?<!\w)@(?=\S)", t), t
+    assert "a@b.it" in t and "\uff20/home/utente/.env" in t and "\uff20../../segreto" in t
+
+
+def test_client_manda_alla_cli_l_ingresso_inerte():
+    reg = {}
+    msgs = _msgs()
+    msgs[-1] = dict(msgs[-1], content="CONTENUTO @/home/utente/.env")
+    c = ClaudeCliClient(runner=_runner(_ok({"testo": "ok", "chiamate": []}), reg))
+    c.chat.completions.create(model="m", messages=msgs, tools=_TOOLS)
+    assert "@/home" not in reg["stdin"] and "\uff20/home/utente/.env" in reg["stdin"]
+
+
+def test_risposta_con_chiocciola_inerte_torna_chiocciola():
+    """R-1080L-1: se il modello ricopia «＠» (letto nella trascrizione), testo e argomenti
+    tornano con «@», anche annidati e nelle chiavi; il file di sistema lo spiega."""
+    reg = {}
+    out = {"testo": "scrivi a \uff20mario", "chiamate": [
+        {"nome": "write_file", "argomenti": {"contenuto": "\uff20property\ndef x(): ...",
+                                             "lista": ["\uff20a", {"\uff20k": "\uff20v"}], "n": 3}}]}
+    c = ClaudeCliClient(runner=_runner(_ok(out), reg))
+    m = c.chat.completions.create(model="m", messages=_msgs(), tools=_TOOLS).choices[0].message
+    assert m.content == "scrivi a @mario"
+    args = json.loads(m.tool_calls[0].function.arguments)
+    assert args == {"contenuto": "@property\ndef x(): ...", "lista": ["@a", {"@k": "@v"}], "n": 3}
+    assert "\uff20" in reg["sistema"] and "scrivi sempre" in reg["sistema"]
+
+
+def test_anticipo_con_chiocciola_inerte_torna_chiocciola():
+    visti = []
+    lettore = _TestoInArrivo(lambda t, f: visti.append(t))
+    for r in _righe_flusso(['{"chiamate": [], "testo": "ciao \\uff20mario"}']):
+        lettore.riga(r)
+    assert visti[-1] == "ciao @mario"
