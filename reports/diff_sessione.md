@@ -1,6 +1,6 @@
 # Diff di sessione — 2026-12-21/22 — gabbia dei comandi sul Mac, fetta 2a (PR #544)
 
-File toccati (`git diff --stat cb8b424f..HEAD`, dopo il merge di main con #543, #545 e #546):
+File toccati (`git diff --stat cf130c59..HEAD`, dopo i merge di main con #543, #545, #546 e #549):
 
 - `modules/gabbia/__init__.py` (nuovo): argv della gabbia, copia con id casuale passata al gruppo, sonda vera fail-closed. Il 22-12 (secondo passaggio di M1): confronto del profilo installato con quello del repo, `env -i` e stdin chiuso, prova vera del kill, `.tmp` tolta dal kernel.
 - `scripts/gabbia/gabbia.sb` (nuovo): profilo Seatbelt. Parte da «tutto vietato», non legge `/Users` né le chiavi, scrive solo nella copia, rete chiusa. Il 22-12: deny di `/System/Volumes/Data/Volumes` e `/private/var/tmp`.

@@ -8,6 +8,7 @@
 ## Esito
 
 - **Merge di main (#543, #545, #546), chiesto da M1**: `FATTA` in 6284db32. Conflitti solo nei report e nella memoria del revisore. Nello stato, #534, #543, #545 e #546 sono passate fra le mergiate, con le loro riserve.
+- **Secondo merge di main (#549, solo documenti)**: `FATTA` in 8c644853, perché la #549 è entrata mentre i controlli giravano. Nessun file del perimetro di review, quindi nessuna review.
 
 Secondo passaggio di M1 (le correzioni sono nel commit d18f8819):
 
@@ -39,6 +40,8 @@ Review:
 Verdetti su 64c0cae1, prima del merge di main:
 - bot: neutral, APPROVATO CON RISERVE. V-1 bassa (descrizione della PR, corretta) e V-2 bassa (`/private/var/folders` leggibile, requisito della fetta 2b);
 - verifica esterna (issuecomment-7950600330): APPROVATO CON RISERVE, solo basse e cosmetiche.
+
+Bot su 078e3c34 (pullrequestreview-6466043933): neutral, APPROVATO CON RISERVE. V-1 bassa: il doctor lanciato fuori da `~/Gas` dà FAIL col consiglio sbagliato; requisito della fetta 2b, nello stato. CI su 078e3c34 verde.
 
 Test:
 - `tests/test_unit_gabbia.py`: 64 passed, 2 skipped. Saltano: shellcheck, perché è assente, e un test, perché il container gira da root.
