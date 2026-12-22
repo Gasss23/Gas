@@ -91,6 +91,12 @@ GATE_ALLOWLIST: dict[str, GateClass] = {
     # la richiesta la crea SOLO il comando /fida dell'operatore (il kernel nega la chiamata
     # dal modello prima del cancello); sempre alla firma coi bottoni, con la scheda.
     "fida_contatto":          GateClass.IRREVERSIBLE,
+    # Ricerca sul web (reports/proposta_ricerca_web.md, 22-12): solo lettura, liberi a turno
+    # pulito, alla firma dopo una lettura esterna (una query o un indirizzo composti dopo
+    # aver letto CRM, file o pagine possono portare fuori dati). Eccezione del kernel: un
+    # indirizzo identico a un risultato di cerca_web dello stesso turno resta libero.
+    "cerca_web":              GateClass.UNCERTAIN,
+    "leggi_pagina":           GateClass.UNCERTAIN,
     "browser_scrape":         GateClass.UNCERTAIN,
     "send_email":             GateClass.IRREVERSIBLE,
     "send_dm":                GateClass.IRREVERSIBLE,
@@ -117,6 +123,8 @@ UNTRUSTED_INPUT_TOOLS: frozenset[str] = frozenset({
     # CRM (23-11): note e nomi li scrive l'operatore, ma possono venire da messaggi dei
     # clienti copiati: dopo una lettura del CRM i tool UNCERTAIN vanno alla firma.
     "crm_consulta",
+    # Ricerca sul web (22-12): titoli, descrizioni e pagine sono testo di terzi.
+    "cerca_web", "leggi_pagina",
 })
 
 # Tool che leggono un percorso: stesso controllo per NOME di read_file (_check_path_arg).
@@ -843,6 +851,12 @@ def gate_classify(tool_name: Any, args: Any) -> GateClass:
             if (set(parsed) - {"passo", "esito"} or parsed.get("esito") not in ("fatto", "fallito")
                     or isinstance(passo, bool) or not isinstance(passo, int)
                     or not 1 <= passo <= SEGNA_PASSO_MAX):
+                return GateClass.DENY
+
+        elif tool_name in ("cerca_web", "leggi_pagina"):
+            # ricerca sul web: un solo argomento testuale, niente altro
+            chiave = "query" if tool_name == "cerca_web" else "url"
+            if set(parsed) != {chiave} or not isinstance(parsed[chiave], str):
                 return GateClass.DENY
 
         elif tool_name == "manutenzione":
