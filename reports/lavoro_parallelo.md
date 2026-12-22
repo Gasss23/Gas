@@ -26,6 +26,7 @@ Se alla chat Voce serve una modifica nella zona del Motore (per esempio un aggan
    - `reports/bacheca.md` (dal 2026-11-21): tenere le notizie di **entrambi** i lati, in ordine di data, la più nuova in cima.
 4. **Numeri delle review**: possono sovrapporsi tra le due chat. Nei report si scrive sempre «review #N (chat Motore)» o «review #N (chat Voce)».
 5. Tutte le altre regole di `CLAUDE.md` valgono per entrambe: revisore prima di ogni commit nel perimetro, verifica esterna a fine fetta, merge solo con l'ok dell'operatore o con un APPROVATO pulito del bot, risposte brevi.
+6. **Comandi sul Mac dalla chat CRM** (decisione dell'operatore del 2026-12-22, data nella chat CRM: «è da un po che i comandi puoi svolgerli in autonomia sul pc come nella chat co-work. con tutte le precauzioni però puoi»): quando il Mac è collegato alla sua sessione via Remote Control, la chat CRM (`claude/nifty-galileo-3k7kbm`) lancia da sé i comandi del proprio lavoro (pull, riavvio di `com.gas.crm`, controlli, comandi del CRM), come M1 (CLAUDE.md §3, «Comandi sul Mac li esegue l'agente»), e con le stesse precauzioni: un installatore che tocca segreti, token o un servizio nuovo aspetta il sì dell'operatore, e ogni configurazione del Mac va subito in `reports/stato_progetto.md`. Le altre sotto-chat continuano a chiedere i comandi a M1.
 
 ## Permessi di fetta (assegnati dal coordinatore M1)
 
