@@ -1,21 +1,15 @@
-# Ultimo report — latenza della voce, fetta 2 (suono «ho sentito»)
+# Ultimo report — 2026-12-22 — testi di upsell col metodo di Jordan Belfort e invio gratuito con WhatsApp sul Mac (chat CRM, solo documenti)
 
-**Data:** 2026-12-22 · **Chat:** sotto-chat latenza voce di M1 · **Ramo:** `claude/voce-sentito`
+## DECISIONI UMANE RICHIESTE
 
-## Cosa ho fatto
+1. **I tre testi nuovi** (`reports/crm/proposta_whatsapp_upsell.md`, sezione 3): vanno bene o cosa cambiare.
+2. **Invio**: confermare la strada gratuita (Gas apre WhatsApp sul Mac col messaggio già scritto, l'operatore preme Invio). Far premere Invio a Gas va contro i termini di WhatsApp: sconsigliato, decide l'operatore.
 
-1. `clients/voice/ascolto.py`: appena finisce la richiesta, e prima dell'invio al server, l'ascolto del Mac suona in locale un suono breve. È il Pop di sistema, a metà volume, con afplay non bloccante fermato dopo 3 s. Il suono parte appena la richiesta è chiusa, cioè dopo `GAS_ASCOLTO_SILENZIO` di silenzio (0,8 s di default), più l'avvio di afplay, che va misurato sul Mac. Quindi arriva in circa 0,8–1 s dalla fine della frase (bersaglio di M1: entro 1 s), senza server e senza cervello. Per scendere sotto bisogna abbassare `GAS_ASCOLTO_SILENZIO`, col rischio di richieste tagliate: è una scelta dell'operatore (V-1 MEDIA della verifica esterna, corretta).
-2. `GAS_ASCOLTO_SENTITO` decide il suono:
-   - vuoto, oppure `1`/`on`/`si`/`yes`/`true`: Pop;
-   - `0` o `no`: spento;
-   - un nome di suono di sistema (Tink, Morse…) oppure un percorso assoluto.
+## Esito
 
-   Un valore non valido o un file che manca spengono il suono e lo scrivono nel log.
-3. Test: `tests/test_unit_voce_ascolto.py`, 438 passed, 20 nuovi. Uno di questi controlla che `main` passi davvero il suono ad `Ascolto`. La riga nella guida `scripts/voce/LEGGIMI.md` è rimandata: con un file di `scripts/` il bot dà `neutral` e il merge passa all'operatore (riserva bassa nello stato).
-4. Revisore: #1074-L e #1075-L APPROVATO CON RISERVE, sole BASSE. Sono in `reports/stato_progetto.md`.
+- **Testi rifatti** col metodo della «linea dritta» di Jordan Belfort (parti oneste, niente pressione né promesse), tutti con «Ciao» in apertura: `FATTA` (decisione 35).
+- **Invio gratuito proposto** con WhatsApp per Mac (installato, controllato il 22-12); API di Meta come piano per dopo; termini di WhatsApp per l'Europa letti (divieto di uso automatico non autorizzato): `FATTA` (decisione 36).
+- **Note BASSE del bot sulla #541 corrette** (testo 3 che cominciava con una variabile; riservatezza dei dati con l'API scritta in cima alla guida): `FATTA`.
+- **Stato**: #541 in «Su main» e nelle riserve, voce 8, fatti sul Mac del 22-12 (WhatsApp installato; l'operatore conferma che la chat CRM può lanciare da sé i comandi sul Mac, con precauzioni): `FATTA`.
 
-## Da fare dopo il merge (li esegue M1 sul Mac)
-
-1. `git pull` in `~/Gas`.
-2. Riavvio dell'ascolto.
-3. Prova a voce. Se il Pop dà fastidio: `GAS_ASCOLTO_SENTITO=0` nel `.env`, oppure un altro suono.
+Review: nessun file del perimetro toccato, revisore non richiesto.
