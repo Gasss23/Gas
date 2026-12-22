@@ -1,11 +1,10 @@
-# Diff della sessione — latenza voce, fetta 1 (2026-12-22)
+# Diff di sessione — 2026-12-22 — testi alla Belfort e invio gratuito (chat CRM)
 
-| File | Cosa è cambiato | Perché |
-|---|---|---|
-| `brains/claude_cli.py` | `_ProcessoPronto` (processo `claude -p` avviato prima della chiamata, solo a voce), ingresso `--input-format stream-json`, system prompt di Gas nel blocco `<sistema_gas_CODICE>` in testa all'ingresso, tentativo a freddo se il pronto muore senza uscita, ripiego se la CLI rifiuta `--input-format`, `GAS_CLAUDE_PRONTO=0` che spegne tutto, `pronto=si/no` nel log dei tempi | Avvio a freddo a ogni turno a voce |
-| `tests/test_unit_claude_cli.py` | 19 test nuovi (`claude` finto come processo vero) | Copertura del pre-avvio e delle riserve |
-| `.claude/agents/memoria_revisore.md` | Righe #1071-L, #1072-L, #1073-L | Memoria del revisore |
-| `reports/bacheca.md` | Riga sui file toccati | Coordinamento con la chat voce (#542) |
-| `reports/sonde_iniezione_voce.md`, `reports/sonde_iniezione_voce.py` | Sonde d'iniezione sul modello vero e loro esito | V-2 del bot: prova riproducibile |
-| `reports/stato_progetto.md` | PR aperta e riserve (chiuse) | Stato |
-| `reports/ultimo_report.md`, `reports/handoff.md`, `reports/diff_sessione.md` | Log di sessione | Fine fetta |
+File toccati (`git diff --stat cb8b424f..HEAD`, base = main dopo la #545; nel ramo anche il merge di main 258c4a43, file del perimetro identici a main, review #1085-CRM):
+
+- `reports/crm/proposta_whatsapp_upsell.md`: sezione 3 riscritta (principi del metodo di Belfort, cosa non si prende, tre testi nuovi); canale A «Gas apre WhatsApp sul Mac»; raccomandazione con i termini di WhatsApp; sezione 4.
+- `reports/crm/decisioni.md`: decisioni 35 e 36. `reports/crm/domande.md`: domanda 3. `reports/crm/guida_whatsapp_api.md`: piano per dopo e nota sulla riservatezza.
+- `reports/stato_progetto.md`: intestazione, «Su main» fino a cb8b424f, «PR aperte» ripulita, #534 nelle riserve, #541/#549 nelle riserve, voce 8, fatti sul Mac del 22-12.
+- `reports/ultimo_report.md`, `reports/handoff.md`, `reports/diff_sessione.md`: report di fine task.
+
+Nota: questo file si riscrive a ogni sessione; la storia completa sta in git.
