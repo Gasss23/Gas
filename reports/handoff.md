@@ -1,12 +1,12 @@
 # HANDOFF — Dossier di fine sessione
 
-**Sessione:** 2026-12-21 — gabbia dei comandi sul Mac, fetta 2a (sotto-chat di M1; decisioni dell'operatore del 20-12, `reports/proposta_comandi_mac.md` §8)
+**Sessione:** 2026-12-21/22 — gabbia dei comandi sul Mac, fetta 2a (sotto-chat di M1; decisioni dell'operatore del 20-12, `reports/proposta_comandi_mac.md` §8); il 22-12, correzioni del secondo passaggio di M1
 
 ---
 
 ## §0 DECISIONI UMANE RICHIESTE
 
-1. Merge della PR #544 (https://github.com/Gasss23/Gas/pull/544), numero e URL dalla risposta di `gh api repos/Gasss23/Gas/pulls -X POST`. È una fetta di sicurezza: serve il secondo passaggio di M1. Tocca `.github/workflows/ci.yml`, quindi `verifica-bot` sarà neutral e il merge lo decide l'operatore (CLAUDE.md §10).
+1. Merge della PR #544 (https://github.com/Gasss23/Gas/pull/544), numero e URL dalla risposta di `gh api repos/Gasss23/Gas/pulls -X POST`. Il secondo passaggio di M1 (22-12) è APPROVATO CON RISERVE; la sua MEDIA S-1 è chiusa in d18f8819. La PR tocca `.github/workflows/ci.yml`, quindi `verifica-bot` è neutral e il merge lo decide l'operatore (CLAUDE.md §10): il «mergia» lo chiede M1.
 2. Dopo il merge, l'installazione sul Mac la esegue M1 via Remote Control, con la password dell'amministratore chiesta una volta all'operatore (`scripts/gabbia/LEGGIMI.md`).
 
 ---
@@ -17,7 +17,17 @@
 - **Requisiti nella proposta** (richiesta di M1): `FATTA`. Token GitHub solo nel kernel e diff applicato in un suo clone (fetta 5); tre frasi; scelta del gruppo condiviso.
 - **R-1071-1 e R-1071-2 (riserve medie)**: `FATTA` nel secondo giro (review #1072).
 - **R-1071-3..7 e R-1072-1..4 (basse)**: `FATTA` nel secondo e terzo giro (review #1072, #1073).
-- **R-1073-1, R-1073-2, resto di R-1072-3 (basse), R-1073-3 (cosmetica)**: `DEFERITA — nella fetta 2b o dopo le verifiche sul Mac; nello stato`.
+- **R-1073-1, R-1073-2 (basse)**: `FATTA` il 22-12 (S-7, S-5). **Resto di R-1072-3 (bassa), R-1073-3 (cosmetica)**: `DEFERITA — dopo le verifiche sul Mac; nello stato`.
+- **Secondo passaggio di M1 (22-12, su 481f35f4)**: `FATTA` in d18f8819.
+  - S-1 MEDIA: profilo installato confrontato con quello del repo (SHA-256); se diverso, FAIL nel doctor.
+  - S-3: stdin chiuso, ambiente minimo, `env -i` con `TMPDIR` nella copia.
+  - S-4: prova vera del `kill -9 -1`.
+  - S-5: deny di `/System/Volumes/Data/Volumes` e di `/private/var/tmp`.
+  - S-6: gruppo e utente esistenti solo col segno e un id 400-499; il segno si scrive per primo.
+  - S-7: civette una per una; `--noproxy`.
+  - Chiuse anche R-1073-1, R-1073-2, la V-1 del bot su 481f35f4 (`.tmp` tolta dal kernel) e la cosmetica del LEGGIMI.
+- **S-2 (programma di root al posto del `*` sudo)**: `DEFERITA — requisito della fetta 2b, nello stato`.
+- **Riserve della review #1074**: `FATTA` nello stesso commit (review #1075).
 - **Fetta 2b (proxy «solo elenco»)**: `DEFERITA — fetta a parte`.
 
 ---
@@ -27,22 +37,22 @@
 BASE = bb472038 (merge-base con main).
 
 ```
- .claude/agents/memoria_revisore.md |   6 +++++
+ .claude/agents/memoria_revisore.md |  10 +++++
  .claude/perimetro_review.txt       |   1 +
- .github/workflows/ci.yml           |   8 +++++++
- .gitignore                         |   3 +++
- gas.py                             |  16 +++++++++++++
- modules/gabbia/__init__.py         | 362 +++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
- reports/diff_sessione.md           |  24 +++++++++++--------
+ .github/workflows/ci.yml           |   8 ++++
+ .gitignore                         |   3 ++
+ gas.py                             |  27 +++++++++++++
+ modules/gabbia/__init__.py         | 440 +++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+ reports/diff_sessione.md           |  24 +++++++-----
  reports/handoff.md                 | n/d
- reports/proposta_comandi_mac.md    |  36 ++++++++++++++++++----------
+ reports/proposta_comandi_mac.md    |  36 +++++++++++-------
  reports/roadmap.md                 |   2 +-
- reports/stato_progetto.md          |   9 ++++++-
- reports/ultimo_report.md           |  90 +++++++++++++++++++++++++--------------------------------------------
- scripts/gabbia/LEGGIMI.md          |  75 +++++++++++++++++++++++++++++++++++++++++++++++++++++++++
- scripts/gabbia/gabbia.sb           |  48 +++++++++++++++++++++++++++++++++++++
- scripts/gabbia/installa.sh         | 130 +++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
- tests/test_unit_gabbia.py          | 470 +++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+ reports/stato_progetto.md          |  19 ++++++++-
+ reports/ultimo_report.md           |  89 +++++++++++++++----------------------------
+ scripts/gabbia/LEGGIMI.md          |  97 ++++++++++++++++++++++++++++++++++++++++++++++
+ scripts/gabbia/gabbia.sb           |  53 ++++++++++++++++++++++++++
+ scripts/gabbia/installa.sh         | 155 ++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+ tests/test_unit_gabbia.py          | 752 +++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
 ```
 
 NB: la riga di `reports/handoff.md` porta `n/d` (il suo conteggio non è misurabile mentre si scrive) e la riga di totale è tolta (regola «n/d», decisione dell'operatore del 2026-10-24).
@@ -50,6 +60,8 @@ NB: la riga di `reports/handoff.md` porta `n/d` (il suo conteggio non è misurab
 ## §3 GIT LOG --ONELINE (sessione)
 
 ```
+d18f8819 fix(gabbia): secondo passaggio di M1 sulla #544 — profilo installato allineato, kill provato, installatore più stretto
+481f35f4 docs(fine-task): verdetti di bot e verifica esterna sulla #544 nello stato e nell'handoff
 bd46f09a docs(fine-task): verdetto #1071 riemesso con l'indirizzo oscurato (gate IP), report della #544
 dc01825f docs(fine-task): report della fetta 2a della gabbia (PR #544)
 a7fafba8 gabbia: fetta 2a dei comandi sul Mac (profilo Seatbelt, sonda, installatore)
@@ -59,7 +71,7 @@ NB: il commit di fine-task che contiene questo file non compare in questo log, p
 
 ## §4 VERDETTO DEL REVISORE (per commit motore)
 
-Commit a7fafba8: review #1071 sul primo diff, #1072 e #1073 sui giri di correzione (verdetti integrali, nell'ordine). Le citazioni di riga si riferiscono al diff di ciascun giro.
+Commit a7fafba8: review #1071 sul primo diff, #1072 e #1073 sui giri di correzione. Commit d18f8819 (secondo passaggio di M1): review #1074 e #1075. Verdetti integrali, nell'ordine; le citazioni di riga si riferiscono al diff di ciascun giro.
 
 Review #1071 (primo giro). Verdetto RIEMESSO dal revisore su richiesta: il gate IP di `scripts/fine_task_finale.sh` rifiutava l'indirizzo pubblico citato nella R-1071-3. L'unica differenza dalla prima emissione è quell'indirizzo, sostituito con «<IP-redatto>»; esito e riserve sono uguali.
 
@@ -185,11 +197,128 @@ grep -n Volumes /usr/share/firmlinks
 ---
 Memoria: ho scritto con Edit la riga **#1073** in coda a `/home/user/Gas/.claude/agents/memoria_revisore.md` (nessuna lezione nuova). Il file è modificato nel worktree e non è in staging, insieme alle righe #1071 e #1072. Come mi hai chiesto non ho committato e non ho lanciato `scripts/commit_memoria_revisore.sh`. Il diff staged è rimasto invariato (2a9db0e5…).
 
+Review #1074 (commit d18f8819, primo giro sulle correzioni del secondo passaggio di M1):
+
+## VERDETTO: APPROVATO CON RISERVE
+
+Review #1074, quarto giro sulla fetta 2a della gabbia per i comandi sul Mac (PR #544). Diff staged sopra 481f35f4: 6 file, +453/−57. L'impronta SHA-256 del diff staged è ec669914…5132 e non è cambiata fra inizio e fine della review. Letture obbligatorie fatte: CLAUDE.md (sez. 5, 8, 9, 10), la voce #544 di stato_progetto.md e le lezioni della memoria su gabbia, sandbox-exec, pipefail ed env -i.
+
+Prove eseguite:
+- suite kernel: 1445 PASS, 0 FAIL;
+- `pytest tests/test_unit_gabbia.py`: 59 passed, 2 skipped;
+- `bash -n` sull'installatore: ok;
+- 30 mutanti su una copia nello scratchpad;
+- il comando della prova del kill lanciato davvero su Linux (sotto).
+
+Nessun antipattern del Wall of Shame: niente history né `_get_window`, niente simulazione dei tool a runtime (i finti stanno solo nei test). Il cap a 10 iterazioni e il cap a 8k non sono toccati.
+
+**Elementi esaminati**
+
+1. `modules/gabbia/__init__.py:192` — `profilo_allineato`: confronta lo SHA-256 del profilo installato con quello del repo. Restituisce None se il profilo non esiste (con `lexists`, quindi anche un collegamento rotto conta come presente), False se è diverso o non si legge. Rischio: casi None/False scambiati. L'installatore copia byte per byte (`install -m 644`, `scripts/gabbia/installa.sh:140`), quindi dopo l'installazione l'impronta coincide. Mutanti «sempre vero» ed «errore → None» uccisi — ok.
+2. `gas.py:7856` — doctor: FAIL solo con `allineato_gabbia is False`, WARN con None e con True insieme a un altro difetto, OK prima di tutto se la sonda passa. Fuori da macOS la riga resta OK. Mutanti «FAIL tolto» e «FAIL anche con None» uccisi. Lo stato_gas lancia il doctor con la cartella di lavoro sul repo (contesto: `modules/manutenzione/__init__.py:97`) — ok.
+3. `modules/gabbia/__init__.py:296` — la sonda si ferma prima di creare la copia se il profilo non è allineato: nessun comando gira con un profilo vecchio (il test controlla che le chiamate siano zero). Il mutante `is False` al posto di `is not True` è equivalente, perché `_di_root_e_chiuso` scarta già il profilo assente — ok.
+4. `modules/gabbia/__init__.py:117` e `modules/gabbia/__init__.py:121` — `env -i` dopo sandbox-exec. Rischio: si riapre l'iniezione di opzioni (R-1071-1)? No:
+   - sandbox-exec vede sempre `/usr/bin/env` come primo argomento che non è un'opzione, fisso;
+   - il getopt di `env` si ferma a `PATH=…`;
+   - `env` prende come programma il primo argomento senza «=», quindi rifiutare «=» in argv[0] basta, e argv[1:] arrivano tutti al programma.
+   Mutante «senza =» ucciso — ok.
+5. `modules/gabbia/__init__.py:226` — `_esegui` con stdin=DEVNULL ed env con il solo PATH, anche per sudo. Il test controlla tutte le chiamate; mutante ucciso — ok.
+6. `modules/gabbia/__init__.py:389` — prova del kill. Il comando `trap '' HUP; sleep … </dev/null >/dev/null 2>&1 & echo $!` l'ho lanciato davvero su Linux:
+   - torna in 3 ms;
+   - il processo `sleep` è vivo, figlio di pid 1, con SIGHUP ignorato;
+   - senza le redirezioni `subprocess.run` va in timeout, quindi le redirezioni servono.
+   Il controllo con `os.kill(pid, 0)` manda solo il segnale 0 e mai un segnale vero su un pid letto dall'output (lezione del 2026-11-06 rispettata). L'attesa di 3 s copre la raccolta dello zombie, che nel container ha superato 0,3 s.
+   Esito: **riserva** R-1074-1 (sotto).
+7. `modules/gabbia/__init__.py:236` — `_processo_vivo`: PermissionError → vivo, che sul Mac è il ramo decisivo (processo di un altro utente). Il test lo sostituisce sempre con un finto → **riserva** R-1074-1.
+8. `modules/gabbia/__init__.py:426` — `rmdir` di `.tmp` sempre fatto dal kernel. Non segue collegamenti e non toglie una cartella piena; il controllo `is_symlink` più `rmdir` non lascia finestre di attacco (TOCTOU), perché `rmdir` su un collegamento dà ENOTDIR. Il test con la gabbia rotta lascia la cartella madre vuota — ok.
+9. `scripts/gabbia/installa.sh:73` — gruppo esistente accettato solo col segno RealName e gid fra 400 e 499. Le sostituzioni di comando hanno `|| true` dentro il gruppo, quindi pipefail non ferma lo script quando l'attributo manca. `nome_reale` (`scripts/gabbia/installa.sh:53`) gestisce sia la forma su una riga sia quella con lo spazio. Il mutante su `nome_reale` senza `|| true` è equivalente: la sostituzione è dentro l'argomento di `[` e non fa scattare set -e. Mutanti «senza gid» e «senza controllo» uccisi — ok.
+10. `scripts/gabbia/installa.sh:91` e `scripts/gabbia/installa.sh:109` — utente: il segno è il primo attributo dopo il record; con uid assente l'installazione si completa al rilancio; gli attributi `scripts/gabbia/installa.sh:113` vengono riscritti a ogni giro. Accettare un account col segno e uid 400-499 e «ripararlo» è un indebolimento accettabile rispetto al controllo di prima: un account vero non ha uid sotto 500 né quel RealName. Mutanti «segno dopo l'uid», «senza `|| true` sull'uid», «senza controllo 400-499» e «senza IsHidden» uccisi — ok.
+11. `scripts/gabbia/gabbia.sb:26` e `scripts/gabbia/gabbia.sb:31` — deny nuovi (volume dati di /Volumes, /private/var/tmp nelle due forme) dentro il blocco `deny file-read*`. Nessuno dei programmi della sonda usa /var/tmp. Mutanti uccisi — ok.
+12. `tests/test_unit_gabbia.py:596` — test comportamentali dell'installatore: dscl e dseditgroup finti fedeli al formato a due righe di RealName. Restano però legati a un percorso reale → **riserva** R-1074-2.
+13. `tests/test_unit_gabbia.py:386` — l'asserzione d'ordine sleep prima del kill → **cosmetica** R-1074-3.
+
+**Riserve (da tracciare in stato_progetto.md)**
+
+- **R-1074-1 BASSA** — Prova del kill poco coperta dai test. Né `_processo_vivo` vero né il controllo positivo prima del kill (`modules/gabbia/__init__.py:393`) sono provati: la fixture sostituisce `_processo_vivo`. Restano vivi tre mutanti:
+  - «PermissionError → None»;
+  - «PermissionError → False»;
+  - «senza controllo positivo».
+  I primi due sono fail-closed (sonda mai OK). Il terzo no: con un processo di prova già morto la sonda dichiarerebbe funzionante il kill. Proposta:
+  - un test di `_processo_vivo` con `os.kill` finto (PermissionError → True, ProcessLookupError → False, OSError → None);
+  - un'opzione del finto che stampa un pid non vivo, con la sonda che deve dire «non conclusiva»;
+  - facoltativo: un secondo campione dopo circa 0,3 s, prima del kill.
+- **R-1074-2 BASSA** — I test dell'installatore diventano rossi sul Mac dopo l'installazione. Il `stat` finto non stampa niente e il controllo su `scripts/gabbia/installa.sh:127` guarda la cartella madre reale /Users/Shared/gas-prove: se esiste, lo script si ferma con «STOP: … non è dell'utente di Gas». Provato su una copia dello script con la cartella madre puntata a una cartella esistente: 2 failed. Correzione: `stat` finto che stampa «operatore», oppure cartella madre sostituibile nei test.
+- **R-1074-3 COSMETICA** — Nella fixture `SANDBOX_EXEC` vale `/bin/sh`, quindi la ricerca di "/bin/sh" trova la prima chiamata della gabbia (indice 0, `/usr/bin/true`, verificato) e `i_sleep < i_kill` è sempre vera. Il peso vero lo portano `ok` e `ucciso`.
+- **R-1074-4 COSMETICA** — Il FAIL dice «profilo installato diverso» anche quando il riferimento del repo non si legge, cioè col doctor lanciato fuori da ~/Gas. Inoltre «rilancia installa.sh» lanciato da un checkout più vecchio installerebbe un profilo più largo. Meglio scrivere «da ~/Gas aggiornato a main».
+
+Restano aperte le basse di prima: tempo totale della sonda sotto i 120 s (la prova del kill aggiunge fino a circa 23 s nel caso peggiore), controllo positivo di `ln`, appartenenza di `_gasprove` a staff (R-1072-3). S-2 è già nello stato (non in stage) come requisito della fetta 2b: ok.
+
+**Rischi esplicitamente esclusi (non verificati)**
+
+- Comportamento sul Mac vero, non riproducibile qui:
+  - semantica Seatbelt della redirezione `>/dev/null` per `sh` (indiretta: il controllo positivo di curl con `-o /dev/null` la copre in parte);
+  - EPERM di `kill(pid, 0)` verso `_gasprove`;
+  - raccolta degli orfani da parte di launchd entro 3 s;
+  - formato reale dell'output di `dscl` per RealName e PrimaryGroupID;
+  - presenza di Volumes in /usr/share/firmlinks;
+  - corrispondenza del `*` di sudoers con l'argomento `*` di `--noproxy`.
+- shellcheck non eseguito (non installato).
+- S-2 (`-f`/`-D` passabili da un processo dell'operatore) non valutato: fuori dal diff per scelta, va nella fetta 2b.
+
+---
+
+Note per il coordinatore:
+- La riga contatore #1074 e due lezioni nuove sono in coda a `/home/user/Gas/.claude/agents/memoria_revisore.md`, non in stage come chiesto. Non ho lanciato `scripts/commit_memoria_revisore.sh`: lo hook del gate blocca i commit finché il marcatore non corrisponde, e su questo ramo la memoria viaggia nel commit di fine-task (come per #1071-#1073). Va inclusa lì.
+- Il diff staged non è cambiato durante la review (impronta ec669914…). Dopo il verdetto si può generare il marcatore con `bash scripts/segna_review_ok.sh`.
+- Mi sono accorto che `reports/stato_progetto.md` risulta modificato nel working tree, non in stage: fuori dalla review.
+
+Review #1075 (commit d18f8819, dopo le correzioni di R-1074-1..4):
+
+## VERDETTO: APPROVATO CON RISERVE
+
+Review #1075 sul diff staged intero di `claude/mac-gabbia-fetta2` (PR #544), sopra 481f35f4: 6 file, +480/−57. L'impronta SHA-256 del diff staged è 1d48b467…5421 e non è cambiata durante la review. Le quattro riserve della #1074 sono chiuse. Non c'è nessuna riserva nuova; restano solo tre basse ereditate dai giri precedenti, elencate sotto.
+
+**Prove eseguite**
+- Suite kernel: 1445 PASS, 0 FAIL.
+- `pytest tests/test_unit_gabbia.py`: 64 passed, 2 skipped.
+- `bash -n scripts/gabbia/installa.sh`: ok.
+- Su una copia nello scratchpad ho rilanciato 10 mutanti, compresi i tre rimasti vivi nella #1074: ora sono tutti uccisi.
+
+**Elementi esaminati**
+1. `modules/gabbia/__init__.py:236` — `_processo_vivo`, ora provato dal vero da `tests/test_unit_gabbia.py:399`, con `os.kill` finto: PermissionError → True, ProcessLookupError → False, OSError → None, nessuna eccezione → True, e solo il segnale 0. Il rischio esaminato era il ramo che conta sul Mac: un processo di un altro utente risponde «permesso negato». I mutanti «PermissionError → None» e «PermissionError → False» sono uccisi. Esito: ok, R-1074-1 chiusa per questa parte.
+2. `modules/gabbia/__init__.py:394` — controllo positivo prima del kill. La nuova opzione `pid_morto` del finto (`tests/test_unit_gabbia.py:471`) stampa il pid di un processo non vivo, e la sonda deve dire «non conclusiva». Il rischio era una sonda che dichiara funzionante il kill con un processo di prova già morto. Il mutante «senza controllo positivo» ora è ucciso. Esito: ok, R-1074-1 chiusa.
+3. `tests/test_unit_gabbia.py:622` — il `stat` finto stampa «operatore». Il rischio era un falso rosso sul Mac dopo l'installazione. L'ho provato puntando la cartella madre dello script, su una copia, a una cartella esistente: 6 passed, contro i 2 failed della #1074. Esito: ok, R-1074-2 chiusa.
+4. `tests/test_unit_gabbia.py:390` — l'ordine sleep→kill si cerca sulla chiamata che contiene `trap ''`. Ho stampato l'indice trovato: 14, cioè la chiamata `/bin/sh -c "trap '' HUP; …"`, non più 0. Esito: ok, R-1074-3 chiusa.
+5. `gas.py:7856` — doctor: FAIL solo con `allineato_gabbia is False`; il messaggio ora dice «(o riferimento non leggibile) — da ~/Gas aggiornato a main rilancia». La logica None/False/True è invariata: i mutanti «FAIL tolto» e «FAIL anche con None» sono uccisi. Lo stesso testo è nella sonda (`modules/gabbia/__init__.py:296`). Esito: ok, R-1074-4 chiusa.
+6. `modules/gabbia/__init__.py:117` e `modules/gabbia/__init__.py:121` — `env -i` dopo sandbox-exec e rifiuto di «=» nel programma: invariati rispetto alla #1074. R-1071-1 resta chiusa: sandbox-exec vede sempre `/usr/bin/env` fisso, e il getopt di `env` si ferma a `PATH=`. Esito: ok.
+7. `scripts/gabbia/installa.sh:73` e `scripts/gabbia/installa.sh:109` — controlli su gruppo e utente, e segno scritto per primo: invariati (stesse righe di diff della #1074). I mutanti «senza controllo del gruppo» e «segno dopo l'uid» sono ancora uccisi. Esito: ok.
+
+**Riserve residue, tutte BASSE ed ereditate (già nello stato)**
+- Tempo complessivo della sonda sotto i 120 s quando la lancia lo stato_gas: la prova del kill aggiunge fino a circa 23 s nel caso peggiore.
+- Controllo positivo di `ln` nella prova del collegamento fisico.
+- Appartenenza di `_gasprove` al gruppo staff (R-1072-3): da verificare sul Mac.
+
+**Rischi esplicitamente esclusi (non verificati)**
+- Il comportamento sul Mac vero non è riproducibile qui:
+  - Seatbelt con la redirezione su /dev/null;
+  - EPERM reale di `kill(pid, 0)` verso `_gasprove`;
+  - launchd che raccoglie gli orfani entro 3 s;
+  - formato reale dell'output di `dscl`;
+  - Volumes presente in /usr/share/firmlinks.
+- shellcheck non eseguito, perché non è installato.
+- S-2 non valutato: è fuori dal diff per scelta ed è registrato come requisito della fetta 2b.
+
+---
+
+Note:
+- Ho aggiunto la riga contatore #1075 in coda a `/home/user/Gas/.claude/agents/memoria_revisore.md`, senza metterla in stage. Anche la #1074 e le sue due lezioni sono lì, non committate, e vanno nel commit di fine-task.
+- Il diff staged non è cambiato durante la review (impronta 1d48b467…), quindi si può generare il marcatore con `bash scripts/segna_review_ok.sh`.
+
 ## §5 DELTA TEST DEL MOTORE
 
-- `tests/test_unit_gabbia.py` (nuovo): 0 → `42 passed, 2 skipped` (shellcheck non installato; un test salta da root, e il container gira da root).
+- `tests/test_unit_gabbia.py` (nuovo): 0 → `42 passed, 2 skipped` su 481f35f4 → `64 passed, 2 skipped` su d18f8819 (shellcheck non installato; un test salta da root, e il container gira da root). La CI raccoglie 2 test in più dei «passed» qui: sono i due saltati.
 - Kernel: `=== RIEPILOGO: 1445 PASS, 0 FAIL ===` (prima e dopo: invariato, il doctor ha una riga in più).
-- dotenv + manutenzione + handoff_check: `114 passed`.
+- gabbia + manutenzione + handoff_check + dotenv: `178 passed, 2 skipped`.
 - Nessun FAIL.
 
 ## §6 STATO CI
@@ -197,24 +326,27 @@ Memoria: ho scritto con Edit la riga **#1073** in coda a `/home/user/Gas/.claude
 Run sul branch al momento della scrittura (`gh api repos/Gasss23/Gas/actions/runs?branch=claude/mac-gabbia-fetta2`):
 
 ```
-50709760402 verifica-bot bd46f09a completed success
-50709751017 verifica-bot bd46f09a completed skipped
-50709749127 CI bd46f09a in_progress null
+51053833332 verifica-bot d18f8819 in_progress null
+51053828701 CI d18f8819 in_progress null
+50710508821 verifica-bot 481f35f4 completed success
+50710507657 CI 481f35f4 completed success
 ```
 
-- bd46f09a (fine-task col verdetto #1071 riemesso): handoff-check success; check `verifica-bot` neutral (tocca `ci.yml`), APPROVATO CON RISERVE; unit-suite come nell'elenco.
-- a7fafba8: handoff-check failure, atteso (handoff di sessione assente). dc01825f: nessuna run (non pushato).
+- d18f8819 (correzioni del secondo passaggio di M1): CI e verifica-bot in corso alla scrittura dell'handoff.
+- 481f35f4 (fine-task precedente): CI success (unit-suite e handoff-check verdi); check `verifica-bot` neutral (tocca `ci.yml`), APPROVATO CON RISERVE.
+- bd46f09a: handoff-check success, `verifica-bot` neutral. a7fafba8: handoff-check failure, atteso (handoff di sessione assente). dc01825f: nessuna run (non pushato da solo).
 - Commit di questo giro (solo report): run non ancora disponibile alla scrittura dell'handoff.
 
 ## §7 RISERVE APERTE
 
-- R-1073-1 BASSA: manca un test in cui sia leggibile solo la forma dati (`/System/Volumes/Data/...`) della civetta.
-- R-1073-2 BASSA: `(subpath "/System/Volumes/Data/Volumes")` nel profilo, dopo `grep -n Volumes /usr/share/firmlinks` sul Mac.
-- R-1072-3, resto, BASSA: appartenenza di `_gasprove` al gruppo `staff`, da verificare sul Mac con `dsmemberutil checkmembership -U _gasprove -G staff`. La sonda prova comunque i collegamenti fisici.
+Chiuse il 22-12 in d18f8819: R-1073-1, R-1073-2, la V-2 (`TMPDIR`) e la V-3 (LEGGIMI) del bot su bd46f09a, la V-3 della verifica esterna, la V-1 del bot su 481f35f4, S-1 e S-3..S-7 del secondo passaggio di M1, R-1074-1..4.
+
+Aperte:
+- S-2 BASSA (secondo passaggio di M1): la regola sudo non blocca il profilo né i `-D`. Prima di accendere serve un programma di root che costruisce lui `-f` e `-D`; requisito della fetta 2b, assorbe il residuo del `*` (V-2 della verifica esterna).
+- V-1 BASSA del bot su bd46f09a: il doctor lanciato da `stato_gas` fa partire la sonda vera; serve un tempo massimo complessivo sotto i 120 s di `TIMEOUT_DOCTOR` (la prova del kill aggiunge fino a circa 23 s), oppure niente sonda lì.
+- V-1 BASSA della verifica esterna: la prova del collegamento fisico non ha un controllo positivo di `ln`; forse serve una regola contro i collegamenti nel profilo, da vedere con la sonda sul Mac.
+- R-1072-3, resto, BASSA: appartenenza di `_gasprove` al gruppo `staff`, da verificare sul Mac con `dsmemberutil checkmembership -U _gasprove -G staff`.
 - R-1073-3 COSMETICA: il `cat` del collegamento non controlla l'uscita quando il segno manca.
-- Bot su bd46f09a (neutral, APPROVATO CON RISERVE): V-1 BASSA, il doctor lanciato da `stato_gas` (azione di sola lettura del modello) fa partire la sonda vera, che ha bisogno di un tempo massimo complessivo sotto i 120 s di `TIMEOUT_DOCTOR`; V-2 BASSA, `TMPDIR` dentro la gabbia; V-3 COSMETICA, LEGGIMI senza la rimozione di `/Library/Application Support/Gas`.
-- Verifica esterna (issuecomment-7899041952, APPROVATO CON RISERVE): V-1 BASSA, la prova del collegamento fisico non ha un controllo positivo di `ln`, e il profilo non ha regole contro i collegamenti (da vedere con la sonda sul Mac); V-2 BASSA, residuo del `*` della regola sudo; V-3 COSMETICA, LEGGIMI non elenca tutte le prove.
 - Limiti dichiarati:
-  - col `*` la regola sudo fissa l'utente, non il profilo: la barriera è `argv_gabbia`;
   - `kill -9 -1` uccide tutti i processi dell'utente separato, quindi la sonda non va lanciata mentre gira un lavoro vero (vincolo della fetta 3);
   - niente prova reale su macOS da qui: la prova è la sonda del doctor sul Mac.
