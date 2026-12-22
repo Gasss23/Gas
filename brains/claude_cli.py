@@ -307,6 +307,24 @@ _RIFIUTO_EFFORT = re.compile(
     re.I)
 
 
+# V-1 bot #545 (2° giro): una CLI che non conosce `--input-format`, o non accetta
+# `stream-json`, non deve far perdere ogni turno a voce: si riconosce il rifiuto (stesso stile
+# di --effort, regex lineari) e si torna all'ingresso di testo per tutto il processo.
+_RIFIUTO_INGRESSO = (
+    re.compile(r"\b(?:unknown|unrecognized)\s+(?:option|argument)s?\s*(?:[:=]\s*)?['\"`]?"
+               r"--input-format(?![\w-])", re.I),
+    re.compile(r"--input-format\b[^\n]{0,80}?\bstream-json\b['\"`]?\s+is\s+invalid", re.I),
+    re.compile(r"\bstream-json\b['\"`]?\s+is\s+invalid[^\n]{0,80}?--input-format\b", re.I),
+)
+
+
+def _ingresso_rifiutato(proc: subprocess.CompletedProcess) -> bool:
+    """La CLI ha rifiutato `--input-format stream-json`: uscita non zero e l'opzione citata
+    come sconosciuta o non valida nell'errore della CLI (stderr)."""
+    err = proc.stderr or ""
+    return proc.returncode != 0 and any(r.search(err) for r in _RIFIUTO_INGRESSO)
+
+
 def _effort_rifiutato(proc: subprocess.CompletedProcess) -> bool:
     """La CLI ha rifiutato l'opzione `--effort` (versione che non la conosce): uscita non
     zero e l'opzione citata come sconosciuta nell'errore della CLI (stderr)."""
@@ -693,6 +711,9 @@ class ClaudeCliClient:
     # Voce rapida (fetta 2): una CLI che non conosce `--effort` (versione vecchia sul Mac) non
     # deve spegnere la voce: al primo rifiuto dell'opzione si riprova senza e non la si passa più.
     _effort_non_supportato: bool = False
+    # V-1 bot #545 (2° giro): la CLI ha rifiutato `--input-format stream-json` (vedi
+    # _ingresso_rifiutato): da lì la voce usa l'ingresso di testo, senza processo pronto.
+    _ingresso_non_supportato: bool = False
 
     def __init__(self, timeout: float = 300, binario: Optional[str] = None,
                  runner: Optional[Callable[..., subprocess.CompletedProcess]] = None,
@@ -713,6 +734,7 @@ class ClaudeCliClient:
         # V-1 bot #545: GAS_CLAUDE_PRONTO=0 riporta la voce com'era prima (ingresso di testo,
         # system prompt di Gas nel file di sistema), non spegne solo il pre-avvio
         self.ingresso_voce = (su_testo is not None
+                              and not ClaudeCliClient._ingresso_non_supportato
                               and os.environ.get("GAS_CLAUDE_PRONTO", "1").strip() != "0")
         if pronto is None:
             pronto = runner_flusso is None
@@ -780,11 +802,26 @@ class ClaudeCliClient:
                                     "riprovo a freddo", proc.returncode)
                     cmd = self.comando(model, file_sistema)
                     proc = self._esegui_cmd(cmd, stdin, vuota)
-                if "--effort" in cmd and _effort_rifiutato(proc):
-                    ClaudeCliClient._effort_non_supportato = True
-                    logging.warning("claude-cli: --effort non supportato da questa versione: "
-                                    "riprovo senza (aggiorna Claude Code per la voce rapida)")
-                    proc = self._esegui_cmd(self.comando(model, file_sistema), stdin, vuota)
+                for _ in range(2):  # al più un ripiego per opzione
+                    if "--effort" in cmd and _effort_rifiutato(proc):
+                        ClaudeCliClient._effort_non_supportato = True
+                        logging.warning("claude-cli: --effort non supportato da questa versione: "
+                                        "riprovo senza (aggiorna Claude Code per la voce rapida)")
+                    elif "--input-format" in cmd and _ingresso_rifiutato(proc):
+                        ClaudeCliClient._ingresso_non_supportato = True
+                        self.ingresso_voce = self.pronto = False
+                        logging.warning("claude-cli: --input-format stream-json non supportato da "
+                                        "questa versione: riprovo con l'ingresso di testo, senza "
+                                        "processo pronto (aggiorna Claude Code)")
+                        # la voce torna com'era: system prompt di Gas nel file, stdin di testo
+                        sistema = self._sistema(base, codice, strumenti)
+                        with open(file_sistema, "w", encoding="utf-8") as f:
+                            f.write(sistema)
+                        stdin = _trascrizione(messages, codice)
+                    else:
+                        break
+                    cmd = self.comando(model, file_sistema)
+                    proc = self._esegui_cmd(cmd, stdin, vuota)
             except FileNotFoundError as e:
                 raise RuntimeError("claude-cli: comando `claude` non trovato (metti il percorso "
                                    "completo in GAS_CLAUDE_BIN nel .env)") from e

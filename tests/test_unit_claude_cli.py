@@ -1094,3 +1094,77 @@ def test_pronto_spento_riporta_la_voce_com_era(monkeypatch):
     assert reg["cmd"][reg["cmd"].index("--output-format") + 1] == "stream-json"
     assert reg["sistema"].startswith("SISTEMA GAS") and "sistema_gas_" not in reg["sistema"]
     assert reg["stdin"].startswith("<utente_") and "sistema_gas_" not in reg["stdin"]
+
+
+def _runner_rifiuti(rifiuti, reg):
+    """Runner a flusso finto: per ogni opzione in `rifiuti` ancora nel comando risponde come
+    una CLI vecchia che non la conosce; altrimenti risposta valida."""
+    def run(cmd, stdin, cwd, env, timeout, su_riga):
+        f = cmd[cmd.index("--system-prompt-file") + 1]
+        reg.setdefault("chiamate", []).append(
+            dict(cmd=cmd, stdin=stdin, sistema=Path(f).read_text(encoding="utf-8")))
+        for opz, errore in rifiuti:
+            if opz in cmd:
+                return subprocess.CompletedProcess(cmd, 1, stdout="", stderr=errore)
+        r = json.dumps(_ok({"chiamate": [], "testo": "ok"})) + "\n"
+        return subprocess.CompletedProcess(cmd, 0, stdout=r, stderr="")
+    return run
+
+
+def test_cli_senza_input_format_torna_all_ingresso_di_testo(monkeypatch):
+    """V-1 bot #545 (2° giro): una CLI che rifiuta `--input-format` non fa perdere la voce:
+    si riprova con l'ingresso di testo e il system prompt nel file, e da lì si resta così."""
+    monkeypatch.setattr(ClaudeCliClient, "_ingresso_non_supportato", False)
+    monkeypatch.delenv("GAS_CLAUDE_PRONTO", raising=False)
+    reg = {}
+    c = ClaudeCliClient(runner_flusso=_runner_rifiuti(
+        [("--input-format", "error: unknown option '--input-format'")], reg),
+        su_testo=lambda t, f: None)
+    assert c.ingresso_voce is True
+    r = c.chat.completions.create(model="m", messages=_msgs(), tools=_TOOLS)
+    assert r.choices[0].message.content == "ok"
+    prima, dopo = reg["chiamate"]
+    assert "--input-format" in prima["cmd"] and "--input-format" not in dopo["cmd"]
+    assert dopo["sistema"].startswith("SISTEMA GAS") and dopo["stdin"].startswith("<utente_")
+    assert ClaudeCliClient._ingresso_non_supportato is True
+    nuovo = ClaudeCliClient(su_testo=lambda t, f: None)
+    assert nuovo.ingresso_voce is False and nuovo.pronto is False
+
+
+def test_cli_senza_effort_ne_input_format_ripiega_su_tutti_e_due(monkeypatch):
+    monkeypatch.setattr(ClaudeCliClient, "_ingresso_non_supportato", False)
+    monkeypatch.setattr(ClaudeCliClient, "_effort_non_supportato", False)
+    monkeypatch.delenv("GAS_CLAUDE_PRONTO", raising=False)
+    reg = {}
+    c = ClaudeCliClient(runner_flusso=_runner_rifiuti(
+        [("--effort", "error: unknown option '--effort'"),
+         ("--input-format", "error: unknown option '--input-format'")], reg),
+        su_testo=lambda t, f: None, effort="low")
+    assert c.chat.completions.create(model="m", messages=_msgs(),
+                                     tools=_TOOLS).choices[0].message.content == "ok"
+    assert len(reg["chiamate"]) == 3
+    ultimo = reg["chiamate"][-1]["cmd"]
+    assert "--effort" not in ultimo and "--input-format" not in ultimo
+
+
+@pytest.mark.parametrize("codice,stderr,rifiutato", [
+    (1, "error: unknown option '--input-format'", True),
+    (1, "Unrecognized argument: --input-format", True),
+    (1, "error: option '--input-format <format>' argument 'stream-json' is invalid. "
+        "Allowed choices are text.", True),
+    (0, "error: unknown option '--input-format'", False),
+    (1, "error: unknown option '--input-format-x'", False),
+    (1, "Error: something failed while reading --input-format stream", False),
+    (1, "", False)])
+def test_ingresso_rifiutato_solo_opzione_sconosciuta(codice, stderr, rifiutato):
+    from brains.claude_cli import _ingresso_rifiutato
+    assert _ingresso_rifiutato(subprocess.CompletedProcess([], codice, "", stderr)) is rifiutato
+
+
+def test_ingresso_rifiutato_tempo_lineare():
+    import time
+    from brains.claude_cli import _ingresso_rifiutato
+    t = time.monotonic()
+    _ingresso_rifiutato(subprocess.CompletedProcess([], 1, "", "--input-format " + " " * 200_000))
+    _ingresso_rifiutato(subprocess.CompletedProcess([], 1, "", "stream-json " * 50_000))
+    assert time.monotonic() - t < 2
