@@ -28,6 +28,7 @@ Decisione presa (M1 su delega dell'operatore, 21-12): a voce anche i compiti a o
 - **Conflitti con main (verifica esterna su 8de18abb V-3)**: `FATTA` (merge di main, solo reports)
 - **Bot su 6bd38d67 V-1 BASSA («Sì?», «Sì, 2», «perfetto»/«esatto» da soli) e V-3 BASSA («Vado?» come ultima domanda)**: `FATTA` (b713d354, chiesto da M1)
 - **Verifica esterna su 0d2454f8, V-1 MEDIA («Vado?» tagliato dal parlato) e V-2 MEDIA («pausa»/«basta» ed errore del seguito non chiudevano il via)**: `FATTA` (commit di questo push; review #1055-S e #1056-S)
+- **Bot su 2c3a11da V-1 MEDIA e verifica esterna su 2c3a11da V-1/V-2 MEDIA (senza schermo il «Vado?» non era l'ultima frase; il sì nel seguito prometteva un avvio diretto che va alla firma)**: `FATTA` (524030df, review #1057-S)
 - **Merge di main dopo #545 e #546 (codice in brains/claude_cli.py e clients/voice/ascolto.py)**: `FATTA` (41d9e7f3, review di merge #1054-S APPROVATO)
 
 ---
@@ -37,17 +38,17 @@ Decisione presa (M1 su delega dell'operatore, 21-12): a voce anche i compiti a o
 BASE = 5af81a77 (main dopo l'ultimo merge di main nel ramo, dopo la #550).
 
 ```
- .claude/agents/memoria_revisore.md |  21 ++++++++++++++++
- gas.py                             |  91 +++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++-
- modules/sottofondo/__init__.py     |  91 ++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++--
- modules/voice/server.py            | 132 +++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++---
- reports/diff_sessione.md           |  14 +++++++----
+ .claude/agents/memoria_revisore.md |  23 +++++++++++++++
+ gas.py                             |  91 ++++++++++++++++++++++++++++++++++++++++++++++++++++++++++-
+ modules/sottofondo/__init__.py     |  91 +++++++++++++++++++++++++++++++++++++++++++++++++++++++++--
+ modules/voice/server.py            | 199 +++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++----
+ reports/diff_sessione.md           |  14 ++++++----
  reports/handoff.md                 | n/d
  reports/roadmap.md                 |   2 +-
- reports/stato_progetto.md          |   3 ++-
- reports/ultimo_report.md           |  35 ++++++++++++++++++++------
- tests/test_unit_kernel.py          | 228 ++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++-
- tests/test_unit_voice_server.py    | 235 +++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++---
+ reports/stato_progetto.md          |   3 +-
+ reports/ultimo_report.md           |  36 ++++++++++++++++++------
+ tests/test_unit_kernel.py          | 228 +++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++-
+ tests/test_unit_voice_server.py    | 288 ++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++--
 ```
 
 NB: la riga di `reports/handoff.md` porta `n/d` (il suo conteggio non è misurabile mentre si scrive) e la riga di totale è tolta (regola «n/d», decisione dell'operatore del 2026-10-24).
@@ -55,6 +56,10 @@ NB: la riga di `reports/handoff.md` porta `n/d` (il suo conteggio non è misurab
 ## §3 GIT LOG --ONELINE (sessione)
 
 ```
+524030df fix(voce): V1 — senza schermo il «Vado?» è sempre l'ultima frase; il sì nel seguito annuncia la firma quando serve (bot #542 su 2c3a11da V-1, verifica esterna V-1/V-2/V-5)
+9cd7fc62 chore(revisore): memoria review #1057 — APPROVATO CON RISERVE
+2c3a11da docs(fine-task): verdetto #1055-S riemesso con i path completi (gate B)
+67371236 docs(fine-task): report della #542 dopo le MEDIE della verifica esterna su 0d2454f8
 4b4f779b fix(voce): V1 — il «Vado?» tagliato dal parlato si dice in coda; «pausa»/«basta» ed errore del seguito chiudono il via (verifica esterna #542 V-1/V-2)
 5e49a325 chore(revisore): memoria review #1056 — APPROVATO CON RISERVE
 d58f5daf chore(revisore): memoria review #1055 — APPROVATO CON RISERVE
@@ -456,10 +461,73 @@ Ho esaminato tutto lo staged del worktree wtv1 (branch `claude/voce-v1-progetto`
 
 Memoria del revisore aggiornata e committata nel worktree (riga #1056-S più una lezione, commit 5e49a325): /tmp/claude-0/-home-user-Gas/bbb95bff-21f7-5fb1-9612-e74ec6e464ca/scratchpad/wtv1/.claude/agents/memoria_revisore.md
 
+Commit 524030df (`modules/voice/server.py`, test): review #1057-S, verdetto integrale:
+
+## VERDETTO: APPROVATO CON RISERVE
+
+Diff esaminato: tutto lo staged del worktree wtv1 (branch `claude/voce-v1-progetto`, HEAD 2c3a11da). Coincide con /tmp/claude-0/-home-user-Gas/bbb95bff-21f7-5fb1-9612-e74ec6e464ca/scratchpad/d1058.diff, che contiene d1057 (sha256 ea75e922…; modules/voice/server.py, tests/test_unit_voice_server.py, stato). Prima della review ho letto CLAUDE.md §5, lo stato e la memoria del revisore. Nel diff non c'è slicing della storia né simulazione dei tool.
+
+**Elementi esaminati**
+- **`modules/voice/server.py:459`, `modules/voice/server.py:494`** (`_piano_col_vado`, `frasi_voce`)
+  - Senza schermo, se il primo paragrafo chiude con «Vado?», Gas dice solo quel paragrafo, aggiunge `_PARLATO_VOCE_RESTO` se resta fuori qualcosa (una volta sola) e chiude sempre con «Vado?».
+  - Rischio esaminato: un sì detto a una domanda arrivata dopo il «Vado?».
+  - Mutanti presi:
+    - `frasi_voce` senza piano: falliscono `test_v1_vado_tagliato_si_dice_lo_stesso` e `test_v1_senza_schermo_il_vado_e_sempre_l_ultima_frase` (`tests/test_unit_voice_server.py:5020`).
+    - avviso RESTO mancante: preso.
+  - Esito: ok.
+- **`modules/voice/server.py:475` e `modules/voice/server.py:1597`** (`testo_tts_col_vado` sulla risposta audio intera)
+  - Il prefisso dei compiti finiti viene sempre prima.
+  - Mutanti presi: chiamata senza `testo_tts_col_vado`; RESTO tolto da `testo_tts_col_vado`.
+  - Esito: ok.
+- **`modules/voice/server.py:395`** (`_senza_vado`)
+  - Toglie «Vado?», poi virgola, due punti e virgoletta d'apertura rimasti in coda, e aggiunge il punto se manca. Sonde:
+    - «Cerco a Milano, Vado?» → «Cerco a Milano. …»
+    - «Faccio X. «Vado?»» → «Faccio X. …»
+    - «Vado?» da solo → «Il resto è a schermo. Vado?»
+    - «Davvero?! Vado?» → nessun punto in più
+  - L'invariante «frasi_parlate unite == parte_parlata» regge su 6 sonde.
+  - L'import di gas fuori dal try è raggiungibile solo dopo che `_con_vado` o `_piano_col_vado` hanno già importato gas (che sta dentro un try), quindi è sicuro.
+  - Mutanti presi da `test_v1_parlato_senza_virgola_ne_virgoletta_orfana`: senza rstrip, senza punto finale. R-1056S-1 chiusa.
+  - Esito: ok.
+- **`modules/voice/server.py:1378` e `modules/voice/server.py:1659`** (`RISPOSTA_VIA_SEGUITO_FIRMA` con `_seguito_in_finestra`)
+  - Il mutante che spegne l'annuncio è preso da `test_v1_si_nel_seguito_con_seguito_in_finestra_annuncia_la_firma`.
+  - Il mutante che in caso di eccezione restituisce False sopravvive.
+  - Sicurezza del filo: il server è un `HTTPServer` a un solo filo (`modules/voice/server.py:2325`), quindi le richieste sono in serie. `_get_window` (gas.py:2799) legge solo e non assegna niente. Chiamarlo dal gestore è sicuro.
+  - Esito: riserve R-1057S-1 e R-1057S-2.
+- **Tutti i percorsi in cui la voce dice testo del modello**, controllati uno per uno:
+  - pezzi con schermo: `frasi_parlate`, «Vado?» per ultimo dalla #1056;
+  - pezzi senza schermo: `modules/voice/server.py:1858`, `frasi_voce`;
+  - MP3 con schermo: `parte_parlata`;
+  - MP3 intero: `testo_tts_col_vado`;
+  - prefisso dei finiti: sempre in testa (`prima + …`);
+  - ramo solo testo: non viene detto (il client browser parla solo le frasi d'attesa, prima della risposta).
+  
+  L'anticipo della prima frase (`AnticipoVoce`, avvio a `modules/voice/server.py:1512`, solo senza schermo e senza finiti) suona sempre PRIMA della risposta finale. Se coincide con la prima frase della risposta non viene ripetuto. In ogni caso la risposta finale chiude con «Vado?», quindi l'ultima cosa detta resta il «Vado?». Nessun buco.
+  - Esito: ok.
+
+**Riserve (tutte BASSE)**
+- **R-1057S-1 BASSA**: l'annuncio della firma è una previsione e può non coincidere con quello che il kernel fa davvero.
+  - `_seguito_in_finestra` usa `_get_window()` con n=10 e guarda la storia PRIMA che entri il nuovo messaggio.
+  - Il kernel a voce usa `GAS_VOCE_FINESTRA` (default 6) e guarda la finestra DOPO aver aggiunto il messaggio. Inoltre manda alla firma anche per altre ragioni (letture esterne, messaggi di non operatori).
+  - Ai bordi della finestra Gas può annunciare la conferma su Telegram e poi partire senza, o viceversa. Non si arriva mai a un avvio senza il «vai» detto dall'operatore.
+  - Rimedio: usare la stessa n della voce (`GAS_VOCE_FINESTRA`/`VOCE_FINESTRA_N`) e lo stesso predicato della firma (`_finestra_e_contaminata`), oppure dichiarare nell'annuncio che la conferma «potrebbe» servire.
+- **R-1057S-2 BASSA**: nessun test copre il ramo di eccezione di `_seguito_in_finestra` (fail-safe True, cioè annunciare la firma). Lo conferma il mutante sopravvissuto.
+
+**Test (eseguiti in sequenza, dopo aver aspettato che finisse un probe del kernel di un'altra sessione)**
+- Kernel: 1453 PASS, 0 FAIL.
+- `pytest tests/test_unit_voice_server.py tests/test_unit_telegram_voce.py`: 608 passed.
+- Mutanti: 9 provati, 8 presi.
+
+**Non verificato**
+- Sintesi vera con ElevenLabs e tempi reali dell'anticipo sul Mac: non riproducibili qui.
+- Comportamento della firma su Telegram vera dopo l'annuncio: nei test il token manca e la firma viene negata.
+
+Memoria aggiornata e committata nel worktree: riga #1057-S più una lezione, commit 9cd7fc62. File: /tmp/claude-0/-home-user-Gas/bbb95bff-21f7-5fb1-9612-e74ec6e464ca/scratchpad/wtv1/.claude/agents/memoria_revisore.md
+
 ## §5 DELTA TEST DEL MOTORE
 
 - `tests/test_unit_kernel.py` (come script, in sequenza): 1453 PASS, 0 FAIL dopo bfd6f0e6, 8f3a12e0, b713d354 e dopo il merge 41d9e7f3 (prima 1450): nuovi T105V1f, T105V1g, T105V1h; T105V1e con i negativi «ok grazie», «bene».
-- `tests/test_unit_voice_server.py` + `tests/test_unit_telegram_voce.py`: 605 passed dopo 4b4f779b; 602 passed dopo 8f3a12e0 (test nuovi del server: seguito che chiede uno strumento, seguito non salvato, «a che punto sei?» nel seguito).
+- `tests/test_unit_voice_server.py` + `tests/test_unit_telegram_voce.py`: 608 passed dopo 524030df; 605 passed dopo 4b4f779b; 602 passed dopo 8f3a12e0 (test nuovi del server: seguito che chiede uno strumento, seguito non salvato, «a che punto sei?» nel seguito).
 - Prima di bfd6f0e6: `test_unit_sottofondo` + `test_unit_telegram_voce` + `test_unit_voice_stt` 803 passed (esecutore).
 - Mutanti (revisore): #1049-S 4 presi su 5, #1050-S 6 su 7, #1051-S i 3 richiesti tutti presi (i sopravvissuti di prima ora coperti), #1052-S 3 su 3.
 - Dopo il merge 41d9e7f3 (revisore #1054-S): voice_server + telegram_voce + claude_cli + voce_ascolto 1147 passed.
@@ -488,3 +556,6 @@ Su 1d047e8d e 8de18abb: verifica-bot failure (MEDIA), corrette in bfd6f0e6 e 8f3
 - R-1056S-1 COSMETICA: «Vado?» tra virgolette lascia una virgoletta d'apertura orfana nel parlato.
 - Verifica esterna su 0d2454f8 V-3 BASSA: «a che punto siamo con le tasse» prende la risposta fissa del sottofondo.
 - Bot su e3132d2b V-1 BASSA: chiede_il_via legge la storia del solo processo voce (un turno Telegram dopo il «Vado?» non lo chiude).
+- Bot su 2c3a11da: V-1 MEDIA chiusa in 524030df. Verifica esterna su 2c3a11da (https://github.com/Gasss23/Gas/pull/542#issuecomment-7966573449): V-1/V-2 MEDIA chiuse in 524030df; V-3 BASSA («a che punto sei e poi manda la mail» perde il secondo comando).
+- R-1057S-1 BASSA: l'annuncio della firma nel seguito è una previsione (finestra n=10 contro 6 della voce, altre ragioni di firma).
+- R-1057S-2 BASSA: ramo di eccezione di `_seguito_in_finestra` senza test.
