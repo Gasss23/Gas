@@ -20,9 +20,10 @@ Decisione presa (M1 su delega dell'operatore, 21-12): a voce anche i compiti a o
 - **Bot #542 V-2 BASSA («Vado?» scritto a testo apriva il via)**: `FATTA` — conta solo la risposta detta a voce (`CHIAVE_DETTO_A_VOCE`, T105V1g).
 - **Bot #542 su 8de18abb, V-1 MEDIA («a che punto sei?» nel seguito saltava il filtro della stanza)**: `FATTA` — risposta dal codice solo con la parola di attivazione (8f3a12e0, test del server).
 - **Bot #542 su 8de18abb, V-2 BASSA («ok grazie», «bene» valevano come sì)**: `FATTA` — niente «grazie», «bene» solo in «va bene».
-- **Conflitti con main**: `FATTA` — merge di main (solo reports e memoria del revisore).
+- **Conflitti con main**: `FATTA` — merge di main (solo reports e memoria del revisore); poi di nuovo dopo #545 e #546 (41d9e7f3, codice di main in brains/claude_cli.py e clients/voice/ascolto.py: review di merge #1054-S APPROVATO).
+- **Bot su 6bd38d67, V-1 e V-3 BASSE (chieste da M1)**: `FATTA` — «Sì?», «Sì, 2», «perfetto» o «esatto» da soli non sono un via; «Vado?» deve chiudere la parte detta (b713d354).
 
-Review: #1047-S APPROVATO CON RISERVE (R-1047S-1 corretta; R-1047S-2/3/4 BASSE); #1048-S APPROVATO CON RISERVE (R-1048S-1/2 BASSE, direzione sicura); #1049-S e #1050-S APPROVATO CON RISERVE (R-1049S-1/2, R-1050S-1/2 tutte corrette); #1051-S APPROVATO; #1052-S APPROVATO CON RISERVE (R-1052S-1/2 BASSE, nello stato).
+Review: #1047-S APPROVATO CON RISERVE (R-1047S-1 corretta; R-1047S-2/3/4 BASSE); #1048-S APPROVATO CON RISERVE (R-1048S-1/2 BASSE, direzione sicura); #1049-S e #1050-S APPROVATO CON RISERVE (R-1049S-1/2, R-1050S-1/2 tutte corrette); #1051-S APPROVATO; #1052-S APPROVATO CON RISERVE (R-1052S-1/2 BASSE, nello stato); #1053-S APPROVATO CON RISERVE (R-1053S-1/2 BASSE); #1054-S (merge) APPROVATO.
 
 Test: tests/test_unit_kernel.py 1453 PASS dopo bfd6f0e6 (round-trip §7 a più turni T105V1a–h); voice_server + telegram_voce 602 passed dopo 8f3a12e0; prima: test_unit_voice_server 357 passed, 11 skipped (esecutore) / 368 passed (revisore); sottofondo + telegram_voce + voice_stt 803 passed. 7 mutanti presi (esecutore) + 1 (R-1047S-1).
 

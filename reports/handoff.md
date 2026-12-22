@@ -1,6 +1,6 @@
 # HANDOFF — Dossier di fine sessione
 
-**Sessione:** 2026-12-20/21 — V1 fetta 1: dalla conversazione a voce al compito in coda (PR #542), con le correzioni del bot su 1d047e8d e su 8de18abb
+**Sessione:** 2026-12-20/21 — V1 fetta 1: dalla conversazione a voce al compito in coda (PR #542), con le correzioni del bot su 1d047e8d, 8de18abb e 6bd38d67
 
 ---
 
@@ -26,25 +26,27 @@ Decisione presa (M1 su delega dell'operatore, 21-12): a voce anche i compiti a o
 - **Bot #542 su 8de18abb V-1 MEDIA («a che punto sei?» nel seguito saltava il filtro della stanza)**: `FATTA` (solo con l'attivazione)
 - **Bot #542 su 8de18abb V-2 BASSA («ok grazie», «bene» come sì)**: `FATTA`
 - **Conflitti con main (verifica esterna su 8de18abb V-3)**: `FATTA` (merge di main, solo reports)
+- **Bot su 6bd38d67 V-1 BASSA («Sì?», «Sì, 2», «perfetto»/«esatto» da soli) e V-3 BASSA («Vado?» come ultima domanda)**: `FATTA` (b713d354, chiesto da M1)
+- **Merge di main dopo #545 e #546 (codice in brains/claude_cli.py e clients/voice/ascolto.py)**: `FATTA` (41d9e7f3, review di merge #1054-S APPROVATO)
 
 ---
 
 ## §2 GIT DIFF --STAT (sessione)
 
-BASE = e57012d0 (main dopo il terzo merge di main nel ramo, dopo la #543).
+BASE = cb8b424f (main dopo l'ultimo merge di main nel ramo, 41d9e7f3).
 
 ```
- .claude/agents/memoria_revisore.md |  13 +++++++++++++
- gas.py                             |  84 +++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++-
- modules/sottofondo/__init__.py     |  91 +++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++--
- modules/voice/server.py            |  95 ++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++---
- reports/diff_sessione.md           |  19 +++++++++----------
+ .claude/agents/memoria_revisore.md |  17 ++++++++++++++
+ gas.py                             |  91 ++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++-
+ modules/sottofondo/__init__.py     |  91 +++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++--
+ modules/voice/server.py            |  95 +++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++---
+ reports/diff_sessione.md           |  23 ++++++++++--------
  reports/handoff.md                 | n/d
  reports/roadmap.md                 |   2 +-
- reports/stato_progetto.md          |   4 +++-
- reports/ultimo_report.md           |  80 ++++++++++++++++++++++----------------------------------------------------------
- tests/test_unit_kernel.py          | 217 +++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++-
- tests/test_unit_voice_server.py    | 175 +++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++---
+ reports/stato_progetto.md          |   3 ++-
+ reports/ultimo_report.md           |  54 +++++++++++++++++++-----------------------
+ tests/test_unit_kernel.py          | 228 +++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++-
+ tests/test_unit_voice_server.py    | 175 ++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++---
 ```
 
 NB: la riga di `reports/handoff.md` porta `n/d` (il suo conteggio non è misurabile mentre si scrive) e la riga di totale è tolta (regola «n/d», decisione dell'operatore del 2026-10-24).
@@ -52,6 +54,13 @@ NB: la riga di `reports/handoff.md` porta `n/d` (il suo conteggio non è misurab
 ## §3 GIT LOG --ONELINE (sessione)
 
 ```
+41d9e7f3 merge: main nel ramo della V1 fetta 1 (#545, #546; review di merge #1054-S APPROVATO)
+b713d354 fix(voce): V1 — «Sì?», «Sì, 2», «perfetto» da solo non sono un via; «Vado?» deve chiudere la parte detta (bot #542 su 6bd38d67 V-1/V-3)
+512975da chore(revisore): memoria review #1053 — APPROVATO CON RISERVE
+6bd38d67 docs(fine-task): decisione di M1 sul sì nel seguito nei report della #542
+96a7803c merge: main nel ramo della V1 fetta 1 (dopo la #543; decisione di M1 sul sì nel seguito nello stato)
+291b390f docs(fine-task): report della V1 fetta 1 dopo il secondo giro del bot (#542)
+4ed5872b merge: main nel ramo della V1 fetta 1 (solo reports e memoria del revisore)
 8f3a12e0 fix(voce): V1 — «a che punto sei?» dal codice solo con l'attivazione; «grazie» e «bene» da solo non sono un sì (bot #542 su 8de18abb)
 6133ff85 chore(revisore): memoria review #1052 — APPROVATO CON RISERVE
 8de18abb docs(fine-task): report della V1 fetta 1 dopo le correzioni del bot (#542)
@@ -59,11 +68,14 @@ bfd6f0e6 fix(voce): V1 — solo un «Vado?» detto a voce apre il via; seguito n
 b5bbd460 chore(revisore): memoria review #1051 — APPROVATO
 49886727 chore(revisore): memoria review #1050 — APPROVATO CON RISERVE
 5d7bbb74 chore(revisore): memoria review #1049 — APPROVATO CON RISERVE
+1d047e8d merge: main nel ramo della V1 fetta 1 (solo reports: stato di main + riga priorità V1-V5)
 acb811f5 docs(stato): #542 decisione compiti a orario col «Vado?», riserve del bot e della verifica esterna
 c0df3e28 docs(fine-task): report della V1 fetta 1
 ec45ac28 fix(voce): «Vado?» contato solo nella parte detta a voce (R-1047S-1)
 423c7f55 feat(voce): V1 fetta 1, dalla conversazione a voce al compito in coda
 ```
+
+NB: log completo dei commit della PR, merge di main e commit della memoria del revisore compresi (V-4 del bot su 6bd38d67).
 
 NB: il commit di fine-task che contiene questo file non compare in questo log, per costruzione.
 
@@ -271,17 +283,87 @@ Diff revisionato: tutto lo staged del worktree wtv1 (branch `claude/voce-v1-prog
 
 Memoria del revisore aggiornata e committata nel worktree (riga #1052-S più 1 lezione, commit 6133ff85): /tmp/claude-0/-home-user-Gas/bbb95bff-21f7-5fb1-9612-e74ec6e464ca/scratchpad/wtv1/.claude/agents/memoria_revisore.md
 
+Commit b713d354 (`gas.py`, test): review #1053-S, verdetto integrale:
+
+## VERDETTO: APPROVATO CON RISERVE
+
+Diff esaminato: tutto lo staged del worktree wtv1 (branch `claude/voce-v1-progetto`, HEAD 6bd38d67). È identico a /tmp/claude-0/-home-user-Gas/bbb95bff-21f7-5fb1-9612-e74ec6e464ca/scratchpad/d1053.diff (sha256 6230aacc…): gas.py più tests/test_unit_kernel.py, +26/−8. Prima ho letto CLAUDE.md §5, lo stato del progetto e la memoria del revisore. Nel diff non ci sono slicing della storia né simulazione dei tool.
+
+**Elementi esaminati**
+- `gas.py:1610` — `e_si_al_via` respinge ogni testo che contiene «?» o una cifra.
+  - Rischio esaminato: un «Sì?» (domanda) o un «Sì, 2» (scelta) presi per un via. Sonde: «sì, alle 3» → False; «Sì.», «sì!», «vai…», «Sì, vai pure.» → True.
+  - Il mutante che toglie la guardia è preso da T105V1e (kernel 1452/1).
+  - Esito: ok.
+- `gas.py:1593` — «perfetto» ed «esatto» spostati da `_PAROLE_SI` a `_PAROLE_CONTORNO`. Da soli non valgono come sì; «perfetto, vai» ed «esatto, procedi» sì.
+  - Il mutante che rimette «perfetto» tra le parole di assenso è preso da T105V1e.
+  - Esito: riserva R-1053S-1.
+- `gas.py:1590` e `gas.py:1639` — `_DOMANDA_VIA` ora è ancorato in fondo, con le virgolette e la parentesi finali ammesse, e si applica a `detta.strip()`.
+  - Rischio esaminato: un sì che risponde a una domanda fatta dopo il «Vado?». Il caso «Faccio X. Vado? O prima ti mando la lista?» dà False.
+  - Il mutante senza ancora è preso da T105V1e.
+  - `_DOMANDA_VIA` lo usa solo `chiede_il_via`.
+  - Esito: riserva R-1053S-2.
+- `tests/test_unit_kernel.py:13555` — T105V1e ha i nuovi casi negativi e positivi e il caso con due domande. Corrispondono a quanto dichiarato. Esito: ok.
+
+**Riserve (tutte BASSE)**
+- **R-1053S-1 BASSA**: «ok, perfetto» resta un sì, perché «ok» da solo lo è per scelta di progetto. È però la stessa presa d'atto di «ok grazie», che ora viene negata: incoerenza minore, da decidere se vale la pena.
+- **R-1053S-2 BASSA**: se la parte detta chiude con un emoji («Vado? 🙂»), con «Vado?!», con «Vado?.» o col markdown «**Vado?**», il via non si apre: tutti questi casi danno False nelle sonde. Il risultato è sicuro (il sì viene negato e il modello rifà il piano), ma può far girare a vuoto. Passano invece «Vado ?», «"Vado?"», «Vado?» seguito da a capo e lo spazio non separabile in coda. Lo `.strip()` aggiunto è ridondante, perché `\s*$` copre già lo spazio finale: innocuo.
+
+**Test (lanciati in sequenza, mai in parallelo)**
+- Kernel: 1453 PASS, 0 FAIL.
+- `pytest tests/test_unit_voice_server.py tests/test_unit_telegram_voce.py`: 602 passed.
+- Mutanti: i 3 richiesti sono tutti presi.
+
+**Non verificato**
+- Con che frequenza il modello forte chiude davvero con emoji o markdown nelle risposte a voce: servirebbero chiamate reali, che qui non posso fare.
+- Il merge di main (brains/claude_cli.py, clients/voice/ascolto.py da #545/#546) è fuori da questa review: lo vedo nella review di merge separata.
+
+Memoria aggiornata e committata nel worktree: riga #1053-S più una lezione, commit 512975da. Il file è /tmp/claude-0/-home-user-Gas/bbb95bff-21f7-5fb1-9612-e74ec6e464ca/scratchpad/wtv1/.claude/agents/memoria_revisore.md.
+
+Merge 41d9e7f3 (main con #545 e #546 nel ramo): review di merge #1054-S, verdetto integrale:
+
+## VERDETTO: APPROVATO
+
+La merge di origin/main in `claude/voce-v1-progetto` (PR #545 «claude -p pronto prima della chiamata» e #546 «suono locale ho sentito») non tocca il percorso V1 né la gestione del seguito. Kernel 1453 PASS, 0 FAIL; le quattro suite pytest richieste danno 1147 passed. Nessuna riserva.
+
+Ho esaminato tutto lo staged del worktree wtv1 durante la merge (MERGE_HEAD cb8b424f, HEAD b713d354, sha256 8660b07f…). Coincide con /tmp/claude-0/-home-user-Gas/bbb95bff-21f7-5fb1-9612-e74ec6e464ca/scratchpad/d1054.diff. Prima ho letto CLAUDE.md §5, lo stato e la memoria del revisore.
+
+Controlli preliminari:
+- brains/claude_cli.py, clients/voice/ascolto.py e i loro due test nell'indice sono identici a MERGE_HEAD.
+- gas.py e modules/ non cambiano rispetto a HEAD.
+- Nessuno slicing della storia, nessuna simulazione dei tool.
+
+**Elementi esaminati**
+- `gas.py:7090` — il payload per i provider passa da `_senza_segni_interni(_window)` prima di arrivare a `ClaudeCliClient`. Rischio: che il processo pronto di main riceva i segni interni (`CHIAVE_DETTO_A_VOCE`) o storia non filtrata. Non succede: la trascrizione di claude_cli (`_trascrizione`, brains/claude_cli.py:185) usa solo role e content, e il processo pronto riceve la stessa riga di ingresso di un avvio a freddo. Esito: ok.
+- `gas.py:6813` e `gas.py:5485` — il via (`_via_voce`, con `_via_annullato`) e l'offerta di `in_sottofondo` si decidono nel kernel prima della chiamata, e il consumo del via avviene quando il kernel esegue lo strumento. Il pre-avvio non c'entra. Rischio: che un processo pronto nato in un turno di attivazione, con `in_sottofondo` tra gli strumenti, venga riusato in un seguito effimero senza strumenti, o il contrario. Non succede, per due motivi:
+  - `_prendi_pronto` (brains/claude_cli.py:871) confronta il file di sistema, che contiene la descrizione degli strumenti, e il comando: se sono diversi butta il processo e parte a freddo.
+  - Il system prompt di Gas e l'istruzione del turno (`_PROGETTO_VOCE`, istruzioni del seguito) viaggiano nell'ingresso di ogni chiamata (`_blocco_sistema`), non nel file congelato del processo, quindi un processo pronto non porta mai un'istruzione vecchia.
+  
+  Esito: ok.
+- `modules/voice/server.py:1302`, `modules/voice/server.py:1476`, `modules/voice/server.py:1508` — la guardia di `chiede_avanzamento` fuori dal seguito e i due `annulla_via` (seguito che chiede uno strumento, seguito non salvato) stanno nel server, a valle dell'evento finale del kernel. Main non tocca né il server né il formato degli eventi. Esito: ok.
+- clients/voice/ascolto.py — il suono «ho sentito» parte in `turno()` prima dell'invio, sia con la parola di attivazione sia nel seguito. Non cambia quale funzione d'invio si usa (`invia_seguito` con `X-Gas-Seguito: 1`), né le durate della finestra o la chiusura della conversazione, e un errore del suono è intercettato (§9). Il via, che ora dipende dal seguito, non cambia. Nota preesistente di main, non della merge: il Pop suona anche per il parlato della stanza che poi il server scarta come «non per me». È solo un cenno sonoro, non rivela niente. Esito: ok.
+
+**Test (eseguiti in sequenza)**
+- `python3 tests/test_unit_kernel.py`: 1453 PASS, 0 FAIL.
+- `pytest tests/test_unit_voice_server.py tests/test_unit_telegram_voce.py tests/test_unit_claude_cli.py tests/test_unit_voce_ascolto.py`: 1147 passed.
+
+**Non verificato**
+- Il processo pronto vero con la CLI `claude` e la riproduzione di `afplay` sul Mac: qui non si possono riprodurre (i test usano runner finti e il pre-avvio con runner finto resta spento).
+- I report risolti nella merge (log di sessione, stato, bacheca, sonde): non li ho controllati riga per riga, sono fuori dal perimetro del motore.
+
+Come chiesto, ho aggiunto in coda a /tmp/claude-0/-home-user-Gas/bbb95bff-21f7-5fb1-9612-e74ec6e464ca/scratchpad/wtv1/.claude/agents/memoria_revisore.md la riga #1054-S e una lezione. Il file NON è committato e la modifica NON è in staging (stato `MM`): includila tu nella chiusura della merge.
+
 ## §5 DELTA TEST DEL MOTORE
 
-- `tests/test_unit_kernel.py` (come script, in sequenza): 1453 PASS, 0 FAIL dopo bfd6f0e6 e dopo 8f3a12e0 (prima 1450): nuovi T105V1f, T105V1g, T105V1h; T105V1e con i negativi «ok grazie», «bene».
+- `tests/test_unit_kernel.py` (come script, in sequenza): 1453 PASS, 0 FAIL dopo bfd6f0e6, 8f3a12e0, b713d354 e dopo il merge 41d9e7f3 (prima 1450): nuovi T105V1f, T105V1g, T105V1h; T105V1e con i negativi «ok grazie», «bene».
 - `tests/test_unit_voice_server.py` + `tests/test_unit_telegram_voce.py`: 602 passed dopo 8f3a12e0 (test nuovi del server: seguito che chiede uno strumento, seguito non salvato, «a che punto sei?» nel seguito).
 - Prima di bfd6f0e6: `test_unit_sottofondo` + `test_unit_telegram_voce` + `test_unit_voice_stt` 803 passed (esecutore).
 - Mutanti (revisore): #1049-S 4 presi su 5, #1050-S 6 su 7, #1051-S i 3 richiesti tutti presi (i sopravvissuti di prima ora coperti), #1052-S 3 su 3.
+- Dopo il merge 41d9e7f3 (revisore #1054-S): voice_server + telegram_voce + claude_cli + voce_ascolto 1147 passed.
 - Verifica esterna su 8de18abb: kernel 1453 PASS e voce + telegram + sottofondo 974 passed, riprodotti.
 
 ## §6 STATO CI
 
-Su 1d047e8d: verifica-bot failure (V-1 MEDIA, V-2 BASSA) → bfd6f0e6. Su 8de18abb: handoff-check success; verifica-bot failure (V-1 MEDIA «a che punto sei?» nel seguito, V-2 BASSA «ok grazie», V-3 COSMETICA descrizione) → 8f3a12e0; verifica esterna APPROVATO CON RISERVE (https://github.com/Gasss23/Gas/pull/542#issuecomment-7900577986), stessi V-1/V-2 più conflitti con main (risolti in 4ed5872b). Sul nuovo head la CI riparte col push di fine-task.
+Su 1d047e8d e 8de18abb: verifica-bot failure (MEDIA), corrette in bfd6f0e6 e 8f3a12e0. Su 291b390f e 6bd38d67: unit-suite, handoff-check e verifica-bot success (bot APPROVATO CON RISERVE, solo BASSE/COSMETICHE; verifica esterna su 291b390f APPROVATO CON RISERVE, https://github.com/Gasss23/Gas/pull/542#issuecomment-7901113955). Poi la PR è tornata in conflitto con main (#545, #546): merge 41d9e7f3 e BASSE V-1/V-3 chiuse in b713d354. Sul nuovo head la CI riparte col push di fine-task.
 
 ## §7 RISERVE APERTE
 
@@ -296,3 +378,6 @@ Su 1d047e8d: verifica-bot failure (V-1 MEDIA, V-2 BASSA) → bfd6f0e6. Su 8de18a
 - `_via_annullato` vive solo in memoria: un riavvio tra il seguito e il sì lo dimentica (BASSA, dichiarata nel docstring).
 - R-1052S-1 BASSA: nel seguito «a che punto sei?» va al turno effimero, che non ha lo stato dei compiti (può rispondere a vuoto).
 - R-1052S-2 BASSA: «sì grazie» non vale più come sì (direzione sicura, allunga il giro).
+- R-1053S-1 BASSA: «ok, perfetto» resta un sì («ok» da solo lo è per scelta).
+- R-1053S-2 BASSA: «Vado?!», «Vado? 🙂», «**Vado?**» non aprono il via (direzione sicura, può far ripetere il piano).
+- Da costruire (decisione di M1 per delega, 22-12): il sì nel seguito dopo un «Vado?» detto a voce avvia il compito.
