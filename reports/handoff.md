@@ -33,20 +33,20 @@ Decisione presa (M1 su delega dell'operatore, 21-12): a voce anche i compiti a o
 
 ## §2 GIT DIFF --STAT (sessione)
 
-BASE = cf130c59 (main dopo l'ultimo merge di main nel ramo, e59233d4, dopo la #549).
+BASE = 5af81a77 (main dopo l'ultimo merge di main nel ramo, dopo la #550).
 
 ```
- .claude/agents/memoria_revisore.md |  17 +++++++++++++++
- gas.py                             |  91 ++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++-
- modules/sottofondo/__init__.py     |  91 +++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++--
- modules/voice/server.py            |  95 +++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++---
- reports/diff_sessione.md           |  14 ++++++++-----
+ .claude/agents/memoria_revisore.md |  17 +++++++++++++++++
+ gas.py                             |  91 +++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++-
+ modules/sottofondo/__init__.py     |  91 ++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++--
+ modules/voice/server.py            |  95 +++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++---
+ reports/diff_sessione.md           |  14 +++++++++-----
  reports/handoff.md                 | n/d
  reports/roadmap.md                 |   2 +-
  reports/stato_progetto.md          |   3 ++-
- reports/ultimo_report.md           |  35 ++++++++++++++++++++++---------
- tests/test_unit_kernel.py          | 228 ++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++-
- tests/test_unit_voice_server.py    | 175 ++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++---
+ reports/ultimo_report.md           |  34 +++++++++++++++++++++++++--------
+ tests/test_unit_kernel.py          | 228 ++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++-
+ tests/test_unit_voice_server.py    | 175 ++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++---
 ```
 
 NB: la riga di `reports/handoff.md` porta `n/d` (il suo conteggio non è misurabile mentre si scrive) e la riga di totale è tolta (regola «n/d», decisione dell'operatore del 2026-10-24).
@@ -54,6 +54,8 @@ NB: la riga di `reports/handoff.md` porta `n/d` (il suo conteggio non è misurab
 ## §3 GIT LOG --ONELINE (sessione)
 
 ```
+3b4b4e39 merge: main nel ramo della V1 fetta 1 (dopo la #550, solo reports)
+1d63206f docs(fine-task): handoff della #542 dopo il merge di main (#549)
 e59233d4 merge: main nel ramo della V1 fetta 1 (dopo la #549, solo reports e memoria del revisore)
 0d2454f8 docs(fine-task): report della #542 dopo le BASSE del via e il merge di #545/#546
 41d9e7f3 merge: main nel ramo della V1 fetta 1 (#545, #546; review di merge #1054-S APPROVATO)
@@ -365,13 +367,13 @@ Come chiesto, ho aggiunto in coda a /tmp/claude-0/-home-user-Gas/bbb95bff-21f7-5
 
 ## §6 STATO CI
 
-Su 1d047e8d e 8de18abb: verifica-bot failure (MEDIA), corrette in bfd6f0e6 e 8f3a12e0. Su 291b390f e 6bd38d67: unit-suite, handoff-check e verifica-bot success (bot APPROVATO CON RISERVE, solo BASSE/COSMETICHE; verifica esterna su 291b390f APPROVATO CON RISERVE, https://github.com/Gasss23/Gas/pull/542#issuecomment-7901113955). Poi la PR è tornata in conflitto con main (#545, #546): merge 41d9e7f3 e BASSE V-1/V-3 chiuse in b713d354. Su 0d2454f8 il bot ha dato failure solo per il conflitto con main dopo la #549 (V-1 MEDIA, processo): risolto col merge e59233d4 (solo reports e memoria del revisore, nessun codice). Sul nuovo head la CI riparte col push di fine-task.
+Su 1d047e8d e 8de18abb: verifica-bot failure (MEDIA), corrette in bfd6f0e6 e 8f3a12e0. Su 291b390f e 6bd38d67: unit-suite, handoff-check e verifica-bot success (bot APPROVATO CON RISERVE, solo BASSE/COSMETICHE; verifica esterna su 291b390f APPROVATO CON RISERVE, https://github.com/Gasss23/Gas/pull/542#issuecomment-7901113955). Poi la PR è tornata in conflitto con main (#545, #546): merge 41d9e7f3 e BASSE V-1/V-3 chiuse in b713d354. Su 0d2454f8 il bot ha dato failure solo per il conflitto con main dopo la #549 (V-1 MEDIA, processo): risolto col merge e59233d4 (solo reports e memoria del revisore, nessun codice). Su 1d63206f tutto verde (bot APPROVATO CON RISERVE: V-1 BASSA rami di avanzamento() senza test, V-2 COSMETICA R-1047S-4 qui sotto già chiusa), poi di nuovo in conflitto dopo la #550: merge solo reports. Sul nuovo head la CI riparte col push di fine-task.
 
 ## §7 RISERVE APERTE
 
 - R-1047S-2 BASSA: il «Vado?» non scade e resta su disco; le risposte fisse fuori dalla storia non lo chiudono.
 - R-1047S-3 BASSA: i vocali Telegram ricevono l'istruzione del «Vado?» senza controllo del sì nel codice.
-- R-1047S-4 BASSA: nel seguito «come va il lavoro» detto da altri fa dire il titolo del compito in corso.
+- R-1047S-4: CHIUSA su 8de18abb (8f3a12e0).
 - R-1048S-1 BASSA: righe vuote iniziali → «Vado?» detto ma non riconosciuto (sì negato).
 - R-1048S-2 BASSA: senza schermo si dice tutto; un «Vado?» dopo la riga vuota non apre il via (direzione sicura).
 - Non verificato: microfono e Groq veri sul Mac.
