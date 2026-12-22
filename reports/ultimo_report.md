@@ -9,6 +9,7 @@
 
 - **Testi rifatti** col metodo della «linea dritta» di Jordan Belfort (parti oneste, niente pressione né promesse), tutti con «Ciao» in apertura: `FATTA` (decisione 35).
 - **Invio gratuito proposto** con WhatsApp per Mac (installato, controllato il 22-12); API di Meta come piano per dopo; termini di WhatsApp per l'Europa letti (divieto di uso automatico non autorizzato): `FATTA` (decisione 36).
+- **Note del bot sulla #549 su 4e0b03cd corrette** (riga doppia della #541 nello stato; canale «proposto, da confermare»; costi e rischi nel testo 2 e regole proposte rimesse; frasi da consiglio personale attenuate e chiusura con via d'uscita, da far vedere all'esperto; #546 segnata mergiata): `FATTA`.
 - **Note BASSE del bot sulla #541 corrette** (testo 3 che cominciava con una variabile; riservatezza dei dati con l'API scritta in cima alla guida): `FATTA`.
 - **Stato**: #541 in «Su main» e nelle riserve, voce 8, fatti sul Mac del 22-12 (WhatsApp installato; l'operatore conferma che la chat CRM può lanciare da sé i comandi sul Mac, con precauzioni): `FATTA`.
 

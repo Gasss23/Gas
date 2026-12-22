@@ -32,29 +32,29 @@
 2. **Le tre certezze**: il cliente compra quando è sicuro di tre cose: il servizio, la persona che glielo propone, l'attività che c'è dietro. Ogni testo ne rinforza almeno una («conosco il tuo conto», «ci credo per il tuo profilo»).
 3. **Domande prima di proporre** (*intelligence gathering*): si chiede che cosa vuole il cliente, così la proposta risponde a un suo bisogno e non a un nostro.
 4. **Soglia d'azione bassa**: il passo chiesto è piccolissimo e senza rischio (una pagina da leggere, 10 minuti al telefono, «se non fa per te chiudiamo lì»).
-5. **Chiusura con due alternative**: «martedì o giovedì?» invece di «ti va?».
+5. **Chiusura con due alternative, ma con la porta aperta**: «martedì, giovedì o un altro giorno?» invece di «ti va?». Nel metodo originale è una chiusura che dà per scontato il sì: qui c'è sempre la via d'uscita, e il punto va fatto rivedere all'esperto.
 6. **Momento giusto**: subito dopo un risultato positivo (decisione 28).
 
-**Cosa NON si prende dal metodo**: pressione, insistenza, urgenza finta, promesse di guadagno. Lo vietano le regole già in vigore (`messaggi.py`, filtro di `scrittore.py`, decisione 3), le regole sulla promozione finanziaria (controllo dell'esperto, come la regola 9 del §10 di `reports/funnel/piano_editoriale_luca.md`) e la politica di WhatsApp («exert undue pressure»). In fondo il CRM aggiunge sempre la nota sul rischio (salvo che l'operatore la spenga impostando `GAS_CRM_NOTA_RISCHIO` vuota) e la riga STOP. Costi e rischi del servizio nuovo si dicono sempre.
+**Cosa NON si prende dal metodo**: pressione, insistenza, urgenza finta, promesse di guadagno. Lo vietano le regole già in vigore (`messaggi.py`, filtro di `scrittore.py`, decisione 3), le regole sulla promozione finanziaria (controllo dell'esperto, come la regola 9 del §10 di `reports/funnel/piano_editoriale_luca.md`) e la politica di WhatsApp («exert undue pressure»). In fondo il CRM aggiunge sempre la nota sul rischio (salvo che l'operatore la spenga impostando `GAS_CRM_NOTA_RISCHIO` vuota) e la riga STOP. Costi e rischi del servizio nuovo si dicono sempre. Regole proposte in più (dal 19-12, da approvare): niente leva sulla paura, niente confronti con i numeri di altri clienti, riprova sociale solo con un dato del CRM che la prova. **Attenzione per l'esperto**: frasi che suonano come un consiglio personale d'investimento («fa al caso tuo», «per il tuo profilo») possono contare come consulenza; nei testi sono state attenuate, ma il controllo va fatto prima dell'uso.
 
 ### Tre testi da rivedere
 
 Segnaposto come nel CRM: {nome}, {periodo} («a novembre» / «questo mese»), {risultato} («hai chiuso a +1.234 €»), {profitto}, {servizio_attuale}, {servizio_nuovo}. Tutti cominciano con «Ciao», anche per la regola di Meta sulle variabili all'inizio (guida, passo 7).
 
 **Testo 1 — apertura sicura, certezze, passo piccolo**
-> Ciao {nome}! {periodo} con {servizio_attuale} {risultato}: bel lavoro, e il merito è anche tuo che ci hai creduto dall'inizio. Ti scrivo per una cosa precisa: c'è un servizio, {servizio_nuovo}, che secondo me fa al caso tuo, e te lo dico perché conosco bene il tuo conto. Non ti chiedo di decidere niente: ti mando una pagina con come funziona, quanto serve per partire, costi e rischi, e la guardi quando vuoi. Te la mando?
+> Ciao {nome}! {periodo} con {servizio_attuale} {risultato}: bel lavoro, e il merito è anche tuo che ci hai creduto dall'inizio. Ti scrivo per una cosa precisa: c'è un servizio, {servizio_nuovo}, di cui volevo parlarti di persona, visto che seguo il tuo conto da vicino. Non ti chiedo di decidere niente: ti mando una pagina con come funziona, quanto serve per partire, costi e rischi, e la guardi quando vuoi. Te la mando?
 
 **Testo 2 — una domanda per capire che cosa vuole**
-> Ciao {nome}, ti faccio una domanda veloce, così capisco se ha senso parlartene: preferisci tenere tutto com'è o ti interessa affiancare qualcosa a {servizio_attuale}? Te lo chiedo perché {periodo} {risultato} e {servizio_nuovo} è il passo che propongo a chi è nella tua situazione. Rispondimi anche con una parola e ti dico la mia, senza impegno.
+> Ciao {nome}, ti faccio una domanda veloce, così capisco se ha senso parlartene: preferisci tenere tutto com'è o ti interessa affiancare qualcosa a {servizio_attuale}? Te lo chiedo perché {periodo} {risultato} e vorrei raccontarti {servizio_nuovo}, con costi e rischi. Rispondimi anche con una parola e ti dico come funziona, senza impegno.
 
 **Testo 3 — chiusura diretta con due alternative**
-> Ciao {nome}, sarò diretto perché ti stimo: ti ho scritto di {servizio_nuovo} perché ci credo davvero per il tuo profilo. Facciamo così: 10 minuti al telefono, ti spiego come funziona, costi e rischi compresi, e se non fa per te me lo dici e chiudiamo lì, nessun problema. Che giorno ti va meglio, martedì o giovedì?
+> Ciao {nome}, sarò diretto perché ti stimo: ti ho scritto di {servizio_nuovo} perché ci credo davvero. Facciamo così: 10 minuti al telefono, ti spiego come funziona, costi e rischi compresi, e se non fa per te me lo dici e chiudiamo lì, nessun problema. Che giorno ti va meglio: martedì, giovedì o un altro?
 
 **Come capire quale funziona**: il CRM può segnare per ogni testo quante risposte e quanti «sì» arrivano; dopo qualche settimana si tiene il migliore. Da costruire insieme alla lista.
 
 ## 4. Da decidere insieme
 
 1. I tre testi nuovi e i modelli già in `messaggi.py`: cosa cambiare, cosa togliere. Una volta approvati sono i modelli fissi del CRM e possono andare nella lista; prima dell'approvazione non vanno nella lista e i loro messaggi si approvano uno per uno nella scheda del CRM.
-2. **Canale** (22-12, decisione 36): A gratuita col tasto Invio dell'operatore; la B a pagamento resta per dopo. Approvazione a bottoni su Telegram (decisione 32).
+2. **Canale** (22-12, decisione 36, proposto e da confermare): A gratuita col tasto Invio dell'operatore; la B a pagamento resta per dopo. Approvazione a bottoni su Telegram (decisione 32).
 3. ~~Nomi su Telegram~~: sì (decisione 33), solo nome e proposta. *Quanti messaggi al giorno: «solo quelli che servono» (decisione 30); la pausa degli scaglioni la sceglie l'agente.*
 4. ~~Verifica della politica di WhatsApp per la B~~: fatta il 20-12 (sezione 2). Restano: il numero da usare (passo 0 della guida) e il testo per chiedere il consenso ai clienti.
