@@ -33,20 +33,20 @@ Decisione presa (M1 su delega dell'operatore, 21-12): a voce anche i compiti a o
 
 ## §2 GIT DIFF --STAT (sessione)
 
-BASE = cb8b424f (main dopo l'ultimo merge di main nel ramo, 41d9e7f3).
+BASE = cf130c59 (main dopo l'ultimo merge di main nel ramo, e59233d4, dopo la #549).
 
 ```
- .claude/agents/memoria_revisore.md |  17 ++++++++++++++
- gas.py                             |  91 ++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++-
- modules/sottofondo/__init__.py     |  91 +++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++--
- modules/voice/server.py            |  95 +++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++---
- reports/diff_sessione.md           |  23 ++++++++++--------
+ .claude/agents/memoria_revisore.md |  17 +++++++++++++++
+ gas.py                             |  91 ++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++-
+ modules/sottofondo/__init__.py     |  91 +++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++--
+ modules/voice/server.py            |  95 +++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++---
+ reports/diff_sessione.md           |  14 ++++++++-----
  reports/handoff.md                 | n/d
  reports/roadmap.md                 |   2 +-
  reports/stato_progetto.md          |   3 ++-
- reports/ultimo_report.md           |  54 +++++++++++++++++++-----------------------
- tests/test_unit_kernel.py          | 228 +++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++-
- tests/test_unit_voice_server.py    | 175 ++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++---
+ reports/ultimo_report.md           |  35 ++++++++++++++++++++++---------
+ tests/test_unit_kernel.py          | 228 ++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++-
+ tests/test_unit_voice_server.py    | 175 ++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++---
 ```
 
 NB: la riga di `reports/handoff.md` porta `n/d` (il suo conteggio non è misurabile mentre si scrive) e la riga di totale è tolta (regola «n/d», decisione dell'operatore del 2026-10-24).
@@ -54,6 +54,8 @@ NB: la riga di `reports/handoff.md` porta `n/d` (il suo conteggio non è misurab
 ## §3 GIT LOG --ONELINE (sessione)
 
 ```
+e59233d4 merge: main nel ramo della V1 fetta 1 (dopo la #549, solo reports e memoria del revisore)
+0d2454f8 docs(fine-task): report della #542 dopo le BASSE del via e il merge di #545/#546
 41d9e7f3 merge: main nel ramo della V1 fetta 1 (#545, #546; review di merge #1054-S APPROVATO)
 b713d354 fix(voce): V1 — «Sì?», «Sì, 2», «perfetto» da solo non sono un via; «Vado?» deve chiudere la parte detta (bot #542 su 6bd38d67 V-1/V-3)
 512975da chore(revisore): memoria review #1053 — APPROVATO CON RISERVE
@@ -363,7 +365,7 @@ Come chiesto, ho aggiunto in coda a /tmp/claude-0/-home-user-Gas/bbb95bff-21f7-5
 
 ## §6 STATO CI
 
-Su 1d047e8d e 8de18abb: verifica-bot failure (MEDIA), corrette in bfd6f0e6 e 8f3a12e0. Su 291b390f e 6bd38d67: unit-suite, handoff-check e verifica-bot success (bot APPROVATO CON RISERVE, solo BASSE/COSMETICHE; verifica esterna su 291b390f APPROVATO CON RISERVE, https://github.com/Gasss23/Gas/pull/542#issuecomment-7901113955). Poi la PR è tornata in conflitto con main (#545, #546): merge 41d9e7f3 e BASSE V-1/V-3 chiuse in b713d354. Sul nuovo head la CI riparte col push di fine-task.
+Su 1d047e8d e 8de18abb: verifica-bot failure (MEDIA), corrette in bfd6f0e6 e 8f3a12e0. Su 291b390f e 6bd38d67: unit-suite, handoff-check e verifica-bot success (bot APPROVATO CON RISERVE, solo BASSE/COSMETICHE; verifica esterna su 291b390f APPROVATO CON RISERVE, https://github.com/Gasss23/Gas/pull/542#issuecomment-7901113955). Poi la PR è tornata in conflitto con main (#545, #546): merge 41d9e7f3 e BASSE V-1/V-3 chiuse in b713d354. Su 0d2454f8 il bot ha dato failure solo per il conflitto con main dopo la #549 (V-1 MEDIA, processo): risolto col merge e59233d4 (solo reports e memoria del revisore, nessun codice). Sul nuovo head la CI riparte col push di fine-task.
 
 ## §7 RISERVE APERTE
 
