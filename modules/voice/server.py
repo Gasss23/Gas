@@ -206,9 +206,12 @@ RISPOSTA_VIA_SEGUITO_FIRMA = ("Per farlo partire dimmi «Hey Jarvis, vai». Vist
 # inventato. Solo la domanda intera (al più qualche parola dopo: «… col compito»).
 _CHIEDE_AVANZAMENTO = re.compile(
     r"^[^\w]*(?:(?:e|allora|quindi|ok|senti|dimmi)\W+)*"
-    r"(?:a\s+che\s+punto\s+(?:sei|siamo|stai)(?:\s+arrivat[oa])?"
+    r"(?:a\s+che\s+punto\s+(?:sei|siamo|stai)(?:\s+arrivat[oaie])?"
     r"|come\s+(?:va|procede|sta\s+andando)\s+(?:il|col|con\s+il)\s+(?:compito|lavoro|progetto))"
-    r"(?:\s+[\w'’]+){0,6}[^\w]*$", re.IGNORECASE)
+    # V-1 verifica esterna #542 su 25924cc8: niente complementi liberi («con il cliente Rossi»,
+    # «del sito di Marco» vanno al cervello): solo quelli che parlano dei compiti in sottofondo
+    r"(?:\s+(?:col|coi|con\s+(?:il|i|la|le))\s+(?:compit[oi]|lavor[oi]|progett[oi]|ricerc[ae]))?"
+    r"(?:\s+in\s+sottofondo)?[^\w]*$", re.IGNORECASE)
 
 
 def chiede_avanzamento(prompt: str) -> bool:
@@ -390,6 +393,15 @@ _PARAGRAFO = re.compile(r"\n[ \t]*\n")
 # chiude la parte detta (quella che conta per gas.chiede_il_via), il «Vado?» si dice lo stesso
 # in coda: il via non si apre mai su una domanda che l'operatore non ha sentito.
 _VADO = "Vado?"
+
+
+def _vado_nella_frase(frase: str) -> bool:
+    """Vero se la frase chiude con «Vado?» (stessa regola del kernel). Mai eccezioni."""
+    try:
+        from gas import _DOMANDA_VIA
+        return bool(_DOMANDA_VIA.search(frase.strip()))
+    except Exception:
+        return False
 
 
 def _senza_vado(paragrafo: str) -> str:
@@ -595,6 +607,11 @@ class AnticipoVoce:
                 return  # la prima frase non è ancora sicuramente finita
             if len(frasi[0]) > _PARLATO_MAX_CHAR:
                 self._frase = ""  # oltre il tetto della parte parlata: niente anticipo
+                return
+            if _vado_nella_frase(frasi[0]):
+                # V-2 verifica esterna #542: la frase col «Vado?» la riscrive la risposta finale
+                # (_senza_vado): anticiparla la farebbe sentire due volte
+                self._frase = ""
                 return
             self._frase = frasi[0]
             self.t_frase = time.monotonic()

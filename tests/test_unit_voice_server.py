@@ -2624,6 +2624,19 @@ def test_anticipo_prima_frase_usata_una_sintesi_per_frase():
         ["Uno.", "Due."]
 
 
+def test_anticipo_mai_sulla_frase_col_vado():
+    """V-2 verifica esterna #542 su 25924cc8: la frase che chiude col «Vado?» non si anticipa
+    (la risposta finale la riscrive senza il «Vado?»): il piano si sente una volta sola e il
+    «Vado?» resta l'ultima frase."""
+    import base64
+    ct, righe, tts = _voce_a_pezzi(
+        "Cerco a Milano, vado?", lambda frase, k, v: frase.encode(), formato="audio+pezzi",
+        anticipi=[("Cerco a Milano, vado?", True)])
+    detto = [base64.b64decode(r["audio"]).decode() for r in righe if "audio" in r]
+    assert detto == ["Cerco a Milano.", "Vado?"]
+    assert "Cerco a Milano, vado?" not in [c.args[0] for c in tts.call_args_list]
+
+
 def test_anticipo_diverso_dalla_risposta_finale_non_va_a_voce():
     import base64
     ct, righe, tts = _voce_a_pezzi(
@@ -4889,7 +4902,13 @@ def test_v1_istruzione_voce_guida_il_progetto():
     ("A che punto sei?", True), ("Jarvis, a che punto sei col compito?", True),
     ("e allora, a che punto siamo arrivati con la ricerca?", True), ("Come va il lavoro?", True),
     ("A che punto è la partita?", False), ("Che ore sono?", False),
-    ("a che punto sei " + "parola " * 8, False)])
+    ("a che punto sei " + "parola " * 8, False),
+    # V-1 verifica esterna #542 su 25924cc8: domande di lavoro normali vanno al cervello
+    ("Hey Jarvis, a che punto siamo con il cliente Rossi?", False),
+    ("a che punto siamo con la trattativa Bianchi?", False),
+    ("come va il progetto del sito di Marco?", False),
+    ("a che punto sei e poi manda la mail", False), ("come va il lavoro di mia sorella", False),
+    ("Come va il lavoro in sottofondo?", True), ("a che punto sei arrivato coi compiti?", True)])
 def test_v1_chiede_avanzamento(testo, chiede):
     from modules.voice.server import chiede_avanzamento
     assert chiede_avanzamento(testo) is chiede
