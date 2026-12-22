@@ -528,8 +528,10 @@ def _leggi_flusso(proc: Any, cmd: List[str], stdin: str, timeout: float,
 
 # ── Processo pronto (latenza voce, 22 dic: «troppi secondi» a voce) ──
 # Ogni chiamata a voce lanciava un `claude -p` nuovo: avvio di node e di Claude Code, login,
-# preparazione della connessione. Misura nel cloud (22-12, stesso prompt): primo testo 1,83 s
-# a freddo, 1,10 s col processo avviato prima; sul Mac l'avvio pesa di più. Con `-p` e stdin
+# preparazione della connessione. Misure nel cloud (22-12, Opus): con la CLI nuda e un prompt
+# corto primo testo 1,83 s a freddo e 1,10 s col processo avviato prima; con questo client e un
+# prompt come quello di Gas 1,9–2,2 s a freddo e 1,55–1,8 s pronto (V-4 bot #545: due prove
+# diverse). Sul Mac l'avvio pesa di più. Con `-p` e stdin
 # di testo la CLI aspetta l'ingresso solo ~3 s («no stdin data received in 3s»), quindi il
 # processo pronto usa `--input-format stream-json` (cli-reference): aspetta la riga del
 # messaggio senza limite. Si manda UNA sola riga e si chiude stdin: il processo fa un turno ed
@@ -541,7 +543,8 @@ def _leggi_flusso(proc: Any, cmd: List[str], stdin: str, timeout: float,
 # turno (pin della memoria, ora nell'istruzione del turno). Il processo si prepara alla fine di
 # una chiamata a voce riuscita; la chiamata dopo lo usa solo se file di sistema (quindi
 # strumenti), modello e comando sono IDENTICI, altrimenti lo butta e ne avvia uno a freddo. Uno solo alla volta, buttato
-# dopo GAS_CLAUDE_PRONTO_SEC secondi senza uso e all'uscita. GAS_CLAUDE_PRONTO=0 lo spegne.
+# dopo GAS_CLAUDE_PRONTO_SEC secondi senza uso e all'uscita. GAS_CLAUDE_PRONTO=0 spegne tutto:
+# pre-avvio, ingresso stream-json e system prompt nell'ingresso (la voce torna com'era).
 _PRONTO_SEC_DEFAULT = 600.0
 
 
@@ -707,10 +710,13 @@ class ClaudeCliClient:
         self._runner_flusso = runner_flusso or _esegui_a_flusso
         # Processo pronto (vedi _ProcessoPronto): solo a voce e col lanciatore vero; None =
         # acceso salvo GAS_CLAUDE_PRONTO=0. Con un runner finto (test) resta spento.
+        # V-1 bot #545: GAS_CLAUDE_PRONTO=0 riporta la voce com'era prima (ingresso di testo,
+        # system prompt di Gas nel file di sistema), non spegne solo il pre-avvio
+        self.ingresso_voce = (su_testo is not None
+                              and os.environ.get("GAS_CLAUDE_PRONTO", "1").strip() != "0")
         if pronto is None:
-            pronto = (runner_flusso is None
-                      and os.environ.get("GAS_CLAUDE_PRONTO", "1").strip() != "0")
-        self.pronto = bool(pronto) and su_testo is not None
+            pronto = runner_flusso is None
+        self.pronto = bool(pronto) and self.ingresso_voce
         self._testo_visto = False  # l'ultima chiamata a voce ha già dato del testo in anticipo
         self.chat = SimpleNamespace(completions=_Completions(self))
 
@@ -719,8 +725,8 @@ class ClaudeCliClient:
         # non negli argomenti visibili con `ps` (R-492-3). Niente server MCP né skill
         # dell'utente (R-492-1): `--tools ""` spegne solo gli strumenti integrati.
         # A voce l'ingresso è `stream-json` (una riga, vedi _ProcessoPronto), a freddo o pronto.
-        uscita = (["--input-format", "stream-json", "--output-format", "stream-json",
-                   "--verbose", "--include-partial-messages"]
+        uscita = ((["--input-format", "stream-json"] if self.ingresso_voce else [])
+                  + ["--output-format", "stream-json", "--verbose", "--include-partial-messages"]
                   if self.su_testo is not None else ["--output-format", "json"])
         return [self.binario, "-p"] + uscita + [
                 "--json-schema", json.dumps(SCHEMA_RISPOSTA),
@@ -754,7 +760,7 @@ class ClaudeCliClient:
             with open(file_sistema, "w", encoding="utf-8") as f:
                 f.write(sistema)
             stdin = _trascrizione(messages, codice)
-            if self.su_testo is not None:  # a voce il system prompt di Gas sta nell'ingresso
+            if self.ingresso_voce:  # a voce il system prompt di Gas sta nell'ingresso
                 stdin = _blocco_sistema(base, codice) + stdin
             # Stima minima del consumo quando la CLI non dice nulla (tempo scaduto, uscita
             # non JSON): solo l'ingresso, ≈4 caratteri per token. Mancano il prompt
@@ -765,9 +771,11 @@ class ClaudeCliClient:
                 proc = self._esegui_cmd(cmd, stdin, vuota, pronto)
                 if (pronto is not None and not self._testo_visto
                         and not _e_risultato(proc.stdout or "")):
-                    # R-1071L-2: il processo pronto è finito senza risposta né testo (morto
-                    # dopo il controllo, login cambiato mentre aspettava): UN nuovo tentativo a
-                    # freddo, così il turno a voce non va perso
+                    # R-1071L-2: il processo pronto è finito senza riga `result` né testo
+                    # (morto dopo il controllo, ucciso dal sistema): UN nuovo tentativo a
+                    # freddo, così il turno a voce non va perso. V-3 bot #545: un errore che la
+                    # CLI chiude con una riga `result` (login, limite) NON si riprova: varrebbe
+                    # anche a freddo, ed esce come per ogni chiamata (§9)
                     logging.warning("claude-cli: processo pronto senza risposta (codice %s): "
                                     "riprovo a freddo", proc.returncode)
                     cmd = self.comando(model, file_sistema)
@@ -818,7 +826,7 @@ class ClaudeCliClient:
         """Il testo del file di sistema. A voce senza il system prompt di Gas (va
         nell'ingresso, `_blocco_sistema`): così è uguale per ogni turno e il processo pronto
         può nascere prima del turno."""
-        if self.su_testo is not None:
+        if self.ingresso_voce:
             return (_ISTRUZIONI_SISTEMA_IN_INGRESSO.format(codice=codice)
                     + _ISTRUZIONI_FORMATO.format(codice=codice).lstrip() + strumenti)
         return base + _ISTRUZIONI_FORMATO.format(codice=codice) + strumenti
@@ -895,7 +903,7 @@ class ClaudeCliClient:
             if not prima:
                 prima.append(time.monotonic())
             lettore.riga(linea)
-        riga = _messaggio_stream(stdin)
+        riga = _messaggio_stream(stdin) if self.ingresso_voce else stdin
         if pronto is not None:
             proc = _leggi_flusso(pronto.proc, cmd, riga, self.timeout, su_riga)
         else:

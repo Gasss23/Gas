@@ -1074,3 +1074,23 @@ def test_pronto_con_testo_gia_dato_non_riprova(tmp_path, _senza_pronto_residuo):
     with pytest.raises(RuntimeError):
         c._chiedi_con("m", _msgs(), "s", "c0dice", p, "b", "t")
     assert visti == ["Ciao"]  # un solo processo: il testo una volta sola
+
+
+def test_pronto_spento_riporta_la_voce_com_era(monkeypatch):
+    """V-1 bot #545: con GAS_CLAUDE_PRONTO=0 a voce niente ingresso stream-json e il system
+    prompt di Gas torna nel file di sistema (come prima della PR)."""
+    monkeypatch.setenv("GAS_CLAUDE_PRONTO", "0")
+    reg = {}
+
+    def run(cmd, stdin, cwd, env, timeout, su_riga):
+        f = cmd[cmd.index("--system-prompt-file") + 1]
+        reg.update(cmd=cmd, stdin=stdin, sistema=Path(f).read_text(encoding="utf-8"))
+        r = json.dumps(_ok({"chiamate": [], "testo": "ok"})) + "\n"
+        return subprocess.CompletedProcess(cmd, 0, stdout=r, stderr="")
+    c = ClaudeCliClient(runner_flusso=run, su_testo=lambda t, f: None, pronto=True)
+    assert c.pronto is False and c.ingresso_voce is False
+    c.chat.completions.create(model="m", messages=_msgs(), tools=_TOOLS)
+    assert "--input-format" not in reg["cmd"]
+    assert reg["cmd"][reg["cmd"].index("--output-format") + 1] == "stream-json"
+    assert reg["sistema"].startswith("SISTEMA GAS") and "sistema_gas_" not in reg["sistema"]
+    assert reg["stdin"].startswith("<utente_") and "sistema_gas_" not in reg["stdin"]
