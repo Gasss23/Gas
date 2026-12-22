@@ -62,7 +62,8 @@ Variabili d'ambiente (lette anche da .env nella root di Gas):
     GAS_ASCOLTO_INTERRUZIONE — 0 = la parola non interrompe Gas mentre parla (default 1)
     GAS_ASCOLTO_CONFERMA   — 0 = dopo la parola solo il bip, senza «Sì, signore?» (default 1)
     GAS_ASCOLTO_SENTITO    — suono locale «ho sentito» a fine richiesta, prima dell'invio:
-                             vuoto = Pop (default); 0/no/off/false/spento = spento; un nome
+                             vuoto o 1/on/si/yes/true = Pop (default); 0/no/off/false/spento =
+                             spento; un nome
                              semplice ([A-Za-z0-9_-]) di /System/Library/Sounds oppure un
                              percorso assoluto. Valore non valido o file mancante → spento,
                              con una riga nel log
@@ -270,9 +271,10 @@ RIPRODUZIONE_MAX_S = 600.0   # una frase non suona più di così (come il vecchi
 BUONI_PER_AZZERARE = 125     # blocchi buoni di fila (10 s) prima di dire «di nuovo a posto»
 _BIP_OK = "/System/Library/Sounds/Tink.aiff"
 _BIP_ERRORE = "/System/Library/Sounds/Basso.aiff"
-# Latenza voce (22 dic, M1: «troppi secondi» prima della risposta): appena finisce la
-# richiesta suona in locale un suono breve «ho sentito», senza aspettare server né cervello,
-# così l'operatore sa subito che Gas sta rispondendo. GAS_ASCOLTO_SENTITO: vuoto = Pop; 0/no
+# Latenza voce (22 dic, M1: «troppi secondi» prima della risposta): appena la richiesta è
+# chiusa (cioè dopo GAS_ASCOLTO_SILENZIO di silenzio, 0,8 s di default) suona in locale un
+# suono breve «ho sentito», senza aspettare server né cervello, così l'operatore sa subito che
+# Gas sta rispondendo. GAS_ASCOLTO_SENTITO: vuoto = Pop; 0/no
 # = spento; un nome dei suoni di sistema (Tink, Pop, Morse…) o un percorso assoluto.
 _SUONI_SISTEMA = "/System/Library/Sounds"
 SENTITO_PREDEFINITO = "Pop"
@@ -1443,7 +1445,8 @@ def suono_sentito(valore: Optional[str] = None) -> Optional[str]:
     v = (os.environ.get("GAS_ASCOLTO_SENTITO", "") if valore is None else valore).strip()
     if v.lower() in ("0", "no", "off", "false", "spento"):
         return None
-    if not v:
+    # V-2 ve #546: «acceso» come nelle altre variabili dell'ascolto (1/0) vale il Pop
+    if not v or v.lower() in ("1", "on", "si", "sì", "yes", "true", "acceso"):
         v = SENTITO_PREDEFINITO
     if os.path.isabs(v):
         percorso = v

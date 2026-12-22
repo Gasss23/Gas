@@ -16,7 +16,7 @@
 
 ## §1 SCOPE & ESITO FETTE
 
-- **Fetta 2 (fatta)**: suono «ho sentito» prima dell'invio al server, in circa 0 s dalla fine della frase. La fetta 1 (processo `claude -p` pronto) è la PR #545.
+- **Fetta 2 (fatta)**: suono «ho sentito» prima dell'invio al server. Parte appena la richiesta è chiusa, cioè dopo `GAS_ASCOLTO_SILENZIO` (0,8 s di default), più l'avvio di afplay, da misurare sul Mac. In tutto circa 0,8–1 s dalla fine della frase. Correzione della V-1 MEDIA della verifica esterna: prima qui c'era scritto «circa 0 s». La fetta 1 (processo `claude -p` pronto) è la PR #545.
 
 ---
 
@@ -25,14 +25,15 @@
 `git diff --stat e57012d..HEAD`; per `reports/handoff.md` i conteggi sono «n/d», perché il file cambia nel commit che lo contiene.
 
 ```
- .claude/agents/memoria_revisore.md |  4 ++
- clients/voice/ascolto.py           | 72 +++++++++++++++++++++++++++++-
- reports/bacheca.md                 |  1 +
- reports/diff_sessione.md           | 24 ++++------
+ .claude/agents/memoria_revisore.md |   5 ++
+ clients/voice/ascolto.py           |  75 ++++++++++++++++++++++++-
+ reports/bacheca.md                 |   1 +
+ reports/diff_sessione.md           |  25 ++++-----
  reports/handoff.md                 | n/d
- reports/stato_progetto.md          |  2 +
- reports/ultimo_report.md           | 77 +++++++-------------------------
- tests/test_unit_voce_ascolto.py    | 91 ++++++++++++++++++++++++++++++++++++++
+ reports/stato_progetto.md          |   2 +
+ reports/ultimo_report.md           |  77 +++++--------------------
+ scripts/voce/LEGGIMI.md            |   1 +
+ tests/test_unit_voce_ascolto.py    | 112 +++++++++++++++++++++++++++++++++++++
 ```
 
 ---
@@ -42,7 +43,8 @@
 `git log --oneline e57012d..HEAD`, più il commit che contiene questo handoff.
 
 ```
-(questo commit) docs(report): §3 dell'handoff rigenerato (V-1 bot #546)
+(questo commit) fix(voce): correzioni della verifica esterna su #546 (latenza dichiarata, 1/on, test di main, guida)
+2adc0da docs(report): §3 dell'handoff rigenerato (V-1 bot #546)
 3b00588 docs(report): handoff della #546 con le correzioni del bot e la review #1078-L
 8cf0499 docs(voce): GAS_ASCOLTO_SENTITO nell'elenco delle variabili; #546 nello stato (V-2, V-3 bot #546)
 51e1543 docs(report): handoff della fetta 2 latenza voce
@@ -123,22 +125,52 @@ Review #1078-L, terzo giro sulla PR #546. Diff staged su 51e1543: 2 file, +7/−
 
 Riga #1078-L aggiunta, non committata, in /tmp/claude-0/s/587668410355/scratchpad/wt/.claude/agents/memoria_revisore.md.
 
+Review #1079-L (quarto giro, correzioni della verifica esterna):
+
+## VERDETTO: APPROVATO CON RISERVE
+
+Review #1079-L, quarto giro sulla PR #546. Diff staged su 2adc0da: 7 file, +40/−14, sha256 f3e8108c. Le correzioni rispondono ai cinque punti della verifica esterna (V-1…V-5): tutte presenti, una sola nota cosmetica.
+
+**Elementi del diff esaminati**
+- `clients/voice/ascolto.py:1449` — ora 1, on, si, sì, yes, true e acceso valgono il Pop (V-2). Rischio esaminato: un valore di accensione che finisca in mezzo ai nomi di suono o ai controlli sul percorso. Esito: **ok**. Il confronto avviene prima del ramo `isabs` e della regex, i valori di spegnimento sono controllati per primi e il filtro anti-traversal non cambia.
+- `clients/voice/ascolto.py:274` — il commento non promette più «circa 0 s»: il suono parte dopo `GAS_ASCOLTO_SILENZIO`, 0,8 s di default (V-1, MEDIA). Esito: **ok**. Il testo corrisponde al flusso: `turno()` parte solo quando `registra` ha chiuso la richiesta. Anche `reports/ultimo_report.md`, l'handoff §1 e lo stato ora dicono «circa 0,8–1 s».
+- `tests/test_unit_voce_ascolto.py:4535` — `test_main_passa_il_suono_sentito_ad_ascolto` (V-3) verifica, tramite `_main_finto`, che `main` passi davvero `sentito` ad `Ascolto`, sia acceso sia con `0`. Esito: **ok**. Senza `sentito=sentito` il test va in KeyError.
+- `tests/test_unit_voce_ascolto.py:4528` — test parametrizzato sui 7 valori di accensione. Esito: **ok**. I 20 test del suono passano, e il conteggio «20 nuovi» dei report torna (12 di prima + 7 + 1).
+- `scripts/voce/LEGGIMI.md:231` — nuova riga della tabella delle regolazioni (V-4). Esito: **ok**.
+
+**Riserva**
+- **R-1079L-1 (COSMETICA)**:
+  - nella docstring (`clients/voice/ascolto.py:65`) l'a capo è spezzato: «spento; un nome» resta da solo su una riga;
+  - l'elenco della docstring non riporta «sì» e «acceso», che il codice accetta;
+  - la riga di LEGGIMI non dice che 1/on/… accendono il Pop.
+
+  Le riserve BASSE R-1074L-1, R-1074L-2 e la prima parte di R-1074L-3 restano invariate.
+
+**Cosa non ho verificato**:
+- la latenza vera di 0,8–1 s sul Mac, perché qui non ci sono afplay né microfono;
+- il dato CI scritto nell'handoff §6 (run 51058610198 e i 430 passed): non l'ho controllato via API;
+- la suite completa da 438 test: in questo ambiente manca openai, quindi ho fatto girare solo i test del suono.
+
+Riga #1079-L aggiunta, non committata, in /tmp/claude-0/s/587668410355/scratchpad/wt/.claude/agents/memoria_revisore.md.
+
 ---
 
 ## §5 DELTA TEST DEL MOTORE
 
-- `tests/test_unit_voce_ascolto.py`: da 418 a 430 passed (12 nuovi), nel venv con i requirements installati.
+- `tests/test_unit_voce_ascolto.py`: da 418 a 438 passed (20 nuovi), nel venv con i requirements installati.
 - Motore (`gas.py`, `brains/`, `modules/`) non toccato.
 
 ---
 
 ## §6 STATO CI
 
-Da leggere sulla PR dopo il push.
+Sull'head 2adc0dae: `unit-suite` success (430 passed nel passo «voce H24», run 51058610198), `handoff-check` success, `verifica-bot` success. Sul nuovo head l'esito si legge sulla PR.
 
 ---
 
 ## §7 RISERVE APERTE
+
+- Verifica esterna su 2adc0dae (https://github.com/Gasss23/Gas/pull/546#issuecomment-7951576427, APPROVATO CON RISERVE): V-1 MEDIA (latenza «circa 0 s» sbagliata: in realtà dopo 0,8 s di silenzio), V-2, V-3 e V-4 BASSE, V-5 COSMETICA, tutte corrette in questo commit (review #1079-L). Resta R-1079L-1 COSMETICA (a capo e valori nella docstring e nella guida), in `reports/stato_progetto.md`.
 
 - Bot su 3b005881 (verifica-bot success, APPROVATO CON RISERVE): V-1 BASSA (§3 citava uno SHA vecchio, ora rigenerato con `git log`), V-2 COSMETICA (descrizione della PR, aggiornata).
 

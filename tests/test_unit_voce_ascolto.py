@@ -4522,3 +4522,24 @@ def test_sentito_dall_ambiente(monkeypatch, tmp_path):
     monkeypatch.setenv("GAS_ASCOLTO_SENTITO", str(suono))
     a.sentito_dall_ambiente()()
     assert chiamati == [str(suono)]
+
+
+@pytest.mark.parametrize("valore", ["1", "on", "si", "sì", "YES", "true", "acceso"])
+def test_suono_sentito_acceso_vale_il_pop(valore, tmp_path, monkeypatch):
+    """V-2 ve #546: come le altre variabili dell'ascolto, 1/on/si… accendono (Pop)."""
+    monkeypatch.setattr(a, "_SUONI_SISTEMA", str(tmp_path))
+    (tmp_path / "Pop.aiff").write_bytes(b"x")
+    assert a.suono_sentito(valore) == str(tmp_path / "Pop.aiff")
+
+
+def test_main_passa_il_suono_sentito_ad_ascolto(monkeypatch, tmp_path):
+    """V-3 ve/bot #546: main collega davvero GAS_ASCOLTO_SENTITO ad Ascolto."""
+    chiamati = []
+    monkeypatch.setattr(a, "suona_senza_aspettare", chiamati.append)
+    suono = tmp_path / "s.aiff"
+    suono.write_bytes(b"x")
+    k = _main_finto(monkeypatch, tmp_path, {"GAS_ASCOLTO_SENTITO": str(suono)})
+    k["sentito"]()
+    assert chiamati == [str(suono)]
+    k = _main_finto(monkeypatch, tmp_path, {"GAS_ASCOLTO_SENTITO": "0"})
+    assert k["sentito"]() is None

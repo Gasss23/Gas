@@ -228,6 +228,7 @@ solo).
 | `GAS_ASCOLTO_VOCE_RMS` | 200 | volume sopra cui conta come voce (più basso = sente anche la voce piana; se in una stanza rumorosa parte da solo o non chiude la richiesta, alzalo a 300–500) |
 | `GAS_ASCOLTO_SILENZIO` | 0.8 | secondi di silenzio che chiudono la richiesta |
 | `GAS_ASCOLTO_CONFERMA` | 1 | `0` = dopo la parola solo il bip, senza «Sì, signore?» |
+| `GAS_ASCOLTO_SENTITO` | Pop | suono locale «ho sentito» quando la richiesta è chiusa (dopo `GAS_ASCOLTO_SILENZIO` di silenzio), prima dell'invio: `0` = spento; un nome di `/System/Library/Sounds` (Tink, Morse…) o un percorso assoluto |
 | `GAS_ASCOLTO_INTERRUZIONE` | 1 | `0` = la parola non interrompe Gas mentre parla |
 | `GAS_ASCOLTO_SOGLIA_INTERRUZIONE` | 0.8 | sensibilità della parola mentre Gas parla (più bassa = la sente meglio, ma rischia di attivarsi con la voce di Gas). Con il filtro della voce attivo, se non è nel `.env` vale la soglia della parola: **togli dal `.env` una vecchia `GAS_ASCOLTO_SOGLIA_INTERRUZIONE=0.8`**, altrimenti col filtro l'interruzione non scatta quasi mai |
 | `GAS_ASCOLTO_BLOCCHI_INTERRUZIONE` | 3 | blocchi da 80 ms di fila per interrompere Gas mentre parla (1–5). Senza filtro della voce il predefinito è 3, contro l'eco della voce di Gas; con il filtro attivo è 1, perché il filtro scarta già la voce di Gas (simulazione del 23/11, `reports/voce_simulazione_2026-11-23/`). Se Gas si interrompe da solo, metti 3 |
