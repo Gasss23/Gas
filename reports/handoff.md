@@ -47,8 +47,11 @@
 
 ## §3 GIT LOG --ONELINE (sessione)
 
+`git log --oneline e57012d..HEAD`, più il commit che contiene questo handoff.
+
 ```
-(report del quinto giro: questo)
+(questo commit) docs(report): riserve del bot su 46cb485a nello stato (#545)
+46cb485 docs(report): quinto giro del revisore, sonde d'iniezione riproducibili, handoff aggiornato (V-2, V-3 bot #545)
 ba7a610 fix(voce): ripiego automatico se la CLI rifiuta --input-format (V-1 bot #545, 2° giro)
 7b96a82 docs(report): handoff col quarto giro del revisore e le riserve del bot su #545
 90dae9e fix(voce): GAS_CLAUDE_PRONTO=0 riporta la voce com'era; commenti (V-1, V-3, V-4 bot #545)
@@ -205,6 +208,8 @@ Da leggere sulla PR dopo il push (unit-suite, handoff-check, verifica-bot).
 ---
 
 ## §7 RISERVE APERTE
+
+- Bot su 46cb485a (verifica-bot success, APPROVATO CON RISERVE): V-1 BASSA, V-2 BASSA e V-3 COSMETICA, registrate in `reports/stato_progetto.md` (riga della #545) e non corrette qui, secondo la regola del merge autonomo esteso (CLAUDE.md §10).
 
 - Bot su 7b96a821 (verifica-bot success, APPROVATO CON RISERVE): V-1 BASSA (nessun ripiego se la CLI rifiuta `--input-format`), corretta in ba7a610; V-2 BASSA (sonde non riproducibili), ora in `reports/sonde_iniezione_voce.py` e `.md`; V-3 COSMETICA (descrizione della PR indietro), aggiornata.
 
