@@ -4,7 +4,8 @@
 #
 #   sudo bash scripts/gabbia/installa.sh <utente-di-gas>
 #
-# Cosa fa (idempotente: rilanciarlo non rompe niente):
+# Cosa fa (idempotente: rilanciarlo non rompe niente, e va rilanciato dopo ogni modifica di
+# gabbia.sb, altrimenti il doctor dà FAIL):
 #   1. gruppo condiviso (default gasgabbia) con dentro l'utente di Gas;
 #   2. utente separato nascosto, senza login (default _gasprove);
 #   3. cartella madre /Users/Shared/gas-prove dell'utente di Gas, del gruppo, 2750
@@ -46,6 +47,17 @@ PROFILO="$PROFILO_DIR/gabbia.sb"
 MADRE="/Users/Shared/gas-prove"
 REGOLA="/etc/sudoers.d/gas-gabbia"
 
+# Segno della gabbia: il RealName di gruppo e utente. Un gruppo o un utente esistente si usa solo
+# se ha questo segno (S-6, secondo passaggio di M1).
+SEGNO="Gas gabbia"
+nome_reale() {
+  { dscl . -read "$1" RealName 2>/dev/null || true; } | tail -n 1 | sed 's/^ *//; s/^RealName: *//'
+}
+# Un numero fra 400 e 499 (account di servizio, nascosti dal login)?
+di_servizio() {
+  [[ "$1" =~ ^[0-9]+$ ]] && [ "$1" -ge 400 ] && [ "$1" -le 499 ]
+}
+
 # Primo numero libero fra 400 e 499 (account di servizio, nascosti dal login).
 libero() {
   local usati
@@ -56,40 +68,53 @@ libero() {
   return 1
 }
 
-# 1. Gruppo
-if ! dscl . -read "/Groups/$GRUPPO" >/dev/null 2>&1; then
+# 1. Gruppo. Se esiste già deve essere quello della gabbia (segno e gid 400-499): con
+# GAS_GABBIA_GRUPPO=admin l'utente separato finirebbe fra gli amministratori (S-6).
+if dscl . -read "/Groups/$GRUPPO" >/dev/null 2>&1; then
+  GID_G="$({ dscl . -read "/Groups/$GRUPPO" PrimaryGroupID 2>/dev/null || true; } | awk '{print $2}')"
+  if [ "$(nome_reale "/Groups/$GRUPPO")" != "$SEGNO" ] || ! di_servizio "$GID_G"; then
+    echo "STOP: il gruppo '$GRUPPO' esiste già e non è quello della gabbia" >&2
+    exit 1
+  fi
+else
   GID_G="$(libero /Groups PrimaryGroupID)"
-  dseditgroup -o create -i "$GID_G" -r "Gas gabbia" "$GRUPPO"
+  dseditgroup -o create -i "$GID_G" -r "$SEGNO" "$GRUPPO"
   echo "gruppo $GRUPPO creato (gid $GID_G)"
 fi
-GID_G="$(dscl . -read "/Groups/$GRUPPO" PrimaryGroupID | awk '{print $2}')"
 dseditgroup -o edit -a "$OPERATORE" -t user "$GRUPPO"
 
-# 2. Utente separato. Se esiste già, deve essere un account di servizio (uid 400-499, senza
-# login): mai un account vero, altrimenti la regola sudo darebbe i suoi poteri (R-1071-2).
+# 2. Utente separato. Se esiste già, deve essere l'account di servizio della gabbia (segno e
+# uid 400-499): mai un account vero, altrimenti la regola sudo darebbe i suoi poteri
+# (R-1071-2, review #1072). Alla creazione il segno si scrive per primo, così un'installazione
+# interrotta si completa rilanciando (S-6); gli attributi da account di servizio (gruppo, niente
+# login, niente home, niente password, nascosto) si riscrivono a ogni giro.
 if dscl . -read "/Users/$UTENTE" >/dev/null 2>&1; then
-  UID_U="$(dscl . -read "/Users/$UTENTE" UniqueID | awk '{print $2}')"
-  SHELL_U="$(dscl . -read "/Users/$UTENTE" UserShell | awk '{print $2}')"
-  NOME_U="$(dscl . -read "/Users/$UTENTE" RealName | tail -n 1 | sed 's/^ *//; s/^RealName: *//')"
-  GID_U="$(dscl . -read "/Users/$UTENTE" PrimaryGroupID | awk '{print $2}')"
-  # review #1072: «nostro» solo col segno RealName e il gruppo della gabbia, non col solo uid
-  if [ "$UID_U" -lt 400 ] || [ "$UID_U" -gt 499 ] || [ "$SHELL_U" != "/usr/bin/false" ] \
-     || [ "$NOME_U" != "Gas gabbia" ] || [ "$GID_U" != "$GID_G" ]; then
+  if [ "$(nome_reale "/Users/$UTENTE")" != "$SEGNO" ]; then
     echo "STOP: l'utente '$UTENTE' esiste già e non è l'account di servizio della gabbia" >&2
+    echo "(se è il resto di un'installazione interrotta: sudo dscl . -delete /Users/$UTENTE)" >&2
+    exit 1
+  fi
+  UID_U="$({ dscl . -read "/Users/$UTENTE" UniqueID 2>/dev/null || true; } | awk '{print $2}')"
+  if [ -z "$UID_U" ]; then
+    UID_U="$(libero /Users UniqueID)"
+    dscl . -create "/Users/$UTENTE" UniqueID "$UID_U"
+  fi
+  if ! di_servizio "$UID_U"; then
+    echo "STOP: l'utente '$UTENTE' ha uid $UID_U, non da account di servizio (400-499)" >&2
     exit 1
   fi
 else
   UID_U="$(libero /Users UniqueID)"
   dscl . -create "/Users/$UTENTE"
+  dscl . -create "/Users/$UTENTE" RealName "$SEGNO"
   dscl . -create "/Users/$UTENTE" UniqueID "$UID_U"
-  dscl . -create "/Users/$UTENTE" PrimaryGroupID "$GID_G"
-  dscl . -create "/Users/$UTENTE" UserShell /usr/bin/false
-  dscl . -create "/Users/$UTENTE" NFSHomeDirectory /var/empty
-  dscl . -create "/Users/$UTENTE" RealName "Gas gabbia"
-  dscl . -create "/Users/$UTENTE" Password '*'
-  dscl . -create "/Users/$UTENTE" IsHidden 1
   echo "utente $UTENTE creato (uid $UID_U)"
 fi
+dscl . -create "/Users/$UTENTE" PrimaryGroupID "$GID_G"
+dscl . -create "/Users/$UTENTE" UserShell /usr/bin/false
+dscl . -create "/Users/$UTENTE" NFSHomeDirectory /var/empty
+dscl . -create "/Users/$UTENTE" Password '*'
+dscl . -create "/Users/$UTENTE" IsHidden 1
 dseditgroup -o edit -a "$UTENTE" -t user "$GRUPPO"
 
 # 3. Cartella madre (R-1071-7: /Users/Shared è scrivibile da tutti, quindi niente collegamenti)

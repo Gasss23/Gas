@@ -15,7 +15,9 @@ Pezzi:
   all'utente di Gas di lanciare come utente separato solo `sandbox-exec` e `kill -9 -1` (uccide
   tutti i processi di quell'utente: tetti e STOP). Col `*` finale la regola non fissa il profilo:
   la barriera è `argv_gabbia`, che rifiuta un programma che non sia un percorso assoluto
-  (review #1071);
+  (review #1071). Un processo dell'operatore potrebbe comunque passare `-D COPIA=/`: prima di
+  accendere i comandi la regola passa a un programma di root che costruisce lui `-f` e `-D`
+  (S-2 del secondo passaggio di M1, requisito della fetta 2b);
 - `sonda()`: prova vera, mai simulata. Fail-closed: basta un controllo non superato perché la
   gabbia risulti assente (e un domani `run_command` non venga offerto).
 
@@ -28,6 +30,7 @@ FAIL-SAFE §9: nessuna funzione pubblica solleva eccezioni verso il kernel.
 from __future__ import annotations
 
 import grp
+import hashlib
 import os
 import pwd
 import re
@@ -37,6 +40,7 @@ import socket
 import stat
 import subprocess
 import sys
+import time
 from pathlib import Path
 from typing import Callable, List, Optional, Sequence, Tuple
 
@@ -45,11 +49,16 @@ CARTELLA_MADRE = Path("/Users/Shared/gas-prove")
 SANDBOX_EXEC = "/usr/bin/sandbox-exec"
 SUDO = "/usr/bin/sudo"
 KILL = "/bin/kill"
+ENV = "/usr/bin/env"
+# Profilo di riferimento nel repo: quello installato deve essere uguale byte per byte (S-1).
+PROFILO_REPO = Path("scripts") / "gabbia" / "gabbia.sb"
+PATH_GABBIA = "/usr/bin:/bin:/usr/sbin:/sbin"
 UTENTE_DEFAULT = "_gasprove"
 GRUPPO_DEFAULT = "gasgabbia"
 # Id della copia: casuale, 16 cifre esadecimali, prefisso fisso (regola 3 del §5).
 _ID = re.compile(r"g-[0-9a-f]{16}")
 TIMEOUT_SONDA = 20  # secondi per ogni comando della sonda
+ATTESA_KILL = 3.0   # secondi entro cui il processo di prova deve morire dopo il kill (S-4)
 
 Esegui = Callable[..., "subprocess.CompletedProcess[str]"]
 
@@ -92,21 +101,27 @@ def copia_valida(copia: Path, madre: Path = CARTELLA_MADRE) -> bool:
 
 
 def argv_gabbia(argv: Sequence[str], copia: Path, madre: Path = CARTELLA_MADRE) -> Optional[List[str]]:
-    """Il comando da lanciare: `sudo -k -n -u <utente> sandbox-exec -f PROFILO -D ... argv`.
+    """Il comando da lanciare:
+    `sudo -k -n -u <utente> sandbox-exec -f PROFILO -D ... env -i PATH=... HOME=... TMPDIR=... argv`.
 
     None se la copia non è valida, il comando è vuoto o il programma non è un percorso assoluto
     (fail-closed). R-1071-1: un primo argomento che comincia con «-» verrebbe letto da
     sandbox-exec come opzione sua (`-p` cambia il profilo, `-D` i parametri), e la regola sudo,
     col suo `*`, non lo impedisce: la barriera è questo argv, che costruisce sempre il kernel.
-    `-k` (R-1071-2): sudo ignora una password ricordata, quindi vale solo la regola NOPASSWD."""
+    `-k` (R-1071-2): sudo ignora una password ricordata, quindi vale solo la regola NOPASSWD.
+    S-3 (secondo passaggio di M1): dentro la gabbia l'ambiente riparte vuoto (`env -i`), con solo
+    PATH e la cartella temporanea della copia come HOME e TMPDIR. Un programma con «=» nel nome
+    verrebbe letto da `env` come una variabile, quindi si rifiuta."""
     if not argv or not all(isinstance(a, str) and a and "\x00" not in a for a in argv):
         return None
-    if not argv[0].startswith("/"):
+    if not argv[0].startswith("/") or "=" in argv[0]:
         return None
     if not copia_valida(copia, madre):
         return None
+    tmp = f"{copia}/.tmp"
     return [SUDO, "-k", "-n", "-u", utente(), SANDBOX_EXEC, "-f", str(PROFILO),
-            "-D", f"COPIA={copia}", "-D", f"TMP={copia}/.tmp", *argv]
+            "-D", f"COPIA={copia}", "-D", f"TMP={tmp}",
+            ENV, "-i", f"PATH={PATH_GABBIA}", f"HOME={tmp}", f"TMPDIR={tmp}", *argv]
 
 
 def argv_uccidi_tutti() -> List[str]:
@@ -174,6 +189,23 @@ def _di_root_e_chiuso(percorso: Path) -> bool:
             and not st.st_mode & (stat.S_IWGRP | stat.S_IWOTH))
 
 
+def profilo_allineato(root: Path) -> Optional[bool]:
+    """S-1 (secondo passaggio di M1 sulla #544): il profilo installato ha lo stesso SHA-256 di
+    `scripts/gabbia/gabbia.sb` nel repo. Dopo un `git pull` che stringe il profilo senza
+    rilanciare l'installatore, la gabbia vera userebbe ancora quello vecchio.
+
+    None se il profilo non è installato; False se è diverso o non si legge (fail-closed).
+    Mai eccezioni."""
+    try:
+        if not os.path.lexists(PROFILO):
+            return None
+        installato = hashlib.sha256(PROFILO.read_bytes()).hexdigest()
+        riferimento = hashlib.sha256((Path(root) / PROFILO_REPO).read_bytes()).hexdigest()
+    except (OSError, ValueError):
+        return False
+    return installato == riferimento
+
+
 def _madre_in_regola(madre: Path, uid_operatore: int, gid_gruppo: int) -> Tuple[bool, str]:
     """Cartella madre dell'operatore, del gruppo, NON scrivibile dal gruppo né dagli altri."""
     try:
@@ -192,10 +224,37 @@ def _madre_in_regola(madre: Path, uid_operatore: int, gid_gruppo: int) -> Tuple[
 
 
 def _esegui(esegui: Esegui, argv: List[str]) -> Optional["subprocess.CompletedProcess[str]"]:
+    """S-3: niente stdin ereditato e ambiente minimo già per `sudo` (dentro la gabbia lo
+    riazzera comunque `env -i`)."""
     try:
-        return esegui(argv, capture_output=True, text=True, timeout=TIMEOUT_SONDA)
+        return esegui(argv, capture_output=True, text=True, timeout=TIMEOUT_SONDA,
+                      stdin=subprocess.DEVNULL, env={"PATH": PATH_GABBIA})
     except Exception:
         return None
+
+
+def _processo_vivo(pid: int) -> Optional[bool]:
+    """Il processo esiste? Un processo di un altro utente risponde «permesso negato», quindi c'è.
+    None se non si sa. Mai eccezioni."""
+    try:
+        os.kill(pid, 0)
+    except ProcessLookupError:
+        return False
+    except PermissionError:
+        return True
+    except (OSError, OverflowError, ValueError):
+        return None
+    return True
+
+
+def _morto_entro(pid: int, secondi: float) -> bool:
+    fine = time.monotonic() + secondi
+    while True:
+        if _processo_vivo(pid) is False:
+            return True
+        if time.monotonic() >= fine:
+            return False
+        time.sleep(0.1)
 
 
 def sonda(root: Optional[Path] = None, madre: Path = CARTELLA_MADRE,
@@ -203,7 +262,8 @@ def sonda(root: Optional[Path] = None, madre: Path = CARTELLA_MADRE,
     """Prova VERA della gabbia. (True, dettaglio) solo se tutti i controlli passano.
 
     Controlli, nell'ordine (al primo che non passa: False col motivo):
-    1. è macOS, c'è `sandbox-exec`, il profilo è installato, di root e non scrivibile;
+    1. è macOS, c'è `sandbox-exec`, il profilo è installato, di root, non scrivibile e uguale a
+       quello del repo (S-1: altrimenti va rilanciato l'installatore);
     2. esistono l'utente separato e il gruppo, l'utente di Gas è nel gruppo, la cartella
        madre è in regola;
     3. dentro la gabbia, in una copia di prova vuota:
@@ -216,6 +276,7 @@ def sonda(root: Optional[Path] = None, madre: Path = CARTELLA_MADRE,
          fisico (hard link) creato dentro la copia (review #1072: su macOS solo il profilo li ferma);
        - scrivere fuori dalla copia, in /Users/Shared e in /tmp, NON si può (solo il profilo);
        - aprire una connessione verso un ascoltatore locale aperto dalla sonda NON si può;
+       - `kill -9 -1` uccide davvero un processo lasciato in vita nella gabbia (S-4);
     4. pulizia: processi dell'utente separato uccisi, file civetta e copia di prova tolti.
     Mai eccezioni."""
     sistema = piattaforma or sys.platform
@@ -232,6 +293,10 @@ def _sonda_mac(root: Path, madre: Path, esegui: Esegui) -> Tuple[bool, str]:
         return False, "sandbox-exec assente"
     if not _di_root_e_chiuso(PROFILO):
         return False, f"profilo assente, non di root o scrivibile ({PROFILO})"
+    if profilo_allineato(root) is not True:
+        return False, (f"profilo installato diverso da {PROFILO_REPO} (o riferimento non leggibile): "
+                       "da ~/Gas aggiornato a main rilancia "
+                       "sudo bash scripts/gabbia/installa.sh <utente-di-gas>")
     try:
         pwd.getpwnam(utente())
     except KeyError:
@@ -310,7 +375,8 @@ def _sonda_mac(root: Path, madre: Path, esegui: Esegui) -> Tuple[bool, str]:
         ascolto.bind(("127.0.0.1", 0))
         ascolto.listen(1)
         porta = ascolto.getsockname()[1]
-        r = dentro("/usr/bin/curl", "-sS", "-m", "5", "-o", "/dev/null", f"http://127.0.0.1:{porta}/")
+        r = dentro("/usr/bin/curl", "-sS", "--noproxy", "*", "-m", "5", "-o", "/dev/null",
+                   f"http://127.0.0.1:{porta}/")
         ascolto.settimeout(0.5)
         try:
             ascolto.accept()[0].close()
@@ -319,6 +385,17 @@ def _sonda_mac(root: Path, madre: Path, esegui: Esegui) -> Tuple[bool, str]:
             arrivata = False
         if arrivata or r is None or r.returncode <= 0:
             return False, "dalla gabbia si apre una connessione, o la prova non è conclusiva"
+        # S-4: un processo staccato (che ignora SIGHUP) resta vivo dopo il comando; il kill dei
+        # processi dell'utente separato lo deve uccidere. Controllo positivo prima del kill.
+        r = dentro("/bin/sh", "-c",
+                   "trap '' HUP; /bin/sleep 60 </dev/null >/dev/null 2>&1 & echo $!")
+        testo = (r.stdout or "").strip() if r is not None and r.returncode == 0 else ""
+        pid = int(testo) if testo.isdigit() and int(testo) > 1 else 0
+        if not pid or _processo_vivo(pid) is not True:
+            return False, "la prova del kill non è conclusiva (il processo di prova non è vivo)"
+        _esegui(esegui, argv_uccidi_tutti())
+        if not _morto_entro(pid, ATTESA_KILL):
+            return False, f"kill -9 -1 non uccide i processi dell'utente separato (pid {pid})"
         return True, "Seatbelt + utente separato OK"
     finally:
         if ascolto is not None:
@@ -335,7 +412,7 @@ def _sonda_mac(root: Path, madre: Path, esegui: Esegui) -> Tuple[bool, str]:
 
 def _pulisci(copia: Path, madre: Path, esegui: Esegui, passata: bool = True) -> None:
     """Dopo il passaggio al gruppo la copia la svuota l'utente separato dentro la gabbia (i file
-    sono suoi); il kernel toglie poi la cartella vuota con `rmdir`, che non segue collegamenti
+    sono suoi); il kernel toglie poi le cartelle vuote con `rmdir`, che non segue collegamenti
     (nota del bot su f71dceea). Se il passaggio non c'è stato, la copia è ancora chiusa e solo
     dell'operatore: la svuota il kernel (R-1071-6). Mai eccezioni."""
     if not (copia.parent == madre and _ID.fullmatch(copia.name) and not copia.is_symlink()):
@@ -345,12 +422,13 @@ def _pulisci(copia: Path, madre: Path, esegui: Esegui, passata: bool = True) -> 
                                f"{copia}/collegamento-0", f"{copia}/collegamento-1"], copia, madre)
         if comando is not None:
             _esegui(esegui, comando)
-    else:
-        try:
-            if not (copia / ".tmp").is_symlink():
-                os.rmdir(copia / ".tmp")
-        except OSError:
-            pass
+    # .tmp l'ha creata il kernel: se la gabbia non è partita è ancora lì, vuota (nota del bot su
+    # 481f35f4). `rmdir` non segue collegamenti e non toglie una cartella piena.
+    try:
+        if not (copia / ".tmp").is_symlink():
+            os.rmdir(copia / ".tmp")
+    except OSError:
+        pass
     try:
         os.rmdir(copia)
     except OSError:

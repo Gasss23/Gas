@@ -2,6 +2,8 @@
 ; Gabbia dei comandi di Gas sul Mac (fetta 2a, reports/proposta_comandi_mac.md, decisioni del 20-12).
 ; Installata da scripts/gabbia/installa.sh in "/Library/Application Support/Gas/gabbia.sb"
 ; (di root, 644): Gas e l'utente separato non la possono cambiare.
+; Dopo ogni modifica va rilanciato installa.sh: la sonda confronta l'impronta SHA-256 del profilo
+; installato con questo file e, se sono diversi, il doctor dà FAIL.
 ; Parametri passati dal kernel con -D (modules/gabbia/__init__.py, argv_gabbia):
 ;   COPIA  la copia di lavoro, figlia di /Users/Shared/gas-prove
 ;   TMP    la cartella temporanea dentro la copia
@@ -21,10 +23,13 @@
   (subpath "/Users")
   (subpath "/Volumes")
   (subpath "/System/Volumes/Data/Users")
+  (subpath "/System/Volumes/Data/Volumes")
   (subpath "/private/var/root")
   (subpath "/System/Volumes/Data/private/var/root")
   (subpath "/private/tmp")
   (subpath "/System/Volumes/Data/private/tmp")
+  (subpath "/private/var/tmp")
+  (subpath "/System/Volumes/Data/private/var/tmp")
   (subpath "/Library/Keychains")
   (subpath "/System/Volumes/Data/Library/Keychains")
   (subpath "/private/etc/sudoers.d")

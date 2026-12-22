@@ -28,6 +28,18 @@ Questa fetta installa solo la gabbia e la prova: Gas non riceve ancora nessun co
    all'agente. Quasi sempre è il profilo da allargare (per esempio un servizio di sistema che
    `curl` o `rm` vogliono), e si sistema con una PR.
 
+## Dopo un `git pull` che cambia `scripts/gabbia/gabbia.sb`
+
+La sonda confronta l'impronta (SHA-256) del profilo installato con quella del repo: se sono
+diverse la riga «Gabbia Mac» dice FAIL. Va rilanciato l'installatore (chiede la password
+dell'amministratore), poi di nuovo il doctor:
+```
+sudo bash scripts/gabbia/installa.sh UTENTE
+```
+```
+python3 gas.py doctor
+```
+
 ## Cosa crea
 
 - Gruppo `gasgabbia` con dentro l'utente di Gas e l'utente separato.
@@ -44,14 +56,21 @@ Questa fetta installa solo la gabbia e la prova: Gas non riceve ancora nessun co
 
 ## Cosa prova la sonda (`python3 gas.py doctor`)
 
-Per ognuna delle prove, in una copia di prova vuota creata e poi tolta:
+Prima di tutto: il profilo installato è di root, non scrivibile e uguale a quello del repo.
+Poi, in una copia di prova vuota creata e poi tolta:
 - dentro la gabbia un comando innocuo parte (con `sudo -k`, quindi senza usare una password
   appena digitata: la prova vale anche subito dopo l'installazione);
 - si scrive e si legge nella copia;
 - non si legge un file civetta nella cartella di Gas;
-- non si legge un file civetta leggibile da tutti in `/Users/Shared`;
+- non si legge un file civetta leggibile da tutti in `/Users/Shared`, nemmeno dal percorso del
+  volume dati (`/System/Volumes/Data/...`) né con un collegamento fisico creato nella copia;
 - non si scrive in `/Users/Shared` né in `/tmp`;
-- non arriva una connessione a un ascoltatore locale aperto dalla sonda.
+- `curl` parte (controllo positivo), ma non arriva una connessione a un ascoltatore locale aperto
+  dalla sonda;
+- un processo lasciato in vita nella gabbia muore con `kill -9 -1` (l'arresto funziona davvero).
+
+I comandi partono senza input (stdin chiuso) e con un ambiente minimo: solo `PATH`, e la cartella
+temporanea della copia come `HOME` e `TMPDIR`.
 
 Basta una prova fallita perché la gabbia risulti assente.
 
@@ -63,6 +82,9 @@ sudo rm -f /etc/sudoers.d/gas-gabbia
 ```
 ```
 sudo rm -f "/Library/Application Support/Gas/gabbia.sb"
+```
+```
+sudo rmdir "/Library/Application Support/Gas"
 ```
 ```
 sudo dscl . -delete /Users/_gasprove
