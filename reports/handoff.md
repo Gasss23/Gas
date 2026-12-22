@@ -29,6 +29,7 @@ Decisione presa (M1 su delega dell'operatore, 21-12): a voce anche i compiti a o
 - **Bot su 6bd38d67 V-1 BASSA («Sì?», «Sì, 2», «perfetto»/«esatto» da soli) e V-3 BASSA («Vado?» come ultima domanda)**: `FATTA` (b713d354, chiesto da M1)
 - **Verifica esterna su 0d2454f8, V-1 MEDIA («Vado?» tagliato dal parlato) e V-2 MEDIA («pausa»/«basta» ed errore del seguito non chiudevano il via)**: `FATTA` (commit di questo push; review #1055-S e #1056-S)
 - **Bot su 2c3a11da V-1 MEDIA e verifica esterna su 2c3a11da V-1/V-2 MEDIA (senza schermo il «Vado?» non era l'ultima frase; il sì nel seguito prometteva un avvio diretto che va alla firma)**: `FATTA` (524030df, review #1057-S)
+- **Verifica esterna su 25924cc8 V-1 MEDIA («a che punto siamo con il cliente Rossi?» prendeva la risposta fissa) e V-2 BASSA (piano detto due volte con l'anticipo)**: `FATTA` (2129aaf2, review #1058-S)
 - **Merge di main dopo #545 e #546 (codice in brains/claude_cli.py e clients/voice/ascolto.py)**: `FATTA` (41d9e7f3, review di merge #1054-S APPROVATO)
 
 ---
@@ -38,17 +39,17 @@ Decisione presa (M1 su delega dell'operatore, 21-12): a voce anche i compiti a o
 BASE = 5af81a77 (main dopo l'ultimo merge di main nel ramo, dopo la #550).
 
 ```
- .claude/agents/memoria_revisore.md |  23 +++++++++++++++
- gas.py                             |  91 ++++++++++++++++++++++++++++++++++++++++++++++++++++++++++-
- modules/sottofondo/__init__.py     |  91 +++++++++++++++++++++++++++++++++++++++++++++++++++++++++--
- modules/voice/server.py            | 199 +++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++----
- reports/diff_sessione.md           |  14 ++++++----
+ .claude/agents/memoria_revisore.md |  25 +++++++++++++++
+ gas.py                             |  91 ++++++++++++++++++++++++++++++++++++++++++++++++++++++-
+ modules/sottofondo/__init__.py     |  91 +++++++++++++++++++++++++++++++++++++++++++++++++++++--
+ modules/voice/server.py            | 216 +++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++----
+ reports/diff_sessione.md           |  14 ++++++---
  reports/handoff.md                 | n/d
  reports/roadmap.md                 |   2 +-
  reports/stato_progetto.md          |   3 +-
- reports/ultimo_report.md           |  36 ++++++++++++++++++------
- tests/test_unit_kernel.py          | 228 +++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++-
- tests/test_unit_voice_server.py    | 288 ++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++--
+ reports/ultimo_report.md           |  37 +++++++++++++++++-----
+ tests/test_unit_kernel.py          | 228 +++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++-
+ tests/test_unit_voice_server.py    | 307 +++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++--
 ```
 
 NB: la riga di `reports/handoff.md` porta `n/d` (il suo conteggio non è misurabile mentre si scrive) e la riga di totale è tolta (regola «n/d», decisione dell'operatore del 2026-10-24).
@@ -56,6 +57,9 @@ NB: la riga di `reports/handoff.md` porta `n/d` (il suo conteggio non è misurab
 ## §3 GIT LOG --ONELINE (sessione)
 
 ```
+2129aaf2 fix(voce): V1 — «a che punto sei?» solo con complementi sui compiti; niente anticipo sulla frase col «Vado?» (verifica esterna #542 su 25924cc8 V-1/V-2)
+8a333bb6 chore(revisore): memoria review #1058 — APPROVATO CON RISERVE
+25924cc8 docs(fine-task): report della #542 dopo le MEDIE su 2c3a11da
 524030df fix(voce): V1 — senza schermo il «Vado?» è sempre l'ultima frase; il sì nel seguito annuncia la firma quando serve (bot #542 su 2c3a11da V-1, verifica esterna V-1/V-2/V-5)
 9cd7fc62 chore(revisore): memoria review #1057 — APPROVATO CON RISERVE
 2c3a11da docs(fine-task): verdetto #1055-S riemesso con i path completi (gate B)
@@ -524,10 +528,53 @@ Diff esaminato: tutto lo staged del worktree wtv1 (branch `claude/voce-v1-proget
 
 Memoria aggiornata e committata nel worktree: riga #1057-S più una lezione, commit 9cd7fc62. File: /tmp/claude-0/-home-user-Gas/bbb95bff-21f7-5fb1-9612-e74ec6e464ca/scratchpad/wtv1/.claude/agents/memoria_revisore.md
 
+Commit 2129aaf2 (`modules/voice/server.py`, test): review #1058-S, verdetto integrale:
+
+## VERDETTO: APPROVATO CON RISERVE
+
+Diff esaminato: tutto lo staged del worktree wtv1 (branch `claude/voce-v1-progetto`, HEAD 25924cc8). È identico a /tmp/claude-0/-home-user-Gas/bbb95bff-21f7-5fb1-9612-e74ec6e464ca/scratchpad/d1058b.diff (sha256 a2a19362…, server.py + test voce + stato, +40/−4). Prima della review ho letto CLAUDE.md §5, lo stato e la memoria del revisore. Nel diff non c'è slicing della storia né simulazione dei tool.
+
+**Elementi esaminati**
+- `modules/voice/server.py:207` e `modules/voice/server.py:213` — `_CHIEDE_AVANZAMENTO` non accetta più parole libere: ammette solo «col/coi/con il/i/la/le» + compito/lavoro/progetto/ricerca, con «in sottofondo» facoltativo. Inoltre «arrivat[oaie]».
+  - Rischio esaminato: domande di lavoro normali («con il cliente Rossi», «del sito di Marco») che ricevono la risposta fissa del sottofondo. Il problema è chiuso.
+  - Il mutante che ripristina la vecchia regex a parole libere fa fallire i 5 casi negativi nuovi di `test_v1_chiede_avanzamento` (`tests/test_unit_voice_server.py:4912`).
+  - Sonde riconosciute (True): «a che punto sei con il lavoro/la ricerca?», «come sta andando il compito?», «come va col lavoro?», «come procede il lavoro?», «a che punto siamo?», «Gas, a che punto sei?», «Hey Jarvis, a che punto sei?», «a che punto sei arrivata?», «come va il compito in sottofondo?».
+  - Esito: ok, con le riserve R-1058S-1 e R-1058S-2.
+- `modules/voice/server.py:398` e `modules/voice/server.py:611` — `_vado_nella_frase` blocca l'anticipo della prima frase quando quella frase chiude con «Vado?».
+  - Rischio esaminato: il piano detto due volte, una dall'anticipo e una riscritto da `_senza_vado`.
+  - Il mutante che toglie la guardia fa fallire `test_anticipo_mai_sulla_frase_col_vado` (`tests/test_unit_voice_server.py:2627`).
+  - In caso di eccezione la funzione restituisce False e l'anticipo resta possibile (§9). Il caso peggiore è un doppione cosmetico, non un rischio.
+  - Esito: ok.
+
+**Riserve (tutte BASSE)**
+- **R-1058S-1 BASSA**: `ricerc[ae]` non prende il plurale «ricerche»: «a che punto sei con le ricerche?» dà False. Rimedio: `ricerc(?:a|he)`.
+- **R-1058S-2 BASSA**: alcune domande naturali sui compiti ora vanno al cervello invece che allo stato vero dal codice:
+  - «a che punto è il compito/lavoro?»
+  - «come va la ricerca?»
+  - «come procede?»
+  - «a che punto sei col compito dei fornitori?» (questa prima era presa: piccola regressione)
+  - «a che punto sei con quella ricerca?»
+  
+  La direzione è sicura: a sproposito non viene mai detto nessuno stato. Però il cervello non ha lo stato dei compiti nel prompt e rischia di rispondere a vuoto. Rimedi da valutare:
+  - ammettere «a che punto (è|sono)» + articolo + compito/lavoro/ricerca;
+  - ammettere «come va la ricerca»;
+  - ammettere un complemento breve dopo il nome del compito («dei/sui <una parola>»).
+
+**Test (eseguiti uno dopo l'altro, dopo aver controllato che non girassero altre run)**
+- Kernel: 1453 PASS, 0 FAIL.
+- `pytest tests/test_unit_voice_server.py tests/test_unit_telegram_voce.py`: 616 passed.
+- Mutanti: i 2 richiesti sono stati presi entrambi.
+
+**Non verificato**
+- Come trascrive davvero Whisper/Groq queste domande dette a voce (punteggiatura, «a che punto 6»): non riproducibile qui.
+- Cosa risponde il cervello forte alle domande che ora gli arrivano senza stato dei compiti: servirebbe una chiamata reale.
+
+Memoria aggiornata e committata nel worktree (riga #1058-S più una lezione, commit 8a333bb6): /tmp/claude-0/-home-user-Gas/bbb95bff-21f7-5fb1-9612-e74ec6e464ca/scratchpad/wtv1/.claude/agents/memoria_revisore.md
+
 ## §5 DELTA TEST DEL MOTORE
 
 - `tests/test_unit_kernel.py` (come script, in sequenza): 1453 PASS, 0 FAIL dopo bfd6f0e6, 8f3a12e0, b713d354 e dopo il merge 41d9e7f3 (prima 1450): nuovi T105V1f, T105V1g, T105V1h; T105V1e con i negativi «ok grazie», «bene».
-- `tests/test_unit_voice_server.py` + `tests/test_unit_telegram_voce.py`: 608 passed dopo 524030df; 605 passed dopo 4b4f779b; 602 passed dopo 8f3a12e0 (test nuovi del server: seguito che chiede uno strumento, seguito non salvato, «a che punto sei?» nel seguito).
+- `tests/test_unit_voice_server.py` + `tests/test_unit_telegram_voce.py`: 616 passed dopo 2129aaf2; 608 passed dopo 524030df; 605 passed dopo 4b4f779b; 602 passed dopo 8f3a12e0 (test nuovi del server: seguito che chiede uno strumento, seguito non salvato, «a che punto sei?» nel seguito).
 - Prima di bfd6f0e6: `test_unit_sottofondo` + `test_unit_telegram_voce` + `test_unit_voice_stt` 803 passed (esecutore).
 - Mutanti (revisore): #1049-S 4 presi su 5, #1050-S 6 su 7, #1051-S i 3 richiesti tutti presi (i sopravvissuti di prima ora coperti), #1052-S 3 su 3.
 - Dopo il merge 41d9e7f3 (revisore #1054-S): voice_server + telegram_voce + claude_cli + voce_ascolto 1147 passed.
@@ -535,7 +582,7 @@ Memoria aggiornata e committata nel worktree: riga #1057-S più una lezione, com
 
 ## §6 STATO CI
 
-Su 1d047e8d e 8de18abb: verifica-bot failure (MEDIA), corrette in bfd6f0e6 e 8f3a12e0. Su 291b390f e 6bd38d67: unit-suite, handoff-check e verifica-bot success (bot APPROVATO CON RISERVE, solo BASSE/COSMETICHE; verifica esterna su 291b390f APPROVATO CON RISERVE, https://github.com/Gasss23/Gas/pull/542#issuecomment-7901113955). Poi la PR è tornata in conflitto con main (#545, #546): merge 41d9e7f3 e BASSE V-1/V-3 chiuse in b713d354. Su 0d2454f8 il bot ha dato failure solo per il conflitto con main dopo la #549 (V-1 MEDIA, processo): risolto col merge e59233d4 (solo reports e memoria del revisore, nessun codice). Su 1d63206f tutto verde (bot APPROVATO CON RISERVE: V-1 BASSA rami di avanzamento() senza test, V-2 COSMETICA R-1047S-4 qui sotto già chiusa), poi di nuovo in conflitto dopo la #550: merge solo reports. Su e3132d2b: bot success (BASSE: via letto dalla sola storia del processo voce; «il 0/8/80 per cento»); verifica esterna su 0d2454f8 (https://github.com/Gasss23/Gas/pull/542#issuecomment-7963890716): V-1 e V-2 MEDIA, corrette in 4b4f779b. Sul nuovo head la CI riparte col push di fine-task.
+Su 1d047e8d e 8de18abb: verifica-bot failure (MEDIA), corrette in bfd6f0e6 e 8f3a12e0. Su 291b390f e 6bd38d67: unit-suite, handoff-check e verifica-bot success (bot APPROVATO CON RISERVE, solo BASSE/COSMETICHE; verifica esterna su 291b390f APPROVATO CON RISERVE, https://github.com/Gasss23/Gas/pull/542#issuecomment-7901113955). Poi la PR è tornata in conflitto con main (#545, #546): merge 41d9e7f3 e BASSE V-1/V-3 chiuse in b713d354. Su 0d2454f8 il bot ha dato failure solo per il conflitto con main dopo la #549 (V-1 MEDIA, processo): risolto col merge e59233d4 (solo reports e memoria del revisore, nessun codice). Su 1d63206f tutto verde (bot APPROVATO CON RISERVE: V-1 BASSA rami di avanzamento() senza test, V-2 COSMETICA R-1047S-4 qui sotto già chiusa), poi di nuovo in conflitto dopo la #550: merge solo reports. Su e3132d2b: bot success (BASSE: via letto dalla sola storia del processo voce; «il 0/8/80 per cento»); verifica esterna su 0d2454f8 (https://github.com/Gasss23/Gas/pull/542#issuecomment-7963890716): V-1 e V-2 MEDIA, corrette in 4b4f779b. Sul nuovo head la CI riparte col push di fine-task. Su 2c3a11da: verifica-bot failure (V-1 MEDIA, «Vado?» non ultimo senza schermo) → 524030df. Su 25924cc8: unit-suite, handoff-check, verifica-bot success (bot APPROVATO CON RISERVE, solo BASSA/COSMETICA); verifica esterna (https://github.com/Gasss23/Gas/pull/542#issuecomment-7968094825) APPROVATO CON RISERVE con V-1 MEDIA → 2129aaf2.
 
 ## §7 RISERVE APERTE
 
@@ -545,7 +592,6 @@ Su 1d047e8d e 8de18abb: verifica-bot failure (MEDIA), corrette in bfd6f0e6 e 8f3
 - R-1048S-1 BASSA: righe vuote iniziali → «Vado?» detto ma non riconosciuto (sì negato).
 - R-1048S-2 BASSA: senza schermo si dice tutto; un «Vado?» dopo la riga vuota non apre il via (direzione sicura).
 - Non verificato: microfono e Groq veri sul Mac.
-- Bot #542 su acb811f5 V-1 BASSA: «Vado?» cercato in tutta la parte detta, non solo come ultima domanda.
 - Bot #542 su c0df3e28: V-1 BASSA (via consumato prima dei controlli su forte, orario e tetto), V-2 BASSA (complementi liberi in «come va il lavoro»); verifica esterna V-2 BASSA (`_via_voce` senza `_turno_dal_operatore`).
 - `_via_annullato` vive solo in memoria: un riavvio tra il seguito e il sì lo dimentica (BASSA, dichiarata nel docstring).
 - R-1052S-1 BASSA: nel seguito «a che punto sei?» va al turno effimero, che non ha lo stato dei compiti (può rispondere a vuoto).
@@ -553,9 +599,10 @@ Su 1d047e8d e 8de18abb: verifica-bot failure (MEDIA), corrette in bfd6f0e6 e 8f3
 - R-1053S-1 BASSA: «ok, perfetto» resta un sì («ok» da solo lo è per scelta).
 - R-1053S-2 BASSA: «Vado?!», «Vado? 🙂», «**Vado?**» non aprono il via (direzione sicura, può far ripetere il piano).
 - Da costruire (decisione di M1 per delega, 22-12): il sì nel seguito dopo un «Vado?» detto a voce avvia il compito.
-- R-1056S-1 COSMETICA: «Vado?» tra virgolette lascia una virgoletta d'apertura orfana nel parlato.
-- Verifica esterna su 0d2454f8 V-3 BASSA: «a che punto siamo con le tasse» prende la risposta fissa del sottofondo.
 - Bot su e3132d2b V-1 BASSA: chiede_il_via legge la storia del solo processo voce (un turno Telegram dopo il «Vado?» non lo chiude).
 - Bot su 2c3a11da: V-1 MEDIA chiusa in 524030df. Verifica esterna su 2c3a11da (https://github.com/Gasss23/Gas/pull/542#issuecomment-7966573449): V-1/V-2 MEDIA chiuse in 524030df; V-3 BASSA («a che punto sei e poi manda la mail» perde il secondo comando).
 - R-1057S-1 BASSA: l'annuncio della firma nel seguito è una previsione (finestra n=10 contro 6 della voce, altre ragioni di firma).
 - R-1057S-2 BASSA: ramo di eccezione di `_seguito_in_finestra` senza test.
+- Verifica esterna su 25924cc8 V-3 BASSA: un rifiuto di una parola nel seguito («Fermati.») è scartato come frammento e non chiude il via (fetta del sì nel seguito).
+- R-1058S-1 BASSA: «ricerche» (plurale) non riconosciuto in «a che punto sei?».
+- R-1058S-2 BASSA: alcune domande sui compiti («a che punto è il compito?», «come va la ricerca?») vanno al cervello, che non ha lo stato dei compiti.
