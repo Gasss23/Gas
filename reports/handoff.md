@@ -31,8 +31,8 @@
 `git diff --stat` dalla base su main; per `reports/handoff.md` i conteggi sono «n/d», perché il file cambia nel commit che lo contiene.
 
 ```
- .claude/agents/memoria_revisore.md |   6 +
- brains/claude_cli.py               | 343 +++++++++++++++++++++++++++++++---
+ .claude/agents/memoria_revisore.md |   7 +
+ brains/claude_cli.py               | 343 ++++++++++++++++++++++++++++++---
  reports/bacheca.md                 |   1 +
  reports/diff_sessione.md           |  26 ++-
  reports/handoff.md                 | n/d
@@ -40,7 +40,7 @@
  reports/sonde_iniezione_voce.py    |  29 +++
  reports/stato_progetto.md          |   2 +
  reports/ultimo_report.md           |  93 ++++-----
- tests/test_unit_claude_cli.py      | 373 +++++++++++++++++++++++++++++++++++++
+ tests/test_unit_claude_cli.py      | 378 +++++++++++++++++++++++++++++++++++++
 ```
 
 ---
@@ -50,14 +50,16 @@
 `git log --oneline e57012d..HEAD`, più il commit che contiene questo handoff.
 
 ```
-(questo commit) docs(report): riserve del bot su 46cb485a nello stato (#545)
-46cb485 docs(report): quinto giro del revisore, sonde d'iniezione riproducibili, handoff aggiornato (V-2, V-3 bot #545)
-ba7a610 fix(voce): ripiego automatico se la CLI rifiuta --input-format (V-1 bot #545, 2° giro)
-7b96a82 docs(report): handoff col quarto giro del revisore e le riserve del bot su #545
-90dae9e fix(voce): GAS_CLAUDE_PRONTO=0 riporta la voce com'era; commenti (V-1, V-3, V-4 bot #545)
-4f7ec7d docs(report): latenza voce fetta 1, handoff, stato e memoria del revisore #1073-L
-33c7ec6 perf(voce): processo claude -p pronto prima della chiamata (latenza voce)
-470e43a chore(revisore): memoria review #1071 — APPROVATO CON RISERVE
+(questo commit) docs(report): sesto giro del revisore e riserve della verifica esterna (#545)
+2f7af61c test(voce): cartella temporanea propria nel test del pronto; riserve aperte nello stato (V-5 ve #545)
+ae6620a7 docs(report): riserve del bot su 46cb485a nello stato (#545)
+46cb485a docs(report): quinto giro del revisore, sonde d'iniezione riproducibili, handoff aggiornato (V-2, V-3 bot #545)
+ba7a6108 fix(voce): ripiego automatico se la CLI rifiuta --input-format (V-1 bot #545, 2° giro)
+7b96a821 docs(report): handoff col quarto giro del revisore e le riserve del bot su #545
+90dae9e9 fix(voce): GAS_CLAUDE_PRONTO=0 riporta la voce com'era; commenti (V-1, V-3, V-4 bot #545)
+4f7ec7d3 docs(report): latenza voce fetta 1, handoff, stato e memoria del revisore #1073-L
+33c7ec6f perf(voce): processo claude -p pronto prima della chiamata (latenza voce)
+470e43af chore(revisore): memoria review #1071 — APPROVATO CON RISERVE
 ```
 
 ---
@@ -191,13 +193,27 @@ Quinto giro (#1077-L) sul diff staged di `claude/voce-latenza-pronto`: 2 file, +
 
 La riga #1077-L è in coda a `/home/user/Gas/.claude/agents/memoria_revisore.md`. Come chiesto dal coordinatore, non l'ho committata.
 
+Review #1081-L (sesto giro, V-5 della verifica esterna):
+
+## VERDETTO: APPROVATO
+
+Sesto giro (#1081-L). Diff staged: 2 file, +8/−3, sha256 `037c6498…`. `tests/test_unit_claude_cli.py` dà 107 passed.
+
+1. `tests/test_unit_claude_cli.py:976` (righe 976-980): il test ora usa una cartella temporanea sua (`tmp_path/tmp`, impostata con `monkeypatch` su `tempfile.tempdir`) al posto della `/tmp` di sistema. Così un residuo lasciato da un altro processo non lo fa più fallire. Ho controllato che il test controlli ancora qualcosa: `mkdtemp` in `_prepara_pronto` usa quella stessa cartella. Su una copia dell'albero staged ho tolto la pulizia della cartella del processo pronto, e il test fallisce. Esito: **ok**.
+2. `tests/test_unit_claude_cli.py:990`: il controllo dei residui guarda solo `temporanea`. Rischio esaminato: un test che passa sempre. Esito: **ok**, per la prova del punto 1. `monkeypatch` rimette a posto `tempfile.tempdir` a fine test.
+3. `reports/stato_progetto.md`: cambia solo il testo delle riserve aperte della #545. È fuori dal perimetro di review e non lo cito per il gate.
+
+**Rischio escluso**: non ho confrontato parola per parola le riserve del bot e della verifica esterna copiate in `stato_progetto.md` con i loro commenti sulla PR, perché non ho letto i commenti via API.
+
+La riga #1081-L è in coda a `/home/user/Gas/.claude/agents/memoria_revisore.md`, senza commit come chiesto dal coordinatore.
+
 ---
 
 ## §5 DELTA TEST DEL MOTORE
 
 - `tests/test_unit_claude_cli.py`: da 77 a 107 passed (30 nuovi).
 - `python tests/test_unit_kernel.py`: 1445 PASS, 0 FAIL, invariato.
-- Suite voce + dotenv + claude_cli: 486 passed.
+- Suite della voce (server, tts, prova_voci, tempi): 486 passed. Tutte le suite voce più dotenv e claude_cli fanno 802 passed, conteggio della verifica esterna (V-6).
 
 ---
 
@@ -208,6 +224,13 @@ Da leggere sulla PR dopo il push (unit-suite, handoff-check, verifica-bot).
 ---
 
 ## §7 RISERVE APERTE
+
+- Verifica esterna su 4f7ec7d (https://github.com/Gasss23/Gas/pull/545#issuecomment-7951656043, APPROVATO CON RISERVE):
+  - V-1 ALTA PREESISTENTE: c'era già su main, non introdotta da questa PR; va corretta in una fetta di sicurezza a parte, dettaglio fuori dal repo. Per CLAUDE.md §10 il merge di questa PR lo decide l'operatore;
+  - V-2 e V-3 BASSE: chiuse in 90dae9e e ba7a610;
+  - V-4 BASSA: aperta, nello stato;
+  - V-5 BASSA: corretta in questo giro (#1081-L);
+  - V-6 COSMETICA: corretta al §5.
 
 - Bot su 46cb485a (verifica-bot success, APPROVATO CON RISERVE): V-1 BASSA, V-2 BASSA e V-3 COSMETICA, registrate in `reports/stato_progetto.md` (riga della #545) e non corrette qui, secondo la regola del merge autonomo esteso (CLAUDE.md §10).
 
