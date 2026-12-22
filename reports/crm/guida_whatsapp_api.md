@@ -1,5 +1,7 @@
 # Guida — invio automatico dei messaggi WhatsApp con l'API di Meta (decisione 34)
 
+> **Piano per dopo** (22-12, decisione 36: l'operatore non vuole pagare per l'invio; per ora si usa WhatsApp sul Mac, gratis). **Riservatezza**: con l'API i messaggi passano dai server di Meta, che riceve nome, telefono e cifre dei clienti; le chat dell'app di oggi sono cifrate da un capo all'altro.
+>
 > 20 dicembre 2026, chat CRM. Fatti presi dalle pagine ufficiali di Meta (developers.facebook.com, whatsappbusiness.com) lette il 20-12; i link sono in fondo. Nessun segreto in questo file: il token di Meta va solo nel `.env` del Mac.
 
 ## Passo 0 — Quale numero usare (decide l'operatore)
