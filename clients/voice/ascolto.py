@@ -61,6 +61,11 @@ Variabili d'ambiente (lette anche da .env nella root di Gas):
     GAS_ASCOLTO_SILENZIO   — secondi di silenzio che chiudono la richiesta (default 0.8)
     GAS_ASCOLTO_INTERRUZIONE — 0 = la parola non interrompe Gas mentre parla (default 1)
     GAS_ASCOLTO_CONFERMA   — 0 = dopo la parola solo il bip, senza «Sì, signore?» (default 1)
+    GAS_ASCOLTO_SENTITO    — suono locale «ho sentito» a fine richiesta, prima dell'invio:
+                             vuoto = Pop (default); 0/no/off/false/spento = spento; un nome
+                             semplice ([A-Za-z0-9_-]) di /System/Library/Sounds oppure un
+                             percorso assoluto. Valore non valido o file mancante → spento,
+                             con una riga nel log
     GAS_ASCOLTO_SOGLIA_INTERRUZIONE — soglia della parola mentre Gas parla, 0-1 (default 0.8;
                              con la verifica della voce attiva: la soglia della parola)
     GAS_ASCOLTO_BLOCCHI_INTERRUZIONE — blocchi di fila per interrompere Gas, 1-5 (default 3;
