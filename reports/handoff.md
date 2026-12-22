@@ -1,169 +1,153 @@
 # HANDOFF — Dossier di fine sessione
 
-**Sessione:** 2026-12-19/20 — proposta: comandi sul Mac in una gabbia, prove nella copia e chiave di arresto (sotto-chat di M1, priorità dell'operatore del 19-12)
+**Sessione:** 2026-12-22. Latenza della voce, fetta 1: processo `claude -p` pronto prima della chiamata (sotto-chat di M1, ramo `claude/voce-latenza-pronto`).
 
 ---
 
 ## §0 DECISIONI UMANE RICHIESTE
 
-1. Merge della PR #534 (https://github.com/Gasss23/Gas/pull/534), numero e URL dalla risposta di `gh api repos/Gasss23/Gas/pulls -X POST`. Solo documenti, quindi vale la regola di merge di CLAUDE.md §10; la mergia M1.
-2. Le 9 scelte del §8 sono DECISE dall'operatore il 20-12 (chat M1). Restano cinque punti aperti per M1, nel §8 della proposta:
-   1. installazioni dentro la copia;
-   2. salvavita al 20% per tutto Gas o solo qui;
-   3. protezione contro gli errori;
-   4. «solo PR» coi permessi di GitHub (fork di un account di Gas o «Restrict updates»);
-   5. PR aperte da Gas fuori dal merge autonomo, sempre al «mergia» dell'operatore (regola proposta).
+1. Nessuna decisione nuova. Il merge segue CLAUDE.md §10: lo fa l'agente col verdetto del bot `APPROVATO`, oppure `APPROVATO CON RISERVE` con sole BASSE (merge autonomo esteso). Con una MEDIA o un'ALTA aperta lo decide l'operatore.
+2. Dopo il merge (lo esegue M1 sul Mac, CLAUDE.md §3):
+   - `git pull` in `~/Gas`;
+   - riavvio del server voce;
+   - qualche turno a voce, poi `grep "tempi claude-cli" gas_debug.log | tail` per vedere `pronto=si` e `fuori_cli`.
 
 ---
 
 ## §1 SCOPE & ESITO FETTE
 
-- **Fetta 1 — proposta scritta, senza codice**: `FATTA` (`reports/proposta_comandi_mac.md`). Copre:
-  - lo stato di oggi;
-  - 6 opzioni di gabbia (A-F, compresa la strada B), con la raccomandazione Seatbelt più un utente macOS separato;
-  - i tetti e la chiave di arresto;
-  - cosa resta a firma;
-  - le prove in una copia del repo;
-  - le fette e le decisioni.
-- **Stato e roadmap**: `FATTA` (riga della PR #534, decisione 16, voce in R10).
-- **Correzioni dal bot su ee509cf5** (failure per due riserve medie del documento e una bassa): `FATTA` in 53d15f5b. Correzioni:
-  - V-1: `manutenzione` e strada B citate, decisione 7 come conferma della scelta del 9/11;
-  - V-2: fuga dal gruppo di processi dichiarata, frase sulla fork bomb corretta, utente separato requisito della gabbia;
-  - V-3: notte collegata alle regole già scritte.
-- **Correzioni dal bot su bc6f251b** (success, APPROVATO CON RISERVE, una bassa e una cosmetica): `FATTA`. Correzioni:
-  - V-1: copia e venv di prova fuori dalla home e dell'utente separato, regola `sudo` anche per l'uccisione dei processi;
-  - V-2: riassunti allineati, compresa la descrizione della PR.
-- **Bot su 0c592a8d** (success, APPROVATO CON RISERVE, tre note minori per la fetta 2): registrate nello stato.
-- **Merge di main dopo la #533** (a7e656b0, review #1070): `FATTA`; R-1070-1 bassa sistemata nello stato.
-- **Correzioni dal bot su 2c332d09** (success, due note basse): `FATTA`. V-1: regola `sudo` con le tre strade per passare la copia, venv di prova preparato fuori dalla gabbia. V-2: diff prodotto dentro la gabbia (poi, con 0d302253, ricevuto come uscita di un comando), collegamento a `~/Gas` tolto.
-- **Correzioni dal bot su 8337558e** (failure per V-1, riserva media del disegno): `FATTA`. V-1: «Regole di sicurezza tra Gas e la copia» nel §5 (il kernel non apre né scrive file della copia, id casuale, creazione in un colpo solo), requisito delle fette 3-5. V-2 (bassa): impronta del diff salvata alla firma, test validi solo in CI.
-- **Correzioni dal bot su 0d302253** (success, tre note basse e una cosmetica): `FATTA`. Clone preparato prima del passaggio, pulizia della copia fatta dall'utente separato, tetti sui suoi processi, frasi dei report allineate.
-- **Merge di main dopo la #535** (caa3c75d): `FATTA`, solo report, revisore non richiesto.
-- **Correzioni dal bot su a05a7f23** (failure per V-1, riserva media del disegno): `FATTA`. V-1: `git clone --no-local` e regola 5 (nessun collegamento fisico con `~/Gas`). V-2 (bassa): regola 6 (cartella madre non scrivibile dall'utente separato).
-- **20-12, merge di main dopo #536-#540** (b3169e0b): `FATTA`, solo report, revisore non richiesto.
-- **20-12, decisioni dell'operatore sul §8** (chat M1, via M1): `FATTA`. Ci sono il §8 «DECISE» con conseguenze e punti aperti, il nuovo ordine delle fette e i dati del Mac verificati da M1; tolta la richiesta all'operatore di lanciare i comandi.
-- **Note del bot su f71dceea** (success, due basse e una cosmetica): restano per la fetta 2.
-- **Correzioni dal bot su 092ae737** (failure per V-1, riserva media): `FATTA`. V-1: regola proposta «PR di Gas sempre al mergia dell'operatore» e impronta del diff senza firma; V-2: rischio residuo del token di Claude nella gabbia; V-3/V-4: riassunti e numeri delle fette allineati.
-- **21-12, merge di main dopo la #541 e note del bot su e0e01a20** (success, solo basse): `FATTA`. V-1 e V-3 come requisiti nel §8 (proxy «solo elenco», PR di notte), V-2 e V-5 riassunti allineati, V-4 riga #534 dello stato accorciata.
-- **Fette 2-7** (nuovo ordine del §7: gabbia, strada B, diff ed esito, token e PR, `run_command`, salvavita e `manutenzione`): `DEFERITA — la fetta 2 parte dopo il merge della #534 (M1)`.
+- **Sonda**: misure con la CLI vera nel cloud.
+  - Avvio a freddo: circa 0,7 s sul primo testo.
+  - `--json-schema`: costa da 0,1 a 0,4 s sul primo testo.
+  - Con stdin di testo la CLI aspetta l'ingresso solo 3 s. Con `--input-format stream-json` aspetta senza limite.
+- **Fetta 1 (fatta)**: a voce un processo `claude -p` viene avviato prima della chiamata. Il system prompt di Gas va in testa all'ingresso, nel blocco `<sistema_gas_CODICE>`, perché cambia a ogni turno (pin, ora). Nel cloud il primo testo passa da 1,9–2,2 s a 1,55–1,8 s, e `fuori_cli` da 0,7–0,9 s a 0,2–0,3 s.
+- **Fetta 2 (in corso, ramo `claude/voce-sentito`)**: suono locale «ho sentito» nel client dell'ascolto.
+- **Sintesi (proposta)**: va fatta dopo il merge della #542, perché tocca `modules/voice/server.py`.
 
 ---
 
 ## §2 GIT DIFF --STAT (sessione)
 
-BASE = 475129d0 (merge-base con main: main dopo la #541, entrata nel ramo col merge 54008fdd; prima a92a932a, f002cb19, 443b7bb2 ed e7a257f8).
-
 ```
- .claude/agents/memoria_revisore.md |   1 +
- reports/diff_sessione.md           |  15 ++++++++++-----
- reports/handoff.md                 | n/d
- reports/proposta_comandi_mac.md    | 342 ++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
- reports/roadmap.md                 |   3 ++-
- reports/stato_progetto.md          |   6 +++++-
- reports/ultimo_report.md           |  72 +++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++-----------
+ .claude/agents/memoria_revisore.md |   4 +
+ brains/claude_cli.py               | 288 ++++++++++++++++++++++++++++++++---
+ reports/bacheca.md                 |   1 +
+ reports/diff_sessione.md           |  ++--
+ reports/handoff.md                 |  ++--
+ reports/stato_progetto.md          |   2 +
+ reports/ultimo_report.md           |  ++--
+ tests/test_unit_claude_cli.py      | 279 +++++++++++++++++++++++++++++++++++
 ```
 
-NB: la riga di `reports/handoff.md` porta `n/d` (il suo conteggio non è misurabile mentre si scrive) e la riga di totale è tolta (regola «n/d», decisione dell'operatore del 2026-10-24).
+---
 
 ## §3 GIT LOG --ONELINE (sessione)
 
 ```
-54008fdd Merge di main (dopo la #541) nella #534 e note del bot su e0e01a20
-e0e01a20 docs(proposta): PR di Gas fuori dal merge autonomo, token di Claude nella gabbia (bot su 092ae737)
-092ae737 docs(fine-task): report della #534 con le decisioni dell'operatore sul §8
-b3169e0b Merge di main (dopo #536-#540) nella #534 e decisioni dell'operatore sul §8
-f71dceea docs(proposta): clone senza collegamenti fisici e cartella madre protetta (bot su a05a7f23)
-a05a7f23 docs(proposta): note del bot su 0d302253 e report della #534 dopo il merge della #535
-caa3c75d Merge di main (dopo la #535) nella #534
-0d302253 docs(proposta): regole di sicurezza tra Gas e la copia (bot su 8337558e), report della #534
-8337558e docs(proposta): regola sudo e diff con l'utente separato (bot su 2c332d09), report della #534
-2c332d09 docs(fine-task): report della #534 dopo il merge di main con la #533
-a7e656b0 Merge di main (dopo la #533) nella #534
-0c592a8d docs(proposta): correzioni del bot su bc6f251b e report della #534
-bc6f251b docs(fine-task): report della #534 dopo le correzioni del bot
-53d15f5b docs(proposta): correzioni del bot sulla #534 (manutenzione, fuga dei processi, notte)
-ee509cf5 docs(fine-task): report della proposta comandi sul Mac in una gabbia, PR #534
-24442480 docs(proposta): comandi sul Mac in una gabbia, prove nella copia e chiave di arresto
+(commit dei report: questo)
+33c7ec6 perf(voce): processo claude -p pronto prima della chiamata (latenza voce)
+470e43a chore(revisore): memoria review #1071 — APPROVATO CON RISERVE
 ```
 
-NB: il commit di fine-task che contiene questo file non compare in questo log, per costruzione.
+---
 
 ## §4 VERDETTO DEL REVISORE (per commit motore)
 
-Il ramo non tocca il perimetro di review. L'unico commit che ha portato file del perimetro è il merge di main a7e656b0 (file del CRM della #533, identici a main):
-
-Merge a7e656b0 — merge di main 443b7bb2 (dopo la #533), review #1070 (verdetto integrale). Il merge porta da main file del perimetro (CRM e suoi test), identici a main; il ramo resta fuori dal perimetro.
-
-Nota dell'agente, fuori dal verdetto: le righe dello stato citate sotto sono quelle dell'indice del merge; il commit di fine-task aggiunge una riga in «Da fare sul Mac» (R-1070-1) e allunga la riga #534, quindi alcune righe dopo la 111 scendono di uno.
+Review #1071-L (primo giro):
 
 ## VERDETTO: APPROVATO CON RISERVE
 
-Review #1070, merge in stage di origin/main 443b7bb2 (porta la #533 del CRM) dentro `claude/mac-comandi-gabbia` (PR #534, HEAD 0c592a8d, base e7a257f8). Prima ho letto CLAUDE.md, lo stato del progetto e la mia memoria.
+Ho esaminato il diff staged di `claude/voce-latenza-pronto` (3 file, +467/−20, sha256 del diff staged `df5806a9…`). `tests/test_unit_claude_cli.py` dà 93 passed. Ho letto CLAUDE.md (sez. 1, 2, 5, 8, 9), le parti di `reports/stato_progetto.md` che riguardano `claude_cli` (nessun finding aperto sul file) e la memoria del revisore.
 
-**Cosa ho controllato nel merge**
-1. **Perimetro**: tutti i 174 file del perimetro nell'indice sono uguali a MERGE_HEAD (stesso contenuto e stessi permessi). Non ci sono file in conflitto e il worktree coincide con l'indice. I file del CRM e i loro test vengono solo da main, il merge non introduce cambi.
-2. **File del ramo**: `reports/proposta_comandi_mac.md`, `reports/roadmap.md`, `reports/handoff.md`, `reports/ultimo_report.md` e `reports/diff_sessione.md` sono uguali a HEAD. Memoria e bacheca sono uguali a MERGE_HEAD, perché il ramo non le toccava. L'unico file risolto a mano è `reports/stato_progetto.md`.
-3. **Diff della sessione dopo il merge** (indice contro 443b7bb2): solo 6 file in `reports/`, quindi il ramo resta fuori dal perimetro.
-4. **Marcatori di conflitto**: nessuno nei file in stage né in quelli del ramo, e `git diff --cached --check` è pulito.
-5. **Test**: `tests/test_unit_crm.py` sull'indice unito dà 253 passed, lo stesso numero di #1069-CRM.
+**Elementi del diff esaminati**
 
-**Righe citate**
-- `reports/stato_progetto.md:111`: riga «#535 aperta». L'ho confrontata con l'API: #535 è open (head 9dea6f08) e le PR aperte sono esattamente #535, #534 e #413, come nella sezione. Esito: ok.
-- `reports/stato_progetto.md:145`: la riga della #533 spostata in «Riserve aperte» con «(mergiata il 19-12, 443b7bb2)». Rischio: perdere riserve nello spostamento. Confronto carattere per carattere con la vecchia riga di MERGE_HEAD (riga 109): cambia solo il titolo, mentre R-1068CRM-1, R-1069CRM-1, R-1069CRM-2, la nota sulla numerazione delle righe CSV e la verifica esterna (V-1, V-2, V-3) restano intatte. L'API conferma #533 merged=true con merge_commit 443b7bb2, che è anche lo SHA di main. Esito: ok.
-- `reports/stato_progetto.md:95`: «#533 (443b7bb2) … dopo il pull: riavvio del CRM» in «Su main». Esito: ok.
-- `reports/stato_progetto.md:276`: «Pull e riavvii: FATTI … pull a 5942deaf». Rischio: manca l'azione sul Mac per codice appena mergiato. La #533 cambia `modules/crm/` ma in «Da fare sul Mac» non c'è una voce per il suo pull e il riavvio del CRM (è la lezione del 2026-12-11). Il ramo della #535 la aggiunge alla sua riga 275. Esito: riserva (R-1070-1).
-- `reports/stato_progetto.md:8`: titolo «Su main (fino a 5942deaf…)», ma la lista ora contiene la #533 a 443b7bb2. Viene da main e la #535 lo porta a 443b7bb2. Esito: riserva cosmetica (R-1070-2).
-- `reports/proposta_comandi_mac.md:83`, insieme a `reports/proposta_comandi_mac.md:207`: rete chiusa nella gabbia, con l'opzione 127.0.0.1 che aprirebbe una porta verso server voce e CRM. Rischio: la #533 (DB del CRM a 0600, 411 sui POST spezzati a pezzi) rende vecchia qualche frase della proposta. Nessuna contraddizione, e il DB a 0600 aiuta l'opzione «utente macOS separato» (§8 punto 1). Esito: ok.
+1. `brains/claude_cli.py:816` — `_prendi_pronto` prende il processo pronto scambiandolo con None sotto `_pronto_lock`. Rischio esaminato: lo stesso processo usato due volte, o un codice riusato. Esito: **ok**. Il processo non torna mai nel posto globale: o lo usa una sola chiamata o viene buttato. Il codice di ogni nuovo processo viene da `_nuovo_codice()` (`_prepara_pronto`, `brains/claude_cli.py:833`). Il test `tests/test_unit_claude_cli.py:888` controlla che c1, c2 e il codice di p2 siano tutti diversi e che il pid sia proprio quello del processo pronto.
+2. `brains/claude_cli.py:810` — controllo che il processo pronto vada bene per questa chiamata: file di sistema ricostruito col suo codice (quindi stessi strumenti), `cmd` uguale a `self.comando(model, …)` (stesso binario, modello, effort, `--tools ""`, nessuna impostazione o sessione salvata), processo vivo. Qualsiasi eccezione porta all'avvio a freddo. Rischio esaminato: un processo con strumenti o modello vecchi, o un indebolimento della regola GAS_SOLO_OPUS. Esito: **ok**. Il modello sta nel comando confrontato, quindi nessun modello minore può passare.
+3. `brains/claude_cli.py:595` — `_butta_se_ancora`, la scadenza: butta il processo solo se è ancora lui quello pronto. Il timer viene annullato nella presa e in `butta()`. Rischio esaminato: la gara tra il timer e una chiamata. Esito: **ok**. Se il timer è già partito, trova `_pronto is not p` e non fa nulla. Quello vecchio sostituito viene buttato fuori dal lock. `atexit` copre l'uscita normale del programma.
+4. `brains/claude_cli.py:151` e `brains/claude_cli.py:159` — a voce il system prompt di Gas passa nel blocco `<sistema_gas_CODICE>`, ripulito da `_senza_codice`, e il file di sistema vero gli dà la stessa autorità. Rischio esaminato: autorità più debole e difesa dalle iniezioni. Esito: **ok**. Un contenuto esterno non conosce il codice, che è casuale, monouso e mai negli argomenti (lì c'è solo il percorso del file). Il codice viene tolto anche dalla base, cioè dal pin della memoria, e `tests/test_unit_claude_cli.py:840` copre un blocco falso. Il pin, che può contenere testo di terzi, stava già nel prompt di sistema prima di questa modifica, quindi la superficie di attacco non cresce. Nel testo scritto `_sistema` (`brains/claude_cli.py:801`) resta uguale a prima.
+5. `brains/claude_cli.py:740` — **riserva R-1071L-1 BASSA**. Il `finally` di `_chiedi` chiama solo `pronto.pulisci()`, cioè cancella la cartella. Se `_chiedi_con` fallisce prima di `_leggi_flusso` (riga 884, per esempio un errore in `TemporaryDirectory` o in `_trascrizione`), il processo pronto resta vivo e aspetta su stdin senza limite di tempo, per via di stream-json. Lo chiude solo il garbage collector quando chiude la pipe. Correzione: nel `finally`, se il processo non è stato consumato, chiamare `butta()` invece di `pulisci()`.
+6. `brains/claude_cli.py:884` — **riserva R-1071L-2 BASSA**. Se il processo pronto fallisce, il turno non viene riprovato a freddo. Può succedere se il processo muore dopo il controllo di vita, se il login scade mentre aspetta, o perché `_ambiente_pulito()` è stato letto fino a 600 s prima. Con GAS_SOLO_OPUS quel turno a voce va perso, mentre il turno dopo parte a freddo e funziona. È fail-safe §9 (eccezione con costo, nessun crash), ma tocca la robustezza. Suggerimento: un solo nuovo tentativo a freddo se il processo pronto non ha dato né la riga `result` né del testo.
+7. `brains/claude_cli.py:717` — nel testo scritto il comando non cambia: `--input-format` compare solo con `su_testo`, e `tests/test_unit_claude_cli.py` lo verifica. Esito: **ok**.
 
-**Riserve (da tracciare nello stato)**
-- **R-1070-1 BASSA**: in «Da fare sul Mac» manca la voce per la #533, cioè `git pull` in `~/Gas` più `launchctl kickstart -k gui/$(id -u)/com.gas.crm`. Due strade: la aggiungi qui, oppure scrivi che la porta la #535. In ogni caso il riepilogo finale per l'operatore deve dire di fare il pull e riavviare il CRM.
-- **R-1070-2 COSMETICA**: titolo «Su main (fino a 5942deaf)» fermo; il prossimo passo 7 (`reports/stato_progetto.md:312`) dice «CRM corretto nella PR #533» senza «(mergiata)»; l'intestazione alla riga 4 ha l'ordine «prima … poi chat CRM … prima» poco chiaro. Tutto ereditato da main.
+**Invarianti in testa al file**: ho controllato che gli strumenti di Claude restino spenti, che si usi lo stesso `_ambiente_pulito` (nessuna variabile API aggiunta, si resta sull'abbonamento) e che il codice dei ruoli resti monouso. Sono rispettate. Non trovo slicing della history né output di tool simulato. Ogni `create` del ciclo `run_turn` (`gas.py:6945`) usa il processo preparato da quello prima: la sequenza chiamata a strumento poi testo finale è coerente con il cap di 10 iterazioni.
 
-**Cosa non ho verificato**
-- Non ho rifatto la review del codice del CRM: è coperta da #1068-CRM e #1069-CRM sulla #533 e qui è identico a MERGE_HEAD.
-- Non ho controllato nel merito tecnico la proposta (comportamento reale di Seatbelt su macOS): non si può riprodurre in questo ambiente e il ramo non è cambiato.
-- Non ho girato la suite completa, solo i test del CRM, l'unica parte del perimetro che il merge cambia.
-- `handoff.md`, `ultimo_report.md` e `diff_sessione.md` del ramo sono vecchi: li riscrivi tu nel fine-task.
+**Rischi esclusi esplicitamente**:
+- Non ho verificato il comportamento della CLI vera di Claude Code: che legga il file di sistema all'avvio oppure al primo messaggio (in tutti e due i casi la cartella esiste fino alla fine della chiamata), che faccia chiamate di rete mentre aspetta, che resti stabile dopo 10 minuti fermo con il Mac in sospensione. In questo ambiente non è riproducibile: il test usa un `claude` finto.
+- Non ho misurato le latenze dichiarate.
+- Non ho fatto prove avversarie sul modello per vedere se un'iniezione nel turno utente riesce davvero a scavalcare il blocco col codice. Ho valutato solo la struttura.
+- Non ho rilanciato le suite del kernel e della voce: mi fido dei numeri di M1.
 
-**Memoria**: ho scritto la riga `#1070 — 2026-12-19 — APPROVATO CON RISERVE — …` con Edit in fondo a `/home/user/Gas/.claude/agents/memoria_revisore.md`, senza lezioni nuove (ho applicato quella del 2026-12-11). La modifica è solo nel worktree: non l'ho messa in stage, non ho committato e non ho lanciato `commit_memoria_revisore.sh`. Quando la metti in stage cambia lo SHA del diff in stage: lancia `bash scripts/segna_review_ok.sh` solo dopo.
+La riga contatore #1071-L e la lezione nuova sono committate in `/home/user/Gas/.claude/agents/memoria_revisore.md` (commit 470e43a).
 
+Le due riserve BASSE (R-1071L-1 e R-1071L-2) vanno tracciate in `/home/user/Gas/reports/stato_progetto.md`.
+
+Review #1072-L (secondo giro):
+
+## VERDETTO: APPROVATO CON RISERVE
+
+Secondo giro (#1072-L) sul diff staged aggiornato di `claude/voce-latenza-pronto`: 3 file, +544/−20, sha256 `9896dbf7…`. Le due riserve del primo giro sono chiuse e coperte da test che falliscono se la correzione viene tolta. `tests/test_unit_claude_cli.py` dà 96 passed.
+
+**Elementi del diff esaminati**
+
+1. `brains/claude_cli.py:743` — nel `finally` di `_chiedi` ora c'è `pronto.butta()`: uccide il processo se è vivo, chiude le pipe e cancella la cartella. Rischio esaminato: un processo pronto che resta in attesa su stdin se la chiamata si rompe prima di usarlo, oppure un doppio `butta` su un processo già finito. Esito: **ok**. Su un processo concluso `vivo()` è falso, `wait` torna subito, la chiusura delle pipe e `rmtree` non danno errori, e il timer era già annullato al momento della presa. Ho provato a rimettere `pulisci()` su una copia dell'albero staged: fallisce `tests/test_unit_claude_cli.py:1019`. **R-1071L-1 chiusa.**
+2. `brains/claude_cli.py:762` — nuovo tentativo a freddo se il processo pronto non ha dato né la riga `result` né testo anticipato (`self._testo_visto`, impostato a `brains/claude_cli.py:899`). Rischi esaminati:
+   - frase detta due volte: esclusa dalla guardia sul testo, coperta da `tests/test_unit_claude_cli.py:1055`;
+   - tempo massimo raddoppiato: `TimeoutExpired` esce dall'`except` senza nuovo tentativo;
+   - limite o login: con una riga `result` di errore `_e_risultato` è vero, quindi nessun nuovo tentativo; con testo semplice c'è un solo tentativo, poi i controlli di sempre;
+   - thread-safety di `_testo_visto`: il client si crea per ogni turno in `gas.py:6945` e non viene condiviso tra thread.
+
+   Esito: **ok**. Ho provato a togliere la guardia: fallisce `tests/test_unit_claude_cli.py:1036`. **R-1071L-2 chiusa.**
+3. `brains/claude_cli.py:770` — il tentativo a freddo usa `self.comando(model, file_sistema)`, con il file della chiamata nella cartella vuota sua e lo stesso stdin. Rischio esaminato: invarianti del comando (niente strumenti di Claude, stessa lista di variabili, modello invariato, quindi GAS_SOLO_OPUS intatto). Esito: **riserva** (sotto).
+
+**R-1072L-1 BASSA**
+- Il tentativo a freddo riusa il codice già mandato al processo pronto morto. Quindi il codice non è più usato da un solo processo: è usato una volta per turno logico. È lo stesso schema del nuovo tentativo senza `--effort`, che esisteva già. Nessun contenuto esterno vede il codice, perché il processo morto non ha prodotto uscita utile, quindi la difesa resta. L'invariante scritta in testa al file («nuovo e monouso per ogni processo») però ora è imprecisa e va corretta nel commento.
+- Se il processo pronto muore a metà di una risposta fatta solo di chiamate a strumento, cioè senza testo, i token si possono spendere due volte. È raro e accettabile, ma va dichiarato.
+
+**Rischi esclusi esplicitamente**
+- Non ho verificato con la CLI vera i modi in cui un processo pronto muore (sospensione del Mac, login rinnovato mentre aspetta): non è riproducibile nel cloud.
+- Non ho rilanciato le suite del kernel e della voce: il diff di questo giro tocca solo `brains/claude_cli.py` e il suo test.
+
+**Memoria**: la riga #1072-L è in coda a `/home/user/Gas/.claude/agents/memoria_revisore.md`. Su richiesta del coordinatore NON ho lanciato `scripts/commit_memoria_revisore.sh`, a differenza di quanto prevede la procedura: il commit spetta a lui, insieme al resto. La riga #1071-L era già stata committata nel primo giro (470e43a).
+
+La riserva R-1072L-1 va tracciata in `/home/user/Gas/reports/stato_progetto.md`.
+
+Review #1073-L (terzo giro):
+
+## VERDETTO: APPROVATO
+
+Terzo giro (#1073-L) sul diff staged di `claude/voce-latenza-pronto`: 4 file, +549/−20, sha256 `a60fe338…`. Rispetto al secondo giro cambiano solo i commenti di `brains/claude_cli.py` e la riga #1072-L della memoria (+4 righe in tutto). `tests/test_unit_claude_cli.py` dà ancora 96 passed.
+
+**Elementi del diff esaminati**
+
+1. `brains/claude_cli.py:23` — è l'invariante in testa al file (righe 23-28). Ora dice che il codice resta nuovo per ogni turno logico e che lo riusa solo il tentativo a freddo dopo un processo pronto morto senza uscita, come nel nuovo tentativo senza `--effort`. Dichiara anche che i token si possono spendere due volte. Rischio esaminato: che il commento non corrisponda al codice. Esito: **ok**. Il codice riusa il codice solo nel tentativo a freddo di `brains/claude_cli.py:762` e nel nuovo tentativo senza `--effort` che esisteva già. Ogni processo pronto nasce con `_nuovo_codice()`.
+2. `brains/claude_cli.py:538` — è il blocco di `_ProcessoPronto` (righe 538-539). Dice che il codice è nuovo per ogni processo pronto, salvo il tentativo a freddo descritto sopra. Rischio esaminato: incoerenza con il commento in testa. Esito: **ok**, i due testi dicono la stessa cosa. Il commento «codice monouso» alla riga 832 resta valido: lì si parla della presa del processo pronto, che è davvero esclusiva.
+3. `.claude/agents/memoria_revisore.md` — la riga #1072-L è nell'indice, identica a quella che ho scritto. Esito: **ok**, ma la cito solo come contesto: è la mia memoria e non conta per il gate.
+
+**R-1072L-1 chiusa.** Non restano riserve aperte da questo filone. R-1071L-1 e R-1071L-2 erano già chiuse nel secondo giro.
+
+**Rischi esclusi esplicitamente**
+- Non ho rifatto i mutanti: in questo giro il codice eseguibile non è cambiato. Quelli del secondo giro (finally con `pulisci()` al posto di `butta()`, tentativo a freddo senza guardia) restano uccisi.
+- Restano non verificati, come nei giri prima, il comportamento della CLI vera di Claude Code sul Mac (sospensione, login rinnovato mentre il processo aspetta) e le suite del kernel e della voce.
+
+La riga #1073-L è in coda a `/home/user/Gas/.claude/agents/memoria_revisore.md`. Come chiesto dal coordinatore non l'ho committata: la deve committare lui insieme al resto.
+
+---
 
 ## §5 DELTA TEST DEL MOTORE
 
-Nessuna modifica a gas.py/tests/.
+- `tests/test_unit_claude_cli.py`: da 77 a 96 passed (19 nuovi).
+- `python tests/test_unit_kernel.py`: 1445 PASS, 0 FAIL, invariato.
+- Suite voce + dotenv + claude_cli: 486 passed.
+
+---
 
 ## §6 STATO CI
 
-Run sul branch al momento della scrittura (`gh api repos/Gasss23/Gas/actions/runs?branch=claude/mac-comandi-gabbia`):
+Da leggere sulla PR dopo il push (unit-suite, handoff-check, verifica-bot).
 
-```
-50663212524 verifica-bot e0e01a20 completed success
-50663209929 CI e0e01a20 completed success
-50662797519 verifica-bot 092ae737 completed success
-```
-
-NB: «verifica-bot … success» in questo elenco è l'esito della run del workflow; il check `verifica-bot` che conta per il merge lo pubblica la App del bot e può essere diverso (su 092ae737, a05a7f23, 8337558e ed ee509cf5 la run era success e il check failure).
-
-- e0e01a20: CI success (unit-suite, handoff-check), check `verifica-bot` success (APPROVATO CON RISERVE, solo basse e una cosmetica, sistemate in questo giro).
-- 092ae737: check failure per V-1 (riserva media), corretta in e0e01a20. b3169e0b: nessuna run (albero di 092ae737).
-- Teste precedenti: vedi la storia degli handoff della PR.
-- 54008fdd (merge di main dopo la #541) e il commit di fine-task di questo giro: run non ancora disponibile alla scrittura dell'handoff.
+---
 
 ## §7 RISERVE APERTE
 
-- Nessuna riserva di revisione (nessun diff motore).
-- Bot su e0e01a20 (success): V-1..V-4 basse e V-5 cosmetica; V-1 e V-3 sono requisiti nel §8, le altre corrette in questo commit.
-- Bot su 092ae737 (failure): V-1 (riserva media: PR di Gas e merge autonomo), V-2 (bassa: token di Claude nella gabbia), V-3 (bassa: riassunti), V-4 (cosmetica: numeri delle fette), corrette in questo commit.
-- Bot su f71dceea (success): due basse e una cosmetica, per la fetta 2.
-- Bot su a05a7f23 (failure): V-1 (riserva media del disegno: hardlink del clone locale) e V-2 (bassa: cartella madre), corrette in questo commit.
-- Bot su 0d302253 (success): V-1, V-2 e V-3 basse, V-4 cosmetica, corrette in questo commit.
-- Bot su 8337558e (failure): V-1 (riserva media del disegno: collegamenti simbolici fra la copia e il kernel) e V-2 (bassa: impronta del diff alla firma), corrette in questo commit.
-- Bot su 2c332d09 (success): V-1 bassa («Nient'altro» nella regola `sudo`) e V-2 bassa (git su un repo di un altro proprietario): corrette in questo commit; la scelta della strada per la copia resta alla fetta 2.
-- Bot su 0c592a8d (success): V-1 bassa (passaggio della copia all'utente separato senza un terzo permesso `sudo`), V-2 bassa (chi prepara il venv di prova e quando), V-3 cosmetica (§6 dell'handoff: chiarita qui). V-1 e V-2 vanno chiuse nel disegno della fetta 2; nello stato.
-- R-1070-1 bassa (passo sul Mac per la #533): aggiunto nello stato. R-1070-2 cosmetica: ereditata da main.
-- Bot su bc6f251b (success): V-1 bassa e V-2 cosmetica, corrette in 0c592a8d.
-- Bot su ee509cf5 (failure): V-1 e V-2 (riserve medie del documento), V-3 (bassa), tutte corrette in 53d15f5b; nota preesistente sulla lunghezza dello stato (riserva della #493, già registrata).
-- Limiti dichiarati nella proposta:
-  - Seatbelt è deprecato da Apple e va provato sul Mac vero;
-  - senza utente separato un processo può uscire dal gruppo e una fork bomb non si ferma in tempo: per questo l'utente separato è requisito della gabbia (fetta 2);
-  - la rete: decisa il 20-12 come rete filtrata (decisione 3 del §8); le porte locali di server voce e CRM restano chiuse.
+- Nessuna riserva del revisore aperta: R-1071L-1, R-1071L-2 e R-1072L-1 sono chiuse nel ramo.
+- Limite dichiarato: il comportamento della CLI vera sul Mac (sospensione, login rinnovato mentre il processo aspetta fino a 600 s) è provato solo nel cloud. Rete di sicurezza: un tentativo a freddo e `GAS_CLAUDE_PRONTO=0`.
