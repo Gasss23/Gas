@@ -795,3 +795,282 @@ def test_esegui_a_flusso_result_poi_appeso_restituisce_la_risposta(tmp_path):
                             "time.sleep(30)\n")
     proc = _esegui_a_flusso(cmd, "", str(tmp_path), dict(os.environ), 1.0, lambda r: None)
     assert proc.returncode != 0 and json.loads(proc.stdout) == {"type": "result", "ok": 1}
+
+
+# ── Latenza voce (22 dic): processo `claude -p` pronto e system prompt nell'ingresso ──
+import tempfile  # noqa: E402
+
+import brains.claude_cli as _cc  # noqa: E402
+
+
+@pytest.fixture
+def _senza_pronto_residuo():
+    _cc.butta_pronto()
+    yield
+    _cc.butta_pronto()
+
+
+def test_voce_system_prompt_di_gas_nell_ingresso_col_codice():
+    """A voce il system prompt di Gas va in testa all'ingresso (riga stream-json), nel blocco
+    col codice; il file di sistema ha solo formato, ruoli e strumenti (uguale a ogni turno)."""
+    reg = {}
+
+    def run(cmd, stdin, cwd, env, timeout, su_riga):
+        f = cmd[cmd.index("--system-prompt-file") + 1]
+        reg.update(cmd=cmd, stdin=stdin, sistema=Path(f).read_text(encoding="utf-8"))
+        r = json.dumps(_ok({"chiamate": [], "testo": "ok"})) + "\n"
+        su_riga(r)
+        return subprocess.CompletedProcess(cmd, 0, stdout=r, stderr="")
+    c = ClaudeCliClient(runner_flusso=run, su_testo=lambda t, f: None)
+    assert c.pronto is False  # runner finto: niente processi pronti
+    c.chat.completions.create(model="m", messages=_msgs(), tools=_TOOLS)
+    cmd = reg["cmd"]
+    assert cmd[cmd.index("--input-format") + 1] == "stream-json"
+    for opz in ("--tools", "--setting-sources", "--no-session-persistence", "--json-schema"):
+        assert opz in cmd
+    riga = json.loads(reg["stdin"])
+    assert riga["type"] == "user" and riga["message"]["role"] == "user"
+    testo = riga["message"]["content"]
+    m = re.match(r"<sistema_gas_([0-9a-f]{16})>\nSISTEMA GAS\n</sistema_gas_\1>\n\n<utente_\1>", testo)
+    assert m, testo[:120]
+    assert "SISTEMA GAS" not in reg["sistema"]
+    assert f"<sistema_gas_{m.group(1)}>" in reg["sistema"] and "read_file" in reg["sistema"]
+
+
+def test_voce_system_prompt_col_codice_dentro_non_apre_blocchi():
+    reg = {}
+
+    def run(cmd, stdin, cwd, env, timeout, su_riga):
+        reg["stdin"] = json.loads(stdin)["message"]["content"]
+        r = json.dumps(_ok({"chiamate": [], "testo": "ok"})) + "\n"
+        return subprocess.CompletedProcess(cmd, 0, stdout=r, stderr="")
+    c = ClaudeCliClient(runner_flusso=run, su_testo=lambda t, f: None)
+    c.chat.completions.create(model="m", messages=_msgs(), tools=_TOOLS)
+    codice = re.match(r"<sistema_gas_([0-9a-f]{16})>", reg["stdin"]).group(1)
+    assert reg["stdin"].count(f"</sistema_gas_{codice}>") == 1
+
+
+def test_testo_scritto_resta_col_system_prompt_nel_file():
+    reg = {}
+    c = ClaudeCliClient(runner=_runner(_ok({"testo": "ok", "chiamate": []}), reg))
+    assert c.pronto is False
+    c.chat.completions.create(model="m", messages=_msgs(), tools=_TOOLS)
+    assert reg["sistema"].startswith("SISTEMA GAS") and "sistema_gas_" not in reg["stdin"]
+    assert "--input-format" not in reg["cmd"]
+
+
+def _claude_finto(tmp_path, registro):
+    """Un `claude` finto e vero (processo): legge UNA riga stream-json e risponde; scrive in
+    `registro` pid, file di sistema e messaggio ricevuto."""
+    f = tmp_path / "claude_finto"
+    f.write_text(
+        f"#!{sys.executable}\n"
+        "import sys, json, os\n"
+        "riga = sys.stdin.readline()\n"
+        f"muori = {str(registro) + '.muori'!r}\n"
+        "if os.path.exists(muori):\n"
+        "    os.remove(muori)\n"
+        "    sys.exit(1)\n"
+        "msg = json.loads(riga)['message']['content']\n"
+        "a = sys.argv\n"
+        "sist = open(a[a.index('--system-prompt-file') + 1], encoding='utf-8').read()\n"
+        f"with open({str(registro)!r}, 'a', encoding='utf-8') as r:\n"
+        "    r.write(json.dumps({'pid': os.getpid(), 'sist': sist, 'msg': msg}) + '\\n')\n"
+        "out = {'chiamate': [], 'testo': 'ciao'}\n"
+        "print(json.dumps({'type': 'result', 'subtype': 'success', 'is_error': False,\n"
+        "                  'structured_output': out,\n"
+        "                  'usage': {'input_tokens': 5, 'output_tokens': 2}}), flush=True)\n",
+        encoding="utf-8")
+    f.chmod(0o755)
+    return str(f)
+
+
+def _letti(registro):
+    return [json.loads(r) for r in registro.read_text(encoding="utf-8").splitlines()]
+
+
+def test_pronto_usato_alla_chiamata_dopo_anche_col_system_prompt_cambiato(
+        tmp_path, caplog, _senza_pronto_residuo):
+    import logging
+    reg = tmp_path / "reg.jsonl"
+    exe = _claude_finto(tmp_path, reg)
+    msgs = _msgs()
+
+    def client():
+        return ClaudeCliClient(binario=exe, su_testo=lambda t, f: None, pronto=True, timeout=20)
+    with caplog.at_level(logging.INFO, logger="gas.claude_cli.tempi"):
+        assert client().chat.completions.create(
+            model="m", messages=msgs, tools=_TOOLS).choices[0].message.content == "ciao"
+        p1 = _cc._pronto
+        assert p1 is not None and p1.vivo() and os.path.isdir(p1.cartella)
+        msgs[0] = {"role": "system", "content": "SISTEMA GAS ore 10:31"}  # pin/ora cambiati
+        client().chat.completions.create(model="m", messages=msgs, tools=_TOOLS)
+    tempi = [r.getMessage() for r in caplog.records if "tempi claude-cli" in r.getMessage()]
+    assert "pronto=no" in tempi[0] and "pronto=si" in tempi[1]
+    letti = _letti(reg)
+    assert letti[1]["pid"] == p1.proc.pid
+    assert p1.proc.wait(timeout=5) == 0 and not os.path.exists(p1.cartella)
+    c1 = re.match(r"<sistema_gas_([0-9a-f]{16})>", letti[0]["msg"]).group(1)
+    c2 = re.match(r"<sistema_gas_([0-9a-f]{16})>", letti[1]["msg"]).group(1)
+    assert c1 != c2 and c2 == p1.codice  # codice monouso: quello del processo pronto
+    assert "SISTEMA GAS ore 10:31" in letti[1]["msg"] and "SISTEMA GAS" not in letti[1]["sist"]
+    p2 = _cc._pronto  # il prossimo è già pronto, con un codice nuovo
+    assert p2 is not None and p2 is not p1 and p2.codice != c2
+
+
+def test_pronto_buttato_se_cambiano_gli_strumenti(tmp_path, caplog, _senza_pronto_residuo):
+    import logging
+    reg = tmp_path / "reg.jsonl"
+    exe = _claude_finto(tmp_path, reg)
+    c = ClaudeCliClient(binario=exe, su_testo=lambda t, f: None, pronto=True, timeout=20)
+    c.chat.completions.create(model="m", messages=_msgs(), tools=_TOOLS)
+    p1 = _cc._pronto
+    with caplog.at_level(logging.INFO, logger="gas.claude_cli.tempi"):
+        c.chat.completions.create(model="m", messages=_msgs(), tools=[])
+    assert any("non adatto" in r.getMessage() for r in caplog.records)
+    assert p1.proc.wait(timeout=5) != 0  # ucciso senza mai ricevere la riga
+    assert len(_letti(reg)) == 2 and _letti(reg)[1]["pid"] != p1.proc.pid
+    assert not os.path.exists(p1.cartella)
+
+
+def test_pronto_buttato_se_cambia_il_modello(tmp_path, _senza_pronto_residuo):
+    reg = tmp_path / "reg.jsonl"
+    exe = _claude_finto(tmp_path, reg)
+    c = ClaudeCliClient(binario=exe, su_testo=lambda t, f: None, pronto=True, timeout=20)
+    c.chat.completions.create(model="m1", messages=_msgs(), tools=_TOOLS)
+    p1 = _cc._pronto
+    c.chat.completions.create(model="m2", messages=_msgs(), tools=_TOOLS)
+    assert p1.proc.wait(timeout=5) != 0 and _letti(reg)[1]["pid"] != p1.proc.pid
+
+
+def test_pronto_scade_e_viene_buttato(tmp_path, monkeypatch, _senza_pronto_residuo):
+    import time
+    monkeypatch.setenv("GAS_CLAUDE_PRONTO_SEC", "0.3")
+    exe = _claude_finto(tmp_path, tmp_path / "reg.jsonl")
+    ClaudeCliClient(binario=exe, su_testo=lambda t, f: None, pronto=True,
+                    timeout=20).chat.completions.create(model="m", messages=_msgs(), tools=_TOOLS)
+    p = _cc._pronto
+    assert p is not None
+    p.proc.wait(timeout=5)
+    for _ in range(50):
+        if _cc._pronto is None and not os.path.exists(p.cartella):
+            break
+        time.sleep(0.05)
+    assert _cc._pronto is None and not p.vivo() and not os.path.exists(p.cartella)
+
+
+def test_pronto_morto_si_riparte_a_freddo(tmp_path, _senza_pronto_residuo):
+    reg = tmp_path / "reg.jsonl"
+    exe = _claude_finto(tmp_path, reg)
+    c = ClaudeCliClient(binario=exe, su_testo=lambda t, f: None, pronto=True, timeout=20)
+    c.chat.completions.create(model="m", messages=_msgs(), tools=_TOOLS)
+    p1 = _cc._pronto
+    p1.proc.kill()
+    p1.proc.wait(timeout=5)
+    assert c.chat.completions.create(model="m", messages=_msgs(),
+                                     tools=_TOOLS).choices[0].message.content == "ciao"
+    assert len(_letti(reg)) == 2
+
+
+def test_pronto_non_avviato_non_rompe_la_risposta(tmp_path, monkeypatch, _senza_pronto_residuo):
+    exe = _claude_finto(tmp_path, tmp_path / "reg.jsonl")
+
+    def rotto(*a, **k):
+        raise OSError("niente processi")
+    monkeypatch.setattr(_cc, "_ProcessoPronto", rotto)
+    c = ClaudeCliClient(binario=exe, su_testo=lambda t, f: None, pronto=True, timeout=20)
+    assert c.chat.completions.create(model="m", messages=_msgs(),
+                                     tools=_TOOLS).choices[0].message.content == "ciao"
+    assert _cc._pronto is None
+    assert not [d for d in os.listdir(tempfile.gettempdir()) if d.startswith("gas_claude_cli_pronto_")]
+
+
+def test_pronto_preparato_solo_dopo_una_risposta_valida(tmp_path, _senza_pronto_residuo):
+    f = tmp_path / "claude_rotto"
+    f.write_text(f"#!{sys.executable}\nimport sys\nsys.stdin.readline()\nprint('non json')\n",
+                 encoding="utf-8")
+    f.chmod(0o755)
+    c = ClaudeCliClient(binario=str(f), su_testo=lambda t, f: None, pronto=True, timeout=20)
+    with pytest.raises(RuntimeError, match="non JSON"):
+        c.chat.completions.create(model="m", messages=_msgs(), tools=_TOOLS)
+    assert _cc._pronto is None
+
+
+@pytest.mark.parametrize("env,su_testo,runner,atteso", [
+    ("1", True, False, True), ("0", True, False, False), (None, True, False, True),
+    ("1", False, False, False), ("1", True, True, False)])
+def test_pronto_acceso_solo_a_voce_col_lanciatore_vero(monkeypatch, env, su_testo, runner, atteso):
+    if env is None:
+        monkeypatch.delenv("GAS_CLAUDE_PRONTO", raising=False)
+    else:
+        monkeypatch.setenv("GAS_CLAUDE_PRONTO", env)
+    c = ClaudeCliClient(su_testo=(lambda t, f: None) if su_testo else None,
+                        runner_flusso=(lambda *a: None) if runner else None)
+    assert c.pronto is atteso
+
+
+def test_secondi_pronto_valori_strani(monkeypatch):
+    for v, atteso in (("30", 30.0), ("abc", 600.0), ("-1", 600.0), ("nan", 600.0),
+                      ("1e9", 600.0)):
+        monkeypatch.setenv("GAS_CLAUDE_PRONTO_SEC", v)
+        assert _cc._secondi_pronto() == atteso
+
+
+def test_pronto_buttato_se_la_chiamata_si_rompe_prima_di_usarlo(tmp_path, monkeypatch,
+                                                                _senza_pronto_residuo):
+    """R-1071L-1: un errore prima della lettura non lascia il processo pronto in attesa."""
+    exe = _claude_finto(tmp_path, tmp_path / "reg.jsonl")
+    c = ClaudeCliClient(binario=exe, su_testo=lambda t, f: None, pronto=True, timeout=20)
+    c.chat.completions.create(model="m", messages=_msgs(), tools=_TOOLS)
+    p1 = _cc._pronto
+
+    def rotta(*a, **k):
+        raise ValueError("trascrizione rotta")
+    monkeypatch.setattr(_cc, "_trascrizione", rotta)
+    with pytest.raises(ValueError):
+        c.chat.completions.create(model="m", messages=_msgs(), tools=_TOOLS)
+    assert p1.proc.wait(timeout=5) != 0 and not os.path.exists(p1.cartella)
+    assert _cc._pronto is None
+
+
+def test_pronto_morto_senza_risposta_riprova_a_freddo(tmp_path, caplog, _senza_pronto_residuo):
+    """R-1071L-2: il processo pronto esce senza riga result → un tentativo a freddo, stesso
+    turno, e la risposta arriva."""
+    import logging
+    reg = tmp_path / "reg.jsonl"
+    exe = _claude_finto(tmp_path, reg)
+    c = ClaudeCliClient(binario=exe, su_testo=lambda t, f: None, pronto=True, timeout=20)
+    c.chat.completions.create(model="m", messages=_msgs(), tools=_TOOLS)
+    p1 = _cc._pronto
+    Path(str(reg) + ".muori").write_text("x")  # il prossimo processo che legge muore
+    with caplog.at_level(logging.WARNING):
+        r = c.chat.completions.create(model="m", messages=_msgs(), tools=_TOOLS)
+    assert r.choices[0].message.content == "ciao"
+    assert "riprovo a freddo" in caplog.text
+    letti = _letti(reg)
+    assert len(letti) == 2 and letti[1]["pid"] != p1.proc.pid
+    assert p1.proc.wait(timeout=5) == 1
+
+
+def test_pronto_con_testo_gia_dato_non_riprova(tmp_path, _senza_pronto_residuo):
+    """Se il processo pronto ha già dato testo in anticipo (forse già detto a voce) e poi
+    muore, niente nuovo tentativo: la risposta sarebbe un'altra."""
+    f = tmp_path / "claude_mezzo"
+    riga = json.dumps({"type": "stream_event", "event": {"type": "content_block_start",
+                       "content_block": {"type": "tool_use", "name": "StructuredOutput"}}})
+    delta = json.dumps({"type": "stream_event", "event": {"type": "content_block_delta",
+                        "delta": {"type": "input_json_delta",
+                                  "partial_json": '{"chiamate": [], "testo": "Ciao'}}})
+    f.write_text(f"#!{sys.executable}\nimport sys\nsys.stdin.readline()\n"
+                 f"print({riga!r}, flush=True)\nprint({delta!r}, flush=True)\nsys.exit(1)\n",
+                 encoding="utf-8")
+    f.chmod(0o755)
+    visti = []
+    c = ClaudeCliClient(binario=str(f), su_testo=lambda t, fin: visti.append(t), pronto=True,
+                        timeout=20)
+    p = _cc._ProcessoPronto(_cc._avvia_processo([str(f)], str(tmp_path), {}), str(tmp_path / "x"),
+                            "", "", "", [])
+    c._testo_visto = False
+    with pytest.raises(RuntimeError):
+        c._chiedi_con("m", _msgs(), "s", "c0dice", p, "b", "t")
+    assert visti == ["Ciao"]  # un solo processo: il testo una volta sola
