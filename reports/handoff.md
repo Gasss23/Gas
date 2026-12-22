@@ -39,10 +39,13 @@
 
 ## §3 GIT LOG --ONELINE (sessione)
 
+`git log --oneline e57012d..HEAD`, più il commit che contiene questo handoff.
+
 ```
-(handoff aggiornato: questo)
+(questo commit) docs(report): §3 dell'handoff rigenerato (V-1 bot #546)
+3b00588 docs(report): handoff della #546 con le correzioni del bot e la review #1078-L
 8cf0499 docs(voce): GAS_ASCOLTO_SENTITO nell'elenco delle variabili; #546 nello stato (V-2, V-3 bot #546)
-b1e6f2b docs(report): handoff della fetta 2 latenza voce
+51e1543 docs(report): handoff della fetta 2 latenza voce
 07eb924 docs(report): latenza voce fetta 2, handoff, stato, bacheca e memoria del revisore
 fb620a9 feat(voce): suono locale «ho sentito» a fine richiesta (latenza voce, fetta 2)
 ```
@@ -136,6 +139,8 @@ Da leggere sulla PR dopo il push.
 ---
 
 ## §7 RISERVE APERTE
+
+- Bot su 3b005881 (verifica-bot success, APPROVATO CON RISERVE): V-1 BASSA (§3 citava uno SHA vecchio, ora rigenerato con `git log`), V-2 COSMETICA (descrizione della PR, aggiornata).
 
 - Bot su 51e1543d (verifica-bot success, APPROVATO CON RISERVE): V-1 BASSA (§2 non reale, ora rigenerato con `git diff --stat`), V-2 BASSA (`GAS_ASCOLTO_SENTITO` mancava nell'elenco delle variabili, aggiunto in 8cf0499), V-3 COSMETICA (#546 nello stato, aggiunto in 8cf0499).
 
