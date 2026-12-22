@@ -11,7 +11,7 @@
    - un nome di suono di sistema (Tink, Morse…) oppure un percorso assoluto.
 
    Un valore non valido o un file che manca spengono il suono e lo scrivono nel log.
-3. Test: `tests/test_unit_voce_ascolto.py`, 438 passed, 20 nuovi. Uno di questi controlla che `main` passi davvero il suono ad `Ascolto`. La variabile è anche nella guida `scripts/voce/LEGGIMI.md`.
+3. Test: `tests/test_unit_voce_ascolto.py`, 438 passed, 20 nuovi. Uno di questi controlla che `main` passi davvero il suono ad `Ascolto`. La riga nella guida `scripts/voce/LEGGIMI.md` è rimandata: con un file di `scripts/` il bot dà `neutral` e il merge passa all'operatore (riserva bassa nello stato).
 4. Revisore: #1074-L e #1075-L APPROVATO CON RISERVE, sole BASSE. Sono in `reports/stato_progetto.md`.
 
 ## Da fare dopo il merge (li esegue M1 sul Mac)
