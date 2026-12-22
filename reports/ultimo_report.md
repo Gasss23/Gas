@@ -1,18 +1,15 @@
-# Ultimo report — 2026-12-22 — testi di upsell col metodo di Jordan Belfort e invio gratuito con WhatsApp sul Mac (chat CRM, solo documenti)
+# Ultimo report — 2026-12-22 — permesso dei comandi sul Mac nella fonte e stato dopo la #549 (chat CRM, solo documenti)
 
 ## DECISIONI UMANE RICHIESTE
 
-1. **I tre testi nuovi** (`reports/crm/proposta_whatsapp_upsell.md`, sezione 3): vanno bene o cosa cambiare.
-2. **Invio**: confermare la strada gratuita (Gas apre WhatsApp sul Mac col messaggio già scritto, l'operatore preme Invio). Far premere Invio a Gas va contro i termini di WhatsApp: sconsigliato, decide l'operatore.
+1. **I tre testi di upsell alla Belfort** (`reports/crm/proposta_whatsapp_upsell.md`, sezione 3, mergiati con la #549): approvarli o dire cosa cambiare.
+2. **Invio gratuito** (decisione 36): confermare che Gas apre WhatsApp sul Mac col messaggio già scritto e l'operatore preme Invio.
+3. **CLAUDE.md §3** dice ancora «Le sotto-chat chiedono i comandi a M1»: permesso di aggiungere un rimando alla regola 6 di `reports/lavoro_parallelo.md` (V-1 BASSA del bot sulla #550). La chat CRM non tocca CLAUDE.md senza chiedere.
 
 ## Esito
 
-- **Testi rifatti** col metodo della «linea dritta» di Jordan Belfort (parti oneste, niente pressione né promesse), tutti con «Ciao» in apertura: `FATTA` (decisione 35).
-- **Invio gratuito proposto** con WhatsApp per Mac (installato, controllato il 22-12); API di Meta come piano per dopo; termini di WhatsApp per l'Europa letti (divieto di uso automatico non autorizzato): `FATTA` (decisione 36).
-- **Note del bot sulla #549 su 4e0b03cd corrette** (riga doppia della #541 nello stato; canale «proposto, da confermare»; costi e rischi nel testo 2 e regole proposte rimesse; frasi da consiglio personale attenuate e chiusura con via d'uscita, da far vedere all'esperto; #546 segnata mergiata): `FATTA`.
-- **Note BASSE del bot sulla #541 corrette** (testo 3 che cominciava con una variabile; riservatezza dei dati con l'API scritta in cima alla guida): `FATTA`.
-- **Stato**: #541 in «Su main» e nelle riserve, voce 8, fatti sul Mac del 22-12 (WhatsApp installato; l'operatore conferma che la chat CRM può lanciare da sé i comandi sul Mac, con precauzioni): `FATTA`.
+- **Permesso dei comandi sul Mac scritto nella sua fonte**: regola 6 di `reports/lavoro_parallelo.md` (la chat CRM lancia da sé i comandi del proprio lavoro, con le precauzioni di M1) e riga in bacheca (V-1 BASSA del bot sulla #549 su ecf7a32b): `FATTA`.
+- **Note del bot sulla #550 su 241a5204**: V-2 BASSA (il pull sposta il codice di tutti i servizi: la regola 6 ora chiede di aggiornare lo stato, scrivere in bacheca e lasciare a M1 i riavvii delle altre zone) e V-3 COSMETICA (#550 in «PR aperte») corrette; V-1 BASSA è la decisione 3 qui sopra: `FATTA`.
+- **Stato dopo il merge della #549** (cf130c59): «Su main», «PR aperte», riserve (V-2 COSMETICA del bot sulla #549 e R-1085CRM-2: riga #545 con lo stato di merge e le fonti dei verdetti del bot): `FATTA`.
 
-- **Merge di main dopo la #545** (conflitto segnalato dal bot su 77ff0332, V-1 MEDIA): risolto; file del perimetro identici a main; «PR aperte» dello stato ripulita (#534, #543, #545, #546 mergiate): `FATTA`.
-
-Review: #1085-CRM sul merge di main (che porta nel ramo `brains/claude_cli.py` e il suo test, identici a main): APPROVATO CON RISERVE (R-1085CRM-1 BASSA corretta; R-1085CRM-2 e -3 COSMETICHE). I documenti della chat CRM sono fuori dal perimetro.
+Review: nessun file del perimetro toccato, revisore non richiesto.
