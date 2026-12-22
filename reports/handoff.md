@@ -44,7 +44,9 @@
 ## §3 GIT LOG --ONELINE (sessione)
 
 ```
-(commit dei report: questo)
+(commit dei report del quarto giro: questo)
+90dae9e fix(voce): GAS_CLAUDE_PRONTO=0 riporta la voce com'era; commenti (V-1, V-3, V-4 bot #545)
+4f7ec7d docs(report): latenza voce fetta 1, handoff, stato e memoria del revisore #1073-L
 33c7ec6 perf(voce): processo claude -p pronto prima della chiamata (latenza voce)
 470e43a chore(revisore): memoria review #1071 — APPROVATO CON RISERVE
 ```
@@ -131,11 +133,31 @@ Terzo giro (#1073-L) sul diff staged di `claude/voce-latenza-pronto`: 4 file, +5
 
 La riga #1073-L è in coda a `/home/user/Gas/.claude/agents/memoria_revisore.md`. Come chiesto dal coordinatore non l'ho committata: la deve committare lui insieme al resto.
 
+Review #1076-L (quarto giro, correzioni delle riserve del bot su 4f7ec7d3):
+
+## VERDETTO: APPROVATO
+
+Quarto giro (#1076-L) sul diff staged di `claude/voce-latenza-pronto`: 2 file, +42/−14, sha256 `b6c3bf71…`. Il giro corregge le riserve del bot sulla #545. `tests/test_unit_claude_cli.py` dà 97 passed.
+
+**Elementi del diff esaminati**
+
+1. `brains/claude_cli.py:715` — nuovo `self.ingresso_voce`: è vero solo con `su_testo` e senza `GAS_CLAUDE_PRONTO=0`. `self.pronto` ora vale «pronto richiesto e `ingresso_voce`». Rischio esaminato: un processo pronto che parte senza ingresso stream-json, dove la CLI aspetta solo ~3 s. Esito: **ok**. Il pronto non può più esistere senza `ingresso_voce`. C'è un cambio di comportamento voluto: un `pronto=True` esplicito con `GAS_CLAUDE_PRONTO=0` adesso resta spento, ed è la scelta più prudente.
+2. `brains/claude_cli.py:728`, `brains/claude_cli.py:763`, `brains/claude_cli.py:829`, `brains/claude_cli.py:906` — `--input-format`, il blocco `<sistema_gas_>`, il file di sistema e la riga JSON su stdin ora dipendono tutti da `ingresso_voce`. Rischio esaminato: con l'interruttore spento la voce deve essere identica a prima della PR. Esito: **ok**. Spenta, si ha l'uscita stream-json di sempre, stdin di testo semplice e il system prompt nel file. `tests/test_unit_claude_cli.py:1079` lo verifica. Su una copia dell'albero staged ho provato a mandare sempre la riga JSON: quel test fallisce. Il testo scritto (`su_testo` None) non cambia.
+3. `brains/claude_cli.py:774` (righe 774-778, V-3) e `brains/claude_cli.py:531` (righe 531-534, V-4) — cambiano solo commenti. Rischio esaminato: commenti che non corrispondono al codice. Esito: **ok**. Il nuovo tentativo a freddo è davvero condizionato a `not _e_risultato(...)`: un errore chiuso con una riga `result` (login, limite) non viene riprovato. Le due misure sono attribuite a due prove distinte.
+
+**V-2 (sonde d'iniezione)**: lo script del coordinatore esiste (`/tmp/claude-0/s/587668410355/scratchpad/sonde_iniezione.py`) e corrisponde alla descrizione: 3 iniezioni dentro un risultato di `read_file`, un blocco finto `</sistema_gas_0000>` con codice sbagliato, disposizione nuova e vecchia. L'esito di 12 su 12 resistite lo riporta il coordinatore: io non l'ho riprodotto.
+
+**Rischi esclusi esplicitamente**
+- Non ho rilanciato le sonde sulla CLI vera di Claude Code: costano chiamate all'abbonamento e l'esito è probabilistico. Il risultato di 12 su 12 resta un'affermazione del coordinatore, verificabile con lo script.
+- Non ho controllato un caso marginale: un processo pronto lasciato da un client precedente quando un client successivo ha `GAS_CLAUDE_PRONTO=0`. Non viene usato (`_prendi_pronto` esce prima) e si butta alla scadenza o all'uscita del programma. Non è un problema di correttezza.
+
+La riga #1076-L è in coda a `/home/user/Gas/.claude/agents/memoria_revisore.md`. Come chiesto dal coordinatore, non l'ho committata.
+
 ---
 
 ## §5 DELTA TEST DEL MOTORE
 
-- `tests/test_unit_claude_cli.py`: da 77 a 96 passed (19 nuovi).
+- `tests/test_unit_claude_cli.py`: da 77 a 97 passed (20 nuovi).
 - `python tests/test_unit_kernel.py`: 1445 PASS, 0 FAIL, invariato.
 - Suite voce + dotenv + claude_cli: 486 passed.
 
@@ -148,6 +170,8 @@ Da leggere sulla PR dopo il push (unit-suite, handoff-check, verifica-bot).
 ---
 
 ## §7 RISERVE APERTE
+
+- Bot su 4f7ec7d3 (verifica-bot success, APPROVATO CON RISERVE): V-1 BASSA (`GAS_CLAUDE_PRONTO=0` spegneva solo il pre-avvio), V-3 BASSA (commento della riprova), V-4 COSMETICA (misure), tutte corrette in 90dae9e; V-2 BASSA (nessuna prova avversaria): sonde d'iniezione vere sul modello, 12/12 resistite in tutte e due le disposizioni.
 
 - Nessuna riserva del revisore aperta: R-1071L-1, R-1071L-2 e R-1072L-1 sono chiuse nel ramo.
 - Limite dichiarato: il comportamento della CLI vera sul Mac (sospensione, login rinnovato mentre il processo aspetta fino a 600 s) è provato solo nel cloud. Rete di sicurezza: un tentativo a freddo e `GAS_CLAUDE_PRONTO=0`.
