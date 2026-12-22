@@ -1,6 +1,6 @@
 # Diff di sessione — 2026-12-21/22 — gabbia dei comandi sul Mac, fetta 2a (PR #544)
 
-File toccati (`git diff --stat bb472038..HEAD`):
+File toccati (`git diff --stat cb8b424f..HEAD`, dopo il merge di main con #543, #545 e #546):
 
 - `modules/gabbia/__init__.py` (nuovo): argv della gabbia, copia con id casuale passata al gruppo, sonda vera fail-closed. Il 22-12 (secondo passaggio di M1): confronto del profilo installato con quello del repo, `env -i` e stdin chiuso, prova vera del kill, `.tmp` tolta dal kernel.
 - `scripts/gabbia/gabbia.sb` (nuovo): profilo Seatbelt. Parte da «tutto vietato», non legge `/Users` né le chiavi, scrive solo nella copia, rete chiusa. Il 22-12: deny di `/System/Volumes/Data/Volumes` e `/private/var/tmp`.
@@ -11,9 +11,9 @@ File toccati (`git diff --stat bb472038..HEAD`):
 - `.github/workflows/ci.yml`: passo della suite nuova.
 - `.claude/perimetro_review.txt`: `scripts/gabbia/` nel perimetro.
 - `.gitignore`: file civetta della sonda.
-- `.claude/agents/memoria_revisore.md`: righe #1071-#1075 e lezioni nuove.
+- `.claude/agents/memoria_revisore.md`: righe #1071-#1075 e #1085, lezioni nuove.
 - `reports/proposta_comandi_mac.md`: gruppo condiviso, fetta 2 divisa in 2a e 2b, requisito del token GitHub solo nel kernel, frasi corrette.
-- `reports/stato_progetto.md`, `reports/roadmap.md`: PR #544, passi sul Mac; il 22-12 esito del secondo passaggio di M1 e requisito S-2 per la fetta 2b.
+- `reports/stato_progetto.md`, `reports/roadmap.md`: PR #544, passi sul Mac; il 22-12 esito del secondo passaggio di M1 e requisito S-2 per la fetta 2b; #534, #543, #545 e #546 fra le mergiate con le loro riserve.
 - `reports/ultimo_report.md`, `reports/handoff.md`, `reports/diff_sessione.md`: report di fine task.
 
 Nota: questo file si riscrive a ogni sessione; la storia completa sta in git.

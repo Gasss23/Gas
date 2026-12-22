@@ -6,7 +6,7 @@
 
 ## §0 DECISIONI UMANE RICHIESTE
 
-1. Merge della PR #544 (https://github.com/Gasss23/Gas/pull/544), numero e URL dalla risposta di `gh api repos/Gasss23/Gas/pulls -X POST`. Il secondo passaggio di M1 (22-12) è APPROVATO CON RISERVE; la sua MEDIA S-1 è chiusa in d18f8819. La PR tocca `.github/workflows/ci.yml`, quindi `verifica-bot` è neutral e il merge lo decide l'operatore (CLAUDE.md §10): il «mergia» lo chiede M1.
+1. Merge della PR #544 (https://github.com/Gasss23/Gas/pull/544), numero e URL dalla risposta di `gh api repos/Gasss23/Gas/pulls -X POST`. Il secondo passaggio di M1 (22-12) è APPROVATO CON RISERVE; la sua MEDIA S-1 è chiusa in d18f8819. La PR tocca `.github/workflows/ci.yml`, quindi `verifica-bot` è neutral e il merge lo decide l'operatore (CLAUDE.md §10). M1 riferisce il 22-12 che l'operatore ha già detto «mergia quando è verde»: con S-1 chiusa e i check verdi la mergia M1.
 2. Dopo il merge, l'installazione sul Mac la esegue M1 via Remote Control, con la password dell'amministratore chiesta una volta all'operatore (`scripts/gabbia/LEGGIMI.md`).
 
 ---
@@ -28,27 +28,29 @@
   - Chiuse anche R-1073-1, R-1073-2, la V-1 del bot su 481f35f4 (`.tmp` tolta dal kernel) e la cosmetica del LEGGIMI.
 - **S-2 (programma di root al posto del `*` sudo)**: `DEFERITA — requisito della fetta 2b, nello stato`.
 - **Riserve della review #1074**: `FATTA` nello stesso commit (review #1075).
+- **Merge di main (#543, #545, #546), chiesto da M1**: `FATTA` in 6284db32. Conflitti solo nei report e nella memoria del revisore; ogni file del perimetro è uguale a main o al ramo (review #1085).
+- **R-1085-1 (bassa) e R-1085-2 (cosmetica)**: `FATTA` nello stato, in questo commit (note del bot sulla #543; #549 fra le PR aperte e a cosa serve la #548).
 - **Fetta 2b (proxy «solo elenco»)**: `DEFERITA — fetta a parte`.
 
 ---
 
 ## §2 GIT DIFF --STAT (sessione)
 
-BASE = bb472038 (merge-base con main).
+BASE = cb8b424f (merge-base con main, dopo il merge di #543, #545 e #546; prima era bb472038).
 
 ```
- .claude/agents/memoria_revisore.md |  10 +++++
+ .claude/agents/memoria_revisore.md |  11 ++++++
  .claude/perimetro_review.txt       |   1 +
  .github/workflows/ci.yml           |   8 ++++
  .gitignore                         |   3 ++
  gas.py                             |  27 +++++++++++++
  modules/gabbia/__init__.py         | 440 +++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
- reports/diff_sessione.md           |  24 +++++++-----
+ reports/diff_sessione.md           |  28 +++++++++-----
  reports/handoff.md                 | n/d
  reports/proposta_comandi_mac.md    |  36 +++++++++++-------
  reports/roadmap.md                 |   2 +-
- reports/stato_progetto.md          |  19 ++++++++-
- reports/ultimo_report.md           |  89 +++++++++++++++----------------------------
+ reports/stato_progetto.md          |  38 ++++++++++++++----
+ reports/ultimo_report.md           |  90 ++++++++++++++++++++++++-------------------
  scripts/gabbia/LEGGIMI.md          |  97 ++++++++++++++++++++++++++++++++++++++++++++++
  scripts/gabbia/gabbia.sb           |  53 ++++++++++++++++++++++++++
  scripts/gabbia/installa.sh         | 155 ++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
@@ -60,6 +62,8 @@ NB: la riga di `reports/handoff.md` porta `n/d` (il suo conteggio non è misurab
 ## §3 GIT LOG --ONELINE (sessione)
 
 ```
+6284db32 Merge origin/main (#543, #545, #546) in claude/mac-gabbia-fetta2
+64c0cae1 docs(fine-task): correzioni del secondo passaggio di M1 sulla #544, verdetti #1074 e #1075, stato e report
 d18f8819 fix(gabbia): secondo passaggio di M1 sulla #544 — profilo installato allineato, kill provato, installatore più stretto
 481f35f4 docs(fine-task): verdetti di bot e verifica esterna sulla #544 nello stato e nell'handoff
 bd46f09a docs(fine-task): verdetto #1071 riemesso con l'indirizzo oscurato (gate IP), report della #544
@@ -71,7 +75,7 @@ NB: il commit di fine-task che contiene questo file non compare in questo log, p
 
 ## §4 VERDETTO DEL REVISORE (per commit motore)
 
-Commit a7fafba8: review #1071 sul primo diff, #1072 e #1073 sui giri di correzione. Commit d18f8819 (secondo passaggio di M1): review #1074 e #1075. Verdetti integrali, nell'ordine; le citazioni di riga si riferiscono al diff di ciascun giro.
+Commit a7fafba8: review #1071 sul primo diff, #1072 e #1073 sui giri di correzione. Commit d18f8819 (secondo passaggio di M1): review #1074 e #1075. Commit 6284db32 (merge di main): review #1085. Verdetti integrali, nell'ordine; le citazioni di riga si riferiscono al diff di ciascun giro.
 
 Review #1071 (primo giro). Verdetto RIEMESSO dal revisore su richiesta: il gate IP di `scripts/fine_task_finale.sh` rifiutava l'indirizzo pubblico citato nella R-1071-3. L'unica differenza dalla prima emissione è quell'indirizzo, sostituito con «<IP-redatto>»; esito e riserve sono uguali.
 
@@ -314,11 +318,58 @@ Note:
 - Ho aggiunto la riga contatore #1075 in coda a `/home/user/Gas/.claude/agents/memoria_revisore.md`, senza metterla in stage. Anche la #1074 e le sue due lezioni sono lì, non committate, e vanno nel commit di fine-task.
 - Il diff staged non è cambiato durante la review (impronta 1d48b467…), quindi si può generare il marcatore con `bash scripts/segna_review_ok.sh`.
 
+Review #1085 (commit 6284db32, merge di origin/main cb8b424f). Tolte solo le note per chi committa, che il revisore ha messo fuori dal verdetto:
+
+## VERDETTO: APPROVATO CON RISERVE
+
+Review #1085 del merge staged di origin/main cb8b424f (#543, #545, #546) in `claude/mac-gabbia-fetta2`, HEAD 64c0cae1, base bb472038. Diff staged: 12 file, +1024/−35, sha256 `a0cc74db…`, uguale all'inizio e alla fine della review. Prima della mia riga di memoria l'albero di lavoro era uguale all'indice.
+
+**Elementi esaminati**
+
+1. `modules/gabbia/__init__.py:127` — `argv_uccidi_tutti` lancia `kill -9 -1` come utente separato. Rischio esaminato: che la sonda uccida il processo `claude -p` pronto portato dalla #545, che ora resta vivo fra un turno e l'altro. Il kill passa sempre da `sudo -u` dell'utente separato, mentre il processo pronto è dell'utente di Gas. Ho avviato un processo pronto con un `claude` finto, poi ho lanciato la sonda e il doctor: è rimasto vivo ed è finito all'uscita del programma. Su Linux la sonda si ferma prima del kill, quindi per il kill vero vale solo la lettura del codice. Esito: ok.
+2. `gas.py:7847` — il doctor chiama la sonda dentro un `try`. Rischio esaminato: conflitto con le novità della voce, visto che `stato_gas` lancia il doctor. `gas.py` nell'indice è identico a HEAD e main non lo tocca. Sull'albero del merge la riga «Gabbia Mac» dà OK fuori da macOS. Il tempo massimo del doctor lanciato da `stato_gas` resta un requisito già scritto per la 2b. Esito: ok.
+3. `brains/claude_cli.py:901` — cartella del processo pronto, con `sistema.txt` che vive fino a 600 s. Rischio esaminato: si somma alla V-2 del bot su 64c0cae1, perché sul Mac la cartella temporanea sta sotto `/private/var/folders`, che il profilo lascia leggere. Provato: la cartella è 0700 e il file non contiene il system prompt di Gas né il pin; contiene il codice dei ruoli e gli strumenti. L'utente separato è fermato dai permessi Unix. Il merge non cambia la gravità (BASSA), ma è un motivo in più per provare quel divieto in 2b. Esito: ok.
+4. `clients/voice/ascolto.py:802` — suono «ho sentito» prima dell'invio, dentro un `try`. Rischio esaminato: un errore del suono che perde la richiesta, o contatti con la gabbia. L'errore finisce nel log e la richiesta parte; nessun file in comune con la #544. Esito: ok.
+5. `scripts/gabbia/installa.sh:148` — regola sudo col `*` finale. Rischio esaminato: che il merge l'abbia cambiata o allargata. Il blob è identico a HEAD; il limite S-2 resta dichiarato e vincola la 2b. Esito: ok.
+6. `.github/workflows/ci.yml:272` — passo della suite della gabbia. Rischio esaminato: un passo perso nell'unione. Ci sono anche i passi di `claude_cli` e `voce_ascolto`, e `scripts/gabbia/` è ancora nel perimetro. Esito: ok.
+7. `tests/test_unit_gabbia.py:740` — il doctor dà FAIL col profilo vecchio. Rischio esaminato: regressione della S-1 dopo il merge. Il test passa sull'albero del merge. Esito: ok.
+
+**I tre controlli chiesti**
+
+1. **Blob e modo**: ogni file del perimetro è uguale a MERGE_HEAD (`claude_cli.py`, `ascolto.py` e i loro due test) o a HEAD (gabbia, `gas.py`, CI, perimetro, `.gitignore`). Nessun file di codice è stato toccato da entrambi i lati. I file toccati da entrambi sono sei: memoria, stato, roadmap e i tre report. La roadmap non era nell'elenco della richiesta: è l'unione automatica, l'ho rifatta e coincide byte per byte.
+2. **Interazioni**: nessun conflitto trovato (punti 1-6).
+3. **Unione dei testi**: nessun segno di conflitto.
+   - La memoria ha tutte le righe dei due lati, in ordine.
+   - Nello stato le righe sostituite sono giustificate; la nota su f71dceea è chiusa dal codice (`modules/gabbia/__init__.py:413`).
+   - Le riserve di #545 e #546 già scritte su main ci sono tutte, compresa la V-1 ALTA preesistente.
+   - La V-1 del bot sull'ultima head della #534 è già un requisito della fetta 5 nella proposta.
+
+**Test rifatti da me**, in una copia isolata dell'indice:
+- kernel: 1445 PASS, 0 FAIL;
+- le sei suite indicate: 723 passed, 2 skipped;
+- tutte le altre: 5529 passed e 34 falliti, tutti in `test_unit_web_browser.py`. Gli stessi 34 falliscono su 64c0cae1 senza il merge: in questo ambiente manca `bwrap`. Per quella suite fa fede la CI.
+
+**Riserve**
+
+- **R-1085-1 BASSA**: le note del bot sull'ultima head della #543 (dc83f8a9) non sono nello stato, né qui né su main. La richiesta dice invece che le riserve delle quattro PR sono state portate. Basta una riga in «Riserve aperte», nel commit di fine-task. Le note sono:
+  - V-1 BASSA: in `reports/visione_jarvis.md:48` la frase «anche per i compiti programmati a voce» non ha una fonte nel repo;
+  - V-2 BASSA: la #543 non ha un suo handoff;
+  - V-3 COSMETICA: `reports/visione_jarvis.md:49` si può leggere come divieto di stringere un limite.
+- **R-1085-2 COSMETICA**: in «PR aperte» manca la #549 (chat CRM, solo documenti, aperta il 22-12 alle 17:52 UTC). Conviene anche scrivere che la #548 è la fetta di sicurezza per la V-1 ALTA preesistente della riga #545.
+
+**Da ricordare, non bloccante**: la V-1 ALTA preesistente è già su main; questo merge non la introduce né la chiude. Handoff, ultimo_report e diff_sessione sono ancora quelli di prima del merge e vanno aggiornati prima del push.
+
+**Rischio escluso (non verificato)**:
+- Il comportamento su macOS: Seatbelt, sudo, permessi veri di `/private/var/folders`, `afplay` e la CLI vera in attesa. Qui gira Linux; servono la sonda e il doctor sul Mac.
+- Il codice di #545 e #546 non l'ho rivisto da capo, perché è già passato dalle sue review: ho controllato che sia arrivato intatto e come convive con la gabbia.
+- La CI sul commit di merge non esiste ancora.
+
 ## §5 DELTA TEST DEL MOTORE
 
 - `tests/test_unit_gabbia.py` (nuovo): 0 → `42 passed, 2 skipped` su 481f35f4 → `64 passed, 2 skipped` su d18f8819 (shellcheck non installato; un test salta da root, e il container gira da root). La CI raccoglie 2 test in più dei «passed» qui: sono i due saltati.
 - Kernel: `=== RIEPILOGO: 1445 PASS, 0 FAIL ===` (prima e dopo: invariato, il doctor ha una riga in più).
-- gabbia + manutenzione + handoff_check + dotenv: `178 passed, 2 skipped`.
+- gabbia + manutenzione + handoff_check + dotenv: `178 passed, 2 skipped` su d18f8819.
+- Sull'albero del merge (6284db32): kernel `1445 PASS, 0 FAIL`; gabbia + claude_cli + voce_ascolto + manutenzione + handoff_check + dotenv `723 passed, 2 skipped`.
 - Nessun FAIL.
 
 ## §6 STATO CI
@@ -326,16 +377,18 @@ Note:
 Run sul branch al momento della scrittura (`gh api repos/Gasss23/Gas/actions/runs?branch=claude/mac-gabbia-fetta2`):
 
 ```
-51053833332 verifica-bot d18f8819 in_progress null
-51053828701 CI d18f8819 in_progress null
+51054300859 verifica-bot 64c0cae1 completed success
+51054295958 CI 64c0cae1 completed success
+51053833332 verifica-bot d18f8819 completed cancelled
+51053828701 CI d18f8819 completed success
 50710508821 verifica-bot 481f35f4 completed success
 50710507657 CI 481f35f4 completed success
 ```
 
-- d18f8819 (correzioni del secondo passaggio di M1): CI e verifica-bot in corso alla scrittura dell'handoff.
-- 481f35f4 (fine-task precedente): CI success (unit-suite e handoff-check verdi); check `verifica-bot` neutral (tocca `ci.yml`), APPROVATO CON RISERVE.
-- bd46f09a: handoff-check success, `verifica-bot` neutral. a7fafba8: handoff-check failure, atteso (handoff di sessione assente). dc01825f: nessuna run (non pushato da solo).
-- Commit di questo giro (solo report): run non ancora disponibile alla scrittura dell'handoff.
+- 6284db32 (merge di main) e il commit di questo giro (solo report): run non ancora disponibile alla scrittura dell'handoff. Vengono pushati insieme, quindi la run testerà solo il commit di testa.
+- 64c0cae1 (fine-task precedente): CI success; check `verifica-bot` neutral (tocca `ci.yml`), APPROVATO CON RISERVE.
+- d18f8819 (correzioni del secondo passaggio di M1): CI success; verifica-bot annullata perché la head era cambiata.
+- 481f35f4: CI success; `verifica-bot` neutral. bd46f09a: handoff-check success, `verifica-bot` neutral. a7fafba8: handoff-check failure, atteso (handoff di sessione assente). dc01825f: nessuna run (non pushato da solo).
 
 ## §7 RISERVE APERTE
 
@@ -345,6 +398,8 @@ Aperte:
 - S-2 BASSA (secondo passaggio di M1): la regola sudo non blocca il profilo né i `-D`. Prima di accendere serve un programma di root che costruisce lui `-f` e `-D`; requisito della fetta 2b, assorbe il residuo del `*` (V-2 della verifica esterna).
 - V-1 BASSA del bot su bd46f09a: il doctor lanciato da `stato_gas` fa partire la sonda vera; serve un tempo massimo complessivo sotto i 120 s di `TIMEOUT_DOCTOR` (la prova del kill aggiunge fino a circa 23 s), oppure niente sonda lì.
 - V-1 BASSA della verifica esterna: la prova del collegamento fisico non ha un controllo positivo di `ln`; forse serve una regola contro i collegamenti nel profilo, da vedere con la sonda sul Mac.
+- V-2 BASSA del bot su 64c0cae1 (pullrequestreview-6459652692): il profilo lascia leggere `/private/var/folders`, anche dal volume dati; lì proteggono solo i permessi Unix. Il divieto va provato con la sonda sul Mac; requisito della fetta 2b. La V-1 dello stesso giro è corretta nella descrizione della PR; la riga dell'handoff che cita («mai FAIL») sta nel verdetto #1071, che descrive il primo giro e non si ritocca.
+- Verifica esterna su 64c0cae1 (issuecomment-7950600330, APPROVATO CON RISERVE): V-1 BASSA è la S-2; V-2 BASSA (CI in corso durante la verifica) è superata, la CI è finita verde; V-3 COSMETICA conferma la regola «n/d».
 - R-1072-3, resto, BASSA: appartenenza di `_gasprove` al gruppo `staff`, da verificare sul Mac con `dsmemberutil checkmembership -U _gasprove -G staff`.
 - R-1073-3 COSMETICA: il `cat` del collegamento non controlla l'uscita quando il segno manca.
 - Limiti dichiarati:
