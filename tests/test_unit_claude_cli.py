@@ -973,6 +973,11 @@ def test_pronto_morto_si_riparte_a_freddo(tmp_path, _senza_pronto_residuo):
 
 
 def test_pronto_non_avviato_non_rompe_la_risposta(tmp_path, monkeypatch, _senza_pronto_residuo):
+    # V-5 ve #545: cartella temporanea propria del test, così un residuo di un altro
+    # processo nella /tmp di sistema non lo fa fallire
+    temporanea = tmp_path / "tmp"
+    temporanea.mkdir()
+    monkeypatch.setattr(tempfile, "tempdir", str(temporanea))
     exe = _claude_finto(tmp_path, tmp_path / "reg.jsonl")
 
     def rotto(*a, **k):
@@ -982,7 +987,7 @@ def test_pronto_non_avviato_non_rompe_la_risposta(tmp_path, monkeypatch, _senza_
     assert c.chat.completions.create(model="m", messages=_msgs(),
                                      tools=_TOOLS).choices[0].message.content == "ciao"
     assert _cc._pronto is None
-    assert not [d for d in os.listdir(tempfile.gettempdir()) if d.startswith("gas_claude_cli_pronto_")]
+    assert not [d for d in os.listdir(temporanea) if d.startswith("gas_claude_cli_pronto_")]
 
 
 def test_pronto_preparato_solo_dopo_una_risposta_valida(tmp_path, _senza_pronto_residuo):
