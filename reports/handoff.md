@@ -31,15 +31,15 @@
 `git diff --stat` dalla base su main; per `reports/handoff.md` i conteggi sono «n/d», perché il file cambia nel commit che lo contiene.
 
 ```
- .claude/agents/memoria_revisore.md |   7 +
+ .claude/agents/memoria_revisore.md |   8 +
  brains/claude_cli.py               | 343 ++++++++++++++++++++++++++++++---
  reports/bacheca.md                 |   1 +
- reports/diff_sessione.md           |  26 ++-
+ reports/diff_sessione.md           |  12 +-
  reports/handoff.md                 | n/d
  reports/sonde_iniezione_voce.md    |  27 +++
  reports/sonde_iniezione_voce.py    |  29 +++
- reports/stato_progetto.md          |   2 +
- reports/ultimo_report.md           |  93 ++++-----
+ reports/stato_progetto.md          |   7 +-
+ reports/ultimo_report.md           |  46 +++--
  tests/test_unit_claude_cli.py      | 378 +++++++++++++++++++++++++++++++++++++
 ```
 
@@ -47,10 +47,12 @@
 
 ## §3 GIT LOG --ONELINE (sessione)
 
-`git log --oneline e57012d..HEAD`, più il commit che contiene questo handoff.
+`git log --oneline` dalla base su main (5af76b4d), più il commit che contiene questo handoff.
 
 ```
-(questo commit) docs(report): sesto giro del revisore e riserve della verifica esterna (#545)
+(questo commit) docs(report): settimo giro e merge di main (#545)
+fc69f198 Merge origin/main (#546) in claude/voce-latenza-pronto
+1bd3b82f docs(report): sesto giro del revisore e riserve della verifica esterna (#545)
 2f7af61c test(voce): cartella temporanea propria nel test del pronto; riserve aperte nello stato (V-5 ve #545)
 ae6620a7 docs(report): riserve del bot su 46cb485a nello stato (#545)
 46cb485a docs(report): quinto giro del revisore, sonde d'iniezione riproducibili, handoff aggiornato (V-2, V-3 bot #545)
@@ -206,6 +208,21 @@ Sesto giro (#1081-L). Diff staged: 2 file, +8/−3, sha256 `037c6498…`. `tests
 **Rischio escluso**: non ho confrontato parola per parola le riserve del bot e della verifica esterna copiate in `stato_progetto.md` con i loro commenti sulla PR, perché non ho letto i commenti via API.
 
 La riga #1081-L è in coda a `/home/user/Gas/.claude/agents/memoria_revisore.md`, senza commit come chiesto dal coordinatore.
+
+Review #1084-L (settimo giro, merge di origin/main con la #546):
+
+## VERDETTO: APPROVATO
+
+Settimo giro (#1084-L): il merge staged di origin/main (`5af76b4d`, la #546) in `claude/voce-latenza-pronto` (`1bd3b82f`) è fatto correttamente. Diff: 5 file, +195/−2, sha256 `efe88012…`. La copia di lavoro è uguale all'indice e non ci sono marcatori di conflitto.
+
+1. `clients/voice/ascolto.py:1` — ho confrontato i blob: il file è identico a quello di MERGE_HEAD, quindi il merge non lo ha toccato a mano. Esito: **ok**.
+2. `tests/test_unit_voce_ascolto.py:1` — anche questo è identico a MERGE_HEAD. Nel cloud dà 21 failed e 417 passed. Ho lanciato lo stesso test su un archivio pulito di origin/main e ho ottenuto gli stessi 21 fallimenti (`test_dotenv_usa_il_caricatore_di_gas`, `test_installa_legge_il_env_come_gas[…]`, ecc.). Quindi dipendono dall'ambiente cloud, non dal merge. Esito: **ok**.
+3. Contesto: `brains/claude_cli.py:1` e `tests/test_unit_claude_cli.py:1` sono identici a HEAD, cioè invariati rispetto al mio #1081-L. `tests/test_unit_claude_cli.py` dà 107 passed.
+4. File di testo (memoria, bacheca, stato): tutte le righe aggiunte da tutti e due i lati sono nell'indice. Fanno eccezione le 2 righe «#546 aperta» di `stato_progetto.md`, sostituite a ragione da «mergiata il 22-12, 5af76b4d». Le riserve R-1074L-n e le riserve del bot su 6ba93d32 sono state mantenute, e la voce «Latenza voce» è in «Da fare sul Mac». Esito: **ok**.
+
+**Rischio escluso**: non ho capito perché quei 21 test dell'ascolto falliscono nel cloud. È un problema preesistente, presente anche su main, e qui il file è identico a main. Va verificato sul Mac o in CI.
+
+La riga #1084-L è in coda a `/home/user/Gas/.claude/agents/memoria_revisore.md`, senza commit come chiesto dal coordinatore.
 
 ---
 
