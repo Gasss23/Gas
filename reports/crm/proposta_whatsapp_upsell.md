@@ -14,48 +14,47 @@
 
 | Canale | Autonomo? | Note |
 |---|---|---|
-| **A. Link pronti** (`wa.me` con il testo già scritto, esiste già) | Quasi: un tocco per cliente | Funziona da subito, nessun costo, nessun rischio per il numero. Dopo il «sì» Gas manda i link a scaglioni (sezione 1, punto 4); l'operatore apre ciascun link e preme invio. |
+| **A. Gas apre WhatsApp sul Mac** (link `wa.me` / `whatsapp://` col testo già scritto; il link esiste già in `messaggi.py`) | Quasi: l'operatore preme solo Invio | Gratis, numero di sempre, nessun rischio. Quando l'operatore è al Mac, dopo il «Va bene» Gas apre WhatsApp (installato sul Mac, controllato il 22-12) sulla chat del cliente col messaggio già scritto, uno alla volta e a scaglioni; l'operatore rilegge e preme Invio. Variante «Gas preme anche Invio»: va contro i termini di WhatsApp (sotto), sconsigliata. |
 | **B. API ufficiale di WhatsApp Business** (Cloud API di Meta) | Sì, del tutto | Servono: un portfolio Meta Business (la verifica dell'attività è facoltativa e alza i limiti), un numero collegato all'API, **modelli di messaggio approvati da Meta** per i messaggi che partono da noi (categoria marketing, **a pagamento per ogni messaggio**, prezzo per paese) e il **consenso** del cliente a ricevere messaggi. Chi blocca i messaggi marketing non li riceve. |
 | **C. Programma che comanda WhatsApp Web** | Sì | **Sconsigliato**: va contro i termini di WhatsApp; rischio di blocco del numero, con dentro tutti i clienti. Non lo costruisco. |
 
 **Politica di WhatsApp per la B: verificata il 20-12 sulla pagina ufficiale** (whatsappbusiness.com/policy, «Last updated: September 23, 2026»). Il trading e il copy trading **non sono nell'elenco dei vietati**: la guida di terzi (respond.io) che diceva il contrario non trova conferma. Sono vietati, tra gli altri: «Real, virtual, or fake currency, including ICOs and binary options» (quindi niente cripto né opzioni binarie nei messaggi) e i modelli di business che Meta giudica «fraudulent, misleading … or exert undue pressure on targeted groups». I «settori regolamentati» con paesi ammessi sono gioco d'azzardo online, farmaci da banco e alcol: il trading non c'è. **Zona grigia**: la voce «real currency» potrebbe essere letta da Meta come forex; Meta approva o rifiuta i modelli di messaggio a sua discrezione. Prudenza: i modelli parlano del servizio (copy trading sul conto del cliente), mai di comprare o vendere valute, cripto o opzioni binarie. **Regole da rispettare** (stessa pagina): si scrive solo a chi ha dato il numero e il **consenso** a ricevere messaggi da noi, con il nome dell'attività detto chiaramente (il metodo lo sceglie l'attività, nel rispetto delle leggi: per esempio una riga nel contratto o un messaggio di conferma); le conversazioni si aprono solo con **modelli approvati**; fuori dalle 24 ore dall'ultimo messaggio del cliente solo modelli; chi chiede di smettere va tolto subito (la riga STOP c'è già); serve sempre un modo per parlare con una persona; ogni messaggio ha un **costo** secondo il listino di Meta.
 
-**Raccomandazione** (aggiornata il 20-12): l'operatore ha scelto di partire subito con la **B** (decisione 34; guida in `guida_whatsapp_api.md`). La A resta solo come ripiego se l'API non è pronta o un modello viene rifiutato da Meta.
+**Raccomandazione** (aggiornata il 22-12): l'operatore non vuole pagare per l'invio (decisione 36) → partire con la **A**: gratis, dal numero di sempre, con Gas che apre WhatsApp sul Mac e scrive il messaggio, e l'operatore che preme Invio. La **B** (API di Meta, a pagamento, numero nuovo) resta il piano per quando i messaggi saranno tanti (guida in `guida_whatsapp_api.md`). **Perché non far premere Invio a Gas**: i termini di WhatsApp per l'Europa (in vigore dal 17-08-2026) vietano di usare il servizio «through automated or other means … in impermissible or unauthorized manners»; un invio automatico dall'app non è autorizzato, e se WhatsApp lo nota può bloccare il numero di sempre, con dentro tutti i clienti.
 
 ## 3. Il messaggio di upsell (servizio in più)
 
-### Leve usate (oneste)
+> Rifatto il 22-12 su richiesta dell'operatore («rifalli usando gli insegnamenti di Jordan Belfort»), dal suo metodo di vendita della «linea dritta» (*Straight Line*), per come è noto pubblicamente: non da un testo del libro, che la chat CRM non ha.
 
-1. **Momento giusto**: subito dopo un risultato positivo, quando il cliente è contento (decisione 28).
-2. **Personale e concreto**: il suo nome e il suo risultato vero, niente frasi da volantino.
-3. **Coerenza**: si riconosce che la sua scelta di partire è stata buona, e da lì si propone di conoscere un altro servizio. Il servizio nuovo resta un servizio distinto, con costi, commissioni e rischi propri, detti chiaramente nel riepilogo.
-4. **Reciprocità**: prima si offre qualcosa (un riepilogo preparato per lui), poi si chiede.
-5. **Richiesta piccola**: non «vuoi comprare?» ma «te lo mando?» o «5 minuti?». Un sì piccolo è facile da dare.
-6. **Libertà di scelta**: «decidi tu, con calma». Toglie la sensazione di pressione, che fa dire no.
-7. **Riprova sociale, solo se provata**: una frase come «diversi clienti che seguo hanno già affiancato un secondo servizio» si aggiunge SOLO quando il CRM la prova con un suo dato (quanti clienti hanno davvero due servizi attivi, dalle posizioni registrate) e solo sopra una soglia da decidere; senza quel dato resta fuori. Le richieste spontanee dei clienti il CRM non le registra, quindi frasi come «mi chiedono…» non si usano.
+### Principi presi dal metodo (solo le parti oneste)
 
-**Vietato.** Già in vigore: promettere guadagni, urgenza o scarsità finte («ultimi posti», «solo oggi») (`messaggi.py` e filtro di `scrittore.py`), messaggi legati alle perdite (decisione 3 e filtro di `scrittore.py`); in automatico restano sempre la riga STOP e la nota sul rischio, salvo che l'operatore la spenga impostando `GAS_CRM_NOTA_RISCHIO` vuota (nei testi neutri senza numeri non c'è). Regole nuove proposte qui, da approvare: niente leva sulla paura, niente confronti con i numeri di altri clienti. Prima di usarli: controllo dell'esperto di promozione finanziaria (come la regola 9 del §10 di `reports/funnel/piano_editoriale_luca.md`).
+1. **Apertura sicura**: nei primi secondi il cliente deve sentire una persona sicura, preparata, che sa di cosa parla. Si parte dal suo risultato vero, con entusiasmo.
+2. **Le tre certezze**: il cliente compra quando è sicuro di tre cose: il servizio, la persona che glielo propone, l'attività che c'è dietro. Ogni testo ne rinforza almeno una («conosco il tuo conto», «ci credo per il tuo profilo»).
+3. **Domande prima di proporre** (*intelligence gathering*): si chiede che cosa vuole il cliente, così la proposta risponde a un suo bisogno e non a un nostro.
+4. **Soglia d'azione bassa**: il passo chiesto è piccolissimo e senza rischio (una pagina da leggere, 10 minuti al telefono, «se non fa per te chiudiamo lì»).
+5. **Chiusura con due alternative**: «martedì o giovedì?» invece di «ti va?».
+6. **Momento giusto**: subito dopo un risultato positivo (decisione 28).
+
+**Cosa NON si prende dal metodo**: pressione, insistenza, urgenza finta, promesse di guadagno. Lo vietano le regole già in vigore (`messaggi.py`, filtro di `scrittore.py`, decisione 3), le regole sulla promozione finanziaria (controllo dell'esperto, come la regola 9 del §10 di `reports/funnel/piano_editoriale_luca.md`) e la politica di WhatsApp («exert undue pressure»). In fondo il CRM aggiunge sempre la nota sul rischio (salvo che l'operatore la spenga impostando `GAS_CRM_NOTA_RISCHIO` vuota) e la riga STOP. Costi e rischi del servizio nuovo si dicono sempre.
 
 ### Tre testi da rivedere
 
-Segnaposto come nel CRM: {nome}, {periodo} («a novembre» / «questo mese»), {risultato} («hai chiuso a +1.234 €»), {profitto}, {servizio_attuale}, {servizio_nuovo}.
+Segnaposto come nel CRM: {nome}, {periodo} («a novembre» / «questo mese»), {risultato} («hai chiuso a +1.234 €»), {profitto}, {servizio_attuale}, {servizio_nuovo}. Tutti cominciano con «Ciao», anche per la regola di Meta sulle variabili all'inizio (guida, passo 7).
 
-**Testo 1 — primo messaggio (coerenza + reciprocità)**
-> Ciao {nome}! 👋 {periodo} con {servizio_attuale} {risultato}: una bella soddisfazione, e il merito è anche tuo che hai deciso di partire. Dopo un periodo così è un buon momento per conoscere anche un secondo servizio. Se ti va ti preparo un riepilogo di {servizio_nuovo} (come lavora, capitale di partenza, costi e rischi): lo leggi con calma e decidi tu. Te lo mando qui?
+**Testo 1 — apertura sicura, certezze, passo piccolo**
+> Ciao {nome}! {periodo} con {servizio_attuale} {risultato}: bel lavoro, e il merito è anche tuo che ci hai creduto dall'inizio. Ti scrivo per una cosa precisa: c'è un servizio, {servizio_nuovo}, che secondo me fa al caso tuo, e te lo dico perché conosco bene il tuo conto. Non ti chiedo di decidere niente: ti mando una pagina con come funziona, quanto serve per partire, costi e rischi, e la guardi quando vuoi. Te la mando?
 
-(La frase di riprova sociale della leva 7 si aggiunge solo col dato del CRM che la prova.)
+**Testo 2 — una domanda per capire che cosa vuole**
+> Ciao {nome}, ti faccio una domanda veloce, così capisco se ha senso parlartene: preferisci tenere tutto com'è o ti interessa affiancare qualcosa a {servizio_attuale}? Te lo chiedo perché {periodo} {risultato} e {servizio_nuovo} è il passo che propongo a chi è nella tua situazione. Rispondimi anche con una parola e ti dico la mia, senza impegno.
 
-**Testo 2 — secondo messaggio (riepilogo già pronto + due strade)**
-> Ciao {nome}, ho guardato i tuoi numeri: {periodo} {risultato} 💪 Ti ho preparato due righe su come {servizio_nuovo} si affiancherebbe a quello che hai già, con costi e rischi, solo per avere il quadro, senza impegno. Preferisci che te le mandi qui o ne parliamo 5 minuti al telefono?
-
-**Testo 3 — terzo messaggio (diretto e personale)**
-> {nome}, te lo dico da chi segue il tuo conto ogni giorno: {servizio_attuale} sta lavorando bene per te ({profitto} {periodo}). Credo che {servizio_nuovo} possa completarlo, ma prima voglio capire se fa per te. 10 minuti questa settimana? Scegli tu giorno e ora.
+**Testo 3 — chiusura diretta con due alternative**
+> Ciao {nome}, sarò diretto perché ti stimo: ti ho scritto di {servizio_nuovo} perché ci credo davvero per il tuo profilo. Facciamo così: 10 minuti al telefono, ti spiego come funziona, costi e rischi compresi, e se non fa per te me lo dici e chiudiamo lì, nessun problema. Che giorno ti va meglio, martedì o giovedì?
 
 **Come capire quale funziona**: il CRM può segnare per ogni testo quante risposte e quanti «sì» arrivano; dopo qualche settimana si tiene il migliore. Da costruire insieme alla lista.
 
 ## 4. Da decidere insieme
 
 1. I tre testi nuovi e i modelli già in `messaggi.py`: cosa cambiare, cosa togliere. Una volta approvati sono i modelli fissi del CRM e possono andare nella lista; prima dell'approvazione non vanno nella lista e i loro messaggi si approvano uno per uno nella scheda del CRM.
-2. ~~Partire con la A~~: superato il 20-12, l'operatore vuole subito l'invio automatico con l'API di Meta (decisione 34, guida in `guida_whatsapp_api.md`). L'approvazione è a bottoni su Telegram: «Va bene», «Non va bene», «Modifica» (decisione 32).
+2. **Canale** (22-12, decisione 36): A gratuita col tasto Invio dell'operatore; la B a pagamento resta per dopo. Approvazione a bottoni su Telegram (decisione 32).
 3. ~~Nomi su Telegram~~: sì (decisione 33), solo nome e proposta. *Quanti messaggi al giorno: «solo quelli che servono» (decisione 30); la pausa degli scaglioni la sceglie l'agente.*
 4. ~~Verifica della politica di WhatsApp per la B~~: fatta il 20-12 (sezione 2). Restano: il numero da usare (passo 0 della guida) e il testo per chiedere il consenso ai clienti.
