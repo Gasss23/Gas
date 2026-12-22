@@ -1585,12 +1585,15 @@ def _ha_seguito_voce(messaggi: List[Dict[str, Any]]) -> bool:
 # V1 «dalla conversazione al progetto» (sotto-chat di M1, 20-12): a voce il compito in
 # sottofondo parte solo col sì dell'operatore al «Vado?» di Gas. Il sì lo riconosce il codice
 # (lista bianca di parole, frase intera), mai il modello: «sì, ma cambia il passo 2» NON è un sì.
-_DOMANDA_VIA = re.compile(r"\bvado\s*\?", re.IGNORECASE)
+# V-3 bot #542 su 6bd38d67: «Vado?» deve CHIUDERE la parte detta (l'ultima domanda), così il sì
+# non risponde a un'altra domanda fatta dopo
+_DOMANDA_VIA = re.compile(r"\bvado\s*\?[\s\"'»”)]*$", re.IGNORECASE)
+# V-1 bot #542 su 6bd38d67: «perfetto» ed «esatto» da soli sono presa d'atto, non un via
 _PAROLE_SI = frozenset({"sì", "si", "vai", "ok", "okay", "procedi", "fallo", "certo", "parti",
-                        "avanti", "confermo", "perfetto", "esatto", "d'accordo", "daccordo"})
+                        "avanti", "confermo", "d'accordo", "daccordo"})
 # V-2 bot #542 su 8de18abb: niente «grazie» (presa d'atto, non assenso: «ok grazie»)
 _PAROLE_CONTORNO = frozenset({"gas", "jarvis", "ehi", "hey", "ok", "dai", "pure", "va", "bene",
-                              "allora", "sì", "si", "benissimo", "ottimo"})
+                              "allora", "sì", "si", "benissimo", "ottimo", "perfetto", "esatto"})
 _PAROLE_SI_MAX = 6
 VIA_VOCE_MANCANTE = ("Operazione negata: a voce il compito in sottofondo parte solo dopo il "
                      "sì dell'operatore al tuo «Vado?». Adesso NON è partito niente: ripeti in "
@@ -1600,9 +1603,13 @@ VIA_VOCE_MANCANTE = ("Operazione negata: a voce il compito in sottofondo parte s
 def e_si_al_via(testo: Any) -> bool:
     """V1: vero se il messaggio è SOLO un sì (es. «sì», «Gas, vai», «ok procedi», «va bene,
     vai pure»): parole tutte in lista bianca, almeno una di assenso (o «va bene»), al più 6;
-    «grazie» o «bene» da solo non sono un sì. Mai eccezioni."""
+    «grazie», «bene», «perfetto» o «esatto» da soli non sono un sì, né una frase con «?» o
+    cifre. Mai eccezioni."""
     try:
-        parole = re.findall(r"[a-zàèéìòù']+", str(testo or "").lower().replace("’", "'"))
+        testo = str(testo or "")
+        if re.search(r"[?\d]", testo):  # V-1 bot #542: «Sì?» è una domanda, «Sì, 2» una scelta
+            return False
+        parole = re.findall(r"[a-zàèéìòù']+", testo.lower().replace("’", "'"))
         if not parole or len(parole) > _PAROLE_SI_MAX:
             return False
         return (all(p in _PAROLE_SI or p in _PAROLE_CONTORNO for p in parole)
@@ -1629,7 +1636,7 @@ def chiede_il_via(storia: Any) -> bool:
                 # R-1047S-1: conta solo la parte detta a voce (prima della riga vuota): un
                 # «Vado?» nel dettaglio a schermo non è stato chiesto all'operatore
                 detta = re.split(r"\n[ \t]*\n", testo, maxsplit=1)[0]
-                return bool(_DOMANDA_VIA.search(detta))
+                return bool(_DOMANDA_VIA.search(detta.strip()))
             return False
         return False
     except Exception:

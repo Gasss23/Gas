@@ -13555,7 +13555,11 @@ try:
                                                        "non vai", "", None, "sì " * 7,
                                                        # V-2 bot #542 su 8de18abb
                                                        "ok grazie", "perfetto, grazie", "bene",
-                                                       "allora va bene grazie", "ottimo"))
+                                                       "allora va bene grazie", "ottimo",
+                                                       # V-1 bot #542 su 6bd38d67
+                                                       "sì?", "Ok?", "sì, 2", "vai 3",
+                                                       "perfetto", "esatto"))
+              and gas.e_si_al_via("perfetto, vai") and gas.e_si_al_via("esatto, procedi")
               and gas.e_si_al_via("va bene") and gas.e_si_al_via("allora va bene")
               and gas.chiede_il_via([{"role": "assistant", "content": "A, B. Vado?", gas.CHIAVE_DETTO_A_VOCE: True}])
               # V-2 bot #542: un «Vado?» scritto in un turno a testo (senza il segno) non conta
@@ -13568,7 +13572,14 @@ try:
                                           "content": "Ti leggo i risultati?\n\nDettaglio. Vado?"}])
               and gas.chiede_il_via([{"role": "assistant", gas.CHIAVE_DETTO_A_VOCE: True,
                                       "content": "Passo 1, passo 2. Vado?\n\nDettaglio."}])
-              and not gas.chiede_il_via(None))
+              and not gas.chiede_il_via(None)
+              # V-3 bot #542 su 6bd38d67: «Vado?» deve essere l'ultima domanda della parte detta
+              and not gas.chiede_il_via([{"role": "assistant", gas.CHIAVE_DETTO_A_VOCE: True,
+                                          "content": "Faccio X. Vado? O prima ti mando la lista?"}])
+              and gas.chiede_il_via([{"role": "assistant", gas.CHIAVE_DETTO_A_VOCE: True,
+                                      "content": "Faccio X. Vado?  "}])
+              and gas.chiede_il_via([{"role": "assistant", gas.CHIAVE_DETTO_A_VOCE: True,
+                                      "content": "Faccio X. «Vado?»"}]))
         # f) V-1 bot #542 su 1d047e8d: un turno di seguito (senza «Hey Jarvis») tra il «Vado?»
         # e il sì. Il seguito rivolto a Gas entra nella storia (registra_seguito, chiamato dal
         # server): il modello vede il piano cambiato nel seguito, il via vale per quel «Vado?»
