@@ -6,7 +6,7 @@
 
 ## §0 DECISIONI UMANE RICHIESTE
 
-1. Un «sì» nel seguito (senza «Hey Jarvis») deve poter avviare il compito? Oggi no (nel seguito nessuno strumento, R-675-1-M2): cambio di sicurezza.
+1. Decisione di M1 per delega (22-12), che l'operatore può bocciare: un «sì» nel seguito subito dopo un «Vado?» detto a voce avvierà il compito anche senza «Hey Jarvis» (solo piani V1, azioni gravi alla firma, via che scade alla chiusura del seguito). Da costruire in una fetta dopo la #542.
 2. Merge della PR #542 secondo CLAUDE.md §10 (M1, con secondo passaggio se lo ritiene fetta di sicurezza: tocca il consenso al via).
 3. Dopo il merge, sul Mac: `git pull` in `~/Gas`, riavvio del server voce e del bot Telegram.
 
@@ -31,7 +31,7 @@ Decisione presa (M1 su delega dell'operatore, 21-12): a voce anche i compiti a o
 
 ## §2 GIT DIFF --STAT (sessione)
 
-BASE = bb472038 (main dopo il secondo merge di main nel ramo, 4ed5872b).
+BASE = e57012d0 (main dopo il terzo merge di main nel ramo, dopo la #543).
 
 ```
  .claude/agents/memoria_revisore.md |  13 +++++++++++++

@@ -2,7 +2,7 @@
 
 ## DECISIONI UMANE RICHIESTE
 
-1. Un «sì» detto nel seguito (subito dopo «Vado?», senza ripetere «Hey Jarvis») deve poter avviare il compito? Oggi no: nel seguito Gas non ha strumenti (scelta di sicurezza R-675-1-M2) e risponde di ridirlo con «Hey Jarvis, vai». Cambiarlo è un cambio di sicurezza.
+1. Decisione di M1 per delega (22-12), che l'operatore può bocciare: un «sì» nel seguito subito dopo un «Vado?» detto a voce avvierà il compito anche senza «Hey Jarvis» (solo piani V1, azioni gravi alla firma Telegram, via che scade alla chiusura del seguito). Da costruire in una fetta dopo la #542.
 2. Merge della PR #542 secondo CLAUDE.md §10 (tocca il kernel e il server voce, e il consenso al via).
 3. Dopo il merge, sul Mac: `git pull` in `~/Gas`, riavvio del server voce e del bot Telegram.
 
