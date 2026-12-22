@@ -17,14 +17,15 @@ L'operatore dice che Gas a voce ci mette «troppi troppi secondi». Misura dal M
    - il system prompt di Gas va in testa all'ingresso, nel blocco `<sistema_gas_CODICE>`. Il motivo: cambia a ogni turno, per il pin della memoria e per l'ora nell'istruzione del turno;
    - il processo pronto si butta in quattro casi: se cambiano strumenti, modello o comando; dopo `GAS_CLAUDE_PRONTO_SEC` secondi (600 di default); all'uscita del programma; se la chiamata si rompe;
    - se il processo pronto muore senza risposta, si fa un solo tentativo a freddo;
-   - `GAS_CLAUDE_PRONTO=0` lo spegne. Il testo scritto (Telegram, terminale) non cambia.
+   - `GAS_CLAUDE_PRONTO=0` spegne tutto: la voce torna com'era prima. Una CLI che rifiuta `--input-format` fa tornare da sola all'ingresso di testo. Il testo scritto (Telegram, terminale) non cambia.
 3. **Risultato nel cloud**: primo testo da 1,9–2,2 s a 1,55–1,8 s; `fuori_cli` da 0,7–0,9 s a 0,2–0,3 s. Round-trip con una chiamata a strumento sul processo pronto: OK. Sul Mac l'avvio pesa di più (M1, 11 nov: 6,5–7,7 s contro 2,4–2,9 nel cloud), quindi lì il guadagno atteso è maggiore. Va misurato col log `tempi claude-cli`, campi `pronto=si` e `fuori_cli`.
-4. **Test**: `tests/test_unit_claude_cli.py` 97 passed (20 nuovi, con un `claude` finto ma vero processo). Kernel `python tests/test_unit_kernel.py`: 1445 PASS, 0 FAIL. Suite voce + dotenv: 486 passed.
-5. **Revisore**: #1071-L e #1072-L APPROVATO CON RISERVE (3 riserve basse, tutte chiuse nel ramo); #1073-L APPROVATO; #1076-L APPROVATO sulle correzioni del bot.
+4. **Test**: `tests/test_unit_claude_cli.py` 107 passed (30 nuovi, con un `claude` finto ma vero processo). Kernel `python tests/test_unit_kernel.py`: 1445 PASS, 0 FAIL. Suite voce + dotenv: 486 passed.
+5. **Revisore**: #1071-L e #1072-L APPROVATO CON RISERVE (3 riserve basse, tutte chiuse nel ramo); #1073-L APPROVATO; #1076-L e #1077-L APPROVATO sulle correzioni del bot.
 6. **Bot su 4f7ec7d3**: APPROVATO CON RISERVE, sole basse e una cosmetica. Correzioni:
    - V-1: ora `GAS_CLAUDE_PRONTO=0` riporta la voce identica a prima;
    - V-3 e V-4: commenti corretti;
-   - V-2: sonde d'iniezione sul modello vero, 12 su 12 resistite in tutte e due le disposizioni.
+   - V-2: sonde d'iniezione sul modello vero, 12 su 12 resistite in tutte e due le disposizioni (`reports/sonde_iniezione_voce.md` e `.py`, si possono rilanciare);
+   - secondo giro del bot: ripiego automatico se la CLI rifiuta `--input-format`.
 7. **Bacheca**: una riga sui file toccati. `modules/voice/server.py` e `gas.py` restano fuori, perché sono della PR #542 della chat voce.
 
 ## Da fare dopo il merge (li esegue M1 sul Mac)

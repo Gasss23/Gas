@@ -28,15 +28,19 @@
 
 ## §2 GIT DIFF --STAT (sessione)
 
+`git diff --stat` dalla base su main; per `reports/handoff.md` i conteggi sono «n/d», perché il file cambia nel commit che lo contiene.
+
 ```
- .claude/agents/memoria_revisore.md |   4 +
- brains/claude_cli.py               | 288 ++++++++++++++++++++++++++++++++---
+ .claude/agents/memoria_revisore.md |   6 +
+ brains/claude_cli.py               | 343 +++++++++++++++++++++++++++++++---
  reports/bacheca.md                 |   1 +
- reports/diff_sessione.md           |  ++--
- reports/handoff.md                 |  ++--
+ reports/diff_sessione.md           |  26 ++-
+ reports/handoff.md                 | n/d
+ reports/sonde_iniezione_voce.md    |  27 +++
+ reports/sonde_iniezione_voce.py    |  29 +++
  reports/stato_progetto.md          |   2 +
- reports/ultimo_report.md           |  ++--
- tests/test_unit_claude_cli.py      | 279 +++++++++++++++++++++++++++++++++++
+ reports/ultimo_report.md           |  93 ++++-----
+ tests/test_unit_claude_cli.py      | 373 +++++++++++++++++++++++++++++++++++++
 ```
 
 ---
@@ -44,7 +48,9 @@
 ## §3 GIT LOG --ONELINE (sessione)
 
 ```
-(commit dei report del quarto giro: questo)
+(report del quinto giro: questo)
+ba7a610 fix(voce): ripiego automatico se la CLI rifiuta --input-format (V-1 bot #545, 2° giro)
+7b96a82 docs(report): handoff col quarto giro del revisore e le riserve del bot su #545
 90dae9e fix(voce): GAS_CLAUDE_PRONTO=0 riporta la voce com'era; commenti (V-1, V-3, V-4 bot #545)
 4f7ec7d docs(report): latenza voce fetta 1, handoff, stato e memoria del revisore #1073-L
 33c7ec6 perf(voce): processo claude -p pronto prima della chiamata (latenza voce)
@@ -153,11 +159,40 @@ Quarto giro (#1076-L) sul diff staged di `claude/voce-latenza-pronto`: 2 file, +
 
 La riga #1076-L è in coda a `/home/user/Gas/.claude/agents/memoria_revisore.md`. Come chiesto dal coordinatore, non l'ho committata.
 
+Review #1077-L (quinto giro, ripiego se la CLI rifiuta `--input-format`):
+
+## VERDETTO: APPROVATO
+
+Quinto giro (#1077-L) sul diff staged di `claude/voce-latenza-pronto`: 2 file, +116/−5, sha256 `d7f3085e…`. Il giro corregge la V-1 del bot sul secondo head della #545. `tests/test_unit_claude_cli.py` dà 107 passed.
+
+**Elementi del diff esaminati**
+
+1. `brains/claude_cli.py:313` (righe 313-325): `_RIFIUTO_INGRESSO` e `_ingresso_rifiutato`. Il rifiuto si riconosce solo con codice d'uscita diverso da zero e solo dallo stderr della CLI.
+   - **Rischio esaminato:** falsi positivi o una regex esponenziale (ReDoS).
+   - **Esito: ok.** Le regex sono lineari: classi semplici, `[^\n]{0,80}?` limitato, nessun quantificatore annidato. Lo stderr lo scrive la CLI, non il contenuto del modello, che esce su stdout.
+   - **Test:** casi positivi e negativi parametrizzati e una prova di tempo lineare in `tests/test_unit_claude_cli.py:1159` e `tests/test_unit_claude_cli.py:1164`.
+2. `brains/claude_cli.py:805` (righe 805-824): un solo ciclo per i ripieghi di `--effort` e di `--input-format`.
+   - **Rischio esaminato:** un ciclo che non finisce o che riprova la stessa opzione.
+   - **Esito: ok.** Ogni ripiego toglie la sua opzione dal comando seguente: `_effort_non_supportato` per l'effort, `ingresso_voce = False` per l'ingresso. Così la stessa condizione non può ripresentarsi e si fanno al massimo 2 nuovi tentativi.
+   - **Ripiego dell'ingresso:** riscrive il file di sistema con il system prompt di Gas (`_sistema` con `ingresso_voce` falso), rimette lo stdin di testo senza il blocco e spegne il pronto, quindi `_prepara_pronto` non avvia nulla.
+   - **Mutanti uccisi su una copia dell'albero staged:** con `ingresso_voce` non spento falliscono 2 test; con un solo giro di ripiego fallisce il ripiego doppio.
+3. `brains/claude_cli.py:737`: i client nuovi nascono con `ingresso_voce` falso dopo il rifiuto, tramite il flag di classe.
+   - **Rischio esaminato:** un flag che sopravvive tra i test o resta acceso per sempre.
+   - **Esito: ok.** I test lo rimettono a posto con `monkeypatch.setattr` (`tests/test_unit_claude_cli.py:1117`). In produzione resta acceso fino al riavvio di Gas, come l'effort: dopo un aggiornamento di Claude Code serve riavviare il servizio voce.
+   - **Invarianti intatte:** stesso modello, nessuno strumento di Claude, nessun modello minore. Il codice è riusato nel nuovo tentativo come nel ripiego dell'effort, ma il processo rifiutato non ha letto l'ingresso.
+
+**Rischi esclusi esplicitamente**
+- Non ho verificato il testo esatto con cui una CLI vecchia rifiuta `--input-format`: non ho in questo ambiente una versione vecchia di Claude Code, quindi le regex sono provate solo su stringhe scritte nei test.
+- `stima_minima` resta calcolata sull'ingresso stream-json di prima: riguarda solo la stima, non la correttezza.
+- Le sonde d'iniezione in `reports/` sono fuori da questo diff e non le ho riviste.
+
+La riga #1077-L è in coda a `/home/user/Gas/.claude/agents/memoria_revisore.md`. Come chiesto dal coordinatore, non l'ho committata.
+
 ---
 
 ## §5 DELTA TEST DEL MOTORE
 
-- `tests/test_unit_claude_cli.py`: da 77 a 97 passed (20 nuovi).
+- `tests/test_unit_claude_cli.py`: da 77 a 107 passed (30 nuovi).
 - `python tests/test_unit_kernel.py`: 1445 PASS, 0 FAIL, invariato.
 - Suite voce + dotenv + claude_cli: 486 passed.
 
@@ -170,6 +205,8 @@ Da leggere sulla PR dopo il push (unit-suite, handoff-check, verifica-bot).
 ---
 
 ## §7 RISERVE APERTE
+
+- Bot su 7b96a821 (verifica-bot success, APPROVATO CON RISERVE): V-1 BASSA (nessun ripiego se la CLI rifiuta `--input-format`), corretta in ba7a610; V-2 BASSA (sonde non riproducibili), ora in `reports/sonde_iniezione_voce.py` e `.md`; V-3 COSMETICA (descrizione della PR indietro), aggiornata.
 
 - Bot su 4f7ec7d3 (verifica-bot success, APPROVATO CON RISERVE): V-1 BASSA (`GAS_CLAUDE_PRONTO=0` spegneva solo il pre-avvio), V-3 BASSA (commento della riprova), V-4 COSMETICA (misure), tutte corrette in 90dae9e; V-2 BASSA (nessuna prova avversaria): sonde d'iniezione vere sul modello, 12/12 resistite in tutte e due le disposizioni.
 
