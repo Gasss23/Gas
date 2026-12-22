@@ -4431,3 +4431,115 @@ def test_rilevatore_a_fasi_sfalsate(monkeypatch):
     for f in range(1, 4):
         rit = f * a.BLOCCO // 4
         assert list(visti[f][-1][:rit]) == [0] * rit
+
+
+# ── Latenza voce (22 dic): suono locale «ho sentito» a fine richiesta ──
+
+def test_sentito_suona_prima_dell_invio_a_ogni_turno():
+    ordine = []
+    f = Finti()
+    invia_vero = f.invia
+    f.invia = lambda wav: (ordine.append("invio"), invia_vero(wav))[1]
+    asc = f.ascolto(iter([]), sentito=lambda: ordine.append("sentito"))
+    assert asc.turno([VOCE] * 3) is True
+    assert asc.turno([VOCE] * 3, seguito=True) is True
+    assert ordine == ["sentito", "invio", "sentito", "invio"]
+
+
+def test_sentito_rotto_non_ferma_la_richiesta(caplog):
+    def rotto():
+        raise OSError("afplay assente")
+    f = Finti()
+    asc = f.ascolto(iter([]), sentito=rotto)
+    with caplog.at_level(logging.WARNING):
+        assert asc.turno([VOCE] * 3) is True
+    assert len(f.inviati) == 1 and "ho sentito" in caplog.text and "afplay assente" not in caplog.text
+
+
+def test_sentito_spento_di_default_nel_costruttore():
+    f = Finti()
+    assert f.ascolto(iter([])).sentito() is None
+
+
+@pytest.mark.parametrize("valore", ["0", "no", "OFF", " spento ", "false"])
+def test_suono_sentito_spento(valore):
+    assert a.suono_sentito(valore) is None
+
+
+def test_suono_sentito_nome_percorso_e_valori_non_validi(tmp_path, monkeypatch):
+    monkeypatch.setattr(a, "_SUONI_SISTEMA", str(tmp_path))
+    (tmp_path / "Pop.aiff").write_bytes(b"x")
+    (tmp_path / "Morse.aiff").write_bytes(b"x")
+    assert a.suono_sentito("") == str(tmp_path / "Pop.aiff")       # predefinito
+    assert a.suono_sentito("Morse") == str(tmp_path / "Morse.aiff")
+    assert a.suono_sentito("Assente") is None                      # file che non c'è
+    assert a.suono_sentito("../Pop") is None                       # niente percorsi relativi
+    assert a.suono_sentito("Pop.aiff/../x") is None
+    assert a.suono_sentito(str(tmp_path / "Pop.aiff")) == str(tmp_path / "Pop.aiff")
+    assert a.suono_sentito(str(tmp_path / "manca.aiff")) is None
+    monkeypatch.setenv("GAS_ASCOLTO_SENTITO", "Morse")
+    assert a.suono_sentito() == str(tmp_path / "Morse.aiff")
+
+
+def test_suono_sentito_file_mancante_dice_perche(caplog):
+    with caplog.at_level(logging.WARNING):
+        assert a.suono_sentito("/non/esiste.aiff") is None
+    assert "/non/esiste.aiff" in caplog.text and "non trovato" in caplog.text
+
+
+def test_suona_senza_aspettare_torna_subito_e_ferma_afplay(tmp_path, monkeypatch):
+    """Il suono parte e la funzione torna senza aspettarlo; dopo SENTITO_MAX_S afplay si
+    ferma (qui un afplay finto che non finisce mai)."""
+    finto = tmp_path / "afplay"
+    finto.write_text("#!/bin/sh\necho \"$@\" > \"$(dirname \"$0\")/args\"\nexec sleep 30\n")
+    finto.chmod(0o755)
+    monkeypatch.setenv("PATH", f"{tmp_path}{os.pathsep}{os.environ['PATH']}")
+    monkeypatch.setattr(a, "SENTITO_MAX_S", 0.5)
+    t = time.monotonic()
+    a.suona_senza_aspettare("/x/Pop.aiff")
+    assert time.monotonic() - t < 0.4
+    for _ in range(100):
+        if (tmp_path / "args").exists():
+            break
+        time.sleep(0.02)
+    assert (tmp_path / "args").read_text().split() == ["-v", a.SENTITO_VOLUME, "/x/Pop.aiff"]
+    for _ in range(100):
+        vivi = [th for th in threading.enumerate() if th.name == "gas-sentito"]
+        if not vivi:
+            break
+        time.sleep(0.05)
+    assert not vivi  # il thread ha fermato afplay ed è finito
+
+
+def test_sentito_dall_ambiente(monkeypatch, tmp_path):
+    monkeypatch.setenv("GAS_ASCOLTO_SENTITO", "0")
+    chiamati = []
+    monkeypatch.setattr(a, "suona_senza_aspettare", chiamati.append)
+    a.sentito_dall_ambiente()()
+    assert chiamati == []
+    suono = tmp_path / "s.aiff"
+    suono.write_bytes(b"x")
+    monkeypatch.setenv("GAS_ASCOLTO_SENTITO", str(suono))
+    a.sentito_dall_ambiente()()
+    assert chiamati == [str(suono)]
+
+
+@pytest.mark.parametrize("valore", ["1", "on", "si", "sì", "YES", "true", "acceso"])
+def test_suono_sentito_acceso_vale_il_pop(valore, tmp_path, monkeypatch):
+    """V-2 ve #546: come le altre variabili dell'ascolto, 1/on/si… accendono (Pop)."""
+    monkeypatch.setattr(a, "_SUONI_SISTEMA", str(tmp_path))
+    (tmp_path / "Pop.aiff").write_bytes(b"x")
+    assert a.suono_sentito(valore) == str(tmp_path / "Pop.aiff")
+
+
+def test_main_passa_il_suono_sentito_ad_ascolto(monkeypatch, tmp_path):
+    """V-3 ve/bot #546: main collega davvero GAS_ASCOLTO_SENTITO ad Ascolto."""
+    chiamati = []
+    monkeypatch.setattr(a, "suona_senza_aspettare", chiamati.append)
+    suono = tmp_path / "s.aiff"
+    suono.write_bytes(b"x")
+    k = _main_finto(monkeypatch, tmp_path, {"GAS_ASCOLTO_SENTITO": str(suono)})
+    k["sentito"]()
+    assert chiamati == [str(suono)]
+    k = _main_finto(monkeypatch, tmp_path, {"GAS_ASCOLTO_SENTITO": "0"})
+    assert k["sentito"]() is None

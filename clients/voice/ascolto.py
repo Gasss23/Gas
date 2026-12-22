@@ -61,6 +61,12 @@ Variabili d'ambiente (lette anche da .env nella root di Gas):
     GAS_ASCOLTO_SILENZIO   — secondi di silenzio che chiudono la richiesta (default 0.8)
     GAS_ASCOLTO_INTERRUZIONE — 0 = la parola non interrompe Gas mentre parla (default 1)
     GAS_ASCOLTO_CONFERMA   — 0 = dopo la parola solo il bip, senza «Sì, signore?» (default 1)
+    GAS_ASCOLTO_SENTITO    — suono locale «ho sentito» a fine richiesta, prima dell'invio:
+                             vuoto o 1/on/si/yes/true = Pop (default); 0/no/off/false/spento =
+                             spento; un nome
+                             semplice ([A-Za-z0-9_-]) di /System/Library/Sounds oppure un
+                             percorso assoluto. Valore non valido o file mancante → spento,
+                             con una riga nel log
     GAS_ASCOLTO_SOGLIA_INTERRUZIONE — soglia della parola mentre Gas parla, 0-1 (default 0.8;
                              con la verifica della voce attiva: la soglia della parola)
     GAS_ASCOLTO_BLOCCHI_INTERRUZIONE — blocchi di fila per interrompere Gas, 1-5 (default 3;
@@ -265,6 +271,15 @@ RIPRODUZIONE_MAX_S = 600.0   # una frase non suona più di così (come il vecchi
 BUONI_PER_AZZERARE = 125     # blocchi buoni di fila (10 s) prima di dire «di nuovo a posto»
 _BIP_OK = "/System/Library/Sounds/Tink.aiff"
 _BIP_ERRORE = "/System/Library/Sounds/Basso.aiff"
+# Latenza voce (22 dic, M1: «troppi secondi» prima della risposta): appena la richiesta è
+# chiusa (cioè dopo GAS_ASCOLTO_SILENZIO di silenzio, 0,8 s di default) suona in locale un
+# suono breve «ho sentito», senza aspettare server né cervello, così l'operatore sa subito che
+# Gas sta rispondendo. GAS_ASCOLTO_SENTITO: vuoto = Pop; 0/no
+# = spento; un nome dei suoni di sistema (Tink, Pop, Morse…) o un percorso assoluto.
+_SUONI_SISTEMA = "/System/Library/Sounds"
+SENTITO_PREDEFINITO = "Pop"
+SENTITO_VOLUME = "0.5"       # afplay -v: metà volume, è solo un cenno
+SENTITO_MAX_S = 3.0          # il suono non dura più di così (poi afplay si ferma)
 _HOST_LOCALI = ("127.0.0.1", "localhost", "::1")
 
 # Fetta 39 (chat Mani, richiesta di M1): risposta «a pezzi» del server voce (righe JSON
@@ -453,7 +468,8 @@ class Ascolto:
                  dorme: Callable[[float], None] = time.sleep,
                  blocchi_parola: int = 1, coda_eco_s: float = 0.0,
                  subito_s: float = 0.0,
-                 blocchi_interruzione: Optional[int] = None) -> None:
+                 blocchi_interruzione: Optional[int] = None,
+                 sentito: Callable[[], None] = lambda: None) -> None:
         self.blocchi = blocchi
         self.rilevatore = rilevatore
         self.invia = invia
@@ -481,6 +497,8 @@ class Ascolto:
         self.soglia_interruzione = soglia_interruzione
         # Fetta 42: l'audio di «Sì, signore?» (None = non pronto o spento → bip)
         self.conferma = conferma
+        # latenza voce: suono locale «ho sentito» a fine richiesta (main: GAS_ASCOLTO_SENTITO)
+        self.sentito = sentito
         self.dorme = dorme
         self.interrotto = False   # l'ultimo turno è stato interrotto dalla parola
         # Fetta 43 parte 2: i turni di seguito vanno al server con X-Gas-Seguito: 1
@@ -780,6 +798,10 @@ class Ascolto:
         # (invio, server, prima frase pronta). Solo una riga INFO nel log dell'ascolto, per
         # misurare dal vero sul Mac dove si perde tempo; non cambia il comportamento.
         t0 = time.monotonic()
+        try:
+            self.sentito()  # subito, prima di server e cervello: «ho sentito»
+        except Exception as e:  # §9: senza suono la richiesta parte lo stesso
+            log.warning("suono «ho sentito» non riprodotto (%s)", type(e).__name__)
         try:
             esito = (self.invia_seguito if seguito else self.invia)(in_wav(blocchi))
             ok, risposta, motivo = esito[0], esito[1], esito[2]
@@ -1416,6 +1438,54 @@ def riproduci_afplay(audio: bytes) -> RiproduzioneAfplay:
     return RiproduzioneAfplay(audio)
 
 
+def suono_sentito(valore: Optional[str] = None) -> Optional[str]:
+    """Il file del suono «ho sentito» da GAS_ASCOLTO_SENTITO, o None se spento o assente.
+    Un nome vale solo se è un nome semplice (lettere, cifre, trattini): niente percorsi
+    relativi; un percorso deve essere assoluto e un file che esiste."""
+    v = (os.environ.get("GAS_ASCOLTO_SENTITO", "") if valore is None else valore).strip()
+    if v.lower() in ("0", "no", "off", "false", "spento"):
+        return None
+    # V-2 ve #546: «acceso» come nelle altre variabili dell'ascolto (1/0) vale il Pop
+    if not v or v.lower() in ("1", "on", "si", "sì", "yes", "true", "acceso"):
+        v = SENTITO_PREDEFINITO
+    if os.path.isabs(v):
+        percorso = v
+    elif re.fullmatch(r"[A-Za-z0-9_-]{1,40}", v):
+        percorso = os.path.join(_SUONI_SISTEMA, f"{v}.aiff")
+    else:
+        log.warning("GAS_ASCOLTO_SENTITO non valido: suono «ho sentito» spento")
+        return None
+    if not os.path.isfile(percorso):
+        # R-1074L-3: il motivo nel log (il valore lo sceglie l'operatore, niente segreti)
+        log.warning("suono «ho sentito»: file %s non trovato, suono spento", percorso)
+        return None
+    return percorso
+
+
+def suona_senza_aspettare(percorso: str) -> None:
+    """Fa partire afplay e torna SUBITO (la richiesta parte intanto). Un thread lo aspetta
+    al più SENTITO_MAX_S e poi lo ferma, così non restano processi."""
+    proc = subprocess.Popen(["afplay", "-v", SENTITO_VOLUME, percorso],
+                            stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+
+    def aspetta() -> None:
+        try:
+            proc.wait(timeout=SENTITO_MAX_S)
+        except subprocess.TimeoutExpired:
+            proc.kill()
+            proc.wait()
+    threading.Thread(target=aspetta, name="gas-sentito", daemon=True).start()
+
+
+def sentito_dall_ambiente() -> Callable[[], None]:
+    """Il callable da dare ad Ascolto: suona il suono «ho sentito», o non fa niente."""
+    percorso = suono_sentito()
+    if percorso is None:
+        log.info("suono «ho sentito» spento")
+        return lambda: None
+    return lambda: suona_senza_aspettare(percorso)
+
+
 def bip_di_sistema(tipo: str) -> None:
     suono = _BIP_OK if tipo == "ok" else _BIP_ERRORE
     if os.path.exists(suono):
@@ -1910,6 +1980,7 @@ def main() -> int:
                 conferma = Conferma(lambda: scarica_conferma(url, sessione))
             except Exception as e:  # §9 (R-671-5): senza conferma resta il bip
                 log.warning("conferma non avviata (%s): solo bip", type(e).__name__)
+        sentito = sentito_dall_ambiente()
         log.info("ascolto pronto: parola «%s», server %s", descrivi_modello(chiesto, usato), url)
         log.info("verifica della voce: %s", verifica.descrivi())
         regolazioni = _regolazioni(verifica, modello)
@@ -1922,7 +1993,7 @@ def main() -> int:
                         svuota=mic.svuota, azzera_rilevatore=azzera,
                         coda_eco_s=CODA_ECO_S, subito_s=SUBITO_S,
                         invia_seguito=invia_seguito, conferma=conferma,
-                        **regolazioni).gira()
+                        sentito=sentito, **regolazioni).gira()
             except Exception as e:  # §9: microfono staccato o simili → si riprova
                 log.warning("microfono non disponibile (%s): riprovo tra %d s",
                             type(e).__name__, int(RIPROVA_MICROFONO_S))
