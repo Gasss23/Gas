@@ -11,7 +11,7 @@
 3. Prove con la CLI vera:
    - dopo la correzione, 16 prove su 16 senza fuga;
    - una copia di file con `@property` e `@mario_rossi` resta giusta.
-4. Test: `tests/test_unit_claude_cli.py` 89 passed (12 nuovi); con `test_unit_crm.py` 340 passed; kernel 1445 PASS, 0 FAIL.
+4. Test: `tests/test_unit_claude_cli.py` 89 passed (12 nuovi); con `test_unit_crm.py` 342 passed; kernel 1445 PASS, 0 FAIL.
 5. Revisore: #1080-L APPROVATO CON RISERVE (R-1080L-1 MEDIA: il modello poteva ricopiare la «＠», chiusa); #1083-L APPROVATO.
 
 ## Decisione dell'operatore

@@ -117,7 +117,7 @@
 ## PR aperte
 
 - **#534** (`claude/mac-comandi-gabbia`, sotto-chat di M1, 19-21 dicembre): proposta scritta, senza codice, `reports/proposta_comandi_mac.md`; decisioni dell'operatore del 20-12 nel §8 (decisione 16 qui sotto). Verdetto del bot APPROVATO CON RISERVE, solo basse; la cronologia dei giri del bot è nell'handoff. Requisiti per le fette nel §8: modalità «solo elenco» del proxy con tetti suoi (V-1 del bot su e0e01a20), push e PR di notte col tetto di R10 (V-3). Note basse per la fetta 2 (bot su f71dceea): chi toglie la cartella vuota della copia. Merge: M1 (merge autonomo esteso).
-- **(nuova, `claude/cli-ingresso-inerte`, sotto-chat latenza voce, 22-12)**: FETTA DI SICUREZZA. Ingresso di `claude -p` reso inerte («@» a inizio parola → «＠»), preesistente, trovato dalla verifica esterna sulla #545. Revisore #1080-L (una MEDIA, poi chiusa) e #1083-L APPROVATO. Merge: lo decide l'operatore dopo il secondo passaggio nella chat claude.ai (CLAUDE.md §3-E).
+- **#548** (`claude/cli-ingresso-inerte`, sotto-chat latenza voce, 22-12): FETTA DI SICUREZZA. Ingresso di `claude -p` reso inerte («@» a inizio parola → «＠»), preesistente, trovato dalla verifica esterna sulla #545. Revisore #1080-L (una MEDIA, poi chiusa) e #1083-L APPROVATO. Merge: lo decide l'operatore dopo il secondo passaggio nella chat claude.ai (CLAUDE.md §3-E). Verifica esterna (https://github.com/Gasss23/Gas/pull/548#issuecomment-7952538900) APPROVATO CON RISERVE, aperta V-1 BASSA: in uscita ogni «＠» torna «@», anche quella che c'era già nel dato (limite dichiarato, nessun impatto di sicurezza).
 - **#542, #543**: aperte su GitHub (verificato via API il 21-12), di altre chat; dettagli nei loro rami.
 - **#413** (codex) sito TradeGasFX, solo documenti, ferma da novembre.
 

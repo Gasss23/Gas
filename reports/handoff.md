@@ -41,7 +41,8 @@
 `git log --oneline` dalla base, più il commit che contiene questo handoff.
 
 ```
-(questo commit) docs(report): fetta di sicurezza, ingresso di claude -p reso inerte
+(questo commit) docs(report): riserve della verifica esterna (#548)
+afd813d1 docs(report): fetta di sicurezza, ingresso di claude -p reso inerte
 9b962b0e fix(cervello): ingresso di claude -p reso inerte («@» a inizio parola)
 ```
 
@@ -125,7 +126,7 @@ R-1080L-1 (il modello che ricopia «＠» in uscita) è chiusa in tutte e due le
 
 ## §5 DELTA TEST DEL MOTORE
 
-- `tests/test_unit_claude_cli.py`: da 77 a 89 passed (12 nuovi). Con `tests/test_unit_crm.py`: 340 passed.
+- `tests/test_unit_claude_cli.py`: da 77 a 89 passed (12 nuovi). Con `tests/test_unit_crm.py`: 342 passed (conteggio della verifica esterna, V-3).
 - `python tests/test_unit_kernel.py`: 1445 PASS, 0 FAIL (invariato).
 
 ---
@@ -137,6 +138,11 @@ Da leggere sulla PR dopo il push.
 ---
 
 ## §7 RISERVE APERTE
+
+- Verifica esterna su afd813d1 (https://github.com/Gasss23/Gas/pull/548#issuecomment-7952538900, APPROVATO CON RISERVE):
+  - V-1 BASSA: in uscita anche una «＠» che c'era già nel dato diventa «@». Limite dichiarato, nello stato;
+  - V-2 BASSA: posizione del conflitto con la #545, corretta in bacheca;
+  - V-3 COSMETICA: 342 e #548, corretti.
 
 - Nessuna riserva aperta del revisore: R-1080L-1 MEDIA è chiusa in #1083-L.
 - Limite: prove fatte solo con la CLI del cloud (2.1.354 e 2.1.355), non con quella del Mac.
