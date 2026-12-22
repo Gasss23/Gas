@@ -22,15 +22,17 @@
 
 ## §2 GIT DIFF --STAT (sessione)
 
+`git diff --stat e57012d..HEAD`; per `reports/handoff.md` i conteggi sono «n/d», perché il file cambia nel commit che lo contiene.
+
 ```
- .claude/agents/memoria_revisore.md |   2 +
- clients/voice/ascolto.py           |  67 ++++++++-
- reports/bacheca.md                 |   1 +
- reports/diff_sessione.md           |  ++--
- reports/handoff.md                 |  ++--
- reports/stato_progetto.md          |   2 +
- reports/ultimo_report.md           |  ++--
- tests/test_unit_voce_ascolto.py    |  91 ++++++++++++
+ .claude/agents/memoria_revisore.md |  4 ++
+ clients/voice/ascolto.py           | 72 +++++++++++++++++++++++++++++-
+ reports/bacheca.md                 |  1 +
+ reports/diff_sessione.md           | 24 ++++------
+ reports/handoff.md                 | n/d
+ reports/stato_progetto.md          |  2 +
+ reports/ultimo_report.md           | 77 +++++++-------------------------
+ tests/test_unit_voce_ascolto.py    | 91 ++++++++++++++++++++++++++++++++++++++
 ```
 
 ---
@@ -38,7 +40,9 @@
 ## §3 GIT LOG --ONELINE (sessione)
 
 ```
-(commit dell'handoff: questo)
+(handoff aggiornato: questo)
+8cf0499 docs(voce): GAS_ASCOLTO_SENTITO nell'elenco delle variabili; #546 nello stato (V-2, V-3 bot #546)
+b1e6f2b docs(report): handoff della fetta 2 latenza voce
 07eb924 docs(report): latenza voce fetta 2, handoff, stato, bacheca e memoria del revisore
 fb620a9 feat(voce): suono locale «ho sentito» a fine richiesta (latenza voce, fetta 2)
 ```
@@ -96,6 +100,26 @@ Review #1075-L, secondo giro. Diff staged su e57012d: 3 file, +158/−2, contand
 
 Riga #1075-L aggiunta, non committata, in /tmp/claude-0/s/587668410355/scratchpad/wt/.claude/agents/memoria_revisore.md.
 
+Review #1078-L (terzo giro, solo docstring e stato):
+
+## VERDETTO: APPROVATO
+
+Review #1078-L, terzo giro sulla PR #546. Diff staged su 51e1543: 2 file, +7/−2, sha256 6ef2ccc7. Nessun codice eseguibile.
+
+**Elementi esaminati**
+- `clients/voice/ascolto.py:64` — aggiunge `GAS_ASCOLTO_SENTITO` all'elenco delle variabili d'ambiente nella docstring (V-2 del bot su 51e1543d). Rischio esaminato: un testo che descrive un comportamento diverso da quello del codice. Esito: **ok**. Il testo corrisponde a `suono_sentito`, riga per riga:
+  - vuoto = Pop;
+  - 0, no, off, false e spento lo spengono;
+  - un nome vale solo se rispetta `[A-Za-z0-9_-]`, altrimenti serve un percorso assoluto;
+  - un valore non valido o un file mancante spengono il suono e scrivono una riga nel log (`clients/voice/ascolto.py:1448` e `clients/voice/ascolto.py:1452`).
+
+  Il modulo si analizza senza errori (`ast.parse` ok).
+- `reports/stato_progetto.md:120` e `reports/stato_progetto.md:155` — la voce «(nuova)» diventa **#546** in tutte e due le righe (V-3). Esito: **ok**. Le riserve R-1074L-1, R-1074L-2 e la prima parte di R-1074L-3 restano tracciate con lo stesso testo.
+
+**Cosa non ho verificato**: che la PR #546 sia ancora aperta e che il suo head corrisponda, perché non ho controllato via API. Non ho rilanciato la suite: la docstring non cambia il comportamento.
+
+Riga #1078-L aggiunta, non committata, in /tmp/claude-0/s/587668410355/scratchpad/wt/.claude/agents/memoria_revisore.md.
+
 ---
 
 ## §5 DELTA TEST DEL MOTORE
@@ -112,5 +136,7 @@ Da leggere sulla PR dopo il push.
 ---
 
 ## §7 RISERVE APERTE
+
+- Bot su 51e1543d (verifica-bot success, APPROVATO CON RISERVE): V-1 BASSA (§2 non reale, ora rigenerato con `git diff --stat`), V-2 BASSA (`GAS_ASCOLTO_SENTITO` mancava nell'elenco delle variabili, aggiunto in 8cf0499), V-3 COSMETICA (#546 nello stato, aggiunto in 8cf0499).
 
 - R-1074L-1, R-1074L-2 e R-1074L-3 (prima parte), tutte BASSE: sono in `reports/stato_progetto.md`.
