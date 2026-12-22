@@ -118,6 +118,7 @@
 
 ## PR aperte
 
+- **#550** (`claude/nifty-galileo-3k7kbm`, chat CRM, solo documenti, 22-12): permesso dei comandi sul Mac nella fonte (regola 6 di `lavoro_parallelo.md`) e stato dopo la #549; bot su 241a5204 APPROVATO CON RISERVE (V-1 BASSA CLAUDE.md §3 non allineato, decide l'operatore; V-2 BASSA il pull sposta il codice di tutti i servizi, regola 6 corretta; V-3 COSMETICA #550 mancante qui, corretta).
 - **#542**: aperta su GitHub (verificato via API il 22-12), di un'altra chat; dettagli nel suo ramo. #534, #543, #545 e #546 mergiate (vedi «Su main»).
 - **#413** (codex) sito TradeGasFX, solo documenti, ferma da novembre.
 
