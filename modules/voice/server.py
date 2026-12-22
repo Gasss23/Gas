@@ -195,6 +195,12 @@ RISPOSTA_SERVE_ATTIVAZIONE = "Per farlo ripetimelo dicendo prima Hey Jarvis."
 # che non può avviare niente, risposta fissa che dice come farlo partire.
 RISPOSTA_VIA_SEGUITO = ("Per farlo partire dimmi «Hey Jarvis, vai»: senza la parola di "
                         "attivazione non avvio lavori.")
+# V-1 verifica esterna #542 su 2c3a11da: con un seguito nella conversazione recente (parlato
+# senza parola di attivazione, R-682-1-M2) il compito va alla firma su Telegram anche dopo
+# «Hey Jarvis, vai»: la frase fissa lo dice, invece di promettere un avvio diretto
+RISPOSTA_VIA_SEGUITO_FIRMA = ("Per farlo partire dimmi «Hey Jarvis, vai». Visto che abbiamo "
+                              "parlato senza la parola di attivazione, ti chiederò la conferma "
+                              "su Telegram.")
 # V1/V3 (sotto-chat di M1, 20-12): «a che punto sei?» lo risponde il codice dallo stato dei
 # compiti in sottofondo (sottofondo.avanzamento), senza turno del cervello: niente stato
 # inventato. Solo la domanda intera (al più qualche parola dopo: «… col compito»).
@@ -386,6 +392,14 @@ _PARAGRAFO = re.compile(r"\n[ \t]*\n")
 _VADO = "Vado?"
 
 
+def _senza_vado(paragrafo: str) -> str:
+    """Il paragrafo senza il «Vado?» finale, chiuso da un punto (V-5 verifica esterna #542:
+    niente «Milano, Il resto…»; R-1056S-1: niente virgoletta d'apertura rimasta sola)."""
+    from gas import _DOMANDA_VIA
+    base = _DOMANDA_VIA.sub("", paragrafo.strip()).strip().rstrip(" ,;:«\"'“(").strip()
+    return base + "." if base and base[-1] not in ".!?…" else base
+
+
 def _con_vado(testo: str, parlato: str) -> bool:
     """Vero se il primo paragrafo di `testo` chiude con «Vado?» (stessa regola del kernel) e
     `parlato` non lo dice in coda. Mai eccezioni: in dubbio False."""
@@ -442,14 +456,53 @@ def frasi_parlate(testo: str) -> List[str]:
     return _dividi_frasi(parte_parlata(testo))
 
 
+def _piano_col_vado(testo: str) -> Optional[Tuple[str, bool]]:
+    """V-1 bot #542 su 2c3a11da: se il primo paragrafo di `testo` chiude con «Vado?» (quello
+    che conta per gas.chiede_il_via), ritorna (primo paragrafo senza il «Vado?», c'è altro
+    dopo). Chi parla senza schermo dice allora solo quel paragrafo e chiude con «Vado?»: la
+    domanda a cui risponde il sì è sempre l'ultima cosa detta. Altrimenti None."""
+    if not _con_vado(testo, ""):
+        return None
+    try:
+        from gas import _DOMANDA_VIA
+        pezzi = _PARAGRAFO.split(testo.strip(), maxsplit=1)
+        base = _senza_vado(pezzi[0])
+        return base, len(pezzi) == 2 and bool(pezzi[1].strip())
+    except Exception:
+        return None
+
+
+def testo_tts_col_vado(testo: str) -> str:
+    """Il testo da sintetizzare tutto (risposta audio senza formato, nessuno schermo): con un
+    «Vado?» che chiude il primo paragrafo si dice solo quello, chiuso dal «Vado?» (V-1 bot
+    #542 su 2c3a11da). Altrimenti il testo com'è."""
+    piano = _piano_col_vado(testo)
+    if piano is None:
+        return testo
+    base, altro = piano
+    return " ".join(x for x in (base, _PARLATO_VOCE_RESTO if altro else "", _VADO) if x)
+
+
 def frasi_voce(testo: str) -> List[str]:
     """V10: tutta la risposta da dire a voce (senza schermo), divisa in frasi. Tetto
     _PARLATO_VOCE_MAX_CHAR: si tengono le frasi intere che ci stanno; se già la prima è più
     lunga si taglia all'ultimo spazio. Col taglio il parlato arriva a _PARLATO_VOCE_MAX_CHAR
     più l'avviso (800 + 1 + 37 caratteri, V-2 bot #330 su ae3258e). Mai «Il resto è a schermo» (qui uno schermo non c'è):
     se qualcosa resta fuori si aggiunge _PARLATO_VOCE_RESTO (V-1 bot #330), così il taglio
-    si sente."""
-    originale = testo  # R-1055S-1: _con_vado guarda i paragrafi del testo vero
+    si sente. V-1 bot #542 su 2c3a11da: con un «Vado?» che chiude il primo paragrafo si dice
+    solo quel paragrafo e il «Vado?» è sempre l'ultima frase."""
+    piano = _piano_col_vado(testo)
+    if piano is not None:
+        base, altro = piano
+        frasi = _frasi_voce_tetto(base) if base else []
+        if altro and _PARLATO_VOCE_RESTO not in frasi:
+            frasi.append(_PARLATO_VOCE_RESTO)
+        return frasi + [_VADO]
+    return _frasi_voce_tetto(testo)
+
+
+def _frasi_voce_tetto(testo: str) -> List[str]:
+    """frasi_voce senza la regola del «Vado?»: frasi intere entro _PARLATO_VOCE_MAX_CHAR."""
     testo = " ".join(testo.split())
     tutte = _dividi_frasi(testo)
     frasi: List[str] = []
@@ -469,8 +522,6 @@ def frasi_voce(testo: str) -> List[str]:
                  else testo[:_PARLATO_VOCE_MAX_CHAR]]
     if testo and " ".join(frasi) != testo:
         frasi.append(_PARLATO_VOCE_RESTO)
-        if _con_vado(originale, " ".join(frasi)):  # V-1 verifica esterna #542
-            frasi.append(_VADO)
     return frasi
 
 
@@ -609,8 +660,7 @@ def parte_parlata(testo: str) -> str:
         if _con_vado(testo, ""):
             # R-1055S-2: il «Vado?» che chiude la parte detta va DOPO «Il resto è a schermo.»:
             # l'operatore sente l'avviso e la domanda resta l'ultima cosa detta
-            from gas import _DOMANDA_VIA
-            base = _DOMANDA_VIA.sub("", pezzi[0].strip()).strip()
+            base = _senza_vado(pezzi[0])
             primo = parte_parlata(base) if base else ""
             primo = primo if primo.endswith(_PARLATO_RESTO) else primo + _PARLATO_RESTO
             return (primo + " " + _VADO).strip()
@@ -1325,7 +1375,8 @@ class VoiceHandler(BaseHTTPRequestHandler):
                     self._rispondi_senza_turno(confermato, "annulla")
                     return
                 if self._via_nel_seguito(prompt):  # V1: il sì al «Vado?» senza attivazione
-                    self._rispondi_senza_turno(RISPOSTA_VIA_SEGUITO, "via")
+                    self._rispondi_senza_turno(RISPOSTA_VIA_SEGUITO_FIRMA if self._seguito_in_finestra()
+                                               else RISPOSTA_VIA_SEGUITO, "via")
                     return
             # V1/V3: «a che punto sei?» dallo stato vero. V-1 bot #542 su 8de18abb: solo con la
             # parola di attivazione; nel seguito la frase passa dal filtro del parlato della
@@ -1543,7 +1594,8 @@ class VoiceHandler(BaseHTTPRequestHandler):
         if self._vuole_audio_testo() or self._vuole_righe_senza_schermo():
             self._do_audio_testo_response(result_content, prefisso=finiti)
         elif self._wants_audio() and self._formato() != _FORMATO_PEZZI_VOCE:
-            self._do_tts_response(f"{finiti} {result_content}".strip() if finiti else result_content)
+            parlato = testo_tts_col_vado(result_content)  # V-1 bot #542 su 2c3a11da
+            self._do_tts_response(f"{finiti} {parlato}".strip() if finiti else parlato)
         else:
             if finiti:
                 result_content = f"{finiti}\n\n{result_content}"
@@ -1603,6 +1655,17 @@ class VoiceHandler(BaseHTTPRequestHandler):
         except Exception as exc:
             log.warning("conferma dell'annullo non riuscita: %s", exc)
             return None
+
+    def _seguito_in_finestra(self) -> bool:
+        """Vero se nella finestra del kernel c'è un seguito a voce (in_sottofondo andrà alla
+        firma). Fail-safe §9: in dubbio True (si annuncia la firma, mai un avvio diretto)."""
+        try:
+            from gas import _ha_seguito_voce
+            finestra = getattr(self.kernel, "_get_window", None)
+            messaggi = finestra() if callable(finestra) else getattr(self.kernel, "history", [])
+            return _ha_seguito_voce(messaggi or [])
+        except Exception:
+            return True
 
     def _annulla_via(self) -> None:
         """R-1049S-2 / V-2 verifica esterna #542: il «Vado?» rimasto nella storia non vale più

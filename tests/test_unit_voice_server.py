@@ -5017,6 +5017,59 @@ def test_v1_vado_tagliato_si_dice_lo_stesso():
     assert frasi_voce("Frase lunga di prova. " * 45)[-1] == _PARLATO_VOCE_RESTO
 
 
+def test_v1_senza_schermo_il_vado_e_sempre_l_ultima_frase(tmp_path):
+    """V-1 bot #542 su 2c3a11da: senza schermo, con un «Vado?» che chiude il primo paragrafo,
+    si dice solo quel paragrafo e il «Vado?» è l'ultima cosa detta (mai un'altra domanda dopo),
+    sia a frasi (frasi_voce) sia nella risposta audio intera (testo_tts_col_vado)."""
+    from unittest.mock import MagicMock
+    from modules.voice.server import frasi_voce, testo_tts_col_vado, _PARLATO_VOCE_RESTO
+    t = "Cerco a Torino e preparo i testi. Vado?\n\nTi ricordo anche la cena alle otto, ok?"
+    assert frasi_voce(t) == ["Cerco a Torino e preparo i testi.", _PARLATO_VOCE_RESTO, "Vado?"]
+    assert testo_tts_col_vado(t) == ("Cerco a Torino e preparo i testi. " + _PARLATO_VOCE_RESTO
+                                     + " Vado?")
+    assert testo_tts_col_vado("Cerco a Torino. Vado?") == "Cerco a Torino. Vado?"
+    assert testo_tts_col_vado("Ciao.\n\nAltro, ok?") == "Ciao.\n\nAltro, ok?"
+    assert frasi_voce("Ciao.\n\nAltro.") == ["Ciao.", "Altro."]
+    # nel server: risposta audio intera (Accept: audio/mpeg, nessun formato)
+    tts = MagicMock(side_effect=lambda frase, k, v: frase.encode())
+    try:
+        _voce_a_pezzi(t, None, formato="", root=tmp_path, tts=tts,
+                      intestazioni={"Accept": "audio/mpeg"})
+    except ValueError:
+        pass  # il corpo è audio, non JSON: conta solo cosa è andato alla sintesi
+    detto = " ".join(c.args[0] for c in tts.call_args_list)
+    assert detto.endswith("Vado?") and "cena" not in detto
+
+
+def test_v1_si_nel_seguito_con_seguito_in_finestra_annuncia_la_firma(tmp_path):
+    """V-1 verifica esterna #542 su 2c3a11da: con un seguito nella conversazione recente il
+    compito andrà alla firma su Telegram anche con «Hey Jarvis, vai» (T105V1f): la frase fissa
+    del sì nel seguito lo dice, invece di promettere un avvio diretto."""
+    from gas import CHIAVE_DETTO_A_VOCE, CHIAVE_SEGUITO_VOCE
+    from modules.voice.server import RISPOSTA_VIA_SEGUITO_FIRMA
+    storia = [{"role": "user", "content": "trova fornitori"},
+              {"role": "assistant", "content": "Per quale città?"},
+              {"role": "user", "content": "Milano", CHIAVE_SEGUITO_VOCE: True},
+              {"role": "assistant", "content": "Cerco a Milano. Vado?", CHIAVE_SEGUITO_VOCE: True,
+               CHIAVE_DETTO_A_VOCE: True}]
+    turni = []
+    ct, righe, tts = _voce_a_pezzi("x", lambda frase, k, v: frase.encode(), trascrizione="Sì.",
+                                   root=tmp_path, intestazioni={"X-Gas-Seguito": "1"},
+                                   storia=storia, turni=turni)
+    assert turni == []
+    assert " ".join(c.args[0] for c in tts.call_args_list) == RISPOSTA_VIA_SEGUITO_FIRMA
+
+
+def test_v1_parlato_senza_virgola_ne_virgoletta_orfana():
+    """V-5 verifica esterna #542 e R-1056S-1: togliendo il «Vado?» non restano «Milano, Il
+    resto…» né una virgoletta d'apertura sola."""
+    from modules.voice.server import parte_parlata, _PARLATO_RESTO
+    assert parte_parlata("Cerco a Milano, vado?\n\nDettaglio.") == (
+        "Cerco a Milano." + _PARLATO_RESTO + " Vado?")
+    assert parte_parlata("Faccio X. «Vado?»\n\nDettaglio.") == (
+        "Faccio X." + _PARLATO_RESTO + " Vado?")
+
+
 def test_v1_pausa_annulla_il_via(tmp_path):
     """V-2 verifica esterna #542: «pausa» (con attivazione) e «basta» nel seguito chiudono
     anche il «Vado?» in sospeso."""
