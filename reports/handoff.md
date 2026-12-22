@@ -38,16 +38,16 @@ BASE = 5af81a77 (main dopo l'ultimo merge di main nel ramo, dopo la #550).
 
 ```
  .claude/agents/memoria_revisore.md |  21 ++++++++++++++++
- gas.py                             |  91 ++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++-
- modules/sottofondo/__init__.py     |  91 +++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++--
- modules/voice/server.py            | 132 ++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++----
+ gas.py                             |  91 +++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++-
+ modules/sottofondo/__init__.py     |  91 ++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++--
+ modules/voice/server.py            | 132 +++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++---
  reports/diff_sessione.md           |  14 +++++++----
  reports/handoff.md                 | n/d
  reports/roadmap.md                 |   2 +-
  reports/stato_progetto.md          |   3 ++-
- reports/ultimo_report.md           |  35 ++++++++++++++++++++-------
- tests/test_unit_kernel.py          | 228 +++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++-
- tests/test_unit_voice_server.py    | 235 ++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++---
+ reports/ultimo_report.md           |  35 ++++++++++++++++++++------
+ tests/test_unit_kernel.py          | 228 ++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++-
+ tests/test_unit_voice_server.py    | 235 +++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++---
 ```
 
 NB: la riga di `reports/handoff.md` porta `n/d` (il suo conteggio non è misurabile mentre si scrive) e la riga di totale è tolta (regola «n/d», decisione dell'operatore del 2026-10-24).
@@ -361,40 +361,47 @@ Controlli preliminari:
 
 Come chiesto, ho aggiunto in coda a /tmp/claude-0/-home-user-Gas/bbb95bff-21f7-5fb1-9612-e74ec6e464ca/scratchpad/wtv1/.claude/agents/memoria_revisore.md la riga #1054-S e una lezione. Il file NON è committato e la modifica NON è in staging (stato `MM`): includila tu nella chiusura della merge.
 
-Commit 4b4f779b (`modules/voice/server.py`, test): review #1055-S, verdetto integrale:
+Commit 4b4f779b (`modules/voice/server.py`, test): review #1055-S, verdetto integrale (riemesso dal revisore con i path completi, richiesti dal gate B; sostanza invariata):
 
 ## VERDETTO: APPROVATO CON RISERVE
 
-V-2 è chiusa. V-1 resta aperta in un caso: senza schermo, primo paragrafo lungo più di 800 caratteri (R-1055S-1, MEDIA). La correzione è di una riga: consiglio di farla prima del commit.
+Ho riemesso il verdetto #1055-S con la stessa sostanza: ogni citazione ora riporta il path completo. I numeri di riga sono quelli del diff d1055 (/tmp/claude-0/-home-user-Gas/bbb95bff-21f7-5fb1-9612-e74ec6e464ca/scratchpad/d1055.diff, HEAD e3132d2b). Dopo le modifiche della #1056-S alcune righe di `modules/voice/server.py` si sono spostate, quindi a HEAD possono non coincidere.
 
-Diff esaminato: tutto lo staged del worktree wtv1 (branch `claude/voce-v1-progetto`, HEAD e3132d2b, nessuna merge in corso). È identico a /tmp/claude-0/-home-user-Gas/bbb95bff-21f7-5fb1-9612-e74ec6e464ca/scratchpad/d1055.diff (sha256 64a53257…, server.py + test voce + stato, +96/−15). Prima ho letto CLAUDE.md §5, lo stato e la memoria del revisore. Nel diff non ci sono slicing della storia né simulazione dei tool.
+Esito: V-2 è chiusa. V-1 resta aperta in un solo caso: percorso senza schermo con primo paragrafo oltre 800 caratteri (R-1055S-1, MEDIA). La correzione è di una riga e conviene farla prima del commit.
+
+Diff esaminato: tutto lo staged del worktree wtv1 (branch `claude/voce-v1-progetto`, HEAD e3132d2b, nessuna merge in corso), identico a d1055 (sha256 64a53257…, server.py + test voce + stato, +96/−15). Prima della review ho letto CLAUDE.md §5, lo stato e la memoria del revisore. Nel diff non c'è slicing della storia né simulazione dei tool.
 
 **Elementi esaminati**
-- `modules/voice/server.py:389` — `_con_vado`: `_DOMANDA_VIA` importato al momento della chiamata, ogni eccezione dà False (§9). La regola è la stessa del kernel, ma qui si fa `strip()` prima di dividere in paragrafi. Così con righe vuote in testa il server ridice «Vado?» mentre il kernel dà False (sonda «\n\nPiano. Vado?»): l'errore va nel verso sicuro ed è già noto come R-1048S-1. Esito: ok.
-- `modules/voice/server.py:471` e `modules/voice/server.py:452` — `frasi_voce` aggiunge «Vado?» dopo `_PARLATO_VOCE_RESTO`, ma riceve il testo già normalizzato a riga 452 (`" ".join(testo.split())`): le righe vuote spariscono e `_con_vado` vede un solo «paragrafo», cioè tutto il testo. Il mutante che toglie l'aggiunta è preso da `test_v1_vado_tagliato_si_dice_lo_stesso` (`tests/test_unit_voice_server.py:4992`). Il caso con più paragrafi però resta scoperto. Esito: **riserva R-1055S-1**.
-- `modules/voice/server.py:609` — guardia contro il doppio «Vado?» nel ramo a paragrafi di `parte_parlata`. Due mutanti sopravvivono: quello che toglie la guardia e quello che toglie l'aggiunta nel ramo a paragrafi (`primo + " " + _VADO`). Quell'aggiunta scatta quasi mai, perché il taglio interno ha già aggiunto «Vado?» oppure la guardia restituisce subito. Effetto collaterale della guardia: nel caso più comune (piano breve più dettaglio a schermo) il parlato diventa «Cerco fornitori a Milano. Vado?» senza «Il resto è a schermo.»; prima era «… Vado? Il resto è a schermo.». Esito: **riserva R-1055S-2**.
-- Il mutante che toglie l'aggiunta nel ramo a frasi di `parte_parlata` è preso da `test_v1_vado_tagliato_si_dice_lo_stesso`. Ho verificato a mano l'invariante «frasi_parlate unite == parte_parlata» su 5 casi (breve con schermo, lungo su un paragrafo, lungo con schermo, 4 frasi, righe vuote in testa): vale sempre, perché «Vado?» viene aggiunto come frase a sé dopo un punto. Esito: ok.
-- `modules/voice/server.py:1300` e `modules/voice/server.py:1601` — `_annulla_via` è ora un solo metodo con try/except §9. Viene chiamato su «pausa»/«basta», sia con attivazione sia nel seguito, e sull'evento `error` del kernel in un turno di seguito. I due blocchi che c'erano prima sono stati sostituiti da questo metodo senza cambiare comportamento. Mutanti presi:
-  - niente annullo su pausa: `test_v1_pausa_annulla_il_via` (`tests/test_unit_voice_server.py:5012`);
-  - niente annullo su errore: `test_v1_seguito_con_errore_annulla_il_via` (`tests/test_unit_voice_server.py:5027`).
+- `modules/voice/server.py:389` — `_con_vado`: `_DOMANDA_VIA` importato dentro la funzione, ogni eccezione dà False (§9). La regola è la stessa del kernel, ma qui si fa `strip()` prima di dividere in paragrafi. Così con righe vuote in testa il server ridice «Vado?» mentre il kernel dà False (sonda «\n\nPiano. Vado?»). L'errore va nella direzione sicura ed è già noto come R-1048S-1. Esito: ok.
+- `modules/voice/server.py:471` e `modules/voice/server.py:452` — `frasi_voce` aggiunge «Vado?» dopo `_PARLATO_VOCE_RESTO`. Però riceve il testo già normalizzato a riga 452 (`" ".join(testo.split())`): le righe vuote spariscono e `_con_vado` vede un solo «paragrafo», cioè tutto il testo. Il mutante che toglie l'aggiunta è preso da `test_v1_vado_tagliato_si_dice_lo_stesso` (`tests/test_unit_voice_server.py:4992`), ma il caso con più paragrafi resta scoperto. Esito: **riserva R-1055S-1**.
+- `modules/voice/server.py:609` — guardia anti-doppio nel ramo a paragrafi di `parte_parlata`. Sopravvivono due mutanti: quello che toglie la guardia e quello che toglie l'aggiunta nel ramo a paragrafi (`primo + " " + _VADO`). Quell'aggiunta scatta quasi mai: o il taglio interno ha già aggiunto il «Vado?», o la guardia restituisce subito. Effetto collaterale della guardia: nel caso più comune (piano breve più dettaglio a schermo) il parlato diventa «Cerco fornitori a Milano. Vado?» senza «Il resto è a schermo.». Prima era «… Vado? Il resto è a schermo.». Esito: **riserva R-1055S-2**.
+- `modules/voice/server.py:620` (ramo a frasi di `parte_parlata`, aggiunta dopo `_PARLATO_RESTO`) — il mutante che toglie l'aggiunta è preso da `test_v1_vado_tagliato_si_dice_lo_stesso`. Ho verificato a mano l'invariante «frasi_parlate unite == parte_parlata» su 5 casi: breve con schermo, lungo su un paragrafo, lungo con schermo, 4 frasi, righe vuote in testa. Vale sempre, perché «Vado?» viene aggiunto come frase a sé dopo un punto. Esito: ok.
+- `modules/voice/server.py:1300` e `modules/voice/server.py:1601` — `_annulla_via` è ora un metodo unico con try/except §9. Viene chiamato su «pausa»/«basta» (con attivazione e nel seguito) e sull'evento `error` del kernel in un turno di seguito. I due blocchi che c'erano prima sono stati sostituiti da questo metodo senza cambiare comportamento. Mutanti presi:
+  - niente annullo su pausa: preso da `test_v1_pausa_annulla_il_via` (`tests/test_unit_voice_server.py:5012`);
+  - niente annullo su errore: preso da `test_v1_seguito_con_errore_annulla_il_via` (`tests/test_unit_voice_server.py:5027`).
   
   Esito: ok.
-- Cache delle frasi fisse (`_FRASI_FISSE`): «Vado?» non c'è e va alla sintesi normale (`sintesi`, server.py:588). Corretto, costa solo una sintesi breve. Esito: ok.
+- `modules/voice/server.py:588` (in `sintesi`, il controllo su `_FRASI_FISSE`) — «Vado?» non è tra le frasi fisse, quindi va alla sintesi normale. È corretto e costa solo una sintesi breve. Esito: ok.
 
 **Riserve**
-- **R-1055S-1 MEDIA**: con il percorso senza schermo (`frasi_voce`, il client H24 del Mac secondo R-1048S-2), se il primo paragrafo detto supera 800 caratteri, chiude con «Vado?» ed è seguito da un secondo paragrafo, il «Vado?» non viene ridetto. Sonda «lungo + schermo»: kernel True, zero «Vado?» detti. L'ultima frase che l'operatore sente è «C'è altro, chiedimi se vuoi il resto.»: un «sì» detto a quella domanda apre il via e avvia il compito. È proprio il caso che V-1 doveva chiudere. La probabilità è bassa, perché `_PROGETTO_VOCE` chiede al massimo 4 passi in due frasi. Rimedio di una riga: tenere `originale = testo` prima della normalizzazione e chiamare `_con_vado(originale, " ".join(frasi))`. Aggiungere un caso con due paragrafi a `test_v1_vado_tagliato_si_dice_lo_stesso`.
-- **R-1055S-2 BASSA**: la guardia a server.py:609 fa sparire «Il resto è a schermo.» quando il primo paragrafo chiude con « Vado?», quindi l'operatore non sa che c'è un dettaglio a schermo. Proposta: «… Il resto è a schermo. Vado?» (togliere il «Vado?» finale del modello e riaggiungerlo dopo l'avviso), oppure accettarlo come scelta.
+- **R-1055S-1 MEDIA**: nel percorso senza schermo (`frasi_voce`, il client H24 del Mac secondo R-1048S-2) il «Vado?» non viene ridetto quando tre condizioni valgono insieme:
+  - il primo paragrafo detto supera 800 caratteri;
+  - il primo paragrafo chiude con «Vado?»;
+  - segue un secondo paragrafo.
+  
+  Nella sonda «lungo + schermo» il kernel dà True e non viene detto nessun «Vado?». L'ultima cosa che l'operatore sente è «C'è altro, chiedimi se vuoi il resto.»: un «sì» detto a quella frase apre il via e avvia il compito. È proprio il caso che V-1 doveva chiudere. La probabilità è bassa, perché `_PROGETTO_VOCE` chiede al massimo 4 passi in due frasi. Rimedio (una riga): salvare `originale = testo` prima della normalizzazione e chiamare `_con_vado(originale, " ".join(frasi))`, più un caso con due paragrafi nel test.
+- **R-1055S-2 BASSA**: la guardia a `modules/voice/server.py:609` fa sparire «Il resto è a schermo.» quando il primo paragrafo chiude con « Vado?», e l'operatore non sa che c'è un dettaglio a schermo. Proposta: dire «… Il resto è a schermo. Vado?», oppure accettarlo come scelta.
 
 **Test (eseguiti in sequenza)**
 - Kernel: 1453 PASS, 0 FAIL.
 - `pytest tests/test_unit_voice_server.py tests/test_unit_telegram_voce.py`: 605 passed.
-- Mutanti richiesti: 4 su 4 presi. Due mutanti aggiuntivi sopravvivono (ramo a paragrafi e guardia, vedi sopra).
+- Mutanti richiesti: 4 su 4 presi. In più ne sopravvivono due (ramo a paragrafi e guardia, vedi sopra).
 
 **Non verificato**
-- Sintesi vocale vera di «Vado?» con ElevenLabs e quale formato usa davvero il client del Mac: qui non si può riprodurre.
-- La scadenza del via alla chiusura del seguito: è rimandata dalla decisione di M1 alla fetta «sì nel seguito».
+- La sintesi vocale vera di «Vado?» con ElevenLabs e il formato che il client del Mac usa davvero: qui non si possono riprodurre.
+- La scadenza del via alla chiusura del seguito: per decisione di M1 è rimandata alla fetta «sì nel seguito».
 
-Memoria aggiornata e committata nel worktree (riga #1055-S più una lezione, commit d58f5daf): /tmp/claude-0/-home-user-Gas/bbb95bff-21f7-5fb1-9612-e74ec6e464ca/scratchpad/wtv1/.claude/agents/memoria_revisore.md
+Memoria: riga #1055-S già committata in d58f5daf, nessuna modifica in questa riemissione.
 
 Stesso commit, dopo le correzioni di R-1055S-1/2: review #1056-S, verdetto integrale:
 
