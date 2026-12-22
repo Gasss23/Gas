@@ -380,6 +380,22 @@ ISTRUZIONE_VOCE_SCHERMO = (
     "parte non viene letta a voce, l'operatore la legge a schermo."
     + " " + _CONTESTO_VOCE + " " + _PROGETTO_VOCE)
 _PARAGRAFO = re.compile(r"\n[ \t]*\n")
+# V-1 verifica esterna #542 su 0d2454f8: se il taglio del parlato lascia fuori il «Vado?» che
+# chiude la parte detta (quella che conta per gas.chiede_il_via), il «Vado?» si dice lo stesso
+# in coda: il via non si apre mai su una domanda che l'operatore non ha sentito.
+_VADO = "Vado?"
+
+
+def _con_vado(testo: str, parlato: str) -> bool:
+    """Vero se il primo paragrafo di `testo` chiude con «Vado?» (stessa regola del kernel) e
+    `parlato` non lo dice in coda. Mai eccezioni: in dubbio False."""
+    try:
+        from gas import _DOMANDA_VIA
+        primo = _PARAGRAFO.split(testo.strip(), maxsplit=1)[0]
+        return bool(_DOMANDA_VIA.search(primo.strip())
+                    and not _DOMANDA_VIA.search(parlato.strip()))
+    except Exception:
+        return False
 
 # V13 (chat M2): data e ora LOCALI della macchina che fa girare il server (il Mac) scritte
 # nell'istruzione del turno parlato, così «che ore sono» non costa un giro dello strumento
@@ -433,6 +449,7 @@ def frasi_voce(testo: str) -> List[str]:
     più l'avviso (800 + 1 + 37 caratteri, V-2 bot #330 su ae3258e). Mai «Il resto è a schermo» (qui uno schermo non c'è):
     se qualcosa resta fuori si aggiunge _PARLATO_VOCE_RESTO (V-1 bot #330), così il taglio
     si sente."""
+    originale = testo  # R-1055S-1: _con_vado guarda i paragrafi del testo vero
     testo = " ".join(testo.split())
     tutte = _dividi_frasi(testo)
     frasi: List[str] = []
@@ -452,6 +469,8 @@ def frasi_voce(testo: str) -> List[str]:
                  else testo[:_PARLATO_VOCE_MAX_CHAR]]
     if testo and " ".join(frasi) != testo:
         frasi.append(_PARLATO_VOCE_RESTO)
+        if _con_vado(originale, " ".join(frasi)):  # V-1 verifica esterna #542
+            frasi.append(_VADO)
     return frasi
 
 
@@ -587,6 +606,14 @@ def parte_parlata(testo: str) -> str:
     dopo la riga vuota, chiesto da ISTRUZIONE_VOCE_SCHERMO, si legge a schermo)."""
     pezzi = _PARAGRAFO.split(testo.strip(), maxsplit=1)
     if len(pezzi) == 2 and pezzi[1].strip():
+        if _con_vado(testo, ""):
+            # R-1055S-2: il «Vado?» che chiude la parte detta va DOPO «Il resto è a schermo.»:
+            # l'operatore sente l'avviso e la domanda resta l'ultima cosa detta
+            from gas import _DOMANDA_VIA
+            base = _DOMANDA_VIA.sub("", pezzi[0].strip()).strip()
+            primo = parte_parlata(base) if base else ""
+            primo = primo if primo.endswith(_PARLATO_RESTO) else primo + _PARLATO_RESTO
+            return (primo + " " + _VADO).strip()
         primo = parte_parlata(pezzi[0])
         return primo if primo.endswith(_PARLATO_RESTO) else primo + _PARLATO_RESTO
     testo = " ".join(testo.split())  # R-574-4-M2: a capo e spazi doppi non contano
@@ -599,7 +626,10 @@ def parte_parlata(testo: str) -> str:
         parlato = prova
     if not parlato:  # prima frase già troppo lunga: taglio all'ultimo spazio
         parlato = testo[:_PARLATO_MAX_CHAR].rsplit(" ", 1)[0] if len(testo) > _PARLATO_MAX_CHAR else testo
-    return parlato if parlato == testo else parlato + _PARLATO_RESTO
+    if parlato == testo:
+        return parlato
+    parlato += _PARLATO_RESTO
+    return parlato + " " + _VADO if _con_vado(testo, parlato) else parlato
 
 
 # V4 (V-2 ve #311): tetto LATO SERVER alle richieste a voce, oltre a quello della pagina: un
@@ -1273,6 +1303,7 @@ class VoiceHandler(BaseHTTPRequestHandler):
             self._capito = prompt  # V6: la pagina mostra «Ho capito: …»
             if _SOLO_PAUSA.match(prompt):  # V15: «pausa»/«standby»: nessun turno, il client si ferma
                 self._comando = COMANDO_PAUSA
+                self._annulla_via()  # V-2 verifica esterna #542: «basta» chiude anche il «Vado?»
                 if self._seguito():
                     # V-2 bot #339 su 312cd86: nel seguito «basta!» può venire dalla stanza o
                     # dalla TV: la conversazione si chiude lo stesso, ma senza voce
@@ -1448,6 +1479,10 @@ class VoiceHandler(BaseHTTPRequestHandler):
                         break
                     elif etype == "error":
                         self._segna("cervello", t_cervello)
+                        if is_audio and self._seguito():
+                            # V-2 verifica esterna #542: il seguito forse cambiava il piano e
+                            # non è arrivato: il «Vado?» di prima non vale più
+                            self._annulla_via()
                         self._send_json(500, {"error": event.get("content", "Errore pipeline")})
                         return
                     # type="tool_res": consumato in silenzio
@@ -1473,12 +1508,7 @@ class VoiceHandler(BaseHTTPRequestHandler):
         if is_audio and self._seguito() and strumento_negato:
             # R-1049S-2: il seguito chiedeva di fare qualcosa (forse un piano cambiato) e non entra
             # nella storia: il «Vado?» di prima non vale più
-            annulla = getattr(self.kernel, "annulla_via", None)
-            if callable(annulla):
-                try:
-                    annulla()
-                except Exception as exc:  # §9
-                    log.warning("annulla_via eccezione: %s", type(exc).__name__)
+            self._annulla_via()
             self._rispondi_senza_turno(RISPOSTA_SERVE_ATTIVAZIONE, "serve_attivazione")
             return
 
@@ -1505,12 +1535,7 @@ class VoiceHandler(BaseHTTPRequestHandler):
             if not salvato:
                 # R-1050S-2: seguito con risposta ma forse non nella storia: il «Vado?» di prima
                 # non vale più (come R-1049S-2)
-                annulla = getattr(self.kernel, "annulla_via", None)
-                if callable(annulla):
-                    try:
-                        annulla()
-                    except Exception as exc:  # §9
-                        log.warning("annulla_via eccezione: %s", type(exc).__name__)
+                self._annulla_via()
 
         # Fetta 3.2: compiti in sottofondo finiti, solo nei turni a voce di attivazione
         finiti = self._compiti_finiti() if (is_audio and not self._seguito()) else ""
@@ -1578,6 +1603,16 @@ class VoiceHandler(BaseHTTPRequestHandler):
         except Exception as exc:
             log.warning("conferma dell'annullo non riuscita: %s", exc)
             return None
+
+    def _annulla_via(self) -> None:
+        """R-1049S-2 / V-2 verifica esterna #542: il «Vado?» rimasto nella storia non vale più
+        (kernel.annulla_via). Fail-safe §9: mai eccezioni."""
+        annulla = getattr(self.kernel, "annulla_via", None)
+        if callable(annulla):
+            try:
+                annulla()
+            except Exception as exc:
+                log.warning("annulla_via eccezione: %s", type(exc).__name__)
 
     def _via_nel_seguito(self, prompt: str) -> bool:
         """V1: nel seguito l'operatore dice solo «sì» e l'ultima risposta di Gas chiedeva

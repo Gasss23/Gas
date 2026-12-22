@@ -4989,6 +4989,66 @@ def test_v1_seguito_non_salvato_annulla_il_via(tmp_path):
     assert getattr(kernel[0], "_via_annullato", False) is True
 
 
+def test_v1_vado_tagliato_si_dice_lo_stesso():
+    """V-1 verifica esterna #542 su 0d2454f8: se il taglio del parlato lascia fuori il «Vado?»
+    che chiude la parte detta, il «Vado?» si dice in coda (schermo e senza schermo); senza
+    «Vado?» o senza taglio niente cambia."""
+    from modules.voice.server import (parte_parlata, frasi_voce, frasi_parlate, _PARLATO_RESTO,
+                                      _PARLATO_VOCE_RESTO)
+    piano = ("Ho capito. Prima cerco i clienti e preparo i testi. Poi li controllo e te li "
+             "mando. Vado?")
+    detto = parte_parlata(piano)
+    assert detto.endswith(_PARLATO_RESTO + " Vado?")
+    assert frasi_parlate(piano)[-1] == "Vado?"
+    assert parte_parlata(piano + "\n\nDettaglio a schermo.").endswith(_PARLATO_RESTO + " Vado?")
+    # R-1055S-2: piano breve + dettaglio: si sente l'avviso e il «Vado?» resta l'ultima cosa detta
+    assert parte_parlata("Cerco a Milano. Vado?\n\nDettaglio.") == (
+        "Cerco a Milano." + _PARLATO_RESTO + " Vado?")
+    assert " ".join(frasi_parlate("Cerco a Milano. Vado?\n\nDettaglio.")) == (
+        "Cerco a Milano." + _PARLATO_RESTO + " Vado?")
+    # R-1055S-1: senza schermo, primo paragrafo oltre 800 caratteri e un secondo paragrafo
+    assert frasi_voce("Frase lunga di prova. " * 45 + "Vado?\n\nSecondo paragrafo.")[-2:] == [
+        _PARLATO_VOCE_RESTO, "Vado?"]
+    assert parte_parlata("Cerco e confronto. Vado?") == "Cerco e confronto. Vado?"
+    assert parte_parlata("Una. Due. Tre. Quattro.") == "Una. Due. Tre." + _PARLATO_RESTO
+    assert parte_parlata("Una. Due. Tre. Vado? O preferisci altro?").endswith(_PARLATO_RESTO)
+    lungo = "Frase lunga di prova. " * 45 + "Vado?"
+    assert frasi_voce(lungo)[-2:] == [_PARLATO_VOCE_RESTO, "Vado?"]
+    assert frasi_voce("Frase lunga di prova. " * 45)[-1] == _PARLATO_VOCE_RESTO
+
+
+def test_v1_pausa_annulla_il_via(tmp_path):
+    """V-2 verifica esterna #542: «pausa» (con attivazione) e «basta» nel seguito chiudono
+    anche il «Vado?» in sospeso."""
+    from gas import CHIAVE_DETTO_A_VOCE
+    storia = [{"role": "user", "content": "x"},
+              {"role": "assistant", "content": "Cerco a Torino. Vado?", CHIAVE_DETTO_A_VOCE: True}]
+    for trascrizione, intestazioni in (("Hey Jarvis, pausa", None),
+                                       ("basta", {"X-Gas-Seguito": "1"})):
+        kernel, turni = [], []
+        _voce_a_pezzi("NON DEVE ARRIVARE", lambda frase, k, v: frase.encode(),
+                      trascrizione=trascrizione, root=tmp_path, intestazioni=intestazioni,
+                      storia=storia, turni=turni, kernel_out=kernel)
+        assert turni == [] and kernel[0]._via_annullato is True, trascrizione
+
+
+def test_v1_seguito_con_errore_annulla_il_via(tmp_path):
+    """V-2 verifica esterna #542: un seguito che finisce in errore del cervello (forse cambiava
+    il piano) annulla il «Vado?» di prima."""
+    from gas import CHIAVE_DETTO_A_VOCE
+    storia = [{"role": "user", "content": "x"},
+              {"role": "assistant", "content": "Cerco a Torino. Vado?", CHIAVE_DETTO_A_VOCE: True}]
+    import urllib.error
+    kernel = []
+    with pytest.raises(urllib.error.HTTPError) as err:  # il server risponde 500, come sempre
+        _voce_a_pezzi("cervello fermo", lambda frase, k, v: frase.encode(),
+                      trascrizione="no, fai Milano", root=tmp_path,
+                      intestazioni={"X-Gas-Seguito": "1"}, storia=storia,
+                      finale_extra={"type": "error"}, kernel_out=kernel)
+    assert err.value.code == 500
+    assert kernel[0]._via_annullato is True
+
+
 def test_v1_si_nel_seguito_dopo_vado_dice_come_partire(tmp_path):
     """V1: nel seguito (niente strumenti, scelta A dell'operatore) il «sì» al «Vado?» non avvia
     niente e non sparisce come frammento: risposta fissa con la parola di attivazione."""
