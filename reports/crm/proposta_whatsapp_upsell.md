@@ -29,7 +29,7 @@
 ### Principi presi dal metodo (solo le parti oneste)
 
 1. **Apertura sicura**: nei primi secondi il cliente deve sentire una persona sicura, preparata, che sa di cosa parla. Si parte dal suo risultato vero, con entusiasmo.
-2. **Le tre certezze**: il cliente compra quando è sicuro di tre cose: il servizio, la persona che glielo propone, l'attività che c'è dietro. Ogni testo ne rinforza almeno una («conosco il tuo conto», «ci credo per il tuo profilo»).
+2. **Le tre certezze**: il cliente compra quando è sicuro di tre cose: il servizio, la persona che glielo propone, l'attività che c'è dietro. Ogni testo ne rinforza almeno una («seguo il tuo conto da vicino», «ci credo davvero»).
 3. **Domande prima di proporre** (*intelligence gathering*): si chiede che cosa vuole il cliente, così la proposta risponde a un suo bisogno e non a un nostro.
 4. **Soglia d'azione bassa**: il passo chiesto è piccolissimo e senza rischio (una pagina da leggere, 10 minuti al telefono, «se non fa per te chiudiamo lì»).
 5. **Chiusura con due alternative, ma con la porta aperta**: «martedì, giovedì o un altro giorno?» invece di «ti va?». Nel metodo originale è una chiusura che dà per scontato il sì: qui c'è sempre la via d'uscita, e il punto va fatto rivedere all'esperto.
