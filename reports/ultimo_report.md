@@ -1,15 +1,16 @@
-# Ultimo report — 2026-12-22 — permesso dei comandi sul Mac nella fonte e stato dopo la #549 (chat CRM, solo documenti)
+# Ultimo report — 2026-12-23 — testi di upsell approvati e invio tutto automatico (chat CRM, solo documenti)
 
 ## DECISIONI UMANE RICHIESTE
 
-1. **I tre testi di upsell alla Belfort** (`reports/crm/proposta_whatsapp_upsell.md`, sezione 3, mergiati con la #549): approvarli o dire cosa cambiare.
-2. **Invio gratuito** (decisione 36): confermare che Gas apre WhatsApp sul Mac col messaggio già scritto e l'operatore preme Invio.
-3. **CLAUDE.md §3** dice ancora «Le sotto-chat chiedono i comandi a M1»: permesso di aggiungere un rimando alla regola 6 di `reports/lavoro_parallelo.md` (V-1 BASSA del bot sulla #550). La chat CRM non tocca CLAUDE.md senza chiedere.
+1. **Canale dell'invio automatico** (decisione 38): C, cioè Gas che comanda l'app di WhatsApp sul Mac (gratis, ma contro i termini di WhatsApp, con rischio di blocco del numero di sempre: va accettato per scritto); oppure B, l'API di Meta (pochi centesimi per messaggio, numero nuovo).
+2. **CLAUDE.md §3** dice «Le sotto-chat chiedono i comandi a M1», la regola 6 di `reports/lavoro_parallelo.md` dà alla chat CRM i propri comandi sul Mac: permesso di aggiungere in CLAUDE.md un rimando alla regola 6 (V-1 BASSA del bot sulla #550).
+3. **Dashboard dal telefono**: installare Tailscale su Mac e iPhone con lo stesso account (sul Mac non c'è, controllato il 23-12).
 
 ## Esito
 
-- **Permesso dei comandi sul Mac scritto nella sua fonte**: regola 6 di `reports/lavoro_parallelo.md` (la chat CRM lancia da sé i comandi del proprio lavoro, con le precauzioni di M1) e riga in bacheca (V-1 BASSA del bot sulla #549 su ecf7a32b): `FATTA`.
-- **Note del bot sulla #550 su 241a5204**: V-2 BASSA (il pull sposta il codice di tutti i servizi: la regola 6 ora chiede di aggiornare lo stato, scrivere in bacheca e lasciare a M1 i riavvii delle altre zone) e V-3 COSMETICA (#550 in «PR aperte») corrette; V-1 BASSA è la decisione 3 qui sopra: `FATTA`.
-- **Stato dopo il merge della #549** (cf130c59): «Su main», «PR aperte», riserve (V-2 COSMETICA del bot sulla #549 e R-1085CRM-2: riga #545 con lo stato di merge e le fonti dei verdetti del bot): `FATTA`.
+- **Testi approvati** (decisione 37): testi 1 e 2 senza il nome del servizio («un servizio tutto nuovo»), testo 3 dell'operatore con «costi e rischi compresi»: `FATTA`.
+- **Invio tutto automatico registrato** (decisione 38), con le due strade e il rischio della C; guida dell'API aggiornata: `FATTA`.
+- **Controlli sul Mac** (sola lettura): codice a cb8b424f (V-2 BASSA del bot sulla #550), Tailscale non installato: `FATTA`.
+- **Stato**: #550 mergiata, riserve della #550, voce 8, «Da fare sul Mac» per l'iPhone, fatti sul Mac del 23-12: `FATTA`.
 
 Review: nessun file del perimetro toccato, revisore non richiesto.
