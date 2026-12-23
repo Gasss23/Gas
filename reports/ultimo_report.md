@@ -1,4 +1,4 @@
-# Ultimo report — 2026-12-23 — testi di upsell approvati e invio tutto automatico (chat CRM, solo documenti)
+# Ultimo report — 2026-12-23 — proposta allineata alla decisione 38 e stato dopo la #551 (chat CRM, solo documenti)
 
 ## DECISIONI UMANE RICHIESTE
 
@@ -8,10 +8,7 @@
 
 ## Esito
 
-- **Testi approvati** (decisione 37): testi 1 e 2 senza il nome del servizio («un servizio tutto nuovo»), testo 3 dell'operatore con «costi e rischi compresi»: `FATTA`.
-- **Invio tutto automatico registrato** (decisione 38), con le due strade e il rischio della C; guida dell'API aggiornata: `FATTA`.
-- **Controlli sul Mac** (sola lettura): codice a cb8b424f (V-2 BASSA del bot sulla #550), Tailscale non installato: `FATTA`.
-- **Note del bot sulla #551 su f818029d**: V-1 BASSA (rischio di blocco anche con l'API, ma sul numero nuovo) e V-2 COSMETICA (modifiche al testo 3 dichiarate) corrette; V-3 COSMETICA (maiuscola dopo «!» nel testo 1) annotata per la fetta dell'invio: `FATTA`.
-- **Stato**: #550 mergiata, riserve della #550, voce 8, «Da fare sul Mac» per l'iPhone, fatti sul Mac del 23-12: `FATTA`.
+- **Note del bot sulla #551 su be7fed72 corrette**: V-1 BASSA (§1 punto 4 e riga A della proposta allineati alla decisione 38: A scartata, C e B), V-2 BASSA (modifiche ai testi 1 e 2 dichiarate, citazione dell'operatore completa nella decisione 37): `FATTA`.
+- **Stato dopo il merge della #551** (8f3f31db): «Su main», riserve: `FATTA`.
 
 Review: nessun file del perimetro toccato, revisore non richiesto.
