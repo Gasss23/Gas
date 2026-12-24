@@ -5015,3 +5015,11 @@ def test_trascrizione_dal_server_con_home_dentro_la_root_non_scrive(tmp_path, ca
     monkeypatch.setenv("HOME", str(root))
     _voce_a_pezzi("x", lambda frase, k, v: frase.encode(), trascrizione="ciao", root=root)
     assert not (root / ".gas_trascrizioni").exists()
+
+
+
+def test_le_suite_non_scrivono_mai_nel_file_vero_delle_trascrizioni():
+    """V-1 verifica esterna #556: il conftest spegne GAS_VOCE_LOG_TRASCRIZIONE per ogni test
+    (anche se il .env esportato dal terminale la accende)."""
+    import os
+    assert "GAS_VOCE_LOG_TRASCRIZIONE" not in os.environ

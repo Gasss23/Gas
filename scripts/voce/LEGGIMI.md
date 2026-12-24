@@ -212,9 +212,10 @@ solo).
   con qualcuno senza Gas, `bash scripts/voce/pausa.sh`.
 - Se dopo un bip di errore non sai se Gas ha fatto la cosa (il server può aver eseguito
   la richiesta e poi fallito la voce), chiediglielo invece di ripeterla.
-- La richiesta registrata resta in memoria e va solo al server voce. **Nessuna
-  registrazione delle richieste viene salvata.** Le sole registrazioni salvate sono quelle
-  che fai tu apposta per la verifica della voce (`.gas_voce/verifica/`, vedi sopra).
+- La richiesta registrata resta in memoria e va solo al server voce. **Nessun audio
+  delle richieste viene salvato.** Le sole registrazioni salvate sono quelle che fai tu
+  apposta per la verifica della voce (`.gas_voce/verifica/`, vedi sopra). Il testo
+  trascritto si salva solo se accendi `GAS_VOCE_LOG_TRASCRIZIONE` (vedi sopra).
 - Il server voce manda l'audio a Groq per la trascrizione e il testo a ElevenLabs per la
   voce (vedi `modules/voice/server.py`): questo vale da quando dici la parola, non prima.
 - La risposta di Gas passa da un file temporaneo leggibile solo da te, cancellato appena
