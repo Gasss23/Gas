@@ -4707,6 +4707,9 @@ class CanaleFinto:
     def controlla(self) -> None:
         return None
 
+    def controlla_permesso(self) -> None:
+        self.permesso_controllato = True
+
     def apri(self, telefono: str, testo: str) -> None:
         self.aperti.append((telefono, testo))
 
@@ -4991,6 +4994,13 @@ def test_cli_lista(tmp_path: Path, monkeypatch: pytest.MonkeyPatch,
     db = tmp_path / ".gas_memory_crm.db"
     s = CRMStore(db, orologio=Orologio(INIZIO))
     pids = _tre_clienti(s)
+    # la CLI usa l'orologio vero: le proposte risultano scritte oggi (altrimenti sono testi di
+    # un mese passato e restano fuori dalla lista, V-3 della verifica esterna #554)
+    con = sqlite3.connect(db)
+    con.execute("UPDATE crm_proposte SET creata_il = ?",
+                (datetime.now().astimezone().isoformat(timespec="seconds"),))
+    con.commit()
+    con.close()
     monkeypatch.setenv("GAS_CRM_DB", str(db))
     monkeypatch.delenv("GAS_CRM_WHATSAPP_AUTO", raising=False)
     assert cli.main(["lista-prepara"]) == 0
@@ -5122,9 +5132,9 @@ def test_invio_timeout_del_canale_segna_errore_e_si_ferma(st: CRMStore, tmp_path
     app.mkdir()
 
     def esegui(cmd: List[str]) -> _Esito:
-        if cmd[0] == "osascript":
+        if cmd[0] == "osascript" and len(cmd) == 4:     # lo script che preme Invio
             raise subprocess.TimeoutExpired(cmd, 60)
-        return _Esito(0)
+        return _Esito(0)                                # apertura e controllo del permesso ok
 
     canale = invio.CanaleWhatsAppMac(esegui=esegui, dormi=lambda s: None, app=app,
                                      piattaforma="darwin")
@@ -5278,3 +5288,160 @@ def test_cli_prova_con_invio_in_corso(tmp_path: Path, monkeypatch: pytest.Monkey
     with invio.lucchetto_invio(s):
         assert cli.main(["invio-prova", "--telefono", "+390000000001"]) == 1
     assert "già un invio in corso" in capsys.readouterr().out
+
+
+
+def _lista_approvata(st: CRMStore, monkeypatch: pytest.MonkeyPatch) -> Tuple[List[int], int]:
+    from modules.crm import invio
+    monkeypatch.setenv("GAS_CRM_WHATSAPP_AUTO", "1")
+    pids = _tre_clienti(st)
+    lid = invio.prepara_lista(st)["id"]
+    st.approva_lista(lid)
+    return pids, lid
+
+
+def test_canale_mac_non_preme_invio_se_si_usa_il_mac(tmp_path: Path) -> None:
+    """R-1090CRM-1: lo script riceve i secondi passati dall'apertura della chat e non preme
+    Invio se tastiera o mouse sono stati usati nel frattempo (errore 7003)."""
+    from modules.crm.invio import CanaleWhatsAppMac, ErroreInvio
+    app = tmp_path / "WhatsApp.app"
+    app.mkdir()
+    comandi: List[List[str]] = []
+    risposte = [_Esito(0), _Esito(0)]
+    tempi = iter([100.0, 107.4])
+
+    def esegui(cmd: List[str]) -> _Esito:
+        comandi.append(cmd)
+        return risposte.pop(0)
+
+    c = CanaleWhatsAppMac(esegui=esegui, dormi=lambda s: None, app=app, piattaforma="darwin",
+                          cronometro=lambda: next(tempi))
+    c.invia("+390000000001", "Ciao")
+    script = comandi[1][2]
+    assert comandi[1][3] == "7"                      # secondi dall'apertura
+    assert "HIDIdleTime" in script and "number 7003" in script
+    assert script.index("number 7003") < script.index("key code 36")
+    risposte[:] = [_Esito(0), _Esito(1, "execution error: tastiera o mouse usati durante l'invio (7003)")]
+    c = CanaleWhatsAppMac(esegui=esegui, dormi=lambda s: None, app=app, piattaforma="darwin")
+    with pytest.raises(ErroreInvio, match="tastiera o mouse"):
+        c.invia("+390000000001", "Ciao")
+
+
+def test_canale_mac_controllo_del_permesso(tmp_path: Path) -> None:
+    """V-4 della verifica esterna #554: il permesso si prova senza premere niente."""
+    from modules.crm.invio import CanaleWhatsAppMac, ErroreInvio
+    app = tmp_path / "WhatsApp.app"
+    app.mkdir()
+    comandi: List[List[str]] = []
+    risposte = [_Esito(0)]
+
+    def esegui(cmd: List[str]) -> _Esito:
+        comandi.append(cmd)
+        return risposte.pop(0)
+
+    c = CanaleWhatsAppMac(esegui=esegui, app=app, piattaforma="darwin")
+    c.controlla_permesso()
+    assert comandi[0][:2] == ["osascript", "-e"] and "key code" not in comandi[0][2]
+    assert "Finder" in comandi[0][2]
+    risposte[:] = [_Esito(1, "osascript is not allowed assistive access. (-1719)")]
+    with pytest.raises(ErroreInvio, match="Accessibilità"):
+        c.controlla_permesso()
+    risposte[:] = [_Esito(1, "boh")]
+    with pytest.raises(ErroreInvio, match="non riuscito"):
+        c.controlla_permesso()
+
+
+def test_invio_senza_permesso_non_segna_niente(st: CRMStore,
+                                              monkeypatch: pytest.MonkeyPatch) -> None:
+    from modules.crm import invio
+    pids, lid = _lista_approvata(st, monkeypatch)
+
+    class SenzaPermesso(CanaleFinto):
+        def controlla_permesso(self) -> None:
+            raise invio.ErroreInvio("manca il permesso «Accessibilità»")
+
+    canale = SenzaPermesso()
+    with pytest.raises(ErroreCRM, match="Accessibilità"):
+        invio.invia_lista(st, lid, canale, regole=REGOLE, adesso=_ore10, dormi=lambda s: None)
+    assert canale.mandati == [] and all(st.proposta(p)["stato"] == "da_approvare" for p in pids)
+
+
+def test_prova_a_invio_spento_dice_del_permesso(monkeypatch: pytest.MonkeyPatch) -> None:
+    from modules.crm import invio
+    c = CanaleFinto()
+    out = invio.prova(c, "+390000000001")
+    assert "Permesso «Accessibilità»: OK" in out and c.mandati == []
+
+    class SenzaPermesso(CanaleFinto):
+        def controlla_permesso(self) -> None:
+            raise invio.ErroreInvio("manca il permesso «Accessibilità»")
+
+    assert "Permesso: NO" in invio.prova(SenzaPermesso(), "+390000000001")
+
+
+def test_testo_di_un_mese_passato_non_parte(st: CRMStore, orologio: Orologio,
+                                           monkeypatch: pytest.MonkeyPatch) -> None:
+    """V-3 della verifica esterna #554: «questo mese» detto il mese dopo."""
+    from modules.crm import invio
+    monkeypatch.setenv("GAS_CRM_WHATSAPP_AUTO", "1")
+    pids = _tre_clienti(st)
+    lid = invio.prepara_lista(st)["id"]              # lista fatta il 20 giugno…
+    orologio.avanti(11)                              # …approvata il 1° luglio
+    st.approva_lista(lid)
+    luglio = lambda: orologio.ora                    # noqa: E731
+    esito = invio.invia_lista(st, lid, CanaleFinto(), regole=REGOLE, adesso=luglio,
+                              dormi=lambda s: None)
+    assert esito.inviate == [] and all("mese passato" in m for m in esito.saltate.values())
+    assert all(st.proposta(p)["stato"] == "da_approvare" for p in pids)
+    _dentro, fuori = invio.candidate(st)
+    assert all("mese passato" in fuori[p] for p in pids)
+
+
+def test_scansione_supera_i_testi_di_modello_del_mese_prima(st: CRMStore, orologio: Orologio) -> None:
+    pids = _tre_clienti(st)
+    st.aggiorna_messaggio(pids[0], "Ciao, scritto a mano", nota="riscritto")
+    orologio.avanti(11)
+    esito = motore.scansiona(st, regole=REGOLE)
+    assert set(esito.superate) == {pids[1], pids[2]}
+    assert st.proposta(pids[0])["stato"] == "da_approvare"   # riscritto: resta all'operatore
+    assert st.proposta(pids[1])["stato"] == "superata"
+
+
+def test_ok_della_lista_scade(st: CRMStore, monkeypatch: pytest.MonkeyPatch) -> None:
+    from modules.crm import invio
+    _pids, lid = _lista_approvata(st, monkeypatch)
+    dopo = lambda: _ore10() + timedelta(hours=invio.LISTA_VALIDITA_ORE, minutes=1)  # noqa: E731
+    with pytest.raises(ErroreCRM, match="rifai la lista"):
+        invio.invia_lista(st, lid, CanaleFinto(), regole=REGOLE, adesso=dopo, dormi=lambda s: None)
+
+
+def test_max_vale_per_tutto_il_giro_con_attendi(st: CRMStore, orologio: Orologio,
+                                                monkeypatch: pytest.MonkeyPatch) -> None:
+    """V-2 della verifica esterna #554: con --attendi il --max non riparte a ogni giro."""
+    from modules.crm import invio
+    pids, lid = _lista_approvata(st, monkeypatch)
+    stretta = motore.Regole(pausa_giorni=7, max_messaggi_30g=4, invii_per_lotto=1, lotto_minuti=60)
+
+    def dormi(s: float) -> None:
+        orologio.ora = orologio.ora + timedelta(seconds=s)
+
+    canale = CanaleFinto()
+    esito = invio.invia_lista_fino_in_fondo(st, lid, canale, dormi=dormi, avvisa=lambda s: None,
+                                            regole=stretta, adesso=_ore10, casuale=lambda a, b: a,
+                                            max_messaggi=2)
+    assert esito.inviate == pids[:2] and len(canale.mandati) == 2
+    assert "fatti i 2 messaggi" in (esito.errore or "") and not esito.finita
+
+
+def test_invio_interrotto_risulta_errore_non_saltato(st: CRMStore,
+                                                    monkeypatch: pytest.MonkeyPatch) -> None:
+    """V-5 della verifica esterna #554: proposta già segnata «inviata» dal canale ma riga senza
+    esito (processo interrotto) → «errore: esito sconosciuto», il giro continua."""
+    from modules.crm import invio
+    pids, lid = _lista_approvata(st, monkeypatch)
+    st.transiziona_proposta(pids[0], "inviata", autore="sistema", canale="whatsapp_mac")
+    canale = CanaleFinto()
+    esito = invio.invia_lista(st, lid, canale, regole=REGOLE, adesso=_ore10, dormi=lambda s: None)
+    righe = {r["proposta_id"]: r for r in st.righe_lista(lid)}
+    assert righe[pids[0]]["esito"] == "errore" and "esito sconosciuto" in righe[pids[0]]["nota"]
+    assert esito.inviate == pids[1:] and esito.finita

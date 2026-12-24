@@ -446,6 +446,20 @@ def scansiona(store: CRMStore, oggi: Optional[date] = None,
                 esito.superate.append(int(p["id"]))
             except ErroreCRM as e:
                 log.warning("CRM: proposta %s non superata: %s", p["id"], e)
+    # 2bis. da approvare con un testo di modello scritto in un mese passato → superata: il testo
+    # direbbe «questo mese» o citerebbe un risultato vecchio (V-3 della verifica esterna #554);
+    # il passo 3 lo rifà col mese giusto. I testi riscritti o corretti (modello NULL) restano:
+    # l'operatore li vede per intero nella scheda.
+    mese_oggi = giorno.isoformat()[:7]
+    for p in d.proposte:
+        if (p["stato"] == "da_approvare" and p.get("modello")
+                and str(p.get("creata_il") or "")[:7] != mese_oggi
+                and int(p["id"]) not in esito.superate):
+            try:
+                store.transiziona_proposta(int(p["id"]), "superata", autore=autore)
+                esito.superate.append(int(p["id"]))
+            except ErroreCRM as e:
+                log.warning("CRM: proposta %s non superata: %s", p["id"], e)
     if esito.senza_risposta or esito.superate:
         foto = store.fotografia()
         if foto is None:

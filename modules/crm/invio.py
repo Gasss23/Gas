@@ -24,6 +24,10 @@ Cosa garantisce questo modulo, e i test lo provano:
     ferma un secondo `lista-invia` o `invio-prova` lanciato mentre ne gira un altro, che
     altrimenti si alternerebbe senza pause e potrebbe premere Invio sulla chat dell'altro
     (verifica del bot sulla #554, V-1);
+  * Invio NON si preme se qualcuno ha usato tastiera o mouse da quando la chat è aperta
+    (i suoi tasti finirebbero nel messaggio, R-1090CRM-1): durante l'invio il Mac non si usa;
+  * l'ok sulla lista scade dopo 72 ore, e un testo scritto in un mese passato non parte
+    (direbbe «questo mese» al mese sbagliato, V-3 della verifica esterna #554);
   * pausa variabile tra un messaggio e l'altro (scaglioni, decisione 4);
   * al primo errore del canale ci si ferma: niente raffiche alla cieca.
 
@@ -47,7 +51,7 @@ import subprocess
 import sys
 import time
 from dataclasses import dataclass, field
-from datetime import datetime
+from datetime import datetime, timedelta
 from pathlib import Path
 from typing import Any, Callable, Dict, Iterator, List, Optional, Tuple
 from urllib.parse import quote
@@ -69,15 +73,30 @@ FILE_LUCCHETTO = ".gas_crm_invio.lock"
 CANALE_MAC = "whatsapp_mac"
 TESTO_PROVA = ("Prova di Gas: questo è un messaggio automatico di prova del CRM. "
                "Puoi ignorarlo.")
+LISTA_VALIDITA_ORE = 72   # l'ok sulla lista scade: dopo 3 giorni si rifà la lista
 
-# Premi Invio SOLO se in primo piano c'è davvero WhatsApp: un Invio finito in un'altra app
-# potrebbe fare qualunque cosa. Errore 7001 = non in primo piano (letto da `CanaleWhatsAppMac`).
-_SCRIPT_INVIO = """tell application "WhatsApp" to activate
-delay 1
-tell application "System Events"
-    set primo to name of first application process whose frontmost is true
+# Premi Invio SOLO se (1) in primo piano c'è davvero WhatsApp: un Invio finito in un'altra app
+# potrebbe fare qualunque cosa (errore 7001); (2) nessuno ha toccato tastiera o mouse da quando
+# la chat è stata aperta (`HIDIdleTime` almeno pari ai secondi passati, argomento 1): i tasti
+# dell'operatore finirebbero nel messaggio al cliente (R-1090CRM-1, errore 7003). Lo script è
+# costante; l'unico argomento è un numero intero.
+_SCRIPT_INVIO = """on run argv
+    set minimo to (item 1 of argv) as integer
+    tell application "WhatsApp" to activate
+    delay 1
+    tell application "System Events"
+        set primo to name of first application process whose frontmost is true
+    end tell
     if primo is not "WhatsApp" then error "WhatsApp non in primo piano: " & primo number 7001
-    key code 36
+    set fermo to (do shell script "/usr/sbin/ioreg -c IOHIDSystem | /usr/bin/awk '/HIDIdleTime/ {print int($NF/1000000000); exit}'") as integer
+    if fermo < minimo then error "tastiera o mouse usati durante l'invio" number 7003
+    tell application "System Events" to key code 36
+end run"""
+
+# Prova del permesso Accessibilità SENZA premere niente (V-4 della verifica esterna #554):
+# leggere i menu del Finder richiede lo stesso permesso che serve per premere Invio.
+_SCRIPT_PERMESSO = """tell application "System Events"
+    return count of (menu bars of process "Finder")
 end tell"""
 
 
@@ -188,13 +207,15 @@ class CanaleWhatsAppMac:
     def __init__(self, esegui: Optional[Callable[..., Any]] = None,
                  dormi: Callable[[float], None] = time.sleep,
                  app: Path = APP_WHATSAPP, attesa_apertura: float = 6.0,
-                 piattaforma: Optional[str] = None) -> None:
+                 piattaforma: Optional[str] = None,
+                 cronometro: Callable[[], float] = time.monotonic) -> None:
         self._esegui = esegui or (lambda cmd: subprocess.run(
             cmd, capture_output=True, text=True, timeout=60, check=False))
         self._dormi = dormi
         self.app = app
         self.attesa_apertura = attesa_apertura
         self._piattaforma = piattaforma or sys.platform
+        self._cronometro = cronometro
 
     def controlla(self) -> None:
         if self._piattaforma != "darwin":
@@ -224,21 +245,48 @@ class CanaleWhatsAppMac:
             raise ErroreInvio("WhatsApp non si è aperto sulla chat")
         self._dormi(self.attesa_apertura)
 
-    def premi_invio(self) -> None:
-        r = self._lancia(["osascript", "-e", _SCRIPT_INVIO], "Invio NON premuto")
+    @staticmethod
+    def _permesso_mancante(err: str) -> bool:
+        e = err.lower()
+        return any(x in e for x in ("1002", "1719", "1743", "25211", "assistive", "not allowed",
+                                    "not authorized", "non autorizzat"))
+
+    def controlla_permesso(self) -> None:
+        """Il permesso «Accessibilità» c'è? Lo prova senza premere niente."""
+        self.controlla()
+        r = self._lancia(["osascript", "-e", _SCRIPT_PERMESSO], "controllo del permesso")
         if getattr(r, "returncode", 1) == 0:
             return
         err = str(getattr(r, "stderr", "") or "")
+        if self._permesso_mancante(err):
+            raise ErroreInvio("manca il permesso «Accessibilità» (Impostazioni di Sistema → Privacy "
+                              "e sicurezza → Accessibilità, per l'app che lancia il comando, per "
+                              "esempio Terminale)")
+        raise ErroreInvio("controllo del permesso «Accessibilità» non riuscito")
+
+    def premi_invio(self, minimo_fermo_s: int) -> None:
+        """Preme Invio se WhatsApp è davanti e tastiera e mouse sono fermi da almeno
+        `minimo_fermo_s` secondi (cioè da quando la chat è stata aperta)."""
+        minimo = max(int(minimo_fermo_s), 1)
+        r = self._lancia(["osascript", "-e", _SCRIPT_INVIO, str(minimo)], "Invio NON premuto")
+        if getattr(r, "returncode", 1) == 0:
+            return
+        err = str(getattr(r, "stderr", "") or "")
+        if "7003" in err or "tastiera o mouse" in err:
+            raise ErroreInvio("qualcuno ha usato tastiera o mouse durante l'invio: Invio NON premuto "
+                              "(il testo resta scritto nella chat di WhatsApp, cancellalo o mandalo "
+                              "a mano)")
         if "7001" in err or "primo piano" in err:
             raise ErroreInvio("WhatsApp non era in primo piano: Invio NON premuto")
-        if "1002" in err or "1743" in err or "assistive" in err.lower() or "not allowed" in err.lower():
+        if self._permesso_mancante(err):
             raise ErroreInvio("manca il permesso «Accessibilità» (Impostazioni di Sistema → Privacy "
                               "e sicurezza → Accessibilità): Invio NON premuto")
         raise ErroreInvio("Invio non premuto: AppleScript ha dato errore")
 
     def invia(self, telefono: str, testo: str) -> None:
+        partenza = self._cronometro()
         self.apri(telefono, testo)
-        self.premi_invio()
+        self.premi_invio(int(self._cronometro() - partenza))
 
 
 # ---------------------------------------------------------------------- lista
@@ -257,6 +305,12 @@ def _descrizione(store: CRMStore, p: Dict[str, Any]) -> str:
     return f"{nome} — {tipo}" + (f": {servizio}" if servizio else "")
 
 
+def testo_scaduto(store: CRMStore, p: Dict[str, Any]) -> bool:
+    """Testo scritto in un mese che non è quello di oggi: dice «questo mese» o cita un
+    risultato che non è più il più recente (V-3 della verifica esterna #554)."""
+    return str(p.get("creata_il") or "")[:7] != store.oggi().isoformat()[:7]
+
+
 def candidate(store: CRMStore) -> Tuple[List[Dict[str, Any]], Dict[int, str]]:
     """Proposte da approvare che possono andare in lista, e le escluse col motivo."""
     dentro: List[Dict[str, Any]] = []
@@ -267,6 +321,9 @@ def candidate(store: CRMStore) -> Tuple[List[Dict[str, Any]], Dict[int, str]]:
         pid = int(p["id"])
         if p.get("modello") not in MODELLI_APPROVATI:
             fuori[pid] = "testo non nato da un modello approvato: si approva nella scheda"
+            continue
+        if testo_scaduto(store, p):
+            fuori[pid] = "testo di un mese passato: la prossima scansione lo rifà"
             continue
         c = store.cliente(int(p["cliente_id"])) or {}
         motivo = motore.motivo_non_contattabile(c) if c else "cliente inesistente"
@@ -357,11 +414,20 @@ def _invia_lista(store: CRMStore, lista_id: int, canale: Any,
         raise ErroreCRM("lista inesistente")
     if l["stato"] != "approvata":
         raise ErroreCRM(f"la lista #{lista_id} è «{l['stato']}»: si manda solo una lista approvata")
+    try:
+        approvata = datetime.fromisoformat(str(l["approvata_il"]))
+        scaduta = adesso() - approvata > timedelta(hours=LISTA_VALIDITA_ORE)
+    except (TypeError, ValueError):
+        scaduta = True
+    if scaduta:
+        raise ErroreCRM(f"l'ok sulla lista #{lista_id} è di più di {LISTA_VALIDITA_ORE} ore fa: "
+                        "rifai la lista (lista-prepara) e riapprovala")
     if not interruttore_acceso():
         raise ErroreCRM("invio automatico spento: GAS_CRM_WHATSAPP_AUTO=1 va messo solo dopo "
                         "l'accettazione scritta del rischio di blocco del numero (decisione 40)")
     try:
         canale.controlla()
+        canale.controlla_permesso()   # prima di segnare qualsiasi proposta (V-4, #554)
     except ErroreInvio as e:
         raise ErroreCRM(str(e)) from None
     da_fare = [r for r in store.righe_lista(int(lista_id)) if r.get("esito") is None]
@@ -387,6 +453,13 @@ def _invia_lista(store: CRMStore, lista_id: int, canale: Any,
             esito.errore = f"fatti i {max_messaggi} messaggi chiesti per questo giro"
             return esito
         p = store.proposta(pid)
+        if p is not None and p["stato"] == "inviata" and p.get("canale") == canale.nome:
+            # un giro interrotto (Ctrl-C, Mac spento) dopo aver segnato l'invio: non si sa se il
+            # messaggio è partito (V-5 della verifica esterna #554)
+            nota = "esito sconosciuto: l'invio si era interrotto, controlla in WhatsApp"
+            store.segna_riga_lista(int(lista_id), pid, "errore", nota)
+            esito.saltate[pid] = nota
+            continue
         motivo = None
         if p is None or p["stato"] != "da_approvare":
             motivo = "la proposta non è più da approvare"
@@ -394,6 +467,8 @@ def _invia_lista(store: CRMStore, lista_id: int, canale: Any,
             motivo = "il testo è cambiato dopo l'ok: si riapprova nella scheda"
         elif p.get("modello") not in MODELLI_APPROVATI:
             motivo = "testo non più da modello approvato"
+        elif testo_scaduto(store, p):
+            motivo = "testo di un mese passato: la prossima scansione lo rifà"
         else:
             cli = store.cliente(int(p["cliente_id"])) or {}
             if not numero_valido(cli.get("telefono")):
@@ -474,11 +549,20 @@ def _fino_in_fondo(store: CRMStore, lista_id: int, canale: Any, totale: EsitoInv
                    max_messaggi: Optional[int]) -> EsitoInvio:
     atteso = 0
     while True:
+        rimasti = None if max_messaggi is None else max_messaggi - len(totale.inviate)
+        if rimasti is not None and rimasti <= 0:   # --max vale per tutto il giro (V-2, #554)
+            totale.errore = f"fatti i {max_messaggi} messaggi chiesti"
+            totale.attesa = False
+            return totale
         e = _invia_lista(store, lista_id, canale, regole=regole, adesso=adesso, dormi=dormi,
-                         casuale=casuale, max_messaggi=max_messaggi)
+                         casuale=casuale, max_messaggi=rimasti)
         totale.inviate += e.inviate
         totale.saltate.update(e.saltate)
         totale.errore, totale.finita, totale.attesa = e.errore, e.finita, e.attesa
+        if max_messaggi is not None and len(totale.inviate) >= max_messaggi and not e.finita:
+            totale.errore = f"fatti i {max_messaggi} messaggi chiesti"
+            totale.attesa = False
+            return totale
         if not e.attesa or atteso >= ATTESA_MAX_SECONDI:
             return totale
         avvisa(f"{e.riassunto()} Riprovo tra {ATTESA_GIRO_SECONDI // 60} minuti.")
@@ -495,7 +579,12 @@ def prova(canale: Any, telefono: str, stop: bool = False) -> str:
             canale.apri(telefono, TESTO_PROVA)
             perche = ("lo stop di emergenza è acceso (invio-riprendi)" if stop
                       else "l'invio automatico è spento (GAS_CRM_WHATSAPP_AUTO)")
-            return f"Chat aperta col testo di prova. Invio NON premuto: {perche}."
+            try:
+                canale.controlla_permesso()
+                permesso = "Permesso «Accessibilità»: OK."
+            except ErroreInvio as e:
+                permesso = f"Permesso: NO, {e}."
+            return f"Chat aperta col testo di prova. Invio NON premuto: {perche}. {permesso}"
         canale.invia(telefono, TESTO_PROVA)
         return "Messaggio di prova mandato: controlla WhatsApp."
     except ErroreInvio as e:
