@@ -193,7 +193,9 @@ launchctl kill SIGUSR1 gui/$(id -u)/com.gas.ascolto
 
 Per averlo su una scorciatoia di tastiera: app Comandi rapidi → nuovo comando rapido →
 azione «Esegui script shell» con la riga sopra → nelle impostazioni del comando
-«Aggiungi abbreviazione da tastiera». Solo nel primo istante dopo l'avvio dell'ascolto
+«Aggiungi abbreviazione da tastiera». Il tasto funziona solo mentre Gas aspetta la parola:
+premuto mentre Gas parla o durante una conversazione non interrompe e non apre niente (nel
+log: «tasto premuto … ignorato»). Da provare sul Mac prima di contarci. Solo nel primo istante dopo l'avvio dell'ascolto
 (prima che il tasto sia pronto) il segnale ferma l'ascolto, che launchd riavvia da solo.
 
 ## Privacy

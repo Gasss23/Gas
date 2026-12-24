@@ -4772,3 +4772,48 @@ def test_il_motivo_conta_i_secondi_di_silenzio_assoluto(caplog):
         f.ascolto(_blocchi(PAROLA, (MUTO, _sec(2)), (SILENZIO, _sec(a.ATTESA_VOCE_S) + 5))).gira()
     riga = [r.getMessage() for r in caplog.records if "richiesta persa" in r.getMessage()][0]
     assert "di cui 2.0 s di silenzio assoluto" in riga
+
+
+
+def test_tasto_premuto_durante_la_conversazione_lo_dice_il_log(caplog):
+    """V-2 verifica esterna #555 su d1b02482: la pressione scartata finisce nel log."""
+    tasto = a.Tasto()
+
+    class F(Finti):
+        def invia(self, wav):
+            tasto.premi()
+            return super().invia(wav)
+    f = F()
+    with caplog.at_level(logging.INFO, logger="gas.ascolto"):
+        f.ascolto(_blocchi(PAROLA, (VOCE, 20), (SILENZIO, 30)), finestra_s=0,
+                  tasto=tasto).gira()
+    assert "tasto premuto durante la conversazione: ignorato" in caplog.text
+
+
+def test_richiesta_persa_perche_il_microfono_finisce(caplog):
+    """V-3 verifica esterna #555 su d1b02482: il motivo «flusso del microfono finito»."""
+    f = Finti()
+    with caplog.at_level(logging.INFO, logger="gas.ascolto"):
+        f.ascolto(_blocchi(PAROLA, (SILENZIO, 3))).gira()
+    assert "richiesta persa dopo la parola: flusso del microfono finito" in caplog.text
+
+
+def test_main_installa_il_tasto_prima_dei_modelli(monkeypatch, tmp_path):
+    """R-1067S-1 / V-4 verifica esterna #555: il gestore di SIGUSR1 c'è già mentre si caricano
+    i modelli (qui il caricamento fallisce: main esce, ma il tasto era già installato)."""
+    import signal
+    vecchio = signal.getsignal(signal.SIGUSR1)
+    visto = []
+
+    def rilevatore_rotto(m, **k):
+        visto.append(signal.getsignal(signal.SIGUSR1))
+        raise RuntimeError("modello")
+    try:
+        signal.signal(signal.SIGUSR1, signal.SIG_DFL)
+        try:
+            _main_finto(monkeypatch, tmp_path, {}, rilevatore=rilevatore_rotto)
+        except Exception:
+            pass
+        assert visto and getattr(visto[0], "__self__", None).__class__ is a.Tasto
+    finally:
+        signal.signal(signal.SIGUSR1, vecchio)

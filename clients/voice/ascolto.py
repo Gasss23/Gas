@@ -792,6 +792,8 @@ class Ascolto:
             if silenzio >= (max_attesa if dopo_parola else max_silenzio):
                 break
         if not confermata:
+            # difensivo (V-3 verifica esterna #555): l'unico chiamante con subito=True richiama
+            # subito registra(), che riparte da zero, quindi oggi questo esito non arriva al log
             self.attesa_persa["esito"] = "dopo la parola solo un attimo di voce (non confermata)"
             return None
         return presi if voce else None
@@ -1178,7 +1180,7 @@ class Ascolto:
         if self.tasto is not None:
             # V-4 verifica esterna #555: un tasto premuto mentre il microfono non c'era (fra
             # un tentativo e l'altro) non apre una registrazione inattesa al ritorno
-            self.tasto.premuto = False
+            self._spegni_tasto("prima che l'ascolto fosse pronto")
         while self.aspetta_parola():
             try:
                 self.conversazione()
@@ -1188,7 +1190,14 @@ class Ascolto:
                 if self.tasto is not None:
                     # il tasto premuto durante la conversazione non ne apre un'altra, anche se
                     # la conversazione si è rotta (R-1062S-2)
-                    self.tasto.premuto = False
+                    self._spegni_tasto("durante la conversazione")
+
+    def _spegni_tasto(self, quando: str) -> None:
+        """Spegne il tasto; se era premuto lo dice nel log (V-2 verifica esterna #555 su
+        d1b02482: una pressione scartata non sparisce in silenzio)."""
+        if self.tasto is not None and self.tasto.premuto:
+            self.tasto.premuto = False
+            log.info("tasto premuto %s: ignorato (premilo di nuovo quando Gas aspetta)", quando)
 
 
 # ─────────────────────────────────────────── parti vere (Mac) ──
