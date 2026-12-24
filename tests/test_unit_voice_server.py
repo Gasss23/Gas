@@ -4983,3 +4983,35 @@ def test_trascrizioni_file_esistente_largo_symlink_e_cartella(tmp_path, casa, mo
     f.symlink_to(bersaglio)
     assert scrivi_trascrizione(tmp_path / "gas", "ok", "segreto", False) is False
     assert bersaglio.read_text() == ""
+
+
+
+def test_trascrizioni_fifo_non_blocca_e_caratteri_di_controllo(tmp_path, casa, monkeypatch):
+    """V-3/V-5 verifica esterna #556: un FIFO al posto del file non blocca il server (si
+    rifiuta, niente attesa); ESC e NUL non finiscono nel file."""
+    import os
+    import threading
+    from modules.voice.server import scrivi_trascrizione, percorso_trascrizioni
+    monkeypatch.setenv("GAS_VOCE_LOG_TRASCRIZIONE", "1")
+    f = percorso_trascrizioni()
+    f.parent.mkdir(mode=0o700)
+    os.mkfifo(f)
+    esito = []
+    t = threading.Thread(target=lambda: esito.append(
+        scrivi_trascrizione(tmp_path / "gas", "ok", "ciao", False)), daemon=True)
+    t.start()
+    t.join(3)
+    assert not t.is_alive() and esito == [False]
+    f.unlink()
+    assert scrivi_trascrizione(tmp_path / "gas", "ok", "a\x1b[31mb\x00c", False) is True
+    riga = f.read_text(encoding="utf-8")
+    assert "\x1b" not in riga and "\x00" not in riga and "«a [31mb c»" in riga
+
+
+def test_trascrizione_dal_server_con_home_dentro_la_root_non_scrive(tmp_path, casa, monkeypatch):
+    """V-4 verifica esterna #556: anche dal server (chiamate di _do_stt) la guardia vale."""
+    monkeypatch.setenv("GAS_VOCE_LOG_TRASCRIZIONE", "1")
+    root = tmp_path / "gas"
+    monkeypatch.setenv("HOME", str(root))
+    _voce_a_pezzi("x", lambda frase, k, v: frase.encode(), trascrizione="ciao", root=root)
+    assert not (root / ".gas_trascrizioni").exists()

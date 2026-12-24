@@ -45,6 +45,10 @@ Configurazione tramite variabili d'ambiente (da .env o export):
                         429 per 15 minuti a quell'IP, anche col token giusto (R8)
   GAS_VOICE_MAX_TESTO_ORA — richieste a TESTO al massimo nell'ultima ora (default 120), poi 429 (R8)
   GAS_VOICE_PORT      — porta TCP          (default: 8765)
+  GAS_VOCE_LOG_TRASCRIZIONE — 1/on/si/sì/yes/true: ogni trascrizione del server voce (non i
+                        vocali di Telegram) va in ~/.gas_trascrizioni/trascrizioni.log, fuori dalla
+                        cartella di Gas (default spento). Spegnerlo ferma le scritture nuove ma NON
+                        cancella il file né la copia .1: per cancellarli `rm -r ~/.gas_trascrizioni`
   GAS_VOICE_TOKEN     — token bearer       OBBLIGATORIO: assente/vuoto → il server non parte
   GAS_VOICE_SESSIONE_ORE — durata dei token di sessione in ore (default 12, al massimo 168)
   GAS_VOICE_SOLO_SESSIONE — 1/true/on/yes/si/sì: il token lungo vale SOLO per aprire e chiudere
@@ -156,14 +160,22 @@ def scrivi_trascrizione(root: Optional[Any], esito: str, testo: str, seguito: bo
                 os.replace(percorso, percorso.with_name(percorso.name + ".1"))
         except FileNotFoundError:
             pass
-        pulito = " ".join(str(testo or "").split())[:_TRASCRIZIONI_TESTO_MAX]
+        # V-5 verifica esterna #556: niente caratteri di controllo (ESC, NUL…) che un `cat`
+        # interpreterebbe
+        pulito = "".join(c if c.isprintable() else " " for c in str(testo or ""))
+        pulito = " ".join(pulito.split())[:_TRASCRIZIONI_TESTO_MAX]
         riga = "%s %s seguito=%s «%s»\n" % (datetime.now().isoformat(timespec="seconds"),
                                              " ".join(esito.split()), "sì" if seguito else "no",
                                              pulito)
-        # R-1061S-2: niente symlink al posto del file; R-1061S-1: 600 anche se esisteva già
+        # R-1061S-2: niente symlink al posto del file; R-1061S-1: 600 anche se esisteva già.
+        # V-3 verifica esterna #556: O_NONBLOCK, così un FIFO al posto del file non blocca il
+        # server (a un thread solo); e si scrive solo in un file regolare
         fd = os.open(percorso, os.O_WRONLY | os.O_APPEND | os.O_CREAT
-                     | getattr(os, "O_NOFOLLOW", 0), 0o600)
+                     | getattr(os, "O_NOFOLLOW", 0) | getattr(os, "O_NONBLOCK", 0), 0o600)
         try:
+            import stat as _stat
+            if not _stat.S_ISREG(os.fstat(fd).st_mode):
+                raise OSError("non è un file regolare")
             os.fchmod(fd, 0o600)
             os.write(fd, riga.encode("utf-8"))
         finally:
