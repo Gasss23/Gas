@@ -576,6 +576,7 @@ def cmd_lista_invia(a: argparse.Namespace) -> int:
     from modules.crm import invio
     st = _store(a.demo)
     canale = invio.CanaleWhatsAppMac()
+    invio.tieni_sveglio()   # schermo acceso finché l'invio gira (R-1091CRM-2)
     if a.attendi:
         esito = invio.invia_lista_fino_in_fondo(st, a.id, canale, max_messaggi=a.max)
     else:

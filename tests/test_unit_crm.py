@@ -4710,6 +4710,11 @@ class CanaleFinto:
     def controlla_permesso(self) -> None:
         self.permesso_controllato = True
 
+    bloccato = False
+
+    def schermo_bloccato(self) -> bool:
+        return self.bloccato
+
     def apri(self, telefono: str, testo: str) -> None:
         self.aperti.append((telefono, testo))
 
@@ -4720,9 +4725,9 @@ class CanaleFinto:
         self.mandati.append((telefono, testo))
 
 
-def _tre_clienti(st: CRMStore) -> List[int]:
+def _tre_clienti(st: CRMStore, n: int = 3) -> List[int]:
     srv = servizi_base(st)
-    for i in range(3):
+    for i in range(n):
         cliente_contento(st, srv, nome=f"Cliente {i}", telefono=f"+39000000010{i}")
     return motore.scansiona(st, regole=REGOLE).create
 
@@ -5318,9 +5323,12 @@ def test_canale_mac_non_preme_invio_se_si_usa_il_mac(tmp_path: Path) -> None:
                           cronometro=lambda: next(tempi))
     c.invia("+390000000001", "Ciao")
     script = comandi[1][2]
-    assert comandi[1][3] == "7"                      # secondi dall'apertura
-    assert "HIDIdleTime" in script and "number 7003" in script
-    assert script.index("number 7003") < script.index("key code 36")
+    assert comandi[1][3] == "7200"                   # millesimi dall'apertura, meno il margine
+    assert "HIDIdleTime" in script and "number 7003" in script and "number 7004" in script
+    # R-1091CRM-1: due letture dell'inattività, la seconda subito prima di Invio
+    assert script.count("my fermo_ms()") == 2
+    assert script.rindex("number 7003") < script.index("key code 36")
+    assert script.index("number 7004") < script.index("key code 36")
     risposte[:] = [_Esito(0), _Esito(1, "execution error: tastiera o mouse usati durante l'invio (7003)")]
     c = CanaleWhatsAppMac(esegui=esegui, dormi=lambda s: None, app=app, piattaforma="darwin")
     with pytest.raises(ErroreInvio, match="tastiera o mouse"):
@@ -5445,3 +5453,113 @@ def test_invio_interrotto_risulta_errore_non_saltato(st: CRMStore,
     righe = {r["proposta_id"]: r for r in st.righe_lista(lid)}
     assert righe[pids[0]]["esito"] == "errore" and "esito sconosciuto" in righe[pids[0]]["nota"]
     assert esito.inviate == pids[1:] and esito.finita
+
+
+
+def test_canale_mac_schermo_bloccato(tmp_path: Path) -> None:
+    """R-1091CRM-2: schermo bloccato letto con ioreg; nello script è l'errore 7004."""
+    from modules.crm.invio import CanaleWhatsAppMac, ErroreInvio
+    app = tmp_path / "WhatsApp.app"
+    app.mkdir()
+    risposte: List[Any] = []
+
+    class Out(_Esito):
+        def __init__(self, rc: int, out: str = "", err: str = "") -> None:
+            super().__init__(rc, err)
+            self.stdout = out
+
+    def esegui(cmd: List[str]) -> Any:
+        return risposte.pop(0)
+
+    c = CanaleWhatsAppMac(esegui=esegui, dormi=lambda s: None, app=app, piattaforma="darwin")
+    risposte[:] = [Out(0, '| "IOConsoleUsers" = ({"CGSSessionScreenIsLocked"=Yes,"kCGSSessionOnConsoleKey"=Yes})')]
+    assert c.schermo_bloccato()
+    risposte[:] = [Out(0, '| "IOConsoleUsers" = ({"kCGSSessionOnConsoleKey"=Yes})')]
+    assert not c.schermo_bloccato()
+    risposte[:] = [Out(1)]
+    with pytest.raises(ErroreInvio, match="non leggibile"):
+        c.schermo_bloccato()
+    risposte[:] = [Out(0), Out(1, err="execution error: schermo bloccato (7004)")]
+    with pytest.raises(ErroreInvio, match="schermo del Mac bloccato"):
+        c.invia("+390000000001", "Ciao")
+
+
+def test_invio_aspetta_lo_schermo_sbloccato(st: CRMStore, monkeypatch: pytest.MonkeyPatch) -> None:
+    from modules.crm import invio
+    pids, lid = _lista_approvata(st, monkeypatch)
+    canale = CanaleFinto()
+    canale.bloccato = True
+    esito = invio.invia_lista(st, lid, canale, regole=REGOLE, adesso=_ore10, dormi=lambda s: None)
+    assert esito.attesa and "bloccato" in (esito.errore or "") and canale.mandati == []
+    assert all(st.proposta(p)["stato"] == "da_approvare" for p in pids)
+
+    class SchermoIlleggibile(CanaleFinto):
+        def schermo_bloccato(self) -> bool:
+            raise invio.ErroreInvio("stato dello schermo del Mac non leggibile")
+
+    esito = invio.invia_lista(st, lid, SchermoIlleggibile(), regole=REGOLE, adesso=_ore10,
+                              dormi=lambda s: None)
+    assert not esito.attesa and "non leggibile" in (esito.errore or "")
+    assert all(st.proposta(p)["stato"] == "da_approvare" for p in pids)
+
+
+def test_tieni_sveglio_solo_sul_mac() -> None:
+    from modules.crm import invio
+    lanciati: List[List[str]] = []
+    assert not invio.tieni_sveglio("linux", avvia=lambda cmd, **k: lanciati.append(cmd))
+    assert invio.tieni_sveglio("darwin", avvia=lambda cmd, **k: lanciati.append(cmd))
+    assert lanciati[0][:4] == ["/usr/bin/caffeinate", "-d", "-i", "-w"]
+
+    def rotto(cmd: List[str], **k: Any) -> None:
+        raise FileNotFoundError(2, "no")
+
+    assert not invio.tieni_sveglio("darwin", avvia=rotto)
+
+
+def test_max_sul_totale_con_tetto_due(st: CRMStore, orologio: Orologio,
+                                      monkeypatch: pytest.MonkeyPatch) -> None:
+    """R-1091CRM-3: tetto 2 e --max 3 su 4 clienti: ne partono 3, non 4."""
+    from modules.crm import invio
+    monkeypatch.setenv("GAS_CRM_WHATSAPP_AUTO", "1")
+    pids = _tre_clienti(st, n=4)
+    lid = invio.prepara_lista(st)["id"]
+    st.approva_lista(lid)
+    stretta = motore.Regole(pausa_giorni=7, max_messaggi_30g=4, invii_per_lotto=2, lotto_minuti=60)
+
+    def dormi(s: float) -> None:
+        orologio.ora = orologio.ora + timedelta(seconds=s)
+
+    canale = CanaleFinto()
+    esito = invio.invia_lista_fino_in_fondo(st, lid, canale, dormi=dormi, avvisa=lambda s: None,
+                                            regole=stretta, adesso=_ore10, casuale=lambda a, b: a,
+                                            max_messaggi=3)
+    assert esito.inviate == pids[:3] and len(canale.mandati) == 3
+    assert "fatti i 3 messaggi" in (esito.errore or "")
+
+
+def test_ok_della_lista_illeggibile_vale_scaduto(st: CRMStore,
+                                                 monkeypatch: pytest.MonkeyPatch) -> None:
+    from modules.crm import invio
+    _pids, lid = _lista_approvata(st, monkeypatch)
+    con = sqlite3.connect(st.db_path)
+    con.execute("UPDATE crm_liste SET approvata_il = 'boh' WHERE id = ?", (lid,))
+    con.commit()
+    con.close()
+    canale = CanaleFinto()
+    with pytest.raises(ErroreCRM, match="rifai la lista"):
+        invio.invia_lista(st, lid, canale, regole=REGOLE, adesso=_ore10, dormi=lambda s: None)
+    assert canale.mandati == []
+
+
+def test_proposta_in_una_sola_lista_approvata(st: CRMStore, monkeypatch: pytest.MonkeyPatch) -> None:
+    """R-1091CRM-4: chi sta già in una lista approvata non entra in una lista nuova."""
+    from modules.crm import invio
+    pids, lid = _lista_approvata(st, monkeypatch)
+    assert st.proposte_in_liste_approvate() == set(pids)
+    with pytest.raises(ErroreCRM, match="nessun messaggio pronto"):
+        invio.prepara_lista(st)
+    _dentro, fuori = invio.candidate(st)
+    assert all("lista approvata" in fuori[p] for p in pids)
+    st.annulla_lista(lid)
+    assert st.proposte_in_liste_approvate() == set()
+    assert invio.prepara_lista(st)["id"] != lid

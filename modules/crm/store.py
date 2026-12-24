@@ -1471,6 +1471,12 @@ class CRMStore:
                         "ORDER BY id DESC LIMIT 1")
         return r[0] if r else None
 
+    def proposte_in_liste_approvate(self) -> set:
+        """Proposte che stanno in una lista approvata non ancora chiusa né annullata."""
+        return {int(r["proposta_id"]) for r in self._leggi(
+            "SELECT r.proposta_id FROM crm_liste_righe r JOIN crm_liste l ON l.id = r.lista_id "
+            "WHERE l.stato = 'approvata'")}
+
     def righe_lista(self, lista_id: int) -> List[Dict[str, Any]]:
         return self._leggi("SELECT * FROM crm_liste_righe WHERE lista_id = ? ORDER BY ordine",
                            (lista_id,))

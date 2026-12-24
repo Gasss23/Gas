@@ -25,7 +25,9 @@ Cosa garantisce questo modulo, e i test lo provano:
     altrimenti si alternerebbe senza pause e potrebbe premere Invio sulla chat dell'altro
     (verifica del bot sulla #554, V-1);
   * Invio NON si preme se qualcuno ha usato tastiera o mouse da quando la chat è aperta
-    (i suoi tasti finirebbero nel messaggio, R-1090CRM-1): durante l'invio il Mac non si usa;
+    (i suoi tasti finirebbero nel messaggio, R-1090CRM-1) né con lo schermo bloccato
+    (R-1091CRM-2; `lista-invia` tiene sveglio lo schermo con `caffeinate`): durante l'invio
+    il Mac non si usa;
   * l'ok sulla lista scade dopo 72 ore, e un testo scritto in un mese passato non parte
     (direbbe «questo mese» al mese sbagliato, V-3 della verifica esterna #554);
   * pausa variabile tra un messaggio e l'altro (scaglioni, decisione 4);
@@ -75,21 +77,29 @@ TESTO_PROVA = ("Prova di Gas: questo è un messaggio automatico di prova del CRM
                "Puoi ignorarlo.")
 LISTA_VALIDITA_ORE = 72   # l'ok sulla lista scade: dopo 3 giorni si rifà la lista
 
-# Premi Invio SOLO se (1) in primo piano c'è davvero WhatsApp: un Invio finito in un'altra app
-# potrebbe fare qualunque cosa (errore 7001); (2) nessuno ha toccato tastiera o mouse da quando
-# la chat è stata aperta (`HIDIdleTime` almeno pari ai secondi passati, argomento 1): i tasti
-# dell'operatore finirebbero nel messaggio al cliente (R-1090CRM-1, errore 7003). Lo script è
-# costante; l'unico argomento è un numero intero.
-_SCRIPT_INVIO = """on run argv
+# Premi Invio SOLO se: (1) nessuno ha toccato tastiera o mouse da quando la chat è stata aperta
+# (i tasti dell'operatore finirebbero nel messaggio al cliente, R-1090CRM-1 e R-1091CRM-1):
+# l'inattività (`HIDIdleTime`, in millesimi) letta all'avvio dello script deve coprire i
+# millesimi passati dall'apertura (argomento 1, intero) e quella letta subito prima di Invio non
+# deve essere scesa (errore 7003); (2) in primo piano c'è davvero WhatsApp (7001); (3) lo
+# schermo non è bloccato (7004, R-1091CRM-2). Lo script è costante; l'argomento è un intero.
+_SCRIPT_INVIO = """on fermo_ms()
+    return (do shell script "/usr/sbin/ioreg -c IOHIDSystem | /usr/bin/awk '/HIDIdleTime/ {v=int($NF/1000000); if (v>500000000) v=500000000; print v; exit}'") as integer
+end fermo_ms
+
+on run argv
     set minimo to (item 1 of argv) as integer
+    set fermo1 to my fermo_ms()
+    if fermo1 < minimo then error "tastiera o mouse usati durante l'invio" number 7003
     tell application "WhatsApp" to activate
     delay 1
     tell application "System Events"
         set primo to name of first application process whose frontmost is true
     end tell
     if primo is not "WhatsApp" then error "WhatsApp non in primo piano: " & primo number 7001
-    set fermo to (do shell script "/usr/sbin/ioreg -c IOHIDSystem | /usr/bin/awk '/HIDIdleTime/ {print int($NF/1000000000); exit}'") as integer
-    if fermo < minimo then error "tastiera o mouse usati durante l'invio" number 7003
+    set bloccato to (do shell script "/usr/sbin/ioreg -n Root -d1 | /usr/bin/grep -c 'CGSSessionScreenIsLocked.=Yes' || true")
+    if bloccato is not "0" then error "schermo bloccato" number 7004
+    if my fermo_ms() < fermo1 then error "tastiera o mouse usati durante l'invio" number 7003
     tell application "System Events" to key code 36
 end run"""
 
@@ -190,6 +200,22 @@ def lucchetto_invio(store: CRMStore) -> Iterator[None]:
         os.close(fd)
 
 
+def tieni_sveglio(piattaforma: Optional[str] = None,
+                  avvia: Callable[..., Any] = subprocess.Popen) -> bool:
+    """Durante un invio lungo (--attendi) lo schermo del Mac non deve spegnersi né bloccarsi
+    (R-1091CRM-2): `caffeinate -d -i -w <pid>` finché questo processo è vivo. Solo sul Mac;
+    se non parte si va avanti lo stesso (il controllo dello schermo bloccato resta)."""
+    if (piattaforma or sys.platform) != "darwin":
+        return False
+    try:
+        avvia(["/usr/bin/caffeinate", "-d", "-i", "-w", str(os.getpid())],
+              stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        return True
+    except (OSError, subprocess.SubprocessError) as e:
+        log.warning("CRM: caffeinate non partito: %s", e)
+        return False
+
+
 def numero_valido(telefono: Any) -> bool:
     return isinstance(telefono, str) and re.fullmatch(r"\+[0-9]{8,15}", telefono) is not None
 
@@ -264,10 +290,10 @@ class CanaleWhatsAppMac:
                               "esempio Terminale)")
         raise ErroreInvio("controllo del permesso «Accessibilità» non riuscito")
 
-    def premi_invio(self, minimo_fermo_s: int) -> None:
-        """Preme Invio se WhatsApp è davanti e tastiera e mouse sono fermi da almeno
-        `minimo_fermo_s` secondi (cioè da quando la chat è stata aperta)."""
-        minimo = max(int(minimo_fermo_s), 1)
+    def premi_invio(self, minimo_fermo_ms: int) -> None:
+        """Preme Invio se WhatsApp è davanti, lo schermo non è bloccato e tastiera e mouse sono
+        fermi da almeno `minimo_fermo_ms` millesimi (cioè da quando la chat è stata aperta)."""
+        minimo = max(int(minimo_fermo_ms), 0)
         r = self._lancia(["osascript", "-e", _SCRIPT_INVIO, str(minimo)], "Invio NON premuto")
         if getattr(r, "returncode", 1) == 0:
             return
@@ -276,6 +302,9 @@ class CanaleWhatsAppMac:
             raise ErroreInvio("qualcuno ha usato tastiera o mouse durante l'invio: Invio NON premuto "
                               "(il testo resta scritto nella chat di WhatsApp, cancellalo o mandalo "
                               "a mano)")
+        if "7004" in err or "schermo bloccato" in err:
+            raise ErroreInvio("schermo del Mac bloccato: Invio NON premuto (il testo resta scritto "
+                              "nella chat di WhatsApp)")
         if "7001" in err or "primo piano" in err:
             raise ErroreInvio("WhatsApp non era in primo piano: Invio NON premuto")
         if self._permesso_mancante(err):
@@ -283,10 +312,21 @@ class CanaleWhatsAppMac:
                               "e sicurezza → Accessibilità): Invio NON premuto")
         raise ErroreInvio("Invio non premuto: AppleScript ha dato errore")
 
+    def schermo_bloccato(self) -> bool:
+        """Schermo del Mac bloccato? Letto prima di segnare l'invio (R-1091CRM-2). Se non si
+        riesce a leggerlo, ErroreInvio: meglio fermarsi che segnare un messaggio a vuoto."""
+        self.controlla()
+        r = self._lancia(["/usr/sbin/ioreg", "-n", "Root", "-d1"], "controllo dello schermo")
+        if getattr(r, "returncode", 1) != 0:
+            raise ErroreInvio("stato dello schermo del Mac non leggibile")
+        return re.search(r"CGSSessionScreenIsLocked.=Yes", str(getattr(r, "stdout", "") or "")) is not None
+
     def invia(self, telefono: str, testo: str) -> None:
         partenza = self._cronometro()
         self.apri(telefono, testo)
-        self.premi_invio(int(self._cronometro() - partenza))
+        # 200 millesimi di margine sugli arrotondamenti; il resto del tempo fino al controllo
+        # lo copre la seconda lettura dentro lo script (non deve scendere)
+        self.premi_invio(int((self._cronometro() - partenza) * 1000) - 200)
 
 
 # ---------------------------------------------------------------------- lista
@@ -315,6 +355,7 @@ def candidate(store: CRMStore) -> Tuple[List[Dict[str, Any]], Dict[int, str]]:
     """Proposte da approvare che possono andare in lista, e le escluse col motivo."""
     dentro: List[Dict[str, Any]] = []
     fuori: Dict[int, str] = {}
+    gia_in_lista = store.proposte_in_liste_approvate()
     for p in store.proposte():
         if p["stato"] != "da_approvare":
             continue
@@ -324,6 +365,9 @@ def candidate(store: CRMStore) -> Tuple[List[Dict[str, Any]], Dict[int, str]]:
             continue
         if testo_scaduto(store, p):
             fuori[pid] = "testo di un mese passato: la prossima scansione lo rifà"
+            continue
+        if pid in gia_in_lista:   # R-1091CRM-4: una proposta in una sola lista approvata
+            fuori[pid] = "già in una lista approvata non ancora finita"
             continue
         c = store.cliente(int(p["cliente_id"])) or {}
         motivo = motore.motivo_non_contattabile(c) if c else "cliente inesistente"
@@ -477,6 +521,15 @@ def _invia_lista(store: CRMStore, lista_id: int, canale: Any,
             store.segna_riga_lista(int(lista_id), pid, "saltata", motivo)
             esito.saltate[pid] = motivo
             continue
+        try:
+            bloccato = canale.schermo_bloccato()
+        except ErroreInvio as e:
+            esito.errore = str(e)
+            return esito
+        if bloccato:   # passa quando l'operatore lo sblocca: con --attendi si riprova
+            esito.errore = "schermo del Mac bloccato"
+            esito.attesa = True
+            return esito
         try:
             # STOP, consenso, numero, tetto anti-blocco: dentro la transazione dello store
             nuova = store.transiziona_proposta(pid, "inviata", autore="sistema", canale=canale.nome,
