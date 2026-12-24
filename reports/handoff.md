@@ -36,20 +36,20 @@ Decisione presa (M1 su delega dell'operatore, 21-12): a voce anche i compiti a o
 
 ## §2 GIT DIFF --STAT (sessione)
 
-BASE = 2fa5eee3 (main dopo l'ultimo merge di main nel ramo).
+BASE = c22b2f40 (main dopo l'ultimo merge di main nel ramo, #554).
 
 ```
- .claude/agents/memoria_revisore.md |  25 +++++++++++++++
- gas.py                             |  91 +++++++++++++++++++++++++++++++++++++++++++++++++++++-
- modules/sottofondo/__init__.py     |  91 ++++++++++++++++++++++++++++++++++++++++++++++++++++--
- modules/voice/server.py            | 216 +++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++----
- reports/diff_sessione.md           |  15 +++++----
+ .claude/agents/memoria_revisore.md |   25 +++++++
+ gas.py                             |   91 ++++++++++++++++++++++-
+ modules/sottofondo/__init__.py     |   91 ++++++++++++++++++++++-
+ modules/voice/server.py            |  216 +++++++++++++++++++++++++++++++++++++++++++++++++++--
+ reports/diff_sessione.md           |   24 +++---
  reports/handoff.md                 | n/d
- reports/roadmap.md                 |   2 +-
- reports/stato_progetto.md          |   3 +-
- reports/ultimo_report.md           |  40 +++++++++++++++++-------
- tests/test_unit_kernel.py          | 228 +++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++-
- tests/test_unit_voice_server.py    | 307 ++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++--
+ reports/roadmap.md                 |    2 +-
+ reports/stato_progetto.md          |    2 +
+ reports/ultimo_report.md           |   53 ++++++-------
+ tests/test_unit_kernel.py          |  228 +++++++++++++++++++++++++++++++++++++++++++++++++++++++-
+ tests/test_unit_voice_server.py    |  307 ++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++-
 ```
 
 NB: la riga di `reports/handoff.md` porta `n/d` (il suo conteggio non è misurabile mentre si scrive) e la riga di totale è tolta (regola «n/d», decisione dell'operatore del 2026-10-24).
@@ -57,6 +57,8 @@ NB: la riga di `reports/handoff.md` porta `n/d` (il suo conteggio non è misurab
 ## §3 GIT LOG --ONELINE (sessione)
 
 ```
+d8dc9718 merge: main nel ramo (#554, codice CRM; review di merge #1070-S APPROVATO)
+117305f1 docs(fine-task): handoff della #542 dopo il merge di main
 ea3d7da7 merge: main nel ramo della V1 fetta 1 (dopo #551-#553, solo reports)
 e2cd717b docs(fine-task): report della #542 dopo la verifica esterna su 25924cc8
 2129aaf2 fix(voce): V1 — «a che punto sei?» solo con complementi sui compiti; niente anticipo sulla frase col «Vado?» (verifica esterna #542 su 25924cc8 V-1/V-2)
@@ -573,6 +575,50 @@ Diff esaminato: tutto lo staged del worktree wtv1 (branch `claude/voce-v1-proget
 
 Memoria aggiornata e committata nel worktree (riga #1058-S più una lezione, commit 8a333bb6): /tmp/claude-0/-home-user-Gas/bbb95bff-21f7-5fb1-9612-e74ec6e464ca/scratchpad/wtv1/.claude/agents/memoria_revisore.md
 
+Merge d8dc9718 (main con #554, codice CRM): review di merge #1070-S (una per #542, #555, #556), verdetto integrale:
+
+## VERDETTO: APPROVATO
+
+Review #1070-S: merge staged di origin/main c22b2f40 (#554, invio del CRM) in tre rami voce. Base comune 2fa5eee3. Gli head sono: wttra (#556) 5b74d462, wtasc (#555) 62d12095, wtv1 (#542) 117305f1. In tutti e tre i worktree `git ls-files -u` è vuoto e non ci sono marcatori di conflitto.
+
+**Cosa arriva da main e con cosa si tocca (1)**
+- Dalla base, main cambia solo questi file: .gitignore, modules/crm/*, tests/test_unit_crm.py, reports/crm/*, report e memoria. Non tocca gas.py, modules/voice, clients, brains né i test della voce. I rami non toccano modules/crm. Quindi i file modificati dalle due parti non si sovrappongono.
+- In tutti e tre i worktree il codice CRM nell'indice (`__main__`, invio, messaggi, motore, store), il suo test e reports/crm/* sono blob identici a MERGE_HEAD.
+- `.gitignore` aggiunge solo `.gas_crm_invio*`. Le voci `.gas_voce/`, `.gas_voce_buongiorno*` e `.gas_voce_uso.json*` restano intatte. Le trascrizioni di #556 vanno in `~/.gas_trascrizioni/`, fuori dal repo.
+- `messaggi.componi` cambia firma (si aggiunge `modello_di`), ma l'unico chiamante è modules/crm/motore.py, che arriva anch'esso da main. In gas.py c'è solo un `_componi` locale, non collegato. gas.py importa dal CRM solo `percorso_db`, `CRMStore`, `ErroreCRM`, `identita_clienti` e `agente`, e nessuno di questi viene tolto.
+
+**Citazioni per worktree**
+
+wtv1 (#542):
+- gas.py:1603 — `e_si_al_via`, che riconosce il «sì» al «Vado?». Rischio esaminato: un helper condiviso modificato da main. Main non tocca gas.py, kernel 1453/0 — ok.
+- gas.py:2787 — `annulla_via`, che azzera lo stato del via. Rischio esaminato: un'interazione con i tool CRM del kernel. Nessuna (righe 2201-2208 invariate rispetto a HEAD) — ok.
+- modules/voice/server.py:217 — `chiede_avanzamento`. Rischio esaminato: il server cambiato dal merge. Il file è uguale a HEAD — ok.
+- modules/voice/server.py:487 — `testo_tts_col_vado`. Rischio esaminato: lo stesso. voice_server + crm 701 passati — ok.
+
+wttra (#556):
+- modules/voice/server.py:127 — `percorso_trascrizioni`, in `~/.gas_trascrizioni`. Rischio esaminato: il .gitignore di main che riguarda `.gas_voce` o le trascrizioni. Il percorso è fuori dal repo e le voci `.gas_voce` sono intatte — ok.
+- modules/voice/server.py:139 — `scrivi_trascrizione`, chiamata alle righe 1900, 1913 e 1935. Rischio esaminato: il server cambiato dal merge. Il file è uguale a HEAD, 689 passati — ok.
+
+wtasc (#555):
+- clients/voice/ascolto.py:259 — `MUTO_ATTESA_MAX_S`. Rischio esaminato: un'interazione col CRM. Nessuna, il client non importa nulla dal CRM — ok.
+- clients/voice/ascolto.py:801 — `_motivo_perso`. Rischio esaminato: il file cambiato dal merge. Il file è uguale a HEAD, voce_ascolto + crm 775 passati — ok.
+
+**Report risolti (2)**
+- Stato: l'indice è uguale a main più la riga del proprio ramo. In wtv1 c'è in più la riga «Priorità V1-V5», che sta in HEAD e non in base né in main. Non si perde nessuna riga di HEAD né di main. Le 4 righe di base che mancano le ha tolte main stesso.
+- Memoria e bacheca: nessuna riga persa né da HEAD né da main.
+- Log di sessione (handoff, ultimo_report, diff_sessione): uguali a HEAD, come deciso.
+
+**Test**, sull'export dell'indice (checkout-index), uno dopo l'altro:
+- wtv1: test_unit_kernel 1453 PASS, 0 FAIL; voice_server + crm 701 passati.
+- wttra: voice_server + crm 689 passati.
+- wtasc: voce_ascolto + crm 775 passati.
+
+**Cosa non ho verificato**: il comportamento sul Mac (LaunchAgent della voce e invio reale del CRM con WhatsApp) e la CI a merge concluso. Il primo non è riproducibile qui; la seconda arriva solo dopo il commit. Non ho rifatto la review del contenuto di #554, che ha avuto già la sua review su main: ho controllato solo che arrivi identico.
+
+**Memoria**: riga `#1070-S` aggiunta in coda a /tmp/claude-0/-home-user-Gas/bbb95bff-21f7-5fb1-9612-e74ec6e464ca/scratchpad/wtasc/.claude/agents/memoria_revisore.md. Non è in staging (lo stato è MM) e non ho committato nulla. Nessuna lezione nuova.
+
+Gli export usati per i test sono in /tmp/claude-0/-home-user-Gas/bbb95bff-21f7-5fb1-9612-e74ec6e464ca/scratchpad/exp1070_wtv1, /tmp/claude-0/-home-user-Gas/bbb95bff-21f7-5fb1-9612-e74ec6e464ca/scratchpad/exp1070_wttra e /tmp/claude-0/-home-user-Gas/bbb95bff-21f7-5fb1-9612-e74ec6e464ca/scratchpad/exp1070_wtasc.
+
 ## §5 DELTA TEST DEL MOTORE
 
 - `tests/test_unit_kernel.py` (come script, in sequenza): 1453 PASS, 0 FAIL dopo bfd6f0e6, 8f3a12e0, b713d354 e dopo il merge 41d9e7f3 (prima 1450): nuovi T105V1f, T105V1g, T105V1h; T105V1e con i negativi «ok grazie», «bene».
@@ -584,7 +630,7 @@ Memoria aggiornata e committata nel worktree (riga #1058-S più una lezione, com
 
 ## §6 STATO CI
 
-Su 1d047e8d e 8de18abb: verifica-bot failure (MEDIA), corrette in bfd6f0e6 e 8f3a12e0. Su 291b390f e 6bd38d67: unit-suite, handoff-check e verifica-bot success (bot APPROVATO CON RISERVE, solo BASSE/COSMETICHE; verifica esterna su 291b390f APPROVATO CON RISERVE, https://github.com/Gasss23/Gas/pull/542#issuecomment-7901113955). Poi la PR è tornata in conflitto con main (#545, #546): merge 41d9e7f3 e BASSE V-1/V-3 chiuse in b713d354. Su 0d2454f8 il bot ha dato failure solo per il conflitto con main dopo la #549 (V-1 MEDIA, processo): risolto col merge e59233d4 (solo reports e memoria del revisore, nessun codice). Su 1d63206f tutto verde (bot APPROVATO CON RISERVE: V-1 BASSA rami di avanzamento() senza test, V-2 COSMETICA R-1047S-4 qui sotto già chiusa), poi di nuovo in conflitto dopo la #550: merge solo reports. Su e3132d2b: bot success (BASSE: via letto dalla sola storia del processo voce; «il 0/8/80 per cento»); verifica esterna su 0d2454f8 (https://github.com/Gasss23/Gas/pull/542#issuecomment-7963890716): V-1 e V-2 MEDIA, corrette in 4b4f779b. Sul nuovo head la CI riparte col push di fine-task. Su 2c3a11da: verifica-bot failure (V-1 MEDIA, «Vado?» non ultimo senza schermo) → 524030df. Su 25924cc8: unit-suite, handoff-check, verifica-bot success (bot APPROVATO CON RISERVE, solo BASSA/COSMETICA); verifica esterna (https://github.com/Gasss23/Gas/pull/542#issuecomment-7968094825) APPROVATO CON RISERVE con V-1 MEDIA → 2129aaf2. Su e2cd717b: unit-suite, handoff-check, verifica-bot success; verifica esterna APPROVATO CON RISERVE senza bloccanti (https://github.com/Gasss23/Gas/pull/542#issuecomment-7969433399). Poi di nuovo in conflitto con main (#551-#553): merge solo reports.
+Su 1d047e8d e 8de18abb: verifica-bot failure (MEDIA), corrette in bfd6f0e6 e 8f3a12e0. Su 291b390f e 6bd38d67: unit-suite, handoff-check e verifica-bot success (bot APPROVATO CON RISERVE, solo BASSE/COSMETICHE; verifica esterna su 291b390f APPROVATO CON RISERVE, https://github.com/Gasss23/Gas/pull/542#issuecomment-7901113955). Poi la PR è tornata in conflitto con main (#545, #546): merge 41d9e7f3 e BASSE V-1/V-3 chiuse in b713d354. Su 0d2454f8 il bot ha dato failure solo per il conflitto con main dopo la #549 (V-1 MEDIA, processo): risolto col merge e59233d4 (solo reports e memoria del revisore, nessun codice). Su 1d63206f tutto verde (bot APPROVATO CON RISERVE: V-1 BASSA rami di avanzamento() senza test, V-2 COSMETICA R-1047S-4 qui sotto già chiusa), poi di nuovo in conflitto dopo la #550: merge solo reports. Su e3132d2b: bot success (BASSE: via letto dalla sola storia del processo voce; «il 0/8/80 per cento»); verifica esterna su 0d2454f8 (https://github.com/Gasss23/Gas/pull/542#issuecomment-7963890716): V-1 e V-2 MEDIA, corrette in 4b4f779b. Sul nuovo head la CI riparte col push di fine-task. Su 2c3a11da: verifica-bot failure (V-1 MEDIA, «Vado?» non ultimo senza schermo) → 524030df. Su 25924cc8: unit-suite, handoff-check, verifica-bot success (bot APPROVATO CON RISERVE, solo BASSA/COSMETICA); verifica esterna (https://github.com/Gasss23/Gas/pull/542#issuecomment-7968094825) APPROVATO CON RISERVE con V-1 MEDIA → 2129aaf2. Su e2cd717b: unit-suite, handoff-check, verifica-bot success; verifica esterna APPROVATO CON RISERVE senza bloccanti (https://github.com/Gasss23/Gas/pull/542#issuecomment-7969433399). Poi di nuovo in conflitto con main (#551-#553): merge solo reports. Poi main è avanzato con la #554 (codice CRM): merge d8dc9718 con review di merge #1070-S APPROVATO.
 
 ## §7 RISERVE APERTE
 
