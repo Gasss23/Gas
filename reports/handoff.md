@@ -7,7 +7,7 @@
 ## §0 DECISIONI UMANE RICHIESTE
 
 1. Merge di questa PR: l'operatore la guarda prima del merge (M1, 24-12).
-2. `.env` del Mac proposto (fetta (b), lo applica M1): `GAS_ASCOLTO_SOGLIA_VERIFICA=0.45`, `GAS_VOICE_MAX_TURNI=3`; il modello italiano solo dopo averne addestrato la verifica della voce.
+2. `.env` del Mac (fetta (b)), proposta corretta: prima rifare la registrazione della verifica della voce nella stanza vera e usare il tasto; solo dopo, se serve, `GAS_ASCOLTO_SOGLIA_VERIFICA=0.5` per un giorno con `GAS_ASCOLTO_SOGLIA_INTERRUZIONE=0.6` esplicita (misure: 6,6/8,7 falsi all'ora contro 1,3/4,7 a 0,6). `GAS_VOICE_MAX_TURNI=3` lo decide l'operatore (riaccende i seguiti: audio della stanza a Groq).
 3. Dopo il merge sul Mac: `git pull` in `~/Gas`, riavvio di `com.gas.ascolto`, scorciatoia di Comandi rapidi con `launchctl kill SIGUSR1 gui/$(id -u)/com.gas.ascolto`.
 
 ---
@@ -17,7 +17,8 @@
 - **(a) Motivo della richiesta persa dopo la parola, sempre nel log**: `FATTA`
 - **(a) Microfono muto che non consuma l'attesa (ipotesi del caso 24-12 00:56)**: `FATTA`
 - **(c) Tasto SIGUSR1 per parlare senza la parola**: `FATTA`
-- **(b) Configurazione del `.env`**: `PROPOSTA` (§0)
+- **(b) Configurazione del `.env`**: `PROPOSTA` (§0), corretta dopo la verifica esterna (V-1 MEDIA)
+- **Note del bot (V-1..V-3) e della verifica esterna (V-2..V-6) su #555**: `FATTA` (310177fc)
 - **(d) Trascrizioni in un file locale**: in una PR a parte
 
 ---
@@ -27,13 +28,14 @@
 BASE = 2fa5eee3 (main).
 
 ```
- .claude/agents/memoria_revisore.md |   6 ++++++
- clients/voice/ascolto.py           | 125 ++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++-------
- reports/diff_sessione.md           |  12 ++++++------
+ .claude/agents/memoria_revisore.md |   9 +++++++++
+ clients/voice/ascolto.py           | 142 +++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++-------
+ reports/diff_sessione.md           |  13 +++++++------
  reports/handoff.md                 | n/d
  reports/stato_progetto.md          |   1 +
- reports/ultimo_report.md           |  32 +++++++++++++++++++++-----------
- tests/test_unit_voce_ascolto.py    | 162 ++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+ reports/ultimo_report.md           |  36 +++++++++++++++++++++++++-----------
+ scripts/voce/LEGGIMI.md            |  14 ++++++++++++++
+ tests/test_unit_voce_ascolto.py    | 229 +++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
 ```
 
 NB: la riga di `reports/handoff.md` porta `n/d` e la riga di totale è tolta (regola «n/d», 2026-10-24).
@@ -41,6 +43,10 @@ NB: la riga di `reports/handoff.md` porta `n/d` e la riga di totale è tolta (re
 ## §3 GIT LOG --ONELINE (sessione)
 
 ```
+310177fc fix(ascolto): note del bot e della verifica esterna su #555 (motivi di chiusura veri, tasto all'avvio e al ritorno del microfono, LEGGIMI)
+3f07c4f1 chore(revisore): memoria review #1067 — APPROVATO CON RISERVE
+3e23c2ab chore(revisore): memoria review #1066 — APPROVATO
+66e2c5b1 docs(fine-task): report dell'affidabilità dell'ascolto, fette (a) e (c)
 388967d9 feat(ascolto): tasto per parlare senza la parola di attivazione (SIGUSR1)
 b6a9144b chore(revisore): memoria review #1063 — APPROVATO
 11cbb1f4 chore(revisore): memoria review #1062 — APPROVATO CON RISERVE
@@ -204,17 +210,72 @@ Review #1063-S, delta della fetta (c) sulla #1062-S: le quattro riserve (R-1062S
 **Memoria**
 Ho aggiunto la riga #1063-S in `/tmp/claude-0/-home-user-Gas/bbb95bff-21f7-5fb1-9612-e74ec6e464ca/scratchpad/wtasc/.claude/agents/memoria_revisore.md`, senza lezioni nuove. L'ho committata con `scripts/commit_memoria_revisore.sh` (commit b6a9144b, solo quel file); l'indice del motore resta intatto.
 
+Commit 310177fc (`clients/voice/ascolto.py`, test, LEGGIMI): review #1066-S, verdetto integrale:
+
+## VERDETTO: APPROVATO
+
+Review #1066-S delle note BASSE e COSMETICHE del bot su PR #555 (head 66e2c5b1). Branch `claude/voce-ascolto-affidabile`. Il diff staged ha lo stesso sha256 di dasc5.diff (28c876fe), anche dopo la review. Prima di cominciare ho letto CLAUDE.md §5, le righe sulla voce di stato_progetto.md e la mia memoria. Nessun antipattern del Wall of Shame.
+
+**ATTENZIONE: devi controllare tu.** Mentre giravano i miei mutanti, qualcuno ha modificato il worktree wtasc, quasi certamente tu: in `tests/test_unit_voce_ascolto.py` sono comparsi test NON staged, quelli per V-2, V-4 e V-6 della verifica esterna #555; ora sono +50/−9. Ogni mutante funzionava così: copiava `clients/voice/ascolto.py`, lo modificava e poi rimetteva la copia fatta all'inizio. Adesso `git diff` dice che `clients/voice/ascolto.py` è identico all'indice. Se in quei minuti avevi modificato `clients/voice/ascolto.py` senza averlo ancora staged, il mio ripristino ha cancellato quelle modifiche: rifalle. Il file dei test non l'ho mai toccato.
+
+**Cosa ho controllato nel diff**
+- `clients/voice/ascolto.py:1121` — riga di log «conversazione chiusa: tetto delle interruzioni raggiunto» subito prima del `break` del tetto.
+  - Il test raggiunge davvero il tetto? Sì. La frase esiste solo in quel ramo, quindi se il test passa il tetto è stato raggiunto. Il test simula TURNI_CON_INTERRUZIONE+1 interruzioni (TURNI_CON_INTERRUZIONE vale 2) con max_turni=1, e la soglia è max(1,2)=2.
+  - Mutanti uccisi: «log tolto» (1 test fallito) e «tetto +5» (5 falliti).
+  - Esito: ok.
+- `clients/voice/ascolto.py:1092` — il log dice «richiesta persa dopo il tasto» se `da_tasto` è vero, altrimenti «dopo la parola». `da_tasto` torna False a ogni `aspetta_parola`, quindi non resta acceso per la conversazione dopo. Il mutante con i due testi scambiati è ucciso (2 test falliti). Esito: ok.
+- `scripts/voce/LEGGIMI.md:185` — paragrafo sul tasto. Il comando `launchctl` sta in un blocco di codice a sé; ci sono i passi di Comandi rapidi e l'avviso sull'avvio (cioè R-1062S-3). Esito: ok.
+- `tests/test_unit_voce_ascolto.py:4711` e `tests/test_unit_voce_ascolto.py:4726` — i due test nuovi sono corretti e mirati. Esito: ok.
+
+**Test**
+`python3 -m pytest -q tests/test_unit_voce_ascolto.py`: 453 passed sul codice staged. I mutanti sono stati uccisi, ma in parte hanno girato mentre il file dei test cambiava: i conteggi dei fallimenti sono indicativi, l'esito «ucciso» regge.
+
+**Cosa NON ho verificato**
+- I passi di Comandi rapidi descritti nel LEGGIMI e la consegna del segnale sotto launchd: si possono provare solo sul Mac.
+- I test non staged che hai aggiunto durante la review: sono fuori da questo diff e vanno revisionati nel prossimo giro.
+
+**Memoria**
+Ho scritto la riga #1066-S più una lezione nuova: niente mutanti «copia, modifica, ripristina» su un worktree condiviso; prima controllare che non ci siano modifiche non staged, oppure lavorare su un export dell'indice. File: `/tmp/claude-0/-home-user-Gas/bbb95bff-21f7-5fb1-9612-e74ec6e464ca/scratchpad/wtasc/.claude/agents/memoria_revisore.md`. Commit 3e23c2ab, fatto con `scripts/commit_memoria_revisore.sh`: contiene solo quel file, indice e test non staged intatti.
+
+Stesso commit, con le note della verifica esterna: review #1067-S, verdetto integrale:
+
+## VERDETTO: APPROVATO CON RISERVE
+
+Review #1067-S: modifiche nuove rispetto a dasc5, cioè la verifica esterna #555 (V-2, V-4, V-5, V-6), worktree wtasc su 3e23c2ab. Diff staged con sha256 1834bd95, identico a dasc6.diff, e nessuna modifica non staged. Prima ho letto CLAUDE.md §5, stato_progetto.md (righe voce) e la memoria. Nessun antipattern del Wall of Shame.
+
+Le tue modifiche non staged a `clients/voice/ascolto.py` le ho cancellate io in #1066-S, me ne scuso. Questa volta i mutanti sono girati SOLO su un export dell'indice (`git checkout-index -a --prefix=…/exp1067/`). Il worktree non l'ho toccato: sha256 dell'indice invariato, `git diff` vuoto.
+
+**Elementi esaminati**
+- `clients/voice/ascolto.py:547` — `self.flusso_finito = True` su StopIteration in `_prossimo`. Viene letto solo a `clients/voice/ascolto.py:1150` con `getattr(self, "flusso_finito", False)`, quindi prima dell'assegnazione vale False e non può esserci AttributeError. Non viene mai azzerato, ed è corretto: un generatore esaurito resta esaurito, e `gira` esce al primo `aspetta_parola`. Mutante «mai acceso» ucciso. Esito: ok.
+- `clients/voice/ascolto.py:1150` (blocco da 1147) — motivo vero della chiusura della finestra: finestra spenta, poi microfono chiuso, poi nessuna voce. I due casi vengono prima del log «nessuna voce». Mutante «ramo finestra spenta tolto» ucciso dal test a `tests/test_unit_voce_ascolto.py:4743`. Esito: ok.
+- `clients/voice/ascolto.py:1178` — `tasto.premuto = False` all'inizio di `gira`. Ogni giro di `main` crea un nuovo `Ascolto` e chiama `gira`, quindi una pressione fatta a microfono assente non apre nulla quando il microfono torna. Il prezzo è che si perde una pressione fatta durante l'avvio o durante la pausa di 5 s prima di riprovare il microfono: accettabile. Mutante ucciso dal test a `tests/test_unit_voce_ascolto.py:4758`. Esito: ok.
+- `clients/voice/ascolto.py:2058` — `installa_tasto()` subito dopo `basicConfig`. I `return 1` anticipati (righe 2063, 2068, 2089) escono con il gestore installato: è innocuo, anzi meglio, perché un SIGUSR1 in quella fase alza solo un flag invece di uccidere il processo. Il processo esce comunque e launchd lo riavvia. Il gestore SIGTERM/SIGHUP arriva dopo (`clients/voice/ascolto.py:2099`) su altri segnali, senza interferenze. Fuori dal thread principale `signal.signal` dà ValueError, che viene intercettato (§9). Esito: ok.
+  - **R-1067S-1 BASSA**: l'ordine di V-5 non è protetto da nessun test. Ho rimesso `installa_tasto()` dopo il caricamento dei modelli (dopo `sentito_dall_ambiente()`) e la suite dà 456 passed. Il mutante «tasto=None» invece muore. Se l'ordine torna indietro senza accorgersene, si riapre la finestra R-1062S-3, che è dichiarata. Si chiude con un test che faccia fallire `_carica_dotenv` o `_rilevatore_del_modello` e verifichi che il gestore SIGUSR1 sia già installato.
+- `tests/test_unit_voce_ascolto.py:4613` — `_premi_al_primo` preme il tasto dopo l'azzeramento di `gira`, mentre il flusso scorre. I test del tasto restano significativi.
+- `tests/test_unit_voce_ascolto.py:4768` — V-6: «di cui 2.0 s di silenzio assoluto». Il mutante «muti non contati» viene ucciso. Esito: ok.
+- Nota COSMETICA: i test che passano da `main` (`_main_finto`) ora lasciano installato il gestore SIGUSR1 nel processo di pytest; solo `test_main_passa_il_tasto_all_ascolto` lo ripristina. Innocuo: un SIGUSR1 a pytest alza solo un flag.
+
+**Test**
+- Suite intera sull'export dell'indice: `python3 -m pytest -q tests/test_unit_voce_ascolto.py` dà 456 passed.
+- Mutanti sul sottoinsieme `-k` mirato: 5 uccisi, 1 vivo (R-1067S-1, verificato con la suite intera).
+
+**Rischi esclusi**
+Non verificato sul Mac: SIGUSR1 reale da launchd e Comandi rapidi, tempi d'avvio effettivi, chiusura reale del flusso del microfono (CoreAudio). Non si riproducono qui.
+
+**Memoria**
+Riga #1067-S in `/tmp/claude-0/-home-user-Gas/bbb95bff-21f7-5fb1-9612-e74ec6e464ca/scratchpad/wtasc/.claude/agents/memoria_revisore.md` (la lezione sui mutanti in place era già scritta in #1066-S). Commit 3f07c4f1 con `scripts/commit_memoria_revisore.sh`, solo quel file; indice intatto (1834bd95). L'export usato per i mutanti è in `/tmp/claude-0/-home-user-Gas/bbb95bff-21f7-5fb1-9612-e74ec6e464ca/scratchpad/exp1067`.
+
 ## §5 DELTA TEST DEL MOTORE
 
-- `tests/test_unit_voce_ascolto.py`: 451 passed (base 438): motivo della richiesta persa, microfono muto, log di chiusura, tasto (anche SIGUSR1 vero e `main` che lo passa).
+- `tests/test_unit_voce_ascolto.py`: 456 passed dopo 310177fc (base 438): motivo della richiesta persa, microfono muto, log di chiusura, tasto (anche SIGUSR1 vero e `main` che lo passa).
 - Mutanti del revisore: #1059-S 6 su 7, #1060-S 4 su 4, #1062-S 3 su 7 (sopravvissuti coperti in #1063-S), #1063-S 5 su 6 (l'ultimo equivalente).
 - Motore (`gas.py`, `modules/`) non toccato.
 
 ## §6 STATO CI
 
-Nessuna run sul ramo alla scrittura dell'handoff (primo push con il commit di fine-task).
+Su 66e2c5b1: unit-suite, handoff-check, verifica-bot success (bot APPROVATO CON RISERVE, solo BASSE/COSMETICA); verifica esterna (https://github.com/Gasss23/Gas/pull/555#issuecomment-8039525297) APPROVATO CON RISERVE con V-1 MEDIA sulla proposta del `.env` (corretta nei report) e BASSE nel codice (corrette in 310177fc). Sul nuovo head la CI riparte col push di fine-task.
 
 ## §7 RISERVE APERTE
 
-- Nessuna riserva aperta dai revisori.
+- R-1067S-1 BASSA: l'ordine «tasto prima di tutto» in `main` non ha un test.
 - Non verificato sul Mac: zeri del microfono durante la conferma (ipotesi del caso 00:56), consegna del SIGUSR1 da Comandi rapidi sotto launchd.
