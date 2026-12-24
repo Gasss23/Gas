@@ -16,22 +16,24 @@
 - **(d) Trascrizioni di Groq in `~/.gas_trascrizioni/trascrizioni.log`, a richiesta**: `FATTA`
 - **Note del bot e delle verifiche esterne su 3c5b58b0 (cancellazione documentata, FIFO, caratteri di controllo, test)**: `FATTA` (beefc24c)
 - **Bot su 08bdaf9f V-1 MEDIA (file leggibile dagli strumenti di Gas) e V-2 BASSA (test)**: `FATTA` (file fuori dalla cartella di Gas)
+- **Verifica esterna su 5b74d462 V-1 MEDIA (le suite di test potevano scrivere nel file vero delle trascrizioni se la variabile era accesa nella shell)**: `FATTA` (d858850f)
 
 ---
 
 ## §2 GIT DIFF --STAT (sessione)
 
-BASE = 2fa5eee3 (main).
+BASE = c22b2f40 (main dopo l'ultimo merge di main nel ramo, #554).
 
 ```
- .claude/agents/memoria_revisore.md |   7 +++++++
- modules/voice/server.py            |  84 +++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++-
- reports/diff_sessione.md           |  13 +++++++------
+ .claude/agents/memoria_revisore.md |    9 +++
+ modules/voice/server.py            |   84 +++++++++++++++++++++++++-
+ reports/diff_sessione.md           |   23 +++-----
  reports/handoff.md                 | n/d
- reports/stato_progetto.md          |   1 +
- reports/ultimo_report.md           |  24 +++++++++++++-----------
- scripts/voce/LEGGIMI.md            |   5 +++++
- tests/test_unit_voice_server.py    | 168 ++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+ reports/stato_progetto.md          |    1 +
+ reports/ultimo_report.md           |   35 ++++-------
+ scripts/voce/LEGGIMI.md            |   12 +++-
+ tests/conftest.py                  |    4 ++
+ tests/test_unit_voice_server.py    |  176 ++++++++++++++++++++++++++++++++++++++++++++++++++++++
 ```
 
 NB: la riga di `reports/handoff.md` porta `n/d` e la riga di totale è tolta (regola «n/d», 2026-10-24).
@@ -39,6 +41,10 @@ NB: la riga di `reports/handoff.md` porta `n/d` e la riga di totale è tolta (re
 ## §3 GIT LOG --ONELINE (sessione)
 
 ```
+d858850f fix(test): le suite non scrivono mai nel file vero delle trascrizioni (verifica esterna #556 V-1 MEDIA)
+8505f2f4 chore(revisore): memoria review #1071 — APPROVATO
+fa6743de merge: main nel ramo (#554, codice CRM; review di merge #1070-S APPROVATO)
+5b74d462 docs(fine-task): handoff della #556 dopo le note chiuse
 2aa46820 docs(fine-task): report della #556 dopo le note chiuse
 beefc24c fix(voce): trascrizioni, note del bot e delle verifiche esterne (cancellazione documentata, FIFO, caratteri di controllo)
 63dda322 chore(revisore): memoria review #1068 — APPROVATO CON RISERVE
@@ -186,14 +192,85 @@ Review #1068-S (PR #556, worktree /tmp/claude-0/-home-user-Gas/bbb95bff-21f7-5fb
 
 Memoria aggiornata e committata dentro wttra: riga #1068-S più una lezione, commit 63dda322. I 4 file della fetta restano staged e non li ho toccati.
 
+Commit d858850f (`tests/conftest.py`, test, LEGGIMI): review #1071-S, verdetto integrale:
+
+## VERDETTO: APPROVATO
+
+Review #1071-S (PR #556, worktree /tmp/claude-0/-home-user-Gas/bbb95bff-21f7-5fb1-9612-e74ec6e464ca/scratchpad/wttra). Il diff staged è identico a dtra5.diff: 4 file, +17/−4, sopra fa6743de. La V-1 MEDIA della verifica esterna su 5b74d462 è chiusa, e ho provato che il rischio era reale. Il diff non tocca il motore runtime: nessun effetto su history, run_turn o guardrail.
+
+**Elementi del diff esaminati**
+- `tests/conftest.py:47` — `monkeypatch.delenv("GAS_VOCE_LOG_TRASCRIZIONE")` nell'autouse `_tetto_voce_isolato`. Il conftest è quello della radice dei test, quindi vale per tutte le suite. Rischio: che un `.env` riaccenda la variabile durante un test. Non succede: `tests/conftest.py:11` (contesto) imposta già `GAS_NO_DOTENV=1`, che spegne sia `_carica_dotenv` sia `_carica_env` del server voce (`modules/voice/server.py:2163`, contesto). Esito: **ok**
+- `tests/test_unit_voice_server.py:5021` — il nuovo test verifica che la variabile non ci sia dentro i test. Il mutante «togli il delenv», eseguito su un export separato, lo fa diventare rosso. Esito: **ok**
+- Ordine delle fixture: gli autouse si istanziano prima del corpo del test. Gli 11 test delle trascrizioni (da `tests/test_unit_voice_server.py:4873` a `tests/test_unit_voice_server.py:5011`) chiamano tutti `monkeypatch.setenv("GAS_VOCE_LOG_TRASCRIZIONE", …)` nel proprio corpo, quindi dopo il delenv. Fa eccezione `test_trascrizioni_spente_di_default`, che si appoggia apposta allo spegnimento. La fixture `casa` cambia solo HOME. Esito: **ok**
+- `scripts/voce/LEGGIMI.md:215` — «Nessun audio delle richieste viene salvato» più il rimando all'interruttore, coerente col codice. Esito: **ok**
+
+**Prova richiesta**: export dell'indice (`git checkout-index`) in una cartella temporanea, con HOME finta, `GAS_VOCE_LOG_TRASCRIZIONE=1` esportata e in più un `.env` che la accende.
+- tests/test_unit_voice_server.py + tests/test_unit_telegram_voce.py: 605 passati, 0 falliti.
+- Nella HOME finta non è stato scritto nessun trascrizioni.log; ci sono solo .config e .local.
+
+**Mutante «togli il delenv»**, sullo stesso tipo di export: 1 test rosso (quello nuovo) e 57 righe di frasi di prova scritte in `~/.gas_trascrizioni/trascrizioni.log` della HOME finta. Senza la correzione il file vero dell'operatore si sarebbe davvero riempito: mutante ucciso. Export cancellato, worktree mai toccato.
+
+**Rischi esclusi**
+- Suite fuori da tests/ (non ce ne sono di note) o test lanciati con un conftest diverso: non verificato.
+- Esecuzione reale sul Mac con lo `~/.zshrc` dell'operatore: non riproducibile qui. La prova l'ho fatta simulando l'export in ambiente.
+
+Nessuna riserva nuova. Restano tracciate R-1068S-1 BASSA e le COSMETICHE nella riga di reports/stato_progetto.md.
+
+Memoria committata dentro wttra (nessun merge in corso): riga #1071-S più una lezione, commit 8505f2f4. I 4 file della fetta restano staged e non li ho toccati.
+
+Merge fa6743de (main con #554, codice CRM): review di merge #1070-S (una per #542, #555, #556), verdetto integrale:
+
+## VERDETTO: APPROVATO
+
+Review #1070-S: merge staged di origin/main c22b2f40 (#554, invio del CRM) in tre rami voce. Base comune 2fa5eee3. Gli head sono: wttra (#556) 5b74d462, wtasc (#555) 62d12095, wtv1 (#542) 117305f1. In tutti e tre i worktree `git ls-files -u` è vuoto e non ci sono marcatori di conflitto.
+
+**Cosa arriva da main e con cosa si tocca (1)**
+- Dalla base, main cambia solo questi file: .gitignore, modules/crm/*, tests/test_unit_crm.py, reports/crm/*, report e memoria. Non tocca gas.py, modules/voice, clients, brains né i test della voce. I rami non toccano modules/crm. Quindi i file modificati dalle due parti non si sovrappongono.
+- In tutti e tre i worktree il codice CRM nell'indice (`__main__`, invio, messaggi, motore, store), il suo test e reports/crm/* sono blob identici a MERGE_HEAD.
+- `.gitignore` aggiunge solo `.gas_crm_invio*`. Le voci `.gas_voce/`, `.gas_voce_buongiorno*` e `.gas_voce_uso.json*` restano intatte. Le trascrizioni di #556 vanno in `~/.gas_trascrizioni/`, fuori dal repo.
+- `messaggi.componi` cambia firma (si aggiunge `modello_di`), ma l'unico chiamante è modules/crm/motore.py, che arriva anch'esso da main. In gas.py c'è solo un `_componi` locale, non collegato. gas.py importa dal CRM solo `percorso_db`, `CRMStore`, `ErroreCRM`, `identita_clienti` e `agente`, e nessuno di questi viene tolto.
+
+**Citazioni per worktree**
+
+wtv1 (#542):
+- gas.py:1603 — `e_si_al_via`, che riconosce il «sì» al «Vado?». Rischio esaminato: un helper condiviso modificato da main. Main non tocca gas.py, kernel 1453/0 — ok.
+- gas.py:2787 — `annulla_via`, che azzera lo stato del via. Rischio esaminato: un'interazione con i tool CRM del kernel. Nessuna (righe 2201-2208 invariate rispetto a HEAD) — ok.
+- modules/voice/server.py:217 — `chiede_avanzamento`. Rischio esaminato: il server cambiato dal merge. Il file è uguale a HEAD — ok.
+- modules/voice/server.py:487 — `testo_tts_col_vado`. Rischio esaminato: lo stesso. voice_server + crm 701 passati — ok.
+
+wttra (#556):
+- modules/voice/server.py:127 — `percorso_trascrizioni`, in `~/.gas_trascrizioni`. Rischio esaminato: il .gitignore di main che riguarda `.gas_voce` o le trascrizioni. Il percorso è fuori dal repo e le voci `.gas_voce` sono intatte — ok.
+- modules/voice/server.py:139 — `scrivi_trascrizione`, chiamata alle righe 1900, 1913 e 1935. Rischio esaminato: il server cambiato dal merge. Il file è uguale a HEAD, 689 passati — ok.
+
+wtasc (#555):
+- clients/voice/ascolto.py:259 — `MUTO_ATTESA_MAX_S`. Rischio esaminato: un'interazione col CRM. Nessuna, il client non importa nulla dal CRM — ok.
+- clients/voice/ascolto.py:801 — `_motivo_perso`. Rischio esaminato: il file cambiato dal merge. Il file è uguale a HEAD, voce_ascolto + crm 775 passati — ok.
+
+**Report risolti (2)**
+- Stato: l'indice è uguale a main più la riga del proprio ramo. In wtv1 c'è in più la riga «Priorità V1-V5», che sta in HEAD e non in base né in main. Non si perde nessuna riga di HEAD né di main. Le 4 righe di base che mancano le ha tolte main stesso.
+- Memoria e bacheca: nessuna riga persa né da HEAD né da main.
+- Log di sessione (handoff, ultimo_report, diff_sessione): uguali a HEAD, come deciso.
+
+**Test**, sull'export dell'indice (checkout-index), uno dopo l'altro:
+- wtv1: test_unit_kernel 1453 PASS, 0 FAIL; voice_server + crm 701 passati.
+- wttra: voice_server + crm 689 passati.
+- wtasc: voce_ascolto + crm 775 passati.
+
+**Cosa non ho verificato**: il comportamento sul Mac (LaunchAgent della voce e invio reale del CRM con WhatsApp) e la CI a merge concluso. Il primo non è riproducibile qui; la seconda arriva solo dopo il commit. Non ho rifatto la review del contenuto di #554, che ha avuto già la sua review su main: ho controllato solo che arrivi identico.
+
+**Memoria**: riga `#1070-S` aggiunta in coda a /tmp/claude-0/-home-user-Gas/bbb95bff-21f7-5fb1-9612-e74ec6e464ca/scratchpad/wtasc/.claude/agents/memoria_revisore.md. Non è in staging (lo stato è MM) e non ho committato nulla. Nessuna lezione nuova.
+
+Gli export usati per i test sono in /tmp/claude-0/-home-user-Gas/bbb95bff-21f7-5fb1-9612-e74ec6e464ca/scratchpad/exp1070_wtv1, /tmp/claude-0/-home-user-Gas/bbb95bff-21f7-5fb1-9612-e74ec6e464ca/scratchpad/exp1070_wttra e /tmp/claude-0/-home-user-Gas/bbb95bff-21f7-5fb1-9612-e74ec6e464ca/scratchpad/exp1070_wtasc.
+
 ## §5 DELTA TEST DEL MOTORE
 
 - `tests/test_unit_voice_server.py`: 373 passed dopo beefc24c (18 test «trascrizion»); 371 prima; voice_server + telegram_voce 602 passed dopo 70c71b8d; prima 362 passed; voice_server + telegram_voce 592 passed prima delle correzioni di #1064-S.
-- Mutanti del revisore: #1061-S 5 su 5, #1064-S 3 su 3.
+- Dopo d858850f (prova del revisore #1071-S su export dell'indice, HOME finta, variabile accesa e `.env` che la accende): voice_server + telegram_voce 605 passed, nessun file di trascrizioni scritto; mutante «togli il delenv» ucciso.
+- Mutanti del revisore: #1061-S 5 su 5, #1064-S 3 su 3, #1071-S 1 su 1.
 
 ## §6 STATO CI
 
-Su 08bdaf9f: handoff-check success; verifica-bot failure (BOCCIATO: V-1 MEDIA, file delle trascrizioni leggibile dagli strumenti di Gas) → 70c71b8d. Sul nuovo head la CI riparte col push di fine-task. Su 3c5b58b0: unit-suite, handoff-check, verifica-bot success (bot APPROVATO CON RISERVE, solo BASSA/COSMETICA); verifica esterna (https://github.com/Gasss23/Gas/pull/556#issuecomment-8040288472) APPROVATO CON RISERVE, nessuna ALTA/MEDIA; le loro note chiuse in beefc24c.
+Su 08bdaf9f: handoff-check success; verifica-bot failure (BOCCIATO: V-1 MEDIA, file delle trascrizioni leggibile dagli strumenti di Gas) → 70c71b8d. Sul nuovo head la CI riparte col push di fine-task. Su 3c5b58b0: unit-suite, handoff-check, verifica-bot success (bot APPROVATO CON RISERVE, solo BASSA/COSMETICA); verifica esterna (https://github.com/Gasss23/Gas/pull/556#issuecomment-8040288472) APPROVATO CON RISERVE, nessuna ALTA/MEDIA; le loro note chiuse in beefc24c. Poi main è avanzato con la #554 (codice CRM): merge fa6743de con review di merge #1070-S APPROVATO. Verifica esterna su 5b74d462 (https://github.com/Gasss23/Gas/pull/556#issuecomment-8041284674): APPROVATO CON RISERVE con V-1 MEDIA (le suite potevano scrivere nel file vero con la variabile accesa nella shell), chiusa in d858850f (review #1071-S APPROVATO). Sul nuovo head la CI riparte col push di fine-task.
 
 ## §7 RISERVE APERTE
 

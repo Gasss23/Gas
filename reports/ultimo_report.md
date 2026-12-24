@@ -13,6 +13,8 @@ Review: #1061-S APPROVATO CON RISERVE (R-1061S-1/2/3: permessi di un file già e
 
 Note del bot e delle verifiche esterne su 3c5b58b0 chiuse in beefc24c (cancellazione documentata: `rm -r ~/.gas_trascrizioni`; FIFO; caratteri di controllo; test dal server), review #1068-S (R-1068S-1 BASSA).
 
+Verifica esterna su 5b74d462: V-1 MEDIA (con `GAS_VOCE_LOG_TRASCRIZIONE=1` nella shell, le suite di test avrebbero scritto frasi di prova nel file vero) chiusa in d858850f: il conftest spegne la variabile in ogni test, più un test che lo controlla; LEGGIMI ora dice «nessun audio delle richieste viene salvato». Review #1071-S APPROVATO (prova: 605 passed con la variabile accesa e nessun file scritto; mutante ucciso). Main (#554) unito nel ramo con review di merge #1070-S APPROVATO.
+
 Test: tests/test_unit_voice_server.py 373 passed (18 sulle trascrizioni); voice_server + telegram_voce 602 passed dopo il file fuori dalla cartella.
 
 ## Anomalie
