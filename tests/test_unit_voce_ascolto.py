@@ -102,6 +102,56 @@ def test_se_non_parli_dopo_la_parola_non_si_invia():
     assert f.bip == ["ok"] and f.inviati == []
 
 
+MUTO = [0] * a.BLOCCO                # microfono che dà solo zeri
+
+
+def test_richiesta_persa_dopo_la_parola_dice_sempre_il_motivo(caplog):
+    """Affidabilità (M1, 24-12): se dopo la parola non arriva una richiesta, il log dice
+    perché, solo con numeri (secondi, blocchi, volume come multiplo della soglia)."""
+    f = Finti()
+    with caplog.at_level(logging.INFO, logger="gas.ascolto"):
+        f.ascolto(_blocchi(PAROLA, VOCE, VOCE, (SILENZIO, _sec(a.ATTESA_VOCE_S) + 5))).gira()
+    assert f.inviati == []
+    riga = [r.getMessage() for r in caplog.records if "richiesta persa" in r.getMessage()]
+    assert len(riga) == 1 and "nessuna voce entro 5 s" in riga[0]
+    assert "2 blocchi sopra la soglia della voce ma mai 3 di fila" in riga[0]
+    assert "volume max 10.0× la soglia" in riga[0]
+
+
+def test_il_microfono_muto_dopo_la_conferma_non_consuma_l_attesa():
+    """Caso del 24-12 00:56: zeri dal microfono (per esempio mentre suona la conferma) non
+    contano nell'attesa della voce: chi parla appena il microfono torna viene sentito."""
+    f = Finti()
+    f.ascolto(_blocchi(PAROLA, (MUTO, _sec(4)), (SILENZIO, _sec(3)), (VOCE, 20),
+                       (SILENZIO, 30)), finestra_s=0).gira()
+    assert len(f.inviati) == 1
+
+
+def test_microfono_muto_troppo_a_lungo_perde_la_richiesta_col_motivo(caplog):
+    f = Finti()
+    with caplog.at_level(logging.INFO, logger="gas.ascolto"):
+        f.ascolto(_blocchi(PAROLA, (MUTO, _sec(a.MUTO_ATTESA_MAX_S) + 2), (VOCE, 20),
+                           (SILENZIO, 30)), finestra_s=0).gira()
+    assert f.inviati == []
+    assert "richiesta persa dopo la parola: microfono muto" in caplog.text
+
+
+def test_la_conversazione_chiusa_dice_perche(caplog):
+    """Tetto dei turni (GAS_VOICE_MAX_TURNI) e finestra senza voce finiscono nel log."""
+    f = Finti()
+    with caplog.at_level(logging.INFO, logger="gas.ascolto"):
+        f.ascolto(_blocchi(PAROLA, (VOCE, 20), (SILENZIO, 30)), finestra_s=0,
+                  max_turni=1).gira()
+    assert "tetto dei turni senza ripetere la parola raggiunto (GAS_VOICE_MAX_TURNI=1)" \
+        in caplog.text
+    caplog.clear()
+    f = Finti()
+    with caplog.at_level(logging.INFO, logger="gas.ascolto"):
+        f.ascolto(_blocchi(PAROLA, (VOCE, 20), (SILENZIO, 30), (SILENZIO, _sec(3))),
+                  finestra_s=2, max_turni=3).gira()
+    assert "conversazione chiusa: nessuna voce nella finestra di 2 s" in caplog.text
+
+
 def test_un_clic_dopo_la_parola_non_apre_una_richiesta():
     """R-615-6: dopo la parola la voce comincia con 3 blocchi di fila, come nella
     finestra: un clic (un blocco) non manda niente."""
@@ -309,6 +359,18 @@ def test_la_parola_interrompe_gas_e_apre_una_nuova_richiesta():
     assert f.riprodotti == [b"A", b"C"] and chiuse == [True]
     assert f.eventi[0][:2] == ("ferma", b"A") and f.eventi[0][2] > 0
     assert len(f.inviati) == 2 and f.bip == ["ok", "ok"]
+
+
+def test_richiesta_persa_dopo_l_interruzione_dice_il_motivo(caplog):
+    """R-1059S-2: dopo un'interruzione (bip e nuova richiesta) anche una richiesta persa
+    dice perché."""
+    frasi, chiuse = _frasi_chiuse(b"A", b"B")
+    f = FintiParlano([frasi, b"C"])
+    with caplog.at_level(logging.INFO, logger="gas.ascolto"):
+        f.ascolto(_blocchi(PAROLA, *RICHIESTA, (SILENZIO, 3), PAROLA,
+                           (SILENZIO, _sec(a.ATTESA_VOCE_S) + 5)), finestra_s=0).gira()
+    assert len(f.inviati) == 1
+    assert "richiesta persa dopo l'interruzione: nessuna voce entro 5 s" in caplog.text
 
 
 def test_la_voce_senza_parola_non_interrompe():

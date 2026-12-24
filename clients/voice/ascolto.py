@@ -245,6 +245,12 @@ COMANDI = ("fine", "pausa")   # valori di X-Gas-Comando che il client conosce
 # parola, per quella risposta l'interruzione si spegne (resta il Terminale o la fine).
 PAROLA_NEL_TESTO = re.compile(r"\bjarvis\b|\b(?:hey|ehi|ehy)\s+gas\b", re.IGNORECASE)
 ATTESA_VOCE_S = 5.0          # dopo la parola, se non parli entro questo tempo si torna in attesa
+# Affidabilità (M1, 24-12, caso del 24-12 00:56: parola a 0,72, poi «torno ad aspettare» 8 s
+# dopo senza «richiesta registrata»): i blocchi di silenzio ASSOLUTO (microfono che dà solo
+# zeri, per esempio mentre o subito dopo che suona la conferma) non consumano l'attesa della
+# voce: chi parla appena il microfono torna non si perde. Tetto: al massimo MUTO_ATTESA_MAX_S
+# di zeri in più, poi la richiesta si perde col motivo «microfono muto».
+MUTO_ATTESA_MAX_S = 5.0
 INIZIO_VOCE_S = 0.24         # voce continua che apre un turno nella finestra (3 blocchi)
 MICROFONO_MUTO_S = 10.0      # tutto a zero per così tanto → avviso (permesso del microfono?)
 RIPROVA_MICROFONO_S = 5.0
@@ -687,6 +693,9 @@ class Ascolto:
         voce = len(presi) >= blocchi_per(INIZIO_VOCE_S)
         if not voce:
             presi = []
+        # Affidabilità (M1, 24-12): perché la richiesta si perde, solo numeri per il log
+        self.attesa_persa = {"esito": "", "blocchi": 0, "muti": 0, "forti": 0, "max": 0.0}
+        muti_attesa = 0
         silenzio = attesa = 0
         max_silenzio, max_attesa = blocchi_per(self.silenzio_s), blocchi_per(attesa_s)
         # V-1 bot su 179d05c: dopo una parola sentita qui non c'è il bip, quindi chi aspetta
@@ -701,6 +710,8 @@ class Ascolto:
         while len(presi) < blocchi_per(max_s):
             b = self._prossimo()
             if b is None:
+                if not voce:
+                    self.attesa_persa["esito"] = "flusso del microfono finito"
                 break
             if rileva_parola and self._parola_nel_blocco(b):
                 # «Hey Jarvis, …» detto nella finestra: è una richiesta con la parola, il
@@ -714,16 +725,32 @@ class Ascolto:
                     presi.append(b)
                     silenzio, dopo_parola, forti_dopo, dal_la_parola = 0, True, 0, 0
                     continue
-            forte = rms(b) >= self.voce_rms
+            volume = rms(b)
+            forte = volume >= self.voce_rms
             if not voce:
+                st = self.attesa_persa
+                st["blocchi"] += 1
+                st["max"] = max(st["max"], volume)
+                if forte:
+                    st["forti"] += 1
                 # R-615-6: la voce comincia con INIZIO_VOCE_S di fila, come nella finestra
                 # (un clic non apre una richiesta); il silenzio prima non si manda.
                 presi = presi + [b] if forte else []
                 if len(presi) >= blocchi_per(INIZIO_VOCE_S):
                     voce = True
                     continue
+                if len(b) and not any(b):
+                    # microfono muto (solo zeri): non consuma l'attesa, fino a un tetto
+                    st["muti"] += 1
+                    muti_attesa += 1
+                    if muti_attesa >= blocchi_per(MUTO_ATTESA_MAX_S):
+                        st["esito"] = ("microfono muto (solo silenzio assoluto) per %.0f s"
+                                       % MUTO_ATTESA_MAX_S)
+                        return None
+                    continue
                 attesa += 1  # R-616-2: l'attesa conta ogni blocco, anche i rumori brevi
                 if attesa >= max_attesa:
+                    st["esito"] = "nessuna voce entro %.0f s" % attesa_s
                     return None
                 continue
             presi.append(b)
@@ -747,8 +774,21 @@ class Ascolto:
             if silenzio >= (max_attesa if dopo_parola else max_silenzio):
                 break
         if not confermata:
+            self.attesa_persa["esito"] = "dopo la parola solo un attimo di voce (non confermata)"
             return None
         return presi if voce else None
+
+    def _motivo_perso(self) -> str:
+        """Perché l'ultima `registra` non ha dato una richiesta: solo numeri (mai audio)."""
+        st = getattr(self, "attesa_persa", None) or {}
+        esito = st.get("esito") or "motivo sconosciuto"
+        if not st.get("blocchi"):
+            return esito
+        soglia = self.voce_rms if self.voce_rms > 0 else 1.0
+        return ("%s: %.1f s ascoltati, di cui %.1f s di silenzio assoluto, %d blocchi sopra "
+                "la soglia della voce ma mai %d di fila, volume max %.1f× la soglia"
+                % (esito, st["blocchi"] * SEC_BLOCCO, st.get("muti", 0) * SEC_BLOCCO,
+                   st.get("forti", 0), blocchi_per(INIZIO_VOCE_S), st.get("max", 0.0) / soglia))
 
     def aspetta_voce(self) -> Optional[List[Blocco]]:
         """Finestra dopo la risposta: blocchi di inizio voce se parli entro
@@ -1026,6 +1066,9 @@ class Ascolto:
             self._conferma_o_bip()
             self._svuota()  # il bip o la conferma non devono finire nella richiesta
             richiesta = self.registra()
+        if richiesta is None:
+            # Affidabilità (M1, 24-12): una richiesta persa dopo la parola dice SEMPRE perché
+            log.info("richiesta persa dopo la parola: %s", self._motivo_perso())
         turni = 0
         seguito = False   # il primo turno viene dalla parola di attivazione
         while richiesta is not None:
@@ -1060,8 +1103,14 @@ class Ascolto:
                 self._svuota()
                 seguito = False   # dopo la parola il turno non è «di seguito»
                 richiesta = self.registra()
+                if richiesta is None:  # R-1059S-2: anche dopo un'interruzione si dice perché
+                    log.info("richiesta persa dopo l'interruzione: %s", self._motivo_perso())
                 continue
-            if self.chiudi or not riuscito or turni >= self.max_turni:
+            if self.chiudi or not riuscito:
+                break
+            if turni >= self.max_turni:
+                log.info("conversazione chiusa: tetto dei turni senza ripetere la parola "
+                         "raggiunto (GAS_VOICE_MAX_TURNI=%d)", self.max_turni)
                 break
             self.parola_nella_finestra = False
             # R-680-1: il rilevatore ha appena sentito la voce di Gas (soglia dell'interruzione):
@@ -1070,6 +1119,8 @@ class Ascolto:
             self._azzera()
             inizio = self.aspetta_voce()
             if inizio is None:
+                log.info("conversazione chiusa: nessuna voce nella finestra di %.0f s",
+                         self.finestra_s)
                 break
             richiesta = self.registra(
                 inizio, rileva_parola=not self.parola_nella_finestra,
