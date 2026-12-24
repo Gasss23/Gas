@@ -36,20 +36,20 @@ Decisione presa (M1 su delega dell'operatore, 21-12): a voce anche i compiti a o
 
 ## §2 GIT DIFF --STAT (sessione)
 
-BASE = 5af81a77 (main dopo l'ultimo merge di main nel ramo, dopo la #550).
+BASE = 2fa5eee3 (main dopo l'ultimo merge di main nel ramo).
 
 ```
  .claude/agents/memoria_revisore.md |  25 +++++++++++++++
- gas.py                             |  91 ++++++++++++++++++++++++++++++++++++++++++++++++++++++-
- modules/sottofondo/__init__.py     |  91 +++++++++++++++++++++++++++++++++++++++++++++++++++++--
- modules/voice/server.py            | 216 +++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++----
- reports/diff_sessione.md           |  14 ++++++---
+ gas.py                             |  91 +++++++++++++++++++++++++++++++++++++++++++++++++++++-
+ modules/sottofondo/__init__.py     |  91 ++++++++++++++++++++++++++++++++++++++++++++++++++++--
+ modules/voice/server.py            | 216 +++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++----
+ reports/diff_sessione.md           |  15 +++++----
  reports/handoff.md                 | n/d
  reports/roadmap.md                 |   2 +-
  reports/stato_progetto.md          |   3 +-
- reports/ultimo_report.md           |  37 +++++++++++++++++-----
- tests/test_unit_kernel.py          | 228 +++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++-
- tests/test_unit_voice_server.py    | 307 +++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++--
+ reports/ultimo_report.md           |  40 +++++++++++++++++-------
+ tests/test_unit_kernel.py          | 228 +++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++-
+ tests/test_unit_voice_server.py    | 307 ++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++--
 ```
 
 NB: la riga di `reports/handoff.md` porta `n/d` (il suo conteggio non è misurabile mentre si scrive) e la riga di totale è tolta (regola «n/d», decisione dell'operatore del 2026-10-24).
@@ -57,6 +57,8 @@ NB: la riga di `reports/handoff.md` porta `n/d` (il suo conteggio non è misurab
 ## §3 GIT LOG --ONELINE (sessione)
 
 ```
+ea3d7da7 merge: main nel ramo della V1 fetta 1 (dopo #551-#553, solo reports)
+e2cd717b docs(fine-task): report della #542 dopo la verifica esterna su 25924cc8
 2129aaf2 fix(voce): V1 — «a che punto sei?» solo con complementi sui compiti; niente anticipo sulla frase col «Vado?» (verifica esterna #542 su 25924cc8 V-1/V-2)
 8a333bb6 chore(revisore): memoria review #1058 — APPROVATO CON RISERVE
 25924cc8 docs(fine-task): report della #542 dopo le MEDIE su 2c3a11da
@@ -582,7 +584,7 @@ Memoria aggiornata e committata nel worktree (riga #1058-S più una lezione, com
 
 ## §6 STATO CI
 
-Su 1d047e8d e 8de18abb: verifica-bot failure (MEDIA), corrette in bfd6f0e6 e 8f3a12e0. Su 291b390f e 6bd38d67: unit-suite, handoff-check e verifica-bot success (bot APPROVATO CON RISERVE, solo BASSE/COSMETICHE; verifica esterna su 291b390f APPROVATO CON RISERVE, https://github.com/Gasss23/Gas/pull/542#issuecomment-7901113955). Poi la PR è tornata in conflitto con main (#545, #546): merge 41d9e7f3 e BASSE V-1/V-3 chiuse in b713d354. Su 0d2454f8 il bot ha dato failure solo per il conflitto con main dopo la #549 (V-1 MEDIA, processo): risolto col merge e59233d4 (solo reports e memoria del revisore, nessun codice). Su 1d63206f tutto verde (bot APPROVATO CON RISERVE: V-1 BASSA rami di avanzamento() senza test, V-2 COSMETICA R-1047S-4 qui sotto già chiusa), poi di nuovo in conflitto dopo la #550: merge solo reports. Su e3132d2b: bot success (BASSE: via letto dalla sola storia del processo voce; «il 0/8/80 per cento»); verifica esterna su 0d2454f8 (https://github.com/Gasss23/Gas/pull/542#issuecomment-7963890716): V-1 e V-2 MEDIA, corrette in 4b4f779b. Sul nuovo head la CI riparte col push di fine-task. Su 2c3a11da: verifica-bot failure (V-1 MEDIA, «Vado?» non ultimo senza schermo) → 524030df. Su 25924cc8: unit-suite, handoff-check, verifica-bot success (bot APPROVATO CON RISERVE, solo BASSA/COSMETICA); verifica esterna (https://github.com/Gasss23/Gas/pull/542#issuecomment-7968094825) APPROVATO CON RISERVE con V-1 MEDIA → 2129aaf2.
+Su 1d047e8d e 8de18abb: verifica-bot failure (MEDIA), corrette in bfd6f0e6 e 8f3a12e0. Su 291b390f e 6bd38d67: unit-suite, handoff-check e verifica-bot success (bot APPROVATO CON RISERVE, solo BASSE/COSMETICHE; verifica esterna su 291b390f APPROVATO CON RISERVE, https://github.com/Gasss23/Gas/pull/542#issuecomment-7901113955). Poi la PR è tornata in conflitto con main (#545, #546): merge 41d9e7f3 e BASSE V-1/V-3 chiuse in b713d354. Su 0d2454f8 il bot ha dato failure solo per il conflitto con main dopo la #549 (V-1 MEDIA, processo): risolto col merge e59233d4 (solo reports e memoria del revisore, nessun codice). Su 1d63206f tutto verde (bot APPROVATO CON RISERVE: V-1 BASSA rami di avanzamento() senza test, V-2 COSMETICA R-1047S-4 qui sotto già chiusa), poi di nuovo in conflitto dopo la #550: merge solo reports. Su e3132d2b: bot success (BASSE: via letto dalla sola storia del processo voce; «il 0/8/80 per cento»); verifica esterna su 0d2454f8 (https://github.com/Gasss23/Gas/pull/542#issuecomment-7963890716): V-1 e V-2 MEDIA, corrette in 4b4f779b. Sul nuovo head la CI riparte col push di fine-task. Su 2c3a11da: verifica-bot failure (V-1 MEDIA, «Vado?» non ultimo senza schermo) → 524030df. Su 25924cc8: unit-suite, handoff-check, verifica-bot success (bot APPROVATO CON RISERVE, solo BASSA/COSMETICA); verifica esterna (https://github.com/Gasss23/Gas/pull/542#issuecomment-7968094825) APPROVATO CON RISERVE con V-1 MEDIA → 2129aaf2. Su e2cd717b: unit-suite, handoff-check, verifica-bot success; verifica esterna APPROVATO CON RISERVE senza bloccanti (https://github.com/Gasss23/Gas/pull/542#issuecomment-7969433399). Poi di nuovo in conflitto con main (#551-#553): merge solo reports.
 
 ## §7 RISERVE APERTE
 
