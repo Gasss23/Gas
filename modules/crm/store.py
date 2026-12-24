@@ -1360,15 +1360,19 @@ class CRMStore:
         return self._scrivi(_fn)
 
     def ripristina_non_inviata(self, proposta_id: int, canale: str, nota: str,
-                               autore: str = "sistema") -> Dict[str, Any]:
+                               autore: str = "sistema",
+                               riga_lista: Optional[int] = None) -> Dict[str, Any]:
         """Riporta a «da_approvare» una proposta che l'invio automatico aveva segnato «inviata»
         ma che di sicuro NON è partita (Invio non premuto: tastiera usata, schermo bloccato,
-        WhatsApp non davanti, chat non aperta). Solo per il canale che l'ha segnata e solo se
-        è ancora «inviata»; toglie data e canale dell'invio (tetto e statistiche tornano
-        giusti). Verifica esterna #554, V-1. Solleva ErroreCRM."""
+        WhatsApp non davanti, chat non aperta, errore dello script prima del tasto). Solo per
+        il canale che l'ha segnata e solo se è ancora «inviata»; toglie data e canale dell'invio (tetto e statistiche tornano
+        giusti). Verifica esterna #554, V-1. Con `riga_lista` segna anche, NELLA STESSA
+        transazione, la riga di quella lista come «errore» con la nota: o tutte e due le
+        cose o nessuna (R-1095CRM-1). Solleva ErroreCRM."""
         pid = _intero(proposta_id, "proposta_id", 1, 2**62)
         can = _testo(canale, "canale", 40, obbligatorio=True)
-        perche = _testo(nota, "nota", 300, obbligatorio=True)
+        perche = _testo(str(nota or "")[:300], "nota", 300, obbligatorio=True)
+        lid = None if riga_lista is None else _intero(riga_lista, "lista_id", 1, 2**62)
         ora = self._ts()
 
         def _fn(con: sqlite3.Connection) -> Dict[str, Any]:
@@ -1383,6 +1387,13 @@ class CRMStore:
                 (ora, pid, can))
             if cur.rowcount != 1:
                 raise ErroreCRM("la proposta è cambiata nel frattempo: ricarica")
+            if lid is not None:
+                cur = con.execute(
+                    "UPDATE crm_liste_righe SET esito = 'errore', nota = ?, esito_il = ? "
+                    "WHERE lista_id = ? AND proposta_id = ? AND esito IS NULL",
+                    (perche, ora, lid, pid))
+                if cur.rowcount != 1:   # la transazione si annulla: la proposta resta «inviata»
+                    raise ErroreCRM(f"riga #{pid} della lista #{lid} inesistente o già segnata")
             self._evento(con, p["cliente_id"], "proposta",
                          f"Proposta #{pid} ({p['tipo']}): inviata → da_approvare "
                          f"(non partita: {perche})", autore)
