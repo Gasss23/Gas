@@ -4941,9 +4941,12 @@ def test_ore_e_pause_sbagliate_tornano_ai_default(monkeypatch: pytest.MonkeyPatc
     assert not invio.interruttore_acceso()
 
 
+FERMO_LUNGO = '| "HIDIdleTime" = 900000000000'   # 900 s senza tastiera né mouse (ioreg)
+
+
 class _Esito:
-    def __init__(self, rc: int, err: str = "") -> None:
-        self.returncode, self.stderr = rc, err
+    def __init__(self, rc: int, err: str = "", out: str = FERMO_LUNGO) -> None:
+        self.returncode, self.stderr, self.stdout = rc, err, out
 
 
 def test_canale_mac_comandi_e_errori(tmp_path: Path) -> None:
@@ -4951,7 +4954,7 @@ def test_canale_mac_comandi_e_errori(tmp_path: Path) -> None:
     app = tmp_path / "WhatsApp.app"
     app.mkdir()
     comandi: List[List[str]] = []
-    risposte = [_Esito(0), _Esito(0)]
+    risposte = [_Esito(0), _Esito(0), _Esito(0)]
 
     def esegui(cmd: List[str]) -> _Esito:
         comandi.append(cmd)
@@ -4961,15 +4964,16 @@ def test_canale_mac_comandi_e_errori(tmp_path: Path) -> None:
     c.invia("+390000000001", "Ciao & STOP?\nriga")
     assert comandi[0][:3] == ["open", "-a", str(app)]
     assert comandi[0][3] == "whatsapp://send?phone=390000000001&text=Ciao%20%26%20STOP%3F%0Ariga"
-    assert comandi[1][:2] == ["osascript", "-e"] and "key code 36" in comandi[1][2]
-    assert 'is not "WhatsApp"' in comandi[1][2]
+    assert comandi[1] == ["/usr/sbin/ioreg", "-c", "IOHIDSystem"]
+    assert comandi[2][:2] == ["osascript", "-e"] and "key code 36" in comandi[2][2]
+    assert 'is not "WhatsApp"' in comandi[2][2]
     with pytest.raises(ErroreInvio, match="numero"):
         c.invia("3331234567", "x")
-    risposte[:] = [_Esito(0), _Esito(1, "execution error: WhatsApp non in primo piano (7001)")]
+    risposte[:] = [_Esito(0), _Esito(0), _Esito(1, "execution error: WhatsApp non in primo piano (7001)")]
     with pytest.raises(ErroreInvio, match="primo piano"):
         c.invia("+390000000001", "x")
-    risposte[:] = [_Esito(0), _Esito(1, "System Events got an error: osascript is not allowed "
-                                        "assistive access. (-1002)")]
+    risposte[:] = [_Esito(0), _Esito(0), _Esito(1, "System Events got an error: osascript is not allowed "
+                                                   "assistive access. (-1002)")]
     with pytest.raises(ErroreInvio, match="Accessibilità"):
         c.invia("+390000000001", "x")
     risposte[:] = [_Esito(1)]
@@ -5306,31 +5310,48 @@ def _lista_approvata(st: CRMStore, monkeypatch: pytest.MonkeyPatch) -> Tuple[Lis
 
 
 def test_canale_mac_non_preme_invio_se_si_usa_il_mac(tmp_path: Path) -> None:
-    """R-1090CRM-1: lo script riceve i secondi passati dall'apertura della chat e non preme
-    Invio se tastiera o mouse sono stati usati nel frattempo (errore 7003)."""
+    """R-1090CRM-1, R-1092CRM-2: la prima lettura dell'inattività la fa Python, col cronometro
+    preso subito prima, e deve coprire il tempo dall'apertura; lo script riceve quella lettura e
+    le sue due letture non devono scendere sotto (errore 7003)."""
     from modules.crm.invio import CanaleWhatsAppMac, ErroreInvio
     app = tmp_path / "WhatsApp.app"
     app.mkdir()
     comandi: List[List[str]] = []
-    risposte = [_Esito(0), _Esito(0)]
-    tempi = iter([100.0, 107.4])
+    risposte: List[_Esito] = []
+    tempi: List[float] = []
 
     def esegui(cmd: List[str]) -> _Esito:
         comandi.append(cmd)
         return risposte.pop(0)
 
     c = CanaleWhatsAppMac(esegui=esegui, dormi=lambda s: None, app=app, piattaforma="darwin",
-                          cronometro=lambda: next(tempi))
+                          cronometro=lambda: tempi.pop(0))
+    tempi[:] = [100.0, 107.4]
+    risposte[:] = [_Esito(0), _Esito(0, out='"HIDIdleTime" = 8000123456'), _Esito(0)]
     c.invia("+390000000001", "Ciao")
-    script = comandi[1][2]
-    assert comandi[1][3] == "7200"                   # millesimi dall'apertura, meno il margine
-    assert "HIDIdleTime" in script and "number 7003" in script and "number 7004" in script
-    # R-1091CRM-1: due letture dell'inattività, la seconda subito prima di Invio
-    assert script.count("my fermo_ms()") == 2
-    assert script.rindex("number 7003") < script.index("key code 36")
-    assert script.index("number 7004") < script.index("key code 36")
-    risposte[:] = [_Esito(0), _Esito(1, "execution error: tastiera o mouse usati durante l'invio (7003)")]
-    c = CanaleWhatsAppMac(esegui=esegui, dormi=lambda s: None, app=app, piattaforma="darwin")
+    assert comandi[2][3] == "8000"                   # la lettura di Python, in millesimi
+    script = comandi[2][2]
+    assert "HIDIdleTime" in script and "number 7004" in script
+    # R-1092CRM-3: due confronti 7003; il secondo dopo lo schermo e prima di Invio
+    assert script.count("number 7003") == 2 and script.count("my fermo_ms()") == 2
+    assert script.index("number 7004") < script.rindex("number 7003") < script.index("key code 36")
+    assert script.index("number 7003") < script.index('activate')
+    # tasto premuto 3 s fa, ma la chat è aperta da 7,4 s: niente osascript
+    comandi.clear()
+    tempi[:] = [100.0, 107.4]
+    risposte[:] = [_Esito(0), _Esito(0, out='"HIDIdleTime" = 3000000000')]
+    with pytest.raises(ErroreInvio, match="tastiera o mouse"):
+        c.invia("+390000000001", "Ciao")
+    assert all(cmd[0] != "osascript" for cmd in comandi)
+    # inattività non leggibile: niente osascript
+    tempi[:] = [100.0, 107.4]
+    risposte[:] = [_Esito(0), _Esito(0, out="niente")]
+    with pytest.raises(ErroreInvio, match="non leggibile"):
+        c.invia("+390000000001", "Ciao")
+    # tasto premuto dopo la lettura di Python: lo vede lo script
+    tempi[:] = [100.0, 107.4]
+    risposte[:] = [_Esito(0), _Esito(0),
+                   _Esito(1, "execution error: tastiera o mouse usati durante l'invio (7003)")]
     with pytest.raises(ErroreInvio, match="tastiera o mouse"):
         c.invia("+390000000001", "Ciao")
 
@@ -5419,8 +5440,11 @@ def test_ok_della_lista_scade(st: CRMStore, monkeypatch: pytest.MonkeyPatch) -> 
     from modules.crm import invio
     _pids, lid = _lista_approvata(st, monkeypatch)
     dopo = lambda: _ore10() + timedelta(hours=invio.LISTA_VALIDITA_ORE, minutes=1)  # noqa: E731
-    with pytest.raises(ErroreCRM, match="rifai la lista"):
+    with pytest.raises(ErroreCRM, match="l'ho annullata, rifai la lista"):
         invio.invia_lista(st, lid, CanaleFinto(), regole=REGOLE, adesso=dopo, dormi=lambda s: None)
+    # R-1092CRM-1: annullata da sé, le proposte tornano libere per una lista nuova
+    assert st.lista(lid)["stato"] == "annullata"
+    assert invio.prepara_lista(st)["id"] != lid
 
 
 def test_max_vale_per_tutto_il_giro_con_attendi(st: CRMStore, orologio: Orologio,
@@ -5479,7 +5503,7 @@ def test_canale_mac_schermo_bloccato(tmp_path: Path) -> None:
     risposte[:] = [Out(1)]
     with pytest.raises(ErroreInvio, match="non leggibile"):
         c.schermo_bloccato()
-    risposte[:] = [Out(0), Out(1, err="execution error: schermo bloccato (7004)")]
+    risposte[:] = [Out(0), Out(0, FERMO_LUNGO), Out(1, err="execution error: schermo bloccato (7004)")]
     with pytest.raises(ErroreInvio, match="schermo del Mac bloccato"):
         c.invia("+390000000001", "Ciao")
 
@@ -5563,3 +5587,19 @@ def test_proposta_in_una_sola_lista_approvata(st: CRMStore, monkeypatch: pytest.
     st.annulla_lista(lid)
     assert st.proposte_in_liste_approvate() == set()
     assert invio.prepara_lista(st)["id"] != lid
+
+
+
+def test_lista_scaduta_annullata_da_lista_prepara(st: CRMStore, orologio: Orologio,
+                                                  monkeypatch: pytest.MonkeyPatch) -> None:
+    """R-1092CRM-1: un ok scaduto non blocca le proposte; lista-prepara annulla la lista
+    vecchia e ne fa una nuova; il motivo delle esclusioni si vede."""
+    from modules.crm import invio
+    pids, lid = _lista_approvata(st, monkeypatch)
+    with pytest.raises(ErroreCRM, match="3 già in una lista approvata"):
+        invio.prepara_lista(st)
+    orologio.ora = orologio.ora + timedelta(hours=invio.LISTA_VALIDITA_ORE, minutes=1)
+    nuova = invio.prepara_lista(st)
+    assert st.lista(lid)["stato"] == "annullata" and nuova["id"] != lid
+    assert len(nuova["righe"]) == 3 and st.liste_approvate() == []
+    assert invio.annulla_liste_scadute(st, orologio.ora) == []

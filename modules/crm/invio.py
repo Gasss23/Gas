@@ -78,11 +78,13 @@ TESTO_PROVA = ("Prova di Gas: questo è un messaggio automatico di prova del CRM
 LISTA_VALIDITA_ORE = 72   # l'ok sulla lista scade: dopo 3 giorni si rifà la lista
 
 # Premi Invio SOLO se: (1) nessuno ha toccato tastiera o mouse da quando la chat è stata aperta
-# (i tasti dell'operatore finirebbero nel messaggio al cliente, R-1090CRM-1 e R-1091CRM-1):
-# l'inattività (`HIDIdleTime`, in millesimi) letta all'avvio dello script deve coprire i
-# millesimi passati dall'apertura (argomento 1, intero) e quella letta subito prima di Invio non
-# deve essere scesa (errore 7003); (2) in primo piano c'è davvero WhatsApp (7001); (3) lo
-# schermo non è bloccato (7004, R-1091CRM-2). Lo script è costante; l'argomento è un intero.
+# (i tasti dell'operatore finirebbero nel messaggio al cliente, R-1090CRM-1, R-1091CRM-1,
+# R-1092CRM-2). L'inattività (`HIDIdleTime`, in millesimi) la legge prima Python, subito prima di
+# lanciare lo script, e deve coprire il tempo passato dall'apertura; quella lettura è
+# l'argomento 1 (intero): le due letture dentro lo script non devono scendere sotto (errore 7003),
+# altrimenti c'è stato un tasto o un movimento in mezzo; (2) in primo piano c'è davvero
+# WhatsApp (7001); (3) lo schermo non è bloccato (7004, R-1091CRM-2). Se `ioreg` non risponde lo
+# script va in errore e Invio non si preme. Lo script è costante; l'argomento è un intero.
 _SCRIPT_INVIO = """on fermo_ms()
     return (do shell script "/usr/sbin/ioreg -c IOHIDSystem | /usr/bin/awk '/HIDIdleTime/ {v=int($NF/1000000); if (v>500000000) v=500000000; print v; exit}'") as integer
 end fermo_ms
@@ -97,11 +99,14 @@ on run argv
         set primo to name of first application process whose frontmost is true
     end tell
     if primo is not "WhatsApp" then error "WhatsApp non in primo piano: " & primo number 7001
-    set bloccato to (do shell script "/usr/sbin/ioreg -n Root -d1 | /usr/bin/grep -c 'CGSSessionScreenIsLocked.=Yes' || true")
-    if bloccato is not "0" then error "schermo bloccato" number 7004
+    set radice to (do shell script "/usr/sbin/ioreg -n Root -d1")
+    if radice contains ("CGSSessionScreenIsLocked" & quote & "=Yes") then error "schermo bloccato" number 7004
     if my fermo_ms() < fermo1 then error "tastiera o mouse usati durante l'invio" number 7003
     tell application "System Events" to key code 36
 end run"""
+
+_FERMO_MAX_MS = 500_000_000   # come nello script: sotto il massimo degli interi di AppleScript
+MARGINE_FERMO_MS = 200        # arrotondamenti tra il cronometro e la lettura di ioreg
 
 # Prova del permesso Accessibilità SENZA premere niente (V-4 della verifica esterna #554):
 # leggere i menu del Finder richiede lo stesso permesso che serve per premere Invio.
@@ -290,9 +295,18 @@ class CanaleWhatsAppMac:
                               "esempio Terminale)")
         raise ErroreInvio("controllo del permesso «Accessibilità» non riuscito")
 
+    def fermo_ms(self) -> int:
+        """Da quanti millesimi tastiera e mouse sono fermi (`HIDIdleTime`). Se non si riesce a
+        leggerlo, ErroreInvio: meglio non premere Invio."""
+        r = self._lancia(["/usr/sbin/ioreg", "-c", "IOHIDSystem"], "controllo della tastiera")
+        m = re.search(r'"HIDIdleTime"\s*=\s*(\d+)', str(getattr(r, "stdout", "") or ""))
+        if getattr(r, "returncode", 1) != 0 or m is None:
+            raise ErroreInvio("inattività di tastiera e mouse non leggibile: Invio NON premuto")
+        return min(int(m.group(1)) // 1_000_000, _FERMO_MAX_MS)
+
     def premi_invio(self, minimo_fermo_ms: int) -> None:
-        """Preme Invio se WhatsApp è davanti, lo schermo non è bloccato e tastiera e mouse sono
-        fermi da almeno `minimo_fermo_ms` millesimi (cioè da quando la chat è stata aperta)."""
+        """Preme Invio se WhatsApp è davanti, lo schermo non è bloccato e l'inattività di
+        tastiera e mouse non scende sotto `minimo_fermo_ms` (la lettura fatta da `invia`)."""
         minimo = max(int(minimo_fermo_ms), 0)
         r = self._lancia(["osascript", "-e", _SCRIPT_INVIO, str(minimo)], "Invio NON premuto")
         if getattr(r, "returncode", 1) == 0:
@@ -324,9 +338,16 @@ class CanaleWhatsAppMac:
     def invia(self, telefono: str, testo: str) -> None:
         partenza = self._cronometro()
         self.apri(telefono, testo)
-        # 200 millesimi di margine sugli arrotondamenti; il resto del tempo fino al controllo
-        # lo copre la seconda lettura dentro lo script (non deve scendere)
-        self.premi_invio(int((self._cronometro() - partenza) * 1000) - 200)
+        # Prima lettura qui, col cronometro preso subito prima di ioreg: deve coprire tutto il
+        # tempo dall'apertura (R-1092CRM-2). Da qui a Invio la coprono le letture dello script,
+        # che non devono scendere sotto questa.
+        passati_ms = int((self._cronometro() - partenza) * 1000)
+        fermo = self.fermo_ms()
+        if fermo < min(passati_ms - MARGINE_FERMO_MS, _FERMO_MAX_MS):
+            raise ErroreInvio("qualcuno ha usato tastiera o mouse durante l'invio: Invio NON premuto "
+                              "(il testo resta scritto nella chat di WhatsApp, cancellalo o mandalo "
+                              "a mano)")
+        self.premi_invio(fermo)
 
 
 # ---------------------------------------------------------------------- lista
@@ -378,13 +399,44 @@ def candidate(store: CRMStore) -> Tuple[List[Dict[str, Any]], Dict[int, str]]:
     return dentro, fuori
 
 
+def lista_scaduta(l: Dict[str, Any], ora: datetime) -> bool:
+    """L'ok su una lista approvata vale LISTA_VALIDITA_ORE; una data illeggibile vale scaduta."""
+    try:
+        return ora - datetime.fromisoformat(str(l["approvata_il"])) > timedelta(hours=LISTA_VALIDITA_ORE)
+    except (TypeError, ValueError):
+        return True
+
+
+def annulla_liste_scadute(store: CRMStore, ora: datetime) -> List[int]:
+    """Annulla le liste approvate il cui ok è scaduto, così le loro proposte tornano libere per
+    una lista nuova (R-1092CRM-1). Ritorna i numeri delle liste annullate."""
+    fatte: List[int] = []
+    for lid in sorted({int(r["lista_id"]) for r in store.liste_approvate()}):
+        l = store.lista(lid)
+        if l is not None and l["stato"] == "approvata" and lista_scaduta(l, ora):
+            try:
+                store.annulla_lista(lid, autore="sistema")
+                fatte.append(lid)
+            except ErroreCRM as e:
+                log.warning("CRM: lista %s scaduta non annullata: %s", lid, e)
+    return fatte
+
+
+def _motivi(fuori: Dict[int, str]) -> str:
+    conta: Dict[str, int] = {}
+    for m in fuori.values():
+        conta[m] = conta.get(m, 0) + 1
+    return "; ".join(f"{n} {m}" for m, n in sorted(conta.items(), key=lambda x: -x[1]))
+
+
 def prepara_lista(store: CRMStore) -> Dict[str, Any]:
     """Crea la lista da approvare con le proposte pronte. Ritorna {"id", "righe", "escluse"}.
     Solleva ErroreCRM se non c'è niente da mettere in lista."""
+    annulla_liste_scadute(store, store.adesso())
     dentro, fuori = candidate(store)
     if not dentro:
         raise ErroreCRM("nessun messaggio pronto per la lista"
-                        + (f" ({len(fuori)} proposte escluse)" if fuori else ""))
+                        + (f" ({len(fuori)} proposte escluse: {_motivi(fuori)})" if fuori else ""))
     lid = store.crea_lista([(int(p["id"]), impronta(str(p["messaggio"]))) for p in dentro])
     return {"id": lid, "righe": [_descrizione(store, p) for p in dentro], "escluse": fuori}
 
@@ -458,14 +510,13 @@ def _invia_lista(store: CRMStore, lista_id: int, canale: Any,
         raise ErroreCRM("lista inesistente")
     if l["stato"] != "approvata":
         raise ErroreCRM(f"la lista #{lista_id} è «{l['stato']}»: si manda solo una lista approvata")
-    try:
-        approvata = datetime.fromisoformat(str(l["approvata_il"]))
-        scaduta = adesso() - approvata > timedelta(hours=LISTA_VALIDITA_ORE)
-    except (TypeError, ValueError):
-        scaduta = True
-    if scaduta:
+    if lista_scaduta(l, adesso()):
+        try:
+            store.annulla_lista(int(lista_id), autore="sistema")   # R-1092CRM-1: niente vicoli ciechi
+        except ErroreCRM as e:
+            log.warning("CRM: lista %s scaduta non annullata: %s", lista_id, e)
         raise ErroreCRM(f"l'ok sulla lista #{lista_id} è di più di {LISTA_VALIDITA_ORE} ore fa: "
-                        "rifai la lista (lista-prepara) e riapprovala")
+                        "l'ho annullata, rifai la lista (lista-prepara) e riapprovala")
     if not interruttore_acceso():
         raise ErroreCRM("invio automatico spento: GAS_CRM_WHATSAPP_AUTO=1 va messo solo dopo "
                         "l'accettazione scritta del rischio di blocco del numero (decisione 40)")

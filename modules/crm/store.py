@@ -32,7 +32,7 @@ import unicodedata
 from datetime import date, datetime, timedelta
 from decimal import Decimal, InvalidOperation
 from pathlib import Path
-from typing import Any, Callable, Dict, Iterable, List, Optional, Tuple, Union
+from typing import Any, Callable, Dict, Iterable, List, Optional, Set, Tuple, Union
 
 log = logging.getLogger(__name__)
 
@@ -711,6 +711,10 @@ class CRMStore:
     def oggi(self) -> date:
         """Il giorno di oggi secondo l'orologio dello store (quello vero, o quello dei test)."""
         return self._orologio().date()
+
+    def adesso(self) -> datetime:
+        """L'ora di adesso secondo l'orologio dello store (quello vero, o quello dei test)."""
+        return self._orologio()
 
     def _evento(self, con: sqlite3.Connection, cliente_id: Optional[int], tipo: str,
                 descrizione: str, autore: str) -> None:
@@ -1471,11 +1475,16 @@ class CRMStore:
                         "ORDER BY id DESC LIMIT 1")
         return r[0] if r else None
 
-    def proposte_in_liste_approvate(self) -> set:
+    def proposte_in_liste_approvate(self) -> Set[int]:
         """Proposte che stanno in una lista approvata non ancora chiusa né annullata."""
         return {int(r["proposta_id"]) for r in self._leggi(
             "SELECT r.proposta_id FROM crm_liste_righe r JOIN crm_liste l ON l.id = r.lista_id "
             "WHERE l.stato = 'approvata'")}
+
+    def liste_approvate(self) -> List[Dict[str, Any]]:
+        """Righe {"lista_id"} delle liste approvate non ancora chiuse né annullate."""
+        return self._leggi("SELECT id AS lista_id FROM crm_liste WHERE stato = 'approvata' "
+                           "ORDER BY id")
 
     def righe_lista(self, lista_id: int) -> List[Dict[str, Any]]:
         return self._leggi("SELECT * FROM crm_liste_righe WHERE lista_id = ? ORDER BY ordine",
