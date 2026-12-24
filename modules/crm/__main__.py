@@ -523,6 +523,17 @@ def cmd_deal_elenco(a: argparse.Namespace) -> int:
     return 0
 
 
+def _intero_almeno_uno(testo: str) -> int:
+    """Tipo di argparse per --max: un intero ≥ 1 (V-2 del bot su fbb1a862)."""
+    try:
+        n = int(testo)
+    except ValueError:
+        raise argparse.ArgumentTypeError("serve un numero intero") from None
+    if n < 1:
+        raise argparse.ArgumentTypeError("serve un numero da 1 in su")
+    return n
+
+
 def cmd_lista_prepara(a: argparse.Namespace) -> int:
     from modules.crm import invio
     st = _store(a.demo)
@@ -689,7 +700,8 @@ def parser() -> argparse.ArgumentParser:
     sp.add_argument("id", type=int)
     sp = nuovo("lista-invia", cmd_lista_invia, "manda la lista approvata (canale C)")
     sp.add_argument("id", type=int)
-    sp.add_argument("--max", type=int, default=None, help="al massimo N messaggi in questo giro")
+    sp.add_argument("--max", type=_intero_almeno_uno, default=None,
+                    help="al massimo N messaggi in questo giro (N ≥ 1)")
     sp.add_argument("--attendi", action="store_true",
                     help="fuori orario o al tetto anti-blocco aspetta e riprende da solo")
     nuovo("invio-stop", cmd_invio_stop, "stop di emergenza dell'invio")

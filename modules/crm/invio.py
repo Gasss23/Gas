@@ -102,15 +102,23 @@ on run argv
     set radice to (do shell script "/usr/sbin/ioreg -n Root -d1")
     if radice contains ("CGSSessionScreenIsLocked" & quote & "=Yes") then error "schermo bloccato" number 7004
     if my fermo_ms() < fermo1 then error "tastiera o mouse usati durante l'invio" number 7003
-    tell application "System Events" to key code 36
+    try
+        tell application "System Events" to key code 36
+    on error messaggio
+        error "errore sul tasto Invio: " & messaggio number 7099
+    end try
 end run"""
 
 _FERMO_MAX_MS = 500_000_000   # come nello script: sotto il massimo degli interi di AppleScript
 MARGINE_FERMO_MS = 200        # finestra iniziale non coperta: cade prima che la chat sia aperta
-# Invio di sicuro non premuto: la bozza resta nella chat e la proposta torna da approvare.
-# MAI dire «mandalo a mano»: partirebbe una seconda volta con la lista dopo (R-1094CRM-1).
+# Invio di sicuro non premuto: la bozza resta nella chat (e nel giro la proposta torna da
+# approvare, lo aggiunge `_invia_lista`). MAI dire «mandalo a mano»: partirebbe una seconda
+# volta con la lista dopo (R-1094CRM-1).
 BOZZA_DA_CANCELLARE = ("(il testo resta scritto nella chat di WhatsApp: cancellalo e non "
-                       "mandarlo a mano, la proposta torna da approvare)")
+                       "mandarlo a mano)")
+# Errore mentre si apriva la chat: forse si è aperta col testo (V-3 della terza verifica #554).
+BOZZA_FORSE = ("(se la chat di WhatsApp si è aperta col testo, cancellalo e non mandarlo "
+               "a mano)")
 
 # Prova del permesso Accessibilità SENZA premere niente (V-4 della verifica esterna #554):
 # leggere i menu del Finder richiede lo stesso permesso che serve per premere Invio.
@@ -327,11 +335,20 @@ class CanaleWhatsAppMac:
         rc = getattr(r, "returncode", 1)
         if rc == 0:
             return
-        # rc > 0: lo script si è fermato su un errore, e Invio è la sua ultima istruzione,
-        # quindi non è stato premuto. rc < 0 (osascript ucciso da un segnale): non si sa
-        # (R-1094CRM-3).
-        sicuro = isinstance(rc, int) and rc > 0
+        # Sicuri (Invio di sicuro non premuto) SOLO gli errori riconosciuti, che lo script dà
+        # prima del tasto: 7001, 7003, 7004, permesso mancante. Un errore sul tasto stesso
+        # (7099: per esempio la risposta di System Events persa dopo che il tasto è partito),
+        # un errore sconosciuto o osascript ucciso da un segnale (rc < 0) restano incerti:
+        # la proposta resta «inviata», mai un doppio invio (V-1 del bot su fbb1a862,
+        # R-1094CRM-3).
         err = str(getattr(r, "stderr", "") or "")
+        sicuro = isinstance(rc, int) and rc > 0
+        if "7099" in err or "errore sul tasto Invio" in err:
+            # Errore sul tasto: SEMPRE incerto, anche se sembra un permesso negato. Cercare
+            # parole o numeri nello stderr non è affidabile (osascript mette in testa gli
+            # offset dei caratteri, che possono valere 1002: R-1096CRM-1); il permesso si
+            # controlla comunque prima di segnare l'invio (`controlla_permesso`).
+            raise ErroreInvio("errore proprio sul tasto Invio: non si sa se è stato premuto")
         if "7003" in err or "tastiera o mouse" in err:
             motivo = "qualcuno ha usato tastiera o mouse durante l'invio: Invio NON premuto"
         elif "7004" in err or "schermo bloccato" in err:
@@ -342,11 +359,15 @@ class CanaleWhatsAppMac:
             motivo = ("manca il permesso «Accessibilità» (Impostazioni di Sistema → Privacy e "
                       "sicurezza → Accessibilità): Invio NON premuto")
         elif sicuro:
-            motivo = "Invio non premuto: AppleScript ha dato errore"
+            raise ErroreInvio("AppleScript ha dato un errore sconosciuto: non si sa se Invio è "
+                              "stato premuto")
         else:
             raise ErroreInvio("osascript interrotto (ucciso da un segnale): non si sa se Invio è "
                               "stato premuto")
-        raise ErroreInvio(f"{motivo} {BOZZA_DA_CANCELLARE}", non_partito=sicuro)
+        if not sicuro:   # rc < 0 anche con un codice riconosciuto: non si sa (R-1095CRM-2)
+            raise ErroreInvio(f"osascript interrotto dopo «{motivo}»: non si sa se Invio è "
+                              "stato premuto")
+        raise ErroreInvio(f"{motivo} {BOZZA_DA_CANCELLARE}", non_partito=True)
 
     def schermo_bloccato(self) -> bool:
         """Schermo del Mac bloccato? Letto prima di segnare l'invio (R-1091CRM-2). Se non si
@@ -358,9 +379,20 @@ class CanaleWhatsAppMac:
         return re.search(r"CGSSessionScreenIsLocked.=Yes", str(getattr(r, "stdout", "") or "")) is not None
 
     def invia(self, telefono: str, testo: str) -> None:
+        # Prima di aprire niente: numero e Mac. Errori sicuri, nessuna bozza.
+        if not numero_valido(telefono):
+            raise ErroreInvio("numero non valido (serve il formato +39…)", non_partito=True)
+        try:
+            self.controlla()
+        except ErroreInvio as e:
+            e.non_partito = True
+            raise
         try:
             partenza = self._cronometro()
             self.apri(telefono, testo)
+        except ErroreInvio as e:
+            raise ErroreInvio(f"{e} {BOZZA_FORSE}", non_partito=True) from None
+        try:
             # Prima lettura qui, col cronometro preso subito prima di ioreg: copre il tempo
             # dall'apertura salvo i primi MARGINE_FERMO_MS millesimi più l'avvio di ioreg, una
             # finestra che cade prima che `open` abbia aperto la chat (R-1092CRM-2, R-1093CRM-1).
@@ -369,10 +401,14 @@ class CanaleWhatsAppMac:
             fermo = self.fermo_ms()
             if fermo < min(passati_ms - MARGINE_FERMO_MS, _FERMO_MAX_MS):
                 raise ErroreInvio("qualcuno ha usato tastiera o mouse durante l'invio: Invio NON "
-                                  "premuto " + BOZZA_DA_CANCELLARE)
+                                  "premuto")
         except ErroreInvio as e:
-            e.non_partito = True   # lo script che preme Invio non è nemmeno partito
-            raise
+            # chat già aperta col testo e script di Invio mai partito: errore sicuro, e la
+            # bozza va segnalata in ogni caso (anche ioreg che non parte o non risponde, V-3)
+            msg = str(e)
+            if "non mandarlo a mano" not in msg:
+                msg = f"{msg} {BOZZA_DA_CANCELLARE}"
+            raise ErroreInvio(msg, non_partito=True) from None
         self.premi_invio(fermo)
 
 
@@ -655,6 +691,18 @@ def _invia_lista(store: CRMStore, lista_id: int, canale: Any,
                     nota += f"; ATTENZIONE: proposta non ripristinata ({e2}), resta «inviata»"
             log.warning("CRM: invio della proposta %s non riuscito: %s", pid, nota)
             esito.errore = f"proposta #{pid}: {nota}"
+            # Tutte le righe hanno un esito (per esempio l'errore era sull'ultima): la lista si
+            # chiude, così la proposta tornata da approvare entra subito in una lista nuova
+            # (V-2 della terza verifica esterna #554).
+            righe_ora = store.righe_lista(int(lista_id))
+            if righe_ora and all(x.get("esito") for x in righe_ora):
+                try:
+                    store.chiudi_lista(int(lista_id))
+                except ErroreCRM as e3:
+                    log.warning("CRM: lista %s non chiusa: %s", lista_id, e3)
+            else:
+                esito.errore += (f" — la lista #{lista_id} resta aperta: rilancia lista-invia "
+                                 f"{lista_id} per gli altri, oppure lista-annulla {lista_id}")
             return esito
         esito.inviate.append(pid)
         try:
@@ -749,5 +797,5 @@ def prova(canale: Any, telefono: str, stop: bool = False) -> str:
             return f"Chat aperta col testo di prova. Invio NON premuto: {perche}. {permesso}"
         canale.invia(telefono, TESTO_PROVA)
         return "Messaggio di prova mandato: controlla WhatsApp."
-    except ErroreInvio as e:
-        raise ErroreCRM(str(e)) from None
+    except ErroreInvio as e:   # nella prova non c'è nessuna proposta (V-4, terza verifica #554)
+        raise ErroreCRM(f"prova non riuscita: {e}") from None

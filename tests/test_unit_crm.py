@@ -5677,7 +5677,15 @@ def test_canale_mac_dice_se_invio_di_sicuro_non_premuto(tmp_path: Path) -> None:
         ([_Esito(1)], True),                                                    # chat non aperta
         ([_Esito(0), _Esito(1, out="")], True),                                 # ioreg rotto
         ([_Esito(0), _Esito(0), _Esito(1, "WhatsApp non in primo piano (7001)")], True),
-        ([_Esito(0), _Esito(0), _Esito(1, "boh")], True),                       # errore AppleScript
+        ([_Esito(0), _Esito(0), _Esito(1, "boh")], False),                      # errore sconosciuto
+        ([_Esito(0), _Esito(0), _Esito(1, "errore sul tasto Invio: -609 (7099)")], False),
+        # R-1096CRM-1/2: un errore sul tasto resta incerto qualunque testo contenga
+        ([_Esito(0), _Esito(0), _Esito(1, "1002:1058: errore sul tasto Invio: not allowed to "
+                                          "send keystrokes (1002) (7099)")], False),
+        ([_Esito(0), _Esito(0), _Esito(1, "errore sul tasto Invio: WhatsApp non in primo "
+                                          "piano, schermo bloccato (7001) (7099)")], False),
+        ([_Esito(0), _Esito(0), _Esito(-9, "errore sul tasto Invio: not allowed (7099)")], False),
+        ([_Esito(0), _Esito(0), _Esito(-9, "tastiera o mouse usati (7003)")], False),
         ([_Esito(0), _Esito(0), subprocess.TimeoutExpired(["osascript"], 60)], False),
     ]
     for r, sicuro in casi:
@@ -5815,7 +5823,6 @@ def test_messaggi_dei_casi_sicuri_non_dicono_di_mandare_a_mano(tmp_path: Path) -
         [_Esito(0), _Esito(0), _Esito(1, "tastiera o mouse usati (7003)")],
         [_Esito(0), _Esito(0), _Esito(1, "schermo bloccato (7004)")],
         [_Esito(0), _Esito(0), _Esito(1, "WhatsApp non in primo piano (7001)")],
-        [_Esito(0), _Esito(0), _Esito(1, "boh")],
     ]
     for r in casi:
         risposte[:] = r
@@ -5865,3 +5872,107 @@ def test_riga_non_segnata_lascia_la_proposta_inviata(st: CRMStore,
                               dormi=lambda s: None)
     assert st.proposta(pids[0])["stato"] == "inviata"
     assert "riga della lista non segnata" in (esito.errore or "")
+
+
+
+def test_script_tasto_invio_in_un_try(tmp_path: Path) -> None:
+    """V-1 del bot su fbb1a862: un errore proprio sul tasto Invio esce come 7099 (incerto)."""
+    from modules.crm import invio
+    s = invio._SCRIPT_INVIO
+    assert s.index("try") < s.index("key code 36") < s.index("number 7099")
+    assert s.count("key code 36") == 1
+
+
+def test_cli_max_almeno_uno(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    """V-2 del bot su fbb1a862: --max 0 o negativo rifiutato dalla riga di comando."""
+    from modules.crm import __main__ as cli
+    monkeypatch.setenv("GAS_CRM_DB", str(tmp_path / ".gas_memory_crm.db"))
+    for v in ("0", "-1", "x"):
+        with pytest.raises(SystemExit) as e:
+            cli.main(["lista-invia", "1", "--max", v])
+        assert e.value.code == 2
+
+
+
+def test_errore_sull_ultima_riga_chiude_la_lista(st: CRMStore, monkeypatch: pytest.MonkeyPatch) -> None:
+    """V-2 della terza verifica esterna #554: Invio non premuto sull'ultima riga → la lista si
+    chiude e la proposta entra subito in una lista nuova, senza lista-annulla."""
+    from modules.crm import invio
+    pids, lid = _lista_approvata(st, monkeypatch)
+
+    class UltimaRotta(CanaleFinto):
+        def invia(self, telefono: str, testo: str) -> None:
+            if len(self.mandati) == 2:
+                raise invio.ErroreInvio("schermo bloccato: Invio NON premuto", non_partito=True)
+            self.mandati.append((telefono, testo))
+
+    esito = invio.invia_lista(st, lid, UltimaRotta(), regole=REGOLE, adesso=_ore10,
+                              dormi=lambda s: None)
+    assert esito.inviate == pids[:2] and st.lista(lid)["stato"] == "chiusa"
+    assert st.proposta(pids[2])["stato"] == "da_approvare"
+    nuova = invio.prepara_lista(st)
+    assert [r["proposta_id"] for r in st.righe_lista(nuova["id"])] == [pids[2]]
+
+
+def test_errore_a_meta_lista_dice_come_continuare(st: CRMStore, monkeypatch: pytest.MonkeyPatch) -> None:
+    from modules.crm import invio
+    _pids, lid = _lista_approvata(st, monkeypatch)
+    esito = invio.invia_lista(st, lid, _Interrotto(sicuro=True), regole=REGOLE, adesso=_ore10,
+                              dormi=lambda s: None)
+    assert f"rilancia lista-invia {lid}" in (esito.errore or "") and st.lista(lid)["stato"] == "approvata"
+
+
+def test_canale_mac_bozza_segnalata_dopo_l_apertura(tmp_path: Path) -> None:
+    """V-3 della terza verifica esterna #554: ogni errore a chat aperta (o forse aperta) dice di
+    cancellare la bozza; prima di aprire (numero) non ne parla."""
+    from modules.crm.invio import CanaleWhatsAppMac, ErroreInvio
+    app = tmp_path / "WhatsApp.app"
+    app.mkdir()
+    risposte: List[Any] = []
+
+    def esegui(cmd: List[str]) -> Any:
+        r = risposte.pop(0)
+        if isinstance(r, BaseException):
+            raise r
+        return r
+
+    c = CanaleWhatsAppMac(esegui=esegui, dormi=lambda s: None, app=app, piattaforma="darwin")
+    risposte[:] = [_Esito(0), OSError(2, "no ioreg")]               # ioreg non parte
+    with pytest.raises(ErroreInvio, match="cancellalo e non mandarlo a mano") as e:
+        c.invia("+390000000001", "x")
+    assert e.value.non_partito
+    risposte[:] = [subprocess.TimeoutExpired(["open"], 60)]          # open fermo
+    with pytest.raises(ErroreInvio, match="se la chat di WhatsApp si è aperta") as e:
+        c.invia("+390000000001", "x")
+    assert e.value.non_partito
+    with pytest.raises(ErroreInvio) as e:
+        c.invia("3331234567", "x")                                   # numero: niente bozza
+    assert e.value.non_partito and "cancellalo" not in str(e.value)
+
+
+def test_prova_non_riuscita_non_parla_di_proposte(monkeypatch: pytest.MonkeyPatch) -> None:
+    """V-4 della terza verifica esterna #554."""
+    from modules.crm import invio
+    monkeypatch.setenv("GAS_CRM_WHATSAPP_AUTO", "1")
+    with pytest.raises(ErroreCRM) as e:
+        invio.prova(_Interrotto(sicuro=True), "+390000000001")
+    assert str(e.value).startswith("prova non riuscita") and "proposta" not in str(e.value)
+
+
+
+def test_errore_in_lista_senza_righe_lette_non_chiude(st: CRMStore,
+                                                     monkeypatch: pytest.MonkeyPatch) -> None:
+    """R-1096CRM-3: nel ramo d'errore la lista non si chiude se le righe non si leggono."""
+    from modules.crm import invio
+    _pids, lid = _lista_approvata(st, monkeypatch)
+    vere = st.righe_lista
+    letture = {"n": 0}
+
+    def a_volte_vuote(lista_id: int) -> List[Dict[str, Any]]:
+        letture["n"] += 1
+        return vere(lista_id) if letture["n"] == 1 else []
+
+    monkeypatch.setattr(st, "righe_lista", a_volte_vuote)
+    invio.invia_lista(st, lid, _Interrotto(sicuro=True), regole=REGOLE, adesso=_ore10,
+                      dormi=lambda s: None)
+    assert st.lista(lid)["stato"] == "approvata"
