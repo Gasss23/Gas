@@ -44,14 +44,13 @@ NB: regola «n/d» — il conteggio di `reports/handoff.md` non è misurabile al
 ## §3 GIT LOG --ONELINE (sessione)
 
 ```
-f5340303 fine-task: report, handoff e stato della fetta dopo la #554 (note BASSE dell'invio, Mac aggiornato)
 1653d18a CRM invio: ripristino e riga della lista insieme, errori prima del tasto sicuri, prova acceso solo al numero dell'operatore
 d43eb9b7 chore(revisore): memoria review #1100 — APPROVATO CON RISERVE
 7045b78c chore(revisore): memoria review #1099 — APPROVATO CON RISERVE
 8c972bcd chore(revisore): memoria review #1098 — APPROVATO CON RISERVE
 ```
 
-NB: il commit di fine-task che contiene questo file non compare in questo log, per costruzione.
+NB: i commit di fine-task non compaiono in questo log: quello che contiene questo file per costruzione, e 911e0998 (fine-task precedente di questa stessa sessione, già pushato: il suo handoff citava nel §3 un commit di fine-task rifatto prima del push, f5340303, che non esiste sul branch; questo handoff lo corregge).
 
 ## §4 VERDETTO DEL REVISORE (per commit motore)
 
