@@ -4605,3 +4605,103 @@ def test_main_passa_il_suono_sentito_ad_ascolto(monkeypatch, tmp_path):
     assert chiamati == [str(suono)]
     k = _main_finto(monkeypatch, tmp_path, {"GAS_ASCOLTO_SENTITO": "0"})
     assert k["sentito"]() is None
+
+
+
+# ── Affidabilità (M1, 24-12), fetta (c): il tasto apre la conversazione senza la parola ──
+
+def test_il_tasto_apre_la_conversazione_senza_la_parola(caplog):
+    f = Finti()
+    tasto = a.Tasto()
+    tasto.premi()
+    with caplog.at_level(logging.INFO, logger="gas.ascolto"):
+        f.ascolto(_blocchi(SILENZIO, (SILENZIO, 3), (VOCE, 20), (SILENZIO, 30)),
+                  finestra_s=0, tasto=tasto).gira()
+    assert f.bip == ["ok"] and len(f.inviati) == 1 and f.riprodotti == [b"MP3"]
+    assert "tasto: conversazione senza la parola di attivazione" in caplog.text
+    assert tasto.premuto is False
+
+
+def test_senza_tasto_niente_invio():
+    f = Finti()
+    f.ascolto(_blocchi((VOCE, 200), (SILENZIO, 30)), tasto=a.Tasto()).gira()
+    assert f.inviati == []
+
+
+def test_il_tasto_premuto_durante_la_conversazione_non_ne_apre_un_altra():
+    tasto = a.Tasto()
+
+    class F(Finti):
+        def invia(self, wav):
+            tasto.premi()   # premuto mentre Gas risponde
+            return super().invia(wav)
+    f = F()
+    f.ascolto(_blocchi(PAROLA, (VOCE, 20), (SILENZIO, 30), (VOCE, 20), (SILENZIO, 30)),
+              finestra_s=0, tasto=tasto).gira()
+    assert len(f.inviati) == 1
+
+
+def test_il_tasto_premuto_in_una_conversazione_rotta_non_ne_apre_un_altra():
+    """R-1062S-2: anche se la conversazione solleva, il tasto premuto lì dentro si spegne."""
+    tasto = a.Tasto()
+
+    chiamate = []
+
+    class F(Finti):
+        def invia(self, wav):
+            chiamate.append(1)
+            tasto.premi()
+            raise RuntimeError("rotto")
+    f = F()
+    f.ascolto(_blocchi(PAROLA, (VOCE, 20), (SILENZIO, 30), (VOCE, 20), (SILENZIO, 30)),
+              finestra_s=0, tasto=tasto).gira()
+    assert len(chiamate) == 1 and tasto.premuto is False
+
+
+def test_dopo_il_tasto_la_parola_vera_resta_parola(caplog):
+    """R-1062S-4 (b): dopo una conversazione col tasto, la parola vera si registra come parola."""
+    tasto = a.Tasto()
+    tasto.premi()
+    f = Finti()
+    with caplog.at_level(logging.INFO, logger="gas.ascolto"):
+        f.ascolto(_blocchi(SILENZIO, (VOCE, 20), (SILENZIO, 30), PAROLA, (VOCE, 20),
+                           (SILENZIO, 30)), finestra_s=0, tasto=tasto).gira()
+    assert len(f.inviati) == 2
+    assert caplog.text.count("tasto: conversazione") == 1
+    assert "parola di attivazione (punteggio" in caplog.text
+
+
+def test_col_tasto_niente_voce_subito_sempre_la_conferma():
+    """R-1062S-4 (c): col tasto si salta «voce subito»: c'è sempre la conferma (qui il bip),
+    anche se la voce parte subito."""
+    tasto = a.Tasto()
+    tasto.premi()
+    f = Finti()
+    f.ascolto(_blocchi(SILENZIO, (VOCE, 20), (SILENZIO, 30)), finestra_s=0, tasto=tasto,
+              subito_s=0.5).gira()
+    assert f.bip == ["ok"]
+
+
+def test_installa_tasto_sigusr1_senza_lock():
+    """R-1062S-1: il gestore fa solo un'assegnazione (niente Event né lock)."""
+    import os
+    import signal
+    vecchio = signal.getsignal(signal.SIGUSR1)
+    try:
+        tasto = a.installa_tasto()
+        assert isinstance(tasto, a.Tasto) and tasto.premuto is False
+        os.kill(os.getpid(), signal.SIGUSR1)
+        assert tasto.premuto is True
+    finally:
+        signal.signal(signal.SIGUSR1, vecchio)
+
+
+def test_main_passa_il_tasto_all_ascolto(monkeypatch, tmp_path):
+    """R-1062S-4 (a): main installa il tasto e lo passa ad Ascolto."""
+    import signal
+    vecchio = signal.getsignal(signal.SIGUSR1)
+    try:
+        k = _main_finto(monkeypatch, tmp_path, {})
+        assert isinstance(k.get("tasto"), a.Tasto)
+    finally:
+        signal.signal(signal.SIGUSR1, vecchio)

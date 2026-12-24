@@ -82,6 +82,11 @@ Variabili d'ambiente (lette anche da .env nella root di Gas):
     GAS_ASCOLTO_FASI       — modelli della parola sfalsati sulla griglia da 80 ms, 1-4
                              (default 4 con la verifica della voce attiva, 1 senza)
 
+Tasto (affidabilità, M1 24-12): il segnale SIGUSR1 apre una conversazione senza la parola
+di attivazione, come se fosse stata detta (conferma o bip, poi la richiesta). Dalla
+scorciatoia del Mac: `launchctl kill SIGUSR1 gui/$(id -u)/com.gas.ascolto`. Nei primi secondi
+dell'avvio (prima che il tasto sia pronto) il segnale ferma l'ascolto e launchd lo riavvia.
+
 Fail-safe §9: server giù o errore → bip di errore e si torna in ascolto; microfono che
 cade → nuovo tentativo dopo qualche secondo; nessuna eccezione esce dal ciclo.
 """
@@ -475,8 +480,13 @@ class Ascolto:
                  blocchi_parola: int = 1, coda_eco_s: float = 0.0,
                  subito_s: float = 0.0,
                  blocchi_interruzione: Optional[int] = None,
-                 sentito: Callable[[], None] = lambda: None) -> None:
+                 sentito: Callable[[], None] = lambda: None,
+                 tasto: Optional["Tasto"] = None) -> None:
         self.blocchi = blocchi
+        # Affidabilità (M1, 24-12), fetta (c): il «tasto» (SIGUSR1 dalla scorciatoia del Mac)
+        # apre una conversazione senza la parola di attivazione, come se fosse stata detta
+        self.tasto = tasto
+        self.da_tasto = False
         self.rilevatore = rilevatore
         self.invia = invia
         self.riproduci = riproduci
@@ -557,10 +567,16 @@ class Ascolto:
         quasi_blocchi = 0    # blocchi di quella salita
         quasi_sopra = 0      # bot #377 V-1: blocchi di fila sopra soglia più lunghi della salita
         self.picchi_scartati = 0
+        self.da_tasto = False
         while True:
             b = self._prossimo()
             if b is None:
                 return False
+            if self.tasto is not None and self.tasto.premuto:
+                self.tasto.premuto = False
+                self.da_tasto = True
+                self.punteggio_parola = 0.0
+                return True
             try:
                 punteggio = float(self.rilevatore(b))
             except Exception as e:  # §9: un errore del modello non ferma l'ascolto
@@ -1046,9 +1062,13 @@ class Ascolto:
     def conversazione(self) -> None:
         """Dopo la parola: «Sì, signore?» (o il bip), richiesta, risposta, poi la finestra
         per continuare."""
-        log.info("parola di attivazione (punteggio %.2f, picchi corti scartati prima: %d)",
-                 self.punteggio_parola, self.picchi_scartati)
-        subito = self._voce_subito()
+        if self.da_tasto:
+            log.info("tasto: conversazione senza la parola di attivazione")
+        else:
+            log.info("parola di attivazione (punteggio %.2f, picchi corti scartati prima: %d)",
+                     self.punteggio_parola, self.picchi_scartati)
+        # col tasto niente «voce subito» (la parola non c'è): conferma o bip, poi la richiesta
+        subito = None if self.da_tasto else self._voce_subito()
         if subito:
             # «Hey Jarvis, che ore sono» d'un fiato: niente conferma (coprirebbe la richiesta
             # e andrebbe buttata), si registra da qui. Non suona niente, quindi niente eco.
@@ -1149,9 +1169,45 @@ class Ascolto:
                 self.conversazione()
             except Exception as e:  # §9: un turno rotto non spegne l'ascolto
                 log.warning("conversazione interrotta (%s)", type(e).__name__)
+            finally:
+                if self.tasto is not None:
+                    # il tasto premuto durante la conversazione non ne apre un'altra, anche se
+                    # la conversazione si è rotta (R-1062S-2)
+                    self.tasto.premuto = False
 
 
 # ─────────────────────────────────────────── parti vere (Mac) ──
+
+class Tasto:
+    """Fetta (c): il tasto premuto. R-1062S-1: il gestore del segnale fa SOLO un'assegnazione
+    (niente Event né lock: un lock preso dal gestore mentre il ciclo lo tiene blocca l'ascolto
+    per sempre). Lo legge e lo spegne il ciclo dell'ascolto; una pressione che arriva proprio
+    fra la lettura e lo spegnimento si perde (si ripreme), mai uno stallo."""
+    def __init__(self) -> None:
+        self.premuto = False
+
+    def premi(self, *_: object) -> None:
+        self.premuto = True
+
+
+def installa_tasto() -> Optional[Tasto]:
+    """Fetta (c): SIGUSR1 preme il tasto, che apre una conversazione senza la parola. None se
+    il segnale non c'è o non si può installare (§9: l'ascolto va lo stesso). Prima di questa
+    installazione (avvio, caricamento dei modelli) un SIGUSR1 ferma il processo e launchd lo
+    riavvia (R-1062S-3)."""
+    import signal
+    sig = getattr(signal, "SIGUSR1", None)
+    if sig is None:
+        return None
+    evento = Tasto()
+    try:
+        signal.signal(sig, evento.premi)
+    except (ValueError, OSError) as e:
+        log.warning("tasto non disponibile (%s): solo la parola di attivazione",
+                    type(e).__name__)
+        return None
+    return evento
+
 
 class _NienteRedirect(urllib.request.HTTPRedirectHandler):
     """R-615-2: nessun redirect, così il Bearer non va mai su un altro host."""
@@ -2032,6 +2088,10 @@ def main() -> int:
             except Exception as e:  # §9 (R-671-5): senza conferma resta il bip
                 log.warning("conferma non avviata (%s): solo bip", type(e).__name__)
         sentito = sentito_dall_ambiente()
+        tasto = installa_tasto()
+        if tasto is not None:
+            log.info("tasto pronto: launchctl kill SIGUSR1 gui/$(id -u)/com.gas.ascolto apre "
+                     "una conversazione senza la parola")
         log.info("ascolto pronto: parola «%s», server %s", descrivi_modello(chiesto, usato), url)
         log.info("verifica della voce: %s", verifica.descrivi())
         regolazioni = _regolazioni(verifica, modello)
@@ -2044,7 +2104,7 @@ def main() -> int:
                         svuota=mic.svuota, azzera_rilevatore=azzera,
                         coda_eco_s=CODA_ECO_S, subito_s=SUBITO_S,
                         invia_seguito=invia_seguito, conferma=conferma,
-                        sentito=sentito, **regolazioni).gira()
+                        sentito=sentito, tasto=tasto, **regolazioni).gira()
             except Exception as e:  # §9: microfono staccato o simili → si riprova
                 log.warning("microfono non disponibile (%s): riprovo tra %d s",
                             type(e).__name__, int(RIPROVA_MICROFONO_S))
