@@ -65,7 +65,7 @@ except ImportError:  # pragma: no cover
 
 from modules.crm import motore
 from modules.crm.messaggi import MODELLI_APPROVATI
-from modules.crm.store import CRMStore, ErroreCRM
+from modules.crm.store import LISTA_MAX, CRMStore, ErroreCRM
 
 log = logging.getLogger(__name__)
 
@@ -106,7 +106,11 @@ on run argv
 end run"""
 
 _FERMO_MAX_MS = 500_000_000   # come nello script: sotto il massimo degli interi di AppleScript
-MARGINE_FERMO_MS = 200        # arrotondamenti tra il cronometro e la lettura di ioreg
+MARGINE_FERMO_MS = 200        # finestra iniziale non coperta: cade prima che la chat sia aperta
+# Invio di sicuro non premuto: la bozza resta nella chat e la proposta torna da approvare.
+# MAI dire «mandalo a mano»: partirebbe una seconda volta con la lista dopo (R-1094CRM-1).
+BOZZA_DA_CANCELLARE = ("(il testo resta scritto nella chat di WhatsApp: cancellalo e non "
+                       "mandarlo a mano, la proposta torna da approvare)")
 
 # Prova del permesso Accessibilità SENZA premere niente (V-4 della verifica esterna #554):
 # leggere i menu del Finder richiede lo stesso permesso che serve per premere Invio.
@@ -116,7 +120,13 @@ end tell"""
 
 
 class ErroreInvio(Exception):
-    """Il canale non ha potuto mandare il messaggio: il messaggio è per l'operatore."""
+    """Il canale non ha potuto mandare il messaggio: il messaggio è per l'operatore.
+    `non_partito=True` vuol dire che Invio di sicuro NON è stato premuto (la proposta torna
+    da approvare); False che non si sa (per esempio osascript fermo: si controlla a mano)."""
+
+    def __init__(self, messaggio: str, non_partito: bool = False) -> None:
+        super().__init__(messaggio)
+        self.non_partito = non_partito
 
 
 def impronta(testo: str) -> str:
@@ -264,6 +274,8 @@ class CanaleWhatsAppMac:
                               "permesso? Guarda lo schermo del Mac)") from None
         except (OSError, subprocess.SubprocessError) as e:
             raise ErroreInvio(f"{cosa}: comando non partito ({type(e).__name__})") from None
+        except ValueError as e:   # uscita non leggibile (UnicodeDecodeError): V-2, verifica #554
+            raise ErroreInvio(f"{cosa}: risposta non leggibile ({type(e).__name__})") from None
 
     def apri(self, telefono: str, testo: str) -> None:
         """Apre la chat col messaggio scritto, SENZA premere Invio."""
@@ -301,30 +313,40 @@ class CanaleWhatsAppMac:
         r = self._lancia(["/usr/sbin/ioreg", "-c", "IOHIDSystem"], "controllo della tastiera")
         m = re.search(r'"HIDIdleTime"\s*=\s*(\d+)', str(getattr(r, "stdout", "") or ""))
         if getattr(r, "returncode", 1) != 0 or m is None:
-            raise ErroreInvio("inattività di tastiera e mouse non leggibile: Invio NON premuto")
+            raise ErroreInvio("inattività di tastiera e mouse non leggibile: Invio NON premuto "
+                              + BOZZA_DA_CANCELLARE)
         return min(int(m.group(1)) // 1_000_000, _FERMO_MAX_MS)
 
     def premi_invio(self, minimo_fermo_ms: int) -> None:
         """Preme Invio se WhatsApp è davanti, lo schermo non è bloccato e l'inattività di
-        tastiera e mouse non scende sotto `minimo_fermo_ms` (la lettura fatta da `invia`)."""
+        tastiera e mouse non scende sotto `minimo_fermo_ms` (la lettura fatta da `invia`).
+        Un timeout o una risposta illeggibile di osascript restano incerti (Invio forse
+        premuto): `non_partito` resta False."""
         minimo = max(int(minimo_fermo_ms), 0)
-        r = self._lancia(["osascript", "-e", _SCRIPT_INVIO, str(minimo)], "Invio NON premuto")
-        if getattr(r, "returncode", 1) == 0:
+        r = self._lancia(["osascript", "-e", _SCRIPT_INVIO, str(minimo)], "pressione di Invio")
+        rc = getattr(r, "returncode", 1)
+        if rc == 0:
             return
+        # rc > 0: lo script si è fermato su un errore, e Invio è la sua ultima istruzione,
+        # quindi non è stato premuto. rc < 0 (osascript ucciso da un segnale): non si sa
+        # (R-1094CRM-3).
+        sicuro = isinstance(rc, int) and rc > 0
         err = str(getattr(r, "stderr", "") or "")
         if "7003" in err or "tastiera o mouse" in err:
-            raise ErroreInvio("qualcuno ha usato tastiera o mouse durante l'invio: Invio NON premuto "
-                              "(il testo resta scritto nella chat di WhatsApp, cancellalo o mandalo "
-                              "a mano)")
-        if "7004" in err or "schermo bloccato" in err:
-            raise ErroreInvio("schermo del Mac bloccato: Invio NON premuto (il testo resta scritto "
-                              "nella chat di WhatsApp)")
-        if "7001" in err or "primo piano" in err:
-            raise ErroreInvio("WhatsApp non era in primo piano: Invio NON premuto")
-        if self._permesso_mancante(err):
-            raise ErroreInvio("manca il permesso «Accessibilità» (Impostazioni di Sistema → Privacy "
-                              "e sicurezza → Accessibilità): Invio NON premuto")
-        raise ErroreInvio("Invio non premuto: AppleScript ha dato errore")
+            motivo = "qualcuno ha usato tastiera o mouse durante l'invio: Invio NON premuto"
+        elif "7004" in err or "schermo bloccato" in err:
+            motivo = "schermo del Mac bloccato: Invio NON premuto"
+        elif "7001" in err or "primo piano" in err:
+            motivo = "WhatsApp non era in primo piano: Invio NON premuto"
+        elif self._permesso_mancante(err):
+            motivo = ("manca il permesso «Accessibilità» (Impostazioni di Sistema → Privacy e "
+                      "sicurezza → Accessibilità): Invio NON premuto")
+        elif sicuro:
+            motivo = "Invio non premuto: AppleScript ha dato errore"
+        else:
+            raise ErroreInvio("osascript interrotto (ucciso da un segnale): non si sa se Invio è "
+                              "stato premuto")
+        raise ErroreInvio(f"{motivo} {BOZZA_DA_CANCELLARE}", non_partito=sicuro)
 
     def schermo_bloccato(self) -> bool:
         """Schermo del Mac bloccato? Letto prima di segnare l'invio (R-1091CRM-2). Se non si
@@ -336,17 +358,21 @@ class CanaleWhatsAppMac:
         return re.search(r"CGSSessionScreenIsLocked.=Yes", str(getattr(r, "stdout", "") or "")) is not None
 
     def invia(self, telefono: str, testo: str) -> None:
-        partenza = self._cronometro()
-        self.apri(telefono, testo)
-        # Prima lettura qui, col cronometro preso subito prima di ioreg: deve coprire tutto il
-        # tempo dall'apertura (R-1092CRM-2). Da qui a Invio la coprono le letture dello script,
-        # che non devono scendere sotto questa.
-        passati_ms = int((self._cronometro() - partenza) * 1000)
-        fermo = self.fermo_ms()
-        if fermo < min(passati_ms - MARGINE_FERMO_MS, _FERMO_MAX_MS):
-            raise ErroreInvio("qualcuno ha usato tastiera o mouse durante l'invio: Invio NON premuto "
-                              "(il testo resta scritto nella chat di WhatsApp, cancellalo o mandalo "
-                              "a mano)")
+        try:
+            partenza = self._cronometro()
+            self.apri(telefono, testo)
+            # Prima lettura qui, col cronometro preso subito prima di ioreg: copre il tempo
+            # dall'apertura salvo i primi MARGINE_FERMO_MS millesimi più l'avvio di ioreg, una
+            # finestra che cade prima che `open` abbia aperto la chat (R-1092CRM-2, R-1093CRM-1).
+            # Da qui a Invio la coprono le letture dello script, che non devono scendere sotto.
+            passati_ms = int((self._cronometro() - partenza) * 1000)
+            fermo = self.fermo_ms()
+            if fermo < min(passati_ms - MARGINE_FERMO_MS, _FERMO_MAX_MS):
+                raise ErroreInvio("qualcuno ha usato tastiera o mouse durante l'invio: Invio NON "
+                                  "premuto " + BOZZA_DA_CANCELLARE)
+        except ErroreInvio as e:
+            e.non_partito = True   # lo script che preme Invio non è nemmeno partito
+            raise
         self.premi_invio(fermo)
 
 
@@ -385,7 +411,7 @@ def candidate(store: CRMStore) -> Tuple[List[Dict[str, Any]], Dict[int, str]]:
             fuori[pid] = "testo non nato da un modello approvato: si approva nella scheda"
             continue
         if testo_scaduto(store, p):
-            fuori[pid] = "testo di un mese passato: la prossima scansione lo rifà"
+            fuori[pid] = "testo di un mese passato: la prossima scansione lo rifà se il cliente ha ancora i requisiti"
             continue
         if pid in gia_in_lista:   # R-1091CRM-4: una proposta in una sola lista approvata
             fuori[pid] = "già in una lista approvata non ancora finita"
@@ -415,7 +441,8 @@ def annulla_liste_scadute(store: CRMStore, ora: datetime) -> List[int]:
         l = store.lista(lid)
         if l is not None and l["stato"] == "approvata" and lista_scaduta(l, ora):
             try:
-                store.annulla_lista(lid, autore="sistema")
+                store.annulla_lista(lid, autore="sistema",
+                                    motivo=f"ok di più di {LISTA_VALIDITA_ORE} ore fa")
                 fatte.append(lid)
             except ErroreCRM as e:
                 log.warning("CRM: lista %s scaduta non annullata: %s", lid, e)
@@ -430,15 +457,19 @@ def _motivi(fuori: Dict[int, str]) -> str:
 
 
 def prepara_lista(store: CRMStore) -> Dict[str, Any]:
-    """Crea la lista da approvare con le proposte pronte. Ritorna {"id", "righe", "escluse"}.
+    """Crea la lista da approvare con le proposte pronte (al più LISTA_MAX). Ritorna {"id",
+    "righe", "escluse", "rimaste" (pronte oltre LISTA_MAX), "annullate" (liste scadute)}.
     Solleva ErroreCRM se non c'è niente da mettere in lista."""
-    annulla_liste_scadute(store, store.adesso())
+    annullate = annulla_liste_scadute(store, store.adesso())
     dentro, fuori = candidate(store)
     if not dentro:
         raise ErroreCRM("nessun messaggio pronto per la lista"
                         + (f" ({len(fuori)} proposte escluse: {_motivi(fuori)})" if fuori else ""))
+    rimaste = max(len(dentro) - LISTA_MAX, 0)   # V-4: oltre 200 si fa una lista e il resto dopo
+    dentro = dentro[:LISTA_MAX]
     lid = store.crea_lista([(int(p["id"]), impronta(str(p["messaggio"]))) for p in dentro])
-    return {"id": lid, "righe": [_descrizione(store, p) for p in dentro], "escluse": fuori}
+    return {"id": lid, "righe": [_descrizione(store, p) for p in dentro], "escluse": fuori,
+            "rimaste": rimaste, "annullate": annullate}
 
 
 def testo_lista(store: CRMStore, lista_id: int) -> str:
@@ -512,7 +543,8 @@ def _invia_lista(store: CRMStore, lista_id: int, canale: Any,
         raise ErroreCRM(f"la lista #{lista_id} è «{l['stato']}»: si manda solo una lista approvata")
     if lista_scaduta(l, adesso()):
         try:
-            store.annulla_lista(int(lista_id), autore="sistema")   # R-1092CRM-1: niente vicoli ciechi
+            store.annulla_lista(int(lista_id), autore="sistema",   # R-1092CRM-1: niente vicoli ciechi
+                                motivo=f"ok di più di {LISTA_VALIDITA_ORE} ore fa")
         except ErroreCRM as e:
             log.warning("CRM: lista %s scaduta non annullata: %s", lista_id, e)
         raise ErroreCRM(f"l'ok sulla lista #{lista_id} è di più di {LISTA_VALIDITA_ORE} ore fa: "
@@ -563,7 +595,7 @@ def _invia_lista(store: CRMStore, lista_id: int, canale: Any,
         elif p.get("modello") not in MODELLI_APPROVATI:
             motivo = "testo non più da modello approvato"
         elif testo_scaduto(store, p):
-            motivo = "testo di un mese passato: la prossima scansione lo rifà"
+            motivo = "testo di un mese passato: la prossima scansione lo rifà se il cliente ha ancora i requisiti"
         else:
             cli = store.cliente(int(p["cliente_id"])) or {}
             if not numero_valido(cli.get("telefono")):
@@ -598,9 +630,31 @@ def _invia_lista(store: CRMStore, lista_id: int, canale: Any,
         try:
             canale.invia(str(cliente.get("telefono") or ""), str(nuova["messaggio"]))
         except ErroreInvio as e:
-            store.segna_riga_lista(int(lista_id), pid, "errore", str(e))
-            log.warning("CRM: invio della proposta %s non riuscito: %s", pid, e)
-            esito.errore = f"proposta #{pid}: {e}"
+            sicuro = bool(getattr(e, "non_partito", False))
+            nota = str(e)
+            if not sicuro:
+                nota += "; non si sa se è partito: controlla in WhatsApp (la proposta resta «inviata»)"
+            elif "torna da approvare" not in nota:
+                nota += "; la proposta torna da approvare"
+            # Prima la riga, poi il ripristino (R-1094CRM-4): se la riga non si segna, la
+            # proposta resta «inviata» e il giro dopo la vede come «esito sconosciuto», invece
+            # di rimandarla da sola sopra la bozza rimasta in chat.
+            try:
+                store.segna_riga_lista(int(lista_id), pid, "errore", nota)
+            except ErroreCRM as e2:
+                log.warning("CRM: riga della proposta %s non segnata: %s", pid, e2)
+                esito.errore = f"proposta #{pid}: {nota}; riga della lista non segnata ({e2})"
+                return esito
+            if sicuro:
+                # Invio di sicuro non premuto: la proposta torna da approvare ed entra in una
+                # lista nuova, finita o annullata questa (verifica esterna #554, V-1)
+                try:
+                    store.ripristina_non_inviata(pid, canale.nome, str(e))
+                except ErroreCRM as e2:
+                    log.warning("CRM: proposta %s non ripristinata: %s", pid, e2)
+                    nota += f"; ATTENZIONE: proposta non ripristinata ({e2}), resta «inviata»"
+            log.warning("CRM: invio della proposta %s non riuscito: %s", pid, nota)
+            esito.errore = f"proposta #{pid}: {nota}"
             return esito
         esito.inviate.append(pid)
         try:
@@ -612,7 +666,11 @@ def _invia_lista(store: CRMStore, lista_id: int, canale: Any,
         mandati += 1
         if i < len(da_fare) - 1:
             dormi(casuale(pmin, pmax))
-    if all(r.get("esito") for r in store.righe_lista(int(lista_id))):
+    righe = store.righe_lista(int(lista_id))
+    if not righe:   # lettura fallita: mai chiudere una lista senza averne visto le righe (V-3)
+        esito.errore = "righe della lista non leggibili: la lista resta approvata"
+        return esito
+    if all(r.get("esito") for r in righe):
         try:
             store.chiudi_lista(int(lista_id))
             esito.finita = True

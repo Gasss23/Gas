@@ -527,7 +527,12 @@ def cmd_lista_prepara(a: argparse.Namespace) -> int:
     from modules.crm import invio
     st = _store(a.demo)
     esito = invio.prepara_lista(st)
+    for lid in esito.get("annullate") or []:
+        print(f"Lista #{lid} annullata: il suo ok era di più di {invio.LISTA_VALIDITA_ORE} ore fa.")
     print(invio.testo_lista(st, esito["id"]))
+    if esito.get("rimaste"):
+        print(f"Restano fuori {esito['rimaste']} proposte pronte (al più {invio.LISTA_MAX} per "
+              "lista): finita questa, rifai lista-prepara.")
     if esito["escluse"]:
         print(f"Escluse: {len(esito['escluse'])} proposte (motivo nella scheda del CRM).")
     print(f"Per approvarla: lista-approva {esito['id']}. Per togliere qualcuno: "

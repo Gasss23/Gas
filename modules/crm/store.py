@@ -1359,6 +1359,36 @@ class CRMStore:
             return dict(nuova)
         return self._scrivi(_fn)
 
+    def ripristina_non_inviata(self, proposta_id: int, canale: str, nota: str,
+                               autore: str = "sistema") -> Dict[str, Any]:
+        """Riporta a «da_approvare» una proposta che l'invio automatico aveva segnato «inviata»
+        ma che di sicuro NON è partita (Invio non premuto: tastiera usata, schermo bloccato,
+        WhatsApp non davanti, chat non aperta). Solo per il canale che l'ha segnata e solo se
+        è ancora «inviata»; toglie data e canale dell'invio (tetto e statistiche tornano
+        giusti). Verifica esterna #554, V-1. Solleva ErroreCRM."""
+        pid = _intero(proposta_id, "proposta_id", 1, 2**62)
+        can = _testo(canale, "canale", 40, obbligatorio=True)
+        perche = _testo(nota, "nota", 300, obbligatorio=True)
+        ora = self._ts()
+
+        def _fn(con: sqlite3.Connection) -> Dict[str, Any]:
+            p = con.execute("SELECT * FROM crm_proposte WHERE id = ?", (pid,)).fetchone()
+            if p is None:
+                raise ErroreCRM("proposta inesistente")
+            if p["stato"] != "inviata" or p["canale"] != can:
+                raise ErroreCRM(f"la proposta #{pid} non è «inviata» da {can}: non si ripristina")
+            cur = con.execute(
+                "UPDATE crm_proposte SET stato = 'da_approvare', inviata_il = NULL, canale = NULL, "
+                "aggiornata_il = ? WHERE id = ? AND stato = 'inviata' AND canale = ?",
+                (ora, pid, can))
+            if cur.rowcount != 1:
+                raise ErroreCRM("la proposta è cambiata nel frattempo: ricarica")
+            self._evento(con, p["cliente_id"], "proposta",
+                         f"Proposta #{pid} ({p['tipo']}): inviata → da_approvare "
+                         f"(non partita: {perche})", autore)
+            return dict(con.execute("SELECT * FROM crm_proposte WHERE id = ?", (pid,)).fetchone())
+        return self._scrivi(_fn)
+
     def aggiorna_messaggio(self, proposta_id: int, testo: str, autore: str = "motore",
                            nota: str = "testo riscritto") -> Dict[str, Any]:
         """Sostituisce il testo di una proposta ANCORA da approvare (es. riscritto da Claude
@@ -1518,10 +1548,12 @@ class CRMStore:
         return self._cambia_lista(lid, ("da_approvare",), "approvata",
                                   "approvata dall'operatore", autore)
 
-    def annulla_lista(self, lista_id: int, autore: str = "operatore") -> Dict[str, Any]:
+    def annulla_lista(self, lista_id: int, autore: str = "operatore",
+                      motivo: Optional[str] = None) -> Dict[str, Any]:
         """«Non va bene»: la lista non parte. I messaggi non ancora mandati restano proposte."""
+        perche = _testo(motivo, "motivo", 200)
         return self._cambia_lista(lista_id, ("da_approvare", "approvata"), "annullata",
-                                  "annullata", autore)
+                                  f"annullata ({perche})" if perche else "annullata", autore)
 
     def chiudi_lista(self, lista_id: int) -> Dict[str, Any]:
         """Tutte le righe hanno un esito: la lista approvata si chiude."""
