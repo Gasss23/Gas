@@ -20,6 +20,10 @@ Cosa garantisce questo modulo, e i test lo provano:
   * STOP, consenso, numero e tetto anti-blocco li ricontrolla lo store, nella transazione che
     segna l'invio, PRIMA di premere Invio (meglio un «inviata» senza messaggio, che si vede
     nella lista come errore, che un messaggio mandato due volte);
+  * un invio alla volta: un lucchetto (`flock` su `.gas_crm_invio.lock` accanto al database)
+    ferma un secondo `lista-invia` o `invio-prova` lanciato mentre ne gira un altro, che
+    altrimenti si alternerebbe senza pause e potrebbe premere Invio sulla chat dell'altro
+    (verifica del bot sulla #554, V-1);
   * pausa variabile tra un messaggio e l'altro (scaglioni, decisione 4);
   * al primo errore del canale ci si ferma: niente raffiche alla cieca.
 
@@ -33,6 +37,7 @@ dell'operatore e su un numero finto `+39000…`.
 """
 from __future__ import annotations
 
+import contextlib
 import hashlib
 import logging
 import os
@@ -44,8 +49,13 @@ import time
 from dataclasses import dataclass, field
 from datetime import datetime
 from pathlib import Path
-from typing import Any, Callable, Dict, List, Optional, Tuple
+from typing import Any, Callable, Dict, Iterator, List, Optional, Tuple
 from urllib.parse import quote
+
+try:  # sul Mac e su Linux c'è; altrove l'invio non parte (il canale C è solo per il Mac)
+    import fcntl
+except ImportError:  # pragma: no cover
+    fcntl = None  # type: ignore[assignment]
 
 from modules.crm import motore
 from modules.crm.messaggi import MODELLI_APPROVATI
@@ -55,6 +65,7 @@ log = logging.getLogger(__name__)
 
 APP_WHATSAPP = Path("/Applications/WhatsApp.app")
 FILE_STOP = ".gas_crm_invio_stop"
+FILE_LUCCHETTO = ".gas_crm_invio.lock"
 CANALE_MAC = "whatsapp_mac"
 TESTO_PROVA = ("Prova di Gas: questo è un messaggio automatico di prova del CRM. "
                "Puoi ignorarlo.")
@@ -133,6 +144,31 @@ def spegni_stop(store: CRMStore) -> bool:
     except OSError as e:
         raise ErroreCRM(f"stop non tolto, file non cancellabile ({e.strerror or e})") from None
     return False
+
+
+@contextlib.contextmanager
+def lucchetto_invio(store: CRMStore) -> Iterator[None]:
+    """Un solo invio alla volta su questo database. Non aspetta: se un altro processo ha il
+    lucchetto solleva ErroreCRM. Il sistema lo toglie da sé anche se il processo muore."""
+    if fcntl is None:
+        raise ErroreCRM("invio automatico non disponibile su questo sistema")
+    percorso = store.db_path.parent / FILE_LUCCHETTO
+    try:
+        fd = os.open(str(percorso), os.O_RDWR | os.O_CREAT, 0o600)
+    except OSError as e:
+        raise ErroreCRM(f"lucchetto dell'invio non apribile ({e.strerror or e})") from None
+    try:
+        try:
+            fcntl.flock(fd, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        except OSError:
+            raise ErroreCRM("c'è già un invio in corso (un altro lista-invia o invio-prova): "
+                            "aspetta che finisca o fermalo con invio-stop") from None
+        try:
+            yield
+        finally:
+            fcntl.flock(fd, fcntl.LOCK_UN)
+    finally:
+        os.close(fd)
 
 
 def numero_valido(telefono: Any) -> bool:
@@ -300,7 +336,20 @@ def invia_lista(store: CRMStore, lista_id: int, canale: Any,
                 casuale: Callable[[int, int], int] = random.randint,
                 max_messaggi: Optional[int] = None) -> EsitoInvio:
     """Manda i messaggi di una lista APPROVATA, uno alla volta, con le pause. Rilanciata,
-    riprende dalle righe senza esito. Non solleva per i singoli messaggi: ritorna l'esito."""
+    riprende dalle righe senza esito. Non solleva per i singoli messaggi: ritorna l'esito.
+    Un solo invio alla volta (`lucchetto_invio`)."""
+    with lucchetto_invio(store):
+        return _invia_lista(store, lista_id, canale, regole=regole, adesso=adesso, dormi=dormi,
+                            casuale=casuale, max_messaggi=max_messaggi)
+
+
+def _invia_lista(store: CRMStore, lista_id: int, canale: Any,
+                 regole: Optional[motore.Regole],
+                 adesso: Callable[[], datetime],
+                 dormi: Callable[[float], None],
+                 casuale: Callable[[int, int], int],
+                 max_messaggi: Optional[int]) -> EsitoInvio:
+    """Corpo di `invia_lista`, da chiamare col lucchetto già preso."""
     esito = EsitoInvio()
     reg = regole or motore.Regole.da_env()
     l = store.lista(int(lista_id))
@@ -374,8 +423,13 @@ def invia_lista(store: CRMStore, lista_id: int, canale: Any,
             log.warning("CRM: invio della proposta %s non riuscito: %s", pid, e)
             esito.errore = f"proposta #{pid}: {e}"
             return esito
-        store.segna_riga_lista(int(lista_id), pid, "inviata")
         esito.inviate.append(pid)
+        try:
+            store.segna_riga_lista(int(lista_id), pid, "inviata")
+        except ErroreCRM as e:   # il messaggio è partito: lo si dice e ci si ferma, senza crash
+            log.warning("CRM: proposta %s mandata ma riga non segnata: %s", pid, e)
+            esito.errore = f"proposta #{pid} mandata, ma la riga della lista non è segnata: {e}"
+            return esito
         mandati += 1
         if i < len(da_fare) - 1:
             dormi(casuale(pmin, pmax))
@@ -395,18 +449,33 @@ ATTESA_MAX_SECONDI = 3 * 24 * 3600  # …per al massimo 3 giorni
 def invia_lista_fino_in_fondo(store: CRMStore, lista_id: int, canale: Any,
                               dormi: Callable[[float], None] = time.sleep,
                               avvisa: Callable[[str], None] = print,
-                              **kw: Any) -> EsitoInvio:
+                              regole: Optional[motore.Regole] = None,
+                              adesso: Callable[[], datetime] = lambda: datetime.now().astimezone(),
+                              casuale: Callable[[int, int], int] = random.randint,
+                              max_messaggi: Optional[int] = None) -> EsitoInvio:
     """Come `invia_lista`, ma quando si ferma per l'orario o per il tetto anti-blocco aspetta
     e riprende da sé (il «li manda lui man mano» dell'operatore, decisione 38). Si ferma
-    davvero su tutto il resto: stop di emergenza, errore del canale, lista annullata."""
+    davvero su tutto il resto: stop di emergenza, errore del canale, lista annullata. Tiene
+    il lucchetto per tutta la durata, attese comprese."""
     totale = EsitoInvio()
+    try:
+        with lucchetto_invio(store):
+            return _fino_in_fondo(store, lista_id, canale, totale, dormi, avvisa, regole, adesso,
+                                  casuale, max_messaggi)
+    except ErroreCRM as err:
+        totale.errore, totale.attesa = str(err), False
+        return totale
+
+
+def _fino_in_fondo(store: CRMStore, lista_id: int, canale: Any, totale: EsitoInvio,
+                   dormi: Callable[[float], None], avvisa: Callable[[str], None],
+                   regole: Optional[motore.Regole], adesso: Callable[[], datetime],
+                   casuale: Callable[[int, int], int],
+                   max_messaggi: Optional[int]) -> EsitoInvio:
     atteso = 0
     while True:
-        try:
-            e = invia_lista(store, lista_id, canale, dormi=dormi, **kw)
-        except ErroreCRM as err:
-            totale.errore, totale.attesa = str(err), False
-            return totale
+        e = _invia_lista(store, lista_id, canale, regole=regole, adesso=adesso, dormi=dormi,
+                         casuale=casuale, max_messaggi=max_messaggi)
         totale.inviate += e.inviate
         totale.saltate.update(e.saltate)
         totale.errore, totale.finita, totale.attesa = e.errore, e.finita, e.attesa

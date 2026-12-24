@@ -5192,3 +5192,89 @@ def test_invio_salta_numero_in_formato_sbagliato(st: CRMStore,
     assert esito.saltate[pids[0]] == "numero di telefono mancante o non valido"
     assert st.proposta(pids[0])["stato"] == "da_approvare"
     assert [t for t, _ in canale.mandati] == ["+390000000101", "+390000000102"]
+
+
+def test_un_solo_invio_alla_volta(st: CRMStore, monkeypatch: pytest.MonkeyPatch) -> None:
+    """Verifica del bot sulla #554, V-1: un secondo lista-invia (o invio-prova) lanciato mentre
+    ne gira un altro si ferma subito, senza toccare né lista né WhatsApp."""
+    from modules.crm import invio
+    monkeypatch.setenv("GAS_CRM_WHATSAPP_AUTO", "1")
+    pids = _tre_clienti(st)
+    lid = invio.prepara_lista(st)["id"]
+    st.approva_lista(lid)
+    canale = CanaleFinto()
+    with invio.lucchetto_invio(st):          # il primo invio è «in corso»
+        with pytest.raises(ErroreCRM, match="già un invio in corso"):
+            invio.invia_lista(st, lid, canale, regole=REGOLE, adesso=_ore10, dormi=lambda s: None)
+        esito = invio.invia_lista_fino_in_fondo(st, lid, canale, dormi=lambda s: None,
+                                                avvisa=lambda s: None, regole=REGOLE,
+                                                adesso=_ore10)
+        assert "già un invio in corso" in (esito.errore or "") and not esito.attesa
+    assert canale.mandati == [] and all(r["esito"] is None for r in st.righe_lista(lid))
+    # finito il primo, il lucchetto è libero
+    esito = invio.invia_lista(st, lid, canale, regole=REGOLE, adesso=_ore10, dormi=lambda s: None)
+    assert esito.inviate == pids and esito.finita
+
+
+def test_lucchetto_tra_due_processi(st: CRMStore, tmp_path: Path) -> None:
+    """Il lucchetto vale anche tra due processi diversi (due Terminali sul Mac)."""
+    from modules.crm import invio
+    pronto = tmp_path / "pronto"
+    codice = (
+        "import sys, time, pathlib\n"
+        "from modules.crm.store import CRMStore\n"
+        "from modules.crm import invio\n"
+        "st = CRMStore(sys.argv[1])\n"
+        "with invio.lucchetto_invio(st):\n"
+        "    pathlib.Path(sys.argv[2]).write_text('ok')\n"
+        "    time.sleep(30)\n"
+    )
+    figlio = subprocess.Popen([sys.executable, "-c", codice, str(st.db_path), str(pronto)],
+                              cwd=str(Path(__file__).resolve().parent.parent))
+    try:
+        for _ in range(200):
+            if pronto.exists():
+                break
+            time.sleep(0.05)
+        assert pronto.exists()
+        with pytest.raises(ErroreCRM, match="già un invio in corso"):
+            with invio.lucchetto_invio(st):
+                pass
+    finally:
+        figlio.kill()
+        figlio.wait()
+    with invio.lucchetto_invio(st):          # processo morto: il sistema toglie il lucchetto
+        pass
+
+
+def test_riga_non_segnata_dopo_l_invio_non_fa_crash(st: CRMStore,
+                                                    monkeypatch: pytest.MonkeyPatch) -> None:
+    from modules.crm import invio
+    monkeypatch.setenv("GAS_CRM_WHATSAPP_AUTO", "1")
+    pids = _tre_clienti(st)
+    lid = invio.prepara_lista(st)["id"]
+    st.approva_lista(lid)
+    vera = st.segna_riga_lista
+
+    def segna(lista_id: int, pid: int, esito: str, nota: str = "") -> None:
+        if esito == "inviata":
+            raise ErroreCRM("riga già segnata")
+        vera(lista_id, pid, esito, nota)
+
+    monkeypatch.setattr(st, "segna_riga_lista", segna)
+    canale = CanaleFinto()
+    esito = invio.invia_lista(st, lid, canale, regole=REGOLE, adesso=_ore10, dormi=lambda s: None)
+    assert esito.inviate == [pids[0]] and len(canale.mandati) == 1
+    assert "mandata, ma la riga" in (esito.errore or "")
+
+
+def test_cli_prova_con_invio_in_corso(tmp_path: Path, monkeypatch: pytest.MonkeyPatch,
+                                      capsys: pytest.CaptureFixture[str]) -> None:
+    from modules.crm import __main__ as cli
+    from modules.crm import invio
+    db = tmp_path / ".gas_memory_crm.db"
+    s = CRMStore(db)
+    monkeypatch.setenv("GAS_CRM_DB", str(db))
+    with invio.lucchetto_invio(s):
+        assert cli.main(["invio-prova", "--telefono", "+390000000001"]) == 1
+    assert "già un invio in corso" in capsys.readouterr().out

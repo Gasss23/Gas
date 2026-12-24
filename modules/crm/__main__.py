@@ -605,7 +605,9 @@ def cmd_invio_prova(a: argparse.Namespace) -> int:
     tel = normalizza_telefono(a.telefono)
     if not tel:
         raise ErroreCRM("numero non valido")
-    print(invio.prova(invio.CanaleWhatsAppMac(), tel, stop=invio.stop_acceso(_store(a.demo))))
+    st = _store(a.demo)
+    with invio.lucchetto_invio(st):   # mai insieme a un lista-invia (verifica del bot, #554)
+        print(invio.prova(invio.CanaleWhatsAppMac(), tel, stop=invio.stop_acceso(st)))
     return 0
 
 
