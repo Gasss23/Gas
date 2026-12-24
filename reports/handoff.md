@@ -14,6 +14,7 @@
 ## §1 SCOPE & ESITO FETTE
 
 - **(d) Trascrizioni di Groq in `~/.gas_trascrizioni/trascrizioni.log`, a richiesta**: `FATTA`
+- **Note del bot e delle verifiche esterne su 3c5b58b0 (cancellazione documentata, FIFO, caratteri di controllo, test)**: `FATTA` (beefc24c)
 - **Bot su 08bdaf9f V-1 MEDIA (file leggibile dagli strumenti di Gas) e V-2 BASSA (test)**: `FATTA` (file fuori dalla cartella di Gas)
 
 ---
@@ -23,13 +24,14 @@
 BASE = 2fa5eee3 (main).
 
 ```
- .claude/agents/memoria_revisore.md |   5 +++++
- modules/voice/server.py            |  72 +++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++-
- reports/diff_sessione.md           |  12 ++++++------
+ .claude/agents/memoria_revisore.md |   7 +++++++
+ modules/voice/server.py            |  84 +++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++-
+ reports/diff_sessione.md           |  13 +++++++------
  reports/handoff.md                 | n/d
  reports/stato_progetto.md          |   1 +
- reports/ultimo_report.md           |  22 +++++++++++-----------
- tests/test_unit_voice_server.py    | 136 ++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+ reports/ultimo_report.md           |  24 +++++++++++++-----------
+ scripts/voce/LEGGIMI.md            |   5 +++++
+ tests/test_unit_voice_server.py    | 168 ++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
 ```
 
 NB: la riga di `reports/handoff.md` porta `n/d` e la riga di totale è tolta (regola «n/d», 2026-10-24).
@@ -37,6 +39,10 @@ NB: la riga di `reports/handoff.md` porta `n/d` e la riga di totale è tolta (re
 ## §3 GIT LOG --ONELINE (sessione)
 
 ```
+2aa46820 docs(fine-task): report della #556 dopo le note chiuse
+beefc24c fix(voce): trascrizioni, note del bot e delle verifiche esterne (cancellazione documentata, FIFO, caratteri di controllo)
+63dda322 chore(revisore): memoria review #1068 — APPROVATO CON RISERVE
+3c5b58b0 docs(fine-task): report della #556 col file fuori dalla cartella di Gas
 70c71b8d fix(voce): file delle trascrizioni fuori dalla cartella di Gas (bot #556 V-1 MEDIA)
 fb5efea1 chore(revisore): memoria review #1065 — APPROVATO CON RISERVE
 08bdaf9f docs(fine-task): handoff della fetta (d)
@@ -155,14 +161,39 @@ Review #1065-S (PR #556, worktree /tmp/claude-0/-home-user-Gas/bbb95bff-21f7-5fb
 
 Memoria aggiornata e committata dentro wttra: riga #1065-S più una lezione, commit fb5efea1. Questa volta il commit è passato. Restano staged i 3 file della fetta, che non ho toccato.
 
+Commit beefc24c (`modules/voice/server.py`, test, LEGGIMI): review #1068-S, verdetto integrale:
+
+## VERDETTO: APPROVATO CON RISERVE
+
+Review #1068-S (PR #556, worktree /tmp/claude-0/-home-user-Gas/bbb95bff-21f7-5fb1-9612-e74ec6e464ca/scratchpad/wttra). Il diff staged è identico a dtra4.diff: 4 file, +53/−4, sopra 3c5b58b0. Il diff non tocca history, run_turn, cap delle iterazioni né gate, e non simula output dei tool.
+
+**Elementi del diff esaminati**
+- `modules/voice/server.py:165` — i caratteri non stampabili diventano spazi, prima della join e del tetto. Rischio: perdere accenti o caratteri tipografici. Ho provato `isprintable()`: tiene àèé, ÀÉ, «», “”, €, ñ, ß ed emoji. Trasforma in spazio solo NBSP e U+200B, il che è innocuo. Il mutante «niente sanificazione» viene ucciso. Esito: **ok**
+- `modules/voice/server.py:173` — aggiunto O_NONBLOCK ai flag. Su un file regolare Linux e macOS lo ignorano in scrittura, quindi nessun cambio. Su un FIFO senza lettore l'apertura dà ENXIO → OSError → False. Il mutante «niente O_NONBLOCK» viene ucciso, perché il test fa scadere il thread. Esito: **ok**
+- `modules/voice/server.py:176` — controllo fstat S_ISREG. Ho provato con una sonda un FIFO con un lettore aperto: il controllo rifiuta (False) e il lettore non riceve nulla. Il mutante «niente S_ISREG» però sopravvive (vedi R-1068S-1). Esito: **riserva**
+- `tests/test_unit_voice_server.py:4989` — test FIFO e caratteri di controllo, più `tests/test_unit_voice_server.py:5011`, test dal server con HOME dentro la root. Esito: **ok**
+- `scripts/voce/LEGGIMI.md:196` e la lista delle variabili d'ambiente in `modules/voice/server.py:48` — dicono che spegnere l'interruttore non cancella il file e danno `rm -r ~/.gas_trascrizioni`, coerente col codice. Esito: **ok**
+
+**Riserve**
+- **R-1068S-1 BASSA**: il mutante «niente S_ISREG» sopravvive, 18 test su 18 verdi. Il test FIFO non ha un lettore, quindi l'apertura fallisce prima di arrivare al controllo. Basterebbe aprire il FIFO in lettura (`O_RDONLY|O_NONBLOCK`) prima della chiamata e verificare False e lettura vuota.
+- **COSMETICA**: `import stat as _stat` dentro la funzione invece che in testa al modulo.
+
+**Test e mutanti**: «trascrizion» 18 su 18. Mutanti eseguiti su copie mktemp poi cancellate, mai nel worktree. Non ho rilanciato l'intera tests/test_unit_voice_server.py: questo giro tocca solo la funzione e due test nuovi, e l'ultimo giro completo (#1065-S) aveva dato 371/0.
+
+**Rischi esclusi**
+- Comportamento reale su macOS: verificato solo su Linux. O_NONBLOCK sui file regolari e ENXIO sul FIFO senza lettore sono POSIX, ma non li ho provati sul Mac.
+- Device node al posto del file: crearlo richiede privilegi, quindi non provato.
+
+Memoria aggiornata e committata dentro wttra: riga #1068-S più una lezione, commit 63dda322. I 4 file della fetta restano staged e non li ho toccati.
+
 ## §5 DELTA TEST DEL MOTORE
 
-- `tests/test_unit_voice_server.py`: 371 passed (16 test «trascrizion»); voice_server + telegram_voce 602 passed dopo 70c71b8d; prima 362 passed; voice_server + telegram_voce 592 passed prima delle correzioni di #1064-S.
+- `tests/test_unit_voice_server.py`: 373 passed dopo beefc24c (18 test «trascrizion»); 371 prima; voice_server + telegram_voce 602 passed dopo 70c71b8d; prima 362 passed; voice_server + telegram_voce 592 passed prima delle correzioni di #1064-S.
 - Mutanti del revisore: #1061-S 5 su 5, #1064-S 3 su 3.
 
 ## §6 STATO CI
 
-Su 08bdaf9f: handoff-check success; verifica-bot failure (BOCCIATO: V-1 MEDIA, file delle trascrizioni leggibile dagli strumenti di Gas) → 70c71b8d. Sul nuovo head la CI riparte col push di fine-task.
+Su 08bdaf9f: handoff-check success; verifica-bot failure (BOCCIATO: V-1 MEDIA, file delle trascrizioni leggibile dagli strumenti di Gas) → 70c71b8d. Sul nuovo head la CI riparte col push di fine-task. Su 3c5b58b0: unit-suite, handoff-check, verifica-bot success (bot APPROVATO CON RISERVE, solo BASSA/COSMETICA); verifica esterna (https://github.com/Gasss23/Gas/pull/556#issuecomment-8040288472) APPROVATO CON RISERVE, nessuna ALTA/MEDIA; le loro note chiuse in beefc24c.
 
 ## §7 RISERVE APERTE
 
@@ -170,3 +201,5 @@ Su 08bdaf9f: handoff-check success; verifica-bot failure (BOCCIATO: V-1 MEDIA, f
 - Non verificato sul Mac (permessi e umask reali).
 - R-1065S-1 BASSA: manca il test del symlink ~/.gas_trascrizioni → dentro la root (il codice lo gestisce).
 - R-1065S-2 COSMETICA: con root None la guardia salta (i chiamanti passano sempre kernel.root).
+- R-1068S-1 BASSA: il controllo «solo file regolare» non ha un test col lettore del FIFO aperto.
+- COSMETICHE: ordine del codice nel modulo, `import stat` nella funzione, copia .1 a 644 se il file esisteva già largo.
