@@ -3,15 +3,15 @@
 ## DECISIONI UMANE RICHIESTE
 
 1. Merge di questa PR: l'operatore la guarda prima del merge (M1, 24-12).
-2. Dopo il merge, sul Mac: `git pull` in `~/Gas`, `GAS_VOCE_LOG_TRASCRIZIONE=1` nel `.env` e riavvio del server voce; le trascrizioni si leggono in `~/Gas/.gas_voce/trascrizioni.log`.
+2. Dopo il merge, sul Mac: `git pull` in `~/Gas`, `GAS_VOCE_LOG_TRASCRIZIONE=1` nel `.env` e riavvio del server voce; le trascrizioni si leggono in `~/.gas_trascrizioni/trascrizioni.log`.
 
 ## Esito
 
-- **(d) Trascrizioni di Groq leggibili per capire «non capisce cosa dico»**: `FATTA`. Con `GAS_VOCE_LOG_TRASCRIZIONE=1` ogni trascrizione finisce, col suo esito (ok, vuota, scartata e perché, seguito sì/no), in `.gas_voce/trascrizioni.log`: file solo del proprietario (600, niente symlink), cartella 700, al più 500 caratteri a riga, rotazione a 2 MB. Spento di default; nel log del server resta solo il motivo, mai il parlato.
+- **(d) Trascrizioni di Groq leggibili per capire «non capisce cosa dico»**: `FATTA`. Con `GAS_VOCE_LOG_TRASCRIZIONE=1` ogni trascrizione finisce, col suo esito (ok, vuota, scartata e perché, seguito sì/no), in `~/.gas_trascrizioni/trascrizioni.log`, FUORI dalla cartella di Gas (V-1 MEDIA del bot su 08bdaf9f: dentro la cartella gli strumenti di Gas lo avrebbero letto): file solo del proprietario (600, niente symlink), cartella 700, al più 500 caratteri a riga, rotazione a 2 MB. Spento di default; nel log del server resta solo il motivo, mai il parlato.
 
-Review: #1061-S APPROVATO CON RISERVE (R-1061S-1/2/3: permessi di un file già esistente, symlink, cartella larga; tutte corrette), #1064-S APPROVATO CON RISERVE (R-1064S-1 BASSA: se `.gas_voce` stessa fosse un symlink verrebbe seguita; serve un attaccante con lo stesso utente, dichiarata).
+Review: #1061-S APPROVATO CON RISERVE (R-1061S-1/2/3: permessi di un file già esistente, symlink, cartella larga; tutte corrette), #1064-S APPROVATO CON RISERVE (R-1064S-1 BASSA: se la cartella stessa fosse un symlink verrebbe seguita; serve un attaccante con lo stesso utente, dichiarata), #1065-S APPROVATO CON RISERVE (R-1065S-1 BASSA: manca il test del symlink della cartella verso la root; R-1065S-2 COSMETICA: con root None la guardia salta, oggi mai).
 
-Test: tests/test_unit_voice_server.py 362 passed (7 nuovi); voice_server + telegram_voce 592 passed prima delle correzioni.
+Test: tests/test_unit_voice_server.py 371 passed (16 sulle trascrizioni); voice_server + telegram_voce 592 passed prima delle correzioni.
 
 ## Anomalie
 

@@ -7,13 +7,14 @@
 ## §0 DECISIONI UMANE RICHIESTE
 
 1. Merge di questa PR: l'operatore la guarda prima del merge (M1, 24-12).
-2. Dopo il merge sul Mac: `git pull` in `~/Gas`, `GAS_VOCE_LOG_TRASCRIZIONE=1` nel `.env`, riavvio del server voce.
+2. Dopo il merge sul Mac: `git pull` in `~/Gas`, `GAS_VOCE_LOG_TRASCRIZIONE=1` nel `.env`, riavvio del server voce; le trascrizioni stanno in `~/.gas_trascrizioni/trascrizioni.log`.
 
 ---
 
 ## §1 SCOPE & ESITO FETTE
 
-- **(d) Trascrizioni di Groq in `.gas_voce/trascrizioni.log`, a richiesta**: `FATTA`
+- **(d) Trascrizioni di Groq in `~/.gas_trascrizioni/trascrizioni.log`, a richiesta**: `FATTA`
+- **Bot su 08bdaf9f V-1 MEDIA (file leggibile dagli strumenti di Gas) e V-2 BASSA (test)**: `FATTA` (file fuori dalla cartella di Gas)
 
 ---
 
@@ -22,13 +23,13 @@
 BASE = 2fa5eee3 (main).
 
 ```
- .claude/agents/memoria_revisore.md |   3 +++
- modules/voice/server.py            |  58 +++++++++++++++++++++++++++++++++++++++++++++++++++++++++-
+ .claude/agents/memoria_revisore.md |   5 +++++
+ modules/voice/server.py            |  72 +++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++-
  reports/diff_sessione.md           |  12 ++++++------
  reports/handoff.md                 | n/d
  reports/stato_progetto.md          |   1 +
  reports/ultimo_report.md           |  22 +++++++++++-----------
- tests/test_unit_voice_server.py    |  93 +++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+ tests/test_unit_voice_server.py    | 136 ++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
 ```
 
 NB: la riga di `reports/handoff.md` porta `n/d` e la riga di totale è tolta (regola «n/d», 2026-10-24).
@@ -36,6 +37,9 @@ NB: la riga di `reports/handoff.md` porta `n/d` e la riga di totale è tolta (re
 ## §3 GIT LOG --ONELINE (sessione)
 
 ```
+70c71b8d fix(voce): file delle trascrizioni fuori dalla cartella di Gas (bot #556 V-1 MEDIA)
+fb5efea1 chore(revisore): memoria review #1065 — APPROVATO CON RISERVE
+08bdaf9f docs(fine-task): handoff della fetta (d)
 c20cd7dc docs(fine-task): report della fetta (d), trascrizioni in un file locale
 71f7557e chore(revisore): memoria review #1064 — APPROVATO CON RISERVE
 0ad3d31a feat(voce): trascrizioni di Groq in un file solo locale, a richiesta (GAS_VOCE_LOG_TRASCRIZIONE)
@@ -116,16 +120,53 @@ bash scripts/commit_memoria_revisore.sh
 ```
 In alternativa la memoria entra nel commit della fetta. Il commit 04028de4 fatto per errore in /home/user/Gas, sul branch claude/voce-sessione-basse2, resta lì.
 
+Commit 70c71b8d (`modules/voice/server.py`, test): review #1065-S, verdetto integrale:
+
+## VERDETTO: APPROVATO CON RISERVE
+
+Review #1065-S (PR #556, worktree /tmp/claude-0/-home-user-Gas/bbb95bff-21f7-5fb1-9612-e74ec6e464ca/scratchpad/wttra). Il diff staged è identico a dtra3.diff: 3 file, +98/−41, sopra 08bdaf9f. La V-1 MEDIA del bot è chiusa. Il delta non tocca history, run_turn, cap delle iterazioni né il gate. Nessun antipattern del Wall of Shame.
+
+**Elementi del diff esaminati**
+- `modules/voice/server.py:123` — `percorso_trascrizioni()` restituisce `Path.home() / ".gas_trascrizioni/trascrizioni.log"`. Sul Mac la root è ~/Gas e il file sta in ~/.gas_trascrizioni, cioè accanto alla root e non dentro. Il server voce gira come LaunchAgent dell'utente, quindi HOME è quello dell'operatore. Esito: **ok**
+- `modules/voice/server.py:145` — guardia `percorso.resolve().is_relative_to(Path(root).resolve())`, controllata prima di mkdir. Ho provato con una sonda:
+  - ~/.gas_trascrizioni come symlink verso una cartella dentro la root → False, nella root non viene scritto nulla;
+  - HOME come symlink alla root → False.
+  - I mutanti «sotto la root» (con e senza guardia) e «senza guardia» vengono uccisi.
+  - Esito: **riserva** R-1065S-1, sotto.
+- `tests/test_unit_voice_server.py` — il test `test_trascrizioni_fuori_dalla_cartella_di_gas` crea il kernel con GasKernel.__new__ impostando solo root. Funziona perché `gas.py:3019` (contesto) nega per confinamento prima di arrivare alla denylist, e restituisce None senza toccare altri attributi. Esito: **ok**
+
+**Altri percorsi verso $HOME (contesto, file non toccati)**
+- read_file, leggi_righe, elenca_cartella, cerca_testo e conta_file passano tutti dallo stesso controllo, `gas.py:3657` (_risolvi_lettura → _safe_path).
+- Le visite di cartella non seguono i symlink: `gas.py:3791` usa `is_dir(follow_symlinks=False)`.
+- run_command ha `SHELL_ALLOWLIST` vuota (`gas.py:3150`, non offerto al modello), e comunque `gas.py:3230` passa ogni argomento, dopo expanduser, da _safe_path.
+- ricorda legge solo i DB della memoria.
+- Nessun glob, rglob o Path.home negli strumenti esposti al modello.
+
+**Riserve**
+- **R-1065S-1 BASSA**: il mutante «guardia senza resolve()» sopravvive, 16 test su 16 verdi. Manca un test col symlink ~/.gas_trascrizioni → dentro la root. Il codice è giusto, il test no.
+- **R-1065S-2 COSMETICA**: con root None la guardia salta. I tre chiamanti passano sempre kernel.root, quindi oggi non succede.
+
+**Test**: «trascrizion» 16 su 16; tests/test_unit_voice_server.py intera 371 passati, 0 falliti. Mutanti eseguiti su copie temporanee in cartelle mktemp, poi cancellate; il worktree non è stato toccato.
+
+**Rischi esclusi**
+- HOME reale del LaunchAgent e permessi sul Mac: non verificabili da qui.
+- Gara tra il controllo della guardia e un symlink piantato dopo (TOCTOU): richiede lo stesso utente, quindi non provata.
+- Lettura del file da parte di altri processi locali dell'utente fuori da Gas: fuori dal modello di minaccia.
+
+Memoria aggiornata e committata dentro wttra: riga #1065-S più una lezione, commit fb5efea1. Questa volta il commit è passato. Restano staged i 3 file della fetta, che non ho toccato.
+
 ## §5 DELTA TEST DEL MOTORE
 
-- `tests/test_unit_voice_server.py`: 362 passed (7 test nuovi, «trascrizion»); voice_server + telegram_voce 592 passed prima delle correzioni di #1064-S.
+- `tests/test_unit_voice_server.py`: 371 passed (16 test «trascrizion»); voice_server + telegram_voce 602 passed dopo 70c71b8d; prima 362 passed; voice_server + telegram_voce 592 passed prima delle correzioni di #1064-S.
 - Mutanti del revisore: #1061-S 5 su 5, #1064-S 3 su 3.
 
 ## §6 STATO CI
 
-Nessuna run sul ramo alla scrittura dell'handoff (primo push con il commit di fine-task).
+Su 08bdaf9f: handoff-check success; verifica-bot failure (BOCCIATO: V-1 MEDIA, file delle trascrizioni leggibile dagli strumenti di Gas) → 70c71b8d. Sul nuovo head la CI riparte col push di fine-task.
 
 ## §7 RISERVE APERTE
 
 - R-1064S-1 BASSA: una `.gas_voce` che fosse essa stessa un symlink verrebbe seguita (serve un attaccante con lo stesso utente).
 - Non verificato sul Mac (permessi e umask reali).
+- R-1065S-1 BASSA: manca il test del symlink ~/.gas_trascrizioni → dentro la root (il codice lo gestisce).
+- R-1065S-2 COSMETICA: con root None la guardia salta (i chiamanti passano sempre kernel.root).

@@ -2,9 +2,9 @@
 
 File toccati:
 
-- `modules/voice/server.py`: `scrivi_trascrizione` e `_log_trascrizioni_acceso` (GAS_VOCE_LOG_TRASCRIZIONE), chiamate ai quattro esiti della trascrizione in `_do_stt`.
+- `modules/voice/server.py`: `scrivi_trascrizione`, `percorso_trascrizioni` (~/.gas_trascrizioni, fuori dalla cartella di Gas) e `_log_trascrizioni_acceso` (GAS_VOCE_LOG_TRASCRIZIONE), chiamate ai quattro esiti della trascrizione in `_do_stt`.
 - `tests/test_unit_voice_server.py`: 7 test (spento di default, file privato, rotazione, errore, dal server, scartate, permessi e symlink).
-- `.claude/agents/memoria_revisore.md`: righe #1061-S e #1064-S.
+- `.claude/agents/memoria_revisore.md`: righe #1061-S, #1064-S e #1065-S.
 - `reports/stato_progetto.md`: riga del ramo.
 - `reports/ultimo_report.md`, `reports/handoff.md`, `reports/diff_sessione.md`: report di fine task.
 
