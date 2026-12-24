@@ -4610,12 +4610,21 @@ def test_main_passa_il_suono_sentito_ad_ascolto(monkeypatch, tmp_path):
 
 # ── Affidabilità (M1, 24-12), fetta (c): il tasto apre la conversazione senza la parola ──
 
+def _premi_al_primo(tasto, blocchi):
+    """Il tasto premuto a microfono già acceso (gira lo azzera quando parte: V-4 ve #555)."""
+    primo = True
+    for b in blocchi:
+        if primo:
+            tasto.premi()
+            primo = False
+        yield b
+
+
 def test_il_tasto_apre_la_conversazione_senza_la_parola(caplog):
     f = Finti()
     tasto = a.Tasto()
-    tasto.premi()
     with caplog.at_level(logging.INFO, logger="gas.ascolto"):
-        f.ascolto(_blocchi(SILENZIO, (SILENZIO, 3), (VOCE, 20), (SILENZIO, 30)),
+        f.ascolto(_premi_al_primo(tasto, _blocchi(SILENZIO, (SILENZIO, 3), (VOCE, 20), (SILENZIO, 30))),
                   finestra_s=0, tasto=tasto).gira()
     assert f.bip == ["ok"] and len(f.inviati) == 1 and f.riprodotti == [b"MP3"]
     assert "tasto: conversazione senza la parola di attivazione" in caplog.text
@@ -4661,11 +4670,10 @@ def test_il_tasto_premuto_in_una_conversazione_rotta_non_ne_apre_un_altra():
 def test_dopo_il_tasto_la_parola_vera_resta_parola(caplog):
     """R-1062S-4 (b): dopo una conversazione col tasto, la parola vera si registra come parola."""
     tasto = a.Tasto()
-    tasto.premi()
     f = Finti()
     with caplog.at_level(logging.INFO, logger="gas.ascolto"):
-        f.ascolto(_blocchi(SILENZIO, (VOCE, 20), (SILENZIO, 30), PAROLA, (VOCE, 20),
-                           (SILENZIO, 30)), finestra_s=0, tasto=tasto).gira()
+        f.ascolto(_premi_al_primo(tasto, _blocchi(SILENZIO, (VOCE, 20), (SILENZIO, 30), PAROLA, (VOCE, 20),
+                           (SILENZIO, 30))), finestra_s=0, tasto=tasto).gira()
     assert len(f.inviati) == 2
     assert caplog.text.count("tasto: conversazione") == 1
     assert "parola di attivazione (punteggio" in caplog.text
@@ -4675,9 +4683,8 @@ def test_col_tasto_niente_voce_subito_sempre_la_conferma():
     """R-1062S-4 (c): col tasto si salta «voce subito»: c'è sempre la conferma (qui il bip),
     anche se la voce parte subito."""
     tasto = a.Tasto()
-    tasto.premi()
     f = Finti()
-    f.ascolto(_blocchi(SILENZIO, (VOCE, 20), (SILENZIO, 30)), finestra_s=0, tasto=tasto,
+    f.ascolto(_premi_al_primo(tasto, _blocchi(SILENZIO, (VOCE, 20), (SILENZIO, 30))), finestra_s=0, tasto=tasto,
               subito_s=0.5).gira()
     assert f.bip == ["ok"]
 
@@ -4705,3 +4712,63 @@ def test_main_passa_il_tasto_all_ascolto(monkeypatch, tmp_path):
         assert isinstance(k.get("tasto"), a.Tasto)
     finally:
         signal.signal(signal.SIGUSR1, vecchio)
+
+
+
+def test_tetto_delle_interruzioni_scrive_il_motivo(caplog):
+    """Bot #555 V-1: anche la chiusura per il tetto delle interruzioni finisce nel log."""
+    tasto_frasi = []
+    for _ in range(a.TURNI_CON_INTERRUZIONE + 1):
+        frasi, _c = _frasi_chiuse(b"A", b"B")
+        tasto_frasi.append(frasi)
+    f = FintiParlano(tasto_frasi)
+    blocchi = [PAROLA, *RICHIESTA]
+    for _ in range(a.TURNI_CON_INTERRUZIONE + 1):
+        blocchi += [(SILENZIO, 3), PAROLA, *RICHIESTA]
+    with caplog.at_level(logging.INFO, logger="gas.ascolto"):
+        f.ascolto(_blocchi(*blocchi, (SILENZIO, 20)), finestra_s=0, max_turni=1).gira()
+    assert "conversazione chiusa: tetto delle interruzioni raggiunto" in caplog.text
+
+
+def test_richiesta_persa_dopo_il_tasto_lo_dice(caplog):
+    """Bot #555 V-3: col tasto il log dice «dopo il tasto», non «dopo la parola»."""
+    tasto = a.Tasto()
+    f = Finti()
+    with caplog.at_level(logging.INFO, logger="gas.ascolto"):
+        f.ascolto(_premi_al_primo(tasto, _blocchi(SILENZIO, (SILENZIO, _sec(a.ATTESA_VOCE_S) + 5))), tasto=tasto).gira()
+    assert "richiesta persa dopo il tasto: nessuna voce entro 5 s" in caplog.text
+
+
+
+def test_chiusura_con_finestra_spenta_o_microfono_chiuso_dice_il_motivo_vero(caplog):
+    """V-2 verifica esterna #555."""
+    f = Finti()
+    with caplog.at_level(logging.INFO, logger="gas.ascolto"):
+        f.ascolto(_blocchi(PAROLA, (VOCE, 20), (SILENZIO, 30)), finestra_s=0,
+                  max_turni=3).gira()
+    assert "finestra di seguito spenta" in caplog.text and "finestra di 0 s" not in caplog.text
+    caplog.clear()
+    f = Finti()
+    with caplog.at_level(logging.INFO, logger="gas.ascolto"):
+        f.ascolto(_blocchi(PAROLA, (VOCE, 20), (SILENZIO, 30)), finestra_s=10,
+                  max_turni=3).gira()
+    assert "il microfono si è chiuso nella finestra" in caplog.text
+
+
+def test_tasto_premuto_senza_microfono_non_apre_registrazioni_al_ritorno():
+    """V-4 verifica esterna #555: il tasto premuto prima che l'ascolto riparta si spegne."""
+    tasto = a.Tasto()
+    tasto.premi()
+    f = Finti()
+    f.ascolto(_blocchi((SILENZIO, 3), (VOCE, 20), (SILENZIO, 30)), finestra_s=0,
+              tasto=tasto).gira()
+    assert f.inviati == []
+
+
+def test_il_motivo_conta_i_secondi_di_silenzio_assoluto(caplog):
+    """V-6 verifica esterna #555: il numero che deve confermare l'ipotesi del caso 00:56."""
+    f = Finti()
+    with caplog.at_level(logging.INFO, logger="gas.ascolto"):
+        f.ascolto(_blocchi(PAROLA, (MUTO, _sec(2)), (SILENZIO, _sec(a.ATTESA_VOCE_S) + 5))).gira()
+    riga = [r.getMessage() for r in caplog.records if "richiesta persa" in r.getMessage()][0]
+    assert "di cui 2.0 s di silenzio assoluto" in riga

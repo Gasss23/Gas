@@ -84,8 +84,9 @@ Variabili d'ambiente (lette anche da .env nella root di Gas):
 
 Tasto (affidabilità, M1 24-12): il segnale SIGUSR1 apre una conversazione senza la parola
 di attivazione, come se fosse stata detta (conferma o bip, poi la richiesta). Dalla
-scorciatoia del Mac: `launchctl kill SIGUSR1 gui/$(id -u)/com.gas.ascolto`. Nei primi secondi
-dell'avvio (prima che il tasto sia pronto) il segnale ferma l'ascolto e launchd lo riavvia.
+scorciatoia del Mac: `launchctl kill SIGUSR1 gui/$(id -u)/com.gas.ascolto`. Solo nel primo
+istante dell'avvio (prima che il tasto sia pronto, cioè prima di caricare i modelli) il
+segnale ferma l'ascolto, e launchd lo riavvia.
 
 Fail-safe §9: server giù o errore → bip di errore e si torna in ascolto; microfono che
 cade → nuovo tentativo dopo qualche secondo; nessuna eccezione esce dal ciclo.
@@ -543,6 +544,7 @@ class Ascolto:
         try:
             b = next(self.blocchi)
         except StopIteration:
+            self.flusso_finito = True
             return None
         self._blocchi_letti += 1
         # Microfono tutto a zero a lungo: di solito manca il permesso di macOS.
@@ -1088,7 +1090,8 @@ class Ascolto:
             richiesta = self.registra()
         if richiesta is None:
             # Affidabilità (M1, 24-12): una richiesta persa dopo la parola dice SEMPRE perché
-            log.info("richiesta persa dopo la parola: %s", self._motivo_perso())
+            log.info("richiesta persa dopo %s: %s",
+                     "il tasto" if self.da_tasto else "la parola", self._motivo_perso())
         turni = 0
         seguito = False   # il primo turno viene dalla parola di attivazione
         while richiesta is not None:
@@ -1117,6 +1120,7 @@ class Ascolto:
                 # seguito spenti (max_turni=1, default di main): «Hey Jarvis» detto mentre
                 # Gas parla è la parola vera (soglia 0,8), non il parlato della stanza.
                 if turni >= max(self.max_turni, TURNI_CON_INTERRUZIONE):
+                    log.info("conversazione chiusa: tetto delle interruzioni raggiunto")
                     break
                 self._azzera()
                 self._bip("ok")
@@ -1139,8 +1143,15 @@ class Ascolto:
             self._azzera()
             inizio = self.aspetta_voce()
             if inizio is None:
-                log.info("conversazione chiusa: nessuna voce nella finestra di %.0f s",
-                         self.finestra_s)
+                # V-2 verifica esterna #555: il motivo vero (finestra spenta, microfono chiuso)
+                if self.finestra_s <= 0:
+                    log.info("conversazione chiusa: finestra di seguito spenta "
+                             "(GAS_VOICE_FINESTRA=0)")
+                elif getattr(self, "flusso_finito", False):
+                    log.info("conversazione chiusa: il microfono si è chiuso nella finestra")
+                else:
+                    log.info("conversazione chiusa: nessuna voce nella finestra di %.0f s",
+                             self.finestra_s)
                 break
             richiesta = self.registra(
                 inizio, rileva_parola=not self.parola_nella_finestra,
@@ -1164,6 +1175,10 @@ class Ascolto:
 
     def gira(self) -> None:
         """Ciclo principale: torna quando il flusso dei blocchi finisce."""
+        if self.tasto is not None:
+            # V-4 verifica esterna #555: un tasto premuto mentre il microfono non c'era (fra
+            # un tentativo e l'altro) non apre una registrazione inattesa al ritorno
+            self.tasto.premuto = False
         while self.aspetta_parola():
             try:
                 self.conversazione()
@@ -1192,9 +1207,9 @@ class Tasto:
 
 def installa_tasto() -> Optional[Tasto]:
     """Fetta (c): SIGUSR1 preme il tasto, che apre una conversazione senza la parola. None se
-    il segnale non c'è o non si può installare (§9: l'ascolto va lo stesso). Prima di questa
-    installazione (avvio, caricamento dei modelli) un SIGUSR1 ferma il processo e launchd lo
-    riavvia (R-1062S-3)."""
+    il segnale non c'è o non si può installare (§9: l'ascolto va lo stesso). Si installa come prima
+    cosa in main (V-5 verifica esterna #555); prima di allora un SIGUSR1 ferma il processo e
+    launchd lo riavvia (R-1062S-3)."""
     import signal
     sig = getattr(signal, "SIGUSR1", None)
     if sig is None:
@@ -2038,6 +2053,9 @@ def _scrivi_regolazioni(r: Dict[str, Any], verifica: Optional[Verifica] = None) 
 
 def main() -> int:
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")
+    # V-5 verifica esterna #555: il gestore del tasto prima di tutto (caricamento dei modelli
+    # compreso), così un SIGUSR1 nei primi secondi non ferma l'ascolto
+    tasto = installa_tasto()
     _carica_dotenv(_GAS_ROOT)
     token = os.environ.get("GAS_VOICE_TOKEN", "").strip()
     if not token:
@@ -2088,7 +2106,6 @@ def main() -> int:
             except Exception as e:  # §9 (R-671-5): senza conferma resta il bip
                 log.warning("conferma non avviata (%s): solo bip", type(e).__name__)
         sentito = sentito_dall_ambiente()
-        tasto = installa_tasto()
         if tasto is not None:
             log.info("tasto pronto: launchctl kill SIGUSR1 gui/$(id -u)/com.gas.ascolto apre "
                      "una conversazione senza la parola")
