@@ -17,8 +17,22 @@
 
 Misure del progetto (`reports/voce_simulazione_2026-11-23/risultati/sweep5.txt`, 4 fasi, verifica della voce attiva): soglia 0,6 → 1,3 falsi all'ora col parlato e 4,7 con la TV; 0,5 → 6,6 e 8,7. Abbassare la soglia allenta proprio il filtro della voce (e, se `GAS_ASCOLTO_SOGLIA_INTERRUZIONE` non è nel `.env`, anche la soglia per interrompere Gas).
 
-1. **Per prima cosa, nessuna soglia più bassa**: le «quasi sentite» vere a 0,33-0,57 dicono che il filtro non riconosce bene la voce dell'operatore nella stanza vera. Rifare la registrazione della verifica nella stanza e con il microfono di tutti i giorni (`scripts/voce/registra_voce.py`, come la prima volta), poi riavviare l'ascolto e guardare `diagnosi_ascolto.py` dopo un giorno.
-2. **Intanto c'è il tasto** (fetta (c)): non dipende dalle soglie; funziona solo mentre Gas aspetta la parola; da provare sul Mac prima di contarci.
+1. **Per prima cosa, nessuna soglia più bassa**: le «quasi sentite» vere a 0,33-0,57 fanno pensare (interpretazione, non provata) che il filtro non riconosca bene la voce dell'operatore nella stanza vera. Rifare la registrazione della verifica nella stanza e col microfono di tutti i giorni, con l'ascolto in pausa:
+
+```
+cd ~/Gas && bash scripts/voce/pausa.sh
+```
+
+```
+cd ~/Gas && source .venv/bin/activate && python3 scripts/voce/registra_voce.py
+```
+
+```
+cd ~/Gas && bash scripts/voce/riprendi.sh
+```
+
+   Poi `diagnosi_ascolto.py` dopo un giorno.
+2. **Intanto c'è il tasto** (fetta (c)): non dipende dalle soglie; funziona solo mentre Gas aspetta la parola; da provare sul Mac prima di contarci. Attenzione: col tasto non c'è la verifica della voce, quindi dopo la pressione qualunque voce nella stanza va al server.
 3. **Solo se dopo la nuova registrazione serve ancora**: `GAS_ASCOLTO_SOGLIA_VERIFICA=0.5` per una prova di un giorno, con `GAS_ASCOLTO_SOGLIA_INTERRUZIONE=0.6` scritto esplicitamente, una variabile per volta, accettando più attivazioni false (misura: 6,6/8,7 all'ora).
 4. **`GAS_VOICE_MAX_TURNI=3` è una decisione dell'operatore**: riaccende i seguiti spenti il 10-11 per le risposte non richieste; l'audio della stanza torna al server e alla trascrizione di Groq (i filtri del seguito restano: niente strumenti, «non per me», 15 s).
 5. Modello italiano `ehi_jarvis_it`: solo dopo averne addestrato una verifica della voce sua.
