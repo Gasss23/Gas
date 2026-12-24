@@ -4847,3 +4847,96 @@ def test_buongiorno_sottrae_solo_i_compiti_del_conto(tmp_path, monkeypatch):
     assert buongiorno.frase(tmp_path, annunciati=[{"stato": "ok"}, "x", None]).endswith(
         "1 riuscito, 1 non riuscito.")
 
+
+
+# ── Affidabilità (M1, 24-12): trascrizioni in un file solo locale, a richiesta ──
+
+def test_trascrizioni_spente_di_default(tmp_path, monkeypatch):
+    from modules.voice.server import scrivi_trascrizione, _TRASCRIZIONI_FILE
+    monkeypatch.delenv("GAS_VOCE_LOG_TRASCRIZIONE", raising=False)
+    assert scrivi_trascrizione(tmp_path, "ok", "ciao", False) is False
+    assert not (tmp_path / _TRASCRIZIONI_FILE).exists()
+
+
+def test_trascrizioni_accese_file_privato_una_riga(tmp_path, monkeypatch):
+    import stat
+    from modules.voice.server import scrivi_trascrizione, _TRASCRIZIONI_FILE
+    monkeypatch.setenv("GAS_VOCE_LOG_TRASCRIZIONE", "1")
+    assert scrivi_trascrizione(tmp_path, "ok", "che ore\nsono", True) is True
+    f = tmp_path / _TRASCRIZIONI_FILE
+    righe = f.read_text(encoding="utf-8").splitlines()
+    assert len(righe) == 1 and righe[0].endswith("ok seguito=sì «che ore sono»")
+    assert stat.S_IMODE(f.stat().st_mode) == 0o600
+    assert stat.S_IMODE(f.parent.stat().st_mode) & 0o077 == 0
+
+
+def test_trascrizioni_tetto_e_rotazione(tmp_path, monkeypatch):
+    import modules.voice.server as srv
+    monkeypatch.setenv("GAS_VOCE_LOG_TRASCRIZIONE", "1")
+    monkeypatch.setattr(srv, "_TRASCRIZIONI_MAX_BYTE", 100)
+    for _ in range(3):
+        srv.scrivi_trascrizione(tmp_path, "ok", "x" * 900, False)
+    f = tmp_path / srv._TRASCRIZIONI_FILE
+    assert f.with_name(f.name + ".1").exists()
+    assert all(len(r) < 600 for r in f.read_text(encoding="utf-8").splitlines())
+
+
+def test_trascrizioni_errore_non_rompe(tmp_path, monkeypatch, caplog):
+    import logging
+    from modules.voice.server import scrivi_trascrizione
+    monkeypatch.setenv("GAS_VOCE_LOG_TRASCRIZIONE", "1")
+    (tmp_path / ".gas_voce").write_text("non una cartella")
+    with caplog.at_level(logging.WARNING):
+        assert scrivi_trascrizione(tmp_path, "ok", "ciao", False) is False
+    assert "trascrizione non scritta" in caplog.text and "ciao" not in caplog.text
+
+
+def test_trascrizione_dal_server_nel_file_locale_e_non_nel_log(tmp_path, monkeypatch, caplog):
+    import logging
+    from modules.voice.server import _TRASCRIZIONI_FILE
+    monkeypatch.setenv("GAS_VOCE_LOG_TRASCRIZIONE", "1")
+    with caplog.at_level(logging.INFO):
+        _voce_a_pezzi("Sono le otto.", lambda frase, k, v: frase.encode(),
+                      trascrizione="Gas, che ore sono", root=tmp_path)
+    testo = (tmp_path / _TRASCRIZIONI_FILE).read_text(encoding="utf-8")
+    assert "ok seguito=no «Gas, che ore sono»" in testo
+    assert "che ore sono" not in caplog.text
+
+
+def test_trascrizione_scartata_nel_file_col_motivo(tmp_path, monkeypatch):
+    from modules.voice.server import _TRASCRIZIONI_FILE
+    from modules.voice.stt import TrascrizioneIncerta, TrascrizioneAllucinata
+    monkeypatch.setenv("GAS_VOCE_LOG_TRASCRIZIONE", "1")
+    _voce_a_pezzi("x", lambda frase, k, v: frase.encode(),
+                  trascrizione=TrascrizioneIncerta("ce ore so", "lingua incerta"), root=tmp_path)
+    _voce_a_pezzi("x", lambda frase, k, v: frase.encode(),
+                  trascrizione=TrascrizioneAllucinata("Grazie.", "frase tipica"), root=tmp_path,
+                  intestazioni={"X-Gas-Seguito": "1"})
+    righe = (tmp_path / _TRASCRIZIONI_FILE).read_text(encoding="utf-8").splitlines()
+    assert righe[0].endswith("scartata: lingua incerta seguito=no «ce ore so»")
+    assert righe[1].endswith("scartata: allucinazione seguito=sì «Grazie.»")
+
+
+
+def test_trascrizioni_file_esistente_largo_symlink_e_cartella(tmp_path, monkeypatch):
+    """R-1061S-1/2/3: un file già a 644 torna 600, un symlink al posto del file non si segue,
+    una .gas_voce/ già larga si stringe a 700."""
+    import os
+    import stat
+    from modules.voice.server import scrivi_trascrizione, _TRASCRIZIONI_FILE
+    monkeypatch.setenv("GAS_VOCE_LOG_TRASCRIZIONE", "1")
+    cartella = tmp_path / ".gas_voce"
+    cartella.mkdir(mode=0o755)
+    os.chmod(cartella, 0o755)
+    f = tmp_path / _TRASCRIZIONI_FILE
+    f.write_text("")
+    os.chmod(f, 0o644)
+    assert scrivi_trascrizione(tmp_path, "ok", "ciao", False) is True
+    assert stat.S_IMODE(f.stat().st_mode) == 0o600
+    assert stat.S_IMODE(cartella.stat().st_mode) == 0o700
+    f.unlink()
+    bersaglio = tmp_path / "bersaglio.txt"
+    bersaglio.write_text("")
+    f.symlink_to(bersaglio)
+    assert scrivi_trascrizione(tmp_path, "ok", "segreto", False) is False
+    assert bersaglio.read_text() == ""

@@ -109,6 +109,56 @@ from modules.voice.tts import (ElevenLabsTTSError, add_shared_voice, list_shared
                                list_voices, synthesize_speech)
 from modules.voice import prova_voci
 
+# Affidabilità (M1, 24-12: «non capisce cosa dico»): con GAS_VOCE_LOG_TRASCRIZIONE=1 ogni
+# trascrizione di Groq finisce, col suo esito, in un file SOLO locale e solo del proprietario
+# (.gas_voce/trascrizioni.log, permessi 600), mai nel log del server (lì resta la regola «solo
+# il motivo, mai il parlato»). Spento di default: è parlato dell'operatore. Tetto: oltre
+# _TRASCRIZIONI_MAX_BYTE il file passa a .1 (una sola copia vecchia).
+_TRASCRIZIONI_FILE = Path(".gas_voce") / "trascrizioni.log"
+_TRASCRIZIONI_MAX_BYTE = 2 * 1024 * 1024
+_TRASCRIZIONI_TESTO_MAX = 500
+
+
+def _log_trascrizioni_acceso() -> bool:
+    return os.environ.get("GAS_VOCE_LOG_TRASCRIZIONE", "").strip().lower() in (
+        "1", "on", "si", "sì", "yes", "true")
+
+
+def scrivi_trascrizione(root: Optional[Any], esito: str, testo: str, seguito: bool) -> bool:
+    """Una riga in .gas_voce/trascrizioni.log (sotto `root`): ora, esito, seguito sì/no e il
+    testo trascritto (una riga, al più _TRASCRIZIONI_TESTO_MAX caratteri). Solo con
+    GAS_VOCE_LOG_TRASCRIZIONE acceso. Fail-safe §9: True se scritta, mai eccezioni."""
+    if not _log_trascrizioni_acceso():
+        return False
+    try:
+        percorso = Path(root or ".") / _TRASCRIZIONI_FILE
+        percorso.parent.mkdir(mode=0o700, parents=True, exist_ok=True)
+        try:  # R-1061S-3: anche una .gas_voce/ già esistente con permessi larghi si stringe
+            os.chmod(percorso.parent, 0o700)
+        except OSError:
+            pass
+        try:
+            if percorso.stat().st_size > _TRASCRIZIONI_MAX_BYTE:
+                os.replace(percorso, percorso.with_name(percorso.name + ".1"))
+        except FileNotFoundError:
+            pass
+        pulito = " ".join(str(testo or "").split())[:_TRASCRIZIONI_TESTO_MAX]
+        riga = "%s %s seguito=%s «%s»\n" % (datetime.now().isoformat(timespec="seconds"),
+                                             " ".join(esito.split()), "sì" if seguito else "no",
+                                             pulito)
+        # R-1061S-2: niente symlink al posto del file; R-1061S-1: 600 anche se esisteva già
+        fd = os.open(percorso, os.O_WRONLY | os.O_APPEND | os.O_CREAT
+                     | getattr(os, "O_NOFOLLOW", 0), 0o600)
+        try:
+            os.fchmod(fd, 0o600)
+            os.write(fd, riga.encode("utf-8"))
+        finally:
+            os.close(fd)
+        return True
+    except Exception as exc:
+        log.warning("trascrizione non scritta nel file locale (%s)", type(exc).__name__)
+        return False
+
 log = logging.getLogger(__name__)
 # V7 (R-614-3-M2): i tempi sono informazione, non un problema: logger dedicato a INFO, che
 # finisce nel file gas_debug.log (il terminale resta a WARNING; i tempi sono già nella pagina).
@@ -1819,8 +1869,10 @@ class VoiceHandler(BaseHTTPRequestHandler):
         t = time.monotonic()
         try:
             text = transcribe_audio(audio_bytes, filename, api_key)
-        except TrascrizioneAllucinata:
+        except TrascrizioneAllucinata as exc:
             self._segna("trascrizione", t)
+            scrivi_trascrizione(getattr(self.kernel, "root", None), "scartata: allucinazione",
+                                exc.testo, self._seguito())
             # Allucinazioni 10 nov (operatore via M1): «Grazie.», «Sottotitoli…», solo
             # punteggiatura su audio corto o debole non sono richieste: silenzio, nessun turno
             # (niente memoria), con o senza parola di attivazione. Nel log solo l'esito.
@@ -1832,6 +1884,8 @@ class VoiceHandler(BaseHTTPRequestHandler):
             # V6: Groq ha risposto ma il testo è probabilmente sbagliato: si chiede di
             # ripetere invece di rispondere a caso. Nel log solo il motivo, mai il parlato.
             log.info("trascrizione scartata: %s", exc.motivo)
+            scrivi_trascrizione(getattr(self.kernel, "root", None),
+                                "scartata: %s" % exc.motivo, exc.testo, self._seguito())
             if self._seguito():  # R-676-3 (review Mani): rumore della stanza → chiude, niente voce
                 self._chiudi_seguito()
                 return None
@@ -1852,6 +1906,8 @@ class VoiceHandler(BaseHTTPRequestHandler):
             return None
 
         self._segna("trascrizione", t)
+        scrivi_trascrizione(getattr(self.kernel, "root", None), "ok" if text else "vuota",
+                            text or "", self._seguito())
         if not text:
             # R-676-3 + allucinazioni 10 nov: trascrizione vuota (silenzio) → chiude in
             # silenzio anche con la parola di attivazione, niente errore né voce
