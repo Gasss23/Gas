@@ -19,6 +19,7 @@
 - **(c) Tasto SIGUSR1 per parlare senza la parola**: `FATTA`
 - **(b) Configurazione del `.env`**: `PROPOSTA` (§0), corretta dopo la verifica esterna (V-1 MEDIA)
 - **Note del bot (V-1..V-3) e della verifica esterna (V-2..V-6) su #555**: `FATTA` (310177fc)
+- **Note del bot e della verifica esterna su d1b02482 (tasto scartato nel log, test dell'ordine in main, microfono che finisce, «100%» tolto)**: `FATTA` (6234332a)
 - **(d) Trascrizioni in un file locale**: in una PR a parte
 
 ---
@@ -28,14 +29,14 @@
 BASE = 2fa5eee3 (main).
 
 ```
- .claude/agents/memoria_revisore.md |   9 +++++++++
- clients/voice/ascolto.py           | 142 +++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++-------
+ .claude/agents/memoria_revisore.md |  10 ++++++++++
+ clients/voice/ascolto.py           | 151 ++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++-------
  reports/diff_sessione.md           |  13 +++++++------
  reports/handoff.md                 | n/d
  reports/stato_progetto.md          |   1 +
- reports/ultimo_report.md           |  36 +++++++++++++++++++++++++-----------
- scripts/voce/LEGGIMI.md            |  14 ++++++++++++++
- tests/test_unit_voce_ascolto.py    | 229 +++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+ reports/ultimo_report.md           |  38 +++++++++++++++++++++++++++-----------
+ scripts/voce/LEGGIMI.md            |  16 ++++++++++++++++
+ tests/test_unit_voce_ascolto.py    | 274 ++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
 ```
 
 NB: la riga di `reports/handoff.md` porta `n/d` e la riga di totale è tolta (regola «n/d», 2026-10-24).
@@ -43,6 +44,9 @@ NB: la riga di `reports/handoff.md` porta `n/d` e la riga di totale è tolta (re
 ## §3 GIT LOG --ONELINE (sessione)
 
 ```
+6234332a fix(ascolto): tasto scartato scritto nel log, test dell'ordine in main e del microfono che finisce (note su d1b02482)
+c9ce1296 chore(revisore): memoria review #1069 — APPROVATO
+d1b02482 docs(fine-task): report della #555 con la proposta del .env corretta e le note chiuse
 310177fc fix(ascolto): note del bot e della verifica esterna su #555 (motivi di chiusura veri, tasto all'avvio e al ritorno del microfono, LEGGIMI)
 3f07c4f1 chore(revisore): memoria review #1067 — APPROVATO CON RISERVE
 3e23c2ab chore(revisore): memoria review #1066 — APPROVATO
@@ -265,17 +269,46 @@ Non verificato sul Mac: SIGUSR1 reale da launchd e Comandi rapidi, tempi d'avvio
 **Memoria**
 Riga #1067-S in `/tmp/claude-0/-home-user-Gas/bbb95bff-21f7-5fb1-9612-e74ec6e464ca/scratchpad/wtasc/.claude/agents/memoria_revisore.md` (la lezione sui mutanti in place era già scritta in #1066-S). Commit 3f07c4f1 con `scripts/commit_memoria_revisore.sh`, solo quel file; indice intatto (1834bd95). L'export usato per i mutanti è in `/tmp/claude-0/-home-user-Gas/bbb95bff-21f7-5fb1-9612-e74ec6e464ca/scratchpad/exp1067`.
 
+Commit 6234332a (`clients/voice/ascolto.py`, test, LEGGIMI): review #1069-S, verdetto integrale:
+
+## VERDETTO: APPROVATO
+
+Review #1069-S della pulizia delle note basse su d1b02482 (PR #555). Il diff staged ha lo stesso sha256 di dasc7.diff (09ca7757) e non ci sono modifiche non staged. Ho letto CLAUDE.md §5, le parti sulla voce di stato_progetto.md e la memoria. Nessun antipattern del Wall of Shame. I mutanti sono girati solo su un export dell'indice (`git checkout-index`); il worktree non è stato toccato e indice e `git diff` sono rimasti invariati.
+
+**Elementi esaminati**
+- `clients/voice/ascolto.py:1195` — `_spegni_tasto(quando)`: spegne il tasto e, se era premuto, scrive nel log un testo fisso con il «quando», senza audio né dati.
+  - Una pressione che arriva fra la lettura e lo spegnimento si perde senza log, ma non crea stalli: è lo stesso limite già dichiarato su `Tasto`.
+  - Nel gestore del segnale gira ancora solo l'assegnazione: il log è nel ciclo, non nel gestore.
+  - Mutante «spegni senza log» ucciso (1 test fallito); mutante «spegni che non spegne» ucciso (3 test falliti).
+  - Esito: ok.
+- `clients/voice/ascolto.py:1183` e `clients/voice/ascolto.py:1193` — `_spegni_tasto` è chiamata all'inizio di `gira` e nel `finally`, con la semantica di prima più la riga di log. Il controllo `self.tasto is not None` resta. Esito: ok.
+- `clients/voice/ascolto.py:795` — l'esito «non confermata» ora è dichiarato difensivo nel commento. Ho ricontrollato che sia vero: l'unico chiamante con `subito=True` (`conversazione`) richiama subito `registra()`, che azzera `attesa_persa`, quindi oggi quell'esito non arriva mai al log. Esito: ok.
+- `tests/test_unit_voce_ascolto.py:4801` — il test che chiude R-1067S-1: con un rilevatore che solleva un'eccezione, il gestore di SIGUSR1 trovato durante il caricamento dei modelli è già `Tasto.premi`. Il gestore precedente viene rimesso nel `finally`. Il mutante «installa_tasto dopo il caricamento dei modelli», che a #1067-S era sopravvissuto, ora è ucciso. Esito: ok.
+- `tests/test_unit_voce_ascolto.py:4778` e `tests/test_unit_voce_ascolto.py:4793` — test della pressione scartata e del motivo «flusso del microfono finito». Il mutante «esito flusso tolto» è ucciso. Esito: ok.
+- `scripts/voce/LEGGIMI.md:198` — il tasto funziona solo mentre Gas aspetta la parola, e va provato sul Mac. Nota COSMETICA: la riga supera la larghezza delle altre.
+
+**Test**
+- `python3 -m pytest -q tests/test_unit_voce_ascolto.py` sull'export dell'indice: 459 passed.
+- 4 mutanti su 4 uccisi, con la suite intera.
+
+**Rischi esclusi**
+- Non verificati sul Mac: il comportamento reale del tasto (launchctl, Comandi rapidi) e la sua consegna sotto launchd. Non si riproducono qui.
+- Non ho rifatto i mutanti delle fette precedenti: sono già stati uccisi in #1059-S…#1067-S e questo diff non tocca quel codice.
+
+**Memoria**
+Ho aggiunto la riga #1069-S, senza lezioni nuove, in `/tmp/claude-0/-home-user-Gas/bbb95bff-21f7-5fb1-9612-e74ec6e464ca/scratchpad/wtasc/.claude/agents/memoria_revisore.md`. Commit c9ce1296 con `scripts/commit_memoria_revisore.sh`: contiene solo quel file, e l'indice resta intatto (09ca7757). L'export usato per i mutanti è in `/tmp/claude-0/-home-user-Gas/bbb95bff-21f7-5fb1-9612-e74ec6e464ca/scratchpad/exp1069`.
+
 ## §5 DELTA TEST DEL MOTORE
 
-- `tests/test_unit_voce_ascolto.py`: 456 passed dopo 310177fc (base 438): motivo della richiesta persa, microfono muto, log di chiusura, tasto (anche SIGUSR1 vero e `main` che lo passa).
+- `tests/test_unit_voce_ascolto.py`: 459 passed dopo 6234332a, 456 dopo 310177fc (base 438): motivo della richiesta persa, microfono muto, log di chiusura, tasto (anche SIGUSR1 vero e `main` che lo passa).
 - Mutanti del revisore: #1059-S 6 su 7, #1060-S 4 su 4, #1062-S 3 su 7 (sopravvissuti coperti in #1063-S), #1063-S 5 su 6 (l'ultimo equivalente).
 - Motore (`gas.py`, `modules/`) non toccato.
 
 ## §6 STATO CI
 
-Su 66e2c5b1: unit-suite, handoff-check, verifica-bot success (bot APPROVATO CON RISERVE, solo BASSE/COSMETICA); verifica esterna (https://github.com/Gasss23/Gas/pull/555#issuecomment-8039525297) APPROVATO CON RISERVE con V-1 MEDIA sulla proposta del `.env` (corretta nei report) e BASSE nel codice (corrette in 310177fc). Sul nuovo head la CI riparte col push di fine-task.
+Su 66e2c5b1: unit-suite, handoff-check, verifica-bot success (bot APPROVATO CON RISERVE, solo BASSE/COSMETICA); verifica esterna (https://github.com/Gasss23/Gas/pull/555#issuecomment-8039525297) APPROVATO CON RISERVE con V-1 MEDIA sulla proposta del `.env` (corretta nei report) e BASSE nel codice (corrette in 310177fc). Sul nuovo head la CI riparte col push di fine-task. Su d1b02482: unit-suite, handoff-check success, verifica-bot neutral (la PR tocca scripts/voce/LEGGIMI.md: decide l'operatore), bot APPROVATO CON RISERVE senza ALTA/MEDIA; verifica esterna (https://github.com/Gasss23/Gas/pull/555#issuecomment-8040088185) APPROVATO CON RISERVE senza ALTA/MEDIA; le note chiuse in 6234332a.
 
 ## §7 RISERVE APERTE
 
-- R-1067S-1 BASSA: l'ordine «tasto prima di tutto» in `main` non ha un test.
+- Nessuna riserva aperta dei revisori (R-1067S-1 chiusa in 6234332a).
 - Non verificato sul Mac: zeri del microfono durante la conferma (ipotesi del caso 00:56), consegna del SIGUSR1 da Comandi rapidi sotto launchd.

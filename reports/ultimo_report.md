@@ -18,14 +18,16 @@
 Misure del progetto (`reports/voce_simulazione_2026-11-23/risultati/sweep5.txt`, 4 fasi, verifica della voce attiva): soglia 0,6 → 1,3 falsi all'ora col parlato e 4,7 con la TV; 0,5 → 6,6 e 8,7. Abbassare la soglia allenta proprio il filtro della voce (e, se `GAS_ASCOLTO_SOGLIA_INTERRUZIONE` non è nel `.env`, anche la soglia per interrompere Gas).
 
 1. **Per prima cosa, nessuna soglia più bassa**: le «quasi sentite» vere a 0,33-0,57 dicono che il filtro non riconosce bene la voce dell'operatore nella stanza vera. Rifare la registrazione della verifica nella stanza e con il microfono di tutti i giorni (`scripts/voce/registra_voce.py`, come la prima volta), poi riavviare l'ascolto e guardare `diagnosi_ascolto.py` dopo un giorno.
-2. **Intanto c'è il tasto** (fetta (c)): affidabile al 100% senza toccare le soglie.
+2. **Intanto c'è il tasto** (fetta (c)): non dipende dalle soglie; funziona solo mentre Gas aspetta la parola; da provare sul Mac prima di contarci.
 3. **Solo se dopo la nuova registrazione serve ancora**: `GAS_ASCOLTO_SOGLIA_VERIFICA=0.5` per una prova di un giorno, con `GAS_ASCOLTO_SOGLIA_INTERRUZIONE=0.6` scritto esplicitamente, una variabile per volta, accettando più attivazioni false (misura: 6,6/8,7 all'ora).
 4. **`GAS_VOICE_MAX_TURNI=3` è una decisione dell'operatore**: riaccende i seguiti spenti il 10-11 per le risposte non richieste; l'audio della stanza torna al server e alla trascrizione di Groq (i filtri del seguito restano: niente strumenti, «non per me», 15 s).
 5. Modello italiano `ehi_jarvis_it`: solo dopo averne addestrato una verifica della voce sua.
 
 Review: #1066-S APPROVATO e #1067-S APPROVATO CON RISERVE (R-1067S-1 BASSA: l'ordine «tasto prima di tutto» in main non ha un test) per le note del bot e della verifica esterna su #555. #1059-S APPROVATO CON RISERVE (R-1059S-1/2 corrette), #1060-S APPROVATO; #1062-S APPROVATO CON RISERVE (R-1062S-1 MEDIA: stallo del gestore del segnale, corretta; R-1062S-2/3/4 corrette o dichiarate), #1063-S APPROVATO.
 
-Test: tests/test_unit_voce_ascolto.py 456 passed (prima 438).
+Note del bot e della verifica esterna su d1b02482 chiuse in 6234332a (review #1069-S APPROVATO): tasto scartato scritto nel log, test dell'ordine del tasto in main (chiude R-1067S-1), test del microfono che finisce.
+
+Test: tests/test_unit_voce_ascolto.py 459 passed (prima 438).
 
 ## Anomalie
 
