@@ -1,76 +1,131 @@
 # HANDOFF — Dossier di fine sessione
 
-**Sessione:** 2026-12-24 — testo principale, invio gratuito per la prova, CLAUDE.md allineato alla regola 6 (chat CRM, solo documenti)
+**Sessione:** 2026-12-24 — Affidabilità dell'ascolto, fetta (d): trascrizioni in un file locale (sotto-chat voce di M1)
 
 ---
 
 ## §0 DECISIONI UMANE RICHIESTE
 
-1. **Backup delle chat di WhatsApp** sull'iPhone attivo prima della prova dell'invio automatico (decisione 40).
-2. **Tailscale** su Mac e iPhone per la dashboard dal telefono.
-3. **Accettazione scritta del rischio della C** prima del primo invio vero (decisione 40).
-4. Merge di questa PR secondo CLAUDE.md §10 (solo documenti; la riga di CLAUDE.md è tolta da qui e va in una PR a parte che mergia l'operatore).
+1. Merge di questa PR: l'operatore la guarda prima del merge (M1, 24-12).
+2. Dopo il merge sul Mac: `git pull` in `~/Gas`, `GAS_VOCE_LOG_TRASCRIZIONE=1` nel `.env`, riavvio del server voce.
 
 ---
 
 ## §1 SCOPE & ESITO FETTE
 
-- **Testo 3 principale** (decisione 39): `FATTA`.
-- **Canale C per la prova** (decisione 40): `FATTA`.
-- **Riga per CLAUDE.md §3** (decisione 41): decisa, in una PR a parte (macchina del bot): `FATTA` (decisione).
-- **Note del bot sulla #553 su 22b57216** (V-1, V-2 BASSE, V-3 COSMETICA): `FATTA`.
-- **Nota COSMETICA del bot sulla #552** e stato dopo la #552: `FATTA`.
+- **(d) Trascrizioni di Groq in `.gas_voce/trascrizioni.log`, a richiesta**: `FATTA`
 
 ---
 
 ## §2 GIT DIFF --STAT (sessione)
 
+BASE = 2fa5eee3 (main).
+
 ```
- reports/bacheca.md                      |  1 +
- reports/crm/decisioni.md                |  6 +++++
- reports/crm/domande.md                  |  2 +-
- reports/crm/proposta_whatsapp_upsell.md | 11 +++++----
- reports/diff_sessione.md                | 11 +++++----
- reports/handoff.md                      | n/d
- reports/lavoro_parallelo.md             |  2 +-
- reports/stato_progetto.md               |  9 ++++----
- reports/ultimo_report.md                | 16 ++++++++-----
+ .claude/agents/memoria_revisore.md |   3 +++
+ modules/voice/server.py            |  58 +++++++++++++++++++++++++++++++++++++++++++++++++++++++++-
+ reports/diff_sessione.md           |  12 ++++++------
+ reports/handoff.md                 | n/d
+ reports/stato_progetto.md          |   1 +
+ reports/ultimo_report.md           |  22 +++++++++++-----------
+ tests/test_unit_voice_server.py    |  93 +++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
 ```
 
-NB: regola «n/d» — il conteggio di `reports/handoff.md` non è misurabile al momento della scrittura; riga di totale tolta. Base: c0446527 (main dopo il merge della #552).
+NB: la riga di `reports/handoff.md` porta `n/d` e la riga di totale è tolta (regola «n/d», 2026-10-24).
 
 ## §3 GIT LOG --ONELINE (sessione)
 
 ```
-95a7f7ca report di fine task dopo il bot sulla #553
-2069b2ba CRM: riga per CLAUDE.md spostata in una PR a parte (macchina del bot); accensione della C solo dopo l'accettazione scritta del rischio; note del bot sulla #553
-22b57216 fine-task: handoff della sessione (testo principale, invio gratuito, CLAUDE.md)
-03eb208d report di fine task: testo principale, invio gratuito, CLAUDE.md
-062dfe12 CRM: testo 3 principale (decisione 39), invio gratuito per la prova (decisione 40), CLAUDE.md §3 allineato alla regola 6 (decisione 41); stato dopo la #552
+c20cd7dc docs(fine-task): report della fetta (d), trascrizioni in un file locale
+71f7557e chore(revisore): memoria review #1064 — APPROVATO CON RISERVE
+0ad3d31a feat(voce): trascrizioni di Groq in un file solo locale, a richiesta (GAS_VOCE_LOG_TRASCRIZIONE)
 ```
 
 NB: il commit di fine-task che contiene questo file non compare in questo log, per costruzione.
 
 ## §4 VERDETTO DEL REVISORE (per commit motore)
 
-nessun diff motore, revisore non richiesto.
+Commit 0ad3d31a (`modules/voice/server.py`, test): review #1061-S, verdetto integrale:
+
+## VERDETTO: APPROVATO CON RISERVE
+
+Review #1061-S. Ho esaminato il diff staged in /tmp/claude-0/-home-user-Gas/bbb95bff-21f7-5fb1-9612-e74ec6e464ca/scratchpad/wttra: branch claude/voce-trascrizioni-locali sopra 2fa5eee3, 2 file, +118/−1. Prima ho letto CLAUDE.md §5, le parti sulla voce di reports/stato_progetto.md e la mia memoria. Il diff non tocca la history, run_turn né il cap delle 10 iterazioni, e non simula output dei tool. Nessun antipattern del Wall of Shame.
+
+**Elementi del diff esaminati**
+- `modules/voice/server.py:122` — `_log_trascrizioni_acceso()`: il default è "" e accetta solo 1/on/si/sì/yes/true. Rischio: che sia acceso di default. Il mio mutante con default "1" viene ucciso da test_trascrizioni_spente_di_default. **ok**
+- `modules/voice/server.py:127` — `scrivi_trascrizione()`. Rischi esaminati:
+  - **§9**: tutto il corpo sta in un try/except Exception. Il warning contiene solo `type(exc).__name__`, e anche il mutante «testo nel warning» viene ucciso. `log` è definito dopo la funzione ma viene risolto quando la funzione gira: ok.
+  - **Tetto**: testo su una riga sola, al massimo 500 caratteri. Il mutante senza tetto viene ucciso.
+  - **Rotazione**: os.replace verso .1 (rename non segue un symlink sulla destinazione). Il mutante senza rotazione viene ucciso.
+  - **Root**: è kernel.root, cioè `Path(...).resolve()`, quindi il file finisce sotto la radice giusta. Con root None si ripiega sulla cartella corrente: va bene solo perché il kernel ha sempre una root.
+  - Esito: **riserva** (vedi R-1061S-1/2/3 sotto).
+- `modules/voice/server.py:1865` — ramo TrascrizioneAllucinata, `exc.testo`. L'attributo esiste: TrascrizioneAllucinata è una sottoclasse senza `__init__` proprio ed eredita `testo` e `motivo` da `modules/voice/stt.py:214` (citazione di contesto). La chiamata non lancia mai eccezioni, quindi il flusso non cambia: `_chiudi_seguito` e `return None` restano come prima. **ok**
+- `modules/voice/server.py:1880` e `modules/voice/server.py:1902` — rami Incerta e ok/vuota. Il server continua a loggare solo il motivo. `self._seguito()` è sola lettura degli header, quindi chiamarlo una volta in più non ha effetti. Il ramo GroqSTTError/OSError non scrive nulla perché lì non c'è testo. **ok**
+- `tests/test_unit_voice_server.py:4895` — il test dal server controlla con caplog a livello INFO che «che ore sono» non compaia nel log. Il mutante «log.info del testo» viene ucciso. **ok**
+
+**Riserve (tutte BASSE, provate con una sonda reale)**
+- **R-1061S-1**: se `trascrizioni.log` esiste già a 644, resta 644 (verificato). `os.open` applica il modo 0o600 solo quando crea il file. Correzione proposta: `os.fchmod(fd, 0o600)` subito dopo l'apertura.
+- **R-1061S-2**: manca O_NOFOLLOW. Un symlink messo al posto del file viene seguito: ho provato a scriverci attraverso e la riga è finita nel bersaglio. Per sfruttarlo serve un attaccante con lo stesso utente, perché la cartella creata è 0700. Correzione proposta: aggiungere `os.O_NOFOLLOW` ai flag.
+- **R-1061S-3**: `mkdir(mode=0o700, exist_ok=True)` non stringe i permessi di una `.gas_voce/` che esiste già con permessi larghi. Va considerato perché la stessa cartella la usano anche ascolto.log e registra_voce.py. Correzione proposta: chmod 0700 best-effort, oppure dichiarare il limite.
+
+**Altre verifiche**
+- `.gas_voce/` era già in .gitignore, alla riga 23, prima di questo diff.
+- Test: i 6 mirati passano; ho rilanciato voice_server + telegram_voce e il risultato è 592 passed, 0 failed.
+- Mutanti miei: 5 su 5 uccisi (acceso di default, testo nel log del server, niente rotazione, niente tetto, testo nel warning).
+- Durante la sonda ho creato `.gas_voce/` nel worktree e poi l'ho rimossa. Il worktree è pulito: restano solo i 2 file staged.
+
+**Rischi esclusi**
+- Comportamento sul Mac (permessi reali di una `.gas_voce/` già creata dall'ascolto, umask di launchd): non verificabile da qui.
+- Gara tra due thread sulla rotazione: non provata. Al peggio si perde una riga.
+- Non ho verificato se i motivi di TrascrizioneIncerta possano mai contenere parlato: dal codice sono stringhe fisse, ma non li ho elencati uno per uno.
+
+Memoria aggiornata (riga #1061-S più una lezione su os.open/O_NOFOLLOW/fchmod), commit 04028de4 in /home/user/Gas/.claude/agents/memoria_revisore.md.
+
+Stesso commit, dopo le correzioni di R-1061S-1/2/3: review #1064-S, verdetto integrale:
+
+## VERDETTO: APPROVATO CON RISERVE
+
+Review #1064-S, delta su #1061-S. Il diff staged in /tmp/claude-0/-home-user-Gas/bbb95bff-21f7-5fb1-9612-e74ec6e464ca/scratchpad/wttra coincide con dtra2.diff (sha256 9e695005…). Il delta non tocca la history, run_turn né il cap delle 10 iterazioni, e non simula output dei tool. Nessun antipattern del Wall of Shame.
+
+**Elementi del diff esaminati**
+- `modules/voice/server.py:136` — chmod 0700 best-effort di `.gas_voce` subito dopo mkdir. Rischio esaminato: rompere il client di ascolto, che scrive `.gas_voce/ascolto.log`. Non lo rompe:
+  - `scripts/voce/installa.sh:153` e `scripts/voce/installa.sh:202` (contesto) fanno già `chmod 700` della stessa cartella;
+  - registra_voce.py fa lo stesso;
+  - server, ascolto e il log StandardOutPath di `scripts/voce/com.gas.ascolto.plist:24` (contesto) girano come LaunchAgent dello stesso utente, e il proprietario con 0700 conserva rwx.
+  - Un OSError viene ignorato.
+  - Il mutante «niente chmod della cartella» viene ucciso. Esito: **ok**
+- `modules/voice/server.py:150` — open con `getattr(os, "O_NOFOLLOW", 0)`. Rischio: symlink al posto del file. Nel test il symlink viene rifiutato, ELOOP finisce nell'except §9 (warning col solo nome del tipo, return False) e il bersaglio resta vuoto. Il mutante «niente O_NOFOLLOW» viene ucciso. Esito: **ok**
+- `modules/voice/server.py:153` — `os.fchmod(fd, 0o600)` prima della write. Rischio: file preesistente a 644. Il test verifica che torni 600. Il mutante «niente fchmod» viene ucciso. Il mutante «fchmod dopo la write» sopravvive, ma è equivalente: lo stato finale è lo stesso. Esito: **ok**
+- `tests/test_unit_voice_server.py:4918` — nuovo test che copre file 644→600, cartella 755→700 e symlink rifiutato col bersaglio intatto. Esito: **ok**
+
+**Riserva (BASSA)**
+- **R-1064S-1**: O_NOFOLLOW protegge solo l'ultimo componente del percorso. Se `.gas_voce` stessa fosse un symlink, mkdir con exist_ok, chmod e open lo seguirebbero. Per sfruttarlo serve un attaccante con lo stesso utente. Basta dichiararla.
+
+**Test e mutanti**
+- «trascrizion»: 7 passati.
+- tests/test_unit_voice_server.py intera: 362 passati, 0 falliti.
+- Mutanti chiesti: 3 su 3 uccisi.
+
+**Rischi esclusi**
+- Permessi e umask reali sul Mac, e un `.gas_voce` già esistente lì con un proprietario diverso: non verificabili da qui.
+- Comportamento dove O_NOFOLLOW manca (getattr restituisce 0): solo Windows, non provato.
+
+**Memoria: NON committata, serve un tuo passo.** Ho aggiunto nel worktree, in /tmp/claude-0/-home-user-Gas/bbb95bff-21f7-5fb1-9612-e74ec6e464ca/scratchpad/wttra/.claude/agents/memoria_revisore.md, la riga #1061-S con la sua lezione, presa dal commit 04028de4, e la riga #1064-S. Il file è modificato ma non staged. Quando ho lanciato `bash scripts/commit_memoria_revisore.sh` dentro wttra, l'hook del gate di review ha bloccato il comando: il diff staged del motore è ancora senza `.claude/.review_ok`. Non ho creato io il marcatore. Dopo `bash scripts/segna_review_ok.sh` rilancia dentro wttra:
+```
+bash scripts/commit_memoria_revisore.sh
+```
+In alternativa la memoria entra nel commit della fetta. Il commit 04028de4 fatto per errore in /home/user/Gas, sul branch claude/voce-sessione-basse2, resta lì.
 
 ## §5 DELTA TEST DEL MOTORE
 
-Nessuna modifica a gas.py/tests/.
+- `tests/test_unit_voice_server.py`: 362 passed (7 test nuovi, «trascrizion»); voice_server + telegram_voce 592 passed prima delle correzioni di #1064-S.
+- Mutanti del revisore: #1061-S 5 su 5, #1064-S 3 su 3.
 
 ## §6 STATO CI
 
-Run del branch `claude/nifty-galileo-3k7kbm` (PR #553) alla scrittura:
-
-- 22b57216 (primo push della PR #553): handoff-check success, verifica-bot neutral (la PR toccava CLAUDE.md, macchina del bot: verdetto APPROVATO CON RISERVE, V-1 e V-2 BASSE, V-3 COSMETICA), unit-suite in corso alla scrittura.
-- Commit successivi (CLAUDE.md tolto dalla PR) e commit di fine-task (questo handoff): run non ancora disponibili alla scrittura.
-- Prima: PR #552 su cef3b5b2, tutto verde, mergiata in c0446527.
+Nessuna run sul ramo alla scrittura dell'handoff (primo push con il commit di fine-task).
 
 ## §7 RISERVE APERTE
 
-- Bot sulla #552 su cef3b5b2: V-1 COSMETICA (§1 punto 2 della proposta) — corretta in questa PR.
-- Bot sulla #550: V-1 BASSA (CLAUDE.md §3 non allineato alla regola 6) — sì dell'operatore (decisione 41); la riga va in una PR a parte che mergia l'operatore.
-- Bot sulla #553 su 22b57216: V-1 BASSA (accettazione scritta del rischio della C), V-2 BASSA (fonti sulla prova non allineate), V-3 COSMETICA (citazione nella decisione 39) — corrette in questa PR.
-- Bot sulla #551 su f818029d: V-3 COSMETICA (maiuscola dopo «!» nel testo 1) annotata per la fetta dell'invio.
-- Restano quelle nello stato (V-1 BASSA della #539 sull'handoff di allora, R-1068CRM-1, R-1069CRM-1/2, V-1 BASSA e V-3 COSMETICA del bot sulla #533, V-2 COSMETICA della #493: stato oltre le 100 righe).
+- R-1064S-1 BASSA: una `.gas_voce` che fosse essa stessa un symlink verrebbe seguita (serve un attaccante con lo stesso utente).
+- Non verificato sul Mac (permessi e umask reali).
