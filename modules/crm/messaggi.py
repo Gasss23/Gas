@@ -7,8 +7,9 @@ fisso non manda nulla a nessuno, costa zero e non inventa numeri.
 Regole dei testi (anche per chi li modificherà):
   * mai promettere guadagni futuri: si citano solo i risultati GIÀ ottenuti dal cliente,
     seguiti dalla nota sul rischio (`GAS_CRM_NOTA_RISCHIO`, vuota = niente nota);
-  * niente urgenza finta («ultimi posti», «solo oggi»): il livello 3 è più DIRETTO
-    (chiede una chiamata), non più ingannevole;
+  * niente urgenza finta («ultimi posti», «solo oggi»): nei testi più insistenti si chiede
+    di più (una chiamata), mai con l'inganno; nel «servizio nuovo» i tre livelli sono i testi
+    approvati dall'operatore (decisioni 37 e 39), dal più diretto al più morbido;
   * sempre la riga per dire STOP: chi la scrive non riceve più nulla (il motore lo
     rispetta, vedi `opt_out`).
 """
@@ -25,19 +26,27 @@ NOTA_RISCHIO_DEFAULT = "I risultati passati non garantiscono quelli futuri."
 RIGA_STOP = "Se preferisci non ricevere più proposte, rispondi STOP."
 
 # {tipo: {livello: testo}}. Segnaposto: {nome} {periodo} («a ottobre» / «questo mese»)
-# {risultato} («hai chiuso a +1.234 €» / «sei già a +1.234 €») {profitto} («+1.234 €»)
-# {servizio_nuovo} {servizio_attuale} {aumento}
+# {Periodo} (lo stesso con la maiuscola, dopo un punto) {risultato} («hai chiuso a +1.234 €» /
+# «sei già a +1.234 €») {profitto} («+1.234 €») {servizio_nuovo} {servizio_attuale} {aumento}
 _TESTI: Dict[str, Dict[int, str]] = {
+    # Testi APPROVATI dall'operatore (decisioni 37 e 39 del 23/24-12, `reports/crm/decisioni.md`):
+    # livello 1 = il suo testo (il principale), 2 e 3 = i due di riserva. Il servizio non si
+    # nomina («Oro» da solo non dice niente al cliente): quale servizio proporre lo dice la lista
+    # da approvare. Cambiarli = nuova approvazione e nuova VERSIONE_TESTI_APPROVATI.
     "cross_sell": {
-        1: ("Ciao {nome}! 👋 Complimenti: {periodo} con {servizio_attuale} {risultato}. "
-            "Visto che ti stai trovando bene, ti va se ti racconto in 5 minuti come funziona "
-            "anche {servizio_nuovo}? È il modo più semplice per diversificare."),
-        2: ("Ciao {nome}, ti riscrivo perché {periodo} {risultato} 💪 Secondo me è il "
-            "momento giusto per affiancare {servizio_nuovo} a {servizio_attuale}: ti preparo "
-            "un riepilogo con capitale di partenza e come lavora. Te lo mando qui?"),
-        3: ("{nome}, ti rubo un minuto: i tuoi numeri parlano chiaro ({profitto} {periodo}). "
-            "Ci sentiamo 10 minuti questa settimana per capire se {servizio_nuovo} fa per te? "
-            "Dimmi tu giorno e ora e ti chiamo io."),
+        1: ("Ciao {nome}, come stai? Ho visto che {periodo} {risultato}: bene, sono contento! "
+            "Ascolta, c'è una nuova opportunità di mercato che si sta rivelando veramente molto "
+            "interessante. Ti va se te ne parlo? Ti spiego tutto, costi e rischi compresi."),
+        2: ("Ciao {nome}! {Periodo} {risultato}: bel lavoro, e il merito è anche tuo che ci "
+            "hai creduto dall'inizio. Ti scrivo per una cosa precisa: c'è un servizio tutto "
+            "nuovo di cui volevo parlarti di persona, visto che seguo il tuo conto da vicino. "
+            "Non ti chiedo di decidere niente: ti mando una pagina con come funziona, quanto "
+            "serve per partire, costi e rischi, e la guardi quando vuoi. Te la mando?"),
+        3: ("Ciao {nome}, ti faccio una domanda veloce, così capisco se ha senso parlartene: "
+            "preferisci tenere tutto com'è o ti interessa affiancare qualcosa a quello che hai "
+            "già? Te lo chiedo perché {periodo} {risultato} e c'è un servizio tutto nuovo che "
+            "vorrei raccontarti, con costi e rischi. Rispondimi anche con una parola e ti dico "
+            "come funziona, senza impegno."),
     },
     "aumento_capitale": {
         1: ("Ciao {nome}! 🚀 Con {servizio_attuale} {periodo} {risultato}. Hai mai pensato "
@@ -77,6 +86,28 @@ _TESTI_NEUTRI: Dict[str, str] = {
 }
 
 
+# Modelli che l'operatore ha approvato per la lista (decisione 33: in lista vanno solo i
+# messaggi nati da un modello approvato; quelli riscritti o corretti si approvano uno per uno
+# nella scheda). La versione cambia quando cambiano i testi: le proposte nate con i testi di
+# prima non risultano più approvate e restano fuori dalla lista.
+VERSIONE_TESTI_APPROVATI = "d39"
+MODELLI_APPROVATI: frozenset = frozenset(
+    f"cross_sell:{liv}:{VERSIONE_TESTI_APPROVATI}" for liv in (1, 2, 3))
+
+
+def modello_di(tipo: str, livello: int, profitto_cents: int) -> str:
+    """Nome del modello che `componi` usa con questi argomenti: «cross_sell:1:d39» per i testi
+    approvati, «referral:2:v1» per gli altri con un risultato, «referral:neutro:v1» per i
+    neutri. Lo store lo salva sulla proposta; un testo riscritto lo perde."""
+    if tipo not in _TESTI:
+        raise KeyError(tipo)
+    if profitto_cents <= 0:
+        return f"{tipo}:neutro:v1"
+    liv = min(max(int(livello), 1), 3)
+    versione = VERSIONE_TESTI_APPROVATI if tipo == "cross_sell" else "v1"
+    return f"{tipo}:{liv}:{versione}"
+
+
 def nota_rischio() -> str:
     """Nota sul rischio in coda ai messaggi con numeri. Variabile assente → default;
     variabile presente ma vuota → nessuna nota (scelta esplicita dell'operatore)."""
@@ -114,9 +145,11 @@ def componi(tipo: str, livello: int, nome: str, mese_label: str, profitto_cents:
         )
         return f"{corpo}\n\n{RIGA_STOP}"
     profitto = "+" + formatta_euro_tondo(profitto_cents)
+    per = periodo(mese_label, mese_in_corso)
     corpo = modello.format(
         nome=nome_breve(nome) or "ciao",
-        periodo=periodo(mese_label, mese_in_corso),
+        periodo=per,
+        Periodo=per[:1].upper() + per[1:],
         risultato=("sei già a " if mese_in_corso else "hai chiuso a ") + profitto,
         profitto=profitto,
         servizio_nuovo=servizio_nuovo or "un nuovo servizio",
