@@ -121,6 +121,7 @@
 
 ## PR aperte
 
+- **ramo `claude/voce-trascrizioni-locali`** (sotto-chat voce di M1, 24-12): fetta (d) dell'affidabilità dell'ascolto. Con `GAS_VOCE_LOG_TRASCRIZIONE=1` le trascrizioni di Groq vanno in `.gas_voce/trascrizioni.log` (600, niente symlink, cartella 700, rotazione 2 MB), spento di default; nel log del server resta solo il motivo. Review #1061-S e #1064-S; R-1064S-1 BASSA (una `.gas_voce` che fosse un symlink verrebbe seguita: serve un attaccante con lo stesso utente).
 - **#542**: aperta su GitHub (verificato via API il 22-12), di un'altra chat; dettagli nel suo ramo. #534, #543, #545 e #546 mergiate (vedi «Su main»).
 - **#413** (codex) sito TradeGasFX, solo documenti, ferma da novembre.
 
