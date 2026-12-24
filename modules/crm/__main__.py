@@ -18,6 +18,17 @@ Comandi:
   deal-importa [FILE.json]       broker e deal in blocco (JSON, da file o dallo standard input;
                                  tutto o niente; rilanciato non crea doppioni)
   deal-elenco                    broker, deal e quanti clienti ci sono sopra
+  lista-prepara                  lista dei messaggi da approvare (solo nomi e proposte)
+  lista-mostra [ID]              la lista (l'ultima aperta se manca l'ID) con gli esiti
+  lista-togli ID PROPOSTA        «Modifica»: toglie una persona dalla lista da approvare
+  lista-approva ID               «Va bene» dell'operatore
+  lista-annulla ID               «Non va bene»: la lista non parte
+  lista-invia ID [--max N] [--attendi]
+                                 manda la lista approvata da WhatsApp sul Mac (canale C, solo
+                                 con GAS_CRM_WHATSAPP_AUTO=1, dopo l'accettazione del rischio);
+                                 --attendi: fuori orario o al tetto aspetta e riprende da solo
+  invio-stop / invio-riprendi    stop di emergenza dell'invio (e come toglierlo)
+  invio-prova --telefono +39…    prova del canale sul numero dell'operatore
 
 Il DB vero è `.gas_memory_crm.db` nella cartella di Gas: un file SOLO del CRM, separato
 dalla memoria (decisione dell'operatore 2026-11-17), col prefisso che il cancello rende
@@ -512,6 +523,92 @@ def cmd_deal_elenco(a: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_lista_prepara(a: argparse.Namespace) -> int:
+    from modules.crm import invio
+    st = _store(a.demo)
+    esito = invio.prepara_lista(st)
+    print(invio.testo_lista(st, esito["id"]))
+    if esito["escluse"]:
+        print(f"Escluse: {len(esito['escluse'])} proposte (motivo nella scheda del CRM).")
+    print(f"Per approvarla: lista-approva {esito['id']}. Per togliere qualcuno: "
+          f"lista-togli {esito['id']} NUMERO_PROPOSTA.")
+    return 0
+
+
+def cmd_lista_mostra(a: argparse.Namespace) -> int:
+    from modules.crm import invio
+    st = _store(a.demo)
+    lid = a.id
+    if lid is None:
+        ultima = st.ultima_lista()
+        if ultima is None:
+            print("Nessuna lista aperta.")
+            return 0
+        lid = int(ultima["id"])
+    print(invio.testo_lista(st, lid))
+    return 0
+
+
+def cmd_lista_togli(a: argparse.Namespace) -> int:
+    from modules.crm import invio
+    st = _store(a.demo)
+    st.togli_da_lista(a.id, a.proposta)
+    print(invio.testo_lista(st, a.id))
+    return 0
+
+
+def cmd_lista_approva(a: argparse.Namespace) -> int:
+    st = _store(a.demo)
+    st.approva_lista(a.id)
+    print(f"Lista #{a.id} approvata. Si manda con: lista-invia {a.id}")
+    return 0
+
+
+def cmd_lista_annulla(a: argparse.Namespace) -> int:
+    st = _store(a.demo)
+    st.annulla_lista(a.id)
+    print(f"Lista #{a.id} annullata: non parte nessun altro messaggio (un invio in corso si "
+          "ferma prima del prossimo).")
+    return 0
+
+
+def cmd_lista_invia(a: argparse.Namespace) -> int:
+    from modules.crm import invio
+    st = _store(a.demo)
+    canale = invio.CanaleWhatsAppMac()
+    if a.attendi:
+        esito = invio.invia_lista_fino_in_fondo(st, a.id, canale, max_messaggi=a.max)
+    else:
+        esito = invio.invia_lista(st, a.id, canale, max_messaggi=a.max)
+    print(esito.riassunto())
+    print(invio.testo_lista(st, a.id))
+    return 1 if esito.errore else 0
+
+
+def cmd_invio_stop(a: argparse.Namespace) -> int:
+    from modules.crm import invio
+    invio.accendi_stop(_store(a.demo))
+    print("Stop di emergenza ACCESO: l'invio si ferma prima del prossimo messaggio. "
+          "Per toglierlo: invio-riprendi")
+    return 0
+
+
+def cmd_invio_riprendi(a: argparse.Namespace) -> int:
+    from modules.crm import invio
+    tolto = invio.spegni_stop(_store(a.demo))
+    print("Stop di emergenza tolto." if tolto else "Lo stop di emergenza non era acceso.")
+    return 0
+
+
+def cmd_invio_prova(a: argparse.Namespace) -> int:
+    from modules.crm import invio
+    tel = normalizza_telefono(a.telefono)
+    if not tel:
+        raise ErroreCRM("numero non valido")
+    print(invio.prova(invio.CanaleWhatsAppMac(), tel, stop=invio.stop_acceso(_store(a.demo))))
+    return 0
+
+
 def parser() -> argparse.ArgumentParser:
     p = argparse.ArgumentParser(prog="python -m modules.crm", description="CRM clienti di Gas")
     sub = p.add_subparsers(dest="comando", required=True)
@@ -572,6 +669,25 @@ def parser() -> argparse.ArgumentParser:
     sp = nuovo("deal-importa", cmd_deal_importa, "broker e deal in blocco da JSON (tutto o niente)")
     sp.add_argument("file", nargs="?", help="file JSON; senza, o con -, legge lo standard input")
     nuovo("deal-elenco", cmd_deal_elenco, "broker, deal e clienti sopra")
+    nuovo("lista-prepara", cmd_lista_prepara, "lista dei messaggi da approvare")
+    sp = nuovo("lista-mostra", cmd_lista_mostra, "mostra una lista e i suoi esiti")
+    sp.add_argument("id", type=int, nargs="?")
+    sp = nuovo("lista-togli", cmd_lista_togli, "toglie una persona dalla lista da approvare")
+    sp.add_argument("id", type=int)
+    sp.add_argument("proposta", type=int)
+    sp = nuovo("lista-approva", cmd_lista_approva, "approva la lista («Va bene»)")
+    sp.add_argument("id", type=int)
+    sp = nuovo("lista-annulla", cmd_lista_annulla, "annulla la lista («Non va bene»)")
+    sp.add_argument("id", type=int)
+    sp = nuovo("lista-invia", cmd_lista_invia, "manda la lista approvata (canale C)")
+    sp.add_argument("id", type=int)
+    sp.add_argument("--max", type=int, default=None, help="al massimo N messaggi in questo giro")
+    sp.add_argument("--attendi", action="store_true",
+                    help="fuori orario o al tetto anti-blocco aspetta e riprende da solo")
+    nuovo("invio-stop", cmd_invio_stop, "stop di emergenza dell'invio")
+    nuovo("invio-riprendi", cmd_invio_riprendi, "toglie lo stop di emergenza")
+    sp = nuovo("invio-prova", cmd_invio_prova, "prova del canale sul numero dell'operatore")
+    sp.add_argument("--telefono", required=True)
     sp = nuovo("import", cmd_import, "importa movimenti da CSV")
     sp.add_argument("file")
     sp.add_argument("--forza", action="store_true",

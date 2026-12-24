@@ -1,0 +1,433 @@
+"""Lista da approvare e invio automatico dei messaggi WhatsApp dal Mac (canale C).
+
+Decisioni dell'operatore (`reports/crm/decisioni.md`): 29 (Gas manda da solo, l'operatore dà
+un solo ok sulla lista), 30 (solo quelli che servono), 32 (Va bene / Non va bene / Modifica),
+33 (nella lista solo nome e proposta; solo testi nati da un modello approvato), 37-39 (testi
+approvati, il 3 è il principale), 40 (per la prova il canale C, gratis: Gas comanda l'app di
+WhatsApp sul Mac e preme Invio; si ACCENDE solo dopo l'accettazione scritta del rischio di
+blocco del numero).
+
+Cosa garantisce questo modulo, e i test lo provano:
+  * niente parte senza una lista APPROVATA, e solo le righe di quella lista; lo stato della
+    lista si rilegge prima di ogni messaggio, così un «Non va bene» dato durante l'invio
+    ferma i messaggi successivi (R-1087CRM-1);
+  * niente parte con l'interruttore spento: `GAS_CRM_WHATSAPP_AUTO=1` nel `.env` del Mac, da
+    mettere SOLO dopo l'accettazione scritta del rischio (decisione 40);
+  * niente parte fuori orario (`GAS_CRM_INVIO_ORE`, default 9-20) né con lo stop di emergenza
+    acceso (file `.gas_crm_invio_stop` accanto al database, comando `invio-stop`);
+  * un testo cambiato dopo l'ok non parte (impronta SHA-256 salvata nella lista e
+    ricontrollata dallo store nella stessa transazione che segna l'invio, R-1087CRM-3);
+  * STOP, consenso, numero e tetto anti-blocco li ricontrolla lo store, nella transazione che
+    segna l'invio, PRIMA di premere Invio (meglio un «inviata» senza messaggio, che si vede
+    nella lista come errore, che un messaggio mandato due volte);
+  * pausa variabile tra un messaggio e l'altro (scaglioni, decisione 4);
+  * al primo errore del canale ci si ferma: niente raffiche alla cieca.
+
+Limite dichiarato del canale C (R-1087CRM-5): dopo Invio non si legge la chat, quindi
+«inviata» vuol dire soltanto «Invio premuto con WhatsApp in primo piano», non «consegnato» e
+nemmeno «chat giusta». Un numero che non è su WhatsApp apre un avviso al posto della chat:
+ci si aspetta che Invio chiuda l'avviso senza mandare niente, con la riga che risulta lo
+stesso «inviata» (da verificare alla prima prova con l'invio acceso). Come si
+comporta davvero l'app si vede con `invio-prova` a invio spento (apre e basta), sul numero
+dell'operatore e su un numero finto `+39000…`.
+"""
+from __future__ import annotations
+
+import hashlib
+import logging
+import os
+import random
+import re
+import subprocess
+import sys
+import time
+from dataclasses import dataclass, field
+from datetime import datetime
+from pathlib import Path
+from typing import Any, Callable, Dict, List, Optional, Tuple
+from urllib.parse import quote
+
+from modules.crm import motore
+from modules.crm.messaggi import MODELLI_APPROVATI
+from modules.crm.store import CRMStore, ErroreCRM
+
+log = logging.getLogger(__name__)
+
+APP_WHATSAPP = Path("/Applications/WhatsApp.app")
+FILE_STOP = ".gas_crm_invio_stop"
+CANALE_MAC = "whatsapp_mac"
+TESTO_PROVA = ("Prova di Gas: questo è un messaggio automatico di prova del CRM. "
+               "Puoi ignorarlo.")
+
+# Premi Invio SOLO se in primo piano c'è davvero WhatsApp: un Invio finito in un'altra app
+# potrebbe fare qualunque cosa. Errore 7001 = non in primo piano (letto da `CanaleWhatsAppMac`).
+_SCRIPT_INVIO = """tell application "WhatsApp" to activate
+delay 1
+tell application "System Events"
+    set primo to name of first application process whose frontmost is true
+    if primo is not "WhatsApp" then error "WhatsApp non in primo piano: " & primo number 7001
+    key code 36
+end tell"""
+
+
+class ErroreInvio(Exception):
+    """Il canale non ha potuto mandare il messaggio: il messaggio è per l'operatore."""
+
+
+def impronta(testo: str) -> str:
+    return hashlib.sha256((testo or "").encode("utf-8")).hexdigest()
+
+
+def interruttore_acceso() -> bool:
+    """Canale C acceso? Solo con `GAS_CRM_WHATSAPP_AUTO=1` (decisione 40)."""
+    return os.environ.get("GAS_CRM_WHATSAPP_AUTO", "").strip() == "1"
+
+
+def ore_invio() -> Tuple[int, int]:
+    """Fascia oraria degli invii, `GAS_CRM_INVIO_ORE` «9-20» (dalle 9:00 alle 19:59). Valore
+    sbagliato → default con un avviso nel log, mai un crash (§9)."""
+    grezzo = os.environ.get("GAS_CRM_INVIO_ORE", "").strip()
+    if grezzo:
+        m = re.fullmatch(r"([0-9]{1,2})-([0-9]{1,2})", grezzo)
+        if m and 0 <= int(m.group(1)) < int(m.group(2)) <= 24:
+            return int(m.group(1)), int(m.group(2))
+        log.warning("CRM: GAS_CRM_INVIO_ORE=%r non valido: uso 9-20", grezzo)
+    return 9, 20
+
+
+def pause_invio() -> Tuple[int, int]:
+    """Pausa tra due messaggi, in secondi: `GAS_CRM_INVIO_PAUSA` «45-120» (minimo 20)."""
+    grezzo = os.environ.get("GAS_CRM_INVIO_PAUSA", "").strip()
+    if grezzo:
+        m = re.fullmatch(r"([0-9]{1,4})-([0-9]{1,4})", grezzo)
+        if m and 20 <= int(m.group(1)) <= int(m.group(2)) <= 3600:
+            return int(m.group(1)), int(m.group(2))
+        log.warning("CRM: GAS_CRM_INVIO_PAUSA=%r non valido: uso 45-120", grezzo)
+    return 45, 120
+
+
+def file_stop(store: CRMStore) -> Path:
+    return store.db_path.parent / FILE_STOP
+
+
+def stop_acceso(store: CRMStore) -> bool:
+    return file_stop(store).exists()
+
+
+def accendi_stop(store: CRMStore) -> Path:
+    """Tasto di emergenza: l'invio in corso si ferma prima del messaggio successivo."""
+    f = file_stop(store)
+    try:
+        f.write_text("stop dell'invio automatico del CRM\n", encoding="utf-8")
+    except OSError as e:
+        raise ErroreCRM(f"stop non acceso, file non scrivibile ({e.strerror or e})") from None
+    return f
+
+
+def spegni_stop(store: CRMStore) -> bool:
+    f = file_stop(store)
+    try:
+        if f.exists():
+            f.unlink()
+            return True
+    except OSError as e:
+        raise ErroreCRM(f"stop non tolto, file non cancellabile ({e.strerror or e})") from None
+    return False
+
+
+def numero_valido(telefono: Any) -> bool:
+    return isinstance(telefono, str) and re.fullmatch(r"\+[0-9]{8,15}", telefono) is not None
+
+
+# ---------------------------------------------------------------------- canale C
+
+
+class CanaleWhatsAppMac:
+    """Apre la chat in WhatsApp per Mac col testo già scritto (`whatsapp://send`) e, se
+    richiesto, preme Invio con AppleScript. Serve il permesso «Accessibilità» per l'app che
+    lancia il comando (Impostazioni di Sistema → Privacy e sicurezza → Accessibilità)."""
+
+    nome = CANALE_MAC
+
+    def __init__(self, esegui: Optional[Callable[..., Any]] = None,
+                 dormi: Callable[[float], None] = time.sleep,
+                 app: Path = APP_WHATSAPP, attesa_apertura: float = 6.0,
+                 piattaforma: Optional[str] = None) -> None:
+        self._esegui = esegui or (lambda cmd: subprocess.run(
+            cmd, capture_output=True, text=True, timeout=60, check=False))
+        self._dormi = dormi
+        self.app = app
+        self.attesa_apertura = attesa_apertura
+        self._piattaforma = piattaforma or sys.platform
+
+    def controlla(self) -> None:
+        if self._piattaforma != "darwin":
+            raise ErroreInvio("l'invio con WhatsApp funziona solo sul Mac")
+        if not self.app.exists():
+            raise ErroreInvio(f"WhatsApp non è installato in {self.app}")
+
+    def _lancia(self, cmd: List[str], cosa: str) -> Any:
+        """Lancia un comando; un comando che non parte o non finisce (per esempio osascript
+        fermo sulla richiesta di permesso di macOS) diventa ErroreInvio, mai un traceback."""
+        try:
+            return self._esegui(cmd)
+        except subprocess.TimeoutExpired:
+            raise ErroreInvio(f"{cosa}: nessuna risposta entro 60 secondi (macOS chiede un "
+                              "permesso? Guarda lo schermo del Mac)") from None
+        except (OSError, subprocess.SubprocessError) as e:
+            raise ErroreInvio(f"{cosa}: comando non partito ({type(e).__name__})") from None
+
+    def apri(self, telefono: str, testo: str) -> None:
+        """Apre la chat col messaggio scritto, SENZA premere Invio."""
+        if not numero_valido(telefono):
+            raise ErroreInvio("numero non valido (serve il formato +39…)")
+        self.controlla()
+        url = f"whatsapp://send?phone={telefono[1:]}&text={quote(testo, safe='')}"
+        r = self._lancia(["open", "-a", str(self.app), url], "apertura di WhatsApp")
+        if getattr(r, "returncode", 1) != 0:
+            raise ErroreInvio("WhatsApp non si è aperto sulla chat")
+        self._dormi(self.attesa_apertura)
+
+    def premi_invio(self) -> None:
+        r = self._lancia(["osascript", "-e", _SCRIPT_INVIO], "Invio NON premuto")
+        if getattr(r, "returncode", 1) == 0:
+            return
+        err = str(getattr(r, "stderr", "") or "")
+        if "7001" in err or "primo piano" in err:
+            raise ErroreInvio("WhatsApp non era in primo piano: Invio NON premuto")
+        if "1002" in err or "1743" in err or "assistive" in err.lower() or "not allowed" in err.lower():
+            raise ErroreInvio("manca il permesso «Accessibilità» (Impostazioni di Sistema → Privacy "
+                              "e sicurezza → Accessibilità): Invio NON premuto")
+        raise ErroreInvio("Invio non premuto: AppleScript ha dato errore")
+
+    def invia(self, telefono: str, testo: str) -> None:
+        self.apri(telefono, testo)
+        self.premi_invio()
+
+
+# ---------------------------------------------------------------------- lista
+
+
+def _descrizione(store: CRMStore, p: Dict[str, Any]) -> str:
+    """«Mario Rossi — nuovo servizio: Copy Gestito»: solo nome e proposta (decisione 33)."""
+    c = store.cliente(int(p["cliente_id"])) or {}
+    nome = str(c.get("nome") or f"cliente #{p['cliente_id']}")
+    servizio = None
+    if p.get("servizio_id"):
+        s = next((x for x in store.servizi() if int(x["id"]) == int(p["servizio_id"])), None)
+        servizio = str(s["nome"]) if s else None
+    tipo = {"cross_sell": "nuovo servizio", "aumento_capitale": "aumento di capitale",
+            "referral": "presentazione di un amico"}.get(str(p["tipo"]), str(p["tipo"]))
+    return f"{nome} — {tipo}" + (f": {servizio}" if servizio else "")
+
+
+def candidate(store: CRMStore) -> Tuple[List[Dict[str, Any]], Dict[int, str]]:
+    """Proposte da approvare che possono andare in lista, e le escluse col motivo."""
+    dentro: List[Dict[str, Any]] = []
+    fuori: Dict[int, str] = {}
+    for p in store.proposte():
+        if p["stato"] != "da_approvare":
+            continue
+        pid = int(p["id"])
+        if p.get("modello") not in MODELLI_APPROVATI:
+            fuori[pid] = "testo non nato da un modello approvato: si approva nella scheda"
+            continue
+        c = store.cliente(int(p["cliente_id"])) or {}
+        motivo = motore.motivo_non_contattabile(c) if c else "cliente inesistente"
+        if motivo:
+            fuori[pid] = motivo
+            continue
+        dentro.append(p)
+    return dentro, fuori
+
+
+def prepara_lista(store: CRMStore) -> Dict[str, Any]:
+    """Crea la lista da approvare con le proposte pronte. Ritorna {"id", "righe", "escluse"}.
+    Solleva ErroreCRM se non c'è niente da mettere in lista."""
+    dentro, fuori = candidate(store)
+    if not dentro:
+        raise ErroreCRM("nessun messaggio pronto per la lista"
+                        + (f" ({len(fuori)} proposte escluse)" if fuori else ""))
+    lid = store.crea_lista([(int(p["id"]), impronta(str(p["messaggio"]))) for p in dentro])
+    return {"id": lid, "righe": [_descrizione(store, p) for p in dentro], "escluse": fuori}
+
+
+def testo_lista(store: CRMStore, lista_id: int) -> str:
+    """Testo della lista per l'operatore (Telegram o chat): numero della lista, nomi e
+    proposte. Niente telefoni, niente cifre, niente testo dei messaggi (decisione 33)."""
+    l = store.lista(int(lista_id))
+    if l is None:
+        return "Lista inesistente."
+    righe = store.righe_lista(int(lista_id))
+    stato = {"da_approvare": "da approvare", "approvata": "approvata", "chiusa": "chiusa",
+             "annullata": "annullata"}[str(l["stato"])]
+    out = [f"Lista #{l['id']} ({stato}): {len(righe)} messaggi"]
+    for i, r in enumerate(righe, 1):
+        p = store.proposta(int(r["proposta_id"])) or {}
+        desc = _descrizione(store, p) if p else f"proposta #{r['proposta_id']}"
+        esito = f" — {r['esito']}" + (f" ({r['nota']})" if r.get("nota") else "") if r.get("esito") else ""
+        out.append(f"{i}. {desc} [proposta #{r['proposta_id']}]{esito}")
+    return "\n".join(out)
+
+
+# ---------------------------------------------------------------------- invio
+
+
+@dataclass
+class EsitoInvio:
+    inviate: List[int] = field(default_factory=list)
+    saltate: Dict[int, str] = field(default_factory=dict)
+    errore: Optional[str] = None       # perché ci si è fermati prima della fine
+    finita: bool = False               # tutte le righe hanno un esito: lista chiusa
+    attesa: bool = False               # fermo che passa col tempo (orario, tetto anti-blocco)
+
+    def riassunto(self) -> str:
+        parti = [f"{len(self.inviate)} inviati"]
+        if self.saltate:
+            parti.append(f"{len(self.saltate)} saltati")
+        testo = ", ".join(parti)
+        if self.errore:
+            testo += f". FERMO: {self.errore}"
+        elif self.finita:
+            testo += ". Lista finita."
+        return testo
+
+
+def invia_lista(store: CRMStore, lista_id: int, canale: Any,
+                regole: Optional[motore.Regole] = None,
+                adesso: Callable[[], datetime] = lambda: datetime.now().astimezone(),
+                dormi: Callable[[float], None] = time.sleep,
+                casuale: Callable[[int, int], int] = random.randint,
+                max_messaggi: Optional[int] = None) -> EsitoInvio:
+    """Manda i messaggi di una lista APPROVATA, uno alla volta, con le pause. Rilanciata,
+    riprende dalle righe senza esito. Non solleva per i singoli messaggi: ritorna l'esito."""
+    esito = EsitoInvio()
+    reg = regole or motore.Regole.da_env()
+    l = store.lista(int(lista_id))
+    if l is None:
+        raise ErroreCRM("lista inesistente")
+    if l["stato"] != "approvata":
+        raise ErroreCRM(f"la lista #{lista_id} è «{l['stato']}»: si manda solo una lista approvata")
+    if not interruttore_acceso():
+        raise ErroreCRM("invio automatico spento: GAS_CRM_WHATSAPP_AUTO=1 va messo solo dopo "
+                        "l'accettazione scritta del rischio di blocco del numero (decisione 40)")
+    try:
+        canale.controlla()
+    except ErroreInvio as e:
+        raise ErroreCRM(str(e)) from None
+    da_fare = [r for r in store.righe_lista(int(lista_id)) if r.get("esito") is None]
+    ore = ore_invio()
+    pmin, pmax = pause_invio()
+    mandati = 0
+    for i, r in enumerate(da_fare):
+        pid = int(r["proposta_id"])
+        adesso_lista = store.lista(int(lista_id))
+        if adesso_lista is None or adesso_lista["stato"] != "approvata":
+            stato = adesso_lista["stato"] if adesso_lista else "sparita"
+            esito.errore = f"la lista è diventata «{stato}» durante l'invio: fermo"
+            return esito
+        if stop_acceso(store):
+            esito.errore = "stop di emergenza acceso (comando invio-riprendi per toglierlo)"
+            return esito
+        ora = adesso()
+        if not ore[0] <= ora.hour < ore[1]:
+            esito.errore = f"fuori dall'orario degli invii ({ore[0]}-{ore[1]})"
+            esito.attesa = True
+            return esito
+        if max_messaggi is not None and mandati >= max_messaggi:
+            esito.errore = f"fatti i {max_messaggi} messaggi chiesti per questo giro"
+            return esito
+        p = store.proposta(pid)
+        motivo = None
+        if p is None or p["stato"] != "da_approvare":
+            motivo = "la proposta non è più da approvare"
+        elif impronta(str(p["messaggio"])) != r["impronta"]:
+            motivo = "il testo è cambiato dopo l'ok: si riapprova nella scheda"
+        elif p.get("modello") not in MODELLI_APPROVATI:
+            motivo = "testo non più da modello approvato"
+        else:
+            cli = store.cliente(int(p["cliente_id"])) or {}
+            if not numero_valido(cli.get("telefono")):
+                motivo = "numero di telefono mancante o non valido"
+        if motivo:
+            store.segna_riga_lista(int(lista_id), pid, "saltata", motivo)
+            esito.saltate[pid] = motivo
+            continue
+        try:
+            # STOP, consenso, numero, tetto anti-blocco: dentro la transazione dello store
+            nuova = store.transiziona_proposta(pid, "inviata", autore="sistema", canale=canale.nome,
+                                               tetto_invii=(reg.invii_per_lotto, reg.lotto_minuti),
+                                               impronta_attesa=str(r["impronta"]))
+        except ErroreCRM as e:
+            if "pausa anti-blocco" in str(e):
+                esito.errore = str(e)
+                esito.attesa = True
+                return esito
+            store.segna_riga_lista(int(lista_id), pid, "saltata", str(e))
+            esito.saltate[pid] = str(e)
+            continue
+        cliente = store.cliente(int(nuova["cliente_id"])) or {}
+        try:
+            canale.invia(str(cliente.get("telefono") or ""), str(nuova["messaggio"]))
+        except ErroreInvio as e:
+            store.segna_riga_lista(int(lista_id), pid, "errore", str(e))
+            log.warning("CRM: invio della proposta %s non riuscito: %s", pid, e)
+            esito.errore = f"proposta #{pid}: {e}"
+            return esito
+        store.segna_riga_lista(int(lista_id), pid, "inviata")
+        esito.inviate.append(pid)
+        mandati += 1
+        if i < len(da_fare) - 1:
+            dormi(casuale(pmin, pmax))
+    if all(r.get("esito") for r in store.righe_lista(int(lista_id))):
+        try:
+            store.chiudi_lista(int(lista_id))
+            esito.finita = True
+        except ErroreCRM as e:   # annullata proprio adesso: il riassunto del giro resta
+            esito.errore = f"lista non chiusa: {e}"
+    return esito
+
+
+ATTESA_GIRO_SECONDI = 600          # con --attendi si riprova ogni 10 minuti…
+ATTESA_MAX_SECONDI = 3 * 24 * 3600  # …per al massimo 3 giorni
+
+
+def invia_lista_fino_in_fondo(store: CRMStore, lista_id: int, canale: Any,
+                              dormi: Callable[[float], None] = time.sleep,
+                              avvisa: Callable[[str], None] = print,
+                              **kw: Any) -> EsitoInvio:
+    """Come `invia_lista`, ma quando si ferma per l'orario o per il tetto anti-blocco aspetta
+    e riprende da sé (il «li manda lui man mano» dell'operatore, decisione 38). Si ferma
+    davvero su tutto il resto: stop di emergenza, errore del canale, lista annullata."""
+    totale = EsitoInvio()
+    atteso = 0
+    while True:
+        try:
+            e = invia_lista(store, lista_id, canale, dormi=dormi, **kw)
+        except ErroreCRM as err:
+            totale.errore, totale.attesa = str(err), False
+            return totale
+        totale.inviate += e.inviate
+        totale.saltate.update(e.saltate)
+        totale.errore, totale.finita, totale.attesa = e.errore, e.finita, e.attesa
+        if not e.attesa or atteso >= ATTESA_MAX_SECONDI:
+            return totale
+        avvisa(f"{e.riassunto()} Riprovo tra {ATTESA_GIRO_SECONDI // 60} minuti.")
+        dormi(ATTESA_GIRO_SECONDI)
+        atteso += ATTESA_GIRO_SECONDI
+
+
+def prova(canale: Any, telefono: str, stop: bool = False) -> str:
+    """Prova del canale sul numero dell'operatore. Interruttore spento o stop di emergenza
+    acceso: apre solo la chat col testo di prova, senza Invio (nessun rischio). Acceso:
+    preme anche Invio."""
+    try:
+        if stop or not interruttore_acceso():
+            canale.apri(telefono, TESTO_PROVA)
+            perche = ("lo stop di emergenza è acceso (invio-riprendi)" if stop
+                      else "l'invio automatico è spento (GAS_CRM_WHATSAPP_AUTO)")
+            return f"Chat aperta col testo di prova. Invio NON premuto: {perche}."
+        canale.invia(telefono, TESTO_PROVA)
+        return "Messaggio di prova mandato: controlla WhatsApp."
+    except ErroreInvio as e:
+        raise ErroreCRM(str(e)) from None

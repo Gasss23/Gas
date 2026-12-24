@@ -23,6 +23,7 @@ sbagliato (la dashboard lo mostra all'operatore) e loggano gli errori del DB.
 """
 from __future__ import annotations
 
+import hashlib
 import logging
 import os
 import re
@@ -66,6 +67,13 @@ STATI_PROPOSTA: Tuple[str, ...] = (
     "scartata", "superata",
 )
 STATI_PROPOSTA_APERTI: frozenset = frozenset({"da_approvare", "inviata"})
+# Lista dei messaggi da mandare con un solo ok dell'operatore (decisioni 29, 32, 38 e 40 del
+# 19-24/12, `reports/crm/decisioni.md`): una lista «da_approvare» alla volta; «Va bene» la
+# approva, «Non va bene» la annulla, «Modifica» toglie delle persone. Ogni riga tiene
+# l'impronta del testo approvato: se il testo cambia dopo l'ok, quella riga non parte.
+STATI_LISTA: Tuple[str, ...] = ("da_approvare", "approvata", "chiusa", "annullata")
+ESITI_RIGA: Tuple[str, ...] = ("inviata", "saltata", "errore")
+LISTA_MAX = 200
 # Transizioni ammesse. Terminali: accettata, rifiutata, scartata, superata.
 TRANSIZIONI_PROPOSTA: Dict[str, frozenset] = {
     "da_approvare": frozenset({"inviata", "scartata", "superata"}),
@@ -89,6 +97,7 @@ _RE_DATA = re.compile(r"^[0-9]{4}-[0-9]{2}-[0-9]{2}$")
 _RE_CODICE = re.compile(r"^[a-z0-9][a-z0-9_-]{0,39}$")
 _RE_EMAIL = re.compile(r"^[^@\s]{1,64}@[^@\s]{1,255}\.[^@\s]{2,}$")
 _RE_QUANDO = re.compile(r"^[0-9]{4}-[0-9]{2}-[0-9]{2} [0-9]{2}:[0-9]{2}$")
+_RE_MODELLO = re.compile(r"^[a-z_]{1,30}:[a-z0-9]{1,10}:[a-z0-9]{1,10}$")
 PROMEMORIA_TESTO_MAX = 500
 PROMEMORIA_ANNI_MAX = 2  # un promemoria oltre 2 anni è quasi sempre un anno sbagliato
 
@@ -326,6 +335,31 @@ _SCHEMA: Tuple[str, ...] = (
     # un solo broker ATTUALE per cliente, anche con due scritture insieme
     "CREATE UNIQUE INDEX IF NOT EXISTS idx_crm_cb_attuale ON crm_clienti_broker(cliente_id) "
     "WHERE al IS NULL",
+    f"""
+    CREATE TABLE IF NOT EXISTS crm_liste (
+        id            INTEGER PRIMARY KEY AUTOINCREMENT,
+        stato         TEXT    NOT NULL DEFAULT 'da_approvare'
+                      CHECK (stato IN ({_sql_in(STATI_LISTA)})),
+        creata_il     TEXT    NOT NULL,
+        approvata_il  TEXT,
+        chiusa_il     TEXT
+    )
+    """,
+    # al massimo UNA lista da approvare alla volta (una nuova annulla la vecchia)
+    "CREATE UNIQUE INDEX IF NOT EXISTS idx_crm_lista_aperta ON crm_liste(stato) "
+    "WHERE stato = 'da_approvare'",
+    f"""
+    CREATE TABLE IF NOT EXISTS crm_liste_righe (
+        lista_id     INTEGER NOT NULL REFERENCES crm_liste(id),
+        proposta_id  INTEGER NOT NULL REFERENCES crm_proposte(id),
+        ordine       INTEGER NOT NULL,
+        impronta     TEXT    NOT NULL,
+        esito        TEXT    CHECK (esito IS NULL OR esito IN ({_sql_in(ESITI_RIGA)})),
+        nota         TEXT,
+        esito_il     TEXT,
+        PRIMARY KEY (lista_id, proposta_id)
+    )
+    """,
 )
 
 
@@ -640,6 +674,9 @@ class CRMStore:
             # servizi da consigliare nei follow-up (sala segnali, copyflip…)
             ("crm_servizi", "consigliato",
              "INTEGER NOT NULL DEFAULT 0 CHECK (consigliato IN (0, 1))"),
+            # modello del testo (`messaggi.modello_di`): in lista vanno solo i testi nati da un
+            # modello approvato (decisione 33); NULL = testo riscritto, corretto o di prima
+            ("crm_proposte", "modello", "TEXT"),
         )
         for tabella, colonna, definizione in aggiunte:
             presenti = {r[1] for r in con.execute(f"PRAGMA table_info({tabella})")}
@@ -1168,25 +1205,30 @@ class CRMStore:
                       messaggio: str, valore_stimato_cents: int = 0, livello: int = 1,
                       servizio_id: Optional[int] = None,
                       posizione_id: Optional[int] = None,
-                      autore: str = "motore") -> Optional[int]:
+                      autore: str = "motore", modello: Optional[str] = None) -> Optional[int]:
         """Nuova proposta «da approvare». None se ce n'è già una aperta con la stessa
-        chiave (il motore è idempotente). Solleva ErroreCRM sugli input sbagliati."""
+        chiave (il motore è idempotente). `modello` = il modello del testo (`messaggi.
+        modello_di`), solo se il testo è proprio quello del modello. Solleva ErroreCRM sugli
+        input sbagliati."""
         if tipo not in TIPI_PROPOSTA:
             raise ErroreCRM("tipo di proposta non valido")
         mot = _testo(motivo, "motivo", 500, obbligatorio=True)
         msg = _testo(messaggio, "messaggio", TESTO_MAX, obbligatorio=True)
         val = _intero(valore_stimato_cents, "valore_stimato_cents")
         liv = _intero(livello, "livello", 1, 3)
+        if modello is not None and (not isinstance(modello, str)
+                                    or not _RE_MODELLO.fullmatch(modello)):
+            raise ErroreCRM("modello del testo non valido")
         ora = self._ts()
         try:
             with self._connect() as con:
                 cur = con.execute(
                     "INSERT INTO crm_proposte (cliente_id, tipo, servizio_id, posizione_id, "
                     "stato, livello, motivo, messaggio, valore_stimato_cents, chiave, "
-                    "creata_il, aggiornata_il) "
-                    "VALUES (?, ?, ?, ?, 'da_approvare', ?, ?, ?, ?, ?, ?, ?)",
+                    "creata_il, aggiornata_il, modello) "
+                    "VALUES (?, ?, ?, ?, 'da_approvare', ?, ?, ?, ?, ?, ?, ?, ?)",
                     (cliente_id, tipo, servizio_id, posizione_id, liv, mot, msg, val,
-                     chiave, ora, ora),
+                     chiave, ora, ora, modello),
                 )
                 self._evento(con, cliente_id, "proposta",
                              f"Nuova opportunità ({tipo}, livello {liv}): {mot}", autore)
@@ -1223,13 +1265,16 @@ class CRMStore:
     def transiziona_proposta(self, proposta_id: int, nuovo_stato: str,
                              autore: str = "operatore", messaggio: Optional[str] = None,
                              canale: Optional[str] = None,
-                             tetto_invii: Optional[Tuple[int, int]] = None) -> Dict[str, Any]:
+                             tetto_invii: Optional[Tuple[int, int]] = None,
+                             impronta_attesa: Optional[str] = None) -> Dict[str, Any]:
         """Cambia lo stato di una proposta secondo TRANSIZIONI_PROPOSTA. `messaggio`
         (solo da «da_approvare») salva il testo corretto dall'operatore prima dell'invio;
         nota sul rischio e riga STOP si rimettono sempre in fondo (V-2 bot #381, 2° giro).
         `tetto_invii=(n, minuti)`: al massimo n invii in quei minuti (scaglioni, per non farsi
-        bloccare da WhatsApp), controllato dentro la transazione. Ritorna la proposta
-        aggiornata; solleva ErroreCRM se la transizione non è ammessa."""
+        bloccare da WhatsApp), controllato dentro la transazione. `impronta_attesa`: SHA-256
+        del testo approvato nella lista; se il testo salvato è diverso, niente transizione (il
+        controllo sta nella stessa transazione, R-1087CRM-3). Ritorna la proposta aggiornata;
+        solleva ErroreCRM se la transizione non è ammessa."""
         pid = _intero(proposta_id, "proposta_id", 1, 2**62)
         if nuovo_stato not in STATI_PROPOSTA:
             raise ErroreCRM("stato non valido")
@@ -1251,6 +1296,9 @@ class CRMStore:
             p = con.execute("SELECT * FROM crm_proposte WHERE id = ?", (pid,)).fetchone()
             if p is None:
                 raise ErroreCRM("proposta inesistente")
+            if impronta_attesa is not None and hashlib.sha256(
+                    str(p["messaggio"] or "").encode("utf-8")).hexdigest() != impronta_attesa:
+                raise ErroreCRM("il testo è cambiato dopo l'ok: si riapprova nella scheda")
             attuale = p["stato"]
             if nuovo_stato not in TRANSIZIONI_PROPOSTA[attuale]:
                 raise ErroreCRM(f"passaggio non ammesso: {attuale} → {nuovo_stato}")
@@ -1286,7 +1334,7 @@ class CRMStore:
             sets = ["stato = ?", "aggiornata_il = ?"]
             args: List[Any] = [nuovo_stato, ora]
             if testo_nuovo is not None:
-                sets.append("messaggio = ?")
+                sets += ["messaggio = ?", "modello = NULL"]
                 args.append(testo_nuovo)
             if nuovo_stato == "inviata":
                 sets += ["inviata_il = ?", "canale = ?"]
@@ -1320,7 +1368,7 @@ class CRMStore:
 
         def _fn(con: sqlite3.Connection) -> Dict[str, Any]:
             cur = con.execute(
-                "UPDATE crm_proposte SET messaggio = ?, aggiornata_il = ? "
+                "UPDATE crm_proposte SET messaggio = ?, aggiornata_il = ?, modello = NULL "
                 "WHERE id = ? AND stato = 'da_approvare'", (msg, self._ts(), pid))
             if cur.rowcount != 1:
                 raise ErroreCRM("si può riscrivere solo una proposta ancora da approvare")
@@ -1369,6 +1417,137 @@ class CRMStore:
     def proposta(self, proposta_id: int) -> Optional[Dict[str, Any]]:
         r = self._leggi("SELECT * FROM crm_proposte WHERE id = ?", (proposta_id,))
         return r[0] if r else None
+
+    # ------------------------------------------------------------------ liste da approvare
+    def crea_lista(self, righe: List[Tuple[int, str]]) -> int:
+        """Nuova lista «da_approvare» con le proposte date, nell'ordine: (proposta_id,
+        impronta del testo). Una lista da approvare già aperta viene annullata (ne resta una
+        sola). Solo proposte ancora da approvare. Solleva ErroreCRM."""
+        if not isinstance(righe, list) or not righe:
+            raise ErroreCRM("lista vuota: nessun messaggio pronto da approvare")
+        if len(righe) > LISTA_MAX:
+            raise ErroreCRM(f"lista troppo lunga: al massimo {LISTA_MAX} messaggi")
+        visti = set()
+        pulite: List[Tuple[int, str]] = []
+        for x in righe:
+            if not isinstance(x, tuple) or len(x) != 2:
+                raise ErroreCRM("riga della lista non valida")
+            pid = _intero(x[0], "proposta_id", 1, 2**62)
+            if pid in visti or not isinstance(x[1], str) or not re.fullmatch(r"[0-9a-f]{64}", x[1]):
+                raise ErroreCRM("riga della lista non valida")
+            visti.add(pid)
+            pulite.append((pid, x[1]))
+        ora = self._ts()
+
+        def _fn(con: sqlite3.Connection) -> int:
+            for pid, _imp in pulite:
+                p = con.execute("SELECT stato FROM crm_proposte WHERE id = ?", (pid,)).fetchone()
+                if p is None or p["stato"] != "da_approvare":
+                    raise ErroreCRM(f"la proposta #{pid} non è più da approvare")
+            vecchie = con.execute("SELECT id FROM crm_liste WHERE stato = 'da_approvare'").fetchall()
+            for v in vecchie:
+                con.execute("UPDATE crm_liste SET stato = 'annullata', chiusa_il = ? WHERE id = ?",
+                            (ora, v["id"]))
+                self._evento(con, None, "lista", f"Lista #{v['id']} annullata: ne è pronta una nuova",
+                             "sistema")
+            cur = con.execute("INSERT INTO crm_liste (stato, creata_il) VALUES ('da_approvare', ?)",
+                              (ora,))
+            lid = _nuovo_id(cur)
+            for i, (pid, imp) in enumerate(pulite, 1):
+                con.execute("INSERT INTO crm_liste_righe (lista_id, proposta_id, ordine, impronta) "
+                            "VALUES (?, ?, ?, ?)", (lid, pid, i, imp))
+            self._evento(con, None, "lista", f"Lista #{lid} pronta: {len(pulite)} messaggi da approvare",
+                         "sistema")
+            return lid
+        return int(self._scrivi(_fn))
+
+    def lista(self, lista_id: int) -> Optional[Dict[str, Any]]:
+        r = self._leggi("SELECT * FROM crm_liste WHERE id = ?", (lista_id,))
+        return r[0] if r else None
+
+    def ultima_lista(self) -> Optional[Dict[str, Any]]:
+        """La lista più recente ancora da approvare o approvata e non chiusa; None se non c'è."""
+        r = self._leggi("SELECT * FROM crm_liste WHERE stato IN ('da_approvare', 'approvata') "
+                        "ORDER BY id DESC LIMIT 1")
+        return r[0] if r else None
+
+    def righe_lista(self, lista_id: int) -> List[Dict[str, Any]]:
+        return self._leggi("SELECT * FROM crm_liste_righe WHERE lista_id = ? ORDER BY ordine",
+                           (lista_id,))
+
+    def _cambia_lista(self, lista_id: int, da: Tuple[str, ...], a: str, descrizione: str,
+                      autore: str) -> Dict[str, Any]:
+        lid = _intero(lista_id, "lista_id", 1, 2**62)
+        if a not in STATI_LISTA:
+            raise ErroreCRM("stato della lista non valido")
+        ora = self._ts()
+
+        def _fn(con: sqlite3.Connection) -> Dict[str, Any]:
+            r = con.execute("SELECT * FROM crm_liste WHERE id = ?", (lid,)).fetchone()
+            if r is None:
+                raise ErroreCRM("lista inesistente")
+            if r["stato"] not in da:
+                raise ErroreCRM(f"la lista #{lid} è «{r['stato']}»: passaggio a «{a}» non ammesso")
+            campo = "approvata_il" if a == "approvata" else "chiusa_il"
+            con.execute(f"UPDATE crm_liste SET stato = ?, {campo} = ? WHERE id = ? AND stato = ?",
+                        (a, ora, lid, r["stato"]))
+            self._evento(con, None, "lista", f"Lista #{lid}: {descrizione}", autore)
+            return dict(con.execute("SELECT * FROM crm_liste WHERE id = ?", (lid,)).fetchone())
+        return self._scrivi(_fn)
+
+    def approva_lista(self, lista_id: int, autore: str = "operatore") -> Dict[str, Any]:
+        """«Va bene» dell'operatore (decisioni 29 e 32): la lista diventa «approvata»."""
+        lid = _intero(lista_id, "lista_id", 1, 2**62)
+        if not self.righe_lista(lid):
+            raise ErroreCRM("lista vuota o inesistente: niente da approvare")
+        return self._cambia_lista(lid, ("da_approvare",), "approvata",
+                                  "approvata dall'operatore", autore)
+
+    def annulla_lista(self, lista_id: int, autore: str = "operatore") -> Dict[str, Any]:
+        """«Non va bene»: la lista non parte. I messaggi non ancora mandati restano proposte."""
+        return self._cambia_lista(lista_id, ("da_approvare", "approvata"), "annullata",
+                                  "annullata", autore)
+
+    def chiudi_lista(self, lista_id: int) -> Dict[str, Any]:
+        """Tutte le righe hanno un esito: la lista approvata si chiude."""
+        return self._cambia_lista(lista_id, ("approvata",), "chiusa", "chiusa: invio finito",
+                                  "sistema")
+
+    def togli_da_lista(self, lista_id: int, proposta_id: int,
+                       autore: str = "operatore") -> None:
+        """«Modifica» (decisione 32): toglie una persona da una lista ancora da approvare."""
+        lid = _intero(lista_id, "lista_id", 1, 2**62)
+        pid = _intero(proposta_id, "proposta_id", 1, 2**62)
+
+        def _fn(con: sqlite3.Connection) -> None:
+            r = con.execute("SELECT stato FROM crm_liste WHERE id = ?", (lid,)).fetchone()
+            if r is None or r["stato"] != "da_approvare":
+                raise ErroreCRM("si toglie qualcuno solo da una lista ancora da approvare")
+            cur = con.execute("DELETE FROM crm_liste_righe WHERE lista_id = ? AND proposta_id = ?",
+                              (lid, pid))
+            if cur.rowcount != 1:
+                raise ErroreCRM(f"la proposta #{pid} non è nella lista #{lid}")
+            self._evento(con, None, "lista", f"Lista #{lid}: tolta la proposta #{pid}", autore)
+        self._scrivi(_fn)
+
+    def segna_riga_lista(self, lista_id: int, proposta_id: int, esito: str,
+                         nota: str = "") -> None:
+        """Esito di una riga di una lista approvata (inviata / saltata / errore), una volta sola."""
+        if esito not in ESITI_RIGA:
+            raise ErroreCRM("esito non valido")
+        lid = _intero(lista_id, "lista_id", 1, 2**62)
+        pid = _intero(proposta_id, "proposta_id", 1, 2**62)
+        nt = (str(nota or "")[:300]) or None
+        ora = self._ts()
+
+        def _fn(con: sqlite3.Connection) -> None:
+            cur = con.execute(
+                "UPDATE crm_liste_righe SET esito = ?, nota = ?, esito_il = ? "
+                "WHERE lista_id = ? AND proposta_id = ? AND esito IS NULL",
+                (esito, nt, ora, lid, pid))
+            if cur.rowcount != 1:
+                raise ErroreCRM(f"riga #{pid} della lista #{lid} inesistente o già segnata")
+        self._scrivi(_fn)
 
     # ------------------------------------------------------------------ promemoria
     def adesso_minuto(self) -> str:

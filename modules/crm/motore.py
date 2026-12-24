@@ -40,7 +40,7 @@ from datetime import date, datetime
 from typing import Any, Callable, Dict, List, Optional, Tuple
 
 from modules.crm import analisi
-from modules.crm.messaggi import componi
+from modules.crm.messaggi import componi, modello_di
 from modules.crm.store import CRMStore, ErroreCRM, formatta_euro_tondo
 
 log = logging.getLogger(__name__)
@@ -105,6 +105,7 @@ class Azione:
     valore_stimato_cents: int
     servizio_id: Optional[int] = None
     posizione_id: Optional[int] = None
+    modello: Optional[str] = None  # modello del testo (`messaggi.modello_di`), per la lista
 
 
 @dataclass
@@ -338,12 +339,17 @@ def valuta_cliente(d: analisi.Dati, cliente_id: int, regole: Regole,
         motivo = f"{base_motivo}. Proponi «{s['nome']}»: ~{formatta_euro_tondo(stima)}/mese di commissioni ({fonte})"
         if legame:
             motivo += f"; lo ha il {analisi.div_tonda(legame, 100)}% di chi ha i suoi servizi"
+        # testi approvati del 23/24-12 (decisioni 37 e 39): nessun servizio nominato, quindi il
+        # risultato citato è quello del cliente nel mese («hai chiuso a +…»), non quello di un
+        # servizio; nessun profitto → testo neutro come prima
+        profitto_cross = max(rif_profitto, 0)
         return Azione(
             tipo="cross_sell", livello=livello, motivo=motivo, valore_stimato_cents=stima,
             servizio_id=int(s["id"]),
             messaggio=componi("cross_sell", livello, str(cliente["nome"]), mese_label,
-                              profitto_attuale, servizio_nuovo=str(s["nome"]),
+                              profitto_cross, servizio_nuovo=str(s["nome"]),
                               servizio_attuale=nome_attuale, mese_in_corso=in_corso),
+            modello=modello_di("cross_sell", livello, profitto_cross),
         )
 
     def _aumento() -> Optional[Azione]:
@@ -367,13 +373,14 @@ def valuta_cliente(d: analisi.Dati, cliente_id: int, regole: Regole,
                   f"~{formatta_euro_tondo(stima)}/mese di commissioni")
         if no_recente_cross:
             motivo += "; ha detto no a un nuovo servizio, quindi si punta su quello che ha"
+        profitto_aum = max(p.profitto_per_mese.get(rif_mese, 0), 0) if rif_profitto > 0 else 0
         return Azione(
             tipo="aumento_capitale", livello=livello, motivo=motivo, valore_stimato_cents=stima,
             servizio_id=p.servizio_id, posizione_id=p.id,
             messaggio=componi("aumento_capitale", livello, str(cliente["nome"]), mese_label,
-                              max(p.profitto_per_mese.get(rif_mese, 0), 0) if rif_profitto > 0 else 0,
-                              servizio_attuale=str(s["nome"]), aumento_cents=delta,
+                              profitto_aum, servizio_attuale=str(s["nome"]), aumento_cents=delta,
                               mese_in_corso=in_corso),
+            modello=modello_di("aumento_capitale", livello, profitto_aum),
         )
 
     def _referral() -> Optional[Azione]:
@@ -390,6 +397,7 @@ def valuta_cliente(d: analisi.Dati, cliente_id: int, regole: Regole,
             tipo="referral", livello=livello, motivo=motivo, valore_stimato_cents=stima,
             messaggio=componi("referral", livello, str(cliente["nome"]), mese_label, profitto_msg,
                               mese_in_corso=in_corso),
+            modello=modello_di("referral", livello, profitto_msg),
         )
 
     ordine: Tuple[Callable[[], Optional[Azione]], ...]
@@ -465,7 +473,7 @@ def scansiona(store: CRMStore, oggi: Optional[date] = None,
                 cliente_id=cid, tipo=a.tipo, chiave=f"cliente:{cid}", motivo=a.motivo[:500],
                 messaggio=a.messaggio, valore_stimato_cents=a.valore_stimato_cents,
                 livello=a.livello, servizio_id=a.servizio_id, posizione_id=a.posizione_id,
-                autore=autore,
+                autore=autore, modello=a.modello,
             )
         except ErroreCRM as e:
             log.warning("CRM: proposta per il cliente %s non creata: %s", cid, e)
@@ -518,7 +526,7 @@ def prepara_selezionati(store: CRMStore, clienti_ids: List[int], oggi: Optional[
                 cliente_id=cid, tipo=a.tipo, chiave=f"cliente:{cid}", motivo=a.motivo[:500],
                 messaggio=a.messaggio, valore_stimato_cents=a.valore_stimato_cents,
                 livello=a.livello, servizio_id=a.servizio_id, posizione_id=a.posizione_id,
-                autore=autore)
+                autore=autore, modello=a.modello)
         except ErroreCRM as e:
             esito.esclusi[cid] = f"proposta non salvata: {e}"
             continue

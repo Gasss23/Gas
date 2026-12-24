@@ -373,8 +373,11 @@ def test_motore_propone_nuovo_servizio(st: CRMStore) -> None:
     # Conto Gestito: 10.000 € (metà del suo capitale) × 2,5% stimato × 30% = 75 € < 99 € fissi
     assert p["servizio_id"] == srv["segnali"] and p["valore_stimato_cents"] == 9_900
     msg = p["messaggio"]
-    assert msg.startswith("Ciao Mario!") and "a maggio con Copy Oro hai chiuso a +1.500 €" in msg
+    # testo 3 dell'operatore, il principale (decisione 39): nessun servizio nominato
+    assert msg.startswith("Ciao Mario, come stai? Ho visto che a maggio hai chiuso a +1.500 €")
+    assert "Copy Oro" not in msg and "Segnali VIP" not in msg
     assert messaggi.RIGA_STOP in msg and messaggi.NOTA_RISCHIO_DEFAULT in msg
+    assert p["modello"] == "cross_sell:1:d39" and p["modello"] in messaggi.MODELLI_APPROVATI
     # idempotente: la seconda scansione non crea doppioni
     assert motore.scansiona(st, regole=REGOLE).create == []
     assert len(st.proposte()) == 1
@@ -4580,7 +4583,8 @@ def test_aumento_non_cita_il_profitto_di_un_altro_servizio(st: CRMStore) -> None
 
 def test_cross_sell_non_cita_il_profitto_di_un_servizio_in_pausa(st: CRMStore) -> None:
     """Analisi del 19-12 (MEDIA): il profitto di maggio è di B, poi messa in pausa. Il cross_sell
-    non deve dire «a maggio con Copy A hai chiuso a +1.500 €»."""
+    non deve dire «a maggio con Copy A hai chiuso a +1.500 €». Con i testi approvati (decisione
+    39) il servizio non si nomina più: si cita il risultato del cliente nel mese, che è vero."""
     st.aggiungi_servizio("sala", "Sala Segnali", "fisso_mensile", commissione_fissa_cents=9_900)
     _a, _b, _cid, pa, pb = _due_copy(st)
     st.registra_movimento(pa, "commissione", 7_500, data="2026-05-25")
@@ -4589,16 +4593,17 @@ def test_cross_sell_non_cita_il_profitto_di_un_servizio_in_pausa(st: CRMStore) -
     esito = motore.scansiona(st, regole=REGOLE)
     p = st.proposta(esito.create[0])
     assert p is not None and p["tipo"] == "cross_sell"
-    assert "1.500" not in p["messaggio"] and "Copy A" in p["messaggio"]
+    assert "Copy A" not in p["messaggio"] and "Copy B" not in p["messaggio"]
+    assert "a maggio hai chiuso a +1.500 €" in p["messaggio"]
 
 
-def test_cross_sell_cita_il_profitto_del_servizio_nominato(st: CRMStore) -> None:
-    """Il caso giusto resta com'era: il profitto è proprio del servizio nominato."""
+def test_cross_sell_cita_il_risultato_del_cliente_senza_servizio(st: CRMStore) -> None:
+    """Testi approvati (decisione 39): il risultato è quello del cliente, senza nomi di servizi."""
     srv = servizi_base(st)
     cliente_contento(st, srv)
     p = st.proposta(motore.scansiona(st, regole=REGOLE).create[0])
     assert p is not None and p["tipo"] == "cross_sell"
-    assert "con Copy Oro hai chiuso a +1.500 €" in p["messaggio"]
+    assert "a maggio hai chiuso a +1.500 €" in p["messaggio"] and "Copy" not in p["messaggio"]
 
 
 def test_cli_posizione_capitale_sbagliato_non_apre_la_posizione(
@@ -4676,3 +4681,514 @@ def test_scelta_a_mano_con_mese_in_perdita_testo_neutro(st: CRMStore) -> None:
     assert dec.azione is not None, dec.esclusione
     assert "500" not in dec.azione.messaggio and "Copy A" in dec.azione.messaggio
     assert "mese in corso in perdita" in dec.azione.motivo
+
+
+# ---------------------------------------------------------------------- lista e invio (canale C)
+# Decisioni 29-40 dell'operatore: un solo ok sulla lista, testi approvati (il 3 è il principale),
+# invio dal Mac acceso solo con GAS_CRM_WHATSAPP_AUTO=1. WhatsApp qui è sempre finto.
+
+
+@pytest.fixture(autouse=True)
+def _ambiente_invio_pulito(monkeypatch: pytest.MonkeyPatch) -> None:
+    """R-1087CRM-4: le impostazioni dell'invio esportate nella shell non cambiano i test."""
+    for nome in ("GAS_CRM_WHATSAPP_AUTO", "GAS_CRM_INVIO_ORE", "GAS_CRM_INVIO_PAUSA",
+                 "GAS_CRM_INVII_PER_LOTTO", "GAS_CRM_LOTTO_MINUTI"):
+        monkeypatch.delenv(nome, raising=False)
+
+
+class CanaleFinto:
+    nome = "whatsapp_mac"
+
+    def __init__(self, guasto_al: Optional[int] = None) -> None:
+        self.mandati: List[Tuple[str, str]] = []
+        self.aperti: List[Tuple[str, str]] = []
+        self.guasto_al = guasto_al
+
+    def controlla(self) -> None:
+        return None
+
+    def apri(self, telefono: str, testo: str) -> None:
+        self.aperti.append((telefono, testo))
+
+    def invia(self, telefono: str, testo: str) -> None:
+        from modules.crm.invio import ErroreInvio
+        if self.guasto_al is not None and len(self.mandati) + 1 == self.guasto_al:
+            raise ErroreInvio("WhatsApp non era in primo piano: Invio NON premuto")
+        self.mandati.append((telefono, testo))
+
+
+def _tre_clienti(st: CRMStore) -> List[int]:
+    srv = servizi_base(st)
+    for i in range(3):
+        cliente_contento(st, srv, nome=f"Cliente {i}", telefono=f"+39000000010{i}")
+    return motore.scansiona(st, regole=REGOLE).create
+
+
+def _ore10() -> datetime:
+    return datetime(2026, 6, 20, 10, 0, tzinfo=timezone.utc)
+
+
+def test_testi_approvati_livelli_e_maiuscola() -> None:
+    t1 = messaggi.componi("cross_sell", 1, "Mario Rossi", "maggio 2026", 150_000)
+    t2 = messaggi.componi("cross_sell", 2, "Mario Rossi", "maggio 2026", 150_000)
+    t3 = messaggi.componi("cross_sell", 3, "Mario Rossi", "maggio 2026", 150_000)
+    assert t1.startswith("Ciao Mario, come stai? Ho visto che a maggio hai chiuso a +1.500 €")
+    assert "costi e rischi compresi" in t1
+    # V-3 della #551: dopo «!» il periodo comincia con la maiuscola
+    assert t2.startswith("Ciao Mario! A maggio hai chiuso a +1.500 €: bel lavoro")
+    assert "Ciao Mario, ti faccio una domanda veloce" in t3 and "a maggio hai chiuso" in t3
+    for t in (t1, t2, t3):
+        assert "Oro" not in t and t.endswith(messaggi.RIGA_STOP)
+    assert messaggi.modello_di("cross_sell", 1, 150_000) == "cross_sell:1:d39"
+    assert messaggi.modello_di("cross_sell", 7, 150_000) == "cross_sell:3:d39"
+    assert messaggi.modello_di("cross_sell", 1, 0) == "cross_sell:neutro:v1"
+    assert messaggi.modello_di("referral", 2, 1) == "referral:2:v1"
+    assert "referral:2:v1" not in messaggi.MODELLI_APPROVATI
+    with pytest.raises(KeyError):
+        messaggi.modello_di("spam", 1, 1)
+
+
+def test_modello_si_perde_quando_il_testo_cambia(st: CRMStore) -> None:
+    pids = _tre_clienti(st)
+    assert all(st.proposta(p)["modello"] == "cross_sell:1:d39" for p in pids)
+    st.aggiorna_messaggio(pids[0], "Ciao, testo scritto a mano", nota="riscritto")
+    assert st.proposta(pids[0])["modello"] is None
+    with pytest.raises(ErroreCRM):
+        st.crea_proposta(st.proposta(pids[1])["cliente_id"], "referral", "altra", "motivo",
+                         "testo", modello="non valido!")
+
+
+def test_migrazione_aggiunge_la_colonna_modello(tmp_path: Path) -> None:
+    db = tmp_path / "vecchio.db"
+    CRMStore(db)
+    con = sqlite3.connect(db)
+    con.execute("ALTER TABLE crm_proposte DROP COLUMN modello")
+    con.commit()
+    con.close()
+    s = CRMStore(db)
+    assert s.available
+    con = sqlite3.connect(db)
+    assert "modello" in {r[1] for r in con.execute("PRAGMA table_info(crm_proposte)")}
+    con.close()
+
+
+def test_lista_prepara_solo_testi_approvati_e_contattabili(st: CRMStore) -> None:
+    from modules.crm import invio
+    pids = _tre_clienti(st)
+    st.aggiorna_messaggio(pids[0], "Ciao, testo scritto a mano", nota="riscritto")
+    c2 = st.proposta(pids[2])["cliente_id"]
+    st.aggiorna_cliente(c2, opt_out=True)
+    esito = invio.prepara_lista(st)
+    righe = st.righe_lista(esito["id"])
+    assert [r["proposta_id"] for r in righe] == [pids[1]]
+    assert pids[0] in esito["escluse"] and pids[2] in esito["escluse"]
+    testo = invio.testo_lista(st, esito["id"])
+    # solo nome e proposta (decisione 33): niente telefono, niente cifre, niente testo
+    assert "Cliente 1" in testo and "+39" not in testo and "€" not in testo
+    assert "come stai" not in testo
+    # una lista nuova annulla quella ancora da approvare
+    nuova = invio.prepara_lista(st)
+    assert st.lista(esito["id"])["stato"] == "annullata" and nuova["id"] != esito["id"]
+
+
+def test_lista_togli_approva_annulla(st: CRMStore) -> None:
+    from modules.crm import invio
+    pids = _tre_clienti(st)
+    lid = invio.prepara_lista(st)["id"]
+    st.togli_da_lista(lid, pids[0])
+    assert [r["proposta_id"] for r in st.righe_lista(lid)] == pids[1:]
+    with pytest.raises(ErroreCRM):
+        st.togli_da_lista(lid, pids[0])
+    st.approva_lista(lid)
+    assert st.lista(lid)["stato"] == "approvata"
+    with pytest.raises(ErroreCRM):
+        st.togli_da_lista(lid, pids[1])     # dopo l'ok non si tocca più
+    with pytest.raises(ErroreCRM):
+        st.approva_lista(lid)
+    st.annulla_lista(lid)
+    assert st.lista(lid)["stato"] == "annullata"
+    with pytest.raises(ErroreCRM):
+        st.annulla_lista(lid)
+
+
+def test_invio_spento_non_manda_niente(st: CRMStore, monkeypatch: pytest.MonkeyPatch) -> None:
+    from modules.crm import invio
+    monkeypatch.delenv("GAS_CRM_WHATSAPP_AUTO", raising=False)
+    _tre_clienti(st)
+    lid = invio.prepara_lista(st)["id"]
+    st.approva_lista(lid)
+    canale = CanaleFinto()
+    with pytest.raises(ErroreCRM, match="spento"):
+        invio.invia_lista(st, lid, canale, regole=REGOLE, adesso=_ore10, dormi=lambda s: None)
+    assert canale.mandati == []
+    assert all(p["stato"] == "da_approvare" for p in st.proposte())
+
+
+def test_invio_senza_ok_non_parte(st: CRMStore, monkeypatch: pytest.MonkeyPatch) -> None:
+    from modules.crm import invio
+    monkeypatch.setenv("GAS_CRM_WHATSAPP_AUTO", "1")
+    _tre_clienti(st)
+    lid = invio.prepara_lista(st)["id"]
+    canale = CanaleFinto()
+    with pytest.raises(ErroreCRM, match="approvata"):
+        invio.invia_lista(st, lid, canale, regole=REGOLE, adesso=_ore10, dormi=lambda s: None)
+    assert canale.mandati == []
+
+
+def test_invio_manda_tutta_la_lista_con_le_pause(st: CRMStore,
+                                                 monkeypatch: pytest.MonkeyPatch) -> None:
+    from modules.crm import invio
+    monkeypatch.setenv("GAS_CRM_WHATSAPP_AUTO", "1")
+    monkeypatch.delenv("GAS_CRM_INVIO_PAUSA", raising=False)
+    pids = _tre_clienti(st)
+    lid = invio.prepara_lista(st)["id"]
+    st.approva_lista(lid)
+    canale = CanaleFinto()
+    pause: List[float] = []
+    esito = invio.invia_lista(st, lid, canale, regole=REGOLE, adesso=_ore10, dormi=pause.append,
+                              casuale=lambda a, b: a)
+    assert esito.inviate == pids and esito.finita and esito.errore is None
+    assert [t for t, _ in canale.mandati] == ["+390000000100", "+390000000101", "+390000000102"]
+    assert canale.mandati[0][1] == st.proposta(pids[0])["messaggio"]
+    assert pause == [45, 45]           # tra un messaggio e l'altro, non dopo l'ultimo
+    assert all(st.proposta(p)["stato"] == "inviata" and st.proposta(p)["canale"] == "whatsapp_mac"
+               for p in pids)
+    assert st.lista(lid)["stato"] == "chiusa"
+    assert all(r["esito"] == "inviata" for r in st.righe_lista(lid))
+
+
+def test_invio_salta_testo_cambiato_e_stop_del_cliente(st: CRMStore,
+                                                      monkeypatch: pytest.MonkeyPatch) -> None:
+    from modules.crm import invio
+    monkeypatch.setenv("GAS_CRM_WHATSAPP_AUTO", "1")
+    pids = _tre_clienti(st)
+    lid = invio.prepara_lista(st)["id"]
+    st.approva_lista(lid)
+    # dopo l'ok: un testo riscritto e un cliente che chiede STOP
+    st.aggiorna_messaggio(pids[0], "Ciao, testo diverso", nota="riscritto")
+    st.aggiorna_cliente(st.proposta(pids[1])["cliente_id"], opt_out=True)
+    canale = CanaleFinto()
+    esito = invio.invia_lista(st, lid, canale, regole=REGOLE, adesso=_ore10, dormi=lambda s: None)
+    assert esito.inviate == [pids[2]] and set(esito.saltate) == {pids[0], pids[1]}
+    assert "testo è cambiato" in esito.saltate[pids[0]]
+    assert len(canale.mandati) == 1 and esito.finita
+    assert st.proposta(pids[0])["stato"] == "da_approvare"
+
+
+def test_invio_si_ferma_al_primo_errore_e_riprende(st: CRMStore,
+                                                   monkeypatch: pytest.MonkeyPatch) -> None:
+    from modules.crm import invio
+    monkeypatch.setenv("GAS_CRM_WHATSAPP_AUTO", "1")
+    pids = _tre_clienti(st)
+    lid = invio.prepara_lista(st)["id"]
+    st.approva_lista(lid)
+    esito = invio.invia_lista(st, lid, CanaleFinto(guasto_al=2), regole=REGOLE, adesso=_ore10,
+                              dormi=lambda s: None)
+    assert esito.inviate == [pids[0]] and "primo piano" in (esito.errore or "")
+    righe = {r["proposta_id"]: r for r in st.righe_lista(lid)}
+    assert righe[pids[1]]["esito"] == "errore" and righe[pids[2]]["esito"] is None
+    # la riga in errore NON si rimanda da sola (meglio un messaggio perso che uno doppio)
+    canale = CanaleFinto()
+    esito2 = invio.invia_lista(st, lid, canale, regole=REGOLE, adesso=_ore10, dormi=lambda s: None)
+    assert esito2.inviate == [pids[2]] and esito2.finita
+    assert [t for t, _ in canale.mandati] == ["+390000000102"]
+
+
+def test_invio_stop_di_emergenza_orario_e_tetto(st: CRMStore,
+                                                monkeypatch: pytest.MonkeyPatch) -> None:
+    from modules.crm import invio
+    monkeypatch.setenv("GAS_CRM_WHATSAPP_AUTO", "1")
+    monkeypatch.setenv("GAS_CRM_INVIO_ORE", "9-20")
+    pids = _tre_clienti(st)
+    lid = invio.prepara_lista(st)["id"]
+    st.approva_lista(lid)
+    canale = CanaleFinto()
+    invio.accendi_stop(st)
+    esito = invio.invia_lista(st, lid, canale, regole=REGOLE, adesso=_ore10, dormi=lambda s: None)
+    assert "stop di emergenza" in (esito.errore or "") and canale.mandati == []
+    assert invio.spegni_stop(st) and not invio.spegni_stop(st)
+    notte = lambda: datetime(2026, 6, 20, 22, 0, tzinfo=timezone.utc)  # noqa: E731
+    esito = invio.invia_lista(st, lid, canale, regole=REGOLE, adesso=notte, dormi=lambda s: None)
+    assert "orario" in (esito.errore or "") and canale.mandati == []
+    stretta = motore.Regole(pausa_giorni=7, max_messaggi_30g=4, invii_per_lotto=2, lotto_minuti=60)
+    esito = invio.invia_lista(st, lid, canale, regole=stretta, adesso=_ore10, dormi=lambda s: None)
+    assert esito.inviate == pids[:2] and "anti-blocco" in (esito.errore or "")
+    assert not esito.finita and st.lista(lid)["stato"] == "approvata"
+    esito = invio.invia_lista(st, lid, canale, regole=REGOLE, adesso=_ore10, dormi=lambda s: None,
+                              max_messaggi=0)
+    assert "messaggi chiesti" in (esito.errore or "")
+
+
+def test_ore_e_pause_sbagliate_tornano_ai_default(monkeypatch: pytest.MonkeyPatch) -> None:
+    from modules.crm import invio
+    monkeypatch.setenv("GAS_CRM_INVIO_ORE", "20-9")
+    assert invio.ore_invio() == (9, 20)
+    monkeypatch.setenv("GAS_CRM_INVIO_ORE", "8-21")
+    assert invio.ore_invio() == (8, 21)
+    monkeypatch.setenv("GAS_CRM_INVIO_PAUSA", "5-10")
+    assert invio.pause_invio() == (45, 120)
+    monkeypatch.setenv("GAS_CRM_INVIO_PAUSA", "60-90")
+    assert invio.pause_invio() == (60, 90)
+    monkeypatch.setenv("GAS_CRM_WHATSAPP_AUTO", "si")
+    assert not invio.interruttore_acceso()
+
+
+class _Esito:
+    def __init__(self, rc: int, err: str = "") -> None:
+        self.returncode, self.stderr = rc, err
+
+
+def test_canale_mac_comandi_e_errori(tmp_path: Path) -> None:
+    from modules.crm.invio import CanaleWhatsAppMac, ErroreInvio
+    app = tmp_path / "WhatsApp.app"
+    app.mkdir()
+    comandi: List[List[str]] = []
+    risposte = [_Esito(0), _Esito(0)]
+
+    def esegui(cmd: List[str]) -> _Esito:
+        comandi.append(cmd)
+        return risposte.pop(0)
+
+    c = CanaleWhatsAppMac(esegui=esegui, dormi=lambda s: None, app=app, piattaforma="darwin")
+    c.invia("+390000000001", "Ciao & STOP?\nriga")
+    assert comandi[0][:3] == ["open", "-a", str(app)]
+    assert comandi[0][3] == "whatsapp://send?phone=390000000001&text=Ciao%20%26%20STOP%3F%0Ariga"
+    assert comandi[1][:2] == ["osascript", "-e"] and "key code 36" in comandi[1][2]
+    assert 'is not "WhatsApp"' in comandi[1][2]
+    with pytest.raises(ErroreInvio, match="numero"):
+        c.invia("3331234567", "x")
+    risposte[:] = [_Esito(0), _Esito(1, "execution error: WhatsApp non in primo piano (7001)")]
+    with pytest.raises(ErroreInvio, match="primo piano"):
+        c.invia("+390000000001", "x")
+    risposte[:] = [_Esito(0), _Esito(1, "System Events got an error: osascript is not allowed "
+                                        "assistive access. (-1002)")]
+    with pytest.raises(ErroreInvio, match="Accessibilità"):
+        c.invia("+390000000001", "x")
+    risposte[:] = [_Esito(1)]
+    with pytest.raises(ErroreInvio, match="non si è aperto"):
+        c.invia("+390000000001", "x")
+    with pytest.raises(ErroreInvio, match="solo sul Mac"):
+        CanaleWhatsAppMac(esegui=esegui, app=app, piattaforma="linux").controlla()
+    with pytest.raises(ErroreInvio, match="non è installato"):
+        CanaleWhatsAppMac(esegui=esegui, app=tmp_path / "manca.app", piattaforma="darwin").controlla()
+
+
+def test_prova_con_interruttore_spento_non_preme_invio(monkeypatch: pytest.MonkeyPatch) -> None:
+    from modules.crm import invio
+    monkeypatch.delenv("GAS_CRM_WHATSAPP_AUTO", raising=False)
+    c = CanaleFinto()
+    assert "NON premuto" in invio.prova(c, "+390000000001")
+    assert c.aperti and c.mandati == []
+    monkeypatch.setenv("GAS_CRM_WHATSAPP_AUTO", "1")
+    # R-1087CRM-7: con lo stop di emergenza acceso la prova non preme Invio
+    assert "stop di emergenza" in invio.prova(c, "+390000000001", stop=True) and c.mandati == []
+    assert "mandato" in invio.prova(c, "+390000000001") and len(c.mandati) == 1
+
+
+def test_cli_lista(tmp_path: Path, monkeypatch: pytest.MonkeyPatch,
+                   capsys: pytest.CaptureFixture[str]) -> None:
+    from modules.crm import __main__ as cli
+    db = tmp_path / ".gas_memory_crm.db"
+    s = CRMStore(db, orologio=Orologio(INIZIO))
+    pids = _tre_clienti(s)
+    monkeypatch.setenv("GAS_CRM_DB", str(db))
+    monkeypatch.delenv("GAS_CRM_WHATSAPP_AUTO", raising=False)
+    assert cli.main(["lista-prepara"]) == 0
+    out = capsys.readouterr().out
+    assert "Lista #1 (da approvare): 3 messaggi" in out and "+39" not in out
+    assert cli.main(["lista-togli", "1", str(pids[0])]) == 0
+    assert cli.main(["lista-approva", "1"]) == 0
+    assert cli.main(["lista-mostra"]) == 0
+    assert "(approvata): 2 messaggi" in capsys.readouterr().out
+    assert cli.main(["lista-invia", "1"]) == 1         # interruttore spento: niente parte
+    assert "spento" in capsys.readouterr().out
+    assert cli.main(["invio-stop"]) == 0 and (tmp_path / ".gas_crm_invio_stop").exists()
+    assert cli.main(["invio-riprendi"]) == 0 and not (tmp_path / ".gas_crm_invio_stop").exists()
+    assert cli.main(["lista-annulla", "1"]) == 0
+
+
+def test_invio_fino_in_fondo_aspetta_il_tetto_e_riprende(st: CRMStore, orologio: Orologio,
+                                                         monkeypatch: pytest.MonkeyPatch) -> None:
+    from modules.crm import invio
+    monkeypatch.setenv("GAS_CRM_WHATSAPP_AUTO", "1")
+    pids = _tre_clienti(st)
+    lid = invio.prepara_lista(st)["id"]
+    st.approva_lista(lid)
+    stretta = motore.Regole(pausa_giorni=7, max_messaggi_30g=4, invii_per_lotto=2, lotto_minuti=60)
+    canale = CanaleFinto()
+    attese: List[float] = []
+
+    def dormi(s: float) -> None:
+        attese.append(s)
+        orologio.ora = orologio.ora + timedelta(seconds=s)
+
+    avvisi: List[str] = []
+    esito = invio.invia_lista_fino_in_fondo(st, lid, canale, dormi=dormi, avvisa=avvisi.append,
+                                            regole=stretta, adesso=_ore10, casuale=lambda a, b: a)
+    assert esito.inviate == pids and esito.finita and esito.errore is None
+    assert avvisi and "Riprovo tra 10 minuti" in avvisi[0]
+    assert attese.count(invio.ATTESA_GIRO_SECONDI) >= 1
+    # lista chiusa: errore vero, si ferma subito senza aspettare
+    assert st.lista(lid)["stato"] == "chiusa"
+    attese.clear()
+    esito = invio.invia_lista_fino_in_fondo(st, lid, canale, dormi=dormi, avvisa=avvisi.append)
+    assert "approvata" in (esito.errore or "") and not esito.attesa and attese == []
+
+
+def test_invio_si_ferma_se_la_lista_viene_annullata_durante(st: CRMStore,
+                                                           monkeypatch: pytest.MonkeyPatch) -> None:
+    """R-1087CRM-1: un «Non va bene» dato mentre l'invio è in corso ferma i messaggi dopo."""
+    from modules.crm import invio
+    monkeypatch.setenv("GAS_CRM_WHATSAPP_AUTO", "1")
+    pids = _tre_clienti(st)
+    lid = invio.prepara_lista(st)["id"]
+    st.approva_lista(lid)
+
+    class AnnullaDopoIlPrimo(CanaleFinto):
+        def invia(self, telefono: str, testo: str) -> None:
+            super().invia(telefono, testo)
+            st.annulla_lista(lid)
+
+    canale = AnnullaDopoIlPrimo()
+    esito = invio.invia_lista(st, lid, canale, regole=REGOLE, adesso=_ore10, dormi=lambda s: None)
+    assert esito.inviate == [pids[0]] and len(canale.mandati) == 1
+    assert "annullata" in (esito.errore or "") and not esito.finita
+    assert st.proposta(pids[1])["stato"] == "da_approvare"
+
+
+def test_invio_testo_cambiato_nell_attimo_della_transizione(st: CRMStore) -> None:
+    """R-1087CRM-3: l'impronta si ricontrolla dentro la transazione che segna l'invio."""
+    from modules.crm import invio
+    pids = _tre_clienti(st)
+    imp = invio.impronta(st.proposta(pids[0])["messaggio"])
+    st.aggiorna_messaggio(pids[0], "Ciao, testo cambiato all'ultimo", nota="riscritto")
+    with pytest.raises(ErroreCRM, match="testo è cambiato"):
+        st.transiziona_proposta(pids[0], "inviata", autore="sistema", canale="whatsapp_mac",
+                                impronta_attesa=imp)
+    assert st.proposta(pids[0])["stato"] == "da_approvare"
+    imp1 = invio.impronta(st.proposta(pids[1])["messaggio"])
+    assert st.transiziona_proposta(pids[1], "inviata", autore="sistema", canale="whatsapp_mac",
+                                   impronta_attesa=imp1)["stato"] == "inviata"
+
+
+def test_invio_salta_chi_resta_senza_numero(st: CRMStore, monkeypatch: pytest.MonkeyPatch) -> None:
+    """R-1087CRM-5: il numero si controlla prima di segnare l'invio."""
+    from modules.crm import invio
+    monkeypatch.setenv("GAS_CRM_WHATSAPP_AUTO", "1")
+    pids = _tre_clienti(st)
+    lid = invio.prepara_lista(st)["id"]
+    st.approva_lista(lid)
+    st.aggiorna_cliente(st.proposta(pids[0])["cliente_id"], telefono=None)
+    esito = invio.invia_lista(st, lid, CanaleFinto(), regole=REGOLE, adesso=_ore10,
+                              dormi=lambda s: None)
+    assert "numero" in esito.saltate[pids[0]] and esito.inviate == pids[1:]
+    assert st.proposta(pids[0])["stato"] == "da_approvare"
+
+
+def test_canale_mac_comando_bloccato_non_fa_crash(tmp_path: Path) -> None:
+    """R-1087CRM-2: osascript fermo sul permesso di macOS (timeout) o comando che non parte
+    diventano un errore dell'invio, mai un traceback."""
+    from modules.crm.invio import CanaleWhatsAppMac, ErroreInvio
+    app = tmp_path / "WhatsApp.app"
+    app.mkdir()
+    chiamate: List[List[str]] = []
+
+    def bloccato(cmd: List[str]) -> _Esito:
+        chiamate.append(cmd)
+        if cmd[0] == "osascript":
+            raise subprocess.TimeoutExpired(cmd, 60)
+        return _Esito(0)
+
+    c = CanaleWhatsAppMac(esegui=bloccato, dormi=lambda s: None, app=app, piattaforma="darwin")
+    with pytest.raises(ErroreInvio, match="60 secondi"):
+        c.invia("+390000000001", "x")
+
+    def non_parte(cmd: List[str]) -> _Esito:
+        raise FileNotFoundError(2, "No such file")
+
+    c = CanaleWhatsAppMac(esegui=non_parte, dormi=lambda s: None, app=app, piattaforma="darwin")
+    with pytest.raises(ErroreInvio, match="non partito"):
+        c.invia("+390000000001", "x")
+
+
+def test_invio_timeout_del_canale_segna_errore_e_si_ferma(st: CRMStore, tmp_path: Path,
+                                                          monkeypatch: pytest.MonkeyPatch) -> None:
+    from modules.crm import invio
+    monkeypatch.setenv("GAS_CRM_WHATSAPP_AUTO", "1")
+    pids = _tre_clienti(st)
+    lid = invio.prepara_lista(st)["id"]
+    st.approva_lista(lid)
+    app = tmp_path / "WhatsApp.app"
+    app.mkdir()
+
+    def esegui(cmd: List[str]) -> _Esito:
+        if cmd[0] == "osascript":
+            raise subprocess.TimeoutExpired(cmd, 60)
+        return _Esito(0)
+
+    canale = invio.CanaleWhatsAppMac(esegui=esegui, dormi=lambda s: None, app=app,
+                                     piattaforma="darwin")
+    esito = invio.invia_lista(st, lid, canale, regole=REGOLE, adesso=_ore10, dormi=lambda s: None)
+    assert esito.inviate == [] and "60 secondi" in (esito.errore or "")
+    righe = {r["proposta_id"]: r for r in st.righe_lista(lid)}
+    assert righe[pids[0]]["esito"] == "errore" and righe[pids[1]]["esito"] is None
+
+
+def test_stop_non_scrivibile_da_errore_chiaro(st: CRMStore, monkeypatch: pytest.MonkeyPatch) -> None:
+    from modules.crm import invio
+
+    def rotto(*_a: Any, **_k: Any) -> None:
+        raise PermissionError(13, "Permission denied")
+
+    monkeypatch.setattr(Path, "write_text", rotto)
+    with pytest.raises(ErroreCRM, match="stop non acceso"):
+        invio.accendi_stop(st)
+
+
+def test_invio_passa_l_impronta_alla_transizione(st: CRMStore,
+                                                 monkeypatch: pytest.MonkeyPatch) -> None:
+    """R-1088CRM-1: il testo cambia DENTRO la transizione (dopo i controlli di invia_lista):
+    lo store lo rifiuta solo se invia_lista gli passa l'impronta, e il canale non manda nulla."""
+    from modules.crm import invio
+    monkeypatch.setenv("GAS_CRM_WHATSAPP_AUTO", "1")
+    pids = _tre_clienti(st)
+    lid = invio.prepara_lista(st)["id"]
+    st.approva_lista(lid)
+    vera = st.transiziona_proposta
+
+    def transizione_con_cambio(pid: int, *a: Any, **k: Any) -> Dict[str, Any]:
+        if pid == pids[0]:
+            con = sqlite3.connect(st.db_path)
+            con.execute("UPDATE crm_proposte SET messaggio = 'Ciao, testo cambiato' WHERE id = ?",
+                        (pid,))
+            con.commit()
+            con.close()
+        return vera(pid, *a, **k)
+
+    monkeypatch.setattr(st, "transiziona_proposta", transizione_con_cambio)
+    canale = CanaleFinto()
+    esito = invio.invia_lista(st, lid, canale, regole=REGOLE, adesso=_ore10, dormi=lambda s: None)
+    assert "testo è cambiato" in esito.saltate[pids[0]]
+    assert all("testo cambiato" not in testo for _, testo in canale.mandati)
+    assert st.proposta(pids[0])["stato"] == "da_approvare" and esito.inviate == pids[1:]
+
+
+def test_invio_salta_numero_in_formato_sbagliato(st: CRMStore,
+                                                 monkeypatch: pytest.MonkeyPatch) -> None:
+    """R-1088CRM-1: un numero non vuoto ma in formato sbagliato (scritto a mano nel database)
+    lo prende solo il controllo di invia_lista, prima di segnare l'invio."""
+    from modules.crm import invio
+    monkeypatch.setenv("GAS_CRM_WHATSAPP_AUTO", "1")
+    pids = _tre_clienti(st)
+    lid = invio.prepara_lista(st)["id"]
+    st.approva_lista(lid)
+    con = sqlite3.connect(st.db_path)
+    con.execute("UPDATE crm_clienti SET telefono = '3331234567' WHERE id = ?",
+                (st.proposta(pids[0])["cliente_id"],))
+    con.commit()
+    con.close()
+    canale = CanaleFinto()
+    esito = invio.invia_lista(st, lid, canale, regole=REGOLE, adesso=_ore10, dormi=lambda s: None)
+    assert esito.saltate[pids[0]] == "numero di telefono mancante o non valido"
+    assert st.proposta(pids[0])["stato"] == "da_approvare"
+    assert [t for t, _ in canale.mandati] == ["+390000000101", "+390000000102"]
