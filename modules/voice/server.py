@@ -111,10 +111,18 @@ from modules.voice import prova_voci
 
 # Affidabilità (M1, 24-12: «non capisce cosa dico»): con GAS_VOCE_LOG_TRASCRIZIONE=1 ogni
 # trascrizione di Groq finisce, col suo esito, in un file SOLO locale e solo del proprietario
-# (.gas_voce/trascrizioni.log, permessi 600), mai nel log del server (lì resta la regola «solo
-# il motivo, mai il parlato»). Spento di default: è parlato dell'operatore. Tetto: oltre
-# _TRASCRIZIONI_MAX_BYTE il file passa a .1 (una sola copia vecchia).
-_TRASCRIZIONI_FILE = Path(".gas_voce") / "trascrizioni.log"
+# (~/.gas_trascrizioni/trascrizioni.log, permessi 600), mai nel log del server (lì resta la
+# regola «solo il motivo, mai il parlato»). Spento di default: è parlato dell'operatore.
+# V-1 bot #556: il file sta FUORI dalla cartella di Gas, così gli strumenti di Gas (read_file,
+# cerca_testo, confinati alla root) non lo leggono mai; se per qualche ragione la cartella
+# finisse dentro la root, non si scrive. Tetto: oltre _TRASCRIZIONI_MAX_BYTE il file passa a
+# .1 (una sola copia vecchia).
+_TRASCRIZIONI_FILE = Path(".gas_trascrizioni") / "trascrizioni.log"
+
+
+def percorso_trascrizioni() -> Path:
+    """Il file delle trascrizioni, nella cartella dell'utente (fuori da quella di Gas)."""
+    return Path.home() / _TRASCRIZIONI_FILE
 _TRASCRIZIONI_MAX_BYTE = 2 * 1024 * 1024
 _TRASCRIZIONI_TESTO_MAX = 500
 
@@ -125,15 +133,21 @@ def _log_trascrizioni_acceso() -> bool:
 
 
 def scrivi_trascrizione(root: Optional[Any], esito: str, testo: str, seguito: bool) -> bool:
-    """Una riga in .gas_voce/trascrizioni.log (sotto `root`): ora, esito, seguito sì/no e il
+    """Una riga in ~/.gas_trascrizioni/trascrizioni.log: ora, esito, seguito sì/no e il
     testo trascritto (una riga, al più _TRASCRIZIONI_TESTO_MAX caratteri). Solo con
-    GAS_VOCE_LOG_TRASCRIZIONE acceso. Fail-safe §9: True se scritta, mai eccezioni."""
+    GAS_VOCE_LOG_TRASCRIZIONE acceso, e mai dentro la cartella di Gas (`root`): lì gli
+    strumenti di Gas lo leggerebbero (V-1 bot #556). Fail-safe §9: True se scritta, mai
+    eccezioni."""
     if not _log_trascrizioni_acceso():
         return False
     try:
-        percorso = Path(root or ".") / _TRASCRIZIONI_FILE
+        percorso = percorso_trascrizioni()
+        if root is not None and percorso.resolve(strict=False).is_relative_to(
+                Path(root).resolve(strict=False)):
+            log.warning("trascrizioni non scritte: la cartella sarebbe dentro quella di Gas")
+            return False
         percorso.parent.mkdir(mode=0o700, parents=True, exist_ok=True)
-        try:  # R-1061S-3: anche una .gas_voce/ già esistente con permessi larghi si stringe
+        try:  # R-1061S-3: anche una cartella già esistente con permessi larghi si stringe
             os.chmod(percorso.parent, 0o700)
         except OSError:
             pass
