@@ -10,7 +10,7 @@
 
 ## Esito
 
-- **Rischio della C accettato per iscritto** dall'operatore il 26-12 (decisione 42), con la richiesta di tutte le precauzioni possibili. Nel `.env` del Mac (copia prima in `.env.bak_crm_20261226`): numero di prova dell'operatore (solo lì), al più 5 messaggi ogni 24 ore, pausa di 2-5 minuti, invii dalle 10 alle 19; CRM riavviato e impostazioni lette; invio ancora spento: `FATTA`.
+- **Rischio della C accettato per iscritto** dall'operatore il 26-12 (decisione 42), con la richiesta di tutte le precauzioni possibili. Nel `.env` del Mac (copia fatta prima e poi tolta: era una seconda copia in chiaro dei segreti, V-1 del bot sulla #558): numero di prova dell'operatore (solo lì), al più 5 messaggi ogni 24 ore, pausa di 2-5 minuti, invii dalle 10 alle 19; CRM riavviato e impostazioni lette; invio ancora spento: `FATTA`.
 - **CRM del Mac vuoto** (0 clienti, 0 servizi, 0 posizioni): per i messaggi servono i dati dell'operatore (decisione 43): `DEFERITA` all'operatore.
 - **Note del bot sulla #558** (V-1 BASSA: stato e bacheca non nominavano la #558; V-2 COSMETICA sulla «decisione 41»): `FATTA`.
 - **#557 mergiata** (ea95cc08) col merge autonomo esteso e il «mergia se tutto verde» dell'operatore: bot (pullrequestreview-6499873121) e verifica esterna (https://github.com/Gasss23/Gas/pull/557#issuecomment-8042982123) APPROVATO CON RISERVE, solo BASSE e COSMETICHE; `verifica-bot`, `unit-suite`, `handoff-check` success; nessun conflitto; token non admin: `FATTA`.
