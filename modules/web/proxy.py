@@ -22,6 +22,15 @@ Regole (fail-safe, CLAUDE.md §9):
     «X-Gas-Proxy: rifiuto» perché il browser la riconosca, e una riga in `rifiuti`; un
     errore di rete è un 502; mai un'eccezione verso chi chiama.
 
+Modalità «solo elenco» (fetta 2b dei comandi sul Mac, `modules/gabbia/rete.py`): con `elenco`
+il proxy lascia passare SOLO i siti scritti lì, solo https (niente http in chiaro), e controlla
+che il nome chiesto dentro il tunnel (SNI del primo messaggio TLS) sia lo stesso del CONNECT: su
+una rete di distribuzione condivisa, senza questo controllo, un tunnel verso un sito dell'elenco
+porterebbe a un sito qualunque dello stesso fornitore. Un ClientHello cifrato (ECH) si rifiuta.
+Tetti, porta e attese li decide chi lo crea. Limite dichiarato (review #1101-G): dopo il primo
+messaggio il traffico è cifrato, quindi il proxy non vede l'intestazione Host né un'altra trattativa
+TLS. Se il fornitore accetta un Host diverso dal nome TLS, quella strada resta aperta.
+
 Limiti dichiarati (review #585): il proxy filtra le DESTINAZIONI, non i dati. Dentro un
 tunnel verso 443 passa qualunque cosa (anche un POST cifrato) verso un host pubblico. È
 senza autenticazione: un altro processo dello stesso computer può usarlo finché è vivo,
@@ -63,6 +72,10 @@ _OK_TUNNEL = b"HTTP/1.1 200 Connection established\r\n\r\n"
 _FINE_TESTA = re.compile(rb"\r?\n\r?\n")
 _RIGA_STATO = re.compile(r"HTTP/1\.[01] ([1-5][0-9]{2})(?: [^\x00-\x08\x0a-\x1f\x7f]*)?")
 _PORTA_TUNNEL = re.compile(r"[0-9]{1,5}")
+_ECH = 0xFE0D                # estensione TLS «encrypted client hello»
+MAX_FUORI_ELENCO = 50        # siti rifiutati tenuti in memoria (modalità «solo elenco»)
+MAX_RECORD_HELLO = 32        # record TLS in cui può arrivare il primo messaggio
+MAX_ERRORI_LOG = 50          # errori di connessione scritti nel log per ogni avvio del proxy
 _NOME_INTESTAZIONE = re.compile(r"[!#$%&'*+.^_`|~0-9A-Za-z-]+")
 
 log = logging.getLogger("gas.web.proxy")
@@ -89,21 +102,87 @@ def _senza_salto(intestazioni: list, salto: frozenset) -> list:
             and not n.lower().startswith("proxy-")]
 
 
+def nome_tls(dati: bytes) -> Optional[str]:
+    """Il nome del sito (SNI) nel primo messaggio TLS del client; None se i byte non bastano ancora.
+
+    _Rifiuto se non è un ClientHello ben fatto, se il nome manca o è più di uno, o se è cifrato."""
+    corpo, i = b"", 0
+    for _ in range(MAX_RECORD_HELLO):
+        testa = dati[i:i + 5]
+        if testa[:1] not in (b"", b"\x16") or testa[1:2] not in (b"", b"\x03"):
+            raise _leggi._Rifiuto("nel tunnel solo TLS")
+        if len(testa) < 5:
+            return None
+        lunghezza = int.from_bytes(testa[3:5], "big")
+        if not lunghezza:
+            raise _leggi._Rifiuto("nel tunnel solo TLS")
+        corpo += dati[i + 5:i + 5 + lunghezza]
+        if corpo[:1] not in (b"", b"\x01"):
+            raise _leggi._Rifiuto("nel tunnel solo TLS")
+        if len(corpo) >= 4 and len(corpo) >= 4 + int.from_bytes(corpo[1:4], "big"):
+            break
+        if len(dati) < i + 5 + lunghezza:
+            return None
+        i += 5 + lunghezza
+    else:
+        raise _leggi._Rifiuto("primo messaggio TLS in troppi pezzi")
+    hello = corpo[4:4 + int.from_bytes(corpo[1:4], "big")]
+
+    def _blocco(da: int, byte_lunghezza: int, fine: int) -> tuple[int, int]:
+        """(inizio, fine) di un campo preceduto dalla sua lunghezza."""
+        inizio = da + byte_lunghezza
+        termine = inizio + int.from_bytes(hello[da:inizio], "big")
+        if inizio > fine or termine > fine:
+            raise _leggi._Rifiuto("primo messaggio TLS non valido")
+        return inizio, termine
+
+    pos = 34                                                # versione (2) e valore casuale (32)
+    for byte_lunghezza in (1, 2, 1):                        # sessione, cifrari, compressione
+        _, pos = _blocco(pos, byte_lunghezza, len(hello))
+    pos, fine = _blocco(pos, 2, len(hello))                 # estensioni
+    nomi: list[bytes] = []
+    while pos < fine:
+        tipo = int.from_bytes(hello[pos:pos + 2], "big")
+        inizio, pos = _blocco(pos + 2, 2, fine)
+        if tipo == _ECH:
+            raise _leggi._Rifiuto("nome del sito cifrato (ECH) non permesso")
+        if tipo == 0:
+            voce, termine = _blocco(inizio, 2, pos)
+            if voce >= termine or hello[voce] != 0:
+                raise _leggi._Rifiuto("primo messaggio TLS non valido")
+            da, a = _blocco(voce + 1, 2, termine)
+            if a != termine or a != pos:
+                raise _leggi._Rifiuto("primo messaggio TLS non valido")
+            nomi.append(hello[da:a])
+    if len(nomi) != 1:
+        raise _leggi._Rifiuto("nome del sito mancante nel tunnel")
+    return nomi[0].decode("latin-1").lower().rstrip(".")
+
+
 class ProxyFiltrante:
-    """Uso: `with ProxyFiltrante() as p: porta = p.porta` (o avvia()/ferma())."""
+    """Uso: `with ProxyFiltrante() as p: porta = p.porta` (o avvia()/ferma()).
+
+    `elenco`: solo quei siti, solo https (vedi in testa al modulo); un elenco vuoto non lascia
+    passare niente. `porta_fissa`: 127.0.0.1 su quella porta; se è occupata avvia() dà OSError."""
 
     def __init__(self, *, max_richieste: int = MAX_RICHIESTE, max_byte: int = MAX_BYTE_TOTALI,
-                 durata: float = DURATA, percorso: Optional[str] = None,
+                 durata: float = DURATA, percorso: Optional[str] = None, porta_fissa: int = 0,
+                 max_connessioni: Optional[int] = None, inattivita: Optional[float] = None,
+                 elenco: Optional[frozenset] = None,
                  _risolvi: Optional[_leggi.Risolutore] = None,
                  _connetti: Optional[_leggi.Connettore] = None) -> None:
         self.max_richieste = max_richieste
         self.max_byte = max_byte
         self.durata = durata
         self.percorso = percorso  # socket Unix al posto di 127.0.0.1 (fetta 34)
+        self.porta_fissa = porta_fissa
+        self.max_connessioni = MAX_CONNESSIONI if max_connessioni is None else max_connessioni
+        self.inattivita = TIMEOUT_INATTIVITA if inattivita is None else inattivita
+        self.elenco = elenco
         self._risolvi = _risolvi or _leggi._risolvi_dns
         self._connetti = _connetti or _leggi._connetti_tcp
         self._lock = threading.Lock()
-        self._posti = threading.BoundedSemaphore(MAX_CONNESSIONI)
+        self._posti = threading.BoundedSemaphore(self.max_connessioni)
         self._server: Optional[socketserver.ThreadingTCPServer] = None
         self._aperte: set[socket.socket] = set()
         self._scadenza = 0.0
@@ -111,6 +190,8 @@ class ProxyFiltrante:
         self.richieste = 0
         self.byte = 0
         self.rifiuti: list[str] = []
+        self.errori = 0
+        self.fuori_elenco: list[str] = []  # siti rifiutati, per dire all'operatore cosa manca
 
     # ───────────────────────── vita del proxy ─────────────────────────
 
@@ -121,6 +202,12 @@ class ProxyFiltrante:
             def handle(self) -> None:
                 proxy._gestisci(self.request)
 
+        class _ServerTCP(socketserver.ThreadingTCPServer):
+            # Con la porta fissa le connessioni appena chiuse non la tengono occupata; due
+            # ascoltatori insieme sulla stessa porta restano impossibili.
+            allow_reuse_address = bool(proxy.porta_fissa)
+            request_queue_size = max(5, proxy.max_connessioni)
+
         if self.percorso is not None:
             # Niente umask (vale per tutto il processo, coi thread vivi): chmod subito dopo.
             # Nel frattempo connettersi chiede comunque il permesso di scrittura, che gli
@@ -128,7 +215,7 @@ class ProxyFiltrante:
             srv = socketserver.ThreadingUnixStreamServer(self.percorso, _Gestore)
             os.chmod(self.percorso, 0o600)
         else:
-            srv = socketserver.ThreadingTCPServer(("127.0.0.1", 0), _Gestore)
+            srv = _ServerTCP(("127.0.0.1", self.porta_fissa), _Gestore)
             self.porta = srv.server_address[1]
         srv.daemon_threads = True
         self._server = srv
@@ -181,7 +268,7 @@ class ProxyFiltrante:
             else:
                 self._annota(r.motivo)
         except Exception as e:  # noqa: BLE001 — §9: nessun errore esce dal proxy
-            log.warning("proxy web: errore %s", type(e).__name__)
+            self._annota_errore(type(e).__name__)
             if not risposto[0]:
                 self._rifiuta(client, 502, "errore di rete o di protocollo")
         finally:
@@ -197,6 +284,8 @@ class ProxyFiltrante:
         if metodo == "CONNECT":
             self._tunnel(client, bersaglio, risposto)
             return
+        if self.elenco is not None:
+            raise _leggi._Rifiuto("solo https (CONNECT) verso i siti dell'elenco")
         if metodo not in _METODI:
             raise _leggi._Rifiuto("metodo non permesso: solo GET e HEAD")
         if "transfer-encoding" in nomi or any(
@@ -235,15 +324,46 @@ class ProxyFiltrante:
         # Review #585: la porta del tunnel è quella che urlsplit ha letto, non il testo.
         if porta != 443:
             raise _leggi._Rifiuto("tunnel solo verso la porta 443")
+        if self.elenco is not None and host_valido not in self.elenco:
+            with self._lock:
+                if host_valido not in self.fuori_elenco and len(self.fuori_elenco) < MAX_FUORI_ELENCO:
+                    self.fuori_elenco.append(host_valido)
+            raise _leggi._Rifiuto("sito fuori elenco")
         remoto = self._apri(host_valido, porta)
         try:
             self._conta_byte(len(_OK_TUNNEL))  # V-2 bot #312 su 805b4d8: anche il «200» conta
             risposto[0] = True
             self._invia(client, _OK_TUNNEL)
+            if self.elenco is not None:
+                primo = self._primo_messaggio(client, host_valido)
+                self._conta_byte(len(primo))
+                self._invia(remoto, primo)
             self._pompa(remoto, client, client_a_remoto=True)
         finally:
             self._togli(remoto)
             remoto.close()
+
+    def _primo_messaggio(self, client: socket.socket, host: str) -> bytes:
+        """Legge il ClientHello e lo restituisce solo se chiede lo stesso sito del CONNECT."""
+        scadenza = min(self._scadenza, time.monotonic() + TIMEOUT_INATTIVITA)
+        dati = b""
+        while (nome := nome_tls(dati)) is None:
+            if len(dati) > MAX_TESTA:
+                raise _leggi._Rifiuto("primo messaggio TLS troppo grande")
+            rimasto = scadenza - time.monotonic()
+            if rimasto <= 0:
+                raise _leggi._Rifiuto("connessione inattiva")
+            client.settimeout(rimasto)
+            try:
+                pezzo = client.recv(4096)
+            except socket.timeout:
+                raise _leggi._Rifiuto("connessione inattiva") from None
+            if not pezzo:
+                raise _leggi._Rifiuto("nel tunnel solo TLS")
+            dati += pezzo
+        if nome != host:
+            raise _leggi._Rifiuto("nel tunnel un sito diverso da quello chiesto")
+        return dati
 
     # ───────────────────────── pezzi ─────────────────────────
 
@@ -337,7 +457,7 @@ class ProxyFiltrante:
         if any(_leggi.indirizzo_interno(ip) for ip in ips):
             raise _leggi._Rifiuto("indirizzo interno non permesso")
         remoto = self._connetti(ips[0], porta, min(_leggi.TIMEOUT_CONNESSIONE, _leggi._rimasto(scadenza)))
-        remoto.settimeout(TIMEOUT_INATTIVITA)
+        remoto.settimeout(self.inattivita)
         self._registra(remoto)
         return remoto
 
@@ -348,7 +468,7 @@ class ProxyFiltrante:
         if client_a_remoto:
             coppie[client] = remoto
         while True:
-            attesa = min(TIMEOUT_INATTIVITA, self._scadenza - time.monotonic())
+            attesa = min(self.inattivita, self._scadenza - time.monotonic())
             if attesa <= 0:
                 raise _leggi._Rifiuto("tempo massimo del proxy superato")
             pronti, _, _ = select.select(list(coppie), [], [], attesa)
@@ -366,11 +486,11 @@ class ProxyFiltrante:
         rimasto = self._scadenza - time.monotonic()
         if rimasto <= 0:
             raise _leggi._Rifiuto("tempo massimo del proxy superato")
-        s.settimeout(min(TIMEOUT_INATTIVITA, rimasto))
+        s.settimeout(min(self.inattivita, rimasto))
         try:
             s.sendall(dati)
         except socket.timeout:  # R-590-1: il motivo dice chi ha chiuso
-            raise _leggi._Rifiuto("tempo massimo del proxy superato" if rimasto < TIMEOUT_INATTIVITA
+            raise _leggi._Rifiuto("tempo massimo del proxy superato" if rimasto < self.inattivita
                                   else "connessione inattiva") from None
 
     def _registra(self, s: socket.socket) -> None:
@@ -400,9 +520,19 @@ class ProxyFiltrante:
 
     def _annota(self, motivo: str) -> None:
         with self._lock:
-            if len(self.rifiuti) < MAX_RIFIUTI:
-                self.rifiuti.append(motivo)
+            if len(self.rifiuti) >= MAX_RIFIUTI:
+                return
+            self.rifiuti.append(motivo)
         log.info("proxy web: rifiuto (%s)", motivo)
+
+    def _annota_errore(self, nome: str) -> None:
+        """R-1101G-4: chi usa il proxy non può riempire il log di Gas a forza di connessioni rotte."""
+        with self._lock:
+            self.errori += 1
+            n = self.errori
+        if n <= MAX_ERRORI_LOG:
+            log.warning("proxy web: errore %s%s", nome,
+                        " (gli errori dopo questo non si scrivono)" if n == MAX_ERRORI_LOG else "")
 
     def _rifiuta(self, client: socket.socket, codice: int, motivo: str) -> None:
         self._annota(motivo)

@@ -2973,6 +2973,7 @@ class GasKernel:
         # secondo passaggio di M1 sulla #514 (4): la coda dei compiti in sottofondo (compiti,
         # firma, chiave), come in `modules/gate/gate.py`
         ".gas_sottofondo",
+        ".gas_gabbia",  # comandi sul Mac, fetta 3: STOP, diario e diff, come nel cancello
         "gas_history",  # undotted: LLM hallucination variants
     )
 
@@ -7835,6 +7836,38 @@ def doctor(root_dir: Optional[str] = None) -> int:
               + (" (run_command bloccato)" if sb_mode == "os_strict"
                  else " (fallback sandbox applicativa)"))
 
+    # 6b. Gabbia dei comandi sul Mac (fette 2a e 2b, reports/proposta_comandi_mac.md): sonda VERA
+    # (modules/gabbia.sonda), solo su macOS. run_command non è offerto al modello, quindi una
+    # gabbia non installata è un avviso. FAIL se quella installata è diversa dal repo (S-1 di M1:
+    # dopo un pull che la cambia va rilanciato l'installatore) o se c'è ma una prova non passa (S-5
+    # di M1 su 0b604d82: una gabbia bucata non è un avviso). «Non provata» (un lavoro in corso, un
+    # comando senza risposta) resta un avviso. La sonda lavora sulla cartella del codice, non su
+    # quella da cui si lancia il doctor.
+    allineata_gabbia, non_provata = None, "non provata"
+    try:
+        from modules.gabbia import installazione_allineata as _installazione_allineata
+        from modules.gabbia import NON_PROVATA as non_provata
+        from modules.gabbia import sonda as _sonda_gabbia
+        ok_gabbia, det_gabbia = _sonda_gabbia()
+        if sys.platform == "darwin":
+            allineata_gabbia = _installazione_allineata()
+    except Exception as e:  # §9: il doctor non cade per la gabbia
+        ok_gabbia, det_gabbia = False, f"sonda non eseguita: {type(e).__name__}"
+    if sys.platform != "darwin":
+        check("Gabbia Mac", "Seatbelt + utente separato", "OK", "non usata: non è macOS")
+    elif ok_gabbia:
+        check("Gabbia Mac", "Seatbelt + utente separato", "OK", det_gabbia)
+    elif allineata_gabbia is False:
+        check("Gabbia Mac", "Seatbelt + utente separato", "FAIL",
+              "gabbia installata diversa da scripts/gabbia (o riferimento non leggibile) — da "
+              "~/Gas aggiornato a main rilancia: sudo bash scripts/gabbia/installa.sh <utente-di-gas>")
+    elif allineata_gabbia and not det_gabbia.startswith(non_provata):
+        check("Gabbia Mac", "Seatbelt + utente separato", "FAIL",
+              f"installata ma non in regola: {det_gabbia}")
+    else:
+        check("Gabbia Mac", "Seatbelt + utente separato", "WARN",
+              det_gabbia + ("" if allineata_gabbia else " — installazione: scripts/gabbia/LEGGIMI.md"))
+
     # 7. Manutenzione snapshot (TASK C) — SOLO REPORT, nessuna azione distruttiva.
     # Un `git gc` è IRREVERSIBILE (potrebbe spazzare gli oggetti degli snapshot
     # rimossi da policy): resta OPT-IN manuale, MAI automatico (§10). Qui si
@@ -8838,6 +8871,60 @@ def notte_cmd(root_dir: Optional[str] = None, solo: Optional[str] = None) -> int
                         kernel_factory=lambda r: GasKernel(root_dir=r, carica_storia=False))
 
 
+def lavora_cmd(args: List[str]) -> int:
+    """`python gas.py lavora "<compito>"`: un lavoro di sviluppo in una copia di Gas, dentro la gabbia
+    (fetta 3 dei comandi sul Mac, modules/gabbia/lavoro.py). Con `--ingresso` il compito arriva
+    dall'ingresso e l'esito va su Telegram: è il processo lanciato da `/lavora`. La cartella è quella
+    di questo file, non quella da cui si lancia (R-1103G-8). 0 se riuscito."""
+    import signal
+    import sys
+    from brains.model_ids import MODEL_CLAUDE_OPUS
+    from modules.gabbia import lavoro
+    from modules.telegram.bot import TELEGRAM_MAX_CHARS, _tronca_utf16, invia_notifica, rendi_visibili
+    root = Path(__file__).resolve().parent
+    da_telegram, compito, chiesto = args == ["--ingresso"], " ".join(args), None
+    if da_telegram:
+        try:
+            dati = json.loads(sys.stdin.buffer.read(20 * lavoro.COMPITO_MAX))
+            compito, chiesto = str(dati["compito"]), float(dati["chiesto"])
+        except (ValueError, KeyError, TypeError):
+            compito = ""
+    if not compito.strip():
+        print('Uso: python gas.py lavora "<compito>"')
+        return 2
+
+    def _ctrl_c(*_: Any) -> None:      # Ctrl-C vale come /ferma: le modifiche restano (V-3 ve #561)
+        signal.signal(signal.SIGINT, signal.default_int_handler)
+        print("\nFermo il lavoro e tengo le modifiche (Ctrl-C di nuovo per uscire subito).")
+        lavoro.ferma(root)
+    prima = signal.signal(signal.SIGINT, _ctrl_c)
+    # Ciò che scrive l'operatore lo legge solo Opus (decisione del 2026-11-23, GAS_SOLO_OPUS).
+    try:
+        esito = lavoro.esegui(root, compito, modello=MODEL_CLAUDE_OPUS, chiesto=chiesto,
+                              tetto_superato=lambda: tetto_claude_cli_superato(root) is not None,
+                              registra=lambda usd: registra_uso_claude_cli(root, usd))
+    finally:
+        signal.signal(signal.SIGINT, prima)
+    # La risposta viene dalla gabbia: niente caratteri invisibili o comandi per il terminale.
+    esito.risposta = rendi_visibili(esito.risposta)
+    testo = lavoro.racconta(esito)
+    print(testo)
+    if da_telegram:
+        ok, motivo = invia_notifica(_tronca_utf16(testo, TELEGRAM_MAX_CHARS))
+        if not ok:
+            logging.warning("lavoro nella gabbia: avviso su Telegram non partito (%s)", motivo)
+    return 0 if esito.ok else 1
+
+
+def arresto_gabbia_cmd(comando: str) -> int:
+    """`python gas.py ferma`, `blocca` e `sblocca`: l'arresto della gabbia, da qualunque cartella."""
+    from modules.gabbia import lavoro
+    ok, testo = {"ferma": lavoro.ferma_dal_terminale, "blocca": lavoro.blocca,
+                 "sblocca": lavoro.sblocca}[comando](Path(__file__).resolve().parent)
+    print(testo)
+    return 0 if ok else 1
+
+
 def main():
     import sys
     _carica_dotenv()  # PRIMA di ogni comando: anche doctor, notte e telegram la vedono
@@ -8912,6 +8999,10 @@ def main():
         from modules import sottofondo
         _root = Path.cwd()
         sys.exit(sottofondo.esegui(_root, sys.argv[2], lambda: GasKernel.per_sottofondo(str(_root))))
+    if len(sys.argv) > 1 and sys.argv[1] == "lavora":  # comandi sul Mac, fetta 3
+        sys.exit(lavora_cmd(sys.argv[2:]))
+    if len(sys.argv) > 1 and sys.argv[1] in ("ferma", "blocca", "sblocca"):  # l'arresto della gabbia
+        sys.exit(arresto_gabbia_cmd(sys.argv[1]))
     if len(sys.argv) > 1 and sys.argv[1] == "telegram":
         from modules.telegram.bot import run_bot
         sys.exit(run_bot())

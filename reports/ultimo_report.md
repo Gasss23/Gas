@@ -1,33 +1,40 @@
-# Ultimo report — 2026-12-24 sera — #554 mergiata, Mac aggiornato, chiuse le note BASSE rimaste sull'invio automatico C (chat CRM)
+# Ultimo report — 2026-12-26 — comandi sul Mac, fetta 3: Gas lavora sul proprio codice nella gabbia (PR #561)
 
 ## DECISIONI UMANE RICHIESTE
 
-1. **Accettazione scritta del rischio della C** (blocco del numero di sempre) prima del primo invio vero (decisione 40). Fino ad allora l'invio resta spento (`GAS_CRM_WHATSAPP_AUTO` non c'è nel `.env` del Mac: controllato).
-2. **Controllo dell'esperto** sulla frase «si sta rivelando veramente molto interessante» del testo 3 prima dell'uso (decisione 39).
-3. **Backup delle chat di WhatsApp sull'iPhone**, **permesso Accessibilità** sul Mac e **il tuo numero in `GAS_CRM_NUMERO_PROVA`** nel `.env` prima delle prove: con l'invio acceso la prova manda davvero, e solo a quel numero.
-4. **`--attendi` sì o no** (R-1092CRM-4) e **Mac da non usare durante l'invio** (R-1090CRM-1).
-5. **Clienti e consenso nel CRM**: nella lista entrano solo clienti attivi con consenso segnato, senza STOP e col numero.
-6. **Merge della PR con la riga di CLAUDE.md** (decisione 41; tocca la macchina del bot: decide l'operatore), da aprire dopo questa.
+1. Merge della PR #561, dopo la #544 e la #560 su cui è costruita. Fetta di sicurezza che tocca `scripts/` e `.github/`: `verifica-bot` sarà neutral, quindi decide l'operatore (CLAUDE.md §10), dopo il secondo passaggio di M1.
+2. Tetto di un lavoro. Il conto usa il tetto di oggi del cervello forte (`GAS_CLAUDE_CLI_TETTO_USD`, 5,75 $ equivalenti se non impostato). Un lavoro medio ne usa circa 2,3 (stima del revisore: 60 richieste con 60.000 token riletti ciascuna): in un giorno ce ne stanno due, poi il forte si ferma anche per la chat fino al giorno dopo. Raccomandazione: alzarlo quando si accende la gabbia, partendo dal 20% settimanale della decisione 4 calcolato sull'uso vero.
+3. Il token di Claude per la gabbia lo crea l'operatore (passi in `scripts/gabbia/LEGGIMI.md`). Prima va guardato nelle impostazioni dell'account come si revoca un singolo token: la documentazione ufficiale non lo dice.
 
 ## Esito
 
-- **#554 mergiata** (c22b2f40) col merge autonomo esteso di CLAUDE.md §10: bot (pullrequestreview-6498920651) e quarta verifica esterna (https://github.com/Gasss23/Gas/pull/554#issuecomment-8040711997) APPROVATO CON RISERVE, solo BASSE e COSMETICHE; `verifica-bot`, `unit-suite`, `handoff-check` success; nessun conflitto; token non admin (`avviso_token_admin.sh --blocco` OK); bacheca letta da main: `FATTA`.
-- **Mac**: `git pull --ff-only` a c22b2f40 e CRM riavviato dalla chat CRM (regola 6); `modules.crm.invio` si importa, interruttore spento. In `launchctl list` `com.gas.telegram` e `com.gas.notte` hanno l'ultimo codice d'uscita 1: zona di M1, non toccati, segnalato in bacheca: `FATTA`.
-- **Ripristino e riga della lista nella stessa transazione** (R-1095CRM-1): se Invio di sicuro non è partito, la proposta torna da approvare e la riga dice perché, insieme; se non si riesce, la proposta resta «inviata» e la riga dice «non ripristinata» (mai «torna da approvare»): `FATTA`.
-- **Errori prima del tasto Invio sempre «sicuri»** (V-1 della quarta verifica esterna): nello script tutto ciò che viene prima del tasto sta in un blocco a parte; ogni errore lì (non solo i quattro riconosciuti) dice «Invio NON premuto» e la proposta torna da approvare, invece di bruciarne una a ogni rilancio. L'errore sul tasto resta sempre incerto: `FATTA`.
-- **`invio-prova` con l'invio acceso solo al tuo numero** (V-1 del bot su eccfbe8f): con l'interruttore acceso la prova manda davvero, quindi parte solo verso `GAS_CRM_NUMERO_PROVA`; a invio spento resta una bozza su qualsiasi numero (anche il finto `+39000…`). Guida e testa del modulo aggiornate: `FATTA`.
-- **Riassunto che dice «lista chiusa»** con l'errore sull'ultima riga (V-2 del bot, R-1096CRM-3): `FATTA`.
-- **Test** per WhatsApp mancante (V-2 della quarta verifica) e per gli errori prima del tasto; tolti un `tmp_path` inutile e le righe vuote in più: `FATTA`.
-- **Revisore**: review #1098-CRM (R-1098CRM-1 BASSA: se il ripristino falliva, la riga diceva «mandala dalla scheda», cosa impossibile per una proposta «inviata» → ora la nota segue lo stato vero: ancora «inviata» = premi Invio tu sulla bozza o cancellala; cambiata = cancellala e non mandarla; R-1098CRM-2 COSMETICA: 7098 nei commenti e nella guida, numero di prova sbagliato che nomina l'impostazione), #1099-CRM (solo COSMETICHE, corrette: la nota non si porta più dietro «non mandarlo a mano»; il suo testo integrale è andato perso in un riavvio del contenitore, resta la riga della sua memoria) e #1100-CRM sul diff finale, verdetti nell'handoff §4.
-- **Script di Invio compilato sul Mac** con `osacompile` (solo compilato, non eseguito): compila, e anche quello del permesso; la lettura dell'inattività (`ioreg`) funziona: `FATTA`.
+- **Lavoro nella gabbia** (decisione 9, strada B): `FATTA`. `/lavora <compito>` da Telegram, o `python3 gas.py lavora` dal terminale: Gas fa una copia del proprio codice, ci lancia dentro `claude -p` come utente separato e alla fine salva le modifiche sul Mac con la loro impronta. Il codice vero non cambia e niente esce dal Mac.
+- **Arresto** (decisione 5): `FATTA`. `/ferma` ferma il lavoro e tiene le modifiche; `/blocca` uccide subito tutto e non fa ripartire niente fino a `/sblocca`. Gli stessi dal terminale: `python3 gas.py ferma`, `blocca`, `sblocca`; Ctrl-C su un lavoro lanciato da lì vale come `ferma`. «Fermati» a voce: `DEFERITA — fetta 4`.
+- **Tetti** (decisione 4): `FATTA`. Arresto dopo un'ora senza output; conto dei token letto mentre il lavoro va avanti, sommato a quello del cervello forte.
+- **Token dedicato**: `FATTA`. Passa dall'ingresso del comando, mai dagli argomenti; coperto nella risposta e nel diario; modifiche che lo contengono scartate.
+- **Riserve basse della #1105-G sulla sonda** (#560): `FATTE`.
+- **Verifica esterna** (https://github.com/Gasss23/Gas/pull/561#issuecomment-8085286939): **BOCCIATO** su c026c037, corretta. V-1 ALTA: CI rossa per un test che passava solo da root. V-2 MEDIA: `gas.py ferma` non esisteva. V-3..V-6, basse e cosmetiche: lavoro perso con Ctrl-C, cartelle del bot e del lavoro, file esclusi da `.gitignore`, pezzo di token negli errori.
+- **Verifica esterna, secondo giro** su 076748e4 (https://github.com/Gasss23/Gas/pull/561#issuecomment-8085836405): **APPROVATO CON RISERVE**. V-1 MEDIA solo nell'handoff (il verdetto #1106-G era sostituito da una copia del #1107-G), corretta. Restano per la fetta 4: V-2 BASSA (se muore il processo che segue il lavoro, `ferma` non lo vede più) e V-6 COSMETICA («/sblocca non ancora» sblocca).
+- **Invio delle modifiche all'operatore**: `DEFERITA — fetta 4`. **Token di Gas e PR aperta da Gas**: `DEFERITA — fetta 5`.
 
-## Test
+Review:
+- #1103-G: BOCCIATO, quattro MEDIE. Il motore è stato riscritto.
+- #1106-G: APPROVATO CON RISERVE. Una MEDIA (il conto segnava da 4 a 7 volte il costo vero, perché usava il prezzo prudente di riserva) e sei basse, corrette prima del commit. Il listino nuovo è quello ufficiale, controllato anche con il programma `claude` vero.
+- #1107-G: APPROVATO CON RISERVE. Una bassa e due cosmetiche, corrette prima del commit.
+- #1108-G: APPROVATO CON RISERVE. Una cosmetica (testi), per la fetta 4.
+- #1110-G (test della CI): APPROVATO. #1111-G (punti della verifica esterna): APPROVATO CON RISERVE, due basse e una cosmetica, per la fetta 4. #1115-G (data del segno di arresto): APPROVATO.
 
-- `tests/test_unit_crm.py`: 321 passati (316 su main: 5 nuovi, 3 aggiornati). Il file intero passa anche con le variabili dell'invio esportate, compresa `GAS_CRM_NUMERO_PROVA`.
-- `tests/test_unit_kernel.py`: 1445 PASS, 0 FAIL.
+Test:
+- `tests/test_unit_gabbia_lavoro.py` (nuovo): 106 passed, da root e da utente normale. Veri: git, copia, proxy, processi. Finti: `sudo`, Seatbelt e `claude`.
+- `tests/test_unit_gabbia.py`: 142 passed, 2 skipped.
+- Kernel: 1445 PASS, 0 FAIL.
+- 94 mutanti miei sul codice nuovo: 93 uccisi, vivo solo `--no-ext-diff` (equivalente); altri del revisore nei verdetti.
+- Giro intero col programma `claude` vero e un token finto: arriva al servizio attraverso il proxy, riceve «token non valido» e non lascia niente in giro.
 
-## Limiti dichiarati
+## Anomalie
 
-- Comportamento reale di WhatsApp per Mac, AppleScript e `caffeinate` non provato: lo script ora compila sul Mac, ma non è mai stato eseguito. Prima della prima lista: `invio-prova` a invio spento (due volte), poi acceso sul tuo numero.
-- La quarta verifica esterna ha visto che il nome visualizzato di WhatsApp ha davanti un carattere invisibile: se System Events usasse quello, Invio non partirebbe mai (direzione sicura); si vede alla prima prova.
-- L'handoff della #554 (su main) aveva i verdetti #1090…#1093-CRM incollati due volte; questo handoff lo sostituisce.
+- La CI della #562, che contiene questo codice, ha trovato un difetto raro: un `/ferma` mandato nello stesso istante di `/lavora` poteva andare perso, perché la data del segno la metteva il file system. Corretto qui.
+- V-1 MEDIA della verifica esterna sulla #562, sulla raccolta delle modifiche di questa fetta: la base del confronto si poteva falsificare. Corretta nella #562.
+- La CI è rimasta rossa su due push: provavo i test solo da root, e un test falliva solo da utente normale. Ora li lancio in tutti e due i modi.
+- La PR è costruita sopra la #560, a sua volta sopra la #544: finché non sono mergiate resta in bozza e senza etichetta `verifica`.
+- Il comportamento su macOS (Seatbelt, `sudo`, il git di Apple dentro il profilo) non si può provare da qui.
