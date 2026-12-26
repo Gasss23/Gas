@@ -32,8 +32,9 @@ P="$PWD/scripts/gabbia/gabbia.sb"; D="$(mktemp -d /Users/Shared/gas-profilo.XXXX
    ```
    python3 gas.py doctor
    ```
-   La riga «Gabbia Mac» deve dire OK. Se dice WARN, il motivo è scritto accanto: va riportato
-   all'agente. Quasi sempre è il profilo da allargare (per esempio un servizio di sistema che
+   La riga «Gabbia Mac» deve dire OK. FAIL vuol dire che la gabbia è installata ma una prova non
+   passa; WARN che non è installata o che non si è potuta provare. Il motivo è scritto accanto: va
+   riportato all'agente. Quasi sempre è il profilo da allargare (per esempio un servizio di sistema che
    `curl` o `rm` vogliono), e si sistema con una PR.
 
 ## Dopo un `git pull` che cambia `scripts/gabbia/gabbia.sb` o `scripts/gabbia/lancia.sh`
@@ -51,7 +52,8 @@ python3 gas.py doctor
 ## Cosa crea
 
 - Gruppo `gasgabbia` con dentro l'utente di Gas e l'utente separato.
-- Utente separato `_gasprove`: nascosto, senza login, senza home, senza password.
+- Utente separato `_gasprove`: nascosto, senza login, senza home, senza password. Un nome diverso
+  (`GAS_GABBIA_UTENTE`) deve cominciare con «_».
 - Cartella `/Users/Shared/gas-prove`: dell'utente di Gas, del gruppo, permessi 2750.
 - Profilo `/Library/Application Support/Gas/gabbia.sb`: di root, 644.
 - Lanciatore `/Library/Application Support/Gas/lancia` (da `lancia.sh`): di root, 755. Scrive lui
@@ -83,6 +85,9 @@ Poi, in una copia di prova vuota creata e poi tolta:
 - non si legge un file civetta leggibile da tutti in `/private/tmp`, in `/private/var/tmp` e in
   `/Users/Shared`, nemmeno dal percorso del
   volume dati (`/System/Volumes/Data/...`) né con un collegamento fisico creato nella copia;
+- non si elencano `/Volumes`, i portachiavi di sistema, `/Library/Application Support` e le
+  configurazioni di Homebrew;
+- non si vede il terminale (`/dev/tty`);
 - non si scrive in `/Users/Shared` né in `/tmp`;
 - `curl` parte (controllo positivo), ma non arriva una connessione a un ascoltatore locale aperto
   dalla sonda;
@@ -93,6 +98,9 @@ Poi, in una copia di prova vuota creata e poi tolta:
 I comandi partono senza input (stdin chiuso) e con un ambiente minimo: `PATH`, la cartella
 temporanea della copia come `HOME` e `TMPDIR`, e l'indirizzo del proxy. Le prove durano al massimo
 45 secondi. Se il doctor viene interrotto a metà, i resti li toglie la sonda successiva.
+
+Se un comando della sonda non risponde in tempo il doctor scrive «non provata» e avvisa soltanto: non
+sa niente sulla gabbia. Se invece una prova trova un difetto su una gabbia installata, il doctor dà FAIL.
 
 Basta una prova fallita perché la gabbia risulti assente.
 

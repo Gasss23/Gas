@@ -35,7 +35,10 @@ if [ -L "$COPIA" ] || [ ! -d "$COPIA" ]; then
 fi
 shift
 cd "$COPIA"
+# GIT_CONFIG_NOSYSTEM: la configurazione di sistema del git di Homebrew sta in una cartella vietata, e
+# git si fermerebbe (R-1104G-3).
 exec /usr/bin/sandbox-exec -f "$PROFILO" -D "COPIA=$COPIA" -D "TMP=$COPIA/.tmp" \
   /usr/bin/env -i "PATH=$PATH" "HOME=$COPIA/.tmp" "TMPDIR=$COPIA/.tmp" \
   "HTTPS_PROXY=$PROXY" "https_proxy=$PROXY" "HTTP_PROXY=$PROXY" "http_proxy=$PROXY" \
+  GIT_CONFIG_NOSYSTEM=1 \
   "$@"

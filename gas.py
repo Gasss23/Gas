@@ -7837,13 +7837,15 @@ def doctor(root_dir: Optional[str] = None) -> int:
 
     # 6b. Gabbia dei comandi sul Mac (fette 2a e 2b, reports/proposta_comandi_mac.md): sonda VERA
     # (modules/gabbia.sonda), solo su macOS. run_command non è offerto al modello, quindi una
-    # gabbia assente o incompleta è un avviso con il motivo. FAIL solo per una gabbia installata
-    # diversa da quella del repo (S-1, secondo passaggio di M1): dopo un pull che la cambia va
-    # rilanciato l'installatore, e il doctor non deve restare verde. La sonda lavora sulla
-    # cartella del codice, non su quella da cui si lancia il doctor.
-    allineata_gabbia = None
+    # gabbia non installata è un avviso. FAIL se quella installata è diversa dal repo (S-1 di M1:
+    # dopo un pull che la cambia va rilanciato l'installatore) o se c'è ma una prova non passa (S-5
+    # di M1 su 0b604d82: una gabbia bucata non è un avviso). «Non provata» (un lavoro in corso, un
+    # comando senza risposta) resta un avviso. La sonda lavora sulla cartella del codice, non su quella da cui si
+    # lancia il doctor.
+    allineata_gabbia, non_provata = None, "non provata"
     try:
         from modules.gabbia import installazione_allineata as _installazione_allineata
+        from modules.gabbia import NON_PROVATA as non_provata
         from modules.gabbia import sonda as _sonda_gabbia
         ok_gabbia, det_gabbia = _sonda_gabbia()
         if sys.platform == "darwin":
@@ -7858,9 +7860,12 @@ def doctor(root_dir: Optional[str] = None) -> int:
         check("Gabbia Mac", "Seatbelt + utente separato", "FAIL",
               "gabbia installata diversa da scripts/gabbia (o riferimento non leggibile) — da "
               "~/Gas aggiornato a main rilancia: sudo bash scripts/gabbia/installa.sh <utente-di-gas>")
+    elif allineata_gabbia and not det_gabbia.startswith(non_provata):
+        check("Gabbia Mac", "Seatbelt + utente separato", "FAIL",
+              f"installata ma non in regola: {det_gabbia}")
     else:
         check("Gabbia Mac", "Seatbelt + utente separato", "WARN",
-              f"{det_gabbia} — installazione: scripts/gabbia/LEGGIMI.md")
+              det_gabbia + ("" if allineata_gabbia else " — installazione: scripts/gabbia/LEGGIMI.md"))
 
     # 7. Manutenzione snapshot (TASK C) — SOLO REPORT, nessuna azione distruttiva.
     # Un `git gc` è IRREVERSIBILE (potrebbe spazzare gli oggetti degli snapshot

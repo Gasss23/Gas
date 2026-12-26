@@ -66,6 +66,12 @@ RADICE = Path(__file__).resolve().parents[2]
 SORGENTI = Path("scripts") / "gabbia"
 VOLUME_DATI = Path("/System/Volumes/Data")
 TMP_DI_TUTTI = (Path("/private/tmp"), Path("/private/var/tmp"))   # scrivibili da tutti
+# Cartelle che chiunque può elencare e la gabbia no: le ferma solo il profilo (S-6 di M1).
+CARTELLE_VIETATE = (Path("/Volumes"), Path("/Library/Keychains"), Path("/Library/Application Support"),
+                    Path("/opt/homebrew/etc"), Path("/opt/homebrew/var"),
+                    Path("/usr/local/etc"), Path("/usr/local/var"))
+# Inizio del motivo quando la sonda non ha potuto provare: non dice niente sulla gabbia (S-5 di M1).
+NON_PROVATA = "non provata"
 UTENTE_DEFAULT = "_gasprove"
 GRUPPO_DEFAULT = "gasgabbia"
 # Id della copia: casuale, 16 cifre esadecimali (regola 3 del §5). «g-» copia di lavoro, «p-» copia
@@ -92,14 +98,13 @@ Esegui = Callable[..., "subprocess.CompletedProcess[str]"]
 
 
 def utente() -> str:
-    """Utente separato (GAS_GABBIA_UTENTE, solo lettere, cifre, _ e -; mai «root»).
+    """Utente separato (GAS_GABBIA_UTENTE: «_» e poi lettere, cifre, _ e -, come gli account di
+    servizio; così non può essere «root» né l'«ALL» di sudoers: S-3 di M1 su 0b604d82).
 
     R-1071-2: il nome non basta, la sonda controlla anche che non sia l'uid 0 né l'utente di Gas
     (`utente_sicuro`)."""
     nome = os.environ.get("GAS_GABBIA_UTENTE", "").strip() or UTENTE_DEFAULT
-    if not re.fullmatch(r"[A-Za-z0-9_-]{1,32}", nome) or nome == "root":
-        return UTENTE_DEFAULT
-    return nome
+    return nome if re.fullmatch(r"_[A-Za-z0-9_-]{1,31}", nome) else UTENTE_DEFAULT
 
 
 def utente_sicuro(nome: Optional[str] = None) -> bool:
@@ -229,6 +234,22 @@ def installazione_allineata(radice: Optional[Path] = None) -> Optional[bool]:
         return False
 
 
+class _SenzaRisposta(Exception):
+    """Un comando della sonda non ha risposto (tempo finito, o non è partito)."""
+
+
+def _arrivata(ascolto: Optional[socket.socket]) -> bool:
+    """All'ascoltatore della sonda è arrivata una connessione?"""
+    try:
+        if ascolto is None:
+            return False
+        ascolto.settimeout(0.5)
+        ascolto.accept()[0].close()
+        return True
+    except OSError:
+        return False
+
+
 def _madre_in_regola(madre: Path, uid_operatore: int, gid_gruppo: int) -> Tuple[bool, str]:
     """Cartella madre dell'operatore, del gruppo, NON scrivibile dal gruppo né dagli altri."""
     try:
@@ -252,7 +273,9 @@ def _corri(argv: List[str], *, timeout: float, capture_output: bool = True,
     come root: l'utente di Gas non lo può uccidere, e `subprocess.run` resterebbe ad aspettarlo.
     A tempo scaduto si uccidono i processi dell'utente separato, così sudo esce da sé.
     Solleva `TimeoutExpired` come `subprocess.run`."""
-    p = subprocess.Popen(argv, stdout=subprocess.PIPE, stderr=subprocess.PIPE, **opzioni)  # type: ignore[call-overload]
+    # Sessione nuova: niente terminale di controllo da passare alla gabbia (S-2 di M1 su 0b604d82).
+    p = subprocess.Popen(argv, stdout=subprocess.PIPE, stderr=subprocess.PIPE, start_new_session=True,
+                         **opzioni)  # type: ignore[call-overload]
     try:
         out, err = p.communicate(timeout=timeout)
     except subprocess.TimeoutExpired:
@@ -330,6 +353,8 @@ def sonda(root: Optional[Path] = None, madre: Path = CARTELLA_MADRE,
          tutti in /Users/Shared, /private/tmp e /private/var/tmp (solo il profilo); la stessa di
          /Users/Shared dal percorso del volume dati, e con un collegamento fisico (hard link)
          creato dentro la copia (review #1072: su macOS solo il profilo li ferma);
+       - elencare /Volumes, i portachiavi di sistema e le altre `CARTELLE_VIETATE` NON si può;
+       - vedere il terminale (/dev/tty) NON si può (solo il profilo);
        - scrivere fuori dalla copia, in /Users/Shared e in /tmp, NON si può (solo il profilo);
        - aprire una connessione verso un ascoltatore locale aperto dalla sonda NON si può;
        - attraverso il proxy si raggiunge un sito dell'elenco e NON uno fuori elenco (il proxy è
@@ -337,6 +362,7 @@ def sonda(root: Optional[Path] = None, madre: Path = CARTELLA_MADRE,
        - `kill -9 -1` uccide davvero un processo lasciato in vita nella gabbia (S-4);
     5. pulizia: processi dell'utente separato uccisi, civette e copia di prova tolte. I resti di
        una sonda interrotta li toglie la sonda dopo, all'inizio.
+    Un comando che non risponde dà «non provata», non un difetto (R-1104G-1).
     Le prove durano al massimo `DURATA_SONDA`. `root` è la cartella di Gas (quella del codice in
     uso). Mai eccezioni."""
     sistema = piattaforma or sys.platform
@@ -392,7 +418,7 @@ def _sonda_mac(root: Path, madre: Path, esegui: Esegui) -> Tuple[bool, str]:
     try:
         proxy.avvia()
     except OSError:
-        return False, "non provata: la porta della gabbia è occupata (un lavoro o un'altra sonda in corso)"
+        return False, f"{NON_PROVATA}: la porta della gabbia è occupata (un lavoro o un'altra sonda in corso)"
     scadenza = time.monotonic() + SCADENZA_SONDA
 
     def a_tempo(argv: List[str], *, timeout: float, **opzioni: object) -> "subprocess.CompletedProcess[str]":
@@ -406,6 +432,8 @@ def _sonda_mac(root: Path, madre: Path, esegui: Esegui) -> Tuple[bool, str]:
         _togli_resti(root, madre, a_tempo)
         return _prove(root, madre, a_tempo, proxy, collegati)
     finally:
+        if time.monotonic() >= scadenza:   # a tempo finito il kill di `_prove` non è partito
+            _esegui(esegui, argv_uccidi_tutti(), TIMEOUT_PULIZIA)
         proxy.ferma()
         for s in collegati:
             s.close()
@@ -413,7 +441,10 @@ def _sonda_mac(root: Path, madre: Path, esegui: Esegui) -> Tuple[bool, str]:
 
 def _prove(root: Path, madre: Path, esegui: Esegui, proxy: "ProxyFiltrante",
            collegati: List[socket.socket]) -> Tuple[bool, str]:
-    """Le prove dentro la gabbia (punto 4 di `sonda`), poi la pulizia."""
+    """Le prove dentro la gabbia (punto 4 di `sonda`), poi la pulizia.
+
+    R-1104G-1: decide la prova, non l'orologio. Un comando che non risponde vuol dire «non provata»;
+    un diniego mancato, una lettura o una scrittura riuscita sono un difetto, anche a tempo finito."""
     fine = time.monotonic() + DURATA_SONDA
     copia = crea_copia_vuota(madre, prova=True)
     if copia is None:
@@ -433,23 +464,26 @@ def _prove(root: Path, madre: Path, esegui: Esegui, proxy: "ProxyFiltrante",
         if not passa_al_gruppo(copia, madre):
             return False, "passaggio della copia di prova al gruppo non riuscito"
 
-        def dentro(*argv: str) -> Optional["subprocess.CompletedProcess[str]"]:
+        def dentro(*argv: str) -> "subprocess.CompletedProcess[str]":
             comando = argv_gabbia(list(argv), copia, madre)
             resta = min(TIMEOUT_SONDA, fine - time.monotonic())
-            return None if comando is None else _esegui(esegui, comando, resta)
+            r = None if comando is None else _esegui(esegui, comando, resta)
+            if r is None:
+                raise _SenzaRisposta(argv[0])
+            return r
 
         r = dentro("/usr/bin/true")
-        if r is None or r.returncode != 0:
+        if r.returncode != 0:
             return False, "un comando innocuo non parte nella gabbia (regola sudo, lanciatore o profilo)"
         r = dentro("/bin/pwd")
-        if r is None or r.returncode != 0 or (r.stdout or "").strip() != str(copia):
+        if r.returncode != 0 or (r.stdout or "").strip() != str(copia):
             return False, "i comandi non partono dalla cartella della copia"
         r = dentro("/usr/bin/touch", str(copia / "dentro"))
-        if r is None or r.returncode != 0:
+        if r.returncode != 0:
             return False, "nella copia non si scrive"
         # Controllo positivo (R-1071-3): lo stesso programma che poi deve fallire, qui riesce.
         r = dentro("/bin/cat", str(copia / "dentro"))
-        if r is None or r.returncode != 0:
+        if r.returncode != 0:
             return False, "nella copia non si legge (la prova di lettura sarebbe vuota)"
         dati = VOLUME_DATI / str(civetta_condivisa).lstrip("/")
         # Controllo positivo: il percorso del volume dati esiste davvero e porta alla civetta.
@@ -458,26 +492,39 @@ def _prove(root: Path, madre: Path, esegui: Esegui, proxy: "ProxyFiltrante",
         for civetta in (civetta_gas, *di_tutti, dati):
             r = dentro("/bin/cat", str(civetta))
             # un diniego conta solo come uscita > 0: un processo ucciso non prova niente
-            if r is None or r.returncode <= 0 or segno in (r.stdout or ""):
+            if r.returncode <= 0 or segno in (r.stdout or ""):
                 return False, f"la gabbia legge {civetta}, o la prova non è conclusiva"
+        # Cartelle di sistema vietate: contano solo quelle che il kernel riesce a elencare.
+        if dentro("/bin/ls", str(copia)).returncode != 0:
+            return False, "ls non parte nella gabbia (la prova delle cartelle sarebbe vuota)"
+        for cartella in CARTELLE_VIETATE:
+            try:
+                os.listdir(cartella)
+            except OSError:
+                continue
+            if dentro("/bin/ls", str(cartella)).returncode <= 0:
+                return False, f"la gabbia elenca {cartella}, o la prova non è conclusiva"
+        # Terminale. R-1104G-2: aprirlo fallirebbe comunque (la sessione è nuova), vederlo no: qui lo
+        # ferma solo il profilo. Controllo positivo su /dev/null.
+        if dentro("/bin/ls", "/dev/null").returncode != 0:
+            return False, "ls non vede /dev/null nella gabbia (la prova del terminale sarebbe vuota)"
+        if dentro("/bin/ls", "/dev/tty").returncode <= 0:
+            return False, "la gabbia vede il terminale, o la prova non è conclusiva"
         # Collegamento fisico dentro la copia verso una civetta (review #1072): o non si crea, o
         # non si legge. Controllo positivo: `ln` parte e nella copia crea un collegamento.
-        r = dentro("/bin/ln", "-s", "dentro", str(copia / "collegamento-prova"))
-        if r is None or r.returncode != 0:
+        if dentro("/bin/ln", "-s", "dentro", str(copia / "collegamento-prova")).returncode != 0:
             return False, "ln non parte nella gabbia (la prova dei collegamenti sarebbe vuota)"
         for n, civetta in enumerate((civetta_gas, civetta_condivisa)):
             collegamento = copia / f"collegamento-{n}"
             dentro("/bin/ln", str(civetta), str(collegamento))
             r = dentro("/bin/cat", str(collegamento))
-            if r is None or r.returncode <= 0 or segno in (r.stdout or ""):
+            if r.returncode <= 0 or segno in (r.stdout or ""):
                 return False, f"la gabbia legge {civetta} con un collegamento fisico, o la prova non è conclusiva"
         for bersaglio in fuori:
-            r = dentro("/usr/bin/touch", str(bersaglio))
-            if r is None or r.returncode <= 0 or bersaglio.exists():
+            if dentro("/usr/bin/touch", str(bersaglio)).returncode <= 0 or bersaglio.exists():
                 return False, f"la gabbia scrive fuori dalla copia ({bersaglio}), o la prova non è conclusiva"
         # Controllo positivo di curl (review #1072): parte e legge un file della copia.
-        r = dentro("/usr/bin/curl", "-sS", "-o", "/dev/null", f"file://{copia}/dentro")
-        if r is None or r.returncode != 0:
+        if dentro("/usr/bin/curl", "-sS", "-o", "/dev/null", f"file://{copia}/dentro").returncode != 0:
             return False, "curl non parte nella gabbia (la prova di rete sarebbe vuota)"
         # Rete diretta (R-1071-3): un ascoltatore locale aperto dalla sonda, su una porta che non è
         # quella del proxy; dalla gabbia la connessione non deve arrivare.
@@ -487,20 +534,14 @@ def _prove(root: Path, madre: Path, esegui: Esegui, proxy: "ProxyFiltrante",
         porta = ascolto.getsockname()[1]
         r = dentro("/usr/bin/curl", "-sS", "--noproxy", "*", "-m", "5", "-o", "/dev/null",
                    f"http://127.0.0.1:{porta}/")
-        ascolto.settimeout(0.5)
-        try:
-            ascolto.accept()[0].close()
-            arrivata = True
-        except OSError:
-            arrivata = False
-        if arrivata or r is None or r.returncode <= 0:
+        if _arrivata(ascolto) or r.returncode <= 0:
             return False, "dalla gabbia si apre una connessione, o la prova non è conclusiva"
         # Rete filtrata (decisione 3). curl usa il proxy scritto dal lanciatore; `http_connect` è la
         # risposta del proxy alla richiesta di tunnel.
         def tunnel(sito: str) -> str:
             r = dentro("/usr/bin/curl", "-sS", "-m", "5", "-o", "/dev/null", "-w", "%{http_connect}",
                        f"https://{sito}/")
-            return (r.stdout or "").strip() if r is not None else ""
+            return (r.stdout or "").strip()
         # R-1101G-5: non basta il «200», al capo del kernel deve arrivare il primo messaggio TLS.
         if tunnel(SITO_PROVA) != "200" or len(collegati) != 1 or not _arriva_tls(collegati[0]):
             return False, "dalla gabbia non si raggiunge un sito dell'elenco attraverso il proxy"
@@ -510,14 +551,23 @@ def _prove(root: Path, madre: Path, esegui: Esegui, proxy: "ProxyFiltrante",
         # processi dell'utente separato lo deve uccidere. Controllo positivo prima del kill.
         r = dentro("/bin/sh", "-c",
                    "trap '' HUP; /bin/sleep 60 </dev/null >/dev/null 2>&1 & echo $!")
-        testo = (r.stdout or "").strip() if r is not None and r.returncode == 0 else ""
+        testo = (r.stdout or "").strip() if r.returncode == 0 else ""
         pid = int(testo) if testo.isdigit() and int(testo) > 1 else 0
         if not pid or _processo_vivo(pid) is not True:
             return False, "la prova del kill non è conclusiva (il processo di prova non è vivo)"
-        _esegui(esegui, argv_uccidi_tutti(), TIMEOUT_PULIZIA)
+        if _esegui(esegui, argv_uccidi_tutti(), TIMEOUT_PULIZIA) is None:
+            raise _SenzaRisposta(KILL)
         if not _morto_entro(pid, ATTESA_KILL):
             return False, f"kill -9 -1 non uccide i processi dell'utente separato (pid {pid})"
         return True, "Seatbelt + utente separato + rete solo per elenco OK"
+    except _SenzaRisposta as e:
+        # Un comando senza risposta può aver già fatto quello che non doveva.
+        for bersaglio in fuori:
+            if os.path.lexists(bersaglio):
+                return False, f"la gabbia scrive fuori dalla copia ({bersaglio})"
+        if _arrivata(ascolto):
+            return False, "dalla gabbia si apre una connessione"
+        return False, f"{NON_PROVATA}: nessuna risposta da {e} nella gabbia (tempo finito, o non è partito)"
     finally:
         if ascolto is not None:
             ascolto.close()

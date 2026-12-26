@@ -32,6 +32,12 @@ for nome in "$OPERATORE" "$UTENTE" "$GRUPPO"; do
     exit 1
   fi
 done
+# S-3 (secondo passaggio di M1 su 0b604d82): gli account di servizio cominciano con «_». In sudoers
+# un nome come ALL vorrebbe dire «tutti», root compreso.
+if ! [[ "$UTENTE" =~ ^_[A-Za-z0-9_-]{1,31}$ ]]; then
+  echo "STOP: il nome dell'utente separato deve cominciare con «_»: '$UTENTE'" >&2
+  exit 1
+fi
 # R-1071-2: l'utente separato non può essere root né l'utente di Gas.
 if [ "$UTENTE" = "root" ] || [ "$UTENTE" = "$OPERATORE" ]; then
   echo "STOP: l'utente separato non può essere '$UTENTE'" >&2

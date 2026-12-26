@@ -679,6 +679,8 @@ def test_elenco_indirizzo_interno_rifiutato_anche_se_il_sito_e_permesso(rete):
     ((_hello_a_mano(_sni(b"sito.test") + _sni(b"altro.test")),), "nome del sito mancante"),
     ((_hello_a_mano(_sni(b"sito.test", b"altro.test")),), "non valido"),
     ((_hello_a_mano(_sni(b"sito.test")[:-2]),), "non valido"),
+    # nome di un tipo diverso da «host» (R-1102G-2)
+    ((_hello_a_mano(_sni(b"sito.test").replace(b"\x00\x0c\x00\x00\x09", b"\x00\x0c\x01\x00\x09")),), "non valido"),
     # byte in coda dopo il nome, dentro l'estensione
     ((_hello_a_mano(b"\x00\x00\x00\x10\x00\x0c\x00\x00\x09sito.testXX"),), "non valido"),
     # un record per byte: rifiutato presto, non riletto da capo migliaia di volte

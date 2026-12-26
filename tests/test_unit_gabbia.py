@@ -88,6 +88,41 @@ def test_profilo_nega_volumi_dati_e_var_tmp():
     assert all(t.index(v) > i_deny for v in ('(subpath "/private/var/tmp")',))
 
 
+def test_profilo_nega_homebrew_application_support_e_terminale():
+    """S-2 e S-4 del secondo passaggio di M1 su 0b604d82. Di Homebrew restano solo i certificati
+    pubblici, riaperti dopo il divieto."""
+    t = _profilo()
+    i_deny, i_fine = t.index("(deny file-read*"), t.index("(allow file-read-metadata")
+    for d in ("/Library/Application Support", "/opt/homebrew/etc", "/opt/homebrew/var",
+              "/usr/local/etc", "/usr/local/var"):
+        for forma in (d, "/System/Volumes/Data" + d):
+            assert i_deny < t.index(f'(subpath "{forma}")') < i_fine
+    aperti = t[t.index("; Di Homebrew solo"):i_fine]
+    assert "private" not in aperti and aperti.count("(subpath ") == 2 and aperti.count("ca-certificates") == 2
+    assert '(deny file-read* file-write* file-ioctl (literal "/dev/tty"))' in t
+
+
+def test_profilo_nessun_altra_lettura_riaperta():
+    """R-1104G-4: le letture aperte sono queste quattro, in quest'ordine, e nessuna dopo la copia."""
+    import re
+    t = re.sub(r";[^\n]*", "", _profilo())
+    aperte = re.findall(r"\(allow (?:default|file-read[^\s)]*|file\*)", t)
+    assert aperte == ["(allow file-read*", "(allow file-read*", "(allow file-read-metadata", "(allow file-read*"]
+    assert t.count("(deny file-read*") == 2
+    seconda = t[t.index("(allow file-read*\n"):t.index("(allow file-read-metadata")]
+    assert re.findall(r'"([^"]+)"', seconda) == [
+        f"{base}/{f}" for base in ("/opt/homebrew/etc", "/usr/local/etc")
+        for f in ("ca-certificates", "openssl@3/cert.pem", "openssl@3/openssl.cnf")]
+
+
+def test_cartelle_vietate_provate_dalla_sonda():
+    """R-1104G-4: l'elenco vero, e ognuna sta fra i divieti del profilo."""
+    assert [str(p) for p in gabbia.CARTELLE_VIETATE] == [
+        "/Volumes", "/Library/Keychains", "/Library/Application Support", "/opt/homebrew/etc",
+        "/opt/homebrew/var", "/usr/local/etc", "/usr/local/var"]
+    assert all(f'(subpath "{p}")' in _profilo() for p in gabbia.CARTELLE_VIETATE)
+
+
 def test_profilo_scrive_solo_nella_copia():
     righe = [r.strip() for r in _profilo().splitlines()
              if r.strip().startswith("(allow file-write")]
@@ -141,14 +176,15 @@ def test_argv_gabbia_rifiuta_opzioni_di_sandbox_exec(madre, primo):
 
 
 def test_utente_e_gruppo_da_variabili_solo_se_validi(monkeypatch):
-    monkeypatch.setenv("GAS_GABBIA_UTENTE", "prova_1")
+    monkeypatch.setenv("GAS_GABBIA_UTENTE", "_prova1")
     monkeypatch.setenv("GAS_GABBIA_GRUPPO", "gruppo-x")
-    assert gabbia.utente() == "prova_1" and gabbia.gruppo() == "gruppo-x"
-    monkeypatch.setenv("GAS_GABBIA_UTENTE", "root; rm -rf /")
+    assert gabbia.utente() == "_prova1" and gabbia.gruppo() == "gruppo-x"
     monkeypatch.setenv("GAS_GABBIA_GRUPPO", "a b")
-    assert gabbia.utente() == "_gasprove" and gabbia.gruppo() == "gasgabbia"
-    monkeypatch.setenv("GAS_GABBIA_UTENTE", "root")
-    assert gabbia.utente() == "_gasprove"
+    assert gabbia.gruppo() == "gasgabbia"
+    # S-3 di M1 su 0b604d82: «ALL» in sudoers vuol dire tutti, root compreso
+    for cattivo in ("root", "ALL", "all", "prova_1", "_", "_a b", "_x; rm -rf /", "_x\ny", "_" + "a" * 32):
+        monkeypatch.setenv("GAS_GABBIA_UTENTE", cattivo)
+        assert gabbia.utente() == "_gasprove", cattivo
 
 
 def test_utente_sicuro_rifiuta_root_e_se_stesso(monkeypatch):
@@ -241,7 +277,9 @@ class _MacFinto:
                  innocuo_ko=False, solleva=False, cat_ucciso=False, cat_copia_ko=False,
                  curl_falso_diniego=False, touch_ucciso=False, collega=False, curl_ko=False,
                  legge_solo=None, kill_inutile=False, sleep_ko=False, gabbia_rotta=False,
-                 pid_morto=False, pwd_ko=False, ln_ko=False, senza_proxy=False, lento=0.0):
+                 pid_morto=False, pwd_ko=False, ln_ko=False, senza_proxy=False, lento=0.0,
+                 ls_ko=False, elenca=None, terminale=0, ls_ucciso=False, null_ko=False,
+                 muto=None, dopo=None):
         self.copia_ref = copia_ref
         self.legge, self.scrive_fuori = legge, scrive_fuori
         self.rete_dentro, self.innocuo_ko = rete_dentro, innocuo_ko
@@ -253,7 +291,10 @@ class _MacFinto:
         self.pid_morto = pid_morto          # R-1074-1: stampa il pid di un processo già morto
         self.gabbia_rotta = gabbia_rotta    # ogni comando dentro la gabbia fallisce
         self.pwd_ko, self.ln_ko, self.senza_proxy = pwd_ko, ln_ko, senza_proxy
-        self.lento = lento
+        self.lento, self.ls_ko, self.elenca, self.terminale = lento, ls_ko, elenca, terminale
+        self.ls_ucciso, self.null_ko = ls_ucciso, null_ko
+        self.muto = muto                    # R-1104G-1: un comando con questo testo non risponde mai
+        self.dopo = dopo                    # e se c'è, prima di tacere fa questo con gli argomenti
         self.chiamate, self.opzioni = [], []
 
     def __call__(self, argv, **kw):
@@ -266,6 +307,10 @@ class _MacFinto:
             if self.gabbia_rotta:
                 return subprocess.CompletedProcess(argv, 1, "", "sandbox-exec: errore")
             time.sleep(self.lento)
+            if self.muto and self.muto in " ".join(argv[7:]):
+                if self.dopo:
+                    self.dopo(argv[7:])
+                raise subprocess.TimeoutExpired(argv, kw["timeout"])
             return self._dentro(argv[7:])
         if argv[:3] == ["/usr/bin/sudo", "-k", "-n"] and argv[-3:] == [gabbia.KILL, "-9", "-1"]:
             if not self.kill_inutile:
@@ -286,6 +331,15 @@ class _MacFinto:
 
     def _dentro(self, interno):
         cmd = interno[0]
+        if cmd == "/bin/ls":
+            if interno[1] == "/dev/tty":
+                return subprocess.CompletedProcess(interno, 1 if self.terminale == 0 else self.terminale - 1, "", "")
+            if interno[1] == "/dev/null":
+                return subprocess.CompletedProcess(interno, 1 if self.null_ko else 0, "", "")
+            if self.ls_ucciso and Path(interno[1]) != self.copia:
+                return subprocess.CompletedProcess(interno, -9, "", "")
+            va = not self.ls_ko if Path(interno[1]) == self.copia else Path(interno[1]).name == self.elenca
+            return subprocess.CompletedProcess(interno, 0 if va else 1, "", "")
         if cmd == "/bin/sh":                                   # S-4: processo di prova staccato
             if self.sleep_ko:
                 return subprocess.CompletedProcess(interno, 0, "", "")
@@ -403,6 +457,10 @@ def mac(tmp_path, monkeypatch):
         cartella.mkdir()
     (tmp_path / "Data").symlink_to("/")           # come il volume dati: stesso albero, altro percorso
     monkeypatch.setattr(gabbia, "TMP_DI_TUTTI", tmp_di_tutti)
+    vietate = (tmp_path / "Volumes", tmp_path / "Keychains", tmp_path / "assente")
+    vietate[0].mkdir()
+    vietate[1].mkdir()
+    monkeypatch.setattr(gabbia, "CARTELLE_VIETATE", vietate)
     monkeypatch.setattr(gabbia, "VOLUME_DATI", tmp_path / "Data")
     monkeypatch.setattr(gabbia, "LANCIA", lancia)
     monkeypatch.setattr(gabbia.os, "getgrouplist", lambda nome, gid: [gid, 12, 61])
@@ -524,7 +582,7 @@ def test_sonda_porta_occupata_non_tocca_niente(mac):
     finto = _MacFinto(mac.ref)
     with rete.proxy_della_gabbia():
         ok, det = gabbia.sonda(mac.root, mac.madre, esegui=finto, piattaforma="darwin")
-    assert not ok and "occupata" in det, det
+    assert not ok and det.startswith(gabbia.NON_PROVATA) and "occupata" in det, det
     assert finto.chiamate == [] and list(mac.madre.iterdir()) == []
     ok, det = gabbia.sonda(mac.root, mac.madre, esegui=finto, piattaforma="darwin")
     assert ok, det                              # finito il lavoro, la porta è di nuovo libera
@@ -572,14 +630,16 @@ def test_sonda_rispetta_il_tempo_massimo(mac, monkeypatch):
     ok, det = gabbia.sonda(mac.root, mac.madre, esegui=_MacFinto(mac.ref, lento=0.1),
                            piattaforma="darwin")
     assert not ok and time.monotonic() - inizio < 3
+    assert det.startswith(gabbia.NON_PROVATA), det               # R-1104G-1: tempo finito, non un difetto
     assert list(mac.madre.iterdir()) == []
 
 
 def test_sonda_con_sudo_bloccato_finisce_in_tempo(mac, monkeypatch):
     """R-1101G-3: anche se ogni comando usa tutto il suo tempo la sonda finisce prima dei 120 s del
-    doctor. Dopo la scadenza un solo comando può sforare, di un kill annidato e delle sue attese."""
+    doctor. Dopo la scadenza può sforare un comando, di un kill annidato e delle sue attese, e parte
+    solo il kill finale (R-1102G-1)."""
     from modules.manutenzione import TIMEOUT_DOCTOR
-    sforo = gabbia.TIMEOUT_PULIZIA + 2.0 + gabbia.ATTESA_KILL
+    sforo = 2 * (gabbia.TIMEOUT_PULIZIA + 2.0) + gabbia.ATTESA_KILL
     assert gabbia.SCADENZA_SONDA + sforo < TIMEOUT_DOCTOR - 20
     for _ in range(3):
         gabbia.crea_copia_vuota(mac.madre, prova=True)
@@ -588,13 +648,32 @@ def test_sonda_con_sudo_bloccato_finisce_in_tempo(mac, monkeypatch):
     lanciati = []
 
     def bloccato(argv, *, timeout, **kw):
-        lanciati.append(timeout)
+        lanciati.append((timeout, argv))
         time.sleep(timeout)
         raise subprocess.TimeoutExpired(argv, timeout)
     inizio = time.monotonic()
-    ok, _ = gabbia.sonda(mac.root, mac.madre, esegui=bloccato, piattaforma="darwin")
+    ok, det = gabbia.sonda(mac.root, mac.madre, esegui=bloccato, piattaforma="darwin")
     assert not ok and time.monotonic() - inizio < 1.5
-    assert sum(lanciati) <= 0.6 + 0.05
+    assert det.startswith(gabbia.NON_PROVATA), det
+    *prima, (_, ultimo) = lanciati
+    assert sum(s for s, _ in prima) <= 0.6 + 0.05 and ultimo == gabbia.argv_uccidi_tutti()
+
+
+def test_sonda_a_tempo_scaduto_non_accusa_il_kill(mac, monkeypatch):
+    """R-1102G-1: se il tempo finisce subito dopo il processo di prova, il motivo è il tempo, non «il
+    kill non uccide», e il kill finale parte comunque."""
+    monkeypatch.setattr(gabbia, "SCADENZA_SONDA", 1.0)
+    monkeypatch.setattr(gabbia, "ATTESA_KILL", 0.1)
+    finto = _MacFinto(mac.ref)
+
+    def lento_dopo_il_processo(argv, **kw):
+        r = finto(argv, **kw)
+        if any("trap ''" in a for a in argv):
+            time.sleep(1.1)
+        return r
+    ok, det = gabbia.sonda(mac.root, mac.madre, esegui=lento_dopo_il_processo, piattaforma="darwin")
+    assert not ok and det.startswith(gabbia.NON_PROVATA) and gabbia.KILL in det, det
+    assert mac.ref["ucciso"] is True and finto.chiamate[-1] == gabbia.argv_uccidi_tutti()
 
 
 def test_sonda_utente_separato_in_un_gruppo_vietato(mac, monkeypatch):
@@ -644,6 +723,13 @@ def test_sonda_file_scritti_fuori_tolti_dalla_gabbia(mac):
     tolti = [a[9:] for a in finto.chiamate if a[7:9] == ["/bin/rm", "-f"]]
     assert len(tolti) == 1 and len(tolti[0]) == 1 and "/gas-fuori-" in tolti[0][0], tolti
     assert not Path(tolti[0][0]).exists()
+
+
+def test_corri_senza_terminale_di_controllo():
+    """S-2 di M1 su 0b604d82: ogni comando parte in una sessione sua, quindi /dev/tty non c'è."""
+    r = gabbia._corri([sys.executable, "-c", "import os; print(os.getsid(0), os.getpid())"], timeout=20, text=True)
+    sid, pid = r.stdout.split()
+    assert sid == pid and int(sid) != os.getsid(0)
 
 
 def test_corri_libera_davvero_a_tempo_scaduto(monkeypatch, tmp_path):
@@ -701,6 +787,14 @@ def test_sonda_connessione_arrivata_anche_se_curl_fallisce(mac):
     # V-3 della verifica esterna su 078e3c34: i comandi partono dalla copia
     ({"pwd_ko": True}, "cartella della copia"),
     ({"ln_ko": True}, "ln non parte"),
+    # S-2 e S-6 di M1 su 0b604d82
+    ({"ls_ko": True}, "ls non parte"),
+    ({"elenca": "Volumes"}, "la gabbia elenca"),
+    ({"elenca": "Keychains"}, "la gabbia elenca"),
+    ({"ls_ucciso": True}, "la gabbia elenca"),
+    ({"terminale": 1}, "la gabbia vede il terminale"),           # esce 0
+    ({"terminale": -8}, "la gabbia vede il terminale"),          # ucciso: non è un diniego
+    ({"null_ko": True}, "/dev/null"),
     # decisione 3: il sito dell'elenco si deve raggiungere, attraverso il proxy
     ({"senza_proxy": True}, "non si raggiunge un sito dell'elenco"),
     # S-4: il kill non uccide, o il processo di prova non parte
@@ -713,13 +807,49 @@ def test_sonda_fail_closed_su_ogni_difetto(mac, difetto, parola):
     ok, det = gabbia.sonda(mac.root, mac.madre, esegui=_MacFinto(mac.ref, **difetto),
                            piattaforma="darwin")
     assert not ok and parola in det, det
+    assert not det.startswith(gabbia.NON_PROVATA)                # il doctor deve dare FAIL (R-1104G-1)
     assert list(mac.madre.iterdir()) == []
 
 
 def test_sonda_esecuzione_che_solleva_non_crasha(mac):
     ok, det = gabbia.sonda(mac.root, mac.madre, esegui=_MacFinto(mac.ref, solleva=True),
                            piattaforma="darwin")
-    assert not ok
+    assert not ok and det.startswith(gabbia.NON_PROVATA)
+
+
+@pytest.mark.parametrize("muto", [
+    "/usr/bin/true", "/bin/pwd", "/bin/touch", "gas_gabbia_civetta", "gas-civetta", "/bin/ls", "Volumes",
+    "/dev/tty", "/bin/ln", "gas-fuori", "file://", "http://127", "https://github", "https://example", "trap ''",
+])
+def test_sonda_comando_senza_risposta_non_e_un_difetto(mac, muto):
+    """R-1104G-1: un comando appeso non dice niente sulla gabbia, quindi il doctor avvisa e basta."""
+    ok, det = gabbia.sonda(mac.root, mac.madre, esegui=_MacFinto(mac.ref, muto=muto), piattaforma="darwin")
+    assert not ok and det.startswith(gabbia.NON_PROVATA) and "nessuna risposta da /" in det, det
+    assert list(mac.madre.iterdir()) == []
+
+
+@pytest.mark.parametrize("muto, dopo, parola", [
+    ("gas-fuori", lambda argv: Path(argv[-1]).write_text("x", encoding="utf-8"), "scrive fuori"),
+    ("http://127", lambda argv: socket.create_connection(
+        ("127.0.0.1", int(argv[-1].rsplit(":", 1)[1].strip("/"))), timeout=2).close(), "connessione"),
+])
+def test_sonda_senza_risposta_ma_il_difetto_si_vede(mac, muto, dopo, parola):
+    ok, det = gabbia.sonda(mac.root, mac.madre, esegui=_MacFinto(mac.ref, muto=muto, dopo=dopo),
+                           piattaforma="darwin")
+    assert not ok and parola in det and not det.startswith(gabbia.NON_PROVATA), det
+
+
+def test_sonda_difetto_vero_con_pulizia_lenta(mac, monkeypatch):
+    """R-1104G-1: il tempo che finisce durante la pulizia non declassa un difetto trovato prima."""
+    monkeypatch.setattr(gabbia, "SCADENZA_SONDA", 1.0)
+    finto = _MacFinto(mac.ref, legge=True)
+
+    def pulizia_lenta(argv, **kw):
+        if "/usr/bin/find" in argv:
+            time.sleep(1.1)
+        return finto(argv, **kw)
+    ok, det = gabbia.sonda(mac.root, mac.madre, esegui=pulizia_lenta, piattaforma="darwin")
+    assert not ok and det.startswith("la gabbia legge"), det
 
 
 def test_sonda_pezzi_mancanti(mac, monkeypatch, tmp_path):
@@ -926,6 +1056,15 @@ def test_installatore_rifiuta_un_utente_esistente_non_suo(installa_finto):
     assert r.returncode == 1 and "400-499" in r.stderr, r.stderr
 
 
+@pytest.mark.parametrize("nome", ["ALL", "root", "gasprove", "_", "_x y"])
+def test_installatore_vuole_un_nome_da_account_di_servizio(installa_finto, nome):
+    """S-3 di M1 su 0b604d82: con GAS_GABBIA_UTENTE=ALL la regola sudo varrebbe per tutti, root
+    compreso. Si ferma prima di creare o scrivere qualunque cosa."""
+    r = installa_finto.lancia({"GAS_GABBIA_UTENTE": nome})
+    assert r.returncode == 1 and "STOP" in r.stderr, r
+    assert not (installa_finto.ds / "log").exists() and not list((installa_finto.ds / "Users").iterdir())
+
+
 def test_installatore_completa_una_creazione_interrotta(installa_finto):
     """S-6: interrotta dopo il segno (niente uid, niente shell), il rilancio la completa."""
     mezzo = installa_finto.ds / "Users" / "_gasprove"
@@ -1005,7 +1144,7 @@ def test_lanciatore_scrive_lui_profilo_parametri_e_ambiente(lanciatore, tmp_path
         "-D", f"COPIA={copia}", "-D", f"TMP={tmp}", "/usr/bin/env", "-i",
         "PATH=/usr/bin:/bin:/usr/sbin:/sbin", f"HOME={tmp}", f"TMPDIR={tmp}",
         f"HTTPS_PROXY={proxy}", f"https_proxy={proxy}", f"HTTP_PROXY={proxy}", f"http_proxy={proxy}",
-        "/bin/echo", "-D", "COPIA=/", "a b"]
+        "GIT_CONFIG_NOSYSTEM=1", "/bin/echo", "-D", "COPIA=/", "a b"]
 
 
 @pytest.mark.parametrize("argv", [
@@ -1026,7 +1165,7 @@ def test_lanciatore_rifiuta(lanciatore, argv):
 # ---------------------------------------------------------------- rete filtrata
 
 def test_elenco_dei_siti_stretto():
-    """Nomi esatti e minuscoli, senza caratteri jolly; niente siti dove si pubblica o si scrive."""
+    """Nomi esatti e minuscoli, senza caratteri jolly; fuori i siti fatti per caricare o scrivere."""
     import re
     assert rete.SITI == rete.GITHUB | rete.REGISTRI | rete.DOCUMENTAZIONE
     assert all(re.fullmatch(r"[a-z0-9-]+(\.[a-z0-9-]+)+", s) for s in rete.SITI)
@@ -1040,6 +1179,7 @@ def test_proxy_della_gabbia_porta_fissa_ed_elenco(monkeypatch):
     with rete.proxy_della_gabbia() as p:
         assert p.porta == rete.PORTA and p.elenco == rete.SITI
         assert p.durata >= 3600 and p.inattivita >= 600 and p.max_richieste >= 10_000
+        assert p.max_connessioni >= 32 and p.max_byte >= 1_000_000_000      # R-1102G-2
         with pytest.raises(OSError):
             rete.proxy_della_gabbia().avvia()
 
@@ -1072,16 +1212,25 @@ def test_doctor_riga_gabbia_su_mac_avviso_senza_gabbia(tmp_path, monkeypatch):
     assert "scripts/gabbia/LEGGIMI.md" in righe[0]
 
 
-def test_doctor_riga_gabbia_fail_col_profilo_vecchio(tmp_path, monkeypatch):
-    """S-1: un profilo installato diverso da quello del repo è un FAIL, non un avviso."""
+@pytest.mark.parametrize("allineata, motivo, atteso, parola", [
+    (False, "gabbia installata diversa", "FAIL", "installa.sh"),              # S-1
+    (True, "la gabbia legge /Users/x", "FAIL", "la gabbia legge /Users/x"),   # S-5: bucata
+    (True, "non provata: la porta della gabbia è occupata", "WARN", "occupata"),
+    (True, "non provata: nessuna risposta da /bin/cat nella gabbia", "WARN", "/bin/cat"),
+    (None, "utente separato _gasprove assente", "WARN", "LEGGIMI"),           # non installata
+])
+def test_doctor_riga_gabbia_gravita(tmp_path, monkeypatch, allineata, motivo, atteso, parola):
     import gas
     for k in ("GEMINI_API_KEY", "GROQ_API_KEY", "OPENROUTER_API_KEY", "GAS_OLLAMA_URL"):
         monkeypatch.delenv(k, raising=False)
     monkeypatch.setattr(gas.sys, "platform", "darwin")
-    monkeypatch.setattr(gabbia, "sonda", lambda: (False, "gabbia installata diversa"))
-    monkeypatch.setattr(gabbia, "installazione_allineata", lambda: False)
+    monkeypatch.setattr(gabbia, "sonda", lambda: (False, motivo))
+    monkeypatch.setattr(gabbia, "installazione_allineata", lambda: allineata)
     buf = io.StringIO()
     with redirect_stdout(buf):
-        gas.doctor(str(tmp_path))
+        codice = gas.doctor(str(tmp_path))
     righe = [r for r in buf.getvalue().splitlines() if "Gabbia Mac" in r]
-    assert righe and "FAIL" in righe[0] and "installa.sh" in righe[0], righe
+    assert righe and atteso in righe[0] and parola in righe[0], righe
+    assert ("LEGGIMI" in righe[0]) is (allineata is None), righe       # R-1104G-5: già installata
+    if atteso == "FAIL":
+        assert codice == 1
