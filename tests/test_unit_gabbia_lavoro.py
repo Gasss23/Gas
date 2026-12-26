@@ -611,7 +611,7 @@ def test_collegamento_non_seguito_e_diff_troppo_grande(mondo, monkeypatch):
         return vero(argv, lambda d: ricevuti.append(len(d)) or su_dati(d), *a, **k)
     monkeypatch.setattr(lavoro, "_segui", segui)
     e, _ = mondo.corri("seq 1 100000 > b.py; fine ok\n")
-    assert not e.ok and "oltre" in e.motivo and e.diff is None
+    assert not e.ok and "oltre 0 MB: perse" in e.motivo and e.diff is None
     assert ricevuti[-1] == 51                                    # al kernel non arriva altro
 
 
@@ -647,10 +647,14 @@ def test_token_coperto_e_diff_che_lo_contiene_scartato(mondo):
     e, _ = mondo.corri("COSA=innocuo; " + binario)
     assert e.ok and b"GIT binary patch" in e.diff.read_bytes()
     subprocess.run(["git", "-C", str(mondo.root), "apply", "--check", str(e.diff)], check=True)
+    # V-6 della verifica esterna #561: il taglio degli errori non lascia un pezzo di token
+    for dopo in (485, 1985):
+        e, _ = mondo.corri(f'printf %s "$CLAUDE_CODE_OAUTH_TOKEN" >&2; head -c {dopo} /dev/zero | tr "\\0" e >&2; exit 1\n')
+        assert not e.ok and SEGRETO[-5:] not in e.risposta and e.risposta.endswith("e" * 400)
     e, _ = mondo.corri('echo "$CLAUDE_CODE_OAUTH_TOKEN" >&2; exit 1\n')
     assert not e.ok and SEGRETO not in e.risposta
     for f in (mondo.root / lavoro.CARTELLA).iterdir():
-        assert SEGRETO.encode() not in f.read_bytes(), f
+        assert SEGRETO.encode() not in f.read_bytes() and SEGRETO[-9:].encode() not in f.read_bytes(), f
 
 
 def test_eventi_parziali_fuori_dal_diario(mondo):
@@ -831,7 +835,8 @@ def test_comandi_da_telegram_solo_dell_operatore(chat):
     chat.manda("/lavora correggi il doctor")
     chat.manda("/blocca")
     chat.manda("/sblocca")
-    radice = chat.root.resolve()
+    radice = lavoro.RADICE                                       # quella di gas.py, non quella del kernel
+    assert radice == ROOT != chat.root.resolve()
     assert chat.chiamate == [("lavora", radice, "correggi il doctor"), ("blocca", radice), ("sblocca", radice)]
     assert chat.detti == ["partito", "blocca", "sblocca"]
     chat.manda("/lavora")
@@ -849,9 +854,10 @@ def test_comandi_mai_da_inoltri_o_messaggi_modificati(chat, extra):
 
 
 def test_ferma_ferma_anche_il_lavoro_nella_gabbia(chat, monkeypatch):
-    monkeypatch.setattr(lavoro, "ferma", lambda root: True)
+    radici = []
+    monkeypatch.setattr(lavoro, "ferma", lambda root: radici.append(root) or True)
     chat.manda("/ferma")
-    assert "anche il lavoro nella gabbia" in chat.detti[-1]
+    assert "anche il lavoro nella gabbia" in chat.detti[-1] and radici == [lavoro.RADICE]
 
 
 def test_cartella_dei_lavori_negata_al_modello(tmp_path):
@@ -912,12 +918,45 @@ def test_lavora_da_telegram(tmp_path, monkeypatch, ingresso, atteso):
     assert "male.example" in avvisi[0] and "Nessuna modifica salvata" in avvisi[0]  # il taglio non le toglie
 
 
-@pytest.mark.parametrize("comando", ["blocca", "sblocca"])
+def test_ferma_dal_terminale(mondo, monkeypatch):
+    """V-2 della verifica esterna #561: col bot occupato si ferma dal terminale, tenendo le modifiche."""
+    assert lavoro.ferma_dal_terminale(mondo.root) == (True, "Nessun lavoro nella gabbia.")
+    risposte = []
+    _fra(0.8, lambda: risposte.append(lavoro.ferma_dal_terminale(mondo.root)))
+    e, _ = mondo.corri("echo meta > b.py; while true; do usa m1 1; sleep 0.1; done\n")
+    assert risposte[0][0] and "restano" in risposte[0][1]
+    assert e.motivo == "fermato dall'operatore" and b"meta" in e.diff.read_bytes()
+    lavoro._metti_segno(mondo.root, lavoro.PARTENZA)
+    monkeypatch.setattr(lavoro, "_metti_segno", lambda *a: False)
+    ok, testo = lavoro.ferma_dal_terminale(mondo.root)
+    assert not ok and "blocca" in testo
+
+
+def test_ctrl_c_vale_come_ferma(tmp_path, monkeypatch, capsys):
+    """V-3 della verifica esterna #561: Ctrl-C su `gas.py lavora` non butta il lavoro fatto."""
+    import signal
+    gas, _ = _senza_kernel(monkeypatch, None, tmp_path)
+    prima, fermati = signal.getsignal(signal.SIGINT), []
+
+    def lungo(root, compito, **k):
+        os.kill(os.getpid(), signal.SIGINT)
+        time.sleep(0.05)
+        assert signal.getsignal(signal.SIGINT) is signal.default_int_handler    # il secondo esce subito
+        return lavoro.Esito(False, "fermato dall'operatore", "g-1")
+    monkeypatch.setattr(lavoro, "esegui", lungo)
+    monkeypatch.setattr(lavoro, "ferma", lambda root: fermati.append(root) or True)
+    assert gas.lavora_cmd(["x"]) == 1
+    assert signal.getsignal(signal.SIGINT) is prima              # rimesso com'era
+    assert fermati == [ROOT] and "tengo le modifiche" in capsys.readouterr().out
+
+
+@pytest.mark.parametrize("comando", ["blocca", "sblocca", "ferma"])
 @pytest.mark.parametrize("riuscito", [True, False])
 def test_blocca_e_sblocca_dal_terminale(tmp_path, monkeypatch, capsys, comando, riuscito):
     import gas
     visti = []
-    monkeypatch.setattr(lavoro, comando, lambda root: visti.append(root) or (riuscito, "risposta"))
+    monkeypatch.setattr(lavoro, "ferma_dal_terminale" if comando == "ferma" else comando,
+                        lambda root: visti.append(root) or (riuscito, "risposta"))
     monkeypatch.chdir(tmp_path)
     monkeypatch.setattr(sys, "argv", ["gas.py", comando])
     with pytest.raises(SystemExit) as fine:

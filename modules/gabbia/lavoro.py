@@ -58,6 +58,9 @@ from modules.gabbia import rete
 
 log = logging.getLogger("gas.gabbia.lavoro")
 
+# La cartella di gas.py: la usa il processo del lavoro, quindi anche il bot (V-4 della verifica esterna
+# #561: con due cartelle diverse /ferma e /blocca non arriverebbero al lavoro).
+RADICE = gabbia.RADICE
 CARTELLA = ".gas_gabbia"             # nella cartella di Gas: diario e diff dei lavori (0700)
 STOP = "STOP"                        # in CARTELLA: nessun lavoro parte, quello in corso si ferma
 FERMA = "ferma"                      # in CARTELLA: ferma i lavori chiesti prima della sua data
@@ -124,9 +127,10 @@ ISTRUZIONI = """Lavori da solo in una copia del progetto Gas, dentro una gabbia:
 a domande. Leggi CLAUDE.md per le regole del codice, ma ignora le sue parti sul flusso di consegna:
 qui non ci sono push, PR, revisore né /fine-task. Modifica i file nella cartella corrente e prova le
 modifiche coi test; se ti serve un ambiente Python crealo in $TMPDIR. Non fare commit e non toccare
-.git: il diff lo raccoglie Gas. Su un file che c'era già chmod non funziona: se serve, ricrealo. Rete solo verso GitHub, PyPI, npm e qualche sito di documentazione. Alla fine rispondi
-in italiano semplice, in poche righe: cosa hai cambiato, quali test hai lanciato e con che esito, cosa
-resta da fare.
+.git: il diff lo raccoglie Gas, senza i file che .gitignore esclude. Su un file che c'era già chmod non
+funziona: se serve, ricrealo. Rete solo verso GitHub, PyPI, npm e qualche sito di documentazione. Alla
+fine rispondi in italiano semplice, in poche righe: cosa hai cambiato, quali test hai lanciato e con che
+esito, cosa resta da fare.
 
 Compito dell'operatore:
 """
@@ -230,6 +234,15 @@ def ferma(root: Path) -> bool:
     uno. Il segno porta la sua data: un lavoro chiesto dopo non lo guarda (R-1103G-2)."""
     c_era = in_corso(root)
     return c_era and _metti_segno(root, FERMA)
+
+
+def ferma_dal_terminale(root: Path) -> Tuple[bool, str]:
+    """`python gas.py ferma`: come `/ferma`, ma senza aspettare il bot (V-2 della verifica esterna #561)."""
+    if not in_corso(root):
+        return True, "Nessun lavoro nella gabbia."
+    if not ferma(root):
+        return False, f"⚠️ Non riesco a scrivere in {CARTELLA}: prova con «blocca», che uccide i processi."
+    return True, "Fermo il lavoro nella gabbia: le modifiche fatte finora restano."
 
 
 def leggi_token(percorso: Path = TOKEN) -> Tuple[Optional[str], str]:
@@ -455,7 +468,7 @@ def _nella_gabbia(copia: Path, madre: Path, argv: List[str], massimo: int,
 
     def tieni(dati: bytes) -> Optional[str]:
         pezzi.append(dati)
-        return f"oltre {massimo // 1_000_000} MB" if sum(map(len, pezzi)) > massimo else None
+        return f"oltre {massimo // 1_000_000} MB: perse" if sum(map(len, pezzi)) > massimo else None
     codice, motivo = _segui(comando, tieni, da_fermare, ingresso=ingresso, massimo=TEMPO_BREVE)
     return codice, b"" if motivo else b"".join(pezzi), motivo
 
@@ -627,7 +640,7 @@ def _lavora(root: Path, copia: Path, madre: Path, base: str, modello: str, segre
 
         def su_errori(dati: bytes) -> None:
             nonlocal errori
-            errori = (errori + dati)[-2000:]
+            errori = (errori + dati).replace(nascosto, b"[token]")[-2000:]   # coperto prima del taglio
 
         ingresso = (segreto + "\n" + ISTRUZIONI + compito + "\n").encode("utf-8")
         codice, motivo = _segui(comando, su_dati, da_fermare, ingresso=ingresso, su_errori=su_errori,

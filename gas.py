@@ -8876,6 +8876,7 @@ def lavora_cmd(args: List[str]) -> int:
     (fetta 3 dei comandi sul Mac, modules/gabbia/lavoro.py). Con `--ingresso` il compito arriva
     dall'ingresso e l'esito va su Telegram: è il processo lanciato da `/lavora`. La cartella è quella
     di questo file, non quella da cui si lancia (R-1103G-8). 0 se riuscito."""
+    import signal
     import sys
     from brains.model_ids import MODEL_CLAUDE_OPUS
     from modules.gabbia import lavoro
@@ -8891,10 +8892,19 @@ def lavora_cmd(args: List[str]) -> int:
     if not compito.strip():
         print('Uso: python gas.py lavora "<compito>"')
         return 2
+
+    def _ctrl_c(*_: Any) -> None:      # Ctrl-C vale come /ferma: le modifiche restano (V-3 ve #561)
+        signal.signal(signal.SIGINT, signal.default_int_handler)
+        print("\nFermo il lavoro e tengo le modifiche (Ctrl-C di nuovo per uscire subito).")
+        lavoro.ferma(root)
+    prima = signal.signal(signal.SIGINT, _ctrl_c)
     # Ciò che scrive l'operatore lo legge solo Opus (decisione del 2026-11-23, GAS_SOLO_OPUS).
-    esito = lavoro.esegui(root, compito, modello=MODEL_CLAUDE_OPUS, chiesto=chiesto,
-                          tetto_superato=lambda: tetto_claude_cli_superato(root) is not None,
-                          registra=lambda usd: registra_uso_claude_cli(root, usd))
+    try:
+        esito = lavoro.esegui(root, compito, modello=MODEL_CLAUDE_OPUS, chiesto=chiesto,
+                              tetto_superato=lambda: tetto_claude_cli_superato(root) is not None,
+                              registra=lambda usd: registra_uso_claude_cli(root, usd))
+    finally:
+        signal.signal(signal.SIGINT, prima)
     # La risposta viene dalla gabbia: niente caratteri invisibili o comandi per il terminale.
     esito.risposta = rendi_visibili(esito.risposta)
     testo = lavoro.racconta(esito)
@@ -8907,9 +8917,10 @@ def lavora_cmd(args: List[str]) -> int:
 
 
 def arresto_gabbia_cmd(comando: str) -> int:
-    """`python gas.py blocca` e `sblocca`: la chiave di arresto della gabbia, da qualunque cartella."""
+    """`python gas.py ferma`, `blocca` e `sblocca`: l'arresto della gabbia, da qualunque cartella."""
     from modules.gabbia import lavoro
-    ok, testo = {"blocca": lavoro.blocca, "sblocca": lavoro.sblocca}[comando](Path(__file__).resolve().parent)
+    ok, testo = {"ferma": lavoro.ferma_dal_terminale, "blocca": lavoro.blocca,
+                 "sblocca": lavoro.sblocca}[comando](Path(__file__).resolve().parent)
     print(testo)
     return 0 if ok else 1
 
@@ -8990,7 +9001,7 @@ def main():
         sys.exit(sottofondo.esegui(_root, sys.argv[2], lambda: GasKernel.per_sottofondo(str(_root))))
     if len(sys.argv) > 1 and sys.argv[1] == "lavora":  # comandi sul Mac, fetta 3
         sys.exit(lavora_cmd(sys.argv[2:]))
-    if len(sys.argv) > 1 and sys.argv[1] in ("blocca", "sblocca"):  # la chiave di arresto
+    if len(sys.argv) > 1 and sys.argv[1] in ("ferma", "blocca", "sblocca"):  # l'arresto della gabbia
         sys.exit(arresto_gabbia_cmd(sys.argv[1]))
     if len(sys.argv) > 1 and sys.argv[1] == "telegram":
         from modules.telegram.bot import run_bot

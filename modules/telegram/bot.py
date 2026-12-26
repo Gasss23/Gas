@@ -1495,7 +1495,7 @@ def _handle_update(base_url: str, upd: Dict[str, Any],
                     # R-1030-5: la risposta qui basta, niente secondo avviso nella stessa chat
                     risposta = sottofondo.ferma(radice, lambda testo, root: None)[1]
                     from modules.gabbia import lavoro
-                    if lavoro.ferma(radice):  # §4 della proposta: ferma anche il lavoro nella gabbia
+                    if lavoro.ferma(lavoro.RADICE):  # §4 della proposta: ferma anche il lavoro nella gabbia
                         risposta += "\nFermo anche il lavoro nella gabbia."
                 _send_text(base_url, chat_id, risposta)
             return
@@ -1507,7 +1507,7 @@ def _handle_update(base_url: str, upd: Dict[str, Any],
                 _send_text(base_url, chat_id, _COMANDO_SOLO_TUO)
             else:
                 from modules.gabbia import lavoro
-                radice = Path(getattr(kernel, "root", None) or os.getcwd()).resolve()
+                radice = lavoro.RADICE
                 if gabbia[0] == "blocca":
                     risposta = lavoro.blocca(radice)[1]
                 elif gabbia[0] == "sblocca":

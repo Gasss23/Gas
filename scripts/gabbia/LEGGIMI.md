@@ -61,9 +61,13 @@ Gas fa una copia del codice, ci lavora dentro la gabbia e alla fine scrive cosa 
 restano in `~/Gas/.gas_gabbia/<id>.diff`; il codice vero non cambia. Un lavoro alla volta.
 
 Per fermare:
-- `/ferma` ferma il lavoro in corso, anche se è ancora ai controlli, e ne salva le modifiche;
+- `/ferma` ferma il lavoro in corso, anche se è ancora ai controlli, e ne salva le modifiche. Dal
+  terminale, da qualunque cartella (Ctrl-C fa lo stesso su un lavoro lanciato da lì):
+  ```
+  python3 ~/Gas/gas.py ferma
+  ```
 - `/blocca` uccide subito tutto quello che gira nella gabbia, non salva niente e non fa più partire
-  lavori, fino a `/sblocca`. Dal terminale, da qualunque cartella:
+  lavori, fino a `/sblocca`. Dal terminale:
   ```
   python3 ~/Gas/gas.py blocca
   ```
@@ -73,7 +77,8 @@ aspettano la fine di quella risposta. Se è urgente, usare il terminale.
 
 Un lavoro si ferma da solo dopo un'ora senza output, o quando il cervello forte arriva al suo tetto di
 oggi (`GAS_CLAUDE_CLI_TETTO_USD`). Il tetto è lo stesso della chat: se lo finisce un lavoro, Gas non
-risponde più col cervello forte fino al giorno dopo. Se nelle modifiche c'è il token di Claude, vengono scartate. Il
+risponde più col cervello forte fino al giorno dopo. Se nelle modifiche c'è il token di Claude, vengono scartate; se
+superano 5 MB si perdono, e Gas lo dice. I file esclusi da `.gitignore` non sono fra le modifiche. Il
 diario di un lavoro (`<id>.jsonl`) si cancella dopo sette giorni; le modifiche restano.
 
 ## Dopo un `git pull` che cambia `scripts/gabbia/gabbia.sb` o `scripts/gabbia/lancia.sh`
