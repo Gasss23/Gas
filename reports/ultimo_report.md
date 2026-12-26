@@ -13,14 +13,17 @@
 - **Rischio della C accettato per iscritto** dall'operatore il 26-12 (decisione 42), con la richiesta di tutte le precauzioni possibili. Nel `.env` del Mac (copia fatta prima e poi tolta: era una seconda copia in chiaro dei segreti, V-1 del bot sulla #558): numero di prova dell'operatore (solo lì), al più 5 messaggi ogni 24 ore, pausa di 2-5 minuti, invii dalle 10 alle 19; CRM riavviato e impostazioni lette; invio ancora spento: `FATTA`.
 - **CRM del Mac vuoto** (0 clienti, 0 servizi, 0 posizioni): per i messaggi servono i dati dell'operatore (decisione 43): `DEFERITA` all'operatore.
 - **Note del bot sulla #558** (V-1 BASSA: stato e bacheca non nominavano la #558; V-2 COSMETICA sulla «decisione 41»): `FATTA`.
+- **Note del bot sulla #558 su bf5f000b** (neutral, APPROVATO CON RISERVE): V-1 BASSA (conflitto con main dopo le #542 e #555 delle chat voce): main unito nel ramo, conflitti solo nei 4 report risolti con la regola 3 di `reports/lavoro_parallelo.md`, review di merge #1104-CRM; V-2 BASSA (la regola 6 diceva ancora «va in una PR a parte»): regola 6 aggiornata; V-3 COSMETICA (stato oltre le 100 righe): non toccata, resta come nota: `FATTA`.
 - **#557 mergiata** (ea95cc08) col merge autonomo esteso e il «mergia se tutto verde» dell'operatore: bot (pullrequestreview-6499873121) e verifica esterna (https://github.com/Gasss23/Gas/pull/557#issuecomment-8042982123) APPROVATO CON RISERVE, solo BASSE e COSMETICHE; `verifica-bot`, `unit-suite`, `handoff-check` success; nessun conflitto; token non admin: `FATTA`.
 - **Mac**: `git pull --ff-only` a ea95cc08 e CRM riavviato dalla chat CRM; interruttore dell'invio spento: `FATTA`.
 - **Riga di CLAUDE.md §3** (decisione 41): «Le sotto-chat chiedono i comandi a M1, non all'operatore, salvo la chat CRM, che lancia da sé i comandi del proprio lavoro (…regola 6 di `reports/lavoro_parallelo.md`).»: `FATTA`, merge all'operatore.
 - **Stato e bacheca**: #557 in «Su main», riga «Sul Mac il codice è a» (ea95cc08), fatti sul Mac, riserve della #557: `FATTA`.
 
+- **Note della review di merge #1104-CRM** (APPROVATO CON RISERVE, tutte BASSE): R-1104CRM-1 (#542, #554 e #555 date ancora per aperte: tolte da «PR aperte», le righe delle chat voce spostate nelle riserve con l'esito del bot sulla testa), R-1104CRM-2 (pull e riavvii dopo #542/#555 annotati in «Da fare sul Mac» per M1), R-1104CRM-3 (note tarde della #542 riportate nella sua riga), R-1104CRM-4 (handoff e diff di sessione rifatti sulla base 18645e35): `FATTA`.
+
 ## Test
 
-- Nessuna modifica al codice né ai test.
+- Nessuna modifica al codice né ai test del ramo CRM: il merge porta da main, identici, codice e test della voce (#542, #555), verificati dalla CI.
 
 ## Limiti dichiarati
 

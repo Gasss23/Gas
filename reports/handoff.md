@@ -1,6 +1,6 @@
 # HANDOFF — Dossier di fine sessione
 
-**Sessione:** 2026-12-24/26 — riga di CLAUDE.md §3 per la chat CRM (decisione 41), stato dopo il merge della #557, rischio della C accettato e precauzioni sul Mac (chat CRM, solo documenti)
+**Sessione:** 2026-12-24/26 — riga di CLAUDE.md §3 per la chat CRM (decisione 41), stato dopo il merge della #557, rischio della C accettato e precauzioni sul Mac, main unito nel ramo (chat CRM, solo documenti)
 
 ---
 
@@ -19,52 +19,143 @@
 - **Fetta 2 — Stato dopo la #557**: #557 in «Su main», Mac a ea95cc08 (pull e riavvio del CRM fatti dalla chat CRM), riserve di bot e verifica esterna sulla #557 tracciate, bacheca: `FATTA`.
 - **Fetta 3 — Rischio della C accettato (26-12)**: decisioni 42-44 (accettazione con precauzioni, consenso dei clienti, resa dei testi da costruire); nel `.env` del Mac numero di prova e rodaggio prudente (5 messaggi ogni 24 ore, pausa 2-5 minuti, ore 10-19), CRM riavviato e impostazioni lette; invio ancora spento: `FATTA`.
 - **Fetta 4 — Note del bot sulla #558**: V-1 BASSA (stato e bacheca ora nominano la #558 e la chiusura della riserva della #550): `FATTA`; V-2 COSMETICA (la riga di CLAUDE.md non nomina la «decisione 41», solo la data della decisione: la descrizione ora lo dice): `FATTA`.
+- **Fetta 5 — Main unito nel ramo (bot su bf5f000b)**: V-1 BASSA (conflitto con main dopo #542 e #555): merge di main 18645e35, conflitti solo nei 4 report risolti con la regola 3 di `reports/lavoro_parallelo.md`, codice di main identico, review di merge #1104-CRM APPROVATO CON RISERVE; V-2 BASSA (regola 6 ancora «PR a parte»): regola 6 aggiornata; riserve R-1104CRM-1..4 chiuse nei report (PR mergiate tolte da «PR aperte», azioni sul Mac per M1, note tarde della #542, handoff rifatto); V-3 COSMETICA (stato oltre le 100 righe): resta come nota: `FATTA`.
 
 ---
 
 ## §2 GIT DIFF --STAT (sessione)
 
 ```
- CLAUDE.md                 |   2 +-
- reports/bacheca.md        |   1 +
- reports/crm/decisioni.md  |   3 +++
- reports/diff_sessione.md  |  15 ++++++---------
- reports/handoff.md        | n/d
- reports/stato_progetto.md |  13 ++++++++-----
- reports/ultimo_report.md  |  36 +++++++++++++++---------------------
+ .claude/agents/memoria_revisore.md |   2 ++
+ CLAUDE.md                          |   2 +-
+ reports/bacheca.md                 |   2 ++
+ reports/crm/decisioni.md           |   3 +++
+ reports/diff_sessione.md           |  16 ++++++++------
+ reports/handoff.md                 | n/d
+ reports/lavoro_parallelo.md        |   2 +-
+ reports/stato_progetto.md          |  23 ++++++++++---------
+ reports/ultimo_report.md           |  56 ++++++++++++++++-------------------------------
 ```
 
-NB: regola «n/d» — il conteggio di `reports/handoff.md` non è misurabile al momento della scrittura; riga di totale tolta. Base: ea95cc08 (main dopo il merge della #557).
+NB: regola «n/d» — il conteggio di `reports/handoff.md` non è misurabile al momento della scrittura; riga di totale tolta. Base: 18645e35 (main dopo il merge della #555, unito nel ramo il 26-12).
 
 ## §3 GIT LOG --ONELINE (sessione)
 
 ```
-(nessun commit oltre a quello di fine-task)
+5f3edc0f chore(revisore): memoria review #1104 — APPROVATO CON RISERVE
+ddf6b0d8 merge: main (18645e35, #542 e #555 delle chat voce) nel ramo della #558
 ```
 
-NB: i commit di fine-task non compaiono in questo log: be5a0bf0 (fine-task del 24-12, prima testa della #558), 0404da81 (fine-task del 26-12, seconda testa) e quello che contiene questo file, per costruzione. La sessione ha solo commit di fine-task (solo documenti).
+NB: i commit di fine-task non compaiono in questo log: be5a0bf0 (fine-task del 24-12, prima testa della #558), 0404da81 e bf5f000b (fine-task del 26-12, seconda e terza testa) e quello che contiene questo file, per costruzione. Restano il merge di main (che porta da main codice e test della voce, identici) e il commit della memoria del revisore.
 
 ## §4 VERDETTO DEL REVISORE (per commit motore)
 
-Nessun commit nel perimetro di review: la sessione tocca solo `CLAUDE.md` e file in `reports/` (fuori dal perimetro, CLAUDE.md §3: «Commit di soli reports/ o doc fuori dal perimetro (CLAUDE.md, *.md) NON richiedono review»). Nessun verdetto del revisore da riportare.
+Il diff della PR rispetto a main tocca solo `CLAUDE.md` e file in `reports/` (fuori dal perimetro). L'unico commit il cui diff staged toccava il perimetro è il merge di main (codice della voce, identico a main): review di merge #1104-CRM, verdetto integrale qui sotto.
+
+## VERDETTO: APPROVATO CON RISERVE
+
+Review #1104-CRM (chat CRM, PR #558): merge in corso di origin/main 18645e35 (#542 voce V1 fetta 1, #555 ascolto affidabile) nel ramo claude/nifty-galileo-3k7kbm (HEAD bf5f000b, merge-base ea95cc08).
+- Diff staged contro HEAD: 11 file, +1397/−22.
+- sha256 2ae33204a53a5800ffcd47478d9073fdd87295093ab91fec840b7c45c88d4dd2 (scripts/hash_diff_staged.sh), misurato prima di scrivere la memoria e rimisurato dopo: invariato.
+- main non si è mosso durante la review (ls-remote: 18645e35).
+
+Letture fatte: CLAUDE.md sez. 5, reports/stato_progetto.md (mirato), lezioni della memoria sui merge (regola 3, R-924CRM-1, unione esatta, «PR aperte» dei rami appena mergiati, niente commit della memoria a merge in corso).
+
+**Cosa ho verificato**
+1. **Il codice di main entra identico.** `git diff --cached origin/main` tocca solo CLAUDE.md, reports/bacheca.md, reports/crm/decisioni.md, reports/diff_sessione.md, reports/handoff.md, reports/stato_progetto.md e reports/ultimo_report.md: sono esattamente i file base→HEAD della PR #558. Ho controllato uno per uno i 10 file arrivati da main (codice, test, roadmap, LEGGIMI, memoria): ognuno è uguale a main nell'indice e il ramo non li ha mai toccati.
+2. **I test valgono per questo albero.** L'albero di 18645e35 è uguale a quello di 7cb18c00, la testa della #555, che contiene già il merge della #542. Su quello SHA unit-suite e handoff-check sono success. Il ramo aggiunge solo file .md.
+3. **File toccati solo dal ramo** (CLAUDE.md, bacheca, crm/decisioni): l'indice è uguale a HEAD e main è uguale alla base, quindi nulla di main è perso.
+4. **Log di sessione** (handoff, ultimo_report, diff_sessione): sono quelli di HEAD, come vuole la regola 3. Ho confrontato i §0 e §7 scartati (handoff di main, cioè della #555, e handoff della #542 al commit 086458a1) con lo stato:
+   - le riserve della #542 sono nella riga reports/stato_progetto.md:130;
+   - quelle della #555 sono nella riga reports/stato_progetto.md:129;
+   - mancano le azioni dei due §0 punto 3 (vedi R-1104CRM-2).
+5. **stato_progetto è un'unione esatta.**
+   - indice − main = base→HEAD (le righe del ramo, più la riga nuova #542/#555 in reports/stato_progetto.md:114);
+   - indice − HEAD = base→main (riga Priorità V1-V5 in reports/stato_progetto.md:5, tre righe in «PR aperte»), meno la seconda «Ultimo aggiornamento» vecchia di main («2026-12-24 notte»). Quella riga è contenuta per intero, carattere per carattere, come voce «prima:» di reports/stato_progetto.md:4;
+   - nessun identificativo perso (R-…, #NNN, SHA a 8 di base, HEAD e main: comm vuoto);
+   - nessuna voce doppia per numero di PR, una sola «Ultimo aggiornamento», 356 righe (351 di HEAD + 5);
+   - ls-files -u vuoto, nessun marcatore, worktree uguale all'indice.
+6. **Spazi finali.** `--check` trova un solo spazio finale, in reports/stato_progetto.md:130. È nella riga di main, identica, quindi non l'ha introdotto la risoluzione.
+
+**Elementi del diff esaminati**
+- gas.py:2810 — segna la risposta del seguito con CHIAVE_DETTO_A_VOCE (`self.history[-1][...] = True`).
+  - Rischio: slicing della storia (Wall of Shame) e chiave che arriva ai provider.
+  - Esito: ok. È l'accesso a un elemento, non un taglio della finestra; la chiave sta in _SEGNI_INTERNI (gas.py:1559) e viene tolta prima dei provider; blob uguale a main.
+- modules/voice/server.py:207 — regex _CHIEDE_AVANZAMENTO, quella della risposta fissa a «a che punto sei?».
+  - Rischio: riserve della #542 su questa regex perse nel merge.
+  - Esito: riserva. R-1058S-1/2 sono nello stato, ma la V-1 della verifica esterna su e2cd717b non è in nessun file (R-1104CRM-3).
+- modules/sottofondo/__init__.py:1867 — la frase detta a voce «da {minuti} minuti».
+  - Rischio: note del bot e della verifica esterna perse.
+  - Esito: riserva. Il codice produce ancora «da 1 minuti». «il 0/8/80 per cento» è in reports/stato_progetto.md:130, «1 minuti» non è in nessun file di main né dell'indice (R-1104CRM-3).
+- clients/voice/ascolto.py:88 — docstring «prima che il tasto sia pronto… il segnale ferma».
+  - Rischio: V-1 del bot #555 su 7cb18c00 persa.
+  - Esito: ok, è portata in reports/stato_progetto.md:129.
+- CLAUDE.md:30 (contesto, file del ramo) — riga della chat CRM nella regola «Comandi sul Mac».
+  - Rischio: sovrascritta da main.
+  - Esito: ok. Blob dell'indice uguale a HEAD; main non tocca CLAUDE.md dalla base.
+
+**Esito del bot sull'ultima testa di ogni PR (regola R-924CRM-1)**
+- **#542**, testa 28caba34, APPROVATO CON RISERVE, verifica-bot success (pullrequestreview-6511899848):
+  - V-1 BASSA (seconda intestazione vecchia + riga «#554 … aspetta»): l'intestazione è chiusa da questo merge; la riga #554 MANCA da togliere, è ancora in reports/stato_progetto.md:131 (R-1104CRM-1).
+  - V-2 BASSA: la parte sull'handoff decade (handoff scartato); «da 1 minuti» MANCA (R-1104CRM-3).
+  - V-3 COSMETICA: «0/8/80» c'è in reports/stato_progetto.md:130; «1 minuti» MANCA.
+- **#555**, testa 7cb18c00, APPROVATO CON RISERVE, neutral (pullrequestreview-6515690700):
+  - V-1, V-2 e V-3 BASSE: presenti in reports/stato_progetto.md:129, stesso contenuto della verifica esterna su 62d12095 (issuecomment-8040912040).
+  - V-4 COSMETICA (handoff): decade.
+- **#558** (questa PR), testa bf5f000b, APPROVATO CON RISERVE, neutral (pullrequestreview-6515681776):
+  - V-1 BASSA (conflitto): chiusa da questo merge.
+  - V-2 BASSA: MANCA. reports/lavoro_parallelo.md:29 dice ancora «va in una PR a parte».
+  - V-3 COSMETICA: MANCA. Lo stato è a 356 righe contro le circa 100 previste.
+
+**Riserve** (tutte BASSE; si chiudono nel commit dei report del fine-task, che tocca solo reports/, è fuori dal perimetro e quindi non chiede una nuova review)
+- **R-1104CRM-1 BASSA** — Dopo il merge, «PR aperte» dice aperte PR già mergiate:
+  - la riga del ramo voce-ascolto-affidabile (#555, reports/stato_progetto.md:129);
+  - la riga del ramo voce-v1-progetto (#542, reports/stato_progetto.md:130);
+  - «#554 … aspetta il verdetto del bot» (reports/stato_progetto.md:131): la #554 è mergiata in c22b2f40; è la metà non fatta della V-1 del bot #542;
+  - «#542: aperta su GitHub» (reports/stato_progetto.md:132): per l'API è mergiata il 2026-12-26T16:16:12Z.
+
+  Correzione: togliere le righe #554 e «#542: aperta». Spostare le due righe delle chat voce fuori da «PR aperte», sotto «Su main» o in «Riserve aperte», senza perdere le loro riserve BASSE aperte. Nella riga reports/stato_progetto.md:114 aggiungere l'esito del bot sulla testa: #542 28caba34 success, #555 7cb18c00 neutral.
+- **R-1104CRM-2 BASSA** — Le azioni «dopo il merge, sul Mac» dei due handoff scartati mancano in «Da fare sul Mac» (reports/stato_progetto.md:304):
+  - #555 §0.3: pull, riavvio di com.gas.ascolto, scorciatoia SIGUSR1 in Comandi rapidi;
+  - #542 §0.3: pull, riavvio del server voce e del bot Telegram.
+
+  Ho controllato sul Mac: `git -C ~/Gas rev-parse HEAD` dà ea95cc08, coerente con reports/stato_progetto.md:115. Pull e riavvii spettano a M1, ma la voce va scritta; M1 valuti anche com.gas.sottofondo, perché la #542 cambia modules/sottofondo/__init__.py.
+- **R-1104CRM-3 BASSA** — Note tarde della #542 che non sono in nessun file:
+  - verifica esterna su e2cd717b (issuecomment-7969433399), V-1: «a che punto sei adesso?», «…ora?», «…, Gas?», «…con il compito di prima?» vanno al cervello, che non ha lo stato dei compiti; V-4 COSMETICA;
+  - bot su b8fd7406 e 28caba34, V-2/V-3: «da 1 minuti», «da 0 minuti».
+
+  Correzione: aggiungerle alla riga della #542.
+- **R-1104CRM-4 BASSA** (fine-task) — V-2 e V-3 del bot sulla #558 non sono tracciate. Inoltre l'handoff tenuto dal ramo dichiara «Base: ea95cc08» (reports/handoff.md:37): dopo il merge la base è 18645e35 e i conteggi cambiano (diff_sessione 15→13, stato_progetto 13→15, ultimo_report 36→55). Vanno rifatti §2, §3 e diff_sessione.
+
+**Cosa NON ho verificato**
+- Codice di #542/#555 non riletto riga per riga: entra con blob identico a main, già approvato dalle review #1047-S…#1070-S e testato dalla CI su 7cb18c00, che ha lo stesso albero. Per lo stesso motivo non ho rilanciato le suite in locale.
+- Comportamento sul Mac (ascolto, SIGUSR1 da launchd, voce V1): l'unico fatto controllato sul Mac è la HEAD di ~/Gas.
+- Le decisioni dell'operatore citate: stanno nella chat, che non posso leggere.
+
+---
+Note per l'agente principale (fuori dal verdetto):
+1. **Memoria non committata.** In /home/user/Gas/.claude/agents/memoria_revisore.md ho aggiunto in coda, con lo strumento di modifica, la riga #1104-CRM e una lezione. NON l'ho messa nell'indice e NON ho lanciato scripts/commit_memoria_revisore.sh: con il merge in corso il commit `-o` o verrebbe rifiutato o chiuderebbe il merge a metà. Se vuoi la memoria nel commit di merge, fai `git add` del file PRIMA di `bash scripts/segna_review_ok.sh`: il marcatore prende lo SHA dell'indice in quel momento, che non sarà più 2ae33204… (cambia solo per il file della memoria). Altrimenti committala dopo il merge con lo script.
+2. **Numero della review.** #1104-G esiste già su un altro ramo: ho tenuto #1104-CRM e le riserve si chiamano R-1104CRM-n.
+3. **Citazioni per il gate B.** Dopo il merge la base diventa 18645e35 e il diff del ramo è fuori perimetro (CLAUDE.md + reports/). Il gate B allora non chiede il minimo di citazioni, ma verifica che ogni path:riga esista a HEAD: le citazioni sopra esistono tutte nell'indice.
+4. **Correzioni nel fine-task.** Togliere 2 righe dallo stato non invalida le citazioni (la più alta è reports/stato_progetto.md:304).
 
 ## §5 DELTA TEST DEL MOTORE
 
-- Nessuna modifica al motore né ai test: `gas.py`, `brains/`, `modules/`, `tests/` invariati.
+- Nessuna modifica del ramo CRM al motore né ai test: rispetto a main `gas.py`, `brains/`, `modules/`, `tests/` sono identici. Il merge porta da main codice e test della voce (#542, #555), già verdi sulla CI della testa 7cb18c00 della #555 (stesso albero di 18645e35).
 
 ## §6 STATO CI
 
 Run sul branch alla scrittura (`gh api actions/runs?branch=claude/nifty-galileo-3k7kbm`, le ultime 3):
 
 ```
+51973940302 verifica-bot bf5f000b completed success
+51973937476 CI bf5f000b completed success
 51884348393 verifica-bot 0404da81 completed success
-51884345636 CI 0404da81 completed success
-51646890244 verifica-bot be5a0bf0 completed success
 ```
 
-Check-runs su 0404da81 (testa precedente della #558, fine-task del 26-12): `unit-suite` success, `handoff-check` success, `verifica-bot` neutral (PR sulla macchina del bot: decide l'operatore; verdetto APPROVATO CON RISERVE, V-1 BASSA e V-2 COSMETICA corrette in questo giro). Su be5a0bf0: `unit-suite`, `handoff-check` success, `verifica-bot` neutral.
+Check-runs su bf5f000b (testa precedente della #558, fine-task del 26-12): `unit-suite` success, `handoff-check` success, `verifica-bot` neutral (PR sulla macchina del bot: decide l'operatore; verdetto APPROVATO CON RISERVE, V-1 BASSA e V-2 BASSA corrette in questo giro, V-3 COSMETICA come nota). Su 0404da81 e be5a0bf0: `unit-suite`, `handoff-check` success, `verifica-bot` neutral.
 
-Mappatura dei commit: be5a0bf0 e 0404da81 (fine-task) testati come sopra; il commit di fine-task che contiene questo handoff non ha ancora una run alla scrittura.
+Mappatura dei commit: be5a0bf0, 0404da81 e bf5f000b (fine-task) testati come sopra; il merge di main (ddf6b0d8), il commit della memoria del revisore e il commit di fine-task che contiene questo handoff non hanno ancora una run alla scrittura (partono col push). L'albero di main 18645e35 è uguale a quello della testa 7cb18c00 della #555, verde su `unit-suite` e `handoff-check`.
 
 ## §7 RISERVE APERTE
 
@@ -73,4 +164,6 @@ Mappatura dei commit: be5a0bf0 e 0404da81 (fine-task) testati come sopra; il com
 - V-1 BASSA della #550 (CLAUDE.md §3 non allineato alla regola 6): si chiude con il merge di questa PR.
 - Bot sulla #558 su be5a0bf0 (neutral, APPROVATO CON RISERVE): V-1 BASSA e V-2 COSMETICA corrette nel giro del 26-12.
 - Bot sulla #558 su 0404da81 (neutral, APPROVATO CON RISERVE): V-1 BASSA (copia del `.env` sul Mac, seconda copia in chiaro dei segreti senza data di rimozione: tolta dalla chat CRM dopo aver controllato che il `.env` avesse solo righe in più) e V-2 COSMETICA (frase vecchia rimasta nella riserva della #550: tolta), corrette in questo giro.
+- Bot sulla #558 su bf5f000b (neutral, APPROVATO CON RISERVE, pullrequestreview-6515681776): V-1 BASSA (conflitto) e V-2 BASSA (regola 6) corrette; V-3 COSMETICA (stato oltre le 100 righe) resta come nota.
+- Review di merge #1104-CRM: R-1104CRM-1..4 BASSE, chiuse nei report di questo commit.
 - Restano quelle nello stato.
