@@ -315,10 +315,49 @@ def test_raccolta_con_un_sotto_repo_vuoto(mondo):
     assert e.ok and b"+due" in e.diff.read_bytes() and b"prova/f.txt" in e.diff.read_bytes()
 
 
-def test_raccolta_col_disco_pieno(mondo, monkeypatch):
-    monkeypatch.setattr(lavoro, "RACCOGLI", lavoro.RACCOGLI.replace("git add -A", "false"))
+@pytest.mark.parametrize("prima, dopo", [
+    ("git add -A", "false"),
+    ("git add -A", "echo 'warning: could not open directory' >&2; git add -A"),
+    ("git add -A", "echo 'sub/t.py: Permission denied' >&2; git add -A"),
+    ("/usr/bin/find .", "/usr/bin/find . ./cartella-che-non-si-apre"),
+])
+def test_raccolta_che_non_vede_tutto(mondo, monkeypatch, prima, dopo):
+    """V-1 del secondo giro di verifica esterna #562: per git una cartella che non si apre è solo un avviso, e
+    le modifiche lì dentro sparirebbero. Qualunque lamentela ferma la raccolta, e viene detto."""
+    assert lavoro.RACCOGLI.count(prima) == 1
+    dopo = "{ " + dopo + "; }" if "add" in prima else dopo
+    monkeypatch.setattr(lavoro, "RACCOGLI", lavoro.RACCOGLI.replace(prima, dopo))
     e, _ = mondo.corri("echo due >> a.py; fine ok\n")
-    assert not e.ok and "tutti i file, o il disco è pieno" in e.motivo and e.diff is None
+    assert not e.ok and "tutti i file della copia, o il disco è pieno" in e.motivo and e.diff is None
+
+
+def test_raccolta_dice_di_cosa_si_lamenta_git(mondo, monkeypatch):
+    """R-1118G-2, col testo reso innocuo: viene dalla gabbia."""
+    monkeypatch.setattr(lavoro, "RACCOGLI", lavoro.RACCOGLI.replace("git add -A", (
+        "{ printf 'warning: \\033[2J\\342\\200\\256%s\\nriga' \"$T\" >&2; git add -A; }")))
+    e, _ = mondo.corri("echo due >> a.py; fine ok\n")
+    assert e.motivo.endswith("o il disco è pieno: «warning:  [2J [token] riga»)"), e.motivo
+    monkeypatch.setattr(lavoro, "RACCOGLI", lavoro.RACCOGLI.replace("warning: ", "warning: " + "x" * 180))
+    e, _ = mondo.corri("fine ok\n")                              # il taglio non lascia un pezzo di token
+    assert SEGRETO[:6] not in e.motivo and len(e.motivo) < 400
+
+
+def test_raccolta_con_un_git_rumoroso(mondo, monkeypatch):
+    """R-1118G-1: il git di Apple, dentro la gabbia, scrive queste righe a ogni comando."""
+    rumore = ("{ echo 'git: warning: confstr() failed with code 5: no path of DARWIN_USER_TEMP_DIR' >&2; "
+              "echo 'git: error: could not create cache file (errno=Operation not permitted)' >&2; "
+              "git add -A; }")
+    monkeypatch.setattr(lavoro, "RACCOGLI", lavoro.RACCOGLI.replace("git add -A", rumore))
+    e, _ = mondo.corri("echo due >> a.py; fine ok\n")
+    assert e.ok and e.file == ["a.py"], e
+
+
+@pytest.mark.skipif(os.getuid() == 0, reason="da root ogni cartella si apre")
+def test_raccolta_con_una_cartella_che_resta_chiusa(mondo, monkeypatch):
+    """Lo stesso con una cartella chiusa davvero (sul Mac: `chflags uchg` o una regola di accesso)."""
+    monkeypatch.setattr(lavoro, "RACCOGLI", lavoro.RACCOGLI.replace("chmod -R u+rwX .; ", ""))
+    e, _ = mondo.corri("echo due >> a.py; mkdir d; echo x > d/nuovo.py; chmod 000 d; fine ok\n")
+    assert not e.ok and e.diff is None and "tutti i file" in e.motivo
 
 
 def test_raccolta_con_file_senza_permessi(mondo):
@@ -340,7 +379,7 @@ def test_file_del_diff_e_caratteri_invisibili(mondo):
 
 @pytest.mark.parametrize("c", [*"\x00\x08\x0b\x1b\x7f\x9b\u00ad\u061c\u115f\u180e\u200b\u200c\u200e\u200f\u2028",
                                *"\u202a\u202e\u2060\u2066\u2069\u3164\ufeff\uffa0\U000e0041\U000e0100\u200d\ufe0f",
-                               *"\ufe00\ufe0d\ufe0e\u034f\u17b4\u17b5\u180b\u180f",
+                               *"\ufe00\ufe0d\ufe0e\u034f\u17b4\u17b5\u180b\u180f\ufff9\U00013430\U0001bca0\U0001d173",
                                "1\ufe0f", "\r print(1)"])
 def test_caratteri_che_ingannano(c):
     """R-1109G-3."""

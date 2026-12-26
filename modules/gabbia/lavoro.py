@@ -87,7 +87,7 @@ RISPOSTA_MAX = 4000                  # caratteri della risposta finale riportata
 # La copia l'ha fatta l'operatore, quindi git la rifiuterebbe come «di un altro» senza
 # `safe.directory`.
 AMBIENTE = (
-    'export PATH="/opt/homebrew/bin:$PATH" GIT_TERMINAL_PROMPT=0 '
+    'export PATH="/opt/homebrew/bin:$PATH" GIT_TERMINAL_PROMPT=0 GIT_ATTR_NOSYSTEM=1 '
     'GIT_CONFIG_COUNT=1 GIT_CONFIG_KEY_0=safe.directory GIT_CONFIG_VALUE_0="*"; '
     'cd gas || exit 66; ')
 # Il primo rigo dell'ingresso è il token, il resto è il compito. `read` legge un byte alla volta,
@@ -113,21 +113,28 @@ AVVIO = (
 # nella copia non valgono: `*.py -diff` renderebbe illeggibile il diff di un file di testo (R-1109G-2).
 # Prima del diff esce una riga: quanti file nuovi `.gitignore` tiene fuori, senza contare cache e ambienti
 # Python (nome della cartella), che ogni lavoro crea.
+# Se `find` o `git add` si lamentano ci si ferma, dicendo di cosa: una cartella che non si apre per git è
+# solo un avviso, e le modifiche lì dentro sparirebbero (V-1 del secondo giro di verifica esterna #562).
+# Contano le righe di git, non quelle di chi lo lancia: il git di Apple scrive «git: warning: …» a ogni
+# comando dentro la gabbia, e poi lavora normalmente (R-1118G-1).
 # Il diff passa da un file, e se ne legge al più un byte oltre il tetto.
 SENZA_CARTELLA, SENZA_BASE, COL_TOKEN, SENZA_FILE = 66, 67, 68, 70      # uscite della raccolta
 _DIFF = ('git -c core.quotePath=false diff --cached --no-color --no-ext-diff --no-textconv --no-renames '
          '--ignore-submodules=all ')
 RACCOGLI = AMBIENTE + (
-    'export GIT_CONFIG_GLOBAL=/dev/null XDG_CONFIG_HOME=/dev/null; chmod -R u+rwX .; '
-    '/usr/bin/find . -iname .git -prune -exec rm -rf {} +; '
+    'export GIT_CONFIG_GLOBAL=/dev/null XDG_CONFIG_HOME=/dev/null LC_ALL=C; '
     'mkdir -p "$TMPDIR"; D="$(mktemp -d "$TMPDIR/raccolta.XXXXXXXXXX")" || exit 66; '
+    'basta() { head -c 2000 "$D/errori"; exit 70; }; chmod -R u+rwX .; '
+    '/usr/bin/find . -iname .git -prune -exec rm -rf {} + 2> "$D/errori" || basta; '
     'IFS= read -r T && printf "%s" "$T" > "$D/segreto" || exit 66; '
     'git init -q --bare --template= "$D/git" && mkdir -p "$D/git/info" || exit 66; '
     'echo "* !diff !text !eol !crlf !ident !filter !working-tree-encoding" > "$D/git/info/attributes" || exit 66; '
     'export GIT_DIR="$D/git"; git index-pack --stdin > /dev/null && git read-tree "$0" || exit 67; '
-    'export GIT_WORK_TREE="$PWD"; git add -A || exit 70; '
-    + _DIFF + '--text "$0" -- | LC_ALL=C grep -aqF -f "$D/segreto" && exit ' + str(COL_TOKEN) + '; '
-    'git ls-files -o -i --exclude-standard | LC_ALL=C grep -acvE '
+    'export GIT_WORK_TREE="$PWD"; '
+    'git add -A 2> "$D/errori" || basta; '
+    'grep -qE "^(warning|error|fatal): |: (Permission denied|Operation not permitted)$" "$D/errori" && basta; '
+    + _DIFF + '--text "$0" -- | grep -aqF -f "$D/segreto" && exit ' + str(COL_TOKEN) + '; '
+    'git ls-files -o -i --exclude-standard | grep -acvE '
     '"(^|/)(__pycache__|\\.[a-z]+_cache|[^/]*\\.egg-info|\\.?venv)/"; '
     + _DIFF + '--binary "$0" -- > "$D/diff" && exec head -c "$1" "$D/diff"')
 # R-1103G-7: una cartella senza permessi fermerebbe `find`.
@@ -745,7 +752,10 @@ def _lavora(root: Path, copia: Path, madre: Path, base: Tuple[str, bytes], model
         perche = perche or {
             SENZA_CARTELLA: "nella copia manca una cartella, o quella temporanea non è scrivibile",
             SENZA_BASE: "la base del confronto non è arrivata intera",
-            SENZA_FILE: "git non è riuscito a leggere tutti i file, o il disco è pieno"}.get(codice or 0, "")
+            SENZA_FILE: "non si riesce a leggere tutti i file della copia, o il disco è pieno"}.get(codice or 0, "")
+        if codice == SENZA_FILE and uscita:      # viene dalla gabbia: solo caratteri visibili, e niente token
+            dettaglio = re.sub(rb"[^ -~]+", b" ", uscita.replace(nascosto, b"[token]")).decode("ascii").strip()
+            perche += f": «{dettaglio[:200]}»"
         esito.motivo = (f"{'lavoro finito' if esito.ok else esito.motivo}, ma le modifiche non si sono potute "
                         f"raccogliere ({perche or f'git si è fermato, codice {codice}'})")
         esito.ok = False
@@ -773,7 +783,8 @@ def _salva_diff(esito: Esito, percorso: Path, diff: bytes) -> None:
 INVISIBILI = re.compile(
     "^\\+.*(?:[\\x00-\\x08\\x0b\\x0c\\x0e-\\x1f\\x7f-\\x9f\\u00ad\\u034f\\u061c\\u115f\\u1160\\u17b4\\u17b5"
     "\\u180b-\\u180f\\u200b\\u200c\\u200e\\u200f\\u2028-\\u202e\\u2060-\\u206f\\u3164\\ufe00-\\ufe0d\\ufeff"
-    "\\uffa0\\U000e0000-\\U000e007f\\U000e0100-\\U000e01ef]"
+    "\\uffa0\\ufff9-\\ufffb\\U00013430-\\U0001343f\\U0001bca0-\\U0001bca3\\U0001d173-\\U0001d17a"
+    "\\U000e0000-\\U000e007f\\U000e0100-\\U000e01ef]"
     "|[^\\W\\u2139][\\u200d\\ufe0e\\ufe0f](?!\\u20e3)|\\r(?!$))", re.M)
 
 
