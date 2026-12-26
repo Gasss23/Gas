@@ -7835,6 +7835,38 @@ def doctor(root_dir: Optional[str] = None) -> int:
               + (" (run_command bloccato)" if sb_mode == "os_strict"
                  else " (fallback sandbox applicativa)"))
 
+    # 6b. Gabbia dei comandi sul Mac (fette 2a e 2b, reports/proposta_comandi_mac.md): sonda VERA
+    # (modules/gabbia.sonda), solo su macOS. run_command non è offerto al modello, quindi una
+    # gabbia non installata è un avviso. FAIL se quella installata è diversa dal repo (S-1 di M1:
+    # dopo un pull che la cambia va rilanciato l'installatore) o se c'è ma una prova non passa (S-5
+    # di M1 su 0b604d82: una gabbia bucata non è un avviso). «Non provata» (un lavoro in corso, un
+    # comando senza risposta) resta un avviso. La sonda lavora sulla cartella del codice, non su quella da cui si
+    # lancia il doctor.
+    allineata_gabbia, non_provata = None, "non provata"
+    try:
+        from modules.gabbia import installazione_allineata as _installazione_allineata
+        from modules.gabbia import NON_PROVATA as non_provata
+        from modules.gabbia import sonda as _sonda_gabbia
+        ok_gabbia, det_gabbia = _sonda_gabbia()
+        if sys.platform == "darwin":
+            allineata_gabbia = _installazione_allineata()
+    except Exception as e:  # §9: il doctor non cade per la gabbia
+        ok_gabbia, det_gabbia = False, f"sonda non eseguita: {type(e).__name__}"
+    if sys.platform != "darwin":
+        check("Gabbia Mac", "Seatbelt + utente separato", "OK", "non usata: non è macOS")
+    elif ok_gabbia:
+        check("Gabbia Mac", "Seatbelt + utente separato", "OK", det_gabbia)
+    elif allineata_gabbia is False:
+        check("Gabbia Mac", "Seatbelt + utente separato", "FAIL",
+              "gabbia installata diversa da scripts/gabbia (o riferimento non leggibile) — da "
+              "~/Gas aggiornato a main rilancia: sudo bash scripts/gabbia/installa.sh <utente-di-gas>")
+    elif allineata_gabbia and not det_gabbia.startswith(non_provata):
+        check("Gabbia Mac", "Seatbelt + utente separato", "FAIL",
+              f"installata ma non in regola: {det_gabbia}")
+    else:
+        check("Gabbia Mac", "Seatbelt + utente separato", "WARN",
+              det_gabbia + ("" if allineata_gabbia else " — installazione: scripts/gabbia/LEGGIMI.md"))
+
     # 7. Manutenzione snapshot (TASK C) — SOLO REPORT, nessuna azione distruttiva.
     # Un `git gc` è IRREVERSIBILE (potrebbe spazzare gli oggetti degli snapshot
     # rimossi da policy): resta OPT-IN manuale, MAI automatico (§10). Qui si

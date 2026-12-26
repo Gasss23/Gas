@@ -1,33 +1,49 @@
-# Ultimo report — 2026-12-24 sera — #554 mergiata, Mac aggiornato, chiuse le note BASSE rimaste sull'invio automatico C (chat CRM)
+# Ultimo report — 2026-12-26 — comandi sul Mac, fetta 2b: rete filtrata per elenco (PR #560)
 
 ## DECISIONI UMANE RICHIESTE
 
-1. **Accettazione scritta del rischio della C** (blocco del numero di sempre) prima del primo invio vero (decisione 40). Fino ad allora l'invio resta spento (`GAS_CRM_WHATSAPP_AUTO` non c'è nel `.env` del Mac: controllato).
-2. **Controllo dell'esperto** sulla frase «si sta rivelando veramente molto interessante» del testo 3 prima dell'uso (decisione 39).
-3. **Backup delle chat di WhatsApp sull'iPhone**, **permesso Accessibilità** sul Mac e **il tuo numero in `GAS_CRM_NUMERO_PROVA`** nel `.env` prima delle prove: con l'invio acceso la prova manda davvero, e solo a quel numero.
-4. **`--attendi` sì o no** (R-1092CRM-4) e **Mac da non usare durante l'invio** (R-1090CRM-1).
-5. **Clienti e consenso nel CRM**: nella lista entrano solo clienti attivi con consenso segnato, senza STOP e col numero.
-6. **Merge della PR con la riga di CLAUDE.md** (decisione 41; tocca la macchina del bot: decide l'operatore), da aprire dopo questa.
+1. Merge della PR #560, dopo la #544 su cui è costruita. Fetta di sicurezza che tocca `scripts/`: `verifica-bot` sarà neutral, quindi decide l'operatore (CLAUDE.md §10), dopo il secondo passaggio di M1.
+2. Conferma dell'elenco dei siti che Gas può raggiungere dalla gabbia (`reports/proposta_comandi_mac.md` §8, «elenco proposto dalla fetta 2b»).
+3. Sul Mac: `scripts/gabbia/installa.sh` va lanciato solo dopo il merge di questa PR, così la password dell'amministratore serve una volta sola. Lo esegue M1.
 
 ## Esito
 
-- **#554 mergiata** (c22b2f40) col merge autonomo esteso di CLAUDE.md §10: bot (pullrequestreview-6498920651) e quarta verifica esterna (https://github.com/Gasss23/Gas/pull/554#issuecomment-8040711997) APPROVATO CON RISERVE, solo BASSE e COSMETICHE; `verifica-bot`, `unit-suite`, `handoff-check` success; nessun conflitto; token non admin (`avviso_token_admin.sh --blocco` OK); bacheca letta da main: `FATTA`.
-- **Mac**: `git pull --ff-only` a c22b2f40 e CRM riavviato dalla chat CRM (regola 6); `modules.crm.invio` si importa, interruttore spento. In `launchctl list` `com.gas.telegram` e `com.gas.notte` hanno l'ultimo codice d'uscita 1: zona di M1, non toccati, segnalato in bacheca: `FATTA`.
-- **Ripristino e riga della lista nella stessa transazione** (R-1095CRM-1): se Invio di sicuro non è partito, la proposta torna da approvare e la riga dice perché, insieme; se non si riesce, la proposta resta «inviata» e la riga dice «non ripristinata» (mai «torna da approvare»): `FATTA`.
-- **Errori prima del tasto Invio sempre «sicuri»** (V-1 della quarta verifica esterna): nello script tutto ciò che viene prima del tasto sta in un blocco a parte; ogni errore lì (non solo i quattro riconosciuti) dice «Invio NON premuto» e la proposta torna da approvare, invece di bruciarne una a ogni rilancio. L'errore sul tasto resta sempre incerto: `FATTA`.
-- **`invio-prova` con l'invio acceso solo al tuo numero** (V-1 del bot su eccfbe8f): con l'interruttore acceso la prova manda davvero, quindi parte solo verso `GAS_CRM_NUMERO_PROVA`; a invio spento resta una bozza su qualsiasi numero (anche il finto `+39000…`). Guida e testa del modulo aggiornate: `FATTA`.
-- **Riassunto che dice «lista chiusa»** con l'errore sull'ultima riga (V-2 del bot, R-1096CRM-3): `FATTA`.
-- **Test** per WhatsApp mancante (V-2 della quarta verifica) e per gli errori prima del tasto; tolti un `tmp_path` inutile e le righe vuote in più: `FATTA`.
-- **Revisore**: review #1098-CRM (R-1098CRM-1 BASSA: se il ripristino falliva, la riga diceva «mandala dalla scheda», cosa impossibile per una proposta «inviata» → ora la nota segue lo stato vero: ancora «inviata» = premi Invio tu sulla bozza o cancellala; cambiata = cancellala e non mandarla; R-1098CRM-2 COSMETICA: 7098 nei commenti e nella guida, numero di prova sbagliato che nomina l'impostazione), #1099-CRM (solo COSMETICHE, corrette: la nota non si porta più dietro «non mandarlo a mano»; il suo testo integrale è andato perso in un riavvio del contenitore, resta la riga della sua memoria) e #1100-CRM sul diff finale, verdetti nell'handoff §4.
-- **Script di Invio compilato sul Mac** con `osacompile` (solo compilato, non eseguito): compila, e anche quello del permesso; la lettura dell'inattività (`ioreg`) funziona: `FATTA`.
+- **Rete filtrata per elenco** (decisione 3 dell'operatore, V-1 del bot sulla #534): `FATTA`.
+  - Il proxy che c'era ha una modalità «solo elenco» con tetti suoi. Lascia passare solo nomi esatti, solo in https; un sito fuori elenco è rifiutato prima del DNS.
+  - In più controlla il nome chiesto dentro il tunnel (SNI). Senza questo controllo un sito dell'elenco ospitato su una rete condivisa aprirebbe la strada a qualunque altro sito dello stesso fornitore.
+  - Il profilo Seatbelt apre solo la porta del proxy, 47821 su questo computer.
+  - Prova vera nel cloud: `curl`, `pip download` e `git clone` passano; `example.com` riceve 403; il tunnel con un nome diverso viene chiuso.
+- **S-2** (secondo passaggio di M1 sulla #544): `FATTA`. La regola sudo permette solo il lanciatore di root, che scrive lui profilo, parametri, ambiente e cartella di partenza.
+- **Secondo passaggio di M1 del 26-12 sulla #544** (https://github.com/Gasss23/Gas/pull/544#issuecomment-8082542379): `FATTA`. Le sue sigle S-1..S-6 sono diverse da quelle del 22-12, e la prima versione di questo report le aveva confuse (V-1 MEDIA della verifica esterna, https://github.com/Gasss23/Gas/pull/560#issuecomment-8083354896).
+  - S-1: niente più `*` nella regola sudo (lanciatore di root).
+  - S-2: comandi dalla cartella della copia, in una sessione nuova; `/dev/tty` vietato e provato.
+  - S-3: `_gasprove` fuori da `admin`, `staff` e `wheel`; nome dell'utente separato solo con «_» davanti.
+  - S-4: vietati `/Library/Application Support` e le cartelle `etc` e `var` di Homebrew, tranne i certificati pubblici.
+  - S-5: il doctor dà FAIL se la gabbia installata ha un difetto; «non provata» (porta occupata, comando senza risposta) resta un avviso.
+  - S-6: prove su `/Volumes`, portachiavi, le altre cartelle vietate e il volume dati.
+- **Turno della gabbia**: `FATTA`. La sonda prende la porta del proxy prima di tutto; se è occupata non lancia niente, nemmeno il kill.
+- **Note basse sulla sonda** lasciate aperte dalla #544: `FATTE`.
+  - Tempo massimo complessivo (80 s con la pulizia, sotto i 120 s di `stato_gas`), con un tempo massimo che vale anche per `sudo`.
+  - Resti di una sonda interrotta tolti dalla successiva; mai le copie di lavoro.
+  - Controlli positivi per `ln` e per il volume dati; cartella di partenza; gruppi vietati per `_gasprove`.
+  - `/private/var/folders` vietata; riferimento accanto al codice, non nella cartella da cui si lancia il doctor.
+- **LEGGIMI**: `FATTA`. C'è una prova del profilo senza password, da lanciare prima di installare.
+- **Fetta 3** (`claude -p` nella copia): `DEFERITA — prossima fetta, in preparazione`.
 
-## Test
+Review: 
+- #1101-G: APPROVATO CON RISERVE, sei basse e una cosmetica. Prima del commit ne ho chiuse cinque; una (kill di un `sudo` appeso) è dichiarata nel codice; la cosmetica è chiusa in gran parte.
+- #1102-G, sullo stesso commit dopo le correzioni: APPROVATO CON RISERVE. Una bassa e una cosmetica, chiuse in questo giro.
+- #1104-G, sulle correzioni dei punti di M1: APPROVATO CON RISERVE. Una MEDIA (la sonda confondeva «non provata» e «bucata»), tre basse e una cosmetica, corrette prima del commit.
+- #1105-G, dopo le correzioni: APPROVATO CON RISERVE. Una bassa e due cosmetiche, da chiudere nella fetta 3; nello stato.
 
-- `tests/test_unit_crm.py`: 321 passati (316 su main: 5 nuovi, 3 aggiornati). Il file intero passa anche con le variabili dell'invio esportate, compresa `GAS_CRM_NUMERO_PROVA`.
-- `tests/test_unit_kernel.py`: 1445 PASS, 0 FAIL.
+Test:
+- `tests/test_unit_gabbia.py`: 140 passed, 2 skipped (shellcheck assente; un test salta da root). Prima: 64 passed, 2 skipped.
+- `tests/test_unit_web_proxy.py`: 106 passed. Prima: 72.
+- Kernel: 1445 PASS, 0 FAIL.
+- gabbia + web_proxy + web_leggi + manutenzione + handoff_check + dotenv: `863 passed, 3 skipped`.
 
-## Limiti dichiarati
+## Anomalie
 
-- Comportamento reale di WhatsApp per Mac, AppleScript e `caffeinate` non provato: lo script ora compila sul Mac, ma non è mai stato eseguito. Prima della prima lista: `invio-prova` a invio spento (due volte), poi acceso sul tuo numero.
-- La quarta verifica esterna ha visto che il nome visualizzato di WhatsApp ha davanti un carattere invisibile: se System Events usasse quello, Invio non partirebbe mai (direzione sicura); si vede alla prima prova.
-- L'handoff della #554 (su main) aveva i verdetti #1090…#1093-CRM incollati due volte; questo handoff lo sostituisce.
+- La #544, su cui questa PR è costruita, era stata bocciata dal bot su 0b604d82 per `reports/stato_progetto.md` unito male. Corretta in 7874f794 (solo report): CI verde, bot APPROVATO CON RISERVE con sole BASSE, neutral. Finché la #544 non è mergiata, la #560 resta in bozza e senza etichetta `verifica`; poi va riallineata a main e questi report rigenerati.
+- Il comportamento su macOS non si può provare da qui: lo dirà la sonda del doctor dopo l'installazione.
+- Da questa sessione non riesco a scrivere a M1: il sistema blocca i messaggi verso una sessione collegata al Mac. Gli aggiornamenti passano dall'operatore.
