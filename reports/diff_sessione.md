@@ -4,7 +4,7 @@ File toccati da questa fetta (il ramo contiene anche la #544 e la #560, su cui Ã
 
 - `modules/gabbia/lavoro.py` (nuovo): un lavoro di sviluppo nella gabbia, dalla copia al diff; arresto, conto dei token, pulizia.
 - `modules/gabbia/__init__.py`: tre riserve basse della sonda (#1105-G).
-- `gas.py`: comandi `lavora`, `blocca` e `sblocca` dal terminale; `.gas_gabbia` negata al modello.
+- `gas.py`: comandi `lavora`, `ferma`, `blocca` e `sblocca` dal terminale, Ctrl-C come `ferma`; `.gas_gabbia` negata al modello.
 - `modules/gate/gate.py`: `.gas_gabbia` al livello 3 del cancello.
 - `modules/telegram/bot.py`: `/lavora`, `/blocca`, `/sblocca`; `/ferma` ferma anche il lavoro nella gabbia.
 - `scripts/gabbia/LEGGIMI.md`: token, uso, arresto.
