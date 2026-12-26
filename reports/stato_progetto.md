@@ -160,20 +160,23 @@
   - `modules/gabbia/lavoro.py`: copia, `claude -p` come utente separato, conto dei token durante il lavoro, modifiche salvate in `.gas_gabbia/<id>.diff` con la loro impronta. Il codice vero non cambia, niente esce dal Mac;
   - comandi solo dell'operatore: `/lavora <compito>`, `/ferma` (tiene le modifiche), `/blocca` (uccide tutto e non riparte niente), `/sblocca`; gli stessi dal terminale (`python3 gas.py lavora|ferma|blocca|sblocca`). Il modello non li ha, e `.gas_gabbia` gli è negata;
   - token di Claude dedicato in `~/.config/gas/claude_gabbia_token` (0600), lo crea l'operatore;
-  - review #1103-G BOCCIATO (quattro MEDIE, motore riscritto), #1106-G APPROVATO CON RISERVE (una MEDIA, il conto segnava da 4 a 7 volte il vero: corretta), #1107-G e #1108-G APPROVATO CON RISERVE (corrette; resta una cosmetica), #1110-G APPROVATO, #1111-G APPROVATO CON RISERVE;
+  - review #1103-G BOCCIATO (quattro MEDIE, motore riscritto), #1106-G APPROVATO CON RISERVE (una MEDIA, il conto segnava da 4 a 7 volte il vero: corretta), #1107-G e #1108-G APPROVATO CON RISERVE (corrette; resta una cosmetica), #1110-G APPROVATO, #1111-G APPROVATO CON RISERVE, #1115-G APPROVATO;
   - verifica esterna su c026c037 (issuecomment-8085286939) BOCCIATO: V-1 ALTA (CI rossa, test che passava solo da root) e V-2 MEDIA (`gas.py ferma` mancante), corrette con le basse in be30754b e 3bf8a073. Secondo giro su 076748e4 (issuecomment-8085836405) APPROVATO CON RISERVE: V-1 MEDIA solo nell'handoff, corretta.
 
-  Restano (le altre basse sono corrette nella #562):
+  Restano (la V-1 MEDIA della verifica esterna sulla #562, base del confronto falsificabile da dentro la gabbia, e le altre basse sono corrette nella #562: le due vanno mergiate una dopo l'altra, prima di usare i lavori):
   - requisito della fetta 5: un token codificato apposta passa il controllo sulle modifiche, quindi prima di una PR pubblica serve un altro controllo;
   - limiti dichiarati: token di Claude leggibile dal codice nella gabbia (per questo è dedicato); un secondo `claude` lanciato lì dentro non entra nel conto; il bot Telegram gestisce un messaggio alla volta, quindi con una risposta in corso `/ferma` e `/blocca` aspettano (dal terminale no); macOS non provato da qui.
 - **#562** (`claude/mac-gabbia-fetta4`, sotto-chat di M1, 26-12): fetta 4 dei comandi sul Mac, fetta di sicurezza, costruita sopra la #561. Contiene:
   - le modifiche di un lavoro chiesto da Telegram arrivano come file allegato, con l'elenco dei file letto da Gas e avvisi per caratteri invisibili e file binari;
   - finestra del Terminale chiusa e spegnimento valgono come `ferma`; `ferma` vede anche un lavoro rimasto senza chi lo segue; «/sblocca» solo da solo;
-  - review #1109-G (due MEDIE, corrette), #1112-G, #1113-G APPROVATO CON RISERVE, #1114-G APPROVATO CON RISERVE (tre basse e una cosmetica, per la prossima fetta).
+  - la base del confronto la manda Gas: chi lavora nella gabbia non può più far sparire modifiche; i file nuovi esclusi da `.gitignore` sono contati nel messaggio;
+  - review #1109-G (due MEDIE, corrette), #1112-G, #1113-G, #1114-G, #1116-G (una MEDIA, corretta) e #1117-G APPROVATO CON RISERVE;
+  - verifica esterna su 0a4f4f38 (issuecomment-8086573718) APPROVATO CON RISERVE: V-1 MEDIA (base falsificabile) e V-2 MEDIA (test instabile, CI rossa), corrette in 1330db70.
 
   Restano:
   - «fermati» a voce, da assegnare perché tocca `modules/voice/`;
-  - R-1114G-1 BASSA (`nohup` non protegge più dalla finestra chiusa), R-1114G-2 BASSA (una copia non tolta fa dire «modifiche perse» anche se sono salvate), R-1114G-3 BASSA (test mancante su `ferma` con un doctor in corso), R-1114G-4 COSMETICA: prossima fetta.
+  - R-1117G-1 COSMETICA: con soli file nuovi in cache o ambienti Python il messaggio dice «Nessuna modifica salvata»;
+  - da provare sul Mac: un lavoro che crea una cartella con dentro `.GIT` e un file; il file deve comparire nell'elenco.
 - **#542**: aperta su GitHub (verificato via API il 22-12), di un'altra chat; dettagli nel suo ramo. #534, #543, #545 e #546 mergiate (vedi «Su main»).
 - **#413** (codex) sito TradeGasFX, solo documenti, ferma da novembre.
 
