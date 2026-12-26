@@ -1,224 +1,314 @@
 # HANDOFF — Dossier di fine sessione
 
-**Sessione:** 2026-12-24 sera — dopo il merge della #554: pull sul Mac e CRM riavviato; chiuse le note BASSE rimaste sull'invio automatico C (chat CRM)
+**Sessione:** 2026-12-22, ripresa il 2026-12-26. FETTA DI SICUREZZA: ingresso di `claude -p` reso inerte (sotto-chat latenza voce di M1, ramo `claude/cli-ingresso-inerte`).
 
 ---
 
 ## §0 DECISIONI UMANE RICHIESTE
 
-1. Merge di questa PR secondo CLAUDE.md §10 (merge autonomo esteso solo con bot e verifica esterna senza MEDIE o ALTE; tocca l'invio verso l'esterno, che resta spento).
-2. **Accettazione scritta del rischio della C** (blocco del numero di sempre) prima del primo invio vero (decisione 40): fino ad allora `GAS_CRM_WHATSAPP_AUTO` resta non impostato e non parte niente.
-3. **Controllo dell'esperto** sulla frase «si sta rivelando veramente molto interessante» del testo 3 (decisione 39).
-4. **Backup delle chat di WhatsApp** sull'iPhone, **permesso Accessibilità** sul Mac e **numero di prova** (`GAS_CRM_NUMERO_PROVA`, il numero dell'operatore) nel `.env` prima delle prove.
-5. **`--attendi` sì o no** (R-1092CRM-4) e **Mac da non usare durante l'invio** (R-1090CRM-1).
-6. **Clienti con consenso nel CRM**: senza consenso segnato un cliente non entra nella lista.
-7. **Merge della PR con la riga di CLAUDE.md** (decisione 41), da aprire dopo questa: tocca la macchina del bot, decide l'operatore.
+1. **Fetta di sicurezza.** Il secondo passaggio di M1 su 6213e2a3 è BOCCIATO, con S-1 ALTA (https://github.com/Gasss23/Gas/pull/548#issuecomment-8082528532). La correzione è in questo commit. M1 rifà il secondo passaggio e, se è OK, mergia lui.
+2. La #545 è già su main (cb8b424f). Questo ramo l'ha rimergiata.
 
 ---
 
 ## §1 SCOPE & ESITO FETTE
 
-- **Fetta 1 — Merge della #554 e Mac**: #554 mergiata (c22b2f40) col merge autonomo esteso (bot e quarta verifica esterna APPROVATO CON RISERVE, solo BASSE e COSMETICHE; `verifica-bot`, `unit-suite`, `handoff-check` success; nessun conflitto; token non admin). Pull `--ff-only` sul Mac (a c22b2f40) e CRM riavviato dalla chat CRM (regola 6); interruttore dell'invio spento: `FATTA`.
-- **Fetta 2 — Note BASSE rimaste sull'invio**: ripristino della proposta e riga della lista nella stessa transazione (R-1095CRM-1); errori prima del tasto Invio sempre «sicuri» (7098; V-1 della quarta verifica esterna); `invio-prova` con l'invio acceso solo al numero dell'operatore (V-1 del bot su eccfbe8f); riassunto che dice «lista chiusa» (V-2 del bot, R-1096CRM-3); test per `controlla()` fallito (V-2 della quarta verifica); nota della riga secondo lo stato vero della proposta (R-1098CRM-1, R-1099CRM-1); script compilato sul Mac con `osacompile`: `FATTA`.
-- **Fetta 3 — Riga di CLAUDE.md §3** (decisione 41) e idee in più: `DEFERITA` — PR a parte, lasciata all'operatore.
+- Verifica esterna sulla #545: ha trovato un comportamento PREESISTENTE di `claude -p`. Una «@» a inizio parola nel testo su stdin viene trattata come un riferimento, anche quando il testo viene da terzi (risultati degli strumenti). Confermato con la CLI vera, sia nel testo scritto sia a voce. Il file di sistema non viene espanso.
+- Correzione: «@» a inizio parola → «＠» in tutto il testo su stdin; nelle uscite «＠» → «@».
+- Prove con la CLI vera: 16 su 16 senza fuga dopo la correzione; la copia di un file con `@property` resta giusta.
+- Dopo il secondo passaggio di M1:
+  - rimergiato main, che ora contiene la #545, tenendo tutti e due i gruppi di test;
+  - S-2: 3 test della strada voce (`_blocco_sistema`, a freddo, col pronto, ripresa a freddo) con «@» nel sistema e in un risultato di strumento;
+  - S-1: limite dichiarato (ogni «＠» in uscita torna «@»);
+  - S-3: casi a capo, tab, 。、？, virgolette, NBSP;
+  - S-4: versioni della CLI nel commento;
+  - frase del file di sistema riscritta senza «@».
+- 26-12, dopo il BOCCIATO del secondo passaggio su 6213e2a3:
+  - S-1 ALTA riprodotta con la CLI 2.1.358 e un'API finta: una «@» seguita da U+001C-U+001F o U+0085 veniva espansa;
+  - correzione: `(?<![A-Za-z0-9])@`, senza controllo su cosa segue;
+  - 211 casi con la CLI vera, 0 fughe; sonda `reports/sonde_ingresso_cli.py` con 88 casi e 0 fughe;
+  - S-2: oracolo senza regex su 0x0000-0x30FF e test del ripiego senza `--input-format`.
 
 ---
 
 ## §2 GIT DIFF --STAT (sessione)
 
+`git diff --stat` contro `origin/main` (che ora contiene la #545 e la #546); per `reports/handoff.md` i conteggi sono «n/d», perché il file cambia nel commit che lo contiene.
+
 ```
- .claude/agents/memoria_revisore.md |    5 ++
- modules/crm/invio.py               |  115 ++++++++++++++++++++++++++----------
- modules/crm/store.py               |   21 +++++--
- reports/bacheca.md                 |    1 +
- reports/crm/guida.md               |    5 +-
- reports/diff_sessione.md           |   24 +++-----
+ .claude/agents/memoria_revisore.md |  10 +
+ brains/claude_cli.py               |  51 ++++-
+ reports/bacheca.md                 |   1 +
+ reports/diff_sessione.md           |  24 +-
  reports/handoff.md                 | n/d
- reports/stato_progetto.md          |   13 ++--
- reports/ultimo_report.md           |   42 +++++++------
- tests/test_unit_crm.py             |  125 ++++++++++++++++++++++++++++++++++-----
+ reports/sonde_ingresso_cli.py      |  97 ++++++++
+ reports/stato_progetto.md          |   4 +
+ reports/ultimo_report.md           |  64 +++---
+ tests/test_unit_claude_cli.py      | 166 ++++++++++++++
 ```
 
-NB: regola «n/d» — il conteggio di `reports/handoff.md` non è misurabile al momento della scrittura; riga di totale tolta. Base: c22b2f40 (main dopo il merge della #554).
+---
 
 ## §3 GIT LOG --ONELINE (sessione)
 
+`git log --oneline` dalla base, più il commit che contiene questo handoff.
+
 ```
-1653d18a CRM invio: ripristino e riga della lista insieme, errori prima del tasto sicuri, prova acceso solo al numero dell'operatore
-d43eb9b7 chore(revisore): memoria review #1100 — APPROVATO CON RISERVE
-7045b78c chore(revisore): memoria review #1099 — APPROVATO CON RISERVE
-8c972bcd chore(revisore): memoria review #1098 — APPROVATO CON RISERVE
+(questo commit) fix(cervello): «@» inerte anche coi caratteri di controllo (S-1 del secondo passaggio)
+6213e2a3 Merge origin/main in claude/cli-ingresso-inerte (conflitti solo in report e memorie, risolti da M1)
+756f2d52 Merge origin/main (#545, #546) in claude/cli-ingresso-inerte, richieste del secondo passaggio
+9e458e06 docs(report): riserve della verifica esterna (#548)
+afd813d1 docs(report): fetta di sicurezza, ingresso di claude -p reso inerte
+9b962b0e fix(cervello): ingresso di claude -p reso inerte («@» a inizio parola)
 ```
 
-NB: i commit di fine-task non compaiono in questo log: quello che contiene questo file per costruzione, e 911e0998 (fine-task precedente di questa stessa sessione, già pushato: il suo handoff citava nel §3 un commit di fine-task rifatto prima del push, f5340303, che non esiste sul branch; questo handoff lo corregge).
+---
 
 ## §4 VERDETTO DEL REVISORE (per commit motore)
 
-Commit nel perimetro: 1653d18a (note BASSE dell'invio): review #1098-CRM, #1099-CRM, #1100-CRM sullo stesso diff staged; il commit è il diff dell'ultima (hash fdbb5aa0, marcatore di `scripts/segna_review_ok.sh`).
-
-### Review #1098-CRM (verdetto integrale)
+Review #1080-L (primo giro):
 
 ## VERDETTO: APPROVATO CON RISERVE
 
-**Cosa ho revisionato**: il diff staged su `claude/nifty-galileo-3k7kbm`, base c22b2f40. Sono 4 file, +144/−47, sha256 `cd8e32f1` (misurato con `scripts/hash_diff_staged.sh`, identico prima e dopo la review). Per i 4 file il worktree coincide con l'indice e `diff --check` è pulito. Ho letto CLAUDE.md sez. 5, `reports/stato_progetto.md` (la riga #554 e le riserve) e la memoria del revisore.
+La correzione chiude il buco che hai descritto. Resta però un effetto collaterale di livello MEDIA, quindi niente merge autonomo: decide l'operatore.
 
-**Prove eseguite**:
-- **Test**: 319 test CRM verdi. Con le 6 variabili dell'invio esportate (compresa `GAS_CRM_NUMERO_PROVA`) passano anche i 65 test dell'invio.
-- **Mutanti**: 12, provati su una copia dell'indice, tutti uccisi:
-  - ripristino senza la riga;
-  - controllo `rowcount` della riga tolto;
-  - nota non riscritta quando il ripristino fallisce;
-  - ramo 7098 tolto;
-  - ramo 7098 messo prima del 7099;
-  - `prova` senza il controllo del numero;
-  - numero di prova non normalizzato;
-  - controllo del numero anche a invio spento;
-  - `finita` non messa;
-  - `ripristinata=True` anche quando il ripristino fallisce;
-  - ripristino anche negli errori incerti;
-  - «lista chiusa» non detta.
+**Elementi del diff esaminati**
 
-**Elementi del diff esaminati**:
+- `brains/claude_cli.py:136` — la regex `(?<!\w)@(?=\S)`. Ho controllato tre cose: che sia lineare, i casi di bordo e se la CLI vera espande in casi che la regex lascia passare. Esito **ok**:
+  - È lineare: guarda solo un carattere prima e uno dopo, niente rischio di blocchi su testi lunghi.
+  - Casi di bordo: a capo, spazio non separabile, spazio di larghezza zero e punteggiatura vengono convertiti. Le email restano intatte. `è@`, `_@` e la `@` da sola restano come sono.
+  - Ho fatto una prova con la CLI vera 2.1.355 (modello haiku): un file di circa 1400 parole e il confronto dei token d'ingresso. La CLI espande solo con `@` dopo uno spazio: circa 8070 token contro circa 3560. Con `x@`, `è@`, `_@`, `(@` e `＠` i token restano normali. La regex del diff converte quindi un insieme più largo di quello che la CLI espande davvero.
+- `brains/claude_cli.py:143` — `_senza_codice` ora applica `_inerte` dopo aver tolto il codice. Ho controllato se resta qualche testo che arriva su stdin senza passare di qui. Esito **ok**:
+  - In `_trascrizione` passano di qui i blocchi dell'utente, del modello (comprese le chiamate agli strumenti, convertite in JSON) e i risultati degli strumenti. L'id e il nome passano da `_attributo`. La frase finale è fissa.
+  - Gli unici chiamanti sono il kernel (`gas.py:5557` e `gas.py:6945`) e `modules/crm/scrittore.py:161`, tutti tramite `ClaudeCliClient`. `modules/sottofondo/__init__.py:484` cerca solo dove si trova `claude`, non gli manda testo.
+  - Il file di sistema non passa di qui, ed è giusto: la CLI non lo espande (lo hai provato tu).
+- `brains/claude_cli.py:151` — `_attributo` ora toglie anche `@`. Esito **ok**: ho provato a togliere la `@` dalla regex e `test_trascrizione_rende_inerti_i_riferimenti_in_ogni_blocco` fallisce (`id="@c1"`).
+- `tests/test_unit_claude_cli.py:820` — il test controlla i quattro tipi di blocco con un `@` messo apposta in ciascuno, più il passaggio vero attraverso il client (`stdin` registrato). Esito **ok**: 87 passed.
+- Conflitto con la PR #545 (head ae6620a7): Esito **ok**:
+  - `_blocco_sistema` usa `_senza_codice`. Dopo il merge `stdin = _blocco_sistema(base, codice) + _trascrizione(...)` è coperto da tutte e due le parti.
+  - La conversione avviene sul testo, prima che venga messo nella riga JSON di `--input-format stream-json`. Quindi vale qualunque sia il modo di ingresso.
+  - Nota: con la #545 anche il system prompt di Gas (identità e memoria) passa da qui e perde le `@` a inizio parola.
+  - Il conflitto testuale è piccolo, perché la #545 tocca le righe vicine a `_attributo`.
 
-1. `modules/crm/store.py:1392`: l'UPDATE della riga sta nella stessa transazione del ripristino; se `rowcount` non è 1 parte un ErroreCRM (`modules/crm/store.py:1395`). Rischio esaminato: riga segnata «torna da approvare» con la proposta rimasta «inviata», o il contrario. Sonda: con `_evento` rotto dopo l'UPDATE, la proposta resta «inviata» e la riga resta senza esito, quindi il rollback di `_scrivi` funziona. **ok**
-2. `modules/crm/invio.py:690`: ripristino atomico solo se l'errore è sicuro; altrimenti `segna_riga_lista` come prima. Rischio esaminato: doppio invio. Una proposta torna da approvare solo con `non_partito=True`, e la sua riga ha già un esito, quindi un nuovo `lista-invia` non la riprende. **ok**
-3. `modules/crm/invio.py:694`: la nota quando il ripristino fallisce. R-1095CRM-1 è chiusa: la nota non dice più «torna da approvare». Però dice «la mandi dalla scheda», cosa impossibile per una proposta «inviata»: `modules/crm/store.py:80` non ammette il passaggio inviata → inviata, e l'azione «invia» di `modules/crm/server.py:966` risponde «passaggio non ammesso». **riserva R-1098CRM-1**
-4. `modules/crm/invio.py:107`: nello script AppleScript, `on error messaggio number numero`, poi `if numero is in {7001, 7003, 7004}` (riga 108) che li rilancia col loro numero, e `error "…" & messaggio number 7098` (riga 109). Per ragionamento la sintassi è valida: è la stessa forma delle righe 103 e 114 già presenti. Prima del tasto (`key code 36`) non c'è nessuna istruzione che possa mandare il messaggio. Ho calcolato gli offset dei caratteri (7098 a 1100:1162, rilancio a 1062:1091): nessun «1002/1719/7001/7098» spurio. **ok**
-5. `modules/crm/invio.py:352`: il ramo 7099 resta il primo, e il ramo 7098 viene dopo (`modules/crm/invio.py:367`). Un 7099 il cui messaggio contiene «7098» resta incerto: lo prova il terzo caso di `tests/test_unit_crm.py:6008`, e il mutante che inverte l'ordine muore. Un 7098 che il controllo del permesso o del 7003 prende prima finisce comunque tra i sicuri: cambia solo il testo del motivo. **ok**
-6. `modules/crm/invio.py:810`: con l'invio acceso e lo stop spento, la prova parte solo se il numero coincide con `GAS_CRM_NUMERO_PROVA` normalizzato (`modules/crm/invio.py:798`). La CLI normalizza già `--telefono` (`modules/crm/__main__.py:622`). `interruttore_acceso` legge solo `os.environ`, quindi le due letture non possono dare esiti diversi. Gli unici chiamanti di `canale.invia` sono la lista e la prova. **ok**
-7. `modules/crm/invio.py:713`: errore sull'ultima riga con la lista chiusa, quindi `finita=True` e «lista #N chiusa». Nel ciclo di `--attendi` `finita` conta solo per `--max`, e lì evita di coprire l'errore. **ok**
-8. `tests/test_unit_crm.py:4998`: il numero di prova scritto con gli spazi viene normalizzato. `GAS_CRM_NUMERO_PROVA` è ora nella fixture autouse. **ok**
+**Riserve**
 
-**Riserve**:
+- **R-1080L-1 (MEDIA)**: il modello legge `＠` e può ricopiarlo in uscita. Le risposte non vengono riconvertite e il file di sistema non spiega cosa sia `＠`. Due esempi concreti:
+  - una `write_file` su un file Python letto prima, con un decoratore `@property` ricopiato come `＠property`: il file non funziona più;
+  - un handle `@nome` ricopiato come `＠nome` in un testo del CRM che va a un cliente.
 
-- **R-1098CRM-1 BASSA**: `modules/crm/invio.py:694-696`. Se il ripristino fallisce dopo un errore sicuro, la nota dice «la mandi dalla scheda solo dopo aver cancellato la bozza», ma la scheda non può mandare una proposta «inviata». L'operatore, seguendo la nota (la prima parte dice anche «cancellalo e non mandarlo a mano»), cancella la bozza, la scheda rifiuta e il messaggio non parte mai, con la proposta «inviata» per sempre. In più, se il motivo del fallimento è «non è «inviata»» (sonda: STOP dato dalla dashboard, proposta passata a «rifiutata»), la nota dice «resta «inviata»», che è falso. In quel caso la persona non va proprio contattata.
-  - Direzione sicura (nessun doppio invio); serve un doppio guasto, quindi è raro.
-  - Correzione suggerita: un testo che dipenda dallo stato vero. Se la proposta è ancora «inviata»: «premi Invio tu sulla bozza oppure cancellala; il CRM la conta già come mandata». Se è cambiata: «non mandarla».
-- **R-1098CRM-2 COSMETICA**:
-  - il 7098 non è citato nel commento dei casi sicuri (`modules/crm/invio.py:344`), nella docstring di `ripristina_non_inviata` (`modules/crm/store.py:1366`) e nell'elenco dei casi sicuri della guida (`reports/crm/guida.md:64`);
-  - la guida chiede ancora una «prima prova con l'invio acceso sul numero finto», che ora richiede di mettere `GAS_CRM_NUMERO_PROVA=+39000…`, e questo non è scritto;
-  - con `GAS_CRM_NUMERO_PROVA` sbagliato l'errore è «telefono non valido» senza nominare la variabile (`modules/crm/invio.py:801`).
-- **Nota sui test**: i test dello script controllano solo le stringhe. Spostare il `try` sotto la prima lettura non fa fallire niente, ma la conseguenza va nella direzione sicura (l'errore diventa incerto).
+  Correzione proposta, in una fetta a parte o in questa:
+  - una frase in `_ISTRUZIONI_FORMATO`, cioè nel file di sistema, che la CLI non espande: «`＠` nella conversazione è una `@` normale; nelle risposte e negli argomenti scrivi `@`»;
+  - in più, a scelta, la riconversione `＠` → `@` su testo e argomenti della risposta. Non riapre il buco, perché al turno dopo la trascrizione li rende di nuovo inerti.
 
-**Rischi esclusi (non verificati)**:
-- **Compilazione reale di `_SCRIPT_INVIO`**: nel container non c'è osascript e su richiesta non ho lanciato comandi sul Mac collegato. Lo script non è mai stato compilato sul Mac, perché `invio-prova` a invio spento non lo usa. Prima di mettere `GAS_CRM_WHATSAPP_AUTO=1` va compilato sul Mac, per esempio con `osacompile -o /tmp/prova.scpt -e …`.
-- **Message vuoto in `on error`**: non ho verificato cosa fa AppleScript con un errore senza testo. Se `messaggio` restasse indefinito, il risultato sarebbe un -2753, cioè un errore sconosciuto e quindi incerto (direzione sicura).
-- **Report**: non ho esaminato `reports/` fuori dalla guida, perché non sono in staging.
+**Cosa non ho verificato**
 
-**Memoria**: la riga #1098-CRM e una lezione sono committate da sole in 8c972bcd. L'indice dei 4 file è intatto e lo sha256 del diff staged resta `cd8e32f1`.
+- Se la CLI espande `@` anche nel modo `--input-format stream-json` della #545: non l'ho provato. La correzione funziona sul testo, quindi copre comunque.
+- Il comportamento su macOS con la versione della CLI installata sul Mac: qui non si può riprodurre. Ho provato solo la 2.1.355 del cloud.
+- Se una versione futura della CLI cambierà le regole di espansione, per esempio dopo la punteggiatura: oggi la regex le copre già.
+- Altri caratteri simili alla `@`, come `﹫` (U+FE6B): non li ho provati.
 
-File rilevanti:
-- /home/user/Gas/modules/crm/invio.py
-- /home/user/Gas/modules/crm/store.py
-- /home/user/Gas/tests/test_unit_crm.py
-- /home/user/Gas/reports/crm/guida.md
-- /home/user/Gas/.claude/agents/memoria_revisore.md
+**Memoria del revisore**: riga `#1080-L` più una lezione, aggiunte a /tmp/claude-0/s/587668410355/scratchpad/wt3/.claude/agents/memoria_revisore.md, non committate come chiesto. Nel repo non ho scritto il dettaglio del problema oltre a quanto c'è già nel diff. La cartella della prova (/tmp/claude-0/s/587668410355/scratchpad/sonda_at) l'ho cancellata.
 
-### Review #1099-CRM (verdetto integrale)
+Review #1083-L (secondo giro):
 
-**Verdetto integrale NON disponibile**: il revisore ha concluso la review #1099-CRM (APPROVATO CON RISERVE, solo COSMETICHE) ma il suo messaggio finale è andato perso in un riavvio del contenitore. Resta, verificabile, la riga che il revisore stesso ha scritto e committato nella sua memoria (commit 7045b78c), copiata qui alla lettera, salvo i percorsi: «store.py:N» è scritto per intero come «modules/crm/store.py:N» (nel repo ci sono due `store.py`, e il controllo delle citazioni vuole il percorso completo). Per avere un verdetto integrale sul diff finale è stata fatta la review #1100-CRM (sotto), dopo aver corretto R-1099CRM-1 e R-1099CRM-2.
+## VERDETTO: APPROVATO
 
-> #1099-CRM — 2026-12-24 — APPROVATO CON RISERVE — secondo giro dopo #1098-CRM (base c22b2f40, HEAD 8c972bcd = base + memoria), diff staged 4 file +200/−51, sha256 77f6cfe0 (scripts/hash_diff_staged.sh, misurato prima di questa riga), motore nell'indice = worktree, diff --check pulito; 321 test CRM verdi, anche con le 6 variabili dell'invio esportate (GAS_CRM_NUMERO_PROVA=abc compreso). R-1098CRM-1 chiusa: _nota_non_ripristinata (invio.py:797) legge lo stato vero; «inviata» → premi Invio tu o cancella (sonda DB occupato: la proposta resta fuori dalla lista nuova, nessun doppio invio; il taglio a 300 della riga tronca il motivo, non l'istruzione); altro stato → cancella e non mandarla (sonda STOP dalla dashboard → «ora «rifiutata»»). R-1098CRM-2 chiusa. 7 mutanti (rami invertiti, lettura non protetta, lettura rotta = inviata, vecchia nota, numero_prova senza try, invalido → None, seconda nota «premi Invio») tutti uccisi. R-1099CRM-1 COSMETICA: nel ramo «inviata» il motivo in coda porta ancora BOZZA_DA_CANCELLARE («cancellalo e non mandarlo a mano»), che nell'uscita della CLI contraddice «premi Invio tu» (nella riga del DB è tagliato); «forse per uno STOP o un «Non va bene»»: «Non va bene» annulla la lista e non cambia lo stato della proposta (modules/crm/store.py:1564); lettura fallita → «non è più inviata (ora «?»)», forse falso (direzione sicura); «la bozza è nella chat» anche quando la chat non si è aperta (controlla fallito a metà lista, raro). R-1099CRM-2 COSMETICA: docstring di ripristina_non_inviata a 130 colonne (modules/crm/store.py:1367), tre righe vuote prima di tests/test_unit_crm.py:6043, raise senza from None in numero_prova. Nessuna lezione nuova.
+R-1080L-1 (il modello che ricopia «＠» in uscita) è chiusa in tutte e due le parti. La correzione non riapre il buco dell'ingresso.
 
-### Review #1100-CRM (verdetto integrale)
+**Elementi del diff esaminati**
+
+- `brains/claude_cli.py:115` — la frase su «＠» è stata aggiunta a `_ISTRUZIONI_FORMATO`. Ho controllato due cose:
+  - che resti nel file di sistema, che la CLI non espande;
+  - che regga con `.format(codice=...)`: non contiene parentesi graffe.
+
+  Con la PR #545 le istruzioni restano nel file di sistema in tutti e due i modi, sia con il processo avviato prima sia a freddo. Solo il system prompt di Gas va su stdin. Esito **ok**.
+- `brains/claude_cli.py:144` — `_di_nuovo_chiocciola` è ricorsiva su testi, dizionari (chiavi comprese) e liste. Ho controllato se la riconversione riapre il buco. Non lo riapre: la risposta torna alla CLI solo attraverso la trascrizione del turno dopo, che la rende di nuovo inerte. Due effetti minori, che non sono riserve:
+  - un «＠» vero scritto dal modello diventa «@»;
+  - due chiavi che dopo la conversione diventano uguali si sovrascrivono.
+
+  Esito **ok**.
+- `brains/claude_cli.py:432` — l'anticipo a voce viene riconvertito, e anche il testo finale in `_risposta` (`brains/claude_cli.py:715`). Il server della voce (`modules/voice/server.py:1390`) riceve quindi l'anticipo e il testo finale convertiti allo stesso modo, senza differenze tra i due. Esito **ok**.
+- `tests/test_unit_claude_cli.py:840` — i due test nuovi coprono testo, argomenti annidati, chiavi, file di sistema e anticipo. Risultato: 89 passed. Ho provato due modifiche al codice (anticipo senza riconversione, chiavi non riconvertite) e in tutti e due i casi un test fallisce. Esito **ok**.
+
+**Cosa non ho verificato**
+
+- Non ho ripetuto la tua prova con la CLI vera su Opus (`@property`, `@mario_rossi`, email): l'ho presa per buona. Il percorso è coperto dai test con il runner finto.
+- Il nome dello strumento (`c["nome"]`) non viene riconvertito. Non ho controllato cosa succede se il modello ci scrive dentro «＠». Un nome così non è comunque uno strumento valido e finisce nel solito diniego.
+- Il conflitto testuale con la #545: va risolto al rebase. Dal punto di vista del significato restano coperti sia `_blocco_sistema` sia `_ISTRUZIONI_FORMATO`.
+
+**Memoria del revisore**: riga `#1083-L` aggiunta a /tmp/claude-0/s/587668410355/scratchpad/wt3/.claude/agents/memoria_revisore.md, senza commit come chiesto. Il file risulta già nello staging con le righe del giro #1080-L, quindi lo SHA del diff staged cambia quando aggiungi anche questa riga.
+
+
+Review #1086-L (dopo il merge di main e le richieste del secondo passaggio), primo giro:
 
 ## VERDETTO: APPROVATO CON RISERVE
 
-Review #1100-CRM. È il terzo giro sullo stesso diff e sostituisce il verdetto integrale di #1099-CRM, andato perso. Diff staged in /home/user/Gas: branch claude/nifty-galileo-3k7kbm, base c22b2f40. Prima della review HEAD era 7045b78c, ora è d43eb9b7 (commit della sola memoria). 4 file, +214/−52. sha256 `fdbb5aa0a7d415df55439fe87a6079e0a06c7447884600de87398fbc9df567e8` (scripts/hash_diff_staged.sh), misurato prima e dopo il commit della memoria: è identico, l'indice non è stato toccato.
+Le citazioni si riferiscono al worktree /tmp/claude-0/s/587668410355/scratchpad/wt3, dentro il merge staged di origin/main in `claude/cli-ingresso-inerte`.
 
-Letture fatte: CLAUDE.md sez. 5, reports/stato_progetto.md (grep su #554 e R-109), memoria del revisore (righe #1095–#1099-CRM e lezioni del 2026-12-24).
-Verifiche generali:
-- I 4 file nell'indice sono uguali al worktree; `git diff --staged --check` pulito.
-- 321 test CRM verdi.
-- 70 test dell'invio verdi anche con le 6 variabili esportate: GAS_CRM_WHATSAPP_AUTO=1, ORE, PAUSA, INVII_PER_LOTTO, LOTTO_MINUTI, NUMERO_PROVA=abc.
-- Wall of Shame: nessuno slicing della history, nessun tool simulato (il diff non tocca il kernel).
+**Elementi del diff esaminati**
 
-### Elementi del diff esaminati
+1. `brains/claude_cli.py:147`: il regex `(?<!\w)@(?=\S)` trasforma in «＠» ogni «@» che non segue una lettera o una cifra.
+   - Rischio: in Python `\w` copre anche lettere non latine (Unicode), mentre la CLI potrebbe considerare inizio parola anche ciò che segue un carattere non latino. In quel caso un testo come «日@/etc/passwd» passerebbe.
+   - Verifica: ho lanciato sonde reali su Claude Code 2.1.355 installato qui, con un file che contiene una parola segreta. Con «日@seg.txt», «é@seg.txt» e «_@seg.txt» la CLI non legge il file (risposta «NIENTE»). Con « @seg.txt», cioè dopo uno spazio, lo legge (risposta «ZEBRA42»).
+   - Ho controllato anche i casi U+200B, U+3000, U+2028 e «[@»: diventano tutti «＠».
+   - Esito: ok.
+2. `brains/claude_cli.py:195`: `_blocco_sistema` passa da `_senza_codice` e quindi da `_inerte`. A voce l'ingresso è `_blocco_sistema(base) + _trascrizione` (`brains/claude_cli.py:816-818`) e diventa la riga stream-json in `brains/claude_cli.py:975`.
+   - Il processo pronto e la ripresa a freddo riusano la stessa variabile `stdin`. Anche il ripiego su `--input-format` ricostruisce l'ingresso con `_trascrizione`, quindi resta inerte.
+   - Rischio: una strada della #545 rimasta fuori dal filtro dopo il merge.
+   - Esito: ok.
+3. `brains/claude_cli.py:179`: `_attributo` sostituisce con «_» anche la «@» negli attributi id e nome dei blocchi. Rischio: un id o un nome scelto da terzi che apre un riferimento. Esito: ok.
+4. `brains/claude_cli.py:154`: `_di_nuovo_chiocciola` riporta «＠» a «@», anche dentro dizionari annidati e nelle chiavi. Si applica agli anticipi (`brains/claude_cli.py:478`), al testo finale e agli argomenti (`brains/claude_cli.py:1011`).
+   - Il limite S-1 è dichiarato nella docstring: torna «@» anche una «＠» che c'era già nel dato.
+   - In teoria due chiavi «＠k» e «@k» possono fondersi in una, ma l'effetto è trascurabile e non tocca la sicurezza.
+   - Esito: ok.
+5. `brains/claude_cli.py:122`: la frase riformulata in `_ISTRUZIONI_FORMATO` usa «＠» al posto di «@». Ho verificato che né `_ISTRUZIONI_FORMATO` né `_ISTRUZIONI_SISTEMA_IN_INGRESSO` contengono più una «@» a inizio parola. Esito: ok.
+6. `tests/test_unit_claude_cli.py:820`: risoluzione del conflitto.
+   - Ho confrontato i nomi dei test con `git show origin/main:tests/test_unit_claude_cli.py`: ci sono tutti quelli di main più 8 nuovi.
+   - Il diff contro main non ha nessuna riga tolta, e non restano marcatori di conflitto nei due file.
+   - `brains/claude_cli.py` differisce da main solo per i pezzi dell'ingresso inerte (+49/−8).
+   - Rilanciato: 129 passed.
+   - Esito: ok.
+7. `tests/test_unit_claude_cli.py:1272`: S-2, cioè il test della strada voce a freddo e col processo pronto.
+   - Ho verificato che il secondo processo è davvero quello pronto (stesso pid) e che né il messaggio né il file di sistema contengono «@» aperte.
+   - Riserva cosmetica: l'assert `json.loads(json.dumps(letto["msg"])) == letto["msg"]` (`tests/test_unit_claude_cli.py:1282`) è sempre vero e non controlla niente.
+8. `tests/test_unit_claude_cli.py:1286`: test della ripresa a freddo. Verifica che il turno riesce («ciao») e che i due ingressi registrati sono inerti. Riserva bassa: non verifica che il secondo ingresso venga dal nuovo processo a freddo (pid diverso dal pronto). Oggi è vero per come è fatto il finto, ma il test non lo fissa.
 
-- `modules/crm/invio.py:107` — gestore `on error messaggio number numero` del primo `try`: rilancia 7001/7003/7004 col loro numero, ogni altro errore diventa 7098.
-  - Rischio: un errore dopo il tasto segnato come «sicuro», cioè doppio invio.
-  - Esito **ok**. `key code 36` è dopo `end try`, nel suo `try` (7099). Offset dello script (1346 caratteri, tutto ASCII): l'unico codice corto che può essere un indice è 1002, e cade dentro la parola `number` (1000-1006). Nessun token ci comincia o ci finisce; 1719, 1743, 700x, 7098 e 7099 sono impossibili.
-  - Mutanti uccisi: 7004 non rilanciato, tasto dentro il primo try, 7098 rilanciato col numero originale.
-- `modules/crm/invio.py:368` — ramo 7098 nella classificazione.
-  - Rischio: ordine dei rami.
-  - Esito **ok**. Viene dopo il controllo 7099, che resta sempre incerto, e dopo i rami sicuri; con rc<0 resta incerto (R-1095CRM-2). Un -1743 rilanciato come 7098 perde il numero, ma finisce comunque in un ramo sicuro (permesso o 7098), ed è corretto perché è prima del tasto.
-  - Mutanti uccisi: ramo tolto, 7098 controllato prima di 7099.
-- `modules/crm/store.py:1390` — l'UPDATE della riga sta dentro la transazione del ripristino; con rowcount ≠ 1 la transazione si annulla.
-  - Rischio: riga e proposta che si contraddicono.
-  - Esito **ok**. Lo prova test_ripristino_atomico_con_la_riga (`tests/test_unit_crm.py:5891`). Mutanti uccisi: rowcount ignorato, ripristino senza riga.
-- `modules/crm/store.py:1374` — taglio preventivo a 300 caratteri della nota.
-  - Rischio: una nota lunga fa fallire il ripristino e la proposta resta «inviata» per sempre anche se di sicuro non è partita.
-  - Esito **ok**. La nota più lunga possibile è di 230 caratteri, quindi il mutante che toglie il taglio (vivo) è equivalente: è solo una difesa.
-- `modules/crm/invio.py:691` — chiamata con `riga_lista` e flag `ripristinata`; se il ripristino non riesce, la riga si segna a parte.
-  - Rischio: riga segnata due volte o mai.
-  - Esito **ok**. Ucciso il mutante «ripristinata=True anche sul fallimento». Se falliscono sia il ripristino sia la riga, il giro dopo segna «esito sconosciuto» e non rimanda il messaggio.
-- `modules/crm/invio.py:797` — `_nota_non_ripristinata` sullo stato vero della proposta.
-  - Rischio: note che dicono il contrario dello stato o dell'avviso finale.
-  - Esito **ok**. Sonda «STOP dalla dashboard mentre la chat è aperta»: la proposta passa a «rifiutata», la riga va in «errore» con «ora «rifiutata»… cancellalo e non mandarlo», e l'avviso della CLI è coerente («la lista #1 resta aperta…»).
-  - Sonda lunghezze (3 errori del ripristino × 3 motivi × 3 stati): l'istruzione resta sempre entro i 300 caratteri della riga e non compare mai «a mano».
-  - Mutanti uccisi: avvisi non tolti, rami «inviata»/altro stato scambiati, lettura rotta trattata come «inviata», nota non riscritta.
-  - Residuo noto, nessuna riserva nuova: nel ramo «inviata», se l'operatore cancella il testo, il CRM conta come mandato un messaggio mai partito. La nota lo dice onestamente; serve un doppio guasto del DB; nessun doppio invio.
-- `modules/crm/invio.py:712` — `finita = True` e «lista #N chiusa».
-  - Esito **ok**. Mutanti uccisi: finita non messa, «chiusa» non detto.
-- `modules/crm/invio.py:839` e `modules/crm/invio.py:822` — controllo della prova sul numero normalizzato di GAS_CRM_NUMERO_PROVA, con `from None`.
-  - Esito **ok**. Mutanti uccisi: controllo tolto, numero non normalizzato, controllo anche a invio spento, controllo anche con lo stop acceso, numero non valido trattato come vuoto.
-  - Sonda della CLI con invio acceso: senza numero → errore che nomina la variabile; «abc» → errore che nomina la variabile; «3331234567» contro «+39 333 1234567» → combaciano. Contesto: `modules/crm/__main__.py:627` normalizza `--telefono` allo stesso modo.
-- `reports/crm/guida.md:64` («Caso raro: … segui quello che dice la riga») e `reports/crm/guida.md:154` (riga della tabella GAS_CRM_NUMERO_PROVA) — esito **ok**.
-- Contesto, non nel diff: `modules/crm/store.py:1564` (annulla_lista non tocca le righe, quindi il ripristino non fallisce per un «Non va bene») e `modules/crm/store.py:80` (inviata → da_approvare non è una transizione ammessa).
+**Finding**
 
-### Mutanti
-22 in tutto, su una copia dell'indice in /tmp/claude-0/s/489192101350/scratchpad/copia1100: 19 uccisi, 3 vivi.
-- M6: viene tolto solo BOZZA_DA_CANCELLARE; BOZZA_FORSE non è provato.
-- M17: «lista non chiusa» non detto.
-- M21: niente taglio a 300; equivalente.
+- **R-1086L-1 (COSMETICA)**: l'assert tautologico in `tests/test_unit_claude_cli.py:1282`. Va tolto oppure sostituito con un controllo reale.
+- **R-1086L-2 (BASSA)**: `tests/test_unit_claude_cli.py:1286` non verifica il pid del processo di ripresa. Basta aggiungere che il pid del secondo ingresso è diverso da quello del processo pronto morto.
 
-### Riserve (tutte COSMETICHE)
-- **R-1100CRM-1 COSMETICA** (forma):
-  - la docstring di ripristina_non_inviata è ancora a 128 colonne (`modules/crm/store.py:1368`): R-1099CRM-2 era dichiarata chiusa con «docstring a capo», ma questa riga non è cambiata;
-  - la docstring del modulo è a 115 colonne (`modules/crm/invio.py:12`);
-  - la docstring di `tests/test_unit_crm.py:6044` dice ancora «(STOP, «Non va bene»)», ma «Non va bene» non cambia lo stato della proposta;
-  - nella nota del ramo «altro stato» «Invio NON premuto» compare due volte (inizio e motivo).
-- **R-1100CRM-2 COSMETICA**:
-  - M6 e M17 vivi (mancano due test su rami rari);
-  - ipotesi non verificata: un errore AppleScript senza testo potrebbe lasciare `messaggio` non definita, e il gestore stesso fallirebbe (-2753) fuori dai try. Finirebbe in «incerto», cioè la proposta resta «inviata» anche se Invio non è stato premuto: direzione sicura, quasi impossibile (tutti gli errori lanciati hanno un testo);
-  - in `_nota_non_ripristinata` la lettura fallita non è loggata; il fatto arriva comunque nel log dentro la nota.
+**Altro verificato con una sonda reale**: una «@» dentro `--system-prompt-file` non viene risolta dalla CLI 2.1.355 (risposta «NIENTE»). Quindi il system prompt di Gas fuori dalla voce, e quello del ripiego, possono restare senza filtro.
 
-### Rischio escluso
-Non ho eseguito né compilato lo script AppleScript su macOS: nel container non c'è osascript, e non ho lanciato comandi sul Mac per non far comparire all'operatore altre richieste di permesso. La compilazione con `osacompile` (script dell'invio e del permesso) e la lettura di HIDIdleTime le dichiara l'agente; io non le ho verificate. Non verificati neanche il contenuto di `messaggio` per un errore senza testo e il comportamento reale di WhatsApp. Ho lanciato solo i test CRM, non la suite completa: il diff tocca solo modules/crm e il suo test.
+**Cosa NON ho verificato**
+- Il comportamento della CLI su versioni diverse dalla 2.1.355 e sul Mac: qui c'è solo la CLI del cloud.
+- La CLI vera in modalità `--input-format stream-json`: le sonde le ho fatte con l'ingresso di testo. Con stream-json ho usato solo il `claude` finto dei test.
+- Il caso in cui un anticipo arrivi con «＠» scritto come escape `\uff20` e spezzato tra due pezzi del flusso: dipende da `_stringa_parziale`, che non ho letto.
+- I file di main non legati alla #548 (`clients/voice/ascolto.py`, `tests/test_unit_voce_ascolto.py`, i report): arrivano dal merge e non li ho rivisti.
 
-### Memoria
-Ho aggiunto la riga contatore #1100-CRM e una lezione: rimisurare con awk la riga citata nelle riserve di forma dichiarate chiuse. File: /home/user/Gas/.claude/agents/memoria_revisore.md. Commit d43eb9b7 con `scripts/commit_memoria_revisore.sh`: contiene solo quel file, i 4 file staged sono intatti e l'hash è invariato.
+**Memoria**: ho aggiunto la riga #1086-L e una lezione (sui caratteri non latini prima della «@») in /tmp/claude-0/s/587668410355/scratchpad/wt3/.claude/agents/memoria_revisore.md. Non ho committato niente. Lo script di commit della memoria non ha creato commit, presumo per il merge in corso: HEAD resta 9e458e06. Il file ora risulta modificato ma non staged (`MM`), quindi va aggiunto all'indice prima di chiudere il merge.
 
-Per il gate: dopo questo verdetto, `bash scripts/segna_review_ok.sh` sul diff con sha256 fdbb5aa0…; le riserve R-1100CRM-1 e -2 (COSMETICHE) vanno tracciate in reports/stato_progetto.md.
+Review #1086-L, conferma dopo le correzioni:
+
+## VERDETTO: APPROVATO
+Le citazioni si riferiscono al worktree /tmp/claude-0/s/587668410355/scratchpad/wt3 (PR #548, merge staged di origin/main). Le due riserve del giro precedente sono chiuse.
+
+**Elementi esaminati**
+
+1. `tests/test_unit_claude_cli.py:1278`: il test a freddo e col processo pronto non ha più l'assert sempre vero.
+   - Resta il controllo sostanziale: il secondo ingresso viene dal processo pronto (stesso pid) e `_nessun_riferimento` passa su messaggio e file di sistema.
+   - Esito: ok, R-1086L-1 chiusa.
+2. `tests/test_unit_claude_cli.py:1293`: il test della ripresa a freddo ora verifica che il secondo ingresso registrato viene da un processo diverso da quello pronto morto.
+   - `tests/test_unit_claude_cli.py:1294` aggiunge che il processo pronto è uscito con codice 1, cioè è morto davvero.
+   - Rischio: un test che passa anche senza ripresa a freddo. Escluso: senza ripresa il registro avrebbe una sola riga, oppure il pid del pronto.
+   - Esito: ok, R-1086L-2 chiusa.
+3. `brains/claude_cli.py:195`: rispetto al giro precedente il codice del motore non è cambiato, e la strada voce resta coperta (`_blocco_sistema` → `_senza_codice` → `_inerte`). Esito: ok.
+
+Ho rilanciato `tests/test_unit_claude_cli.py`: 129 passed.
+
+**Cosa NON ho verificato**
+- La CLI vera con `--input-format stream-json` e le versioni diverse dalla 2.1.355: vale quanto detto nel giro precedente.
+- Il motivo per cui il processo pronto esce proprio con 1: dipende dal `claude` finto (`sys.exit(1)`), non dalla CLI vera.
+
+**Memoria**: ho aggiunto la riga di chiusura #1086-L in /tmp/claude-0/s/587668410355/scratchpad/wt3/.claude/agents/memoria_revisore.md e l'ho messa in staging con `git add`. Non ho committato niente.
+
+
+Review #1090-L (26-12, correzione di S-1 dopo il BOCCIATO del secondo passaggio), primo giro:
+
+## VERDETTO: APPROVATO CON RISERVE
+
+Review #1090-L sulla PR #548 (fetta di sicurezza), ramo `claude/cli-ingresso-inerte`. Diff staged: 3 file, +154/−10. Lo sha256 del diff, misurato prima della riga di memoria, è `38cd1875ce2c…`. `git diff --check` non segnala nulla. Ho letto CLAUDE.md, `reports/stato_progetto.md` e la mia memoria.
+
+**Elementi del diff esaminati**
+
+1. `brains/claude_cli.py:149` — la nuova regex `(?<![A-Za-z0-9])@` trasforma in «＠» ogni «@» che non segue una lettera o cifra ASCII, qualunque carattere venga dopo.
+   - Rischio esaminato: una «@» resta aperta per colpa delle classi `\w`/`\s` di Python, diverse da quelle della CLI.
+   - Prove fatte:
+     - Ho rilanciato la tua sonda: il controllo grezzo dà fuga in tutte e due le modalità, gli 88 casi danno 0 fughe.
+     - Ho scritto una sonda mia che usa i flag veri di `comando()`, la trascrizione vera e la riga stream-json vera (`ensure_ascii=False`), contro la CLI 2.1.358 e un'API finta. Casi provati, sia a testo sia in stream-json: «@» seguita da \x1c, «@» seguita da \x85, `café@`, `mario@`, U+2028, «(@~», tab. Risultato: 0 fughe, e il testo grezzo invece fuga.
+     - Le email (`mario@…`) passano intatte e la CLI non le apre.
+   - Esito: ok.
+2. `brains/claude_cli.py:171` e `brains/claude_cli.py:212` — `_senza_codice` → `_inerte` è l'unica strada verso stdin. La usano `_trascrizione` e `_blocco_sistema` (`brains/claude_cli.py:196`).
+   - Rischio esaminato: una strada che arriva su stdin senza passare dal filtro.
+   - Verifica: a freddo, il processo pronto e la ripresa a freddo riusano la stessa variabile `stdin`, preparata in `brains/claude_cli.py:818`. Il ripiego senza `--input-format` la ricostruisce con `_trascrizione` (`brains/claude_cli.py:854`). Gli attributi id e nome passano da `_attributo` (`brains/claude_cli.py:179`), che sostituisce anche la «@». La riga finale fissa non contiene «@».
+   - Esito: ok.
+3. `brains/claude_cli.py:156` — `_di_nuovo_chiocciola` riporta «＠» a «@» nelle risposte e negli argomenti.
+   - Rischio esaminato: ora le conversioni sono di più (`café@`, `a_@`, una «@» da sola), quindi il modello può ricopiare «＠» più spesso.
+   - Verifica: nelle risposte e negli argomenti torna «@», e al turno dopo `_inerte` la rende di nuovo inerte. Nessun effetto sulla sicurezza.
+   - Esito: ok.
+4. `tests/test_unit_claude_cli.py:1271` (insieme all'oracolo `_rif_aperto` poco sopra e al test del ripiego `tests/test_unit_claude_cli.py:1325`) — controlla ogni carattere da 0x0000 a 0x30FF, prima e dopo la «@».
+   - Rischio esaminato: test che non distinguono la regex giusta da una quasi uguale.
+   - Verifica: ho provato 5 regex alternative al posto di quella giusta (la vecchia, il suggerimento di M1, `[A-Za-z0-9_]`, `[^\W_]`, `(?<!\w)@`). Tutte fanno fallire i test.
+   - Esito: ok, salvo R-1090L-1.
+5. `reports/sonde_ingresso_cli.py:52` — la sonda rilanciabile.
+   - Rischio esaminato: la sonda prova una strada diversa da quella di produzione.
+   - Verifica: usa flag ridotti e `json.dumps` con `ensure_ascii=True`. La mia sonda coi flag veri dà lo stesso risultato.
+   - Esito: riserva R-1090L-2.
+
+**Riserve**
+
+- **R-1090L-1 BASSA**: l'oracolo `_rif_aperto` non usa la regex del codice, quindi S-2 è chiusa nella forma. Però applica la stessa regola che il codice dichiara: verifica la specifica, non quello che fa la CLI. La prova vera resta la sonda, che non gira in CI. Va dichiarato in `reports/stato_progetto.md`.
+- **R-1090L-2 COSMETICA**:
+  - `reports/sonde_ingresso_cli.py:19` importa `string` senza usarlo.
+  - La sonda usa flag ridotti e `ensure_ascii=True` invece di `comando()` e `_messaggio_stream`. Conviene allinearla al codice di produzione.
+
+**Rischi esclusi**
+
+- Non ho rifatto la scansione completa `--tutti` (circa 3000 lanci della CLI). Ho coperto i caratteri della S-1 e quelli di confine con la tua sonda e con la mia.
+- Non ho controllato le versioni della CLI diverse dalla 2.1.358, quella del Mac compresa.
+- Non ho rilanciato `tests/test_unit_kernel.py`: il diff non tocca il kernel, e i 1445 test verdi sono una tua dichiarazione.
+- Il file di sistema (`--system-prompt-file`) non fa parte di questo diff e non l'ho riesaminato.
+
+La riga #1090-L e due lezioni sono in coda a `/tmp/claude-0/s/587668410355/scratchpad/wt3/.claude/agents/memoria_revisore.md`, che ho aggiunto all'indice con `git add`. Non ho committato. La mia sonda è in `/tmp/claude-0/s/587668410355/scratchpad/miasonda/s.py`.
+
+Review #1090-L, seguito dopo la correzione di R-1090L-2:
+
+## VERDETTO: APPROVATO CON RISERVE
+
+Seguito della review #1090-L sulla PR #548: ho ricontrollato la sonda corretta e rimesso in coda la memoria. La PR resta approvata con due riserve piccole: una BASSA (R-1090L-1) e una COSMETICA (resto di R-1090L-2). Nessuna ALTA o MEDIA.
+
+**Cosa ho controllato**
+
+1. `reports/sonde_ingresso_cli.py:59` — in stream-json la sonda ora manda la stessa riga che produce il codice (`_messaggio_stream`, `ensure_ascii=False`). Rischio: provare un impacchettamento diverso da quello vero. L'ho rilanciata io: il testo grezzo esce in tutte e due le modalità (la sonda funziona) e gli 88 casi danno 0 fughe. Esito: ok.
+2. `reports/sonde_ingresso_cli.py:19` — tolti `string` e `json`; `json` non è più usato da nessuna parte del file. Esito: ok.
+3. `brains/claude_cli.py:149` — il filtro è rimasto quello approvato e i 140 test della CLI passano. Esito: ok.
+
+**Riserve aperte**
+
+- **R-1090L-1 BASSA**: l'oracolo dei test ripete la regola del codice, non il comportamento della CLI. La prova vera è la sonda, che in CI non gira. Va scritta in `reports/stato_progetto.md`, come hai detto.
+- **Resto di R-1090L-2 COSMETICA**: la sonda lancia ancora la CLI con meno opzioni di quelle vere di `comando()`. Mancano `--json-schema`, `--strict-mcp-config`, `--disable-slash-commands` e `--system-prompt-file`. La mia sonda con le opzioni vere aveva dato 0 fughe, quindi qui non c'è rischio.
+
+**Non verificato**
+
+- Non ho un linter installato, quindi gli import li ho controllati con grep.
+- Non ho provato versioni della CLI diverse dalla 2.1.358, compresa quella del Mac.
+- Non ho rifatto la scansione completa `--tutti` (circa 3000 lanci).
+
+Ho aggiunto la riga di seguito #1090-L in coda a `/tmp/claude-0/s/587668410355/scratchpad/wt3/.claude/agents/memoria_revisore.md` e ho fatto `git add`. Non ho committato.
+
+---
 
 ## §5 DELTA TEST DEL MOTORE
 
-- `tests/test_unit_crm.py`: 316 → 321 passati (5 nuovi, 3 aggiornati; canale WhatsApp sempre finto). Il file intero passa anche con le variabili dell'invio esportate, compresa `GAS_CRM_NUMERO_PROVA`.
-- `tests/test_unit_kernel.py` (nessuna modifica, lanciato per controllo): vedi `reports/ultimo_report.md`.
-- Nessuna modifica a `gas.py`.
+- `tests/test_unit_claude_cli.py`: da 77 a 89 passed (12 nuovi); dopo il merge di main (che porta i test della #545) e i test del secondo passaggio: 129 passed; dopo la correzione di S-1 (26-12): 140 passed. Con `tests/test_unit_crm.py`: 342 passed (conteggio della verifica esterna, V-3).
+- `python tests/test_unit_kernel.py`: 1445 PASS, 0 FAIL (invariato).
+
+---
 
 ## §6 STATO CI
 
-Run sul branch alla scrittura (`gh api actions/runs?branch=claude/nifty-galileo-3k7kbm`, le ultime 3):
+Da leggere sulla PR dopo il push.
 
-```
-51632519006 CI c22b2f40 completed success
-51627583575 verifica-bot eccfbe8f completed success
-51627580770 CI eccfbe8f completed success
-```
-
-c22b2f40 è la base della sessione (main dopo la #554, branch ripartito da lì): CI success.
-Check-runs su eccfbe8f (testa della #554 al merge): `unit-suite`, `handoff-check`, `verifica-bot` success (bot APPROVATO CON RISERVE, pullrequestreview-6498920651).
-
-Mappatura dei commit:
-- 8c972bcd, 7045b78c, d43eb9b7 (memoria del revisore), 1653d18a (codice): nessuna run su questi SHA (la run del push testerà solo la testa, cioè il commit di fine-task che contiene questo handoff).
-- Commit di fine-task (questo handoff): run non ancora disponibile alla scrittura dell'handoff.
+---
 
 ## §7 RISERVE APERTE
 
-- Bot sulla #554 su eccfbe8f (pullrequestreview-6498920651): V-1 BASSA e V-2 COSMETICA chiuse in questa PR.
-- Quarta verifica esterna sulla #554 su eccfbe8f (https://github.com/Gasss23/Gas/pull/554#issuecomment-8040711997): V-1 BASSA e V-2 COSMETICA chiuse in questa PR; il nome con cui System Events vede WhatsApp (possibile carattere invisibile U+200E) resta da controllare alla prima prova (direzione sicura: Invio non parte).
-- Revisore: R-1095CRM-1, R-1096CRM-3 (parte di sostanza), R-1098CRM-1 BASSA e R-1098CRM-2 COSMETICA chiuse in questa PR; R-1099CRM-1 chiusa prima di #1100-CRM (R-1099CRM-2 in parte: una docstring resta lunga, ripresa in R-1100CRM-1). Aperte, COSMETICHE: R-1100CRM-1 (forma: docstring lunghe, una docstring di test che cita il «Non va bene», «Invio NON premuto» ripetuto) e R-1100CRM-2 (due rami rari senza test, errore AppleScript senza testo: direzione sicura, lettura fallita non loggata a parte), tracciate in `reports/stato_progetto.md`.
-- Limite dichiarato: comportamento reale di WhatsApp per Mac, AppleScript e `caffeinate` non provato; lo script di Invio e quello del permesso compilano sul Mac (`osacompile`, 24-12 sera, solo compilati) ma non sono mai stati eseguiti.
-- Nota sull'handoff della #554 (già su main): i verdetti #1090…#1093-CRM vi comparivano due volte (incollati di nuovo dal costruttore). Questo handoff lo sostituisce; la storia sta in git.
-- Restano quelle nello stato (V-1 BASSA della #550 in attesa della PR di CLAUDE.md, R-1068CRM-1, R-1069CRM-1/2, V-1 BASSA e V-3 COSMETICA del bot sulla #533, V-2 COSMETICA della #493: stato oltre le 100 righe).
+- Verifica esterna su afd813d1 (https://github.com/Gasss23/Gas/pull/548#issuecomment-7952538900, APPROVATO CON RISERVE):
+  - V-1 BASSA: in uscita anche una «＠» che c'era già nel dato diventa «@». Limite dichiarato, nello stato;
+  - V-2 BASSA: posizione del conflitto con la #545, corretta in bacheca;
+  - V-3 COSMETICA: 342 e #548, corretti.
+
+- Secondo passaggio di M1 (APPROVATO CON RISERVE): S-1 BASSA, dichiarata come limite; S-2 (conflitti e test della strada voce), fatta; S-3/S-4 COSMETICHE, fatte.
+- Nessuna riserva aperta del revisore: R-1080L-1 MEDIA è chiusa in #1083-L; R-1086L-1 COSMETICA e R-1086L-2 BASSA (test) corrette nello stesso giro.
+- Secondo passaggio su 6213e2a3: S-1 ALTA, corretta; S-2 BASSA, fatta (R-1090L-1: l'oracolo verifica la regola dichiarata, la prova sulla CLI è la sonda, che non gira in CI); S-3 COSMETICA, limite dichiarato. Resto di R-1090L-2 COSMETICA: la sonda lancia la CLI con meno opzioni di `comando()` (la sonda del revisore con le opzioni vere: 0 fughe).
+- Limite: prove fatte solo con le CLI del cloud (2.1.354, 2.1.355, 2.1.358), non con quella del Mac.
