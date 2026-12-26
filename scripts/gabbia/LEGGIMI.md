@@ -1,7 +1,8 @@
-# Gabbia dei comandi sul Mac — installazione (fette 2a e 2b)
+# Gabbia dei comandi sul Mac — installazione e uso (fette 2a, 2b e 3)
 
 Proposta e decisioni: `reports/proposta_comandi_mac.md` (§8, decisioni dell'operatore del 20-12).
-Queste fette installano solo la gabbia e la prova: Gas non riceve ancora nessun comando.
+Dalla fetta 3 l'operatore può far lavorare Gas sul proprio codice, in una copia dentro la gabbia. Il
+modello di Gas non ha comandi suoi: a lanciare un lavoro è solo l'operatore.
 
 ## Cosa serve
 
@@ -36,6 +37,44 @@ P="$PWD/scripts/gabbia/gabbia.sb"; D="$(mktemp -d /Users/Shared/gas-profilo.XXXX
    passa; WARN che non è installata o che non si è potuta provare. Il motivo è scritto accanto: va
    riportato all'agente. Quasi sempre è il profilo da allargare (per esempio un servizio di sistema che
    `curl` o `rm` vogliono), e si sistema con una PR.
+
+## Il token di Claude per la gabbia (una volta l'anno, lo fa l'operatore)
+
+Serve un token suo, diverso dal login dell'operatore: dentro la gabbia lo può leggere il codice che ci
+gira, quindi deve potersi buttare senza toccare altro. Dura un anno.
+1. Crearlo (apre il browser per l'accesso all'abbonamento) e copiarlo:
+   ```
+   claude setup-token
+   ```
+2. Salvarlo dagli appunti in un file che legge solo l'operatore:
+   ```
+   mkdir -p ~/.config/gas && (umask 077; pbpaste > ~/.config/gas/claude_gabbia_token)
+   ```
+
+## Far lavorare Gas
+
+Da Telegram: `/lavora <cosa fare>`. Dal terminale, in `~/Gas`:
+```
+python3 gas.py lavora "correggi il testo di aiuto del doctor"
+```
+Gas fa una copia del codice, ci lavora dentro la gabbia e alla fine scrive cosa ha fatto. Le modifiche
+restano in `~/Gas/.gas_gabbia/<id>.diff`; il codice vero non cambia. Un lavoro alla volta.
+
+Per fermare:
+- `/ferma` ferma il lavoro in corso, anche se è ancora ai controlli, e ne salva le modifiche;
+- `/blocca` uccide subito tutto quello che gira nella gabbia, non salva niente e non fa più partire
+  lavori, fino a `/sblocca`. Dal terminale, da qualunque cartella:
+  ```
+  python3 ~/Gas/gas.py blocca
+  ```
+
+Il bot Telegram legge un messaggio alla volta: mentre Gas sta rispondendo ad altro, `/ferma` e `/blocca`
+aspettano la fine di quella risposta. Se è urgente, usare il terminale.
+
+Un lavoro si ferma da solo dopo un'ora senza output, o quando il cervello forte arriva al suo tetto di
+oggi (`GAS_CLAUDE_CLI_TETTO_USD`). Il tetto è lo stesso della chat: se lo finisce un lavoro, Gas non
+risponde più col cervello forte fino al giorno dopo. Se nelle modifiche c'è il token di Claude, vengono scartate. Il
+diario di un lavoro (`<id>.jsonl`) si cancella dopo sette giorni; le modifiche restano.
 
 ## Dopo un `git pull` che cambia `scripts/gabbia/gabbia.sb` o `scripts/gabbia/lancia.sh`
 

@@ -145,18 +145,20 @@ Per questo l'utente separato è un requisito della gabbia (fetta 2 del §7), non
 
 ## 4. La chiave di arresto
 
-1. **File STOP**: se esiste `~/Gas/STOP`, nessun comando parte e vengono uccisi entro un secondo
-   tutti i processi dell'utente separato, anche quelli usciti dal gruppo. Gas lo fa con la seconda
-   cosa permessa dalla regola `sudo` del §2: senza quella regola un processo di un altro utente non
-   si può uccidere. L'operatore lo crea con un comando:
+1. **File STOP**: se esiste `~/Gas/.gas_gabbia/STOP`, nessun lavoro parte e quello in corso si ferma
+   entro un secondo, con tutti i processi dell'utente separato, anche quelli usciti dal gruppo. Gas lo
+   fa con la seconda cosa permessa dalla regola `sudo` del §2: senza quella regola un processo di un
+   altro utente non si può uccidere. L'operatore lo crea da Telegram (punto 2) o dal terminale:
    ```
-   touch ~/Gas/STOP
+   python3 gas.py blocca
    ```
-   oppure da Telegram (punto 2). Il modello non può cancellarlo: il file sta al livello 3 del
-   cancello. Lo toglie solo il kernel, e solo su `/sblocca` dell'operatore (o l'operatore a mano).
+   Il modello non può toccarlo: la cartella `.gas_gabbia` gli è negata, in lettura e in scrittura. Lo
+   toglie solo `/sblocca` dell'operatore (o l'operatore a mano).
 2. **Da Telegram**:
-   - `/ferma` (c'è già per il compito in sottofondo) uccide anche il comando in corso;
-   - un comando nuovo, per esempio `/blocca`, crea il file STOP;
+   - `/ferma` (c'è già per il compito in sottofondo) ferma anche il lavoro nella gabbia, e ne salva le
+     modifiche;
+   - `/blocca` crea il file STOP e uccide subito tutto; le modifiche a metà si perdono, perché dopo lo
+     STOP nella gabbia parte solo la pulizia della copia, con programmi di sistema;
    - `/sblocca` lo toglie, solo dall'operatore e solo da un messaggio nuovo.
 3. **A voce**: «Jarvis, fermati» vale come `/ferma`, anche detto da qualcuno nella stanza. Fermare va
    sempre nella direzione sicura. Lo sblocco invece mai a voce.
@@ -253,9 +255,9 @@ giorno. Fuori dalla copia di notte resta tutto vietato, come oggi.
 | 1 | Questa proposta | — |
 | 2a | La gabbia: profilo Seatbelt (`scripts/gabbia/gabbia.sb`), utente separato e gruppo condiviso (installatore `scripts/gabbia/installa.sh`, passi per M1 in `scripts/gabbia/LEGGIMI.md`), sonda all'avvio fail-closed (`modules/gabbia`) e riga «Gabbia Mac» nel doctor. Rete ancora chiusa. Nessun comando offerto al modello. | **alto**: fetta di sicurezza |
 | 2b | Rete filtrata della decisione 3: proxy «solo elenco» con tetti suoi (`modules/web/proxy.py`, elenco in `modules/gabbia/rete.py`) e la sua porta come unica aperta nel profilo. Lanciatore di root al posto del `*` su `sandbox-exec` (S-2). Sonda con tempo massimo, pulizia dei resti e prova della rete. | **alto**: fetta di sicurezza |
-| 3 | Strada B: Gas avvia `claude -p` nella copia, dentro la gabbia, con l'arresto dopo un'ora senza output, `/blocca` e il tetto dei token. Requisiti: regole tra Gas e la copia (§5). | **alto**: fetta di sicurezza (revisore, verifica esterna, secondo passaggio di M1) |
+| 3 | Strada B: Gas avvia `claude -p` nella copia, dentro la gabbia (`modules/gabbia/lavoro.py`, `/lavora`), con l'arresto dopo un'ora senza output, `/ferma`, `/blocca` e `/sblocca`, e il tetto dei token. Il diff resta sul Mac con la sua impronta. «Fermati» a voce e l'invio del diff sono la fetta 4. | **alto**: fetta di sicurezza (revisore, verifica esterna, secondo passaggio di M1) |
 | 4 | Diff ed esito all'operatore, test nella gabbia come indicazione e CI come prova (§5, regola 4) | **alto**: fetta di sicurezza |
-| 5 | Token di Gas e apertura della PR, con una delle due strade del §8 per «niente merge» | **alto**: tocca i permessi su GitHub |
+| 5 | Token di Gas e apertura della PR, con una delle due strade del §8 per «niente merge». Requisito (R-1107G-3): il controllo che scarta un diff col token di Claude ferma le fughe accidentali, non un token codificato apposta (per esempio in base64); prima di mandare un diff in una PR pubblica serve che lo legga l'operatore o un controllo in più | **alto**: tocca i permessi su GitHub |
 | 6 | `run_command` di Gas nella gabbia, se serve ancora dopo la strada B | medio |
 | 7 | Salvavita del forte al 20% (se vale per tutto Gas, da confermare) e azioni nuove in `manutenzione` alle sue regole del 9/11 | basso |
 
@@ -342,7 +344,11 @@ Fonte: chat M1 del 20-12, riportate da M1 a questa sotto-chat. Prevalgono sul re
     gabbia, leggibile dal codice che ci gira (anche da pacchetti scaricati dai registri) e inviabile
     ai siti permessi, a cominciare dal servizio di Claude stesso. È un'eccezione al §6 («segreti: il
     modello non li legge mai»). Requisito della fetta 3: un token dedicato solo a questo uso,
-    revocabile e ruotato, mai quello dell'operatore;
+    revocabile e ruotato, mai quello dell'operatore. **Fetta 3**: è un token di `claude setup-token`
+    in `~/.config/gas/claude_gabbia_token`; arriva a Claude dall'ingresso del comando, mai dagli
+    argomenti né da un file della copia. La documentazione ufficiale (letta il 26-12) dice che dura un
+    anno e che per l'uso normale basta `api.anthropic.com`; **non** dice come revocare un singolo
+    token: da verificare nelle impostazioni dell'account prima di crearlo;
   - le regole d'uso dell'abbonamento, da riverificare sulla pagina ufficiale (CLAUDE.md §2).
 - **Firma prima della PR (§5, punto 5) e merge.** Con la decisione 6 la PR la apre Gas, senza firma
   prima. Il controllo dell'operatore deve restare il merge, ma oggi CLAUDE.md §10 fa mergiare da solo

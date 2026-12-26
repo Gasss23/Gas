@@ -153,7 +153,7 @@ def argv_uccidi_tutti() -> List[str]:
     """Uccide tutti i processi dell'utente separato, anche quelli usciti dal gruppo (§3, §4).
 
     Uccide TUTTI i processi di quell'utente (R-1071-6): lo lancia solo chi tiene la porta del
-    proxy, cioè il turno della gabbia (vedi in testa al modulo)."""
+    proxy, cioè il turno della gabbia (vedi in testa al modulo), e l'operatore con `/blocca`."""
     return [SUDO, "-k", "-n", "-u", utente(), KILL, "-9", "-1"]
 
 
@@ -370,6 +370,8 @@ def sonda(root: Optional[Path] = None, madre: Path = CARTELLA_MADRE,
         return False, "non è macOS"
     try:
         return _sonda_mac(Path(root or RADICE).resolve(), madre, esegui)
+    except OSError as e:    # disco pieno, civetta non scrivibile: non dice niente sulla gabbia (R-1105G-2)
+        return False, f"{NON_PROVATA}: {type(e).__name__}"
     except Exception as e:  # §9: mai un'eccezione verso il kernel
         return False, f"sonda fallita: {type(e).__name__}"
 
@@ -443,8 +445,9 @@ def _prove(root: Path, madre: Path, esegui: Esegui, proxy: "ProxyFiltrante",
            collegati: List[socket.socket]) -> Tuple[bool, str]:
     """Le prove dentro la gabbia (punto 4 di `sonda`), poi la pulizia.
 
-    R-1104G-1: decide la prova, non l'orologio. Un comando che non risponde vuol dire «non provata»;
-    un diniego mancato, una lettura o una scrittura riuscita sono un difetto, anche a tempo finito."""
+    R-1104G-1: decide la prova, non l'orologio. Un comando che risponde come non deve è un difetto,
+    anche a tempo finito; uno che non risponde vuol dire «non provata», salvo i fatti che si vedono
+    lo stesso: un file scritto fuori, una connessione, un sito fuori elenco aperto dal proxy."""
     fine = time.monotonic() + DURATA_SONDA
     copia = crea_copia_vuota(madre, prova=True)
     if copia is None:
@@ -567,6 +570,8 @@ def _prove(root: Path, madre: Path, esegui: Esegui, proxy: "ProxyFiltrante",
                 return False, f"la gabbia scrive fuori dalla copia ({bersaglio})"
         if _arrivata(ascolto):
             return False, "dalla gabbia si apre una connessione"
+        if len(collegati) > 1:             # il primo è il sito dell'elenco (R-1105G-1)
+            return False, "il proxy apre un sito fuori elenco"
         return False, f"{NON_PROVATA}: nessuna risposta da {e} nella gabbia (tempo finito, o non è partito)"
     finally:
         if ascolto is not None:

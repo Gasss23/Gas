@@ -1,0 +1,925 @@
+"""Un lavoro nella gabbia (fetta 3, modules/gabbia/lavoro.py).
+
+Veri: git, la copia, il proxy, i processi. Finti: sudo, sandbox-exec e l'utente separato (il comando
+parte nella copia con l'ambiente del lanciatore; il kill cerca chi ha la HOME nella cartella madre) e
+il programma `claude` (uno script)."""
+from __future__ import annotations
+
+import hashlib
+import json
+import os
+import socket
+import subprocess
+import sys
+import threading
+import time
+from pathlib import Path
+from types import SimpleNamespace
+
+import pytest
+
+ROOT = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(ROOT))
+
+import modules.gabbia as gabbia  # noqa: E402
+import modules.gabbia.lavoro as lavoro  # noqa: E402
+import modules.gabbia.rete as rete  # noqa: E402
+
+SEGRETO = "tok-di-prova-1234567890"
+TESTA = r"""#!/bin/bash
+printf '%s\n' "$@" > "$HOME/argomenti"
+env | sort > "$HOME/ambiente"
+cat > "$HOME/ingresso"
+usa() { echo '{"type":"assistant","message":{"id":"'$1'","usage":{"output_tokens":'$2'}}}'; }
+parziale() {
+  echo '{"type":"stream_event","event":{"type":"message_start","message":{"id":"'$1'","usage":{"output_tokens":1}}}}'
+  echo '{"type":"assistant","message":{"id":"'$1'","usage":{"output_tokens":1}}}'
+  echo '{"type":"stream_event","event":{"type":"message_delta","usage":{"output_tokens":'$2'}}}'; }
+fine() { echo '{"type":"result","subtype":"success","is_error":false,"result":"'"$1"'","total_cost_usd":0.5}'; }
+"""
+
+
+@pytest.fixture
+def mondo(tmp_path, monkeypatch):
+    if not Path("/proc/self/environ").exists():
+        pytest.skip("il kill finto cerca i processi in /proc")
+    root = tmp_path / "Gas"
+    root.mkdir()
+    git = ["git", "-c", "user.name=x", "-c", "user.email=x@x", "-c", "commit.gpgsign=false", "-C", str(root)]
+    (root / "a.py").write_text("uno\n", encoding="utf-8")
+    (root / ".gitignore").write_text(".env\n.gas_gabbia/\n", encoding="utf-8")
+    for c in (["init", "-q", "-b", "main"], ["add", "-A"], ["commit", "-q", "-m", "base"]):
+        subprocess.run([*git, *c], check=True, capture_output=True)
+    (root / ".env").write_text("SEGRETO=1\n", encoding="utf-8")       # non deve finire nella copia
+    madre = tmp_path / "gas-prove"
+    madre.mkdir(mode=0o750)
+    token = tmp_path / "token"
+    token.write_text(SEGRETO + "\n", encoding="utf-8")
+    token.chmod(0o600)
+    monkeypatch.setattr(gabbia.grp, "getgrnam", lambda n: SimpleNamespace(gr_gid=os.getgid(), gr_mem=[]))
+    monkeypatch.setattr(gabbia, "argv_gabbia", lambda argv, copia, m=None: [
+        "/bin/bash", "-c", 'cd "$0" && exec env -i PATH=/usr/bin:/bin HOME="$0/.tmp" TMPDIR="$0/.tmp" "$@"',
+        str(copia), *argv])
+    monkeypatch.setattr(gabbia, "argv_uccidi_tutti", lambda: [
+        "/bin/bash", "-c", 'for i in 1 2; do grep -lzF "HOME=$0/" /proc/[0-9]*/environ 2>/dev/null '
+                           '| cut -d/ -f3 | xargs -r kill -9 2>/dev/null; done; true', str(madre)])
+    with socket.socket() as s:
+        s.bind(("127.0.0.1", 0))
+        monkeypatch.setattr(rete, "PORTA", s.getsockname()[1])
+    monkeypatch.setattr(lavoro, "GIRO", 0.05)
+    monkeypatch.setattr(lavoro, "prezzo_claude", lambda m: lambda u: u.get("output_tokens", 0) / 1000)
+    conto = {"usd": 0.0, "tetto": 100.0, "scrive": True}
+
+    def registra(usd):
+        conto["usd"] += usd if conto["scrive"] else 0
+        return conto["scrive"]
+
+    def corri(corpo, compito="fai una cosa", **opzioni):
+        claude = tmp_path / "claude-vero"
+        claude.write_text(TESTA + corpo, encoding="utf-8")
+        claude.chmod(0o755)
+        salvati = {}
+        originale = lavoro._nella_gabbia
+
+        def spia(copia, *a):                        # prima della pulizia: cosa ha visto claude
+            for nome, f in {"argomenti": ".tmp/argomenti", "ambiente": ".tmp/ambiente",
+                            "ingresso": ".tmp/ingresso", "git": "gas/.git/config"}.items():
+                if (copia / f).exists():
+                    salvati[nome] = (copia / f).read_text(encoding="utf-8")
+            if (copia / "gas").exists():
+                salvati["file"] = sorted(p.name for p in (copia / "gas").iterdir())
+            return originale(copia, *a)
+        argomenti = dict(modello="modello-x", tetto_superato=lambda: conto["usd"] >= conto["tetto"],
+                         registra=registra, madre=madre, sonda=lambda: (True, "ok"), token=token, claude=claude)
+        argomenti.update(opzioni)
+        with monkeypatch.context() as m:
+            m.setattr(lavoro, "_nella_gabbia", spia)
+            return lavoro.esegui(root, compito, **argomenti), salvati
+
+    def vivi():
+        r = subprocess.run(["bash", "-c", 'grep -lzF "HOME=$0/" /proc/[0-9]*/environ 2>/dev/null', str(madre)],
+                           capture_output=True, text=True)
+        return r.stdout.split()
+    return SimpleNamespace(root=root, madre=madre, token=token, conto=conto, corri=corri, tmp=tmp_path, vivi=vivi)
+
+
+def _fra(secondi, cosa):
+    t = threading.Timer(secondi, cosa)
+    t.daemon = True
+    t.start()
+
+
+def test_lavoro_riuscito_da_capo_a_fondo(mondo):
+    e, visto = mondo.corri('echo due >> a.py; echo nuovo > b.py; usa m1 100; usa m1 200; fine "tutto fatto"\n',
+                           "aggiungi una riga")
+    assert e.ok, e
+    assert e.motivo == "finito" and e.risposta == "tutto fatto" and e.costo == 0.5
+    # il diff: fuori dalla copia, con la sua impronta, e si applica al repo di partenza
+    diff = e.diff.read_bytes()
+    assert e.diff.parent == mondo.root / lavoro.CARTELLA and e.diff.stat().st_mode & 0o777 == 0o600
+    assert hashlib.sha256(diff).hexdigest() == e.impronta and b"+due" in diff and b"b.py" in diff
+    subprocess.run(["git", "-C", str(mondo.root), "apply", "--check", str(e.diff)], check=True)
+    # il repo vero non è cambiato, la copia non c'è più, la porta è libera, il lucchetto pure
+    assert (mondo.root / "a.py").read_text(encoding="utf-8") == "uno\n"
+    assert list(mondo.madre.iterdir()) == [] and e.copie_rimaste == []
+    with rete.proxy_della_gabbia():
+        pass
+    assert lavoro.in_corso(mondo.root) is False
+    assert abs(mondo.conto["usd"] - 0.5) < 1e-9
+    # cosa è arrivato a claude
+    assert visto["ingresso"] == lavoro.ISTRUZIONI + "aggiungi una riga\n"
+    assert SEGRETO not in visto["argomenti"] and SEGRETO not in visto["ingresso"]
+    ambiente = visto["ambiente"].splitlines()
+    assert f"CLAUDE_CODE_OAUTH_TOKEN={SEGRETO}" in ambiente
+    assert "DISABLE_TELEMETRY=1" in ambiente and "CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC=1" in ambiente
+    argomenti = visto["argomenti"].splitlines()
+    assert "bypassPermissions" in argomenti and argomenti[argomenti.index("--model") + 1] == "modello-x"
+    # né le impostazioni né i server MCP della copia, che chi lavora può cambiare
+    assert argomenti[argomenti.index("--setting-sources") + 1] == "" and "--strict-mcp-config" in argomenti
+    assert ".env" not in visto["file"] and "a.py" in visto["file"]
+    assert str(mondo.root) not in visto["git"]                   # nessun riferimento al repo vero
+
+
+def test_token_mai_negli_argomenti_e_niente_ambiente_del_kernel(mondo, monkeypatch):
+    monkeypatch.setenv("CHIAVE_DEL_KERNEL", "non-deve-passare")
+    visti = []
+    vero = subprocess.Popen
+
+    class _Spia(vero):
+        def __init__(self, argv, *a, **k):
+            visti.append((list(argv), k.get("env")))
+            if argv[0] == "/bin/bash" and "$@" in argv[2]:       # V-2 della verifica esterna #560: niente
+                assert k["start_new_session"] is True            # terminale passato alla gabbia
+                assert k["stdin"] in (subprocess.PIPE, subprocess.DEVNULL)
+            super().__init__(argv, *a, **k)
+    monkeypatch.setattr(subprocess, "Popen", _Spia)
+    e, _ = mondo.corri("fine ok\n")
+    assert e.ok and any("read -r CLAUDE_CODE_OAUTH_TOKEN" in " ".join(argv) for argv, _ in visti)
+    for argv, env in visti:
+        assert not any(SEGRETO in a for a in argv) and SEGRETO not in str(env)
+        if argv[0] == "/bin/bash":                               # verso la gabbia (in vero: sudo) e il kill
+            assert env == {"PATH": gabbia.PATH_MINIMO}, argv
+
+
+def test_rete_del_lavoro_chiusa_prima_della_raccolta(mondo, monkeypatch):
+    creati, elenchi, durante = [], [], []
+    vero, raccolta = rete.proxy_della_gabbia, lavoro._nella_gabbia
+    monkeypatch.setattr(rete, "proxy_della_gabbia", lambda siti: creati.append(vero(siti)) or creati[-1])
+    monkeypatch.setattr(lavoro, "_nella_gabbia", lambda *a: elenchi.append(creati[-1].elenco) or raccolta(*a))
+    e, _ = mondo.corri("sleep 0.5; fine ok\n",
+                       tetto_superato=lambda: durante.append(creati[-1].elenco if creati else None))
+    assert e.ok and durante[-1] == rete.SITI | {"api.anthropic.com"}
+    assert elenchi and all(x == frozenset() for x in elenchi)
+
+
+def test_siti_rifiutati_detti_all_operatore(mondo, monkeypatch):
+    vero = rete.proxy_della_gabbia
+
+    def con_rifiuti(siti):
+        p = vero(siti)
+        p.fuori_elenco.append("male.example")
+        return p
+    monkeypatch.setattr(rete, "proxy_della_gabbia", con_rifiuti)
+    e, _ = mondo.corri("fine ok\n")
+    assert "male.example" in lavoro.racconta(e)
+
+
+# ---------------------------------------------------------------- arresto
+
+def test_blocca_durante_il_lavoro(mondo, monkeypatch):
+    breve, vera = [], lavoro._nella_gabbia
+    monkeypatch.setattr(lavoro, "_nella_gabbia", lambda *a: breve.append(a[2][2]) or vera(*a))
+    _fra(0.8, lambda: lavoro.blocca(mondo.root))
+    inizio = time.monotonic()
+    e, _ = mondo.corri("echo meta > b.py; while true; do usa m1 1; sleep 0.1; done\n")
+    assert not e.ok and time.monotonic() - inizio < 8
+    assert e.diff is None and list(mondo.madre.iterdir()) == [] and mondo.vivi() == []
+    assert breve == [lavoro.SVUOTA]                              # dopo lo STOP la raccolta non parte
+    e, _ = mondo.corri("fine ok\n")
+    assert not e.ok and "bloccato" in e.motivo                   # finché c'è, non riparte niente
+    assert lavoro.sblocca(mondo.root)[0]
+    e, _ = mondo.corri("fine ok\n")
+    assert e.ok, e
+
+
+def test_ferma_salva_le_modifiche_e_vale_solo_per_quel_lavoro(mondo):
+    assert lavoro.ferma(mondo.root) is False                     # niente in corso: nessun segno lasciato
+    assert not (mondo.root / lavoro.CARTELLA / lavoro.FERMA).exists()
+    risposte = []
+    _fra(0.8, lambda: risposte.append(lavoro.ferma(mondo.root)))
+    e, _ = mondo.corri("echo meta > b.py; while true; do usa m1 1; sleep 0.1; done\n")
+    assert not e.ok and e.motivo == "fermato dall'operatore" and risposte == [True]
+    assert e.diff and b"meta" in e.diff.read_bytes()             # il lavoro a metà non si perde
+    e, _ = mondo.corri("fine ok\n")                              # il prossimo parte
+    assert e.ok, e
+
+
+@pytest.mark.parametrize("quando", ["sonda", "copia"])
+@pytest.mark.parametrize("gesto", ["ferma", "blocca e sblocca"])
+def test_arresto_prima_che_claude_parta(mondo, monkeypatch, quando, gesto):
+    """R-1103G-2: un arresto durante i controlli o la copia non va perso, e il token non entra."""
+    def arresta():
+        if gesto == "ferma":
+            assert lavoro.ferma(mondo.root) is True
+        else:
+            lavoro.blocca(mondo.root)
+            lavoro.sblocca(mondo.root)
+    opzioni = {}
+    if quando == "sonda":
+        # la sonda fallisce perché /blocca le ha ucciso il comando: il motivo vero è l'arresto
+        opzioni["sonda"] = lambda: arresta() or (False, "un comando innocuo non parte")
+    else:
+        vera = lavoro.prepara_copia
+        monkeypatch.setattr(lavoro, "prepara_copia", lambda *a: arresta() or vera(*a))
+    partito = mondo.tmp / "partito"
+    e, _ = mondo.corri(f"touch {partito}; fine ok\n", **opzioni)
+    assert not e.ok and "operatore" in e.motivo and not partito.exists()
+    assert list(mondo.madre.iterdir()) == []
+
+
+def test_ferma_mandato_prima_del_lucchetto(mondo, monkeypatch):
+    """Fra /lavora e il lavoro vero passa qualche secondo: un /ferma in mezzo vale lo stesso."""
+    chiesto = time.time()
+    lavoro._metti_segno(mondo.root, lavoro.PARTENZA)
+    assert lavoro.in_corso(mondo.root) and lavoro.ferma(mondo.root) is True
+    e, _ = mondo.corri("fine ok\n", chiesto=chiesto)
+    assert not e.ok and e.motivo == "fermato dall'operatore"
+    assert not lavoro.in_corso(mondo.root)
+    monkeypatch.setattr(lavoro, "PARTENZA_MAX", 0.1)             # partenza mai riuscita: non resta in corso
+    lavoro._metti_segno(mondo.root, lavoro.PARTENZA)
+    time.sleep(0.3)
+    assert not lavoro.in_corso(mondo.root)
+
+
+def test_il_solo_doctor_non_e_un_lavoro(mondo):
+    with rete.proxy_della_gabbia():
+        assert lavoro.in_corso(mondo.root) is False and lavoro.ferma(mondo.root) is False
+
+
+def test_dopo_il_lavoro_git_non_esegue_niente_di_suo(mondo):
+    """R-1103G-1: filtri, hook e fsmonitor lasciati nella copia non partono alla raccolta, e dopo
+    /blocca la raccolta non parte proprio."""
+    battiti = mondo.tmp / "battiti"
+    corpo = f"""
+printf '#!/bin/bash\\ncat\\necho x >> {battiti}\\n' > "$HOME/f.sh"; chmod +x "$HOME/f.sh"
+git config --global safe.directory '*'; git config --global filter.x.clean "$HOME/f.sh"
+git config filter.x.clean "$HOME/f.sh"; echo '* filter=x' > .gitattributes; echo due >> a.py
+mkdir -p .git/hooks; cp "$HOME/f.sh" .git/hooks/post-index-change; git config core.fsmonitor "$HOME/f.sh"
+git config extensions.worktreeConfig true; git config --worktree core.fsmonitor "$HOME/f.sh"
+mkdir sotto; (cd sotto; git init -q; echo x > s.txt; git add s.txt
+  git -c user.name=x -c user.email=x@x commit -qm s; git config core.fsmonitor "$HOME/f.sh")
+git -c core.fsmonitor= -c filter.x.clean=cat add sotto a.py 2>/dev/null
+"""
+    # R-1106G-2: `.git/commondir` fa leggere la configurazione da un'altra cartella
+    altrove = """cp -r .git "$HOME/altra"; printf '%s\\n' "$HOME/altra" > .git/commondir
+rm -rf .git/refs .git/config
+"""
+    # la prova vale solo se, senza difese, quel codice partirebbe davvero
+    e, _ = mondo.corri(corpo + "git add -A; fine ok\n")
+    assert battiti.exists()
+    battiti.unlink()
+    for extra in ("", altrove):
+        e, _ = mondo.corri(corpo + extra + f"rm -f {battiti}; fine ok\n")
+        assert e.ok and b"+due" in e.diff.read_bytes(), e
+        assert b"sotto/s.txt" in e.diff.read_bytes()             # R-1106G-6: il sotto-repo non sparisce
+        assert not battiti.exists()
+    _fra(1.0, lambda: lavoro.blocca(mondo.root))
+    e, _ = mondo.corri(corpo + f"rm -f {battiti}; while true; do usa m1 1; sleep 0.1; done\n")
+    assert not e.ok and e.diff is None and not battiti.exists() and mondo.vivi() == []
+
+
+def test_raccolta_completa_anche_se_il_lavoro_nasconde_file(mondo):
+    """Esclusioni messe nella copia, e un `git add` ucciso a metà, non tolgono niente dal diff."""
+    e, _ = mondo.corri('mkdir -p "$HOME/.config/git"; echo b.py > "$HOME/.config/git/ignore"\n'
+                       "mkdir -p .git/info; echo c.py > .git/info/exclude; touch .git/index.lock\n"
+                       "echo x > b.py; echo x > c.py; fine ok\n")
+    assert e.ok, e
+    assert b"b.py" in e.diff.read_bytes() and b"c.py" in e.diff.read_bytes()
+
+
+def test_raccolta_con_un_sotto_repo_vuoto(mondo):
+    """R-1106G-6: un `git init` di prova dentro la copia faceva perdere tutto il lavoro."""
+    e, _ = mondo.corri("echo due >> a.py; mkdir prova; (cd prova; git init -q; echo x > f.txt); fine ok\n")
+    assert e.ok and b"+due" in e.diff.read_bytes() and b"prova/f.txt" in e.diff.read_bytes()
+
+
+def test_raccolta_in_una_cartella_che_non_si_puo_preparare(mondo, monkeypatch):
+    """R-1107G-1: i file della raccolta stanno in una cartella nuova dal nome casuale, mai in un nome
+    fisso che chi lavora può aver preparato (qui, da root, si vede solo che i suoi non si toccano)."""
+    visti, vera = [], lavoro._svuota
+
+    def svuota(copia, m):
+        visti.extend(sorted(p.name for p in (copia / ".tmp").iterdir() if p.is_dir()))
+        return vera(copia, m)
+    monkeypatch.setattr(lavoro, "_svuota", svuota)
+    e, _ = mondo.corri('echo due >> a.py; mkdir -p "$HOME/pulito.git/x" "$HOME/diff/x" "$HOME/segreto/x"; fine ok\n')
+    assert e.ok and b"+due" in e.diff.read_bytes()
+    nuove = [n for n in visti if n.startswith("raccolta.")]
+    assert len(nuove) == 1 and len(nuove[0]) == len("raccolta.") + 10
+    assert {"pulito.git", "diff", "segreto"} <= set(visti)
+
+
+@pytest.mark.parametrize("corpo", ["rm -rf .git", "rm -rf .git; ln -s /tmp .git", "rm -rf .git; git init -q"])
+def test_raccolta_senza_la_cartella_git(mondo, corpo):
+    """R-1107G-3: il motivo vero, e niente diff inventato."""
+    e, _ = mondo.corri(corpo + "; echo due >> a.py; fine ok\n")
+    assert not e.ok and e.diff is None and "manca, è stata rifatta" in e.motivo
+    assert list(mondo.madre.iterdir()) == []
+
+
+def test_raccolta_che_non_finisce(mondo, monkeypatch):
+    monkeypatch.setattr(lavoro, "TEMPO_BREVE", 0.5)
+    monkeypatch.setattr(lavoro, "RACCOGLI", "sleep 30")
+    inizio = time.monotonic()
+    e, _ = mondo.corri("fine ok\n")
+    assert not e.ok and "tempo massimo" in e.motivo and time.monotonic() - inizio < 8
+
+
+def test_blocca_a_meta_raccolta(mondo, monkeypatch):
+    monkeypatch.setattr(lavoro, "RACCOGLI", 'echo parte; sleep 20; echo "$0"')
+    _fra(1.5, lambda: lavoro._metti_segno(mondo.root, lavoro.STOP))
+    inizio = time.monotonic()
+    e, _ = mondo.corri("fine ok\n")
+    assert not e.ok and e.diff is None and time.monotonic() - inizio < 8
+    assert e.motivo.startswith("bloccato")                       # R-1106G-8: non «troppo grandi»
+
+
+def test_blocca_appena_claude_finisce(mondo, monkeypatch):
+    """R-1106G-8: niente «lavoro finito» se le modifiche sono andate perse con /blocca."""
+    vero = lavoro._segui
+
+    def segui(*a, **k):
+        r = vero(*a, **k)
+        lavoro._metti_segno(mondo.root, lavoro.STOP)
+        return r
+    monkeypatch.setattr(lavoro, "_segui", segui)
+    e, _ = mondo.corri("fine ok\n")
+    assert not e.ok and e.motivo.startswith("bloccato") and e.diff is None
+
+
+def test_silenzio_troppo_lungo(mondo, monkeypatch):
+    monkeypatch.setattr(lavoro, "SILENZIO_MAX", 0.5)
+    e, _ = mondo.corri("usa m1 1; sleep 30\n")
+    assert not e.ok and "nessun output" in e.motivo
+    # finché esce qualcosa, anche solo sugli errori, il lavoro non è fermo
+    e, _ = mondo.corri("for i in 1 2 3 4 5 6; do sleep 0.2; echo vivo >&2; done; fine ok\n")
+    assert e.ok, e
+
+
+@pytest.mark.parametrize("figlio", ["sleep 60", "yes '{}'"])
+def test_processo_rimasto_a_fine_lavoro(mondo, monkeypatch, figlio):
+    """Chi resta vivo dopo claude non tiene aperto il lavoro, e muore."""
+    monkeypatch.setattr(lavoro, "CODA", 0.5)
+    inizio = time.monotonic()
+    e, _ = mondo.corri(f"fine ok; ({figlio}) & exit 0\n")
+    assert e.ok and time.monotonic() - inizio < 8 and mondo.vivi() == []
+
+
+def test_processo_staccato_ucciso_prima_della_raccolta(mondo, monkeypatch):
+    visti = []
+    vera = lavoro._nella_gabbia
+    monkeypatch.setattr(lavoro, "_nella_gabbia", lambda *a: visti.append(mondo.vivi()) or vera(*a))
+    e, _ = mondo.corri("setsid sleep 60 > /dev/null 2>&1 < /dev/null & fine ok\n")
+    assert e.ok and visti and visti[0] == []
+
+
+# ---------------------------------------------------------------- conto
+
+def test_tetto_dei_token_durante_il_lavoro(mondo):
+    mondo.conto["tetto"] = 3.0
+    e, _ = mondo.corri("for i in 1 2 3 4 5 6 7 8 9; do usa m$i 1000; sleep 0.2; done; fine ok\n")
+    assert not e.ok and "tetto" in e.motivo
+    assert 3.0 <= mondo.conto["usd"] < 6.0 and abs(mondo.conto["usd"] - e.costo) < 1e-9
+
+
+def test_uscita_vera_negli_eventi_parziali(mondo):
+    """R-1103G-4: nei messaggi completi `output_tokens` è un segnaposto (1)."""
+    _fra(1.0, lambda: lavoro.ferma(mondo.root))
+    e, visto = mondo.corri("parziale m1 5000; parziale m2 2000; sleep 30\n")
+    assert e.costo == pytest.approx(7.0) and mondo.conto["usd"] == pytest.approx(7.0)
+    assert "--include-partial-messages" in visto["argomenti"]
+
+
+def _contatore():
+    return lavoro._Contatore(lambda u: u.get("output_tokens", 0), lavoro.costo_dichiarato("claude-opus-x"))
+
+
+def _riga(tipo, ident=None, usciti=0, chi=None):
+    uso = {"output_tokens": usciti}
+    if tipo == "assistant":
+        d = {"type": tipo, "message": {"id": ident, "usage": uso}}
+    elif tipo == "message_start":
+        d = {"type": "stream_event", "event": {"type": tipo, "message": {"id": ident, "usage": uso}}}
+    else:
+        d = {"type": "stream_event", "event": {"type": tipo, "usage": uso}}
+    return json.dumps({**d, "parent_tool_use_id": chi}).encode()
+
+
+def test_contatore_sottoagenti_intrecciati_e_limiti(monkeypatch):
+    c = _contatore()
+    for r in (_riga("message_delta", usciti=99),                 # senza un messaggio aperto: ignorato
+              _riga("message_start", "a", 1), _riga("message_start", "b", 1, "t1"),
+              _riga("message_delta", usciti=10), _riga("message_delta", usciti=5, chi="t1"),
+              _riga("assistant", "a", 1)):
+        c.riga(r)
+    assert c.costo == 15
+    monkeypatch.setattr(lavoro, "MESSAGGI_MAX", 10)
+    for i in range(50):
+        c.riga(_riga("assistant", f"m{i}" + "x" * 5000, 2, f"t{i}"))
+    assert c.costo == 115 and len(c._usi) == 10 and len(c._aperti) == 10
+    assert max(map(len, c._usi)) <= 100
+
+
+@pytest.mark.parametrize("dichiarato, atteso", [
+    (4.5, 4.5), (-5, 3), ("x", 3), (True, 3), (None, 3), (float("nan"), 3),
+    (1e300, 1e6), (float("inf"), 1e6),             # lo stesso limite del cervello forte: vale solo per oggi
+])
+def test_costo_dichiarato_assurdo(dichiarato, atteso):
+    """R-1103G-5: la riga finale la può scrivere anche il codice che gira nella gabbia."""
+    c = _contatore()
+    c.riga(_riga("assistant", "a", 3))
+    c.riga(json.dumps({"type": "result", "total_cost_usd": dichiarato}).encode())
+    assert c.costo == atteso
+
+
+def test_costo_finale_registrato_anche_senza_a_capo(mondo):
+    e, _ = mondo.corri('usa m1 100; printf \'{"type":"result","result":"ok","total_cost_usd":2.0}\'\n')
+    assert e.ok and mondo.conto["usd"] == pytest.approx(2.0)
+
+
+@pytest.mark.parametrize("corpo", [
+    "usa m1 1000; sleep 30\n", "fine ok\n",
+    'printf \'{"type":"result","result":"ok","total_cost_usd":2.0}\'\n',       # visto solo alla fine
+])
+def test_conto_non_aggiornabile_ferma(mondo, corpo):
+    mondo.conto["scrive"] = False
+    inizio = time.monotonic()
+    e, _ = mondo.corri(corpo)
+    assert not e.ok and "conto" in e.motivo and time.monotonic() - inizio < 8
+
+
+def test_contatore_uscita_dei_sotto_agenti_stimata():
+    """R-1106G-3: dei sotto-agenti claude manda solo i messaggi interi, con uscita 1."""
+    c = _contatore()
+    for _ in range(2):                                           # due blocchi dello stesso messaggio
+        c.riga(json.dumps({"type": "assistant", "parent_tool_use_id": "t1", "message": {
+            "id": "a", "usage": {"output_tokens": 1}, "content": [{"type": "text", "text": "x" * 4000}]}}).encode())
+    assert 2000 <= c.costo <= 2100
+    c.riga(json.dumps({"type": "assistant", "parent_tool_use_id": None, "message": {
+        "id": "b", "usage": {"output_tokens": 1}, "content": [{"type": "text", "text": "x" * 4000}]}}).encode())
+    assert c.costo <= 2101                                       # il filo principale ha i numeri veri
+
+
+def test_contatore_numeri_strani():
+    c = _contatore()
+    c.riga(json.dumps({"type": "assistant", "message": {"id": "a", "usage": {
+        "input_tokens": "x", "output_tokens": 10**400, "cache_creation": 5}}}).encode())
+    assert c.costo == lavoro.TOKEN_MAX
+    c.riga(json.dumps({"type": "assistant", "message": {"id": "a", "usage": {"output_tokens": -5}}}).encode())
+    assert c.costo == lavoro.TOKEN_MAX
+
+
+@pytest.mark.parametrize("modello, attesi", [
+    ("claude-opus-5-5", (4.0, 20.0, 5.0, 8.0, 0.2)),             # R-1106G-1: listino ufficiale
+    ("claude-opus-x", (15.0, 75.0, 18.75, 30.0, 1.5)),           # sconosciuto: il prezzo prudente
+])
+def test_prezzo_dal_listino(monkeypatch, modello, attesi):
+    from brains.model_ids import MODEL_CLAUDE_OPUS
+    assert MODEL_CLAUDE_OPUS in lavoro.LISTINO                   # cambiato il modello, va aggiornato il listino
+    c = lavoro._Contatore(lavoro.prezzo_claude(modello), lavoro.costo_dichiarato(modello))
+    milione, visto = 1_000_000, 0.0
+    usi = ({"input_tokens": milione}, {"output_tokens": milione}, {"cache_creation_input_tokens": milione},
+           {"cache_creation_input_tokens": milione, "cache_creation": {"ephemeral_1h_input_tokens": milione}},
+           {"cache_read_input_tokens": milione})
+    for n, (uso, atteso) in enumerate(zip(usi, attesi)):
+        c.riga(json.dumps({"type": "assistant", "message": {"id": f"m{n}", "usage": uso}}).encode())
+        assert c.costo - visto == pytest.approx(atteso), uso
+        visto = c.costo
+
+
+# ---------------------------------------------------------------- quando va male
+
+@pytest.mark.parametrize("corpo, parola", [
+    ("exit 3\n", "codice 3"),
+    ("echo non-json\n", "errore"),
+    ("fine perche-si-e-fermato; exit 4\n", "codice 4"),
+    ('echo \'{"type":"result","is_error":true,"result":"login"}\'\n', "errore"),
+])
+def test_claude_che_fallisce(mondo, corpo, parola):
+    e, _ = mondo.corri("echo perche-si-e-fermato >&2\n" + corpo)
+    assert not e.ok and parola in e.motivo, e
+    assert e.risposta in ("login", "perche-si-e-fermato")        # il motivo vero arriva all'operatore
+    assert list(mondo.madre.iterdir()) == []
+
+
+def test_token_scaduto_detto_chiaro(mondo):
+    e, _ = mondo.corri('echo \'{"type":"result","is_error":true,"result":"Not logged in · Please run /login"}\'; exit 1\n')
+    assert not e.ok and "token di Claude per la gabbia è scaduto" in e.motivo and str(mondo.token) in e.motivo
+
+
+def test_parla_di_token_ma_non_e_scaduto(mondo):
+    """R-1106G-8: un lavoro fallito che parla di login non fa dire «token scaduto»."""
+    e, _ = mondo.corri('usa m1 50; echo \'{"type":"result","is_error":true,"result":"Not logged in: test rosso"}\'\n')
+    assert not e.ok and "scaduto" not in e.motivo
+
+
+def test_non_parte_se_manca_qualcosa(mondo, tmp_path):
+    e, _ = mondo.corri("fine ok\n", sonda=lambda: (False, "profilo vecchio"))
+    assert not e.ok and "profilo vecchio" in e.motivo
+    e, _ = mondo.corri("fine ok\n", token=tmp_path / "manca")
+    assert not e.ok and "token" in e.motivo
+    mondo.token.chmod(0o644)
+    e, _ = mondo.corri("fine ok\n")
+    assert not e.ok and "chmod 600" in e.motivo
+    mondo.token.chmod(0o600)
+    altro = tmp_path / "altro"
+    altro.symlink_to(mondo.token)
+    e, _ = mondo.corri("fine ok\n", token=altro)
+    assert not e.ok and "token" in e.motivo
+    for compito in ("  ", None, "x" * (lavoro.COMPITO_MAX + 1), "a\0b"):
+        e, _ = mondo.corri("fine ok\n", compito=compito)
+        assert not e.ok and "compito" in e.motivo
+    mondo.conto["tetto"] = 0.0
+    e, _ = mondo.corri("fine ok\n")
+    assert not e.ok and "tetto" in e.motivo
+    mondo.conto["tetto"] = 9.0
+    with rete.proxy_della_gabbia():
+        e, _ = mondo.corri("fine ok\n")
+    assert not e.ok and "occupata" in e.motivo
+    lucchetto = lavoro._prendi_lucchetto(mondo.root)
+    e, _ = mondo.corri("fine ok\n")
+    os.close(lucchetto)
+    assert not e.ok and "già un lavoro" in e.motivo
+    assert list(mondo.madre.iterdir()) == [] and mondo.conto["usd"] == 0.0
+
+
+@pytest.mark.parametrize("contenuto", ["", "due parole", "a\nb", "a\x07b"])
+def test_token_non_valido(tmp_path, contenuto):
+    f = tmp_path / "t"
+    f.write_text(contenuto, encoding="utf-8")
+    f.chmod(0o600)
+    assert lavoro.leggi_token(f)[0] is None
+
+
+def test_token_di_un_altro_utente(mondo, monkeypatch):
+    monkeypatch.setattr(lavoro.os, "getuid", lambda: 12345)
+    assert "chmod 600" in lavoro.leggi_token(mondo.token)[1]
+
+
+def test_aspetta_un_doctor_in_corso(mondo, monkeypatch):
+    risposte = [(False, gabbia.NON_PROVATA + ": porta occupata"), (True, "ok")]
+    e, _ = mondo.corri("fine ok\n", sonda=lambda: risposte.pop(0))
+    assert e.ok and not risposte
+    monkeypatch.setattr(lavoro, "ATTESA_TURNO", 0.2)
+    e, _ = mondo.corri("fine ok\n", sonda=lambda: (False, gabbia.NON_PROVATA + ": porta occupata"))
+    assert not e.ok and "non provata" in e.motivo
+    monkeypatch.setattr(lavoro, "ATTESA_TURNO", 120.0)           # /ferma mentre si aspetta
+    _fra(0.7, lambda: lavoro.ferma(mondo.root))
+    inizio = time.monotonic()
+    e, _ = mondo.corri("fine ok\n", sonda=lambda: (False, gabbia.NON_PROVATA + ": porta occupata"))
+    assert e.motivo == "fermato dall'operatore" and time.monotonic() - inizio < 8
+
+
+def test_errore_interno_non_esce(mondo, monkeypatch):
+    creati, elenchi = [], []
+    vero, svuota = rete.proxy_della_gabbia, lavoro._svuota
+    monkeypatch.setattr(rete, "proxy_della_gabbia", lambda siti: creati.append(vero(siti)) or creati[-1])
+    monkeypatch.setattr(lavoro, "_svuota", lambda *a: elenchi.append(creati[-1].elenco) or svuota(*a))
+
+    def rotto(*a):
+        raise RuntimeError("x")
+    monkeypatch.setattr(lavoro, "_lavora", rotto)
+    e, _ = mondo.corri("fine ok\n")
+    assert elenchi == [frozenset()]                              # anche la pulizia è senza rete
+    assert not e.ok and "RuntimeError" in e.motivo and list(mondo.madre.iterdir()) == []
+    assert not lavoro.in_corso(mondo.root)
+
+
+# ---------------------------------------------------------------- diff e diario
+
+def test_collegamento_non_seguito_e_diff_troppo_grande(mondo, monkeypatch):
+    """Un collegamento nella copia finisce nel diff come collegamento, mai col contenuto a cui punta."""
+    segreto = mondo.tmp / "segreto"
+    segreto.write_text("CONTENUTO-SEGRETO", encoding="utf-8")
+    e, _ = mondo.corri(f"ln -s {segreto} spia; fine ok\n")
+    assert e.ok and b"spia" in e.diff.read_bytes() and b"CONTENUTO-SEGRETO" not in e.diff.read_bytes()
+    monkeypatch.setattr(lavoro, "DIFF_MAX", 50)
+    ricevuti = []
+    vero = lavoro._segui
+
+    def segui(argv, su_dati, *a, **k):
+        return vero(argv, lambda d: ricevuti.append(len(d)) or su_dati(d), *a, **k)
+    monkeypatch.setattr(lavoro, "_segui", segui)
+    e, _ = mondo.corri("seq 1 100000 > b.py; fine ok\n")
+    assert not e.ok and "oltre" in e.motivo and e.diff is None
+    assert ricevuti[-1] == 51                                    # al kernel non arriva altro
+
+
+def test_errori_della_raccolta_non_riempiono_la_memoria(mondo, monkeypatch):
+    """R-1103G-3: quello che i comandi brevi scrivono sugli errori si butta, non passa dal kernel."""
+    lanci = []
+    vero = subprocess.Popen
+
+    class _Spia(vero):
+        def __init__(self, argv, *a, **k):
+            lanci.append((" ".join(map(str, argv)), k.get("stderr")))
+            super().__init__(argv, *a, **k)
+    monkeypatch.setattr(subprocess, "Popen", _Spia)
+    monkeypatch.setattr(lavoro, "RACCOGLI", "head -c 20000000 /dev/zero >&2; " + lavoro.RACCOGLI)
+    e, _ = mondo.corri("echo due >> a.py; head -c 5000000 /dev/zero | tr '\\0' e >&2; fine ok\n")
+    assert e.ok and b"+due" in e.diff.read_bytes()
+    brevi = [err for comando, err in lanci if "head -c 20000000" in comando or "-mindepth" in comando]
+    assert len(brevi) == 2 and all(err is subprocess.DEVNULL for err in brevi)
+    diario = next((mondo.root / lavoro.CARTELLA).glob("*.jsonl")).read_bytes()
+    assert b"[errori] " + b"e" * 2000 in diario and len(diario) < 10_000
+
+
+def test_token_coperto_e_diff_che_lo_contiene_scartato(mondo):
+    """R-1103G-6."""
+    e, _ = mondo.corri('echo "$CLAUDE_CODE_OAUTH_TOKEN" >&2; fine "il token è $CLAUDE_CODE_OAUTH_TOKEN"\n')
+    assert e.ok and SEGRETO not in lavoro.racconta(e) and "[token]" in e.risposta
+    e, _ = mondo.corri('echo "x=$CLAUDE_CODE_OAUTH_TOKEN" >> a.py; fine ok\n')
+    assert not e.ok and e.diff is None and "token" in e.motivo
+    # R-1106G-4: anche in un file binario, che nel diff è compresso
+    binario = "head -c 300 /dev/zero > b.bin; printf %s \"$COSA\" >> b.bin; head -c 300 /dev/zero >> b.bin; fine ok\n"
+    e, _ = mondo.corri('COSA="$CLAUDE_CODE_OAUTH_TOKEN"; ' + binario)
+    assert not e.ok and e.diff is None and "token" in e.motivo
+    e, _ = mondo.corri("COSA=innocuo; " + binario)
+    assert e.ok and b"GIT binary patch" in e.diff.read_bytes()
+    subprocess.run(["git", "-C", str(mondo.root), "apply", "--check", str(e.diff)], check=True)
+    e, _ = mondo.corri('echo "$CLAUDE_CODE_OAUTH_TOKEN" >&2; exit 1\n')
+    assert not e.ok and SEGRETO not in e.risposta
+    for f in (mondo.root / lavoro.CARTELLA).iterdir():
+        assert SEGRETO.encode() not in f.read_bytes(), f
+
+
+def test_eventi_parziali_fuori_dal_diario(mondo):
+    e, _ = mondo.corri("parziale m1 10; fine ok\n")
+    diario = next((mondo.root / lavoro.CARTELLA).glob("*.jsonl")).read_bytes()
+    assert e.ok and b"stream_event" not in diario and b'"assistant"' in diario and b'"result"' in diario
+
+
+def test_righe_strane_e_tetti_di_riga_e_diario(mondo, monkeypatch):
+    monkeypatch.setattr(lavoro, "RIGA_MAX", 100_000)
+    monkeypatch.setattr(lavoro, "DIARIO_MAX", 450_000)
+    e, _ = mondo.corri('echo; echo "[1]"; echo \'{"type":"assistant","message":{"id":1,"usage":{}}}\'; '
+                       "for i in 1 2 3; do head -c 300000 /dev/zero | tr '\\0' x; echo; done; fine ok\n")
+    assert e.ok, e
+    diario = next((mondo.root / lavoro.CARTELLA).glob("*.jsonl"))
+    assert diario.stat().st_size <= 450_010 and diario.stat().st_mode & 0o777 == 0o600
+    lunghezze = [len(r) for r in diario.read_bytes().split(b"\n")]
+    assert 100_000 <= max(lunghezze) <= 100_000 + 65_536         # in memoria mai la riga intera
+
+
+def test_copie_di_un_lavoro_interrotto_e_diari_vecchi(mondo):
+    """Mac spento a metà: la copia resta. La toglie il lavoro dopo, che ha il turno, anche se dentro
+    c'è una cartella senza permessi (R-1103G-7)."""
+    vecchia = gabbia.crea_copia_vuota(mondo.madre)
+    (vecchia / ".tmp" / "chiusa").mkdir(parents=True)
+    (vecchia / ".tmp" / "chiusa" / "x").write_text("x", encoding="utf-8")
+    (vecchia / ".tmp" / "chiusa").chmod(0)
+    altro = mondo.madre / "appunti"
+    altro.mkdir()
+    cartella = mondo.root / lavoro.CARTELLA
+    cartella.mkdir()
+    for nome in ("g-vecchio.jsonl", "g-vecchio.diff", "g-nuovo.jsonl"):
+        (cartella / nome).write_text("x", encoding="utf-8")
+    antico = time.time() - (lavoro.GIORNI_DIARIO + 1) * 86400
+    for nome in ("g-vecchio.jsonl", "g-vecchio.diff"):
+        os.utime(cartella / nome, (antico, antico))
+    e, _ = mondo.corri("fine ok\n")
+    assert e.ok and list(mondo.madre.iterdir()) == [altro]
+    assert not (cartella / "g-vecchio.jsonl").exists()
+    assert (cartella / "g-vecchio.diff").exists() and (cartella / "g-nuovo.jsonl").exists()
+    assert "chmod -R u+rwX" in lavoro.SVUOTA                     # da root la cartella chiusa non ferma find
+
+
+def test_copia_interrotta_durante_la_preparazione(mondo, monkeypatch):
+    """R-1106G-5: una copia mai aperta al gruppo la toglie il kernel: l'utente separato non ci entra."""
+    chiusa, aperta = gabbia.crea_copia_vuota(mondo.madre), gabbia.crea_copia_vuota(mondo.madre)
+    (chiusa / "claude").write_text("x", encoding="utf-8")
+    aperta.chmod(0o2770)
+    svuotate, vera = [], lavoro._svuota
+    monkeypatch.setattr(lavoro, "_svuota", lambda copia, m: svuotate.append(copia) or vera(copia, m))
+    e, _ = mondo.corri("fine ok\n")
+    assert e.ok and list(mondo.madre.iterdir()) == [] and e.copie_rimaste == []
+    assert chiusa not in svuotate and svuotate[0] == aperta and len(svuotate) == 2
+
+
+def test_copia_che_non_si_toglie_viene_detta(mondo, monkeypatch):
+    monkeypatch.setattr(lavoro, "SVUOTA", "exit 1")
+    e, _ = mondo.corri("fine ok\n")
+    assert e.ok and len(e.copie_rimaste) == 1 and e.copie_rimaste[0] in lavoro.racconta(e)
+    e, _ = mondo.corri("fine ok\n")                              # anche quella del lavoro prima
+    assert len(e.copie_rimaste) == 2
+
+
+# ---------------------------------------------------------------- blocca, sblocca, avvia
+
+def test_blocca_e_sblocca(mondo, monkeypatch):
+    uccisi = []
+    monkeypatch.setattr(lavoro, "_uccidi", lambda: uccisi.append(1) or True)
+    ok, testo = lavoro.blocca(mondo.root)
+    assert ok and "bloccata" in testo and uccisi == [1]
+    assert lavoro.blocca(mondo.root)[0]                          # due volte: niente errori
+    assert "bloccata" in lavoro.avvia(mondo.root, "x")           # /lavora non lancia niente
+    assert lavoro.sblocca(mondo.root)[0] and not lavoro._segno(mondo.root, lavoro.STOP)
+    assert lavoro.sblocca(mondo.root)[0]
+
+
+def test_blocca_uccide_anche_se_lo_stop_non_si_scrive(tmp_path, monkeypatch):
+    uccisi = []
+    monkeypatch.setattr(lavoro, "_uccidi", lambda: uccisi.append(1) or True)
+    (tmp_path / lavoro.CARTELLA).write_text("non è una cartella", encoding="utf-8")
+    ok, testo = lavoro.blocca(tmp_path)
+    assert not ok and "Non riesco" in testo and uccisi == [1]
+    assert lavoro._segno(tmp_path, lavoro.STOP)                  # illeggibile vale come STOP
+
+
+@pytest.mark.parametrize("comando, riuscito", [
+    ("echo 'sudo: a password is required' >&2; exit 1", False), ("exit 1", True), ("exit 0", True),
+])
+def test_blocca_dice_se_il_kill_e_stato_rifiutato(tmp_path, monkeypatch, comando, riuscito):
+    """R-1103G-8. `kill -9 -1` senza processi da uccidere esce 1: va bene."""
+    monkeypatch.setattr(gabbia, "argv_uccidi_tutti", lambda: ["/bin/bash", "-c", comando])
+    ok, testo = lavoro.blocca(tmp_path)
+    assert ok is riuscito and ("Non ho potuto uccidere" in testo) is not riuscito
+    assert lavoro._segno(tmp_path, lavoro.STOP)
+    monkeypatch.setattr(gabbia, "argv_uccidi_tutti", lambda: ["/non/esiste"])
+    assert lavoro.blocca(tmp_path)[0] is False
+
+
+def test_avvia_passa_il_compito_dall_ingresso(mondo, monkeypatch):
+    lanci = []
+
+    class _P:
+        def __init__(self, argv, **k):
+            self.argv, self.k = argv, k
+            r, w = os.pipe()
+            self.lettura, self.stdin = r, os.fdopen(w, "wb")
+            lanci.append(self)
+
+        def wait(self):
+            return 0
+    monkeypatch.setattr(lavoro.subprocess, "Popen", _P)
+    prima = time.time()
+    assert "Ricevuto" in lavoro.avvia(mondo.root, "compito segreto")
+    assert lanci[0].argv[1:] == [str(gabbia.RADICE / "gas.py"), "lavora", "--ingresso"]
+    assert lanci[0].k["start_new_session"] is True and lanci[0].k["cwd"] == str(mondo.root)
+    dati = json.loads(os.read(lanci[0].lettura, 1000))
+    assert dati["compito"] == "compito segreto" and prima <= dati["chiesto"] <= time.time()
+    assert "già un lavoro" in lavoro.avvia(mondo.root, "altro") and len(lanci) == 1
+
+
+def test_racconta_non_vende_per_fatto_quello_che_non_e_provato(tmp_path):
+    e = lavoro.Esito(True, "finito", "g-1", "test tutti verdi", 1.234, tmp_path / "g-1.diff", "a" * 64, ["x.test"])
+    t = lavoro.racconta(e)
+    assert "non verificato" in t and "g-1.diff" in t and "x.test" in t and "$1.23" in t
+    assert t.endswith("test tutti verdi")                        # in fondo: un taglio non toglie le righe di Gas
+    t = lavoro.racconta(lavoro.Esito(False, "nessun output da 60 minuti"))
+    assert "non riuscito: nessun output da 60 minuti" in t and "Nessuna modifica salvata" in t
+
+
+def test_trova_claude_dall_ambiente(tmp_path, monkeypatch):
+    f = tmp_path / "claude"
+    f.write_text("#!/bin/sh\n", encoding="utf-8")
+    monkeypatch.setenv("GAS_CLAUDE_BIN", str(f))
+    assert lavoro.trova_claude() is None                         # non eseguibile
+    f.chmod(0o755)
+    (tmp_path / "coll").symlink_to(f)
+    monkeypatch.setenv("GAS_CLAUDE_BIN", str(tmp_path / "coll"))
+    assert lavoro.trova_claude() == f.resolve()
+
+
+# ---------------------------------------------------------------- comandi
+
+@pytest.mark.parametrize("testo, atteso", [
+    ("/lavora aggiungi un test", ("lavora", "aggiungi un test")),
+    ("/lavora", ("lavora", "")), ("/BLOCCA", ("blocca", "")), ("/blocca subito!", ("blocca", "subito!")),
+    ("/sblocca", ("sblocca", "")), ("/lavora riga uno\nriga due", ("lavora", "riga uno\nriga due")),
+    ("/lavorare", None), ("lavora", None), ("ciao /blocca", None), (None, None),
+])
+def test_comando_gabbia(testo, atteso):
+    from modules.telegram import bot
+    assert bot.comando_gabbia(testo) == atteso
+
+
+@pytest.fixture
+def chat(tmp_path, monkeypatch):
+    from modules.telegram import bot
+    detti, chiamate = [], []
+    monkeypatch.setattr(bot, "_send_text", lambda base, chat_id, testo: detti.append(testo))
+    for nome in ("blocca", "sblocca"):
+        monkeypatch.setattr(lavoro, nome, lambda root, n=nome: chiamate.append((n, root)) or (True, n))
+    monkeypatch.setattr(lavoro, "avvia", lambda root, c: chiamate.append(("lavora", root, c)) or "partito")
+
+    class _Kernel:
+        root = tmp_path
+
+        def run_turn(self, *a, **k):
+            raise AssertionError("un comando della gabbia non arriva mai al modello")
+
+    def manda(testo, da=7, modificato=False, **extra):
+        msg = {"message_id": 1, "chat": {"id": 7, "type": "private"}, "from": {"id": da}, "text": testo, **extra}
+        bot._handle_update("http://finto", {"update_id": 1, ("edited_message" if modificato else "message"): msg},
+                           {7}, _Kernel())
+    return SimpleNamespace(manda=manda, detti=detti, chiamate=chiamate, root=tmp_path, bot=bot)
+
+
+def test_comandi_da_telegram_solo_dell_operatore(chat):
+    chat.manda("/lavora correggi il doctor")
+    chat.manda("/blocca")
+    chat.manda("/sblocca")
+    radice = chat.root.resolve()
+    assert chat.chiamate == [("lavora", radice, "correggi il doctor"), ("blocca", radice), ("sblocca", radice)]
+    assert chat.detti == ["partito", "blocca", "sblocca"]
+    chat.manda("/lavora")
+    chat.manda("/lavora " + "x" * (lavoro.COMPITO_MAX + 1))
+    assert "Uso:" in chat.detti[-2] and "troppo lungo" in chat.detti[-1] and len(chat.chiamate) == 3
+
+
+@pytest.mark.parametrize("extra", [
+    {"modificato": True}, {"forward_origin": {"type": "user", "sender_user": {"id": 7}}},
+])
+def test_comandi_mai_da_inoltri_o_messaggi_modificati(chat, extra):
+    for testo in ("/lavora x", "/sblocca", "/blocca"):
+        chat.manda(testo, **extra)
+    assert chat.chiamate == [] and len(chat.detti) == 3
+
+
+def test_ferma_ferma_anche_il_lavoro_nella_gabbia(chat, monkeypatch):
+    monkeypatch.setattr(lavoro, "ferma", lambda root: True)
+    chat.manda("/ferma")
+    assert "anche il lavoro nella gabbia" in chat.detti[-1]
+
+
+def test_cartella_dei_lavori_negata_al_modello(tmp_path):
+    from gas import GasKernel
+    from modules.gate.gate import GateClass, gate_classify
+    for p in (".gas_gabbia/STOP", ".gas_gabbia/g-1.diff", "./.GAS_GABBIA/ferma"):
+        assert gate_classify("write_file", {"relative_path": p, "content": "x"}) == GateClass.DENY
+        assert gate_classify("read_file", {"relative_path": p}) == GateClass.DENY
+        assert GasKernel._deny_part(Path(p).parts[0], GasKernel._SAFE_PATH_DENY_PREFIXES)
+
+
+def _senza_kernel(monkeypatch, esito, tmp_path):
+    """`lavora_cmd` con il lavoro finto e il conto in tmp_path. Ritorna gli argomenti visti."""
+    import gas
+    visto = {}
+
+    def finto(root, compito, **k):
+        visto.update(k, compito=compito, root=root)
+        return esito
+    monkeypatch.setattr(lavoro, "esegui", finto)
+    return gas, visto
+
+
+def test_lavora_cmd_solo_opus_e_conto_del_forte(tmp_path, monkeypatch, capsys):
+    gas, visto = _senza_kernel(monkeypatch, lavoro.Esito(True, "finito", "g-1", "fatto\x1b]52;c;eA==\x07\u202e"), tmp_path)
+    monkeypatch.chdir(tmp_path)                                  # la cartella è quella di gas.py, non questa
+    monkeypatch.setattr(gas, "__file__", str(tmp_path / "Gas" / "gas.py"))
+    (tmp_path / "Gas").mkdir()
+    assert gas.lavora_cmd(["correggi", "il", "doctor"]) == 0
+    assert visto["compito"] == "correggi il doctor" and "opus" in visto["modello"] and visto["chiesto"] is None
+    assert visto["root"] == tmp_path / "Gas"
+    assert visto["tetto_superato"]() is False and visto["registra"](1.25) is True
+    assert gas._leggi_uso_claude_cli(tmp_path / "Gas") == pytest.approx(1.25)
+    uscita = capsys.readouterr().out
+    assert "finito" in uscita and "\x1b" not in uscita and "\u202e" not in uscita   # niente comandi al terminale
+    assert gas.lavora_cmd([]) == 2
+
+
+@pytest.mark.parametrize("ingresso, atteso", [
+    ({"compito": "correggi", "chiesto": 12.5}, ("correggi", 12.5)), ({"compito": "  ", "chiesto": 1}, None),
+    ({"compito": "x"}, None), (["x"], None), ("x", None), (None, None),
+])
+def test_lavora_da_telegram(tmp_path, monkeypatch, ingresso, atteso):
+    import io
+    from modules.telegram import bot
+    gas, visto = _senza_kernel(monkeypatch, lavoro.Esito(False, "x", "g-1", "\u202e" + "y" * 5000,
+                                                         fuori_elenco=["male.example"]), tmp_path)
+    avvisi = []
+    monkeypatch.setattr(bot, "invia_notifica", lambda testo: avvisi.append(testo) or (True, ""))
+    grezzo = b"{" if ingresso is None else json.dumps(ingresso).encode("utf-8")
+    monkeypatch.setattr(sys, "stdin", SimpleNamespace(buffer=io.BytesIO(grezzo)))
+    codice = gas.lavora_cmd(["--ingresso"])
+    if atteso is None:
+        assert codice == 2 and not visto and not avvisi
+        return
+    assert codice == 1 and (visto["compito"], visto["chiesto"]) == atteso
+    assert len(avvisi) == 1 and len(avvisi[0]) <= bot.TELEGRAM_MAX_CHARS and "\u202e" not in avvisi[0]
+    assert "male.example" in avvisi[0] and "Nessuna modifica salvata" in avvisi[0]  # il taglio non le toglie
+
+
+@pytest.mark.parametrize("comando", ["blocca", "sblocca"])
+@pytest.mark.parametrize("riuscito", [True, False])
+def test_blocca_e_sblocca_dal_terminale(tmp_path, monkeypatch, capsys, comando, riuscito):
+    import gas
+    visti = []
+    monkeypatch.setattr(lavoro, comando, lambda root: visti.append(root) or (riuscito, "risposta"))
+    monkeypatch.chdir(tmp_path)
+    monkeypatch.setattr(sys, "argv", ["gas.py", comando])
+    with pytest.raises(SystemExit) as fine:
+        gas.main()
+    assert fine.value.code == (0 if riuscito else 1) and "risposta" in capsys.readouterr().out
+    assert visti == [Path(gas.__file__).resolve().parent]

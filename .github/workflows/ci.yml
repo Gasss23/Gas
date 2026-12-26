@@ -269,7 +269,7 @@ jobs:
         if: always()
         run: |
           set -o pipefail
-          python -m pytest tests/test_unit_gabbia.py -v 2>&1 | tee "$RUNNER_TEMP/gabbia_output.txt"
+          python -m pytest tests/test_unit_gabbia.py tests/test_unit_gabbia_lavoro.py -v 2>&1 | tee "$RUNNER_TEMP/gabbia_output.txt"
 
       - name: Run backup cifrato suite (pytest, zero token LLM)
         # R4 (2026-12-10): backup cifrato su iCloud Drive; security e hdiutil finti, niente Mac.

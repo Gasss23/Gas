@@ -106,8 +106,12 @@ def test_profilo_nessun_altra_lettura_riaperta():
     """R-1104G-4: le letture aperte sono queste quattro, in quest'ordine, e nessuna dopo la copia."""
     import re
     t = re.sub(r";[^\n]*", "", _profilo())
-    aperte = re.findall(r"\(allow (?:default|file-read[^\s)]*|file\*)", t)
-    assert aperte == ["(allow file-read*", "(allow file-read*", "(allow file-read-metadata", "(allow file-read*"]
+    # tutte le operazioni di ogni regola, anche più d'una nella stessa (R-1105G-3)
+    aperte = [r.split() for r in re.findall(r"\(allow ([^()]*)", t) if re.search(r"default|file\*|file-read", r)]
+    assert aperte == [["file-read*"], ["file-read*"], ["file-read-metadata"], ["file-read*"]]
+    metadati = t[t.index("(allow file-read-metadata"):t.index('(allow file-read* (subpath (param "COPIA")))')]
+    assert re.findall(r"\((\w+) \"([^\"]+)", metadati) == [
+        ("literal", "/Users"), ("literal", "/Users/Shared"), ("literal", "/Users/Shared/gas-prove")]
     assert t.count("(deny file-read*") == 2
     seconda = t[t.index("(allow file-read*\n"):t.index("(allow file-read-metadata")]
     assert re.findall(r'"([^"]+)"', seconda) == [
@@ -837,6 +841,26 @@ def test_sonda_senza_risposta_ma_il_difetto_si_vede(mac, muto, dopo, parola):
     ok, det = gabbia.sonda(mac.root, mac.madre, esegui=_MacFinto(mac.ref, muto=muto, dopo=dopo),
                            piattaforma="darwin")
     assert not ok and parola in det and not det.startswith(gabbia.NON_PROVATA), det
+
+
+def test_sonda_proxy_aperto_ma_curl_non_risponde(mac, monkeypatch):
+    """R-1105G-1: il sito fuori elenco è stato aperto: si vede dal proxy, anche senza la risposta."""
+    originale = rete.proxy_della_gabbia
+    monkeypatch.setattr(rete, "proxy_della_gabbia",
+                        lambda siti, **extra: originale(siti | {gabbia.SITO_FUORI}, **extra))
+    finto = _MacFinto(mac.ref, muto="https://example")
+    finto.dopo = finto._curl_dal_proxy
+    ok, det = gabbia.sonda(mac.root, mac.madre, esegui=finto, piattaforma="darwin")
+    assert not ok and "fuori elenco" in det and not det.startswith(gabbia.NON_PROVATA), det
+
+
+def test_sonda_disco_pieno_non_e_un_difetto(mac, monkeypatch):
+    """R-1105G-2."""
+    def pieno(*a, **k):
+        raise OSError(28, "No space left on device")
+    monkeypatch.setattr(gabbia.Path, "write_text", pieno)
+    ok, det = gabbia.sonda(mac.root, mac.madre, esegui=_MacFinto(mac.ref), piattaforma="darwin")
+    assert not ok and det.startswith(gabbia.NON_PROVATA) and "OSError" in det, det
 
 
 def test_sonda_difetto_vero_con_pulizia_lenta(mac, monkeypatch):

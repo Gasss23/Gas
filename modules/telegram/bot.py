@@ -1109,6 +1109,30 @@ def comando_togli(text: Any) -> Optional[Tuple[str, Optional[int]]]:
         return None
 
 
+# Comandi sul Mac, fetta 3 (decisioni 5 e 9 dell'operatore del 20-12): «/lavora <compito>» lancia un
+# lavoro di sviluppo in una copia di Gas, dentro la gabbia; «/blocca» e «/sblocca» sono la chiave di
+# arresto. Solo dall'operatore, messaggio nuovo; il modello non ha questi comandi.
+_COMANDO_GABBIA_RE = re.compile(r"/(lavora|blocca|sblocca)(?:@(\w+))?(?:\s+(.*))?", re.I | re.S)
+_USO_LAVORA = "Uso: /lavora <cosa devo costruire o correggere in Gas>"
+
+
+def comando_gabbia(text: Any) -> Optional[Tuple[str, str]]:
+    """None se il testo non è uno dei tre comandi; altrimenti (comando, resto del testo). «/blocca» e
+    «/sblocca» valgono anche con del testo dopo: fermare non deve dipendere da come è scritto.
+    Mai eccezioni."""
+    try:
+        m = _COMANDO_GABBIA_RE.fullmatch(text.strip()) if isinstance(text, str) else None
+        if not m:
+            return None
+        destinatario = m.group(2)
+        if (destinatario and _BOT_USERNAME
+                and destinatario.casefold() != _BOT_USERNAME.casefold()):
+            return None  # comando per un altro bot del gruppo
+        return m.group(1).lower(), (m.group(3) or "").strip()
+    except Exception:
+        return None
+
+
 # R-1017-1 (decisione di M1 del 18-12): «/fida» elenca i lead «non fidati», «/fida <chiave>»
 # manda la scheda di quel lead da firmare coi bottoni. Solo dall'operatore, messaggio nuovo.
 _COMANDO_FIDA_RE = re.compile(r"/fida(?:@(\w+))?(?:[ \t]+(.*))?", re.I | re.S)
@@ -1470,6 +1494,30 @@ def _handle_update(base_url: str, upd: Dict[str, Any],
                 else:
                     # R-1030-5: la risposta qui basta, niente secondo avviso nella stessa chat
                     risposta = sottofondo.ferma(radice, lambda testo, root: None)[1]
+                    from modules.gabbia import lavoro
+                    if lavoro.ferma(radice):  # §4 della proposta: ferma anche il lavoro nella gabbia
+                        risposta += "\nFermo anche il lavoro nella gabbia."
+                _send_text(base_url, chat_id, risposta)
+            return
+
+        gabbia = comando_gabbia(text)
+        if gabbia is not None:
+            if not upd.get("message") or not _comandi_dal_mittente(msg, allowed):
+                # come /coda e /ferma: solo un messaggio nuovo dell'operatore
+                _send_text(base_url, chat_id, _COMANDO_SOLO_TUO)
+            else:
+                from modules.gabbia import lavoro
+                radice = Path(getattr(kernel, "root", None) or os.getcwd()).resolve()
+                if gabbia[0] == "blocca":
+                    risposta = lavoro.blocca(radice)[1]
+                elif gabbia[0] == "sblocca":
+                    risposta = lavoro.sblocca(radice)[1]
+                elif not gabbia[1]:
+                    risposta = _USO_LAVORA
+                elif len(gabbia[1]) > lavoro.COMPITO_MAX:
+                    risposta = f"Compito troppo lungo: al più {lavoro.COMPITO_MAX} caratteri."
+                else:
+                    risposta = lavoro.avvia(radice, gabbia[1])
                 _send_text(base_url, chat_id, risposta)
             return
 
