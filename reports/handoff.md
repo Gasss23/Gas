@@ -15,9 +15,10 @@
 ## §1 SCOPE & ESITO FETTE
 
 - **Gas lancia `claude -p` nella copia, dentro la gabbia** (decisione 9): `FATTA`. `modules/gabbia/lavoro.py`, comandi `/lavora` e `python3 gas.py lavora`. Le modifiche restano sul Mac con la loro impronta; il codice vero non cambia.
-- **Arresto** (decisione 5): `FATTA` da Telegram e dal terminale (`/ferma`, `/blocca`, `/sblocca`). «Fermati» a voce: `DEFERITA — fetta 4`.
+- **Arresto** (decisione 5): `FATTA` da Telegram (`/ferma`, `/blocca`, `/sblocca`) e dal terminale (`python3 gas.py ferma`, `blocca`, `sblocca`; Ctrl-C su `lavora` vale come `ferma`). «Fermati» a voce: `DEFERITA — fetta 4`.
 - **Tetti** (decisione 4): `FATTA`. Un'ora senza output, e il tetto di oggi del cervello forte controllato mentre il lavoro va avanti.
 - **Riserve basse della review #1105-G sulla sonda** (#560): `FATTE`.
+- **Verifica esterna su c026c037: BOCCIATO** (https://github.com/Gasss23/Gas/pull/561#issuecomment-8085286939): `CORRETTA`. V-1 ALTA (CI rossa per un test che passava solo da root) in be30754b; V-2 MEDIA (`gas.py ferma` non esisteva, i report lo lasciavano intendere) e V-3..V-6 in 3bf8a073.
 - **Invio delle modifiche all'operatore**: `DEFERITA — fetta 4`. **PR aperta da Gas col suo token**: `DEFERITA — fetta 5`.
 
 ---
@@ -27,13 +28,13 @@
 BASE = ea95cc08 (merge-base con main).
 
 ```
- .claude/agents/memoria_revisore.md |   33 ++++++++++
+ .claude/agents/memoria_revisore.md |   37 +++++++++++
  .claude/perimetro_review.txt       |    1 +
  .github/workflows/ci.yml           |    8 +++
  .gitignore                         |    5 ++
- gas.py                             |   80 +++++++++++++++++++++++
+ gas.py                             |   91 ++++++++++++++++++++++++++
  modules/gabbia/__init__.py         |  648 +++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
- modules/gabbia/lavoro.py           |  746 +++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+ modules/gabbia/lavoro.py           |  759 ++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
  modules/gabbia/rete.py             |   52 +++++++++++++++
  modules/gate/gate.py               |    1 +
  modules/telegram/bot.py            |   48 ++++++++++++++
@@ -42,14 +43,14 @@ BASE = ea95cc08 (merge-base con main).
  reports/handoff.md                 | n/d
  reports/proposta_comandi_mac.md    |   76 +++++++++++++++-------
  reports/roadmap.md                 |    2 +-
- reports/stato_progetto.md          |   48 +++++++++++++-
- reports/ultimo_report.md           |   55 ++++++++--------
- scripts/gabbia/LEGGIMI.md          |  166 +++++++++++++++++++++++++++++++++++++++++++++++
+ reports/stato_progetto.md          |   49 +++++++++++++-
+ reports/ultimo_report.md           |   58 +++++++++--------
+ scripts/gabbia/LEGGIMI.md          |  171 +++++++++++++++++++++++++++++++++++++++++++++++++
  scripts/gabbia/gabbia.sb           |   80 +++++++++++++++++++++++
  scripts/gabbia/installa.sh         |  163 ++++++++++++++++++++++++++++++++++++++++++++++
  scripts/gabbia/lancia.sh           |   44 +++++++++++++
  tests/test_unit_gabbia.py          | 1260 ++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
- tests/test_unit_gabbia_lavoro.py   |  925 +++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+ tests/test_unit_gabbia_lavoro.py   |  965 ++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
  tests/test_unit_gate.py            |    1 +
  tests/test_unit_web_proxy.py       |  241 ++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
 ```
@@ -59,6 +60,9 @@ NB: la riga di `reports/handoff.md` porta `n/d` (il suo conteggio non è misurab
 ## §3 GIT LOG --ONELINE (sessione)
 
 ```
+3bf8a073 fix(gabbia): punti della verifica esterna #561 — ferma dal terminale, Ctrl-C, cartella unica
+be30754b test(gabbia): la copia vecchia del test è già passata al gruppo (CI rossa da utente normale)
+c026c037 docs(fine-task): fetta 3 dei comandi sul Mac (#561), verdetti da #1103-G a #1108-G, stato e report
 54834d70 feat(gabbia): fetta 3 dei comandi sul Mac — Gas lavora sul proprio codice in una copia dentro la gabbia
 a6be0dfd docs(fine-task): #560, punti di M1 del 26-12 chiusi, verdetti #1104-G e #1105-G, stato e report
 66f5a072 fix(gabbia): punti di M1 del 26-12 — terminale, Homebrew, nome utente, sonda che distingue bucata e non provata
@@ -81,7 +85,7 @@ NB: il commit di fine-task che contiene questo file non compare in questo log, p
 
 ## §4 VERDETTO DEL REVISORE (per commit motore)
 
-Commit 54834d70 (fetta 3): review #1103-G BOCCIATO sul primo diff, mai committato; #1106-G, #1107-G e #1108-G APPROVATO CON RISERVE dopo la riscrittura. Verdetti integrali; tolte solo le note per chi committa, che il revisore ha messo fuori dal verdetto. Le citazioni di riga si riferiscono al diff di ciascun giro.
+Commit 54834d70 (fetta 3): review #1103-G BOCCIATO sul primo diff, mai committato; #1106-G, #1107-G e #1108-G APPROVATO CON RISERVE dopo la riscrittura. Commit be30754b (test della CI): #1110-G. Commit 3bf8a073 (punti della verifica esterna): #1111-G. La #1109-G è della fetta 4, in un'altra PR. Verdetti integrali; tolte solo le note per chi committa, che il revisore ha messo fuori dal verdetto. Le citazioni di riga si riferiscono al diff di ciascun giro.
 
 I commit della #544 e della #560 compresi nel ramo hanno i loro verdetti negli handoff di quelle PR (`git show 994f7575:reports/handoff.md` e `git show a6be0dfd:reports/handoff.md`, §4).
 
@@ -363,12 +367,112 @@ Review #1108-G, 2026-12-26. Oggetto: fetta 3 dei comandi sul Mac (Gas lancia cla
 
 Non ho verificato macOS: Seatbelt e `sudo` veri, bash 3.2, `git`, `grep` e `mktemp` di Apple dentro il profilo, file resi immutabili con `chflags`, l'abbonamento vero col token di `claude setup-token`. Niente di questo si riproduce qui: lo mostrerà solo la prova di M1 sul Mac.
 
+Review #1110-G:
+
+## VERDETTO: APPROVATO
+
+Review #1110-G, 2026-12-26. Oggetto: correzione della CI rossa sulla PR #561 (fetta 3 dei comandi sul Mac). Diff staged su c026c037: 1 file, 1 riga aggiunta. Lo sha256 è eec6c72f5ee1d54f27c4fb81f4a2ebce210c58652d33775f61fe72a92e43dc73, uguale prima e dopo la review. Il codice del motore è identico a quello approvato in #1108-G (confronto file per file).
+
+### Elementi esaminati
+
+- `tests/test_unit_gabbia_lavoro.py:681` — la copia vecchia viene messa a 2770, cioè già passata al gruppo — rischio esaminato: una correzione che fa solo tacere il test — ok. È il caso vero: una cartella senza permessi la può creare solo l'utente separato, che entra nella copia solo dopo il passaggio al gruppo. Con 0700 il test descriveva una situazione impossibile.
+- `tests/test_unit_gabbia_lavoro.py:680` e `tests/test_unit_gabbia_lavoro.py:695` — cartella a 000 e controllo sul `chmod` della pulizia — rischio esaminato: un test che non prova niente — ok, anzi migliora. Da utente normale, tolto il `chmod` dalla pulizia (e tolto anche il controllo sul testo), il test ora fallisce davvero.
+- `tests/test_unit_gabbia_lavoro.py:700` — il caso della copia mai aperta al gruppo resta coperto a parte, con `_svuota` che non viene chiamata — ok.
+- `modules/gabbia/lavoro.py:483` (contesto, non toccato) — la copia mai aperta la toglie il kernel — ok, vedi la risposta sotto.
+
+### Risposta alla domanda
+
+Una copia mai aperta al gruppo può contenere qualcosa che `rmtree` lanciato dall'operatore non toglie? No, nelle prove fatte.
+- Ho lanciato la preparazione vera (clone del repo di Gas più un programma finto da 30 MB) da utente normale e l'ho uccisa in 16 momenti diversi, dall'inizio fino a dopo il passaggio al gruppo.
+- Nessuna cartella era senza permesso di scrittura, e tutte le copie sono state tolte.
+- I file di sola lettura di git e del programma non sono un ostacolo: per cancellarli conta la cartella che li contiene.
+
+### Prove fatte
+
+- Da utente normale (uid 65534), su un albero copiato: prima della correzione il test fallisce, dopo passa.
+- `tests/test_unit_gabbia_lavoro.py` e `tests/test_unit_gabbia.py`, da utente normale: 243 passati, 2 saltati. I due saltati sono per `shellcheck` e `visudo`, che qui mancano.
+- Gli stessi due file da root: 243 passati, 2 saltati.
+- La suite del kernel non l'ho rilanciata: nessun file del motore è cambiato da #1108-G, dove dava 1445 PASS e 0 FAIL.
+
+### Rischio escluso
+
+Non ho verificato la CI vera su questo diff: la dirà la run dopo il push. Non ho verificato macOS, dove un file reso immutabile o una regola di accesso particolare potrebbero fermare la cancellazione. In quel caso la copia rimasta viene detta all'operatore.
+
+Review #1111-G:
+
+## VERDETTO: APPROVATO CON RISERVE
+
+Review #1111-G, 2026-12-26. Oggetto: correzioni dei punti V-2..V-6 della verifica esterna sulla PR #561 (fetta 3 dei comandi sul Mac). Diff staged su be30754b, 6 file, +93/−23. Lo sha256 è 4c0f73b8a74d5edb22fb8f67b0f068639148c4d9e1a830d074e69223c6b3d1fd, uguale prima e dopo la review; il codice nell'indice coincide col worktree.
+
+I cinque punti sono chiusi. Restano due riserve basse e una cosmetica: nessuna fa perdere un lavoro fatto o indebolisce la gabbia.
+
+### I punti della verifica esterna
+
+| Punto | Stato | Prova |
+|---|---|---|
+| V-2 MEDIA, `ferma` dal terminale | chiusa | comando vero lanciato da un'altra cartella: senza lavori lo dice; con un lavoro in corso mette il segno nella cartella giusta. Codice 1 se non riesce a scrivere |
+| V-3 BASSA, lavoro perso | chiusa | Ctrl-C vero in un terminale finto: a lavoro in corso le modifiche restano. Oltre 5 MB il motivo dice «perse», come la LEGGIMI |
+| V-4 BASSA, due cartelle | chiusa | bot e processo del lavoro usano la cartella di gas.py; i mutanti che tornano a quella del kernel muoiono |
+| V-5 COSMETICA, file esclusi | chiusa | scritto nelle istruzioni a claude e nella LEGGIMI |
+| V-6 COSMETICA, token tagliato | chiusa | 27 casi col token spezzato fra due letture e a cavallo dei tagli: nessun pezzo uscito, né nella risposta né nel diario |
+
+R-1108G-1 è chiusa per la riga lunga delle istruzioni; gli altri due motivi restano per la fetta 4, come dichiarato.
+
+### Ctrl-C, fase per fase
+
+Provato con utente separato, kill e git veri, mandando il tasto da un terminale finto:
+
+| Fase | Cosa succede |
+|---|---|
+| controlli | si ferma alla fine del controllo in corso |
+| copia (`git clone`) | il clone muore, la copia viene tolta, niente si perde; il motivo è impreciso (R-1111G-3) |
+| lavoro | si ferma in circa un secondo e salva le modifiche |
+| raccolta | finisce la raccolta e salva |
+| pulizia finale | finisce la pulizia; le modifiche erano già salve |
+| secondo Ctrl-C (raccolta o pulizia) | esce subito, nessun processo resta vivo. In pulizia può restare la copia, che toglie il lavoro dopo |
+| prima del lucchetto | R-1111G-1 |
+
+### Riserve nuove
+
+**R-1111G-1 BASSA — Ctrl-C prima che il lavoro abbia il lucchetto.**
+- `gas.py:8899` ignora la risposta di `lavoro.ferma`. Se il lucchetto non è ancora preso, il segno non viene scritto: il terminale dice «Fermo il lavoro», ma il lavoro parte e arriva in fondo (provato allargando apposta la finestra).
+- Se un altro lavoro ha il lucchetto, per esempio uno lanciato da Telegram, nel secondo di attesa Ctrl-C mette il segno di arresto per quello (provato). Le sue modifiche si salvano.
+- È bassa: la finestra vera, letta nel codice, è molto breve, e un secondo Ctrl-C esce.
+- Correzione provata per il primo caso, 105 test su 105 verdi: se `ferma` risponde di no, uscire subito.
+
+**R-1111G-2 BASSA — un test arriva alla cartella vera.**
+- `modules/telegram/bot.py:1498` ora usa una cartella fissa. Il test `test_coda_e_ferma_dall_operatore` di `tests/test_unit_telegram_voce.py:1473` manda `/ferma` senza fingere quella parte.
+- Provato: se la suite gira nella cartella dove c'è un lavoro in corso, il lavoro riceve il segno di arresto e il test fallisce. Può succedere sul Mac, in `~/Gas`.
+- Basta che quel test finga `lavoro.ferma` o la cartella.
+
+**R-1111G-3 COSMETICA — motivo sbagliato durante la copia.** Con Ctrl-C durante il clone il messaggio dice «copia non preparata (CalledProcessError)» (`modules/gabbia/lavoro.py:576`). Guardando prima l'arresto dice «fermato dall'operatore» (provato).
+
+### Altri elementi esaminati
+
+- `gas.py:8900` e `gas.py:8907` — gestore di Ctrl-C messo e rimesso a posto — rischio esaminato: gestore lasciato, o il secondo Ctrl-C ingoiato — ok, i mutanti relativi muoiono. Il processo lanciato da Telegram ha una sessione sua, quindi il tasto non lo raggiunge.
+- `modules/gabbia/lavoro.py:643` — errori coperti prima del taglio — rischio esaminato: token spezzato fra due letture — ok nelle prove. Il test non copre quel caso (un mutante resta vivo).
+- `modules/gabbia/lavoro.py:239` — `ferma` dal terminale — rischio esaminato: rassicurare a torto — ok; se non può scrivere lo dice e indica `blocca`.
+- `modules/telegram/bot.py:1510` — cartella per `/lavora`, `/blocca` e `/sblocca` — ok; chi può mandarli non è cambiato.
+- `tests/test_unit_gabbia_lavoro.py:935` — test su Ctrl-C — ok: usa un segnale vero e controlla anche il ripristino.
+- `scripts/gabbia/LEGGIMI.md:67` — comando `ferma` in un blocco a sé — ok.
+
+### Prove fatte
+
+- Kernel: 1445 PASS, 0 FAIL.
+- Insieme largo (gabbia, lavoro, proxy, cancello, telegram, sottofondo, manutenzione, claude_cli): 2031 passati, 2 saltati.
+- I due file della gabbia da utente normale (uid 65534): 247 passati, 2 saltati, perché qui mancano `shellcheck` e `visudo`.
+- 12 mutanti sulla parte cambiata: 10 uccisi, 1 fa cadere la suite, 1 vivo (quello del token fra due letture).
+
+### Rischio escluso
+
+Non ho verificato macOS: `sudo` e Seatbelt veri, il Terminale di Apple, la chiusura della finestra durante un lavoro. Non ho verificato la CI su questo diff: la dirà la run dopo il push.
+
 ## §5 DELTA TEST DEL MOTORE
 
-- `tests/test_unit_gabbia_lavoro.py` (nuovo): `101 passed`.
+- `tests/test_unit_gabbia_lavoro.py` (nuovo): `105 passed`, da root e da utente normale.
 - `tests/test_unit_gabbia.py`: `140 passed, 2 skipped` (#560) → `142 passed, 2 skipped`.
 - Kernel: `=== RIEPILOGO: 1445 PASS, 0 FAIL ===`, invariato.
-- gabbia + gabbia_lavoro + web_proxy + gate + telegram + manutenzione + sottofondo + claude_cli: `2027 passed, 2 skipped`.
+- gabbia + gabbia_lavoro + web_proxy + gate + telegram + manutenzione + sottofondo + claude_cli: `2031 passed, 2 skipped`.
 - 94 mutanti miei sul codice nuovo: 93 uccisi, vivo solo `--no-ext-diff` (equivalente); altri del revisore nei verdetti.
 - Giro intero col programma `claude` vero e un token finto: errore di login detto bene, niente lasciato in giro.
 
@@ -377,18 +481,26 @@ Non ho verificato macOS: Seatbelt e `sudo` veri, bash 3.2, `git`, `grep` e `mkte
 Run sul ramo al momento della scrittura (`gh api repos/Gasss23/Gas/actions/runs?branch=claude/mac-gabbia-fetta3`):
 
 ```
+51901968324 verifica-bot be30754b completed skipped
+51901966288 CI be30754b in_progress null
+51899784172 verifica-bot c026c037 completed skipped
+51899782694 CI c026c037 completed failure
 51899699484 verifica-bot 54834d70 completed skipped
-51899696145 CI 54834d70 in_progress null
+51899696145 CI 54834d70 completed failure
 ```
 
-- 54834d70 (fetta 3): pushato da solo per aprire la PR; run come nell'elenco. `handoff-check` su quello SHA fallisce, atteso: l'handoff è in questo commit.
-- Commit di questo giro (solo report): run non ancora disponibile alla scrittura dell'handoff.
+- 54834d70 (fetta 3): `unit-suite` rossa per un test che falliva solo da utente normale (qui i test giravano da root); `handoff-check` rosso, atteso, perché l'handoff era nel commit dopo.
+- c026c037 (report): stessa causa, `unit-suite` rossa; `handoff-check` verde.
+- be30754b (correzione del test): run come nell'elenco.
+- 3bf8a073 (punti della verifica esterna): nessuna run su questo SHA, viaggia nello stesso push di questo commit di report, la cui run ne prova l'albero.
+- Commit di questo giro: run non ancora disponibile alla scrittura dell'handoff.
 - Bot: non ancora lanciato. La PR è in bozza e senza etichetta `verifica` finché #544 e #560 non sono mergiate.
 
 ## §7 RISERVE APERTE
 
-- R-1108G-1 COSMETICA: una riga di 184 colonne in `modules/gabbia/lavoro.py`; due motivi poco chiari quando la raccolta delle modifiche fallisce (cartella temporanea non scrivibile, disco pieno). Fetta 4.
-- R-1107G-3, resto: il `chmod` della raccolta non ha un test (da root il caso non si vede). Requisito della fetta 5: un token codificato apposta passa il controllo sulle modifiche.
+- R-1111G-1 BASSA: Ctrl-C nell'istante prima che il lavoro prenda il lucchetto dice «fermo» ma non ferma (un secondo Ctrl-C esce). R-1111G-2 BASSA: un test di Telegram può mandare l'arresto a un lavoro vero, se la suite gira in `~/Gas` mentre ce n'è uno. R-1111G-3 COSMETICA: motivo impreciso con Ctrl-C durante la copia. Fetta 4.
+- R-1108G-1 COSMETICA: due motivi poco chiari quando la raccolta delle modifiche fallisce (cartella temporanea non scrivibile, disco pieno). Fetta 4.
+- R-1107G-3, resto: il `chmod` della raccolta non ha un test (fetta 4). Requisito della fetta 5: un token codificato apposta passa il controllo sulle modifiche.
 - R-1105G-2, resto COSMETICA: `curl` che finisce da sé il suo tempo dà FAIL invece di un avviso (verso sicuro).
 - R-1101G-2 BASSA: un `sudo` appeso può lanciare il kill dopo che il turno è passato ad altri. Limite dichiarato nel codice.
 - Limiti dichiarati:

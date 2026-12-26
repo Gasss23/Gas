@@ -158,12 +158,13 @@
   - conferma dell'operatore sull'elenco dei siti.
 - **#561** (`claude/mac-gabbia-fetta3`, sotto-chat di M1, 26-12): fetta 3 dei comandi sul Mac, fetta di sicurezza, costruita sopra la #560. Gas lavora sul proprio codice in una copia dentro la gabbia. Contiene:
   - `modules/gabbia/lavoro.py`: copia, `claude -p` come utente separato, conto dei token durante il lavoro, modifiche salvate in `.gas_gabbia/<id>.diff` con la loro impronta. Il codice vero non cambia, niente esce dal Mac;
-  - comandi solo dell'operatore: `/lavora <compito>`, `/ferma` (tiene le modifiche), `/blocca` (uccide tutto e non riparte niente), `/sblocca`; gli stessi dal terminale (`python3 gas.py lavora|blocca|sblocca`). Il modello non li ha, e `.gas_gabbia` gli è negata;
+  - comandi solo dell'operatore: `/lavora <compito>`, `/ferma` (tiene le modifiche), `/blocca` (uccide tutto e non riparte niente), `/sblocca`; gli stessi dal terminale (`python3 gas.py lavora|ferma|blocca|sblocca`). Il modello non li ha, e `.gas_gabbia` gli è negata;
   - token di Claude dedicato in `~/.config/gas/claude_gabbia_token` (0600), lo crea l'operatore;
-  - review #1103-G BOCCIATO (quattro MEDIE, motore riscritto), #1106-G APPROVATO CON RISERVE (una MEDIA, il conto segnava da 4 a 7 volte il vero: corretta), #1107-G e #1108-G APPROVATO CON RISERVE (corrette; resta una cosmetica).
+  - review #1103-G BOCCIATO (quattro MEDIE, motore riscritto), #1106-G APPROVATO CON RISERVE (una MEDIA, il conto segnava da 4 a 7 volte il vero: corretta), #1107-G e #1108-G APPROVATO CON RISERVE (corrette; resta una cosmetica), #1110-G APPROVATO, #1111-G APPROVATO CON RISERVE;
+  - verifica esterna su c026c037 (issuecomment-8085286939) BOCCIATO: V-1 ALTA (CI rossa, test che passava solo da root) e V-2 MEDIA (`gas.py ferma` mancante), corrette con le basse in be30754b e 3bf8a073.
 
   Restano:
-  - R-1108G-1 COSMETICA (testi) e il test mancante del `chmod` della raccolta (R-1107G-3): fetta 4;
+  - R-1111G-1 BASSA (Ctrl-C nell'istante prima del lucchetto), R-1111G-2 BASSA (un test di Telegram può fermare un lavoro vero se gira in `~/Gas`), R-1111G-3 e R-1108G-1 COSMETICHE (testi) e il test mancante del `chmod` della raccolta (R-1107G-3): fetta 4;
   - requisito della fetta 5: un token codificato apposta passa il controllo sulle modifiche, quindi prima di una PR pubblica serve un altro controllo;
   - limiti dichiarati: token di Claude leggibile dal codice nella gabbia (per questo è dedicato); un secondo `claude` lanciato lì dentro non entra nel conto; il bot Telegram gestisce un messaggio alla volta, quindi con una risposta in corso `/ferma` e `/blocca` aspettano (dal terminale no); macOS non provato da qui.
 - **#542**: aperta su GitHub (verificato via API il 22-12), di un'altra chat; dettagli nel suo ramo. #534, #543, #545 e #546 mergiate (vedi «Su main»).

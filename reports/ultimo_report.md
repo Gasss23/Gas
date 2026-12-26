@@ -9,10 +9,11 @@
 ## Esito
 
 - **Lavoro nella gabbia** (decisione 9, strada B): `FATTA`. `/lavora <compito>` da Telegram, o `python3 gas.py lavora` dal terminale: Gas fa una copia del proprio codice, ci lancia dentro `claude -p` come utente separato e alla fine salva le modifiche sul Mac con la loro impronta. Il codice vero non cambia e niente esce dal Mac.
-- **Arresto** (decisione 5): `FATTA` per Telegram e terminale. `/ferma` ferma il lavoro e tiene le modifiche; `/blocca` uccide subito tutto e non fa ripartire niente fino a `/sblocca`. «Fermati» a voce: `DEFERITA — fetta 4`.
+- **Arresto** (decisione 5): `FATTA`. `/ferma` ferma il lavoro e tiene le modifiche; `/blocca` uccide subito tutto e non fa ripartire niente fino a `/sblocca`. Gli stessi dal terminale: `python3 gas.py ferma`, `blocca`, `sblocca`; Ctrl-C su un lavoro lanciato da lì vale come `ferma`. «Fermati» a voce: `DEFERITA — fetta 4`.
 - **Tetti** (decisione 4): `FATTA`. Arresto dopo un'ora senza output; conto dei token letto mentre il lavoro va avanti, sommato a quello del cervello forte.
 - **Token dedicato**: `FATTA`. Passa dall'ingresso del comando, mai dagli argomenti; coperto nella risposta e nel diario; modifiche che lo contengono scartate.
 - **Riserve basse della #1105-G sulla sonda** (#560): `FATTE`.
+- **Verifica esterna** (https://github.com/Gasss23/Gas/pull/561#issuecomment-8085286939): **BOCCIATO** su c026c037, corretta. V-1 ALTA: CI rossa per un test che passava solo da root. V-2 MEDIA: `gas.py ferma` non esisteva. V-3..V-6, basse e cosmetiche: lavoro perso con Ctrl-C, cartelle del bot e del lavoro, file esclusi da `.gitignore`, pezzo di token negli errori.
 - **Invio delle modifiche all'operatore**: `DEFERITA — fetta 4`. **Token di Gas e PR aperta da Gas**: `DEFERITA — fetta 5`.
 
 Review:
@@ -20,9 +21,10 @@ Review:
 - #1106-G: APPROVATO CON RISERVE. Una MEDIA (il conto segnava da 4 a 7 volte il costo vero, perché usava il prezzo prudente di riserva) e sei basse, corrette prima del commit. Il listino nuovo è quello ufficiale, controllato anche con il programma `claude` vero.
 - #1107-G: APPROVATO CON RISERVE. Una bassa e due cosmetiche, corrette prima del commit.
 - #1108-G: APPROVATO CON RISERVE. Una cosmetica (testi), per la fetta 4.
+- #1110-G (test della CI): APPROVATO. #1111-G (punti della verifica esterna): APPROVATO CON RISERVE, due basse e una cosmetica, per la fetta 4.
 
 Test:
-- `tests/test_unit_gabbia_lavoro.py` (nuovo): 101 passed. Veri: git, copia, proxy, processi. Finti: `sudo`, Seatbelt e `claude`.
+- `tests/test_unit_gabbia_lavoro.py` (nuovo): 105 passed, da root e da utente normale. Veri: git, copia, proxy, processi. Finti: `sudo`, Seatbelt e `claude`.
 - `tests/test_unit_gabbia.py`: 142 passed, 2 skipped.
 - Kernel: 1445 PASS, 0 FAIL.
 - 94 mutanti miei sul codice nuovo: 93 uccisi, vivo solo `--no-ext-diff` (equivalente); altri del revisore nei verdetti.
@@ -30,5 +32,6 @@ Test:
 
 ## Anomalie
 
+- La CI è rimasta rossa su due push: provavo i test solo da root, e un test falliva solo da utente normale. Ora li lancio in tutti e due i modi.
 - La PR è costruita sopra la #560, a sua volta sopra la #544: finché non sono mergiate resta in bozza e senza etichetta `verifica`.
 - Il comportamento su macOS (Seatbelt, `sudo`, il git di Apple dentro il profilo) non si può provare da qui.
