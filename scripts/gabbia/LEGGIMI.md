@@ -113,11 +113,11 @@ python3 gas.py doctor
 
 ## La rete
 
-Dalla gabbia si raggiunge solo `127.0.0.1:47821`. Lì, mentre c'è un lavoro, ascolta un proxy di Gas
-che lascia passare solo i siti dell'elenco in `modules/gabbia/rete.py` (GitHub, registri dei
-pacchetti, documentazione), solo in https. L'elenco si allarga solo con una PR. La porta fa anche da
-turno: con un lavoro in corso il doctor scrive «non provata: la porta della gabbia è occupata» e non
-tocca niente.
+Dalla gabbia si raggiunge solo la porta 47821 di questo computer (`127.0.0.1` e, se c'è, `::1`). Lì,
+mentre c'è un lavoro, ascolta un proxy di Gas che lascia passare solo i siti dell'elenco in
+`modules/gabbia/rete.py` (GitHub, registri dei pacchetti, documentazione), solo in https. L'elenco si
+allarga solo con una PR. La porta fa anche da turno: con un lavoro in corso il doctor scrive «non
+provata: la porta della gabbia è occupata» e non tocca niente.
 
 ## Cosa prova la sonda (`python3 gas.py doctor`)
 
