@@ -8,7 +8,8 @@ WhatsApp sul Mac e preme Invio; si ACCENDE solo dopo l'accettazione scritta del 
 blocco del numero).
 
 Cosa garantisce questo modulo, e i test lo provano:
-  * niente parte senza una lista APPROVATA, e solo le righe di quella lista; lo stato della
+  * niente parte senza una lista APPROVATA (unica eccezione: `invio-prova` con l'invio acceso,
+    solo verso il numero dell'operatore in `GAS_CRM_NUMERO_PROVA`), e solo le righe di quella lista; lo stato della
     lista si rilegge prima di ogni messaggio, così un «Non va bene» dato durante l'invio
     ferma i messaggi successivi (R-1087CRM-1);
   * niente parte con l'interruttore spento: `GAS_CRM_WHATSAPP_AUTO=1` nel `.env` del Mac, da
@@ -91,17 +92,22 @@ end fermo_ms
 
 on run argv
     set minimo to (item 1 of argv) as integer
-    set fermo1 to my fermo_ms()
-    if fermo1 < minimo then error "tastiera o mouse usati durante l'invio" number 7003
-    tell application "WhatsApp" to activate
-    delay 1
-    tell application "System Events"
-        set primo to name of first application process whose frontmost is true
-    end tell
-    if primo is not "WhatsApp" then error "WhatsApp non in primo piano: " & primo number 7001
-    set radice to (do shell script "/usr/sbin/ioreg -n Root -d1")
-    if radice contains ("CGSSessionScreenIsLocked" & quote & "=Yes") then error "schermo bloccato" number 7004
-    if my fermo_ms() < fermo1 then error "tastiera o mouse usati durante l'invio" number 7003
+    try
+        set fermo1 to my fermo_ms()
+        if fermo1 < minimo then error "tastiera o mouse usati durante l'invio" number 7003
+        tell application "WhatsApp" to activate
+        delay 1
+        tell application "System Events"
+            set primo to name of first application process whose frontmost is true
+        end tell
+        if primo is not "WhatsApp" then error "WhatsApp non in primo piano: " & primo number 7001
+        set radice to (do shell script "/usr/sbin/ioreg -n Root -d1")
+        if radice contains ("CGSSessionScreenIsLocked" & quote & "=Yes") then error "schermo bloccato" number 7004
+        if my fermo_ms() < fermo1 then error "tastiera o mouse usati durante l'invio" number 7003
+    on error messaggio number numero
+        if numero is in {7001, 7003, 7004} then error messaggio number numero
+        error "errore prima del tasto Invio: " & messaggio number 7098
+    end try
     try
         tell application "System Events" to key code 36
     on error messaggio
@@ -335,8 +341,9 @@ class CanaleWhatsAppMac:
         rc = getattr(r, "returncode", 1)
         if rc == 0:
             return
-        # Sicuri (Invio di sicuro non premuto) SOLO gli errori riconosciuti, che lo script dà
-        # prima del tasto: 7001, 7003, 7004, permesso mancante. Un errore sul tasto stesso
+        # Sicuri (Invio di sicuro non premuto) SOLO gli errori che lo script dà prima del
+        # tasto: 7001, 7003, 7004, permesso mancante e 7098 (qualunque altro errore del primo
+        # blocco dello script). Un errore sul tasto stesso
         # (7099: per esempio la risposta di System Events persa dopo che il tasto è partito),
         # un errore sconosciuto o osascript ucciso da un segnale (rc < 0) restano incerti:
         # la proposta resta «inviata», mai un doppio invio (V-1 del bot su fbb1a862,
@@ -358,6 +365,10 @@ class CanaleWhatsAppMac:
         elif self._permesso_mancante(err):
             motivo = ("manca il permesso «Accessibilità» (Impostazioni di Sistema → Privacy e "
                       "sicurezza → Accessibilità): Invio NON premuto")
+        elif "7098" in err or "errore prima del tasto Invio" in err:
+            # qualunque altro errore dentro il primo `try` dello script: il tasto viene dopo,
+            # quindi non premuto (V-1 della quarta verifica esterna #554)
+            motivo = "errore di AppleScript prima del tasto Invio: Invio NON premuto"
         elif sicuro:
             raise ErroreInvio("AppleScript ha dato un errore sconosciuto: non si sa se Invio è "
                               "stato premuto")
@@ -672,23 +683,23 @@ def _invia_lista(store: CRMStore, lista_id: int, canale: Any,
                 nota += "; non si sa se è partito: controlla in WhatsApp (la proposta resta «inviata»)"
             elif "torna da approvare" not in nota:
                 nota += "; la proposta torna da approvare"
-            # Prima la riga, poi il ripristino (R-1094CRM-4): se la riga non si segna, la
-            # proposta resta «inviata» e il giro dopo la vede come «esito sconosciuto», invece
-            # di rimandarla da sola sopra la bozza rimasta in chat.
-            try:
-                store.segna_riga_lista(int(lista_id), pid, "errore", nota)
-            except ErroreCRM as e2:
-                log.warning("CRM: riga della proposta %s non segnata: %s", pid, e2)
-                esito.errore = f"proposta #{pid}: {nota}; riga della lista non segnata ({e2})"
-                return esito
+            # Riga e ripristino nella stessa transazione (R-1095CRM-1, R-1094CRM-4): o la riga
+            # dice «torna da approvare» e la proposta ci torna, o nessuna delle due cose.
+            ripristinata = False
             if sicuro:
-                # Invio di sicuro non premuto: la proposta torna da approvare ed entra in una
-                # lista nuova, finita o annullata questa (verifica esterna #554, V-1)
                 try:
-                    store.ripristina_non_inviata(pid, canale.nome, str(e))
+                    store.ripristina_non_inviata(pid, canale.nome, nota, riga_lista=int(lista_id))
+                    ripristinata = True
                 except ErroreCRM as e2:
                     log.warning("CRM: proposta %s non ripristinata: %s", pid, e2)
-                    nota += f"; ATTENZIONE: proposta non ripristinata ({e2}), resta «inviata»"
+                    nota = _nota_non_ripristinata(store, pid, e, e2)
+            if not ripristinata:
+                try:
+                    store.segna_riga_lista(int(lista_id), pid, "errore", nota)
+                except ErroreCRM as e2:
+                    log.warning("CRM: riga della proposta %s non segnata: %s", pid, e2)
+                    esito.errore = f"proposta #{pid}: {nota}; riga della lista non segnata ({e2})"
+                    return esito
             log.warning("CRM: invio della proposta %s non riuscito: %s", pid, nota)
             esito.errore = f"proposta #{pid}: {nota}"
             # Tutte le righe hanno un esito (per esempio l'errore era sull'ultima): la lista si
@@ -698,8 +709,11 @@ def _invia_lista(store: CRMStore, lista_id: int, canale: Any,
             if righe_ora and all(x.get("esito") for x in righe_ora):
                 try:
                     store.chiudi_lista(int(lista_id))
+                    esito.finita = True   # il riassunto dice che la lista è chiusa (V-2 del bot)
+                    esito.errore += f" — lista #{lista_id} chiusa"
                 except ErroreCRM as e3:
                     log.warning("CRM: lista %s non chiusa: %s", lista_id, e3)
+                    esito.errore += f" — lista #{lista_id} non chiusa: {e3}"
             else:
                 esito.errore += (f" — la lista #{lista_id} resta aperta: rilancia lista-invia "
                                  f"{lista_id} per gli altri, oppure lista-annulla {lista_id}")
@@ -780,10 +794,51 @@ def _fino_in_fondo(store: CRMStore, lista_id: int, canale: Any, totale: EsitoInv
         atteso += ATTESA_GIRO_SECONDI
 
 
+def _nota_non_ripristinata(store: Any, pid: int, e: Exception, e2: Exception) -> str:
+    """Nota della riga quando Invio di sicuro non è partito ma il ripristino non riesce: dice
+    cosa fare secondo lo stato VERO della proposta (R-1098CRM-1)."""
+    # il motivo senza l'avviso sulla bozza, che qui direbbe il contrario (R-1099CRM-1)
+    motivo = str(e)
+    for avviso in (BOZZA_DA_CANCELLARE, BOZZA_FORSE):
+        motivo = motivo.replace(" " + avviso, "").replace(avviso, "")
+    try:
+        stato: Optional[str] = str((store.proposta(pid) or {}).get("stato") or "")
+    except Exception:   # noqa: BLE001 — la nota non deve mai far cadere il giro
+        stato = None
+    if stato == "inviata":
+        return (f"Invio NON premuto, ma la proposta non è tornata da approvare ({e2}): il CRM la "
+                "conta già come mandata, quindi qui fa eccezione: se la chat di WhatsApp si è "
+                "aperta col testo, premi Invio tu se vuoi mandarlo, altrimenti cancellalo. "
+                f"Motivo: {motivo}")
+    if stato is None:
+        return (f"Invio NON premuto e la proposta non è tornata da approvare ({e2}); il suo "
+                "stato non si legge: guarda la scheda prima di fare qualsiasi cosa, e intanto "
+                "cancella il testo se la chat di WhatsApp si è aperta. Motivo: " + motivo)
+    return (f"Invio NON premuto; la proposta non è più «inviata» (ora «{stato or '?'}»), per "
+            "esempio per uno STOP: se la chat di WhatsApp si è aperta col testo, cancellalo e "
+            f"non mandarlo. Motivo: {motivo}")
+
+
+def numero_prova() -> Optional[str]:
+    """Il numero dell'operatore per le prove con l'invio acceso (`GAS_CRM_NUMERO_PROVA`)."""
+    from modules.crm.store import normalizza_telefono
+    grezzo = os.environ.get("GAS_CRM_NUMERO_PROVA", "").strip()
+    try:
+        return normalizza_telefono(grezzo) or None
+    except ErroreCRM:
+        raise ErroreCRM("GAS_CRM_NUMERO_PROVA nel .env non è un numero valido "
+                        "(formato +39…)") from None
+
+
 def prova(canale: Any, telefono: str, stop: bool = False) -> str:
-    """Prova del canale sul numero dell'operatore. Interruttore spento o stop di emergenza
-    acceso: apre solo la chat col testo di prova, senza Invio (nessun rischio). Acceso:
-    preme anche Invio."""
+    """Prova del canale. Interruttore spento o stop di emergenza acceso: apre solo la chat col
+    testo di prova, senza Invio (nessun rischio, qualsiasi numero: anche il finto +39000…).
+    Acceso: preme anche Invio, ma SOLO verso il numero di `GAS_CRM_NUMERO_PROVA` (quello
+    dell'operatore): è l'unico invio che non passa da una lista approvata (V-1 del bot su
+    eccfbe8f)."""
+    if not (stop or not interruttore_acceso()) and telefono != numero_prova():
+        raise ErroreCRM("con l'invio acceso la prova manda davvero, quindi va solo al tuo numero: "
+                        "mettilo in GAS_CRM_NUMERO_PROVA nel .env (formato +39…)")
     try:
         if stop or not interruttore_acceso():
             canale.apri(telefono, TESTO_PROVA)
