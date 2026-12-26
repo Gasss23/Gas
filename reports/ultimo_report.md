@@ -2,7 +2,7 @@
 
 ## DECISIONI UMANE RICHIESTE
 
-1. Merge della PR #562, dopo #544, #560 e #561 su cui è costruita. Fetta di sicurezza che tocca `scripts/`: `verifica-bot` sarà neutral, quindi decide l'operatore (CLAUDE.md §10), dopo il secondo passaggio di M1.
+1. Merge della PR #562, dopo #560 e #561 su cui è costruita (la #544 è su main dal 26-12) e subito dopo la #561. Fetta di sicurezza che tocca `scripts/`: `verifica-bot` sarà neutral, quindi decide l'operatore (CLAUDE.md §10), dopo il secondo passaggio di M1.
 2. «Fermati» a voce (decisione 5): tocca `modules/voice/`, zona della chat Voce. M1 deve assegnarlo a quella chat o autorizzare questa.
 
 ## Esito
@@ -10,6 +10,8 @@
 - **Modifiche all'operatore**: `FATTA`. Alla fine di un lavoro chiesto da Telegram arriva il messaggio e, come file allegato, le modifiche. La base del confronto e l'elenco dei file li dà Gas, non chi ha lavorato. Avvisi se ci sono caratteri invisibili, file che non si leggono o file nuovi esclusi da `.gitignore`. Dal terminale non esce niente.
 - **Arresto**: `FATTA`. Finestra del Terminale chiusa e spegnimento valgono come `ferma`. Se il processo che seguiva il lavoro è morto, `ferma` uccide quello che girava ancora e lo dice. «/sblocca» vale solo scritto da solo.
 - **Note basse** delle review #1108-G e #1111-G e della verifica esterna sulla #561: `FATTE`.
+- **Riallineamento a main** (#544, #542, #555) attraverso #560 e #561: `FATTA`. Conflitti solo nei report e nella memoria del revisore.
+- **Ultime note di #1121-G e #1122-G**: `FATTE`. `/coda` e «a che punto sei?» dicono anche se c'è un lavoro nella gabbia; le suite non vedono e non fermano un lavoro vero.
 - **«Fermati» a voce**: `DEFERITA — zona di un'altra chat, da assegnare`.
 - **Token di Gas e PR aperta da Gas**: `DEFERITA — fetta 5`, serve il token GitHub dedicato e la regola di merge (§8 della proposta).
 
@@ -21,6 +23,8 @@ Review:
 - #1117-G: APPROVATO CON RISERVE, una cosmetica.
 - #1118-G: APPROVATO CON RISERVE. Una MEDIA: il `git` di Apple può scrivere avvisi innocui a ogni comando, e ogni lavoro sarebbe stato rifiutato. Corretta.
 - #1119-G: APPROVATO CON RISERVE, una cosmetica.
+- #1123-G (riallineamento): APPROVATO CON RISERVE, una bassa e una cosmetica nei report, corrette.
+- #1124-G (ultime note): APPROVATO CON RISERVE, due basse nei test (suite del kernel non isolata; ricerca della porta senza limite), corrette. #1125-G, dopo le correzioni: APPROVATO.
 
 Verifica esterna su 0a4f4f38 (https://github.com/Gasss23/Gas/pull/562#issuecomment-8086573718): **APPROVATO CON RISERVE**, due MEDIE. V-1: da dentro la gabbia si poteva falsificare la base del confronto e nascondere modifiche; ora la base la manda Gas. V-2: test instabile, CI rossa; la causa era nel codice (data del segno di arresto), corretta anche nella #561.
 
@@ -28,11 +32,13 @@ Secondo giro su bb6fe6db (https://github.com/Gasss23/Gas/pull/562#issuecomment-8
 
 Test:
 - `tests/test_unit_gabbia_lavoro.py`: 182 passed, 1 skipped da root (il test saltato gira da utente normale), da root e da utente normale. Prima: 106 passed.
-- `tests/test_unit_gabbia.py`: 142 passed, 2 skipped.
-- Kernel: 1445 PASS, 0 FAIL.
-- Insieme largo (gabbia, lavoro, proxy, cancello, telegram, manutenzione, sottofondo, claude_cli): 2108 passed, 3 skipped.
+- `tests/test_unit_gabbia.py`: 142 passed, 2 skipped. `tests/test_unit_web_proxy.py`: 113 passed, 1 skipped.
+- gabbia, gabbia_lavoro e web_proxy da utente senza privilegi: 439 passed, 2 skipped.
+- Kernel: 1453 PASS, 0 FAIL.
+- Insieme largo sull'albero riallineato (gabbia, lavoro, proxy, cancello, telegram, voce, manutenzione, sottofondo, claude_cli): 3020 passed, 4 skipped.
 
 ## Anomalie
 
-- La PR è la quarta di una catena (#544, #560, #561): resta in bozza e senza etichetta `verifica` finché le altre non sono mergiate, poi va riallineata a main.
+- La PR è l'ultima di una catena (#560, #561): resta in bozza e senza etichetta `verifica` finché le altre due non sono mergiate.
+- Un test della gabbia è fallito una volta con due suite in parallelo («la gabbia è occupata»): la porta di prova l'aveva presa un'altra connessione. Ora i test usano porte che il sistema non dà alle connessioni in uscita.
 - Telegram vero e macOS non provati da qui.

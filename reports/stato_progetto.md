@@ -155,15 +155,15 @@
   - verifica esterna su c026c037 (issuecomment-8085286939) BOCCIATO: V-1 ALTA (CI rossa, test che passava solo da root) e V-2 MEDIA (`gas.py ferma` mancante), corrette con le basse in be30754b e 3bf8a073. Secondo giro su 076748e4 (issuecomment-8085836405) APPROVATO CON RISERVE: V-1 MEDIA solo nell'handoff, corretta.
 
   Restano (le due MEDIE della verifica esterna sulla #562 sulla raccolta delle modifiche, base falsificabile e cartella che non si apre, e le altre basse sono corrette nella #562: le due vanno mergiate una dopo l'altra, prima di usare i lavori):
-  - R-1122G-1 BASSA: la porta della gabbia su macOS non è provata (vedi «Da fare sul Mac»); R-1122G-2 COSMETICA (due test e due testi): nella #562;
-  - R-1121G-2 BASSA: con un lavoro nella gabbia in corso, «a che punto sei?» a voce e `/coda` dicono che non c'è nessun compito in sottofondo. Serve una frase in più, insieme a «fermati» a voce;
+  - R-1122G-1 BASSA: la porta della gabbia su macOS non è provata (vedi «Da fare sul Mac»); R-1122G-2 COSMETICA (due test e due testi): corretta nella #562;
+  - R-1121G-2 BASSA (`/coda` e «a che punto sei?» tacevano il lavoro nella gabbia): corretta nella #562;
   - requisito della fetta 5: un token codificato apposta passa il controllo sulle modifiche, quindi prima di una PR pubblica serve un altro controllo;
   - limiti dichiarati: token di Claude leggibile dal codice nella gabbia (per questo è dedicato); un secondo `claude` lanciato lì dentro non entra nel conto; il bot Telegram gestisce un messaggio alla volta, quindi con una risposta in corso `/ferma` e `/blocca` aspettano (dal terminale no); macOS non provato da qui.
 - **#562** (`claude/mac-gabbia-fetta4`, sotto-chat di M1, 26-12): fetta 4 dei comandi sul Mac, fetta di sicurezza, costruita sopra la #561. Contiene:
   - le modifiche di un lavoro chiesto da Telegram arrivano come file allegato, con l'elenco dei file letto da Gas e avvisi per caratteri invisibili e file binari;
   - finestra del Terminale chiusa e spegnimento valgono come `ferma`; `ferma` vede anche un lavoro rimasto senza chi lo segue; «/sblocca» solo da solo;
   - la base del confronto la manda Gas: chi lavora nella gabbia non può più far sparire modifiche; i file nuovi esclusi da `.gitignore` sono contati nel messaggio;
-  - review #1109-G (due MEDIE, corrette), #1112-G, #1113-G, #1114-G, #1116-G (una MEDIA, corretta), #1117-G, #1118-G (una MEDIA, corretta) e #1119-G APPROVATO CON RISERVE. Riallineamento alla #561 e a main: review #1123-G APPROVATO CON RISERVE (una bassa e una cosmetica, solo sui report, corrette);
+  - review #1109-G (due MEDIE, corrette), #1112-G, #1113-G, #1114-G, #1116-G (una MEDIA, corretta), #1117-G, #1118-G (una MEDIA, corretta) e #1119-G APPROVATO CON RISERVE. Riallineamento alla #561 e a main: review #1123-G APPROVATO CON RISERVE (una bassa e una cosmetica, solo sui report, corrette). Ultime note: review #1124-G APPROVATO CON RISERVE (due basse nei test, corrette) e #1125-G APPROVATO;
   - verifica esterna su 0a4f4f38 (issuecomment-8086573718) APPROVATO CON RISERVE: V-1 MEDIA (base falsificabile) e V-2 MEDIA (test instabile, CI rossa), corrette in 1330db70. Secondo giro su bb6fe6db (issuecomment-8087536672) APPROVATO CON RISERVE: V-1 MEDIA (una cartella che non si apre faceva sparire modifiche in silenzio), corretta in 5ed98b27; la verifica esterna si rifà dopo il riallineamento a main.
 
   Restano:
