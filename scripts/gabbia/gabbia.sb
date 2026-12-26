@@ -1,0 +1,53 @@
+(version 1)
+; Gabbia dei comandi di Gas sul Mac (fetta 2a, reports/proposta_comandi_mac.md, decisioni del 20-12).
+; Installata da scripts/gabbia/installa.sh in "/Library/Application Support/Gas/gabbia.sb"
+; (di root, 644): Gas e l'utente separato non la possono cambiare.
+; Dopo ogni modifica va rilanciato installa.sh: la sonda confronta l'impronta SHA-256 del profilo
+; installato con questo file e, se sono diversi, il doctor dà FAIL.
+; Parametri passati dal kernel con -D (modules/gabbia/__init__.py, argv_gabbia):
+;   COPIA  la copia di lavoro, figlia di /Users/Shared/gas-prove
+;   TMP    la cartella temporanea dentro la copia
+; Le regole dopo prevalgono su quelle prima.
+
+(deny default)
+
+; Processi: lanciare programmi e figli, segnali solo dentro la gabbia.
+(allow process-exec)
+(allow process-fork)
+(allow signal (target same-sandbox))
+(allow sysctl-read)
+
+; Lettura: il sistema sì; le cartelle degli utenti, i volumi e le chiavi no; la copia sì.
+(allow file-read*)
+(deny file-read*
+  (subpath "/Users")
+  (subpath "/Volumes")
+  (subpath "/System/Volumes/Data/Users")
+  (subpath "/System/Volumes/Data/Volumes")
+  (subpath "/private/var/root")
+  (subpath "/System/Volumes/Data/private/var/root")
+  (subpath "/private/tmp")
+  (subpath "/System/Volumes/Data/private/tmp")
+  (subpath "/private/var/tmp")
+  (subpath "/System/Volumes/Data/private/var/tmp")
+  (subpath "/Library/Keychains")
+  (subpath "/System/Volumes/Data/Library/Keychains")
+  (subpath "/private/etc/sudoers.d")
+  (subpath "/System/Volumes/Data/private/etc/sudoers.d"))
+(allow file-read-metadata
+  (literal "/Users")
+  (literal "/Users/Shared")
+  (literal "/Users/Shared/gas-prove"))
+(allow file-read* (subpath (param "COPIA")))
+
+; Scrittura: solo la copia e la sua cartella temporanea, più /dev/null.
+(allow file-write* (subpath (param "COPIA")) (subpath (param "TMP")))
+(allow file-write-data (literal "/dev/null"))
+
+; Servizi di sistema minimi: nomi degli utenti e registro di sistema.
+(allow mach-lookup
+  (global-name "com.apple.system.opendirectoryd.libinfo")
+  (global-name "com.apple.system.logger"))
+
+; Rete: nessuna in questa fetta. La rete filtrata (decisione 3, proxy «solo elenco») è la fetta 2b.
+(deny network*)
