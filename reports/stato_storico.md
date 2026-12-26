@@ -9,6 +9,30 @@
 
 ## Changelog sessioni (cronologico)
 
+> **2026-12-26 — #544 mergiata (f02bf36f): la sua voce di `stato_progetto.md`, com'era al merge**:
+
+- **#544** (`claude/mac-gabbia-fetta2`, sotto-chat di M1, 21-22 dicembre): fetta 2a dei comandi sul Mac (decisione 16). Contiene la gabbia Seatbelt più l'utente separato `_gasprove`, il gruppo `gasgabbia` e la sonda fail-closed (`modules/gabbia`, `scripts/gabbia/`), più la riga «Gabbia Mac» nel doctor; nessun comando offerto al modello. Review da #1071 a #1075 APPROVATO CON RISERVE (le due medie della #1071 sono chiuse); merge di main dopo #543, #545 e #546: review #1085 APPROVATO CON RISERVE, riserve solo sullo stato, corrette. Fetta di sicurezza: tocca `ci.yml`, quindi il bot è neutral e il merge lo decide l'operatore. Secondo passaggio di M1 (22-12, su 481f35f4): APPROVATO CON RISERVE. Il 22-12, nel commit d18f8819, sono stati chiusi:
+  - S-1 MEDIA: la sonda confronta lo SHA-256 del profilo installato con `scripts/gabbia/gabbia.sb`; se sono diversi, il doctor dà FAIL e chiede di rilanciare `installa.sh`;
+  - S-3: stdin chiuso e ambiente minimo; dentro la gabbia `env -i` con `PATH`, `HOME` e `TMPDIR` nella cartella temporanea della copia;
+  - S-4: la sonda prova davvero `kill -9 -1` su un processo lasciato in vita nella gabbia;
+  - S-5 e R-1073-2: deny di `/System/Volumes/Data/Volumes` e di `/private/var/tmp`, nelle due forme;
+  - S-6: `installa.sh` usa un gruppo o un utente esistente solo col segno «Gas gabbia» e un id fra 400 e 499; un'installazione interrotta si completa rilanciando;
+  - S-7 e R-1073-1: test delle civette una per una, compresa la sola forma dati; curl con `--noproxy`;
+  - nota del bot su 481f35f4: se la gabbia non parte, `.tmp` e la copia le toglie il kernel;
+  - LEGGIMI: rimozione della cartella del profilo e prove elencate.
+
+  Requisiti da chiudere prima della fetta 3 (chiusi nella fetta 2b, PR #560, aperta):
+  - **S-2** (secondo passaggio di M1): la regola sudo non blocca il profilo né i `-D`, quindi un processo dell'operatore può passare `-D COPIA=/`. Prima di accendere serve un programma di root, chiamato dalla regola sudo, che costruisce lui `-f` e `-D` (assorbe il residuo del `*`);
+  - il doctor lanciato da `stato_gas` fa partire la sonda vera: serve un tempo massimo complessivo sotto i 120 s, oppure niente sonda lì;
+  - la prova del collegamento fisico non ha un controllo positivo di `ln`, e forse serve una regola contro i collegamenti nel profilo: da vedere con la sonda sul Mac;
+  - V-2 BASSA del bot su 64c0cae1: il profilo lascia leggere `/private/var/folders` (cartelle temporanee degli utenti, protette solo dai permessi Unix), anche dal volume dati. Il divieto va provato con la sonda sul Mac, perché i programmi di sistema potrebbero averne bisogno;
+  - V-1 BASSA del bot su 078e3c34 (pullrequestreview-6466043933, neutral, APPROVATO CON RISERVE): il doctor lanciato fuori da `~/Gas` non trova il profilo di riferimento, quindi dà FAIL e consiglia di rilanciare `installa.sh` anche se il profilo installato è giusto. Il riferimento va cercato accanto al codice, non nella cartella corrente.
+
+  Verdetti su 64c0cae1: bot (pullrequestreview-6459652692, neutral) e verifica esterna (issuecomment-7950600330) APPROVATO CON RISERVE, nessuna alta o media. La V-1 del bot (la descrizione della PR diceva ancora «mai FAIL») è corretta nella descrizione; la V-1 della verifica esterna è la S-2.
+  Bot su 0b604d82 (pullrequestreview-6511860022, NON approvata): V-1 MEDIA, questo file unito male nel riallineamento a main (intestazioni, sezioni e righe doppie): rifatto da main più le sole righe della #544. V-2 BASSA, file scritti fuori dalla copia da una gabbia rotta non tolti: chiusa nella #560.
+  Secondo passaggio di M1 del 26-12 su 0b604d82 (issuecomment-8082542379, APPROVATO CON RISERVE, S-1…S-5 BASSE, S-6 COSMETICA; le sigle sono diverse da quelle del 22-12): correzioni nella #560.
+  Aperte da verificare sul Mac: R-1072-3 resto (`_gasprove` in `staff`). Cosmetica: R-1073-3. Dopo il merge: installazione sul Mac (M1), vedi «Da fare sul Mac».
+
 > **2026-12-06 — stato_progetto.md snellito sotto le 100 righe**: il testo integrale di prima (main 078a32af) è in fondo a questo file, sezione «Archivio integrale di stato_progetto.md al 2026-12-06».
 
 > **2026-11-19 — voci chiuse spostate da stato_progetto.md (bot #385 V-4)**:

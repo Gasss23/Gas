@@ -182,6 +182,22 @@ capitare che risponda «Gas sta già ascoltando». In questi casi guarda il log.
 Dura fino a `riprendi.sh` o al prossimo riavvio del Mac (all'accesso l'ascolto riparte da
 solo).
 
+## Parlare senza «Hey Jarvis» (tasto)
+
+Quando la parola non viene sentita, un tasto apre la conversazione come se l'avessi detta
+(«Sì, signore?», poi la tua richiesta):
+
+```bash
+launchctl kill SIGUSR1 gui/$(id -u)/com.gas.ascolto
+```
+
+Per averlo su una scorciatoia di tastiera: app Comandi rapidi → nuovo comando rapido →
+azione «Esegui script shell» con la riga sopra → nelle impostazioni del comando
+«Aggiungi abbreviazione da tastiera». Il tasto funziona solo mentre Gas aspetta la parola:
+premuto mentre Gas parla o durante una conversazione non interrompe e non apre niente (nel
+log: «tasto premuto … ignorato»). Da provare sul Mac prima di contarci. Solo nel primo istante dopo l'avvio dell'ascolto
+(prima che il tasto sia pronto) il segnale ferma l'ascolto, che launchd riavvia da solo.
+
 ## Privacy
 
 - Prima della parola di attivazione l'audio resta solo in memoria. Lo legge openWakeWord

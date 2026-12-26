@@ -190,6 +190,37 @@ COMANDO_FINE = "fine"
 # V15 (V-1 bot #339, sì di M1): nel seguito il forte ha chiesto uno strumento (che non c'è):
 # invece di chiudere in silenzio Gas dice come ottenere l'azione.
 RISPOSTA_SERVE_ATTIVAZIONE = "Per farlo ripetimelo dicendo prima Hey Jarvis."
+# V1 (sotto-chat di M1, 20-12): nel seguito il sì al «Vado?» di Gas non avvia niente (turno
+# effimero, nessuno strumento: scelta A dell'operatore, R-675-1-M2): invece del turno effimero,
+# che non può avviare niente, risposta fissa che dice come farlo partire.
+RISPOSTA_VIA_SEGUITO = ("Per farlo partire dimmi «Hey Jarvis, vai»: senza la parola di "
+                        "attivazione non avvio lavori.")
+# V-1 verifica esterna #542 su 2c3a11da: con un seguito nella conversazione recente (parlato
+# senza parola di attivazione, R-682-1-M2) il compito va alla firma su Telegram anche dopo
+# «Hey Jarvis, vai»: la frase fissa lo dice, invece di promettere un avvio diretto
+RISPOSTA_VIA_SEGUITO_FIRMA = ("Per farlo partire dimmi «Hey Jarvis, vai». Visto che abbiamo "
+                              "parlato senza la parola di attivazione, ti chiederò la conferma "
+                              "su Telegram.")
+# V1/V3 (sotto-chat di M1, 20-12): «a che punto sei?» lo risponde il codice dallo stato dei
+# compiti in sottofondo (sottofondo.avanzamento), senza turno del cervello: niente stato
+# inventato. Solo la domanda intera (al più qualche parola dopo: «… col compito»).
+_CHIEDE_AVANZAMENTO = re.compile(
+    r"^[^\w]*(?:(?:e|allora|quindi|ok|senti|dimmi)\W+)*"
+    r"(?:a\s+che\s+punto\s+(?:sei|siamo|stai)(?:\s+arrivat[oaie])?"
+    r"|come\s+(?:va|procede|sta\s+andando)\s+(?:il|col|con\s+il)\s+(?:compito|lavoro|progetto))"
+    # V-1 verifica esterna #542 su 25924cc8: niente complementi liberi («con il cliente Rossi»,
+    # «del sito di Marco» vanno al cervello): solo quelli che parlano dei compiti in sottofondo
+    r"(?:\s+(?:col|coi|con\s+(?:il|i|la|le))\s+(?:compit[oi]|lavor[oi]|progett[oi]|ricerc[ae]))?"
+    r"(?:\s+in\s+sottofondo)?[^\w]*$", re.IGNORECASE)
+
+
+def chiede_avanzamento(prompt: str) -> bool:
+    """V1/V3: vero se la frase (senza la parola di attivazione) chiede a che punto sono i
+    compiti in sottofondo. Mai eccezioni."""
+    try:
+        return bool(_CHIEDE_AVANZAMENTO.match(togli_parola_in_testa(str(prompt or ""))))
+    except Exception:
+        return False
 # R-675-3-M2: anche le varianti senza parentesi o in minuscolo («NON_PER_ME», «non per me»),
 # ma solo se la risposta è SOLO il segno: «Non per me è un problema, …» resta una risposta.
 # V-2 ve #339: il segno esatto con le parentesi vale anche se il modello aggiunge altro dopo
@@ -317,6 +348,19 @@ _CONTESTO_VOCE = (
     # C1, voce rapida (ordine dell'operatore via M1, 6 nov): niente risposte fuori tema
     "Rispondi solo all'ultima cosa che l'operatore ha detto: il resto della conversazione è "
     "contesto, non argomenti da riprendere né domande ancora da sistemare.")
+# V1 «dalla conversazione al progetto» (priorità dell'operatore del 20-12, roadmap §0): un
+# obiettivo o un lavoro lungo detto a voce diventa un compito in sottofondo solo dopo domande,
+# piano breve e «Vado?». Il sì lo controlla anche il kernel (gas.e_si_al_via/chiede_il_via):
+# senza, in_sottofondo è negato. «A che punto sei?» lo risponde il codice (_avanzamento).
+_PROGETTO_VOCE = (
+    "Eccezione per gli obiettivi e i lavori lunghi (più passaggi, da fare in sottofondo con "
+    "in_sottofondo): se manca qualcosa di importante fai UNA domanda alla volta finché "
+    "l'obiettivo è chiaro; poi ripeti il piano in breve, al massimo 4 passi in due frasi, e "
+    "termina con «Vado?». Chiama in_sottofondo SOLO quando l'ultimo messaggio dell'operatore è "
+    "un sì a quel «Vado?», mai nello stesso turno del piano, e scrivi nel compito l'obiettivo e "
+    "i passi concordati. Se l'operatore cambia qualcosa, ripeti il piano e richiedi «Vado?». "
+    "Non dire mai che un lavoro è partito se in_sottofondo non ha risposto «Compito avviato» "
+    "o «Compito messo in coda».")
 # V3: istruzione per i soli turni PARLATI (gas.py `run_turn(istruzione_turno=...)`: vale per
 # quel turno, nel messaggio system, fuori dalla cronologia). Il testo scritto resta com'è.
 # V13 (chat M2, prova di Jarvis sul Mac del 5 nov, decisione dell'operatore): risposte a
@@ -331,7 +375,7 @@ ISTRUZIONE_VOCE = (
     "Non chiudere con domande né con offerte («vuoi che…?», «sì o no?»): fai una domanda "
     "solo se senza la risposta non puoi fare quello che ti è stato chiesto. Se il risultato è lungo, "
     "riassumilo in una frase."
-    + " " + _CONTESTO_VOCE)
+    + " " + _CONTESTO_VOCE + " " + _PROGETTO_VOCE)
 # V4 (V-1 bot #311): con la pagina del browser c'è uno schermo: prima le frasi da dire,
 # poi, dopo una riga vuota, il dettaglio da leggere (non viene detto a voce).
 ISTRUZIONE_VOCE_SCHERMO = (
@@ -343,8 +387,41 @@ ISTRUZIONE_VOCE_SCHERMO = (
     "solo se senza la risposta non puoi fare quello che ti è stato chiesto. Se servono "
     "dettagli (dati, elenchi, analisi, testo lungo), scrivili DOPO una riga vuota: quella "
     "parte non viene letta a voce, l'operatore la legge a schermo."
-    + " " + _CONTESTO_VOCE)
+    + " " + _CONTESTO_VOCE + " " + _PROGETTO_VOCE)
 _PARAGRAFO = re.compile(r"\n[ \t]*\n")
+# V-1 verifica esterna #542 su 0d2454f8: se il taglio del parlato lascia fuori il «Vado?» che
+# chiude la parte detta (quella che conta per gas.chiede_il_via), il «Vado?» si dice lo stesso
+# in coda: il via non si apre mai su una domanda che l'operatore non ha sentito.
+_VADO = "Vado?"
+
+
+def _vado_nella_frase(frase: str) -> bool:
+    """Vero se la frase chiude con «Vado?» (stessa regola del kernel). Mai eccezioni."""
+    try:
+        from gas import _DOMANDA_VIA
+        return bool(_DOMANDA_VIA.search(frase.strip()))
+    except Exception:
+        return False
+
+
+def _senza_vado(paragrafo: str) -> str:
+    """Il paragrafo senza il «Vado?» finale, chiuso da un punto (V-5 verifica esterna #542:
+    niente «Milano, Il resto…»; R-1056S-1: niente virgoletta d'apertura rimasta sola)."""
+    from gas import _DOMANDA_VIA
+    base = _DOMANDA_VIA.sub("", paragrafo.strip()).strip().rstrip(" ,;:«\"'“(").strip()
+    return base + "." if base and base[-1] not in ".!?…" else base
+
+
+def _con_vado(testo: str, parlato: str) -> bool:
+    """Vero se il primo paragrafo di `testo` chiude con «Vado?» (stessa regola del kernel) e
+    `parlato` non lo dice in coda. Mai eccezioni: in dubbio False."""
+    try:
+        from gas import _DOMANDA_VIA
+        primo = _PARAGRAFO.split(testo.strip(), maxsplit=1)[0]
+        return bool(_DOMANDA_VIA.search(primo.strip())
+                    and not _DOMANDA_VIA.search(parlato.strip()))
+    except Exception:
+        return False
 
 # V13 (chat M2): data e ora LOCALI della macchina che fa girare il server (il Mac) scritte
 # nell'istruzione del turno parlato, così «che ore sono» non costa un giro dello strumento
@@ -391,13 +468,53 @@ def frasi_parlate(testo: str) -> List[str]:
     return _dividi_frasi(parte_parlata(testo))
 
 
+def _piano_col_vado(testo: str) -> Optional[Tuple[str, bool]]:
+    """V-1 bot #542 su 2c3a11da: se il primo paragrafo di `testo` chiude con «Vado?» (quello
+    che conta per gas.chiede_il_via), ritorna (primo paragrafo senza il «Vado?», c'è altro
+    dopo). Chi parla senza schermo dice allora solo quel paragrafo e chiude con «Vado?»: la
+    domanda a cui risponde il sì è sempre l'ultima cosa detta. Altrimenti None."""
+    if not _con_vado(testo, ""):
+        return None
+    try:
+        from gas import _DOMANDA_VIA
+        pezzi = _PARAGRAFO.split(testo.strip(), maxsplit=1)
+        base = _senza_vado(pezzi[0])
+        return base, len(pezzi) == 2 and bool(pezzi[1].strip())
+    except Exception:
+        return None
+
+
+def testo_tts_col_vado(testo: str) -> str:
+    """Il testo da sintetizzare tutto (risposta audio senza formato, nessuno schermo): con un
+    «Vado?» che chiude il primo paragrafo si dice solo quello, chiuso dal «Vado?» (V-1 bot
+    #542 su 2c3a11da). Altrimenti il testo com'è."""
+    piano = _piano_col_vado(testo)
+    if piano is None:
+        return testo
+    base, altro = piano
+    return " ".join(x for x in (base, _PARLATO_VOCE_RESTO if altro else "", _VADO) if x)
+
+
 def frasi_voce(testo: str) -> List[str]:
     """V10: tutta la risposta da dire a voce (senza schermo), divisa in frasi. Tetto
     _PARLATO_VOCE_MAX_CHAR: si tengono le frasi intere che ci stanno; se già la prima è più
     lunga si taglia all'ultimo spazio. Col taglio il parlato arriva a _PARLATO_VOCE_MAX_CHAR
     più l'avviso (800 + 1 + 37 caratteri, V-2 bot #330 su ae3258e). Mai «Il resto è a schermo» (qui uno schermo non c'è):
     se qualcosa resta fuori si aggiunge _PARLATO_VOCE_RESTO (V-1 bot #330), così il taglio
-    si sente."""
+    si sente. V-1 bot #542 su 2c3a11da: con un «Vado?» che chiude il primo paragrafo si dice
+    solo quel paragrafo e il «Vado?» è sempre l'ultima frase."""
+    piano = _piano_col_vado(testo)
+    if piano is not None:
+        base, altro = piano
+        frasi = _frasi_voce_tetto(base) if base else []
+        if altro and _PARLATO_VOCE_RESTO not in frasi:
+            frasi.append(_PARLATO_VOCE_RESTO)
+        return frasi + [_VADO]
+    return _frasi_voce_tetto(testo)
+
+
+def _frasi_voce_tetto(testo: str) -> List[str]:
+    """frasi_voce senza la regola del «Vado?»: frasi intere entro _PARLATO_VOCE_MAX_CHAR."""
     testo = " ".join(testo.split())
     tutte = _dividi_frasi(testo)
     frasi: List[str] = []
@@ -491,6 +608,11 @@ class AnticipoVoce:
             if len(frasi[0]) > _PARLATO_MAX_CHAR:
                 self._frase = ""  # oltre il tetto della parte parlata: niente anticipo
                 return
+            if _vado_nella_frase(frasi[0]):
+                # V-2 verifica esterna #542: la frase col «Vado?» la riscrive la risposta finale
+                # (_senza_vado): anticiparla la farebbe sentire due volte
+                self._frase = ""
+                return
             self._frase = frasi[0]
             self.t_frase = time.monotonic()
             self._filo = threading.Thread(target=self._sintetizza, daemon=True,
@@ -552,6 +674,13 @@ def parte_parlata(testo: str) -> str:
     dopo la riga vuota, chiesto da ISTRUZIONE_VOCE_SCHERMO, si legge a schermo)."""
     pezzi = _PARAGRAFO.split(testo.strip(), maxsplit=1)
     if len(pezzi) == 2 and pezzi[1].strip():
+        if _con_vado(testo, ""):
+            # R-1055S-2: il «Vado?» che chiude la parte detta va DOPO «Il resto è a schermo.»:
+            # l'operatore sente l'avviso e la domanda resta l'ultima cosa detta
+            base = _senza_vado(pezzi[0])
+            primo = parte_parlata(base) if base else ""
+            primo = primo if primo.endswith(_PARLATO_RESTO) else primo + _PARLATO_RESTO
+            return (primo + " " + _VADO).strip()
         primo = parte_parlata(pezzi[0])
         return primo if primo.endswith(_PARLATO_RESTO) else primo + _PARLATO_RESTO
     testo = " ".join(testo.split())  # R-574-4-M2: a capo e spazi doppi non contano
@@ -564,7 +693,10 @@ def parte_parlata(testo: str) -> str:
         parlato = prova
     if not parlato:  # prima frase già troppo lunga: taglio all'ultimo spazio
         parlato = testo[:_PARLATO_MAX_CHAR].rsplit(" ", 1)[0] if len(testo) > _PARLATO_MAX_CHAR else testo
-    return parlato if parlato == testo else parlato + _PARLATO_RESTO
+    if parlato == testo:
+        return parlato
+    parlato += _PARLATO_RESTO
+    return parlato + " " + _VADO if _con_vado(testo, parlato) else parlato
 
 
 # V4 (V-2 ve #311): tetto LATO SERVER alle richieste a voce, oltre a quello della pagina: un
@@ -1238,6 +1370,7 @@ class VoiceHandler(BaseHTTPRequestHandler):
             self._capito = prompt  # V6: la pagina mostra «Ho capito: …»
             if _SOLO_PAUSA.match(prompt):  # V15: «pausa»/«standby»: nessun turno, il client si ferma
                 self._comando = COMANDO_PAUSA
+                self._annulla_via()  # V-2 verifica esterna #542: «basta» chiude anche il «Vado?»
                 if self._seguito():
                     # V-2 bot #339 su 312cd86: nel seguito «basta!» può venire dalla stanza o
                     # dalla TV: la conversazione si chiude lo stesso, ma senza voce
@@ -1258,6 +1391,17 @@ class VoiceHandler(BaseHTTPRequestHandler):
                 if confermato is not None:
                     self._rispondi_senza_turno(confermato, "annulla")
                     return
+                if self._via_nel_seguito(prompt):  # V1: il sì al «Vado?» senza attivazione
+                    self._rispondi_senza_turno(RISPOSTA_VIA_SEGUITO_FIRMA if self._seguito_in_finestra()
+                                               else RISPOSTA_VIA_SEGUITO, "via")
+                    return
+            # V1/V3: «a che punto sei?» dallo stato vero. V-1 bot #542 su 8de18abb: solo con la
+            # parola di attivazione; nel seguito la frase passa dal filtro del parlato della
+            # stanza come tutte (R-675-1-M2), mai lo stato dei compiti a chi parla nella stanza
+            if not self._seguito() and chiede_avanzamento(prompt):
+                finiti = self._compiti_finiti()  # prima: segna i finiti già detti
+                self._rispondi_senza_turno(self._avanzamento(), "avanzamento", prefisso=finiti)
+                return
             if self._seguito() and seguito_da_scartare(prompt):
                 # filtro più severo (10 nov): frammento della stanza → chiude, nessun turno
                 log.info("seguito scartato senza cervello: frammento")
@@ -1403,6 +1547,10 @@ class VoiceHandler(BaseHTTPRequestHandler):
                         break
                     elif etype == "error":
                         self._segna("cervello", t_cervello)
+                        if is_audio and self._seguito():
+                            # V-2 verifica esterna #542: il seguito forse cambiava il piano e
+                            # non è arrivato: il «Vado?» di prima non vale più
+                            self._annulla_via()
                         self._send_json(500, {"error": event.get("content", "Errore pipeline")})
                         return
                     # type="tool_res": consumato in silenzio
@@ -1426,6 +1574,9 @@ class VoiceHandler(BaseHTTPRequestHandler):
             return
 
         if is_audio and self._seguito() and strumento_negato:
+            # R-1049S-2: il seguito chiedeva di fare qualcosa (forse un piano cambiato) e non entra
+            # nella storia: il «Vado?» di prima non vale più
+            self._annulla_via()
             self._rispondi_senza_turno(RISPOSTA_SERVE_ATTIVAZIONE, "serve_attivazione")
             return
 
@@ -1441,12 +1592,18 @@ class VoiceHandler(BaseHTTPRequestHandler):
             # Gas entra nella storia vera (il turno effimero non l'ha scritta), così il
             # seguito dopo lo ricorda. Il generatore è già chiuso: storia vera ripristinata.
             registra = getattr(self.kernel, "registra_seguito", None)
+            salvato = False
             if callable(registra):
                 try:
-                    if not registra(prompt, result_content):
+                    salvato = bool(registra(prompt, result_content))
+                    if not salvato:
                         log.warning("seguito rivolto a Gas non salvato nella storia")
                 except Exception as exc:  # §9: la risposta parte lo stesso
                     log.warning("registra_seguito eccezione: %s", exc)
+            if not salvato:
+                # R-1050S-2: seguito con risposta ma forse non nella storia: il «Vado?» di prima
+                # non vale più (come R-1049S-2)
+                self._annulla_via()
 
         # Fetta 3.2: compiti in sottofondo finiti, solo nei turni a voce di attivazione
         finiti = self._compiti_finiti() if (is_audio and not self._seguito()) else ""
@@ -1454,7 +1611,8 @@ class VoiceHandler(BaseHTTPRequestHandler):
         if self._vuole_audio_testo() or self._vuole_righe_senza_schermo():
             self._do_audio_testo_response(result_content, prefisso=finiti)
         elif self._wants_audio() and self._formato() != _FORMATO_PEZZI_VOCE:
-            self._do_tts_response(f"{finiti} {result_content}".strip() if finiti else result_content)
+            parlato = testo_tts_col_vado(result_content)  # V-1 bot #542 su 2c3a11da
+            self._do_tts_response(f"{finiti} {parlato}".strip() if finiti else parlato)
         else:
             if finiti:
                 result_content = f"{finiti}\n\n{result_content}"
@@ -1514,6 +1672,52 @@ class VoiceHandler(BaseHTTPRequestHandler):
         except Exception as exc:
             log.warning("conferma dell'annullo non riuscita: %s", exc)
             return None
+
+    def _seguito_in_finestra(self) -> bool:
+        """Vero se nella finestra del kernel c'è un seguito a voce (in_sottofondo andrà alla
+        firma). Fail-safe §9: in dubbio True (si annuncia la firma, mai un avvio diretto)."""
+        try:
+            from gas import _ha_seguito_voce
+            finestra = getattr(self.kernel, "_get_window", None)
+            messaggi = finestra() if callable(finestra) else getattr(self.kernel, "history", [])
+            return _ha_seguito_voce(messaggi or [])
+        except Exception:
+            return True
+
+    def _annulla_via(self) -> None:
+        """R-1049S-2 / V-2 verifica esterna #542: il «Vado?» rimasto nella storia non vale più
+        (kernel.annulla_via). Fail-safe §9: mai eccezioni."""
+        annulla = getattr(self.kernel, "annulla_via", None)
+        if callable(annulla):
+            try:
+                annulla()
+            except Exception as exc:
+                log.warning("annulla_via eccezione: %s", type(exc).__name__)
+
+    def _via_nel_seguito(self, prompt: str) -> bool:
+        """V1: nel seguito l'operatore dice solo «sì» e l'ultima risposta di Gas chiedeva
+        «Vado?». Fail-safe §9: False."""
+        try:
+            from gas import chiede_il_via, e_si_al_via
+            return (e_si_al_via(prompt) and chiede_il_via(getattr(self.kernel, "history", None))
+                    and not getattr(self.kernel, "_via_annullato", False))
+        except Exception as exc:
+            log.warning("controllo del via nel seguito non riuscito: %s", type(exc).__name__)
+            return False
+
+    def _avanzamento(self) -> str:
+        """V1/V3: la risposta a «a che punto sei?» dallo stato dei compiti in sottofondo (i
+        compiti finiti già detti in questa risposta non si ripetono). Fail-safe §9."""
+        try:
+            from modules import sottofondo
+            root = getattr(self.kernel, "root", None)
+            if root is None:
+                return "Non riesco a leggere lo stato dei compiti: guarda /coda su Telegram."
+            log.info("avanzamento dei compiti: risposta fissa, senza cervello")
+            return sottofondo.avanzamento(root, annunciati=getattr(self, "_finiti_jobs", None))
+        except Exception as exc:
+            log.warning("avanzamento dei compiti non letto: %s", type(exc).__name__)
+            return "Non riesco a leggere lo stato dei compiti: guarda /coda su Telegram."
 
     def _compiti_finiti(self) -> str:
         """Fetta 3.2 (chat M2, 7 nov): la frase sui compiti in sottofondo finiti e non ancora
