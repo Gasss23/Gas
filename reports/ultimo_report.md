@@ -22,10 +22,10 @@ Review:
 - #1106-G: APPROVATO CON RISERVE. Una MEDIA (il conto segnava da 4 a 7 volte il costo vero, perché usava il prezzo prudente di riserva) e sei basse, corrette prima del commit. Il listino nuovo è quello ufficiale, controllato anche con il programma `claude` vero.
 - #1107-G: APPROVATO CON RISERVE. Una bassa e due cosmetiche, corrette prima del commit.
 - #1108-G: APPROVATO CON RISERVE. Una cosmetica (testi), per la fetta 4.
-- #1110-G (test della CI): APPROVATO. #1111-G (punti della verifica esterna): APPROVATO CON RISERVE, due basse e una cosmetica, per la fetta 4.
+- #1110-G (test della CI): APPROVATO. #1111-G (punti della verifica esterna): APPROVATO CON RISERVE, due basse e una cosmetica, per la fetta 4. #1115-G (data del segno di arresto): APPROVATO.
 
 Test:
-- `tests/test_unit_gabbia_lavoro.py` (nuovo): 105 passed, da root e da utente normale. Veri: git, copia, proxy, processi. Finti: `sudo`, Seatbelt e `claude`.
+- `tests/test_unit_gabbia_lavoro.py` (nuovo): 106 passed, da root e da utente normale. Veri: git, copia, proxy, processi. Finti: `sudo`, Seatbelt e `claude`.
 - `tests/test_unit_gabbia.py`: 142 passed, 2 skipped.
 - Kernel: 1445 PASS, 0 FAIL.
 - 94 mutanti miei sul codice nuovo: 93 uccisi, vivo solo `--no-ext-diff` (equivalente); altri del revisore nei verdetti.
@@ -33,6 +33,8 @@ Test:
 
 ## Anomalie
 
+- La CI della #562, che contiene questo codice, ha trovato un difetto raro: un `/ferma` mandato nello stesso istante di `/lavora` poteva andare perso, perché la data del segno la metteva il file system. Corretto qui.
+- V-1 MEDIA della verifica esterna sulla #562, sulla raccolta delle modifiche di questa fetta: la base del confronto si poteva falsificare. Corretta nella #562.
 - La CI è rimasta rossa su due push: provavo i test solo da root, e un test falliva solo da utente normale. Ora li lancio in tutti e due i modi.
 - La PR è costruita sopra la #560, a sua volta sopra la #544: finché non sono mergiate resta in bozza e senza etichetta `verifica`.
 - Il comportamento su macOS (Seatbelt, `sudo`, il git di Apple dentro il profilo) non si può provare da qui.

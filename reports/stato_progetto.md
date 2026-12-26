@@ -160,10 +160,11 @@
   - `modules/gabbia/lavoro.py`: copia, `claude -p` come utente separato, conto dei token durante il lavoro, modifiche salvate in `.gas_gabbia/<id>.diff` con la loro impronta. Il codice vero non cambia, niente esce dal Mac;
   - comandi solo dell'operatore: `/lavora <compito>`, `/ferma` (tiene le modifiche), `/blocca` (uccide tutto e non riparte niente), `/sblocca`; gli stessi dal terminale (`python3 gas.py lavora|ferma|blocca|sblocca`). Il modello non li ha, e `.gas_gabbia` gli è negata;
   - token di Claude dedicato in `~/.config/gas/claude_gabbia_token` (0600), lo crea l'operatore;
-  - review #1103-G BOCCIATO (quattro MEDIE, motore riscritto), #1106-G APPROVATO CON RISERVE (una MEDIA, il conto segnava da 4 a 7 volte il vero: corretta), #1107-G e #1108-G APPROVATO CON RISERVE (corrette; resta una cosmetica), #1110-G APPROVATO, #1111-G APPROVATO CON RISERVE;
+  - review #1103-G BOCCIATO (quattro MEDIE, motore riscritto), #1106-G APPROVATO CON RISERVE (una MEDIA, il conto segnava da 4 a 7 volte il vero: corretta), #1107-G e #1108-G APPROVATO CON RISERVE (corrette; resta una cosmetica), #1110-G APPROVATO, #1111-G APPROVATO CON RISERVE, #1115-G APPROVATO;
   - verifica esterna su c026c037 (issuecomment-8085286939) BOCCIATO: V-1 ALTA (CI rossa, test che passava solo da root) e V-2 MEDIA (`gas.py ferma` mancante), corrette con le basse in be30754b e 3bf8a073. Secondo giro su 076748e4 (issuecomment-8085836405) APPROVATO CON RISERVE: V-1 MEDIA solo nell'handoff, corretta.
 
   Restano:
+  - V-1 MEDIA della verifica esterna sulla #562: la base del confronto si può falsificare da dentro la gabbia, e una modifica può sparire dal diff. Corretta nella #562, da mergiare insieme;
   - V-2 BASSA della verifica esterna: se muore il processo che segue il lavoro (Terminale chiuso, spegnimento), quello che gira nella gabbia continua senza rete e `ferma` non lo vede; `blocca` sì. V-6 COSMETICA: «/sblocca non ancora» sblocca. Fetta 4;
   - R-1111G-1 BASSA (Ctrl-C nell'istante prima del lucchetto), R-1111G-2 BASSA (un test di Telegram può fermare un lavoro vero se gira in `~/Gas`), R-1111G-3 e R-1108G-1 COSMETICHE (testi) e il test mancante del `chmod` della raccolta (R-1107G-3): fetta 4;
   - requisito della fetta 5: un token codificato apposta passa il controllo sulle modifiche, quindi prima di una PR pubblica serve un altro controllo;

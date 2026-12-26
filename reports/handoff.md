@@ -29,13 +29,13 @@
 BASE = ea95cc08 (merge-base con main).
 
 ```
- .claude/agents/memoria_revisore.md |   37 +++++++++++
+ .claude/agents/memoria_revisore.md |   39 +++++++++++
  .claude/perimetro_review.txt       |    1 +
  .github/workflows/ci.yml           |    8 +++
  .gitignore                         |    5 ++
  gas.py                             |   91 ++++++++++++++++++++++++++
  modules/gabbia/__init__.py         |  648 +++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
- modules/gabbia/lavoro.py           |  759 ++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+ modules/gabbia/lavoro.py           |  762 +++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
  modules/gabbia/rete.py             |   52 +++++++++++++++
  modules/gate/gate.py               |    1 +
  modules/telegram/bot.py            |   48 ++++++++++++++
@@ -44,14 +44,14 @@ BASE = ea95cc08 (merge-base con main).
  reports/handoff.md                 | n/d
  reports/proposta_comandi_mac.md    |   76 +++++++++++++++-------
  reports/roadmap.md                 |    2 +-
- reports/stato_progetto.md          |   50 ++++++++++++++-
- reports/ultimo_report.md           |   59 +++++++++--------
+ reports/stato_progetto.md          |   51 ++++++++++++++-
+ reports/ultimo_report.md           |   61 ++++++++++--------
  scripts/gabbia/LEGGIMI.md          |  171 +++++++++++++++++++++++++++++++++++++++++++++++++
  scripts/gabbia/gabbia.sb           |   80 +++++++++++++++++++++++
  scripts/gabbia/installa.sh         |  163 ++++++++++++++++++++++++++++++++++++++++++++++
  scripts/gabbia/lancia.sh           |   44 +++++++++++++
  tests/test_unit_gabbia.py          | 1260 ++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
- tests/test_unit_gabbia_lavoro.py   |  965 ++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+ tests/test_unit_gabbia_lavoro.py   |  974 +++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
  tests/test_unit_gate.py            |    1 +
  tests/test_unit_web_proxy.py       |  241 ++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
 ```
@@ -61,6 +61,8 @@ NB: la riga di `reports/handoff.md` porta `n/d` (il suo conteggio non è misurab
 ## §3 GIT LOG --ONELINE (sessione)
 
 ```
+245f1821 fix(gabbia): la data del segno di arresto la scrive Gas, non il file system
+45dd288c docs(fine-task): #561, verdetto #1106-G vero al posto della copia del #1107-G, esito del secondo giro di verifica esterna
 076748e4 docs(fine-task): #561 dopo la verifica esterna, verdetti #1110-G e #1111-G, stato e report
 3bf8a073 fix(gabbia): punti della verifica esterna #561 — ferma dal terminale, Ctrl-C, cartella unica
 be30754b test(gabbia): la copia vecchia del test è già passata al gruppo (CI rossa da utente normale)
@@ -87,7 +89,7 @@ NB: il commit di fine-task che contiene questo file non compare in questo log, p
 
 ## §4 VERDETTO DEL REVISORE (per commit motore)
 
-Commit 54834d70 (fetta 3): review #1103-G BOCCIATO sul primo diff, mai committato; #1106-G, #1107-G e #1108-G APPROVATO CON RISERVE dopo la riscrittura. Commit be30754b (test della CI): #1110-G. Commit 3bf8a073 (punti della verifica esterna): #1111-G. La #1109-G è della fetta 4, in un'altra PR. Verdetti integrali; tolte solo le note per chi committa, che il revisore ha messo fuori dal verdetto. Le citazioni di riga si riferiscono al diff di ciascun giro.
+Commit 54834d70 (fetta 3): review #1103-G BOCCIATO sul primo diff, mai committato; #1106-G, #1107-G e #1108-G APPROVATO CON RISERVE dopo la riscrittura. Commit be30754b (test della CI): #1110-G. Commit 3bf8a073 (punti della verifica esterna): #1111-G. Commit 245f1821 (data del segno di arresto): #1115-G. La #1109-G è della fetta 4, in un'altra PR. Verdetti integrali; tolte solo le note per chi committa, che il revisore ha messo fuori dal verdetto. Le citazioni di riga si riferiscono al diff di ciascun giro.
 
 I commit della #544 e della #560 compresi nel ramo hanno i loro verdetti negli handoff di quelle PR (`git show 994f7575:reports/handoff.md` e `git show a6be0dfd:reports/handoff.md`, §4).
 
@@ -499,9 +501,39 @@ Provato con utente separato, kill e git veri, mandando il tasto da un terminale 
 
 Non ho verificato macOS: `sudo` e Seatbelt veri, il Terminale di Apple, la chiusura della finestra durante un lavoro. Non ho verificato la CI su questo diff: la dirà la run dopo il push.
 
+Review #1115-G:
+
+## VERDETTO: APPROVATO
+
+Review #1115-G, 2026-12-26. Oggetto: la data dei segni di arresto della gabbia, scritta dal codice invece che dal file system. Diff staged su 45dd288c (ramo `claude/mac-gabbia-fetta3`), 2 file, +13/−1. Lo sha256 è 396451120056a0fb5a7208cba4686ae7fd034b8588d8ae45739429f507c69307, uguale prima e dopo la review.
+
+La causa è confermata. Nel log della CI della #562 il lavoro finisce anche se `/ferma` è arrivato dopo la richiesta. Qui la data messa dal file system risultava fino a 5 ms più vecchia dell'orologio. Con la correzione il difetto non si ripresenta.
+
+### Elementi esaminati
+
+- `modules/gabbia/lavoro.py:170` — la data ora è l'orologio del codice, lo stesso di `time.time()` — rischio esaminato: un `/ferma` ancora più vecchio della richiesta — ok, 0 persi su 20.000 tentativi.
+- `modules/gabbia/lavoro.py:156` — confronto fra la data del file e l'ora della richiesta — rischio esaminato: precisione fra float e nanosecondi — ok. A parità di nanosecondo l'arrotondamento può sbagliare di 238 ns al massimo. Fra la richiesta e il segno passano almeno 13 microsecondi, circa cinquanta volte tanto.
+- `modules/gabbia/lavoro.py:198` — confronto su `PARTENZA` — rischio esaminato: lo stesso difetto — ok. Ha una tolleranza di 30 secondi, quindi pochi millisecondi non contano: a 29 s il lavoro risulta in corso, a 31 s no.
+- `modules/gabbia/lavoro.py:214` — `STOP` — ok, conta solo che il file esista, non la sua data.
+- `modules/gabbia/lavoro.py:508` — diari vecchi — ok, si misura in giorni.
+- `tests/test_unit_gabbia_lavoro.py:240` — test nuovo — rischio esaminato: un test che passa anche col difetto — ok, senza la correzione fallisce 5 volte su 5.
+
+### Prove fatte
+
+- I due test sul segno, lanciati 60 volte: sempre verdi.
+- I due file della gabbia da utente normale (uid 65534): 248 passati, 2 saltati.
+- Gabbia, telegram, sottofondo e cancello da root: 1767 passati, 2 saltati.
+- La suite del kernel non l'ho rilanciata: `gas.py` non cambia in questo diff.
+
+### Rischio escluso
+
+- **File system con date a secondo intero:** l'ho solo simulato. Un `/ferma` mandato nello stesso secondo di `/lavora` si perderebbe; un secondo `/ferma` funzionerebbe. APFS, quello del Mac, registra i nanosecondi, quindi il caso non lo riguarda.
+- **Orologio del computer spostato indietro:** resta il limite già noto da #1106-G. `/blocca` non ne dipende.
+- **macOS e CI su questo diff:** non verificati. La CI la dirà la run dopo il push.
+
 ## §5 DELTA TEST DEL MOTORE
 
-- `tests/test_unit_gabbia_lavoro.py` (nuovo): `105 passed`, da root e da utente normale.
+- `tests/test_unit_gabbia_lavoro.py` (nuovo): `106 passed`, da root e da utente normale.
 - `tests/test_unit_gabbia.py`: `140 passed, 2 skipped` (#560) → `142 passed, 2 skipped`.
 - Kernel: `=== RIEPILOGO: 1445 PASS, 0 FAIL ===`, invariato.
 - gabbia + gabbia_lavoro + web_proxy + gate + telegram + manutenzione + sottofondo + claude_cli: `2031 passed, 2 skipped`.
@@ -513,6 +545,8 @@ Non ho verificato macOS: `sudo` e Seatbelt veri, il Terminale di Apple, la chius
 Run sul ramo al momento della scrittura (`gh api repos/Gasss23/Gas/actions/runs?branch=claude/mac-gabbia-fetta3`):
 
 ```
+51905142292 verifica-bot 45dd288c completed skipped
+51905140690 CI 45dd288c completed success
 51903194488 verifica-bot 076748e4 completed skipped
 51903191005 CI 076748e4 completed success
 51901968324 verifica-bot be30754b completed skipped
@@ -526,12 +560,14 @@ Run sul ramo al momento della scrittura (`gh api repos/Gasss23/Gas/actions/runs?
 - 54834d70 (fetta 3) e c026c037 (report): `unit-suite` rossa per un test che falliva solo da utente normale (qui i test giravano da root).
 - be30754b (correzione del test): run propria, verde.
 - 3bf8a073 (punti della verifica esterna): nessuna run su questo SHA; il suo albero lo prova la run di 076748e4, dello stesso push.
-- 076748e4 (report): run propria, come nell'elenco.
-- Commit di questo giro (solo report): run non ancora disponibile alla scrittura dell'handoff.
+- 076748e4 e 45dd288c (report): run proprie, come nell'elenco.
+- 245f1821 (data del segno di arresto): nessuna run su questo SHA, viaggia nello stesso push di questo commit di report, la cui run ne prova l'albero.
+- Commit di questo giro: run non ancora disponibile alla scrittura dell'handoff.
 - Bot: non ancora lanciato. La PR è in bozza e senza etichetta `verifica` finché #544 e #560 non sono mergiate.
 
 ## §7 RISERVE APERTE
 
+- V-1 MEDIA della verifica esterna sulla #562 (https://github.com/Gasss23/Gas/pull/562#issuecomment-8086573718), sulla raccolta di questa fetta: chi lavora nella gabbia può falsificare la base del confronto e far sparire proprie modifiche dal diff. Quello che nasconde non arriva al codice vero, ma l'operatore non lo vede. Corretta nella #562: la base la manda Gas.
 - V-2 BASSA della verifica esterna su 076748e4: se il processo che segue il lavoro muore (finestra del Terminale chiusa, spegnimento), quello che gira nella gabbia continua, senza rete, e `ferma` dice che non c'è nessun lavoro; le sue modifiche le toglie il lavoro dopo, senza dirlo. `blocca` lo uccide. Fetta 4.
 - V-6 COSMETICA: su Telegram «/sblocca non ancora» sblocca lo stesso. Fetta 4.
 - R-1111G-1 BASSA: Ctrl-C nell'istante prima che il lavoro prenda il lucchetto dice «fermo» ma non ferma (un secondo Ctrl-C esce). R-1111G-2 BASSA: un test di Telegram può mandare l'arresto a un lavoro vero, se la suite gira in `~/Gas` mentre ce n'è uno. R-1111G-3 COSMETICA: motivo impreciso con Ctrl-C durante la copia. Fetta 4.
