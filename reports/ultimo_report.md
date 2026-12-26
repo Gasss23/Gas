@@ -1,33 +1,48 @@
-# Ultimo report — 2026-12-24 sera — #554 mergiata, Mac aggiornato, chiuse le note BASSE rimaste sull'invio automatico C (chat CRM)
+# Ultimo report — 2026-12-24 — Affidabilità dell'ascolto, fette (a) e (c)
 
 ## DECISIONI UMANE RICHIESTE
 
-1. **Accettazione scritta del rischio della C** (blocco del numero di sempre) prima del primo invio vero (decisione 40). Fino ad allora l'invio resta spento (`GAS_CRM_WHATSAPP_AUTO` non c'è nel `.env` del Mac: controllato).
-2. **Controllo dell'esperto** sulla frase «si sta rivelando veramente molto interessante» del testo 3 prima dell'uso (decisione 39).
-3. **Backup delle chat di WhatsApp sull'iPhone**, **permesso Accessibilità** sul Mac e **il tuo numero in `GAS_CRM_NUMERO_PROVA`** nel `.env` prima delle prove: con l'invio acceso la prova manda davvero, e solo a quel numero.
-4. **`--attendi` sì o no** (R-1092CRM-4) e **Mac da non usare durante l'invio** (R-1090CRM-1).
-5. **Clienti e consenso nel CRM**: nella lista entrano solo clienti attivi con consenso segnato, senza STOP e col numero.
-6. **Merge della PR con la riga di CLAUDE.md** (decisione 41; tocca la macchina del bot: decide l'operatore), da aprire dopo questa.
+1. Merge di questa PR: l'operatore la guarda prima del merge (richiesta di M1, 24-12).
+2. `.env` del Mac (fetta (b)): proposta corretta qui sotto. NON abbassare la soglia per primo; `GAS_VOICE_MAX_TURNI=3` lo decide l'operatore.
+3. Dopo il merge, sul Mac: `git pull` in `~/Gas`, riavvio di `com.gas.ascolto`, poi la scorciatoia del tasto in Comandi rapidi.
 
 ## Esito
 
-- **#554 mergiata** (c22b2f40) col merge autonomo esteso di CLAUDE.md §10: bot (pullrequestreview-6498920651) e quarta verifica esterna (https://github.com/Gasss23/Gas/pull/554#issuecomment-8040711997) APPROVATO CON RISERVE, solo BASSE e COSMETICHE; `verifica-bot`, `unit-suite`, `handoff-check` success; nessun conflitto; token non admin (`avviso_token_admin.sh --blocco` OK); bacheca letta da main: `FATTA`.
-- **Mac**: `git pull --ff-only` a c22b2f40 e CRM riavviato dalla chat CRM (regola 6); `modules.crm.invio` si importa, interruttore spento. In `launchctl list` `com.gas.telegram` e `com.gas.notte` hanno l'ultimo codice d'uscita 1: zona di M1, non toccati, segnalato in bacheca: `FATTA`.
-- **Ripristino e riga della lista nella stessa transazione** (R-1095CRM-1): se Invio di sicuro non è partito, la proposta torna da approvare e la riga dice perché, insieme; se non si riesce, la proposta resta «inviata» e la riga dice «non ripristinata» (mai «torna da approvare»): `FATTA`.
-- **Errori prima del tasto Invio sempre «sicuri»** (V-1 della quarta verifica esterna): nello script tutto ciò che viene prima del tasto sta in un blocco a parte; ogni errore lì (non solo i quattro riconosciuti) dice «Invio NON premuto» e la proposta torna da approvare, invece di bruciarne una a ogni rilancio. L'errore sul tasto resta sempre incerto: `FATTA`.
-- **`invio-prova` con l'invio acceso solo al tuo numero** (V-1 del bot su eccfbe8f): con l'interruttore acceso la prova manda davvero, quindi parte solo verso `GAS_CRM_NUMERO_PROVA`; a invio spento resta una bozza su qualsiasi numero (anche il finto `+39000…`). Guida e testa del modulo aggiornate: `FATTA`.
-- **Riassunto che dice «lista chiusa»** con l'errore sull'ultima riga (V-2 del bot, R-1096CRM-3): `FATTA`.
-- **Test** per WhatsApp mancante (V-2 della quarta verifica) e per gli errori prima del tasto; tolti un `tmp_path` inutile e le righe vuote in più: `FATTA`.
-- **Revisore**: review #1098-CRM (R-1098CRM-1 BASSA: se il ripristino falliva, la riga diceva «mandala dalla scheda», cosa impossibile per una proposta «inviata» → ora la nota segue lo stato vero: ancora «inviata» = premi Invio tu sulla bozza o cancellala; cambiata = cancellala e non mandarla; R-1098CRM-2 COSMETICA: 7098 nei commenti e nella guida, numero di prova sbagliato che nomina l'impostazione), #1099-CRM (solo COSMETICHE, corrette: la nota non si porta più dietro «non mandarlo a mano»; il suo testo integrale è andato perso in un riavvio del contenitore, resta la riga della sua memoria) e #1100-CRM sul diff finale, verdetti nell'handoff §4.
-- **Script di Invio compilato sul Mac** con `osacompile` (solo compilato, non eseguito): compila, e anche quello del permesso; la lettura dell'inattività (`ioreg`) funziona: `FATTA`.
+- **(a) Richiesta persa dopo la parola: il log dice sempre perché**: `FATTA`. Righe nuove nel log dell'ascolto, solo numeri: «richiesta persa dopo la parola: nessuna voce entro 5 s: … s ascoltati, di cui … s di silenzio assoluto, N blocchi sopra la soglia ma mai 3 di fila, volume max X× la soglia», lo stesso dopo un'interruzione, e «conversazione chiusa: tetto dei turni (GAS_VOICE_MAX_TURNI=…)» / «nessuna voce nella finestra».
+- **(a) Causa probabile del caso del 24-12 00:56**: `FATTA come ipotesi`. Il microfono che dà solo zeri (gli avvisi «silenzio assoluto») non consuma più l'attesa della voce (tetto 5 s in più, poi «microfono muto»). I nuovi log diranno se era questo o una voce sotto la soglia.
+- **(c) Tasto per parlare senza la parola**: `FATTA`. `launchctl kill SIGUSR1 gui/$(id -u)/com.gas.ascolto` apre una conversazione come se «Hey Jarvis» fosse stato detto; da legare a una scorciatoia di tastiera con Comandi rapidi.
+- **(b) Configurazione**: `PROPOSTA` (sotto). **(d) Trascrizioni nel log**: in una PR a parte (`claude/voce-trascrizioni-locali`).
 
-## Test
+## Proposta per il `.env` del Mac (fetta (b)), corretta dopo la verifica esterna (V-1 MEDIA)
 
-- `tests/test_unit_crm.py`: 321 passati (316 su main: 5 nuovi, 3 aggiornati). Il file intero passa anche con le variabili dell'invio esportate, compresa `GAS_CRM_NUMERO_PROVA`.
-- `tests/test_unit_kernel.py`: 1445 PASS, 0 FAIL.
+Misure del progetto (`reports/voce_simulazione_2026-11-23/risultati/sweep5.txt`, 4 fasi, verifica della voce attiva): soglia 0,6 → 1,3 falsi all'ora col parlato e 4,7 con la TV; 0,5 → 6,6 e 8,7. Abbassare la soglia allenta proprio il filtro della voce (e, se `GAS_ASCOLTO_SOGLIA_INTERRUZIONE` non è nel `.env`, anche la soglia per interrompere Gas).
 
-## Limiti dichiarati
+1. **Per prima cosa, nessuna soglia più bassa**: le «quasi sentite» vere a 0,33-0,57 fanno pensare (interpretazione, non provata) che il filtro non riconosca bene la voce dell'operatore nella stanza vera. Rifare la registrazione della verifica nella stanza e col microfono di tutti i giorni, con l'ascolto in pausa:
 
-- Comportamento reale di WhatsApp per Mac, AppleScript e `caffeinate` non provato: lo script ora compila sul Mac, ma non è mai stato eseguito. Prima della prima lista: `invio-prova` a invio spento (due volte), poi acceso sul tuo numero.
-- La quarta verifica esterna ha visto che il nome visualizzato di WhatsApp ha davanti un carattere invisibile: se System Events usasse quello, Invio non partirebbe mai (direzione sicura); si vede alla prima prova.
-- L'handoff della #554 (su main) aveva i verdetti #1090…#1093-CRM incollati due volte; questo handoff lo sostituisce.
+```
+cd ~/Gas && bash scripts/voce/pausa.sh
+```
+
+```
+cd ~/Gas && source .venv/bin/activate && python3 scripts/voce/registra_voce.py
+```
+
+```
+cd ~/Gas && bash scripts/voce/riprendi.sh
+```
+
+   Poi `diagnosi_ascolto.py` dopo un giorno.
+2. **Intanto c'è il tasto** (fetta (c)): non dipende dalle soglie; funziona solo mentre Gas aspetta la parola; da provare sul Mac prima di contarci. Attenzione: col tasto non c'è la verifica della voce, quindi dopo la pressione qualunque voce nella stanza va al server.
+3. **Solo se dopo la nuova registrazione serve ancora**: `GAS_ASCOLTO_SOGLIA_VERIFICA=0.5` per una prova di un giorno, con `GAS_ASCOLTO_SOGLIA_INTERRUZIONE=0.6` scritto esplicitamente, una variabile per volta, accettando più attivazioni false (misura: 6,6/8,7 all'ora).
+4. **`GAS_VOICE_MAX_TURNI=3` è una decisione dell'operatore**: riaccende i seguiti spenti il 10-11 per le risposte non richieste; l'audio della stanza torna al server e alla trascrizione di Groq (i filtri del seguito restano: niente strumenti, «non per me», 15 s).
+5. Modello italiano `ehi_jarvis_it`: solo dopo averne addestrato una verifica della voce sua.
+
+Review: #1066-S APPROVATO e #1067-S APPROVATO CON RISERVE (R-1067S-1 BASSA: l'ordine «tasto prima di tutto» in main non ha un test) per le note del bot e della verifica esterna su #555. #1059-S APPROVATO CON RISERVE (R-1059S-1/2 corrette), #1060-S APPROVATO; #1062-S APPROVATO CON RISERVE (R-1062S-1 MEDIA: stallo del gestore del segnale, corretta; R-1062S-2/3/4 corrette o dichiarate), #1063-S APPROVATO.
+
+Note del bot e della verifica esterna su d1b02482 chiuse in 6234332a (review #1069-S APPROVATO): tasto scartato scritto nel log, test dell'ordine del tasto in main (chiude R-1067S-1), test del microfono che finisce.
+
+Test: tests/test_unit_voce_ascolto.py 459 passed (prima 438).
+
+## Anomalie
+
+- Non provato sul Mac (microfono, launchd, Comandi rapidi): i log nuovi servono proprio a misurarlo.
