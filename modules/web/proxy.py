@@ -27,9 +27,10 @@ il proxy lascia passare SOLO i siti scritti lì, solo https (niente http in chia
 che il nome chiesto dentro il tunnel (SNI del primo messaggio TLS) sia lo stesso del CONNECT: su
 una rete di distribuzione condivisa, senza questo controllo, un tunnel verso un sito dell'elenco
 porterebbe a un sito qualunque dello stesso fornitore. Un ClientHello cifrato (ECH) si rifiuta.
-Tetti, porta e attese li decide chi lo crea. Limite dichiarato (review #1101-G): dopo il primo
-messaggio il traffico è cifrato, quindi il proxy non vede l'intestazione Host né un'altra trattativa
-TLS. Se il fornitore accetta un Host diverso dal nome TLS, quella strada resta aperta.
+Tetti, porta e attesa a tunnel aperto li decide chi lo crea; per la richiesta e per il primo
+messaggio TLS restano i 10 secondi di TIMEOUT_INATTIVITA. Limite dichiarato (review #1101-G): dopo il
+primo messaggio il traffico è cifrato, quindi il proxy non vede l'intestazione Host né un'altra
+trattativa TLS. Se il fornitore accetta un Host diverso dal nome TLS, quella strada resta aperta.
 
 Limiti dichiarati (review #585): il proxy filtra le DESTINAZIONI, non i dati. Dentro un
 tunnel verso 443 passa qualunque cosa (anche un POST cifrato) verso un host pubblico. È
@@ -40,6 +41,7 @@ Zero dipendenze esterne: solo stdlib.
 """
 from __future__ import annotations
 
+import errno
 import ipaddress
 import logging
 import os
@@ -76,6 +78,7 @@ _ECH = 0xFE0D                # estensione TLS «encrypted client hello»
 MAX_FUORI_ELENCO = 50        # siti rifiutati tenuti in memoria (modalità «solo elenco»)
 MAX_RECORD_HELLO = 32        # record TLS in cui può arrivare il primo messaggio
 MAX_ERRORI_LOG = 50          # errori di connessione scritti nel log per ogni avvio del proxy
+_IPV6 = (socket.AF_INET6, "::1")  # secondo ascolto della porta fissa: «localhost» può valere anche lì
 _NOME_INTESTAZIONE = re.compile(r"[!#$%&'*+.^_`|~0-9A-Za-z-]+")
 
 log = logging.getLogger("gas.web.proxy")
@@ -163,7 +166,8 @@ class ProxyFiltrante:
     """Uso: `with ProxyFiltrante() as p: porta = p.porta` (o avvia()/ferma()).
 
     `elenco`: solo quei siti, solo https (vedi in testa al modulo); un elenco vuoto non lascia
-    passare niente. `porta_fissa`: 127.0.0.1 su quella porta; se è occupata avvia() dà OSError."""
+    passare niente. `porta_fissa`: quella porta su 127.0.0.1 e su ::1 (il profilo della gabbia dice
+    «localhost», che può valere per tutti e due); se una delle due è occupata avvia() dà OSError."""
 
     def __init__(self, *, max_richieste: int = MAX_RICHIESTE, max_byte: int = MAX_BYTE_TOTALI,
                  durata: float = DURATA, percorso: Optional[str] = None, porta_fissa: int = 0,
@@ -184,6 +188,7 @@ class ProxyFiltrante:
         self._lock = threading.Lock()
         self._posti = threading.BoundedSemaphore(self.max_connessioni)
         self._server: Optional[socketserver.ThreadingTCPServer] = None
+        self._server_ipv6: Optional[socketserver.ThreadingTCPServer] = None
         self._aperte: set[socket.socket] = set()
         self._scadenza = 0.0
         self.porta = 0
@@ -208,6 +213,9 @@ class ProxyFiltrante:
             allow_reuse_address = bool(proxy.porta_fissa)
             request_queue_size = max(5, proxy.max_connessioni)
 
+        class _ServerTCP6(_ServerTCP):
+            address_family = _IPV6[0]
+
         if self.percorso is not None:
             # Niente umask (vale per tutto il processo, coi thread vivi): chmod subito dopo.
             # Nel frattempo connettersi chiede comunque il permesso di scrittura, che gli
@@ -217,16 +225,31 @@ class ProxyFiltrante:
         else:
             srv = _ServerTCP(("127.0.0.1", self.porta_fissa), _Gestore)
             self.porta = srv.server_address[1]
-        srv.daemon_threads = True
+            if self.porta_fissa:
+                try:
+                    self._server_ipv6 = _ServerTCP6((_IPV6[1], self.porta_fissa), _Gestore)
+                except OSError as e:
+                    # Senza IPv6 su questo computer lì non può ascoltare nessuno; ogni altro errore
+                    # (porta presa da un altro programma) vuol dire turno non ottenuto.
+                    if e.errno not in (errno.EADDRNOTAVAIL, errno.EAFNOSUPPORT):
+                        srv.server_close()
+                        raise
         self._server = srv
         self._scadenza = time.monotonic() + self.durata
-        threading.Thread(target=srv.serve_forever, kwargs={"poll_interval": 0.05},
-                         name="gas-web-proxy", daemon=True).start()
+        for s in (srv, self._server_ipv6):
+            if s is not None:
+                s.daemon_threads = True
+                threading.Thread(target=s.serve_forever, kwargs={"poll_interval": 0.05},
+                                 name="gas-web-proxy", daemon=True).start()
         return self.porta
 
     def ferma(self) -> None:
         """Ferma l'ascolto e chiude anche le connessioni e i tunnel ancora aperti (R-585-3)."""
         srv, self._server = self._server, None
+        sei, self._server_ipv6 = self._server_ipv6, None
+        if sei is not None:
+            sei.shutdown()
+            sei.server_close()
         if srv is not None:
             srv.shutdown()
             srv.server_close()
@@ -520,10 +543,13 @@ class ProxyFiltrante:
 
     def _annota(self, motivo: str) -> None:
         with self._lock:
-            if len(self.rifiuti) >= MAX_RIFIUTI:
-                return
-            self.rifiuti.append(motivo)
-        log.info("proxy web: rifiuto (%s)", motivo)
+            pieno = len(self.rifiuti) >= MAX_RIFIUTI
+            if not pieno:
+                self.rifiuti.append(motivo)
+        # Il tetto alle righe vale solo per la gabbia (R-1101G-4): lì il codice non è fidato e le
+        # richieste sono molte. Per il browser si scrive sempre, come prima.
+        if not pieno or self.elenco is None:
+            log.info("proxy web: rifiuto (%s)", motivo)
 
     def _annota_errore(self, nome: str) -> None:
         """R-1101G-4: chi usa il proxy non può riempire il log di Gas a forza di connessioni rotte."""

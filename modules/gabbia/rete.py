@@ -1,8 +1,8 @@
 """Rete filtrata della gabbia (fetta 2b, decisione 3 dell'operatore del 20-12, §8 di
 `reports/proposta_comandi_mac.md`): solo GitHub, registri dei pacchetti e documentazione.
 
-Dentro la gabbia il profilo Seatbelt lascia uscire solo verso 127.0.0.1:`PORTA`. Lì ascolta un
-`ProxyFiltrante` in modalità «solo elenco», tenuto dal kernel fuori dalla gabbia: guarda il nome
+Dentro la gabbia il profilo Seatbelt lascia uscire solo verso «localhost» sulla `PORTA` (127.0.0.1
+e forse ::1). Lì ascolta un `ProxyFiltrante` in modalità «solo elenco», su tutti e due, tenuto dal kernel fuori dalla gabbia: guarda il nome
 del sito, lo risolve lui e rifiuta tutto il resto. La porta è fissa e scritta nel profilo di root,
 quindi serve anche da turno: chi non la ottiene trova un lavoro (o una sonda) già in corso.
 
