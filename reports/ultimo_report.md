@@ -38,7 +38,7 @@ Review:
 
 Test:
 - `tests/test_unit_gabbia.py`: 140 passed, 2 skipped (shellcheck assente; un test salta da root). Prima: 64 passed, 2 skipped.
-- `tests/test_unit_web_proxy.py`: 106 passed. Prima: 72.
+- `tests/test_unit_web_proxy.py`: 107 passed. Prima: 72.
 - Kernel: 1445 PASS, 0 FAIL.
 - gabbia + web_proxy + web_leggi + manutenzione + handoff_check + dotenv: `863 passed, 3 skipped`.
 

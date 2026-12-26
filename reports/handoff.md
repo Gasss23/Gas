@@ -348,7 +348,7 @@ Il diff chiude i punti S-2, S-3, S-4, S-5 e S-6 del secondo passaggio di M1 sull
 ## §5 DELTA TEST DEL MOTORE
 
 - `tests/test_unit_gabbia.py`: `64 passed, 2 skipped` (#544) → `140 passed, 2 skipped` (shellcheck non installato; un test salta da root, e il container gira da root).
-- `tests/test_unit_web_proxy.py`: `72 passed` → `106 passed`. I 72 di prima non sono cambiati.
+- `tests/test_unit_web_proxy.py`: `72 passed` → `107 passed`. I 72 di prima non sono cambiati.
 - Kernel: `=== RIEPILOGO: 1445 PASS, 0 FAIL ===`, invariato.
 - gabbia + web_proxy + web_leggi + manutenzione + handoff_check + dotenv: `863 passed, 3 skipped`.
 - Prova vera nel cloud, col proxy della gabbia davanti a Internet: `curl`, `pip download six` e `git clone` di questo repo riusciti; `https://example.com/` 403 «sito fuori elenco»; tunnel verso `pypi.org` con un altro nome dentro chiuso dal proxy.
