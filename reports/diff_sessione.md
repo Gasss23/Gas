@@ -1,17 +1,17 @@
-# Diff di sessione — 2026-12-26 — comandi sul Mac, fetta 2b (PR #560)
+# Diff di sessione — 2026-12-26 — comandi sul Mac, fetta 3 (PR #561)
 
-File toccati da questa fetta (il ramo contiene anche la #544, su cui è costruita):
+File toccati da questa fetta (il ramo contiene anche la #544 e la #560, su cui è costruita):
 
-- `modules/web/proxy.py`: modalità «solo elenco» con controllo del nome TLS, porta fissa, tetti e attese scelti da chi crea il proxy. Senza elenco il proxy del browser filtra come prima; cambiano solo la coda d'ascolto e un tetto alle righe di errore nel log.
-- `modules/gabbia/rete.py` (nuovo): elenco dei siti, porta e tetti della gabbia.
-- `modules/gabbia/__init__.py`: comando costruito col lanciatore, in una sessione nuova; sonda con turno, tempo massimo, pulizia dei resti, prova della rete, delle cartelle vietate e del terminale; «non provata» solo se un comando non risponde.
-- `scripts/gabbia/lancia.sh` (nuovo): lanciatore di root, unico programma permesso dalla regola sudo oltre al kill.
-- `scripts/gabbia/gabbia.sb`: rete aperta solo verso la porta del proxy; vietati `/private/var/folders`, `/Library/Application Support`, le configurazioni di Homebrew (tranne i certificati) e `/dev/tty`.
-- `scripts/gabbia/installa.sh`: installa il lanciatore, regola sudo nuova, nome dell'utente separato solo con «_» davanti.
-- `scripts/gabbia/LEGGIMI.md`: prova senza password, rete, elenco delle prove.
-- `gas.py`: riga «Gabbia Mac» del doctor, confronto anche del lanciatore; FAIL per una gabbia installata con un difetto.
-- `tests/test_unit_gabbia.py`, `tests/test_unit_web_proxy.py`: test nuovi.
-- `reports/proposta_comandi_mac.md`: fetta 2b, elenco dei siti da confermare.
+- `modules/gabbia/lavoro.py` (nuovo): un lavoro di sviluppo nella gabbia, dalla copia al diff; arresto, conto dei token, pulizia.
+- `modules/gabbia/__init__.py`: tre riserve basse della sonda (#1105-G).
+- `gas.py`: comandi `lavora`, `blocca` e `sblocca` dal terminale; `.gas_gabbia` negata al modello.
+- `modules/gate/gate.py`: `.gas_gabbia` al livello 3 del cancello.
+- `modules/telegram/bot.py`: `/lavora`, `/blocca`, `/sblocca`; `/ferma` ferma anche il lavoro nella gabbia.
+- `scripts/gabbia/LEGGIMI.md`: token, uso, arresto.
+- `.github/workflows/ci.yml`: la suite della gabbia comprende il file nuovo.
+- `.gitignore`: `.gas_gabbia/`.
+- `tests/test_unit_gabbia_lavoro.py` (nuovo), `tests/test_unit_gabbia.py`, `tests/test_unit_gate.py`: test.
+- `reports/proposta_comandi_mac.md`: §4 (file STOP, `/ferma` e `/blocca`), §7 e §8 (token).
 - `reports/stato_progetto.md`, `reports/roadmap.md`: stato della fetta.
 - `.claude/agents/memoria_revisore.md`: righe delle review della fetta.
 - `reports/ultimo_report.md`, `reports/handoff.md`, `reports/diff_sessione.md`: report di fine task.

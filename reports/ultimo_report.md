@@ -1,49 +1,34 @@
-# Ultimo report — 2026-12-26 — comandi sul Mac, fetta 2b: rete filtrata per elenco (PR #560)
+# Ultimo report — 2026-12-26 — comandi sul Mac, fetta 3: Gas lavora sul proprio codice nella gabbia (PR #561)
 
 ## DECISIONI UMANE RICHIESTE
 
-1. Merge della PR #560, dopo la #544 su cui è costruita. Fetta di sicurezza che tocca `scripts/`: `verifica-bot` sarà neutral, quindi decide l'operatore (CLAUDE.md §10), dopo il secondo passaggio di M1.
-2. Conferma dell'elenco dei siti che Gas può raggiungere dalla gabbia (`reports/proposta_comandi_mac.md` §8, «elenco proposto dalla fetta 2b»).
-3. Sul Mac: `scripts/gabbia/installa.sh` va lanciato solo dopo il merge di questa PR, così la password dell'amministratore serve una volta sola. Lo esegue M1.
+1. Merge della PR #561, dopo la #544 e la #560 su cui è costruita. Fetta di sicurezza che tocca `scripts/` e `.github/`: `verifica-bot` sarà neutral, quindi decide l'operatore (CLAUDE.md §10), dopo il secondo passaggio di M1.
+2. Tetto di un lavoro. Il conto usa il tetto di oggi del cervello forte (`GAS_CLAUDE_CLI_TETTO_USD`, 5,75 $ equivalenti se non impostato). Un lavoro medio ne usa circa 2,3 (stima del revisore: 60 richieste con 60.000 token riletti ciascuna): in un giorno ce ne stanno due, poi il forte si ferma anche per la chat fino al giorno dopo. Raccomandazione: alzarlo quando si accende la gabbia, partendo dal 20% settimanale della decisione 4 calcolato sull'uso vero.
+3. Il token di Claude per la gabbia lo crea l'operatore (passi in `scripts/gabbia/LEGGIMI.md`). Prima va guardato nelle impostazioni dell'account come si revoca un singolo token: la documentazione ufficiale non lo dice.
 
 ## Esito
 
-- **Rete filtrata per elenco** (decisione 3 dell'operatore, V-1 del bot sulla #534): `FATTA`.
-  - Il proxy che c'era ha una modalità «solo elenco» con tetti suoi. Lascia passare solo nomi esatti, solo in https; un sito fuori elenco è rifiutato prima del DNS.
-  - In più controlla il nome chiesto dentro il tunnel (SNI). Senza questo controllo un sito dell'elenco ospitato su una rete condivisa aprirebbe la strada a qualunque altro sito dello stesso fornitore.
-  - Il profilo Seatbelt apre solo la porta del proxy, 47821 su questo computer.
-  - Prova vera nel cloud: `curl`, `pip download` e `git clone` passano; `example.com` riceve 403; il tunnel con un nome diverso viene chiuso.
-- **S-2** (secondo passaggio di M1 sulla #544): `FATTA`. La regola sudo permette solo il lanciatore di root, che scrive lui profilo, parametri, ambiente e cartella di partenza.
-- **Secondo passaggio di M1 del 26-12 sulla #544** (https://github.com/Gasss23/Gas/pull/544#issuecomment-8082542379): `FATTA`. Le sue sigle S-1..S-6 sono diverse da quelle del 22-12, e la prima versione di questo report le aveva confuse (V-1 MEDIA della verifica esterna, https://github.com/Gasss23/Gas/pull/560#issuecomment-8083354896).
-  - S-1: niente più `*` nella regola sudo (lanciatore di root).
-  - S-2: comandi dalla cartella della copia, in una sessione nuova; `/dev/tty` vietato e provato.
-  - S-3: `_gasprove` fuori da `admin`, `staff` e `wheel`; nome dell'utente separato solo con «_» davanti.
-  - S-4: vietati `/Library/Application Support` e le cartelle `etc` e `var` di Homebrew, tranne i certificati pubblici.
-  - S-5: il doctor dà FAIL se la gabbia installata ha un difetto; «non provata» (porta occupata, comando senza risposta) resta un avviso.
-  - S-6: prove su `/Volumes`, portachiavi, le altre cartelle vietate e il volume dati.
-- **Turno della gabbia**: `FATTA`. La sonda prende la porta del proxy prima di tutto; se è occupata non lancia niente, nemmeno il kill.
-- **Note basse sulla sonda** lasciate aperte dalla #544: `FATTE`.
-  - Tempo massimo complessivo (80 s con la pulizia, sotto i 120 s di `stato_gas`), con un tempo massimo che vale anche per `sudo`.
-  - Resti di una sonda interrotta tolti dalla successiva; mai le copie di lavoro.
-  - Controlli positivi per `ln` e per il volume dati; cartella di partenza; gruppi vietati per `_gasprove`.
-  - `/private/var/folders` vietata; riferimento accanto al codice, non nella cartella da cui si lancia il doctor.
-- **LEGGIMI**: `FATTA`. C'è una prova del profilo senza password, da lanciare prima di installare.
-- **Fetta 3** (`claude -p` nella copia): `DEFERITA — prossima fetta, in preparazione`.
+- **Lavoro nella gabbia** (decisione 9, strada B): `FATTA`. `/lavora <compito>` da Telegram, o `python3 gas.py lavora` dal terminale: Gas fa una copia del proprio codice, ci lancia dentro `claude -p` come utente separato e alla fine salva le modifiche sul Mac con la loro impronta. Il codice vero non cambia e niente esce dal Mac.
+- **Arresto** (decisione 5): `FATTA` per Telegram e terminale. `/ferma` ferma il lavoro e tiene le modifiche; `/blocca` uccide subito tutto e non fa ripartire niente fino a `/sblocca`. «Fermati» a voce: `DEFERITA — fetta 4`.
+- **Tetti** (decisione 4): `FATTA`. Arresto dopo un'ora senza output; conto dei token letto mentre il lavoro va avanti, sommato a quello del cervello forte.
+- **Token dedicato**: `FATTA`. Passa dall'ingresso del comando, mai dagli argomenti; coperto nella risposta e nel diario; modifiche che lo contengono scartate.
+- **Riserve basse della #1105-G sulla sonda** (#560): `FATTE`.
+- **Invio delle modifiche all'operatore**: `DEFERITA — fetta 4`. **Token di Gas e PR aperta da Gas**: `DEFERITA — fetta 5`.
 
-Review: 
-- #1101-G: APPROVATO CON RISERVE, sei basse e una cosmetica. Prima del commit ne ho chiuse cinque; una (kill di un `sudo` appeso) è dichiarata nel codice; la cosmetica è chiusa in gran parte.
-- #1102-G, sullo stesso commit dopo le correzioni: APPROVATO CON RISERVE. Una bassa e una cosmetica, chiuse in questo giro.
-- #1104-G, sulle correzioni dei punti di M1: APPROVATO CON RISERVE. Una MEDIA (la sonda confondeva «non provata» e «bucata»), tre basse e una cosmetica, corrette prima del commit.
-- #1105-G, dopo le correzioni: APPROVATO CON RISERVE. Una bassa e due cosmetiche, da chiudere nella fetta 3; nello stato.
+Review:
+- #1103-G: BOCCIATO, quattro MEDIE. Il motore è stato riscritto.
+- #1106-G: APPROVATO CON RISERVE. Una MEDIA (il conto segnava da 4 a 7 volte il costo vero, perché usava il prezzo prudente di riserva) e sei basse, corrette prima del commit. Il listino nuovo è quello ufficiale, controllato anche con il programma `claude` vero.
+- #1107-G: APPROVATO CON RISERVE. Una bassa e due cosmetiche, corrette prima del commit.
+- #1108-G: APPROVATO CON RISERVE. Una cosmetica (testi), per la fetta 4.
 
 Test:
-- `tests/test_unit_gabbia.py`: 140 passed, 2 skipped (shellcheck assente; un test salta da root). Prima: 64 passed, 2 skipped.
-- `tests/test_unit_web_proxy.py`: 106 passed. Prima: 72.
+- `tests/test_unit_gabbia_lavoro.py` (nuovo): 101 passed. Veri: git, copia, proxy, processi. Finti: `sudo`, Seatbelt e `claude`.
+- `tests/test_unit_gabbia.py`: 142 passed, 2 skipped.
 - Kernel: 1445 PASS, 0 FAIL.
-- gabbia + web_proxy + web_leggi + manutenzione + handoff_check + dotenv: `863 passed, 3 skipped`.
+- 94 mutanti miei sul codice nuovo: 93 uccisi, vivo solo `--no-ext-diff` (equivalente); altri del revisore nei verdetti.
+- Giro intero col programma `claude` vero e un token finto: arriva al servizio attraverso il proxy, riceve «token non valido» e non lascia niente in giro.
 
 ## Anomalie
 
-- La #544, su cui questa PR è costruita, era stata bocciata dal bot su 0b604d82 per `reports/stato_progetto.md` unito male. Corretta in 7874f794 (solo report): CI verde, bot APPROVATO CON RISERVE con sole BASSE, neutral. Finché la #544 non è mergiata, la #560 resta in bozza e senza etichetta `verifica`; poi va riallineata a main e questi report rigenerati.
-- Il comportamento su macOS non si può provare da qui: lo dirà la sonda del doctor dopo l'installazione.
-- Da questa sessione non riesco a scrivere a M1: il sistema blocca i messaggi verso una sessione collegata al Mac. Gli aggiornamenti passano dall'operatore.
+- La PR è costruita sopra la #560, a sua volta sopra la #544: finché non sono mergiate resta in bozza e senza etichetta `verifica`.
+- Il comportamento su macOS (Seatbelt, `sudo`, il git di Apple dentro il profilo) non si può provare da qui.
