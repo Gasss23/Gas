@@ -1871,7 +1871,8 @@ def avanzamento(root: Path, annunciati: Optional[list] = None) -> str:
     passi. Mai eccezioni (§9)."""
     try:
         frasi: List[str] = []
-        if _nella_gabbia():
+        gabbia = _nella_gabbia()
+        if gabbia:
             frasi.append("C'è un lavoro in corso sul mio codice, nella gabbia.")
         corrente = attivo(root)
         ident = str((corrente or {}).get("id") or "")
@@ -1890,7 +1891,8 @@ def avanzamento(root: Path, annunciati: Optional[list] = None) -> str:
                              if falliti else "") + ".")
             frasi.append(frase)
         else:
-            frasi.append("Non sto lavorando a nessun compito in sottofondo.")
+            frasi.append("Nessun altro compito in corso." if gabbia else
+                         "Non sto lavorando a nessun compito in sottofondo.")
             gia = {str(j.get("id")) for j in (annunciati or []) if isinstance(j, dict)}
             ultimo = None
             limite = time.time() - 24 * 3600

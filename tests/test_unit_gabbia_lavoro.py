@@ -330,31 +330,67 @@ def test_raccolta_con_un_sotto_repo_vuoto(mondo):
     assert e.ok and b"+due" in e.diff.read_bytes() and b"prova/f.txt" in e.diff.read_bytes()
 
 
-@pytest.mark.parametrize("prima, dopo", [
-    ("git add -A", "false"),
-    ("git add -A", "echo 'warning: could not open directory' >&2; git add -A"),
-    ("git add -A", "echo 'sub/t.py: Permission denied' >&2; git add -A"),
-    ("/usr/bin/find .", "/usr/bin/find . ./cartella-che-non-si-apre"),
+@pytest.mark.parametrize("dopo, detto", [
+    ("echo 'warning: could not open directory' >&2; git add -A --ignore-errors", "could not open directory"),
+    ("echo 'sub/t.py: Permission denied' >&2; git add -A --ignore-errors", "sub/t.py: Permission denied"),
+    ("git add -A --ignore-errors; false", "qualcosa non si legge, codice 1"),       # nessuna riga, ma non è andata
 ])
-def test_raccolta_che_non_vede_tutto(mondo, monkeypatch, prima, dopo):
+def test_raccolta_che_non_vede_tutto(mondo, monkeypatch, dopo, detto):
     """V-1 del secondo giro di verifica esterna #562: per git una cartella che non si apre è solo un avviso, e
-    le modifiche lì dentro sparirebbero. Qualunque lamentela ferma la raccolta, e viene detto."""
+    le modifiche lì dentro sparirebbero in silenzio. V-1 del terzo: quello che si legge non si butta."""
+    prima = "git add -A --ignore-errors"
     assert lavoro.RACCOGLI.count(prima) == 1
-    dopo = "{ " + dopo + "; }" if "add" in prima else dopo
+    monkeypatch.setattr(lavoro, "RACCOGLI", lavoro.RACCOGLI.replace(prima, "{ " + dopo + "; }"))
+    e, _ = mondo.corri("echo due >> a.py; fine ok\n")
+    assert not e.ok and e.incompleto and e.file == ["a.py"] and detto in e.lamentela, e
+    righe = lavoro.racconta(e).split("\n")
+    assert righe[0] == ("⚠️ Lavoro nella gabbia da controllare: finito, ma le modifiche possono essere incomplete: "
+                        "git non ha letto bene tutta la copia.")
+    assert f"Cosa ha scritto git (testo che viene dalla gabbia): «{e.lamentela}»" in righe[1:]
+
+
+@pytest.mark.parametrize("prima, dopo, detto", [
+    ("/usr/bin/find .", "/usr/bin/find . ./cartella-che-non-si-apre", "cartella-che-non-si-apre"),
+    ("-exec rm -rf {} +", "-exec false {} +", "qualcosa non si legge, codice 0"),     # nessuna riga
+])
+def test_raccolta_se_find_si_lamenta(mondo, monkeypatch, prima, dopo, detto):
+    """Anche qui il lavoro non si butta: si dice che può mancare qualcosa."""
+    assert lavoro.RACCOGLI.count(prima) == 1
     monkeypatch.setattr(lavoro, "RACCOGLI", lavoro.RACCOGLI.replace(prima, dopo))
     e, _ = mondo.corri("echo due >> a.py; fine ok\n")
-    assert not e.ok and "tutti i file della copia, o il disco è pieno" in e.motivo and e.diff is None
+    assert not e.ok and e.incompleto and e.file == ["a.py"] and detto in e.lamentela, e
+
+
+def test_un_sotto_repo_rimasto_non_nasconde_i_suoi_file_in_silenzio(mondo, monkeypatch):
+    """Se il suo `.git` non si riesce a togliere, git registra solo un rimando: si deve sapere."""
+    monkeypatch.setattr(lavoro, "RACCOGLI", lavoro.RACCOGLI.replace("-exec rm -rf {} +", "-exec true {} +"))
+    e, _ = mondo.corri("echo due >> a.py; for r in con vuoto; do mkdir $r; echo x > $r/nuovo.py; git init -q $r; done; "
+                       "git -C con add -A; git -C con -c user.name=x -c user.email=x@x commit -qm x; fine ok\n")
+    assert not e.ok and e.incompleto and "a.py" in e.file, e
+    assert "con" in e.lamentela and "vuoto" in e.lamentela and "con/nuovo.py" not in e.file
+
+
+@pytest.mark.parametrize("innocuo", [
+    "printf '!foo text\\n' > .gitattributes", "ln -s a.py .gitignore",
+    "{ head -c 3000 /dev/zero | tr '\\0' x; echo; } > .gitattributes",
+])
+def test_un_avviso_innocuo_di_git_non_butta_il_lavoro(mondo, innocuo):
+    """V-1 del terzo giro di verifica esterna #562, col git vero: il lavoro è già pagato."""
+    e, _ = mondo.corri(f"echo due >> a.py; {innocuo}; fine ok\n")
+    assert e.diff is not None and "a.py" in e.file and b"+due" in e.diff.read_bytes()
+    assert e.incompleto is bool(e.lamentela) and e.ok is not e.incompleto
 
 
 def test_raccolta_dice_di_cosa_si_lamenta_git(mondo, monkeypatch):
     """R-1118G-2, col testo reso innocuo: viene dalla gabbia."""
-    monkeypatch.setattr(lavoro, "RACCOGLI", lavoro.RACCOGLI.replace("git add -A", (
-        "{ printf 'warning: \\033[2J\\342\\200\\256%s\\nriga' \"$T\" >&2; git add -A; }")))
+    monkeypatch.setattr(lavoro, "RACCOGLI", lavoro.RACCOGLI.replace("git add -A --ignore-errors", (
+        "{ printf 'warning: \\033[2J\\342\\200\\256%s\\nerror: riga' \"$T\" >&2; git add -A; }")))
     e, _ = mondo.corri("echo due >> a.py; fine ok\n")
-    assert e.motivo.endswith("o il disco è pieno: «warning:  [2J [token] riga»)"), e.motivo
+    assert e.lamentela == "warning:  [2J [token] error: riga" and e.file == ["a.py"], e
     monkeypatch.setattr(lavoro, "RACCOGLI", lavoro.RACCOGLI.replace("warning: ", "warning: " + "x" * 180))
     e, _ = mondo.corri("fine ok\n")                              # il taglio non lascia un pezzo di token
-    assert SEGRETO[:6] not in e.motivo and len(e.motivo) < 400
+    assert SEGRETO[:6] not in e.lamentela and len(e.lamentela) == 200
+    assert "Nessuna modifica salvata" in lavoro.racconta(e) and "da controllare" in lavoro.racconta(e)
 
 
 def test_raccolta_con_un_git_rumoroso(mondo, monkeypatch):
@@ -362,7 +398,7 @@ def test_raccolta_con_un_git_rumoroso(mondo, monkeypatch):
     rumore = ("{ echo 'git: warning: confstr() failed with code 5: no path of DARWIN_USER_TEMP_DIR' >&2; "
               "echo 'git: error: could not create cache file (errno=Operation not permitted)' >&2; "
               "git add -A; }")
-    monkeypatch.setattr(lavoro, "RACCOGLI", lavoro.RACCOGLI.replace("git add -A", rumore))
+    monkeypatch.setattr(lavoro, "RACCOGLI", lavoro.RACCOGLI.replace("git add -A --ignore-errors", rumore))
     e, _ = mondo.corri("echo due >> a.py; fine ok\n")
     assert e.ok and e.file == ["a.py"], e
 
@@ -371,8 +407,10 @@ def test_raccolta_con_un_git_rumoroso(mondo, monkeypatch):
 def test_raccolta_con_una_cartella_che_resta_chiusa(mondo, monkeypatch):
     """Lo stesso con una cartella chiusa davvero (sul Mac: `chflags uchg` o una regola di accesso)."""
     monkeypatch.setattr(lavoro, "RACCOGLI", lavoro.RACCOGLI.replace("chmod -R u+rwX .; ", ""))
-    e, _ = mondo.corri("echo due >> a.py; mkdir d; echo x > d/nuovo.py; chmod 000 d; fine ok\n")
-    assert not e.ok and e.diff is None and "tutti i file" in e.motivo
+    e, _ = mondo.corri("echo due >> a.py; mkdir d; echo x > d/nuovo.py; echo x > chiuso.py; "
+                       "chmod 000 d chiuso.py; echo x > z.py; fine ok\n")
+    assert not e.ok and e.incompleto and e.file == ["a.py", "z.py"], e     # il resto non si perde
+    assert "d/" in e.lamentela and "chiuso.py" in e.lamentela
 
 
 def test_raccolta_con_file_senza_permessi(mondo):
@@ -940,7 +978,7 @@ def test_blocca_e_sblocca(mondo, monkeypatch):
     ok, testo = lavoro.blocca(mondo.root)
     assert ok and "bloccata" in testo and uccisi == [1]
     assert lavoro.blocca(mondo.root)[0]                          # due volte: niente errori
-    assert "bloccata" in lavoro.avvia(mondo.root, "x")           # /lavora non lancia niente
+    assert "bloccata" in lavoro.avvia(mondo.root, "x", 7)        # /lavora non lancia niente
     assert lavoro.sblocca(mondo.root)[0] and not lavoro._segno(mondo.root, lavoro.STOP)
     assert lavoro.sblocca(mondo.root)[0]
 
@@ -981,12 +1019,12 @@ def test_avvia_passa_il_compito_dall_ingresso(mondo, monkeypatch):
             return 0
     monkeypatch.setattr(lavoro.subprocess, "Popen", _P)
     prima = time.time()
-    assert "Ricevuto" in lavoro.avvia(mondo.root, "compito segreto")
+    assert "Ricevuto" in lavoro.avvia(mondo.root, "compito segreto", 7)
     assert lanci[0].argv[1:] == [str(gabbia.RADICE / "gas.py"), "lavora", "--ingresso"]
     assert lanci[0].k["start_new_session"] is True and lanci[0].k["cwd"] == str(mondo.root)
     dati = json.loads(os.read(lanci[0].lettura, 1000))
-    assert dati["compito"] == "compito segreto" and prima <= dati["chiesto"] <= time.time()
-    assert "già un lavoro" in lavoro.avvia(mondo.root, "altro") and len(lanci) == 1
+    assert dati["compito"] == "compito segreto" and dati["chi"] == 7 and prima <= dati["chiesto"] <= time.time()
+    assert "già un lavoro" in lavoro.avvia(mondo.root, "altro", 7) and len(lanci) == 1
 
 
 def test_racconta_non_vende_per_fatto_quello_che_non_e_provato(tmp_path):
@@ -1031,7 +1069,7 @@ def chat(tmp_path, monkeypatch):
     monkeypatch.setattr(bot, "_send_text", lambda base, chat_id, testo: detti.append(testo))
     for nome in ("blocca", "sblocca"):
         monkeypatch.setattr(lavoro, nome, lambda root, n=nome: chiamate.append((n, root)) or (True, n))
-    monkeypatch.setattr(lavoro, "avvia", lambda root, c: chiamate.append(("lavora", root, c)) or "partito")
+    monkeypatch.setattr(lavoro, "avvia", lambda root, c, chi: chiamate.append(("lavora", root, c, chi)) or "partito")
 
     class _Kernel:
         root = tmp_path
@@ -1042,7 +1080,7 @@ def chat(tmp_path, monkeypatch):
     def manda(testo, da=7, modificato=False, **extra):
         msg = {"message_id": 1, "chat": {"id": 7, "type": "private"}, "from": {"id": da}, "text": testo, **extra}
         bot._handle_update("http://finto", {"update_id": 1, ("edited_message" if modificato else "message"): msg},
-                           {7}, _Kernel())
+                           {7, -5}, _Kernel())
     return SimpleNamespace(manda=manda, detti=detti, chiamate=chiamate, root=tmp_path, bot=bot)
 
 
@@ -1052,11 +1090,17 @@ def test_comandi_da_telegram_solo_dell_operatore(chat):
     chat.manda("/sblocca")
     radice = lavoro.RADICE                                       # quella di gas.py, non quella del kernel
     assert RADICE_VERA == ROOT and radice != chat.root.resolve()
-    assert chat.chiamate == [("lavora", radice, "correggi il doctor"), ("blocca", radice), ("sblocca", radice)]
+    assert chat.chiamate == [("lavora", radice, "correggi il doctor", 7), ("blocca", radice), ("sblocca", radice)]
     assert chat.detti == ["partito", "blocca", "sblocca"]
     chat.manda("/lavora")
     chat.manda("/lavora " + "x" * (lavoro.COMPITO_MAX + 1))
     assert "Uso:" in chat.detti[-2] and "troppo lungo" in chat.detti[-1] and len(chat.chiamate) == 3
+
+
+def test_chiesto_da_un_gruppo_si_risponde_a_chi_ha_chiesto(chat):
+    """V-2 del terzo giro di verifica esterna #562: il codice non va nel gruppo né agli altri ID ammessi."""
+    chat.manda("/lavora correggi", chat={"id": -5, "type": "group"})
+    assert chat.chiamate == [("lavora", lavoro.RADICE, "correggi", 7)] and chat.detti == ["partito"]
 
 
 @pytest.mark.parametrize("extra", [
@@ -1120,8 +1164,9 @@ def test_lavora_cmd_solo_opus_e_conto_del_forte(tmp_path, monkeypatch, capsys):
 
 
 @pytest.mark.parametrize("ingresso, atteso", [
-    ({"compito": "correggi", "chiesto": 12.5}, ("correggi", 12.5)), ({"compito": "  ", "chiesto": 1}, None),
-    ({"compito": "x"}, None), (["x"], None), ("x", None), (None, None),
+    ({"compito": "correggi", "chiesto": 12.5, "chi": 7}, ("correggi", 12.5)),
+    ({"compito": "  ", "chiesto": 1, "chi": 7}, None), ({"compito": "x", "chiesto": 1}, None),
+    ({"compito": "x", "chi": 7}, None), (["x"], None), ("x", None), (None, None),
 ])
 def test_lavora_da_telegram(tmp_path, monkeypatch, ingresso, atteso):
     import io
@@ -1129,7 +1174,7 @@ def test_lavora_da_telegram(tmp_path, monkeypatch, ingresso, atteso):
     gas, visto = _senza_kernel(monkeypatch, lavoro.Esito(False, "x", "g-1", "\u202e" + "y" * 5000,
                                                          fuori_elenco=["male.example"]), tmp_path)
     avvisi = []
-    monkeypatch.setattr(bot, "invia_notifica", lambda testo: avvisi.append(testo) or (True, ""))
+    monkeypatch.setattr(bot, "invia_notifica", lambda testo, solo: avvisi.append(testo) or (solo == 7, ""))
     grezzo = b"{" if ingresso is None else json.dumps(ingresso).encode("utf-8")
     monkeypatch.setattr(sys, "stdin", SimpleNamespace(buffer=io.BytesIO(grezzo)))
     codice = gas.lavora_cmd(["--ingresso"])
@@ -1143,7 +1188,7 @@ def test_lavora_da_telegram(tmp_path, monkeypatch, ingresso, atteso):
 
 @pytest.mark.parametrize("arriva", [True, False])
 def test_modifiche_mandate_all_operatore(tmp_path, monkeypatch, capsys, arriva):
-    """Fetta 4: le modifiche di un lavoro chiesto da Telegram arrivano nella stessa chat, byte per byte."""
+    """Fetta 4: le modifiche di un lavoro chiesto da Telegram arrivano a chi l'ha chiesto, byte per byte."""
     import io
     from modules.telegram import bot
     diff = tmp_path / "g-1.diff"
@@ -1152,11 +1197,11 @@ def test_modifiche_mandate_all_operatore(tmp_path, monkeypatch, capsys, arriva):
                          ["a\u202eb\nc.py", "l" * 300])
     gas, _ = _senza_kernel(monkeypatch, esito, tmp_path)
     avvisi, file = [], []
-    monkeypatch.setattr(bot, "invia_notifica", lambda testo: avvisi.append(testo) or (True, ""))
-    monkeypatch.setattr(bot, "invia_documento", lambda dati, nome: file.append((dati, nome)) or (arriva, "x"))
-    monkeypatch.setattr(sys, "stdin", SimpleNamespace(buffer=io.BytesIO(b'{"compito": "x", "chiesto": 1}')))
+    monkeypatch.setattr(bot, "invia_notifica", lambda testo, solo: avvisi.append(testo) or (solo == 7, ""))
+    monkeypatch.setattr(bot, "invia_documento", lambda dati, nome, chi: file.append((dati, nome, chi)) or (arriva, "x"))
+    monkeypatch.setattr(sys, "stdin", SimpleNamespace(buffer=io.BytesIO(b'{"compito": "x", "chiesto": 1, "chi": 7}')))
     assert gas.lavora_cmd(["--ingresso"]) == 0
-    assert file == [(diff.read_bytes(), "g-1.diff")]
+    assert file == [(diff.read_bytes(), "g-1.diff", 7)]
     assert "l" * 90 in avvisi[0] and "l" * 101 not in avvisi[0]  # nomi corti: non spingono via gli avvisi
     assert "a<U+202E>b<U+000A>c.py" in avvisi[0] and len(avvisi) == (1 if arriva else 2)
     if not arriva:
@@ -1164,9 +1209,32 @@ def test_modifiche_mandate_all_operatore(tmp_path, monkeypatch, capsys, arriva):
     assert gas.lavora_cmd(["x"]) == 0 and len(file) == 1         # dal terminale non esce niente
     diff.write_bytes(b"cambiato dopo")                           # non è più quello dell'impronta
     for _ in range(2):
-        monkeypatch.setattr(sys, "stdin", SimpleNamespace(buffer=io.BytesIO(b'{"compito": "x", "chiesto": 1}')))
+        monkeypatch.setattr(sys, "stdin", SimpleNamespace(buffer=io.BytesIO(b'{"compito": "x", "chiesto": 1, "chi": 7}')))
         assert gas.lavora_cmd(["--ingresso"]) == 0 and len(file) == 1 and "Non riesco" in avvisi.pop()
         diff.unlink(missing_ok=True)                             # e poi sparito: detto, mai un crash
+
+
+def test_esito_a_chi_non_ha_la_chat_privata(tmp_path, monkeypatch):
+    """Chi chiede da un gruppo e non ha mai scritto al bot in privato: gli altri sanno solo che è finito."""
+    import io
+    from modules.telegram import bot
+    gas, _ = _senza_kernel(monkeypatch, lavoro.Esito(True, "finito", "g-1", "risposta segreta"), tmp_path)
+    avvisi = []
+    monkeypatch.setattr(bot, "invia_notifica", lambda testo, solo=None: avvisi.append((testo, solo)) or (solo is None, "x"))
+    monkeypatch.setattr(sys, "stdin", SimpleNamespace(buffer=io.BytesIO(b'{"compito": "x", "chiesto": 1, "chi": 7}')))
+    assert gas.lavora_cmd(["--ingresso"]) == 0
+    assert [solo for _, solo in avvisi] == [7, None]
+    assert "in privato" in avvisi[1][0] and "segreta" not in avvisi[1][0] and lavoro.CARTELLA in avvisi[1][0]
+
+
+def test_notifica_a_uno_solo(monkeypatch):
+    from modules.telegram import bot
+    monkeypatch.setenv("TELEGRAM_BOT_TOKEN", "1:finto")
+    monkeypatch.setenv("TELEGRAM_ALLOWED_IDS", "7,8")
+    a = []
+    monkeypatch.setattr(bot, "_invia_a_tutti", lambda base, chi, corpo, cosa: a.append(set(chi)) or len(chi))
+    assert bot.invia_notifica("x")[0] and bot.invia_notifica("x", solo=8)[0] and a == [{7, 8}, {8}]
+    assert bot.invia_notifica("x", solo=9) == (False, "destinatario non ammesso") and len(a) == 2
 
 
 def test_invia_documento(monkeypatch, caplog):
@@ -1179,21 +1247,23 @@ def test_invia_documento(monkeypatch, caplog):
         inviati.append((metodo, campi, nome, nome_file, dati))
         return risposte[campi["chat_id"]]
     monkeypatch.setattr(bot, "_tg_post_file", post)
-    assert bot.invia_documento(b"\x00x", "g-1.diff") == (True, "")
-    assert inviati == [("sendDocument", {"chat_id": c}, "document", "g-1.diff", b"\x00x") for c in ("7", "8")]
+    assert bot.invia_documento(b"\x00x", "g-1.diff", 7) == (True, "")
+    assert inviati == [("sendDocument", {"chat_id": "7"}, "document", "g-1.diff", b"\x00x")]   # e non a 8
+    assert bot.invia_documento(b"x", "g-1.diff", 8)[0] is False
     risposte["7"] = {"ok": False}
-    assert bot.invia_documento(b"x", "g-1.diff")[0] is False
+    assert bot.invia_documento(b"x", "g-1.diff", 7)[0] is False
     inviati.clear()
     for nome in ("a\r\nX: 1", 'a"b', "", "../x", "è.diff"):
-        assert bot.invia_documento(b"x", nome)[0] is False
+        assert bot.invia_documento(b"x", nome, 7)[0] is False
+    assert bot.invia_documento(b"x", "g-1.diff", 9) == (False, "destinatario non ammesso")
     monkeypatch.setenv("TELEGRAM_ALLOWED_IDS", "")
-    assert bot.invia_documento(b"x", "g-1.diff")[0] is False and inviati == []
+    assert bot.invia_documento(b"x", "g-1.diff", 7)[0] is False and inviati == []
     monkeypatch.setenv("TELEGRAM_ALLOWED_IDS", "7")
 
     def rotto(*a, **k):
         raise RuntimeError("https://api/bot1:finto/")
     monkeypatch.setattr(bot, "_tg_post_file", rotto)
-    ok, motivo = bot.invia_documento(b"x", "g-1.diff")
+    ok, motivo = bot.invia_documento(b"x", "g-1.diff", 7)
     assert not ok and "finto" not in motivo and "finto" not in caplog.text and "RuntimeError" in caplog.text
 
 

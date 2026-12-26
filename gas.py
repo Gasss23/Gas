@@ -8963,8 +8963,8 @@ def notte_cmd(root_dir: Optional[str] = None, solo: Optional[str] = None) -> int
 def lavora_cmd(args: List[str]) -> int:
     """`python gas.py lavora "<compito>"`: un lavoro di sviluppo in una copia di Gas, dentro la gabbia
     (fetta 3 dei comandi sul Mac, modules/gabbia/lavoro.py). Con `--ingresso` il compito arriva
-    dall'ingresso e l'esito va su Telegram, con le modifiche allegate (fetta 4): è il processo lanciato
-    da `/lavora`. La cartella è quella di questo file, non quella da cui si lancia (R-1103G-8). 0 se
+    dall'ingresso e l'esito va su Telegram, con le modifiche allegate, solo a chi l'ha chiesto (fetta 4):
+    è il processo lanciato da `/lavora`. La cartella è quella di questo file, non quella da cui si lancia (R-1103G-8). 0 se
     riuscito."""
     import signal
     import sys
@@ -8973,11 +8973,11 @@ def lavora_cmd(args: List[str]) -> int:
     from modules.telegram.bot import (TELEGRAM_MAX_CHARS, _tronca_utf16, invia_documento, invia_notifica,
                                       rendi_visibili, tronca_visibile)
     root = Path(__file__).resolve().parent
-    da_telegram, compito, chiesto = args == ["--ingresso"], " ".join(args), None
+    da_telegram, compito, chiesto, chi = args == ["--ingresso"], " ".join(args), None, 0
     if da_telegram:
         try:
             dati = json.loads(sys.stdin.buffer.read(20 * lavoro.COMPITO_MAX))
-            compito, chiesto = str(dati["compito"]), float(dati["chiesto"])
+            compito, chiesto, chi = str(dati["compito"]), float(dati["chiesto"]), int(dati["chi"])
         except (ValueError, KeyError, TypeError):
             compito = ""
     if not compito.strip():
@@ -9017,21 +9017,23 @@ def lavora_cmd(args: List[str]) -> int:
     testo = lavoro.racconta(esito)
     _dillo(testo)
     if da_telegram:
-        ok, motivo = invia_notifica(_tronca_utf16(testo, TELEGRAM_MAX_CHARS))
-        if not ok:
+        ok, motivo = invia_notifica(_tronca_utf16(testo, TELEGRAM_MAX_CHARS), solo=chi)
+        if not ok:                     # per esempio chi scrive da un gruppo e non ha mai aperto la chat privata
             logging.warning("lavoro nella gabbia: avviso su Telegram non partito (%s)", motivo)
+            invia_notifica("Un lavoro nella gabbia è finito, ma non riesco a scrivere in privato a chi l'ha "
+                           f"chiesto. Le modifiche, se ci sono, sono sul Mac in {lavoro.CARTELLA}/.")
         if esito.diff is not None:
             try:
                 dati = esito.diff.read_bytes()
                 if hashlib.sha256(dati).hexdigest() != esito.impronta:
                     raise OSError("diverso dall'impronta")
-                ok, motivo = invia_documento(dati, esito.diff.name)
+                ok, motivo = invia_documento(dati, esito.diff.name, chi)
             except OSError as e:
                 ok, motivo = False, type(e).__name__
             if not ok:
                 logging.warning("lavoro nella gabbia: modifiche non mandate su Telegram (%s)", motivo)
                 invia_notifica(f"✗ Non riesco a mandarti le modifiche: sono sul Mac, in {lavoro.CARTELLA}/"
-                               f"{esito.diff.name}.")
+                               f"{esito.diff.name}.", solo=chi)
     return 0 if esito.ok else 1
 
 

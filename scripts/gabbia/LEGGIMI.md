@@ -28,8 +28,15 @@ P="$PWD/scripts/gabbia/gabbia.sb"; D="$(mktemp -d /Users/Shared/gas-profilo.XXXX
    ```
    sudo bash scripts/gabbia/installa.sh UTENTE
    ```
-3. Il gruppo nuovo vale per i processi avviati dopo. Riavviare i servizi di Gas che useranno la
-   gabbia (per ora nessuno), poi controllare:
+3. Riavviare il server voce e il bot Telegram: il gruppo nuovo vale solo per i processi avviati dopo, e
+   finché non ripartono il bot non conosce `/lavora` e Gas può ancora leggere `.gas_gabbia`.
+   ```
+   launchctl kickstart -k gui/$(id -u)/com.gas.voce.server
+   ```
+   ```
+   launchctl kickstart -k gui/$(id -u)/com.gas.telegram
+   ```
+4. Controllare:
    ```
    python3 gas.py doctor
    ```
@@ -59,7 +66,12 @@ python3 gas.py lavora "correggi il testo di aiuto del doctor"
 ```
 Gas fa una copia del codice, ci lavora dentro la gabbia e alla fine scrive cosa ha fatto. Le modifiche
 restano in `~/Gas/.gas_gabbia/<id>.diff`; il codice vero non cambia. Se il lavoro è chiesto da Telegram,
-le modifiche arrivano anche lì, come file allegato, con l'elenco dei file cambiati. Un lavoro alla volta.
+le modifiche arrivano anche lì, come file allegato, con l'elenco dei file cambiati: in privato e solo a chi
+l'ha chiesto, anche quando la richiesta parte da un gruppo. Un lavoro alla volta.
+
+Se il messaggio dice «da controllare», git non ha letto bene tutta la copia e nelle modifiche può mancare
+qualcosa: in fondo c'è scritto di cosa si è lamentato. Può essere un avviso innocuo (un `.gitattributes`
+scritto male) o una cartella che non si apre.
 
 Per fermare:
 - `/ferma` ferma il lavoro in corso, anche se è ancora ai controlli, e ne salva le modifiche. Dal

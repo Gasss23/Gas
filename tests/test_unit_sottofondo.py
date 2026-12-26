@@ -3808,7 +3808,7 @@ def test_lavoro_nella_gabbia_nelle_risposte(tmp_path, monkeypatch, dalla_fila):
             assert righe[0] == "Nella gabbia c'è un lavoro in corso sul codice di Gas (/ferma lo ferma)."
             assert righe[1:] == ["Nessun compito in sottofondo in corso.", "Coda vuota."]
         assert sf.avanzamento(tmp_path).startswith(
-            "C'è un lavoro in corso sul mio codice, nella gabbia. Non sto lavorando a nessun compito")
+            "C'è un lavoro in corso sul mio codice, nella gabbia. Nessun altro compito in corso.")
     finally:
         os.close(fd)
     assert "gabbia" not in sf.elenco_coda(tmp_path) + sf.avanzamento(tmp_path)

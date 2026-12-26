@@ -514,9 +514,10 @@ def invia_read_back(text: str, approval_id: Optional[str] = None) -> Tuple[bool,
         return False, "errore di invio"
 
 
-def invia_notifica(text: str) -> Tuple[bool, str]:
+def invia_notifica(text: str, solo: Optional[int] = None) -> Tuple[bool, str]:
     """Messaggio solo informativo (niente bottoni, niente parse_mode, niente
-    anteprima dei link) a ogni ID in TELEGRAM_ALLOWED_IDS. Usato dal giro
+    anteprima dei link) a ogni ID in TELEGRAM_ALLOWED_IDS, oppure soltanto a
+    `solo`, che deve essere uno di quelli. Usato dal giro
     notturno per il riepilogo del mattino (FASE 4.5 fetta 2). Stesse regole di
     invia_read_back: (True, '') se almeno un destinatario l'ha ricevuto,
     altrimenti (False, motivo); oltre TELEGRAM_MAX_CHARS niente invio.
@@ -528,10 +529,12 @@ def invia_notifica(text: str) -> Tuple[bool, str]:
         allowed, _ = parse_allowed_ids(os.environ.get("TELEGRAM_ALLOWED_IDS", ""))
         if not allowed:
             return False, "TELEGRAM_ALLOWED_IDS mancante o senza ID validi"
+        if solo is not None and solo not in allowed:
+            return False, "destinatario non ammesso"
         if lunghezza_telegram(text) > TELEGRAM_MAX_CHARS:
             return False, "testo oltre il limite Telegram"
         base_url = f"{_TELEGRAM_API}{token}"
-        consegnati = _invia_a_tutti(base_url, allowed,
+        consegnati = _invia_a_tutti(base_url, allowed if solo is None else {solo},
                                     {"text": text,
                                      "link_preview_options": {"is_disabled": True}},
                                     "notifica")
@@ -1519,7 +1522,7 @@ def _handle_update(base_url: str, upd: Dict[str, Any],
                 elif len(gabbia[1]) > lavoro.COMPITO_MAX:
                     risposta = f"Compito troppo lungo: al più {lavoro.COMPITO_MAX} caratteri."
                 else:
-                    risposta = lavoro.avvia(radice, gabbia[1])
+                    risposta = lavoro.avvia(radice, gabbia[1], msg["from"]["id"])   # in privato, non nel gruppo
                 _send_text(base_url, chat_id, risposta)
             return
 
@@ -2142,10 +2145,11 @@ def _tg_post_file(base_url: str, method: str, campi: Dict[str, str], nome: str,
         return None
 
 
-def invia_documento(dati: bytes, nome_file: str) -> Tuple[bool, str]:
-    """Un file a ogni ID in TELEGRAM_ALLOWED_IDS (fetta 4 dei comandi sul Mac: le modifiche fatte da
-    Gas nella gabbia). Come `invia_notifica`: (True, '') se almeno un destinatario l'ha ricevuto.
-    `nome_file` va nell'intestazione, quindi solo lettere, cifre, «.», «_» e «-». Mai eccezioni (§9)."""
+def invia_documento(dati: bytes, nome_file: str, chi: int) -> Tuple[bool, str]:
+    """Un file a una sola persona, che deve essere fra gli ID ammessi (fetta 4 dei comandi sul Mac: le
+    modifiche fatte da Gas nella gabbia vanno solo a chi ha chiesto il lavoro, V-2 della verifica
+    esterna #562). (True, '') se l'ha ricevuto. `nome_file` va nell'intestazione, quindi solo lettere,
+    cifre, «.», «_» e «-». Mai eccezioni (§9)."""
     try:
         if not re.fullmatch(r"[A-Za-z0-9._-]{1,64}", nome_file):
             return False, "nome del file non valido"
@@ -2153,12 +2157,11 @@ def invia_documento(dati: bytes, nome_file: str) -> Tuple[bool, str]:
         allowed, _ = parse_allowed_ids(os.environ.get("TELEGRAM_ALLOWED_IDS", ""))
         if not token or not allowed:
             return False, "TELEGRAM_BOT_TOKEN o TELEGRAM_ALLOWED_IDS mancante"
-        base_url, consegnati = f"{_TELEGRAM_API}{token}", 0
-        for chat_id in sorted(allowed):
-            esito = _tg_post_file(base_url, "sendDocument", {"chat_id": str(chat_id)}, "document",
-                                  nome_file, dati, "text/plain", timeout=DOCUMENTO_TIMEOUT_S)
-            consegnati += isinstance(esito, dict) and esito.get("ok") is True
-        return (True, "") if consegnati else (False, "invio fallito verso tutti i destinatari")
+        if chi not in allowed:
+            return False, "destinatario non ammesso"
+        esito = _tg_post_file(f"{_TELEGRAM_API}{token}", "sendDocument", {"chat_id": str(chi)}, "document",
+                              nome_file, dati, "text/plain", timeout=DOCUMENTO_TIMEOUT_S)
+        return (True, "") if isinstance(esito, dict) and esito.get("ok") is True else (False, "invio fallito")
     except Exception as e:
         log.warning("documento: errore di invio (%s)", type(e).__name__)   # il dettaglio può avere il token
         return False, "errore di invio"

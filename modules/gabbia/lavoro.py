@@ -23,7 +23,7 @@ gabbia e non salva niente; `/sblocca` lo toglie. Il modello non ha nessuno di qu
 cartella `.gas_gabbia` gli è negata.
 
 Da qui niente esce dal Mac: il diff resta in `.gas_gabbia/`, e di un lavoro chiesto da Telegram
-`gas.py` lo manda all'operatore nella stessa chat (fetta 4).
+`gas.py` lo manda, in privato, solo a chi l'ha chiesto (fetta 4).
 
 Il token di Claude è dedicato a questo uso (`claude setup-token`), sta in `TOKEN` (0600) e dentro la
 gabbia è leggibile dal codice che ci gira: rischio dichiarato nella proposta, per questo è separato
@@ -113,29 +113,36 @@ AVVIO = (
 # nella copia non valgono: `*.py -diff` renderebbe illeggibile il diff di un file di testo (R-1109G-2).
 # Prima del diff esce una riga: quanti file nuovi `.gitignore` tiene fuori, senza contare cache e ambienti
 # Python (nome della cartella), che ogni lavoro crea.
-# Se `find` o `git add` si lamentano ci si ferma, dicendo di cosa: una cartella che non si apre per git è
-# solo un avviso, e le modifiche lì dentro sparirebbero (V-1 del secondo giro di verifica esterna #562).
-# Contano le righe di git, non quelle di chi lo lancia: il git di Apple scrive «git: warning: …» a ogni
-# comando dentro la gabbia, e poi lavora normalmente (R-1118G-1).
+# Una cartella che non si apre per git è solo un avviso, e le modifiche lì dentro sparirebbero (V-1 del
+# secondo giro di verifica esterna #562). Quindi se `find` o `git add` si lamentano si raccoglie quello che
+# si può e la lamentela esce nella seconda riga: Gas dice che le modifiche possono essere incomplete.
+# Fermarsi butterebbe un lavoro intero anche per un avviso innocuo, come un `.gitattributes` scritto male
+# (V-1 del terzo giro). Anche un sotto-repo rimasto, che nasconde i suoi file, per git è un avviso.
+# Di `git add` contano le sue righe, non quelle di chi lo lancia: il git di Apple scrive «git: warning: …»
+# a ogni comando dentro la gabbia, e poi lavora normalmente (R-1118G-1).
 # Il diff passa da un file, e se ne legge al più un byte oltre il tetto.
-SENZA_CARTELLA, SENZA_BASE, COL_TOKEN, SENZA_FILE = 66, 67, 68, 70      # uscite della raccolta
+SENZA_CARTELLA, SENZA_BASE, COL_TOKEN = 66, 67, 68      # uscite della raccolta
 _DIFF = ('git -c core.quotePath=false diff --cached --no-color --no-ext-diff --no-textconv --no-renames '
          '--ignore-submodules=all ')
 RACCOGLI = AMBIENTE + (
     'export GIT_CONFIG_GLOBAL=/dev/null XDG_CONFIG_HOME=/dev/null LC_ALL=C; '
     'mkdir -p "$TMPDIR"; D="$(mktemp -d "$TMPDIR/raccolta.XXXXXXXXXX")" || exit 66; '
-    'basta() { head -c 2000 "$D/errori"; exit 70; }; chmod -R u+rwX .; '
-    '/usr/bin/find . -iname .git -prune -exec rm -rf {} + 2> "$D/errori" || basta; '
+    'chmod -R u+rwX .; '
+    '/usr/bin/find . -iname .git -prune -exec rm -rf {} + 2> "$D/cerca" && rm "$D/cerca"; '
     'IFS= read -r T && printf "%s" "$T" > "$D/segreto" || exit 66; '
     'git init -q --bare --template= "$D/git" && mkdir -p "$D/git/info" || exit 66; '
     'echo "* !diff !text !eol !crlf !ident !filter !working-tree-encoding" > "$D/git/info/attributes" || exit 66; '
     'export GIT_DIR="$D/git"; git index-pack --stdin > /dev/null && git read-tree "$0" || exit 67; '
     'export GIT_WORK_TREE="$PWD"; '
-    'git add -A 2> "$D/errori" || basta; '
-    'grep -qE "^(warning|error|fatal): |: (Permission denied|Operation not permitted)$" "$D/errori" && basta; '
+    'git add -A --ignore-errors 2> "$D/errori"; A=$?; '
+    'L="$({ cat "$D/cerca" 2> /dev/null; '
+    'grep -aE "^(warning|error|fatal): |: (Permission denied|Operation not permitted)$" "$D/errori"; } '
+    '| head -c 2000 | tr "\\n" " ")"; '
+    '[ $A = 0 ] && [ ! -e "$D/cerca" ] || L="${L:-qualcosa non si legge, codice $A}"; '
     + _DIFF + '--text "$0" -- | grep -aqF -f "$D/segreto" && exit ' + str(COL_TOKEN) + '; '
     'git ls-files -o -i --exclude-standard | grep -acvE '
     '"(^|/)(__pycache__|\\.[a-z]+_cache|[^/]*\\.egg-info|\\.?venv)/"; '
+    'printf "%s\\n" "$L"; '
     + _DIFF + '--binary "$0" -- > "$D/diff" && exec head -c "$1" "$D/diff"')
 # R-1103G-7: una cartella senza permessi fermerebbe `find`.
 SVUOTA = 'chmod -R u+rwX "$0"; exec /usr/bin/find "$0" -mindepth 1 -delete'
@@ -169,6 +176,8 @@ class Esito:
     fuori_elenco: List[str] = field(default_factory=list)
     copie_rimaste: List[str] = field(default_factory=list)   # quelle che non si sono potute togliere
     interrotti: int = 0              # lavori di prima morti a metà, trovati alla partenza
+    incompleto: bool = False         # git non ha letto tutta la copia: nel diff può mancare qualcosa
+    lamentela: str = ""              # cosa ha scritto git: viene dalla gabbia
 
 
 def _segno(root: Path, nome: str, dopo: float = 0.0) -> bool:
@@ -737,9 +746,10 @@ def _lavora(root: Path, copia: Path, madre: Path, base: Tuple[str, bytes], model
     if not _segno(root, STOP):                 # dopo /blocca non parte nemmeno la raccolta
         # Il diff si raccoglie anche da un lavoro fermato a metà: può servire a riprenderlo.
         codice, uscita, perche = _nella_gabbia(
-            copia, madre, ["/bin/sh", "-c", RACCOGLI, base[0], str(DIFF_MAX + 1)], DIFF_MAX + 100,
+            copia, madre, ["/bin/sh", "-c", RACCOGLI, base[0], str(DIFF_MAX + 1)], DIFF_MAX + 3000,
             lambda: "bloccato" if _segno(root, STOP) else None, nascosto + b"\n" + base[1])
-    esclusi, _, diff = uscita.partition(b"\n")
+    esclusi, _, resto = uscita.partition(b"\n")
+    lamentela, _, diff = resto.partition(b"\n")
     if codice == 0 and not esclusi.isdigit():
         codice, perche = None, "la raccolta ha risposto in modo inatteso"
     elif len(diff) > DIFF_MAX:
@@ -751,19 +761,24 @@ def _lavora(root: Path, copia: Path, madre: Path, base: Tuple[str, bytes], model
     elif codice != 0:
         perche = perche or {
             SENZA_CARTELLA: "nella copia manca una cartella, o quella temporanea non è scrivibile",
-            SENZA_BASE: "la base del confronto non è arrivata intera",
-            SENZA_FILE: "non si riesce a leggere tutti i file della copia, o il disco è pieno"}.get(codice or 0, "")
-        if codice == SENZA_FILE and uscita:      # viene dalla gabbia: solo caratteri visibili, e niente token
-            dettaglio = re.sub(rb"[^ -~]+", b" ", uscita.replace(nascosto, b"[token]")).decode("ascii").strip()
-            perche += f": «{dettaglio[:200]}»"
+            SENZA_BASE: "la base del confronto non è arrivata intera"}.get(codice or 0, "")
         esito.motivo = (f"{'lavoro finito' if esito.ok else esito.motivo}, ma le modifiche non si sono potute "
                         f"raccogliere ({perche or f'git si è fermato, codice {codice}'})")
         esito.ok = False
     else:
         esito.esclusi = int(esclusi)
+        if lamentela:
+            esito.incompleto, esito.lamentela = True, _innocuo(lamentela, nascosto)
+            esito.motivo += ", ma le modifiche possono essere incomplete: git non ha letto bene tutta la copia"
+            esito.ok = False
         if diff:
             _salva_diff(esito, cartella / f"{ident}.diff", diff)
     return esito
+
+
+def _innocuo(dati: bytes, nascosto: bytes) -> str:
+    """Un testo che viene dalla gabbia: niente token, solo caratteri visibili, al più 200."""
+    return re.sub(rb"[^ -~]+", b" ", dati.replace(nascosto, b"[token]")).decode("ascii").strip()[:200]
 
 
 def _salva_diff(esito: Esito, percorso: Path, diff: bytes) -> None:
@@ -835,7 +850,8 @@ FILE_DETTI = 15
 def racconta(e: Esito) -> str:
     """Il messaggio per l'operatore, senza sigle. Prima quello che sa Gas; il testo di chi ha lavorato
     viene dalla gabbia (una dichiarazione, non una prova) e sta in fondo, dove un taglio non fa danni."""
-    righe = ["✅ Lavoro nella gabbia finito." if e.ok else f"⚠️ Lavoro nella gabbia non riuscito: {e.motivo}."]
+    righe = ["✅ Lavoro nella gabbia finito." if e.ok else
+             f"⚠️ Lavoro nella gabbia {'da controllare' if e.incompleto else 'non riuscito'}: {e.motivo}."]
     if e.diff is not None:
         righe.append(f"Modifiche salvate in {CARTELLA}/{e.diff.name} (impronta {e.impronta[:12]}). "
                      "Il codice vero di Gas non è cambiato.")
@@ -862,14 +878,17 @@ def racconta(e: Esito) -> str:
         righe += [f"File cambiati ({len(e.file)}):", *("- " + f for f in e.file[:FILE_DETTI])]
         if len(e.file) > FILE_DETTI:
             righe.append(f"e altri {len(e.file) - FILE_DETTI}.")
+    if e.lamentela:                  # in fondo e con la sua etichetta: può imitare una frase di Gas
+        righe += ["", f"Cosa ha scritto git (testo che viene dalla gabbia): «{e.lamentela}»"]
     if e.risposta:
         righe += ["", "Cosa dice chi ha lavorato (non verificato):", e.risposta]
     return "\n".join(righe)
 
 
-def avvia(root: Path, compito: str) -> str:
-    """Per `/lavora`: lancia il lavoro in un processo suo, che avvisa su Telegram alla fine. Il compito
-    passa dall'ingresso, mai dagli argomenti. Ritorna la risposta per l'operatore. Mai eccezioni."""
+def avvia(root: Path, compito: str, chi: int) -> str:
+    """Per `/lavora`: lancia il lavoro in un processo suo, che alla fine scrive su Telegram solo a `chi`
+    l'ha chiesto (l'ID dell'utente, cioè la sua chat privata). Il compito passa dall'ingresso, mai dagli
+    argomenti. Ritorna la risposta per l'operatore. Mai eccezioni."""
     if _segno(root, STOP):
         return "La gabbia è bloccata: /sblocca per riaprirla, poi rimanda il compito."
     if in_corso(root):
@@ -883,9 +902,9 @@ def avvia(root: Path, compito: str) -> str:
                              stderr=subprocess.DEVNULL, start_new_session=True)
         assert p.stdin is not None
         with p.stdin:
-            p.stdin.write(json.dumps({"compito": compito, "chiesto": chiesto}).encode("utf-8"))
+            p.stdin.write(json.dumps({"compito": compito, "chiesto": chiesto, "chi": chi}).encode("utf-8"))
         threading.Thread(target=p.wait, daemon=True).start()   # niente processi zombie nel bot
     except (OSError, ValueError) as e:
         return f"Il lavoro non è partito ({type(e).__name__})."
-    return ("Ricevuto: controllo la gabbia e parto. Ti scrivo quando ho finito, o se non riesco a "
+    return ("Ricevuto: controllo la gabbia e parto. Ti scrivo in privato quando ho finito, o se non riesco a "
             "partire. /ferma ferma il lavoro e tiene le modifiche, /blocca chiude tutto subito.")
