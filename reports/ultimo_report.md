@@ -7,7 +7,7 @@
 
 ## Esito
 
-- **Modifiche all'operatore**: `FATTA`. Alla fine di un lavoro chiesto da Telegram arriva il messaggio e, come file allegato, le modifiche. La base del confronto e l'elenco dei file li dà Gas, non chi ha lavorato. Avvisi se ci sono caratteri invisibili, file che non si leggono o file nuovi esclusi da `.gitignore`. Dal terminale non esce niente.
+- **Modifiche all'operatore**: `FATTA`. Alla fine di un lavoro chiesto da Telegram arriva il messaggio e, come file allegato, le modifiche. Arrivano in privato e solo a chi ha chiesto il lavoro. La base del confronto e l'elenco dei file li dà Gas, non chi ha lavorato. Avvisi se ci sono caratteri invisibili, file che non si leggono o file nuovi esclusi da `.gitignore`. Dal terminale non esce niente.
 - **Arresto**: `FATTA`. Finestra del Terminale chiusa e spegnimento valgono come `ferma`. Se il processo che seguiva il lavoro è morto, `ferma` uccide quello che girava ancora e lo dice. «/sblocca» vale solo scritto da solo.
 - **Note basse** delle review #1108-G e #1111-G e della verifica esterna sulla #561: `FATTE`.
 - **Riallineamento a main** (#544, #542, #555) attraverso #560 e #561: `FATTA`. Conflitti solo nei report e nella memoria del revisore.
@@ -25,15 +25,23 @@ Review:
 - #1119-G: APPROVATO CON RISERVE, una cosmetica.
 - #1123-G (riallineamento): APPROVATO CON RISERVE, una bassa e una cosmetica nei report, corrette.
 - #1124-G (ultime note): APPROVATO CON RISERVE, due basse nei test (suite del kernel non isolata; ricerca della porta senza limite), corrette. #1125-G, dopo le correzioni: APPROVATO.
+- #1126-G (note delle verifiche esterne): APPROVATO CON RISERVE, una bassa in un report, corretta, e una cosmetica.
 
 Verifica esterna su 0a4f4f38 (https://github.com/Gasss23/Gas/pull/562#issuecomment-8086573718): **APPROVATO CON RISERVE**, due MEDIE. V-1: da dentro la gabbia si poteva falsificare la base del confronto e nascondere modifiche; ora la base la manda Gas. V-2: test instabile, CI rossa; la causa era nel codice (data del segno di arresto), corretta anche nella #561.
 
-Secondo giro su bb6fe6db (https://github.com/Gasss23/Gas/pull/562#issuecomment-8087536672): **APPROVATO CON RISERVE**, una MEDIA: una cartella che la raccolta non riesce ad aprire faceva sparire modifiche senza dirlo; ora la raccolta si ferma e dice perché. Il codice dopo questa correzione non ha ancora una verifica esterna sua: si rifà comunque quando la PR viene riallineata a main.
+Secondo giro su bb6fe6db (https://github.com/Gasss23/Gas/pull/562#issuecomment-8087536672): **APPROVATO CON RISERVE**, una MEDIA: una cartella che la raccolta non riesce ad aprire faceva sparire modifiche senza dirlo; ora Gas lo dice. 
+
+Terzo giro su c93a274a (https://github.com/Gasss23/Gas/pull/562#issuecomment-8100194906): **APPROVATO CON RISERVE**, nessuna ALTA o MEDIA. Due basse, corrette: un avviso innocuo di git faceva perdere tutto il lavoro (ora si raccoglie quello che si legge e Gas dice «da controllare»); le modifiche andavano a tutti gli ID Telegram ammessi (ora solo a chi le ha chieste, in privato). Due cosmetiche, corrette.
+
+Verifica esterna sulla #561 su 1f44cfef (https://github.com/Gasss23/Gas/pull/561#issuecomment-8100282328): **APPROVATO CON RISERVE**. La MEDIA (base falsificabile) e una bassa erano già corrette qui; la terza (riavvii nel LEGGIMI) è corretta ora.
+
+Il codice dopo queste correzioni non ha ancora una verifica esterna sua: si rifà quando la PR esce dalla bozza.
 
 Test:
-- `tests/test_unit_gabbia_lavoro.py`: 182 passed, 1 skipped da root (il test saltato gira da utente normale), da root e da utente normale. Prima: 106 passed.
+- `tests/test_unit_gabbia_lavoro.py`: 191 passed, 1 skipped, da root e da utente normale. Prima: 106 passed.
 - `tests/test_unit_gabbia.py`: 142 passed, 2 skipped. `tests/test_unit_web_proxy.py`: 113 passed, 1 skipped.
-- gabbia, gabbia_lavoro e web_proxy da utente senza privilegi: 439 passed, 2 skipped.
+- gabbia, gabbia_lavoro e web_proxy da utente senza privilegi: 448 passed, 2 skipped.
+- telegram, voce, cancello, notte, sottofondo e claude_cli dopo le ultime correzioni: 2299 passed.
 - Kernel: 1453 PASS, 0 FAIL.
 - Insieme largo sull'albero riallineato (gabbia, lavoro, proxy, cancello, telegram, voce, manutenzione, sottofondo, claude_cli): 3020 passed, 4 skipped.
 

@@ -2,8 +2,8 @@
 
 File toccati da questa fetta (il ramo contiene anche #560 e #561, su cui è costruita):
 
-- `modules/gabbia/lavoro.py`: base del confronto mandata da Gas, elenco dei file e avvisi letti dal diff, attributi e `.git` della copia ignorati, motivi veri quando la raccolta fallisce, `ferma` anche per un lavoro rimasto senza chi lo segue.
-- `modules/telegram/bot.py`: `invia_documento`; `/ferma` riporta la risposta della gabbia; `/sblocca` solo da solo.
+- `modules/gabbia/lavoro.py`: base del confronto mandata da Gas, elenco dei file e avvisi letti dal diff, attributi e `.git` della copia ignorati, raccolta che non butta il lavoro e dice se può mancare qualcosa, `ferma` anche per un lavoro rimasto senza chi lo segue.
+- `modules/telegram/bot.py`: `invia_documento` e `invia_notifica` a una persona sola; `/ferma` riporta la risposta della gabbia; `/sblocca` solo da solo.
 - `gas.py`: allegato con le modifiche, confrontato con l'impronta; Ctrl-C, finestra chiusa e spegnimento come `ferma`.
 - `modules/sottofondo/__init__.py`: `/coda` e «a che punto sei?» nominano un lavoro nella gabbia.
 - `modules/web/proxy.py`, `modules/gabbia/rete.py`: solo testi.
