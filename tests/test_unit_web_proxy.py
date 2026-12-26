@@ -3,7 +3,9 @@
 Zero rete vera: un server d'origine e un'eco TCP su 127.0.0.1, DNS e connettore finti che
 portano gli IP pubblici finti a quei server locali."""
 import os
+import random
 import socket
+import ssl
 import stat
 import threading
 import time
@@ -11,6 +13,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 import pytest
 
+from modules.web import leggi as _leggi
 from modules.web import proxy as px
 
 IP_PUBBLICO = "93.184.216.34"  # gasmerge-ip-ok: IP di esempio dei test, nessuna connessione reale
@@ -559,3 +562,239 @@ def test_socket_unix_0600_serve_e_sparisce(rete, tmp_path):
     finally:
         p.ferma()
     assert not os.path.exists(presa)
+
+
+# ───────────────────────────── modalità «solo elenco» (gabbia, fetta 2b) ─────────────────────────────
+
+ELENCO = frozenset({"sito.test", "interno.test"})
+
+
+def _hello(sito, **opzioni: object) -> bytes:
+    """Un ClientHello vero, fatto da OpenSSL (senza nome se `sito` è None)."""
+    entrata, uscita = ssl.MemoryBIO(), ssl.MemoryBIO()
+    ctx = ssl.create_default_context()
+    ctx.check_hostname = False
+    tls = ctx.wrap_bio(entrata, uscita, server_hostname=sito)
+    with pytest.raises(ssl.SSLWantReadError):
+        tls.do_handshake()
+    return uscita.read()
+
+
+def _hello_a_mano(estensioni: bytes, coda: bytes = b"") -> bytes:
+    """ClientHello minimo con le estensioni date (e byte in più dopo, se servono)."""
+    corpo = b"\x03\x03" + bytes(32) + b"\x00" + b"\x00\x02\x13\x01" + b"\x01\x00"
+    corpo += len(estensioni).to_bytes(2, "big") + estensioni + coda
+    hs = b"\x01" + len(corpo).to_bytes(3, "big") + corpo
+    return b"\x16\x03\x01" + len(hs).to_bytes(2, "big") + hs
+
+
+def _sni(*nomi: bytes) -> bytes:
+    lista = b"".join(b"\x00" + len(n).to_bytes(2, "big") + n for n in nomi)
+    lista = len(lista).to_bytes(2, "big") + lista
+    return b"\x00\x00" + len(lista).to_bytes(2, "big") + lista
+
+
+def _tunnel(porta: int, connect: str, *pezzi: bytes, attesi: int = 0) -> tuple:
+    """(risposta al CONNECT, byte tornati dal tunnel)."""
+    with socket.create_connection(("127.0.0.1", porta), timeout=5) as s:
+        s.sendall(f"CONNECT {connect} HTTP/1.1\r\nHost: {connect}\r\n\r\n".encode())
+        risposta = s.recv(4096)
+        if not risposta.startswith(b"HTTP/1.1 200"):
+            return risposta, b""
+        dati = b""
+        try:
+            for pezzo in pezzi:
+                s.sendall(pezzo)
+                time.sleep(0.01)
+            while not attesi or len(dati) < attesi:
+                pezzo = s.recv(65536)
+                if not pezzo:
+                    break
+                dati += pezzo
+        except OSError:
+            pass
+        return risposta, dati
+
+
+@pytest.mark.parametrize("connect", ["sito.test:443", "SITO.Test:443", "sito.test.:443"])
+def test_elenco_sito_permesso_passa(rete, connect):
+    hello = _hello("sito.test")
+    with _proxy(rete, elenco=ELENCO) as p:
+        r, dati = _tunnel(p.porta, connect, hello, b"altri dati", attesi=len(hello) + 10)
+    assert r.startswith(b"HTTP/1.1 200")
+    assert dati == hello + b"altri dati"               # l'eco dietro il tunnel ha avuto tutto
+    assert rete.connessi == [(IP_PUBBLICO, 443)]
+    assert p.rifiuti == [] and p.fuori_elenco == []
+
+
+@pytest.mark.parametrize("sito", [
+    "altro.test", "www.sito.test", "sito.test.altro.test", "xsito.test", "sito.tes", "xn--sito-test"])
+def test_elenco_sito_fuori_rifiutato_senza_dns(rete, sito):
+    """La prova chiesta da M1: fuori elenco niente DNS né connessione; sottodomini e nomi simili
+    sono fuori elenco."""
+    chiesti = []
+    rete.risolvi = lambda host, porta: chiesti.append(host) or [IP_PUBBLICO]
+    with _proxy(rete, elenco=ELENCO) as p:
+        r, _ = _tunnel(p.porta, f"{sito}:443")
+        r2, _ = _tunnel(p.porta, f"{sito}:443")
+    assert r.startswith(b"HTTP/1.1 403") and r.endswith(b"sito fuori elenco") and r2 == r
+    assert chiesti == [] and rete.connessi == []
+    assert p.fuori_elenco == [sito]                    # una volta sola, per l'operatore
+
+
+def test_elenco_indirizzi_numerici_e_porte_rifiutati(rete):
+    with _proxy(rete, elenco=ELENCO) as p:
+        for connect in (f"{IP_PUBBLICO}:443", "127.0.0.1:443", "[::1]:443", "sito.test:80", "sito.test:22"):
+            r, _ = _tunnel(p.porta, connect)
+            assert r.startswith(b"HTTP/1.1 403"), (connect, r)
+    assert rete.connessi == []
+
+
+def test_elenco_vuoto_non_lascia_passare_niente(rete):
+    with _proxy(rete, elenco=frozenset()) as p:
+        r, _ = _tunnel(p.porta, "sito.test:443")
+    assert r.endswith(b"sito fuori elenco") and rete.connessi == []
+
+
+def test_elenco_niente_http_in_chiaro(rete):
+    with _proxy(rete, elenco=ELENCO) as p:
+        r = _get(p.porta, "http://sito.test/ok")
+    assert r.startswith(b"HTTP/1.1 403") and b"solo https" in r and rete.connessi == []
+
+
+def test_elenco_indirizzo_interno_rifiutato_anche_se_il_sito_e_permesso(rete):
+    with _proxy(rete, elenco=ELENCO) as p:
+        r, _ = _tunnel(p.porta, "interno.test:443")
+    assert r.startswith(b"HTTP/1.1 403") and b"interno" in r and rete.connessi == []
+
+
+@pytest.mark.parametrize("pezzi, motivo", [
+    ((_hello("altro.test"),), "un sito diverso"),
+    ((_hello(None),), "nome del sito mancante"),
+    ((b"SSH-2.0-OpenSSH_9.9\r\n",), "solo TLS"),
+    ((b"GET / HTTP/1.1\r\nHost: altro.test\r\n\r\n",), "solo TLS"),
+    ((b"\x16\x03\x01\x00\x04\x02\x00\x00\x00",), "solo TLS"),               # non un ClientHello
+    ((b"\x16\x03\x01\x00\x00",), "solo TLS"),                                 # pezzo vuoto
+    ((_hello_a_mano(_sni(b"sito.test") + b"\xfe\x0d\x00\x01\x00"),), "ECH"),
+    ((_hello_a_mano(_sni(b"sito.test") + _sni(b"altro.test")),), "nome del sito mancante"),
+    ((_hello_a_mano(_sni(b"sito.test", b"altro.test")),), "non valido"),
+    ((_hello_a_mano(_sni(b"sito.test")[:-2]),), "non valido"),
+    # byte in coda dopo il nome, dentro l'estensione
+    ((_hello_a_mano(b"\x00\x00\x00\x10\x00\x0c\x00\x00\x09sito.testXX"),), "non valido"),
+    # un record per byte: rifiutato presto, non riletto da capo migliaia di volte
+    ((b"".join(b"\x16\x03\x01\x00\x01" + bytes([b]) for b in b"\x01\x00\x10\x00" + bytes(200)),),
+     "troppi pezzi"),
+    # annuncia un messaggio enorme e non lo finisce mai
+    ((b"\x16\x03\x01\x40\x00\x01\x00\xff\xff" + b"x" * 16380
+      + b"\x16\x03\x01\x40\x00" + b"x" * 9000,), "troppo grande"),
+])
+def test_elenco_nome_dentro_il_tunnel(rete, pezzi, motivo):
+    """Il nome TLS deve essere quello del CONNECT: altrimenti, su una rete di distribuzione
+    condivisa, il tunnel verso un sito dell'elenco porterebbe altrove. Al sito non arriva niente."""
+    with _proxy(rete, elenco=ELENCO) as p:
+        r, dati = _tunnel(p.porta, "sito.test:443", *pezzi)
+    assert r.startswith(b"HTTP/1.1 200") and dati == b""
+    assert len(p.rifiuti) == 1 and motivo in p.rifiuti[0], p.rifiuti
+
+
+def test_elenco_hello_a_pezzi(rete):
+    """Il ClientHello può arrivare un byte alla volta o diviso in più record TLS."""
+    hello = _hello("sito.test")
+    corpo = hello[5:]
+    record = b"".join(b"\x16\x03\x01" + len(c).to_bytes(2, "big") + c
+                      for c in (corpo[:3], corpo[3:90], corpo[90:]))
+    with _proxy(rete, elenco=ELENCO) as p:
+        _, a = _tunnel(p.porta, "sito.test:443", hello[:1], hello[1:4], hello[4:60], hello[60:],
+                       attesi=len(hello))
+        _, b = _tunnel(p.porta, "sito.test:443", record, attesi=len(record))
+    assert a == hello and b == record and p.rifiuti == []
+
+
+def test_nome_tls_incompleto_e_rovinato():
+    """Un pezzo iniziale vale «non basta ancora»; byte rovinati danno un nome o un rifiuto, mai
+    un'altra eccezione."""
+    hello = _hello("sito.test")
+    assert px.nome_tls(hello) == "sito.test"
+    assert all(px.nome_tls(hello[:n]) is None for n in range(len(hello)))
+    caso = random.Random(2026)
+    for _ in range(3000):
+        dati = bytearray(hello)
+        for _ in range(caso.randint(1, 4)):
+            dati[caso.randrange(len(dati))] = caso.randrange(256)
+        try:
+            nome = px.nome_tls(bytes(dati))
+        except _leggi._Rifiuto:
+            continue
+        assert nome is None or isinstance(nome, str)
+
+
+def test_elenco_silenzio_dopo_il_200(rete, monkeypatch):
+    """Chi apre il tunnel e non parla non lo tiene aperto con l'attesa lunga della gabbia."""
+    monkeypatch.setattr(px, "TIMEOUT_INATTIVITA", 0.3)
+    with _proxy(rete, elenco=ELENCO, inattivita=600.0) as p:
+        inizio = time.monotonic()
+        _, dati = _tunnel(p.porta, "sito.test:443")
+    assert dati == b"" and time.monotonic() - inizio < 3 and p.rifiuti == ["connessione inattiva"]
+
+
+def test_attesa_scelta_da_chi_crea_il_proxy(rete, monkeypatch):
+    """Il tetto di silenzio dentro il tunnel è quello scelto, non quello del browser."""
+    monkeypatch.setattr(px, "TIMEOUT_INATTIVITA", 0.3)
+    hello = _hello("sito.test")
+    with _proxy(rete, elenco=ELENCO, inattivita=30.0) as p:
+        with socket.create_connection(("127.0.0.1", p.porta), timeout=5) as s:
+            s.sendall(b"CONNECT sito.test:443 HTTP/1.1\r\n\r\n")
+            assert s.recv(4096).startswith(b"HTTP/1.1 200")
+            s.sendall(hello)
+            avuti = b""
+            while len(avuti) < len(hello):
+                avuti += s.recv(4096)
+            time.sleep(0.8)                            # più del silenzio permesso al browser
+            s.sendall(b"ancora")
+            assert s.recv(4096) == b"ancora"
+    assert p.rifiuti == []
+
+
+def test_errori_nel_log_con_un_tetto(rete, caplog, monkeypatch):
+    """R-1101G-4: connessioni rotte a raffica non riempiono il log di Gas."""
+    monkeypatch.setattr(px, "MAX_ERRORI_LOG", 3)
+    rete.guasto = True
+    with caplog.at_level("WARNING", logger="gas.web.proxy"), _proxy(rete, elenco=ELENCO) as p:
+        for _ in range(10):
+            r, _ = _tunnel(p.porta, "sito.test:443")
+            assert r.startswith(b"HTTP/1.1 502")
+    righe = [r.getMessage() for r in caplog.records if "errore" in r.getMessage()]
+    assert len(righe) == 3 and "non si scrivono" in righe[-1] and p.errori == 10
+
+
+def test_tetti_scelti_da_chi_crea_il_proxy(rete):
+    """Connessioni contemporanee e byte: valgono quelli dati, non quelli del browser."""
+    hello = _hello("sito.test")
+    with _proxy(rete, elenco=ELENCO, max_connessioni=1) as p:
+        with socket.create_connection(("127.0.0.1", p.porta), timeout=5) as primo:
+            primo.sendall(b"CONNECT sito.test:443 HTTP/1.1\r\n\r\n")
+            assert primo.recv(4096).startswith(b"HTTP/1.1 200")
+            assert _tunnel(p.porta, "sito.test:443")[0].startswith(b"HTTP/1.1 503")
+    with _proxy(rete, elenco=ELENCO, max_byte=len(hello) + 100) as p:
+        _, dati = _tunnel(p.porta, "sito.test:443", hello, b"x" * 1000)
+        assert b"x" not in dati and p.rifiuti == ["troppi byte"]
+        assert _tunnel(p.porta, "sito.test:443")[0].endswith(b"troppi byte")
+
+
+def test_porta_fissa_una_alla_volta_e_riusabile(rete):
+    with _proxy(rete) as libero:
+        porta = libero.porta
+    with _proxy(rete, porta_fissa=porta, elenco=ELENCO) as p:
+        assert p.porta == porta
+        _tunnel(p.porta, "altro.test:443")             # lascia una connessione appena chiusa
+        with pytest.raises(OSError):
+            _proxy(rete, porta_fissa=porta).avvia()
+    with _proxy(rete, porta_fissa=porta) as p:
+        assert p.porta == porta
+
+
+def test_senza_elenco_il_proxy_del_browser_non_cambia(rete):
+    """La modalità nuova è spenta di default: nel tunnel del browser passa ancora qualunque byte."""
+    with _proxy(rete) as p:
+        r, dati = _tunnel(p.porta, "sito.test:443", b"byte qualunque", attesi=14)
+    assert r.startswith(b"HTTP/1.1 200") and dati == b"byte qualunque"

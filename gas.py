@@ -7835,29 +7835,29 @@ def doctor(root_dir: Optional[str] = None) -> int:
               + (" (run_command bloccato)" if sb_mode == "os_strict"
                  else " (fallback sandbox applicativa)"))
 
-    # 6b. Gabbia dei comandi sul Mac (fetta 2a, reports/proposta_comandi_mac.md): sonda VERA
+    # 6b. Gabbia dei comandi sul Mac (fette 2a e 2b, reports/proposta_comandi_mac.md): sonda VERA
     # (modules/gabbia.sonda), solo su macOS. run_command non è offerto al modello, quindi una
-    # gabbia assente o incompleta è un avviso con il motivo. FAIL solo per un profilo installato
-    # diverso da quello del repo (S-1, secondo passaggio di M1): dopo un pull che lo cambia va
-    # rilanciato l'installatore, e il doctor non deve restare verde.
-    allineato_gabbia = None
+    # gabbia assente o incompleta è un avviso con il motivo. FAIL solo per una gabbia installata
+    # diversa da quella del repo (S-1, secondo passaggio di M1): dopo un pull che la cambia va
+    # rilanciato l'installatore, e il doctor non deve restare verde. La sonda lavora sulla
+    # cartella del codice, non su quella da cui si lancia il doctor.
+    allineata_gabbia = None
     try:
+        from modules.gabbia import installazione_allineata as _installazione_allineata
         from modules.gabbia import sonda as _sonda_gabbia
-        from modules.gabbia import profilo_allineato as _profilo_allineato
-        ok_gabbia, det_gabbia = _sonda_gabbia(root)
+        ok_gabbia, det_gabbia = _sonda_gabbia()
         if sys.platform == "darwin":
-            allineato_gabbia = _profilo_allineato(root)
+            allineata_gabbia = _installazione_allineata()
     except Exception as e:  # §9: il doctor non cade per la gabbia
         ok_gabbia, det_gabbia = False, f"sonda non eseguita: {type(e).__name__}"
     if sys.platform != "darwin":
         check("Gabbia Mac", "Seatbelt + utente separato", "OK", "non usata: non è macOS")
     elif ok_gabbia:
         check("Gabbia Mac", "Seatbelt + utente separato", "OK", det_gabbia)
-    elif allineato_gabbia is False:
+    elif allineata_gabbia is False:
         check("Gabbia Mac", "Seatbelt + utente separato", "FAIL",
-              "profilo installato diverso da scripts/gabbia/gabbia.sb (o riferimento non "
-              "leggibile) — da ~/Gas aggiornato a main rilancia: "
-              "sudo bash scripts/gabbia/installa.sh <utente-di-gas>")
+              "gabbia installata diversa da scripts/gabbia (o riferimento non leggibile) — da "
+              "~/Gas aggiornato a main rilancia: sudo bash scripts/gabbia/installa.sh <utente-di-gas>")
     else:
         check("Gabbia Mac", "Seatbelt + utente separato", "WARN",
               f"{det_gabbia} — installazione: scripts/gabbia/LEGGIMI.md")

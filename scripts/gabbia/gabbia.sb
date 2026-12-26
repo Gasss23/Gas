@@ -1,10 +1,10 @@
 (version 1)
-; Gabbia dei comandi di Gas sul Mac (fetta 2a, reports/proposta_comandi_mac.md, decisioni del 20-12).
+; Gabbia dei comandi di Gas sul Mac (fette 2a e 2b, reports/proposta_comandi_mac.md, decisioni del 20-12).
 ; Installata da scripts/gabbia/installa.sh in "/Library/Application Support/Gas/gabbia.sb"
 ; (di root, 644): Gas e l'utente separato non la possono cambiare.
 ; Dopo ogni modifica va rilanciato installa.sh: la sonda confronta l'impronta SHA-256 del profilo
 ; installato con questo file e, se sono diversi, il doctor dà FAIL.
-; Parametri passati dal kernel con -D (modules/gabbia/__init__.py, argv_gabbia):
+; Parametri passati con -D dal lanciatore di root (scripts/gabbia/lancia.sh):
 ;   COPIA  la copia di lavoro, figlia di /Users/Shared/gas-prove
 ;   TMP    la cartella temporanea dentro la copia
 ; Le regole dopo prevalgono su quelle prima.
@@ -30,6 +30,8 @@
   (subpath "/System/Volumes/Data/private/tmp")
   (subpath "/private/var/tmp")
   (subpath "/System/Volumes/Data/private/var/tmp")
+  (subpath "/private/var/folders")
+  (subpath "/System/Volumes/Data/private/var/folders")
   (subpath "/Library/Keychains")
   (subpath "/System/Volumes/Data/Library/Keychains")
   (subpath "/private/etc/sudoers.d")
@@ -49,5 +51,8 @@
   (global-name "com.apple.system.opendirectoryd.libinfo")
   (global-name "com.apple.system.logger"))
 
-; Rete: nessuna in questa fetta. La rete filtrata (decisione 3, proxy «solo elenco») è la fetta 2b.
+; Rete: solo verso il proxy «solo elenco» del kernel (decisione 3, modules/gabbia/rete.py), su una
+; porta fissa di questo computer. Tutto il resto resta chiuso: Internet diretta, DNS, le altre porte
+; locali (server voce, CRM), ascoltare. Seatbelt accetta solo «localhost» o «*» come indirizzo.
 (deny network*)
+(allow network-outbound (remote ip "localhost:47821"))

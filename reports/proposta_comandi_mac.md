@@ -85,12 +85,10 @@ già raccomandato il 9/11: prima si prova la gabbia sui test.
     e l'utente separato), senza un terzo permesso `sudo`: il kernel crea la copia chiusa (0700),
     la prepara e solo alla fine la apre al gruppo (`modules/gabbia`, `passa_al_gruppo`).
   Tutto il resto è vietato. I passi esatti sono in `scripts/gabbia/LEGGIMI.md` e
-  `scripts/gabbia/installa.sh`. Limite dichiarato (review #1071): col `*` finale la regola fissa
-  l'utente di destinazione ma non il profilo, perché un argomento in più come `-p` ne darebbe un
-  altro a `sandbox-exec`. La barriera è il comando costruito dal kernel (`modules/gabbia`, che
-  rifiuta un programma che non sia un percorso assoluto), più il fatto che la regola la usa solo
-  un processo dell'utente di Gas: il modello, dentro la gabbia, gira come utente separato e non ha
-  regole sudo.
+  `scripts/gabbia/installa.sh`. Dalla fetta 2b la regola non nomina più `sandbox-exec`: permette
+  solo un lanciatore di root (`scripts/gabbia/lancia.sh`), che scrive da sé profilo, parametri e
+  ambiente. Chi lo chiama sceglie solo l'id della copia e il comando (S-2 del secondo passaggio di
+  M1). Il modello, dentro la gabbia, gira come utente separato e non ha regole sudo.
 - **Sempre vietati, anche in lettura**:
   - la cartella vera `~/Gas`, venv compreso; lì stanno `.env`, `.gas_memory.db`, `.gas_history.json`
     e i file di stato del cancello;
@@ -254,7 +252,7 @@ giorno. Fuori dalla copia di notte resta tutto vietato, come oggi.
 |---|---|---|
 | 1 | Questa proposta | — |
 | 2a | La gabbia: profilo Seatbelt (`scripts/gabbia/gabbia.sb`), utente separato e gruppo condiviso (installatore `scripts/gabbia/installa.sh`, passi per M1 in `scripts/gabbia/LEGGIMI.md`), sonda all'avvio fail-closed (`modules/gabbia`) e riga «Gabbia Mac» nel doctor. Rete ancora chiusa. Nessun comando offerto al modello. | **alto**: fetta di sicurezza |
-| 2b | Proxy «solo elenco» con tetti suoi e la porta del proxy aperta nel profilo (rete filtrata della decisione 3) | **alto**: fetta di sicurezza |
+| 2b | Rete filtrata della decisione 3: proxy «solo elenco» con tetti suoi (`modules/web/proxy.py`, elenco in `modules/gabbia/rete.py`) e la sua porta come unica aperta nel profilo. Lanciatore di root al posto del `*` su `sandbox-exec` (S-2). Sonda con tempo massimo, pulizia dei resti e prova della rete. | **alto**: fetta di sicurezza |
 | 3 | Strada B: Gas avvia `claude -p` nella copia, dentro la gabbia, con l'arresto dopo un'ora senza output, `/blocca` e il tetto dei token. Requisiti: regole tra Gas e la copia (§5). | **alto**: fetta di sicurezza (revisore, verifica esterna, secondo passaggio di M1) |
 | 4 | Diff ed esito all'operatore, test nella gabbia come indicazione e CI come prova (§5, regola 4) | **alto**: fetta di sicurezza |
 | 5 | Token di Gas e apertura della PR, con una delle due strade del §8 per «niente merge» | **alto**: tocca i permessi su GitHub |
@@ -291,7 +289,21 @@ Fonte: chat M1 del 20-12, riportate da M1 a questa sotto-chat. Prevalgono sul re
   - **requisito della fetta 2**: il proxy di oggi non ha un elenco di siti (lascia passare qualunque
     sito pubblico) e ha tetti pensati per il browser (richieste, byte, 60 secondi di vita). Serve una
     modalità «solo elenco» con tetti suoi, adatti a sessioni lunghe di `claude -p` e `pip`, e una
-    prova che un sito fuori elenco viene rifiutato;
+    prova che un sito fuori elenco viene rifiutato. **Fatto nella fetta 2b**, con un controllo in
+    più: il nome chiesto dentro il tunnel (SNI) deve essere lo stesso, altrimenti un sito
+    dell'elenco ospitato su una rete condivisa aprirebbe la strada a qualunque altro sito dello
+    stesso fornitore. Limite che resta (R-1101G-6): dopo il primo messaggio il traffico è cifrato, e
+    un fornitore che accetta un'intestazione Host diversa può servire altri suoi siti;
+  - **elenco proposto dalla fetta 2b, da confermare dall'operatore** (nomi esatti, in
+    `modules/gabbia/rete.py`):
+    - GitHub: `github.com`, `api.github.com`, `codeload.github.com`, `raw.githubusercontent.com`,
+      `objects.githubusercontent.com`, `release-assets.githubusercontent.com`;
+    - registri: `pypi.org`, `files.pythonhosted.org`, `registry.npmjs.org`;
+    - documentazione: `docs.python.org`, `packaging.python.org`, `peps.python.org`,
+      `docs.pytest.org`, `docs.github.com`, `developer.mozilla.org`, `nodejs.org`,
+      `developer.apple.com`, `www.sqlite.org`, `core.telegram.org`, `code.claude.com`,
+      `platform.claude.com`;
+    - il servizio di Claude (`api.anthropic.com`) lo aggiunge la fetta 3, solo per i suoi lavori;
   - **limite dichiarato**: il proxy filtra le destinazioni, non i dati. Verso i siti permessi,
     GitHub compreso, l'uscita di dati resta possibile.
 - **Installazioni nella copia.** Con la rete verso i registri, scaricare pacchetti nel venv di prova

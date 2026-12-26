@@ -1,20 +1,20 @@
 #!/bin/bash
-# Installa la gabbia dei comandi di Gas sul Mac (fetta 2a, reports/proposta_comandi_mac.md).
+# Installa la gabbia dei comandi di Gas sul Mac (fette 2a e 2b, reports/proposta_comandi_mac.md).
 # Da lanciare UNA volta, dalla cartella di Gas, con la password dell'amministratore:
 #
 #   sudo bash scripts/gabbia/installa.sh <utente-di-gas>
 #
 # Cosa fa (idempotente: rilanciarlo non rompe niente, e va rilanciato dopo ogni modifica di
-# gabbia.sb, altrimenti il doctor dà FAIL):
+# gabbia.sb o di lancia.sh, altrimenti il doctor dà FAIL):
 #   1. gruppo condiviso (default gasgabbia) con dentro l'utente di Gas;
 #   2. utente separato nascosto, senza login (default _gasprove);
 #   3. cartella madre /Users/Shared/gas-prove dell'utente di Gas, del gruppo, 2750
 #      (l'utente separato non ci può scrivere: regola 6 del §5 della proposta);
-#   4. profilo Seatbelt in "/Library/Application Support/Gas/gabbia.sb", di root, 644;
+#   4. profilo Seatbelt e lanciatore in "/Library/Application Support/Gas/" (gabbia.sb 644,
+#      lancia 755), di root;
 #   5. regola sudo in /etc/sudoers.d/gas-gabbia, controllata con visudo: l'utente di Gas può
-#      lanciare come utente separato SOLO sandbox-exec e kill -9 -1. Col «*» finale la regola fissa
-#      l'utente di destinazione, non il profilo (review #1071): la barriera è il comando costruito
-#      da modules/gabbia, che rifiuta un programma che non sia un percorso assoluto.
+#      lanciare come utente separato SOLO il lanciatore e kill -9 -1. Il lanciatore scrive da sé
+#      profilo e parametri, quindi il «*» della regola lascia scegliere solo copia e comando (S-2).
 # Non installa niente da Internet e non tocca il resto del sistema.
 set -euo pipefail
 
@@ -44,6 +44,7 @@ fi
 QUI="$(cd "$(dirname "$0")" && pwd)"
 PROFILO_DIR="/Library/Application Support/Gas"
 PROFILO="$PROFILO_DIR/gabbia.sb"
+LANCIA="$PROFILO_DIR/lancia"
 MADRE="/Users/Shared/gas-prove"
 REGOLA="/etc/sudoers.d/gas-gabbia"
 
@@ -135,17 +136,18 @@ chown -h "$OPERATORE:$GRUPPO" "$MADRE"
 chmod -h -N "$MADRE"
 chmod -h 2750 "$MADRE"
 
-# 4. Profilo Seatbelt
+# 4. Profilo Seatbelt e lanciatore
 install -d -o root -g wheel -m 755 "$PROFILO_DIR"
 install -o root -g wheel -m 644 "$QUI/gabbia.sb" "$PROFILO"
+install -o root -g wheel -m 755 "$QUI/lancia.sh" "$LANCIA"
 
 # 5. Regola sudo (controllata prima di installarla)
 TMP_REGOLA="$(mktemp)"
 trap 'rm -f "$TMP_REGOLA"' EXIT
 cat > "$TMP_REGOLA" <<EOF
 # Gas: gabbia dei comandi (scripts/gabbia/installa.sh, reports/proposta_comandi_mac.md).
-# L'utente di Gas lancia come $UTENTE solo la gabbia col profilo fisso e l'uccisione dei suoi processi.
-$OPERATORE ALL=($UTENTE) NOPASSWD: /usr/bin/sandbox-exec -f /Library/Application\ Support/Gas/gabbia.sb *
+# L'utente di Gas lancia come $UTENTE solo il lanciatore della gabbia e l'uccisione dei suoi processi.
+$OPERATORE ALL=($UTENTE) NOPASSWD: /Library/Application\ Support/Gas/lancia *
 $OPERATORE ALL=($UTENTE) NOPASSWD: /bin/kill -9 -1
 EOF
 visudo -cf "$TMP_REGOLA"
