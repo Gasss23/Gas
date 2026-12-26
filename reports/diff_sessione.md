@@ -1,6 +1,6 @@
 # Diff di sessione — 2026-12-26 — comandi sul Mac, fetta 2b (PR #560)
 
-File toccati da questa fetta (il ramo contiene anche la #544, su cui è costruita):
+File toccati da questa fetta (`git diff --stat f02bf36f..HEAD`, dopo il merge della #544):
 
 - `modules/web/proxy.py`: modalità «solo elenco» con controllo del nome TLS, porta fissa, tetti e attese scelti da chi crea il proxy. Senza elenco il proxy del browser filtra come prima; cambiano solo la coda d'ascolto e un tetto alle righe di errore nel log.
 - `modules/gabbia/rete.py` (nuovo): elenco dei siti, porta e tetti della gabbia.
@@ -12,7 +12,8 @@ File toccati da questa fetta (il ramo contiene anche la #544, su cui è costruit
 - `gas.py`: riga «Gabbia Mac» del doctor, confronto anche del lanciatore; FAIL per una gabbia installata con un difetto.
 - `tests/test_unit_gabbia.py`, `tests/test_unit_web_proxy.py`: test nuovi.
 - `reports/proposta_comandi_mac.md`: fetta 2b, elenco dei siti da confermare.
-- `reports/stato_progetto.md`, `reports/roadmap.md`: stato della fetta.
+- `reports/stato_progetto.md`, `reports/roadmap.md`: stato della fetta; nello stato #557, #542, #555 e #544 passano fra le mergiate.
+- `reports/stato_storico.md`: la voce della #544 com'era al merge.
 - `.claude/agents/memoria_revisore.md`: righe delle review della fetta.
 - `reports/ultimo_report.md`, `reports/handoff.md`, `reports/diff_sessione.md`: report di fine task.
 

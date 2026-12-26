@@ -132,7 +132,7 @@
   - S-2: la regola sudo permette solo un lanciatore di root (`scripts/gabbia/lancia.sh`), che scrive lui profilo, parametri e ambiente;
   - la porta del proxy è il turno della gabbia: con un lavoro in corso la sonda non lancia niente, nemmeno il kill;
   - note basse della #544 chiuse: tempo massimo della sonda, controllo positivo di `ln` e del volume dati, `/private/var/folders` vietata, riferimento accanto al codice (doctor lanciato da un'altra cartella), resti di una sonda interrotta, comandi che partono dalla copia, `_gasprove` fuori da `admin`, `staff` e `wheel` (R-1072-3), R-1073-3.
-  - Review #1101-G e #1102-G APPROVATO CON RISERVE. Merge di main dopo #542, #555 e #544: review #1120-G, esito nell'handoff.
+  - Review #1101-G e #1102-G APPROVATO CON RISERVE. Merge di main dopo #542, #555 e #544: review #1120-G APPROVATO CON RISERVE (tre basse, solo su questo file, corrette).
 
   Verifica esterna su c86f6d00 (issuecomment-8083354896, APPROVATO CON RISERVE): V-1 MEDIA, mancava il secondo passaggio di M1 del 26-12, letto in ritardo. Chiusi nella PR anche i suoi punti rimasti:
   - S-1 (`*` della regola sudo): lanciatore di root; S-2: comandi dalla cartella della copia, sessione nuova, `/dev/tty` vietato;

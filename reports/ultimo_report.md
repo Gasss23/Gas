@@ -2,7 +2,7 @@
 
 ## DECISIONI UMANE RICHIESTE
 
-1. Merge della PR #560, dopo la #544 su cui è costruita. Fetta di sicurezza che tocca `scripts/`: `verifica-bot` sarà neutral, quindi decide l'operatore (CLAUDE.md §10), dopo il secondo passaggio di M1.
+1. Merge della PR #560. La #544, su cui è costruita, è su main dal 26-12 (f02bf36f). Fetta di sicurezza che tocca `scripts/`: `verifica-bot` sarà neutral, quindi decide l'operatore (CLAUDE.md §10), dopo il secondo passaggio di M1.
 2. Conferma dell'elenco dei siti che Gas può raggiungere dalla gabbia (`reports/proposta_comandi_mac.md` §8, «elenco proposto dalla fetta 2b»).
 3. Sul Mac: `scripts/gabbia/installa.sh` va lanciato solo dopo il merge di questa PR, così la password dell'amministratore serve una volta sola. Lo esegue M1.
 
@@ -28,22 +28,25 @@
   - Controlli positivi per `ln` e per il volume dati; cartella di partenza; gruppi vietati per `_gasprove`.
   - `/private/var/folders` vietata; riferimento accanto al codice, non nella cartella da cui si lancia il doctor.
 - **LEGGIMI**: `FATTA`. C'è una prova del profilo senza password, da lanciare prima di installare.
-- **Fetta 3** (`claude -p` nella copia): `DEFERITA — prossima fetta, in preparazione`.
+- **Riallineamento a main** dopo #542, #555 e #544: `FATTA` in d2ec3d89. Conflitti solo nei report; codice uguale all'unione automatica.
+- **Fetta 3** (`claude -p` nella copia): `DEFERITA — nella PR #561, sopra questa`.
 
 Review: 
 - #1101-G: APPROVATO CON RISERVE, sei basse e una cosmetica. Prima del commit ne ho chiuse cinque; una (kill di un `sudo` appeso) è dichiarata nel codice; la cosmetica è chiusa in gran parte.
 - #1102-G, sullo stesso commit dopo le correzioni: APPROVATO CON RISERVE. Una bassa e una cosmetica, chiuse in questo giro.
 - #1104-G, sulle correzioni dei punti di M1: APPROVATO CON RISERVE. Una MEDIA (la sonda confondeva «non provata» e «bucata»), tre basse e una cosmetica, corrette prima del commit.
 - #1105-G, dopo le correzioni: APPROVATO CON RISERVE. Una bassa e due cosmetiche, da chiudere nella fetta 3; nello stato.
+- #1120-G, sul merge di main: APPROVATO CON RISERVE. Tre basse, solo su `reports/stato_progetto.md` (righe su PR già mergiate rientrate da un merge precedente, elenco delle mergiate incompleto, un requisito della fetta 3 non scritto), corrette nello stesso merge.
 
 Test:
 - `tests/test_unit_gabbia.py`: 140 passed, 2 skipped (shellcheck assente; un test salta da root). Prima: 64 passed, 2 skipped.
 - `tests/test_unit_web_proxy.py`: 107 passed. Prima: 72.
-- Kernel: 1445 PASS, 0 FAIL.
+- Kernel: 1453 PASS, 0 FAIL (1445 prima del riallineamento; gli 8 in più arrivano dalla #542).
+- gabbia + web_proxy da utente senza privilegi: 248 passed, 1 skipped.
 - gabbia + web_proxy + web_leggi + manutenzione + handoff_check + dotenv: `863 passed, 3 skipped`.
 
 ## Anomalie
 
-- La #544, su cui questa PR è costruita, era stata bocciata dal bot su 0b604d82 per `reports/stato_progetto.md` unito male. Corretta in 7874f794 (solo report): CI verde, bot APPROVATO CON RISERVE con sole BASSE, neutral. Finché la #544 non è mergiata, la #560 resta in bozza e senza etichetta `verifica`; poi va riallineata a main e questi report rigenerati.
+- Una riga vecchia sulla #554 («aspetta il verdetto del bot») era rientrata in main con un merge precedente e il file ricostruito da main la portava avanti: l'ha trovata la review #1120-G, ora è tolta.
 - Il comportamento su macOS non si può provare da qui: lo dirà la sonda del doctor dopo l'installazione.
 - Da questa sessione non riesco a scrivere a M1: il sistema blocca i messaggi verso una sessione collegata al Mac. Gli aggiornamenti passano dall'operatore.
