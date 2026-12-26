@@ -13,8 +13,9 @@
 
 ## §1 SCOPE & ESITO FETTE
 
-- **Diff ed esito all'operatore**: `FATTA`. Allegato su Telegram con i byte esatti dell'impronta, elenco dei file letto da Gas, avvisi per caratteri invisibili e file binari. Solo per i lavori chiesti da Telegram.
+- **Diff ed esito all'operatore**: `FATTA`. Allegato su Telegram con i byte esatti dell'impronta, base del confronto ed elenco dei file di Gas, avvisi per caratteri invisibili, file binari e file nuovi esclusi. Solo per i lavori chiesti da Telegram.
 - **Note basse di #1108-G, #1111-G e della verifica esterna su 076748e4 della #561** (V-2: processo del lavoro morto, finestra chiusa, spegnimento; V-3: test sulla cartella vera; V-6: «/sblocca» con altro testo): `FATTE`.
+- **Verifica esterna su 0a4f4f38: APPROVATO CON RISERVE** (https://github.com/Gasss23/Gas/pull/562#issuecomment-8086573718): V-1 MEDIA (base del confronto falsificabile) e V-2 MEDIA (test instabile, CI rossa): `CORRETTE` in 1330db70.
 - **«Fermati» a voce**: `DEFERITA — zona della chat Voce, da assegnare`.
 - **PR aperta da Gas col suo token**: `DEFERITA — fetta 5`.
 
@@ -25,29 +26,29 @@
 BASE = ea95cc08 (merge-base con main).
 
 ```
- .claude/agents/memoria_revisore.md |   49 ++++++++++++++
+ .claude/agents/memoria_revisore.md |   55 ++++++++++++++++
  .claude/perimetro_review.txt       |    1 +
  .github/workflows/ci.yml           |    8 +++
  .gitignore                         |    5 ++
- gas.py                             |  120 ++++++++++++++++++++++++++++++++++
- modules/gabbia/__init__.py         |  648 +++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
- modules/gabbia/lavoro.py           |  826 +++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+ gas.py                             |  121 ++++++++++++++++++++++++++++++++++
+ modules/gabbia/__init__.py         |  648 +++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+ modules/gabbia/lavoro.py           |  880 ++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
  modules/gabbia/rete.py             |   52 +++++++++++++++
  modules/gate/gate.py               |    1 +
- modules/telegram/bot.py            |   75 ++++++++++++++++++++++
+ modules/telegram/bot.py            |   75 +++++++++++++++++++++
  modules/web/proxy.py               |  152 +++++++++++++++++++++++++++++++++++++++----
  reports/diff_sessione.md           |   18 +++---
  reports/handoff.md                 | n/d
- reports/proposta_comandi_mac.md    |   78 ++++++++++++++--------
+ reports/proposta_comandi_mac.md    |   78 +++++++++++++++-------
  reports/roadmap.md                 |    2 +-
- reports/stato_progetto.md          |   56 +++++++++++++++-
- reports/ultimo_report.md           |   43 ++++++-------
- scripts/gabbia/LEGGIMI.md          |  172 +++++++++++++++++++++++++++++++++++++++++++++++++
+ reports/stato_progetto.md          |   59 ++++++++++++++++-
+ reports/ultimo_report.md           |   47 +++++++-------
+ scripts/gabbia/LEGGIMI.md          |  174 +++++++++++++++++++++++++++++++++++++++++++++++++
  scripts/gabbia/gabbia.sb           |   80 +++++++++++++++++++++++
  scripts/gabbia/installa.sh         |  163 ++++++++++++++++++++++++++++++++++++++++++++++
  scripts/gabbia/lancia.sh           |   44 +++++++++++++
- tests/test_unit_gabbia.py          | 1260 ++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
- tests/test_unit_gabbia_lavoro.py   | 1134 ++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+ tests/test_unit_gabbia.py          | 1260 ++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+ tests/test_unit_gabbia_lavoro.py   | 1273 ++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
  tests/test_unit_gate.py            |    1 +
  tests/test_unit_telegram_voce.py   |    2 +
  tests/test_unit_web_proxy.py       |  241 ++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
@@ -58,6 +59,12 @@ NB: la riga di `reports/handoff.md` porta `n/d` (il suo conteggio non è misurab
 ## §3 GIT LOG --ONELINE (sessione)
 
 ```
+e13b1812 Merge claude/mac-gabbia-fetta3 (eb7fce35) in claude/mac-gabbia-fetta4: codice già portato in 1330db70, conflitti solo nei report
+312cc9eb chore(revisore): memoria review #1117-G
+1330db70 fix(gabbia): la base del confronto la manda Gas, chi lavora non può più nascondere modifiche
+eb7fce35 docs(fine-task): #561, data del segno di arresto, verdetto #1115-G, stato e report
+245f1821 fix(gabbia): la data del segno di arresto la scrive Gas, non il file system
+0a4f4f38 docs(fine-task): fetta 4 dei comandi sul Mac (#562), verdetti #1109-G, #1112-G, #1113-G e #1114-G, stato e report
 d55caf43 Merge claude/mac-gabbia-fetta3 (solo report) in claude/mac-gabbia-fetta4
 b9174131 chore(revisore): memoria review #1114-G
 f426baa9 fix(gabbia): arresto anche se muore chi segue il lavoro, finestra chiusa e spegnimento come «ferma»
@@ -89,9 +96,9 @@ NB: il commit di fine-task che contiene questo file non compare in questo log, p
 
 ## §4 VERDETTO DEL REVISORE (per commit motore)
 
-Commit 94e7c9af (fetta 4): review #1109-G, #1112-G e #1113-G. Commit f426baa9 (ultime basse e punti della verifica esterna #561): review #1114-G. Verdetti integrali; tolte solo le note per chi committa, che il revisore ha messo fuori dal verdetto. Le citazioni di riga si riferiscono al diff di ciascun giro.
+Commit 94e7c9af (fetta 4): review #1109-G, #1112-G e #1113-G. Commit f426baa9 (ultime basse e punti della verifica esterna #561): review #1114-G. Commit 1330db70 (verifica esterna della PR e basse di #1114-G): review #1116-G e #1117-G; la data del segno di arresto è la #1115-G, nell'handoff della #561. Il verdetto #1113-G dice che l'elenco dei file «non si riesce a falsare»: era sbagliato, lo corregge il revisore stesso nella #1116-G. Verdetti integrali; tolte solo le note per chi committa, che il revisore ha messo fuori dal verdetto. Le citazioni di riga si riferiscono al diff di ciascun giro.
 
-I commit di #544, #560 e #561 compresi nel ramo hanno i loro verdetti negli handoff di quelle PR (`git show 994f7575:reports/handoff.md`, `git show a6be0dfd:reports/handoff.md`, `git show 45dd288c:reports/handoff.md`, §4).
+I commit di #544, #560 e #561 compresi nel ramo hanno i loro verdetti negli handoff di quelle PR (`git show 994f7575:reports/handoff.md`, `git show a6be0dfd:reports/handoff.md`, `git show eb7fce35:reports/handoff.md`, §4).
 
 Review #1109-G:
 
@@ -351,32 +358,163 @@ Review #1114-G:
 - V-1, V-4 e V-5 della verifica esterna riguardano i report: fuori da questo diff. V-3 è chiusa in 94e7c9af.
 - Token di Claude codificato apposta nel diff: già requisito della fetta 5.
 
+Review #1116-G:
+
+## VERDETTO: APPROVATO CON RISERVE
+
+**Review #1116-G**, fetta 4 dei comandi sul Mac, terzo passo: chiude la V-1 MEDIA della verifica esterna #562 (la base del confronto si poteva falsificare) e le quattro riserve di #1114-G.
+- Diff in stage del ramo `claude/mac-gabbia-fetta4`, base 0a4f4f38: 5 file, +218/−85.
+- sha256 di `git diff --staged`: `d5e85f6e471253da1291102e1cf3222b31e56af3be2d0ab097e1f976ee523bea`.
+- Con `scripts/hash_diff_staged.sh`: `0df3ff5d3709b458a594315938bdf9a91b47e94d3e9260873515325858942e05`.
+- Gli hash sono uguali prima e dopo la review, e il codice nell'indice è uguale a quello nel worktree.
+
+**Esito**: la correzione è giusta e regge. Resta una riserva MEDIA dello stesso tipo della V-1, solo sui file nuovi e solo dove il disco non distingue le maiuscole, come di norma sul Mac. Si chiude con una parola, provata. Va chiusa prima del merge.
+
+**Correzione mia**: la V-1 era sfuggita a tutti i miei giri. In #1113-G avevo scritto che l'elenco dei file «non si riesce a falsare»: era sbagliato.
+
+### Stato dei punti
+| Punto | Stato | Prova |
+|---|---|---|
+| V-1 #562 (base falsificabile) | chiusa | Il blob della base riscritto non nasconde più niente. Altri attacchi alla base (indice, `replace`, sparse, alternates, configurazione): la modifica si vede sempre |
+| V-2 #562 (test instabile) | chiusa | Il segno prende l'ora dell'orologio. Rimettendo l'ora del file system il test nuovo cade. Test di arresto ripetuti sei volte, sempre verdi |
+| R-1114G-1 (`nohup`) | chiusa | Con SIGHUP ignorato il lavoro arriva in fondo, provato con un segnale vero |
+| R-1114G-2 (lavoro finito detto perso) | chiusa | Copia non tolta di un lavoro riuscito: `/ferma` non dice niente, il lavoro dopo non lo conta |
+| R-1114G-3 (test sul doctor) | chiusa | Il test nuovo crea la copia di prova del doctor e cade se `ferma` uccide |
+| R-1114G-4 (finestra durante l'uccisione) | chiusa | Allargandola a un secondo, il lavoro nuovo non viene più ucciso: si ferma nel modo normale e tiene le modifiche |
+
+### Elementi esaminati
+- `modules/gabbia/lavoro.py:346`: il pacchetto della base si prende dal clone, prima che la gabbia ci possa entrare. Rischio: repo di forma diversa, memoria, tempi. Provato col repo vero in cinque forme: completo, superficiale, con oggetti sciolti, con HEAD staccato, con più pacchetti. Pacchetto da 4,6 MB, memoria del processo circa 50 MB. Esito: ok.
+- `modules/gabbia/lavoro.py:121` e le righe seguenti: `read` prende il token, `index-pack` il resto. Rischio: byte persi fra i due. Provato con dash, bash e bash in modo POSIX: diff sempre giusto e applicabile al repo. Raccolta in 0,2 s. Esito: ok.
+- `modules/gabbia/lavoro.py:120`: toglie ogni `.git` lasciato dal lavoro. Esito: riserva R-1116G-1.
+- `modules/gabbia/lavoro.py:129`: cartelle di servizio che non entrano nel conto. Esito: riserva R-1116G-2.
+- `modules/gabbia/lavoro.py:730`: separa la prima riga (il conto) dal diff. Rischio: diff rovinato. Esito: riserva R-1116G-3.
+- `modules/gabbia/lavoro.py:731`: tetto a 5 MB sul solo diff. 4,9 MB passano, 5,1 MB si perdono e viene detto. Esito: ok.
+- `modules/gabbia/lavoro.py:641`: scrive `[fine]` in fondo al diario. Esito: ok, con nota in R-1116G-3.
+- `modules/gabbia/lavoro.py:257`: tiene il lucchetto mentre uccide, e lo ridà sempre. Esito: ok.
+- `modules/gabbia/lavoro.py:184`: data del segno di arresto. Esito: ok.
+- `gas.py:8912`: non tocca i segnali già ignorati. Esito: ok.
+- `tests/test_unit_gabbia_lavoro.py:405`: riproduce la falsificazione della V-1. Esito: ok.
+- `reports/proposta_comandi_mac.md:259`: coerente col codice. `scripts/gabbia/LEGGIMI.md:82`: vedi R-1116G-2.
+
+### Prove fatte
+- **Suite**: kernel 1445 PASS, 0 FAIL. Insieme largo 2094 passati e 2 saltati. `test_unit_gabbia.py` e `test_unit_gabbia_lavoro.py` senza privilegi di root: 310 passati e 2 saltati.
+- **28 attacchi alla raccolta**: `.gitattributes`, `.gitignore`, `.gitmodules`, sotto-repo di vari tipi, `gas` sostituito da un collegamento, code speciali al posto dei file, un processo rimasto acceso che riscrive la cartella della raccolta. Nessuno nasconde modifiche ai file di partenza dentro `gas`. Quello che viene spostato fuori da `gas` risulta cancellato.
+- **`/blocca` con i 4,6 MB non letti**: si ferma subito, niente processi né copie rimasti.
+- **Sonde dei giri precedenti**: 47 su 47 come attese, comprese le 24 sui segnali veri.
+- **Mutanti**: 18, di cui 15 uccisi e 3 vivi.
+
+### Riserve nuove
+- **R-1116G-1 (MEDIA)**: una cartella `.GIT` maiuscola fa sparire file nuovi.
+  - La raccolta cerca `.git` alla lettera. Dove il disco non distingue le maiuscole, git apre `.GIT` come se fosse `.git` e tratta la cartella come un sotto-repo. I file nuovi lì dentro non compaiono né nel diff, né nell'elenco, né nel conto degli esclusi, senza avviso.
+  - Provato per simulazione, perché qui il disco le distingue: ho fatto saltare la rimozione e il file nuovo è sparito, mentre il messaggio diceva solo «a.py». Non provato su macOS.
+  - C'era già prima di questo diff. Limiti: serve farlo apposta, vale solo per file nuovi in cartelle nuove, e quello che sparisce non entra nelle modifiche.
+  - Correzione provata: `find . -iname .git`. Il caso `.GIT` si vede, 168 test verdi.
+- **R-1116G-2 (BASSA)**: il conto dei file esclusi ha dei buchi non detti.
+  - Un file nuovo messo in `venv/`, `.x_cache/` o `*.egg-info/` con un `.gitignore` accanto non è né nel diff né nel conto. Provato: il messaggio dice solo «Nessuna modifica salvata».
+  - È una scelta scritta nel codice, ma `scripts/gabbia/LEGGIMI.md:82` dice che Gas dice quanti sono, senza eccezioni. Basta scriverlo lì o nel messaggio.
+- **R-1116G-3 (BASSA)**: due errori interni danno un esito sbagliato. Non ho trovato un modo di provocarli dalla gabbia; li ho simulati.
+  - Se il conto non esce, la prima riga del diff viene presa per il conto: il primo file sparisce dall'elenco, il diff è rovinato e il lavoro risulta riuscito. Meglio rifiutare quando la prima riga non è un numero.
+  - Se `[fine]` non si riesce a scrivere (disco pieno), l'esito diventa «errore interno» e il diff già salvato non viene detto né mandato. Basta proteggere quella scrittura.
+- **R-1116G-4 (COSMETICA)**:
+  - `_salva_diff` dichiara di non restituire niente ma finisce con `return esito` (`modules/gabbia/lavoro.py:760`).
+  - Tre mutanti vivi: uno equivalente, uno sulla corsa fra `~/Gas` e il clone, uno sull'errore di lettura in `ferma`.
+  - Il codice della gabbia può scrivere `[fine]` sugli errori. Conta solo se Gas muore proprio durante la raccolta.
+  - Una riga di test è lunga 125 colonne.
+
+### Rischi esplicitamente esclusi (non verificati)
+- macOS, Seatbelt, sudo e bash 3.2: non riproducibili qui. La gabbia nei test è finta; git, processi, file e segnali sono veri.
+- Uccisione dei processi su macOS: qui «uccidi tutto» funziona. Se sul Mac un processo sopravvivesse, potrebbe riscrivere la cartella della raccolta.
+- Telegram vero: nessun invio fatto.
+- Stato della CI: non letto. La V-2 è chiusa per ragionamento e test locali, non per una CI verde.
+- Token di Claude codificato apposta nel diff: già requisito della fetta 5.
+
+Review #1117-G:
+
+## VERDETTO: APPROVATO CON RISERVE
+
+**Review #1117-G**, fetta 4 dei comandi sul Mac, terzo passo, secondo giro: chiude le riserve di #1116-G, nate dalla V-1 MEDIA della verifica esterna #562.
+- Diff in stage del ramo `claude/mac-gabbia-fetta4`, base 0a4f4f38: 6 file, +285/−86.
+- sha256 di `git diff --staged`: `63947101df2d9f5ecb6250179a4ad1d1852af809ea0be92f1ef7b935dfc56e2e`.
+- Con `scripts/hash_diff_staged.sh`: `936247f8f4628ba047d318a5cce8af3283bc854557ebc43a97a605907255233c`.
+- Gli hash sono uguali prima e dopo la review, e il codice nell'indice è uguale a quello nel worktree.
+
+**Esito complessivo della fetta**: si può salvare. Resta una sola riserva COSMETICA.
+- La base del confronto la manda Gas e chi lavora nella gabbia non la può toccare. In 28 attacchi nessuno ha nascosto modifiche ai file di partenza dentro `gas`.
+- I file nuovi si vedono nel diff o sono contati fra gli esclusi. L'eccezione sono le cache e gli ambienti Python, dichiarata in LEGGIMI.
+- Non ho trovato crash, token nei log o slicing della cronologia.
+
+**Ambito**: ho confrontato file per file con l'indice di #1116-G. Sono cambiati `modules/gabbia/lavoro.py`, i suoi test, LEGGIMI e la memoria del revisore. Le parti non cambiate valgono come esaminate in #1116-G; suite, attacchi e sonde sono stati rilanciati su tutto, il repo vero in due forme su cinque.
+
+**Correzione che resta valida**: in #1113-G avevo scritto che l'elenco dei file «non si riesce a falsare». Era sbagliato, come ha mostrato la V-1.
+
+### Stato dei punti
+| Punto | Stato | Prova |
+|---|---|---|
+| V-1 #562, MEDIA (base falsificabile) | chiusa | Il blob della base riscritto non nasconde più niente. Rimettendo in prestito gli oggetti della copia i test cadono |
+| R-1116G-1, MEDIA (`.GIT` maiuscolo) | chiusa | `.GIT` e `.Git` vengono tolti e i file nuovi si vedono. Il test cade senza la correzione. Su un disco vero del Mac non è provato |
+| R-1116G-2, BASSA (conto con buchi non detti) | chiusa | LEGGIMI elenca le cartelle non contate, e il messaggio lo dice quando c'è un conto. Resto in R-1117G-1 |
+| R-1116G-3, BASSA (errori interni) | chiusa | Senza il conto la raccolta si rifiuta. Se `[fine]` non si scrive, l'esito e il diff restano |
+| R-1116G-4, COSMETICA | chiusa, salvo una nota | `return` tolto, test aggiunti, righe a posto. La nota su `[fine]` è in R-1117G-1 |
+
+La V-2 #562 (test instabile) e le R-1114G-1..4, chiuse in #1116-G, restano chiuse.
+
+### Elementi esaminati
+- `modules/gabbia/lavoro.py:122`: toglie `.git` anche scritto con le maiuscole. Rischio: togliere altro, o lasciare sotto-repo. Provati sotto-repo come cartella, file, collegamento e maiuscolo: i file nuovi si vedono sempre. Esito: ok.
+- `modules/gabbia/lavoro.py:736`: rifiuta se la prima riga non è un numero. Rischio: rifiutare un lavoro buono. Col repo vero e senza modifiche passa. Esito: ok.
+- `modules/gabbia/lavoro.py:738`: tetto a 5 MB. 4,9 MB passano, 5,1 MB si perdono e viene detto. Esito: ok.
+- `modules/gabbia/lavoro.py:646`: la scrittura di `[fine]` fallita lascia un avviso nel log e non perde l'esito. Esito: ok.
+- `modules/gabbia/lavoro.py:839`: messaggio sui file esclusi. Esito: ok, nota in R-1117G-1.
+- `modules/gabbia/lavoro.py:348`: il pacchetto della base si prende dal clone ancora chiuso. Un cambio in `~/Gas` durante il clone non entra nel confronto, e ora c'è il test. Esito: ok.
+- `tests/test_unit_gabbia_lavoro.py:420`, `tests/test_unit_gabbia_lavoro.py:428`, `tests/test_unit_gabbia_lavoro.py:444`, `tests/test_unit_gabbia_lavoro.py:451` e `tests/test_unit_gabbia_lavoro.py:1153`: i cinque test nuovi. Ognuno cade se si toglie la sua correzione. Esito: ok.
+- `scripts/gabbia/LEGGIMI.md:83`: coerente col codice. Esito: ok.
+
+### Prove fatte
+- **Suite**: kernel 1445 PASS, 0 FAIL. Insieme largo 2099 passati e 2 saltati. `test_unit_gabbia.py` e `test_unit_gabbia_lavoro.py` senza privilegi di root: 315 passati e 2 saltati.
+- **28 attacchi alla raccolta**: esiti come in #1116-G, più il caso `.GIT`, che prima veniva rifiutato e ora si vede.
+- **Repo vero**: completo e superficiale, con dash, bash e bash in modo POSIX. Diff giusto e applicabile, raccolta in circa 0,25 s.
+- **`/blocca` con la base non ancora letta**: si ferma subito, niente processi né copie rimasti.
+- **Sonde dei giri precedenti**: 47 su 47, comprese le 24 sui segnali veri.
+- **Mutanti**: 7 sulle righe nuove, tutti uccisi.
+
+### Riserve nuove
+- **R-1117G-1 (COSMETICA)**:
+  - Se l'unico file nuovo sta in `venv/` o in una cache nascosta, il messaggio dice solo «Nessuna modifica salvata»: la frase sulle cache esce solo quando c'è altro da contare. È scritto in LEGGIMI, e quel file non entra nel diff.
+  - Il codice della gabbia può ancora scrivere `[fine]` nel diario passando dagli errori. Conta solo se Gas muore proprio durante la raccolta: il lavoro interrotto sembrerebbe finito.
+
+### Rischi esplicitamente esclusi (non verificati)
+- macOS, Seatbelt, sudo e bash 3.2: non riproducibili qui, compreso il caso `.GIT` su un disco che non distingue le maiuscole. La gabbia nei test è finta; git, processi, file e segnali sono veri.
+- Uccisione dei processi su macOS: se uno sopravvivesse, potrebbe riscrivere la cartella della raccolta.
+- Telegram vero: nessun invio fatto.
+- Stato della CI: non letto.
+- Token di Claude codificato apposta nel diff: già requisito della fetta 5.
+
 ## §5 DELTA TEST DEL MOTORE
 
-- `tests/test_unit_gabbia_lavoro.py`: `105 passed` (#561) → `160 passed`, da root e da utente normale.
+- `tests/test_unit_gabbia_lavoro.py`: `105 passed` (#561) → `173 passed`, da root e da utente normale.
 - `tests/test_unit_gabbia.py`: `142 passed, 2 skipped`, invariato.
 - Kernel: `=== RIEPILOGO: 1445 PASS, 0 FAIL ===`, invariato.
-- gabbia + gabbia_lavoro + web_proxy + gate + telegram + manutenzione + sottofondo + claude_cli: `2086 passed, 2 skipped`.
+- gabbia + gabbia_lavoro + web_proxy + gate + telegram + manutenzione + sottofondo + claude_cli: `2099 passed, 2 skipped`.
 
 ## §6 STATO CI
 
 Run sul ramo al momento della scrittura (`gh api repos/Gasss23/Gas/actions/runs?branch=claude/mac-gabbia-fetta4`):
 
 ```
+51907668723 verifica-bot 0a4f4f38 completed skipped
+51907666583 CI 0a4f4f38 completed failure
 51907592533 verifica-bot d55caf43 completed skipped
-51907588954 CI d55caf43 in_progress null
+51907588954 CI d55caf43 completed failure
 ```
 
-- 94e7c9af, f426baa9, b9174131 (memoria del revisore) e d55caf43 (report della #561): pushati insieme per aprire la PR; la run è quella di d55caf43 e ne prova l'albero. `handoff-check` lì fallisce, atteso: l'handoff di questa fetta è in questo commit.
-- Commit di questo giro (solo report): run non ancora disponibile alla scrittura dell'handoff.
+- 94e7c9af, f426baa9, b9174131 e d55caf43: pushati insieme per aprire la PR; la run di d55caf43 è rossa solo per `handoff-check`, atteso (l'handoff era nel commit dopo).
+- 0a4f4f38 (report): `unit-suite` rossa per `test_ferma_mandato_prima_del_lucchetto`, instabile: V-2, corretta.
+- 1330db70, la memoria del revisore e il merge della #561 (eb7fce35): nessuna run propria, viaggiano nello stesso push di questo commit di report, la cui run ne prova l'albero.
+- Commit di questo giro: run non ancora disponibile alla scrittura dell'handoff.
 - Bot: non ancora lanciato. La PR è in bozza e senza etichetta `verifica` finché le altre tre non sono mergiate.
 
 ## §7 RISERVE APERTE
 
-- R-1114G-1 BASSA: `nohup python3 gas.py lavora …` non protegge più dalla finestra chiusa: il lavoro si ferma, le modifiche restano. Correzione provata dal revisore, prossima fetta.
-- R-1114G-2 BASSA: se un lavoro finisce bene ma la sua copia non si riesce a togliere, `ferma` e il lavoro dopo dicono «modifiche perse», e non è vero: sono salvate. Correzione provata dal revisore, prossima fetta.
-- R-1114G-3 BASSA: nessun test prova che `ferma` lasci stare un doctor in corso (il codice è giusto). Prossima fetta.
-- R-1114G-4 COSMETICA: finestra brevissima fra il controllo e il kill di un lavoro rimasto solo; tre mutanti vivi.
+- R-1117G-1 COSMETICA: se i soli file nuovi stanno in una cache o in un ambiente Python, il messaggio dice «Nessuna modifica salvata» (scritto in LEGGIMI). Il codice della gabbia può scrivere `[fine]` nel diario: conta solo se Gas muore durante la raccolta.
 - R-1105G-2, resto COSMETICA: `curl` che finisce da sé il suo tempo dà FAIL invece di un avviso (verso sicuro).
 - R-1101G-2 BASSA: un `sudo` appeso può lanciare il kill dopo che il turno è passato ad altri. Limite dichiarato nel codice.
 - Requisito della fetta 5: un token di Claude codificato apposta passa il controllo sulle modifiche.

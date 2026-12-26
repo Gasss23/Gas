@@ -7,7 +7,7 @@
 
 ## Esito
 
-- **Modifiche all'operatore**: `FATTA`. Alla fine di un lavoro chiesto da Telegram arriva il messaggio e, come file allegato, tutto quello che Gas ha cambiato. L'elenco dei file lo legge Gas, non chi ha lavorato. Avvisi se ci sono caratteri invisibili o file che non si leggono. Dal terminale non esce niente.
+- **Modifiche all'operatore**: `FATTA`. Alla fine di un lavoro chiesto da Telegram arriva il messaggio e, come file allegato, le modifiche. La base del confronto e l'elenco dei file li dà Gas, non chi ha lavorato. Avvisi se ci sono caratteri invisibili, file che non si leggono o file nuovi esclusi da `.gitignore`. Dal terminale non esce niente.
 - **Arresto**: `FATTA`. Finestra del Terminale chiusa e spegnimento valgono come `ferma`. Se il processo che seguiva il lavoro è morto, `ferma` uccide quello che girava ancora e lo dice. «/sblocca» vale solo scritto da solo.
 - **Note basse** delle review #1108-G e #1111-G e della verifica esterna sulla #561: `FATTE`.
 - **«Fermati» a voce**: `DEFERITA — zona di un'altra chat, da assegnare`.
@@ -16,13 +16,17 @@
 Review:
 - #1109-G: APPROVATO CON RISERVE. Due MEDIE: chi lavorava nella gabbia poteva spegnere l'avviso sui caratteri invisibili, con nomi di file lunghissimi o con un `.gitattributes`. Corrette.
 - #1112-G e #1113-G: APPROVATO CON RISERVE, solo basse e una cosmetica. Corrette.
-- #1114-G: APPROVATO CON RISERVE (tre basse e una cosmetica, per la prossima fetta).
+- #1114-G: APPROVATO CON RISERVE, tre basse e una cosmetica. Corrette.
+- #1116-G: APPROVATO CON RISERVE. Una MEDIA: sul Mac una cartella `.GIT` maiuscola faceva sparire file nuovi. Corretta.
+- #1117-G: APPROVATO CON RISERVE, una cosmetica.
+
+Verifica esterna su 0a4f4f38 (https://github.com/Gasss23/Gas/pull/562#issuecomment-8086573718): **APPROVATO CON RISERVE**, due MEDIE. V-1: da dentro la gabbia si poteva falsificare la base del confronto e nascondere modifiche; ora la base la manda Gas. V-2: test instabile, CI rossa; la causa era nel codice (data del segno di arresto), corretta anche nella #561.
 
 Test:
-- `tests/test_unit_gabbia_lavoro.py`: 160 passed, da root e da utente normale. Prima: 105 passed.
+- `tests/test_unit_gabbia_lavoro.py`: 173 passed, da root e da utente normale. Prima: 105 passed.
 - `tests/test_unit_gabbia.py`: 142 passed, 2 skipped.
 - Kernel: 1445 PASS, 0 FAIL.
-- Insieme largo (gabbia, lavoro, proxy, cancello, telegram, manutenzione, sottofondo, claude_cli): 2086 passed, 2 skipped.
+- Insieme largo (gabbia, lavoro, proxy, cancello, telegram, manutenzione, sottofondo, claude_cli): 2099 passed, 2 skipped.
 
 ## Anomalie
 
