@@ -1,48 +1,55 @@
-# Ultimo report — 2026-12-24 — Affidabilità dell'ascolto, fette (a) e (c)
+# Ultimo report — 2026-12-22 — gabbia dei comandi sul Mac, fetta 2a (PR #544): correzioni del secondo passaggio di M1 e merge di main
 
 ## DECISIONI UMANE RICHIESTE
 
-1. Merge di questa PR: l'operatore la guarda prima del merge (richiesta di M1, 24-12).
-2. `.env` del Mac (fetta (b)): proposta corretta qui sotto. NON abbassare la soglia per primo; `GAS_VOICE_MAX_TURNI=3` lo decide l'operatore.
-3. Dopo il merge, sul Mac: `git pull` in `~/Gas`, riavvio di `com.gas.ascolto`, poi la scorciatoia del tasto in Comandi rapidi.
+1. Merge della PR #544. Il secondo passaggio di M1 (22-12) è APPROVATO CON RISERVE e la sua MEDIA S-1 è chiusa. La PR tocca `.github/workflows/ci.yml`, quindi `verifica-bot` è neutral e il merge lo decide l'operatore (CLAUDE.md §10). M1 riferisce il 22-12 che l'operatore ha già detto «mergia quando è verde»: la mergia M1.
+2. L'installazione sul Mac va fatta solo dopo il merge della #560 (fetta 2b), che cambia profilo e regola sudo. La esegue M1 via Remote Control. Serve una volta la password dell'amministratore, che M1 chiede all'operatore. I passi sono in `scripts/gabbia/LEGGIMI.md`.
 
 ## Esito
 
-- **(a) Richiesta persa dopo la parola: il log dice sempre perché**: `FATTA`. Righe nuove nel log dell'ascolto, solo numeri: «richiesta persa dopo la parola: nessuna voce entro 5 s: … s ascoltati, di cui … s di silenzio assoluto, N blocchi sopra la soglia ma mai 3 di fila, volume max X× la soglia», lo stesso dopo un'interruzione, e «conversazione chiusa: tetto dei turni (GAS_VOICE_MAX_TURNI=…)» / «nessuna voce nella finestra».
-- **(a) Causa probabile del caso del 24-12 00:56**: `FATTA come ipotesi`. Il microfono che dà solo zeri (gli avvisi «silenzio assoluto») non consuma più l'attesa della voce (tetto 5 s in più, poi «microfono muto»). I nuovi log diranno se era questo o una voce sotto la soglia.
-- **(c) Tasto per parlare senza la parola**: `FATTA`. `launchctl kill SIGUSR1 gui/$(id -u)/com.gas.ascolto` apre una conversazione come se «Hey Jarvis» fosse stato detto; da legare a una scorciatoia di tastiera con Comandi rapidi.
-- **(b) Configurazione**: `PROPOSTA` (sotto). **(d) Trascrizioni nel log**: in una PR a parte (`claude/voce-trascrizioni-locali`).
+- **Merge di main (#543, #545, #546), chiesto da M1**: `FATTA` in 6284db32. Conflitti solo nei report e nella memoria del revisore. Nello stato, #534, #543, #545 e #546 sono passate fra le mergiate, con le loro riserve.
+- **Secondo merge di main (#549, solo documenti)**: `FATTA` in 8c644853, perché la #549 è entrata mentre i controlli giravano. Nessun file del perimetro di review, quindi nessuna review.
+- **Correzione del 26-12**: `FATTA`. Nel riallineamento a main dopo la #557 `reports/stato_progetto.md` era unito male e il bot ha bocciato 0b604d82 per questa MEDIA. Il file è rifatto da main più le sole righe della #544. Il codice non cambia.
 
-## Proposta per il `.env` del Mac (fetta (b)), corretta dopo la verifica esterna (V-1 MEDIA)
+Secondo passaggio di M1 (le correzioni sono nel commit d18f8819):
 
-Misure del progetto (`reports/voce_simulazione_2026-11-23/risultati/sweep5.txt`, 4 fasi, verifica della voce attiva): soglia 0,6 → 1,3 falsi all'ora col parlato e 4,7 con la TV; 0,5 → 6,6 e 8,7. Abbassare la soglia allenta proprio il filtro della voce (e, se `GAS_ASCOLTO_SOGLIA_INTERRUZIONE` non è nel `.env`, anche la soglia per interrompere Gas).
+- **S-1 MEDIA** (la sonda dava OK con un profilo installato vecchio): `FATTA`. `profilo_allineato` confronta lo SHA-256 del profilo installato con `scripts/gabbia/gabbia.sb`. Se sono diversi, la sonda non parte e il doctor dà FAIL: «da ~/Gas aggiornato a main rilancia installa.sh». Gli altri difetti della gabbia restano WARN.
+- **S-3** (stdin e ambiente ereditati): `FATTA`. I comandi partono con stdin chiuso e col solo `PATH`. Dentro la gabbia, `env -i` mette `PATH`, e `HOME` e `TMPDIR` nella cartella temporanea della copia. Un programma con «=» nel nome è rifiutato.
+- **S-4** (`kill -9 -1` non verificato): `FATTA`. La sonda lascia nella gabbia un processo staccato che ignora SIGHUP. Controlla che sia vivo, lancia il kill e pretende che muoia entro 3 s.
+- **S-5** (deny mancanti): `FATTA`. Aggiunti `/System/Volumes/Data/Volumes` e `/private/var/tmp`, nelle due forme. Chiude anche R-1073-2.
+- **S-6** (installatore): `FATTA`.
+  - Un gruppo o un utente esistente si usa solo col segno «Gas gabbia» e un id fra 400 e 499: con `GAS_GABBIA_GRUPPO=admin` si ferma.
+  - Il segno si scrive subito dopo il record; gli attributi da account di servizio si riscrivono a ogni giro, così un'installazione interrotta si completa rilanciando.
+  - Nuovi test comportamentali con `dscl` e `dseditgroup` finti.
+- **S-7 cosmetica**: `FATTA`. Test delle civette una per una, compresa la sola forma dati (chiude R-1073-1); curl con `--noproxy`.
+- **Nota del bot su 481f35f4** (`.tmp` lasciata se la gabbia non parte): `FATTA`. Il kernel prova sempre `rmdir` di `.tmp`.
+- **LEGGIMI**: `FATTA`. Contiene il passo «dopo un pull che cambia gabbia.sb», l'elenco intero delle prove e la rimozione della cartella del profilo.
+- **S-2** (la regola sudo non blocca `-f` e `-D`): `DEFERITA` come requisito della fetta 2b, perché serve un programma di root chiamato dalla regola sudo; è nello stato.
 
-1. **Per prima cosa, nessuna soglia più bassa**: le «quasi sentite» vere a 0,33-0,57 fanno pensare (interpretazione, non provata) che il filtro non riconosca bene la voce dell'operatore nella stanza vera. Rifare la registrazione della verifica nella stanza e col microfono di tutti i giorni, con l'ascolto in pausa:
+Review:
+- #1074: APPROVATO CON RISERVE. Due basse e due cosmetiche, chiuse nello stesso commit:
+  - test di `_processo_vivo` e del controllo positivo;
+  - `stat` finto;
+  - ordine sleep→kill;
+  - testo del FAIL.
+- #1075: APPROVATO CON RISERVE. Nessuna riserva nuova; restano tre basse ereditate, nello stato:
+  - tempo della sonda sotto i 120 s quando la lancia `stato_gas`;
+  - controllo positivo di `ln`;
+  - `_gasprove` in `staff`.
+- #1085 (merge di main): APPROVATO CON RISERVE. Una bassa e una cosmetica sullo stato, corrette in questo commit.
 
-```
-cd ~/Gas && bash scripts/voce/pausa.sh
-```
+Verdetti su 64c0cae1, prima del merge di main:
+- bot: neutral, APPROVATO CON RISERVE. V-1 bassa (descrizione della PR, corretta) e V-2 bassa (`/private/var/folders` leggibile, requisito della fetta 2b);
+- verifica esterna (issuecomment-7950600330): APPROVATO CON RISERVE, solo basse e cosmetiche.
 
-```
-cd ~/Gas && source .venv/bin/activate && python3 scripts/voce/registra_voce.py
-```
+Bot su 078e3c34 (pullrequestreview-6466043933): neutral, APPROVATO CON RISERVE. V-1 bassa: il doctor lanciato fuori da `~/Gas` dà FAIL col consiglio sbagliato; requisito della fetta 2b, nello stato. CI su 078e3c34 verde.
 
-```
-cd ~/Gas && bash scripts/voce/riprendi.sh
-```
-
-   Poi `diagnosi_ascolto.py` dopo un giorno.
-2. **Intanto c'è il tasto** (fetta (c)): non dipende dalle soglie; funziona solo mentre Gas aspetta la parola; da provare sul Mac prima di contarci. Attenzione: col tasto non c'è la verifica della voce, quindi dopo la pressione qualunque voce nella stanza va al server.
-3. **Solo se dopo la nuova registrazione serve ancora**: `GAS_ASCOLTO_SOGLIA_VERIFICA=0.5` per una prova di un giorno, con `GAS_ASCOLTO_SOGLIA_INTERRUZIONE=0.6` scritto esplicitamente, una variabile per volta, accettando più attivazioni false (misura: 6,6/8,7 all'ora).
-4. **`GAS_VOICE_MAX_TURNI=3` è una decisione dell'operatore**: riaccende i seguiti spenti il 10-11 per le risposte non richieste; l'audio della stanza torna al server e alla trascrizione di Groq (i filtri del seguito restano: niente strumenti, «non per me», 15 s).
-5. Modello italiano `ehi_jarvis_it`: solo dopo averne addestrato una verifica della voce sua.
-
-Review: #1066-S APPROVATO e #1067-S APPROVATO CON RISERVE (R-1067S-1 BASSA: l'ordine «tasto prima di tutto» in main non ha un test) per le note del bot e della verifica esterna su #555. #1059-S APPROVATO CON RISERVE (R-1059S-1/2 corrette), #1060-S APPROVATO; #1062-S APPROVATO CON RISERVE (R-1062S-1 MEDIA: stallo del gestore del segnale, corretta; R-1062S-2/3/4 corrette o dichiarate), #1063-S APPROVATO.
-
-Note del bot e della verifica esterna su d1b02482 chiuse in 6234332a (review #1069-S APPROVATO): tasto scartato scritto nel log, test dell'ordine del tasto in main (chiude R-1067S-1), test del microfono che finisce.
-
-Test: tests/test_unit_voce_ascolto.py 459 passed (prima 438).
+Test:
+- `tests/test_unit_gabbia.py`: 64 passed, 2 skipped. Saltano: shellcheck, perché è assente, e un test, perché il container gira da root.
+- Kernel: 1445 PASS, 0 FAIL.
+- gabbia + manutenzione + handoff_check + dotenv: 178 passed, 2 skipped.
+- Sull'albero del merge: kernel 1445 PASS, 0 FAIL; sei suite, compresa la voce, 723 passed, 2 skipped.
 
 ## Anomalie
 
-- Non provato sul Mac (microfono, launchd, Comandi rapidi): i log nuovi servono proprio a misurarlo.
+- Da questa sessione non riesco ancora a scrivere a M1: il sistema blocca i messaggi verso una sessione collegata al Mac. Gli aggiornamenti passano dall'operatore.
