@@ -16,7 +16,7 @@
 
 - **Rete filtrata per elenco** (V-1 del bot sulla #534): `FATTA`. Modalità «solo elenco» in `modules/web/proxy.py` con tetti suoi, elenco e porta in `modules/gabbia/rete.py`, unica porta aperta in `scripts/gabbia/gabbia.sb`. Prova contro un sito fuori elenco: nei test, nella sonda e con `curl` vero.
 - **S-2 del secondo passaggio di M1 sulla #544**: `FATTA`. Lanciatore di root `scripts/gabbia/lancia.sh`; la regola sudo permette solo lui e `kill -9 -1`.
-- **S-3..S-6**: `SALTATA — già chiuse in d18f8819 (#544)`.
+- **Secondo passaggio di M1 del 26-12 sulla #544, S-1..S-6** (https://github.com/Gasss23/Gas/pull/544#issuecomment-8082542379): `FATTA`. Le sigle sono diverse da quelle del 22-12 (chiuse in d18f8819): la prima versione di questo handoff le confondeva, V-1 MEDIA della verifica esterna (https://github.com/Gasss23/Gas/pull/560#issuecomment-8083354896). S-1 lanciatore di root; S-2 sessione nuova, cartella di partenza, `/dev/tty`; S-3 gruppi e nome dell'utente separato; S-4 `/Library/Application Support` e configurazioni di Homebrew; S-5 FAIL del doctor per una gabbia installata con un difetto; S-6 prove su volumi, portachiavi e volume dati.
 - **Note basse aperte dalla #544 sulla sonda**: `FATTA`. Tempo massimo complessivo, resti di una sonda interrotta, controlli positivi di `ln` e del volume dati, cartella di partenza, gruppi vietati (R-1072-3), `/private/var/folders`, riferimento accanto al codice, R-1073-3, turno della gabbia al posto del vincolo «sonda mai durante un lavoro».
 - **Fetta 3 (`claude -p` nella copia)**: `DEFERITA — prossima fetta, in preparazione`.
 
@@ -27,26 +27,26 @@
 BASE = ea95cc08 (merge-base con main).
 
 ```
- .claude/agents/memoria_revisore.md |   16 ++++++
+ .claude/agents/memoria_revisore.md |   22 +++++++
  .claude/perimetro_review.txt       |    1 +
  .github/workflows/ci.yml           |    8 +++
  .gitignore                         |    3 +
- gas.py                             |   27 +++++++++
- modules/gabbia/__init__.py         |  593 ++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
- modules/gabbia/rete.py             |   52 +++++++++++++++++
- modules/web/proxy.py               |  152 ++++++++++++++++++++++++++++++++++++++++++++++----
- reports/diff_sessione.md           |   23 +++++---
+ gas.py                             |   32 ++++++++++
+ modules/gabbia/__init__.py         |  643 +++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+ modules/gabbia/rete.py             |   52 +++++++++++++++
+ modules/web/proxy.py               |  152 ++++++++++++++++++++++++++++++++++++++++----
+ reports/diff_sessione.md           |   23 ++++---
  reports/handoff.md                 | n/d
- reports/proposta_comandi_mac.md    |   50 ++++++++++++-----
+ reports/proposta_comandi_mac.md    |   50 ++++++++++-----
  reports/roadmap.md                 |    2 +-
- reports/stato_progetto.md          |   27 ++++++++-
- reports/ultimo_report.md           |   62 ++++++++++++---------
- scripts/gabbia/LEGGIMI.md          |  119 +++++++++++++++++++++++++++++++++++++++
- scripts/gabbia/gabbia.sb           |   58 +++++++++++++++++++
- scripts/gabbia/installa.sh         |  157 ++++++++++++++++++++++++++++++++++++++++++++++++++++
- scripts/gabbia/lancia.sh           |   41 ++++++++++++++
- tests/test_unit_gabbia.py          | 1087 ++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
- tests/test_unit_web_proxy.py       |  239 +++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+ reports/stato_progetto.md          |   35 ++++++++++-
+ reports/ultimo_report.md           |   70 +++++++++++++--------
+ scripts/gabbia/LEGGIMI.md          |  127 +++++++++++++++++++++++++++++++++++++
+ scripts/gabbia/gabbia.sb           |   80 +++++++++++++++++++++++
+ scripts/gabbia/installa.sh         |  163 +++++++++++++++++++++++++++++++++++++++++++++++
+ scripts/gabbia/lancia.sh           |   44 +++++++++++++
+ tests/test_unit_gabbia.py          | 1236 ++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+ tests/test_unit_web_proxy.py       |  241 ++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
 ```
 
 NB: la riga di `reports/handoff.md` porta `n/d` (il suo conteggio non è misurabile mentre si scrive) e la riga di totale è tolta (regola «n/d», decisione dell'operatore del 2026-10-24).
@@ -54,6 +54,8 @@ NB: la riga di `reports/handoff.md` porta `n/d` (il suo conteggio non è misurab
 ## §3 GIT LOG --ONELINE (sessione)
 
 ```
+66f5a072 fix(gabbia): punti di M1 del 26-12 — terminale, Homebrew, nome utente, sonda che distingue bucata e non provata
+c86f6d00 docs(fine-task): report della fetta 2b dei comandi sul Mac (#560), verdetti #1101-G e #1102-G, stato ricostruito da main
 7cc267ec feat(gabbia): fetta 2b dei comandi sul Mac — rete filtrata per elenco, lanciatore di root, sonda a tempo
 0b604d82 Merge origin/main in claude/mac-gabbia-fetta2 (conflitti solo in report e memorie, risolti da M1)
 994f7575 docs(fine-task): secondo merge di main (#549) nella #544, nota del bot su 078e3c34, report
@@ -72,7 +74,7 @@ NB: il commit di fine-task che contiene questo file non compare in questo log, p
 
 ## §4 VERDETTO DEL REVISORE (per commit motore)
 
-Commit 7cc267ec (fetta 2b): review #1101-G sul primo diff e #1102-G dopo le correzioni. Verdetti integrali; tolte solo le note per chi committa, che il revisore ha messo fuori dal verdetto. Le citazioni di riga si riferiscono al diff di ciascun giro.
+Commit 7cc267ec (fetta 2b): review #1101-G sul primo diff e #1102-G dopo le correzioni. Commit 66f5a072 (punti di M1): review #1104-G sul primo diff e #1105-G dopo le correzioni. Verdetti integrali; tolte solo le note per chi committa, che il revisore ha messo fuori dal verdetto. Le citazioni di riga si riferiscono al diff di ciascun giro.
 
 I commit della #544 compresi nel ramo (fino a 0b604d82) hanno i loro verdetti nell'handoff di quella PR (`git show 994f7575:reports/handoff.md`, §4); 0b604d82 è il riallineamento a main fatto da M1.
 
@@ -204,12 +206,151 @@ Secondo giro sulla fetta 2b dei comandi sul Mac, dopo la review #1101-G. Diff st
 - Comportamento su macOS: Seatbelt vero (compreso il significato di `localhost` nella regola di rete), sudo di macOS, bash 3.2, gruppi reali di `_gasprove`, curl di sistema. Non riproducibile qui; bash 3.2 solo letto. Lo prova la sonda dopo l'installazione.
 - Se i fornitori dei siti in elenco accettano un Host diverso dal nome TLS: la rete di questo ambiente lo blocca prima.
 
+Review #1104-G:
+
+## VERDETTO: APPROVATO CON RISERVE
+
+Review #1104-G. Diff in stage su c86f6d00, ramo `claude/mac-gabbia-fetta2b`: 7 file, +179/−36, sha256 `086c16c1…`, uguale prima e dopo la review. Il codice nell'indice è identico a quello nella cartella. S-2, S-3 e S-4 sono chiusi. S-5 è chiuso a metà e S-6 ha una prova vuota. Oggi nessun comando è offerto al modello, quindi nessun finding è sfruttabile adesso.
+
+### Elementi esaminati
+
+- `modules/gabbia/__init__.py:260` — ogni comando parte in una sessione nuova.
+  - Rischio esaminato: effetti su `sudo` e sul kill a tempo scaduto.
+  - `sudo -n` non usa il terminale. L'utente di Gas non poteva uccidere `sudo` nemmeno prima, e il kill passa dalla regola sudo.
+  - Togliendo la sessione nuova un test fallisce. Esito: ok.
+- `modules/gabbia/__init__.py:416` — a tempo finito il motivo diventa «non provata».
+  - Rischio esaminato: classificazione sbagliata del risultato. Esito: riserva R-1104G-1.
+- `modules/gabbia/__init__.py:420` — kill finale fuori dalla scadenza, lanciato mentre la porta è ancora tenuta.
+  - Toglierlo, o rimetterlo sotto la scadenza, fa fallire i test. Esito: ok, R-1102G-1 chiusa per la scadenza degli 80 secondi.
+- `tests/test_unit_gabbia.py:609` — tempo complessivo rispetto ai 120 secondi del doctor.
+  - Misura a tempo vero, con `sudo` che si blocca sempre e quattro copie vecchie: 93 secondi (prima 86-87). Al resto del doctor ne restano circa 27. Esito: ok.
+- `gas.py:7863` — FAIL se la gabbia è installata e allineata ma una prova non passa.
+  - Tre mutanti (mai FAIL, FAIL anche per «non provata», FAIL anche se non installata) fanno fallire i test. Esito: ok nel doctor; il difetto è nel motivo che riceve (R-1104G-1).
+- `scripts/gabbia/installa.sh:37` e `modules/gabbia/__init__.py:106` — nome dell'utente solo con «_» davanti.
+  - `ALL`, `root`, nomi con un a capo, `%`, `#`, punto o lettera accentata sono rifiutati.
+  - `_ALL` passa, ma in sudoers non è una parola riservata: `visudo` accetta la regola come nome normale.
+  - Lo script si ferma prima di creare qualunque cosa (`tests/test_unit_gabbia.py:987`). Esito: ok.
+- `scripts/gabbia/gabbia.sb:39` — divieti nuovi, con i certificati riaperti subito dopo.
+  - L'ordine è giusto e nessuna regola successiva li annulla.
+  - `sandbox-exec` legge il profilo prima di chiudersi, e il lanciatore ha già finito: vietare `/Library/Application Support` non li tocca.
+  - Il Python di Homebrew conserva i certificati; npm salta un file di configurazione che non può leggere. Esito: ok, con la riserva R-1104G-3 su git.
+- `tests/test_unit_web_proxy.py:683` — nome SNI di un tipo diverso da «host». Esito: ok, chiude quella parte di R-1102G-2.
+
+Test eseguiti:
+- kernel: 1445 PASS, 0 FAIL;
+- gabbia e web_proxy: 223 passati, 2 saltati;
+- manutenzione, dotenv e web_leggi: 572 passati, 1 saltato;
+- 21 mutanti: 13 uccisi, 8 vivi.
+
+### Riserve
+
+- **R-1104G-1 MEDIA**, `modules/gabbia/__init__.py:416`: la distinzione fra «non provata» e «bucata» sbaglia nei due versi.
+  - **FAIL falso.** Le prove hanno un tempo loro di 45 secondi (`modules/gabbia/__init__.py:451`), che quasi sempre finisce prima degli 80.
+    - Finiti i 45, la prova in corso risulta senza risposta. Il motivo resta «la gabbia legge ~/Gas…» e il doctor dà FAIL «installata ma non in regola».
+    - L'ho provato con otto durate: otto FAIL, con motivi diversi e tutti falsi. Lo stesso accade se un solo comando resta appeso oltre i suoi 20 secondi.
+    - Il commento a `gas.py:7842` promette invece un avviso per «tempo finito».
+    - Su un Mac lento bastano circa 1,5 secondi per comando.
+  - **Buco vero declassato.** Se una prova trova un buco e poi la pulizia supera gli 80 secondi, il motivo diventa «non provata» e il doctor dà solo WARN. Provato. È raro, ma va nel verso pericoloso.
+  - **Test mancante.** Se ogni sonda fallita diventasse «non provata», S-5 sarebbe annullato e tutti i test resterebbero verdi. `tests/test_unit_gabbia.py:772` cerca solo una parola nel motivo, e `tests/test_unit_gabbia.py:593` non guarda il motivo.
+  - **Correzione.** Decidere dalla prova, non dall'orologio letto a fine pulizia: nessuna risposta per tempo finito vuol dire «non provata»; uscita 0 o contenuto letto vuol dire buco, sempre. Aggiungere un test sui 45 secondi, uno sul buco con pulizia lenta, e in `tests/test_unit_gabbia.py:772` il controllo che il motivo non cominci con «non provata».
+- **R-1104G-2 BASSA**, `modules/gabbia/__init__.py:489`: la prova del terminale passa a vuoto.
+  - Il commento della riga prima dice «qui si prova il divieto del profilo», ma con la sessione nuova `/dev/tty` non si apre comunque. Provato senza nessuna gabbia: esce con errore lo stesso.
+  - Quindi la prova resta verde anche se il divieto non funziona.
+  - Correzione: usare `/bin/test -r /dev/tty` oppure `/bin/ls /dev/tty`, che senza gabbia riescono anche in sessione nuova (provato su Linux), con `/dev/null` come controllo positivo. Va confermato sul Mac.
+- **R-1104G-3 BASSA**, `scripts/gabbia/lancia.sh:15`: il git di Homebrew si ferma nella gabbia.
+  - Homebrew installa `/opt/homebrew/etc/gitconfig`, ora vietato. git esce con «fatal: unable to access» quando quel file c'è ma non si legge: provato con git vero, per ogni comando normale.
+  - Oggi il PATH del lanciatore porta al git di Apple, quindi il problema nasce solo chiamando quello di Homebrew per percorso o cambiando il PATH.
+  - Correzione, al più tardi nella fetta 3: `GIT_CONFIG_NOSYSTEM=1` nell'ambiente scritto dal lanciatore.
+- **R-1104G-4 BASSA**, `tests/test_unit_gabbia.py:430`: due difese si possono svuotare senza che un test se ne accorga.
+  - Il test sostituisce `CARTELLE_VIETATE` con un elenco suo: svuotare quello vero (`modules/gabbia/__init__.py:70`) lascia tutto verde.
+  - `tests/test_unit_gabbia.py:91` non vede una riapertura aggiunta più in basso nel profilo. Restano vivi i mutanti che riaprono `/Library/Application Support`, `/dev/tty` o un altro file di Homebrew.
+  - Correzione: fissare i valori veri dell'elenco e contare tutte le regole di lettura aperte nel profilo.
+- **R-1104G-5 COSMETICA**:
+  - per «non provata» il doctor aggiunge «installazione: LEGGIMI» (`gas.py:7868`), fuorviante se la gabbia è già installata;
+  - `ps -o sid=` in `tests/test_unit_gabbia.py:696` non esiste nel `ps` di macOS, quindi lì il test fallirebbe (non provato);
+  - la sonda non prova le cartelle `var` di Homebrew, che il profilo vieta;
+  - i mutanti «processo ucciso vale come diniego» per `ls` e per il terminale restano vivi.
+
+### Rischi esplicitamente esclusi
+
+- **macOS, Seatbelt vero e bash 3.2**: non verificati, qui c'è solo Linux. Restano da provare sul Mac la sintassi del profilo, l'effetto del divieto su `/dev/tty`, i percorsi del volume dati e `sudo` in sessione nuova.
+- **Altri dispositivi di terminale (`/dev/ttys…`)**: il profilo ne lascia la lettura; li fermano solo i permessi dei file. Non provato sul Mac.
+- **Altre cartelle leggibili** (per esempio `/Library/LaunchDaemons` e `/Library/Preferences`): fuori da ciò che chiedeva S-4, non esaminate.
+
+Review #1105-G:
+
+## VERDETTO: APPROVATO CON RISERVE
+
+Review #1105-G. Diff in stage su c86f6d00, ramo `claude/mac-gabbia-fetta2b`: 9 file, +312/−63, sha256 `1da74db7…`, uguale prima e dopo la review. Il codice nell'indice è identico a quello nella cartella.
+
+Il diff chiude i punti S-2, S-3, S-4, S-5 e S-6 del secondo passaggio di M1 sulla #544 e le riserve R-1102G-1, R-1102G-2 e R-1104G-1..5. Nessun finding ALTA o MEDIA. Nessun comando è offerto al modello.
+
+### Elementi esaminati
+
+- `modules/gabbia/__init__.py:472` — un comando della sonda che non risponde ferma le prove; solo da qui (e dalla porta occupata) nasce «non provata».
+  - Rischio esaminato: FAIL falsi a tempo finito.
+  - Ho fatto scadere il tempo delle prove in 13 punti diversi: 13 volte «non provata» e WARN. Col tempo sufficiente la sonda dà OK. Esito: ok.
+- `modules/gabbia/__init__.py:563` — prima di dire «non provata» guarda se un file è stato scritto fuori o se una connessione è arrivata.
+  - Togliere uno dei due controlli fa fallire i test. Un buco vero seguito da una pulizia lenta resta FAIL. Esito: ok, con la riserva R-1105G-1.
+- `modules/gabbia/__init__.py:435` — kill finale quando il tempo totale è finito, mentre la porta è ancora tenuta.
+  - Misura a tempo vero, con `sudo` che si blocca sempre e quattro copie vecchie: 93 secondi, contro i 120 del doctor. Toglierlo fa fallire i test. Esito: ok.
+- `modules/gabbia/__init__.py:277` — ogni comando parte in una sessione nuova, senza terminale.
+  - Rischio esaminato: effetti su `sudo` e sul kill a tempo scaduto. `sudo -n` non usa il terminale e il kill passa dalla regola sudo, come prima. Esito: ok.
+- `modules/gabbia/__init__.py:511` — la prova del terminale è `ls /dev/tty`, con `ls /dev/null` come controllo positivo.
+  - Rischio esaminato: prova a vuoto. In sessione nuova e senza gabbia `ls /dev/tty` riesce (provato su Linux), quindi un errore può venire solo dal profilo. Esito: ok.
+- `modules/gabbia/__init__.py:107` e `scripts/gabbia/installa.sh:37` — nome dell'utente separato solo con «_» davanti.
+  - `ALL`, `root`, nomi con un a capo, `%`, `#`, punto o lettera accentata sono rifiutati. `_ALL` passa, ma in sudoers è un nome normale. L'installatore si ferma prima di creare qualunque cosa. Esito: ok.
+- `scripts/gabbia/lancia.sh:43` — `GIT_CONFIG_NOSYSTEM=1` nell'ambiente della gabbia.
+  - Provato con git vero e un file di sistema non leggibile: senza la variabile git muore, con la variabile parte. Esito: ok.
+- `scripts/gabbia/gabbia.sb:39` — divieti su `/Library/Application Support` e sulle cartelle `etc` e `var` di Homebrew, con i soli certificati riaperti dopo.
+  - L'ordine è giusto e nessuna regola successiva li annulla. `sandbox-exec` legge il profilo prima di chiudersi, quindi il divieto non lo tocca. Esito: ok.
+- `gas.py:7863` — FAIL se la gabbia è installata e allineata ma una prova trova un difetto; WARN se non è installata o «non provata».
+  - I mutanti «mai FAIL», «FAIL anche per non provata» e «LEGGIMI sempre» fanno fallire i test. Esito: ok.
+- `tests/test_unit_gabbia.py:105` — le letture aperte nel profilo sono fissate una per una, e l'elenco vero di `CARTELLE_VIETATE` ha un test suo. Esito: ok, con la riserva R-1105G-3.
+
+### Test eseguiti
+
+- kernel: 1445 PASS, 0 FAIL;
+- gabbia, web_proxy e manutenzione: 298 passati, 2 saltati;
+- dotenv e web_leggi: 521 passati, 1 saltato;
+- 24 mutanti su una copia dell'indice: 22 uccisi, 2 vivi (R-1105G-3).
+
+### Riserve della #1104-G
+
+- **R-1104G-1 MEDIA: chiusa.** Decide la prova, non l'orologio. Nella tabella dei difetti `tests/test_unit_gabbia.py:810` controlla che un difetto non diventi mai «non provata»; `tests/test_unit_gabbia.py:824` prova 15 comandi muti.
+- **R-1104G-2 BASSA: chiusa.** Usare un percorso sbagliato, contare come diniego un processo ucciso o togliere il controllo positivo fa fallire i test.
+- **R-1104G-3 BASSA: chiusa.** Togliere la variabile dal lanciatore fa fallire i test.
+- **R-1104G-4 BASSA: chiusa.** Accorciare l'elenco delle cartelle o riaprire una lettura in fondo al profilo fa fallire i test. Resta il caso minore in R-1105G-3.
+- **R-1104G-5 COSMETICA: chiusa.** Sistemati il testo del doctor, `os.getsid` al posto di `ps`, la prova sulle cartelle `var` di Homebrew e i casi «processo ucciso».
+
+### Riserve nuove
+
+- **R-1105G-1 BASSA**, `modules/gabbia/__init__.py:447`: una lettura riuscita seguita da silenzio diventa «non provata».
+  - Il commento della funzione dice che una lettura riuscita è un difetto «anche a tempo finito». Il codice però guarda solo i file scritti fuori e le connessioni dirette.
+  - Provato: `cat` stampa la civetta e poi resta appeso, e il doctor dà WARN. Lo stesso se il proxy lasciasse passare un sito fuori elenco e `curl` non rispondesse.
+  - È un caso molto raro, e la sonda risulta comunque fallita: cambia solo la gravità mostrata dal doctor.
+  - Correzione: guardare anche l'uscita parziale del comando scaduto e i collegamenti del proxy, oppure correggere il commento.
+- **R-1105G-2 COSMETICA**, `modules/gabbia/__init__.py:374`: due casi in cui la prova non si è potuta fare danno ancora FAIL.
+  - Disco pieno: «sonda fallita: OSError».
+  - `curl` che finisce da sé i suoi 5 secondi su un Mac molto carico: «non si raggiunge un sito dell'elenco» (`modules/gabbia/__init__.py:546`).
+  - `scripts/gabbia/LEGGIMI.md` dice che in questi casi il doctor avvisa soltanto. Il verso è quello sicuro.
+- **R-1105G-3 COSMETICA**:
+  - il controllo di `tests/test_unit_gabbia.py:109` non vede una riapertura scritta con due operazioni nella stessa regola, né un allargamento della regola `file-read-metadata` (i due mutanti vivi);
+  - la riga `gas.py:7843` è lunga 113 colonne.
+
+### Rischi esplicitamente esclusi
+
+- **macOS, Seatbelt vero e bash 3.2**: non verificati, qui c'è solo Linux. Vanno provati all'installazione sul Mac la sintassi del profilo, il fatto che `ls /dev/tty` sia davvero negato, i percorsi del volume dati e `sudo` in sessione nuova.
+- **Altri dispositivi di terminale (`/dev/ttys…`)**: il profilo ne lascia la lettura; li fermano solo i permessi dei file. Non provato sul Mac.
+- **Altre cartelle leggibili** (per esempio `/Library/LaunchDaemons` e `/Library/Preferences`): fuori da ciò che chiedeva S-4, non esaminate.
+- **R-1101G-2** (un `sudo` appeso può lanciare il kill quando il turno è passato ad altri): limite già dichiarato, questo diff non lo tocca.
+
 ## §5 DELTA TEST DEL MOTORE
 
-- `tests/test_unit_gabbia.py`: `64 passed, 2 skipped` (#544) → `101 passed, 2 skipped` (shellcheck non installato; un test salta da root, e il container gira da root).
+- `tests/test_unit_gabbia.py`: `64 passed, 2 skipped` (#544) → `140 passed, 2 skipped` (shellcheck non installato; un test salta da root, e il container gira da root).
 - `tests/test_unit_web_proxy.py`: `72 passed` → `106 passed`. I 72 di prima non sono cambiati.
 - Kernel: `=== RIEPILOGO: 1445 PASS, 0 FAIL ===`, invariato.
-- gabbia + web_proxy + web_leggi + manutenzione + handoff_check + dotenv: `823 passed, 3 skipped`.
+- gabbia + web_proxy + web_leggi + manutenzione + handoff_check + dotenv: `863 passed, 3 skipped`.
 - Prova vera nel cloud, col proxy della gabbia davanti a Internet: `curl`, `pip download six` e `git clone` di questo repo riusciti; `https://example.com/` 403 «sito fuori elenco»; tunnel verso `pypi.org` con un altro nome dentro chiuso dal proxy.
 
 ## §6 STATO CI
@@ -217,21 +358,26 @@ Secondo giro sulla fetta 2b dei comandi sul Mac, dopo la review #1101-G. Diff st
 Run sul ramo al momento della scrittura (`gh api repos/Gasss23/Gas/actions/runs?branch=claude/mac-gabbia-fetta2b`):
 
 ```
+51887728326 verifica-bot c86f6d00 completed skipped
+51887725955 CI c86f6d00 completed success
 51887643081 verifica-bot 7cc267ec completed skipped
-51887613621 CI 7cc267ec in_progress null
+51887613621 CI 7cc267ec completed failure
 ```
 
-- 7cc267ec (fetta 2b): pushato da solo; run come nell'elenco. handoff-check su quello SHA fallisce, atteso: l'handoff è in questo commit.
-- Commit di questo giro (solo report): run non ancora disponibile alla scrittura dell'handoff.
+- 7cc267ec (fetta 2b): run propria; handoff-check fallito, atteso, perché l'handoff era nel commit dopo.
+- c86f6d00 (report): run propria, verde (`unit-suite` e `handoff-check`).
+- 66f5a072 (punti di M1): nessuna run su questo SHA, viaggia nello stesso push di questo commit di report, la cui run ne prova l'albero.
+- Commit di questo giro: run non ancora disponibile alla scrittura dell'handoff.
 - Bot: non ancora lanciato. La PR è in bozza e senza etichetta `verifica` finché la #544 non è mergiata.
 
 ## §7 RISERVE APERTE
 
-- R-1102G-1 BASSA: a tempo scaduto la sonda dà il motivo sbagliato e non lancia il kill finale. Fetta 3.
-- R-1101G-2 BASSA: un `sudo` appeso può lanciare il kill dopo che il turno è passato ad altri. Dichiarata nel codice; requisito della fetta 3.
-- R-1102G-2 COSMETICA: valori dei tetti della gabbia, tipo del nome SNI e attesa negli invii senza test; commento di un test non allineato. Fetta 3.
+- R-1101G-2 BASSA: un `sudo` appeso può lanciare il kill dopo che il turno è passato ad altri. Limite dichiarato nel codice.
+- R-1105G-1 BASSA: una lettura riuscita seguita da silenzio diventa «non provata» e il doctor avvisa soltanto. Fetta 3.
+- R-1105G-2 COSMETICA: disco pieno, o `curl` che finisce da sé il suo tempo, danno FAIL invece di un avviso. Il verso è quello sicuro. Fetta 3.
+- R-1105G-3 COSMETICA: due riaperture del profilo che il test non vede; una riga lunga in `gas.py`. Fetta 3.
 - Elenco dei siti da confermare dall'operatore.
-- La #544 è bocciata dal bot su 0b604d82 (V-1 MEDIA, `reports/stato_progetto.md` unito male; V-2 BASSA, file scritti fuori dalla copia, chiusa qui). Questa PR ha già lo stato ricostruito da main.
+- V-2 BASSA del bot sulla #544 (file scritti fuori dalla copia da una gabbia rotta): la correzione è qui, resta aperta su main finché questa PR non è mergiata.
 - Limiti dichiarati:
   - il proxy filtra le destinazioni, non i dati: verso i siti permessi, GitHub compreso, un programma nella gabbia può anche scrivere, se ha un suo accesso;
   - niente prova reale su macOS da qui: la prova è la sonda del doctor sul Mac, dopo l'installazione. Prima c'è la prova del profilo senza password (`scripts/gabbia/LEGGIMI.md`).

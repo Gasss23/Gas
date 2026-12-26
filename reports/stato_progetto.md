@@ -134,6 +134,8 @@
   - LEGGIMI: rimozione della cartella del profilo e prove elencate.
 
   I requisiti lasciati aperti dalla #544 sono nella fetta 2b, PR #560 (riga sotto). Installazione sul Mac: solo dopo il merge della 2b.
+  Bot su 0b604d82 (pullrequestreview-6511860022, NON approvata): V-1 MEDIA, questo file unito male nel riallineamento a main; correzione solo sui report. V-2 BASSA (file scritti fuori dalla copia non tolti): correzione nella #560. Bot su 7874f794: APPROVATO CON RISERVE, sole BASSE, neutral.
+  Secondo passaggio di M1 del 26-12 su 0b604d82 (issuecomment-8082542379, APPROVATO CON RISERVE, S-1…S-5 BASSE, S-6 COSMETICA; le sigle sono diverse da quelle del 22-12): correzioni nella #560, aperte su main finché non è mergiata.
 - **#560** (`claude/mac-gabbia-fetta2b`, sotto-chat di M1, 26-12): fetta 2b dei comandi sul Mac, fetta di sicurezza, costruita sopra la #544; nessun comando offerto al modello. Contiene:
   - rete filtrata (decisione 3): proxy «solo elenco» (`modules/web/proxy.py`), elenco dei siti e porta fissa 47821 in `modules/gabbia/rete.py`, unica porta aperta nel profilo. Fuori elenco niente DNS né connessione; il nome chiesto dentro il tunnel deve essere quello permesso. **L'elenco dei siti va confermato dall'operatore** (§8 della proposta);
   - S-2: la regola sudo permette solo un lanciatore di root (`scripts/gabbia/lancia.sh`), che scrive lui profilo, parametri e ambiente;
@@ -141,10 +143,16 @@
   - note basse della #544 chiuse: tempo massimo della sonda, controllo positivo di `ln` e del volume dati, `/private/var/folders` vietata, riferimento accanto al codice (doctor lanciato da un'altra cartella), resti di una sonda interrotta, comandi che partono dalla copia, `_gasprove` fuori da `admin`, `staff` e `wheel` (R-1072-3), R-1073-3.
   - Review #1101-G e #1102-G APPROVATO CON RISERVE. La PR nasce in bozza: contiene anche la #544 finché quella non è mergiata.
 
-  Requisiti da chiudere nella fetta 3:
-  - R-1102G-1 BASSA: se il tempo massimo scade fra un comando e l'altro, la sonda dice «kill -9 -1 non uccide» e non lancia il kill finale: servono un motivo giusto e un kill finale fuori dalla scadenza;
-  - R-1101G-2 BASSA: se `sudo` resta appeso, un kill già lanciato può partire quando il turno è passato a un altro lavoro (limite dichiarato nel codice, da risolvere o confermare);
-  - R-1102G-2 COSMETICA: valori di `MAX_CONNESSIONI` e `MAX_BYTE` di `modules/gabbia/rete.py` senza test, tipo del nome SNI e attesa negli invii senza test, commento di un test («niente siti dove si pubblica») non allineato;
+  Verifica esterna su c86f6d00 (issuecomment-8083354896, APPROVATO CON RISERVE): V-1 MEDIA, mancava il secondo passaggio di M1 del 26-12, letto in ritardo. Chiusi nella PR anche i suoi punti rimasti:
+  - S-1 (`*` della regola sudo): lanciatore di root; S-2: comandi dalla cartella della copia, sessione nuova, `/dev/tty` vietato;
+  - S-3: `_gasprove` fuori da `admin`, `staff` e `wheel`, e nome dell'utente separato solo con «_» davanti («ALL» in sudoers vorrebbe dire tutti);
+  - S-4: vietati `/Library/Application Support` e `etc` e `var` di Homebrew, tranne i certificati pubblici;
+  - S-5: il doctor dà FAIL per una gabbia installata ma non in regola; S-6: prove su `/Volumes`, portachiavi e volume dati.
+  Chiuse anche R-1102G-1 e R-1102G-2. Review #1104-G (una MEDIA: la sonda confondeva «non provata» e «bucata»; tutte corrette) e #1105-G APPROVATO CON RISERVE (una bassa, due cosmetiche).
+
+  Restano:
+  - R-1105G-1 BASSA (una lettura riuscita seguita da silenzio diventa «non provata»), R-1105G-2 e R-1105G-3 COSMETICHE (due FAIL per una prova non fatta; due riaperture del profilo che il test non vede, una riga lunga): da chiudere nella fetta 3;
+  - R-1101G-2 BASSA, limite dichiarato (un `sudo` appeso può lanciare il kill quando il turno è passato ad altri);
   - conferma dell'operatore sull'elenco dei siti.
 - **#542**: aperta su GitHub (verificato via API il 22-12), di un'altra chat; dettagli nel suo ramo. #534, #543, #545 e #546 mergiate (vedi «Su main»).
 - **#413** (codex) sito TradeGasFX, solo documenti, ferma da novembre.

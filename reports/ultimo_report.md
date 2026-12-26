@@ -14,7 +14,13 @@
   - Il profilo Seatbelt apre solo la porta del proxy, 47821 su questo computer.
   - Prova vera nel cloud: `curl`, `pip download` e `git clone` passano; `example.com` riceve 403; il tunnel con un nome diverso viene chiuso.
 - **S-2** (secondo passaggio di M1 sulla #544): `FATTA`. La regola sudo permette solo il lanciatore di root, che scrive lui profilo, parametri, ambiente e cartella di partenza.
-- **S-3..S-6**: `GIÀ CHIUSE` in d18f8819 (#544).
+- **Secondo passaggio di M1 del 26-12 sulla #544** (https://github.com/Gasss23/Gas/pull/544#issuecomment-8082542379): `FATTA`. Le sue sigle S-1..S-6 sono diverse da quelle del 22-12, e la prima versione di questo report le aveva confuse (V-1 MEDIA della verifica esterna, https://github.com/Gasss23/Gas/pull/560#issuecomment-8083354896).
+  - S-1: niente più `*` nella regola sudo (lanciatore di root).
+  - S-2: comandi dalla cartella della copia, in una sessione nuova; `/dev/tty` vietato e provato.
+  - S-3: `_gasprove` fuori da `admin`, `staff` e `wheel`; nome dell'utente separato solo con «_» davanti.
+  - S-4: vietati `/Library/Application Support` e le cartelle `etc` e `var` di Homebrew, tranne i certificati pubblici.
+  - S-5: il doctor dà FAIL se la gabbia installata ha un difetto; «non provata» (porta occupata, comando senza risposta) resta un avviso.
+  - S-6: prove su `/Volumes`, portachiavi, le altre cartelle vietate e il volume dati.
 - **Turno della gabbia**: `FATTA`. La sonda prende la porta del proxy prima di tutto; se è occupata non lancia niente, nemmeno il kill.
 - **Note basse sulla sonda** lasciate aperte dalla #544: `FATTE`.
   - Tempo massimo complessivo (80 s con la pulizia, sotto i 120 s di `stato_gas`), con un tempo massimo che vale anche per `sudo`.
@@ -26,16 +32,18 @@
 
 Review: 
 - #1101-G: APPROVATO CON RISERVE, sei basse e una cosmetica. Prima del commit ne ho chiuse cinque; una (kill di un `sudo` appeso) è dichiarata nel codice; la cosmetica è chiusa in gran parte.
-- #1102-G, sullo stesso commit dopo le correzioni: APPROVATO CON RISERVE. Una bassa (motivo sbagliato della sonda a tempo scaduto) e una cosmetica (test mancanti), da chiudere nella fetta 3; nello stato.
+- #1102-G, sullo stesso commit dopo le correzioni: APPROVATO CON RISERVE. Una bassa e una cosmetica, chiuse in questo giro.
+- #1104-G, sulle correzioni dei punti di M1: APPROVATO CON RISERVE. Una MEDIA (la sonda confondeva «non provata» e «bucata»), tre basse e una cosmetica, corrette prima del commit.
+- #1105-G, dopo le correzioni: APPROVATO CON RISERVE. Una bassa e due cosmetiche, da chiudere nella fetta 3; nello stato.
 
 Test:
-- `tests/test_unit_gabbia.py`: 101 passed, 2 skipped (shellcheck assente; un test salta da root). Prima: 64 passed, 2 skipped.
+- `tests/test_unit_gabbia.py`: 140 passed, 2 skipped (shellcheck assente; un test salta da root). Prima: 64 passed, 2 skipped.
 - `tests/test_unit_web_proxy.py`: 106 passed. Prima: 72.
 - Kernel: 1445 PASS, 0 FAIL.
-- gabbia + web_proxy + web_leggi + manutenzione + handoff_check + dotenv: 823 passed, 3 skipped.
+- gabbia + web_proxy + web_leggi + manutenzione + handoff_check + dotenv: `863 passed, 3 skipped`.
 
 ## Anomalie
 
-- La #544, su cui questa PR è costruita, è ferma: il bot ha bocciato la head 0b604d82 per una MEDIA su `reports/stato_progetto.md`, unito male nel riallineamento a main. La versione corretta è pronta. Finché la #544 non è mergiata, la #560 resta in bozza e senza etichetta `verifica`; poi va riallineata a main e questi report rigenerati.
+- La #544, su cui questa PR è costruita, era stata bocciata dal bot su 0b604d82 per `reports/stato_progetto.md` unito male. Corretta in 7874f794 (solo report): CI verde, bot APPROVATO CON RISERVE con sole BASSE, neutral. Finché la #544 non è mergiata, la #560 resta in bozza e senza etichetta `verifica`; poi va riallineata a main e questi report rigenerati.
 - Il comportamento su macOS non si può provare da qui: lo dirà la sonda del doctor dopo l'installazione.
 - Da questa sessione non riesco a scrivere a M1: il sistema blocca i messaggi verso una sessione collegata al Mac. Gli aggiornamenti passano dall'operatore.
