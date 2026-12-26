@@ -4,8 +4,9 @@ Il browser (modules/web/browser.py, fetta 33) esce in rete SOLO da qui: ogni ric
 della pagina (documento, immagini, script, redirect) passa le stesse regole di leggi_pagina.
 
 Regole (fail-safe, CLAUDE.md §9):
-  - ascolta solo su 127.0.0.1, porta scelta dal sistema, oppure (fetta 34) su un socket Unix
-    con permessi 0600: così lo raggiunge il browser chiuso in bwrap senza rete;
+  - ascolta solo su 127.0.0.1, porta scelta dal sistema (con la porta fissa della gabbia anche
+    su ::1), oppure (fetta 34) su un socket Unix con permessi 0600: così lo raggiunge il
+    browser chiuso in bwrap senza rete;
   - http in chiaro: solo GET e HEAD in forma assoluta («GET http://host/... HTTP/1.1»),
     niente corpo; https: solo CONNECT verso la porta 443;
   - host, schema e porta validati da leggi._valida_url (solo 80 e 443, niente
@@ -247,7 +248,7 @@ class ProxyFiltrante:
         """Ferma l'ascolto e chiude anche le connessioni e i tunnel ancora aperti (R-585-3)."""
         srv, self._server = self._server, None
         sei, self._server_ipv6 = self._server_ipv6, None
-        if sei is not None:
+        if sei is not None:  # prima questo: chi aspetta il turno prova per primo 127.0.0.1
             sei.shutdown()
             sei.server_close()
         if srv is not None:

@@ -1792,6 +1792,8 @@ def elenco_coda(root: Path, titoli: bool = True) -> str:
     secondo passaggio di M1 sulla #513) solo i numeri. Mai eccezioni."""
     try:
         righe: List[str] = []
+        if _nella_gabbia():
+            righe.append("Nella gabbia c'è un lavoro in corso sul codice di Gas (/ferma lo ferma).")
         corrente = attivo(root)
         ident = str((corrente or {}).get("id") or "")
         job = _leggi(Path(root) / CARTELLA / f"{Path(ident).name}.json") if ident else None
@@ -1851,6 +1853,16 @@ def _progresso(root: Path, ident: str) -> Optional[Tuple[int, int, int]]:
         return None
 
 
+def _nella_gabbia() -> bool:
+    """C'è un lavoro sul codice di Gas nella gabbia (/lavora)? Non è un compito della coda, ma
+    chi chiede a che punto è Gas non deve crederlo fermo (R-1121G-2). Mai eccezioni."""
+    try:
+        from modules.gabbia import lavoro
+        return lavoro.in_corso(lavoro.RADICE)
+    except Exception:
+        return False
+
+
 def avanzamento(root: Path, annunciati: Optional[list] = None) -> str:
     """V1/V3 (sotto-chat di M1, 20-12): la risposta parlata a «a che punto sei?»: il compito in
     corso con minuti e passi del piano (fatti su totale e percentuale), quanti in coda e a
@@ -1859,6 +1871,8 @@ def avanzamento(root: Path, annunciati: Optional[list] = None) -> str:
     passi. Mai eccezioni (§9)."""
     try:
         frasi: List[str] = []
+        if _nella_gabbia():
+            frasi.append("C'è un lavoro in corso sul mio codice, nella gabbia.")
         corrente = attivo(root)
         ident = str((corrente or {}).get("id") or "")
         job = _leggi(Path(root) / CARTELLA / f"{Path(ident).name}.json") if ident else None

@@ -5,9 +5,11 @@ parte nella copia con l'ambiente del lanciatore; il kill cerca chi ha la HOME ne
 il programma `claude` (uno script)."""
 from __future__ import annotations
 
+import errno
 import hashlib
 import json
 import os
+import random
 import socket
 import subprocess
 import sys
@@ -25,6 +27,7 @@ import modules.gabbia as gabbia  # noqa: E402
 import modules.gabbia.lavoro as lavoro  # noqa: E402
 import modules.gabbia.rete as rete  # noqa: E402
 
+RADICE_VERA = lavoro.RADICE   # tests/conftest.py la cambia in ogni test, per non toccare i lavori veri
 SEGRETO = "tok-di-prova-1234567890"
 TESTA = r"""#!/bin/bash
 printf '%s\n' "$@" > "$HOME/argomenti"
@@ -37,6 +40,20 @@ parziale() {
   echo '{"type":"stream_event","event":{"type":"message_delta","usage":{"output_tokens":'$2'}}}'; }
 fine() { echo '{"type":"result","subtype":"success","is_error":false,"result":"'"$1"'","total_cost_usd":0.5}'; }
 """
+
+
+def _porta_libera() -> int:
+    """Come in test_unit_gabbia.py: fuori dalle porte che il sistema dà alle connessioni in uscita."""
+    for porta in random.sample(range(20_000, 32_000), 50):
+        with socket.socket() as s:
+            try:
+                s.bind(("127.0.0.1", porta))
+            except OSError as e:
+                if e.errno != errno.EADDRINUSE:     # ascoltare è vietato (nella gabbia): si dice subito
+                    raise
+                continue
+            return porta
+    raise RuntimeError("nessuna porta libera per il test")
 
 
 @pytest.fixture
@@ -63,9 +80,7 @@ def mondo(tmp_path, monkeypatch):
     monkeypatch.setattr(gabbia, "argv_uccidi_tutti", lambda: [
         "/bin/bash", "-c", 'for i in 1 2; do grep -lzF "HOME=$0/" /proc/[0-9]*/environ 2>/dev/null '
                            '| cut -d/ -f3 | xargs -r kill -9 2>/dev/null; done; true', str(madre)])
-    with socket.socket() as s:
-        s.bind(("127.0.0.1", 0))
-        monkeypatch.setattr(rete, "PORTA", s.getsockname()[1])
+    monkeypatch.setattr(rete, "PORTA", _porta_libera())
     monkeypatch.setattr(lavoro, "GIRO", 0.05)
     monkeypatch.setattr(lavoro, "prezzo_claude", lambda m: lambda u: u.get("output_tokens", 0) / 1000)
     conto = {"usd": 0.0, "tetto": 100.0, "scrive": True}
@@ -1036,7 +1051,7 @@ def test_comandi_da_telegram_solo_dell_operatore(chat):
     chat.manda("/blocca")
     chat.manda("/sblocca")
     radice = lavoro.RADICE                                       # quella di gas.py, non quella del kernel
-    assert radice == ROOT != chat.root.resolve()
+    assert RADICE_VERA == ROOT and radice != chat.root.resolve()
     assert chat.chiamate == [("lavora", radice, "correggi il doctor"), ("blocca", radice), ("sblocca", radice)]
     assert chat.detti == ["partito", "blocca", "sblocca"]
     chat.manda("/lavora")

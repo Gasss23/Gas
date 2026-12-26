@@ -5,10 +5,12 @@ Niente Mac: sudo, sandbox-exec, utenti e gruppi sono finti. La prova vera la fa 
 """
 from __future__ import annotations
 
+import errno
 import grp
 import io
 import os
 import pwd
+import random
 import shutil
 import socket
 import ssl
@@ -436,9 +438,18 @@ def _client_hello(sito: str) -> bytes:
 
 
 def _porta_libera() -> int:
-    with socket.socket() as s:
-        s.bind(("127.0.0.1", 0))
-        return s.getsockname()[1]
+    """Libera e fuori dalle porte che il sistema dà alle connessioni in uscita: altrimenti fra un
+    lavoro e l'altro del test la può prendere un altro programma, e il turno risulta occupato."""
+    for porta in random.sample(range(20_000, 32_000), 50):
+        with socket.socket() as s:
+            try:
+                s.bind(("127.0.0.1", porta))
+            except OSError as e:
+                if e.errno != errno.EADDRINUSE:     # ascoltare è vietato (nella gabbia): si dice subito
+                    raise
+                continue
+            return porta
+    raise RuntimeError("nessuna porta libera per il test")
 
 
 @pytest.fixture
