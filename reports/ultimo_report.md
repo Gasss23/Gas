@@ -14,6 +14,7 @@
 - **Token dedicato**: `FATTA`. Passa dall'ingresso del comando, mai dagli argomenti; coperto nella risposta e nel diario; modifiche che lo contengono scartate.
 - **Riserve basse della #1105-G sulla sonda** (#560): `FATTE`.
 - **Verifica esterna** (https://github.com/Gasss23/Gas/pull/561#issuecomment-8085286939): **BOCCIATO** su c026c037, corretta. V-1 ALTA: CI rossa per un test che passava solo da root. V-2 MEDIA: `gas.py ferma` non esisteva. V-3..V-6, basse e cosmetiche: lavoro perso con Ctrl-C, cartelle del bot e del lavoro, file esclusi da `.gitignore`, pezzo di token negli errori.
+- **Verifica esterna, secondo giro** su 076748e4 (https://github.com/Gasss23/Gas/pull/561#issuecomment-8085836405): **APPROVATO CON RISERVE**. V-1 MEDIA solo nell'handoff (il verdetto #1106-G era sostituito da una copia del #1107-G), corretta. Restano per la fetta 4: V-2 BASSA (se muore il processo che segue il lavoro, `ferma` non lo vede più) e V-6 COSMETICA («/sblocca non ancora» sblocca).
 - **Invio delle modifiche all'operatore**: `DEFERITA — fetta 4`. **Token di Gas e PR aperta da Gas**: `DEFERITA — fetta 5`.
 
 Review:

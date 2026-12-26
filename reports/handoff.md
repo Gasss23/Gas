@@ -19,6 +19,7 @@
 - **Tetti** (decisione 4): `FATTA`. Un'ora senza output, e il tetto di oggi del cervello forte controllato mentre il lavoro va avanti.
 - **Riserve basse della review #1105-G sulla sonda** (#560): `FATTE`.
 - **Verifica esterna su c026c037: BOCCIATO** (https://github.com/Gasss23/Gas/pull/561#issuecomment-8085286939): `CORRETTA`. V-1 ALTA (CI rossa per un test che passava solo da root) in be30754b; V-2 MEDIA (`gas.py ferma` non esisteva, i report lo lasciavano intendere) e V-3..V-6 in 3bf8a073.
+- **Verifica esterna su 076748e4: APPROVATO CON RISERVE** (https://github.com/Gasss23/Gas/pull/561#issuecomment-8085836405). V-1 MEDIA, solo in questo file: al posto del verdetto #1106-G c'era una seconda copia del #1107-G; corretto qui sotto col testo vero. V-2..V-4 BASSE e V-6 COSMETICA nel §7.
 - **Invio delle modifiche all'operatore**: `DEFERITA — fetta 4`. **PR aperta da Gas col suo token**: `DEFERITA — fetta 5`.
 
 ---
@@ -43,8 +44,8 @@ BASE = ea95cc08 (merge-base con main).
  reports/handoff.md                 | n/d
  reports/proposta_comandi_mac.md    |   76 +++++++++++++++-------
  reports/roadmap.md                 |    2 +-
- reports/stato_progetto.md          |   49 +++++++++++++-
- reports/ultimo_report.md           |   58 +++++++++--------
+ reports/stato_progetto.md          |   50 ++++++++++++++-
+ reports/ultimo_report.md           |   59 +++++++++--------
  scripts/gabbia/LEGGIMI.md          |  171 +++++++++++++++++++++++++++++++++++++++++++++++++
  scripts/gabbia/gabbia.sb           |   80 +++++++++++++++++++++++
  scripts/gabbia/installa.sh         |  163 ++++++++++++++++++++++++++++++++++++++++++++++
@@ -60,6 +61,7 @@ NB: la riga di `reports/handoff.md` porta `n/d` (il suo conteggio non è misurab
 ## §3 GIT LOG --ONELINE (sessione)
 
 ```
+076748e4 docs(fine-task): #561 dopo la verifica esterna, verdetti #1110-G e #1111-G, stato e report
 3bf8a073 fix(gabbia): punti della verifica esterna #561 — ferma dal terminale, Ctrl-C, cartella unica
 be30754b test(gabbia): la copia vecchia del test è già passata al gruppo (CI rossa da utente normale)
 c026c037 docs(fine-task): fetta 3 dei comandi sul Mac (#561), verdetti da #1103-G a #1108-G, stato e report
@@ -195,64 +197,94 @@ Review #1106-G:
 
 ## VERDETTO: APPROVATO CON RISERVE
 
-Review #1107-G, 2026-12-26. Oggetto: fetta 3 dei comandi sul Mac (Gas lancia claude in una copia del repo dentro la gabbia), terzo giro dopo #1103-G (bocciata) e #1106-G. Diff staged su a6be0dfd, 13 file, +1846/−21. Lo sha256 è 4da666cf45c812036c31b0cd1d6b6e5aa8296830465a10b1994cbaad13709c73, uguale prima e dopo la review; il codice nell'indice coincide col worktree.
+Review #1106-G, 2026-12-26. Oggetto: fetta 3 dei comandi sul Mac (Gas lancia claude in una copia del repo dentro la gabbia), secondo giro dopo #1103-G. Diff staged su a6be0dfd, 13 file, +1676/−20. Lo sha256 è 2496a8f8a3d0fd53a97eaafb69510390287756947dd71ba25c518b435a49fa15, uguale prima e dopo la review; il codice nell'indice coincide col worktree.
 
-Sette delle otto riserve di #1106-G sono chiuse, compresa l'unica media (il conto). La R-1106G-2 è chiusa per le due vie segnalate, ma ne ho costruita una terza: nuova riserva bassa R-1107G-1. `/blocca` ha fermato tutto in ogni prova.
+I quattro motivi che bloccavano #1103-G sono chiusi nei casi segnalati. `/blocca` ora mantiene la promessa in ogni fase provata: con un filtro lasciato apposta nella copia, il lavoro finisce 0,1 s dopo e non parte altro codice. Restano una riserva media, che sbaglia nella direzione sicura, e sei basse. Nessuna apre un buco nella gabbia.
 
-### Le otto riserve di #1106-G
+### Le dieci riserve di #1103-G
 
 | Riserva | Stato | Prova |
 |---|---|---|
-| R-1106G-1 MEDIA, conto gonfiato | chiusa | claude vero 2.1.358, una voce alla volta: 4, 20, 5, 8 (memoria da un'ora) e 0,20 dollari al milione, uguali nel conto |
-| R-1106G-2, codice dopo `/ferma` | chiusa per `commondir` e sotto-repo: 0 esecuzioni in 12 prove. Resta R-1107G-1 | utente separato, kill e git veri |
-| R-1106G-3, sotto-agenti | chiusa | lavoro finito con un sotto-agente: conto 0,5272 $, identico al dichiarato da claude. Per un lavoro fermato resta una stima dal testo, dichiarata |
-| R-1106G-4, token nei file binari | chiusa | token scartato in un file binario, con attributi `-diff` e `binary`, in codifica UTF-16, nel nome di un file, in un collegamento, in un sotto-repo |
-| R-1106G-5, copia interrotta | chiusa | con utente separato vero la toglie il lavoro dopo |
-| R-1106G-6, lavoro perso | chiusa | `git init` senza salvataggi, sotto-repo salvato e file senza permessi: diff completo in tutti i casi |
-| R-1106G-7, difese senza test | chiusa | i mutanti su conto non scritto e attesa del doctor ora muoiono; test nuovo per la sessione nuova |
-| R-1106G-8, testi | chiusa | `/blocca` appena finito e durante la raccolta: motivo giusto. Token rifiutato (401) all'avvio: «scaduto»; a metà lavoro: errore con il motivo vero |
+| R-1103G-1 | chiusa per `/blocca` e per la configurazione della copia; restano due vie dopo `/ferma` (R-1106G-2) | utente separato vero, kill vero, git vero: 0 battiti dopo `/blocca` |
+| R-1103G-2 | chiusa | `/ferma` e `/blocca`+`/sblocca` mandati durante i controlli e durante la copia: claude non parte. Col solo doctor in corso `/ferma` non promette niente |
+| R-1103G-3 | chiusa | 1,5 GB sugli errori: picco del kernel 26 MB (prima 8636) |
+| R-1103G-4 | chiusa per il filo principale; aperta per i sotto-agenti (R-1106G-3) | claude vero 2.1.358: le 5000 unità in uscita entrano nel conto appena arrivano |
+| R-1103G-5 | chiusa | infinito, 1e10 e intero enorme: conto a 1.000.000, il lavoro si ferma, il giorno dopo il conto torna leggibile |
+| R-1103G-6 | chiusa per risposta, diario e testo del diff; aperta per i file binari (R-1106G-4) | token cercato in tutti i file salvati |
+| R-1103G-7 | chiusa per la cartella senza permessi e per i diari; resta un caso (R-1106G-5) | rifatta con utente separato vero |
+| R-1103G-8 | chiusa | da un'altra cartella lo STOP va in quella giusta; kill rifiutato detto, codice d'uscita 1 |
+| R-1103G-9 | chiusa | niente sequenze di controllo sul terminale; siti rifiutati e diff prima della risposta; `GAS_CLAUDE_BIN` usato |
+| R-1103G-10 | chiusa salvo tre difese (R-1106G-7) | 80 mutanti, 71 uccisi, 9 vivi (4 equivalenti o doppia difesa) |
+
+Le tre riserve basse di #1105-G:
+- La prima è coperta per il proxy. Per la lettura riuscita seguita da silenzio ora è dichiarata nel testo: accettabile, la gabbia risulta comunque assente.
+- Nella seconda resta il caso di `curl` che finisce da sé i suoi 5 s e dà ancora FAIL (cosmetica).
+- La terza è chiusa: i mutanti del profilo muoiono.
 
 ### Riserve nuove
 
-**R-1107G-1 BASSA — la cartella git nuova si può preparare prima.**
-- `modules/gabbia/lavoro.py:109` usa un nome fisso, `pulito.git`, nella cartella temporanea della copia, dove il codice che lavora può scrivere.
-- `modules/gabbia/lavoro.py:112` prova a cancellarla, ma se è stata resa non scrivibile (`chmod 555`) la cancellazione fallisce. Se contiene un `commondir`, git legge la configurazione di chi l'ha preparata.
-- Provato con utente separato e git veri: dopo `/ferma` il filtro gira fino al tempo massimo della raccolta (120 s; nella prova l'ho accorciato a 12 s) e il diff si perde.
-- È bassa: serve un attacco scritto apposta contro questo codice, la rete è già chiusa e `/blocca` lo interrompe subito (provato).
-- La frase in testa al modulo («non parte niente che ci abbia lasciato») resta falsa per questo caso.
-- Correzione provata su una copia: nome casuale con `mktemp -d`. 0 esecuzioni e 97 test su 97 verdi.
+**R-1106G-1 MEDIA — il conto del lavoro vale da 4 a 7 volte quello vero.**
+- `modules/gabbia/lavoro.py:624` prende il prezzo prudente di riserva di `brains/claude_cli.py:241` (15 e 75 dollari al milione) e lo usa come prezzo principale.
+- Claude vero, per il modello che Gas usa, dichiara 4 in ingresso, 20 in uscita, 5 per la memoria scritta e 0,20 per quella riletta. L'ho misurato una voce alla volta. Il conto segna 15, 75, 18,75 e 1,50.
+- Un lavoro di prova dichiarato da claude a 0,21 $ entra nel conto a 0,79 $.
+- Un lavoro tipico (60 richieste con 60.000 token riletti) costa 2,34 $ e ne segna 11,48 (calcolo sui listini misurati). Col tetto di default di 5,75 $ si ferma circa a metà.
+- Il conto è lo stesso della chat, che invece usa il costo dichiarato. Dopo quel lavoro Gas tace fino al giorno dopo, e il messaggio all'operatore riporta una cifra falsa.
+- Non è bloccante perché ferma prima e mai dopo. Va corretta prima del primo uso vero.
 
-**R-1107G-2 COSMETICA — permesso di esecuzione.** Nella gabbia `chmod +x` su un file già presente nel repo fallisce («Operation not permitted»), perché il file è dell'operatore; sui file nuovi funziona. Le istruzioni date a claude (`modules/gabbia/lavoro.py:121`) non lo dicono.
+**R-1106G-2 BASSA — dopo `/ferma` codice lasciato nella copia può ancora girare.**
+- `modules/gabbia/lavoro.py:103` rifà la configurazione dentro un `.git` che resta in mano alla gabbia. Due vie la aggirano: un file `.git/commondir`, che fa leggere la configurazione da un'altra cartella, e un sotto-repo già nell'indice con un suo `fsmonitor`.
+- Provato: dopo «Fermo anche il lavoro nella gabbia» il codice gira per altri 120 s (il tempo massimo della raccolta), e il diff si perde.
+- È bassa perché la rete è già chiusa (il proxy risponde 403), quindi non può consumare token, e `/blocca` lo interrompe subito (provato).
+- Il testo in testa al modulo («non parte niente che ci abbia lasciato il lavoro») oggi è falso.
+- Correzione provata su una copia, 89 test su 89 verdi: una cartella git nuova con gli oggetti presi in prestito.
 
-**R-1107G-3 COSMETICA — casi minori.**
-- Se chi lavora cancella o rifà la cartella `.git`, le modifiche si perdono e il motivo dice solo «git si è fermato, codice 67» (`modules/gabbia/lavoro.py:110`).
-- Il token codificato, per esempio in base64, passa: il controllo ferma le fughe accidentali, non quelle volute. Va scritto come requisito della fetta 5, quando il diff finirà in una PR pubblica.
-- Il `chmod` della raccolta non ha un test. Da root il caso non si vede; con l'utente separato vero funziona.
+**R-1106G-3 BASSA — l'uscita dei sotto-agenti non si vede finché il lavoro non finisce.** `modules/gabbia/lavoro.py:309` legge il numero vero dagli eventi parziali, che claude manda solo per il filo principale. I messaggi dei sotto-agenti arrivano con uscita 1. Provato con claude vero: di un lavoro fermato si perde l'uscita del sotto-agente. Oggi la compensa il prezzo gonfiato di R-1106G-1: corretto quello, conta di più.
+
+**R-1106G-4 BASSA — il token in un file binario passa.** `modules/gabbia/lavoro.py:601` cerca il token nel testo del diff, ma i file binari ci stanno compressi. Provato: diff salvato con esito «finito», e applicandolo il token ricompare. Va chiusa prima della fetta 5, quando il diff finirà in una PR pubblica.
+
+**R-1106G-5 BASSA — una copia interrotta durante la preparazione resta per sempre.** `modules/gabbia/lavoro.py:435` fa svuotare le copie vecchie all'utente separato, che non può entrare in una copia non ancora passata al gruppo (Mac spento durante il clone). Provato: resta dopo due lavori, con dentro il programma claude (oltre 300 MB), e all'operatore non lo dice nessuno.
+
+**R-1106G-6 BASSA — un dettaglio nella copia può far perdere tutto il lavoro.**
+- `modules/gabbia/lavoro.py:104`: se nella copia c'è una cartella creata con `git init` senza salvataggi, o un file senza permesso di lettura, la raccolta fallisce e la copia viene cancellata. Il motivo parla solo di modifiche troppo grandi o di git non partito.
+- Un sotto-repo con un salvataggio sparisce dal diff mentre il messaggio dice «Modifiche salvate».
+- La correzione di R-1106G-2, togliendo anche i `.git` annidati, chiude i casi del sotto-repo (provato). Per il file senza permessi serve un `chmod` prima.
+
+**R-1106G-7 BASSA — tre difese senza test.** Mutanti vivi:
+- il conto che non si può scrivere non ferma il lavoro in corso (`modules/gabbia/lavoro.py:551`); `tests/test_unit_gabbia_lavoro.py:401` passa lo stesso, solo 30 s dopo;
+- `/ferma` mentre il lavoro aspetta la fine di un doctor (`modules/gabbia/lavoro.py:490`);
+- sessione nuova per i comandi del lavoro, cioè niente terminale (`modules/gabbia/lavoro.py:346`).
+
+**R-1106G-8 COSMETICA — testi imprecisi.**
+- `/blocca` nell'istante in cui claude finisce dà «Lavoro finito. Nessuna modifica salvata» (`modules/gabbia/lavoro.py:592`).
+- `/blocca` durante la raccolta dà «troppo grandi, o git non è partito» (`modules/gabbia/lavoro.py:598`).
+- Un lavoro fallito che parla di «oauth token» viene detto «token scaduto» (`modules/gabbia/lavoro.py:588`).
+- `modules/gabbia/__init__.py:155` dice che il kill lo lancia solo chi ha il turno: ora anche `/blocca`.
+- `reports/proposta_comandi_mac.md:161` dice che dopo lo STOP non parte più niente: parte la pulizia della copia, che usa solo programmi di sistema.
+- Con gli eventi parziali il token può stare a pezzi nel diario, che legge solo l'operatore.
 
 ### Altri elementi esaminati
 
-- `modules/gabbia/lavoro.py:115` — raccolta con oggetti in prestito — rischio esaminato: un diff infedele — ok. File tolti, spostati, binari, vuoti, collegamenti, righe a capo miste e nomi strani: applicato al repo dà gli stessi file della copia. Sul repo vero di Gas il lavoro finto dura 2,2 s in tutto, la raccolta 0,08 s.
-- `modules/gabbia/lavoro.py:381` — ingresso di claude scritto da un thread — rischio esaminato: blocco se nessuno legge, avvisi dal thread — ok. I 97 test passano anche con quegli avvisi trattati come errori. Il rischio Seatbelt del giro prima (file nella cartella temporanea dell'operatore) non c'è più.
-- `modules/gabbia/lavoro.py:483` — copia mai aperta al gruppo tolta dal kernel — rischio esaminato: il kernel che cancella roba in mano alla gabbia — ok, solo l'operatore può rimettere a 0700 una copia già aperta, e i collegamenti non vengono seguiti.
-- `modules/gabbia/lavoro.py:673` — listino — rischio esaminato: modello cambiato senza aggiornarlo — ok, un test pretende che il modello di Gas ci sia; uno sconosciuto usa il prezzo prudente, quindi si ferma prima.
-- `modules/gabbia/lavoro.py:336` — uscita dei sotto-agenti stimata dal testo — rischio esaminato: conteggio doppio con il filo principale — ok.
-- `modules/gabbia/lavoro.py:653` — dopo lo STOP l'esito non è mai «finito» — ok.
-- `modules/gabbia/lavoro.py:643` — «token scaduto» solo se claude non ha scritto niente — ok.
-- `gas.py:8912`, `modules/telegram/bot.py:1503`, `modules/gate/gate.py:348` — invariati rispetto a #1106-G, dove erano ok.
-- `tests/test_unit_gabbia_lavoro.py:401` e i test vicini — la prova sul conto non scritto ora misura anche il tempo — ok.
-- Limiti dichiarati (token leggibile nella gabbia, secondo claude fuori dal conto, bot che gestisce un messaggio alla volta) — accettabili per questa fetta.
+- `modules/gabbia/lavoro.py:517` e `modules/gabbia/lavoro.py:581` — rete chiusa a lavoro finito — rischio esaminato: un elenco vuoto letto come «tutto permesso» — ok, il proxy distingue l'elenco vuoto dall'assente (provato, 403).
+- `modules/gabbia/lavoro.py:159` — lucchetto del lavoro — rischio esaminato: ereditato dai processi figli o mai liberato — ok; i mutanti relativi muoiono.
+- `modules/gabbia/lavoro.py:139` — segno di arresto con la data — rischio esaminato: un `/ferma` vecchio che ferma un lavoro nuovo, o uno nuovo ignorato — ok. Un orologio spostato indietro farebbe ignorare `/ferma`; `/blocca` non ne dipende.
+- `gas.py:8912` e `gas.py:8899` — comandi da terminale: cartella giusta e testo filtrato — ok. I siti rifiutati non passano dal filtro, ma il proxy accetta solo nomi validi (provato con sequenze di controllo e caratteri invertiti).
+- `modules/telegram/bot.py:1503` — chi può lanciare, bloccare e sbloccare — rischio esaminato: altro membro, inoltro, messaggio modificato — ok, i mutanti muoiono.
+- `gas.py:2976` e `modules/gate/gate.py:348` — cartella dei lavori negata al modello — ok.
+- `modules/gabbia/__init__.py:373` — disco pieno detto «non provata» — rischio esaminato: nascondere un difetto vero — ok, la gabbia resta comunque non disponibile.
+- Scelta «`/ferma` tiene le modifiche, `/blocca` no» — coerente con la chiave di arresto e scritta in LEGGIMI e nella proposta — ok.
+- Limiti dichiarati — accettabili per questa fetta: token leggibile nella gabbia, secondo claude fuori dal conto, bot che gestisce un messaggio alla volta con il terminale come alternativa.
 
 ### Prove fatte
 
 - Kernel: 1445 PASS, 0 FAIL.
-- Insieme largo (gabbia, lavoro, proxy, cancello, telegram, sottofondo, manutenzione, claude_cli): 2023 passati, 2 saltati.
-- Sonde di #1103-G e #1106-G rilanciate, più sei script nuovi. Memoria del kernel a 26 MB con 1,5 GB di errori; `/blocca` chiude il lavoro in 0,1 s.
-- 26 mutanti miei: 11 uccisi, 15 vivi, quasi tutti equivalenti o doppia difesa. Quello che toglie la cancellazione di `pulito.git` mi ha portato a R-1107G-1.
-- 21 dei 94 mutanti dell'autore rifatti: 20 uccisi, vivo solo quello che lui dichiara equivalente. Gli altri 73 non li ho rifatti.
+- gabbia, gabbia_lavoro, web_proxy e gate: 1197 passati, 2 saltati.
+- telegram, manutenzione, sottofondo e claude_cli: 818 passati.
+- Tutte le sonde di #1103-G rilanciate con utente separato vero, kill vero e git vero, più undici script di prova nuovi.
+- claude vero 2.1.358 contro un servizio finto locale: opzioni accettate, conto, sotto-agente, lavoro fermato, listino.
 
 ### Rischio escluso
 
-Non ho verificato macOS: Seatbelt e `sudo` veri, bash 3.2, `git` e `grep` di Apple dentro il profilo, file resi immutabili con `chflags`, l'abbonamento vero col token di `claude setup-token`. Niente di questo si riproduce qui. Il listino l'ho confrontato con quello che dichiara claude, non con la pagina ufficiale dei prezzi.
+Non ho verificato macOS: Seatbelt e `sudo` veri, bash 3.2, `git` di Apple dentro il profilo, file resi immutabili con `chflags`, l'abbonamento vero col token di `claude setup-token`. Niente di questo si riproduce qui. In particolare l'ingresso di claude è un file già cancellato nella cartella temporanea dell'operatore, che il profilo vieta: se Seatbelt ne bloccasse la lettura, il lavoro si fermerebbe subito senza danni, e si vedrebbe alla prima prova di M1.
 
 Review #1107-G:
 
@@ -481,23 +513,27 @@ Non ho verificato macOS: `sudo` e Seatbelt veri, il Terminale di Apple, la chius
 Run sul ramo al momento della scrittura (`gh api repos/Gasss23/Gas/actions/runs?branch=claude/mac-gabbia-fetta3`):
 
 ```
+51903194488 verifica-bot 076748e4 completed skipped
+51903191005 CI 076748e4 completed success
 51901968324 verifica-bot be30754b completed skipped
-51901966288 CI be30754b in_progress null
+51901966288 CI be30754b completed success
 51899784172 verifica-bot c026c037 completed skipped
 51899782694 CI c026c037 completed failure
 51899699484 verifica-bot 54834d70 completed skipped
 51899696145 CI 54834d70 completed failure
 ```
 
-- 54834d70 (fetta 3): `unit-suite` rossa per un test che falliva solo da utente normale (qui i test giravano da root); `handoff-check` rosso, atteso, perché l'handoff era nel commit dopo.
-- c026c037 (report): stessa causa, `unit-suite` rossa; `handoff-check` verde.
-- be30754b (correzione del test): run come nell'elenco.
-- 3bf8a073 (punti della verifica esterna): nessuna run su questo SHA, viaggia nello stesso push di questo commit di report, la cui run ne prova l'albero.
-- Commit di questo giro: run non ancora disponibile alla scrittura dell'handoff.
+- 54834d70 (fetta 3) e c026c037 (report): `unit-suite` rossa per un test che falliva solo da utente normale (qui i test giravano da root).
+- be30754b (correzione del test): run propria, verde.
+- 3bf8a073 (punti della verifica esterna): nessuna run su questo SHA; il suo albero lo prova la run di 076748e4, dello stesso push.
+- 076748e4 (report): run propria, come nell'elenco.
+- Commit di questo giro (solo report): run non ancora disponibile alla scrittura dell'handoff.
 - Bot: non ancora lanciato. La PR è in bozza e senza etichetta `verifica` finché #544 e #560 non sono mergiate.
 
 ## §7 RISERVE APERTE
 
+- V-2 BASSA della verifica esterna su 076748e4: se il processo che segue il lavoro muore (finestra del Terminale chiusa, spegnimento), quello che gira nella gabbia continua, senza rete, e `ferma` dice che non c'è nessun lavoro; le sue modifiche le toglie il lavoro dopo, senza dirlo. `blocca` lo uccide. Fetta 4.
+- V-6 COSMETICA: su Telegram «/sblocca non ancora» sblocca lo stesso. Fetta 4.
 - R-1111G-1 BASSA: Ctrl-C nell'istante prima che il lavoro prenda il lucchetto dice «fermo» ma non ferma (un secondo Ctrl-C esce). R-1111G-2 BASSA: un test di Telegram può mandare l'arresto a un lavoro vero, se la suite gira in `~/Gas` mentre ce n'è uno. R-1111G-3 COSMETICA: motivo impreciso con Ctrl-C durante la copia. Fetta 4.
 - R-1108G-1 COSMETICA: due motivi poco chiari quando la raccolta delle modifiche fallisce (cartella temporanea non scrivibile, disco pieno). Fetta 4.
 - R-1107G-3, resto: il `chmod` della raccolta non ha un test (fetta 4). Requisito della fetta 5: un token codificato apposta passa il controllo sulle modifiche.
