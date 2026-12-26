@@ -22,7 +22,8 @@ corso e ne salva le modifiche; `/blocca` mette lo STOP, uccide subito tutto quel
 gabbia e non salva niente; `/sblocca` lo toglie. Il modello non ha nessuno di questi comandi, e la
 cartella `.gas_gabbia` gli è negata.
 
-Niente esce dal Mac da qui: il diff resta in `.gas_gabbia/` finché una fetta dopo non lo manda.
+Da qui niente esce dal Mac: il diff resta in `.gas_gabbia/`, e di un lavoro chiesto da Telegram
+`gas.py` lo manda all'operatore nella stessa chat (fetta 4).
 
 Il token di Claude è dedicato a questo uso (`claude setup-token`), sta in `TOKEN` (0600) e dentro la
 gabbia è leggibile dal codice che ci gira: rischio dichiarato nella proposta, per questo è separato
@@ -41,6 +42,7 @@ import hashlib
 import json
 import logging
 import os
+import re
 import selectors
 import shutil
 import socket
@@ -105,9 +107,11 @@ AVVIO = (
 # in prestito solo gli oggetti, in una cartella dal nome casuale: una dal nome fisso si potrebbe
 # preparare prima (R-1107G-1). I `.git` di eventuali sotto-repo si tolgono, così i loro file restano
 # nel diff (R-1106G-6). Il token si cerca anche nei file binari, che nel diff sono compressi
-# (R-1106G-4): arriva dall'ingresso. Il diff passa da un file, e se ne legge al più un byte oltre il tetto.
-COL_TOKEN = 68                       # codici d'uscita della raccolta
-SENZA_GIT = 67
+# (R-1106G-4): arriva dall'ingresso. Gli attributi scritti nella copia non valgono: `*.py -diff`
+# renderebbe illeggibile il diff di un file di testo (R-1109G-2). Il diff passa da un file, e se ne
+# legge al più un byte oltre il tetto.
+# uscite della raccolta
+SENZA_CARTELLA, SENZA_GIT, COL_TOKEN, SENZA_BASE, SENZA_FILE = 66, 67, 68, 69, 70
 _DIFF = ('git -c core.quotePath=false diff --cached --no-color --no-ext-diff --no-textconv --no-renames '
          '--ignore-submodules=all ')
 RACCOGLI = AMBIENTE + (
@@ -117,7 +121,9 @@ RACCOGLI = AMBIENTE + (
     'mkdir -p "$TMPDIR"; D="$(mktemp -d "$TMPDIR/raccolta.XXXXXXXXXX")" || exit 66; cat > "$D/segreto"; '
     'git init -q --bare --template= "$D/git" && '
     'printf "%s\\n" "$PWD/.git/objects" > "$D/git/objects/info/alternates" || exit 66; '
-    'export GIT_DIR="$D/git" GIT_WORK_TREE="$PWD"; git read-tree "$0" && git add -A || exit 67; '
+    'mkdir -p "$D/git/info"; '
+    'echo "* !diff !text !eol !crlf !ident !filter !working-tree-encoding" > "$D/git/info/attributes" || exit 66; '
+    'export GIT_DIR="$D/git" GIT_WORK_TREE="$PWD"; git read-tree "$0" || exit 69; git add -A || exit 70; '
     + _DIFF + '--text "$0" -- | LC_ALL=C grep -aqF -f "$D/segreto" && exit ' + str(COL_TOKEN) + '; '
     + _DIFF + '--binary "$0" -- > "$D/diff" && exec head -c "$1" "$D/diff"')
 # R-1103G-7: una cartella senza permessi fermerebbe `find`.
@@ -145,6 +151,9 @@ class Esito:
     costo: float = 0.0
     diff: Optional[Path] = None
     impronta: str = ""               # sha256 dei byte del diff salvato
+    file: List[str] = field(default_factory=list)            # file cambiati, letti dal diff
+    invisibili: bool = False         # il diff aggiunge caratteri che ingannano chi legge
+    binari: int = 0                  # file che nel diff non si leggono come testo
     fuori_elenco: List[str] = field(default_factory=list)
     copie_rimaste: List[str] = field(default_factory=list)   # quelle che non si sono potute togliere
 
@@ -234,6 +243,9 @@ def ferma(root: Path) -> bool:
     uno. Il segno porta la sua data: un lavoro chiesto dopo non lo guarda (R-1103G-2)."""
     c_era = in_corso(root)
     return c_era and _metti_segno(root, FERMA)
+
+
+in_mano = threading.Event()          # questo processo ha il lucchetto: Ctrl-C ferma solo il suo lavoro
 
 
 def ferma_dal_terminale(root: Path) -> Tuple[bool, str]:
@@ -523,12 +535,14 @@ def esegui(root: Path, compito: str, *, modello: str, tetto_superato: Callable[[
         lucchetto = _prendi_lucchetto(root, attesa=1.0)   # `in_corso` lo tiene per un istante
         if lucchetto is None:
             return Esito(False, "c'è già un lavoro nella gabbia")
+        in_mano.set()
         (root / CARTELLA / PARTENZA).unlink(missing_ok=True)
         return _esegui(root, compito, modello, tetto_superato, registra, chiesto, madre, sonda, token, claude)
     except Exception as e:  # §9
         log.warning("lavoro nella gabbia interrotto: %s", type(e).__name__)
         return Esito(False, f"errore interno ({type(e).__name__})")
     finally:
+        in_mano.clear()
         if lucchetto is not None:
             os.close(lucchetto)
 
@@ -573,7 +587,7 @@ def _esegui(root: Path, compito: str, modello: str, tetto_superato: Callable[[],
     try:
         rimaste = _togli_vecchi(root / CARTELLA, madre)
         copia, base, esito.motivo = prepara_copia(root, programma, madre)
-        esito.motivo = esito.motivo or arresto() or ""   # R-1103G-2: niente token dopo un arresto
+        esito.motivo = arresto() or esito.motivo or ""   # R-1103G-2: niente token dopo un arresto
         if copia is None or esito.motivo:
             return esito
         esito = _lavora(root, copia, madre, base, modello, segreto, compito, tetto_superato, registra,
@@ -670,8 +684,11 @@ def _lavora(root: Path, copia: Path, madre: Path, base: str, modello: str, segre
     elif codice == COL_TOKEN or nascosto in diff:
         esito.ok, esito.motivo = False, "le modifiche contengono il token di Claude: scartate"
     elif codice != 0:
-        if codice == SENZA_GIT:
-            perche = "la cartella .git della copia manca, è stata rifatta o non si legge"
+        perche = perche or {
+            SENZA_CARTELLA: "nella copia manca una cartella, o quella temporanea non è scrivibile",
+            SENZA_FILE: "git non è riuscito a leggere tutti i file, o il disco è pieno",
+            SENZA_GIT: "la cartella .git della copia manca o non è una cartella",
+            SENZA_BASE: "la cartella .git della copia è stata rifatta"}.get(codice or 0, "")
         esito.motivo = (f"{'lavoro finito' if esito.ok else esito.motivo}, ma le modifiche non si sono potute "
                         f"raccogliere ({perche or f'git si è fermato, codice {codice}'})")
         esito.ok = False
@@ -681,7 +698,30 @@ def _lavora(root: Path, copia: Path, madre: Path, base: str, modello: str, segre
         with os.fdopen(fd, "wb") as f:
             f.write(diff)
         esito.impronta = hashlib.sha256(diff).hexdigest()
+        esito.file = file_del_diff(diff)
+        esito.invisibili = bool(INVISIBILI.search(diff.decode("utf-8", "replace")))
+        esito.binari = len(re.findall(rb"^GIT binary patch$", diff, re.M))
     return esito
+
+
+# Righe aggiunte con caratteri che non si vedono o che spostano il testo (comandi, bidi, larghezza zero,
+# riempitivi, «tag»): quello che l'operatore legge può non essere quello che il computer esegue. Un
+# ritorno a capo conta solo a metà riga. Quelli delle emoji (U+200D, U+FE0F) contano solo dopo una
+# lettera o una cifra, dove fanno sembrare uguali due nomi diversi (R-1112G-1); non dopo «ℹ» né in «1️⃣».
+INVISIBILI = re.compile(
+    "^\\+.*(?:[\\x00-\\x08\\x0b\\x0c\\x0e-\\x1f\\x7f-\\x9f\\u00ad\\u061c\\u115f\\u1160\\u180e\\u200b\\u200c"
+    "\\u200e\\u200f\\u2028-\\u202e\\u2060-\\u206f\\u3164\\ufeff\\uffa0\\U000e0000-\\U000e007f\\U000e0100-\\U000e01ef]"
+    "|[^\\W\\u2139][\\u200d\\ufe0f](?!\\u20e3)|\\r(?!$))", re.M)
+
+
+def file_del_diff(diff: bytes) -> List[str]:
+    """I file cambiati. Le righe del contenuto cominciano sempre con «+», «-» o uno spazio, quindi una
+    riga «diff --git» è per forza di git; coi rinomini spenti le due metà hanno lo stesso nome."""
+    nomi = []
+    for riga in re.findall(rb"^diff --git (.+)$", diff, re.M):
+        meta = riga[(len(riga) + 1) // 2:].decode("utf-8", "replace")
+        nomi.append(meta[3:-1] if meta.startswith('"') else meta[2:])
+    return list(dict.fromkeys(nomi))             # un file diventato collegamento ha due righe
 
 
 # R-1106G-1. Dollari per milione di token: ingresso, uscita, memoria scritta (5 minuti, un'ora) e
@@ -715,6 +755,9 @@ def prezzo_claude(modello: str) -> Callable[[Dict[str, int]], float]:
     return prezzo
 
 
+FILE_DETTI = 15
+
+
 def racconta(e: Esito) -> str:
     """Il messaggio per l'operatore, senza sigle. Prima quello che sa Gas; il testo di chi ha lavorato
     viene dalla gabbia (una dichiarazione, non una prova) e sta in fondo, dove un taglio non fa danni."""
@@ -722,14 +765,24 @@ def racconta(e: Esito) -> str:
     if e.diff is not None:
         righe.append(f"Modifiche salvate in {CARTELLA}/{e.diff.name} (impronta {e.impronta[:12]}). "
                      "Il codice vero di Gas non è cambiato.")
+        if e.invisibili:
+            righe.append("⚠️ Nelle modifiche ci sono caratteri invisibili o comandi nascosti: il testo che vedi "
+                         "può non essere quello vero.")
+        if e.binari:
+            righe.append(f"⚠️ File che nelle modifiche non si possono leggere (binari): {e.binari}.")
     else:
         righe.append("Nessuna modifica salvata. Il codice vero di Gas non è cambiato.")
     if e.fuori_elenco:
-        righe.append("Siti chiesti e rifiutati (fuori elenco): " + ", ".join(e.fuori_elenco[:10]))
+        righe.append("Siti chiesti e rifiutati (fuori elenco): " + ", ".join(
+            s if len(s) <= 80 else "…" + s[-79:] for s in e.fuori_elenco[:10]))     # il dominio vero è in fondo
     if e.copie_rimaste:
         righe.append("Copie di lavoro che non si sono potute togliere: " + ", ".join(e.copie_rimaste[:5]))
     if e.costo:
         righe.append(f"Uso del cervello forte: circa ${e.costo:.2f} equivalenti.")
+    if e.file:                       # dopo gli avvisi: i nomi li sceglie chi ha lavorato (R-1109G-1)
+        righe += [f"File cambiati ({len(e.file)}):", *("- " + f for f in e.file[:FILE_DETTI])]
+        if len(e.file) > FILE_DETTI:
+            righe.append(f"e altri {len(e.file) - FILE_DETTI}.")
     if e.risposta:
         righe += ["", "Cosa dice chi ha lavorato (non verificato):", e.risposta]
     return "\n".join(righe)

@@ -8874,13 +8874,15 @@ def notte_cmd(root_dir: Optional[str] = None, solo: Optional[str] = None) -> int
 def lavora_cmd(args: List[str]) -> int:
     """`python gas.py lavora "<compito>"`: un lavoro di sviluppo in una copia di Gas, dentro la gabbia
     (fetta 3 dei comandi sul Mac, modules/gabbia/lavoro.py). Con `--ingresso` il compito arriva
-    dall'ingresso e l'esito va su Telegram: è il processo lanciato da `/lavora`. La cartella è quella
-    di questo file, non quella da cui si lancia (R-1103G-8). 0 se riuscito."""
+    dall'ingresso e l'esito va su Telegram, con le modifiche allegate (fetta 4): è il processo lanciato
+    da `/lavora`. La cartella è quella di questo file, non quella da cui si lancia (R-1103G-8). 0 se
+    riuscito."""
     import signal
     import sys
     from brains.model_ids import MODEL_CLAUDE_OPUS
     from modules.gabbia import lavoro
-    from modules.telegram.bot import TELEGRAM_MAX_CHARS, _tronca_utf16, invia_notifica, rendi_visibili
+    from modules.telegram.bot import (TELEGRAM_MAX_CHARS, _tronca_utf16, invia_documento, invia_notifica,
+                                      rendi_visibili, tronca_visibile)
     root = Path(__file__).resolve().parent
     da_telegram, compito, chiesto = args == ["--ingresso"], " ".join(args), None
     if da_telegram:
@@ -8895,24 +8897,42 @@ def lavora_cmd(args: List[str]) -> int:
 
     def _ctrl_c(*_: Any) -> None:      # Ctrl-C vale come /ferma: le modifiche restano (V-3 ve #561)
         signal.signal(signal.SIGINT, signal.default_int_handler)
+        if not (lavoro.in_mano.is_set() and lavoro.ferma(root)):
+            raise KeyboardInterrupt    # non è ancora partito, o quello in corso è un altro (R-1111G-1)
         print("\nFermo il lavoro e tengo le modifiche (Ctrl-C di nuovo per uscire subito).")
-        lavoro.ferma(root)
     prima = signal.signal(signal.SIGINT, _ctrl_c)
     # Ciò che scrive l'operatore lo legge solo Opus (decisione del 2026-11-23, GAS_SOLO_OPUS).
     try:
         esito = lavoro.esegui(root, compito, modello=MODEL_CLAUDE_OPUS, chiesto=chiesto,
                               tetto_superato=lambda: tetto_claude_cli_superato(root) is not None,
                               registra=lambda usd: registra_uso_claude_cli(root, usd))
+    except KeyboardInterrupt:
+        print("\nUscito: nessuna modifica salvata.")
+        return 130
     finally:
         signal.signal(signal.SIGINT, prima)
-    # La risposta viene dalla gabbia: niente caratteri invisibili o comandi per il terminale.
+    # La risposta e i nomi dei file vengono dalla gabbia: niente caratteri invisibili o comandi per il
+    # terminale, e nomi corti, così gli avvisi di Gas non finiscono fuori dal messaggio (R-1109G-1).
     esito.risposta = rendi_visibili(esito.risposta)
+    esito.file = [tronca_visibile(f, 100) for f in esito.file]
     testo = lavoro.racconta(esito)
     print(testo)
     if da_telegram:
         ok, motivo = invia_notifica(_tronca_utf16(testo, TELEGRAM_MAX_CHARS))
         if not ok:
             logging.warning("lavoro nella gabbia: avviso su Telegram non partito (%s)", motivo)
+        if esito.diff is not None:
+            try:
+                dati = esito.diff.read_bytes()
+                if hashlib.sha256(dati).hexdigest() != esito.impronta:
+                    raise OSError("diverso dall'impronta")
+                ok, motivo = invia_documento(dati, esito.diff.name)
+            except OSError as e:
+                ok, motivo = False, type(e).__name__
+            if not ok:
+                logging.warning("lavoro nella gabbia: modifiche non mandate su Telegram (%s)", motivo)
+                invia_notifica(f"✗ Non riesco a mandarti le modifiche: sono sul Mac, in {lavoro.CARTELLA}/"
+                               f"{esito.diff.name}.")
     return 0 if esito.ok else 1
 
 

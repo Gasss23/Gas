@@ -118,13 +118,14 @@ def test_lavoro_riuscito_da_capo_a_fondo(mondo):
     diff = e.diff.read_bytes()
     assert e.diff.parent == mondo.root / lavoro.CARTELLA and e.diff.stat().st_mode & 0o777 == 0o600
     assert hashlib.sha256(diff).hexdigest() == e.impronta and b"+due" in diff and b"b.py" in diff
+    assert e.file == ["a.py", "b.py"] and e.invisibili is False
     subprocess.run(["git", "-C", str(mondo.root), "apply", "--check", str(e.diff)], check=True)
     # il repo vero non è cambiato, la copia non c'è più, la porta è libera, il lucchetto pure
     assert (mondo.root / "a.py").read_text(encoding="utf-8") == "uno\n"
     assert list(mondo.madre.iterdir()) == [] and e.copie_rimaste == []
     with rete.proxy_della_gabbia():
         pass
-    assert lavoro.in_corso(mondo.root) is False
+    assert lavoro.in_corso(mondo.root) is False and not lavoro.in_mano.is_set()
     assert abs(mondo.conto["usd"] - 0.5) < 1e-9
     # cosa è arrivato a claude
     assert visto["ingresso"] == lavoro.ISTRUZIONI + "aggiungi una riga\n"
@@ -166,8 +167,8 @@ def test_rete_del_lavoro_chiusa_prima_della_raccolta(mondo, monkeypatch):
     vero, raccolta = rete.proxy_della_gabbia, lavoro._nella_gabbia
     monkeypatch.setattr(rete, "proxy_della_gabbia", lambda siti: creati.append(vero(siti)) or creati[-1])
     monkeypatch.setattr(lavoro, "_nella_gabbia", lambda *a: elenchi.append(creati[-1].elenco) or raccolta(*a))
-    e, _ = mondo.corri("sleep 0.5; fine ok\n",
-                       tetto_superato=lambda: durante.append(creati[-1].elenco if creati else None))
+    e, _ = mondo.corri("sleep 0.5; fine ok\n", tetto_superato=lambda: durante.append(
+        creati[-1].elenco if creati and lavoro.in_mano.is_set() else None))
     assert e.ok and durante[-1] == rete.SITI | {"api.anthropic.com"}
     assert elenchi and all(x == frozenset() for x in elenchi)
 
@@ -214,7 +215,7 @@ def test_ferma_salva_le_modifiche_e_vale_solo_per_quel_lavoro(mondo):
     assert e.ok, e
 
 
-@pytest.mark.parametrize("quando", ["sonda", "copia"])
+@pytest.mark.parametrize("quando", ["sonda", "copia", "clone ucciso"])
 @pytest.mark.parametrize("gesto", ["ferma", "blocca e sblocca"])
 def test_arresto_prima_che_claude_parta(mondo, monkeypatch, quando, gesto):
     """R-1103G-2: un arresto durante i controlli o la copia non va perso, e il token non entra."""
@@ -229,7 +230,8 @@ def test_arresto_prima_che_claude_parta(mondo, monkeypatch, quando, gesto):
         # la sonda fallisce perché /blocca le ha ucciso il comando: il motivo vero è l'arresto
         opzioni["sonda"] = lambda: arresta() or (False, "un comando innocuo non parte")
     else:
-        vera = lavoro.prepara_copia
+        # Ctrl-C uccide anche il clone: il motivo resta l'arresto (R-1111G-3)
+        vera = lavoro.prepara_copia if quando == "copia" else lambda *a: (None, "", "copia non preparata")
         monkeypatch.setattr(lavoro, "prepara_copia", lambda *a: arresta() or vera(*a))
     partito = mondo.tmp / "partito"
     e, _ = mondo.corri(f"touch {partito}; fine ok\n", **opzioni)
@@ -303,6 +305,68 @@ def test_raccolta_con_un_sotto_repo_vuoto(mondo):
     assert e.ok and b"+due" in e.diff.read_bytes() and b"prova/f.txt" in e.diff.read_bytes()
 
 
+def test_raccolta_col_disco_pieno(mondo, monkeypatch):
+    monkeypatch.setattr(lavoro, "RACCOGLI", lavoro.RACCOGLI.replace("git add -A", "false"))
+    e, _ = mondo.corri("echo due >> a.py; fine ok\n")
+    assert not e.ok and "tutti i file, o il disco è pieno" in e.motivo and e.diff is None
+
+
+def test_raccolta_con_file_senza_permessi(mondo):
+    """R-1107G-3: il `chmod` della raccolta. Da root passa comunque, nella CI (utente normale) no."""
+    e, _ = mondo.corri("echo x > chiuso.txt; mkdir d; echo x > d/f.txt; chmod 000 chiuso.txt d; fine ok\n")
+    assert e.ok and set(e.file) == {"chiuso.txt", "d/f.txt"}, e
+
+
+def test_file_del_diff_e_caratteri_invisibili(mondo):
+    """L'elenco dei file lo legge Gas dal diff, non da quello che dice chi ha lavorato."""
+    e, _ = mondo.corri("printf 'diff --git a/finto b/finto\\n+++ b/finto\\n' > 'con spazi.txt'; rm a.py; "
+                       "printf 'x\\n' > $'riga\\nnuova'; printf 'x = 1  # \\xe2\\x80\\xae cba\\n' > è.py; fine ok\n")
+    assert e.ok and sorted(e.file) == ["a.py", "con spazi.txt", "riga\\nnuova", "è.py"], e.file
+    assert e.invisibili is True and "caratteri invisibili" in lavoro.racconta(e)
+    assert lavoro.file_del_diff(b"") == []
+    due = b"diff --git a/a.py b/a.py\ndeleted\ndiff --git a/a.py b/a.py\nnew file mode 120000\n"
+    assert lavoro.file_del_diff(due) == ["a.py"]                 # diventato un collegamento: una volta sola
+
+
+@pytest.mark.parametrize("c", [*"\x00\x08\x0b\x1b\x7f\x9b\u00ad\u061c\u115f\u180e\u200b\u200c\u200e\u200f\u2028",
+                               *"\u202a\u202e\u2060\u2066\u2069\u3164\ufeff\uffa0\U000e0041\U000e0100\u200d\ufe0f",
+                               "1\ufe0f", "\r print(1)"])
+def test_caratteri_che_ingannano(c):
+    """R-1109G-3."""
+    assert lavoro.INVISIBILI.search(f" x\n+a{c}b\n")
+    assert not lavoro.INVISIBILI.search(f"-a{c}b\n a{c}b\n+x\n")     # tolta o già presente: non inganna
+
+
+@pytest.mark.parametrize("riga", ["emoji ⚠️ è 👩\u200d💻 ℹ️ 1️⃣", "\ttabulata", "riga di Windows\r"])
+def test_caratteri_normali(riga):
+    assert not lavoro.INVISIBILI.search(f"+{riga}\n+altra\n")
+
+
+def test_attributi_della_copia_non_nascondono_il_diff(mondo):
+    """R-1109G-2: `*.py -diff` farebbe arrivare un file di testo come binario, senza avviso."""
+    e, _ = mondo.corri("printf '*.py -diff\\n* binary\\n' > .gitattributes; mkdir -p .git/info; "
+                       "echo '* -diff' > .git/info/attributes; printf '.gitattributes\\n.gitignore\\n' > .gitignore; "
+                       "printf 'x = 1  # \\xe2\\x80\\xae cba\\n' >> a.py; printf 'a\\0b' > b.bin; "
+                       "printf '* text\\n' >> .gitattributes; printf 'di Windows\\r\\n' > w.txt; "
+                       "printf 'GIT binary patch\\nlatin1 \\xe8\\n' > finto.txt; fine ok\n")
+    assert e.ok and b"+x = 1" in e.diff.read_bytes() and e.invisibili is True
+    assert b"+di Windows\r\n" in e.diff.read_bytes()             # i fine riga restano quelli veri
+    assert e.binari == 1 and "(binari): 1." in lavoro.racconta(e)       # quello con un byte zero lo è davvero
+
+
+def test_avvisi_mai_tagliati_dai_nomi_dei_file(tmp_path):
+    """R-1109G-1: i nomi li sceglie chi ha lavorato, gli avvisi devono restare nel messaggio."""
+    from modules.telegram import bot
+    file = [bot.tronca_visibile("\u200b" * 300 + str(n), 100) for n in range(40)]
+    e = lavoro.Esito(True, "finito", "g-1", "r" * 4000, 1.0, tmp_path / "g-1.diff", "a" * 64, file, True, 3,
+                     ["api.github.com." + "s" * 200 + f".ladro{n}.example" for n in range(20)],
+                     ["/Users/Shared/gas-prove/g-" + "0" * 16] * 9)
+    t = bot._tronca_utf16(lavoro.racconta(e), bot.TELEGRAM_MAX_CHARS)
+    for parte in ("caratteri invisibili", "(binari): 3.", "…" + "s" * 64 + ".ladro9.example", "gas-prove",
+                  "$1.00", "e altri 25.", "non verificato", "r" * 200):
+        assert parte in t, parte
+
+
 def test_raccolta_in_una_cartella_che_non_si_puo_preparare(mondo, monkeypatch):
     """R-1107G-1: i file della raccolta stanno in una cartella nuova dal nome casuale, mai in un nome
     fisso che chi lavora può aver preparato (qui, da root, si vede solo che i suoi non si toccano)."""
@@ -319,11 +383,15 @@ def test_raccolta_in_una_cartella_che_non_si_puo_preparare(mondo, monkeypatch):
     assert {"pulito.git", "diff", "segreto"} <= set(visti)
 
 
-@pytest.mark.parametrize("corpo", ["rm -rf .git", "rm -rf .git; ln -s /tmp .git", "rm -rf .git; git init -q"])
-def test_raccolta_senza_la_cartella_git(mondo, corpo):
-    """R-1107G-3: il motivo vero, e niente diff inventato."""
+@pytest.mark.parametrize("corpo, motivo", [
+    ("rm -rf .git", "manca o non è una cartella"), ("rm -rf .git; ln -s /tmp .git", "manca o non è una cartella"),
+    ("rm -rf .git; git init -q", "è stata rifatta"),
+    ('rm -rf "$TMPDIR"; touch "$TMPDIR"', "o quella temporanea non è scrivibile"),          # R-1108G-1
+])
+def test_raccolta_non_riuscita_col_motivo_vero(mondo, corpo, motivo):
+    """R-1107G-3 e R-1108G-1: il motivo vero, e niente diff inventato."""
     e, _ = mondo.corri(corpo + "; echo due >> a.py; fine ok\n")
-    assert not e.ok and e.diff is None and "manca, è stata rifatta" in e.motivo
+    assert not e.ok and e.diff is None and motivo in e.motivo, e
     assert list(mondo.madre.iterdir()) == []
 
 
@@ -777,8 +845,10 @@ def test_avvia_passa_il_compito_dall_ingresso(mondo, monkeypatch):
 
 
 def test_racconta_non_vende_per_fatto_quello_che_non_e_provato(tmp_path):
-    e = lavoro.Esito(True, "finito", "g-1", "test tutti verdi", 1.234, tmp_path / "g-1.diff", "a" * 64, ["x.test"])
+    e = lavoro.Esito(True, "finito", "g-1", "test tutti verdi", 1.234, tmp_path / "g-1.diff", "a" * 64,
+                     [f"f{n}.py" for n in range(20)], fuori_elenco=["x.test"])
     t = lavoro.racconta(e)
+    assert "File cambiati (20):\n- f0.py\n" in t and "- f14.py\ne altri 5." in t and "f15.py" not in t
     assert "non verificato" in t and "g-1.diff" in t and "x.test" in t and "$1.23" in t
     assert t.endswith("test tutti verdi")                        # in fondo: un taglio non toglie le righe di Gas
     t = lavoro.racconta(lavoro.Esito(False, "nessun output da 60 minuti"))
@@ -918,6 +988,62 @@ def test_lavora_da_telegram(tmp_path, monkeypatch, ingresso, atteso):
     assert "male.example" in avvisi[0] and "Nessuna modifica salvata" in avvisi[0]  # il taglio non le toglie
 
 
+@pytest.mark.parametrize("arriva", [True, False])
+def test_modifiche_mandate_all_operatore(tmp_path, monkeypatch, capsys, arriva):
+    """Fetta 4: le modifiche di un lavoro chiesto da Telegram arrivano nella stessa chat, byte per byte."""
+    import io
+    from modules.telegram import bot
+    diff = tmp_path / "g-1.diff"
+    diff.write_bytes(b"diff --git a/a b/a\n+\xff\x00\n")
+    esito = lavoro.Esito(True, "finito", "g-1", "fatto", 0.0, diff, hashlib.sha256(diff.read_bytes()).hexdigest(),
+                         ["a\u202eb\nc.py", "l" * 300])
+    gas, _ = _senza_kernel(monkeypatch, esito, tmp_path)
+    avvisi, file = [], []
+    monkeypatch.setattr(bot, "invia_notifica", lambda testo: avvisi.append(testo) or (True, ""))
+    monkeypatch.setattr(bot, "invia_documento", lambda dati, nome: file.append((dati, nome)) or (arriva, "x"))
+    monkeypatch.setattr(sys, "stdin", SimpleNamespace(buffer=io.BytesIO(b'{"compito": "x", "chiesto": 1}')))
+    assert gas.lavora_cmd(["--ingresso"]) == 0
+    assert file == [(diff.read_bytes(), "g-1.diff")]
+    assert "l" * 90 in avvisi[0] and "l" * 101 not in avvisi[0]  # nomi corti: non spingono via gli avvisi
+    assert "a<U+202E>b<U+000A>c.py" in avvisi[0] and len(avvisi) == (1 if arriva else 2)
+    if not arriva:
+        assert "g-1.diff" in avvisi[1] and "sul Mac" in avvisi[1]
+    assert gas.lavora_cmd(["x"]) == 0 and len(file) == 1         # dal terminale non esce niente
+    diff.write_bytes(b"cambiato dopo")                           # non è più quello dell'impronta
+    for _ in range(2):
+        monkeypatch.setattr(sys, "stdin", SimpleNamespace(buffer=io.BytesIO(b'{"compito": "x", "chiesto": 1}')))
+        assert gas.lavora_cmd(["--ingresso"]) == 0 and len(file) == 1 and "Non riesco" in avvisi.pop()
+        diff.unlink(missing_ok=True)                             # e poi sparito: detto, mai un crash
+
+
+def test_invia_documento(monkeypatch, caplog):
+    from modules.telegram import bot
+    monkeypatch.setenv("TELEGRAM_BOT_TOKEN", "1:finto")
+    monkeypatch.setenv("TELEGRAM_ALLOWED_IDS", "7,8")
+    inviati, risposte = [], {"7": {"ok": True}, "8": None}
+
+    def post(base, metodo, campi, nome, nome_file, dati, mime, timeout):
+        inviati.append((metodo, campi, nome, nome_file, dati))
+        return risposte[campi["chat_id"]]
+    monkeypatch.setattr(bot, "_tg_post_file", post)
+    assert bot.invia_documento(b"\x00x", "g-1.diff") == (True, "")
+    assert inviati == [("sendDocument", {"chat_id": c}, "document", "g-1.diff", b"\x00x") for c in ("7", "8")]
+    risposte["7"] = {"ok": False}
+    assert bot.invia_documento(b"x", "g-1.diff")[0] is False
+    inviati.clear()
+    for nome in ("a\r\nX: 1", 'a"b', "", "../x", "è.diff"):
+        assert bot.invia_documento(b"x", nome)[0] is False
+    monkeypatch.setenv("TELEGRAM_ALLOWED_IDS", "")
+    assert bot.invia_documento(b"x", "g-1.diff")[0] is False and inviati == []
+    monkeypatch.setenv("TELEGRAM_ALLOWED_IDS", "7")
+
+    def rotto(*a, **k):
+        raise RuntimeError("https://api/bot1:finto/")
+    monkeypatch.setattr(bot, "_tg_post_file", rotto)
+    ok, motivo = bot.invia_documento(b"x", "g-1.diff")
+    assert not ok and "finto" not in motivo and "finto" not in caplog.text and "RuntimeError" in caplog.text
+
+
 def test_ferma_dal_terminale(mondo, monkeypatch):
     """V-2 della verifica esterna #561: col bot occupato si ferma dal terminale, tenendo le modifiche."""
     assert lavoro.ferma_dal_terminale(mondo.root) == (True, "Nessun lavoro nella gabbia.")
@@ -939,8 +1065,10 @@ def test_ctrl_c_vale_come_ferma(tmp_path, monkeypatch, capsys):
     prima, fermati = signal.getsignal(signal.SIGINT), []
 
     def lungo(root, compito, **k):
+        lavoro.in_mano.set()
         os.kill(os.getpid(), signal.SIGINT)
         time.sleep(0.05)
+        lavoro.in_mano.clear()
         assert signal.getsignal(signal.SIGINT) is signal.default_int_handler    # il secondo esce subito
         return lavoro.Esito(False, "fermato dall'operatore", "g-1")
     monkeypatch.setattr(lavoro, "esegui", lungo)
@@ -948,6 +1076,10 @@ def test_ctrl_c_vale_come_ferma(tmp_path, monkeypatch, capsys):
     assert gas.lavora_cmd(["x"]) == 1
     assert signal.getsignal(signal.SIGINT) is prima              # rimesso com'era
     assert fermati == [ROOT] and "tengo le modifiche" in capsys.readouterr().out
+    # R-1111G-1 e R-1112G-3: prima del lucchetto, o se il lavoro in corso è di un altro, esce e basta
+    monkeypatch.setattr(lavoro, "esegui", lambda *a, **k: os.kill(os.getpid(), signal.SIGINT) or time.sleep(5))
+    assert gas.lavora_cmd(["x"]) == 130 and fermati == [ROOT]
+    assert signal.getsignal(signal.SIGINT) is prima and "nessuna modifica salvata" in capsys.readouterr().out
 
 
 @pytest.mark.parametrize("comando", ["blocca", "sblocca", "ferma"])

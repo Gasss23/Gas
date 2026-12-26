@@ -2109,6 +2109,9 @@ def testo_da_dire(finale: str) -> str:
     return parte_parlata(pulito)
 
 
+DOCUMENTO_TIMEOUT_S = 60
+
+
 def _voce_accesa() -> bool:
     return os.environ.get("GAS_TELEGRAM_VOCE", "").strip().lower() not in _SPENTO
 
@@ -2135,6 +2138,28 @@ def _tg_post_file(base_url: str, method: str, campi: Dict[str, str], nome: str,
     except Exception as e:
         log.warning("Telegram %s non riuscito (%s)", method, type(e).__name__)
         return None
+
+
+def invia_documento(dati: bytes, nome_file: str) -> Tuple[bool, str]:
+    """Un file a ogni ID in TELEGRAM_ALLOWED_IDS (fetta 4 dei comandi sul Mac: le modifiche fatte da
+    Gas nella gabbia). Come `invia_notifica`: (True, '') se almeno un destinatario l'ha ricevuto.
+    `nome_file` va nell'intestazione, quindi solo lettere, cifre, «.», «_» e «-». Mai eccezioni (§9)."""
+    try:
+        if not re.fullmatch(r"[A-Za-z0-9._-]{1,64}", nome_file):
+            return False, "nome del file non valido"
+        token = os.environ.get("TELEGRAM_BOT_TOKEN", "").strip()
+        allowed, _ = parse_allowed_ids(os.environ.get("TELEGRAM_ALLOWED_IDS", ""))
+        if not token or not allowed:
+            return False, "TELEGRAM_BOT_TOKEN o TELEGRAM_ALLOWED_IDS mancante"
+        base_url, consegnati = f"{_TELEGRAM_API}{token}", 0
+        for chat_id in sorted(allowed):
+            esito = _tg_post_file(base_url, "sendDocument", {"chat_id": str(chat_id)}, "document",
+                                  nome_file, dati, "text/plain", timeout=DOCUMENTO_TIMEOUT_S)
+            consegnati += isinstance(esito, dict) and esito.get("ok") is True
+        return (True, "") if consegnati else (False, "invio fallito verso tutti i destinatari")
+    except Exception as e:
+        log.warning("documento: errore di invio (%s)", type(e).__name__)   # il dettaglio può avere il token
+        return False, "errore di invio"
 
 
 def _invia_risposta_vocale(base_url: str, chat_id: int, finale: str) -> None:

@@ -58,7 +58,8 @@ Da Telegram: `/lavora <cosa fare>`. Dal terminale, in `~/Gas`:
 python3 gas.py lavora "correggi il testo di aiuto del doctor"
 ```
 Gas fa una copia del codice, ci lavora dentro la gabbia e alla fine scrive cosa ha fatto. Le modifiche
-restano in `~/Gas/.gas_gabbia/<id>.diff`; il codice vero non cambia. Un lavoro alla volta.
+restano in `~/Gas/.gas_gabbia/<id>.diff`; il codice vero non cambia. Se il lavoro è chiesto da Telegram,
+le modifiche arrivano anche lì, come file allegato, con l'elenco dei file cambiati. Un lavoro alla volta.
 
 Per fermare:
 - `/ferma` ferma il lavoro in corso, anche se è ancora ai controlli, e ne salva le modifiche. Dal
