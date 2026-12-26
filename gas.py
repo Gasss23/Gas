@@ -8908,7 +8908,8 @@ def lavora_cmd(args: List[str]) -> int:
         if not (lavoro.in_mano.is_set() and lavoro.ferma(root)[0]):
             raise KeyboardInterrupt    # non è ancora partito, o quello in corso è un altro (R-1111G-1)
         _dillo("\nFermo il lavoro e tengo le modifiche (Ctrl-C di nuovo per uscire subito).")
-    prima = {s: signal.signal(s, _arresto) for s in (signal.SIGINT, signal.SIGTERM, signal.SIGHUP)}
+    prima = {s: signal.signal(s, _arresto) for s in (signal.SIGINT, signal.SIGTERM, signal.SIGHUP)
+             if signal.getsignal(s) is not signal.SIG_IGN}       # con `nohup` il lavoro continua (R-1114G-1)
     # Ciò che scrive l'operatore lo legge solo Opus (decisione del 2026-11-23, GAS_SOLO_OPUS).
     try:
         esito = lavoro.esegui(root, compito, modello=MODEL_CLAUDE_OPUS, chiesto=chiesto,

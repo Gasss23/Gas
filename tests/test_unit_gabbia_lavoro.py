@@ -240,6 +240,15 @@ def test_arresto_prima_che_claude_parta(mondo, monkeypatch, quando, gesto):
     assert list(mondo.madre.iterdir()) == []
 
 
+def test_segno_mai_piu_vecchio_della_richiesta(mondo):
+    """La data che mette il file system può essere qualche millisecondo indietro rispetto all'orologio:
+    un /ferma mandato subito dopo /lavora sembrerebbe più vecchio e andrebbe perso."""
+    for _ in range(300):
+        chiesto = time.time()
+        assert lavoro._metti_segno(mondo.root, lavoro.FERMA)
+        assert lavoro._segno(mondo.root, lavoro.FERMA, dopo=chiesto)
+
+
 def test_ferma_mandato_prima_del_lucchetto(mondo, monkeypatch):
     """Fra /lavora e il lavoro vero passa qualche secondo: un /ferma in mezzo vale lo stesso."""
     chiesto = time.time()
@@ -360,12 +369,12 @@ def test_avvisi_mai_tagliati_dai_nomi_dei_file(tmp_path):
     """R-1109G-1: i nomi li sceglie chi ha lavorato, gli avvisi devono restare nel messaggio."""
     from modules.telegram import bot
     file = [bot.tronca_visibile("\u200b" * 300 + str(n), 100) for n in range(40)]
-    e = lavoro.Esito(True, "finito", "g-1", "r" * 4000, 1.0, tmp_path / "g-1.diff", "a" * 64, file, True, 3,
+    e = lavoro.Esito(True, "finito", "g-1", "r" * 4000, 1.0, tmp_path / "g-1.diff", "a" * 64, file, True, 3, 7,
                      ["api.github.com." + "s" * 200 + f".ladro{n}.example" for n in range(20)],
                      ["/Users/Shared/gas-prove/g-" + "0" * 16] * 9)
     t = bot._tronca_utf16(lavoro.racconta(e), bot.TELEGRAM_MAX_CHARS)
-    for parte in ("caratteri invisibili", "(binari): 3.", "…" + "s" * 64 + ".ladro9.example", "gas-prove",
-                  "$1.00", "e altri 25.", "non verificato", "r" * 200):
+    for parte in ("caratteri invisibili", "(binari): 3.", "modifiche: 7 ", "…" + "s" * 64 + ".ladro9.example",
+                  "gas-prove", "$1.00", "e altri 25.", "non verificato", "r" * 200):
         assert parte in t, parte
 
 
@@ -385,16 +394,96 @@ def test_raccolta_in_una_cartella_che_non_si_puo_preparare(mondo, monkeypatch):
     assert {"pulito.git", "diff", "segreto"} <= set(visti)
 
 
-@pytest.mark.parametrize("corpo, motivo", [
-    ("rm -rf .git", "manca o non è una cartella"), ("rm -rf .git; ln -s /tmp .git", "manca o non è una cartella"),
-    ("rm -rf .git; git init -q", "è stata rifatta"),
-    ('rm -rf "$TMPDIR"; touch "$TMPDIR"', "o quella temporanea non è scrivibile"),          # R-1108G-1
-])
-def test_raccolta_non_riuscita_col_motivo_vero(mondo, corpo, motivo):
-    """R-1107G-3 e R-1108G-1: il motivo vero, e niente diff inventato."""
-    e, _ = mondo.corri(corpo + "; echo due >> a.py; fine ok\n")
-    assert not e.ok and e.diff is None and motivo in e.motivo, e
+@pytest.mark.parametrize("corpo", ["rm -rf .git", "rm -rf .git; ln -s /tmp .git", "rm -rf .git; git init -q",
+                                   "rm -rf .git; echo x > .git"])
+def test_raccolta_senza_la_cartella_git_del_lavoro(mondo, corpo):
+    """La base la manda Gas: quello che il lavoro fa a `.git` non toglie niente dal diff (R-1107G-3)."""
+    e, _ = mondo.corri(corpo + "; echo due >> a.py; echo x > b.py; fine ok\n")
+    assert e.ok and e.file == ["a.py", "b.py"] and b"+due" in e.diff.read_bytes(), e
+
+
+def test_base_del_confronto_non_si_falsifica(mondo):
+    """V-1 della verifica esterna #562: riscrivendo un oggetto della base, le proprie modifiche sparivano."""
+    e, _ = mondo.corri("""
+mv .git/objects/pack/*.pack "$HOME/p"; git unpack-objects -q < "$HOME/p"
+B=$(git rev-parse HEAD:a.py); F=".git/objects/${B:0:2}/${B:2}"; chmod u+w "$F" .git/objects/*
+printf 'uno\\nmale\\n' > a.py
+python3 -c 'import sys,zlib; d=open("a.py","rb").read(); open(sys.argv[1],"wb").write(
+zlib.compress(b"blob %d" % len(d) + bytes([0]) + d))' "$F"
+git cat-file -p HEAD:a.py | grep -q male || exit 9
+echo innocua > b.py; fine ok
+""")
+    assert e.ok, e
+    assert e.file == ["a.py", "b.py"] and b"+male" in e.diff.read_bytes()
+
+
+def test_cartella_git_maiuscola(mondo):
+    """R-1116G-1: sul disco del Mac `.GIT` è `.git`, e git tratterebbe la cartella come un sotto-repo senza
+    mostrarne i file. Qui il disco distingue le maiuscole, quindi si guarda che venga tolta."""
+    e, _ = mondo.corri("for n in .GIT .Git; do mkdir -p sub$n; (cd sub$n; git init -q; mv .git $n; echo x > nuovo.py); "
+                       "done; fine ok\n")
+    assert e.ok and e.file == ["sub.GIT/nuovo.py", "sub.Git/nuovo.py"], e
+
+
+def test_base_presa_dal_clone_e_non_dal_repo_che_cambia(mondo, monkeypatch):
+    """Un `git pull` in ~/Gas mentre si clona non deve finire nel confronto come se l'avesse fatto il lavoro."""
+    vero = subprocess.run
+
+    def run(argv, *a, **k):
+        r = vero(argv, *a, **k)
+        if "clone" in argv:
+            (mondo.root / "a.py").write_text("cambiato in Gas\n", encoding="utf-8")
+            vero(["git", "-C", str(mondo.root), "-c", "user.name=x", "-c", "user.email=x@x",
+                  "-c", "commit.gpgsign=false", "commit", "-qam", "dopo"], check=True, capture_output=True)
+        return r
+    monkeypatch.setattr(lavoro.subprocess, "run", run)
+    e, _ = mondo.corri("echo x > b.py; fine ok\n")
+    assert e.ok and e.file == ["b.py"], e
+
+
+def test_raccolta_che_risponde_male(mondo, monkeypatch):
+    """R-1116G-3: senza la riga del conto il diff sarebbe rovinato: si rifiuta, non si indovina."""
+    monkeypatch.setattr(lavoro, "RACCOGLI", "cat > /dev/null; echo diff --git a/a b/a; echo +x")
+    e, _ = mondo.corri("fine ok\n")
+    assert not e.ok and e.diff is None and "inatteso" in e.motivo
+
+
+def test_fine_non_scritta_ma_modifiche_salve(mondo, monkeypatch):
+    """R-1116G-3: il disco pieno alla fine non deve far perdere un diff già salvato."""
+    vero = open
+
+    def apri(nome, modo="r", *a, **k):
+        if modo == "ab":
+            raise OSError(28, "No space left on device")
+        return vero(nome, modo, *a, **k)
+    monkeypatch.setattr("builtins.open", apri)
+    e, _ = mondo.corri("echo due >> a.py; fine ok\n")
+    assert e.ok and e.file == ["a.py"], e
+
+
+def test_base_arrivata_a_meta(mondo, monkeypatch):
+    vera = lavoro._nella_gabbia
+    monkeypatch.setattr(lavoro, "_nella_gabbia", lambda *a: vera(*a[:5], a[5][:-30]) if len(a) > 5 else vera(*a))
+    e, _ = mondo.corri("echo due >> a.py; fine ok\n")
+    assert not e.ok and e.diff is None and "base del confronto" in e.motivo
+
+
+def test_raccolta_senza_cartella_temporanea(mondo):
+    """R-1108G-1: il motivo vero, e niente diff inventato."""
+    e, _ = mondo.corri('rm -rf "$TMPDIR"; touch "$TMPDIR"; echo due >> a.py; fine ok\n')
+    assert not e.ok and e.diff is None and "o quella temporanea non è scrivibile" in e.motivo, e
     assert list(mondo.madre.iterdir()) == []
+
+
+def test_file_esclusi_da_gitignore_detti(mondo):
+    """Un `.gitignore` che nasconde anche sé stesso non deve far dire solo «nessuna modifica»."""
+    e, _ = mondo.corri("mkdir sub __pycache__ .pytest_cache; echo '*' > sub/.gitignore; echo x > sub/nuovo.py; "
+                       "echo '*' > .pytest_cache/.gitignore; echo '__pycache__/' > .gitignore; "
+                       "echo x > __pycache__/a.pyc; fine ok\n")
+    assert e.ok and e.file == [".gitignore"] and e.esclusi == 2
+    assert ".gitignore esclude, quindi non fra le modifiche: 2 " in lavoro.racconta(e)
+    e, _ = mondo.corri("echo due >> a.py; fine ok\n")
+    assert e.esclusi == 0 and "esclude" not in lavoro.racconta(e)
 
 
 def test_raccolta_che_non_finisce(mondo, monkeypatch):
@@ -682,7 +771,7 @@ def test_collegamento_non_seguito_e_diff_troppo_grande(mondo, monkeypatch):
     monkeypatch.setattr(lavoro, "_segui", segui)
     e, _ = mondo.corri("seq 1 100000 > b.py; fine ok\n")
     assert not e.ok and "oltre 0 MB: perse" in e.motivo and e.diff is None
-    assert ricevuti[-1] == 51                                    # al kernel non arriva altro
+    assert ricevuti[-1] <= 53                                    # al kernel non arriva altro
 
 
 def test_errori_della_raccolta_non_riempiono_la_memoria(mondo, monkeypatch):
@@ -1061,6 +1150,16 @@ def test_ferma_che_non_puo_scrivere(mondo, monkeypatch):
     assert not ok and "blocca" in testo
 
 
+def test_ferma_con_la_cartella_illeggibile(mondo, monkeypatch):
+    def rotto(*a, **k):
+        raise PermissionError("x")
+    monkeypatch.setattr(lavoro, "in_corso", lambda root: False)
+    monkeypatch.setattr(lavoro, "_interrotti", lambda root, madre: ["g-1"])
+    monkeypatch.setattr(lavoro, "_prendi_lucchetto", rotto)
+    ok, testo = lavoro.ferma(mondo.root, mondo.madre)
+    assert not ok and "blocca" in testo
+
+
 def test_ferma_un_lavoro_rimasto_senza_chi_lo_segue(mondo, monkeypatch):
     """V-2 della verifica esterna #561 (secondo giro): se il processo del lavoro muore, quello che gira nella
     gabbia continua: /ferma lo uccide e dice che le modifiche sono perse."""
@@ -1071,13 +1170,53 @@ def test_ferma_un_lavoro_rimasto_senza_chi_lo_segue(mondo, monkeypatch):
         assert ok and "perse" in testo and orfano.wait(timeout=5) == -9
     finally:
         orfano.kill()
-    monkeypatch.setattr(lavoro, "_uccidi", lambda: False)
+    assert not lavoro.in_corso(mondo.root)                       # il lucchetto è stato ridato
+    # R-1114G-4: mentre uccide tiene il lucchetto, così non può partire un altro lavoro
+    monkeypatch.setattr(lavoro, "_uccidi", lambda: lavoro._prendi_lucchetto(mondo.root) is not None)
     ok, testo = lavoro.ferma(mondo.root, mondo.madre)
     assert not ok and "non riesco" in testo
     e, _ = mondo.corri("fine ok\n")                              # il lavoro dopo lo dice e toglie la copia
     assert e.interrotti == 1 and "interrotti a metà" in lavoro.racconta(e)
     monkeypatch.undo()
     assert lavoro.ferma(mondo.root, mondo.madre / "manca") == (True, "")
+
+
+def test_ferma_lascia_stare_doctor_e_lavori_finiti(mondo, monkeypatch):
+    """R-1114G-2 e R-1114G-3: una copia di prova del doctor, o quella di un lavoro finito che non si è
+    potuta togliere, non sono un lavoro interrotto: niente kill e niente «modifiche perse»."""
+    gabbia.crea_copia_vuota(mondo.madre, prova=True)
+    (mondo.madre / "g-appunti").mkdir()
+    with monkeypatch.context() as m:
+        m.setattr(lavoro, "SVUOTA", "exit 1")
+        e, _ = mondo.corri("echo due >> a.py; fine ok\n")
+    assert e.ok and e.copie_rimaste
+    monkeypatch.setattr(lavoro, "_uccidi", lambda: pytest.fail("non c'era niente da uccidere"))
+    assert lavoro.ferma(mondo.root, mondo.madre) == (True, "")
+    monkeypatch.undo()
+
+
+def test_lavoro_finito_non_conta_come_interrotto(mondo, monkeypatch):
+    with monkeypatch.context() as m:
+        m.setattr(lavoro, "SVUOTA", "exit 1")
+        assert mondo.corri("fine ok\n")[0].copie_rimaste
+    e, _ = mondo.corri("fine ok\n")
+    assert e.interrotti == 0 and "interrotti" not in lavoro.racconta(e)
+
+
+def test_nohup_resta_valido(tmp_path, monkeypatch):
+    """R-1114G-1: chi lancia con `nohup` vuole che il lavoro continui a finestra chiusa."""
+    import signal
+    gas, _ = _senza_kernel(monkeypatch, None, tmp_path)
+    visti = []
+    monkeypatch.setattr(lavoro, "esegui", lambda *a, **k: visti.append(
+        [signal.getsignal(s) for s in (signal.SIGHUP, signal.SIGTERM)]) or lavoro.Esito(True, "finito"))
+    prima = signal.signal(signal.SIGHUP, signal.SIG_IGN)
+    try:
+        assert gas.lavora_cmd(["x"]) == 0
+        assert visti[0][0] is signal.SIG_IGN and visti[0][1] not in (signal.SIG_IGN, signal.SIG_DFL)
+        assert signal.getsignal(signal.SIGHUP) is signal.SIG_IGN
+    finally:
+        signal.signal(signal.SIGHUP, prima)
 
 
 @pytest.mark.parametrize("nome", ["SIGINT", "SIGTERM", "SIGHUP"])

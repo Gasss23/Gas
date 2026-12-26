@@ -11,10 +11,10 @@ Il giro di un lavoro (`esegui`):
 4. si ferma per /ferma o /blocca, per il tetto dei token, o dopo un'ora senza output (decisione 4:
    nessun altro tetto). Fermare vuol dire uccidere tutti i processi dell'utente separato;
 5. finito il lavoro la rete si chiude, e il diff lo produce `git` dentro la gabbia con una cartella
-   git nuova: di quella del lavoro si usano solo gli oggetti, così non parte niente che ci abbia
-   lasciato (R-1103G-1, R-1106G-2). Il kernel ne riceve il testo (§5, regola 1) e lo salva fuori
-   dalla copia con la sua impronta (regola 4). I test fatti nella gabbia sono un'indicazione, non una
-   prova: conta la CI;
+   git nuova e la base mandata da Gas: di quello che ha lasciato il lavoro si leggono solo i file, così
+   non parte niente di suo e non può falsare il confronto (R-1103G-1, V-1 della verifica esterna #562).
+   Il kernel ne riceve il testo (§5, regola 1) e lo salva fuori dalla copia con la sua impronta (regola
+   4). I test fatti nella gabbia sono un'indicazione, non una prova: conta la CI;
 6. la copia si svuota dentro la gabbia e si toglie.
 
 Comandi dell'operatore: `/lavora <compito>` (o `python gas.py lavora`); `/ferma` ferma il lavoro in
@@ -102,29 +102,33 @@ AVVIO = (
     'exec ../claude -p --model "$0" --output-format stream-json --verbose '
     '--include-partial-messages --permission-mode bypassPermissions --permission-prompts none '
     '--setting-sources "" --strict-mcp-config --no-session-persistence')
-# R-1103G-1, R-1106G-2: `.git` è in mano al codice che ha lavorato, e git esegue quello che c'è scritto
-# nella sua configurazione (filtri, hook, fsmonitor). Quindi se ne fa una nuova, che da quella prende
-# in prestito solo gli oggetti, in una cartella dal nome casuale: una dal nome fisso si potrebbe
-# preparare prima (R-1107G-1). I `.git` di eventuali sotto-repo si tolgono, così i loro file restano
-# nel diff (R-1106G-6). Il token si cerca anche nei file binari, che nel diff sono compressi
-# (R-1106G-4): arriva dall'ingresso. Gli attributi scritti nella copia non valgono: `*.py -diff`
-# renderebbe illeggibile il diff di un file di testo (R-1109G-2). Il diff passa da un file, e se ne
-# legge al più un byte oltre il tetto.
-# uscite della raccolta
-SENZA_CARTELLA, SENZA_GIT, COL_TOKEN, SENZA_BASE, SENZA_FILE = 66, 67, 68, 69, 70
+# R-1103G-1, R-1106G-2, V-1 della verifica esterna #562: di quello che lascia il lavoro git legge solo i
+# file. Il suo `.git` si toglie: contiene configurazione che git eseguirebbe (filtri, hook, fsmonitor) e
+# oggetti che si possono falsificare, e una base falsa nasconderebbe delle modifiche. La base del
+# confronto la manda Gas dall'ingresso, dopo il token: un pacchetto preso dal clone quando era ancora
+# chiuso. Tutto sta in una cartella dal nome casuale: una dal nome fisso si potrebbe preparare prima
+# (R-1107G-1). I `.git` di eventuali sotto-repo si tolgono, così i loro file restano nel diff (R-1106G-6);
+# anche `.GIT`, che sul disco del Mac è la stessa cosa (R-1116G-1).
+# Il token si cerca anche nei file binari, che nel diff sono compressi (R-1106G-4). Gli attributi scritti
+# nella copia non valgono: `*.py -diff` renderebbe illeggibile il diff di un file di testo (R-1109G-2).
+# Prima del diff esce una riga: quanti file nuovi `.gitignore` tiene fuori, senza contare cache e ambienti
+# Python (nome della cartella), che ogni lavoro crea.
+# Il diff passa da un file, e se ne legge al più un byte oltre il tetto.
+SENZA_CARTELLA, SENZA_BASE, COL_TOKEN, SENZA_FILE = 66, 67, 68, 70      # uscite della raccolta
 _DIFF = ('git -c core.quotePath=false diff --cached --no-color --no-ext-diff --no-textconv --no-renames '
          '--ignore-submodules=all ')
 RACCOGLI = AMBIENTE + (
-    'export GIT_CONFIG_GLOBAL=/dev/null XDG_CONFIG_HOME=/dev/null; '
-    '[ -d .git/objects ] && [ ! -L .git ] && [ ! -L .git/objects ] || exit 67; chmod -R u+rwX .; '
-    '/usr/bin/find . -mindepth 2 -name .git -prune -exec rm -rf {} +; '
-    'mkdir -p "$TMPDIR"; D="$(mktemp -d "$TMPDIR/raccolta.XXXXXXXXXX")" || exit 66; cat > "$D/segreto"; '
-    'git init -q --bare --template= "$D/git" && '
-    'printf "%s\\n" "$PWD/.git/objects" > "$D/git/objects/info/alternates" || exit 66; '
-    'mkdir -p "$D/git/info"; '
+    'export GIT_CONFIG_GLOBAL=/dev/null XDG_CONFIG_HOME=/dev/null; chmod -R u+rwX .; '
+    '/usr/bin/find . -iname .git -prune -exec rm -rf {} +; '
+    'mkdir -p "$TMPDIR"; D="$(mktemp -d "$TMPDIR/raccolta.XXXXXXXXXX")" || exit 66; '
+    'IFS= read -r T && printf "%s" "$T" > "$D/segreto" || exit 66; '
+    'git init -q --bare --template= "$D/git" && mkdir -p "$D/git/info" || exit 66; '
     'echo "* !diff !text !eol !crlf !ident !filter !working-tree-encoding" > "$D/git/info/attributes" || exit 66; '
-    'export GIT_DIR="$D/git" GIT_WORK_TREE="$PWD"; git read-tree "$0" || exit 69; git add -A || exit 70; '
+    'export GIT_DIR="$D/git"; git index-pack --stdin > /dev/null && git read-tree "$0" || exit 67; '
+    'export GIT_WORK_TREE="$PWD"; git add -A || exit 70; '
     + _DIFF + '--text "$0" -- | LC_ALL=C grep -aqF -f "$D/segreto" && exit ' + str(COL_TOKEN) + '; '
+    'git ls-files -o -i --exclude-standard | LC_ALL=C grep -acvE '
+    '"(^|/)(__pycache__|\\.[a-z]+_cache|[^/]*\\.egg-info|\\.?venv)/"; '
     + _DIFF + '--binary "$0" -- > "$D/diff" && exec head -c "$1" "$D/diff"')
 # R-1103G-7: una cartella senza permessi fermerebbe `find`.
 SVUOTA = 'chmod -R u+rwX "$0"; exec /usr/bin/find "$0" -mindepth 1 -delete'
@@ -154,6 +158,7 @@ class Esito:
     file: List[str] = field(default_factory=list)            # file cambiati, letti dal diff
     invisibili: bool = False         # il diff aggiunge caratteri che ingannano chi legge
     binari: int = 0                  # file che nel diff non si leggono come testo
+    esclusi: int = 0                 # file nuovi che .gitignore tiene fuori dal diff
     fuori_elenco: List[str] = field(default_factory=list)
     copie_rimaste: List[str] = field(default_factory=list)   # quelle che non si sono potute togliere
     interrotti: int = 0              # lavori di prima morti a metà, trovati alla partenza
@@ -175,7 +180,10 @@ def _metti_segno(root: Path, nome: str) -> bool:
         os.makedirs(Path(root) / CARTELLA, mode=0o700, exist_ok=True)
         fd = os.open(Path(root) / CARTELLA / nome, os.O_WRONLY | os.O_CREAT | os.O_NOFOLLOW, 0o600)
         try:
-            os.utime(fd)
+            # L'ora del file system può essere qualche millisecondo indietro: un /ferma mandato subito
+            # dopo /lavora sembrerebbe più vecchio della richiesta, e andrebbe perso.
+            ora = time.time_ns()
+            os.utime(fd, ns=(ora, ora))
         finally:
             os.close(fd)
         return True
@@ -243,25 +251,50 @@ def ferma(root: Path, madre: Path = gabbia.CARTELLA_MADRE) -> Tuple[bool, str]:
     """`/ferma` e `python gas.py ferma`: ferma il lavoro in corso, anche se è ancora ai controlli o alla
     copia. Il segno porta la sua data: un lavoro chiesto dopo non lo guarda (R-1103G-2). (riuscito,
     risposta); risposta vuota se non c'era niente da fermare. Mai eccezioni."""
-    if in_corso(root):
-        if _metti_segno(root, FERMA):
-            return True, "Fermo il lavoro nella gabbia: le modifiche fatte finora restano."
-        return False, f"⚠️ Non riesco a scrivere in {CARTELLA}: usa «blocca», che uccide i processi."
-    if not _copie_di_lavoro(madre):
-        return True, ""
-    # V-2 della verifica esterna #561: il processo che seguiva il lavoro è morto (Mac spento, kill), e
-    # nella gabbia può girare ancora qualcosa. Le modifiche non si possono più raccogliere.
-    if _uccidi():
-        return True, ("Un lavoro nella gabbia si era interrotto: ho ucciso quello che girava ancora. Le sue "
-                      "modifiche sono perse.")
-    return False, "⚠️ Un lavoro nella gabbia si è interrotto e non riesco a uccidere i processi: riavvia il Mac."
-
-
-def _copie_di_lavoro(madre: Path) -> List[Path]:
+    lucchetto = None
     try:
-        return [p for p in madre.iterdir() if p.name.startswith("g-") and gabbia.copia_valida(p, madre)]
+        if not in_corso(root):
+            if not _interrotti(root, madre):
+                return True, ""
+            lucchetto = _prendi_lucchetto(root)      # finché è nostro non parte un altro lavoro (R-1114G-4)
+        if lucchetto is None:
+            if _metti_segno(root, FERMA):
+                return True, "Fermo il lavoro nella gabbia: le modifiche fatte finora restano."
+            return False, f"⚠️ Non riesco a scrivere in {CARTELLA}: usa «blocca», che uccide i processi."
+        # V-2 della verifica esterna #561: il processo che seguiva il lavoro è morto (Mac spento, kill), e
+        # nella gabbia può girare ancora qualcosa. Le modifiche non si possono più raccogliere.
+        if _uccidi():
+            return True, ("Un lavoro nella gabbia si era interrotto: ho ucciso quello che poteva girare ancora. "
+                          "Le sue modifiche sono perse.")
+        return False, ("⚠️ Un lavoro nella gabbia si è interrotto e non riesco a uccidere i processi: "
+                       "riavvia il Mac.")
     except OSError:
-        return []
+        return False, f"⚠️ Non riesco a leggere {CARTELLA}: usa «blocca», che uccide i processi."
+    finally:
+        if lucchetto is not None:
+            os.close(lucchetto)
+
+
+FINE = b"[fine]\n"                    # ultima riga del diario: il lavoro è arrivato in fondo
+
+
+def _interrotti(root: Path, madre: Path) -> List[str]:
+    """Le copie di lavoro rimaste senza che il loro lavoro sia finito (R-1114G-2: una copia che non si è
+    potuta togliere non vuol dire modifiche perse)."""
+    interrotti = []
+    try:
+        for copia in [p for p in madre.iterdir() if p.name.startswith("g-") and gabbia.copia_valida(p, madre)]:
+            try:
+                with open(root / CARTELLA / f"{copia.name}.jsonl", "rb") as f:
+                    f.seek(-len(FINE), os.SEEK_END)
+                    finito = f.read() == FINE
+            except OSError:
+                finito = False
+            if not finito:
+                interrotti.append(copia.name)
+    except OSError:
+        pass
+    return interrotti
 
 
 in_mano = threading.Event()          # questo processo ha il lucchetto: Ctrl-C ferma solo il suo lavoro
@@ -295,30 +328,34 @@ def trova_claude() -> Optional[Path]:
     return vero if vero.is_file() and os.access(vero, os.X_OK) else None
 
 
-def prepara_copia(root: Path, claude: Path, madre: Path) -> Tuple[Optional[Path], str, str]:
-    """(copia, commit di partenza, motivo). La copia: `gas/` col repo, `claude`, `.tmp/`. Tutto
-    prima del passaggio al gruppo, quando la copia è ancora chiusa (§5, regole 2, 3 e 5)."""
+def prepara_copia(root: Path, claude: Path, madre: Path) -> Tuple[Optional[Path], Tuple[str, bytes], str]:
+    """(copia, base, motivo). La copia: `gas/` col repo, `claude`, `.tmp/`. La base del confronto: nome
+    dell'albero di partenza e pacchetto dei suoi oggetti. Tutto prima del passaggio al gruppo, quando la
+    copia è ancora chiusa (§5, regole 2, 3 e 5), e dal clone: `~/Gas` intanto può cambiare."""
     copia = gabbia.crea_copia_vuota(madre)
     if copia is None:
-        return None, "", "copia non creata"
+        return None, ("", b""), "copia non creata"
     git = ["git", "-c", "core.hooksPath=/dev/null", "-c", "protocol.file.allow=always"]
-    opzioni: Dict[str, Any] = dict(capture_output=True, text=True, timeout=300, stdin=subprocess.DEVNULL,
-                                   env={**os.environ, "GIT_TERMINAL_PROMPT": "0"})
+    opzioni: Dict[str, Any] = dict(capture_output=True, timeout=300, env={**os.environ, "GIT_TERMINAL_PROMPT": "0"})
     try:
         os.mkdir(copia / ".tmp", 0o700)
-        base = subprocess.run([*git, "-C", str(root), "rev-parse", "HEAD"], check=True, **opzioni).stdout.strip()
         subprocess.run([*git, "clone", "--quiet", "--no-local", "--no-tags", "--single-branch",
-                        str(root), str(copia / "gas")], check=True, **opzioni)
-        subprocess.run([*git, "-C", str(copia / "gas"), "remote", "remove", "origin"], check=True, **opzioni)
+                        str(root), str(copia / "gas")], check=True, stdin=subprocess.DEVNULL, **opzioni)
+        nel_clone = [*git, "-C", str(copia / "gas")]
+        subprocess.run([*nel_clone, "remote", "remove", "origin"], check=True, stdin=subprocess.DEVNULL, **opzioni)
+        albero = subprocess.run([*nel_clone, "rev-parse", "HEAD^{tree}"], check=True, stdin=subprocess.DEVNULL,
+                                **opzioni).stdout.strip()
+        pacco = subprocess.run([*nel_clone, "pack-objects", "--revs", "--stdout", "-q"], check=True,
+                               input=albero + b"\n", **opzioni).stdout
         shutil.copyfile(claude, copia / "claude")
         os.chmod(copia / "claude", 0o750)
         if not gabbia.passa_al_gruppo(copia, madre):
             raise OSError("passaggio al gruppo non riuscito")
-        return copia, base, ""
+        return copia, (albero.decode("ascii"), pacco), ""
     except (OSError, subprocess.SubprocessError, shutil.Error) as e:
         # la copia è ancora del solo operatore (il passaggio apre la cartella per ultima)
         shutil.rmtree(copia, ignore_errors=True)
-        return None, "", f"copia non preparata ({type(e).__name__})"
+        return None, ("", b""), f"copia non preparata ({type(e).__name__})"
 
 
 VOCI = ("input_tokens", "output_tokens", "cache_creation_input_tokens", "cache_read_input_tokens", "un_ora")
@@ -594,7 +631,7 @@ def _esegui(root: Path, compito: str, modello: str, tetto_superato: Callable[[],
         return Esito(False, "la gabbia è occupata da un controllo: riprova fra un minuto")
     copia: Optional[Path] = None
     esito, rimaste = Esito(False, ""), []
-    interrotti = len(_copie_di_lavoro(madre))
+    interrotti = len(_interrotti(root, madre))
     try:
         rimaste = _togli_vecchi(root / CARTELLA, madre)
         copia, base, esito.motivo = prepara_copia(root, programma, madre)
@@ -603,6 +640,11 @@ def _esegui(root: Path, compito: str, modello: str, tetto_superato: Callable[[],
             return esito
         esito = _lavora(root, copia, madre, base, modello, segreto, compito, tetto_superato, registra,
                         arresto, proxy)
+        try:
+            with open(root / CARTELLA / f"{copia.name}.jsonl", "ab") as diario:
+                diario.write(FINE)
+        except OSError:                          # disco pieno: l'esito vale lo stesso
+            log.warning("gabbia: fine del lavoro non scritta nel diario")
         esito.fuori_elenco = list(proxy.fuori_elenco)
         if esito.motivo == LOGIN:
             esito.motivo += f" ({token})"
@@ -619,7 +661,7 @@ def _esegui(root: Path, compito: str, modello: str, tetto_superato: Callable[[],
 LOGIN = "il token di Claude per la gabbia è scaduto o non valido"
 
 
-def _lavora(root: Path, copia: Path, madre: Path, base: str, modello: str, segreto: str, compito: str,
+def _lavora(root: Path, copia: Path, madre: Path, base: Tuple[str, bytes], modello: str, segreto: str, compito: str,
             tetto_superato: Callable[[], bool], registra: Callable[[float], bool],
             arresto: Callable[[], Optional[str]], proxy: Any) -> Esito:
     """Il lavoro vero, a copia pronta e turno preso: claude, conto, diff."""
@@ -684,12 +726,17 @@ def _lavora(root: Path, copia: Path, madre: Path, base: str, modello: str, segre
                         else f"claude si è fermato con un errore (codice {codice})")
     if not pagato:
         esito.ok, esito.motivo = False, "conto del cervello forte non aggiornabile"
-    codice, diff, perche = None, b"", ""
+    codice, uscita, perche = None, b"", ""
     if not _segno(root, STOP):                 # dopo /blocca non parte nemmeno la raccolta
         # Il diff si raccoglie anche da un lavoro fermato a metà: può servire a riprenderlo.
-        codice, diff, perche = _nella_gabbia(
-            copia, madre, ["/bin/sh", "-c", RACCOGLI, base, str(DIFF_MAX + 1)], DIFF_MAX,
-            lambda: "bloccato" if _segno(root, STOP) else None, nascosto)
+        codice, uscita, perche = _nella_gabbia(
+            copia, madre, ["/bin/sh", "-c", RACCOGLI, base[0], str(DIFF_MAX + 1)], DIFF_MAX + 100,
+            lambda: "bloccato" if _segno(root, STOP) else None, nascosto + b"\n" + base[1])
+    esclusi, _, diff = uscita.partition(b"\n")
+    if codice == 0 and not esclusi.isdigit():
+        codice, perche = None, "la raccolta ha risposto in modo inatteso"
+    elif len(diff) > DIFF_MAX:
+        codice, perche = None, f"oltre {DIFF_MAX // 1_000_000} MB: perse"
     if _segno(root, STOP):
         esito.ok, esito.motivo = False, arresto() or esito.motivo
     elif codice == COL_TOKEN or nascosto in diff:
@@ -697,22 +744,26 @@ def _lavora(root: Path, copia: Path, madre: Path, base: str, modello: str, segre
     elif codice != 0:
         perche = perche or {
             SENZA_CARTELLA: "nella copia manca una cartella, o quella temporanea non è scrivibile",
-            SENZA_FILE: "git non è riuscito a leggere tutti i file, o il disco è pieno",
-            SENZA_GIT: "la cartella .git della copia manca o non è una cartella",
-            SENZA_BASE: "la cartella .git della copia è stata rifatta"}.get(codice or 0, "")
+            SENZA_BASE: "la base del confronto non è arrivata intera",
+            SENZA_FILE: "git non è riuscito a leggere tutti i file, o il disco è pieno"}.get(codice or 0, "")
         esito.motivo = (f"{'lavoro finito' if esito.ok else esito.motivo}, ma le modifiche non si sono potute "
                         f"raccogliere ({perche or f'git si è fermato, codice {codice}'})")
         esito.ok = False
-    elif diff:
-        esito.diff = cartella / f"{ident}.diff"
-        fd = os.open(esito.diff, os.O_WRONLY | os.O_CREAT | os.O_EXCL | os.O_NOFOLLOW, 0o600)
-        with os.fdopen(fd, "wb") as f:
-            f.write(diff)
-        esito.impronta = hashlib.sha256(diff).hexdigest()
-        esito.file = file_del_diff(diff)
-        esito.invisibili = bool(INVISIBILI.search(diff.decode("utf-8", "replace")))
-        esito.binari = len(re.findall(rb"^GIT binary patch$", diff, re.M))
+    else:
+        esito.esclusi = int(esclusi)
+        if diff:
+            _salva_diff(esito, cartella / f"{ident}.diff", diff)
     return esito
+
+
+def _salva_diff(esito: Esito, percorso: Path, diff: bytes) -> None:
+    fd = os.open(percorso, os.O_WRONLY | os.O_CREAT | os.O_EXCL | os.O_NOFOLLOW, 0o600)
+    with os.fdopen(fd, "wb") as f:
+        f.write(diff)
+    esito.diff, esito.impronta = percorso, hashlib.sha256(diff).hexdigest()
+    esito.file = file_del_diff(diff)
+    esito.invisibili = bool(INVISIBILI.search(diff.decode("utf-8", "replace")))
+    esito.binari = len(re.findall(rb"^GIT binary patch$", diff, re.M))
 
 
 # Righe aggiunte con caratteri che non si vedono o che spostano il testo (comandi, bidi, larghezza zero,
@@ -784,6 +835,9 @@ def racconta(e: Esito) -> str:
             righe.append(f"⚠️ File che nelle modifiche non si possono leggere (binari): {e.binari}.")
     else:
         righe.append("Nessuna modifica salvata. Il codice vero di Gas non è cambiato.")
+    if e.esclusi:
+        righe.append(f"File nuovi che .gitignore esclude, quindi non fra le modifiche: {e.esclusi} (cache e "
+                     "ambienti Python a parte).")
     if e.fuori_elenco:
         righe.append("Siti chiesti e rifiutati (fuori elenco): " + ", ".join(
             s if len(s) <= 80 else "…" + s[-79:] for s in e.fuori_elenco[:10]))     # il dominio vero è in fondo
