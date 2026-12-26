@@ -156,6 +156,7 @@ class Esito:
     binari: int = 0                  # file che nel diff non si leggono come testo
     fuori_elenco: List[str] = field(default_factory=list)
     copie_rimaste: List[str] = field(default_factory=list)   # quelle che non si sono potute togliere
+    interrotti: int = 0              # lavori di prima morti a metà, trovati alla partenza
 
 
 def _segno(root: Path, nome: str, dopo: float = 0.0) -> bool:
@@ -238,23 +239,32 @@ def sblocca(root: Path) -> Tuple[bool, str]:
     return True, "Gabbia sbloccata: i lavori possono ripartire."
 
 
-def ferma(root: Path) -> bool:
-    """`/ferma`: ferma il lavoro in corso, anche se è ancora ai controlli o alla copia. True se ce n'era
-    uno. Il segno porta la sua data: un lavoro chiesto dopo non lo guarda (R-1103G-2)."""
-    c_era = in_corso(root)
-    return c_era and _metti_segno(root, FERMA)
+def ferma(root: Path, madre: Path = gabbia.CARTELLA_MADRE) -> Tuple[bool, str]:
+    """`/ferma` e `python gas.py ferma`: ferma il lavoro in corso, anche se è ancora ai controlli o alla
+    copia. Il segno porta la sua data: un lavoro chiesto dopo non lo guarda (R-1103G-2). (riuscito,
+    risposta); risposta vuota se non c'era niente da fermare. Mai eccezioni."""
+    if in_corso(root):
+        if _metti_segno(root, FERMA):
+            return True, "Fermo il lavoro nella gabbia: le modifiche fatte finora restano."
+        return False, f"⚠️ Non riesco a scrivere in {CARTELLA}: usa «blocca», che uccide i processi."
+    if not _copie_di_lavoro(madre):
+        return True, ""
+    # V-2 della verifica esterna #561: il processo che seguiva il lavoro è morto (Mac spento, kill), e
+    # nella gabbia può girare ancora qualcosa. Le modifiche non si possono più raccogliere.
+    if _uccidi():
+        return True, ("Un lavoro nella gabbia si era interrotto: ho ucciso quello che girava ancora. Le sue "
+                      "modifiche sono perse.")
+    return False, "⚠️ Un lavoro nella gabbia si è interrotto e non riesco a uccidere i processi: riavvia il Mac."
+
+
+def _copie_di_lavoro(madre: Path) -> List[Path]:
+    try:
+        return [p for p in madre.iterdir() if p.name.startswith("g-") and gabbia.copia_valida(p, madre)]
+    except OSError:
+        return []
 
 
 in_mano = threading.Event()          # questo processo ha il lucchetto: Ctrl-C ferma solo il suo lavoro
-
-
-def ferma_dal_terminale(root: Path) -> Tuple[bool, str]:
-    """`python gas.py ferma`: come `/ferma`, ma senza aspettare il bot (V-2 della verifica esterna #561)."""
-    if not in_corso(root):
-        return True, "Nessun lavoro nella gabbia."
-    if not ferma(root):
-        return False, f"⚠️ Non riesco a scrivere in {CARTELLA}: prova con «blocca», che uccide i processi."
-    return True, "Fermo il lavoro nella gabbia: le modifiche fatte finora restano."
 
 
 def leggi_token(percorso: Path = TOKEN) -> Tuple[Optional[str], str]:
@@ -584,6 +594,7 @@ def _esegui(root: Path, compito: str, modello: str, tetto_superato: Callable[[],
         return Esito(False, "la gabbia è occupata da un controllo: riprova fra un minuto")
     copia: Optional[Path] = None
     esito, rimaste = Esito(False, ""), []
+    interrotti = len(_copie_di_lavoro(madre))
     try:
         rimaste = _togli_vecchi(root / CARTELLA, madre)
         copia, base, esito.motivo = prepara_copia(root, programma, madre)
@@ -600,7 +611,7 @@ def _esegui(root: Path, compito: str, modello: str, tetto_superato: Callable[[],
         proxy.elenco = frozenset()
         if copia is not None and not _svuota(copia, madre):
             rimaste.append(str(copia))
-        esito.copie_rimaste = rimaste
+        esito.copie_rimaste, esito.interrotti = rimaste, interrotti
         _uccidi()
         proxy.ferma()
 
@@ -706,12 +717,13 @@ def _lavora(root: Path, copia: Path, madre: Path, base: str, modello: str, segre
 
 # Righe aggiunte con caratteri che non si vedono o che spostano il testo (comandi, bidi, larghezza zero,
 # riempitivi, «tag»): quello che l'operatore legge può non essere quello che il computer esegue. Un
-# ritorno a capo conta solo a metà riga. Quelli delle emoji (U+200D, U+FE0F) contano solo dopo una
+# ritorno a capo conta solo a metà riga. Quelli delle emoji (U+200D, U+FE0E, U+FE0F) contano solo dopo una
 # lettera o una cifra, dove fanno sembrare uguali due nomi diversi (R-1112G-1); non dopo «ℹ» né in «1️⃣».
 INVISIBILI = re.compile(
-    "^\\+.*(?:[\\x00-\\x08\\x0b\\x0c\\x0e-\\x1f\\x7f-\\x9f\\u00ad\\u061c\\u115f\\u1160\\u180e\\u200b\\u200c"
-    "\\u200e\\u200f\\u2028-\\u202e\\u2060-\\u206f\\u3164\\ufeff\\uffa0\\U000e0000-\\U000e007f\\U000e0100-\\U000e01ef]"
-    "|[^\\W\\u2139][\\u200d\\ufe0f](?!\\u20e3)|\\r(?!$))", re.M)
+    "^\\+.*(?:[\\x00-\\x08\\x0b\\x0c\\x0e-\\x1f\\x7f-\\x9f\\u00ad\\u034f\\u061c\\u115f\\u1160\\u17b4\\u17b5"
+    "\\u180b-\\u180f\\u200b\\u200c\\u200e\\u200f\\u2028-\\u202e\\u2060-\\u206f\\u3164\\ufe00-\\ufe0d\\ufeff"
+    "\\uffa0\\U000e0000-\\U000e007f\\U000e0100-\\U000e01ef]"
+    "|[^\\W\\u2139][\\u200d\\ufe0e\\ufe0f](?!\\u20e3)|\\r(?!$))", re.M)
 
 
 def file_del_diff(diff: bytes) -> List[str]:
@@ -775,6 +787,8 @@ def racconta(e: Esito) -> str:
     if e.fuori_elenco:
         righe.append("Siti chiesti e rifiutati (fuori elenco): " + ", ".join(
             s if len(s) <= 80 else "…" + s[-79:] for s in e.fuori_elenco[:10]))     # il dominio vero è in fondo
+    if e.interrotti:
+        righe.append(f"Lavori di prima interrotti a metà, con le modifiche perse: {e.interrotti}.")
     if e.copie_rimaste:
         righe.append("Copie di lavoro che non si sono potute togliere: " + ", ".join(e.copie_rimaste[:5]))
     if e.costo:

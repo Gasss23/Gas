@@ -1117,8 +1117,8 @@ _USO_LAVORA = "Uso: /lavora <cosa devo costruire o correggere in Gas>"
 
 
 def comando_gabbia(text: Any) -> Optional[Tuple[str, str]]:
-    """None se il testo non è uno dei tre comandi; altrimenti (comando, resto del testo). «/blocca» e
-    «/sblocca» valgono anche con del testo dopo: fermare non deve dipendere da come è scritto.
+    """None se il testo non è uno dei tre comandi; altrimenti (comando, resto del testo). «/blocca»
+    vale anche con del testo dopo: fermare non deve dipendere da come è scritto. «/sblocca» no.
     Mai eccezioni."""
     try:
         m = _COMANDO_GABBIA_RE.fullmatch(text.strip()) if isinstance(text, str) else None
@@ -1495,8 +1495,8 @@ def _handle_update(base_url: str, upd: Dict[str, Any],
                     # R-1030-5: la risposta qui basta, niente secondo avviso nella stessa chat
                     risposta = sottofondo.ferma(radice, lambda testo, root: None)[1]
                     from modules.gabbia import lavoro
-                    if lavoro.ferma(lavoro.RADICE):  # §4 della proposta: ferma anche il lavoro nella gabbia
-                        risposta += "\nFermo anche il lavoro nella gabbia."
+                    gabbia_ferma = lavoro.ferma(lavoro.RADICE)[1]  # §4 della proposta
+                    risposta += f"\n{gabbia_ferma}" if gabbia_ferma else ""
                 _send_text(base_url, chat_id, risposta)
             return
 
@@ -1510,6 +1510,8 @@ def _handle_update(base_url: str, upd: Dict[str, Any],
                 radice = lavoro.RADICE
                 if gabbia[0] == "blocca":
                     risposta = lavoro.blocca(radice)[1]
+                elif gabbia[0] == "sblocca" and gabbia[1]:   # «/sblocca non ancora» non deve riaprire
+                    risposta = "Non ho riaperto la gabbia. Per farlo scrivi solo /sblocca."
                 elif gabbia[0] == "sblocca":
                     risposta = lavoro.sblocca(radice)[1]
                 elif not gabbia[1]:

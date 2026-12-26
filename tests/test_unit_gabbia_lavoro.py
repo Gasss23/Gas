@@ -204,12 +204,13 @@ def test_blocca_durante_il_lavoro(mondo, monkeypatch):
 
 
 def test_ferma_salva_le_modifiche_e_vale_solo_per_quel_lavoro(mondo):
-    assert lavoro.ferma(mondo.root) is False                     # niente in corso: nessun segno lasciato
+    assert lavoro.ferma(mondo.root, mondo.madre) == (True, "")   # niente in corso: nessun segno lasciato
     assert not (mondo.root / lavoro.CARTELLA / lavoro.FERMA).exists()
     risposte = []
     _fra(0.8, lambda: risposte.append(lavoro.ferma(mondo.root)))
     e, _ = mondo.corri("echo meta > b.py; while true; do usa m1 1; sleep 0.1; done\n")
-    assert not e.ok and e.motivo == "fermato dall'operatore" and risposte == [True]
+    assert not e.ok and e.motivo == "fermato dall'operatore"
+    assert risposte[0][0] is True and "restano" in risposte[0][1]
     assert e.diff and b"meta" in e.diff.read_bytes()             # il lavoro a metà non si perde
     e, _ = mondo.corri("fine ok\n")                              # il prossimo parte
     assert e.ok, e
@@ -221,7 +222,7 @@ def test_arresto_prima_che_claude_parta(mondo, monkeypatch, quando, gesto):
     """R-1103G-2: un arresto durante i controlli o la copia non va perso, e il token non entra."""
     def arresta():
         if gesto == "ferma":
-            assert lavoro.ferma(mondo.root) is True
+            assert lavoro.ferma(mondo.root)[1]
         else:
             lavoro.blocca(mondo.root)
             lavoro.sblocca(mondo.root)
@@ -243,7 +244,7 @@ def test_ferma_mandato_prima_del_lucchetto(mondo, monkeypatch):
     """Fra /lavora e il lavoro vero passa qualche secondo: un /ferma in mezzo vale lo stesso."""
     chiesto = time.time()
     lavoro._metti_segno(mondo.root, lavoro.PARTENZA)
-    assert lavoro.in_corso(mondo.root) and lavoro.ferma(mondo.root) is True
+    assert lavoro.in_corso(mondo.root) and lavoro.ferma(mondo.root)[1]
     e, _ = mondo.corri("fine ok\n", chiesto=chiesto)
     assert not e.ok and e.motivo == "fermato dall'operatore"
     assert not lavoro.in_corso(mondo.root)
@@ -255,7 +256,7 @@ def test_ferma_mandato_prima_del_lucchetto(mondo, monkeypatch):
 
 def test_il_solo_doctor_non_e_un_lavoro(mondo):
     with rete.proxy_della_gabbia():
-        assert lavoro.in_corso(mondo.root) is False and lavoro.ferma(mondo.root) is False
+        assert lavoro.in_corso(mondo.root) is False and lavoro.ferma(mondo.root, mondo.madre) == (True, "")
 
 
 def test_dopo_il_lavoro_git_non_esegue_niente_di_suo(mondo):
@@ -330,6 +331,7 @@ def test_file_del_diff_e_caratteri_invisibili(mondo):
 
 @pytest.mark.parametrize("c", [*"\x00\x08\x0b\x1b\x7f\x9b\u00ad\u061c\u115f\u180e\u200b\u200c\u200e\u200f\u2028",
                                *"\u202a\u202e\u2060\u2066\u2069\u3164\ufeff\uffa0\U000e0041\U000e0100\u200d\ufe0f",
+                               *"\ufe00\ufe0d\ufe0e\u034f\u17b4\u17b5\u180b\u180f",
                                "1\ufe0f", "\r print(1)"])
 def test_caratteri_che_ingannano(c):
     """R-1109G-3."""
@@ -925,9 +927,17 @@ def test_comandi_mai_da_inoltri_o_messaggi_modificati(chat, extra):
 
 def test_ferma_ferma_anche_il_lavoro_nella_gabbia(chat, monkeypatch):
     radici = []
-    monkeypatch.setattr(lavoro, "ferma", lambda root: radici.append(root) or True)
+    monkeypatch.setattr(lavoro, "ferma", lambda root: radici.append(root) or (True, "Fermo la gabbia."))
     chat.manda("/ferma")
-    assert "anche il lavoro nella gabbia" in chat.detti[-1] and radici == [lavoro.RADICE]
+    assert chat.detti[-1].endswith("\nFermo la gabbia.") and radici == [lavoro.RADICE]
+
+
+def test_sblocca_solo_se_scritto_da_solo(chat):
+    """V-6 della verifica esterna #561: «/sblocca non ancora» non riapre; /blocca vale comunque."""
+    chat.manda("/sblocca non ancora")
+    assert chat.chiamate == [] and "scrivi solo /sblocca" in chat.detti[-1]
+    chat.manda("/blocca subito!")
+    assert [c[0] for c in chat.chiamate] == ["blocca"]
 
 
 def test_cartella_dei_lavori_negata_al_modello(tmp_path):
@@ -1044,42 +1054,66 @@ def test_invia_documento(monkeypatch, caplog):
     assert not ok and "finto" not in motivo and "finto" not in caplog.text and "RuntimeError" in caplog.text
 
 
-def test_ferma_dal_terminale(mondo, monkeypatch):
-    """V-2 della verifica esterna #561: col bot occupato si ferma dal terminale, tenendo le modifiche."""
-    assert lavoro.ferma_dal_terminale(mondo.root) == (True, "Nessun lavoro nella gabbia.")
-    risposte = []
-    _fra(0.8, lambda: risposte.append(lavoro.ferma_dal_terminale(mondo.root)))
-    e, _ = mondo.corri("echo meta > b.py; while true; do usa m1 1; sleep 0.1; done\n")
-    assert risposte[0][0] and "restano" in risposte[0][1]
-    assert e.motivo == "fermato dall'operatore" and b"meta" in e.diff.read_bytes()
+def test_ferma_che_non_puo_scrivere(mondo, monkeypatch):
     lavoro._metti_segno(mondo.root, lavoro.PARTENZA)
     monkeypatch.setattr(lavoro, "_metti_segno", lambda *a: False)
-    ok, testo = lavoro.ferma_dal_terminale(mondo.root)
+    ok, testo = lavoro.ferma(mondo.root)
     assert not ok and "blocca" in testo
 
 
-def test_ctrl_c_vale_come_ferma(tmp_path, monkeypatch, capsys):
-    """V-3 della verifica esterna #561: Ctrl-C su `gas.py lavora` non butta il lavoro fatto."""
+def test_ferma_un_lavoro_rimasto_senza_chi_lo_segue(mondo, monkeypatch):
+    """V-2 della verifica esterna #561 (secondo giro): se il processo del lavoro muore, quello che gira nella
+    gabbia continua: /ferma lo uccide e dice che le modifiche sono perse."""
+    copia = gabbia.crea_copia_vuota(mondo.madre)
+    orfano = subprocess.Popen(["sleep", "60"], env={"HOME": f"{copia}/.tmp", "PATH": "/usr/bin:/bin"})
+    try:
+        ok, testo = lavoro.ferma(mondo.root, mondo.madre)
+        assert ok and "perse" in testo and orfano.wait(timeout=5) == -9
+    finally:
+        orfano.kill()
+    monkeypatch.setattr(lavoro, "_uccidi", lambda: False)
+    ok, testo = lavoro.ferma(mondo.root, mondo.madre)
+    assert not ok and "non riesco" in testo
+    e, _ = mondo.corri("fine ok\n")                              # il lavoro dopo lo dice e toglie la copia
+    assert e.interrotti == 1 and "interrotti a metà" in lavoro.racconta(e)
+    monkeypatch.undo()
+    assert lavoro.ferma(mondo.root, mondo.madre / "manca") == (True, "")
+
+
+@pytest.mark.parametrize("nome", ["SIGINT", "SIGTERM", "SIGHUP"])
+def test_ctrl_c_finestra_chiusa_e_spegnimento_valgono_come_ferma(tmp_path, monkeypatch, capsys, nome):
+    """V-3 e V-2 delle verifiche esterne #561: non buttano il lavoro fatto."""
     import signal
+    segnale = getattr(signal, nome)
+    altri = [signal.getsignal(s) for s in (signal.SIGTERM, signal.SIGHUP)]
     gas, _ = _senza_kernel(monkeypatch, None, tmp_path)
     prima, fermati = signal.getsignal(signal.SIGINT), []
 
     def lungo(root, compito, **k):
         lavoro.in_mano.set()
-        os.kill(os.getpid(), signal.SIGINT)
+        os.kill(os.getpid(), segnale)
         time.sleep(0.05)
         lavoro.in_mano.clear()
         assert signal.getsignal(signal.SIGINT) is signal.default_int_handler    # il secondo esce subito
         return lavoro.Esito(False, "fermato dall'operatore", "g-1")
     monkeypatch.setattr(lavoro, "esegui", lungo)
-    monkeypatch.setattr(lavoro, "ferma", lambda root: fermati.append(root) or True)
+    monkeypatch.setattr(lavoro, "ferma", lambda root: fermati.append(root) or (True, "x"))
     assert gas.lavora_cmd(["x"]) == 1
     assert signal.getsignal(signal.SIGINT) is prima              # rimesso com'era
     assert fermati == [ROOT] and "tengo le modifiche" in capsys.readouterr().out
     # R-1111G-1 e R-1112G-3: prima del lucchetto, o se il lavoro in corso è di un altro, esce e basta
-    monkeypatch.setattr(lavoro, "esegui", lambda *a, **k: os.kill(os.getpid(), signal.SIGINT) or time.sleep(5))
+    monkeypatch.setattr(lavoro, "esegui", lambda *a, **k: os.kill(os.getpid(), segnale) or time.sleep(5))
     assert gas.lavora_cmd(["x"]) == 130 and fermati == [ROOT]
-    assert signal.getsignal(signal.SIGINT) is prima and "nessuna modifica salvata" in capsys.readouterr().out
+    assert signal.getsignal(signal.SIGINT) is prima and "Uscito." in capsys.readouterr().out
+    assert [signal.getsignal(s) for s in (signal.SIGTERM, signal.SIGHUP)] == altri
+
+    class Chiusa:                                                # la finestra non c'è più: print fallisce
+        def write(self, *a):
+            raise OSError(5, "Input/output error")
+        flush = write
+    monkeypatch.setattr(lavoro, "esegui", lungo)
+    monkeypatch.setattr(sys, "stdout", Chiusa())
+    assert gas.lavora_cmd(["x"]) == 1
 
 
 @pytest.mark.parametrize("comando", ["blocca", "sblocca", "ferma"])
@@ -1087,11 +1121,14 @@ def test_ctrl_c_vale_come_ferma(tmp_path, monkeypatch, capsys):
 def test_blocca_e_sblocca_dal_terminale(tmp_path, monkeypatch, capsys, comando, riuscito):
     import gas
     visti = []
-    monkeypatch.setattr(lavoro, "ferma_dal_terminale" if comando == "ferma" else comando,
-                        lambda root: visti.append(root) or (riuscito, "risposta"))
+    monkeypatch.setattr(lavoro, comando, lambda root: visti.append(root) or (riuscito, "risposta"))
     monkeypatch.chdir(tmp_path)
     monkeypatch.setattr(sys, "argv", ["gas.py", comando])
     with pytest.raises(SystemExit) as fine:
         gas.main()
     assert fine.value.code == (0 if riuscito else 1) and "risposta" in capsys.readouterr().out
     assert visti == [Path(gas.__file__).resolve().parent]
+    monkeypatch.setattr(lavoro, comando, lambda root: (True, ""))
+    with pytest.raises(SystemExit):
+        gas.main()
+    assert "Nessun lavoro" in capsys.readouterr().out

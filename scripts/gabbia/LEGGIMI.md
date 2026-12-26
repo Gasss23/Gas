@@ -63,7 +63,7 @@ le modifiche arrivano anche lì, come file allegato, con l'elenco dei file cambi
 
 Per fermare:
 - `/ferma` ferma il lavoro in corso, anche se è ancora ai controlli, e ne salva le modifiche. Dal
-  terminale, da qualunque cartella (Ctrl-C fa lo stesso su un lavoro lanciato da lì):
+  terminale, da qualunque cartella (Ctrl-C o la finestra chiusa fanno lo stesso su un lavoro lanciato da lì):
   ```
   python3 ~/Gas/gas.py ferma
   ```

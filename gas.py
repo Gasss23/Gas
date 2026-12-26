@@ -8895,28 +8895,37 @@ def lavora_cmd(args: List[str]) -> int:
         print('Uso: python gas.py lavora "<compito>"')
         return 2
 
-    def _ctrl_c(*_: Any) -> None:      # Ctrl-C vale come /ferma: le modifiche restano (V-3 ve #561)
+    def _dillo(testo: str) -> None:
+        try:
+            print(testo, flush=True)
+        except OSError:                # la finestra del Terminale è stata chiusa
+            pass
+
+    def _arresto(segnale: int, _: Any) -> None:
+        """Ctrl-C, la finestra chiusa e lo spegnimento valgono come /ferma: le modifiche restano (V-3 e
+        V-2 delle verifiche esterne #561). Il secondo Ctrl-C esce subito."""
         signal.signal(signal.SIGINT, signal.default_int_handler)
-        if not (lavoro.in_mano.is_set() and lavoro.ferma(root)):
+        if not (lavoro.in_mano.is_set() and lavoro.ferma(root)[0]):
             raise KeyboardInterrupt    # non è ancora partito, o quello in corso è un altro (R-1111G-1)
-        print("\nFermo il lavoro e tengo le modifiche (Ctrl-C di nuovo per uscire subito).")
-    prima = signal.signal(signal.SIGINT, _ctrl_c)
+        _dillo("\nFermo il lavoro e tengo le modifiche (Ctrl-C di nuovo per uscire subito).")
+    prima = {s: signal.signal(s, _arresto) for s in (signal.SIGINT, signal.SIGTERM, signal.SIGHUP)}
     # Ciò che scrive l'operatore lo legge solo Opus (decisione del 2026-11-23, GAS_SOLO_OPUS).
     try:
         esito = lavoro.esegui(root, compito, modello=MODEL_CLAUDE_OPUS, chiesto=chiesto,
                               tetto_superato=lambda: tetto_claude_cli_superato(root) is not None,
                               registra=lambda usd: registra_uso_claude_cli(root, usd))
     except KeyboardInterrupt:
-        print("\nUscito: nessuna modifica salvata.")
+        _dillo(f"\nUscito. Se le modifiche erano già state raccolte, sono in {lavoro.CARTELLA}/.")
         return 130
     finally:
-        signal.signal(signal.SIGINT, prima)
+        for s, gestore in prima.items():
+            signal.signal(s, gestore)
     # La risposta e i nomi dei file vengono dalla gabbia: niente caratteri invisibili o comandi per il
     # terminale, e nomi corti, così gli avvisi di Gas non finiscono fuori dal messaggio (R-1109G-1).
     esito.risposta = rendi_visibili(esito.risposta)
     esito.file = [tronca_visibile(f, 100) for f in esito.file]
     testo = lavoro.racconta(esito)
-    print(testo)
+    _dillo(testo)
     if da_telegram:
         ok, motivo = invia_notifica(_tronca_utf16(testo, TELEGRAM_MAX_CHARS))
         if not ok:
@@ -8939,9 +8948,9 @@ def lavora_cmd(args: List[str]) -> int:
 def arresto_gabbia_cmd(comando: str) -> int:
     """`python gas.py ferma`, `blocca` e `sblocca`: l'arresto della gabbia, da qualunque cartella."""
     from modules.gabbia import lavoro
-    ok, testo = {"ferma": lavoro.ferma_dal_terminale, "blocca": lavoro.blocca,
+    ok, testo = {"ferma": lavoro.ferma, "blocca": lavoro.blocca,
                  "sblocca": lavoro.sblocca}[comando](Path(__file__).resolve().parent)
-    print(testo)
+    print(testo or "Nessun lavoro nella gabbia.")
     return 0 if ok else 1
 
 
