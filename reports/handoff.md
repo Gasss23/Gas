@@ -6,7 +6,7 @@
 
 ## §0 DECISIONI UMANE RICHIESTE
 
-1. Merge della PR #561 (https://github.com/Gasss23/Gas/pull/561), dopo la #544 e la #560 su cui è costruita. È una fetta di sicurezza e tocca `scripts/` e `.github/`: `verifica-bot` sarà neutral, quindi il merge lo decide l'operatore (CLAUDE.md §10), dopo il secondo passaggio di M1.
+1. Merge della PR #561 (https://github.com/Gasss23/Gas/pull/561), dopo la #560 su cui è costruita (la #544 è su main dal 26-12), e con la #562 subito dopo. È una fetta di sicurezza e tocca `scripts/` e `.github/`: `verifica-bot` sarà neutral, quindi il merge lo decide l'operatore (CLAUDE.md §10), dopo il secondo passaggio di M1.
 2. Tetto di un lavoro: oggi è quello del cervello forte (`GAS_CLAUDE_CLI_TETTO_USD`, 5,75 $ equivalenti se non impostato). Un lavoro medio ne usa circa 2,3 (stima del revisore): in un giorno ce ne stanno due, poi si ferma anche la chat di Gas fino al giorno dopo. Raccomandazione: alzarlo all'accensione, dal 20% settimanale della decisione 4 calcolato sull'uso vero.
 3. Token di Claude per la gabbia: lo crea l'operatore (`scripts/gabbia/LEGGIMI.md`), dopo aver visto nelle impostazioni dell'account come si revoca un singolo token (la documentazione ufficiale non lo dice).
 
@@ -20,40 +20,42 @@
 - **Riserve basse della review #1105-G sulla sonda** (#560): `FATTE`.
 - **Verifica esterna su c026c037: BOCCIATO** (https://github.com/Gasss23/Gas/pull/561#issuecomment-8085286939): `CORRETTA`. V-1 ALTA (CI rossa per un test che passava solo da root) in be30754b; V-2 MEDIA (`gas.py ferma` non esisteva, i report lo lasciavano intendere) e V-3..V-6 in 3bf8a073.
 - **Verifica esterna su 076748e4: APPROVATO CON RISERVE** (https://github.com/Gasss23/Gas/pull/561#issuecomment-8085836405). V-1 MEDIA, solo in questo file: al posto del verdetto #1106-G c'era una seconda copia del #1107-G; corretto qui sotto col testo vero. V-2..V-4 BASSE e V-6 COSMETICA nel §7.
-- **Invio delle modifiche all'operatore**: `DEFERITA — fetta 4`. **PR aperta da Gas col suo token**: `DEFERITA — fetta 5`.
+- **Riallineamento a main** (#544, #542, #555) attraverso la #560: `FATTA` in 73169589. Conflitti solo nei report e nella memoria del revisore (review #1121-G).
+- **Note del bot e della verifica esterna sulla #560** (https://github.com/Gasss23/Gas/pull/560#pullrequestreview-6515966882, https://github.com/Gasss23/Gas/pull/560#issuecomment-8099143323), nessuna ALTA o MEDIA: `FATTE` in 06c28e2c (review #1122-G). Il proxy della gabbia tiene la porta anche su `::1`; il log dei rifiuti del browser torna come prima; testi sulle attese; test sull'elenco esatto dei siti e sull'attesa degli invii.
+- **Invio delle modifiche all'operatore**: `DEFERITA — fetta 4, PR #562`. **PR aperta da Gas col suo token**: `DEFERITA — fetta 5`.
 
 ---
 
 ## §2 GIT DIFF --STAT (sessione)
 
-BASE = ea95cc08 (merge-base con main).
+BASE = f02bf36f (merge-base con main; il diff comprende la #560).
 
 ```
- .claude/agents/memoria_revisore.md |   39 +++++++++++
- .claude/perimetro_review.txt       |    1 +
- .github/workflows/ci.yml           |    8 +++
- .gitignore                         |    5 ++
- gas.py                             |   91 ++++++++++++++++++++++++++
- modules/gabbia/__init__.py         |  648 +++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
- modules/gabbia/lavoro.py           |  762 +++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
- modules/gabbia/rete.py             |   52 +++++++++++++++
- modules/gate/gate.py               |    1 +
- modules/telegram/bot.py            |   48 ++++++++++++++
- modules/web/proxy.py               |  152 +++++++++++++++++++++++++++++++++++++++----
- reports/diff_sessione.md           |   23 ++++---
+ .claude/agents/memoria_revisore.md |  34 +++++++++++++
+ .github/workflows/ci.yml           |   2 +-
+ .gitignore                         |   2 +
+ gas.py                             |  90 ++++++++++++++++++++++++++++-----
+ modules/gabbia/__init__.py         | 492 ++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++----------------------------------------------------
+ modules/gabbia/lavoro.py           | 762 +++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+ modules/gabbia/rete.py             |  52 ++++++++++++++++++++
+ modules/gate/gate.py               |   1 +
+ modules/telegram/bot.py            |  48 ++++++++++++++++++
+ modules/web/proxy.py               | 184 ++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++------
+ reports/diff_sessione.md           |  29 +++++------
  reports/handoff.md                 | n/d
- reports/proposta_comandi_mac.md    |   76 +++++++++++++++-------
- reports/roadmap.md                 |    2 +-
- reports/stato_progetto.md          |   51 ++++++++++++++-
- reports/ultimo_report.md           |   61 ++++++++++--------
- scripts/gabbia/LEGGIMI.md          |  171 +++++++++++++++++++++++++++++++++++++++++++++++++
- scripts/gabbia/gabbia.sb           |   80 +++++++++++++++++++++++
- scripts/gabbia/installa.sh         |  163 ++++++++++++++++++++++++++++++++++++++++++++++
- scripts/gabbia/lancia.sh           |   44 +++++++++++++
- tests/test_unit_gabbia.py          | 1260 ++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
- tests/test_unit_gabbia_lavoro.py   |  974 +++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
- tests/test_unit_gate.py            |    1 +
- tests/test_unit_web_proxy.py       |  241 ++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+ reports/proposta_comandi_mac.md    |  58 ++++++++++++++--------
+ reports/roadmap.md                 |   2 +-
+ reports/stato_progetto.md          |  73 ++++++++++++++++-----------
+ reports/stato_storico.md           |  24 +++++++++
+ reports/ultimo_report.md           |  75 +++++++++++++---------------
+ scripts/gabbia/LEGGIMI.md          | 114 ++++++++++++++++++++++++++++++++++--------
+ scripts/gabbia/gabbia.sb           |  33 +++++++++++--
+ scripts/gabbia/installa.sh         |  26 ++++++----
+ scripts/gabbia/lancia.sh           |  44 +++++++++++++++++
+ tests/test_unit_gabbia.py          | 671 +++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++-----------------------------
+ tests/test_unit_gabbia_lavoro.py   | 974 +++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+ tests/test_unit_gate.py            |   1 +
+ tests/test_unit_web_proxy.py       | 332 ++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
 ```
 
 NB: la riga di `reports/handoff.md` porta `n/d` (il suo conteggio non è misurabile mentre si scrive) e la riga di totale è tolta (regola «n/d», decisione dell'operatore del 2026-10-24).
@@ -61,6 +63,11 @@ NB: la riga di `reports/handoff.md` porta `n/d` (il suo conteggio non è misurab
 ## §3 GIT LOG --ONELINE (sessione)
 
 ```
+06c28e2c fix(gabbia): il proxy tiene la porta anche su ::1; note di bot e verifica esterna sulla #560
+73169589 Merge della #560 riallineata a main (#544, #542, #555) in claude/mac-gabbia-fetta3
+caa6886e docs(fine-task): #560 riallineata a main dopo la #544, verdetto #1120-G, stato e report
+d2ec3d89 Merge origin/main (#544, #542, #555) in claude/mac-gabbia-fetta2b
+eb7fce35 docs(fine-task): #561, data del segno di arresto, verdetto #1115-G, stato e report
 245f1821 fix(gabbia): la data del segno di arresto la scrive Gas, non il file system
 45dd288c docs(fine-task): #561, verdetto #1106-G vero al posto della copia del #1107-G, esito del secondo giro di verifica esterna
 076748e4 docs(fine-task): #561 dopo la verifica esterna, verdetti #1110-G e #1111-G, stato e report
@@ -72,26 +79,15 @@ a6be0dfd docs(fine-task): #560, punti di M1 del 26-12 chiusi, verdetti #1104-G e
 66f5a072 fix(gabbia): punti di M1 del 26-12 — terminale, Homebrew, nome utente, sonda che distingue bucata e non provata
 c86f6d00 docs(fine-task): report della fetta 2b dei comandi sul Mac (#560), verdetti #1101-G e #1102-G, stato ricostruito da main
 7cc267ec feat(gabbia): fetta 2b dei comandi sul Mac — rete filtrata per elenco, lanciatore di root, sonda a tempo
-0b604d82 Merge origin/main in claude/mac-gabbia-fetta2 (conflitti solo in report e memorie, risolti da M1)
-994f7575 docs(fine-task): secondo merge di main (#549) nella #544, nota del bot su 078e3c34, report
-8c644853 Merge origin/main (#549, solo documenti) in claude/mac-gabbia-fetta2
-078e3c34 docs(fine-task): merge di main nella #544, verdetto #1085, stato e report
-6284db32 Merge origin/main (#543, #545, #546) in claude/mac-gabbia-fetta2
-64c0cae1 docs(fine-task): correzioni del secondo passaggio di M1 sulla #544, verdetti #1074 e #1075, stato e report
-d18f8819 fix(gabbia): secondo passaggio di M1 sulla #544 — profilo installato allineato, kill provato, installatore più stretto
-481f35f4 docs(fine-task): verdetti di bot e verifica esterna sulla #544 nello stato e nell'handoff
-bd46f09a docs(fine-task): verdetto #1071 riemesso con l'indirizzo oscurato (gate IP), report della #544
-dc01825f docs(fine-task): report della fetta 2a della gabbia (PR #544)
-a7fafba8 gabbia: fetta 2a dei comandi sul Mac (profilo Seatbelt, sonda, installatore)
 ```
 
 NB: il commit di fine-task che contiene questo file non compare in questo log, per costruzione.
 
 ## §4 VERDETTO DEL REVISORE (per commit motore)
 
-Commit 54834d70 (fetta 3): review #1103-G BOCCIATO sul primo diff, mai committato; #1106-G, #1107-G e #1108-G APPROVATO CON RISERVE dopo la riscrittura. Commit be30754b (test della CI): #1110-G. Commit 3bf8a073 (punti della verifica esterna): #1111-G. Commit 245f1821 (data del segno di arresto): #1115-G. La #1109-G è della fetta 4, in un'altra PR. Verdetti integrali; tolte solo le note per chi committa, che il revisore ha messo fuori dal verdetto. Le citazioni di riga si riferiscono al diff di ciascun giro.
+Commit 54834d70 (fetta 3): review #1103-G BOCCIATO sul primo diff, mai committato; #1106-G, #1107-G e #1108-G APPROVATO CON RISERVE dopo la riscrittura. Commit be30754b (test della CI): #1110-G. Commit 3bf8a073 (punti della verifica esterna): #1111-G. Commit 245f1821 (data del segno di arresto): #1115-G. Merge 73169589: #1121-G; dopo il verdetto sono cambiate solo righe di `reports/stato_progetto.md` (R-1121G-1, R-1121G-2, R-1121G-3) e la memoria del revisore. Commit 06c28e2c (note sulla #560): #1122-G. La #1109-G è della fetta 4, in un'altra PR. Verdetti integrali; tolte solo le note per chi committa, che il revisore ha messo fuori dal verdetto. Le citazioni di riga si riferiscono al diff di ciascun giro.
 
-I commit della #544 e della #560 compresi nel ramo hanno i loro verdetti negli handoff di quelle PR (`git show 994f7575:reports/handoff.md` e `git show a6be0dfd:reports/handoff.md`, §4).
+I commit della #560 compresi nel ramo hanno i loro verdetti nell'handoff di quella PR (`git show caa6886e:reports/handoff.md`, §4).
 
 Review #1103-G:
 
@@ -531,13 +527,80 @@ La causa è confermata. Nel log della CI della #562 il lavoro finisce anche se `
 - **Orologio del computer spostato indietro:** resta il limite già noto da #1106-G. `/blocca` non ne dipende.
 - **macOS e CI su questo diff:** non verificati. La CI la dirà la run dopo il push.
 
+Review #1121-G:
+
+## VERDETTO: APPROVATO CON RISERVE
+
+Review #1121-G — 2026-12-26 — merge non ancora committato di `claude/mac-gabbia-fetta2b` (caa6886e, PR #560, già riallineata a main f02bf36f) in `claude/mac-gabbia-fetta3` (eb7fce35, PR #561). 12 file, +1431/−43. sha256 del diff staged (`scripts/hash_diff_staged.sh`): `cb672bf738ef61dabc3dd7370a470458a31d9aab0bd2d6cdc12ec4fe42d71649`, uguale prima e dopo la review; il codice nell'indice è uguale a quello del worktree.
+
+Il merge è fedele e i due pezzi di codice convivono. Le tre riserve sono BASSE e non fermano il commit: due riguardano righe di `reports/stato_progetto.md`, una un testo della voce.
+
+**Fedeltà**
+- Fuori dai report e da questa memoria, l'indice è identico all'unione automatica di git (`git merge-tree` fra eb7fce35 e caa6886e), `gas.py` compreso. Ogni altro file del perimetro è uguale alla #560 o al ramo.
+- Memoria del revisore: nessuna riga persa dai due lati, nessuna inventata, nessun marcatore di conflitto rimasto.
+- `reports/roadmap.md` e `reports/stato_progetto.md`: versione della #560 più le righe della #561. Tolte a ragione la riga «#542 aperta su GitHub» e la nota doppia della verifica esterna su a6be0dfd, che resta nella forma della #560. I commenti citati nelle righe della #560 e della #561 esistono su GitHub, coi commit indicati.
+
+**Elementi esaminati**
+- `gas.py:6812` — a voce `in_sottofondo` parte solo se il messaggio è un sì al «Vado?» — rischio: blocco della V1 perso o spezzato dal merge, o via consumato da un comando della gabbia mandato in mezzo — esito: ok. Con un lavoro vero nella gabbia in corso: piano, `/sblocca` da Telegram, sì; parte un solo compito.
+- `gas.py:9091` — comandi `lavora`, `ferma`, `blocca` e `sblocca` del terminale — rischio: ramo perso o coperto da un comando arrivato da main — esito: ok. Con il `gas.py` della #560 diventano rossi 15 test della fetta 3; con quello del ramo, 10 test della V1.
+- `modules/telegram/bot.py:1498` — `/ferma` ferma il compito in sottofondo e poi il lavoro nella gabbia — rischio: con tutti e due in corso ne resta vivo uno — esito: ok. Si fermano entrambi, la risposta li nomina, le modifiche del lavoro restano salvate e nella gabbia non rimane nessun processo.
+- `modules/gabbia/lavoro.py:616` — il lavoro somma il consumo al conto del cervello forte usato anche da voce e sottofondo — rischio: aggiornamenti persi fra processi — esito: ok. 4 processi, 600 aggiornamenti, totale esatto.
+- `gas.py:3051` e `modules/gate/gate.py:348` — `.gas_gabbia` negata al modello — rischio: una strada nuova arrivata da main la rende visibile — esito: ok col codice nuovo. Main non porta strumenti nuovi; 7 chiamate del modello in un turno a voce e 7 in uno a testo (lettura, righe, conteggio, ricerca, elenco, scrittura) sono negate o non mostrano quei file. Riserva sui riavvii: R-1121G-1.
+- `modules/sottofondo/__init__.py:1879` — la risposta a «a che punto sei?» arrivata da main — rischio: dice che Gas è fermo mentre lavora nella gabbia — esito: riserva R-1121G-2.
+- `modules/gabbia/lavoro.py:116` — la raccolta delle modifiche non guarda l'esito di `chmod` e `find` — rischio: modifiche perse in silenzio — esito: codice non toccato dal merge; riserva R-1121G-3 su come è scritto nello stato.
+- `gas.py:8963` — `lavora` cambia il gestore di Ctrl-C e poi lo rimette — rischio: conflitto col segnale SIGUSR1 della #555 — esito: ok. Quello sta nel processo dell'ascolto, questo nel processo del lavoro.
+
+**Test**
+- Lanciati dalla chat su questo worktree, letti dal suo file: insieme largo 2939 passed, 2 skipped; kernel 1453 PASS, 0 FAIL.
+- Rilanciati da me da un'estrazione dell'indice: `test_unit_gabbia_lavoro.py` e `test_unit_gate.py` 965 passed; voce, ascolto e gabbia 986 passed, 2 skipped. Nessuno ha scritto nella cartella `.gas_gabbia` vera.
+
+**Riserve**
+- **R-1121G-1 (BASSA)** — `reports/stato_progetto.md:340` dice di riavviare solo il bot Telegram. Anche il server voce tiene in memoria `gas.py` e il cancello: finché non riparte usa la lista vecchia. Provato col codice di main: il modello legge, cerca ed elenca i file di `.gas_gabbia` (la scrittura va alla firma). Lì ci sono testi scritti da chi ha lavorato nella gabbia. Correzione: aggiungere il server voce ai riavvii, prima del primo lavoro.
+- **R-1121G-2 (BASSA)** — Con un lavoro nella gabbia in corso, «a che punto sei?» a voce risponde «Non sto lavorando a nessun compito in sottofondo.» e `/coda` «Nessun compito in sottofondo in corso.». È vero alla lettera, ma l'operatore capisce che Gas è fermo. Nasce dall'incontro delle due PR. Basta una frase in più quando il lavoro è in corso, insieme a «fermati» a voce; intanto va scritta fra le cose che restano.
+- **R-1121G-3 (BASSA)** — `reports/stato_progetto.md:157` nomina solo la prima MEDIA della verifica esterna sulla #562 (base falsificabile). La seconda (issuecomment-8087536672, V-1: una cartella che non si apre fa sparire modifiche e il lavoro risulta riuscito) vale anche per la raccolta di questa PR, ed è corretta solo nella #562 (5ed98b27). Va aggiunta alla riga.
+
+**Merge della #561**: le due MEDIE qui sopra sono note e corrette solo nella #562. Finché sono aperte su questo head non c'è merge autonomo: serve il «mergia» dell'operatore, con la #562 subito dopo, come già scritto nello stato.
+
+**Rischio escluso (non verificato)**: macOS, Seatbelt, sudo e abbonamento veri (qui sono finti, come nei test); suite da utente non root (il codice della fetta 3 è quello già provato così in #1115-G); la cartella che non si apre l'ho riscontrata leggendo il codice, non riprodotta; CI sull'albero unito, che partirà col push; handoff, ultimo_report e diff_sessione, ancora quelli di prima del merge.
+
+Review #1122-G:
+
+## VERDETTO: APPROVATO CON RISERVE
+
+Review #1122-G — 2026-12-26 — correzione, nella PR #561, delle note del bot (pullrequestreview-6515966882) e della verifica esterna (issuecomment-8099143323) sulla #560. Diff staged su `claude/mac-gabbia-fetta3` (73169589), 5 file, +144/−18. sha256 del diff staged (`scripts/hash_diff_staged.sh`): `dd5a543738addd5b71d0522f519d3f61eae6ca5d08b7d9cadeb62f72b4e8e97e`, uguale prima e dopo; il codice nell'indice è uguale a quello del worktree. Il primo diff che mi hai dato era 87cd0683: dopo sono entrati solo i due test nuovi, i file di `modules/` e `scripts/` sono identici.
+
+Le correzioni fanno quello che dicono e non indeboliscono niente. Il proxy del browser torna com'era prima della #560 per le righe di rifiuto nel log. Le due riserve non fermano il commit.
+
+**Elementi esaminati**
+- `modules/web/proxy.py:230` — con la porta fissa il proxy ascolta anche sul loopback IPv6 — rischio: due server che non condividono tetti e filtri — esito: ok. Gestore, semaforo, lucchetto ed elenco sono dello stesso oggetto. Con 4 posti pieni, due per indirizzo, la quinta connessione prende 503 da tutti e due.
+- `modules/web/proxy.py:234` — senza IPv6 si parte lo stesso, ogni altro errore toglie il turno — rischio: porta presa da un altro e lavoro che parte uguale, o primo indirizzo rimasto occupato — esito: ok. Secondo indirizzo occupato per tre avvii di fila: sempre OSError, primo libero, nessun filo rimasto; `ferma()` dopo l'avvio a metà non fa danni e poi l'avvio riesce.
+- `modules/web/proxy.py:251` — `ferma()` chiude prima il secondo ascolto, poi il primo — rischio: chi aspetta il turno prende il primo indirizzo e trova il secondo ancora occupato — esito: ok. 4 processi in gara per 12 secondi: 120 turni presi, mai due insieme, nessun rifiuto falso. Con l'ordine invertito i rifiuti falsi sono 2020. Con connessioni aperte su tutti e due gli indirizzi si ferma in 0,1 s.
+- `modules/web/proxy.py:213` — riuso dell'indirizzo sui due ascolti — rischio: un altro programma in ascolto su tutti gli indirizzi alla stessa porta — esito: ok su Linux, dove il turno viene rifiutato. Su macOS i due ascolti possono convivere e dovrebbe vincere l'indirizzo preciso, cioè il proxy: lo so dalle regole di BSD, non l'ho provato (R-1122G-1).
+- `modules/web/proxy.py:551` — il tetto alle righe di rifiuto vale solo con l'elenco — rischio: log del browser cambiato, o log della gabbia senza tetto — esito: ok. Senza elenco è la regola di main prima della #560; con l'elenco il tetto resta.
+- `modules/gabbia/__init__.py:421` e `modules/gabbia/lavoro.py:571` — sonda e lavoro prendono il turno — rischio: i due non sono più coerenti — esito: ok. Sono gli unici a usare la porta fissa, passano dalla stessa funzione e trattano OSError come prima. Il browser usa un socket Unix, ramo non toccato.
+- `tests/test_unit_gabbia.py:1197` — insieme esatto dei siti — rischio: test che non se ne accorge — esito: ok. Un sito in più e uno in meno lo fanno diventare rosso.
+- `tests/test_unit_web_proxy.py:385` — attesa degli invii decisa da chi crea il proxy — rischio: test vuoto — esito: ok. Rimettendo i 10 secondi diventa rosso.
+
+**Test** (da un'estrazione dell'indice)
+- `test_unit_web_proxy.py` e `test_unit_gabbia.py`: 254 passed, 3 skipped. I test della porta fissa rifatti sei volte di fila: sempre verdi.
+- `test_unit_gabbia.py` e `test_unit_gabbia_lavoro.py` col secondo ascolto acceso davvero, su un altro indirizzo locale al posto di quello IPv6 che qui manca: 248 passed, 2 skipped. Sonda e lavoro funzionano quindi con due server.
+- 12 mutanti miei: 9 uccisi, 3 vivi. Uno (errore EADDRNOTAVAIL non tollerato) è vivo solo qui, perché senza IPv6 il socket fallisce prima; dove IPv6 c'è, come di solito in CI, il test lo vede. Gli altri due sono in R-1122G-2.
+
+**Riserve**
+- **R-1122G-1 (BASSA)** — Su macOS non è provato niente di questa parte, e la sonda non prova il loopback IPv6, che era la seconda metà della nota del bot. Da scrivere fra le prove sul Mac, al primo giro: dalla gabbia, con un programma in ascolto su tutti gli indirizzi alla porta 47821, si deve arrivare solo al proxy, dai due indirizzi e anche dall'indirizzo di rete del Mac. Se «localhost» in Seatbelt comprende altri indirizzi, lì il proxy non ascolta. Rischio basso: serve un altro programma proprio su quella porta.
+- **R-1122G-2 (COSMETICA)** — Due comportamenti giusti senza test: l'ordine di chiusura dei due ascolti, e i fili demoni del secondo (senza, `ferma()` aspetterebbe le connessioni aperte lì). Testi: riga di 144 colonne in `modules/gabbia/rete.py:5`; `modules/web/proxy.py:7` dice ancora che il proxy ascolta solo sul loopback IPv4.
+
+**Rischio escluso (non verificato)**: il loopback IPv6 vero (in questo container non c'è, il test gira in CI); macOS e Seatbelt; i 34 rossi di `test_unit_web_browser.py`, che non ho rilanciato (qui manca bwrap); kernel e insieme largo, non rilanciati su questo diff.
+
 ## §5 DELTA TEST DEL MOTORE
 
 - `tests/test_unit_gabbia_lavoro.py` (nuovo): `106 passed`, da root e da utente normale.
 - `tests/test_unit_gabbia.py`: `140 passed, 2 skipped` (#560) → `142 passed, 2 skipped`.
-- Kernel: `=== RIEPILOGO: 1445 PASS, 0 FAIL ===`, invariato.
-- gabbia + gabbia_lavoro + web_proxy + gate + telegram + manutenzione + sottofondo + claude_cli: `2031 passed, 2 skipped`.
-- 94 mutanti miei sul codice nuovo: 93 uccisi, vivo solo `--no-ext-diff` (equivalente); altri del revisore nei verdetti.
+- `tests/test_unit_web_proxy.py`: `107 passed` (#560) → `112 passed, 1 skipped` (`::1` non esiste in questo container; il caso gira in CI).
+- gabbia + gabbia_lavoro + web_proxy da utente senza privilegi (uid 65534) su 06c28e2c: `361 passed, 2 skipped`.
+- Kernel: `=== RIEPILOGO: 1453 PASS, 0 FAIL ===`, uguale alla #560 (1445 prima del riallineamento a main).
+- gabbia + gabbia_lavoro + web_proxy + telegram + sottofondo + claude_cli + gate + voice_server + voce_ascolto + manutenzione + dotenv + handoff_check sull'albero di 73169589: `2939 passed, 2 skipped`.
+- 94 mutanti miei sul codice nuovo: 93 uccisi, vivo solo `--no-ext-diff` (equivalente); altri del revisore nei verdetti. Sul proxy: 8 su 8 uccisi.
 - Giro intero col programma `claude` vero e un token finto: errore di login detto bene, niente lasciato in giro.
 
 ## §6 STATO CI
@@ -545,6 +608,8 @@ La causa è confermata. Nel log della CI della #562 il lavoro finisce anche se `
 Run sul ramo al momento della scrittura (`gh api repos/Gasss23/Gas/actions/runs?branch=claude/mac-gabbia-fetta3`):
 
 ```
+51909751456 verifica-bot eb7fce35 completed skipped
+51909749278 CI eb7fce35 completed success
 51905142292 verifica-bot 45dd288c completed skipped
 51905140690 CI 45dd288c completed success
 51903194488 verifica-bot 076748e4 completed skipped
@@ -561,13 +626,19 @@ Run sul ramo al momento della scrittura (`gh api repos/Gasss23/Gas/actions/runs?
 - be30754b (correzione del test): run propria, verde.
 - 3bf8a073 (punti della verifica esterna): nessuna run su questo SHA; il suo albero lo prova la run di 076748e4, dello stesso push.
 - 076748e4 e 45dd288c (report): run proprie, come nell'elenco.
-- 245f1821 (data del segno di arresto): nessuna run su questo SHA, viaggia nello stesso push di questo commit di report, la cui run ne prova l'albero.
+- 245f1821 (data del segno di arresto): nessuna run su questo SHA; il suo albero lo prova la run di eb7fce35, dello stesso push.
+- eb7fce35 (report): run propria, verde.
+- 73169589 (riallineamento) e 06c28e2c (note sulla #560): nessuna run su questi SHA; viaggiano nello stesso push di questo commit di report, la cui run ne prova l'albero.
 - Commit di questo giro: run non ancora disponibile alla scrittura dell'handoff.
-- Bot: non ancora lanciato. La PR è in bozza e senza etichetta `verifica` finché #544 e #560 non sono mergiate.
+- Bot: non ancora lanciato. La PR è in bozza e senza etichetta `verifica` finché la #560 non è mergiata.
 
 ## §7 RISERVE APERTE
 
 - V-1 MEDIA della verifica esterna sulla #562 (https://github.com/Gasss23/Gas/pull/562#issuecomment-8086573718), sulla raccolta di questa fetta: chi lavora nella gabbia può falsificare la base del confronto e far sparire proprie modifiche dal diff. Quello che nasconde non arriva al codice vero, ma l'operatore non lo vede. Corretta nella #562: la base la manda Gas.
+- V-1 MEDIA del secondo giro della verifica esterna sulla #562 (https://github.com/Gasss23/Gas/pull/562#issuecomment-8087536672), sulla stessa raccolta: una cartella che non si apre fa sparire modifiche e il lavoro risulta riuscito. Corretta nella #562, da mergiare subito dopo questa.
+- R-1121G-2 BASSA: con un lavoro nella gabbia in corso, «a che punto sei?» a voce e `/coda` dicono che non c'è nessun compito. Insieme a «fermati» a voce.
+- R-1122G-1 BASSA (e V-4 della verifica esterna sulla #560): su macOS non è provato che dalla gabbia si arrivi solo al proxy sulla porta 47821; prova scritta in «Da fare sul Mac».
+- R-1122G-2 COSMETICA: ordine di chiusura dei due ascolti e fili demoni senza test; due testi. Nella #562.
 - V-2 BASSA della verifica esterna su 076748e4: se il processo che segue il lavoro muore (finestra del Terminale chiusa, spegnimento), quello che gira nella gabbia continua, senza rete, e `ferma` dice che non c'è nessun lavoro; le sue modifiche le toglie il lavoro dopo, senza dirlo. `blocca` lo uccide. Fetta 4.
 - V-6 COSMETICA: su Telegram «/sblocca non ancora» sblocca lo stesso. Fetta 4.
 - R-1111G-1 BASSA: Ctrl-C nell'istante prima che il lavoro prenda il lucchetto dice «fermo» ma non ferma (un secondo Ctrl-C esce). R-1111G-2 BASSA: un test di Telegram può mandare l'arresto a un lavoro vero, se la suite gira in `~/Gas` mentre ce n'è uno. R-1111G-3 COSMETICA: motivo impreciso con Ctrl-C durante la copia. Fetta 4.
