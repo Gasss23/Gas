@@ -3,12 +3,13 @@
 ## DECISIONI UMANE RICHIESTE
 
 1. Merge della PR #544. Il secondo passaggio di M1 (22-12) è APPROVATO CON RISERVE e la sua MEDIA S-1 è chiusa. La PR tocca `.github/workflows/ci.yml`, quindi `verifica-bot` è neutral e il merge lo decide l'operatore (CLAUDE.md §10). M1 riferisce il 22-12 che l'operatore ha già detto «mergia quando è verde»: la mergia M1.
-2. Dopo il merge, l'installazione sul Mac la esegue M1 via Remote Control. Serve una volta la password dell'amministratore, che M1 chiede all'operatore. I passi sono in `scripts/gabbia/LEGGIMI.md`.
+2. L'installazione sul Mac va fatta solo dopo il merge della #560 (fetta 2b), che cambia profilo e regola sudo. La esegue M1 via Remote Control. Serve una volta la password dell'amministratore, che M1 chiede all'operatore. I passi sono in `scripts/gabbia/LEGGIMI.md`.
 
 ## Esito
 
 - **Merge di main (#543, #545, #546), chiesto da M1**: `FATTA` in 6284db32. Conflitti solo nei report e nella memoria del revisore. Nello stato, #534, #543, #545 e #546 sono passate fra le mergiate, con le loro riserve.
 - **Secondo merge di main (#549, solo documenti)**: `FATTA` in 8c644853, perché la #549 è entrata mentre i controlli giravano. Nessun file del perimetro di review, quindi nessuna review.
+- **Correzione del 26-12**: `FATTA`. Nel riallineamento a main dopo la #557 `reports/stato_progetto.md` era unito male e il bot ha bocciato 0b604d82 per questa MEDIA. Il file è rifatto da main più le sole righe della #544. Il codice non cambia.
 
 Secondo passaggio di M1 (le correzioni sono nel commit d18f8819):
 
