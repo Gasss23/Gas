@@ -70,6 +70,8 @@ AGENTS.md
 .gas_memory_crm*
 # R-808-7: DB demo della prima bozza (nome vecchio), se è rimasto sul Mac
 .gas_crm_demo.db*
+# invio automatico del CRM: stop di emergenza e lucchetto, accanto al database (R-1090CRM-2)
+.gas_crm_invio*
 
 # Presentazione clienti: tenuta solo sul Mac dell'operatore (repo pubblico, 19/11). Mai rimetterla qui:
 # dentro ci sono contatti personali (contatti.local.json, privato/) e numeri non verificati da gate.
