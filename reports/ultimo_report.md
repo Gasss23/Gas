@@ -1,33 +1,36 @@
-# Ultimo report — 2026-12-24 sera — #554 mergiata, Mac aggiornato, chiuse le note BASSE rimaste sull'invio automatico C (chat CRM)
+# Ultimo report — 2026-12-21 — V1 fetta 1: dalla conversazione a voce al compito in coda (PR #542)
 
 ## DECISIONI UMANE RICHIESTE
 
-1. **Accettazione scritta del rischio della C** (blocco del numero di sempre) prima del primo invio vero (decisione 40). Fino ad allora l'invio resta spento (`GAS_CRM_WHATSAPP_AUTO` non c'è nel `.env` del Mac: controllato).
-2. **Controllo dell'esperto** sulla frase «si sta rivelando veramente molto interessante» del testo 3 prima dell'uso (decisione 39).
-3. **Backup delle chat di WhatsApp sull'iPhone**, **permesso Accessibilità** sul Mac e **il tuo numero in `GAS_CRM_NUMERO_PROVA`** nel `.env` prima delle prove: con l'invio acceso la prova manda davvero, e solo a quel numero.
-4. **`--attendi` sì o no** (R-1092CRM-4) e **Mac da non usare durante l'invio** (R-1090CRM-1).
-5. **Clienti e consenso nel CRM**: nella lista entrano solo clienti attivi con consenso segnato, senza STOP e col numero.
-6. **Merge della PR con la riga di CLAUDE.md** (decisione 41; tocca la macchina del bot: decide l'operatore), da aprire dopo questa.
+1. Decisione di M1 per delega (22-12), che l'operatore può bocciare: un «sì» nel seguito subito dopo un «Vado?» detto a voce avvierà il compito anche senza «Hey Jarvis» (solo piani V1, azioni gravi alla firma Telegram, via che scade alla chiusura del seguito). Da costruire in una fetta dopo la #542.
+2. Merge della PR #542 secondo CLAUDE.md §10 (tocca il kernel e il server voce, e il consenso al via).
+3. Dopo il merge, sul Mac: `git pull` in `~/Gas`, riavvio del server voce e del bot Telegram.
+
+Decisione presa (M1 su delega dell'operatore, 21-12): a voce anche i compiti a orario passano dal «Vado?» (già così nel codice).
 
 ## Esito
 
-- **#554 mergiata** (c22b2f40) col merge autonomo esteso di CLAUDE.md §10: bot (pullrequestreview-6498920651) e quarta verifica esterna (https://github.com/Gasss23/Gas/pull/554#issuecomment-8040711997) APPROVATO CON RISERVE, solo BASSE e COSMETICHE; `verifica-bot`, `unit-suite`, `handoff-check` success; nessun conflitto; token non admin (`avviso_token_admin.sh --blocco` OK); bacheca letta da main: `FATTA`.
-- **Mac**: `git pull --ff-only` a c22b2f40 e CRM riavviato dalla chat CRM (regola 6); `modules.crm.invio` si importa, interruttore spento. In `launchctl list` `com.gas.telegram` e `com.gas.notte` hanno l'ultimo codice d'uscita 1: zona di M1, non toccati, segnalato in bacheca: `FATTA`.
-- **Ripristino e riga della lista nella stessa transazione** (R-1095CRM-1): se Invio di sicuro non è partito, la proposta torna da approvare e la riga dice perché, insieme; se non si riesce, la proposta resta «inviata» e la riga dice «non ripristinata» (mai «torna da approvare»): `FATTA`.
-- **Errori prima del tasto Invio sempre «sicuri»** (V-1 della quarta verifica esterna): nello script tutto ciò che viene prima del tasto sta in un blocco a parte; ogni errore lì (non solo i quattro riconosciuti) dice «Invio NON premuto» e la proposta torna da approvare, invece di bruciarne una a ogni rilancio. L'errore sul tasto resta sempre incerto: `FATTA`.
-- **`invio-prova` con l'invio acceso solo al tuo numero** (V-1 del bot su eccfbe8f): con l'interruttore acceso la prova manda davvero, quindi parte solo verso `GAS_CRM_NUMERO_PROVA`; a invio spento resta una bozza su qualsiasi numero (anche il finto `+39000…`). Guida e testa del modulo aggiornate: `FATTA`.
-- **Riassunto che dice «lista chiusa»** con l'errore sull'ultima riga (V-2 del bot, R-1096CRM-3): `FATTA`.
-- **Test** per WhatsApp mancante (V-2 della quarta verifica) e per gli errori prima del tasto; tolti un `tmp_path` inutile e le righe vuote in più: `FATTA`.
-- **Revisore**: review #1098-CRM (R-1098CRM-1 BASSA: se il ripristino falliva, la riga diceva «mandala dalla scheda», cosa impossibile per una proposta «inviata» → ora la nota segue lo stato vero: ancora «inviata» = premi Invio tu sulla bozza o cancellala; cambiata = cancellala e non mandarla; R-1098CRM-2 COSMETICA: 7098 nei commenti e nella guida, numero di prova sbagliato che nomina l'impostazione), #1099-CRM (solo COSMETICHE, corrette: la nota non si porta più dietro «non mandarlo a mano»; il suo testo integrale è andato perso in un riavvio del contenitore, resta la riga della sua memoria) e #1100-CRM sul diff finale, verdetti nell'handoff §4.
-- **Script di Invio compilato sul Mac** con `osacompile` (solo compilato, non eseguito): compila, e anche quello del permesso; la lettura dell'inattività (`ioreg`) funziona: `FATTA`.
+- **Conversazione guidata a voce (domande → piano breve → «Vado?»)**: `FATTA` — istruzione `_PROGETTO_VOCE` nel turno parlato.
+- **Solo un sì vero dell'operatore avvia il compito**: `FATTA` — in gas.py `e_si_al_via` e `chiede_il_via`; a voce, senza firma, `in_sottofondo` senza via risponde `VIA_VOCE_MANCANTE`; il via vale per un solo compito; cancello e firme invariati (con finestra contaminata si va ancora alla firma); «Vado?» contato solo nella parte detta (R-1047S-1, ec45ac28).
+- **«A che punto sei?»**: `FATTA` — risposta dal codice (passi fatti, percentuale, coda, ultimo finito; mai il testo dei passi); `/coda` mostra i passi.
+- **Avviso a fine lavoro**: `C'ERA GIÀ` — Telegram subito, a voce alla prossima attivazione.
+- **Sì nel seguito**: risposta fissa, nessun avvio (vedi decisione 1).
+- **Riga «Priorità dell'operatore V1-V5» nello stato (bot #540 V-2)**: `FATTA`.
+- **Bot #542 su 1d047e8d, V-1 MEDIA (piano cambiato nel seguito perso)**: `NON RIPRODOTTA` nella forma descritta — il seguito rivolto a Gas entra nella storia (`registra_seguito`) e con un seguito in finestra in_sottofondo va alla firma (T105V1f). Il residuo (seguito con risposta ma non salvato) `CHIUSO`: `annulla_via()` (T105V1h, due test del server) — commit bfd6f0e6.
+- **Bot #542 V-2 BASSA («Vado?» scritto a testo apriva il via)**: `FATTA` — conta solo la risposta detta a voce (`CHIAVE_DETTO_A_VOCE`, T105V1g).
+- **Bot #542 su 8de18abb, V-1 MEDIA («a che punto sei?» nel seguito saltava il filtro della stanza)**: `FATTA` — risposta dal codice solo con la parola di attivazione (8f3a12e0, test del server).
+- **Bot #542 su 8de18abb, V-2 BASSA («ok grazie», «bene» valevano come sì)**: `FATTA` — niente «grazie», «bene» solo in «va bene».
+- **Conflitti con main**: `FATTA` — merge di main (solo reports e memoria del revisore); poi di nuovo dopo #545 e #546 (41d9e7f3, codice di main in brains/claude_cli.py e clients/voice/ascolto.py: review di merge #1054-S APPROVATO).
+- **Verifica esterna su 25924cc8, V-1 MEDIA e V-2 BASSA**: `FATTA` — «a che punto sei?» dal codice solo con complementi sui compiti (le domande su clienti e trattative vanno al cervello); niente anticipo sulla frase col «Vado?» (2129aaf2).
+- **Bot e verifica esterna su 2c3a11da, MEDIE**: `FATTA` — senza schermo, se il primo paragrafo chiude con «Vado?», si dice solo quello e il «Vado?» è l'ultima frase (anche nella risposta audio intera); con un seguito in finestra la frase fissa del sì nel seguito annuncia la conferma su Telegram (524030df).
+- **Verifica esterna su 0d2454f8, V-1 e V-2 MEDIA**: `FATTA` — il «Vado?» tagliato dal parlato si dice in coda (dopo «Il resto è a schermo.»), «pausa»/«basta» ed errore del seguito annullano il via (4b4f779b).
+- **Bot su 6bd38d67, V-1 e V-3 BASSE (chieste da M1)**: `FATTA` — «Sì?», «Sì, 2», «perfetto» o «esatto» da soli non sono un via; «Vado?» deve chiudere la parte detta (b713d354).
 
-## Test
+Review: #1047-S APPROVATO CON RISERVE (R-1047S-1 corretta; R-1047S-2/3/4 BASSE); #1048-S APPROVATO CON RISERVE (R-1048S-1/2 BASSE, direzione sicura); #1049-S e #1050-S APPROVATO CON RISERVE (R-1049S-1/2, R-1050S-1/2 tutte corrette); #1051-S APPROVATO; #1052-S APPROVATO CON RISERVE (R-1052S-1/2 BASSE, nello stato); #1053-S APPROVATO CON RISERVE (R-1053S-1/2 BASSE); #1054-S (merge) APPROVATO; #1055-S APPROVATO CON RISERVE (R-1055S-1 MEDIA e R-1055S-2 corrette); #1056-S APPROVATO CON RISERVE (R-1056S-1 COSMETICA, poi corretta); #1057-S APPROVATO CON RISERVE (R-1057S-1/2 BASSE); #1058-S APPROVATO CON RISERVE (R-1058S-1/2 BASSE).
 
-- `tests/test_unit_crm.py`: 321 passati (316 su main: 5 nuovi, 3 aggiornati). Il file intero passa anche con le variabili dell'invio esportate, compresa `GAS_CRM_NUMERO_PROVA`.
-- `tests/test_unit_kernel.py`: 1445 PASS, 0 FAIL.
+Test: tests/test_unit_kernel.py 1453 PASS dopo bfd6f0e6 (round-trip §7 a più turni T105V1a–h); voice_server + telegram_voce 616 passed dopo 2129aaf2; prima: test_unit_voice_server 357 passed, 11 skipped (esecutore) / 368 passed (revisore); sottofondo + telegram_voce + voice_stt 803 passed. 7 mutanti presi (esecutore) + 1 (R-1047S-1).
 
-## Limiti dichiarati
+## Anomalie
 
-- Comportamento reale di WhatsApp per Mac, AppleScript e `caffeinate` non provato: lo script ora compila sul Mac, ma non è mai stato eseguito. Prima della prima lista: `invio-prova` a invio spento (due volte), poi acceso sul tuo numero.
-- La quarta verifica esterna ha visto che il nome visualizzato di WhatsApp ha davanti un carattere invisibile: se System Events usasse quello, Invio non partirebbe mai (direzione sicura); si vede alla prima prova.
-- L'handoff della #554 (su main) aveva i verdetti #1090…#1093-CRM incollati due volte; questo handoff lo sostituisce.
+- Il codice l'ha scritto un agente esecutore (fermato una volta dal limite settimanale e ripreso); revisore, commit, report e PR fatti da questa sessione.
+- Non provato col microfono vero sul Mac.
