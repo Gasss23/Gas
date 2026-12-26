@@ -21,9 +21,13 @@
 
 - **Note della review di merge #1104-CRM** (APPROVATO CON RISERVE, tutte BASSE): R-1104CRM-1 (#542, #554 e #555 date ancora per aperte: tolte da «PR aperte», le righe delle chat voce spostate nelle riserve con l'esito del bot sulla testa), R-1104CRM-2 (pull e riavvii dopo #542/#555 annotati in «Da fare sul Mac» per M1), R-1104CRM-3 (note tarde della #542 riportate nella sua riga), R-1104CRM-4 (handoff e diff di sessione rifatti sulla base 18645e35): `FATTA`.
 
+- **Bot sulla #558 su 6f086074** (neutral, APPROVATO CON RISERVE, pullrequestreview-6515832634): V-1 BASSA (di nuovo in conflitto: intanto su main era entrata la #544 di M1): secondo merge di main (f02bf36f), stessi criteri della regola 3, blocco della #544 spostato da «PR aperte» alle riserve con l'esito del bot sulla sua testa, review di merge #1105-CRM; V-2 COSMETICA (stato oltre le 100 righe, righe lunghe delle chat voce): resta come nota: `FATTA`.
+
+- **Note della review di merge #1105-CRM** (APPROVATO CON RISERVE, tutte BASSE): R-1105CRM-1 (una seconda frase «chiusa nella #560» nel blocco della #544: corretta), R-1105CRM-2 (riserve del §7 dell'handoff della #544 riportate in fondo al suo blocco), R-1105CRM-3 (riga della #558 col secondo merge e il bot su 6f086074; riga per M1 estesa alla #544), R-1105CRM-4 (riga con le altre PR aperte di altre chat): `FATTA`.
+
 ## Test
 
-- Nessuna modifica al codice né ai test del ramo CRM: il merge porta da main, identici, codice e test della voce (#542, #555), verificati dalla CI.
+- Nessuna modifica al codice né ai test del ramo CRM: il merge porta da main, identici, codice e test della voce (#542, #555), e della gabbia (#544), verificati dalla CI.
 
 ## Limiti dichiarati
 
