@@ -678,6 +678,7 @@ def test_copie_di_un_lavoro_interrotto_e_diari_vecchi(mondo):
     (vecchia / ".tmp" / "chiusa").mkdir(parents=True)
     (vecchia / ".tmp" / "chiusa" / "x").write_text("x", encoding="utf-8")
     (vecchia / ".tmp" / "chiusa").chmod(0)
+    vecchia.chmod(0o2770)                                        # già passata al gruppo
     altro = mondo.madre / "appunti"
     altro.mkdir()
     cartella = mondo.root / lavoro.CARTELLA
