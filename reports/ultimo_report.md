@@ -20,7 +20,12 @@
    - S-4: versioni della CLI misurate (2.1.354, 2.1.355) accanto a `_RIFERIMENTO_CLI`;
    - riscritta la frase del file di sistema, che conteneva «@» dopo «, senza nessuna «@».
    Test: `tests/test_unit_claude_cli.py` 129 passed; kernel 1445 PASS, 0 FAIL. Revisore #1086-L: due note su un test, corrette.
+7. Secondo passaggio di M1 su 6213e2a3: BOCCIATO (https://github.com/Gasss23/Gas/pull/548#issuecomment-8082528532), S-1 ALTA riprodotta. Una «@» seguita da U+001C-U+001F o U+0085 restava aperta: per Python sono spazi, per la CLI no. L'ho riprodotta anch'io (CLI 2.1.358, API finta che registra la richiesta).
+   - Correzione: `_RIFERIMENTO_CLI = (?<![A-Za-z0-9])@`. Non guarda più cosa segue la «@» e lascia la «@» solo dopo una lettera o cifra ASCII: è più severa del suggerimento di M1.
+   - Prove con la CLI vera e l'API finta: 211 casi con la regola nuova, 0 fughe; anche le 62 lettere e cifre ASCII prima di una «@» non convertita, cioè le email, non leggono nulla. Sonda rilanciabile `reports/sonde_ingresso_cli.py`: controllo grezzo FUGA, 88 casi 0 fughe.
+   - S-2: oracolo nei test senza regex (`_rif_aperto`) provato su ogni carattere 0x0000-0x30FF prima e dopo la «@»; test del ripiego senza `--input-format`.
+   - Test: `tests/test_unit_claude_cli.py` 140 passed; kernel 1445 PASS, 0 FAIL. Revisore #1090-L.
 
 ## Decisione dell'operatore
 
-È una fetta di sicurezza. Il secondo passaggio l'ha fatto M1 (APPROVATO CON RISERVE, solo BASSE e COSMETICHE): ha detto che la mergia lui quando è verde.
+È una fetta di sicurezza. Il secondo passaggio di M1 l'aveva bocciata (S-1 ALTA). Ora la correzione è fatta e M1 rifà il secondo passaggio; se è OK, la mergia lui.

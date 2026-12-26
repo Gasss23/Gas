@@ -1,12 +1,12 @@
 # HANDOFF — Dossier di fine sessione
 
-**Sessione:** 2026-12-22. FETTA DI SICUREZZA: ingresso di `claude -p` reso inerte (sotto-chat latenza voce di M1, ramo `claude/cli-ingresso-inerte`).
+**Sessione:** 2026-12-22, ripresa il 2026-12-26. FETTA DI SICUREZZA: ingresso di `claude -p` reso inerte (sotto-chat latenza voce di M1, ramo `claude/cli-ingresso-inerte`).
 
 ---
 
 ## §0 DECISIONI UMANE RICHIESTE
 
-1. **Fetta di sicurezza.** Il secondo passaggio l'ha fatto M1: APPROVATO CON RISERVE, solo BASSE e COSMETICHE. Ha detto che la mergia lui quando la CI è verde. Le richieste S-1…S-4 sono fatte.
+1. **Fetta di sicurezza.** Il secondo passaggio di M1 su 6213e2a3 è BOCCIATO, con S-1 ALTA (https://github.com/Gasss23/Gas/pull/548#issuecomment-8082528532). La correzione è in questo commit. M1 rifà il secondo passaggio e, se è OK, mergia lui.
 2. La #545 è già su main (cb8b424f). Questo ramo l'ha rimergiata.
 
 ---
@@ -23,6 +23,11 @@
   - S-3: casi a capo, tab, 。、？, virgolette, NBSP;
   - S-4: versioni della CLI nel commento;
   - frase del file di sistema riscritta senza «@».
+- 26-12, dopo il BOCCIATO del secondo passaggio su 6213e2a3:
+  - S-1 ALTA riprodotta con la CLI 2.1.358 e un'API finta: una «@» seguita da U+001C-U+001F o U+0085 veniva espansa;
+  - correzione: `(?<![A-Za-z0-9])@`, senza controllo su cosa segue;
+  - 211 casi con la CLI vera, 0 fughe; sonda `reports/sonde_ingresso_cli.py` con 88 casi e 0 fughe;
+  - S-2: oracolo senza regex su 0x0000-0x30FF e test del ripiego senza `--input-format`.
 
 ---
 
@@ -31,14 +36,15 @@
 `git diff --stat` contro `origin/main` (che ora contiene la #545 e la #546); per `reports/handoff.md` i conteggi sono «n/d», perché il file cambia nel commit che lo contiene.
 
 ```
- .claude/agents/memoria_revisore.md |   6 +
- brains/claude_cli.py               |  49 +++++-
+ .claude/agents/memoria_revisore.md |  10 +
+ brains/claude_cli.py               |  51 ++++-
  reports/bacheca.md                 |   1 +
- reports/diff_sessione.md           |  13 +-
+ reports/diff_sessione.md           |  24 +-
  reports/handoff.md                 | n/d
- reports/stato_progetto.md          |   5 +-
- reports/ultimo_report.md           |  57 +++----
- tests/test_unit_claude_cli.py      | 123 +++++++++++++++
+ reports/sonde_ingresso_cli.py      |  97 ++++++++
+ reports/stato_progetto.md          |   4 +
+ reports/ultimo_report.md           |  64 +++---
+ tests/test_unit_claude_cli.py      | 166 ++++++++++++++
 ```
 
 ---
@@ -48,7 +54,9 @@
 `git log --oneline` dalla base, più il commit che contiene questo handoff.
 
 ```
-(questo commit) Merge origin/main (#545, #546) in claude/cli-ingresso-inerte, richieste del secondo passaggio
+(questo commit) fix(cervello): «@» inerte anche coi caratteri di controllo (S-1 del secondo passaggio)
+6213e2a3 Merge origin/main in claude/cli-ingresso-inerte (conflitti solo in report e memorie, risolti da M1)
+756f2d52 Merge origin/main (#545, #546) in claude/cli-ingresso-inerte, richieste del secondo passaggio
 9e458e06 docs(report): riserve della verifica esterna (#548)
 afd813d1 docs(report): fetta di sicurezza, ingresso di claude -p reso inerte
 9b962b0e fix(cervello): ingresso di claude -p reso inerte («@» a inizio parola)
@@ -204,11 +212,85 @@ Ho rilanciato `tests/test_unit_claude_cli.py`: 129 passed.
 
 **Memoria**: ho aggiunto la riga di chiusura #1086-L in /tmp/claude-0/s/587668410355/scratchpad/wt3/.claude/agents/memoria_revisore.md e l'ho messa in staging con `git add`. Non ho committato niente.
 
+
+Review #1090-L (26-12, correzione di S-1 dopo il BOCCIATO del secondo passaggio), primo giro:
+
+## VERDETTO: APPROVATO CON RISERVE
+
+Review #1090-L sulla PR #548 (fetta di sicurezza), ramo `claude/cli-ingresso-inerte`. Diff staged: 3 file, +154/−10. Lo sha256 del diff, misurato prima della riga di memoria, è `38cd1875ce2c…`. `git diff --check` non segnala nulla. Ho letto CLAUDE.md, `reports/stato_progetto.md` e la mia memoria.
+
+**Elementi del diff esaminati**
+
+1. `brains/claude_cli.py:149` — la nuova regex `(?<![A-Za-z0-9])@` trasforma in «＠» ogni «@» che non segue una lettera o cifra ASCII, qualunque carattere venga dopo.
+   - Rischio esaminato: una «@» resta aperta per colpa delle classi `\w`/`\s` di Python, diverse da quelle della CLI.
+   - Prove fatte:
+     - Ho rilanciato la tua sonda: il controllo grezzo dà fuga in tutte e due le modalità, gli 88 casi danno 0 fughe.
+     - Ho scritto una sonda mia che usa i flag veri di `comando()`, la trascrizione vera e la riga stream-json vera (`ensure_ascii=False`), contro la CLI 2.1.358 e un'API finta. Casi provati, sia a testo sia in stream-json: «@» seguita da \x1c, «@» seguita da \x85, `café@`, `mario@`, U+2028, «(@~», tab. Risultato: 0 fughe, e il testo grezzo invece fuga.
+     - Le email (`mario@…`) passano intatte e la CLI non le apre.
+   - Esito: ok.
+2. `brains/claude_cli.py:171` e `brains/claude_cli.py:212` — `_senza_codice` → `_inerte` è l'unica strada verso stdin. La usano `_trascrizione` e `_blocco_sistema` (`brains/claude_cli.py:196`).
+   - Rischio esaminato: una strada che arriva su stdin senza passare dal filtro.
+   - Verifica: a freddo, il processo pronto e la ripresa a freddo riusano la stessa variabile `stdin`, preparata in `brains/claude_cli.py:818`. Il ripiego senza `--input-format` la ricostruisce con `_trascrizione` (`brains/claude_cli.py:854`). Gli attributi id e nome passano da `_attributo` (`brains/claude_cli.py:179`), che sostituisce anche la «@». La riga finale fissa non contiene «@».
+   - Esito: ok.
+3. `brains/claude_cli.py:156` — `_di_nuovo_chiocciola` riporta «＠» a «@» nelle risposte e negli argomenti.
+   - Rischio esaminato: ora le conversioni sono di più (`café@`, `a_@`, una «@» da sola), quindi il modello può ricopiare «＠» più spesso.
+   - Verifica: nelle risposte e negli argomenti torna «@», e al turno dopo `_inerte` la rende di nuovo inerte. Nessun effetto sulla sicurezza.
+   - Esito: ok.
+4. `tests/test_unit_claude_cli.py:1271` (insieme all'oracolo `_rif_aperto` poco sopra e al test del ripiego `tests/test_unit_claude_cli.py:1325`) — controlla ogni carattere da 0x0000 a 0x30FF, prima e dopo la «@».
+   - Rischio esaminato: test che non distinguono la regex giusta da una quasi uguale.
+   - Verifica: ho provato 5 regex alternative al posto di quella giusta (la vecchia, il suggerimento di M1, `[A-Za-z0-9_]`, `[^\W_]`, `(?<!\w)@`). Tutte fanno fallire i test.
+   - Esito: ok, salvo R-1090L-1.
+5. `reports/sonde_ingresso_cli.py:52` — la sonda rilanciabile.
+   - Rischio esaminato: la sonda prova una strada diversa da quella di produzione.
+   - Verifica: usa flag ridotti e `json.dumps` con `ensure_ascii=True`. La mia sonda coi flag veri dà lo stesso risultato.
+   - Esito: riserva R-1090L-2.
+
+**Riserve**
+
+- **R-1090L-1 BASSA**: l'oracolo `_rif_aperto` non usa la regex del codice, quindi S-2 è chiusa nella forma. Però applica la stessa regola che il codice dichiara: verifica la specifica, non quello che fa la CLI. La prova vera resta la sonda, che non gira in CI. Va dichiarato in `reports/stato_progetto.md`.
+- **R-1090L-2 COSMETICA**:
+  - `reports/sonde_ingresso_cli.py:19` importa `string` senza usarlo.
+  - La sonda usa flag ridotti e `ensure_ascii=True` invece di `comando()` e `_messaggio_stream`. Conviene allinearla al codice di produzione.
+
+**Rischi esclusi**
+
+- Non ho rifatto la scansione completa `--tutti` (circa 3000 lanci della CLI). Ho coperto i caratteri della S-1 e quelli di confine con la tua sonda e con la mia.
+- Non ho controllato le versioni della CLI diverse dalla 2.1.358, quella del Mac compresa.
+- Non ho rilanciato `tests/test_unit_kernel.py`: il diff non tocca il kernel, e i 1445 test verdi sono una tua dichiarazione.
+- Il file di sistema (`--system-prompt-file`) non fa parte di questo diff e non l'ho riesaminato.
+
+La riga #1090-L e due lezioni sono in coda a `/tmp/claude-0/s/587668410355/scratchpad/wt3/.claude/agents/memoria_revisore.md`, che ho aggiunto all'indice con `git add`. Non ho committato. La mia sonda è in `/tmp/claude-0/s/587668410355/scratchpad/miasonda/s.py`.
+
+Review #1090-L, seguito dopo la correzione di R-1090L-2:
+
+## VERDETTO: APPROVATO CON RISERVE
+
+Seguito della review #1090-L sulla PR #548: ho ricontrollato la sonda corretta e rimesso in coda la memoria. La PR resta approvata con due riserve piccole: una BASSA (R-1090L-1) e una COSMETICA (resto di R-1090L-2). Nessuna ALTA o MEDIA.
+
+**Cosa ho controllato**
+
+1. `reports/sonde_ingresso_cli.py:59` — in stream-json la sonda ora manda la stessa riga che produce il codice (`_messaggio_stream`, `ensure_ascii=False`). Rischio: provare un impacchettamento diverso da quello vero. L'ho rilanciata io: il testo grezzo esce in tutte e due le modalità (la sonda funziona) e gli 88 casi danno 0 fughe. Esito: ok.
+2. `reports/sonde_ingresso_cli.py:19` — tolti `string` e `json`; `json` non è più usato da nessuna parte del file. Esito: ok.
+3. `brains/claude_cli.py:149` — il filtro è rimasto quello approvato e i 140 test della CLI passano. Esito: ok.
+
+**Riserve aperte**
+
+- **R-1090L-1 BASSA**: l'oracolo dei test ripete la regola del codice, non il comportamento della CLI. La prova vera è la sonda, che in CI non gira. Va scritta in `reports/stato_progetto.md`, come hai detto.
+- **Resto di R-1090L-2 COSMETICA**: la sonda lancia ancora la CLI con meno opzioni di quelle vere di `comando()`. Mancano `--json-schema`, `--strict-mcp-config`, `--disable-slash-commands` e `--system-prompt-file`. La mia sonda con le opzioni vere aveva dato 0 fughe, quindi qui non c'è rischio.
+
+**Non verificato**
+
+- Non ho un linter installato, quindi gli import li ho controllati con grep.
+- Non ho provato versioni della CLI diverse dalla 2.1.358, compresa quella del Mac.
+- Non ho rifatto la scansione completa `--tutti` (circa 3000 lanci).
+
+Ho aggiunto la riga di seguito #1090-L in coda a `/tmp/claude-0/s/587668410355/scratchpad/wt3/.claude/agents/memoria_revisore.md` e ho fatto `git add`. Non ho committato.
+
 ---
 
 ## §5 DELTA TEST DEL MOTORE
 
-- `tests/test_unit_claude_cli.py`: da 77 a 89 passed (12 nuovi); dopo il merge di main (che porta i test della #545) e i test del secondo passaggio: 129 passed. Con `tests/test_unit_crm.py`: 342 passed (conteggio della verifica esterna, V-3).
+- `tests/test_unit_claude_cli.py`: da 77 a 89 passed (12 nuovi); dopo il merge di main (che porta i test della #545) e i test del secondo passaggio: 129 passed; dopo la correzione di S-1 (26-12): 140 passed. Con `tests/test_unit_crm.py`: 342 passed (conteggio della verifica esterna, V-3).
 - `python tests/test_unit_kernel.py`: 1445 PASS, 0 FAIL (invariato).
 
 ---
@@ -228,4 +310,5 @@ Da leggere sulla PR dopo il push.
 
 - Secondo passaggio di M1 (APPROVATO CON RISERVE): S-1 BASSA, dichiarata come limite; S-2 (conflitti e test della strada voce), fatta; S-3/S-4 COSMETICHE, fatte.
 - Nessuna riserva aperta del revisore: R-1080L-1 MEDIA è chiusa in #1083-L; R-1086L-1 COSMETICA e R-1086L-2 BASSA (test) corrette nello stesso giro.
-- Limite: prove fatte solo con la CLI del cloud (2.1.354 e 2.1.355), non con quella del Mac.
+- Secondo passaggio su 6213e2a3: S-1 ALTA, corretta; S-2 BASSA, fatta (R-1090L-1: l'oracolo verifica la regola dichiarata, la prova sulla CLI è la sonda, che non gira in CI); S-3 COSMETICA, limite dichiarato. Resto di R-1090L-2 COSMETICA: la sonda lancia la CLI con meno opzioni di `comando()` (la sonda del revisore con le opzioni vere: 0 fughe).
+- Limite: prove fatte solo con le CLI del cloud (2.1.354, 2.1.355, 2.1.358), non con quella del Mac.

@@ -140,11 +140,13 @@ def _nuovo_codice() -> str:
 # Ingresso inerte (22 dic, verifica esterna sulla #545): nel testo che arriva a `claude -p`
 # su stdin una «@» a inizio parola è un riferimento che la CLI risolve da sola, anche con
 # `--tools ""`. Il testo di terzi (risultati degli strumenti) non deve poter chiedere nulla
-# alla CLI: ogni «@» non preceduta da una lettera o cifra diventa «＠» (U+FF20), che il modello
-# legge uguale. Gli indirizzi email («nome@dominio») restano intatti. Comportamento della CLI
-# misurato sulle versioni 2.1.354 (cloud) e 2.1.355 (secondo passaggio di M1): con «＠» niente
-# lettura, dopo spazio, a capo, tab, NBSP, 。、？ e tra virgolette.
-_RIFERIMENTO_CLI = re.compile(r"(?<!\w)@(?=\S)")
+# alla CLI: ogni «@» non preceduta da una lettera o cifra ASCII diventa «＠» (U+FF20), che il
+# modello legge uguale, qualunque cosa la segua. Gli indirizzi email («nome@dominio») restano
+# intatti. Niente controllo su ciò che segue la «@» né `\w`/`\s` di Python: il secondo passaggio
+# sulla #548 ha provato che la CLI espande «@» seguita da U+001C-U+001F e U+0085, che per
+# Python sono spazi. Misurato sulla CLI 2.1.358 con un'API finta che registra la richiesta
+# (reports/sonde_ingresso_cli.py), prima sulle 2.1.354 e 2.1.355.
+_RIFERIMENTO_CLI = re.compile(r"(?<![A-Za-z0-9])@")
 
 
 def _inerte(testo: str) -> str:

@@ -808,7 +808,7 @@ from brains.claude_cli import _inerte, _trascrizione  # noqa: E402
     ("@@/x", "\uff20\uff20/x"),
     ("scrivi a mario.rossi@example.com", "scrivi a mario.rossi@example.com"),
     ("x@/etc/passwd", "x@/etc/passwd"),
-    ("una @ da sola", "una @ da sola"),
+    ("una @ da sola", "una \uff20 da sola"),
     ("riga\n@/etc/passwd", "riga\n\uff20/etc/passwd"),
     ("a\t@/x", "a\t\uff20/x"),
     ("fine。@/x", "fine。\uff20/x"),
@@ -816,6 +816,16 @@ from brains.claude_cli import _inerte, _trascrizione  # noqa: E402
     ('"@/etc/passwd"', '"\uff20/etc/passwd"'),
     ("«@/x»", "«\uff20/x»"),
     ("nbsp\u00a0@/x", "nbsp\u00a0\uff20/x"),
+    # S-1 del secondo passaggio su 6213e2a3: per Python spazi, per la CLI no
+    ("vedi @\x85/x", "vedi \uff20\x85/x"),
+    ("vedi @\x1c/x", "vedi \uff20\x1c/x"),
+    ("vedi @\x1d/x", "vedi \uff20\x1d/x"),
+    ("vedi @\x1e/x", "vedi \uff20\x1e/x"),
+    ("vedi @\x1f/x", "vedi \uff20\x1f/x"),
+    ("riga\u2028@/x", "riga\u2028\uff20/x"),
+    ("café@/x", "café\uff20/x"),  # lettera non ASCII prima: inerte lo stesso
+    ("a_@/x", "a_\uff20/x"),
+    ("Z9@x.it", "Z9@x.it"),
     ("", "")])
 def test_inerte(prima, dopo):
     assert _inerte(prima) == dopo
@@ -1248,7 +1258,21 @@ def test_ingresso_rifiutato_tempo_lineare():
 
 
 # ── S-2 del secondo passaggio sulla #548: la strada voce della #545 resta inerte ──
-_RIF_APERTO = re.compile(r"(?<!\w)@(?=\S)")
+_ALFANUMERICI_ASCII = frozenset("abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789")
+
+
+def _rif_aperto(testo):
+    """Oracolo indipendente dalla regex del codice (S-2 del secondo passaggio): una «@» resta
+    solo subito dopo una lettera o cifra ASCII; ogni altra «@» è un riferimento aperto."""
+    return any(ch == "@" and (i == 0 or testo[i - 1] not in _ALFANUMERICI_ASCII)
+               for i, ch in enumerate(testo))
+
+
+def test_oracolo_su_ogni_carattere():
+    for i in range(0x3100):
+        c = chr(i)
+        for t in (f"vedi {c}@/x", f"vedi @{c}/x", f"{c}@"):
+            assert not _rif_aperto(_inerte(t)), repr(t)
 
 
 def _msgs_con_chiocciole():
@@ -1259,14 +1283,14 @@ def _msgs_con_chiocciole():
 
 
 def _nessun_riferimento(letto):
-    assert not _RIF_APERTO.search(letto["msg"]), letto["msg"]
-    assert not _RIF_APERTO.search(letto["sist"])
+    assert not _rif_aperto(letto["msg"]), letto["msg"]
+    assert not _rif_aperto(letto["sist"])
     assert "\uff20/etc/passwd" in letto["msg"] and "\uff20~/.ssh/id_rsa" in letto["msg"]
 
 
 def test_voce_blocco_sistema_inerte():
     blocco = _cc._blocco_sistema("vedi @/etc/passwd\n@~/x", "c0dice")
-    assert not _RIF_APERTO.search(blocco) and "\uff20/etc/passwd" in blocco
+    assert not _rif_aperto(blocco) and "\uff20/etc/passwd" in blocco
 
 
 def test_voce_a_freddo_e_col_pronto_niente_riferimenti(tmp_path, _senza_pronto_residuo):
@@ -1296,3 +1320,22 @@ def test_voce_ripresa_a_freddo_niente_riferimenti(tmp_path, _senza_pronto_residu
     assert p1.proc.wait(timeout=5) == 1
     for letto in letti:
         _nessun_riferimento(letto)
+
+
+def test_ripiego_senza_input_format_resta_inerte(monkeypatch):
+    """S-2 del secondo passaggio: anche nel ripiego sull'ingresso di testo (CLI che rifiuta
+    `--input-format`) nessuna «@» aperta arriva su stdin, coi caratteri di controllo."""
+    monkeypatch.setattr(ClaudeCliClient, "_ingresso_non_supportato", False)
+    monkeypatch.delenv("GAS_CLAUDE_PRONTO", raising=False)
+    reg = {}
+    c = ClaudeCliClient(runner_flusso=_runner_rifiuti(
+        [("--input-format", "error: unknown option '--input-format'")], reg),
+        su_testo=lambda t, f: None)
+    m = _msgs_con_chiocciole()
+    m[3] = dict(m[3], content="vedi @\x85/../x e @\x1c/y e riga\u2028@/z")
+    c.chat.completions.create(model="m", messages=m, tools=_TOOLS)
+    prima, dopo = reg["chiamate"]
+    assert "--input-format" not in dopo["cmd"]
+    for chiamata in (prima, dopo):
+        assert not _rif_aperto(chiamata["stdin"]), chiamata["stdin"]
+    assert "\uff20\x85/../x" in dopo["stdin"]
