@@ -237,6 +237,15 @@ def test_arresto_prima_che_claude_parta(mondo, monkeypatch, quando, gesto):
     assert list(mondo.madre.iterdir()) == []
 
 
+def test_segno_mai_piu_vecchio_della_richiesta(mondo):
+    """La data che mette il file system può essere qualche millisecondo indietro rispetto all'orologio:
+    un /ferma mandato subito dopo /lavora sembrerebbe più vecchio e andrebbe perso."""
+    for _ in range(300):
+        chiesto = time.time()
+        assert lavoro._metti_segno(mondo.root, lavoro.FERMA)
+        assert lavoro._segno(mondo.root, lavoro.FERMA, dopo=chiesto)
+
+
 def test_ferma_mandato_prima_del_lucchetto(mondo, monkeypatch):
     """Fra /lavora e il lavoro vero passa qualche secondo: un /ferma in mezzo vale lo stesso."""
     chiesto = time.time()

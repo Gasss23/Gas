@@ -165,7 +165,10 @@ def _metti_segno(root: Path, nome: str) -> bool:
         os.makedirs(Path(root) / CARTELLA, mode=0o700, exist_ok=True)
         fd = os.open(Path(root) / CARTELLA / nome, os.O_WRONLY | os.O_CREAT | os.O_NOFOLLOW, 0o600)
         try:
-            os.utime(fd)
+            # L'ora del file system può essere qualche millisecondo indietro: un /ferma mandato subito
+            # dopo /lavora sembrerebbe più vecchio della richiesta, e andrebbe perso.
+            ora = time.time_ns()
+            os.utime(fd, ns=(ora, ora))
         finally:
             os.close(fd)
         return True
