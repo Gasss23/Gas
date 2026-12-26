@@ -4847,3 +4847,179 @@ def test_buongiorno_sottrae_solo_i_compiti_del_conto(tmp_path, monkeypatch):
     assert buongiorno.frase(tmp_path, annunciati=[{"stato": "ok"}, "x", None]).endswith(
         "1 riuscito, 1 non riuscito.")
 
+
+# ── Affidabilità (M1, 24-12): trascrizioni in un file solo locale, a richiesta ──
+
+@pytest.fixture
+def casa(tmp_path, monkeypatch):
+    """Cartella dell'utente finta, FUORI dalla root di Gas (tmp_path / "gas")."""
+    home = tmp_path / "home"
+    home.mkdir()
+    monkeypatch.setenv("HOME", str(home))
+    (tmp_path / "gas").mkdir()
+    return home
+
+
+def test_trascrizioni_spente_di_default(tmp_path, casa, monkeypatch):
+    from modules.voice.server import scrivi_trascrizione, percorso_trascrizioni
+    monkeypatch.delenv("GAS_VOCE_LOG_TRASCRIZIONE", raising=False)
+    assert scrivi_trascrizione(tmp_path / "gas", "ok", "ciao", False) is False
+    assert not percorso_trascrizioni().exists()
+
+
+@pytest.mark.parametrize("valore,acceso", [("1", True), ("on", True), ("Sì", True),
+                                           ("true", True), ("0", False), ("no", False),
+                                           ("", False), ("2", False)])
+def test_trascrizioni_valori_dell_interruttore(tmp_path, casa, monkeypatch, valore, acceso):
+    """V-2 bot #556: anche i valori diversi da «1»."""
+    from modules.voice.server import scrivi_trascrizione
+    monkeypatch.setenv("GAS_VOCE_LOG_TRASCRIZIONE", valore)
+    assert scrivi_trascrizione(tmp_path / "gas", "ok", "ciao", False) is acceso
+
+
+def test_trascrizioni_fuori_dalla_cartella_di_gas(tmp_path, casa, monkeypatch):
+    """V-1 bot #556: il file sta nella cartella dell'utente, fuori da quella di Gas, dove gli
+    strumenti di Gas (confinati alla root) non arrivano; dentro la root non si scrive mai."""
+    import gas
+    from modules.voice.server import scrivi_trascrizione, percorso_trascrizioni
+    monkeypatch.setenv("GAS_VOCE_LOG_TRASCRIZIONE", "1")
+    root = tmp_path / "gas"
+    assert scrivi_trascrizione(root, "ok", "ciao", False) is True
+    f = percorso_trascrizioni()
+    assert f.exists() and not f.resolve().is_relative_to(root.resolve())
+    assert not any(root.rglob("trascrizioni.log"))
+    k = gas.GasKernel.__new__(gas.GasKernel)
+    k.root = root
+    assert k._safe_path(root, str(f), avvisa=False) is None
+    # una cartella dell'utente DENTRO la root (configurazione strana): non si scrive
+    monkeypatch.setenv("HOME", str(root))
+    assert scrivi_trascrizione(root, "ok", "ciao", False) is False
+    assert not (root / ".gas_trascrizioni").exists()
+
+
+def test_trascrizioni_accese_file_privato_una_riga(tmp_path, casa, monkeypatch):
+    import stat
+    from modules.voice.server import scrivi_trascrizione, percorso_trascrizioni
+    monkeypatch.setenv("GAS_VOCE_LOG_TRASCRIZIONE", "1")
+    assert scrivi_trascrizione(tmp_path / "gas", "ok", "che ore\nsono", True) is True
+    f = percorso_trascrizioni()
+    righe = f.read_text(encoding="utf-8").splitlines()
+    assert len(righe) == 1 and righe[0].endswith("ok seguito=sì «che ore sono»")
+    assert stat.S_IMODE(f.stat().st_mode) == 0o600
+    assert stat.S_IMODE(f.parent.stat().st_mode) & 0o077 == 0
+
+
+def test_trascrizioni_tetto_e_rotazione(tmp_path, casa, monkeypatch):
+    import modules.voice.server as srv
+    monkeypatch.setenv("GAS_VOCE_LOG_TRASCRIZIONE", "1")
+    monkeypatch.setattr(srv, "_TRASCRIZIONI_MAX_BYTE", 100)
+    for _ in range(3):
+        srv.scrivi_trascrizione(tmp_path / "gas", "ok", "x" * 900, False)
+    f = srv.percorso_trascrizioni()
+    assert f.with_name(f.name + ".1").exists()
+    assert all(len(r) < 600 for r in f.read_text(encoding="utf-8").splitlines())
+
+
+def test_trascrizioni_errore_non_rompe(tmp_path, casa, monkeypatch, caplog):
+    import logging
+    from modules.voice.server import scrivi_trascrizione
+    monkeypatch.setenv("GAS_VOCE_LOG_TRASCRIZIONE", "1")
+    (casa / ".gas_trascrizioni").write_text("non una cartella")
+    with caplog.at_level(logging.WARNING):
+        assert scrivi_trascrizione(tmp_path / "gas", "ok", "ciao", False) is False
+    assert "trascrizione non scritta" in caplog.text and "ciao" not in caplog.text
+
+
+def test_trascrizione_dal_server_nel_file_locale_e_non_nel_log(tmp_path, casa, monkeypatch,
+                                                              caplog):
+    import logging
+    from modules.voice.server import percorso_trascrizioni
+    monkeypatch.setenv("GAS_VOCE_LOG_TRASCRIZIONE", "1")
+    with caplog.at_level(logging.INFO):
+        _voce_a_pezzi("Sono le otto.", lambda frase, k, v: frase.encode(),
+                      trascrizione="Gas, che ore sono", root=tmp_path / "gas")
+    testo = percorso_trascrizioni().read_text(encoding="utf-8")
+    assert "ok seguito=no «Gas, che ore sono»" in testo
+    assert "che ore sono" not in caplog.text
+
+
+def test_trascrizione_scartata_e_vuota_nel_file_col_motivo(tmp_path, casa, monkeypatch):
+    """Anche gli esiti scartati e la trascrizione vuota (V-2 bot #556)."""
+    from modules.voice.server import percorso_trascrizioni
+    from modules.voice.stt import TrascrizioneIncerta, TrascrizioneAllucinata
+    monkeypatch.setenv("GAS_VOCE_LOG_TRASCRIZIONE", "1")
+    root = tmp_path / "gas"
+    _voce_a_pezzi("x", lambda frase, k, v: frase.encode(),
+                  trascrizione=TrascrizioneIncerta("ce ore so", "lingua incerta"), root=root)
+    _voce_a_pezzi("x", lambda frase, k, v: frase.encode(),
+                  trascrizione=TrascrizioneAllucinata("Grazie.", "frase tipica"), root=root,
+                  intestazioni={"X-Gas-Seguito": "1"})
+    _voce_a_pezzi("x", lambda frase, k, v: frase.encode(), trascrizione="", root=root)
+    righe = percorso_trascrizioni().read_text(encoding="utf-8").splitlines()
+    assert righe[0].endswith("scartata: lingua incerta seguito=no «ce ore so»")
+    assert righe[1].endswith("scartata: allucinazione seguito=sì «Grazie.»")
+    assert righe[2].endswith("vuota seguito=no «»")
+
+
+def test_trascrizioni_file_esistente_largo_symlink_e_cartella(tmp_path, casa, monkeypatch):
+    """R-1061S-1/2/3: un file già a 644 torna 600, un symlink al posto del file non si segue,
+    una cartella già larga si stringe a 700."""
+    import os
+    import stat
+    from modules.voice.server import scrivi_trascrizione, percorso_trascrizioni
+    monkeypatch.setenv("GAS_VOCE_LOG_TRASCRIZIONE", "1")
+    f = percorso_trascrizioni()
+    cartella = f.parent
+    cartella.mkdir(mode=0o755)
+    os.chmod(cartella, 0o755)
+    f.write_text("")
+    os.chmod(f, 0o644)
+    assert scrivi_trascrizione(tmp_path / "gas", "ok", "ciao", False) is True
+    assert stat.S_IMODE(f.stat().st_mode) == 0o600
+    assert stat.S_IMODE(cartella.stat().st_mode) == 0o700
+    f.unlink()
+    bersaglio = tmp_path / "bersaglio.txt"
+    bersaglio.write_text("")
+    f.symlink_to(bersaglio)
+    assert scrivi_trascrizione(tmp_path / "gas", "ok", "segreto", False) is False
+    assert bersaglio.read_text() == ""
+
+
+
+def test_trascrizioni_fifo_non_blocca_e_caratteri_di_controllo(tmp_path, casa, monkeypatch):
+    """V-3/V-5 verifica esterna #556: un FIFO al posto del file non blocca il server (si
+    rifiuta, niente attesa); ESC e NUL non finiscono nel file."""
+    import os
+    import threading
+    from modules.voice.server import scrivi_trascrizione, percorso_trascrizioni
+    monkeypatch.setenv("GAS_VOCE_LOG_TRASCRIZIONE", "1")
+    f = percorso_trascrizioni()
+    f.parent.mkdir(mode=0o700)
+    os.mkfifo(f)
+    esito = []
+    t = threading.Thread(target=lambda: esito.append(
+        scrivi_trascrizione(tmp_path / "gas", "ok", "ciao", False)), daemon=True)
+    t.start()
+    t.join(3)
+    assert not t.is_alive() and esito == [False]
+    f.unlink()
+    assert scrivi_trascrizione(tmp_path / "gas", "ok", "a\x1b[31mb\x00c", False) is True
+    riga = f.read_text(encoding="utf-8")
+    assert "\x1b" not in riga and "\x00" not in riga and "«a [31mb c»" in riga
+
+
+def test_trascrizione_dal_server_con_home_dentro_la_root_non_scrive(tmp_path, casa, monkeypatch):
+    """V-4 verifica esterna #556: anche dal server (chiamate di _do_stt) la guardia vale."""
+    monkeypatch.setenv("GAS_VOCE_LOG_TRASCRIZIONE", "1")
+    root = tmp_path / "gas"
+    monkeypatch.setenv("HOME", str(root))
+    _voce_a_pezzi("x", lambda frase, k, v: frase.encode(), trascrizione="ciao", root=root)
+    assert not (root / ".gas_trascrizioni").exists()
+
+
+
+def test_le_suite_non_scrivono_mai_nel_file_vero_delle_trascrizioni():
+    """V-1 verifica esterna #556: il conftest spegne GAS_VOCE_LOG_TRASCRIZIONE per ogni test
+    (anche se il .env esportato dal terminale la accende)."""
+    import os
+    assert "GAS_VOCE_LOG_TRASCRIZIONE" not in os.environ

@@ -41,6 +41,10 @@ def _tetto_voce_isolato(monkeypatch, _radice_repo_finta):
     # finta: i test che provano il tetto lo accendono da sé, col loro file.
     monkeypatch.delenv("GAS_VOCE_TTS_CARATTERI_GIORNO", raising=False)
     monkeypatch.delenv("GAS_VOCE_STT_GIORNO", raising=False)
+    # V-1 verifica esterna #556: con GAS_VOCE_LOG_TRASCRIZIONE nel .env esportato, le suite
+    # scriverebbero frasi di prova nel file VERO delle trascrizioni (~/.gas_trascrizioni):
+    # spento per tutti, i test delle trascrizioni lo accendono da sé con una HOME finta
+    monkeypatch.delenv("GAS_VOCE_LOG_TRASCRIZIONE", raising=False)
     monkeypatch.setenv("GAS_VOCE_USO_FILE", str(_radice_repo_finta / ".gas_voce_uso.json"))
 
 

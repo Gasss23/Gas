@@ -1,224 +1,282 @@
 # HANDOFF — Dossier di fine sessione
 
-**Sessione:** 2026-12-24 sera — dopo il merge della #554: pull sul Mac e CRM riavviato; chiuse le note BASSE rimaste sull'invio automatico C (chat CRM)
+**Sessione:** 2026-12-24 — Affidabilità dell'ascolto, fetta (d): trascrizioni in un file locale (sotto-chat voce di M1)
 
 ---
 
 ## §0 DECISIONI UMANE RICHIESTE
 
-1. Merge di questa PR secondo CLAUDE.md §10 (merge autonomo esteso solo con bot e verifica esterna senza MEDIE o ALTE; tocca l'invio verso l'esterno, che resta spento).
-2. **Accettazione scritta del rischio della C** (blocco del numero di sempre) prima del primo invio vero (decisione 40): fino ad allora `GAS_CRM_WHATSAPP_AUTO` resta non impostato e non parte niente.
-3. **Controllo dell'esperto** sulla frase «si sta rivelando veramente molto interessante» del testo 3 (decisione 39).
-4. **Backup delle chat di WhatsApp** sull'iPhone, **permesso Accessibilità** sul Mac e **numero di prova** (`GAS_CRM_NUMERO_PROVA`, il numero dell'operatore) nel `.env` prima delle prove.
-5. **`--attendi` sì o no** (R-1092CRM-4) e **Mac da non usare durante l'invio** (R-1090CRM-1).
-6. **Clienti con consenso nel CRM**: senza consenso segnato un cliente non entra nella lista.
-7. **Merge della PR con la riga di CLAUDE.md** (decisione 41), da aprire dopo questa: tocca la macchina del bot, decide l'operatore.
+1. Merge di questa PR: l'operatore la guarda prima del merge (M1, 24-12).
+2. Dopo il merge sul Mac: `git pull` in `~/Gas`, `GAS_VOCE_LOG_TRASCRIZIONE=1` nel `.env`, riavvio del server voce; le trascrizioni stanno in `~/.gas_trascrizioni/trascrizioni.log`.
 
 ---
 
 ## §1 SCOPE & ESITO FETTE
 
-- **Fetta 1 — Merge della #554 e Mac**: #554 mergiata (c22b2f40) col merge autonomo esteso (bot e quarta verifica esterna APPROVATO CON RISERVE, solo BASSE e COSMETICHE; `verifica-bot`, `unit-suite`, `handoff-check` success; nessun conflitto; token non admin). Pull `--ff-only` sul Mac (a c22b2f40) e CRM riavviato dalla chat CRM (regola 6); interruttore dell'invio spento: `FATTA`.
-- **Fetta 2 — Note BASSE rimaste sull'invio**: ripristino della proposta e riga della lista nella stessa transazione (R-1095CRM-1); errori prima del tasto Invio sempre «sicuri» (7098; V-1 della quarta verifica esterna); `invio-prova` con l'invio acceso solo al numero dell'operatore (V-1 del bot su eccfbe8f); riassunto che dice «lista chiusa» (V-2 del bot, R-1096CRM-3); test per `controlla()` fallito (V-2 della quarta verifica); nota della riga secondo lo stato vero della proposta (R-1098CRM-1, R-1099CRM-1); script compilato sul Mac con `osacompile`: `FATTA`.
-- **Fetta 3 — Riga di CLAUDE.md §3** (decisione 41) e idee in più: `DEFERITA` — PR a parte, lasciata all'operatore.
+- **(d) Trascrizioni di Groq in `~/.gas_trascrizioni/trascrizioni.log`, a richiesta**: `FATTA`
+- **Note del bot e delle verifiche esterne su 3c5b58b0 (cancellazione documentata, FIFO, caratteri di controllo, test)**: `FATTA` (beefc24c)
+- **Bot su 08bdaf9f V-1 MEDIA (file leggibile dagli strumenti di Gas) e V-2 BASSA (test)**: `FATTA` (file fuori dalla cartella di Gas)
+- **Verifica esterna su 5b74d462 V-1 MEDIA (le suite di test potevano scrivere nel file vero delle trascrizioni se la variabile era accesa nella shell)**: `FATTA` (d858850f)
 
 ---
 
 ## §2 GIT DIFF --STAT (sessione)
 
+BASE = c22b2f40 (main dopo l'ultimo merge di main nel ramo, #554).
+
 ```
- .claude/agents/memoria_revisore.md |    5 ++
- modules/crm/invio.py               |  115 ++++++++++++++++++++++++++----------
- modules/crm/store.py               |   21 +++++--
- reports/bacheca.md                 |    1 +
- reports/crm/guida.md               |    5 +-
- reports/diff_sessione.md           |   24 +++-----
+ .claude/agents/memoria_revisore.md |    9 +++
+ modules/voice/server.py            |   84 +++++++++++++++++++++++++-
+ reports/diff_sessione.md           |   23 +++-----
  reports/handoff.md                 | n/d
- reports/stato_progetto.md          |   13 ++--
- reports/ultimo_report.md           |   42 +++++++------
- tests/test_unit_crm.py             |  125 ++++++++++++++++++++++++++++++++++-----
+ reports/stato_progetto.md          |    1 +
+ reports/ultimo_report.md           |   35 ++++-------
+ scripts/voce/LEGGIMI.md            |   12 +++-
+ tests/conftest.py                  |    4 ++
+ tests/test_unit_voice_server.py    |  176 ++++++++++++++++++++++++++++++++++++++++++++++++++++++
 ```
 
-NB: regola «n/d» — il conteggio di `reports/handoff.md` non è misurabile al momento della scrittura; riga di totale tolta. Base: c22b2f40 (main dopo il merge della #554).
+NB: la riga di `reports/handoff.md` porta `n/d` e la riga di totale è tolta (regola «n/d», 2026-10-24).
 
 ## §3 GIT LOG --ONELINE (sessione)
 
 ```
-1653d18a CRM invio: ripristino e riga della lista insieme, errori prima del tasto sicuri, prova acceso solo al numero dell'operatore
-d43eb9b7 chore(revisore): memoria review #1100 — APPROVATO CON RISERVE
-7045b78c chore(revisore): memoria review #1099 — APPROVATO CON RISERVE
-8c972bcd chore(revisore): memoria review #1098 — APPROVATO CON RISERVE
+d858850f fix(test): le suite non scrivono mai nel file vero delle trascrizioni (verifica esterna #556 V-1 MEDIA)
+8505f2f4 chore(revisore): memoria review #1071 — APPROVATO
+fa6743de merge: main nel ramo (#554, codice CRM; review di merge #1070-S APPROVATO)
+5b74d462 docs(fine-task): handoff della #556 dopo le note chiuse
+2aa46820 docs(fine-task): report della #556 dopo le note chiuse
+beefc24c fix(voce): trascrizioni, note del bot e delle verifiche esterne (cancellazione documentata, FIFO, caratteri di controllo)
+63dda322 chore(revisore): memoria review #1068 — APPROVATO CON RISERVE
+3c5b58b0 docs(fine-task): report della #556 col file fuori dalla cartella di Gas
+70c71b8d fix(voce): file delle trascrizioni fuori dalla cartella di Gas (bot #556 V-1 MEDIA)
+fb5efea1 chore(revisore): memoria review #1065 — APPROVATO CON RISERVE
+08bdaf9f docs(fine-task): handoff della fetta (d)
+c20cd7dc docs(fine-task): report della fetta (d), trascrizioni in un file locale
+71f7557e chore(revisore): memoria review #1064 — APPROVATO CON RISERVE
+0ad3d31a feat(voce): trascrizioni di Groq in un file solo locale, a richiesta (GAS_VOCE_LOG_TRASCRIZIONE)
 ```
 
-NB: i commit di fine-task non compaiono in questo log: quello che contiene questo file per costruzione, e 911e0998 (fine-task precedente di questa stessa sessione, già pushato: il suo handoff citava nel §3 un commit di fine-task rifatto prima del push, f5340303, che non esiste sul branch; questo handoff lo corregge).
+NB: il commit di fine-task che contiene questo file non compare in questo log, per costruzione.
 
 ## §4 VERDETTO DEL REVISORE (per commit motore)
 
-Commit nel perimetro: 1653d18a (note BASSE dell'invio): review #1098-CRM, #1099-CRM, #1100-CRM sullo stesso diff staged; il commit è il diff dell'ultima (hash fdbb5aa0, marcatore di `scripts/segna_review_ok.sh`).
-
-### Review #1098-CRM (verdetto integrale)
+Commit 0ad3d31a (`modules/voice/server.py`, test): review #1061-S, verdetto integrale:
 
 ## VERDETTO: APPROVATO CON RISERVE
 
-**Cosa ho revisionato**: il diff staged su `claude/nifty-galileo-3k7kbm`, base c22b2f40. Sono 4 file, +144/−47, sha256 `cd8e32f1` (misurato con `scripts/hash_diff_staged.sh`, identico prima e dopo la review). Per i 4 file il worktree coincide con l'indice e `diff --check` è pulito. Ho letto CLAUDE.md sez. 5, `reports/stato_progetto.md` (la riga #554 e le riserve) e la memoria del revisore.
+Review #1061-S. Ho esaminato il diff staged in /tmp/claude-0/-home-user-Gas/bbb95bff-21f7-5fb1-9612-e74ec6e464ca/scratchpad/wttra: branch claude/voce-trascrizioni-locali sopra 2fa5eee3, 2 file, +118/−1. Prima ho letto CLAUDE.md §5, le parti sulla voce di reports/stato_progetto.md e la mia memoria. Il diff non tocca la history, run_turn né il cap delle 10 iterazioni, e non simula output dei tool. Nessun antipattern del Wall of Shame.
 
-**Prove eseguite**:
-- **Test**: 319 test CRM verdi. Con le 6 variabili dell'invio esportate (compresa `GAS_CRM_NUMERO_PROVA`) passano anche i 65 test dell'invio.
-- **Mutanti**: 12, provati su una copia dell'indice, tutti uccisi:
-  - ripristino senza la riga;
-  - controllo `rowcount` della riga tolto;
-  - nota non riscritta quando il ripristino fallisce;
-  - ramo 7098 tolto;
-  - ramo 7098 messo prima del 7099;
-  - `prova` senza il controllo del numero;
-  - numero di prova non normalizzato;
-  - controllo del numero anche a invio spento;
-  - `finita` non messa;
-  - `ripristinata=True` anche quando il ripristino fallisce;
-  - ripristino anche negli errori incerti;
-  - «lista chiusa» non detta.
+**Elementi del diff esaminati**
+- `modules/voice/server.py:122` — `_log_trascrizioni_acceso()`: il default è "" e accetta solo 1/on/si/sì/yes/true. Rischio: che sia acceso di default. Il mio mutante con default "1" viene ucciso da test_trascrizioni_spente_di_default. **ok**
+- `modules/voice/server.py:127` — `scrivi_trascrizione()`. Rischi esaminati:
+  - **§9**: tutto il corpo sta in un try/except Exception. Il warning contiene solo `type(exc).__name__`, e anche il mutante «testo nel warning» viene ucciso. `log` è definito dopo la funzione ma viene risolto quando la funzione gira: ok.
+  - **Tetto**: testo su una riga sola, al massimo 500 caratteri. Il mutante senza tetto viene ucciso.
+  - **Rotazione**: os.replace verso .1 (rename non segue un symlink sulla destinazione). Il mutante senza rotazione viene ucciso.
+  - **Root**: è kernel.root, cioè `Path(...).resolve()`, quindi il file finisce sotto la radice giusta. Con root None si ripiega sulla cartella corrente: va bene solo perché il kernel ha sempre una root.
+  - Esito: **riserva** (vedi R-1061S-1/2/3 sotto).
+- `modules/voice/server.py:1865` — ramo TrascrizioneAllucinata, `exc.testo`. L'attributo esiste: TrascrizioneAllucinata è una sottoclasse senza `__init__` proprio ed eredita `testo` e `motivo` da `modules/voice/stt.py:214` (citazione di contesto). La chiamata non lancia mai eccezioni, quindi il flusso non cambia: `_chiudi_seguito` e `return None` restano come prima. **ok**
+- `modules/voice/server.py:1880` e `modules/voice/server.py:1902` — rami Incerta e ok/vuota. Il server continua a loggare solo il motivo. `self._seguito()` è sola lettura degli header, quindi chiamarlo una volta in più non ha effetti. Il ramo GroqSTTError/OSError non scrive nulla perché lì non c'è testo. **ok**
+- `tests/test_unit_voice_server.py:4895` — il test dal server controlla con caplog a livello INFO che «che ore sono» non compaia nel log. Il mutante «log.info del testo» viene ucciso. **ok**
 
-**Elementi del diff esaminati**:
+**Riserve (tutte BASSE, provate con una sonda reale)**
+- **R-1061S-1**: se `trascrizioni.log` esiste già a 644, resta 644 (verificato). `os.open` applica il modo 0o600 solo quando crea il file. Correzione proposta: `os.fchmod(fd, 0o600)` subito dopo l'apertura.
+- **R-1061S-2**: manca O_NOFOLLOW. Un symlink messo al posto del file viene seguito: ho provato a scriverci attraverso e la riga è finita nel bersaglio. Per sfruttarlo serve un attaccante con lo stesso utente, perché la cartella creata è 0700. Correzione proposta: aggiungere `os.O_NOFOLLOW` ai flag.
+- **R-1061S-3**: `mkdir(mode=0o700, exist_ok=True)` non stringe i permessi di una `.gas_voce/` che esiste già con permessi larghi. Va considerato perché la stessa cartella la usano anche ascolto.log e registra_voce.py. Correzione proposta: chmod 0700 best-effort, oppure dichiarare il limite.
 
-1. `modules/crm/store.py:1392`: l'UPDATE della riga sta nella stessa transazione del ripristino; se `rowcount` non è 1 parte un ErroreCRM (`modules/crm/store.py:1395`). Rischio esaminato: riga segnata «torna da approvare» con la proposta rimasta «inviata», o il contrario. Sonda: con `_evento` rotto dopo l'UPDATE, la proposta resta «inviata» e la riga resta senza esito, quindi il rollback di `_scrivi` funziona. **ok**
-2. `modules/crm/invio.py:690`: ripristino atomico solo se l'errore è sicuro; altrimenti `segna_riga_lista` come prima. Rischio esaminato: doppio invio. Una proposta torna da approvare solo con `non_partito=True`, e la sua riga ha già un esito, quindi un nuovo `lista-invia` non la riprende. **ok**
-3. `modules/crm/invio.py:694`: la nota quando il ripristino fallisce. R-1095CRM-1 è chiusa: la nota non dice più «torna da approvare». Però dice «la mandi dalla scheda», cosa impossibile per una proposta «inviata»: `modules/crm/store.py:80` non ammette il passaggio inviata → inviata, e l'azione «invia» di `modules/crm/server.py:966` risponde «passaggio non ammesso». **riserva R-1098CRM-1**
-4. `modules/crm/invio.py:107`: nello script AppleScript, `on error messaggio number numero`, poi `if numero is in {7001, 7003, 7004}` (riga 108) che li rilancia col loro numero, e `error "…" & messaggio number 7098` (riga 109). Per ragionamento la sintassi è valida: è la stessa forma delle righe 103 e 114 già presenti. Prima del tasto (`key code 36`) non c'è nessuna istruzione che possa mandare il messaggio. Ho calcolato gli offset dei caratteri (7098 a 1100:1162, rilancio a 1062:1091): nessun «1002/1719/7001/7098» spurio. **ok**
-5. `modules/crm/invio.py:352`: il ramo 7099 resta il primo, e il ramo 7098 viene dopo (`modules/crm/invio.py:367`). Un 7099 il cui messaggio contiene «7098» resta incerto: lo prova il terzo caso di `tests/test_unit_crm.py:6008`, e il mutante che inverte l'ordine muore. Un 7098 che il controllo del permesso o del 7003 prende prima finisce comunque tra i sicuri: cambia solo il testo del motivo. **ok**
-6. `modules/crm/invio.py:810`: con l'invio acceso e lo stop spento, la prova parte solo se il numero coincide con `GAS_CRM_NUMERO_PROVA` normalizzato (`modules/crm/invio.py:798`). La CLI normalizza già `--telefono` (`modules/crm/__main__.py:622`). `interruttore_acceso` legge solo `os.environ`, quindi le due letture non possono dare esiti diversi. Gli unici chiamanti di `canale.invia` sono la lista e la prova. **ok**
-7. `modules/crm/invio.py:713`: errore sull'ultima riga con la lista chiusa, quindi `finita=True` e «lista #N chiusa». Nel ciclo di `--attendi` `finita` conta solo per `--max`, e lì evita di coprire l'errore. **ok**
-8. `tests/test_unit_crm.py:4998`: il numero di prova scritto con gli spazi viene normalizzato. `GAS_CRM_NUMERO_PROVA` è ora nella fixture autouse. **ok**
+**Altre verifiche**
+- `.gas_voce/` era già in .gitignore, alla riga 23, prima di questo diff.
+- Test: i 6 mirati passano; ho rilanciato voice_server + telegram_voce e il risultato è 592 passed, 0 failed.
+- Mutanti miei: 5 su 5 uccisi (acceso di default, testo nel log del server, niente rotazione, niente tetto, testo nel warning).
+- Durante la sonda ho creato `.gas_voce/` nel worktree e poi l'ho rimossa. Il worktree è pulito: restano solo i 2 file staged.
 
-**Riserve**:
+**Rischi esclusi**
+- Comportamento sul Mac (permessi reali di una `.gas_voce/` già creata dall'ascolto, umask di launchd): non verificabile da qui.
+- Gara tra due thread sulla rotazione: non provata. Al peggio si perde una riga.
+- Non ho verificato se i motivi di TrascrizioneIncerta possano mai contenere parlato: dal codice sono stringhe fisse, ma non li ho elencati uno per uno.
 
-- **R-1098CRM-1 BASSA**: `modules/crm/invio.py:694-696`. Se il ripristino fallisce dopo un errore sicuro, la nota dice «la mandi dalla scheda solo dopo aver cancellato la bozza», ma la scheda non può mandare una proposta «inviata». L'operatore, seguendo la nota (la prima parte dice anche «cancellalo e non mandarlo a mano»), cancella la bozza, la scheda rifiuta e il messaggio non parte mai, con la proposta «inviata» per sempre. In più, se il motivo del fallimento è «non è «inviata»» (sonda: STOP dato dalla dashboard, proposta passata a «rifiutata»), la nota dice «resta «inviata»», che è falso. In quel caso la persona non va proprio contattata.
-  - Direzione sicura (nessun doppio invio); serve un doppio guasto, quindi è raro.
-  - Correzione suggerita: un testo che dipenda dallo stato vero. Se la proposta è ancora «inviata»: «premi Invio tu sulla bozza oppure cancellala; il CRM la conta già come mandata». Se è cambiata: «non mandarla».
-- **R-1098CRM-2 COSMETICA**:
-  - il 7098 non è citato nel commento dei casi sicuri (`modules/crm/invio.py:344`), nella docstring di `ripristina_non_inviata` (`modules/crm/store.py:1366`) e nell'elenco dei casi sicuri della guida (`reports/crm/guida.md:64`);
-  - la guida chiede ancora una «prima prova con l'invio acceso sul numero finto», che ora richiede di mettere `GAS_CRM_NUMERO_PROVA=+39000…`, e questo non è scritto;
-  - con `GAS_CRM_NUMERO_PROVA` sbagliato l'errore è «telefono non valido» senza nominare la variabile (`modules/crm/invio.py:801`).
-- **Nota sui test**: i test dello script controllano solo le stringhe. Spostare il `try` sotto la prima lettura non fa fallire niente, ma la conseguenza va nella direzione sicura (l'errore diventa incerto).
+Memoria aggiornata (riga #1061-S più una lezione su os.open/O_NOFOLLOW/fchmod), commit 04028de4 in /home/user/Gas/.claude/agents/memoria_revisore.md.
 
-**Rischi esclusi (non verificati)**:
-- **Compilazione reale di `_SCRIPT_INVIO`**: nel container non c'è osascript e su richiesta non ho lanciato comandi sul Mac collegato. Lo script non è mai stato compilato sul Mac, perché `invio-prova` a invio spento non lo usa. Prima di mettere `GAS_CRM_WHATSAPP_AUTO=1` va compilato sul Mac, per esempio con `osacompile -o /tmp/prova.scpt -e …`.
-- **Message vuoto in `on error`**: non ho verificato cosa fa AppleScript con un errore senza testo. Se `messaggio` restasse indefinito, il risultato sarebbe un -2753, cioè un errore sconosciuto e quindi incerto (direzione sicura).
-- **Report**: non ho esaminato `reports/` fuori dalla guida, perché non sono in staging.
-
-**Memoria**: la riga #1098-CRM e una lezione sono committate da sole in 8c972bcd. L'indice dei 4 file è intatto e lo sha256 del diff staged resta `cd8e32f1`.
-
-File rilevanti:
-- /home/user/Gas/modules/crm/invio.py
-- /home/user/Gas/modules/crm/store.py
-- /home/user/Gas/tests/test_unit_crm.py
-- /home/user/Gas/reports/crm/guida.md
-- /home/user/Gas/.claude/agents/memoria_revisore.md
-
-### Review #1099-CRM (verdetto integrale)
-
-**Verdetto integrale NON disponibile**: il revisore ha concluso la review #1099-CRM (APPROVATO CON RISERVE, solo COSMETICHE) ma il suo messaggio finale è andato perso in un riavvio del contenitore. Resta, verificabile, la riga che il revisore stesso ha scritto e committato nella sua memoria (commit 7045b78c), copiata qui alla lettera, salvo i percorsi: «store.py:N» è scritto per intero come «modules/crm/store.py:N» (nel repo ci sono due `store.py`, e il controllo delle citazioni vuole il percorso completo). Per avere un verdetto integrale sul diff finale è stata fatta la review #1100-CRM (sotto), dopo aver corretto R-1099CRM-1 e R-1099CRM-2.
-
-> #1099-CRM — 2026-12-24 — APPROVATO CON RISERVE — secondo giro dopo #1098-CRM (base c22b2f40, HEAD 8c972bcd = base + memoria), diff staged 4 file +200/−51, sha256 77f6cfe0 (scripts/hash_diff_staged.sh, misurato prima di questa riga), motore nell'indice = worktree, diff --check pulito; 321 test CRM verdi, anche con le 6 variabili dell'invio esportate (GAS_CRM_NUMERO_PROVA=abc compreso). R-1098CRM-1 chiusa: _nota_non_ripristinata (invio.py:797) legge lo stato vero; «inviata» → premi Invio tu o cancella (sonda DB occupato: la proposta resta fuori dalla lista nuova, nessun doppio invio; il taglio a 300 della riga tronca il motivo, non l'istruzione); altro stato → cancella e non mandarla (sonda STOP dalla dashboard → «ora «rifiutata»»). R-1098CRM-2 chiusa. 7 mutanti (rami invertiti, lettura non protetta, lettura rotta = inviata, vecchia nota, numero_prova senza try, invalido → None, seconda nota «premi Invio») tutti uccisi. R-1099CRM-1 COSMETICA: nel ramo «inviata» il motivo in coda porta ancora BOZZA_DA_CANCELLARE («cancellalo e non mandarlo a mano»), che nell'uscita della CLI contraddice «premi Invio tu» (nella riga del DB è tagliato); «forse per uno STOP o un «Non va bene»»: «Non va bene» annulla la lista e non cambia lo stato della proposta (modules/crm/store.py:1564); lettura fallita → «non è più inviata (ora «?»)», forse falso (direzione sicura); «la bozza è nella chat» anche quando la chat non si è aperta (controlla fallito a metà lista, raro). R-1099CRM-2 COSMETICA: docstring di ripristina_non_inviata a 130 colonne (modules/crm/store.py:1367), tre righe vuote prima di tests/test_unit_crm.py:6043, raise senza from None in numero_prova. Nessuna lezione nuova.
-
-### Review #1100-CRM (verdetto integrale)
+Stesso commit, dopo le correzioni di R-1061S-1/2/3: review #1064-S, verdetto integrale:
 
 ## VERDETTO: APPROVATO CON RISERVE
 
-Review #1100-CRM. È il terzo giro sullo stesso diff e sostituisce il verdetto integrale di #1099-CRM, andato perso. Diff staged in /home/user/Gas: branch claude/nifty-galileo-3k7kbm, base c22b2f40. Prima della review HEAD era 7045b78c, ora è d43eb9b7 (commit della sola memoria). 4 file, +214/−52. sha256 `fdbb5aa0a7d415df55439fe87a6079e0a06c7447884600de87398fbc9df567e8` (scripts/hash_diff_staged.sh), misurato prima e dopo il commit della memoria: è identico, l'indice non è stato toccato.
+Review #1064-S, delta su #1061-S. Il diff staged in /tmp/claude-0/-home-user-Gas/bbb95bff-21f7-5fb1-9612-e74ec6e464ca/scratchpad/wttra coincide con dtra2.diff (sha256 9e695005…). Il delta non tocca la history, run_turn né il cap delle 10 iterazioni, e non simula output dei tool. Nessun antipattern del Wall of Shame.
 
-Letture fatte: CLAUDE.md sez. 5, reports/stato_progetto.md (grep su #554 e R-109), memoria del revisore (righe #1095–#1099-CRM e lezioni del 2026-12-24).
-Verifiche generali:
-- I 4 file nell'indice sono uguali al worktree; `git diff --staged --check` pulito.
-- 321 test CRM verdi.
-- 70 test dell'invio verdi anche con le 6 variabili esportate: GAS_CRM_WHATSAPP_AUTO=1, ORE, PAUSA, INVII_PER_LOTTO, LOTTO_MINUTI, NUMERO_PROVA=abc.
-- Wall of Shame: nessuno slicing della history, nessun tool simulato (il diff non tocca il kernel).
+**Elementi del diff esaminati**
+- `modules/voice/server.py:136` — chmod 0700 best-effort di `.gas_voce` subito dopo mkdir. Rischio esaminato: rompere il client di ascolto, che scrive `.gas_voce/ascolto.log`. Non lo rompe:
+  - `scripts/voce/installa.sh:153` e `scripts/voce/installa.sh:202` (contesto) fanno già `chmod 700` della stessa cartella;
+  - registra_voce.py fa lo stesso;
+  - server, ascolto e il log StandardOutPath di `scripts/voce/com.gas.ascolto.plist:24` (contesto) girano come LaunchAgent dello stesso utente, e il proprietario con 0700 conserva rwx.
+  - Un OSError viene ignorato.
+  - Il mutante «niente chmod della cartella» viene ucciso. Esito: **ok**
+- `modules/voice/server.py:150` — open con `getattr(os, "O_NOFOLLOW", 0)`. Rischio: symlink al posto del file. Nel test il symlink viene rifiutato, ELOOP finisce nell'except §9 (warning col solo nome del tipo, return False) e il bersaglio resta vuoto. Il mutante «niente O_NOFOLLOW» viene ucciso. Esito: **ok**
+- `modules/voice/server.py:153` — `os.fchmod(fd, 0o600)` prima della write. Rischio: file preesistente a 644. Il test verifica che torni 600. Il mutante «niente fchmod» viene ucciso. Il mutante «fchmod dopo la write» sopravvive, ma è equivalente: lo stato finale è lo stesso. Esito: **ok**
+- `tests/test_unit_voice_server.py:4918` — nuovo test che copre file 644→600, cartella 755→700 e symlink rifiutato col bersaglio intatto. Esito: **ok**
 
-### Elementi del diff esaminati
+**Riserva (BASSA)**
+- **R-1064S-1**: O_NOFOLLOW protegge solo l'ultimo componente del percorso. Se `.gas_voce` stessa fosse un symlink, mkdir con exist_ok, chmod e open lo seguirebbero. Per sfruttarlo serve un attaccante con lo stesso utente. Basta dichiararla.
 
-- `modules/crm/invio.py:107` — gestore `on error messaggio number numero` del primo `try`: rilancia 7001/7003/7004 col loro numero, ogni altro errore diventa 7098.
-  - Rischio: un errore dopo il tasto segnato come «sicuro», cioè doppio invio.
-  - Esito **ok**. `key code 36` è dopo `end try`, nel suo `try` (7099). Offset dello script (1346 caratteri, tutto ASCII): l'unico codice corto che può essere un indice è 1002, e cade dentro la parola `number` (1000-1006). Nessun token ci comincia o ci finisce; 1719, 1743, 700x, 7098 e 7099 sono impossibili.
-  - Mutanti uccisi: 7004 non rilanciato, tasto dentro il primo try, 7098 rilanciato col numero originale.
-- `modules/crm/invio.py:368` — ramo 7098 nella classificazione.
-  - Rischio: ordine dei rami.
-  - Esito **ok**. Viene dopo il controllo 7099, che resta sempre incerto, e dopo i rami sicuri; con rc<0 resta incerto (R-1095CRM-2). Un -1743 rilanciato come 7098 perde il numero, ma finisce comunque in un ramo sicuro (permesso o 7098), ed è corretto perché è prima del tasto.
-  - Mutanti uccisi: ramo tolto, 7098 controllato prima di 7099.
-- `modules/crm/store.py:1390` — l'UPDATE della riga sta dentro la transazione del ripristino; con rowcount ≠ 1 la transazione si annulla.
-  - Rischio: riga e proposta che si contraddicono.
-  - Esito **ok**. Lo prova test_ripristino_atomico_con_la_riga (`tests/test_unit_crm.py:5891`). Mutanti uccisi: rowcount ignorato, ripristino senza riga.
-- `modules/crm/store.py:1374` — taglio preventivo a 300 caratteri della nota.
-  - Rischio: una nota lunga fa fallire il ripristino e la proposta resta «inviata» per sempre anche se di sicuro non è partita.
-  - Esito **ok**. La nota più lunga possibile è di 230 caratteri, quindi il mutante che toglie il taglio (vivo) è equivalente: è solo una difesa.
-- `modules/crm/invio.py:691` — chiamata con `riga_lista` e flag `ripristinata`; se il ripristino non riesce, la riga si segna a parte.
-  - Rischio: riga segnata due volte o mai.
-  - Esito **ok**. Ucciso il mutante «ripristinata=True anche sul fallimento». Se falliscono sia il ripristino sia la riga, il giro dopo segna «esito sconosciuto» e non rimanda il messaggio.
-- `modules/crm/invio.py:797` — `_nota_non_ripristinata` sullo stato vero della proposta.
-  - Rischio: note che dicono il contrario dello stato o dell'avviso finale.
-  - Esito **ok**. Sonda «STOP dalla dashboard mentre la chat è aperta»: la proposta passa a «rifiutata», la riga va in «errore» con «ora «rifiutata»… cancellalo e non mandarlo», e l'avviso della CLI è coerente («la lista #1 resta aperta…»).
-  - Sonda lunghezze (3 errori del ripristino × 3 motivi × 3 stati): l'istruzione resta sempre entro i 300 caratteri della riga e non compare mai «a mano».
-  - Mutanti uccisi: avvisi non tolti, rami «inviata»/altro stato scambiati, lettura rotta trattata come «inviata», nota non riscritta.
-  - Residuo noto, nessuna riserva nuova: nel ramo «inviata», se l'operatore cancella il testo, il CRM conta come mandato un messaggio mai partito. La nota lo dice onestamente; serve un doppio guasto del DB; nessun doppio invio.
-- `modules/crm/invio.py:712` — `finita = True` e «lista #N chiusa».
-  - Esito **ok**. Mutanti uccisi: finita non messa, «chiusa» non detto.
-- `modules/crm/invio.py:839` e `modules/crm/invio.py:822` — controllo della prova sul numero normalizzato di GAS_CRM_NUMERO_PROVA, con `from None`.
-  - Esito **ok**. Mutanti uccisi: controllo tolto, numero non normalizzato, controllo anche a invio spento, controllo anche con lo stop acceso, numero non valido trattato come vuoto.
-  - Sonda della CLI con invio acceso: senza numero → errore che nomina la variabile; «abc» → errore che nomina la variabile; «3331234567» contro «+39 333 1234567» → combaciano. Contesto: `modules/crm/__main__.py:627` normalizza `--telefono` allo stesso modo.
-- `reports/crm/guida.md:64` («Caso raro: … segui quello che dice la riga») e `reports/crm/guida.md:154` (riga della tabella GAS_CRM_NUMERO_PROVA) — esito **ok**.
-- Contesto, non nel diff: `modules/crm/store.py:1564` (annulla_lista non tocca le righe, quindi il ripristino non fallisce per un «Non va bene») e `modules/crm/store.py:80` (inviata → da_approvare non è una transizione ammessa).
+**Test e mutanti**
+- «trascrizion»: 7 passati.
+- tests/test_unit_voice_server.py intera: 362 passati, 0 falliti.
+- Mutanti chiesti: 3 su 3 uccisi.
 
-### Mutanti
-22 in tutto, su una copia dell'indice in /tmp/claude-0/s/489192101350/scratchpad/copia1100: 19 uccisi, 3 vivi.
-- M6: viene tolto solo BOZZA_DA_CANCELLARE; BOZZA_FORSE non è provato.
-- M17: «lista non chiusa» non detto.
-- M21: niente taglio a 300; equivalente.
+**Rischi esclusi**
+- Permessi e umask reali sul Mac, e un `.gas_voce` già esistente lì con un proprietario diverso: non verificabili da qui.
+- Comportamento dove O_NOFOLLOW manca (getattr restituisce 0): solo Windows, non provato.
 
-### Riserve (tutte COSMETICHE)
-- **R-1100CRM-1 COSMETICA** (forma):
-  - la docstring di ripristina_non_inviata è ancora a 128 colonne (`modules/crm/store.py:1368`): R-1099CRM-2 era dichiarata chiusa con «docstring a capo», ma questa riga non è cambiata;
-  - la docstring del modulo è a 115 colonne (`modules/crm/invio.py:12`);
-  - la docstring di `tests/test_unit_crm.py:6044` dice ancora «(STOP, «Non va bene»)», ma «Non va bene» non cambia lo stato della proposta;
-  - nella nota del ramo «altro stato» «Invio NON premuto» compare due volte (inizio e motivo).
-- **R-1100CRM-2 COSMETICA**:
-  - M6 e M17 vivi (mancano due test su rami rari);
-  - ipotesi non verificata: un errore AppleScript senza testo potrebbe lasciare `messaggio` non definita, e il gestore stesso fallirebbe (-2753) fuori dai try. Finirebbe in «incerto», cioè la proposta resta «inviata» anche se Invio non è stato premuto: direzione sicura, quasi impossibile (tutti gli errori lanciati hanno un testo);
-  - in `_nota_non_ripristinata` la lettura fallita non è loggata; il fatto arriva comunque nel log dentro la nota.
+**Memoria: NON committata, serve un tuo passo.** Ho aggiunto nel worktree, in /tmp/claude-0/-home-user-Gas/bbb95bff-21f7-5fb1-9612-e74ec6e464ca/scratchpad/wttra/.claude/agents/memoria_revisore.md, la riga #1061-S con la sua lezione, presa dal commit 04028de4, e la riga #1064-S. Il file è modificato ma non staged. Quando ho lanciato `bash scripts/commit_memoria_revisore.sh` dentro wttra, l'hook del gate di review ha bloccato il comando: il diff staged del motore è ancora senza `.claude/.review_ok`. Non ho creato io il marcatore. Dopo `bash scripts/segna_review_ok.sh` rilancia dentro wttra:
+```
+bash scripts/commit_memoria_revisore.sh
+```
+In alternativa la memoria entra nel commit della fetta. Il commit 04028de4 fatto per errore in /home/user/Gas, sul branch claude/voce-sessione-basse2, resta lì.
 
-### Rischio escluso
-Non ho eseguito né compilato lo script AppleScript su macOS: nel container non c'è osascript, e non ho lanciato comandi sul Mac per non far comparire all'operatore altre richieste di permesso. La compilazione con `osacompile` (script dell'invio e del permesso) e la lettura di HIDIdleTime le dichiara l'agente; io non le ho verificate. Non verificati neanche il contenuto di `messaggio` per un errore senza testo e il comportamento reale di WhatsApp. Ho lanciato solo i test CRM, non la suite completa: il diff tocca solo modules/crm e il suo test.
+Commit 70c71b8d (`modules/voice/server.py`, test): review #1065-S, verdetto integrale:
 
-### Memoria
-Ho aggiunto la riga contatore #1100-CRM e una lezione: rimisurare con awk la riga citata nelle riserve di forma dichiarate chiuse. File: /home/user/Gas/.claude/agents/memoria_revisore.md. Commit d43eb9b7 con `scripts/commit_memoria_revisore.sh`: contiene solo quel file, i 4 file staged sono intatti e l'hash è invariato.
+## VERDETTO: APPROVATO CON RISERVE
 
-Per il gate: dopo questo verdetto, `bash scripts/segna_review_ok.sh` sul diff con sha256 fdbb5aa0…; le riserve R-1100CRM-1 e -2 (COSMETICHE) vanno tracciate in reports/stato_progetto.md.
+Review #1065-S (PR #556, worktree /tmp/claude-0/-home-user-Gas/bbb95bff-21f7-5fb1-9612-e74ec6e464ca/scratchpad/wttra). Il diff staged è identico a dtra3.diff: 3 file, +98/−41, sopra 08bdaf9f. La V-1 MEDIA del bot è chiusa. Il delta non tocca history, run_turn, cap delle iterazioni né il gate. Nessun antipattern del Wall of Shame.
+
+**Elementi del diff esaminati**
+- `modules/voice/server.py:123` — `percorso_trascrizioni()` restituisce `Path.home() / ".gas_trascrizioni/trascrizioni.log"`. Sul Mac la root è ~/Gas e il file sta in ~/.gas_trascrizioni, cioè accanto alla root e non dentro. Il server voce gira come LaunchAgent dell'utente, quindi HOME è quello dell'operatore. Esito: **ok**
+- `modules/voice/server.py:145` — guardia `percorso.resolve().is_relative_to(Path(root).resolve())`, controllata prima di mkdir. Ho provato con una sonda:
+  - ~/.gas_trascrizioni come symlink verso una cartella dentro la root → False, nella root non viene scritto nulla;
+  - HOME come symlink alla root → False.
+  - I mutanti «sotto la root» (con e senza guardia) e «senza guardia» vengono uccisi.
+  - Esito: **riserva** R-1065S-1, sotto.
+- `tests/test_unit_voice_server.py` — il test `test_trascrizioni_fuori_dalla_cartella_di_gas` crea il kernel con GasKernel.__new__ impostando solo root. Funziona perché `gas.py:3019` (contesto) nega per confinamento prima di arrivare alla denylist, e restituisce None senza toccare altri attributi. Esito: **ok**
+
+**Altri percorsi verso $HOME (contesto, file non toccati)**
+- read_file, leggi_righe, elenca_cartella, cerca_testo e conta_file passano tutti dallo stesso controllo, `gas.py:3657` (_risolvi_lettura → _safe_path).
+- Le visite di cartella non seguono i symlink: `gas.py:3791` usa `is_dir(follow_symlinks=False)`.
+- run_command ha `SHELL_ALLOWLIST` vuota (`gas.py:3150`, non offerto al modello), e comunque `gas.py:3230` passa ogni argomento, dopo expanduser, da _safe_path.
+- ricorda legge solo i DB della memoria.
+- Nessun glob, rglob o Path.home negli strumenti esposti al modello.
+
+**Riserve**
+- **R-1065S-1 BASSA**: il mutante «guardia senza resolve()» sopravvive, 16 test su 16 verdi. Manca un test col symlink ~/.gas_trascrizioni → dentro la root. Il codice è giusto, il test no.
+- **R-1065S-2 COSMETICA**: con root None la guardia salta. I tre chiamanti passano sempre kernel.root, quindi oggi non succede.
+
+**Test**: «trascrizion» 16 su 16; tests/test_unit_voice_server.py intera 371 passati, 0 falliti. Mutanti eseguiti su copie temporanee in cartelle mktemp, poi cancellate; il worktree non è stato toccato.
+
+**Rischi esclusi**
+- HOME reale del LaunchAgent e permessi sul Mac: non verificabili da qui.
+- Gara tra il controllo della guardia e un symlink piantato dopo (TOCTOU): richiede lo stesso utente, quindi non provata.
+- Lettura del file da parte di altri processi locali dell'utente fuori da Gas: fuori dal modello di minaccia.
+
+Memoria aggiornata e committata dentro wttra: riga #1065-S più una lezione, commit fb5efea1. Questa volta il commit è passato. Restano staged i 3 file della fetta, che non ho toccato.
+
+Commit beefc24c (`modules/voice/server.py`, test, LEGGIMI): review #1068-S, verdetto integrale:
+
+## VERDETTO: APPROVATO CON RISERVE
+
+Review #1068-S (PR #556, worktree /tmp/claude-0/-home-user-Gas/bbb95bff-21f7-5fb1-9612-e74ec6e464ca/scratchpad/wttra). Il diff staged è identico a dtra4.diff: 4 file, +53/−4, sopra 3c5b58b0. Il diff non tocca history, run_turn, cap delle iterazioni né gate, e non simula output dei tool.
+
+**Elementi del diff esaminati**
+- `modules/voice/server.py:165` — i caratteri non stampabili diventano spazi, prima della join e del tetto. Rischio: perdere accenti o caratteri tipografici. Ho provato `isprintable()`: tiene àèé, ÀÉ, «», “”, €, ñ, ß ed emoji. Trasforma in spazio solo NBSP e U+200B, il che è innocuo. Il mutante «niente sanificazione» viene ucciso. Esito: **ok**
+- `modules/voice/server.py:173` — aggiunto O_NONBLOCK ai flag. Su un file regolare Linux e macOS lo ignorano in scrittura, quindi nessun cambio. Su un FIFO senza lettore l'apertura dà ENXIO → OSError → False. Il mutante «niente O_NONBLOCK» viene ucciso, perché il test fa scadere il thread. Esito: **ok**
+- `modules/voice/server.py:176` — controllo fstat S_ISREG. Ho provato con una sonda un FIFO con un lettore aperto: il controllo rifiuta (False) e il lettore non riceve nulla. Il mutante «niente S_ISREG» però sopravvive (vedi R-1068S-1). Esito: **riserva**
+- `tests/test_unit_voice_server.py:4989` — test FIFO e caratteri di controllo, più `tests/test_unit_voice_server.py:5011`, test dal server con HOME dentro la root. Esito: **ok**
+- `scripts/voce/LEGGIMI.md:196` e la lista delle variabili d'ambiente in `modules/voice/server.py:48` — dicono che spegnere l'interruttore non cancella il file e danno `rm -r ~/.gas_trascrizioni`, coerente col codice. Esito: **ok**
+
+**Riserve**
+- **R-1068S-1 BASSA**: il mutante «niente S_ISREG» sopravvive, 18 test su 18 verdi. Il test FIFO non ha un lettore, quindi l'apertura fallisce prima di arrivare al controllo. Basterebbe aprire il FIFO in lettura (`O_RDONLY|O_NONBLOCK`) prima della chiamata e verificare False e lettura vuota.
+- **COSMETICA**: `import stat as _stat` dentro la funzione invece che in testa al modulo.
+
+**Test e mutanti**: «trascrizion» 18 su 18. Mutanti eseguiti su copie mktemp poi cancellate, mai nel worktree. Non ho rilanciato l'intera tests/test_unit_voice_server.py: questo giro tocca solo la funzione e due test nuovi, e l'ultimo giro completo (#1065-S) aveva dato 371/0.
+
+**Rischi esclusi**
+- Comportamento reale su macOS: verificato solo su Linux. O_NONBLOCK sui file regolari e ENXIO sul FIFO senza lettore sono POSIX, ma non li ho provati sul Mac.
+- Device node al posto del file: crearlo richiede privilegi, quindi non provato.
+
+Memoria aggiornata e committata dentro wttra: riga #1068-S più una lezione, commit 63dda322. I 4 file della fetta restano staged e non li ho toccati.
+
+Commit d858850f (`tests/conftest.py`, test, LEGGIMI): review #1071-S, verdetto integrale:
+
+## VERDETTO: APPROVATO
+
+Review #1071-S (PR #556, worktree /tmp/claude-0/-home-user-Gas/bbb95bff-21f7-5fb1-9612-e74ec6e464ca/scratchpad/wttra). Il diff staged è identico a dtra5.diff: 4 file, +17/−4, sopra fa6743de. La V-1 MEDIA della verifica esterna su 5b74d462 è chiusa, e ho provato che il rischio era reale. Il diff non tocca il motore runtime: nessun effetto su history, run_turn o guardrail.
+
+**Elementi del diff esaminati**
+- `tests/conftest.py:47` — `monkeypatch.delenv("GAS_VOCE_LOG_TRASCRIZIONE")` nell'autouse `_tetto_voce_isolato`. Il conftest è quello della radice dei test, quindi vale per tutte le suite. Rischio: che un `.env` riaccenda la variabile durante un test. Non succede: `tests/conftest.py:11` (contesto) imposta già `GAS_NO_DOTENV=1`, che spegne sia `_carica_dotenv` sia `_carica_env` del server voce (`modules/voice/server.py:2163`, contesto). Esito: **ok**
+- `tests/test_unit_voice_server.py:5021` — il nuovo test verifica che la variabile non ci sia dentro i test. Il mutante «togli il delenv», eseguito su un export separato, lo fa diventare rosso. Esito: **ok**
+- Ordine delle fixture: gli autouse si istanziano prima del corpo del test. Gli 11 test delle trascrizioni (da `tests/test_unit_voice_server.py:4873` a `tests/test_unit_voice_server.py:5011`) chiamano tutti `monkeypatch.setenv("GAS_VOCE_LOG_TRASCRIZIONE", …)` nel proprio corpo, quindi dopo il delenv. Fa eccezione `test_trascrizioni_spente_di_default`, che si appoggia apposta allo spegnimento. La fixture `casa` cambia solo HOME. Esito: **ok**
+- `scripts/voce/LEGGIMI.md:215` — «Nessun audio delle richieste viene salvato» più il rimando all'interruttore, coerente col codice. Esito: **ok**
+
+**Prova richiesta**: export dell'indice (`git checkout-index`) in una cartella temporanea, con HOME finta, `GAS_VOCE_LOG_TRASCRIZIONE=1` esportata e in più un `.env` che la accende.
+- tests/test_unit_voice_server.py + tests/test_unit_telegram_voce.py: 605 passati, 0 falliti.
+- Nella HOME finta non è stato scritto nessun trascrizioni.log; ci sono solo .config e .local.
+
+**Mutante «togli il delenv»**, sullo stesso tipo di export: 1 test rosso (quello nuovo) e 57 righe di frasi di prova scritte in `~/.gas_trascrizioni/trascrizioni.log` della HOME finta. Senza la correzione il file vero dell'operatore si sarebbe davvero riempito: mutante ucciso. Export cancellato, worktree mai toccato.
+
+**Rischi esclusi**
+- Suite fuori da tests/ (non ce ne sono di note) o test lanciati con un conftest diverso: non verificato.
+- Esecuzione reale sul Mac con lo `~/.zshrc` dell'operatore: non riproducibile qui. La prova l'ho fatta simulando l'export in ambiente.
+
+Nessuna riserva nuova. Restano tracciate R-1068S-1 BASSA e le COSMETICHE nella riga di reports/stato_progetto.md.
+
+Memoria committata dentro wttra (nessun merge in corso): riga #1071-S più una lezione, commit 8505f2f4. I 4 file della fetta restano staged e non li ho toccati.
+
+Merge fa6743de (main con #554, codice CRM): review di merge #1070-S (una per #542, #555, #556), verdetto integrale:
+
+## VERDETTO: APPROVATO
+
+Review #1070-S: merge staged di origin/main c22b2f40 (#554, invio del CRM) in tre rami voce. Base comune 2fa5eee3. Gli head sono: wttra (#556) 5b74d462, wtasc (#555) 62d12095, wtv1 (#542) 117305f1. In tutti e tre i worktree `git ls-files -u` è vuoto e non ci sono marcatori di conflitto.
+
+**Cosa arriva da main e con cosa si tocca (1)**
+- Dalla base, main cambia solo questi file: .gitignore, modules/crm/*, tests/test_unit_crm.py, reports/crm/*, report e memoria. Non tocca gas.py, modules/voice, clients, brains né i test della voce. I rami non toccano modules/crm. Quindi i file modificati dalle due parti non si sovrappongono.
+- In tutti e tre i worktree il codice CRM nell'indice (`__main__`, invio, messaggi, motore, store), il suo test e reports/crm/* sono blob identici a MERGE_HEAD.
+- `.gitignore` aggiunge solo `.gas_crm_invio*`. Le voci `.gas_voce/`, `.gas_voce_buongiorno*` e `.gas_voce_uso.json*` restano intatte. Le trascrizioni di #556 vanno in `~/.gas_trascrizioni/`, fuori dal repo.
+- `messaggi.componi` cambia firma (si aggiunge `modello_di`), ma l'unico chiamante è modules/crm/motore.py, che arriva anch'esso da main. In gas.py c'è solo un `_componi` locale, non collegato. gas.py importa dal CRM solo `percorso_db`, `CRMStore`, `ErroreCRM`, `identita_clienti` e `agente`, e nessuno di questi viene tolto.
+
+**Citazioni per worktree**
+
+wtv1 (#542):
+- gas.py:1603 — `e_si_al_via`, che riconosce il «sì» al «Vado?». Rischio esaminato: un helper condiviso modificato da main. Main non tocca gas.py, kernel 1453/0 — ok.
+- gas.py:2787 — `annulla_via`, che azzera lo stato del via. Rischio esaminato: un'interazione con i tool CRM del kernel. Nessuna (righe 2201-2208 invariate rispetto a HEAD) — ok.
+- modules/voice/server.py:217 — `chiede_avanzamento`. Rischio esaminato: il server cambiato dal merge. Il file è uguale a HEAD — ok.
+- modules/voice/server.py:487 — `testo_tts_col_vado`. Rischio esaminato: lo stesso. voice_server + crm 701 passati — ok.
+
+wttra (#556):
+- modules/voice/server.py:127 — `percorso_trascrizioni`, in `~/.gas_trascrizioni`. Rischio esaminato: il .gitignore di main che riguarda `.gas_voce` o le trascrizioni. Il percorso è fuori dal repo e le voci `.gas_voce` sono intatte — ok.
+- modules/voice/server.py:139 — `scrivi_trascrizione`, chiamata alle righe 1900, 1913 e 1935. Rischio esaminato: il server cambiato dal merge. Il file è uguale a HEAD, 689 passati — ok.
+
+wtasc (#555):
+- clients/voice/ascolto.py:259 — `MUTO_ATTESA_MAX_S`. Rischio esaminato: un'interazione col CRM. Nessuna, il client non importa nulla dal CRM — ok.
+- clients/voice/ascolto.py:801 — `_motivo_perso`. Rischio esaminato: il file cambiato dal merge. Il file è uguale a HEAD, voce_ascolto + crm 775 passati — ok.
+
+**Report risolti (2)**
+- Stato: l'indice è uguale a main più la riga del proprio ramo. In wtv1 c'è in più la riga «Priorità V1-V5», che sta in HEAD e non in base né in main. Non si perde nessuna riga di HEAD né di main. Le 4 righe di base che mancano le ha tolte main stesso.
+- Memoria e bacheca: nessuna riga persa né da HEAD né da main.
+- Log di sessione (handoff, ultimo_report, diff_sessione): uguali a HEAD, come deciso.
+
+**Test**, sull'export dell'indice (checkout-index), uno dopo l'altro:
+- wtv1: test_unit_kernel 1453 PASS, 0 FAIL; voice_server + crm 701 passati.
+- wttra: voice_server + crm 689 passati.
+- wtasc: voce_ascolto + crm 775 passati.
+
+**Cosa non ho verificato**: il comportamento sul Mac (LaunchAgent della voce e invio reale del CRM con WhatsApp) e la CI a merge concluso. Il primo non è riproducibile qui; la seconda arriva solo dopo il commit. Non ho rifatto la review del contenuto di #554, che ha avuto già la sua review su main: ho controllato solo che arrivi identico.
+
+**Memoria**: riga `#1070-S` aggiunta in coda a /tmp/claude-0/-home-user-Gas/bbb95bff-21f7-5fb1-9612-e74ec6e464ca/scratchpad/wtasc/.claude/agents/memoria_revisore.md. Non è in staging (lo stato è MM) e non ho committato nulla. Nessuna lezione nuova.
+
+Gli export usati per i test sono in /tmp/claude-0/-home-user-Gas/bbb95bff-21f7-5fb1-9612-e74ec6e464ca/scratchpad/exp1070_wtv1, /tmp/claude-0/-home-user-Gas/bbb95bff-21f7-5fb1-9612-e74ec6e464ca/scratchpad/exp1070_wttra e /tmp/claude-0/-home-user-Gas/bbb95bff-21f7-5fb1-9612-e74ec6e464ca/scratchpad/exp1070_wtasc.
 
 ## §5 DELTA TEST DEL MOTORE
 
-- `tests/test_unit_crm.py`: 316 → 321 passati (5 nuovi, 3 aggiornati; canale WhatsApp sempre finto). Il file intero passa anche con le variabili dell'invio esportate, compresa `GAS_CRM_NUMERO_PROVA`.
-- `tests/test_unit_kernel.py` (nessuna modifica, lanciato per controllo): vedi `reports/ultimo_report.md`.
-- Nessuna modifica a `gas.py`.
+- `tests/test_unit_voice_server.py`: 373 passed dopo beefc24c (18 test «trascrizion»); 371 prima; voice_server + telegram_voce 602 passed dopo 70c71b8d; prima 362 passed; voice_server + telegram_voce 592 passed prima delle correzioni di #1064-S.
+- Dopo d858850f (prova del revisore #1071-S su export dell'indice, HOME finta, variabile accesa e `.env` che la accende): voice_server + telegram_voce 605 passed, nessun file di trascrizioni scritto; mutante «togli il delenv» ucciso.
+- Mutanti del revisore: #1061-S 5 su 5, #1064-S 3 su 3, #1071-S 1 su 1.
 
 ## §6 STATO CI
 
-Run sul branch alla scrittura (`gh api actions/runs?branch=claude/nifty-galileo-3k7kbm`, le ultime 3):
-
-```
-51632519006 CI c22b2f40 completed success
-51627583575 verifica-bot eccfbe8f completed success
-51627580770 CI eccfbe8f completed success
-```
-
-c22b2f40 è la base della sessione (main dopo la #554, branch ripartito da lì): CI success.
-Check-runs su eccfbe8f (testa della #554 al merge): `unit-suite`, `handoff-check`, `verifica-bot` success (bot APPROVATO CON RISERVE, pullrequestreview-6498920651).
-
-Mappatura dei commit:
-- 8c972bcd, 7045b78c, d43eb9b7 (memoria del revisore), 1653d18a (codice): nessuna run su questi SHA (la run del push testerà solo la testa, cioè il commit di fine-task che contiene questo handoff).
-- Commit di fine-task (questo handoff): run non ancora disponibile alla scrittura dell'handoff.
+Su 08bdaf9f: handoff-check success; verifica-bot failure (BOCCIATO: V-1 MEDIA, file delle trascrizioni leggibile dagli strumenti di Gas) → 70c71b8d. Sul nuovo head la CI riparte col push di fine-task. Su 3c5b58b0: unit-suite, handoff-check, verifica-bot success (bot APPROVATO CON RISERVE, solo BASSA/COSMETICA); verifica esterna (https://github.com/Gasss23/Gas/pull/556#issuecomment-8040288472) APPROVATO CON RISERVE, nessuna ALTA/MEDIA; le loro note chiuse in beefc24c. Poi main è avanzato con la #554 (codice CRM): merge fa6743de con review di merge #1070-S APPROVATO. Verifica esterna su 5b74d462 (https://github.com/Gasss23/Gas/pull/556#issuecomment-8041284674): APPROVATO CON RISERVE con V-1 MEDIA (le suite potevano scrivere nel file vero con la variabile accesa nella shell), chiusa in d858850f (review #1071-S APPROVATO). Sul nuovo head la CI riparte col push di fine-task.
 
 ## §7 RISERVE APERTE
 
-- Bot sulla #554 su eccfbe8f (pullrequestreview-6498920651): V-1 BASSA e V-2 COSMETICA chiuse in questa PR.
-- Quarta verifica esterna sulla #554 su eccfbe8f (https://github.com/Gasss23/Gas/pull/554#issuecomment-8040711997): V-1 BASSA e V-2 COSMETICA chiuse in questa PR; il nome con cui System Events vede WhatsApp (possibile carattere invisibile U+200E) resta da controllare alla prima prova (direzione sicura: Invio non parte).
-- Revisore: R-1095CRM-1, R-1096CRM-3 (parte di sostanza), R-1098CRM-1 BASSA e R-1098CRM-2 COSMETICA chiuse in questa PR; R-1099CRM-1 chiusa prima di #1100-CRM (R-1099CRM-2 in parte: una docstring resta lunga, ripresa in R-1100CRM-1). Aperte, COSMETICHE: R-1100CRM-1 (forma: docstring lunghe, una docstring di test che cita il «Non va bene», «Invio NON premuto» ripetuto) e R-1100CRM-2 (due rami rari senza test, errore AppleScript senza testo: direzione sicura, lettura fallita non loggata a parte), tracciate in `reports/stato_progetto.md`.
-- Limite dichiarato: comportamento reale di WhatsApp per Mac, AppleScript e `caffeinate` non provato; lo script di Invio e quello del permesso compilano sul Mac (`osacompile`, 24-12 sera, solo compilati) ma non sono mai stati eseguiti.
-- Nota sull'handoff della #554 (già su main): i verdetti #1090…#1093-CRM vi comparivano due volte (incollati di nuovo dal costruttore). Questo handoff lo sostituisce; la storia sta in git.
-- Restano quelle nello stato (V-1 BASSA della #550 in attesa della PR di CLAUDE.md, R-1068CRM-1, R-1069CRM-1/2, V-1 BASSA e V-3 COSMETICA del bot sulla #533, V-2 COSMETICA della #493: stato oltre le 100 righe).
+- R-1064S-1 BASSA: una `.gas_voce` che fosse essa stessa un symlink verrebbe seguita (serve un attaccante con lo stesso utente).
+- Non verificato sul Mac (permessi e umask reali).
+- R-1065S-1 BASSA: manca il test del symlink ~/.gas_trascrizioni → dentro la root (il codice lo gestisce).
+- R-1065S-2 COSMETICA: con root None la guardia salta (i chiamanti passano sempre kernel.root).
+- R-1068S-1 BASSA: il controllo «solo file regolare» non ha un test col lettore del FIFO aperto.
+- COSMETICHE: ordine del codice nel modulo, `import stat` nella funzione, copia .1 a 644 se il file esisteva già largo.
