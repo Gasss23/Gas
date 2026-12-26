@@ -19,14 +19,18 @@ Review:
 - #1114-G: APPROVATO CON RISERVE, tre basse e una cosmetica. Corrette.
 - #1116-G: APPROVATO CON RISERVE. Una MEDIA: sul Mac una cartella `.GIT` maiuscola faceva sparire file nuovi. Corretta.
 - #1117-G: APPROVATO CON RISERVE, una cosmetica.
+- #1118-G: APPROVATO CON RISERVE. Una MEDIA: il `git` di Apple può scrivere avvisi innocui a ogni comando, e ogni lavoro sarebbe stato rifiutato. Corretta.
+- #1119-G: APPROVATO CON RISERVE, una cosmetica.
 
 Verifica esterna su 0a4f4f38 (https://github.com/Gasss23/Gas/pull/562#issuecomment-8086573718): **APPROVATO CON RISERVE**, due MEDIE. V-1: da dentro la gabbia si poteva falsificare la base del confronto e nascondere modifiche; ora la base la manda Gas. V-2: test instabile, CI rossa; la causa era nel codice (data del segno di arresto), corretta anche nella #561.
 
+Secondo giro su bb6fe6db (https://github.com/Gasss23/Gas/pull/562#issuecomment-8087536672): **APPROVATO CON RISERVE**, una MEDIA: una cartella che la raccolta non riesce ad aprire faceva sparire modifiche senza dirlo; ora la raccolta si ferma e dice perché. Il codice dopo questa correzione non ha ancora una verifica esterna sua: si rifà comunque quando la PR viene riallineata a main.
+
 Test:
-- `tests/test_unit_gabbia_lavoro.py`: 173 passed, da root e da utente normale. Prima: 105 passed.
+- `tests/test_unit_gabbia_lavoro.py`: 182 passed, 1 skipped da root (il test saltato gira da utente normale), da root e da utente normale. Prima: 106 passed.
 - `tests/test_unit_gabbia.py`: 142 passed, 2 skipped.
 - Kernel: 1445 PASS, 0 FAIL.
-- Insieme largo (gabbia, lavoro, proxy, cancello, telegram, manutenzione, sottofondo, claude_cli): 2099 passed, 2 skipped.
+- Insieme largo (gabbia, lavoro, proxy, cancello, telegram, manutenzione, sottofondo, claude_cli): 2108 passed, 3 skipped.
 
 ## Anomalie
 

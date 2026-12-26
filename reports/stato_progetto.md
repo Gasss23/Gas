@@ -170,13 +170,14 @@
   - le modifiche di un lavoro chiesto da Telegram arrivano come file allegato, con l'elenco dei file letto da Gas e avvisi per caratteri invisibili e file binari;
   - finestra del Terminale chiusa e spegnimento valgono come `ferma`; `ferma` vede anche un lavoro rimasto senza chi lo segue; «/sblocca» solo da solo;
   - la base del confronto la manda Gas: chi lavora nella gabbia non può più far sparire modifiche; i file nuovi esclusi da `.gitignore` sono contati nel messaggio;
-  - review #1109-G (due MEDIE, corrette), #1112-G, #1113-G, #1114-G, #1116-G (una MEDIA, corretta) e #1117-G APPROVATO CON RISERVE;
-  - verifica esterna su 0a4f4f38 (issuecomment-8086573718) APPROVATO CON RISERVE: V-1 MEDIA (base falsificabile) e V-2 MEDIA (test instabile, CI rossa), corrette in 1330db70.
+  - review #1109-G (due MEDIE, corrette), #1112-G, #1113-G, #1114-G, #1116-G (una MEDIA, corretta), #1117-G, #1118-G (una MEDIA, corretta) e #1119-G APPROVATO CON RISERVE;
+  - verifica esterna su 0a4f4f38 (issuecomment-8086573718) APPROVATO CON RISERVE: V-1 MEDIA (base falsificabile) e V-2 MEDIA (test instabile, CI rossa), corrette in 1330db70. Secondo giro su bb6fe6db (issuecomment-8087536672) APPROVATO CON RISERVE: V-1 MEDIA (una cartella che non si apre faceva sparire modifiche in silenzio), corretta in 5ed98b27; la verifica esterna si rifà dopo il riallineamento a main.
 
   Restano:
   - «fermati» a voce, da assegnare perché tocca `modules/voice/`;
-  - R-1117G-1 COSMETICA: con soli file nuovi in cache o ambienti Python il messaggio dice «Nessuna modifica salvata»;
-  - da provare sul Mac: un lavoro che crea una cartella con dentro `.GIT` e un file; il file deve comparire nell'elenco.
+  - R-1117G-1 e R-1119G-1 COSMETICHE (messaggio con soli file in cache; tre difese senza test);
+  - V-3 COSMETICA della verifica esterna: tetto al 20% della decisione 4, oggi 25% (#442): fetta 7 della proposta, da confermare;
+  - da provare sul Mac: un lavoro semplice; una cartella con dentro `.GIT` e un file (deve comparire nell'elenco); una cartella chiusa con `chflags uchg` o con una regola di accesso (la raccolta si deve fermare e dire perché).
 - **#542**: aperta su GitHub (verificato via API il 22-12), di un'altra chat; dettagli nel suo ramo. #534, #543, #545 e #546 mergiate (vedi «Su main»).
 - **#413** (codex) sito TradeGasFX, solo documenti, ferma da novembre.
 
