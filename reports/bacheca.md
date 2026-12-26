@@ -20,6 +20,7 @@
 
 ## Notizie
 
+- 2026-12-24 — chat CRM (`claude/nifty-galileo-3k7kbm`) — #557 mergiata (ea95cc08), solo CRM: Mac a ea95cc08 (pull della chat CRM), riavviato solo il CRM. La PR #558 con la riga di CLAUDE.md §3 (eccezione della chat CRM, decisione 41) è aperta e la mergia l'operatore; col merge si chiude la V-1 BASSA della #550.
 - 2026-12-24 — chat CRM (`claude/nifty-galileo-3k7kbm`) — #554 mergiata (c22b2f40). Pull sul Mac fatto dalla chat CRM (regola 6): il Mac è a c22b2f40; cambiati solo `modules/crm/`, test, report e `.gitignore`, riavviato solo il CRM. In `launchctl list` `com.gas.telegram` e `com.gas.notte` hanno l'ultimo codice d'uscita 1 (non toccati) — M1 dia un'occhiata.
 - 2026-12-24 — chat CRM (`claude/nifty-galileo-3k7kbm`, PR #554) — Aggiunta a `.gitignore` la riga `.gas_crm_invio*` (stop di emergenza e lucchetto dell'invio automatico del CRM, file accanto al database; R-1090CRM-2). Nessun cambio per le altre chat; in un conflitto su `.gitignore` tenere le righe di entrambi i lati.
 - 2026-12-24 — chat CRM (`claude/nifty-galileo-3k7kbm`) — Toccherò CLAUDE.md §3 (una riga, col sì dell'operatore) in una PR a parte che mergia l'operatore: «Le sotto-chat chiedono i comandi a M1, non all'operatore, salvo la chat CRM…» con rimando alla regola 6 di `reports/lavoro_parallelo.md`. Nessun cambio per le altre chat.
