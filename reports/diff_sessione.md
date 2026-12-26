@@ -1,17 +1,12 @@
-# Diff di sessione — 2026-12-26 — comandi sul Mac, fetta 3 (PR #561)
+# Diff di sessione — 2026-12-26 — comandi sul Mac, fetta 4 (PR #562)
 
-File toccati da questa fetta (il ramo contiene anche la #544 e la #560, su cui è costruita):
+File toccati da questa fetta (il ramo contiene anche #544, #560 e #561, su cui è costruita):
 
-- `modules/gabbia/lavoro.py` (nuovo): un lavoro di sviluppo nella gabbia, dalla copia al diff; arresto, conto dei token, pulizia.
-- `modules/gabbia/__init__.py`: tre riserve basse della sonda (#1105-G).
-- `gas.py`: comandi `lavora`, `ferma`, `blocca` e `sblocca` dal terminale, Ctrl-C come `ferma`; `.gas_gabbia` negata al modello.
-- `modules/gate/gate.py`: `.gas_gabbia` al livello 3 del cancello.
-- `modules/telegram/bot.py`: `/lavora`, `/blocca`, `/sblocca`; `/ferma` ferma anche il lavoro nella gabbia.
-- `scripts/gabbia/LEGGIMI.md`: token, uso, arresto.
-- `.github/workflows/ci.yml`: la suite della gabbia comprende il file nuovo.
-- `.gitignore`: `.gas_gabbia/`.
-- `tests/test_unit_gabbia_lavoro.py` (nuovo), `tests/test_unit_gabbia.py`, `tests/test_unit_gate.py`: test.
-- `reports/proposta_comandi_mac.md`: §4 (file STOP, `/ferma` e `/blocca`), §7 e §8 (token).
+- `modules/gabbia/lavoro.py`: elenco dei file e avvisi letti dal diff, attributi della copia ignorati, motivi veri quando la raccolta fallisce, `ferma` anche per un lavoro rimasto senza chi lo segue.
+- `modules/telegram/bot.py`: `invia_documento`; `/ferma` riporta la risposta della gabbia; `/sblocca` solo da solo.
+- `gas.py`: allegato con le modifiche, confrontato con l'impronta; Ctrl-C, finestra chiusa e spegnimento come `ferma`.
+- `scripts/gabbia/LEGGIMI.md`, `reports/proposta_comandi_mac.md`: uso e stato della fetta.
+- `tests/test_unit_gabbia_lavoro.py`, `tests/test_unit_telegram_voce.py`: test.
 - `reports/stato_progetto.md`, `reports/roadmap.md`: stato della fetta.
 - `.claude/agents/memoria_revisore.md`: righe delle review della fetta.
 - `reports/ultimo_report.md`, `reports/handoff.md`, `reports/diff_sessione.md`: report di fine task.

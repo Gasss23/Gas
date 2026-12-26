@@ -1,38 +1,30 @@
-# Ultimo report — 2026-12-26 — comandi sul Mac, fetta 3: Gas lavora sul proprio codice nella gabbia (PR #561)
+# Ultimo report — 2026-12-26 — comandi sul Mac, fetta 4: le modifiche fatte da Gas arrivano su Telegram (PR #562)
 
 ## DECISIONI UMANE RICHIESTE
 
-1. Merge della PR #561, dopo la #544 e la #560 su cui è costruita. Fetta di sicurezza che tocca `scripts/` e `.github/`: `verifica-bot` sarà neutral, quindi decide l'operatore (CLAUDE.md §10), dopo il secondo passaggio di M1.
-2. Tetto di un lavoro. Il conto usa il tetto di oggi del cervello forte (`GAS_CLAUDE_CLI_TETTO_USD`, 5,75 $ equivalenti se non impostato). Un lavoro medio ne usa circa 2,3 (stima del revisore: 60 richieste con 60.000 token riletti ciascuna): in un giorno ce ne stanno due, poi il forte si ferma anche per la chat fino al giorno dopo. Raccomandazione: alzarlo quando si accende la gabbia, partendo dal 20% settimanale della decisione 4 calcolato sull'uso vero.
-3. Il token di Claude per la gabbia lo crea l'operatore (passi in `scripts/gabbia/LEGGIMI.md`). Prima va guardato nelle impostazioni dell'account come si revoca un singolo token: la documentazione ufficiale non lo dice.
+1. Merge della PR #562, dopo #544, #560 e #561 su cui è costruita. Fetta di sicurezza che tocca `scripts/`: `verifica-bot` sarà neutral, quindi decide l'operatore (CLAUDE.md §10), dopo il secondo passaggio di M1.
+2. «Fermati» a voce (decisione 5): tocca `modules/voice/`, zona della chat Voce. M1 deve assegnarlo a quella chat o autorizzare questa.
 
 ## Esito
 
-- **Lavoro nella gabbia** (decisione 9, strada B): `FATTA`. `/lavora <compito>` da Telegram, o `python3 gas.py lavora` dal terminale: Gas fa una copia del proprio codice, ci lancia dentro `claude -p` come utente separato e alla fine salva le modifiche sul Mac con la loro impronta. Il codice vero non cambia e niente esce dal Mac.
-- **Arresto** (decisione 5): `FATTA`. `/ferma` ferma il lavoro e tiene le modifiche; `/blocca` uccide subito tutto e non fa ripartire niente fino a `/sblocca`. Gli stessi dal terminale: `python3 gas.py ferma`, `blocca`, `sblocca`; Ctrl-C su un lavoro lanciato da lì vale come `ferma`. «Fermati» a voce: `DEFERITA — fetta 4`.
-- **Tetti** (decisione 4): `FATTA`. Arresto dopo un'ora senza output; conto dei token letto mentre il lavoro va avanti, sommato a quello del cervello forte.
-- **Token dedicato**: `FATTA`. Passa dall'ingresso del comando, mai dagli argomenti; coperto nella risposta e nel diario; modifiche che lo contengono scartate.
-- **Riserve basse della #1105-G sulla sonda** (#560): `FATTE`.
-- **Verifica esterna** (https://github.com/Gasss23/Gas/pull/561#issuecomment-8085286939): **BOCCIATO** su c026c037, corretta. V-1 ALTA: CI rossa per un test che passava solo da root. V-2 MEDIA: `gas.py ferma` non esisteva. V-3..V-6, basse e cosmetiche: lavoro perso con Ctrl-C, cartelle del bot e del lavoro, file esclusi da `.gitignore`, pezzo di token negli errori.
-- **Verifica esterna, secondo giro** su 076748e4 (https://github.com/Gasss23/Gas/pull/561#issuecomment-8085836405): **APPROVATO CON RISERVE**. V-1 MEDIA solo nell'handoff (il verdetto #1106-G era sostituito da una copia del #1107-G), corretta. Restano per la fetta 4: V-2 BASSA (se muore il processo che segue il lavoro, `ferma` non lo vede più) e V-6 COSMETICA («/sblocca non ancora» sblocca).
-- **Invio delle modifiche all'operatore**: `DEFERITA — fetta 4`. **Token di Gas e PR aperta da Gas**: `DEFERITA — fetta 5`.
+- **Modifiche all'operatore**: `FATTA`. Alla fine di un lavoro chiesto da Telegram arriva il messaggio e, come file allegato, tutto quello che Gas ha cambiato. L'elenco dei file lo legge Gas, non chi ha lavorato. Avvisi se ci sono caratteri invisibili o file che non si leggono. Dal terminale non esce niente.
+- **Arresto**: `FATTA`. Finestra del Terminale chiusa e spegnimento valgono come `ferma`. Se il processo che seguiva il lavoro è morto, `ferma` uccide quello che girava ancora e lo dice. «/sblocca» vale solo scritto da solo.
+- **Note basse** delle review #1108-G e #1111-G e della verifica esterna sulla #561: `FATTE`.
+- **«Fermati» a voce**: `DEFERITA — zona di un'altra chat, da assegnare`.
+- **Token di Gas e PR aperta da Gas**: `DEFERITA — fetta 5`, serve il token GitHub dedicato e la regola di merge (§8 della proposta).
 
 Review:
-- #1103-G: BOCCIATO, quattro MEDIE. Il motore è stato riscritto.
-- #1106-G: APPROVATO CON RISERVE. Una MEDIA (il conto segnava da 4 a 7 volte il costo vero, perché usava il prezzo prudente di riserva) e sei basse, corrette prima del commit. Il listino nuovo è quello ufficiale, controllato anche con il programma `claude` vero.
-- #1107-G: APPROVATO CON RISERVE. Una bassa e due cosmetiche, corrette prima del commit.
-- #1108-G: APPROVATO CON RISERVE. Una cosmetica (testi), per la fetta 4.
-- #1110-G (test della CI): APPROVATO. #1111-G (punti della verifica esterna): APPROVATO CON RISERVE, due basse e una cosmetica, per la fetta 4.
+- #1109-G: APPROVATO CON RISERVE. Due MEDIE: chi lavorava nella gabbia poteva spegnere l'avviso sui caratteri invisibili, con nomi di file lunghissimi o con un `.gitattributes`. Corrette.
+- #1112-G e #1113-G: APPROVATO CON RISERVE, solo basse e una cosmetica. Corrette.
+- #1114-G: APPROVATO CON RISERVE (tre basse e una cosmetica, per la prossima fetta).
 
 Test:
-- `tests/test_unit_gabbia_lavoro.py` (nuovo): 105 passed, da root e da utente normale. Veri: git, copia, proxy, processi. Finti: `sudo`, Seatbelt e `claude`.
+- `tests/test_unit_gabbia_lavoro.py`: 160 passed, da root e da utente normale. Prima: 105 passed.
 - `tests/test_unit_gabbia.py`: 142 passed, 2 skipped.
 - Kernel: 1445 PASS, 0 FAIL.
-- 94 mutanti miei sul codice nuovo: 93 uccisi, vivo solo `--no-ext-diff` (equivalente); altri del revisore nei verdetti.
-- Giro intero col programma `claude` vero e un token finto: arriva al servizio attraverso il proxy, riceve «token non valido» e non lascia niente in giro.
+- Insieme largo (gabbia, lavoro, proxy, cancello, telegram, manutenzione, sottofondo, claude_cli): 2086 passed, 2 skipped.
 
 ## Anomalie
 
-- La CI è rimasta rossa su due push: provavo i test solo da root, e un test falliva solo da utente normale. Ora li lancio in tutti e due i modi.
-- La PR è costruita sopra la #560, a sua volta sopra la #544: finché non sono mergiate resta in bozza e senza etichetta `verifica`.
-- Il comportamento su macOS (Seatbelt, `sudo`, il git di Apple dentro il profilo) non si può provare da qui.
+- La PR è la quarta di una catena (#544, #560, #561): resta in bozza e senza etichetta `verifica` finché le altre non sono mergiate, poi va riallineata a main.
+- Telegram vero e macOS non provati da qui.
