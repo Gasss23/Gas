@@ -1474,6 +1474,8 @@ def test_coda_e_ferma_dall_operatore(tg, monkeypatch, testo, atteso):
     """Coda dei compiti (M1, 18-12): /coda mostra la coda, /ferma ferma il compito in corso e
     svuota la coda; risponde il codice, nessun turno del modello."""
     from modules import sottofondo
+    from modules.gabbia import lavoro
+    monkeypatch.setattr(lavoro, "ferma", lambda root: (True, ""))   # mai la cartella vera (R-1111G-2)
     chiamate = []
     monkeypatch.setattr(sottofondo, "elenco_coda", lambda root, titoli=True: chiamate.append(
         ("coda", root)) or ("ELENCO CODA" if titoli else "SENZA TITOLI"))

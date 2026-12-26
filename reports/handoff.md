@@ -1,224 +1,644 @@
 # HANDOFF — Dossier di fine sessione
 
-**Sessione:** 2026-12-24 sera — dopo il merge della #554: pull sul Mac e CRM riavviato; chiuse le note BASSE rimaste sull'invio automatico C (chat CRM)
+**Sessione:** 2026-12-26 — comandi sul Mac, fetta 4: le modifiche fatte da Gas arrivano su Telegram (sotto-chat di M1; `reports/proposta_comandi_mac.md` §5 punto 4, §7)
 
 ---
 
 ## §0 DECISIONI UMANE RICHIESTE
 
-1. Merge di questa PR secondo CLAUDE.md §10 (merge autonomo esteso solo con bot e verifica esterna senza MEDIE o ALTE; tocca l'invio verso l'esterno, che resta spento).
-2. **Accettazione scritta del rischio della C** (blocco del numero di sempre) prima del primo invio vero (decisione 40): fino ad allora `GAS_CRM_WHATSAPP_AUTO` resta non impostato e non parte niente.
-3. **Controllo dell'esperto** sulla frase «si sta rivelando veramente molto interessante» del testo 3 (decisione 39).
-4. **Backup delle chat di WhatsApp** sull'iPhone, **permesso Accessibilità** sul Mac e **numero di prova** (`GAS_CRM_NUMERO_PROVA`, il numero dell'operatore) nel `.env` prima delle prove.
-5. **`--attendi` sì o no** (R-1092CRM-4) e **Mac da non usare durante l'invio** (R-1090CRM-1).
-6. **Clienti con consenso nel CRM**: senza consenso segnato un cliente non entra nella lista.
-7. **Merge della PR con la riga di CLAUDE.md** (decisione 41), da aprire dopo questa: tocca la macchina del bot, decide l'operatore.
+1. Merge della PR #562 (https://github.com/Gasss23/Gas/pull/562), dopo #544, #560 e #561 su cui è costruita. È una fetta di sicurezza e tocca `scripts/`: `verifica-bot` sarà neutral, quindi il merge lo decide l'operatore (CLAUDE.md §10), dopo il secondo passaggio di M1.
+2. «Fermati» a voce (decisione 5) tocca `modules/voice/`, zona della chat Voce (`reports/lavoro_parallelo.md`): M1 deve assegnarlo.
 
 ---
 
 ## §1 SCOPE & ESITO FETTE
 
-- **Fetta 1 — Merge della #554 e Mac**: #554 mergiata (c22b2f40) col merge autonomo esteso (bot e quarta verifica esterna APPROVATO CON RISERVE, solo BASSE e COSMETICHE; `verifica-bot`, `unit-suite`, `handoff-check` success; nessun conflitto; token non admin). Pull `--ff-only` sul Mac (a c22b2f40) e CRM riavviato dalla chat CRM (regola 6); interruttore dell'invio spento: `FATTA`.
-- **Fetta 2 — Note BASSE rimaste sull'invio**: ripristino della proposta e riga della lista nella stessa transazione (R-1095CRM-1); errori prima del tasto Invio sempre «sicuri» (7098; V-1 della quarta verifica esterna); `invio-prova` con l'invio acceso solo al numero dell'operatore (V-1 del bot su eccfbe8f); riassunto che dice «lista chiusa» (V-2 del bot, R-1096CRM-3); test per `controlla()` fallito (V-2 della quarta verifica); nota della riga secondo lo stato vero della proposta (R-1098CRM-1, R-1099CRM-1); script compilato sul Mac con `osacompile`: `FATTA`.
-- **Fetta 3 — Riga di CLAUDE.md §3** (decisione 41) e idee in più: `DEFERITA` — PR a parte, lasciata all'operatore.
+- **Diff ed esito all'operatore**: `FATTA`. Allegato su Telegram con i byte esatti dell'impronta, base del confronto ed elenco dei file di Gas, avvisi per caratteri invisibili, file binari e file nuovi esclusi. Solo per i lavori chiesti da Telegram.
+- **Note basse di #1108-G, #1111-G e della verifica esterna su 076748e4 della #561** (V-2: processo del lavoro morto, finestra chiusa, spegnimento; V-3: test sulla cartella vera; V-6: «/sblocca» con altro testo): `FATTE`.
+- **Verifica esterna su 0a4f4f38: APPROVATO CON RISERVE** (https://github.com/Gasss23/Gas/pull/562#issuecomment-8086573718): V-1 MEDIA (base del confronto falsificabile) e V-2 MEDIA (test instabile, CI rossa): `CORRETTE` in 1330db70.
+- **Verifica esterna su bb6fe6db, secondo giro: APPROVATO CON RISERVE** (https://github.com/Gasss23/Gas/pull/562#issuecomment-8087536672): V-1 MEDIA (una cartella che non si apre fa sparire modifiche in silenzio) e V-2 COSMETICA: `CORRETTE` in 5ed98b27. V-3 COSMETICA (tetto al 20% della decisione 4, oggi 25%): nel §7.
+- **«Fermati» a voce**: `DEFERITA — zona della chat Voce, da assegnare`.
+- **PR aperta da Gas col suo token**: `DEFERITA — fetta 5`.
 
 ---
 
 ## §2 GIT DIFF --STAT (sessione)
 
+BASE = ea95cc08 (merge-base con main).
+
 ```
- .claude/agents/memoria_revisore.md |    5 ++
- modules/crm/invio.py               |  115 ++++++++++++++++++++++++++----------
- modules/crm/store.py               |   21 +++++--
- reports/bacheca.md                 |    1 +
- reports/crm/guida.md               |    5 +-
- reports/diff_sessione.md           |   24 +++-----
+ .claude/agents/memoria_revisore.md |   58 ++++++++++++++++
+ .claude/perimetro_review.txt       |    1 +
+ .github/workflows/ci.yml           |    8 +++
+ .gitignore                         |    5 ++
+ gas.py                             |  121 +++++++++++++++++++++++++++++++++
+ modules/gabbia/__init__.py         |  648 ++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+ modules/gabbia/lavoro.py           |  891 ++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+ modules/gabbia/rete.py             |   52 +++++++++++++++
+ modules/gate/gate.py               |    1 +
+ modules/telegram/bot.py            |   75 +++++++++++++++++++++
+ modules/web/proxy.py               |  152 +++++++++++++++++++++++++++++++++++++++---
+ reports/diff_sessione.md           |   18 ++---
  reports/handoff.md                 | n/d
- reports/stato_progetto.md          |   13 ++--
- reports/ultimo_report.md           |   42 +++++++------
- tests/test_unit_crm.py             |  125 ++++++++++++++++++++++++++++++++++-----
+ reports/proposta_comandi_mac.md    |   78 +++++++++++++++-------
+ reports/roadmap.md                 |    2 +-
+ reports/stato_progetto.md          |   60 ++++++++++++++++-
+ reports/ultimo_report.md           |   51 +++++++-------
+ scripts/gabbia/LEGGIMI.md          |  174 ++++++++++++++++++++++++++++++++++++++++++++++++
+ scripts/gabbia/gabbia.sb           |   80 ++++++++++++++++++++++
+ scripts/gabbia/installa.sh         |  163 +++++++++++++++++++++++++++++++++++++++++++++
+ scripts/gabbia/lancia.sh           |   44 ++++++++++++
+ tests/test_unit_gabbia.py          | 1260 +++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+ tests/test_unit_gabbia_lavoro.py   | 1312 ++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+ tests/test_unit_gate.py            |    1 +
+ tests/test_unit_telegram_voce.py   |    2 +
+ tests/test_unit_web_proxy.py       |  241 ++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
 ```
 
-NB: regola «n/d» — il conteggio di `reports/handoff.md` non è misurabile al momento della scrittura; riga di totale tolta. Base: c22b2f40 (main dopo il merge della #554).
+NB: la riga di `reports/handoff.md` porta `n/d` (il suo conteggio non è misurabile mentre si scrive) e la riga di totale è tolta (regola «n/d», decisione dell'operatore del 2026-10-24).
 
 ## §3 GIT LOG --ONELINE (sessione)
 
 ```
-1653d18a CRM invio: ripristino e riga della lista insieme, errori prima del tasto sicuri, prova acceso solo al numero dell'operatore
-d43eb9b7 chore(revisore): memoria review #1100 — APPROVATO CON RISERVE
-7045b78c chore(revisore): memoria review #1099 — APPROVATO CON RISERVE
-8c972bcd chore(revisore): memoria review #1098 — APPROVATO CON RISERVE
+5ed98b27 fix(gabbia): la raccolta si ferma se non vede tutto, e dice perché
+bb6fe6db docs(fine-task): #562 dopo la verifica esterna, verdetti #1116-G e #1117-G, stato e report
+e13b1812 Merge claude/mac-gabbia-fetta3 (eb7fce35) in claude/mac-gabbia-fetta4: codice già portato in 1330db70, conflitti solo nei report
+312cc9eb chore(revisore): memoria review #1117-G
+1330db70 fix(gabbia): la base del confronto la manda Gas, chi lavora non può più nascondere modifiche
+eb7fce35 docs(fine-task): #561, data del segno di arresto, verdetto #1115-G, stato e report
+245f1821 fix(gabbia): la data del segno di arresto la scrive Gas, non il file system
+0a4f4f38 docs(fine-task): fetta 4 dei comandi sul Mac (#562), verdetti #1109-G, #1112-G, #1113-G e #1114-G, stato e report
+d55caf43 Merge claude/mac-gabbia-fetta3 (solo report) in claude/mac-gabbia-fetta4
+b9174131 chore(revisore): memoria review #1114-G
+f426baa9 fix(gabbia): arresto anche se muore chi segue il lavoro, finestra chiusa e spegnimento come «ferma»
+94e7c9af feat(gabbia): fetta 4 dei comandi sul Mac — le modifiche fatte da Gas arrivano su Telegram
+45dd288c docs(fine-task): #561, verdetto #1106-G vero al posto della copia del #1107-G, esito del secondo giro di verifica esterna
+076748e4 docs(fine-task): #561 dopo la verifica esterna, verdetti #1110-G e #1111-G, stato e report
+3bf8a073 fix(gabbia): punti della verifica esterna #561 — ferma dal terminale, Ctrl-C, cartella unica
+be30754b test(gabbia): la copia vecchia del test è già passata al gruppo (CI rossa da utente normale)
+c026c037 docs(fine-task): fetta 3 dei comandi sul Mac (#561), verdetti da #1103-G a #1108-G, stato e report
+54834d70 feat(gabbia): fetta 3 dei comandi sul Mac — Gas lavora sul proprio codice in una copia dentro la gabbia
+a6be0dfd docs(fine-task): #560, punti di M1 del 26-12 chiusi, verdetti #1104-G e #1105-G, stato e report
+66f5a072 fix(gabbia): punti di M1 del 26-12 — terminale, Homebrew, nome utente, sonda che distingue bucata e non provata
+c86f6d00 docs(fine-task): report della fetta 2b dei comandi sul Mac (#560), verdetti #1101-G e #1102-G, stato ricostruito da main
+7cc267ec feat(gabbia): fetta 2b dei comandi sul Mac — rete filtrata per elenco, lanciatore di root, sonda a tempo
+0b604d82 Merge origin/main in claude/mac-gabbia-fetta2 (conflitti solo in report e memorie, risolti da M1)
+994f7575 docs(fine-task): secondo merge di main (#549) nella #544, nota del bot su 078e3c34, report
+8c644853 Merge origin/main (#549, solo documenti) in claude/mac-gabbia-fetta2
+078e3c34 docs(fine-task): merge di main nella #544, verdetto #1085, stato e report
+6284db32 Merge origin/main (#543, #545, #546) in claude/mac-gabbia-fetta2
+64c0cae1 docs(fine-task): correzioni del secondo passaggio di M1 sulla #544, verdetti #1074 e #1075, stato e report
+d18f8819 fix(gabbia): secondo passaggio di M1 sulla #544 — profilo installato allineato, kill provato, installatore più stretto
+481f35f4 docs(fine-task): verdetti di bot e verifica esterna sulla #544 nello stato e nell'handoff
+bd46f09a docs(fine-task): verdetto #1071 riemesso con l'indirizzo oscurato (gate IP), report della #544
+dc01825f docs(fine-task): report della fetta 2a della gabbia (PR #544)
+a7fafba8 gabbia: fetta 2a dei comandi sul Mac (profilo Seatbelt, sonda, installatore)
 ```
 
-NB: i commit di fine-task non compaiono in questo log: quello che contiene questo file per costruzione, e 911e0998 (fine-task precedente di questa stessa sessione, già pushato: il suo handoff citava nel §3 un commit di fine-task rifatto prima del push, f5340303, che non esiste sul branch; questo handoff lo corregge).
+NB: il commit di fine-task che contiene questo file non compare in questo log, per costruzione.
 
 ## §4 VERDETTO DEL REVISORE (per commit motore)
 
-Commit nel perimetro: 1653d18a (note BASSE dell'invio): review #1098-CRM, #1099-CRM, #1100-CRM sullo stesso diff staged; il commit è il diff dell'ultima (hash fdbb5aa0, marcatore di `scripts/segna_review_ok.sh`).
+Commit 94e7c9af (fetta 4): review #1109-G, #1112-G e #1113-G. Commit f426baa9 (ultime basse e punti della verifica esterna #561): review #1114-G. Commit 1330db70 (verifica esterna della PR e basse di #1114-G): review #1116-G e #1117-G. Commit 5ed98b27 (secondo giro di verifica esterna): review #1118-G e #1119-G. La data del segno di arresto è la #1115-G, nell'handoff della #561. Il verdetto #1113-G dice che l'elenco dei file «non si riesce a falsare»: era sbagliato, lo corregge il revisore stesso nella #1116-G. Verdetti integrali; tolte solo le note per chi committa, che il revisore ha messo fuori dal verdetto. Le citazioni di riga si riferiscono al diff di ciascun giro.
 
-### Review #1098-CRM (verdetto integrale)
+I commit di #544, #560 e #561 compresi nel ramo hanno i loro verdetti negli handoff di quelle PR (`git show 994f7575:reports/handoff.md`, `git show a6be0dfd:reports/handoff.md`, `git show eb7fce35:reports/handoff.md`, §4).
 
-## VERDETTO: APPROVATO CON RISERVE
-
-**Cosa ho revisionato**: il diff staged su `claude/nifty-galileo-3k7kbm`, base c22b2f40. Sono 4 file, +144/−47, sha256 `cd8e32f1` (misurato con `scripts/hash_diff_staged.sh`, identico prima e dopo la review). Per i 4 file il worktree coincide con l'indice e `diff --check` è pulito. Ho letto CLAUDE.md sez. 5, `reports/stato_progetto.md` (la riga #554 e le riserve) e la memoria del revisore.
-
-**Prove eseguite**:
-- **Test**: 319 test CRM verdi. Con le 6 variabili dell'invio esportate (compresa `GAS_CRM_NUMERO_PROVA`) passano anche i 65 test dell'invio.
-- **Mutanti**: 12, provati su una copia dell'indice, tutti uccisi:
-  - ripristino senza la riga;
-  - controllo `rowcount` della riga tolto;
-  - nota non riscritta quando il ripristino fallisce;
-  - ramo 7098 tolto;
-  - ramo 7098 messo prima del 7099;
-  - `prova` senza il controllo del numero;
-  - numero di prova non normalizzato;
-  - controllo del numero anche a invio spento;
-  - `finita` non messa;
-  - `ripristinata=True` anche quando il ripristino fallisce;
-  - ripristino anche negli errori incerti;
-  - «lista chiusa» non detta.
-
-**Elementi del diff esaminati**:
-
-1. `modules/crm/store.py:1392`: l'UPDATE della riga sta nella stessa transazione del ripristino; se `rowcount` non è 1 parte un ErroreCRM (`modules/crm/store.py:1395`). Rischio esaminato: riga segnata «torna da approvare» con la proposta rimasta «inviata», o il contrario. Sonda: con `_evento` rotto dopo l'UPDATE, la proposta resta «inviata» e la riga resta senza esito, quindi il rollback di `_scrivi` funziona. **ok**
-2. `modules/crm/invio.py:690`: ripristino atomico solo se l'errore è sicuro; altrimenti `segna_riga_lista` come prima. Rischio esaminato: doppio invio. Una proposta torna da approvare solo con `non_partito=True`, e la sua riga ha già un esito, quindi un nuovo `lista-invia` non la riprende. **ok**
-3. `modules/crm/invio.py:694`: la nota quando il ripristino fallisce. R-1095CRM-1 è chiusa: la nota non dice più «torna da approvare». Però dice «la mandi dalla scheda», cosa impossibile per una proposta «inviata»: `modules/crm/store.py:80` non ammette il passaggio inviata → inviata, e l'azione «invia» di `modules/crm/server.py:966` risponde «passaggio non ammesso». **riserva R-1098CRM-1**
-4. `modules/crm/invio.py:107`: nello script AppleScript, `on error messaggio number numero`, poi `if numero is in {7001, 7003, 7004}` (riga 108) che li rilancia col loro numero, e `error "…" & messaggio number 7098` (riga 109). Per ragionamento la sintassi è valida: è la stessa forma delle righe 103 e 114 già presenti. Prima del tasto (`key code 36`) non c'è nessuna istruzione che possa mandare il messaggio. Ho calcolato gli offset dei caratteri (7098 a 1100:1162, rilancio a 1062:1091): nessun «1002/1719/7001/7098» spurio. **ok**
-5. `modules/crm/invio.py:352`: il ramo 7099 resta il primo, e il ramo 7098 viene dopo (`modules/crm/invio.py:367`). Un 7099 il cui messaggio contiene «7098» resta incerto: lo prova il terzo caso di `tests/test_unit_crm.py:6008`, e il mutante che inverte l'ordine muore. Un 7098 che il controllo del permesso o del 7003 prende prima finisce comunque tra i sicuri: cambia solo il testo del motivo. **ok**
-6. `modules/crm/invio.py:810`: con l'invio acceso e lo stop spento, la prova parte solo se il numero coincide con `GAS_CRM_NUMERO_PROVA` normalizzato (`modules/crm/invio.py:798`). La CLI normalizza già `--telefono` (`modules/crm/__main__.py:622`). `interruttore_acceso` legge solo `os.environ`, quindi le due letture non possono dare esiti diversi. Gli unici chiamanti di `canale.invia` sono la lista e la prova. **ok**
-7. `modules/crm/invio.py:713`: errore sull'ultima riga con la lista chiusa, quindi `finita=True` e «lista #N chiusa». Nel ciclo di `--attendi` `finita` conta solo per `--max`, e lì evita di coprire l'errore. **ok**
-8. `tests/test_unit_crm.py:4998`: il numero di prova scritto con gli spazi viene normalizzato. `GAS_CRM_NUMERO_PROVA` è ora nella fixture autouse. **ok**
-
-**Riserve**:
-
-- **R-1098CRM-1 BASSA**: `modules/crm/invio.py:694-696`. Se il ripristino fallisce dopo un errore sicuro, la nota dice «la mandi dalla scheda solo dopo aver cancellato la bozza», ma la scheda non può mandare una proposta «inviata». L'operatore, seguendo la nota (la prima parte dice anche «cancellalo e non mandarlo a mano»), cancella la bozza, la scheda rifiuta e il messaggio non parte mai, con la proposta «inviata» per sempre. In più, se il motivo del fallimento è «non è «inviata»» (sonda: STOP dato dalla dashboard, proposta passata a «rifiutata»), la nota dice «resta «inviata»», che è falso. In quel caso la persona non va proprio contattata.
-  - Direzione sicura (nessun doppio invio); serve un doppio guasto, quindi è raro.
-  - Correzione suggerita: un testo che dipenda dallo stato vero. Se la proposta è ancora «inviata»: «premi Invio tu sulla bozza oppure cancellala; il CRM la conta già come mandata». Se è cambiata: «non mandarla».
-- **R-1098CRM-2 COSMETICA**:
-  - il 7098 non è citato nel commento dei casi sicuri (`modules/crm/invio.py:344`), nella docstring di `ripristina_non_inviata` (`modules/crm/store.py:1366`) e nell'elenco dei casi sicuri della guida (`reports/crm/guida.md:64`);
-  - la guida chiede ancora una «prima prova con l'invio acceso sul numero finto», che ora richiede di mettere `GAS_CRM_NUMERO_PROVA=+39000…`, e questo non è scritto;
-  - con `GAS_CRM_NUMERO_PROVA` sbagliato l'errore è «telefono non valido» senza nominare la variabile (`modules/crm/invio.py:801`).
-- **Nota sui test**: i test dello script controllano solo le stringhe. Spostare il `try` sotto la prima lettura non fa fallire niente, ma la conseguenza va nella direzione sicura (l'errore diventa incerto).
-
-**Rischi esclusi (non verificati)**:
-- **Compilazione reale di `_SCRIPT_INVIO`**: nel container non c'è osascript e su richiesta non ho lanciato comandi sul Mac collegato. Lo script non è mai stato compilato sul Mac, perché `invio-prova` a invio spento non lo usa. Prima di mettere `GAS_CRM_WHATSAPP_AUTO=1` va compilato sul Mac, per esempio con `osacompile -o /tmp/prova.scpt -e …`.
-- **Message vuoto in `on error`**: non ho verificato cosa fa AppleScript con un errore senza testo. Se `messaggio` restasse indefinito, il risultato sarebbe un -2753, cioè un errore sconosciuto e quindi incerto (direzione sicura).
-- **Report**: non ho esaminato `reports/` fuori dalla guida, perché non sono in staging.
-
-**Memoria**: la riga #1098-CRM e una lezione sono committate da sole in 8c972bcd. L'indice dei 4 file è intatto e lo sha256 del diff staged resta `cd8e32f1`.
-
-File rilevanti:
-- /home/user/Gas/modules/crm/invio.py
-- /home/user/Gas/modules/crm/store.py
-- /home/user/Gas/tests/test_unit_crm.py
-- /home/user/Gas/reports/crm/guida.md
-- /home/user/Gas/.claude/agents/memoria_revisore.md
-
-### Review #1099-CRM (verdetto integrale)
-
-**Verdetto integrale NON disponibile**: il revisore ha concluso la review #1099-CRM (APPROVATO CON RISERVE, solo COSMETICHE) ma il suo messaggio finale è andato perso in un riavvio del contenitore. Resta, verificabile, la riga che il revisore stesso ha scritto e committato nella sua memoria (commit 7045b78c), copiata qui alla lettera, salvo i percorsi: «store.py:N» è scritto per intero come «modules/crm/store.py:N» (nel repo ci sono due `store.py`, e il controllo delle citazioni vuole il percorso completo). Per avere un verdetto integrale sul diff finale è stata fatta la review #1100-CRM (sotto), dopo aver corretto R-1099CRM-1 e R-1099CRM-2.
-
-> #1099-CRM — 2026-12-24 — APPROVATO CON RISERVE — secondo giro dopo #1098-CRM (base c22b2f40, HEAD 8c972bcd = base + memoria), diff staged 4 file +200/−51, sha256 77f6cfe0 (scripts/hash_diff_staged.sh, misurato prima di questa riga), motore nell'indice = worktree, diff --check pulito; 321 test CRM verdi, anche con le 6 variabili dell'invio esportate (GAS_CRM_NUMERO_PROVA=abc compreso). R-1098CRM-1 chiusa: _nota_non_ripristinata (invio.py:797) legge lo stato vero; «inviata» → premi Invio tu o cancella (sonda DB occupato: la proposta resta fuori dalla lista nuova, nessun doppio invio; il taglio a 300 della riga tronca il motivo, non l'istruzione); altro stato → cancella e non mandarla (sonda STOP dalla dashboard → «ora «rifiutata»»). R-1098CRM-2 chiusa. 7 mutanti (rami invertiti, lettura non protetta, lettura rotta = inviata, vecchia nota, numero_prova senza try, invalido → None, seconda nota «premi Invio») tutti uccisi. R-1099CRM-1 COSMETICA: nel ramo «inviata» il motivo in coda porta ancora BOZZA_DA_CANCELLARE («cancellalo e non mandarlo a mano»), che nell'uscita della CLI contraddice «premi Invio tu» (nella riga del DB è tagliato); «forse per uno STOP o un «Non va bene»»: «Non va bene» annulla la lista e non cambia lo stato della proposta (modules/crm/store.py:1564); lettura fallita → «non è più inviata (ora «?»)», forse falso (direzione sicura); «la bozza è nella chat» anche quando la chat non si è aperta (controlla fallito a metà lista, raro). R-1099CRM-2 COSMETICA: docstring di ripristina_non_inviata a 130 colonne (modules/crm/store.py:1367), tre righe vuote prima di tests/test_unit_crm.py:6043, raise senza from None in numero_prova. Nessuna lezione nuova.
-
-### Review #1100-CRM (verdetto integrale)
+Review #1109-G:
 
 ## VERDETTO: APPROVATO CON RISERVE
 
-Review #1100-CRM. È il terzo giro sullo stesso diff e sostituisce il verdetto integrale di #1099-CRM, andato perso. Diff staged in /home/user/Gas: branch claude/nifty-galileo-3k7kbm, base c22b2f40. Prima della review HEAD era 7045b78c, ora è d43eb9b7 (commit della sola memoria). 4 file, +214/−52. sha256 `fdbb5aa0a7d415df55439fe87a6079e0a06c7447884600de87398fbc9df567e8` (scripts/hash_diff_staged.sh), misurato prima e dopo il commit della memoria: è identico, l'indice non è stato toccato.
+**Review #1109-G**, fetta 4 dei comandi sul Mac: le modifiche fatte da Gas nella gabbia arrivano all'operatore su Telegram.
+- Diff in stage del ramo `claude/mac-gabbia-fetta4`, base c026c037: 6 file, +168/−21.
+- sha256 di `git diff --staged`: `5cbd93642f9662de3d7136b5684eb9cf68c40aacb2b6556852af5fa0c1007bd3`.
+- Con `scripts/hash_diff_staged.sh`: `b94d8dbe37c84b645a8fc64266678e62e0c570f79faf488d65db2cbadfb7f522`.
+- Gli hash sono uguali prima e dopo la review, e il codice nell'indice è uguale a quello nel worktree.
 
-Letture fatte: CLAUDE.md sez. 5, reports/stato_progetto.md (grep su #554 e R-109), memoria del revisore (righe #1095–#1099-CRM e lezioni del 2026-12-24).
-Verifiche generali:
-- I 4 file nell'indice sono uguali al worktree; `git diff --staged --check` pulito.
-- 321 test CRM verdi.
-- 70 test dell'invio verdi anche con le 6 variabili esportate: GAS_CRM_WHATSAPP_AUTO=1, ORE, PAUSA, INVII_PER_LOTTO, LOTTO_MINUTI, NUMERO_PROVA=abc.
-- Wall of Shame: nessuno slicing della history, nessun tool simulato (il diff non tocca il kernel).
+La strada scelta è giusta e segue la proposta §5:
+- il diff arriva intero e dal codice di Gas, senza aprire file della copia;
+- l'elenco dei file lo legge Gas e non si riesce a falsare;
+- niente crash e niente token nei log.
 
-### Elementi del diff esaminati
+Restano due riserve MEDIE sullo stesso punto: chi lavora nella gabbia può spegnere l'avviso «caratteri invisibili», cioè la difesa pensata contro di lui. Le correzioni sono di poche righe e le ho provate. Vanno chiuse prima del merge.
 
-- `modules/crm/invio.py:107` — gestore `on error messaggio number numero` del primo `try`: rilancia 7001/7003/7004 col loro numero, ogni altro errore diventa 7098.
-  - Rischio: un errore dopo il tasto segnato come «sicuro», cioè doppio invio.
-  - Esito **ok**. `key code 36` è dopo `end try`, nel suo `try` (7099). Offset dello script (1346 caratteri, tutto ASCII): l'unico codice corto che può essere un indice è 1002, e cade dentro la parola `number` (1000-1006). Nessun token ci comincia o ci finisce; 1719, 1743, 700x, 7098 e 7099 sono impossibili.
-  - Mutanti uccisi: 7004 non rilanciato, tasto dentro il primo try, 7098 rilanciato col numero originale.
-- `modules/crm/invio.py:368` — ramo 7098 nella classificazione.
-  - Rischio: ordine dei rami.
-  - Esito **ok**. Viene dopo il controllo 7099, che resta sempre incerto, e dopo i rami sicuri; con rc<0 resta incerto (R-1095CRM-2). Un -1743 rilanciato come 7098 perde il numero, ma finisce comunque in un ramo sicuro (permesso o 7098), ed è corretto perché è prima del tasto.
-  - Mutanti uccisi: ramo tolto, 7098 controllato prima di 7099.
-- `modules/crm/store.py:1390` — l'UPDATE della riga sta dentro la transazione del ripristino; con rowcount ≠ 1 la transazione si annulla.
-  - Rischio: riga e proposta che si contraddicono.
-  - Esito **ok**. Lo prova test_ripristino_atomico_con_la_riga (`tests/test_unit_crm.py:5891`). Mutanti uccisi: rowcount ignorato, ripristino senza riga.
-- `modules/crm/store.py:1374` — taglio preventivo a 300 caratteri della nota.
-  - Rischio: una nota lunga fa fallire il ripristino e la proposta resta «inviata» per sempre anche se di sicuro non è partita.
-  - Esito **ok**. La nota più lunga possibile è di 230 caratteri, quindi il mutante che toglie il taglio (vivo) è equivalente: è solo una difesa.
-- `modules/crm/invio.py:691` — chiamata con `riga_lista` e flag `ripristinata`; se il ripristino non riesce, la riga si segna a parte.
-  - Rischio: riga segnata due volte o mai.
-  - Esito **ok**. Ucciso il mutante «ripristinata=True anche sul fallimento». Se falliscono sia il ripristino sia la riga, il giro dopo segna «esito sconosciuto» e non rimanda il messaggio.
-- `modules/crm/invio.py:797` — `_nota_non_ripristinata` sullo stato vero della proposta.
-  - Rischio: note che dicono il contrario dello stato o dell'avviso finale.
-  - Esito **ok**. Sonda «STOP dalla dashboard mentre la chat è aperta»: la proposta passa a «rifiutata», la riga va in «errore» con «ora «rifiutata»… cancellalo e non mandarlo», e l'avviso della CLI è coerente («la lista #1 resta aperta…»).
-  - Sonda lunghezze (3 errori del ripristino × 3 motivi × 3 stati): l'istruzione resta sempre entro i 300 caratteri della riga e non compare mai «a mano».
-  - Mutanti uccisi: avvisi non tolti, rami «inviata»/altro stato scambiati, lettura rotta trattata come «inviata», nota non riscritta.
-  - Residuo noto, nessuna riserva nuova: nel ramo «inviata», se l'operatore cancella il testo, il CRM conta come mandato un messaggio mai partito. La nota lo dice onestamente; serve un doppio guasto del DB; nessun doppio invio.
-- `modules/crm/invio.py:712` — `finita = True` e «lista #N chiusa».
-  - Esito **ok**. Mutanti uccisi: finita non messa, «chiusa» non detto.
-- `modules/crm/invio.py:839` e `modules/crm/invio.py:822` — controllo della prova sul numero normalizzato di GAS_CRM_NUMERO_PROVA, con `from None`.
-  - Esito **ok**. Mutanti uccisi: controllo tolto, numero non normalizzato, controllo anche a invio spento, controllo anche con lo stop acceso, numero non valido trattato come vuoto.
-  - Sonda della CLI con invio acceso: senza numero → errore che nomina la variabile; «abc» → errore che nomina la variabile; «3331234567» contro «+39 333 1234567» → combaciano. Contesto: `modules/crm/__main__.py:627` normalizza `--telefono` allo stesso modo.
-- `reports/crm/guida.md:64` («Caso raro: … segui quello che dice la riga») e `reports/crm/guida.md:154` (riga della tabella GAS_CRM_NUMERO_PROVA) — esito **ok**.
-- Contesto, non nel diff: `modules/crm/store.py:1564` (annulla_lista non tocca le righe, quindi il ripristino non fallisce per un «Non va bene») e `modules/crm/store.py:80` (inviata → da_approvare non è una transizione ammessa).
+### Elementi esaminati
+- `modules/gabbia/lavoro.py:686`: `file_del_diff` legge l'elenco dei file dal diff. Rischio: un contenuto o un nome che falsi l'elenco. Provati con git vero:
+  - un finto «diff --git» nel contenuto;
+  - nomi con « b/», virgolette, barra rovesciata, tabulazione, a capo, ritorno a capo, byte non UTF-8, spazi in testa e in coda.
 
-### Mutanti
-22 in tutto, su una copia dell'indice in /tmp/claude-0/s/489192101350/scratchpad/copia1100: 19 uccisi, 3 vivi.
-- M6: viene tolto solo BOZZA_DA_CANCELLARE; BOZZA_FORSE non è provato.
-- M17: «lista non chiusa» non detto.
-- M21: niente taglio a 300; equivalente.
+  Esito: ok, i nomi sono sempre giusti. Unica imprecisione in R-1109G-5.
+- `modules/gabbia/lavoro.py:738`: l'elenco nel messaggio viene prima dell'avviso di `modules/gabbia/lavoro.py:739`. Rischio: nomi lunghi. Esito: riserva R-1109G-1.
+- `modules/gabbia/lavoro.py:676`: l'avviso si calcola sul diff salvato. Rischio: testo che nel diff non si legge. Esito: riserva R-1109G-2.
+- `modules/gabbia/lavoro.py:682`: l'elenco dei caratteri che ingannano. Rischio: caratteri mancanti, tempi con una riga da 5 MB. Esito: tempi ok (al massimo 0,6 s), copertura riserva R-1109G-3.
+- `modules/gabbia/lavoro.py:118`: uscite distinte della raccolta (66, 67, 69, 70). Rischio: motivi falsi. Esito: R-1108G-1 chiusa, resta un caso in R-1109G-5.
+- `modules/telegram/bot.py:2148`: controllo del nome del file prima dell'intestazione. Rischio: intestazione iniettata. Rifiutati a capo finale, virgolette, spazi, cifre non latine, nome oltre 64 caratteri, valori non di testo. Esito: ok.
+- `modules/telegram/bot.py:2158`: conta come consegnato solo un `ok` vero. Provate contro un server locale le risposte 413, 429, pagina non JSON, `ok: false`, rinvio, server lento e server spento: sempre «non riuscito», mai eccezioni, mai il token nel log. Esito: ok.
+- `gas.py:8911`: invio dell'allegato solo per i lavori chiesti da Telegram. Se il file è sparito o l'invio fallisce, lo dice. Esito: ok nel codice (provato anche col diff presente), ma il test non lo dimostra (R-1109G-4).
+- `tests/test_unit_gabbia_lavoro.py:307`: file senza permessi. Senza privilegi di root il test passa, e cade se si toglie il `chmod` della raccolta. Esito: ok.
+- `reports/proposta_comandi_mac.md:259` e `scripts/gabbia/LEGGIMI.md:61`: testi coerenti col codice. «Fermati» a voce è dichiarato come ancora da fare. Esito: ok.
 
-### Riserve (tutte COSMETICHE)
-- **R-1100CRM-1 COSMETICA** (forma):
-  - la docstring di ripristina_non_inviata è ancora a 128 colonne (`modules/crm/store.py:1368`): R-1099CRM-2 era dichiarata chiusa con «docstring a capo», ma questa riga non è cambiata;
-  - la docstring del modulo è a 115 colonne (`modules/crm/invio.py:12`);
-  - la docstring di `tests/test_unit_crm.py:6044` dice ancora «(STOP, «Non va bene»)», ma «Non va bene» non cambia lo stato della proposta;
-  - nella nota del ramo «altro stato» «Invio NON premuto» compare due volte (inizio e motivo).
-- **R-1100CRM-2 COSMETICA**:
-  - M6 e M17 vivi (mancano due test su rami rari);
-  - ipotesi non verificata: un errore AppleScript senza testo potrebbe lasciare `messaggio` non definita, e il gestore stesso fallirebbe (-2753) fuori dai try. Finirebbe in «incerto», cioè la proposta resta «inviata» anche se Invio non è stato premuto: direzione sicura, quasi impossibile (tutti gli errori lanciati hanno un testo);
-  - in `_nota_non_ripristinata` la lettura fallita non è loggata; il fatto arriva comunque nel log dentro la nota.
+### Prove fatte
+- **Suite**: kernel 1445 PASS, 0 FAIL. Insieme largo 2033 passati e 2 saltati (come dichiarato).
+- **Invio**: byte ricevuti uguali al diff, anche con 5 MB su una riga sola e con un finto confine nel contenuto. Una richiesta per ogni destinatario.
+- **Tempi e memoria con 5 MB**: undici diff costruiti per essere lenti, al massimo 0,6 s per l'avviso e 0,7 s per i nomi. Memoria del processo circa 110 MB.
+- **Senza token Telegram**: nessun crash, due righe di avviso nel log, codice 0.
+- **Mutanti**: 26, di cui 21 uccisi e 5 vivi.
 
-### Rischio escluso
-Non ho eseguito né compilato lo script AppleScript su macOS: nel container non c'è osascript, e non ho lanciato comandi sul Mac per non far comparire all'operatore altre richieste di permesso. La compilazione con `osacompile` (script dell'invio e del permesso) e la lettura di HIDIdleTime le dichiara l'agente; io non le ho verificate. Non verificati neanche il contenuto di `messaggio` per un errore senza testo e il comportamento reale di WhatsApp. Ho lanciato solo i test CRM, non la suite completa: il diff tocca solo modules/crm e il suo test.
+### Riserve
+- **R-1109G-1 (MEDIA)**: i nomi dei file fanno sparire l'avviso.
+  - Con 15 file vuoti dal nome lungo (circa 350 caratteri di percorso) il messaggio arriva a 4096 e il taglio toglie l'avviso, i siti rifiutati e la risposta. Provato da capo a fondo con un lavoro vero nel banco. Bastano 8 nomi fatti di caratteri invisibili, perché ognuno diventa `<U+200B>`.
+  - Riapre R-1103G-9 (siti rifiutati tagliati dal messaggio). Con 15 nomi da 120 caratteri invece ci sta tutto (2380).
+  - Correzione provata: avviso prima dell'elenco, e in `lavora_cmd` `tronca_visibile(f, 100)` al posto di `rendi_visibili`. Lo stesso caso scende a 1978 caratteri con tutto dentro, 107 test verdi.
+- **R-1109G-2 (MEDIA)**: un `.gitattributes` rende illeggibile il diff e spegne l'avviso.
+  - Con `*.py -diff` un file di testo arriva come «GIT binary patch»: l'operatore non lo può leggere e il messaggio non dice niente.
+  - Se accanto c'è un `.gitignore` che nasconde sé stesso e gli attributi, nell'elenco non compare nemmeno il `.gitattributes`.
+  - Correzione provata: nella cartella git nuova della raccolta, scrivere in `info/attributes` la riga `* !diff !text !eol !crlf !ident !filter !working-tree-encoding`. L'avviso torna, 107 test verdi.
+  - Resta il file con un byte zero, che per git è binario: conviene dire nel messaggio quanti file nelle modifiche non si possono leggere.
+- **R-1109G-3 (BASSA)**: l'elenco dei caratteri è più corto di quello che il bot già usa per i nomi. Mancano:
+  - il ritorno a capo da solo. Provato: `+# nota`, ritorno a capo, ` print(...)`. Python esegue la seconda parte, che in un lettore può sembrare una riga già esistente, e l'avviso non scatta;
+  - ESC, U+200E, U+200F, U+061C, U+3164 e i caratteri «tag» U+E00xx.
+- **R-1109G-4 (BASSA)**: cinque mutanti vivi.
+  - Invio anche dal terminale: `tests/test_unit_gabbia_lavoro.py:960` e la riga subito dopo provano il caso col diff già cancellato, quindi «dal terminale non esce niente» non è dimostrato.
+  - `git add` fallito senza uscita propria (70).
+  - Isolamenti bidi tolti dall'elenco.
+  - BOM e U+2060 tolti dall'elenco.
+  - Dettaglio dell'errore scritto nel log di `invia_documento`: il test guarda il motivo, non il log.
+- **R-1109G-5 (COSMETICA)**:
+  - Un file diventato collegamento è contato due volte («File cambiati (2): a.py, a.py»).
+  - Un nome con virgole o con 120 spazi può sembrare più file o una riga in più.
+  - L'uscita 66 dice «cartella temporanea» anche quando manca la cartella `gas`.
+  - I byte mandati si rileggono dal disco senza confrontarli con l'impronta. La cartella è solo dell'operatore, quindi il rischio è basso.
 
-### Memoria
-Ho aggiunto la riga contatore #1100-CRM e una lezione: rimisurare con awk la riga citata nelle riserve di forma dichiarate chiuse. File: /home/user/Gas/.claude/agents/memoria_revisore.md. Commit d43eb9b7 con `scripts/commit_memoria_revisore.sh`: contiene solo quel file, i 4 file staged sono intatti e l'hash è invariato.
+### Rischi esplicitamente esclusi (non verificati)
+- macOS, Seatbelt, sudo e bash 3.2: non riproducibili qui. La gabbia nei test è finta; git, processi e file sono veri.
+- Telegram vero: nessun invio fatto. Come l'app mostra il file e i suoi limiti reali non sono provati.
+- Stato della CI sulla PR #561: non letto, il gate locale ha fermato il comando.
+- Token di Claude codificato apposta dentro il diff (per esempio in base64): non fermato, ed è già requisito della fetta 5. Qui il diff va solo alle chat dell'operatore.
 
-Per il gate: dopo questo verdetto, `bash scripts/segna_review_ok.sh` sul diff con sha256 fdbb5aa0…; le riserve R-1100CRM-1 e -2 (COSMETICHE) vanno tracciate in reports/stato_progetto.md.
+Review #1112-G:
+
+## VERDETTO: APPROVATO CON RISERVE
+
+**Review #1112-G**, fetta 4 dei comandi sul Mac, secondo giro dopo #1109-G: le modifiche fatte da Gas nella gabbia arrivano all'operatore su Telegram.
+- Diff in stage del ramo `claude/mac-gabbia-fetta4`, base 076748e4: 8 file, +242/−24.
+- sha256 di `git diff --staged`: `000587fdcaa8e45899766533a1f192c1a87a68391fd6598ff8ceffd1c38f1313`.
+- Con `scripts/hash_diff_staged.sh`: `d0594a4534f8cdef5d13fedafadf605e530c297faae4399de0d02bae488079d1`.
+- Gli hash sono uguali prima e dopo la review, e il codice nell'indice è uguale a quello nel worktree.
+
+Le due riserve MEDIE di #1109-G sono chiuse, provate rilanciando le stesse sonde. Chi lavora nella gabbia non può più spegnere l'avviso allungando i nomi dei file o con un `.gitattributes`. Restano tre riserve BASSE e una COSMETICA. Non ho trovato crash, token nei log o slicing della cronologia.
+
+### Stato delle riserve precedenti
+| Riserva | Stato | Prova |
+|---|---|---|
+| R-1109G-1 (nomi che tagliano l'avviso) | chiusa | Lavoro da capo a fondo con 15 nomi da circa 350 caratteri: 2014 caratteri, con avviso, siti e risposta. Con 40 nomi di emoji il taglio toglie solo la fine dell'elenco e la risposta |
+| R-1109G-2 (`.gitattributes` che nasconde il testo) | chiusa | Attributi visibili, nascosti da un `.gitignore` e in `.git/info`: il testo si legge e l'avviso scatta. Un file con un byte zero è contato fra i binari |
+| R-1109G-3 (caratteri mancanti) | chiusa per quelli segnalati | Ritorno a capo a metà riga, ESC e «tag» ora danno l'avviso. Resto in R-1112G-1 |
+| R-1109G-4 (test mancanti) | chiusa | I cinque mutanti vivi del primo giro ora cadono |
+| R-1109G-5 (doppioni, motivi, impronta) | chiusa | Un file diventato collegamento è contato una volta. Motivi corretti senza la cartella `gas`. Diff cambiato dopo: non mandato e detto |
+| R-1111G-1 (Ctrl-C prima del lucchetto) | chiusa per il primo caso | Segnale vero a un processo vero: esce in 0,1 s. Il secondo caso resta, in R-1112G-3 |
+| R-1111G-2 (test sulla cartella vera) | chiusa | Quattro suite (Telegram, sottofondo, manutenzione) col lucchetto in mano a un altro processo: 711 passati, nessun segno «ferma» lasciato |
+| R-1111G-3 (motivo durante il clone) | chiusa | Il motivo è l'arresto; rimettendo l'ordine di prima il test cade |
+
+### Elementi esaminati
+- `modules/gabbia/lavoro.py:125`: annulla gli attributi della copia nella cartella git nuova. Rischio: un'altra strada per rendere illeggibile il testo. Provati attributi nella radice, in una sottocartella e in `.git/info`, `* binary`, fine riga forzata. Esito: ok.
+- `modules/gabbia/lavoro.py:705`: l'espressione dei caratteri che ingannano. Rischio: tempi con 5 MB, falsi allarmi, buchi. Al massimo 0,2 s su undici diff costruiti apposta; nessun falso allarme su emoji, tabulazioni e file di Windows. Esito: riserva R-1112G-1.
+- `modules/gabbia/lavoro.py:697`: cerca sul testo decodificato con sostituzione. Rischio: un file non UTF-8 che faccia fallire il lavoro. Provato: nessun errore, e l'avviso scatta anche lì. Esito: ok.
+- `modules/gabbia/lavoro.py:698`: conta i file che non si leggono. Rischio: un contenuto che falsi il conto. Le righe di contenuto cominciano sempre con «+», «-» o spazio. Esito: ok.
+- `modules/gabbia/lavoro.py:774`: elenco dei file dopo gli avvisi, uno per riga. Esito: ok.
+- `modules/gabbia/lavoro.py:769`: siti rifiutati tagliati a 80 caratteri. Esito: riserva R-1112G-2.
+- `modules/gabbia/lavoro.py:585`: l'arresto dell'operatore vince sul motivo della copia. Rischio: nascondere un errore vero. Succede solo se l'operatore ha davvero fermato. Esito: ok.
+- `gas.py:8901`: Ctrl-C prima della partenza esce subito. Esito: ok nel caso segnalato, riserva R-1112G-3 nell'altro.
+- `gas.py:8924`: confronta i byte da mandare con l'impronta (§5, regola 4 della proposta). Esito: ok.
+- `modules/telegram/bot.py:2148` e `modules/telegram/bot.py:2158`: nome del file e consegna. Riprovati contro un server locale, con risposte di errore, server lento e server spento: mai eccezioni, mai il token nel log. Esito: ok.
+- `tests/test_unit_gabbia_lavoro.py:1005`: prova dal terminale col diff presente. Il mutante che manda anche dal terminale ora cade. Esito: ok.
+- `tests/test_unit_telegram_voce.py:1478`: il test non tocca più la cartella vera. Esito: ok.
+- `reports/proposta_comandi_mac.md:259` e `scripts/gabbia/LEGGIMI.md:61`: coerenti col codice. Esito: ok.
+
+### Prove fatte
+- **Suite**: kernel 1445 PASS, 0 FAIL. Insieme largo 2070 passati e 2 saltati, come dichiarato. `test_unit_gabbia.py` e `test_unit_gabbia_lavoro.py` senza privilegi di root: 286 passati e 2 saltati.
+- **Ctrl-C vero** in tre momenti: prima del lucchetto, durante il lavoro, con un altro lavoro in corso.
+- **Senza token Telegram**: nessun crash, due avvisi nel log, codice 0.
+- **Mutanti**: 26, di cui 22 uccisi e 4 vivi.
+
+### Riserve nuove
+- **R-1112G-1 (BASSA)**: due variabili diverse possono sembrare uguali, senza avviso.
+  - U+FE0F e U+200D sono esclusi per le emoji, ma Python li accetta dentro un nome. Eseguito davvero: `tetto = 5` e `tetto` + U+FE0F `= 500` stampano `5 500`. Vale anche per U+E0100, che non è nell'elenco.
+  - Correzione provata solo sull'espressione, non sulla suite: segnalare U+200D e U+FE0F quando vengono subito dopo una lettera (`[^\W\d][\u200d\ufe0f]`). Le emoji restano fuori. U+E0100-U+E01EF si possono segnalare sempre.
+- **R-1112G-2 (BASSA)**: il taglio dei siti rifiutati toglie la parte che conta.
+  - Un nome come `api.github.com.aaa….bbb….ladro.example` si legge «api.github.com.aaa….bbbb», senza il dominio vero e senza segno di taglio. Prima di questo diff si vedeva intero.
+  - Correzione (non provata): tenere la fine, per esempio `s if len(s) <= 80 else "…" + s[-79:]`.
+- **R-1112G-3 (BASSA)**: Ctrl-C ferma il lavoro di un altro.
+  - È il secondo caso di R-1111G-1. Se dal terminale si lancia un lavoro mentre ce n'è già uno, Ctrl-C nel secondo di attesa mette il segno «ferma» e chiude l'altro. Le modifiche di quello restano salve.
+  - Correzione (non provata): chiamare `ferma` solo se il lucchetto è di questo processo.
+- **R-1112G-4 (COSMETICA)**:
+  - Quattro mutanti vivi: nomi non tagliati in `lavora_cmd` (il test li taglia da sé), solo `!diff` negli attributi, «GIT binary patch» senza inizio riga, decodifica severa. Il codice in questi casi è giusto, manca il test.
+  - Con Ctrl-C prima della partenza si legge «tengo le modifiche» e poi una traccia di errore di Python.
+  - Una riga del test dei caratteri è lunga 124 colonne.
+
+### Rischi esplicitamente esclusi (non verificati)
+- macOS, Seatbelt, sudo e bash 3.2: non riproducibili qui. La gabbia nei test è finta; git, processi, file e segnali sono veri.
+- Telegram vero: nessun invio fatto. Come l'app mostra il file non è provato.
+- Stato della CI: non letto.
+- Trucchi visibili ma facili da non notare (codice spinto a destra con molti spazi, lettere simili di altri alfabeti): fuori dallo scopo dell'avviso, li ferma solo chi legge.
+- Token di Claude codificato apposta nel diff: già requisito della fetta 5.
+
+Review #1113-G:
+
+## VERDETTO: APPROVATO CON RISERVE
+
+**Review #1113-G**, fetta 4 dei comandi sul Mac, terzo giro: le modifiche fatte da Gas nella gabbia arrivano all'operatore su Telegram.
+- Diff in stage del ramo `claude/mac-gabbia-fetta4`, base 076748e4: 8 file, +267/−27.
+- sha256 di `git diff --staged`: `03433087c67661830f60c110c8a29b564c548f9b6e3460bd2b13287f9bef5b92`.
+- Con `scripts/hash_diff_staged.sh`: `979e134ed3cb2b6a22a4f951eee9685fad6b1dd2b086ecd3ab476d62f8b66563`.
+- Gli hash sono uguali prima e dopo la review, e il codice nell'indice è uguale a quello nel worktree.
+
+**Esito complessivo della fetta**: si può salvare. Restano due riserve BASSE, nessuna MEDIA o ALTA.
+- Il diff arriva intero all'operatore, confrontato con la sua impronta.
+- L'elenco dei file lo legge Gas e non si riesce a falsare.
+- Gli avvisi restano nel messaggio anche se chi lavora nella gabbia prova a spingerli fuori.
+- Non ho trovato crash, token nei log o slicing della cronologia.
+
+**Ambito**: ho confrontato file per file con l'indice di #1112-G. Sono cambiati solo `gas.py`, `modules/gabbia/lavoro.py`, i suoi test e la memoria del revisore. Il resto vale come esaminato in #1109-G e #1112-G, e le suite sono state rilanciate su tutto.
+
+### Stato delle riserve di #1112-G
+| Riserva | Stato | Prova |
+|---|---|---|
+| R-1112G-1 (variabili uguali a vedersi) | chiusa per i caratteri segnalati | `tetto` + U+FE0F, U+200D o U+E0100 ora danno l'avviso. Nessun falso allarme su emoji composte, tasti «1️⃣», «ℹ️», «™️». Resto in R-1113G-2 |
+| R-1112G-2 (dominio vero tagliato) | chiusa | Dei siti lunghi resta la fine, con «…» davanti. Rimettendo la testa il test cade |
+| R-1112G-3 (Ctrl-C ferma il lavoro di un altro) | chiusa | Segnale vero a un processo vero con un altro lavoro in corso: esce, e l'altro non riceve il segno «ferma» |
+| R-1112G-4 (test, traccia di Python, riga lunga) | chiusa | I quattro mutanti vivi ora cadono, niente traccia di Python, nessuna riga oltre 120 colonne |
+
+Le riserve di #1109-G e #1111-G, chiuse in #1112-G, restano chiuse: le sonde rilanciate danno gli stessi esiti.
+
+### Elementi esaminati
+- `gas.py:8900`: Ctrl-C ferma solo se il lucchetto è di questo processo. Rischio: fermare un altro lavoro, o non fermare il proprio. Provato in tre casi con segnali veri. Esito: ok.
+- `gas.py:8910`: messaggio di uscita, con codice 130. Rischio: dire una cosa falsa. Esito: riserva R-1113G-1.
+- `modules/gabbia/lavoro.py:538` e `modules/gabbia/lavoro.py:545`: accendono e spengono `in_mano`. Rischio: segno rimasto acceso o mai acceso. Togliendo l'una o l'altra riga i test cadono. Esito: ok.
+- `modules/gabbia/lavoro.py:714`: la regola «dopo una lettera o una cifra». Rischio: tempi con 5 MB, falsi allarmi, buchi. Al massimo 0,27 s. Esito: riserva R-1113G-2.
+- `modules/gabbia/lavoro.py:777`: siti rifiutati, resta la fine. Esito: ok.
+- `modules/gabbia/lavoro.py:125`: attributi della copia annullati, compresi quelli di fine riga. Esito: ok, ora coperto anche dal test di `tests/test_unit_gabbia_lavoro.py:353`.
+- `tests/test_unit_gabbia_lavoro.py:1007`: i nomi lunghi si tagliano davvero in `lavora_cmd`. Esito: ok.
+- `tests/test_unit_gabbia_lavoro.py:1081`: uscita prima della partenza, senza fermare nessuno. Esito: ok.
+
+### Prove fatte
+- **Suite**: kernel 1445 PASS, 0 FAIL. Insieme largo 2074 passati e 2 saltati. `test_unit_gabbia.py` e `test_unit_gabbia_lavoro.py` senza privilegi di root: 290 passati e 2 saltati.
+- **Ctrl-C vero**: prima della partenza e con un lavoro altrui esce subito con codice 130. Durante il proprio lavoro lo ferma e lo racconta.
+- **Sonde dei giri precedenti**: 15 nomi lunghi, `.gitattributes` nascosto, file non UTF-8, motivi della raccolta. Tutte come attese.
+- **Mutanti**: 16 sulle righe nuove e sui quattro vivi di prima, tutti uccisi.
+
+### Riserve nuove
+- **R-1113G-1 (BASSA)**: il secondo Ctrl-C può dire il falso.
+  - Se arriva durante la pulizia finale, a modifiche già salvate, si legge «Fermo il lavoro e tengo le modifiche» e poi «Uscito: nessuna modifica salvata». Provato: il file `.diff` invece c'è. Niente va perso, ma l'operatore può credere di sì.
+  - Correzione (non provata): un testo che non afferma il fatto, per esempio «Uscito. Se le modifiche erano già state raccolte, sono in .gas_gabbia/».
+- **R-1113G-2 (BASSA)**: restano 22 caratteri invisibili che Python accetta in un nome senza avviso.
+  - Sono U+FE00-U+FE0E, U+034F, U+17B4, U+17B5, U+180B-U+180D e U+180F. Eseguito davvero: `tetto` e `tetto` + U+FE00 valgono 5 e 500.
+  - Correzione provata su una copia: U+FE0E insieme a U+200D e U+FE0F nella regola «dopo una lettera», gli altri sempre segnalati. Restano zero caratteri scoperti di questo tipo, 148 test verdi.
+  - Caso estremo che resta anche dopo: U+FE0F messo dopo un accento scritto come carattere separato.
+
+### Rischi esplicitamente esclusi (non verificati)
+- macOS, Seatbelt, sudo e bash 3.2: non riproducibili qui. La gabbia nei test è finta; git, processi, file e segnali sono veri.
+- Telegram vero: nessun invio fatto. Come l'app mostra il file non è provato.
+- Stato della CI: non letto.
+- Trucchi visibili ma facili da non notare (codice spinto a destra con molti spazi, lettere simili di altri alfabeti): fuori dallo scopo dell'avviso, li ferma solo chi legge.
+- Token di Claude codificato apposta nel diff: già requisito della fetta 5.
+
+Review #1114-G:
+
+## VERDETTO: APPROVATO CON RISERVE
+
+**Review #1114-G**, fetta 4 dei comandi sul Mac, secondo passo: chiude due punti della verifica esterna #561 (V-2, V-6) e le due riserve rimaste di #1113-G.
+- Diff in stage del ramo `claude/mac-gabbia-fetta4`, base 94e7c9af: 7 file, +122/−58.
+- sha256 di `git diff --staged`: `c4fdf778c394c6b98b32d253ce837b523576f4461eece24024561b89ca922b38`.
+- Con `scripts/hash_diff_staged.sh`: `d44da3df0466f0eb5948e3ec2e58ee42d8fa25ae5fc3a2a6e49e7a6c41f48343`.
+- Gli hash sono uguali prima e dopo la review, e il codice nell'indice è uguale a quello nel worktree.
+
+**Esito**: si può salvare. Restano tre riserve BASSE e una COSMETICA, nessuna MEDIA o ALTA. Con la finestra chiusa, SIGTERM (il segnale dello spegnimento) o Ctrl-C le modifiche già fatte non si perdono più e nella gabbia non resta niente acceso. Non ho trovato crash, token nei log o slicing della cronologia.
+
+### Stato dei punti
+| Punto | Stato | Prova |
+|---|---|---|
+| V-2 (finestra chiusa o SIGTERM lasciano girare la gabbia) | chiusa | 24 prove con segnali veri a un processo vero, tutte bene. Se il processo del lavoro è morto, `ferma` uccide quello che gira ancora. Il lavoro dopo lo dice |
+| V-6 («/sblocca non ancora» riapre) | chiusa | Con altro testo dopo non riapre e spiega come fare, anche con a capo o col nome del bot. «/blocca subito» blocca comunque |
+| R-1113G-1 (messaggio di uscita falso) | chiusa | Ora dice dove guardare, senza affermare che non c'è niente |
+| R-1113G-2 (caratteri mancanti) | chiusa | Zero caratteri invisibili di quel tipo accettati da Python senza avviso, nessun falso allarme sulle emoji provate |
+
+### Elementi esaminati
+- `gas.py:8911`: SIGTERM e SIGHUP trattati come Ctrl-C. Rischio: modifiche perse, processi vivi, segnali ripetuti. Provato in sei fasi (prima della partenza, controlli, copia, lavoro, raccolta, pulizia) per SIGTERM, SIGHUP, Ctrl-C e terminale finto chiuso davvero. Tre SIGTERM di fila vanno bene. Esito: ok, con riserva R-1114G-1.
+- `gas.py:8908`: ferma solo il proprio lavoro. Rischio: la nuova risposta a due valori letta come sempre vera. Prende il primo valore. Esito: ok.
+- `gas.py:8928`: stampa finale protetta se la finestra non c'è più. Senza la protezione il test cade. Esito: ok.
+- `gas.py:8918`: messaggio di uscita. Esito: ok.
+- `modules/gabbia/lavoro.py:242`: `ferma` risponde (riuscito, testo). Rischio: uccidere quando non deve. Con la sola copia `p-…` del doctor, cartelle estranee o un collegamento chiamato `g-…` non uccide niente. Esito: ok nel codice, riserve R-1114G-2 e R-1114G-3.
+- `modules/gabbia/lavoro.py:254`: uccide se c'è una copia rimasta. Rischio: colpire un lavoro che sta partendo. Tre `ferma` di fila durante la partenza, con una copia vecchia: nessuna uccisione, il lavoro si ferma nel modo normale. Esito: ok, nota in R-1114G-4.
+- `modules/gabbia/lavoro.py:597`: conta i lavori interrotti prima di toglierli. Contandoli dopo, il test cade. Esito: riserva R-1114G-2 sul significato.
+- `modules/gabbia/lavoro.py:726`: caratteri aggiunti all'espressione. Al massimo 0,2 s con 5 MB. Esito: ok.
+- `modules/telegram/bot.py:1498`: `/ferma` mostra la risposta della gabbia solo se c'è. Esito: ok.
+- `modules/telegram/bot.py:1513`: `/sblocca` solo se scritto da solo. Esito: ok.
+- `tests/test_unit_telegram_voce.py:1478`: il test continua a non toccare la cartella vera. Esito: ok.
+- `scripts/gabbia/LEGGIMI.md:66`: dice che la finestra chiusa vale come Ctrl-C. Coerente col codice. Esito: ok.
+
+### Prove fatte
+- **Suite**: kernel 1445 PASS, 0 FAIL. Insieme largo 2086 passati e 2 saltati. `test_unit_gabbia.py` e `test_unit_gabbia_lavoro.py` senza privilegi di root: 302 passati e 2 saltati.
+- **Segnali**: in tutte le 24 prove zero processi vivi, zero copie rimaste e lucchetto libero. Il diff è salvato in tutte quelle dalla fase «lavoro» in poi.
+- **Mutanti**: 20, di cui 16 uccisi e 4 vivi.
+
+### Riserve nuove
+- **R-1114G-1 (BASSA)**: `nohup` non protegge più.
+  - Chi lancia `nohup python3 gas.py lavora …` chiede che il lavoro continui a finestra chiusa. Il codice riattiva SIGHUP anche se era ignorato, quindi il lavoro si ferma. Provato. Le modifiche fatte fin lì restano.
+  - Correzione provata: non toccare i segnali già ignorati (`if signal.getsignal(s) is not signal.SIG_IGN`). Con questa il lavoro arriva in fondo.
+- **R-1114G-2 (BASSA)**: una copia rimasta non vuol dire lavoro perso.
+  - Se un lavoro finisce bene ma la sua copia non si riesce a togliere, ogni `/ferma` dice «si era interrotto… Le sue modifiche sono perse», e il lavoro dopo dice «interrotti a metà, con le modifiche perse: 1». È falso: il diff è salvato. Provato.
+  - La frase si ripete a ogni `/ferma`, anche quando non girava più niente, finché non parte un altro lavoro.
+  - Correzione provata: contare solo le copie senza il loro `.diff` in `.gas_gabbia/`. I messaggi falsi spariscono, 160 test verdi. La ripetizione per un lavoro davvero interrotto resta.
+- **R-1114G-3 (BASSA)**: nessun test prova che `ferma` lasci stare un doctor in corso. Il mutante che guarda anche le copie `p-…` resta vivo, perché il test del doctor non crea la sua copia. Il codice è giusto; manca la prova su un punto importante.
+- **R-1114G-4 (COSMETICA)**:
+  - Fra il controllo «c'è un lavoro?» e l'uccisione c'è una finestra brevissima. Con una copia vecchia rimasta, un lavoro che parte proprio lì verrebbe ucciso. È successo solo allargandola apposta a un secondo. Tenere il lucchetto durante l'uccisione la chiuderebbe (non provato).
+  - Altri tre mutanti vivi: stampa di uscita non protetta, stampa finale senza `flush`, copia non controllata.
+
+### Rischi esplicitamente esclusi (non verificati)
+- macOS, Seatbelt, sudo e bash 3.2: non riproducibili qui. La gabbia nei test è finta; git, processi, file, segnali e terminale sono veri.
+- Spegnimento vero del Mac: il sistema concede pochi secondi, e se la raccolta non finisce in tempo le modifiche si perdono. Non misurato.
+- Telegram vero: nessun invio fatto.
+- Stato della CI: non letto.
+- V-1, V-4 e V-5 della verifica esterna riguardano i report: fuori da questo diff. V-3 è chiusa in 94e7c9af.
+- Token di Claude codificato apposta nel diff: già requisito della fetta 5.
+
+Review #1116-G:
+
+## VERDETTO: APPROVATO CON RISERVE
+
+**Review #1116-G**, fetta 4 dei comandi sul Mac, terzo passo: chiude la V-1 MEDIA della verifica esterna #562 (la base del confronto si poteva falsificare) e le quattro riserve di #1114-G.
+- Diff in stage del ramo `claude/mac-gabbia-fetta4`, base 0a4f4f38: 5 file, +218/−85.
+- sha256 di `git diff --staged`: `d5e85f6e471253da1291102e1cf3222b31e56af3be2d0ab097e1f976ee523bea`.
+- Con `scripts/hash_diff_staged.sh`: `0df3ff5d3709b458a594315938bdf9a91b47e94d3e9260873515325858942e05`.
+- Gli hash sono uguali prima e dopo la review, e il codice nell'indice è uguale a quello nel worktree.
+
+**Esito**: la correzione è giusta e regge. Resta una riserva MEDIA dello stesso tipo della V-1, solo sui file nuovi e solo dove il disco non distingue le maiuscole, come di norma sul Mac. Si chiude con una parola, provata. Va chiusa prima del merge.
+
+**Correzione mia**: la V-1 era sfuggita a tutti i miei giri. In #1113-G avevo scritto che l'elenco dei file «non si riesce a falsare»: era sbagliato.
+
+### Stato dei punti
+| Punto | Stato | Prova |
+|---|---|---|
+| V-1 #562 (base falsificabile) | chiusa | Il blob della base riscritto non nasconde più niente. Altri attacchi alla base (indice, `replace`, sparse, alternates, configurazione): la modifica si vede sempre |
+| V-2 #562 (test instabile) | chiusa | Il segno prende l'ora dell'orologio. Rimettendo l'ora del file system il test nuovo cade. Test di arresto ripetuti sei volte, sempre verdi |
+| R-1114G-1 (`nohup`) | chiusa | Con SIGHUP ignorato il lavoro arriva in fondo, provato con un segnale vero |
+| R-1114G-2 (lavoro finito detto perso) | chiusa | Copia non tolta di un lavoro riuscito: `/ferma` non dice niente, il lavoro dopo non lo conta |
+| R-1114G-3 (test sul doctor) | chiusa | Il test nuovo crea la copia di prova del doctor e cade se `ferma` uccide |
+| R-1114G-4 (finestra durante l'uccisione) | chiusa | Allargandola a un secondo, il lavoro nuovo non viene più ucciso: si ferma nel modo normale e tiene le modifiche |
+
+### Elementi esaminati
+- `modules/gabbia/lavoro.py:346`: il pacchetto della base si prende dal clone, prima che la gabbia ci possa entrare. Rischio: repo di forma diversa, memoria, tempi. Provato col repo vero in cinque forme: completo, superficiale, con oggetti sciolti, con HEAD staccato, con più pacchetti. Pacchetto da 4,6 MB, memoria del processo circa 50 MB. Esito: ok.
+- `modules/gabbia/lavoro.py:121` e le righe seguenti: `read` prende il token, `index-pack` il resto. Rischio: byte persi fra i due. Provato con dash, bash e bash in modo POSIX: diff sempre giusto e applicabile al repo. Raccolta in 0,2 s. Esito: ok.
+- `modules/gabbia/lavoro.py:120`: toglie ogni `.git` lasciato dal lavoro. Esito: riserva R-1116G-1.
+- `modules/gabbia/lavoro.py:129`: cartelle di servizio che non entrano nel conto. Esito: riserva R-1116G-2.
+- `modules/gabbia/lavoro.py:730`: separa la prima riga (il conto) dal diff. Rischio: diff rovinato. Esito: riserva R-1116G-3.
+- `modules/gabbia/lavoro.py:731`: tetto a 5 MB sul solo diff. 4,9 MB passano, 5,1 MB si perdono e viene detto. Esito: ok.
+- `modules/gabbia/lavoro.py:641`: scrive `[fine]` in fondo al diario. Esito: ok, con nota in R-1116G-3.
+- `modules/gabbia/lavoro.py:257`: tiene il lucchetto mentre uccide, e lo ridà sempre. Esito: ok.
+- `modules/gabbia/lavoro.py:184`: data del segno di arresto. Esito: ok.
+- `gas.py:8912`: non tocca i segnali già ignorati. Esito: ok.
+- `tests/test_unit_gabbia_lavoro.py:405`: riproduce la falsificazione della V-1. Esito: ok.
+- `reports/proposta_comandi_mac.md:259`: coerente col codice. `scripts/gabbia/LEGGIMI.md:82`: vedi R-1116G-2.
+
+### Prove fatte
+- **Suite**: kernel 1445 PASS, 0 FAIL. Insieme largo 2094 passati e 2 saltati. `test_unit_gabbia.py` e `test_unit_gabbia_lavoro.py` senza privilegi di root: 310 passati e 2 saltati.
+- **28 attacchi alla raccolta**: `.gitattributes`, `.gitignore`, `.gitmodules`, sotto-repo di vari tipi, `gas` sostituito da un collegamento, code speciali al posto dei file, un processo rimasto acceso che riscrive la cartella della raccolta. Nessuno nasconde modifiche ai file di partenza dentro `gas`. Quello che viene spostato fuori da `gas` risulta cancellato.
+- **`/blocca` con i 4,6 MB non letti**: si ferma subito, niente processi né copie rimasti.
+- **Sonde dei giri precedenti**: 47 su 47 come attese, comprese le 24 sui segnali veri.
+- **Mutanti**: 18, di cui 15 uccisi e 3 vivi.
+
+### Riserve nuove
+- **R-1116G-1 (MEDIA)**: una cartella `.GIT` maiuscola fa sparire file nuovi.
+  - La raccolta cerca `.git` alla lettera. Dove il disco non distingue le maiuscole, git apre `.GIT` come se fosse `.git` e tratta la cartella come un sotto-repo. I file nuovi lì dentro non compaiono né nel diff, né nell'elenco, né nel conto degli esclusi, senza avviso.
+  - Provato per simulazione, perché qui il disco le distingue: ho fatto saltare la rimozione e il file nuovo è sparito, mentre il messaggio diceva solo «a.py». Non provato su macOS.
+  - C'era già prima di questo diff. Limiti: serve farlo apposta, vale solo per file nuovi in cartelle nuove, e quello che sparisce non entra nelle modifiche.
+  - Correzione provata: `find . -iname .git`. Il caso `.GIT` si vede, 168 test verdi.
+- **R-1116G-2 (BASSA)**: il conto dei file esclusi ha dei buchi non detti.
+  - Un file nuovo messo in `venv/`, `.x_cache/` o `*.egg-info/` con un `.gitignore` accanto non è né nel diff né nel conto. Provato: il messaggio dice solo «Nessuna modifica salvata».
+  - È una scelta scritta nel codice, ma `scripts/gabbia/LEGGIMI.md:82` dice che Gas dice quanti sono, senza eccezioni. Basta scriverlo lì o nel messaggio.
+- **R-1116G-3 (BASSA)**: due errori interni danno un esito sbagliato. Non ho trovato un modo di provocarli dalla gabbia; li ho simulati.
+  - Se il conto non esce, la prima riga del diff viene presa per il conto: il primo file sparisce dall'elenco, il diff è rovinato e il lavoro risulta riuscito. Meglio rifiutare quando la prima riga non è un numero.
+  - Se `[fine]` non si riesce a scrivere (disco pieno), l'esito diventa «errore interno» e il diff già salvato non viene detto né mandato. Basta proteggere quella scrittura.
+- **R-1116G-4 (COSMETICA)**:
+  - `_salva_diff` dichiara di non restituire niente ma finisce con `return esito` (`modules/gabbia/lavoro.py:760`).
+  - Tre mutanti vivi: uno equivalente, uno sulla corsa fra `~/Gas` e il clone, uno sull'errore di lettura in `ferma`.
+  - Il codice della gabbia può scrivere `[fine]` sugli errori. Conta solo se Gas muore proprio durante la raccolta.
+  - Una riga di test è lunga 125 colonne.
+
+### Rischi esplicitamente esclusi (non verificati)
+- macOS, Seatbelt, sudo e bash 3.2: non riproducibili qui. La gabbia nei test è finta; git, processi, file e segnali sono veri.
+- Uccisione dei processi su macOS: qui «uccidi tutto» funziona. Se sul Mac un processo sopravvivesse, potrebbe riscrivere la cartella della raccolta.
+- Telegram vero: nessun invio fatto.
+- Stato della CI: non letto. La V-2 è chiusa per ragionamento e test locali, non per una CI verde.
+- Token di Claude codificato apposta nel diff: già requisito della fetta 5.
+
+Review #1117-G:
+
+## VERDETTO: APPROVATO CON RISERVE
+
+**Review #1117-G**, fetta 4 dei comandi sul Mac, terzo passo, secondo giro: chiude le riserve di #1116-G, nate dalla V-1 MEDIA della verifica esterna #562.
+- Diff in stage del ramo `claude/mac-gabbia-fetta4`, base 0a4f4f38: 6 file, +285/−86.
+- sha256 di `git diff --staged`: `63947101df2d9f5ecb6250179a4ad1d1852af809ea0be92f1ef7b935dfc56e2e`.
+- Con `scripts/hash_diff_staged.sh`: `936247f8f4628ba047d318a5cce8af3283bc854557ebc43a97a605907255233c`.
+- Gli hash sono uguali prima e dopo la review, e il codice nell'indice è uguale a quello nel worktree.
+
+**Esito complessivo della fetta**: si può salvare. Resta una sola riserva COSMETICA.
+- La base del confronto la manda Gas e chi lavora nella gabbia non la può toccare. In 28 attacchi nessuno ha nascosto modifiche ai file di partenza dentro `gas`.
+- I file nuovi si vedono nel diff o sono contati fra gli esclusi. L'eccezione sono le cache e gli ambienti Python, dichiarata in LEGGIMI.
+- Non ho trovato crash, token nei log o slicing della cronologia.
+
+**Ambito**: ho confrontato file per file con l'indice di #1116-G. Sono cambiati `modules/gabbia/lavoro.py`, i suoi test, LEGGIMI e la memoria del revisore. Le parti non cambiate valgono come esaminate in #1116-G; suite, attacchi e sonde sono stati rilanciati su tutto, il repo vero in due forme su cinque.
+
+**Correzione che resta valida**: in #1113-G avevo scritto che l'elenco dei file «non si riesce a falsare». Era sbagliato, come ha mostrato la V-1.
+
+### Stato dei punti
+| Punto | Stato | Prova |
+|---|---|---|
+| V-1 #562, MEDIA (base falsificabile) | chiusa | Il blob della base riscritto non nasconde più niente. Rimettendo in prestito gli oggetti della copia i test cadono |
+| R-1116G-1, MEDIA (`.GIT` maiuscolo) | chiusa | `.GIT` e `.Git` vengono tolti e i file nuovi si vedono. Il test cade senza la correzione. Su un disco vero del Mac non è provato |
+| R-1116G-2, BASSA (conto con buchi non detti) | chiusa | LEGGIMI elenca le cartelle non contate, e il messaggio lo dice quando c'è un conto. Resto in R-1117G-1 |
+| R-1116G-3, BASSA (errori interni) | chiusa | Senza il conto la raccolta si rifiuta. Se `[fine]` non si scrive, l'esito e il diff restano |
+| R-1116G-4, COSMETICA | chiusa, salvo una nota | `return` tolto, test aggiunti, righe a posto. La nota su `[fine]` è in R-1117G-1 |
+
+La V-2 #562 (test instabile) e le R-1114G-1..4, chiuse in #1116-G, restano chiuse.
+
+### Elementi esaminati
+- `modules/gabbia/lavoro.py:122`: toglie `.git` anche scritto con le maiuscole. Rischio: togliere altro, o lasciare sotto-repo. Provati sotto-repo come cartella, file, collegamento e maiuscolo: i file nuovi si vedono sempre. Esito: ok.
+- `modules/gabbia/lavoro.py:736`: rifiuta se la prima riga non è un numero. Rischio: rifiutare un lavoro buono. Col repo vero e senza modifiche passa. Esito: ok.
+- `modules/gabbia/lavoro.py:738`: tetto a 5 MB. 4,9 MB passano, 5,1 MB si perdono e viene detto. Esito: ok.
+- `modules/gabbia/lavoro.py:646`: la scrittura di `[fine]` fallita lascia un avviso nel log e non perde l'esito. Esito: ok.
+- `modules/gabbia/lavoro.py:839`: messaggio sui file esclusi. Esito: ok, nota in R-1117G-1.
+- `modules/gabbia/lavoro.py:348`: il pacchetto della base si prende dal clone ancora chiuso. Un cambio in `~/Gas` durante il clone non entra nel confronto, e ora c'è il test. Esito: ok.
+- `tests/test_unit_gabbia_lavoro.py:420`, `tests/test_unit_gabbia_lavoro.py:428`, `tests/test_unit_gabbia_lavoro.py:444`, `tests/test_unit_gabbia_lavoro.py:451` e `tests/test_unit_gabbia_lavoro.py:1153`: i cinque test nuovi. Ognuno cade se si toglie la sua correzione. Esito: ok.
+- `scripts/gabbia/LEGGIMI.md:83`: coerente col codice. Esito: ok.
+
+### Prove fatte
+- **Suite**: kernel 1445 PASS, 0 FAIL. Insieme largo 2099 passati e 2 saltati. `test_unit_gabbia.py` e `test_unit_gabbia_lavoro.py` senza privilegi di root: 315 passati e 2 saltati.
+- **28 attacchi alla raccolta**: esiti come in #1116-G, più il caso `.GIT`, che prima veniva rifiutato e ora si vede.
+- **Repo vero**: completo e superficiale, con dash, bash e bash in modo POSIX. Diff giusto e applicabile, raccolta in circa 0,25 s.
+- **`/blocca` con la base non ancora letta**: si ferma subito, niente processi né copie rimasti.
+- **Sonde dei giri precedenti**: 47 su 47, comprese le 24 sui segnali veri.
+- **Mutanti**: 7 sulle righe nuove, tutti uccisi.
+
+### Riserve nuove
+- **R-1117G-1 (COSMETICA)**:
+  - Se l'unico file nuovo sta in `venv/` o in una cache nascosta, il messaggio dice solo «Nessuna modifica salvata»: la frase sulle cache esce solo quando c'è altro da contare. È scritto in LEGGIMI, e quel file non entra nel diff.
+  - Il codice della gabbia può ancora scrivere `[fine]` nel diario passando dagli errori. Conta solo se Gas muore proprio durante la raccolta: il lavoro interrotto sembrerebbe finito.
+
+### Rischi esplicitamente esclusi (non verificati)
+- macOS, Seatbelt, sudo e bash 3.2: non riproducibili qui, compreso il caso `.GIT` su un disco che non distingue le maiuscole. La gabbia nei test è finta; git, processi, file e segnali sono veri.
+- Uccisione dei processi su macOS: se uno sopravvivesse, potrebbe riscrivere la cartella della raccolta.
+- Telegram vero: nessun invio fatto.
+- Stato della CI: non letto.
+- Token di Claude codificato apposta nel diff: già requisito della fetta 5.
+
+Review #1118-G:
+
+## VERDETTO: APPROVATO CON RISERVE
+
+**Review #1118-G**, fetta 4 dei comandi sul Mac: chiude la V-1 MEDIA e la V-2 COSMETICA del secondo giro di verifica esterna #562 (una cartella che non si apre faceva sparire modifiche).
+- Diff in stage del ramo `claude/mac-gabbia-fetta4`, base bb6fe6db: 2 file, +29/−8.
+- sha256 di `git diff --staged`: `9fb6ba3d6c28bc656c8d31f18d3bac764e25088da1158ad774581b10119a92d8`.
+- Con `scripts/hash_diff_staged.sh`: `4a97368b1aa8ef245acb4ea631d8a90909a6152801e2b75cbb87344ea9e64e7e`.
+- Gli hash sono uguali prima e dopo la review, e il codice nell'indice è uguale a quello nel worktree.
+
+**Esito complessivo**: si può salvare. Il buco è chiuso: quello che la raccolta non riesce a leggere non sparisce più in silenzio. Resta una riserva MEDIA nel verso opposto. Sul Mac `git` potrebbe scrivere avvisi innocui a ogni comando, e allora ogni lavoro verrebbe rifiutato e le sue modifiche perse. Non è provato su macOS: va corretto, o escluso con una prova sul Mac, prima del merge.
+
+### Stato dei punti del secondo giro
+| Punto | Stato | Prova |
+|---|---|---|
+| V-1, MEDIA (cartella che non si apre) | chiusa | Cartelle 000, 444 e 111 non riapribili: raccolta rifiutata, col motivo. Togliendo i due controlli i test cadono, compreso quello con una cartella chiusa davvero |
+| V-2, COSMETICA (caratteri di formato) | chiusa | I quattro gruppi segnalati danno l'avviso, nessun falso allarme sulle emoji provate |
+
+La V-3 (tetto al 20%) riguarda i documenti ed è fuori da questo diff.
+
+### Elementi esaminati
+- `modules/gabbia/lavoro.py:124`: si ferma se `find` non riesce a leggere o a togliere qualcosa. Rischio: `rm` che fallisce sui file dell'operatore e fa perdere lavori buoni. Provato con un utente separato vero in tre lavori (semplice, con git e sotto-repo, con file e cartelle 000): passano tutti. Esito: ok.
+- `modules/gabbia/lavoro.py:131`: si ferma se `git add` fallisce o scrive qualcosa. Rischio: falsi rifiuti. Esito: ok su Linux, riserve R-1118G-1 e R-1118G-2.
+- `modules/gabbia/lavoro.py:751`: motivo detto all'operatore. Esito: riserva R-1118G-2.
+- `modules/gabbia/lavoro.py:779`: caratteri aggiunti all'espressione. Al massimo 0,28 s con 5 MB. Esito: ok.
+- `tests/test_unit_gabbia_lavoro.py:323`: tre modi in cui la raccolta non vede tutto. Ognuno cade se si toglie il suo controllo. Esito: ok.
+- `tests/test_unit_gabbia_lavoro.py:334`: cartella chiusa davvero. Da root è saltato; l'ho fatto girare senza privilegi e passa. Esito: ok.
+
+### Casi provati per i falsi rifiuti
+- **Passano**: cartelle vuote, code speciali, collegamenti rotti o in cerchio, nomi strani (spazi, virgolette, a capo, byte non UTF-8, `-n`, `*`), nomi di 255 caratteri, sotto-repo con e senza `.gitmodules`, un file da 60 MB, `venv`, file di Windows, attributi per file binari, file 000 propri, repo vero di Gas.
+- **Rifiutati a ragione**: percorso oltre il limite del sistema. Prima di questo diff quel file sarebbe sparito in silenzio.
+- **Rifiutati senza che manchi niente**: `.gitattributes` scritto male o con una riga lunghissima, `.gitignore` o `.gitattributes` che sono collegamenti. Casi rari, vedi R-1118G-2.
+
+### Prove fatte
+- **Suite**: kernel 1445 PASS, 0 FAIL. Insieme largo 2105 passati e 3 saltati. `test_unit_gabbia.py` e `test_unit_gabbia_lavoro.py` senza privilegi di root: 321 passati e 3 saltati.
+- **28 attacchi alla raccolta e 42 sonde dei giri precedenti**: come attesi.
+- **Repo vero**: completo e con oggetti sciolti, con tre shell. Diff giusto e applicabile, raccolta in 0,23 s.
+- **Mutanti**: 6, tutti uccisi.
+
+### Riserve nuove
+- **R-1118G-1 (MEDIA, non provata su macOS)**: un `git` rumoroso fa perdere ogni lavoro. Due fonti possibili sul Mac:
+  - Il `git` di Apple passa da `xcrun`. Dentro `sandbox-exec`, per quanto ricordo da casi noti, scrive a ogni comando righe come «git: warning: confstr() failed…» e «git: error: couldn't create cache file…», e poi lavora normalmente. Ho simulato quelle righe: anche il lavoro più semplice viene rifiutato. Se sul Mac c'è il `git` di Homebrew, che il codice cerca per primo, questo caso non si presenta. Nel repo non ho trovato quale dei due ci sia.
+  - Il `git` di Homebrew legge un file di attributi di sistema nella cartella che `scripts/gabbia/gabbia.sb:39` vieta. Se quel file esiste ma non si può leggere, git lo scrive sugli errori. Riprodotto su Linux con un file di sistema illeggibile.
+  - Correzioni provate: ignorare le righe che cominciano con «git: warning:» o «git: error:» (le lamentele vere continuano a fermare la raccolta), e aggiungere `GIT_ATTR_NOSYSTEM=1` all'ambiente.
+- **R-1118G-2 (BASSA)**: il motivo vero si perde.
+  - La lamentela di `git` viene buttata insieme alla copia. L'operatore legge sempre «non si riesce a leggere tutti i file della copia, o il disco è pieno», anche quando il problema è un `.gitattributes` scritto male. Se sul Mac succedesse il caso di R-1118G-1 non si capirebbe perché.
+  - Correzione (non provata): riportare la prima riga nel log, o nel messaggio, resa visibile e tagliata.
+
+### Rischi esplicitamente esclusi (non verificati)
+- macOS: Seatbelt, sudo, bash 3.2, `chflags uchg`, regole di accesso (ACL), quale `git` c'è e cosa scrive. La gabbia nei test è finta; git, processi, file e permessi sono veri.
+- Telegram vero: nessun invio fatto.
+- Stato della CI: non letto.
+- Token di Claude codificato apposta nel diff: già requisito della fetta 5.
+- Restano come dichiarato in #1117-G: un file nuovo nascosto solo in `venv` o in una cache non compare nel messaggio, lo dice LEGGIMI.
+
+Review #1119-G:
+
+## VERDETTO: APPROVATO CON RISERVE
+
+**Review #1119-G**, fetta 4 dei comandi sul Mac: chiude la V-1 MEDIA e la V-2 COSMETICA del secondo giro di verifica esterna #562, e le riserve di #1118-G.
+- Diff in stage del ramo `claude/mac-gabbia-fetta4`, base bb6fe6db: 3 file, +64/−12.
+- sha256 di `git diff --staged`: `aa300cec86535a4d66c1be9a1d025c855107bd761f7bb2c15636867c5eff9e5f`.
+- Con `scripts/hash_diff_staged.sh`: `7d20080337aa9e020a6c93af903978337a32de880f5bae7b4fbfbd6b432196b5`.
+- Gli hash sono uguali prima e dopo la review, e il codice nell'indice è uguale a quello nel worktree.
+
+**Esito complessivo della fetta**: si può salvare. Resta una sola riserva COSMETICA.
+- Quello che la raccolta non riesce a leggere non sparisce più in silenzio: il lavoro viene rifiutato e il messaggio dice perché.
+- Un `git` che scrive avvisi per conto suo, come quello di Apple nella gabbia, non fa più rifiutare i lavori buoni.
+- Non ho trovato crash, token nei log o slicing della cronologia.
+
+**Ambito**: ho confrontato file per file con l'indice di #1118-G. Sono cambiati `modules/gabbia/lavoro.py`, i suoi test e la memoria del revisore. Suite, attacchi e sonde li ho rilanciati su tutto.
+
+### Stato dei punti
+| Punto | Stato | Prova |
+|---|---|---|
+| V-1 secondo giro, MEDIA (cartella che non si apre) | chiusa | Cartelle 000, 444 e 111 non riapribili, sia nuove sia già tracciate: rifiutate, col motivo. Sul Mac non è provato |
+| V-2 secondo giro, COSMETICA (caratteri di formato) | chiusa | Codice non cambiato da #1118-G, i test passano |
+| R-1118G-1, MEDIA (`git` rumoroso) | chiusa | Un `git` finto che scrive le righe di Apple e poi lancia quello vero: il lavoro passa. Le lamentele vere fermano ancora la raccolta. Il file di attributi di sistema non si legge più |
+| R-1118G-2, BASSA (motivo perso) | chiusa | Il messaggio riporta la lamentela di `find` o di `git`, tagliata, solo con caratteri visibili e col token coperto |
+
+La V-1 del primo giro (base del confronto falsificabile) resta chiusa: gli attacchi danno gli stessi esiti.
+
+### Elementi esaminati
+- `modules/gabbia/lavoro.py:135`: quali righe di `git` fermano la raccolta. Rischio: una lamentela vera che non sta nell'elenco. Al posto di una cartella tracciata ho messo un collegamento in cerchio e uno a un nome troppo lungo: `git` scrive altre frasi e la raccolta non si ferma, ma la modifica compare nel diff. Niente di nascosto. Esito: ok.
+- `modules/gabbia/lavoro.py:128`: anche gli errori di `find` finiscono nel motivo. Esito: ok.
+- `modules/gabbia/lavoro.py:127`: la cartella della raccolta si crea prima di `find`. Rischio: che `find` ci passi dentro. Sta fuori da `gas`, e se `gas` viene sostituito da un collegamento il lavoro è rifiutato. Esito: ok.
+- `modules/gabbia/lavoro.py:90`: attributi di sistema ignorati, per claude e per la raccolta. Esito: ok, senza test (R-1119G-1).
+- `modules/gabbia/lavoro.py:125`: messaggi in inglese, necessari per riconoscere le righe. Nomi con accenti e byte strani restano giusti. Esito: ok, senza test (R-1119G-1).
+- `modules/gabbia/lavoro.py:757`: pulizia del testo che viene dalla gabbia. Rischio: comandi per il terminale o token nel messaggio. Togliendo l'una o l'altra difesa i test cadono. Esito: ok.
+- `tests/test_unit_gabbia_lavoro.py:324`, `tests/test_unit_gabbia_lavoro.py:334` e `tests/test_unit_gabbia_lavoro.py:345`: quello che ferma la raccolta, il motivo detto, il `git` rumoroso. Esito: ok.
+
+### Prove fatte
+- **Suite**: kernel 1445 PASS, 0 FAIL. Insieme largo 2108 passati e 3 saltati. `test_unit_gabbia.py` e `test_unit_gabbia_lavoro.py` senza privilegi di root: 324 passati e 3 saltati.
+- **19 casi normali e strani**: 14 passano. Uno è rifiutato a ragione (percorso oltre il limite del sistema), quattro senza che manchi niente, ora col motivo vero.
+- **Utente separato vero**: 3 lavori su 3 passano.
+- **28 attacchi alla raccolta e 42 sonde dei giri precedenti**: come attesi.
+- **Repo vero**: diff giusto e applicabile con tre shell, raccolta in circa 0,3 s.
+- **Mutanti**: 12, di cui 8 uccisi e 4 vivi (uno equivalente).
+
+### Riserve nuove
+- **R-1119G-1 (COSMETICA)**:
+  - Tre difese senza test: il taglio della lamentela a 200 caratteri, gli attributi di sistema ignorati, la lingua fissata. Il codice è giusto.
+  - Un `.gitattributes` scritto male, o un `.gitignore` che è un collegamento, fanno ancora perdere tutte le modifiche. Sono casi rari, e ora il messaggio dice qual è il problema.
+
+### Rischi esplicitamente esclusi (non verificati)
+- macOS: Seatbelt, sudo, bash 3.2, `chflags uchg`, regole di accesso (ACL). Le righe del `git` di Apple le ho riprodotte a memoria: se sul Mac fossero scritte in modo diverso, il lavoro potrebbe essere rifiutato, col motivo nel messaggio.
+- La gabbia nei test è finta; git, processi, file e permessi sono veri.
+- Telegram vero: nessun invio fatto.
+- Stato della CI: non letto.
+- Token di Claude codificato apposta nel diff: già requisito della fetta 5.
+- Come dichiarato in #1117-G, un file nuovo nascosto solo in `venv` o in una cache non compare nel messaggio: lo dice LEGGIMI.
 
 ## §5 DELTA TEST DEL MOTORE
 
-- `tests/test_unit_crm.py`: 316 → 321 passati (5 nuovi, 3 aggiornati; canale WhatsApp sempre finto). Il file intero passa anche con le variabili dell'invio esportate, compresa `GAS_CRM_NUMERO_PROVA`.
-- `tests/test_unit_kernel.py` (nessuna modifica, lanciato per controllo): vedi `reports/ultimo_report.md`.
-- Nessuna modifica a `gas.py`.
+- `tests/test_unit_gabbia_lavoro.py`: `106 passed` (#561) → `182 passed, 1 skipped da root (il test saltato gira da utente normale)`, da root e da utente normale.
+- `tests/test_unit_gabbia.py`: `142 passed, 2 skipped`, invariato.
+- Kernel: `=== RIEPILOGO: 1445 PASS, 0 FAIL ===`, invariato.
+- gabbia + gabbia_lavoro + web_proxy + gate + telegram + manutenzione + sottofondo + claude_cli: `2108 passed, 3 skipped`.
 
 ## §6 STATO CI
 
-Run sul branch alla scrittura (`gh api actions/runs?branch=claude/nifty-galileo-3k7kbm`, le ultime 3):
+Run sul ramo al momento della scrittura (`gh api repos/Gasss23/Gas/actions/runs?branch=claude/mac-gabbia-fetta4`):
 
 ```
-51632519006 CI c22b2f40 completed success
-51627583575 verifica-bot eccfbe8f completed success
-51627580770 CI eccfbe8f completed success
+51912772034 verifica-bot bb6fe6db completed skipped
+51912770329 CI bb6fe6db completed success
+51907668723 verifica-bot 0a4f4f38 completed skipped
+51907666583 CI 0a4f4f38 completed failure
+51907592533 verifica-bot d55caf43 completed skipped
+51907588954 CI d55caf43 completed failure
 ```
 
-c22b2f40 è la base della sessione (main dopo la #554, branch ripartito da lì): CI success.
-Check-runs su eccfbe8f (testa della #554 al merge): `unit-suite`, `handoff-check`, `verifica-bot` success (bot APPROVATO CON RISERVE, pullrequestreview-6498920651).
-
-Mappatura dei commit:
-- 8c972bcd, 7045b78c, d43eb9b7 (memoria del revisore), 1653d18a (codice): nessuna run su questi SHA (la run del push testerà solo la testa, cioè il commit di fine-task che contiene questo handoff).
-- Commit di fine-task (questo handoff): run non ancora disponibile alla scrittura dell'handoff.
+- 94e7c9af, f426baa9, b9174131 e d55caf43: pushati insieme per aprire la PR; la run di d55caf43 è rossa solo per `handoff-check`, atteso (l'handoff era nel commit dopo).
+- 0a4f4f38 (report): `unit-suite` rossa per `test_ferma_mandato_prima_del_lucchetto`, instabile: V-2, corretta.
+- 1330db70, 312cc9eb (memoria del revisore) e e13b1812 (merge della #561): nessuna run propria; il loro albero lo prova la run di bb6fe6db, dello stesso push.
+- bb6fe6db (report): run propria, verde.
+- 5ed98b27 (secondo giro di verifica esterna): nessuna run propria, viaggia nello stesso push di questo commit di report, la cui run ne prova l'albero.
+- Commit di questo giro: run non ancora disponibile alla scrittura dell'handoff.
+- Bot: non ancora lanciato. La PR è in bozza e senza etichetta `verifica` finché le altre tre non sono mergiate.
 
 ## §7 RISERVE APERTE
 
-- Bot sulla #554 su eccfbe8f (pullrequestreview-6498920651): V-1 BASSA e V-2 COSMETICA chiuse in questa PR.
-- Quarta verifica esterna sulla #554 su eccfbe8f (https://github.com/Gasss23/Gas/pull/554#issuecomment-8040711997): V-1 BASSA e V-2 COSMETICA chiuse in questa PR; il nome con cui System Events vede WhatsApp (possibile carattere invisibile U+200E) resta da controllare alla prima prova (direzione sicura: Invio non parte).
-- Revisore: R-1095CRM-1, R-1096CRM-3 (parte di sostanza), R-1098CRM-1 BASSA e R-1098CRM-2 COSMETICA chiuse in questa PR; R-1099CRM-1 chiusa prima di #1100-CRM (R-1099CRM-2 in parte: una docstring resta lunga, ripresa in R-1100CRM-1). Aperte, COSMETICHE: R-1100CRM-1 (forma: docstring lunghe, una docstring di test che cita il «Non va bene», «Invio NON premuto» ripetuto) e R-1100CRM-2 (due rami rari senza test, errore AppleScript senza testo: direzione sicura, lettura fallita non loggata a parte), tracciate in `reports/stato_progetto.md`.
-- Limite dichiarato: comportamento reale di WhatsApp per Mac, AppleScript e `caffeinate` non provato; lo script di Invio e quello del permesso compilano sul Mac (`osacompile`, 24-12 sera, solo compilati) ma non sono mai stati eseguiti.
-- Nota sull'handoff della #554 (già su main): i verdetti #1090…#1093-CRM vi comparivano due volte (incollati di nuovo dal costruttore). Questo handoff lo sostituisce; la storia sta in git.
-- Restano quelle nello stato (V-1 BASSA della #550 in attesa della PR di CLAUDE.md, R-1068CRM-1, R-1069CRM-1/2, V-1 BASSA e V-3 COSMETICA del bot sulla #533, V-2 COSMETICA della #493: stato oltre le 100 righe).
+- Verifica esterna: il codice di 5ed98b27 non ne ha ancora una sua; si rifà quando la PR viene riallineata a main, dopo #544, #560 e #561.
+- R-1119G-1 COSMETICA: tre difese della raccolta senza test; un `.gitattributes` scritto male fa perdere le modifiche del lavoro, e il messaggio dice qual è il problema.
+- R-1117G-1 COSMETICA: se i soli file nuovi stanno in una cache o in un ambiente Python, il messaggio dice «Nessuna modifica salvata» (scritto in LEGGIMI). Il codice della gabbia può scrivere `[fine]` nel diario: conta solo se Gas muore durante la raccolta.
+- V-3 COSMETICA della verifica esterna: la decisione 4 dice tetto al 20% del limite settimanale, il salvavita di oggi è al 25% (#442). È la fetta 7 della proposta, da confermare se vale per tutto Gas.
+- Da provare sul Mac con la gabbia installata: un lavoro semplice; una cartella con dentro `.GIT` e un file (il file deve comparire nell'elenco); una cartella con `chmod 000` e `chflags uchg`, e una con una regola di accesso che la chiude (la raccolta si deve fermare e dire perché).
+- R-1105G-2, resto COSMETICA: `curl` che finisce da sé il suo tempo dà FAIL invece di un avviso (verso sicuro).
+- R-1101G-2 BASSA: un `sudo` appeso può lanciare il kill dopo che il turno è passato ad altri. Limite dichiarato nel codice.
+- Requisito della fetta 5: un token di Claude codificato apposta passa il controllo sulle modifiche.
+- Limiti dichiarati: quelli della #561, più i trucchi visibili nel testo (molti spazi, lettere simili di altri alfabeti), che li ferma solo chi legge. Telegram vero e macOS non provati da qui.

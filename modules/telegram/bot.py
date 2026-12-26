@@ -1109,6 +1109,30 @@ def comando_togli(text: Any) -> Optional[Tuple[str, Optional[int]]]:
         return None
 
 
+# Comandi sul Mac, fetta 3 (decisioni 5 e 9 dell'operatore del 20-12): «/lavora <compito>» lancia un
+# lavoro di sviluppo in una copia di Gas, dentro la gabbia; «/blocca» e «/sblocca» sono la chiave di
+# arresto. Solo dall'operatore, messaggio nuovo; il modello non ha questi comandi.
+_COMANDO_GABBIA_RE = re.compile(r"/(lavora|blocca|sblocca)(?:@(\w+))?(?:\s+(.*))?", re.I | re.S)
+_USO_LAVORA = "Uso: /lavora <cosa devo costruire o correggere in Gas>"
+
+
+def comando_gabbia(text: Any) -> Optional[Tuple[str, str]]:
+    """None se il testo non è uno dei tre comandi; altrimenti (comando, resto del testo). «/blocca»
+    vale anche con del testo dopo: fermare non deve dipendere da come è scritto. «/sblocca» no.
+    Mai eccezioni."""
+    try:
+        m = _COMANDO_GABBIA_RE.fullmatch(text.strip()) if isinstance(text, str) else None
+        if not m:
+            return None
+        destinatario = m.group(2)
+        if (destinatario and _BOT_USERNAME
+                and destinatario.casefold() != _BOT_USERNAME.casefold()):
+            return None  # comando per un altro bot del gruppo
+        return m.group(1).lower(), (m.group(3) or "").strip()
+    except Exception:
+        return None
+
+
 # R-1017-1 (decisione di M1 del 18-12): «/fida» elenca i lead «non fidati», «/fida <chiave>»
 # manda la scheda di quel lead da firmare coi bottoni. Solo dall'operatore, messaggio nuovo.
 _COMANDO_FIDA_RE = re.compile(r"/fida(?:@(\w+))?(?:[ \t]+(.*))?", re.I | re.S)
@@ -1470,6 +1494,32 @@ def _handle_update(base_url: str, upd: Dict[str, Any],
                 else:
                     # R-1030-5: la risposta qui basta, niente secondo avviso nella stessa chat
                     risposta = sottofondo.ferma(radice, lambda testo, root: None)[1]
+                    from modules.gabbia import lavoro
+                    gabbia_ferma = lavoro.ferma(lavoro.RADICE)[1]  # §4 della proposta
+                    risposta += f"\n{gabbia_ferma}" if gabbia_ferma else ""
+                _send_text(base_url, chat_id, risposta)
+            return
+
+        gabbia = comando_gabbia(text)
+        if gabbia is not None:
+            if not upd.get("message") or not _comandi_dal_mittente(msg, allowed):
+                # come /coda e /ferma: solo un messaggio nuovo dell'operatore
+                _send_text(base_url, chat_id, _COMANDO_SOLO_TUO)
+            else:
+                from modules.gabbia import lavoro
+                radice = lavoro.RADICE
+                if gabbia[0] == "blocca":
+                    risposta = lavoro.blocca(radice)[1]
+                elif gabbia[0] == "sblocca" and gabbia[1]:   # «/sblocca non ancora» non deve riaprire
+                    risposta = "Non ho riaperto la gabbia. Per farlo scrivi solo /sblocca."
+                elif gabbia[0] == "sblocca":
+                    risposta = lavoro.sblocca(radice)[1]
+                elif not gabbia[1]:
+                    risposta = _USO_LAVORA
+                elif len(gabbia[1]) > lavoro.COMPITO_MAX:
+                    risposta = f"Compito troppo lungo: al più {lavoro.COMPITO_MAX} caratteri."
+                else:
+                    risposta = lavoro.avvia(radice, gabbia[1])
                 _send_text(base_url, chat_id, risposta)
             return
 
@@ -2061,6 +2111,9 @@ def testo_da_dire(finale: str) -> str:
     return parte_parlata(pulito)
 
 
+DOCUMENTO_TIMEOUT_S = 60
+
+
 def _voce_accesa() -> bool:
     return os.environ.get("GAS_TELEGRAM_VOCE", "").strip().lower() not in _SPENTO
 
@@ -2087,6 +2140,28 @@ def _tg_post_file(base_url: str, method: str, campi: Dict[str, str], nome: str,
     except Exception as e:
         log.warning("Telegram %s non riuscito (%s)", method, type(e).__name__)
         return None
+
+
+def invia_documento(dati: bytes, nome_file: str) -> Tuple[bool, str]:
+    """Un file a ogni ID in TELEGRAM_ALLOWED_IDS (fetta 4 dei comandi sul Mac: le modifiche fatte da
+    Gas nella gabbia). Come `invia_notifica`: (True, '') se almeno un destinatario l'ha ricevuto.
+    `nome_file` va nell'intestazione, quindi solo lettere, cifre, «.», «_» e «-». Mai eccezioni (§9)."""
+    try:
+        if not re.fullmatch(r"[A-Za-z0-9._-]{1,64}", nome_file):
+            return False, "nome del file non valido"
+        token = os.environ.get("TELEGRAM_BOT_TOKEN", "").strip()
+        allowed, _ = parse_allowed_ids(os.environ.get("TELEGRAM_ALLOWED_IDS", ""))
+        if not token or not allowed:
+            return False, "TELEGRAM_BOT_TOKEN o TELEGRAM_ALLOWED_IDS mancante"
+        base_url, consegnati = f"{_TELEGRAM_API}{token}", 0
+        for chat_id in sorted(allowed):
+            esito = _tg_post_file(base_url, "sendDocument", {"chat_id": str(chat_id)}, "document",
+                                  nome_file, dati, "text/plain", timeout=DOCUMENTO_TIMEOUT_S)
+            consegnati += isinstance(esito, dict) and esito.get("ok") is True
+        return (True, "") if consegnati else (False, "invio fallito verso tutti i destinatari")
+    except Exception as e:
+        log.warning("documento: errore di invio (%s)", type(e).__name__)   # il dettaglio può avere il token
+        return False, "errore di invio"
 
 
 def _invia_risposta_vocale(base_url: str, chat_id: int, finale: str) -> None:

@@ -1,33 +1,38 @@
-# Ultimo report — 2026-12-24 sera — #554 mergiata, Mac aggiornato, chiuse le note BASSE rimaste sull'invio automatico C (chat CRM)
+# Ultimo report — 2026-12-26 — comandi sul Mac, fetta 4: le modifiche fatte da Gas arrivano su Telegram (PR #562)
 
 ## DECISIONI UMANE RICHIESTE
 
-1. **Accettazione scritta del rischio della C** (blocco del numero di sempre) prima del primo invio vero (decisione 40). Fino ad allora l'invio resta spento (`GAS_CRM_WHATSAPP_AUTO` non c'è nel `.env` del Mac: controllato).
-2. **Controllo dell'esperto** sulla frase «si sta rivelando veramente molto interessante» del testo 3 prima dell'uso (decisione 39).
-3. **Backup delle chat di WhatsApp sull'iPhone**, **permesso Accessibilità** sul Mac e **il tuo numero in `GAS_CRM_NUMERO_PROVA`** nel `.env` prima delle prove: con l'invio acceso la prova manda davvero, e solo a quel numero.
-4. **`--attendi` sì o no** (R-1092CRM-4) e **Mac da non usare durante l'invio** (R-1090CRM-1).
-5. **Clienti e consenso nel CRM**: nella lista entrano solo clienti attivi con consenso segnato, senza STOP e col numero.
-6. **Merge della PR con la riga di CLAUDE.md** (decisione 41; tocca la macchina del bot: decide l'operatore), da aprire dopo questa.
+1. Merge della PR #562, dopo #544, #560 e #561 su cui è costruita. Fetta di sicurezza che tocca `scripts/`: `verifica-bot` sarà neutral, quindi decide l'operatore (CLAUDE.md §10), dopo il secondo passaggio di M1.
+2. «Fermati» a voce (decisione 5): tocca `modules/voice/`, zona della chat Voce. M1 deve assegnarlo a quella chat o autorizzare questa.
 
 ## Esito
 
-- **#554 mergiata** (c22b2f40) col merge autonomo esteso di CLAUDE.md §10: bot (pullrequestreview-6498920651) e quarta verifica esterna (https://github.com/Gasss23/Gas/pull/554#issuecomment-8040711997) APPROVATO CON RISERVE, solo BASSE e COSMETICHE; `verifica-bot`, `unit-suite`, `handoff-check` success; nessun conflitto; token non admin (`avviso_token_admin.sh --blocco` OK); bacheca letta da main: `FATTA`.
-- **Mac**: `git pull --ff-only` a c22b2f40 e CRM riavviato dalla chat CRM (regola 6); `modules.crm.invio` si importa, interruttore spento. In `launchctl list` `com.gas.telegram` e `com.gas.notte` hanno l'ultimo codice d'uscita 1: zona di M1, non toccati, segnalato in bacheca: `FATTA`.
-- **Ripristino e riga della lista nella stessa transazione** (R-1095CRM-1): se Invio di sicuro non è partito, la proposta torna da approvare e la riga dice perché, insieme; se non si riesce, la proposta resta «inviata» e la riga dice «non ripristinata» (mai «torna da approvare»): `FATTA`.
-- **Errori prima del tasto Invio sempre «sicuri»** (V-1 della quarta verifica esterna): nello script tutto ciò che viene prima del tasto sta in un blocco a parte; ogni errore lì (non solo i quattro riconosciuti) dice «Invio NON premuto» e la proposta torna da approvare, invece di bruciarne una a ogni rilancio. L'errore sul tasto resta sempre incerto: `FATTA`.
-- **`invio-prova` con l'invio acceso solo al tuo numero** (V-1 del bot su eccfbe8f): con l'interruttore acceso la prova manda davvero, quindi parte solo verso `GAS_CRM_NUMERO_PROVA`; a invio spento resta una bozza su qualsiasi numero (anche il finto `+39000…`). Guida e testa del modulo aggiornate: `FATTA`.
-- **Riassunto che dice «lista chiusa»** con l'errore sull'ultima riga (V-2 del bot, R-1096CRM-3): `FATTA`.
-- **Test** per WhatsApp mancante (V-2 della quarta verifica) e per gli errori prima del tasto; tolti un `tmp_path` inutile e le righe vuote in più: `FATTA`.
-- **Revisore**: review #1098-CRM (R-1098CRM-1 BASSA: se il ripristino falliva, la riga diceva «mandala dalla scheda», cosa impossibile per una proposta «inviata» → ora la nota segue lo stato vero: ancora «inviata» = premi Invio tu sulla bozza o cancellala; cambiata = cancellala e non mandarla; R-1098CRM-2 COSMETICA: 7098 nei commenti e nella guida, numero di prova sbagliato che nomina l'impostazione), #1099-CRM (solo COSMETICHE, corrette: la nota non si porta più dietro «non mandarlo a mano»; il suo testo integrale è andato perso in un riavvio del contenitore, resta la riga della sua memoria) e #1100-CRM sul diff finale, verdetti nell'handoff §4.
-- **Script di Invio compilato sul Mac** con `osacompile` (solo compilato, non eseguito): compila, e anche quello del permesso; la lettura dell'inattività (`ioreg`) funziona: `FATTA`.
+- **Modifiche all'operatore**: `FATTA`. Alla fine di un lavoro chiesto da Telegram arriva il messaggio e, come file allegato, le modifiche. La base del confronto e l'elenco dei file li dà Gas, non chi ha lavorato. Avvisi se ci sono caratteri invisibili, file che non si leggono o file nuovi esclusi da `.gitignore`. Dal terminale non esce niente.
+- **Arresto**: `FATTA`. Finestra del Terminale chiusa e spegnimento valgono come `ferma`. Se il processo che seguiva il lavoro è morto, `ferma` uccide quello che girava ancora e lo dice. «/sblocca» vale solo scritto da solo.
+- **Note basse** delle review #1108-G e #1111-G e della verifica esterna sulla #561: `FATTE`.
+- **«Fermati» a voce**: `DEFERITA — zona di un'altra chat, da assegnare`.
+- **Token di Gas e PR aperta da Gas**: `DEFERITA — fetta 5`, serve il token GitHub dedicato e la regola di merge (§8 della proposta).
 
-## Test
+Review:
+- #1109-G: APPROVATO CON RISERVE. Due MEDIE: chi lavorava nella gabbia poteva spegnere l'avviso sui caratteri invisibili, con nomi di file lunghissimi o con un `.gitattributes`. Corrette.
+- #1112-G e #1113-G: APPROVATO CON RISERVE, solo basse e una cosmetica. Corrette.
+- #1114-G: APPROVATO CON RISERVE, tre basse e una cosmetica. Corrette.
+- #1116-G: APPROVATO CON RISERVE. Una MEDIA: sul Mac una cartella `.GIT` maiuscola faceva sparire file nuovi. Corretta.
+- #1117-G: APPROVATO CON RISERVE, una cosmetica.
+- #1118-G: APPROVATO CON RISERVE. Una MEDIA: il `git` di Apple può scrivere avvisi innocui a ogni comando, e ogni lavoro sarebbe stato rifiutato. Corretta.
+- #1119-G: APPROVATO CON RISERVE, una cosmetica.
 
-- `tests/test_unit_crm.py`: 321 passati (316 su main: 5 nuovi, 3 aggiornati). Il file intero passa anche con le variabili dell'invio esportate, compresa `GAS_CRM_NUMERO_PROVA`.
-- `tests/test_unit_kernel.py`: 1445 PASS, 0 FAIL.
+Verifica esterna su 0a4f4f38 (https://github.com/Gasss23/Gas/pull/562#issuecomment-8086573718): **APPROVATO CON RISERVE**, due MEDIE. V-1: da dentro la gabbia si poteva falsificare la base del confronto e nascondere modifiche; ora la base la manda Gas. V-2: test instabile, CI rossa; la causa era nel codice (data del segno di arresto), corretta anche nella #561.
 
-## Limiti dichiarati
+Secondo giro su bb6fe6db (https://github.com/Gasss23/Gas/pull/562#issuecomment-8087536672): **APPROVATO CON RISERVE**, una MEDIA: una cartella che la raccolta non riesce ad aprire faceva sparire modifiche senza dirlo; ora la raccolta si ferma e dice perché. Il codice dopo questa correzione non ha ancora una verifica esterna sua: si rifà comunque quando la PR viene riallineata a main.
 
-- Comportamento reale di WhatsApp per Mac, AppleScript e `caffeinate` non provato: lo script ora compila sul Mac, ma non è mai stato eseguito. Prima della prima lista: `invio-prova` a invio spento (due volte), poi acceso sul tuo numero.
-- La quarta verifica esterna ha visto che il nome visualizzato di WhatsApp ha davanti un carattere invisibile: se System Events usasse quello, Invio non partirebbe mai (direzione sicura); si vede alla prima prova.
-- L'handoff della #554 (su main) aveva i verdetti #1090…#1093-CRM incollati due volte; questo handoff lo sostituisce.
+Test:
+- `tests/test_unit_gabbia_lavoro.py`: 182 passed, 1 skipped da root (il test saltato gira da utente normale), da root e da utente normale. Prima: 106 passed.
+- `tests/test_unit_gabbia.py`: 142 passed, 2 skipped.
+- Kernel: 1445 PASS, 0 FAIL.
+- Insieme largo (gabbia, lavoro, proxy, cancello, telegram, manutenzione, sottofondo, claude_cli): 2108 passed, 3 skipped.
+
+## Anomalie
+
+- La PR è la quarta di una catena (#544, #560, #561): resta in bozza e senza etichetta `verifica` finché le altre non sono mergiate, poi va riallineata a main.
+- Telegram vero e macOS non provati da qui.

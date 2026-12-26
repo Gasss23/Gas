@@ -92,3 +92,8 @@ gas_regole.md
 .gas_voce_uso.json
 .gas_voce_uso.json.*.tmp
 .gas_voce_uso.json.lock
+
+# Gabbia dei comandi (fetta 2a): file civetta della sonda, tolto a fine prova
+.gas_gabbia_civetta*
+# Comandi sul Mac, fetta 3: STOP, diario e diff dei lavori nella gabbia
+.gas_gabbia/

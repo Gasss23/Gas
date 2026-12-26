@@ -359,6 +359,7 @@ class TestNFKC:
     ".gas_sottofondo/20261110-000000-abcdef.json", ".gas_sottofondo/attivo.json",
     ".gas_sottofondo/x.passi", ".gas_sottofondo/x.ferma", ".gas_sottofondo/.lock",
     "./.GAS_SOTTOFONDO/nuovo.json", "dati/../.gas_sottofondo/x.json",
+    ".gas_gabbia/STOP", ".gas_gabbia/g-0123456789abcdef.diff",  # comandi sul Mac, fetta 3
     "VENV/bin/activate", "sub/../venv/bin/activate",
 ])
 def test_write_catena_di_avvio_deny(path):
