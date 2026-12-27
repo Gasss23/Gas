@@ -362,7 +362,8 @@ def sonda(root: Optional[Path] = None, madre: Path = CARTELLA_MADRE,
          quello vero, ma non esce su Internet: vedi `SITO_PROVA`);
        - `kill -9 -1` uccide davvero un processo lasciato in vita nella gabbia (S-4);
     5. pulizia: processi dell'utente separato uccisi, civette e copia di prova tolte. I resti di
-       una sonda interrotta li toglie la sonda dopo, all'inizio.
+       una sonda interrotta li toglie la sonda dopo, all'inizio, salvo i file che una gabbia bucata
+       ha scritto fuori dalla copia (LEGGIMI).
     Un comando che non risponde dà «non provata», non un difetto (R-1104G-1).
     Le prove durano al massimo `DURATA_SONDA`. `root` è la cartella di Gas (quella del codice in
     uso). Mai eccezioni."""

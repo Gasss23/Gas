@@ -393,6 +393,15 @@ def test_raccolta_dice_di_cosa_si_lamenta_git(mondo, monkeypatch):
     assert "Nessuna modifica salvata" in lavoro.racconta(e) and "da controllare" in lavoro.racconta(e)
 
 
+@pytest.mark.parametrize("prima", [1977, 1984, 1999])
+def test_token_tagliato_nella_lamentela(mondo, monkeypatch, prima):
+    """R-1126G-1: il taglio a 2000 byte può cadere dentro il token, e il pezzo non si riconosce più."""
+    monkeypatch.setattr(lavoro, "RACCOGLI", lavoro.RACCOGLI.replace("git add -A --ignore-errors", (
+        f"{{ {{ printf 'warning: '; head -c {prima - 9} /dev/zero | tr '\\0' '\\1'; echo \"$T\"; }} >&2; git add -A; }}")))
+    e, _ = mondo.corri("echo due >> a.py; fine ok\n")
+    assert e.incompleto and e.lamentela == "warning:" and e.file == ["a.py"], e
+
+
 def test_raccolta_con_un_git_rumoroso(mondo, monkeypatch):
     """R-1118G-1: il git di Apple, dentro la gabbia, scrive queste righe a ogni comando."""
     rumore = ("{ echo 'git: warning: confstr() failed with code 5: no path of DARWIN_USER_TEMP_DIR' >&2; "

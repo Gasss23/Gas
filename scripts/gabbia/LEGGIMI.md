@@ -159,7 +159,7 @@ I comandi partono senza input (stdin chiuso) e con un ambiente minimo: `PATH`, l
 temporanea della copia come `HOME` e `TMPDIR`, e l'indirizzo del proxy. Le prove durano al massimo
 45 secondi. Se il doctor viene interrotto a metà, i resti li toglie la sonda successiva. Un caso resta
 fuori: se la gabbia era bucata e ha scritto fuori dalla copia, quei file sono di `_gasprove` e li può
-togliere solo l'amministratore (contengono solo un codice di prova):
+togliere solo l'amministratore (sono vuoti: il codice di prova è nel nome):
 ```
 sudo find /Users/Shared /private/tmp -maxdepth 1 -name 'gas-fuori-*' -delete
 ```

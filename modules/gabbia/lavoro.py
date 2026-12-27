@@ -122,6 +122,7 @@ AVVIO = (
 # a ogni comando dentro la gabbia, e poi lavora normalmente (R-1118G-1).
 # Il diff passa da un file, e se ne legge al più un byte oltre il tetto.
 SENZA_CARTELLA, SENZA_BASE, COL_TOKEN = 66, 67, 68      # uscite della raccolta
+LAMENTELA_MAX = 2000                                    # byte
 _DIFF = ('git -c core.quotePath=false diff --cached --no-color --no-ext-diff --no-textconv --no-renames '
          '--ignore-submodules=all ')
 RACCOGLI = AMBIENTE + (
@@ -137,7 +138,7 @@ RACCOGLI = AMBIENTE + (
     'git add -A --ignore-errors 2> "$D/errori"; A=$?; '
     'L="$({ cat "$D/cerca" 2> /dev/null; '
     'grep -aE "^(warning|error|fatal): |: (Permission denied|Operation not permitted)$" "$D/errori"; } '
-    '| head -c 2000 | tr "\\n" " ")"; '
+    '| head -c ' + str(LAMENTELA_MAX) + ' | tr "\\n" " ")"; '
     '[ $A = 0 ] && [ ! -e "$D/cerca" ] || L="${L:-qualcosa non si legge, codice $A}"; '
     + _DIFF + '--text "$0" -- | grep -aqF -f "$D/segreto" && exit ' + str(COL_TOKEN) + '; '
     'git ls-files -o -i --exclude-standard | grep -acvE '
@@ -778,7 +779,10 @@ def _lavora(root: Path, copia: Path, madre: Path, base: Tuple[str, bytes], model
 
 def _innocuo(dati: bytes, nascosto: bytes) -> str:
     """Un testo che viene dalla gabbia: niente token, solo caratteri visibili, al più 200."""
-    return re.sub(rb"[^ -~]+", b" ", dati.replace(nascosto, b"[token]")).decode("ascii").strip()[:200]
+    testo = dati.replace(nascosto, b"[token]")
+    if len(dati) >= LAMENTELA_MAX:               # tagliato: in fondo può esserci un pezzo del token (R-1126G-1)
+        testo = testo[:-len(nascosto)]
+    return re.sub(rb"[^ -~]+", b" ", testo).decode("ascii").strip()[:200]
 
 
 def _salva_diff(esito: Esito, percorso: Path, diff: bytes) -> None:
