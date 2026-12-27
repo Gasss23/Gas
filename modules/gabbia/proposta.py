@@ -12,7 +12,8 @@ riprende con la catena di sempre (revisore, CI, bot) non le può mergiare nessun
 
 Come nasce la PR (`proponi`):
 1. si rilegge il diff salvato: dev'essere quello dell'impronta mandata all'operatore (§5, regola 4);
-2. si cercano i segreti, anche nelle codifiche più comuni;
+2. si rifiuta quello che l'operatore non può aver letto (file binari, caratteri invisibili: R-1130G-1) e
+   si cercano i segreti, anche nelle codifiche più comuni;
 3. il diff viene dalla gabbia, quindi non si estrae niente: un repo nudo usa-e-getta, con gli oggetti
    di `~/Gas` in prestito, lo applica solo all'indice. Nessun file, collegamento, hook o filtro;
 4. il diff ricalcolato dev'essere uguale byte per byte: la PR è quello che l'operatore ha letto;
@@ -183,7 +184,7 @@ def _testo(ident: str, scheda: Dict[str, Any], file: List[str]) -> str:
     if scheda.get("incompleto"):
         righe.append("- **può mancare qualcosa**: git non ha letto bene tutta la copia")
     return "\n".join(righe + ["", "Da non mergiare così: va ripresa con la catena di sempre (revisore, CI, bot, "
-                              "verifica esterna). Il merge lo decide sempre l'operatore."])
+                              "verifica esterna)."])
 
 
 def proponi(root: Path, ident: str, token: Path = TOKEN, token_claude: Path = lavoro.TOKEN) -> Tuple[bool, str]:
@@ -197,15 +198,20 @@ def proponi(root: Path, ident: str, token: Path = TOKEN, token_claude: Path = la
         if segreto is None:
             return False, f"PR non aperta: {motivo}."
         scheda, diff = _leggi(Path(root).resolve(), ident)
+        if re.search(rb"^GIT binary patch$", diff, re.M) or lavoro.INVISIBILI.search(diff.decode("utf-8", "replace")):
+            return False, ("PR non aperta: ci sono file binari o caratteri invisibili, che nessuno può leggere. "
+                           "La prepara un agente, a mano.")
         claude, _ = lavoro.leggi_token(token_claude)
         if ha_segreti(diff, [s for s in (segreto, claude) if s]):
             return False, "PR non aperta: nelle modifiche c'è qualcosa che sembra una chiave o un token."
         nome, motivo = _account(segreto)
         if nome is None:
             return False, f"PR non aperta: {motivo}."
-        # Il ramo porta con sé la storia da cui parte: dev'essere già pubblica.
-        if _http("GET", f"/repos/{REPO}/commits/{scheda['commit']}", segreto)[0] != 200:
-            return False, f"PR non aperta: il codice da cui era partito il lavoro non è su {REPO}."
+        # Il ramo porta con sé la storia da cui parte: se non è già tutta in main, nella PR finirebbe altro,
+        # anche non pubblico (R-1130G-2).
+        _, confronto, _ = _http("GET", f"/repos/{REPO}/compare/{scheda['commit']}...{RAMO_BASE}?per_page=1", segreto)
+        if not isinstance(confronto, dict) or confronto.get("status") not in ("ahead", "identical"):
+            return False, f"PR non aperta: il codice da cui era partito il lavoro non è in {RAMO_BASE} su {REPO}."
         file = lavoro.file_del_diff(diff)
         nomi = [f.rsplit("/", 1)[-1] for f in file[:FILE_NEL_TITOLO]]
         titolo = "Gas: " + re.sub(r"[^\w .,/+-]", "?", ", ".join(nomi) + (" e altri" if len(file) > len(nomi) else ""))
@@ -241,5 +247,7 @@ def _apri(segreto: str, nome: str, ident: str, titolo: str, testo: str) -> Tuple
     numero = pr.get("number") if isinstance(pr, dict) else None
     if codice not in (200, 201) or not isinstance(numero, int):
         return False, "Il ramo è sul fork di Gas, ma GitHub non ha aperto la PR: riprova con lo stesso comando."
-    return True, (f"PR aperta: {GITHUB}/{REPO}/pull/{numero}\nNon si può mergiare così: va ripresa con revisore, "
-                  "CI e bot. Il merge resta tuo.")
+    indirizzo = f"{GITHUB}/{REPO}/pull/{numero}"
+    if pr.get("state") == "closed":
+        return False, f"La PR di questo lavoro c'è già, ed è chiusa: {indirizzo}"
+    return True, f"PR aperta: {indirizzo}\nNon si può mergiare così: va ripresa con revisore, CI e bot."

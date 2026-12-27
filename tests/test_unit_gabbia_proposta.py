@@ -55,7 +55,7 @@ def gh(tmp_path, monkeypatch):
         ("GET", "/repos/Gasss23/Gas"): (200, {"permissions": {
             "admin": False, "maintain": False, "push": False, "triage": False, "pull": True}}, {}),
         ("GET", "/repos/gas-robot/Gas"): (200, {"parent": {"full_name": "Gasss23/Gas"}}, {}),
-        ("GET", f"/repos/Gasss23/Gas/commits/{commit}"): (200, {}, {}),
+        ("GET", f"/repos/Gasss23/Gas/compare/{commit}...main?per_page=1"): (200, {"status": "ahead"}, {}),
         ("POST", "/repos/Gasss23/Gas/pulls"): (201, {"number": 77}, {}),
     }
     chiamate = []
@@ -89,7 +89,8 @@ def gh(tmp_path, monkeypatch):
 def _cambia(copia: Path) -> None:
     (copia / "a.py").write_text("uno\ndue è\r\n", encoding="utf-8", newline="")
     (copia / "nuovo con spazi.txt").write_text("x\n", encoding="utf-8")
-    (copia / "b.bin").write_bytes(b"a\0b" * 50)
+    (copia / "b.sh").write_text("x\n", encoding="utf-8")
+    (copia / "b.sh").chmod(0o755)
     (copia / "coll").symlink_to("/etc/passwd")
 
 
@@ -106,7 +107,7 @@ def test_pr_uguale_a_quello_che_ha_letto_l_operatore(gh):
     assert chi == "gas-robot <gas-robot@users.noreply.github.com> gas-robot"
     corpo = gh.chiamate[-1][3]
     assert corpo["head"] == f"gas-robot:gas/{ID}" and corpo["base"] == "main" and corpo["maintainer_can_modify"] is True
-    assert corpo["title"] == "Gas: a.py, b.bin, coll e altri"
+    assert corpo["title"] == "Gas: a.py, b.sh, coll e altri"
     assert hashlib.sha256(diff).hexdigest() in corpo["body"] and "file cambiati: 4" in corpo["body"]
     assert "può mancare" not in corpo["body"]
     assert not list(gh.root.glob("**/gas-pr-*")) and _git(gh.root, "status", "--porcelain").decode() == "?? .gas_gabbia/\n"
@@ -114,7 +115,7 @@ def test_pr_uguale_a_quello_che_ha_letto_l_operatore(gh):
 
 def test_titolo_con_nomi_strani_o_lunghi(gh):
     """I nomi dei file li sceglie chi ha lavorato, e il titolo è pubblico."""
-    gh.salva(lambda c: (c / ("@tutti `x`\u202e#1" + "l" * 150)).write_text("x\n", encoding="utf-8"))
+    gh.salva(lambda c: (c / ("@tutti `x`*#1" + "l" * 150)).write_text("x\n", encoding="utf-8"))
     assert gh.proponi()[0]
     titolo = gh.chiamate[-1][3]["title"]
     assert titolo.startswith("Gas: ?tutti ?x???1lll") and len(titolo) == proposta.TITOLO_MAX
@@ -162,12 +163,46 @@ def test_token_che_puo_fare_altro_non_si_usa(gh, percorso, risposta, motivo):
     assert not any(m == "POST" for m, *_ in gh.chiamate) and _git(gh.fork, "for-each-ref") == b""
 
 
-def test_base_non_pubblica(gh):
-    """Un commit locale mai spinto non deve finire su GitHub dentro la storia del ramo."""
+@pytest.mark.parametrize("risposta, va", [
+    ((404, None, {}), False), ((200, {"status": "diverged"}, {}), False), ((200, {"status": "behind"}, {}), False),
+    ((200, [], {}), False), ((200, {"status": "identical"}, {}), True),
+])
+def test_base_non_in_main(gh, risposta, va):
+    """Un commit locale mai spinto non deve finire su GitHub dentro la storia del ramo; e quello di un altro
+    ramo porterebbe nella PR modifiche che l'operatore non ha letto (R-1130G-2)."""
     gh.salva(_cambia)
-    del gh.risposte["GET", f"/repos/Gasss23/Gas/commits/{gh.commit}"]
+    gh.risposte["GET", f"/repos/Gasss23/Gas/compare/{gh.commit}...main?per_page=1"] = risposta
     ok, testo = gh.proponi()
-    assert not ok and "non è su Gasss23/Gas" in testo and _git(gh.fork, "for-each-ref") == b""
+    assert ok is va and (va or "non è in main su Gasss23/Gas" in testo and _git(gh.fork, "for-each-ref") == b"")
+
+
+@pytest.mark.parametrize("contenuto", [b"\0" + base64.b64encode(CLAUDE.encode()), "x = 1  # \u200b\u2060".encode()])
+def test_quello_che_nessuno_puo_leggere(gh, contenuto):
+    """R-1130G-1: in un file binario il diff è compresso, e un segreto non lo vede né Gas né l'operatore."""
+    gh.salva(lambda c: (c / "dati").write_bytes(contenuto + b"\n"))
+    ok, testo = gh.proponi()
+    assert not ok and "nessuno può leggere" in testo and gh.chiamate == []
+
+
+def test_ramo_ripreso_da_altri_non_si_sovrascrive(gh):
+    """Un agente ha aggiunto un commit al ramo del fork: ritoccare il comando non lo butta."""
+    gh.salva(_cambia)
+    assert gh.proponi()[0]
+    ramo = f"refs/heads/gas/{ID}"
+    albero = _git(gh.fork, "rev-parse", ramo + "^{tree}").decode().strip()
+    altro = _git(gh.fork, "commit-tree", albero, "-p", ramo, "-m", "ripresa").decode().strip()
+    _git(gh.fork, "update-ref", ramo, altro)
+    ok, testo = gh.proponi()
+    assert not ok and "rifiutato il ramo" in testo and _git(gh.fork, "rev-parse", ramo).decode().strip() == altro
+
+
+def test_pr_gia_chiusa(gh):
+    gh.salva(_cambia)
+    gh.risposte["POST", "/repos/Gasss23/Gas/pulls"] = (422, None, {})
+    gh.risposte["GET", f"/repos/Gasss23/Gas/pulls?state=all&head=gas-robot:gas/{ID}"] = (
+        200, [{"number": 78, "state": "closed"}], {})
+    ok, testo = gh.proponi()
+    assert not ok and "è chiusa" in testo and testo.endswith("/pull/78")
 
 
 @pytest.mark.parametrize("testo", [
@@ -254,6 +289,7 @@ def test_token_mai_negli_argomenti_ne_nel_log(gh, monkeypatch, caplog):
     with caplog.at_level("DEBUG"):
         ok, testo = gh.proponi()
     assert not ok and "GitHub ha rifiutato il ramo" in testo
+    assert "Gas.git" not in caplog.text and "git push non riuscito" in caplog.text      # mai quello che scrive git
     chiave = base64.b64encode(f"x-access-token:{TOKEN}".encode()).decode()
     for riservato in (TOKEN, chiave, CLAUDE):
         assert riservato not in testo + caplog.text and not any(riservato in " ".join(a) for a, _ in lanci)
@@ -279,14 +315,15 @@ def test_id_non_valido(gh, ident):
     assert not ok and testo.startswith("Dimmi quale lavoro") and gh.chiamate == []
 
 
-def test_mai_eccezioni(gh, monkeypatch):
+def test_mai_eccezioni(gh, monkeypatch, caplog):
     gh.salva(_cambia)
 
     def rotto(*a, **k):
         raise RuntimeError(TOKEN)
     monkeypatch.setattr(proposta, "_account", rotto)
-    ok, testo = gh.proponi()
-    assert not ok and "errore interno (RuntimeError)" in testo and TOKEN not in testo
+    with caplog.at_level("DEBUG"):
+        ok, testo = gh.proponi()
+    assert not ok and "errore interno (RuntimeError)" in testo and TOKEN not in testo + caplog.text
 
 
 # ---------------------------------------------------------------- l'API vera, contro un server locale
@@ -359,14 +396,16 @@ def test_proponi_da_telegram_solo_dell_operatore(tmp_path, monkeypatch, extra, p
     assert detti == [(7, "PR aperta" if parte else bot._COMANDO_SOLO_TUO)]
 
 
-@pytest.mark.parametrize("arriva, token, invito", [(True, True, True), (True, False, False), (False, True, False)])
-def test_la_pr_si_propone_solo_dopo_il_file(tmp_path, monkeypatch, arriva, token, invito):
+@pytest.mark.parametrize("arriva, token, extra, invito", [
+    (True, True, {}, True), (True, False, {}, False), (False, True, {}, False), (True, True, {"binari": 1}, False),
+    (True, True, {"invisibili": True}, False)])
+def test_la_pr_si_propone_solo_dopo_il_file(tmp_path, monkeypatch, arriva, token, extra, invito):
     """Mai prima che l'operatore abbia in mano le modifiche da leggere (R-1107G-3), né senza il token."""
     import gas
     from modules.telegram import bot
     diff = tmp_path / f"{ID}.diff"
     diff.write_bytes(b"diff --git a/a b/a\n")
-    esito = lavoro.Esito(True, "finito", ID, "fatto", 0.0, diff, hashlib.sha256(diff.read_bytes()).hexdigest(), ["a"])
+    esito = lavoro.Esito(True, "finito", ID, "fatto", 0.0, diff, hashlib.sha256(diff.read_bytes()).hexdigest(), ["a"], **extra)
     monkeypatch.setattr(lavoro, "esegui", lambda *a, **k: esito)
     monkeypatch.setattr(proposta, "pronta", lambda: token)
     detti = []

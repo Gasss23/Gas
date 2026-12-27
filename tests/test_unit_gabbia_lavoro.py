@@ -7,6 +7,7 @@ from __future__ import annotations
 
 import errno
 import hashlib
+import io
 import json
 import os
 import random
@@ -83,6 +84,7 @@ def mondo(tmp_path, monkeypatch):
                            '| cut -d/ -f3 | xargs -r kill -9 2>/dev/null; done; true', str(madre)])
     monkeypatch.setattr(rete, "PORTA", _porta_libera())
     monkeypatch.setattr(lavoro, "GIRO", 0.05)
+    monkeypatch.setattr(lavoro, "LIBERO_MIN", 0)                 # il disco di chi lancia i test non conta
     monkeypatch.setattr(lavoro, "prezzo_claude", lambda m: lambda u: u.get("output_tokens", 0) / 1000)
     conto = {"usd": 0.0, "tetto": 100.0, "scrive": True}
 
@@ -467,6 +469,7 @@ def test_attributi_della_copia_non_nascondono_il_diff(mondo):
     assert e.ok and b"+x = 1" in e.diff.read_bytes() and e.invisibili is True
     assert b"+di Windows\r\n" in e.diff.read_bytes()             # i fine riga restano quelli veri
     assert e.binari == 1 and "(binari): 1." in lavoro.racconta(e)       # quello con un byte zero lo è davvero
+    assert e.note["b.bin"] == "non si legge" and "finto.txt" not in e.note
 
 
 def test_avvisi_mai_tagliati_dai_nomi_dei_file(tmp_path):
@@ -501,20 +504,39 @@ def test_file_da_guardare_per_primi(mondo):
                                "zz.sh": "permessi cambiati, delicato"}, e.note
     assert e.file[:7] == sorted(e.note) and len(e.file) == 29
     t = lavoro.racconta(e, str.upper)
-    assert "cancellati): 7." in t and "│ - A.PY (collegamento)\n" in t and "e altri 14." in t
+    assert "cancellati, binari): 7." in t and "│ - A.PY (collegamento)\n" in t and "e altri 14." in t
     e.note = {f: "delicato" for f in e.file}
-    assert "cancellati): 29, ma qui sotto ce ne stanno 15" in lavoro.racconta(e)
+    assert "cancellati, binari): 29, ma qui sotto ce ne stanno 15" in lavoro.racconta(e)
 
 
 @pytest.mark.parametrize("nome, delicato", [
     ("gas.py", True), ("x/gas.py", True), ("CLAUDE.md", True), (".env", True), ("dati/.env.local", True),
-    ("requirements-dev.txt", True), ("scripts/x.py", True), ("tests/conftest.py", True), ("x/y.command", True),
+    ("requirements-dev.txt", True), ("pytest.ini", True), ("setup.cfg", True), ("pyproject.toml", True), ("scripts/x.py", True), ("tests/conftest.py", True), ("x/y.command", True),
     ("modules/gabbia/rete.py", True), ("modules/crm/x.py", False), ("tests/test_gas.py", False),
     ("reports/scripts.md", False), ("nogas.py", False), ("x/claude.md.txt", False),
 ])
 def test_file_delicati(nome, delicato):
     diff = f"diff --git a/{nome} b/{nome}\nindex 1..2 100644\n--- a/{nome}\n+++ b/{nome}\n".encode()
     assert lavoro.note_del_diff(diff) == ({nome: "delicato"} if delicato else {})
+
+
+def test_i_file_da_guardare_ci_stanno_tutti(tmp_path, monkeypatch):
+    """R-1130G-4: nomi lunghi pieni di emoji, che per Telegram contano due, e dieci siti rifiutati."""
+    from modules.telegram import bot
+    file = [f"{n:02d}" + "🔥" * 120 for n in range(15)]
+    esito = lavoro.Esito(False, "x" * 100, "g-0123456789abcdef", "r" * 4000, 1.0, tmp_path / "g-0123456789abcdef.diff",
+                         "a" * 64, [f + ".sh" for f in file], True, 3, 7, ["s" * 90 + f".{n}.example" for n in range(10)],
+                         ["/Users/Shared/gas-prove/g-" + "0" * 16] * 5, 1,
+                         note={f + ".sh": "permessi cambiati, delicato" for f in file})
+    gas, _ = _senza_kernel(monkeypatch, esito, tmp_path)
+    detti = []
+    monkeypatch.setattr(bot, "invia_notifica", lambda testo, solo, codice_da: detti.append(testo) or (False, "x"))
+    monkeypatch.setattr(sys, "stdin", SimpleNamespace(buffer=io.BytesIO(b'{"compito": "x", "chiesto": 1, "chi": 7}')))
+    try:
+        gas.lavora_cmd(["--ingresso"])
+    except TypeError:                                            # il secondo avviso, a tutti: qui non interessa
+        pass
+    assert detti[0].count("permessi cambiati, delicato") == 15 and bot.lunghezza_telegram(detti[0]) <= 4096
 
 
 def test_testo_della_gabbia_non_sembra_di_gas(tmp_path):
@@ -683,6 +705,18 @@ def test_blocca_appena_claude_finisce(mondo, monkeypatch):
     monkeypatch.setattr(lavoro, "_segui", segui)
     e, _ = mondo.corri("fine ok\n")
     assert not e.ok and e.motivo.startswith("bloccato") and e.diff is None
+
+
+def test_disco_quasi_pieno(mondo, monkeypatch):
+    """S-3 di M1 sulla #561: un lavoro impazzito non riempie il disco del Mac; le modifiche restano."""
+    libero = iter([6_000_000_000] * 3)
+    guardate = []
+    monkeypatch.setattr(lavoro, "LIBERO_MIN", 5_000_000_000)
+    monkeypatch.setattr(lavoro.shutil, "disk_usage", lambda dove: guardate.append(dove) or SimpleNamespace(
+        free=next(libero, 4_999_999_999)))
+    e, _ = mondo.corri("echo due >> a.py; sleep 30; fine ok\n")
+    assert not e.ok and e.motivo.startswith("spazio sul disco quasi finito, meno di 5 GB") and e.file == ["a.py"], e
+    assert set(guardate) == {mondo.madre} and list(mondo.madre.iterdir()) == []
 
 
 def test_silenzio_troppo_lungo(mondo, monkeypatch):
@@ -1263,7 +1297,6 @@ def test_lavora_cmd_solo_opus_e_conto_del_forte(tmp_path, monkeypatch, capsys):
     ({"compito": "x", "chi": 7}, None), (["x"], None), ("x", None), (None, None),
 ])
 def test_lavora_da_telegram(tmp_path, monkeypatch, ingresso, atteso):
-    import io
     from modules.telegram import bot
     gas, visto = _senza_kernel(monkeypatch, lavoro.Esito(False, "x", "g-1", "\u202e" + "y" * 5000,
                                                          fuori_elenco=["male.example"]), tmp_path)
@@ -1285,7 +1318,6 @@ def test_lavora_da_telegram(tmp_path, monkeypatch, ingresso, atteso):
 @pytest.mark.parametrize("arriva", [True, False])
 def test_modifiche_mandate_all_operatore(tmp_path, monkeypatch, capsys, arriva):
     """Fetta 4: le modifiche di un lavoro chiesto da Telegram arrivano a chi l'ha chiesto, byte per byte."""
-    import io
     from modules.telegram import bot
     diff = tmp_path / "g-1.diff"
     diff.write_bytes(b"diff --git a/a b/a\n+\xff\x00\n")
@@ -1313,7 +1345,6 @@ def test_modifiche_mandate_all_operatore(tmp_path, monkeypatch, capsys, arriva):
 
 def test_esito_a_chi_non_ha_la_chat_privata(tmp_path, monkeypatch):
     """Chi chiede da un gruppo e non ha mai scritto al bot in privato: gli altri sanno solo che è finito."""
-    import io
     from modules.telegram import bot
     diff = tmp_path / "g-1.diff"
     diff.write_bytes(b"x")

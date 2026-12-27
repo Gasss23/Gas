@@ -298,8 +298,9 @@ Fonte: chat M1 del 20-12, riportate da M1 a questa sotto-chat. Prevalgono sul re
     un fornitore che accetta un'intestazione Host diversa può servire altri suoi siti;
   - **elenco proposto dalla fetta 2b, da confermare dall'operatore** (nomi esatti, in
     `modules/gabbia/rete.py`):
-    - GitHub: `github.com`, `api.github.com`, `codeload.github.com`, `raw.githubusercontent.com`,
-      `objects.githubusercontent.com`, `release-assets.githubusercontent.com`;
+    - GitHub: `github.com`, `codeload.github.com`, `raw.githubusercontent.com`,
+      `objects.githubusercontent.com`, `release-assets.githubusercontent.com`
+      (`api.github.com` tolto il 27-12 su richiesta di M1: per lavorare non serve);
     - registri: `pypi.org`, `files.pythonhosted.org`, `registry.npmjs.org`;
     - documentazione: `docs.python.org`, `packaging.python.org`, `peps.python.org`,
       `docs.pytest.org`, `docs.github.com`, `developer.mozilla.org`, `nodejs.org`,
@@ -331,7 +332,14 @@ Fonte: chat M1 del 20-12, riportate da M1 a questa sotto-chat. Prevalgono sul re
   - (b) la regola «Restrict updates» su `main` con bypass solo per chi mergia, la stessa decisione 1
     dello stato per F5.
 
-  **Fetta 5: strada (a).** Prima di ogni uso Gas controlla che il token abbia solo il permesso `public_repo`, che non possa scrivere su `Gasss23/Gas` e che il fork sia quello giusto; nel dubbio non lo usa. Serve un token «classico»: quelli nuovi (fine-grained) non possono aprire PR su un repo pubblico di altri (documentazione di GitHub, letta il 27-12). Sulle PR da un fork la CI (`on: push`) e il bot (solo PR dello stesso repo) non girano, quindi i controlli obbligatori di `main` mancano e non si può mergiare così com'è: un agente la riprende in un ramo del repo con la catena di sempre. Il token si crea solo dopo il merge della fetta 5. **Requisito della fetta 5**
+  **Fetta 5: strada (a).** Prima di ogni uso Gas controlla che il token abbia solo il permesso
+  `public_repo`, che non possa scrivere su `Gasss23/Gas` e che il fork sia quello giusto; nel dubbio
+  non lo usa. Serve un token «classico»: quelli nuovi (fine-grained) non possono aprire PR su un
+  repo pubblico di altri (documentazione di GitHub, letta il 27-12). Sulle PR da un fork la CI (`on:
+  push`) e il bot (solo PR dello stesso repo) non girano, quindi i controlli obbligatori di `main`
+  mancano e non si può mergiare così com'è: un agente la riprende in un ramo del repo con la catena
+  di sempre. Il token si crea solo dopo il merge della fetta 5.
+  **Requisito della fetta 5**
   (bot su 5e265df0): il token GitHub di Gas lo usa solo il kernel, fuori dalla gabbia, mai visibile
   all'utente separato; il kernel applica il diff con l'impronta in un suo clone e da lì spinge il
   ramo, senza aprire né scrivere file della copia (regole 1 e 2 del §5).
@@ -350,19 +358,20 @@ Fonte: chat M1 del 20-12, riportate da M1 a questa sotto-chat. Prevalgono sul re
     anno e che per l'uso normale basta `api.anthropic.com`; **non** dice come revocare un singolo
     token: da verificare nelle impostazioni dell'account prima di crearlo;
   - le regole d'uso dell'abbonamento, da riverificare sulla pagina ufficiale (CLAUDE.md §2).
-- **Firma prima della PR (§5, punto 5) e merge.** Con la decisione 6 la PR la apre Gas, senza firma
-  prima. Il controllo dell'operatore deve restare il merge, ma oggi CLAUDE.md §10 fa mergiare da solo
-  all'agente di sviluppo le PR col verdetto pulito del bot (e dal 17-12 anche con sole note basse):
-  una PR scritta da Gas con la strada B (shell vera e rete) arriverebbe su `main` senza nessuna
-  persona nel giro. **Fetta 5**: la persona c'è già prima, perché la PR parte solo dal comando dell'operatore che ha letto le modifiche, e da sola non si può mergiare (fork). La regola qui sotto resta da confermare per la PR con cui un agente la riprende. Quindi, **regola proposta, da confermare dall'operatore**: le PR aperte da Gas
-  restano sempre fuori dal merge autonomo e vanno al «mergia» dell'operatore. Si impone nel codice
-  della fetta 5 (autore o etichetta riconoscibile, letti da `gasmerge` e dal titolo del bot) e va
-  scritta anche in CLAUDE.md §10. Resta la regola 4 del §5: l'impronta del diff mostrato
+- **Firma prima della PR (§5, punto 5) e merge.** Con la decisione 6 la PR la apre Gas. CLAUDE.md
+  §10 fa mergiare da solo all'agente di sviluppo le PR col verdetto pulito del bot (e dal 17-12
+  anche con sole note basse): una PR scritta da Gas con la strada B (shell vera e rete) poteva
+  arrivare su `main` senza nessuna persona nel giro. **Fetta 5**: la persona c'è prima della PR, che
+  parte solo dal comando dell'operatore dopo che ha letto le modifiche; e da sola quella PR non si
+  può mergiare, perché viene da un fork. **Resta da confermare dall'operatore**: quando un agente la
+  riprende in un ramo del repo, il merge va al «mergia» dell'operatore anche col verdetto pulito.
+  Oggi nessuna regola lo impone: va scritta in CLAUDE.md §10 (e, se la si vuole nel codice, in
+  `gasmerge` e nel titolo del bot). Resta la regola 4 del §5: l'impronta del diff mostrato
   all'operatore, e i test nella gabbia come indicazione (conta la CI).
 - **Notte (8).** Il lavoro resta solo nella copia. Con la decisione 6 però spingere un ramo e aprire
-  una PR è un'azione fuori dalla copia. **Requisito della fetta 5**: di notte Gas può spingere il suo
-  ramo e aprire PR, al massimo 10 a notte come in R10 («di notte solo proposte»); il merge non è mai
-  di notte e resta all'operatore (regola delle PR di Gas qui sopra). Il tetto va confermato
+  una PR è un'azione fuori dalla copia. **Requisito della fetta 5**: di notte Gas può spingere il
+  suo ramo e aprire PR, al massimo 10 a notte come in R10 («di notte solo proposte»); il merge non è
+  mai di notte e resta all'operatore (regola delle PR di Gas qui sopra). Il tetto va confermato
   dall'operatore. **Fetta 5**: per ora Gas non apre PR da solo, né di giorno né di notte: le chiede
   l'operatore. L'apertura automatica (e il suo tetto) è una decisione a parte.
 

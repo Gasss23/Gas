@@ -9013,7 +9013,8 @@ def lavora_cmd(args: List[str]) -> int:
     # La risposta e i nomi dei file vengono dalla gabbia: niente caratteri invisibili o comandi per il
     # terminale, e nomi corti, così gli avvisi di Gas non finiscono fuori dal messaggio (R-1109G-1).
     esito.risposta = rendi_visibili(esito.risposta)
-    testo = lavoro.racconta(esito, lambda f: tronca_visibile_coda(f, 100))
+    # Un'emoji per Telegram conta due: con 50 i quindici nomi da guardare ci stanno sempre (R-1130G-4).
+    testo = lavoro.racconta(esito, lambda f: tronca_visibile_coda(f, 100 if f.isascii() else 50))
     _dillo(testo)
     if da_telegram:
         testo = _tronca_utf16(testo, TELEGRAM_MAX_CHARS).rstrip()
@@ -9031,10 +9032,10 @@ def lavora_cmd(args: List[str]) -> int:
                 ok, motivo = invia_documento(dati, esito.diff.name, chi)
             except OSError as e:
                 ok, motivo = False, type(e).__name__
-            if ok and proposta.pronta():
+            if ok and proposta.pronta() and not (esito.binari or esito.invisibili):
                 # Solo dopo che il file è arrivato: la PR è pubblica, prima va letto (R-1107G-3).
                 invia_notifica("Se le modifiche vanno bene, ne faccio una pull request: è pubblica, quindi leggi "
-                               f"prima il file. Il merge resta tuo.\n/proponi_{esito.ident[2:]}", solo=chi)
+                               f"prima il file. Da sola non cambia Gas.\n/proponi_{esito.ident[2:]}", solo=chi)
             if not ok:
                 logging.warning("lavoro nella gabbia: modifiche non mandate su Telegram (%s)", motivo)
                 invia_notifica(f"✗ Non riesco a mandarti le modifiche: sono sul Mac, in {lavoro.CARTELLA}/"

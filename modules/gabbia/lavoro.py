@@ -74,7 +74,8 @@ GIORNI_DIARIO = 7                    # poi il diario di un lavoro si cancella; i
 TOKEN = Path.home() / ".config" / "gas" / "claude_gabbia_token"
 SITI_CLAUDE = frozenset({"api.anthropic.com"})
 SILENZIO_MAX = 3600.0                # secondi senza output (decisione 4)
-GIRO = 1.0                           # ogni quanto si guardano STOP, tetto e silenzio
+GIRO = 1.0                           # ogni quanto si guardano STOP, tetto, disco e silenzio
+LIBERO_MIN = 5_000_000_000           # byte: con meno spazio sul disco il lavoro si ferma
 CODA = 5.0                           # secondi per l'uscita rimasta, quando il comando è finito
 MESSAGGI_MAX = 5000                  # messaggi di claude tenuti nel conto; i più vecchi si sommano
 COMPITO_MAX = 8000                   # caratteri
@@ -715,6 +716,8 @@ def _lavora(root: Path, copia: Path, madre: Path, base: Tuple[str, bytes, str], 
             return fermo
         if not paga(0.01):
             return "conto del cervello forte non aggiornabile"
+        if shutil.disk_usage(madre).free < LIBERO_MIN:       # S-3 di M1 sulla #561
+            return f"spazio sul disco quasi finito, meno di {LIBERO_MIN // 1_000_000_000} GB"
         return "tetto di oggi del cervello forte raggiunto" if tetto_superato() else None
 
     fd = os.open(cartella / f"{ident}.jsonl", os.O_WRONLY | os.O_CREAT | os.O_EXCL | os.O_NOFOLLOW, 0o600)
@@ -840,10 +843,11 @@ def file_del_diff(diff: bytes) -> List[str]:
 DELICATI = re.compile(
     r"(?:\.[^/]+|scripts|modules/(?:gate|gabbia|telegram|web|sviluppo|manutenzione))/"
     r"|(?:.*/)?(?:\.[^/]+|gas\.py|claude\.md|gas_(?:identity|regole)\.md|requirements[^/]*|conftest\.py"
+    r"|(?:pytest|tox)\.ini|setup\.(?:cfg|py)|pyproject\.toml"
     r"|[^/]*\.(?:sh|command|plist|pth))$", re.I)
 _NOTE = ((rb"(?:new file mode|index \S+) 120000", "collegamento"), (rb"(?:new file mode|index \S+) 160000", "altro repo"),
          (rb"new file mode 100755", "eseguibile"), (rb"new mode \d+", "permessi cambiati"),
-         (rb"deleted file mode \d+", "cancellato"))
+         (rb"deleted file mode \d+", "cancellato"), (rb"GIT binary patch", "non si legge"))
 
 
 def note_del_diff(diff: bytes) -> Dict[str, str]:
@@ -914,8 +918,8 @@ def racconta(e: Esito, nome: Callable[[str], str] = str) -> str:
         if e.binari:
             righe.append(f"⚠️ File che nelle modifiche non si possono leggere (binari): {e.binari}.")
         if e.note:
-            righe.append(f"⚠️ File da guardare con attenzione (delicati, collegamenti, permessi, cancellati): {len(e.note)}"
-                         + (f", ma qui sotto ce ne stanno {FILE_DETTI}: gli altri sono nel file allegato."
+            righe.append("⚠️ File da guardare con attenzione (delicati, collegamenti, permessi, cancellati, "
+                         f"binari): {len(e.note)}" + (f", ma qui sotto ce ne stanno {FILE_DETTI}: gli altri sono nel file allegato."
                             if len(e.note) > FILE_DETTI else "."))
     else:
         righe.append("Nessuna modifica salvata. Il codice vero di Gas non è cambiato.")

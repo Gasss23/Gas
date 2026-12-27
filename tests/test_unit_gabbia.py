@@ -1210,14 +1210,14 @@ def test_elenco_dei_siti_stretto():
     # V-2 della verifica esterna sulla #560: l'elenco è il confine di rete e lo conferma l'operatore.
     # Un sito in più o in meno si scrive anche qui, e si vede nella PR.
     assert rete.SITI == {
-        "github.com", "api.github.com", "codeload.github.com", "raw.githubusercontent.com",
+        "github.com", "codeload.github.com", "raw.githubusercontent.com",
         "objects.githubusercontent.com", "release-assets.githubusercontent.com",
         "pypi.org", "files.pythonhosted.org", "registry.npmjs.org",
         "docs.python.org", "packaging.python.org", "peps.python.org", "docs.pytest.org",
         "docs.github.com", "developer.mozilla.org", "nodejs.org", "developer.apple.com",
         "www.sqlite.org", "core.telegram.org", "code.claude.com", "platform.claude.com"}
     assert all(re.fullmatch(r"[a-z0-9-]+(\.[a-z0-9-]+)+", s) for s in rete.SITI)
-    for vietato in ("gist.github.com", "uploads.github.com", "upload.pypi.org", "api.telegram.org",
+    for vietato in ("api.github.com", "gist.github.com", "uploads.github.com", "upload.pypi.org", "api.telegram.org",
                     "api.anthropic.com", "example.com", "localhost"):
         assert vietato not in rete.SITI
 

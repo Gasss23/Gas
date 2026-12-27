@@ -49,6 +49,19 @@ P="$PWD/scripts/gabbia/gabbia.sb"; D="$(mktemp -d /Users/Shared/gas-profilo.XXXX
 
 Serve un token suo, diverso dal login dell'operatore: dentro la gabbia lo può leggere il codice che ci
 gira, quindi deve potersi buttare senza toccare altro. Dura un anno.
+
+**Prima, una volta sola: provare che si possa revocare.** La documentazione ufficiale non dice come. Guide di
+terzi indicano claude.ai → Settings → Claude Code → Authorization tokens, ma c'è chi racconta che un token
+tolto da lì funzionava ancora. Quindi si crea un token di prova con `claude setup-token` e si lancia questo
+comando due volte (si ferma ad aspettare: lì si incolla il token e si preme Invio, non resta scritto):
+```
+read -rs T && CLAUDE_CODE_OAUTH_TOKEN="$T" claude -p "ciao"; unset T
+```
+- prima di revocarlo: deve rispondere;
+- dopo averlo tolto da quella pagina: deve dare un errore di accesso.
+
+Se dopo risponde ancora, fermarsi e dirlo a M1: niente token della gabbia finché non si sa come spegnerlo.
+
 1. Crearlo (apre il browser per l'accesso all'abbonamento) e copiarlo:
    ```
    claude setup-token
@@ -100,11 +113,12 @@ scritto male) o una cartella che non si apre.
 
 Se c'è l'account GitHub di Gas, dopo le modifiche arriva anche il comando per farne una pull request
 (`/proponi_…`, basta toccarlo; dal terminale `python3 gas.py proponi g-…`). **Prima va letto il file**: la PR
-è pubblica, e una chiave nascosta con cura passa i controlli automatici. Gas ricalcola le modifiche e apre la
-PR solo se sono uguali a quelle mandate. Nella PR non scrive il compito né la risposta di chi ha lavorato.
-Quella PR non si può mergiare così com'è: sui fork la CI e il bot non girano. Un agente la riprende (`git
-fetch origin pull/<numero>/head`) in un ramo del repo, con revisore, CI, bot e verifica esterna, e il merge lo
-decide l'operatore.
+è pubblica, e una chiave nascosta con cura passa i controlli automatici. Per lo stesso motivo con file binari
+o caratteri invisibili Gas non la apre. Gas ricalcola le modifiche e apre la PR solo se sono uguali a quelle
+mandate. Nella PR non scrive il compito né la risposta di chi ha lavorato. Quella PR non si può mergiare così
+com'è: sui fork la CI e il bot non girano. Un agente la riprende (`git fetch origin pull/<numero>/head`) in un
+ramo del repo, con revisore, CI, bot e verifica esterna; poi vale la regola di merge di sempre. Mentre prepara
+la PR (di solito pochi secondi, con la rete lenta anche qualche minuto) il bot non legge altri messaggi.
 
 Per fermare:
 - `/ferma`, scritto da solo, ferma il lavoro in corso, anche se è ancora ai controlli, e ne salva le modifiche. Dal
@@ -121,13 +135,14 @@ Per fermare:
 Il bot Telegram legge un messaggio alla volta: mentre Gas sta rispondendo ad altro, `/ferma` e `/blocca`
 aspettano la fine di quella risposta. Se è urgente, usare il terminale.
 
-Un lavoro si ferma da solo dopo un'ora senza output, o quando il cervello forte arriva al suo tetto di
-oggi (`GAS_CLAUDE_CLI_TETTO_USD`). Il tetto è lo stesso della chat: se lo finisce un lavoro, Gas non
-risponde più col cervello forte fino al giorno dopo. Se nelle modifiche c'è il token di Claude, vengono
-scartate; se superano 5 MB si perdono, e Gas lo dice. Il token è cercato com'è scritto: codificato o spezzato
-apposta passa, e lo ferma solo chi legge (prima di una PR Gas cerca anche le codifiche comuni). I file nuovi
-esclusi da `.gitignore` non sono fra le modifiche: Gas dice quanti sono e i primi nomi, senza contare le
-cartelle delle cache e degli ambienti Python (`venv`, `__pycache__`, `.*_cache`, `*.egg-info`). Il diario di un lavoro (`<id>.jsonl`) si cancella dopo sette giorni; le modifiche restano.
+Un lavoro si ferma da solo dopo un'ora senza output, con meno di 5 GB liberi sul disco, o quando il cervello
+forte arriva al suo tetto di oggi (`GAS_CLAUDE_CLI_TETTO_USD`). Il tetto è lo stesso della chat: se lo finisce
+un lavoro, Gas non risponde più col cervello forte fino al giorno dopo. Se nelle modifiche c'è il token di
+Claude, vengono scartate; se superano 5 MB si perdono, e Gas lo dice. Il token è cercato com'è scritto:
+codificato o spezzato apposta passa, e lo ferma solo chi legge (prima di una PR Gas cerca anche le codifiche
+comuni). I file nuovi esclusi da `.gitignore` non sono fra le modifiche: Gas dice quanti sono e i primi nomi,
+senza contare le cartelle delle cache e degli ambienti Python (`venv`, `__pycache__`, `.*_cache`,
+`*.egg-info`). Il diario di un lavoro (`<id>.jsonl`) si cancella dopo sette giorni; le modifiche restano.
 
 ## Dopo un `git pull` che cambia `scripts/gabbia/gabbia.sb` o `scripts/gabbia/lancia.sh`
 

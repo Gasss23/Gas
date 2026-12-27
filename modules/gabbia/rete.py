@@ -11,7 +11,9 @@ L'elenco sta nel codice apposta: allargarlo è una PR, mai una variabile d'ambie
 esatti, senza sottodomini.
 
 Limiti dichiarati: il proxy filtra le destinazioni, non i dati. Verso i siti permessi (GitHub
-compreso) un programma nella gabbia può anche scrivere, se ha un suo accesso. Su GitHub, PyPI e npm
+compreso) un programma nella gabbia può anche scrivere, se ha un suo accesso: per questo il token di
+Claude della gabbia è dedicato. `api.github.com` non c'è perché per lavorare non serve e renderebbe
+quell'uscita più facile (S-1 del secondo passaggio di M1 sulla #561). Su GitHub, PyPI e npm
 chiunque pubblica: quello che si scarica da lì non è fidato, e gira solo dentro la gabbia. Un
 fornitore che accetta un'intestazione Host diversa dal nome TLS può servire anche altri suoi siti
 (vedi `modules/web/proxy.py`).
@@ -25,7 +27,7 @@ from modules.web.proxy import ProxyFiltrante
 PORTA = 47821                    # la stessa in scripts/gabbia/gabbia.sb e scripts/gabbia/lancia.sh
 
 GITHUB: FrozenSet[str] = frozenset({
-    "github.com", "api.github.com", "codeload.github.com", "raw.githubusercontent.com",
+    "github.com", "codeload.github.com", "raw.githubusercontent.com",
     "objects.githubusercontent.com", "release-assets.githubusercontent.com"})
 REGISTRI: FrozenSet[str] = frozenset({
     "pypi.org", "files.pythonhosted.org", "registry.npmjs.org"})
