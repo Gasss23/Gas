@@ -306,7 +306,8 @@ verdetto, riportalo all'operatore con i finding in sintesi in chat; se una fetta
 chiusa una riserva «verifica esterna #N», il riferimento è quel commento sulla PR #N. Per le fette di sicurezza (cancello, firma, sandbox, gate, token, segreti) il secondo
 passaggio indipendente lo lancia la chat M1 (CLAUDE.md §3-E, dal 2026-12-26): la chat autrice
 NON lo fa da sé e NON lo chiede all'operatore, ma manda a M1 il link della PR e l'head. M1
-pubblica il verdetto integrale sulla PR; un MEDIA o un ALTA blocca il merge.
+pubblica il verdetto integrale sulla PR; un MEDIA o un ALTA blocca il merge. Se l'autrice è M1 stesso, vale il ripiego di CLAUDE.md §3-E: lo lancia un'altra
+chat attiva del progetto (o la chat claude.ai), mai M1 sul proprio lavoro.
 
 ---
 
