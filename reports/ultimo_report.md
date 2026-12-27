@@ -1,4 +1,4 @@
-# Ultimo report — 2026-12-26 — comandi sul Mac, fetta 3: Gas lavora sul proprio codice nella gabbia (PR #561)
+# Ultimo report — 2026-12-27 — comandi sul Mac, fetta 3: Gas lavora sul proprio codice nella gabbia (PR #561)
 
 ## DECISIONI UMANE RICHIESTE
 
@@ -17,6 +17,9 @@
 - **Verifica esterna, secondo giro** su 076748e4 (https://github.com/Gasss23/Gas/pull/561#issuecomment-8085836405): **APPROVATO CON RISERVE**. V-1 MEDIA solo nell'handoff (il verdetto #1106-G era sostituito da una copia del #1107-G), corretta. Restano per la fetta 4: V-2 BASSA (se muore il processo che segue il lavoro, `ferma` non lo vede più) e V-6 COSMETICA («/sblocca non ancora» sblocca).
 - **Riallineamento a main** (#544, #542, #555) attraverso la #560: `FATTA`. Conflitti solo nei report e nella memoria del revisore.
 - **Note del bot e della verifica esterna sulla #560** (nessuna ALTA o MEDIA): `FATTE`. Il proxy della gabbia tiene la porta anche su `::1`, il log dei rifiuti del browser torna come prima, due test in più.
+- **Secondo riallineamento a main** (#556, #558) attraverso la #560: `FATTA`.
+- **Note del bot sulla #560** (due giri, due BASSE e due COSMETICHE): `FATTE`. La sonda prova anche le cartelle temporanee degli utenti e il volume dati; il limite sui file che una gabbia bucata lascia fuori è scritto col comando per toglierli. La gabbia installata con la #560 non va reinstallata.
+- **Verifica esterna, terzo giro** su 1f44cfef (https://github.com/Gasss23/Gas/pull/561#issuecomment-8100282328): **APPROVATO CON RISERVE**. V-1 MEDIA, già nota: la base del confronto si può falsificare da dentro la gabbia. Con V-2 e V-3 BASSE è corretta nella #562, da mergiare subito dopo questa.
 - **Invio delle modifiche all'operatore**: `DEFERITA — fetta 4, PR #562`. **Token di Gas e PR aperta da Gas**: `DEFERITA — fetta 5`.
 
 Review:
@@ -26,13 +29,14 @@ Review:
 - #1108-G: APPROVATO CON RISERVE. Una cosmetica (testi), per la fetta 4.
 - #1110-G (test della CI): APPROVATO. #1111-G (punti della verifica esterna): APPROVATO CON RISERVE, due basse e una cosmetica, per la fetta 4. #1115-G (data del segno di arresto): APPROVATO.
 - #1121-G (riallineamento): APPROVATO CON RISERVE, tre basse: due corrette nello stato, una resta («a che punto sei?» durante un lavoro nella gabbia). #1122-G (note sulla #560): APPROVATO CON RISERVE, una bassa (prova da fare sul Mac) e una cosmetica, per la fetta 4.
+- #1128-G (secondo riallineamento e note del bot sulla #560): APPROVATO CON RISERVE, tre cosmetiche: una corretta nello stato, una (testi) nella #562, una (durata vera della sonda) da misurare sul Mac.
 
 Test:
 - `tests/test_unit_gabbia_lavoro.py` (nuovo): 106 passed, da root e da utente normale. Veri: git, copia, proxy, processi. Finti: `sudo`, Seatbelt e `claude`.
-- `tests/test_unit_gabbia.py`: 142 passed, 2 skipped.
+- `tests/test_unit_gabbia.py`: 143 passed, 2 skipped.
 - `tests/test_unit_web_proxy.py`: 112 passed, 1 skipped (`::1` manca in questo container; il caso gira in CI).
 - gabbia, gabbia_lavoro e web_proxy da utente senza privilegi: 361 passed, 2 skipped.
-- Insieme largo: 2939 passed, 2 skipped. Kernel: 1453 PASS, 0 FAIL.
+- Insieme largo (telegram, sottofondo, claude_cli, gate, voce, manutenzione, dotenv): 2559 passed. Kernel: 1453 PASS, 0 FAIL.
 - 94 mutanti miei sul codice nuovo: 93 uccisi, vivo solo `--no-ext-diff` (equivalente); altri del revisore nei verdetti.
 - Giro intero col programma `claude` vero e un token finto: arriva al servizio attraverso il proxy, riceve «token non valido» e non lascia niente in giro.
 
@@ -41,6 +45,6 @@ Test:
 - La CI della #562, che contiene questo codice, ha trovato un difetto raro: un `/ferma` mandato nello stesso istante di `/lavora` poteva andare perso, perché la data del segno la metteva il file system. Corretto qui.
 - V-1 MEDIA della verifica esterna sulla #562, sulla raccolta delle modifiche di questa fetta: la base del confronto si poteva falsificare. Corretta nella #562.
 - La CI è rimasta rossa su due push: provavo i test solo da root, e un test falliva solo da utente normale. Ora li lancio in tutti e due i modi.
-- La PR è costruita sopra la #560: finché quella non è mergiata resta in bozza e senza etichetta `verifica`.
+- La PR è costruita sopra la #560: va mergiata dopo, e finché la #560 è aperta il suo diff comprende anche quella.
 - Seconda MEDIA della verifica esterna sulla #562 che vale anche qui: una cartella che non si apre fa sparire modifiche in silenzio. Corretta nella #562, che va mergiata subito dopo.
 - Il comportamento su macOS (Seatbelt, `sudo`, il git di Apple dentro il profilo) non si può provare da qui.
