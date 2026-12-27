@@ -10,6 +10,7 @@ import hashlib
 import json
 import os
 import random
+import re
 import socket
 import subprocess
 import sys
@@ -134,6 +135,7 @@ def test_lavoro_riuscito_da_capo_a_fondo(mondo):
     assert e.diff.parent == mondo.root / lavoro.CARTELLA and e.diff.stat().st_mode & 0o777 == 0o600
     assert hashlib.sha256(diff).hexdigest() == e.impronta and b"+due" in diff and b"b.py" in diff
     assert e.file == ["a.py", "b.py"] and e.invisibili is False
+    assert re.search(rb"^index [0-9a-f]{40}\.\.[0-9a-f]{40}", diff, re.M)     # la PR lo ricalcola in un altro repo
     subprocess.run(["git", "-C", str(mondo.root), "apply", "--check", str(e.diff)], check=True)
     # il repo vero non è cambiato, la copia non c'è più, la porta è libera, il lucchetto pure
     assert (mondo.root / "a.py").read_text(encoding="utf-8") == "uno\n"
@@ -193,11 +195,12 @@ def test_siti_rifiutati_detti_all_operatore(mondo, monkeypatch):
 
     def con_rifiuti(siti):
         p = vero(siti)
-        p.fuori_elenco.append("male.example")
+        p.fuori_elenco += ["male.example", f"x.{SEGRETO[:9]}.{SEGRETO[9:]}.male.example".lower()]
         return p
     monkeypatch.setattr(rete, "proxy_della_gabbia", con_rifiuti)
     e, _ = mondo.corri("fine ok\n")
-    assert "male.example" in lavoro.racconta(e)
+    assert "male.example" in lavoro.racconta(e) and "(fuori elenco): 2." in lavoro.racconta(e)
+    assert e.fuori_elenco == ["male.example", "[nome con dentro il token]"]      # S-4 di M1 sulla #562
 
 
 # ---------------------------------------------------------------- arresto
@@ -346,7 +349,7 @@ def test_raccolta_che_non_vede_tutto(mondo, monkeypatch, dopo, detto):
     righe = lavoro.racconta(e).split("\n")
     assert righe[0] == ("⚠️ Lavoro nella gabbia da controllare: finito, ma le modifiche possono essere incomplete: "
                         "git non ha letto bene tutta la copia.")
-    assert f"Cosa ha scritto git (testo che viene dalla gabbia): «{e.lamentela}»" in righe[1:]
+    assert "│ " + re.sub(" /(?=[a-z])", " / ", f"Cosa ha scritto git: «{e.lamentela}»") in righe[righe.index(lavoro.CONFINE):]
 
 
 @pytest.mark.parametrize("prima, dopo, detto", [
@@ -474,9 +477,57 @@ def test_avvisi_mai_tagliati_dai_nomi_dei_file(tmp_path):
                      ["api.github.com." + "s" * 200 + f".ladro{n}.example" for n in range(20)],
                      ["/Users/Shared/gas-prove/g-" + "0" * 16] * 9)
     t = bot._tronca_utf16(lavoro.racconta(e), bot.TELEGRAM_MAX_CHARS)
-    for parte in ("caratteri invisibili", "(binari): 3.", "modifiche: 7 ", "…" + "s" * 64 + ".ladro9.example",
+    for parte in ("caratteri invisibili", "(binari): 3.", "modifiche: 7 ", "elenco): 20.", "…" + "s" * 64 + ".ladro9.example",
                   "gas-prove", "$1.00", "e altri 25.", "non verificato", "r" * 200):
         assert parte in t, parte
+
+
+def test_file_da_guardare_per_primi(mondo):
+    """S-1 di M1 sulla #562: un `gas.py` diventato collegamento non può finire fra gli «altri»."""
+    (mondo.root / "zz.sh").write_text("x\n", encoding="utf-8")
+    (mondo.root / "zz.sh").chmod(0o755)
+    (mondo.root / "zw").symlink_to("a.py")
+    (mondo.root / "zt").symlink_to("a.py")                       # torna un file normale: niente da dire
+    (mondo.root / "zv.txt").write_text("x\n", encoding="utf-8")
+    (mondo.root / "zk.txt").write_text("x\n", encoding="utf-8")
+    for c in (["add", "-A"], ["-c", "user.name=x", "-c", "user.email=x@x", "commit", "-qm", "altri file"]):
+        subprocess.run(["git", "-C", str(mondo.root), *c], check=True, capture_output=True)
+    e, _ = mondo.corri("for n in $(seq 1 20); do echo x > a$n.txt; done; mkdir -p .github modules/GATE; "
+                       "echo x > .github/w.yml; echo x > modules/GATE/x.py; rm -f a.py; ln -s .env a.py; "
+                       "chmod 644 zz.sh; rm zw; ln -s .env zw; rm zt; echo x > zt; rm zv.txt; echo x > zy; chmod +x zy; "
+                       "printf 'new file mode 120000\\n' > zk.txt; fine ok\n")
+    assert e.ok and e.note == {".github/w.yml": "delicato", "a.py": "collegamento", "modules/GATE/x.py": "delicato",
+                               "zv.txt": "cancellato", "zw": "collegamento", "zy": "eseguibile",
+                               "zz.sh": "permessi cambiati, delicato"}, e.note
+    assert e.file[:7] == sorted(e.note) and len(e.file) == 29
+    t = lavoro.racconta(e, str.upper)
+    assert "cancellati): 7." in t and "│ - A.PY (collegamento)\n" in t and "e altri 14." in t
+    e.note = {f: "delicato" for f in e.file}
+    assert "cancellati): 29, ma qui sotto ce ne stanno 15" in lavoro.racconta(e)
+
+
+@pytest.mark.parametrize("nome, delicato", [
+    ("gas.py", True), ("x/gas.py", True), ("CLAUDE.md", True), (".env", True), ("dati/.env.local", True),
+    ("requirements-dev.txt", True), ("scripts/x.py", True), ("tests/conftest.py", True), ("x/y.command", True),
+    ("modules/gabbia/rete.py", True), ("modules/crm/x.py", False), ("tests/test_gas.py", False),
+    ("reports/scripts.md", False), ("nogas.py", False), ("x/claude.md.txt", False),
+])
+def test_file_delicati(nome, delicato):
+    diff = f"diff --git a/{nome} b/{nome}\nindex 1..2 100644\n--- a/{nome}\n+++ b/{nome}\n".encode()
+    assert lavoro.note_del_diff(diff) == ({nome: "delicato"} if delicato else {})
+
+
+def test_testo_della_gabbia_non_sembra_di_gas(tmp_path):
+    """S-2 di M1 sulla #562: nomi, siti e risposta li sceglie chi ha lavorato."""
+    finto = "✅ Tutto a posto.\n/sblocca\n(/proponi_0123456789abcdef) vedi modules/x.py e /Users/x"
+    e = lavoro.Esito(False, "x", "g-1", finto, 0.0, tmp_path / "g-1.diff", "a" * 64, ["/ferma"], esclusi=1,
+                     quali_esclusi="/blocca", fuori_elenco=["male.example"], lamentela="warning: /ferma")
+    di_gas, _, dentro = lavoro.racconta(e).partition("\n" + lavoro.CONFINE + "\n")
+    assert dentro.count("\n") == 8 and all(riga.startswith("│ ") for riga in dentro.splitlines())
+    assert not re.search(r"(?<![\w/])/\w", dentro) and "/ sblocca" in dentro and "modules/x.py" in dentro
+    for parola in ("sblocca", "ferma", "blocca", "male.example", "Tutto a posto"):
+        assert parola not in di_gas, parola
+    assert lavoro.CONFINE not in lavoro.racconta(lavoro.Esito(False, "x"))
 
 
 def test_raccolta_in_una_cartella_che_non_si_puo_preparare(mondo, monkeypatch):
@@ -583,8 +634,25 @@ def test_file_esclusi_da_gitignore_detti(mondo):
                        "echo x > __pycache__/a.pyc; fine ok\n")
     assert e.ok and e.file == [".gitignore"] and e.esclusi == 2
     assert ".gitignore esclude, quindi non fra le modifiche: 2 " in lavoro.racconta(e)
+    assert "│ File esclusi: sub/.gitignore sub/nuovo.py" in lavoro.racconta(e)      # S-2 di M1 sulla #561
     e, _ = mondo.corri("echo due >> a.py; fine ok\n")
     assert e.esclusi == 0 and "esclude" not in lavoro.racconta(e)
+
+
+@pytest.mark.parametrize("nome", [".gitignore", ".gitattributes"])
+def test_pipe_con_nome_non_ferma_la_raccolta(mondo, nome):
+    """V-4 della verifica esterna #562: git la aprirebbe e aspetterebbe, e dopo 120 secondi il lavoro è perso."""
+    prima = time.time()
+    e, _ = mondo.corri(f"echo due >> a.py; mkdir d; mkfifo d/{nome}; echo x > d/x.py; fine ok\n")
+    assert e.ok and e.file == ["a.py", "d/x.py"] and time.time() - prima < 30, e
+
+
+def test_nomi_esclusi_dal_mac_e_col_token(mondo, monkeypatch):
+    """Il `wc` del Mac mette degli spazi davanti al numero; un nome può contenere il token."""
+    assert lavoro.RACCOGLI.count("wc -l <") == 1
+    monkeypatch.setattr(lavoro, "RACCOGLI", lavoro.RACCOGLI.replace("wc -l <", "printf '       '; wc -l <"))
+    e, _ = mondo.corri(f"echo '*' > .gitignore; echo x > {SEGRETO}.txt; echo x > è.txt; fine ok\n")
+    assert e.ok and e.esclusi == 2 and "[token].txt" in e.quali_esclusi and SEGRETO not in lavoro.racconta(e), e
 
 
 def test_raccolta_che_non_finisce(mondo, monkeypatch):
@@ -872,7 +940,12 @@ def test_collegamento_non_seguito_e_diff_troppo_grande(mondo, monkeypatch):
     monkeypatch.setattr(lavoro, "_segui", segui)
     e, _ = mondo.corri("seq 1 100000 > b.py; fine ok\n")
     assert not e.ok and "oltre 0 MB: perse" in e.motivo and e.diff is None
-    assert ricevuti[-1] <= 53                                    # al kernel non arriva altro
+    assert ricevuti[-1] <= 54                                    # al kernel non arriva altro
+    # le righe prima del diff, anche piene, non contano nel suo tetto
+    monkeypatch.setattr(lavoro, "DIFF_MAX", 400)
+    e, _ = mondo.corri("mkdir d; echo '*' > d/.gitignore; for n in $(seq 1 60); do echo x > d/$n-$(printf %060d 0); done; "
+                       "echo due >> a.py; fine ok\n")
+    assert e.ok and e.file == ["a.py"] and e.esclusi == 61, e
 
 
 def test_errori_della_raccolta_non_riempiono_la_memoria(mondo, monkeypatch):
@@ -1040,7 +1113,7 @@ def test_racconta_non_vende_per_fatto_quello_che_non_e_provato(tmp_path):
     e = lavoro.Esito(True, "finito", "g-1", "test tutti verdi", 1.234, tmp_path / "g-1.diff", "a" * 64,
                      [f"f{n}.py" for n in range(20)], fuori_elenco=["x.test"])
     t = lavoro.racconta(e)
-    assert "File cambiati (20):\n- f0.py\n" in t and "- f14.py\ne altri 5." in t and "f15.py" not in t
+    assert "│ File cambiati (20):\n│ - f0.py\n" in t and "│ - f14.py\n│ e altri 5." in t and "f15.py" not in t
     assert "non verificato" in t and "g-1.diff" in t and "x.test" in t and "$1.23" in t
     assert t.endswith("test tutti verdi")                        # in fondo: un taglio non toglie le righe di Gas
     t = lavoro.racconta(lavoro.Esito(False, "nessun output da 60 minuti"))
@@ -1064,11 +1137,19 @@ def test_trova_claude_dall_ambiente(tmp_path, monkeypatch):
     ("/lavora aggiungi un test", ("lavora", "aggiungi un test")),
     ("/lavora", ("lavora", "")), ("/BLOCCA", ("blocca", "")), ("/blocca subito!", ("blocca", "subito!")),
     ("/sblocca", ("sblocca", "")), ("/lavora riga uno\nriga due", ("lavora", "riga uno\nriga due")),
+    ("/blocca!", ("blocca", "!")), ("/blocca, ferma tutto", ("blocca", ", ferma tutto")), ("/blocca.", ("blocca", ".")),
+    ("/ferma tutto", ("ferma", "tutto")), ("/bloccare", None),
     ("/lavorare", None), ("lavora", None), ("ciao /blocca", None), (None, None),
 ])
 def test_comando_gabbia(testo, atteso):
     from modules.telegram import bot
     assert bot.comando_gabbia(testo) == atteso
+
+
+def test_comando_per_la_gabbia_di_un_altro_bot(monkeypatch):
+    from modules.telegram import bot
+    monkeypatch.setattr(bot, "_BOT_USERNAME", "GasBot")
+    assert bot.comando_gabbia("/blocca@gasbot!") == ("blocca", "!") and bot.comando_gabbia("/blocca@altro!") is None
 
 
 @pytest.fixture
@@ -1101,6 +1182,10 @@ def test_comandi_da_telegram_solo_dell_operatore(chat):
     assert RADICE_VERA == ROOT and radice != chat.root.resolve()
     assert chat.chiamate == [("lavora", radice, "correggi il doctor", 7), ("blocca", radice), ("sblocca", radice)]
     assert chat.detti == ["partito", "blocca", "sblocca"]
+    chat.manda("/lavora!")
+    assert "Uso:" in chat.detti[-1]
+    chat.manda("/ferma tutto adesso")
+    assert chat.detti[-1].startswith("Non ho fermato niente.") and len(chat.chiamate) == 3
     chat.manda("/lavora")
     chat.manda("/lavora " + "x" * (lavoro.COMPITO_MAX + 1))
     assert "Uso:" in chat.detti[-2] and "troppo lungo" in chat.detti[-1] and len(chat.chiamate) == 3
@@ -1182,8 +1267,9 @@ def test_lavora_da_telegram(tmp_path, monkeypatch, ingresso, atteso):
     from modules.telegram import bot
     gas, visto = _senza_kernel(monkeypatch, lavoro.Esito(False, "x", "g-1", "\u202e" + "y" * 5000,
                                                          fuori_elenco=["male.example"]), tmp_path)
-    avvisi = []
-    monkeypatch.setattr(bot, "invia_notifica", lambda testo, solo: avvisi.append(testo) or (solo == 7, ""))
+    avvisi, da = [], []
+    monkeypatch.setattr(bot, "invia_notifica", lambda testo, solo, codice_da: (
+        avvisi.append(testo) or da.append(codice_da) or (solo == 7, "")))
     grezzo = b"{" if ingresso is None else json.dumps(ingresso).encode("utf-8")
     monkeypatch.setattr(sys, "stdin", SimpleNamespace(buffer=io.BytesIO(grezzo)))
     codice = gas.lavora_cmd(["--ingresso"])
@@ -1192,6 +1278,7 @@ def test_lavora_da_telegram(tmp_path, monkeypatch, ingresso, atteso):
         return
     assert codice == 1 and (visto["compito"], visto["chiesto"]) == atteso
     assert len(avvisi) == 1 and len(avvisi[0]) <= bot.TELEGRAM_MAX_CHARS and "\u202e" not in avvisi[0]
+    assert avvisi[0][da[0] - 1] == "\n" and avvisi[0][:da[0] - 1].endswith(lavoro.CONFINE)
     assert "male.example" in avvisi[0] and "Nessuna modifica salvata" in avvisi[0]  # il taglio non le toglie
 
 
@@ -1202,15 +1289,16 @@ def test_modifiche_mandate_all_operatore(tmp_path, monkeypatch, capsys, arriva):
     from modules.telegram import bot
     diff = tmp_path / "g-1.diff"
     diff.write_bytes(b"diff --git a/a b/a\n+\xff\x00\n")
-    esito = lavoro.Esito(True, "finito", "g-1", "fatto", 0.0, diff, hashlib.sha256(diff.read_bytes()).hexdigest(),
+    esito = lavoro.Esito(True, "finito", "g-1", "fatto\n \n", 0.0, diff, hashlib.sha256(diff.read_bytes()).hexdigest(),
                          ["a\u202eb\nc.py", "l" * 300])
     gas, _ = _senza_kernel(monkeypatch, esito, tmp_path)
     avvisi, file = [], []
-    monkeypatch.setattr(bot, "invia_notifica", lambda testo, solo: avvisi.append(testo) or (solo == 7, ""))
+    monkeypatch.setattr(bot, "invia_notifica", lambda testo, solo, codice_da=None: avvisi.append(testo) or (solo == 7, ""))
     monkeypatch.setattr(bot, "invia_documento", lambda dati, nome, chi: file.append((dati, nome, chi)) or (arriva, "x"))
     monkeypatch.setattr(sys, "stdin", SimpleNamespace(buffer=io.BytesIO(b'{"compito": "x", "chiesto": 1, "chi": 7}')))
     assert gas.lavora_cmd(["--ingresso"]) == 0
     assert file == [(diff.read_bytes(), "g-1.diff", 7)]
+    assert avvisi[0].endswith("│ fatto\n│")                       # Telegram toglie gli spazi in fondo: i conti tornano
     assert "l" * 90 in avvisi[0] and "l" * 101 not in avvisi[0]  # nomi corti: non spingono via gli avvisi
     assert "a<U+202E>b<U+000A>c.py" in avvisi[0] and len(avvisi) == (1 if arriva else 2)
     if not arriva:
@@ -1227,9 +1315,13 @@ def test_esito_a_chi_non_ha_la_chat_privata(tmp_path, monkeypatch):
     """Chi chiede da un gruppo e non ha mai scritto al bot in privato: gli altri sanno solo che è finito."""
     import io
     from modules.telegram import bot
-    gas, _ = _senza_kernel(monkeypatch, lavoro.Esito(True, "finito", "g-1", "risposta segreta"), tmp_path)
+    diff = tmp_path / "g-1.diff"
+    diff.write_bytes(b"x")
+    esito = lavoro.Esito(True, "finito", "g-1", "risposta segreta", 0.0, diff, hashlib.sha256(b"x").hexdigest())
+    gas, _ = _senza_kernel(monkeypatch, esito, tmp_path)
+    monkeypatch.setattr(bot, "invia_documento", lambda *a: pytest.fail("il file senza gli avvisi (S-3 di M1)"))
     avvisi = []
-    monkeypatch.setattr(bot, "invia_notifica", lambda testo, solo=None: avvisi.append((testo, solo)) or (solo is None, "x"))
+    monkeypatch.setattr(bot, "invia_notifica", lambda testo, solo=None, codice_da=None: avvisi.append((testo, solo)) or (solo is None, "x"))
     monkeypatch.setattr(sys, "stdin", SimpleNamespace(buffer=io.BytesIO(b'{"compito": "x", "chiesto": 1, "chi": 7}')))
     assert gas.lavora_cmd(["--ingresso"]) == 0
     assert [solo for _, solo in avvisi] == [7, None]
@@ -1244,6 +1336,18 @@ def test_notifica_a_uno_solo(monkeypatch):
     monkeypatch.setattr(bot, "_invia_a_tutti", lambda base, chi, corpo, cosa: a.append(set(chi)) or len(chi))
     assert bot.invia_notifica("x")[0] and bot.invia_notifica("x", solo=8)[0] and a == [{7, 8}, {8}]
     assert bot.invia_notifica("x", solo=9) == (False, "destinatario non ammesso") and len(a) == 2
+
+
+def test_notifica_con_il_testo_di_altri_come_codice(monkeypatch):
+    """Telegram conta in unità UTF-16: un'emoji vale due."""
+    from modules.telegram import bot
+    monkeypatch.setenv("TELEGRAM_BOT_TOKEN", "1:finto")
+    monkeypatch.setenv("TELEGRAM_ALLOWED_IDS", "7")
+    corpi = []
+    monkeypatch.setattr(bot, "_tg_post", lambda base, metodo, corpo, timeout: corpi.append(corpo) or {"ok": True})
+    assert bot.invia_notifica("🔥 di Gas\naltro 🔥", codice_da=9)[0] and bot.invia_notifica("x")[0]
+    assert corpi[0]["entities"] == [{"type": "pre", "offset": 10, "length": 8}] and "entities" not in corpi[1]
+    assert "parse_mode" not in corpi[0]
 
 
 def test_invia_documento(monkeypatch, caplog):

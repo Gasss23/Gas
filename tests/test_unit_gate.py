@@ -651,6 +651,7 @@ def test_v2_181_nomi_simili_restano_leggibili(path):
                                   # D3: altri fornitori senza estensione, separatore ripetuto,
                                   # copie e liste di password, cartella della CLI GitHub
                                   "bot_token", "auth_token", "telegram_token", "slack_token",
+                                  "gas_github_token", "claude_gabbia_token",  # comandi sul Mac, fette 3 e 5
                                   "mistral_key", "cohere_key", "oauth_token", "api  key", "api__key",
                                   "seed  phrase", "mnemonic.json", "passwords_backup.txt",
                                   "password_list.txt", "password-prod.csv", "passwords copy.txt",

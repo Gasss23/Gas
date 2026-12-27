@@ -257,7 +257,7 @@ giorno. Fuori dalla copia di notte resta tutto vietato, come oggi.
 | 2b | Rete filtrata della decisione 3: proxy «solo elenco» con tetti suoi (`modules/web/proxy.py`, elenco in `modules/gabbia/rete.py`) e la sua porta come unica aperta nel profilo. Lanciatore di root al posto del `*` su `sandbox-exec` (S-2). Sonda con tempo massimo, pulizia dei resti e prova della rete. | **alto**: fetta di sicurezza |
 | 3 | Strada B: Gas avvia `claude -p` nella copia, dentro la gabbia (`modules/gabbia/lavoro.py`, `/lavora`), con l'arresto dopo un'ora senza output, `/ferma`, `/blocca` e `/sblocca`, e il tetto dei token. Il diff resta sul Mac con la sua impronta. | **alto**: fetta di sicurezza (revisore, verifica esterna, secondo passaggio di M1) |
 | 4 | Diff ed esito all'operatore: le modifiche allegate su Telegram, l'elenco dei file letto da Gas e non dichiarato da chi ha lavorato, un avviso se ci sono caratteri invisibili, la base del confronto mandata da Gas e non presa dalla copia; test nella gabbia come indicazione e CI come prova (§5, regola 4). «Fermati» a voce resta da fare: tocca `modules/voice/`, zona della chat Voce, e va assegnato da M1 | **alto**: fetta di sicurezza |
-| 5 | Token di Gas e apertura della PR, con una delle due strade del §8 per «niente merge». Requisito (R-1107G-3): il controllo che scarta un diff col token di Claude ferma le fughe accidentali, non un token codificato apposta (per esempio in base64); prima di mandare un diff in una PR pubblica serve che lo legga l'operatore o un controllo in più | **alto**: tocca i permessi su GitHub |
+| 5 | La PR la apre Gas (`modules/gabbia/proposta.py`), con un account GitHub suo e un suo fork (strada (a) del §8). La chiede l'operatore lavoro per lavoro, dopo aver letto le modifiche (`/proponi_…` su Telegram, `python3 gas.py proponi g-…` dal terminale): un token codificato apposta passa i controlli automatici, chi legge no (R-1107G-3). In più Gas cerca i segreti anche nelle codifiche comuni, e la PR è uguale byte per byte a quello che l'operatore ha letto | **alto**: tocca i permessi su GitHub |
 | 6 | `run_command` di Gas nella gabbia, se serve ancora dopo la strada B | medio |
 | 7 | Salvavita del forte al 20% (se vale per tutto Gas, da confermare) e azioni nuove in `manutenzione` alle sue regole del 9/11 | basso |
 
@@ -331,7 +331,7 @@ Fonte: chat M1 del 20-12, riportate da M1 a questa sotto-chat. Prevalgono sul re
   - (b) la regola «Restrict updates» su `main` con bypass solo per chi mergia, la stessa decisione 1
     dello stato per F5.
 
-  La fetta 5 sceglie e prova. Finché non c'è, il token di Gas non si crea. **Requisito della fetta 5**
+  **Fetta 5: strada (a).** Prima di ogni uso Gas controlla che il token abbia solo il permesso `public_repo`, che non possa scrivere su `Gasss23/Gas` e che il fork sia quello giusto; nel dubbio non lo usa. Serve un token «classico»: quelli nuovi (fine-grained) non possono aprire PR su un repo pubblico di altri (documentazione di GitHub, letta il 27-12). Sulle PR da un fork la CI (`on: push`) e il bot (solo PR dello stesso repo) non girano, quindi i controlli obbligatori di `main` mancano e non si può mergiare così com'è: un agente la riprende in un ramo del repo con la catena di sempre. Il token si crea solo dopo il merge della fetta 5. **Requisito della fetta 5**
   (bot su 5e265df0): il token GitHub di Gas lo usa solo il kernel, fuori dalla gabbia, mai visibile
   all'utente separato; il kernel applica il diff con l'impronta in un suo clone e da lì spinge il
   ramo, senza aprire né scrivere file della copia (regole 1 e 2 del §5).
@@ -354,7 +354,7 @@ Fonte: chat M1 del 20-12, riportate da M1 a questa sotto-chat. Prevalgono sul re
   prima. Il controllo dell'operatore deve restare il merge, ma oggi CLAUDE.md §10 fa mergiare da solo
   all'agente di sviluppo le PR col verdetto pulito del bot (e dal 17-12 anche con sole note basse):
   una PR scritta da Gas con la strada B (shell vera e rete) arriverebbe su `main` senza nessuna
-  persona nel giro. Quindi, **regola proposta, da confermare dall'operatore**: le PR aperte da Gas
+  persona nel giro. **Fetta 5**: la persona c'è già prima, perché la PR parte solo dal comando dell'operatore che ha letto le modifiche, e da sola non si può mergiare (fork). La regola qui sotto resta da confermare per la PR con cui un agente la riprende. Quindi, **regola proposta, da confermare dall'operatore**: le PR aperte da Gas
   restano sempre fuori dal merge autonomo e vanno al «mergia» dell'operatore. Si impone nel codice
   della fetta 5 (autore o etichetta riconoscibile, letti da `gasmerge` e dal titolo del bot) e va
   scritta anche in CLAUDE.md §10. Resta la regola 4 del §5: l'impronta del diff mostrato
@@ -363,7 +363,8 @@ Fonte: chat M1 del 20-12, riportate da M1 a questa sotto-chat. Prevalgono sul re
   una PR è un'azione fuori dalla copia. **Requisito della fetta 5**: di notte Gas può spingere il suo
   ramo e aprire PR, al massimo 10 a notte come in R10 («di notte solo proposte»); il merge non è mai
   di notte e resta all'operatore (regola delle PR di Gas qui sopra). Il tetto va confermato
-  dall'operatore.
+  dall'operatore. **Fetta 5**: per ora Gas non apre PR da solo, né di giorno né di notte: le chiede
+  l'operatore. L'apertura automatica (e il suo tetto) è una decisione a parte.
 
 ### Dati del Mac (verificati da M1 via Remote Control il 20-12)
 

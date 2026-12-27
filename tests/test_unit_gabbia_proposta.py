@@ -1,0 +1,389 @@
+"""La PR di Gas (fetta 5, modules/gabbia/proposta.py).
+
+Veri: git, il repo di partenza, il fork (un repo nudo locale), il diff. Finta: l'API di GitHub."""
+from __future__ import annotations
+
+import base64
+import hashlib
+import io
+import json
+import os
+import subprocess
+import sys
+import time
+from pathlib import Path
+from types import SimpleNamespace
+
+import pytest
+
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
+
+import modules.gabbia.lavoro as lavoro  # noqa: E402
+import modules.gabbia.proposta as proposta  # noqa: E402
+
+ID = "g-0123456789abcdef"
+TOKEN = "ghp_" + "a1B2" * 9
+CLAUDE = "sk-ant-oat01-" + "zY9x" * 20
+ATTRIBUTI = "* !diff !text !eol !crlf !ident !filter !working-tree-encoding\n"      # quelli della raccolta
+VUOTO = {**os.environ, "GIT_CONFIG_GLOBAL": "/dev/null", "GIT_CONFIG_NOSYSTEM": "1"}
+
+
+def _git(dove, *a, ingresso=None) -> bytes:
+    return subprocess.run(["git", "-C", str(dove), "-c", "user.name=x", "-c", "user.email=x@x", *a], check=True,
+                          capture_output=True, input=ingresso, env=VUOTO).stdout
+
+
+@pytest.fixture
+def gh(tmp_path, monkeypatch):
+    """Un ~/Gas con due file, il fork di Gas e GitHub che risponde come ci si aspetta."""
+    root = tmp_path / "Gas"
+    root.mkdir()
+    _git(root, "init", "-q", "-b", "main")
+    (root / "a.py").write_text("uno\n", encoding="utf-8")
+    (root / ".gitattributes").write_text("*.py -diff filter=male\n", encoding="utf-8")
+    _git(root, "add", "-A")
+    _git(root, "commit", "-qm", "base")
+    commit = _git(root, "rev-parse", "HEAD").decode().strip()
+    fork = tmp_path / "gas-robot" / "Gas.git"
+    subprocess.run(["git", "init", "-q", "--bare", str(fork)], check=True, env=VUOTO)
+    token, claude = tmp_path / "gh_token", tmp_path / "claude_token"
+    for f, testo in ((token, TOKEN), (claude, CLAUDE)):
+        f.write_text(testo + "\n", encoding="utf-8")
+        f.chmod(0o600)
+    risposte = {
+        ("GET", "/user"): (200, {"login": "gas-robot"}, {"x-oauth-scopes": "public_repo"}),
+        ("GET", "/repos/Gasss23/Gas"): (200, {"permissions": {
+            "admin": False, "maintain": False, "push": False, "triage": False, "pull": True}}, {}),
+        ("GET", "/repos/gas-robot/Gas"): (200, {"parent": {"full_name": "Gasss23/Gas"}}, {}),
+        ("GET", f"/repos/Gasss23/Gas/commits/{commit}"): (200, {}, {}),
+        ("POST", "/repos/Gasss23/Gas/pulls"): (201, {"number": 77}, {}),
+    }
+    chiamate = []
+
+    def http(metodo, percorso, tk, corpo=None):
+        chiamate.append((metodo, percorso, tk, corpo))
+        return risposte.get((metodo, percorso), (404, None, {}))
+    monkeypatch.setattr(proposta, "_http", http)
+    monkeypatch.setattr(proposta, "GITHUB", str(tmp_path))
+
+    def salva(cambia, incompleto=False):
+        """Il diff com'è raccolto dalla gabbia (stesse opzioni e attributi), e la sua scheda."""
+        copia = tmp_path / "copia"
+        subprocess.run(["rm", "-rf", str(copia)], check=True)
+        _git(tmp_path, "clone", "-q", str(root), str(copia))
+        cambia(copia)
+        (copia / ".git" / "info" / "attributes").write_text(ATTRIBUTI, encoding="utf-8")
+        _git(copia, "add", "-A")
+        diff = _git(copia, *lavoro.DIFF, "--cached", "--binary", commit, "--")
+        (root / lavoro.CARTELLA).mkdir(exist_ok=True)
+        for f in (root / lavoro.CARTELLA).glob(ID + ".*"):
+            f.unlink()
+        e = lavoro.Esito(True, "finito", ID, incompleto=incompleto)
+        lavoro._salva_diff(e, root / lavoro.CARTELLA / f"{ID}.diff", diff, commit)
+        return diff
+    return SimpleNamespace(root=root, fork=fork, commit=commit, risposte=risposte, chiamate=chiamate, salva=salva,
+                           token=token, claude=claude, cartella=root / lavoro.CARTELLA,
+                           proponi=lambda ident=ID: proposta.proponi(root, ident, token, claude))
+
+
+def _cambia(copia: Path) -> None:
+    (copia / "a.py").write_text("uno\ndue è\r\n", encoding="utf-8", newline="")
+    (copia / "nuovo con spazi.txt").write_text("x\n", encoding="utf-8")
+    (copia / "b.bin").write_bytes(b"a\0b" * 50)
+    (copia / "coll").symlink_to("/etc/passwd")
+
+
+def test_pr_uguale_a_quello_che_ha_letto_l_operatore(gh):
+    diff = gh.salva(_cambia)
+    ok, testo = gh.proponi()
+    assert ok and testo.startswith("PR aperta: ") and "/Gasss23/Gas/pull/77\n" in testo, testo
+    ramo = f"refs/heads/gas/{ID}"
+    assert _git(gh.fork, "rev-parse", ramo + "^").decode().strip() == gh.commit      # un commit solo, sulla base
+    (gh.fork / "info").mkdir(exist_ok=True)
+    (gh.fork / "info" / "attributes").write_text(ATTRIBUTI, encoding="utf-8")
+    assert _git(gh.fork, *lavoro.DIFF, "--binary", gh.commit, ramo, "--") == diff
+    chi = _git(gh.fork, "log", "-1", "--format=%an <%ae> %cn", ramo).decode().strip()
+    assert chi == "gas-robot <gas-robot@users.noreply.github.com> gas-robot"
+    corpo = gh.chiamate[-1][3]
+    assert corpo["head"] == f"gas-robot:gas/{ID}" and corpo["base"] == "main" and corpo["maintainer_can_modify"] is True
+    assert corpo["title"] == "Gas: a.py, b.bin, coll e altri"
+    assert hashlib.sha256(diff).hexdigest() in corpo["body"] and "file cambiati: 4" in corpo["body"]
+    assert "può mancare" not in corpo["body"]
+    assert not list(gh.root.glob("**/gas-pr-*")) and _git(gh.root, "status", "--porcelain").decode() == "?? .gas_gabbia/\n"
+
+
+def test_titolo_con_nomi_strani_o_lunghi(gh):
+    """I nomi dei file li sceglie chi ha lavorato, e il titolo è pubblico."""
+    gh.salva(lambda c: (c / ("@tutti `x`\u202e#1" + "l" * 150)).write_text("x\n", encoding="utf-8"))
+    assert gh.proponi()[0]
+    titolo = gh.chiamate[-1][3]["title"]
+    assert titolo.startswith("Gas: ?tutti ?x???1lll") and len(titolo) == proposta.TITOLO_MAX
+
+
+def test_rifarlo_e_innocuo(gh):
+    """Rete caduta fra il ramo e la PR, o doppio tocco: stesso commit, e la PR che c'è già."""
+    gh.salva(_cambia, incompleto=True)
+    scheda = json.loads((gh.cartella / f"{ID}.json").read_text(encoding="utf-8"))
+    assert abs(scheda["quando"] - time.time()) < 60
+    scheda["quando"] = 1_700_000_000                             # il lavoro è di un altro giorno
+    (gh.cartella / f"{ID}.json").write_text(json.dumps(scheda), encoding="utf-8")
+    gh.risposte["POST", "/repos/Gasss23/Gas/pulls"] = (0, None, {})
+    ok, testo = gh.proponi()
+    assert not ok and "riprova" in testo
+    prima = _git(gh.fork, "rev-parse", f"gas/{ID}")
+    assert _git(gh.fork, "log", "-1", "--format=%at %ct", f"gas/{ID}") == b"1700000000 1700000000\n"
+    gh.risposte["POST", "/repos/Gasss23/Gas/pulls"] = (422, None, {})
+    gh.risposte["GET", f"/repos/Gasss23/Gas/pulls?state=all&head=gas-robot:gas/{ID}"] = (200, [{"number": 78}], {})
+    ok, testo = gh.proponi()
+    assert ok and "/pull/78\n" in testo and _git(gh.fork, "rev-parse", f"gas/{ID}") == prima
+    assert "può mancare qualcosa" in gh.chiamate[-2][3]["body"]
+
+
+@pytest.mark.parametrize("percorso, risposta, motivo", [
+    ("/user", (401, None, {}), "scaduto"), ("/user", (0, None, {}), "riprova"),
+    ("/user", (200, {"login": "a/../b"}, {"x-oauth-scopes": "public_repo"}), "riprova"),
+    ("/user", (200, {"login": "gas-robot"}, {}), "public_repo"),                    # a grana fine: nessuna testata
+    ("/user", (200, {"login": "gas-robot"}, {"x-oauth-scopes": "public_repo, workflow"}), "public_repo"),
+    ("/user", (200, {"login": "gas-robot"}, {"x-oauth-scopes": "repo"}), "public_repo"),
+    ("/repos/Gasss23/Gas", (200, {"permissions": {"push": True, "pull": True}}, {}), "mergiare"),
+    ("/repos/Gasss23/Gas", (200, {"permissions": {"push": False, "admin": True, "pull": True}}, {}), "mergiare"),
+    ("/repos/Gasss23/Gas", (200, {}, {}), "controllare"), ("/repos/Gasss23/Gas", (500, None, {}), "controllare"),
+    ("/repos/Gasss23/Gas", (200, {"permissions": {}}, {}), "controllare"),
+    ("/repos/gas-robot/Gas", (404, None, {}), "fork"),
+    ("/repos/gas-robot/Gas", (200, {"parent": {"full_name": "altri/Gas"}}, {}), "fork"),
+    ("/repos/gas-robot/Gas", (200, {}, {}), "fork"),
+])
+def test_token_che_puo_fare_altro_non_si_usa(gh, percorso, risposta, motivo):
+    """Il punto della fetta: Gas può solo aprire PR. Nel dubbio il token non si usa."""
+    gh.salva(_cambia)
+    gh.risposte["GET", percorso] = risposta
+    ok, testo = gh.proponi()
+    assert not ok and motivo in testo and testo.startswith("PR non aperta: "), testo
+    assert not any(m == "POST" for m, *_ in gh.chiamate) and _git(gh.fork, "for-each-ref") == b""
+
+
+def test_base_non_pubblica(gh):
+    """Un commit locale mai spinto non deve finire su GitHub dentro la storia del ramo."""
+    gh.salva(_cambia)
+    del gh.risposte["GET", f"/repos/Gasss23/Gas/commits/{gh.commit}"]
+    ok, testo = gh.proponi()
+    assert not ok and "non è su Gasss23/Gas" in testo and _git(gh.fork, "for-each-ref") == b""
+
+
+@pytest.mark.parametrize("testo", [
+    TOKEN, CLAUDE, TOKEN[::-1], CLAUDE.encode().hex(), CLAUDE.encode().hex().upper(), "x = 'github_pat_11ABC'",
+    "-----BEGIN OPENSSH PRIVATE KEY-----", "123456789:" + "A" * 35, CLAUDE[:30] + "\n" + CLAUDE[30:],
+    *(base64.b64encode(b"q" * n + CLAUDE.encode() + b"zz").decode() for n in range(4)),
+    base64.urlsafe_b64encode(b"\xff\xfe" + TOKEN.encode()).decode(),
+])
+def test_segreti_nel_diff(gh, testo):
+    gh.salva(lambda c: (c / "a.py").write_text(f"uno\n{testo}\n", encoding="utf-8"))
+    ok, detto = gh.proponi()
+    assert not ok and "sembra una chiave" in detto and gh.chiamate == [], detto
+    assert testo not in detto
+
+
+def test_forme_di_un_segreto():
+    """Senza un prefisso noto valgono solo le forme: spezzato fra due righe, e in base64 per indirizzi."""
+    segreto = "~~~???>>>una-chiave-qualunque"
+    for testo in (segreto, segreto[:9] + "\n+" + segreto[9:], base64.b64encode(segreto.encode()).decode(),
+                  base64.urlsafe_b64encode(segreto.encode()).decode(), segreto[::-1]):
+        assert proposta.ha_segreti(f"+x\n+{testo}\n".encode(), [segreto]), testo
+    assert not proposta.ha_segreti(b"+x\n+una-chiave\n", [segreto])
+
+
+def test_diff_che_non_e_piu_quello(gh):
+    gh.salva(_cambia)
+    f = gh.cartella / f"{ID}.diff"
+    f.write_bytes(f.read_bytes() + b"\n")
+    assert "non sono più quelle" in gh.proponi()[1] and gh.chiamate == []
+    f.unlink()
+    f.symlink_to(gh.token)
+    assert "non trovo le modifiche" in gh.proponi()[1]
+    f.unlink()
+    assert "non trovo le modifiche" in gh.proponi()[1]
+
+
+@pytest.mark.parametrize("scheda", ["{", "[]", "{}", '{"impronta": 1}'])
+def test_scheda_rovinata(gh, scheda):
+    gh.salva(_cambia)
+    (gh.cartella / f"{ID}.json").write_text(scheda, encoding="utf-8")
+    ok, testo = gh.proponi()
+    assert not ok and testo.startswith("PR non aperta: ") and gh.chiamate == []
+    assert scheda != "{" or testo == "PR non aperta: scheda del lavoro rovinata."
+
+
+@pytest.mark.parametrize("campo", [{"commit": "--output=x"}, {"commit": "HEAD"}, {"quando": "1\nx"}, {"quando": 1.5}])
+def test_scheda_con_valori_strani(gh, campo):
+    gh.salva(_cambia)
+    f = gh.cartella / f"{ID}.json"
+    f.write_text(json.dumps({**json.loads(f.read_text(encoding="utf-8")), **campo}), encoding="utf-8")
+    assert "rovinata" in gh.proponi()[1] and gh.chiamate == []
+
+
+@pytest.mark.parametrize("diff, motivo", [
+    (b"diff --git a/../fuori b/../fuori\nnew file mode 100644\nindex 0000000..e965047\n--- /dev/null\n"
+     b"+++ b/../fuori\n@@ -0,0 +1 @@\n+Hello\n", "non si applicano"),
+    (b"diff --git a/.git/hooks/x b/.git/hooks/x\nnew file mode 100755\nindex 0000000..e965047\n--- /dev/null\n"
+     b"+++ b/.git/hooks/x\n@@ -0,0 +1 @@\n+Hello\n", "non si applicano"),
+    (b"diff --git a/a.py b/a.py\n--- a/a.py\n+++ b/a.py\n@@ -1 +1,2 @@\n uno\n+due\n", "non \u00e8 uguale"),
+    (b"testo nascosto\ndiff --git a/a.py b/a.py\n--- a/a.py\n+++ b/a.py\n@@ -1 +1,2 @@\n uno\n+due\n", "non \u00e8 uguale"),
+])
+def test_diff_ostile(gh, diff, motivo):
+    """Un diff costruito a mano: o non si applica, o non torna uguale. Sul disco non si scrive niente."""
+    gh.salva(_cambia)
+    for f in gh.cartella.glob(ID + ".*"):
+        f.unlink()
+    lavoro._salva_diff(lavoro.Esito(True, "", ID), gh.cartella / f"{ID}.diff", diff, gh.commit)
+    ok, testo = gh.proponi()
+    assert not ok and motivo in testo, testo
+    assert _git(gh.fork, "for-each-ref") == b"" and not (gh.root.parent / "fuori").exists()
+
+
+def test_token_mai_negli_argomenti_ne_nel_log(gh, monkeypatch, caplog):
+    gh.salva(_cambia)
+    lanci, vera = [], subprocess.run
+
+    def spia(argv, **k):
+        lanci.append((argv, k.get("env") or {}))
+        return vera(argv, **k)
+    monkeypatch.setattr(proposta.subprocess, "run", spia)
+    monkeypatch.setenv("GAS_PROVA", "x")
+    monkeypatch.setenv("HTTPS_PROXY", "http://p")
+    subprocess.run(["rm", "-rf", str(gh.fork)], check=True)      # il ramo non parte
+    with caplog.at_level("DEBUG"):
+        ok, testo = gh.proponi()
+    assert not ok and "GitHub ha rifiutato il ramo" in testo
+    chiave = base64.b64encode(f"x-access-token:{TOKEN}".encode()).decode()
+    for riservato in (TOKEN, chiave, CLAUDE):
+        assert riservato not in testo + caplog.text and not any(riservato in " ".join(a) for a, _ in lanci)
+    con = [a[1] for a, e in lanci if any(chiave in v for v in e.values())]
+    assert con == ["push"]                                       # gli altri comandi non ce l'hanno
+    git = [e for a, e in lanci if a[0] == "git" and "GIT_DIR" in e]
+    assert git and all(e["GIT_CONFIG_GLOBAL"] == "/dev/null" and "GAS_PROVA" not in e for e in git)
+    assert all(e["GIT_CONFIG_NOSYSTEM"] == e["GIT_ATTR_NOSYSTEM"] == "1" and e["HTTPS_PROXY"] == "http://p" for e in git)
+
+
+def test_un_token_leggibile_da_altri_o_assente(gh):
+    gh.salva(_cambia)
+    gh.token.chmod(0o644)
+    assert "chmod 600" in gh.proponi()[1] and gh.chiamate == []
+    gh.token.unlink()
+    ok, testo = gh.proponi()
+    assert not ok and "Manca il token GitHub" in testo and "LEGGIMI" in testo
+
+
+@pytest.mark.parametrize("ident", ["", "g-1", "../x", ID + "\n", ID + "/../x", "p-0123456789abcdef", ID.upper()])
+def test_id_non_valido(gh, ident):
+    ok, testo = gh.proponi(ident)
+    assert not ok and testo.startswith("Dimmi quale lavoro") and gh.chiamate == []
+
+
+def test_mai_eccezioni(gh, monkeypatch):
+    gh.salva(_cambia)
+
+    def rotto(*a, **k):
+        raise RuntimeError(TOKEN)
+    monkeypatch.setattr(proposta, "_account", rotto)
+    ok, testo = gh.proponi()
+    assert not ok and "errore interno (RuntimeError)" in testo and TOKEN not in testo
+
+
+# ---------------------------------------------------------------- l'API vera, contro un server locale
+
+def test_http(monkeypatch):
+    import threading
+    from http.server import BaseHTTPRequestHandler, HTTPServer
+    visti = []
+
+    class _S(BaseHTTPRequestHandler):
+        def do_GET(self):
+            visti.append((self.path, self.headers["Authorization"]))
+            codice = {"/ok": 200, "/no": 403, "/via": 302, "/rotto": 200}[self.path]
+            self.send_response(codice)
+            self.send_header("X-OAuth-Scopes", "public_repo")
+            if codice == 302:
+                self.send_header("Location", "/ok")
+            self.end_headers()
+            self.wfile.write(b"{" if self.path == "/rotto" else b'{"a": 1}')
+
+        def log_message(self, *a):
+            pass
+    srv = HTTPServer(("127.0.0.1", 0), _S)
+    threading.Thread(target=srv.serve_forever, daemon=True).start()
+    try:
+        monkeypatch.setattr(proposta, "API", f"http://127.0.0.1:{srv.server_address[1]}")
+        codice, corpo, testa = proposta._http("GET", "/ok", "tk")
+        assert (codice, corpo, testa["x-oauth-scopes"]) == (200, {"a": 1}, "public_repo")
+        assert proposta._http("GET", "/no", "tk") == (403, None, {})
+        assert proposta._http("GET", "/via", "tk")[0] == 302            # il token non segue i rimandi
+        assert proposta._http("GET", "/rotto", "tk") == (0, None, {})
+        assert [v for v, _ in visti] == ["/ok", "/no", "/via", "/rotto"] and {t for _, t in visti} == {"Bearer tk"}
+    finally:
+        srv.shutdown()
+        srv.server_close()
+    assert proposta._http("GET", "/ok", "tk") == (0, None, {})
+
+
+# ---------------------------------------------------------------- comandi
+
+@pytest.mark.parametrize("testo, atteso", [
+    ("/proponi_0123456789abcdef", ID), ("/PROPONI_0123456789ABCDEF", ID), ("/proponi g-0123456789abcdef", ID),
+    ("/proponi 0123456789abcdef", ID), ("/proponi", ""), ("/proponi tutto", None), ("/proponi_1", None),
+    ("proponi", None), ("dimmi /proponi", None), (None, None), ("/proponi_0123456789abcdef e poi", None),
+])
+def test_comando_proponi(testo, atteso):
+    from modules.telegram import bot
+    assert bot.comando_proponi(testo) == atteso
+
+
+def test_comando_per_un_altro_bot(monkeypatch):
+    from modules.telegram import bot
+    monkeypatch.setattr(bot, "_BOT_USERNAME", "GasBot")
+    assert bot.comando_proponi("/proponi_0123456789abcdef@gasbot") == ID
+    assert bot.comando_proponi("/proponi_0123456789abcdef@altro") is None
+
+
+@pytest.mark.parametrize("extra, parte", [
+    ({}, True), ({"from": {"id": 9}}, False), ({"forward_origin": {"type": "user"}}, False), ({"modificato": True}, False),
+])
+def test_proponi_da_telegram_solo_dell_operatore(tmp_path, monkeypatch, extra, parte):
+    from modules.telegram import bot
+    detti, chiesti = [], []
+    monkeypatch.setattr(bot, "_send_text", lambda base, chat, testo: detti.append((chat, testo)))
+    monkeypatch.setattr(proposta, "proponi", lambda root, ident: chiesti.append((root, ident)) or (True, "PR aperta"))
+    chiave = "edited_message" if extra.pop("modificato", False) else "message"
+    msg = {"message_id": 1, "chat": {"id": 7, "type": "private"}, "from": {"id": 7}, "text": "/proponi_" + ID[2:], **extra}
+    bot._handle_update("http://finto", {"update_id": 1, chiave: msg}, {7}, SimpleNamespace(root=tmp_path))
+    assert chiesti == ([(lavoro.RADICE, ID)] if parte else [])
+    assert detti == [(7, "PR aperta" if parte else bot._COMANDO_SOLO_TUO)]
+
+
+@pytest.mark.parametrize("arriva, token, invito", [(True, True, True), (True, False, False), (False, True, False)])
+def test_la_pr_si_propone_solo_dopo_il_file(tmp_path, monkeypatch, arriva, token, invito):
+    """Mai prima che l'operatore abbia in mano le modifiche da leggere (R-1107G-3), né senza il token."""
+    import gas
+    from modules.telegram import bot
+    diff = tmp_path / f"{ID}.diff"
+    diff.write_bytes(b"diff --git a/a b/a\n")
+    esito = lavoro.Esito(True, "finito", ID, "fatto", 0.0, diff, hashlib.sha256(diff.read_bytes()).hexdigest(), ["a"])
+    monkeypatch.setattr(lavoro, "esegui", lambda *a, **k: esito)
+    monkeypatch.setattr(proposta, "pronta", lambda: token)
+    detti = []
+    monkeypatch.setattr(bot, "invia_notifica", lambda testo, solo, codice_da=None: detti.append((testo, solo)) or (True, ""))
+    monkeypatch.setattr(bot, "invia_documento", lambda *a: detti.append(("FILE", a[2])) or (arriva, "x"))
+    ingresso = json.dumps({"compito": "x", "chiesto": 1, "chi": 7}).encode()
+    monkeypatch.setattr(sys, "stdin", SimpleNamespace(buffer=io.BytesIO(ingresso)))
+    assert gas.lavora_cmd(["--ingresso"]) == 0
+    inviti = [i for i, (testo, _) in enumerate(detti) if "/proponi_" + ID[2:] in testo]
+    assert bool(inviti) is invito and all(chi == 7 for _, chi in detti)
+    if invito:
+        assert inviti == [len(detti) - 1] and detti[-2][0] == "FILE" and "pubblica" in detti[-1][0]
+        assert bot.comando_proponi(detti[-1][0].splitlines()[-1]) == ID  # il comando scritto è quello che funziona
+
+
+@pytest.mark.parametrize("args, codice", [([ID], 0), ([], 1)])
+def test_proponi_dal_terminale(monkeypatch, capsys, args, codice):
+    import gas
+    monkeypatch.setattr(proposta, "proponi", lambda root, ident: (ident == ID, "detto"))
+    assert gas.proponi_cmd(args) == codice and capsys.readouterr().out == "detto\n"

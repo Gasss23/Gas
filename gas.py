@@ -8969,9 +8969,9 @@ def lavora_cmd(args: List[str]) -> int:
     import signal
     import sys
     from brains.model_ids import MODEL_CLAUDE_OPUS
-    from modules.gabbia import lavoro
+    from modules.gabbia import lavoro, proposta
     from modules.telegram.bot import (TELEGRAM_MAX_CHARS, _tronca_utf16, invia_documento, invia_notifica,
-                                      rendi_visibili, tronca_visibile)
+                                      rendi_visibili, tronca_visibile_coda)
     root = Path(__file__).resolve().parent
     da_telegram, compito, chiesto, chi = args == ["--ingresso"], " ".join(args), None, 0
     if da_telegram:
@@ -9013,16 +9013,17 @@ def lavora_cmd(args: List[str]) -> int:
     # La risposta e i nomi dei file vengono dalla gabbia: niente caratteri invisibili o comandi per il
     # terminale, e nomi corti, così gli avvisi di Gas non finiscono fuori dal messaggio (R-1109G-1).
     esito.risposta = rendi_visibili(esito.risposta)
-    esito.file = [tronca_visibile(f, 100) for f in esito.file]
-    testo = lavoro.racconta(esito)
+    testo = lavoro.racconta(esito, lambda f: tronca_visibile_coda(f, 100))
     _dillo(testo)
     if da_telegram:
-        ok, motivo = invia_notifica(_tronca_utf16(testo, TELEGRAM_MAX_CHARS), solo=chi)
+        testo = _tronca_utf16(testo, TELEGRAM_MAX_CHARS).rstrip()
+        inizio = testo.find(lavoro.CONFINE) + len(lavoro.CONFINE) + 1     # prima c'è solo testo di Gas
+        ok, motivo = invia_notifica(testo, solo=chi, codice_da=inizio if lavoro.CONFINE + "\n" in testo else None)
         if not ok:                     # per esempio chi scrive da un gruppo e non ha mai aperto la chat privata
             logging.warning("lavoro nella gabbia: avviso su Telegram non partito (%s)", motivo)
             invia_notifica("Un lavoro nella gabbia è finito, ma non riesco a scrivere in privato a chi l'ha "
                            f"chiesto. Le modifiche, se ci sono, sono sul Mac in {lavoro.CARTELLA}/.")
-        if esito.diff is not None:
+        if esito.diff is not None and ok:   # mai il file senza gli avvisi (S-3 di M1 sulla #562)
             try:
                 dati = esito.diff.read_bytes()
                 if hashlib.sha256(dati).hexdigest() != esito.impronta:
@@ -9030,11 +9031,23 @@ def lavora_cmd(args: List[str]) -> int:
                 ok, motivo = invia_documento(dati, esito.diff.name, chi)
             except OSError as e:
                 ok, motivo = False, type(e).__name__
+            if ok and proposta.pronta():
+                # Solo dopo che il file è arrivato: la PR è pubblica, prima va letto (R-1107G-3).
+                invia_notifica("Se le modifiche vanno bene, ne faccio una pull request: è pubblica, quindi leggi "
+                               f"prima il file. Il merge resta tuo.\n/proponi_{esito.ident[2:]}", solo=chi)
             if not ok:
                 logging.warning("lavoro nella gabbia: modifiche non mandate su Telegram (%s)", motivo)
                 invia_notifica(f"✗ Non riesco a mandarti le modifiche: sono sul Mac, in {lavoro.CARTELLA}/"
                                f"{esito.diff.name}.", solo=chi)
     return 0 if esito.ok else 1
+
+
+def proponi_cmd(args: List[str]) -> int:
+    """`python gas.py proponi g-…`: la pull request con le modifiche di un lavoro (fetta 5)."""
+    from modules.gabbia import proposta
+    ok, testo = proposta.proponi(Path(__file__).resolve().parent, " ".join(args))
+    print(testo)
+    return 0 if ok else 1
 
 
 def arresto_gabbia_cmd(comando: str) -> int:
@@ -9122,6 +9135,8 @@ def main():
         sys.exit(sottofondo.esegui(_root, sys.argv[2], lambda: GasKernel.per_sottofondo(str(_root))))
     if len(sys.argv) > 1 and sys.argv[1] == "lavora":  # comandi sul Mac, fetta 3
         sys.exit(lavora_cmd(sys.argv[2:]))
+    if len(sys.argv) > 1 and sys.argv[1] == "proponi":  # fetta 5
+        sys.exit(proponi_cmd(sys.argv[2:]))
     if len(sys.argv) > 1 and sys.argv[1] in ("ferma", "blocca", "sblocca"):  # l'arresto della gabbia
         sys.exit(arresto_gabbia_cmd(sys.argv[1]))
     if len(sys.argv) > 1 and sys.argv[1] == "telegram":

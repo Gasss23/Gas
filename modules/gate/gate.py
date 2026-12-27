@@ -401,7 +401,7 @@ _CHIAVE_PRIVATA_RE = re.compile(
     # Bot #202 V-1: anche i fornitori che Gas usa (openrouter, elevenlabs, voice, claude)
     # e altri comuni (discord, gitlab, npm, pypi, huggingface).
     r"|(gh|github|hf|openai|anthropic|gemini|groq|mistral|cohere|slack|telegram|bot|o?auth"
-    r"|openrouter|elevenlabs|voice|daily|claude|discord|gitlab|npm|pypi|huggingface)"
+    r"|openrouter|elevenlabs|voice|daily|claude|gabbia|discord|gitlab|npm|pypi|huggingface)"
     r"[-_. ]*(token|key)s?"  # verifica esterna #202 V-1: anche bot.token, telegram.token
     r"|keys?\.(txt|json|ya?ml)"
     r"|private[-_ ]*keys?|privkeys?|(ssh|deploy)[-_ ]*keys?|rsa_keys?"

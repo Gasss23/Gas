@@ -1509,6 +1509,7 @@ def test_coda_solo_comando_nudo(testo, monkeypatch):
     monkeypatch.setattr(bot, "_BOT_USERNAME", "GasBot")
     assert bot.comando_coda(testo) is None
     assert bot.comando_coda("/ferma@GasBot") == "ferma" and bot.comando_coda(None) is None
+    assert bot.comando_coda("/ferma!") == bot.comando_coda("/Ferma ...") == "ferma" and bot.comando_coda("/fermare") is None
 
 
 @pytest.mark.parametrize("tipo", ["group", "supergroup", "channel", None])

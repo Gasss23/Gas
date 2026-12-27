@@ -514,10 +514,11 @@ def invia_read_back(text: str, approval_id: Optional[str] = None) -> Tuple[bool,
         return False, "errore di invio"
 
 
-def invia_notifica(text: str, solo: Optional[int] = None) -> Tuple[bool, str]:
+def invia_notifica(text: str, solo: Optional[int] = None, codice_da: Optional[int] = None) -> Tuple[bool, str]:
     """Messaggio solo informativo (niente bottoni, niente parse_mode, niente
     anteprima dei link) a ogni ID in TELEGRAM_ALLOWED_IDS, oppure soltanto a
-    `solo`, che deve essere uno di quelli. Usato dal giro
+    `solo`, che deve essere uno di quelli. Dal carattere `codice_da` in poi il testo si vede come
+    codice: è testo di altri, e lì i nomi di siti non diventano link. Usato dal giro
     notturno per il riepilogo del mattino (FASE 4.5 fetta 2). Stesse regole di
     invia_read_back: (True, '') se almeno un destinatario l'ha ricevuto,
     altrimenti (False, motivo); oltre TELEGRAM_MAX_CHARS niente invio.
@@ -534,10 +535,11 @@ def invia_notifica(text: str, solo: Optional[int] = None) -> Tuple[bool, str]:
         if lunghezza_telegram(text) > TELEGRAM_MAX_CHARS:
             return False, "testo oltre il limite Telegram"
         base_url = f"{_TELEGRAM_API}{token}"
-        consegnati = _invia_a_tutti(base_url, allowed if solo is None else {solo},
-                                    {"text": text,
-                                     "link_preview_options": {"is_disabled": True}},
-                                    "notifica")
+        corpo: Dict[str, Any] = {"text": text, "link_preview_options": {"is_disabled": True}}
+        if codice_da is not None:
+            corpo["entities"] = [{"type": "pre", "offset": lunghezza_telegram(text[:codice_da]),
+                                  "length": lunghezza_telegram(text[codice_da:])}]
+        consegnati = _invia_a_tutti(base_url, allowed if solo is None else {solo}, corpo, "notifica")
         if consegnati == 0:
             return False, "invio fallito verso tutti i destinatari"
         return True, ""
@@ -1069,8 +1071,9 @@ def comando_giro(text: Any) -> Optional[Tuple[str, Optional[str]]]:
 
 # Coda dei compiti in sottofondo (sotto-chat di M1, 18-12): «/coda» mostra il compito in corso e
 # quelli in fila, «/ferma» ferma quello in corso e svuota la fila. Solo il comando nudo (con
-# @bot facoltativo), solo dall'operatore, messaggio nuovo. Testo in più → turno normale.
-_COMANDO_CODA_RE = re.compile(r"/(coda|ferma)(?:@(\w+))?", re.I)
+# @bot e punteggiatura facoltativi), solo dall'operatore, messaggio nuovo. Testo in più: con
+# «/coda» turno normale, con «/ferma» si dice che non si è fermato niente (`comando_gabbia`).
+_COMANDO_CODA_RE = re.compile(r"/(coda|ferma)(?:@(\w+))?[\s.,;:!?…]*", re.I)
 
 
 def comando_coda(text: Any) -> Optional[str]:
@@ -1115,13 +1118,16 @@ def comando_togli(text: Any) -> Optional[Tuple[str, Optional[int]]]:
 # Comandi sul Mac, fetta 3 (decisioni 5 e 9 dell'operatore del 20-12): «/lavora <compito>» lancia un
 # lavoro di sviluppo in una copia di Gas, dentro la gabbia; «/blocca» e «/sblocca» sono la chiave di
 # arresto. Solo dall'operatore, messaggio nuovo; il modello non ha questi comandi.
-_COMANDO_GABBIA_RE = re.compile(r"/(lavora|blocca|sblocca)(?:@(\w+))?(?:\s+(.*))?", re.I | re.S)
+_COMANDO_GABBIA_RE = re.compile(r"/(lavora|blocca|sblocca|ferma)\b(?:@(\w+))?(.*)", re.I | re.S)
 _USO_LAVORA = "Uso: /lavora <cosa devo costruire o correggere in Gas>"
+# Fetta 5: «/proponi_<id>» (si tocca, in fondo al messaggio con le modifiche) apre la PR di quel lavoro.
+_COMANDO_PROPONI_RE = re.compile(r"/proponi(?:_([0-9a-f]{16}))?(?:@(\w+))?(?:\s+(?:g-)?([0-9a-f]{16}))?", re.I)
 
 
 def comando_gabbia(text: Any) -> Optional[Tuple[str, str]]:
-    """None se il testo non è uno dei tre comandi; altrimenti (comando, resto del testo). «/blocca»
-    vale anche con del testo dopo: fermare non deve dipendere da come è scritto. «/sblocca» no.
+    """None se il testo non è uno dei comandi; altrimenti (comando, resto del testo). «/blocca» vale
+    anche con del testo o della punteggiatura attaccati: fermare non deve dipendere da come è scritto
+    (V-1 della verifica esterna #562). «/sblocca» no. «/ferma» arriva qui solo con altro testo.
     Mai eccezioni."""
     try:
         m = _COMANDO_GABBIA_RE.fullmatch(text.strip()) if isinstance(text, str) else None
@@ -1131,7 +1137,19 @@ def comando_gabbia(text: Any) -> Optional[Tuple[str, str]]:
         if (destinatario and _BOT_USERNAME
                 and destinatario.casefold() != _BOT_USERNAME.casefold()):
             return None  # comando per un altro bot del gruppo
-        return m.group(1).lower(), (m.group(3) or "").strip()
+        return m.group(1).lower(), m.group(3).strip()
+    except Exception:
+        return None
+
+
+def comando_proponi(text: Any) -> Optional[str]:
+    """None se il testo non è «/proponi»; altrimenti l'id del lavoro, vuoto se manca. Mai eccezioni."""
+    try:
+        m = _COMANDO_PROPONI_RE.fullmatch(text.strip()) if isinstance(text, str) else None
+        if not m or (m.group(2) and _BOT_USERNAME and m.group(2).casefold() != _BOT_USERNAME.casefold()):
+            return None
+        ident = (m.group(1) or m.group(3) or "").lower()
+        return f"g-{ident}" if ident else ""
     except Exception:
         return None
 
@@ -1513,17 +1531,29 @@ def _handle_update(base_url: str, upd: Dict[str, Any],
                 radice = lavoro.RADICE
                 if gabbia[0] == "blocca":
                     risposta = lavoro.blocca(radice)[1]
+                elif gabbia[0] == "ferma":
+                    risposta = "Non ho fermato niente. Per fermare scrivi solo /ferma; /blocca chiude subito la gabbia."
                 elif gabbia[0] == "sblocca" and gabbia[1]:   # «/sblocca non ancora» non deve riaprire
                     risposta = "Non ho riaperto la gabbia. Per farlo scrivi solo /sblocca."
                 elif gabbia[0] == "sblocca":
                     risposta = lavoro.sblocca(radice)[1]
-                elif not gabbia[1]:
+                elif not re.search(r"\w", gabbia[1]):
                     risposta = _USO_LAVORA
                 elif len(gabbia[1]) > lavoro.COMPITO_MAX:
                     risposta = f"Compito troppo lungo: al più {lavoro.COMPITO_MAX} caratteri."
                 else:
                     risposta = lavoro.avvia(radice, gabbia[1], msg["from"]["id"])   # in privato, non nel gruppo
                 _send_text(base_url, chat_id, risposta)
+            return
+
+        proponi = comando_proponi(text)
+        if proponi is not None:
+            if not upd.get("message") or not _comandi_dal_mittente(msg, allowed):
+                # come /lavora: solo un messaggio nuovo dell'operatore
+                _send_text(base_url, chat_id, _COMANDO_SOLO_TUO)
+            else:
+                from modules.gabbia import lavoro, proposta
+                _send_text(base_url, chat_id, proposta.proponi(lavoro.RADICE, proponi)[1])
             return
 
         togli = comando_togli(text)

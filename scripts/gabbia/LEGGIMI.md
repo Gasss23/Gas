@@ -58,6 +58,25 @@ gira, quindi deve potersi buttare senza toccare altro. Dura un anno.
    mkdir -p ~/.config/gas && (umask 077; pbpaste > ~/.config/gas/claude_gabbia_token)
    ```
 
+## L'account GitHub di Gas (facoltativo, lo fa l'operatore)
+
+Serve per `/proponi`: Gas apre una pull request con le modifiche di un lavoro. Su GitHub chi può scrivere
+su un repo può anche mergiare, quindi Gas ha un account suo, che su `Gasss23/Gas` non può scrivere niente,
+e propone da un suo fork. Le regole di GitHub permettono a una persona un solo account gratuito in più per
+le macchine.
+1. Creare un account GitHub nuovo per Gas, con un'altra email. **Non** aggiungerlo ai collaboratori del repo.
+2. Con quell'account aprire https://github.com/Gasss23/Gas e premere «Fork».
+3. Sempre con quell'account: Settings → Developer settings → Personal access tokens → **Tokens (classic)** →
+   Generate new token (classic). Una scadenza, e **solo** la casella `public_repo`. Quelli «fine-grained» non
+   possono aprire PR su un repo di altri.
+4. Copiare il token e salvarlo dagli appunti:
+   ```
+   mkdir -p ~/.config/gas && (umask 077; pbpaste > ~/.config/gas/gas_github_token)
+   ```
+Prima di usarlo Gas controlla ogni volta che possa solo aprire PR: se ha un permesso in più, o può scrivere
+su `Gasss23/Gas`, si rifiuta e lo dice. Quando su `main` cambia qualcosa in `.github/workflows`, il fork va
+aggiornato a mano: con l'account di Gas, nel fork, «Sync fork». Gas lo chiede se serve.
+
 ## Far lavorare Gas
 
 Da Telegram: `/lavora <cosa fare>`. Dal terminale, in `~/Gas`:
@@ -67,14 +86,28 @@ python3 gas.py lavora "correggi il testo di aiuto del doctor"
 Gas fa una copia del codice, ci lavora dentro la gabbia e alla fine scrive cosa ha fatto. Le modifiche
 restano in `~/Gas/.gas_gabbia/<id>.diff`; il codice vero non cambia. Se il lavoro è chiesto da Telegram,
 le modifiche arrivano anche lì, come file allegato, con l'elenco dei file cambiati: in privato e solo a chi
-l'ha chiesto, anche quando la richiesta parte da un gruppo. Un lavoro alla volta.
+l'ha chiesto, anche quando la richiesta parte da un gruppo. Se il messaggio non arriva, il file non parte: le
+modifiche restano sul Mac. Un lavoro alla volta.
+
+Nel messaggio le frasi di Gas stanno sopra. Sotto la riga «Da qui in giù è testo che viene dalla gabbia» ci
+sono i nomi dei file, i siti rifiutati e quello che dice chi ha lavorato: può imitare Gas, quindi non va
+preso come un esito. I file da guardare con attenzione vengono per primi, col motivo: collegamenti,
+permessi, cancellati, e quelli delicati (cancello, gabbia, script, configurazioni, `gas.py`, `CLAUDE.md`).
 
 Se il messaggio dice «da controllare», git non ha letto bene tutta la copia e nelle modifiche può mancare
 qualcosa: in fondo c'è scritto di cosa si è lamentato. Può essere un avviso innocuo (un `.gitattributes`
 scritto male) o una cartella che non si apre.
 
+Se c'è l'account GitHub di Gas, dopo le modifiche arriva anche il comando per farne una pull request
+(`/proponi_…`, basta toccarlo; dal terminale `python3 gas.py proponi g-…`). **Prima va letto il file**: la PR
+è pubblica, e una chiave nascosta con cura passa i controlli automatici. Gas ricalcola le modifiche e apre la
+PR solo se sono uguali a quelle mandate. Nella PR non scrive il compito né la risposta di chi ha lavorato.
+Quella PR non si può mergiare così com'è: sui fork la CI e il bot non girano. Un agente la riprende (`git
+fetch origin pull/<numero>/head`) in un ramo del repo, con revisore, CI, bot e verifica esterna, e il merge lo
+decide l'operatore.
+
 Per fermare:
-- `/ferma` ferma il lavoro in corso, anche se è ancora ai controlli, e ne salva le modifiche. Dal
+- `/ferma`, scritto da solo, ferma il lavoro in corso, anche se è ancora ai controlli, e ne salva le modifiche. Dal
   terminale, da qualunque cartella (Ctrl-C o la finestra chiusa fanno lo stesso su un lavoro lanciato da lì):
   ```
   python3 ~/Gas/gas.py ferma
@@ -90,11 +123,11 @@ aspettano la fine di quella risposta. Se è urgente, usare il terminale.
 
 Un lavoro si ferma da solo dopo un'ora senza output, o quando il cervello forte arriva al suo tetto di
 oggi (`GAS_CLAUDE_CLI_TETTO_USD`). Il tetto è lo stesso della chat: se lo finisce un lavoro, Gas non
-risponde più col cervello forte fino al giorno dopo. Se nelle modifiche c'è il token di Claude, vengono scartate; se
-superano 5 MB si perdono, e Gas lo dice. I file nuovi esclusi da `.gitignore` non sono fra le modifiche: Gas dice quanti sono,
-senza contare le cartelle delle cache e degli ambienti Python (`venv`, `__pycache__`, `.*_cache`,
-`*.egg-info`). Il
-diario di un lavoro (`<id>.jsonl`) si cancella dopo sette giorni; le modifiche restano.
+risponde più col cervello forte fino al giorno dopo. Se nelle modifiche c'è il token di Claude, vengono
+scartate; se superano 5 MB si perdono, e Gas lo dice. Il token è cercato com'è scritto: codificato o spezzato
+apposta passa, e lo ferma solo chi legge (prima di una PR Gas cerca anche le codifiche comuni). I file nuovi
+esclusi da `.gitignore` non sono fra le modifiche: Gas dice quanti sono e i primi nomi, senza contare le
+cartelle delle cache e degli ambienti Python (`venv`, `__pycache__`, `.*_cache`, `*.egg-info`). Il diario di un lavoro (`<id>.jsonl`) si cancella dopo sette giorni; le modifiche restano.
 
 ## Dopo un `git pull` che cambia `scripts/gabbia/gabbia.sb` o `scripts/gabbia/lancia.sh`
 
