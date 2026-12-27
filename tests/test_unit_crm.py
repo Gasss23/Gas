@@ -6074,7 +6074,7 @@ def test_numero_prova_sbagliato_nomina_la_variabile(monkeypatch: pytest.MonkeyPa
 
 
 # ---------------------------------------------------------------------- resa dei testi
-# Decisione 44: quale testo fa dire «sì» più spesso.
+# Decisione 44: come rispondono i clienti a ciascun testo (i testi vanno a gruppi diversi).
 
 
 def test_resa_testi_conta_per_modello(st: CRMStore) -> None:
@@ -6092,7 +6092,7 @@ def test_resa_testi_conta_per_modello(st: CRMStore) -> None:
     assert principale.tasso_si_pct is None             # troppo pochi per giudicare
     assert righe[resa.SCRITTO_A_MANO].in_attesa == 1
     testo = resa.testo_resa(st)
-    assert "servizio nuovo, testo 3 (il tuo, principale): 2 inviati, 1 sì, 1 no" in testo
+    assert f"{resa.NOMI_TESTI['cross_sell:1:d39']}: 2 inviati, 1 sì, 1 no" in testo
     assert f"{resa.SCRITTO_A_MANO}: 1 inviato," in testo
     assert "troppo pochi" in testo
     assert "+39" not in testo and "Cliente" not in testo    # nessun dato personale
@@ -6142,13 +6142,39 @@ def test_resa_testo_con_abbastanza_esiti(st: CRMStore) -> None:
     for pid in pids[3:]:
         st.transiziona_proposta(pid, "senza_risposta")
     testo = resa.testo_resa(st)
-    assert "30% di sì su risposte e silenzi" in testo
+    assert "30% di sì su risposte e silenzi (3 sì su 10)" in testo
+    assert "ancora molto incerta" in testo
     assert "non si confrontano" in testo and "superati" not in testo
+    # V-1 di bot e verifica esterna sulla #563: i testi vanno a gruppi diversi, l'uscita lo dice
+    assert "ogni testo va a un gruppo diverso" in testo and "ultimi 90 giorni" in testo
+    assert "segnati come inviati" in testo        # V-2: forse non tutti partiti
+
+
+def test_resa_avviso_incerto_solo_sotto_30(st: CRMStore,
+                                           monkeypatch: pytest.MonkeyPatch) -> None:
+    from modules.crm import resa
+    monkeypatch.setattr(resa, "resa_testi", lambda _s: [
+        resa.Resa("cross_sell:1:d39", inviate=30, accettate=9, rifiutate=11, senza_risposta=10)])
+    testo = resa.testo_resa(st, finestra_giorni=45)
+    assert "30% di sì su risposte e silenzi (9 sì su 30)" in testo
+    assert "molto incerta" not in testo and "ultimi 45 giorni" in testo
+
+
+def test_resa_denominatore_sono_gli_esiti_non_gli_inviati(st: CRMStore,
+                                                         monkeypatch: pytest.MonkeyPatch) -> None:
+    """R-1107CRM-2: «N sì su M» conta gli esiti (attese escluse), non tutti gli inviati."""
+    from modules.crm import resa
+    monkeypatch.setattr(resa, "resa_testi", lambda _s: [
+        resa.Resa("cross_sell:1:d39", inviate=14, accettate=3, rifiutate=4, senza_risposta=3,
+                  in_attesa=4)])
+    testo = resa.testo_resa(st, finestra_giorni=90)
+    assert "30% di sì su risposte e silenzi (3 sì su 10)" in testo and "4 in attesa" in testo
 
 
 def test_resa_nomi_dei_testi() -> None:
     from modules.crm.resa import SCRITTO_A_MANO as SCRITTO, nome_testo
-    assert nome_testo("cross_sell:2:d39") == "servizio nuovo, testo 1"
+    assert nome_testo("cross_sell:2:d39").startswith("servizio nuovo, testo 1 (a chi ha un «no»")
+    assert "il tuo, principale" in nome_testo("cross_sell:1:d39")
     assert nome_testo("cross_sell:neutro:v1") == "servizio nuovo, testo senza numeri"
     assert nome_testo("referral:2:v1") == "presenta un amico, livello 2 (versione v1)"
     assert nome_testo(SCRITTO) == SCRITTO

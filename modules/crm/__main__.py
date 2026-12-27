@@ -29,7 +29,8 @@ Comandi:
                                  --attendi: fuori orario o al tetto aspetta e riprende da solo
   invio-stop / invio-riprendi    stop di emergenza dell'invio (e come toglierlo)
   invio-prova --telefono +39…    prova del canale sul numero dell'operatore
-  testi-resa                     quale testo fa dire «sì» più spesso (solo conteggi)
+  testi-resa                     come rispondono i clienti a ciascun testo (solo conteggi;
+                                 i testi vanno a gruppi diversi: non dice quale è migliore)
 
 Il DB vero è `.gas_memory_crm.db` nella cartella di Gas: un file SOLO del CRM, separato
 dalla memoria (decisione dell'operatore 2026-11-17), col prefisso che il cancello rende
@@ -715,7 +716,7 @@ def parser() -> argparse.ArgumentParser:
     nuovo("invio-riprendi", cmd_invio_riprendi, "toglie lo stop di emergenza")
     sp = nuovo("invio-prova", cmd_invio_prova, "prova del canale sul numero dell'operatore")
     sp.add_argument("--telefono", required=True)
-    nuovo("testi-resa", cmd_testi_resa, "quale testo fa dire «sì» più spesso")
+    nuovo("testi-resa", cmd_testi_resa, "come rispondono i clienti a ciascun testo (solo conteggi)")
     sp = nuovo("import", cmd_import, "importa movimenti da CSV")
     sp.add_argument("file")
     sp.add_argument("--forza", action="store_true",
