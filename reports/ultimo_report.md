@@ -1,60 +1,30 @@
-# Ultimo report — 2026-12-27 — comandi sul Mac, fetta 4: le modifiche fatte da Gas arrivano su Telegram (PR #562)
+# Ultimo report — 2026-12-27 — comandi sul Mac, fetta 5: Gas apre la pull request (PR #564)
 
 ## DECISIONI UMANE RICHIESTE
 
-1. Merge della PR #562, dopo #560 e #561 su cui è costruita (la #544 è su main dal 26-12) e subito dopo la #561. Fetta di sicurezza che tocca `scripts/`: `verifica-bot` sarà neutral, quindi decide l'operatore (CLAUDE.md §10). Il secondo passaggio di M1 è su 26f0c55a; dopo sono entrati solo main e due note cosmetiche.
-2. «Fermati» a voce (decisione 5): tocca `modules/voice/`, zona della chat Voce. M1 deve assegnarlo a quella chat o autorizzare questa.
+1. Merge della PR #564 (https://github.com/Gasss23/Gas/pull/564), dopo la #562 su cui è costruita. È una fetta di sicurezza e tocca `scripts/` e `.github/`: `verifica-bot` sarà neutral, quindi il merge lo decide l'operatore (CLAUDE.md §10), dopo il secondo passaggio di M1.
+2. **Come mergiare la catena**: la #561 da sola non si può mergiare, il suo `verifica-bot` è rosso per due MEDIE corrette solo nella #562. La #562 contiene per intero #560 e #561, è allineata a main e ha i controlli a posto. Raccomandazione: mergiare solo la #562; GitHub segna mergiate anche le altre due.
+3. Account GitHub di Gas: se si vuole usare `/proponi`, l'operatore crea un secondo account GitHub per Gas, il suo fork e un token classico col solo permesso `public_repo` (passi in `scripts/gabbia/LEGGIMI.md`). Senza, tutto il resto funziona e il comando non viene proposto.
+4. Regola di merge per il codice di Gas (§8 della proposta, ancora da confermare): quando un agente riprende una PR di Gas, il merge resta all'operatore anche col verdetto pulito. Raccomandazione: sì.
+5. PR aperte da Gas da solo, senza il comando dell'operatore (di notte, al massimo 10): non costruite. È una scelta a parte, da fare dopo le prime PR chieste a mano.
 
 ## Esito
 
-- **Modifiche all'operatore**: `FATTA`. Alla fine di un lavoro chiesto da Telegram arriva il messaggio e, come file allegato, le modifiche. Arrivano in privato e solo a chi ha chiesto il lavoro. La base del confronto e l'elenco dei file li dà Gas, non chi ha lavorato. Avvisi se ci sono caratteri invisibili, file che non si leggono o file nuovi esclusi da `.gitignore`. Dal terminale non esce niente.
-- **Arresto**: `FATTA`. Finestra del Terminale chiusa e spegnimento valgono come `ferma`. Se il processo che seguiva il lavoro è morto, `ferma` uccide quello che girava ancora e lo dice. «/sblocca» vale solo scritto da solo.
-- **Note basse** delle review #1108-G e #1111-G e della verifica esterna sulla #561: `FATTE`.
-- **Riallineamento a main** (#544, #542, #555) attraverso #560 e #561: `FATTA`. Conflitti solo nei report e nella memoria del revisore.
-- **Ultime note di #1121-G e #1122-G**: `FATTE`. `/coda` e «a che punto sei?» dicono anche se c'è un lavoro nella gabbia; le suite non vedono e non fermano un lavoro vero.
-- **Secondo riallineamento a main** (#556, #558) attraverso #560 e #561: `FATTA`.
-- **Due note cosmetiche** (R-1126G-1, R-1128G-1): `FATTE`. La lamentela di git tagliata non può più lasciare un pezzo del token.
+- **Gas apre la PR** (decisione 6): `FATTA`. Quando arrivano le modifiche di un lavoro arriva anche un comando da toccare: Gas ne fa una pull request pubblica, uguale a quello che l'operatore ha letto. Gas ha un account GitHub suo, senza permessi sul repo: può proporre, non mergiare.
+- **Rilievi bassi dei secondi passaggi di M1**, i quattro sulla #562 e S-1 (per la parte del codice), S-2 e S-3 sulla #561: `FATTE`. I file da guardare vengono per primi col motivo; quello che viene dalla gabbia è separato da quello che dice Gas; senza il messaggio il file non parte.
+- **Verifica esterna sulla #562**: APPROVATO CON RISERVE, nessuna ALTA o MEDIA. La bassa sull'arresto è chiusa qui: `/blocca!` e simili fermano, `/ferma` con altro testo risponde che non ha fermato niente.
+- **Cancello**: `FATTA`. Negato al modello anche il nome del token di Claude della gabbia.
 - **«Fermati» a voce**: `DEFERITA — zona di un'altra chat, da assegnare`.
-- **Token di Gas e PR aperta da Gas**: `DEFERITA — fetta 5`, serve il token GitHub dedicato e la regola di merge (§8 della proposta).
+- **Rilievi bassi di M1 sulla sonda**: `DEFERITI — fetta a parte`.
 
-Review:
-- #1109-G: APPROVATO CON RISERVE. Due MEDIE: chi lavorava nella gabbia poteva spegnere l'avviso sui caratteri invisibili, con nomi di file lunghissimi o con un `.gitattributes`. Corrette.
-- #1112-G e #1113-G: APPROVATO CON RISERVE, solo basse e una cosmetica. Corrette.
-- #1114-G: APPROVATO CON RISERVE, tre basse e una cosmetica. Corrette.
-- #1116-G: APPROVATO CON RISERVE. Una MEDIA: sul Mac una cartella `.GIT` maiuscola faceva sparire file nuovi. Corretta.
-- #1117-G: APPROVATO CON RISERVE, una cosmetica.
-- #1118-G: APPROVATO CON RISERVE. Una MEDIA: il `git` di Apple può scrivere avvisi innocui a ogni comando, e ogni lavoro sarebbe stato rifiutato. Corretta.
-- #1119-G: APPROVATO CON RISERVE, una cosmetica.
-- #1123-G (riallineamento): APPROVATO CON RISERVE, una bassa e una cosmetica nei report, corrette.
-- #1124-G (ultime note): APPROVATO CON RISERVE, due basse nei test (suite del kernel non isolata; ricerca della porta senza limite), corrette. #1125-G, dopo le correzioni: APPROVATO.
-- #1126-G (note delle verifiche esterne): APPROVATO CON RISERVE, una bassa in un report, corretta, e una cosmetica, corretta.
-- #1129-G (secondo riallineamento e due note cosmetiche): APPROVATO CON RISERVE, una bassa e una cosmetica solo nello stato, corrette.
-
-Verifica esterna su 0a4f4f38 (https://github.com/Gasss23/Gas/pull/562#issuecomment-8086573718): **APPROVATO CON RISERVE**, due MEDIE. V-1: da dentro la gabbia si poteva falsificare la base del confronto e nascondere modifiche; ora la base la manda Gas. V-2: test instabile, CI rossa; la causa era nel codice (data del segno di arresto), corretta anche nella #561.
-
-Secondo giro su bb6fe6db (https://github.com/Gasss23/Gas/pull/562#issuecomment-8087536672): **APPROVATO CON RISERVE**, una MEDIA: una cartella che la raccolta non riesce ad aprire faceva sparire modifiche senza dirlo; ora Gas lo dice. 
-
-Terzo giro su c93a274a (https://github.com/Gasss23/Gas/pull/562#issuecomment-8100194906): **APPROVATO CON RISERVE**, nessuna ALTA o MEDIA. Due basse, corrette: un avviso innocuo di git faceva perdere tutto il lavoro (ora si raccoglie quello che si legge e Gas dice «da controllare»); le modifiche andavano a tutti gli ID Telegram ammessi (ora solo a chi le ha chieste, in privato). Due cosmetiche, corrette.
-
-Verifica esterna sulla #561 su 1f44cfef (https://github.com/Gasss23/Gas/pull/561#issuecomment-8100282328): **APPROVATO CON RISERVE**. La MEDIA (base falsificabile) e una bassa erano già corrette qui; la terza (riavvii nel LEGGIMI) è corretta ora.
-
-Secondo passaggio di sicurezza di M1, un agente nuovo per PR: tutti **APPROVATO CON RISERVE**, nessuna ALTA o MEDIA.
-- #562 su 26f0c55a (https://github.com/Gasss23/Gas/pull/562#issuecomment-8119660142): quattro BASSE, da chiudere nella fetta 5 (file nascosti in «e altri N», testo che imita Gas, file mandato anche senza il messaggio, token cercato solo com'è).
-- #561 su 1f44cfef (https://github.com/Gasss23/Gas/pull/561#issuecomment-8119668972): quattro BASSE. La prima diventa MEDIA se il token di Claude della gabbia non si può revocare: è il primo controllo dell'operatore prima di crearlo.
-- #560 su 45f260da (https://github.com/Gasss23/Gas/pull/560#issuecomment-8119724444): tre BASSE e tre COSMETICHE, una già corretta nella #561, le altre in una fetta a parte sulla sonda.
-
-Il codice dopo le ultime correzioni non ha ancora una verifica esterna sua: parte dopo questo push.
+Review: Commit 7ffe850f (fetta 5): review #1130-G. Commit 01abaa3d (riserve della #1130-G e tre punti di M1 sulla #561): review #1131-G.
 
 Test:
-- `tests/test_unit_gabbia_lavoro.py`: 194 passed, 1 skipped da root. Prima: 106 passed.
-- `tests/test_unit_gabbia.py`: 143 passed, 2 skipped. `tests/test_unit_web_proxy.py`: 113 passed, 1 skipped.
-- gabbia, gabbia_lavoro e web_proxy da utente senza privilegi: 452 passed, 2 skipped.
-- telegram, voce, cancello, notte, sottofondo e claude_cli su 4373020a: 2299 passed. Su cb4246de telegram, sottofondo, claude_cli, cancello, voce, manutenzione e dotenv: 2560 passed.
-- Kernel: 1453 PASS, 0 FAIL.
-- Insieme largo sull'albero del primo riallineamento (gabbia, lavoro, proxy, cancello, telegram, voce, manutenzione, sottofondo, claude_cli): 3020 passed, 4 skipped.
+- Suite nuova: `88 passed`. Lavori nella gabbia: `226 passed, 1 skipped`.
+- Insieme largo: 3157 passed, 4 skipped. Da utente senza privilegi: 459 passed, 1 skipped. Kernel: 1453 PASS, 0 FAIL.
 
 ## Anomalie
 
-- La PR è l'ultima di una catena (#560, #561): finché sono aperte il suo diff comprende anche quelle. #561 e #562 vanno mergiate una dopo l'altra.
-- Un test della gabbia è fallito una volta con due suite in parallelo («la gabbia è occupata»): la porta di prova l'aveva presa un'altra connessione. Ora i test usano porte che il sistema non dà alle connessioni in uscita.
-- Telegram vero e macOS non provati da qui.
+- La #561 ha il controllo del bot rosso per due MEDIE corrette solo nella #562: da sola non si può mergiare. La #562 le contiene tutte e due.
+- Un giro del kernel ha trovato che la prima versione apriva un filo in più nel bot Telegram, cosa vietata da un test (un messaggio alla volta). Tolto: `/proponi` risponde come gli altri comandi.
+- GitHub vero, Telegram vero e macOS non provati da qui.
