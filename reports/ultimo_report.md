@@ -29,6 +29,8 @@
   - `/private/var/folders` vietata; riferimento accanto al codice, non nella cartella da cui si lancia il doctor.
 - **LEGGIMI**: `FATTA`. C'è una prova del profilo senza password, da lanciare prima di installare.
 - **Riallineamento a main** dopo #542, #555 e #544: `FATTA` in d2ec3d89. Conflitti solo nei report; codice uguale all'unione automatica.
+- **Secondo riallineamento a main**, dopo la #556: `FATTA` in 5d5b1f8d. Conflitti solo nei report e nella memoria del revisore.
+- **Verdetti su caa6886e**: bot (neutral) e verifica esterna APPROVATO CON RISERVE, nessuna ALTA o MEDIA. Le note, basse e cosmetiche, sono corrette nella #561.
 - **Fetta 3** (`claude -p` nella copia): `DEFERITA — nella PR #561, sopra questa`.
 
 Review: 
@@ -37,12 +39,14 @@ Review:
 - #1104-G, sulle correzioni dei punti di M1: APPROVATO CON RISERVE. Una MEDIA (la sonda confondeva «non provata» e «bucata»), tre basse e una cosmetica, corrette prima del commit.
 - #1105-G, dopo le correzioni: APPROVATO CON RISERVE. Una bassa e due cosmetiche, da chiudere nella fetta 3; nello stato.
 - #1120-G, sul merge di main: APPROVATO CON RISERVE. Tre basse, solo su `reports/stato_progetto.md` (righe su PR già mergiate rientrate da un merge precedente, elenco delle mergiate incompleto, un requisito della fetta 3 non scritto), corrette nello stesso merge.
+- #1127-G, sul merge della #556: APPROVATO CON RISERVE. Una bassa e due cosmetiche, solo su `reports/stato_progetto.md` (cose da fare sul Mac e PR aperte non elencate), corrette nello stesso merge.
 
 Test:
 - `tests/test_unit_gabbia.py`: 140 passed, 2 skipped (shellcheck assente; un test salta da root). Prima: 64 passed, 2 skipped.
 - `tests/test_unit_web_proxy.py`: 107 passed. Prima: 72.
 - Kernel: 1453 PASS, 0 FAIL (1445 prima del riallineamento; gli 8 in più arrivano dalla #542).
 - gabbia + web_proxy da utente senza privilegi: 248 passed, 1 skipped.
+- Dopo la #556: gabbia, proxy, lettura del web, voce, ascolto, manutenzione, handoff e dotenv 1726 passed, 3 skipped.
 - gabbia + web_proxy + web_leggi + manutenzione + handoff_check + dotenv: `863 passed, 3 skipped`.
 
 ## Anomalie
