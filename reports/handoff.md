@@ -9,7 +9,8 @@
 1. **Merge di questa PR**: dopo il viaggio dell'operatore («il resto lo facciamo domani», 27-12).
 2. **Prova sul numero dell'operatore** (`invio-prova` a invio spento) quando è al Mac.
 3. **Dati per il CRM** (il CRM del Mac è vuoto): servizi e clienti col consenso.
-4. **Controllo dell'esperto** sulla frase del testo 3, **backup di WhatsApp**, **`--attendi`**, **idea 2** (lista preparata da sola con avviso su Telegram), **cifre CPA**.
+4. **Confronto alla pari dei testi sì o no** (oggi ogni testo va a un gruppo diverso di clienti: la resa non dice quale testo è migliore).
+5. **Controllo dell'esperto** sulla frase del testo 3, **backup di WhatsApp**, **`--attendi`**, **idea 2** (lista preparata da sola con avviso su Telegram), **cifre CPA**.
 
 ---
 
@@ -18,23 +19,24 @@
 - **Fetta 1 — Resa dei testi** (decisione 44): `modules/crm/resa.py`, comando `testi-resa`, 7 test, guida: `FATTA`.
 - **Fetta 2 — #558 mergiata** (8d0f7764, «mergia se verde» dell'operatore, dopo tre merge di main nel ramo con review #1104-#1106-CRM): `FATTA`.
 - **Fetta 3 — Note del bot sulla #558 su cbe3b873**: V-1 BASSA (prossimo passo 8 «non ancora data») e V-2 COSMETICA (date) corrette nello stato: `FATTA`.
+- **Fetta 4 — Bot e verifica esterna sulla #563 su 023abe3d**: V-1 MEDIA (testi a gruppi diversi), V-2 BASSE (soglia; messaggi segnati inviati), V-3…V-5 COSMETICHE: corrette, review #1107-CRM e #1108-CRM: `FATTA`.
 
 ---
 
 ## §2 GIT DIFF --STAT (sessione)
 
 ```
- .claude/agents/memoria_revisore.md |   6 +++++
- modules/crm/__main__.py            |   8 +++++++
- modules/crm/resa.py                | 116 ++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+ .claude/agents/memoria_revisore.md |  11 ++++++++
+ modules/crm/__main__.py            |   9 ++++++
+ modules/crm/resa.py                | 147 ++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
  reports/bacheca.md                 |   1 +
  reports/crm/decisioni.md           |   2 +-
  reports/crm/guida.md               |   1 +
- reports/diff_sessione.md           |  19 ++++++++--------
+ reports/diff_sessione.md           |  19 +++++++------
  reports/handoff.md                 | n/d
- reports/stato_progetto.md          |   9 ++++----
- reports/ultimo_report.md           |  41 ++++++++++++++--------------------
- tests/test_unit_crm.py             |  92 ++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+ reports/stato_progetto.md          |   9 +++---
+ reports/ultimo_report.md           |  43 +++++++++++++----------------
+ tests/test_unit_crm.py             | 118 ++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
 ```
 
 NB: regola «n/d» — il conteggio di `reports/handoff.md` non è misurabile al momento della scrittura; riga di totale tolta. Base: 8d0f7764 (main dopo il merge della #558).
@@ -42,12 +44,15 @@ NB: regola «n/d» — il conteggio di `reports/handoff.md` non è misurabile al
 ## §3 GIT LOG --ONELINE (sessione)
 
 ```
+f7b91162 chore(revisore): memoria review #1108 — APPROVATO CON RISERVE
+6f215b95 fix(crm): resa dei testi — i testi vanno a gruppi diversi, «N sì su M», messaggi «segnati» come inviati
+ae7b8a7d chore(revisore): memoria review #1107 — APPROVATO CON RISERVE
 f8df0142 chore(revisore): memorie delle review #1101-#1103-CRM (resa dei testi), riportate dal ramo locale in ordine di numero
 9dd450f8 docs(crm): decisione 44, resa dei testi costruita
 daafca88 feat(crm): resa dei testi — quale testo fa dire «sì» più spesso (decisione 44)
 ```
 
-NB: il commit di fine-task che contiene questo file non compare, per costruzione. La resa è stata scritta e revisionata il 26-12 su un ramo locale (base bf5f000b, testa della #558 di allora) e portata qui dopo il merge della #558: il commit del codice ha lo stesso diff staged revisionato in #1103-CRM (sha256 2bcfaa7f…, identico byte per byte perché main non ha toccato quei file); le righe di memoria delle tre review sono riportate in un commit a parte, in ordine di numero.
+NB: i commit di fine-task non compaiono: 023abe3d (prima testa della #563) e quello che contiene questo file, per costruzione. La resa è stata scritta e revisionata il 26-12 su un ramo locale (base bf5f000b, testa della #558 di allora) e portata qui dopo il merge della #558: il commit del codice ha lo stesso diff staged revisionato in #1103-CRM (sha256 2bcfaa7f…, identico byte per byte perché main non ha toccato quei file); le righe di memoria delle tre review sono riportate in un commit a parte, in ordine di numero. Il titolo di daafca88 («quale testo fa dire sì più spesso») è superato da 6f215b95: i testi vanno a gruppi diversi, la resa non dice quale testo è migliore (V-1 MEDIA di bot e verifica esterna).
 
 ## §4 VERDETTO DEL REVISORE (per commit motore)
 
@@ -256,9 +261,122 @@ File utili:
 - /home/user/Gas/.claude/agents/memoria_revisore.md
 - script dei mutanti: /tmp/claude-0/s/489192101350/scratchpad/sonde/mutanti2.py
 
+### Review #1107-CRM (correzioni dopo bot e verifica esterna sulla #563)
+
+## VERDETTO: APPROVATO CON RISERVE
+
+Review #1107-CRM (PR #563, «resa dei testi»). Il diff staged ha 3 file (+68/−22): sha256 `a66a11c6972fc72e806e1f9f4f9e72810e2eca52b2f4c0fec496e0e2d0835cf0` con scripts/hash_diff_staged.sh, identico a inizio e fine review. Per resa.py indice e worktree coincidono, `git diff --staged --check` è pulito. Prima della review ho letto CLAUDE.md §5, la riga 132 di reports/stato_progetto.md e la mia memoria (#1101-#1103-CRM). Ho letto anche il commento integrale della verifica esterna (issuecomment-8110122537).
+
+**Elementi del diff esaminati**
+1. `modules/crm/resa.py:5` — la docstring descrive il limite: testo 3 a chi non ha «no» né silenzi recenti, testo 1 a chi ne ha uno, testo 2 a chi ne ha due o più. Rischio esaminato: che la mappatura sia falsa. Contro il codice è vera: `modules/crm/motore.py:255` calcola `livello = min(1 + len(negativi), 3)`, dove negativi sono le proposte rifiutate o senza risposta con `esito_il` sotto `finestra_insistenza_giorni`. La corrispondenza livello 1/2/3 = testo 3/1/2 vale con `modello_di` e con la riga 22 di resa.py. — ok
+2. `modules/crm/resa.py:24` — i nomi dei testi indicano il gruppo che li riceve. Rischio: etichetta diversa dal codice. Le etichette corrispondono, ma i gruppi nei nomi non sono fissati da test (mutanti M7/M8 vivi). — riserva COSMETICA
+3. `modules/crm/resa.py:120` — `Regole.da_env()` viene chiamato solo per la finestra. Rischi esaminati:
+   - eccezione con un `.env` strano (§9): `_env_int` (`modules/crm/motore.py:51`) intercetta il ValueError, compreso il limite delle 4300 cifre, quindi non solleva;
+   - cicli di import: resa importa motore, che importa analisi/messaggi/store, e nessuno di questi importa resa;
+   - effetti all'import: motore definisce solo il logger e delle costanti.
+   La finestra non si legge dall'env (`modules/crm/motore.py:83`), quindi vale sempre 90. Effetto collaterale: a ogni `testi-resa` ricalcola tutte le regole e può scrivere nel log avvisi su variabili che con la resa non c'entrano. — ok (nota cosmetica)
+4. `modules/crm/resa.py:121` — l'intestazione dice «segnati come inviati» e nomina i due casi. Rischio: affermazione falsa. È vera:
+   - `modules/crm/server.py:976` segna la proposta inviata e solo dopo restituisce il link wa.me;
+   - `modules/crm/invio.py:682` lascia «inviata» quando l'esito è incerto.
+   Caso raro non nominato: «di sicuro non partito, ma il ripristino è fallito» resta anch'esso inviata. — ok (nota cosmetica)
+5. `modules/crm/resa.py:137` — accanto alla percentuale compare «N sì su M», e sotto 30 esiti «ancora molto incerta». Il calcolo è corretto: a 10 esiti e 30% l'intervallo di Wald al 95% è ±28 punti. Il denominatore però non è fissato dai test: il mutante `{r.inviate}` al posto di `{r.chiuse}` sopravvive, perché in entrambi i test inviate = chiuse. — riserva BASSA
+6. `modules/crm/resa.py:36` — etichetta del modello NULL. Rischio: altri percorsi che azzerano il modello. Ho controllato tutti i chiamanti: `crea_proposta` la chiamano solo le righe 486 e 539 di motore.py, con il modello; NULL nasce solo dalle righe 1341 e 1416 di store.py e dalle righe precedenti alla colonna (`modules/crm/store.py:678`). — ok
+7. `modules/crm/resa.py:88` — la docstring dice che le «superate» dopo l'invio oggi non nascono. Vero: le righe 445 e 459 di motore.py e `modules/crm/server.py:986` passano a superata solo le proposte da approvare. — ok
+8. `tests/test_unit_crm.py:6153` — il test nuovo controlla che a 30 esiti l'avviso non compaia e che `finestra_giorni=45` arrivi nell'uscita. Uccide il mutante con `<=` e quello che ignora il parametro, ma non fissa il limite basso (soglia 11: mutante vivo). — riserva COSMETICA
+9. `reports/crm/guida.md:63` — la guida ora contiene l'«Attenzione» sui gruppi, ma tiene ancora «**quale testo fa dire «sì» più spesso**» e «serve a scegliere il testo principale coi numeri». Sono proprio le due frasi che la verifica esterna ha segnato come FALSE, e due frasi dopo la guida stessa le contraddice. Le stesse parole sono nell'help della CLI, `modules/crm/__main__.py:32` e `modules/crm/__main__.py:718` (fuori dal diff). — riserva BASSA
+
+**Prove eseguite**
+- 329 test CRM verdi su una copia dell'indice (checkout-index nella scratchpad).
+- 10 mutanti su resa.py: 6 uccisi (avviso sui gruppi, «segnati», parametro dei giorni, «≤30», accettate→rifiutate nel «sì su», «molto incerta»); 4 vivi (M1 denominatore, M2 soglia a 11, M7/M8 gruppi nei nomi).
+- Dati personali: l'uscita contiene solo i nomi dei testi (dalla colonna `modello`, che scrive solo `modello_di`), conteggi e giorni. Nessun dato personale.
+- Wall of Shame: niente history né tool LLM. Il monkeypatch di `resa_testi` nel test sostituisce una funzione interna e non simula l'output di un tool.
+
+**Riserve**
+- **R-1107CRM-1 BASSA**: in `reports/crm/guida.md:63` e nell'help (`modules/crm/__main__.py:32`, `:718`) restano le frasi «quale testo fa dire «sì» più spesso» e «serve a scegliere il testo principale coi numeri». Una nuova verifica probabilmente riaprirebbe la V-1. Consiglio di correggerle prima del commit: sono quattro righe di testo, e l'help sta in un file del perimetro.
+- **R-1107CRM-2 BASSA**: il mutante M1 è vivo; serve un test con almeno una proposta in attesa e almeno 10 esiti, così che inviate ≠ chiuse.
+- **R-1107CRM-3 COSMETICA**:
+  - M2, M7 e M8 vivi;
+  - «(decisione dell'operatore)» nell'uscita è ambiguo, la guida dice «da decidere»;
+  - `Regole.da_env()` scrive nel log avvisi su variabili estranee;
+  - «15-30 punti» è approssimato (a 10 esiti e 50% l'errore è ±31);
+  - il caso raro «non partito ma ripristino fallito» non è un esito incerto.
+
+**Rischi esplicitamente esclusi**
+- Comando non eseguito sul DB vero del Mac: il CRM del Mac è vuoto e non ho toccato il Mac.
+- Suite non CRM non rieseguite: il diff tocca solo la resa e i suoi test.
+- Contenuto della review del bot (pullrequestreview-6518747980) non riletto: mi sono basato sul riassunto del chiamante e sul commento della verifica, che conferma la V-1.
+- Il file reports/crm/decisioni.md non è staged e non è sotto review. L'ho solo guardato: è coerente col limite.
+
+**Memoria**
+- Riga #1107-CRM e due lezioni aggiunte (assegnazione delle varianti prima di approvare una metrica di confronto; grep di tutte le copie delle frasi segnate come FALSE).
+- Committata da sola con scripts/commit_memoria_revisore.sh: commit `ae7b8a7d` sul ramo claude/nifty-galileo-3k7kbm, ora HEAD (prima era 023abe3d).
+- Indice dei 3 file intatto, hash del diff staged invariato (`a66a11c6…`).
+
+File rilevanti: /home/user/Gas/modules/crm/resa.py, /home/user/Gas/tests/test_unit_crm.py, /home/user/Gas/reports/crm/guida.md, /home/user/Gas/modules/crm/__main__.py, /home/user/Gas/.claude/agents/memoria_revisore.md
+
+### Review #1108-CRM (secondo giro sulle correzioni)
+
+## VERDETTO: APPROVATO CON RISERVE
+
+Review #1108-CRM (PR #563, «resa dei testi», secondo giro dopo #1107-CRM). Base 8d0f7764, HEAD ae7b8a7d. Diff staged: 4 file, +83/−25; rispetto alla #1107 entra `modules/crm/__main__.py`. Lo sha256 del diff staged è `2cce10fec512f06c44b0d01bd66ab810c95ed43d00ed49da4d371d5d46d36217` (scripts/hash_diff_staged.sh), uguale a inizio e fine review. Indice e worktree coincidono per resa.py, __main__.py e test; `git diff --staged --check` è pulito. Rispetto alla versione che avevo revisionato in #1107, resa.py cambia solo in due righe.
+
+**Elementi del diff esaminati**
+1. `modules/crm/__main__.py:32` — riga d'uso «come rispondono i clienti a ciascun testo (solo conteggi; i testi vanno a gruppi diversi: non dice quale è migliore)». Rischio esaminato: che la frase falsa della V-1 resti nell'help. È tolta. Questa riga sta nella docstring del modulo, non nell'output di `--help`. — ok
+2. `modules/crm/__main__.py:719` — aiuto del sottocomando passato ad argparse. Rischi: help rotto, frase falsa ancora presente. Ho eseguito `python -m modules.crm --help` sulla copia dell'indice: mostra la frase nuova, e `testi-resa --help` funziona. — ok
+3. `modules/crm/resa.py:131` — «(da decidere con l'operatore)». Rischio: ambiguità sul fatto che la decisione sia già presa. Ora è chiaro. Non c'è un test che lo fissi: il mutante M11, che rimette «(decisione dell'operatore)», sopravvive. — riserva COSMETICA
+4. `modules/crm/resa.py:141` — «può sbagliare anche di 30 punti». Rischio: numero sbagliato. Ordine di grandezza corretto: con il calcolo standard (Wald, 95%) a 10 esiti e 50% l'errore è circa ±31 punti, a 29 esiti circa ±18. — ok
+5. `tests/test_unit_crm.py:6163` — il test nuovo (14 inviati, 3 sì, 4 no, 3 silenzi, 4 in attesa) si aspetta «3 sì su 10» e «4 in attesa». Rischio: che non fissi davvero il denominatore. Uccide M1 (`{r.inviate}`) e un secondo mutante che conta anche le attese (`{r.chiuse + r.in_attesa}`). — ok, R-1107CRM-2 chiusa
+6. `tests/test_unit_crm.py:6077` — commento della sezione allineato («come rispondono i clienti a ciascun testo»). — ok
+7. `reports/crm/guida.md:63` — titolo in grassetto «**come rispondono i clienti a ciascun testo**», tolto «serve a scegliere il testo principale coi numeri», resta l'«Attenzione» sui gruppi. La guida non si contraddice più. — ok, R-1107CRM-1 chiusa
+8. Controllo di contesto: `git grep --cached` delle frasi segnate FALSE («fa dire «sì» più spesso», «testo principale coi numeri») le trova solo in due posti:
+   - `reports/handoff.md:47`, il messaggio di commit di daafca88, che nel fine-task va riscritto come pianificato;
+   - la memoria del revisore.
+   In codice, test, guida e decisioni non ce ne sono più. — ok
+
+**Prove eseguite**
+- 330 test CRM verdi su una copia dell'indice (checkout-index nella scratchpad).
+- 6 mutanti su resa.py: 2 uccisi (M1, M1b); 4 vivi (M2 soglia di «molto incerta» a 11, M7/M8 gruppi nei nomi dei testi, M11 «(decisione dell'operatore)»).
+- Verifiche di #1107 ancora valide, perché resa.py cambia solo nelle due righe del punto 3 e 4:
+  - nessun ciclo di import né effetto all'import di motore;
+  - `Regole.da_env()` non può sollevare (§9);
+  - nessun dato personale nell'uscita.
+- Wall of Shame: niente history né tool LLM.
+
+**Riserve**
+- **R-1108CRM-1 COSMETICA** (residuo dichiarato di R-1107CRM-3):
+  - mutanti M2, M7, M8 e M11 vivi;
+  - avvisi di `Regole.da_env()` nel log per variabili estranee;
+  - il caso raro «di sicuro non partito ma ripristino fallito» resta inviata senza essere un esito incerto;
+  - la docstring di `modules/crm/resa.py:10` dice ancora «decisione dell'operatore». Il senso è corretto (la scelta spetta a lui), quindi va bene così.
+
+R-1107CRM-1 e R-1107CRM-2 sono chiuse. Non restano riserve BASSE, MEDIE o ALTE da parte del revisore.
+
+**Rischi esplicitamente esclusi**
+- Titolo della PR (da cambiare via API) e handoff (da riscrivere nel fine-task): non sono nel diff e non li ho verificati.
+- Comando non eseguito sul DB vero del Mac: il CRM del Mac è vuoto e non ho toccato il Mac.
+- Suite non CRM non rieseguite: il diff tocca solo la resa, l'help della CLI e i loro test.
+- Il file reports/crm/decisioni.md non è staged e non è sotto review.
+
+**Memoria — serve un'azione tua**
+- La riga #1108-CRM e una lezione (sul blocco del gate) sono scritte con Edit in /home/user/Gas/.claude/agents/memoria_revisore.md, ma **non sono committate**.
+- L'hook del gate ha bloccato `bash scripts/commit_memoria_revisore.sh` perché `.claude/.review_ok` corrisponde ancora al diff precedente. Il blocco scatta su ogni comando Bash che contiene la parola del commit.
+- Non ho creato il marcatore e non ho aggirato il blocco. Dopo questo verdetto lancia, nell'ordine:
+
+```
+bash scripts/segna_review_ok.sh
+```
+
+```
+bash scripts/commit_memoria_revisore.sh
+```
+
+- L'indice dei 4 file è intatto e l'hash è invariato (`2cce10fe…`). HEAD è ancora ae7b8a7d (memoria #1107 committata).
+
+File rilevanti: /home/user/Gas/modules/crm/resa.py, /home/user/Gas/modules/crm/__main__.py, /home/user/Gas/tests/test_unit_crm.py, /home/user/Gas/reports/crm/guida.md, /home/user/Gas/.claude/agents/memoria_revisore.md
+
 ## §5 DELTA TEST DEL MOTORE
 
-- CRM (`tests/test_unit_crm.py`): 321 → 328 passati, 7 nuovi sulla resa; rilanciati anche sulla base 8d0f7764.
+- CRM (`tests/test_unit_crm.py`): 321 → 330 passati, 9 sulla resa; base 8d0f7764.
 - Kernel e altre suite: nessun file toccato (`gas.py`, `brains/`, altri `modules/` invariati); li rifà la CI.
 
 ## §6 STATO CI
@@ -266,16 +384,19 @@ File utili:
 Run sul branch alla scrittura (`gh api actions/runs?branch=claude/nifty-galileo-3k7kbm`, le ultime 3):
 
 ```
-52042821954 verifica-bot cbe3b873 completed success
-52042820805 CI cbe3b873 completed success
-51980099139 verifica-bot 1c2d3625 completed success
+52044670218 verifica-bot 023abe3d completed cancelled
+52044669312 verifica-bot 023abe3d completed success
+52044643888 CI 023abe3d completed success
 ```
 
-Sono le run della testa cbe3b873 della #558 (mergiata in 8d0f7764): `unit-suite`, `handoff-check` success, `verifica-bot` neutral. Il ramo è ripartito da main 8d0f7764 dopo il merge: i commit di questa PR (resa, decisione 44, memoria, fine-task) non hanno ancora una run alla scrittura (partono col push e con l'etichetta `verifica`). In locale: 328 test CRM passati sulla base 8d0f7764.
+Check-runs su 023abe3d (prima testa della #563): `unit-suite` success, `handoff-check` success, `verifica-bot` failure (finding MEDIA, definitivo su quello SHA: V-1, testi a gruppi diversi, corretta in questo giro). La verifica esterna su 023abe3d (issuecomment-8110122537) ha confermato la stessa MEDIA.
+
+Mappatura dei commit: 023abe3d testato come sopra; la correzione (6f215b95), le memorie #1107/#1108 e il commit di fine-task che contiene questo handoff non hanno ancora una run alla scrittura (partono col push). In locale: 330 test CRM passati.
 
 ## §7 RISERVE APERTE
 
 - R-1103CRM-1 COSMETICA (resa): mutanti vivi sull'ordine delle righe e sul nome del testo 2; `NOMI_TESTI` segue da solo una versione nuova dei testi senza un controllo che «testo 3/1/2» valgano ancora; lettura fallita a DB aperto = «Nessun messaggio inviato» (come gli altri comandi di lettura).
 - #557 V-1 BASSA (prima riga dello script di Invio fuori dal blocco degli errori «sicuri»): aperta, direzione sicura.
 - Bot sulla #558 su cbe3b873 (pullrequestreview-6518678143): V-1 BASSA e V-2 COSMETICA corrette in questa PR.
+- Bot (pullrequestreview-6518747980) e verifica esterna (https://github.com/Gasss23/Gas/pull/563#issuecomment-8110122537) su 023abe3d: tutte corrette in questo giro (review #1107-CRM e #1108-CRM); il confronto alla pari dei testi resta una decisione dell'operatore.
 - Restano quelle nello stato.
