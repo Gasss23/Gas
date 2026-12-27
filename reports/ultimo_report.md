@@ -1,8 +1,8 @@
-# Ultimo report — 2026-12-26 — comandi sul Mac, fetta 4: le modifiche fatte da Gas arrivano su Telegram (PR #562)
+# Ultimo report — 2026-12-27 — comandi sul Mac, fetta 4: le modifiche fatte da Gas arrivano su Telegram (PR #562)
 
 ## DECISIONI UMANE RICHIESTE
 
-1. Merge della PR #562, dopo #560 e #561 su cui è costruita (la #544 è su main dal 26-12) e subito dopo la #561. Fetta di sicurezza che tocca `scripts/`: `verifica-bot` sarà neutral, quindi decide l'operatore (CLAUDE.md §10), dopo il secondo passaggio di M1.
+1. Merge della PR #562, dopo #560 e #561 su cui è costruita (la #544 è su main dal 26-12) e subito dopo la #561. Fetta di sicurezza che tocca `scripts/`: `verifica-bot` sarà neutral, quindi decide l'operatore (CLAUDE.md §10). Il secondo passaggio di M1 è su 26f0c55a; dopo sono entrati solo main e due note cosmetiche.
 2. «Fermati» a voce (decisione 5): tocca `modules/voice/`, zona della chat Voce. M1 deve assegnarlo a quella chat o autorizzare questa.
 
 ## Esito
@@ -12,6 +12,8 @@
 - **Note basse** delle review #1108-G e #1111-G e della verifica esterna sulla #561: `FATTE`.
 - **Riallineamento a main** (#544, #542, #555) attraverso #560 e #561: `FATTA`. Conflitti solo nei report e nella memoria del revisore.
 - **Ultime note di #1121-G e #1122-G**: `FATTE`. `/coda` e «a che punto sei?» dicono anche se c'è un lavoro nella gabbia; le suite non vedono e non fermano un lavoro vero.
+- **Secondo riallineamento a main** (#556, #558) attraverso #560 e #561: `FATTA`.
+- **Due note cosmetiche** (R-1126G-1, R-1128G-1): `FATTE`. La lamentela di git tagliata non può più lasciare un pezzo del token.
 - **«Fermati» a voce**: `DEFERITA — zona di un'altra chat, da assegnare`.
 - **Token di Gas e PR aperta da Gas**: `DEFERITA — fetta 5`, serve il token GitHub dedicato e la regola di merge (§8 della proposta).
 
@@ -25,7 +27,8 @@ Review:
 - #1119-G: APPROVATO CON RISERVE, una cosmetica.
 - #1123-G (riallineamento): APPROVATO CON RISERVE, una bassa e una cosmetica nei report, corrette.
 - #1124-G (ultime note): APPROVATO CON RISERVE, due basse nei test (suite del kernel non isolata; ricerca della porta senza limite), corrette. #1125-G, dopo le correzioni: APPROVATO.
-- #1126-G (note delle verifiche esterne): APPROVATO CON RISERVE, una bassa in un report, corretta, e una cosmetica.
+- #1126-G (note delle verifiche esterne): APPROVATO CON RISERVE, una bassa in un report, corretta, e una cosmetica, corretta.
+- #1129-G (secondo riallineamento e due note cosmetiche): APPROVATO CON RISERVE, una bassa e una cosmetica solo nello stato, corrette.
 
 Verifica esterna su 0a4f4f38 (https://github.com/Gasss23/Gas/pull/562#issuecomment-8086573718): **APPROVATO CON RISERVE**, due MEDIE. V-1: da dentro la gabbia si poteva falsificare la base del confronto e nascondere modifiche; ora la base la manda Gas. V-2: test instabile, CI rossa; la causa era nel codice (data del segno di arresto), corretta anche nella #561.
 
@@ -35,18 +38,23 @@ Terzo giro su c93a274a (https://github.com/Gasss23/Gas/pull/562#issuecomment-810
 
 Verifica esterna sulla #561 su 1f44cfef (https://github.com/Gasss23/Gas/pull/561#issuecomment-8100282328): **APPROVATO CON RISERVE**. La MEDIA (base falsificabile) e una bassa erano già corrette qui; la terza (riavvii nel LEGGIMI) è corretta ora.
 
-Il codice dopo queste correzioni non ha ancora una verifica esterna sua: si rifà quando la PR esce dalla bozza.
+Secondo passaggio di sicurezza di M1, un agente nuovo per PR: tutti **APPROVATO CON RISERVE**, nessuna ALTA o MEDIA.
+- #562 su 26f0c55a (https://github.com/Gasss23/Gas/pull/562#issuecomment-8119660142): quattro BASSE, da chiudere nella fetta 5 (file nascosti in «e altri N», testo che imita Gas, file mandato anche senza il messaggio, token cercato solo com'è).
+- #561 su 1f44cfef (https://github.com/Gasss23/Gas/pull/561#issuecomment-8119668972): quattro BASSE. La prima diventa MEDIA se il token di Claude della gabbia non si può revocare: è il primo controllo dell'operatore prima di crearlo.
+- #560 su 45f260da (https://github.com/Gasss23/Gas/pull/560#issuecomment-8119724444): tre BASSE e tre COSMETICHE, una già corretta nella #561, le altre in una fetta a parte sulla sonda.
+
+Il codice dopo le ultime correzioni non ha ancora una verifica esterna sua: parte dopo questo push.
 
 Test:
-- `tests/test_unit_gabbia_lavoro.py`: 191 passed, 1 skipped, da root e da utente normale. Prima: 106 passed.
-- `tests/test_unit_gabbia.py`: 142 passed, 2 skipped. `tests/test_unit_web_proxy.py`: 113 passed, 1 skipped.
-- gabbia, gabbia_lavoro e web_proxy da utente senza privilegi: 448 passed, 2 skipped.
-- telegram, voce, cancello, notte, sottofondo e claude_cli dopo le ultime correzioni: 2299 passed.
+- `tests/test_unit_gabbia_lavoro.py`: 194 passed, 1 skipped da root. Prima: 106 passed.
+- `tests/test_unit_gabbia.py`: 143 passed, 2 skipped. `tests/test_unit_web_proxy.py`: 113 passed, 1 skipped.
+- gabbia, gabbia_lavoro e web_proxy da utente senza privilegi: 452 passed, 2 skipped.
+- telegram, voce, cancello, notte, sottofondo e claude_cli su 4373020a: 2299 passed. Su cb4246de telegram, sottofondo, claude_cli, cancello, voce, manutenzione e dotenv: 2560 passed.
 - Kernel: 1453 PASS, 0 FAIL.
-- Insieme largo sull'albero riallineato (gabbia, lavoro, proxy, cancello, telegram, voce, manutenzione, sottofondo, claude_cli): 3020 passed, 4 skipped.
+- Insieme largo sull'albero del primo riallineamento (gabbia, lavoro, proxy, cancello, telegram, voce, manutenzione, sottofondo, claude_cli): 3020 passed, 4 skipped.
 
 ## Anomalie
 
-- La PR è l'ultima di una catena (#560, #561): resta in bozza e senza etichetta `verifica` finché le altre due non sono mergiate.
+- La PR è l'ultima di una catena (#560, #561): finché sono aperte il suo diff comprende anche quelle. #561 e #562 vanno mergiate una dopo l'altra.
 - Un test della gabbia è fallito una volta con due suite in parallelo («la gabbia è occupata»): la porta di prova l'aveva presa un'altra connessione. Ora i test usano porte che il sistema non dà alle connessioni in uscita.
 - Telegram vero e macOS non provati da qui.
