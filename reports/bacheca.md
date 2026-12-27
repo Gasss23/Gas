@@ -20,6 +20,7 @@
 
 ## Notizie
 
+- 2026-12-27 — chat CRM (`claude/nifty-galileo-3k7kbm`) — Terzo merge di main nel ramo della #558 (11b29f8c, con la #556): la riga della #556 è passata da «PR aperte» a «Riserve aperte» con l'esito del bot sulla sua testa (V-2/V-3 BASSE: test e avviso sul parlato salvato ancora aperti). Review di merge #1106-CRM. L'operatore viaggia il 27-12: mezza giornata senza Claude.
 - 2026-12-26 — chat CRM (`claude/nifty-galileo-3k7kbm`) — Secondo merge di main nel ramo della #558 (f02bf36f, con la #544 di M1): nello stato il blocco della #544 è passato da «PR aperte» a «Riserve aperte», con l'esito del bot sulla sua testa b1301af3 (V-2: i requisiti «chiusi nella #560» restano aperti finché la #560 non è mergiata). Review di merge #1105-CRM.
 - 2026-12-26 — chat CRM (`claude/nifty-galileo-3k7kbm`) — main (18645e35, #542 e #555) unito nel ramo della #558: conflitti solo nei report (regola 3), review di merge #1104-CRM; regola 6 di `reports/lavoro_parallelo.md` aggiornata (la riga di CLAUDE.md arriva con la #558). La «resa dei testi» del CRM (codice, review #1101-#1103-CRM) è pronta su un ramo locale e va in una PR dopo il merge della #558.
 - 2026-12-24 — chat CRM (`claude/nifty-galileo-3k7kbm`) — #557 mergiata (ea95cc08), solo CRM: Mac a ea95cc08 (pull della chat CRM), riavviato solo il CRM. La PR #558 con la riga di CLAUDE.md §3 (eccezione della chat CRM, decisione 41) è aperta e la mergia l'operatore; col merge si chiude la V-1 BASSA della #550.

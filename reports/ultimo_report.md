@@ -25,9 +25,13 @@
 
 - **Note della review di merge #1105-CRM** (APPROVATO CON RISERVE, tutte BASSE): R-1105CRM-1 (una seconda frase «chiusa nella #560» nel blocco della #544: corretta), R-1105CRM-2 (riserve del §7 dell'handoff della #544 riportate in fondo al suo blocco), R-1105CRM-3 (riga della #558 col secondo merge e il bot su 6f086074; riga per M1 estesa alla #544), R-1105CRM-4 (riga con le altre PR aperte di altre chat): `FATTA`.
 
+- **Terzo merge di main** (11b29f8c, con la #556 della voce, mergiata alle 00:33 del 27-12, dopo il «mergia se verde» dell'operatore): stessi criteri della regola 3, riga della #556 spostata da «PR aperte» alle riserve con l'esito del bot sulla sua testa, review di merge #1106-CRM. Bot sulla #558 su 1c2d3625 (neutral, APPROVATO CON RISERVE, pullrequestreview-6515934119): V-1 COSMETICA (ordine delle fette nell'handoff, giro su 0404da81 senza voce nel §1): corretta; V-2 COSMETICA (stato oltre le 100 righe): nota: `FATTA`.
+
+- **Note della review di merge #1106-CRM** (APPROVATO CON RISERVE): R-1106CRM-1 BASSA (scelta sulle trascrizioni della #556 in «Da fare sul Mac»), R-1106CRM-2 BASSA (Mac già a f02bf36f dal 27-12 00:32 UTC con i riavvii: riga «Sul Mac» e voce per M1 aggiornate, resta il pull della #556), R-1106CRM-3 COSMETICA (riserve del §7 della #556 e riga della #558): `FATTA`.
+
 ## Test
 
-- Nessuna modifica al codice né ai test del ramo CRM: il merge porta da main, identici, codice e test della voce (#542, #555), e della gabbia (#544), verificati dalla CI.
+- Nessuna modifica al codice né ai test del ramo CRM: il merge porta da main, identici, codice e test della voce (#542, #555), della gabbia (#544) e delle trascrizioni (#556), verificati dalla CI.
 
 ## Limiti dichiarati
 
