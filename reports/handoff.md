@@ -1,320 +1,287 @@
 # HANDOFF — Dossier di fine sessione
 
-**Sessione:** 2026-12-24 — Affidabilità dell'ascolto, fetta (d): trascrizioni in un file locale (sotto-chat voce di M1)
+**Sessione:** 2026-12-24/26 — riga di CLAUDE.md §3 per la chat CRM (decisione 41), stato dopo il merge della #557, rischio della C accettato e precauzioni sul Mac, main unito nel ramo (chat CRM, solo documenti)
 
 ---
 
 ## §0 DECISIONI UMANE RICHIESTE
 
-1. Merge di questa PR: l'operatore la guarda prima del merge (M1, 24-12).
-2. Dopo il merge sul Mac: `git pull` in `~/Gas`, `GAS_VOCE_LOG_TRASCRIZIONE=1` nel `.env`, riavvio del server voce; le trascrizioni stanno in `~/.gas_trascrizioni/trascrizioni.log`.
+1. **Merge di questa PR**: tocca CLAUDE.md (macchina del bot), quindi il bot lascia decidere l'operatore (decisione 41: la riga l'ha già approvata il 24-12, «va bene assicurati che sia la scelta migliore e la più efficiente»).
+2. **Controllo dell'esperto** sulla frase del testo 3 (decisione 39), **backup delle chat di WhatsApp** sull'iPhone, **permesso Accessibilità** e prova `invio-prova`: mancano per accendere la C (il rischio è accettato dal 26-12, decisione 42).
+3. **Dati per il CRM**: il CRM del Mac è vuoto (0 clienti, 0 servizi): l'operatore manda servizi, clienti col telefono, servizio e risultato del mese; la chat CRM li carica col consenso (decisione 43).
+4. **`--attendi` sì o no**; **Tailscale** solo se vuole il CRM dal telefono.
 
 ---
 
 ## §1 SCOPE & ESITO FETTE
 
-- **(d) Trascrizioni di Groq in `~/.gas_trascrizioni/trascrizioni.log`, a richiesta**: `FATTA`
-- **Note del bot e delle verifiche esterne su 3c5b58b0 (cancellazione documentata, FIFO, caratteri di controllo, test)**: `FATTA` (beefc24c)
-- **Bot su 08bdaf9f V-1 MEDIA (file leggibile dagli strumenti di Gas) e V-2 BASSA (test)**: `FATTA` (file fuori dalla cartella di Gas)
-- **Verifica esterna su 5b74d462 V-1 MEDIA (le suite di test potevano scrivere nel file vero delle trascrizioni se la variabile era accesa nella shell)**: `FATTA` (d858850f)
+- **Fetta 1 — Riga di CLAUDE.md §3** (decisione 41): eccezione per la chat CRM con rimando alla regola 6 di `reports/lavoro_parallelo.md`: `FATTA` (merge all'operatore).
+- **Fetta 2 — Stato dopo la #557**: #557 in «Su main», Mac a ea95cc08 (pull e riavvio del CRM fatti dalla chat CRM), riserve di bot e verifica esterna sulla #557 tracciate, bacheca: `FATTA`.
+- **Fetta 3 — Rischio della C accettato (26-12)**: decisioni 42-44 (accettazione con precauzioni, consenso dei clienti, resa dei testi da costruire); nel `.env` del Mac numero di prova e rodaggio prudente (5 messaggi ogni 24 ore, pausa 2-5 minuti, ore 10-19), CRM riavviato e impostazioni lette; invio ancora spento: `FATTA`.
+- **Fetta 4 — Note del bot sulla #558**: V-1 BASSA (stato e bacheca ora nominano la #558 e la chiusura della riserva della #550): `FATTA`; V-2 COSMETICA (la riga di CLAUDE.md non nomina la «decisione 41», solo la data della decisione: la descrizione ora lo dice): `FATTA`.
+- **Fetta 4b — Note del bot sulla #558 su 0404da81**: V-1 BASSA (copia del `.env` sul Mac, seconda copia in chiaro dei segreti: tolta dopo aver controllato che il `.env` avesse solo righe in più) e V-2 COSMETICA (frase vecchia nella riserva della #550: tolta): `FATTA`.
+- **Fetta 5 — Main unito nel ramo (bot su bf5f000b)**: V-1 BASSA (conflitto con main dopo #542 e #555): merge di main 18645e35, conflitti solo nei 4 report risolti con la regola 3 di `reports/lavoro_parallelo.md`, codice di main identico, review di merge #1104-CRM APPROVATO CON RISERVE; V-2 BASSA (regola 6 ancora «PR a parte»): regola 6 aggiornata; riserve R-1104CRM-1..4 chiuse nei report (PR mergiate tolte da «PR aperte», azioni sul Mac per M1, note tarde della #542, handoff rifatto); V-3 COSMETICA (stato oltre le 100 righe): resta come nota: `FATTA`.
+- **Fetta 6 — Secondo merge di main (bot su 6f086074)**: V-1 BASSA (di nuovo in conflitto per la #544 di M1, mergiata alle 16:43): merge di main f02bf36f con la regola 3, blocco della #544 spostato da «PR aperte» alle riserve con l'esito del bot sulla sua testa, review di merge #1105-CRM; V-2 COSMETICA (lunghezza dello stato): nota: `FATTA`.
+- **Fetta 7 — Terzo merge di main (bot su 1c2d3625)**: merge di main 11b29f8c (#556 delle trascrizioni) con la regola 3, riga della #556 spostata da «PR aperte» alle riserve con l'esito del bot sulla sua testa, review di merge #1106-CRM; V-1 COSMETICA del bot (ordine delle fette, giro su 0404da81 senza voce): corretta; V-2 COSMETICA (lunghezza dello stato): nota: `FATTA`.
 
 ---
 
 ## §2 GIT DIFF --STAT (sessione)
 
-BASE = f02bf36f (main dopo l'ultimo merge di main nel ramo: #542, #555, #544).
-
 ```
- .claude/agents/memoria_revisore.md |  10 +++++++
- modules/voice/server.py            |  84 +++++++++++++++++++++++++++++++++++++++++++++++++++++-
- reports/diff_sessione.md           |  22 ++++++---------
+ .claude/agents/memoria_revisore.md |   7 ++++++
+ CLAUDE.md                          |   2 +-
+ reports/bacheca.md                 |   4 ++++
+ reports/crm/decisioni.md           |   3 +++
+ reports/diff_sessione.md           |  17 +++++++-------
  reports/handoff.md                 | n/d
- reports/stato_progetto.md          |   5 ++--
- reports/ultimo_report.md           |  59 +++++++++-----------------------------
- scripts/voce/LEGGIMI.md            |  12 ++++++--
- tests/conftest.py                  |   4 +++
- tests/test_unit_voice_server.py    | 176 +++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+ reports/lavoro_parallelo.md        |   2 +-
+ reports/stato_progetto.md          |  73 ++++++++++++++++++++++++++++++--------------------------
+ reports/ultimo_report.md           |  36 ++++++++++++++++++++--------
 ```
 
-NB: la riga di `reports/handoff.md` porta `n/d` e la riga di totale è tolta (regola «n/d», 2026-10-24).
+NB: regola «n/d» — il conteggio di `reports/handoff.md` non è misurabile al momento della scrittura; riga di totale tolta. Base: 11b29f8c (main dopo il merge della #556, unito nel ramo il 27-12).
 
 ## §3 GIT LOG --ONELINE (sessione)
 
 ```
-89f0b72 merge: main nel ramo (#542, #555, #544; conflitto dei test risolto tenendo entrambi; review di merge #1072-S APPROVATO)
-8911191 Merge origin/main in claude/voce-trascrizioni-locali (conflitti solo in report e memorie, risolti da M1)
-2ca7af4 docs(fine-task): report della #556 dopo la V-1 MEDIA della verifica esterna
-d858850 fix(test): le suite non scrivono mai nel file vero delle trascrizioni (verifica esterna #556 V-1 MEDIA)
-8505f2f chore(revisore): memoria review #1071 — APPROVATO
-fa6743d merge: main nel ramo (#554, codice CRM; review di merge #1070-S APPROVATO)
-5b74d46 docs(fine-task): handoff della #556 dopo le note chiuse
-2aa4682 docs(fine-task): report della #556 dopo le note chiuse
-beefc24 fix(voce): trascrizioni, note del bot e delle verifiche esterne (cancellazione documentata, FIFO, caratteri di controllo)
-63dda32 chore(revisore): memoria review #1068 — APPROVATO CON RISERVE
-3c5b58b docs(fine-task): report della #556 col file fuori dalla cartella di Gas
-70c71b8 fix(voce): file delle trascrizioni fuori dalla cartella di Gas (bot #556 V-1 MEDIA)
-fb5efea chore(revisore): memoria review #1065 — APPROVATO CON RISERVE
-08bdaf9 docs(fine-task): handoff della fetta (d)
-c20cd7d docs(fine-task): report della fetta (d), trascrizioni in un file locale
-71f7557 chore(revisore): memoria review #1064 — APPROVATO CON RISERVE
-0ad3d31 feat(voce): trascrizioni di Groq in un file solo locale, a richiesta (GAS_VOCE_LOG_TRASCRIZIONE)
+205dac9b chore(revisore): memoria review #1106 — APPROVATO CON RISERVE
+e35dc3b4 merge: main (11b29f8c, #556 delle trascrizioni) nel ramo della #558
+e8b3dfa8 chore(revisore): memoria review #1105 — APPROVATO CON RISERVE
+f383d11a merge: main (f02bf36f, #544 della gabbia) nel ramo della #558
+5f3edc0f chore(revisore): memoria review #1104 — APPROVATO CON RISERVE
+ddf6b0d8 merge: main (18645e35, #542 e #555 delle chat voce) nel ramo della #558
 ```
 
-NB: il commit di fine-task che contiene questo file non compare in questo log, per costruzione.
+NB: i commit di fine-task non compaiono in questo log: be5a0bf0 (fine-task del 24-12, prima testa della #558), 0404da81, bf5f000b, 6f086074 e 1c2d3625 (fine-task del 26-12, dalla seconda alla quinta testa) e quello che contiene questo file, per costruzione. Restano i tre merge di main (che portano da main, identici, codice e test della voce, della gabbia e delle trascrizioni) e i commit della memoria del revisore.
 
 ## §4 VERDETTO DEL REVISORE (per commit motore)
 
-Commit 0ad3d31a (`modules/voice/server.py`, test): review #1061-S, verdetto integrale:
+Il diff della PR rispetto a main tocca solo `CLAUDE.md` e file in `reports/` (fuori dal perimetro). I soli commit il cui diff staged toccava il perimetro sono i tre merge di main (codice della voce, della gabbia e delle trascrizioni, identico a main): review di merge #1104-CRM, #1105-CRM e #1106-CRM, verdetti integrali qui sotto.
+
+### Review di merge #1104-CRM (primo merge di main, 18645e35)
 
 ## VERDETTO: APPROVATO CON RISERVE
 
-Review #1061-S. Ho esaminato il diff staged in /tmp/claude-0/-home-user-Gas/bbb95bff-21f7-5fb1-9612-e74ec6e464ca/scratchpad/wttra: branch claude/voce-trascrizioni-locali sopra 2fa5eee3, 2 file, +118/−1. Prima ho letto CLAUDE.md §5, le parti sulla voce di reports/stato_progetto.md e la mia memoria. Il diff non tocca la history, run_turn né il cap delle 10 iterazioni, e non simula output dei tool. Nessun antipattern del Wall of Shame.
+Review #1104-CRM (chat CRM, PR #558): merge in corso di origin/main 18645e35 (#542 voce V1 fetta 1, #555 ascolto affidabile) nel ramo claude/nifty-galileo-3k7kbm (HEAD bf5f000b, merge-base ea95cc08).
+- Diff staged contro HEAD: 11 file, +1397/−22.
+- sha256 2ae33204a53a5800ffcd47478d9073fdd87295093ab91fec840b7c45c88d4dd2 (scripts/hash_diff_staged.sh), misurato prima di scrivere la memoria e rimisurato dopo: invariato.
+- main non si è mosso durante la review (ls-remote: 18645e35).
+
+Letture fatte: CLAUDE.md sez. 5, reports/stato_progetto.md (mirato), lezioni della memoria sui merge (regola 3, R-924CRM-1, unione esatta, «PR aperte» dei rami appena mergiati, niente commit della memoria a merge in corso).
+
+**Cosa ho verificato**
+1. **Il codice di main entra identico.** `git diff --cached origin/main` tocca solo CLAUDE.md, reports/bacheca.md, reports/crm/decisioni.md, reports/diff_sessione.md, reports/handoff.md, reports/stato_progetto.md e reports/ultimo_report.md: sono esattamente i file base→HEAD della PR #558. Ho controllato uno per uno i 10 file arrivati da main (codice, test, roadmap, LEGGIMI, memoria): ognuno è uguale a main nell'indice e il ramo non li ha mai toccati.
+2. **I test valgono per questo albero.** L'albero di 18645e35 è uguale a quello di 7cb18c00, la testa della #555, che contiene già il merge della #542. Su quello SHA unit-suite e handoff-check sono success. Il ramo aggiunge solo file .md.
+3. **File toccati solo dal ramo** (CLAUDE.md, bacheca, crm/decisioni): l'indice è uguale a HEAD e main è uguale alla base, quindi nulla di main è perso.
+4. **Log di sessione** (handoff, ultimo_report, diff_sessione): sono quelli di HEAD, come vuole la regola 3. Ho confrontato i §0 e §7 scartati (handoff di main, cioè della #555, e handoff della #542 al commit 086458a1) con lo stato:
+   - le riserve della #542 sono nella riga reports/stato_progetto.md:130;
+   - quelle della #555 sono nella riga reports/stato_progetto.md:129;
+   - mancano le azioni dei due §0 punto 3 (vedi R-1104CRM-2).
+5. **stato_progetto è un'unione esatta.**
+   - indice − main = base→HEAD (le righe del ramo, più la riga nuova #542/#555 in reports/stato_progetto.md:114);
+   - indice − HEAD = base→main (riga Priorità V1-V5 in reports/stato_progetto.md:5, tre righe in «PR aperte»), meno la seconda «Ultimo aggiornamento» vecchia di main («2026-12-24 notte»). Quella riga è contenuta per intero, carattere per carattere, come voce «prima:» di reports/stato_progetto.md:4;
+   - nessun identificativo perso (R-…, #NNN, SHA a 8 di base, HEAD e main: comm vuoto);
+   - nessuna voce doppia per numero di PR, una sola «Ultimo aggiornamento», 356 righe (351 di HEAD + 5);
+   - ls-files -u vuoto, nessun marcatore, worktree uguale all'indice.
+6. **Spazi finali.** `--check` trova un solo spazio finale, in reports/stato_progetto.md:130. È nella riga di main, identica, quindi non l'ha introdotto la risoluzione.
 
 **Elementi del diff esaminati**
-- `modules/voice/server.py:122` — `_log_trascrizioni_acceso()`: il default è "" e accetta solo 1/on/si/sì/yes/true. Rischio: che sia acceso di default. Il mio mutante con default "1" viene ucciso da test_trascrizioni_spente_di_default. **ok**
-- `modules/voice/server.py:127` — `scrivi_trascrizione()`. Rischi esaminati:
-  - **§9**: tutto il corpo sta in un try/except Exception. Il warning contiene solo `type(exc).__name__`, e anche il mutante «testo nel warning» viene ucciso. `log` è definito dopo la funzione ma viene risolto quando la funzione gira: ok.
-  - **Tetto**: testo su una riga sola, al massimo 500 caratteri. Il mutante senza tetto viene ucciso.
-  - **Rotazione**: os.replace verso .1 (rename non segue un symlink sulla destinazione). Il mutante senza rotazione viene ucciso.
-  - **Root**: è kernel.root, cioè `Path(...).resolve()`, quindi il file finisce sotto la radice giusta. Con root None si ripiega sulla cartella corrente: va bene solo perché il kernel ha sempre una root.
-  - Esito: **riserva** (vedi R-1061S-1/2/3 sotto).
-- `modules/voice/server.py:1865` — ramo TrascrizioneAllucinata, `exc.testo`. L'attributo esiste: TrascrizioneAllucinata è una sottoclasse senza `__init__` proprio ed eredita `testo` e `motivo` da `modules/voice/stt.py:214` (citazione di contesto). La chiamata non lancia mai eccezioni, quindi il flusso non cambia: `_chiudi_seguito` e `return None` restano come prima. **ok**
-- `modules/voice/server.py:1880` e `modules/voice/server.py:1902` — rami Incerta e ok/vuota. Il server continua a loggare solo il motivo. `self._seguito()` è sola lettura degli header, quindi chiamarlo una volta in più non ha effetti. Il ramo GroqSTTError/OSError non scrive nulla perché lì non c'è testo. **ok**
-- `tests/test_unit_voice_server.py:4895` — il test dal server controlla con caplog a livello INFO che «che ore sono» non compaia nel log. Il mutante «log.info del testo» viene ucciso. **ok**
+- gas.py:2810 — segna la risposta del seguito con CHIAVE_DETTO_A_VOCE (`self.history[-1][...] = True`).
+  - Rischio: slicing della storia (Wall of Shame) e chiave che arriva ai provider.
+  - Esito: ok. È l'accesso a un elemento, non un taglio della finestra; la chiave sta in _SEGNI_INTERNI (gas.py:1559) e viene tolta prima dei provider; blob uguale a main.
+- modules/voice/server.py:207 — regex _CHIEDE_AVANZAMENTO, quella della risposta fissa a «a che punto sei?».
+  - Rischio: riserve della #542 su questa regex perse nel merge.
+  - Esito: riserva. R-1058S-1/2 sono nello stato, ma la V-1 della verifica esterna su e2cd717b non è in nessun file (R-1104CRM-3).
+- modules/sottofondo/__init__.py:1867 — la frase detta a voce «da {minuti} minuti».
+  - Rischio: note del bot e della verifica esterna perse.
+  - Esito: riserva. Il codice produce ancora «da 1 minuti». «il 0/8/80 per cento» è in reports/stato_progetto.md:130, «1 minuti» non è in nessun file di main né dell'indice (R-1104CRM-3).
+- clients/voice/ascolto.py:88 — docstring «prima che il tasto sia pronto… il segnale ferma».
+  - Rischio: V-1 del bot #555 su 7cb18c00 persa.
+  - Esito: ok, è portata in reports/stato_progetto.md:129.
+- CLAUDE.md:30 (contesto, file del ramo) — riga della chat CRM nella regola «Comandi sul Mac».
+  - Rischio: sovrascritta da main.
+  - Esito: ok. Blob dell'indice uguale a HEAD; main non tocca CLAUDE.md dalla base.
 
-**Riserve (tutte BASSE, provate con una sonda reale)**
-- **R-1061S-1**: se `trascrizioni.log` esiste già a 644, resta 644 (verificato). `os.open` applica il modo 0o600 solo quando crea il file. Correzione proposta: `os.fchmod(fd, 0o600)` subito dopo l'apertura.
-- **R-1061S-2**: manca O_NOFOLLOW. Un symlink messo al posto del file viene seguito: ho provato a scriverci attraverso e la riga è finita nel bersaglio. Per sfruttarlo serve un attaccante con lo stesso utente, perché la cartella creata è 0700. Correzione proposta: aggiungere `os.O_NOFOLLOW` ai flag.
-- **R-1061S-3**: `mkdir(mode=0o700, exist_ok=True)` non stringe i permessi di una `.gas_voce/` che esiste già con permessi larghi. Va considerato perché la stessa cartella la usano anche ascolto.log e registra_voce.py. Correzione proposta: chmod 0700 best-effort, oppure dichiarare il limite.
+**Esito del bot sull'ultima testa di ogni PR (regola R-924CRM-1)**
+- **#542**, testa 28caba34, APPROVATO CON RISERVE, verifica-bot success (pullrequestreview-6511899848):
+  - V-1 BASSA (seconda intestazione vecchia + riga «#554 … aspetta»): l'intestazione è chiusa da questo merge; la riga #554 MANCA da togliere, è ancora in reports/stato_progetto.md:131 (R-1104CRM-1).
+  - V-2 BASSA: la parte sull'handoff decade (handoff scartato); «da 1 minuti» MANCA (R-1104CRM-3).
+  - V-3 COSMETICA: «0/8/80» c'è in reports/stato_progetto.md:130; «1 minuti» MANCA.
+- **#555**, testa 7cb18c00, APPROVATO CON RISERVE, neutral (pullrequestreview-6515690700):
+  - V-1, V-2 e V-3 BASSE: presenti in reports/stato_progetto.md:129, stesso contenuto della verifica esterna su 62d12095 (issuecomment-8040912040).
+  - V-4 COSMETICA (handoff): decade.
+- **#558** (questa PR), testa bf5f000b, APPROVATO CON RISERVE, neutral (pullrequestreview-6515681776):
+  - V-1 BASSA (conflitto): chiusa da questo merge.
+  - V-2 BASSA: MANCA. reports/lavoro_parallelo.md:29 dice ancora «va in una PR a parte».
+  - V-3 COSMETICA: MANCA. Lo stato è a 356 righe contro le circa 100 previste.
 
-**Altre verifiche**
-- `.gas_voce/` era già in .gitignore, alla riga 23, prima di questo diff.
-- Test: i 6 mirati passano; ho rilanciato voice_server + telegram_voce e il risultato è 592 passed, 0 failed.
-- Mutanti miei: 5 su 5 uccisi (acceso di default, testo nel log del server, niente rotazione, niente tetto, testo nel warning).
-- Durante la sonda ho creato `.gas_voce/` nel worktree e poi l'ho rimossa. Il worktree è pulito: restano solo i 2 file staged.
+**Riserve** (tutte BASSE; si chiudono nel commit dei report del fine-task, che tocca solo reports/, è fuori dal perimetro e quindi non chiede una nuova review)
+- **R-1104CRM-1 BASSA** — Dopo il merge, «PR aperte» dice aperte PR già mergiate:
+  - la riga del ramo voce-ascolto-affidabile (#555, reports/stato_progetto.md:129);
+  - la riga del ramo voce-v1-progetto (#542, reports/stato_progetto.md:130);
+  - «#554 … aspetta il verdetto del bot» (reports/stato_progetto.md:131): la #554 è mergiata in c22b2f40; è la metà non fatta della V-1 del bot #542;
+  - «#542: aperta su GitHub» (reports/stato_progetto.md:132): per l'API è mergiata il 2026-12-26T16:16:12Z.
 
-**Rischi esclusi**
-- Comportamento sul Mac (permessi reali di una `.gas_voce/` già creata dall'ascolto, umask di launchd): non verificabile da qui.
-- Gara tra due thread sulla rotazione: non provata. Al peggio si perde una riga.
-- Non ho verificato se i motivi di TrascrizioneIncerta possano mai contenere parlato: dal codice sono stringhe fisse, ma non li ho elencati uno per uno.
+  Correzione: togliere le righe #554 e «#542: aperta». Spostare le due righe delle chat voce fuori da «PR aperte», sotto «Su main» o in «Riserve aperte», senza perdere le loro riserve BASSE aperte. Nella riga reports/stato_progetto.md:114 aggiungere l'esito del bot sulla testa: #542 28caba34 success, #555 7cb18c00 neutral.
+- **R-1104CRM-2 BASSA** — Le azioni «dopo il merge, sul Mac» dei due handoff scartati mancano in «Da fare sul Mac» (reports/stato_progetto.md:304):
+  - #555 §0.3: pull, riavvio di com.gas.ascolto, scorciatoia SIGUSR1 in Comandi rapidi;
+  - #542 §0.3: pull, riavvio del server voce e del bot Telegram.
 
-Memoria aggiornata (riga #1061-S più una lezione su os.open/O_NOFOLLOW/fchmod), commit 04028de4 in /home/user/Gas/.claude/agents/memoria_revisore.md.
+  Ho controllato sul Mac: `git -C ~/Gas rev-parse HEAD` dà ea95cc08, coerente con reports/stato_progetto.md:115. Pull e riavvii spettano a M1, ma la voce va scritta; M1 valuti anche com.gas.sottofondo, perché la #542 cambia modules/sottofondo/__init__.py.
+- **R-1104CRM-3 BASSA** — Note tarde della #542 che non sono in nessun file:
+  - verifica esterna su e2cd717b (issuecomment-7969433399), V-1: «a che punto sei adesso?», «…ora?», «…, Gas?», «…con il compito di prima?» vanno al cervello, che non ha lo stato dei compiti; V-4 COSMETICA;
+  - bot su b8fd7406 e 28caba34, V-2/V-3: «da 1 minuti», «da 0 minuti».
 
-Stesso commit, dopo le correzioni di R-1061S-1/2/3: review #1064-S, verdetto integrale:
+  Correzione: aggiungerle alla riga della #542.
+- **R-1104CRM-4 BASSA** (fine-task) — V-2 e V-3 del bot sulla #558 non sono tracciate. Inoltre l'handoff tenuto dal ramo dichiara «Base: ea95cc08» (reports/handoff.md:37): dopo il merge la base è 18645e35 e i conteggi cambiano (diff_sessione 15→13, stato_progetto 13→15, ultimo_report 36→55). Vanno rifatti §2, §3 e diff_sessione.
+
+**Cosa NON ho verificato**
+- Codice di #542/#555 non riletto riga per riga: entra con blob identico a main, già approvato dalle review #1047-S…#1070-S e testato dalla CI su 7cb18c00, che ha lo stesso albero. Per lo stesso motivo non ho rilanciato le suite in locale.
+- Comportamento sul Mac (ascolto, SIGUSR1 da launchd, voce V1): l'unico fatto controllato sul Mac è la HEAD di ~/Gas.
+- Le decisioni dell'operatore citate: stanno nella chat, che non posso leggere.
+
+---
+Note per l'agente principale (fuori dal verdetto):
+1. **Memoria non committata.** In /home/user/Gas/.claude/agents/memoria_revisore.md ho aggiunto in coda, con lo strumento di modifica, la riga #1104-CRM e una lezione. NON l'ho messa nell'indice e NON ho lanciato scripts/commit_memoria_revisore.sh: con il merge in corso il commit `-o` o verrebbe rifiutato o chiuderebbe il merge a metà. Se vuoi la memoria nel commit di merge, fai `git add` del file PRIMA di `bash scripts/segna_review_ok.sh`: il marcatore prende lo SHA dell'indice in quel momento, che non sarà più 2ae33204… (cambia solo per il file della memoria). Altrimenti committala dopo il merge con lo script.
+2. **Numero della review.** #1104-G esiste già su un altro ramo: ho tenuto #1104-CRM e le riserve si chiamano R-1104CRM-n.
+3. **Citazioni per il gate B.** Dopo il merge la base diventa 18645e35 e il diff del ramo è fuori perimetro (CLAUDE.md + reports/). Il gate B allora non chiede il minimo di citazioni, ma verifica che ogni path:riga esista a HEAD: le citazioni sopra esistono tutte nell'indice.
+4. **Correzioni nel fine-task.** Togliere 2 righe dallo stato non invalida le citazioni (la più alta è reports/stato_progetto.md:304).
+
+### Review di merge #1105-CRM (secondo merge di main, f02bf36f)
 
 ## VERDETTO: APPROVATO CON RISERVE
 
-Review #1064-S, delta su #1061-S. Il diff staged in /tmp/claude-0/-home-user-Gas/bbb95bff-21f7-5fb1-9612-e74ec6e464ca/scratchpad/wttra coincide con dtra2.diff (sha256 9e695005…). Il delta non tocca la history, run_turn né il cap delle 10 iterazioni, e non simula output dei tool. Nessun antipattern del Wall of Shame.
+Review di merge #1105-CRM. È il merge in corso di origin/main f02bf36f (la #544, gabbia dei comandi sul Mac, fetta 2a) nel ramo `claude/nifty-galileo-3k7kbm` della PR #558. HEAD 6f086074, base 18645e35. Diff staged rispetto a HEAD: 13 file, +1598/−16, sha256 `6dfd0d1e057205f5b65184eabf2fb2f4d8deaeeae18539e1000102ce0c76e714` (`scripts/hash_diff_staged.sh`), uguale a inizio e fine review e dopo la mia riga di memoria. Main e ramo non si sono mossi durante la review (ls-remote: main f02bf36f, ramo 6f086074).
+
+**I controlli chiesti**
+
+1. `git diff --cached origin/main` tocca solo i 9 file della PR #558: `.claude/agents/memoria_revisore.md` (le sole 2 righe #1104), CLAUDE.md, reports/bacheca.md, reports/crm/decisioni.md, reports/lavoro_parallelo.md, reports/stato_progetto.md e i 3 log di sessione. Nessun file di codice.
+2. Confronto file per file fra indice, HEAD, MERGE_HEAD e base:
+   - codice, CI, perimetro, .gitignore, roadmap e proposta_comandi_mac sono il blob di MERGE_HEAD (lato ramo = base). `git diff --cached --quiet MERGE_HEAD` su gas.py, modules, scripts, tests, .github, perimetro e .gitignore dà esito OK;
+   - CLAUDE.md, bacheca, crm/decisioni e lavoro_parallelo sono il blob di HEAD (main = base);
+   - handoff, ultimo_report e diff_sessione sono il blob di HEAD (regola 3);
+   - la memoria è main più le 2 righe #1104, senza righe perse;
+   - `ls-files -u` è vuoto, il worktree è uguale all'indice (prima della mia riga di memoria), `--check` è pulito.
+3. Stato, confronto per righe (multiinsieme) e per identificativi con `git show origin/main:reports/stato_progetto.md`:
+   - le uniche righe di main che mancano nell'indice sono le tre intestazioni, il titolo del blocco #544, la riga «Requisiti…» e righe di base che il ramo aveva già cambiato nella #1104 (Su main, Sul Mac, #550, Invio C, i rami voce, #554, #542). Tutto giustificato;
+   - il blocco #544 è spostato per intero in «Riserve aperte»: il titolo ha solo 2 inserti, le righe S-1…S-7 e LEGGIMI sono identiche;
+   - «Da fare sul Mac» di main c'è tutto, compresa la riga della gabbia «installare solo dopo il merge della #560»;
+   - c'è una sola «Ultimo aggiornamento», con tutte le voci «prima:» di main e di HEAD. L'unica eccezione è «24-12 sera», sostituita da «24-12 sera, tardi» della stessa chat in be5a0bf0, cioè prima di questo merge;
+   - nessun identificativo (pullrequestreview, issuecomment, R-…, SHA) perso.
+4. Le «decisioni umane» dei log scartati della #544 sono nello stato: il merge è fatto e l'installazione dopo la #560 è in «Da fare sul Mac». Mancano invece alcune riserve del §7 (vedi R-1105CRM-2).
 
 **Elementi del diff esaminati**
-- `modules/voice/server.py:136` — chmod 0700 best-effort di `.gas_voce` subito dopo mkdir. Rischio esaminato: rompere il client di ascolto, che scrive `.gas_voce/ascolto.log`. Non lo rompe:
-  - `scripts/voce/installa.sh:153` e `scripts/voce/installa.sh:202` (contesto) fanno già `chmod 700` della stessa cartella;
-  - registra_voce.py fa lo stesso;
-  - server, ascolto e il log StandardOutPath di `scripts/voce/com.gas.ascolto.plist:24` (contesto) girano come LaunchAgent dello stesso utente, e il proprietario con 0700 conserva rwx.
-  - Un OSError viene ignorato.
-  - Il mutante «niente chmod della cartella» viene ucciso. Esito: **ok**
-- `modules/voice/server.py:150` — open con `getattr(os, "O_NOFOLLOW", 0)`. Rischio: symlink al posto del file. Nel test il symlink viene rifiutato, ELOOP finisce nell'except §9 (warning col solo nome del tipo, return False) e il bersaglio resta vuoto. Il mutante «niente O_NOFOLLOW» viene ucciso. Esito: **ok**
-- `modules/voice/server.py:153` — `os.fchmod(fd, 0o600)` prima della write. Rischio: file preesistente a 644. Il test verifica che torni 600. Il mutante «niente fchmod» viene ucciso. Il mutante «fchmod dopo la write» sopravvive, ma è equivalente: lo stato finale è lo stesso. Esito: **ok**
-- `tests/test_unit_voice_server.py:4918` — nuovo test che copre file 644→600, cartella 755→700 e symlink rifiutato col bersaglio intatto. Esito: **ok**
 
-**Riserva (BASSA)**
-- **R-1064S-1**: O_NOFOLLOW protegge solo l'ultimo componente del percorso. Se `.gas_voce` stessa fosse un symlink, mkdir con exist_ok, chmod e open lo seguirebbero. Per sfruttarlo serve un attaccante con lo stesso utente. Basta dichiararla.
+- `gas.py:7927` — riga «Gabbia Mac» del doctor, che lancia la sonda vera su macOS. Rischio esaminato: che il pull della #544 sul Mac, prima della #560, faccia dare FAIL al doctor (e quindi a stato_gas). Con il profilo non installato, `profilo_allineato` restituisce None, quindi il doctor dà WARN e non FAIL (`gas.py:7945`, `modules/gabbia/__init__.py:200`). Esito: ok. Il blob è uguale a MERGE_HEAD.
+- `modules/gabbia/__init__.py:192` — S-1, SHA-256 del profilo installato contro quello del repo. Rischio esaminato: un modulo alterato dall'unione. Il blob è uguale a f02bf36f e i 64 test della gabbia passano sull'export dell'indice (2 saltati). Esito: ok.
+- `.github/workflows/ci.yml:266` — passo «Run gabbia suite». Rischio esaminato: il passo perso o duplicato nel merge. Il blob è quello di main; l'albero di main (9f588620) è identico a quello di b1301af3, con unit-suite e handoff-check success su entrambi. Esito: ok.
+- `.claude/perimetro_review.txt:41` — `scripts/gabbia/` entra nel perimetro. Rischio esaminato: un gate indebolito. È solo un'aggiunta, arrivata da main. Esito: ok.
+- `reports/stato_progetto.md:184` — riga «Bot su 0b604d82 … V-2 BASSA … chiusa nella #560». Rischio esaminato: la V-2 del bot su b1301af3 applicata a metà. La riga dice ancora «chiusa», mentre la #560 è aperta e `reports/stato_progetto.md:187` dice la stessa cosa aperta. Esito: riserva R-1105CRM-1.
+- `reports/stato_progetto.md:343` — azioni per M1 (R-1104CRM-2). Rischio esaminato: la V-1 del bot su 6f086074 chiedeva che le azioni conoscessero la #544. La riga parla ancora solo delle #542 e #555. Esito: riserva R-1105CRM-3.
+- `reports/stato_progetto.md:130` — «PR aperte». Rischio esaminato: l'elenco non corrisponde a GitHub. Esito: riserve R-1105CRM-3 e R-1105CRM-4.
 
-**Test e mutanti**
-- «trascrizion»: 7 passati.
-- tests/test_unit_voice_server.py intera: 362 passati, 0 falliti.
-- Mutanti chiesti: 3 su 3 uccisi.
+**Riserve (tutte BASSE, nessuna blocca il commit di merge; da sistemare nel fine-task)**
 
-**Rischi esclusi**
-- Permessi e umask reali sul Mac, e un `.gas_voce` già esistente lì con un proprietario diverso: non verificabili da qui.
-- Comportamento dove O_NOFOLLOW manca (getattr restituisce 0): solo Windows, non provato.
+- **R-1105CRM-1 BASSA**: in `reports/stato_progetto.md:184` sostituire «chiusa nella #560» con «correzione nella #560, aperta: resta aperta fino al suo merge». È la seconda metà della V-2 del bot su b1301af3: il bot citava sia «Requisiti» sia questa riga.
+- **R-1105CRM-2 BASSA**: voci del §7 dell'handoff della #544 (scartato con la regola 3) che non stanno in nessun file dell'indice. Dopo il merge della #558 su main resterebbero solo nella storia git:
+  - verifica esterna su 078e3c34 (issuecomment-7963660904): V-1 BASSA (il via al merge lo dà l'operatore nella chat che mergia), V-2 e V-3 BASSE e V-4 COSMETICA, date «chiuse nella #560» ma in realtà aperte fino al suo merge;
+  - bot su 994f7575 (pullrequestreview-6466338400): V-1 BASSA (resti di una sonda interrotta), anche questa «chiusa nella #560»;
+  - limite dichiarato: `kill -9 -1` da non lanciare mentre gira un lavoro vero (vincolo della fetta 3, ripetuto anche nella raccomandazione del bot su b1301af3);
+  - il bot su 7874f794 (pullrequestreview-6512128143) non è citato. Il contenuto c'è: le sue V-1 e V-2 coincidono con le V-2 e V-3 su b1301af3.
+  Basta una riga in fondo al blocco #544.
+- **R-1105CRM-3 BASSA**: il verdetto del bot sulla testa della #558, 6f086074 (pullrequestreview-6515832634), non è citato in nessun file. Va sistemato così:
+  - la riga #558 (`reports/stato_progetto.md:130`) si ferma alla #1104: va aggiunto il secondo merge f02bf36f (#1105-CRM), con la V-1 BASSA (conflitto, chiuso da questo merge) e la V-2 COSMETICA (stato oltre le 100 righe, come la V-3 precedente);
+  - la riga per M1 (`reports/stato_progetto.md:343`) va estesa alla #544: il pull porta anche gas.py, col doctor che mostra «Gabbia Mac» in WARN finché la gabbia non viene installata dopo la #560. I riavvii elencati (bot Telegram compreso) bastano già;
+  - handoff §2 da rifare con base f02bf36f, e §3 col commit di merge.
+- **R-1105CRM-4 BASSA**: «PR aperte» elenca solo #558 e #413, ma via API (26-12, dopo le 16:49 UTC) sono aperte anche #547, #548, #556, #559, #560, #561 e #562. Non è una perdita del merge (mancano anche su main), ma la sezione si legge come elenco completo. Serve una riga «altre PR aperte di altre chat», così il riepilogo finale non sbaglia.
 
-**Memoria: NON committata, serve un tuo passo.** Ho aggiunto nel worktree, in /tmp/claude-0/-home-user-Gas/bbb95bff-21f7-5fb1-9612-e74ec6e464ca/scratchpad/wttra/.claude/agents/memoria_revisore.md, la riga #1061-S con la sua lezione, presa dal commit 04028de4, e la riga #1064-S. Il file è modificato ma non staged. Quando ho lanciato `bash scripts/commit_memoria_revisore.sh` dentro wttra, l'hook del gate di review ha bloccato il comando: il diff staged del motore è ancora senza `.claude/.review_ok`. Non ho creato io il marcatore. Dopo `bash scripts/segna_review_ok.sh` rilancia dentro wttra:
-```
-bash scripts/commit_memoria_revisore.sh
-```
-In alternativa la memoria entra nel commit della fetta. Il commit 04028de4 fatto per errore in /home/user/Gas, sul branch claude/voce-sessione-basse2, resta lì.
+Note COSMETICHE, senza sigla:
+- lo stato ha 381 righe (V-2 del bot, già nota);
+- l'anomalia «non riesco a scrivere a M1» dell'ultimo_report scartato della #544 (22-12) non è in nessun file; probabilmente è superata;
+- la mia #1104 diceva l'intestazione vecchia «contenuta per intero»: il «24-12 sera» c'è solo nella forma aggiornata «24-12 sera, tardi».
 
-Commit 70c71b8d (`modules/voice/server.py`, test): review #1065-S, verdetto integrale:
+**Rischi esplicitamente esclusi (non verificati)**
+
+- Stato reale del Mac (commit, servizi): il classificatore della modalità automatica ha negato la sola lettura di `git log -1` sul Mac. Che il Mac sia «ancora a ea95cc08» resta un'affermazione dello stato, non provata.
+- Il comportamento di Seatbelt, sudo e dscl su macOS: qui c'è Linux. Il codice della #544 non l'ho rivisto da capo (review #1071…#1085 e bot su b1301af3). Ho controllato che sia arrivato identico e che non interagisca con i file del ramo, che sono solo documenti.
+- Suite del kernel e altre suite non rilanciate: il codice è byte per byte quello di f02bf36f/b1301af3, con unit-suite success. Ho rilanciato solo i test della gabbia.
+- La CI sul commit di merge non esiste ancora.
+
+---
+
+Note per chi committa:
+- Memoria: ho aggiunto in coda a `/home/user/Gas/.claude/agents/memoria_revisore.md` la riga contatore `#1105-CRM — 2026-12-26 — APPROVATO CON RISERVE — …` e due lezioni datate (la recidiva «cerca con grep la frase citata dal bot in tutto il file» e «PR aperte da confrontare con pulls?state=open»). Le righe sono SOLO nel worktree, NON nell'indice: lo sha256 dello staged è rimasto 6dfd0d1e…, e il marcatore si può generare con `bash scripts/segna_review_ok.sh`. NON ho lanciato `commit_memoria_revisore.sh` perché c'è un merge in corso: la memoria va committata da te dopo il commit di merge.
+- Numero: `#1105-G` esiste già su altri rami (mac-gabbia-fetta2b/3/4). Il suffisso -CRM evita la collisione.
+
+### Review di merge #1106-CRM (terzo merge di main, 11b29f8c)
 
 ## VERDETTO: APPROVATO CON RISERVE
 
-Review #1065-S (PR #556, worktree /tmp/claude-0/-home-user-Gas/bbb95bff-21f7-5fb1-9612-e74ec6e464ca/scratchpad/wttra). Il diff staged è identico a dtra3.diff: 3 file, +98/−41, sopra 08bdaf9f. La V-1 MEDIA del bot è chiusa. Il delta non tocca history, run_turn, cap delle iterazioni né il gate. Nessun antipattern del Wall of Shame.
+Review di merge #1106-CRM (PR #558, ramo claude/nifty-galileo-3k7kbm). Merge in corso di origin/main 11b29f8c (#556) sopra HEAD 1c2d3625, base comune f02bf36f. Diff staged rispetto a HEAD: 6 file, +287/−7. sha256 `414828912d904bd1600df877f05253d81d58718eaa8468443d621562d9baa236` (scripts/hash_diff_staged.sh), uguale all'inizio della review, alla fine e dopo aver scritto la riga di memoria.
+
+Prima ho letto CLAUDE.md §5, reports/stato_progetto.md (le sezioni «Su main», «PR aperte», «Riserve aperte», «Da fare sul Mac») e la mia memoria (#1072-S, #1104-CRM, #1105-CRM). Wall of Shame: nessuno slicing della history, nessuna simulazione dell'output dei tool. Il codice che entra è quello di main, già revisionato con #1061-S…#1072-S.
+
+**Verifiche meccaniche**
+- `git diff --cached origin/main`: solo i 9 file della PR (CLAUDE.md, bacheca, crm/decisioni, lavoro_parallelo, i 3 log, stato, memoria). Nessun file di codice.
+- server.py, conftest, test_unit_voice_server e LEGGIMI sono i blob di MERGE_HEAD. CLAUDE.md, bacheca, decisioni e lavoro_parallelo sono quelli di HEAD (su questi file main = base, quindi non è una modifica nuova). I 3 log sono quelli di HEAD.
+- `ls-files -u` vuoto, worktree = indice, `--check` pulito, nessun marcatore di conflitto.
+- CI su 11b29f8c, il cui albero del codice è identico all'indice: unit-suite e handoff-check success.
+- Memoria: le righe indice−HEAD coincidono esattamente con quelle base→main (#1061-S…#1072-S). L'indice è main più le 5 righe #1104/#1105 in coda: nessuna riga persa.
+- Stato: le uniche righe nuove di main sono la #556 e le due intestazioni rinominate di #555/#542 (i loro corpi ci sono). Nessuna riga del ramo è tolta dal merge. Il controllo degli identificativi dà 0 persi: «#1090» stava solo nella riga #554 «aspetta», tolta già in #1104. C'è una sola «Ultimo aggiornamento».
+- La riga #556 di main è contenuta per intero in «Riserve aperte». L'esito del bot su 7d12552c (pullrequestreview-6515905557, V-1…V-4) è riportato fedelmente: l'ho confrontato con l'API.
+- «PR aperte» corrisponde a `gh api pulls?state=open`: #558, #547, #548, #559, #560, #561, #562, #413.
 
 **Elementi del diff esaminati**
-- `modules/voice/server.py:123` — `percorso_trascrizioni()` restituisce `Path.home() / ".gas_trascrizioni/trascrizioni.log"`. Sul Mac la root è ~/Gas e il file sta in ~/.gas_trascrizioni, cioè accanto alla root e non dentro. Il server voce gira come LaunchAgent dell'utente, quindi HOME è quello dell'operatore. Esito: **ok**
-- `modules/voice/server.py:145` — guardia `percorso.resolve().is_relative_to(Path(root).resolve())`, controllata prima di mkdir. Ho provato con una sonda:
-  - ~/.gas_trascrizioni come symlink verso una cartella dentro la root → False, nella root non viene scritto nulla;
-  - HOME come symlink alla root → False.
-  - I mutanti «sotto la root» (con e senza guardia) e «senza guardia» vengono uccisi.
-  - Esito: **riserva** R-1065S-1, sotto.
-- `tests/test_unit_voice_server.py` — il test `test_trascrizioni_fuori_dalla_cartella_di_gas` crea il kernel con GasKernel.__new__ impostando solo root. Funziona perché `gas.py:3019` (contesto) nega per confinamento prima di arrivare alla denylist, e restituisce None senza toccare altri attributi. Esito: **ok**
-
-**Altri percorsi verso $HOME (contesto, file non toccati)**
-- read_file, leggi_righe, elenca_cartella, cerca_testo e conta_file passano tutti dallo stesso controllo, `gas.py:3657` (_risolvi_lettura → _safe_path).
-- Le visite di cartella non seguono i symlink: `gas.py:3791` usa `is_dir(follow_symlinks=False)`.
-- run_command ha `SHELL_ALLOWLIST` vuota (`gas.py:3150`, non offerto al modello), e comunque `gas.py:3230` passa ogni argomento, dopo expanduser, da _safe_path.
-- ricorda legge solo i DB della memoria.
-- Nessun glob, rglob o Path.home negli strumenti esposti al modello.
+- `modules/voice/server.py:139`: `scrivi_trascrizione`, blob di main. Rischi: errore propagato (§9) e parlato nel log. Tutto il corpo sta in try/except, il warning porta solo il nome del tipo di eccezione, si scrive solo fuori dalla root. Esito: ok.
+- `modules/voice/server.py:2139`: chiamata dall'esito ok/vuota in `_do_stt`. Rischio: un cambio di flusso nel merge. Il file è identico a main e il flusso di `_do_stt` non cambia. Esito: ok (il test con X-Gas-Seguito che manca è la V-3 del bot, tracciata).
+- `tests/conftest.py:47`: delenv di GAS_VOCE_LOG_TRASCRIZIONE nell'autouse. Rischio: suite che scrivono nel file vero. Sull'export dell'indice, con la variabile esportata e una HOME finta, 19 test delle trascrizioni passano e nessun file viene scritto. Esito: ok.
+- `scripts/voce/LEGGIMI.md:214`: dice dove sta il file e come cancellarlo. Esito: ok (la frase «l'audio non si salva mai» detta in assoluto è COSMETICA, tracciata).
+- Contesto: `reports/stato_progetto.md:166` (riga #556 in «Riserve aperte») corretta; `reports/stato_progetto.md:117` e `reports/stato_progetto.md:347` stantie (R-1106CRM-2).
 
 **Riserve**
-- **R-1065S-1 BASSA**: il mutante «guardia senza resolve()» sopravvive, 16 test su 16 verdi. Manca un test col symlink ~/.gas_trascrizioni → dentro la root. Il codice è giusto, il test no.
-- **R-1065S-2 COSMETICA**: con root None la guardia salta. I tre chiamanti passano sempre kernel.root, quindi oggi non succede.
-
-**Test**: «trascrizion» 16 su 16; tests/test_unit_voice_server.py intera 371 passati, 0 falliti. Mutanti eseguiti su copie temporanee in cartelle mktemp, poi cancellate; il worktree non è stato toccato.
-
-**Rischi esclusi**
-- HOME reale del LaunchAgent e permessi sul Mac: non verificabili da qui.
-- Gara tra il controllo della guardia e un symlink piantato dopo (TOCTOU): richiede lo stesso utente, quindi non provata.
-- Lettura del file da parte di altri processi locali dell'utente fuori da Gas: fuori dal modello di minaccia.
-
-Memoria aggiornata e committata dentro wttra: riga #1065-S più una lezione, commit fb5efea1. Questa volta il commit è passato. Restano staged i 3 file della fetta, che non ho toccato.
-
-Commit beefc24c (`modules/voice/server.py`, test, LEGGIMI): review #1068-S, verdetto integrale:
-
-## VERDETTO: APPROVATO CON RISERVE
-
-Review #1068-S (PR #556, worktree /tmp/claude-0/-home-user-Gas/bbb95bff-21f7-5fb1-9612-e74ec6e464ca/scratchpad/wttra). Il diff staged è identico a dtra4.diff: 4 file, +53/−4, sopra 3c5b58b0. Il diff non tocca history, run_turn, cap delle iterazioni né gate, e non simula output dei tool.
-
-**Elementi del diff esaminati**
-- `modules/voice/server.py:165` — i caratteri non stampabili diventano spazi, prima della join e del tetto. Rischio: perdere accenti o caratteri tipografici. Ho provato `isprintable()`: tiene àèé, ÀÉ, «», “”, €, ñ, ß ed emoji. Trasforma in spazio solo NBSP e U+200B, il che è innocuo. Il mutante «niente sanificazione» viene ucciso. Esito: **ok**
-- `modules/voice/server.py:173` — aggiunto O_NONBLOCK ai flag. Su un file regolare Linux e macOS lo ignorano in scrittura, quindi nessun cambio. Su un FIFO senza lettore l'apertura dà ENXIO → OSError → False. Il mutante «niente O_NONBLOCK» viene ucciso, perché il test fa scadere il thread. Esito: **ok**
-- `modules/voice/server.py:176` — controllo fstat S_ISREG. Ho provato con una sonda un FIFO con un lettore aperto: il controllo rifiuta (False) e il lettore non riceve nulla. Il mutante «niente S_ISREG» però sopravvive (vedi R-1068S-1). Esito: **riserva**
-- `tests/test_unit_voice_server.py:4989` — test FIFO e caratteri di controllo, più `tests/test_unit_voice_server.py:5011`, test dal server con HOME dentro la root. Esito: **ok**
-- `scripts/voce/LEGGIMI.md:196` e la lista delle variabili d'ambiente in `modules/voice/server.py:48` — dicono che spegnere l'interruttore non cancella il file e danno `rm -r ~/.gas_trascrizioni`, coerente col codice. Esito: **ok**
-
-**Riserve**
-- **R-1068S-1 BASSA**: il mutante «niente S_ISREG» sopravvive, 18 test su 18 verdi. Il test FIFO non ha un lettore, quindi l'apertura fallisce prima di arrivare al controllo. Basterebbe aprire il FIFO in lettura (`O_RDONLY|O_NONBLOCK`) prima della chiamata e verificare False e lettura vuota.
-- **COSMETICA**: `import stat as _stat` dentro la funzione invece che in testa al modulo.
-
-**Test e mutanti**: «trascrizion» 18 su 18. Mutanti eseguiti su copie mktemp poi cancellate, mai nel worktree. Non ho rilanciato l'intera tests/test_unit_voice_server.py: questo giro tocca solo la funzione e due test nuovi, e l'ultimo giro completo (#1065-S) aveva dato 371/0.
+- **R-1106CRM-1 BASSA**: la decisione 2 del §0 della #556, che il merge scarta, non è in nessuna voce di «Da fare sul Mac». È questa: dopo il pull, `GAS_VOCE_LOG_TRASCRIZIONE=1` nel `.env` (scelta dell'operatore), riavvio del server voce, e l'avviso che il parlato resta in `~/.gas_trascrizioni` finché non si lancia `rm -r ~/.gas_trascrizioni`. Lo chiedono anche la raccomandazione del bot su 7d12552c e la V-3 della verifica su 2ca7af42. Oggi è citato solo nella riga delle riserve.
+- **R-1106CRM-2 BASSA (sonda sul Mac, in sola lettura)**: `~/Gas` è a **f02bf36f** dal 27-12 alle 00:32:41 UTC (reflog: pull --ff-only). Server voce, ascolto e Telegram sono stati riavviati tra 00:32:41 e 00:32:43 UTC (`ps -o lstart`). Lo stato dice ancora «ea95cc08» in `reports/stato_progetto.md:117` e nella voce per M1 di `reports/stato_progetto.md:347`, che chiede un pull e dei riavvii già fatti. Manca invece il pull della #556 (mergiata 40 secondi dopo) con il riavvio del server voce. La scorciatoia SIGUSR1 non l'ho verificata.
+- **R-1106CRM-3 COSMETICA**: dal §7 della #556 scartato non sono nello stato R-1065S-2, le V-4/V-5 della verifica su 2ca7af42 (hard link nella root, frase del LEGGIMI) e «non verificato sul Mac». La riga #558 dice ancora «main unito due volte»: mancano il terzo merge (11b29f8c, #1106-CRM) e il bot su 1c2d3625 (pullrequestreview-6515934119: V-1 COSMETICA, ordine delle fette nell'handoff; V-2 COSMETICA, stato di 383 righe).
 
 **Rischi esclusi**
-- Comportamento reale su macOS: verificato solo su Linux. O_NONBLOCK sui file regolari e ENXIO sul FIFO senza lettore sono POSIX, ma non li ho provati sul Mac.
-- Device node al posto del file: crearlo richiede privilegi, quindi non provato.
+- Suite completa di test_unit_voice_server non rieseguita: dopo 300 s il timeout l'ha interrotta nel container. Copertura: albero del codice identico a 11b29f8c, che ha unit-suite success, più il sottoinsieme delle trascrizioni rieseguito.
+- Comportamento reale delle trascrizioni sul Mac (umask, HOME sotto launchd) non verificato: la #556 non è ancora sul Mac.
+- Contenuto di CLAUDE.md, decisioni e lavoro_parallelo non riesaminato: è uguale a HEAD, già revisionato in #1104-CRM e #1105-CRM.
 
-Memoria aggiornata e committata dentro wttra: riga #1068-S più una lezione, commit 63dda322. I 4 file della fetta restano staged e non li ho toccati.
+**Memoria**: ho aggiunto le righe #1106-CRM (contatore) e una lezione in coda a /home/user/Gas/.claude/agents/memoria_revisore.md, solo nel worktree, **fuori dall'indice**: `git diff --stat` mostra +2 righe e lo sha256 dello staged non cambia. Non ho lanciato commit_memoria_revisore.sh perché il merge è in corso. Chiudi il merge con `git commit` senza `-a` e senza `git add` della memoria, altrimenti lo staged cambia e il marcatore non torna. Committala dopo con `bash scripts/commit_memoria_revisore.sh`.
 
-Commit d858850f (`tests/conftest.py`, test, LEGGIMI): review #1071-S, verdetto integrale:
-
-## VERDETTO: APPROVATO
-
-Review #1071-S (PR #556, worktree /tmp/claude-0/-home-user-Gas/bbb95bff-21f7-5fb1-9612-e74ec6e464ca/scratchpad/wttra). Il diff staged è identico a dtra5.diff: 4 file, +17/−4, sopra fa6743de. La V-1 MEDIA della verifica esterna su 5b74d462 è chiusa, e ho provato che il rischio era reale. Il diff non tocca il motore runtime: nessun effetto su history, run_turn o guardrail.
-
-**Elementi del diff esaminati**
-- `tests/conftest.py:47` — `monkeypatch.delenv("GAS_VOCE_LOG_TRASCRIZIONE")` nell'autouse `_tetto_voce_isolato`. Il conftest è quello della radice dei test, quindi vale per tutte le suite. Rischio: che un `.env` riaccenda la variabile durante un test. Non succede: `tests/conftest.py:11` (contesto) imposta già `GAS_NO_DOTENV=1`, che spegne sia `_carica_dotenv` sia `_carica_env` del server voce (`modules/voice/server.py:2163`, contesto). Esito: **ok**
-- `tests/test_unit_voice_server.py:5021` — il nuovo test verifica che la variabile non ci sia dentro i test. Il mutante «togli il delenv», eseguito su un export separato, lo fa diventare rosso. Esito: **ok**
-- Ordine delle fixture: gli autouse si istanziano prima del corpo del test. Gli 11 test delle trascrizioni (da `tests/test_unit_voice_server.py:4873` a `tests/test_unit_voice_server.py:5011`) chiamano tutti `monkeypatch.setenv("GAS_VOCE_LOG_TRASCRIZIONE", …)` nel proprio corpo, quindi dopo il delenv. Fa eccezione `test_trascrizioni_spente_di_default`, che si appoggia apposta allo spegnimento. La fixture `casa` cambia solo HOME. Esito: **ok**
-- `scripts/voce/LEGGIMI.md:215` — «Nessun audio delle richieste viene salvato» più il rimando all'interruttore, coerente col codice. Esito: **ok**
-
-**Prova richiesta**: export dell'indice (`git checkout-index`) in una cartella temporanea, con HOME finta, `GAS_VOCE_LOG_TRASCRIZIONE=1` esportata e in più un `.env` che la accende.
-- tests/test_unit_voice_server.py + tests/test_unit_telegram_voce.py: 605 passati, 0 falliti.
-- Nella HOME finta non è stato scritto nessun trascrizioni.log; ci sono solo .config e .local.
-
-**Mutante «togli il delenv»**, sullo stesso tipo di export: 1 test rosso (quello nuovo) e 57 righe di frasi di prova scritte in `~/.gas_trascrizioni/trascrizioni.log` della HOME finta. Senza la correzione il file vero dell'operatore si sarebbe davvero riempito: mutante ucciso. Export cancellato, worktree mai toccato.
-
-**Rischi esclusi**
-- Suite fuori da tests/ (non ce ne sono di note) o test lanciati con un conftest diverso: non verificato.
-- Esecuzione reale sul Mac con lo `~/.zshrc` dell'operatore: non riproducibile qui. La prova l'ho fatta simulando l'export in ambiente.
-
-Nessuna riserva nuova. Restano tracciate R-1068S-1 BASSA e le COSMETICHE nella riga di reports/stato_progetto.md.
-
-Memoria committata dentro wttra (nessun merge in corso): riga #1071-S più una lezione, commit 8505f2f4. I 4 file della fetta restano staged e non li ho toccati.
-
-Merge fa6743de (main con #554, codice CRM): review di merge #1070-S (una per #542, #555, #556), verdetto integrale:
-
-## VERDETTO: APPROVATO
-
-Review #1070-S: merge staged di origin/main c22b2f40 (#554, invio del CRM) in tre rami voce. Base comune 2fa5eee3. Gli head sono: wttra (#556) 5b74d462, wtasc (#555) 62d12095, wtv1 (#542) 117305f1. In tutti e tre i worktree `git ls-files -u` è vuoto e non ci sono marcatori di conflitto.
-
-**Cosa arriva da main e con cosa si tocca (1)**
-- Dalla base, main cambia solo questi file: .gitignore, modules/crm/*, tests/test_unit_crm.py, reports/crm/*, report e memoria. Non tocca gas.py, modules/voice, clients, brains né i test della voce. I rami non toccano modules/crm. Quindi i file modificati dalle due parti non si sovrappongono.
-- In tutti e tre i worktree il codice CRM nell'indice (`__main__`, invio, messaggi, motore, store), il suo test e reports/crm/* sono blob identici a MERGE_HEAD.
-- `.gitignore` aggiunge solo `.gas_crm_invio*`. Le voci `.gas_voce/`, `.gas_voce_buongiorno*` e `.gas_voce_uso.json*` restano intatte. Le trascrizioni di #556 vanno in `~/.gas_trascrizioni/`, fuori dal repo.
-- `messaggi.componi` cambia firma (si aggiunge `modello_di`), ma l'unico chiamante è modules/crm/motore.py, che arriva anch'esso da main. In gas.py c'è solo un `_componi` locale, non collegato. gas.py importa dal CRM solo `percorso_db`, `CRMStore`, `ErroreCRM`, `identita_clienti` e `agente`, e nessuno di questi viene tolto.
-
-**Citazioni per worktree**
-
-wtv1 (#542):
-- gas.py:1603 — `e_si_al_via`, che riconosce il «sì» al «Vado?». Rischio esaminato: un helper condiviso modificato da main. Main non tocca gas.py, kernel 1453/0 — ok.
-- gas.py:2787 — `annulla_via`, che azzera lo stato del via. Rischio esaminato: un'interazione con i tool CRM del kernel. Nessuna (righe 2201-2208 invariate rispetto a HEAD) — ok.
-- modules/voice/server.py:217 — `chiede_avanzamento`. Rischio esaminato: il server cambiato dal merge. Il file è uguale a HEAD — ok.
-- modules/voice/server.py:487 — `testo_tts_col_vado`. Rischio esaminato: lo stesso. voice_server + crm 701 passati — ok.
-
-wttra (#556):
-- modules/voice/server.py:127 — `percorso_trascrizioni`, in `~/.gas_trascrizioni`. Rischio esaminato: il .gitignore di main che riguarda `.gas_voce` o le trascrizioni. Il percorso è fuori dal repo e le voci `.gas_voce` sono intatte — ok.
-- modules/voice/server.py:139 — `scrivi_trascrizione`, chiamata alle righe 1900, 1913 e 1935. Rischio esaminato: il server cambiato dal merge. Il file è uguale a HEAD, 689 passati — ok.
-
-wtasc (#555):
-- clients/voice/ascolto.py:259 — `MUTO_ATTESA_MAX_S`. Rischio esaminato: un'interazione col CRM. Nessuna, il client non importa nulla dal CRM — ok.
-- clients/voice/ascolto.py:801 — `_motivo_perso`. Rischio esaminato: il file cambiato dal merge. Il file è uguale a HEAD, voce_ascolto + crm 775 passati — ok.
-
-**Report risolti (2)**
-- Stato: l'indice è uguale a main più la riga del proprio ramo. In wtv1 c'è in più la riga «Priorità V1-V5», che sta in HEAD e non in base né in main. Non si perde nessuna riga di HEAD né di main. Le 4 righe di base che mancano le ha tolte main stesso.
-- Memoria e bacheca: nessuna riga persa né da HEAD né da main.
-- Log di sessione (handoff, ultimo_report, diff_sessione): uguali a HEAD, come deciso.
-
-**Test**, sull'export dell'indice (checkout-index), uno dopo l'altro:
-- wtv1: test_unit_kernel 1453 PASS, 0 FAIL; voice_server + crm 701 passati.
-- wttra: voice_server + crm 689 passati.
-- wtasc: voce_ascolto + crm 775 passati.
-
-**Cosa non ho verificato**: il comportamento sul Mac (LaunchAgent della voce e invio reale del CRM con WhatsApp) e la CI a merge concluso. Il primo non è riproducibile qui; la seconda arriva solo dopo il commit. Non ho rifatto la review del contenuto di #554, che ha avuto già la sua review su main: ho controllato solo che arrivi identico.
-
-**Memoria**: riga `#1070-S` aggiunta in coda a /tmp/claude-0/-home-user-Gas/bbb95bff-21f7-5fb1-9612-e74ec6e464ca/scratchpad/wtasc/.claude/agents/memoria_revisore.md. Non è in staging (lo stato è MM) e non ho committato nulla. Nessuna lezione nuova.
-
-Gli export usati per i test sono in /tmp/claude-0/-home-user-Gas/bbb95bff-21f7-5fb1-9612-e74ec6e464ca/scratchpad/exp1070_wtv1, /tmp/claude-0/-home-user-Gas/bbb95bff-21f7-5fb1-9612-e74ec6e464ca/scratchpad/exp1070_wttra e /tmp/claude-0/-home-user-Gas/bbb95bff-21f7-5fb1-9612-e74ec6e464ca/scratchpad/exp1070_wtasc.
-
-Merge 89f0b72 (main con #542, #555, #544; conflitto in tests/test_unit_voice_server.py): review di merge #1072-S, verdetto integrale:
-
-## VERDETTO: APPROVATO
-
-Review #1072-S: è la review di merge della PR #556. Ho controllato il merge staged di origin/main f02bf36 (che porta #542 V1, #555 ascolto e tasto, #544 gabbia) su 8911191b, nel worktree wttra. Lo sha256 del diff staged, misurato con scripts/hash_diff_staged.sh, è dbd30f81…6ea3. Nell'indice non ci sono marcatori di conflitto. Il tuo avviso su `openai` l'ho visto: i test li ho lanciati dopo, e la raccolta non ha dato nessun errore.
-
-**Elementi del diff esaminati**
-- `tests/test_unit_voice_server.py:4877` — è la fixture `casa` della #556, cioè la HOME finta fuori dalla root, nel blocco delle trascrizioni. Il rischio era che il conflitto risolto a mano perdesse o duplicasse dei test, o che la fixture si scontrasse con quelle della V1. Ho confrontato le funzioni a livello di modulo: 189 nella base, 202 nel ramo, 207 in main. L'indice ne ha 220, cioè esattamente l'unione: nessun test perso, nessun nome doppio (l'unico nome ripetuto, `codice =`, sta dentro due script incorporati ed era già così nella base). `casa` è definita una sola volta. `_compito_in_corso` (`tests/test_unit_voice_server.py:5053`, dalla V1) ha un nome diverso e non si sovrappone a `_compito_finito` (`tests/test_unit_voice_server.py:1736`). Esito: ok.
-- `modules/voice/server.py:139` — è `scrivi_trascrizione`, chiamata da `_do_stt` (`modules/voice/server.py:2076`). Il rischio era che il merge automatico mescolasse le funzioni delle trascrizioni col codice V1. Ho confrontato due differenze: quella tra la base e HEAD su server.py, e quella tra main e l'indice sullo stesso file. Sono identiche riga per riga, quindi rispetto a main l'indice aggiunge solo le 84 righe della #556. La V1 della #542 non tocca `_do_stt`: le sue risposte fisse («a che punto sei?», `RISPOSTA_VIA_SEGUITO`, vedi `modules/voice/server.py:1470`) arrivano dopo la trascrizione, e quindi anche quelle richieste finiscono nel file quando è acceso, come prevede il disegno. Esito: ok.
-- `tests/conftest.py:47` — contesto, file non toccato dal merge: il delenv di `GAS_VOCE_LOG_TRASCRIZIONE` nell'autouse è ancora lì. Prova sull'export con la variabile esportata e una HOME finta: 108 test (filtro trascri, v1, avanzamento, vado) verdi e nessun file scritto nella HOME. Esito: ok.
-- `scripts/voce/LEGGIMI.md:185` — sezione del tasto (dalla #555), seguita dalla sezione Privacy, che contiene sia il punto «Trascrizioni su disco» sia la nota «Il testo trascritto si salva solo se accendi…». Nessun doppione, l'ordine è coerente. Esito: ok.
-- Tutto il resto (gas.py, clients/, modules/gabbia, modules/sottofondo, tests/test_unit_kernel.py, tests/test_unit_voce_ascolto.py, tests/test_unit_gabbia.py, .github/workflows/ci.yml, .gitignore) è identico al blob di main: nessuna differenza tra l'indice e MERGE_HEAD. Le righe della memoria e dello stato sono l'unione delle due parti: 0 righe perse da HEAD e 0 da main.
-
-**Test sull'export dell'indice** (git checkout-index in una cartella temporanea, HOME finta, GAS_NO_DOTENV=1; il worktree non l'ho toccato)
-- py_compile su gas.py, server.py e ascolto.py: ok.
-- voice_server + telegram_voce + voce_ascolto: 1094 passati, 0 falliti.
-- kernel: 1453 PASS, 0 FAIL.
-- gabbia: 64 passati, 2 saltati.
-
-**Note (non bloccanti)**
-- R-1072S-1 COSMETICA: in `reports/stato_progetto.md:151` e `reports/stato_progetto.md:152` le voci arrivate da main dicono ancora «ramo `claude/voce-ascolto-affidabile`» e «ramo `claude/voce-v1-progetto`», ma quelle PR sono mergiate (#555 e #542). La riga 152 ha anche uno spazio in fondo, già presente in main. Tocca a te quando aggiorni i report.
-
-**Cosa non ho verificato**
-- Non ho rifatto mutanti sulle trascrizioni. Il merge non cambia una riga della #556 rispetto al ramo già revisionato (#1061-S…#1071-S, mutante del conftest ucciso in #1071-S), quindi il valore aggiunto sarebbe stato nullo.
-- Il comportamento sul Mac (tasto SIGUSR1 e trascrizioni vere di Groq) non l'ho provato: dal container non si può riprodurre.
-- La suite CRM non l'ho rilanciata: il merge non la tocca.
-
-**Riga per la memoria** (non l'ho scritta: il merge è in corso, la aggiungi tu)
-```
-#1072-S — 2026-12-26 — APPROVATO — merge staged di origin/main f02bf36 (#542 V1, #555 ascolto/tasto, #544 gabbia) in claude/voce-trascrizioni-locali su 8911191b (#556), sha256 dbd30f81 (scripts/hash_diff_staged.sh): test_unit_voice_server = unione esatta (base 189, ramo 202, main 207, indice 220, nessun doppione; casa e _compito_in_corso distinti); server.py: delta indice−main identico riga per riga a delta ramo−base (+84, solo trascrizioni; V1 non tocca _do_stt); gas.py, clients, gabbia, sottofondo, test kernel/ascolto/gabbia, ci.yml, .gitignore = blob di main; memoria e stato senza righe perse; delenv nel conftest presente. Su export dell'indice: voice_server+telegram_voce+voce_ascolto 1094/0, kernel 1453/0, gabbia 64 (2 skip); con GAS_VOCE_LOG_TRASCRIZIONE esportata nessun file nella HOME finta. R-1072S-1 COSMETICA: stato_progetto.md:151-152 chiama ancora «ramo» la #555 e la #542 già mergiate (spazio in fondo alla 152, da main). Nessuna lezione nuova.
-```
+Per il riepilogo all'operatore: il Mac è già a f02bf36f con i riavvii fatti (vedi R-1106CRM-2), ma manca ancora il pull della #556 con il riavvio del server voce.
 
 ## §5 DELTA TEST DEL MOTORE
 
-- Dopo il merge 89f0b72 (main con #542, #555, #544): voice_server + telegram_voce + voce_ascolto 1094 passed; voice_server da solo 374 passed (19 «trascrizion») dopo d858850f.
-- `tests/test_unit_voice_server.py`: 373 passed dopo beefc24c (18 test «trascrizion»); 371 prima; voice_server + telegram_voce 602 passed dopo 70c71b8d; prima 362 passed; voice_server + telegram_voce 592 passed prima delle correzioni di #1064-S.
-- Dopo d858850f (prova del revisore #1071-S su export dell'indice, HOME finta, variabile accesa e `.env` che la accende): voice_server + telegram_voce 605 passed, nessun file di trascrizioni scritto; mutante «togli il delenv» ucciso.
-- Mutanti del revisore: #1061-S 5 su 5, #1064-S 3 su 3, #1071-S 1 su 1.
+- Nessuna modifica del ramo CRM al motore né ai test: rispetto a main `gas.py`, `brains/`, `modules/`, `tests/` sono identici. Il merge porta da main codice e test della voce (#542, #555), già verdi sulla CI della testa 7cb18c00 della #555 (stesso albero di 18645e35), codice e test della gabbia (#544), verdi sulla CI della sua testa b1301af3, e delle trascrizioni (#556), verdi sulla CI della sua testa 7d12552c.
 
 ## §6 STATO CI
 
-Su 08bdaf9f: handoff-check success; verifica-bot failure (BOCCIATO: V-1 MEDIA, file delle trascrizioni leggibile dagli strumenti di Gas) → 70c71b8d. Sul nuovo head la CI riparte col push di fine-task. Su 3c5b58b0: unit-suite, handoff-check, verifica-bot success (bot APPROVATO CON RISERVE, solo BASSA/COSMETICA); verifica esterna (https://github.com/Gasss23/Gas/pull/556#issuecomment-8040288472) APPROVATO CON RISERVE, nessuna ALTA/MEDIA; le loro note chiuse in beefc24c. Poi main è avanzato con la #554 (codice CRM): merge fa6743de con review di merge #1070-S APPROVATO. Verifica esterna su 5b74d462 (https://github.com/Gasss23/Gas/pull/556#issuecomment-8041284674): APPROVATO CON RISERVE con V-1 MEDIA (le suite potevano scrivere nel file vero con la variabile accesa nella shell), chiusa in d858850f (review #1071-S APPROVATO). Sul nuovo head la CI riparte col push di fine-task. Su 2ca7af42: unit-suite e handoff-check success, verifica-bot neutral (APPROVATO CON RISERVE, solo BASSE); verifica esterna (https://github.com/Gasss23/Gas/pull/556#issuecomment-8042501416) APPROVATO CON RISERVE, nessuna ALTA/MEDIA. Su 8911191b (merge di M1): CI verde, bot neutral con solo BASSE. Poi main è avanzato con #542, #555, #544: merge 89f0b72 con review #1072-S APPROVATO; sul nuovo head la CI riparte col push.
+Run sul branch alla scrittura (`gh api actions/runs?branch=claude/nifty-galileo-3k7kbm`, le ultime 3):
+
+```
+51980099139 verifica-bot 1c2d3625 completed success
+51980097145 CI 1c2d3625 completed success
+51977575453 verifica-bot 6f086074 completed success
+```
+
+Check-runs su 1c2d3625 (testa precedente della #558, fine-task dopo il secondo merge di main): `unit-suite` success, `handoff-check` success, `verifica-bot` neutral (PR sulla macchina del bot: decide l'operatore, che ha detto «mergia se verde»; verdetto APPROVATO CON RISERVE, due COSMETICHE). Su 6f086074, bf5f000b, 0404da81 e be5a0bf0: `unit-suite`, `handoff-check` success, `verifica-bot` neutral.
+
+Mappatura dei commit: i fine-task fino a 1c2d3625 testati come sopra (i primi due merge di main e le memorie #1104/#1105 sono dentro 6f086074 e 1c2d3625); il terzo merge (e35dc3b4), la memoria #1106 e il commit di fine-task che contiene questo handoff non hanno ancora una run alla scrittura (partono col push). L'albero del codice di main 11b29f8c è uguale a quello dell'indice del merge, verde su `unit-suite` e `handoff-check`.
 
 ## §7 RISERVE APERTE
 
-- R-1064S-1 BASSA: una `.gas_voce` che fosse essa stessa un symlink verrebbe seguita (serve un attaccante con lo stesso utente).
-- Non verificato sul Mac (permessi e umask reali).
-- R-1065S-1 BASSA: manca il test del symlink ~/.gas_trascrizioni → dentro la root (il codice lo gestisce).
-- R-1065S-2 COSMETICA: con root None la guardia salta (i chiamanti passano sempre kernel.root).
-- Verifica esterna su 2ca7af42: V-2 BASSA (nessun test dell'esito «ok» con X-Gas-Seguito), V-4/V-5 COSMETICHE (frase del LEGGIMI, riga dello stato, hard link dentro la root non visto dalla guardia: serve lo stesso utente).
-- R-1072S-1 COSMETICA: righe dello stato che chiamavano «ramo» #555 e #542 già mergiate (corretta in questo commit).
-- R-1068S-1 BASSA: il controllo «solo file regolare» non ha un test col lettore del FIFO aperto.
-- COSMETICHE: ordine del codice nel modulo, `import stat` nella funzione, copia .1 a 644 se il file esisteva già largo.
+- #557, bot (pullrequestreview-6499873121) e verifica esterna (https://github.com/Gasss23/Gas/pull/557#issuecomment-8042982123): V-1 BASSA (prima riga dello script fuori dal blocco degli errori «sicuri»; in pratica non capita; direzione sicura), V-2/V-3 COSMETICHE; tracciate in `reports/stato_progetto.md`.
+- R-1100CRM-1/2 COSMETICHE, tracciate.
+- V-1 BASSA della #550 (CLAUDE.md §3 non allineato alla regola 6): si chiude con il merge di questa PR.
+- Bot sulla #558 su be5a0bf0 (neutral, APPROVATO CON RISERVE): V-1 BASSA e V-2 COSMETICA corrette nel giro del 26-12.
+- Bot sulla #558 su 0404da81 (neutral, APPROVATO CON RISERVE): V-1 BASSA (copia del `.env` sul Mac, seconda copia in chiaro dei segreti senza data di rimozione: tolta dalla chat CRM dopo aver controllato che il `.env` avesse solo righe in più) e V-2 COSMETICA (frase vecchia rimasta nella riserva della #550: tolta), corrette in questo giro.
+- Bot sulla #558 su bf5f000b (neutral, APPROVATO CON RISERVE, pullrequestreview-6515681776): V-1 BASSA (conflitto) e V-2 BASSA (regola 6) corrette; V-3 COSMETICA (stato oltre le 100 righe) resta come nota.
+- Review di merge #1104-CRM: R-1104CRM-1..4 BASSE, chiuse nei report del fine-task 6f086074.
+- Bot sulla #558 su 6f086074 (neutral, APPROVATO CON RISERVE, pullrequestreview-6515832634): V-1 BASSA (conflitto per la #544) chiusa col secondo merge; V-2 COSMETICA (lunghezza dello stato) resta come nota.
+- Review di merge #1105-CRM: R-1105CRM-1..4 BASSE, chiuse nei report del fine-task 1c2d3625.
+- Bot sulla #558 su 1c2d3625 (neutral, APPROVATO CON RISERVE, pullrequestreview-6515934119): V-1 COSMETICA corretta; V-2 COSMETICA (lunghezza dello stato) resta come nota.
+- Review di merge #1106-CRM: R-1106CRM-1/2 BASSE e -3 COSMETICA, chiuse nei report di questo commit.
+- Restano quelle nello stato.
