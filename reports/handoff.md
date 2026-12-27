@@ -20,6 +20,7 @@
 - **Note basse aperte dalla #544 sulla sonda**: `FATTA`. Tempo massimo complessivo, resti di una sonda interrotta, controlli positivi di `ln` e del volume dati, cartella di partenza, gruppi vietati (R-1072-3), `/private/var/folders`, riferimento accanto al codice, R-1073-3, turno della gabbia al posto del vincolo «sonda mai durante un lavoro».
 - **Riallineamento a main dopo #542, #555 e #544**: `FATTA` in d2ec3d89. Conflitti solo nei report; codice uguale all'unione automatica (review #1120-G). `reports/stato_progetto.md` è rifatto da main più le righe della #560: tolte le righe su PR già mergiate, aggiunte fra le mergiate #557, #542, #555 e #544.
 - **Secondo riallineamento a main, dopo la #556**: `FATTA` in 5d5b1f8d. Conflitti solo nei report e nella memoria del revisore; nel codice arrivano solo file identici a main (review #1127-G).
+- **Terzo riallineamento a main, dopo la #558** (solo documenti): `FATTA` in 2e4eb153. Nessun file del perimetro, quindi nessuna review; il codice è quello di 9c6c9317.
 - **V-1 COSMETICA della verifica esterna su a6be0dfd** (https://github.com/Gasss23/Gas/pull/560#issuecomment-8084272652): `FATTA`, i test del proxy sono 107 e non 106.
 - **Fetta 3 (`claude -p` nella copia)**: `DEFERITA — nella PR #561, sopra questa`.
 
@@ -27,27 +28,27 @@
 
 ## §2 GIT DIFF --STAT (sessione)
 
-BASE = 11b29f8c (merge-base con main, dopo il merge della #556).
+BASE = 8d0f7764 (merge-base con main, dopo il merge della #558).
 
 ```
- .claude/agents/memoria_revisore.md |  15 +++++++++
- gas.py                             |  31 ++++++++++-------
- modules/gabbia/__init__.py         | 487 ++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++----------------------------------------------------------------------------
- modules/gabbia/rete.py             |  52 ++++++++++++++++++++++++++++
- modules/web/proxy.py               | 152 ++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++------
- reports/diff_sessione.md           |  23 ++++++++-----
+ .claude/agents/memoria_revisore.md |  15 ++++++++
+ gas.py                             |  31 +++++++++-------
+ modules/gabbia/__init__.py         | 487 +++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++------------------------------------------------------------------------
+ modules/gabbia/rete.py             |  52 +++++++++++++++++++++++++++
+ modules/web/proxy.py               | 152 +++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++------
+ reports/diff_sessione.md           |  24 ++++++++-----
  reports/handoff.md                 | n/d
  reports/proposta_comandi_mac.md    |  28 ++++++++++-----
  reports/roadmap.md                 |   2 +-
- reports/stato_progetto.md          |  62 ++++++++++++++++++----------------
+ reports/stato_progetto.md          |  55 ++++++++++++++--------------
  reports/stato_storico.md           |  24 +++++++++++++
- reports/ultimo_report.md           |  60 ++++++++++++++++++++++++++-------
- scripts/gabbia/LEGGIMI.md          |  70 +++++++++++++++++++++++++++-----------
- scripts/gabbia/gabbia.sb           |  33 ++++++++++++++++--
+ reports/ultimo_report.md           |  84 ++++++++++++++++++++++++++-----------------
+ scripts/gabbia/LEGGIMI.md          |  70 +++++++++++++++++++++++++-----------
+ scripts/gabbia/gabbia.sb           |  33 +++++++++++++++--
  scripts/gabbia/installa.sh         |  26 +++++++++-----
- scripts/gabbia/lancia.sh           |  44 ++++++++++++++++++++++++
- tests/test_unit_gabbia.py          | 638 +++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++------------------------------------------
- tests/test_unit_web_proxy.py       | 241 +++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+ scripts/gabbia/lancia.sh           |  44 +++++++++++++++++++++++
+ tests/test_unit_gabbia.py          | 638 ++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++---------------------------------------
+ tests/test_unit_web_proxy.py       | 241 ++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
 ```
 
 NB: la riga di `reports/handoff.md` porta `n/d` (il suo conteggio non è misurabile mentre si scrive) e la riga di totale è tolta (regola «n/d», decisione dell'operatore del 2026-10-24).
@@ -55,6 +56,8 @@ NB: la riga di `reports/handoff.md` porta `n/d` (il suo conteggio non è misurab
 ## §3 GIT LOG --ONELINE (sessione)
 
 ```
+2e4eb153 Merge origin/main (#558, solo documenti) in claude/mac-gabbia-fetta2b
+9c6c9317 docs(fine-task): verdetto #1127-G riemesso dal revisore con citazioni di file del diff (gate B)
 756f20e5 docs(fine-task): #560 riallineata a main dopo la #556, verdetto #1127-G, stato e report
 5d5b1f8d Merge origin/main (#556) in claude/mac-gabbia-fetta2b
 caa6886e docs(fine-task): #560 riallineata a main dopo la #544, verdetto #1120-G, stato e report
@@ -518,6 +521,8 @@ Nessun guardrail toccato: 10 iterazioni, cap dell'output, `_get_window` e pin de
 Run sul ramo al momento della scrittura (`gh api repos/Gasss23/Gas/actions/runs?branch=claude/mac-gabbia-fetta2b`):
 
 ```
+52044298799 verifica-bot 9c6c9317 completed success
+52044296746 CI 9c6c9317 completed success
 51980600425 verifica-bot caa6886e completed success
 51980599547 verifica-bot caa6886e completed cancelled
 51980564396 verifica-bot caa6886e completed skipped
@@ -536,7 +541,9 @@ Run sul ramo al momento della scrittura (`gh api repos/Gasss23/Gas/actions/runs?
 - a6be0dfd (report): run propria, verde.
 - d2ec3d89 (primo riallineamento): nessuna run su questo SHA; il suo albero lo prova la run di caa6886e, dello stesso push.
 - caa6886e (report): run propria, verde; bot neutral, APPROVATO CON RISERVE (pullrequestreview-6515966882); la run annullata è un doppione partito insieme.
-- 5d5b1f8d (secondo riallineamento): nessuna run su questo SHA; viaggia nello stesso push di questo commit di report, la cui run ne prova l'albero.
+- 5d5b1f8d (secondo riallineamento) e 756f20e5 (report): nessuna run su questi SHA; il loro albero lo prova la run di 9c6c9317, dello stesso push.
+- 9c6c9317 (report): run propria, verde; bot neutral, APPROVATO CON RISERVE (pullrequestreview-6518737055).
+- 2e4eb153 (terzo riallineamento): nessuna run su questo SHA; viaggia nello stesso push di questo commit di report, la cui run ne prova l'albero.
 - Commit di questo giro: run non ancora disponibile alla scrittura dell'handoff.
 - Bot: riparte con questo push, la PR ha già l'etichetta `verifica`.
 
@@ -549,6 +556,7 @@ Run sul ramo al momento della scrittura (`gh api repos/Gasss23/Gas/actions/runs?
 - V-2 BASSA della verifica esterna su a6be0dfd, requisito della fetta 3: `scripts/gabbia/lancia.sh` non chiude stdin, stdout e stderr; deve farlo chi lancia. Nella #561 lo fa, con un test.
 - V-3 COSMETICA della stessa verifica: con la porta 47821 occupata una gabbia difettosa dà «non provata» e non FAIL. Voluto: la porta è il turno.
 - Bot (pullrequestreview-6515966882) e verifica esterna (https://github.com/Gasss23/Gas/pull/560#issuecomment-8099143323) su caa6886e, APPROVATO CON RISERVE, nessuna ALTA o MEDIA. Le loro note (porta tenuta solo su 127.0.0.1, log dei rifiuti del browser col tetto, elenco dei siti e attesa degli invii senza test, un testo) sono corrette nella #561, aperte su main finché non è mergiata.
+- Bot su 9c6c9317 (pullrequestreview-6518737055, APPROVATO CON RISERVE, nessuna ALTA o MEDIA): V-1 BASSA, la sonda non prova il divieto di `/private/var/folders` né le cartelle vietate dal percorso del volume dati; correzione pronta, nella #561. V-2 COSMETICA: «lanciatore di root», ma di root è solo il file.
 - Elenco dei siti da confermare dall'operatore.
 - V-2 BASSA del bot sulla #544 (file scritti fuori dalla copia da una gabbia rotta): la correzione è qui, resta aperta su main finché questa PR non è mergiata.
 - Limiti dichiarati:

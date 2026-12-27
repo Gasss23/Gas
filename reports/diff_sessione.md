@@ -1,6 +1,6 @@
 # Diff di sessione — 2026-12-26 — comandi sul Mac, fetta 2b (PR #560)
 
-File toccati da questa fetta (`git diff --stat 11b29f8c..HEAD`, dopo il merge della #556):
+File toccati da questa fetta (`git diff --stat 8d0f7764..HEAD`, dopo il merge della #558):
 
 - `modules/web/proxy.py`: modalità «solo elenco» con controllo del nome TLS, porta fissa, tetti e attese scelti da chi crea il proxy. Senza elenco il proxy del browser filtra come prima; cambiano solo la coda d'ascolto e un tetto alle righe di errore nel log.
 - `modules/gabbia/rete.py` (nuovo): elenco dei siti, porta e tetti della gabbia.

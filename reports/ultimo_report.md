@@ -30,6 +30,8 @@
 - **LEGGIMI**: `FATTA`. C'è una prova del profilo senza password, da lanciare prima di installare.
 - **Riallineamento a main** dopo #542, #555 e #544: `FATTA` in d2ec3d89. Conflitti solo nei report; codice uguale all'unione automatica.
 - **Secondo riallineamento a main**, dopo la #556: `FATTA` in 5d5b1f8d. Conflitti solo nei report e nella memoria del revisore.
+- **Terzo riallineamento a main**, dopo la #558 (solo documenti): `FATTA` in 2e4eb153. Il codice non cambia.
+- **Bot su 9c6c9317**: neutral, APPROVATO CON RISERVE, nessuna ALTA o MEDIA. La bassa (la sonda non prova una delle cartelle vietate) è corretta nella #561.
 - **Verdetti su caa6886e**: bot (neutral) e verifica esterna APPROVATO CON RISERVE, nessuna ALTA o MEDIA. Le note, basse e cosmetiche, sono corrette nella #561.
 - **Fetta 3** (`claude -p` nella copia): `DEFERITA — nella PR #561, sopra questa`.
 
