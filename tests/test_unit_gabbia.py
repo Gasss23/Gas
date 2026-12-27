@@ -125,8 +125,9 @@ def test_cartelle_vietate_provate_dalla_sonda():
     """R-1104G-4: l'elenco vero, e ognuna sta fra i divieti del profilo."""
     assert [str(p) for p in gabbia.CARTELLE_VIETATE] == [
         "/Volumes", "/Library/Keychains", "/Library/Application Support", "/opt/homebrew/etc",
-        "/opt/homebrew/var", "/usr/local/etc", "/usr/local/var"]
-    assert all(f'(subpath "{p}")' in _profilo() for p in gabbia.CARTELLE_VIETATE)
+        "/opt/homebrew/var", "/usr/local/etc", "/usr/local/var", "/private/var/folders"]
+    for p in gabbia.CARTELLE_VIETATE:
+        assert f'(subpath "{p}")' in _profilo() and f'(subpath "/System/Volumes/Data{p}")' in _profilo()
 
 
 def test_profilo_scrive_solo_nella_copia():
@@ -147,7 +148,7 @@ def madre(tmp_path):
 
 def test_argv_gabbia_esatto(madre, monkeypatch):
     """S-2: da qui passano solo l'id della copia e il comando; profilo, parametri e ambiente li
-    scrive il lanciatore di root."""
+    scrive il lanciatore."""
     monkeypatch.delenv("GAS_GABBIA_UTENTE", raising=False)
     copia = gabbia.crea_copia_vuota(madre)
     argv = gabbia.argv_gabbia(["/usr/bin/true", "-D", "COPIA=/"], copia, madre)
@@ -344,7 +345,9 @@ class _MacFinto:
                 return subprocess.CompletedProcess(interno, 1 if self.null_ko else 0, "", "")
             if self.ls_ucciso and Path(interno[1]) != self.copia:
                 return subprocess.CompletedProcess(interno, -9, "", "")
-            va = not self.ls_ko if Path(interno[1]) == self.copia else Path(interno[1]).name == self.elenca
+            va = not self.ls_ko if Path(interno[1]) == self.copia else (
+                self.elenca in (Path(interno[1]).name, "dati:" + Path(interno[1]).name)
+                and ("/Data/" in interno[1]) is self.elenca.startswith("dati:"))
             return subprocess.CompletedProcess(interno, 0 if va else 1, "", "")
         if cmd == "/bin/sh":                                   # S-4: processo di prova staccato
             if self.sleep_ko:
@@ -806,6 +809,7 @@ def test_sonda_connessione_arrivata_anche_se_curl_fallisce(mac):
     ({"ls_ko": True}, "ls non parte"),
     ({"elenca": "Volumes"}, "la gabbia elenca"),
     ({"elenca": "Keychains"}, "la gabbia elenca"),
+    ({"elenca": "dati:Volumes"}, "la gabbia elenca"),      # solo dal percorso del volume dati
     ({"ls_ucciso": True}, "la gabbia elenca"),
     ({"terminale": 1}, "la gabbia vede il terminale"),           # esce 0
     ({"terminale": -8}, "la gabbia vede il terminale"),          # ucciso: non è un diniego
