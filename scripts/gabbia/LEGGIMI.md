@@ -129,7 +129,8 @@ Poi, in una copia di prova vuota creata e poi tolta:
 - non si legge un file civetta leggibile da tutti in `/private/tmp`, in `/private/var/tmp` e in
   `/Users/Shared`, nemmeno dal percorso del
   volume dati (`/System/Volumes/Data/...`) né con un collegamento fisico creato nella copia;
-- non si elencano `/Volumes`, i portachiavi di sistema, `/Library/Application Support` e le
+- non si elencano, neanche dal percorso del volume dati, `/Volumes`, le cartelle temporanee degli utenti
+  (`/private/var/folders`), i portachiavi di sistema, `/Library/Application Support` e le
   configurazioni di Homebrew;
 - non si vede il terminale (`/dev/tty`);
 - non si scrive in `/Users/Shared` né in `/tmp`;
@@ -141,12 +142,17 @@ Poi, in una copia di prova vuota creata e poi tolta:
 
 I comandi partono senza input (stdin chiuso) e con un ambiente minimo: `PATH`, la cartella
 temporanea della copia come `HOME` e `TMPDIR`, e l'indirizzo del proxy. Le prove durano al massimo
-45 secondi. Se il doctor viene interrotto a metà, i resti li toglie la sonda successiva.
+45 secondi. Se il doctor viene interrotto a metà, i resti li toglie la sonda successiva. Un caso resta
+fuori: se la gabbia era bucata e ha scritto fuori dalla copia, quei file sono di `_gasprove` e li può
+togliere solo l'amministratore (contengono solo un codice di prova):
+```
+sudo find /Users/Shared /private/tmp -maxdepth 1 -name 'gas-fuori-*' -delete
+```
 
 Se un comando della sonda non risponde in tempo il doctor scrive «non provata» e avvisa soltanto: non
 sa niente sulla gabbia. Se invece una prova trova un difetto su una gabbia installata, il doctor dà FAIL.
 
-Basta una prova fallita perché la gabbia risulti assente.
+Basta una prova fallita perché la gabbia non sia in regola.
 
 ## Per togliere tutto
 

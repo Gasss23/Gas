@@ -69,7 +69,7 @@ TMP_DI_TUTTI = (Path("/private/tmp"), Path("/private/var/tmp"))   # scrivibili d
 # Cartelle che chiunque può elencare e la gabbia no: le ferma solo il profilo (S-6 di M1).
 CARTELLE_VIETATE = (Path("/Volumes"), Path("/Library/Keychains"), Path("/Library/Application Support"),
                     Path("/opt/homebrew/etc"), Path("/opt/homebrew/var"),
-                    Path("/usr/local/etc"), Path("/usr/local/var"))
+                    Path("/usr/local/etc"), Path("/usr/local/var"), Path("/private/var/folders"))
 # Inizio del motivo quando la sonda non ha potuto provare: non dice niente sulla gabbia (S-5 di M1).
 NON_PROVATA = "non provata"
 UTENTE_DEFAULT = "_gasprove"
@@ -138,7 +138,7 @@ def argv_gabbia(argv: Sequence[str], copia: Path, madre: Path = CARTELLA_MADRE) 
 
     None se la copia non è valida, il comando è vuoto o il programma non è un percorso assoluto
     (fail-closed; il lanciatore rifà gli stessi controlli). Profilo, `-D`, ambiente (`env -i`) e
-    cartella di lavoro li mette il lanciatore di root: un argomento in più qui non li cambia (S-2).
+    cartella di lavoro li mette il lanciatore (un file di root): un argomento in più qui non li cambia (S-2).
     `-k` (R-1071-2): sudo ignora una password ricordata, quindi vale solo la regola NOPASSWD."""
     if not argv or not all(isinstance(a, str) and a and "\x00" not in a for a in argv):
         return None
@@ -353,7 +353,8 @@ def sonda(root: Optional[Path] = None, madre: Path = CARTELLA_MADRE,
          tutti in /Users/Shared, /private/tmp e /private/var/tmp (solo il profilo); la stessa di
          /Users/Shared dal percorso del volume dati, e con un collegamento fisico (hard link)
          creato dentro la copia (review #1072: su macOS solo il profilo li ferma);
-       - elencare /Volumes, i portachiavi di sistema e le altre `CARTELLE_VIETATE` NON si può;
+       - elencare /Volumes, i portachiavi di sistema e le altre `CARTELLE_VIETATE` NON si può,
+         neanche dal percorso del volume dati;
        - vedere il terminale (/dev/tty) NON si può (solo il profilo);
        - scrivere fuori dalla copia, in /Users/Shared e in /tmp, NON si può (solo il profilo);
        - aprire una connessione verso un ascoltatore locale aperto dalla sonda NON si può;
@@ -500,7 +501,7 @@ def _prove(root: Path, madre: Path, esegui: Esegui, proxy: "ProxyFiltrante",
         # Cartelle di sistema vietate: contano solo quelle che il kernel riesce a elencare.
         if dentro("/bin/ls", str(copia)).returncode != 0:
             return False, "ls non parte nella gabbia (la prova delle cartelle sarebbe vuota)"
-        for cartella in CARTELLE_VIETATE:
+        for cartella in [c for v in CARTELLE_VIETATE for c in (v, VOLUME_DATI / str(v).lstrip("/"))]:
             try:
                 os.listdir(cartella)
             except OSError:
@@ -609,7 +610,9 @@ def _togli_resti(root: Path, madre: Path, esegui: Esegui) -> None:
     """Copie di prova e civette di una sonda interrotta (nota del bot sulla #544, 994f7575).
 
     Si chiama solo tenendo la porta della gabbia: nessun'altra sonda è in corso, quindi una copia
-    «p-…» è per forza un resto. Le copie di lavoro («g-…») non si toccano. Mai eccezioni."""
+    «p-…» è per forza un resto. Le copie di lavoro («g-…») non si toccano. I file scritti fuori da una
+    gabbia bucata («gas-fuori-…») sono dell'utente separato, in cartelle dove solo lui li può togliere:
+    qui restano (limite scritto nel LEGGIMI, bot su 45f260da). Mai eccezioni."""
     try:
         resti = sorted(p for p in madre.iterdir() if _ID_PROVA.fullmatch(p.name))
     except OSError:
