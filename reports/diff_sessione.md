@@ -1,14 +1,15 @@
-# Diff di sessione — 2026-12-24/26 — riga di CLAUDE.md §3 per la chat CRM, stato dopo la #557, rischio della C accettato (chat CRM)
+# Diff di sessione — 2026-12-27 — «resa dei testi» del CRM (chat CRM)
 
-File toccati (`git diff --stat 11b29f8c..HEAD`, base = main dopo la #556, unito nel ramo il 27-12):
+File toccati (`git diff --stat 8d0f7764..HEAD`, base = main dopo la #558):
 
-- `CLAUDE.md`: §3, eccezione per la chat CRM nella regola «Le sotto-chat chiedono i comandi a M1» (decisione 41 di `reports/crm/decisioni.md`; la riga cita la data della decisione, 22-12, e il sì del 24-12, e rimanda alla regola 6 di `reports/lavoro_parallelo.md`).
-- `reports/stato_progetto.md`: intestazione, #557 in «Su main», riga «Sul Mac il codice è a» (ea95cc08), fatti sul Mac, riserve di bot e verifica esterna sulla #557, fatti sul Mac del 26-12 (`.env` e CRM vuoto), passo (1) dell'accensione fatto, riserva della #550 legata alla #558.
-- `reports/bacheca.md`: #557 mergiata, Mac a ea95cc08, PR #558 di CLAUDE.md aperta per l'operatore.
-- `reports/crm/decisioni.md`: decisioni 42 (rischio della C accettato, precauzioni), 43 (consenso dei clienti, CRM vuoto), 44 (resa dei testi da costruire).
-- `reports/lavoro_parallelo.md`: regola 6, la riga di CLAUDE.md arriva con la #558 (V-2 del bot su bf5f000b).
-- Merge di main (18645e35, #542 e #555 delle chat voce) nel ramo il 26-12: conflitti solo in `reports/stato_progetto.md` (unito a mano, «Su main» a 18645e35) e nei 3 log di sessione (tenuti dal ramo, regola 3); review di merge #1104-CRM. Secondo merge di main (f02bf36f, #544 della gabbia, mergiata subito dopo) con gli stessi criteri: blocco della #544 spostato da «PR aperte» alle riserve; review di merge #1105-CRM. Terzo merge di main (11b29f8c, #556 delle trascrizioni, 27-12): riga della #556 spostata da «PR aperte» alle riserve; review di merge #1106-CRM.
-- `.claude/agents/memoria_revisore.md`: righe delle review di merge #1104-CRM, #1105-CRM e #1106-CRM (commit del revisore).
+- `modules/crm/resa.py` (nuovo): resa dei testi, sola lettura (decisione 44).
+- `modules/crm/__main__.py`: comando `testi-resa` e riga nell'aiuto.
+- `tests/test_unit_crm.py`: 7 test della resa (conteggi per testo, silenzi e sì dopo il silenzio, superate, proposte mai inviate, arrotondamento, nomi dei testi, comando).
+- `reports/crm/guida.md`: il comando `testi-resa` e come leggere la percentuale.
+- `reports/crm/decisioni.md`: decisione 44, «costruita il 26-12».
+- `.claude/agents/memoria_revisore.md`: righe delle review #1101-#1103-CRM, riportate dal ramo locale in ordine di numero.
+- `reports/stato_progetto.md`: #558 in «Su main», PR della resa in «PR aperte», prossimo passo 8 e date corretti (note del bot sulla #558).
+- `reports/bacheca.md`: #558 mergiata, PR della resa aperta.
 - `reports/ultimo_report.md`, `reports/handoff.md`, `reports/diff_sessione.md`: report di fine task.
 
 Nota: questo file si riscrive a ogni sessione; la storia completa sta in git.
