@@ -16,9 +16,10 @@
 
 ## §1 SCOPE & ESITO FETTE
 
-- **Fetta 1 — Resa dei testi** (decisione 44): `modules/crm/resa.py`, comando `testi-resa`, 7 test, guida: `FATTA`.
+- **Fetta 1 — Resa dei testi** (decisione 44): `modules/crm/resa.py`, comando `testi-resa`, 9 test, guida: `FATTA`.
 - **Fetta 2 — #558 mergiata** (8d0f7764, «mergia se verde» dell'operatore, dopo tre merge di main nel ramo con review #1104-#1106-CRM): `FATTA`.
 - **Fetta 3 — Note del bot sulla #558 su cbe3b873**: V-1 BASSA (prossimo passo 8 «non ancora data») e V-2 COSMETICA (date) corrette nello stato: `FATTA`.
+- **Fetta 5 — Secondo giro su 66fce0ae** (bot APPROVATA con riserve, verifica esterna APPROVATO CON RISERVE, nessuna ALTA o MEDIA): V-1 BASSA («sono partiti» in guida e decisione 44) corretta; COSMETICHE tracciate: `FATTA`.
 - **Fetta 4 — Bot e verifica esterna sulla #563 su 023abe3d**: V-1 MEDIA (testi a gruppi diversi), V-2 BASSE (soglia; messaggi segnati inviati), V-3…V-5 COSMETICHE: corrette, review #1107-CRM e #1108-CRM: `FATTA`.
 
 ---
@@ -28,14 +29,14 @@
 ```
  .claude/agents/memoria_revisore.md |  11 ++++++++
  modules/crm/__main__.py            |   9 ++++++
- modules/crm/resa.py                | 147 ++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+ modules/crm/resa.py                | 147 +++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
  reports/bacheca.md                 |   1 +
  reports/crm/decisioni.md           |   2 +-
  reports/crm/guida.md               |   1 +
  reports/diff_sessione.md           |  19 +++++++------
  reports/handoff.md                 | n/d
  reports/stato_progetto.md          |   9 +++---
- reports/ultimo_report.md           |  43 +++++++++++++----------------
+ reports/ultimo_report.md           |  43 ++++++++++++++---------------
  tests/test_unit_crm.py             | 118 ++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
 ```
 
@@ -52,7 +53,7 @@ f8df0142 chore(revisore): memorie delle review #1101-#1103-CRM (resa dei testi),
 daafca88 feat(crm): resa dei testi — quale testo fa dire «sì» più spesso (decisione 44)
 ```
 
-NB: i commit di fine-task non compaiono: 023abe3d (prima testa della #563) e quello che contiene questo file, per costruzione. La resa è stata scritta e revisionata il 26-12 su un ramo locale (base bf5f000b, testa della #558 di allora) e portata qui dopo il merge della #558: il commit del codice ha lo stesso diff staged revisionato in #1103-CRM (sha256 2bcfaa7f…, identico byte per byte perché main non ha toccato quei file); le righe di memoria delle tre review sono riportate in un commit a parte, in ordine di numero. Il titolo di daafca88 («quale testo fa dire sì più spesso») è superato da 6f215b95: i testi vanno a gruppi diversi, la resa non dice quale testo è migliore (V-1 MEDIA di bot e verifica esterna).
+NB: i commit di fine-task non compaiono: 023abe3d e 66fce0ae (prima e seconda testa della #563) e quello che contiene questo file, per costruzione. La resa è stata scritta e revisionata il 26-12 su un ramo locale (base bf5f000b, testa della #558 di allora) e portata qui dopo il merge della #558: il commit del codice ha lo stesso diff staged revisionato in #1103-CRM (sha256 2bcfaa7f…, identico byte per byte perché main non ha toccato quei file); le righe di memoria delle tre review sono riportate in un commit a parte, in ordine di numero. Il titolo di daafca88 («quale testo fa dire sì più spesso») è superato da 6f215b95: i testi vanno a gruppi diversi, la resa non dice quale testo è migliore (V-1 MEDIA di bot e verifica esterna).
 
 ## §4 VERDETTO DEL REVISORE (per commit motore)
 
@@ -384,17 +385,19 @@ File rilevanti: /home/user/Gas/modules/crm/resa.py, /home/user/Gas/modules/crm/_
 Run sul branch alla scrittura (`gh api actions/runs?branch=claude/nifty-galileo-3k7kbm`, le ultime 3):
 
 ```
+52047591526 verifica-bot 66fce0ae completed success
+52047589481 CI 66fce0ae completed success
 52044670218 verifica-bot 023abe3d completed cancelled
-52044669312 verifica-bot 023abe3d completed success
-52044643888 CI 023abe3d completed success
 ```
 
-Check-runs su 023abe3d (prima testa della #563): `unit-suite` success, `handoff-check` success, `verifica-bot` failure (finding MEDIA, definitivo su quello SHA: V-1, testi a gruppi diversi, corretta in questo giro). La verifica esterna su 023abe3d (issuecomment-8110122537) ha confermato la stessa MEDIA.
+Check-runs su 66fce0ae (seconda testa della #563): `unit-suite` success, `handoff-check` success, `verifica-bot` success (APPROVATA con riserve, nessuna ALTA o MEDIA). Su 023abe3d: `unit-suite`, `handoff-check` success, `verifica-bot` failure (V-1 MEDIA, corretta in 6f215b95).
 
-Mappatura dei commit: 023abe3d testato come sopra; la correzione (6f215b95), le memorie #1107/#1108 e il commit di fine-task che contiene questo handoff non hanno ancora una run alla scrittura (partono col push). In locale: 330 test CRM passati.
+Mappatura dei commit: 023abe3d e 66fce0ae testati come sopra; il commit di fine-task che contiene questo handoff (solo documenti: guida, decisione 44, report) non ha ancora una run alla scrittura.
 
 ## §7 RISERVE APERTE
 
+- R-1108CRM-1 COSMETICA (resa): mutanti vivi su soglia «molto incerta», gruppi nei nomi e «da decidere»; avvisi estranei di `Regole.da_env()` nel log; caso raro «non partito ma ripristino fallito».
+- Secondo giro su 66fce0ae, bot (pullrequestreview-6518853007) e verifica esterna (https://github.com/Gasss23/Gas/pull/563#issuecomment-8110659088): V-1 BASSA corretta; COSMETICHE aperte: «1 superati», «30 punti» vicino ai 29 esiti, mutanti vivi («forse non sono partiti», «due o più», soglia, ordine).
 - R-1103CRM-1 COSMETICA (resa): mutanti vivi sull'ordine delle righe e sul nome del testo 2; `NOMI_TESTI` segue da solo una versione nuova dei testi senza un controllo che «testo 3/1/2» valgano ancora; lettura fallita a DB aperto = «Nessun messaggio inviato» (come gli altri comandi di lettura).
 - #557 V-1 BASSA (prima riga dello script di Invio fuori dal blocco degli errori «sicuri»): aperta, direzione sicura.
 - Bot sulla #558 su cbe3b873 (pullrequestreview-6518678143): V-1 BASSA e V-2 COSMETICA corrette in questa PR.

@@ -17,6 +17,8 @@
 
 - **Bot e verifica esterna sulla #563 su 023abe3d** (bot NON approvata, pullrequestreview-6518747980; verifica APPROVATO CON RISERVE, https://github.com/Gasss23/Gas/pull/563#issuecomment-8110122537): V-1 MEDIA di entrambi (i testi vanno a gruppi diversi per costruzione: il livello, e quindi il testo, dipende dai «no» e dai silenzi recenti): avviso nell'uscita, nei nomi dei testi, nella guida e nella decisione 44; V-2 BASSA del bot (percentuale secca a 10 esiti): «N sì su M» e «ancora molto incerta» sotto 30 esiti; V-2 BASSA della verifica (messaggi segnati inviati ma forse non partiti): «segnati come inviati» coi due casi; V-3 COSMETICA (superati sempre zero): detto nella docstring; V-4 COSMETICA (modello NULL): etichetta che nomina anche le proposte nate prima della colonna; V-5 COSMETICA (numero #563 nello stato): messo. Frasi «quale testo fa dire sì più spesso» tolte da guida, aiuto del comando e test (R-1107CRM-1). Review #1107-CRM e #1108-CRM: `FATTA`.
 
+- **Secondo giro su 66fce0ae** (bot APPROVATA con riserve, pullrequestreview-6518853007; verifica esterna APPROVATO CON RISERVE, https://github.com/Gasss23/Gas/pull/563#issuecomment-8110659088; nessuna ALTA o MEDIA): V-1 BASSA («sono partiti» in guida e decisione 44): corretta; COSMETICHE («1 superati», «30 punti» esagerato vicino ai 29 esiti, «7 test», R-1108CRM-1 non citata, mutanti vivi) tracciate nello stato: `FATTA`.
+
 ## Test
 
 - CRM: 330 passati (321 → 330, 9 sulla resa).
@@ -26,7 +28,7 @@
 
 - #1101-CRM, #1102-CRM, #1103-CRM APPROVATO CON RISERVE (verdetti integrali nell'handoff). Corrette R-1101CRM-1/2/3 BASSE, R-1102CRM-1 BASSA e gran parte delle COSMETICHE. Resta R-1103CRM-1 COSMETICA: mutanti vivi sull'ordine delle righe e sul nome del testo 2; `NOMI_TESTI` segue da solo una versione nuova dei testi; se la lettura fallisce a DB aperto esce «Nessun messaggio inviato», come negli altri comandi di lettura.
 - Il diff della resa portato sulla base nuova è identico byte per byte a quello revisionato in #1103-CRM (stesso sha256 del diff staged): i file toccati non sono cambiati su main.
-- #1107-CRM e #1108-CRM sulle correzioni dopo bot e verifica esterna: verdetti integrali nell'handoff.
+- #1107-CRM e #1108-CRM sulle correzioni dopo bot e verifica esterna: verdetti integrali nell'handoff. Resta R-1108CRM-1 COSMETICA (mutanti vivi su soglia, gruppi nei nomi e «da decidere»; avvisi estranei di `Regole.da_env()` nel log; caso raro «non partito ma ripristino fallito»).
 
 ## Limiti dichiarati
 
