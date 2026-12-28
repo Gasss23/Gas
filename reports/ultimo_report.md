@@ -2,7 +2,7 @@
 
 ## DECISIONI UMANE RICHIESTE
 
-1. **Merge di questa PR**: «mergia se verde» dell'operatore del 28-12 (lo fa la chat CRM coi controlli verdi).
+1. ~~Merge della #563~~: FATTO il 28-12 (34125964) col «mergia se verde» dell'operatore; Mac aggiornato e CRM riavviato dalla chat CRM.
 2. **Permesso Accessibilità** sul Mac all'app «Claude» e uno sguardo a WhatsApp sul Mac (il testo di prova deve comparire una volta sola): la prova a invio spento è fatta, il permesso manca.
 3. **Dati per il CRM** (servizi; clienti col telefono, servizio, capitale e risultato del mese): il CRM del Mac è vuoto; l'operatore li manda quando sono pronti.
 4. **Confronto alla pari dei testi**: sì dell'operatore (decisione 45); da scegliere quali testi (proposta: testo 3 contro testo 1, metà e metà, al primo messaggio).
@@ -22,6 +22,8 @@
 - **Main (db9f6b12, con #560 e #559) unito nel ramo il 28-12**: conflitti solo nei report (regola 3), codice di main invariato; review di merge #1109-CRM APPROVATO CON RISERVE (R-1109CRM-1/2 BASSE e R-1109CRM-3 COSMETICA, solo stato: Mac a db9f6b12 con la gabbia installata da M1, #564 e #565 tra le aperte, #561/#562 non più in bozza, riga #558 superata): corrette nel fine-task: `FATTA`.
 - **Prova dell'invio sul Mac** (28-12, «vai manda prova»): `invio-prova` a invio spento due volte sul numero dell'operatore e una su un numero finto: WhatsApp aperto col testo, Invio non premuto, nessun messaggio partito; permesso Accessibilità mancante: `FATTA`.
 - **Decisione 45** (confronto alla pari dei testi: sì) scritta in `reports/crm/decisioni.md`: `FATTA`.
+
+- **Dopo il merge della #563** (28-12): pull del Mac a 34125964 e riavvio del CRM (chat CRM, regola 6); `testi-resa` gira sul Mac. Bot su cb6366de: V-1 BASSA (riga dello stato superata) corretta, V-2 BASSA (`_store()` crea un DB vuoto con un percorso sbagliato, come tutti i comandi di lettura) tracciata nello stato: `FATTA`.
 
 ## Test
 
