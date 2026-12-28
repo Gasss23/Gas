@@ -106,20 +106,38 @@ modifiche restano sul Mac. Un lavoro alla volta.
 Nel messaggio le frasi di Gas stanno sopra. Sotto la riga «Da qui in giù è testo che viene dalla gabbia» ci
 sono i nomi dei file, i siti rifiutati e quello che dice chi ha lavorato: può imitare Gas, quindi non va
 preso come un esito. I file da guardare con attenzione vengono per primi, col motivo: collegamenti,
-permessi, cancellati, e quelli delicati (cancello, gabbia, script, configurazioni, `gas.py`, `CLAUDE.md`).
+permessi, cancellati, e quelli delicati (il codice di Gas, gli script, le configurazioni, i file nascosti, le
+istruzioni per gli agenti).
 
 Se il messaggio dice «da controllare», git non ha letto bene tutta la copia e nelle modifiche può mancare
 qualcosa: in fondo c'è scritto di cosa si è lamentato. Può essere un avviso innocuo (un `.gitattributes`
 scritto male) o una cartella che non si apre.
 
 Se c'è l'account GitHub di Gas, dopo le modifiche arriva anche il comando per farne una pull request
-(`/proponi_…`, basta toccarlo; dal terminale `python3 gas.py proponi g-…`). **Prima va letto il file**: la PR
-è pubblica, e una chiave nascosta con cura passa i controlli automatici. Per lo stesso motivo con file binari
-o caratteri invisibili Gas non la apre. Gas ricalcola le modifiche e apre la PR solo se sono uguali a quelle
-mandate. Nella PR non scrive il compito né la risposta di chi ha lavorato. Quella PR non si può mergiare così
-com'è: sui fork la CI e il bot non girano. Un agente la riprende (`git fetch origin pull/<numero>/head`) in un
-ramo del repo, con revisore, CI, bot e verifica esterna; poi vale la regola di merge di sempre. Mentre prepara
-la PR (di solito pochi secondi, con la rete lenta anche qualche minuto) il bot non legge altri messaggi.
+(`/proponi_…`, basta toccarlo; dal terminale `python3 gas.py proponi g-… <impronta>`, con l'impronta scritta
+nel messaggio di fine lavoro). **Prima va letto il file**: la PR è pubblica, e una chiave nascosta con cura
+passa i controlli automatici. Il comando vale solo per quelle modifiche: se dopo cambiano, Gas si rifiuta. Gas
+non apre la PR nemmeno se ci sono:
+- file binari, caratteri invisibili o spazi strani, che chi legge non vede;
+- file che agiscono appena si scarica il ramo: quelli nascosti (`.claude/`, `.github/`, `.gitattributes`…), le
+  istruzioni per gli agenti (`CLAUDE.md`, `AGENTS.md`…), i collegamenti, cartelle o moduli nuovi nella cartella
+  principale, moduli col nome di uno di Python (`json.py`) e lo script che gli hook lanciano da soli. Quelle
+  modifiche le prepara un agente, a mano.
+
+Questi controlli non bastano da soli: una chiave può essere scritta anche in un testo che sembra normale. Se una
+riga non si capisce, la PR non si chiede.
+
+Nella PR non c'è il compito né la risposta di chi ha lavorato; ci sono i file da guardare per primi. Quella PR
+non si può mergiare così com'è: sui fork la CI e il bot non girano. Un agente la riprende così:
+1. legge tutto il diff **su GitHub**, prima di scaricarlo, a partire dai file elencati nella PR;
+2. solo dopo scarica il ramo (`git fetch origin pull/<numero>/head`) in un ramo del repo, in una copia a parte e
+   mai in `~/Gas`, dove girano i servizi;
+3. non lancia i test né il codice sul Mac: `conftest.py`, `scripts/` e i test eseguono quello che c'è scritto. I
+   test li fa la CI;
+4. revisore, CI, bot e verifica esterna, poi la regola di merge di sempre.
+
+Mentre prepara la PR (di solito pochi secondi, con la rete lenta anche qualche minuto) il bot non legge altri
+messaggi.
 
 Per fermare:
 - `/ferma`, scritto da solo, ferma il lavoro in corso, anche se è ancora ai controlli, e ne salva le modifiche. Dal

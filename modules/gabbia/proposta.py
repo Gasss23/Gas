@@ -11,9 +11,11 @@ dubbio non si usa. Sulle PR da un fork la CI e il bot di `REPO` non girano: finc
 riprende con la catena di sempre (revisore, CI, bot) non le può mergiare nessuno, neanche da solo.
 
 Come nasce la PR (`proponi`):
-1. si rilegge il diff salvato: dev'essere quello dell'impronta mandata all'operatore (§5, regola 4);
+1. si rilegge il diff salvato: dev'essere quello dell'impronta mandata all'operatore (§5, regola 4), che è
+   scritta nel comando: chi cambia i file dopo non cambia quello che l'operatore ha approvato (S-2 di M1);
 2. si rifiuta quello che l'operatore non può aver letto (file binari, caratteri invisibili: R-1130G-1) e
-   si cercano i segreti, anche nelle codifiche più comuni;
+   quello che agisce appena si scarica il ramo (`agisce_da_solo`), e si cercano i segreti, anche nelle
+   codifiche più comuni;
 3. il diff viene dalla gabbia, quindi non si estrae niente: un repo nudo usa-e-getta, con gli oggetti
    di `~/Gas` in prestito, lo applica solo all'indice. Nessun file, collegamento, hook o filtro;
 4. il diff ricalcolato dev'essere uguale byte per byte: la PR è quello che l'operatore ha letto;
@@ -54,6 +56,17 @@ PERMESSI = frozenset({"public_repo"})    # gli unici ammessi per il token (class
 TITOLO_MAX = 100
 FILE_NEL_TITOLO = 3
 ID_LAVORO = re.compile(r"g-[0-9a-f]{16}")
+IMPRONTA = re.compile(rf"[0-9a-f]{{{lavoro.IMPRONTA_CORTA}}}")
+NOTE_MAX = 100                       # file da guardare elencati nella PR
+# S-1 (MEDIA) del secondo passaggio di M1 sulla #564. Un agente riprenderà la PR in un suo ramo: i file nascosti
+# (hook e permessi di `.claude`, `.github`, `.gitattributes`…), le istruzioni che un agente legge da solo e i
+# collegamenti che portano fuori agirebbero già al checkout, prima di ogni review.
+# Lo script è l'unico che un hook lancia da solo.
+NON_PROPONIBILI = re.compile(r"(?:.*/)?(?:\..*|(?:claude|claude\.local|agents|gemini)\.md)$"
+                             r"|scripts/hash_diff_staged\.sh$", re.I)
+# Nella cartella principale niente di nuovo che Python possa caricare: è la prima in cui cerca (R-1136G-1).
+IN_RADICE = re.compile(r"(?:brains|clients|knowledge|modules|reports|scripts|tests|tools)/|gas\.py$"
+                       r"|[^/]+\.(?:md|txt)$", re.I)
 # Le forme dei segreti che Gas usa, come in `scripts/bot_esito.py`.
 SEGRETO = re.compile(rb"sk-ant-|gh[pousr]_[A-Za-z0-9]{10}|github_pat_|-----BEGIN [A-Z ]*PRIVATE KEY|"
                      rb"\b[0-9]{8,10}:[A-Za-z0-9_-]{35}\b")
@@ -106,8 +119,8 @@ def _account(token: str) -> Tuple[Optional[str], str]:
     return nome, ""
 
 
-def _leggi(root: Path, ident: str) -> Tuple[Dict[str, Any], bytes]:
-    """La scheda e il diff di un lavoro. ValueError col motivo se non sono quelli mandati."""
+def _leggi(root: Path, ident: str, impronta: str) -> Tuple[Dict[str, Any], bytes]:
+    """La scheda e il diff di un lavoro. ValueError col motivo se non sono quelli dell'`impronta` approvata."""
     pezzi: List[bytes] = []
     for coda in (".json", ".diff"):
         try:
@@ -117,7 +130,8 @@ def _leggi(root: Path, ident: str) -> Tuple[Dict[str, Any], bytes]:
         with os.fdopen(fd, "rb") as f:
             pezzi.append(f.read())
     scheda = json.loads(pezzi[0])
-    if hashlib.sha256(pezzi[1]).hexdigest() != scheda["impronta"]:
+    vera = hashlib.sha256(pezzi[1]).hexdigest()
+    if vera != scheda["impronta"] or vera[:lavoro.IMPRONTA_CORTA] != impronta:
         raise ValueError("le modifiche non sono più quelle che ti ho mandato")
     if not re.fullmatch(r"[0-9a-f]{40}", scheda["commit"]) or not isinstance(scheda["quando"], int):
         raise ValueError("la scheda di questo lavoro è rovinata")
@@ -178,32 +192,56 @@ def _commit(root: Path, cartella: Path, scheda: Dict[str, Any], diff: bytes, tit
     return _git(cartella, "hash-object", "-t", "commit", "-w", "--stdin", ingresso=oggetto.encode()).decode().strip()
 
 
-def _testo(ident: str, scheda: Dict[str, Any], file: List[str]) -> str:
+def agisce_da_solo(nome: str) -> bool:
+    """Un file che verrebbe letto o eseguito appena scaricato il ramo, prima di ogni review."""
+    return bool(NON_PROPONIBILI.match(nome)) or not IN_RADICE.match(nome) or lavoro.prende_il_posto(nome)
+
+
+def _nome(nome: str) -> str:
+    """Il nome di un file in un testo pubblico: niente che GitHub interpreti (link, menzioni, codice)."""
+    return re.sub(r"[^\w .,/+-]", "?", nome)
+
+
+def _testo(ident: str, scheda: Dict[str, Any], file: List[str], note: Dict[str, str]) -> str:
     """La descrizione della PR: solo fatti che conosce Gas, niente del compito né della risposta."""
     righe = [f"Modifiche fatte da Gas da solo, in una copia del codice dentro la gabbia (lavoro `{ident}`), e "
-             "proposte dall'operatore dopo averle lette.", "",
+             "proposte dall'operatore.", "",
+             "**Leggere il diff qui su GitHub prima di scaricarlo.** Scaricare il ramo o lanciare i test esegue "
+             "questo codice fuori dalla gabbia.", "",
              f"- parte da: {scheda['commit']}", f"- impronta del diff (sha256): `{scheda['impronta']}`",
              f"- file cambiati: {len(file)}"]
     if scheda.get("incompleto"):
         righe.append("- **può mancare qualcosa**: git non ha letto bene tutta la copia")
+    if note:
+        righe += ["", f"File da guardare per primi ({len(note)}):",
+                  *(f"- `{_nome(f)[:200]}` ({perche})" for f, perche in list(note.items())[:NOTE_MAX])]
+        if len(note) > NOTE_MAX:
+            righe.append(f"- e altri {len(note) - NOTE_MAX}")
     return "\n".join(righe + ["", "Da non mergiare così: va ripresa con la catena di sempre (revisore, CI, bot, "
                               "verifica esterna)."])
 
 
-def proponi(root: Path, ident: str, token: Path = TOKEN, token_claude: Path = lavoro.TOKEN) -> Tuple[bool, str]:
-    """La PR con le modifiche del lavoro `ident`. (riuscito, risposta per l'operatore). Mai eccezioni."""
-    if not ID_LAVORO.fullmatch(ident):
-        return False, "Dimmi quale lavoro: il comando giusto è in fondo al messaggio con le modifiche."
+def proponi(root: Path, ident: str, impronta: str, token: Path = TOKEN,
+            token_claude: Path = lavoro.TOKEN) -> Tuple[bool, str]:
+    """La PR con le modifiche del lavoro `ident`, se sono quelle di `impronta`. (riuscito, risposta per
+    l'operatore). Mai eccezioni."""
+    if not ID_LAVORO.fullmatch(ident) or not IMPRONTA.fullmatch(impronta):
+        return False, "Dimmi quale lavoro: il comando giusto arriva dopo le modifiche, con la loro impronta."
     if not pronta(token):
         return False, f"Manca il token GitHub di Gas ({token}): passi in scripts/gabbia/LEGGIMI.md."
     try:
         segreto, motivo = lavoro.leggi_token(token, "GitHub di Gas")
         if segreto is None:
             return False, f"PR non aperta: {motivo}."
-        scheda, diff = _leggi(Path(root).resolve(), ident)
+        scheda, diff = _leggi(Path(root).resolve(), ident, impronta)
         if re.search(rb"^GIT binary patch$", diff, re.M) or lavoro.ha_invisibili(diff):
-            return False, ("PR non aperta: ci sono file binari o caratteri invisibili, che nessuno può leggere. "
-                           "La prepara un agente, a mano.")
+            return False, ("PR non aperta: ci sono file binari, caratteri invisibili o spazi strani, che nessuno può "
+                           "leggere. La prepara un agente, a mano.")
+        file, note = lavoro.file_del_diff(diff), lavoro.note_del_diff(diff)
+        if any(agisce_da_solo(f) for f in file) or any("collegamento" in n or "altro repo" in n for n in note.values()):
+            return False, ("PR non aperta: ci sono file nascosti, istruzioni per gli agenti, collegamenti o moduli che "
+                           "prendono il posto di altri: agiscono appena si scarica il ramo. La prepara un agente, "
+                           "a mano.")
         claude, motivo = lavoro.leggi_token(token_claude)
         if claude is None and os.path.lexists(token_claude):     # c'è ma non si legge: non lo si può cercare
             return False, f"PR non aperta: {motivo}."
@@ -217,15 +255,13 @@ def proponi(root: Path, ident: str, token: Path = TOKEN, token_claude: Path = la
         _, confronto, _ = _http("GET", f"/repos/{REPO}/compare/{scheda['commit']}...{RAMO_BASE}?per_page=1", segreto)
         if not isinstance(confronto, dict) or confronto.get("status") not in ("ahead", "identical"):
             return False, f"PR non aperta: il codice da cui era partito il lavoro non è in {RAMO_BASE} su {REPO}."
-        file = lavoro.file_del_diff(diff)
         nomi = [f.rsplit("/", 1)[-1] for f in file[:FILE_NEL_TITOLO]]
-        titolo = "Gas: " + re.sub(r"[^\w .,/+-]", "?", ", ".join(nomi) + (" e altri" if len(file) > len(nomi) else ""))
-        titolo = titolo[:TITOLO_MAX]
+        titolo = ("Gas: " + _nome(", ".join(nomi) + (" e altri" if len(file) > len(nomi) else "")))[:TITOLO_MAX]
         with tempfile.TemporaryDirectory(prefix="gas-pr-") as t:
             sha = _commit(Path(root).resolve(), Path(t), scheda, diff, titolo, nome)
             _git(Path(t), "push", "-q", f"{GITHUB}/{nome}/{REPO.split('/')[1]}.git", f"{sha}:refs/heads/gas/{ident}",
                  token=segreto)
-        return _apri(segreto, nome, ident, titolo, _testo(ident, scheda, file))
+        return _apri(segreto, nome, ident, titolo, _testo(ident, scheda, file, note))
     except subprocess.CalledProcessError as e:
         passo = next((a for a in e.cmd[1:] if a in ("apply", "push", "read-tree")), "")
         log.warning("proposta: git %s non riuscito (codice %s)", passo or "?", e.returncode)

@@ -9035,7 +9035,8 @@ def lavora_cmd(args: List[str]) -> int:
             if ok and proposta.pronta() and not (esito.binari or esito.invisibili):
                 # Solo dopo che il file è arrivato: la PR è pubblica, prima va letto (R-1107G-3).
                 invia_notifica("Se le modifiche vanno bene, ne faccio una pull request: è pubblica, quindi leggi "
-                               f"prima il file. Da sola non cambia Gas.\n/proponi_{esito.ident[2:]}", solo=chi)
+                               f"prima il file. Da sola non cambia Gas.\n/proponi_{esito.ident[2:]}_"
+                               f"{esito.impronta[:lavoro.IMPRONTA_CORTA]}", solo=chi)
             if not ok:
                 logging.warning("lavoro nella gabbia: modifiche non mandate su Telegram (%s)", motivo)
                 invia_notifica(f"✗ Non riesco a mandarti le modifiche: sono sul Mac, in {lavoro.CARTELLA}/"
@@ -9044,9 +9045,10 @@ def lavora_cmd(args: List[str]) -> int:
 
 
 def proponi_cmd(args: List[str]) -> int:
-    """`python gas.py proponi g-…`: la pull request con le modifiche di un lavoro (fetta 5)."""
+    """`python gas.py proponi g-… <impronta>`: la pull request con le modifiche di un lavoro (fetta 5).
+    L'impronta è scritta nel messaggio di fine lavoro."""
     from modules.gabbia import proposta
-    ok, testo = proposta.proponi(Path(__file__).resolve().parent, " ".join(args))
+    ok, testo = proposta.proponi(Path(__file__).resolve().parent, *(args if len(args) == 2 else ("", "")))
     print(testo)
     return 0 if ok else 1
 

@@ -4053,7 +4053,7 @@ def test_registra_salva_i_file_nelle_cartelle_giuste(tmp_path, monkeypatch):
     assert bip == ["ok"] * 4 and mic.svuotati == 4
     # negativi: parlato e, con «s», la TV. L'ora è ferma: se il secondo scattava fra le due chiamate i
     # file diventavano tre (CI rossa, run 52384647514).
-    monkeypatch.setattr(r.time, "strftime", lambda _forma: "20261228-120000")
+    monkeypatch.setattr(r.time, "strftime", lambda *_: "20261228-120000")
     assert reg.negativi(1.0, tv=True) == 1   # chiedi="" → niente TV
     reg.chiedi = lambda s: "s"
     assert reg.negativi(1.0, tv=True) == 2

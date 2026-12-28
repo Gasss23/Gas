@@ -1120,8 +1120,9 @@ def comando_togli(text: Any) -> Optional[Tuple[str, Optional[int]]]:
 # arresto. Solo dall'operatore, messaggio nuovo; il modello non ha questi comandi.
 _COMANDO_GABBIA_RE = re.compile(r"/(lavora|blocca|sblocca|ferma)\b(?:@(\w+))?(.*)", re.I | re.S)
 _USO_LAVORA = "Uso: /lavora <cosa devo costruire o correggere in Gas>"
-# Fetta 5: «/proponi_<id>» (si tocca, in fondo al messaggio con le modifiche) apre la PR di quel lavoro.
-_COMANDO_PROPONI_RE = re.compile(r"/proponi(?:_([0-9a-f]{16}))?(?:@(\w+))?(?:\s+(?:g-)?([0-9a-f]{16}))?", re.I)
+# Fetta 5: «/proponi_<id>_<impronta>» (si tocca, arriva dopo il file con le modifiche) apre la PR di quel
+# lavoro, solo se le modifiche sono ancora quelle.
+_COMANDO_PROPONI_RE = re.compile(r"/proponi(?:_([0-9a-f]{16})_([0-9a-f]{16}))?(?:@(\w+))?", re.I)
 
 
 def comando_gabbia(text: Any) -> Optional[Tuple[str, str]]:
@@ -1145,14 +1146,13 @@ def comando_gabbia(text: Any) -> Optional[Tuple[str, str]]:
         return None
 
 
-def comando_proponi(text: Any) -> Optional[str]:
-    """None se il testo non è «/proponi»; altrimenti l'id del lavoro, vuoto se manca. Mai eccezioni."""
+def comando_proponi(text: Any) -> Optional[Tuple[str, str]]:
+    """None se il testo non è «/proponi»; altrimenti (id del lavoro, impronta), vuoti se mancano. Mai eccezioni."""
     try:
         m = _COMANDO_PROPONI_RE.fullmatch(text.strip()) if isinstance(text, str) else None
-        if not m or (m.group(2) and _BOT_USERNAME and m.group(2).casefold() != _BOT_USERNAME.casefold()):
+        if not m or (m.group(3) and _BOT_USERNAME and m.group(3).casefold() != _BOT_USERNAME.casefold()):
             return None
-        ident = (m.group(1) or m.group(3) or "").lower()
-        return f"g-{ident}" if ident else ""
+        return (f"g-{m.group(1).lower()}", m.group(2).lower()) if m.group(1) else ("", "")
     except Exception:
         return None
 
@@ -1556,7 +1556,7 @@ def _handle_update(base_url: str, upd: Dict[str, Any],
                 _send_text(base_url, chat_id, _COMANDO_SOLO_TUO)
             else:
                 from modules.gabbia import lavoro, proposta
-                _send_text(base_url, chat_id, proposta.proponi(lavoro.RADICE, proponi)[1])
+                _send_text(base_url, chat_id, proposta.proponi(lavoro.RADICE, *proponi)[1])
             return
 
         togli = comando_togli(text)

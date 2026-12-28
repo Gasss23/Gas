@@ -257,7 +257,7 @@ giorno. Fuori dalla copia di notte resta tutto vietato, come oggi.
 | 2b | Rete filtrata della decisione 3: proxy «solo elenco» con tetti suoi (`modules/web/proxy.py`, elenco in `modules/gabbia/rete.py`) e la sua porta come unica aperta nel profilo. Lanciatore di root al posto del `*` su `sandbox-exec` (S-2). Sonda con tempo massimo, pulizia dei resti e prova della rete. | **alto**: fetta di sicurezza |
 | 3 | Strada B: Gas avvia `claude -p` nella copia, dentro la gabbia (`modules/gabbia/lavoro.py`, `/lavora`), con l'arresto dopo un'ora senza output, `/ferma`, `/blocca` e `/sblocca`, e il tetto dei token. Il diff resta sul Mac con la sua impronta. | **alto**: fetta di sicurezza (revisore, verifica esterna, secondo passaggio di M1) |
 | 4 | Diff ed esito all'operatore: le modifiche allegate su Telegram, l'elenco dei file letto da Gas e non dichiarato da chi ha lavorato, un avviso se ci sono caratteri invisibili, la base del confronto mandata da Gas e non presa dalla copia; test nella gabbia come indicazione e CI come prova (§5, regola 4). «Fermati» a voce resta da fare: tocca `modules/voice/`, zona della chat Voce, e va assegnato da M1 | **alto**: fetta di sicurezza |
-| 5 | La PR la apre Gas (`modules/gabbia/proposta.py`), con un account GitHub suo e un suo fork (strada (a) del §8). La chiede l'operatore lavoro per lavoro, dopo aver letto le modifiche (`/proponi_…` su Telegram, `python3 gas.py proponi g-…` dal terminale): un token codificato apposta passa i controlli automatici, chi legge no (R-1107G-3). In più Gas cerca i segreti anche nelle codifiche comuni, e la PR è uguale byte per byte a quello che l'operatore ha letto | **alto**: tocca i permessi su GitHub |
+| 5 | La PR la apre Gas (`modules/gabbia/proposta.py`), con un account GitHub suo e un suo fork (strada (a) del §8). La chiede l'operatore lavoro per lavoro, dopo aver letto le modifiche (`/proponi_…` su Telegram, `python3 gas.py proponi g-… <impronta>` dal terminale): un token codificato apposta passa i controlli automatici, chi legge no (R-1107G-3). In più Gas cerca i segreti anche nelle codifiche comuni, e la PR è uguale byte per byte a quello che l'operatore ha letto: il comando contiene l'impronta. File nascosti, istruzioni per gli agenti, collegamenti, moduli che prendono il posto di altri e file che non si leggono non si propongono (secondo passaggio di M1 sulla #564, S-1; R-1136G-1) | **alto**: tocca i permessi su GitHub |
 | 6 | `run_command` di Gas nella gabbia, se serve ancora dopo la strada B | medio |
 | 7 | Salvavita del forte al 20% (se vale per tutto Gas, da confermare) e azioni nuove in `manutenzione` alle sue regole del 9/11 | basso |
 
@@ -338,7 +338,8 @@ Fonte: chat M1 del 20-12, riportate da M1 a questa sotto-chat. Prevalgono sul re
   repo pubblico di altri (documentazione di GitHub, letta il 27-12). Sulle PR da un fork la CI (`on:
   push`) e il bot (solo PR dello stesso repo) non girano, quindi i controlli obbligatori di `main`
   mancano e non si può mergiare così com'è: un agente la riprende in un ramo del repo con la catena
-  di sempre. Il token si crea solo dopo il merge della fetta 5.
+  di sempre, dopo aver letto il diff su GitHub e senza eseguirlo sul Mac (`scripts/gabbia/LEGGIMI.md`):
+  chi la riprende ha più permessi della gabbia. Il token si crea solo dopo il merge della fetta 5.
   **Requisito della fetta 5**
   (bot su 5e265df0): il token GitHub di Gas lo usa solo il kernel, fuori dalla gabbia, mai visibile
   all'utente separato; il kernel applica il diff con l'impronta in un suo clone e da lì spinge il

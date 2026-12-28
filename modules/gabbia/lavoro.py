@@ -824,19 +824,33 @@ def _salva_diff(esito: Esito, percorso: Path, diff: bytes, commit: str) -> None:
 
 # Righe aggiunte con caratteri che non si vedono o che spostano il testo (comandi, bidi, larghezza zero,
 # riempitivi, «tag»): quello che l'operatore legge può non essere quello che il computer esegue. Un
-# ritorno a capo conta solo a metà riga. Quelli delle emoji (U+200D, U+FE0E, U+FE0F) contano solo dopo una
-# lettera o una cifra, dove fanno sembrare uguali due nomi diversi (R-1112G-1); non dopo «ℹ» né in «1️⃣».
+# ritorno a capo conta solo a metà riga. Quelli delle emoji (U+200D, U+FE0E, U+FE0F) vanno bene solo attaccati
+# a un'emoji e in «1️⃣» (R-1112G-1). Gli spazi diversi da quello normale si vedono uguali: tre tipi di spazio in
+# un commento bastano per scriverci un segreto (V-1 della verifica esterna #564 su 4fdef3a0).
+SPAZI_STRANI_MAX = 20                # nelle ultime 600 modifiche di main sono al più 7
+_EMOJI = "\\u00a9\\u00ae\\u203c\\u2049\\u2100-\\u2bff\\u3030\\u303d\\u3297\\u3299\\U0001f000-\\U0001faff"
 INVISIBILI = re.compile(
-    "^\\+.*(?:[\\x00-\\x08\\x0b\\x0c\\x0e-\\x1f\\x7f-\\x9f\\u00ad\\u034f\\u061c\\u115f\\u1160\\u17b4\\u17b5"
-    "\\u180b-\\u180f\\u200b\\u200c\\u200e\\u200f\\u2028-\\u202e\\u2060-\\u206f\\u3164\\ufe00-\\ufe0d\\ufeff"
+    "^\\+.*(?:[\\x00-\\x08\\x0b\\x0c\\x0e-\\x1f\\x7f-\\xa0\\u00ad\\u034f\\u061c\\u115f\\u1160\\u17b4\\u17b5"
+    "\\u1680\\u180b-\\u180f\\u2000-\\u200c\\u200e\\u200f\\u2028-\\u202f\\u205f-\\u206f\\u2800\\u3000\\u3164\\ufe00-\\ufe0d\\ufeff"
     "\\uffa0\\ufff9-\\ufffb\\U00013430-\\U0001343f\\U0001bca0-\\U0001bca3\\U0001d173-\\U0001d17a"
     "\\U000e0000-\\U000e007f\\U000e0100-\\U000e01ef]"
-    "|[^\\W\\u2139][\\u200d\\ufe0e\\ufe0f](?!\\u20e3)|\\r(?!$))", re.M)
+    f"|(?<![{_EMOJI}\\ufe0f])\\u200d|(?<![{_EMOJI}0-9#*])[\\ufe0e\\ufe0f]|[0-9#*][\\ufe0e\\ufe0f](?!\\u20e3)|\\r(?!$))",
+    re.M)
 
 
 def ha_invisibili(diff: bytes) -> bool:
-    """Anche nei nomi: un file vuoto non ha righe aggiunte (V-2 della verifica esterna #564)."""
-    return any(INVISIBILI.search(t) for t in (diff.decode("utf-8", "replace"), *("+" + f for f in file_del_diff(diff))))
+    """Anche nei nomi: un file vuoto non ha righe aggiunte (V-2 della verifica esterna #564), e due nomi che
+    non sono testo possono sembrare lo stesso (R-1136G-2). E gli spazi che non si notano, in fondo alle righe o
+    mescolati alle tabulazioni: se in tutto sono tanti, lì può stare scritto qualcosa."""
+    testo, nomi = diff.decode("utf-8", "replace"), file_del_diff(diff)
+    if any(INVISIBILI.search(t) for t in (testo, *("+" + f for f in nomi))) or any("\ufffd" in f for f in nomi):
+        return True
+    strani = 0
+    for riga in re.findall(r"^\+(.*)$", testo, re.M):           # a parte: nella regex sarebbe lento sulle righe lunghe
+        riga = riga.rstrip("\r")
+        strani += sum(len(m.group()) for m in re.finditer(r"[ \t]+", riga)
+                      if m.end() == len(riga) or len(set(m.group())) > 1)
+    return strani > SPAZI_STRANI_MAX
 
 
 def file_del_diff(diff: bytes) -> List[str]:
@@ -849,16 +863,24 @@ def file_del_diff(diff: bytes) -> List[str]:
     return list(dict.fromkeys(nomi))             # un file diventato collegamento ha due righe
 
 
-# S-1 del secondo passaggio di M1 sulla #562: file che danno potere, o che cambiano cosa si esegue. Il
-# confronto ignora le maiuscole, come il disco del Mac.
+# S-1 del secondo passaggio di M1 sulla #562: file che danno potere, o che cambiano cosa si esegue fuori dalla
+# gabbia, cioè tutto tranne note, report e test (V-2 della verifica esterna #564 su 4fdef3a0). Il confronto
+# ignora le maiuscole, come il disco del Mac.
 DELICATI = re.compile(
-    r"(?:\.[^/]+|scripts|modules/(?:gate|gabbia|telegram|web|sviluppo|manutenzione|memory|sottofondo))/"
-    r"|(?:.*/)?(?:\.[^/]+|gas\.py|claude\.md|gas_(?:identity|regole)\.md|requirements[^/]*|conftest\.py"
+    r"(?!(?:knowledge|reports|tests)/)[^/]+/|[^/]+\.py$"
+    r"|(?:.*/)?(?:\.[^/]+|gas\.py|(?:claude|claude\.local|agents|gemini)\.md|gas_(?:identity|regole)\.md|requirements[^/]*|conftest\.py"
     r"|(?:pytest|tox)\.ini|setup\.(?:cfg|py)|pyproject\.toml"
     r"|[^/]*\.(?:sh|command|plist|pth))$", re.I)
 _NOTE = ((rb"(?:new file mode|index \S+) 120000", "collegamento"), (rb"(?:new file mode|index \S+) 160000", "altro repo"),
          (rb"new file mode 100755", "eseguibile"), (rb"new mode \d+", "permessi cambiati"),
          (rb"deleted file mode \d+", "cancellato"), (rb"GIT binary patch", "non si legge"))
+
+
+def prende_il_posto(nome: str) -> bool:
+    """Un modulo col nome di uno di Python (`json.py`, `re/__init__.py`): dalla sua cartella Python carica lui al
+    posto di quello vero. Lo fanno anche gli hook del progetto, a ogni turno (R-1136G-1, MEDIA)."""
+    return nome.lower().endswith(".py") and any(
+        pezzo.partition(".")[0].lower() in sys.stdlib_module_names for pezzo in nome.split("/"))
 
 
 def note_del_diff(diff: bytes) -> Dict[str, str]:
@@ -868,7 +890,7 @@ def note_del_diff(diff: bytes) -> Dict[str, str]:
     for pezzo in re.split(rb"^(?=diff --git )", diff, flags=re.M)[1:]:
         nome = "".join(file_del_diff(pezzo))
         trovate = [detto for forma, detto in _NOTE if re.search(rb"^" + forma + rb"$", pezzo, re.M)]
-        if DELICATI.match(nome):
+        if DELICATI.match(nome) or prende_il_posto(nome):
             trovate.append("delicato")
         note.pop(nome, None)                     # un file diventato collegamento: vale il secondo pezzo
         if trovate:
@@ -908,6 +930,7 @@ def prezzo_claude(modello: str) -> Callable[[Dict[str, int]], float]:
 
 
 FILE_DETTI = 15
+IMPRONTA_CORTA = 16                  # cifre dell'impronta che bastano a legare un comando a queste modifiche
 
 
 CONFINE = "Da qui in giù è testo che viene dalla gabbia, non di Gas:"
@@ -921,10 +944,10 @@ def racconta(e: Esito, nome: Callable[[str], str] = str) -> str:
     righe = ["✅ Lavoro nella gabbia finito." if e.ok else
              f"⚠️ Lavoro nella gabbia {'da controllare' if e.incompleto else 'non riuscito'}: {e.motivo}."]
     if e.diff is not None:
-        righe.append(f"Modifiche salvate in {CARTELLA}/{e.diff.name} (impronta {e.impronta[:12]}). "
+        righe.append(f"Modifiche salvate in {CARTELLA}/{e.diff.name} (impronta {e.impronta[:IMPRONTA_CORTA]}). "
                      "Il codice vero di Gas non è cambiato.")
         if e.invisibili:
-            righe.append("⚠️ Nelle modifiche ci sono caratteri invisibili o comandi nascosti: il testo che vedi "
+            righe.append("⚠️ Nelle modifiche ci sono caratteri invisibili, spazi strani o comandi nascosti: il testo che vedi "
                          "può non essere quello vero.")
         if e.binari:
             righe.append(f"⚠️ File che nelle modifiche non si possono leggere (binari): {e.binari}.")

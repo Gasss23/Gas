@@ -447,16 +447,51 @@ def test_file_del_diff_e_caratteri_invisibili(mondo):
 @pytest.mark.parametrize("c", [*"\x00\x08\x0b\x1b\x7f\x9b\u00ad\u061c\u115f\u180e\u200b\u200c\u200e\u200f\u2028",
                                *"\u202a\u202e\u2060\u2066\u2069\u3164\ufeff\uffa0\U000e0041\U000e0100\u200d\ufe0f",
                                *"\ufe00\ufe0d\ufe0e\u034f\u17b4\u17b5\u180b\u180f\ufff9\U00013430\U0001bca0\U0001d173",
-                               "1\ufe0f", "\r print(1)"])
+                               *"\u00a0\u1680\u2000\u200a\u202f\u205f\u3000\u2800",
+                               "1\ufe0f", " \ufe0f", " \u200d", "\r print(1)"])
 def test_caratteri_che_ingannano(c):
     """R-1109G-3."""
     assert lavoro.INVISIBILI.search(f" x\n+a{c}b\n")
     assert not lavoro.INVISIBILI.search(f"-a{c}b\n a{c}b\n+x\n")     # tolta o già presente: non inganna
 
 
-@pytest.mark.parametrize("riga", ["emoji ⚠️ è 👩\u200d💻 ℹ️ 1️⃣", "\ttabulata", "riga di Windows\r"])
+@pytest.mark.parametrize("riga", ["emoji ⚠️ è 👩\u200d💻 ❤️\u200d🔥 ℹ️ 1️⃣", "\ttabulata", "riga di Windows\r"])
 def test_caratteri_normali(riga):
     assert not lavoro.INVISIBILI.search(f"+{riga}\n+altra\n")
+    assert not lavoro.ha_invisibili(f"+{riga}\n+altra\n".encode())
+
+
+SEGRETO_FINTO = "sk-ant-oat01-prova"
+BIT = "".join(f"{b:08b}" for b in SEGRETO_FINTO.encode())
+
+
+@pytest.mark.parametrize("zero, uno", [
+    ("\u200d", "\ufe0f"), ("\ufe0e", "\ufe0f"), (" ", "\u00a0"), ("\u2002", "\u2003"), ("\u3000", "\u1680"), ("\u2800", " "),
+    ("\u202f", "\u205f"), (" ", "\t"), ("👩\u200d", "👩\ufe0f\u200d\u200d"),
+])
+@pytest.mark.parametrize("prima", ["# nota ", "# nota 👩", ""])
+def test_segreto_scritto_con_caratteri_che_non_si_vedono(zero, uno, prima):
+    """V-1 della verifica esterna #564 su 4fdef3a0: gli spazi e le giunzioni delle emoji valgono zero e uno."""
+    bianchi = "".join(uno if b == "1" else zero for b in BIT)
+    for coda in ("", " fine"):
+        assert lavoro.ha_invisibili(f"+x = 1\n+{prima}{bianchi}{coda}\n".encode())
+    assert not lavoro.ha_invisibili(f"-{prima}{bianchi}\n {prima}{bianchi}\n+x\n".encode())
+
+
+@pytest.mark.parametrize("riga, si", [
+    ("x" + " " * 21, True), ("x" + " " * 20, False), ("x" + " " * 40 + "# a destra", False), ("\t" * 40 + "x", False),
+    (" " * 20 + "\t" + "x", True), ("x" + " " * 21 + "\r", True), ("a \t b \t c", False), ("y  \n+" * 11, True), ("y  \n+" * 10, False),
+    (" \ty\n+" * 11, True),
+])
+def test_spazi_in_fondo_o_mescolati(riga, si):
+    assert lavoro.ha_invisibili(f"+{riga}\n".encode()) is si
+
+
+@pytest.mark.parametrize("pezzo", [" ", " \t", "a ", "👩\u200d", "1"])
+def test_righe_lunghissime_restano_veloci(pezzo):
+    inizio = time.monotonic()
+    lavoro.ha_invisibili(("+" + pezzo * 1_000_000 + "x\n").encode())
+    assert time.monotonic() - inizio < 10
 
 
 def test_attributi_della_copia_non_nascondono_il_diff(mondo):
@@ -499,12 +534,12 @@ def test_file_da_guardare_per_primi(mondo):
                        "echo x > .github/w.yml; echo x > modules/GATE/x.py; rm -f a.py; ln -s .env a.py; "
                        "chmod 644 zz.sh; rm zw; ln -s .env zw; rm zt; echo x > zt; rm zv.txt; echo x > zy; chmod +x zy; "
                        "printf 'new file mode 120000\\n' > zk.txt; fine ok\n")
-    assert e.ok and e.note == {".github/w.yml": "delicato", "a.py": "collegamento", "modules/GATE/x.py": "delicato",
+    assert e.ok and e.note == {".github/w.yml": "delicato", "a.py": "collegamento, delicato", "modules/GATE/x.py": "delicato",
                                "zv.txt": "cancellato", "zw": "collegamento", "zy": "eseguibile",
                                "zz.sh": "permessi cambiati, delicato"}, e.note
     assert e.file[:7] == sorted(e.note) and len(e.file) == 29
     t = lavoro.racconta(e, str.upper)
-    assert "cancellati, binari): 7." in t and "│ - A.PY (collegamento)\n" in t and "e altri 14." in t
+    assert "cancellati, binari): 7." in t and "│ - A.PY (collegamento, delicato)\n" in t and "e altri 14." in t
     e.note = {f: "delicato" for f in e.file}
     assert "cancellati, binari): 29, ma qui sotto ce ne stanno 15" in lavoro.racconta(e)
 
@@ -512,8 +547,9 @@ def test_file_da_guardare_per_primi(mondo):
 @pytest.mark.parametrize("nome, delicato", [
     ("gas.py", True), ("x/gas.py", True), ("CLAUDE.md", True), (".env", True), ("dati/.env.local", True),
     ("requirements-dev.txt", True), ("pytest.ini", True), ("setup.cfg", True), ("pyproject.toml", True), ("scripts/x.py", True), ("tests/conftest.py", True), ("x/y.command", True),
-    ("modules/gabbia/rete.py", True), ("modules/sottofondo/x.py", True), ("modules/memory/x.py", True), ("modules/crm/x.py", False), ("tests/test_gas.py", False),
-    ("reports/scripts.md", False), ("nogas.py", False), ("x/claude.md.txt", False),
+    ("modules/gabbia/rete.py", True), ("modules/sottofondo/x.py", True), ("modules/memory/x.py", True), ("modules/crm/x.py", True), ("tests/test_gas.py", False),
+    ("brains/x.py", True), ("modules/voce/x.py", True), ("json.py", True), ("json/__init__.py", True), ("nuova/x.txt", True), ("tests/json.py", True), ("AGENTS.md", True), ("x/claude.local.md", True),
+    ("reports/scripts.md", False), ("tests/nogas.py", False), ("tests/test_json.py", False), ("knowledge/json.md", False), ("json.py.txt", False), ("reports/claude.md.txt", False),
 ])
 def test_file_delicati(nome, delicato):
     diff = f"diff --git a/{nome} b/{nome}\nindex 1..2 100644\n--- a/{nome}\n+++ b/{nome}\n".encode()

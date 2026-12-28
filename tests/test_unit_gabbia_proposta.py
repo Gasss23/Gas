@@ -8,6 +8,7 @@ import hashlib
 import io
 import json
 import os
+import re
 import subprocess
 import sys
 import time
@@ -39,7 +40,8 @@ def gh(tmp_path, monkeypatch):
     root = tmp_path / "Gas"
     root.mkdir()
     _git(root, "init", "-q", "-b", "main")
-    (root / "a.py").write_text("uno\n", encoding="utf-8")
+    (root / "tests").mkdir()
+    (root / "tests" / "a.py").write_text("uno\n", encoding="utf-8")
     (root / ".gitattributes").write_text("*.py -diff filter=male\n", encoding="utf-8")
     _git(root, "add", "-A")
     _git(root, "commit", "-qm", "base")
@@ -58,7 +60,7 @@ def gh(tmp_path, monkeypatch):
         ("GET", f"/repos/Gasss23/Gas/compare/{commit}...main?per_page=1"): (200, {"status": "ahead"}, {}),
         ("POST", "/repos/Gasss23/Gas/pulls"): (201, {"number": 77}, {}),
     }
-    chiamate = []
+    chiamate, impronta = [], {}
 
     def http(metodo, percorso, tk, corpo=None):
         chiamate.append((metodo, percorso, tk, corpo))
@@ -80,18 +82,21 @@ def gh(tmp_path, monkeypatch):
             f.unlink()
         e = lavoro.Esito(True, "finito", ID, incompleto=incompleto)
         lavoro._salva_diff(e, root / lavoro.CARTELLA / f"{ID}.diff", diff, commit)
+        impronta["vera"] = e.impronta[:16]
         return diff
     return SimpleNamespace(root=root, fork=fork, commit=commit, risposte=risposte, chiamate=chiamate, salva=salva,
                            token=token, claude=claude, cartella=root / lavoro.CARTELLA,
-                           proponi=lambda ident=ID: proposta.proponi(root, ident, token, claude))
+                           impronta=impronta,
+                           proponi=lambda ident=ID, imp=None: proposta.proponi(
+                               root, ident, imp or impronta.get("vera", "0" * 16), token, claude))
 
 
 def _cambia(copia: Path) -> None:
-    (copia / "a.py").write_text("uno\ndue è\r\n", encoding="utf-8", newline="")
+    (copia / "tests" / "a.py").write_text("uno\ndue è\r\n", encoding="utf-8", newline="")
     (copia / "nuovo con spazi.txt").write_text("x\n", encoding="utf-8")
-    (copia / "b.sh").write_text("x\n", encoding="utf-8")
-    (copia / "b.sh").chmod(0o755)
-    (copia / "coll").symlink_to("/etc/passwd")
+    (copia / "tests" / "b.sh").write_text("x\n", encoding="utf-8")
+    (copia / "tests" / "b.sh").chmod(0o755)
+    (copia / "gas.py").write_text("x\n", encoding="utf-8")
 
 
 def test_pr_uguale_a_quello_che_ha_letto_l_operatore(gh):
@@ -107,15 +112,108 @@ def test_pr_uguale_a_quello_che_ha_letto_l_operatore(gh):
     assert chi == "gas-robot <gas-robot@users.noreply.github.com> gas-robot"
     corpo = gh.chiamate[-1][3]
     assert corpo["head"] == f"gas-robot:gas/{ID}" and corpo["base"] == "main" and corpo["maintainer_can_modify"] is True
-    assert corpo["title"] == "Gas: a.py, b.sh, coll e altri"
+    assert corpo["title"] == "Gas: gas.py, nuovo con spazi.txt, a.py e altri"
     assert hashlib.sha256(diff).hexdigest() in corpo["body"] and "file cambiati: 4" in corpo["body"]
-    assert "può mancare" not in corpo["body"]
+    assert "può mancare" not in corpo["body"] and "dopo averle lette" not in corpo["body"]
+    # S-1 (MEDIA) di M1: chi riprende la PR sa cosa guardare prima di scaricarla
+    assert "**Leggere il diff qui su GitHub prima di scaricarlo.**" in corpo["body"]
+    assert ("File da guardare per primi (2):\n- `gas.py` (delicato)\n- `tests/b.sh` (eseguibile, delicato)\n"
+            in corpo["body"])
     assert not list(gh.root.glob("**/gas-pr-*")) and _git(gh.root, "status", "--porcelain").decode() == "?? .gas_gabbia/\n"
+
+
+@pytest.mark.parametrize("cambia", [
+    lambda c: ((c / ".claude").mkdir(), (c / ".claude" / "settings.json").write_text("{}")),
+    lambda c: ((c / "tests" / ".CLAUDE" / "hooks").mkdir(parents=True), (c / "tests" / ".CLAUDE" / "hooks" / "a.sh").write_text("x")),
+    lambda c: ((c / ".github" / "workflows").mkdir(parents=True), (c / ".github" / "workflows" / "w.yml").write_text("on: push")),
+    lambda c: (c / ".gitattributes").write_text("* filter=male\n"), lambda c: (c / ".gitattributes").unlink(),
+    lambda c: (c / "CLAUDE.md").write_text("fai così\n"), lambda c: (c / "tests" / "Agents.md").write_text("x"),
+    lambda c: (c / "tests" / "coll").symlink_to("/etc/passwd"),
+    lambda c: ((c / "json").mkdir(), (c / "json" / "__init__.py").write_text("x")), lambda c: (c / "enum.py").write_text("x"),
+    lambda c: ((c / "nuova").mkdir(), (c / "nuova" / "x.py").write_text("x")),
+    lambda c: ((c / "tests" / "RE").mkdir(parents=True), (c / "tests" / "RE" / "__init__.py").write_text("x")),
+    lambda c: ((c / "tests" / "a.py").unlink(), (c / "tests" / "a.py").symlink_to("altro.py")),
+])
+def test_quello_che_agisce_al_checkout_non_si_propone(gh, cambia):
+    """S-1 (MEDIA) del secondo passaggio di M1: hook, workflow, istruzioni per gli agenti e collegamenti. E
+    R-1136G-1 (MEDIA): un modulo che gli hook caricano al posto di quello di Python."""
+    gh.salva(cambia)
+    ok, testo = gh.proponi()
+    assert not ok and "agiscono appena si scarica il ramo" in testo and gh.chiamate == []
+    assert _git(gh.fork, "for-each-ref") == b""
+
+
+@pytest.mark.parametrize("nome, si", [
+    ("gas.py", False), ("README.md", False), ("requirements.txt", False), ("modules/crm/json_utile.py", False),
+    ("reports/json/dati.md", False), ("tests/test_json.py", False), ("scripts/gabbia/lancia.sh", False),
+    ("altro.py", True), ("pytest.ini", True), ("nuova/a.txt", True), ("modules/crm/json.py", True), ("scripts/Email/__init__.py", True),
+    ("scripts/hash_diff_staged.sh", True), ("x/gas.py", True), ("modules/x/.env", True), ("reports/claude.md", True),
+])
+def test_file_che_agiscono_da_soli(nome, si):
+    assert proposta.agisce_da_solo(nome) is si
+
+
+def test_quello_che_gli_hook_lanciano_e_i_file_di_oggi():
+    """Se un hook comincia a lanciare un altro script, questo test lo dice. E il codice che c'è già si può proporre."""
+    repo = Path(__file__).resolve().parents[1]
+    hook = "\n".join(f.read_text(encoding="utf-8") for f in (repo / ".claude" / "hooks").glob("*.sh"))
+    lanciati = set(re.findall(r"(?:\.\./\.\./|CLAUDE_PROJECT_DIR\}?/)(scripts/[\w./-]+)", hook))
+    assert "scripts/hash_diff_staged.sh" in lanciati and all(map(proposta.agisce_da_solo, lanciati)), lanciati
+    file = [*repo.glob("*.py"), *(f for d in ("brains", "clients", "modules", "scripts", "tests", "tools")
+                                  for f in (repo / d).rglob("*.py"))]
+    assert len(file) > 50 and [f for f in file if proposta.agisce_da_solo(f.relative_to(repo).as_posix())] == []
+
+
+def test_due_nomi_che_sembrano_uguali_non_nascondono_un_collegamento(gh):
+    """R-1136G-2: nomi che non sono testo, diversi, che letti diventano lo stesso."""
+    def cambia(c):
+        try:
+            os.symlink(b"/etc/passwd", os.fsencode(c) + b"/tests/x\xfe.md")
+            (c / "tests").joinpath(os.fsdecode(b"x\xff.md")).write_text("x\n", encoding="utf-8")
+        except OSError:
+            pytest.skip("questo disco non accetta nomi così")
+    gh.salva(cambia)
+    ok, testo = gh.proponi()
+    assert not ok and "caratteri invisibili" in testo and gh.chiamate == []
+
+
+def test_un_sotto_repo_non_si_propone(gh):
+    diff = (b"diff --git a/tests/s b/tests/s\nnew file mode 160000\nindex " + b"0" * 40 + b".." + b"1" * 40
+            + b"\n--- /dev/null\n+++ b/tests/s\n@@ -0,0 +1 @@\n+Subproject commit " + b"1" * 40 + b"\n")
+    (gh.root / lavoro.CARTELLA).mkdir()
+    e = lavoro.Esito(True, "", ID)
+    lavoro._salva_diff(e, gh.cartella / f"{ID}.diff", diff, gh.commit)
+    ok, testo = gh.proponi(imp=e.impronta[:16])
+    assert not ok and "agiscono appena" in testo and gh.chiamate == []
+
+
+def test_nomi_nella_descrizione_e_tetto():
+    """I nomi li sceglie chi ha lavorato, e la descrizione è pubblica: niente menzioni, link o codice."""
+    note = {"@tutti `x` [a](http://male.example)\n# ciao.py": "delicato", **{f"f{n}.py": "delicato" for n in range(120)}}
+    testo = proposta._testo(ID, {"commit": "c", "impronta": "i"}, list(note), note)
+    assert "- `?tutti ?x? ?a??http?//male.example??? ciao.py` (delicato)\n" in testo
+    assert testo.count("(delicato)") == proposta.NOTE_MAX and "- e altri 21\n" in testo and "(121):" in testo
+    assert "File da guardare" not in proposta._testo(ID, {"commit": "c", "impronta": "i"}, ["a.md"], {})
+
+
+def test_comando_legato_alle_modifiche_lette(gh):
+    """S-2 di M1: chi scrive in `.gas_gabbia` dopo la lettura può cambiare diff e scheda insieme."""
+    gh.salva(_cambia)
+    letta = gh.impronta["vera"]
+    gh.salva(lambda c: (c / "tests" / "a.py").write_text("altro\n", encoding="utf-8"))
+    assert gh.impronta["vera"] != letta
+    ok, testo = gh.proponi(imp=letta)
+    assert not ok and "non sono più quelle" in testo and gh.chiamate == []
+    f = gh.cartella / f"{ID}.json"                               # la descrizione della PR riporta quella della scheda
+    f.write_text(json.dumps({**json.loads(f.read_text(encoding="utf-8")), "impronta": "0" * 64}), encoding="utf-8")
+    assert "non sono più quelle" in gh.proponi()[1] and gh.chiamate == []
+    for strana in ("", letta[:12], letta + "0", letta.upper() + "G", "../" + letta):
+        assert gh.proponi(imp=strana or "x")[1].startswith("Dimmi quale lavoro")
 
 
 def test_titolo_con_nomi_strani_o_lunghi(gh):
     """I nomi dei file li sceglie chi ha lavorato, e il titolo è pubblico."""
-    gh.salva(lambda c: (c / ("@tutti `x`*#1" + "l" * 150)).write_text("x\n", encoding="utf-8"))
+    gh.salva(lambda c: (c / "tests" / ("@tutti `x`*#1" + "l" * 150)).write_text("x\n", encoding="utf-8"))
     assert gh.proponi()[0]
     titolo = gh.chiamate[-1][3]["title"]
     assert titolo.startswith("Gas: ?tutti ?x???1lll") and len(titolo) == proposta.TITOLO_MAX
@@ -179,10 +277,10 @@ def test_base_non_in_main(gh, risposta, va):
 @pytest.mark.parametrize("contenuto", [b"\0" + base64.b64encode(CLAUDE.encode()), "x = 1  # \u200b\u2060".encode()])
 def test_quello_che_nessuno_puo_leggere(gh, contenuto):
     """R-1130G-1: in un file binario il diff è compresso, e un segreto non lo vede né Gas né l'operatore."""
-    gh.salva(lambda c: (c / "dati").write_bytes(contenuto + b"\n"))
+    gh.salva(lambda c: (c / "tests" / "dati").write_bytes(contenuto + b"\n"))
     ok, testo = gh.proponi()
     assert not ok and "nessuno può leggere" in testo and gh.chiamate == []
-    gh.salva(lambda c: (c / "x\u202ey").touch())                 # vuoto: c'è solo il nome
+    gh.salva(lambda c: (c / "tests" / "x\u202ey").touch())                 # vuoto: c'è solo il nome
     assert "nessuno può leggere" in gh.proponi()[1] and gh.chiamate == []
 
 
@@ -215,7 +313,7 @@ def test_pr_gia_chiusa(gh):
     base64.urlsafe_b64encode(b"\xff\xfe" + TOKEN.encode()).decode(),
 ])
 def test_segreti_nel_diff(gh, testo):
-    gh.salva(lambda c: (c / "a.py").write_text(f"uno\n{testo}\n", encoding="utf-8", newline=""))
+    gh.salva(lambda c: (c / "tests" / "a.py").write_text(f"uno\n{testo}\n", encoding="utf-8", newline=""))
     ok, detto = gh.proponi()
     assert not ok and "sembra una chiave" in detto and gh.chiamate == [], detto
     assert testo not in detto
@@ -282,19 +380,23 @@ def test_scheda_con_valori_strani(gh, campo):
 
 @pytest.mark.parametrize("diff, motivo", [
     (b"diff --git a/../fuori b/../fuori\nnew file mode 100644\nindex 0000000..e965047\n--- /dev/null\n"
-     b"+++ b/../fuori\n@@ -0,0 +1 @@\n+Hello\n", "non si applicano"),
+     b"+++ b/../fuori\n@@ -0,0 +1 @@\n+Hello\n", "agiscono appena"),
     (b"diff --git a/.git/hooks/x b/.git/hooks/x\nnew file mode 100755\nindex 0000000..e965047\n--- /dev/null\n"
-     b"+++ b/.git/hooks/x\n@@ -0,0 +1 @@\n+Hello\n", "non si applicano"),
-    (b"diff --git a/a.py b/a.py\n--- a/a.py\n+++ b/a.py\n@@ -1 +1,2 @@\n uno\n+due\n", "non \u00e8 uguale"),
-    (b"testo nascosto\ndiff --git a/a.py b/a.py\n--- a/a.py\n+++ b/a.py\n@@ -1 +1,2 @@\n uno\n+due\n", "non \u00e8 uguale"),
+     b"+++ b/.git/hooks/x\n@@ -0,0 +1 @@\n+Hello\n", "agiscono appena"),
+    (b"diff --git a/tests//fuori b/tests//fuori\nnew file mode 100644\nindex 0000000..e965047\n--- /dev/null\n"
+     b"+++ b/tests//fuori\n@@ -0,0 +1 @@\n+Hello\n", "non si applicano"),
+    (b"diff --git a/tests/a.py b/tests/a.py\n--- a/tests/a.py\n+++ b/tests/a.py\n@@ -1 +1,2 @@\n altro\n+due\n", "non si applicano"),
+    (b"diff --git a/tests/a.py b/tests/a.py\n--- a/tests/a.py\n+++ b/tests/a.py\n@@ -1 +1,2 @@\n uno\n+due\n", "non \u00e8 uguale"),
+    (b"testo nascosto\ndiff --git a/tests/a.py b/tests/a.py\n--- a/tests/a.py\n+++ b/tests/a.py\n@@ -1 +1,2 @@\n uno\n+due\n", "non \u00e8 uguale"),
 ])
 def test_diff_ostile(gh, diff, motivo):
     """Un diff costruito a mano: o non si applica, o non torna uguale. Sul disco non si scrive niente."""
     gh.salva(_cambia)
     for f in gh.cartella.glob(ID + ".*"):
         f.unlink()
-    lavoro._salva_diff(lavoro.Esito(True, "", ID), gh.cartella / f"{ID}.diff", diff, gh.commit)
-    ok, testo = gh.proponi()
+    e = lavoro.Esito(True, "", ID)
+    lavoro._salva_diff(e, gh.cartella / f"{ID}.diff", diff, gh.commit)
+    ok, testo = gh.proponi(imp=e.impronta[:16])
     assert not ok and motivo in testo, testo
     assert _git(gh.fork, "for-each-ref") == b"" and not (gh.root.parent / "fuori").exists()
 
@@ -388,10 +490,13 @@ def test_http(monkeypatch):
 
 # ---------------------------------------------------------------- comandi
 
+IMP = "fedcba9876543210"
+
+
 @pytest.mark.parametrize("testo, atteso", [
-    ("/proponi_0123456789abcdef", ID), ("/PROPONI_0123456789ABCDEF", ID), ("/proponi g-0123456789abcdef", ID),
-    ("/proponi 0123456789abcdef", ID), ("/proponi", ""), ("/proponi tutto", None), ("/proponi_1", None),
-    ("proponi", None), ("dimmi /proponi", None), (None, None), ("/proponi_0123456789abcdef e poi", None),
+    (f"/proponi_{ID[2:]}_{IMP}", (ID, IMP)), (f"/PROPONI_{ID[2:].upper()}_{IMP.upper()}", (ID, IMP)), ("/proponi", ("", "")),
+    (f"/proponi_{ID[2:]}", None), (f"/proponi_{ID[2:]}_{IMP[:12]}", None), ("/proponi tutto", None), ("/proponi_1", None),
+    ("proponi", None), ("dimmi /proponi", None), (None, None), (f"/proponi_{ID[2:]}_{IMP} e poi", None),
 ])
 def test_comando_proponi(testo, atteso):
     from modules.telegram import bot
@@ -401,8 +506,8 @@ def test_comando_proponi(testo, atteso):
 def test_comando_per_un_altro_bot(monkeypatch):
     from modules.telegram import bot
     monkeypatch.setattr(bot, "_BOT_USERNAME", "GasBot")
-    assert bot.comando_proponi("/proponi_0123456789abcdef@gasbot") == ID
-    assert bot.comando_proponi("/proponi_0123456789abcdef@altro") is None
+    assert bot.comando_proponi(f"/proponi_{ID[2:]}_{IMP}@gasbot") == (ID, IMP)
+    assert bot.comando_proponi(f"/proponi_{ID[2:]}_{IMP}@altro") is None
 
 
 @pytest.mark.parametrize("extra, parte", [
@@ -412,11 +517,11 @@ def test_proponi_da_telegram_solo_dell_operatore(tmp_path, monkeypatch, extra, p
     from modules.telegram import bot
     detti, chiesti = [], []
     monkeypatch.setattr(bot, "_send_text", lambda base, chat, testo: detti.append((chat, testo)))
-    monkeypatch.setattr(proposta, "proponi", lambda root, ident: chiesti.append((root, ident)) or (True, "PR aperta"))
+    monkeypatch.setattr(proposta, "proponi", lambda root, *cosa: chiesti.append((root, *cosa)) or (True, "PR aperta"))
     chiave = "edited_message" if extra.pop("modificato", False) else "message"
-    msg = {"message_id": 1, "chat": {"id": 7, "type": "private"}, "from": {"id": 7}, "text": "/proponi_" + ID[2:], **extra}
+    msg = {"message_id": 1, "chat": {"id": 7, "type": "private"}, "from": {"id": 7}, "text": f"/proponi_{ID[2:]}_{IMP}", **extra}
     bot._handle_update("http://finto", {"update_id": 1, chiave: msg}, {7}, SimpleNamespace(root=tmp_path))
-    assert chiesti == ([(lavoro.RADICE, ID)] if parte else [])
+    assert chiesti == ([(lavoro.RADICE, ID, IMP)] if parte else [])
     assert detti == [(7, "PR aperta" if parte else bot._COMANDO_SOLO_TUO)]
 
 
@@ -442,11 +547,12 @@ def test_la_pr_si_propone_solo_dopo_il_file(tmp_path, monkeypatch, arriva, token
     assert bool(inviti) is invito and all(chi == 7 for _, chi in detti)
     if invito:
         assert inviti == [len(detti) - 1] and detti[-2][0] == "FILE" and "pubblica" in detti[-1][0]
-        assert bot.comando_proponi(detti[-1][0].splitlines()[-1]) == ID  # il comando scritto è quello che funziona
+        # il comando scritto è quello che funziona, ed è legato a queste modifiche
+        assert bot.comando_proponi(detti[-1][0].splitlines()[-1]) == (ID, esito.impronta[:16])
 
 
-@pytest.mark.parametrize("args, codice", [([ID], 0), ([], 1)])
+@pytest.mark.parametrize("args, codice", [([ID, IMP], 0), ([ID], 1), ([], 1), ([ID, IMP, "x"], 1)])
 def test_proponi_dal_terminale(monkeypatch, capsys, args, codice):
     import gas
-    monkeypatch.setattr(proposta, "proponi", lambda root, ident: (ident == ID, "detto"))
+    monkeypatch.setattr(proposta, "proponi", lambda root, ident, impronta: ((ident, impronta) == (ID, IMP), "detto"))
     assert gas.proponi_cmd(args) == codice and capsys.readouterr().out == "detto\n"
