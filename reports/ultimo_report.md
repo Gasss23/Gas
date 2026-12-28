@@ -1,12 +1,12 @@
-# Ultimo report — 2026-12-27/28 — «resa dei testi» del CRM, #558 mergiata, prova dell'invio sul Mac (chat CRM)
+# Ultimo report — 2026-12-26/28 — «resa dei testi» del CRM (#563 mergiata), prova dell'invio sul Mac, Mac aggiornato (chat CRM)
 
 ## DECISIONI UMANE RICHIESTE
 
-1. **Merge di questa PR**: «mergia se verde» dell'operatore del 28-12 (lo fa la chat CRM coi controlli verdi).
-2. **Permesso Accessibilità** sul Mac all'app «Claude» e uno sguardo a WhatsApp sul Mac (il testo di prova deve comparire una volta sola): la prova a invio spento è fatta, il permesso manca.
+1. **Merge della PR #566** (solo documenti: stato, bacheca e report dopo il merge della #563): la chat CRM la mergia da sola se bot e CI sono verdi con al massimo note BASSE (merge autonomo, CLAUDE.md §10).
+2. **Permesso Accessibilità** sul Mac all'app «Claude» (Impostazioni di Sistema → Privacy e sicurezza → Accessibilità) e uno sguardo a WhatsApp sul Mac: nella chat col numero dell'operatore il testo di prova deve comparire una volta sola. La prova a invio spento è fatta.
 3. **Dati per il CRM** (servizi; clienti col telefono, servizio, capitale e risultato del mese): il CRM del Mac è vuoto; l'operatore li manda quando sono pronti.
-4. **Confronto alla pari dei testi**: sì dell'operatore (decisione 45); da scegliere quali testi (proposta: testo 3 contro testo 1, metà e metà, al primo messaggio).
-5. **`--attendi`** e **idea 2** (lista preparata da sola con avviso su Telegram): spiegate di nuovo il 28-12, sì o no dell'operatore. Controllo dell'esperto sulla frase del testo 3 e backup di WhatsApp: l'operatore li fa («si va bene»). Cifre CPA di Equiti e TMGM: quando le ha.
+4. **Confronto alla pari dei testi**: sì dell'operatore (decisione 45); da scegliere quali testi (proposta della chat CRM: testo 3 contro testo 1, metà e metà, al primo messaggio).
+5. **`--attendi`** e **idea 2** (lista preparata da sola con avviso su Telegram): spiegate di nuovo il 28-12, sì o no dell'operatore. Controllo dell'esperto sulla frase del testo 3 e backup di WhatsApp: li fa l'operatore («si va bene»). Cifre CPA di Equiti e TMGM: quando le ha.
 
 ## Esito
 
@@ -22,6 +22,9 @@
 - **Main (db9f6b12, con #560 e #559) unito nel ramo il 28-12**: conflitti solo nei report (regola 3), codice di main invariato; review di merge #1109-CRM APPROVATO CON RISERVE (R-1109CRM-1/2 BASSE e R-1109CRM-3 COSMETICA, solo stato: Mac a db9f6b12 con la gabbia installata da M1, #564 e #565 tra le aperte, #561/#562 non più in bozza, riga #558 superata): corrette nel fine-task: `FATTA`.
 - **Prova dell'invio sul Mac** (28-12, «vai manda prova»): `invio-prova` a invio spento due volte sul numero dell'operatore e una su un numero finto: WhatsApp aperto col testo, Invio non premuto, nessun messaggio partito; permesso Accessibilità mancante: `FATTA`.
 - **Decisione 45** (confronto alla pari dei testi: sì) scritta in `reports/crm/decisioni.md`: `FATTA`.
+
+- **PR #566** (solo documenti, 28-12): stato, bacheca e questo report dopo il merge della #563. Bot su 40f47b3b (pullrequestreview-6537158340, APPROVATA con riserve): V-1 BASSA (frase superata rimasta nella riga della #563), V-2 BASSA (V-2 del bot sulla #563 attribuita a R-1103CRM-1) e V-3 COSMETICA (voce troppo lunga) corrette, voce completa in `reports/stato_storico.md`. Bot su 324bae8a (pullrequestreview-6537280835, APPROVATA con riserve): V-1 BASSA (citare il giro del bot su 5809714f) e V-2 COSMETICA (la voce archiviata non è identica: titolo e frase superata) corrette; main con la #565 di M1 unito nel ramo senza conflitti: `FATTA`.
+- **Dopo il merge della #563** (28-12): pull del Mac a 34125964 e riavvio del CRM (chat CRM, regola 6); `testi-resa` gira sul Mac. Bot su cb6366de: V-1 BASSA (riga dello stato superata) corretta, V-2 BASSA (`_store()` crea un DB vuoto con un percorso sbagliato, come tutti i comandi di lettura) tracciata nello stato: `FATTA`.
 
 ## Test
 
