@@ -76,6 +76,7 @@ NB: la riga di `reports/handoff.md` porta `n/d` (il suo conteggio non è misurab
 ## §3 GIT LOG --ONELINE (sessione)
 
 ```
+7ad01b1c docs(fine-task): gabbia installata sul Mac (M1, 28-12), basta mergiare la #564, stato e report
 4fdef3a0 docs(fine-task): #564 dopo la verifica esterna e riallineata a main, verdetti #1132-G e #1134-G, stato e report
 00012505 fix(gabbia): «/lavora ?» risponde con l'uso; test instabile della registrazione della voce
 206be71d Merge della #562 riallineata a main (#559) in claude/mac-gabbia-fetta5
@@ -314,6 +315,10 @@ Review #1134-G — PR #564, due diff in fila. Nessuna ALTA, MEDIA o BASSA: una C
 Run sul ramo al momento della scrittura (`gh api repos/Gasss23/Gas/actions/runs?branch=claude/mac-gabbia-fetta5`):
 
 ```
+52391055709 verifica-bot 7ad01b1c completed skipped
+52391051071 CI 7ad01b1c in_progress null
+52390186830 verifica-bot 4fdef3a0 completed skipped
+52390184586 CI 4fdef3a0 in_progress null
 52114133871 verifica-bot b0c50e7c completed skipped
 52114130745 CI b0c50e7c completed success
 52113956296 verifica-bot 01abaa3d completed skipped
@@ -323,10 +328,10 @@ Run sul ramo al momento della scrittura (`gh api repos/Gasss23/Gas/actions/runs?
 - 7ffe850f (fetta 5): nessuna run su questo SHA; il suo albero, con le correzioni, lo prova la run di 01abaa3d, dello stesso push.
 - 01abaa3d: run propria; `unit-suite` verde, `handoff-check` rosso, atteso (l'handoff era nel commit dopo).
 - b0c50e7c (report): run propria, verde.
-- 6cd4388d, ec2c53c9, 074d18ab (memoria del revisore), 206be71d e 00012505: nessuna run su questi SHA; viaggiano nello stesso push di questo commit di report, la cui run ne prova l'albero.
+- 6cd4388d, ec2c53c9, 074d18ab (memoria del revisore), 206be71d e 00012505: nessuna run su questi SHA; il loro albero lo prova la run di 4fdef3a0, dello stesso push.
+- 4fdef3a0 e 7ad01b1c (report, stesso codice): run in corso alla scrittura.
 - Commit di questo giro: run non ancora disponibile alla scrittura dell'handoff.
 - I commit di #560, #561 e #562 hanno le loro run nei loro handoff; la CI rossa su 6c6f63c2 della #562 è il test instabile corretto qui.
-- 4fdef3a0 (report): run in corso alla scrittura; il codice è lo stesso di oggi.
 - Bot: parte con l'etichetta `verifica`, messa dopo questo push.
 
 ## §7 RISERVE APERTE
