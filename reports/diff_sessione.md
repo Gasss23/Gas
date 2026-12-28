@@ -1,18 +1,16 @@
-# Diff di sessione — 2026-12-28 — comandi sul Mac, fetta 5 (PR #564)
+# Diff di sessione — 2026-12-28 — comandi sul Mac, fetta 6 (PR #567)
 
-File toccati da questa fetta (il ramo contiene anche #561 e #562, su cui è costruita):
+File toccati da questa fetta (il ramo contiene anche la #564, su cui è costruita):
 
-- `modules/gabbia/proposta.py` (nuovo): dalle modifiche salvate alla pull request, col token di un account GitHub che può solo proporre; rifiuta quello che agirebbe da solo appena scaricato il ramo.
-- `modules/gabbia/lavoro.py`: scheda del lavoro col commit di partenza; file da guardare per primi; spazi e caratteri che non si vedono; testo della gabbia separato da quello di Gas; nomi dei file esclusi; pipe con nome tolte.
-- `modules/telegram/bot.py`: `/proponi_…`, legato all'impronta delle modifiche; `/blocca` e `/ferma` riconosciuti anche con la punteggiatura; notifica con una parte mostrata come codice.
-- `gas.py`: comando `proponi`; niente file se il messaggio non è arrivato; invito a proporre solo dopo il file.
-- `modules/gabbia/rete.py`: tolto `api.github.com` dall'elenco dei siti.
-- `modules/gate/gate.py`: nome del token di Claude della gabbia negato al modello.
-- `.github/workflows/ci.yml`: la suite nuova nel passo della gabbia.
-- `scripts/gabbia/LEGGIMI.md`, `reports/proposta_comandi_mac.md`: account di Gas, uso, scelte della fetta.
-- `tests/test_unit_gabbia_proposta.py` (nuovo), `tests/test_unit_gabbia_lavoro.py`, `tests/test_unit_telegram_voce.py`, `tests/test_unit_gate.py`: test.
-- `tests/test_unit_voce_ascolto.py`: ora ferma nel test della registrazione, che ogni tanto falliva.
-- `reports/stato_progetto.md`, `reports/roadmap.md`: stato della fetta.
+- `modules/gabbia/__init__.py`: la sonda prova socket Unix, indirizzo IP, altra porta e nome scambiato nel tunnel; dice chi cercare se la porta è occupata; nomina i resti da togliere a mano.
+- `modules/gabbia/lavoro.py`: `ferma` prende il turno prima di uccidere; altri caratteri e spazi che non si vedono; report con regole e decisioni fra i file da guardare.
+- `modules/gabbia/proposta.py`: `perche_no`, un solo criterio per Gas e per `proponi`; rifiutati i file sciolti in `scripts/`.
+- `modules/telegram/bot.py`: un `/proponi` scritto a metà riceve l'uso.
+- `gas.py`: al posto di un comando che sarebbe rifiutato, il perché.
+- `modules/web/proxy.py`: limite sul messaggio TLS ripetuto, solo testo.
+- `scripts/gabbia/LEGGIMI.md`: cosa prova la sonda, cosa non si propone, porta occupata.
+- `tests/test_unit_gabbia.py`, `tests/test_unit_gabbia_lavoro.py`, `tests/test_unit_gabbia_proposta.py`, `tests/conftest.py`: test.
+- `reports/stato_progetto.md`: stato della fetta e giri sulla #564.
 - `.claude/agents/memoria_revisore.md`: righe delle review della fetta.
 - `reports/ultimo_report.md`, `reports/handoff.md`, `reports/diff_sessione.md`: report di fine task.
 
