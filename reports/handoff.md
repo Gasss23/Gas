@@ -1,287 +1,564 @@
 # HANDOFF — Dossier di fine sessione
 
-**Sessione:** 2026-12-24/26 — riga di CLAUDE.md §3 per la chat CRM (decisione 41), stato dopo il merge della #557, rischio della C accettato e precauzioni sul Mac, main unito nel ramo (chat CRM, solo documenti)
+**Sessione:** 2026-12-26/27 — comandi sul Mac, fetta 2b: rete filtrata per elenco (sotto-chat di M1; `reports/proposta_comandi_mac.md` §8, decisione 3)
 
 ---
 
 ## §0 DECISIONI UMANE RICHIESTE
 
-1. **Merge di questa PR**: tocca CLAUDE.md (macchina del bot), quindi il bot lascia decidere l'operatore (decisione 41: la riga l'ha già approvata il 24-12, «va bene assicurati che sia la scelta migliore e la più efficiente»).
-2. **Controllo dell'esperto** sulla frase del testo 3 (decisione 39), **backup delle chat di WhatsApp** sull'iPhone, **permesso Accessibilità** e prova `invio-prova`: mancano per accendere la C (il rischio è accettato dal 26-12, decisione 42).
-3. **Dati per il CRM**: il CRM del Mac è vuoto (0 clienti, 0 servizi): l'operatore manda servizi, clienti col telefono, servizio e risultato del mese; la chat CRM li carica col consenso (decisione 43).
-4. **`--attendi` sì o no**; **Tailscale** solo se vuole il CRM dal telefono.
+1. Merge della PR #560 (https://github.com/Gasss23/Gas/pull/560, dalla risposta di `gh api repos/Gasss23/Gas/pulls -X POST`). La #544, su cui è costruita, è su main dal 26-12 (f02bf36f). È una fetta di sicurezza e tocca `scripts/`: `verifica-bot` sarà neutral, quindi il merge lo decide l'operatore (CLAUDE.md §10), dopo il secondo passaggio di M1.
+2. Conferma dell'elenco dei siti raggiungibili dalla gabbia (`reports/proposta_comandi_mac.md` §8, «elenco proposto dalla fetta 2b»; codice in `modules/gabbia/rete.py`).
+3. Sul Mac `scripts/gabbia/installa.sh` va lanciato solo dopo il merge di questa PR: la 2b cambia profilo e regola sudo della #544, e prima servirebbe la password due volte. Lo esegue M1.
 
 ---
 
 ## §1 SCOPE & ESITO FETTE
 
-- **Fetta 1 — Riga di CLAUDE.md §3** (decisione 41): eccezione per la chat CRM con rimando alla regola 6 di `reports/lavoro_parallelo.md`: `FATTA` (merge all'operatore).
-- **Fetta 2 — Stato dopo la #557**: #557 in «Su main», Mac a ea95cc08 (pull e riavvio del CRM fatti dalla chat CRM), riserve di bot e verifica esterna sulla #557 tracciate, bacheca: `FATTA`.
-- **Fetta 3 — Rischio della C accettato (26-12)**: decisioni 42-44 (accettazione con precauzioni, consenso dei clienti, resa dei testi da costruire); nel `.env` del Mac numero di prova e rodaggio prudente (5 messaggi ogni 24 ore, pausa 2-5 minuti, ore 10-19), CRM riavviato e impostazioni lette; invio ancora spento: `FATTA`.
-- **Fetta 4 — Note del bot sulla #558**: V-1 BASSA (stato e bacheca ora nominano la #558 e la chiusura della riserva della #550): `FATTA`; V-2 COSMETICA (la riga di CLAUDE.md non nomina la «decisione 41», solo la data della decisione: la descrizione ora lo dice): `FATTA`.
-- **Fetta 4b — Note del bot sulla #558 su 0404da81**: V-1 BASSA (copia del `.env` sul Mac, seconda copia in chiaro dei segreti: tolta dopo aver controllato che il `.env` avesse solo righe in più) e V-2 COSMETICA (frase vecchia nella riserva della #550: tolta): `FATTA`.
-- **Fetta 5 — Main unito nel ramo (bot su bf5f000b)**: V-1 BASSA (conflitto con main dopo #542 e #555): merge di main 18645e35, conflitti solo nei 4 report risolti con la regola 3 di `reports/lavoro_parallelo.md`, codice di main identico, review di merge #1104-CRM APPROVATO CON RISERVE; V-2 BASSA (regola 6 ancora «PR a parte»): regola 6 aggiornata; riserve R-1104CRM-1..4 chiuse nei report (PR mergiate tolte da «PR aperte», azioni sul Mac per M1, note tarde della #542, handoff rifatto); V-3 COSMETICA (stato oltre le 100 righe): resta come nota: `FATTA`.
-- **Fetta 6 — Secondo merge di main (bot su 6f086074)**: V-1 BASSA (di nuovo in conflitto per la #544 di M1, mergiata alle 16:43): merge di main f02bf36f con la regola 3, blocco della #544 spostato da «PR aperte» alle riserve con l'esito del bot sulla sua testa, review di merge #1105-CRM; V-2 COSMETICA (lunghezza dello stato): nota: `FATTA`.
-- **Fetta 7 — Terzo merge di main (bot su 1c2d3625)**: merge di main 11b29f8c (#556 delle trascrizioni) con la regola 3, riga della #556 spostata da «PR aperte» alle riserve con l'esito del bot sulla sua testa, review di merge #1106-CRM; V-1 COSMETICA del bot (ordine delle fette, giro su 0404da81 senza voce): corretta; V-2 COSMETICA (lunghezza dello stato): nota: `FATTA`.
+- **Rete filtrata per elenco** (V-1 del bot sulla #534): `FATTA`. Modalità «solo elenco» in `modules/web/proxy.py` con tetti suoi, elenco e porta in `modules/gabbia/rete.py`, unica porta aperta in `scripts/gabbia/gabbia.sb`. Prova contro un sito fuori elenco: nei test, nella sonda e con `curl` vero.
+- **S-2 del secondo passaggio di M1 sulla #544**: `FATTA`. Lanciatore di root `scripts/gabbia/lancia.sh`; la regola sudo permette solo lui e `kill -9 -1`.
+- **Secondo passaggio di M1 del 26-12 sulla #544, S-1..S-6** (https://github.com/Gasss23/Gas/pull/544#issuecomment-8082542379): `FATTA`. Le sigle sono diverse da quelle del 22-12 (chiuse in d18f8819): la prima versione di questo handoff le confondeva, V-1 MEDIA della verifica esterna (https://github.com/Gasss23/Gas/pull/560#issuecomment-8083354896). S-1 lanciatore di root; S-2 sessione nuova, cartella di partenza, `/dev/tty`; S-3 gruppi e nome dell'utente separato; S-4 `/Library/Application Support` e configurazioni di Homebrew; S-5 FAIL del doctor per una gabbia installata con un difetto; S-6 prove su volumi, portachiavi e volume dati.
+- **Note basse aperte dalla #544 sulla sonda**: `FATTA`. Tempo massimo complessivo, resti di una sonda interrotta, controlli positivi di `ln` e del volume dati, cartella di partenza, gruppi vietati (R-1072-3), `/private/var/folders`, riferimento accanto al codice, R-1073-3, turno della gabbia al posto del vincolo «sonda mai durante un lavoro».
+- **Riallineamento a main dopo #542, #555 e #544**: `FATTA` in d2ec3d89. Conflitti solo nei report; codice uguale all'unione automatica (review #1120-G). `reports/stato_progetto.md` è rifatto da main più le righe della #560: tolte le righe su PR già mergiate, aggiunte fra le mergiate #557, #542, #555 e #544.
+- **Secondo riallineamento a main, dopo la #556**: `FATTA` in 5d5b1f8d. Conflitti solo nei report e nella memoria del revisore; nel codice arrivano solo file identici a main (review #1127-G).
+- **Terzo riallineamento a main, dopo la #558** (solo documenti): `FATTA` in 2e4eb153. Nessun file del perimetro, quindi nessuna review; il codice è quello di 9c6c9317.
+- **V-1 COSMETICA della verifica esterna su a6be0dfd** (https://github.com/Gasss23/Gas/pull/560#issuecomment-8084272652): `FATTA`, i test del proxy sono 107 e non 106.
+- **Fetta 3 (`claude -p` nella copia)**: `DEFERITA — nella PR #561, sopra questa`.
 
 ---
 
 ## §2 GIT DIFF --STAT (sessione)
 
+BASE = 8d0f7764 (merge-base con main, dopo il merge della #558).
+
 ```
- .claude/agents/memoria_revisore.md |   7 ++++++
- CLAUDE.md                          |   2 +-
- reports/bacheca.md                 |   4 ++++
- reports/crm/decisioni.md           |   3 +++
- reports/diff_sessione.md           |  17 +++++++-------
+ .claude/agents/memoria_revisore.md |  15 ++++++++
+ gas.py                             |  31 +++++++++-------
+ modules/gabbia/__init__.py         | 487 +++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++------------------------------------------------------------------------
+ modules/gabbia/rete.py             |  52 +++++++++++++++++++++++++++
+ modules/web/proxy.py               | 152 +++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++------
+ reports/diff_sessione.md           |  24 ++++++++-----
  reports/handoff.md                 | n/d
- reports/lavoro_parallelo.md        |   2 +-
- reports/stato_progetto.md          |  73 ++++++++++++++++++++++++++++++--------------------------
- reports/ultimo_report.md           |  36 ++++++++++++++++++++--------
+ reports/proposta_comandi_mac.md    |  28 ++++++++++-----
+ reports/roadmap.md                 |   2 +-
+ reports/stato_progetto.md          |  55 ++++++++++++++--------------
+ reports/stato_storico.md           |  24 +++++++++++++
+ reports/ultimo_report.md           |  84 ++++++++++++++++++++++++++-----------------
+ scripts/gabbia/LEGGIMI.md          |  70 +++++++++++++++++++++++++-----------
+ scripts/gabbia/gabbia.sb           |  33 +++++++++++++++--
+ scripts/gabbia/installa.sh         |  26 +++++++++-----
+ scripts/gabbia/lancia.sh           |  44 +++++++++++++++++++++++
+ tests/test_unit_gabbia.py          | 638 ++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++---------------------------------------
+ tests/test_unit_web_proxy.py       | 241 ++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
 ```
 
-NB: regola «n/d» — il conteggio di `reports/handoff.md` non è misurabile al momento della scrittura; riga di totale tolta. Base: 11b29f8c (main dopo il merge della #556, unito nel ramo il 27-12).
+NB: la riga di `reports/handoff.md` porta `n/d` (il suo conteggio non è misurabile mentre si scrive) e la riga di totale è tolta (regola «n/d», decisione dell'operatore del 2026-10-24).
 
 ## §3 GIT LOG --ONELINE (sessione)
 
 ```
-205dac9b chore(revisore): memoria review #1106 — APPROVATO CON RISERVE
-e35dc3b4 merge: main (11b29f8c, #556 delle trascrizioni) nel ramo della #558
-e8b3dfa8 chore(revisore): memoria review #1105 — APPROVATO CON RISERVE
-f383d11a merge: main (f02bf36f, #544 della gabbia) nel ramo della #558
-5f3edc0f chore(revisore): memoria review #1104 — APPROVATO CON RISERVE
-ddf6b0d8 merge: main (18645e35, #542 e #555 delle chat voce) nel ramo della #558
+2e4eb153 Merge origin/main (#558, solo documenti) in claude/mac-gabbia-fetta2b
+9c6c9317 docs(fine-task): verdetto #1127-G riemesso dal revisore con citazioni di file del diff (gate B)
+756f20e5 docs(fine-task): #560 riallineata a main dopo la #556, verdetto #1127-G, stato e report
+5d5b1f8d Merge origin/main (#556) in claude/mac-gabbia-fetta2b
+caa6886e docs(fine-task): #560 riallineata a main dopo la #544, verdetto #1120-G, stato e report
+d2ec3d89 Merge origin/main (#544, #542, #555) in claude/mac-gabbia-fetta2b
+a6be0dfd docs(fine-task): #560, punti di M1 del 26-12 chiusi, verdetti #1104-G e #1105-G, stato e report
+66f5a072 fix(gabbia): punti di M1 del 26-12 — terminale, Homebrew, nome utente, sonda che distingue bucata e non provata
+c86f6d00 docs(fine-task): report della fetta 2b dei comandi sul Mac (#560), verdetti #1101-G e #1102-G, stato ricostruito da main
+7cc267ec feat(gabbia): fetta 2b dei comandi sul Mac — rete filtrata per elenco, lanciatore di root, sonda a tempo
 ```
 
-NB: i commit di fine-task non compaiono in questo log: be5a0bf0 (fine-task del 24-12, prima testa della #558), 0404da81, bf5f000b, 6f086074 e 1c2d3625 (fine-task del 26-12, dalla seconda alla quinta testa) e quello che contiene questo file, per costruzione. Restano i tre merge di main (che portano da main, identici, codice e test della voce, della gabbia e delle trascrizioni) e i commit della memoria del revisore.
+NB: il commit di fine-task che contiene questo file non compare in questo log, per costruzione.
 
 ## §4 VERDETTO DEL REVISORE (per commit motore)
 
-Il diff della PR rispetto a main tocca solo `CLAUDE.md` e file in `reports/` (fuori dal perimetro). I soli commit il cui diff staged toccava il perimetro sono i tre merge di main (codice della voce, della gabbia e delle trascrizioni, identico a main): review di merge #1104-CRM, #1105-CRM e #1106-CRM, verdetti integrali qui sotto.
+Commit 7cc267ec (fetta 2b): review #1101-G sul primo diff e #1102-G dopo le correzioni. Commit 66f5a072 (punti di M1): review #1104-G sul primo diff e #1105-G dopo le correzioni. Merge d2ec3d89: review #1120-G; le sue tre BASSE riguardano solo lo stato e sono corrette nello stesso merge, dopo il verdetto. Merge 5d5b1f8d: review #1127-G; anche le sue tre riserve riguardano solo lo stato e sono corrette nello stesso merge, dopo il verdetto. Il verdetto #1127-G è riemesso: il primo citava quasi solo file arrivati con la #556, uguali a main, e il gate B conta i file del diff della PR. Verdetti integrali; tolte solo le note per chi committa, che il revisore ha messo fuori dal verdetto. Le citazioni di riga si riferiscono al diff di ciascun giro.
 
-### Review di merge #1104-CRM (primo merge di main, 18645e35)
 
-## VERDETTO: APPROVATO CON RISERVE
-
-Review #1104-CRM (chat CRM, PR #558): merge in corso di origin/main 18645e35 (#542 voce V1 fetta 1, #555 ascolto affidabile) nel ramo claude/nifty-galileo-3k7kbm (HEAD bf5f000b, merge-base ea95cc08).
-- Diff staged contro HEAD: 11 file, +1397/−22.
-- sha256 2ae33204a53a5800ffcd47478d9073fdd87295093ab91fec840b7c45c88d4dd2 (scripts/hash_diff_staged.sh), misurato prima di scrivere la memoria e rimisurato dopo: invariato.
-- main non si è mosso durante la review (ls-remote: 18645e35).
-
-Letture fatte: CLAUDE.md sez. 5, reports/stato_progetto.md (mirato), lezioni della memoria sui merge (regola 3, R-924CRM-1, unione esatta, «PR aperte» dei rami appena mergiati, niente commit della memoria a merge in corso).
-
-**Cosa ho verificato**
-1. **Il codice di main entra identico.** `git diff --cached origin/main` tocca solo CLAUDE.md, reports/bacheca.md, reports/crm/decisioni.md, reports/diff_sessione.md, reports/handoff.md, reports/stato_progetto.md e reports/ultimo_report.md: sono esattamente i file base→HEAD della PR #558. Ho controllato uno per uno i 10 file arrivati da main (codice, test, roadmap, LEGGIMI, memoria): ognuno è uguale a main nell'indice e il ramo non li ha mai toccati.
-2. **I test valgono per questo albero.** L'albero di 18645e35 è uguale a quello di 7cb18c00, la testa della #555, che contiene già il merge della #542. Su quello SHA unit-suite e handoff-check sono success. Il ramo aggiunge solo file .md.
-3. **File toccati solo dal ramo** (CLAUDE.md, bacheca, crm/decisioni): l'indice è uguale a HEAD e main è uguale alla base, quindi nulla di main è perso.
-4. **Log di sessione** (handoff, ultimo_report, diff_sessione): sono quelli di HEAD, come vuole la regola 3. Ho confrontato i §0 e §7 scartati (handoff di main, cioè della #555, e handoff della #542 al commit 086458a1) con lo stato:
-   - le riserve della #542 sono nella riga reports/stato_progetto.md:130;
-   - quelle della #555 sono nella riga reports/stato_progetto.md:129;
-   - mancano le azioni dei due §0 punto 3 (vedi R-1104CRM-2).
-5. **stato_progetto è un'unione esatta.**
-   - indice − main = base→HEAD (le righe del ramo, più la riga nuova #542/#555 in reports/stato_progetto.md:114);
-   - indice − HEAD = base→main (riga Priorità V1-V5 in reports/stato_progetto.md:5, tre righe in «PR aperte»), meno la seconda «Ultimo aggiornamento» vecchia di main («2026-12-24 notte»). Quella riga è contenuta per intero, carattere per carattere, come voce «prima:» di reports/stato_progetto.md:4;
-   - nessun identificativo perso (R-…, #NNN, SHA a 8 di base, HEAD e main: comm vuoto);
-   - nessuna voce doppia per numero di PR, una sola «Ultimo aggiornamento», 356 righe (351 di HEAD + 5);
-   - ls-files -u vuoto, nessun marcatore, worktree uguale all'indice.
-6. **Spazi finali.** `--check` trova un solo spazio finale, in reports/stato_progetto.md:130. È nella riga di main, identica, quindi non l'ha introdotto la risoluzione.
-
-**Elementi del diff esaminati**
-- gas.py:2810 — segna la risposta del seguito con CHIAVE_DETTO_A_VOCE (`self.history[-1][...] = True`).
-  - Rischio: slicing della storia (Wall of Shame) e chiave che arriva ai provider.
-  - Esito: ok. È l'accesso a un elemento, non un taglio della finestra; la chiave sta in _SEGNI_INTERNI (gas.py:1559) e viene tolta prima dei provider; blob uguale a main.
-- modules/voice/server.py:207 — regex _CHIEDE_AVANZAMENTO, quella della risposta fissa a «a che punto sei?».
-  - Rischio: riserve della #542 su questa regex perse nel merge.
-  - Esito: riserva. R-1058S-1/2 sono nello stato, ma la V-1 della verifica esterna su e2cd717b non è in nessun file (R-1104CRM-3).
-- modules/sottofondo/__init__.py:1867 — la frase detta a voce «da {minuti} minuti».
-  - Rischio: note del bot e della verifica esterna perse.
-  - Esito: riserva. Il codice produce ancora «da 1 minuti». «il 0/8/80 per cento» è in reports/stato_progetto.md:130, «1 minuti» non è in nessun file di main né dell'indice (R-1104CRM-3).
-- clients/voice/ascolto.py:88 — docstring «prima che il tasto sia pronto… il segnale ferma».
-  - Rischio: V-1 del bot #555 su 7cb18c00 persa.
-  - Esito: ok, è portata in reports/stato_progetto.md:129.
-- CLAUDE.md:30 (contesto, file del ramo) — riga della chat CRM nella regola «Comandi sul Mac».
-  - Rischio: sovrascritta da main.
-  - Esito: ok. Blob dell'indice uguale a HEAD; main non tocca CLAUDE.md dalla base.
-
-**Esito del bot sull'ultima testa di ogni PR (regola R-924CRM-1)**
-- **#542**, testa 28caba34, APPROVATO CON RISERVE, verifica-bot success (pullrequestreview-6511899848):
-  - V-1 BASSA (seconda intestazione vecchia + riga «#554 … aspetta»): l'intestazione è chiusa da questo merge; la riga #554 MANCA da togliere, è ancora in reports/stato_progetto.md:131 (R-1104CRM-1).
-  - V-2 BASSA: la parte sull'handoff decade (handoff scartato); «da 1 minuti» MANCA (R-1104CRM-3).
-  - V-3 COSMETICA: «0/8/80» c'è in reports/stato_progetto.md:130; «1 minuti» MANCA.
-- **#555**, testa 7cb18c00, APPROVATO CON RISERVE, neutral (pullrequestreview-6515690700):
-  - V-1, V-2 e V-3 BASSE: presenti in reports/stato_progetto.md:129, stesso contenuto della verifica esterna su 62d12095 (issuecomment-8040912040).
-  - V-4 COSMETICA (handoff): decade.
-- **#558** (questa PR), testa bf5f000b, APPROVATO CON RISERVE, neutral (pullrequestreview-6515681776):
-  - V-1 BASSA (conflitto): chiusa da questo merge.
-  - V-2 BASSA: MANCA. reports/lavoro_parallelo.md:29 dice ancora «va in una PR a parte».
-  - V-3 COSMETICA: MANCA. Lo stato è a 356 righe contro le circa 100 previste.
-
-**Riserve** (tutte BASSE; si chiudono nel commit dei report del fine-task, che tocca solo reports/, è fuori dal perimetro e quindi non chiede una nuova review)
-- **R-1104CRM-1 BASSA** — Dopo il merge, «PR aperte» dice aperte PR già mergiate:
-  - la riga del ramo voce-ascolto-affidabile (#555, reports/stato_progetto.md:129);
-  - la riga del ramo voce-v1-progetto (#542, reports/stato_progetto.md:130);
-  - «#554 … aspetta il verdetto del bot» (reports/stato_progetto.md:131): la #554 è mergiata in c22b2f40; è la metà non fatta della V-1 del bot #542;
-  - «#542: aperta su GitHub» (reports/stato_progetto.md:132): per l'API è mergiata il 2026-12-26T16:16:12Z.
-
-  Correzione: togliere le righe #554 e «#542: aperta». Spostare le due righe delle chat voce fuori da «PR aperte», sotto «Su main» o in «Riserve aperte», senza perdere le loro riserve BASSE aperte. Nella riga reports/stato_progetto.md:114 aggiungere l'esito del bot sulla testa: #542 28caba34 success, #555 7cb18c00 neutral.
-- **R-1104CRM-2 BASSA** — Le azioni «dopo il merge, sul Mac» dei due handoff scartati mancano in «Da fare sul Mac» (reports/stato_progetto.md:304):
-  - #555 §0.3: pull, riavvio di com.gas.ascolto, scorciatoia SIGUSR1 in Comandi rapidi;
-  - #542 §0.3: pull, riavvio del server voce e del bot Telegram.
-
-  Ho controllato sul Mac: `git -C ~/Gas rev-parse HEAD` dà ea95cc08, coerente con reports/stato_progetto.md:115. Pull e riavvii spettano a M1, ma la voce va scritta; M1 valuti anche com.gas.sottofondo, perché la #542 cambia modules/sottofondo/__init__.py.
-- **R-1104CRM-3 BASSA** — Note tarde della #542 che non sono in nessun file:
-  - verifica esterna su e2cd717b (issuecomment-7969433399), V-1: «a che punto sei adesso?», «…ora?», «…, Gas?», «…con il compito di prima?» vanno al cervello, che non ha lo stato dei compiti; V-4 COSMETICA;
-  - bot su b8fd7406 e 28caba34, V-2/V-3: «da 1 minuti», «da 0 minuti».
-
-  Correzione: aggiungerle alla riga della #542.
-- **R-1104CRM-4 BASSA** (fine-task) — V-2 e V-3 del bot sulla #558 non sono tracciate. Inoltre l'handoff tenuto dal ramo dichiara «Base: ea95cc08» (reports/handoff.md:37): dopo il merge la base è 18645e35 e i conteggi cambiano (diff_sessione 15→13, stato_progetto 13→15, ultimo_report 36→55). Vanno rifatti §2, §3 e diff_sessione.
-
-**Cosa NON ho verificato**
-- Codice di #542/#555 non riletto riga per riga: entra con blob identico a main, già approvato dalle review #1047-S…#1070-S e testato dalla CI su 7cb18c00, che ha lo stesso albero. Per lo stesso motivo non ho rilanciato le suite in locale.
-- Comportamento sul Mac (ascolto, SIGUSR1 da launchd, voce V1): l'unico fatto controllato sul Mac è la HEAD di ~/Gas.
-- Le decisioni dell'operatore citate: stanno nella chat, che non posso leggere.
-
----
-Note per l'agente principale (fuori dal verdetto):
-1. **Memoria non committata.** In /home/user/Gas/.claude/agents/memoria_revisore.md ho aggiunto in coda, con lo strumento di modifica, la riga #1104-CRM e una lezione. NON l'ho messa nell'indice e NON ho lanciato scripts/commit_memoria_revisore.sh: con il merge in corso il commit `-o` o verrebbe rifiutato o chiuderebbe il merge a metà. Se vuoi la memoria nel commit di merge, fai `git add` del file PRIMA di `bash scripts/segna_review_ok.sh`: il marcatore prende lo SHA dell'indice in quel momento, che non sarà più 2ae33204… (cambia solo per il file della memoria). Altrimenti committala dopo il merge con lo script.
-2. **Numero della review.** #1104-G esiste già su un altro ramo: ho tenuto #1104-CRM e le riserve si chiamano R-1104CRM-n.
-3. **Citazioni per il gate B.** Dopo il merge la base diventa 18645e35 e il diff del ramo è fuori perimetro (CLAUDE.md + reports/). Il gate B allora non chiede il minimo di citazioni, ma verifica che ogni path:riga esista a HEAD: le citazioni sopra esistono tutte nell'indice.
-4. **Correzioni nel fine-task.** Togliere 2 righe dallo stato non invalida le citazioni (la più alta è reports/stato_progetto.md:304).
-
-### Review di merge #1105-CRM (secondo merge di main, f02bf36f)
+Review #1101-G:
 
 ## VERDETTO: APPROVATO CON RISERVE
 
-Review di merge #1105-CRM. È il merge in corso di origin/main f02bf36f (la #544, gabbia dei comandi sul Mac, fetta 2a) nel ramo `claude/nifty-galileo-3k7kbm` della PR #558. HEAD 6f086074, base 18645e35. Diff staged rispetto a HEAD: 13 file, +1598/−16, sha256 `6dfd0d1e057205f5b65184eabf2fb2f4d8deaeeae18539e1000102ce0c76e714` (`scripts/hash_diff_staged.sh`), uguale a inizio e fine review e dopo la mia riga di memoria. Main e ramo non si sono mossi durante la review (ls-remote: main f02bf36f, ramo 6f086074).
+Fetta 2b dei comandi sul Mac. Diff staged sopra 0b604d82: 11 file, +1108/−247, sha256 `cea0c4ac1b75e7861b1495b200ca7b6ec5b4b73a692b9dba694c398028d13db6`, uguale prima e dopo la review. Nessuna uscita dall'elenco e nessun cambio di profilo trovati. Restano sei riserve BASSE e una COSMETICA, nessuna bloccante: oggi nessun comando viene offerto al modello.
 
-**I controlli chiesti**
+**Elementi esaminati**
 
-1. `git diff --cached origin/main` tocca solo i 9 file della PR #558: `.claude/agents/memoria_revisore.md` (le sole 2 righe #1104), CLAUDE.md, reports/bacheca.md, reports/crm/decisioni.md, reports/lavoro_parallelo.md, reports/stato_progetto.md e i 3 log di sessione. Nessun file di codice.
-2. Confronto file per file fra indice, HEAD, MERGE_HEAD e base:
-   - codice, CI, perimetro, .gitignore, roadmap e proposta_comandi_mac sono il blob di MERGE_HEAD (lato ramo = base). `git diff --cached --quiet MERGE_HEAD` su gas.py, modules, scripts, tests, .github, perimetro e .gitignore dà esito OK;
-   - CLAUDE.md, bacheca, crm/decisioni e lavoro_parallelo sono il blob di HEAD (main = base);
-   - handoff, ultimo_report e diff_sessione sono il blob di HEAD (regola 3);
-   - la memoria è main più le 2 righe #1104, senza righe perse;
-   - `ls-files -u` è vuoto, il worktree è uguale all'indice (prima della mia riga di memoria), `--check` è pulito.
-3. Stato, confronto per righe (multiinsieme) e per identificativi con `git show origin/main:reports/stato_progetto.md`:
-   - le uniche righe di main che mancano nell'indice sono le tre intestazioni, il titolo del blocco #544, la riga «Requisiti…» e righe di base che il ramo aveva già cambiato nella #1104 (Su main, Sul Mac, #550, Invio C, i rami voce, #554, #542). Tutto giustificato;
-   - il blocco #544 è spostato per intero in «Riserve aperte»: il titolo ha solo 2 inserti, le righe S-1…S-7 e LEGGIMI sono identiche;
-   - «Da fare sul Mac» di main c'è tutto, compresa la riga della gabbia «installare solo dopo il merge della #560»;
-   - c'è una sola «Ultimo aggiornamento», con tutte le voci «prima:» di main e di HEAD. L'unica eccezione è «24-12 sera», sostituita da «24-12 sera, tardi» della stessa chat in be5a0bf0, cioè prima di questo merge;
-   - nessun identificativo (pullrequestreview, issuecomment, R-…, SHA) perso.
-4. Le «decisioni umane» dei log scartati della #544 sono nello stato: il merge è fatto e l'installazione dopo la #560 è in «Da fare sul Mac». Mancano invece alcune riserve del §7 (vedi R-1105CRM-2).
+1. `modules/web/proxy.py:101`: `nome_tls` legge il nome del sito dal primo messaggio TLS.
+   - Rischio: lunghezze false, record spezzati, eccezioni diverse dal rifiuto.
+   - 4,3 milioni di messaggi rovinati: solo un nome, «non basta ancora» o un rifiuto. Maiuscole e punti finali si normalizzano; byte nullo, spazio e punto iniziale non combaciano. Esito: ok.
+2. `modules/web/proxy.py:320`: controllo dell'elenco prima di DNS e connessione.
+   - Rischio: maiuscole, punto finale, caratteri a larghezza piena, indirizzi numerici, porte, credenziali, richieste in coda.
+   - Ogni forma accettata porta al nome dell'elenco; le altre sono rifiutate. Esito: ok.
+3. `modules/web/proxy.py:357`: il nome dentro il tunnel deve essere quello del CONNECT.
+   - Rischio: tunnel verso un altro sito dello stesso fornitore.
+   - I test falliscono se si toglie il confronto o il rifiuto di ECH. Rifatta la prova con curl, pip e git veri: passano, e un nome diverso viene chiuso. Esito: ok, con la riserva R-1101G-6.
+4. `modules/gabbia/__init__.py:388`: la sonda prende la porta prima di toccare qualunque cosa.
+   - Rischio: kill lanciato senza il turno.
+   - Con la porta occupata non parte nessun comando; spostare il kill prima della porta fa fallire i test. Esito: ok, con la riserva R-1101G-2.
+5. `modules/gabbia/__init__.py:551`: pulizia dei resti.
+   - Rischio: toccare una copia di lavoro, file di altri o seguire collegamenti.
+   - Solo nomi «p-…», controllati in due punti; civette solo se file normali col nome esatto; `rmdir` e `unlink` non seguono collegamenti. Esito: ok.
+6. `scripts/gabbia/lancia.sh:38`: il lanciatore scrive profilo, parametri e ambiente.
+   - Rischio: un altro profilo, `-D COPIA=/`, funzioni o file di avvio presi dall'ambiente.
+   - Provato con `BASH_ENV` e una funzione `cd` esportata: ignorati con `-p`, letti senza. Id con a capo, maiuscole, `..` o collegamento rifiutati. Esito: ok.
+7. `scripts/gabbia/installa.sh:150`: regola sudo.
+   - Rischio: il `*` lascia scegliere il profilo.
+   - La regola nomina solo il lanciatore e `kill -9 -1`; la sintassi è accettata da `visudo` anche con lo spazio nel percorso. Esito: ok.
+8. `gas.py:7857`: FAIL solo per una gabbia installata diversa dal repo.
+   - Rischio: doctor verde con file vecchi.
+   - Manca il lanciatore (vecchia 2a) → FAIL; niente installato → WARN. Esito: ok.
 
-**Elementi del diff esaminati**
-
-- `gas.py:7927` — riga «Gabbia Mac» del doctor, che lancia la sonda vera su macOS. Rischio esaminato: che il pull della #544 sul Mac, prima della #560, faccia dare FAIL al doctor (e quindi a stato_gas). Con il profilo non installato, `profilo_allineato` restituisce None, quindi il doctor dà WARN e non FAIL (`gas.py:7945`, `modules/gabbia/__init__.py:200`). Esito: ok. Il blob è uguale a MERGE_HEAD.
-- `modules/gabbia/__init__.py:192` — S-1, SHA-256 del profilo installato contro quello del repo. Rischio esaminato: un modulo alterato dall'unione. Il blob è uguale a f02bf36f e i 64 test della gabbia passano sull'export dell'indice (2 saltati). Esito: ok.
-- `.github/workflows/ci.yml:266` — passo «Run gabbia suite». Rischio esaminato: il passo perso o duplicato nel merge. Il blob è quello di main; l'albero di main (9f588620) è identico a quello di b1301af3, con unit-suite e handoff-check success su entrambi. Esito: ok.
-- `.claude/perimetro_review.txt:41` — `scripts/gabbia/` entra nel perimetro. Rischio esaminato: un gate indebolito. È solo un'aggiunta, arrivata da main. Esito: ok.
-- `reports/stato_progetto.md:184` — riga «Bot su 0b604d82 … V-2 BASSA … chiusa nella #560». Rischio esaminato: la V-2 del bot su b1301af3 applicata a metà. La riga dice ancora «chiusa», mentre la #560 è aperta e `reports/stato_progetto.md:187` dice la stessa cosa aperta. Esito: riserva R-1105CRM-1.
-- `reports/stato_progetto.md:343` — azioni per M1 (R-1104CRM-2). Rischio esaminato: la V-1 del bot su 6f086074 chiedeva che le azioni conoscessero la #544. La riga parla ancora solo delle #542 e #555. Esito: riserva R-1105CRM-3.
-- `reports/stato_progetto.md:130` — «PR aperte». Rischio esaminato: l'elenco non corrisponde a GitHub. Esito: riserve R-1105CRM-3 e R-1105CRM-4.
-
-**Riserve (tutte BASSE, nessuna blocca il commit di merge; da sistemare nel fine-task)**
-
-- **R-1105CRM-1 BASSA**: in `reports/stato_progetto.md:184` sostituire «chiusa nella #560» con «correzione nella #560, aperta: resta aperta fino al suo merge». È la seconda metà della V-2 del bot su b1301af3: il bot citava sia «Requisiti» sia questa riga.
-- **R-1105CRM-2 BASSA**: voci del §7 dell'handoff della #544 (scartato con la regola 3) che non stanno in nessun file dell'indice. Dopo il merge della #558 su main resterebbero solo nella storia git:
-  - verifica esterna su 078e3c34 (issuecomment-7963660904): V-1 BASSA (il via al merge lo dà l'operatore nella chat che mergia), V-2 e V-3 BASSE e V-4 COSMETICA, date «chiuse nella #560» ma in realtà aperte fino al suo merge;
-  - bot su 994f7575 (pullrequestreview-6466338400): V-1 BASSA (resti di una sonda interrotta), anche questa «chiusa nella #560»;
-  - limite dichiarato: `kill -9 -1` da non lanciare mentre gira un lavoro vero (vincolo della fetta 3, ripetuto anche nella raccomandazione del bot su b1301af3);
-  - il bot su 7874f794 (pullrequestreview-6512128143) non è citato. Il contenuto c'è: le sue V-1 e V-2 coincidono con le V-2 e V-3 su b1301af3.
-  Basta una riga in fondo al blocco #544.
-- **R-1105CRM-3 BASSA**: il verdetto del bot sulla testa della #558, 6f086074 (pullrequestreview-6515832634), non è citato in nessun file. Va sistemato così:
-  - la riga #558 (`reports/stato_progetto.md:130`) si ferma alla #1104: va aggiunto il secondo merge f02bf36f (#1105-CRM), con la V-1 BASSA (conflitto, chiuso da questo merge) e la V-2 COSMETICA (stato oltre le 100 righe, come la V-3 precedente);
-  - la riga per M1 (`reports/stato_progetto.md:343`) va estesa alla #544: il pull porta anche gas.py, col doctor che mostra «Gabbia Mac» in WARN finché la gabbia non viene installata dopo la #560. I riavvii elencati (bot Telegram compreso) bastano già;
-  - handoff §2 da rifare con base f02bf36f, e §3 col commit di merge.
-- **R-1105CRM-4 BASSA**: «PR aperte» elenca solo #558 e #413, ma via API (26-12, dopo le 16:49 UTC) sono aperte anche #547, #548, #556, #559, #560, #561 e #562. Non è una perdita del merge (mancano anche su main), ma la sezione si legge come elenco completo. Serve una riga «altre PR aperte di altre chat», così il riepilogo finale non sbaglia.
-
-Note COSMETICHE, senza sigla:
-- lo stato ha 381 righe (V-2 del bot, già nota);
-- l'anomalia «non riesco a scrivere a M1» dell'ultimo_report scartato della #544 (22-12) non è in nessun file; probabilmente è superata;
-- la mia #1104 diceva l'intestazione vecchia «contenuta per intero»: il «24-12 sera» c'è solo nella forma aggiornata «24-12 sera, tardi».
-
-**Rischi esplicitamente esclusi (non verificati)**
-
-- Stato reale del Mac (commit, servizi): il classificatore della modalità automatica ha negato la sola lettura di `git log -1` sul Mac. Che il Mac sia «ancora a ea95cc08» resta un'affermazione dello stato, non provata.
-- Il comportamento di Seatbelt, sudo e dscl su macOS: qui c'è Linux. Il codice della #544 non l'ho rivisto da capo (review #1071…#1085 e bot su b1301af3). Ho controllato che sia arrivato identico e che non interagisca con i file del ramo, che sono solo documenti.
-- Suite del kernel e altre suite non rilanciate: il codice è byte per byte quello di f02bf36f/b1301af3, con unit-suite success. Ho rilanciato solo i test della gabbia.
-- La CI sul commit di merge non esiste ancora.
-
----
-
-Note per chi committa:
-- Memoria: ho aggiunto in coda a `/home/user/Gas/.claude/agents/memoria_revisore.md` la riga contatore `#1105-CRM — 2026-12-26 — APPROVATO CON RISERVE — …` e due lezioni datate (la recidiva «cerca con grep la frase citata dal bot in tutto il file» e «PR aperte da confrontare con pulls?state=open»). Le righe sono SOLO nel worktree, NON nell'indice: lo sha256 dello staged è rimasto 6dfd0d1e…, e il marcatore si può generare con `bash scripts/segna_review_ok.sh`. NON ho lanciato `commit_memoria_revisore.sh` perché c'è un merge in corso: la memoria va committata da te dopo il commit di merge.
-- Numero: `#1105-G` esiste già su altri rami (mac-gabbia-fetta2b/3/4). Il suffisso -CRM evita la collisione.
-
-### Review di merge #1106-CRM (terzo merge di main, 11b29f8c)
-
-## VERDETTO: APPROVATO CON RISERVE
-
-Review di merge #1106-CRM (PR #558, ramo claude/nifty-galileo-3k7kbm). Merge in corso di origin/main 11b29f8c (#556) sopra HEAD 1c2d3625, base comune f02bf36f. Diff staged rispetto a HEAD: 6 file, +287/−7. sha256 `414828912d904bd1600df877f05253d81d58718eaa8468443d621562d9baa236` (scripts/hash_diff_staged.sh), uguale all'inizio della review, alla fine e dopo aver scritto la riga di memoria.
-
-Prima ho letto CLAUDE.md §5, reports/stato_progetto.md (le sezioni «Su main», «PR aperte», «Riserve aperte», «Da fare sul Mac») e la mia memoria (#1072-S, #1104-CRM, #1105-CRM). Wall of Shame: nessuno slicing della history, nessuna simulazione dell'output dei tool. Il codice che entra è quello di main, già revisionato con #1061-S…#1072-S.
-
-**Verifiche meccaniche**
-- `git diff --cached origin/main`: solo i 9 file della PR (CLAUDE.md, bacheca, crm/decisioni, lavoro_parallelo, i 3 log, stato, memoria). Nessun file di codice.
-- server.py, conftest, test_unit_voice_server e LEGGIMI sono i blob di MERGE_HEAD. CLAUDE.md, bacheca, decisioni e lavoro_parallelo sono quelli di HEAD (su questi file main = base, quindi non è una modifica nuova). I 3 log sono quelli di HEAD.
-- `ls-files -u` vuoto, worktree = indice, `--check` pulito, nessun marcatore di conflitto.
-- CI su 11b29f8c, il cui albero del codice è identico all'indice: unit-suite e handoff-check success.
-- Memoria: le righe indice−HEAD coincidono esattamente con quelle base→main (#1061-S…#1072-S). L'indice è main più le 5 righe #1104/#1105 in coda: nessuna riga persa.
-- Stato: le uniche righe nuove di main sono la #556 e le due intestazioni rinominate di #555/#542 (i loro corpi ci sono). Nessuna riga del ramo è tolta dal merge. Il controllo degli identificativi dà 0 persi: «#1090» stava solo nella riga #554 «aspetta», tolta già in #1104. C'è una sola «Ultimo aggiornamento».
-- La riga #556 di main è contenuta per intero in «Riserve aperte». L'esito del bot su 7d12552c (pullrequestreview-6515905557, V-1…V-4) è riportato fedelmente: l'ho confrontato con l'API.
-- «PR aperte» corrisponde a `gh api pulls?state=open`: #558, #547, #548, #559, #560, #561, #562, #413.
-
-**Elementi del diff esaminati**
-- `modules/voice/server.py:139`: `scrivi_trascrizione`, blob di main. Rischi: errore propagato (§9) e parlato nel log. Tutto il corpo sta in try/except, il warning porta solo il nome del tipo di eccezione, si scrive solo fuori dalla root. Esito: ok.
-- `modules/voice/server.py:2139`: chiamata dall'esito ok/vuota in `_do_stt`. Rischio: un cambio di flusso nel merge. Il file è identico a main e il flusso di `_do_stt` non cambia. Esito: ok (il test con X-Gas-Seguito che manca è la V-3 del bot, tracciata).
-- `tests/conftest.py:47`: delenv di GAS_VOCE_LOG_TRASCRIZIONE nell'autouse. Rischio: suite che scrivono nel file vero. Sull'export dell'indice, con la variabile esportata e una HOME finta, 19 test delle trascrizioni passano e nessun file viene scritto. Esito: ok.
-- `scripts/voce/LEGGIMI.md:214`: dice dove sta il file e come cancellarlo. Esito: ok (la frase «l'audio non si salva mai» detta in assoluto è COSMETICA, tracciata).
-- Contesto: `reports/stato_progetto.md:166` (riga #556 in «Riserve aperte») corretta; `reports/stato_progetto.md:117` e `reports/stato_progetto.md:347` stantie (R-1106CRM-2).
+Senza `elenco` il proxy del browser si comporta come prima. Cambia solo la coda d'ascolto TCP (da 5 a 16), innocua.
 
 **Riserve**
-- **R-1106CRM-1 BASSA**: la decisione 2 del §0 della #556, che il merge scarta, non è in nessuna voce di «Da fare sul Mac». È questa: dopo il pull, `GAS_VOCE_LOG_TRASCRIZIONE=1` nel `.env` (scelta dell'operatore), riavvio del server voce, e l'avviso che il parlato resta in `~/.gas_trascrizioni` finché non si lancia `rm -r ~/.gas_trascrizioni`. Lo chiedono anche la raccomandazione del bot su 7d12552c e la V-3 della verifica su 2ca7af42. Oggi è citato solo nella riga delle riserve.
-- **R-1106CRM-2 BASSA (sonda sul Mac, in sola lettura)**: `~/Gas` è a **f02bf36f** dal 27-12 alle 00:32:41 UTC (reflog: pull --ff-only). Server voce, ascolto e Telegram sono stati riavviati tra 00:32:41 e 00:32:43 UTC (`ps -o lstart`). Lo stato dice ancora «ea95cc08» in `reports/stato_progetto.md:117` e nella voce per M1 di `reports/stato_progetto.md:347`, che chiede un pull e dei riavvii già fatti. Manca invece il pull della #556 (mergiata 40 secondi dopo) con il riavvio del server voce. La scorciatoia SIGUSR1 non l'ho verificata.
-- **R-1106CRM-3 COSMETICA**: dal §7 della #556 scartato non sono nello stato R-1065S-2, le V-4/V-5 della verifica su 2ca7af42 (hard link nella root, frase del LEGGIMI) e «non verificato sul Mac». La riga #558 dice ancora «main unito due volte»: mancano il terzo merge (11b29f8c, #1106-CRM) e il bot su 1c2d3625 (pullrequestreview-6515934119: V-1 COSMETICA, ordine delle fette nell'handoff; V-2 COSMETICA, stato di 383 righe).
 
-**Rischi esclusi**
-- Suite completa di test_unit_voice_server non rieseguita: dopo 300 s il timeout l'ha interrotta nel container. Copertura: albero del codice identico a 11b29f8c, che ha unit-suite success, più il sottoinsieme delle trascrizioni rieseguito.
-- Comportamento reale delle trascrizioni sul Mac (umask, HOME sotto launchd) non verificato: la #556 non è ancora sul Mac.
-- Contenuto di CLAUDE.md, decisioni e lavoro_parallelo non riesaminato: è uguale a HEAD, già revisionato in #1104-CRM e #1105-CRM.
+- **R-1101G-1 BASSA**, `tests/test_unit_gabbia.py:618`: il test di `_corri` prova che `argv_uccidi_tutti()` viene chiamata, non che il kill viene eseguito. Con `if argv != libera` sostituito da `if False` tutti i test restano verdi. Il codice è giusto.
+- **R-1101G-2 BASSA**, `modules/gabbia/__init__.py:393`: un `kill -9 -1` appeso (sudo non si può uccidere) può partire dopo che il turno è stato lasciato.
+  - Con un sudo finto che dorme 9 secondi, il kill è partito 3 secondi dopo che un altro processo aveva preso la porta.
+  - Dalla fetta 3 ucciderebbe un lavoro vero. Va dichiarato, o risolto lì.
+- **R-1101G-3 BASSA**, `tests/test_unit_gabbia.py:564`: la formula del caso peggiore conta 5 secondi per comando di pulizia, ma `_corri` ne può impiegare circa 12 (kill annidato e attese).
+  - Con sudo che si blocca e tre resti da togliere la sonda ha impiegato 112 secondi, contro i «meno di 100» affermati dal test.
+  - Il limite è 120 (`modules/manutenzione/__init__.py:34`) e comprende anche gli altri controlli del doctor.
+  - Se si sfora, la sonda dopo ripulisce.
+- **R-1101G-4 BASSA**, `modules/web/proxy.py:264`: ogni connessione interrotta di colpo scrive una riga WARNING, prima del conteggio delle richieste e senza tetto.
+  - Misurate circa 2600 righe al secondo: dalla gabbia si riscrive tutta la scatola nera (circa 20 MB con le rotazioni) in meno di due minuti.
+  - Prima lo limitava la vita di 60 secondi del proxy, ora è di 24 ore. Va chiusa prima della fetta 3.
+- **R-1101G-5 BASSA**, `modules/gabbia/__init__.py:492`: la prova «si raggiunge un sito dell'elenco» guarda solo il 200 del CONNECT. Con un proxy che rifiuta ogni primo messaggio TLS la sonda dice comunque OK. Basta controllare che al capo del kernel arrivi un byte TLS.
+- **R-1101G-6 BASSA**, `reports/proposta_comandi_mac.md:292`: il testo lascia intendere che la strada verso altri siti dello stesso fornitore sia chiusa.
+  - Dopo il primo messaggio il proxy non vede l'intestazione Host né un secondo ClientHello: con un fornitore che li accetta, la strada resta.
+  - Il limite va dichiarato qui e in testa al proxy.
+- **R-1101G-7 COSMETICA**:
+  - `modules/gabbia/rete.py:10` dice «niente siti dove chiunque può caricare pagine sue», falso per GitHub, PyPI e npm;
+  - `tests/test_unit_gabbia.py:952` usa un file di avvio inesistente, quindi non prova `bash -p`;
+  - senza test i tetti di connessioni e byte della gabbia, il limite di grandezza del primo messaggio TLS, i byte in coda al nome e il rilascio della porta a fine sonda;
+  - molti record TLS da un byte occupano quasi un core del kernel, con ritardi fino a 0,27 secondi.
 
-**Memoria**: ho aggiunto le righe #1106-CRM (contatore) e una lezione in coda a /home/user/Gas/.claude/agents/memoria_revisore.md, solo nel worktree, **fuori dall'indice**: `git diff --stat` mostra +2 righe e lo sha256 dello staged non cambia. Non ho lanciato commit_memoria_revisore.sh perché il merge è in corso. Chiudi il merge con `git commit` senza `-a` e senza `git add` della memoria, altrimenti lo staged cambia e il marcatore non torna. Committala dopo con `bash scripts/commit_memoria_revisore.sh`.
+**Prove rifatte**
 
-Per il riepilogo all'operatore: il Mac è già a f02bf36f con i riavvii fatti (vedi R-1106CRM-2), ma manca ancora il pull della #556 con il riavvio del server voce.
+- Kernel: 1445 PASS, 0 FAIL.
+- Pytest di gabbia, web_proxy, web_leggi e manutenzione: 752 passed, 3 skipped. Le suite handoff_check e dotenv non le ho rilanciate.
+- 59 mutanti: 35 uccisi, 24 vivi, di cui 6 equivalenti o coperti da un secondo controllo.
+- Tetto di 64 connessioni: 64 accettate, le successive rifiutate con 503.
+
+**Rischio escluso (non verificato)**
+
+- Comportamento su macOS: Seatbelt vero (compreso il significato di `localhost` nella regola di rete), sudo di macOS, bash 3.2, gruppi reali di `_gasprove`, curl di sistema. Non riproducibile qui; bash 3.2 solo letto. Lo prova la sonda dopo l'installazione.
+- Se i fornitori dei siti in elenco accettano davvero un Host diverso: la rete di questo ambiente lo blocca prima.
+
+Review #1102-G:
+
+## VERDETTO: APPROVATO CON RISERVE
+
+Secondo giro sulla fetta 2b dei comandi sul Mac, dopo la review #1101-G. Diff staged sopra 0b604d82: 11 file, +1240/−249, sha256 `9a080e6bbb115971eff5e2507db09ec4dd7f933ae2811ab8a8b88bcae3ef896a`, uguale prima e dopo la review. Le riserve del primo giro sono chiuse o dichiarate. Resta una riserva BASSA nuova e una COSMETICA, nessuna bloccante: oggi nessun comando viene offerto al modello.
+
+**Riserve del primo giro**
+
+- **R-1101G-1 chiusa**, `tests/test_unit_gabbia.py:662`: il test guarda il file scritto dal kill. Togliendo l'esecuzione del kill ora fallisce.
+- **R-1101G-2 dichiarata**, `modules/gabbia/__init__.py:28`: il testo descrive il limite in modo corretto. Resta un requisito della fetta 3.
+- **R-1101G-3 chiusa**, `modules/gabbia/__init__.py:398`: con sudo che si blocca e tre resti la sonda impiega 86-87 secondi, prima 112. Togliere la scadenza o portarla a 110 fa fallire i test.
+- **R-1101G-4 chiusa**, `modules/web/proxy.py:528`: la stessa raffica di connessioni interrotte lascia 50 righe nel log, prima circa 21000.
+- **R-1101G-5 chiusa**, `modules/gabbia/__init__.py:505`: un proxy che dice 200 e poi chiude fa fallire la sonda.
+- **R-1101G-6 chiusa**, `reports/proposta_comandi_mac.md:295`: limite dichiarato qui, nel proxy e in `modules/gabbia/rete.py`.
+- **R-1101G-7 chiusa in gran parte**: il resto è in R-1102G-2.
+
+**Elementi esaminati**
+
+1. `modules/web/proxy.py:110`: al più 32 record TLS per il primo messaggio.
+   - Rischio: rifiutare un client vero, o eccezioni nuove.
+   - 4,3 milioni di messaggi rovinati: solo nome, attesa o rifiuto. curl, pip e git veri passano. Sotto attacco il ritardo del kernel scende da 0,27 a 0,02 secondi. Esito: ok.
+2. `modules/web/proxy.py:327` e `modules/web/proxy.py:364`: elenco e nome dentro il tunnel.
+   - Rischio: barriere indebolite dalle correzioni.
+   - Togliere l'uno o l'altro controllo fa ancora fallire i test. Esito: ok.
+3. `modules/gabbia/__init__.py:528`: i file scritti fuori da una gabbia rotta li toglie l'utente separato.
+   - Rischio: cancellare file di altri o seguire collegamenti.
+   - Solo i due nomi casuali della sonda in corso, solo se esistono, con `rm -f` dentro la gabbia e ancora col turno. Esito: ok.
+4. `modules/gabbia/__init__.py:524`: kill finale e pulizia sotto la scadenza complessiva.
+   - Rischio: pulizia saltata a tempo finito.
+   - Esito: riserva R-1102G-1.
+5. `scripts/gabbia/lancia.sh:38` e `scripts/gabbia/installa.sh:150`: lanciatore e regola sudo.
+   - Rischio: profilo o ambiente scelti da chi chiama.
+   - Riletti, nessuna differenza trovata rispetto al primo giro. Il test con un file di avvio vero e una funzione esportata fallisce se si toglie `-p`. Esito: ok.
+
+**Riserve**
+
+- **R-1102G-1 BASSA**, `modules/gabbia/__init__.py:519`: se gli 80 secondi scadono fra un comando e l'altro, il kill non viene lanciato, ma la sonda dice «kill -9 -1 non uccide i processi dell'utente separato».
+  - È un falso allarme sul meccanismo di arresto, provato facendo scadere il tempo subito dopo il processo di prova.
+  - Nello stesso caso non parte nemmeno il kill finale: il turno viene lasciato con quel processo vivo (al massimo 60 secondi) e la copia di prova resta.
+  - La sonda successiva ha ripulito tutto ed è tornata OK.
+  - Bastano un motivo «tempo massimo superato» e un kill finale non soggetto alla scadenza: il margine sotto i 120 secondi c'è.
+- **R-1102G-2 COSMETICA**:
+  - i valori di `MAX_CONNESSIONI` e `MAX_BYTE` in `modules/gabbia/rete.py` non hanno test: portarli a 4 e a 20 MB non fa fallire niente (il funzionamento dei due tetti invece è provato);
+  - senza test anche il tipo del nome SNI e l'attesa negli invii;
+  - `tests/test_unit_gabbia.py:1029` dice ancora «niente siti dove si pubblica», in contrasto con `modules/gabbia/rete.py:14`.
+
+**Prove rifatte**
+
+- Kernel: 1445 PASS, 0 FAIL.
+- Pytest di gabbia, web_proxy, web_leggi, manutenzione e dotenv: 779 passed, 3 skipped. La suite handoff_check non l'ho rilanciata.
+- Prova vera con curl, pip e git: passano. Il sito fuori elenco riceve 403 e il nome diverso nel tunnel viene chiuso.
+- 36 mutanti su righe nuove e su quelli rimasti vivi al primo giro: 23 uccisi, 13 vivi. I vivi riguardano tetti, doppie difese e un sito aggiunto all'elenco, che nessun test nota: lo ferma solo la revisione della PR.
+
+**Rischio escluso (non verificato)**
+
+- Comportamento su macOS: Seatbelt vero (compreso il significato di `localhost` nella regola di rete), sudo di macOS, bash 3.2, gruppi reali di `_gasprove`, curl di sistema. Non riproducibile qui; bash 3.2 solo letto. Lo prova la sonda dopo l'installazione.
+- Se i fornitori dei siti in elenco accettano un Host diverso dal nome TLS: la rete di questo ambiente lo blocca prima.
+
+Review #1104-G:
+
+## VERDETTO: APPROVATO CON RISERVE
+
+Review #1104-G. Diff in stage su c86f6d00, ramo `claude/mac-gabbia-fetta2b`: 7 file, +179/−36, sha256 `086c16c1…`, uguale prima e dopo la review. Il codice nell'indice è identico a quello nella cartella. S-2, S-3 e S-4 sono chiusi. S-5 è chiuso a metà e S-6 ha una prova vuota. Oggi nessun comando è offerto al modello, quindi nessun finding è sfruttabile adesso.
+
+### Elementi esaminati
+
+- `modules/gabbia/__init__.py:260` — ogni comando parte in una sessione nuova.
+  - Rischio esaminato: effetti su `sudo` e sul kill a tempo scaduto.
+  - `sudo -n` non usa il terminale. L'utente di Gas non poteva uccidere `sudo` nemmeno prima, e il kill passa dalla regola sudo.
+  - Togliendo la sessione nuova un test fallisce. Esito: ok.
+- `modules/gabbia/__init__.py:416` — a tempo finito il motivo diventa «non provata».
+  - Rischio esaminato: classificazione sbagliata del risultato. Esito: riserva R-1104G-1.
+- `modules/gabbia/__init__.py:420` — kill finale fuori dalla scadenza, lanciato mentre la porta è ancora tenuta.
+  - Toglierlo, o rimetterlo sotto la scadenza, fa fallire i test. Esito: ok, R-1102G-1 chiusa per la scadenza degli 80 secondi.
+- `tests/test_unit_gabbia.py:609` — tempo complessivo rispetto ai 120 secondi del doctor.
+  - Misura a tempo vero, con `sudo` che si blocca sempre e quattro copie vecchie: 93 secondi (prima 86-87). Al resto del doctor ne restano circa 27. Esito: ok.
+- `gas.py:7863` — FAIL se la gabbia è installata e allineata ma una prova non passa.
+  - Tre mutanti (mai FAIL, FAIL anche per «non provata», FAIL anche se non installata) fanno fallire i test. Esito: ok nel doctor; il difetto è nel motivo che riceve (R-1104G-1).
+- `scripts/gabbia/installa.sh:37` e `modules/gabbia/__init__.py:106` — nome dell'utente solo con «_» davanti.
+  - `ALL`, `root`, nomi con un a capo, `%`, `#`, punto o lettera accentata sono rifiutati.
+  - `_ALL` passa, ma in sudoers non è una parola riservata: `visudo` accetta la regola come nome normale.
+  - Lo script si ferma prima di creare qualunque cosa (`tests/test_unit_gabbia.py:987`). Esito: ok.
+- `scripts/gabbia/gabbia.sb:39` — divieti nuovi, con i certificati riaperti subito dopo.
+  - L'ordine è giusto e nessuna regola successiva li annulla.
+  - `sandbox-exec` legge il profilo prima di chiudersi, e il lanciatore ha già finito: vietare `/Library/Application Support` non li tocca.
+  - Il Python di Homebrew conserva i certificati; npm salta un file di configurazione che non può leggere. Esito: ok, con la riserva R-1104G-3 su git.
+- `tests/test_unit_web_proxy.py:683` — nome SNI di un tipo diverso da «host». Esito: ok, chiude quella parte di R-1102G-2.
+
+Test eseguiti:
+- kernel: 1445 PASS, 0 FAIL;
+- gabbia e web_proxy: 223 passati, 2 saltati;
+- manutenzione, dotenv e web_leggi: 572 passati, 1 saltato;
+- 21 mutanti: 13 uccisi, 8 vivi.
+
+### Riserve
+
+- **R-1104G-1 MEDIA**, `modules/gabbia/__init__.py:416`: la distinzione fra «non provata» e «bucata» sbaglia nei due versi.
+  - **FAIL falso.** Le prove hanno un tempo loro di 45 secondi (`modules/gabbia/__init__.py:451`), che quasi sempre finisce prima degli 80.
+    - Finiti i 45, la prova in corso risulta senza risposta. Il motivo resta «la gabbia legge ~/Gas…» e il doctor dà FAIL «installata ma non in regola».
+    - L'ho provato con otto durate: otto FAIL, con motivi diversi e tutti falsi. Lo stesso accade se un solo comando resta appeso oltre i suoi 20 secondi.
+    - Il commento a `gas.py:7842` promette invece un avviso per «tempo finito».
+    - Su un Mac lento bastano circa 1,5 secondi per comando.
+  - **Buco vero declassato.** Se una prova trova un buco e poi la pulizia supera gli 80 secondi, il motivo diventa «non provata» e il doctor dà solo WARN. Provato. È raro, ma va nel verso pericoloso.
+  - **Test mancante.** Se ogni sonda fallita diventasse «non provata», S-5 sarebbe annullato e tutti i test resterebbero verdi. `tests/test_unit_gabbia.py:772` cerca solo una parola nel motivo, e `tests/test_unit_gabbia.py:593` non guarda il motivo.
+  - **Correzione.** Decidere dalla prova, non dall'orologio letto a fine pulizia: nessuna risposta per tempo finito vuol dire «non provata»; uscita 0 o contenuto letto vuol dire buco, sempre. Aggiungere un test sui 45 secondi, uno sul buco con pulizia lenta, e in `tests/test_unit_gabbia.py:772` il controllo che il motivo non cominci con «non provata».
+- **R-1104G-2 BASSA**, `modules/gabbia/__init__.py:489`: la prova del terminale passa a vuoto.
+  - Il commento della riga prima dice «qui si prova il divieto del profilo», ma con la sessione nuova `/dev/tty` non si apre comunque. Provato senza nessuna gabbia: esce con errore lo stesso.
+  - Quindi la prova resta verde anche se il divieto non funziona.
+  - Correzione: usare `/bin/test -r /dev/tty` oppure `/bin/ls /dev/tty`, che senza gabbia riescono anche in sessione nuova (provato su Linux), con `/dev/null` come controllo positivo. Va confermato sul Mac.
+- **R-1104G-3 BASSA**, `scripts/gabbia/lancia.sh:15`: il git di Homebrew si ferma nella gabbia.
+  - Homebrew installa `/opt/homebrew/etc/gitconfig`, ora vietato. git esce con «fatal: unable to access» quando quel file c'è ma non si legge: provato con git vero, per ogni comando normale.
+  - Oggi il PATH del lanciatore porta al git di Apple, quindi il problema nasce solo chiamando quello di Homebrew per percorso o cambiando il PATH.
+  - Correzione, al più tardi nella fetta 3: `GIT_CONFIG_NOSYSTEM=1` nell'ambiente scritto dal lanciatore.
+- **R-1104G-4 BASSA**, `tests/test_unit_gabbia.py:430`: due difese si possono svuotare senza che un test se ne accorga.
+  - Il test sostituisce `CARTELLE_VIETATE` con un elenco suo: svuotare quello vero (`modules/gabbia/__init__.py:70`) lascia tutto verde.
+  - `tests/test_unit_gabbia.py:91` non vede una riapertura aggiunta più in basso nel profilo. Restano vivi i mutanti che riaprono `/Library/Application Support`, `/dev/tty` o un altro file di Homebrew.
+  - Correzione: fissare i valori veri dell'elenco e contare tutte le regole di lettura aperte nel profilo.
+- **R-1104G-5 COSMETICA**:
+  - per «non provata» il doctor aggiunge «installazione: LEGGIMI» (`gas.py:7868`), fuorviante se la gabbia è già installata;
+  - `ps -o sid=` in `tests/test_unit_gabbia.py:696` non esiste nel `ps` di macOS, quindi lì il test fallirebbe (non provato);
+  - la sonda non prova le cartelle `var` di Homebrew, che il profilo vieta;
+  - i mutanti «processo ucciso vale come diniego» per `ls` e per il terminale restano vivi.
+
+### Rischi esplicitamente esclusi
+
+- **macOS, Seatbelt vero e bash 3.2**: non verificati, qui c'è solo Linux. Restano da provare sul Mac la sintassi del profilo, l'effetto del divieto su `/dev/tty`, i percorsi del volume dati e `sudo` in sessione nuova.
+- **Altri dispositivi di terminale (`/dev/ttys…`)**: il profilo ne lascia la lettura; li fermano solo i permessi dei file. Non provato sul Mac.
+- **Altre cartelle leggibili** (per esempio `/Library/LaunchDaemons` e `/Library/Preferences`): fuori da ciò che chiedeva S-4, non esaminate.
+
+Review #1105-G:
+
+## VERDETTO: APPROVATO CON RISERVE
+
+Review #1105-G. Diff in stage su c86f6d00, ramo `claude/mac-gabbia-fetta2b`: 9 file, +312/−63, sha256 `1da74db7…`, uguale prima e dopo la review. Il codice nell'indice è identico a quello nella cartella.
+
+Il diff chiude i punti S-2, S-3, S-4, S-5 e S-6 del secondo passaggio di M1 sulla #544 e le riserve R-1102G-1, R-1102G-2 e R-1104G-1..5. Nessun finding ALTA o MEDIA. Nessun comando è offerto al modello.
+
+### Elementi esaminati
+
+- `modules/gabbia/__init__.py:472` — un comando della sonda che non risponde ferma le prove; solo da qui (e dalla porta occupata) nasce «non provata».
+  - Rischio esaminato: FAIL falsi a tempo finito.
+  - Ho fatto scadere il tempo delle prove in 13 punti diversi: 13 volte «non provata» e WARN. Col tempo sufficiente la sonda dà OK. Esito: ok.
+- `modules/gabbia/__init__.py:563` — prima di dire «non provata» guarda se un file è stato scritto fuori o se una connessione è arrivata.
+  - Togliere uno dei due controlli fa fallire i test. Un buco vero seguito da una pulizia lenta resta FAIL. Esito: ok, con la riserva R-1105G-1.
+- `modules/gabbia/__init__.py:435` — kill finale quando il tempo totale è finito, mentre la porta è ancora tenuta.
+  - Misura a tempo vero, con `sudo` che si blocca sempre e quattro copie vecchie: 93 secondi, contro i 120 del doctor. Toglierlo fa fallire i test. Esito: ok.
+- `modules/gabbia/__init__.py:277` — ogni comando parte in una sessione nuova, senza terminale.
+  - Rischio esaminato: effetti su `sudo` e sul kill a tempo scaduto. `sudo -n` non usa il terminale e il kill passa dalla regola sudo, come prima. Esito: ok.
+- `modules/gabbia/__init__.py:511` — la prova del terminale è `ls /dev/tty`, con `ls /dev/null` come controllo positivo.
+  - Rischio esaminato: prova a vuoto. In sessione nuova e senza gabbia `ls /dev/tty` riesce (provato su Linux), quindi un errore può venire solo dal profilo. Esito: ok.
+- `modules/gabbia/__init__.py:107` e `scripts/gabbia/installa.sh:37` — nome dell'utente separato solo con «_» davanti.
+  - `ALL`, `root`, nomi con un a capo, `%`, `#`, punto o lettera accentata sono rifiutati. `_ALL` passa, ma in sudoers è un nome normale. L'installatore si ferma prima di creare qualunque cosa. Esito: ok.
+- `scripts/gabbia/lancia.sh:43` — `GIT_CONFIG_NOSYSTEM=1` nell'ambiente della gabbia.
+  - Provato con git vero e un file di sistema non leggibile: senza la variabile git muore, con la variabile parte. Esito: ok.
+- `scripts/gabbia/gabbia.sb:39` — divieti su `/Library/Application Support` e sulle cartelle `etc` e `var` di Homebrew, con i soli certificati riaperti dopo.
+  - L'ordine è giusto e nessuna regola successiva li annulla. `sandbox-exec` legge il profilo prima di chiudersi, quindi il divieto non lo tocca. Esito: ok.
+- `gas.py:7863` — FAIL se la gabbia è installata e allineata ma una prova trova un difetto; WARN se non è installata o «non provata».
+  - I mutanti «mai FAIL», «FAIL anche per non provata» e «LEGGIMI sempre» fanno fallire i test. Esito: ok.
+- `tests/test_unit_gabbia.py:105` — le letture aperte nel profilo sono fissate una per una, e l'elenco vero di `CARTELLE_VIETATE` ha un test suo. Esito: ok, con la riserva R-1105G-3.
+
+### Test eseguiti
+
+- kernel: 1445 PASS, 0 FAIL;
+- gabbia, web_proxy e manutenzione: 298 passati, 2 saltati;
+- dotenv e web_leggi: 521 passati, 1 saltato;
+- 24 mutanti su una copia dell'indice: 22 uccisi, 2 vivi (R-1105G-3).
+
+### Riserve della #1104-G
+
+- **R-1104G-1 MEDIA: chiusa.** Decide la prova, non l'orologio. Nella tabella dei difetti `tests/test_unit_gabbia.py:810` controlla che un difetto non diventi mai «non provata»; `tests/test_unit_gabbia.py:824` prova 15 comandi muti.
+- **R-1104G-2 BASSA: chiusa.** Usare un percorso sbagliato, contare come diniego un processo ucciso o togliere il controllo positivo fa fallire i test.
+- **R-1104G-3 BASSA: chiusa.** Togliere la variabile dal lanciatore fa fallire i test.
+- **R-1104G-4 BASSA: chiusa.** Accorciare l'elenco delle cartelle o riaprire una lettura in fondo al profilo fa fallire i test. Resta il caso minore in R-1105G-3.
+- **R-1104G-5 COSMETICA: chiusa.** Sistemati il testo del doctor, `os.getsid` al posto di `ps`, la prova sulle cartelle `var` di Homebrew e i casi «processo ucciso».
+
+### Riserve nuove
+
+- **R-1105G-1 BASSA**, `modules/gabbia/__init__.py:447`: una lettura riuscita seguita da silenzio diventa «non provata».
+  - Il commento della funzione dice che una lettura riuscita è un difetto «anche a tempo finito». Il codice però guarda solo i file scritti fuori e le connessioni dirette.
+  - Provato: `cat` stampa la civetta e poi resta appeso, e il doctor dà WARN. Lo stesso se il proxy lasciasse passare un sito fuori elenco e `curl` non rispondesse.
+  - È un caso molto raro, e la sonda risulta comunque fallita: cambia solo la gravità mostrata dal doctor.
+  - Correzione: guardare anche l'uscita parziale del comando scaduto e i collegamenti del proxy, oppure correggere il commento.
+- **R-1105G-2 COSMETICA**, `modules/gabbia/__init__.py:374`: due casi in cui la prova non si è potuta fare danno ancora FAIL.
+  - Disco pieno: «sonda fallita: OSError».
+  - `curl` che finisce da sé i suoi 5 secondi su un Mac molto carico: «non si raggiunge un sito dell'elenco» (`modules/gabbia/__init__.py:546`).
+  - `scripts/gabbia/LEGGIMI.md` dice che in questi casi il doctor avvisa soltanto. Il verso è quello sicuro.
+- **R-1105G-3 COSMETICA**:
+  - il controllo di `tests/test_unit_gabbia.py:109` non vede una riapertura scritta con due operazioni nella stessa regola, né un allargamento della regola `file-read-metadata` (i due mutanti vivi);
+  - la riga `gas.py:7843` è lunga 113 colonne.
+
+### Rischi esplicitamente esclusi
+
+- **macOS, Seatbelt vero e bash 3.2**: non verificati, qui c'è solo Linux. Vanno provati all'installazione sul Mac la sintassi del profilo, il fatto che `ls /dev/tty` sia davvero negato, i percorsi del volume dati e `sudo` in sessione nuova.
+- **Altri dispositivi di terminale (`/dev/ttys…`)**: il profilo ne lascia la lettura; li fermano solo i permessi dei file. Non provato sul Mac.
+- **Altre cartelle leggibili** (per esempio `/Library/LaunchDaemons` e `/Library/Preferences`): fuori da ciò che chiedeva S-4, non esaminate.
+- **R-1101G-2** (un `sudo` appeso può lanciare il kill quando il turno è passato ad altri): limite già dichiarato, questo diff non lo tocca.
+
+Review #1120-G:
+
+## VERDETTO: APPROVATO CON RISERVE
+
+Review #1120-G, 2026-12-26. Oggetto: merge non committato di origin/main (f02bf36f: #542, #555, #544) in `claude/mac-gabbia-fetta2b` (HEAD a6be0dfd, PR #560). Sono 14 file, +1428/−40.
+SHA-256 del diff staged (`scripts/hash_diff_staged.sh`): `b805f7255391730bc350b1afe8c79fd5f341bd810dd96e3d31390bb3675f4748`, uguale prima e dopo la review.
+
+Il merge del codice è fedele e i due lati non si disturbano. Le tre riserve sono BASSE e riguardano solo `reports/stato_progetto.md`. Si correggono in poche righe, meglio nello stesso giro: la R-1120G-1 è dello stesso tipo della MEDIA passata sulla #544.
+
+### 1. Fedeltà del merge
+
+- **File del perimetro**: ognuno ha lo stesso blob di main o del ramo. L'unico misto è `gas.py`, oltre alla memoria del revisore.
+- **Unione automatica rifatta** (`git merge-tree --write-tree HEAD origin/main`): `gas.py` è identico byte per byte. I conflitti erano solo in quattro report: `diff_sessione`, `handoff`, `stato_progetto`, `ultimo_report`. Fuori dai report l'indice coincide con l'unione automatica.
+- **`gas.py` nei due versi**: il diff verso main è uguale, riga per riga, a quello della #560 dalla base comune. Il diff verso il ramo è uguale a quello portato da main. Niente perso né doppio.
+- **Memoria del revisore**: 0 righe perse da main, 0 dal ramo, 0 inventate, nessun numero doppio nuovo.
+
+### 2. Elementi del diff esaminati
+
+- `gas.py:7936` — import di `installazione_allineata`, `NON_PROVATA` e `sonda` nel blocco «Gabbia Mac» del doctor — rischio: restano i nomi vecchi della fetta 2a (`profilo_allineato`), che il modulo non ha più — ok. Contro-prova: col `gas.py` di main 4 test della gabbia diventano rossi (ImportError).
+- `gas.py:7952` — FAIL per una gabbia installata ma non in regola, WARN se «non provata» — rischio: ramo perso o invertito nell'unione — ok, uguale al ramo.
+- `gas.py:6356` — a voce `in_sottofondo` parte solo dopo il sì al «Vado?» (V1, da main) — rischio: blocco perso — ok. Contro-prova: col `gas.py` del ramo 10 test della voce diventano rossi.
+- `gas.py:6811` — calcolo di `_via_voce` a inizio turno — rischio: doppione o ordine cambiato rispetto a `_turno_sottofondo` — ok, una sola volta e nella posizione di main.
+- `modules/gabbia/rete.py:24` — porta fissa 47821 — rischio: scontro con le porte dei servizi di main — ok: il server voce usa 8765 (`modules/voice/server.py:2314`), il CRM 8770, la pagina voci 9000. Il codice nuovo di main non apre porte.
+- `modules/gabbia/__init__.py:157` — `kill -9 -1` come utente separato — rischio: uccidere server voce, ascolto o sottofondo — ok: quei servizi girano come operatore, e `utente_sicuro` rifiuta root e l'utente di Gas.
+- `modules/gabbia/__init__.py:277` — comandi della sonda in una sessione nuova — rischio: scontro col SIGUSR1 dell'ascolto (`clients/voice/ascolto.py:1217`) — ok: il gestore si installa solo nel `main` dell'ascolto, che non importa né gabbia né proxy.
+- `modules/web/proxy.py:209` — coda di ascolto e riuso della porta — rischio: cambio di comportamento per il browser, l'altro utente del proxy — ok: `modules/web/browser.py:544` usa il socket Unix e non passa da questa classe.
+- `reports/stato_progetto.md:149` — riga «#554 … aspetta il verdetto del bot» sotto «PR aperte» — rischio: riga di un'altra chat rientrata per un'unione sbagliata — riserva R-1120G-1.
+- `reports/stato_progetto.md:9` — testata «Su main (fino a f02bf36f)» — rischio: elenco incompleto — riserva R-1120G-2.
+
+### 3. Report
+
+- **Struttura**: una sola testata, che contiene per intero le tre di main. Sezioni uguali a main e nessuna riga ripetuta. Rispetto a main mancano solo le testate fuse, il blocco #544 e la voce della gabbia riscritta in «Da fare sul Mac».
+- **`reports/stato_storico.md`**: la voce della #544 è identica a quella di main (21 righe). In tutto 24 righe aggiunte, 0 perse.
+- **Riserve nell'handoff di main (#544)**: tutte già coperte dallo stato o dallo storico. Niente va perso scartandolo.
+- **Handoff, ultimo_report e diff_sessione**: versione di prima del merge, come dichiarato. Non li conto come difetto, ma §2, §3, §4 e §6 vanno rifatti dalla base f02bf36f. Anche il §0 punto 1 dice ancora «dopo la #544».
+
+### 4. Riserve
+
+- **R-1120G-1 (BASSA)** — «PR aperte» dice cose false su PR già mergiate.
+  - `reports/stato_progetto.md:149`: la #554 «aspetta il verdetto del bot», ma è mergiata il 24-12. La #557 aveva tolto questa riga; un merge l'ha rimessa in main (V-1 del bot sulla #542, pullrequestreview-6511899848) e il file ricostruito da main la porta avanti.
+  - `reports/stato_progetto.md:150`: «#542: aperta su GitHub», mentre `reports/stato_progetto.md:113` la dà mergiata.
+  - Anche le due righe voce (`reports/stato_progetto.md:147` e `reports/stato_progetto.md:148`) sono sotto «PR aperte» con le PR mergiate.
+  - Correzione: togliere la riga #554 e la frase sulla #542; spostare le due righe voce in «Riserve aperte», segnandole mergiate, e aggiornare il rimando della riga 113 del file.
+- **R-1120G-2 (BASSA)** — L'elenco «fino a f02bf36f» è incompleto.
+  - Manca la #557 (ea95cc08, 24-12), mergiata fra c22b2f40 e f02bf36f.
+  - La V-3 COSMETICA del bot sull'head finale della #542 non è in nessun report. L'ho riprodotta: «da 1 minuti», «circa il 8 per cento».
+  - Correzione: una riga per la #557 e una per la nota.
+- **R-1120G-3 (BASSA)** — Manca un requisito della fetta 3.
+  - La verifica esterna su a6be0dfd (issuecomment-8084272652) chiede con la V-2 BASSA di chiudere stdin nel lanciatore, o di scriverlo tra i requisiti. `scripts/gabbia/lancia.sh:40` non ridirige niente: oggi lo fa solo chi chiama.
+  - L'elenco «Restano» della #560 non lo dice, e lo stato non cita quella verifica. Oggi non è sfruttabile, perché nessun comando è offerto al modello.
+  - Correzione: aggiungere la riga in «Restano», con la V-3 COSMETICA dello stesso giro (porta occupata: «non provata» al posto di FAIL).
+
+### 5. Test
+
+Rilanciati da me su un'estrazione esatta dell'indice, nello scratchpad:
+
+| Suite | Risultato |
+|---|---|
+| gabbia + web_proxy + web_leggi | 749 passed, 3 skipped |
+| voce e vocali Telegram (elenco della CI) | 1004 passed |
+| voce_ascolto + sottofondo + claude_cli | 939 passed |
+| manutenzione + dotenv + notte + gate + server | 1246 passed, 2 skipped |
+| handoff_check | 44 passed |
+
+- Kernel: `1453 PASS, 0 FAIL`, letto nel file della tua corsa e non rilanciato.
+- Il tuo «107 passed» di web_proxy torna: il 106 dei report era sbagliato, ed è corretto nell'indice.
+
+### 6. Coerenza col progetto
+
+Nessun guardrail toccato: cap di 10 iterazioni, cap dell'output, `_get_window` e pin della memoria sono invariati. Nel diff niente slicing della storia né output di tool simulati. Il doctor resta fail-safe, `run_command` resta spento e il merge va nella direzione di R10/R12 e delle priorità V1-V2.
+
+### 7. Rischio escluso (non verificato)
+
+- Comportamento su macOS (Seatbelt vero, `sudo`, launchd, SIGUSR1 all'ascolto, bash 3.2): non riproducibile su Linux.
+- CI sull'albero unito: il commit non esiste ancora. Le CI di a6be0dfd e f02bf36f sono verdi (`unit-suite` e `handoff-check`).
+- Non ho rifatto i mutanti dei giri #1101-G…#1105-G: quel codice è identico a quello già revisionato.
+
+Review #1127-G (verdetto riemesso dal revisore, stesso esito; l'originale è in `git show 756f20e5:reports/handoff.md`):
+
+## VERDETTO: APPROVATO CON RISERVE
+
+Review #1127-G, 2026-12-27. Oggetto: merge non committato di origin/main (11b29f8c, con la #556) in `claude/mac-gabbia-fetta2b` (HEAD caa6886e, PR #560). Sono 6 file, +288/−7.
+Riemissione del 2026-12-27, a merge già committato (5d5b1f8d): `scripts/check_verdetto.py` contava una sola citazione di file del diff della PR, perché i file arrivati con la #556 sono uguali a main. Esito, riserve e SHA-256 sono gli stessi; cambia il punto 2, con citazioni di file del ramo.
+SHA-256 del diff staged (`scripts/hash_diff_staged.sh`): `c6a22b67eca6f273e1a5c9ac1dece7499bbd6d05e59e161f482570090fe00e5b`, uguale prima e dopo la review.
+
+Il merge del codice è fedele e `tests/conftest.py` non cambia niente per gabbia e proxy. Le tre riserve (una BASSA, due COSMETICHE) sono solo in `reports/stato_progetto.md`.
+
+### 1. Fedeltà del merge
+
+- **Unione automatica rifatta** (`git merge-tree`): tutto il codice dell'indice è identico. Le differenze sono solo nei quattro report e nella memoria, cioè dove c'erano i conflitti.
+- **Uguali a main**: `modules/voice/server.py`, `scripts/voce/LEGGIMI.md`, `tests/conftest.py`, `tests/test_unit_voice_server.py`.
+- **Uguali al ramo**: `gas.py`, `modules/gabbia/`, `modules/web/proxy.py`, `scripts/gabbia/` e i loro test.
+- **Memoria del revisore**: 0 righe perse da main, 0 dal ramo, 0 inventate. Nessun segno di conflitto rimasto e nessun numero doppio nuovo.
+
+### 2. Elementi esaminati
+
+File del ramo, cioè del diff della PR rispetto a main. Guardati durante la review:
+
+- `modules/gabbia/rete.py:24` — porta 47821 — rischio: scontro col codice nuovo della voce — ok: la #556 non apre porte, processi né segnali.
+- `modules/web/proxy.py:218` — il proxy della gabbia ascolta solo sul loopback IPv4 — rischio: lo stato descrive male la nota di bot e verifica esterna su caa6886e — ok: la nota è vera, è BASSA ed è scritta come aperta. L'ascolto anche su IPv6 c'è nella #561 (1f44cfef).
+- `modules/web/proxy.py:523` — oltre il tetto dei rifiuti la funzione esce prima della riga di log, anche per il browser — rischio: come sopra — ok: anche questa nota BASSA è vera e scritta come aperta. Nella #561 il log del browser è di nuovo sempre scritto.
+- `scripts/gabbia/gabbia.sb:23` — divieto di lettura su tutta `/Users`, ripetuto per il volume dati in `scripts/gabbia/gabbia.sb:25` — rischio: dalla gabbia si legge il nuovo `~/.gas_trascrizioni` — ok, vietato in tutte e due le forme.
+
+File del ramo riaperti adesso, per questa riemissione. Durante la review ne avevo controllato solo l'identità col ramo; li avevo letti nella #1120-G e da allora non sono cambiati:
+
+- `modules/gabbia/__init__.py:149` — ogni comando della gabbia parte con `sudo` come utente separato — rischio: il file delle trascrizioni è leggibile per i permessi Unix — ok: la cartella è 700 e il file 600, dell'utente di Gas, che è un altro utente.
+- `modules/gabbia/__init__.py:308` — a `sudo` arriva un ambiente col solo `PATH` — rischio: le variabili del `.env`, compresa `GAS_VOCE_LOG_TRASCRIZIONE`, entrano nella gabbia — ok, non passano.
+- `scripts/gabbia/lancia.sh:41` — il lanciatore azzera di nuovo l'ambiente e mette `HOME` nella copia — rischio: un programma nella gabbia cerca `~/.gas_trascrizioni` nella cartella dell'operatore — ok, per lui `~` è la copia.
+
+File arrivati con la #556, uguali a main (contesto per il gate):
+
+- `tests/conftest.py:47` — toglie `GAS_VOCE_LOG_TRASCRIZIONE` prima di ogni test pytest — rischio: cambia l'esito dei test di gabbia e proxy — ok. Con la variabile accesa quei test danno 247 passed e 2 skipped sia col conftest nuovo sia col vecchio. Nessuno di quei moduli legge la variabile.
+- `modules/voice/server.py:139` — `scrivi_trascrizione`, spenta di default, scrive in `~/.gas_trascrizioni` — rischio: il parlato diventa leggibile dalla gabbia della #560 — ok, per i punti qui sopra.
+- `modules/voice/server.py:151` — rifiuto se la cartella finisce dentro quella di Gas — rischio: gli strumenti di Gas leggono il file — ok, il controllo precede ogni scrittura.
+- `modules/voice/server.py:2139` — chiamata per gli esiti «ok» e «vuota» — rischio: un errore di scrittura ferma il turno — ok: la funzione intercetta ogni eccezione e nel log mette solo il tipo (§9).
+
+Stato del progetto (i numeri di riga di questo file, qui e nelle riserve, sono quelli della versione revisionata; con le correzioni di 5d5b1f8d alcune righe si sono spostate):
+
+- `reports/stato_progetto.md:331` — «Pull e riavvii: FATTI il 19-12» — rischio: riavvii della #556 e delle altre PR non elencati — riserva R-1127G-1.
+- `reports/stato_progetto.md:143` — «Chiuse anche R-1102G-1 e R-1102G-2» — rischio: affermazione superata — riserva R-1127G-2.
+
+### 3. `reports/stato_progetto.md`
+
+- **Struttura**: una sola testata, sezioni uguali a main, nessuna riga doppia. Di main mancano solo le righe già fuse, spostate nello storico o tolte apposta dopo la #1120-G.
+- **Righe di altre chat**: i testi di #542, #555 e #556 sono quelli di main parola per parola, con in più intestazione e verdetti finali. La riga vecchia della #554 e «#542: aperta su GitHub» non sono rientrate.
+- **Riserve della #1120-G**: tutte e tre corrette.
+- **Riga della #556**: corrisponde ai due verdetti citati (pullrequestreview-6515905557 e issuecomment-8042501416), salvo quanto in R-1127G-3.
+- **Riga bot e verifica esterna su caa6886e**: corrisponde ai due verdetti. Le correzioni «nella #561» ci sono davvero in 1f44cfef: ascolto anche sul loopback IPv6, log dei rifiuti del browser sempre scritto, test con l'elenco esatto dei siti, test sull'attesa degli invii, testo sulle attese.
+
+### 4. Riserve
+
+- **R-1127G-1 (BASSA)** — «Da fare sul Mac» non contiene quello che c'è da fare.
+  - Il Mac è a c22b2f40. Dopo sono entrate #557, #542, #555 e #556, ma `reports/stato_progetto.md:331` dice solo «FATTI il 19-12». I riavvii stanno solo nelle righe di «Su main». CLAUDE.md §3 punto 6 indica questa sezione come fonte del riepilogo per l'operatore.
+  - L'handoff e il report della #556, che verranno scartati, hanno una decisione umana: accendere `GAS_VOCE_LOG_TRASCRIZIONE=1`, sapendo che il parlato resta su disco finché non lo si cancella. Nello stato manca l'avviso, e manca il comando per cancellare. La regola 3 di `lavoro_parallelo.md` chiede di riportarla prima di scartarli.
+  - Correzione: una voce con `git pull` e riavvio di server voce, ascolto, bot Telegram, sottofondo e CRM; una voce con la scelta sulle trascrizioni e `rm -r ~/.gas_trascrizioni`.
+  - La parte su #557, #542 e #555 c'era già alla #1120-G e non l'avevo segnalata.
+- **R-1127G-2 (COSMETICA)** — `reports/stato_progetto.md:143` dà R-1102G-2 per chiusa, ma `reports/stato_progetto.md:148` dice che l'attesa degli invii è senza test, che ne è una parte (V-3 della verifica esterna su caa6886e). Correzione: «R-1102G-2 chiusa salvo l'attesa degli invii, nella #561».
+- **R-1127G-3 (COSMETICA)** — Elenchi incompleti.
+  - `reports/stato_progetto.md:185`: mancano R-1065S-2 (con la cartella di Gas non indicata il controllo salta) e l'hard link che il controllo non vede. Sono entrambe nell'handoff di main che si scarta.
+  - «PR aperte» elenca 2 PR, su GitHub sono 8. Mancano #561 e #562, della stessa chat, e #547, #548, #558, #559.
+
+### 5. Prove mirate
+
+| Prova (su un'estrazione esatta dell'indice) | Risultato |
+|---|---|
+| gabbia + web_proxy, conftest nuovo, variabile accesa | 247 passed, 2 skipped |
+| gabbia + web_proxy, conftest vecchio, variabile accesa | 247 passed, 2 skipped |
+| voice_server, solo i test «trascriz», variabile accesa | 19 passed |
+| HOME finta dopo queste prove | vuota |
+
+Per la riemissione non ho rilanciato test: a HEAD `gas.py`, `modules/gabbia/`, `modules/web/proxy.py`, `scripts/gabbia/gabbia.sb` e `scripts/gabbia/lancia.sh` sono gli stessi file revisionati.
+
+### 6. Coerenza col progetto
+
+Nessun guardrail toccato: 10 iterazioni, cap dell'output, `_get_window` e pin della memoria sono invariati. Nel diff niente slicing della storia né output di tool simulati. `run_command` resta spento e la funzione nuova della voce è spenta di default e fail-safe.
+
+### 7. Rischio escluso (non verificato)
+
+- Suite intere (gabbia, web_proxy, web_leggi, voice_server, voce_ascolto, kernel): le lancia la chat e non ne ho visto l'esito. Questo verdetto non le conferma.
+- Comportamento su macOS (Seatbelt vero, permessi della cartella sotto launchd): non riproducibile su Linux.
+- CI sull'albero unito: alla review il commit non esisteva; adesso esiste, ma non ne ho controllato la CI.
+- Codice della #561: ho solo controllato che le correzioni citate ci siano, non l'ho revisionato.
 
 ## §5 DELTA TEST DEL MOTORE
 
-- Nessuna modifica del ramo CRM al motore né ai test: rispetto a main `gas.py`, `brains/`, `modules/`, `tests/` sono identici. Il merge porta da main codice e test della voce (#542, #555), già verdi sulla CI della testa 7cb18c00 della #555 (stesso albero di 18645e35), codice e test della gabbia (#544), verdi sulla CI della sua testa b1301af3, e delle trascrizioni (#556), verdi sulla CI della sua testa 7d12552c.
+- `tests/test_unit_gabbia.py`: `64 passed, 2 skipped` (#544) → `140 passed, 2 skipped` (shellcheck non installato; un test salta da root, e il container gira da root).
+- `tests/test_unit_web_proxy.py`: `72 passed` → `107 passed`. I 72 di prima non sono cambiati.
+- Kernel: `=== RIEPILOGO: 1445 PASS, 0 FAIL ===` prima del riallineamento, `=== RIEPILOGO: 1453 PASS, 0 FAIL ===` dopo: gli 8 in più arrivano dalla #542. Invariato dopo la #556.
+- gabbia + web_proxy + web_leggi + manutenzione + handoff_check + dotenv: `863 passed, 3 skipped`, rilanciati su d2ec3d89.
+- gabbia + web_proxy + web_leggi + voice_server + voce_ascolto sull'albero unito: `1593 passed, 3 skipped`.
+- Dopo la #556, su 5d5b1f8d: gabbia + web_proxy + web_leggi + voice_server + voce_ascolto + manutenzione + handoff_check + dotenv `1726 passed, 3 skipped`; gabbia `140 passed, 2 skipped`, web_proxy `107 passed`.
+- gabbia + web_proxy da utente senza privilegi (uid 65534) su d2ec3d89: `248 passed, 1 skipped`.
+- Prova vera nel cloud, col proxy della gabbia davanti a Internet: `curl`, `pip download six` e `git clone` di questo repo riusciti; `https://example.com/` 403 «sito fuori elenco»; tunnel verso `pypi.org` con un altro nome dentro chiuso dal proxy.
 
 ## §6 STATO CI
 
-Run sul branch alla scrittura (`gh api actions/runs?branch=claude/nifty-galileo-3k7kbm`, le ultime 3):
+Run sul ramo al momento della scrittura (`gh api repos/Gasss23/Gas/actions/runs?branch=claude/mac-gabbia-fetta2b`):
 
 ```
-51980099139 verifica-bot 1c2d3625 completed success
-51980097145 CI 1c2d3625 completed success
-51977575453 verifica-bot 6f086074 completed success
+52044298799 verifica-bot 9c6c9317 completed success
+52044296746 CI 9c6c9317 completed success
+51980600425 verifica-bot caa6886e completed success
+51980599547 verifica-bot caa6886e completed cancelled
+51980564396 verifica-bot caa6886e completed skipped
+51980562214 CI caa6886e completed success
+51893230811 CI a6be0dfd completed success
+51893204685 verifica-bot a6be0dfd completed skipped
+51887728326 verifica-bot c86f6d00 completed skipped
+51887725955 CI c86f6d00 completed success
+51887643081 verifica-bot 7cc267ec completed skipped
+51887613621 CI 7cc267ec completed failure
 ```
 
-Check-runs su 1c2d3625 (testa precedente della #558, fine-task dopo il secondo merge di main): `unit-suite` success, `handoff-check` success, `verifica-bot` neutral (PR sulla macchina del bot: decide l'operatore, che ha detto «mergia se verde»; verdetto APPROVATO CON RISERVE, due COSMETICHE). Su 6f086074, bf5f000b, 0404da81 e be5a0bf0: `unit-suite`, `handoff-check` success, `verifica-bot` neutral.
-
-Mappatura dei commit: i fine-task fino a 1c2d3625 testati come sopra (i primi due merge di main e le memorie #1104/#1105 sono dentro 6f086074 e 1c2d3625); il terzo merge (e35dc3b4), la memoria #1106 e il commit di fine-task che contiene questo handoff non hanno ancora una run alla scrittura (partono col push). L'albero del codice di main 11b29f8c è uguale a quello dell'indice del merge, verde su `unit-suite` e `handoff-check`.
+- 7cc267ec (fetta 2b): run propria; handoff-check fallito, atteso, perché l'handoff era nel commit dopo.
+- c86f6d00 (report): run propria, verde (`unit-suite` e `handoff-check`).
+- 66f5a072 (punti di M1): nessuna run su questo SHA; viaggiava nello stesso push di a6be0dfd, la cui run ne prova l'albero.
+- a6be0dfd (report): run propria, verde.
+- d2ec3d89 (primo riallineamento): nessuna run su questo SHA; il suo albero lo prova la run di caa6886e, dello stesso push.
+- caa6886e (report): run propria, verde; bot neutral, APPROVATO CON RISERVE (pullrequestreview-6515966882); la run annullata è un doppione partito insieme.
+- 5d5b1f8d (secondo riallineamento) e 756f20e5 (report): nessuna run su questi SHA; il loro albero lo prova la run di 9c6c9317, dello stesso push.
+- 9c6c9317 (report): run propria, verde; bot neutral, APPROVATO CON RISERVE (pullrequestreview-6518737055).
+- 2e4eb153 (terzo riallineamento): nessuna run su questo SHA; viaggia nello stesso push di questo commit di report, la cui run ne prova l'albero.
+- Commit di questo giro: run non ancora disponibile alla scrittura dell'handoff.
+- Bot: riparte con questo push, la PR ha già l'etichetta `verifica`.
 
 ## §7 RISERVE APERTE
 
-- #557, bot (pullrequestreview-6499873121) e verifica esterna (https://github.com/Gasss23/Gas/pull/557#issuecomment-8042982123): V-1 BASSA (prima riga dello script fuori dal blocco degli errori «sicuri»; in pratica non capita; direzione sicura), V-2/V-3 COSMETICHE; tracciate in `reports/stato_progetto.md`.
-- R-1100CRM-1/2 COSMETICHE, tracciate.
-- V-1 BASSA della #550 (CLAUDE.md §3 non allineato alla regola 6): si chiude con il merge di questa PR.
-- Bot sulla #558 su be5a0bf0 (neutral, APPROVATO CON RISERVE): V-1 BASSA e V-2 COSMETICA corrette nel giro del 26-12.
-- Bot sulla #558 su 0404da81 (neutral, APPROVATO CON RISERVE): V-1 BASSA (copia del `.env` sul Mac, seconda copia in chiaro dei segreti senza data di rimozione: tolta dalla chat CRM dopo aver controllato che il `.env` avesse solo righe in più) e V-2 COSMETICA (frase vecchia rimasta nella riserva della #550: tolta), corrette in questo giro.
-- Bot sulla #558 su bf5f000b (neutral, APPROVATO CON RISERVE, pullrequestreview-6515681776): V-1 BASSA (conflitto) e V-2 BASSA (regola 6) corrette; V-3 COSMETICA (stato oltre le 100 righe) resta come nota.
-- Review di merge #1104-CRM: R-1104CRM-1..4 BASSE, chiuse nei report del fine-task 6f086074.
-- Bot sulla #558 su 6f086074 (neutral, APPROVATO CON RISERVE, pullrequestreview-6515832634): V-1 BASSA (conflitto per la #544) chiusa col secondo merge; V-2 COSMETICA (lunghezza dello stato) resta come nota.
-- Review di merge #1105-CRM: R-1105CRM-1..4 BASSE, chiuse nei report del fine-task 1c2d3625.
-- Bot sulla #558 su 1c2d3625 (neutral, APPROVATO CON RISERVE, pullrequestreview-6515934119): V-1 COSMETICA corretta; V-2 COSMETICA (lunghezza dello stato) resta come nota.
-- Review di merge #1106-CRM: R-1106CRM-1/2 BASSE e -3 COSMETICA, chiuse nei report di questo commit.
-- Restano quelle nello stato.
+- R-1101G-2 BASSA: un `sudo` appeso può lanciare il kill dopo che il turno è passato ad altri. Limite dichiarato nel codice.
+- R-1105G-1 BASSA: una lettura riuscita seguita da silenzio diventa «non provata» e il doctor avvisa soltanto. Fetta 3.
+- R-1105G-2 COSMETICA: disco pieno, o `curl` che finisce da sé il suo tempo, danno FAIL invece di un avviso. Il verso è quello sicuro. Fetta 3.
+- R-1105G-3 COSMETICA: due riaperture del profilo che il test non vede; una riga lunga in `gas.py`. Fetta 3.
+- V-2 BASSA della verifica esterna su a6be0dfd, requisito della fetta 3: `scripts/gabbia/lancia.sh` non chiude stdin, stdout e stderr; deve farlo chi lancia. Nella #561 lo fa, con un test.
+- V-3 COSMETICA della stessa verifica: con la porta 47821 occupata una gabbia difettosa dà «non provata» e non FAIL. Voluto: la porta è il turno.
+- Bot (pullrequestreview-6515966882) e verifica esterna (https://github.com/Gasss23/Gas/pull/560#issuecomment-8099143323) su caa6886e, APPROVATO CON RISERVE, nessuna ALTA o MEDIA. Le loro note (porta tenuta solo su 127.0.0.1, log dei rifiuti del browser col tetto, elenco dei siti e attesa degli invii senza test, un testo) sono corrette nella #561, aperte su main finché non è mergiata.
+- Bot su 9c6c9317 (pullrequestreview-6518737055, APPROVATO CON RISERVE, nessuna ALTA o MEDIA): V-1 BASSA, la sonda non prova il divieto di `/private/var/folders` né le cartelle vietate dal percorso del volume dati; correzione pronta, nella #561. V-2 COSMETICA: «lanciatore di root», ma di root è solo il file.
+- Elenco dei siti da confermare dall'operatore.
+- V-2 BASSA del bot sulla #544 (file scritti fuori dalla copia da una gabbia rotta): la correzione è qui, resta aperta su main finché questa PR non è mergiata.
+- Limiti dichiarati:
+  - il proxy filtra le destinazioni, non i dati: verso i siti permessi, GitHub compreso, un programma nella gabbia può anche scrivere, se ha un suo accesso;
+  - niente prova reale su macOS da qui: la prova è la sonda del doctor sul Mac, dopo l'installazione. Prima c'è la prova del profilo senza password (`scripts/gabbia/LEGGIMI.md`).

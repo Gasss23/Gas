@@ -1,38 +1,58 @@
-# Ultimo report — 2026-12-26 — riga di CLAUDE.md §3 per la chat CRM, stato dopo la #557, rischio della C accettato e precauzioni sul Mac (chat CRM, solo documenti)
+# Ultimo report — 2026-12-26 — comandi sul Mac, fetta 2b: rete filtrata per elenco (PR #560)
 
 ## DECISIONI UMANE RICHIESTE
 
-1. **Merge di questa PR** (tocca CLAUDE.md, macchina del bot: decide l'operatore). La riga è quella approvata il 24-12 (decisione 41).
-2. **Dati per il CRM** (servizi, clienti col telefono, servizio e risultato del mese): il CRM è vuoto; la chat CRM li carica col consenso.
-3. **Controllo dell'esperto** sulla frase «si sta rivelando veramente molto interessante» del testo 3 (decisione 39).
-4. **Backup delle chat di WhatsApp** e **permesso Accessibilità** sul Mac prima delle prove (il numero di prova è già nel `.env`).
-5. **`--attendi` sì o no** e **clienti con consenso** segnato nel CRM.
+1. Merge della PR #560. La #544, su cui è costruita, è su main dal 26-12 (f02bf36f). Fetta di sicurezza che tocca `scripts/`: `verifica-bot` sarà neutral, quindi decide l'operatore (CLAUDE.md §10), dopo il secondo passaggio di M1.
+2. Conferma dell'elenco dei siti che Gas può raggiungere dalla gabbia (`reports/proposta_comandi_mac.md` §8, «elenco proposto dalla fetta 2b»).
+3. Sul Mac: `scripts/gabbia/installa.sh` va lanciato solo dopo il merge di questa PR, così la password dell'amministratore serve una volta sola. Lo esegue M1.
 
 ## Esito
 
-- **Rischio della C accettato per iscritto** dall'operatore il 26-12 (decisione 42), con la richiesta di tutte le precauzioni possibili. Nel `.env` del Mac (copia fatta prima e poi tolta: era una seconda copia in chiaro dei segreti, V-1 del bot sulla #558): numero di prova dell'operatore (solo lì), al più 5 messaggi ogni 24 ore, pausa di 2-5 minuti, invii dalle 10 alle 19; CRM riavviato e impostazioni lette; invio ancora spento: `FATTA`.
-- **CRM del Mac vuoto** (0 clienti, 0 servizi, 0 posizioni): per i messaggi servono i dati dell'operatore (decisione 43): `DEFERITA` all'operatore.
-- **Note del bot sulla #558** (V-1 BASSA: stato e bacheca non nominavano la #558; V-2 COSMETICA sulla «decisione 41»): `FATTA`.
-- **Note del bot sulla #558 su bf5f000b** (neutral, APPROVATO CON RISERVE): V-1 BASSA (conflitto con main dopo le #542 e #555 delle chat voce): main unito nel ramo, conflitti solo nei 4 report risolti con la regola 3 di `reports/lavoro_parallelo.md`, review di merge #1104-CRM; V-2 BASSA (la regola 6 diceva ancora «va in una PR a parte»): regola 6 aggiornata; V-3 COSMETICA (stato oltre le 100 righe): non toccata, resta come nota: `FATTA`.
-- **#557 mergiata** (ea95cc08) col merge autonomo esteso e il «mergia se tutto verde» dell'operatore: bot (pullrequestreview-6499873121) e verifica esterna (https://github.com/Gasss23/Gas/pull/557#issuecomment-8042982123) APPROVATO CON RISERVE, solo BASSE e COSMETICHE; `verifica-bot`, `unit-suite`, `handoff-check` success; nessun conflitto; token non admin: `FATTA`.
-- **Mac**: `git pull --ff-only` a ea95cc08 e CRM riavviato dalla chat CRM; interruttore dell'invio spento: `FATTA`.
-- **Riga di CLAUDE.md §3** (decisione 41): «Le sotto-chat chiedono i comandi a M1, non all'operatore, salvo la chat CRM, che lancia da sé i comandi del proprio lavoro (…regola 6 di `reports/lavoro_parallelo.md`).»: `FATTA`, merge all'operatore.
-- **Stato e bacheca**: #557 in «Su main», riga «Sul Mac il codice è a» (ea95cc08), fatti sul Mac, riserve della #557: `FATTA`.
+- **Rete filtrata per elenco** (decisione 3 dell'operatore, V-1 del bot sulla #534): `FATTA`.
+  - Il proxy che c'era ha una modalità «solo elenco» con tetti suoi. Lascia passare solo nomi esatti, solo in https; un sito fuori elenco è rifiutato prima del DNS.
+  - In più controlla il nome chiesto dentro il tunnel (SNI). Senza questo controllo un sito dell'elenco ospitato su una rete condivisa aprirebbe la strada a qualunque altro sito dello stesso fornitore.
+  - Il profilo Seatbelt apre solo la porta del proxy, 47821 su questo computer.
+  - Prova vera nel cloud: `curl`, `pip download` e `git clone` passano; `example.com` riceve 403; il tunnel con un nome diverso viene chiuso.
+- **S-2** (secondo passaggio di M1 sulla #544): `FATTA`. La regola sudo permette solo il lanciatore di root, che scrive lui profilo, parametri, ambiente e cartella di partenza.
+- **Secondo passaggio di M1 del 26-12 sulla #544** (https://github.com/Gasss23/Gas/pull/544#issuecomment-8082542379): `FATTA`. Le sue sigle S-1..S-6 sono diverse da quelle del 22-12, e la prima versione di questo report le aveva confuse (V-1 MEDIA della verifica esterna, https://github.com/Gasss23/Gas/pull/560#issuecomment-8083354896).
+  - S-1: niente più `*` nella regola sudo (lanciatore di root).
+  - S-2: comandi dalla cartella della copia, in una sessione nuova; `/dev/tty` vietato e provato.
+  - S-3: `_gasprove` fuori da `admin`, `staff` e `wheel`; nome dell'utente separato solo con «_» davanti.
+  - S-4: vietati `/Library/Application Support` e le cartelle `etc` e `var` di Homebrew, tranne i certificati pubblici.
+  - S-5: il doctor dà FAIL se la gabbia installata ha un difetto; «non provata» (porta occupata, comando senza risposta) resta un avviso.
+  - S-6: prove su `/Volumes`, portachiavi, le altre cartelle vietate e il volume dati.
+- **Turno della gabbia**: `FATTA`. La sonda prende la porta del proxy prima di tutto; se è occupata non lancia niente, nemmeno il kill.
+- **Note basse sulla sonda** lasciate aperte dalla #544: `FATTE`.
+  - Tempo massimo complessivo (80 s con la pulizia, sotto i 120 s di `stato_gas`), con un tempo massimo che vale anche per `sudo`.
+  - Resti di una sonda interrotta tolti dalla successiva; mai le copie di lavoro.
+  - Controlli positivi per `ln` e per il volume dati; cartella di partenza; gruppi vietati per `_gasprove`.
+  - `/private/var/folders` vietata; riferimento accanto al codice, non nella cartella da cui si lancia il doctor.
+- **LEGGIMI**: `FATTA`. C'è una prova del profilo senza password, da lanciare prima di installare.
+- **Riallineamento a main** dopo #542, #555 e #544: `FATTA` in d2ec3d89. Conflitti solo nei report; codice uguale all'unione automatica.
+- **Secondo riallineamento a main**, dopo la #556: `FATTA` in 5d5b1f8d. Conflitti solo nei report e nella memoria del revisore.
+- **Terzo riallineamento a main**, dopo la #558 (solo documenti): `FATTA` in 2e4eb153. Il codice non cambia.
+- **Bot su 9c6c9317**: neutral, APPROVATO CON RISERVE, nessuna ALTA o MEDIA. La bassa (la sonda non prova una delle cartelle vietate) è corretta nella #561.
+- **Verdetti su caa6886e**: bot (neutral) e verifica esterna APPROVATO CON RISERVE, nessuna ALTA o MEDIA. Le note, basse e cosmetiche, sono corrette nella #561.
+- **Fetta 3** (`claude -p` nella copia): `DEFERITA — nella PR #561, sopra questa`.
 
-- **Note della review di merge #1104-CRM** (APPROVATO CON RISERVE, tutte BASSE): R-1104CRM-1 (#542, #554 e #555 date ancora per aperte: tolte da «PR aperte», le righe delle chat voce spostate nelle riserve con l'esito del bot sulla testa), R-1104CRM-2 (pull e riavvii dopo #542/#555 annotati in «Da fare sul Mac» per M1), R-1104CRM-3 (note tarde della #542 riportate nella sua riga), R-1104CRM-4 (handoff e diff di sessione rifatti sulla base 18645e35): `FATTA`.
+Review: 
+- #1101-G: APPROVATO CON RISERVE, sei basse e una cosmetica. Prima del commit ne ho chiuse cinque; una (kill di un `sudo` appeso) è dichiarata nel codice; la cosmetica è chiusa in gran parte.
+- #1102-G, sullo stesso commit dopo le correzioni: APPROVATO CON RISERVE. Una bassa e una cosmetica, chiuse in questo giro.
+- #1104-G, sulle correzioni dei punti di M1: APPROVATO CON RISERVE. Una MEDIA (la sonda confondeva «non provata» e «bucata»), tre basse e una cosmetica, corrette prima del commit.
+- #1105-G, dopo le correzioni: APPROVATO CON RISERVE. Una bassa e due cosmetiche, da chiudere nella fetta 3; nello stato.
+- #1120-G, sul merge di main: APPROVATO CON RISERVE. Tre basse, solo su `reports/stato_progetto.md` (righe su PR già mergiate rientrate da un merge precedente, elenco delle mergiate incompleto, un requisito della fetta 3 non scritto), corrette nello stesso merge.
+- #1127-G, sul merge della #556: APPROVATO CON RISERVE. Una bassa e due cosmetiche, solo su `reports/stato_progetto.md` (cose da fare sul Mac e PR aperte non elencate), corrette nello stesso merge.
 
-- **Bot sulla #558 su 6f086074** (neutral, APPROVATO CON RISERVE, pullrequestreview-6515832634): V-1 BASSA (di nuovo in conflitto: intanto su main era entrata la #544 di M1): secondo merge di main (f02bf36f), stessi criteri della regola 3, blocco della #544 spostato da «PR aperte» alle riserve con l'esito del bot sulla sua testa, review di merge #1105-CRM; V-2 COSMETICA (stato oltre le 100 righe, righe lunghe delle chat voce): resta come nota: `FATTA`.
+Test:
+- `tests/test_unit_gabbia.py`: 140 passed, 2 skipped (shellcheck assente; un test salta da root). Prima: 64 passed, 2 skipped.
+- `tests/test_unit_web_proxy.py`: 107 passed. Prima: 72.
+- Kernel: 1453 PASS, 0 FAIL (1445 prima del riallineamento; gli 8 in più arrivano dalla #542).
+- gabbia + web_proxy da utente senza privilegi: 248 passed, 1 skipped.
+- Dopo la #556: gabbia, proxy, lettura del web, voce, ascolto, manutenzione, handoff e dotenv 1726 passed, 3 skipped.
+- gabbia + web_proxy + web_leggi + manutenzione + handoff_check + dotenv: `863 passed, 3 skipped`.
 
-- **Note della review di merge #1105-CRM** (APPROVATO CON RISERVE, tutte BASSE): R-1105CRM-1 (una seconda frase «chiusa nella #560» nel blocco della #544: corretta), R-1105CRM-2 (riserve del §7 dell'handoff della #544 riportate in fondo al suo blocco), R-1105CRM-3 (riga della #558 col secondo merge e il bot su 6f086074; riga per M1 estesa alla #544), R-1105CRM-4 (riga con le altre PR aperte di altre chat): `FATTA`.
+## Anomalie
 
-- **Terzo merge di main** (11b29f8c, con la #556 della voce, mergiata alle 00:33 del 27-12, dopo il «mergia se verde» dell'operatore): stessi criteri della regola 3, riga della #556 spostata da «PR aperte» alle riserve con l'esito del bot sulla sua testa, review di merge #1106-CRM. Bot sulla #558 su 1c2d3625 (neutral, APPROVATO CON RISERVE, pullrequestreview-6515934119): V-1 COSMETICA (ordine delle fette nell'handoff, giro su 0404da81 senza voce nel §1): corretta; V-2 COSMETICA (stato oltre le 100 righe): nota: `FATTA`.
-
-- **Note della review di merge #1106-CRM** (APPROVATO CON RISERVE): R-1106CRM-1 BASSA (scelta sulle trascrizioni della #556 in «Da fare sul Mac»), R-1106CRM-2 BASSA (Mac già a f02bf36f dal 27-12 00:32 UTC con i riavvii: riga «Sul Mac» e voce per M1 aggiornate, resta il pull della #556), R-1106CRM-3 COSMETICA (riserve del §7 della #556 e riga della #558): `FATTA`.
-
-## Test
-
-- Nessuna modifica al codice né ai test del ramo CRM: il merge porta da main, identici, codice e test della voce (#542, #555), della gabbia (#544) e delle trascrizioni (#556), verificati dalla CI.
-
-## Limiti dichiarati
-
-- V-1 BASSA della #557 (prima riga dello script di Invio fuori dal blocco degli errori «sicuri») resta aperta: in pratica non capita (Python passa sempre un intero) e la direzione è sicura; da correggere alla prossima fetta sul codice.
+- Una riga vecchia sulla #554 («aspetta il verdetto del bot») era rientrata in main con un merge precedente e il file ricostruito da main la portava avanti: l'ha trovata la review #1120-G, ora è tolta.
+- Il comportamento su macOS non si può provare da qui: lo dirà la sonda del doctor dopo l'installazione.
+- Da questa sessione non riesco a scrivere a M1: il sistema blocca i messaggi verso una sessione collegata al Mac. Gli aggiornamenti passano dall'operatore.

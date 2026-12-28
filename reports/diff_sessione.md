@@ -1,14 +1,20 @@
-# Diff di sessione — 2026-12-24/26 — riga di CLAUDE.md §3 per la chat CRM, stato dopo la #557, rischio della C accettato (chat CRM)
+# Diff di sessione — 2026-12-26 — comandi sul Mac, fetta 2b (PR #560)
 
-File toccati (`git diff --stat 11b29f8c..HEAD`, base = main dopo la #556, unito nel ramo il 27-12):
+File toccati da questa fetta (`git diff --stat 8d0f7764..HEAD`, dopo il merge della #558):
 
-- `CLAUDE.md`: §3, eccezione per la chat CRM nella regola «Le sotto-chat chiedono i comandi a M1» (decisione 41 di `reports/crm/decisioni.md`; la riga cita la data della decisione, 22-12, e il sì del 24-12, e rimanda alla regola 6 di `reports/lavoro_parallelo.md`).
-- `reports/stato_progetto.md`: intestazione, #557 in «Su main», riga «Sul Mac il codice è a» (ea95cc08), fatti sul Mac, riserve di bot e verifica esterna sulla #557, fatti sul Mac del 26-12 (`.env` e CRM vuoto), passo (1) dell'accensione fatto, riserva della #550 legata alla #558.
-- `reports/bacheca.md`: #557 mergiata, Mac a ea95cc08, PR #558 di CLAUDE.md aperta per l'operatore.
-- `reports/crm/decisioni.md`: decisioni 42 (rischio della C accettato, precauzioni), 43 (consenso dei clienti, CRM vuoto), 44 (resa dei testi da costruire).
-- `reports/lavoro_parallelo.md`: regola 6, la riga di CLAUDE.md arriva con la #558 (V-2 del bot su bf5f000b).
-- Merge di main (18645e35, #542 e #555 delle chat voce) nel ramo il 26-12: conflitti solo in `reports/stato_progetto.md` (unito a mano, «Su main» a 18645e35) e nei 3 log di sessione (tenuti dal ramo, regola 3); review di merge #1104-CRM. Secondo merge di main (f02bf36f, #544 della gabbia, mergiata subito dopo) con gli stessi criteri: blocco della #544 spostato da «PR aperte» alle riserve; review di merge #1105-CRM. Terzo merge di main (11b29f8c, #556 delle trascrizioni, 27-12): riga della #556 spostata da «PR aperte» alle riserve; review di merge #1106-CRM.
-- `.claude/agents/memoria_revisore.md`: righe delle review di merge #1104-CRM, #1105-CRM e #1106-CRM (commit del revisore).
+- `modules/web/proxy.py`: modalità «solo elenco» con controllo del nome TLS, porta fissa, tetti e attese scelti da chi crea il proxy. Senza elenco il proxy del browser filtra come prima; cambiano solo la coda d'ascolto e un tetto alle righe di errore nel log.
+- `modules/gabbia/rete.py` (nuovo): elenco dei siti, porta e tetti della gabbia.
+- `modules/gabbia/__init__.py`: comando costruito col lanciatore, in una sessione nuova; sonda con turno, tempo massimo, pulizia dei resti, prova della rete, delle cartelle vietate e del terminale; «non provata» solo se un comando non risponde.
+- `scripts/gabbia/lancia.sh` (nuovo): lanciatore di root, unico programma permesso dalla regola sudo oltre al kill.
+- `scripts/gabbia/gabbia.sb`: rete aperta solo verso la porta del proxy; vietati `/private/var/folders`, `/Library/Application Support`, le configurazioni di Homebrew (tranne i certificati) e `/dev/tty`.
+- `scripts/gabbia/installa.sh`: installa il lanciatore, regola sudo nuova, nome dell'utente separato solo con «_» davanti.
+- `scripts/gabbia/LEGGIMI.md`: prova senza password, rete, elenco delle prove.
+- `gas.py`: riga «Gabbia Mac» del doctor, confronto anche del lanciatore; FAIL per una gabbia installata con un difetto.
+- `tests/test_unit_gabbia.py`, `tests/test_unit_web_proxy.py`: test nuovi.
+- `reports/proposta_comandi_mac.md`: fetta 2b, elenco dei siti da confermare.
+- `reports/stato_progetto.md`, `reports/roadmap.md`: stato della fetta; nello stato #557, #542, #555, #544 e #556 passano fra le mergiate, con i riavvii da fare sul Mac.
+- `reports/stato_storico.md`: la voce della #544 com'era al merge.
+- `.claude/agents/memoria_revisore.md`: righe delle review della fetta.
 - `reports/ultimo_report.md`, `reports/handoff.md`, `reports/diff_sessione.md`: report di fine task.
 
 Nota: questo file si riscrive a ogni sessione; la storia completa sta in git.
