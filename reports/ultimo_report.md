@@ -23,7 +23,7 @@
 - **Prova dell'invio sul Mac** (28-12, «vai manda prova»): `invio-prova` a invio spento due volte sul numero dell'operatore e una su un numero finto: WhatsApp aperto col testo, Invio non premuto, nessun messaggio partito; permesso Accessibilità mancante: `FATTA`.
 - **Decisione 45** (confronto alla pari dei testi: sì) scritta in `reports/crm/decisioni.md`: `FATTA`.
 
-- **PR #566** (solo documenti, 28-12): stato, bacheca e questo report dopo il merge della #563. Bot su 40f47b3b (pullrequestreview-6537158340, APPROVATA con riserve): V-1 BASSA (frase superata rimasta nella riga della #563), V-2 BASSA (V-2 del bot sulla #563 attribuita a R-1103CRM-1) e V-3 COSMETICA (voce troppo lunga) corrette, voce completa in `reports/stato_storico.md`: `FATTA`.
+- **PR #566** (solo documenti, 28-12): stato, bacheca e questo report dopo il merge della #563. Bot su 40f47b3b (pullrequestreview-6537158340, APPROVATA con riserve): V-1 BASSA (frase superata rimasta nella riga della #563), V-2 BASSA (V-2 del bot sulla #563 attribuita a R-1103CRM-1) e V-3 COSMETICA (voce troppo lunga) corrette, voce completa in `reports/stato_storico.md`. Bot su 324bae8a (pullrequestreview-6537280835, APPROVATA con riserve): V-1 BASSA (citare il giro del bot su 5809714f) e V-2 COSMETICA (la voce archiviata non è identica: titolo e frase superata) corrette; main con la #565 di M1 unito nel ramo senza conflitti: `FATTA`.
 - **Dopo il merge della #563** (28-12): pull del Mac a 34125964 e riavvio del CRM (chat CRM, regola 6); `testi-resa` gira sul Mac. Bot su cb6366de: V-1 BASSA (riga dello stato superata) corretta, V-2 BASSA (`_store()` crea un DB vuoto con un percorso sbagliato, come tutti i comandi di lettura) tracciata nello stato: `FATTA`.
 
 ## Test
