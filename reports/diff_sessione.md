@@ -2,9 +2,9 @@
 
 File toccati da questa fetta (il ramo contiene anche #561 e #562, su cui è costruita):
 
-- `modules/gabbia/proposta.py` (nuovo): dalle modifiche salvate alla pull request, col token di un account GitHub che può solo proporre.
-- `modules/gabbia/lavoro.py`: scheda del lavoro col commit di partenza; file da guardare per primi; testo della gabbia separato da quello di Gas; nomi dei file esclusi; pipe con nome tolte.
-- `modules/telegram/bot.py`: `/proponi_…`; `/blocca` e `/ferma` riconosciuti anche con la punteggiatura; notifica con una parte mostrata come codice.
+- `modules/gabbia/proposta.py` (nuovo): dalle modifiche salvate alla pull request, col token di un account GitHub che può solo proporre; rifiuta quello che agirebbe da solo appena scaricato il ramo.
+- `modules/gabbia/lavoro.py`: scheda del lavoro col commit di partenza; file da guardare per primi; spazi e caratteri che non si vedono; testo della gabbia separato da quello di Gas; nomi dei file esclusi; pipe con nome tolte.
+- `modules/telegram/bot.py`: `/proponi_…`, legato all'impronta delle modifiche; `/blocca` e `/ferma` riconosciuti anche con la punteggiatura; notifica con una parte mostrata come codice.
 - `gas.py`: comando `proponi`; niente file se il messaggio non è arrivato; invito a proporre solo dopo il file.
 - `modules/gabbia/rete.py`: tolto `api.github.com` dall'elenco dei siti.
 - `modules/gate/gate.py`: nome del token di Claude della gabbia negato al modello.
