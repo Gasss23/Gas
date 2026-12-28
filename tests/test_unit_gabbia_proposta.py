@@ -182,6 +182,8 @@ def test_quello_che_nessuno_puo_leggere(gh, contenuto):
     gh.salva(lambda c: (c / "dati").write_bytes(contenuto + b"\n"))
     ok, testo = gh.proponi()
     assert not ok and "nessuno può leggere" in testo and gh.chiamate == []
+    gh.salva(lambda c: (c / "x\u202ey").touch())                 # vuoto: c'è solo il nome
+    assert "nessuno può leggere" in gh.proponi()[1] and gh.chiamate == []
 
 
 def test_ramo_ripreso_da_altri_non_si_sovrascrive(gh):
@@ -208,11 +210,12 @@ def test_pr_gia_chiusa(gh):
 @pytest.mark.parametrize("testo", [
     TOKEN, CLAUDE, TOKEN[::-1], CLAUDE.encode().hex(), CLAUDE.encode().hex().upper(), "x = 'github_pat_11ABC'",
     "-----BEGIN OPENSSH PRIVATE KEY-----", "123456789:" + "A" * 35, CLAUDE[:30] + "\n" + CLAUDE[30:],
+    CLAUDE[:3] + "\r\n" + CLAUDE[3:9] + "\r\n" + CLAUDE[9:],
     *(base64.b64encode(b"q" * n + CLAUDE.encode() + b"zz").decode() for n in range(4)),
     base64.urlsafe_b64encode(b"\xff\xfe" + TOKEN.encode()).decode(),
 ])
 def test_segreti_nel_diff(gh, testo):
-    gh.salva(lambda c: (c / "a.py").write_text(f"uno\n{testo}\n", encoding="utf-8"))
+    gh.salva(lambda c: (c / "a.py").write_text(f"uno\n{testo}\n", encoding="utf-8", newline=""))
     ok, detto = gh.proponi()
     assert not ok and "sembra una chiave" in detto and gh.chiamate == [], detto
     assert testo not in detto

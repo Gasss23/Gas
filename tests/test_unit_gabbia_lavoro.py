@@ -1236,6 +1236,8 @@ def test_comandi_da_telegram_solo_dell_operatore(chat):
     assert RADICE_VERA == ROOT and radice != chat.root.resolve()
     assert chat.chiamate == [("lavora", radice, "correggi il doctor", 7), ("blocca", radice), ("sblocca", radice)]
     assert chat.detti == ["partito", "blocca", "sblocca"]
+    chat.manda("/lavora ...")
+    assert "Uso:" in chat.detti[-1]
     chat.manda("/ferma tutto adesso")
     assert chat.detti[-1].startswith("Non ho fermato niente.") and len(chat.chiamate) == 3
     chat.manda("/lavora")

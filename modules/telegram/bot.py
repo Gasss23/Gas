@@ -1540,7 +1540,7 @@ def _handle_update(base_url: str, upd: Dict[str, Any],
                     risposta = "Non ho riaperto la gabbia. Per farlo scrivi solo /sblocca."
                 elif gabbia[0] == "sblocca":
                     risposta = lavoro.sblocca(radice)[1]
-                elif not gabbia[1]:
+                elif not re.search(r"\w", gabbia[1]):   # «/lavora ?» non è un compito, e un lavoro costa
                     risposta = _USO_LAVORA
                 elif len(gabbia[1]) > lavoro.COMPITO_MAX:
                     risposta = f"Compito troppo lungo: al più {lavoro.COMPITO_MAX} caratteri."
