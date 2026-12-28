@@ -6,7 +6,7 @@
 > Roadmap: `reports/roadmap.md`. Storico, finding chiusi e riserve vecchie per esteso: `reports/stato_storico.md`. Notizie tra le chat: `reports/bacheca.md`.
 > Regola di scrittura: una riga per voce, al massimo 2-3 righe di schermo; il dettaglio va nell'handoff della PR e, quando invecchia, nello storico.
 
-## Su main (fino a 39a7086d, 28 dicembre, ore UTC)
+## Su main (fino a db9f6b12, 28 dicembre, ore UTC)
 
 - **Mergiate dal 10 al 19-12** (via dell'operatore, catena di M1):
   - #442 (8e617466) R2 salvavita del forte: in un giorno Gas consuma al massimo il 25% del limite settimanale stimato, poi si ferma e avvisa;
@@ -116,6 +116,7 @@
   - #556 (11b29f8c, 27-12, sotto-chat voce di M1) trascrizioni di Groq in un file locale, solo a richiesta (`GAS_VOCE_LOG_TRASCRIZIONE=1`); dettagli e riserve nella sua riga in «Riserve aperte».
   - #558 (8d0f7764, 27-12, chat CRM, solo documenti) CLAUDE.md §3: la chat CRM lancia da sé i comandi del proprio lavoro; dettagli nella sua riga in «Riserve aperte».
   - #560 (39a7086d, 28-12, sotto-chat di M1) comandi sul Mac, fetta 2b: rete della gabbia filtrata per elenco di siti, lanciatore di root, sonda a tempo; nessun comando offerto al modello, spenta finché M1 non la installa. Dettagli e riserve nella sua riga in «Riserve aperte».
+  - #559 (db9f6b12, 28-12, solo documenti di controllo) CLAUDE.md §3-E e fine-task §4quater: il secondo passaggio delle fette di sicurezza lo lancia M1 con un agente nuovo; riserve nella sua riga in «Riserve aperte».
   Sul Mac il codice è a **f02bf36f** (main con #542, #555 e #544; `git pull --ff-only` del 27-12 alle 00:32:41 UTC, non della chat CRM, letto dalla chat CRM nel reflog del Mac; server voce, ascolto e bot Telegram riavviati alle 00:32 UTC, controllato dal revisore #1106-CRM). Manca la #556 (mergiata 40 secondi dopo): pull e riavvio del server voce. Prima: **ea95cc08** (main con la #557; pull `--ff-only` fatto dalla chat CRM il 24-12 sera, regola 6; cambiati solo `modules/crm/`, test e report; CRM riavviato, gli altri servizi non toccati). Prima: c22b2f40 (main con la #554, pull della chat CRM il 24-12 sera; cambiati solo CRM, test, report e `.gitignore`). Prima ancora: cb8b424f (main con la #545; letto sul Mac dalla chat CRM il 23-12). Prima ancora: 5942deaf (pull fatto da M1 il 19-12 ~16:40 UTC, main con #503–#530): server voce, ascolto e CRM riavviati, bot Telegram (`com.gas.telegram`) e sottofondo (`com.gas.sottofondo`) installati come servizi, /clear fatto; vedi «Fatti sul Mac».
 - **Cervello**: «Sempre Opus» acceso di default (`GAS_SOLO_OPUS`, PR #397): ciò che l'operatore scrive o dice va solo a Claude Opus con `claude -p` (R2 via B, acceso sul Mac dal 27-10); col forte fermo Gas si ferma e lo dice. La cascata gratuita vale solo con `GAS_SOLO_OPUS=0`.
 - **R7 Direttore v2**: fette 1-5 fatte; fetta 6 nella PR #488 (mergiata il 18-12, 83df60eb): se un turno del compito in sottofondo finisce le 10 chiamate al modello a metà piano e ha segnato almeno un passo, il compito continua in un turno nuovo dal primo passo da fare (al più `GAS_SOTTOFONDO_CONTINUAZIONI`, default 2, tetto 5); nella #490, impilata, `in_sottofondo` anche da Telegram e terminale. Ripresa dopo un crash (#364) e al boot (#398), stato dei lavori ricorrenti del giro di notte (#399), tetti di tempo duri del sottofondo (#402) e del giro di notte (#408, #427), piano a passi scritto dal forte con `segna_passo` (#426, #431).
@@ -152,7 +153,7 @@
   - verifica esterna su 0a4f4f38 (issuecomment-8086573718) APPROVATO CON RISERVE: V-1 MEDIA (base falsificabile) e V-2 MEDIA (test instabile, CI rossa), corrette in 1330db70. Secondo giro su bb6fe6db (issuecomment-8087536672) APPROVATO CON RISERVE: V-1 MEDIA (una cartella che non si apre faceva sparire modifiche in silenzio), corretta in 5ed98b27. Terzo giro su c93a274a (issuecomment-8100194906) APPROVATO CON RISERVE, nessuna ALTA o MEDIA: un avviso innocuo di git buttava tutto il lavoro, e le modifiche andavano a tutti gli ID ammessi; corrette in 4373020a. Il giro su 4373020a e cb4246de parte col push del 27-12;
   - secondo passaggio di sicurezza di M1 su 26f0c55a (issuecomment-8119660142) APPROVATO CON RISERVE, quattro BASSE (sotto).
 
-  - giri su 7879f1da, nessuna ALTA o MEDIA: bot neutral, APPROVATO CON RISERVE (pullrequestreview-6521197010: V-1 BASSA sul §0 dell'handoff, corretta; V-2 COSMETICA nella #564); verifica esterna APPROVATO CON RISERVE (issuecomment-8120395509: V-1 BASSA, `/blocca!` non riconosciuto, e V-4 COSMETICA nella #564; V-2 BASSA, lo stesso §0, corretta; V-3 COSMETICA);
+  - giri su 7879f1da, nessuna ALTA o MEDIA: bot neutral, APPROVATO CON RISERVE (pullrequestreview-6521197010: V-1 BASSA sul §0 dell'handoff, corretta; V-2 COSMETICA nella #564); verifica esterna APPROVATO CON RISERVE (issuecomment-8120395509: V-1 BASSA, `/blocca!` non riconosciuto, e V-4 COSMETICA nella #564; V-2 BASSA, lo stesso §0, corretta; V-3 COSMETICA). Bot su 6c6f63c2 (pullrequestreview-6536464281): una COSMETICA, stato troppo lungo, dopo il merge queste voci vanno nello storico. Riallineamento dopo la #559: review #1133-G APPROVATO CON RISERVE;
   - **come mergiare**: basta questa. Contiene per intero la #561, che da sola è bloccata (bot rosso su 44b21dc1 per due MEDIE corrette qui).
 
   Restano:
@@ -162,7 +163,7 @@
   - V-3 COSMETICA della verifica esterna: tetto al 20% della decisione 4, oggi 25% (#442): fetta 7 della proposta, da confermare;
   - prove sul Mac: in «Da fare sul Mac», punti 3 e 4.
 - **#564** (`claude/mac-gabbia-fetta5`, sotto-chat di M1, 27-12), in bozza sopra la #562: fetta 5, Gas apre la pull request da un account suo; dettagli nel suo ramo.
-- **Altre PR aperte di altre chat** (via API, 28-12 alle 20:59 UTC; dettagli nelle loro righe e nei loro rami): #547, #548, #559, #563.
+- **Altre PR aperte di altre chat** (via API, 28-12 alle 21:18 UTC; dettagli nelle loro righe e nei loro rami): #547, #548, #563.
 - **#413** (codex) sito TradeGasFX, solo documenti, ferma da novembre.
 
 ## Problemi dell'ambiente
@@ -196,6 +197,7 @@
 
 ## Riserve aperte (sintesi)
 
+- **#559 (mergiata il 28-12, db9f6b12; bot sulla testa 93b25e38 neutral, pullrequestreview-6536437048, APPROVATO CON RISERVE)** (solo documenti di controllo, di un'altra chat; riportata qui al merge di main nella #562, regola 3): V-1 BASSA (quando la fetta l'ha scritta M1, il testo non dice che il verdetto lo pubblica la chat che lancia il secondo passaggio), V-2 BASSA (§2 e §3 del suo handoff non rifatti dopo il merge: decade, quell'handoff è stato sostituito), V-3 COSMETICA (la stessa decisione dell'operatore citata in due forme).
 - **#560 (mergiata il 28-12, 39a7086d; bot sulla testa 45f260da neutral, pullrequestreview-6518804112)** (`claude/mac-gabbia-fetta2b`, sotto-chat di M1): fetta 2b dei comandi sul Mac; la voce intera, com'era al merge, è in `reports/stato_storico.md`. Restano:
   - R-1105G-1 BASSA, R-1105G-2 e R-1105G-3 COSMETICHE: chiuse nella PR #561 (fetta 3), tranne `curl` che finisce da sé il suo tempo e dà FAIL (verso sicuro);
   - verifica esterna su a6be0dfd (issuecomment-8084272652, APPROVATO CON RISERVE): V-1 COSMETICA (106 test del proxy invece di 107) corretta; V-2 BASSA, requisito della fetta 3: `scripts/gabbia/lancia.sh` non chiude stdin, stdout e stderr, deve farlo chi lancia (nella #561 lo fa, con un test); V-3 COSMETICA, con la porta 47821 occupata una gabbia difettosa dà «non provata» e non FAIL (voluto: la porta è il turno);

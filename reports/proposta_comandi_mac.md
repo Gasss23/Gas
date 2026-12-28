@@ -236,8 +236,8 @@ Quindi:
 - Segreti: `.env`, `~/.config/gas`, Portachiavi. Il modello non li legge mai, nemmeno con la firma
   (come oggi).
 - La macchina di sicurezza: cancello, firma, profilo della gabbia, tetti, chiave di arresto. Questi
-  cambiano solo con una PR passata dal revisore, dalla verifica esterna e dal secondo passaggio nella
-  chat claude.ai; mai applicati da Gas.
+  cambiano solo con una PR passata dal revisore, dalla verifica esterna e dal secondo passaggio
+  di sicurezza (lo lancia M1, CLAUDE.md §3-E); mai applicati da Gas.
 - Merge: resta la regola di CLAUDE.md §10.
 
 Libero, senza firma (principio dell'autonomia del 19-10: interno e reversibile): tutto quello che

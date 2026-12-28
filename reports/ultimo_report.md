@@ -15,6 +15,7 @@
 - **Secondo riallineamento a main** (#556, #558) attraverso #560 e #561: `FATTA`.
 - **Due note cosmetiche** (R-1126G-1, R-1128G-1): `FATTE`. La lamentela di git tagliata non può più lasciare un pezzo del token.
 - **Terzo riallineamento a main**, dopo il merge della #560 (28-12): `FATTA`, nessuna differenza nei file.
+- **Quarto riallineamento a main**, dopo la #559 (solo documenti di controllo): `FATTA`, nel codice nessuna differenza.
 - **«Fermati» a voce**: `DEFERITA — zona di un'altra chat, da assegnare`.
 - **Token di Gas e PR aperta da Gas**: `DEFERITA — fetta 5`, serve il token GitHub dedicato e la regola di merge (§8 della proposta).
 
@@ -29,6 +30,7 @@ Review:
 - #1123-G (riallineamento): APPROVATO CON RISERVE, una bassa e una cosmetica nei report, corrette.
 - #1124-G (ultime note): APPROVATO CON RISERVE, due basse nei test (suite del kernel non isolata; ricerca della porta senza limite), corrette. #1125-G, dopo le correzioni: APPROVATO.
 - #1126-G (note delle verifiche esterne): APPROVATO CON RISERVE, una bassa in un report, corretta, e una cosmetica, corretta.
+- #1133-G (quarto riallineamento): APPROVATO CON RISERVE.
 - #1129-G (secondo riallineamento e due note cosmetiche): APPROVATO CON RISERVE, una bassa e una cosmetica solo nello stato, corrette.
 
 Verifica esterna su 0a4f4f38 (https://github.com/Gasss23/Gas/pull/562#issuecomment-8086573718): **APPROVATO CON RISERVE**, due MEDIE. V-1: da dentro la gabbia si poteva falsificare la base del confronto e nascondere modifiche; ora la base la manda Gas. V-2: test instabile, CI rossa; la causa era nel codice (data del segno di arresto), corretta anche nella #561.

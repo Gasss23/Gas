@@ -25,6 +25,8 @@
 - **R-1126G-1 e R-1128G-1 COSMETICHE**: `FATTE` in cb4246de (review #1129-G, diff B). La lamentela di git tagliata non può più lasciare un pezzo del token; due testi sui file che una gabbia bucata lascia fuori.
 - **Secondo passaggio di sicurezza di M1**, un agente nuovo per PR, tutti APPROVATO CON RISERVE senza ALTA o MEDIA: #562 su 26f0c55a (https://github.com/Gasss23/Gas/pull/562#issuecomment-8119660142), #561 su 1f44cfef (https://github.com/Gasss23/Gas/pull/561#issuecomment-8119668972), #560 su 45f260da (https://github.com/Gasss23/Gas/pull/560#issuecomment-8119724444). Rilievi nel §7: quelli di questa PR `DEFERITI — fetta 5`, che li chiude prima di poter aprire una PR.
 - **Terzo riallineamento a main**, dopo il merge della #560: `FATTA` in 5cfa8af8. Nessuna differenza nei file: il ramo conteneva già tutta la #560. In questo giro cambiano solo i report.
+- **Quarto riallineamento a main**, dopo la #559 (regole del secondo passaggio, solo documenti di controllo): `FATTA` in ea625449 (review #1133-G, APPROVATO CON RISERVE). Conflitto solo in questo file. Nel codice nessuna differenza.
+- **Bot su 6c6f63c2** (https://github.com/Gasss23/Gas/pull/562#pullrequestreview-6536464281): APPROVATO CON RISERVE, una sola COSMETICA (lo stato è lungo): le voci della #561 e della #562 vanno nello storico dopo il merge.
 - **Giri su 7879f1da**, nessuna ALTA o MEDIA. Bot (https://github.com/Gasss23/Gas/pull/562#pullrequestreview-6521197010): V-1 BASSA (il §0 taceva due modifiche al codice) `CORRETTA` qui; V-2 COSMETICA nella #564. Verifica esterna (https://github.com/Gasss23/Gas/pull/562#issuecomment-8120395509): V-1 BASSA (`/blocca!` non riconosciuto) e V-4 COSMETICA nella #564; V-2 BASSA (lo stesso §0) `CORRETTA` qui; V-3 COSMETICA (i controlli ripartono a ogni merge) è quello che è successo con questo giro.
 - **«Fermati» a voce**: `DEFERITA — zona della chat Voce, da assegnare`.
 - **PR aperta da Gas col suo token**: `DEFERITA — fetta 5`.
@@ -33,10 +35,10 @@
 
 ## §2 GIT DIFF --STAT (sessione)
 
-BASE = 39a7086d (merge-base con main; il diff comprende la #561).
+BASE = db9f6b12 (merge-base con main; il diff comprende la #561).
 
 ```
- .claude/agents/memoria_revisore.md |   51 +++++++++++++
+ .claude/agents/memoria_revisore.md |   52 ++++++++++++++
  .github/workflows/ci.yml           |    2 +-
  .gitignore                         |    2 +
  gas.py                             |   95 +++++++++++++++++++++++-
@@ -47,13 +49,14 @@ BASE = 39a7086d (merge-base con main; il diff comprende la #561).
  modules/sottofondo/__init__.py     |   18 ++++-
  modules/telegram/bot.py            |   84 +++++++++++++++++++++-
  modules/web/proxy.py               |   53 ++++++++++----
+ reports/bacheca.md                 |    1 +
  reports/diff_sessione.md           |   25 +++----
  reports/handoff.md                 | n/d
- reports/proposta_comandi_mac.md    |   32 +++++----
+ reports/proposta_comandi_mac.md    |   36 ++++++----
  reports/roadmap.md                 |    4 +-
- reports/stato_progetto.md          |   72 ++++++++++++-------
+ reports/stato_progetto.md          |   74 ++++++++++++-------
  reports/stato_storico.md           |   25 +++++++
- reports/ultimo_report.md           |   97 +++++++++++++------------
+ reports/ultimo_report.md           |   99 +++++++++++++------------
  scripts/gabbia/LEGGIMI.md          |   89 +++++++++++++++++++----
  tests/conftest.py                  |   12 ++++
  tests/test_unit_gabbia.py          |   66 ++++++++++++++---
@@ -70,6 +73,8 @@ NB: la riga di `reports/handoff.md` porta `n/d` (il suo conteggio non è misurab
 ## §3 GIT LOG --ONELINE (sessione)
 
 ```
+ea625449 Merge origin/main (#559, regole del secondo passaggio) in claude/mac-gabbia-fetta4
+6c6f63c2 docs(fine-task): #562 riallineata a main dopo la #560, giri del bot e della verifica esterna, stato e report
 5cfa8af8 Merge origin/main (#560) in claude/mac-gabbia-fetta4
 7879f1da docs(fine-task): #562 riallineata a main dopo #556 e #558, verdetto #1129-G, secondi passaggi di M1, stato e report
 cb4246de fix(gabbia): niente pezzi di token nella lamentela di git tagliata; due testi
@@ -110,7 +115,7 @@ NB: il commit di fine-task che contiene questo file non compare in questo log, p
 
 ## §4 VERDETTO DEL REVISORE (per commit motore)
 
-Commit 94e7c9af (fetta 4): review #1109-G, #1112-G e #1113-G. Commit f426baa9 (ultime basse e punti della verifica esterna #561): review #1114-G. Commit 1330db70 (verifica esterna della PR e basse di #1114-G): review #1116-G e #1117-G. Commit 5ed98b27 (secondo giro di verifica esterna): review #1118-G e #1119-G. Merge af18b5fd: review #1123-G; dopo il verdetto sono cambiati solo i report (R-1123G-1, R-1123G-2) e la memoria del revisore. Commit bff5214f (ultime note): review #1124-G sul primo diff e #1125-G dopo le correzioni. Commit 4373020a (note delle verifiche esterne su c93a274a e 1f44cfef): review #1126-G. Merge 0d655f7e e commit cb4246de (due note cosmetiche): review #1129-G, un verdetto solo per i due diff in fila; dopo il verdetto sono cambiate solo righe di `reports/stato_progetto.md` (R-1129G-1, R-1129G-2) e la memoria del revisore. Merge 5cfa8af8 (#560 da main): nessuna differenza nei file, nessuna review. La scelta di fermare la raccolta alla prima lamentela, approvata in #1118-G e #1119-G, è cambiata qui e il revisore la riesamina nella #1126-G. La data del segno di arresto è la #1115-G, nell'handoff della #561. Il verdetto #1113-G dice che l'elenco dei file «non si riesce a falsare»: era sbagliato, lo corregge il revisore stesso nella #1116-G. Verdetti integrali; tolte solo le note per chi committa, che il revisore ha messo fuori dal verdetto. Le citazioni di riga si riferiscono al diff di ciascun giro.
+Commit 94e7c9af (fetta 4): review #1109-G, #1112-G e #1113-G. Commit f426baa9 (ultime basse e punti della verifica esterna #561): review #1114-G. Commit 1330db70 (verifica esterna della PR e basse di #1114-G): review #1116-G e #1117-G. Commit 5ed98b27 (secondo giro di verifica esterna): review #1118-G e #1119-G. Merge af18b5fd: review #1123-G; dopo il verdetto sono cambiati solo i report (R-1123G-1, R-1123G-2) e la memoria del revisore. Commit bff5214f (ultime note): review #1124-G sul primo diff e #1125-G dopo le correzioni. Commit 4373020a (note delle verifiche esterne su c93a274a e 1f44cfef): review #1126-G. Merge 0d655f7e e commit cb4246de (due note cosmetiche): review #1129-G, un verdetto solo per i due diff in fila; dopo il verdetto sono cambiate solo righe di `reports/stato_progetto.md` (R-1129G-1, R-1129G-2) e la memoria del revisore. Merge 5cfa8af8 (#560 da main): nessuna differenza nei file, nessuna review. Merge ea625449 (#559 da main): #1133-G. La scelta di fermare la raccolta alla prima lamentela, approvata in #1118-G e #1119-G, è cambiata qui e il revisore la riesamina nella #1126-G. La data del segno di arresto è la #1115-G, nell'handoff della #561. Il verdetto #1113-G dice che l'elenco dei file «non si riesce a falsare»: era sbagliato, lo corregge il revisore stesso nella #1116-G. Verdetti integrali; tolte solo le note per chi committa, che il revisore ha messo fuori dal verdetto. Le citazioni di riga si riferiscono al diff di ciascun giro.
 
 I commit di #560 e #561 compresi nel ramo hanno i loro verdetti negli handoff di quelle PR (`git show 45f260da:reports/handoff.md`, `git show 44b21dc1:reports/handoff.md`, §4).
 
@@ -851,6 +856,42 @@ Nessuno slicing della cronologia, nessun output di tool simulato, guardrail non 
 - La suite del kernel e l'insieme largo su A e B: le sta facendo girare chi coordina, non le ho viste.
 - Dei secondi passaggi ho riprodotto solo la S-1 della #562; gli altri rilievi li riporto come scritti.
 
+Review #1133-G:
+
+## VERDETTO: APPROVATO CON RISERVE
+
+Review #1133-G — 2026-12-28 — merge non committato di origin/main db9f6b12 (PR #559, solo documenti di controllo) nella PR #562, ramo `claude/mac-gabbia-fetta4`, HEAD 6c6f63c2. 3 file, +10/−6. Sha256 del diff staged: `edffd70419a7d630367278b0d698c9f6379a6d8fe41637aff53a4c0ad7246fb9` (`scripts/hash_diff_staged.sh`, uguale prima e dopo).
+
+Nessun finding ALTA, MEDIA o BASSA. Una riserva COSMETICA in un documento. Il merge si può fare.
+
+**1. Fedeltà**
+- CLAUDE.md e `.claude/commands/fine-task.md` sono identici a origin/main, che adesso è proprio db9f6b12.
+- L'indice è uguale all'unione automatica, tranne `reports/handoff.md`, tenuto dal ramo come dichiarato.
+- Memoria del revisore: nessuna riga persa, nessun doppione, nessun segno di conflitto. Sono entrate le due righe della #559 (la #1101 senza lettera, diversa dalla #1101-G).
+- Nessun file di codice cambia.
+
+**2. Elementi esaminati**
+- `CLAUDE.md:26` — il secondo passaggio di sicurezza lo lancia M1 con un agente nuovo — rischio: contraddire quello che dice la PR.
+  - Non la contraddice. Sulla #562 l'ha lanciato M1 su 26f0c55a (issuecomment-8119660142), con lo SHA scritto nel commento e solo rilievi BASSI, già elencati nello stato.
+  - L'autrice è una sotto-chat di M1, non M1, quindi il ripiego per M1 autrice non serve. Esito: ok.
+- `.claude/commands/fine-task.md:306` — la chat autrice manda a M1 link e head, e non chiede all'operatore — rischio: elenco delle fette di sicurezza diverso da quello di CLAUDE.md. Le voci sono le stesse, e questa PR ci rientra (sandbox, gate, token). Esito: ok.
+- `modules/gabbia/lavoro.py:780` — `_innocuo`, cambiato dopo il secondo passaggio — rischio: codice di sicurezza che il merge altera. Il merge non lo tocca, ed è quello approvato nella #1129-G. Esito: ok.
+- `modules/telegram/bot.py:2148` — invio delle modifiche solo a chi ha chiesto — rischio: perso nell'unione. Invariato. Esito: ok.
+- `reports/proposta_comandi_mac.md:239` — la macchina di sicurezza cambia solo dopo «il secondo passaggio nella chat claude.ai» — rischio: regola vecchia accanto a quella nuova. Esito: riserva R-1133G-1.
+
+Nessuno slicing della cronologia, nessun output di tool simulato, guardrail non toccati.
+
+**3. Prove lanciate** (da un'estrazione dell'indice)
+- verifica_bot, handoff_check e gabbia_lavoro: 1280 passed, 1 skipped.
+
+**4. Riserve**
+- **R-1133G-1 (COSMETICA)** — `reports/proposta_comandi_mac.md:239` manda ancora il secondo passaggio alla chat claude.ai. Dal 26-12 lo lancia M1, e la chat claude.ai resta possibile su richiesta dell'operatore. Basta cambiare la frase, anche nel commit di fine task.
+
+**Rischio esplicitamente escluso (non verificato)**
+- La CI sul merge: il commit non esiste ancora. Su 6c6f63c2 `handoff-check` è verde e `unit-suite` era in corso all'ultima lettura.
+- La suite del kernel e le altre: non rilanciate, perché il merge non cambia codice.
+- macOS e Telegram vero, come nelle review precedenti.
+
 ## §5 DELTA TEST DEL MOTORE
 
 - `tests/test_unit_gabbia_lavoro.py`: `106 passed` (#561) → `194 passed, 1 skipped`, da root (salta il test della cartella chiusa davvero) e da utente normale (dove quel test gira).
@@ -868,6 +909,8 @@ Nessuno slicing della cronologia, nessun output di tool simulato, guardrail non 
 Run sul ramo al momento della scrittura (`gh api repos/Gasss23/Gas/actions/runs?branch=claude/mac-gabbia-fetta4`):
 
 ```
+52384652467 verifica-bot 6c6f63c2 completed success
+52384647514 CI 6c6f63c2 completed failure
 52106609333 verifica-bot 7879f1da completed success
 52106607232 verifica-bot 7879f1da completed skipped
 52106580369 verifica-bot 7879f1da completed skipped
@@ -898,9 +941,11 @@ Run sul ramo al momento della scrittura (`gh api repos/Gasss23/Gas/actions/runs?
 - 26f0c55a (report): run propria, verde.
 - 0d655f7e (secondo riallineamento) e cb4246de (note cosmetiche): nessuna run su questi SHA; il loro albero lo prova la run di 7879f1da, dello stesso push.
 - 7879f1da (report): run propria, verde; `verifica-bot` neutral.
-- 5cfa8af8 (terzo riallineamento, nessuna differenza nei file): nessuna run su questo SHA; viaggia nello stesso push di questo commit di report.
+- 5cfa8af8 (terzo riallineamento, nessuna differenza nei file): nessuna run su questo SHA; il suo albero lo prova la run di 6c6f63c2, dello stesso push.
+- 6c6f63c2 (report): run propria, ROSSA (run 52384647514): un solo test della voce, `test_registra_salva_i_file_nelle_cartelle_giuste`, che la PR non tocca. Dà per scontato che due registrazioni cadano nello stesso secondo; in quella run è scattato il secondo in mezzo. Le altre suite verdi. Causa e correzione in `reports/bacheca.md`; `verifica-bot` neutral.
+- ea625449 (quarto riallineamento): nessuna run su questo SHA; viaggia nello stesso push di questo commit di report.
 - Commit di questo giro: run non ancora disponibile alla scrittura dell'handoff.
-- Bot: APPROVATO CON RISERVE su 7879f1da; riparte da solo su questo push.
+- Bot: APPROVATO CON RISERVE su 7879f1da e 6c6f63c2; riparte da solo su questo push.
 
 ## §7 RISERVE APERTE
 
