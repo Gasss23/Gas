@@ -227,6 +227,27 @@ def test_forme_di_un_segreto():
     assert not proposta.ha_segreti(b"+x\n+una-chiave\n", [segreto])
 
 
+def test_segreto_finto_gia_nel_repo(gh):
+    """V-1 della verifica esterna #564: conta quello che la PR aggiunge, non le righe intorno o quelle tolte."""
+    finto = b"x = 'sk-ant-finto'"
+    for diff in (b"--- a/a.py\n+++ b/a.py\n@@ -1,2 +1,3 @@\n " + finto + b"\n+due\n",
+                 b"--- a/a.py\n+++ b/a.py\n@@ -1,2 +1 @@\n uno\n-" + finto + b"\n"):
+        assert not proposta.ha_segreti(b"diff --git a/a.py b/a.py\n" + diff, [CLAUDE])
+    assert proposta.ha_segreti(b"diff --git a/a.py b/a.py\n+" + finto + b"\r\n", [CLAUDE])
+    assert proposta.ha_segreti(b"diff --git a/" + CLAUDE.encode() + b" b/" + CLAUDE.encode() + b"\nnew file mode 100644\n",
+                               ["altro"])                        # un file vuoto ha solo il nome
+
+
+def test_token_di_claude_illeggibile(gh):
+    """V-5: se c'è ma non si legge non lo si può cercare, e si dice. Se manca non c'è niente da cercare."""
+    gh.salva(_cambia)
+    gh.claude.chmod(0o644)
+    ok, testo = gh.proponi()
+    assert not ok and "chmod 600" in testo and gh.chiamate == []
+    gh.claude.unlink()
+    assert gh.proponi()[0]
+
+
 def test_diff_che_non_e_piu_quello(gh):
     gh.salva(_cambia)
     f = gh.cartella / f"{ID}.diff"

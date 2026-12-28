@@ -9013,7 +9013,7 @@ def lavora_cmd(args: List[str]) -> int:
     # La risposta e i nomi dei file vengono dalla gabbia: niente caratteri invisibili o comandi per il
     # terminale, e nomi corti, così gli avvisi di Gas non finiscono fuori dal messaggio (R-1109G-1).
     esito.risposta = rendi_visibili(esito.risposta)
-    # Un'emoji per Telegram conta due: con 50 i quindici nomi da guardare ci stanno sempre (R-1130G-4).
+    # Un'emoji per Telegram conta due: con 50 i quindici nomi da guardare ci stanno, salvo casi estremi (R-1130G-4).
     testo = lavoro.racconta(esito, lambda f: tronca_visibile_coda(f, 100 if f.isascii() else 50))
     _dillo(testo)
     if da_telegram:

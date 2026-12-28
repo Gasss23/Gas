@@ -53,9 +53,10 @@ gira, quindi deve potersi buttare senza toccare altro. Dura un anno.
 **Prima, una volta sola: provare che si possa revocare.** La documentazione ufficiale non dice come. Guide di
 terzi indicano claude.ai → Settings → Claude Code → Authorization tokens, ma c'è chi racconta che un token
 tolto da lì funzionava ancora. Quindi si crea un token di prova con `claude setup-token` e si lancia questo
-comando due volte (si ferma ad aspettare: lì si incolla il token e si preme Invio, non resta scritto):
+comando due volte (si ferma ad aspettare: lì si incolla il token e si preme Invio, non resta scritto; parte da
+una cartella vuota, perché in `~/Gas` si attiverebbero gli automatismi del progetto):
 ```
-read -rs T && CLAUDE_CODE_OAUTH_TOKEN="$T" claude -p "ciao"; unset T
+cd "$(mktemp -d)" && read -rs T && CLAUDE_CODE_OAUTH_TOKEN="$T" claude -p "ciao"; unset T
 ```
 - prima di revocarlo: deve rispondere;
 - dopo averlo tolto da quella pagina: deve dare un errore di accesso.

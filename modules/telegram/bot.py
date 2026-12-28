@@ -1137,7 +1137,10 @@ def comando_gabbia(text: Any) -> Optional[Tuple[str, str]]:
         if (destinatario and _BOT_USERNAME
                 and destinatario.casefold() != _BOT_USERNAME.casefold()):
             return None  # comando per un altro bot del gruppo
-        return m.group(1).lower(), m.group(3).strip()
+        comando, resto = m.group(1).lower(), m.group(3)
+        if comando == "lavora" and resto[:1].strip():
+            return None  # «/lavora.py non parte»: un lavoro costa, qui serve lo spazio (V-3 verifica esterna #564)
+        return comando, resto.strip()
     except Exception:
         return None
 
@@ -1537,7 +1540,7 @@ def _handle_update(base_url: str, upd: Dict[str, Any],
                     risposta = "Non ho riaperto la gabbia. Per farlo scrivi solo /sblocca."
                 elif gabbia[0] == "sblocca":
                     risposta = lavoro.sblocca(radice)[1]
-                elif not re.search(r"\w", gabbia[1]):
+                elif not gabbia[1]:
                     risposta = _USO_LAVORA
                 elif len(gabbia[1]) > lavoro.COMPITO_MAX:
                     risposta = f"Compito troppo lungo: al più {lavoro.COMPITO_MAX} caratteri."

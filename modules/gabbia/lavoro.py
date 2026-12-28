@@ -75,7 +75,7 @@ TOKEN = Path.home() / ".config" / "gas" / "claude_gabbia_token"
 SITI_CLAUDE = frozenset({"api.anthropic.com"})
 SILENZIO_MAX = 3600.0                # secondi senza output (decisione 4)
 GIRO = 1.0                           # ogni quanto si guardano STOP, tetto, disco e silenzio
-LIBERO_MIN = 5_000_000_000           # byte: con meno spazio sul disco il lavoro si ferma
+LIBERO_MIN = 5_000_000_000           # byte: con meno spazio sul disco il lavoro si ferma; la raccolta, a un quinto
 CODA = 5.0                           # secondi per l'uscita rimasta, quando il comando è finito
 MESSAGGI_MAX = 5000                  # messaggi di claude tenuti nel conto; i più vecchi si sommano
 COMPITO_MAX = 8000                   # caratteri
@@ -687,6 +687,11 @@ def _esegui(root: Path, compito: str, modello: str, tetto_superato: Callable[[],
         proxy.ferma()
 
 
+def _poco_disco(madre: Path, minimo: int) -> Optional[str]:
+    return (f"spazio sul disco quasi finito, meno di {minimo // 1_000_000_000} GB"
+            if shutil.disk_usage(madre).free < minimo else None)
+
+
 LOGIN = "il token di Claude per la gabbia è scaduto o non valido"
 
 
@@ -716,8 +721,8 @@ def _lavora(root: Path, copia: Path, madre: Path, base: Tuple[str, bytes, str], 
             return fermo
         if not paga(0.01):
             return "conto del cervello forte non aggiornabile"
-        if shutil.disk_usage(madre).free < LIBERO_MIN:       # S-3 di M1 sulla #561
-            return f"spazio sul disco quasi finito, meno di {LIBERO_MIN // 1_000_000_000} GB"
+        if poco := _poco_disco(madre, LIBERO_MIN):           # S-3 di M1 sulla #561
+            return poco
         return "tetto di oggi del cervello forte raggiunto" if tetto_superato() else None
 
     fd = os.open(cartella / f"{ident}.jsonl", os.O_WRONLY | os.O_CREAT | os.O_EXCL | os.O_NOFOLLOW, 0o600)
@@ -762,7 +767,8 @@ def _lavora(root: Path, copia: Path, madre: Path, base: Tuple[str, bytes, str], 
         # Il diff si raccoglie anche da un lavoro fermato a metà: può servire a riprenderlo.
         codice, uscita, perche = _nella_gabbia(
             copia, madre, ["/bin/sh", "-c", RACCOGLI, base[0], str(DIFF_MAX + 1)], DIFF_MAX + 5000,
-            lambda: "bloccato" if _segno(root, STOP) else None, nascosto + b"\n" + base[1])
+            lambda: "bloccato" if _segno(root, STOP) else _poco_disco(madre, LIBERO_MIN // 5),     # R-1131G-1
+            nascosto + b"\n" + base[1])
     esclusi, _, resto = uscita.partition(b"\n")
     quali, _, resto = resto.partition(b"\n")
     lamentela, _, diff = resto.partition(b"\n")
@@ -812,7 +818,7 @@ def _salva_diff(esito: Esito, percorso: Path, diff: bytes, commit: str) -> None:
     esito.file = file_del_diff(diff)
     esito.note = note_del_diff(diff)
     esito.file.sort(key=lambda f: f not in esito.note)       # quelli da guardare per primi, mai fra gli «altri»
-    esito.invisibili = bool(INVISIBILI.search(diff.decode("utf-8", "replace")))
+    esito.invisibili = ha_invisibili(diff)
     esito.binari = len(re.findall(rb"^GIT binary patch$", diff, re.M))
 
 
@@ -828,6 +834,11 @@ INVISIBILI = re.compile(
     "|[^\\W\\u2139][\\u200d\\ufe0e\\ufe0f](?!\\u20e3)|\\r(?!$))", re.M)
 
 
+def ha_invisibili(diff: bytes) -> bool:
+    """Anche nei nomi: un file vuoto non ha righe aggiunte (V-2 della verifica esterna #564)."""
+    return any(INVISIBILI.search(t) for t in (diff.decode("utf-8", "replace"), *("+" + f for f in file_del_diff(diff))))
+
+
 def file_del_diff(diff: bytes) -> List[str]:
     """I file cambiati. Le righe del contenuto cominciano sempre con «+», «-» o uno spazio, quindi una
     riga «diff --git» è per forza di git; coi rinomini spenti le due metà hanno lo stesso nome."""
@@ -841,7 +852,7 @@ def file_del_diff(diff: bytes) -> List[str]:
 # S-1 del secondo passaggio di M1 sulla #562: file che danno potere, o che cambiano cosa si esegue. Il
 # confronto ignora le maiuscole, come il disco del Mac.
 DELICATI = re.compile(
-    r"(?:\.[^/]+|scripts|modules/(?:gate|gabbia|telegram|web|sviluppo|manutenzione))/"
+    r"(?:\.[^/]+|scripts|modules/(?:gate|gabbia|telegram|web|sviluppo|manutenzione|memory|sottofondo))/"
     r"|(?:.*/)?(?:\.[^/]+|gas\.py|claude\.md|gas_(?:identity|regole)\.md|requirements[^/]*|conftest\.py"
     r"|(?:pytest|tox)\.ini|setup\.(?:cfg|py)|pyproject\.toml"
     r"|[^/]*\.(?:sh|command|plist|pth))$", re.I)

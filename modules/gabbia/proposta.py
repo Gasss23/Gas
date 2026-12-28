@@ -136,9 +136,12 @@ def forme(segreto: str) -> List[bytes]:
 
 
 def ha_segreti(diff: bytes, segreti: List[str]) -> bool:
-    """Le righe a capo si tolgono: un segreto spezzato su più righe aggiunte resta un segreto."""
-    unito = re.sub(rb"\r?\n[+ -]?", b"", diff)
-    return any(SEGRETO.search(t) or any(f in t for s in segreti for f in forme(s)) for t in (diff, unito))
+    """Si guarda quello che la PR aggiunge: righe nuove e nomi dei file. Il resto è già pubblico, e le chiavi
+    finte dei test farebbero rifiutare ogni modifica lì vicino (V-1 della verifica esterna #564). Unite,
+    perché un segreto spezzato su più righe resta un segreto."""
+    nuove = re.findall(rb"^(?:\+|diff --git )(.*?)\r?$", diff, re.M)
+    return any(SEGRETO.search(t) or any(f in t for s in segreti for f in forme(s))
+               for t in (b"\n".join(nuove), b"".join(nuove)))
 
 
 def _git(cartella: Path, *argomenti: str, ingresso: bytes = b"", token: str = "") -> bytes:
@@ -198,10 +201,12 @@ def proponi(root: Path, ident: str, token: Path = TOKEN, token_claude: Path = la
         if segreto is None:
             return False, f"PR non aperta: {motivo}."
         scheda, diff = _leggi(Path(root).resolve(), ident)
-        if re.search(rb"^GIT binary patch$", diff, re.M) or lavoro.INVISIBILI.search(diff.decode("utf-8", "replace")):
+        if re.search(rb"^GIT binary patch$", diff, re.M) or lavoro.ha_invisibili(diff):
             return False, ("PR non aperta: ci sono file binari o caratteri invisibili, che nessuno può leggere. "
                            "La prepara un agente, a mano.")
-        claude, _ = lavoro.leggi_token(token_claude)
+        claude, motivo = lavoro.leggi_token(token_claude)
+        if claude is None and os.path.lexists(token_claude):     # c'è ma non si legge: non lo si può cercare
+            return False, f"PR non aperta: {motivo}."
         if ha_segreti(diff, [s for s in (segreto, claude) if s]):
             return False, "PR non aperta: nelle modifiche c'è qualcosa che sembra una chiave o un token."
         nome, motivo = _account(segreto)

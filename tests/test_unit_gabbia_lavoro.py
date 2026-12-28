@@ -512,7 +512,7 @@ def test_file_da_guardare_per_primi(mondo):
 @pytest.mark.parametrize("nome, delicato", [
     ("gas.py", True), ("x/gas.py", True), ("CLAUDE.md", True), (".env", True), ("dati/.env.local", True),
     ("requirements-dev.txt", True), ("pytest.ini", True), ("setup.cfg", True), ("pyproject.toml", True), ("scripts/x.py", True), ("tests/conftest.py", True), ("x/y.command", True),
-    ("modules/gabbia/rete.py", True), ("modules/crm/x.py", False), ("tests/test_gas.py", False),
+    ("modules/gabbia/rete.py", True), ("modules/sottofondo/x.py", True), ("modules/memory/x.py", True), ("modules/crm/x.py", False), ("tests/test_gas.py", False),
     ("reports/scripts.md", False), ("nogas.py", False), ("x/claude.md.txt", False),
 ])
 def test_file_delicati(nome, delicato):
@@ -537,6 +537,12 @@ def test_i_file_da_guardare_ci_stanno_tutti(tmp_path, monkeypatch):
     except TypeError:                                            # il secondo avviso, a tutti: qui non interessa
         pass
     assert detti[0].count("permessi cambiati, delicato") == 15 and bot.lunghezza_telegram(detti[0]) <= 4096
+
+
+def test_carattere_invisibile_nel_nome_di_un_file_vuoto(mondo):
+    """V-2 della verifica esterna #564: senza righe aggiunte lo si vede solo dal nome."""
+    e, _ = mondo.corri("touch \"$(printf 'x\\342\\200\\256y')\"; fine ok\n")
+    assert e.ok and e.invisibili is True and len(e.file) == 1, e
 
 
 def test_testo_della_gabbia_non_sembra_di_gas(tmp_path):
@@ -717,6 +723,19 @@ def test_disco_quasi_pieno(mondo, monkeypatch):
     e, _ = mondo.corri("echo due >> a.py; sleep 30; fine ok\n")
     assert not e.ok and e.motivo.startswith("spazio sul disco quasi finito, meno di 5 GB") and e.file == ["a.py"], e
     assert set(guardate) == {mondo.madre} and list(mondo.madre.iterdir()) == []
+
+
+def test_disco_quasi_pieno_durante_la_raccolta(mondo, monkeypatch):
+    """R-1131G-1: anche la raccolta scrive, più del lavoro che è stato fermato."""
+    monkeypatch.setattr(lavoro, "LIBERO_MIN", 5_000_000_000)
+    raccolta = []
+    vera = lavoro._nella_gabbia
+    monkeypatch.setattr(lavoro, "_nella_gabbia", lambda *a: raccolta.append(1) or vera(*a))
+    monkeypatch.setattr(lavoro.shutil, "disk_usage", lambda dove: SimpleNamespace(
+        free=999_999_999 if raccolta else 5_000_000_000))
+    monkeypatch.setattr(lavoro, "RACCOGLI", "sleep 30; " + lavoro.RACCOGLI)
+    e, _ = mondo.corri("echo due >> a.py; fine ok\n")
+    assert not e.ok and e.diff is None and "raccogliere (spazio sul disco quasi finito, meno di 1 GB)" in e.motivo, e
 
 
 def test_silenzio_troppo_lungo(mondo, monkeypatch):
@@ -1173,6 +1192,7 @@ def test_trova_claude_dall_ambiente(tmp_path, monkeypatch):
     ("/sblocca", ("sblocca", "")), ("/lavora riga uno\nriga due", ("lavora", "riga uno\nriga due")),
     ("/blocca!", ("blocca", "!")), ("/blocca, ferma tutto", ("blocca", ", ferma tutto")), ("/blocca.", ("blocca", ".")),
     ("/ferma tutto", ("ferma", "tutto")), ("/bloccare", None),
+    ("/lavora.py non parte, perché?", None), ("/lavora, anzi no", None), ("/lavora!", None),
     ("/lavorare", None), ("lavora", None), ("ciao /blocca", None), (None, None),
 ])
 def test_comando_gabbia(testo, atteso):
@@ -1216,8 +1236,6 @@ def test_comandi_da_telegram_solo_dell_operatore(chat):
     assert RADICE_VERA == ROOT and radice != chat.root.resolve()
     assert chat.chiamate == [("lavora", radice, "correggi il doctor", 7), ("blocca", radice), ("sblocca", radice)]
     assert chat.detti == ["partito", "blocca", "sblocca"]
-    chat.manda("/lavora!")
-    assert "Uso:" in chat.detti[-1]
     chat.manda("/ferma tutto adesso")
     assert chat.detti[-1].startswith("Non ho fermato niente.") and len(chat.chiamate) == 3
     chat.manda("/lavora")
