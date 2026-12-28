@@ -6,8 +6,8 @@
 
 ## §0 DECISIONI UMANE RICHIESTE
 
-1. Merge della PR #564 (https://github.com/Gasss23/Gas/pull/564), dopo la #562 su cui è costruita. È una fetta di sicurezza e tocca `scripts/` e `.github/`: `verifica-bot` sarà neutral, quindi il merge lo decide l'operatore (CLAUDE.md §10), dopo il secondo passaggio di M1.
-2. **Come mergiare la catena**: la #560 è su main dal 28-12. La #561 da sola non si può mergiare, il suo `verifica-bot` è rosso per due MEDIE corrette solo nella #562. La #562 la contiene per intero ed è riallineata a main: raccomandazione, mergiare solo quella.
+1. Merge della PR #564 (https://github.com/Gasss23/Gas/pull/564): **basta questo**. Il ramo contiene per intero #561 e #562 ed è allineato a main; GitHub segna mergiate anche quelle. È una fetta di sicurezza e tocca `scripts/` e `.github/`: `verifica-bot` sarà neutral, quindi il merge lo decide l'operatore (CLAUDE.md §10), dopo il secondo passaggio di M1 su questa testa.
+2. Perché uno solo: M1 il 28-12 ha chiesto i rilievi S-1 e S-2 chiusi prima del primo lavoro vero, e sono chiusi qui, non nella #562. La #561 da sola non si può mergiare (`verifica-bot` rosso per due MEDIE corrette nella #562). In alternativa si può mergiare prima la #562, già pronta; poi questa va riallineata e rifà CI e bot.
 3. Account GitHub di Gas: se si vuole usare `/proponi`, l'operatore crea un secondo account GitHub per Gas, il suo fork e un token classico col solo permesso `public_repo` (passi in `scripts/gabbia/LEGGIMI.md`). Senza, tutto il resto funziona e il comando non viene proposto.
 4. Regola di merge per il codice di Gas (§8 della proposta, ancora da confermare): quando un agente riprende una PR di Gas, il merge resta all'operatore anche col verdetto pulito. Raccomandazione: sì.
 5. PR aperte da Gas da solo, senza il comando dell'operatore (di notte, al massimo 10): non costruite. È una scelta a parte, da fare dopo le prime PR chieste a mano.
@@ -55,7 +55,7 @@ BASE = db9f6b12 (merge-base con main; il diff comprende #561 e #562).
  reports/handoff.md                 | n/d
  reports/proposta_comandi_mac.md    |   76 +++++++++++-------
  reports/roadmap.md                 |    4 +-
- reports/stato_progetto.md          |   82 +++++++++++++------
+ reports/stato_progetto.md          |   85 +++++++++++++-------
  reports/stato_storico.md           |   25 ++++++
  reports/ultimo_report.md           |   73 ++++++-----------
  scripts/gabbia/LEGGIMI.md          |  138 +++++++++++++++++++++++++++++---
@@ -76,6 +76,7 @@ NB: la riga di `reports/handoff.md` porta `n/d` (il suo conteggio non è misurab
 ## §3 GIT LOG --ONELINE (sessione)
 
 ```
+4fdef3a0 docs(fine-task): #564 dopo la verifica esterna e riallineata a main, verdetti #1132-G e #1134-G, stato e report
 00012505 fix(gabbia): «/lavora ?» risponde con l'uso; test instabile della registrazione della voce
 206be71d Merge della #562 riallineata a main (#559) in claude/mac-gabbia-fetta5
 074d18ab chore(revisore): memoria review #1132-G
@@ -325,14 +326,16 @@ Run sul ramo al momento della scrittura (`gh api repos/Gasss23/Gas/actions/runs?
 - 6cd4388d, ec2c53c9, 074d18ab (memoria del revisore), 206be71d e 00012505: nessuna run su questi SHA; viaggiano nello stesso push di questo commit di report, la cui run ne prova l'albero.
 - Commit di questo giro: run non ancora disponibile alla scrittura dell'handoff.
 - I commit di #560, #561 e #562 hanno le loro run nei loro handoff; la CI rossa su 6c6f63c2 della #562 è il test instabile corretto qui.
-- Bot: non ancora lanciato. La PR è in bozza e senza etichetta `verifica` finché la #562 non è mergiata.
+- 4fdef3a0 (report): run in corso alla scrittura; il codice è lo stesso di oggi.
+- Bot: parte con l'etichetta `verifica`, messa dopo questo push.
 
 ## §7 RISERVE APERTE
 
 - R-1130G-3 BASSA, resto: nessuna regola impone che il merge del codice scritto da Gas aspetti l'operatore. È la decisione 4 del §0.
 - S-1 del secondo passaggio di M1 sulla #561, resto: tolto `api.github.com` dall'elenco, ma verso `github.com` e i registri il token di Claude della gabbia può ancora uscire. Diventa MEDIA se non si può revocare: è la prova da fare prima di crearlo.
 - S-4 della #562, resto dichiarato: nelle modifiche e nel messaggio il token codificato apposta non si riconosce; prima di una PR si cercano anche le codifiche comuni.
-- Secondo passaggio di M1 su questa PR: da fare sulla testa di questo push.
+- Secondo passaggio di M1 su questa PR: da fare sulla testa di questo push. Verifica esterna su 4fdef3a0, stesso codice: in corso.
+- V-1 BASSA del bot sulla #562 su 25a12345 (https://github.com/Gasss23/Gas/pull/562#pullrequestreview-6536709760): `ferma` su un lavoro rimasto senza chi lo segue uccide anche i comandi di un doctor in corso, che dà un FAIL falso (verso sicuro). V-2 COSMETICA: le suite isolano la cartella dei lavori, non il comando che uccide i processi. Nella fetta sulla sonda.
 - V-6 COSMETICA della verifica esterna: durante `/proponi` il bot non legge altri messaggi, quindi `/ferma` e `/blocca` da Telegram aspettano (dal terminale no).
 - Limiti dichiarati: GitHub vero, Telegram vero e macOS non provati da qui; l'API di GitHub nei test è finta. Che Telegram non renda toccabili i link dentro un blocco di codice non è stato possibile leggerlo nella documentazione (sito non raggiungibile da qui): i comandi hanno la barra staccata, i link no. Il token codificato in un modo non comune passa i controlli: per questo la PR la chiede chi ha letto le modifiche.
 - Aperte dalle PR sotto: quelle del §7 della #562, meno le BASSE S-1..S-4 di M1, chiuse qui.
