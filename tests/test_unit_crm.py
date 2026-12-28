@@ -6071,3 +6071,121 @@ def test_numero_prova_sbagliato_nomina_la_variabile(monkeypatch: pytest.MonkeyPa
     monkeypatch.setenv("GAS_CRM_WHATSAPP_AUTO", "1")
     with pytest.raises(ErroreCRM, match="GAS_CRM_NUMERO_PROVA"):
         invio.prova(CanaleFinto(), "+390000000001")
+
+
+# ---------------------------------------------------------------------- resa dei testi
+# Decisione 44: come rispondono i clienti a ciascun testo (i testi vanno a gruppi diversi).
+
+
+def test_resa_testi_conta_per_modello(st: CRMStore) -> None:
+    from modules.crm import resa
+    assert "Nessun messaggio inviato" in resa.testo_resa(st)
+    pids = _tre_clienti(st)
+    st.aggiorna_messaggio(pids[2], "Ciao, scritto a mano", nota="riscritto")
+    for pid in pids:
+        st.transiziona_proposta(pid, "inviata", canale="whatsapp_mac")
+    st.transiziona_proposta(pids[0], "accettata")
+    st.transiziona_proposta(pids[1], "rifiutata")
+    righe = {r.modello: r for r in resa.resa_testi(st)}
+    principale = righe["cross_sell:1:d39"]
+    assert (principale.inviate, principale.accettate, principale.rifiutate) == (2, 1, 1)
+    assert principale.tasso_si_pct is None             # troppo pochi per giudicare
+    assert righe[resa.SCRITTO_A_MANO].in_attesa == 1
+    testo = resa.testo_resa(st)
+    assert f"{resa.NOMI_TESTI['cross_sell:1:d39']}: 2 inviati, 1 sì, 1 no" in testo
+    assert f"{resa.SCRITTO_A_MANO}: 1 inviato," in testo
+    assert "troppo pochi" in testo
+    assert "+39" not in testo and "Cliente" not in testo    # nessun dato personale
+
+
+def test_resa_silenzi_e_sì_dopo_il_silenzio(st: CRMStore) -> None:
+    """R-1101CRM-1: «senza risposta» si conta, e un sì arrivato dopo il silenzio è un sì."""
+    from modules.crm import resa
+    pids = _tre_clienti(st)
+    for pid in pids:
+        st.transiziona_proposta(pid, "inviata", canale="whatsapp_mac")
+    st.transiziona_proposta(pids[0], "senza_risposta")
+    st.transiziona_proposta(pids[1], "senza_risposta")
+    st.transiziona_proposta(pids[1], "accettata")
+    st.transiziona_proposta(pids[2], "superata")
+    r = {x.modello: x for x in resa.resa_testi(st)}["cross_sell:1:d39"]
+    assert (r.inviate, r.accettate, r.senza_risposta, r.superate, r.in_attesa) == (3, 1, 1, 1, 0)
+    assert "1 superati" in resa.testo_resa(st)
+
+
+def test_resa_non_conta_le_proposte_mai_inviate(st: CRMStore) -> None:
+    from modules.crm import resa
+    pids = _tre_clienti(st)
+    st.transiziona_proposta(pids[0], "scartata")
+    assert resa.resa_testi(st) == []
+
+
+def test_resa_percentuale_con_abbastanza_risposte() -> None:
+    from modules.crm.resa import Resa
+    r = Resa("cross_sell:1:d39", inviate=12, accettate=3, rifiutate=5, senza_risposta=2,
+             in_attesa=2)
+    assert r.chiuse == 10 and r.tasso_si_pct == 30
+    assert Resa("x", inviate=9, accettate=9).tasso_si_pct is None
+    assert Resa("x", inviate=11, accettate=2, rifiutate=9).tasso_si_pct == 18   # 18,18 → 18
+    assert Resa("x", inviate=12, accettate=2, rifiutate=10).tasso_si_pct == 17  # 16,67 → 17
+
+
+def test_resa_testo_con_abbastanza_esiti(st: CRMStore) -> None:
+    """R-1102CRM-2: con almeno 10 esiti l'uscita dà la percentuale «su risposte e silenzi» e
+    avverte che non si confronta col tasso della dashboard; «superati» solo se ce ne sono."""
+    from modules.crm import resa
+    pids = _tre_clienti(st, 10)
+    for pid in pids:
+        st.transiziona_proposta(pid, "inviata", canale="whatsapp_mac")
+    for pid in pids[:3]:
+        st.transiziona_proposta(pid, "accettata")
+    for pid in pids[3:]:
+        st.transiziona_proposta(pid, "senza_risposta")
+    testo = resa.testo_resa(st)
+    assert "30% di sì su risposte e silenzi (3 sì su 10)" in testo
+    assert "ancora molto incerta" in testo
+    assert "non si confrontano" in testo and "superati" not in testo
+    # V-1 di bot e verifica esterna sulla #563: i testi vanno a gruppi diversi, l'uscita lo dice
+    assert "ogni testo va a un gruppo diverso" in testo and "ultimi 90 giorni" in testo
+    assert "segnati come inviati" in testo        # V-2: forse non tutti partiti
+
+
+def test_resa_avviso_incerto_solo_sotto_30(st: CRMStore,
+                                           monkeypatch: pytest.MonkeyPatch) -> None:
+    from modules.crm import resa
+    monkeypatch.setattr(resa, "resa_testi", lambda _s: [
+        resa.Resa("cross_sell:1:d39", inviate=30, accettate=9, rifiutate=11, senza_risposta=10)])
+    testo = resa.testo_resa(st, finestra_giorni=45)
+    assert "30% di sì su risposte e silenzi (9 sì su 30)" in testo
+    assert "molto incerta" not in testo and "ultimi 45 giorni" in testo
+
+
+def test_resa_denominatore_sono_gli_esiti_non_gli_inviati(st: CRMStore,
+                                                         monkeypatch: pytest.MonkeyPatch) -> None:
+    """R-1107CRM-2: «N sì su M» conta gli esiti (attese escluse), non tutti gli inviati."""
+    from modules.crm import resa
+    monkeypatch.setattr(resa, "resa_testi", lambda _s: [
+        resa.Resa("cross_sell:1:d39", inviate=14, accettate=3, rifiutate=4, senza_risposta=3,
+                  in_attesa=4)])
+    testo = resa.testo_resa(st, finestra_giorni=90)
+    assert "30% di sì su risposte e silenzi (3 sì su 10)" in testo and "4 in attesa" in testo
+
+
+def test_resa_nomi_dei_testi() -> None:
+    from modules.crm.resa import SCRITTO_A_MANO as SCRITTO, nome_testo
+    assert nome_testo("cross_sell:2:d39").startswith("servizio nuovo, testo 1 (a chi ha un «no»")
+    assert "il tuo, principale" in nome_testo("cross_sell:1:d39")
+    assert nome_testo("cross_sell:neutro:v1") == "servizio nuovo, testo senza numeri"
+    assert nome_testo("referral:2:v1") == "presenta un amico, livello 2 (versione v1)"
+    assert nome_testo(SCRITTO) == SCRITTO
+    assert nome_testo("altro") == "altro"
+
+
+def test_cli_testi_resa(tmp_path: Path, monkeypatch: pytest.MonkeyPatch,
+                        capsys: pytest.CaptureFixture[str]) -> None:
+    from modules.crm import __main__ as cli
+    db = tmp_path / ".gas_memory_crm.db"
+    CRMStore(db)
+    monkeypatch.setenv("GAS_CRM_DB", str(db))
+    assert cli.main(["testi-resa"]) == 0
+    assert "Nessun messaggio inviato" in capsys.readouterr().out
