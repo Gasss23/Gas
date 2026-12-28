@@ -1,12 +1,12 @@
 # HANDOFF — Dossier di fine sessione
 
-**Sessione:** 2026-12-27 — comandi sul Mac, fetta 4: le modifiche fatte da Gas arrivano su Telegram (sotto-chat di M1; `reports/proposta_comandi_mac.md` §5 punto 4, §7)
+**Sessione:** 2026-12-28 — comandi sul Mac, fetta 4: le modifiche fatte da Gas arrivano su Telegram (sotto-chat di M1; `reports/proposta_comandi_mac.md` §5 punto 4, §7)
 
 ---
 
 ## §0 DECISIONI UMANE RICHIESTE
 
-1. Merge della PR #562 (https://github.com/Gasss23/Gas/pull/562), dopo #560 e #561 su cui è costruita (la #544 è su main dal 26-12) e subito dopo la #561. È una fetta di sicurezza e tocca `scripts/`: `verifica-bot` sarà neutral, quindi il merge lo decide l'operatore (CLAUDE.md §10). Il secondo passaggio di M1 è sulla testa 26f0c55a: questo giro aggiunge solo il riallineamento a main e due note cosmetiche (cb4246de); se rifarlo lo decide M1.
+1. Merge della PR #562 (https://github.com/Gasss23/Gas/pull/562). La #560 è su main dal 28-12 (39a7086d); questa contiene per intero la #561, che da sola non si può mergiare (`verifica-bot` rosso, due MEDIE corrette solo qui): basta mergiare questa. È una fetta di sicurezza e tocca `scripts/`: `verifica-bot` sarà neutral, quindi il merge lo decide l'operatore (CLAUDE.md §10). Il secondo passaggio di M1 è sulla testa 26f0c55a; dopo sono entrate **due modifiche al codice**: 9115e473, dalla #561 (la sonda prova anche le cartelle temporanee degli utenti e il volume dati, `modules/gabbia/__init__.py`), e cb4246de (`_innocuo` in `modules/gabbia/lavoro.py`, la lamentela di git tagliata non lascia un pezzo del token). Se riguardarle lo decide M1.
 2. «Fermati» a voce (decisione 5) tocca `modules/voice/`, zona della chat Voce (`reports/lavoro_parallelo.md`): M1 deve assegnarlo.
 
 ---
@@ -24,6 +24,8 @@
 - **Secondo riallineamento a main** (#556, #558) attraverso #560 e #561: `FATTA` in 0d655f7e (review #1129-G, diff A).
 - **R-1126G-1 e R-1128G-1 COSMETICHE**: `FATTE` in cb4246de (review #1129-G, diff B). La lamentela di git tagliata non può più lasciare un pezzo del token; due testi sui file che una gabbia bucata lascia fuori.
 - **Secondo passaggio di sicurezza di M1**, un agente nuovo per PR, tutti APPROVATO CON RISERVE senza ALTA o MEDIA: #562 su 26f0c55a (https://github.com/Gasss23/Gas/pull/562#issuecomment-8119660142), #561 su 1f44cfef (https://github.com/Gasss23/Gas/pull/561#issuecomment-8119668972), #560 su 45f260da (https://github.com/Gasss23/Gas/pull/560#issuecomment-8119724444). Rilievi nel §7: quelli di questa PR `DEFERITI — fetta 5`, che li chiude prima di poter aprire una PR.
+- **Terzo riallineamento a main**, dopo il merge della #560: `FATTA` in 5cfa8af8. Nessuna differenza nei file: il ramo conteneva già tutta la #560. In questo giro cambiano solo i report.
+- **Giri su 7879f1da**, nessuna ALTA o MEDIA. Bot (https://github.com/Gasss23/Gas/pull/562#pullrequestreview-6521197010): V-1 BASSA (il §0 taceva due modifiche al codice) `CORRETTA` qui; V-2 COSMETICA nella #564. Verifica esterna (https://github.com/Gasss23/Gas/pull/562#issuecomment-8120395509): V-1 BASSA (`/blocca!` non riconosciuto) e V-4 COSMETICA nella #564; V-2 BASSA (lo stesso §0) `CORRETTA` qui; V-3 COSMETICA (i controlli ripartono a ogni merge) è quello che è successo con questo giro.
 - **«Fermati» a voce**: `DEFERITA — zona della chat Voce, da assegnare`.
 - **PR aperta da Gas col suo token**: `DEFERITA — fetta 5`.
 
@@ -31,39 +33,36 @@
 
 ## §2 GIT DIFF --STAT (sessione)
 
-BASE = 8d0f7764 (merge-base con main; il diff comprende #560 e #561).
+BASE = 39a7086d (merge-base con main; il diff comprende la #561).
 
 ```
- .claude/agents/memoria_revisore.md |   66 +++++++++++++++++
+ .claude/agents/memoria_revisore.md |   51 +++++++++++++
  .github/workflows/ci.yml           |    2 +-
  .gitignore                         |    2 +
- gas.py                             |  122 +++++++++++++++++++++++++++----
- modules/gabbia/__init__.py         |  496 ++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++------------------------------------
+ gas.py                             |   95 +++++++++++++++++++++++-
+ modules/gabbia/__init__.py         |   27 ++++---
  modules/gabbia/lavoro.py           |  914 +++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
- modules/gabbia/rete.py             |   53 ++++++++++++++
+ modules/gabbia/rete.py             |    9 +--
  modules/gate/gate.py               |    1 +
  modules/sottofondo/__init__.py     |   18 ++++-
  modules/telegram/bot.py            |   84 +++++++++++++++++++++-
- modules/web/proxy.py               |  189 +++++++++++++++++++++++++++++++++++++++++++-----
- reports/diff_sessione.md           |   21 +++---
+ modules/web/proxy.py               |   53 ++++++++++----
+ reports/diff_sessione.md           |   25 +++----
  reports/handoff.md                 | n/d
- reports/proposta_comandi_mac.md    |   60 ++++++++++------
+ reports/proposta_comandi_mac.md    |   32 +++++----
  reports/roadmap.md                 |    4 +-
- reports/stato_progetto.md          |   86 +++++++++++++++-------
- reports/stato_storico.md           |   24 +++++++
- reports/ultimo_report.md           |   86 +++++++++++++---------
- scripts/gabbia/LEGGIMI.md          |  141 ++++++++++++++++++++++++++++++------
- scripts/gabbia/gabbia.sb           |   33 ++++++++-
- scripts/gabbia/installa.sh         |   26 ++++---
- scripts/gabbia/lancia.sh           |   44 ++++++++++++
+ reports/stato_progetto.md          |   72 ++++++++++++-------
+ reports/stato_storico.md           |   25 +++++++
+ reports/ultimo_report.md           |   97 +++++++++++++------------
+ scripts/gabbia/LEGGIMI.md          |   89 +++++++++++++++++++----
  tests/conftest.py                  |   12 ++++
- tests/test_unit_gabbia.py          |  686 ++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++--------------------
+ tests/test_unit_gabbia.py          |   66 ++++++++++++++---
  tests/test_unit_gabbia_lavoro.py   | 1406 ++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
  tests/test_unit_gate.py            |    1 +
  tests/test_unit_kernel.py          |    4 ++
  tests/test_unit_sottofondo.py      |   20 ++++++
  tests/test_unit_telegram_voce.py   |    2 +
- tests/test_unit_web_proxy.py       |  354 ++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+ tests/test_unit_web_proxy.py       |  113 +++++++++++++++++++++++++++++
 ```
 
 NB: la riga di `reports/handoff.md` porta `n/d` (il suo conteggio non è misurabile mentre si scrive) e la riga di totale è tolta (regola «n/d», decisione dell'operatore del 2026-10-24).
@@ -71,16 +70,13 @@ NB: la riga di `reports/handoff.md` porta `n/d` (il suo conteggio non è misurab
 ## §3 GIT LOG --ONELINE (sessione)
 
 ```
+5cfa8af8 Merge origin/main (#560) in claude/mac-gabbia-fetta4
+7879f1da docs(fine-task): #562 riallineata a main dopo #556 e #558, verdetto #1129-G, secondi passaggi di M1, stato e report
 cb4246de fix(gabbia): niente pezzi di token nella lamentela di git tagliata; due testi
 0d655f7e Merge della #561 riallineata a main (#556, #558) in claude/mac-gabbia-fetta4
 44b21dc1 docs(fine-task): #561 riallineata a main dopo #556 e #558, verdetto #1128-G, stato e report
 9115e473 fix(gabbia): la sonda prova anche le cartelle temporanee degli utenti e il volume dati
 0217f2de Merge della #560 riallineata a main (#556, #558) in claude/mac-gabbia-fetta3
-45f260da docs(fine-task): #560 riallineata a main dopo la #558, note del bot su 9c6c9317, stato e report
-2e4eb153 Merge origin/main (#558, solo documenti) in claude/mac-gabbia-fetta2b
-9c6c9317 docs(fine-task): verdetto #1127-G riemesso dal revisore con citazioni di file del diff (gate B)
-756f20e5 docs(fine-task): #560 riallineata a main dopo la #556, verdetto #1127-G, stato e report
-5d5b1f8d Merge origin/main (#556) in claude/mac-gabbia-fetta2b
 26f0c55a docs(fine-task): #562 dopo le verifiche esterne su c93a274a e 1f44cfef, verdetto #1126-G, stato e report
 4373020a fix(gabbia): un avviso di git non butta più il lavoro; le modifiche vanno solo a chi le ha chieste
 c93a274a docs(fine-task): #562 riallineata, ultime note chiuse, verdetti da #1123-G a #1125-G, stato e report
@@ -89,8 +85,6 @@ af18b5fd Merge della #561 riallineata (main con #544, #542, #555; #560) in claud
 1f44cfef docs(fine-task): #561 riallineata, note sulla #560 chiuse, verdetti #1121-G e #1122-G, stato e report
 06c28e2c fix(gabbia): il proxy tiene la porta anche su ::1; note di bot e verifica esterna sulla #560
 73169589 Merge della #560 riallineata a main (#544, #542, #555) in claude/mac-gabbia-fetta3
-caa6886e docs(fine-task): #560 riallineata a main dopo la #544, verdetto #1120-G, stato e report
-d2ec3d89 Merge origin/main (#544, #542, #555) in claude/mac-gabbia-fetta2b
 129ada9e docs(fine-task): #562 dopo il secondo giro di verifica esterna, verdetti #1118-G e #1119-G, stato e report
 5ed98b27 fix(gabbia): la raccolta si ferma se non vede tutto, e dice perché
 bb6fe6db docs(fine-task): #562 dopo la verifica esterna, verdetti #1116-G e #1117-G, stato e report
@@ -110,17 +104,13 @@ f426baa9 fix(gabbia): arresto anche se muore chi segue il lavoro, finestra chius
 be30754b test(gabbia): la copia vecchia del test è già passata al gruppo (CI rossa da utente normale)
 c026c037 docs(fine-task): fetta 3 dei comandi sul Mac (#561), verdetti da #1103-G a #1108-G, stato e report
 54834d70 feat(gabbia): fetta 3 dei comandi sul Mac — Gas lavora sul proprio codice in una copia dentro la gabbia
-a6be0dfd docs(fine-task): #560, punti di M1 del 26-12 chiusi, verdetti #1104-G e #1105-G, stato e report
-66f5a072 fix(gabbia): punti di M1 del 26-12 — terminale, Homebrew, nome utente, sonda che distingue bucata e non provata
-c86f6d00 docs(fine-task): report della fetta 2b dei comandi sul Mac (#560), verdetti #1101-G e #1102-G, stato ricostruito da main
-7cc267ec feat(gabbia): fetta 2b dei comandi sul Mac — rete filtrata per elenco, lanciatore di root, sonda a tempo
 ```
 
 NB: il commit di fine-task che contiene questo file non compare in questo log, per costruzione.
 
 ## §4 VERDETTO DEL REVISORE (per commit motore)
 
-Commit 94e7c9af (fetta 4): review #1109-G, #1112-G e #1113-G. Commit f426baa9 (ultime basse e punti della verifica esterna #561): review #1114-G. Commit 1330db70 (verifica esterna della PR e basse di #1114-G): review #1116-G e #1117-G. Commit 5ed98b27 (secondo giro di verifica esterna): review #1118-G e #1119-G. Merge af18b5fd: review #1123-G; dopo il verdetto sono cambiati solo i report (R-1123G-1, R-1123G-2) e la memoria del revisore. Commit bff5214f (ultime note): review #1124-G sul primo diff e #1125-G dopo le correzioni. Commit 4373020a (note delle verifiche esterne su c93a274a e 1f44cfef): review #1126-G. Merge 0d655f7e e commit cb4246de (due note cosmetiche): review #1129-G, un verdetto solo per i due diff in fila; dopo il verdetto sono cambiate solo righe di `reports/stato_progetto.md` (R-1129G-1, R-1129G-2) e la memoria del revisore. La scelta di fermare la raccolta alla prima lamentela, approvata in #1118-G e #1119-G, è cambiata qui e il revisore la riesamina nella #1126-G. La data del segno di arresto è la #1115-G, nell'handoff della #561. Il verdetto #1113-G dice che l'elenco dei file «non si riesce a falsare»: era sbagliato, lo corregge il revisore stesso nella #1116-G. Verdetti integrali; tolte solo le note per chi committa, che il revisore ha messo fuori dal verdetto. Le citazioni di riga si riferiscono al diff di ciascun giro.
+Commit 94e7c9af (fetta 4): review #1109-G, #1112-G e #1113-G. Commit f426baa9 (ultime basse e punti della verifica esterna #561): review #1114-G. Commit 1330db70 (verifica esterna della PR e basse di #1114-G): review #1116-G e #1117-G. Commit 5ed98b27 (secondo giro di verifica esterna): review #1118-G e #1119-G. Merge af18b5fd: review #1123-G; dopo il verdetto sono cambiati solo i report (R-1123G-1, R-1123G-2) e la memoria del revisore. Commit bff5214f (ultime note): review #1124-G sul primo diff e #1125-G dopo le correzioni. Commit 4373020a (note delle verifiche esterne su c93a274a e 1f44cfef): review #1126-G. Merge 0d655f7e e commit cb4246de (due note cosmetiche): review #1129-G, un verdetto solo per i due diff in fila; dopo il verdetto sono cambiate solo righe di `reports/stato_progetto.md` (R-1129G-1, R-1129G-2) e la memoria del revisore. Merge 5cfa8af8 (#560 da main): nessuna differenza nei file, nessuna review. La scelta di fermare la raccolta alla prima lamentela, approvata in #1118-G e #1119-G, è cambiata qui e il revisore la riesamina nella #1126-G. La data del segno di arresto è la #1115-G, nell'handoff della #561. Il verdetto #1113-G dice che l'elenco dei file «non si riesce a falsare»: era sbagliato, lo corregge il revisore stesso nella #1116-G. Verdetti integrali; tolte solo le note per chi committa, che il revisore ha messo fuori dal verdetto. Le citazioni di riga si riferiscono al diff di ciascun giro.
 
 I commit di #560 e #561 compresi nel ramo hanno i loro verdetti negli handoff di quelle PR (`git show 45f260da:reports/handoff.md`, `git show 44b21dc1:reports/handoff.md`, §4).
 
@@ -878,6 +868,10 @@ Nessuno slicing della cronologia, nessun output di tool simulato, guardrail non 
 Run sul ramo al momento della scrittura (`gh api repos/Gasss23/Gas/actions/runs?branch=claude/mac-gabbia-fetta4`):
 
 ```
+52106609333 verifica-bot 7879f1da completed success
+52106607232 verifica-bot 7879f1da completed skipped
+52106580369 verifica-bot 7879f1da completed skipped
+52106578358 CI 7879f1da completed success
 51992498681 verifica-bot 26f0c55a completed skipped
 51992496695 CI 26f0c55a completed success
 51988073141 verifica-bot c93a274a completed skipped
@@ -902,14 +896,16 @@ Run sul ramo al momento della scrittura (`gh api repos/Gasss23/Gas/actions/runs?
 - c93a274a (report): run propria, verde.
 - 4373020a (note delle verifiche esterne): nessuna run su questo SHA; il suo albero lo prova la run di 26f0c55a, dello stesso push.
 - 26f0c55a (report): run propria, verde.
-- 0d655f7e (secondo riallineamento) e cb4246de (note cosmetiche): nessuna run su questi SHA; viaggiano nello stesso push di questo commit di report, la cui run ne prova l'albero.
+- 0d655f7e (secondo riallineamento) e cb4246de (note cosmetiche): nessuna run su questi SHA; il loro albero lo prova la run di 7879f1da, dello stesso push.
+- 7879f1da (report): run propria, verde; `verifica-bot` neutral.
+- 5cfa8af8 (terzo riallineamento, nessuna differenza nei file): nessuna run su questo SHA; viaggia nello stesso push di questo commit di report.
 - Commit di questo giro: run non ancora disponibile alla scrittura dell'handoff.
-- Bot: non ancora lanciato alla scrittura dell'handoff; parte con l'etichetta `verifica`, messa dopo questo push (richiesta di M1 del 27-12).
+- Bot: APPROVATO CON RISERVE su 7879f1da; riparte da solo su questo push.
 
 ## §7 RISERVE APERTE
 
-- Verifica esterna: il codice di 4373020a e cb4246de non ne ha ancora una sua; parte dopo questo push.
-- Secondo passaggio di M1 su questa PR (https://github.com/Gasss23/Gas/pull/562#issuecomment-8119660142), quattro BASSE, da chiudere nella fetta 5:
+- Verifica esterna su 7879f1da: V-1 BASSA (`/blocca!` con la punteggiatura attaccata non ferma) e V-4 COSMETICA (una pipe con nome ferma la raccolta), corrette nella #564, in bozza.
+- Secondo passaggio di M1 su questa PR (https://github.com/Gasss23/Gas/pull/562#issuecomment-8119660142), quattro BASSE, corrette nella fetta 5 (#564, in bozza):
   - S-1: con più di 15 file il resto diventa «e altri N» senza avviso, collegamenti e cambi di permessi non sono segnalati (nel file allegato si vedono). Da chiudere prima di qualsiasi «applica»;
   - S-2: il testo che viene dalla gabbia può imitare le righe di Gas e i suoi comandi toccabili;
   - S-3: se il messaggio con gli avvisi non parte, il file parte lo stesso;

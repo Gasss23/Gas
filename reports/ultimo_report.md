@@ -1,8 +1,8 @@
-# Ultimo report — 2026-12-27 — comandi sul Mac, fetta 4: le modifiche fatte da Gas arrivano su Telegram (PR #562)
+# Ultimo report — 2026-12-28 — comandi sul Mac, fetta 4: le modifiche fatte da Gas arrivano su Telegram (PR #562)
 
 ## DECISIONI UMANE RICHIESTE
 
-1. Merge della PR #562, dopo #560 e #561 su cui è costruita (la #544 è su main dal 26-12) e subito dopo la #561. Fetta di sicurezza che tocca `scripts/`: `verifica-bot` sarà neutral, quindi decide l'operatore (CLAUDE.md §10). Il secondo passaggio di M1 è su 26f0c55a; dopo sono entrati solo main e due note cosmetiche.
+1. Merge della PR #562 (https://github.com/Gasss23/Gas/pull/562). La #560 è su main dal 28-12 (39a7086d); questa contiene per intero la #561, che da sola non si può mergiare (`verifica-bot` rosso, due MEDIE corrette solo qui): basta mergiare questa. È una fetta di sicurezza e tocca `scripts/`: `verifica-bot` sarà neutral, quindi il merge lo decide l'operatore (CLAUDE.md §10). Il secondo passaggio di M1 è sulla testa 26f0c55a; dopo sono entrate **due modifiche al codice**: 9115e473, dalla #561 (la sonda prova anche le cartelle temporanee degli utenti e il volume dati, `modules/gabbia/__init__.py`), e cb4246de (`_innocuo` in `modules/gabbia/lavoro.py`, la lamentela di git tagliata non lascia un pezzo del token). Se riguardarle lo decide M1.
 2. «Fermati» a voce (decisione 5): tocca `modules/voice/`, zona della chat Voce. M1 deve assegnarlo a quella chat o autorizzare questa.
 
 ## Esito
@@ -14,6 +14,7 @@
 - **Ultime note di #1121-G e #1122-G**: `FATTE`. `/coda` e «a che punto sei?» dicono anche se c'è un lavoro nella gabbia; le suite non vedono e non fermano un lavoro vero.
 - **Secondo riallineamento a main** (#556, #558) attraverso #560 e #561: `FATTA`.
 - **Due note cosmetiche** (R-1126G-1, R-1128G-1): `FATTE`. La lamentela di git tagliata non può più lasciare un pezzo del token.
+- **Terzo riallineamento a main**, dopo il merge della #560 (28-12): `FATTA`, nessuna differenza nei file.
 - **«Fermati» a voce**: `DEFERITA — zona di un'altra chat, da assegnare`.
 - **Token di Gas e PR aperta da Gas**: `DEFERITA — fetta 5`, serve il token GitHub dedicato e la regola di merge (§8 della proposta).
 
@@ -43,7 +44,7 @@ Secondo passaggio di sicurezza di M1, un agente nuovo per PR: tutti **APPROVATO 
 - #561 su 1f44cfef (https://github.com/Gasss23/Gas/pull/561#issuecomment-8119668972): quattro BASSE. La prima diventa MEDIA se il token di Claude della gabbia non si può revocare: è il primo controllo dell'operatore prima di crearlo.
 - #560 su 45f260da (https://github.com/Gasss23/Gas/pull/560#issuecomment-8119724444): tre BASSE e tre COSMETICHE, una già corretta nella #561, le altre in una fetta a parte sulla sonda.
 
-Il codice dopo le ultime correzioni non ha ancora una verifica esterna sua: parte dopo questo push.
+Giri su 7879f1da, il codice di oggi: bot (https://github.com/Gasss23/Gas/pull/562#pullrequestreview-6521197010) e verifica esterna (https://github.com/Gasss23/Gas/pull/562#issuecomment-8120395509) **APPROVATO CON RISERVE**, nessuna ALTA o MEDIA. Corretta qui la bassa sul §0 dell'handoff; `/blocca!` con la punteggiatura attaccata è corretto nella #564.
 
 Test:
 - `tests/test_unit_gabbia_lavoro.py`: 194 passed, 1 skipped da root. Prima: 106 passed.
@@ -55,6 +56,6 @@ Test:
 
 ## Anomalie
 
-- La PR è l'ultima di una catena (#560, #561): finché sono aperte il suo diff comprende anche quelle. #561 e #562 vanno mergiate una dopo l'altra.
+- Il ramo contiene per intero la #561, che da sola non si può mergiare: basta questa.
 - Un test della gabbia è fallito una volta con due suite in parallelo («la gabbia è occupata»): la porta di prova l'aveva presa un'altra connessione. Ora i test usano porte che il sistema non dà alle connessioni in uscita.
 - Telegram vero e macOS non provati da qui.

@@ -1,6 +1,6 @@
-# Diff di sessione — 2026-12-27 — comandi sul Mac, fetta 4 (PR #562)
+# Diff di sessione — 2026-12-28 — comandi sul Mac, fetta 4 (PR #562)
 
-File toccati da questa fetta (il ramo contiene anche #560 e #561, su cui è costruita):
+File toccati da questa fetta (il ramo contiene anche la #561, su cui è costruita):
 
 - `modules/gabbia/lavoro.py`: base del confronto mandata da Gas, elenco dei file e avvisi letti dal diff, attributi e `.git` della copia ignorati, raccolta che non butta il lavoro e dice se può mancare qualcosa, `ferma` anche per un lavoro rimasto senza chi lo segue.
 - `modules/telegram/bot.py`: `invia_documento` e `invia_notifica` a una persona sola; `/ferma` riporta la risposta della gabbia; `/sblocca` solo da solo.
