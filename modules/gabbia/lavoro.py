@@ -837,7 +837,7 @@ def _salva_diff(esito: Esito, percorso: Path, diff: bytes, commit: str) -> None:
 # ritorno a capo conta solo a metà riga. Quelli delle emoji (U+200D, U+FE0E, U+FE0F) vanno bene solo attaccati
 # a un'emoji e in «1️⃣» (R-1112G-1). Gli spazi diversi da quello normale si vedono uguali: tre tipi di spazio in
 # un commento bastano per scriverci un segreto (V-1 della verifica esterna #564 su 4fdef3a0).
-SPAZI_STRANI_MAX = 20                # nelle ultime 600 modifiche di main sono al più 7, nelle PR intere qualcuna di più
+SPAZI_STRANI_MAX = 20                # nelle modifiche di main, fuori da `reports/` e `.claude/`, non ce n'è nessuno
 _EMOJI = "\\u00a9\\u00ae\\u203c\\u2049\\u2100-\\u2bff\\u3030\\u303d\\u3297\\u3299\\U0001f000-\\U0001faff"
 INVISIBILI = re.compile(
     "^\\+.*(?:[\\x00-\\x08\\x0b\\x0c\\x0e-\\x1f\\x7f-\\xa0\\u00ad\\u034f\\u061c\\u115f\\u1160\\u17b4\\u17b5"
