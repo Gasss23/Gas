@@ -164,7 +164,7 @@
 - **#564** (`claude/mac-gabbia-fetta5`, sotto-chat di M1, 27-12): fetta 5 dei comandi sul Mac, fetta di sicurezza, costruita sopra la #562. Contiene:
   - `modules/gabbia/proposta.py`: le modifiche di un lavoro diventano una PR pubblica, solo se l'operatore la chiede dopo averle lette (`/proponi_…`, `python3 gas.py proponi g-…`). Account GitHub di Gas separato con un suo fork, token classico col solo `public_repo` in `~/.config/gas/gas_github_token` (0600): può proporre, non mergiare, e Gas lo controlla prima di ogni uso. Sulle PR da fork CI e bot non girano: un agente la riprende in un ramo del repo;
   - i rilievi bassi dei secondi passaggi di M1 (S-1..S-4 della #562, S-1, S-2 e S-3 della #561) e della verifica esterna sulla #562 (`/blocca!`, pipe con nome);
-  - review #1130-G, #1131-G, #1132-G e #1134-G; esiti e riserve nell'handoff della PR. Verifica esterna su b0c50e7c (issuecomment-8121799481) APPROVATO CON RISERVE: V-1 BASSA (una chiave finta vicina alla riga cambiata faceva rifiutare la PR) e V-2..V-5 COSMETICHE, corrette; V-6 COSMETICA, limite dichiarato (durante `/proponi` il bot non legge altri messaggi).
+  - review #1130-G, #1131-G, #1132-G e #1134-G, tutte APPROVATO CON RISERVE senza ALTA o MEDIA; riserve tutte corrette, salvo quella sulla regola di merge (sotto). Verifica esterna su b0c50e7c (issuecomment-8121799481) APPROVATO CON RISERVE: V-1 BASSA (una chiave finta vicina alla riga cambiata faceva rifiutare la PR) e V-2..V-5 COSMETICHE, corrette; V-6 COSMETICA, limite dichiarato (durante `/proponi` il bot non legge altri messaggi).
 
   Restano:
   - secondo passaggio di M1;

@@ -1,9 +1,9 @@
-# Ultimo report — 2026-12-27 — comandi sul Mac, fetta 5: Gas apre la pull request (PR #564)
+# Ultimo report — 2026-12-28 — comandi sul Mac, fetta 5: Gas apre la pull request (PR #564)
 
 ## DECISIONI UMANE RICHIESTE
 
 1. Merge della PR #564 (https://github.com/Gasss23/Gas/pull/564), dopo la #562 su cui è costruita. È una fetta di sicurezza e tocca `scripts/` e `.github/`: `verifica-bot` sarà neutral, quindi il merge lo decide l'operatore (CLAUDE.md §10), dopo il secondo passaggio di M1.
-2. **Come mergiare la catena**: la #561 da sola non si può mergiare, il suo `verifica-bot` è rosso per due MEDIE corrette solo nella #562. La #562 contiene per intero #560 e #561, è allineata a main e ha i controlli a posto. Raccomandazione: mergiare solo la #562; GitHub segna mergiate anche le altre due.
+2. **Come mergiare la catena**: la #560 è su main dal 28-12. La #561 da sola non si può mergiare, il suo `verifica-bot` è rosso per due MEDIE corrette solo nella #562. La #562 la contiene per intero ed è riallineata a main: raccomandazione, mergiare solo quella.
 3. Account GitHub di Gas: se si vuole usare `/proponi`, l'operatore crea un secondo account GitHub per Gas, il suo fork e un token classico col solo permesso `public_repo` (passi in `scripts/gabbia/LEGGIMI.md`). Senza, tutto il resto funziona e il comando non viene proposto.
 4. Regola di merge per il codice di Gas (§8 della proposta, ancora da confermare): quando un agente riprende una PR di Gas, il merge resta all'operatore anche col verdetto pulito. Raccomandazione: sì.
 5. PR aperte da Gas da solo, senza il comando dell'operatore (di notte, al massimo 10): non costruite. È una scelta a parte, da fare dopo le prime PR chieste a mano.
@@ -15,16 +15,23 @@
 - **Verifica esterna sulla #562**: APPROVATO CON RISERVE, nessuna ALTA o MEDIA. La bassa sull'arresto è chiusa qui: `/blocca!` e simili fermano, `/ferma` con altro testo risponde che non ha fermato niente.
 - **Cancello**: `FATTA`. Negato al modello anche il nome del token di Claude della gabbia.
 - **«Fermati» a voce**: `DEFERITA — zona di un'altra chat, da assegnare`.
+- **Verifica esterna** su b0c50e7c (https://github.com/Gasss23/Gas/pull/564#issuecomment-8121799481): **APPROVATO CON RISERVE**, nessuna ALTA o MEDIA. Una BASSA (una chiave finta vicina alla riga cambiata faceva rifiutare la PR) e quattro COSMETICHE corrette, una dichiarata come limite.
+- **Test instabile della voce** che ha fatto rossa la CI della #562: `FATTA`, solo il test.
+- **Riallineamento a main** (#560, #559) attraverso la #562: `FATTA`.
 - **Rilievi bassi di M1 sulla sonda**: `DEFERITI — fetta a parte`.
 
-Review: Commit 7ffe850f (fetta 5): review #1130-G. Commit 01abaa3d (riserve della #1130-G e tre punti di M1 sulla #561): review #1131-G.
+Review:
+- #1130-G (la fetta): APPROVATO CON RISERVE, tre basse e due cosmetiche, corrette.
+- #1131-G (riserve e tre punti di M1): APPROVATO CON RISERVE, una bassa e due cosmetiche, corrette.
+- #1132-G (note della verifica esterna): APPROVATO CON RISERVE, due cosmetiche, corrette.
+- #1134-G (riallineamento e ultime note): APPROVATO CON RISERVE, una cosmetica in un report, corretta.
 
 Test:
-- Suite nuova: `88 passed`. Lavori nella gabbia: `226 passed, 1 skipped`.
-- Insieme largo: 3157 passed, 4 skipped. Da utente senza privilegi: 459 passed, 1 skipped. Kernel: 1453 PASS, 0 FAIL.
+- Suite nuova: 91 passed. Lavori nella gabbia: 233 passed, 1 skipped.
+- Insieme largo: 3167 passed, 4 skipped. Da utente senza privilegi: 469 passed, 1 skipped. Kernel: 1453 PASS, 0 FAIL.
 
 ## Anomalie
 
-- La #561 ha il controllo del bot rosso per due MEDIE corrette solo nella #562: da sola non si può mergiare. La #562 le contiene tutte e due.
+- La #561 ha il controllo del bot rosso per due MEDIE corrette solo nella #562: da sola non si può mergiare. La #562 la contiene e le corregge.
 - Un giro del kernel ha trovato che la prima versione apriva un filo in più nel bot Telegram, cosa vietata da un test (un messaggio alla volta). Tolto: `/proponi` risponde come gli altri comandi.
 - GitHub vero, Telegram vero e macOS non provati da qui.

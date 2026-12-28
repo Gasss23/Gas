@@ -1,6 +1,6 @@
-# Diff di sessione — 2026-12-27 — comandi sul Mac, fetta 5 (PR #564)
+# Diff di sessione — 2026-12-28 — comandi sul Mac, fetta 5 (PR #564)
 
-File toccati da questa fetta (il ramo contiene anche #560, #561 e #562, su cui è costruita):
+File toccati da questa fetta (il ramo contiene anche #561 e #562, su cui è costruita):
 
 - `modules/gabbia/proposta.py` (nuovo): dalle modifiche salvate alla pull request, col token di un account GitHub che può solo proporre.
 - `modules/gabbia/lavoro.py`: scheda del lavoro col commit di partenza; file da guardare per primi; testo della gabbia separato da quello di Gas; nomi dei file esclusi; pipe con nome tolte.
@@ -11,6 +11,7 @@ File toccati da questa fetta (il ramo contiene anche #560, #561 e #562, su cui �
 - `.github/workflows/ci.yml`: la suite nuova nel passo della gabbia.
 - `scripts/gabbia/LEGGIMI.md`, `reports/proposta_comandi_mac.md`: account di Gas, uso, scelte della fetta.
 - `tests/test_unit_gabbia_proposta.py` (nuovo), `tests/test_unit_gabbia_lavoro.py`, `tests/test_unit_telegram_voce.py`, `tests/test_unit_gate.py`: test.
+- `tests/test_unit_voce_ascolto.py`: ora ferma nel test della registrazione, che ogni tanto falliva.
 - `reports/stato_progetto.md`, `reports/roadmap.md`: stato della fetta.
 - `.claude/agents/memoria_revisore.md`: righe delle review della fetta.
 - `reports/ultimo_report.md`, `reports/handoff.md`, `reports/diff_sessione.md`: report di fine task.
