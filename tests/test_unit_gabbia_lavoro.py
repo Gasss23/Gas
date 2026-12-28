@@ -447,6 +447,7 @@ def test_file_del_diff_e_caratteri_invisibili(mondo):
 @pytest.mark.parametrize("c", [*"\x00\x08\x0b\x1b\x7f\x9b\u00ad\u061c\u115f\u180e\u200b\u200c\u200e\u200f\u2028",
                                *"\u202a\u202e\u2060\u2066\u2069\u3164\ufeff\uffa0\U000e0041\U000e0100\u200d\ufe0f",
                                *"\ufe00\ufe0d\ufe0e\u034f\u17b4\u17b5\u180b\u180f\ufff9\U00013430\U0001bca0\U0001d173",
+                               *"\ufff0\ufff8\U000e0080\U000e00ff\U000e01f0\U000e0fff",
                                *"\u00a0\u1680\u2000\u200a\u202f\u205f\u3000\u2800",
                                "1\ufe0f", " \ufe0f", " \u200d", "\r print(1)"])
 def test_caratteri_che_ingannano(c):
@@ -479,6 +480,9 @@ def test_segreto_scritto_con_caratteri_che_non_si_vedono(zero, uno, prima):
 
 
 @pytest.mark.parametrize("riga, si", [
+    # tabulazioni in mezzo e fine riga mescolati, contati file per file; un file tutto di Windows va bene
+    ("a\tb" * 21, True), ("a\tb" * 20, False), ("x\r\n+y\n+" * 21, True), ("x\r\n+y\n+" * 20, False), ("x\r\n+" * 60 + "y\r", False),
+    ("x\r\n+" * 60 + "\ndiff --git a/b b/b\n+" + "y\n+" * 60, False),
     ("x" + " " * 21, True), ("x" + " " * 20, False), ("x" + " " * 40 + "# a destra", False), ("\t" * 40 + "x", False),
     (" " * 20 + "\t" + "x", True), ("x" + " " * 21 + "\r", True), ("a \t b \t c", False), ("y  \n+" * 11, True), ("y  \n+" * 10, False),
     (" \ty\n+" * 11, True),
@@ -549,7 +553,7 @@ def test_file_da_guardare_per_primi(mondo):
     ("requirements-dev.txt", True), ("pytest.ini", True), ("setup.cfg", True), ("pyproject.toml", True), ("scripts/x.py", True), ("tests/conftest.py", True), ("x/y.command", True),
     ("modules/gabbia/rete.py", True), ("modules/sottofondo/x.py", True), ("modules/memory/x.py", True), ("modules/crm/x.py", True), ("tests/test_gas.py", False),
     ("brains/x.py", True), ("modules/voce/x.py", True), ("json.py", True), ("json/__init__.py", True), ("nuova/x.txt", True), ("tests/json.py", True), ("AGENTS.md", True), ("x/claude.local.md", True),
-    ("reports/scripts.md", False), ("tests/nogas.py", False), ("tests/test_json.py", False), ("knowledge/json.md", False), ("json.py.txt", False), ("reports/claude.md.txt", False),
+    ("reports/dati/scripts.md", False), ("tests/nogas.py", False), ("tests/test_json.py", False), ("knowledge/json.md", False), ("json.py.txt", False), ("reports/claude.md.txt", False), ("reports/stato_progetto.md", True), ("reports/crm/decisioni.md", True), ("reports/crm/altro.md", False), ("reports/dati/x.md", False),
 ])
 def test_file_delicati(nome, delicato):
     diff = f"diff --git a/{nome} b/{nome}\nindex 1..2 100644\n--- a/{nome}\n+++ b/{nome}\n".encode()
@@ -1495,6 +1499,21 @@ def test_ferma_un_lavoro_rimasto_senza_chi_lo_segue(mondo, monkeypatch):
     finally:
         orfano.kill()
     assert not lavoro.in_corso(mondo.root)                       # il lucchetto è stato ridato
+    # V-1 del bot su 25a12345: con un doctor in corso (ha il turno) il kill colpirebbe i suoi comandi
+    with rete.proxy_della_gabbia(), monkeypatch.context() as m:
+        m.setattr(lavoro, "_uccidi", lambda: pytest.fail("il turno è di un altro"))
+        ok, testo = lavoro.ferma(mondo.root, mondo.madre)
+        assert not ok and "controllo in corso" in testo and "«blocca»" in testo
+    # e mentre uccide il turno è suo, e poi lo ridà
+    with monkeypatch.context() as m:
+        def turno_preso():
+            with pytest.raises(OSError):
+                rete.proxy_della_gabbia().avvia()
+            return True
+        m.setattr(lavoro, "_uccidi", turno_preso)
+        assert lavoro.ferma(mondo.root, mondo.madre)[0]
+    with rete.proxy_della_gabbia():
+        pass
     # R-1114G-4: mentre uccide tiene il lucchetto, così non può partire un altro lavoro
     monkeypatch.setattr(lavoro, "_uccidi", lambda: lavoro._prendi_lucchetto(mondo.root) is not None)
     ok, testo = lavoro.ferma(mondo.root, mondo.madre)

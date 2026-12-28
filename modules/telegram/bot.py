@@ -1123,6 +1123,7 @@ _USO_LAVORA = "Uso: /lavora <cosa devo costruire o correggere in Gas>"
 # Fetta 5: «/proponi_<id>_<impronta>» (si tocca, arriva dopo il file con le modifiche) apre la PR di quel
 # lavoro, solo se le modifiche sono ancora quelle.
 _COMANDO_PROPONI_RE = re.compile(r"/proponi(?:_([0-9a-f]{16})_([0-9a-f]{16}))?(?:@(\w+))?", re.I)
+_QUASI_PROPONI_RE = re.compile(r"/proponi()()(?:_\w*)?(?:@(\w+))?(?!\S)", re.I)    # scritto a mano: si spiega l'uso
 
 
 def comando_gabbia(text: Any) -> Optional[Tuple[str, str]]:
@@ -1147,9 +1148,11 @@ def comando_gabbia(text: Any) -> Optional[Tuple[str, str]]:
 
 
 def comando_proponi(text: Any) -> Optional[Tuple[str, str]]:
-    """None se il testo non è «/proponi»; altrimenti (id del lavoro, impronta), vuoti se mancano. Mai eccezioni."""
+    """None se il testo non è «/proponi»; altrimenti (id del lavoro, impronta), vuoti se mancano o c'è altro.
+    Mai eccezioni."""
     try:
-        m = _COMANDO_PROPONI_RE.fullmatch(text.strip()) if isinstance(text, str) else None
+        testo = text.strip() if isinstance(text, str) else ""
+        m = _COMANDO_PROPONI_RE.fullmatch(testo) or _QUASI_PROPONI_RE.match(testo)
         if not m or (m.group(3) and _BOT_USERNAME and m.group(3).casefold() != _BOT_USERNAME.casefold()):
             return None
         return (f"g-{m.group(1).lower()}", m.group(2).lower()) if m.group(1) else ("", "")

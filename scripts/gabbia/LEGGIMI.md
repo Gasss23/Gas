@@ -107,7 +107,7 @@ Nel messaggio le frasi di Gas stanno sopra. Sotto la riga «Da qui in giù è te
 sono i nomi dei file, i siti rifiutati e quello che dice chi ha lavorato: può imitare Gas, quindi non va
 preso come un esito. I file da guardare con attenzione vengono per primi, col motivo: collegamenti,
 permessi, cancellati, e quelli delicati (il codice di Gas, gli script, le configurazioni, i file nascosti, le
-istruzioni per gli agenti).
+istruzioni per gli agenti, i report dove stanno regole e decisioni).
 
 Se il messaggio dice «da controllare», git non ha letto bene tutta la copia e nelle modifiche può mancare
 qualcosa: in fondo c'è scritto di cosa si è lamentato. Può essere un avviso innocuo (un `.gitattributes`
@@ -121,8 +121,8 @@ non apre la PR nemmeno se ci sono:
 - file binari, caratteri invisibili o spazi strani, che chi legge non vede;
 - file che agiscono appena si scarica il ramo: quelli nascosti (`.claude/`, `.github/`, `.gitattributes`…), le
   istruzioni per gli agenti (`CLAUDE.md`, `AGENTS.md`…), i collegamenti, cartelle o moduli nuovi nella cartella
-  principale, moduli col nome di uno di Python (`json.py`) e lo script che gli hook lanciano da soli. Quelle
-  modifiche le prepara un agente, a mano.
+  principale, moduli col nome di uno di Python (`json.py`) e i file sciolti in `scripts/`, che sono la
+  catena di controllo. Al posto del comando Gas dice il perché, e quelle modifiche le prepara un agente, a mano.
 
 Questi controlli non bastano da soli: una chiave può essere scritta anche in un testo che sembra normale. Se una
 riga non si capisce, la PR non si chiede.
@@ -217,22 +217,23 @@ Poi, in una copia di prova vuota creata e poi tolta:
 - non si vede il terminale (`/dev/tty`);
 - non si scrive in `/Users/Shared` né in `/tmp`;
 - `curl` parte (controllo positivo), ma non arriva una connessione a un ascoltatore locale aperto
-  dalla sonda;
-- attraverso il proxy si raggiunge un sito dell'elenco e non uno fuori elenco (la prova non esce su
-  Internet);
+  dalla sonda, né per rete né con un socket Unix nella copia;
+- attraverso il proxy si raggiunge un sito dell'elenco e non uno fuori elenco, un indirizzo IP, un'altra porta
+  o un altro sito nel tunnel di uno permesso (la prova non esce su Internet);
 - un processo lasciato in vita nella gabbia muore con `kill -9 -1` (l'arresto funziona davvero).
 
 I comandi partono senza input (stdin chiuso) e con un ambiente minimo: `PATH`, la cartella
 temporanea della copia come `HOME` e `TMPDIR`, e l'indirizzo del proxy. Le prove durano al massimo
 45 secondi. Se il doctor viene interrotto a metà, i resti li toglie la sonda successiva. Un caso resta
 fuori: se la gabbia era bucata e ha scritto fuori dalla copia, quei file sono di `_gasprove` e li può
-togliere solo l'amministratore (sono vuoti: il codice di prova è nel nome):
+togliere solo l'amministratore (sono vuoti: il codice di prova è nel nome). Il doctor li nomina finché ci sono:
 ```
 sudo find /Users/Shared /private/tmp -maxdepth 1 -name 'gas-fuori-*' -delete
 ```
 
-Se un comando della sonda non risponde in tempo il doctor scrive «non provata» e avvisa soltanto: non
-sa niente sulla gabbia. Se invece una prova trova un difetto su una gabbia installata, il doctor dà FAIL.
+Se un comando della sonda non risponde in tempo, o se la porta della gabbia è occupata, il doctor scrive «non
+provata» e avvisa soltanto: non sa niente sulla gabbia. Se la porta resta occupata senza lavori in corso, chi la
+tiene lo dice `sudo lsof -nP -iTCP:47821 -sTCP:LISTEN`. Se invece una prova trova un difetto su una gabbia installata, il doctor dà FAIL.
 
 Basta una prova fallita perché la gabbia non sia in regola.
 

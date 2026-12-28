@@ -289,7 +289,17 @@ def ferma(root: Path, madre: Path = gabbia.CARTELLA_MADRE) -> Tuple[bool, str]:
             return False, f"⚠️ Non riesco a scrivere in {CARTELLA}: usa «blocca», che uccide i processi."
         # V-2 della verifica esterna #561: il processo che seguiva il lavoro è morto (Mac spento, kill), e
         # nella gabbia può girare ancora qualcosa. Le modifiche non si possono più raccogliere.
-        if _uccidi():
+        turno = rete.proxy_della_gabbia(frozenset())     # V-1 del bot su 25a12345: il kill è di chi ha il turno
+        try:
+            turno.avvia()
+        except OSError:
+            return False, ("⚠️ Un lavoro nella gabbia si era interrotto, e adesso c'è un controllo in corso, che comincia "
+                           "uccidendo quello che era rimasto. Riprova fra un minuto; se serve subito, «blocca».")
+        try:
+            ucciso = _uccidi()
+        finally:
+            turno.ferma()
+        if ucciso:
             return True, ("Un lavoro nella gabbia si era interrotto: ho ucciso quello che poteva girare ancora. "
                           "Le sue modifiche sono perse.")
         return False, ("⚠️ Un lavoro nella gabbia si è interrotto e non riesco a uccidere i processi: "
@@ -827,29 +837,34 @@ def _salva_diff(esito: Esito, percorso: Path, diff: bytes, commit: str) -> None:
 # ritorno a capo conta solo a metà riga. Quelli delle emoji (U+200D, U+FE0E, U+FE0F) vanno bene solo attaccati
 # a un'emoji e in «1️⃣» (R-1112G-1). Gli spazi diversi da quello normale si vedono uguali: tre tipi di spazio in
 # un commento bastano per scriverci un segreto (V-1 della verifica esterna #564 su 4fdef3a0).
-SPAZI_STRANI_MAX = 20                # nelle ultime 600 modifiche di main sono al più 7
+SPAZI_STRANI_MAX = 20                # nelle ultime 600 modifiche di main sono al più 7, nelle PR intere qualcuna di più
 _EMOJI = "\\u00a9\\u00ae\\u203c\\u2049\\u2100-\\u2bff\\u3030\\u303d\\u3297\\u3299\\U0001f000-\\U0001faff"
 INVISIBILI = re.compile(
     "^\\+.*(?:[\\x00-\\x08\\x0b\\x0c\\x0e-\\x1f\\x7f-\\xa0\\u00ad\\u034f\\u061c\\u115f\\u1160\\u17b4\\u17b5"
     "\\u1680\\u180b-\\u180f\\u2000-\\u200c\\u200e\\u200f\\u2028-\\u202f\\u205f-\\u206f\\u2800\\u3000\\u3164\\ufe00-\\ufe0d\\ufeff"
-    "\\uffa0\\ufff9-\\ufffb\\U00013430-\\U0001343f\\U0001bca0-\\U0001bca3\\U0001d173-\\U0001d17a"
-    "\\U000e0000-\\U000e007f\\U000e0100-\\U000e01ef]"
+    "\\uffa0\\ufff0-\\ufffb\\U00013430-\\U0001343f\\U0001bca0-\\U0001bca3\\U0001d173-\\U0001d17a"
+    "\\U000e0000-\\U000e0fff]"
     f"|(?<![{_EMOJI}\\ufe0f])\\u200d|(?<![{_EMOJI}0-9#*])[\\ufe0e\\ufe0f]|[0-9#*][\\ufe0e\\ufe0f](?!\\u20e3)|\\r(?!$))",
     re.M)
 
 
 def ha_invisibili(diff: bytes) -> bool:
     """Anche nei nomi: un file vuoto non ha righe aggiunte (V-2 della verifica esterna #564), e due nomi che
-    non sono testo possono sembrare lo stesso (R-1136G-2). E gli spazi che non si notano, in fondo alle righe o
-    mescolati alle tabulazioni: se in tutto sono tanti, lì può stare scritto qualcosa."""
+    non sono testo possono sembrare lo stesso (R-1136G-2). E gli spazi che non si notano, se in tutto sono tanti:
+    lì può stare scritto qualcosa. Sono quelli in fondo alle righe, le tabulazioni in mezzo o mescolate agli
+    spazi, e i fine riga di Windows in un file che ha anche gli altri (V-1 della verifica esterna #564 su 528b5656)."""
     testo, nomi = diff.decode("utf-8", "replace"), file_del_diff(diff)
     if any(INVISIBILI.search(t) for t in (testo, *("+" + f for f in nomi))) or any("\ufffd" in f for f in nomi):
         return True
     strani = 0
-    for riga in re.findall(r"^\+(.*)$", testo, re.M):           # a parte: nella regex sarebbe lento sulle righe lunghe
-        riga = riga.rstrip("\r")
-        strani += sum(len(m.group()) for m in re.finditer(r"[ \t]+", riga)
-                      if m.end() == len(riga) or len(set(m.group())) > 1)
+    for pezzo in re.split(r"^(?=diff --git )", testo, flags=re.M):
+        righe = re.findall(r"^\+(.*)$", pezzo, re.M)            # a parte: nella regex sarebbe lento sulle righe lunghe
+        windows = sum(riga.endswith("\r") for riga in righe)
+        strani += min(windows, len(righe) - windows)
+        for riga in righe:
+            riga = riga.rstrip("\r")
+            strani += sum(len(m.group()) for m in re.finditer(r"[ \t]+", riga)
+                          if m.end() == len(riga) or len(set(m.group())) > 1 or "\t" in m.group() and m.start())
     return strani > SPAZI_STRANI_MAX
 
 
@@ -864,10 +879,11 @@ def file_del_diff(diff: bytes) -> List[str]:
 
 
 # S-1 del secondo passaggio di M1 sulla #562: file che danno potere, o che cambiano cosa si esegue fuori dalla
-# gabbia, cioè tutto tranne note, report e test (V-2 della verifica esterna #564 su 4fdef3a0). Il confronto
-# ignora le maiuscole, come il disco del Mac.
+# gabbia, cioè tutto tranne note, report e test (V-2 della verifica esterna #564 su 4fdef3a0). E i report dove
+# stanno regole e decisioni: gli agenti li leggono per obbligo (R-1137G-1). Il confronto ignora le maiuscole,
+# come il disco del Mac.
 DELICATI = re.compile(
-    r"(?!(?:knowledge|reports|tests)/)[^/]+/|[^/]+\.py$"
+    r"(?!(?:knowledge|reports|tests)/)[^/]+/|[^/]+\.py$|reports/(?:[^/]+|crm/decisioni)\.md$"
     r"|(?:.*/)?(?:\.[^/]+|gas\.py|(?:claude|claude\.local|agents|gemini)\.md|gas_(?:identity|regole)\.md|requirements[^/]*|conftest\.py"
     r"|(?:pytest|tox)\.ini|setup\.(?:cfg|py)|pyproject\.toml"
     r"|[^/]*\.(?:sh|command|plist|pth))$", re.I)

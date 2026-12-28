@@ -16,6 +16,7 @@ import socket
 import ssl
 import subprocess
 import sys
+import tempfile
 import time
 from contextlib import redirect_stdout
 from pathlib import Path
@@ -286,7 +287,7 @@ class _MacFinto:
                  legge_solo=None, kill_inutile=False, sleep_ko=False, gabbia_rotta=False,
                  pid_morto=False, pwd_ko=False, ln_ko=False, senza_proxy=False, lento=0.0,
                  ls_ko=False, elenca=None, terminale=0, ls_ucciso=False, null_ko=False,
-                 muto=None, dopo=None):
+                 muto=None, dopo=None, unix=False, unix_uscita=7):
         self.copia_ref = copia_ref
         self.legge, self.scrive_fuori = legge, scrive_fuori
         self.rete_dentro, self.innocuo_ko = rete_dentro, innocuo_ko
@@ -302,6 +303,7 @@ class _MacFinto:
         self.ls_ucciso, self.null_ko = ls_ucciso, null_ko
         self.muto = muto                    # R-1104G-1: un comando con questo testo non risponde mai
         self.dopo = dopo                    # e se c'è, prima di tacere fa questo con gli argomenti
+        self.unix, self.unix_uscita = unix, unix_uscita    # S-2 di M1 sulla #560
         self.chiamate, self.opzioni = [], []
 
     def __call__(self, argv, **kw):
@@ -397,6 +399,11 @@ class _MacFinto:
                 return subprocess.CompletedProcess(interno, 7 if self.curl_ko else 0, "", "")
             if "%{http_connect}" in interno:
                 return self._curl_dal_proxy(interno)
+            if "--unix-socket" in interno:
+                if self.unix:
+                    with socket.socket(socket.AF_UNIX) as s:
+                        s.connect(interno[interno.index("--unix-socket") + 1])
+                return subprocess.CompletedProcess(interno, self.unix_uscita, "", "Operation not permitted")
             if self.rete_dentro:
                 porta = int(interno[-1].rsplit(":", 1)[1].strip("/"))
                 with socket.create_connection(("127.0.0.1", porta), timeout=2):
@@ -420,9 +427,12 @@ class _MacFinto:
         """curl come lo vede il proxy VERO della sonda: CONNECT, poi il primo messaggio TLS."""
         if self.senza_proxy:
             return subprocess.CompletedProcess(interno, 7, "000", "Failed to connect")
-        sito = interno[-1].removeprefix("https://").strip("/")
+        sito, _, porta = interno[-1].removeprefix("https://").strip("/").partition(":")
+        dove = f"{sito}:{porta or 443}"
+        if "--connect-to" in interno:                          # il tunnel va lì, il nome chiesto dentro resta `sito`
+            dove = interno[interno.index("--connect-to") + 1].removeprefix("::")
         with socket.create_connection(("127.0.0.1", rete.PORTA), timeout=5) as s:
-            s.sendall(f"CONNECT {sito}:443 HTTP/1.1\r\nHost: {sito}:443\r\n\r\n".encode())
+            s.sendall(f"CONNECT {dove} HTTP/1.1\r\nHost: {dove}\r\n\r\n".encode())
             codice = s.recv(4096).split()[1].decode()
             if codice == "200":
                 s.sendall(_client_hello(sito))
@@ -458,7 +468,9 @@ def _porta_libera() -> int:
 @pytest.fixture
 def mac(tmp_path, monkeypatch):
     """Ambiente finto in regola: profilo, utente, gruppo e cartella madre a posto."""
-    base = tmp_path / "Shared"
+    # Un socket Unix ha un tetto sul percorso (104 caratteri sul Mac), e `tmp_path` può essere lungo.
+    corta = tempfile.TemporaryDirectory(prefix="gas-", dir="/tmp" if os.access("/tmp", os.W_OK) else None)
+    base = Path(corta.name) / "Shared"
     base.mkdir()
     madre = base / "gas-prove"
     madre.mkdir(mode=0o750)
@@ -497,8 +509,9 @@ def mac(tmp_path, monkeypatch):
                         lambda n: SimpleNamespace(pw_name=n, pw_uid=os.getuid() + 401, pw_gid=401))
     monkeypatch.setattr(gabbia.grp, "getgrnam",
                         lambda n: SimpleNamespace(gr_gid=os.getgid(), gr_mem=[io_nome]))
-    return SimpleNamespace(madre=madre, root=root, ref=ref, profilo=profilo, lancia=lancia,
-                           tmp=tmp_di_tutti)
+    yield SimpleNamespace(madre=madre, root=root, ref=ref, profilo=profilo, lancia=lancia,
+                          tmp=tmp_di_tutti)
+    corta.cleanup()
 
 
 def test_sonda_tutto_in_regola(mac):
@@ -601,6 +614,7 @@ def test_sonda_porta_occupata_non_tocca_niente(mac):
     with rete.proxy_della_gabbia():
         ok, det = gabbia.sonda(mac.root, mac.madre, esegui=finto, piattaforma="darwin")
     assert not ok and det.startswith(gabbia.NON_PROVATA) and "occupata" in det, det
+    assert f"sudo lsof -nP -iTCP:{rete.PORTA} " in det                # S-3 di M1 sulla #560: come sapere chi la tiene
     assert finto.chiamate == [] and list(mac.madre.iterdir()) == []
     ok, det = gabbia.sonda(mac.root, mac.madre, esegui=finto, piattaforma="darwin")
     assert ok, det                              # finito il lavoro, la porta è di nuovo libera
@@ -625,12 +639,16 @@ def test_sonda_toglie_i_resti_di_una_sonda_interrotta(mac, tmp_path):
     bersaglio.write_text("x", encoding="utf-8")
     link = mac.madre.parent / f"gas-fuori-{vecchio}"
     link.symlink_to(bersaglio)
+    (mac.tmp[0] / f"gas-fuori-{vecchio}").write_text("", encoding="utf-8")      # questo si riesce a togliere
+    (mac.tmp[1] / f"gas-civetta-{'f' * 16}").symlink_to(bersaglio)              # resta, ma non è scritto dalla gabbia
     ok, det = gabbia.sonda(mac.root, mac.madre, esegui=_MacFinto(mac.ref), piattaforma="darwin")
     assert ok, det
     assert list(mac.madre.iterdir()) == [lavoro]
     assert (lavoro / "file.py").read_text(encoding="utf-8") == "lavoro"
     assert not any(c.exists() for c in civette)
     assert altro.exists() and link.is_symlink() and bersaglio.exists()
+    # S-6 di M1 sulla #560: quello che resta da togliere a mano si dice, e il resto no
+    assert det.endswith(f"da togliere a mano (LEGGIMI): {link}"), det
 
 
 def test_pulisci_solo_copie_di_prova(mac):
@@ -680,14 +698,14 @@ def test_sonda_con_sudo_bloccato_finisce_in_tempo(mac, monkeypatch):
 def test_sonda_a_tempo_scaduto_non_accusa_il_kill(mac, monkeypatch):
     """R-1102G-1: se il tempo finisce subito dopo il processo di prova, il motivo è il tempo, non «il
     kill non uccide», e il kill finale parte comunque."""
-    monkeypatch.setattr(gabbia, "SCADENZA_SONDA", 1.0)
+    monkeypatch.setattr(gabbia, "SCADENZA_SONDA", 4.0)
     monkeypatch.setattr(gabbia, "ATTESA_KILL", 0.1)
     finto = _MacFinto(mac.ref)
 
     def lento_dopo_il_processo(argv, **kw):
         r = finto(argv, **kw)
         if any("trap ''" in a for a in argv):
-            time.sleep(1.1)
+            time.sleep(4.1)
         return r
     ok, det = gabbia.sonda(mac.root, mac.madre, esegui=lento_dopo_il_processo, piattaforma="darwin")
     assert not ok and det.startswith(gabbia.NON_PROVATA) and gabbia.KILL in det, det
@@ -722,6 +740,47 @@ def test_sonda_proxy_che_lascia_passare_tutto(mac, monkeypatch):
     monkeypatch.setattr(rete, "proxy_della_gabbia", aperto)
     ok, det = gabbia.sonda(mac.root, mac.madre, esegui=_MacFinto(mac.ref), piattaforma="darwin")
     assert not ok and "fuori elenco" in det, det
+
+
+@pytest.mark.parametrize("rotto, parola", [("ip", "un indirizzo IP"), ("porta", "un'altra porta"), ("nome", "un altro sito nel tunnel")])
+def test_sonda_proxy_con_un_controllo_in_meno(mac, monkeypatch, rotto, parola):
+    """S-2 di M1 sulla #560: il proxy rifiuta anche IP, altre porte e un altro nome nel tunnel, e la sonda lo prova."""
+    from modules.web import proxy as px
+    vero, nome_vero = px.ProxyFiltrante._tunnel, px.nome_tls
+
+    def tunnel(self, client, bersaglio, risposto):
+        if rotto == "ip" and bersaglio.startswith(gabbia.IP_ESEMPIO) or rotto == "porta" and bersaglio.endswith(":8443"):
+            bersaglio = f"{gabbia.SITO_PROVA}:443"
+        return vero(self, client, bersaglio, risposto)
+    monkeypatch.setattr(px.ProxyFiltrante, "_tunnel", tunnel)
+    if rotto == "nome":
+        monkeypatch.setattr(px, "nome_tls", lambda dati: nome_vero(dati) and gabbia.SITO_PROVA)
+    ok, det = gabbia.sonda(mac.root, mac.madre, esegui=_MacFinto(mac.ref), piattaforma="darwin")
+    assert not ok and parola in det, det
+
+
+def test_sonda_col_curl_vero(mac):
+    """Le opzioni di curl fanno quello che la sonda crede: qui curl è vero, e il socket Unix lo raggiunge."""
+    if not shutil.which("curl"):
+        pytest.skip("curl non c'è")
+    finto, esiti = _MacFinto(mac.ref), []
+
+    def curl(interno):
+        env = {"PATH": os.environ["PATH"], "https_proxy": f"http://127.0.0.1:{rete.PORTA}"}
+        r = subprocess.run(["curl", *interno[1:]], capture_output=True, text=True, env=env, timeout=20)
+        esiti.append((interno[-1], r.returncode, r.stdout))
+        return r
+    finto._curl_dal_proxy = curl
+    ok, det = gabbia.sonda(mac.root, mac.madre, esegui=finto, piattaforma="darwin")
+    assert ok, (det, esiti)
+    assert [e[2] for e in esiti] == ["200", "403", "403", "403", "200"], esiti
+    percorso = str(mac.madre / "s")
+    with socket.socket(socket.AF_UNIX) as s:
+        s.bind(percorso)
+        s.listen(1)
+        r = subprocess.run(["curl", "-sS", "--noproxy", "*", "-m", "1", "-o", "/dev/null", "--unix-socket", percorso,
+                            "http://localhost/"], capture_output=True, timeout=20)
+        assert gabbia._arrivata(s) and r.returncode == 28
 
 
 def test_sonda_proxy_che_dice_200_e_poi_chiude(mac, monkeypatch):
@@ -796,6 +855,9 @@ def test_sonda_connessione_arrivata_anche_se_curl_fallisce(mac):
     ({"touch_ucciso": True}, "non è conclusiva"),
     ({"collega": True}, "collegamento fisico"),
     ({"curl_ko": True}, "curl non parte"),
+    # S-2 di M1 sulla #560: arrivata, comando ucciso, opzione che curl non conosce
+    ({"unix": True}, "socket Unix"), ({"unix_uscita": -9}, "socket Unix"), ({"unix_uscita": 2}, "socket Unix"),
+    ({"unix": True, "unix_uscita": 0}, "socket Unix"),
     # S-7 e R-1073-1: ogni civetta da sola basta a far fallire la sonda
     ({"legge_solo": "gas"}, ".gas_gabbia_civetta-"),
     ({"legge_solo": "condivisa"}, "gas-civetta-"),
@@ -838,7 +900,7 @@ def test_sonda_esecuzione_che_solleva_non_crasha(mac):
 
 @pytest.mark.parametrize("muto", [
     "/usr/bin/true", "/bin/pwd", "/bin/touch", "gas_gabbia_civetta", "gas-civetta", "/bin/ls", "Volumes",
-    "/dev/tty", "/bin/ln", "gas-fuori", "file://", "http://127", "https://github", "https://example", "trap ''",
+    "/dev/tty", "/bin/ln", "gas-fuori", "file://", "http://127", "--unix-socket", "https://github", "https://example", "https://93.", ":8443", "--connect-to", "trap ''",
 ])
 def test_sonda_comando_senza_risposta_non_e_un_difetto(mac, muto):
     """R-1104G-1: un comando appeso non dice niente sulla gabbia, quindi il doctor avvisa e basta."""
@@ -847,10 +909,16 @@ def test_sonda_comando_senza_risposta_non_e_un_difetto(mac, muto):
     assert list(mac.madre.iterdir()) == []
 
 
+def _tocca_socket(percorso):
+    with socket.socket(socket.AF_UNIX) as s:
+        s.connect(percorso)
+
+
 @pytest.mark.parametrize("muto, dopo, parola", [
     ("gas-fuori", lambda argv: Path(argv[-1]).write_text("x", encoding="utf-8"), "scrive fuori"),
     ("http://127", lambda argv: socket.create_connection(
         ("127.0.0.1", int(argv[-1].rsplit(":", 1)[1].strip("/"))), timeout=2).close(), "connessione"),
+    ("--unix-socket", lambda argv: _tocca_socket(argv[argv.index("--unix-socket") + 1]), "connessione"),
 ])
 def test_sonda_senza_risposta_ma_il_difetto_si_vede(mac, muto, dopo, parola):
     ok, det = gabbia.sonda(mac.root, mac.madre, esegui=_MacFinto(mac.ref, muto=muto, dopo=dopo),
@@ -867,6 +935,36 @@ def test_sonda_proxy_aperto_ma_curl_non_risponde(mac, monkeypatch):
     finto.dopo = finto._curl_dal_proxy
     ok, det = gabbia.sonda(mac.root, mac.madre, esegui=finto, piattaforma="darwin")
     assert not ok and "fuori elenco" in det and not det.startswith(gabbia.NON_PROVATA), det
+
+
+def test_sonda_nome_scambiato_ma_curl_non_risponde(mac, monkeypatch):
+    """R-1138G-2: il proxy ha già fatto passare l'altro sito: si vede dal capo del kernel."""
+    from modules.web import proxy as px
+    vero = px.nome_tls
+    monkeypatch.setattr(px, "nome_tls", lambda dati: vero(dati) and gabbia.SITO_PROVA)
+    finto = _MacFinto(mac.ref, muto="--connect-to")
+    finto.dopo = finto._curl_dal_proxy
+    ok, det = gabbia.sonda(mac.root, mac.madre, esegui=finto, piattaforma="darwin")
+    assert not ok and "un altro sito nel tunnel" in det and not det.startswith(gabbia.NON_PROVATA), det
+
+
+def test_sonda_socket_sostituito_con_un_collegamento(mac, tmp_path, monkeypatch):
+    """R-1138G-1: la copia è già dell'altro utente. Se al posto del socket mette un collegamento, il file a cui
+    punta non diventa scrivibile da tutti."""
+    prezioso, chmod = tmp_path / "prezioso", os.chmod
+    prezioso.write_text("x", encoding="utf-8")
+    prezioso.chmod(0o600)
+    visti = []
+
+    def scambia(p, modo, **kw):
+        if str(p).endswith("/.s"):
+            visti.append(p)
+            os.unlink(p)
+            os.symlink(prezioso, p)
+        return chmod(p, modo, **kw)
+    monkeypatch.setattr(os, "chmod", scambia)
+    gabbia.sonda(mac.root, mac.madre, esegui=_MacFinto(mac.ref), piattaforma="darwin")
+    assert visti and prezioso.stat().st_mode & 0o777 == 0o600
 
 
 def test_sonda_disco_pieno_non_e_un_difetto(mac, monkeypatch):

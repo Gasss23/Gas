@@ -9032,7 +9032,11 @@ def lavora_cmd(args: List[str]) -> int:
                 ok, motivo = invia_documento(dati, esito.diff.name, chi)
             except OSError as e:
                 ok, motivo = False, type(e).__name__
-            if ok and proposta.pronta() and not (esito.binari or esito.invisibili):
+            motivo_no = proposta.perche_no(dati) if ok and proposta.pronta() else ""
+            if motivo_no:                       # il comando sarebbe rifiutato di sicuro (V-3 del bot su 528b5656)
+                invia_notifica(f"Di queste modifiche non posso fare una pull request: {motivo_no}. Se servono, la "
+                               "prepara un agente, a mano.", solo=chi)
+            elif ok and proposta.pronta():
                 # Solo dopo che il file è arrivato: la PR è pubblica, prima va letto (R-1107G-3).
                 invia_notifica("Se le modifiche vanno bene, ne faccio una pull request: è pubblica, quindi leggi "
                                f"prima il file. Da sola non cambia Gas.\n/proponi_{esito.ident[2:]}_"

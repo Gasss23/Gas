@@ -31,7 +31,8 @@ porterebbe a un sito qualunque dello stesso fornitore. Un ClientHello cifrato (E
 Tetti, porta e attesa a tunnel aperto li decide chi lo crea; per la richiesta e per il primo
 messaggio TLS restano i 10 secondi di TIMEOUT_INATTIVITA. Limite dichiarato (review #1101-G): dopo il
 primo messaggio il traffico è cifrato, quindi il proxy non vede l'intestazione Host né un'altra
-trattativa TLS. Se il fornitore accetta un Host diverso dal nome TLS, quella strada resta aperta.
+trattativa TLS. Anche un ClientHello ripetuto su richiesta del sito (HelloRetryRequest) passa senza un
+altro controllo del nome (S-4 di M1 sulla #560): vale lo stesso limite. Se il fornitore accetta un Host diverso dal nome TLS, quella strada resta aperta.
 
 Limiti dichiarati (review #585): il proxy filtra le DESTINAZIONI, non i dati. Dentro un
 tunnel verso 443 passa qualunque cosa (anche un POST cifrato) verso un host pubblico. È

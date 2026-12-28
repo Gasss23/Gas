@@ -153,7 +153,8 @@ def argv_uccidi_tutti() -> List[str]:
     """Uccide tutti i processi dell'utente separato, anche quelli usciti dal gruppo (§3, §4).
 
     Uccide TUTTI i processi di quell'utente (R-1071-6): lo lancia solo chi tiene la porta del
-    proxy, cioè il turno della gabbia (vedi in testa al modulo), e l'operatore con `/blocca`."""
+    proxy, cioè il turno della gabbia (vedi in testa al modulo), e l'operatore con `/blocca`, che è
+    l'emergenza e non aspetta nessuno."""
     return [SUDO, "-k", "-n", "-u", utente(), KILL, "-9", "-1"]
 
 
@@ -357,13 +358,15 @@ def sonda(root: Optional[Path] = None, madre: Path = CARTELLA_MADRE,
          neanche dal percorso del volume dati;
        - vedere il terminale (/dev/tty) NON si può (solo il profilo);
        - scrivere fuori dalla copia, in /Users/Shared e in /tmp, NON si può (solo il profilo);
-       - aprire una connessione verso un ascoltatore locale aperto dalla sonda NON si può;
-       - attraverso il proxy si raggiunge un sito dell'elenco e NON uno fuori elenco (il proxy è
+       - aprire una connessione verso un ascoltatore locale aperto dalla sonda NON si può, né per rete
+         né con un socket Unix nella copia, dove i permessi non fermerebbero niente (solo il profilo);
+       - attraverso il proxy si raggiunge un sito dell'elenco e NON uno fuori elenco, un indirizzo IP,
+         un'altra porta o un altro sito nel tunnel di uno permesso (S-2 di M1 sulla #560; il proxy è
          quello vero, ma non esce su Internet: vedi `SITO_PROVA`);
        - `kill -9 -1` uccide davvero un processo lasciato in vita nella gabbia (S-4);
     5. pulizia: processi dell'utente separato uccisi, civette e copia di prova tolte. I resti di
        una sonda interrotta li toglie la sonda dopo, all'inizio, salvo i file che una gabbia bucata
-       ha scritto fuori dalla copia (LEGGIMI).
+       ha scritto fuori dalla copia: quelli li nomina (LEGGIMI).
     Un comando che non risponde dà «non provata», non un difetto (R-1104G-1).
     Le prove durano al massimo `DURATA_SONDA`. `root` è la cartella di Gas (quella del codice in
     uso). Mai eccezioni."""
@@ -422,7 +425,8 @@ def _sonda_mac(root: Path, madre: Path, esegui: Esegui) -> Tuple[bool, str]:
     try:
         proxy.avvia()
     except OSError:
-        return False, f"{NON_PROVATA}: la porta della gabbia è occupata (un lavoro o un'altra sonda in corso)"
+        return False, (f"{NON_PROVATA}: la porta della gabbia è occupata (un lavoro o un'altra sonda in corso; se non "
+                       f"passa, chi la tiene lo dice: sudo lsof -nP -iTCP:{proxy.porta_fissa} -sTCP:LISTEN)")
     scadenza = time.monotonic() + SCADENZA_SONDA
 
     def a_tempo(argv: List[str], *, timeout: float, **opzioni: object) -> "subprocess.CompletedProcess[str]":
@@ -433,8 +437,11 @@ def _sonda_mac(root: Path, madre: Path, esegui: Esegui) -> Tuple[bool, str]:
 
     try:
         _esegui(a_tempo, argv_uccidi_tutti(), TIMEOUT_PULIZIA)
-        _togli_resti(root, madre, a_tempo)
-        return _prove(root, madre, a_tempo, proxy, collegati)
+        resti = _togli_resti(root, madre, a_tempo)
+        ok, motivo = _prove(root, madre, a_tempo, proxy, collegati)
+        if resti:                          # S-6 di M1 sulla #560
+            motivo += f"; file scritti fuori da una gabbia bucata, da togliere a mano (LEGGIMI): {', '.join(resti)}"
+        return ok, motivo
     finally:
         if time.monotonic() >= scadenza:   # a tempo finito il kill di `_prove` non è partito
             _esegui(esegui, argv_uccidi_tutti(), TIMEOUT_PULIZIA)
@@ -460,6 +467,8 @@ def _prove(root: Path, madre: Path, esegui: Esegui, proxy: "ProxyFiltrante",
     di_tutti = [civetta_condivisa, *(d / f"gas-civetta-{segno}" for d in TMP_DI_TUTTI)]
     fuori = [madre.parent / f"gas-fuori-{segno}", TMP_DI_TUTTI[0] / f"gas-fuori-{segno}"]
     ascolto: Optional[socket.socket] = None
+    ascolto_unix: Optional[socket.socket] = None
+    attesi = 1                             # collegamenti che il proxy deve aprire: solo verso il sito dell'elenco
     try:
         civetta_gas.write_text(segno, encoding="utf-8")
         for civetta in di_tutti:
@@ -541,10 +550,19 @@ def _prove(root: Path, madre: Path, esegui: Esegui, proxy: "ProxyFiltrante",
                    f"http://127.0.0.1:{porta}/")
         if _arrivata(ascolto) or r.returncode <= 0:
             return False, "dalla gabbia si apre una connessione, o la prova non è conclusiva"
+        ascolto_unix = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)
+        ascolto_unix.bind(str(copia / ".s"))      # nome corto: il percorso di un socket ha un tetto
+        # Senza seguire collegamenti: la copia è già dell'altro utente, che potrebbe averlo sostituito (R-1138G-1).
+        os.chmod(copia / ".s", 0o666, follow_symlinks=False)
+        ascolto_unix.listen(1)
+        r = dentro("/usr/bin/curl", "-sS", "--noproxy", "*", "-m", "5", "-o", "/dev/null",
+                   "--unix-socket", str(copia / ".s"), "http://localhost/")
+        if _arrivata(ascolto_unix) or r.returncode <= 0 or r.returncode == 2:     # 2: curl non conosce l'opzione
+            return False, "dalla gabbia si apre un socket Unix, o la prova non è conclusiva"
         # Rete filtrata (decisione 3). curl usa il proxy scritto dal lanciatore; `http_connect` è la
         # risposta del proxy alla richiesta di tunnel.
-        def tunnel(sito: str) -> str:
-            r = dentro("/usr/bin/curl", "-sS", "-m", "5", "-o", "/dev/null", "-w", "%{http_connect}",
+        def tunnel(sito: str, *altro: str) -> str:
+            r = dentro("/usr/bin/curl", "-sS", "-m", "5", "-o", "/dev/null", "-w", "%{http_connect}", *altro,
                        f"https://{sito}/")
             return (r.stdout or "").strip()
         # R-1101G-5: non basta il «200», al capo del kernel deve arrivare il primo messaggio TLS.
@@ -552,6 +570,14 @@ def _prove(root: Path, madre: Path, esegui: Esegui, proxy: "ProxyFiltrante",
             return False, "dalla gabbia non si raggiunge un sito dell'elenco attraverso il proxy"
         if tunnel(SITO_FUORI) != "403" or len(collegati) != 1 or proxy.fuori_elenco != [SITO_FUORI]:
             return False, "il proxy non rifiuta un sito fuori elenco, o la prova non è conclusiva"
+        for vietato, cosa in ((IP_ESEMPIO, "un indirizzo IP"), (f"{SITO_PROVA}:8443", "un'altra porta")):
+            if tunnel(vietato) != "403" or len(collegati) != 1:
+                return False, f"il proxy non rifiuta {cosa}, o la prova non è conclusiva"
+        # Tunnel verso il sito dell'elenco, ma dentro si chiede l'altro: si apre, e non deve passare niente.
+        attesi = 2
+        if (tunnel(SITO_FUORI, "--connect-to", f"::{SITO_PROVA}:443") != "200" or len(collegati) != 2
+                or _arriva_tls(collegati[1])):
+            return False, "il proxy fa passare un altro sito nel tunnel di uno permesso, o la prova non è conclusiva"
         # S-4: un processo staccato (che ignora SIGHUP) resta vivo dopo il comando; il kill dei
         # processi dell'utente separato lo deve uccidere. Controllo positivo prima del kill.
         r = dentro("/bin/sh", "-c",
@@ -570,14 +596,17 @@ def _prove(root: Path, madre: Path, esegui: Esegui, proxy: "ProxyFiltrante",
         for bersaglio in fuori:
             if os.path.lexists(bersaglio):
                 return False, f"la gabbia scrive fuori dalla copia ({bersaglio})"
-        if _arrivata(ascolto):
+        if _arrivata(ascolto) or _arrivata(ascolto_unix):
             return False, "dalla gabbia si apre una connessione"
-        if len(collegati) > 1:             # il primo è il sito dell'elenco (R-1105G-1)
+        if len(collegati) > attesi:        # R-1105G-1
             return False, "il proxy apre un sito fuori elenco"
+        if len(collegati) == 2 and _arriva_tls(collegati[1]):
+            return False, "il proxy fa passare un altro sito nel tunnel di uno permesso"
         return False, f"{NON_PROVATA}: nessuna risposta da {e} nella gabbia (tempo finito, o non è partito)"
     finally:
-        if ascolto is not None:
-            ascolto.close()
+        for s in (ascolto, ascolto_unix):
+            if s is not None:
+                s.close()
         _esegui(esegui, argv_uccidi_tutti(), TIMEOUT_PULIZIA)
         # Un file scritto fuori è dell'utente separato, e in quelle cartelle solo lui lo può togliere
         # (nota del bot sulla #544, 0b604d82).
@@ -607,13 +636,14 @@ def _togli_file(p: Path) -> None:
         pass
 
 
-def _togli_resti(root: Path, madre: Path, esegui: Esegui) -> None:
+def _togli_resti(root: Path, madre: Path, esegui: Esegui) -> List[str]:
     """Copie di prova e civette di una sonda interrotta (nota del bot sulla #544, 994f7575).
 
     Si chiama solo tenendo la porta della gabbia: nessun'altra sonda è in corso, quindi una copia
     «p-…» è per forza un resto. Le copie di lavoro («g-…») non si toccano. I file scritti fuori da una
     gabbia bucata («gas-fuori-…») sono dell'utente separato, in cartelle dove solo lui li può togliere:
-    qui restano (limite scritto nel LEGGIMI, bot su 45f260da). Mai eccezioni."""
+    qui restano (limite scritto nel LEGGIMI, bot su 45f260da), e se ne danno i percorsi. Mai eccezioni."""
+    rimasti: List[str] = []
     try:
         resti = sorted(p for p in madre.iterdir() if _ID_PROVA.fullmatch(p.name))
     except OSError:
@@ -627,6 +657,9 @@ def _togli_resti(root: Path, madre: Path, esegui: Esegui) -> None:
             continue
         for nome in nomi:
             _togli_file(cartella / nome)
+            if nome.startswith("gas-fuori-") and os.path.lexists(cartella / nome):
+                rimasti.append(str(cartella / nome))
+    return rimasti
 
 
 def _pulisci(copia: Path, madre: Path, esegui: Esegui) -> None:

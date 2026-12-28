@@ -14,7 +14,7 @@ Come nasce la PR (`proponi`):
 1. si rilegge il diff salvato: dev'essere quello dell'impronta mandata all'operatore (§5, regola 4), che è
    scritta nel comando: chi cambia i file dopo non cambia quello che l'operatore ha approvato (S-2 di M1);
 2. si rifiuta quello che l'operatore non può aver letto (file binari, caratteri invisibili: R-1130G-1) e
-   quello che agisce appena si scarica il ramo (`agisce_da_solo`), e si cercano i segreti, anche nelle
+   quello che agisce appena si scarica il ramo (`perche_no`), e si cercano i segreti, anche nelle
    codifiche più comuni;
 3. il diff viene dalla gabbia, quindi non si estrae niente: un repo nudo usa-e-getta, con gli oggetti
    di `~/Gas` in prestito, lo applica solo all'indice. Nessun file, collegamento, hook o filtro;
@@ -61,9 +61,10 @@ NOTE_MAX = 100                       # file da guardare elencati nella PR
 # S-1 (MEDIA) del secondo passaggio di M1 sulla #564. Un agente riprenderà la PR in un suo ramo: i file nascosti
 # (hook e permessi di `.claude`, `.github`, `.gitattributes`…), le istruzioni che un agente legge da solo e i
 # collegamenti che portano fuori agirebbero già al checkout, prima di ogni review.
-# Lo script è l'unico che un hook lancia da solo.
+# I file sciolti in `scripts/` sono la catena di controllo: li lanciano gli hook, o l'agente per regola mentre
+# riprende la PR, anche prima della review (V-1 del bot su 528b5656).
 NON_PROPONIBILI = re.compile(r"(?:.*/)?(?:\..*|(?:claude|claude\.local|agents|gemini)\.md)$"
-                             r"|scripts/hash_diff_staged\.sh$", re.I)
+                             r"|scripts/[^/]+$", re.I)
 # Nella cartella principale niente di nuovo che Python possa caricare: è la prima in cui cerca (R-1136G-1).
 IN_RADICE = re.compile(r"(?:brains|clients|knowledge|modules|reports|scripts|tests|tools)/|gas\.py$"
                        r"|[^/]+\.(?:md|txt)$", re.I)
@@ -192,6 +193,17 @@ def _commit(root: Path, cartella: Path, scheda: Dict[str, Any], diff: bytes, tit
     return _git(cartella, "hash-object", "-t", "commit", "-w", "--stdin", ingresso=oggetto.encode()).decode().strip()
 
 
+def perche_no(diff: bytes) -> str:
+    """Perché queste modifiche non si possono proporre, guardando solo i file; "" se si può."""
+    if re.search(rb"^GIT binary patch$", diff, re.M) or lavoro.ha_invisibili(diff):
+        return "ci sono file binari, caratteri invisibili o spazi strani, che nessuno può leggere"
+    if any(agisce_da_solo(f) for f in lavoro.file_del_diff(diff)) or any(
+            "collegamento" in n or "altro repo" in n for n in lavoro.note_del_diff(diff).values()):
+        return ("ci sono file nascosti, istruzioni per gli agenti, collegamenti, script della catena di controllo "
+                "o moduli che prendono il posto di altri: agiscono appena si scarica il ramo")
+    return ""
+
+
 def agisce_da_solo(nome: str) -> bool:
     """Un file che verrebbe letto o eseguito appena scaricato il ramo, prima di ogni review."""
     return bool(NON_PROPONIBILI.match(nome)) or not IN_RADICE.match(nome) or lavoro.prende_il_posto(nome)
@@ -234,14 +246,8 @@ def proponi(root: Path, ident: str, impronta: str, token: Path = TOKEN,
         if segreto is None:
             return False, f"PR non aperta: {motivo}."
         scheda, diff = _leggi(Path(root).resolve(), ident, impronta)
-        if re.search(rb"^GIT binary patch$", diff, re.M) or lavoro.ha_invisibili(diff):
-            return False, ("PR non aperta: ci sono file binari, caratteri invisibili o spazi strani, che nessuno può "
-                           "leggere. La prepara un agente, a mano.")
-        file, note = lavoro.file_del_diff(diff), lavoro.note_del_diff(diff)
-        if any(agisce_da_solo(f) for f in file) or any("collegamento" in n or "altro repo" in n for n in note.values()):
-            return False, ("PR non aperta: ci sono file nascosti, istruzioni per gli agenti, collegamenti o moduli che "
-                           "prendono il posto di altri: agiscono appena si scarica il ramo. La prepara un agente, "
-                           "a mano.")
+        if motivo := perche_no(diff):
+            return False, f"PR non aperta: {motivo}. La prepara un agente, a mano."
         claude, motivo = lavoro.leggi_token(token_claude)
         if claude is None and os.path.lexists(token_claude):     # c'è ma non si legge: non lo si può cercare
             return False, f"PR non aperta: {motivo}."
@@ -255,6 +261,7 @@ def proponi(root: Path, ident: str, impronta: str, token: Path = TOKEN,
         _, confronto, _ = _http("GET", f"/repos/{REPO}/compare/{scheda['commit']}...{RAMO_BASE}?per_page=1", segreto)
         if not isinstance(confronto, dict) or confronto.get("status") not in ("ahead", "identical"):
             return False, f"PR non aperta: il codice da cui era partito il lavoro non è in {RAMO_BASE} su {REPO}."
+        file, note = lavoro.file_del_diff(diff), lavoro.note_del_diff(diff)
         nomi = [f.rsplit("/", 1)[-1] for f in file[:FILE_NEL_TITOLO]]
         titolo = ("Gas: " + _nome(", ".join(nomi) + (" e altri" if len(file) > len(nomi) else "")))[:TITOLO_MAX]
         with tempfile.TemporaryDirectory(prefix="gas-pr-") as t:

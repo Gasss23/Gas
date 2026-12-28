@@ -147,7 +147,7 @@ def test_quello_che_agisce_al_checkout_non_si_propone(gh, cambia):
     ("gas.py", False), ("README.md", False), ("requirements.txt", False), ("modules/crm/json_utile.py", False),
     ("reports/json/dati.md", False), ("tests/test_json.py", False), ("scripts/gabbia/lancia.sh", False),
     ("altro.py", True), ("pytest.ini", True), ("nuova/a.txt", True), ("modules/crm/json.py", True), ("scripts/Email/__init__.py", True),
-    ("scripts/hash_diff_staged.sh", True), ("x/gas.py", True), ("modules/x/.env", True), ("reports/claude.md", True),
+    ("scripts/hash_diff_staged.sh", True), ("scripts/segna_review_ok.sh", True), ("scripts/nuovo.txt", True), ("x/gas.py", True), ("modules/x/.env", True), ("reports/claude.md", True),
 ])
 def test_file_che_agiscono_da_soli(nome, si):
     assert proposta.agisce_da_solo(nome) is si
@@ -160,7 +160,7 @@ def test_quello_che_gli_hook_lanciano_e_i_file_di_oggi():
     lanciati = set(re.findall(r"(?:\.\./\.\./|CLAUDE_PROJECT_DIR\}?/)(scripts/[\w./-]+)", hook))
     assert "scripts/hash_diff_staged.sh" in lanciati and all(map(proposta.agisce_da_solo, lanciati)), lanciati
     file = [*repo.glob("*.py"), *(f for d in ("brains", "clients", "modules", "scripts", "tests", "tools")
-                                  for f in (repo / d).rglob("*.py"))]
+                                  for f in (repo / d).rglob("*.py") if f.parent != repo / "scripts")]
     assert len(file) > 50 and [f for f in file if proposta.agisce_da_solo(f.relative_to(repo).as_posix())] == []
 
 
@@ -495,8 +495,10 @@ IMP = "fedcba9876543210"
 
 @pytest.mark.parametrize("testo, atteso", [
     (f"/proponi_{ID[2:]}_{IMP}", (ID, IMP)), (f"/PROPONI_{ID[2:].upper()}_{IMP.upper()}", (ID, IMP)), ("/proponi", ("", "")),
-    (f"/proponi_{ID[2:]}", None), (f"/proponi_{ID[2:]}_{IMP[:12]}", None), ("/proponi tutto", None), ("/proponi_1", None),
-    ("proponi", None), ("dimmi /proponi", None), (None, None), (f"/proponi_{ID[2:]}_{IMP} e poi", None),
+    # quasi giusto: risponde con l'uso, invece di finire al modello (V-3 della verifica esterna #564 su 528b5656)
+    (f"/proponi_{ID[2:]}", ("", "")), (f"/proponi_{ID[2:]}_{IMP[:12]}", ("", "")), ("/proponi tutto", ("", "")), ("/proponi_1", ("", "")),
+    (f"/proponi {ID}", ("", "")), (f"/proponi_{ID[2:]}_{IMP} e poi", ("", "")), ("/proponi\nora", ("", "")),
+    ("proponi", None), ("dimmi /proponi", None), (None, None), ("/proponimi", None), ("/proponi.py", None), ("/proponi_1.py", None),
 ])
 def test_comando_proponi(testo, atteso):
     from modules.telegram import bot
@@ -508,6 +510,7 @@ def test_comando_per_un_altro_bot(monkeypatch):
     monkeypatch.setattr(bot, "_BOT_USERNAME", "GasBot")
     assert bot.comando_proponi(f"/proponi_{ID[2:]}_{IMP}@gasbot") == (ID, IMP)
     assert bot.comando_proponi(f"/proponi_{ID[2:]}_{IMP}@altro") is None
+    assert bot.comando_proponi("/proponi@altro g-1") is None and bot.comando_proponi("/proponi@gasbot g-1") == ("", "")
 
 
 @pytest.mark.parametrize("extra, parte", [
@@ -525,16 +528,24 @@ def test_proponi_da_telegram_solo_dell_operatore(tmp_path, monkeypatch, extra, p
     assert detti == [(7, "PR aperta" if parte else bot._COMANDO_SOLO_TUO)]
 
 
-@pytest.mark.parametrize("arriva, token, extra, invito", [
-    (True, True, {}, True), (True, False, {}, False), (False, True, {}, False), (True, True, {"binari": 1}, False),
-    (True, True, {"invisibili": True}, False)])
-def test_la_pr_si_propone_solo_dopo_il_file(tmp_path, monkeypatch, arriva, token, extra, invito):
-    """Mai prima che l'operatore abbia in mano le modifiche da leggere (R-1107G-3), né senza il token."""
+BENE = b"diff --git a/reports/a.md b/reports/a.md\n"
+
+
+@pytest.mark.parametrize("arriva, token, dati, invito, perche", [
+    (True, True, BENE, True, ""), (True, False, BENE, False, ""), (False, True, BENE, False, ""),
+    (True, True, BENE + b"GIT binary patch\n", False, "binari"), (True, True, BENE + "+x\u202ey\n".encode(), False, "invisibili"),
+    (True, True, b"diff --git a/.claude/x b/.claude/x\n", False, "appena si scarica"),
+    (True, True, BENE + b"new file mode 120000\n", False, "appena si scarica"),
+    (True, False, b"diff --git a/.claude/x b/.claude/x\n", False, ""), (False, True, b"diff --git a/.claude/x b/.claude/x\n", False, ""),
+])
+def test_la_pr_si_propone_solo_dopo_il_file(tmp_path, monkeypatch, arriva, token, dati, invito, perche):
+    """Mai prima che l'operatore abbia in mano le modifiche da leggere (R-1107G-3), né senza il token. E se il
+    comando sarebbe rifiutato, al suo posto c'è il perché (V-3 del bot su 528b5656)."""
     import gas
     from modules.telegram import bot
     diff = tmp_path / f"{ID}.diff"
-    diff.write_bytes(b"diff --git a/a b/a\n")
-    esito = lavoro.Esito(True, "finito", ID, "fatto", 0.0, diff, hashlib.sha256(diff.read_bytes()).hexdigest(), ["a"], **extra)
+    diff.write_bytes(dati)
+    esito = lavoro.Esito(True, "finito", ID, "fatto", 0.0, diff, hashlib.sha256(dati).hexdigest(), ["a"])
     monkeypatch.setattr(lavoro, "esegui", lambda *a, **k: esito)
     monkeypatch.setattr(proposta, "pronta", lambda: token)
     detti = []
@@ -545,6 +556,8 @@ def test_la_pr_si_propone_solo_dopo_il_file(tmp_path, monkeypatch, arriva, token
     assert gas.lavora_cmd(["--ingresso"]) == 0
     inviti = [i for i, (testo, _) in enumerate(detti) if "/proponi_" + ID[2:] in testo]
     assert bool(inviti) is invito and all(chi == 7 for _, chi in detti)
+    assert [t for t, _ in detti if "non posso fare una pull request" in t] == ([detti[-1][0]] if perche else [])
+    assert perche in detti[-1][0]
     if invito:
         assert inviti == [len(detti) - 1] and detti[-2][0] == "FILE" and "pubblica" in detti[-1][0]
         # il comando scritto è quello che funziona, ed è legato a queste modifiche
