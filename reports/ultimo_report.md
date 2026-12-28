@@ -1,12 +1,12 @@
-# Ultimo report — 2026-12-27 — «resa dei testi» del CRM e #558 mergiata (chat CRM)
+# Ultimo report — 2026-12-27/28 — «resa dei testi» del CRM, #558 mergiata, prova dell'invio sul Mac (chat CRM)
 
 ## DECISIONI UMANE RICHIESTE
 
-1. **Merge di questa PR** (resa dei testi): dopo il viaggio dell'operatore («il resto lo facciamo domani», 27-12).
-2. **Prova sul numero dell'operatore** (`invio-prova` a invio spento: apre WhatsApp sul Mac col testo, non manda niente): quando l'operatore è al Mac.
-3. **Dati per il CRM** (servizi; clienti col telefono, servizio, capitale e risultato del mese): il CRM del Mac è vuoto.
-4. **Confronto alla pari dei testi sì o no**: oggi ogni testo va a un gruppo diverso di clienti (il testo 3 a chi non ha «no» recenti, gli altri a chi ne ha), quindi la resa non dice quale testo è migliore; per saperlo servirebbe mandare testi diversi a clienti simili, scelti a caso.
-5. **Controllo dell'esperto** sulla frase del testo 3, **backup delle chat di WhatsApp**, **`--attendi` sì o no**, **idea 2** (lista preparata da sola con avviso su Telegram) sì o no, **cifre CPA** di Equiti e TMGM.
+1. **Merge di questa PR**: «mergia se verde» dell'operatore del 28-12 (lo fa la chat CRM coi controlli verdi).
+2. **Permesso Accessibilità** sul Mac all'app «Claude» e uno sguardo a WhatsApp sul Mac (il testo di prova deve comparire una volta sola): la prova a invio spento è fatta, il permesso manca.
+3. **Dati per il CRM** (servizi; clienti col telefono, servizio, capitale e risultato del mese): il CRM del Mac è vuoto; l'operatore li manda quando sono pronti.
+4. **Confronto alla pari dei testi**: sì dell'operatore (decisione 45); da scegliere quali testi (proposta: testo 3 contro testo 1, metà e metà, al primo messaggio).
+5. **`--attendi`** e **idea 2** (lista preparata da sola con avviso su Telegram): spiegate di nuovo il 28-12, sì o no dell'operatore. Controllo dell'esperto sulla frase del testo 3 e backup di WhatsApp: l'operatore li fa («si va bene»). Cifre CPA di Equiti e TMGM: quando le ha.
 
 ## Esito
 
@@ -18,6 +18,10 @@
 - **Bot e verifica esterna sulla #563 su 023abe3d** (bot NON approvata, pullrequestreview-6518747980; verifica APPROVATO CON RISERVE, https://github.com/Gasss23/Gas/pull/563#issuecomment-8110122537): V-1 MEDIA di entrambi (i testi vanno a gruppi diversi per costruzione: il livello, e quindi il testo, dipende dai «no» e dai silenzi recenti): avviso nell'uscita, nei nomi dei testi, nella guida e nella decisione 44; V-2 BASSA del bot (percentuale secca a 10 esiti): «N sì su M» e «ancora molto incerta» sotto 30 esiti; V-2 BASSA della verifica (messaggi segnati inviati ma forse non partiti): «segnati come inviati» coi due casi; V-3 COSMETICA (superati sempre zero): detto nella docstring; V-4 COSMETICA (modello NULL): etichetta che nomina anche le proposte nate prima della colonna; V-5 COSMETICA (numero #563 nello stato): messo. Frasi «quale testo fa dire sì più spesso» tolte da guida, aiuto del comando e test (R-1107CRM-1). Review #1107-CRM e #1108-CRM: `FATTA`.
 
 - **Secondo giro su 66fce0ae** (bot APPROVATA con riserve, pullrequestreview-6518853007; verifica esterna APPROVATO CON RISERVE, https://github.com/Gasss23/Gas/pull/563#issuecomment-8110659088; nessuna ALTA o MEDIA): V-1 BASSA («sono partiti» in guida e decisione 44): corretta; COSMETICHE («1 superati», «30 punti» esagerato vicino ai 29 esiti, «7 test», R-1108CRM-1 non citata, mutanti vivi) tracciate nello stato: `FATTA`.
+
+- **Main (db9f6b12, con #560 e #559) unito nel ramo il 28-12**: conflitti solo nei report (regola 3), codice di main invariato; review di merge #1109-CRM APPROVATO CON RISERVE (R-1109CRM-1/2 BASSE e R-1109CRM-3 COSMETICA, solo stato: Mac a db9f6b12 con la gabbia installata da M1, #564 e #565 tra le aperte, #561/#562 non più in bozza, riga #558 superata): corrette nel fine-task: `FATTA`.
+- **Prova dell'invio sul Mac** (28-12, «vai manda prova»): `invio-prova` a invio spento due volte sul numero dell'operatore e una su un numero finto: WhatsApp aperto col testo, Invio non premuto, nessun messaggio partito; permesso Accessibilità mancante: `FATTA`.
+- **Decisione 45** (confronto alla pari dei testi: sì) scritta in `reports/crm/decisioni.md`: `FATTA`.
 
 ## Test
 

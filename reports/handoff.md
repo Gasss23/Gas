@@ -1,16 +1,16 @@
 # HANDOFF — Dossier di fine sessione
 
-**Sessione:** 2026-12-26/27 — «resa dei testi» del CRM (decisione 44) e #558 mergiata (chat CRM)
+**Sessione:** 2026-12-26/28 — «resa dei testi» del CRM (decisione 44), #558 mergiata, main unito, prova dell'invio sul Mac (chat CRM)
 
 ---
 
 ## §0 DECISIONI UMANE RICHIESTE
 
-1. **Merge di questa PR**: dopo il viaggio dell'operatore («il resto lo facciamo domani», 27-12).
-2. **Prova sul numero dell'operatore** (`invio-prova` a invio spento) quando è al Mac.
-3. **Dati per il CRM** (il CRM del Mac è vuoto): servizi e clienti col consenso.
-4. **Confronto alla pari dei testi sì o no** (oggi ogni testo va a un gruppo diverso di clienti: la resa non dice quale testo è migliore).
-5. **Controllo dell'esperto** sulla frase del testo 3, **backup di WhatsApp**, **`--attendi`**, **idea 2** (lista preparata da sola con avviso su Telegram), **cifre CPA**.
+1. **Merge di questa PR**: «mergia se verde» dell'operatore del 28-12 (lo fa la chat CRM coi controlli verdi).
+2. **Permesso Accessibilità** sul Mac all'app «Claude» e uno sguardo a WhatsApp sul Mac (testo di prova una volta sola): la prova a invio spento è fatta.
+3. **Dati per il CRM** (il CRM del Mac è vuoto): servizi e clienti col consenso, quando l'operatore li ha pronti.
+4. **Confronto alla pari dei testi**: sì (decisione 45); da scegliere quali testi (proposta: testo 3 contro testo 1, metà e metà, al primo messaggio).
+5. **`--attendi`** e **idea 2** (lista preparata da sola con avviso su Telegram): spiegate di nuovo il 28-12, sì o no dell'operatore; **cifre CPA** quando le ha.
 
 ---
 
@@ -20,6 +20,8 @@
 - **Fetta 2 — #558 mergiata** (8d0f7764, «mergia se verde» dell'operatore, dopo tre merge di main nel ramo con review #1104-#1106-CRM): `FATTA`.
 - **Fetta 3 — Note del bot sulla #558 su cbe3b873**: V-1 BASSA (prossimo passo 8 «non ancora data») e V-2 COSMETICA (date) corrette nello stato: `FATTA`.
 - **Fetta 5 — Secondo giro su 66fce0ae** (bot APPROVATA con riserve, verifica esterna APPROVATO CON RISERVE, nessuna ALTA o MEDIA): V-1 BASSA («sono partiti» in guida e decisione 44) corretta; COSMETICHE tracciate: `FATTA`.
+- **Fetta 6 — Main (db9f6b12, con #560 e #559) unito nel ramo** (28-12): conflitti solo nei report (regola 3), codice di main invariato, review di merge #1109-CRM; le sue riserve (solo stato) corrette nel fine-task: `FATTA`.
+- **Fetta 7 — Prova dell'invio sul Mac** (28-12, «vai manda prova»): `invio-prova` a invio spento, WhatsApp aperto col testo, Invio non premuto, nessun messaggio partito; permesso Accessibilità mancante: `FATTA`.
 - **Fetta 4 — Bot e verifica esterna sulla #563 su 023abe3d**: V-1 MEDIA (testi a gruppi diversi), V-2 BASSE (soglia; messaggi segnati inviati), V-3…V-5 COSMETICHE: corrette, review #1107-CRM e #1108-CRM: `FATTA`.
 
 ---
@@ -27,24 +29,26 @@
 ## §2 GIT DIFF --STAT (sessione)
 
 ```
- .claude/agents/memoria_revisore.md |  11 ++++++++
- modules/crm/__main__.py            |   9 ++++++
- modules/crm/resa.py                | 147 +++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
- reports/bacheca.md                 |   1 +
- reports/crm/decisioni.md           |   2 +-
+ .claude/agents/memoria_revisore.md |  13 ++++++++++
+ modules/crm/__main__.py            |   9 +++++++
+ modules/crm/resa.py                | 147 +++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+ reports/bacheca.md                 |   2 ++
+ reports/crm/decisioni.md           |   4 ++--
  reports/crm/guida.md               |   1 +
- reports/diff_sessione.md           |  19 +++++++------
+ reports/diff_sessione.md           |  27 ++++++++++-----------
  reports/handoff.md                 | n/d
- reports/stato_progetto.md          |   9 +++---
- reports/ultimo_report.md           |  43 ++++++++++++++---------------
- tests/test_unit_crm.py             | 118 ++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+ reports/stato_progetto.md          |  73 +++++++++++++++++++++++++++++++--------------------------
+ reports/ultimo_report.md           |  85 ++++++++++++++++++++++++++----------------------------------------
+ tests/test_unit_crm.py             | 118 +++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
 ```
 
-NB: regola «n/d» — il conteggio di `reports/handoff.md` non è misurabile al momento della scrittura; riga di totale tolta. Base: 8d0f7764 (main dopo il merge della #558).
+NB: regola «n/d» — il conteggio di `reports/handoff.md` non è misurabile al momento della scrittura; riga di totale tolta. Base: db9f6b12 (main dopo il merge della #559; la #563 era partita da 8d0f7764, main unito il 28-12 col commit di merge del §3).
 
 ## §3 GIT LOG --ONELINE (sessione)
 
 ```
+a0bd98ce chore(revisore): memoria review #1109 — APPROVATO CON RISERVE
+888e8f51 Merge di origin/main (db9f6b12: #560 gabbia del Mac fetta 2b, #559 regola del secondo passaggio) nel ramo della #563
 f7b91162 chore(revisore): memoria review #1108 — APPROVATO CON RISERVE
 6f215b95 fix(crm): resa dei testi — i testi vanno a gruppi diversi, «N sì su M», messaggi «segnati» come inviati
 ae7b8a7d chore(revisore): memoria review #1107 — APPROVATO CON RISERVE
@@ -53,7 +57,7 @@ f8df0142 chore(revisore): memorie delle review #1101-#1103-CRM (resa dei testi),
 daafca88 feat(crm): resa dei testi — quale testo fa dire «sì» più spesso (decisione 44)
 ```
 
-NB: i commit di fine-task non compaiono: 023abe3d e 66fce0ae (prima e seconda testa della #563) e quello che contiene questo file, per costruzione. La resa è stata scritta e revisionata il 26-12 su un ramo locale (base bf5f000b, testa della #558 di allora) e portata qui dopo il merge della #558: il commit del codice ha lo stesso diff staged revisionato in #1103-CRM (sha256 2bcfaa7f…, identico byte per byte perché main non ha toccato quei file); le righe di memoria delle tre review sono riportate in un commit a parte, in ordine di numero. Il titolo di daafca88 («quale testo fa dire sì più spesso») è superato da 6f215b95: i testi vanno a gruppi diversi, la resa non dice quale testo è migliore (V-1 MEDIA di bot e verifica esterna).
+NB: i commit di fine-task non compaiono: 023abe3d, 66fce0ae e 5809714f (prime tre teste della #563) e quello che contiene questo file, per costruzione. La resa è stata scritta e revisionata il 26-12 su un ramo locale (base bf5f000b, testa della #558 di allora) e portata qui dopo il merge della #558: il commit del codice ha lo stesso diff staged revisionato in #1103-CRM (sha256 2bcfaa7f…, identico byte per byte perché main non ha toccato quei file); le righe di memoria delle tre review sono riportate in un commit a parte, in ordine di numero. Il titolo di daafca88 («quale testo fa dire sì più spesso») è superato da 6f215b95: i testi vanno a gruppi diversi, la resa non dice quale testo è migliore (V-1 MEDIA di bot e verifica esterna).
 
 ## §4 VERDETTO DEL REVISORE (per commit motore)
 
@@ -375,9 +379,65 @@ bash scripts/commit_memoria_revisore.sh
 
 File rilevanti: /home/user/Gas/modules/crm/resa.py, /home/user/Gas/modules/crm/__main__.py, /home/user/Gas/tests/test_unit_crm.py, /home/user/Gas/reports/crm/guida.md, /home/user/Gas/.claude/agents/memoria_revisore.md
 
+### Review #1109-CRM (merge di main db9f6b12 nel ramo)
+
+## VERDETTO: APPROVATO CON RISERVE
+
+Review di merge #1109-CRM, PR #563. Merge in corso di origin/main db9f6b12 (#560 gabbia fetta 2b, #559 regole del secondo passaggio) in claude/nifty-galileo-3k7kbm. HEAD 5809714f, base 8d0f7764. Diff staged: 17 file, +1602/−316. sha256 del diff staged 051e0dc0422b…: misurato con scripts/hash_diff_staged.sh, uguale all'inizio e alla fine della review.
+
+Letture fatte prima della review: CLAUDE.md (sez. 1, 5, 8, 10), reports/stato_progetto.md, memoria del revisore, regola 3 di reports/lavoro_parallelo.md.
+
+**Esito in breve:** il codice di main non è alterato e la risoluzione dei conflitti è corretta. Le riserve riguardano solo reports/stato_progetto.md: due righe sono diventate vere solo dopo le 21:30 UTC, una riga di main è passata senza conflitto.
+
+### Elementi del diff esaminati
+
+1. `modules/gabbia/rete.py:24` — porta fissa 47821 del proxy, file nuovo della #560 — rischio: il merge altera il codice di main — **ok**. Ho confrontato il blob dell'indice con quello di origin/main per ognuno dei 15 file che main ha cambiato fuori dai log (gas.py, modules/gabbia/*, modules/web/proxy.py, scripts/gabbia/*, i test di gabbia e proxy, CLAUDE.md, fine-task.md, roadmap, storico, proposta_comandi_mac): sono tutti identici. `git diff --cached origin/main -- modules/ tests/ scripts/ CLAUDE.md .claude/ gas.py brains/ .github/` mostra solo modules/crm/resa.py, modules/crm/__main__.py, tests/test_unit_crm.py e la memoria.
+2. `CLAUDE.md:26` — §3-E della #559 — rischio: ripresa la versione del ramo, che qui è uguale alla base — **ok**, l'indice ha la versione di main. Stesso controllo su `.claude/commands/fine-task.md:306`: **ok**.
+3. `gas.py:7945` — riga «Gabbia Mac» del doctor (#560) — **ok**, uguale a main.
+4. `modules/crm/resa.py:83` — `resa_testi` del ramo — rischio: codice della resa toccato dal merge — **ok**. resa.py, `modules/crm/__main__.py:719` e tests/test_unit_crm.py sono uguali a HEAD. I commit 66fce0ae e 5809714f, arrivati dopo la #1108-CRM, toccano solo reports/.
+5. `.claude/agents/memoria_revisore.md:2781` — #1127-G messa dopo #1101-#1103-CRM — rischio: righe perse o doppie — **ok**. Le righe che l'indice aggiunge rispetto a main sono esattamente quelle aggiunte da base→HEAD (11). Quelle che aggiunge rispetto a HEAD sono esattamente quelle di base→main (17). Nessuna riga tolta.
+6. Controlli meccanici — **ok**: `ls-files -u` vuoto, worktree uguale all'indice, `--check` pulito, nessun marcatore di conflitto. Test sull'export dell'indice con HOME finta: **577 passed, 2 skipped** (CRM 330 + gabbia 140 + proxy 107).
+7. Contesto: `reports/stato_progetto.md:170`, `reports/stato_progetto.md:190`, `reports/stato_progetto.md:192` — **ok**.
+   - Il blocco #560 è stato spostato intero: cambia solo il titolo e c'è una riga in più per il bot su 45f260da.
+   - Ho riletto via API i due verdetti del bot: pullrequestreview-6518804112 sulla #560 (neutral, V-1 BASSA `_togli_resti`, V-2 COSMETICA LEGGIMI:105) e pullrequestreview-6536437048 sulla #559 (V-1 e V-2 BASSE, V-3 COSMETICA). Sono riportati fedelmente.
+   - Il conteggio a tre vie conferma: tutte le righe di main e del ramo sono presenti, tranne quelle sostituite di proposito (intestazione, «fino a», riga corta #558 di main al posto della nostra lunga, riga della gabbia).
+   - C'è una sola «Ultimo aggiornamento» e nessuna riga doppia.
+   - I log scartati di main sono già coperti dallo stato: §0 e §7 della #559 (la sola decisione era il merge, quindi decaduta; nessuna riserva) e le tre «decisioni umane» della #560 (merge, elenco dei siti, installa.sh).
+   - Nessuna PR mergiata resta tra le aperte.
+
+### Riserve
+
+- **R-1109CRM-1 BASSA** — stato del Mac superato (sonda di sola lettura sul Mac, lezione del 2026-12-27).
+  - Reflog: ~/Gas è a **db9f6b12 dalle 21:35:11 UTC del 28-12** (`pull -q --ff-only origin main`).
+  - `ps lstart`: bot Telegram e server voce riavviati nello stesso secondo. Ascolto e CRM non riavviati, ma il loro codice non cambia da f02bf36f a db9f6b12.
+  - **Gabbia installata alle 21:36 UTC**: `/etc/sudoers.d/gas-gabbia`, `_gasprove` con uid 400, gruppo `gasgabbia` con gid 401. Lo registra la PR #565 di M1, aperta alle 21:37 UTC.
+  - Lo stato in staging dice ancora il contrario in cinque punti: `reports/stato_progetto.md:120` («Sul Mac il codice è a f02bf36f… Manca la #556»), `reports/stato_progetto.md:115` e `reports/stato_progetto.md:118` (gabbia «da installare»), `reports/stato_progetto.md:341` («ora si può installare»), `reports/stato_progetto.md:355` ((a) pull a db9f6b12 ed (e) WARN finché non è installata).
+  - Inoltre la #565 cambia la stessa riga della gabbia (`reports/stato_progetto.md:341`): il conflitto con il merge successivo è sicuro.
+  - Correzione suggerita: scrivere in quella riga il testo **identico** a quello della #565, «- Gabbia dei comandi: FATTA il 28-12 (vedi «Fatti sul Mac»).», così le due modifiche non vanno in conflitto. Poi aggiornare le righe 115, 118, 120 e 355.
+- **R-1109CRM-2 BASSA** — «PR aperte» non corrisponde all'API (`reports/stato_progetto.md:135`, `reports/stato_progetto.md:136`).
+  - Manca la **#564** (`claude/mac-gabbia-fetta5`), aperta dal 27-12 alle 13:14 UTC. Mancava anche su main.
+  - **#561 e #562 non sono in bozza**: ready_for_review il 27-12 alle 12:01 e alle 12:11 UTC. La parola «in bozza» viene da main.
+  - La #565 è arrivata alle 21:37, dopo la vostra lettura delle 21:30.
+- **R-1109CRM-3 COSMETICA** — `reports/stato_progetto.md:193`: la riga #558 in «Riserve aperte», arrivata da main senza conflitto, dice ancora «aspetta il «mergia» dell'operatore» e lascia V-1/V-2 del bot su cbe3b873 «alla chat CRM». `reports/stato_progetto.md:117` invece le dice già corrette. Sono due righe per la stessa PR, in parte doppie.
+
+### Cosa NON ho verificato (e perché)
+
+- Il comportamento della gabbia e del proxy su macOS: il codice di main non va rivisto nel merito.
+- La CI sull'albero unito: il merge non è ancora committato.
+- La suite del kernel e le altre suite intere: ho lanciato solo CRM, gabbia e proxy.
+- Il contenuto dei log di sessione del ramo (handoff, ultimo_report, diff_sessione): vanno riscritti nel fine-task con il merge nei §2 e §3.
+- Chi ha premuto merge su #559 e #560: l'API dà `merged_by` Gasss23 per entrambe, e da lì non si distingue l'operatore dal token dell'agente. «Merge dell'operatore» l'ho preso per buono.
+
+### Memoria del revisore
+
+- Ho scritto in coda a /home/user/Gas/.claude/agents/memoria_revisore.md la riga contatore #1109-CRM e una lezione: con una PR aperta che cambia la stessa riga dello stato, usare il testo identico; leggere `.draft` dall'API.
+- Le due righe sono solo nel worktree, **non nell'indice**.
+- Ho lanciato scripts/commit_memoria_revisore.sh: exit 0, warning in gas_debug.log «cannot do a partial commit during a merge». L'indice non è stato toccato: hash ancora 051e0dc0, HEAD 5809714f, MERGE_HEAD presente.
+- Se metti la riga in staging prima del commit di merge, l'hash cambia. Altrimenti committala con lo script dopo il merge, come nelle #1104-#1106-CRM.
+
 ## §5 DELTA TEST DEL MOTORE
 
-- CRM (`tests/test_unit_crm.py`): 321 → 330 passati, 9 sulla resa; base 8d0f7764.
+- CRM (`tests/test_unit_crm.py`): 321 → 330 passati, 9 sulla resa; base 8d0f7764, rieseguiti dopo il merge di main (330 passati; il revisore #1109-CRM: 577 passati con gabbia e proxy).
 - Kernel e altre suite: nessun file toccato (`gas.py`, `brains/`, altri `modules/` invariati); li rifà la CI.
 
 ## §6 STATO CI
@@ -385,14 +445,14 @@ File rilevanti: /home/user/Gas/modules/crm/resa.py, /home/user/Gas/modules/crm/_
 Run sul branch alla scrittura (`gh api actions/runs?branch=claude/nifty-galileo-3k7kbm`, le ultime 3):
 
 ```
+52049692089 verifica-bot 5809714f completed success
+52049690050 CI 5809714f completed success
 52047591526 verifica-bot 66fce0ae completed success
-52047589481 CI 66fce0ae completed success
-52044670218 verifica-bot 023abe3d completed cancelled
 ```
 
-Check-runs su 66fce0ae (seconda testa della #563): `unit-suite` success, `handoff-check` success, `verifica-bot` success (APPROVATA con riserve, nessuna ALTA o MEDIA). Su 023abe3d: `unit-suite`, `handoff-check` success, `verifica-bot` failure (V-1 MEDIA, corretta in 6f215b95).
+Check-runs su 5809714f (terza testa della #563): `unit-suite` success, `handoff-check` success, `verifica-bot` success (APPROVATA con riserve, pullrequestreview-6518927624: due COSMETICHE). Su 66fce0ae: tutti e tre success. Su 023abe3d: `verifica-bot` failure (V-1 MEDIA, corretta in 6f215b95).
 
-Mappatura dei commit: 023abe3d e 66fce0ae testati come sopra; il commit di fine-task che contiene questo handoff (solo documenti: guida, decisione 44, report) non ha ancora una run alla scrittura.
+Mappatura dei commit: il merge di main (888e8f51), la memoria #1109 e il commit di fine-task che contiene questo handoff non hanno ancora una run alla scrittura (partono col push). In locale, dopo il merge: 330 test CRM passati.
 
 ## §7 RISERVE APERTE
 
@@ -402,4 +462,6 @@ Mappatura dei commit: 023abe3d e 66fce0ae testati come sopra; il commit di fine-
 - #557 V-1 BASSA (prima riga dello script di Invio fuori dal blocco degli errori «sicuri»): aperta, direzione sicura.
 - Bot sulla #558 su cbe3b873 (pullrequestreview-6518678143): V-1 BASSA e V-2 COSMETICA corrette in questa PR.
 - Bot (pullrequestreview-6518747980) e verifica esterna (https://github.com/Gasss23/Gas/pull/563#issuecomment-8110122537) su 023abe3d: tutte corrette in questo giro (review #1107-CRM e #1108-CRM); il confronto alla pari dei testi resta una decisione dell'operatore.
+- Review di merge #1109-CRM: R-1109CRM-1 BASSA (Mac a db9f6b12 con la gabbia installata, scritto nello stato), R-1109CRM-2 BASSA (#564 e #565 tra le aperte, #561/#562 non in bozza), R-1109CRM-3 COSMETICA (riga #558 superata): corrette nel fine-task.
+- Bot sulle teste delle PR di altre chat entrate con il merge di main: #560 (pullrequestreview-6518804112: V-1 BASSA, V-2 COSMETICA) e #559 (pullrequestreview-6536437048: V-1 e V-2 BASSE, V-3 COSMETICA), riportate nello stato.
 - Restano quelle nello stato.
