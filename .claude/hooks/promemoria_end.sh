@@ -15,8 +15,10 @@
 # Legge payload hook da stdin; fail-open se non parsabile
 INPUT=$(cat)
 
-# Estrai stop_hook_active, session_id e cwd in un unico parse Python
-_PARSED=$(printf '%s' "$INPUT" | python3 -c \
+# Estrai stop_hook_active, session_id e cwd in un unico parse Python.
+# -I: senza, `python3 -c` importa prima dalla cartella corrente, cioe' dal ramo scaricato
+# (una cartella `json/` nella radice girerebbe qui).
+_PARSED=$(printf '%s' "$INPUT" | python3 -I -c \
     "import json,sys
 d=json.load(sys.stdin)
 active = '1' if d.get('stop_hook_active') else '0'

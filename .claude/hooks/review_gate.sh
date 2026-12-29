@@ -86,6 +86,8 @@ INPUT=$(cat)
 # Parser JSON a cascata: jq -> python3 (se funziona) -> python -> perl
 # Usiamo test di esecuzione reale (non solo command -v) perche' su Windows
 # python3 puo' essere uno stub Microsoft Store che esiste ma exit != 0.
+# -I sempre: senza, `python3 -c` importa prima dalla cartella corrente, cioe' dal ramo
+# scaricato. Un `python` che non lo conosce (2.x) fallisce la prova e si passa a perl.
 # $1 = percorso del campo da estrarre: "command" (in tool_input) o "cwd" (radice).
 _parse_campo() {
   local campo="$1"
@@ -98,16 +100,16 @@ _parse_campo() {
     else
       jq -r 'if type == "array" then .[0] else . end | .tool_input.command // empty'
     fi
-  elif python3 -c "import sys" >/dev/null 2>&1; then
+  elif python3 -I -c "import sys" >/dev/null 2>&1; then
     # Campo passato per ARGV, non interpolato nel sorgente (R-299-6): in una
     # macchina di sicurezza il codice non deve dipendere dal quoting di una variabile.
-    python3 -c '
+    python3 -I -c '
 import json,sys
 c=sys.argv[1]
 d=json.load(sys.stdin); o=d[0] if isinstance(d,list) else d
 print(o.get("cwd","") if c=="cwd" else o.get("tool_input",{}).get("command",""))' "$campo"
-  elif python -c "import sys" >/dev/null 2>&1; then
-    python -c '
+  elif python -I -c "import sys" >/dev/null 2>&1; then
+    python -I -c '
 import json,sys
 c=sys.argv[1]
 d=json.load(sys.stdin); o=d[0] if isinstance(d,list) else d
@@ -127,8 +129,9 @@ if [ "$PARSE_RC" -ne 0 ]; then
 fi
 [ -n "$CMD" ] || exit 0
 
-# Non e' un git commit -> non interferire
-printf '%s' "$CMD" | grep -Eq 'git[[:space:]].*commit' || exit 0
+# Non e' un git commit -> non interferire. LC_ALL=C: in UTF-8 il `.` di grep non riconosce un byte non
+# valido, e un accento letto male (il ripiego perl) fra `git` e `commit` aprirebbe il gate (R-1151G-1).
+printf '%s' "$CMD" | LC_ALL=C grep -Eq 'git[[:space:]].*commit' || exit 0
 # A2 (R-gate-matcher-1, alias di R-gjq-1/R-137-2): il testo grezzo contiene il pattern,
 # ma puo' essere prosa (stringhe, heredoc). gate_matcher.py toglie SOLO cio' che di sicuro non si esegue e solo se
 # ogni comando e' noto e inerte. Exit 3 = di sicuro non e' un commit; ogni altro esito

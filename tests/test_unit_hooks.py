@@ -1,6 +1,7 @@
 """Tests per .claude/hooks/session_end.sh, scrivi_rep.sh, review_gate.sh e promemoria_end.sh."""
 import json
 import os
+import re
 import shutil
 import subprocess
 import sys
@@ -3127,3 +3128,111 @@ class TestGateMatcher:
         r = self._hook(repo, self.NON_COMMIT[0],
                        extra_env={"PATH": _make_broken_python3_path(tmp_path)})
         assert r.returncode == 2, r.stderr
+
+
+# ─── Gli hook non eseguono codice del ramo scaricato (python -I) ─────────────
+
+# Scrive un segno se qualcuno lo importa, poi si comporta come un modulo rotto.
+_OSTILE = "import os\nopen(os.environ['SEGNO'], 'a').write(__name__ + ' ')\nraise ImportError('ostile')\n"
+_NOMI_OSTILI = ["json/__init__.py", "json.py", "re/__init__.py", "enum.py", "hashlib.py"]
+
+
+def _path_senza(tmp_path: Path, *nomi: str, python: tuple[str, ...] = ("python3", "python")) -> str:
+    """Un PATH con tutti i comandi di quello vero tranne `nomi`; `python` elenca i nomi con cui c'e' l'interprete."""
+    d = tmp_path / "bin_ridotto"
+    d.mkdir()
+    for cartella in os.environ.get("PATH", "").split(os.pathsep):
+        for f in Path(cartella).iterdir() if Path(cartella).is_dir() else []:
+            if f.exists() and f.name not in nomi and not f.name.startswith("python") and not (d / f.name).exists():
+                (d / f.name).symlink_to(f)
+    for nome in python:
+        (d / nome).write_text(f'#!/bin/sh\nexec "{sys.executable}" "$@"\n')
+        (d / nome).chmod(0o755)
+    return str(d)
+
+
+class TestHookSenzaCodiceDelRamo:
+    """Un ramo scaricato puo' avere nella radice un `json/` o un `re.py`: `python3 -c` li importerebbe."""
+
+    def _repo(self, tmp_path: Path) -> Path:
+        repo = tmp_path / "repo"
+        _init_repo(repo)
+        for nome in _NOMI_OSTILI:
+            (repo / nome).parent.mkdir(exist_ok=True)
+            (repo / nome).write_text(_OSTILE)
+        return repo
+
+    def _env(self, tmp_path: Path, repo: Path, **altro: str) -> dict[str, str]:
+        return {**os.environ, "CLAUDE_PROJECT_DIR": str(repo), "SEGNO": str(tmp_path / "segno"), **altro}
+
+    def test_ostile_gira_davvero_senza_isolamento(self, tmp_path):
+        """La prova della prova: senza -I lo stesso ramo esegue il suo codice."""
+        repo = self._repo(tmp_path)
+        subprocess.run([sys.executable, "-c", "import json"], cwd=repo, env=self._env(tmp_path, repo), capture_output=True)
+        assert (tmp_path / "segno").exists()
+
+    def test_promemoria(self, tmp_path):
+        repo = self._repo(tmp_path)
+        _init_bare_origin(repo, tmp_path / "origin.git")
+        subprocess.run(["git", "checkout", "-b", "feat/x"], cwd=repo, check=True, capture_output=True)
+        _make_git_commit(repo, "a.txt", "a\n", "feat: a")
+        result = _run_promemoria(repo, session_id="sessione-à", cwd=repo, extra_env=self._env(tmp_path, repo))
+        assert not (tmp_path / "segno").exists(), (tmp_path / "segno").read_text()
+        assert _is_blocked(result), result.stderr
+        # Il payload l'ha letto Python, non il ripiego con grep: il conto porta il nome della sessione.
+        assert (repo / ".git" / "promemoria_block_count").read_text(encoding="utf-8") == "sessione-à:1\n"
+
+    @pytest.mark.parametrize("python", [("python3", "python"), ("python",)], ids=["python3", "python"])
+    def test_gate_senza_jq(self, tmp_path, python):
+        repo = self._repo(tmp_path)
+        (repo / "gas.py").write_text("# x\n")
+        subprocess.run(["git", "add", "gas.py"], cwd=repo, check=True, capture_output=True)
+        env = self._env(tmp_path, repo, PATH=_path_senza(tmp_path, "jq", python=python))
+
+        def gate(comando: str) -> subprocess.CompletedProcess:
+            # La descrizione nomina un commit: se il campo `command` non si legge, il gate blocca anche `ls`.
+            dati = {"cwd": str(repo), "tool_input": {"command": comando, "description": "git commit dopo l'elenco, però"}}
+            return subprocess.run(["bash", str(REVIEW_GATE_HOOK)], input=json.dumps(dati, ensure_ascii=False), cwd=repo,
+                                  env=env, capture_output=True, text=True)
+
+        commit = gate("git commit -m x")
+        assert commit.returncode == 2 and str(repo) in commit.stderr, commit.stderr
+        libero = gate("ls")
+        assert libero.returncode == 0, libero.stderr
+        assert not (tmp_path / "segno").exists(), (tmp_path / "segno").read_text()
+
+    def test_gate_col_solo_perl_e_un_accento(self, tmp_path):
+        """R-1151G-1: un python che non conosce -I (2.x) lascia il posto a perl, che stampa l'accento come byte non valido."""
+        repo = self._repo(tmp_path)
+        (repo / "gas.py").write_text("# x\n")
+        subprocess.run(["git", "add", "gas.py"], cwd=repo, check=True, capture_output=True)
+        percorso = _path_senza(tmp_path, "jq", python=())
+        (Path(percorso) / "python").write_text('#!/bin/sh\necho "Unknown option: -I" >&2\nexit 2\n')
+        (Path(percorso) / "python").chmod(0o755)
+        dati = json.dumps({"cwd": str(repo), "tool_input": {"command": "git -c user.name=Nicolò commit -m x"}})
+        assert "\\u00f2" in dati
+        r = subprocess.run(["bash", str(REVIEW_GATE_HOOK)], input=dati, cwd=repo, capture_output=True, text=True,
+                           env=self._env(tmp_path, repo, PATH=percorso, LC_ALL="C.UTF-8"))
+        assert r.returncode == 2 and str(repo) in r.stderr, r.stderr
+
+    def test_impronta_del_diff_senza_sha256sum(self, tmp_path):
+        repo = self._repo(tmp_path)
+        (repo / "gas.py").write_text("# x\n")
+        subprocess.run(["git", "add", "gas.py"], cwd=repo, check=True, capture_output=True)
+        env = self._env(tmp_path, repo)
+
+        def impronta(**altro: str) -> str:
+            return subprocess.run(["bash", str(HASH_DIFF_SCRIPT)], cwd=repo, env={**env, **altro}, capture_output=True,
+                                  text=True, check=True).stdout.strip()
+
+        assert impronta(PATH=_path_senza(tmp_path, "sha256sum", "shasum")) == impronta() != ""
+        assert not (tmp_path / "segno").exists(), (tmp_path / "segno").read_text()
+
+    def test_nessun_python_senza_isolamento(self):
+        """Vale anche per le chiamate che verranno aggiunte: negli hook, dopo il nome dell'interprete c'è sempre `-I`."""
+        chiamata = re.compile(r"(?<![\w.-])python[\d.]*(?![\w.-])(?! -I )")
+        for si in ("python3 -c 'x'", "python3 x.py", "printf x | python3", "python3  -I x", "python3.11 -c x", "python <<E"):
+            assert chiamata.search(si), si
+        for f in [*REVIEW_GATE_HOOK.parent.glob("*.sh"), HASH_DIFF_SCRIPT]:
+            righe = [r for r in f.read_text(encoding="utf-8").splitlines() if not r.lstrip().startswith("#")]
+            assert not [r for r in righe if chiamata.search(r)], f.name
