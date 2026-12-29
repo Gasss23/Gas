@@ -740,6 +740,38 @@ def test_blocca_a_meta_raccolta(mondo, monkeypatch):
     assert e.motivo.startswith("bloccato")                       # R-1106G-8: non «troppo grandi»
 
 
+def test_sblocca_subito_dopo_blocca_non_salva_niente(mondo, monkeypatch):
+    """V-1 del bot su 42b5072a: con /sblocca prima della raccolta, la raccolta non deve ripartire."""
+    vero, breve, vera = lavoro._segui, [], lavoro._nella_gabbia
+
+    def segui(argv, *a, **k):
+        r = vero(argv, *a, **k)
+        if not breve:                                            # claude è finito, la raccolta non è partita
+            lavoro.blocca(mondo.root)
+            assert lavoro.sblocca(mondo.root)[0]
+        return r
+    monkeypatch.setattr(lavoro, "_nella_gabbia", lambda *a: breve.append(a[2][2]) or vera(*a))
+    monkeypatch.setattr(lavoro, "_segui", segui)
+    e, _ = mondo.corri("echo meta > b.py; fine ok\n")
+    assert not e.ok and e.motivo == "bloccato dall'operatore" and e.diff is None and breve == [lavoro.SVUOTA]
+    monkeypatch.setattr(lavoro, "_segui", vero)
+    assert mondo.corri("fine ok\n")[0].ok                        # quello chiesto dopo parte
+
+
+@pytest.mark.parametrize("kill", [True, False])
+def test_blocca_a_raccolta_partita_poi_sblocca(mondo, monkeypatch, kill):
+    """Anche se il kill di /blocca non riesce: la raccolta guarda da sé, e /sblocca è già passato."""
+    monkeypatch.setattr(lavoro, "RACCOGLI", 'sleep 20; echo "$0"')
+    vero = lavoro._uccidi
+    if not kill:                                                 # salta solo quello di /blocca, che gira in un altro thread
+        monkeypatch.setattr(lavoro, "_uccidi", lambda: threading.current_thread() is threading.main_thread() and vero())
+    _fra(1.5, lambda: (lavoro.blocca(mondo.root), lavoro.sblocca(mondo.root)))
+    inizio = time.monotonic()
+    e, _ = mondo.corri("fine ok\n")
+    # il motivo può essere letto prima che /sblocca tolga lo STOP (R-1145G-1)
+    assert not e.ok and e.diff is None and e.motivo.startswith("bloccato dall'operatore") and time.monotonic() - inizio < 8
+
+
 def test_blocca_appena_claude_finisce(mondo, monkeypatch):
     """R-1106G-8: niente «lavoro finito» se le modifiche sono andate perse con /blocca."""
     vero = lavoro._segui
@@ -1202,6 +1234,22 @@ def test_avvia_passa_il_compito_dall_ingresso(mondo, monkeypatch):
     assert "già un lavoro" in lavoro.avvia(mondo.root, "altro", 7) and len(lanci) == 1
 
 
+@pytest.mark.parametrize("codice, detto", [(0, False), (1, True), (-9, True)])
+def test_processo_morto_senza_avvisare(tmp_path, monkeypatch, caplog, codice, detto):
+    """V-2 della verifica esterna #567 su 42b5072a: un processo che muore presto lascia una riga nel log."""
+    monkeypatch.setattr(gabbia, "RADICE", tmp_path)
+    (tmp_path / "gas.py").write_text(f"import os, sys\nsys.stdin.read()\nos._exit({codice}) if {codice} >= 0 else os.kill(os.getpid(), 9)\n",
+                                     encoding="utf-8")
+    prima = threading.active_count()
+    lavoro.lancia_gas(tmp_path, ["proponi", "g-1"], b"x")
+    for _ in range(200):
+        if threading.active_count() <= prima:
+            break
+        time.sleep(0.05)
+    assert (f"`gas.py proponi` è uscito con codice {codice}" in caplog.text) is detto and "g-1" not in caplog.text
+    assert ("lo sa già" in caplog.text) is (codice == 1)         # R-1145G-3: 1 è anche un lavoro non riuscito
+
+
 def test_racconta_non_vende_per_fatto_quello_che_non_e_provato(tmp_path):
     e = lavoro.Esito(True, "finito", "g-1", "test tutti verdi", 1.234, tmp_path / "g-1.diff", "a" * 64,
                      [f"f{n}.py" for n in range(20)], fuori_elenco=["x.test"])
@@ -1492,6 +1540,7 @@ def test_ferma_un_lavoro_rimasto_senza_chi_lo_segue(mondo, monkeypatch):
     """V-2 della verifica esterna #561 (secondo giro): se il processo del lavoro muore, quello che gira nella
     gabbia continua: /ferma lo uccide e dice che le modifiche sono perse."""
     copia = gabbia.crea_copia_vuota(mondo.madre)
+    lavoro._metti_segno(mondo.root, f"{copia.name}.jsonl")       # il diario, senza la riga finale
     orfano = subprocess.Popen(["sleep", "60"], env={"HOME": f"{copia}/.tmp", "PATH": "/usr/bin:/bin"})
     try:
         ok, testo = lavoro.ferma(mondo.root, mondo.madre)
@@ -1533,6 +1582,7 @@ def test_ferma_lascia_stare_doctor_e_lavori_finiti(mondo, monkeypatch):
         m.setattr(lavoro, "SVUOTA", "exit 1")
         e, _ = mondo.corri("echo due >> a.py; fine ok\n")
     assert e.ok and e.copie_rimaste
+    gabbia.crea_copia_vuota(mondo.madre)                         # fermata prima di partire: non c'è il diario
     monkeypatch.setattr(lavoro, "_uccidi", lambda: pytest.fail("non c'era niente da uccidere"))
     assert lavoro.ferma(mondo.root, mondo.madre) == (True, "")
     monkeypatch.undo()

@@ -69,7 +69,7 @@ def gh(tmp_path, monkeypatch):
     monkeypatch.setattr(proposta, "_http", http)
     monkeypatch.setattr(proposta, "GITHUB", str(tmp_path))
 
-    def salva(cambia, incompleto=False):
+    def salva(cambia, incompleto=False, esclusi=0):
         """Il diff com'è raccolto dalla gabbia (stesse opzioni e attributi), e la sua scheda."""
         copia = tmp_path / "copia"
         subprocess.run(["rm", "-rf", str(copia)], check=True)
@@ -81,7 +81,7 @@ def gh(tmp_path, monkeypatch):
         (root / lavoro.CARTELLA).mkdir(exist_ok=True)
         for f in (root / lavoro.CARTELLA).glob(ID + ".*"):
             f.unlink()
-        e = lavoro.Esito(True, "finito", ID, incompleto=incompleto)
+        e = lavoro.Esito(True, "finito", ID, incompleto=incompleto, esclusi=esclusi)
         lavoro._salva_diff(e, root / lavoro.CARTELLA / f"{ID}.diff", diff, commit)
         impronta["vera"] = e.impronta[:16]
         return diff
@@ -115,7 +115,7 @@ def test_pr_uguale_a_quello_che_ha_letto_l_operatore(gh):
     assert corpo["head"] == f"gas-robot:gas/{ID}" and corpo["base"] == "main" and corpo["maintainer_can_modify"] is True
     assert corpo["title"] == "Gas: gas.py, nuovo con spazi.txt, a.py e altri"
     assert hashlib.sha256(diff).hexdigest() in corpo["body"] and "file cambiati: 4" in corpo["body"]
-    assert "può mancare" not in corpo["body"] and "dopo averle lette" not in corpo["body"]
+    assert "può mancare" not in corpo["body"] and "gitignore" not in corpo["body"] and "dopo averle lette" not in corpo["body"]
     # S-1 (MEDIA) di M1: chi riprende la PR sa cosa guardare prima di scaricarla
     assert "**Leggere il diff qui su GitHub prima di scaricarlo.**" in corpo["body"]
     assert ("File da guardare per primi (2):\n- `gas.py` (delicato)\n- `tests/b.sh` (eseguibile, delicato)\n"
@@ -220,9 +220,25 @@ def test_titolo_con_nomi_strani_o_lunghi(gh):
     assert titolo.startswith("Gas: ?tutti ?x???1lll") and len(titolo) == proposta.TITOLO_MAX
 
 
+def test_scheda_di_prima_senza_i_file_esclusi(gh):
+    gh.salva(_cambia, esclusi=2)
+    f = gh.cartella / f"{ID}.json"
+    scheda = json.loads(f.read_text(encoding="utf-8"))
+    assert scheda.pop("esclusi") == 2
+    f.write_text(json.dumps(scheda), encoding="utf-8")
+    assert gh.proponi()[0] and "gitignore" not in gh.chiamate[-1][3]["body"]
+
+
+def test_raccolta_incompleta_non_si_propone(gh):
+    """S-2 del secondo passaggio di M1 sulla #567: con una cartella che non si legge una modifica può sparire."""
+    gh.salva(_cambia, incompleto=True)
+    ok, testo = gh.proponi()
+    assert not ok and "può mancare qualcosa" in testo and gh.chiamate == [] and _git(gh.fork, "for-each-ref") == b""
+
+
 def test_rifarlo_e_innocuo(gh):
     """Rete caduta fra il ramo e la PR, o doppio tocco: stesso commit, e la PR che c'è già."""
-    gh.salva(_cambia, incompleto=True)
+    gh.salva(_cambia, esclusi=3)
     scheda = json.loads((gh.cartella / f"{ID}.json").read_text(encoding="utf-8"))
     assert abs(scheda["quando"] - time.time()) < 60
     scheda["quando"] = 1_700_000_000                             # il lavoro è di un altro giorno
@@ -236,7 +252,8 @@ def test_rifarlo_e_innocuo(gh):
     gh.risposte["GET", f"/repos/Gasss23/Gas/pulls?state=all&head=gas-robot:gas/{ID}"] = (200, [{"number": 78}], {})
     ok, testo = gh.proponi()
     assert ok and "/pull/78\n" in testo and _git(gh.fork, "rev-parse", f"gas/{ID}") == prima
-    assert "può mancare qualcosa" in gh.chiamate[-2][3]["body"]
+    # S-3 del secondo passaggio di M1 sulla #567: quello che nella PR non c'è, si dice
+    assert "- **file nuovi che `.gitignore` esclude, e che qui non ci sono**: 3\n" in gh.chiamate[-2][3]["body"]
 
 
 @pytest.mark.parametrize("percorso, risposta, motivo", [
@@ -371,7 +388,8 @@ def test_scheda_rovinata(gh, scheda):
     assert scheda != "{" or testo == "PR non aperta: scheda del lavoro rovinata."
 
 
-@pytest.mark.parametrize("campo", [{"commit": "--output=x"}, {"commit": "HEAD"}, {"quando": "1\nx"}, {"quando": 1.5}])
+@pytest.mark.parametrize("campo", [{"commit": "--output=x"}, {"commit": "HEAD"}, {"quando": "1\nx"}, {"quando": 1.5}, {"quando": True},
+                                   {"esclusi": "3"}, {"esclusi": -1}, {"esclusi": True}, {"esclusi": None}])
 def test_scheda_con_valori_strani(gh, campo):
     gh.salva(_cambia)
     f = gh.cartella / f"{ID}.json"
@@ -586,6 +604,7 @@ BENE = b"diff --git a/reports/a.md b/reports/a.md\n"
     (True, True, BENE + b"GIT binary patch\n", False, "binari"), (True, True, BENE + "+x\u202ey\n".encode(), False, "invisibili"),
     (True, True, b"diff --git a/.claude/x b/.claude/x\n", False, "appena si scarica"),
     (True, True, BENE + b"new file mode 120000\n", False, "appena si scarica"),
+    (True, True, None, False, "può mancare qualcosa"),
     (True, False, b"diff --git a/.claude/x b/.claude/x\n", False, ""), (False, True, b"diff --git a/.claude/x b/.claude/x\n", False, ""),
 ])
 def test_la_pr_si_propone_solo_dopo_il_file(tmp_path, monkeypatch, arriva, token, dati, invito, perche):
@@ -594,8 +613,9 @@ def test_la_pr_si_propone_solo_dopo_il_file(tmp_path, monkeypatch, arriva, token
     import gas
     from modules.telegram import bot
     diff = tmp_path / f"{ID}.diff"
+    incompleto, dati = dati is None, dati or BENE                # None: raccolta incompleta
     diff.write_bytes(dati)
-    esito = lavoro.Esito(True, "finito", ID, "fatto", 0.0, diff, hashlib.sha256(dati).hexdigest(), ["a"])
+    esito = lavoro.Esito(True, "finito", ID, "fatto", 0.0, diff, hashlib.sha256(dati).hexdigest(), ["a"], incompleto=incompleto)
     monkeypatch.setattr(lavoro, "esegui", lambda *a, **k: esito)
     monkeypatch.setattr(proposta, "pronta", lambda: token)
     detti = []

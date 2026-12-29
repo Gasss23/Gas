@@ -137,7 +137,9 @@ def _leggi(root: Path, ident: str, impronta: str) -> Tuple[Dict[str, Any], bytes
     vera = hashlib.sha256(pezzi[1]).hexdigest()
     if vera != scheda["impronta"] or vera[:lavoro.IMPRONTA_CORTA] != impronta:
         raise ValueError("le modifiche non sono più quelle che ti ho mandato")
-    if not re.fullmatch(r"[0-9a-f]{40}", scheda["commit"]) or not isinstance(scheda["quando"], int):
+    esclusi = scheda.setdefault("esclusi", 0)            # le schede di prima della #570 non ce l'hanno
+    if (not re.fullmatch(r"[0-9a-f]{40}", scheda["commit"]) or type(scheda["quando"]) is not int
+            or type(esclusi) is not int or esclusi < 0):
         raise ValueError("la scheda di questo lavoro è rovinata")
     return scheda, pezzi[1]
 
@@ -196,8 +198,11 @@ def _commit(root: Path, cartella: Path, scheda: Dict[str, Any], diff: bytes, tit
     return _git(cartella, "hash-object", "-t", "commit", "-w", "--stdin", ingresso=oggetto.encode()).decode().strip()
 
 
-def perche_no(diff: bytes) -> str:
-    """Perché queste modifiche non si possono proporre, guardando solo i file; "" se si può."""
+def perche_no(diff: bytes, incompleto: bool = False) -> str:
+    """Perché queste modifiche non si possono proporre, guardando solo i file; "" se si può. `incompleto`: la
+    raccolta non ha visto tutta la copia (S-2 del secondo passaggio di M1 sulla #567)."""
+    if incompleto:
+        return "git non ha letto bene tutta la copia, quindi può mancare qualcosa"
     if re.search(rb"^GIT binary patch$", diff, re.M) or lavoro.ha_invisibili(diff):
         return "ci sono file binari, caratteri invisibili o spazi strani, che nessuno può leggere"
     if any(agisce_da_solo(f) for f in lavoro.file_del_diff(diff)) or any(
@@ -225,8 +230,8 @@ def _testo(ident: str, scheda: Dict[str, Any], file: List[str], note: Dict[str, 
              "questo codice fuori dalla gabbia.", "",
              f"- parte da: {scheda['commit']}", f"- impronta del diff (sha256): `{scheda['impronta']}`",
              f"- file cambiati: {len(file)}"]
-    if scheda.get("incompleto"):
-        righe.append("- **può mancare qualcosa**: git non ha letto bene tutta la copia")
+    if scheda.get("esclusi"):                # S-3 del secondo passaggio di M1 sulla #567
+        righe.append(f"- **file nuovi che `.gitignore` esclude, e che qui non ci sono**: {scheda['esclusi']}")
     if note:
         righe += ["", f"File da guardare per primi ({len(note)}):",
                   *(f"- `{_nome(f)[:200]}` ({perche})" for f, perche in list(note.items())[:NOTE_MAX])]
@@ -262,7 +267,7 @@ def proponi(root: Path, ident: str, impronta: str, token: Path = TOKEN,
         if segreto is None:
             return False, f"PR non aperta: {motivo}."
         scheda, diff = _leggi(Path(root).resolve(), ident, impronta)
-        if motivo := perche_no(diff):
+        if motivo := perche_no(diff, bool(scheda.get("incompleto"))):
             return False, f"PR non aperta: {motivo}. La prepara un agente, a mano."
         claude, motivo = lavoro.leggi_token(token_claude)
         if claude is None and os.path.lexists(token_claude):     # c'è ma non si legge: non lo si può cercare
