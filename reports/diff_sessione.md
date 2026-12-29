@@ -1,10 +1,10 @@
-# Diff di sessione — 2026-12-29 — condizioni dell'invio automatico (chat CRM)
+# Diff di sessione — 2026-12-29 — permesso Accessibilità e prova OK (chat CRM, PR #569)
 
-File toccati (`git diff --stat 2291c4be..HEAD`, base = main col merge della #566):
+File toccati (`git diff --stat 175aea01..HEAD`, base = main col merge della #568):
 
-- `reports/crm/decisioni.md`: decisione 46, controllo dell'esperto e backup di WhatsApp fatti (detti dall'operatore il 29-12).
-- `reports/stato_progetto.md`: condizioni (2) e (3) dell'invio FATTE; app da abilitare per l'Accessibilità («Claude»); #565 e #566 in «Su main»; #565 in «Riserve aperte» col bot sulla sua testa; V-1 del bot sulla #566 corretta; «Fatti sul Mac» in ordine di data.
-- `reports/ultimo_report.md`: decisioni aggiornate e esito del 29-12.
+- `reports/stato_progetto.md`: condizione (4) dell'invio FATTA (permesso Accessibilità a «Claude», prova a invio spento OK); riga del 29-12 in «Fatti sul Mac»; intestazione.
+- `reports/crm/decisioni.md`: decisione 46, resta solo l'accensione dell'invio.
+- `reports/ultimo_report.md`: decisioni ed esito aggiornati.
 - `reports/handoff.md`: dossier di questa sessione.
 - `reports/diff_sessione.md`: questo file.
 
