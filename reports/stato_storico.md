@@ -1847,3 +1847,7 @@ Nota (2026-12-10, R-928R7-2): «nessun mutante vivo» qui sopra vale per le 63 r
   - bot (pullrequestreview-6538522605) e verifica esterna (issuecomment-8170422405) su 76fd40d6 APPROVATO CON RISERVE, tre BASSE e tre COSMETICHE, corrette in 663bf546: la PR di Gas si prepara in un processo a parte, quindi `/ferma` e `/blocca` non aspettano più GitHub. Review #1143-G APPROVATO CON RISERVE (una BASSA e una COSMETICA, corrette) e #1144-G APPROVATO.
 
   Restano: CI, bot e verifica esterna sulla testa nuova; la conferma di M1 sulla S-1 della #564; la prova della sonda sul Mac («Da fare sul Mac»); S-5 di M1 sulla #560 (COSMETICA), al prossimo cambio di `lancia.sh`, perché chiede di reinstallare la gabbia.
+
+### Voce della #547 com'era in «PR aperte» al merge (29-12, 678af6cf)
+
+- **#547** (`claude/ricerca-web`, sotto-chat di M1, dal 22-12): ricerca sul web per Gas, proposta `reports/proposta_ricerca_web.md`; `modules/web/cerca.py`; `cerca_web` e `leggi_pagina` in `gas.py` e nel cancello; correzioni del secondo passaggio di M1 (S-1 MEDIA chiusa: nomi e dati dei clienti alla firma) e della verifica esterna. Fetta di sicurezza: secondo passaggio di M1 sul nuovo push prima del merge. Decisione 17.
